@@ -3927,21 +3927,6 @@
    ],
    "note": "Kagey's conjectured formula a(n) = 2*A096033(n+2) is stated faithfully: isosceles sides a, a, b with 0 < b < 2a, gcd(a, b) = 1, Heron's 16K^2 = b^2(4a^2 - b^2), and A096033 from its definition as hypotenuse-minus-leg. I checked the identity for the first 63 terms. The proof uses Weimholt's characterization of A096033 (odd squares and 2t^2) and the classical halving of an isosceles Heronian triangle into two Pythagorean ones. Elementary and routine. Second review: Faithful and true. Halving the isosceles triangle gives a primitive Pythagorean triple, and the perimeters become 2*(odd squares >=9) union 2*(2n^2, n>=2), which is twice A096033 from its third term on. A short argument from facts already cited; routine."
   },
-  "RefactorableNumber.infinitely_many_consecutive_refactorable_pairs": {
-   "date": "2026-11-28",
-   "pr": 20448,
-   "routine": false,
-   "evidence": [
-    "https://cs.uwaterloo.ca/journals/JIS/colton/joisol.html",
-    "https://oeis.org/A036898",
-    "https://en.wikipedia.org/wiki/Refactorable_number",
-    "https://en.wikipedia.org/wiki/Refactorable_number",
-    "https://oeis.org/A036898",
-    "https://cs.uwaterloo.ca/journals/JIS/VOL5/Zelinsky/zelinsky9.html",
-    "https://cs.uwaterloo.ca/journals/JIS/colton/joisol.html"
-   ],
-   "note": "The formal-conjectures statement is Colton's 1999 Conjecture 2 (infinitely many n with n and n+1 refactorable, i.e. d(n) | n and d(n+1) | n+1), and it is faithful. Wikipedia and A036898 still list it as open, and searches of arXiv, Palomar and the web found no earlier proof. The 15 KB proof is a CRT-plus-sieve construction: it forces n = 3^a u and n+1 = 2^(e+2) v-type factorizations, then counts residue classes so that the remaining cofactors have controlled divisor counts. Prime-power divisor-count lemmas follow a sibling site proof (Zelinsky's progression conjecture). Substantive. Second review: Faithful statement of a 1999 conjecture listed as unsolved, with no prior proof found. The proof is a short (336-line) elementary sieve construction. That is surprising for a conjecture open since 1999, but it is kernel-checked against the upstream statement, so worth a human read before announcing."
-  },
   "oeis-a265942": {
    "date": "2026-11-28",
    "pr": 21165,
@@ -25334,26 +25319,6 @@
    ],
    "note": "Kurkov's Conjectures 2 and 3 are stated faithfully. The array recursion, f = A002024, and the extensions to k=0 and k>n are both harmless (both sides are 0). Trureturing proved only Conjecture 1 (Nov 10), which is a different identity, and I found no proof of 2 or 3. The proof manipulates the defining recurrence and triangular-number blocks; elementary. Second review: Fidelity: recursion A(n+1,k)=A(n+1,k-f(k))+(n+f(k))A(n,k), A(0,k)=1, A(n+1,0)=0, f=A002024; conjectures 2 and 3 stated (conj 3 for all n,k, empty sum when k>n). Prior: trureturing has only Conjecture 1 (Problems/oeis-a396981-kurkov-conjecture1..., Library/.../kurkov2026a396981c1.md, which explicitly leaves Conjectures 2-4 outside); other local sources negative. Site sister A000254 is a different claim. Triviality: none."
   },
-  "Arxiv.2607.27197.maxwell_conjecture.variants.three_charges": {
-   "date": "2026-11-28",
-   "pr": 4126,
-   "routine": false,
-   "evidence": [
-    "https://raw.githubusercontent.com/google-deepmind/formal-conjectures/9097e2f90e66d2f6244209cb1c07f7120d17ec53/FormalConjectures/Arxiv/2607.27197/MaxwellConjecture.lean",
-    "https://arxiv.org/abs/2607.27197",
-    "https://arxiv.org/pdf/2607.28785",
-    "origin/main pinned at 22bdd2418609599926304ab2859233fc664eddf2; formal-conjectures /mnt/oma/up at 9097e2f90e66d2f6244209cb1c07f7120d17ec53 = catalog meta.upstreamCommit",
-    "lake build OMAReductions.R_Arxiv_2607_27197_maxwell_conjecture_variants_three_charges_R1: Build completed successfully (8988 jobs), 17s; module identical to reductions/...three_charges.R1.lean",
-    "guard `example : _root_.R1.H1 -> _root_.R1.H2 -> type_of% @_root_.Arxiv.«2607.27197».maxwell_conjecture.variants.three_charges := _root_.R1.main` compiles; main depends on [propext, Classical.choice, Quot.sound]",
-    "proofs/...three_charges.R1.H1.lean (7662 lines) + `example : _root_.R1.H1 := _root_.OMA.solution`: rc=0, no errors, 52s wall; OMA.solution depends on [propext, Classical.choice, Quot.sound]",
-    "proofs/...three_charges.R1.H2.lean (1067 lines) + `example : _root_.R1.H2 := _root_.OMA.solution`: rc=0, 16s; axioms [propext, Classical.choice, Quot.sound]",
-    "no sorry/axiom/native_decide/implemented_by/macro/elab/instance overrides in either proof; one set_option maxHeartbeats",
-    "upstream statement: all q_j != 0 (any signs), a injective, potential = sum q_j/dist x a_j in EuclideanSpace R (Fin 3), equilibria = {x not a site, grad V x = 0} in all of R^3, hypothesis every equilibrium has nondegenerate Hessian (forall v!=0 exists w, D^2V x [v,w] != 0), conclusion encard <= 4 (counts all equilibria, encard = top if infinite); tagged research open",
-    "R1 reduction proves off-plane equilibria cannot exist for affinely independent sites (zero force => x is an affine combination of sites, since sum of weights is nonzero), so H1's planar set really covers all of R^3",
-    "literature: GNS 2007 (Proc LMS 95) bound 12 for three charges; Tsai 2015 Physica D equal magnitudes only; Gabrielov-Novikov-Novikov-Shapiro arXiv:2607.28785 (Jul 2026) improves to 6 for positive charges only; Arathoon-Ball-Kvalheim arXiv:2607.27197 disproves the general n=5 conjecture and lists n=3 as open; no resolution found through Nov 2026"
-   ],
-   "note": "Upstream formal-conjectures statement (faithful: distinct sites, nonzero charges, all equilibria nondegenerate => at most 4). Settled via site reduction R1 (#4126: planar H1 for affinely independent sites + collinear H2), with H1 proved in a 7.6k-line proof (index count plus at-most-one planar extremum via a caustic/chart injectivity argument) and H2 by @LiJiaHua1024. I found no prior proof: the best published bound for three charges is 6 (arXiv:2607.28785). Major result; a human expert check of the mathematics is advisable even though Lean checked it. Second review: Everything compiles against the pinned upstream with only the standard axioms, and the root-namespace guards match the catalogue statement exactly. The upstream statement is the real Gabrielov-Novikov-Shapiro form of Maxwell's conjecture for n=3: arbitrary nonzero charges of either sign, distinct sites, critical points anywhere in R^3, Morse hypothesis on all equilibria, bound (3-1)^2=4. Nothing is weakened: it is not restricted to positive charges, to equal magnitudes or to generic positions, and the count covers all equilibria, not just nondegenerate ones (under the hypothesis these are the same). R1 splits the problem into noncollinear sites, where the reduction itself proves that equilibria lie in the plane of the charges, and collinear sites. In the collinear case H2 shows that an off-axis equilibrium has a degenerate azimuthal Hessian direction, then bounds the on-axis 1D zeros by 4 using strict convexity on intervals. H1 combines a planar Poincare-Hopf winding count (3 sites at +1, outer winding >= 1, so #saddles <= #planar extrema + 2, giving total <= 2e+2) with a proof that there is at most one in-plane extremum. That second step uses the map from position to charge ratios (q_i proportional to l_i|x-a_i|^3), which is injective on the positive-Hessian sheet of each barycentric sign chamber: the caustic boundary is injective by a three-cusp count, the map is a local homeomorphism inside, and compactness plus connectedness finish the argument. The strategy is plausible and the kernel has checked it. The prior best results were 12 (GNS), and 6 for positive charges only (arXiv:2607.28785), so this would be a genuine resolution of an open problem. The main caveats: there is no human-readable writeup, and a result this significant should get an informal mathematical exposition and independent review before being announced."
-  },
   "oeis-a368096": {
    "date": "2026-11-28",
    "pr": 31017,
@@ -42906,6 +42871,144 @@
     "https://oeis.org/A357397"
    ],
    "note": "A357398 is defined by 0 = Sum_{n>=1} (1 - exp(-n x) A(x))^n with A(0) = 1 (e.g.f. coefficients). Hanna's two conjectures are that a(n) mod 10 is periodic [1,3,7,3] for n >= 1 and that the e.g.f. coefficients of log A(x) are periodic [2,0,8,0] mod 10 for n >= 2. The Lean statement encodes the defining equation as the family of truncations X^(k+1) | A - update, which is equivalent because the j-th summand is divisible by x^j; it asserts a unique solution with A(0) = 1, then for every solution integrality and the residues [3,1,3,7] indexed by n mod 4 (= [1,3,7,3] from n = 1) and [8,0,2,0] for Mathlib's logOf A (= [2,0,8,0] from n = 2). I checked these residue tables against the listed terms. The proof transports the equation to the integer series of the companion A357397 (via x -> e^x - 1), computes e.g.f. coefficients through a derivation operator D, and proves a period-4 stencil for D mod 10 from a 6-term jet of the seeds; no axioms or sorry. A genuine argument, not a finite check. Searched: the OEIS entry and A357397, LeanOpenProblems-results, OEIS Open, GitHub code search including trureturing (which has other Hanna proofs, none for this entry), this site's issues. No earlier proof found as of this review; corrections welcome."
+  },
+  "SumnerUniversalTournamentConjecture.sumner_conjecture": {
+   "date": "2026-12-22",
+   "pr": 286059,
+   "evidence": [
+    "https://raw.githubusercontent.com/google-deepmind/formal-conjectures/9097e2f/FormalConjectures/Wikipedia/SumnerUniversalTournamentConjecture.lean",
+    "https://raw.githubusercontent.com/google-deepmind/formal-conjectures/9097e2f/FormalConjecturesForMathlib/Combinatorics/Digraph/Tournament.lean",
+    "https://raw.githubusercontent.com/lefttosolve2/open-math-agents/main/proofs/SumnerUniversalTournamentConjecture.sumner_conjecture.lean",
+    "https://en.wikipedia.org/wiki/Sumner%27s_conjecture",
+    "https://arxiv.org/abs/1010.4430",
+    "https://arxiv.org/abs/2608.11667",
+    "https://raw.githubusercontent.com/neeldhara/open-math-agents/d6e5c793951b654737fdea22a83bf0af7453a832/research/sumner/centroid-descent/README.md",
+    "https://arxiv.org/abs/2612.28847"
+   ],
+   "note": "The formal-conjectures statement was unfolded completely: IsTournament = no loops and exactly one direction for each pair of distinct vertices; IsOrientedTree = orientation (exactly one direction per edge) of a Mathlib SimpleGraph.IsTree; Embeds = injective map preserving arcs. For n >= 2 the subtraction 2n-2 is harmless, and all n are covered, not only large n (Kühn-Mycroft-Osthus proved only sufficiently large n). No degenerate reading found. The proof is a genuine ~10,800-line argument (induction on n, centroid of the tree, Dross-Havet-type arborescence lemma, quota/descent counting) without sorry or extra axioms in the file. I found no earlier complete proof; Wikipedia still lists the problem as unsolved and the August 2026 paper arXiv:2608.11667 only improves a finite bound. Credit note: the header says it builds on a proposed (unfinished in Lean) proof manuscript by @neeldhara, another contributor to the same site, plus lemmas of @Stefano299, so the manuscript's author must be credited jointly. (Two separate reviews agree.)"
+  },
+  "wp-sumner-s-conjecture": {
+   "date": "2026-12-22",
+   "pr": 286846,
+   "evidence": [
+    "https://raw.githubusercontent.com/lefttosolve2/open-math-agents/main/statements/wp-sumner-s-conjecture.lean",
+    "https://raw.githubusercontent.com/lefttosolve2/open-math-agents/main/proofs/wp-sumner-s-conjecture.lean",
+    "https://en.wikipedia.org/wiki/Sumner%27s_conjecture",
+    "https://arxiv.org/abs/1010.4430",
+    "https://arxiv.org/abs/2608.11667",
+    "https://arxiv.org/abs/2612.28847",
+    "https://raw.githubusercontent.com/neeldhara/open-math-agents/d6e5c793951b654737fdea22a83bf0af7453a832/research/sumner/centroid-descent/README.md"
+   ],
+   "note": "The statement is written differently from the formal-conjectures one (relations on Fin n and Fin(2n-2), underlying graph SimpleGraph.fromRel) but I checked it separately and it is the same, faithful theorem: tournament = loopless, total, antisymmetric; oriented tree = loopless, no opposite arcs, underlying graph IsTree; injective arc-preserving map. n = 1 is correctly excluded. The proof file is the same argument as SumnerUniversalTournamentConjecture.sumner_conjecture (its header says 'adapted from our proof in PR #286059') with a short translation at the end. It is ONE mathematical result under two ids and must be counted once. (Two separate reviews agree.)"
+  },
+  "opg-the-additive-basis-conjecture": {
+   "date": "2026-12-22",
+   "pr": 298126,
+   "evidence": [
+    "https://www.openproblemgarden.org/op/the_additive_basis_conjecture",
+    "https://raw.githubusercontent.com/lefttosolve2/open-math-agents/main/statements/opg-the-additive-basis-conjecture.lean",
+    "https://hexagonmath.org/2612.03157v1",
+    "https://hexagonmath.org/2612.03157v2",
+    "https://arxiv.org/abs/2612.28575",
+    "https://raw.githubusercontent.com/LearnChtholly/Additive_Bases/main/README.md",
+    "https://arxiv.org/abs/2510.01300"
+   ],
+   "note": "The statement is faithful: the number of bases c depends on p only, then every dimension, every choice of c bases and every vector; repeated vectors are kept by index. The proof uses c = 2p - 2 and is a genuine argument of about 10,700 lines (weighted Koszul complex over square-zero algebras). The contributor @LearnChtholly published it: Ziyang Zhou, Hexagon 2612.03157, 17 December 2026, 02:01 UTC, whose record links the contributor's own Lean repository. Peter Keevash posted a proof with the same number of bases the same day (arXiv 2612.28575, 12:50 UTC). It is a same-day result under both names. Before it, only p = 3 was known (Yang Yu, arXiv 2510.01300, October 2025)."
+  },
+  "wp-n-conjecture": {
+   "date": "2026-12-22",
+   "evidence": [
+    "https://en.wikipedia.org/wiki/N_conjecture",
+    "https://arxiv.org/abs/2611.39170",
+    "https://lefttosolve.com/p/wp-n-conjecture",
+    "https://raw.githubusercontent.com/lefttosolve2/open-math-agents/main/proofs/wp-n-conjecture.lean",
+    "https://arxiv.org/abs/2409.13439",
+    "https://lefttosolve.com/r/94065"
+   ],
+   "note": "The Lean statement matches Wikipedia's first formulation word for word: C comes after n and ε, setwise gcd 1, sum 0, every nonempty proper subsum nonzero, and a real exponent on a positive radical. The refutation is an explicit 12-term polynomial identity in x evaluated at x = 2^(9k+1). The terms are 7(x²−1)(x+1)^38, −7(x²−1)(x−1)^38 and ten terms of the form c·x^a·(x²−1)^b. All prime factors except those of x²−1 lie in {2,3,5,7,11,13,19}, so rad ≤ 570570(x²−1) while max ≈ 7x^40, and the quality tends to 20 > 19 = 2·12−5. I recomputed k = 1..7 independently. The sum is 0, the gcd is 1, and of the 4096 subsums only the empty one and the full one vanish. No hypothesis is degenerate and no Lean default is used. Granville (arXiv 2611.39170, 29 Nov 2026) still treated the B–B conjecture as open, and he notes that a polynomial identity exceeding (2n−3)(#roots−2) would refute it. This identity does exactly that (degree 40 > 19·2). Since the quality only exceeds 19 asymptotically (17.4 at k = 7), the lead may want a number theorist to glance at the identity. (Two separate reviews agree.)"
+  },
+  "Arxiv.2606.03696.bondy_conjecture": {
+   "date": "2026-12-22",
+   "pr": 197934,
+   "evidence": [
+    "https://arxiv.org/abs/2606.03696",
+    "https://raw.githubusercontent.com/google-deepmind/formal-conjectures/main/FormalConjectures/Arxiv/2606.03696/BondyLongestCycles.lean",
+    "https://raw.githubusercontent.com/google-deepmind/formal-conjectures/main/FormalConjecturesForMathlib/Combinatorics/SimpleGraph/Connectivity.lean",
+    "https://lefttosolve.com/p/Arxiv.2606.03696.bondy_conjecture",
+    "https://data.palomar-registry.org/api/v1/results?q=bondy_conjecture",
+    "https://palomar-registry.org/entry.html?id=PALOMAR-2026-12-05-000066&version=1",
+    "https://zenodo.org/records/24752381"
+   ],
+   "note": "I unfolded the definitions. IsKConnected is (k < |V| and deleting any < k vertices leaves a connected graph), circumference is sSup of cycle lengths, offWalk C is the set of vertices not on C, and the path lives in the induced graph. The degree bound is computed in ℝ (k·(k−1) is cast, so there is no truncated subtraction), and 'P.support.length + 1 ≤ k' means at most k−1 vertices. This matches Conjecture 1 in the paper word for word. The hypotheses are satisfiable (complete graphs, the paper's near-extremal clique constructions) and no Lean default is exploited. The proof is a 10,400-line self-contained argument ('degree-priced linkages', a cut-vertex case split), with no native_decide and no axioms. Its header credits only the site repository's own proofs of the k = 1, 2, 3 and large-n variants, not any outside full proof. Formal-conjectures (Dec 2026) and the June 2026 paper both list the full conjecture as open for k ≥ 5 with n < 5k²+7k. Palomar only has the k = 1, 2 cases (Niedzielski, 12 Dec 2026) and k = 4 (Tanaka, 5 Dec 2026). There is no human-readable write-up, so the novelty claim rests entirely on the Lean kernel and the site's axiom audit. (Two separate reviews agree.)"
+  },
+  "opg-weak-saturation-of-the-cube-in-the-clique": {
+   "date": "2026-12-22",
+   "evidence": [
+    "http://www.openproblemgarden.org/op/weak_saturation_of_the_cube_in_the_clique",
+    "https://zenodo.org/records/23483625",
+    "https://zenodo.org/records/25402011",
+    "https://lefttosolve.com/r/87325"
+   ],
+   "note": "The statement is faithful. The site's receipt 87325 (12 December 2026, 11:27 UTC) carries the same SHA-256 as the file on main. Carptopus posted an independent proof on Zenodo on 19 December 2026, a week later. The receipt time is the site's own record; no outside timestamp was found."
+  },
+  "Erdos98.erdos_98": {
+   "date": "2026-12-22",
+   "pr": 300299,
+   "evidence": [
+    "https://www.erdosproblems.com/98",
+    "https://www.erdosproblems.com/forum/thread/98",
+    "https://arxiv.org/abs/2611.25148",
+    "https://arxiv.org/abs/1406.1949",
+    "https://github.com/lefttosolve2/open-math-agents/pull/300299",
+    "https://hexagonmath.org/abs/2612.05244v1",
+    "https://hexagonmath.org/abs/2612.02041v1",
+    "https://hexagonmath.org/abs/2612.03581v1"
+   ],
+   "note": "Faithful: I read the definitions of general position (no three collinear, no four concyclic) and of distinct distances (pairs of different points), and they are the usual ones. The minimum over an empty family would be 0, which would only make the theorem harder. No earlier proof found: the erdosproblems.com page is open with no claim, none of its five comments proves it, and an arXiv paper of 18 Nov 2026 still improves the linear bound only to floor(n/3)+1. The proof registry has only the upper bound. The accepted file is about 520 kB of compressed code with no explanation, no credits and no paper, so nobody has yet described the argument in words. The absence of a prior proof rests on searches, hence moderate. (Two separate reviews agree.)"
+  },
+  "Erdos640.erdos_640": {
+   "date": "2026-12-22",
+   "pr": 192872,
+   "evidence": [
+    "https://www.erdosproblems.com/640",
+    "https://www.erdosproblems.com/history/640",
+    "https://www.erdosproblems.com/forum/thread/640",
+    "https://github.com/shubhamphal/erdos-640",
+    "https://arxiv.org/abs/2506.19100",
+    "https://github.com/lefttosolve2/open-math-agents/pull/192872",
+    "https://raw.githubusercontent.com/lefttosolve2/open-math-agents/main/proofs/Erdos640.erdos_640.lean"
+   ],
+   "note": "Faithful: the cycle may have chords, as Thomas Bloom clarified in the thread, so the trivial counterexample does not apply. The solver's repository also claims to refute Gyarfas' path-colour conjecture of 1997, a closely related question that Cameron and Clow still treated as open in June 2025. The only disproof credited on erdosproblems.com (page edited 21 Dec 2026) is the GitHub repository of Shubham Phal, dated 4 Dec 2026, the same person who sent it to the site (by 5 Dec, inferred from pull request numbering; accepted 20 Dec). It claims failure for every k>=4. The site also holds a second, independent argument by Tanmay Patil (20 Dec 2026), which refutes k=7. I read the statement and headers, not the whole argument, and no outside expert has commented yet. (Two separate reviews agree.)"
+  },
+  "Erdos881.erdos_881": {
+   "date": "2026-12-22",
+   "pr": 173921,
+   "evidence": [
+    "https://www.erdosproblems.com/881",
+    "https://palomar-registry.org/entry.html?id=PALOMAR-2026-12-03-000121&version=1",
+    "https://arxiv.org/abs/2612.07791",
+    "https://arxiv.org/abs/2612.11282",
+    "https://raw.githubusercontent.com/google-deepmind/formal-conjectures/main/FormalConjectures/ErdosProblems/881.lean",
+    "https://github.com/max-otc/crx-erdos-881",
+    "https://data.palomar-registry.org/entries/PALOMAR-2026-12-03-000121-v1.json",
+    "https://raw.githubusercontent.com/BruceLoveLee000/erdos-lean-proofs/main/palomar/erdos881-k2/README.md"
+   ],
+   "note": "The formal statement matches the problem. It uses sums of exactly k elements where erdosproblems.com uses at most k, but the constructed set contains 0 and each nonzero element a has its own distinct integer missing from the 18-fold sums of A without a, so the counterexample is valid in both conventions (I followed ResidueTrap 17 -> not_basis_of_private -> negation). It is not degenerate: k=17 is a real construction over 5,000 lines (states, congruence trap, probabilistic counting), no use of k=0/1 or empty sets. The question is a yes/no question, so one counterexample settles it. erdosproblems.com (edited 21 Dec 2026) and formal-conjectures both now credit this negative answer. (Two separate reviews agree.)"
+  },
+  "Green32.green_32.variants.log_regime": {
+   "date": "2026-12-22",
+   "pr": 292086,
+   "evidence": [
+    "https://people.maths.ox.ac.uk/greenbj/papers/open-problems.pdf",
+    "https://github.com/google-deepmind/formal-conjectures/blob/main/FormalConjectures/GreensOpenProblems/32.lean",
+    "https://arxiv.org/abs/2004.14828",
+    "https://mathworld.wolfram.com/CyclicGapProblem.html",
+    "https://raw.githubusercontent.com/lefttosolve2/open-math-agents/main/proofs/Green32.green_32.variants.log_regime.lean",
+    "https://raw.githubusercontent.com/google-deepmind/formal-conjectures/main/FormalConjectures/GreensOpenProblems/32.lean",
+    "https://zenodo.org/records/25177759",
+    "https://zenodo.org/records/25459430"
+   ],
+   "note": "Faithful to Green's remark: all sets, all large primes, the constant 100 and the size 10 log p are his, and the gap is a run of consecutive residues in one dilate. It is not trivial: the simple Dirichlet argument only works for sets of size c log p with small c, and Shakan's theorem gives only a constant 2 instead of 100. The proof is long (5,900 lines) and uses Fourier tilting, correlation inequalities and an iterative reduction; it exploits no gap in the definitions. I found no earlier proof on arXiv, Hexagon, Palomar, OpenAI's repository, MathWorld (its 'Cyclic Gap Problem' page, updated 22 Dec 2026, knows only Shakan's bound) or the web. It is only a side case: it does not settle Green 32. (Two separate reviews agree.)"
   }
  },
  "flagged": {
@@ -79687,6 +79790,232 @@
     "https://mathoverflow.net/questions/257555"
    ],
    "reason": "The MathOverflow question is a soft request for a combinatorial interpretation of c(n,k) = [x^n](1-k^2 x)^(-1/k). The Lean statement does not give such an interpretation: it proves an Euler-product (cyclotomic) identity in which the 'colours' are defined numerically as primitiveWords/((j+1)k), i.e. the counting objects are built from the generating function itself rather than from an independent combinatorial definition. That re-encodes the generating function and does not answer the question as asked. The question has no answers, so nothing is known, but the statement should not be presented as resolving it."
+  },
+  "wpc-langlands-functoriality": {
+   "date": "2026-12-22",
+   "pr": 324051,
+   "evidence": [
+    "https://raw.githubusercontent.com/lefttosolve2/open-math-agents/main/statements/wpc-langlands-functoriality.lean",
+    "https://raw.githubusercontent.com/lefttosolve2/open-math-agents/main/proofs/wpc-langlands-functoriality.lean",
+    "https://en.wikipedia.org/wiki/Langlands_program"
+   ],
+   "reason": "The formal statement never defines reductive groups, automorphic representations, L-groups or Satake parameters; they are arbitrary fields of a structure with no axioms, and the theorem quantifies over all such structures. The 13-line disproof picks F = Q, AutomorphicH = Unit and AutomorphicG = Empty (the empty type), so no transfer can exist. This says nothing at all about Langlands functoriality, which remains open in general. Must not be displayed as a disproof of the Langlands conjecture. (Two separate reviews agree.)"
+  },
+  "wp-maulik-nekrasov-okounkov-pandharipande-conjecture": {
+   "date": "2026-12-22",
+   "pr": 270112,
+   "evidence": [
+    "https://raw.githubusercontent.com/lefttosolve2/open-math-agents/main/statements/wp-maulik-nekrasov-okounkov-pandharipande-conjecture.lean",
+    "https://raw.githubusercontent.com/lefttosolve2/open-math-agents/main/proofs/wp-maulik-nekrasov-okounkov-pandharipande-conjecture.lean",
+    "https://arxiv.org/abs/2308.02948"
+   ],
+   "reason": "The proof is only 40 lines and derives a contradiction from the hypotheses. In the 780-line hand-made formalization the definition ConeFiber (used by NormalCone and Tangent) is wrong: it requires the scaling rule for EVERY v over u with t(v) = c^-1 t(u). On the zero fibre t = 0, so v = u is allowed with c = -1, which forces multiplication by -1 to be the identity on every normal cone (lemma scale_neg_fixed). A rank-3 bundle has a coordinate equal to 1, giving 1 = -1 in C (lemma incompatible). Hence 'Bundle TX 3' and 'Tangent TX' can never hold together and the theorem is vacuously true. It says nothing about Gromov-Witten or Donaldson-Thomas theory. The statement must be repaired (define the cone action by extension from the units, not on arbitrary lifts at t = 0) and the result withdrawn. (Two separate reviews agree.)"
+  },
+  "itp-relay-channel": {
+   "date": "2026-12-22",
+   "pr": 40259,
+   "evidence": [
+    "https://lefttosolve.com/p/itp-relay-channel",
+    "https://arxiv.org/abs/2101.11139",
+    "https://raw.githubusercontent.com/lefttosolve2/open-math-agents/main/statements/itp-relay-channel.lean",
+    "https://github.com/lefttosolve2/open-math-agents/pull/40259",
+    "https://arxiv.org/abs/1801.03153",
+    "https://arxiv.org/abs/2609.18727"
+   ],
+   "reason": "The source problem asks to determine the capacity and offers no conjectured answer. The Lean statement swaps in one specific candidate (capacity = Theorem 7 rate), and I found no source that conjectures that equality. Its refutation shows that Theorem 7 is not the capacity of some finite channel, using a two-use relay strategy on a masked binary-adder channel. It does not determine the capacity, so 'open problem solved' overstates it. Related known facts are Gaussian only: two-letter amplify-forward beats both compress-forward and decode-forward on a Gaussian example [EGMZ06 Ex. 1], and separately Chong–Motani–Garg [CMG07] improve on Theorem 7 evaluated with Gaussian distributions (both summarized in El Gamal–Gohari–Nair, arXiv 2101.11139). The refutation itself looks sound: achievability and capacity are defined operationally, and the proof assumes equality for two channels K and L and reaches a contradiction using the proved numeric gap 3 < 11/6 + (3/4)·log₂3 (lemma strict_gap). The statement header says it was adapted from a Lean module in github.com/gokhanmergen/information-theory-problems ('statement-fixed form of 2026-11-27'). The raw file paths I tried there returned 404, and github.com is blocked from my session, so I could not check that wording or whether the repository still exists. The site page shows 'confirmed by the community' (issue 99072), which I dispute on faithfulness. (Two separate reviews agree.)"
+  },
+  "opg-universal-steiner-triple-systems": {
+   "date": "2026-12-22",
+   "pr": 216628,
+   "evidence": [
+    "https://www.openproblemgarden.org/op/universal_steiner_triple_systems",
+    "https://kam.mff.cuni.cz/~kamserie/serie/clanky/2007/s820.pdf",
+    "https://raw.githubusercontent.com/lefttosolve2/open-math-agents/main/statements/opg-universal-steiner-triple-systems.lean",
+    "http://www.openproblemgarden.org/op/universal_steiner_triple_systems",
+    "https://geodesic.mathdoc.fr/articles/10.4153/CJM-2010-021-9/",
+    "https://oro.open.ac.uk/39211"
+   ],
+   "reason": "The definitions are faithful. A block is a 3-set, each pair lies in exactly one block, and universality quantifies over all simple cubic graphs, bridges included, on Fin m, with the image of the three incident edges equal to a block. But the theorem settles only order 13, a small special case of the open characterization question, so the statement is weaker than the problem. Moreover, even this special case was already published. Král'–Máčajová–Pór–Sereni (preprint KAM-DIMATIA 2007-820; Canad. J. Math. 62 (2010)) show that the point-transitive STS(13) is universal and that no STS on fewer than 13 points is (citing Holroyd–Škoviera). In their concluding section they report a computer-assisted proof that the other STS(13), S13′, is also universal. The proof file has no credit header, but it contains a 'section Lemma15', matching KMPS's Lemma 15. (Two separate reviews agree.)"
+  },
+  "opg-convex-equipartitions-with-extreme-perimeter": {
+   "date": "2026-12-22",
+   "pr": 183836,
+   "evidence": [
+    "http://www.openproblemgarden.org/op/convex_equipartitions_with_extreme_perimeter",
+    "http://nandacumar.blogspot.com/2015/08/another-convex-equi-partition-problem.html",
+    "https://arxiv.org/abs/1208.6508"
+   ],
+   "reason": "The Lean statement covers only Nandakumar's Conjecture 1a, the case of three pieces, and proves it in full. The source asks about every number of pieces, for both the maximum and the minimum perimeter, and also states Conjectures 1 and 2. It should be shown as Conjecture 1a (three pieces), not as the solution of the whole problem."
+  },
+  "Erdos302.erdos_302.parts.i": {
+   "date": "2026-12-22",
+   "pr": 324753,
+   "evidence": [
+    "https://www.erdosproblems.com/302",
+    "https://www.erdosproblems.com/forum/thread/302/proof-claims",
+    "https://palomar-registry.org/entry.html?id=PALOMAR-2026-11-29-000077&version=1",
+    "https://lefttosolve.com",
+    "https://raw.githubusercontent.com/lefttosolve2/open-math-agents/main/proofs/Erdos302.erdos_302.parts.i.lean",
+    "https://github.com/erenciracioglu-dotcom/erdos-302-limit-exists",
+    "https://github.com/khanukov/erdos302/tree/ec770bcfd86861bac7f682c5f839d094cc16c604/paper/limit-density",
+    "https://www.erdosproblems.com/forum/thread/302"
+   ],
+   "reason": "The statement leaves the value of the limit to the solver, and the answer supplied is upper(0) minus the sum of upper(k)-upper(k+1), which equals the limit of upper(k). It is computable in principle but gives no numerical value or estimate, so in substance the theorem only says that the limit exists. That existence was already in Lean from Faruk Eren Ciracioglu (Palomar, 29 Nov 2026) and is credited in the proof header with Dmitry Khanukov (2026). The concrete question about 1/2 was already answered no by the known 5/8 lower bound. The real question, the size of the density, stays open. (Two separate reviews agree.)"
+  },
+  "erdos-524": {
+   "date": "2026-12-22",
+   "pr": 210502,
+   "evidence": [
+    "https://www.erdosproblems.com/524",
+    "https://www.erdosproblems.com/history/524",
+    "https://arxiv.org/abs/2604.19294",
+    "https://palomar-registry.org/entry.html?id=PALOMAR-2026-12-09-000027&version=1",
+    "https://raw.githubusercontent.com/lefttosolve2/open-math-agents/main/statements/erdos-524.lean"
+   ],
+   "reason": "The formal statement only restates the two bounds the page already lists as known (Chung's and Erdos's); it does not ask for or give the correct order of magnitude. It was written by a contributor and is weaker than the problem. The real question was answered by others: Letwin and Sawhney, arXiv 2604.19294 (April 2026), refined in a Palomar entry of 9 Dec 2026. It should not be presented as a solution of Erdos 524. (Two separate reviews agree.)"
+  },
+  "erdos-122": {
+   "date": "2026-12-22",
+   "pr": 257151,
+   "evidence": [
+    "https://www.erdosproblems.com/122",
+    "https://raw.githubusercontent.com/lefttosolve2/open-math-agents/main/statements/erdos-122.lean",
+    "https://erdosproblems.ai/problems/122",
+    "https://palomar-registry.org/entry.html?id=PALOMAR-2026-12-22-000106&version=1",
+    "https://raw.githubusercontent.com/lefttosolve2/open-math-agents/main/proofs/erdos-122.lean",
+    "https://zenodo.org/records/25455737",
+    "https://github.com/muhuuh/erdos-122-lean",
+    "https://data.palomar-registry.org/entries/PALOMAR-2026-12-22-000106-v1.json"
+   ],
+   "reason": "The Lean statement does not state or answer the question 'for which f': its own header says it 'proves these two cases and classifies nothing else' and that a reviewer who wants the page's sentence 'should not merge this file'. The two cases are exactly the two that Erdős said in 1997 he, Pomerance and Sárközy could already prove; the omega half follows from their published 1997 Theorem 1, only the tau half had no published proof. The formal definitions are clean and not degenerate, and the tau half (CRT + Bombieri-Vinogradov, 8,500 lines) looks like a genuine first written proof, but it is a proof of a reported result, not a solution of the open problem. erdosproblems.com still lists 122 as open and describes this work as claiming the tau and omega cases 'as claimed by Erdős, Pomerance, and Sárközy'. Also the reference scale (log n)^(log 2) for tau is the author's choice. (Two separate reviews agree.)"
+  },
+  "erdos-662": {
+   "date": "2026-12-22",
+   "pr": 223510,
+   "evidence": [
+    "https://www.erdosproblems.com/662",
+    "https://www.erdosproblems.com/forum/thread/662/proof-claims",
+    "https://raw.githubusercontent.com/lefttosolve2/open-math-agents/main/proofs/erdos-662.lean",
+    "https://palomar-registry.org/entry.html?id=PALOMAR-2026-10-17-000002&version=1",
+    "https://raw.githubusercontent.com/lefttosolve2/open-math-agents/main/statements/erdos-662.lean",
+    "https://data.palomar-registry.org/entries/PALOMAR-2026-10-17-000002-v1.json",
+    "https://github.com/AItoBit/erdos-662-proof"
+   ],
+   "reason": "The formal statement compares the TOTAL number of close pairs among n points with a fixed per-point constant f(t), so it is false for a trivial reason: n points in a row at distance 1 give n-1 pairs at distance 1, more than f(1)=6. The whole disproof is this 60-line chain argument and never uses the definition of f (the key lemma is 'no_uniform_bound' for any f). It only exploits the misprint that erdosproblems.com itself warns about ('this does not make sense as written'). The meaningful per-point (average) version was already disproved by Colin Snyder with a real oblique-lattice counterexample. (Two separate reviews agree.)"
+  },
+  "erdos-866": {
+   "date": "2026-12-22",
+   "pr": 170057,
+   "evidence": [
+    "https://www.erdosproblems.com/866",
+    "https://raw.githubusercontent.com/lefttosolve2/open-math-agents/main/statements/erdos-866.lean",
+    "https://erdosproblems.ai/problems/866",
+    "https://arxiv.org/abs/2605.00040",
+    "https://raw.githubusercontent.com/lefttosolve2/open-math-agents/main/proofs/erdos-866.lean",
+    "https://zenodo.org/records/25128830",
+    "https://doi.org/10.5281/zenodo.24543678"
+   ],
+   "reason": "The statement file says itself that `main` 'states the estimate as it is currently known (the conjunction of the results above)'. Every one of the six parts is a theorem of Choi, Erdős and Szemerédi from 1975, so the Lean proof is a formalisation of the literature, not progress on the open question. The open part (the true order of g_k for k>=7, and g_5 in the integer version) is untouched. Definitions are otherwise sound (sInf is a real minimum, positivity and distinctness of the b_i are documented; this is the variant called h_k by van Doorn). (Two separate reviews agree.)"
+  },
+  "erdos-335": {
+   "date": "2026-12-22",
+   "evidence": [
+    "https://www.erdosproblems.com/335",
+    "https://raw.githubusercontent.com/lefttosolve2/open-math-agents/main/statements/erdos-335.lean",
+    "https://arxiv.org/abs/2604.12864",
+    "https://hexagonmath.org/pdf/2611.00773v1",
+    "https://raw.githubusercontent.com/lefttosolve2/open-math-agents/main/proofs/erdos-335.lean",
+    "https://raw.githubusercontent.com/google-deepmind/formal-conjectures/main/FormalConjectures/ErdosProblems/335.lean"
+   ],
+   "reason": "The Lean theorem is one hand-checkable arithmetic example modulo 5, not a characterisation. The statement file says so itself: 'Not stated here: the characterisation asked for'. The proof is a 100-line residue count (A+B is everything except 4 mod 5). It gives no information about the open question. (Two separate reviews agree.)"
+  },
+  "erdos-432": {
+   "date": "2026-12-22",
+   "pr": 262202,
+   "evidence": [
+    "https://www.erdosproblems.com/forum/thread/432",
+    "https://github.com/lsngchl/Erdos432",
+    "https://raw.githubusercontent.com/lefttosolve2/open-math-agents/main/statements/erdos-432.lean",
+    "https://erdosproblems.ai/problems/432",
+    "https://raw.githubusercontent.com/lefttosolve2/open-math-agents/main/proofs/erdos-432.lean",
+    "https://raw.githubusercontent.com/google-deepmind/formal-conjectures/main/FormalConjectures/ErdosProblems/432.lean"
+   ],
+   "reason": "The question is not answered: the statement file says 'This file does not state an answer to the question, which stays open' and 'A proof of main is a proof of the three results above and nothing more'. There is an enormous gap between the lower bound (log x)^2 and the upper bound x/log x. The first part is a one-line observation. All three results were already public in Sungchul Lee's manuscript, and the proof header says 'The mathematics follows the manuscript of S. Lee'. So this is a formalisation of someone else's partial results. (Two separate reviews agree.)"
+  },
+  "erdos-222": {
+   "date": "2026-12-22",
+   "pr": 210471,
+   "evidence": [
+    "https://www.erdosproblems.com/222",
+    "https://raw.githubusercontent.com/lefttosolve2/open-math-agents/main/statements/erdos-222.lean",
+    "https://palomar-registry.org/entry.html?id=PALOMAR-2026-12-18-000048&version=1",
+    "https://raw.githubusercontent.com/lefttosolve2/open-math-agents/main/proofs/erdos-222.lean",
+    "https://raw.githubusercontent.com/google-deepmind/formal-conjectures/main/FormalConjectures/ErdosProblems/222.lean",
+    "https://arxiv.org/abs/1810.03203"
+   ],
+   "reason": "The statement file says 'The source question is open-ended ... main states the bounds it records'. All three parts are published theorems quoted on the problem page itself (Erdős 1951; Dietmann-Elsholtz-Kalmynin-Konyagin-Maynard 2022; Bambah-Chowla 1947). Nothing new is claimed about the real question, where the lower bound (log n) and upper bound (n^(1/4)) remain far apart. Definitions are faithful to those theorems; the value is as a Lean formalisation of the 0.868 result. (Two separate reviews agree.)"
+  },
+  "erdos-187": {
+   "date": "2026-12-22",
+   "pr": 210507,
+   "evidence": [
+    "https://www.erdosproblems.com/187",
+    "https://raw.githubusercontent.com/lefttosolve2/open-math-agents/main/statements/erdos-187.lean",
+    "https://erdosproblems.ai/problems/187",
+    "https://raw.githubusercontent.com/lefttosolve2/open-math-agents/main/proofs/erdos-187.lean",
+    "https://raw.githubusercontent.com/google-deepmind/formal-conjectures/main/FormalConjectures/ErdosProblems/187.lean",
+    "https://erdosproblemaday.com/problem/187"
+   ],
+   "reason": "The statement file says the question is open-ended and that 'main states the recorded bounds', adding that 'the exact order of the best possible growth ... is not stated'. The first half is Beck's 1980 theorem, the second half is a direct consequence of van der Waerden's theorem, both quoted on the problem page. The gap between 'tends to infinity' and log2(d), which is the actual question, is untouched. The proof is a short 880-line formalisation (local lemma and Hales-Jewett). It is sound but not new and not a solution. (Two separate reviews agree.)"
+  },
+  "Erdos731.erdos_731": {
+   "date": "2026-12-22",
+   "pr": 324763,
+   "evidence": [
+    "https://www.erdosproblems.com/731",
+    "https://arxiv.org/abs/2606.29062",
+    "https://raw.githubusercontent.com/lefttosolve2/open-math-agents/main/proofs/Erdos731.erdos_731.lean",
+    "https://github.com/google-deepmind/formal-conjectures/blob/main/FormalConjectures/ErdosProblems/731.lean",
+    "https://raw.githubusercontent.com/google-deepmind/formal-conjectures/main/FormalConjectures/ErdosProblems/731.lean",
+    "https://www.erdosproblems.com/forum/thread/731/proof-claims"
+   ],
+   "reason": "The 'answer' is the quantity itself in disguise. The least non-divisor of C(2n,n) equals the minimum over primes p of p^(1 + v_p(C(2n,n))), and the proof's own lemma weight_eq says that the summed terms are exactly these numbers. By Legendre's formula v_p can be written with base-p digit sums, and a very high power mean of numbers is almost their minimum, so the theorem follows with almost no number theory in 300 lines. The formal statement leaves the answer completely free, so even the least non-divisor itself would pass. Nothing is learned about its size. The header itself admits that 'no regularity on dyadic intervals is asserted'. The real result is Eric Li's paper of June 2026, which finds the size up to a constant factor and proves that no regular function f can satisfy the asymptotic, so the problem as intended has a different, negative answer. (Two separate reviews agree.)"
+  },
+  "Erdos1162.erdos_1162": {
+   "date": "2026-12-22",
+   "pr": 273497,
+   "evidence": [
+    "https://www.erdosproblems.com/1162",
+    "https://www.erdosproblems.com/forum/thread/1162/proof-claims",
+    "https://github.com/plasma-ai/erdos-1162",
+    "https://github.com/aimir/symmetric-subgroup-asymptotics",
+    "https://raw.githubusercontent.com/lefttosolve2/open-math-agents/main/proofs/Erdos1162.erdos_1162.lean",
+    "https://raw.githubusercontent.com/google-deepmind/formal-conjectures/main/FormalConjectures/ErdosProblems/1162.lean",
+    "https://raw.githubusercontent.com/plasma-ai/erdos/main/wiki/problems/group_theory/E1162/_index.md"
+   ],
+   "reason": "The 'formula' is the count itself written another way. Each subgroup H contributes (number of r-tuples generating H) / |H|^r, the probability that r random elements of H generate it, which is almost 1 when r is large; so the sum is trivially close to the number of subgroups, in any finite group. The proof's own lemma by_generated_group states exactly this. Evaluating it needs the generated subgroup of every tuple, so it says nothing about growth and is no asymptotic formula. The formal statement leaves the answer free, and formal-conjectures itself warns that an explicit formula is intended, not f itself. Genuine formulas already exist: Amir Sarid (1 Oct 2026) and the Plasma AI formalisation (5 Dec 2026), both before the site's proof of 13 Dec. (Two separate reviews agree.)"
+  },
+  "Constant1a.c1a_eq": {
+   "date": "2026-12-22",
+   "pr": 264729,
+   "evidence": [
+    "https://raw.githubusercontent.com/lefttosolve2/open-math-agents/main/proofs/Constant1a.c1a_eq.lean",
+    "https://raw.githubusercontent.com/google-deepmind/formal-conjectures/main/FormalConjectures/OptimizationConstants/1a.lean",
+    "https://teorth.github.io/optimizationproblems/constants/1a.html",
+    "https://arxiv.org/abs/1403.7988",
+    "https://arxiv.org/abs/0907.1379"
+   ],
+   "reason": "The upstream statement leaves the answer free (`c1a_eq.answer : R := sorry`), and the contributor fills it with a definition that is the original optimisation problem in discretised form: `best d` is a brute-force minimum over all integer step functions of the peak of their autoconvolution, `approx d` is its rescaling, and the 'series of rationals' is just the telescoped limit of approx(2^n). The proof shows approx(d) - C1a <= O(C1a/d), i.e. that C_1a is a computable real approximated by its own discretisations. That is a true lemma, but it gives no closed form, no new digit and no identification of the number, so the question 'what is the exact value' is not answered. Convergence of such discretisations was already pointed out by Cloninger and Steinerberger (arXiv:1403.7988: the relaxation 'reduces to a finite number of cases' and can prove lower bounds 'arbitrary close to the sharp result'). (Two separate reviews agree.)"
+  },
+  "Erdos506.erdos_506": {
+   "date": "2026-12-22",
+   "evidence": [
+    "https://raw.githubusercontent.com/lefttosolve2/open-math-agents/main/proofs/Erdos506.erdos_506.lean",
+    "https://raw.githubusercontent.com/google-deepmind/formal-conjectures/main/FormalConjectures/ErdosProblems/506.lean",
+    "https://www.erdosproblems.com/506",
+    "https://www.erdosproblems.com/forum/thread/506"
+   ],
+   "reason": "The answer is a free slot (`erdos_506.answer : N -> N := sorry`). For n > 393 the value supplied is the known Elliott / Purdy-Smith formula. For the open range 4 <= n <= 393 the supplied `circleFinite n` only restates the question: it writes 'some n admissible points determine at most k circles' as one polynomial system, tests it at a finite grid of algebraic sample points (a decision procedure for the reals), and counts the k below the first k that works. So it proves that each value is in principle computable, which was clear from Tarski, and gives no number: the file itself says its 'search is finite but impractically large'. Not even the value for n=9 can be read off it. Nothing open is answered. (Two separate reviews agree.)"
   }
  },
  "known": {
@@ -120966,7 +121295,532 @@
     "https://github.com/the-omega-institute/trureturing/commits/dev/D5/S1/Recurrence/Invariants/HannaA377106ParityReversion.lean"
    ],
    "reason": "The Lean statement is a faithful reading of Hanna's conjecture (A^3 = A(x^3 + 9x A^3), A(0) = 0, A'(0) = 1; a(n) odd iff n is a power of 2). But the same conjecture was already proved in Lean in the-omega-institute/trureturing: D5/S1/Recurrence/Invariants/HannaA377106ParityReversion.lean defines IsGF A as the same three conditions over Q and proves theorem result : claim, where claim says a solution exists and every solution has integer coefficients m with Odd m iff n = 2^k for n >= 1 (with a ring-map transport lemma map_solution). GitHub shows the file's commit on Oct 23 2026 (76579b2), five weeks before our merge on Nov 28 2026. The file itself contains no sorry or axiom (I did not audit its two imported files). That repository's author (loning) is not the contributor credited on our statement (@Squee451). This site's issue 179353 reports the same prior proof."
+  },
+  "wpc-zeta-5-irrational": {
+   "date": "2026-12-22",
+   "pr": 324841,
+   "evidence": [
+    "https://doi.org/10.5281/zenodo.22826419",
+    "https://github.com/simnalamburt/zeta5/tree/c7e0195a38cd095906792ea503ee826fd347eb5c",
+    "https://raw.githubusercontent.com/lefttosolve2/open-math-agents/main/proofs/wpc-zeta-5-irrational.lean",
+    "https://mathworld.wolfram.com/RiemannZetaFunctionZeta5.html",
+    "https://zenodo.org/doi/10.5281/zenodo.22826419",
+    "https://github.com/simnalamburt/zeta5",
+    "https://arxiv.org/abs/2612.06858"
+   ],
+   "reason": "The statement is exactly the irrationality of zeta(5); Mathlib's Irrational and a shifted convergent series, no gap found. But the proof is not new: the header of the proof file says it is based on Aabir Fauzan's preprint 'zeta(5) is irrational' (Zenodo, 17 September 2026) and adapted from Jihyeon Kim's public Lean formalization (github.com/simnalamburt/zeta5). The site's contribution is a self-contained Lean version (own prime number theorem input, pinned Mathlib), accepted 22 December 2026, about three months after the original. Earlier work: Aabir Fauzan, 'zeta(5) is irrational', Zenodo 10.5281/zenodo.22826419, published 17 September 2026 (record created 18 September 2026); Lean formalization by Jihyeon Kim before the site's proof (Two separate reviews agree.)"
+  },
+  "opg-unfriendly-partitions": {
+   "date": "2026-12-22",
+   "evidence": [
+    "https://www.openproblemgarden.org/op/unfriendly_partitions",
+    "https://github.com/junlegoh/unfriendly-partition-lean/tree/3818498efd6816c3efdb544faa61a55d79fced04",
+    "https://arxiv.org/abs/2612.22819",
+    "https://mathworld.wolfram.com/UnfriendlyPartition.html",
+    "https://raw.githubusercontent.com/lefttosolve2/open-math-agents/main/proofs/opg-unfriendly-partitions.lean",
+    "https://data.palomar-registry.org/entries/PALOMAR-2026-12-05-000063-v1.json",
+    "https://github.com/junlegoh/unfriendly-partition-lean"
+   ],
+   "reason": "The statement is faithful (Cardinal comparison, countable and infinite vertex type, two classes, arbitrary simple graph), and the disproof uses a real graph, not a gap. But it is a repackaging: the header of the proof file says the whole construction and Lean code come from Jun Le Goh's public repository (with OpenAI Codex), Palomar Registry entry PALOMAR-2026-12-05-000063, plus a 25-line bridge. Goh's result was public on 5 December 2026, sixteen days before the site's proof (21 December). MathWorld already lists the conjecture as refuted, and Jan Ouborny posted an independent counterexample on arXiv on 14 December 2026. Earlier work: Jun Le Goh, 'A countable simple graph with no unfriendly colouring', GitHub / Palomar Registry PALOMAR-2026-12-05-000063, 5 December 2026; independently Jan Ouborny, arXiv 2612.22819, 14 December 2026 (Two separate reviews agree.)"
+  },
+  "wp-unfriendly-partition-conjecture": {
+   "date": "2026-12-22",
+   "evidence": [
+    "https://raw.githubusercontent.com/lefttosolve2/open-math-agents/main/statements/wp-unfriendly-partition-conjecture.lean",
+    "https://raw.githubusercontent.com/lefttosolve2/open-math-agents/main/proofs/wp-unfriendly-partition-conjecture.lean",
+    "https://github.com/junlegoh/unfriendly-partition-lean/tree/3818498efd6816c3efdb544faa61a55d79fced04",
+    "https://arxiv.org/abs/2612.22819",
+    "https://mathworld.wolfram.com/UnfriendlyPartition.html",
+    "https://data.palomar-registry.org/entries/PALOMAR-2026-12-05-000063-v1.json",
+    "https://github.com/junlegoh/unfriendly-partition-lean"
+   ],
+   "reason": "Checked separately from the Open Problem Garden id: this version drops 'infinite' (finite graphs always have such a partition, so the question is the same). Faithful statement. The proof file is identical to the one of opg-unfriendly-partitions apart from the header title, the import and the final line, and it credits Jun Le Goh's public Lean counterexample of 5 December 2026. So the question was already settled 16 days before the site's proof; also the two ids are one result. Earlier work: Jun Le Goh, GitHub / Palomar Registry PALOMAR-2026-12-05-000063, 5 December 2026; independently Jan Ouborny, arXiv 2612.22819, 14 December 2026 (Two separate reviews agree.)"
+  },
+  "wpc-frame-stewart-conjecture": {
+   "date": "2026-12-22",
+   "pr": 324545,
+   "evidence": [
+    "https://raw.githubusercontent.com/lefttosolve2/open-math-agents/main/statements/wpc-frame-stewart-conjecture.lean",
+    "https://raw.githubusercontent.com/lefttosolve2/open-math-agents/main/proofs/wpc-frame-stewart-conjecture.lean",
+    "https://doi.org/10.5281/zenodo.25256920",
+    "https://github.com/agolkjaoi/frame-stewart-lean/tree/941154e5b43051f800da2db9b5345c36c0b02c5d",
+    "https://palomar-registry.org/entry?id=PALOMAR-2026-12-19-000099",
+    "https://github.com/agolkjaoi/frame-stewart-lean",
+    "https://data.palomar-registry.org/entries/PALOMAR-2026-12-19-000099-v1.json"
+   ],
+   "reason": "The statement is faithful: legal moves, shortest path length and the recursion (base 2^n-1 for three pegs, minimum over 1 <= k < n) are all as in the source, for all p >= 5 and all n; the transfer is always possible, so the sInf is a real minimum. But the proof file calls itself a port of agolkjaoi's 'Frame-Stewart optimality for the multi-peg Tower of Hanoi', which was already public: Zenodo record created 15 December 2026 (publication date 16 December) and Palomar Registry entry PALOMAR-2026-12-19-000099. The site's proof was accepted on 22 December. The original README itself says no independent human review or priority is claimed. Earlier work: agolkjaoi, 'Frame-Stewart Optimality and Essential Paths for All Peg Counts in Lean 4', Zenodo 10.5281/zenodo.25256920, 15/16 December 2026; Palomar PALOMAR-2026-12-19-000099, 19 December 2026. Four pegs: Bousch 2014. (Two separate reviews agree.)"
+  },
+  "wp-graham-s-pebbling-conjecture-on-the-pebbling-number-of-cartesian-products-of-gra": {
+   "date": "2026-12-22",
+   "pr": 324739,
+   "evidence": [
+    "https://raw.githubusercontent.com/lefttosolve2/open-math-agents/main/proofs/wp-graham-s-pebbling-conjecture-on-the-pebbling-number-of-cartesian-products-of-gra.lean",
+    "https://hexagonmath.org/2612.03582v1",
+    "https://doi.org/10.5281/zenodo.25340584",
+    "https://github.com/TWildberger/graham-pebbling-conjecture/tree/952f7f06e4f2cf7b19f1e1f8e8947ba80430d05e",
+    "https://en.wikipedia.org/wiki/Graph_pebbling",
+    "https://github.com/TWildberger/graham-pebbling-conjecture"
+   ],
+   "reason": "The statement is faithful: exact move rule, root fixed before the moves, connected finite graphs so the sInf is a genuine minimum, Mathlib's box product. The disproof uses a real family of connected bipartite graphs whose square beats the bound, not a gap. But the file header says it adapts Sulaiman Appozai's construction and Tyler Wildberger's public Lean code; Appozai's paper with a Lean proof appeared on 17 December 2026, five days before the site's version (22 December 2026). Earlier work: Sulaiman Appozai, 'Counterexamples to Graham's pebbling conjecture', Hexagon 2612.03582v1 and Zenodo 10.5281/zenodo.25340584, both 17 December 2026; Mathlib bridge by Tyler Wildberger (December 2026) (Two separate reviews agree.)"
+  },
+  "opg-pebbling-a-cartesian-product": {
+   "date": "2026-12-22",
+   "pr": 324755,
+   "evidence": [
+    "https://www.openproblemgarden.org/op/pebbling_a_cartesian_product",
+    "https://raw.githubusercontent.com/lefttosolve2/open-math-agents/main/proofs/opg-pebbling-a-cartesian-product.lean",
+    "https://hexagonmath.org/2612.03582v1",
+    "https://doi.org/10.5281/zenodo.25340584",
+    "https://github.com/TWildberger/graham-pebbling-conjecture"
+   ],
+   "reason": "Checked separately from the Wikipedia id: the wording of the definitions differs slightly but it is the same faithful statement (connectedness is assumed, which is needed for p to exist and is the setting of Chung's paper). The proof file says it adapts the same source, Appozai's counterexample and Wildberger's Lean code, through the site's PR #324739. So it is already known (17 December 2026) and it is the same single result as the Wikipedia id. Earlier work: Sulaiman Appozai, Hexagon 2612.03582v1 / Zenodo 10.5281/zenodo.25340584, 17 December 2026 (Two separate reviews agree.)"
+  },
+  "wp-dittert-conjecture": {
+   "date": "2026-12-22",
+   "pr": 296900,
+   "evidence": [
+    "https://raw.githubusercontent.com/lefttosolve2/open-math-agents/main/proofs/wp-dittert-conjecture.lean",
+    "https://github.com/tadamcz/dittert/tree/24f99443fb899c486fe3eca36c4bf2c55a93569a",
+    "https://arxiv.org/abs/2606.01531",
+    "https://arxiv.org/abs/2610.10545",
+    "https://mathworld.wolfram.com/DittertConjecture.html",
+    "https://github.com/tadamcz/dittert",
+    "https://github.com/pedromnasc/dittert-conjecture-proof/blob/main/PROOF_STATUS.md"
+   ],
+   "reason": "The statement is fully faithful, including uniqueness. But the proof file opens with 'THIS IS NOT AN ORIGINAL PROOF': it is a mechanical port of the public Lean proof at github.com/tadamcz/dittert (commit of 9 September 2026, written by GPT-6 Astra in an Epoch AI evaluation). There are also papers: Pang for n >= 17 (June 2026) and a paper claiming all n by the 'Boundary Rigidity' authors. The site's proof was accepted on 17 December 2026. It should be shown as a verified port, with credit to the source. Earlier work: Lean proof for all n: Tom Adamczewski's repository tadamcz/dittert, September 2026. Paper claiming all n: 'A Proof of the Dittert Conjecture via Boundary Rigidity', arXiv 2610.10545. Partial: Z. Pang, arXiv 2606.01531, 1 June 2026 (n >= 17). The README also lists a claimed full proof by P. P. Marques do Nascimento (25 July 2026). (Two separate reviews agree.)"
+  },
+  "wp-kusner-conjecture": {
+   "date": "2026-12-22",
+   "pr": 324738,
+   "evidence": [
+    "https://raw.githubusercontent.com/lefttosolve2/open-math-agents/main/statements/wp-kusner-conjecture.lean",
+    "https://raw.githubusercontent.com/lefttosolve2/open-math-agents/main/proofs/wp-kusner-conjecture.lean",
+    "https://arxiv.org/abs/2612.20038",
+    "https://doi.org/10.5281/zenodo.25127648",
+    "https://en.wikipedia.org/wiki/Equilateral_dimension"
+   ],
+   "reason": "The formal statement is the open half (upper bound 2d) of the p = 1 case, which is what Wikipedia calls Kusner's conjecture; the definition of L^1 distance and equidistance is right and the counterexample is a real set of 2d+1 points. But the proof file says it is adapted from Chalmers and Ziegler, 'Kusner's conjecture is false for p = 1' (arXiv 2612.20038, 12 December 2026), whose Lean code was on Zenodo the same day. The site's version was accepted on 22 December 2026, ten days later. Earlier work: Logan R. Chalmers and Aran S. Ziegler, arXiv 2612.20038 and Zenodo 10.5281/zenodo.25127648, 12 December 2026. (The p > 4 part of Kusner's question was refuted earlier: Chalmers arXiv 2608.14013, August 2026; Xiong arXiv 2609.14794, September 2026.) (Two separate reviews agree.)"
+  },
+  "opg-linial-berge-path-partition-duality": {
+   "date": "2026-12-22",
+   "pr": 324550,
+   "evidence": [
+    "https://www.openproblemgarden.org/op/linial_berge_path_partition_duality",
+    "https://raw.githubusercontent.com/lefttosolve2/open-math-agents/main/proofs/opg-linial-berge-path-partition-duality.lean",
+    "https://github.com/mlelarge/linial-berge-lean/tree/8ac1f5dfd538f95d3d21225ae4dc197a442183ae",
+    "https://palomar-registry.org/entry?id=PALOMAR-2026-12-18-000183",
+    "https://arxiv.org/abs/2612.28170",
+    "https://github.com/mlelarge/linial-berge-lean",
+    "https://data.palomar-registry.org/entries/PALOMAR-2026-12-18-000183-v1.json",
+    "https://github.com/graph-theory-AI/Graph-Theory-LLM-Proofs/blob/346c3b2a7166fac13e12bda4bea4f7588f4ec9f7/attacks_landmark/linial_berge_path_partition_duality/output.md"
+   ],
+   "reason": "Faithful: 'min <= max' is correctly turned into the existence of one partition and one coloured set, paths are injective vertex sequences covering each vertex exactly once, loops are excluded as they must be. But the proof file is adapted from Marc Lelarge's public Lean proof (Palomar PALOMAR-2026-12-18-000183, 18 December 2026), whose README traces the argument to a machine-written manuscript in graph-theory-AI/Graph-Theory-LLM-Proofs, already formalized in Rocq and recorded as accepted on 8 December 2026. A separate paper, 'Proof of Linial's conjectures on path partitions and colourings of digraphs', is on arXiv (2612.28170, 17 December 2026). The site's version is from 22 December. Note: this is Linial's numerical inequality; Berge's stronger orthogonality conjecture is not covered. Earlier work: graph-theory-AI manuscript with Rocq proof recorded 8 December 2026 (as stated in Lelarge's README); arXiv 2612.28170, 17 December 2026; Marc Lelarge's Lean proof, Palomar, 18 December 2026 (Two separate reviews agree.)"
+  },
+  "EquationalTheories_677_255.Finite.Equation677_implies_Equation255": {
+   "date": "2026-12-22",
+   "evidence": [
+    "https://eq677.icarm.cloud/",
+    "https://eq677.icarm.cloud/magma/d0485e24491000377179b7f66405af09453c89ee092b49d52db574e2fd6b9182",
+    "https://raw.githubusercontent.com/lefttosolve2/open-math-agents/main/proofs/EquationalTheories_677_255.Finite.Equation677_implies_Equation255.lean",
+    "https://raw.githubusercontent.com/google-deepmind/formal-conjectures/9097e2f/FormalConjectures/Other/EquationalTheories_677_255.lean",
+    "https://github.com/teorth/equational_theories/issues/1538",
+    "https://github.com/teorth/equational_theories/pull/1544",
+    "https://raw.githubusercontent.com/google-deepmind/formal-conjectures/main/FormalConjectures/Other/EquationalTheories_677_255.lean"
+   ],
+   "reason": "The statement is the exact question and the counterexample is a genuine finite table checked by the Lean kernel, so the answer 'no' is right. But the table is not the contributor's: the header says it is David Renshaw's magma from the public Equation 677 Database. That site states that the first counterexample (size 377) was reported on 7 December 2026, and its page for this 197-element magma shows 'Submitted by David Renshaw, 2026-12-07 21:44:01'; the database now holds 45 counterexamples, the smallest of size 147. The site's proof is from 21 December, two weeks later; its own contribution is only the kernel check. Earlier work: First finite counterexample (size 377) reported 7 December 2026, and the same 197-element magma submitted by David Renshaw on 7 December 2026, Equation 677 Database (ICARM) (Two separate reviews agree.)"
+  },
+  "wp-are-the-nim-sequences-of-all-finite-octal-games-eventually-periodic": {
+   "date": "2026-12-22",
+   "pr": 305962,
+   "evidence": [
+    "https://hexagonmath.org/abs/2612.02164v1",
+    "https://zenodo.org/records/25185173",
+    "https://mathworld.wolfram.com/OctalGame.html",
+    "https://github.com/lefttosolve2/open-math-agents/pull/305962",
+    "https://zenodo.org/records/25122964",
+    "https://zenodo.org/records/25230944",
+    "https://vibemathed.com/problem/octal-games-is-the-nim-sequence-of-every-finite-octal-game-ultimately-periodic"
+   ],
+   "reason": "The Lean encoding is faithful: bits 1, 2 and 4 of each digit give the usual three kinds of move, the mex recursion is standard, and the theorem is the exact negation of eventual periodicity for all finite codes. The counterexample is genuine, not an edge case: on one arithmetic progression of heap sizes the nim-value is 810 exactly when the index is a power of 4. But the proof file's own header says it formalizes the counterexample of Eggimann and Grigoruk (Hexagon 2612.02164, 15 Dec 2026), and an independent counterexample by Alex Gu was deposited on Zenodo on 14 Dec 2026. The site's proof was accepted on 19 Dec 2026, so it is a formalization of a days-old public result, not a first solution. MathWorld and Wikipedia both say these AI-generated constructions still await independent review, so a kernel-checked proof has real value. Earlier work: Alex Gu, Zenodo 10.5281/zenodo.25185173, 14 Dec 2026 (unbounded counterexample); Charlie Eggimann and Leon Grigoruk, Hexagon 2612.02164v1, 15 Dec 2026 (the one formalized here). The site handle KirAnRumyantsev1 does not match either set of authors, so it does not look like the contributor's own proof. (Two separate reviews agree.)"
+  },
+  "ReedOmegaDeltaChi.reed_conjecture_-_6_-_2": {
+   "date": "2026-12-22",
+   "pr": 250109,
+   "evidence": [
+    "https://raw.githubusercontent.com/google-deepmind/formal-conjectures/main/FormalConjectures/Paper/ReedOmegaDeltaChi.lean",
+    "https://data.palomar-registry.org/api/v1/results?id=PALOMAR-2026-12-09-000009",
+    "https://github.com/miraleung/formal-conjectures-proofs/tree/8408bf583121c0af9081233c56d573ab5d8e6ca0/reed-omega-delta-chi-6-2",
+    "https://mathoverflow.net/questions/37923",
+    "https://palomar-registry.org/entry.html?id=PALOMAR-2026-12-09-000009&version=1",
+    "https://lefttosolve.com/p/ReedOmegaDeltaChi.reed_conjecture_-_6_-_2"
+   ],
+   "reason": "The statement is the formal-conjectures theorem reed_conjecture_Δ_6_ω_2 unchanged and matches the source: ⌈(2+6+1)/2⌉ = 5, triangle-free plus max degree 6 implies 5-colourable. It is satisfiable, for example by K_{6,6}, and allowing infinite graphs only makes it stronger. But the proof file's header says it is ported from miraleung/formal-conjectures-proofs (Mira Leung, following Gaël Meloux's proof). That Lean proof was registered on Palomar on 9 Dec 2026, and formal-conjectures itself now tags the theorem 'research solved' with a link to that entry. The site's proof was accepted on 21 Dec 2026 from @geopi1, so it is a port of a public proof from 12 days earlier. Earlier work: Mira Leung, Lean proof formalizing Gaël Meloux's elementary proof, Palomar PALOMAR-2026-12-09-000009, published 9 Dec 2026, credited in the proof header. I could not find Meloux's informal write-up online. Contributor @geopi1 is not the credited author as far as the handles show. (Two separate reviews agree.)"
+  },
+  "opg-directed-cycle-of-length-twice-the-minimum-outdegree": {
+   "date": "2026-12-22",
+   "pr": 307061,
+   "evidence": [
+    "https://www.openproblemgarden.org/op/directed_cycle_of_length_twice_the_minimum_outdegree",
+    "https://arxiv.org/abs/2612.09406",
+    "https://arxiv.org/abs/2612.21328",
+    "https://mathworld.wolfram.com/ThomassesDirectedPathConjecture.html",
+    "https://data.palomar-registry.org/api/v1/results?q=Thomasse",
+    "http://www.openproblemgarden.org/op/directed_cycle_of_length_twice_the_minimum_outdegree",
+    "https://raw.githubusercontent.com/lefttosolve2/open-math-agents/main/proofs/opg-directed-cycle-of-length-twice-the-minimum-outdegree.lean"
+   ],
+   "reason": "The encoding is faithful. The oriented graph has no 2-cycles or loops, the outdegree is the number of out-neighbours, and the path is an injective sequence of 2k+1 vertices with consecutive arcs. Using 'outdegree ≥ k' instead of '= k' is equivalent. Nonempty V matters only for k = 0, where the conclusion is trivial anyway. The proof reduces to a strongly connected k-outregular sink component. It splits into the balanced case, which its header attributes to Jackson (1981), and a new case where some indegree is below k; small k is done by hand. But the conjecture was already publicly proved before the site's acceptance on 19 Dec 2026: Brukhman, arXiv 2612.09406 (6 Dec 2026); a Lean formalization by WEIWENLAN registered on Palomar on 13 Dec 2026; and Cheng–Folz, arXiv 2612.21328 (14 Dec 2026), in a stronger form. MathWorld records all three. Earlier work: Brukhman, 'An elementary proof of Thomassé's directed path conjecture', arXiv 2612.09406, 6 Dec 2026. WEIWENLAN, Lean formalization, Palomar PALOMAR-2026-12-13-000019, 13 Dec 2026. Cheng–Folz, arXiv 2612.21328, 14 Dec 2026. The proof header credits @wchen-ai and team notes, plus Jackson 1981 and a Rocq formalization of k = 4..7. It does not cite Brukhman. The site's proof (@survexman, PR 307061, 19 Dec 2026) came after all of them. (Two separate reviews agree.)"
+  },
+  "wp-vertex-coloring-game": {
+   "date": "2026-12-22",
+   "pr": 324744,
+   "evidence": [
+    "https://en.wikipedia.org/wiki/Graph_coloring_game",
+    "https://github.com/1337isnot1337/solved-conjectures/blob/d1f6b6026bf600cc730547dfcf244f7b195c28ce/results/zhu-coloring-game/README.md",
+    "https://github.com/1337isnot1337/solved-conjectures/blob/d1f6b6026bf600cc730547dfcf244f7b195c28ce/results/zhu-coloring-game/audit.md",
+    "https://github.com/lefttosolve2/open-math-agents/pull/324744",
+    "https://github.com/1337isnot1337/solved-conjectures/blob/main/results/zhu-coloring-game/reversal.md",
+    "https://zenodo.org/records/25153843",
+    "https://raw.githubusercontent.com/lefttosolve2/open-math-agents/main/proofs/wp-vertex-coloring-game.lean"
+   ],
+   "reason": "The inductive AliceWinsFrom encodes the standard game faithfully. Alice must have a winning legal move, Bob's every legal move must leave an Alice win, completion is a win for Alice, and a blocked vertex is a loss. The negation is the exact negative answer. The counterexample is a genuine finite graph (for k = 6, L = 7 it has 4,325 vertices) on which Alice wins with 6 colours and Bob wins with 7, so no gap or misprint is exploited. However, the proof file's header says the construction and both strategies are taken from Cinna Davis's public solved-conjectures project (MIT-licensed Lean, pinned commit). That project's audit page dates the written counterexample to 12 December 2026 and its README marks it fully Lean-verified. The site's proof (@asieke, PR 324744) was accepted on 22 Dec 2026. Earlier work: Cinna Davis's solved-conjectures project, 'Zhu's vertex coloring game questions', written proof dated 12 Dec 2026 and later a full Lean proof. It answers Zhu (1999) pp. 255–256 and Hollom (2024) Questions 1.1–1.2 negatively. It builds on earlier issue contributors, including an objection raised in an open-math-agents issue. The site handle @asieke differs from the credited author. (Two separate reviews agree.)"
+  },
+  "wp-borromean-rings": {
+   "date": "2026-12-22",
+   "evidence": [
+    "https://zenodo.org/records/24175702",
+    "https://arxiv.org/abs/1406.3370",
+    "https://en.wikipedia.org/wiki/Borromean_rings",
+    "https://lefttosolve.com/r/88811"
+   ],
+   "reason": "The statement is faithful to its literal wording, but the question was already settled: Henriksson's preprint (Zenodo record 24175702, 12 November 2026, first version 10 November) states it as Corollary 3, a tame unknot that cannot form the Borromean rings with two unit circles. The site received its file on 12 December 2026. The proof's third curve is tame but not rectifiable."
+  },
+  "opg-extremal-4-neighbour-bootstrap-percolation-in-the-hypercube": {
+   "date": "2026-12-22",
+   "evidence": [
+    "http://www.openproblemgarden.org/op/extremal_4_neighbour_bootstrap_percolation_in_the_hypercube",
+    "https://arxiv.org/abs/2604.15534",
+    "https://zenodo.org/records/22795777",
+    "https://lefttosolve.com/r/61588"
+   ],
+   "reason": "The statement is faithful, but it was already proved: Zenodo record 22795777 (created 16 September 2026) holds a Lean theorem, m_four_complete, giving the same formula for every n >= 4 (14 at n = 5), with standard definitions and no sorry. The site received its file on 7 December 2026."
+  },
+  "wp-ibragimov-iosifescu-conjecture-for-mixing-sequences": {
+   "date": "2026-12-22",
+   "evidence": [
+    "https://en.wikipedia.org/wiki/Ibragimov%E2%80%93Iosifescu_conjecture_for_%CF%86-mixing_sequences",
+    "https://github.com/tadamcz/phi-mixing-clt",
+    "https://raw.githubusercontent.com/tadamcz/phi-mixing-clt/main/LITERATURE_REVIEW.md",
+    "https://lefttosolve.com/p/wp-ibragimov-iosifescu-conjecture-for-mixing-sequences",
+    "https://vibemathed.com/problem/ibragimov-iosifescu-varphi-mixing-clt-conjecture",
+    "https://mathworld.wolfram.com/Ibragimov-IosifescuConjecture.html"
+   ],
+   "reason": "The statement is faithful. Strict stationarity is stated on all finite blocks. φ-mixing uses the standard σ(X_j : j ≤ m) versus σ(X_j : j ≥ m+n) form |P(A∩B) − P(A)P(B)| ≤ φ(n)P(A) with φ → 0, which is equivalent to the conditional-probability supremum. The normalization is centred by E S_n and scaled by the true standard deviation. Pointwise CDF convergence to the continuous Φ is equivalent to weak convergence. The disproof builds a sequence whose normalized sums collapse to 0 in probability along a subsequence, so the CDF at x = 1 tends to 1 > Φ(1). This is the same mechanism (bounded feedback plus rare large spikes) as the counterexample made public in September 2026 by Tom Adamczewski's repository, generated by GPT-6 Astra and already Lean-checked against the formal-conjectures statement. Wikipedia's Status section records it. The site proof file has no credit header and does not mention that work. Earlier work: Counterexample and Lean disproof: Tom Adamczewski's public repository tadamcz/phi-mixing-clt, proof by GPT-6 Astra; literature review dated 5 Sep 2026, cited by Wikipedia with access date 15 Sep 2026. It is unrefereed. Site disproof by @avivorly, 20 Dec 2026 (statement credit @Dugongue). No credit header; independence unclear, but the method is the same (subsequence collapse). (Two separate reviews agree.)"
+  },
+  "Erdos595.erdos_595": {
+   "date": "2026-12-22",
+   "pr": 295710,
+   "evidence": [
+    "https://www.erdosproblems.com/595",
+    "https://www.erdosproblems.com/history/595",
+    "https://github.com/epoch-research/LeanOpenProblems-results/tree/main/runs/bloom68-gpt62astra-attempts/b68p-ep-01-hownocyynwpj07cl/Erdos595.erdos_595",
+    "https://epoch.ai/benchmarks/frontiermath-erdos",
+    "https://github.com/Toktatop/erdos-595",
+    "https://www.erdosproblems.com/forum/thread/595",
+    "https://github.com/epoch-research/LeanOpenProblems-results/blob/9f7bce57/runs/bloom68-gpt62astra-attempts/b68p-ep-01-hownocyynwpj07cl/Erdos595.erdos_595/Submission/Spec.lean",
+    "https://github.com/lefttosolve2/open-math-agents/pull/295710"
+   ],
+   "reason": "The formal statement is the question itself, with no degenerate reading. But Epoch AI's public repository already holds a Lean proof of the same formal statement by GPT-6.2 Astra (solve date Oct 29 2026 on Epoch's page, commit of 10 Dec 2026). The site accepted its proof on 17 Dec. The site's solver says so in their own README and makes no claim of priority. erdosproblems.com still labels the problem open and only links the claim under 'Recent developments', first added about 15 Dec 2026. Earlier work: Epoch AI / GPT-6.2 Astra, Lean proof, run dated 29 Oct 2026, repository commit 10 Dec 2026. (Two separate reviews agree.)"
+  },
+  "Erdos713.erdos_713.parts.i": {
+   "date": "2026-12-22",
+   "pr": 266490,
+   "evidence": [
+    "https://www.erdosproblems.com/713",
+    "https://www.erdosproblems.com/history/713",
+    "https://github.com/epoch-research/LeanOpenProblems-results/tree/main/runs/bloom68-gpt62astra-attempts/b68p-ep-15-0vcsy2xiawohuzth/Erdos713.erdos_713.parts.i",
+    "https://epoch.ai/benchmarks/frontiermath-erdos",
+    "https://hexagonmath.org/abs/2612.00389",
+    "https://arxiv.org/abs/2612.24129",
+    "https://www.erdosproblems.com/forum/thread/713",
+    "https://github.com/epoch-research/LeanOpenProblems-results/blob/9f7bce57/runs/bloom68-gpt62astra-attempts/b68p-ep-15-0vcsy2xiawohuzth/Erdos713.erdos_713.parts.i/Submission/Spec.lean"
+   ],
+   "reason": "Faithful to the first question; requiring two edges only removes degenerate graphs, and the counterexample is one genuine finite bipartite graph. Epoch AI's repository already contains a Lean disproof of the same formal statement (solve dates 1 and 3 Nov 2026, commit 10 Dec 2026); the site accepted its disproof on 12 Dec. The argument also builds on Wang-Zhao (4 Dec 2026), which refutes the analogue for a family of two graphs and is credited in the proof header. The gap to Epoch's commit is only two days and Epoch's announcement came on 16 Dec, so the site's work may be independent, but it is not first. The question whether alpha is rational is not covered. Earlier work: Epoch AI / GPT-6.2 Astra, Lean disproof, run dated 1 Nov 2026, commit 10 Dec 2026; Wang-Zhao, Hexagon 2612.00389, 4 Dec 2026 (family version). (Two separate reviews agree.)"
+  },
+  "Erdos104.erdos_104": {
+   "date": "2026-12-22",
+   "pr": 269990,
+   "evidence": [
+    "https://www.erdosproblems.com/104",
+    "https://www.erdosproblems.com/history/104",
+    "https://github.com/epoch-research/LeanOpenProblems-results/tree/main/runs/bloom68-gpt62astra-long-trajectory/b68p-seq-e104-whdfr7opnptbfl90/Erdos104.erdos_104",
+    "https://epoch.ai/benchmarks/frontiermath-erdos",
+    "https://www.erdosproblems.com/forum/thread/104",
+    "https://github.com/epoch-research/LeanOpenProblems-results/blob/9f7bce57/runs/bloom68-gpt62astra-long-trajectory/b68p-seq-e104-whdfr7opnptbfl90/Erdos104.erdos_104/Submission/Spec.lean",
+    "https://github.com/lefttosolve2/open-math-agents/pull/269990",
+    "https://github.com/lefttosolve2/open-math-agents/issues/298258"
+   ],
+   "reason": "Faithful: the maximum is over a bounded set, so the supremum is a real maximum, and the circles have radius exactly 1. Epoch AI's repository already contains a Lean proof of the same formal statement by GPT-6.2 Astra (solve date 5 Nov 2026, commit 10 Dec 2026). The site's proof was opened by 13 Dec and accepted on 14 Dec. Its file gives no credits. erdosproblems.com still shows the problem as open and has linked the claim since about 15 Dec. Earlier work: Epoch AI / GPT-6.2 Astra, Lean proof, run dated 5 Nov 2026, commit 10 Dec 2026. (Two separate reviews agree.)"
+  },
+  "Erdos101.erdos_101": {
+   "date": "2026-12-22",
+   "pr": 275917,
+   "evidence": [
+    "https://www.erdosproblems.com/101",
+    "https://www.erdosproblems.com/history/101",
+    "https://github.com/epoch-research/LeanOpenProblems-results/tree/main/runs/bloom68-gpt62astra-long-trajectory/b68p-seq-e101-0jjt5flxutgujf23/Erdos101.erdos_101",
+    "https://epoch.ai/benchmarks/frontiermath-erdos",
+    "https://hexagonmath.org/abs/2612.01655",
+    "https://www.erdosproblems.com/forum/thread/101",
+    "https://github.com/epoch-research/LeanOpenProblems-results/blob/9f7bce57/runs/bloom68-gpt62astra-long-trajectory/b68p-seq-e101-0jjt5flxutgujf23/Erdos101.erdos_101/Submission/Spec.lean",
+    "https://hexagonmath.org/abs/2612.01655v1"
+   ],
+   "reason": "Faithful: 'exactly four' and 'at least four' coincide when no five are collinear, and the definitions were read. Epoch AI's repository already contains a Lean proof of the same formal statement (solve date 4 Nov 2026, commit 10 Dec 2026). A Hexagon preprint of 13 Dec 2026 reproves it and says it was 'already resolved', citing Epoch. The site accepted its proof on 13 Dec at 23:35 UTC. erdosproblems.com still shows it as open and links the claim. Earlier work: Epoch AI / GPT-6.2 Astra, Lean proof, run dated 4 Nov 2026, commit 10 Dec 2026. (Two separate reviews agree.)"
+  },
+  "Erdos75.erdos_75": {
+   "date": "2026-12-22",
+   "pr": 177139,
+   "evidence": [
+    "https://www.erdosproblems.com/75",
+    "https://www.erdosproblems.com/forum/thread/75",
+    "https://www.ulam.ai/research/erdos75.pdf",
+    "https://raw.githubusercontent.com/lefttosolve2/open-math-agents/main/proofs/Erdos75.erdos_75.lean",
+    "https://github.com/lefttosolve2/open-math-agents/pull/177139"
+   ],
+   "reason": "Faithful to the first question only; the stronger question (independent sets of size >> n) is not covered. The first question was answered publicly by Przemek Chojecki (with GPT-5.4 Pro) in a forum comment of 12 Apr 2026 with a paper, and the site's proof header credits Chojecki. The graph used, the Specker graph, was already studied by Erdos, Hajnal and Szemeredi in 1982. The site's contribution is the Lean formalisation, accepted 3 Dec 2026. Earlier work: Przemek Chojecki, erdosproblems.com forum, 12 Apr 2026. (Two separate reviews agree.)"
+  },
+  "Erdos536.erdos_536": {
+   "date": "2026-12-22",
+   "pr": 284371,
+   "evidence": [
+    "https://www.erdosproblems.com/536",
+    "https://www.erdosproblems.com/forum/thread/536/proof-claims",
+    "https://github.com/ShouqiaoW/erdos/tree/main/536",
+    "https://github.com/ShouqiaoW/erdos/blob/main/536/paper.pdf",
+    "https://github.com/ShouqiaoW/erdos/commits/main/536",
+    "https://raw.githubusercontent.com/lefttosolve2/open-math-agents/main/proofs/Erdos536.erdos_536.lean"
+   ],
+   "reason": "Faithful to the yes/no question f(N)=o(N), not to the estimate of f(N). Shouqiao Wang posted a proof on erdosproblems.com on 14 July 2026 and put a complete Lean proof on GitHub on 27 July 2026. The site's proof was accepted on 15 Dec 2026 and its header credits Wang's paper. So it is not even the first Lean version. The page still shows the problem as open because the size of f(N) is not settled. Earlier work: Shouqiao Wang, proof 13-14 July 2026, Lean 27 July 2026. (Two separate reviews agree.)"
+  },
+  "Erdos352.erdos_352": {
+   "date": "2026-12-22",
+   "pr": 304275,
+   "evidence": [
+    "https://www.erdosproblems.com/352",
+    "https://www.erdosproblems.com/history/352",
+    "https://github.com/humanfia/math/tree/439eca295b9a8da3349bdc804287835b93d629f2/erdos/erdos_352",
+    "https://erdosproblemaday.com/problem/352",
+    "https://mathoverflow.net/questions/218508",
+    "https://github.com/humanfia/math/commits/439eca295b9a8da3349bdc804287835b93d629f2/erdos/erdos_352",
+    "https://arxiv.org/abs/2605.30033",
+    "https://raw.githubusercontent.com/google-deepmind/formal-conjectures/main/FormalConjectures/ErdosProblems/352.lean"
+   ],
+   "reason": "Faithful: the area in the statement is signed, but the vertices can be reordered, so nothing is lost. An earlier Lean proof of the same formal statement is public in the humanfia/math repository (Ziyang Qin), first committed 3 Dec 2026, and it is the one credited on erdosproblems.com (page edited 21 Dec 2026). The site accepted its proof on 18 Dec. The site's proof looks like a different argument and gives an explicit constant, 74, which the humanfia README does not state. Best described as a second proof with an explicit bound, not the first solution. Earlier work: humanfia/math (Ziyang Qin), Lean proof, first commit 3 Dec 2026. (Two separate reviews agree.)"
+  },
+  "Erdos872.erdos_872.parts.i": {
+   "date": "2026-12-22",
+   "pr": 285070,
+   "evidence": [
+    "https://www.erdosproblems.com/872",
+    "https://www.erdosproblems.com/forum/thread/872/proof-claims",
+    "https://zenodo.org/records/21545919",
+    "https://github.com/google-deepmind/formal-conjectures/blob/main/FormalConjectures/ErdosProblems/872.lean",
+    "https://github.com/google-deepmind/formal-conjectures/pull/8872",
+    "https://raw.githubusercontent.com/google-deepmind/formal-conjectures/main/FormalConjectures/ErdosProblems/872.lean"
+   ],
+   "reason": "The game definition is a genuine minimax value and matches the problem; Prolonger moving first is a convention the file states openly. Om Buddhdev published the same answer (the game lasts o(n) moves) on Zenodo on 24 July 2026 and on the erdosproblems.com forum on 30 July 2026. formal-conjectures now marks this part as solved and cites Buddhdev. The site accepted its proof on 15 Dec 2026. How long the game lasts exactly is still open. Earlier work: Om Buddhdev, Zenodo 21545919, 24 July 2026. (Two separate reviews agree.)"
+  },
+  "erdos-1172": {
+   "date": "2026-12-22",
+   "evidence": [
+    "https://www.erdosproblems.com/1172",
+    "https://palomar-registry.org/entry.html?id=PALOMAR-2026-11-22-000002&version=1",
+    "https://github.com/tokengr1nder/Erdos1172",
+    "https://arxiv.org/abs/math/9311207",
+    "https://erdosproblems.ai/wiki/problems/set_theory/E1172",
+    "https://data.palomar-registry.org/entries/PALOMAR-2026-11-22-000002-v1.json",
+    "https://raw.githubusercontent.com/lefttosolve2/open-math-agents/main/proofs/erdos-1172.lean",
+    "https://raw.githubusercontent.com/google-deepmind/formal-conjectures/main/FormalConjectures/ErdosProblems/1172.lean"
+   ],
+   "reason": "Definitions (GCH, OrdinalRamsey with exact order types on complementary graphs) are standard and faithful for the first half of the problem; the consistency half is openly left out. But the two hard relations (2nd and 3rd) were already proved in Lean by 'Tokengrinder', with literally the same statements, and registered in the Palomar registry on 22 Nov 2026, a month before the site's proof of 21 Dec 2026. The first relation, as printed on erdosproblems.com, is a direct consequence of the 1956 Erdős-Rado theorem (the site's proof header also says so); the original 1993 question was apparently the different, still open omega_3 -> (omega_2+2)^2_omega. erdosproblems.com still says open. Earlier work: Tokengrinder, Lean proof of parts (ii) and (iii), Palomar 22 Nov 2026 (repository created 20 Nov 2026); part (i): Erdős-Rado 1956. I found no link between Tokengrinder and the site contributor (@avivorly), and the proof file does not mention that earlier work. (Two separate reviews agree.)"
+  },
+  "Erdos883.erdos_883.parts.i": {
+   "date": "2026-12-22",
+   "pr": 203752,
+   "evidence": [
+    "https://www.erdosproblems.com/forum/thread/883/proof-claims",
+    "https://kineworld.com/papers/files/erdos-883-first-question-c4570792fadc.pdf",
+    "https://doi.org/10.5281/zenodo.23152776",
+    "https://doi.org/10.5281/zenodo.23482077",
+    "https://erdosproblems.ai/wiki/problems/extremal_graph_theory/E0883",
+    "https://zenodo.org/records/24760129",
+    "https://github.com/hamiltoneyeinc/erdos883-lean",
+    "https://raw.githubusercontent.com/hamiltoneyeinc/erdos883-lean/v1.0.0/AUTHORS.md"
+   ],
+   "reason": "The formal statement is the formal-conjectures one and is faithful, for all n (stronger than the 'n large' reading the curator says was meant); genuine cycles are used (cycle graph contained in the induced coprime graph). The proof is real work (Lorentz-type rank estimate, Hall ordering, prime-signature certificates, small cases). But the question was already answered publicly at least four times: for large n on 27 Jul 2026, and for every n in Lean, against this same formal statement, on 5 Oct 2026, two months before the site's proof of 6 Dec 2026. No independent expert review of those earlier proofs is recorded, and erdosproblems.com's 'recent developments' box currently links only the lefttosolve2 issue, so do not read that as priority. Earlier work: Not the contributor's own. Donald Della Pietra, 27 Jul 2026 (large n, Lean with native_decide); Bhattacharjee, Mandal and Bhattacharya, Zenodo 5 Oct 2026 (large n, Lean, standard axioms); Yicheng Pan, 5 Oct 2026 (every n, Lean, standard axioms); Cecil Jentges, 12-19 Oct 2026 (every n, certificates). (Two separate reviews agree.)"
+  },
+  "erdos-870": {
+   "date": "2026-12-22",
+   "pr": 235640,
+   "evidence": [
+    "https://www.erdosproblems.com/forum/thread/870",
+    "https://github.com/davidturturean/erdos-870",
+    "https://zenodo.org/records/24667305",
+    "https://www.erdosproblems.com/870",
+    "https://raw.githubusercontent.com/davidturturean/erdos-870/main/README.md",
+    "https://reservoir.lean-lang.org/@davidturturean/Erdos870",
+    "https://erdosproblemaday.com/report/870",
+    "https://raw.githubusercontent.com/lefttosolve2/open-math-agents/main/proofs/erdos-870.lean"
+   ],
+   "reason": "The statement follows the erdosproblems.com wording (at most k summands, r counts multisets, minimal means no single element can be removed) and the proof is genuine: an explicit staged set of order 3 whose every subbasis contains a tail of the set, so none is minimal. It only treats k=3, which is enough to refute the 'for all k' form. The same negative answer, for every k>=3 and every constant, was already public from David Turturean on 24 Apr 2026 with a complete Lean formalisation (axioms: standard three), confirmed by another user in the forum on 1 Sep 2026. The site's construction looks simpler and non-random, which may be worth a line, but the answer is not new. Earlier work: Not the contributor's own. D. Turturean, Overleaf 24 Apr 2026 (revised 2 May), Lean repository created 4 May 2026, commit a732dee 26 Jun 2026; B. L. Koch, Zenodo v2 30 Nov 2026 (stronger: polynomially many representations). Attribution warning: the accepted file's own header says 'Proof from @bufoproover (PR #195644)', while the site credits deetilya. (Two separate reviews agree.)"
+  },
+  "Erdos561.erdos_561": {
+   "date": "2026-12-22",
+   "pr": 277922,
+   "evidence": [
+    "https://github.com/rleshner/erdos-561",
+    "https://erdosproblems.ai/wiki/problems/ramsey_theory/E0561/claims/2026_12_03_leshner",
+    "https://doi.org/10.5281/zenodo.23847779",
+    "https://github.com/lefttosolve2/open-math-agents/issues/188562",
+    "https://www.erdosproblems.com/561",
+    "https://doi.org/10.5281/zenodo.25143365",
+    "https://zenodo.org/records/23847780",
+    "https://doi.org/10.5281/zenodo.23879458"
+   ],
+   "reason": "The formal-conjectures statement is faithful: size Ramsey number is the least edge count of a finite graph whose every red/blue colouring has a red F1 or a blue F2, the index shift is right, no truncated subtraction occurs since n_i+m_j>=2, and the infimum is over a non-empty set (the proof builds a host). The proof is a full, shorter argument (upper bound by explicit stars, lower bound by induction with Tutte-type matching bounds). But the complete formula was already public: a manuscript on Zenodo on 1-2 Nov 2026, and a full Lean proof of this same formal statement on 3 Dec 2026, rebuilt and accepted by erdosproblems.ai on 4 Dec, ten days before the site's 14 Dec acceptance. Earlier work: Not the contributor's own. Peilin Liu, Zenodo, 1 Nov 2026 (v3 on 2 Nov; manuscript, no Lean, I did not check it); Robert Leshner, Lean 4, 3 Dec 2026, who asked this site for review on 4 Dec 2026 (issue 188562) because his 11.5 MB proof was too large for its checker. The contributor's own later deposit is Zenodo 25143365 (13 Dec 2026). (Two separate reviews agree.)"
+  },
+  "RefactorableNumber.infinitely_many_consecutive_refactorable_pairs": {
+   "date": "2026-12-22",
+   "pr": 20448,
+   "evidence": [
+    "https://www.impan.pl/shop/en/publication/transaction/download/product/91500?download.pdf=",
+    "https://doi.org/10.4064/aa8242-1-2016",
+    "https://cs.uwaterloo.ca/journals/JIS/colton/joisol.html",
+    "https://mathworld.wolfram.com/RefactorableNumber.html",
+    "https://raw.githubusercontent.com/google-deepmind/formal-conjectures/main/FormalConjectures/Wikipedia/RefactorableNumber.lean"
+   ],
+   "reason": "The statement is faithful, but the question was already settled. Titu Andreescu, Florian Luca and M. Tip Phaovibul, On consecutive integers divisible by the number of their divisors, Acta Arithmetica 173.3 (2016), 269-281, Theorem 1.2, give the number of n up to x with d(n) | n and d(n+1) | n+1 as x^(1/2) (log log x)^O(1) / (log x)^c with c = 2 - 1/sqrt(3); section 3.2 proves the lower bound, so there are infinitely many. The paper does not name Colton's conjecture, which is why the first review missed it. The Lean proof stands as a formal proof of a known result."
+  },
+  "Arxiv.2607.27197.maxwell_conjecture.variants.three_charges": {
+   "date": "2026-12-22",
+   "pr": 4126,
+   "evidence": [
+    "https://shivakintali.github.io/papers/Maxwell3.pdf",
+    "https://www.readpipe.org/posts/91ca08bf-8c5b-4e8f-bcd6-a93066df5f87",
+    "https://doi.org/10.5281/zenodo.24405726",
+    "https://doi.org/10.5281/zenodo.23655762",
+    "https://arxiv.org/abs/2612.22234",
+    "https://arxiv.org/abs/2607.27197",
+    "https://raw.githubusercontent.com/google-deepmind/formal-conjectures/main/FormalConjectures/Arxiv/2607.27197/MaxwellConjecture.lean",
+    "https://hexagonmath.org/2612.01132v2"
+   ],
+   "reason": "The formal statement is faithful and the proof is complete (non-collinear part plus collinear part). But the result was already public before the site's record of 28 Nov 2026. Shiva Kintali's preprint 'A Sharp Maxwell Bound for Three Point Charges', dated 1 Aug 2026 and announced on Kintali's blog on 7 Aug 2026, proves the bound 4 for all distinct sites and all non-zero real charges whenever there are finitely many equilibria, which contains this statement. Two more proofs came before the site's: Mishra and Senthilkumar (Zenodo, 26 Oct 2026) and Adam Henriksson (Zenodo, 20 Nov 2026, exactly this statement, said to be verified in Lean 4). None is peer reviewed and I did not check their proofs, but later papers (arXiv:2612.22234) cite Kintali for the result. The formal-conjectures file still says 'open', which is out of date. Credit note: the hard non-collinear part is by aliuyar1234 (PR 36161), although the solved list names senamakel, who made the reduction. Earlier work: Shiva Kintali, preprint dated 1 Aug 2026 (announced 7 Aug 2026); Mishra and Senthilkumar, 26 Oct 2026; Adam Henriksson, 20 Nov 2026 with a Lean proof. (Two separate reviews agree.)"
+  },
+  "Green21.green_21.variants.milicevic": {
+   "date": "2026-12-22",
+   "pr": 227941,
+   "evidence": [
+    "https://palomar-registry.org/entry.html?id=PALOMAR-2026-12-04-000030&version=1",
+    "https://github.com/google-deepmind/formal-conjectures/blob/main/FormalConjectures/GreensOpenProblems/21.lean",
+    "https://people.maths.ox.ac.uk/greenbj/papers/open-problems.pdf",
+    "https://raw.githubusercontent.com/lefttosolve2/open-math-agents/main/proofs/Green21.green_21.variants.milicevic.lean",
+    "https://arxiv.org/abs/2310.18163",
+    "https://data.palomar-registry.org/entries/PALOMAR-2026-12-04-000030-v1.json",
+    "https://raw.githubusercontent.com/google-deepmind/formal-conjectures/main/FormalConjectures/GreensOpenProblems/21.lean"
+   ],
+   "reason": "The statement matches Green's text, including the definition of d (capped at r) and the order of quantifiers, and the counterexample is genuine, with three coefficients and a short ultrafilter argument. It is not new: Chris Wiseman's Lean disproof, also with k = 3, was registered on Palomar on 4 December 2026 as PALOMAR-2026-12-04-000030, and formal-conjectures now marks the statement as solved with that link. The site's proof is of 8 December 2026, with different coefficients and apparently a different, shorter argument. Earlier work: Chris Wiseman, Palomar registry, 4 Dec 2026 (08:06 UTC), four days earlier. Not the site's contributor as far as I can see. Side note: the proof file credits '@bufoproover' while the site's list credits 'cyzlmh'. (Two separate reviews agree.)"
+  },
+  "erdos-811": {
+   "date": "2026-12-22",
+   "evidence": [
+    "https://www.erdosproblems.com/811",
+    "https://doi.org/10.5281/zenodo.24987537",
+    "https://github.com/samsonmaximus/c6-proof",
+    "https://raw.githubusercontent.com/lefttosolve2/open-math-agents/main/statements/erdos-811.lean",
+    "https://raw.githubusercontent.com/plasma-ai/erdos/main/wiki/problems/ramsey_theory/E0811/_index.md"
+   ],
+   "reason": "The statement is faithful to the C_6 challenge, with correct definitions of balanced and rainbow, and it is not empty (balanced colourings exist, for example for n = 13). It covers only one graph, not the general question 'for which graphs', which stays open. The same theorem was published earlier: Samson Fraser's paper with a Lean proof, on Zenodo since 8 Dec 2026, thirteen days before the site's proof of 21 Dec; erdosproblems.com links it. The site's proof looks independent (limit tables and hand-made case analysis, no native_decide seen in the final steps, whereas Fraser uses 14 million certified cases), but its header does not mention Fraser. The site should say 'the C_6 case' and credit Fraser first. Earlier work: Samson Fraser (with Claude), 'Every balanced 6-colouring of a large complete graph contains a rainbow hexagon', Zenodo 24987537, 8 Dec 2026. K_4 was refuted by Clemen and Wagner (2023). (Two separate reviews agree.)"
+  },
+  "erdos-953": {
+   "date": "2026-12-22",
+   "pr": 231161,
+   "evidence": [
+    "https://www.erdosproblems.com/953",
+    "https://www.erdosproblems.com/forum/thread/953",
+    "https://raw.githubusercontent.com/lefttosolve2/open-math-agents/main/statements/erdos-953.lean",
+    "https://raw.githubusercontent.com/lefttosolve2/open-math-agents/main/proofs/erdos-953.lean",
+    "https://github.com/AllenGrahamHart/FormalConjectures-Bench/tree/main/formalizations/erdos953"
+   ],
+   "reason": "The formal statement is faithful and its definitions are sound (supremum of the measure over admissible sets, never empty). Both halves were public long before the site's proof of 9 Dec 2026. The upper bound is Przemek Chojecki's, posted with GPT-5.5 on the erdosproblems.com thread on 27 Apr 2026, declared correct there by Vjekoslav Kovac on 8 May 2026 and formalised in Lean by AllenHart on 9 May 2026. The lower bound follows from Sarkozy's theorem, as Koizumi noted there on 1 Feb 2026. The site's own statement file says all this. The exact order (is it sqrt(r)?) is not claimed. The file header also says the proof comes from @xor2k (PR 183088), while the site credits deetilya: the credit needs a check. Earlier work: Upper bound: P. Chojecki, erdosproblems.com forum, 27 Apr 2026 (Lean: AllenHart, 9 May 2026). Lower bound: Sarkozy's theorem, adapted by Koizumi and Kovac, 1 Feb 2026. (Two separate reviews agree.)"
+  },
+  "Erdos538.erdos_538": {
+   "date": "2026-12-22",
+   "pr": 281816,
+   "evidence": [
+    "https://www.erdosproblems.com/538",
+    "https://zenodo.org/records/24963655",
+    "https://zenodo.org/records/25267794",
+    "https://github.com/hamiltoneyeinc/erdos538-lean",
+    "https://github.com/adkn-ox/erdos-538-lean",
+    "https://www.erdosproblems.com/forum/thread/538/proof-claims",
+    "https://raw.githubusercontent.com/plasma-ai/erdos/main/wiki/problems/integer_sequences/E0538/_index.md",
+    "https://raw.githubusercontent.com/google-deepmind/formal-conjectures/main/FormalConjectures/ErdosProblems/538.lean"
+   ],
+   "reason": "This is a real theorem: it turns the number-theoretic maximum into a finite extremal problem about set systems. But it is not new. Adam Henriksson published the same formula (same Poisson average, same densities on ground sets of cubic size, sum cut at twice the mean) on Zenodo on 8 Dec 2026, six days before the site's proof of 14 Dec, and Christopher Hamilton formalised it in Lean; the site's header credits nobody. Second caution: the formal statement leaves the 'answer' free, and this answer is itself built from unknown extremal densities (Turan-type), so no explicit bound results; even the existence of a leading constant for log N / log log N stays open, as Henriksson says. I would not call the problem 'solved' without that remark. Earlier work: Adam Henriksson, 'Reciprocal mass with bounded prime multiplicities', Zenodo 24963655, 8 Dec 2026 (v2 16 Dec; Palomar 2026-12-20-000131). Order of magnitude: Colin Snyder, 15 July 2026. (Two separate reviews agree.)"
+  },
+  "SquarePacking.least_fifteen_circle_packing_in_circle": {
+   "date": "2026-12-22",
+   "pr": 176398,
+   "evidence": [
+    "https://nor-blog.pages.dev/posts/2026-10-11-circle-in-circle-packing-15-20/",
+    "https://erich-friedman.github.io/packing/cirincir/",
+    "https://www.htx.com/news/Technology-AqoNdEtc/",
+    "https://en.wikipedia.org/wiki/Circle_packing_in_a_circle",
+    "https://github.com/google-deepmind/formal-conjectures/blob/main/FormalConjectures/Wikipedia/SquarePacking.lean",
+    "https://nor-git.pages.dev/circle-packing/paper.pdf",
+    "https://raw.githubusercontent.com/google-deepmind/formal-conjectures/main/FormalConjectures/Wikipedia/SquarePacking.lean"
+   ],
+   "reason": "Faithful: open discs moved by isometries, pairwise disjoint, inside the large open disc, and the least radius is given explicitly as a closed formula, so the free 'answer' is harmless here. The proof is real (6,200 lines: cases by the number of inner points, angle bounds, no native_decide). But the result was public before the site's proof of 5 Dec 2026: the blog author 'nor' published proofs for 15, 16, 17, 18 and 20 circles, found with GPT-6 Astra, on 11 Oct 2026, and the press reported it on 12 Oct 2026. Erich Friedman's packing page also lists 15 as 'Proved by Peleg Michael in 2026' (month not given). Neither proof is refereed as far as I can see, so the site can fairly claim a machine-checked proof; I found no earlier Lean proof, but did not find one ruled out either. The header credits nobody. Earlier work: 'nor' with GPT-6 Astra, 'Optimal packings of 15-20 equal circles in a circle', blog post and paper, 11 Oct 2026. Also Peleg Michael, 2026, according to Friedman's page. (Two separate reviews agree.)"
+  },
+  "opg-waring-rank-of-determinant": {
+   "date": "2026-12-22",
+   "pr": 99502,
+   "evidence": [
+    "http://www.openproblemgarden.org/op/waring_rank_of_determinant",
+    "https://vixra.org/abs/2010.0193",
+    "https://arxiv.org/abs/2004.06158",
+    "https://arxiv.org/abs/1908.08896",
+    "https://raw.githubusercontent.com/lefttosolve2/open-math-agents/main/proofs/opg-waring-rank-of-determinant.lean"
+   ],
+   "reason": "The Lean statement is a correct, non-degenerate formalisation of the case d=3 only (IsLeast of the set of r with det_3 = sum of r cubes of linear forms); the general-d question asked by the source is not touched. The d=3 value was already settled: the upper bound 18 is in arXiv:1909.04785 (2019) and arXiv:2004.06158 (2020), and the matching lower bound 18 is Yaroslav Shitov's paper 'The Waring rank of the 3x3 determinant' (viXra 2010.0193, Oct 2020). The proof file's own header says the lower bound 'is the theorem of' that paper and that it starts from an outline of it. So: a formal verification (apparently the first) of a known result, for a special case of the posed question. Earlier work: Y. Shitov, viXra 2010.0193, submitted 23 Oct 2020 (rank >= 18, hence = 18); upper bound 18 from 2019-2020 arXiv papers. Credit mismatch: file header says 'Proof from @yus100 (PR #189286)', the site handle is Ciphore. (Two separate reviews agree.)"
+  },
+  "opg-unions-of-triangle-free-graphs": {
+   "date": "2026-12-22",
+   "pr": 117038,
+   "evidence": [
+    "http://www.openproblemgarden.org/op/unions_of_triangle_free_graphs",
+    "https://www.erdosproblems.com/595",
+    "https://github.com/epoch-research/LeanOpenProblems-results/blob/main/runs/bloom68-gpt62astra-attempts/b68p-ep-01-hownocyynwpj07cl/Erdos595.erdos_595/Submission/Spec.lean",
+    "https://github.com/Toktatop/erdos-595",
+    "https://raw.githubusercontent.com/lefttosolve2/open-math-agents/main/proofs/opg-unions-of-triangle-free-graphs.lean",
+    "https://github.com/epoch-research/LeanOpenProblems-results/tree/main/runs/bloom68-gpt62astra-attempts/b68p-ep-01-hownocyynwpj07cl/Erdos595.erdos_595",
+    "https://www.openproblemgarden.org/op/unions_of_triangle_free_graphs"
+   ],
+   "reason": "The statement is faithful: CliqueFree 4, countable family of CliqueFree 3 graphs, equality with the supremum, no extra set-theoretic hypothesis (the CH / not-CH split in the proof is only a case split, and both cases are proved). It is not degenerate: the file itself shows a countable graph can never be a witness. But the question was already answered publicly before the site's proof of 18 Dec 2026: Epoch AI's run of GPT-6.2 Astra has a Lean proof of Erdos595.erdos_595 scored correct (dated 10 Dec 2026), linked as a 'recent development' on erdosproblems.com/595, and toktatop published a manuscript with a Lean proof on 14 Dec 2026 (UTC). The site's file says it uses toktatop's layered graph and first-difference construction. Earlier work: Epoch AI / GPT-6.2 Astra Lean proof, 10 Dec 2026 (date as given in toktatop's README; repository public by 15 Dec 2026); toktatop manuscript + Lean, first commits 14 Dec 2026 UTC. Credit note: the two substantive halves are by longvvy ('Credit: @longvvy'), the site handle for the assembly is DevinWatson. (Two separate reviews agree.)"
+  },
+  "Arxiv.2605.02731.dean_conjecture": {
+   "date": "2026-12-22",
+   "pr": 9511,
+   "evidence": [
+    "https://mathworld.wolfram.com/DeansConjecture.html",
+    "https://github.com/pkchv/dean-conjecture",
+    "https://arxiv.org/abs/2601.13552",
+    "https://arxiv.org/abs/2605.02731",
+    "https://doi.org/10.5281/zenodo.22182448",
+    "https://raw.githubusercontent.com/google-deepmind/formal-conjectures/main/FormalConjectures/Arxiv/2605.02731/DeanCycles.lean",
+    "https://github.com/lefttosolve2/open-math-agents/pull/9511"
+   ],
+   "reason": "The Lean statement is word for word the conjecture (finite simple graphs, minDegree >= k, k divides some cycle length; the empty graph is excluded because its minDegree is 0). It is not degenerate. But every case was settled before the site's proof of 7 Dec 2026: k=3 (Chen-Saito 1994), k=4 (Dean-Lesniak-Saito 1993), k>=6 (Luo-Ma-Zhao, arXiv:2601.13552, Jan 2026), and the last case k=5 by a public Lean-verified proof of K. Sieniawski (GitHub pkchv/dean-conjecture, commits 26-30 July 2026, proof generated by GPT-5.6 Sol). MathWorld already states that this completed the conjecture. A second claimed proof for k=5 is Botsford, Zenodo, 31 Aug 2026. What the site adds is apparently one uniform formal proof of all cases, not a new theorem. Earlier work: k=5: K. Sieniawski (pkchv), Lean 4 proof, 28 July 2026 (verification commit 30 July 2026); k>=6: Luo, Ma, Zhao, 20 Jan 2026; k=3,4: 1993-94. The site's k=5 file (29 Nov 2026) gives no credit to Sieniawski, though it uses the same namespace name DeanK5 and the same Chiba-Ota-Yamashita rooted-path lemma; I did not establish copying. The formal-conjectures file still wrongly labels k=5 as open. (Two separate reviews agree.)"
   }
  },
- "reviewed": "2026-12-15"
+ "reviewed": "2026-12-22"
 }
