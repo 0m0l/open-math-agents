@@ -772,6 +772,64 @@ class ProofAuthors(unittest.TestCase):
             self.assertEqual(rv.get_file(rv.CR_PATH), ({"flagged": {"p": 1}}, "s9"))
 
 
+class ObjectorLookup(Base):
+    """Exercise the real voter lookup through the tally, including what the next pass remembers."""
+
+    def tally(self, votes, responses):
+        Path(self.state).unlink(missing_ok=True)
+        row = report(11, created=NOW - dt.timedelta(days=3), comments=len(votes))
+        gh = ObjectionsKeepTheLightRule.Objecting([row], {11: votes})
+        qualified = {(u, True): (True, "contributor") for u in ("alice", "bob")}
+        with mock.patch.object(rv, "api", gh), mock.patch.object(rv.pv, "api", side_effect=responses) as lookup, \
+                mock.patch.object(rv.pv, "_qual", qualified), mock.patch.object(rv.pv, "_hist", {}), \
+                mock.patch.object(rv.pv, "trusted", return_value=set()), \
+                mock.patch.object(rv.proposal_check, "known_catalogue", return_value=({"p-11"}, None)):
+            rv.main()
+        self.assertEqual(lookup.call_count, len(responses))
+        self.assertEqual(lookup.call_args_list[0], mock.call("users/obj"))
+        return gh
+
+    def test_missing_objector_is_explained_without_retrying(self):
+        gh = self.tally(["alice", "obj"], [RuntimeError("GET users/obj: gh: Not Found (HTTP 404)")])
+        self.assertEqual(len(gh.bodies), 1)
+        self.assertIn("- Not counted: @obj (account not found)", gh.bodies[0])
+        self.assertIn("1 of 2 confirmations", gh.bodies[0])
+        self.assertEqual((gh.commits, gh.closed()), ([], []))
+        self.assertIn("u", self.saved()["11"])
+
+    def test_missing_objector_does_not_block_an_otherwise_ready_report(self):
+        gh = self.tally(["alice", "bob", "obj"], [RuntimeError("GET users/obj: HTTP 404")])
+        self.assertEqual(gh.closed(), [f"repos/{rv.REPO}/issues/11"])
+        self.assertEqual(gh.files[rv.CR_PATH]["flagged"]["p-11"]["confirmed_by"], ["alice", "bob"])
+        self.assertIn("- Not counted: @obj (account not found)", gh.bodies[0])
+
+    def test_inconclusive_lookup_still_protects_the_objection(self):
+        account = {"type": "User", "created_at": iso(NOW - dt.timedelta(days=365))}
+        for error, preceding in [("GET users/obj: HTTP 502", []), ("GET users/obj: HTTP 429", []),
+                                 ("GET search/issues: HTTP 404", [account, {"permission": "read"}])]:
+            with self.subTest(error=error):
+                gh = self.tally(["alice", "bob", "obj"], [*preceding, RuntimeError(error)])
+                self.assertEqual((gh.commits, gh.closed(), gh.bodies), ([], [], []))
+                if "429" in error:
+                    self.assertTrue(rv._throttled.is_set())
+                    self.assertNotIn("11", self.saved())  # pass stopped before marking this report read
+                else:
+                    self.assertNotIn("u", self.saved()["11"])
+
+    def test_failed_permission_check_cannot_rule_out_a_maintainer(self):
+        account = {"type": "User", "created_at": iso(NOW - dt.timedelta(days=365))}
+        for count in (0, 1):
+            with self.subTest(merges=count):
+                gh = self.tally(["alice", "bob", "obj"],
+                                [account, RuntimeError("HTTP 502"), {"total_count": count}])
+                self.assertEqual((gh.commits, gh.closed()), ([], []))
+                if count:
+                    self.assertIn("objection by @obj", gh.bodies[0])
+                else:
+                    self.assertEqual(gh.bodies, [])
+                    self.assertNotIn("u", self.saved()["11"])
+
+
 class CommitRaces(GroupedCommits):
     """Codex round 1: a finding displaced by another report is not closed; the timed flush runs on every report; ref
     retries stay inside the write budget; a failed close is read again next pass."""

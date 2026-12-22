@@ -152,7 +152,7 @@ KIND_STEP = "reduction step"
 KIND_LOOPHOLE = "only exploits a loophole"
 KIND_CONFIRM = "genuinely new"
 CTRL = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f​-‏‪-‮⁦-⁩]")
-THROTTLED = re.compile(r"gitmon refuses|fail-fast:network|(HTTP|status)\s*429|429 Too Many Requests|haproxy|secondary rate limit|API rate limit", re.I)
+THROTTLED = pv.THROTTLED
 NOT_FOUND = re.compile(r"(HTTP|status)\s*404|404 Not Found|Not Found \(HTTP 404\)", re.I)
 URL = re.compile(r"https://[A-Za-z0-9.-]+\.[A-Za-z]{2,}(?:/[^\s<>\"'()\[\]`]*)?")
 

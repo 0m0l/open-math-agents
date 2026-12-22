@@ -155,6 +155,8 @@ class Safety(unittest.TestCase):
                         return {"type": "User", "created_at": day(400)}
                     if "/collaborators/" in path:
                         return {"permission": "write"}
+                    if where == "collaborators/e/" and path.startswith("search/issues?") and method == "GET":
+                        return {"total_count": 0}  # cannot rule out a maintainer
                     if "/git/blobs/" in path:
                         return {"size": 1, "content": "eA=="}
                     raise AssertionError(f"{method} {path}")   # no merge, no tally
@@ -181,6 +183,17 @@ class Safety(unittest.TestCase):
                 ok, why = pv.qualifies("e", strict=False)
                 self.assertEqual(ok, bool(count))
                 self.assertEqual(pv.unsure(why), not ok)
+
+    def test_permission_throttle_stops_before_a_contribution_search(self):
+        for error in ("HTTP 429", "HTTP 403 secondary rate limit", "HTTP 502 gitmon refuses",
+                      "HTTP 503 haproxy", "HTTP 502 fail-fast:network"):
+            with self.subTest(error=error), mock.patch.object(pv, "api", side_effect=[
+                    {"type": "User", "created_at": day(400)}, RuntimeError(error)]) as api:
+                ok, why = pv.qualifies("e", strict=False)
+                self.assertFalse(ok)
+                self.assertRegex(why, pv.THROTTLED)
+                self.assertEqual(api.call_count, 2)
+                self.assertNotIn(("e", False), pv._qual)
 
     def test_merge_uses_fresh_votes_and_holds_but_one_blob(self):
         for change in ("none", "objection", "withdraw", "hold", "draft", "head", "closed"):

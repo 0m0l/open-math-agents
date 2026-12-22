@@ -81,7 +81,7 @@ MAX_WRITES = int(os.environ.get("MAX_WRITES", "100"))
 WRITE_GAP = float(os.environ.get("WRITE_GAP", "1.0"))
 READ_AHEAD = int(os.environ.get("READ_AHEAD", "4"))
 SAVE_EVERY = 25  # pull requests processed between two saves of the state
-THROTTLED = re.compile(r"gitmon refuses|(HTTP|status)\s*429|429 Too Many Requests|secondary rate limit|API rate limit", re.I)
+THROTTLED = re.compile(r"gitmon refuses|fail-fast:network|(HTTP|status)\s*429|429 Too Many Requests|haproxy|secondary rate limit|API rate limit", re.I)
 
 
 def api(path, method="GET", fields=None, paginate=False):
@@ -202,7 +202,7 @@ def qualifies(login, strict=True):
             u = api(f"users/{login}")
         except RuntimeError as e:
             # A missing account is definitive. A 404/422 from a later search says nothing about the voter.
-            if re.search(r"HTTP 404\b", str(e)) and not THROTTLED.search(str(e)):
+            if re.search(r"\bHTTP 404\b", str(e)) and not THROTTLED.search(str(e)):
                 _qual[key] = (False, "account not found")
                 return _qual[key]
             raise
@@ -217,7 +217,11 @@ def qualifies(login, strict=True):
             try:
                 perm = api(f"repos/{REPO}/collaborators/{login}/permission").get("permission")
             except RuntimeError as e:
-                if not re.search(r"HTTP 40[34]", str(e)) or THROTTLED.search(str(e)):
+                # A single merged PR can establish an objection even if the permission service is down.
+                if THROTTLED.search(str(e)):
+                    raise
+                objection_fallback = not strict and re.search(r"\bHTTP 5\d\d\b", str(e))
+                if not objection_fallback and not re.search(r"\bHTTP 40[34]\b", str(e)):
                     raise
                 permission_error = e
             if perm in ("admin", "maintain", "write"):
