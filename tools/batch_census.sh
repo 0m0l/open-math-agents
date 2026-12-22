@@ -13,6 +13,8 @@
 #                   Newly seen runs count only if their verdict can still reach the pull request (see REJ_FROM).
 #   verdicts.jsonl  the batch verdicts of the last 3 hours, which the shards publish again (so a merger that was away
 #                   finds them even though this run's artifacts replace the previous run's)
+#   tried.tsv, round-at  what earlier rounds took, and when the last one was made (.github/batch_round.py, which runs
+#                   next and adds this run's round.tsv; carried from the previous census)
 #   cursor          the last covered scan boundary
 #   rejection-gaps.tsv  unreadable intervals (status, start, end). When present, the positive history is stored
 #                   in rej-partial.tsv so workers that require a complete rej.tsv cannot use it.
@@ -86,6 +88,7 @@ read_rejection_checkpoint() {
 if newest bcensus "$T/prev"; then
   cat "$T/prev/done.tsv" >> "$T/done.tsv" 2>/dev/null
   cat "$T/prev/verdicts.jsonl" >> "$T/verdicts.jsonl" 2>/dev/null
+  for F in tried.tsv round-at; do [[ ! -f "$T/prev/$F" ]] || cp "$T/prev/$F" "$OUT/$F"; done
   if ! read_rejection_checkpoint; then
     echo "census: unusable rejection checkpoint; scanning from the start" >&2
     PREVIOUS_GAP=()

@@ -15,3 +15,5 @@ echo "batch-check.yml: matches its generator."
 python3 -IB "$repo/tests/test_hf_gate.py"
 bash "$repo/tests/test_batch_hf_gate.sh"
 python3 -IB "$repo/tests/test_hf_receipt.py"
+# What a run checks, and that only its census job reads Git.
+python3 -IB "$repo/tests/test_batch_round.py"

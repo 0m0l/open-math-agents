@@ -10,6 +10,8 @@
 #                             request of this shard whose head has no verdict yet (normally via Git alone)
 #                             and checks them, newest and oldest interleaved, LANES at a time (a Lean check
 #                             uses about one core of the runner's four); see pick() for the order
+#                             With BATCH_ROUND (a file, .github/batch_round.py) it checks that list's pull requests
+#                             instead and ends: everything it needs is in the checkout, and it reads nothing from GitHub
 #   batch_check.sh publish    one round: waits (bounded) for new verdicts and writes $BC/pub (the next step uploads it)
 #   batch_check.sh stop       end of the job: no new check, running ones may finish, last publish
 #   batch_check.sh once <pr>  check one pull request now and print the verdict (by hand; nothing is recorded)
@@ -1370,6 +1372,7 @@ refresh_reviewed_heads() {
 
 refresh_worker_main() {
   EXTRA_UNTIL=0
+  [[ -z ${BATCH_ROUND:-} ]] || return 1   # a round is checked on the main the census read, and asks GitHub for nothing
   # (a failed refresh: the checkout may lack the land audit's stop, so it counts as the stop until one succeeds:
   # land_stopped)
   if ! { git -C "$WS" fetch -q --depth 1 origin main 2>/dev/null && git -C "$WS" checkout -q -f FETCH_HEAD 2>/dev/null; }; then
@@ -1578,8 +1581,20 @@ hf_delivery_wave() {
   return 0
 }
 
+# round_next: this job's next pull request of the round, "pr head merge" ($BATCH_ROUND: job, pr, head, merge commit, file).
+# Not one being checked or waiting for a check alone, nor one answered; after a fault it comes again, last, 3 times in all.
+round_next() {
+  local job p h m _ best=3 pick="" busy=" ${LANE_ITEM[*]:-} ${SOLO[*]:-} "
+  while read -r job p h m _; do
+    [[ $job == "$SHARD" && $busy != *" $p $h $m "* ]] || continue
+    (( ${ROUND_RUNS[$p]:-0} < best )) && ! grep -q "^$p"$'\t'"$h" "$BC/done.tsv" "$BC/hf-wait.tsv" 2>/dev/null || continue
+    best=${ROUND_RUNS[$p]:-0} pick="$p $h $m"
+  done < "$BATCH_ROUND"
+  echo "$pick"
+}
+
 worker() {
-  declare -A LANE_ITEM=() LANE_PID=() LANE_T0=()
+  declare -A LANE_ITEM=() LANE_PID=() LANE_T0=() ROUND_RUNS=()
   local LAST_MAIN=0 LAST_MAIN_ATTEMPT=0 LAST_REFS=0 EXTRA_UNTIL=0 L PICKS=0 active occupied
   local receipt_refresh_at=0 degraded=0 probes_left=0 hf_next=0
   if [[ -e "${BATCH_CENSUS:-/mnt/oma/census}/rejection-gaps.tsv" ]]; then
@@ -1591,6 +1606,9 @@ worker() {
     : > "$BC/deferred.tsv"
     log "batch: incomplete individual history; exact-head lookups for the first $probes_left picks on this shard"
   fi
+  # A round: the census chose the pull requests, so no lookup. The checking server's accepts need main's newest commits
+  # (remote_check), a Git read a minute per job: every check is made here.
+  if [[ -n ${BATCH_ROUND:-} ]]; then degraded=0 probes_left=0 BATCH_REMOTE=0; fi
   if (( SHARDS == 64 && SHARD >= 40 && SHARD < 48 )); then
     receipt_refresh_at=$(( $(date -u +%s) + 900 ))
   fi
@@ -1599,7 +1617,7 @@ worker() {
   local hf_rc
   local -A LANE_OVERLAP=() SHARED_EXTRA=()
   touch "$BC/meta.tsv" "$BC/rej.tsv"
-  load_worker_routes
+  [[ -n ${BATCH_ROUND:-} ]] || load_worker_routes
   log "worker: shard $SHARD of $SHARDS, $LANES lanes; $(wc -l < "$BC/done.tsv") heads answered by this checker and $(wc -l < "$BC/rej.tsv") rejected by check-proof are not checked again"
   busy() { local n=0 l; for l in "${!LANE_PID[@]}"; do n=$((n + 1)); done; echo "$n"; }
   finish() {  # $1 lane: its check ended
@@ -1664,19 +1682,26 @@ worker() {
       else sleep 2; continue; fi
     fi
     # Space periodic attempts even when Git fails. LAST_MAIN tracks successful refreshes for extra lanes.
-    if (( NOW - LAST_MAIN >= 120 && NOW - LAST_MAIN_ATTEMPT >= 120 )); then
+    if [[ -z ${BATCH_ROUND:-} ]] && (( NOW - LAST_MAIN >= 120 && NOW - LAST_MAIN_ATTEMPT >= 120 )); then
       LAST_MAIN_ATTEMPT=$NOW
       refresh_worker_main || true
     fi
     # open pull requests (GitHub keeps refs/pull/<n>/merge only while a pull request is open and mergeable), at most
     # every 10 minutes: each listing is ~220k refs (~14 MB) per shard. 1 Dec: 15 s made ~70 full listings a minute,
     # 60 s still ~64 with every shard running, while GitHub was failing and ~20 pull requests an hour were opened.
-    if [ $(( NOW - LAST_REFS )) -ge 600 ]; then
+    if [[ -z ${BATCH_ROUND:-} ]] && [ $(( NOW - LAST_REFS )) -ge 600 ]; then
       if read_open_refs; then describe; fi
       LAST_REFS=$(date -u +%s)   # after the pass: a long describe is still followed by a full checking interval
     fi
     local PICK P H M
-    PICK=$(pick "$PICKS")
+    if [[ -n ${BATCH_ROUND:-} ]]; then
+      PICK=$(round_next)
+      if [[ -z $PICK ]]; then
+        [ "$(busy)" = 0 ] && break
+        sleep 5; continue
+      fi
+      ROUND_RUNS[${PICK%% *}]=$(( ${ROUND_RUNS[${PICK%% *}]:-0} + 1 ))
+    else PICK=$(pick "$PICKS"); fi
     if [ -z "$PICK" ]; then
       # rows of this round not described yet (describe_window): the next window now, from the same listing
       if (( DESCRIBE_MORE )); then describe; continue; fi

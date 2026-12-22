@@ -1,0 +1,4 @@
+20
+
+Pull requests the batch checker checks per hour (.github/batch_round.py reads the first number; 0 stops it).
+22 Dec: 20 for the first round, then 60, then 120 while GitHub's 429s stay rare. A change here starts a run.
