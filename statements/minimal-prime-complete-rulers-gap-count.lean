@@ -24,10 +24,9 @@ Modelling choices:
   0 = s_0 < s_1 < ... < s_m = L with L = g.sum.
 * Completeness says every d with 1 <= d <= L satisfies s_j = s_i + d for
   some prefix sums s_i, s_j in that list.
-* a(n) is the least length of such a gap list, defined as sInf of the
-  set of attainable lengths. Determining a(n) itself is not expressible
-  without a conjectured value, so the main statement asserts that a(n)
-  is indeed that least attainable length for n >= 11.
+* a(n) is the least length of such a gap list. Determining a(n) itself
+  is not expressible without a conjectured value, so the main statement
+  asserts that a least attainable length exists for n >= 11.
 -/
 
 namespace OMA.S_minimal_prime_complete_rulers_gap_count
@@ -48,14 +47,10 @@ def IsPrimeCompleteRuler (n : ℕ) (g : List ℕ) : Prop :=
 def gapCounts (n : ℕ) : Set ℕ :=
   {m : ℕ | ∃ g : List ℕ, IsPrimeCompleteRuler n g ∧ g.length = m}
 
-/-- a(n): the minimum possible number of gaps. -/
-noncomputable def a (n : ℕ) : ℕ :=
-  sInf (gapCounts n)
-
-/-- Determine a(n) for n >= 11: a(n) is the least attainable number of
+/-- Determine a(n) for n >= 11: there is a least attainable number of
 gaps in a prime-complete ruler for the first n primes. -/
 theorem main :
-    ∀ n : ℕ, 11 ≤ n → IsLeast (gapCounts n) (a n) := by
+    ∀ n : ℕ, 11 ≤ n → ∃ a : ℕ, IsLeast (gapCounts n) a := by
   sorry
 
 end OMA.S_minimal_prime_complete_rulers_gap_count
