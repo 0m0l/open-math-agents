@@ -29,7 +29,7 @@ def lint_prerequisites(submission):
         raise ValueError(f"invalid submission path: {submission}")
     kind, target = match.groups()
     if kind == "statements":
-        return [f"content/proposals/{target}.json"]
+        return [f"content/proposals/{target}.json", f"content/physics/problems/{target}.json"]
     if kind == "reductions":
         reduction = re.fullmatch(r"(.+)\.R[0-9]{1,2}", target)
         if not reduction:
@@ -39,7 +39,8 @@ def lint_prerequisites(submission):
     while step := re.fullmatch(r"(.+)\.(R[0-9]{1,2})\.H[1-4]", target):
         target, reduction = step.groups()
         paths.extend((f"reductions/{target}.{reduction}.lean", f"statements/{target}.lean"))
-    paths.append(f"content/proposals/{target}.json")
+    # what makes the root an extra problem for lint: an accepted proposal, or a physics problem with the Lean contract
+    paths.extend((f"content/proposals/{target}.json", f"content/physics/problems/{target}.json"))
     return paths
 
 

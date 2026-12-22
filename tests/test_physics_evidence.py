@@ -89,16 +89,14 @@ ok(any("one folder" in x for x in ev.check(f5, "alice", pid, rd5, REVIEW)), "rev
 f6, rd6 = files({f"evidence/physics/other-problem/alice-1/review.md": README})
 ok(any("one folder" in x for x in ev.check(f6, "alice", pid, rd6, REVIEW)), "files of another problem refused")
 ok(any("500 KB" in x for x in ev.check([(f"{D}/review.md", 600_000)], "alice", pid, None, REVIEW)), "size limit per file")
-f7, rd7 = files({f"physics/statements/{pid}.lean": "theorem t : True := trivial\n"})
-ok(ev.check(f7, "alice", pid, rd7, LEAN) == [], "lean: a statement file passes")
-f7b, rd7b = files({f"physics/statements/{pid}.lean": "theorem t : True := by\n  sorry\n"})
-ok(ev.check(f7b, "alice", pid, rd7b, LEAN) == [], "lean: a statement's body may be sorry, as for mathematics")
-f7c, rd7c = files({f"physics/statements/{pid}.lean": "axiom a : False\ntheorem t : True := by\n  sorry\n"})
-ok(any("axiom" in x for x in ev.check(f7c, "alice", pid, rd7c, LEAN)), "lean: no axiom in a statement")
-f8, rd8 = files({f"physics/proofs/{pid}.lean": "theorem t : True := by sorry\n"})
-e = ev.check(f8, "alice", pid, rd8, LEAN)
-ok(any("sorry" in x for x in e) and any("statement first" in x for x in e), "lean: sorry refused; proof needs an accepted statement")
-ok(any("exactly one file" in x for x in ev.check(f4, "alice", pid, rd4, LEAN)), "lean: evidence folder refused for a Lean contract")
+# Lean physics problems go through the mathematics flow (statements/<id>.lean, then proofs/<id>.lean): a "Physics
+# result:" pull request for one is refused with that instruction, whatever it adds
+for fs in ({f"physics/statements/{pid}.lean": "theorem t : True := by\n  sorry\n"},
+           {f"physics/proofs/{pid}.lean": "theorem t : True := trivial\n"}, {f"{D}/review.md": README}):
+    f7, rd7 = files(fs)
+    e = ev.check(f7, "alice", pid, rd7, LEAN)
+    ok(len(e) == 1 and f"statements/{pid}.lean" in e[0] and f"OMA.{ev.lean_ns(pid)}" in e[0] and "not a \"Physics result:\"" in e[0],
+       "lean: refused with the mathematics route (" + next(iter(fs)) + ")")
 ok(ev.check(f4, "alice", "no-such-problem-xyz", rd4) != [], "unknown problem refused")
 
 # recording a checked contribution (tools/physics_record.py)

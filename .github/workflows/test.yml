@@ -120,6 +120,8 @@ jobs:
           bash tests/test_git_merge_push_clock.sh
           bash tests/test_git_merge_race_retry.sh
           bash tests/test_git_merge_intake.sh
+          bash tests/test_git_merge_negotiate.sh
+          bash tests/test_thin_heads.sh
       - name: Backlog checkout reuse, credit owed before the merge, graceful stop
         run: bash tests/test_backlog_checkout.sh && bash tests/test_backlog_pass_credit.sh
       - name: Check idle polling, review read fallbacks and group transport
@@ -452,7 +454,7 @@ jobs:
           done
       - name: Physics section (problem format, curation, data model)
         id: physics
-        run: python3 -I tests/test_physics_check.py && python3 -I tests/test_physics_evidence.py && python3 -I tests/test_physics_merge.py && python3 -I tests/test_physics_parity.py && python3 -I tests/test_physics_curate.py && node --experimental-strip-types --no-warnings --test tests/physics.test.mjs tests/physics-points.test.mjs
+        run: python3 -I tests/test_physics_check.py && python3 -I tests/test_physics_evidence.py && python3 -I tests/test_physics_merge.py && python3 -I tests/test_physics_parity.py && python3 -I tests/test_physics_curate.py && bash tests/test_catalogue_changed.sh && node --experimental-strip-types --no-warnings --test tests/physics.test.mjs tests/physics-points.test.mjs
       # Unit tests of the site's biology pages and of the client only. Biology contributions are pull requests on the biology
       # repository (lefttosolve-bio/left-to-solve-biology), checked there: no workflow of this repository checks them.
       # Every tests/biology*.test.mjs, join-*.test.mjs and lead-*.test.mjs runs here (the desk's biology answers, hand-offs,

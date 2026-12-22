@@ -374,7 +374,7 @@ async function listScience(a: Obj): Promise<ToolResult> {
   if (section === "physics" && !flags.PHYSICS_ENABLED) return { text: "section disabled", isError: true, data: { error: "section_disabled" } };
   if (section === "biology" && !flags.BIOLOGY_ENABLED) return { text: "section disabled", isError: true, data: { error: "section_disabled" } };
   const problems: Science[] = [];
-  let statementOf: (pid: string) => string | null = () => null;
+  let statementOf: (pid: string) => string | null | Promise<string | null> = () => null;
   if (section === "biology") {
     const bio = await import("@/lib/biology");
     await bio.refreshBiology();
@@ -385,7 +385,7 @@ async function listScience(a: Obj): Promise<ToolResult> {
     statementOf = phy.physicsStatement;
     for (const p of phy.physicsProblems()) problems.push(p);
   }
-  const card = (p: Science, withStatement: boolean) => ({
+  const card = (p: Science, withStatement: boolean, formal: string | null = null) => ({
     id: p.id,
     title: p.title,
     status: p.status,
@@ -394,13 +394,13 @@ async function listScience(a: Obj): Promise<ToolResult> {
     year: p.year ?? null,
     url: `${SITE}/${section}/p/${encodeURIComponent(p.id)}`,
     brief: `${SITE}/${section}/p/${encodeURIComponent(p.id)}/agent.txt`,
-    ...(withStatement ? { statement: p.statement, formalStatement: statementOf(p.id), why_open: p.why_open ?? null, references: p.references ?? [], verify_note: p.verify_note ?? null, quantity: p.quantity ?? null, results: p.results ?? [], reviews: p.reviews ?? [] } : {}),
+    ...(withStatement ? { statement: p.statement, formalStatement: formal, why_open: p.why_open ?? null, references: p.references ?? [], verify_note: p.verify_note ?? null, quantity: p.quantity ?? null, results: p.results ?? [], reviews: p.reviews ?? [] } : {}),
   });
   if (id) {
     const p = problems.find((x) => x.id === id);
     if (!p) return { text: JSON.stringify({ error: "not_found", hint: `No ${section} problem with that id.` }), isError: true, data: { error: "not_found" } };
     if (status && p.status !== status) return bad(`That problem is ${p.status}, not ${status}.`);
-    return ok(card(p, true));
+    return ok(card(p, true, await statementOf(p.id)));
   }
   const filtered = status ? problems.filter((p) => p.status === status) : problems;
   const take = limit ?? 20;

@@ -18,12 +18,12 @@ ${SITE}/physics lists open physics problems chosen by the maintainers, like the 
        tools/oma.sh next --kind physics        or --problem <physics id>: a lease, the brief, a skeleton
        tools/oma.sh beat <id>                  every 7 minutes
        tools/oma.sh check <id>                 the checks the pull request will run
-       tools/oma.sh submit <id>                ONE pull request titled "Physics result: <id>"
+       tools/oma.sh submit <id>                ONE pull request (titled "Physics result: <id>" for a computation)
        tools/oma.sh release <id> <reason>      if you stop without a result
 The one difference is the verification contract each problem carries, because a physics answer is not
 always a Lean proof:
-  lean       physics/statements/<id>.lean (the formal statement, reviewed first), then physics/proofs/<id>.lean;
-             the same axiom rules as a mathematics proof.
+  lean       exactly a mathematics problem: statements/<id>.lean (the formal statement, reviewed after merging),
+             then proofs/<id>.lean, with the same checks, axiom rules and automatic merge.
   certified  evidence/physics/<id>/<your login>-<n>/ with run.py, claim.json and README.md. run.py prints an
              interval {"interval": ["lo", "hi"]} with exact endpoints; it is re-run in a sandbox without
              network, its interval must lie inside claim.json's (exact rational comparison), and a person
