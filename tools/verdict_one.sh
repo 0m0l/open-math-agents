@@ -1378,10 +1378,12 @@ lint_live_retry() {
   # (a refusal by GitHub comes back within a second: asked up to four times inside the same limit. 22 Dec 13:18-13:21Z:
   # one refusal each ended 21 of 31 lost reviews)
   for (( t = 1; ; t++ )); do
-    # The live main, as the API names it now, may be on this disk (the dispatcher read it meanwhile): no fetch then
-    if declare -F live_main_api >/dev/null && here=$(live_main_api) &&
-       { git --no-lazy-fetch -C base cat-file -e "$here^{commit}" 2>/dev/null || local_lint_main "$here" 2>/dev/null; }; then
-      tick lintlivelocal; t=0; break
+    # Allow one API read (8 s timeout) and one local copy if they fit in the remaining time.
+    if (( t == 1 && end - SECONDS > 8 )) && here=$(live_main_api); then
+      if git --no-lazy-fetch -C base cat-file -e "$here^{commit}" 2>/dev/null ||
+         { (( end - SECONDS > ${MERGER_LOCAL_LOCK_WAIT:-10} + $(local_copy_seconds) )) && local_lint_try "$here"; }; then
+        tick lintlivelocal; t=0; break
+      fi
     fi
     here=""
     if timeout -k 5 "$(( end - SECONDS > 1 ? end - SECONDS : 1 ))" git -C base fetch -q --no-tags --depth 1 origin main 2>/dev/null; then t=0; break; fi
@@ -2047,7 +2049,7 @@ case "$VERDICT" in
       # pull requests were told "merged first" and left uncredited (25 Nov - 1 Dec). Recognise this pull request's OWN
       # landed commit by git, never by GitHub's merged flag (it lags, and it is also set on another pull request with the
       # same head): a commit on main's first-parent chain (never inside a merged head's own history) titled "... (#PR)" with exactly two parents, the second this pinned head, changing
-      # exactly this file. Any doubt (fetch failed, not found) keeps the rule outcome.
+      # exactly this file. Only a successful search with no match keeps the rule outcome.
       # The first-parent chain is read from the shared commits-only graph (main_graph: seconds, a few MB), and only the
       # one candidate commit is fetched for its trees (--depth 2). A --depth 1000 fetch of main into base (a full
       # checkout) also pulls the trees and blobs of every merged head 1000 levels down: it never finished in 120 s
@@ -2056,7 +2058,9 @@ case "$VERDICT" in
         LANDED="" LMAIN=""
         if (( ${EARLY_ON_MAIN:-0} )); then LMAIN=${lint_main:-}; fi   # (its file is listed there, so is its own landing)
         if { [[ -n $LMAIN ]] || LMAIN=$(timeout 30 git -C base ls-remote --heads origin refs/heads/main 2>/dev/null | cut -f1); } &&
-           [[ $LMAIN =~ ^[0-9a-f]{40}$ ]] && main_graph "$LMAIN"; then
+           [[ $LMAIN =~ ^[0-9a-f]{40}$ ]] && main_graph "$LMAIN" &&
+           LANDING_LOG=$(git --no-lazy-fetch -C "$HEAD_GRAPH" log --first-parent -1000 --format='%H%x09%P%x09%s' "$LMAIN" 2>/dev/null) &&
+           [[ -n $LANDING_LOG ]]; then
           while IFS=$'\t' read -r LC LP LS; do
             [[ $LS == *" (#$PR)" ]] || continue
             read -r LP1 LP2 LP3 <<< "$LP"
@@ -2065,12 +2069,16 @@ case "$VERDICT" in
               exit 0
             fi
             if [[ -n ${LP2:-} && -z ${LP3:-} && $LP2 == "$HEAD_SHA" ]]; then
-              timeout 60 git -C base fetch -q --no-tags --depth 2 origin "$LC" 2>/dev/null ||
+              timeout 60 git -C base fetch -q --no-tags --depth 2 origin "$LC" 2>/dev/null &&
+                LANDING_FILES=$(git --no-lazy-fetch -C base diff --name-only "$LP1" "$LC" 2>/dev/null) ||
                 { echo "own landing $LC of #$PR could not be read: no verdict, retried later" >&2; save_writer_turn; exit 1; }
-              [[ "$(git -C base diff --name-only "$LP1" "$LC" 2>/dev/null || true)" != "$FPATH" ]] || LANDED=$LC
+              [[ $LANDING_FILES != "$FPATH" ]] || LANDED=$LC
             fi
             break
-          done < <(git --no-lazy-fetch -C "$HEAD_GRAPH" log --first-parent -1000 --format='%H%x09%P%x09%s' "$LMAIN" 2>/dev/null || true)
+          done <<< "$LANDING_LOG"
+        else
+          echo "landing history for #$PR unreadable: no verdict, retried later" >&2
+          save_writer_turn; exit 1
         fi
         if [[ -n $LANDED ]]; then
           MERGED=1; MERGE_SHA="$LANDED"; touch merged-earlier.flag

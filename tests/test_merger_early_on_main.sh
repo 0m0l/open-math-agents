@@ -86,4 +86,31 @@ grep -q '^    if (( ! ${EARLY_ON_MAIN:-0} )) && \[\[ -n ${OMA_ORDER_TICKET:-} &&
 grep -q '^    if (( ! ${EARLY_ON_MAIN:-0} )) && \[\[ ${PUBLISHER_MODE:-} != use && -n ${OMA_WRITER_TURN:-}' "$v"
 grep -q '^      (( ! ${EARLY_ON_MAIN:-0} )) || GMRC=2$' "$v"
 grep -A2 '^        if (( ${EARLY_ON_MAIN:-0} )); then$' "$v" | grep -q 'elif GM="$(gitmerge)"'
+# The early answer still has to distinguish another author's landing from our own.
+sed -n '/^      if \[ "\$MERGED" = 0 \] && \[ "\$GMRC" = 2 \]; then$/,/^      fi$/p' "$v" > "$D/landing.sh"
+landing() (
+  cd "$D"; rm -f saved
+  fault=$1 EARLY_ON_MAIN=1 lint_main=$live GMRC=2 MERGED=0 PR=12 HEAD_SHA=$main FPATH=proofs/on.lean HEAD_GRAPH=graph
+  save_writer_turn() { touch saved; }
+  main_graph() { [[ $1 == "$live" && $fault != graph ]]; }
+  timeout() { [[ " $* " == *" fetch "* && $fault != fetch ]]; }
+  git() {
+    case " $* " in
+      *" log "*)
+        printf '%s\t%s %s\tproof (#12)\n' "$live" "$main" "$HEAD_SHA"
+        [[ $fault != log ]] ;;   # even partial output cannot authorize a verdict
+      *" diff "*)
+        [[ $fault != diff ]] || return 128
+        if [[ $fault == other ]]; then echo proofs/other.lean; else echo "$FPATH"; fi ;;
+      *) return 128 ;;
+    esac
+  }
+  source "$D/landing.sh"
+  echo "merged=$MERGED"
+)
+[[ $(landing ok) == *"merged=1" && $(landing other) == *"merged=0" ]]
+for error in diff log graph fetch; do
+  rc=0; landing "$error" > "$D/result" 2>&1 || rc=$?
+  [[ $rc == 1 && -f $D/saved ]] || { echo "expected a retry for $error"; cat "$D/result"; exit 1; }
+done
 echo "test_merger_early_on_main: ok"
