@@ -1,5 +1,20 @@
 import OMAReductions.R_Erdos653_erdos_653_R2
 import Mathlib
+open ArithmeticFunction renaming sum_Ioc_mul_eq_sum_sum → 𝕒,mul_apply → 𝕓,log_apply → 𝕔
+open ArithmeticFunction.vonMangoldt renaming summable_residueClass_non_primes_div → 𝔙,residueClass → 𝔚
+open Complex renaming norm_le_abs_re_add_abs_im → 𝓾,measurableEquivRealProd → 𝔆,sub_re → 𝔔,sub_im → 𝔕,volume_ball → 𝔯,volume_preserving_equiv_real_prod → 𝖂,norm_def → 𝖃,abs_re_le_norm → 𝖄,abs_im_le_norm → 𝖅
+open Finset renaming mem_image → 𝒞,mem_filter → 𝒤,dvd_prod_of_mem → 𝒧,sum_le_sum → 𝒭,card_image_of_injective → 𝒯,induction_on → 𝒶,univ → 𝒷,sum_le_sum_of_subset_of_nonneg → 𝒸,mul_sum → 𝒻,mem_biUnion → 𝒼,mem_union_left → 𝒽,prod_coe_sort → 𝒿,mem_inter → 𝓂,card_biUnion_le → 𝓃,mem_univ → 𝓅,disjoint_left → 𝓈,range → 𝓉,sum_congr → 𝓊,mem_union → 𝓋,mem_erase → 𝓌,card_le_card → 𝓍,prod_pos → 𝓏,mem_product → 𝓐,sum_add_distrib → 𝓔,sum_range_succ → 𝓙,prod_le_prod' → 𝓚,mem_singleton → 𝓛,card_image_le → 𝓜,sum_product → 𝓡,sum_insert → 𝓩,prod_const → 𝓪,mem_insert_of_mem → 𝓫,sum_sub_distrib → 𝓭,mem_union_right → 𝓮,mem_insert_self → 𝓯,mem_Icc → 𝓸,filter_subset → 𝓹,Icc → 𝓼,prod_insert → 𝓽,sum_nonneg → 𝔁,mem_insert → 𝔂,card_empty → 𝔃,not_nonempty_iff_eq_empty → 𝔄,card_union_add_card_inter → 𝔅,mem_sdiff → 𝔊,sum_comm → 𝔏,card_le_card_of_injOn → 𝔑,prod_mul_distrib → 𝔝,prod_inv_distrib → 𝔞,mul_prod_erase → 𝔧,prod → 𝔩,filter_filter → 𝔭,card_union_le → 𝔮,sdiff_subset → 𝔷,prod_le_prod → 𝔸,subset_iff → 𝕄,sum_const → 𝕈,sum_boole → 𝕉,card_univ → 𝕊,prod_pow → 𝕎,sum_div → 𝕐,le_sup → 𝕘,ext → 𝕧,union_inter_distrib_right → 𝖆,union_eq_left → 𝖇,sum_union → 𝖈,sum_subset → 𝖉,sum_sigma → 𝖊,sum_powerset_neg_one_pow_card → 𝖋,sum_mul_sum → 𝖌,sum_mul → 𝖍,sum_image_le_of_nonneg → 𝖎,sum_image → 𝖏,sum_eq_single → 𝖐,sum_coe_sort → 𝖑,sum_Ico_add' → 𝖒,subtype_map_of_mem → 𝖓,subset_univ → 𝖔,single_le_sum → 𝖕,prod_singleton → 𝖖,prod_pow_eq_pow_sum → 𝖗,prod_multiset_count → 𝖘,prod_image → 𝖙,prod_filter → 𝖚,prod_dvd_prod_of_subset → 𝖛,prod_dvd_prod_of_dvd → 𝖜,prod_dvd_of_coprime → 𝖝,prod_add_one → 𝖞,mem_subtype → 𝖟,mem_singleton_self → Ā,mem_sigma → ā,mem_range → Ă,inter_union_distrib_left → ă,inter_self → Ą,inter_inter_inter_comm → ą,inter_inter_distrib_left → Ć,inter_comm → ć,image_congr → Ĉ,ext_iff → ĉ,exists_mem_notMem_of_card_lt_card → Ċ,erase_subset → ċ,eq_empty_iff_forall_notMem → Č,card_pos → č,card_erase_add_one → Ď,card → ď
+open Fintype renaming card → 𝒢,ofFinite → 𝒹,card_pos → 𝔇,card_congr → 𝔶,card_prod → 𝔺,sum_bool → 𝕂,equivFin → 𝕃,sum_sum_type → 𝕷,prod_sum → 𝕸,card_subtype_eq → 𝕹,card_subtype_compl → 𝕺,card_subtype → 𝕻,card_pi → 𝕼,card_coe → 𝕽
+open Function renaming Injective → 𝒝,comp_def → 𝒾,comp_apply → 𝔦,Bijective → 𝔬
+open Int renaming natAbs_mul → 𝒨,cast_natCast → 𝒱,natAbs_eq_zero → 𝓓,cast_mul → 𝓘,natAbs_pos → 𝓥,natCast_natAbs → 𝓨,floor_eq_iff → 𝓱,natAbs → 𝓳,cast_add → 𝓶,cast_sub → 𝔳,cast_pow → 𝔴,lt_floor_add_one → 𝕁,floor_le_iff → 𝕗,natCast_dvd → 𝕝,le_floor → 𝕪,floor_le → 𝕫
+open Multiset renaming mem_toFinset → 𝓖,map_id' → 𝔀,count_pos → 𝔫,le_iff_count → 𝕳,dedup_eq_self → 𝕴,count_le_card → 𝕵
+open Nat renaming cast_nonneg → 𝒥,card_le_card_of_injective → 𝒬,card → 𝒲,mul_le_mul_right → 𝒳,primesLE → 𝓁,prime_of_mem_primeFactors → 𝓆,cast_mul → 𝓇,cast_pow → 𝓎,cast_prod → 𝓑,card_eq_fintype_card → 𝓒,pos_of_ne_zero → 𝓦,coprime_primes → 𝓧,zero_le → 𝓬,ne_of_gt → 𝓴,cast_one → 𝓵,one_le_iff_ne_zero → 𝓷,cast_ofNat → 𝓻,mul_comm → 𝔋,le_floor → 𝔌,cast_add → 𝔍,succ_le_of_lt → 𝔎,primesBelow_eq_filter_range → 𝔐,mem_primesLE → 𝔒,le_floor_iff → 𝔓,le_succ → 𝔖,Coprime → 𝔗,dvd_of_mem_primeFactors → 𝔛,card_congr → 𝔜,div_eq_of_eq_mul_left → 𝔟,le_of_dvd → 𝔢,mul_dvd_mul_iff_left → 𝔥,floor_le → 𝔱,cast_sum → 𝔲,card_eq_finsetCard → 𝔵,lt_floor_add_one → 𝕀,mul_le_mul_left → 𝕆,mul_div_cancel' → 𝕇,le_induction → 𝕖,lt_succ_iff → 𝕚,div_add_mod → 𝕛,isUnit_iff → 𝕢,prime_two → 𝕥,cast_zero → 𝕦,one_mul → 𝕬,card_pi → 𝕭,add_mul → 𝕮,mod_lt → 𝕯
+open Nat.Prime renaming sq_add_sq → 𝔡
+open Rat renaming cast_sum → 𝔰,cast_natCast → 𝕕,cast_inv → 𝕩
+open Real renaming log → 𝒜,sqrt → 𝒠,log_pos → 𝒡,tendsto_log_atTop → 𝒣,rpow_pos_of_pos → 𝒦,log_le_log → 𝒩,log_nonneg → 𝒰,rpow_mul_natCast → 𝒴,sqrt_nonneg → 𝒵,sq_sqrt → 𝒺,log_pow → 𝓀,log_mul → 𝓄,log_rpow → 𝓠,exp → 𝓢,pi_nonneg → 𝓣,log_exp → 𝓲,rpow_sub → 𝓿,sqrt_sq → 𝔉,pi_lt_four → 𝔘,rpow_le_iff_le_log → 𝔣,le_rpow_iff_log_le → 𝔤,exp_pos → 𝔨,pi_pos → 𝔹,one_le_exp_iff → 𝔾,log_lt_log_iff → 𝔿,exp_one_lt_d9 → 𝕅,sqrt_le_sqrt → 𝕌,rpow_add_one → 𝕍,rpow_nonneg → 𝕏,rpow_zero → 𝕙,rpow_mul → 𝕠,log_prod → 𝕡,log_div → 𝕣,le_sqrt → 𝕤
+open Set renaming Icc_subset_Ici_self → 𝔪,uIcc_of_le → 𝕞
+open ZMod renaming intCast_zmod_eq_zero_iff_dvd → 𝒪,intCast_zmod_cast → 𝓗,cast → 𝓺,castHom → 𝔈,val_lt → 𝕨
+
 
 /-!
 # Shifted-grid norm estimates for Erdős 653
@@ -280,7 +295,7 @@ theorem inert_dvd_norm_iff (p : ℕ) (hp : p.Prime) (hp3 : p % 4 = 3)
   constructor
   · intro h
     have hc : (p : GaussianInt) ∣ (z.norm : GaussianInt) := by
-      simpa only [Int.cast_natCast] using
+      simpa only [𝒱] using
         (Zsqrtd.intCast_dvd_intCast (p : ℤ) z.norm).2 h
     rw [Zsqrtd.norm_eq_mul_conj] at hc
     rcases hprime.dvd_or_dvd hc with hz | hz
@@ -297,7 +312,7 @@ theorem inert_dvd_norm_iff (p : ℕ) (hp : p.Prime) (hp3 : p % 4 = 3)
 /-- The natural-valued norm version used by rational reduction. -/
 theorem inert_dvd_natNorm_iff (p : ℕ) (hp : p.Prime) (hp3 : p % 4 = 3)
     (z : GaussianInt) : p ∣ z.norm.natAbs ↔ (p : GaussianInt) ∣ z := by
-  rw [← Int.natCast_dvd, inert_dvd_norm_iff p hp hp3 z]
+  rw [← 𝕝, inert_dvd_norm_iff p hp hp3 z]
 
 
 end DistanceCounts.GaussianNorm
@@ -329,8 +344,7 @@ theorem pairCoefficient_sum {I : Type*} [Fintype I] [DecidableEq I]
     (r : I → ℚ) (i j a b : I) :
     (∑ k, (pairCoefficient i j a b k : ℚ) * r k) =
       r i + r j - r a - r b := by
-  simp [pairCoefficient, Int.cast_add, Int.cast_sub, add_mul, sub_mul,
-    Finset.sum_add_distrib, Finset.sum_sub_distrib, ite_mul]
+  simp [pairCoefficient, 𝓶, 𝔳, add_mul, sub_mul, 𝓔, 𝓭, ite_mul]
 
 
 end DistanceCounts.OffsetSeparation
@@ -421,13 +435,13 @@ theorem pairSupport_card_le_four {t : ℕ} (b c : Fin t × Fin t) :
     (pairSupport b c).card ≤ 4 := by
   have h₁ : (blockAxes b \ blockAxes c).card ≤ 2 := by
     calc
-      _ ≤ (blockAxes b).card := Finset.card_le_card Finset.sdiff_subset
+      _ ≤ (blockAxes b).card := 𝓍 𝔷
       _ = 2 := blockAxes_card b
   have h₂ : (blockAxes c \ blockAxes b).card ≤ 2 := by
     calc
-      _ ≤ (blockAxes c).card := Finset.card_le_card Finset.sdiff_subset
+      _ ≤ (blockAxes c).card := 𝓍 𝔷
       _ = 2 := blockAxes_card c
-  exact (Finset.card_union_le _ _).trans (by omega)
+  exact (𝔮 _ _).trans (by omega)
 
 
 end DistanceCounts.CoarseGrid
@@ -451,20 +465,20 @@ theorem residue_eq_iff (q : ℕ) (z w : GaussianInt) :
   rw [GaussianNorm.residue, GaussianNorm.residue, Ideal.Quotient.eq,
     Ideal.mem_span_singleton]
   have h := Zsqrtd.intCast_dvd (q : ℤ) (z - w)
-  simp only [Int.cast_natCast, Zsqrtd.re_sub, Zsqrtd.im_sub] at h
+  simp only [𝒱, Zsqrtd.re_sub, Zsqrtd.im_sub] at h
   rw [h]
   constructor
   · rintro ⟨hr, hi⟩
     constructor
     · apply sub_eq_zero.mp
-      simpa using (ZMod.intCast_zmod_eq_zero_iff_dvd (z.re - w.re) q).2 hr
+      simpa using (𝒪 (z.re - w.re) q).2 hr
     · apply sub_eq_zero.mp
-      simpa using (ZMod.intCast_zmod_eq_zero_iff_dvd (z.im - w.im) q).2 hi
+      simpa using (𝒪 (z.im - w.im) q).2 hi
   · rintro ⟨hr, hi⟩
     constructor
-    · apply (ZMod.intCast_zmod_eq_zero_iff_dvd _ q).1
+    · apply (𝒪 _ q).1
       simpa [hr]
-    · apply (ZMod.intCast_zmod_eq_zero_iff_dvd _ q).1
+    · apply (𝒪 _ q).1
       simpa [hi]
 
 /-- This is a map of sets, not a map to the coordinatewise product ring. -/
@@ -477,7 +491,7 @@ theorem coordinates_residue (q : ℕ) (z : GaussianInt) :
   · exact ((residue_eq_iff q _ _).1 (Ideal.Quotient.mk_out _)).1
   · exact ((residue_eq_iff q _ _).1 (Ideal.Quotient.mk_out _)).2
 
-theorem coordinates_injective (q : ℕ) : Function.Injective (coordinates q) := by
+theorem coordinates_injective (q : ℕ) : 𝒝 (coordinates q) := by
   intro a b h
   obtain ⟨z, rfl⟩ := Ideal.Quotient.mk_surjective a
   obtain ⟨w, rfl⟩ := Ideal.Quotient.mk_surjective b
@@ -490,25 +504,24 @@ theorem coordinates_injective (q : ℕ) : Function.Injective (coordinates q) := 
 /-- The genuine underlying-set equivalence; multiplication is described below. -/
 def coordinateEquiv (q : ℕ) : Residue q ≃ ZMod q × ZMod q where
   toFun := coordinates q
-  invFun v := GaussianNorm.residue q ⟨ZMod.cast v.1, ZMod.cast v.2⟩
+  invFun v := GaussianNorm.residue q ⟨𝓺 v.1, 𝓺 v.2⟩
   left_inv a := by
     apply coordinates_injective q
     change coordinates q
-      (GaussianNorm.residue q ⟨ZMod.cast (coordinates q a).1,
-        ZMod.cast (coordinates q a).2⟩) = coordinates q a
+      (GaussianNorm.residue q ⟨𝓺 (coordinates q a).1, 𝓺 (coordinates q a).2⟩) = coordinates q a
     rw [coordinates_residue]
-    exact Prod.ext (ZMod.intCast_zmod_cast _) (ZMod.intCast_zmod_cast _)
+    exact Prod.ext (𝓗 _) (𝓗 _)
   right_inv v := by
-    change coordinates q (GaussianNorm.residue q ⟨ZMod.cast v.1, ZMod.cast v.2⟩) = v
+    change coordinates q (GaussianNorm.residue q ⟨𝓺 v.1, 𝓺 v.2⟩) = v
     rw [coordinates_residue]
-    exact Prod.ext (ZMod.intCast_zmod_cast _) (ZMod.intCast_zmod_cast _)
+    exact Prod.ext (𝓗 _) (𝓗 _)
 
 theorem finite_residue (q : ℕ) (hq : 0 < q) : Finite (Residue q) := by
   letI : NeZero q := ⟨hq.ne'⟩
   exact Finite.of_injective (coordinates q) (coordinates_injective q)
 
-theorem card_residue (q : ℕ) : Nat.card (Residue q) = q ^ 2 := by
-  rw [Nat.card_congr (coordinateEquiv q)]
+theorem card_residue (q : ℕ) : 𝒲 (Residue q) = q ^ 2 := by
+  rw [𝔜 (coordinateEquiv q)]
   simp [Nat.card_prod, pow_two]
 
 theorem coordinates_zero (q : ℕ) : coordinates q 0 = (0, 0) := by
@@ -561,16 +574,16 @@ theorem norm_residue (q : ℕ) (z : GaussianInt) :
 
 /-- A counting lemma whose finiteness hypotheses are local to its use. -/
 private theorem card_le_fibers {A B : Type*} [Finite A] [Fintype B]
-    (f : A → B) (k : ℕ) (h : ∀ b, Nat.card {a // f a = b} ≤ k) :
-    Nat.card A ≤ Fintype.card B * k := by
-  rw [← Nat.card_congr (Equiv.sigmaFiberEquiv f), Nat.card_sigma]
+    (f : A → B) (k : ℕ) (h : ∀ b, 𝒲 {a // f a = b} ≤ k) :
+    𝒲 A ≤ 𝒢 B * k := by
+  rw [← 𝔜 (Equiv.sigmaFiberEquiv f), Nat.card_sigma]
   calc
-    ∑ b, Nat.card {a // f a = b} ≤ ∑ _ : B, k := Finset.sum_le_sum fun b _ => h b
-    _ = Fintype.card B * k := by simp
+    ∑ b, 𝒲 {a // f a = b} ≤ ∑ _ : B, k := 𝒭 fun b _ => h b
+    _ = 𝒢 B * k := by simp
 
 /-- Over a domain, a square has at most two roots, including characteristic two. -/
 private theorem card_square_fiber {K : Type*} [CommRing K] [IsDomain K] [Finite K]
-    (t : K) : Nat.card {x : K // x ^ 2 = t} ≤ 2 := by
+    (t : K) : 𝒲 {x : K // x ^ 2 = t} ≤ 2 := by
   classical
   by_cases ht : ∃ x : K, x ^ 2 = t
   · obtain ⟨r, hr⟩ := ht
@@ -584,7 +597,7 @@ private theorem card_square_fiber {K : Type*} [CommRing K] [IsDomain K] [Finite 
       · exact Or.inl (sub_eq_zero.mp h)
       · right
         linear_combination h
-    have hf : Function.Injective f := by
+    have hf : 𝒝 f := by
       intro x y h
       apply Subtype.ext
       have hd : (x.1 = r) ↔ (y.1 = r) := by simpa [f] using h
@@ -593,18 +606,18 @@ private theorem card_square_fiber {K : Type*} [CommRing K] [IsDomain K] [Finite 
       · rcases hx y with hy | hy
         · exact (hd.mpr hy).trans hy.symm
         · exact hxr.trans hy.symm
-    simpa using Nat.card_le_card_of_injective f hf
+    simpa using 𝒬 f hf
   · haveI : IsEmpty {x : K // x ^ 2 = t} := ⟨fun x => ht ⟨x.1, x.2⟩⟩
     simp
 
 /-- Every norm fiber in the real prime quotient has at most `2p` elements. -/
 theorem card_norm_fiber_prime (p : ℕ) (hp : p.Prime) (t : ZMod p) :
-    Nat.card {a : Residue p // norm p a = t} ≤ 2 * p := by
+    𝒲 {a : Residue p // norm p a = t} ≤ 2 * p := by
   letI : Fact p.Prime := ⟨hp⟩
   letI : Finite (Residue p) := finite_residue p hp.pos
   let f : {a : Residue p // norm p a = t} → ZMod p :=
     fun a => (coordinates p a.1).2
-  have hb (y : ZMod p) : Nat.card {a // f a = y} ≤ 2 := by
+  have hb (y : ZMod p) : 𝒲 {a // f a = y} ≤ 2 := by
     let g : {a // f a = y} → {x : ZMod p // x ^ 2 = t - y ^ 2} :=
       fun a => ⟨(coordinates p a.1.1).1, by
         have ha := a.1.2
@@ -612,27 +625,27 @@ theorem card_norm_fiber_prime (p : ℕ) (hp : p.Prime) (t : ZMod p) :
         have hy : (coordinates p a.1.1).2 = y := a.2
         rw [hy] at ha
         exact eq_sub_of_add_eq ha⟩
-    have hg : Function.Injective g := by
+    have hg : 𝒝 g := by
       intro a b h
       apply Subtype.ext
       apply Subtype.ext
       apply coordinates_injective p
       exact Prod.ext (congrArg Subtype.val h) (a.2.trans b.2.symm)
-    exact (Nat.card_le_card_of_injective g hg).trans (card_square_fiber _)
-  simpa [ZMod.card, Nat.mul_comm] using card_le_fibers f 2 hb
+    exact (𝒬 g hg).trans (card_square_fiber _)
+  simpa [ZMod.card, 𝔋] using card_le_fibers f 2 hb
 
 /-- A nonzero homogeneous linear equation cuts out at most one point above
 each value of one coordinate. -/
 theorem card_linear_fiber_prime (p : ℕ) (hp : p.Prime) (u v : ZMod p)
     (huv : u ≠ 0 ∨ v ≠ 0) :
-    Nat.card {a : Residue p //
+    𝒲 {a : Residue p //
       u * (coordinates p a).1 + v * (coordinates p a).2 = 0} ≤ p := by
   letI : Fact p.Prime := ⟨hp⟩
   rcases huv with hu | hv
   · let f : {a : Residue p //
         u * (coordinates p a).1 + v * (coordinates p a).2 = 0} → ZMod p :=
       fun a => (coordinates p a.1).2
-    have hf : Function.Injective f := by
+    have hf : 𝒝 f := by
       intro a b h
       apply Subtype.ext
       apply coordinates_injective p
@@ -644,11 +657,11 @@ theorem card_linear_fiber_prime (p : ℕ) (hp : p.Prime) (u v : ZMod p)
         rw [h] at ha
         linear_combination ha - hb
       · exact h
-    simpa using Nat.card_le_card_of_injective f hf
+    simpa using 𝒬 f hf
   · let f : {a : Residue p //
         u * (coordinates p a).1 + v * (coordinates p a).2 = 0} → ZMod p :=
       fun a => (coordinates p a.1).1
-    have hf : Function.Injective f := by
+    have hf : 𝒝 f := by
       intro a b h
       apply Subtype.ext
       apply coordinates_injective p
@@ -660,7 +673,7 @@ theorem card_linear_fiber_prime (p : ℕ) (hp : p.Prime) (u v : ZMod p)
         change (coordinates p a.1).1 = (coordinates p b.1).1 at h
         rw [h] at ha
         linear_combination ha - hb
-    simpa using Nat.card_le_card_of_injective f hf
+    simpa using 𝒬 f hf
 
 theorem ratio_equation_coordinates (p : ℕ) (a b c : Residue p) :
     a * b = conjugate p a * c ↔
@@ -683,14 +696,14 @@ theorem ratio_equation_coordinates (p : ℕ) (a b c : Residue p) :
 /-- No division by `a` is involved: the bound includes the zero solution. -/
 theorem card_ratio_fiber_prime (p : ℕ) (hp : p.Prime) (hodd : p ≠ 2)
     (b c : Residue p) (hb : b ≠ 0) :
-    Nat.card {a : Residue p // a * b = conjugate p a * c} ≤ p := by
+    𝒲 {a : Residue p // a * b = conjugate p a * c} ≤ p := by
   classical
   letI : Fact p.Prime := ⟨hp⟩
   letI : Finite (Residue p) := finite_residue p hp.pos
   have htwo : (2 : ZMod p) ≠ 0 := by
     intro h
     have hd : p ∣ 2 := (ZMod.natCast_eq_zero_iff 2 p).1 h
-    have := Nat.le_of_dvd (by decide : 0 < 2) hd
+    have := 𝔢 (by decide : 0 < 2) hd
     have := hp.two_le
     omega
   let u := (coordinates p b).1 - (coordinates p c).1
@@ -722,24 +735,24 @@ theorem card_ratio_fiber_prime (p : ℕ) (hp : p.Prime) (hodd : p ≠ 2)
         have ha := ((ratio_equation_coordinates p a.1 b c).1 a.2).1
         dsimp [u, v]
         linear_combination ha⟩
-    have hf : Function.Injective f := by
+    have hf : 𝒝 f := by
       intro a a' haa
       apply Subtype.ext
       exact congrArg
         (fun x : {a : Residue p //
           u * (coordinates p a).1 + v * (coordinates p a).2 = 0} => x.1) haa
-    exact (Nat.card_le_card_of_injective f hf).trans
+    exact (𝒬 f hf).trans
       (card_linear_fiber_prime p hp u v h)
   · let f : {a : Residue p // a * b = conjugate p a * c} →
         {a : Residue p // s * (coordinates p a).1 + t * (coordinates p a).2 = 0} :=
       fun a => ⟨a.1, ((ratio_equation_coordinates p a.1 b c).1 a.2).2⟩
-    have hf : Function.Injective f := by
+    have hf : 𝒝 f := by
       intro a a' haa
       apply Subtype.ext
       exact congrArg
         (fun x : {a : Residue p //
           s * (coordinates p a).1 + t * (coordinates p a).2 = 0} => x.1) haa
-    exact (Nat.card_le_card_of_injective f hf).trans
+    exact (𝒬 f hf).trans
       (card_linear_fiber_prime p hp s t h)
 
 theorem norm_ne_zero_iff_inert (p : ℕ) (hp : p.Prime) (hp3 : p % 4 = 3)
@@ -747,7 +760,7 @@ theorem norm_ne_zero_iff_inert (p : ℕ) (hp : p.Prime) (hp3 : p % 4 = 3)
   obtain ⟨z, rfl⟩ := Ideal.Quotient.mk_surjective a
   change norm p (GaussianNorm.residue p z) ≠ 0 ↔ GaussianNorm.residue p z ≠ 0
   rw [norm_residue, GaussianNorm.residue_ne_zero_iff,
-    ne_eq, ZMod.intCast_zmod_eq_zero_iff_dvd, GaussianNorm.inert_dvd_norm_iff p hp hp3]
+    ne_eq, 𝒪, GaussianNorm.inert_dvd_norm_iff p hp hp3]
 
 /-- Nonzero classes are precisely the units in an inert prime quotient. -/
 theorem isUnit_iff_ne_zero_inert (p : ℕ) (hp : p.Prime) (hp3 : p % 4 = 3)
@@ -779,23 +792,22 @@ theorem isUnit_iff_ne_zero_inert (p : ℕ) (hp : p.Prime) (hp3 : p % 4 = 3)
       ring
 
 theorem card_nonzero (q : ℕ) (hq : 0 < q) :
-    Nat.card {a : Residue q // a ≠ 0} = q ^ 2 - 1 := by
+    𝒲 {a : Residue q // a ≠ 0} = q ^ 2 - 1 := by
   classical
   letI : Finite (Residue q) := finite_residue q hq
-  letI : Fintype (Residue q) := Fintype.ofFinite _
-  rw [Nat.card_eq_fintype_card, Fintype.card_subtype_compl,
-    Fintype.card_subtype_eq, ← Nat.card_eq_fintype_card, card_residue]
+  letI : Fintype (Residue q) := 𝒹 _
+  rw [𝓒, 𝕺, 𝕹, ← 𝓒, card_residue]
 
 theorem card_units_inert (p : ℕ) (hp : p.Prime) (hp3 : p % 4 = 3) :
-    Nat.card {a : Residue p // IsUnit a} = p ^ 2 - 1 := by
+    𝒲 {a : Residue p // IsUnit a} = p ^ 2 - 1 := by
   have h : {a : Residue p // IsUnit a} ≃ {a : Residue p // a ≠ 0} :=
     Equiv.subtypeEquivRight (fun a => isUnit_iff_ne_zero_inert p hp hp3 a)
-  rw [Nat.card_congr h, card_nonzero p hp.pos]
+  rw [𝔜 h, card_nonzero p hp.pos]
 
 theorem card_unit_group_inert (p : ℕ) (hp : p.Prime) (hp3 : p % 4 = 3) :
-    Nat.card (Residue p)ˣ = p ^ 2 - 1 := by
+    𝒲 (Residue p)ˣ = p ^ 2 - 1 := by
   let f : (Residue p)ˣ → {a : Residue p // IsUnit a} := fun u => ⟨u, u.isUnit⟩
-  have hf : Function.Bijective f := by
+  have hf : 𝔬 f := by
     constructor
     · intro u v h
       apply Units.ext
@@ -806,7 +818,7 @@ theorem card_unit_group_inert (p : ℕ) (hp : p.Prime) (hp3 : p % 4 = 3) :
 
 /-- This is the bad numerator for the oblique projection, on actual classes. -/
 theorem card_bad_projection_prime (p : ℕ) (hp : p.Prime) (L : ZMod p) :
-    Nat.card {a : Residue p //
+    𝒲 {a : Residue p //
       L * (coordinates p a).1 + (coordinates p a).2 = 0} ≤ p := by
   letI : Fact p.Prime := ⟨hp⟩
   simpa using card_linear_fiber_prime p hp L 1 (Or.inr one_ne_zero)
@@ -827,10 +839,9 @@ theorem reduce_residue {p q : ℕ} (hpq : p ∣ q) (z : GaussianInt) :
 
 
 theorem norm_reduce {p q : ℕ} (hpq : p ∣ q) (a : Residue q) :
-    norm p (reduce hpq a) = ZMod.castHom hpq (ZMod p) (norm q a) := by
+    norm p (reduce hpq a) = 𝔈 hpq (ZMod p) (norm q a) := by
   obtain ⟨z, rfl⟩ := Ideal.Quotient.mk_surjective a
-  change norm p (reduce hpq (GaussianNorm.residue q z)) =
-    ZMod.castHom hpq (ZMod p) (norm q (GaussianNorm.residue q z))
+  change norm p (reduce hpq (GaussianNorm.residue q z)) = 𝔈 hpq (ZMod p) (norm q (GaussianNorm.residue q z))
   rw [reduce_residue, norm_residue, norm_residue, map_intCast]
 
 theorem conjugate_reduce {p q : ℕ} (hpq : p ∣ q) (a : Residue q) :
@@ -843,10 +854,10 @@ theorem conjugate_reduce {p q : ℕ} (hpq : p ∣ q) (a : Residue q) :
 /-- The actual CRT reduction map. Only its injectivity is needed for upper bounds. -/
 def crtReduction (S : Finset ℕ) :
     Residue (∏ p ∈ S, p) → ∀ p : S, Residue p.1 :=
-  fun a p => reduce (Finset.dvd_prod_of_mem (fun p : ℕ => p) p.2) a
+  fun a p => reduce (𝒧 (fun p : ℕ => p) p.2) a
 
 theorem crtReduction_injective (S : Finset ℕ) (hprime : ∀ p ∈ S, p.Prime) :
-    Function.Injective (crtReduction S) := by
+    𝒝 (crtReduction S) := by
   intro a b h
   obtain ⟨z, rfl⟩ := Ideal.Quotient.mk_surjective a
   obtain ⟨w, rfl⟩ := Ideal.Quotient.mk_surjective b
@@ -860,58 +871,56 @@ theorem crtReduction_injective (S : Finset ℕ) (hprime : ∀ p ∈ S, p.Prime) 
   have hcop : (S : Set ℕ).Pairwise
       (fun p r => IsCoprime (p : GaussianInt) (r : GaussianInt)) := by
     intro p hp r hr hpr
-    exact ((Nat.coprime_primes (hprime p hp) (hprime r hr)).2 hpr).cast
-  simpa using (Finset.prod_dvd_of_coprime hcop hd)
+    exact ((𝓧 (hprime p hp) (hprime r hr)).2 hpr).cast
+  simpa using (𝖝 hcop hd)
 
 /-- CRT bounds the size of any compatible fiber by the product of its local sizes. -/
 theorem card_crt_fiber_le (S : Finset ℕ) (hprime : ∀ p ∈ S, p.Prime)
     (P : Residue (∏ p ∈ S, p) → Prop) (Q : ∀ p : S, Residue p.1 → Prop)
     (hPQ : ∀ a, P a → ∀ p : S, Q p (crtReduction S a p)) :
-    Nat.card {a // P a} ≤ ∏ p : S, Nat.card {a // Q p a} := by
+    𝒲 {a // P a} ≤ ∏ p : S, 𝒲 {a // Q p a} := by
   letI : ∀ p : S, Finite (Residue p.1) :=
     fun p => finite_residue p.1 (hprime p.1 p.2).pos
   let f : {a // P a} → ∀ p : S, {a // Q p a} :=
     fun a p => ⟨crtReduction S a.1 p, hPQ a.1 a.2 p⟩
-  have hf : Function.Injective f := by
+  have hf : 𝒝 f := by
     intro a b h
     apply Subtype.ext
     apply crtReduction_injective S hprime
     funext p
     exact congrArg Subtype.val (congrFun h p)
-  simpa only [Nat.card_pi] using Nat.card_le_card_of_injective f hf
+  simpa only [𝕭] using 𝒬 f hf
 
 /-- Distinct prime factors give `2^|S| q`; inertness is not needed for this bound. -/
 theorem card_norm_fiber_product (S : Finset ℕ) (hprime : ∀ p ∈ S, p.Prime)
     (t : ZMod (∏ p ∈ S, p)) :
-    Nat.card {a : Residue (∏ p ∈ S, p) // norm (∏ p ∈ S, p) a = t} ≤
+    𝒲 {a : Residue (∏ p ∈ S, p) // norm (∏ p ∈ S, p) a = t} ≤
       2 ^ S.card * (∏ p ∈ S, p) := by
   classical
   let Q (p : S) (a : Residue p.1) :=
-    norm p.1 a = ZMod.castHom (Finset.dvd_prod_of_mem (fun p : ℕ => p) p.2) (ZMod p.1) t
+    norm p.1 a = 𝔈 (𝒧 (fun p : ℕ => p) p.2) (ZMod p.1) t
   have h := card_crt_fiber_le S hprime
     (fun a => norm (∏ p ∈ S, p) a = t) Q (by
       intro a ha p
-      change norm p.1 (reduce (Finset.dvd_prod_of_mem (fun p : ℕ => p) p.2) a) =
-        ZMod.castHom (Finset.dvd_prod_of_mem (fun p : ℕ => p) p.2) (ZMod p.1) t
+      change norm p.1 (reduce (𝒧 (fun p : ℕ => p) p.2) a) = 𝔈 (𝒧 (fun p : ℕ => p) p.2) (ZMod p.1) t
       rw [norm_reduce, ha])
   calc
-    Nat.card {a : Residue (∏ p ∈ S, p) // norm (∏ p ∈ S, p) a = t}
-        ≤ ∏ p : S, Nat.card {a // Q p a} := h
-    _ ≤ ∏ p : S, 2 * p.1 := Finset.prod_le_prod' fun p _ =>
+    𝒲 {a : Residue (∏ p ∈ S, p) // norm (∏ p ∈ S, p) a = t}
+        ≤ ∏ p : S, 𝒲 {a // Q p a} := h
+    _ ≤ ∏ p : S, 2 * p.1 := 𝓚 fun p _ =>
       card_norm_fiber_prime p.1 (hprime p.1 p.2) _
     _ = 2 ^ S.card * (∏ p ∈ S, p) := by
-      rw [Finset.prod_mul_distrib]
-      rw [Finset.prod_const, Finset.card_univ, Fintype.card_coe,
-        Finset.prod_coe_sort S (fun p : ℕ => p)]
+      rw [𝔝]
+      rw [𝓪, 𝕊, 𝕽, 𝒿 S (fun p : ℕ => p)]
 
 theorem card_norm_fiber_four_primes (S : Finset ℕ) (hprime : ∀ p ∈ S, p.Prime)
     (hfour : S.card ≤ 4) (t : ZMod (∏ p ∈ S, p)) :
-    Nat.card {a : Residue (∏ p ∈ S, p) // norm (∏ p ∈ S, p) a = t} ≤
+    𝒲 {a : Residue (∏ p ∈ S, p) // norm (∏ p ∈ S, p) a = t} ≤
       16 * (∏ p ∈ S, p) := by
   have hpow : 2 ^ S.card ≤ 2 ^ 4 :=
     pow_le_pow_right₀ (by norm_num : (1 : ℕ) ≤ 2) hfour
   exact (card_norm_fiber_product S hprime t).trans
-    (Nat.mul_le_mul_right _ (by norm_num at hpow ⊢; exact hpow))
+    (𝒳 _ (by norm_num at hpow ⊢; exact hpow))
 
 /-- The local ratio equations are imposed on actual CRT projections of `b,c`.
 The number of prime factors need not be bounded for this estimate. -/
@@ -919,7 +928,7 @@ theorem card_ratio_fiber_product (S : Finset ℕ) (hprime : ∀ p ∈ S, p.Prime
     (hinert : ∀ p ∈ S, p % 4 = 3)
     (b c : Residue (∏ p ∈ S, p))
     (hb : ∀ p : S, crtReduction S b p ≠ 0) :
-    Nat.card {a : Residue (∏ p ∈ S, p) //
+    𝒲 {a : Residue (∏ p ∈ S, p) //
       a * b = conjugate (∏ p ∈ S, p) a * c} ≤ (∏ p ∈ S, p) := by
   classical
   let Q (p : S) (a : Residue p.1) :=
@@ -928,20 +937,20 @@ theorem card_ratio_fiber_product (S : Finset ℕ) (hprime : ∀ p ∈ S, p.Prime
     (fun a => a * b = conjugate (∏ p ∈ S, p) a * c) Q (by
       intro a ha p
       have he := congrArg
-        (reduce (Finset.dvd_prod_of_mem (fun p : ℕ => p) p.2)) ha
-      change reduce (Finset.dvd_prod_of_mem (fun p : ℕ => p) p.2) a *
-          reduce (Finset.dvd_prod_of_mem (fun p : ℕ => p) p.2) b =
-        conjugate p.1 (reduce (Finset.dvd_prod_of_mem (fun p : ℕ => p) p.2) a) *
-          reduce (Finset.dvd_prod_of_mem (fun p : ℕ => p) p.2) c
+        (reduce (𝒧 (fun p : ℕ => p) p.2)) ha
+      change reduce (𝒧 (fun p : ℕ => p) p.2) a *
+          reduce (𝒧 (fun p : ℕ => p) p.2) b =
+        conjugate p.1 (reduce (𝒧 (fun p : ℕ => p) p.2) a) *
+          reduce (𝒧 (fun p : ℕ => p) p.2) c
       simpa only [map_mul, ← conjugate_reduce] using he)
   calc
-    Nat.card {a : Residue (∏ p ∈ S, p) //
+    𝒲 {a : Residue (∏ p ∈ S, p) //
         a * b = conjugate (∏ p ∈ S, p) a * c}
-        ≤ ∏ p : S, Nat.card {a // Q p a} := h
-    _ ≤ ∏ p : S, p.1 := Finset.prod_le_prod' fun p _ =>
+        ≤ ∏ p : S, 𝒲 {a // Q p a} := h
+    _ ≤ ∏ p : S, p.1 := 𝓚 fun p _ =>
       card_ratio_fiber_prime p.1 (hprime p.1 p.2)
         (by have := hinert p.1 p.2; omega) _ _ (hb p)
-    _ = ∏ p ∈ S, p := Finset.prod_coe_sort S (fun p : ℕ => p)
+    _ = ∏ p ∈ S, p := 𝒿 S (fun p : ℕ => p)
 
 end DistanceCounts.GaussianResidues
 end
@@ -966,14 +975,14 @@ def crtHom (S : Finset ℕ) :
 
 /-- Surjectivity follows from the exact cardinalities of the genuine rings. -/
 theorem crtReduction_bijective (S : Finset ℕ) (hprime : ∀ p ∈ S, p.Prime) :
-    Function.Bijective (crtReduction S) := by
+    𝔬 (crtReduction S) := by
   letI : ∀ p : S, Finite (Residue p.1) :=
     fun p => finite_residue p.1 (hprime p.1 p.2).pos
   apply (Nat.bijective_iff_injective_and_card _).2
   refine ⟨crtReduction_injective S hprime, ?_⟩
-  rw [card_residue, Nat.card_pi]
+  rw [card_residue, 𝕭]
   simp_rw [card_residue]
-  rw [Finset.prod_pow, Finset.prod_coe_sort S (fun p : ℕ => p)]
+  rw [𝕎, 𝒿 S (fun p : ℕ => p)]
 
 /-- CRT for actual Gaussian quotient rings, not for coordinatewise products. -/
 def crtEquiv (S : Finset ℕ) (hprime : ∀ p ∈ S, p.Prime) :
@@ -989,15 +998,15 @@ theorem half_square_le_four_fraction (q : ℕ) :
 /-- Squarefree cofactors are exactly the products with one prime removed. -/
 theorem cofactor_eq_prod_erase (S : Finset ℕ) (hprime : ∀ p ∈ S, p.Prime)
     (p : S) : (∏ r ∈ S, r) / p.1 = ∏ r ∈ S.erase p.1, r := by
-  apply Nat.div_eq_of_eq_mul_left (hprime p.1 p.2).pos
-  simpa only [mul_comm] using (Finset.mul_prod_erase S (fun r : ℕ => r) p.2).symm
+  apply 𝔟 (hprime p.1 p.2).pos
+  simpa only [mul_comm] using (𝔧 S (fun r : ℕ => r) p.2).symm
 
 theorem cofactor_coprime (S : Finset ℕ) (hprime : ∀ p ∈ S, p.Prime)
-    (p : S) : Nat.Coprime ((∏ r ∈ S, r) / p.1) p.1 := by
+    (p : S) : 𝔗 ((∏ r ∈ S, r) / p.1) p.1 := by
   rw [cofactor_eq_prod_erase S hprime p, Nat.coprime_prod_left_iff]
   intro r hr
-  obtain ⟨hne, hrS⟩ := Finset.mem_erase.mp hr
-  exact (Nat.coprime_primes (hprime r hrS) (hprime p.1 p.2)).2 hne
+  obtain ⟨hne, hrS⟩ := 𝓌.mp hr
+  exact (𝓧 (hprime r hrS) (hprime p.1 p.2)).2 hne
 
 /-- The cofactor is a unit in the actual local quotient; inertness is unnecessary. -/
 theorem cofactor_isUnit (S : Finset ℕ) (hprime : ∀ p ∈ S, p.Prime)
@@ -1046,8 +1055,8 @@ theorem coordinate_bounds (q : ℕ) (hq : 0 < q) (a : Residue q) :
     (0 ≤ ((coordinates q a).2.val : ℤ) ∧
       ((coordinates q a).2.val : ℤ) < (q : ℤ))
   refine ⟨⟨by positivity, ?_⟩, ⟨by positivity, ?_⟩⟩
-  · exact_mod_cast ZMod.val_lt (coordinates q a).1
-  · exact_mod_cast ZMod.val_lt (coordinates q a).2
+  · exact_mod_cast 𝕨 (coordinates q a).1
+  · exact_mod_cast 𝕨 (coordinates q a).2
 
 theorem rationalOffset_bounds (q : ℕ) (hq : 0 < q) (a : Residue q) :
     (0 ≤ (rationalOffset (lift q a) q).1 ∧ (rationalOffset (lift q a) q).1 < 1) ∧
@@ -1083,8 +1092,8 @@ open scoped ENNReal
 /-- Coordinate-bounded enumeration of exactly the Gaussian integers in a closed disk. -/
 def gaussianDisk (c : ℂ) (r : ℝ) : Finset GaussianInt := by
   classical
-  exact (((Finset.Icc ⌊c.re - r⌋ ⌊c.re + r⌋).product
-    (Finset.Icc ⌊c.im - r⌋ ⌊c.im + r⌋)).image
+  exact (((𝓼 ⌊c.re - r⌋ ⌊c.re + r⌋).product
+    (𝓼 ⌊c.im - r⌋ ⌊c.im + r⌋)).image
       (fun p : ℤ × ℤ => (⟨p.1, p.2⟩ : GaussianInt))).filter
         (fun z => dist (z : ℂ) c ≤ r)
 
@@ -1093,42 +1102,39 @@ lemma mem_gaussianDisk (c : ℂ) (r : ℝ) (z : GaussianInt) :
   classical
   constructor
   · intro hz
-    exact (Finset.mem_filter.mp hz).2
+    exact (𝒤.mp hz).2
   · intro hz
     have hx : |(z.re : ℝ) - c.re| ≤ r := by
       have h : |(z.re : ℝ) - c.re| ≤ dist (z : ℂ) c := by
-        simpa only [Complex.sub_re, ← GaussianInt.intCast_re, dist_eq_norm] using
-          Complex.abs_re_le_norm ((z : ℂ) - c)
+        simpa only [𝔔, ← GaussianInt.intCast_re, dist_eq_norm] using 𝖄 ((z : ℂ) - c)
       exact h.trans hz
     have hy : |(z.im : ℝ) - c.im| ≤ r := by
       have h : |(z.im : ℝ) - c.im| ≤ dist (z : ℂ) c := by
-        simpa only [Complex.sub_im, ← GaussianInt.intCast_im, dist_eq_norm] using
-          Complex.abs_im_le_norm ((z : ℂ) - c)
+        simpa only [𝔕, ← GaussianInt.intCast_im, dist_eq_norm] using 𝖅 ((z : ℂ) - c)
       exact h.trans hz
     have hx' := abs_le.mp hx
     have hy' := abs_le.mp hy
-    apply Finset.mem_filter.mpr
-    refine ⟨Finset.mem_image.mpr ⟨(z.re, z.im), ?_, ?_⟩, hz⟩
-    · apply Finset.mem_product.mpr
+    apply 𝒤.mpr
+    refine ⟨𝒞.mpr ⟨(z.re, z.im), ?_, ?_⟩, hz⟩
+    · apply 𝓐.mpr
       constructor
-      · apply Finset.mem_Icc.mpr
+      · apply 𝓸.mpr
         constructor
-        · apply Int.floor_le_iff.mpr
+        · apply 𝕗.mpr
           linarith
-        · apply Int.le_floor.mpr
+        · apply 𝕪.mpr
           linarith
-      · apply Finset.mem_Icc.mpr
+      · apply 𝓸.mpr
         constructor
-        · apply Int.floor_le_iff.mpr
+        · apply 𝕗.mpr
           linarith
-        · apply Int.le_floor.mpr
+        · apply 𝕪.mpr
           linarith
     · cases z
       rfl
 
 /-- Half-open unit square whose lower-left vertex is the given lattice point. -/
-def gaussianCell (z : GaussianInt) : Set ℂ :=
-  Complex.measurableEquivRealProd ⁻¹'
+def gaussianCell (z : GaussianInt) : Set ℂ := 𝔆 ⁻¹'
     (Ico (z.re : ℝ) ((z.re : ℝ) + 1) ×ˢ
      Ico (z.im : ℝ) ((z.im : ℝ) + 1))
 
@@ -1139,10 +1145,10 @@ lemma mem_gaussianCell (z : GaussianInt) (x : ℂ) :
 
 lemma measurableSet_gaussianCell (z : GaussianInt) : MeasurableSet (gaussianCell z) :=
   (measurableSet_Ico.prod measurableSet_Ico).preimage
-    Complex.measurableEquivRealProd.measurable
+    𝔆.measurable
 
 lemma volume_gaussianCell (z : GaussianInt) : volume (gaussianCell z) = 1 := by
-  rw [gaussianCell, Complex.volume_preserving_equiv_real_prod.measure_preimage
+  rw [gaussianCell, 𝖂.measure_preimage
     (measurableSet_Ico.prod measurableSet_Ico).nullMeasurableSet]
   simp [Measure.volume_eq_prod]
 
@@ -1153,31 +1159,31 @@ lemma disjoint_gaussianCell {z w : GaussianInt} (h : z ≠ w) :
   rw [mem_gaussianCell] at hz hw
   apply h
   apply Zsqrtd.ext
-  · exact (Int.floor_eq_iff.mpr hz.1).symm.trans (Int.floor_eq_iff.mpr hw.1)
-  · exact (Int.floor_eq_iff.mpr hz.2).symm.trans (Int.floor_eq_iff.mpr hw.2)
+  · exact (𝓱.mpr hz.1).symm.trans (𝓱.mpr hw.1)
+  · exact (𝓱.mpr hz.2).symm.trans (𝓱.mpr hw.2)
 
 lemma dist_lt_two_of_mem_gaussianCell {z : GaussianInt} {x : ℂ}
     (hx : x ∈ gaussianCell z) : dist x (z : ℂ) < 2 := by
   rw [mem_gaussianCell] at hx
   have hre : 0 ≤ (x - (z : ℂ)).re := by
-    simpa only [Complex.sub_re, ← GaussianInt.intCast_re] using sub_nonneg.mpr hx.1.1
+    simpa only [𝔔, ← GaussianInt.intCast_re] using sub_nonneg.mpr hx.1.1
   have him : 0 ≤ (x - (z : ℂ)).im := by
-    simpa only [Complex.sub_im, ← GaussianInt.intCast_im] using sub_nonneg.mpr hx.2.1
+    simpa only [𝔕, ← GaussianInt.intCast_im] using sub_nonneg.mpr hx.2.1
   have hre' : (x - (z : ℂ)).re < 1 := by
     have h : x.re - (z.re : ℝ) < 1 := by linarith [hx.1.2]
-    simpa only [Complex.sub_re, ← GaussianInt.intCast_re] using h
+    simpa only [𝔔, ← GaussianInt.intCast_re] using h
   have him' : (x - (z : ℂ)).im < 1 := by
     have h : x.im - (z.im : ℝ) < 1 := by linarith [hx.2.2]
-    simpa only [Complex.sub_im, ← GaussianInt.intCast_im] using h
-  have hn := Complex.norm_le_abs_re_add_abs_im (x - (z : ℂ))
+    simpa only [𝔕, ← GaussianInt.intCast_im] using h
+  have hn := 𝓾 (x - (z : ℂ))
   rw [abs_of_nonneg hre, abs_of_nonneg him] at hn
   rw [dist_eq_norm]
   linarith
 
 lemma exists_mem_gaussianCell (x : ℂ) : ∃ z : GaussianInt, x ∈ gaussianCell z := by
   refine ⟨⟨⌊x.re⌋, ⌊x.im⌋⟩, ?_⟩
-  exact ⟨⟨Int.floor_le _, Int.lt_floor_add_one _⟩,
-    ⟨Int.floor_le _, Int.lt_floor_add_one _⟩⟩
+  exact ⟨⟨𝕫 _, 𝕁 _⟩,
+    ⟨𝕫 _, 𝕁 _⟩⟩
 
 /-- The exact union of the unit cells belonging to a finite collection of lattice points. -/
 def gaussianCells (s : Finset GaussianInt) : Set ℂ := ⋃ z ∈ s, gaussianCell z
@@ -1215,14 +1221,14 @@ lemma ball_subset_gaussianCells (c : ℂ) (r : ℝ) :
 
 lemma real_volume_complex_ball (c : ℂ) {r : ℝ} (hr : 0 ≤ r) :
     volume.real (Metric.ball c r) = Real.pi * r ^ 2 := by
-  rw [Measure.real, Complex.volume_ball, ENNReal.toReal_mul, ENNReal.toReal_pow,
+  rw [Measure.real, 𝔯, ENNReal.toReal_mul, ENNReal.toReal_pow,
     ENNReal.toReal_ofReal hr]
   simp [mul_comm]
 
 lemma gaussianDisk_card_upper (c : ℂ) {r : ℝ} (hr : 0 ≤ r) :
     ((gaussianDisk c r).card : ℝ) ≤ Real.pi * (r + 2) ^ 2 := by
   have h := measureReal_mono (μ := volume) (gaussianCells_subset_ball c r)
-    (by rw [Complex.volume_ball]; finiteness)
+    (by rw [𝔯]; finiteness)
   rw [real_volume_complex_ball c (r := r + 2) (by linarith)] at h
   simpa [Measure.real, volume_gaussianCells] using h
 
@@ -1241,11 +1247,11 @@ theorem gaussianDisk_card_error (c : ℂ) {r : ℝ} (hr : 0 ≤ r) :
   constructor
   · by_cases hr' : 2 ≤ r
     · have hl := gaussianDisk_card_lower c hr'
-      nlinarith [Real.pi_pos]
-    · have hc : 0 ≤ ((gaussianDisk c r).card : ℝ) := Nat.cast_nonneg _
+      nlinarith [𝔹]
+    · have hc : 0 ≤ ((gaussianDisk c r).card : ℝ) := 𝒥 _
       have hsq : r ^ 2 ≤ 4 := by nlinarith
-      have hmul := mul_le_mul_of_nonneg_left hsq Real.pi_nonneg
-      have hpr := mul_nonneg Real.pi_nonneg hr
+      have hmul := mul_le_mul_of_nonneg_left hsq 𝓣
+      have hpr := mul_nonneg 𝓣 hr
       nlinarith
   · have hu := gaussianDisk_card_upper c hr
     nlinarith
@@ -1278,13 +1284,13 @@ lemma mem_gaussianCosetDisk (a d w : GaussianInt) (hd : d ≠ 0) (c : ℂ) (r : 
     norm_pos_iff.mpr (GaussianInt.toComplex_eq_zero.not.mpr hd)
   constructor
   · intro hw
-    obtain ⟨z, hz, rfl⟩ := Finset.mem_image.mp hw
+    obtain ⟨z, hz, rfl⟩ := 𝒞.mp hw
     refine ⟨⟨z, rfl⟩, ?_⟩
     rw [gaussian_affine_dist a d z hd c]
     have hz' := (mem_gaussianDisk _ _ z).mp hz
     exact (by simpa [mul_comm] using (le_div_iff₀ hn).mp hz')
   · rintro ⟨⟨z, rfl⟩, hz⟩
-    apply Finset.mem_image.mpr
+    apply 𝒞.mpr
     refine ⟨z, (mem_gaussianDisk _ _ z).mpr ?_, rfl⟩
     rw [gaussian_affine_dist a d z hd c] at hz
     exact (le_div_iff₀ hn).mpr (by simpa [mul_comm] using hz)
@@ -1293,7 +1299,7 @@ lemma gaussianCosetDisk_card (a d : GaussianInt) (hd : d ≠ 0) (c : ℂ) (r : �
     (gaussianCosetDisk a d c r).card =
       (gaussianDisk ((c - (a : ℂ)) / (d : ℂ)) (r / ‖(d : ℂ)‖)).card := by
   classical
-  apply Finset.card_image_of_injective
+  apply 𝒯
   intro x y h
   exact mul_left_cancel₀ hd (add_left_cancel h)
 
@@ -1334,45 +1340,44 @@ def numerator (p : Fin t ⊕ Fin t → ℕ) (z : Fin t ⊕ Fin t → GaussianInt
 
 
 theorem modulus_pos (p : Fin t ⊕ Fin t → ℕ) (hp : ∀ i, (p i).Prime)
-    (b c : Fin t × Fin t) : 0 < modulus p b c :=
-  Finset.prod_pos fun i _ => (hp i).pos
+    (b c : Fin t × Fin t) : 0 < modulus p b c := 𝓏 fun i _ => (hp i).pos
 
 theorem primeSet_prime (p : Fin t ⊕ Fin t → ℕ) (hp : ∀ i, (p i).Prime)
     (b c : Fin t × Fin t) : ∀ r ∈ primeSet p b c, r.Prime := by
   intro r hr
-  obtain ⟨i, _, rfl⟩ := Finset.mem_image.mp hr
+  obtain ⟨i, _, rfl⟩ := 𝒞.mp hr
   exact hp i
 
 theorem primeSet_card_le_four (p : Fin t ⊕ Fin t → ℕ) (b c : Fin t × Fin t) :
     (primeSet p b c).card ≤ 4 :=
-  (Finset.card_image_le).trans (pairSupport_card_le_four b c)
+  (𝓜).trans (pairSupport_card_le_four b c)
 
 theorem modulus_eq_primeSet_prod (p : Fin t ⊕ Fin t → ℕ)
-    (hd : Function.Injective p) (b c : Fin t × Fin t) :
+    (hd : 𝒝 p) (b c : Fin t × Fin t) :
     modulus p b c = ∏ r ∈ primeSet p b c, r := by
   symm
-  exact Finset.prod_image hd.injOn
+  exact 𝖙 hd.injOn
 
 
 theorem pairSign_zero_of_not_mem (b c : Fin t × Fin t) (k : Fin t ⊕ Fin t)
     (hk : k ∉ pairSupport b c) : pairSign b c k = 0 := by
-  simp only [pairSupport, Finset.mem_union, Finset.mem_sdiff] at hk
+  simp only [pairSupport, 𝓋, 𝔊] at hk
   by_cases hb : k ∈ blockAxes b <;> by_cases hc : k ∈ blockAxes c <;>
     simp_all [pairSign]
 
 theorem pairSign_eq_one_or_neg_one (b c : Fin t × Fin t) (k : Fin t ⊕ Fin t)
     (hk : k ∈ pairSupport b c) : pairSign b c k = 1 ∨ pairSign b c k = -1 := by
-  rcases Finset.mem_union.mp hk with hk | hk
-  · obtain ⟨hb, hc⟩ := Finset.mem_sdiff.mp hk
+  rcases 𝓋.mp hk with hk | hk
+  · obtain ⟨hb, hc⟩ := 𝔊.mp hk
     simp [pairSign, hb, hc]
-  · obtain ⟨hc, hb⟩ := Finset.mem_sdiff.mp hk
+  · obtain ⟨hc, hb⟩ := 𝔊.mp hk
     simp [pairSign, hb, hc]
 
 theorem signed_sum (b c : Fin t × Fin t) (r : Fin t ⊕ Fin t → ℚ) :
     (∑ k ∈ pairSupport b c, (pairSign b c k : ℚ) * r k) =
       r (.inl b.1) + r (.inr b.2) - r (.inl c.1) - r (.inr c.2) := by
   classical
-  rw [Finset.sum_subset (Finset.subset_univ _) (fun k _ hk => by
+  rw [𝖉 (𝖔 _) (fun k _ hk => by
     rw [pairSign_zero_of_not_mem b c k hk]; simp)]
   have hs (k : Fin t ⊕ Fin t) : pairSign b c k =
       pairCoefficient (.inl b.1) (.inr b.2) (.inl c.1) (.inr c.2) k := by
@@ -1383,8 +1388,7 @@ theorem signed_sum (b c : Fin t × Fin t) (r : Fin t ⊕ Fin t → ℚ) :
   exact pairCoefficient_sum r _ _ _ _
 
 theorem prime_dvd_modulus (p : Fin t ⊕ Fin t → ℕ) (b c : Fin t × Fin t)
-    (k : Fin t ⊕ Fin t) (hk : k ∈ pairSupport b c) : p k ∣ modulus p b c :=
-  Finset.dvd_prod_of_mem p hk
+    (k : Fin t ⊕ Fin t) (hk : k ∈ pairSupport b c) : p k ∣ modulus p b c := 𝒧 p hk
 
 theorem cofactor_mul (p : Fin t ⊕ Fin t → ℕ) (b c : Fin t × Fin t)
     (k : Fin t ⊕ Fin t) (hk : k ∈ pairSupport b c) :
@@ -1395,10 +1399,10 @@ private theorem rationalOffset_sum {I : Type*} (s : Finset I)
     (f : I → GaussianInt) (q : ℕ) :
     rationalOffset (∑ i ∈ s, f i) q = ∑ i ∈ s, rationalOffset (f i) q := by
   classical
-  induction s using Finset.induction_on with
+  induction s using 𝒶 with
   | empty => simp [rationalOffset]
   | @insert i s hi ih =>
-    rw [Finset.sum_insert hi, Finset.sum_insert hi]
+    rw [𝓩 hi, 𝓩 hi]
     rw [show rationalOffset (f i + ∑ j ∈ s, f j) q =
       rationalOffset (f i) q + rationalOffset (∑ j ∈ s, f j) q by
         ext <;> simp [rationalOffset, add_div]]
@@ -1407,16 +1411,16 @@ private theorem rationalOffset_sum {I : Type*} (s : Finset I)
 private theorem fst_sum {I : Type*} (s : Finset I) (f : I → ℚ × ℚ) :
     (∑ k ∈ s, f k).1 = ∑ k ∈ s, (f k).1 := by
   classical
-  induction s using Finset.induction_on with
+  induction s using 𝒶 with
   | empty => simp
-  | @insert k s hk ih => simp [Finset.sum_insert, hk, ih]
+  | @insert k s hk ih => simp [𝓩, hk, ih]
 
 private theorem snd_sum {I : Type*} (s : Finset I) (f : I → ℚ × ℚ) :
     (∑ k ∈ s, f k).2 = ∑ k ∈ s, (f k).2 := by
   classical
-  induction s using Finset.induction_on with
+  induction s using 𝒶 with
   | empty => simp
-  | @insert k s hk ih => simp [Finset.sum_insert, hk, ih]
+  | @insert k s hk ih => simp [𝓩, hk, ih]
 
 theorem rationalOffset_numerator (p : Fin t ⊕ Fin t → ℕ)
     (z : Fin t ⊕ Fin t → GaussianInt) (hp : ∀ i, (p i).Prime)
@@ -1440,15 +1444,13 @@ theorem rationalOffset_numerator (p : Fin t ⊕ Fin t → ℕ)
   apply Prod.ext
   · simp only [fst_sum, Prod.fst_add, Prod.fst_sub, rationalOffset,
       Zsqrtd.re_mul, Zsqrtd.im_mul, Zsqrtd.re_natCast, Zsqrtd.im_natCast,
-      Zsqrtd.re_intCast, Zsqrtd.im_intCast, mul_zero, zero_mul, add_zero,
-      Int.cast_mul, Int.cast_natCast]
-    rw [Finset.sum_congr rfl (fun k hk => ht k hk (z k).re)]
+      Zsqrtd.re_intCast, Zsqrtd.im_intCast, mul_zero, zero_mul, add_zero, 𝓘, 𝒱]
+    rw [𝓊 rfl (fun k hk => ht k hk (z k).re)]
     exact signed_sum b c (fun k => (z k).re / (p k : ℚ))
   · simp only [snd_sum, Prod.snd_add, Prod.snd_sub, rationalOffset,
       Zsqrtd.re_mul, Zsqrtd.im_mul, Zsqrtd.re_natCast, Zsqrtd.im_natCast,
-      Zsqrtd.re_intCast, Zsqrtd.im_intCast, mul_zero, zero_mul, add_zero,
-      Int.cast_mul, Int.cast_natCast]
-    rw [Finset.sum_congr rfl (fun k hk => ht k hk (z k).im)]
+      Zsqrtd.re_intCast, Zsqrtd.im_intCast, mul_zero, zero_mul, add_zero, 𝓘, 𝒱]
+    rw [𝓊 rfl (fun k hk => ht k hk (z k).im)]
     exact signed_sum b c (fun k => (z k).im / (p k : ℚ))
 
 
@@ -1456,17 +1458,17 @@ theorem cofactor_eq_prod_erase (p : Fin t ⊕ Fin t → ℕ)
     (hp : ∀ i, (p i).Prime) (b c : Fin t × Fin t)
     (k : Fin t ⊕ Fin t) (hk : k ∈ pairSupport b c) :
     modulus p b c / p k = ∏ r ∈ (pairSupport b c).erase k, p r := by
-  apply Nat.div_eq_of_eq_mul_left (hp k).pos
+  apply 𝔟 (hp k).pos
   simpa [modulus, mul_comm] using
-    (Finset.mul_prod_erase (pairSupport b c) p hk).symm
+    (𝔧 (pairSupport b c) p hk).symm
 
 theorem cofactor_isUnit (p : Fin t ⊕ Fin t → ℕ)
-    (hp : ∀ i, (p i).Prime) (hd : Function.Injective p)
+    (hp : ∀ i, (p i).Prime) (hd : 𝒝 p)
     (b c : Fin t × Fin t) (k : Fin t ⊕ Fin t) (hk : k ∈ pairSupport b c) :
     IsUnit ((modulus p b c / p k : ℕ) : Residue (p k)) := by
   rw [modulus_eq_primeSet_prod p hd]
   exact GaussianUnitCRT.cofactor_isUnit (primeSet p b c) (primeSet_prime p hp b c)
-    ⟨p k, Finset.mem_image.mpr ⟨k, hk, rfl⟩⟩
+    ⟨p k, 𝒞.mpr ⟨k, hk, rfl⟩⟩
 
 theorem sign_isUnit (p : Fin t ⊕ Fin t → ℕ)
     (b c : Fin t × Fin t) (k : Fin t ⊕ Fin t) (hk : k ∈ pairSupport b c) :
@@ -1475,14 +1477,14 @@ theorem sign_isUnit (p : Fin t ⊕ Fin t → ℕ)
 
 /-- The sign and the cofactor are genuine units, in the prescribed orientation. -/
 theorem signed_cofactor_isUnit (p : Fin t ⊕ Fin t → ℕ)
-    (hp : ∀ i, (p i).Prime) (hd : Function.Injective p)
+    (hp : ∀ i, (p i).Prime) (hd : 𝒝 p)
     (b c : Fin t × Fin t) (k : Fin t ⊕ Fin t) (hk : k ∈ pairSupport b c) :
     IsUnit (((modulus p b c / p k : ℕ) : Residue (p k)) * pairSign b c k) :=
   (cofactor_isUnit p hp hd b c k hk).mul (sign_isUnit p b c k hk)
 
 theorem numerator_residue (p : Fin t ⊕ Fin t → ℕ)
     (z : Fin t ⊕ Fin t → GaussianInt) (hp : ∀ i, (p i).Prime)
-    (hd : Function.Injective p) (b c : Fin t × Fin t)
+    (hd : 𝒝 p) (b c : Fin t × Fin t)
     (k : Fin t ⊕ Fin t) (hk : k ∈ pairSupport b c) :
     GaussianNorm.residue (p k) (numerator p z b c) =
       ((modulus p b c / p k : ℕ) : Residue (p k)) *
@@ -1491,14 +1493,14 @@ theorem numerator_residue (p : Fin t ⊕ Fin t → ℕ)
   change (Ideal.Quotient.mk _ : GaussianInt →+* Residue (p k))
     (∑ r ∈ pairSupport b c, _) = _
   rw [map_sum]
-  rw [Finset.sum_eq_single k]
+  rw [𝖐 k]
   · simp only [map_mul, map_natCast, map_intCast, GaussianNorm.residue]
   · intro r hr hrk
     apply Ideal.Quotient.eq_zero_iff_mem.mpr
     apply Ideal.mem_span_singleton.mpr
     have hdvd : p k ∣ modulus p b c / p r := by
       rw [cofactor_eq_prod_erase p hp b c r hr]
-      exact Finset.dvd_prod_of_mem p (Finset.mem_erase.mpr ⟨hrk.symm, hk⟩)
+      exact 𝒧 p (𝓌.mpr ⟨hrk.symm, hk⟩)
     obtain ⟨a, ha⟩ := hdvd
     have hc : (p k : GaussianInt) ∣ (modulus p b c / p r : ℕ) := by
       exact ⟨(a : GaussianInt), by exact_mod_cast ha⟩
@@ -1508,7 +1510,7 @@ theorem numerator_residue (p : Fin t ⊕ Fin t → ℕ)
 
 theorem numerator_isUnit (p : Fin t ⊕ Fin t → ℕ)
     (z : Fin t ⊕ Fin t → GaussianInt) (hp : ∀ i, (p i).Prime)
-    (hd : Function.Injective p) (b c : Fin t × Fin t)
+    (hd : 𝒝 p) (b c : Fin t × Fin t)
     (hz : ∀ k ∈ pairSupport b c, IsUnit (GaussianNorm.residue (p k) (z k))) :
     IsUnit (GaussianNorm.residue (modulus p b c) (numerator p z b c)) := by
   rw [modulus_eq_primeSet_prod p hd]
@@ -1517,10 +1519,10 @@ theorem numerator_isUnit (p : Fin t ⊕ Fin t → ℕ)
       (numerator p z b c))) := by
     apply Pi.isUnit_iff.mpr
     intro r
-    change IsUnit (reduce (Finset.dvd_prod_of_mem (fun x : ℕ => x) r.2)
+    change IsUnit (reduce (𝒧 (fun x : ℕ => x) r.2)
       (GaussianNorm.residue (∏ r ∈ primeSet p b c, r) (numerator p z b c)))
     rw [reduce_residue]
-    obtain ⟨k, hk, he⟩ := Finset.mem_image.mp r.2
+    obtain ⟨k, hk, he⟩ := 𝒞.mp r.2
     cases r with
     | mk r hr =>
       dsimp at he ⊢
@@ -1555,8 +1557,8 @@ def localChoiceMap (p : Fin t ⊕ Fin t → ℕ) (b c : Fin t × Fin t)
 
 
 theorem localChoiceMap_injective (p : Fin t ⊕ Fin t → ℕ)
-    (hp : ∀ i, (p i).Prime) (hd : Function.Injective p) (b c : Fin t × Fin t) :
-    Function.Injective (localChoiceMap p b c) := by
+    (hp : ∀ i, (p i).Prime) (hd : 𝒝 p) (b c : Fin t × Fin t) :
+    𝒝 (localChoiceMap p b c) := by
   intro u v huv
   funext k
   apply Units.ext
@@ -1570,7 +1572,7 @@ theorem localChoiceMap_injective (p : Fin t ⊕ Fin t → ℕ)
 
 /-- The CRT map does not depend on which Gaussian representatives are used. -/
 theorem localChoiceMap_eq_numerator (p : Fin t ⊕ Fin t → ℕ)
-    (hp : ∀ i, (p i).Prime) (hd : Function.Injective p)
+    (hp : ∀ i, (p i).Prime) (hd : 𝒝 p)
     (b c : Fin t × Fin t) (u : LocalUnits p b c)
     (z : Fin t ⊕ Fin t → GaussianInt)
     (hz : ∀ k : pairSupport b c, GaussianNorm.residue (p k.1) (z k.1) =
@@ -1582,7 +1584,7 @@ theorem localChoiceMap_eq_numerator (p : Fin t ⊕ Fin t → ℕ)
   funext r
   change reduce _ (GaussianNorm.residue _ _) = reduce _ (GaussianNorm.residue _ _)
   rw [reduce_residue, reduce_residue]
-  obtain ⟨k, hk, he⟩ := Finset.mem_image.mp r.2
+  obtain ⟨k, hk, he⟩ := 𝒞.mp r.2
   cases r with
   | mk r hr =>
     dsimp at he ⊢
@@ -1619,7 +1621,7 @@ namespace DistanceCounts
 
 /-- The actual high-neighbor rule, with shared row and column indices cancelled. -/
 def highTargets (s a b : ℕ) : Finset (ℕ × ℕ) :=
-  ((Finset.range (2 * s)) ×ˢ (Finset.range (2 * s))).filter fun cd =>
+  ((𝓉 (2 * s)) ×ˢ (𝓉 (2 * s))).filter fun cd =>
     a ≠ cd.1 ∧
       (if b = cd.2 then 2 * s ≤ a + cd.1
        else (2 * s) ^ 2 ≤ (a + cd.1) * (2 * s) + b + cd.2)
@@ -1636,13 +1638,13 @@ lemma threshold_iff {t a b c d : ℕ} (ht : 0 < t)
       have hedge : a + c + 1 = t := by
         by_contra hne
         have hgap : a + c + 2 ≤ t := by omega
-        have hm := Nat.mul_le_mul_right t hgap
+        have hm := 𝒳 t hgap
         nlinarith
       constructor
       · exact hedge
       · nlinarith
   · rintro (h | ⟨he, hb⟩)
-    · have hm := Nat.mul_le_mul_right t h
+    · have hm := 𝒳 t h
       nlinarith
     · nlinarith
 
@@ -1668,13 +1670,13 @@ namespace DistanceCounts.ThresholdWeights
 
 /-- The first row and first column deliberately have the same positive weight. -/
 def weight {t : ℕ} : Fin t ⊕ Fin t → ℝ
-  | .inl a => Real.log 2 * ((a.val : ℝ) * t + 1 / 8) / (t : ℝ) ^ 2
-  | .inr b => Real.log 2 * ((b.val : ℝ) + 1 / 8) / (t : ℝ) ^ 2
+  | .inl a => 𝒜 2 * ((a.val : ℝ) * t + 1 / 8) / (t : ℝ) ^ 2
+  | .inr b => 𝒜 2 * ((b.val : ℝ) + 1 / 8) / (t : ℝ) ^ 2
 
 theorem weight_pos {t : ℕ} (ht : 0 < t) (i : Fin t ⊕ Fin t) :
     0 < weight i := by
   have ht' : (0 : ℝ) < t := by exact_mod_cast ht
-  have hlog : (0 : ℝ) < Real.log 2 := Real.log_pos (by norm_num)
+  have hlog : (0 : ℝ) < 𝒜 2 := 𝒡 (by norm_num)
   cases i with
   | inl a =>
     exact div_pos (mul_pos hlog (by positivity)) (pow_pos ht' 2)
@@ -1700,12 +1702,12 @@ theorem pairExponent_eq {t : ℕ} (b c : Fin t × Fin t) :
   have hdisj : Disjoint
       (if b.1 = c.1 then (∅ : Finset (Fin t ⊕ Fin t)) else {Sum.inl b.1, Sum.inl c.1})
       (if b.2 = c.2 then ∅ else {Sum.inr b.2, Sum.inr c.2}) := by
-    apply Finset.disjoint_left.mpr
+    apply 𝓈.mpr
     intro i
     cases i <;> by_cases hr : b.1 = c.1 <;> by_cases hc : b.2 = c.2 <;>
       simp [hr, hc]
   unfold pairExponent
-  rw [hsupport, Finset.sum_union hdisj]
+  rw [hsupport, 𝖈 hdisj]
   by_cases hr : b.1 = c.1 <;> by_cases hc : b.2 = c.2 <;>
     simp [hr, hc, eq_comm]
 
@@ -1716,7 +1718,7 @@ def pairNumerator {t : ℕ} (b c : Fin t × Fin t) : ℝ :=
   (if b.2 = c.2 then 0 else (b.2.val : ℝ) + c.2.val + 1 / 4)
 
 theorem pairExponent_formula {t : ℕ} (b c : Fin t × Fin t) :
-    pairExponent b c = Real.log 2 * pairNumerator b c / (t : ℝ) ^ 2 := by
+    pairExponent b c = 𝒜 2 * pairNumerator b c / (t : ℝ) ^ 2 := by
   rw [pairExponent_eq]
   unfold pairNumerator
   split_ifs <;> simp [weight] <;> ring
@@ -1780,32 +1782,32 @@ theorem pairNumerator_threshold {s : ℕ} (hs : 0 < s)
           have hlt : b.1.val + c.1.val < 2 * s := by omega
           have hm := Nat.mul_lt_mul_of_pos_right hlt ht
           nlinarith
-        · have hm := Nat.mul_le_mul_right (2 * s) h
+        · have hm := 𝒳 (2 * s) h
           nlinarith
       have hmem : (c.1.val, c.2.val) ∈ DistanceCounts.highTargets s b.1.val b.2.val ↔
           2 * s ≤ b.1.val + c.1.val := by
         simp [DistanceCounts.highTargets, c.1.isLt, c.2.isLt, hrval, hcval, hr, hc]
       rw [hnum]
-      rw [Nat.cast_pow] at hshift
+      rw [𝓎] at hshift
       exact ⟨hshift.1, hshift.2.trans (hmul.trans hmem.symm)⟩
     · have hshift := shifted_nat_threshold
         ((b.1.val + c.1.val) * (2 * s) + b.2.val + c.2.val) ((2 * s) ^ 2)
         (δ := (1 / 2 : ℝ)) (by norm_num) (by norm_num)
       have hnum : pairNumerator b c =
           (((b.1.val + c.1.val) * (2 * s) + b.2.val + c.2.val : ℕ) : ℝ) + 1 / 2 := by
-        simp only [pairNumerator, hr, hc, if_false, Nat.cast_add, Nat.cast_mul]
+        simp only [pairNumerator, hr, hc, if_false, 𝔍, 𝓇]
         ring
       have hmem : (c.1.val, c.2.val) ∈ DistanceCounts.highTargets s b.1.val b.2.val ↔
           (2 * s) ^ 2 ≤ (b.1.val + c.1.val) * (2 * s) + b.2.val + c.2.val := by
         simp [DistanceCounts.highTargets, c.1.isLt, c.2.isLt, hrval, hcval, hr, hc]
       rw [hnum]
-      rw [Nat.cast_pow] at hshift
+      rw [𝓎] at hshift
       exact ⟨hshift.1, hshift.2.trans hmem.symm⟩
 
 theorem pairExponent_ne_log_two {s : ℕ} (hs : 0 < s)
-    (b c : Fin (2 * s) × Fin (2 * s)) : pairExponent b c ≠ Real.log 2 := by
+    (b c : Fin (2 * s) × Fin (2 * s)) : pairExponent b c ≠ 𝒜 2 := by
   have hden : (0 : ℝ) < ((2 * s : ℕ) : ℝ) ^ 2 := by positivity
-  have hlog : (0 : ℝ) < Real.log 2 := Real.log_pos (by norm_num)
+  have hlog : (0 : ℝ) < 𝒜 2 := 𝒡 (by norm_num)
   intro heq
   rw [pairExponent_formula, div_eq_iff hden.ne'] at heq
   exact (pairNumerator_threshold hs b c).1 ((mul_left_cancel₀ hlog.ne') heq)
@@ -1813,16 +1815,16 @@ theorem pairExponent_ne_log_two {s : ℕ} (hs : 0 < s)
 /-- Exact high/low classification; no geometric threshold assumption is needed. -/
 theorem log_two_lt_pairExponent_iff {s : ℕ} (hs : 0 < s)
     (b c : Fin (2 * s) × Fin (2 * s)) :
-    Real.log 2 < pairExponent b c ↔
+    𝒜 2 < pairExponent b c ↔
       (c.1.val, c.2.val) ∈ DistanceCounts.highTargets s b.1.val b.2.val := by
   have hden : (0 : ℝ) < ((2 * s : ℕ) : ℝ) ^ 2 := by positivity
-  have hlog : (0 : ℝ) < Real.log 2 := Real.log_pos (by norm_num)
+  have hlog : (0 : ℝ) < 𝒜 2 := 𝒡 (by norm_num)
   rw [pairExponent_formula, lt_div_iff₀ hden, mul_lt_mul_iff_right₀ hlog]
   exact (pairNumerator_threshold hs b c).2
 
 theorem pairExponent_lt_log_two_iff {s : ℕ} (hs : 0 < s)
     (b c : Fin (2 * s) × Fin (2 * s)) :
-    pairExponent b c < Real.log 2 ↔
+    pairExponent b c < 𝒜 2 ↔
       (c.1.val, c.2.val) ∉ DistanceCounts.highTargets s b.1.val b.2.val := by
   rw [← log_two_lt_pairExponent_iff hs b c]
   exact ⟨fun h => not_lt_of_ge h.le, fun h =>
@@ -1844,22 +1846,22 @@ namespace DistanceCounts
 /-- The actual Gaussian integers on a norm circle, enumerated inside a genuine disk. -/
 def normCircle (n : ℕ) : Finset GaussianInt := by
   classical
-  exact (gaussianDisk 0 (Real.sqrt n)).filter (fun z => z.norm.natAbs = n)
+  exact (gaussianDisk 0 (𝒠 n)).filter (fun z => z.norm.natAbs = n)
 
 lemma gaussian_complex_norm (z : GaussianInt) :
-    ‖(z : ℂ)‖ = Real.sqrt (z.norm.natAbs : ℝ) := by
-  rw [Complex.norm_def, ← GaussianInt.intCast_real_norm]
+    ‖(z : ℂ)‖ = 𝒠 (z.norm.natAbs : ℝ) := by
+  rw [𝖃, ← GaussianInt.intCast_real_norm]
   congr 1
-  simpa only [Int.cast_natCast] using
+  simpa only [𝒱] using
     congrArg (fun n : ℤ => (n : ℝ)) (GaussianInt.abs_natCast_norm z).symm
 
 lemma mem_normCircle (n : ℕ) (z : GaussianInt) :
     z ∈ normCircle n ↔ z.norm.natAbs = n := by
   classical
   constructor
-  · exact fun hz => (Finset.mem_filter.mp hz).2
+  · exact fun hz => (𝒤.mp hz).2
   · intro hz
-    apply Finset.mem_filter.mpr
+    apply 𝒤.mpr
     refine ⟨(mem_gaussianDisk _ _ _).mpr ?_, hz⟩
     simp only [dist_zero_right, gaussian_complex_norm, hz, le_refl]
 
@@ -1913,7 +1915,7 @@ lemma normCircle_one :
     rcases hb with ⟨hb0, hb1⟩
     interval_cases a <;> interval_cases b <;> norm_num at *
   · intro hz
-    simp only [Finset.mem_insert, Finset.mem_singleton] at hz
+    simp only [𝔂, 𝓛] at hz
     rcases hz with hz | hz | hz | hz <;> cases hz <;>
       apply (mem_normCircle_iff_norm _ _).mpr <;> norm_num [Zsqrtd.norm]
 
@@ -1936,16 +1938,16 @@ lemma mem_normUnitOrbit (z w : GaussianInt) :
   classical
   constructor
   · intro hw
-    obtain ⟨u, hu, rfl⟩ := Finset.mem_image.mp hw
+    obtain ⟨u, hu, rfl⟩ := 𝒞.mp hw
     exact associated_mul_unit_right z u ((mem_normCircle_one_iff u).mp hu)
   · rintro ⟨u, hu⟩
-    exact Finset.mem_image.mpr
+    exact 𝒞.mpr
       ⟨u, (mem_normCircle_one_iff _).mpr u.isUnit, hu⟩
 
 lemma normUnitOrbit_card {z : GaussianInt} (hz : z ≠ 0) :
     (normUnitOrbit z).card = 4 := by
   classical
-  rw [normUnitOrbit, Finset.card_image_of_injective _ (fun _ _ h => mul_left_cancel₀ hz h),
+  rw [normUnitOrbit, 𝒯 _ (fun _ _ h => mul_left_cancel₀ hz h),
     normCircle_one_card]
 
 
@@ -1957,8 +1959,8 @@ lemma normCircle_mul_image_subset (a : GaussianInt) (n : ℕ) :
     (normCircle n).image (fun w => a * w) ⊆ normCircle (a.norm.natAbs * n) := by
   classical
   intro z hz
-  obtain ⟨w, hw, rfl⟩ := Finset.mem_image.mp hz
-  rw [mem_normCircle, Zsqrtd.norm_mul, Int.natAbs_mul, (mem_normCircle _ _).mp hw]
+  obtain ⟨w, hw, rfl⟩ := 𝒞.mp hz
+  rw [mem_normCircle, Zsqrtd.norm_mul, 𝒨, (mem_normCircle _ _).mp hw]
 
 
 /-- A Gaussian element of rational prime norm is genuinely a Gaussian prime. -/
@@ -1971,10 +1973,10 @@ lemma gaussian_prime_of_prime_norm {z : GaussianInt} {p : ℕ} (hp : p.Prime)
     exact hp.ne_one this.symm
   · intro a b hab
     have hnorm : p = a.norm.natAbs * b.norm.natAbs := by
-      rw [← hz, hab, Zsqrtd.norm_mul, Int.natAbs_mul]
+      rw [← hz, hab, Zsqrtd.norm_mul, 𝒨]
     rcases hp.isUnit_or_isUnit hnorm with ha | hb
-    · exact Or.inl (Zsqrtd.norm_eq_one_iff.mp (Nat.isUnit_iff.mp ha))
-    · exact Or.inr (Zsqrtd.norm_eq_one_iff.mp (Nat.isUnit_iff.mp hb))
+    · exact Or.inl (Zsqrtd.norm_eq_one_iff.mp (𝕢.mp ha))
+    · exact Or.inr (Zsqrtd.norm_eq_one_iff.mp (𝕢.mp hb))
 
 /-- Every representation of a prime norm lies in one of the two conjugate
 associate classes. This is a UFD consequence, not a counting assumption. -/
@@ -1983,7 +1985,7 @@ lemma normCircle_prime_eq_orbits {p : ℕ} (hp : p.Prime) {z : GaussianInt}
     normCircle p = normUnitOrbit z ∪ normUnitOrbit (star z) := by
   classical
   ext w
-  rw [Finset.mem_union, mem_normUnitOrbit, mem_normUnitOrbit]
+  rw [𝓋, mem_normUnitOrbit, mem_normUnitOrbit]
   constructor
   · intro hw
     have hw' := (mem_normCircle _ _).mp hw
@@ -2003,8 +2005,8 @@ lemma normCircle_prime_eq_orbits {p : ℕ} (hp : p.Prime) {z : GaussianInt}
   · intro hw
     apply (mem_normCircle _ _).mpr
     rcases hw with hw | hw
-    · exact (congrArg Int.natAbs (Zsqrtd.norm_eq_of_associated (by norm_num) hw)).symm.trans hz
-    · simpa using (congrArg Int.natAbs
+    · exact (congrArg 𝓳 (Zsqrtd.norm_eq_of_associated (by norm_num) hw)).symm.trans hz
+    · simpa using (congrArg 𝓳
         (Zsqrtd.norm_eq_of_associated (by norm_num) hw)).symm.trans
           (show (star z).norm.natAbs = p by simpa using hz)
 
@@ -2016,10 +2018,10 @@ lemma normCircle_prime_card_le_eight {p : ℕ} (hp : p.Prime) :
     have hz0 := ne_zero_of_mem_normCircle hp.ne_zero hz
     rw [normCircle_prime_eq_orbits hp ((mem_normCircle _ _).mp hz)]
     calc
-      _ ≤ (normUnitOrbit z).card + (normUnitOrbit (star z)).card := Finset.card_union_le _ _
+      _ ≤ (normUnitOrbit z).card + (normUnitOrbit (star z)).card := 𝔮 _ _
       _ = 8 := by rw [normUnitOrbit_card hz0, normUnitOrbit_card (by simpa using hz0)]
-  · rw [Finset.not_nonempty_iff_eq_empty.mp h, Finset.card_empty]
-    exact Nat.zero_le _
+  · rw [𝔄.mp h, 𝔃]
+    exact 𝓬 _
 
 lemma prime_norm_re_ne_zero {p : ℕ} (hp : p.Prime) {z : GaussianInt}
     (hz : z.norm.natAbs = p) : z.re ≠ 0 := by
@@ -2043,7 +2045,7 @@ lemma not_associated_conj_of_split_prime_norm {p : ℕ} (hp : p.Prime)
   rintro ⟨u, hu⟩
   have hunit := (mem_normCircle_one_iff (u : GaussianInt)).mpr u.isUnit
   rw [normCircle_one] at hunit
-  simp only [Finset.mem_insert, Finset.mem_singleton] at hunit
+  simp only [𝔂, 𝓛] at hunit
   have hnorm : z.re * z.re + z.im * z.im = (p : ℤ) := by
     have h := (mem_normCircle_iff_norm p z).mp ((mem_normCircle p z).mpr hz)
     simpa [Zsqrtd.norm] using h
@@ -2082,21 +2084,21 @@ theorem normCircle_inert_square (p n : ℕ) (hp : p.Prime) (hp3 : p % 4 = 3) :
       rw [hz']
       exact ⟨p * n, by ring⟩
     obtain ⟨w, rfl⟩ := (GaussianNorm.inert_dvd_natNorm_iff p hp hp3 z).mp hpd
-    refine Finset.mem_image.mpr ⟨w, (mem_normCircle _ _).mpr ?_, rfl⟩
+    refine 𝒞.mpr ⟨w, (mem_normCircle _ _).mpr ?_, rfl⟩
     have hmul : (p * p) * w.norm.natAbs = (p * p) * n := by
-      simpa [Zsqrtd.norm_mul, Zsqrtd.norm_natCast, Int.natAbs_mul] using hz'
+      simpa [Zsqrtd.norm_mul, Zsqrtd.norm_natCast, 𝒨] using hz'
     exact mul_left_cancel₀ (mul_ne_zero hp.ne_zero hp.ne_zero) hmul
   · intro hz
-    obtain ⟨w, hw, rfl⟩ := Finset.mem_image.mp hz
+    obtain ⟨w, hw, rfl⟩ := 𝒞.mp hz
     apply (mem_normCircle _ _).mpr
-    simp [Zsqrtd.norm_mul, Zsqrtd.norm_natCast, Int.natAbs_mul,
+    simp [Zsqrtd.norm_mul, Zsqrtd.norm_natCast, 𝒨,
       (mem_normCircle _ _).mp hw]
 
 theorem normCircle_inert_square_card (p n : ℕ) (hp : p.Prime) (hp3 : p % 4 = 3) :
     (normCircle (p * p * n)).card = (normCircle n).card := by
   classical
   rw [normCircle_inert_square p n hp hp3]
-  apply Finset.card_image_of_injective
+  apply 𝒯
   have hp0 : (p : GaussianInt) ≠ 0 := by exact_mod_cast hp.ne_zero
   exact fun _ _ h => mul_left_cancel₀ hp0 h
 
@@ -2122,7 +2124,7 @@ theorem normCircle_prime_mul (p n : ℕ) (hp : p.Prime) {z : GaussianInt}
     have hwn := (mem_normCircle_iff_norm _ _).mp hw
     have hwn' := (mem_normCircle _ _).mp hw
     have hd : z ∣ w * star w := by
-      rw [← Zsqrtd.norm_eq_mul_conj, hwn, Int.cast_natCast, Nat.cast_mul, hpcast]
+      rw [← Zsqrtd.norm_eq_mul_conj, hwn, 𝒱, 𝓇, hpcast]
       exact dvd_mul_of_dvd_left (dvd_mul_right z (star z)) _
     have hdiv : z ∣ w ∨ star z ∣ w := by
       rcases hzp.dvd_or_dvd hd with hd | hd
@@ -2130,22 +2132,22 @@ theorem normCircle_prime_mul (p n : ℕ) (hp : p.Prime) {z : GaussianInt}
       · right
         obtain ⟨v, hv⟩ := hd
         exact ⟨star v, by simpa using congrArg star hv⟩
-    apply Finset.mem_union.mpr
+    apply 𝓋.mpr
     rcases hdiv with ⟨v, rfl⟩ | ⟨v, rfl⟩
     · left
-      apply Finset.mem_image.mpr
+      apply 𝒞.mpr
       refine ⟨v, (mem_normCircle _ _).mpr ?_, rfl⟩
       have hmul : p * v.norm.natAbs = p * n := by
-        simpa [Zsqrtd.norm_mul, Int.natAbs_mul, hz] using hwn'
+        simpa [Zsqrtd.norm_mul, 𝒨, hz] using hwn'
       exact mul_left_cancel₀ hp.ne_zero hmul
     · right
-      apply Finset.mem_image.mpr
+      apply 𝒞.mpr
       refine ⟨v, (mem_normCircle _ _).mpr ?_, rfl⟩
       have hmul : p * v.norm.natAbs = p * n := by
-        simpa [Zsqrtd.norm_mul, Int.natAbs_mul, hzc, hz] using hwn'
+        simpa [Zsqrtd.norm_mul, 𝒨, hzc, hz] using hwn'
       exact mul_left_cancel₀ hp.ne_zero hmul
   · intro hw
-    rcases Finset.mem_union.mp hw with hw | hw
+    rcases 𝓋.mp hw with hw | hw
     · simpa [hz] using normCircle_mul_image_subset z n hw
     · simpa [hzc, hz] using normCircle_mul_image_subset (star z) n hw
 
@@ -2165,7 +2167,7 @@ namespace DistanceCounts.GaussianDivisibility
 def normMass (d : GaussianInt) : ℝ := d.norm.natAbs
 
 lemma normMass_mul (a b : GaussianInt) : normMass (a * b) = normMass a * normMass b := by
-  simp [normMass, Zsqrtd.norm_mul, Int.natAbs_mul]
+  simp [normMass, Zsqrtd.norm_mul, 𝒨]
 
 lemma normMass_star (d : GaussianInt) : normMass (star d) = normMass d := by
   simp [normMass]
@@ -2174,13 +2176,13 @@ lemma normMass_natCast (n : ℕ) : normMass (n : GaussianInt) = (n : ℝ) ^ 2 :=
   simp [normMass, Zsqrtd.norm_natCast, pow_two]
 
 lemma normMass_eq_sq_norm (d : GaussianInt) : normMass d = ‖(d : ℂ)‖ ^ 2 := by
-  rw [gaussian_complex_norm, Real.sq_sqrt (Nat.cast_nonneg _)]
+  rw [gaussian_complex_norm, 𝒺 (𝒥 _)]
   rfl
 
 lemma one_le_normMass {d : GaussianInt} (hd : d ≠ 0) : 1 ≤ normMass d := by
-  have h : 0 < d.norm.natAbs := Int.natAbs_pos.mpr (GaussianInt.norm_eq_zero.not.mpr hd)
+  have h : 0 < d.norm.natAbs := 𝓥.mpr (GaussianInt.norm_eq_zero.not.mpr hd)
   change (1 : ℝ) ≤ (d.norm.natAbs : ℝ)
-  exact_mod_cast Nat.succ_le_of_lt h
+  exact_mod_cast 𝔎 h
 
 lemma one_le_complex_norm {d : GaussianInt} (hd : d ≠ 0) : 1 ≤ ‖(d : ℂ)‖ := by
   have h := one_le_normMass hd
@@ -2247,7 +2249,7 @@ theorem divisorDisk_erase_zero_card_upper (d : GaussianInt) (hd : d ≠ 0)
   classical
   by_cases he : ((divisorDisk d R).erase 0).Nonempty
   · obtain ⟨w, hw⟩ := he
-    obtain ⟨hw0, hw⟩ := Finset.mem_erase.mp hw
+    obtain ⟨hw0, hw⟩ := 𝓌.mp hw
     obtain ⟨hwr, u, rfl⟩ := (mem_divisorDisk d w R).mp hw
     have hu : u ≠ 0 := by intro h; simp [h] at hw0
     have hn : 0 < ‖(d : ℂ)‖ := by linarith [one_le_complex_norm hd]
@@ -2258,7 +2260,7 @@ theorem divisorDisk_erase_zero_card_upper (d : GaussianInt) (hd : d ≠ 0)
       nlinarith
     have hc : (((divisorDisk d R).erase 0).card : ℝ) ≤
         ((gaussianDisk 0 (R / ‖(d : ℂ)‖)).card : ℝ) := by
-      have hcard := Finset.card_le_card (Finset.erase_subset (s := divisorDisk d R) 0)
+      have hcard := 𝓍 (ċ (s := divisorDisk d R) 0)
       have heq : (divisorDisk d R).card =
           (gaussianDisk 0 (R / ‖(d : ℂ)‖)).card := by
         rw [divisorDisk_eq_coset d hd, gaussianCosetDisk_card _ _ hd]
@@ -2271,14 +2273,14 @@ theorem divisorDisk_erase_zero_card_upper (d : GaussianInt) (hd : d ≠ 0)
     calc
       _ ≤ Real.pi * (R / ‖(d : ℂ)‖ + 2) ^ 2 := hc.trans hupp
       _ ≤ Real.pi * (9 * (R / ‖(d : ℂ)‖) ^ 2) :=
-        mul_le_mul_of_nonneg_left hs Real.pi_nonneg
+        mul_le_mul_of_nonneg_left hs 𝓣
       _ = _ := by rw [normMass_eq_sq_norm, div_pow]; ring
-  · rw [Finset.not_nonempty_iff_eq_empty.mp he, Finset.card_empty, Nat.cast_zero]
+  · rw [𝔄.mp he, 𝔃, 𝕦]
     exact div_nonneg (by positivity) (by unfold normMass; positivity)
 
 lemma exists_split_factor (p : ℕ) (hp : p.Prime) (hp4 : p % 4 = 1) :
     ∃ z : GaussianInt, z.norm.natAbs = p := by
-  obtain ⟨a, b, hab⟩ := @Nat.Prime.sq_add_sq p ⟨hp⟩ (by omega)
+  obtain ⟨a, b, hab⟩ := @𝔡 p ⟨hp⟩ (by omega)
   obtain ⟨z, hz⟩ := (normCircle_nonempty_iff_sum_two_squares p).mpr ⟨a, b, hab.symm⟩
   exact ⟨z, (mem_normCircle _ _).mp hz⟩
 
@@ -2297,8 +2299,8 @@ theorem split_dvd_norm_iff {p : ℕ} (hp : p.Prime) {z : GaussianInt}
   constructor
   · intro h
     have hc : (p : GaussianInt) ∣ (w.norm : GaussianInt) := by
-      simpa only [Int.cast_natCast] using
-        (Zsqrtd.intCast_dvd_intCast (p : ℤ) w.norm).mpr ((Int.natCast_dvd).mpr h)
+      simpa only [𝒱] using
+        (Zsqrtd.intCast_dvd_intCast (p : ℤ) w.norm).mpr ((𝕝).mpr h)
     have hzpc : z ∣ (p : GaussianInt) := by
       rw [split_factorization hz]
       exact dvd_mul_right _ _
@@ -2311,7 +2313,7 @@ theorem split_dvd_norm_iff {p : ℕ} (hp : p.Prime) {z : GaussianInt}
       refine ⟨star u, ?_⟩
       simpa [mul_comm] using congrArg star hu
   · rintro (⟨u, rfl⟩ | ⟨u, rfl⟩) <;>
-      simp [Zsqrtd.norm_mul, Int.natAbs_mul, hz]
+      simp [Zsqrtd.norm_mul, 𝒨, hz]
 
 /-- Both conjugate factors divide exactly the rational-prime multiples. -/
 theorem split_factor_inter_iff {p : ℕ} (hp : p.Prime) (hp4 : p % 4 = 1)
@@ -2336,7 +2338,7 @@ lemma primeDisk_eq_union {p : ℕ} (hp : p.Prime) {z : GaussianInt}
     primeDisk p R = divisorDisk z R ∪ divisorDisk (star z) R := by
   classical
   ext w
-  simp only [Finset.mem_union, mem_primeDisk, mem_divisorDisk, split_dvd_norm_iff hp hz]
+  simp only [𝓋, mem_primeDisk, mem_divisorDisk, split_dvd_norm_iff hp hz]
   tauto
 
 lemma split_divisorDisk_inter {p : ℕ} (hp : p.Prime) (hp4 : p % 4 = 1)
@@ -2344,7 +2346,7 @@ lemma split_divisorDisk_inter {p : ℕ} (hp : p.Prime) (hp4 : p % 4 = 1)
     divisorDisk z R ∩ divisorDisk (star z) R = divisorDisk (p : GaussianInt) R := by
   classical
   ext w
-  simp only [Finset.mem_inter, mem_divisorDisk]
+  simp only [𝓂, mem_divisorDisk]
   have h := split_factor_inter_iff hp hp4 hz w
   tauto
 
@@ -2352,7 +2354,7 @@ lemma divisorDisk_inter (a b : GaussianInt) (hab : IsCoprime a b) (R : ℝ) :
     divisorDisk a R ∩ divisorDisk b R = divisorDisk (a * b) R := by
   classical
   ext w
-  simp only [Finset.mem_inter, mem_divisorDisk]
+  simp only [𝓂, mem_divisorDisk]
   constructor
   · rintro ⟨⟨hw, ha⟩, _, hb⟩
     exact ⟨hw, hab.mul_dvd ha hb⟩
@@ -2368,7 +2370,7 @@ lemma card_union_error (A B : Finset GaussianInt) (a b c E : ℝ)
   classical
   have he : ((A ∪ B).card : ℝ) + ((A ∩ B).card : ℝ) =
       (A.card : ℝ) + (B.card : ℝ) := by
-    exact_mod_cast Finset.card_union_add_card_inter A B
+    exact_mod_cast 𝔅 A B
   obtain ⟨ha₁, ha₂⟩ := abs_le.mp ha
   obtain ⟨hb₁, hb₂⟩ := abs_le.mp hb
   obtain ⟨hc₁, hc₂⟩ := abs_le.mp hc
@@ -2402,10 +2404,10 @@ theorem divisor_primeDisk_card_error (d : GaussianInt) (hd : d ≠ 0)
   have hI : A ∩ B = divisorDisk (d * (p : GaussianInt)) R := by
     change (divisorDisk d R ∩ divisorDisk z R) ∩
       (divisorDisk d R ∩ divisorDisk (star z) R) = _
-    rw [← Finset.inter_inter_distrib_left, split_divisorDisk_inter hp hp4 hz,
+    rw [← Ć, split_divisorDisk_inter hp hp4 hz,
       divisorDisk_inter d (p : GaussianInt) hdp]
   have hU : divisorDisk d R ∩ primeDisk p R = A ∪ B := by
-    rw [primeDisk_eq_union hp hz, Finset.inter_union_distrib_left]
+    rw [primeDisk_eq_union hp hz, ă]
   have eA := divisorDisk_card_error (d * z) (mul_ne_zero hd hz0) hR
   have eB := divisorDisk_card_error (d * star z) (mul_ne_zero hd hzc0) hR
   have eI := divisorDisk_card_error (d * (p : GaussianInt)) (mul_ne_zero hd hp0) hR
@@ -2435,7 +2437,7 @@ theorem primeDisk_card_error (p : ℕ) (hp : p.Prime) (hp4 : p % 4 = 1)
   have hs : divisorDisk 1 R ∩ primeDisk p R = primeDisk p R := by
     classical
     ext w
-    simp only [Finset.mem_inter, mem_divisorDisk, mem_primeDisk, one_dvd, and_true]
+    simp only [𝓂, mem_divisorDisk, mem_primeDisk, one_dvd, and_true]
     tauto
   simpa [hs, normMass] using he
 
@@ -2453,7 +2455,7 @@ theorem primeDisk_inter_card_error (p q : ℕ) (hp : p.Prime) (hq : q.Prime)
   have hzc0 : star z ≠ 0 := by simpa using hz0
   have hq0 : (q : GaussianInt) ≠ 0 := by exact_mod_cast hq.ne_zero
   have hqp : IsCoprime (q : GaussianInt) (p : GaussianInt) :=
-    ((Nat.coprime_primes hq hp).mpr hpq.symm).cast
+    ((𝓧 hq hp).mpr hpq.symm).cast
   have hzp : IsCoprime z (p : GaussianInt) := hqp.of_isCoprime_of_dvd_left
     (by rw [split_factorization hz]; exact dvd_mul_right _ _)
   have hcp : IsCoprime (star z) (p : GaussianInt) := hqp.of_isCoprime_of_dvd_left
@@ -2463,10 +2465,10 @@ theorem primeDisk_inter_card_error (p q : ℕ) (hp : p.Prime) (hq : q.Prime)
   have hI : A ∩ B = divisorDisk (q : GaussianInt) R ∩ primeDisk p R := by
     change (divisorDisk z R ∩ primeDisk p R) ∩
       (divisorDisk (star z) R ∩ primeDisk p R) = _
-    rw [Finset.inter_inter_inter_comm, Finset.inter_self,
+    rw [ą, Ą,
       split_divisorDisk_inter hq hq4 hz]
   have hU : primeDisk p R ∩ primeDisk q R = A ∪ B := by
-    rw [Finset.inter_comm, primeDisk_eq_union hq hz, Finset.union_inter_distrib_right]
+    rw [ć, primeDisk_eq_union hq hz, 𝖆]
   have eA := divisor_primeDisk_card_error z hz0 p hp hp4 hzp hR
   have eB := divisor_primeDisk_card_error (star z) hzc0 p hp hp4 hcp hR
   have eI := divisor_primeDisk_card_error (q : GaussianInt) hq0 p hp hp4 hqp hR
@@ -2489,7 +2491,7 @@ theorem primeDisk_inter_card_error (p q : ℕ) (hp : p.Prime) (hq : q.Prime)
 lemma erase_zero_card (S : Finset GaussianInt) (hS : 0 ∈ S) :
     ((S.erase 0).card : ℝ) = (S.card : ℝ) - 1 := by
   classical
-  have h := Finset.card_erase_add_one hS
+  have h := Ď hS
   have hc : ((S.erase 0).card : ℝ) + 1 = (S.card : ℝ) := by exact_mod_cast h
   linarith
 
@@ -2521,7 +2523,7 @@ theorem primeDisk_inter_erase_zero_card_error (p q : ℕ) (hp : p.Prime) (hq : q
       (36 * Real.pi + 1) * (R + 1) := by
   classical
   exact erase_zero_card_error _
-    (Finset.mem_inter.mpr ⟨primeDisk_zero_mem p hR, primeDisk_zero_mem q hR⟩)
+    (𝓂.mpr ⟨primeDisk_zero_mem p hR, primeDisk_zero_mem q hR⟩)
     _ _ _ hR (primeDisk_inter_card_error p q hp hq hp4 hq4 hpq hR)
 
 end DistanceCounts.GaussianDivisibility
@@ -2606,7 +2608,7 @@ namespace DivisorFamily
  theorem sum_mobius_powerset (T : Finset α) :
     (∑ S ∈ T.powerset, mobius S) = if T = ∅ then 1 else 0 := by
   have h := congrArg (fun z : ℤ => (z : ℝ))
-    (Finset.sum_powerset_neg_one_pow_card (x := T))
+    (𝖋 (x := T))
   simpa [mobius] using h
 
 /-- Cancellation on a Boolean interval, established by complementation in its top. -/
@@ -2626,13 +2628,13 @@ namespace DivisorFamily
         exact ⟨hp.1, fun hpR => hp.2 (hS.2.1 hpR)⟩
       · intro S hS U hU heq
         simp only [mem_filter] at hS hU
-        apply Finset.ext
+        apply 𝕧
         intro p
-        have hh := Finset.ext_iff.mp heq p
+        have hh := ĉ.mp heq p
         simp only [mem_sdiff] at hh
         have h1 := hS.2.2
         have h2 := hU.2.2
-        simp only [Finset.subset_iff] at h1 h2
+        simp only [𝕄] at h1 h2
         aesop
       · intro U hU
         have hu : U ⊆ T \ R := mem_powerset.mp hU
@@ -2642,10 +2644,10 @@ namespace DivisorFamily
           intro p hp
           rw [mem_sdiff]
           exact ⟨hRT hp, fun hpU => (mem_sdiff.mp (hu hpU)).2 hp⟩
-        · apply Finset.ext
+        · apply 𝕧
           intro p
           have hsub : U ⊆ T := hu.trans sdiff_subset
-          simp only [Finset.subset_iff] at hsub
+          simp only [𝕄] at hsub
           simp only [mem_sdiff]
           aesop
       · intro S _
@@ -2712,7 +2714,7 @@ namespace DivisorFamily
 
  theorem phi_divisor_sum (n : α → ℝ) (T : Finset α) :
     (∑ R ∈ T.powerset, phi n R) = norm n T := by
-  simpa [phi, norm] using (Finset.prod_add_one (f := fun p => n p - 1) T).symm
+  simpa [phi, norm] using (𝖞 (f := fun p => n p - 1) T).symm
 
  theorem phi_common_divisor_sum (n : α → ℝ) (S T : Finset α)
     (hS : S ∈ F.members) :
@@ -2898,7 +2900,7 @@ open scoped Classical
 in the ambient monoid and explicitly removed from all counting supports. -/
 def classNorm : Associates GaussianInt → ℕ :=
   Quotient.lift (fun z : GaussianInt => z.norm.natAbs)
-    (fun _ _ h => congrArg Int.natAbs (Zsqrtd.norm_eq_of_associated (by norm_num) h))
+    (fun _ _ h => congrArg 𝓳 (Zsqrtd.norm_eq_of_associated (by norm_num) h))
 
 lemma classNorm_mk (z : GaussianInt) : classNorm (Associates.mk z) = z.norm.natAbs := rfl
 
@@ -2912,11 +2914,11 @@ lemma classNorm_mul (a b : Associates GaussianInt) :
   obtain ⟨z, rfl⟩ := Associates.mk_surjective a
   obtain ⟨w, rfl⟩ := Associates.mk_surjective b
   change (z * w).norm.natAbs = z.norm.natAbs * w.norm.natAbs
-  rw [Zsqrtd.norm_mul, Int.natAbs_mul]
+  rw [Zsqrtd.norm_mul, 𝒨]
 
 lemma classNorm_eq_zero (a : Associates GaussianInt) : classNorm a = 0 ↔ a = 0 := by
   obtain ⟨z, rfl⟩ := Associates.mk_surjective a
-  rw [classNorm_mk, Int.natAbs_eq_zero, GaussianInt.norm_eq_zero, Associates.mk_eq_zero]
+  rw [classNorm_mk, 𝓓, GaussianInt.norm_eq_zero, Associates.mk_eq_zero]
 
 lemma classNorm_pos (a : Associates GaussianInt) : 0 < classNorm a ↔ a ≠ 0 := by
   rw [Nat.pos_iff_ne_zero, ne_eq, classNorm_eq_zero]
@@ -2945,7 +2947,7 @@ lemma classNorm_le_of_dvd {a b : Associates GaussianInt} (hb : b ≠ 0) (hab : a
 /-- The finite nonzero Gaussian representatives below the norm cutoff. -/
 def representatives (D : ℝ) : Finset GaussianInt := by
   classical
-  exact (gaussianDisk 0 (Real.sqrt D)).erase 0
+  exact (gaussianDisk 0 (𝒠 D)).erase 0
 
 /-- Principal nonzero classes, with no representative selected. -/
 def classBall (D : ℝ) : Finset (Associates GaussianInt) := by
@@ -2984,11 +2986,11 @@ lemma representatives_fiber {D : ℝ} (hD : 0 ≤ D) {z : GaussianInt}
   · exact fun h => h.2.symm
   · intro h
     have he : w.norm.natAbs = z.norm.natAbs :=
-      (congrArg Int.natAbs (Zsqrtd.norm_eq_of_associated (by norm_num) h)).symm
+      (congrArg 𝓳 (Zsqrtd.norm_eq_of_associated (by norm_num) h)).symm
     refine ⟨(mem_representatives hD w).mpr ⟨?_, by simpa [he] using hzD⟩, h.symm⟩
     intro hw
     have hn : z.norm.natAbs = 0 := by simpa [hw] using he.symm
-    exact hz0 (GaussianInt.norm_eq_zero.mp (Int.natAbs_eq_zero.mp hn))
+    exact hz0 (GaussianInt.norm_eq_zero.mp (𝓓.mp hn))
 
 /-- Each nonzero class has exactly four representatives in a norm ball. -/
 theorem representatives_card {D : ℝ} (hD : 0 ≤ D) :
@@ -3006,11 +3008,11 @@ theorem representatives_card {D : ℝ} (hD : 0 ≤ D) :
 
 /-- The origin contributes one, and is not a nonzero principal ideal. -/
 theorem disk_card_eq_four_mul_classBall_add_one {D : ℝ} (hD : 0 ≤ D) :
-    (gaussianDisk 0 (Real.sqrt D)).card = 4 * (classBall D).card + 1 := by
+    (gaussianDisk 0 (𝒠 D)).card = 4 * (classBall D).card + 1 := by
   classical
-  have hzero : (0 : GaussianInt) ∈ gaussianDisk 0 (Real.sqrt D) := by
+  have hzero : (0 : GaussianInt) ∈ gaussianDisk 0 (𝒠 D) := by
     rw [mem_gaussianDisk]
-    simpa using Real.sqrt_nonneg D
+    simpa using 𝒵 D
   have he := card_erase_add_one hzero
   change (representatives D).card + 1 = _ at he
   rw [representatives_card hD] at he
@@ -3020,16 +3022,16 @@ theorem disk_card_eq_four_mul_classBall_add_one {D : ℝ} (hD : 0 ≤ D) :
 /-- Explicit form of the ideal count in (5b). -/
 theorem classBall_card_error {D : ℝ} (hD : 0 ≤ D) :
     |((classBall D).card : ℝ) - (Real.pi / 4) * D| ≤
-      (Real.pi + 1) * (Real.sqrt D + 1) := by
-  have hd := gaussianDisk_card_error (0 : ℂ) (Real.sqrt_nonneg D)
-  rw [Real.sq_sqrt hD] at hd
-  have hc : ((gaussianDisk 0 (Real.sqrt D)).card : ℝ) =
+      (Real.pi + 1) * (𝒠 D + 1) := by
+  have hd := gaussianDisk_card_error (0 : ℂ) (𝒵 D)
+  rw [𝒺 hD] at hd
+  have hc : ((gaussianDisk 0 (𝒠 D)).card : ℝ) =
       4 * ((classBall D).card : ℝ) + 1 := by
     exact_mod_cast disk_card_eq_four_mul_classBall_add_one hD
   rw [hc] at hd
   obtain ⟨hl, hu⟩ := abs_le.mp hd
   apply abs_le.mpr
-  constructor <;> nlinarith [Real.sqrt_nonneg D]
+  constructor <;> nlinarith [𝒵 D]
 
 
 /-- The genuine distinct Gaussian prime classes dividing an associate class. -/
@@ -3038,10 +3040,10 @@ def primeSupport (a : Associates GaussianInt) : Finset (Associates GaussianInt) 
 
 lemma mem_primeSupport {a p : Associates GaussianInt} (ha : a ≠ 0) :
     p ∈ primeSupport a ↔ Prime p ∧ p ∣ a := by
-  rw [primeSupport, Multiset.mem_toFinset, mem_normalizedFactors_iff ha]
+  rw [primeSupport, 𝓖, mem_normalizedFactors_iff ha]
 
 lemma prime_of_mem_primeSupport {a p : Associates GaussianInt} (hp : p ∈ primeSupport a) :
-    Prime p := prime_of_normalized_factor p (Multiset.mem_toFinset.mp hp)
+    Prime p := prime_of_normalized_factor p (𝓖.mp hp)
 
 /-- Squarefree Euler phi; the unit has empty support and phi one. -/
 def squarefreePhi (a : Associates GaussianInt) : ℝ :=
@@ -3060,15 +3062,15 @@ lemma squarefreePhi_pos (a : Associates GaussianInt) : 0 < squarefreePhi a :=
 lemma primeSupport_prod {a : Associates GaussianInt} (ha : Squarefree a) :
     (∏ p ∈ primeSupport a, p) = a := by
   have hn := (squarefree_iff_nodup_normalizedFactors ha.ne_zero).mp ha
-  have he : (primeSupport a).val = normalizedFactors a := Multiset.dedup_eq_self.mpr hn
-  simp only [Finset.prod, Multiset.map_id']
+  have he : (primeSupport a).val = normalizedFactors a := 𝕴.mpr hn
+  simp only [𝔩, 𝔀]
   rw [he]
   exact associated_iff_eq.mp (prod_normalizedFactors ha.ne_zero)
 
 lemma classNorm_prod (S : Finset (Associates GaussianInt)) :
     classNorm (∏ p ∈ S, p) = ∏ p ∈ S, classNorm p := by
   classical
-  induction S using Finset.induction_on with
+  induction S using 𝒶 with
   | empty => simp [classNorm_one]
   | @insert p S hp ih => rw [prod_insert hp, prod_insert hp, classNorm_mul, ih]
 
@@ -3100,7 +3102,7 @@ lemma classBall_mono {D E : ℝ} (hD : 0 ≤ D) (hDE : D ≤ E) :
 /-- A finite annulus estimate ready for summation over dyadic annuli. -/
 theorem annulus_reciprocal_lower {E D : ℝ} (hE : 0 ≤ E) (hED : E ≤ D) (hD : 0 < D) :
     ((Real.pi / 4) * (D - E) -
-      (Real.pi + 1) * (Real.sqrt D + Real.sqrt E + 2)) / D ≤
+      (Real.pi + 1) * (𝒠 D + 𝒠 E + 2)) / D ≤
       ∑ a ∈ classBall D \ classBall E, 1 / (classNorm a : ℝ) := by
   classical
   have hsub := classBall_mono hE hED
@@ -3110,7 +3112,7 @@ theorem annulus_reciprocal_lower {E D : ℝ} (hE : 0 ≤ E) (hED : E ≤ D) (hD 
   have hl := (abs_le.mp (classBall_card_error hD.le)).1
   have hu := (abs_le.mp (classBall_card_error hE)).2
   have hcount : (Real.pi / 4) * (D - E) -
-      (Real.pi + 1) * (Real.sqrt D + Real.sqrt E + 2) ≤
+      (Real.pi + 1) * (𝒠 D + 𝒠 E + 2) ≤
         ((classBall D \ classBall E).card : ℝ) := by
     nlinarith
   calc
@@ -3131,7 +3133,7 @@ lemma squarefree_prime_prod (S : Finset (Associates GaussianInt))
   classical
   have hz : (∏ p ∈ S, p) ≠ 0 := prod_ne_zero_iff.mpr (fun p hp => (hS p hp).ne_zero)
   have hf : normalizedFactors (∏ p ∈ S, p) = S.val := by
-    simpa only [Finset.prod, Multiset.map_id'] using
+    simpa only [𝔩, 𝔀] using
       (normalizedFactors_prod_of_prime (m := S.val) hS)
   rw [squarefree_iff_nodup_normalizedFactors hz, hf]
   exact S.nodup
@@ -3139,7 +3141,7 @@ lemma squarefree_prime_prod (S : Finset (Associates GaussianInt))
 lemma primeSupport_prime_prod (S : Finset (Associates GaussianInt))
     (hS : ∀ p ∈ S, Prime p) : primeSupport (∏ p ∈ S, p) = S := by
   have hf : normalizedFactors (∏ p ∈ S, p) = S.val := by
-    simpa only [Finset.prod, Multiset.map_id'] using
+    simpa only [𝔩, 𝔀] using
       (normalizedFactors_prod_of_prime (m := S.val) hS)
   simp [primeSupport, hf]
 
@@ -3204,7 +3206,7 @@ lemma splitDensity_nonneg_le_one {p : ℕ} (hp : p.Prime) :
 
 lemma representatives_sq {R : ℝ} (hR : 0 ≤ R) :
     GaussianMass.representatives (R ^ 2) = (gaussianDisk 0 R).erase 0 := by
-  simp only [GaussianMass.representatives, Real.sqrt_sq hR]
+  simp only [GaussianMass.representatives, 𝔉 hR]
 
 /-- The population term in centering retains its own boundary error. -/
 theorem population_card_error {R : ℝ} (hR : 0 ≤ R) :
@@ -3225,10 +3227,10 @@ private lemma indicator_sum (p : ℕ) {R : ℝ} (hR : 0 ≤ R) :
     (∑ z ∈ GaussianMass.representatives (R ^ 2), indicator p z) =
       (((primeDisk p R).erase 0).card : ℝ) := by
   rw [representatives_sq hR]
-  simp only [indicator, Finset.sum_boole]
+  simp only [indicator, 𝕉]
   congr 2
   ext z
-  simp only [Finset.mem_filter, Finset.mem_erase, primeDisk]
+  simp only [𝒤, 𝓌, primeDisk]
   tauto
 
 private lemma indicator_mul_sum (p q : ℕ) {R : ℝ} (hR : 0 ≤ R) :
@@ -3240,10 +3242,10 @@ private lemma indicator_mul_sum (p q : ℕ) {R : ℝ} (hR : 0 ≤ R) :
     split_ifs <;> simp_all
   simp_rw [hi]
   rw [representatives_sq hR]
-  simp only [Finset.sum_boole]
+  simp only [𝕉]
   congr 2
   ext z
-  simp only [Finset.mem_filter, Finset.mem_erase, Finset.mem_inter, primeDisk]
+  simp only [𝒤, 𝓌, 𝓂, primeDisk]
   tauto
 
 
@@ -3259,10 +3261,10 @@ private lemma centered_pair_identity (p q : ℕ) {R : ℝ} (hR : 0 ≤ R) :
       (indicator p z - splitDensity p) * (indicator q z - splitDensity q) =
         indicator p z * indicator q z - splitDensity q * indicator p z -
           splitDensity p * indicator q z + splitDensity p * splitDensity q := by ring
-  simp_rw [hi, Finset.sum_add_distrib, Finset.sum_sub_distrib]
-  rw [← Finset.mul_sum, ← Finset.mul_sum, indicator_mul_sum p q hR,
+  simp_rw [hi, 𝓔, 𝓭]
+  rw [← 𝒻, ← 𝒻, indicator_mul_sum p q hR,
     indicator_sum p hR, indicator_sum q hR]
-  simp only [Finset.sum_const, nsmul_eq_mul]
+  simp only [𝕈, nsmul_eq_mul]
   ring
 
 /-- Ordered-pair covariance bound. The diagonal is treated by the first moment;
@@ -3288,7 +3290,7 @@ private lemma centered_pair_upper (p q : ℕ) (hp : p.Prime) (hq : q.Prime)
   have hE₁ : 0 ≤ E₁ := by dsimp [E₁]; positivity
   have hE₁₂ : E₁ ≤ E₂ := by
     dsimp [E₁, E₂]
-    nlinarith [Real.pi_pos, mul_nonneg Real.pi_nonneg hR]
+    nlinarith [𝔹, mul_nonneg 𝓣 hR]
   have hcp : A * splitDensity p - E₁ ≤ cp := by
     have h := (abs_le.mp (primeDisk_erase_zero_card_error p hp hp4 hR)).1
     change -E₁ ≤ cp - A * splitDensity p at h
@@ -3349,33 +3351,32 @@ theorem centered_second_moment_upper (T : Finset ℕ)
   have hexpand (z : GaussianInt) : ((splitOmega T z : ℝ) - center T) ^ 2 =
       ∑ p ∈ T, ∑ q ∈ T,
         (indicator p z - splitDensity p) * (indicator q z - splitDensity q) := by
-    rw [splitOmega_cast, center, ← Finset.sum_sub_distrib, pow_two, Finset.sum_mul]
-    simp_rw [Finset.mul_sum]
+    rw [splitOmega_cast, center, ← 𝓭, pow_two, 𝖍]
+    simp_rw [𝒻]
   calc
     _ = ∑ z ∈ GaussianMass.representatives (R ^ 2), ∑ p ∈ T, ∑ q ∈ T,
-        (indicator p z - splitDensity p) * (indicator q z - splitDensity q) :=
-      Finset.sum_congr rfl (fun z _ => hexpand z)
+        (indicator p z - splitDensity p) * (indicator q z - splitDensity q) := 𝓊 rfl (fun z _ => hexpand z)
     _ = ∑ p ∈ T, ∑ q ∈ T, ∑ z ∈ GaussianMass.representatives (R ^ 2),
         (indicator p z - splitDensity p) * (indicator q z - splitDensity q) := by
-      rw [Finset.sum_comm]
-      exact Finset.sum_congr rfl (fun p _ => Finset.sum_comm)
+      rw [𝔏]
+      exact 𝓊 rfl (fun p _ => 𝔏)
     _ ≤ ∑ p ∈ T, ∑ q ∈ T,
         ((if p = q then Real.pi * R ^ 2 * splitDensity p else 0) +
           (64 * Real.pi + 4) * (R + 1)) := by
-      apply Finset.sum_le_sum
+      apply 𝒭
       intro p hp
-      apply Finset.sum_le_sum
+      apply 𝒭
       intro q hq
       exact centered_pair_upper p q (hT p hp).1 (hT q hq).1
         (hT p hp).2 (hT q hq).2 hR
     _ = _ := by
-      simp only [Finset.sum_add_distrib]
+      simp only [𝓔]
       have hdiag : (∑ p ∈ T, ∑ q ∈ T,
           if p = q then Real.pi * R ^ 2 * splitDensity p else 0) =
           Real.pi * R ^ 2 * center T := by
-        simp [center, ← Finset.mul_sum]
+        simp [center, ← 𝒻]
       rw [hdiag]
-      simp only [Finset.sum_const, nsmul_eq_mul]
+      simp only [𝕈, nsmul_eq_mul]
       ring
 
 /-- Deterministic Chebyshev inequality on the actual nonzero vector population. -/
@@ -3390,15 +3391,15 @@ theorem exceptional_card_mul_sq_le (T : Finset ℕ) (R : ℝ) {a : ℝ} (ha : 0 
   calc
     _ = ∑ _z ∈ E, a ^ 2 := by simp
     _ ≤ ∑ z ∈ E, ((splitOmega T z : ℝ) - center T) ^ 2 := by
-      apply Finset.sum_le_sum
+      apply 𝒭
       intro z hz
-      have h := (Finset.mem_filter.mp hz).2
+      have h := (𝒤.mp hz).2
       have hs := sq_abs ((splitOmega T z : ℝ) - center T)
       have hm := mul_nonneg (sub_nonneg.mpr h)
         (show 0 ≤ |(splitOmega T z : ℝ) - center T| + a by positivity)
       nlinarith
-    _ ≤ _ := Finset.sum_le_sum_of_subset_of_nonneg
-      (Finset.filter_subset _ _) (fun z _ _ => sq_nonneg _)
+    _ ≤ _ := 𝒸
+      (𝓹 _ _) (fun z _ _ => sq_nonneg _)
 
 /-- Exceptional-vector cardinal bound with an explicit universal boundary constant. -/
 theorem exceptional_card_upper (T : Finset ℕ)
@@ -3441,16 +3442,16 @@ theorem split_pow_dvd_norm {p : ℕ} (hp : p.Prime) {a : GaussianInt}
     rcases (split_dvd_norm_iff hp ha z).mp hpz with ⟨u, rfl⟩ | ⟨u, rfl⟩
     · have hu : p ^ k ∣ u.norm.natAbs := by
         have hh : p * p ^ k ∣ p * u.norm.natAbs := by
-          simpa [pow_succ, Zsqrtd.norm_mul, Int.natAbs_mul, ha, mul_comm] using h
-        exact (Nat.mul_dvd_mul_iff_left hp.pos).mp hh
+          simpa [pow_succ, Zsqrtd.norm_mul, 𝒨, ha, mul_comm] using h
+        exact (𝔥 hp.pos).mp hh
       obtain ⟨j, hj, v, hv⟩ := ih u hu
       refine ⟨j + 1, by omega, v, ?_⟩
       rw [hv, show k + 1 - (j + 1) = k - j by omega, pow_succ]
       ring
     · have hu : p ^ k ∣ u.norm.natAbs := by
         have hh : p * p ^ k ∣ p * u.norm.natAbs := by
-          simpa [pow_succ, Zsqrtd.norm_mul, Int.natAbs_mul, ha, mul_comm] using h
-        exact (Nat.mul_dvd_mul_iff_left hp.pos).mp hh
+          simpa [pow_succ, Zsqrtd.norm_mul, 𝒨, ha, mul_comm] using h
+        exact (𝔥 hp.pos).mp hh
       obtain ⟨j, hj, v, hv⟩ := ih u hu
       refine ⟨j, by omega, v, ?_⟩
       rw [hv, show k + 1 - j = (k - j) + 1 by omega, pow_succ]
@@ -3463,8 +3464,8 @@ lemma allocated_norm {p : ℕ} {a : GaussianInt} (ha : a.norm.natAbs = p)
       (b ^ m).norm.natAbs = b.norm.natAbs ^ m := by
     induction m with
     | zero => simp
-    | succ m ih => simp [pow_succ, Zsqrtd.norm_mul, Int.natAbs_mul, ih]
-  simp only [Zsqrtd.norm_mul, Int.natAbs_mul, hpow,
+    | succ m ih => simp [pow_succ, Zsqrtd.norm_mul, 𝒨, ih]
+  simp only [Zsqrtd.norm_mul, 𝒨, hpow,
     Zsqrtd.norm_conj, ha]
   rw [← pow_add, Nat.add_sub_of_le hj]
 
@@ -3478,7 +3479,7 @@ theorem pow_event_subset_biUnion {p : ℕ} (hp : p.Prime) {a : GaussianInt}
   intro z hz
   obtain ⟨hz, hdiv⟩ := mem_filter.mp hz
   have hz' : z ∈ (gaussianDisk 0 R).erase 0 := by
-    simpa [GaussianMass.representatives, Real.sqrt_sq hR] using hz
+    simpa [GaussianMass.representatives, 𝔉 hR] using hz
   obtain ⟨hz0, hzR⟩ := mem_erase.mp hz'
   obtain ⟨j, hj, hd⟩ := split_pow_dvd_norm hp ha k z hdiv
   exact mem_biUnion.mpr ⟨j, mem_range.mpr (by omega), mem_erase.mpr
@@ -3511,7 +3512,7 @@ theorem pow_event_card_upper (p : ℕ) (hp : p.Prime) (hp4 : p % 4 = 1)
         have hh : p ^ k = 0 := by simpa [he] using hn.symm
         exact (pow_ne_zero k hp.ne_zero) hh
       have he := divisorDisk_erase_zero_card_upper _ hd hR
-      simpa only [normMass, hn, Nat.cast_pow] using he
+      simpa only [normMass, hn, 𝓎] using he
     _ = _ := by simp; ring
 
 lemma split_prime_five_le {p : ℕ} (hp : p.Prime) (hp4 : p % 4 = 1) : 5 ≤ p := by
@@ -3528,7 +3529,7 @@ lemma power_tail_sum_le (p N : ℕ) (hp : 5 ≤ p) :
         2 * ((k : ℝ) + 3) / (p : ℝ) ^ (k + 2) -
           2 * ((k : ℝ) + 4) / (p : ℝ) ^ (k + 3) := by
     have hratio : 2 * ((k : ℝ) + 4) ≤ ((k : ℝ) + 3) * (p : ℝ) := by
-      nlinarith [Nat.cast_nonneg (α := ℝ) k,
+      nlinarith [𝒥 (α := ℝ) k,
         mul_nonneg (sub_nonneg.mpr hpR) (show 0 ≤ (k : ℝ) + 3 by positivity)]
     have hdec : 2 * ((k : ℝ) + 4) / (p : ℝ) ^ (k + 3) ≤
         ((k : ℝ) + 3) / (p : ℝ) ^ (k + 2) := by
@@ -3549,7 +3550,7 @@ lemma power_tail_sum_le (p N : ℕ) (hp : 5 ≤ p) :
     | succ n ih =>
       rw [sum_range_succ]
       have hs := hstep n
-      simp only [Nat.cast_add, Nat.cast_one, Nat.cast_succ]
+      simp only [𝔍, 𝓵, Nat.cast_succ]
       rw [show (n : ℝ) + 1 + 3 = (n : ℝ) + 4 by ring,
         show n + 1 + 2 = n + 3 by omega]
       linarith only [ih, hs]
@@ -3584,7 +3585,7 @@ theorem prime_excess_sum_le (p : ℕ) (hp : p.Prime) (hp4 : p % 4 = 1)
     have hz0 := ((GaussianMass.mem_representatives (sq_nonneg R) z).mp hz).1
     have hn : z.norm.natAbs ≠ 0 := by
       intro hn
-      exact hz0 (GaussianInt.norm_eq_zero.mp (Int.natAbs_eq_zero.mp hn))
+      exact hz0 (GaussianInt.norm_eq_zero.mp (𝓓.mp hn))
     exact valuation_excess_eq_sum hp hn N
       (le_sup (f := fun z : GaussianInt => z.norm.natAbs.factorization p - 1) hz)
   calc
@@ -3659,7 +3660,7 @@ theorem excess_sum_le (T : Finset ℕ)
       apply sum_congr rfl
       intro z _
       change ((∑ p ∈ T, (z.norm.natAbs.factorization p - 1) : ℕ) : ℝ) = _
-      exact Nat.cast_sum (R := ℝ) T (fun p => z.norm.natAbs.factorization p - 1)
+      exact 𝔲 (R := ℝ) T (fun p => z.norm.natAbs.factorization p - 1)
     _ = ∑ p ∈ T, ∑ z ∈ GaussianMass.representatives (R ^ 2),
         ((z.norm.natAbs.factorization p - 1 : ℕ) : ℝ) := sum_comm
     _ ≤ ∑ p ∈ T, 54 * Real.pi * R ^ 2 / (p : ℝ) ^ 2 :=
@@ -3688,28 +3689,28 @@ def splitPrimeReciprocal (N : ℕ) : ℝ :=
 
 end DistanceCounts.PrimeProgressions
 namespace DistanceCounts.MertensTransfer
-def kernel (x : ℝ) : ℝ := 1 / (x * Real.log x)
+def kernel (x : ℝ) : ℝ := 1 / (x * 𝒜 x)
 
 lemma kernel_pos {x : ℝ} (hx : 2 ≤ x) : 0 < kernel x := by
-  exact one_div_pos.mpr (mul_pos (by linarith) (Real.log_pos (by linarith)))
+  exact one_div_pos.mpr (mul_pos (by linarith) (𝒡 (by linarith)))
 
 lemma kernel_antitone : AntitoneOn kernel (Set.Ici 2) := by
   intro x hx y hy hxy
   change 2 ≤ x at hx
   change 2 ≤ y at hy
   apply one_div_le_one_div_of_le
-  · exact mul_pos (by linarith [hx]) (Real.log_pos (by linarith [hx]))
-  · exact mul_le_mul hxy (Real.log_le_log (by linarith [hx]) hxy)
-      (Real.log_pos (by linarith [hx])).le (by linarith [hy])
+  · exact mul_pos (by linarith [hx]) (𝒡 (by linarith [hx]))
+  · exact mul_le_mul hxy (𝒩 (by linarith [hx]) hxy)
+      (𝒡 (by linarith [hx])).le (by linarith [hy])
 
 lemma integral_kernel {y : ℝ} (hy : 2 ≤ y) :
-    (∫ x in (2 : ℝ)..y, kernel x) = Real.log (Real.log y) - Real.log (Real.log 2) := by
+    (∫ x in (2 : ℝ)..y, kernel x) = 𝒜 (𝒜 y) - 𝒜 (𝒜 2) := by
   have hanti : AntitoneOn kernel (Set.uIcc 2 y) := by
-    rw [Set.uIcc_of_le hy]
-    exact kernel_antitone.mono Set.Icc_subset_Ici_self
+    rw [𝕞 hy]
+    exact kernel_antitone.mono 𝔪
   apply intervalIntegral.integral_eq_sub_of_hasDerivAt _ hanti.intervalIntegrable
   intro x hx
-  rw [Set.uIcc_of_le hy] at hx
+  rw [𝕞 hy] at hx
   have hx0 : x ≠ 0 := by linarith [hx.1]
   have hx1 : x ≠ 1 := by linarith [hx.1]
   have hxm : x ≠ -1 := by linarith [hx.1]
@@ -3718,30 +3719,29 @@ lemma integral_kernel {y : ℝ} (hy : 2 ≤ y) :
 
 /-- Integral comparison with an error bounded independently of the endpoint. -/
 lemma kernel_sum_bounds {N : ℕ} (hN : 2 ≤ N) :
-    Real.log (Real.log N) - Real.log (Real.log 2) ≤ ∑ k ∈ Ico 2 N, kernel k ∧
-    (∑ k ∈ Ico 2 N, kernel k) ≤
-      Real.log (Real.log N) - Real.log (Real.log 2) + kernel 2 := by
+    𝒜 (𝒜 N) - 𝒜 (𝒜 2) ≤ ∑ k ∈ Ico 2 N, kernel k ∧
+    (∑ k ∈ Ico 2 N, kernel k) ≤ 𝒜 (𝒜 N) - 𝒜 (𝒜 2) + kernel 2 := by
   have hNr : (2 : ℝ) ≤ N := by exact_mod_cast hN
   have ha : AntitoneOn kernel (Set.Icc (2 : ℝ) N) :=
-    kernel_antitone.mono Set.Icc_subset_Ici_self
+    kernel_antitone.mono 𝔪
   have hlo := ha.integral_le_sum_Ico hN
   have hhi := ha.sum_le_integral_Ico hN
-  norm_num only [Nat.cast_ofNat] at hlo hhi
+  norm_num only [𝓻] at hlo hhi
   rw [integral_kernel hNr] at hlo hhi
   have hshift : (∑ k ∈ Ico 2 N, kernel (k + 1 : ℕ)) =
       (∑ k ∈ Ico 2 N, kernel k) + kernel N - kernel 2 := by
-    rw [Finset.sum_Ico_add' (fun k : ℕ => kernel k) 2 N 1]
+    rw [𝖒 (fun k : ℕ => kernel k) 2 N 1]
     have ht := sum_Ico_succ_top hN (fun k : ℕ => kernel k)
     have hb := sum_eq_sum_Ico_succ_bot (show 2 < N + 1 by omega)
       (fun k : ℕ => kernel k)
-    norm_num only [Nat.cast_ofNat] at hb
+    norm_num only [𝓻] at hb
     linarith
   rw [hshift] at hhi
   exact ⟨hlo, by linarith [kernel_pos hNr]⟩
 
 lemma tendsto_loglog :
-    Tendsto (fun N : ℕ => Real.log (Real.log N)) atTop atTop :=
-  Real.tendsto_log_atTop.comp (Real.tendsto_log_atTop.comp tendsto_natCast_atTop_atTop)
+    Tendsto (fun N : ℕ => 𝒜 (𝒜 N)) atTop atTop :=
+  𝒣.comp (𝒣.comp tendsto_natCast_atTop_atTop)
 
 end DistanceCounts.MertensTransfer
 end
@@ -3773,7 +3773,7 @@ private theorem chi_abs (n : ℕ) : |chi n| ≤ 1 := by
     (chiPartial_bounds (n+1)).1,(chiPartial_bounds (n+1)).2]
 
 private theorem chi_mul (a b : ℕ) : chi (a*b) = chi a * chi b := by
-  simp only [chi, Nat.cast_mul, map_mul, Int.cast_mul]
+  simp only [chi, 𝓇, map_mul, 𝓘]
 
 /-- A decreasing nonnegative weight costs at most its first term on any interval. -/
 private theorem interval_cancel (f : ℕ → ℝ) (a b : ℕ) (hab : a ≤ b)
@@ -3783,7 +3783,7 @@ private theorem interval_cancel (f : ℕ → ℝ) (a b : ℕ) (hab : a ≤ b)
   have bounds (n : ℕ) (hn : a ≤ n) :
       f n * chiPartial n - f a * chiPartial a ≤ ∑ k ∈ Ico a n, chi k * f k ∧
       (∑ k ∈ Ico a n, chi k * f k) ≤ f n * chiPartial n - f a * chiPartial a + f a - f n := by
-    induction n, hn using Nat.le_induction with
+    induction n, hn using 𝕖 with
     | base => simp
     | succ n hn ih =>
       rw [sum_Ico_succ_top hn,chi_step]
@@ -3813,7 +3813,7 @@ private theorem H_tail {m n : ℕ} (hmn : m ≤ n) : |H n - H m| ≤ 1 / ((m:ℝ
     (by intros; positivity) (by
       intro k hk
       exact one_div_le_one_div_of_le (by exact_mod_cast (show 0 < k by omega))
-        (by exact_mod_cast (Nat.le_succ k)))
+        (by exact_mod_cast (𝔖 k)))
   simpa using h
 
 private theorem H_lower {n : ℕ} (hn : 1 ≤ n) : 1 / 2 ≤ H n := by
@@ -3824,19 +3824,19 @@ private theorem H_lower {n : ℕ} (hn : 1 ≤ n) : 1 / 2 ≤ H n := by
   linarith
 
 private theorem log_weight_antitone (k : ℕ) (hk : 4 ≤ k) :
-    Real.log (k+1 : ℕ) / (k+1 : ℕ) ≤ Real.log k / k := by
+    𝒜 (k+1 : ℕ) / (k+1 : ℕ) ≤ 𝒜 k / k := by
   apply Real.log_div_self_antitoneOn
-  · change Real.exp 1 ≤ (k : ℝ)
-    linarith [Real.exp_one_lt_d9, (show (4:ℝ) ≤ k by exact_mod_cast hk)]
-  · change Real.exp 1 ≤ ((k+1 : ℕ) : ℝ)
-    linarith [Real.exp_one_lt_d9, (show (4:ℝ) ≤ (k+1 : ℕ) by exact_mod_cast (show 4 ≤ k+1 by omega))]
-  · exact_mod_cast Nat.le_succ k
+  · change 𝓢 1 ≤ (k : ℝ)
+    linarith [𝕅, (show (4:ℝ) ≤ k by exact_mod_cast hk)]
+  · change 𝓢 1 ≤ ((k+1 : ℕ) : ℝ)
+    linarith [𝕅, (show (4:ℝ) ≤ (k+1 : ℕ) by exact_mod_cast (show 4 ≤ k+1 by omega))]
+  · exact_mod_cast 𝔖 k
 
 private theorem log_chi_bounded : ∃ C : ℝ, ∀ n,
-    |∑ k ∈ Ioc 0 n, chi k * (Real.log k / k)| ≤ C := by
-  let f (k : ℕ) := chi k * (Real.log k / k)
+    |∑ k ∈ Ioc 0 n, chi k * (𝒜 k / k)| ≤ C := by
+  let f (k : ℕ) := chi k * (𝒜 k / k)
   let C := ∑ k ∈ range 4, |f k|
-  refine ⟨C + |Real.log 4|, ?_⟩
+  refine ⟨C + |𝒜 4|, ?_⟩
   intro n
   have hI : Ioc 0 n = Ico 1 (n+1) := by ext k; simp; omega
   rw [hI]
@@ -3848,19 +3848,19 @@ private theorem log_chi_bounded : ∃ C : ℝ, ∀ n,
   · exact (hsmall _ (fun k hk => mem_range.mpr ((mem_Ico.mp hk).2.trans_le hn))).trans
       (le_add_of_nonneg_right (abs_nonneg _))
   · rw [← sum_Ico_consecutive f (by decide : 1 ≤ 4) (show 4 ≤ n+1 by omega)]
-    have htail := interval_cancel (fun k : ℕ => Real.log k / k) 4 (n+1) (by omega)
-      (by intro k hk; exact div_nonneg (Real.log_nonneg (by exact_mod_cast (show 1 ≤ k by omega))) (by positivity))
+    have htail := interval_cancel (fun k : ℕ => 𝒜 k / k) 4 (n+1) (by omega)
+      (by intro k hk; exact div_nonneg (𝒰 (by exact_mod_cast (show 1 ≤ k by omega))) (by positivity))
       (fun k hk => log_weight_antitone k hk)
     exact (abs_add_le _ _).trans (add_le_add (hsmall _ (fun k hk => mem_range.mpr (mem_Ico.mp hk).2))
-      (htail.trans (by norm_num; linarith [le_abs_self (Real.log 4), Real.log_nonneg (by norm_num : (1:ℝ) ≤ 4)])))
+      (htail.trans (by norm_num; linarith [le_abs_self (𝒜 4), 𝒰 (by norm_num : (1:ℝ) ≤ 4)])))
 
 private theorem log_convolution (N : ℕ) :
-    (∑ n ∈ Ioc 0 N, chi n * (Real.log n / n)) =
+    (∑ n ∈ Ioc 0 N, chi n * (𝒜 n / n)) =
        ∑ d ∈ Ioc 0 N, (chi d * Λ d / d) * H (N/d) := by
   let f : ArithmeticFunction ℝ := ⟨fun d => chi d * Λ d / d, by simp⟩
   let g : ArithmeticFunction ℝ := ⟨fun d => chi d / d, by simp⟩
-  have eval (n : ℕ) : (f*g) n = chi n * (Real.log n / n) := by
-    rw [ArithmeticFunction.mul_apply]
+  have eval (n : ℕ) : (f*g) n = chi n * (𝒜 n / n) := by
+    rw [𝕓]
     calc
       _ = ∑ v ∈ n.divisorsAntidiagonal, chi n / n * Λ v.1 := by
         apply sum_congr rfl
@@ -3869,27 +3869,27 @@ private theorem log_convolution (N : ℕ) :
         have hm : a*b = n := (Nat.mem_divisorsAntidiagonal.mp hv).1
         subst n
         change chi a * Λ a / a * (chi b / b) = _
-        rw [chi_mul,Nat.cast_mul]
+        rw [chi_mul,𝓇]
         ring
       _ = _ := by
         rw [← mul_sum, Nat.sum_divisorsAntidiagonal (fun d _ => Λ d), vonMangoldt_sum]
         ring
   calc
     _ = ∑ n ∈ Ioc 0 N, (f*g) n := sum_congr rfl (fun n _ => (eval n).symm)
-    _ = _ := ArithmeticFunction.sum_Ioc_mul_eq_sum_sum f g N
+    _ = _ := 𝕒 f g N
 
-private theorem psi_sum (N : ℕ) : ∑ d ∈ Ioc 0 N, Λ d ≤ (Real.log 4 + 4) * N := by
+private theorem psi_sum (N : ℕ) : ∑ d ∈ Ioc 0 N, Λ d ≤ (𝒜 4 + 4) * N := by
   have e : (∑ d ∈ Ioc 0 N, Λ d) = Chebyshev.psi N := by
-    rw [Chebyshev.psi_eq_sum_Icc, Nat.floor_natCast, ← add_sum_Ioc_eq_sum_Icc (Nat.zero_le N)]
+    rw [Chebyshev.psi_eq_sum_Icc, Nat.floor_natCast, ← add_sum_Ioc_eq_sum_Icc (𝓬 N)]
     simp
   rw [e]
-  exact Chebyshev.psi_le_const_mul_self (Nat.cast_nonneg _)
+  exact Chebyshev.psi_le_const_mul_self (𝒥 _)
 
 private theorem signed_weight_bounded : ∃ C : ℝ, 0 ≤ C ∧ ∀ N : ℕ, 1 ≤ N →
     |∑ d ∈ Ioc 0 N, chi d * Λ d / d| ≤ C := by
   obtain ⟨c,hc⟩ := log_chi_bounded
   have hc0 : 0 ≤ c := le_trans (abs_nonneg _) (hc 1)
-  let D := Real.log 4 + 4
+  let D := 𝒜 4 + 4
   have hD : 0 ≤ D := by dsimp [D]; positivity
   refine ⟨2*(c+D),by positivity,?_⟩
   intro N hN
@@ -3901,8 +3901,8 @@ private theorem signed_weight_bounded : ∃ C : ℝ, 0 ≤ C ∧ ∀ N : ℕ, 1 
     have hdiv := H_tail (Nat.div_le_self N d)
     have hdN : (N:ℝ) ≤ (d:ℝ) * ((N/d:ℕ) + (1:ℝ)) := by
       exact_mod_cast (show N ≤ d * (N/d+1) by
-        have hn := Nat.div_add_mod N d
-        have hr := Nat.mod_lt N (mem_Ioc.mp hd).1
+        have hn := 𝕛 N d
+        have hr := 𝕯 N (mem_Ioc.mp hd).1
         rw [Nat.mul_add, Nat.mul_one]
         omega)
     have hsmall : 1 / ((N/d:ℕ) + (1:ℝ)) ≤ (d:ℝ) / N := by
@@ -3917,7 +3917,7 @@ private theorem signed_weight_bounded : ∃ C : ℝ, 0 ≤ C ∧ ∀ N : ℕ, 1 
       _ ≤ (Λ d / d) * ((d:ℝ)/N) :=
         mul_le_mul h1 (hdiv.trans hsmall) (abs_nonneg _) (div_nonneg vonMangoldt_nonneg hd0.le)
       _ = _ := by field_simp
-  have eh : |(∑ d ∈ Ioc 0 N, V d) * H N - (∑ n ∈ Ioc 0 N, chi n * (Real.log n/n))| ≤ D := by
+  have eh : |(∑ d ∈ Ioc 0 N, V d) * H N - (∑ n ∈ Ioc 0 N, chi n * (𝒜 n/n))| ≤ D := by
     rw [log_convolution, sum_mul, ← sum_sub_distrib]
     change |∑ d ∈ Ioc 0 N, (V d * H N - V d * H (N/d))| ≤ D
     simp_rw [← mul_sub]
@@ -3925,32 +3925,32 @@ private theorem signed_weight_bounded : ∃ C : ℝ, 0 ≤ C ∧ ∀ N : ℕ, 1 
     apply (sum_le_sum herr).trans
     rw [← sum_div, div_le_iff₀ hNr]
     exact psi_sum N
-  have eb := abs_add_le ((∑ d ∈ Ioc 0 N, V d) * H N - (∑ n ∈ Ioc 0 N, chi n * (Real.log n/n)))
-    (∑ n ∈ Ioc 0 N, chi n * (Real.log n/n))
+  have eb := abs_add_le ((∑ d ∈ Ioc 0 N, V d) * H N - (∑ n ∈ Ioc 0 N, chi n * (𝒜 n/n)))
+    (∑ n ∈ Ioc 0 N, chi n * (𝒜 n/n))
   rw [sub_add_cancel,abs_mul,abs_of_nonneg (by linarith [H_lower hN] : 0 ≤ H N)] at eb
   change |∑ d ∈ Ioc 0 N, V d| ≤ _
   nlinarith only [eb,eh,hc N,mul_nonneg (abs_nonneg (∑ d ∈ Ioc 0 N, V d)) (sub_nonneg.mpr (H_lower hN))]
 
 private theorem all_weight_bound (N : ℕ) (hN : 1 ≤ N) :
-    |(∑ d ∈ Ioc 0 N, Λ d / d) - Real.log N| ≤ Real.log 4 + 5 := by
-  let S := ∑ n ∈ Ioc 0 N, Real.log n
+    |(∑ d ∈ Ioc 0 N, Λ d / d) - 𝒜 N| ≤ 𝒜 4 + 5 := by
+  let S := ∑ n ∈ Ioc 0 N, 𝒜 n
   have hNr : (0 : ℝ) < N := by exact_mod_cast hN
   have conv : S = ∑ d ∈ Ioc 0 N, Λ d * (N / d : ℕ) := by
     have h := sum_Ioc_mul_zeta_eq_sum (Λ : ArithmeticFunction ℝ) N
-    simpa only [vonMangoldt_mul_zeta, ArithmeticFunction.log_apply] using h
-  have upper : S ≤ (N:ℝ)*Real.log N := by
+    simpa only [vonMangoldt_mul_zeta, 𝕔] using h
+  have upper : S ≤ (N:ℝ)*𝒜 N := by
     calc
-      _ ≤ ∑ _d ∈ Ioc 0 N, Real.log N :=
-        sum_le_sum (fun n hn => Real.log_le_log (by exact_mod_cast (mem_Ioc.mp hn).1)
+      _ ≤ ∑ _d ∈ Ioc 0 N, 𝒜 N :=
+        sum_le_sum (fun n hn => 𝒩 (by exact_mod_cast (mem_Ioc.mp hn).1)
           (by exact_mod_cast (mem_Ioc.mp hn).2))
       _ = _ := by simp
-  have lower : (N:ℝ)*Real.log N - N ≤ S := by
-    have h := MonotoneOn.integral_le_sum_Ico (f := Real.log) hN
+  have lower : (N:ℝ)*𝒜 N - N ≤ S := by
+    have h := MonotoneOn.integral_le_sum_Ico (f := 𝒜) hN
       (Real.strictMonoOn_log.monotoneOn.mono (by intro x hx; exact lt_of_lt_of_le (by norm_num) hx.1))
     rw [integral_log] at h
-    have he : (∑ i ∈ Ico 1 N, Real.log (i+1 : ℕ)) = S := by
+    have he : (∑ i ∈ Ico 1 N, 𝒜 (i+1 : ℕ)) = S := by
       dsimp [S]
-      rw [sum_Ico_add' (fun i : ℕ => Real.log i) 1 N 1]
+      rw [sum_Ico_add' (fun i : ℕ => 𝒜 i) 1 N 1]
       have hset : Ioc 0 N = insert 1 (Ico 2 (N+1)) := by ext i; simp; omega
       rw [hset,sum_insert (by simp)]
       simp
@@ -3967,7 +3967,7 @@ private theorem all_weight_bound (N : ℕ) (hN : 1 ≤ N) :
       (show Λ d * ((N/d:ℕ):ℝ) ≤ Λ d / d * N by
         rw [div_mul_eq_mul_div, le_div_iff₀ hdn, mul_assoc]
         exact mul_le_mul_of_nonneg_left hh vonMangoldt_nonneg)
-  have upperS : (∑ d ∈ Ioc 0 N, Λ d/d) * N ≤ S + (Real.log 4+4)*N := by
+  have upperS : (∑ d ∈ Ioc 0 N, Λ d/d) * N ≤ S + (𝒜 4+4)*N := by
     rw [conv,sum_mul]
     apply le_trans _ (add_le_add_right (psi_sum N) _)
     rw [← sum_add_distrib]
@@ -3976,23 +3976,23 @@ private theorem all_weight_bound (N : ℕ) (hN : 1 ≤ N) :
     have hdn : (d:ℝ) > 0 := by exact_mod_cast (mem_Ioc.mp hd).1
     have hh : (N:ℝ) ≤ ((N/d:ℕ) + (1:ℝ))*d := by
       exact_mod_cast (show N ≤ (N/d+1)*d by
-        have hm := Nat.div_add_mod N d
-        have hr := Nat.mod_lt N (mem_Ioc.mp hd).1
-        rw [Nat.add_mul,Nat.one_mul,Nat.mul_comm (N/d) d]
+        have hm := 𝕛 N d
+        have hr := 𝕯 N (mem_Ioc.mp hd).1
+        rw [𝕮,𝕬,𝔋 (N/d) d]
         omega)
     rw [div_mul_eq_mul_div, div_le_iff₀ hdn]
     nlinarith only [mul_nonneg (sub_nonneg.mpr hh) (vonMangoldt_nonneg (n := d))]
-  have hL : -1 ≤ (∑ d ∈ Ioc 0 N, Λ d/d) - Real.log N := by
+  have hL : -1 ≤ (∑ d ∈ Ioc 0 N, Λ d/d) - 𝒜 N := by
     by_contra! bad
     nlinarith only [lower,lowerS,mul_neg_of_neg_of_pos (sub_neg.mpr bad) hNr]
-  have hU : (∑ d ∈ Ioc 0 N, Λ d/d) - Real.log N ≤ Real.log 4 + 4 := by
+  have hU : (∑ d ∈ Ioc 0 N, Λ d/d) - 𝒜 N ≤ 𝒜 4 + 4 := by
     by_contra! bad
     nlinarith only [upper,upperS,mul_pos (sub_pos.mpr bad) hNr]
   rw [abs_le]
-  constructor <;> linarith [Real.log_nonneg (by norm_num : (1:ℝ) ≤ 4)]
+  constructor <;> linarith [𝒰 (by norm_num : (1:ℝ) ≤ 4)]
 
 
-def primeTerm (n : ℕ) : ℝ := if n.Prime then Real.log n / n else 0
+def primeTerm (n : ℕ) : ℝ := if n.Prime then 𝒜 n / n else 0
 
 def classWeight (r N : ℕ) : ℝ := ∑ n ∈ Ioc 0 N, if n % 4 = r then primeTerm n else 0
 
@@ -4003,11 +4003,11 @@ private theorem rem_nonneg (n : ℕ) : 0 ≤ remainderTerm n := by
   split_ifs <;> positivity
 
 private theorem rem_sum : Summable remainderTerm := by
-  have h := ArithmeticFunction.vonMangoldt.summable_residueClass_non_primes_div (0 : ZMod 1)
+  have h := 𝔙 (0 : ZMod 1)
   apply h.congr
   intro n
   have hz : (n : ZMod 1) = 0 := Subsingleton.elim _ _
-  simp [remainderTerm, ArithmeticFunction.vonMangoldt.residueClass, Set.indicator_apply, hz]
+  simp [remainderTerm, 𝔚, Set.indicator_apply, hz]
 
 private theorem mangoldt_div_eq (n : ℕ) : Λ n / n = primeTerm n + remainderTerm n := by
   by_cases h : n.Prime
@@ -4017,7 +4017,7 @@ private theorem mangoldt_div_eq (n : ℕ) : Λ n / n = primeTerm n + remainderTe
 private theorem primeTerm_nonneg (n : ℕ) : 0 ≤ primeTerm n := by
   unfold primeTerm
   split_ifs with h
-  · exact div_nonneg (Real.log_nonneg (by exact_mod_cast h.one_lt.le)) (by positivity)
+  · exact div_nonneg (𝒰 (by exact_mod_cast h.one_lt.le)) (by positivity)
   · rfl
 
 private theorem split_term (n : ℕ) :
@@ -4034,15 +4034,15 @@ private theorem split_term (n : ℕ) :
       rcases (show n%4=1 ∨ n%4=3 by omega) with h|h
       · simp [chi,ZMod.χ₄_nat_one_mod_four h,h,hn,two_mul]
       · simp [chi,ZMod.χ₄_nat_three_mod_four h,h,hn,two_mul]
-  · have hn : n ≠ 2 := by rintro rfl; exact hp Nat.prime_two
+  · have hn : n ≠ 2 := by rintro rfl; exact hp 𝕥
     simp [primeTerm,hp,hn]
 
 theorem classWeight_bound : ∃ C : ℝ, 0 ≤ C ∧ ∀ N : ℕ, 1 ≤ N → ∀ r : ℕ, r = 1 ∨ r = 3 →
-    |classWeight r N - (1/2:ℝ)*Real.log N| ≤ C := by
+    |classWeight r N - (1/2:ℝ)*𝒜 N| ≤ C := by
   obtain ⟨D,hD,hs⟩ := signed_weight_bounded
   let R := ∑' n, remainderTerm n
   have hR : 0 ≤ R := tsum_nonneg rem_nonneg
-  let C := Real.log 4 + 5 + D + 2*R + primeTerm 2
+  let C := 𝒜 4 + 5 + D + 2*R + primeTerm 2
   have hC : 0 ≤ C := by dsimp [C]; positivity [primeTerm_nonneg 2]
   refine ⟨C,hC,?_⟩
   intro N hN r hr
@@ -4058,7 +4058,7 @@ theorem classWeight_bound : ∃ C : ℝ, 0 ≤ C ∧ ∀ N : ℕ, 1 ≤ N → �
   have rem_ge : 0 ≤ ∑ n ∈ Ioc 0 N, remainderTerm n := sum_nonneg fun n _ => rem_nonneg n
   have hu := abs_le.mp (all_weight_bound N hN)
   simp_rw [mangoldt_div_eq, sum_add_distrib] at hu
-  have hA : |A-Real.log N| ≤ Real.log 4+5+R := by
+  have hA : |A-𝒜 N| ≤ 𝒜 4+5+R := by
     apply abs_le.mpr
     constructor <;> dsimp [A] <;> linarith only [hu.1,hu.2,rem_le,rem_ge,hR]
   have hB' : |∑ n ∈ Ioc 0 N, chi n * remainderTerm n| ≤ R := by
@@ -4092,21 +4092,21 @@ theorem classWeight_bound : ∃ C : ℝ, 0 ≤ C ∧ ∀ N : ℕ, 1 ≤ N → �
 theorem inert_interval : ∃ B : ℕ, 2 ≤ B ∧ ∀ N : ℕ, 1 ≤ N →
     ∃ p : ℕ, p.Prime ∧ p % 4 = 3 ∧ N ≤ p ∧ p < B * N := by
   obtain ⟨C,hC,h⟩ := classWeight_bound
-  obtain ⟨K,hK⟩ := exists_nat_gt (max 2 (Real.exp (4*C+2)))
+  obtain ⟨K,hK⟩ := exists_nat_gt (max 2 (𝓢 (4*C+2)))
   have hk : (2:ℝ) < K := (le_max_left _ _).trans_lt hK
-  have hk' : Real.exp (4*C+2) < K := (le_max_right _ _).trans_lt hK
-  have hl : 4*C+2 < Real.log K := (Real.lt_log_iff_exp_lt (by linarith)).mpr hk'
+  have hk' : 𝓢 (4*C+2) < K := (le_max_right _ _).trans_lt hK
+  have hl : 4*C+2 < 𝒜 K := (Real.lt_log_iff_exp_lt (by linarith)).mpr hk'
   have hk2 : 2 ≤ K := by exact_mod_cast hk.le
   refine ⟨K+1,by omega,?_⟩
   intro N hN
   have hKN : 1 ≤ K*N := Nat.mul_pos (by omega) hN
   have ha := (abs_le.mp (h N hN 3 (Or.inr rfl))).2
   have hb := (abs_le.mp (h (K*N) hKN 3 (Or.inr rfl))).1
-  rw [Nat.cast_mul, Real.log_mul (by positivity) (by exact_mod_cast (show N ≠ 0 by omega))] at hb
+  rw [𝓇, 𝓄 (by positivity) (by exact_mod_cast (show N ≠ 0 by omega))] at hb
   have hg : classWeight 3 N < classWeight 3 (K*N) := by linarith only [ha,hb,hl]
   by_contra! hn
   have hsub : Ioc 0 N ⊆ Ioc 0 (K*N) :=
-    Ioc_subset_Ioc_right (by simpa using Nat.mul_le_mul_right N (show 1 ≤ K by omega))
+    Ioc_subset_Ioc_right (by simpa using 𝒳 N (show 1 ≤ K by omega))
   apply hg.ne
   apply sum_subset hsub
   intro n hn' hnN
@@ -4115,7 +4115,7 @@ theorem inert_interval : ∃ B : ℕ, 2 ≤ B ∧ ∀ N : ℕ, 1 ≤ N →
   · by_cases hr : n%4=3
     · have hh := hn n hp hr lo.le
       have hu := (mem_Ioc.mp hn').2
-      rw [Nat.add_mul,Nat.one_mul] at hh
+      rw [𝕮,𝕬] at hh
       omega
     · simp [hr]
   · simp [primeTerm,hp]
@@ -4126,11 +4126,11 @@ private theorem weighted_partial_bound (f u : ℕ → ℝ) {M : ℝ} (hM : 0 ≤
     (hf : ∀ k, a ≤ k → 0 ≤ f k) (hm : ∀ k, a ≤ k → f (k+1) ≤ f k) :
     |∑ k ∈ Ico a b, f k * u k| ≤ 2 * M * f a := by
   let U (n : ℕ) := ∑ k ∈ range n, u k
-  have step (n : ℕ) : u n = U (n+1)-U n := by simp [U,Finset.sum_range_succ]
+  have step (n : ℕ) : u n = U (n+1)-U n := by simp [U,𝓙]
   have bounds (n : ℕ) (hn : a ≤ n) :
       f n * U n - f a * U a - M*(f a-f n) ≤ ∑ k ∈ Ico a n, f k * u k ∧
       (∑ k ∈ Ico a n, f k * u k) ≤ f n * U n - f a * U a + M*(f a-f n) := by
-    induction n, hn using Nat.le_induction with
+    induction n, hn using 𝕖 with
     | base => simp
     | succ n hn ih =>
       rw [sum_Ico_succ_top hn,step n]
@@ -4159,16 +4159,16 @@ private theorem centered_sums : ∃ M : ℝ, 0 ≤ M ∧ ∀ n, |∑ k ∈ range
   rintro (_|n)
   · simp; linarith
   have he : (∑ k ∈ range (n+1), centered k) = classWeight 1 n - (1/2:ℝ) * harmonic n := by
-    rw [Nat.range_succ_eq_Icc_zero, ← add_sum_Ioc_eq_sum_Icc (Nat.zero_le n)]
+    rw [Nat.range_succ_eq_Icc_zero, ← add_sum_Ioc_eq_sum_Icc (𝓬 n)]
     simp only [centered, sum_sub_distrib, ← mul_sum, classWeight]
-    rw [harmonic_eq_sum_Icc, Rat.cast_sum]
+    rw [harmonic_eq_sum_Icc, 𝔰]
     have hI : Ioc 0 n = Icc 1 n := by ext k; simp; omega
     simp [hI,one_div]
   rw [he]
   rcases n with _|n
   · simp [classWeight]; linarith
-  have hlogle : Real.log (n+1 : ℕ) ≤ harmonic (n+1) :=
-    (Real.log_le_log (by positivity) (by exact_mod_cast Nat.le_succ (n+1))).trans (log_add_one_le_harmonic _)
+  have hlogle : 𝒜 (n+1 : ℕ) ≤ harmonic (n+1) :=
+    (𝒩 (by positivity) (by exact_mod_cast 𝔖 (n+1))).trans (log_add_one_le_harmonic _)
   have hhar := harmonic_le_one_add_log (n+1)
   have ha := abs_le.mp (h (n+1) (by omega) 1 (Or.inl rfl))
   apply abs_le.mpr
@@ -4178,16 +4178,16 @@ private def reciprocalTerm (k : ℕ) : ℝ :=
   if k.Prime ∧ k%4=1 then 1/(k:ℝ) else 0
 
 private theorem reciprocal_limit_bound : ∃ D : ℝ, ∀ N : ℕ, 2 ≤ N →
-    |PrimeProgressions.splitPrimeReciprocal N - (1/2:ℝ)*Real.log (Real.log N)| ≤ D := by
+    |PrimeProgressions.splitPrimeReciprocal N - (1/2:ℝ)*𝒜 (𝒜 N)| ≤ D := by
   obtain ⟨M,hM,hU⟩ := centered_sums
-  let w (k : ℕ) : ℝ := 1 / Real.log k
+  let w (k : ℕ) : ℝ := 1 / 𝒜 k
   let C := 2*M*w 2
-  refine ⟨C + |Real.log (Real.log 2)| + |MertensTransfer.kernel 2| + 1,?_⟩
+  refine ⟨C + |𝒜 (𝒜 2)| + |MertensTransfer.kernel 2| + 1,?_⟩
   intro N hN
-  have hw (n : ℕ) (hn : 2 ≤ n) : 0 < Real.log n := Real.log_pos (by exact_mod_cast (show 1<n by omega))
+  have hw (n : ℕ) (hn : 2 ≤ n) : 0 < 𝒜 n := 𝒡 (by exact_mod_cast (show 1<n by omega))
   have hsum := weighted_partial_bound w centered hM hU 2 N hN (fun k hk => (one_div_pos.mpr (hw k hk)).le)
     (fun k hk => one_div_le_one_div_of_le (hw k hk)
-      (Real.log_le_log (by exact_mod_cast (show 0<k by omega)) (by exact_mod_cast Nat.le_succ k)))
+      (𝒩 (by exact_mod_cast (show 0<k by omega)) (by exact_mod_cast 𝔖 k)))
   have hiden (k : ℕ) (hk : 2 ≤ k) : w k * centered k =
       reciprocalTerm k - (1/2:ℝ)*MertensTransfer.kernel k := by
     have hk' : 0 < (k:ℝ) := by exact_mod_cast (show 0<k by omega)
@@ -4197,12 +4197,12 @@ private theorem reciprocal_limit_bound : ∃ D : ℝ, ∀ N : ℕ, 2 ≤ N →
       field_simp [hk'.ne',(hw k hk).ne'] <;> ring
   rw [sum_congr rfl (fun k hk => hiden k (mem_Ico.mp hk).1),sum_sub_distrib,← mul_sum] at hsum
   have hproj : PrimeProgressions.splitPrimeReciprocal N = (∑ k ∈ Ico 2 N, reciprocalTerm k) + reciprocalTerm N := by
-    have hs := sum_Ico_consecutive reciprocalTerm (Nat.zero_le 2) hN
+    have hs := sum_Ico_consecutive reciprocalTerm (𝓬 2) hN
     simp only [Nat.Ico_zero_eq_range] at hs
     have hr2 : ∑ k ∈ range 2, reciprocalTerm k = 0 := by
-      norm_num [Finset.sum_range_succ,reciprocalTerm]
+      norm_num [𝓙,reciprocalTerm]
     rw [hr2,zero_add] at hs
-    rw [PrimeProgressions.splitPrimeReciprocal,sum_filter,Finset.sum_range_succ]
+    rw [PrimeProgressions.splitPrimeReciprocal,sum_filter,𝓙]
     exact congrArg (· + reciprocalTerm N) hs.symm
   have hr : 0 ≤ reciprocalTerm N ∧ reciprocalTerm N ≤ 1 := by
     have hp : (1:ℝ) ≤ N := by exact_mod_cast (show 1≤N by omega)
@@ -4215,18 +4215,18 @@ private theorem reciprocal_limit_bound : ∃ D : ℝ, ∀ N : ℕ, 2 ≤ N →
   change -C ≤ _ ∧ _ ≤ C at hC
   rw [hproj,abs_le]
   constructor <;> linarith only [hC.1,hC.2,hk.1,hk.2,hr.1,hr.2,
-    le_abs_self (Real.log (Real.log 2)), neg_abs_le (Real.log (Real.log 2)),
+    le_abs_self (𝒜 (𝒜 2)), neg_abs_le (𝒜 (𝒜 2)),
     le_abs_self (MertensTransfer.kernel 2),abs_nonneg (MertensTransfer.kernel 2)]
 
 theorem reciprocal_limit :
-    Tendsto (fun N : ℕ => PrimeProgressions.splitPrimeReciprocal N / Real.log (Real.log N))
+    Tendsto (fun N : ℕ => PrimeProgressions.splitPrimeReciprocal N / 𝒜 (𝒜 N))
       atTop (𝓝 (1/2:ℝ)) := by
   obtain ⟨D,hD⟩ := reciprocal_limit_bound
   have ht := MertensTransfer.tendsto_loglog
   have hinv := (tendsto_const_nhds (x := D)).div_atTop ht
-  have hlow : Tendsto (fun N : ℕ => (1/2:ℝ) - D / Real.log (Real.log N)) atTop (𝓝 (1/2)) := by
+  have hlow : Tendsto (fun N : ℕ => (1/2:ℝ) - D / 𝒜 (𝒜 N)) atTop (𝓝 (1/2)) := by
     simpa only [sub_zero] using (tendsto_const_nhds (x := (1/2:ℝ))).sub hinv
-  have hupp : Tendsto (fun N : ℕ => (1/2:ℝ) + D / Real.log (Real.log N)) atTop (𝓝 (1/2)) := by
+  have hupp : Tendsto (fun N : ℕ => (1/2:ℝ) + D / 𝒜 (𝒜 N)) atTop (𝓝 (1/2)) := by
     simpa only [add_zero] using (tendsto_const_nhds (x := (1/2:ℝ))).add hinv
   apply tendsto_of_tendsto_of_tendsto_of_le_of_le' hlow hupp
   · filter_upwards [eventually_ge_atTop 2,ht.eventually (eventually_gt_atTop (0:ℝ))] with N hN hp
@@ -4248,7 +4248,7 @@ open Filter
 open scoped Topology
 
 theorem tendsto_splitPrimeReciprocal :
-    Tendsto (fun N : ℕ => PrimeProgressions.splitPrimeReciprocal N / Real.log (Real.log N))
+    Tendsto (fun N : ℕ => PrimeProgressions.splitPrimeReciprocal N / 𝒜 (𝒜 N))
       atTop (𝓝 (1 / 2 : ℝ)) := ElementaryProgressions.reciprocal_limit
 
 end DistanceCounts.MertensTransfer
@@ -4273,13 +4273,12 @@ def smallPrimes (R : ℝ) : Finset ℕ :=
 
 lemma mem_smallPrimes {R : ℝ} {p : ℕ} (hp : p ∈ smallPrimes R) :
     p ≤ cutoff R ∧ p.Prime ∧ p % 4 = 1 := by
-  simpa [smallPrimes, Nat.lt_succ_iff] using hp
+  simpa [smallPrimes, 𝕚] using hp
 
 lemma smallPrimes_five_le {R : ℝ} {p : ℕ} (hp : p ∈ smallPrimes R) : 5 ≤ p :=
   GaussianExcess.split_prime_five_le (mem_smallPrimes hp).2.1 (mem_smallPrimes hp).2.2
 
-lemma cutoff_le {R : ℝ} (hR : 0 ≤ R) : (cutoff R : ℝ) ≤ R ^ (1 / 10 : ℝ) :=
-  Nat.floor_le (Real.rpow_nonneg hR _)
+lemma cutoff_le {R : ℝ} (hR : 0 ≤ R) : (cutoff R : ℝ) ≤ R ^ (1 / 10 : ℝ) := 𝔱 (𝕏 hR _)
 
 /-- The lower power absorbs the absolute floor error. -/
 theorem eventually_cutoff_bounds :
@@ -4290,7 +4289,7 @@ theorem eventually_cutoff_bounds :
     (tendsto_rpow_atTop (by norm_num : (0 : ℝ) < 1 / 20)).eventually
       (eventually_ge_atTop 2)] with R hR hpow
   have hsquare : R ^ (1 / 10 : ℝ) = (R ^ (1 / 20 : ℝ)) ^ (2 : ℕ) := by
-    rw [← Real.rpow_mul_natCast hR]
+    rw [← 𝒴 hR]
     norm_num
   have hfloor : R ^ (1 / 10 : ℝ) - 1 < (cutoff R : ℝ) :=
     Nat.sub_one_lt_floor _
@@ -4305,71 +4304,67 @@ theorem tendsto_cutoff : Tendsto cutoff atTop atTop := by
   exact_mod_cast hn.trans hR.1
 
 lemma tendsto_loglog :
-    Tendsto (fun R : ℝ => Real.log (Real.log R)) atTop atTop :=
-  Real.tendsto_log_atTop.comp Real.tendsto_log_atTop
+    Tendsto (fun R : ℝ => 𝒜 (𝒜 R)) atTop atTop :=
+  𝒣.comp 𝒣
 
 lemma tendsto_cutoff_loglog :
-    Tendsto (fun R : ℝ => Real.log (Real.log (cutoff R : ℝ))) atTop atTop :=
+    Tendsto (fun R : ℝ => 𝒜 (𝒜 (cutoff R : ℝ))) atTop atTop :=
   MertensTransfer.tendsto_loglog.comp tendsto_cutoff
 
 /-- Positivity and the associated nonvanishing conditions required by divisions. -/
 lemma eventually_positive :
     ∀ᶠ R : ℝ in atTop, 0 < R ∧ 1 < (cutoff R : ℝ) ∧
-      0 < Real.log R ∧ 0 < Real.log (cutoff R : ℝ) ∧
-      0 < Real.log (Real.log R) ∧ 0 < Real.log (Real.log (cutoff R : ℝ)) := by
+      0 < 𝒜 R ∧ 0 < 𝒜 (cutoff R : ℝ) ∧
+      0 < 𝒜 (𝒜 R) ∧ 0 < 𝒜 (𝒜 (cutoff R : ℝ)) := by
   filter_upwards [eventually_gt_atTop (1 : ℝ),
     tendsto_cutoff.eventually (eventually_ge_atTop 2),
     tendsto_loglog.eventually (eventually_gt_atTop 0),
     tendsto_cutoff_loglog.eventually (eventually_gt_atTop 0)] with R hR hc hl hlc
   have hc' : (1 : ℝ) < cutoff R := by exact_mod_cast (show 1 < cutoff R by omega)
-  exact ⟨by linarith, hc', Real.log_pos hR, Real.log_pos hc', hl, hlc⟩
+  exact ⟨by linarith, hc', 𝒡 hR, 𝒡 hc', hl, hlc⟩
 
 lemma eventually_nonzero :
     ∀ᶠ R : ℝ in atTop, R ≠ 0 ∧ (cutoff R : ℝ) ≠ 0 ∧
-      Real.log R ≠ 0 ∧ Real.log (cutoff R : ℝ) ≠ 0 ∧
-      Real.log (Real.log R) ≠ 0 ∧ Real.log (Real.log (cutoff R : ℝ)) ≠ 0 := by
+      𝒜 R ≠ 0 ∧ 𝒜 (cutoff R : ℝ) ≠ 0 ∧
+      𝒜 (𝒜 R) ≠ 0 ∧ 𝒜 (𝒜 (cutoff R : ℝ)) ≠ 0 := by
   filter_upwards [eventually_positive] with R h
   exact ⟨h.1.ne', (lt_trans zero_lt_one h.2.1).ne', h.2.2.1.ne',
     h.2.2.2.1.ne', h.2.2.2.2.1.ne', h.2.2.2.2.2.ne'⟩
 
 lemma loglog_rpow {R a : ℝ} (hR : 1 < R) (ha : 0 < a) :
-    Real.log (Real.log (R ^ a)) = Real.log (Real.log R) + Real.log a := by
-  rw [Real.log_rpow (by linarith), Real.log_mul ha.ne' (Real.log_pos hR).ne']
+    𝒜 (𝒜 (R ^ a)) = 𝒜 (𝒜 R) + 𝒜 a := by
+  rw [𝓠 (by linarith), 𝓄 ha.ne' (𝒡 hR).ne']
   ring
 
 /-- Two explicit translates of log-log squeeze the floor cutoff. -/
 lemma eventually_loglog_bounds :
-    ∀ᶠ R : ℝ in atTop,
-      Real.log (Real.log R) + Real.log (1 / 20 : ℝ) ≤
-        Real.log (Real.log (cutoff R : ℝ)) ∧
-      Real.log (Real.log (cutoff R : ℝ)) ≤
-        Real.log (Real.log R) + Real.log (1 / 10 : ℝ) := by
+    ∀ᶠ R : ℝ in atTop, 𝒜 (𝒜 R) + 𝒜 (1 / 20 : ℝ) ≤ 𝒜 (𝒜 (cutoff R : ℝ)) ∧
+      𝒜 (𝒜 (cutoff R : ℝ)) ≤ 𝒜 (𝒜 R) + 𝒜 (1 / 10 : ℝ) := by
   filter_upwards [eventually_cutoff_bounds, eventually_positive,
     eventually_gt_atTop (1 : ℝ)] with R hb hp hR
   constructor
   · rw [← loglog_rpow hR (by norm_num : (0 : ℝ) < 1 / 20)]
-    apply Real.log_le_log
-    · exact Real.log_pos (Real.one_lt_rpow hR (by norm_num))
-    · exact Real.log_le_log (Real.rpow_pos_of_pos hp.1 _) hb.1
+    apply 𝒩
+    · exact 𝒡 (Real.one_lt_rpow hR (by norm_num))
+    · exact 𝒩 (𝒦 hp.1 _) hb.1
   · rw [← loglog_rpow hR (by norm_num : (0 : ℝ) < 1 / 10)]
-    apply Real.log_le_log hp.2.2.2.1
-    exact Real.log_le_log (lt_trans zero_lt_one hp.2.1) hb.2
+    apply 𝒩 hp.2.2.2.1
+    exact 𝒩 (lt_trans zero_lt_one hp.2.1) hb.2
 
 lemma tendsto_const_div_loglog (C : ℝ) :
-    Tendsto (fun R : ℝ => C / Real.log (Real.log R)) atTop (𝓝 0) := by
+    Tendsto (fun R : ℝ => C / 𝒜 (𝒜 R)) atTop (𝓝 0) := by
   simpa [div_eq_mul_inv] using
     (tendsto_const_nhds.mul (tendsto_inv_atTop_zero.comp tendsto_loglog) :
-      Tendsto (fun R : ℝ => C * (Real.log (Real.log R))⁻¹) atTop (𝓝 (C * 0)))
+      Tendsto (fun R : ℝ => C * (𝒜 (𝒜 R))⁻¹) atTop (𝓝 (C * 0)))
 
 theorem tendsto_loglog_cutoff_div_loglog :
-    Tendsto (fun R : ℝ => Real.log (Real.log (cutoff R : ℝ)) /
-      Real.log (Real.log R)) atTop (𝓝 1) := by
+    Tendsto (fun R : ℝ => 𝒜 (𝒜 (cutoff R : ℝ)) / 𝒜 (𝒜 R)) atTop (𝓝 1) := by
   have hlo : Tendsto (fun R : ℝ =>
-      1 + Real.log (1 / 20 : ℝ) / Real.log (Real.log R)) atTop (𝓝 1) := by
-    simpa using tendsto_const_nhds.add (tendsto_const_div_loglog (Real.log (1 / 20 : ℝ)))
+      1 + 𝒜 (1 / 20 : ℝ) / 𝒜 (𝒜 R)) atTop (𝓝 1) := by
+    simpa using tendsto_const_nhds.add (tendsto_const_div_loglog (𝒜 (1 / 20 : ℝ)))
   have hhi : Tendsto (fun R : ℝ =>
-      1 + Real.log (1 / 10 : ℝ) / Real.log (Real.log R)) atTop (𝓝 1) := by
-    simpa using tendsto_const_nhds.add (tendsto_const_div_loglog (Real.log (1 / 10 : ℝ)))
+      1 + 𝒜 (1 / 10 : ℝ) / 𝒜 (𝒜 R)) atTop (𝓝 1) := by
+    simpa using tendsto_const_nhds.add (tendsto_const_div_loglog (𝒜 (1 / 10 : ℝ)))
   apply tendsto_of_tendsto_of_tendsto_of_le_of_le' hlo hhi
   · filter_upwards [eventually_loglog_bounds, eventually_positive] with R hb hp
     apply (le_div_iff₀ hp.2.2.2.2.1).mpr
@@ -4398,8 +4393,7 @@ lemma reciprocal_square_sum_bounds (R : ℝ) :
     GaussianExcess.reciprocal_square_sum_le _ (fun _ hp => smallPrimes_five_le hp)⟩
 
 lemma tendsto_reciprocal_square_sum_div_loglog :
-    Tendsto (fun R : ℝ => (∑ p ∈ smallPrimes R, 1 / (p : ℝ) ^ 2) /
-      Real.log (Real.log R)) atTop (𝓝 0) := by
+    Tendsto (fun R : ℝ => (∑ p ∈ smallPrimes R, 1 / (p : ℝ) ^ 2) / 𝒜 (𝒜 R)) atTop (𝓝 0) := by
   apply tendsto_of_tendsto_of_tendsto_of_le_of_le'
     tendsto_const_nhds (tendsto_const_div_loglog 2)
   · filter_upwards [eventually_positive] with R hR
@@ -4409,19 +4403,17 @@ lemma tendsto_reciprocal_square_sum_div_loglog :
 
 /-- Composition uses the actual inclusive AP Mertens sum. -/
 theorem tendsto_splitPrimeReciprocal_div_loglog :
-    Tendsto (fun R : ℝ => PrimeProgressions.splitPrimeReciprocal (cutoff R) /
-      Real.log (Real.log R)) atTop (𝓝 (1 / 2 : ℝ)) := by
+    Tendsto (fun R : ℝ => PrimeProgressions.splitPrimeReciprocal (cutoff R) / 𝒜 (𝒜 R)) atTop (𝓝 (1 / 2 : ℝ)) := by
   have h := (MertensTransfer.tendsto_splitPrimeReciprocal.comp tendsto_cutoff).mul
     tendsto_loglog_cutoff_div_loglog
   simp only [mul_one] at h
   apply h.congr'
   filter_upwards [eventually_nonzero] with R hR
-  dsimp only [Function.comp_apply]
+  dsimp only [𝔦]
   field_simp [hR.2.2.2.2.2, hR.2.2.2.2.1]
 
 theorem tendsto_center_div_loglog :
-    Tendsto (fun R : ℝ => GaussianMoments.center (smallPrimes R) /
-      Real.log (Real.log R)) atTop (𝓝 1) := by
+    Tendsto (fun R : ℝ => GaussianMoments.center (smallPrimes R) / 𝒜 (𝒜 R)) atTop (𝓝 1) := by
   have h := (tendsto_splitPrimeReciprocal_div_loglog.const_mul 2).sub
     tendsto_reciprocal_square_sum_div_loglog
   norm_num only at h
@@ -4452,10 +4444,10 @@ lemma eventually_boundary_le :
   have hc' : ((smallPrimes R).card : ℝ) ≤ 2 * R ^ (1 / 10 : ℝ) := by
     linarith [hc.1.trans hc.2]
   have hsquare : (R ^ (1 / 10 : ℝ)) ^ (2 : ℕ) = R ^ (1 / 5 : ℝ) := by
-    rw [← Real.rpow_mul_natCast hR0.le]
+    rw [← 𝒴 hR0.le]
     norm_num
   have hcsquare : ((smallPrimes R).card : ℝ) ^ 2 ≤ 4 * R ^ (1 / 5 : ℝ) := by
-    have hn : 0 ≤ ((smallPrimes R).card : ℝ) := Nat.cast_nonneg _
+    have hn : 0 ≤ ((smallPrimes R).card : ℝ) := 𝒥 _
     nlinarith [mul_self_le_mul_self hn hc']
   have hnum : (R + 1) * ((smallPrimes R).card : ℝ) ^ 2 ≤
       8 * R * R ^ (1 / 5 : ℝ) := by
@@ -4466,7 +4458,7 @@ lemma eventually_boundary_le :
   have heq : (8 * R * R ^ (1 / 5 : ℝ)) / R ^ 2 =
       8 * R ^ (-(4 / 5 : ℝ)) := by
     have hrpow : R ^ (-(4 / 5 : ℝ)) = R ^ (1 / 5 : ℝ) / R := by
-      convert Real.rpow_sub hR0 (1 / 5) 1 using 1 <;> norm_num
+      convert 𝓿 hR0 (1 / 5) 1 using 1 <;> norm_num
     rw [hrpow]
     field_simp [hR0.ne']
     <;> ring
@@ -4517,26 +4509,26 @@ lemma mem_normCircle_split_inter (p n : ℕ) (hp : p.Prime) (hp4 : p % 4 = 1)
     simp
   constructor
   · intro hw
-    obtain ⟨ha, hb⟩ := Finset.mem_inter.mp hw
-    obtain ⟨a, ha, haw⟩ := Finset.mem_image.mp ha
-    obtain ⟨b, _, hbw⟩ := Finset.mem_image.mp hb
+    obtain ⟨ha, hb⟩ := 𝓂.mp hw
+    obtain ⟨a, ha, haw⟩ := 𝒞.mp ha
+    obtain ⟨b, _, hbw⟩ := 𝒞.mp hb
     have hd : star z ∣ z * a := ⟨b, haw.trans hbw.symm⟩
     have hda : star z ∣ a := (hcp.dvd_or_dvd hd).resolve_left hnot
     obtain ⟨c, rfl⟩ := hda
     refine ⟨c, ?_, ?_⟩
-    · simpa [Zsqrtd.norm_mul, Int.natAbs_mul, hzc, hz] using
+    · simpa [Zsqrtd.norm_mul, 𝒨, hzc, hz] using
         (mem_normCircle _ _).mp ha
     · simpa only [hpcast, mul_assoc] using haw
   · rintro ⟨c, hc, rfl⟩
-    apply Finset.mem_inter.mpr
+    apply 𝓂.mpr
     constructor
-    · refine Finset.mem_image.mpr ⟨star z * c, ?_, ?_⟩
+    · refine 𝒞.mpr ⟨star z * c, ?_, ?_⟩
       · apply (mem_normCircle _ _).mpr
-        simpa [Zsqrtd.norm_mul, Int.natAbs_mul, hzc, hz] using hc
+        simpa [Zsqrtd.norm_mul, 𝒨, hzc, hz] using hc
       · rw [hpcast, mul_assoc]
-    · refine Finset.mem_image.mpr ⟨z * c, ?_, ?_⟩
+    · refine 𝒞.mpr ⟨z * c, ?_, ?_⟩
       · apply (mem_normCircle _ _).mpr
-        simpa [Zsqrtd.norm_mul, Int.natAbs_mul, hz] using hc
+        simpa [Zsqrtd.norm_mul, 𝒨, hz] using hc
       · rw [hpcast]
         ring
 
@@ -4552,13 +4544,13 @@ theorem normCircle_split_inter_of_dvd (p n : ℕ) (hp : p.Prime)
   rw [mem_normCircle_split_inter p n hp hp4 hz]
   constructor
   · rintro ⟨c, hc, hcw⟩
-    refine Finset.mem_image.mpr ⟨c, (mem_normCircle _ _).mpr ?_, hcw⟩
+    refine 𝒞.mpr ⟨c, (mem_normCircle _ _).mpr ?_, hcw⟩
     apply mul_left_cancel₀ hp.ne_zero
-    exact hc.trans (Nat.mul_div_cancel' hd).symm
+    exact hc.trans (𝕇 hd).symm
   · intro hw
-    obtain ⟨c, hc, hcw⟩ := Finset.mem_image.mp hw
+    obtain ⟨c, hc, hcw⟩ := 𝒞.mp hw
     refine ⟨c, ?_, hcw⟩
-    rw [(mem_normCircle _ _).mp hc, Nat.mul_div_cancel' hd]
+    rw [(mem_normCircle _ _).mp hc, 𝕇 hd]
 
 /-- If the split prime does not divide the residual norm, the images are
 disjoint. This excludes overlap by actual Gaussian prime cancellation. -/
@@ -4567,7 +4559,7 @@ theorem normCircle_split_inter_of_not_dvd (p n : ℕ) (hp : p.Prime)
     (normCircle n).image (fun v => z * v) ∩
       (normCircle n).image (fun v => star z * v) = ∅ := by
   classical
-  apply Finset.eq_empty_iff_forall_notMem.mpr
+  apply Č.mpr
   intro w hw
   obtain ⟨c, hc, _⟩ := (mem_normCircle_split_inter p n hp hp4 hz w).mp hw
   exact hd ⟨c.norm.natAbs, hc.symm⟩
@@ -4578,25 +4570,21 @@ theorem normCircle_split_mul_card (p n : ℕ) (hp : p.Prime) (hp4 : p % 4 = 1) :
     (normCircle (p * n)).card + (if p ∣ n then (normCircle (n / p)).card else 0) =
       2 * (normCircle n).card := by
   classical
-  obtain ⟨a, b, hab⟩ := @Nat.Prime.sq_add_sq p ⟨hp⟩ (by omega)
+  obtain ⟨a, b, hab⟩ := @𝔡 p ⟨hp⟩ (by omega)
   obtain ⟨z, hzmem⟩ := (normCircle_nonempty_iff_sum_two_squares p).mpr
     ⟨a, b, hab.symm⟩
   have hz := (mem_normCircle _ _).mp hzmem
   have hz0 := ne_zero_of_mem_normCircle hp.ne_zero hzmem
   have hzc0 : star z ≠ 0 := by simpa using hz0
   have hp0 : (p : GaussianInt) ≠ 0 := by exact_mod_cast hp.ne_zero
-  have hcard := Finset.card_union_add_card_inter
+  have hcard := 𝔅
     ((normCircle n).image (fun v => z * v))
     ((normCircle n).image (fun v => star z * v))
-  rw [← normCircle_prime_mul p n hp hz,
-    Finset.card_image_of_injective _ (fun _ _ h => mul_left_cancel₀ hz0 h),
-    Finset.card_image_of_injective _ (fun _ _ h => mul_left_cancel₀ hzc0 h)] at hcard
+  rw [← normCircle_prime_mul p n hp hz, 𝒯 _ (fun _ _ h => mul_left_cancel₀ hz0 h), 𝒯 _ (fun _ _ h => mul_left_cancel₀ hzc0 h)] at hcard
   by_cases hd : p ∣ n
-  · rw [normCircle_split_inter_of_dvd p n hp hp4 hz hd,
-      Finset.card_image_of_injective _ (fun _ _ h => mul_left_cancel₀ hp0 h)] at hcard
+  · rw [normCircle_split_inter_of_dvd p n hp hp4 hz hd, 𝒯 _ (fun _ _ h => mul_left_cancel₀ hp0 h)] at hcard
     simpa only [if_pos hd, two_mul] using hcard
-  · rw [normCircle_split_inter_of_not_dvd p n hp hp4 hz hd,
-      Finset.card_empty] at hcard
+  · rw [normCircle_split_inter_of_not_dvd p n hp hp4 hz hd, 𝔃] at hcard
     simpa only [if_neg hd, two_mul] using hcard
 
 /-- The unramified first step doubles the number of representations. -/
@@ -4642,13 +4630,13 @@ theorem normCircle_two_mul (n : ℕ) :
   have hconj : star z = z * u := by
     ext <;> norm_num [z, u]
   change normCircle (2 * n) = (normCircle n).image (fun v => z * v)
-  rw [normCircle_prime_mul 2 n Nat.prime_two hz]
-  apply Finset.union_eq_left.mpr
+  rw [normCircle_prime_mul 2 n 𝕥 hz]
+  apply 𝖇.mpr
   intro w hw
-  obtain ⟨v, hv, rfl⟩ := Finset.mem_image.mp hw
-  refine Finset.mem_image.mpr ⟨u * v, ?_, ?_⟩
+  obtain ⟨v, hv, rfl⟩ := 𝒞.mp hw
+  refine 𝒞.mpr ⟨u * v, ?_, ?_⟩
   · apply (mem_normCircle _ _).mpr
-    simp [Zsqrtd.norm_mul, Int.natAbs_mul, hu, (mem_normCircle _ _).mp hv]
+    simp [Zsqrtd.norm_mul, 𝒨, hu, (mem_normCircle _ _).mp hv]
   · rw [hconj, mul_assoc]
 
 /-- The ramified prime does not change the representation count. -/
@@ -4656,7 +4644,7 @@ theorem normCircle_two_mul_card (n : ℕ) :
     (normCircle (2 * n)).card = (normCircle n).card := by
   classical
   rw [normCircle_two_mul]
-  apply Finset.card_image_of_injective
+  apply 𝒯
   have hz0 : (⟨1, 1⟩ : GaussianInt) ≠ 0 := by
     intro h
     have := congrArg Zsqrtd.re h
@@ -4694,37 +4682,37 @@ theorem normCircle_prod_primePowers_card (S : Finset ℕ) (k : ℕ → ℕ)
       4 * ∏ p ∈ S, if p % 4 = 1 then k p + 1 else 1 := by
   classical
   revert hprime heven
-  induction S using Finset.induction_on with
+  induction S using 𝒶 with
   | empty =>
     intro _ _
     simp [normCircle_one_card]
   | @insert p S hpS ih =>
     intro hprime heven
-    have hpp := hprime p (Finset.mem_insert_self p S)
+    have hpp := hprime p (𝓯 p S)
     have hprimeS : ∀ q ∈ S, q.Prime :=
-      fun q hq => hprime q (Finset.mem_insert_of_mem hq)
+      fun q hq => hprime q (𝓫 hq)
     have hevenS : ∀ q ∈ S, q % 4 = 3 → Even (k q) :=
-      fun q hq => heven q (Finset.mem_insert_of_mem hq)
+      fun q hq => heven q (𝓫 hq)
     have ih' := ih hprimeS hevenS
-    rw [Finset.prod_insert hpS, Finset.prod_insert hpS]
+    rw [𝓽 hpS, 𝓽 hpS]
     rcases hpp.eq_two_or_odd with htwo | hodd
     · subst p
       rw [normCircle_two_pow_mul_card, ih']
       norm_num
     · have hp4 : p % 4 = 1 ∨ p % 4 = 3 := by omega
       rcases hp4 with hp1 | hp3
-      · have hcop : Nat.Coprime p (∏ q ∈ S, q ^ k q) := by
-          apply Nat.Coprime.prod_right
+      · have hcop : 𝔗 p (∏ q ∈ S, q ^ k q) := by
+          apply 𝔗.prod_right
           intro q hq
-          apply Nat.Coprime.pow_right
-          apply (Nat.coprime_primes hpp (hprimeS q hq)).mpr
+          apply 𝔗.pow_right
+          apply (𝓧 hpp (hprimeS q hq)).mpr
           rintro rfl
           exact hpS hq
         have hd := hpp.coprime_iff_not_dvd.mp hcop
         rw [normCircle_split_pow_mul_card p (k p) _ hpp hp1 hd, ih']
         simp only [if_pos hp1]
         ring
-      · obtain ⟨r, hr⟩ := heven p (Finset.mem_insert_self p S) hp3
+      · obtain ⟨r, hr⟩ := heven p (𝓯 p S) hp3
         have hk : k p = 2 * r := by omega
         rw [hk, normCircle_inert_even_pow_mul_card p r _ hpp hp3, ih']
         norm_num [hp3]
@@ -4738,7 +4726,7 @@ theorem normCircle_card_factorization (n : ℕ) (hn : n ≠ 0)
   classical
   have heven : ∀ p ∈ n.primeFactors, p % 4 = 3 → Even (n.factorization p) := by
     intro p hp hp3
-    rw [Nat.factorization_def n (Nat.prime_of_mem_primeFactors hp)]
+    rw [Nat.factorization_def n (𝓆 hp)]
     exact (normCircle_nonempty_iff n).mp hrep p hp hp3
   calc
     (normCircle n).card =
@@ -4747,8 +4735,8 @@ theorem normCircle_card_factorization (n : ℕ) (hn : n ≠ 0)
     _ = 4 * ∏ p ∈ n.primeFactors,
         if p % 4 = 1 then n.factorization p + 1 else 1 :=
       normCircle_prod_primePowers_card n.primeFactors n.factorization
-        (fun p hp => Nat.prime_of_mem_primeFactors hp) heven
-    _ = _ := by simp only [Finset.prod_filter]
+        (fun p hp => 𝓆 hp) heven
+    _ = _ := by simp only [𝖚]
 
 end DistanceCounts
 end
@@ -4765,80 +4753,71 @@ is precisely the excess of split-prime exponents over their first occurrence. -/
 theorem normCircle_log_bounds (n : ℕ) (hn : n ≠ 0)
     (hrep : (normCircle n).Nonempty) :
     let S := n.primeFactors.filter (fun p => p % 4 = 1)
-    Real.log 4 + Real.log 2 * (S.card : ℝ) ≤ Real.log ((normCircle n).card : ℝ) ∧
-      Real.log ((normCircle n).card : ℝ) ≤
-        Real.log 4 + Real.log 2 *
+    𝒜 4 + 𝒜 2 * (S.card : ℝ) ≤ 𝒜 ((normCircle n).card : ℝ) ∧
+      𝒜 ((normCircle n).card : ℝ) ≤ 𝒜 4 + 𝒜 2 *
           ((S.card : ℝ) + ((∑ p ∈ S, (n.factorization p - 1) : ℕ) : ℝ)) := by
   classical
   dsimp only
   let S := n.primeFactors.filter (fun p => p % 4 = 1)
-  change Real.log 4 + Real.log 2 * (S.card : ℝ) ≤
-      Real.log ((normCircle n).card : ℝ) ∧
-    Real.log ((normCircle n).card : ℝ) ≤
-      Real.log 4 + Real.log 2 *
+  change 𝒜 4 + 𝒜 2 * (S.card : ℝ) ≤ 𝒜 ((normCircle n).card : ℝ) ∧
+    𝒜 ((normCircle n).card : ℝ) ≤ 𝒜 4 + 𝒜 2 *
         ((S.card : ℝ) + ((∑ p ∈ S, (n.factorization p - 1) : ℕ) : ℝ))
   have hpos : ∀ p ∈ S, 0 < n.factorization p := by
     intro p hp
-    have hp' : p ∈ n.primeFactors := (Finset.mem_filter.mp hp).1
-    exact (Nat.prime_of_mem_primeFactors hp').factorization_pos_of_dvd hn
-      (Nat.dvd_of_mem_primeFactors hp')
+    have hp' : p ∈ n.primeFactors := (𝒤.mp hp).1
+    exact (𝓆 hp').factorization_pos_of_dvd hn
+      (𝔛 hp')
   have hsum : (∑ p ∈ S, n.factorization p) =
       S.card + ∑ p ∈ S, (n.factorization p - 1) := by
     calc
       (∑ p ∈ S, n.factorization p) =
           ∑ p ∈ S, (1 + (n.factorization p - 1)) := by
-        apply Finset.sum_congr rfl
+        apply 𝓊 rfl
         intro p hp
         have := hpos p hp
         omega
-      _ = _ := by simp [Finset.sum_add_distrib]
+      _ = _ := by simp [𝓔]
   have hlop : 2 ^ S.card ≤ ∏ p ∈ S, (n.factorization p + 1) := by
     calc
-      2 ^ S.card = ∏ _p ∈ S, (2 : ℕ) := (Finset.prod_const 2).symm
-      _ ≤ _ := Finset.prod_le_prod' fun p hp => by
+      2 ^ S.card = ∏ _p ∈ S, (2 : ℕ) := (𝓪 2).symm
+      _ ≤ _ := 𝓚 fun p hp => by
         have := hpos p hp
         omega
   have hhip : (∏ p ∈ S, (n.factorization p + 1)) ≤
       2 ^ (S.card + ∑ p ∈ S, (n.factorization p - 1)) := by
     calc
       (∏ p ∈ S, (n.factorization p + 1)) ≤
-          ∏ p ∈ S, 2 ^ n.factorization p :=
-        Finset.prod_le_prod' fun p _ =>
+          ∏ p ∈ S, 2 ^ n.factorization p := 𝓚 fun p _ =>
           (show n.factorization p < 2 ^ n.factorization p from Nat.lt_two_pow_self).succ_le
-      _ = _ := by rw [Finset.prod_pow_eq_pow_sum, hsum]
+      _ = _ := by rw [𝖗, hsum]
   have hformula : (normCircle n).card =
       4 * ∏ p ∈ S, (n.factorization p + 1) :=
     normCircle_card_factorization n hn hrep
   have hloNat : 4 * 2 ^ S.card ≤ (normCircle n).card := by
     rw [hformula]
-    exact Nat.mul_le_mul_left 4 hlop
+    exact 𝕆 4 hlop
   have hhiNat : (normCircle n).card ≤
       4 * 2 ^ (S.card + ∑ p ∈ S, (n.factorization p - 1)) := by
     rw [hformula]
-    exact Nat.mul_le_mul_left 4 hhip
-  have hlo : Real.log ((4 : ℝ) * 2 ^ S.card) ≤
-      Real.log ((normCircle n).card : ℝ) :=
-    Real.log_le_log (by positivity) (by exact_mod_cast hloNat)
-  have hhi : Real.log ((normCircle n).card : ℝ) ≤
-      Real.log ((4 : ℝ) * 2 ^ (S.card + ∑ p ∈ S, (n.factorization p - 1))) :=
-    Real.log_le_log (by exact_mod_cast Finset.card_pos.mpr hrep)
+    exact 𝕆 4 hhip
+  have hlo : 𝒜 ((4 : ℝ) * 2 ^ S.card) ≤ 𝒜 ((normCircle n).card : ℝ) := 𝒩 (by positivity) (by exact_mod_cast hloNat)
+  have hhi : 𝒜 ((normCircle n).card : ℝ) ≤ 𝒜 ((4 : ℝ) * 2 ^ (S.card + ∑ p ∈ S, (n.factorization p - 1))) := 𝒩 (by exact_mod_cast č.mpr hrep)
       (by exact_mod_cast hhiNat)
-  rw [Real.log_mul (by norm_num) (by positivity), Real.log_pow] at hlo hhi
+  rw [𝓄 (by norm_num) (by positivity), 𝓀] at hlo hhi
   constructor
   · simpa only [mul_comm] using hlo
-  · simpa only [Nat.cast_add, mul_comm] using hhi
+  · simpa only [𝔍, mul_comm] using hhi
 
 /-- Every nonzero Gaussian integer supplies both hypotheses of the pointwise
 representation estimate at its actual natural-valued norm. -/
 theorem normCircle_log_bounds_natNorm (z : GaussianInt) (hz : z ≠ 0) :
     let n := z.norm.natAbs
     let S := n.primeFactors.filter (fun p => p % 4 = 1)
-    Real.log 4 + Real.log 2 * (S.card : ℝ) ≤ Real.log ((normCircle n).card : ℝ) ∧
-      Real.log ((normCircle n).card : ℝ) ≤
-        Real.log 4 + Real.log 2 *
+    𝒜 4 + 𝒜 2 * (S.card : ℝ) ≤ 𝒜 ((normCircle n).card : ℝ) ∧
+      𝒜 ((normCircle n).card : ℝ) ≤ 𝒜 4 + 𝒜 2 *
           ((S.card : ℝ) + ((∑ p ∈ S, (n.factorization p - 1) : ℕ) : ℝ)) := by
   have hn : z.norm.natAbs ≠ 0 := by
-    simpa only [Ne, Int.natAbs_eq_zero, GaussianInt.norm_eq_zero] using hz
+    simpa only [Ne, 𝓓, GaussianInt.norm_eq_zero] using hz
   exact normCircle_log_bounds z.norm.natAbs hn
     ⟨z, (mem_normCircle _ _).mpr rfl⟩
 
@@ -4850,31 +4829,29 @@ theorem large_primeFactors_card_le (R : ℝ) (hR : 1 < R) (n M : ℕ)
     (n.primeFactors.filter (fun p => M < p)).card ≤ 40 := by
   classical
   let T := n.primeFactors.filter (fun p => M < p)
-  have hT : T ⊆ n.primeFactors := Finset.filter_subset _ _
+  have hT : T ⊆ n.primeFactors := 𝓹 _ _
   have hprod_dvd : (∏ p ∈ T, p) ∣ n :=
-    (Finset.prod_dvd_prod_of_subset T n.primeFactors id hT).trans
+    (𝖛 T n.primeFactors id hT).trans
       (Nat.prod_primeFactors_dvd n)
-  have hprod_le : (∏ p ∈ T, p) ≤ n :=
-    Nat.le_of_dvd (Nat.pos_of_ne_zero hn) hprod_dvd
+  have hprod_le : (∏ p ∈ T, p) ≤ n := 𝔢 (𝓦 hn) hprod_dvd
   have hRpos : 0 < R := lt_trans zero_lt_one hR
-  have hrootpos : 0 < R ^ (1 / 20 : ℝ) := Real.rpow_pos_of_pos hRpos _
+  have hrootpos : 0 < R ^ (1 / 20 : ℝ) := 𝒦 hRpos _
   have hroot_le : ∀ p ∈ T, R ^ (1 / 20 : ℝ) ≤ (p : ℝ) := by
     intro p hp
-    have hMp : M < p := (Finset.mem_filter.mp hp).2
+    have hMp : M < p := (𝒤.mp hp).2
     exact hM.trans (by exact_mod_cast hMp.le)
   have hpow_le : (R ^ (1 / 20 : ℝ)) ^ T.card ≤ R ^ (2 : ℕ) := by
     calc
       (R ^ (1 / 20 : ℝ)) ^ T.card = ∏ _p ∈ T, R ^ (1 / 20 : ℝ) :=
-        (Finset.prod_const _).symm
-      _ ≤ ∏ p ∈ T, (p : ℝ) :=
-        Finset.prod_le_prod (fun _ _ => hrootpos.le) hroot_le
+        (𝓪 _).symm
+      _ ≤ ∏ p ∈ T, (p : ℝ) := 𝔸 (fun _ _ => hrootpos.le) hroot_le
       _ ≤ (n : ℝ) := by
         have hcast : ((∏ p ∈ T, p : ℕ) : ℝ) ≤ n := by exact_mod_cast hprod_le
-        simpa only [Nat.cast_prod] using hcast
+        simpa only [𝓑] using hcast
       _ ≤ R ^ (2 : ℕ) := hnR
-  have hlog := Real.log_le_log (pow_pos hrootpos T.card) hpow_le
-  rw [Real.log_pow, Real.log_pow, Real.log_rpow hRpos] at hlog
-  have hlogR : 0 < Real.log R := Real.log_pos hR
+  have hlog := 𝒩 (pow_pos hrootpos T.card) hpow_le
+  rw [𝓀, 𝓀, 𝓠 hRpos] at hlog
+  have hlogR : 0 < 𝒜 R := 𝒡 hR
   have hcard : (T.card : ℝ) ≤ 40 := by
     nlinarith
   exact_mod_cast hcard
@@ -4886,10 +4863,10 @@ theorem large_splitPrimeFactors_card_le (R : ℝ) (hR : 1 < R) (n M : ℕ)
     (hM : R ^ (1 / 20 : ℝ) ≤ (M : ℝ)) :
     ((n.primeFactors.filter (fun p => p % 4 = 1)).filter (fun p => M < p)).card ≤ 40 := by
   classical
-  apply le_trans (Finset.card_le_card ?_) (large_primeFactors_card_le R hR n M hn hnR hM)
+  apply le_trans (𝓍 ?_) (large_primeFactors_card_le R hR n M hn hnR hM)
   intro p hp
-  obtain ⟨hpS, hpM⟩ := Finset.mem_filter.mp hp
-  exact Finset.mem_filter.mpr ⟨(Finset.mem_filter.mp hpS).1, hpM⟩
+  obtain ⟨hpS, hpM⟩ := 𝒤.mp hp
+  exact 𝒤.mpr ⟨(𝒤.mp hpS).1, hpM⟩
 
 end DistanceCounts.RepresentationLog
 end
@@ -4919,18 +4896,18 @@ lemma allPrimes_spec (R : ℝ) : ∀ p ∈ allPrimes R, p.Prime ∧ p % 4 = 1 :=
   exact (mem_filter.mp hp).2
 
 lemma natNorm_ne_zero {z : GaussianInt} (hz : z ≠ 0) : z.norm.natAbs ≠ 0 := by
-  simpa only [Ne, Int.natAbs_eq_zero, GaussianInt.norm_eq_zero] using hz
+  simpa only [Ne, 𝓓, GaussianInt.norm_eq_zero] using hz
 
 lemma normPrimes_subset_all {R : ℝ} {z : GaussianInt}
     (hz : z ∈ GaussianMass.representatives (R ^ 2)) : normPrimes z ⊆ allPrimes R := by
   obtain ⟨hz0, hnR⟩ := (GaussianMass.mem_representatives (sq_nonneg R) z).mp hz
   have hn0 := natNorm_ne_zero hz0
-  have hn : z.norm.natAbs ≤ ⌊R ^ 2⌋₊ := (Nat.le_floor_iff (sq_nonneg R)).mpr hnR
+  have hn : z.norm.natAbs ≤ ⌊R ^ 2⌋₊ := (𝔓 (sq_nonneg R)).mpr hnR
   intro p hp
   obtain ⟨hpS, hp4⟩ := mem_filter.mp hp
-  have hprime := Nat.prime_of_mem_primeFactors hpS
-  have hpdiv := Nat.dvd_of_mem_primeFactors hpS
-  have hpn := Nat.le_of_dvd (Nat.pos_of_ne_zero hn0) hpdiv
+  have hprime := 𝓆 hpS
+  have hpdiv := 𝔛 hpS
+  have hpn := 𝔢 (𝓦 hn0) hpdiv
   exact mem_filter.mpr ⟨mem_range.mpr (by omega), hprime, hp4⟩
 
 lemma omega_eq_small_normPrimes (R : ℝ) {z : GaussianInt} (hz : z ≠ 0) :
@@ -4940,7 +4917,7 @@ lemma omega_eq_small_normPrimes (R : ℝ) {z : GaussianInt} (hz : z ≠ 0) :
   unfold splitOmega
   congr 1
   ext p
-  simp only [smallPrimes, normPrimes, mem_filter, mem_range, Nat.lt_succ_iff,
+  simp only [smallPrimes, normPrimes, mem_filter, mem_range, 𝕚,
     Nat.mem_primeFactors]
   tauto
 
@@ -4956,7 +4933,7 @@ lemma normPrimes_card_bounds {R : ℝ} (hR : 1 < R)
     simpa only [not_le] using
       (card_filter_add_card_filter_not (s := normPrimes z) (fun p => p ≤ cutoff R))
   have hlarge : ((normPrimes z).filter (fun p => cutoff R < p)).card ≤ 40 := by
-    simpa only [normPrimes, Finset.filter_filter] using
+    simpa only [normPrimes, 𝔭] using
       RepresentationLog.large_splitPrimeFactors_card_le R hR z.norm.natAbs (cutoff R)
         (natNorm_ne_zero hz0) hnR hM
   omega
@@ -4966,27 +4943,21 @@ is dominated by the actual full excess statistic on the same population. -/
 theorem logarithm_pointwise_error {R : ℝ} (hR : 1 < R)
     (hM : R ^ (1 / 20 : ℝ) ≤ (cutoff R : ℝ)) {z : GaussianInt}
     (hz : z ∈ GaussianMass.representatives (R ^ 2)) :
-    |Real.log ((normCircle z.norm.natAbs).card : ℝ) -
-      Real.log 2 * (splitOmega (smallPrimes R) z : ℝ)| ≤
-        Real.log 4 + 40 * Real.log 2 +
-          Real.log 2 * (GaussianExcess.excess (allPrimes R) z : ℝ) := by
+    |𝒜 ((normCircle z.norm.natAbs).card : ℝ) - 𝒜 2 * (splitOmega (smallPrimes R) z : ℝ)| ≤ 𝒜 4 + 40 * 𝒜 2 + 𝒜 2 * (GaussianExcess.excess (allPrimes R) z : ℝ) := by
   have hz0 := ((GaussianMass.mem_representatives (sq_nonneg R) z).mp hz).1
   have hcounts := normPrimes_card_bounds hR hM hz
   have hlog := RepresentationLog.normCircle_log_bounds_natNorm z hz0
-  change Real.log 4 + Real.log 2 * ((normPrimes z).card : ℝ) ≤
-      Real.log ((normCircle z.norm.natAbs).card : ℝ) ∧
-    Real.log ((normCircle z.norm.natAbs).card : ℝ) ≤
-      Real.log 4 + Real.log 2 *
+  change 𝒜 4 + 𝒜 2 * ((normPrimes z).card : ℝ) ≤ 𝒜 ((normCircle z.norm.natAbs).card : ℝ) ∧
+    𝒜 ((normCircle z.norm.natAbs).card : ℝ) ≤ 𝒜 4 + 𝒜 2 *
         (((normPrimes z).card : ℝ) +
           ((∑ p ∈ normPrimes z, (z.norm.natAbs.factorization p - 1) : ℕ) : ℝ)) at hlog
   have hexcess : (∑ p ∈ normPrimes z, (z.norm.natAbs.factorization p - 1)) ≤
       GaussianExcess.excess (allPrimes R) z := by
     exact sum_le_sum_of_subset_of_nonneg (normPrimes_subset_all hz)
-      (fun _ _ _ => Nat.zero_le _)
-  have hlogTwo : 0 ≤ Real.log 2 := (Real.log_pos (by norm_num : (1 : ℝ) < 2)).le
-  have h4 : 0 ≤ Real.log 4 := Real.log_nonneg (by norm_num)
-  have hlo : Real.log 2 * (splitOmega (smallPrimes R) z : ℝ) ≤
-      Real.log ((normCircle z.norm.natAbs).card : ℝ) := by
+      (fun _ _ _ => 𝓬 _)
+  have hlogTwo : 0 ≤ 𝒜 2 := (𝒡 (by norm_num : (1 : ℝ) < 2)).le
+  have h4 : 0 ≤ 𝒜 4 := 𝒰 (by norm_num)
+  have hlo : 𝒜 2 * (splitOmega (smallPrimes R) z : ℝ) ≤ 𝒜 ((normCircle z.norm.natAbs).card : ℝ) := by
     have hc : (splitOmega (smallPrimes R) z : ℝ) ≤ (normPrimes z).card := by
       exact_mod_cast hcounts.1
     have hh := mul_le_mul_of_nonneg_left hc hlogTwo
@@ -4996,8 +4967,7 @@ theorem logarithm_pointwise_error {R : ℝ} (hR : 1 < R)
         (splitOmega (smallPrimes R) z : ℝ) + 40 +
           (GaussianExcess.excess (allPrimes R) z : ℝ) := by
     exact_mod_cast Nat.add_le_add hcounts.2 hexcess
-  have hupper : Real.log ((normCircle z.norm.natAbs).card : ℝ) ≤
-      Real.log 4 + Real.log 2 * ((splitOmega (smallPrimes R) z : ℝ) + 40 +
+  have hupper : 𝒜 ((normCircle z.norm.natAbs).card : ℝ) ≤ 𝒜 4 + 𝒜 2 * ((splitOmega (smallPrimes R) z : ℝ) + 40 +
         (GaussianExcess.excess (allPrimes R) z : ℝ)) := by
     have hh := mul_le_mul_of_nonneg_left hsum hlogTwo
     linarith [hlog.2]
@@ -5027,32 +4997,31 @@ theorem excess_exceptional_card_upper (T : Finset ℕ)
 /-- Strict failure of the logarithmic normal-order window. -/
 def logarithmBad (R ε : ℝ) : Finset GaussianInt :=
   (GaussianMass.representatives (R ^ 2)).filter (fun z =>
-    ε * Real.log (Real.log R) <
-      |Real.log ((normCircle z.norm.natAbs).card : ℝ) -
-        Real.log 2 * Real.log (Real.log R)|)
+    ε * 𝒜 (𝒜 R) <
+      |𝒜 ((normCircle z.norm.natAbs).card : ℝ) - 𝒜 2 * 𝒜 (𝒜 R)|)
 
 /-- The two genuine exceptional populations used in the final comparison. -/
 def exceptional (R k : ℝ) : Finset GaussianInt :=
   ((GaussianMass.representatives (R ^ 2)).filter (fun z =>
-    k * Real.log (Real.log R) ≤ |(splitOmega (smallPrimes R) z : ℝ) -
+    k * 𝒜 (𝒜 R) ≤ |(splitOmega (smallPrimes R) z : ℝ) -
       center (smallPrimes R)|)) ∪
   ((GaussianMass.representatives (R ^ 2)).filter (fun z =>
-    k * Real.log (Real.log R) ≤ (GaussianExcess.excess (allPrimes R) z : ℝ)))
+    k * 𝒜 (𝒜 R) ≤ (GaussianExcess.excess (allPrimes R) z : ℝ)))
 
 /-- This explicit upper bound tends to zero using the already proved
 density-center and lattice-boundary limits. -/
 def errorBound (R k : ℝ) : ℝ :=
   (Real.pi / k ^ 2) *
-      (center (smallPrimes R) / Real.log (Real.log R)) *
-      (Real.log (Real.log R))⁻¹ +
+      (center (smallPrimes R) / 𝒜 (𝒜 R)) *
+      (𝒜 (𝒜 R))⁻¹ +
     ((64 * Real.pi + 4) / k ^ 2) *
       (((R + 1) * ((smallPrimes R).card : ℝ) ^ 2) / R ^ 2) *
-      ((Real.log (Real.log R))⁻¹) ^ 2 +
-    ((108 * Real.pi) / k) * (Real.log (Real.log R))⁻¹
+      ((𝒜 (𝒜 R))⁻¹) ^ 2 +
+    ((108 * Real.pi) / k) * (𝒜 (𝒜 R))⁻¹
 
 lemma tendsto_errorBound (k : ℝ) :
     Tendsto (fun R : ℝ => errorBound R k) atTop (𝓝 0) := by
-  have hinv : Tendsto (fun R : ℝ => (Real.log (Real.log R))⁻¹) atTop (𝓝 0) :=
+  have hinv : Tendsto (fun R : ℝ => (𝒜 (𝒜 R))⁻¹) atTop (𝓝 0) :=
     tendsto_inv_atTop_zero.comp GaussianCutoff.tendsto_loglog
   have h1 := (GaussianCutoff.tendsto_center_div_loglog.mul hinv).const_mul
     (Real.pi / k ^ 2)
@@ -5063,27 +5032,27 @@ lemma tendsto_errorBound (k : ℝ) :
     zero_add] using (h1.add h2).add h3
 
 lemma exceptional_card_bound {R k : ℝ} (hR : 0 < R) (hk : 0 < k)
-    (hlog : 0 < Real.log (Real.log R)) :
+    (hlog : 0 < 𝒜 (𝒜 R)) :
     ((exceptional R k).card : ℝ) / R ^ 2 ≤ errorBound R k := by
-  have ha : 0 < k * Real.log (Real.log R) := mul_pos hk hlog
+  have ha : 0 < k * 𝒜 (𝒜 R) := mul_pos hk hlog
   have hT : ∀ p ∈ smallPrimes R, p.Prime ∧ p % 4 = 1 :=
     fun p hp => (mem_smallPrimes hp).2
   have hw := exceptional_card_upper (smallPrimes R) hT hR.le ha
   have he := excess_exceptional_card_upper (allPrimes R) (allPrimes_spec R) hR.le ha
   have hu : ((exceptional R k).card : ℝ) ≤
       (((GaussianMass.representatives (R ^ 2)).filter (fun z =>
-        k * Real.log (Real.log R) ≤ |(splitOmega (smallPrimes R) z : ℝ) -
+        k * 𝒜 (𝒜 R) ≤ |(splitOmega (smallPrimes R) z : ℝ) -
           center (smallPrimes R)|)).card : ℝ) +
       (((GaussianMass.representatives (R ^ 2)).filter (fun z =>
-        k * Real.log (Real.log R) ≤ (GaussianExcess.excess (allPrimes R) z : ℝ))).card : ℝ) := by
+        k * 𝒜 (𝒜 R) ≤ (GaussianExcess.excess (allPrimes R) z : ℝ))).card : ℝ) := by
     unfold exceptional
     exact_mod_cast card_union_le _ _
   have hh := div_le_div_of_nonneg_right (hu.trans (add_le_add hw he)) (sq_nonneg R)
   have heq :
       ((Real.pi * R ^ 2 * center (smallPrimes R) +
           (64 * Real.pi + 4) * (R + 1) * ((smallPrimes R).card : ℝ) ^ 2) /
-          (k * Real.log (Real.log R)) ^ 2 +
-        (108 * Real.pi) * R ^ 2 / (k * Real.log (Real.log R))) / R ^ 2 =
+          (k * 𝒜 (𝒜 R)) ^ 2 +
+        (108 * Real.pi) * R ^ 2 / (k * 𝒜 (𝒜 R))) / R ^ 2 =
         errorBound R k := by
     unfold errorBound
     field_simp [ne_of_gt hR, ne_of_gt hk, ne_of_gt hlog]
@@ -5091,87 +5060,78 @@ lemma exceptional_card_bound {R k : ℝ} (hR : 0 < R) (hk : 0 < k)
 
 lemma logarithmBad_subset_exceptional {R ε k : ℝ} (hR : 1 < R)
     (hM : R ^ (1 / 20 : ℝ) ≤ (cutoff R : ℝ))
-    (hbudget : Real.log 4 + 40 * Real.log 2 +
-      Real.log 2 * |center (smallPrimes R) - Real.log (Real.log R)| +
-      2 * Real.log 2 * k * Real.log (Real.log R) ≤ ε * Real.log (Real.log R)) :
+    (hbudget : 𝒜 4 + 40 * 𝒜 2 + 𝒜 2 * |center (smallPrimes R) - 𝒜 (𝒜 R)| +
+      2 * 𝒜 2 * k * 𝒜 (𝒜 R) ≤ ε * 𝒜 (𝒜 R)) :
     logarithmBad R ε ⊆ exceptional R k := by
   intro z hz
   have hzP := (mem_filter.mp hz).1
   have hzbad := (mem_filter.mp hz).2
   by_contra hzex
   have hw : |(splitOmega (smallPrimes R) z : ℝ) - center (smallPrimes R)| <
-      k * Real.log (Real.log R) := by
+      k * 𝒜 (𝒜 R) := by
     apply lt_of_not_ge
     intro hw
     exact hzex (mem_union_left _ (mem_filter.mpr ⟨hzP, hw⟩))
   have he : (GaussianExcess.excess (allPrimes R) z : ℝ) <
-      k * Real.log (Real.log R) := by
+      k * 𝒜 (𝒜 R) := by
     apply lt_of_not_ge
     intro he
     exact hzex (mem_union_right _ (mem_filter.mpr ⟨hzP, he⟩))
   have hp := logarithm_pointwise_error hR hM hzP
-  have hlogTwo : 0 ≤ Real.log 2 := (Real.log_pos (by norm_num : (1 : ℝ) < 2)).le
+  have hlogTwo : 0 ≤ 𝒜 2 := (𝒡 (by norm_num : (1 : ℝ) < 2)).le
   have ht := abs_sub_le
-    (Real.log ((normCircle z.norm.natAbs).card : ℝ))
-    (Real.log 2 * (splitOmega (smallPrimes R) z : ℝ))
-    (Real.log 2 * Real.log (Real.log R))
+    (𝒜 ((normCircle z.norm.natAbs).card : ℝ))
+    (𝒜 2 * (splitOmega (smallPrimes R) z : ℝ))
+    (𝒜 2 * 𝒜 (𝒜 R))
   have ht' := abs_sub_le (splitOmega (smallPrimes R) z : ℝ)
-    (center (smallPrimes R)) (Real.log (Real.log R))
+    (center (smallPrimes R)) (𝒜 (𝒜 R))
   have hm := mul_le_mul_of_nonneg_left ht' hlogTwo
   have hw' := mul_le_mul_of_nonneg_left hw.le hlogTwo
   have he' := mul_le_mul_of_nonneg_left he.le hlogTwo
-  have habs : |Real.log 2 * (splitOmega (smallPrimes R) z : ℝ) -
-      Real.log 2 * Real.log (Real.log R)| =
-        Real.log 2 * |(splitOmega (smallPrimes R) z : ℝ) - Real.log (Real.log R)| := by
+  have habs : |𝒜 2 * (splitOmega (smallPrimes R) z : ℝ) - 𝒜 2 * 𝒜 (𝒜 R)| = 𝒜 2 * |(splitOmega (smallPrimes R) z : ℝ) - 𝒜 (𝒜 R)| := by
     rw [← mul_sub, abs_mul, abs_of_nonneg hlogTwo]
   nlinarith
 
 lemma tendsto_deterministic_error :
     Tendsto (fun R : ℝ =>
-      (Real.log 4 + 40 * Real.log 2) / Real.log (Real.log R) +
-        Real.log 2 * |center (smallPrimes R) / Real.log (Real.log R) - 1|)
+      (𝒜 4 + 40 * 𝒜 2) / 𝒜 (𝒜 R) + 𝒜 2 * |center (smallPrimes R) / 𝒜 (𝒜 R) - 1|)
       atTop (𝓝 0) := by
-  have h1 := GaussianCutoff.tendsto_const_div_loglog (Real.log 4 + 40 * Real.log 2)
+  have h1 := GaussianCutoff.tendsto_const_div_loglog (𝒜 4 + 40 * 𝒜 2)
   have h2 := (GaussianCutoff.tendsto_center_div_loglog.sub
     (tendsto_const_nhds (x := (1 : ℝ)))).abs
   simpa only [sub_self, abs_zero, mul_zero, add_zero] using
-    h1.add (h2.const_mul (Real.log 2))
+    h1.add (h2.const_mul (𝒜 2))
 
 /-- Outside o(R²) actual nonzero vectors, the logarithm of the norm-circle
 cardinality is `(log 2 + o(1))*log(log R)`. -/
 theorem tendsto_logarithmBad_card {ε : ℝ} (hε : 0 < ε) :
     Tendsto (fun R : ℝ => ((logarithmBad R ε).card : ℝ) / R ^ 2)
       atTop (𝓝 0) := by
-  have hlogTwo : 0 < Real.log 2 := Real.log_pos (by norm_num)
-  let k := ε / (4 * Real.log 2)
+  have hlogTwo : 0 < 𝒜 2 := 𝒡 (by norm_num)
+  let k := ε / (4 * 𝒜 2)
   have hk : 0 < k := by dsimp [k]; positivity
   have hsmall := tendsto_deterministic_error.eventually
     (gt_mem_nhds (show (0 : ℝ) < ε / 2 by positivity))
   apply tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds (tendsto_errorBound k)
-  · exact Eventually.of_forall fun R => div_nonneg (Nat.cast_nonneg _) (sq_nonneg R)
+  · exact Eventually.of_forall fun R => div_nonneg (𝒥 _) (sq_nonneg R)
   · filter_upwards [hsmall, eventually_cutoff_bounds, eventually_gt_atTop (1 : ℝ),
       GaussianCutoff.tendsto_loglog.eventually (eventually_gt_atTop 0)] with
       R hsmall hM hR hlog
     have hscale :
-        ((Real.log 4 + 40 * Real.log 2) / Real.log (Real.log R) +
-          Real.log 2 * |center (smallPrimes R) / Real.log (Real.log R) - 1|) *
-            Real.log (Real.log R) =
-        Real.log 4 + 40 * Real.log 2 +
-          Real.log 2 * |center (smallPrimes R) - Real.log (Real.log R)| := by
-      have heq : center (smallPrimes R) / Real.log (Real.log R) - 1 =
-          (center (smallPrimes R) - Real.log (Real.log R)) / Real.log (Real.log R) := by
+        ((𝒜 4 + 40 * 𝒜 2) / 𝒜 (𝒜 R) + 𝒜 2 * |center (smallPrimes R) / 𝒜 (𝒜 R) - 1|) * 𝒜 (𝒜 R) = 𝒜 4 + 40 * 𝒜 2 + 𝒜 2 * |center (smallPrimes R) - 𝒜 (𝒜 R)| := by
+      have heq : center (smallPrimes R) / 𝒜 (𝒜 R) - 1 =
+          (center (smallPrimes R) - 𝒜 (𝒜 R)) / 𝒜 (𝒜 R) := by
         field_simp
       rw [heq, abs_div, abs_of_pos hlog]
       field_simp
     have hdet := mul_le_mul_of_nonneg_right hsmall.le hlog.le
     rw [hscale] at hdet
-    have hkEq : 2 * Real.log 2 * k = ε / 2 := by
+    have hkEq : 2 * 𝒜 2 * k = ε / 2 := by
       dsimp [k]
       field_simp
       ring
-    have hbudget : Real.log 4 + 40 * Real.log 2 +
-        Real.log 2 * |center (smallPrimes R) - Real.log (Real.log R)| +
-        2 * Real.log 2 * k * Real.log (Real.log R) ≤ ε * Real.log (Real.log R) := by
+    have hbudget : 𝒜 4 + 40 * 𝒜 2 + 𝒜 2 * |center (smallPrimes R) - 𝒜 (𝒜 R)| +
+        2 * 𝒜 2 * k * 𝒜 (𝒜 R) ≤ ε * 𝒜 (𝒜 R) := by
       rw [hkEq]
       nlinarith
     have hsub := logarithmBad_subset_exceptional hR hM.1 hbudget
@@ -5183,8 +5143,8 @@ theorem tendsto_logarithmBad_card {ε : ℝ} (hε : 0 < ε) :
 /-- Failure of the exact power window in the point-weighted statement. -/
 def normalBad (R ε : ℝ) : Finset GaussianInt :=
   (GaussianMass.representatives (R ^ 2)).filter (fun z =>
-    ((normCircle z.norm.natAbs).card : ℝ) < (Real.log R) ^ (Real.log 2 - ε) ∨
-      (Real.log R) ^ (Real.log 2 + ε) < ((normCircle z.norm.natAbs).card : ℝ))
+    ((normCircle z.norm.natAbs).card : ℝ) < (𝒜 R) ^ (𝒜 2 - ε) ∨
+      (𝒜 R) ^ (𝒜 2 + ε) < ((normCircle z.norm.natAbs).card : ℝ))
 
 lemma normalBad_subset_logarithmBad {R ε : ℝ} (hR : 1 < R) :
     normalBad R ε ⊆ logarithmBad R ε := by
@@ -5194,17 +5154,17 @@ lemma normalBad_subset_logarithmBad {R ε : ℝ} (hR : 1 < R) :
   have hc : (0 : ℝ) < (normCircle z.norm.natAbs).card := by
     exact_mod_cast card_pos.mpr
       (show (normCircle z.norm.natAbs).Nonempty from ⟨z, self_mem_normCircle z⟩)
-  have hlogR : 0 < Real.log R := Real.log_pos hR
+  have hlogR : 0 < 𝒜 R := 𝒡 hR
   have habs1 := le_abs_self
-    (Real.log ((normCircle z.norm.natAbs).card : ℝ) - Real.log 2 * Real.log (Real.log R))
+    (𝒜 ((normCircle z.norm.natAbs).card : ℝ) - 𝒜 2 * 𝒜 (𝒜 R))
   have habs2 := neg_le_abs
-    (Real.log ((normCircle z.norm.natAbs).card : ℝ) - Real.log 2 * Real.log (Real.log R))
+    (𝒜 ((normCircle z.norm.natAbs).card : ℝ) - 𝒜 2 * 𝒜 (𝒜 R))
   rcases hzbad with hlo | hhi
-  · have hl := (Real.log_lt_log_iff hc (Real.rpow_pos_of_pos hlogR _)).mpr hlo
-    rw [Real.log_rpow hlogR] at hl
+  · have hl := (𝔿 hc (𝒦 hlogR _)).mpr hlo
+    rw [𝓠 hlogR] at hl
     nlinarith
-  · have hh := (Real.log_lt_log_iff (Real.rpow_pos_of_pos hlogR _) hc).mpr hhi
-    rw [Real.log_rpow hlogR] at hh
+  · have hh := (𝔿 (𝒦 hlogR _) hc).mpr hhi
+    rw [𝓠 hlogR] at hh
     nlinarith
 
 /-- Point-weighted normal order, at every real radius, with the genuine
@@ -5214,7 +5174,7 @@ theorem tendsto_normalBad_card {ε : ℝ} (hε : 0 < ε) :
       atTop (𝓝 0) := by
   apply tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds
     (tendsto_logarithmBad_card hε)
-  · exact Eventually.of_forall fun R => div_nonneg (Nat.cast_nonneg _) (sq_nonneg R)
+  · exact Eventually.of_forall fun R => div_nonneg (𝒥 _) (sq_nonneg R)
   · filter_upwards [eventually_gt_atTop (1 : ℝ)] with R hR
     have hc : ((normalBad R ε).card : ℝ) ≤ (logarithmBad R ε).card := by
       exact_mod_cast card_le_card (normalBad_subset_logarithmBad (ε := ε) hR)
@@ -5245,13 +5205,13 @@ def normPalette {q : ℕ} (a : GaussianResidues.Residue q) (R : ℝ) : Finset �
 
 /-- Every class of the quotient, including the zero class. -/
 def allResidues (q : ℕ) (hq : 0 < q) : Finset (GaussianResidues.Residue q) :=
-  @Finset.univ _ (@Fintype.ofFinite _ (GaussianResidues.finite_residue q hq))
+  @𝒷 _ (@𝒹 _ (GaussianResidues.finite_residue q hq))
 
 lemma mem_allResidues (q : ℕ) (hq : 0 < q) (a : GaussianResidues.Residue q) :
     a ∈ allResidues q hq := by
   letI : Fintype (GaussianResidues.Residue q) :=
-    @Fintype.ofFinite _ (GaussianResidues.finite_residue q hq)
-  exact Finset.mem_univ a
+    @𝒹 _ (GaussianResidues.finite_residue q hq)
+  exact 𝓅 a
 
 def aggregate (q : ℕ) (hq : 0 < q) (R : ℝ) : ℝ :=
   ∑ a ∈ allResidues q hq, ((normPalette a R).card : ℝ)
@@ -5263,7 +5223,7 @@ lemma mem_norms_bounds {R : ℝ} {n : ℕ} (hn : n ∈ norms R) :
     0 < n ∧ (n : ℝ) ≤ R ^ 2 := by
   obtain ⟨z, hz, rfl⟩ := mem_image.mp hn
   obtain ⟨hz0, hzR⟩ := (GaussianMass.mem_representatives (sq_nonneg R) z).mp hz
-  exact ⟨Nat.pos_of_ne_zero (GaussianNormalOrder.natNorm_ne_zero hz0), hzR⟩
+  exact ⟨𝓦 (GaussianNormalOrder.natNorm_ne_zero hz0), hzR⟩
 
 /-- A positive norm below the cutoff has its entire circle in the population. -/
 theorem population_norm_fiber {R : ℝ} {n : ℕ} (hn : 0 < n)
@@ -5307,14 +5267,14 @@ lemma normPalette_eq_filter {q : ℕ} (a : GaussianResidues.Residue q) (R : ℝ)
 theorem aggregate_eq_sum_circleResidues (q : ℕ) (hq : 0 < q) (R : ℝ) :
     aggregate q hq R = ∑ n ∈ norms R, ((circleResidues q n).card : ℝ) := by
   unfold aggregate
-  simp only [normPalette_eq_filter, card_eq_sum_ones, Nat.cast_sum, Nat.cast_one,
+  simp only [normPalette_eq_filter, card_eq_sum_ones, 𝔲, 𝓵,
     sum_filter]
   rw [sum_comm]
   apply sum_congr rfl
   intro n hn
   have hsub : circleResidues q n ⊆ allResidues q hq :=
     fun a _ => mem_allResidues q hq a
-  simp only [Nat.cast_ite, Nat.cast_one, Nat.cast_zero]
+  simp only [Nat.cast_ite, 𝓵, 𝕦]
   rw [← sum_filter]
   have heq : (allResidues q hq).filter (fun a => a ∈ circleResidues q n) =
       circleResidues q n := by
@@ -5337,14 +5297,14 @@ theorem circleResidues_card_le (P : Finset ℕ)
       rw [← hza, GaussianResidues.norm_residue,
         (mem_normCircle_iff_norm n z).mp hz]
       simp⟩
-  have hf : Function.Injective f := by
+  have hf : 𝒝 f := by
     intro a b hab
     have hab' : a.1 = b.1 := congrArg
       (fun x : {a : GaussianResidues.Residue q //
         GaussianResidues.norm q a = (n : ZMod q)} => x.1) hab
     exact Subtype.ext hab'
-  have hh := Nat.card_le_card_of_injective f hf
-  rw [Nat.card_eq_finsetCard] at hh
+  have hh := 𝒬 f hf
+  rw [𝔵] at hh
   exact hh.trans (GaussianResidues.card_norm_fiber_four_primes P hprime hfour _)
 
 lemma sum_circle_card (R : ℝ) :
@@ -5352,7 +5312,7 @@ lemma sum_circle_card (R : ℝ) :
   have h := card_eq_sum_card_image (fun z : GaussianInt => z.norm.natAbs) (population R)
   change (population R).card = ∑ n ∈ norms R,
     ((population R).filter (fun z => z.norm.natAbs = n)).card at h
-  rw [sum_congr rfl (fun n hn => congrArg Finset.card
+  rw [sum_congr rfl (fun n hn => congrArg ď
     (population_norm_fiber_of_mem hn))] at h
   exact_mod_cast h.symm
 
@@ -5361,12 +5321,12 @@ actual bad vectors, with no factor depending on the modulus. -/
 theorem aggregate_le (P : Finset ℕ) (hprime : ∀ p ∈ P, p.Prime)
     (hfour : P.card ≤ 4) {R ε : ℝ} (hR : 1 < R) :
     aggregate (∏ p ∈ P, p) (prod_pos (fun p hp => (hprime p hp).pos)) R ≤
-      (16 * ((∏ p ∈ P, p : ℕ) : ℝ) / (Real.log R) ^ (Real.log 2 - ε)) *
+      (16 * ((∏ p ∈ P, p : ℕ) : ℝ) / (𝒜 R) ^ (𝒜 2 - ε)) *
         (population R).card + (GaussianNormalOrder.normalBad R ε).card := by
   let q := ∏ p ∈ P, p
-  let T := (Real.log R) ^ (Real.log 2 - ε)
+  let T := (𝒜 R) ^ (𝒜 2 - ε)
   let B := GaussianNormalOrder.normalBad R ε
-  have hT : 0 < T := Real.rpow_pos_of_pos (Real.log_pos hR) _
+  have hT : 0 < T := 𝒦 (𝒡 hR) _
   have hK : 0 ≤ (16 * (q : ℝ) / T) := by positivity
   have hB : B ⊆ population R := filter_subset _ _
   have hBsum : ∑ n ∈ norms R,
@@ -5388,7 +5348,7 @@ theorem aggregate_le (P : Finset ℕ) (hprime : ∀ p ∈ P, p.Prime)
         have hcancel : (16 * (q : ℝ) / T) * T = 16 * (q : ℝ) :=
           div_mul_cancel₀ _ hT.ne'
         rw [hcancel] at hscale
-        exact (hc.trans hscale).trans (le_add_of_nonneg_right (Nat.cast_nonneg _))
+        exact (hc.trans hscale).trans (le_add_of_nonneg_right (𝒥 _))
       · have hbad : ((normCircle n).card : ℝ) < T := lt_of_not_ge hgood
         have hf : B.filter (fun z => z.norm.natAbs = n) = normCircle n := by
           change (GaussianNormalOrder.normalBad R ε).filter
@@ -5408,7 +5368,7 @@ theorem aggregate_le (P : Finset ℕ) (hprime : ∀ p ∈ P, p.Prime)
         rw [hf]
         have hc : ((circleResidues q n).card : ℝ) ≤ (normCircle n).card := by
           exact_mod_cast card_image_le (f := GaussianNorm.residue q) (s := normCircle n)
-        exact hc.trans (le_add_of_nonneg_left (mul_nonneg hK (Nat.cast_nonneg _)))
+        exact hc.trans (le_add_of_nonneg_left (mul_nonneg hK (𝒥 _)))
     _ = (16 * (q : ℝ) / T) * (population R).card + B.card := by
       rw [sum_add_distrib, ← mul_sum, sum_circle_card, hBsum]
 
@@ -5425,7 +5385,7 @@ theorem tendsto_population_card :
   all_goals
     filter_upwards [eventually_gt_atTop (0 : ℝ)] with R hR
     have hc := GaussianMass.classBall_card_error (sq_nonneg R)
-    rw [Real.sqrt_sq hR.le] at hc
+    rw [𝔉 hR.le] at hc
     have hp : ((population R).card : ℝ) =
         4 * ((GaussianMass.classBall (R ^ 2)).card : ℝ) := by
       exact_mod_cast GaussianMass.representatives_card (sq_nonneg R)
@@ -5445,57 +5405,57 @@ theorem tendsto_population_card :
 
 /-- Explicit radius-only error; no modulus appears in the exceptional term. -/
 def error (c R : ℝ) : ℝ :=
-  16 * (Real.log R) ^ (-((Real.log 2 - c) / 2)) *
+  16 * (𝒜 R) ^ (-((𝒜 2 - c) / 2)) *
       (((population R).card : ℝ) / R ^ 2) +
-    ((GaussianNormalOrder.normalBad R ((Real.log 2 - c) / 2)).card : ℝ) / R ^ 2
+    ((GaussianNormalOrder.normalBad R ((𝒜 2 - c) / 2)).card : ℝ) / R ^ 2
 
-theorem tendsto_error {c : ℝ} (hc : c < Real.log 2) :
+theorem tendsto_error {c : ℝ} (hc : c < 𝒜 2) :
     Tendsto (error c) atTop (𝓝 0) := by
   unfold error
-  have hε : 0 < (Real.log 2 - c) / 2 := by linarith
-  have hp := (tendsto_rpow_neg_atTop hε).comp Real.tendsto_log_atTop
+  have hε : 0 < (𝒜 2 - c) / 2 := by linarith
+  have hp := (tendsto_rpow_neg_atTop hε).comp 𝒣
   have h := ((hp.const_mul 16).mul tendsto_population_card).add
     (GaussianNormalOrder.tendsto_normalBad_card hε)
-  simpa only [Function.comp_def, mul_zero, zero_mul, zero_add] using h
+  simpa only [𝒾, mul_zero, zero_mul, zero_add] using h
 
 /-- Uniform low-denominator transition. Inertness is unnecessary: the bound
 holds for every product of at most four distinct primes, hence for inert ones. -/
-theorem aggregate_div_sq_le_error {c R : ℝ} (hc : c < Real.log 2) (hR : 1 < R)
+theorem aggregate_div_sq_le_error {c R : ℝ} (hc : c < 𝒜 2) (hR : 1 < R)
     (P : Finset ℕ) (hprime : ∀ p ∈ P, p.Prime) (hfour : P.card ≤ 4)
-    (hq : ((∏ p ∈ P, p : ℕ) : ℝ) ≤ (Real.log R) ^ c) :
+    (hq : ((∏ p ∈ P, p : ℕ) : ℝ) ≤ (𝒜 R) ^ c) :
     aggregate (∏ p ∈ P, p) (prod_pos (fun p hp => (hprime p hp).pos)) R / R ^ 2 ≤
       error c R := by
-  let ε := (Real.log 2 - c) / 2
-  have hlog : 0 < Real.log R := Real.log_pos hR
-  have hT : 0 < (Real.log R) ^ (Real.log 2 - ε) := Real.rpow_pos_of_pos hlog _
+  let ε := (𝒜 2 - c) / 2
+  have hlog : 0 < 𝒜 R := 𝒡 hR
+  have hT : 0 < (𝒜 R) ^ (𝒜 2 - ε) := 𝒦 hlog _
   have hratio : (16 * ((∏ p ∈ P, p : ℕ) : ℝ)) /
-      (Real.log R) ^ (Real.log 2 - ε) ≤ 16 * (Real.log R) ^ (-ε) := by
+      (𝒜 R) ^ (𝒜 2 - ε) ≤ 16 * (𝒜 R) ^ (-ε) := by
     calc
-      _ ≤ (16 * (Real.log R) ^ c) / (Real.log R) ^ (Real.log 2 - ε) :=
+      _ ≤ (16 * (𝒜 R) ^ c) / (𝒜 R) ^ (𝒜 2 - ε) :=
         div_le_div_of_nonneg_right (mul_le_mul_of_nonneg_left hq (by norm_num)) hT.le
       _ = _ := by
-        rw [mul_div_assoc, ← Real.rpow_sub hlog]
+        rw [mul_div_assoc, ← 𝓿 hlog]
         congr 2
         dsimp [ε]
         ring
   have h := div_le_div_of_nonneg_right
     (aggregate_le P hprime hfour (ε := ε) hR) (sq_nonneg R)
   have hm := mul_le_mul_of_nonneg_right hratio
-    (div_nonneg (Nat.cast_nonneg (population R).card) (sq_nonneg R))
+    (div_nonneg (𝒥 (population R).card) (sq_nonneg R))
   rw [add_div, mul_div_assoc] at h
   apply h.trans
   change (16 * ((∏ p ∈ P, p : ℕ) : ℝ) /
-      (Real.log R) ^ (Real.log 2 - ε)) *
+      (𝒜 R) ^ (𝒜 2 - ε)) *
       (((population R).card : ℝ) / R ^ 2) +
       ((GaussianNormalOrder.normalBad R ε).card : ℝ) / R ^ 2 ≤
-    16 * (Real.log R) ^ (-ε) * (((population R).card : ℝ) / R ^ 2) +
+    16 * (𝒜 R) ^ (-ε) * (((population R).card : ℝ) / R ^ 2) +
       ((GaussianNormalOrder.normalBad R ε).card : ℝ) / R ^ 2
   linarith only [hm]
 
-theorem eventually_uniform_low {c : ℝ} (hc : c < Real.log 2) :
+theorem eventually_uniform_low {c : ℝ} (hc : c < 𝒜 2) :
     ∀ᶠ R : ℝ in atTop, ∀ P : Finset ℕ,
       ∀ hprime : ∀ p ∈ P, p.Prime, P.card ≤ 4 →
-      ((∏ p ∈ P, p : ℕ) : ℝ) ≤ (Real.log R) ^ c →
+      ((∏ p ∈ P, p : ℕ) : ℝ) ≤ (𝒜 R) ^ c →
       aggregate (∏ p ∈ P, p) (prod_pos (fun p hp => (hprime p hp).pos)) R / R ^ 2 ≤
         error c R := by
   filter_upwards [eventually_gt_atTop (1 : ℝ)] with R hR
@@ -5578,7 +5538,7 @@ theorem unit_values (u : GaussianIntˣ) :
       (u : GaussianInt) = ⟨0, 1⟩ ∨ (u : GaussianInt) = ⟨0, -1⟩ := by
   have h := (mem_normCircle_one_iff (u : GaussianInt)).mpr u.isUnit
   rw [normCircle_one] at h
-  simpa only [Finset.mem_insert, Finset.mem_singleton] using h
+  simpa only [𝔂, 𝓛] using h
 
 /-- The exact transverse coefficients, with no unit or rational factor dropped. -/
 theorem transverse_differences (v : GaussianInt) :
@@ -5601,7 +5561,7 @@ private theorem odd_dvd_two_mul_iff {q a : ℤ} (hq : Odd q) :
 
 private theorem rational_dvd_iff (q : ℕ) (v : GaussianInt) :
     (q : GaussianInt) ∣ v ↔ (q : ℤ) ∣ v.re ∧ (q : ℤ) ∣ v.im := by
-  simpa only [Int.cast_natCast] using Zsqrtd.intCast_dvd (q : ℤ) v
+  simpa only [𝒱] using Zsqrtd.intCast_dvd (q : ℤ) v
 
 /-- For odd rational moduli, the four congruences are equivalences. The axis
 cases cancel precisely the factor two; the diagonal cases have coefficient one. -/
@@ -5705,7 +5665,7 @@ lemma mem_primeClassesY {Y : ℝ} (hY : 0 ≤ Y) (a : Associates GaussianInt) :
 
 lemma classNorm_natCast (n : ℕ) :
     classNorm (Associates.mk (n : GaussianInt)) = n ^ 2 := by
-  simp [classNorm_mk, Zsqrtd.norm_natCast, pow_two, Int.natAbs_mul]
+  simp [classNorm_mk, Zsqrtd.norm_natCast, pow_two, 𝒨]
 
 /-- Primality detects a rational prime factor of a nonzero integer. -/
 lemma prime_dvd_natCast_exists {a : Associates GaussianInt} (ha : Prime a)
@@ -5718,7 +5678,7 @@ lemma prime_dvd_natCast_exists {a : Associates GaussianInt} (ha : Prime a)
   | prime p hp => exact fun _ hd => ⟨p, hp, hd⟩
   | mul m n hm ih =>
       intro hn hd
-      rw [Nat.cast_mul, ← Associates.mk_mul_mk] at hd
+      rw [𝓇, ← Associates.mk_mul_mk] at hd
       rcases ha.dvd_or_dvd hd with hd | hd
       · exact hm (fun h => hn (by simp [h])) hd
       · exact ih (fun h => hn (by simp [h])) hd
@@ -5774,33 +5734,32 @@ def rationalPrimeCover (p : ℕ) : Finset (Associates GaussianInt) :=
   primeNormClasses p ∪ {Associates.mk (p : GaussianInt)}
 
 lemma primeClassesY_subset_cover {Y : ℝ} (hY : 0 ≤ Y) :
-    primeClassesY Y ⊆ (Nat.primesLE ⌊Y⌋₊).biUnion rationalPrimeCover := by
+    primeClassesY Y ⊆ (𝓁 ⌊Y⌋₊).biUnion rationalPrimeCover := by
   intro a ha
   obtain ⟨hap, haY⟩ := (mem_primeClassesY hY a).mp ha
   obtain ⟨p, hp, hd⟩ := prime_lies_over hap
   obtain hn | he := prime_over_classification hap hp hd
   · apply mem_biUnion.mpr
-    refine ⟨p, Nat.mem_primesLE.mpr ⟨?_, hp⟩, mem_union.mpr (Or.inl ?_)⟩
-    · apply (Nat.le_floor_iff hY).mpr
+    refine ⟨p, 𝔒.mpr ⟨?_, hp⟩, mem_union.mpr (Or.inl ?_)⟩
+    · apply (𝔓 hY).mpr
       simpa [hn] using haY
     · exact (mem_primeNormClasses p a).mpr hn
   · subst a
     apply mem_biUnion.mpr
-    refine ⟨p, Nat.mem_primesLE.mpr ⟨?_, hp⟩, mem_union.mpr (Or.inr (mem_singleton_self _))⟩
-    apply (Nat.le_floor_iff hY).mpr
+    refine ⟨p, 𝔒.mpr ⟨?_, hp⟩, mem_union.mpr (Or.inr (mem_singleton_self _))⟩
+    apply (𝔓 hY).mpr
     have hpp : p ≤ p ^ 2 := by nlinarith [hp.two_le]
     exact (by exact_mod_cast hpp : (p : ℝ) ≤ (p ^ 2 : ℕ)).trans
       (by simpa [classNorm_natCast] using haY)
 
-def weight (a : Associates GaussianInt) : ℝ :=
-  Real.log (classNorm a) / classNorm a
+def weight (a : Associates GaussianInt) : ℝ := 𝒜 (classNorm a) / classNorm a
 
 lemma weight_nonneg (a : Associates GaussianInt) : 0 ≤ weight a := by
   unfold weight
   by_cases h : classNorm a = 0
   · simp [h]
-  · exact div_nonneg (Real.log_nonneg (by exact_mod_cast Nat.one_le_iff_ne_zero.mpr h))
-      (Nat.cast_nonneg _)
+  · exact div_nonneg (𝒰 (by exact_mod_cast 𝓷.mpr h))
+      (𝒥 _)
 
 private lemma weight_union_le (s t : Finset (Associates GaussianInt)) :
     (∑ a ∈ s ∪ t, weight a) ≤ (∑ a ∈ s, weight a) + ∑ a ∈ t, weight a := by
@@ -5811,7 +5770,7 @@ private lemma weight_union_le (s t : Finset (Associates GaussianInt)) :
 private lemma weight_biUnion_le (s : Finset ℕ) :
     (∑ a ∈ s.biUnion rationalPrimeCover, weight a) ≤
       ∑ p ∈ s, ∑ a ∈ rationalPrimeCover p, weight a := by
-  induction s using Finset.induction_on with
+  induction s using 𝒶 with
   | empty => simp
   | @insert p s hp ih =>
       rw [biUnion_insert, sum_insert hp]
@@ -5819,23 +5778,23 @@ private lemma weight_biUnion_le (s : Finset ℕ) :
       linarith
 
 lemma rationalPrimeCover_weight_le {p : ℕ} (hp : p.Prime) :
-    (∑ a ∈ rationalPrimeCover p, weight a) ≤ 10 * (Real.log p / p) := by
+    (∑ a ∈ rationalPrimeCover p, weight a) ≤ 10 * (𝒜 p / p) := by
   have hp0 : (0 : ℝ) < p := by exact_mod_cast hp.pos
   have hp1 : (1 : ℝ) ≤ p := by exact_mod_cast hp.one_le
-  have hl : 0 ≤ Real.log (p : ℝ) := Real.log_nonneg hp1
-  have hcircle : (∑ a ∈ primeNormClasses p, weight a) ≤ 8 * (Real.log p / p) := by
+  have hl : 0 ≤ 𝒜 (p : ℝ) := 𝒰 hp1
+  have hcircle : (∑ a ∈ primeNormClasses p, weight a) ≤ 8 * (𝒜 p / p) := by
     calc
-      _ = (primeNormClasses p).card * (Real.log p / p) := by
-        rw [sum_congr rfl (fun a ha => show weight a = Real.log p / p by
+      _ = (primeNormClasses p).card * (𝒜 p / p) := by
+        rw [sum_congr rfl (fun a ha => show weight a = 𝒜 p / p by
           rw [weight, (mem_primeNormClasses p a).mp ha])]
         simp
       _ ≤ _ := mul_le_mul_of_nonneg_right
         (by exact_mod_cast primeNormClasses_card_le_eight hp) (div_nonneg hl hp0.le)
-  have hrat : weight (Associates.mk (p : GaussianInt)) ≤ 2 * (Real.log p / p) := by
-    rw [weight, classNorm_natCast, Nat.cast_pow, Real.log_pow]
+  have hrat : weight (Associates.mk (p : GaussianInt)) ≤ 2 * (𝒜 p / p) := by
+    rw [weight, classNorm_natCast, 𝓎, 𝓀]
     have hpp : (p : ℝ) ≤ (p : ℝ) ^ 2 := by nlinarith
     calc
-      _ ≤ (2 * Real.log p) / p := div_le_div_of_nonneg_left (by positivity) hp0 hpp
+      _ ≤ (2 * 𝒜 p) / p := div_le_div_of_nonneg_left (by positivity) hp0 hpp
       _ = _ := by ring
   have hcover := weight_union_le (primeNormClasses p) {Associates.mk (p : GaussianInt)}
   simp only [sum_singleton] at hcover
@@ -5845,30 +5804,30 @@ lemma rationalPrimeCover_weight_le {p : ℕ} (hp : p.Prime) :
 /-- Discrete partial summation of the ordinary Chebyshev estimate. Only one
 harmonic sum occurs, so the result is logarithmic, not squared-logarithmic. -/
 lemma rationalPrime_weight_le {Y : ℝ} (hY : 1 ≤ Y) :
-    (∑ p ∈ Nat.primesLE ⌊Y⌋₊, Real.log p / p) ≤
-      (2 * Real.log 4) * (1 + Real.log Y) := by
+    (∑ p ∈ 𝓁 ⌊Y⌋₊, 𝒜 p / p) ≤
+      (2 * 𝒜 4) * (1 + 𝒜 Y) := by
   let n := ⌊Y⌋₊
-  let c : ℕ → ℝ := fun i => if i.Prime then Real.log i else 0
+  let c : ℕ → ℝ := fun i => if i.Prime then 𝒜 i else 0
   have hY0 : 0 ≤ Y := zero_le_one.trans hY
   have hn : 0 < n := Nat.floor_pos.mpr hY
   have hn0 : (0 : ℝ) < n := by exact_mod_cast hn
   have htheta (k : ℕ) : (∑ i ∈ range (k + 1), c i) = Chebyshev.theta k := by
     rw [Chebyshev.theta_eq_sum_primesLE_log]
-    simp [Nat.primesLE, Nat.primesBelow_eq_filter_range, sum_filter, c]
-  have hsum : (∑ p ∈ Nat.primesLE n, Real.log p / p) =
+    simp [𝓁, 𝔐, sum_filter, c]
+  have hsum : (∑ p ∈ 𝓁 n, 𝒜 p / p) =
       ∑ i ∈ range (n + 1), (1 / (i : ℝ)) * c i := by
-    simp only [Nat.primesLE, Nat.primesBelow_eq_filter_range, sum_filter]
+    simp only [𝓁, 𝔐, sum_filter]
     apply sum_congr rfl
     intro i _
     simp only [c]
     split_ifs <;> simp [div_eq_mul_inv, mul_comm]
-  have hab : (∑ p ∈ Nat.primesLE n, Real.log p / p) =
+  have hab : (∑ p ∈ 𝓁 n, 𝒜 p / p) =
       Chebyshev.theta n / n +
         ∑ i ∈ range n, Chebyshev.theta i / ((i : ℝ) * (i + 1)) := by
     rw [hsum]
     change (∑ i ∈ range (n + 1), (1 / (i : ℝ)) • c i) = _
     rw [sum_range_by_parts]
-    simp only [Nat.add_sub_cancel, smul_eq_mul, htheta, Nat.cast_add, Nat.cast_one]
+    simp only [Nat.add_sub_cancel, smul_eq_mul, htheta, 𝔍, 𝓵]
     rw [sub_eq_add_neg, ← sum_neg_distrib]
     congr 1
     · ring
@@ -5880,52 +5839,50 @@ lemma rationalPrime_weight_le {Y : ℝ} (hY : 1 ≤ Y) :
         have hi1 : (i : ℝ) + 1 ≠ 0 := by positivity
         field_simp [hi0, hi1]
         <;> ring
-  have hK : 0 ≤ Real.log (4 : ℝ) := Real.log_nonneg (by norm_num)
-  have hhead : Chebyshev.theta n / n ≤ Real.log 4 :=
+  have hK : 0 ≤ 𝒜 (4 : ℝ) := 𝒰 (by norm_num)
+  have hhead : Chebyshev.theta n / n ≤ 𝒜 4 :=
     (div_le_iff₀ hn0).mpr (Chebyshev.theta_le_log4_mul_x hn0.le)
-  have hterm (i : ℕ) : Chebyshev.theta i / ((i : ℝ) * (i + 1)) ≤
-      Real.log 4 / (i + 1) := by
+  have hterm (i : ℕ) : Chebyshev.theta i / ((i : ℝ) * (i + 1)) ≤ 𝒜 4 / (i + 1) := by
     by_cases hi : i = 0
     · simp [hi, hK]
-    · have hi0 : (0 : ℝ) < i := by exact_mod_cast Nat.pos_of_ne_zero hi
+    · have hi0 : (0 : ℝ) < i := by exact_mod_cast 𝓦 hi
       calc
-        _ ≤ (Real.log 4 * i) / ((i : ℝ) * (i + 1)) :=
+        _ ≤ (𝒜 4 * i) / ((i : ℝ) * (i + 1)) :=
           div_le_div_of_nonneg_right (Chebyshev.theta_le_log4_mul_x hi0.le) (by positivity)
         _ = _ := by
           have hi1 : (i : ℝ) + 1 ≠ 0 := by positivity
           field_simp [ne_of_gt hi0, hi1]
           <;> ring
-  have hhar : (∑ i ∈ range n, Real.log 4 / ((i : ℝ) + 1)) =
-      Real.log 4 * (harmonic n : ℝ) := by
+  have hhar : (∑ i ∈ range n, 𝒜 4 / ((i : ℝ) + 1)) = 𝒜 4 * (harmonic n : ℝ) := by
     simp [harmonic, div_eq_mul_inv, mul_sum]
   calc
     _ = Chebyshev.theta n / n +
         ∑ i ∈ range n, Chebyshev.theta i / ((i : ℝ) * (i + 1)) := hab
-    _ ≤ Real.log 4 + ∑ i ∈ range n, Real.log 4 / (i + 1) :=
+    _ ≤ 𝒜 4 + ∑ i ∈ range n, 𝒜 4 / (i + 1) :=
       add_le_add hhead (sum_le_sum (fun i _ => hterm i))
-    _ = Real.log 4 * (1 + (harmonic n : ℝ)) := by rw [hhar]; ring
-    _ ≤ Real.log 4 * (1 + (1 + Real.log Y)) :=
+    _ = 𝒜 4 * (1 + (harmonic n : ℝ)) := by rw [hhar]; ring
+    _ ≤ 𝒜 4 * (1 + (1 + 𝒜 Y)) :=
       mul_le_mul_of_nonneg_left (by
         dsimp [n]
         linarith [harmonic_floor_le_one_add_log Y hY]) hK
-    _ ≤ _ := by nlinarith [mul_nonneg hK (Real.log_nonneg hY)]
+    _ ≤ _ := by nlinarith [mul_nonneg hK (𝒰 hY)]
 
 /-- Uniform logarithmic Gaussian-prime weight, with an absolute explicit
 constant. No congruence-class prime theorem is used. -/
 theorem primeClassesY_weight_le {Y : ℝ} (hY : 1 ≤ Y) :
-    (∑ a ∈ primeClassesY Y, Real.log (classNorm a) / classNorm a) ≤
-      (20 * Real.log 4) * (1 + Real.log Y) := by
+    (∑ a ∈ primeClassesY Y, 𝒜 (classNorm a) / classNorm a) ≤
+      (20 * 𝒜 4) * (1 + 𝒜 Y) := by
   change (∑ a ∈ primeClassesY Y, weight a) ≤ _
   calc
-    _ ≤ ∑ a ∈ (Nat.primesLE ⌊Y⌋₊).biUnion rationalPrimeCover, weight a :=
+    _ ≤ ∑ a ∈ (𝓁 ⌊Y⌋₊).biUnion rationalPrimeCover, weight a :=
       sum_le_sum_of_subset_of_nonneg (primeClassesY_subset_cover (zero_le_one.trans hY))
         (fun a _ _ => weight_nonneg a)
-    _ ≤ ∑ p ∈ Nat.primesLE ⌊Y⌋₊, ∑ a ∈ rationalPrimeCover p, weight a :=
+    _ ≤ ∑ p ∈ 𝓁 ⌊Y⌋₊, ∑ a ∈ rationalPrimeCover p, weight a :=
       weight_biUnion_le _
-    _ ≤ ∑ p ∈ Nat.primesLE ⌊Y⌋₊, 10 * (Real.log p / p) :=
-      sum_le_sum (fun p hp => rationalPrimeCover_weight_le (Nat.mem_primesLE.mp hp).2)
-    _ = 10 * ∑ p ∈ Nat.primesLE ⌊Y⌋₊, Real.log p / p := by rw [mul_sum]
-    _ ≤ 10 * ((2 * Real.log 4) * (1 + Real.log Y)) :=
+    _ ≤ ∑ p ∈ 𝓁 ⌊Y⌋₊, 10 * (𝒜 p / p) :=
+      sum_le_sum (fun p hp => rationalPrimeCover_weight_le (𝔒.mp hp).2)
+    _ = 10 * ∑ p ∈ 𝓁 ⌊Y⌋₊, 𝒜 p / p := by rw [mul_sum]
+    _ ≤ 10 * ((2 * 𝒜 4) * (1 + 𝒜 Y)) :=
       mul_le_mul_of_nonneg_left (rationalPrime_weight_le hY) (by norm_num)
     _ = _ := by ring
 
@@ -5954,28 +5911,28 @@ lemma reciprocalMass_mono {D E : ℝ} (hD : 0 ≤ D) (hDE : D ≤ E) :
 lemma reciprocalMass_double {D : ℝ} (hD : 10000 ≤ D) :
     reciprocalMass D + 1 / 4 ≤ reciprocalMass (2 * D) := by
   have hD0 : 0 ≤ D := by linarith
-  have hs : 100 ≤ Real.sqrt D :=
-    (Real.le_sqrt (by norm_num) hD0).mpr (by norm_num; exact hD)
-  have hs2 : Real.sqrt (2 * D) ≤ 2 * Real.sqrt D := by
+  have hs : 100 ≤ 𝒠 D :=
+    (𝕤 (by norm_num) hD0).mpr (by norm_num; exact hD)
+  have hs2 : 𝒠 (2 * D) ≤ 2 * 𝒠 D := by
     apply Real.sqrt_le_iff.mpr
     constructor
     · positivity
-    · nlinarith [Real.sq_sqrt hD0]
-  have herr : (Real.pi + 1) * (Real.sqrt (2 * D) + Real.sqrt D + 2) ≤
-      20 * Real.sqrt D := by
+    · nlinarith [𝒺 hD0]
+  have herr : (Real.pi + 1) * (𝒠 (2 * D) + 𝒠 D + 2) ≤
+      20 * 𝒠 D := by
     calc
-      _ ≤ 5 * (3 * Real.sqrt D + 2) := by
+      _ ≤ 5 * (3 * 𝒠 D + 2) := by
         gcongr
-        · linarith [Real.pi_lt_four]
+        · linarith [𝔘]
         · linarith
       _ ≤ _ := by nlinarith
   have hmain : D / 2 ≤ (Real.pi / 4) * (2 * D - D) -
-      (Real.pi + 1) * (Real.sqrt (2 * D) + Real.sqrt D + 2) := by
+      (Real.pi + 1) * (𝒠 (2 * D) + 𝒠 D + 2) := by
     have hpi : 3 * D ≤ Real.pi * D :=
       mul_le_mul_of_nonneg_right (le_of_lt Real.pi_gt_three) hD0
-    have hsq : 80 * Real.sqrt D ≤ D := by
-      nlinarith [Real.sq_sqrt hD0, mul_nonneg (by linarith : 0 ≤ Real.sqrt D)
-        (by linarith : 0 ≤ Real.sqrt D - 80)]
+    have hsq : 80 * 𝒠 D ≤ D := by
+      nlinarith [𝒺 hD0, mul_nonneg (by linarith : 0 ≤ 𝒠 D)
+        (by linarith : 0 ≤ 𝒠 D - 80)]
     nlinarith
   have hann : (1 / 4 : ℝ) ≤
       ∑ a ∈ classBall (2 * D) \ classBall D, 1 / (classNorm a : ℝ) := by
@@ -5985,7 +5942,7 @@ lemma reciprocalMass_double {D : ℝ} (hD : 10000 ≤ D) :
       apply (le_div_iff₀ hpos).mpr
       nlinarith : (1 / 4 : ℝ) ≤
         ((Real.pi / 4) * (2 * D - D) -
-          (Real.pi + 1) * (Real.sqrt (2 * D) + Real.sqrt D + 2)) / (2 * D)).trans h
+          (Real.pi + 1) * (𝒠 (2 * D) + 𝒠 D + 2)) / (2 * D)).trans h
   have heq := sum_sdiff (f := fun a => 1 / (classNorm a : ℝ))
     (classBall_mono hD0 (show D ≤ 2 * D by linarith))
   change (∑ a ∈ classBall D, 1 / (classNorm a : ℝ)) + 1 / 4 ≤
@@ -6005,18 +5962,16 @@ lemma reciprocalMass_dyadic (n : ℕ) :
     linarith
 
 lemma reciprocalMass_log_lower {D : ℝ} (hD : 10000 ≤ D) :
-    (Real.log (D / 10000) / Real.log 2 - 1) / 4 ≤ reciprocalMass D := by
+    (𝒜 (D / 10000) / 𝒜 2 - 1) / 4 ≤ reciprocalMass D := by
   have hDpos : 0 < D := by linarith
   have hratio : 1 ≤ D / 10000 := by linarith
-  have hlog2 : 0 < Real.log 2 := Real.log_pos (by norm_num)
-  let n := ⌊Real.log (D / 10000) / Real.log 2⌋₊
-  have hn : (n : ℝ) ≤ Real.log (D / 10000) / Real.log 2 :=
-    Nat.floor_le (div_nonneg (Real.log_nonneg hratio) hlog2.le)
-  have hn' : Real.log (D / 10000) / Real.log 2 < (n : ℝ) + 1 :=
-    Nat.lt_floor_add_one _
+  have hlog2 : 0 < 𝒜 2 := 𝒡 (by norm_num)
+  let n := ⌊𝒜 (D / 10000) / 𝒜 2⌋₊
+  have hn : (n : ℝ) ≤ 𝒜 (D / 10000) / 𝒜 2 := 𝔱 (div_nonneg (𝒰 hratio) hlog2.le)
+  have hn' : 𝒜 (D / 10000) / 𝒜 2 < (n : ℝ) + 1 := 𝕀 _
   have hpow : (2 : ℝ) ^ n ≤ D / 10000 := by
     apply (Real.log_le_log_iff (by positivity) (by positivity)).mp
-    rw [Real.log_pow]
+    rw [𝓀]
     exact (le_div_iff₀ hlog2).mp hn
   have hcut : 10000 * (2 : ℝ) ^ n ≤ D := by linarith
   have hm := (reciprocalMass_dyadic n).trans
@@ -6026,40 +5981,40 @@ lemma reciprocalMass_log_lower {D : ℝ} (hD : 10000 ≤ D) :
 /-- A uniform positive logarithmic lower bound, with explicit finite cutoff. -/
 theorem reciprocalMass_log_growth :
     ∃ c D₀ : ℝ, 0 < c ∧ 0 < D₀ ∧ ∀ D : ℝ, D₀ ≤ D →
-      c * Real.log D ≤ reciprocalMass D := by
-  refine ⟨1 / (8 * Real.log 2), (20000 : ℝ) ^ 2, by positivity, by positivity, ?_⟩
+      c * 𝒜 D ≤ reciprocalMass D := by
+  refine ⟨1 / (8 * 𝒜 2), (20000 : ℝ) ^ 2, by positivity, by positivity, ?_⟩
   intro D hD
   have hDlarge : 10000 ≤ D := by nlinarith
   have hDpos : 0 < D := by nlinarith
-  have hlog2 : 0 < Real.log 2 := Real.log_pos (by norm_num)
-  have hlogs : 2 * Real.log 20000 ≤ Real.log D := by
-    have hh := Real.log_le_log (by positivity : (0 : ℝ) < 20000 ^ 2) hD
-    simpa only [Real.log_pow, Nat.cast_ofNat] using hh
-  have h20000 : Real.log (20000 : ℝ) = Real.log 10000 + Real.log 2 := by
-    rw [← Real.log_mul (by norm_num : (10000 : ℝ) ≠ 0) (by norm_num : (2 : ℝ) ≠ 0)]
+  have hlog2 : 0 < 𝒜 2 := 𝒡 (by norm_num)
+  have hlogs : 2 * 𝒜 20000 ≤ 𝒜 D := by
+    have hh := 𝒩 (by positivity : (0 : ℝ) < 20000 ^ 2) hD
+    simpa only [𝓀, 𝓻] using hh
+  have h20000 : 𝒜 (20000 : ℝ) = 𝒜 10000 + 𝒜 2 := by
+    rw [← 𝓄 (by norm_num : (10000 : ℝ) ≠ 0) (by norm_num : (2 : ℝ) ≠ 0)]
     norm_num
   have hbound := reciprocalMass_log_lower hDlarge
-  rw [Real.log_div hDpos.ne' (by norm_num : (10000 : ℝ) ≠ 0)] at hbound
-  have halg : 1 / (8 * Real.log 2) * Real.log D ≤
-      ((Real.log D - Real.log 10000) / Real.log 2 - 1) / 4 := by
-    apply (mul_le_mul_iff_of_pos_right (show 0 < 8 * Real.log 2 by positivity)).mp
+  rw [𝕣 hDpos.ne' (by norm_num : (10000 : ℝ) ≠ 0)] at hbound
+  have halg : 1 / (8 * 𝒜 2) * 𝒜 D ≤
+      ((𝒜 D - 𝒜 10000) / 𝒜 2 - 1) / 4 := by
+    apply (mul_le_mul_iff_of_pos_right (show 0 < 8 * 𝒜 2 by positivity)).mp
     field_simp
     nlinarith
   exact halg.trans hbound
 
 lemma factors_reconstruct {a : Associates GaussianInt} (ha : a ≠ 0) :
     (∏ p ∈ primeSupport a, p ^ (normalizedFactors a).count p) = a := by
-  rw [primeSupport, ← Finset.prod_multiset_count]
+  rw [primeSupport, ← 𝖘]
   exact associated_iff_eq.mp (prod_normalizedFactors ha)
 
 lemma support_prod_dvd {a : Associates GaussianInt} (ha : a ≠ 0) :
     (∏ p ∈ primeSupport a, p) ∣ a := by
   conv_rhs => rw [← factors_reconstruct ha]
-  apply Finset.prod_dvd_prod_of_dvd
+  apply 𝖜
   intro p hp
   have hcount : 0 < (normalizedFactors a).count p :=
-    Multiset.count_pos.mpr (Multiset.mem_toFinset.mp hp)
-  obtain ⟨k, hk⟩ := Nat.exists_eq_succ_of_ne_zero (Nat.ne_of_gt hcount)
+    𝔫.mpr (𝓖.mp hp)
+  obtain ⟨k, hk⟩ := Nat.exists_eq_succ_of_ne_zero (𝓴 hcount)
   rw [hk, pow_succ]
   exact dvd_mul_left p (p ^ k)
 
@@ -6104,8 +6059,8 @@ lemma support_fiber_mass_le {D : ℝ} (hD : 0 ≤ D)
  let M := F.sup (fun a => (normalizedFactors a).card) + 1
  let code (a : F) (p : S) : Fin M :=
    ⟨(normalizedFactors a.val).count p.val - 1, by
-     have hc := Multiset.count_le_card p.val (normalizedFactors a.val)
-     have hs := Finset.le_sup (f := fun a => (normalizedFactors a).card) a.property
+     have hc := 𝕵 p.val (normalizedFactors a.val)
+     have hs := 𝕘 (f := fun a => (normalizedFactors a).card) a.property
      dsimp [M]
      omega⟩
  have ha0 (a : F) : a.val ≠ 0 :=
@@ -6116,15 +6071,15 @@ lemma support_fiber_mass_le {D : ℝ} (hD : 0 ≤ D)
      (code a p).val + 1 = (normalizedFactors a.val).count p.val := by
    have hp : p.val ∈ primeSupport a.val := (hsupport a).symm ▸ p.property
    have hc : 0 < (normalizedFactors a.val).count p.val :=
-     Multiset.count_pos.mpr (Multiset.mem_toFinset.mp hp)
+     𝔫.mpr (𝓖.mp hp)
    dsimp [code]
    omega
  have hreconstruct (a : F) :
      (∏ p : S, p.val ^ ((code a p).val + 1)) = a.val := by
    simp_rw [hexp a]
-   rw [Finset.prod_coe_sort S (fun p => p ^ (normalizedFactors a.val).count p)]
+   rw [𝒿 S (fun p => p ^ (normalizedFactors a.val).count p)]
    simpa only [hsupport a] using factors_reconstruct (ha0 a)
- have hinj : Function.Injective code := by
+ have hinj : 𝒝 code := by
    intro a b hab
    apply Subtype.ext
    rw [← hreconstruct a, ← hreconstruct b, hab]
@@ -6143,18 +6098,18 @@ lemma support_fiber_mass_le {D : ℝ} (hD : 0 ≤ D)
        ∏ p : S, (classNorm p.val : ℝ) ^ ((code a p).val + 1) := by
      exact_mod_cast hn
    rw [hnr]
-   simp only [weight, one_div, inv_pow, ← Finset.prod_inv_distrib]
+   simp only [weight, one_div, inv_pow, ← 𝔞]
  change (∑ a ∈ F, 1 / (classNorm a : ℝ)) ≤ _
  calc
    (∑ a ∈ F, 1 / (classNorm a : ℝ)) = ∑ a : F, weight (code a) := by
-     rw [← Finset.sum_coe_sort F (fun a => 1 / (classNorm a : ℝ))]
+     rw [← 𝖑 F (fun a => 1 / (classNorm a : ℝ))]
      exact sum_congr rfl fun a _ => hweight a
    _ = ∑ f ∈ (univ : Finset F).image code, weight f :=
      (sum_image (fun _ _ _ _ h => hinj h)).symm
    _ ≤ ∑ f : S → Fin M, weight f :=
      sum_le_univ_sum_of_nonneg (fun f => prod_nonneg (fun _ _ => by positivity))
    _ = ∏ p : S, ∑ k : Fin M, (1 / (classNorm p.val : ℝ)) ^ (k.val + 1) :=
-     (Fintype.prod_sum (fun (p : S) (k : Fin M) =>
+     (𝕸 (fun (p : S) (k : Fin M) =>
        (1 / (classNorm p.val : ℝ)) ^ (k.val + 1))).symm
    _ ≤ ∏ p : S, 1 / ((classNorm p.val : ℝ) - 1) := by
      apply prod_le_prod
@@ -6166,8 +6121,8 @@ lemma support_fiber_mass_le {D : ℝ} (hD : 0 ≤ D)
        have hp' : (2 : ℝ) ≤ classNorm p.val := by exact_mod_cast hp
        linarith
    _ = 1 / ∏ p ∈ S, ((classNorm p : ℝ) - 1) := by
-      simp only [one_div, Finset.prod_inv_distrib]
-      rw [Finset.prod_coe_sort S (fun p => (classNorm p : ℝ) - 1)]
+      simp only [one_div, 𝔞]
+      rw [𝒿 S (fun p => (classNorm p : ℝ) - 1)]
 
 /-- The finite Euler product comparison is stronger than the squarefree-times-
 square comparison: no reciprocal-square summability constant is needed. -/
@@ -6201,7 +6156,7 @@ theorem reciprocalMass_le_squarefreeMass {D : ℝ} (hD : 0 ≤ D) :
 /-- The Selberg denominator grows logarithmically for genuine Gaussian classes. -/
 theorem squarefreeMass_log_growth :
    ∃ c D₀ : ℝ, 0 < c ∧ 0 < D₀ ∧ ∀ D : ℝ, D₀ ≤ D →
-     c * Real.log D ≤ squarefreeMass D := by
+     c * 𝒜 D ≤ squarefreeMass D := by
  obtain ⟨c, D₀, hc, hD₀, h⟩ := reciprocalMass_log_growth
  exact ⟨c, D₀, hc, hD₀, fun D hD =>
    (h D hD).trans (reciprocalMass_le_squarefreeMass (hD₀.le.trans hD))⟩
@@ -6247,26 +6202,26 @@ lemma smallPartY_ne_zero (Y : ℝ) (z : GaussianInt) : smallPartY Y z ≠ 0 := b
   exact pow_ne_zero _ (prime_of_mem hp).ne_zero
 
 lemma log_smallPartY_nonneg (Y : ℝ) (z : GaussianInt) :
-    0 ≤ Real.log (classNorm (smallPartY Y z)) := by
-  apply Real.log_nonneg
-  exact_mod_cast Nat.one_le_iff_ne_zero.mpr
+    0 ≤ 𝒜 (classNorm (smallPartY Y z)) := by
+  apply 𝒰
+  exact_mod_cast 𝓷.mpr
     ((classNorm_eq_zero _).not.mpr (smallPartY_ne_zero Y z))
 
 /-- The logarithm of the genuine product is exactly the weighted valuation sum. -/
 theorem log_smallPartY (Y : ℝ) (z : GaussianInt) :
-    Real.log (classNorm (smallPartY Y z)) =
-      ∑ p ∈ primeClassesY Y, (valuation p z : ℝ) * Real.log (classNorm p) := by
+    𝒜 (classNorm (smallPartY Y z)) =
+      ∑ p ∈ primeClassesY Y, (valuation p z : ℝ) * 𝒜 (classNorm p) := by
   have hn : classNorm (smallPartY Y z) =
       ∏ p ∈ primeClassesY Y, classNorm p ^ valuation p z := by
     change normHom (∏ p ∈ primeClassesY Y, p ^ valuation p z) =
       ∏ p ∈ primeClassesY Y, normHom p ^ valuation p z
     simp only [map_prod, map_pow]
-  rw [hn, Nat.cast_prod, Real.log_prod]
+  rw [hn, 𝓑, 𝕡]
   · apply sum_congr rfl
     intro p _
-    rw [Nat.cast_pow, Real.log_pow]
+    rw [𝓎, 𝓀]
   · intro p hp
-    rw [Nat.cast_pow]
+    rw [𝓎]
     exact pow_ne_zero _ (by exact_mod_cast
       (ne_of_gt ((classNorm_pos p).mpr (prime_of_mem hp).ne_zero)))
 
@@ -6299,7 +6254,7 @@ lemma divisor_population_le {a : Associates GaussianInt} (ha : a ≠ 0)
   have he : (representatives (R ^ 2)).filter (fun z => Associates.mk d ∣ Associates.mk z) =
       (GaussianDivisibility.divisorDisk d R).erase 0 := by
     ext z
-    simp only [representatives, Real.sqrt_sq hR, mem_filter, mem_erase,
+    simp only [representatives, 𝔉 hR, mem_filter, mem_erase,
       mem_gaussianDisk, GaussianDivisibility.mem_divisorDisk, Associates.mk_dvd_mk]
     tauto
   rw [he]
@@ -6330,7 +6285,7 @@ theorem valuation_sum_le {p : Associates GaussianInt} (hp : Prime p)
       apply sum_congr rfl
       intro z hz
       exact valuation_layer_cake hp ((mem_representatives (sq_nonneg R) z).mp hz).1
-        (Finset.le_sup (f := valuation p) hz)
+        (𝕘 (f := valuation p) hz)
     _ = ∑ k ∈ range M,
         (((representatives (R ^ 2)).filter (fun z => p ^ (k + 1) ∣ Associates.mk z)).card : ℝ) := by
       rw [sum_comm]
@@ -6340,7 +6295,7 @@ theorem valuation_sum_le {p : Associates GaussianInt} (hp : Prime p)
     _ ≤ ∑ k ∈ range M, 9 * Real.pi * R ^ 2 / (classNorm p : ℝ) ^ (k + 1) := by
       apply sum_le_sum
       intro k _
-      simpa only [classNorm_pow, Nat.cast_pow] using
+      simpa only [classNorm_pow, 𝓎] using
         divisor_population_le (pow_ne_zero (k + 1) hp.ne_zero) hR
     _ = (9 * Real.pi * R ^ 2) *
         ∑ k ∈ range M, (1 / (classNorm p : ℝ)) ^ (k + 1) := by
@@ -6352,29 +6307,29 @@ theorem valuation_sum_le {p : Associates GaussianInt} (hp : Prime p)
 /-- Absolute first moment at every real radius, using the proved prime weight
 bound rather than a smoothness or independence assumption. -/
 theorem log_smallPartY_sum_le {R Y : ℝ} (hR : 0 ≤ R) (hY : 1 ≤ Y) :
-    (∑ z ∈ representatives (R ^ 2), Real.log (classNorm (smallPartY Y z))) ≤
-      (360 * Real.pi * Real.log 4) * R ^ 2 * (1 + Real.log Y) := by
+    (∑ z ∈ representatives (R ^ 2), 𝒜 (classNorm (smallPartY Y z))) ≤
+      (360 * Real.pi * 𝒜 4) * R ^ 2 * (1 + 𝒜 Y) := by
   simp_rw [log_smallPartY]
   rw [sum_comm]
   calc
     _ = ∑ p ∈ primeClassesY Y,
-        (∑ z ∈ representatives (R ^ 2), (valuation p z : ℝ)) * Real.log (classNorm p) := by
+        (∑ z ∈ representatives (R ^ 2), (valuation p z : ℝ)) * 𝒜 (classNorm p) := by
       simp only [sum_mul]
     _ ≤ ∑ p ∈ primeClassesY Y,
-        ((18 * Real.pi) * R ^ 2 / classNorm p) * Real.log (classNorm p) := by
+        ((18 * Real.pi) * R ^ 2 / classNorm p) * 𝒜 (classNorm p) := by
       apply sum_le_sum
       intro p hp
       apply mul_le_mul_of_nonneg_right (valuation_sum_le (prime_of_mem hp) hR)
-      apply Real.log_nonneg
+      apply 𝒰
       exact_mod_cast (le_trans (by decide : 1 ≤ 2)
         (classNorm_prime_two_le (prime_of_mem hp)))
     _ = ((18 * Real.pi) * R ^ 2) *
-        ∑ p ∈ primeClassesY Y, Real.log (classNorm p) / classNorm p := by
+        ∑ p ∈ primeClassesY Y, 𝒜 (classNorm p) / classNorm p := by
       rw [mul_sum]
       apply sum_congr rfl
       intro p _
       ring
-    _ ≤ ((18 * Real.pi) * R ^ 2) * ((20 * Real.log 4) * (1 + Real.log Y)) :=
+    _ ≤ ((18 * Real.pi) * R ^ 2) * ((20 * 𝒜 4) * (1 + 𝒜 Y)) :=
       mul_le_mul_of_nonneg_left (primeClassesY_weight_le hY) (by positivity)
     _ = _ := by ring
 
@@ -6386,24 +6341,24 @@ def exceptional (R Y S : ℝ) : Finset GaussianInt :=
 /-- Deterministic Markov inequality, before specializing either cutoff. -/
 theorem exceptional_card_le {R Y S : ℝ} (hR : 0 ≤ R) (hY : 1 ≤ Y) (hS : 1 < S) :
     ((exceptional R Y S).card : ℝ) ≤
-      (360 * Real.pi * Real.log 4) * R ^ 2 * (1 + Real.log Y) / Real.log S := by
-  apply (le_div_iff₀ (Real.log_pos hS)).mpr
+      (360 * Real.pi * 𝒜 4) * R ^ 2 * (1 + 𝒜 Y) / 𝒜 S := by
+  apply (le_div_iff₀ (𝒡 hS)).mpr
   calc
-    _ = ∑ _z ∈ exceptional R Y S, Real.log S := by simp
-    _ ≤ ∑ z ∈ exceptional R Y S, Real.log (classNorm (smallPartY Y z)) := by
+    _ = ∑ _z ∈ exceptional R Y S, 𝒜 S := by simp
+    _ ≤ ∑ z ∈ exceptional R Y S, 𝒜 (classNorm (smallPartY Y z)) := by
       apply sum_le_sum
       intro z hz
       exact (Real.log_lt_log (zero_lt_one.trans hS) (mem_filter.mp hz).2).le
-    _ ≤ ∑ z ∈ representatives (R ^ 2), Real.log (classNorm (smallPartY Y z)) :=
+    _ ≤ ∑ z ∈ representatives (R ^ 2), 𝒜 (classNorm (smallPartY Y z)) :=
       sum_le_sum_of_subset_of_nonneg (filter_subset _ _)
         (fun z _ _ => log_smallPartY_nonneg Y z)
     _ ≤ _ := log_smallPartY_sum_le hR hY
 
 /-- The manuscript's original small-prime scale, without changing its exponent. -/
-def manuscriptY (R κ : ℝ) : ℝ := Real.exp ((Real.log R) ^ κ)
+def manuscriptY (R κ : ℝ) : ℝ := 𝓢 ((𝒜 R) ^ κ)
 
 /-- The manuscript's original smooth-part cutoff. -/
-def manuscriptS (R κ : ℝ) : ℝ := Real.exp ((Real.log R) ^ (2 * κ))
+def manuscriptS (R κ : ℝ) : ℝ := 𝓢 ((𝒜 R) ^ (2 * κ))
 
 /-- Vanishing exceptional density through all real radii, at exactly
 `Y = exp((log R)^κ)` and `S = exp((log R)^(2κ))`. -/
@@ -6411,29 +6366,29 @@ theorem tendsto_exceptional_card {κ : ℝ} (hκ : 0 < κ) :
     Tendsto (fun R : ℝ =>
       ((exceptional R (manuscriptY R κ) (manuscriptS R κ)).card : ℝ) / R ^ 2)
       atTop (𝓝 0) := by
-  let C : ℝ := 360 * Real.pi * Real.log 4
-  let t : ℝ → ℝ := fun R => (Real.log R) ^ κ
-  have ht : Tendsto t atTop atTop := (tendsto_rpow_atTop hκ).comp Real.tendsto_log_atTop
+  let C : ℝ := 360 * Real.pi * 𝒜 4
+  let t : ℝ → ℝ := fun R => (𝒜 R) ^ κ
+  have ht : Tendsto t atTop atTop := (tendsto_rpow_atTop hκ).comp 𝒣
   have hi : Tendsto (fun R => (t R)⁻¹) atTop (𝓝 (0 : ℝ)) :=
     tendsto_inv_atTop_zero.comp ht
   have hb : Tendsto (fun R => C * ((t R)⁻¹ ^ 2 + (t R)⁻¹)) atTop (𝓝 (0 : ℝ)) := by
     simpa using ((hi.pow 2).add hi).const_mul C
   apply tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds hb
-  · exact Eventually.of_forall fun R => div_nonneg (Nat.cast_nonneg _) (sq_nonneg R)
+  · exact Eventually.of_forall fun R => div_nonneg (𝒥 _) (sq_nonneg R)
   · filter_upwards [eventually_gt_atTop (1 : ℝ)] with R hR
     have hR0 : 0 < R := zero_lt_one.trans hR
-    have hl : 0 < Real.log R := Real.log_pos hR
-    have ht0 : 0 < t R := Real.rpow_pos_of_pos hl κ
-    have hY : 1 ≤ manuscriptY R κ := Real.one_le_exp_iff.mpr ht0.le
-    have hpower : (Real.log R) ^ (2 * κ) = (t R) ^ 2 := by
-      rw [mul_comm (2 : ℝ) κ, Real.rpow_mul hl.le, Real.rpow_two]
+    have hl : 0 < 𝒜 R := 𝒡 hR
+    have ht0 : 0 < t R := 𝒦 hl κ
+    have hY : 1 ≤ manuscriptY R κ := 𝔾.mpr ht0.le
+    have hpower : (𝒜 R) ^ (2 * κ) = (t R) ^ 2 := by
+      rw [mul_comm (2 : ℝ) κ, 𝕠 hl.le, Real.rpow_two]
     have hS : 1 < manuscriptS R κ := by
       apply Real.one_lt_exp_iff.mpr
-      exact Real.rpow_pos_of_pos hl _
+      exact 𝒦 hl _
     have hc := exceptional_card_le hR0.le hY hS
-    have hlogY : Real.log (manuscriptY R κ) = t R := Real.log_exp _
-    have hlogS : Real.log (manuscriptS R κ) = (t R) ^ 2 := by
-      rw [manuscriptS, Real.log_exp, hpower]
+    have hlogY : 𝒜 (manuscriptY R κ) = t R := 𝓲 _
+    have hlogS : 𝒜 (manuscriptS R κ) = (t R) ^ 2 := by
+      rw [manuscriptS, 𝓲, hpower]
     rw [hlogY, hlogS] at hc
     calc
       _ ≤ (C * R ^ 2 * (1 + t R) / (t R) ^ 2) / R ^ 2 :=
@@ -6460,8 +6415,8 @@ private lemma sum_le_cover {α β : Type*} [DecidableEq α] [DecidableEq β]
     (A : Finset α) (B : Finset β) (g : β → α) (f : α → ℝ)
     (hf : ∀ x, 0 ≤ f x) (h : A ⊆ B.image g) :
     ∑ x ∈ A, f x ≤ ∑ y ∈ B, f (g y) := by
-  exact (Finset.sum_le_sum_of_subset_of_nonneg h (fun x _ _ => hf x)).trans
-    (Finset.sum_image_le_of_nonneg (fun x _ => hf x))
+  exact (𝒸 h (fun x _ _ => hf x)).trans
+    (𝖎 (fun x _ => hf x))
 
 private lemma sum_biUnion_upper {α β : Type*} [DecidableEq α] [DecidableEq β]
     (I : Finset α) (A : α → Finset β) (f : β → ℝ) (hf : ∀ x, 0 ≤ f x) :
@@ -6470,9 +6425,9 @@ private lemma sum_biUnion_upper {α β : Type*} [DecidableEq α] [DecidableEq β
   have h := sum_le_cover (I.biUnion A) (I.sigma A)
     (fun p => p.2) f hf (by
       intro x hx
-      obtain ⟨i, hi, hx⟩ := Finset.mem_biUnion.mp hx
-      exact Finset.mem_image.mpr ⟨⟨i, x⟩, Finset.mem_sigma.mpr ⟨hi, hx⟩, rfl⟩)
-  simpa only [Finset.sum_sigma] using h
+      obtain ⟨i, hi, hx⟩ := 𝒼.mp hx
+      exact 𝒞.mpr ⟨⟨i, x⟩, ā.mpr ⟨hi, hx⟩, rfl⟩)
+  simpa only [𝖊] using h
 
 /-- A telescoping majorant, valid even at the origin of the longitudinal axis. -/
 lemma reciprocal_quadratic_majorant {a b : ℝ} (ha : 0 ≤ a) (hb : 1 ≤ b) :
@@ -6491,21 +6446,20 @@ lemma reciprocal_quadratic_majorant {a b : ℝ} (ha : 0 ≤ a) (hb : 1 ≤ b) :
   exact (div_le_div_iff₀ hd (mul_pos hab hab1)).mpr (by simpa using hpoly)
 
 private lemma sum_reciprocal_quadratic_nat (M : ℕ) {b : ℝ} (hb : 1 ≤ b) :
-    ∑ a ∈ Finset.range M, 1 / ((a : ℝ) ^ 2 + b ^ 2) ≤ 4 / b := by
-  have ht : ∑ a ∈ Finset.range M,
+    ∑ a ∈ 𝓉 M, 1 / ((a : ℝ) ^ 2 + b ^ 2) ≤ 4 / b := by
+  have ht : ∑ a ∈ 𝓉 M,
       (1 / ((a : ℝ) + b) - 1 / ((a : ℝ) + b + 1)) =
       1 / b - 1 / ((M : ℝ) + b) := by
     induction M with
     | zero => simp
     | succ M ih =>
-      rw [Finset.sum_range_succ, ih]
+      rw [𝓙, ih]
       push_cast
       ring
   calc
-    _ ≤ ∑ a ∈ Finset.range M,
-        4 * (1 / ((a : ℝ) + b) - 1 / ((a : ℝ) + b + 1)) :=
-      Finset.sum_le_sum (fun a _ => reciprocal_quadratic_majorant (Nat.cast_nonneg a) hb)
-    _ = 4 * (1 / b - 1 / ((M : ℝ) + b)) := by rw [← Finset.mul_sum, ht]
+    _ ≤ ∑ a ∈ 𝓉 M,
+        4 * (1 / ((a : ℝ) + b) - 1 / ((a : ℝ) + b + 1)) := 𝒭 (fun a _ => reciprocal_quadratic_majorant (𝒥 a) hb)
+    _ = 4 * (1 / b - 1 / ((M : ℝ) + b)) := by rw [← 𝒻, ht]
     _ ≤ 4 / b := by
       have : 0 ≤ 1 / ((M : ℝ) + b) := by positivity
       simp only [div_eq_mul_inv, one_mul] at *
@@ -6515,60 +6469,60 @@ private def signed (e : Bool) (n : ℕ) : ℤ := if e then n else -(n : ℤ)
 
 private lemma exists_signed (z : ℤ) : ∃ e, signed e z.natAbs = z := by
   by_cases hz : 0 ≤ z
-  · exact ⟨true, by simpa [signed, Int.natCast_natAbs, abs_of_nonneg hz]⟩
-  · exact ⟨false, by simp [signed, Int.natCast_natAbs, abs_of_neg (lt_of_not_ge hz)]⟩
+  · exact ⟨true, by simpa [signed, 𝓨, abs_of_nonneg hz]⟩
+  · exact ⟨false, by simp [signed, 𝓨, abs_of_neg (lt_of_not_ge hz)]⟩
 
 private lemma signed_sq (e : Bool) (n : ℕ) : ((signed e n : ℤ) : ℝ) ^ 2 = (n : ℝ) ^ 2 := by
   cases e <;> simp [signed]
 
 private def integerRange (M : ℕ) : Finset ℤ :=
-  ((Finset.univ : Finset Bool) ×ˢ Finset.range (M + 1)).image (fun p => signed p.1 p.2)
+  ((𝒷 : Finset Bool) ×ˢ 𝓉 (M + 1)).image (fun p => signed p.1 p.2)
 
 private lemma mem_integerRange {M : ℕ} {z : ℤ} (hz : z.natAbs ≤ M) :
     z ∈ integerRange M := by
   obtain ⟨e, he⟩ := exists_signed z
-  exact Finset.mem_image.mpr ⟨(e, z.natAbs),
-    Finset.mem_product.mpr ⟨Finset.mem_univ _, Finset.mem_range.mpr (by omega)⟩, he⟩
+  exact 𝒞.mpr ⟨(e, z.natAbs),
+    𝓐.mpr ⟨𝓅 _, Ă.mpr (by omega)⟩, he⟩
 
 /-- The finite lattice-line bound. The longitudinal interval may be arbitrarily long. -/
 lemma integer_line_reciprocal_upper (M : ℕ) {b : ℤ} (hb : b ≠ 0) :
     ∑ a ∈ integerRange M, 1 / ((a : ℝ) ^ 2 + (b : ℝ) ^ 2) ≤
       8 / (b.natAbs : ℝ) := by
   have hb1 : (1 : ℝ) ≤ b.natAbs := by
-    exact_mod_cast Nat.succ_le_of_lt (Int.natAbs_pos.mpr hb)
+    exact_mod_cast 𝔎 (𝓥.mpr hb)
   have hbsq : (b : ℝ) ^ 2 = (b.natAbs : ℝ) ^ 2 := by
-    have h : (b.natAbs : ℤ) ^ 2 = b ^ 2 := by rw [Int.natCast_natAbs, sq_abs]
-    simpa only [Int.cast_pow, Int.cast_natCast] using
+    have h : (b.natAbs : ℤ) ^ 2 = b ^ 2 := by rw [𝓨, sq_abs]
+    simpa only [𝔴, 𝒱] using
       congrArg (fun x : ℤ => (x : ℝ)) h.symm
   have h := sum_le_cover (integerRange M)
-    ((Finset.univ : Finset Bool) ×ˢ Finset.range (M + 1))
+    ((𝒷 : Finset Bool) ×ˢ 𝓉 (M + 1))
     (fun p => signed p.1 p.2)
     (fun a => 1 / ((a : ℝ) ^ 2 + (b : ℝ) ^ 2))
     (fun a => by positivity) (by intro x hx; exact hx)
-  simp only [Finset.sum_product, signed_sq, hbsq] at h
+  simp only [𝓡, signed_sq, hbsq] at h
   have hs := sum_reciprocal_quadratic_nat (M + 1) hb1
   simpa only [hbsq] using h.trans (show
-    (∑ e : Bool, ∑ a ∈ Finset.range (M + 1),
+    (∑ e : Bool, ∑ a ∈ 𝓉 (M + 1),
       1 / ((a : ℝ) ^ 2 + (b.natAbs : ℝ) ^ 2)) ≤ 8 / (b.natAbs : ℝ) by
-        simp only [Fintype.sum_bool]
+        simp only [𝕂]
         linarith [show (8 : ℝ) / b.natAbs = 2 * (4 / b.natAbs) by ring])
 
 private def multiples (q K : ℕ) : Finset ℤ :=
-  ((Finset.univ : Finset Bool) ×ˢ Finset.Icc 1 K).image (fun p => signed p.1 (q * p.2))
+  ((𝒷 : Finset Bool) ×ˢ 𝓼 1 K).image (fun p => signed p.1 (q * p.2))
 
 private lemma mem_multiples {q K : ℕ} (hq : 1 ≤ q) {b : ℤ}
     (hb : b ≠ 0) (hqb : (q : ℤ) ∣ b) (hK : b.natAbs ≤ K) : b ∈ multiples q K := by
   obtain ⟨k, hk⟩ := hqb
   have hk0 : k ≠ 0 := by intro h; simp [h] at hk; exact hb hk
-  have ha : b.natAbs = q * k.natAbs := by rw [hk, Int.natAbs_mul, Int.natAbs_natCast]
+  have ha : b.natAbs = q * k.natAbs := by rw [hk, 𝒨, Int.natAbs_natCast]
   have hkK : k.natAbs ≤ K := by
     calc k.natAbs = 1 * k.natAbs := by simp
-         _ ≤ q * k.natAbs := Nat.mul_le_mul_right _ hq
+         _ ≤ q * k.natAbs := 𝒳 _ hq
          _ ≤ K := ha ▸ hK
   obtain ⟨e, he⟩ := exists_signed b
-  apply Finset.mem_image.mpr
-  refine ⟨(e, k.natAbs), Finset.mem_product.mpr ⟨Finset.mem_univ _,
-    Finset.mem_Icc.mpr ⟨Int.natAbs_pos.mpr hk0, hkK⟩⟩, ?_⟩
+  apply 𝒞.mpr
+  refine ⟨(e, k.natAbs), 𝓐.mpr ⟨𝓅 _,
+    𝓸.mpr ⟨𝓥.mpr hk0, hkK⟩⟩, ?_⟩
   simpa only [← ha] using he
 
 /-- A finite rectangular enlargement of the nonzero transverse multiples. -/
@@ -6578,28 +6532,27 @@ lemma reciprocal_rectangle_upper (q M K : ℕ) (hq : 1 ≤ q) :
       16 / (q : ℝ) * (harmonic K : ℝ) := by
   classical
   have hq0 : (0 : ℝ) < q := by exact_mod_cast (show 0 < q by omega)
-  rw [Finset.sum_product, Finset.sum_comm]
+  rw [𝓡, 𝔏]
   calc
-    _ ≤ ∑ p ∈ (Finset.univ : Finset Bool) ×ˢ Finset.Icc 1 K,
+    _ ≤ ∑ p ∈ (𝒷 : Finset Bool) ×ˢ 𝓼 1 K,
         ∑ a ∈ integerRange M, 1 / ((a : ℝ) ^ 2 + (signed p.1 (q * p.2) : ℝ) ^ 2) := by
-      apply sum_le_cover _ _ _ _ (fun b => Finset.sum_nonneg (fun a _ => by positivity))
+      apply sum_le_cover _ _ _ _ (fun b => 𝔁 (fun a _ => by positivity))
       intro b hb
       exact hb
-    _ ≤ ∑ p ∈ (Finset.univ : Finset Bool) ×ˢ Finset.Icc 1 K,
+    _ ≤ ∑ p ∈ (𝒷 : Finset Bool) ×ˢ 𝓼 1 K,
         8 / ((q : ℝ) * (p.2 : ℝ)) := by
-      apply Finset.sum_le_sum
+      apply 𝒭
       intro p hp
-      have hk := (Finset.mem_Icc.mp (Finset.mem_product.mp hp).2).1
+      have hk := (𝓸.mp (𝓐.mp hp).2).1
       have hn : signed p.1 (q * p.2) ≠ 0 := by
-        cases h : p.1 <;> simp [signed, h, Nat.ne_of_gt (show 0 < q by omega),
-          Nat.ne_of_gt (show 0 < p.2 by omega)]
+        cases h : p.1 <;> simp [signed, h, 𝓴 (show 0 < q by omega), 𝓴 (show 0 < p.2 by omega)]
       have hs := integer_line_reciprocal_upper M hn
-      cases he : p.1 <;> simpa [signed, he, Nat.cast_mul] using hs
+      cases he : p.1 <;> simpa [signed, he, 𝓇] using hs
     _ = 16 / (q : ℝ) * (harmonic K : ℝ) := by
-      simp only [Finset.sum_product, Fintype.sum_bool]
-      simp only [harmonic_eq_sum_Icc, Rat.cast_sum, Rat.cast_inv, Rat.cast_natCast]
+      simp only [𝓡, 𝕂]
+      simp only [harmonic_eq_sum_Icc, 𝔰, 𝕩, 𝕕]
       simp_rw [div_mul_eq_div_mul_one_div, one_div]
-      simp only [← Finset.mul_sum]
+      simp only [← 𝒻]
       ring
 
 /-- Longitudinal and transverse coordinates for the horizontal, vertical,
@@ -6611,31 +6564,31 @@ def coordinates (i : Fin 4) (z : GaussianInt) : ℤ × ℤ :=
 /-- Actual vectors; in particular the transverse coordinate zero is excluded. -/
 def directionVectors (i : Fin 4) (q : ℕ) (S : ℝ) : Finset GaussianInt := by
   classical
-  exact ((gaussianDisk 0 (Real.sqrt S)).erase 0).filter
+  exact ((gaussianDisk 0 (𝒠 S)).erase 0).filter
     (fun z => (q : ℤ) ∣ (coordinates i z).2 ∧ (coordinates i z).2 ≠ 0)
 
 /-- The union of all four genuine small-flip directions. -/
 def smallFlipVectors (q : ℕ) (S : ℝ) : Finset GaussianInt := by
   classical
-  exact Finset.univ.biUnion (fun i : Fin 4 => directionVectors i q S)
+  exact 𝒷.biUnion (fun i : Fin 4 => directionVectors i q S)
 
 lemma mem_directionVectors (i : Fin 4) (q : ℕ) (S : ℝ) (z : GaussianInt) :
-    z ∈ directionVectors i q S ↔ z ≠ 0 ∧ ‖(z : ℂ)‖ ≤ Real.sqrt S ∧
+    z ∈ directionVectors i q S ↔ z ≠ 0 ∧ ‖(z : ℂ)‖ ≤ 𝒠 S ∧
       (q : ℤ) ∣ (coordinates i z).2 ∧ (coordinates i z).2 ≠ 0 := by
   classical
   simp [directionVectors, mem_gaussianDisk, and_assoc]
 
 lemma mem_smallFlipVectors (q : ℕ) (S : ℝ) (z : GaussianInt) :
-    z ∈ smallFlipVectors q S ↔ z ≠ 0 ∧ ‖(z : ℂ)‖ ≤ Real.sqrt S ∧
+    z ∈ smallFlipVectors q S ↔ z ≠ 0 ∧ ‖(z : ℂ)‖ ≤ 𝒠 S ∧
       (((q : ℤ) ∣ z.im ∧ z.im ≠ 0) ∨ ((q : ℤ) ∣ z.re ∧ z.re ≠ 0) ∨
         ((q : ℤ) ∣ z.re - z.im ∧ z.re - z.im ≠ 0) ∨
         ((q : ℤ) ∣ z.re + z.im ∧ z.re + z.im ≠ 0)) := by
   classical
-  simp only [smallFlipVectors, Finset.mem_biUnion, Finset.mem_univ, true_and,
+  simp only [smallFlipVectors, 𝒼, 𝓅, true_and,
     mem_directionVectors]
   simp [Fin.exists_fin_succ, coordinates, and_or_left, and_assoc]
 
-private lemma coordinates_injective (i : Fin 4) : Function.Injective (coordinates i) := by
+private lemma coordinates_injective (i : Fin 4) : 𝒝 (coordinates i) := by
   intro z w h
   have ha := congrArg Prod.fst h
   have hb := congrArg Prod.snd h
@@ -6652,20 +6605,20 @@ private lemma coordinates_sq_upper (i : Fin 4) (z : GaussianInt) :
   fin_cases i <;> simp [coordinates] <;> nlinarith [sq_nonneg (z.re : ℝ), sq_nonneg (z.im : ℝ)]
 
 private lemma coordinates_abs_le {S : ℝ} (hS : 1 ≤ S) (i : Fin 4) (z : GaussianInt)
-    (hz : ‖(z : ℂ)‖ ≤ Real.sqrt S) :
+    (hz : ‖(z : ℂ)‖ ≤ 𝒠 S) :
     ((coordinates i z).1.natAbs : ℝ) ≤ 2 * S ∧
       ((coordinates i z).2.natAbs : ℝ) ≤ 2 * S := by
   have hN : normMass z ≤ S := by
     rw [normMass_eq_sq_norm]
-    have h := (sq_le_sq₀ (norm_nonneg (z : ℂ)) (Real.sqrt_nonneg S)).mpr hz
-    simpa only [Real.sq_sqrt (show 0 ≤ S by linarith)] using h
+    have h := (sq_le_sq₀ (norm_nonneg (z : ℂ)) (𝒵 S)).mpr hz
+    simpa only [𝒺 (show 0 ≤ S by linarith)] using h
   have hcoord := (coordinates_sq_upper i z).trans (mul_le_mul_of_nonneg_left hN (by norm_num))
   have hsq (a : ℤ) : (a.natAbs : ℝ) ^ 2 = (a : ℝ) ^ 2 := by
-    have h : (a.natAbs : ℤ) ^ 2 = a ^ 2 := by rw [Int.natCast_natAbs, sq_abs]
-    simpa only [Int.cast_pow, Int.cast_natCast] using
+    have h : (a.natAbs : ℤ) ^ 2 = a ^ 2 := by rw [𝓨, sq_abs]
+    simpa only [𝔴, 𝒱] using
       congrArg (fun x : ℤ => (x : ℝ)) h
-  have h₁ := Nat.cast_nonneg (α := ℝ) (coordinates i z).1.natAbs
-  have h₂ := Nat.cast_nonneg (α := ℝ) (coordinates i z).2.natAbs
+  have h₁ := 𝒥 (α := ℝ) (coordinates i z).1.natAbs
+  have h₂ := 𝒥 (α := ℝ) (coordinates i z).2.natAbs
   rw [← hsq (coordinates i z).1, ← hsq (coordinates i z).2] at hcoord
   constructor <;> nlinarith [sq_nonneg ((coordinates i z).1.natAbs : ℝ),
     sq_nonneg ((coordinates i z).2.natAbs : ℝ),
@@ -6677,25 +6630,25 @@ private lemma coordinates_abs_le {S : ℝ} (hS : 1 ≤ S) (i : Fin 4) (z : Gauss
 theorem directionVectors_reciprocal_upper (i : Fin 4) (q : ℕ) (hq : 1 ≤ q)
     {S : ℝ} (hS : 1 ≤ S) :
     ∑ z ∈ directionVectors i q S, 1 / normMass z ≤
-      64 * (1 + Real.log S) / (q : ℝ) := by
+      64 * (1 + 𝒜 S) / (q : ℝ) := by
   classical
   let M : ℕ := ⌊2 * S⌋₊
   have hq0 : (0 : ℝ) < q := by exact_mod_cast (show 0 < q by omega)
   have hmaps : (directionVectors i q S).image (coordinates i) ⊆
       integerRange M ×ˢ multiples q M := by
     intro p hp
-    obtain ⟨z, hz, rfl⟩ := Finset.mem_image.mp hp
+    obtain ⟨z, hz, rfl⟩ := 𝒞.mp hp
     obtain ⟨hz0, hzR, hqz, hzt⟩ := (mem_directionVectors i q S z).mp hz
     obtain ⟨ha, hb⟩ := coordinates_abs_le hS i z hzR
-    exact Finset.mem_product.mpr
-      ⟨mem_integerRange (Nat.le_floor ha), mem_multiples hq hzt hqz (Nat.le_floor hb)⟩
+    exact 𝓐.mpr
+      ⟨mem_integerRange (𝔌 ha), mem_multiples hq hzt hqz (𝔌 hb)⟩
   have hrec : ∑ z ∈ directionVectors i q S, 1 / normMass z ≤
       2 * (∑ p ∈ integerRange M ×ˢ multiples q M,
         1 / ((p.1 : ℝ) ^ 2 + (p.2 : ℝ) ^ 2)) := by
     calc
       _ ≤ ∑ z ∈ directionVectors i q S,
           2 * (1 / (((coordinates i z).1 : ℝ) ^ 2 + ((coordinates i z).2 : ℝ) ^ 2)) := by
-        apply Finset.sum_le_sum
+        apply 𝒭
         intro z hz
         obtain ⟨hz0, _, _, hzt⟩ := (mem_directionVectors i q S z).mp hz
         have hN : 0 < normMass z := lt_of_lt_of_le zero_lt_one (one_le_normMass hz0)
@@ -6708,20 +6661,20 @@ theorem directionVectors_reciprocal_upper (i : Fin 4) (q : ℕ) (hq : 1 ≤ q)
         exact (div_le_div_iff₀ hN ht).mpr (by simpa using hh)
       _ = 2 * (∑ p ∈ (directionVectors i q S).image (coordinates i),
           1 / ((p.1 : ℝ) ^ 2 + (p.2 : ℝ) ^ 2)) := by
-        rw [Finset.sum_image (fun x _ y _ h => coordinates_injective i h), Finset.mul_sum]
+        rw [𝖏 (fun x _ y _ h => coordinates_injective i h), 𝒻]
       _ ≤ _ := mul_le_mul_of_nonneg_left
-        (Finset.sum_le_sum_of_subset_of_nonneg hmaps (fun p _ _ => by positivity)) (by norm_num)
-  have hh : (harmonic M : ℝ) ≤ 2 * (1 + Real.log S) := by
+        (𝒸 hmaps (fun p _ _ => by positivity)) (by norm_num)
+  have hh : (harmonic M : ℝ) ≤ 2 * (1 + 𝒜 S) := by
     have h := harmonic_floor_le_one_add_log (2 * S) (by linarith)
     have hlog := Real.log_le_sub_one_of_pos (by norm_num : (0 : ℝ) < 2)
-    have hlogS := Real.log_nonneg hS
-    rw [Real.log_mul (by norm_num : (2 : ℝ) ≠ 0) (by linarith : S ≠ 0)] at h
+    have hlogS := 𝒰 hS
+    rw [𝓄 (by norm_num : (2 : ℝ) ≠ 0) (by linarith : S ≠ 0)] at h
     dsimp [M]
     linarith
   calc
     _ ≤ 2 * (16 / (q : ℝ) * (harmonic M : ℝ)) :=
       hrec.trans (mul_le_mul_of_nonneg_left (reciprocal_rectangle_upper q M M hq) (by norm_num))
-    _ ≤ 2 * (16 / (q : ℝ) * (2 * (1 + Real.log S))) :=
+    _ ≤ 2 * (16 / (q : ℝ) * (2 * (1 + 𝒜 S))) :=
       mul_le_mul_of_nonneg_left
         (mul_le_mul_of_nonneg_left hh (by positivity)) (by norm_num)
     _ = _ := by ring
@@ -6730,13 +6683,12 @@ theorem directionVectors_reciprocal_upper (i : Fin 4) (q : ℕ) (hq : 1 ≤ q)
 theorem smallFlipVectors_reciprocal_upper (q : ℕ) (hq : 1 ≤ q)
     {S : ℝ} (hS : 1 ≤ S) :
     ∑ z ∈ smallFlipVectors q S, 1 / normMass z ≤
-      256 * (1 + Real.log S) / (q : ℝ) := by
+      256 * (1 + 𝒜 S) / (q : ℝ) := by
   classical
   calc
     _ ≤ ∑ i : Fin 4, ∑ z ∈ directionVectors i q S, 1 / normMass z :=
       sum_biUnion_upper _ _ _ (fun z => by unfold normMass; positivity)
-    _ ≤ ∑ _i : Fin 4, 64 * (1 + Real.log S) / (q : ℝ) :=
-      Finset.sum_le_sum (fun i _ => directionVectors_reciprocal_upper i q hq hS)
+    _ ≤ ∑ _i : Fin 4, 64 * (1 + 𝒜 S) / (q : ℝ) := 𝒭 (fun i _ => directionVectors_reciprocal_upper i q hq hS)
     _ = _ := by simp; ring
 
 /-- Actual nonzero Gaussian vectors in radius `R` divisible by a small-flip vector. -/
@@ -6748,7 +6700,7 @@ lemma mem_smallFlipDivisibleVectors (q : ℕ) (S R : ℝ) (z : GaussianInt) :
     z ∈ smallFlipDivisibleVectors q S R ↔ z ≠ 0 ∧ ‖(z : ℂ)‖ ≤ R ∧
       ∃ v ∈ smallFlipVectors q S, v ∣ z := by
   classical
-  simp only [smallFlipDivisibleVectors, Finset.mem_biUnion, Finset.mem_erase,
+  simp only [smallFlipDivisibleVectors, 𝒼, 𝓌,
     mem_divisorDisk, dist_zero_right]
   aesop
 
@@ -6756,22 +6708,22 @@ lemma mem_smallFlipDivisibleVectors (q : ℕ) (S R : ℝ) (z : GaussianInt) :
 theorem smallFlipDivisibleVectors_card_upper (q : ℕ) (hq : 1 ≤ q)
     {S R : ℝ} (hS : 1 ≤ S) (hR : 0 ≤ R) :
     ((smallFlipDivisibleVectors q S R).card : ℝ) ≤
-      (2304 * Real.pi) * R ^ 2 * (1 + Real.log S) / (q : ℝ) := by
+      (2304 * Real.pi) * R ^ 2 * (1 + 𝒜 S) / (q : ℝ) := by
   classical
   calc
     _ ≤ ∑ v ∈ smallFlipVectors q S, (((divisorDisk v R).erase 0).card : ℝ) := by
-      exact_mod_cast (Finset.card_biUnion_le (s := smallFlipVectors q S)
+      exact_mod_cast (𝓃 (s := smallFlipVectors q S)
         (t := fun v => (divisorDisk v R).erase 0))
     _ ≤ ∑ v ∈ smallFlipVectors q S, 9 * Real.pi * R ^ 2 / normMass v := by
-      apply Finset.sum_le_sum
+      apply 𝒭
       intro v hv
       exact divisorDisk_erase_zero_card_upper v ((mem_smallFlipVectors q S v).mp hv).1 hR
     _ = (9 * Real.pi * R ^ 2) * (∑ v ∈ smallFlipVectors q S, 1 / normMass v) := by
-      rw [Finset.mul_sum]
-      apply Finset.sum_congr rfl
+      rw [𝒻]
+      apply 𝓊 rfl
       intro v hv
       ring
-    _ ≤ (9 * Real.pi * R ^ 2) * (256 * (1 + Real.log S) / (q : ℝ)) :=
+    _ ≤ (9 * Real.pi * R ^ 2) * (256 * (1 + 𝒜 S) / (q : ℝ)) :=
       mul_le_mul_of_nonneg_left (smallFlipVectors_reciprocal_upper q hq hS) (by positivity)
     _ = _ := by ring
 
@@ -6919,8 +6871,8 @@ theorem squarefreeMass_le_excludedMass_mul {D : ℝ} (hD : 1 ≤ D)
       sum_le_sum_of_subset_of_nonneg hsub (fun x hx _ => hnonneg x hx)
     _ = excludedMass D E *
         (∑ T ∈ E.powerset, ∏ p ∈ T, (1 / ((classNorm p : ℝ) - 1))) := by
-      exact (Finset.sum_product (excludedBall D E) E.powerset weight).trans
-        (Finset.sum_mul_sum (excludedBall D E) E.powerset
+      exact (𝓡 (excludedBall D E) E.powerset weight).trans
+        (𝖌 (excludedBall D E) E.powerset
           (fun a : Associates GaussianInt => 1 / squarefreePhi a)
           (fun T : Finset (Associates GaussianInt) =>
             ∏ p ∈ T, (1 / ((classNorm p : ℝ) - 1)))).symm
@@ -6954,7 +6906,7 @@ theorem exclusion_factor_le_four (E : Finset (Associates GaussianInt))
 /-- A rational inert prime has genuine Gaussian norm `p²`, not `p`. -/
 lemma classNorm_mk_natCast (p : ℕ) :
     classNorm (Associates.mk (p : GaussianInt)) = p ^ 2 := by
-  simp [classNorm_mk, Zsqrtd.norm_natCast, Int.natAbs_mul, pow_two]
+  simp [classNorm_mk, Zsqrtd.norm_natCast, 𝒨, pow_two]
 
 /-- Uniform exclusion for any finite set of at most four distinct inert primes. -/
 theorem inert_exclusion_factor_le_four (P : Finset ℕ) (hcard : P.card ≤ 4)
@@ -6962,10 +6914,10 @@ theorem inert_exclusion_factor_le_four (P : Finset ℕ) (hcard : P.card ≤ 4)
     (∏ q ∈ P.image (fun p : ℕ => Associates.mk (p : GaussianInt)),
       (1 + 1 / ((classNorm q : ℝ) - 1))) ≤ (9 / 8 : ℝ) ^ 4 := by
   apply exclusion_factor_le_four
-  · exact (Finset.card_image_le
+  · exact (𝓜
       (s := P) (f := fun p : ℕ => Associates.mk (p : GaussianInt))).trans hcard
   · intro q hq
-    obtain ⟨p, hp, rfl⟩ := (Finset.mem_image
+    obtain ⟨p, hp, rfl⟩ := (𝒞
       (s := P) (f := fun p : ℕ => Associates.mk (p : GaussianInt))).mp hq
     rw [classNorm_mk_natCast]
     have hp3 := (hP p hp).2
@@ -6981,7 +6933,7 @@ theorem squarefreeMass_le_inert_excludedMass_four {D : ℝ} (hD : 1 ≤ D)
   have hprime :
       ∀ q ∈ P.image (fun p : ℕ => Associates.mk (p : GaussianInt)), Prime q := by
     intro q hq
-    obtain ⟨p, hp, rfl⟩ := (Finset.mem_image
+    obtain ⟨p, hp, rfl⟩ := (𝒞
       (s := P) (f := fun p : ℕ => Associates.mk (p : GaussianInt))).mp hq
     exact Associates.prime_mk.mpr
       (@GaussianInt.prime_of_nat_prime_of_mod_four_eq_three p ⟨(hP p hp).1⟩ (hP p hp).2)
@@ -7018,14 +6970,13 @@ def support (a : Associates GaussianInt) : Finset PrimeClass :=
   (primeSupport a).subtype Prime
 
 lemma mem_support (a : Associates GaussianInt) (p : PrimeClass) :
-    p ∈ support a ↔ p.val ∈ primeSupport a := Finset.mem_subtype
+    p ∈ support a ↔ p.val ∈ primeSupport a := 𝖟
 
 def underlying (S : Finset PrimeClass) : Finset (Associates GaussianInt) :=
   S.map (Function.Embedding.subtype Prime)
 
 lemma underlying_support (a : Associates GaussianInt) :
-    underlying (support a) = primeSupport a :=
-  Finset.subtype_map_of_mem (fun _ hp => prime_of_mem_primeSupport hp)
+    underlying (support a) = primeSupport a := 𝖓 (fun _ hp => prime_of_mem_primeSupport hp)
 
 lemma prime_underlying (S : Finset PrimeClass) : ∀ p ∈ underlying S, Prime p := by
   intro p hp
@@ -7061,13 +7012,13 @@ lemma support_injective_squarefree {a b : Associates GaussianInt}
     (ha : Squarefree a) (hb : Squarefree b) (h : support a = support b) : a = b := by
   rw [← classProduct_support ha, ← classProduct_support hb, h]
 
-lemma classProduct_injective : Function.Injective classProduct := by
+lemma classProduct_injective : 𝒝 classProduct := by
   intro S T h
   simpa only [support_classProduct] using congrArg support h
 
 lemma classProduct_norm (S : Finset PrimeClass) :
     (classNorm (classProduct S) : ℝ) = SieveWeights.norm primeNorm S := by
-  rw [classProduct_eq, classNorm_prod, Nat.cast_prod]
+  rw [classProduct_eq, classNorm_prod, 𝓑]
   simp [underlying, SieveWeights.norm, primeNorm]
 
 lemma support_phi (a : Associates GaussianInt) :
@@ -7172,14 +7123,14 @@ lemma classBall_card_le_twelve {D : ℝ} (hD : 1 ≤ D) :
     ((classBall D).card : ℝ) ≤ 12 * D := by
   have hD0 : 0 ≤ D := by linarith
   have hc := (abs_le.mp (classBall_card_error hD0)).2
-  have hs : Real.sqrt D ≤ D := by
-    nlinarith [Real.sq_sqrt hD0, Real.sqrt_nonneg D]
+  have hs : 𝒠 D ≤ D := by
+    nlinarith [𝒺 hD0, 𝒵 D]
   have hm : Real.pi / 4 * D ≤ D := by
     have := mul_le_mul_of_nonneg_right (show Real.pi / 4 ≤ 1 by
-      linarith [Real.pi_lt_four]) hD0
+      linarith [𝔘]) hD0
     simpa using this
-  have he : (Real.pi + 1) * (Real.sqrt D + 1) ≤ 5 * (2 * D) :=
-    mul_le_mul (by linarith [Real.pi_lt_four]) (by linarith)
+  have he : (Real.pi + 1) * (𝒠 D + 1) ≤ 5 * (2 * D) :=
+    mul_le_mul (by linarith [𝔘]) (by linarith)
       (by positivity) (by norm_num)
   linarith
 
@@ -7216,7 +7167,7 @@ lemma representative_norm (S : Finset PrimeClass) :
 
 lemma classProduct_dvd_iff (S : Finset PrimeClass) (a : Associates GaussianInt) :
     classProduct S ∣ a ↔ ∀ p ∈ S, p.val ∣ a := by
-  induction S using Finset.induction_on with
+  induction S using 𝒶 with
   | empty => simp [classProduct]
   | @insert p S hp ih =>
     have hs : Squarefree (p.val * classProduct S) := by
@@ -7328,7 +7279,7 @@ theorem disk_filter_eq_coset (a b m d : GaussianInt) (hm : m ≠ 0) (hd : d ≠ 
       gaussianCosetDisk b (m * d) c R := by
   classical
   ext z
-  rw [Finset.mem_filter, mem_gaussianDisk,
+  rw [𝒤, mem_gaussianDisk,
     mem_gaussianCosetDisk _ _ _ (mul_ne_zero hm hd), crt_dvd_iff a b m d z hmd hb hdb]
   constructor
   · rintro ⟨hR, w, hw⟩
@@ -7346,8 +7297,8 @@ theorem divisibleProgression_eq_coset (a b : GaussianInt) (q : ℕ) (hq : 0 < q)
     (hb : (q : GaussianInt) ∣ b - a) (hdb : d ∣ b) (R : ℝ) :
     divisibleProgression a q d R = gaussianCosetDisk b ((q : GaussianInt) * d) 0 R := by
   classical
-  have hq0 : (q : GaussianInt) ≠ 0 := by exact_mod_cast (Nat.ne_of_gt hq)
-  simpa only [divisibleProgression, progression, Finset.filter_filter] using
+  have hq0 : (q : GaussianInt) ≠ 0 := by exact_mod_cast (𝓴 hq)
+  simpa only [divisibleProgression, progression, 𝔭] using
     disk_filter_eq_coset a b (q : GaussianInt) d hq0 hd hqd hb hdb 0 R
 
 /-- Both the residue and the finite-set CRT identity are constructed, not assumed. -/
@@ -7361,7 +7312,7 @@ theorem exists_divisibleProgression_eq_coset (a : GaussianInt) (q : ℕ) (hq : 0
 lemma complex_norm_natCast (q : ℕ) : ‖((q : GaussianInt) : ℂ)‖ = (q : ℝ) := by
   have h : ‖((q : GaussianInt) : ℂ)‖ ^ 2 = (q : ℝ) ^ 2 := by
     rw [← normMass_eq_sq_norm, normMass_natCast]
-  nlinarith [norm_nonneg ((q : GaussianInt) : ℂ), Nat.cast_nonneg (α := ℝ) q]
+  nlinarith [norm_nonneg ((q : GaussianInt) : ℂ), 𝒥 (α := ℝ) q]
 
 /-- The quantitative CRT count at its exact lattice scale. -/
 theorem divisibleProgression_card_error_scaled (a : GaussianInt) (q : ℕ) (hq : 0 < q)
@@ -7371,7 +7322,7 @@ theorem divisibleProgression_card_error_scaled (a : GaussianInt) (q : ℕ) (hq :
       Real.pi * R ^ 2 / ((q : ℝ) ^ 2 * normMass d)| ≤
       (4 * Real.pi) * (R / ((q : ℝ) * ‖(d : ℂ)‖) + 1) := by
   obtain ⟨b, hb, hdb, heq⟩ := exists_divisibleProgression_eq_coset a q hq d hd hqd R
-  have hq0 : (q : GaussianInt) ≠ 0 := by exact_mod_cast (Nat.ne_of_gt hq)
+  have hq0 : (q : GaussianInt) ≠ 0 := by exact_mod_cast (𝓴 hq)
   have he := gaussianCosetDisk_card_error b ((q : GaussianInt) * d)
     (mul_ne_zero hq0 hd) 0 hR
   rw [← heq, GaussianInt.toComplex_mul, norm_mul, complex_norm_natCast] at he
@@ -7439,14 +7390,14 @@ lemma representative_not_dvd_of_disjoint (P : Finset ℕ)
     rw [← primeSupport_classProduct]
     exact (mem_primeSupport (squarefree_classProduct S).ne_zero).mpr
       ⟨Associates.prime_mk.mpr hpG, hd'⟩
-  exact Finset.disjoint_left.mp hS hm (mem_image.mpr ⟨p, hp, rfl⟩)
+  exact 𝓈.mp hS hm (mem_image.mpr ⟨p, hp, rfl⟩)
 
 /-- Exclusion proves Bezout coprimality for the actual chosen Gaussian divisor. -/
 lemma representative_coprime_of_disjoint (P : Finset ℕ)
     (hprime : ∀ p ∈ P, p.Prime) (hinert : ∀ p ∈ P, p % 4 = 3)
     (S : Finset PrimeClass) (hS : Disjoint (underlying S) (excludedClasses P)) :
     IsCoprime ((∏ p ∈ P, p : ℕ) : GaussianInt) (representative S) := by
-  rw [Nat.cast_prod]
+  rw [𝓑]
   apply IsCoprime.prod_left
   intro p hp
   have hpG : Prime (p : GaussianInt) :=
@@ -7463,13 +7414,13 @@ lemma supported_union_representative_coprime (P : Finset ℕ)
     (hT : T ∈ (family D hD (excludedClasses P)).members) :
     IsCoprime ((∏ p ∈ P, p : ℕ) : GaussianInt) (representative (S ∪ T)) := by
   apply representative_coprime_of_disjoint P hprime hinert
-  apply Finset.disjoint_left.mpr
+  apply 𝓈.mpr
   intro p hp hpE
   obtain ⟨s, hs, rfl⟩ := mem_map.mp hp
   rcases mem_union.mp hs with hs | hs
-  · exact Finset.disjoint_left.mp (supported_disjoint D hD _ hS)
+  · exact 𝓈.mp (supported_disjoint D hD _ hS)
       (mem_map.mpr ⟨s, hs, rfl⟩) hpE
-  · exact Finset.disjoint_left.mp (supported_disjoint D hD _ hT)
+  · exact 𝓈.mp (supported_disjoint D hD _ hT)
       (mem_map.mpr ⟨s, hs, rfl⟩) hpE
 
 /-- The Selberg score uses genuine element divisibility, not a surrogate indicator. -/
@@ -7490,7 +7441,7 @@ lemma supported_dvd_large_prime_iff (D : ℝ) (hD : 1 ≤ D)
       simp [classProduct]
     · have hn : normMass z = normMass (representative S) := by
         unfold normMass
-        exact_mod_cast congrArg Int.natAbs
+        exact_mod_cast congrArg 𝓳
           (Zsqrtd.norm_eq_of_associated (by norm_num) ha)
       have hbound := supported_norm_le D hD E hS
       rw [← representative_norm, ← hn] at hbound
@@ -7519,23 +7470,23 @@ lemma smallProgression_card_le (a : GaussianInt) (q : ℕ) (R D : ℝ) (hD : 1 �
       9 * Real.pi * D := by
   have hD0 : 0 ≤ D := by linarith
   have hsub : (progression a q R).filter (fun z => normMass z ≤ D) ⊆
-      gaussianDisk 0 (Real.sqrt D) := by
+      gaussianDisk 0 (𝒠 D) := by
     intro z hz
     apply (mem_gaussianDisk _ _ _).mpr
     have hn := (mem_filter.mp hz).2
-    simpa only [dist_zero_right, gaussian_complex_norm, normMass] using Real.sqrt_le_sqrt hn
+    simpa only [dist_zero_right, gaussian_complex_norm, normMass] using 𝕌 hn
   have hc : (((progression a q R).filter (fun z => normMass z ≤ D)).card : ℝ) ≤
-      ((gaussianDisk 0 (Real.sqrt D)).card : ℝ) := by
+      ((gaussianDisk 0 (𝒠 D)).card : ℝ) := by
     exact_mod_cast card_le_card hsub
-  have hs : 1 ≤ Real.sqrt D := by
-    nlinarith [Real.sq_sqrt hD0, Real.sqrt_nonneg D]
-  have he := gaussianDisk_card_upper (0 : ℂ) (Real.sqrt_nonneg D)
-  have hs2 : (Real.sqrt D + 2) ^ 2 ≤ 9 * D := by
-    nlinarith [Real.sq_sqrt hD0]
+  have hs : 1 ≤ 𝒠 D := by
+    nlinarith [𝒺 hD0, 𝒵 D]
+  have he := gaussianDisk_card_upper (0 : ℂ) (𝒵 D)
+  have hs2 : (𝒠 D + 2) ^ 2 ≤ 9 * D := by
+    nlinarith [𝒺 hD0]
   apply hc.trans (he.trans _)
   calc
-    Real.pi * (Real.sqrt D + 2) ^ 2 ≤ Real.pi * (9 * D) :=
-      mul_le_mul_of_nonneg_left hs2 Real.pi_nonneg
+    Real.pi * (𝒠 D + 2) ^ 2 ≤ Real.pi * (9 * D) :=
+      mul_le_mul_of_nonneg_left hs2 𝓣
     _ = 9 * Real.pi * D := by ring
 
 /-- Pointwise prime majorization, separating only the actual small norm population. -/
@@ -7680,9 +7631,9 @@ open scoped Topology Classical
 
 /-- The normalized boundary and small-prime errors, independently of the modulus. -/
 def normalizedError (A Z : ℝ) : ℝ :=
-  9 * Real.pi * ((Real.log Z) ^ (2 * A + 1) / Z ^ (15 / 16 : ℝ)) +
-    576 * Real.pi * ((Real.log Z) ^ (A + 1) / Z ^ (1 / 4 : ℝ) +
-      (Real.log Z) ^ (2 * A + 1) / Z ^ (3 / 4 : ℝ))
+  9 * Real.pi * ((𝒜 Z) ^ (2 * A + 1) / Z ^ (15 / 16 : ℝ)) +
+    576 * Real.pi * ((𝒜 Z) ^ (A + 1) / Z ^ (1 / 4 : ℝ) +
+      (𝒜 Z) ^ (2 * A + 1) / Z ^ (3 / 4 : ℝ))
 
 theorem normalizedError_tendsto (A : ℝ) :
     Tendsto (normalizedError A) atTop (𝓝 0) := by
@@ -7702,7 +7653,7 @@ theorem eventually_excludedMass_log_lower :
       1 ≤ Z ^ (1 / 16 : ℝ) ∧
       ∀ P : Finset ℕ, P.card ≤ 4 →
         (∀ p ∈ P, p.Prime ∧ p % 4 = 3) →
-        k * Real.log Z ≤ excludedMass (Z ^ (1 / 16 : ℝ)) (excludedClasses P) := by
+        k * 𝒜 Z ≤ excludedMass (Z ^ (1 / 16 : ℝ)) (excludedClasses P) := by
   obtain ⟨c, D₀, hc, _, hgrowth⟩ := squarefreeMass_log_growth
   let k : ℝ := c / (16 * (9 / 8 : ℝ) ^ 4)
   refine ⟨k, by dsimp [k]; positivity, ?_⟩
@@ -7713,8 +7664,8 @@ theorem eventually_excludedMass_log_lower :
   refine ⟨hD₁, fun P hcard hP => ?_⟩
   have hm := (hgrowth _ ((le_max_left _ _).trans hD)).trans
     (squarefreeMass_le_inert_excludedMass_four hD₁ P hcard hP)
-  rw [Real.log_rpow (by linarith : 0 < Z)] at hm
-  change k * Real.log Z ≤
+  rw [𝓠 (by linarith : 0 < Z)] at hm
+  change k * 𝒜 Z ≤
     excludedMass (Z ^ (1 / 16 : ℝ))
       (P.image (fun p : ℕ => Associates.mk (p : GaussianInt)))
   dsimp [k]
@@ -7724,69 +7675,69 @@ theorem eventually_excludedMass_log_lower :
 /-- Exact normalization before the modulus is bounded; in particular no `q` is dropped. -/
 lemma sieve_error_normalization {Z q : ℝ} (hZ : 0 < Z) (hq : 0 < q) :
     (9 * Real.pi * Z ^ (1 / 16 : ℝ) +
-      576 * Real.pi * (Real.sqrt Z / q + 1) * (Z ^ (1 / 16 : ℝ)) ^ 4) *
-        (q ^ 2 * Real.log Z / Z) =
-      9 * Real.pi * (q ^ 2 * Real.log Z / Z ^ (15 / 16 : ℝ)) +
-        576 * Real.pi * (q * Real.log Z / Z ^ (1 / 4 : ℝ) +
-          q ^ 2 * Real.log Z / Z ^ (3 / 4 : ℝ)) := by
+      576 * Real.pi * (𝒠 Z / q + 1) * (Z ^ (1 / 16 : ℝ)) ^ 4) *
+        (q ^ 2 * 𝒜 Z / Z) =
+      9 * Real.pi * (q ^ 2 * 𝒜 Z / Z ^ (15 / 16 : ℝ)) +
+        576 * Real.pi * (q * 𝒜 Z / Z ^ (1 / 4 : ℝ) +
+          q ^ 2 * 𝒜 Z / Z ^ (3 / 4 : ℝ)) := by
   let t := Z ^ (1 / 16 : ℝ)
-  have ht : 0 < t := Real.rpow_pos_of_pos hZ _
+  have ht : 0 < t := 𝒦 hZ _
   have h16 : t ^ (16 : ℕ) = Z := by
     dsimp [t]
-    rw [← Real.rpow_mul_natCast hZ.le]
+    rw [← 𝒴 hZ.le]
     norm_num
-  have h8 : t ^ (8 : ℕ) = Real.sqrt Z := by
+  have h8 : t ^ (8 : ℕ) = 𝒠 Z := by
     dsimp [t]
-    rw [← Real.rpow_mul_natCast hZ.le, Real.sqrt_eq_rpow]
+    rw [← 𝒴 hZ.le, Real.sqrt_eq_rpow]
     norm_num
   have h15 : t ^ (15 : ℕ) = Z ^ (15 / 16 : ℝ) := by
     dsimp [t]
-    rw [← Real.rpow_mul_natCast hZ.le]
+    rw [← 𝒴 hZ.le]
     norm_num
   have h4 : t ^ (4 : ℕ) = Z ^ (1 / 4 : ℝ) := by
     dsimp [t]
-    rw [← Real.rpow_mul_natCast hZ.le]
+    rw [← 𝒴 hZ.le]
     norm_num
   have h12 : t ^ (12 : ℕ) = Z ^ (3 / 4 : ℝ) := by
     dsimp [t]
-    rw [← Real.rpow_mul_natCast hZ.le]
+    rw [← 𝒴 hZ.le]
     norm_num
-  change (9 * Real.pi * t + 576 * Real.pi * (Real.sqrt Z / q + 1) * t ^ 4) *
-      (q ^ 2 * Real.log Z / Z) = _
+  change (9 * Real.pi * t + 576 * Real.pi * (𝒠 Z / q + 1) * t ^ 4) *
+      (q ^ 2 * 𝒜 Z / Z) = _
   rw [← h8, ← h15, ← h4, ← h12]
   conv_lhs => arg 2; arg 2; rw [← h16]
   field_simp [ne_of_gt ht, ne_of_gt hq]
   <;> ring
 
 lemma sieve_error_le_normalizedError {A Z q : ℝ} (hZ : 1 < Z) (hq : 0 < q)
-    (hqlog : q ≤ (Real.log Z) ^ A) :
+    (hqlog : q ≤ (𝒜 Z) ^ A) :
     (9 * Real.pi * Z ^ (1 / 16 : ℝ) +
-      576 * Real.pi * (Real.sqrt Z / q + 1) * (Z ^ (1 / 16 : ℝ)) ^ 4) *
-        (q ^ 2 * Real.log Z / Z) ≤ normalizedError A Z := by
+      576 * Real.pi * (𝒠 Z / q + 1) * (Z ^ (1 / 16 : ℝ)) ^ 4) *
+        (q ^ 2 * 𝒜 Z / Z) ≤ normalizedError A Z := by
   have hZ₀ : 0 < Z := lt_trans zero_lt_one hZ
-  have hL : 0 < Real.log Z := Real.log_pos hZ
-  have hqL : q * Real.log Z ≤ (Real.log Z) ^ (A + 1) := by
-    rw [Real.rpow_add_one (ne_of_gt hL)]
+  have hL : 0 < 𝒜 Z := 𝒡 hZ
+  have hqL : q * 𝒜 Z ≤ (𝒜 Z) ^ (A + 1) := by
+    rw [𝕍 (ne_of_gt hL)]
     exact mul_le_mul_of_nonneg_right hqlog hL.le
-  have hq₂L : q ^ 2 * Real.log Z ≤ (Real.log Z) ^ (2 * A + 1) := by
-    rw [Real.rpow_add_one (ne_of_gt hL)]
-    have he : (Real.log Z) ^ (2 * A) = ((Real.log Z) ^ A) ^ (2 : ℕ) := by
-      rw [← Real.rpow_mul_natCast hL.le]
+  have hq₂L : q ^ 2 * 𝒜 Z ≤ (𝒜 Z) ^ (2 * A + 1) := by
+    rw [𝕍 (ne_of_gt hL)]
+    have he : (𝒜 Z) ^ (2 * A) = ((𝒜 Z) ^ A) ^ (2 : ℕ) := by
+      rw [← 𝒴 hL.le]
       congr 1
       ring
     rw [he]
     exact mul_le_mul_of_nonneg_right
-      ((sq_le_sq₀ hq.le (Real.rpow_pos_of_pos hL A).le).mpr hqlog) hL.le
+      ((sq_le_sq₀ hq.le (𝒦 hL A).le).mpr hqlog) hL.le
   rw [sieve_error_normalization hZ₀ hq]
   unfold normalizedError
   exact add_le_add
     (mul_le_mul_of_nonneg_left
-      (div_le_div_of_nonneg_right hq₂L (Real.rpow_pos_of_pos hZ₀ _).le)
+      (div_le_div_of_nonneg_right hq₂L (𝒦 hZ₀ _).le)
       (by positivity))
     (mul_le_mul_of_nonneg_left
       (add_le_add
-        (div_le_div_of_nonneg_right hqL (Real.rpow_pos_of_pos hZ₀ _).le)
-        (div_le_div_of_nonneg_right hq₂L (Real.rpow_pos_of_pos hZ₀ _).le))
+        (div_le_div_of_nonneg_right hqL (𝒦 hZ₀ _).le)
+        (div_le_div_of_nonneg_right hq₂L (𝒦 hZ₀ _).le))
       (by positivity))
 
 /-- Uniform in the residue and in every product of at most four inert rational primes.
@@ -7795,10 +7746,10 @@ theorem primeProgression_card_polylog (A : ℝ) (_hA : 0 < A) :
     ∃ C Z₀ : ℝ, 0 < C ∧ 1 < Z₀ ∧
       ∀ Z : ℝ, Z₀ ≤ Z → ∀ P : Finset ℕ, P.card ≤ 4 →
         (∀ p ∈ P, p.Prime ∧ p % 4 = 3) →
-        (((∏ p ∈ P, p : ℕ) : ℝ) ≤ (Real.log Z) ^ A) →
+        (((∏ p ∈ P, p : ℕ) : ℝ) ≤ (𝒜 Z) ^ A) →
         ∀ a : GaussianInt,
-          ((primeProgression a (∏ p ∈ P, p) (Real.sqrt Z)).card : ℝ) ≤
-            C * Z / (((∏ p ∈ P, p : ℕ) : ℝ) ^ 2 * Real.log Z) := by
+          ((primeProgression a (∏ p ∈ P, p) (𝒠 Z)).card : ℝ) ≤
+            C * Z / (((∏ p ∈ P, p : ℕ) : ℝ) ^ 2 * 𝒜 Z) := by
   obtain ⟨k, hk, hmass⟩ := eventually_excludedMass_log_lower
   have herr : ∀ᶠ Z : ℝ in atTop, normalizedError A Z < 1 :=
     (normalizedError_tendsto A).eventually (gt_mem_nhds (by norm_num : (0 : ℝ) < 1))
@@ -7810,51 +7761,51 @@ theorem primeProgression_card_polylog (A : ℝ) (_hA : 0 < A) :
   have hZ₂ : 1 < Z := lt_of_lt_of_le (by norm_num : (1 : ℝ) < 2)
     ((le_max_right _ _).trans hZ)
   have hZ₀ : 0 < Z := lt_trans zero_lt_one hZ₂
-  have hL : 0 < Real.log Z := Real.log_pos hZ₂
+  have hL : 0 < 𝒜 Z := 𝒡 hZ₂
   let q : ℝ := ((∏ p ∈ P, p : ℕ) : ℝ)
   have hq : 0 < q := by
     change (0 : ℝ) < ((∏ p ∈ P, p : ℕ) : ℝ)
-    exact_mod_cast (Finset.prod_pos (fun p hp => (hP p hp).1.pos) :
+    exact_mod_cast (𝓏 (fun p hp => (hP p hp).1.pos) :
       0 < ∏ p ∈ P, p)
   let M := excludedMass (Z ^ (1 / 16 : ℝ)) (excludedClasses P)
-  have hM : k * Real.log Z ≤ M := hZ₁'.1.2 P hcard hP
+  have hM : k * 𝒜 Z ≤ M := hZ₁'.1.2 P hcard hP
   have hM₀ : 0 < M := lt_of_lt_of_le (mul_pos hk hL) hM
-  let N := q ^ 2 * Real.log Z / Z
+  let N := q ^ 2 * 𝒜 Z / Z
   have hN : 0 < N := by dsimp [N]; positivity
   have hfinite := primeProgression_card_upper P (fun p hp => (hP p hp).1)
     (fun p hp => (hP p hp).2) a (Z ^ (1 / 16 : ℝ)) hZ₁'.1.1
-    (Real.sqrt_nonneg Z)
-  rw [Real.sq_sqrt hZ₀.le] at hfinite
+    (𝒵 Z)
+  rw [𝒺 hZ₀.le] at hfinite
   have hfiniteN := mul_le_mul_of_nonneg_right hfinite hN.le
   have hmain : (Real.pi * Z / (q ^ 2 * M)) * N ≤ Real.pi / k := by
-    have he : (Real.pi * Z / (q ^ 2 * M)) * N = Real.pi * Real.log Z / M := by
+    have he : (Real.pi * Z / (q ^ 2 * M)) * N = Real.pi * 𝒜 Z / M := by
       dsimp [N]
       field_simp [ne_of_gt hq, ne_of_gt hZ₀, ne_of_gt hM₀]
       <;> ring
     rw [he]
     apply (div_le_iff₀ hM₀).mpr
-    have hh := mul_le_mul_of_nonneg_left hM (le_of_lt (div_pos Real.pi_pos hk))
+    have hh := mul_le_mul_of_nonneg_left hM (le_of_lt (div_pos 𝔹 hk))
     calc
-      Real.pi * Real.log Z = (Real.pi / k) * (k * Real.log Z) := by
+      Real.pi * 𝒜 Z = (Real.pi / k) * (k * 𝒜 Z) := by
         field_simp [ne_of_gt hk]
         <;> ring
       _ ≤ Real.pi / k * M := hh
   have herror := (sieve_error_le_normalizedError hZ₂ hq hqlog).trans hZ₁'.2.le
   have hnormalized :
-      ((primeProgression a (∏ p ∈ P, p) (Real.sqrt Z)).card : ℝ) * N ≤
+      ((primeProgression a (∏ p ∈ P, p) (𝒠 Z)).card : ℝ) * N ≤
         Real.pi / k + 1 := by
     change _ ≤ (9 * Real.pi * Z ^ (1 / 16 : ℝ) +
       Real.pi * Z / (q ^ 2 * M) +
-      576 * Real.pi * (Real.sqrt Z / q + 1) * (Z ^ (1 / 16 : ℝ)) ^ 4) * N
+      576 * Real.pi * (𝒠 Z / q + 1) * (Z ^ (1 / 16 : ℝ)) ^ 4) * N
       at hfiniteN
     change (9 * Real.pi * Z ^ (1 / 16 : ℝ) +
-      576 * Real.pi * (Real.sqrt Z / q + 1) * (Z ^ (1 / 16 : ℝ)) ^ 4) * N ≤ 1
+      576 * Real.pi * (𝒠 Z / q + 1) * (Z ^ (1 / 16 : ℝ)) ^ 4) * N ≤ 1
       at herror
     nlinarith [hfiniteN, hmain, herror]
   have hfinal := (le_div_iff₀ hN).mpr hnormalized
-  change _ ≤ (Real.pi / k + 1) * Z / (q ^ 2 * Real.log Z)
+  change _ ≤ (Real.pi / k + 1) * Z / (q ^ 2 * 𝒜 Z)
   have heq : (Real.pi / k + 1) / N =
-      (Real.pi / k + 1) * Z / (q ^ 2 * Real.log Z) := by
+      (Real.pi / k + 1) * Z / (q ^ 2 * 𝒜 Z) := by
     dsimp [N]
     field_simp [ne_of_gt hq, ne_of_gt hL, ne_of_gt hZ₀]
     <;> ring
@@ -7865,22 +7816,21 @@ theorem primeProgression_biUnion_card_polylog (A : ℝ) (hA : 0 < A) :
     ∃ C Z₀ : ℝ, 0 < C ∧ 1 < Z₀ ∧
       ∀ Z : ℝ, Z₀ ≤ Z → ∀ P : Finset ℕ, P.card ≤ 4 →
         (∀ p ∈ P, p.Prime ∧ p % 4 = 3) →
-        (((∏ p ∈ P, p : ℕ) : ℝ) ≤ (Real.log Z) ^ A) →
+        (((∏ p ∈ P, p : ℕ) : ℝ) ≤ (𝒜 Z) ^ A) →
         ∀ F : Finset GaussianInt,
           ((F.biUnion (fun a => primeProgression a (∏ p ∈ P, p)
-            (Real.sqrt Z))).card : ℝ) ≤
+            (𝒠 Z))).card : ℝ) ≤
             (F.card : ℝ) * (C * Z /
-              (((∏ p ∈ P, p : ℕ) : ℝ) ^ 2 * Real.log Z)) := by
+              (((∏ p ∈ P, p : ℕ) : ℝ) ^ 2 * 𝒜 Z)) := by
   obtain ⟨C, Z₀, hC, hZ₀, hbound⟩ := primeProgression_card_polylog A hA
   refine ⟨C, Z₀, hC, hZ₀, fun Z hZ P hcard hP hq F => ?_⟩
   calc
-    _ ≤ ∑ a ∈ F, ((primeProgression a (∏ p ∈ P, p) (Real.sqrt Z)).card : ℝ) := by
-      exact_mod_cast (Finset.card_biUnion_le :
-        (F.biUnion (fun a => primeProgression a (∏ p ∈ P, p) (Real.sqrt Z))).card ≤
-          ∑ a ∈ F, (primeProgression a (∏ p ∈ P, p) (Real.sqrt Z)).card)
+    _ ≤ ∑ a ∈ F, ((primeProgression a (∏ p ∈ P, p) (𝒠 Z)).card : ℝ) := by
+      exact_mod_cast (𝓃 :
+        (F.biUnion (fun a => primeProgression a (∏ p ∈ P, p) (𝒠 Z))).card ≤
+          ∑ a ∈ F, (primeProgression a (∏ p ∈ P, p) (𝒠 Z)).card)
     _ ≤ ∑ _a ∈ F, C * Z /
-        (((∏ p ∈ P, p : ℕ) : ℝ) ^ 2 * Real.log Z) :=
-      Finset.sum_le_sum (fun a _ => hbound Z hZ P hcard hP hq a)
+        (((∏ p ∈ P, p : ℕ) : ℝ) ^ 2 * 𝒜 Z) := 𝒭 (fun a _ => hbound Z hZ P hcard hP hq a)
     _ = _ := by simp
 
 end DistanceCounts.GaussianPrimeBounds
@@ -7918,10 +7868,10 @@ lemma mem_largeFlipVectors (q : ℕ) (R Y T : ℝ) (z : GaussianInt) :
 /-- Multiplication injects the smaller genuine norm circle into the larger one. -/
 theorem normCircle_card_mul_le (π u : GaussianInt) (hπ : π ≠ 0) :
     (normCircle u.norm.natAbs).card ≤ (normCircle (π * u).norm.natAbs).card := by
-  apply Finset.card_le_card_of_injOn (fun v => π * v)
+  apply 𝔑 (fun v => π * v)
   · intro v hv
     apply (mem_normCircle _ _).mpr
-    simp only [Zsqrtd.norm_mul, Int.natAbs_mul, (mem_normCircle _ _).mp hv]
+    simp only [Zsqrtd.norm_mul, 𝒨, (mem_normCircle _ _).mp hv]
   · intro v _ w _ h
     exact mul_left_cancel₀ hπ h
 
@@ -7929,8 +7879,8 @@ theorem normCircle_card_mul_le (π u : GaussianInt) (hπ : π ≠ 0) :
 def ratioResidues (q : ℕ) (hq : 0 < q) (u v : GaussianInt) : Finset (Residue q) := by
   letI : Finite (Residue q) := finite_residue q hq
   letI : Fintype {a : Residue q //
-      a * residue q u = conjugate q a * residue q v} := Fintype.ofFinite _
-  exact (Finset.univ : Finset {a : Residue q //
+      a * residue q u = conjugate q a * residue q v} := 𝒹 _
+  exact (𝒷 : Finset {a : Residue q //
     a * residue q u = conjugate q a * residue q v}).image Subtype.val
 
 lemma mem_ratioResidues (q : ℕ) (hq : 0 < q) (u v : GaussianInt) (a : Residue q) :
@@ -7938,19 +7888,18 @@ lemma mem_ratioResidues (q : ℕ) (hq : 0 < q) (u v : GaussianInt) (a : Residue 
       a * residue q u = conjugate q a * residue q v := by
   letI : Finite (Residue q) := finite_residue q hq
   letI : Fintype {a : Residue q //
-      a * residue q u = conjugate q a * residue q v} := Fintype.ofFinite _
+      a * residue q u = conjugate q a * residue q v} := 𝒹 _
   dsimp only [ratioResidues]
   simp
 
 lemma ratioResidues_card (q : ℕ) (hq : 0 < q) (u v : GaussianInt) :
-    (ratioResidues q hq u v).card =
-      Nat.card {a : Residue q // a * residue q u = conjugate q a * residue q v} := by
+    (ratioResidues q hq u v).card = 𝒲 {a : Residue q // a * residue q u = conjugate q a * residue q v} := by
   letI : Finite (Residue q) := finite_residue q hq
   letI : Fintype {a : Residue q //
-      a * residue q u = conjugate q a * residue q v} := Fintype.ofFinite _
+      a * residue q u = conjugate q a * residue q v} := 𝒹 _
   dsimp only [ratioResidues]
-  rw [Finset.card_image_of_injective _ Subtype.val_injective, Finset.card_univ]
-  exact Nat.card_eq_fintype_card.symm
+  rw [𝒯 _ Subtype.val_injective, 𝕊]
+  exact 𝓒.symm
 
 /-- Actual Gaussian lifts of the union of the equal-norm ratio fibers. -/
 def ratioLifts (q : ℕ) (hq : 0 < q) (u : GaussianInt) : Finset GaussianInt :=
@@ -7964,20 +7913,20 @@ lemma ratioLifts_card_le (P : Finset ℕ)
       (∏ p ∈ P, p) * (normCircle u.norm.natAbs).card := by
   have hlocal (p : P) :
       crtReduction P (residue (∏ p ∈ P, p) u) p ≠ 0 := by
-    have hunit := hu.map (reduce (Finset.dvd_prod_of_mem (fun p : ℕ => p) p.2))
+    have hunit := hu.map (reduce (𝒧 (fun p : ℕ => p) p.2))
     exact (isUnit_iff_ne_zero_inert p.1 (hP p.1 p.2).1 (hP p.1 p.2).2 _).mp hunit
   calc
     _ ≤ ((normCircle u.norm.natAbs).biUnion
-        (ratioResidues (∏ p ∈ P, p) hq u)).card := Finset.card_image_le
+        (ratioResidues (∏ p ∈ P, p) hq u)).card := 𝓜
     _ ≤ ∑ v ∈ normCircle u.norm.natAbs,
-        (ratioResidues (∏ p ∈ P, p) hq u v).card := Finset.card_biUnion_le
+        (ratioResidues (∏ p ∈ P, p) hq u v).card := 𝓃
     _ ≤ ∑ _v ∈ normCircle u.norm.natAbs, (∏ p ∈ P, p) := by
-      apply Finset.sum_le_sum
+      apply 𝒭
       intro v _
       rw [ratioResidues_card]
       exact card_ratio_fiber_product P (fun p hp => (hP p hp).1)
         (fun p hp => (hP p hp).2) _ _ hlocal
-    _ = _ := by simp [Nat.mul_comm]
+    _ = _ := by simp [𝔋]
 
 /-- Cofactors retain the unit and representation-count restrictions of the vector. -/
 def cofactors (q : ℕ) (R Y T : ℝ) : Finset GaussianInt :=
@@ -7987,7 +7936,7 @@ def cofactors (q : ℕ) (R Y T : ℝ) : Finset GaussianInt :=
 /-- Each prime is counted in genuine lifted progressions at its exact norm scale. -/
 def primeCandidates (q : ℕ) (hq : 0 < q) (R : ℝ) (u : GaussianInt) : Finset GaussianInt :=
   (ratioLifts q hq u).biUnion fun a =>
-    primeProgression a q (Real.sqrt (R ^ 2 / normMass u))
+    primeProgression a q (𝒠 (R ^ 2 / normMass u))
 
 /-- All cofactor, norm, radius, representation, and quotient facts follow from
 an actual flip. No residue family is supplied as a hypothesis. -/
@@ -8002,10 +7951,10 @@ theorem largeFlip_factorization {q : ℕ} {R Y T : ℝ} (hR : 0 ≤ R) (hY : 0 <
   have hu0 : u ≠ 0 := by intro h; simp [h] at hzu; exact hz0 hzu
   have huN : 0 < normMass u := lt_of_lt_of_le zero_lt_one (one_le_normMass hu0)
   have hπN : 0 < π.norm.natAbs :=
-    Int.natAbs_pos.mpr (GaussianInt.norm_eq_zero.not.mpr hπ.ne_zero)
+    𝓥.mpr (GaussianInt.norm_eq_zero.not.mpr hπ.ne_zero)
   have hnorm : π.norm.natAbs * v.norm.natAbs = π.norm.natAbs * u.norm.natAbs := by
     have h := (mem_normCircle _ _).mp hw
-    simpa only [hwv, hzu, Zsqrtd.norm_mul, Zsqrtd.norm_conj, Int.natAbs_mul] using h
+    simpa only [hwv, hzu, Zsqrtd.norm_mul, Zsqrtd.norm_conj, 𝒨] using h
   have hvu : v.norm.natAbs = u.norm.natAbs := Nat.eq_of_mul_eq_mul_left hπN hnorm
   have hzN : normMass z ≤ R ^ 2 := by
     rw [normMass_eq_sq_norm]
@@ -8026,7 +7975,7 @@ theorem largeFlip_factorization {q : ℕ} {R Y T : ℝ} (hR : 0 ≤ R) (hY : 0 <
     exact hh.trans (by simpa only [hzu] using hzT)
   refine ⟨π, u, v, hπ, hzu, ?_, (mem_normCircle _ _).mpr hvu,
     (le_div_iff₀ huN).mpr hprod, ?_⟩
-  · exact Finset.mem_filter.mpr
+  · exact 𝒤.mpr
       ⟨(mem_representatives (div_nonneg (sq_nonneg R) hY.le) u).mpr
         ⟨hu0, huY⟩, huunit, huT⟩
   · have he : residue q z = residue q w :=
@@ -8042,20 +7991,20 @@ theorem largeFlipVectors_subset (q : ℕ) (hq : 0 < q) {R Y T : ℝ}
         (primeCandidates q hq R u).image (fun π => π * u) := by
   intro z hz
   obtain ⟨π, u, v, hπ, rfl, hu, hv, hπR, he⟩ := largeFlip_factorization hR hY hz
-  apply Finset.mem_biUnion.mpr
-  refine ⟨u, hu, Finset.mem_image.mpr ⟨π, ?_, rfl⟩⟩
-  apply Finset.mem_biUnion.mpr
+  apply 𝒼.mpr
+  refine ⟨u, hu, 𝒞.mpr ⟨π, ?_, rfl⟩⟩
+  apply 𝒼.mpr
   let a : GaussianInt := Quotient.out (residue q π)
   have ha : a ∈ ratioLifts q hq u := by
     letI : DecidableEq (Residue q) := fun a b => Classical.propDecidable (a = b)
-    apply Finset.mem_image.mpr
-    refine ⟨residue q π, Finset.mem_biUnion.mpr ⟨v, hv, ?_⟩, rfl⟩
+    apply 𝒞.mpr
+    refine ⟨residue q π, 𝒼.mpr ⟨v, hv, ?_⟩, rfl⟩
     exact (mem_ratioResidues q hq u v _).mpr he
-  refine ⟨a, ha, Finset.mem_filter.mpr ⟨?_, hπ⟩⟩
+  refine ⟨a, ha, 𝒤.mpr ⟨?_, hπ⟩⟩
   apply (mem_progression a π q _).mpr
   constructor
   · simp only [dist_zero_right, gaussian_complex_norm]
-    exact Real.sqrt_le_sqrt hπR
+    exact 𝕌 hπR
   · apply Ideal.mem_span_singleton.1
     apply Ideal.Quotient.eq.1
     exact (Ideal.Quotient.mk_out (residue q π)).symm
@@ -8066,17 +8015,17 @@ theorem largeFlipVectors_card_polylog (A : ℝ) (hA : 0 < A) :
       ∀ P : Finset ℕ, P.card ≤ 4 →
         (∀ p ∈ P, p.Prime ∧ p % 4 = 3) →
         ∀ R Y T : ℝ, 0 ≤ R → max Z₀ 2 ≤ Y → 0 ≤ T →
-        (((∏ p ∈ P, p : ℕ) : ℝ) ≤ (Real.log Y) ^ A) →
+        (((∏ p ∈ P, p : ℕ) : ℝ) ≤ (𝒜 Y) ^ A) →
         ((largeFlipVectors (∏ p ∈ P, p) R Y T).card : ℝ) ≤
           C * (T / ((∏ p ∈ P, p : ℕ) : ℝ)) * R ^ 2 *
             ∑ u ∈ representatives (R ^ 2 / Y),
-              1 / (normMass u * Real.log (R ^ 2 / normMass u)) := by
+              1 / (normMass u * 𝒜 (R ^ 2 / normMass u)) := by
   obtain ⟨C, Z₀, hC, hZ₀, hbound⟩ :=
     GaussianPrimeBounds.primeProgression_biUnion_card_polylog A hA
   refine ⟨C, Z₀, hC, hZ₀, ?_⟩
   intro P hfour hP R Y T hR hY hT hqlog
   let q : ℕ := ∏ p ∈ P, p
-  have hq : 0 < q := Finset.prod_pos fun p hp => (hP p hp).1.pos
+  have hq : 0 < q := 𝓏 fun p hp => (hP p hp).1.pos
   have hqR : (0 : ℝ) < q := by exact_mod_cast hq
   have hY₁ : 1 < Y := lt_of_lt_of_le hZ₀ ((le_max_left _ _).trans hY)
   have hY₀ : 0 < Y := zero_lt_one.trans hY₁
@@ -8092,15 +8041,15 @@ theorem largeFlipVectors_card_polylog (A : ℝ) (hA : 0 < A) :
   have hprime (u : GaussianInt) (hu : u ∈ cofactors q R Y T) :
       ((primeCandidates q hq R u).card : ℝ) ≤
         C * (T / (q : ℝ)) * R ^ 2 *
-          (1 / (normMass u * Real.log (R ^ 2 / normMass u))) := by
-    obtain ⟨huR, huunit, huT⟩ := Finset.mem_filter.mp hu
+          (1 / (normMass u * 𝒜 (R ^ 2 / normMass u))) := by
+    obtain ⟨huR, huunit, huT⟩ := 𝒤.mp hu
     obtain ⟨huN, huY⟩ := hscale u huR
     have hZ : Z₀ ≤ R ^ 2 / normMass u :=
       ((le_max_left _ _).trans hY).trans huY
-    have hlog : 0 < Real.log (R ^ 2 / normMass u) := Real.log_pos (hY₁.trans_le huY)
-    have hqZ : (q : ℝ) ≤ (Real.log (R ^ 2 / normMass u)) ^ A :=
-      hqlog.trans (Real.rpow_le_rpow (Real.log_pos hY₁).le
-        (Real.log_le_log hY₀ huY) hA.le)
+    have hlog : 0 < 𝒜 (R ^ 2 / normMass u) := 𝒡 (hY₁.trans_le huY)
+    have hqZ : (q : ℝ) ≤ (𝒜 (R ^ 2 / normMass u)) ^ A :=
+      hqlog.trans (Real.rpow_le_rpow (𝒡 hY₁).le
+        (𝒩 hY₀ huY) hA.le)
     have hf : ((ratioLifts q hq u).card : ℝ) ≤ (q : ℝ) * T := by
       have hh : ((ratioLifts q hq u).card : ℝ) ≤
           (q : ℝ) * ((normCircle u.norm.natAbs).card : ℝ) := by
@@ -8108,42 +8057,40 @@ theorem largeFlipVectors_card_polylog (A : ℝ) (hA : 0 < A) :
       exact hh.trans (mul_le_mul_of_nonneg_left huT hqR.le)
     calc
       _ ≤ ((ratioLifts q hq u).card : ℝ) *
-          (C * (R ^ 2 / normMass u) / ((q : ℝ) ^ 2 * Real.log (R ^ 2 / normMass u))) :=
+          (C * (R ^ 2 / normMass u) / ((q : ℝ) ^ 2 * 𝒜 (R ^ 2 / normMass u))) :=
         hbound _ hZ P hfour hP hqZ (ratioLifts q hq u)
       _ ≤ ((q : ℝ) * T) *
-          (C * (R ^ 2 / normMass u) / ((q : ℝ) ^ 2 * Real.log (R ^ 2 / normMass u))) :=
+          (C * (R ^ 2 / normMass u) / ((q : ℝ) ^ 2 * 𝒜 (R ^ 2 / normMass u))) :=
         mul_le_mul_of_nonneg_right hf (by positivity)
       _ = _ := by
         field_simp [ne_of_gt hqR, ne_of_gt huN, ne_of_gt hlog]
         <;> ring
   have hnonneg (u : GaussianInt) (hu : u ∈ representatives (R ^ 2 / Y)) :
       0 ≤ C * (T / (q : ℝ)) * R ^ 2 *
-        (1 / (normMass u * Real.log (R ^ 2 / normMass u))) := by
+        (1 / (normMass u * 𝒜 (R ^ 2 / normMass u))) := by
     obtain ⟨huN, huY⟩ := hscale u hu
-    have : 0 < Real.log (R ^ 2 / normMass u) := Real.log_pos (hY₁.trans_le huY)
+    have : 0 < 𝒜 (R ^ 2 / normMass u) := 𝒡 (hY₁.trans_le huY)
     positivity
   calc
     _ ≤ (((cofactors q R Y T).biUnion fun u =>
         (primeCandidates q hq R u).image (fun π => π * u)).card : ℝ) := by
-      exact_mod_cast Finset.card_le_card (largeFlipVectors_subset q hq hR hY₀)
+      exact_mod_cast 𝓍 (largeFlipVectors_subset q hq hR hY₀)
     _ ≤ ∑ u ∈ cofactors q R Y T,
         (((primeCandidates q hq R u).image (fun π => π * u)).card : ℝ) := by
-      exact_mod_cast (Finset.card_biUnion_le :
+      exact_mod_cast (𝓃 :
         ((cofactors q R Y T).biUnion fun u =>
           (primeCandidates q hq R u).image (fun π => π * u)).card ≤ _)
     _ ≤ ∑ u ∈ cofactors q R Y T, ((primeCandidates q hq R u).card : ℝ) := by
-      apply Finset.sum_le_sum
+      apply 𝒭
       intro u _
-      exact_mod_cast (Finset.card_image_le :
+      exact_mod_cast (𝓜 :
         ((primeCandidates q hq R u).image (fun π => π * u)).card ≤ _)
     _ ≤ ∑ u ∈ cofactors q R Y T, C * (T / (q : ℝ)) * R ^ 2 *
-        (1 / (normMass u * Real.log (R ^ 2 / normMass u))) :=
-      Finset.sum_le_sum hprime
+        (1 / (normMass u * 𝒜 (R ^ 2 / normMass u))) := 𝒭 hprime
     _ ≤ ∑ u ∈ representatives (R ^ 2 / Y), C * (T / (q : ℝ)) * R ^ 2 *
-        (1 / (normMass u * Real.log (R ^ 2 / normMass u))) :=
-      Finset.sum_le_sum_of_subset_of_nonneg (Finset.filter_subset _ _)
+        (1 / (normMass u * 𝒜 (R ^ 2 / normMass u))) := 𝒸 (𝓹 _ _)
         (fun u hu _ => hnonneg u hu)
-    _ = _ := by rw [← Finset.mul_sum]
+    _ = _ := by rw [← 𝒻]
 
 end DistanceCounts.LargeFlipCount
 end
@@ -8202,17 +8149,17 @@ theorem isCoprime_gcd_of_unit_residue {q : ℕ} {z w : GaussianInt}
 theorem inert_product_pos_odd (P : Finset ℕ)
     (hP : ∀ p ∈ P, p.Prime ∧ p % 4 = 3) :
     0 < ∏ p ∈ P, p ∧ Odd (∏ p ∈ P, p) := by
-  refine ⟨Finset.prod_pos (fun p hp => (hP p hp).1.pos), ?_⟩
+  refine ⟨𝓏 (fun p hp => (hP p hp).1.pos), ?_⟩
   revert hP
-  induction P using Finset.induction_on with
+  induction P using 𝒶 with
   | empty => intro _; simp
   | @insert p P hp ih =>
     intro hP
-    rw [Finset.prod_insert hp]
+    rw [𝓽 hp]
     have hpodd : Odd p := Nat.odd_iff.mpr (by
-      have := (hP p (Finset.mem_insert_self p P)).2
+      have := (hP p (𝓯 p P)).2
       omega)
-    exact hpodd.mul (ih (fun r hr => hP r (Finset.mem_insert_of_mem hr)))
+    exact hpodd.mul (ih (fun r hr => hP r (𝓫 hr)))
 
 /-- Divisibility of nonzero associate classes is detected by every actual
 prime multiplicity. -/
@@ -8224,7 +8171,7 @@ private lemma dvd_of_counts_le {a b : Associates GaussianInt}
   obtain ⟨sa, hsa⟩ := Associates.factors_eq_some_iff_ne_zero.mpr ha
   obtain ⟨sb, hsb⟩ := Associates.factors_eq_some_iff_ne_zero.mpr hb
   rw [hsa, hsb, WithTop.coe_le_coe]
-  apply Multiset.le_iff_count.mpr
+  apply 𝕳.mpr
   intro p
   have hp := h p.1 p.2
   simpa only [hsa, hsb, Associates.count_some p.2] using hp
@@ -8240,15 +8187,14 @@ theorem divisor_dvd_smallPartY {Y : ℝ} {v z : GaussianInt}
   intro p hp
   by_cases hc : p.count (Associates.mk v).factors = 0
   · rw [hc]
-    exact Nat.zero_le _
+    exact 𝓬 _
   have hprime : Prime p := UniqueFactorizationMonoid.irreducible_iff_prime.mp hp
   have hmem : p ∈ primeClassesY Y :=
     hsupport p hprime (Associates.le_of_count_ne_zero (Associates.mk_ne_zero.mpr hv) hp hc)
   have hcount : p.count (Associates.mk v).factors ≤ valuation p z :=
     Associates.count_le_count_of_le (Associates.mk_ne_zero.mpr hz) hp
       (Associates.mk_dvd_mk.mpr hvz)
-  have hpow : p ^ valuation p z ∣ smallPartY Y z :=
-    Finset.dvd_prod_of_mem (fun r => r ^ valuation r z) hmem
+  have hpow : p ^ valuation p z ∣ smallPartY Y z := 𝒧 (fun r => r ^ valuation r z) hmem
   have hbound : valuation p z ≤ p.count (smallPartY Y z).factors :=
     (Associates.prime_pow_dvd_iff_le (smallPartY_ne_zero Y z) hp).mp hpow
   exact hcount.trans hbound
@@ -8301,11 +8247,11 @@ theorem collisionVectors_subset (P : Finset ℕ)
   have hzrep : z ∈ representatives (R ^ 2) :=
     (mem_representatives (sq_nonneg R) z).mpr ⟨hz0, hzN⟩
   by_cases hzT : T < ((normCircle z.norm.natAbs).card : ℝ)
-  · exact Finset.mem_union_left _ (Finset.mem_union_left _
-      (Finset.mem_union_left _ (Finset.mem_filter.mpr ⟨hzrep, hzT⟩)))
+  · exact 𝒽 _ (𝒽 _
+      (𝒽 _ (𝒤.mpr ⟨hzrep, hzT⟩)))
   by_cases hzS : S < (classNorm (smallPartY Y z) : ℝ)
-  · exact Finset.mem_union_left _ (Finset.mem_union_left _
-      (Finset.mem_union_right _ (Finset.mem_filter.mpr ⟨hzrep, hzS⟩)))
+  · exact 𝒽 _ (𝒽 _
+      (𝓮 _ (𝒤.mpr ⟨hzrep, hzS⟩)))
   obtain ⟨hq, hqodd⟩ := inert_product_pos_odd P hP
   have hw0 : w ≠ 0 := by
     intro hw
@@ -8321,12 +8267,12 @@ theorem collisionVectors_subset (P : Finset ℕ)
     rw [hzv]
     exact dvd_mul_left v g
   by_cases hvS : normMass v ≤ S
-  · have hvr : ‖(v : ℂ)‖ ≤ Real.sqrt S := by
+  · have hvr : ‖(v : ℂ)‖ ≤ 𝒠 S := by
       rw [normMass_eq_sq_norm] at hvS
-      exact (Real.le_sqrt (norm_nonneg _) (le_trans (sq_nonneg _) hvS)).mpr hvS
+      exact (𝕤 (norm_nonneg _) (le_trans (sq_nonneg _) hvS)).mpr hvS
     have hvsmall : v ∈ smallFlipVectors (∏ p ∈ P, p) S :=
       (mem_smallFlipVectors _ _ _).mpr ⟨hv, hvr, htrans⟩
-    exact Finset.mem_union_left _ (Finset.mem_union_right _
+    exact 𝒽 _ (𝓮 _
       ((mem_smallFlipDivisibleVectors _ _ _ _).mpr ⟨hz0, hzR, v, hvsmall, hvz⟩))
   · obtain ⟨π, hπ, hYπ, hπv⟩ := exists_large_prime_divisor hY hv hz0 hvz
       (lt_of_not_ge hvS) (le_of_not_gt hzS)
@@ -8336,11 +8282,11 @@ theorem collisionVectors_subset (P : Finset ℕ)
     have hπw : star π ∣ w := by
       rw [hwv]
       exact dvd_mul_of_dvd_right hstar (g * (u : GaussianInt))
-    apply Finset.mem_union_right
+    apply 𝓮
     apply (mem_largeFlipVectors _ _ _ _ _).mpr
     refine ⟨hz0, hzR, hzunit, le_of_not_gt hzT, π, hπ, hYπ.le,
       hπv.trans hvz, w, ?_, hd, hπw⟩
-    exact (mem_normCircle _ _).mpr (congrArg Int.natAbs hn.symm)
+    exact (mem_normCircle _ _).mpr (congrArg 𝓳 hn.symm)
 
 end DistanceCounts.HighCollisionCover
 end
@@ -8430,14 +8376,14 @@ theorem badLow_card_mul_le (q : ℕ) (hq : 0 < q) (R H : ℝ) :
     ((badLow q hq R H).card : ℝ) * H ≤ LowPalette.aggregate q hq R := by
   exact card_filter_mul_le_sum (LowPalette.allResidues q hq)
     (fun a => ((LowPalette.normPalette a R).card : ℝ))
-    (fun _ _ => Nat.cast_nonneg _) H
+    (fun _ _ => 𝒥 _) H
 
 theorem badHigh_card_mul_le (q : ℕ) (hq : 0 < q) (R H : ℝ) :
     ((badHigh q hq R H).card : ℝ) * H ≤
       ((HighCollisionCover.collisionVectors q R).card : ℝ) := by
   have h := card_filter_mul_le_sum (LowPalette.allResidues q hq)
     (fun a => ((collisionFiber q R a).card : ℝ))
-    (fun _ _ => Nat.cast_nonneg _) H
+    (fun _ _ => 𝒥 _) H
   rw [sum_collisionFiber_card_real] at h
   exact h
 
@@ -8497,13 +8443,13 @@ theorem badProjectedUnits_card_le (p : ℕ) (hp : p.Prime) (L : ZMod p) :
         L * (GaussianResidues.coordinates p a).1 +
           (GaussianResidues.coordinates p a).2 = 0} :=
     fun a => ⟨a.1, ((mem_badProjectedUnits p hp.pos L a.1).mp a.2).2⟩
-  have hf : Function.Injective f := by
+  have hf : 𝒝 f := by
     intro a b hab
     exact Subtype.ext (congrArg (fun x : {a : GaussianResidues.Residue p //
       L * (GaussianResidues.coordinates p a).1 +
         (GaussianResidues.coordinates p a).2 = 0} => x.1) hab)
-  have h := Nat.card_le_card_of_injective f hf
-  rw [Nat.card_eq_finsetCard] at h
+  have h := 𝒬 f hf
+  rw [𝔵] at h
   exact h.trans (GaussianResidues.card_bad_projection_prime p hp L)
 
 end DistanceCounts.ResidueExceptions
@@ -8555,12 +8501,12 @@ open scoped Topology Classical
 
 namespace DistanceCounts.PrimeScaleFamilies
 
-lemma tendsto_log_nat : Tendsto (fun L : ℕ => Real.log L) atTop atTop :=
-  Real.tendsto_log_atTop.comp tendsto_natCast_atTop_atTop
+lemma tendsto_log_nat : Tendsto (fun L : ℕ => 𝒜 L) atTop atTop :=
+  𝒣.comp tendsto_natCast_atTop_atTop
 
 lemma tendsto_loglog_nat :
-    Tendsto (fun L : ℕ => Real.log (Real.log L)) atTop atTop :=
-  Real.tendsto_log_atTop.comp tendsto_log_nat
+    Tendsto (fun L : ℕ => 𝒜 (𝒜 L)) atTop atTop :=
+  𝒣.comp tendsto_log_nat
 
 private def radix : ℕ := Classical.choose ElementaryProgressions.inert_interval
 
@@ -8576,16 +8522,16 @@ private lemma prime_interval (n : ℕ) (hn : primeThreshold ≤ n) :
   (Classical.choose_spec ElementaryProgressions.inert_interval).2 n hn
 
 /-- One fixed injective rank is used even when several requested exponents coincide. -/
-def rank {I : Type*} [Fintype I] (i : I) : ℕ := (Fintype.equivFin I i).val
+def rank {I : Type*} [Fintype I] (i : I) : ℕ := (𝕃 I i).val
 
 lemma rank_injective {I : Type*} [Fintype I] :
-    Function.Injective (rank (I := I)) := by
+    𝒝 (rank (I := I)) := by
   intro i j h
-  apply (Fintype.equivFin I).injective
+  apply (𝕃 I).injective
   exact Fin.ext h
 
 private def base (w : ℝ) (L : ℕ) : ℕ :=
-  max primeThreshold ⌊(Real.log L) ^ w⌋₊
+  max primeThreshold ⌊(𝒜 L) ^ w⌋₊
 
 private def endpoint {I : Type*} [Fintype I] (w : I → ℝ) (L : ℕ) (i : I) : ℕ :=
   radix ^ rank i * base (w i) L
@@ -8598,7 +8544,7 @@ private lemma endpoint_large {I : Type*} [Fintype I]
   have hb : primeThreshold ≤ base (w i) L := le_max_left _ _
   apply hb.trans
   change base (w i) L ≤ radix ^ rank i * base (w i) L
-  simpa only [one_mul] using (Nat.mul_le_mul_right (base (w i) L) hp)
+  simpa only [one_mul] using (𝒳 (base (w i) L) hp)
 
 /-- Every value, including at the finitely many small inputs, is an actual inert prime. -/
 def primeFamily {I : Type*} [Fintype I] (w : I → ℝ) (L : ℕ) (i : I) : ℕ :=
@@ -8618,41 +8564,39 @@ lemma primeFamily_mod_four {I : Type*} [Fintype I] (w : I → ℝ) (L : ℕ) (i 
 
 private lemma eventually_base_bounds {w : ℝ} (hw : 0 < w) :
     ∀ᶠ L : ℕ in atTop,
-      (Real.log L) ^ w / 2 ≤ (base w L : ℝ) ∧
-        (base w L : ℝ) ≤ (Real.log L) ^ w := by
+      (𝒜 L) ^ w / 2 ≤ (base w L : ℝ) ∧
+        (base w L : ℝ) ≤ (𝒜 L) ^ w := by
   have ht := (tendsto_rpow_atTop hw).comp tendsto_log_nat
   filter_upwards [ht.eventually (eventually_ge_atTop
     (max (primeThreshold : ℝ) 2))] with L hL
-  have hN : (primeThreshold : ℝ) ≤ (Real.log L) ^ w := (le_max_left _ _).trans hL
-  have htwo : (2 : ℝ) ≤ (Real.log L) ^ w := (le_max_right _ _).trans hL
-  have hfloor : primeThreshold ≤ ⌊(Real.log L) ^ w⌋₊ := Nat.le_floor hN
+  have hN : (primeThreshold : ℝ) ≤ (𝒜 L) ^ w := (le_max_left _ _).trans hL
+  have htwo : (2 : ℝ) ≤ (𝒜 L) ^ w := (le_max_right _ _).trans hL
+  have hfloor : primeThreshold ≤ ⌊(𝒜 L) ^ w⌋₊ := 𝔌 hN
   rw [base, max_eq_right hfloor]
   constructor
-  · have := Nat.lt_floor_add_one ((Real.log L) ^ w)
+  · have := 𝕀 ((𝒜 L) ^ w)
     linarith
-  · exact Nat.floor_le (by linarith)
+  · exact 𝔱 (by linarith)
 
 private lemma log_power_limit (a w : ℝ) (ha : 0 < a) :
-    Tendsto (fun L : ℕ => Real.log (a * (Real.log L) ^ w) /
-      Real.log (Real.log L)) atTop (𝓝 w) := by
-  have h : Tendsto (fun L : ℕ => Real.log a / Real.log (Real.log L) + w)
+    Tendsto (fun L : ℕ => 𝒜 (a * (𝒜 L) ^ w) / 𝒜 (𝒜 L)) atTop (𝓝 w) := by
+  have h : Tendsto (fun L : ℕ => 𝒜 a / 𝒜 (𝒜 L) + w)
       atTop (𝓝 w) := by
     simpa using (tendsto_const_nhds.div_atTop tendsto_loglog_nat).add_const w
   apply h.congr'
   filter_upwards [tendsto_log_nat.eventually (eventually_gt_atTop (0 : ℝ)),
     tendsto_loglog_nat.eventually (eventually_gt_atTop (0 : ℝ))] with L hl hll
-  rw [Real.log_mul ha.ne' (Real.rpow_pos_of_pos hl w).ne', Real.log_rpow hl]
+  rw [𝓄 ha.ne' (𝒦 hl w).ne', 𝓠 hl]
   field_simp
   <;> ring
 
 lemma tendsto_primeFamily_log {I : Type*} [Fintype I] (w : I → ℝ)
     (hw : ∀ i, 0 < w i) (i : I) :
-    Tendsto (fun L : ℕ => Real.log (primeFamily w L i) /
-      Real.log (Real.log L)) atTop (𝓝 (w i)) := by
+    Tendsto (fun L : ℕ => 𝒜 (primeFamily w L i) / 𝒜 (𝒜 L)) atTop (𝓝 (w i)) := by
   have hrad : 0 < (radix : ℝ) := by exact_mod_cast radix_pos
   have hb : ∀ᶠ L : ℕ in atTop,
-      ((radix : ℝ) ^ rank i / 2) * (Real.log L) ^ w i ≤ (primeFamily w L i : ℝ) ∧
-      (primeFamily w L i : ℝ) ≤ ((radix : ℝ) * (radix : ℝ) ^ rank i) * (Real.log L) ^ w i := by
+      ((radix : ℝ) ^ rank i / 2) * (𝒜 L) ^ w i ≤ (primeFamily w L i : ℝ) ∧
+      (primeFamily w L i : ℝ) ≤ ((radix : ℝ) * (radix : ℝ) ^ rank i) * (𝒜 L) ^ w i := by
     filter_upwards [eventually_base_bounds (hw i)] with L hL
     have hp := primeFamily_spec w L i
     dsimp [endpoint] at hp
@@ -8671,11 +8615,11 @@ lemma tendsto_primeFamily_log {I : Type*} [Fintype I] (w : I → ℝ)
     (log_power_limit ((radix : ℝ) * (radix : ℝ) ^ rank i) (w i) (by positivity))
   · filter_upwards [hb, tendsto_log_nat.eventually (eventually_gt_atTop (0 : ℝ)),
       tendsto_loglog_nat.eventually (eventually_gt_atTop (0 : ℝ))] with L hL hl hll
-    exact div_le_div_of_nonneg_right (Real.log_le_log (by positivity) hL.1) hll.le
+    exact div_le_div_of_nonneg_right (𝒩 (by positivity) hL.1) hll.le
   · filter_upwards [hb, tendsto_loglog_nat.eventually (eventually_gt_atTop (0 : ℝ))]
       with L hL hll
     exact div_le_div_of_nonneg_right
-      (Real.log_le_log (by exact_mod_cast (primeFamily_prime w L i).pos) hL.2) hll.le
+      (𝒩 (by exact_mod_cast (primeFamily_prime w L i).pos) hL.2) hll.le
 
 private lemma primeFamily_lt_of_equal_weight {I : Type*} [Fintype I]
     (w : I → ℝ) (L : ℕ) {i j : I} (hw : w i = w j) (hr : rank i < rank j) :
@@ -8683,14 +8627,14 @@ private lemma primeFamily_lt_of_equal_weight {I : Type*} [Fintype I]
   have hp : radix ^ (rank i + 1) ≤ radix ^ rank j :=
     pow_le_pow_right₀ radix_pos (by omega)
   have he : radix * endpoint w L i ≤ endpoint w L j := by
-    simpa [endpoint, hw, pow_succ, Nat.mul_assoc, Nat.mul_left_comm, Nat.mul_comm]
-      using Nat.mul_le_mul_right (base (w j) L) hp
+    simpa [endpoint, hw, pow_succ, Nat.mul_assoc, Nat.mul_left_comm, 𝔋]
+      using 𝒳 (base (w j) L) hp
   exact (primeFamily_spec w L i).2.2.2.trans_le
     (he.trans (primeFamily_spec w L j).2.2.1)
 
 lemma eventually_primeFamily_injective {I : Type*} [Fintype I]
     (w : I → ℝ) (hw : ∀ i, 0 < w i) :
-    ∀ᶠ L : ℕ in atTop, Function.Injective (primeFamily w L) := by
+    ∀ᶠ L : ℕ in atTop, 𝒝 (primeFamily w L) := by
   have hpair : ∀ i j : I, ∀ᶠ L : ℕ in atTop,
       primeFamily w L i = primeFamily w L j → i = j := by
     intro i j
@@ -8707,48 +8651,46 @@ lemma eventually_primeFamily_injective {I : Type*} [Fintype I]
         (tendsto_primeFamily_log w hw j)).eventually_ne (sub_ne_zero.mpr hw')
       filter_upwards [h] with L hL heq
       exact False.elim (hL (by rw [heq, sub_self]))
-  simpa only [Function.Injective, eventually_all] using hpair
+  simpa only [𝒝, eventually_all] using hpair
 
 /-- A fixed subset product, retaining its indexing even before eventual distinctness. -/
 def subsetModulus {I : Type*} [Fintype I] (w : I → ℝ) (s : Finset I) (L : ℕ) : ℕ :=
   ∏ i ∈ s, primeFamily w L i
 
 lemma subsetModulus_pos {I : Type*} [Fintype I] (w : I → ℝ) (s : Finset I) (L : ℕ) :
-    0 < subsetModulus w s L :=
-  Finset.prod_pos fun i _ => (primeFamily_prime w L i).pos
+    0 < subsetModulus w s L := 𝓏 fun i _ => (primeFamily_prime w L i).pos
 
 lemma tendsto_subsetModulus_log {I : Type*} [Fintype I]
     (w : I → ℝ) (hw : ∀ i, 0 < w i) (s : Finset I) :
-    Tendsto (fun L : ℕ => Real.log (subsetModulus w s L) /
-      Real.log (Real.log L)) atTop (𝓝 (∑ i ∈ s, w i)) := by
+    Tendsto (fun L : ℕ => 𝒜 (subsetModulus w s L) / 𝒜 (𝒜 L)) atTop (𝓝 (∑ i ∈ s, w i)) := by
   have h := tendsto_finset_sum s (fun i _ => tendsto_primeFamily_log w hw i)
   convert h using 1
   ext L
-  rw [subsetModulus, Nat.cast_prod, Real.log_prod, Finset.sum_div]
+  rw [subsetModulus, 𝓑, 𝕡, 𝕐]
   intro i _
   exact_mod_cast (primeFamily_prime w L i).ne_zero
 
 /-- Exponent convergence implies both power windows, including when the exponent is zero. -/
 lemma eventually_power_window {f : ℕ → ℝ} {a : ℝ}
     (hf : ∀ᶠ L : ℕ in atTop, 0 < f L)
-    (h : Tendsto (fun L : ℕ => Real.log (f L) / Real.log (Real.log L))
+    (h : Tendsto (fun L : ℕ => 𝒜 (f L) / 𝒜 (𝒜 L))
       atTop (𝓝 a)) {ε : ℝ} (hε : 0 < ε) :
     ∀ᶠ L : ℕ in atTop,
-      (Real.log L) ^ (a - ε) ≤ f L ∧ f L ≤ (Real.log L) ^ (a + ε) := by
+      (𝒜 L) ^ (a - ε) ≤ f L ∧ f L ≤ (𝒜 L) ^ (a + ε) := by
   filter_upwards [hf, h.eventually (lt_mem_nhds (show a - ε < a by linarith)),
     h.eventually (gt_mem_nhds (show a < a + ε by linarith)),
     tendsto_log_nat.eventually (eventually_gt_atTop (0 : ℝ)),
     tendsto_loglog_nat.eventually (eventually_gt_atTop (0 : ℝ))]
     with L hf hl hu hx hxx
   constructor
-  · exact (Real.rpow_le_iff_le_log hx hf).2 ((lt_div_iff₀ hxx).1 hl).le
-  · exact (Real.le_rpow_iff_log_le hf hx).2 ((div_lt_iff₀ hxx).1 hu).le
+  · exact (𝔣 hx hf).2 ((lt_div_iff₀ hxx).1 hl).le
+  · exact (𝔤 hf hx).2 ((div_lt_iff₀ hxx).1 hu).le
 
 lemma eventually_subsetModulus_window {I : Type*} [Fintype I]
     (w : I → ℝ) (hw : ∀ i, 0 < w i) (s : Finset I) {ε : ℝ} (hε : 0 < ε) :
     ∀ᶠ L : ℕ in atTop,
-      (Real.log L) ^ ((∑ i ∈ s, w i) - ε) ≤ (subsetModulus w s L : ℝ) ∧
-      (subsetModulus w s L : ℝ) ≤ (Real.log L) ^ ((∑ i ∈ s, w i) + ε) :=
+      (𝒜 L) ^ ((∑ i ∈ s, w i) - ε) ≤ (subsetModulus w s L : ℝ) ∧
+      (subsetModulus w s L : ℝ) ≤ (𝒜 L) ^ ((∑ i ∈ s, w i) + ε) :=
   eventually_power_window (Eventually.of_forall fun L => by
     exact_mod_cast subsetModulus_pos w s L) (tendsto_subsetModulus_log w hw s) hε
 
@@ -8766,15 +8708,15 @@ lemma tendsto_radius {I : Type*} [Fintype I] (w : I → ℝ)
     exact_mod_cast (Nat.succ_le_iff.mpr (subsetModulus_pos w s L))
   dsimp [radius]
   exact mul_le_mul_of_nonneg_right (show C ≤ C * (subsetModulus w s L : ℝ) by
-    nlinarith) (Nat.cast_nonneg L)
+    nlinarith) (𝒥 L)
 
 lemma tendsto_radius_log {I : Type*} [Fintype I]
     (w : I → ℝ) (hw : ∀ i, 0 < w i) (s : Finset I) {C : ℝ} (hC : 0 < C) :
-    Tendsto (fun L : ℕ => Real.log (radius w s C L) / Real.log L)
+    Tendsto (fun L : ℕ => 𝒜 (radius w s C L) / 𝒜 L)
       atTop (𝓝 1) := by
-  have hsmall : Tendsto (fun L : ℕ => Real.log (Real.log L) / Real.log L)
+  have hsmall : Tendsto (fun L : ℕ => 𝒜 (𝒜 L) / 𝒜 L)
       atTop (𝓝 0) := Real.isLittleO_log_id_atTop.tendsto_div_nhds_zero.comp tendsto_log_nat
-  have hq : Tendsto (fun L : ℕ => Real.log (subsetModulus w s L) / Real.log L)
+  have hq : Tendsto (fun L : ℕ => 𝒜 (subsetModulus w s L) / 𝒜 L)
       atTop (𝓝 0) := by
     have h := (tendsto_subsetModulus_log w hw s).mul hsmall
     simp only [mul_zero] at h
@@ -8783,7 +8725,7 @@ lemma tendsto_radius_log {I : Type*} [Fintype I]
       with L hL
     exact div_mul_div_cancel₀ hL.ne'
   have h := ((tendsto_const_nhds.div_atTop tendsto_log_nat
-    (a := Real.log C)).add hq).add_const 1
+    (a := 𝒜 C)).add hq).add_const 1
   simp only [zero_add] at h
   apply h.congr'
   filter_upwards [eventually_gt_atTop (0 : ℕ),
@@ -8791,38 +8733,35 @@ lemma tendsto_radius_log {I : Type*} [Fintype I]
   have hq0 : (subsetModulus w s L : ℝ) ≠ 0 := by
     exact_mod_cast (subsetModulus_pos w s L).ne'
   have hL0 : (L : ℝ) ≠ 0 := by exact_mod_cast hL.ne'
-  rw [radius, Real.log_mul (mul_ne_zero hC.ne' hq0) hL0,
-    Real.log_mul hC.ne' hq0]
+  rw [radius, 𝓄 (mul_ne_zero hC.ne' hq0) hL0, 𝓄 hC.ne' hq0]
   field_simp
   <;> ring
 
 private lemma tendsto_log_ratio {f g : ℕ → ℝ}
     (hf : Tendsto f atTop atTop) (hg : Tendsto g atTop atTop)
     (h : Tendsto (fun L => f L / g L) atTop (𝓝 1)) :
-    Tendsto (fun L => Real.log (f L) / Real.log (g L)) atTop (𝓝 1) := by
+    Tendsto (fun L => 𝒜 (f L) / 𝒜 (g L)) atTop (𝓝 1) := by
   have hl := h.log one_ne_zero
   simp only [Real.log_one] at hl
-  have hh := (hl.div_atTop (Real.tendsto_log_atTop.comp hg)).add_const 1
-  simp only [Function.comp_def, zero_add] at hh
+  have hh := (hl.div_atTop (𝒣.comp hg)).add_const 1
+  simp only [𝒾, zero_add] at hh
   apply hh.congr'
   filter_upwards [hf.eventually (eventually_gt_atTop (0 : ℝ)),
     hg.eventually (eventually_gt_atTop (1 : ℝ))] with L hfL hgL
-  rw [Real.log_div hfL.ne' (zero_lt_one.trans hgL).ne']
-  have := (Real.log_pos hgL).ne'
+  rw [𝕣 hfL.ne' (zero_lt_one.trans hgL).ne']
+  have := (𝒡 hgL).ne'
   field_simp
   <;> ring
 
 lemma tendsto_radius_loglog {I : Type*} [Fintype I]
     (w : I → ℝ) (hw : ∀ i, 0 < w i) (s : Finset I) {C : ℝ} (hC : 0 < C) :
-    Tendsto (fun L : ℕ => Real.log (Real.log (radius w s C L)) /
-      Real.log (Real.log L)) atTop (𝓝 1) :=
-  tendsto_log_ratio (Real.tendsto_log_atTop.comp (tendsto_radius w s hC))
+    Tendsto (fun L : ℕ => 𝒜 (𝒜 (radius w s C L)) / 𝒜 (𝒜 L)) atTop (𝓝 1) :=
+  tendsto_log_ratio (𝒣.comp (tendsto_radius w s hC))
     tendsto_log_nat (tendsto_radius_log w hw s hC)
 
 lemma tendsto_subsetModulus_log_radius {I : Type*} [Fintype I]
     (w : I → ℝ) (hw : ∀ i, 0 < w i) (s : Finset I) {C : ℝ} (hC : 0 < C) :
-    Tendsto (fun L : ℕ => Real.log (subsetModulus w s L) /
-      Real.log (Real.log (radius w s C L))) atTop (𝓝 (∑ i ∈ s, w i)) := by
+    Tendsto (fun L : ℕ => 𝒜 (subsetModulus w s L) / 𝒜 (𝒜 (radius w s C L))) atTop (𝓝 (∑ i ∈ s, w i)) := by
   have h := (tendsto_subsetModulus_log w hw s).div
     (tendsto_radius_loglog w hw s hC) one_ne_zero
   simp only [div_one] at h
@@ -8835,13 +8774,13 @@ lemma eventually_subsetModulus_radius_window {I : Type*} [Fintype I]
     (w : I → ℝ) (hw : ∀ i, 0 < w i) (s : Finset I) {C ε : ℝ}
     (hC : 0 < C) (hε : 0 < ε) :
     ∀ᶠ L : ℕ in atTop,
-      (Real.log (radius w s C L)) ^ ((∑ i ∈ s, w i) - ε) ≤
+      (𝒜 (radius w s C L)) ^ ((∑ i ∈ s, w i) - ε) ≤
         (subsetModulus w s L : ℝ) ∧
       (subsetModulus w s L : ℝ) ≤
-        (Real.log (radius w s C L)) ^ ((∑ i ∈ s, w i) + ε) := by
+        (𝒜 (radius w s C L)) ^ ((∑ i ∈ s, w i) + ε) := by
   have h := tendsto_subsetModulus_log_radius w hw s hC
-  have hl := Real.tendsto_log_atTop.comp (tendsto_radius w s hC)
-  have hll := Real.tendsto_log_atTop.comp hl
+  have hl := 𝒣.comp (tendsto_radius w s hC)
+  have hll := 𝒣.comp hl
   filter_upwards [
     h.eventually (lt_mem_nhds (show (∑ i ∈ s, w i) - ε < ∑ i ∈ s, w i by linarith)),
     h.eventually (gt_mem_nhds (show (∑ i ∈ s, w i) < (∑ i ∈ s, w i) + ε by linarith)),
@@ -8849,17 +8788,17 @@ lemma eventually_subsetModulus_radius_window {I : Type*} [Fintype I]
     hll.eventually (eventually_gt_atTop (0 : ℝ))] with L hlo hhi hx hxx
   have hq : (0 : ℝ) < subsetModulus w s L := by
     exact_mod_cast subsetModulus_pos w s L
-  exact ⟨(Real.rpow_le_iff_le_log hx hq).2 ((lt_div_iff₀ hxx).1 hlo).le,
-    (Real.le_rpow_iff_log_le hq hx).2 ((div_lt_iff₀ hxx).1 hhi).le⟩
+  exact ⟨(𝔣 hx hq).2 ((lt_div_iff₀ hxx).1 hlo).le,
+    (𝔤 hq hx).2 ((div_lt_iff₀ hxx).1 hhi).le⟩
 
 /-- The finite-type form needs no preselected enumeration and no distinctness of weights. -/
 theorem exists_prime_family {I : Type*} [Finite I] (w : I → ℝ) (hw : ∀ i, 0 < w i) :
     ∃ P : ℕ → I → ℕ,
       (∀ L i, (P L i).Prime ∧ P L i % 4 = 3) ∧
-      (∀ᶠ L : ℕ in atTop, Function.Injective (P L)) ∧
-      ∀ i, Tendsto (fun L : ℕ => Real.log (P L i) / Real.log (Real.log L))
+      (∀ᶠ L : ℕ in atTop, 𝒝 (P L)) ∧
+      ∀ i, Tendsto (fun L : ℕ => 𝒜 (P L i) / 𝒜 (𝒜 L))
         atTop (𝓝 (w i)) := by
-  letI := Fintype.ofFinite I
+  letI := 𝒹 I
   exact ⟨primeFamily w, fun L i => ⟨primeFamily_prime w L i, primeFamily_mod_four w L i⟩,
     eventually_primeFamily_injective w hw, tendsto_primeFamily_log w hw⟩
 
@@ -8882,28 +8821,28 @@ open scoped Classical
 
 /-- The summand, with the squared outer radius as parameter. -/
 def weight (X : ℝ) (z : GaussianInt) : ℝ :=
-  1 / ((z.norm.natAbs : ℝ) * Real.log (X / z.norm.natAbs))
+  1 / ((z.norm.natAbs : ℝ) * 𝒜 (X / z.norm.natAbs))
 
 lemma norm_one_le {z : GaussianInt} (hz : z ≠ 0) :
     (1 : ℝ) ≤ z.norm.natAbs := by
   have h : 0 < z.norm.natAbs :=
-    Int.natAbs_pos.mpr (GaussianInt.norm_eq_zero.not.mpr hz)
-  exact_mod_cast Nat.succ_le_of_lt h
+    𝓥.mpr (GaussianInt.norm_eq_zero.not.mpr hz)
+  exact_mod_cast 𝔎 h
 
 /-- Removing the origin gives a population bound valid even below norm one. -/
 lemma representatives_card_le {D : ℝ} (hD : 0 ≤ D) :
     ((representatives D).card : ℝ) ≤ 9 * Real.pi * D := by
   have h := GaussianDivisibility.divisorDisk_erase_zero_card_upper
-    (1 : GaussianInt) one_ne_zero (Real.sqrt_nonneg D)
+    (1 : GaussianInt) one_ne_zero (𝒵 D)
   simpa [GaussianDivisibility.divisorDisk, GaussianDivisibility.normMass,
-    representatives, Real.sq_sqrt hD] using h
+    representatives, 𝒺 hD] using h
 
 lemma denominator_pos {X : ℝ} (hX : 0 < X) {z : GaussianInt}
     (hz : z ∈ representatives (X / 2)) :
-    0 < (z.norm.natAbs : ℝ) * Real.log (X / z.norm.natAbs) := by
+    0 < (z.norm.natAbs : ℝ) * 𝒜 (X / z.norm.natAbs) := by
   obtain ⟨hz0, hzX⟩ := (mem_representatives (by positivity) z).mp hz
   have hn : (0 : ℝ) < z.norm.natAbs := lt_of_lt_of_le zero_lt_one (norm_one_le hz0)
-  apply mul_pos hn (Real.log_pos _)
+  apply mul_pos hn (𝒡 _)
   apply (lt_div_iff₀ hn).mpr
   linarith
 
@@ -8922,7 +8861,7 @@ def shell (X : ℝ) (k : ℕ) : Finset GaussianInt :=
 upper index, so there is no discarded tail or exceptional unit contribution. -/
 lemma shell_cover {X : ℝ} (hX : 0 < X) {z : GaussianInt}
     (hz : z ∈ representatives (X / 2)) :
-    ∃ k ∈ Icc 1 ⌊Real.log X / Real.log 2⌋₊, z ∈ shell X k := by
+    ∃ k ∈ Icc 1 ⌊𝒜 X / 𝒜 2⌋₊, z ∈ shell X k := by
   obtain ⟨hz0, hzX⟩ := (mem_representatives (by positivity) z).mp hz
   have hn1 := norm_one_le hz0
   have hn : (0 : ℝ) < z.norm.natAbs := by linarith
@@ -8941,10 +8880,9 @@ lemma shell_cover {X : ℝ} (hX : 0 < X) {z : GaussianInt}
   have hrX : X / z.norm.natAbs ≤ X := by
     apply (div_le_iff₀ hn).mpr
     nlinarith
-  have hlog := Real.log_le_log hp (hklo.trans hrX)
-  rw [Real.log_pow] at hlog
-  have hkN : k ≤ ⌊Real.log X / Real.log 2⌋₊ :=
-    Nat.le_floor ((le_div_iff₀ (Real.log_pos (by norm_num : (1 : ℝ) < 2))).mpr hlog)
+  have hlog := 𝒩 hp (hklo.trans hrX)
+  rw [𝓀] at hlog
+  have hkN : k ≤ ⌊𝒜 X / 𝒜 2⌋₊ := 𝔌 ((le_div_iff₀ (𝒡 (by norm_num : (1 : ℝ) < 2))).mpr hlog)
   refine ⟨k, mem_Icc.mpr ⟨hk1, hkN⟩, mem_filter.mpr ⟨hz, ?_, ?_⟩⟩
   · apply (div_lt_iff₀ hp').mpr
     have ht := (div_lt_iff₀ hn).mp hkhi
@@ -8957,12 +8895,12 @@ lemma shell_cover {X : ℝ} (hX : 0 < X) {z : GaussianInt}
 The lattice bound remains valid if its upper radius falls below norm one. -/
 lemma shell_sum_le {X : ℝ} (hX : 0 < X) {k : ℕ} (hk : 1 ≤ k) :
     (∑ z ∈ shell X k, weight X z) ≤
-      (18 * Real.pi / Real.log 2) / k := by
+      (18 * Real.pi / 𝒜 2) / k := by
   let D : ℝ := X / (2 : ℝ) ^ k
-  let L : ℝ := (k : ℝ) * Real.log 2
+  let L : ℝ := (k : ℝ) * 𝒜 2
   have hD : 0 < D := by dsimp [D]; positivity
   have hk0 : (0 : ℝ) < k := by exact_mod_cast (by omega : 0 < k)
-  have hL : 0 < L := mul_pos hk0 (Real.log_pos (by norm_num))
+  have hL : 0 < L := mul_pos hk0 (𝒡 (by norm_num))
   have hterm (z : GaussianInt) (hz : z ∈ shell X k) :
       weight X z ≤ 2 / (D * L) := by
     obtain ⟨hzA, hzlo, hzhi⟩ := mem_filter.mp hz
@@ -8979,14 +8917,14 @@ lemma shell_sum_le {X : ℝ} (hX : 0 < X) {k : ℕ} (hk : 1 ≤ k) :
       apply (le_div_iff₀ hn).mpr
       have ht := (le_div_iff₀ (by positivity : (0 : ℝ) < 2 ^ k)).mp hzhi
       nlinarith
-    have hlog : L ≤ Real.log (X / z.norm.natAbs) := by
-      have ht := Real.log_le_log (by positivity : (0 : ℝ) < 2 ^ k) hratio
-      simpa only [Real.log_pow] using ht
+    have hlog : L ≤ 𝒜 (X / z.norm.natAbs) := by
+      have ht := 𝒩 (by positivity : (0 : ℝ) < 2 ^ k) hratio
+      simpa only [𝓀] using ht
     have hden : D * L / 2 ≤
-        (z.norm.natAbs : ℝ) * Real.log (X / z.norm.natAbs) := by
+        (z.norm.natAbs : ℝ) * 𝒜 (X / z.norm.natAbs) := by
       calc
         D * L / 2 = (D / 2) * L := by ring
-        _ ≤ (z.norm.natAbs : ℝ) * Real.log (X / z.norm.natAbs) :=
+        _ ≤ (z.norm.natAbs : ℝ) * 𝒜 (X / z.norm.natAbs) :=
           mul_le_mul hlo hlog hL.le (le_of_lt hn)
     calc
       weight X z ≤ 1 / (D * L / 2) :=
@@ -9007,19 +8945,19 @@ lemma shell_sum_le {X : ℝ} (hX : 0 < X) {k : ℕ} (hk : 1 ≤ k) :
     _ = ((shell X k).card : ℝ) * (2 / (D * L)) := by simp
     _ ≤ (9 * Real.pi * D) * (2 / (D * L)) :=
       mul_le_mul_of_nonneg_right hc (by positivity)
-    _ = (18 * Real.pi / Real.log 2) / k := by
+    _ = (18 * Real.pi / 𝒜 2) / k := by
       dsimp [L]
       field_simp [ne_of_gt hD, ne_of_gt hk0,
-        ne_of_gt (Real.log_pos (by norm_num : (1 : ℝ) < 2))]
+        ne_of_gt (𝒡 (by norm_num : (1 : ℝ) < 2))]
       <;> ring
 
 /-- The lattice estimate at squared radius `X`, before rescaling its logarithms. -/
 theorem sum_le_log_log_quotient {X : ℝ} (hX : 2 ≤ X) :
     (∑ z ∈ representatives (X / 2), weight X z) ≤
-      (18 * Real.pi / Real.log 2) *
-        (1 + Real.log (Real.log X / Real.log 2)) := by
+      (18 * Real.pi / 𝒜 2) *
+        (1 + 𝒜 (𝒜 X / 𝒜 2)) := by
   have hX0 : 0 < X := by linarith
-  let N := ⌊Real.log X / Real.log 2⌋₊
+  let N := ⌊𝒜 X / 𝒜 2⌋₊
   have hcover : (∑ z ∈ representatives (X / 2), weight X z) ≤
       ∑ k ∈ Icc 1 N, ∑ z ∈ shell X k, weight X z := by
     simp only [shell, sum_filter]
@@ -9037,15 +8975,15 @@ theorem sum_le_log_log_quotient {X : ℝ} (hX : 2 ≤ X) :
           (z.norm.natAbs : ℝ) ≤ X / (2 : ℝ) ^ i then weight X z else 0)
         (fun i _ => by
           split_ifs <;> first | exact weight_nonneg hX0 hz | exact le_rfl) hk
-  have hL : 1 ≤ Real.log X / Real.log 2 := by
-    apply (le_div_iff₀ (Real.log_pos (by norm_num : (1 : ℝ) < 2))).mpr
-    simpa using Real.log_le_log (by norm_num : (0 : ℝ) < 2) hX
-  have hhar : (∑ k ∈ Icc 1 N, (18 * Real.pi / Real.log 2) / k) =
-      (18 * Real.pi / Real.log 2) * (harmonic N : ℝ) := by
-    simp only [harmonic_eq_sum_Icc, Rat.cast_sum, Rat.cast_inv, Rat.cast_natCast,
+  have hL : 1 ≤ 𝒜 X / 𝒜 2 := by
+    apply (le_div_iff₀ (𝒡 (by norm_num : (1 : ℝ) < 2))).mpr
+    simpa using 𝒩 (by norm_num : (0 : ℝ) < 2) hX
+  have hhar : (∑ k ∈ Icc 1 N, (18 * Real.pi / 𝒜 2) / k) =
+      (18 * Real.pi / 𝒜 2) * (harmonic N : ℝ) := by
+    simp only [harmonic_eq_sum_Icc, 𝔰, 𝕩, 𝕕,
       mul_sum, div_eq_mul_inv]
   calc
-    _ ≤ ∑ k ∈ Icc 1 N, (18 * Real.pi / Real.log 2) / k :=
+    _ ≤ ∑ k ∈ Icc 1 N, (18 * Real.pi / 𝒜 2) / k :=
       hcover.trans (sum_le_sum fun k hk => shell_sum_le hX0 (mem_Icc.mp hk).1)
     _ = _ := hhar
     _ ≤ _ := mul_le_mul_of_nonneg_left
@@ -9053,57 +8991,55 @@ theorem sum_le_log_log_quotient {X : ℝ} (hX : 2 ≤ X) :
 
 /-- An absolute constant for the actual-vector reciprocal logarithmic sum. -/
 theorem reciprocal_log_sum_bound :
-    ∃ C : ℝ, 0 < C ∧ ∀ R : ℝ, Real.exp 1 ≤ R →
+    ∃ C : ℝ, 0 < C ∧ ∀ R : ℝ, 𝓢 1 ≤ R →
       (∑ z ∈ representatives (R ^ 2 / 2),
-        1 / ((z.norm.natAbs : ℝ) * Real.log (R ^ 2 / z.norm.natAbs))) ≤
-          C * (1 + Real.log (Real.log R)) := by
-  let K : ℝ := 18 * Real.pi / Real.log 2
-  let B : ℝ := 2 + |Real.log (2 / Real.log 2)|
-  have hl2 : 0 < Real.log (2 : ℝ) := Real.log_pos (by norm_num)
+        1 / ((z.norm.natAbs : ℝ) * 𝒜 (R ^ 2 / z.norm.natAbs))) ≤
+          C * (1 + 𝒜 (𝒜 R)) := by
+  let K : ℝ := 18 * Real.pi / 𝒜 2
+  let B : ℝ := 2 + |𝒜 (2 / 𝒜 2)|
+  have hl2 : 0 < 𝒜 (2 : ℝ) := 𝒡 (by norm_num)
   have hK : 0 < K := by dsimp [K]; positivity
   have hB : 0 < B := by dsimp [B]; positivity
   refine ⟨K * B, mul_pos hK hB, ?_⟩
   intro R hR
   have hR2 : 2 ≤ R := by linarith [Real.add_one_le_exp (1 : ℝ)]
   have hR0 : 0 < R := by linarith
-  have hlogR : 1 ≤ Real.log R := by
-    have h := Real.log_le_log (Real.exp_pos 1) hR
+  have hlogR : 1 ≤ 𝒜 R := by
+    have h := 𝒩 (𝔨 1) hR
     simpa using h
-  have hlogR0 : 0 < Real.log R := by linarith
-  have hll : 0 ≤ Real.log (Real.log R) := Real.log_nonneg hlogR
+  have hlogR0 : 0 < 𝒜 R := by linarith
+  have hll : 0 ≤ 𝒜 (𝒜 R) := 𝒰 hlogR
   have hX : 2 ≤ R ^ 2 := by nlinarith
-  have he : Real.log (Real.log (R ^ 2) / Real.log 2) =
-      Real.log (2 / Real.log 2) + Real.log (Real.log R) := by
-    rw [Real.log_pow]
-    norm_num only [Nat.cast_ofNat]
-    rw [show 2 * Real.log R / Real.log 2 =
-      (2 / Real.log 2) * Real.log R by ring,
-      Real.log_mul (ne_of_gt (div_pos (by norm_num) hl2)) (ne_of_gt hlogR0)]
-  have habs := le_abs_self (Real.log (2 / Real.log 2))
-  have hbnd : 1 + Real.log (2 / Real.log 2) + Real.log (Real.log R) ≤
-      B * (1 + Real.log (Real.log R)) := by
+  have he : 𝒜 (𝒜 (R ^ 2) / 𝒜 2) = 𝒜 (2 / 𝒜 2) + 𝒜 (𝒜 R) := by
+    rw [𝓀]
+    norm_num only [𝓻]
+    rw [show 2 * 𝒜 R / 𝒜 2 =
+      (2 / 𝒜 2) * 𝒜 R by ring, 𝓄 (ne_of_gt (div_pos (by norm_num) hl2)) (ne_of_gt hlogR0)]
+  have habs := le_abs_self (𝒜 (2 / 𝒜 2))
+  have hbnd : 1 + 𝒜 (2 / 𝒜 2) + 𝒜 (𝒜 R) ≤
+      B * (1 + 𝒜 (𝒜 R)) := by
     dsimp [B]
-    nlinarith [abs_nonneg (Real.log (2 / Real.log 2)),
-      mul_nonneg (abs_nonneg (Real.log (2 / Real.log 2))) hll]
+    nlinarith [abs_nonneg (𝒜 (2 / 𝒜 2)),
+      mul_nonneg (abs_nonneg (𝒜 (2 / 𝒜 2))) hll]
   have hs := sum_le_log_log_quotient hX
   rw [he] at hs
   change (∑ z ∈ representatives (R ^ 2 / 2), weight (R ^ 2) z) ≤ _
   calc
-    _ ≤ K * (1 + (Real.log (2 / Real.log 2) + Real.log (Real.log R))) := hs
-    _ ≤ K * (B * (1 + Real.log (Real.log R))) :=
+    _ ≤ K * (1 + (𝒜 (2 / 𝒜 2) + 𝒜 (𝒜 R))) := hs
+    _ ≤ K * (B * (1 + 𝒜 (𝒜 R))) :=
       mul_le_mul_of_nonneg_left (by simpa only [add_assoc] using hbnd) hK.le
     _ = _ := by ring
 
 /-- Positive-sum enlargement, on the actual supports, handles every `Y ≥ 2`. -/
 theorem reciprocal_log_sum_bound_uniform :
-    ∃ C : ℝ, 0 < C ∧ ∀ R : ℝ, Real.exp 1 ≤ R → ∀ Y : ℝ, 2 ≤ Y →
+    ∃ C : ℝ, 0 < C ∧ ∀ R : ℝ, 𝓢 1 ≤ R → ∀ Y : ℝ, 2 ≤ Y →
       (∑ z ∈ representatives (R ^ 2 / Y),
-        1 / ((z.norm.natAbs : ℝ) * Real.log (R ^ 2 / z.norm.natAbs))) ≤
-          C * (1 + Real.log (Real.log R)) := by
+        1 / ((z.norm.natAbs : ℝ) * 𝒜 (R ^ 2 / z.norm.natAbs))) ≤
+          C * (1 + 𝒜 (𝒜 R)) := by
   obtain ⟨C, hC, hbound⟩ := reciprocal_log_sum_bound
   refine ⟨C, hC, ?_⟩
   intro R hR Y hY
-  have hR0 : 0 < R := lt_of_lt_of_le (Real.exp_pos 1) hR
+  have hR0 : 0 < R := lt_of_lt_of_le (𝔨 1) hR
   have hY0 : 0 < Y := by linarith
   have hcut : R ^ 2 / Y ≤ R ^ 2 / 2 :=
     div_le_div_of_nonneg_left (sq_nonneg R) (by norm_num) hY
@@ -9131,18 +9067,18 @@ open Filter Finset
 open scoped Topology Classical
 
 /-- Half the strict gap above the transition exponent. -/
-def epsilon (c : ℝ) : ℝ := (c - Real.log 2) / 2
+def epsilon (c : ℝ) : ℝ := (c - 𝒜 2) / 2
 
 /-- The manuscript scales, safely below both the modulus and radius exponents. -/
 def kappa (c : ℝ) : ℝ := min c 1 / 8
 
 /-- The actual normal-order upper cutoff. -/
-def threshold (R c : ℝ) : ℝ := (Real.log R) ^ (Real.log 2 + epsilon c)
+def threshold (R c : ℝ) : ℝ := (𝒜 R) ^ (𝒜 2 + epsilon c)
 
-lemma parameters {c : ℝ} (hc : Real.log 2 < c) :
+lemma parameters {c : ℝ} (hc : 𝒜 2 < c) :
     0 < epsilon c ∧ 0 < kappa c ∧ 0 < 2 * kappa c ∧
       2 * kappa c < min c 1 := by
-  have hc0 : 0 < c := (Real.log_pos (by norm_num : (1 : ℝ) < 2)).trans hc
+  have hc0 : 0 < c := (𝒡 (by norm_num : (1 : ℝ) < 2)).trans hc
   have hm : 0 < min c 1 := lt_min hc0 zero_lt_one
   dsimp [epsilon, kappa]
   constructor
@@ -9153,67 +9089,67 @@ lemma parameters {c : ℝ} (hc : Real.log 2 < c) :
 
 /-- The precise exponent conversion needed by the proved prime bound. -/
 lemma log_manuscriptY_rpow {R κ : ℝ} (hR : 1 < R) (hκ : 0 < κ) (A : ℝ) :
-    (Real.log (GaussianSmoothPart.manuscriptY R κ)) ^ (A / κ) =
-      (Real.log R) ^ A := by
-  rw [GaussianSmoothPart.manuscriptY, Real.log_exp,
-    ← Real.rpow_mul (Real.log_pos hR).le]
+    (𝒜 (GaussianSmoothPart.manuscriptY R κ)) ^ (A / κ) =
+      (𝒜 R) ^ A := by
+  rw [GaussianSmoothPart.manuscriptY, 𝓲,
+    ← 𝕠 (𝒡 hR).le]
   congr 1
   field_simp [ne_of_gt hκ]
   <;> ring
 
 lemma tendsto_manuscriptY {κ : ℝ} (hκ : 0 < κ) :
     Tendsto (fun R => GaussianSmoothPart.manuscriptY R κ) atTop atTop :=
-  Real.tendsto_exp_atTop.comp ((tendsto_rpow_atTop hκ).comp Real.tendsto_log_atTop)
+  Real.tendsto_exp_atTop.comp ((tendsto_rpow_atTop hκ).comp 𝒣)
 
 private lemma tendsto_power_ratio {a b : ℝ} (hab : a < b) :
     Tendsto (fun x : ℝ => x ^ a / x ^ b) atTop (𝓝 0) := by
   have h := tendsto_rpow_neg_atTop (sub_pos.mpr hab)
   apply h.congr'
   filter_upwards [eventually_gt_atTop (0 : ℝ)] with x hx
-  rw [← Real.rpow_sub hx]
+  rw [← 𝓿 hx]
   congr 1
   ring
 
 private lemma tendsto_power_ratio_log {a b : ℝ} (hab : a < b) :
-    Tendsto (fun x : ℝ => x ^ a / x ^ b * (1 + Real.log x)) atTop (𝓝 0) := by
+    Tendsto (fun x : ℝ => x ^ a / x ^ b * (1 + 𝒜 x)) atTop (𝓝 0) := by
   have hi : Tendsto (fun x : ℝ => 1 / x ^ (b - a)) atTop (𝓝 0) := by
-    simpa only [Real.rpow_zero] using
+    simpa only [𝕙] using
       (tendsto_power_ratio (a := 0) (b := b - a) (sub_pos.mpr hab))
   have hl := (isLittleO_log_rpow_rpow_atTop 1 (sub_pos.mpr hab)).tendsto_div_nhds_zero
-  have h : Tendsto (fun x : ℝ => (1 + Real.log x) / x ^ (b - a)) atTop (𝓝 0) := by
+  have h : Tendsto (fun x : ℝ => (1 + 𝒜 x) / x ^ (b - a)) atTop (𝓝 0) := by
     simpa only [Real.rpow_one, add_div, zero_add] using hi.add hl
   apply h.congr'
   filter_upwards [eventually_gt_atTop (0 : ℝ)] with x hx
-  rw [← Real.rpow_sub hx, show a - b = -(b - a) by ring, Real.rpow_neg hx.le]
+  rw [← 𝓿 hx, show a - b = -(b - a) by ring, Real.rpow_neg hx.le]
   ring
 
 /-- The small-flip majorant retains exactly the manuscript's `log S`. -/
 def smallRate (c R : ℝ) : ℝ :=
-  (2304 * Real.pi) * (1 + Real.log (GaussianSmoothPart.manuscriptS R (kappa c))) /
-    (Real.log R) ^ c
+  (2304 * Real.pi) * (1 + 𝒜 (GaussianSmoothPart.manuscriptS R (kappa c))) /
+    (𝒜 R) ^ c
 
 /-- The large-flip majorant uses the genuine reciprocal-log sum, not a harmonic substitute. -/
 def largeRate (c C R : ℝ) : ℝ :=
-  C * threshold R c / (Real.log R) ^ c * (1 + Real.log (Real.log R))
+  C * threshold R c / (𝒜 R) ^ c * (1 + 𝒜 (𝒜 R))
 
-lemma tendsto_smallRate {c : ℝ} (hc : Real.log 2 < c) :
+lemma tendsto_smallRate {c : ℝ} (hc : 𝒜 2 < c) :
     Tendsto (smallRate c) atTop (𝓝 0) := by
   unfold smallRate
   have hp := parameters hc
-  have hc0 : 0 < c := (Real.log_pos (by norm_num : (1 : ℝ) < 2)).trans hc
+  have hc0 : 0 < c := (𝒡 (by norm_num : (1 : ℝ) < 2)).trans hc
   have hk : 2 * kappa c < c := hp.2.2.2.trans_le (min_le_left _ _)
-  have h0 := (tendsto_power_ratio (a := 0) hc0).comp Real.tendsto_log_atTop
-  have hs := (tendsto_power_ratio hk).comp Real.tendsto_log_atTop
-  simpa only [Function.comp_def, Real.rpow_zero, smallRate,
-    GaussianSmoothPart.manuscriptS, Real.log_exp, add_div, mul_add,
+  have h0 := (tendsto_power_ratio (a := 0) hc0).comp 𝒣
+  have hs := (tendsto_power_ratio hk).comp 𝒣
+  simpa only [𝒾, 𝕙, smallRate,
+    GaussianSmoothPart.manuscriptS, 𝓲, add_div, mul_add,
     mul_div_assoc, zero_add, mul_zero] using (h0.add hs).const_mul (2304 * Real.pi)
 
-lemma tendsto_largeRate {c : ℝ} (hc : Real.log 2 < c) (C : ℝ) :
+lemma tendsto_largeRate {c : ℝ} (hc : 𝒜 2 < c) (C : ℝ) :
     Tendsto (largeRate c C) atTop (𝓝 0) := by
   unfold largeRate
-  have hexp : Real.log 2 + epsilon c < c := by dsimp [epsilon]; linarith
-  have h := (tendsto_power_ratio_log hexp).comp Real.tendsto_log_atTop
-  simpa only [Function.comp_def, largeRate, threshold, mul_div_assoc,
+  have hexp : 𝒜 2 + epsilon c < c := by dsimp [epsilon]; linarith
+  have h := (tendsto_power_ratio_log hexp).comp 𝒣
+  simpa only [𝒾, largeRate, threshold, mul_div_assoc,
     mul_assoc, mul_zero] using h.const_mul C
 
 /-- An explicit error depending only on the radius and fixed constants. Its
@@ -9224,7 +9160,7 @@ def errorBound (c C R : ℝ) : ℝ :=
     (GaussianSmoothPart.manuscriptS R (kappa c))).card : ℝ) / R ^ 2 +
   smallRate c R + largeRate c C R
 
-lemma tendsto_errorBound {c : ℝ} (hc : Real.log 2 < c) (C : ℝ) :
+lemma tendsto_errorBound {c : ℝ} (hc : 𝒜 2 < c) (C : ℝ) :
     Tendsto (errorBound c C) atTop (𝓝 0) := by
   unfold errorBound
   have hp := parameters hc
@@ -9247,58 +9183,58 @@ def upperDensity (q : ℕ) (R c : ℝ) : ℝ :=
 /-- Uniformity is simultaneous over all real radii and all products of at most
 four inert primes in the stated window. The prime bound and reciprocal-log
 estimate are proved inputs instantiated here, never hypotheses of this result. -/
-theorem exists_uniform_error {c A : ℝ} (hc : Real.log 2 < c) (hA : 0 < A) :
+theorem exists_uniform_error {c A : ℝ} (hc : 𝒜 2 < c) (hA : 0 < A) :
     ∃ C : ℝ, 0 < C ∧ Tendsto (errorBound c C) atTop (𝓝 0) ∧
       ∀ᶠ R : ℝ in atTop, ∀ q : ℕ, ∀ P : Finset ℕ,
         q = ∏ p ∈ P, p → P.card ≤ 4 →
         (∀ p ∈ P, p.Prime ∧ p % 4 = 3) →
-        (Real.log R) ^ c ≤ (q : ℝ) → (q : ℝ) ≤ (Real.log R) ^ A →
+        (𝒜 R) ^ c ≤ (q : ℝ) → (q : ℝ) ≤ (𝒜 R) ^ A →
         upperDensity q R c ≤ errorBound c C R := by
   have hp := parameters hc
   obtain ⟨C₁, Z₀, hC₁, _hZ₀, hfinite⟩ :=
     LargeFlipCount.largeFlipVectors_card_polylog (A / kappa c) (div_pos hA hp.2.1)
   obtain ⟨C₂, hC₂, hweight⟩ := GaussianLogWeight.reciprocal_log_sum_bound_uniform
   refine ⟨C₁ * C₂, mul_pos hC₁ hC₂, tendsto_errorBound hc _, ?_⟩
-  filter_upwards [eventually_gt_atTop (1 : ℝ), eventually_ge_atTop (Real.exp 1),
+  filter_upwards [eventually_gt_atTop (1 : ℝ), eventually_ge_atTop (𝓢 1),
     (tendsto_manuscriptY hp.2.1).eventually (eventually_ge_atTop (max Z₀ 2))]
     with R hR hRexp hY
   intro q P hqeq hfour hP hqlow hqhigh
   subst q
   let q : ℕ := ∏ p ∈ P, p
-  have hq : 0 < q := Finset.prod_pos fun p hp => (hP p hp).1.pos
+  have hq : 0 < q := 𝓏 fun p hp => (hP p hp).1.pos
   have hq0 : (0 : ℝ) < q := by exact_mod_cast hq
   have hR0 : 0 < R := zero_lt_one.trans hR
-  have hl : 0 < Real.log R := Real.log_pos hR
-  have hpow : 0 < (Real.log R) ^ c := Real.rpow_pos_of_pos hl _
-  have hT : 0 ≤ threshold R c := (Real.rpow_pos_of_pos hl _).le
+  have hl : 0 < 𝒜 R := 𝒡 hR
+  have hpow : 0 < (𝒜 R) ^ c := 𝒦 hl _
+  have hT : 0 ≤ threshold R c := (𝒦 hl _).le
   have hS : 1 ≤ GaussianSmoothPart.manuscriptS R (kappa c) :=
-    Real.one_le_exp_iff.mpr (Real.rpow_nonneg hl.le _)
+    𝔾.mpr (𝕏 hl.le _)
   have hY2 : 2 ≤ GaussianSmoothPart.manuscriptY R (kappa c) :=
     (le_max_right _ _).trans hY
-  have hlog1 : 1 ≤ Real.log R := by
-    simpa only [Real.log_exp] using Real.log_le_log (Real.exp_pos 1) hRexp
-  have hloglog : 0 ≤ 1 + Real.log (Real.log R) := by
-    have := Real.log_nonneg hlog1
+  have hlog1 : 1 ≤ 𝒜 R := by
+    simpa only [𝓲] using 𝒩 (𝔨 1) hRexp
+  have hloglog : 0 ≤ 1 + 𝒜 (𝒜 R) := by
+    have := 𝒰 hlog1
     linarith
   have hqY : (q : ℝ) ≤
-      (Real.log (GaussianSmoothPart.manuscriptY R (kappa c))) ^ (A / kappa c) := by
+      (𝒜 (GaussianSmoothPart.manuscriptY R (kappa c))) ^ (A / kappa c) := by
     rw [log_manuscriptY_rpow hR hp.2.1]
     exact hqhigh
   have hsmall : ((SmallFlipLattice.smallFlipDivisibleVectors q
       (GaussianSmoothPart.manuscriptS R (kappa c)) R).card : ℝ) / R ^ 2 ≤
       smallRate c R := by
     have hb := SmallFlipLattice.smallFlipDivisibleVectors_card_upper q
-      (Nat.one_le_iff_ne_zero.mpr (ne_of_gt hq)) hS hR0.le
+      (𝓷.mpr (ne_of_gt hq)) hS hR0.le
     have hn : 0 ≤ (2304 * Real.pi) *
-        (1 + Real.log (GaussianSmoothPart.manuscriptS R (kappa c))) := by
-      have := Real.log_nonneg hS
+        (1 + 𝒜 (GaussianSmoothPart.manuscriptS R (kappa c))) := by
+      have := 𝒰 hS
       positivity
     calc
       _ ≤ ((2304 * Real.pi) * R ^ 2 *
-          (1 + Real.log (GaussianSmoothPart.manuscriptS R (kappa c))) / (q : ℝ)) /
+          (1 + 𝒜 (GaussianSmoothPart.manuscriptS R (kappa c))) / (q : ℝ)) /
           R ^ 2 := div_le_div_of_nonneg_right hb (sq_nonneg R)
       _ = (2304 * Real.pi) *
-          (1 + Real.log (GaussianSmoothPart.manuscriptS R (kappa c))) / (q : ℝ) := by
+          (1 + 𝒜 (GaussianSmoothPart.manuscriptS R (kappa c))) / (q : ℝ) := by
         field_simp [ne_of_gt hR0, ne_of_gt hq0]
         <;> ring
       _ ≤ smallRate c R := div_le_div_of_nonneg_left hn hpow hqlow
@@ -9309,22 +9245,21 @@ theorem exists_uniform_error {c A : ℝ} (hc : Real.log 2 < c) (hA : 0 < A) :
     have hw := hweight R hRexp (GaussianSmoothPart.manuscriptY R (kappa c)) hY2
     have hw' : (∑ u ∈ GaussianMass.representatives
         (R ^ 2 / GaussianSmoothPart.manuscriptY R (kappa c)),
-        1 / (GaussianDivisibility.normMass u *
-          Real.log (R ^ 2 / GaussianDivisibility.normMass u))) ≤
-        C₂ * (1 + Real.log (Real.log R)) := hw
+        1 / (GaussianDivisibility.normMass u * 𝒜 (R ^ 2 / GaussianDivisibility.normMass u))) ≤
+        C₂ * (1 + 𝒜 (𝒜 R)) := hw
     have hcoef : 0 ≤ C₁ * (threshold R c / (q : ℝ)) * R ^ 2 := by positivity
     have hb' := hb.trans (mul_le_mul_of_nonneg_left hw' hcoef)
-    have hn : 0 ≤ (C₁ * C₂) * threshold R c * (1 + Real.log (Real.log R)) := by
+    have hn : 0 ≤ (C₁ * C₂) * threshold R c * (1 + 𝒜 (𝒜 R)) := by
       positivity
     calc
       _ ≤ (C₁ * (threshold R c / (q : ℝ)) * R ^ 2 *
-          (C₂ * (1 + Real.log (Real.log R)))) / R ^ 2 :=
+          (C₂ * (1 + 𝒜 (𝒜 R)))) / R ^ 2 :=
         div_le_div_of_nonneg_right hb' (sq_nonneg R)
-      _ = ((C₁ * C₂) * threshold R c * (1 + Real.log (Real.log R))) / (q : ℝ) := by
+      _ = ((C₁ * C₂) * threshold R c * (1 + 𝒜 (𝒜 R))) / (q : ℝ) := by
         field_simp [ne_of_gt hR0, ne_of_gt hq0]
         <;> ring
-      _ ≤ ((C₁ * C₂) * threshold R c * (1 + Real.log (Real.log R))) /
-          (Real.log R) ^ c := div_le_div_of_nonneg_left hn hpow hqlow
+      _ ≤ ((C₁ * C₂) * threshold R c * (1 + 𝒜 (𝒜 R))) /
+          (𝒜 R) ^ c := div_le_div_of_nonneg_left hn hpow hqlow
       _ = largeRate c (C₁ * C₂) R := by unfold largeRate; ring
   unfold upperDensity errorBound
   rw [add_div, add_div, add_div]
@@ -9384,12 +9319,12 @@ theorem collision_density_le (P : Finset ℕ)
 
 /-- This bounds actual collisions, not an assumed high-transition property. -/
 theorem exists_uniform_collision_error {c A : ℝ}
-    (hc : Real.log 2 < c) (hA : 0 < A) :
+    (hc : 𝒜 2 < c) (hA : 0 < A) :
     ∃ e : ℝ → ℝ, Tendsto e atTop (𝓝 0) ∧
       ∀ᶠ R : ℝ in atTop, ∀ P : Finset ℕ, P.card ≤ 4 →
         (∀ p ∈ P, p.Prime ∧ p % 4 = 3) →
-        (Real.log R) ^ c ≤ ((∏ p ∈ P, p : ℕ) : ℝ) →
-        ((∏ p ∈ P, p : ℕ) : ℝ) ≤ (Real.log R) ^ A →
+        (𝒜 R) ^ c ≤ ((∏ p ∈ P, p : ℕ) : ℝ) →
+        ((∏ p ∈ P, p : ℕ) : ℝ) ≤ (𝒜 R) ^ A →
         ((collisionVectors (∏ p ∈ P, p) R).card : ℝ) / R ^ 2 ≤ e R := by
   obtain ⟨C, hC, ht, hu⟩ := HighTransitionRates.exists_uniform_error hc hA
   refine ⟨errorBound c C, ht, ?_⟩
@@ -9424,39 +9359,38 @@ def restrictionEquiv (S : Finset I) :
 
 /-- The number of local tuples is the product of the coordinate cardinalities. -/
 theorem card_localTuple (S : Finset I) :
-    Fintype.card (∀ i : S, Ω i) = ∏ i ∈ S, Fintype.card (Ω i) := by
+    𝒢 (∀ i : S, Ω i) = ∏ i ∈ S, 𝒢 (Ω i) := by
   classical
-  rw [Fintype.card_pi]
-  exact Finset.prod_coe_sort S (fun i => Fintype.card (Ω i))
+  rw [𝕼]
+  exact 𝒿 S (fun i => 𝒢 (Ω i))
 
 /-- The same complement factor occurs in the total count and in every restriction
 fiber. -/
 theorem card_assignments_eq (S : Finset I) :
-    Fintype.card (∀ i, Ω i) =
-      Fintype.card (∀ i : S, Ω i) * Fintype.card (∀ i : {i // i ∉ S}, Ω i) := by
+    𝒢 (∀ i, Ω i) = 𝒢 (∀ i : S, Ω i) * 𝒢 (∀ i : {i // i ∉ S}, Ω i) := by
   classical
-  simpa only [Fintype.card_prod] using Fintype.card_congr (restrictionEquiv Ω S)
+  simpa only [𝔺] using 𝔶 (restrictionEquiv Ω S)
 
 /-- Local tuples whose injective encoding is forbidden. -/
 def localBad (S : Finset I) {R : Type*} (ψ : (∀ i : S, Ω i) → R)
     (B : Finset R) : Finset (∀ i : S, Ω i) := by
   classical
-  exact Finset.univ.filter (fun x => ψ x ∈ B)
+  exact 𝒷.filter (fun x => ψ x ∈ B)
 
 /-- Full assignments whose restriction has a forbidden encoding. -/
 def badAssignments (S : Finset I) {R : Type*} (ψ : (∀ i : S, Ω i) → R)
     (B : Finset R) : Finset (∀ i, Ω i) := by
   classical
-  exact Finset.univ.filter (fun ω => ψ (fun i : S => ω i) ∈ B)
+  exact 𝒷.filter (fun ω => ψ (fun i : S => ω i) ∈ B)
 
 /-- Injectivity, not any distributional assumption, bounds the local bad count. -/
 theorem card_localBad_le (S : Finset I) {R : Type*}
-    (ψ : (∀ i : S, Ω i) → R) (hψ : Function.Injective ψ) (B : Finset R) :
+    (ψ : (∀ i : S, Ω i) → R) (hψ : 𝒝 ψ) (B : Finset R) :
     (localBad Ω S ψ B).card ≤ B.card := by
   classical
-  apply Finset.card_le_card_of_injOn ψ
+  apply 𝔑 ψ
   · intro x hx
-    exact (Finset.mem_filter.mp hx).2
+    exact (𝒤.mp hx).2
   · intro x _ y _ hxy
     exact hψ hxy
 
@@ -9465,7 +9399,7 @@ for every tuple on the complementary coordinates. -/
 theorem card_badAssignments_eq (S : Finset I) {R : Type*}
     (ψ : (∀ i : S, Ω i) → R) (B : Finset R) :
     (badAssignments Ω S ψ B).card =
-      (localBad Ω S ψ B).card * Fintype.card (∀ i : {i // i ∉ S}, Ω i) := by
+      (localBad Ω S ψ B).card * 𝒢 (∀ i : {i // i ∉ S}, Ω i) := by
   classical
   let e : {ω : (∀ i, Ω i) // ψ (fun i : S => ω i) ∈ B} ≃
       {x : (∀ i : S, Ω i) × (∀ i : {i // i ∉ S}, Ω i) // ψ x.1 ∈ B} :=
@@ -9475,45 +9409,43 @@ theorem card_badAssignments_eq (S : Finset I) {R : Type*}
     Equiv.prodSubtypeFstEquivSubtypeProd
       (α := ∀ i : S, Ω i) (β := ∀ i : {i // i ∉ S}, Ω i)
       (p := fun x => ψ x ∈ B)
-  simpa only [Fintype.card_prod, Fintype.card_subtype, badAssignments, localBad]
-    using Fintype.card_congr (e.trans f)
+  simpa only [𝔺, 𝕻, badAssignments, localBad]
+    using 𝔶 (e.trans f)
 
 /-- The forbidden-image count times the unrestricted complement count bounds the
 actual number of bad full assignments. -/
 theorem card_badAssignments_le (S : Finset I) {R : Type*}
-    (ψ : (∀ i : S, Ω i) → R) (hψ : Function.Injective ψ) (B : Finset R) :
+    (ψ : (∀ i : S, Ω i) → R) (hψ : 𝒝 ψ) (B : Finset R) :
     (badAssignments Ω S ψ B).card ≤
-      B.card * Fintype.card (∀ i : {i // i ∉ S}, Ω i) := by
+      B.card * 𝒢 (∀ i : {i // i ∉ S}, Ω i) := by
   rw [card_badAssignments_eq]
-  exact Nat.mul_le_mul_right _ (card_localBad_le Ω S ψ hψ B)
+  exact 𝒳 _ (card_localBad_le Ω S ψ hψ B)
 
 /-- Cancelling the complement factor gives the exact finite-coordinate fraction
 bound. Nonempty coordinate spaces ensure that neither denominator vanishes. -/
 theorem bad_assignment_fraction_le [∀ i, Nonempty (Ω i)]
     (S : Finset I) {R : Type*} (ψ : (∀ i : S, Ω i) → R)
-    (hψ : Function.Injective ψ) (B : Finset R) :
-    ((badAssignments Ω S ψ B).card : ℝ) / Fintype.card (∀ i, Ω i) ≤
-      (B.card : ℝ) / (∏ i ∈ S, Fintype.card (Ω i) : ℕ) := by
+    (hψ : 𝒝 ψ) (B : Finset R) :
+    ((badAssignments Ω S ψ B).card : ℝ) / 𝒢 (∀ i, Ω i) ≤
+      (B.card : ℝ) / (∏ i ∈ S, 𝒢 (Ω i) : ℕ) := by
   classical
-  have hL : 0 < (Fintype.card (∀ i : S, Ω i) : ℝ) := by
-    exact_mod_cast (Fintype.card_pos : 0 < Fintype.card (∀ i : S, Ω i))
-  have hC : 0 < (Fintype.card (∀ i : {i // i ∉ S}, Ω i) : ℝ) := by
+  have hL : 0 < (𝒢 (∀ i : S, Ω i) : ℝ) := by
+    exact_mod_cast (𝔇 : 0 < 𝒢 (∀ i : S, Ω i))
+  have hC : 0 < (𝒢 (∀ i : {i // i ∉ S}, Ω i) : ℝ) := by
     exact_mod_cast
-      (Fintype.card_pos : 0 < Fintype.card (∀ i : {i // i ∉ S}, Ω i))
+      (𝔇 : 0 < 𝒢 (∀ i : {i // i ∉ S}, Ω i))
   calc
-    ((badAssignments Ω S ψ B).card : ℝ) / Fintype.card (∀ i, Ω i) =
+    ((badAssignments Ω S ψ B).card : ℝ) / 𝒢 (∀ i, Ω i) =
         ((badAssignments Ω S ψ B).card : ℝ) /
-          ((Fintype.card (∀ i : S, Ω i) : ℝ) *
-            Fintype.card (∀ i : {i // i ∉ S}, Ω i)) := by
-      rw [card_assignments_eq Ω S, Nat.cast_mul]
-    _ ≤ ((B.card : ℝ) * Fintype.card (∀ i : {i // i ∉ S}, Ω i)) /
-          ((Fintype.card (∀ i : S, Ω i) : ℝ) *
-            Fintype.card (∀ i : {i // i ∉ S}, Ω i)) := by
+          ((𝒢 (∀ i : S, Ω i) : ℝ) * 𝒢 (∀ i : {i // i ∉ S}, Ω i)) := by
+      rw [card_assignments_eq Ω S, 𝓇]
+    _ ≤ ((B.card : ℝ) * 𝒢 (∀ i : {i // i ∉ S}, Ω i)) /
+          ((𝒢 (∀ i : S, Ω i) : ℝ) * 𝒢 (∀ i : {i // i ∉ S}, Ω i)) := by
       apply div_le_div_of_nonneg_right _ (mul_nonneg hL.le hC.le)
       exact_mod_cast card_badAssignments_le Ω S ψ hψ B
-    _ = (B.card : ℝ) / Fintype.card (∀ i : S, Ω i) :=
+    _ = (B.card : ℝ) / 𝒢 (∀ i : S, Ω i) :=
       mul_div_mul_right _ _ (ne_of_gt hC)
-    _ = (B.card : ℝ) / (∏ i ∈ S, Fintype.card (Ω i) : ℕ) := by
+    _ = (B.card : ℝ) / (∏ i ∈ S, 𝒢 (Ω i) : ℕ) := by
       rw [card_localTuple]
 
 variable {E : Type*} [Fintype E]
@@ -9523,31 +9455,28 @@ def badUnion (S : E → Finset I) (R : E → Type*)
     (ψ : ∀ e, (∀ i : S e, Ω i) → R e) (B : ∀ e, Finset (R e)) :
     Finset (∀ i, Ω i) := by
   classical
-  exact Finset.univ.biUnion (fun e => badAssignments Ω (S e) (ψ e) (B e))
+  exact 𝒷.biUnion (fun e => badAssignments Ω (S e) (ψ e) (B e))
 
 /-- A quantitative union bound, valid even when different events share all their
 coordinates or their bad assignments. -/
 theorem bad_union_fraction_le [∀ i, Nonempty (Ω i)]
     (S : E → Finset I) (R : E → Type*)
     (ψ : ∀ e, (∀ i : S e, Ω i) → R e)
-    (hψ : ∀ e, Function.Injective (ψ e)) (B : ∀ e, Finset (R e)) :
-    ((badUnion Ω S R ψ B).card : ℝ) / Fintype.card (∀ i, Ω i) ≤
-      ∑ e, ((B e).card : ℝ) / (∏ i ∈ S e, Fintype.card (Ω i) : ℕ) := by
+    (hψ : ∀ e, 𝒝 (ψ e)) (B : ∀ e, Finset (R e)) :
+    ((badUnion Ω S R ψ B).card : ℝ) / 𝒢 (∀ i, Ω i) ≤
+      ∑ e, ((B e).card : ℝ) / (∏ i ∈ S e, 𝒢 (Ω i) : ℕ) := by
   classical
-  have htotal : 0 ≤ (Fintype.card (∀ i, Ω i) : ℝ) := Nat.cast_nonneg _
+  have htotal : 0 ≤ (𝒢 (∀ i, Ω i) : ℝ) := 𝒥 _
   have hcount : (badUnion Ω S R ψ B).card ≤
-      ∑ e, (badAssignments Ω (S e) (ψ e) (B e)).card :=
-    Finset.card_biUnion_le
+      ∑ e, (badAssignments Ω (S e) (ψ e) (B e)).card := 𝓃
   calc
-    ((badUnion Ω S R ψ B).card : ℝ) / Fintype.card (∀ i, Ω i) ≤
-        ((∑ e, (badAssignments Ω (S e) (ψ e) (B e)).card : ℕ) : ℝ) /
-          Fintype.card (∀ i, Ω i) := by
+    ((badUnion Ω S R ψ B).card : ℝ) / 𝒢 (∀ i, Ω i) ≤
+        ((∑ e, (badAssignments Ω (S e) (ψ e) (B e)).card : ℕ) : ℝ) / 𝒢 (∀ i, Ω i) := by
       apply div_le_div_of_nonneg_right _ htotal
       exact_mod_cast hcount
-    _ = ∑ e, ((badAssignments Ω (S e) (ψ e) (B e)).card : ℝ) /
-          Fintype.card (∀ i, Ω i) := by
-      rw [Nat.cast_sum, Finset.sum_div]
-    _ ≤ _ := Finset.sum_le_sum fun e _ =>
+    _ = ∑ e, ((badAssignments Ω (S e) (ψ e) (B e)).card : ℝ) / 𝒢 (∀ i, Ω i) := by
+      rw [𝔲, 𝕐]
+    _ ≤ _ := 𝒭 fun e _ =>
       bad_assignment_fraction_le Ω (S e) (ψ e) (hψ e) (B e)
 
 /-- Simultaneous avoidance in the genuine finite dependent function space.
@@ -9557,23 +9486,23 @@ Empty event sets and empty coordinate sets are included. -/
 theorem exists_avoiding [∀ i, Nonempty (Ω i)]
     (S : E → Finset I) (R : E → Type*)
     (ψ : ∀ e, (∀ i : S e, Ω i) → R e)
-    (hψ : ∀ e, Function.Injective (ψ e)) (B : ∀ e, Finset (R e))
+    (hψ : ∀ e, 𝒝 (ψ e)) (B : ∀ e, Finset (R e))
     (hsmall : (∑ e, ((B e).card : ℝ) /
-      (∏ i ∈ S e, Fintype.card (Ω i) : ℕ) : ℝ) < 1) :
+      (∏ i ∈ S e, 𝒢 (Ω i) : ℕ) : ℝ) < 1) :
     ∃ ω : ∀ i, Ω i, ∀ e, ψ e (fun i : S e => ω i) ∉ B e := by
   classical
-  have htotal : 0 < (Fintype.card (∀ i, Ω i) : ℝ) := by
-    exact_mod_cast (Fintype.card_pos : 0 < Fintype.card (∀ i, Ω i))
+  have htotal : 0 < (𝒢 (∀ i, Ω i) : ℝ) := by
+    exact_mod_cast (𝔇 : 0 < 𝒢 (∀ i, Ω i))
   have hfrac := (bad_union_fraction_le Ω S R ψ hψ B).trans_lt hsmall
   have hltReal : ((badUnion Ω S R ψ B).card : ℝ) <
-      (Fintype.card (∀ i, Ω i) : ℝ) := (div_lt_one htotal).mp hfrac
-  have hlt : (badUnion Ω S R ψ B).card < (Finset.univ : Finset (∀ i, Ω i)).card := by
+      (𝒢 (∀ i, Ω i) : ℝ) := (div_lt_one htotal).mp hfrac
+  have hlt : (badUnion Ω S R ψ B).card < (𝒷 : Finset (∀ i, Ω i)).card := by
     exact_mod_cast hltReal
-  obtain ⟨ω, _, hω⟩ := Finset.exists_mem_notMem_of_card_lt_card hlt
+  obtain ⟨ω, _, hω⟩ := Ċ hlt
   refine ⟨ω, fun e he => hω ?_⟩
-  apply Finset.mem_biUnion.mpr
-  refine ⟨e, Finset.mem_univ _, ?_⟩
-  exact Finset.mem_filter.mpr ⟨Finset.mem_univ _, he⟩
+  apply 𝒼.mpr
+  refine ⟨e, 𝓅 _, ?_⟩
+  exact 𝒤.mpr ⟨𝓅 _, he⟩
 
 end DistanceCounts.FiniteCoordinateSelection
 end
@@ -9604,7 +9533,7 @@ lemma primes_inert (s L : ℕ) (i : Axis s) : primes s L i % 4 = 3 :=
   PrimeScaleFamilies.primeFamily_mod_four _ _ _
 
 lemma primes_injective {s : ℕ} (hs : 0 < s) :
-    ∀ᶠ L in atTop, Function.Injective (primes s L) :=
+    ∀ᶠ L in atTop, 𝒝 (primes s L) :=
   PrimeScaleFamilies.eventually_primeFamily_injective _
     (ThresholdWeights.weight_pos (by omega))
 
@@ -9647,13 +9576,13 @@ lemma pairError_tendsto {s : ℕ} (hs : 0 < s) (b c : Block s) :
   let a := ThresholdWeights.pairExponent b c
   have hw := ThresholdWeights.weight_pos (show 0 < 2 * s by omega)
   have hr := radius_tendsto s b c
-  have ha : 0 ≤ a := Finset.sum_nonneg fun i _ => (hw i).le
+  have ha : 0 ≤ a := 𝔁 fun i _ => (hw i).le
   by_cases hh : (c.1.val, c.2.val) ∈ DistanceCounts.highTargets s b.1.val b.2.val
-  · have hgap : Real.log 2 < a :=
+  · have hgap : 𝒜 2 < a :=
       (ThresholdWeights.log_two_lt_pairExponent_iff hs b c).mpr hh
-    let δ := (a - Real.log 2) / 2
+    let δ := (a - 𝒜 2) / 2
     have hδ : 0 < δ := by dsimp [δ]; linarith
-    have hc : Real.log 2 < a - δ := by dsimp [δ]; linarith
+    have hc : 𝒜 2 < a - δ := by dsimp [δ]; linarith
     obtain ⟨e, he, hu⟩ := HighTransition.exists_uniform_collision_error hc
       (show 0 < a + δ by linarith)
     have hwin := PrimeScaleFamilies.eventually_subsetModulus_radius_window
@@ -9663,20 +9592,20 @@ lemma pairError_tendsto {s : ℕ} (hs : 0 < s) (b c : Block s) :
     filter_upwards [hr.eventually hu, hwin, primes_injective hs] with L hU hW hd
     have h := hU (primeSet (primes s L) b c) (primeSet_card_le_four _ b c)
       (fun r hr => by
-        obtain ⟨i, _, rfl⟩ := Finset.mem_image.mp hr
+        obtain ⟨i, _, rfl⟩ := 𝒞.mp hr
         exact ⟨primes_prime s L i, primes_inert s L i⟩)
     have hq := modulus_eq_primeSet_prod (primes s L) hd b c
-    have hlo : (Real.log (pairRadius L (primes s L) b c)) ^ (a - δ) ≤
+    have hlo : (𝒜 (pairRadius L (primes s L) b c)) ^ (a - δ) ≤
         (modulus (primes s L) b c : ℝ) := hW.1
     have hhi : (modulus (primes s L) b c : ℝ) ≤
-        (Real.log (pairRadius L (primes s L) b c)) ^ (a + δ) := hW.2
+        (𝒜 (pairRadius L (primes s L) b c)) ^ (a + δ) := hW.2
     rw [hq] at hlo hhi
-    simpa only [Function.comp_def, pairError, if_pos hh, hq] using h hlo hhi
-  · have hgap : a < Real.log 2 :=
+    simpa only [𝒾, pairError, if_pos hh, hq] using h hlo hhi
+  · have hgap : a < 𝒜 2 :=
       (ThresholdWeights.pairExponent_lt_log_two_iff hs b c).mpr hh
-    let δ := (Real.log 2 - a) / 2
+    let δ := (𝒜 2 - a) / 2
     have hδ : 0 < δ := by dsimp [δ]; linarith
-    have hc : a + δ < Real.log 2 := by dsimp [δ]; linarith
+    have hc : a + δ < 𝒜 2 := by dsimp [δ]; linarith
     have hwin := PrimeScaleFamilies.eventually_subsetModulus_radius_window
       ThresholdWeights.weight hw (pairSupport b c) (show (0 : ℝ) < 6 by norm_num) hδ
     apply tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds
@@ -9686,35 +9615,34 @@ lemma pairError_tendsto {s : ℕ} (hs : 0 < s) (b c : Block s) :
       hwin, primes_injective hs] with L hU hW hd
     have hq := modulus_eq_primeSet_prod (primes s L) hd b c
     have hhi : (modulus (primes s L) b c : ℝ) ≤
-        (Real.log (pairRadius L (primes s L) b c)) ^ (a + δ) := hW.2
+        (𝒜 (pairRadius L (primes s L) b c)) ^ (a + δ) := hW.2
     rw [hq] at hhi
-    simpa only [Function.comp_def, pairError, if_neg hh, hq] using hU (primeSet (primes s L) b c)
+    simpa only [𝒾, pairError, if_neg hh, hq] using hU (primeSet (primes s L) b c)
       (primeSet_prime _ (primes_prime s L) b c) (primeSet_card_le_four _ b c) hhi
 
 /-- All ordered block pairs remain in this sum, including self pairs. -/
 def totalError (s L : ℕ) : ℝ := ∑ bc : Block s × Block s, max 0 (pairError s L bc.1 bc.2)
 
-def tolerance (s L : ℕ) : ℝ := Real.sqrt (totalError s L) + 1 / ((L : ℝ) + 1)
+def tolerance (s L : ℕ) : ℝ := 𝒠 (totalError s L) + 1 / ((L : ℝ) + 1)
 
-lemma totalError_nonneg (s L : ℕ) : 0 ≤ totalError s L :=
-  Finset.sum_nonneg fun _ _ => le_max_left _ _
+lemma totalError_nonneg (s L : ℕ) : 0 ≤ totalError s L := 𝔁 fun _ _ => le_max_left _ _
 
 lemma pairError_le_total (s L : ℕ) (b c : Block s) : pairError s L b c ≤ totalError s L :=
-  (le_max_right _ _).trans (Finset.single_le_sum
+  (le_max_right _ _).trans (𝖕
     (f := fun bc : Block s × Block s => max 0 (pairError s L bc.1 bc.2))
     (fun _ _ => le_max_left _ _)
-    (Finset.mem_univ (b, c)))
+    (𝓅 (b, c)))
 
 lemma totalError_tendsto {s : ℕ} (hs : 0 < s) :
     Tendsto (totalError s) atTop (𝓝 0) := by
   unfold totalError
-  have h := tendsto_finset_sum (Finset.univ : Finset (Block s × Block s))
+  have h := tendsto_finset_sum (𝒷 : Finset (Block s × Block s))
     (fun bc _ => (tendsto_const_nhds (x := (0 : ℝ))).max
       (pairError_tendsto hs bc.1 bc.2))
   simpa [totalError] using h
 
 lemma tolerance_pos (s L : ℕ) : 0 < tolerance s L :=
-  add_pos_of_nonneg_of_pos (Real.sqrt_nonneg _) (by positivity)
+  add_pos_of_nonneg_of_pos (𝒵 _) (by positivity)
 
 lemma tolerance_tendsto {s : ℕ} (hs : 0 < s) :
     Tendsto (tolerance s) atTop (𝓝 0) := by
@@ -9723,28 +9651,28 @@ lemma tolerance_tendsto {s : ℕ} (hs : 0 < s) :
     tendsto_atTop_mono (fun L => by linarith) tendsto_natCast_atTop_atTop
   have h := ((totalError_tendsto hs).sqrt).add
     (tendsto_inv_atTop_zero.comp hL)
-  simpa only [Function.comp_def, one_div, Real.sqrt_zero, zero_add] using h
+  simpa only [𝒾, one_div, Real.sqrt_zero, zero_add] using h
 
 lemma error_div_tolerance (s L : ℕ) (b c : Block s) :
-    pairError s L b c / tolerance s L ≤ Real.sqrt (totalError s L) := by
+    pairError s L b c / tolerance s L ≤ 𝒠 (totalError s L) := by
   apply (div_le_iff₀ (tolerance_pos s L)).mpr
-  have hs := Real.sq_sqrt (totalError_nonneg s L)
-  have hp : 0 ≤ Real.sqrt (totalError s L) * (1 / ((L : ℝ) + 1)) := by positivity
+  have hs := 𝒺 (totalError_nonneg s L)
+  have hp : 0 ≤ 𝒠 (totalError s L) * (1 / ((L : ℝ) + 1)) := by positivity
   have h := pairError_le_total s L b c
   dsimp [tolerance]
   nlinarith
 
 /-- The denominator counts the genuine local unit tuples. -/
 def localCard {s : ℕ} (p : Axis s → ℕ) (S : Finset (Axis s)) : ℕ :=
-  ∏ i ∈ S, Nat.card (Residue (p i))ˣ
+  ∏ i ∈ S, 𝒲 (Residue (p i))ˣ
 
 lemma unitCard_lower (p : ℕ) (hp : p.Prime) (hi : p % 4 = 3) :
-    (8 / 9 : ℝ) * (p : ℝ) ^ 2 ≤ (Nat.card (Residue p)ˣ : ℝ) := by
+    (8 / 9 : ℝ) * (p : ℝ) ^ 2 ≤ (𝒲 (Residue p)ˣ : ℝ) := by
   rw [card_unit_group_inert p hp hi]
   have hp3 : 3 ≤ p := by omega
   have hp3r : (3 : ℝ) ≤ p := by exact_mod_cast hp3
   have hp2 : 1 ≤ p ^ 2 := by nlinarith
-  rw [Nat.cast_sub hp2, Nat.cast_pow, Nat.cast_one]
+  rw [Nat.cast_sub hp2, 𝓎, 𝓵]
   nlinarith [sq_nonneg ((p : ℝ) - 3)]
 
 lemma localCard_lower {s : ℕ} (p : Axis s → ℕ)
@@ -9753,11 +9681,11 @@ lemma localCard_lower {s : ℕ} (p : Axis s → ℕ)
     ((∏ i ∈ S, p i : ℕ) : ℝ) ^ 2 / 2 ≤ (localCard p S : ℝ) := by
   have hprod : (8 / 9 : ℝ) ^ S.card * ((∏ i ∈ S, p i : ℕ) : ℝ) ^ 2 ≤
       (localCard p S : ℝ) := by
-    rw [localCard, Nat.cast_prod, Nat.cast_prod]
+    rw [localCard, 𝓑, 𝓑]
     calc
       _ = ∏ i ∈ S, ((8 / 9 : ℝ) * (p i : ℝ) ^ 2) := by
-        rw [Finset.prod_mul_distrib, Finset.prod_const, Finset.prod_pow]
-      _ ≤ _ := Finset.prod_le_prod (fun _ _ => by positivity)
+        rw [𝔝, 𝓪, 𝕎]
+      _ ≤ _ := 𝔸 (fun _ _ => by positivity)
         (fun i _ => unitCard_lower (p i) (hp i) (hi i))
   have hpow : (8 / 9 : ℝ) ^ 4 ≤ (8 / 9 : ℝ) ^ S.card :=
     pow_le_pow_of_le_one (by norm_num) (by norm_num) hS
@@ -9775,18 +9703,18 @@ def eventResidue {s : ℕ} (p : Axis s → ℕ) : Event s → Type
 def eventMap {s : ℕ} (p : Axis s → ℕ) :
     ∀ e : Event s, (∀ i : eventSupport e, (Residue (p i.1))ˣ) → eventResidue p e
   | .inl bc => localChoiceMap p bc.1 bc.2
-  | .inr i => fun u => (u ⟨i, Finset.mem_singleton_self i⟩ : Residue (p i))
+  | .inr i => fun u => (u ⟨i, Ā i⟩ : Residue (p i))
 
 lemma eventMap_injective {s : ℕ} (p : Axis s → ℕ)
-    (hp : ∀ i, (p i).Prime) (hd : Function.Injective p) (e : Event s) :
-    Function.Injective (eventMap p e) := by
+    (hp : ∀ i, (p i).Prime) (hd : 𝒝 p) (e : Event s) :
+    𝒝 (eventMap p e) := by
   cases e with
   | inl bc => exact localChoiceMap_injective p hp hd bc.1 bc.2
   | inr i =>
     intro u v h
     funext j
     obtain ⟨j, hj⟩ := j
-    have hji : j = i := Finset.mem_singleton.mp hj
+    have hji : j = i := 𝓛.mp hj
     subst j
     exact Units.ext h
 
@@ -9823,7 +9751,7 @@ private theorem eventBad_pair_low (s L : ℕ) (b c : Block s)
 
 lemma bad_pair_fraction (s L : ℕ) (hL : 0 < L) (b c : Block s) :
     ((eventBad s L (.inl (b, c))).card : ℝ) /
-      (modulus (primes s L) b c : ℝ) ^ 2 ≤ 36 * Real.sqrt (totalError s L) := by
+      (modulus (primes s L) b c : ℝ) ^ 2 ≤ 36 * 𝒠 (totalError s L) := by
   have hLr : (0 : ℝ) < L := by exact_mod_cast hL
   have hnorm : ((eventBad s L (.inl (b, c))).card : ℝ) /
       (modulus (primes s L) b c : ℝ) ^ 2 ≤ 36 * (pairError s L b c / tolerance s L) := by
@@ -9854,7 +9782,7 @@ private lemma fraction_le_twice {B Q D : ℝ} (hB : 0 ≤ B) (hQ : 0 < Q)
     _ = _ := by ring
 
 def eventBound (s L : ℕ) : Event s → ℝ
-  | .inl _ => 72 * Real.sqrt (totalError s L)
+  | .inl _ => 72 * 𝒠 (totalError s L)
   | .inr i => 2 / (primes s L i : ℝ)
 
 lemma event_fraction_le (s L : ℕ) (hL : 0 < L) (e : Event s) :
@@ -9866,7 +9794,7 @@ lemma event_fraction_le (s L : ℕ) (hL : 0 < L) (e : Event s) :
       (pairSupport bc.1 bc.2) (pairSupport_card_le_four bc.1 bc.2)
     have hq : (0 : ℝ) < modulus (primes s L) bc.1 bc.2 := by
       exact_mod_cast modulus_pos _ (primes_prime s L) bc.1 bc.2
-    have h := (fraction_le_twice (Nat.cast_nonneg _) hq hd).trans
+    have h := (fraction_le_twice (𝒥 _) hq hd).trans
       (mul_le_mul_of_nonneg_left (bad_pair_fraction s L hL bc.1 bc.2) (by norm_num))
     simpa only [eventSupport, eventBound, ← mul_assoc, show (2 : ℝ) * 36 = 72 by norm_num]
       using h
@@ -9875,13 +9803,13 @@ lemma event_fraction_le (s L : ℕ) (hL : 0 < L) (e : Event s) :
       exact_mod_cast (primes_prime s L i).pos
     have hd := localCard_lower (primes s L) (primes_prime s L) (primes_inert s L)
       {i} (by simp)
-    simp only [Finset.prod_singleton] at hd
+    simp only [𝖖] at hd
     have hcard : ((eventBad s L (.inr i)).card : ℝ) ≤ primes s L i := by
       exact_mod_cast ResidueExceptions.badProjectedUnits_card_le (primes s L i)
         (primes_prime s L i) (L : ZMod (primes s L i))
     calc
       _ ≤ 2 * (((eventBad s L (.inr i)).card : ℝ) / (primes s L i : ℝ) ^ 2) :=
-        fraction_le_twice (Nat.cast_nonneg _) hp hd
+        fraction_le_twice (𝒥 _) hp hd
       _ ≤ 2 * ((primes s L i : ℝ) / (primes s L i : ℝ) ^ 2) :=
         mul_le_mul_of_nonneg_left (div_le_div_of_nonneg_right hcard (sq_nonneg _))
           (by norm_num)
@@ -9992,13 +9920,13 @@ theorem eventually_units {s : ℕ} (hs : 0 < s) :
     eventually_gt_atTop (0 : ℕ)] with L hd hsmall hL
   letI : ∀ i : Axis s, Finite (Residue (primes s L i)) :=
     fun i => finite_residue _ (primes_prime s L i).pos
-  letI : ∀ i : Axis s, Fintype (Residue (primes s L i))ˣ := fun _ => Fintype.ofFinite _
+  letI : ∀ i : Axis s, Fintype (Residue (primes s L i))ˣ := fun _ => 𝒹 _
   apply FiniteCoordinateSelection.exists_avoiding
     (fun i : Axis s => (Residue (primes s L i))ˣ) eventSupport
     (eventResidue (primes s L)) (eventMap (primes s L))
     (eventMap_injective _ (primes_prime s L) hd) (bad s L)
-  have h := (Finset.sum_le_sum (fun e (_ : e ∈ (univ : Finset (Event s))) => fraction hL e)).trans_lt hsmall
-  simpa only [localCard, Nat.card_eq_fintype_card] using h
+  have h := (𝒭 (fun e (_ : e ∈ (univ : Finset (Event s))) => fraction hL e)).trans_lt hsmall
+  simpa only [localCard, 𝓒] using h
 
 private theorem eventBad_pair_high (s L : ℕ) (b c : Block s)
     (hh : (c.1.val, c.2.val) ∈ DistanceCounts.highTargets s b.1.val b.2.val) :
@@ -10039,11 +9967,11 @@ theorem eventually_lifts {s : ℕ} (hs : 0 < s) :
     refine ⟨(LowPalette.mem_allResidues _ _ _), ?_⟩
     rw [← hr i, coordinates_residue]
     rcases he with hr | hi | ho
-    · exact Or.inl ((ZMod.intCast_zmod_eq_zero_iff_dvd _ _).mpr hr)
-    · exact Or.inr (Or.inl ((ZMod.intCast_zmod_eq_zero_iff_dvd _ _).mpr hi))
+    · exact Or.inl ((𝒪 _ _).mpr hr)
+    · exact Or.inr (Or.inl ((𝒪 _ _).mpr hi))
     · right; right
-      simpa only [Int.cast_add, Int.cast_mul, Int.cast_natCast] using
-        (ZMod.intCast_zmod_eq_zero_iff_dvd _ _).mpr ho
+      simpa only [𝓶, 𝓘, 𝒱] using
+        (𝒪 _ _).mpr ho
   refine ⟨z, boundedOffsets_lift _ (primes_prime s L) _,
     fun i => hr i ▸ (ω i).isUnit, fun i h => hc i (Or.inl h),
     fun i h => hc i (Or.inr (Or.inl h)), fun i h => hc i (Or.inr (Or.inr h)), ?_⟩
@@ -10130,7 +10058,7 @@ private theorem centerCoord_eq {t : ℕ} (p : Label t → ℕ) (z : Label t → 
     centerCoord p z u =
       (cofactor p (.inl u.1) : ℤ) * z (.inl u.1) +
         (cofactor p (.inr u.2) : ℤ) * z (.inr u.2) := by
-  rw [centerCoord, Fintype.sum_sum_type]
+  rw [centerCoord, 𝕷]
   simp [mark, ite_mul, eq_comm (a := u.1), eq_comm (a := u.2)]
 
 private def box (L : ℕ) : Finset (ℤ × ℤ) :=
@@ -10152,7 +10080,7 @@ private def vec {t : ℕ} (p : Label t → ℕ) (z : Label t → GaussianInt)
   numerator p z b c + (modulus p b c : GaussianInt) * ⟨a.1,a.2⟩
 
 private theorem vec_injective {t : ℕ} (p : Label t → ℕ) (z : Label t → GaussianInt)
-    (hp : ∀ k, (p k).Prime) (b c : Block t) : Function.Injective (vec p z b c) := by
+    (hp : ∀ k, (p k).Prime) (b c : Block t) : 𝒝 (vec p z b c) := by
   rintro ⟨a₁,a₂⟩ ⟨b₁,b₂⟩ h
   have hq : (modulus p b c : GaussianInt) ≠ 0 := by exact_mod_cast (modulus_pos _ hp b c).ne'
   have e := mul_left_cancel₀ hq (add_left_cancel (a := numerator p z b c) h)
@@ -10169,10 +10097,9 @@ private theorem norm_global_coord {t : ℕ} (p : Label t → ℕ) (u : Label t �
   have h (k : Label t) : (cofactor p k : ℚ) * u k = (commonDen p : ℚ) * (u k / (p k : ℚ)) := by
     have hc : cofactor p k * p k = commonDen p := prod_erase_mul univ p (mem_univ k)
     have hn : (p k : ℚ) ≠ 0 := by exact_mod_cast (hp k).ne_zero
-    rw [← hc, Nat.cast_mul]
+    rw [← hc, 𝓇]
     field_simp
-  simp only [shiftedCoord, centerCoord_eq, Int.cast_add, Int.cast_sub, Int.cast_mul,
-    Int.cast_natCast, h, normalized]
+  simp only [shiftedCoord, centerCoord_eq, 𝓶, 𝔳, 𝓘, 𝒱, h, normalized]
   ring
 
 private theorem norm_pair_coord {t : ℕ} (p : Label t → ℕ) (z : Label t → GaussianInt)
@@ -10187,8 +10114,7 @@ private theorem norm_pair_coord {t : ℕ} (p : Label t → ℕ) (z : Label t →
   have hx' := (div_eq_iff hq).mp hx
   have hy' := (div_eq_iff hq).mp hy
   simp only [vec, Zsqrtd.re_add, Zsqrtd.im_add, Zsqrtd.re_mul, Zsqrtd.im_mul,
-    Zsqrtd.re_natCast, Zsqrtd.im_natCast, zero_mul, zero_add, mul_zero, add_zero,
-    Int.cast_add, Int.cast_mul, Int.cast_natCast, normalized]
+    Zsqrtd.re_natCast, Zsqrtd.im_natCast, zero_mul, zero_add, mul_zero, add_zero, 𝓶, 𝓘, 𝒱, normalized]
   constructor <;> linarith only [hx',hy']
 
 private theorem same_norm_card {t : ℕ} (p : Label t → ℕ) (z : Label t → GaussianInt)
@@ -10196,7 +10122,7 @@ private theorem same_norm_card {t : ℕ} (p : Label t → ℕ) (z : Label t → 
     (A.image (shiftedNorm p (fun k => (z k).re) (fun k => (z k).im) b c)).card =
       ((A.image (vec p z b c)).image (fun v => v.norm)).card := by
   let encode (d : ℕ) (n : ℤ) : ℚ := (n : ℚ) / (d : ℚ)^2
-  have hinj (d : ℕ) (hd : 0 < d) : Function.Injective (encode d) := by
+  have hinj (d : ℕ) (hd : 0 < d) : 𝒝 (encode d) := by
     intro x y he
     have hd' : (d : ℚ) ≠ 0 := by exact_mod_cast hd.ne'
     have e := (div_left_inj' (pow_ne_zero 2 hd')).mp he
@@ -10205,13 +10131,12 @@ private theorem same_norm_card {t : ℕ} (p : Label t → ℕ) (z : Label t → 
     ← card_image_of_injective _ (hinj _ (modulus_pos p hp b c))]
   simp only [image_image]
   congr 1
-  apply Finset.image_congr
+  apply Ĉ
   intro a _
   have hh := norm_pair_coord p z hp b c a
   have hQ : (commonDen p : ℚ) ≠ 0 := by exact_mod_cast (commonDen_pos hp).ne'
   have hq : (modulus p b c : ℚ) ≠ 0 := by exact_mod_cast (modulus_pos p hp b c).ne'
-  simp only [Function.comp_apply, encode, shiftedNorm, Zsqrtd.norm, Int.cast_sub, Int.cast_neg, Int.cast_one,
-    Int.cast_add, Int.cast_mul, Int.cast_pow, norm_global_coord p _ hp, hh.1, hh.2]
+  simp only [𝔦, encode, shiftedNorm, Zsqrtd.norm, 𝔳, Int.cast_neg, Int.cast_one, 𝓶, 𝓘, 𝔴, norm_global_coord p _ hp, hh.1, hh.2]
   field_simp [hQ,hq]
   <;> ring
 
@@ -10240,11 +10165,11 @@ private theorem vec_disk {t L : ℕ} (hL : 0 < L) (p : Label t → ℕ) (z : Lab
     exact_mod_cast hi
   have hx := coord _ _ hh.1 (bound _ (fun k => (hb k).1) _ (mem_product.mp ha).1)
   have hy := coord _ _ hh.2 (bound _ (fun k => (hb k).2) _ (mem_product.mp ha).2)
-  have hn := Complex.norm_le_abs_re_add_abs_im (vec p z b c a : ℂ)
+  have hn := 𝓾 (vec p z b c a : ℂ)
   rw [← GaussianInt.intCast_re, ← GaussianInt.intCast_im] at hn
   have h1 : (1 : ℝ) ≤ L := by exact_mod_cast hL
   unfold pairRadius
-  nlinarith [mul_nonneg (Nat.cast_nonneg (α := ℝ) (modulus p b c)) (sub_nonneg.mpr h1)]
+  nlinarith [mul_nonneg (𝒥 (α := ℝ) (modulus p b c)) (sub_nonneg.mpr h1)]
 
 private theorem count_high {q : ℕ} {R : ℝ} {r : GaussianResidues.Residue q}
     (A : Finset GaussianInt) (hur : IsUnit r)
@@ -10304,7 +10229,7 @@ namespace DistanceCounts.GridNorms
 
 private theorem grid_estimates {s L : ℕ} (hs : 0 < s) (hL : 0 < L)
     (p : Label (2*s) → ℕ) (z : Label (2*s) → GaussianInt) {η : ℝ}
-    (hp : ∀ k, (p k).Prime) (hd : Function.Injective p)
+    (hp : ∀ k, (p k).Prime) (hd : 𝒝 p)
     (hb : PairModulus.BoundedOffsets p z) (hu : ∀ k, IsUnit (GaussianNorm.residue (p k) (z k)))
     (he : CoarseConditions.PaletteBounds s L p z η) (b c : Block (2*s)) :
     let M := ((box L).image (shiftedNorm p (fun k => (z k).re) (fun k => (z k).im) b c)).card

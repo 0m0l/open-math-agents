@@ -1,5 +1,7 @@
 import OMAStatements.S_mo_330529
-import Mathlib
+
+-- Adapted from #170262 and the distributional argument at MathOverflow 330529.
+-- Center in one coordinate, then use the same one-dimensional lemma for both.
 
 open Set MeasureTheory Filter Function
 open scoped Topology ContDiff
@@ -25,15 +27,9 @@ private theorem Test.integral_volume {a b : ℝ} {f : ℝ → ℝ} (hf : Test a 
 
 private theorem Test.sub_mul {a b : ℝ} {f g : ℝ → ℝ} (hf : Test a b f) (hg : Test a b g)
     (c : ℝ) : Test a b (fun x => f x - c * g x) := by
-  refine ⟨hf.1.sub (contDiff_const.mul hg.1), ?_⟩
-  refine (show tsupport (fun x => f x - c * g x) ⊆ tsupport f ∪ tsupport g from ?_).trans ?_
-  · apply closure_minimal _ (isClosed_closure.union isClosed_closure)
-    intro x hx
-    by_contra! hc
-    have hfc : f x = 0 := notMem_support.mp fun h => hc (Or.inl (subset_tsupport _ h))
-    have hgc : g x = 0 := notMem_support.mp fun h => hc (Or.inr (subset_tsupport _ h))
-    exact hx (by simp [hfc, hgc])
-  · exact union_subset hf.2 hg.2
+  exact ⟨hf.1.sub (contDiff_const.mul hg.1),
+    (tsupport_sub f (fun x => c * g x)).trans
+      (union_subset hf.2 (tsupport_mul_subset_right.trans hg.2))⟩
 
 private theorem normalized_test {a b : ℝ} (hab : a < b) :
     ∃ f : ℝ → ℝ, Test a b f ∧ (∫ x, f x ∂intervalMeasure a b) = 1 := by
@@ -124,21 +120,10 @@ private theorem test_orthogonal {a b : ℝ} (hab : a < b) (g : ℝ × ℝ → �
     exact ((dF z.1).mul_const (v z.2)).deriv
   simpa only [he] using h φ hsmooth hc hs
 
-private theorem Test.bounded {a b : ℝ} {f : ℝ → ℝ} (hf : Test a b f) :
-    ∃ C : ℝ, ∀ x, ‖f x‖ ≤ C := by
-  obtain ⟨C, hC⟩ := (isCompact_Icc.image hf.1.continuous.norm :
-    IsCompact ((fun x : ℝ => ‖f x‖) '' Icc a b)).bddAbove
-  refine ⟨max C 0, fun x => ?_⟩
-  by_cases hx : x ∈ Icc a b
-  · exact (hC ⟨x, hx, rfl⟩).trans (le_max_left _ _)
-  · have h0 : f x = 0 :=
-      notMem_support.mp fun h => hx (Ioo_subset_Icc_self (hf.2 (subset_tsupport _ h)))
-    simpa only [h0, norm_zero] using le_max_right C 0
-
 private theorem Test.mul_integrable {a b : ℝ} {t : ℝ → ℝ} (ht : Test a b t)
     {X : Type*} [MeasurableSpace X] {m : Measure X} {e : X → ℝ} (he : Measurable e)
     {f : X → ℝ} (hf : Integrable f m) : Integrable (fun x => t (e x) * f x) m := by
-  obtain ⟨C, hC⟩ := ht.bounded
+  obtain ⟨C, hC⟩ := ht.compact.exists_bound_of_continuous ht.1.continuous
   exact hf.bdd_mul (ht.1.continuous.measurable.comp he).aestronglyMeasurable
     (Eventually.of_forall fun x => hC (e x))
 
@@ -179,19 +164,12 @@ private theorem const_of_zero_mean_tests {a b : ℝ} {ρ f : ℝ → ℝ}
       rw [integral_sub hti (hρi.const_mul d), integral_const_mul, hρ1, mul_one, sub_self]
     have hh := h _ (ht.sub_mul hρ d) hz
     have htr := ht.mul_integrable_self hf
-    have hρr := hρ.mul_integrable_self hf
-    have he : (∫ x, (t x - d * ρ x) * f x ∂m) =
-        (∫ x, t x * f x ∂m) - d * c := by
-      simp_rw [sub_mul, mul_assoc]
-      rw [integral_sub htr (hρr.const_mul d), integral_const_mul]
-    have he' : (∫ x, t x * (f x - c) ∂m) =
-        (∫ x, t x * f x ∂m) - c * d := by
-      simp_rw [mul_sub]
-      rw [integral_sub htr (hti.mul_const c), integral_mul_const]
-      rw [mul_comm c]
-    rw [he] at hh
+    simp_rw [sub_mul, mul_assoc] at hh
+    rw [integral_sub htr ((hρ.mul_integrable_self hf).const_mul d), integral_const_mul] at hh
     change (∫ x, t x * (f x - c) ∂m) = 0
-    rw [he', mul_comm c, hh]
+    simp_rw [mul_sub]
+    rw [integral_sub htr (hti.mul_const c), integral_mul_const]
+    exact hh
   exact h0.mono fun x hx => sub_eq_zero.mp hx
 
 private theorem separate_test_integrals {a b : ℝ} {f : ℝ × ℝ → ℝ}
@@ -199,39 +177,37 @@ private theorem separate_test_integrals {a b : ℝ} {f : ℝ × ℝ → ℝ}
     {u v : ℝ → ℝ} (hu : Test a b u) (hv : Test a b v) :
     (∫ x, u x * (∫ y, v y * f (x, y) ∂intervalMeasure a b) ∂intervalMeasure a b) =
       ∫ y, v y * (∫ x, u x * f (x, y) ∂intervalMeasure a b) ∂intervalMeasure a b := by
-  let m := intervalMeasure a b
-  let F : ℝ × ℝ → ℝ := fun z => u z.1 * (v z.2 * f z)
-  have hF : Integrable F (m.prod m) :=
-    hu.mul_integrable measurable_fst (hv.mul_integrable measurable_snd hf)
-  have h1 : (∫ z, F z ∂m.prod m) = ∫ x, u x * (∫ y, v y * f (x, y) ∂m) ∂m := by
-    rw [integral_prod _ hF]
-    simp_rw [F, integral_const_mul]
-  have h2 : (∫ z, F z ∂m.prod m) = ∫ y, v y * (∫ x, u x * f (x, y) ∂m) ∂m := by
-    rw [integral_prod_symm _ hF]
-    simp_rw [F, mul_left_comm (u _) (v _), integral_const_mul]
-  exact h1.symm.trans h2
+  have hF := hu.mul_integrable measurable_fst (hv.mul_integrable measurable_snd hf)
+  simp_rw [← integral_const_mul]
+  rw [integral_integral_swap hF]
+  simp_rw [mul_left_comm (u _) (v _)]
 
-private theorem ae_zero_of_fiber_test_integrals {a b : ℝ} {f : ℝ × ℝ → ℝ}
+-- Restrict the dense family to tests of integral zero. This ensures that a single
+-- set of full measure works for all such tests before invoking the 1D lemma.
+private theorem fiber_const {a b : ℝ} {f : ℝ × ℝ → ℝ} {ρ : ℝ → ℝ}
+    (hρ : Test a b ρ) (hρ1 : (∫ x, ρ x ∂intervalMeasure a b) = 1)
     (hf : Integrable f ((intervalMeasure a b).prod (intervalMeasure a b)))
-    (h : ∀ t, Test a b t → ∀ᵐ x ∂intervalMeasure a b,
+    (h : ∀ t, Test a b t → (∫ y, t y ∂intervalMeasure a b) = 0 → ∀ᵐ x ∂intervalMeasure a b,
       (∫ y, t y * f (x, y) ∂intervalMeasure a b) = 0) :
-    ∀ᵐ z ∂(intervalMeasure a b).prod (intervalMeasure a b), f z = 0 := by
+    ∀ᵐ z ∂(intervalMeasure a b).prod (intervalMeasure a b),
+      f z = ∫ y, ρ y * f (z.1, y) ∂intervalMeasure a b := by
   let m := intervalMeasure a b
+  let p := fun x => ∫ y, ρ y * f (x, y) ∂m
   let K := Set.Icc a b
   have : CompactSpace K := isCompact_iff_compactSpace.mp isCompact_Icc
   let restr (t : ℝ → ℝ) (ht : Test a b t) : C(K, ℝ) :=
     ⟨t ∘ Subtype.val, ht.1.continuous.comp continuous_subtype_val⟩
-  let S : Set C(K, ℝ) := {v | ∃ (t : ℝ → ℝ) (ht : Test a b t), restr t ht = v}
+  let S : Set C(K, ℝ) := {v | ∃ (t : ℝ → ℝ) (ht : Test a b t), (∫ y, t y ∂m) = 0 ∧ restr t ht = v}
   obtain ⟨D, hDc, hDd⟩ := TopologicalSpace.exists_countable_dense S
   have : Countable D := hDc.to_subtype
-  have hD (d : D) : ∃ (t : ℝ → ℝ) (ht : Test a b t), restr t ht = d.val.val := d.val.property
-  choose u hu heq using hD
+  have hD (d : D) : ∃ (t : ℝ → ℝ) (ht : Test a b t), (∫ y, t y ∂m) = 0 ∧ restr t ht = d.val.val := d.val.property
+  choose u hu hz heq using hD
   have he : ∀ᵐ x ∂m, ∀ d : D, (∫ y, u d y * f (x, y) ∂m) = 0 :=
-    ae_all_iff.mpr fun d => h (u d) (hu d)
-  have hs : ∀ᵐ x ∂m, ∀ᵐ y ∂m, f (x, y) = 0 := by
+    ae_all_iff.mpr fun d => h (u d) (hu d) (hz d)
+  have hs : ∀ᵐ x ∂m, ∀ᵐ y ∂m, f (x, y) = p x := by
     filter_upwards [hf.prod_right_ae, he] with x hfx hx
-    apply test_zero_of_integrals hfx
-    intro t ht
+    apply const_of_zero_mean_tests hρ hρ1 hfx
+    intro t ht ht0
     let J := ∫ y, t y * f (x, y) ∂m
     let C := ∫ y, ‖f (x, y)‖ ∂m
     have hC : 0 ≤ C := integral_nonneg fun _ => norm_nonneg _
@@ -239,7 +215,7 @@ private theorem ae_zero_of_fiber_test_integrals {a b : ℝ} {f : ℝ × ℝ → 
     have hJ : 0 < ‖J‖ := norm_pos_iff.mpr hn
     let ε := ‖J‖ / (C + 1)
     have hε : 0 < ε := div_pos hJ (by linarith)
-    let tS : S := ⟨restr t ht, ⟨t, ht, rfl⟩⟩
+    let tS : S := ⟨restr t ht, ⟨t, ht, ht0, rfl⟩⟩
     obtain ⟨d, hd, hdist⟩ := Metric.mem_closure_iff.mp (hDd tS) ε hε
     let dD : D := ⟨d, hd⟩
     have hj : (∫ y, (t y - u dD y) * f (x, y) ∂m) = J := by
@@ -267,18 +243,17 @@ private theorem ae_zero_of_fiber_test_integrals {a b : ℝ} {f : ℝ × ℝ → 
       rw [div_mul_eq_mul_div, div_lt_iff₀ (by linarith : 0 < C + 1)]
       exact mul_lt_mul_of_pos_left (by linarith : C < C + 1) hJ
     exact hlt.not_ge hb
-  have hzero : (∫ z, ‖f z‖ ∂m.prod m) = 0 := by
-    rw [integral_prod _ hf.norm]
-    have heq0 : (fun x => ∫ y, ‖f (x, y)‖ ∂m) =ᵐ[m] fun _ => 0 := by
-      filter_upwards [hs] with x hx
-      calc
-        (∫ y, ‖f (x, y)‖ ∂m) = ∫ _y, (0 : ℝ) ∂m :=
-          integral_congr_ae (hx.mono fun y hy => by simp [hy])
-        _ = 0 := by simp
-    rw [integral_congr_ae heq0, integral_zero]
-  have hp := (integral_eq_zero_iff_of_nonneg_ae
-    (Eventually.of_forall fun z => norm_nonneg (f z)) hf.norm).mp hzero
-  exact hp.mono fun z hz => norm_eq_zero.mp hz
+  -- Use a measurable representative to pass from iterated a.e. to product a.e.
+  have hp : Integrable p m := (hρ.mul_integrable measurable_snd hf).integral_prod_left
+  let r := fun z : ℝ × ℝ => f z - p z.1
+  have hr : AEMeasurable r (m.prod m) := (hf.sub (hp.comp_fst m)).aemeasurable
+  have h0 : ∀ᵐ z ∂m.prod m, hr.mk r z = 0 := by
+    apply (Measure.ae_prod_iff_ae_ae (measurableSet_eq_fun hr.measurable_mk measurable_const)).2
+    filter_upwards [hs, Measure.ae_ae_of_ae_prod hr.ae_eq_mk] with x h₁ h₂
+    filter_upwards [h₁, h₂] with y hy he
+    exact he.symm.trans (sub_eq_zero.mpr hy)
+  filter_upwards [h0, hr.ae_eq_mk] with z hz he
+  exact sub_eq_zero.mp (he.trans hz)
 
 end OMA.S_mo_330529
 
@@ -288,67 +263,27 @@ theorem OMA.solution : type_of% @OMA.S_mo_330529.main := by
   intro a b hab g hg h
   let m := intervalMeasure a b
   obtain ⟨ρ, hρ, hρ1⟩ := normalized_test hab
-  let p : ℝ → ℝ := fun x => ∫ y, ρ y * g (x, y) ∂m
-  let q : ℝ → ℝ := fun y => ∫ x, ρ x * g (x, y) ∂m
-  let c : ℝ := ∫ y, ρ y * q y ∂m
-  let f : ℝ × ℝ → ℝ := fun z => g z - p z.1 - q z.2 + c
-  have hpi : Integrable p m := (hρ.mul_integrable measurable_snd hg).integral_prod_left
-  have hqi : Integrable q m := (hρ.mul_integrable measurable_fst hg).integral_prod_right
-  have hfi : Integrable f (m.prod m) :=
-    ((hg.sub (hpi.comp_fst m)).sub (hqi.comp_snd m)).add (integrable_const c)
-  have hρi := hρ.integrable m
-  have hρqi := hρ.mul_integrable_self hqi
-  have htest : ∀ v, Test a b v → ∀ᵐ x ∂m, (∫ y, v y * f (x, y) ∂m) = 0 := by
-    intro v hv
-    let d := ∫ y, v y ∂m
-    let w := fun y => v y - d * ρ y
-    have hvi := hv.integrable m
-    have hw : Test a b w := hv.sub_mul hρ d
-    have hwzero : (∫ y, w y ∂m) = 0 := by
-      dsimp [w]
-      rw [integral_sub hvi (hρi.const_mul d), integral_const_mul, hρ1, mul_one, sub_self]
-    let k : ℝ → ℝ := fun x => ∫ y, w y * g (x, y) ∂m
-    have hki : Integrable k m := (hw.mul_integrable measurable_snd hg).integral_prod_left
-    have hck : ∀ᵐ x ∂m, k x = ∫ s, ρ s * k s ∂m := by
-      apply const_of_zero_mean_tests hρ hρ1 hki
-      intro u hu huz
-      have h0 := test_orthogonal hab g h hu hw huz hwzero
-      have he : (fun z : ℝ × ℝ => g z * (u z.1 * w z.2)) =
-          fun z => u z.1 * (w z.2 * g z) := by
-        funext z
-        ring
-      rw [he, integral_prod _ (hu.mul_integrable measurable_fst
-        (hw.mul_integrable measurable_snd hg))] at h0
-      simpa only [integral_const_mul] using h0
-    have hvqi := hv.mul_integrable_self hqi
-    have hcenter : (∫ x, ρ x * k x ∂m) = (∫ y, v y * q y ∂m) - d * c := by
-      calc
-        (∫ x, ρ x * k x ∂m) = ∫ y, w y * q y ∂m := separate_test_integrals hg hρ hw
-        _ = _ := by
-          simp_rw [w, sub_mul, mul_assoc]
-          rw [integral_sub hvqi (hρqi.const_mul d), integral_const_mul]
-    filter_upwards [hg.prod_right_ae, hck] with x hgi hkx
-    change Integrable (fun y => g (x, y)) m at hgi
-    have hvgi := hv.mul_integrable_self hgi
-    have hρgi := hρ.mul_integrable_self hgi
-    have hkx' : k x = (∫ y, v y * g (x, y) ∂m) - d * p x := by
-      simp_rw [k, w, sub_mul, mul_assoc]
-      rw [integral_sub hvgi (hρgi.const_mul d), integral_const_mul]
-    rw [hkx', hcenter] at hkx
-    have hfex : (fun y => v y * f (x, y)) =
-        fun y => ((v y * g (x, y) - v y * p x) - v y * q y) + v y * c := by
-      funext y
-      dsimp [f]
-      ring
-    have hvgi' : Integrable (fun y => v y * g (x, y) - v y * p x) m :=
-      hvgi.sub (hvi.mul_const (p x))
-    have hvgi'' : Integrable (fun y => v y * g (x, y) - v y * p x - v y * q y) m :=
-      hvgi'.sub hvqi
-    rw [hfex, integral_add hvgi'' (hvi.mul_const c), integral_sub hvgi' hvqi,
-      integral_sub hvgi (hvi.mul_const (p x)), integral_mul_const, integral_mul_const]
-    linear_combination hkx
-  have hzero := ae_zero_of_fiber_test_integrals hfi htest
-  refine ⟨p, q, 1, 1, -c, ?_⟩
-  filter_upwards [hzero] with z hz
-  change g z - p z.1 - q z.2 + c = 0 at hz
-  linarith
+  let q := fun y => ∫ x, ρ x * g (x, y) ∂m
+  let f := fun z : ℝ × ℝ => g z - q z.2
+  have hq : Integrable q m := (hρ.mul_integrable measurable_fst hg).integral_prod_right
+  have hf : Integrable f (m.prod m) := hg.sub (hq.comp_snd m)
+  refine ⟨fun x => ∫ y, ρ y * f (x, y) ∂m, q, 1, 1, 0, ?_⟩
+  simp only [one_mul, add_zero, ← sub_eq_iff_eq_add]
+  apply fiber_const hρ hρ1 hf
+  intro v hv hv0
+  let k := fun x => ∫ y, v y * g (x, y) ∂m
+  have hki : Integrable k m := (hv.mul_integrable measurable_snd hg).integral_prod_left
+  have hk : ∀ᵐ x ∂m, k x = ∫ y, v y * q y ∂m := by
+    rw [← separate_test_integrals hg hρ hv]
+    apply const_of_zero_mean_tests hρ hρ1 hki
+    intro u hu hu0
+    have h0 := test_orthogonal hab g h hu hv hu0 hv0
+    have he : (fun z : ℝ × ℝ => g z * (u z.1 * v z.2)) =
+        fun z => u z.1 * (v z.2 * g z) := by funext z; ring
+    rw [he, integral_prod _ (hu.mul_integrable measurable_fst
+      (hv.mul_integrable measurable_snd hg))] at h0
+    simpa only [integral_const_mul] using h0
+  filter_upwards [hg.prod_right_ae, hk] with x hgi hx
+  simp_rw [f, mul_sub]
+  rw [integral_sub (hv.mul_integrable_self hgi) (hv.mul_integrable_self hq)]
+  exact sub_eq_zero.mpr hx

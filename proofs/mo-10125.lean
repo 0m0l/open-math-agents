@@ -1,100 +1,89 @@
+/-
+SPDX-License-Identifier: Apache-2.0
+Formal statement by @MattGaiser (upstream commit b5504f22a240d142715e14ed8a498a0cb2f86808).
+Proof from @MattGaiser (PR #111881, commit 98a4b190b7b15938e341fd9f87f7d872d9b9136e).
+Source: https://github.com/MattGaiser/open-math-agents/blob/98a4b190b7b15938e341fd9f87f7d872d9b9136e/proofs/mo-10125.lean
+Changes: added attribution, normalized line endings, and addressed Lean linter diagnostics.
+-/
+
 import OMAStatements.S_mo_10125
 
--- Problem: Ring-valued points of locally ringed spaces (MathOverflow 10125)
--- Statement: statements/mo-10125.lean (declaration OMA.S_mo_10125.main)
-
+universe u
+open scoped Padic
 noncomputable section
 
-namespace Mo10125Proof
+namespace OMA.S_mo_10125
 
-universe u
+abbrev B := ℤ_[2]
+abbrev K := ℚ_[2]
+instance : Module Bᵐᵒᵖ K := Module.compHom K ((RingHom.id B).fromOpposite mul_comm)
+instance : SMulCommClass B Bᵐᵒᵖ K where
+  smul_comm r s x := by change r • (s.unop • x) = s.unop • (r • x); exact smul_comm r s.unop x
+instance : IsCentralScalar B K where
+  op_smul_eq_smul _r _x := rfl
+abbrev A := TrivSqZeroExt B K
+instance : IsLocalRing A := by
+  apply IsLocalRing.of_nonunits_add
+  intro a b ha hb
+  rw [mem_nonunits_iff, TrivSqZeroExt.isUnit_iff_isUnit_fst] at ha hb ⊢
+  exact IsLocalRing.nonunits_add ha hb
 
-def affinePoint {B R : Type*} [CommRing B] [CommRing R] (p : B →+* R) : Prop :=
-  ∀ b, ¬ IsUnit b → IsNilpotent (p b)
+def proj : A →+* A := (TrivSqZeroExt.inlHom B K).comp (TrivSqZeroExt.fstHom B B K).toRingHom
 
-open TrivSqZeroExt
+instance : IsLocalHom proj where
+  map_nonunit a ha := by
+    have hh : IsUnit (proj a).fst := TrivSqZeroExt.isUnit_iff_isUnit_fst.mp ha
+    apply TrivSqZeroExt.isUnit_iff_isUnit_fst.mpr
+    simpa [proj] using hh
 
-private abbrev D := PowerSeries ℚ
-private abbrev K := FractionRing D
-private abbrev A := TrivSqZeroExt D D
-private abbrev B := TrivSqZeroExt D K
-
-private theorem local_extension {M : Type*} [AddCommGroup M] [Module D M]
-    [Module Dᵐᵒᵖ M] [IsCentralScalar D M] : IsLocalRing (TrivSqZeroExt D M) where
-  isUnit_or_isUnit_of_add_one h := by
-    simp only [isUnit_iff_isUnit_fst]
-    apply IsLocalRing.isUnit_or_isUnit_of_add_one
-    exact congrArg fst h
-
-private def f : A →+* B :=
-  (TrivSqZeroExt.map (Algebra.linearMap D K)).toRingHom
-
-private def g : A →+* B :=
-  (TrivSqZeroExt.map (0 : D →ₗ[D] K)).toRingHom
-
-private theorem local_map (h : D →ₗ[D] K) :
-    IsLocalHom (TrivSqZeroExt.map h).toRingHom where
-  map_nonunit a hu := by
-    apply (isUnit_iff_isUnit_fst (x := a)).2
-    have hunit := (isUnit_iff_isUnit_fst (x := TrivSqZeroExt.map h a)).1 hu
-    simpa only [fst_map] using hunit
-
-private theorem maps_ne : f ≠ g := by
-  intro he
-  have h := congrArg (fun k : A →+* B => (k (inr 1)).snd) he
-  simp [f, g] at h
-
-private def t : D := PowerSeries.X
-
-private theorem t_nonunit : ¬ IsUnit (inl t : B) := by
+theorem proj_ne : proj ≠ RingHom.id A := by
   intro h
-  have hunit := (isUnit_inl_iff (R := D) (M := K) (r := t)).1 h
-  have hc := (PowerSeries.isUnit_iff_constantCoeff (φ := t)).1 hunit
-  simp [t] at hc
+  have h' := DFunLike.congr_fun h (TrivSqZeroExt.inr (1 : K) : A)
+  have h'' := congrArg TrivSqZeroExt.snd h'
+  simp [proj] at h''
 
-private theorem t_nonzero : algebraMap D K t ≠ 0 := by
-  intro h
-  apply PowerSeries.X_ne_zero (R := ℚ)
-  exact (IsFractionRing.injective D K) (h.trans (map_zero (algebraMap D K)).symm)
+theorem twononunit : (TrivSqZeroExt.inl (2 : B) : A) ∈ IsLocalRing.maximalIdeal A := by
+  rw [IsLocalRing.mem_maximalIdeal, mem_nonunits_iff, TrivSqZeroExt.isUnit_inl_iff]
+  exact PadicInt.p_nonunit
 
-private theorem kills_second {R : Type u} [CommRing R] (p : B →+* R)
-    (hp : affinePoint (B := B) (R := R) p) (k : K) : p (inr k) = 0 := by
-  obtain ⟨n, hn⟩ := hp (inl t) t_nonunit
-  let b : K := algebraMap D K t ^ n
-  have hb : b ≠ 0 := pow_ne_zero _ t_nonzero
-  have hd : (inl t : B) ^ n * inr (b⁻¹ * k) = inr k := calc
-    _ = inl (t ^ n) * inr (b⁻¹ * k) :=
-      congrArg (fun x : B => x * inr (b⁻¹ * k)) (inl_pow t n)
-    _ = inr ((t ^ n) • (b⁻¹ * k)) := inl_mul_inr (R := D) (M := K) _ _
-    _ = inr k := by
-      have hpow : algebraMap D K (t ^ n) = b := map_pow (algebraMap D K) t n
-      rw [Algebra.smul_def, hpow, ← mul_assoc, mul_inv_cancel₀ hb, one_mul]
-  calc
-    p (inr k) = p ((inl t : B) ^ n * inr (b⁻¹ * k)) := congrArg p hd.symm
-    _ = p (inl t) ^ n * p (inr (b⁻¹ * k)) :=
-      (map_mul p _ _).trans (congrArg (fun x : R => x * p (inr (b⁻¹ * k))) (map_pow p _ _))
-    _ = 0 := by rw [hn, zero_mul]
+theorem div_inr (m : K) (n : ℕ) :
+    (TrivSqZeroExt.inr m : A) = (TrivSqZeroExt.inl (2 : B) : A)^n *
+      TrivSqZeroExt.inr (((2 : K)^n)⁻¹ * m) := by
+  have h2 : (2 : K) ≠ 0 := by norm_num
+  ext
+  · simp [TrivSqZeroExt.inl_pow]
+  · simp only [TrivSqZeroExt.snd_inr, TrivSqZeroExt.snd_mul, TrivSqZeroExt.fst_pow,
+      TrivSqZeroExt.fst_inl, TrivSqZeroExt.snd_pow, TrivSqZeroExt.snd_inl, TrivSqZeroExt.fst_inr, mul_zero, smul_zero,
+      add_zero, Algebra.smul_def, map_pow, map_ofNat]
+    rw [← mul_assoc, mul_inv_cancel₀ (pow_ne_zero n h2), one_mul]
 
-private theorem p_first {R : Type u} [CommRing R] (p : B →+* R)
-    (hp : affinePoint (B := B) (R := R) p) (b : B) : p b = p (inl b.fst) := by
-  calc
-    p b = p (inl b.fst + inr b.snd) := congrArg p (inl_fst_add_inr_snd_eq b).symm
-    _ = p (inl b.fst) := by rw [map_add, kills_second p hp, add_zero]
+theorem kill_inr {S : Type u} [CommRing S] (φ : A →+* S)
+    (h : ∀ a ∈ IsLocalRing.maximalIdeal A, IsNilpotent (φ a)) (m : K) :
+    φ (TrivSqZeroExt.inr m) = 0 := by
+  obtain ⟨n, hn⟩ := h _ twononunit
+  rw [div_inr m n, map_mul, map_pow, hn, zero_mul]
 
-private theorem agrees {R : Type u} [CommRing R] (p : B →+* R)
-    (hp : affinePoint (B := B) (R := R) p) : p.comp f = p.comp g := by
-  apply RingHom.ext
-  intro a
-  change p (f a) = p (g a)
-  rw [p_first p hp (f a), p_first p hp (g a)]
-  simp [f, g]
+theorem same_tests {S : Type u} [CommRing S] (φ : A →+* S)
+    (h : ∀ a ∈ IsLocalRing.maximalIdeal A, IsNilpotent (φ a)) :
+    φ.comp proj = φ.comp (RingHom.id A) := by
+  ext x
+  have hx : x = TrivSqZeroExt.inl x.fst + TrivSqZeroExt.inr x.snd := by ext <;> simp
+  nth_rw 2 [hx]
+  simp [proj, kill_inr φ h]
 
-end Mo10125Proof
 
-open Mo10125Proof in
-theorem OMA.solution : type_of% @OMA.S_mo_10125.main := by
-  refine ⟨CommRingCat.of A, CommRingCat.of B, local_extension, local_extension, ?_⟩
-  refine ⟨f, g, maps_ne, local_map (Algebra.linearMap D K), local_map (0 : D →ₗ[D] K), ?_⟩
+theorem proof_main : ∃ (A B : CommRingCat.{0}) (_hA : IsLocalRing A) (hB : IsLocalRing B),
+    letI : IsLocalRing B := hB
+    ∃ (f g : A →+* B), f ≠ g ∧ IsLocalHom f ∧ IsLocalHom g ∧
+      ∀ (R : CommRingCat.{u}) (φ : B →+* R),
+        (∀ a ∈ IsLocalRing.maximalIdeal B, IsNilpotent (φ a)) → φ.comp f = φ.comp g := by
+  refine ⟨CommRingCat.of A, CommRingCat.of A, inferInstance, inferInstance,
+    proj, RingHom.id A, proj_ne, inferInstance, inferInstance, ?_⟩
   intro R φ hφ
-  refine agrees φ (fun b hb => hφ b ?_)
-  exact (@IsLocalRing.mem_maximalIdeal B _ local_extension b).2 (mem_nonunits_iff.mpr hb)
+  exact same_tests φ hφ
+
+
+end OMA.S_mo_10125
+
+theorem OMA.solution : type_of% @OMA.S_mo_10125.main := by
+  exact @OMA.S_mo_10125.proof_main

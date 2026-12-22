@@ -9,7 +9,7 @@ import type { BiologyProblem } from "@/lib/biology-core";
 import { biologyRow } from "@/lib/biology-rows";
 import { diseaseCard, diseasePrompt, sourceHost } from "@/lib/biology-plain";
 import { texPlain } from "@/lib/texplain";
-import { clip, jsonLd, breadcrumbList } from "@/lib/seocore";
+import { clip, jsonLd, breadcrumbList, shortTitle } from "@/lib/seocore";
 import { decodeParam, SITE } from "@/lib/site";
 
 type Props = { params: Promise<{ id: string }> };
@@ -26,7 +26,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const c = await load(params);
   const d = c ? diseaseCard(c) : null;
   return c && d ? {
-    title: `${d.disease} (biology grand challenge)`,
+    title: shortTitle(d.disease, " (biology grand challenge)"),
     description: clip(`${d.headline} ${c.problems.length} open problem${c.problems.length === 1 ? "" : "s"} with a verification contract.`, 160),
     alternates: { canonical: `/biology/challenges/${encodeURIComponent(c.id)}` },
   } : {};

@@ -9,6 +9,7 @@ import { HANDLE_RE } from "@/lib/params";
 import { openPrNumbers } from "@/lib/submitcore";
 import { normalizeOthers, othersRows } from "@/lib/otherprs-core";
 import { OTHERS_KEY } from "@/lib/otherprs";
+import { earliestOpenPrs } from "@/lib/earliest-pr";
 import { NextResponse } from "next/server";
 
 const ID_RE = /^[A-Za-z0-9_.'-]{1,200}$/;
@@ -127,7 +128,8 @@ export async function GET(req: Request) {
   const params = new URL(req.url).searchParams;
   // view=earliest&paths=<file>,...&by=<author> (1 to 200 files): for each file, the earliest open pull request still in
   // the running (not rejected) for it from an author other than `by`, from the merger's published list (matched by its
-  // file when the merger publishes one, else by its title, the problem id, case-insensitively), and the time that list
+  // file when the merger publishes one, else by its title, the problem id, case-insensitively, in the folder its kind
+  // names when it has one: lib/earliest-pr.ts), and the time that list
   // was taken. The batch job (tools/batch_pr.sh) keeps the merger's filing order with it: an earlier open pull request
   // from another author goes first. Public data.
   if (params.get("view") === "earliest") {
@@ -138,21 +140,8 @@ export async function GET(req: Request) {
     }
     const list = await getPrList();
     if (!list) return json({ error: "submission_list_unavailable" }, 503);
-    const byPath = new Map<string, string>(), byId = new Map<string, string[]>();
-    for (const x of paths) {
-      byPath.set(x, x);
-      const id = x.slice(x.indexOf("/") + 1, -5).toLowerCase();
-      byId.set(id, [...(byId.get(id) ?? []), x]);
-    }
-    const earliest: Record<string, { pr: number; by: string; since: string }> = {};
-    for (const p of list.prs) {
-      if (p.st === "rejected" || (p.by ?? "").toLowerCase() === by) continue;
-      const hits = typeof p.f === "string" ? (byPath.has(p.f) ? [p.f] : []) : (byId.get(String(p.id).toLowerCase()) ?? []);
-      for (const x of hits) {
-        const e = earliest[x];
-        if (!e || p.pr < e.pr) earliest[x] = { pr: p.pr, by: p.by, since: p.since };
-      }
-    }
+    // (lib/earliest-pr.ts: a row without its file is matched by title only in the folder its kind names, #310271)
+    const earliest = earliestOpenPrs(list.prs, paths, by);
     return NextResponse.json({ asOf: list.at, ...(list.listedFrom ? { listedFrom: list.listedFrom } : {}), earliest },
       { headers: { "Cache-Control": "public, s-maxage=60" } });
   }

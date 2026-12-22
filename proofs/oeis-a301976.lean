@@ -3,7 +3,7 @@ import Mathlib.Tactic
 
 namespace OMA.P_oeis_a301976
 
-open OMA.S_oeis_a301976
+open OMA.S_oeis_a301976 PowerSeries Finset
 
 /-! ### Part 1: Transfer-matrix representation of `A301976 (k + 1)` -/
 
@@ -85,9 +85,9 @@ private lemma sum_validPrev_eq (w : Fin 3 × Fin 3 × Fin 3 → ℤ) (h0 h1 h2 :
     intro P _ f; split_ifs <;> simp
   simp_rw [hsplit, hpull]
   rw [hfin h0]
-  refine Finset.sum_congr rfl fun a _ => ?_
+  refine sum_congr rfl fun a _ => ?_
   rw [hfin h1]
-  refine Finset.sum_congr rfl fun b _ => ?_
+  refine sum_congr rfl fun b _ => ?_
   rw [hfin h2]
 
 private lemma stepVec_eq_sum (w : Fin 3 × Fin 3 × Fin 3 → ℤ) (s : Fin 3 × Fin 3 × Fin 3) :
@@ -97,27 +97,27 @@ private lemma stepVec_eq_sum (w : Fin 3 × Fin 3 × Fin 3 → ℤ) (s : Fin 3 ×
           if validPrev s' h0 h1 h2 ∧ nextState h0 h1 h2 v01 v12 = s then w s' else 0 := by
   unfold stepVec
   simp_rw [← sum_validPrev_eq]
-  refine Finset.sum_congr rfl fun h0 _ =>
-    Finset.sum_congr rfl fun h1 _ =>
-    Finset.sum_congr rfl fun h2 _ =>
-    Finset.sum_congr rfl fun v01 _ =>
-    Finset.sum_congr rfl fun v12 _ => ?_
+  refine sum_congr rfl fun h0 _ =>
+    sum_congr rfl fun h1 _ =>
+    sum_congr rfl fun h2 _ =>
+    sum_congr rfl fun v01 _ =>
+    sum_congr rfl fun v12 _ => ?_
   split_ifs with hn
-  · refine Finset.sum_congr rfl fun s' _ => by simp [hn]
-  · symm; apply Finset.sum_eq_zero; intro s' _; simp [hn]
+  · refine sum_congr rfl fun s' _ => by simp [hn]
+  · symm; apply sum_eq_zero; intro s' _; simp [hn]
 
 private lemma stepVec_linear (c₁ c₂ c₃ c₄ : ℤ)
     (w₁ w₂ w₃ w₄ : Fin 3 × Fin 3 × Fin 3 → ℤ) (s : Fin 3 × Fin 3 × Fin 3) :
     stepVec (fun x => c₁ * w₁ x + c₂ * w₂ x + c₃ * w₃ x + c₄ * w₄ x) s =
       c₁ * stepVec w₁ s + c₂ * stepVec w₂ s + c₃ * stepVec w₃ s + c₄ * stepVec w₄ s := by
   unfold stepVec
-  simp only [Finset.sum_add_distrib, ← Finset.mul_sum]
+  simp only [sum_add_distrib, ← mul_sum]
   have hite : ∀ (P : Prop) [Decidable P] (a b c d : ℤ),
       (if P then c₁ * a + c₂ * b + c₃ * c + c₄ * d else 0) =
         c₁ * (if P then a else 0) + c₂ * (if P then b else 0) +
         c₃ * (if P then c else 0) + c₄ * (if P then d else 0) := by
     intro P _ a b c d; split_ifs <;> ring
-  simp only [hite, Finset.sum_add_distrib, ← Finset.mul_sum]
+  simp only [hite, sum_add_distrib, ← mul_sum]
 
 private def vVec : ℕ → Fin 3 × Fin 3 × Fin 3 → ℤ
   | 0, s => ∑ v01 : Bool, ∑ v12 : Bool, if initState v01 v12 = s then 1 else 0
@@ -240,7 +240,7 @@ private lemma partialCount_succ (k : ℕ) (s : Fin 3 × Fin 3 × Fin 3) :
       if validPrefix k q.1 ∧ validPrev (lastState k q.1) q.2.1.1 q.2.1.2.1 q.2.1.2.2 ∧
          nextState q.2.1.1 q.2.1.2.1 q.2.1.2.2 q.2.2.1 q.2.2.2 = s then (1 : ℤ) else 0)
       (fun p => by simp only [hiff p])]
-  rw [Fintype.sum_prod_type, Finset.sum_comm, stepVec_eq_sum]
+  rw [Fintype.sum_prod_type, sum_comm, stepVec_eq_sum]
   rw [Fintype.sum_prod_type]
   conv_lhs =>
     arg 2; ext x
@@ -249,11 +249,11 @@ private lemma partialCount_succ (k : ℕ) (s : Fin 3 × Fin 3 × Fin 3) :
   conv_lhs =>
     arg 2; ext h0
     rw [Fintype.sum_prod_type]
-  refine Finset.sum_congr rfl fun h0 _ =>
-    Finset.sum_congr rfl fun h1 _ =>
-    Finset.sum_congr rfl fun h2 _ =>
-    Finset.sum_congr rfl fun v01 _ =>
-    Finset.sum_congr rfl fun v12 _ => ?_
+  refine sum_congr rfl fun h0 _ =>
+    sum_congr rfl fun h1 _ =>
+    sum_congr rfl fun h2 _ =>
+    sum_congr rfl fun v01 _ =>
+    sum_congr rfl fun v12 _ => ?_
   simp only [partialCount]
   have hfiber : ∀ (_ : Unit),
       (∑ s' : Fin 3 × Fin 3 × Fin 3,
@@ -275,16 +275,16 @@ private lemma partialCount_succ (k : ℕ) (s : Fin 3 × Fin 3 × Fin 3) :
              (validPrefix k p ∧ lastState k p = s') then (1 : ℤ) else 0 := by
       intro s'
       split_ifs with h
-      · refine Finset.sum_congr rfl fun p _ => by simp [h]
-      · symm; apply Finset.sum_eq_zero; intro p _; simp [h]
+      · refine sum_congr rfl fun p _ => by simp [h]
+      · symm; apply sum_eq_zero; intro p _; simp [h]
     simp_rw [hpush]
-    rw [Finset.sum_comm]
-    refine Finset.sum_congr rfl fun p _ => ?_
-    rw [Finset.sum_eq_single (lastState k p)]
+    rw [sum_comm]
+    refine sum_congr rfl fun p _ => ?_
+    rw [sum_eq_single (lastState k p)]
     · by_cases hp1 : validPrefix k p <;> by_cases hp2 : validPrev (lastState k p) h0 h1 h2 <;>
       by_cases hp3 : nextState h0 h1 h2 v01 v12 = s <;> simp [hp1, hp2, hp3]
     · intro s' _ hne; simp [Ne.symm hne]
-    · intro hnot; exfalso; exact hnot (Finset.mem_univ _)
+    · intro hnot; exfalso; exact hnot (mem_univ _)
   exact (hfiber ()).symm
 
 private lemma partialCount_eq_vVec (k : ℕ) (s : Fin 3 × Fin 3 × Fin 3) :
@@ -304,7 +304,7 @@ private lemma A301976_eq_dotEnd (k : ℕ) :
     (A301976 (k + 1) : ℤ) = dotEnd (vVec k) := by
   unfold A301976 dotEnd
   simp_rw [← partialCount_eq_vVec, partialCount]
-  rw [Fintype.card_subtype, Finset.card_filter, Nat.cast_sum]
+  rw [Fintype.card_subtype, card_filter, Nat.cast_sum]
   simp only [Nat.cast_ite, Nat.cast_one, Nat.cast_zero]
   have hpush : ∀ s : Fin 3 × Fin 3 × Fin 3,
       (if s.1.1 ≠ 1 ∧ s.2.1.1 ≠ 1 ∧ s.2.2.1 ≠ 1 then
@@ -316,12 +316,12 @@ private lemma A301976_eq_dotEnd (k : ℕ) :
            (validPrefix k p ∧ lastState k p = s) then (1 : ℤ) else 0 := by
     intro s
     split_ifs with h
-    · refine Finset.sum_congr rfl fun p _ => by simp [h]
-    · symm; apply Finset.sum_eq_zero; intro p _; simp [h]
+    · refine sum_congr rfl fun p _ => by simp [h]
+    · symm; apply sum_eq_zero; intro p _; simp [h]
   simp_rw [hpush]
-  rw [Finset.sum_comm]
-  refine Finset.sum_congr rfl fun p _ => ?_
-  rw [Finset.sum_eq_single (lastState k p)]
+  rw [sum_comm]
+  refine sum_congr rfl fun p _ => ?_
+  rw [sum_eq_single (lastState k p)]
   · have hiff : (∀ (i : Fin 3) (j : Fin (k + 1)), gridDeg (k + 1) p.1 p.2 i j ≠ 1) ↔
         (((lastState k p).1.1 ≠ 1 ∧ (lastState k p).2.1.1 ≠ 1 ∧ (lastState k p).2.2.1 ≠ 1) ∧
          validPrefix k p) := by
@@ -345,7 +345,7 @@ private lemma A301976_eq_dotEnd (k : ℕ) :
           · exact (hcap _).mpr h2
     simp only [hiff, and_true]
   · intro s _ hne; simp [Ne.symm hne]
-  · intro hnot; exfalso; exact hnot (Finset.mem_univ _)
+  · intro hnot; exfalso; exact hnot (mem_univ _)
 
 /-! ### Part 2: Explicit 27-entry vectors `v0..v5` and degree-4 annihilation -/
 
@@ -464,7 +464,7 @@ private lemma dotEnd_linear (c₁ c₂ c₃ c₄ : ℤ)
         c₁ * (if P then a else 0) + c₂ * (if P then b else 0) +
         c₃ * (if P then c else 0) + c₄ * (if P then d else 0) := by
     intro P _ a b c d; split_ifs <;> ring
-  simp only [hite, Finset.sum_add_distrib, ← Finset.mul_sum]
+  simp only [hite, sum_add_distrib, ← mul_sum]
 
 private lemma A301976_vals :
     A301976 1 = 1 ∧ A301976 2 = 5 ∧ A301976 3 = 43 ∧ A301976 4 = 463 ∧
@@ -512,59 +512,59 @@ private lemma A301976_mod10 (n : ℕ) (hn : 2 < n) : A301976 n % 10 = 3 := by
       omega
 
 private lemma coeff_X_pow_mul_eq (k : ℕ) (f : PowerSeries ℤ) (n : ℕ) :
-    PowerSeries.coeff n (PowerSeries.X ^ k * f) =
-      if k ≤ n then PowerSeries.coeff (n - k) f else 0 := by
-  rw [PowerSeries.coeff_mul]
+    coeff n (X ^ k * f) =
+      if k ≤ n then coeff (n - k) f else 0 := by
+  rw [coeff_mul]
   split_ifs with hk
-  · rw [Finset.sum_eq_single (k, n - k)]
-    · rw [PowerSeries.coeff_X_pow, if_pos rfl, one_mul]
+  · rw [sum_eq_single (k, n - k)]
+    · rw [coeff_X_pow, if_pos rfl, one_mul]
     · intro p hp hne
-      rw [Finset.mem_antidiagonal] at hp
+      rw [mem_antidiagonal] at hp
       have hne1 : p.1 ≠ k := fun h => hne (Prod.ext h (by omega))
-      rw [PowerSeries.coeff_X_pow, if_neg hne1, zero_mul]
-    · intro hnot; exfalso; apply hnot; rw [Finset.mem_antidiagonal]; omega
-  · apply Finset.sum_eq_zero
-    intro p hp; rw [Finset.mem_antidiagonal] at hp
-    rw [PowerSeries.coeff_X_pow, if_neg (by omega), zero_mul]
+      rw [coeff_X_pow, if_neg hne1, zero_mul]
+    · intro hnot; exfalso; apply hnot; rw [mem_antidiagonal]; omega
+  · apply sum_eq_zero
+    intro p hp; rw [mem_antidiagonal] at hp
+    rw [coeff_X_pow, if_neg (by omega), zero_mul]
 
 private lemma A301976_gf :
-    (1 - 12 * PowerSeries.X + 6 * PowerSeries.X ^ 2 + 20 * PowerSeries.X ^ 3 +
-        5 * PowerSeries.X ^ 4) *
-      PowerSeries.mk (fun n => if n = 0 then (0 : ℤ) else (A301976 n : ℤ)) =
-      PowerSeries.X * (1 + PowerSeries.X) * (1 - 8 * PowerSeries.X - 3 * PowerSeries.X ^ 2) := by
-  set F : PowerSeries ℤ := PowerSeries.mk (fun n => if n = 0 then (0 : ℤ) else (A301976 n : ℤ))
-  have hrhs : (PowerSeries.X : PowerSeries ℤ) * (1 + PowerSeries.X) * (1 - 8 * PowerSeries.X - 3 * PowerSeries.X ^ 2) =
-      PowerSeries.X - 7 * PowerSeries.X ^ 2 - 11 * PowerSeries.X ^ 3 - 3 * PowerSeries.X ^ 4 := by
+    (1 - 12 * X + 6 * X ^ 2 + 20 * X ^ 3 +
+        5 * X ^ 4) *
+      mk (fun n => if n = 0 then (0 : ℤ) else (A301976 n : ℤ)) =
+      X * (1 + X) * (1 - 8 * X - 3 * X ^ 2) := by
+  set F : PowerSeries ℤ := mk (fun n => if n = 0 then (0 : ℤ) else (A301976 n : ℤ))
+  have hrhs : (X : PowerSeries ℤ) * (1 + X) * (1 - 8 * X - 3 * X ^ 2) =
+      X - 7 * X ^ 2 - 11 * X ^ 3 - 3 * X ^ 4 := by
     ring
   rw [hrhs]
   ext n
   have hlhs :
-      (1 - 12 * PowerSeries.X + 6 * PowerSeries.X ^ 2 + 20 * PowerSeries.X ^ 3 +
-        5 * PowerSeries.X ^ 4) * F =
-      F - PowerSeries.C 12 * (PowerSeries.X ^ 1 * F) + PowerSeries.C 6 * (PowerSeries.X ^ 2 * F) +
-      PowerSeries.C 20 * (PowerSeries.X ^ 3 * F) + PowerSeries.C 5 * (PowerSeries.X ^ 4 * F) := by
-    have h12 : (12 : PowerSeries ℤ) = PowerSeries.C 12 := rfl
-    have h6 : (6 : PowerSeries ℤ) = PowerSeries.C 6 := rfl
-    have h20 : (20 : PowerSeries ℤ) = PowerSeries.C 20 := rfl
-    have h5 : (5 : PowerSeries ℤ) = PowerSeries.C 5 := rfl
+      (1 - 12 * X + 6 * X ^ 2 + 20 * X ^ 3 +
+        5 * X ^ 4) * F =
+      F - C 12 * (X ^ 1 * F) + C 6 * (X ^ 2 * F) +
+      C 20 * (X ^ 3 * F) + C 5 * (X ^ 4 * F) := by
+    have h12 : (12 : PowerSeries ℤ) = C 12 := rfl
+    have h6 : (6 : PowerSeries ℤ) = C 6 := rfl
+    have h20 : (20 : PowerSeries ℤ) = C 20 := rfl
+    have h5 : (5 : PowerSeries ℤ) = C 5 := rfl
     rw [h12, h6, h20, h5, pow_one]; ring
   rw [hlhs]
   have hrhs_c :
-      PowerSeries.coeff n ((PowerSeries.X : PowerSeries ℤ) - 7 * PowerSeries.X ^ 2 -
-        11 * PowerSeries.X ^ 3 - 3 * PowerSeries.X ^ 4) =
+      coeff n ((X : PowerSeries ℤ) - 7 * X ^ 2 -
+        11 * X ^ 3 - 3 * X ^ 4) =
       (if n = 1 then 1 else 0) - 7 * (if n = 2 then 1 else 0) -
         11 * (if n = 3 then 1 else 0) - 3 * (if n = 4 then 1 else 0) := by
-    have h7 : (7 : PowerSeries ℤ) = PowerSeries.C 7 := rfl
-    have h11 : (11 : PowerSeries ℤ) = PowerSeries.C 11 := rfl
-    have h3 : (3 : PowerSeries ℤ) = PowerSeries.C 3 := rfl
+    have h7 : (7 : PowerSeries ℤ) = C 7 := rfl
+    have h11 : (11 : PowerSeries ℤ) = C 11 := rfl
+    have h3 : (3 : PowerSeries ℤ) = C 3 := rfl
     rw [h7, h11, h3]
-    simp only [map_sub, PowerSeries.coeff_X, PowerSeries.coeff_C_mul, PowerSeries.coeff_X_pow]
+    simp only [map_sub, coeff_X, coeff_C_mul, coeff_X_pow]
   rw [hrhs_c]
-  simp only [map_add, map_sub, PowerSeries.coeff_C_mul, coeff_X_pow_mul_eq]
+  simp only [map_add, map_sub, coeff_C_mul, coeff_X_pow_mul_eq]
   obtain ⟨h1, h2, h3, h4, _, _⟩ := A301976_vals
   by_cases hn4 : n ≤ 4
   · interval_cases n <;> simp [F, h1, h2, h3, h4]
-  · simp only [F, PowerSeries.coeff_mk, show n ≠ 0 by omega, show n ≠ 1 by omega,
+  · simp only [F, coeff_mk, show n ≠ 0 by omega, show n ≠ 1 by omega,
       show n ≠ 2 by omega, show n ≠ 3 by omega, show n ≠ 4 by omega,
       show 1 ≤ n by omega, show 2 ≤ n by omega, show 3 ≤ n by omega, show 4 ≤ n by omega,
       show n - 1 ≠ 0 by omega, show n - 2 ≠ 0 by omega, show n - 3 ≠ 0 by omega,

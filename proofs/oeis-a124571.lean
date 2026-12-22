@@ -1,6 +1,7 @@
 import OMAStatements.S_oeis_a124571
 
 namespace OMA.S_oeis_a124571
+
 lemma subcritical_bound (x : ℝ) (hx : 0 < x) (hq : x * (1 + x) < 1) :
     ∃ C : ℝ, 0 < C ∧ ∀ n : ℕ, (a n : ℝ) * x ^ n ≤ C := by
   let s (n : ℕ) : ℝ := (stage n).eval₂ (Nat.castRingHom ℝ) x
@@ -11,57 +12,43 @@ lemma subcritical_bound (x : ℝ) (hx : 0 < x) (hq : x * (1 + x) < 1) :
   have ss (n : ℕ) : s (n + 1) = s n * (1 + x ^ n * s n) := by
     simp [s, stage, Polynomial.eval₂_add, Polynomial.eval₂_mul, Polynomial.eval₂_pow]
     ring
-  have sn (n : ℕ) : 0 ≤ s n := by
+  -- The scaled evaluations shrink geometrically, so the multiplicative
+  -- increments of the unscaled evaluations have bounded product.
+  have bounds (n : ℕ) : 0 ≤ s n ∧ x ^ n * s n ≤ x * q ^ n ∧
+      s n ≤ x * Real.exp (x * ∑ i ∈ Finset.range n, q ^ i) := by
     induction n with
-    | zero => rw [s0]; exact hx.le
-    | succ n ih => rw [ss]; positivity
-  have tu (n : ℕ) : x ^ n * s n ≤ x * q ^ n := by
-    induction n with
-    | zero => simp [s0]
+    | zero => simp [s0, hx.le]
     | succ n ih =>
-      have small : x ^ n * s n ≤ x := ih.trans (by
+      rcases ih with ⟨hpos, hscaled, heval⟩
+      have hsmall : x ^ n * s n ≤ x := hscaled.trans (by
         simpa using mul_le_mul_of_nonneg_left (pow_le_one₀ hq0 hq1.le (n := n)) hx.le)
-      calc
-        x ^ (n + 1) * s (n + 1) =
-            (x ^ n * s n) * (x * (1 + x ^ n * s n)) := by rw [ss, pow_succ]; ring
-        _ ≤ (x * q ^ n) * q := by
-          apply mul_le_mul ih
-          · exact mul_le_mul_of_nonneg_left (by linarith : 1 + x ^ n * s n ≤ 1 + x) hx.le
-          · have := sn n; positivity
-          · positivity
-        _ = x * q ^ (n + 1) := by ring
-  let K := x / (1 - q)
-  have hK : 0 < K := div_pos hx (sub_pos.mpr hq1)
-  have hKq : K * (1 - q) = x := div_mul_cancel₀ _ (ne_of_gt (sub_pos.mpr hq1))
-  have bound (n : ℕ) : s n ≤ x * Real.exp (K * (1 - q ^ n)) := by
-    induction n with
-    | zero => simp [s0]
-    | succ n ih =>
-      have expb : 1 + x ^ n * s n ≤ Real.exp (x * q ^ n) := by
-        linarith [tu n, Real.add_one_le_exp (x * q ^ n)]
-      calc
-        s (n + 1) = s n * (1 + x ^ n * s n) := ss n
-        _ ≤ (x * Real.exp (K * (1 - q ^ n))) * Real.exp (x * q ^ n) := by
-          apply mul_le_mul ih expb
-          · have := sn n; positivity
-          · positivity
-        _ = x * Real.exp (K * (1 - q ^ (n + 1))) := by
-          rw [mul_assoc, ← Real.exp_add]
-          congr 2
-          rw [pow_succ]
-          linear_combination -(q ^ n) * hKq
-  refine ⟨x * Real.exp K, by positivity, fun n => ?_⟩
-  have coeff_bd : (a n : ℝ) * x ^ n ≤ s n := by
+      refine ⟨by rw [ss]; positivity, ?_, ?_⟩
+      · rw [ss, pow_succ x, pow_succ q]
+        calc
+          _ = (x ^ n * s n) * (x * (1 + x ^ n * s n)) := by ring
+          _ ≤ (x * q ^ n) * q :=
+            mul_le_mul hscaled (mul_le_mul_of_nonneg_left (by linarith) hx.le)
+              (by positivity) (by positivity)
+          _ = _ := by ring
+      · rw [ss, Finset.sum_range_succ, mul_add x, Real.exp_add, ← mul_assoc]
+        exact mul_le_mul heval
+          (le_trans (by linarith only [hscaled]) (Real.add_one_le_exp _))
+          (by positivity) (by positivity)
+  refine ⟨x * Real.exp (x / (1 - q)), by positivity, fun n => ?_⟩
+  have hgeom : (∑ i ∈ Finset.range n, q ^ i) ≤ 1 / (1 - q) := by
+    rw [le_div_iff₀ (sub_pos.mpr hq1), geom_sum_mul_neg]
+    exact sub_le_self _ (pow_nonneg hq0 _)
+  have hCoeff : (a n : ℝ) * x ^ n ≤ s n := by
     dsimp [s, a]
     rw [Polynomial.eval₂_eq_sum_range' (n := max n (stage n).natDegree + 1)
       (Nat.castRingHom ℝ) (by omega) x]
-    apply Finset.single_le_sum (f := fun i : ℕ => ((stage n).coeff i : ℝ) * x ^ i)
-    · intro i hi; positivity
-    · exact Finset.mem_range.mpr (by omega)
-  apply coeff_bd.trans ((bound n).trans ?_)
-  apply mul_le_mul_of_nonneg_left _ hx.le
-  apply Real.exp_le_exp.mpr
-  nlinarith [mul_nonneg hK.le (pow_nonneg hq0 n)]
+    exact Finset.single_le_sum (f := fun i : ℕ => ((stage n).coeff i : ℝ) * x ^ i)
+      (fun _ _ => by positivity) (Finset.mem_range.mpr (by omega))
+  refine hCoeff.trans ((bounds n).2.2.trans (mul_le_mul_of_nonneg_left
+    (Real.exp_le_exp.mpr ?_) hx.le))
+  rw [div_eq_mul_one_div]
+  exact mul_le_mul_of_nonneg_left hgeom hx.le
+
 end OMA.S_oeis_a124571
 
 namespace OMA.S_oeis_a124571
@@ -149,49 +136,35 @@ theorem delay_degree (j t n : ℕ) (hn : t+j+1 ≤ n) : (stage j).coeff t ≤ a 
     _ = (stage (k+1)).coeff n := by congr 1; dsimp [k]; omega
     _ ≤ a n := coefficient_monotone n (by dsimp [k]; omega)
 
+-- Join two nearly equal batches at the same stage.  The adjusted degree
+-- (degree plus stage plus one) is additive under this multiplication.
 theorem balanced_product (K d h M : ℕ) (hlo : 2^h ≤ M) (hhi : M ≤ 2^(h+1)) :
-    ∃ t : ℕ, t + (K+h+1) + 1 = M*(d+K) + 2^(h+1) ∧
+    ∃ t : ℕ, t + (K+h+1) + 1 ≤ M*(d+K+2) ∧
       ((stage K).coeff d)^M ≤ (stage (K+h+1)).coeff t := by
   induction h generalizing M with
   | zero =>
     norm_num at hlo hhi
-    have hcase : M = 1 ∨ M = 2 := by omega
-    rcases hcase with rfl | rfl
-    · refine ⟨d, by ring, ?_⟩
-      simpa using coefficient_monotone d (Nat.le_succ K)
-    · refine ⟨d+d+K, by ring, ?_⟩
-      simpa [pow_two] using multiply_coefficients K d d
+    rcases (show M = 1 ∨ M = 2 by omega) with rfl | rfl
+    · exact ⟨d, by omega, by simpa using coefficient_monotone d (Nat.le_succ K)⟩
+    · exact ⟨d+d+K, by omega, by simpa [pow_two] using multiply_coefficients K d d⟩
   | succ h ih =>
     let m := M/2
     let l := M-m
-    have hlo' : 2^h*2 ≤ M := by simpa only [pow_succ] using hlo
-    have hhi' : M ≤ 2^(h+1)*2 := by simpa only [pow_succ (2:ℕ) (h+1)] using hhi
-    have hm0 : 2^h ≤ m := by dsimp [m]; omega
-    have hm1 : m ≤ 2^(h+1) := by dsimp [m]; omega
-    have hl0 : 2^h ≤ l := by dsimp [l,m]; omega
-    have hl1 : l ≤ 2^(h+1) := by dsimp [l,m]; omega
-    obtain ⟨s, hs, hcs⟩ := ih m hm0 hm1
-    obtain ⟨t, ht, hct⟩ := ih l hl0 hl1
+    rw [pow_succ] at hlo hhi
+    obtain ⟨s, hs, hcs⟩ := ih m (by dsimp [m]; omega) (by dsimp [m]; omega)
+    obtain ⟨t, ht, hct⟩ := ih l (by dsimp [l,m]; omega) (by dsimp [l,m]; omega)
     have hsum : M = m+l := by dsimp [l,m]; omega
     refine ⟨s+t+(K+h+1), ?_, ?_⟩
-    · rw [hsum, Nat.add_mul, pow_succ (2:ℕ) (h+1)]
+    · rw [hsum, Nat.add_mul]
       omega
     · rw [hsum, pow_add]
       exact (Nat.mul_le_mul hcs hct).trans (multiply_coefficients (K+h+1) s t)
 
 theorem coefficient_power_bound (K d M n : ℕ) (hM : 1 ≤ M) (hn : (d+K+2)*M ≤ n) :
     ((stage K).coeff d)^M ≤ a n := by
-  let h := Nat.log 2 M
-  have h₁ : 2^h ≤ M := Nat.pow_log_le_self 2 (by omega)
-  have h₂ : M ≤ 2^(h+1) := (Nat.lt_pow_succ_log_self (by decide : 1 < 2) M).le
-  obtain ⟨t,ht,hc⟩ := balanced_product K d h M h₁ h₂
-  apply hc.trans (delay_degree _ _ _ ?_)
-  have H : 2^(h+1) ≤ M*2 := by rw [pow_succ]; omega
-  rw [ht]
-  calc
-    M*(d+K)+2^(h+1) ≤ M*(d+K)+M*2 := by omega
-    _ = (d+K+2)*M := by ring
-    _ ≤ n := hn
+  obtain ⟨t, ht, hc⟩ := balanced_product K d (Nat.log 2 M) M
+    (Nat.pow_log_le_self 2 (by omega)) (Nat.lt_pow_succ_log_self (by decide : 1 < 2) M).le
+  exact hc.trans (delay_degree _ _ _ (ht.trans (by rwa [mul_comm])))
 
 end OMA.S_oeis_a124571
 
@@ -276,3 +249,4 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a124571.main := by
   · exact coefficient_power_bound
 
 -- The target is the golden-ratio limit in the merged statement.
+

@@ -73,7 +73,7 @@ lemma Q6 (m : ℕ) [NeZero m] :
   have hy : rot m^2 * half m ∈ H := Subgroup.subset_closure (by simp)
   have hb : half m ∈ H := by
     have h := H.mul_mem ha hy
-    simpa [← mul_assoc, ← pow_succ', Q5] using h
+    tauto
   let g : H := ⟨_, H.mul_mem (H.mul_mem (H.mul_mem ha hb) (H.inv_mem ha)) hb⟩
   let e := Monoid.exponent H
   have h := congrArg (fun u : H => (u.val (0,0,0)).2.1) (Monoid.pow_exponent_eq_one g)
@@ -136,18 +136,8 @@ lemma Q10 {K : Type*} [Group K] [DecidableEq K] (a t : K) :
     apply (Finsupp.mem_support_iff.mp hg)
     dsimp only [u]
     rw [Q0]
-    simp [n₀.symm,n₁.symm,n₂.symm,n₃.symm,n₄.symm,n₅.symm]
-  have sc : s.card ≤ 6 := by
-    dsimp [s]
-    calc
-      _ ≤ _ := Finset.card_insert_le ..
-      _ ≤ _ := by
-        have h := Finset.card_insert_le  t ({t^2,t^3,t^4,t^5} : Finset K)
-        have h' := Finset.card_insert_le (t^2) ({t^3,t^4,t^5} : Finset K)
-        have h'' := Finset.card_insert_le (t^3) ({t^4,t^5} : Finset K)
-        have h''' := Finset.card_insert_le (t^4) ({t^5} : Finset K)
-        simp only [card_singleton] at h'''
-        omega
+    grind
+  have sc : s.card ≤ 6 := by grind
   have cu := (card_le_card sub).trans sc
   have cm := card_le_card (support_coeff_single_mul_subset u (1:ℂ) a)
   have cb := Finsupp.support_sub (f := u.coeff) (g := ((of ℂ K a)*u).coeff)
@@ -196,7 +186,7 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_313670.main) := by
   have hc : β.coeff 1 = 1 := Q7 m
   have hn : β ≠ 0 := by intro h; simp [h] at hc
   have hs : (1 : G m) ∈ β.coeff.support := Finsupp.mem_support_iff.mpr (by rw [hc]; exact one_ne_zero)
-  have ha : φ (rot m)^3=1 := by rw [← map_pow,Q5,map_one]
+  have ha : φ (rot m)^3=1 := by aesop
   have hb : φ (half m)^2=1 := by rw [← map_pow,Q11,map_one]
   have ht : (φ (rot m)*φ (half m))^6=1 := by rw [← map_mul,← map_pow,Q12,map_one]
   have hzero : (1+φ (rot m)+φ (rot m^2*half m))*β=0 := by

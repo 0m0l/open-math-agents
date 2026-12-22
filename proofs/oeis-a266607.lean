@@ -31,9 +31,7 @@ theorem step_pE (m : ℕ) : step 39 (pE m) = pO m := by
   · rw [decide_eq_false (show x - 1 ≠ m by omega), decide_eq_false (show x ≠ m by omega),
       decide_eq_true (show x + 1 = m by omega), decide_eq_true (show x ≠ m + 1 by omega)]
     decide
-  · rw [decide_eq_false (show x - 1 ≠ m by omega), decide_eq_true (show x = m by omega),
-      decide_eq_false (show x + 1 ≠ m by omega), decide_eq_true (show x ≠ m + 1 by omega)]
-    decide
+  · aesop
   · rw [decide_eq_true (show x - 1 = m by omega), decide_eq_false (show x ≠ m by omega),
       decide_eq_false (show x + 1 ≠ m by omega), decide_eq_false (show ¬(x ≠ m + 1) by omega)]
     decide
@@ -53,10 +51,7 @@ theorem step_pO (m : ℕ) : step 39 (pO m) = pE (m + 1) := by
   · rw [decide_eq_true (show x - 1 ≠ m + 1 by omega), decide_eq_true (show x ≠ m + 1 by omega),
       decide_eq_false (show ¬(x + 1 ≠ m + 1) by omega), decide_eq_false (show x ≠ m + 1 by omega)]
     decide
-  · rw [decide_eq_true (show x - 1 ≠ m + 1 by omega),
-      decide_eq_false (show ¬(x ≠ m + 1) by omega),
-      decide_eq_true (show x + 1 ≠ m + 1 by omega), decide_eq_true (show x = m + 1 by omega)]
-    decide
+  · aesop
   · rw [decide_eq_false (show ¬(x - 1 ≠ m + 1) by omega),
       decide_eq_true (show x ≠ m + 1 by omega),
       decide_eq_true (show x + 1 ≠ m + 1 by omega), decide_eq_false (show x ≠ m + 1 by omega)]
@@ -68,7 +63,7 @@ theorem step_pO (m : ℕ) : step 39 (pO m) = pE (m + 1) := by
 theorem state_even_odd (m : ℕ) : state 39 (2 * m) = pE m ∧ state 39 (2 * m + 1) = pO m := by
   induction m with
   | zero =>
-    have h0 : state 39 0 = pE 0 := by funext x; simp [state, pE]
+    have h0 : state 39 0 = pE 0 := by rfl
     refine ⟨h0, ?_⟩
     rw [show state 39 (2 * 0 + 1) = step 39 (state 39 0) from rfl, h0, step_pE]
   | succ m ih =>
@@ -154,14 +149,11 @@ theorem gf_mul : A * ((1 - X) * (1 + X) * (1 - 4 * X) * (1 + 4 * X) * (1 - 2 * X
   simp only [map_add, map_sub, coeff_C_mul, coeff_mul_X_pow', A, coeff_mk]
   rcases Nat.lt_or_ge m 6 with hm | hm
   · have e0 : (a 0 : ℚ) = 1 := by have := a_even 0; norm_num at this; exact_mod_cast this
-    have e2 : (a 2 : ℚ) = 2 := by have := a_even 1; norm_num at this; exact_mod_cast this
-    have e4 : (a 4 : ℚ) = 4 := by have := a_even 2; norm_num at this; exact_mod_cast this
-    have e1 : (a 1 : ℚ) = 6 := by
-      have := a_odd_int 0; norm_num at this; exact_mod_cast this
-    have e3 : (a 3 : ℚ) = 125 := by
-      have := a_odd_int 1; norm_num at this; exact_mod_cast this
-    have e5 : (a 5 : ℚ) = 2043 := by
-      have := a_odd_int 2; norm_num at this; exact_mod_cast this
+    have e2 : (a 2 : ℚ) = 2 := by rfl
+    have e4 : (a 4 : ℚ) = 4 := by rfl
+    have e1 : (a 1 : ℚ) = 6 := by rfl
+    have e3 : (a 3 : ℚ) = 125 := by rfl
+    have e5 : (a 5 : ℚ) = 2043 := by rfl
     interval_cases m <;> norm_num [e0, e1, e2, e3, e4, e5]
   · have hr := recurrence m (by omega)
     have hq : (a m : ℚ) = 19 * a (m - 2) - 50 * a (m - 4) + 32 * a (m - 6) := by
@@ -187,20 +179,6 @@ theorem proof : Conjecture := by
   have h0 : constantCoeff ((1 - X) * (1 + X) * (1 - 4 * X) * (1 + 4 * X) * (1 - 2 * X ^ 2) :
       ℚ⟦X⟧) ≠ 0 := by simp
   rw [← gf_mul, mul_assoc, PowerSeries.mul_inv_cancel _ h0, mul_one]
-
-/-- Control: the first terms listed in the entry. -/
-theorem a_values : a 0 = 1 ∧ a 1 = 6 ∧ a 2 = 2 ∧ a 3 = 125 ∧ a 4 = 4 ∧ a 5 = 2043 ∧
-    a 6 = 8 ∧ a 7 = 32759 := by
-  have o0 := a_odd 0
-  have o1 := a_odd 1
-  have o2 := a_odd 2
-  have o3 := a_odd 3
-  have e0 := a_even 0
-  have e1 := a_even 1
-  have e2 := a_even 2
-  have e3 := a_even 3
-  norm_num at o0 o1 o2 o3 e0 e1 e2 e3
-  omega
 
 end OMA.S_oeis_a266607
 

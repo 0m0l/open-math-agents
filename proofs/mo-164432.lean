@@ -1,87 +1,93 @@
 import OMAStatements.S_mo_164432
 import Mathlib
 
-open MeasureTheory Topology OMA.S_mo_164432
+namespace OMA.P164432
 
-theorem OMA.solution : type_of% @OMA.S_mo_164432.main := by
-  intro m G _ _ _ _ _ _ _ _ μ _ _ hC hcont
-  have hdiff : ∀ g : G, Differentiable ℝ (fun x : (EuclideanSpace ℝ (Fin m)) => g • x) := fun g =>
-    (hC g).differentiable one_ne_zero
-  -- invertibility
-  have hunit : ∀ g : G, ∃ u : ((EuclideanSpace ℝ (Fin m)) →L[ℝ] (EuclideanSpace ℝ (Fin m)))ˣ, (u : (EuclideanSpace ℝ (Fin m)) →L[ℝ] (EuclideanSpace ℝ (Fin m))) = D (m := m) g := by
-    intro g
-    have h1 : (fderiv ℝ (fun x : (EuclideanSpace ℝ (Fin m)) => g⁻¹ • x) (g • (0:(EuclideanSpace ℝ (Fin m))))).comp (D (m := m) g) = ContinuousLinearMap.id ℝ (EuclideanSpace ℝ (Fin m)) := by
-      have hh : HasFDerivAt (fun x : (EuclideanSpace ℝ (Fin m)) => g⁻¹ • (g • x))
-          ((fderiv ℝ (fun x : (EuclideanSpace ℝ (Fin m)) => g⁻¹ • x) (g • (0:(EuclideanSpace ℝ (Fin m))))).comp (D (m := m) g)) 0 :=
-        HasFDerivAt.comp (g := fun x : (EuclideanSpace ℝ (Fin m)) => g⁻¹ • x) (f := fun x : (EuclideanSpace ℝ (Fin m)) => g • x) (0:(EuclideanSpace ℝ (Fin m)))
-          (hdiff g⁻¹ _).hasFDerivAt (hdiff g 0).hasFDerivAt
-      have h2 : (fun x : (EuclideanSpace ℝ (Fin m)) => g⁻¹ • (g • x)) = id := by funext x; simp
-      rw [h2] at hh
-      exact hh.unique (hasFDerivAt_id 0)
-    have h2 : (D (m := m) g).comp (fderiv ℝ (fun x : (EuclideanSpace ℝ (Fin m)) => g⁻¹ • x) (g • (0:(EuclideanSpace ℝ (Fin m))))) = ContinuousLinearMap.id ℝ (EuclideanSpace ℝ (Fin m)) := by
-      have hh : HasFDerivAt (fun x : (EuclideanSpace ℝ (Fin m)) => g • (g⁻¹ • x))
-          ((D (m := m) g).comp (fderiv ℝ (fun x : (EuclideanSpace ℝ (Fin m)) => g⁻¹ • x) (g • (0:(EuclideanSpace ℝ (Fin m)))))) (g • (0:(EuclideanSpace ℝ (Fin m)))) := by
-        have hg : HasFDerivAt (fun x : (EuclideanSpace ℝ (Fin m)) => g • x) (D (m := m) g) (g⁻¹ • (g • (0:(EuclideanSpace ℝ (Fin m))))) := by
-          rw [inv_smul_smul]; exact (hdiff g 0).hasFDerivAt
-        exact HasFDerivAt.comp (g := fun x : (EuclideanSpace ℝ (Fin m)) => g • x) (f := fun x : (EuclideanSpace ℝ (Fin m)) => g⁻¹ • x) (g • (0:(EuclideanSpace ℝ (Fin m)))) hg (hdiff g⁻¹ _).hasFDerivAt
-      have h3 : (fun x : (EuclideanSpace ℝ (Fin m)) => g • (g⁻¹ • x)) = id := by funext x; simp
-      rw [h3] at hh
-      exact hh.unique (hasFDerivAt_id _)
-    exact ⟨⟨D (m := m) g, _, h2, h1⟩, rfl⟩
-  have hDc : Continuous (fun g : G => D (m := m) g) := by
-    have : Continuous (fun g : G => ((g, (0:(EuclideanSpace ℝ (Fin m)))) : G × (EuclideanSpace ℝ (Fin m)))) := by fun_prop
-    exact hcont.comp this
-  have hinv : Continuous (fun g : G => (D (m := m) g).inverse) := by
+open MeasureTheory Topology Metric
+
+variable {G : Type} [Group G] {E : Type} [NormedAddCommGroup E] [NormedSpace ℝ E]
+  [MulAction G E]
+
+/-- The differential at the origin of `x |-> g • x` is invertible: the differential of
+`y |-> g⁻¹ • y` at `g • 0` is a two-sided inverse, by the chain rule. -/
+theorem isInvertible_fderiv (h1 : ∀ g : G, ContDiff ℝ 1 (fun x : E => g • x)) (g : G) :
+    (fderiv ℝ (fun x : E => g • x) 0).IsInvertible := by
+  have hd : ∀ (g : G) (x : E), HasFDerivAt (fun x : E => g • x) (fderiv ℝ (fun x : E => g • x) x) x :=
+    fun g x => (((h1 g).differentiable one_ne_zero) x).hasFDerivAt
+  set A := fderiv ℝ (fun x : E => g • x) 0 with hA
+  set B := fderiv ℝ (fun x : E => g⁻¹ • x) (g • (0 : E)) with hB
+  have hBA : B.comp A = ContinuousLinearMap.id ℝ E := by
+    have h := (hd g⁻¹ (g • (0 : E))).comp (0 : E) (hd g 0)
+    have h' : HasFDerivAt (fun x : E => x) (B.comp A) 0 := by
+      refine h.congr_of_eventuallyEq (Filter.Eventually.of_forall fun x => ?_)
+      simp [Function.comp]
+    exact h'.unique (hasFDerivAt_id 0)
+  have hAB : A.comp B = ContinuousLinearMap.id ℝ E := by
+    have hA' : HasFDerivAt (fun x : E => g • x) A (g⁻¹ • (g • (0 : E))) := by
+      rw [inv_smul_smul]; exact hd g 0
+    have h := hA'.comp (g • (0 : E)) (hd g⁻¹ (g • (0 : E)))
+    have h' : HasFDerivAt (fun x : E => x) (A.comp B) (g • (0 : E)) := by
+      refine h.congr_of_eventuallyEq (Filter.Eventually.of_forall fun x => ?_)
+      simp [Function.comp]
+    exact h'.unique (hasFDerivAt_id _)
+  exact ⟨ContinuousLinearEquiv.equivOfInverse A B
+    (fun x => by simpa using congrArg (fun f => f x) hBA)
+    (fun x => by simpa using congrArg (fun f => f x) hAB), rfl⟩
+
+theorem key [CompleteSpace E] [ProperSpace E] [SecondCountableTopology E]
+    [SecondCountableTopology (E →L[ℝ] E)]
+    [TopologicalSpace G] [CompactSpace G] [MeasurableSpace G] [BorelSpace G] [ContinuousSMul G E]
+    (μ : Measure G) [IsProbabilityMeasure μ]
+    (h1 : ∀ g : G, ContDiff ℝ 1 (fun x : E => g • x))
+    (h2 : Continuous (fun p : G × E => fderiv ℝ (fun x : E => p.1 • x) p.2)) :
+    HasFDerivAt (fun x : E => ∫ g, (fderiv ℝ (fun x : E => g • x) 0).inverse (g • x) ∂μ)
+      (ContinuousLinearMap.id ℝ E) 0 := by
+  have hinv := isInvertible_fderiv h1
+  have cA : Continuous (fun g : G => fderiv ℝ (fun x : E => g • x) 0) :=
+    h2.comp (continuous_id.prodMk continuous_const)
+  have cI : Continuous (fun g : G => (fderiv ℝ (fun x : E => g • x) 0).inverse) := by
     rw [continuous_iff_continuousAt]
     intro g
-    obtain ⟨u, hu⟩ := hunit g
-    have h1 : ContinuousAt Ring.inverse (D (m := m) g) := by
-      rw [← hu]; exact NormedRing.inverse_continuousAt u
-    have h2 := ContinuousAt.comp (g := Ring.inverse) (f := fun g : G => D (m := m) g) (x := g) h1 hDc.continuousAt
-    have e : (fun g : G => (D (m := m) g).inverse) = Ring.inverse ∘ (fun g : G => D (m := m) g) := by
-      funext g; simp [ContinuousLinearMap.ringInverse_eq_inverse]
-    rw [e]; exact h2
-  have hid : ∀ g : G, (D (m := m) g).inverse.comp (D (m := m) g) = ContinuousLinearMap.id ℝ (EuclideanSpace ℝ (Fin m)) := by
-    intro g
-    obtain ⟨u, hu⟩ := hunit g
-    rw [← hu, ← ContinuousLinearMap.ringInverse_eq_inverse, Ring.inverse_unit]
-    exact u.inv_mul
-  -- bounds
-  obtain ⟨C1, hC1⟩ : ∃ C, ∀ g : G, ‖(D (m := m) g).inverse‖ ≤ C := by
-    obtain ⟨C, hC⟩ := (isCompact_univ (X := G)).exists_bound_of_continuousOn hinv.continuousOn
-    exact ⟨C, fun g => hC g trivial⟩
-  have hK : IsCompact ((Set.univ : Set G) ×ˢ Metric.closedBall (0:(EuclideanSpace ℝ (Fin m))) 1) :=
-    isCompact_univ.prod (isCompact_closedBall _ _)
-  obtain ⟨C2, hC2⟩ := hK.exists_bound_of_continuousOn hcont.continuousOn
-  have hF'c : ∀ x : (EuclideanSpace ℝ (Fin m)), Continuous (fun g : G => (D (m := m) g).inverse.comp (fderiv ℝ (fun y : (EuclideanSpace ℝ (Fin m)) => g • y) x)) := by
-    intro x
-    have : Continuous (fun g : G => fderiv ℝ (fun y : (EuclideanSpace ℝ (Fin m)) => g • y) x) :=
-      hcont.comp (by fun_prop : Continuous (fun g : G => ((g, x) : G × (EuclideanSpace ℝ (Fin m)))))
-    exact (isBoundedBilinearMap_comp (𝕜 := ℝ) (E := EuclideanSpace ℝ (Fin m)) (F := EuclideanSpace ℝ (Fin m)) (G := EuclideanSpace ℝ (Fin m))).continuous.comp (hinv.prodMk this)
-  have hFc : ∀ x : (EuclideanSpace ℝ (Fin m)), Continuous (fun g : G => (D (m := m) g).inverse (g • x)) := by
-    intro x
-    · have : Continuous (fun g : G => g • x) := by fun_prop
-      exact (isBoundedBilinearMap_apply (𝕜 := ℝ) (E := EuclideanSpace ℝ (Fin m)) (F := EuclideanSpace ℝ (Fin m))).continuous.comp (hinv.prodMk this)
-  have key := hasFDerivAt_integral_of_dominated_of_fderiv_le (μ := μ) (𝕜 := ℝ)
-    (F := fun x g => (D (m := m) g).inverse (g • x))
-    (F' := fun x g => (D (m := m) g).inverse.comp (fderiv ℝ (fun y : (EuclideanSpace ℝ (Fin m)) => g • y) x))
-    (x₀ := (0:(EuclideanSpace ℝ (Fin m)))) (s := Metric.closedBall 0 1) (bound := fun _ => C1 * C2)
-    (Metric.closedBall_mem_nhds _ one_pos)
-    (Filter.Eventually.of_forall fun x => (hFc x).aestronglyMeasurable)
-    ((hFc 0).integrable_of_hasCompactSupport (HasCompactSupport.of_compactSpace _))
-    (hF'c 0).aestronglyMeasurable
-    (Filter.Eventually.of_forall fun g x hx => by
-      calc _ ≤ ‖(D (m := m) g).inverse‖ * ‖fderiv ℝ (fun y : (EuclideanSpace ℝ (Fin m)) => g • y) x‖ := ContinuousLinearMap.opNorm_comp_le _ _
-        _ ≤ C1 * C2 := by
-          apply mul_le_mul (hC1 g) (hC2 (g, x) ⟨trivial, hx⟩) (norm_nonneg _)
-          exact (norm_nonneg _).trans (hC1 g))
-    (integrable_const _)
-    (Filter.Eventually.of_forall fun g x _ => by
-      exact ((D (m := m) g).inverse.hasFDerivAt.comp x ((hdiff g x).hasFDerivAt)))
-  have e : ∫ g, (D (m := m) g).inverse.comp (fderiv ℝ (fun y : (EuclideanSpace ℝ (Fin m)) => g • y) 0) ∂μ = ContinuousLinearMap.id ℝ (EuclideanSpace ℝ (Fin m)) := by
-    have : (fun g : G => (D (m := m) g).inverse.comp (fderiv ℝ (fun y : (EuclideanSpace ℝ (Fin m)) => g • y) 0)) = fun _ => ContinuousLinearMap.id ℝ (EuclideanSpace ℝ (Fin m)) := by
-      funext g; exact hid g
-    rw [this]; simp
-  rw [e] at key
-  exact key
+    obtain ⟨e, he⟩ := hinv g
+    rw [← ContinuousLinearMap.ringInverse_eq_inverse]
+    have hu : IsUnit (fderiv ℝ (fun x : E => g • x) 0) := by
+      rw [← he]; exact (ContinuousLinearEquiv.unitsEquiv ℝ E).symm e |>.isUnit
+    obtain ⟨u, hu⟩ := hu
+    have := NormedRing.inverse_continuousAt u
+    rw [hu] at this
+    exact ContinuousAt.comp (f := fun g : G => fderiv ℝ (fun x : E => g • x) 0) this
+      cA.continuousAt
+  have cF : ∀ x : E, Continuous
+      (fun g : G => (fderiv ℝ (fun x : E => g • x) 0).inverse (g • x)) :=
+    fun x => cI.clm_apply (continuous_id.smul continuous_const)
+  have cF' : Continuous (fun p : G × E =>
+      (fderiv ℝ (fun x : E => p.1 • x) 0).inverse.comp (fderiv ℝ (fun x : E => p.1 • x) p.2)) :=
+    (cI.comp continuous_fst).clm_comp h2
+  have hK : IsCompact ((Set.univ : Set G) ×ˢ closedBall (0 : E) 1) :=
+    isCompact_univ.prod (isCompact_closedBall 0 1)
+  obtain ⟨C, hC⟩ := hK.exists_bound_of_continuousOn cF'.continuousOn
+  have hmain := hasFDerivAt_integral_of_dominated_of_fderiv_le (μ := μ) (𝕜 := ℝ)
+    (F := fun (x : E) (g : G) => (fderiv ℝ (fun x : E => g • x) 0).inverse (g • x))
+    (F' := fun (x : E) (g : G) =>
+      (fderiv ℝ (fun x : E => g • x) 0).inverse.comp (fderiv ℝ (fun x : E => g • x) x))
+    (x₀ := 0) (bound := fun _ => C) (s := closedBall (0 : E) 1)
+    (closedBall_mem_nhds 0 one_pos)
+    (Filter.Eventually.of_forall fun x => (cF x).aestronglyMeasurable)
+    ((cF 0).integrable_of_hasCompactSupport (HasCompactSupport.of_compactSpace _))
+    (cF'.comp (continuous_id.prodMk continuous_const)).aestronglyMeasurable
+    (Filter.Eventually.of_forall fun g x hx => hC (g, x) ⟨Set.mem_univ _, hx⟩)
+    (integrable_const C)
+    (Filter.Eventually.of_forall fun g x _ =>
+      ((fderiv ℝ (fun x : E => g • x) 0).inverse.hasFDerivAt).comp x
+        (((h1 g).differentiable one_ne_zero) x).hasFDerivAt)
+  have hid : ∀ g : G, (fderiv ℝ (fun x : E => g • x) 0).inverse.comp
+      (fderiv ℝ (fun x : E => g • x) 0) = ContinuousLinearMap.id ℝ E :=
+    fun g => (hinv g).inverse_comp_self
+  simp only [hid, integral_const, probReal_univ, one_smul] at hmain
+  exact hmain
 
+end OMA.P164432
+
+theorem OMA.solution : type_of% @OMA.S_mo_164432.main := by
+  intro m G _ _ _ _ _ _ _ _ μ _ _ h1 h2
+  exact OMA.P164432.key μ h1 h2
