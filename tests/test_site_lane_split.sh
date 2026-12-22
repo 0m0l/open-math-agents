@@ -770,6 +770,8 @@ assert step["env"]["LEANFAST_KEY_ID"] == "${{ secrets.LEANFAST_KEY_ID }}" and st
 again = [s for s in ld["steps"] if s.get("name") == "Start this lane again"][0]
 assert again["if"] == "${{ !cancelled() && (needs.site_claim.outputs.work == '0' || (steps.land.outcome == 'success' && steps.land.outputs.work == 'success' && steps.land.outputs.progress == '1')) }}", again["if"]
 assert "(( n >= 3 ))" in again["run"] and '-f empties="$n"' in again["run"]
+# (a lane's next run that failed to start, startup_failure: dispatched again once, tools/lane_dispatch.sh, never this step's failure)
+assert 'RUN_ID=${{ github.run_id }} bash tools/lane_dispatch.sh check "$LANE" "$d0" -f lane="$LANE" -f empties="$n" || true' in again["run"], again["run"]
 # (the land job never runs anything of the rented runner's: main's tools from its own checkout of main, run as
 # tools/<script>; the download goes to runner.temp, apart from it, and is named to the tools only as data,
 # SITE_SPLIT_CLAIM: never sourced, run, evaluated, made executable or used as a directory)
@@ -787,7 +789,8 @@ for s in ld["steps"]:
     assert not re.search(r"(^|[;&|(\s])(source|eval|exec|\.|chmod|python3?|node|sh|zsh)\s", r), r
     # (main's tools from this job's own checkout only: the landing, and the lane's clone slot and count, tools/site_lanes.sh)
     assert re.findall(r"\bbash\b[^\n]*", r) in ([], ["bash tools/site_batch.sh || rc=$?"], ['bash tools/site_lanes.sh slot "$LANE") && [[ $d =~ ^[0-9]+$ ]] || d=0'],
-                                                   ['bash tools/site_lanes.sh past "$LANE"; then echo "the lane $LANE: not started again"; exit 0; fi']), re.findall(r"\bbash\b[^\n]*", r)
+                                                   ['bash tools/site_lanes.sh past "$LANE"; then echo "the lane $LANE: not started again"; exit 0; fi',
+                                                    'bash tools/lane_dispatch.sh check "$LANE" "$d0" -f lane="$LANE" -f empties="$n" || true']), re.findall(r"\bbash\b[^\n]*", r)
     assert not re.search(r"\$\{?\{?\s*(steps|needs)\.[^}]*outputs\.[^}]*\}\}[^\n]*\|\s*(bash|sh)", r), r
 # the final job: after a failure or a cancel, the claim given back from the claim job's outputs (no artifact, no key)
 fn = J["site_final"]; ft = json.dumps(fn)
@@ -839,7 +842,7 @@ assert "bash tests/test_site_lane_split.sh" in open(sys.argv[2]).read()
 names = [s.get("name") for s in cl["steps"]]
 pf = st["The checking server (the split has no Lean)"]
 assert names.index("The checking server (the split has no Lean)") < names.index("Main with history, for the rules") < names.index("Claim"), names
-assert pf["env"] == {"WAVES": "${{ vars.SITE_REMOTE_WAVES || '0' }}", "URL": "${{ vars.LEANFAST_URL || '' }}",
+assert pf["env"] == {"WAVES": "${{ vars.SITE_REMOTE_WAVES || '0' }}", "URL": "${{ vars.LEANFAST_SITE_URL || vars.LEANFAST_URL || '' }}",
                      "KEYS": "${{ secrets.LEANFAST_KEY_ID != '' && secrets.LEANFAST_SECRET != '' && '1' || '' }}"}, pf["env"]
 okpf = dict(WAVES="1", URL="https://leanfast.example", KEYS="1")
 assert runs(pf, **okpf) == 0
@@ -887,7 +890,8 @@ for n, t in src.items():
     for l in code_lines(t):
         assert not re.search(r"(^|[;&|({\s])eval\s", l), (n, l)
         for m in re.finditer(r"\bsource\s+(\S+)|(?:^|[;&|]|\b(?:then|do|else))\s*\.\s+(\S+)", l):
-            assert re.fullmatch(r'"\$ROOT/tools/[a-z_]+\.sh"', m.group(1) or m.group(2)), (n, l)
+            operand = (m.group(1) or m.group(2)).removesuffix(";")
+            assert re.fullmatch(r'"\$ROOT/tools/[a-z_]+\.sh"', operand), (n, l)
         if n != "site_split.sh":
             assert "SITE_SPLIT_CLAIM" not in l and "SITE_SPLIT_RESULT" not in l and "split.result" not in l, (n, l)
 t = src["site_split.sh"]
@@ -1212,7 +1216,18 @@ case_release() {
   (( RC == 0 && $(grep -c . "$MOCK_SITE/reports.log") == n )) && grep -q 'holds nothing any more' "$fx/err.rel" || fail "release again: rc $RC $(tail -2 "$fx/err.rel")"
   # (main's history unreadable: nothing given back, the claim left to lapse (a receipt it pushed is never deferred))
   setup; claim <<< $'73 statements/h3.lean alice h3'; run_claim; rm -f "$fx/claim.json"
-  SITE_SPLIT_MAIN_URL="file://$fx/nowhere.git" rel
+  # Keep the real failed fetches, but record their backoff instead of waiting for a missing local repo.
+  RC=0
+  (
+    sleep() {
+      if [[ ${FUNCNAME[1]:-} == split_main_since ]]; then echo "$*" >> "$MOCK_SITE/retry-waits"
+      else command sleep "$@"; fi
+    }
+    export -f sleep
+    SITE_SPLIT_MAIN_URL="file://$fx/nowhere.git" rel
+    exit "$RC"
+  ) || RC=$?
+  [[ $(cat "$MOCK_SITE/retry-waits") == $'5\n10' ]] || fail "release: expected history retries after 5 and 10 seconds"
   (( RC != 0 )) && ! jq -e 'select(.seq == 73)' "$MOCK_SITE/reports.log" > /dev/null 2>&1 && grep -q "history could not be read" "$fx/err.rel" ||
     fail "release: unreadable history: rc $RC $(tail -2 "$fx/err.rel")"
   rm -f "$fx/nowhere.git"
@@ -1400,6 +1415,17 @@ run_claim
 ! jq -e 'select(.action == "claim")' "$MOCK_SITE/requests.log" > /dev/null 2>&1 || fail "17b claim: claimed under the stop"
 grep -qxE "[0-9]{2}:[0-9]{2}:[0-9]{2} the checking server[^:]*: nothing claimed" "$fx/err.claim" || fail "17b claim: $(tail -2 "$fx/err.claim")"
 
+# 17c. (review P1-5) split_progress: a file of a batch this job looked up that the site credited at the checking
+# server's accept (VERDICT credited: final there, mirrored to main later) is progress, as one landed or rejected; one
+# still waiting is not (before: credited was not counted, so the lane's split runs stalled)
+(
+  eval "$(sed -n '/^split_progress() {/,/^}/p' "$here/tools/site_split.sh")"
+  split_out() { printf '%s\n' "$*"; }
+  N=2; declare -A RBAT=([0]=b1 [1]=b1) SPLIT_HERE=() LANDED_AT=(); VERDICT=(defer credited)
+  [[ $(split_progress) == progress=1 ]] || { echo "credited not progress"; exit 1; }
+  VERDICT=(defer defer); [[ -z $(split_progress) ]] || { echo "a deferral taken as progress"; exit 1; }
+) || fail "17c: split_progress and a credited file"
+
 # 18. Mutation checks: each guard below, broken in a copy of the tools (TOOLS), makes its case fail.
 # mutant <name> <case> <file> <from> <to> [<from> <to>]...: every <from> in <file> exactly once, else the check itself fails
 mutant() {
@@ -1436,7 +1462,7 @@ mutant "a try timeout no shorter than the lane's" case_shorttry site_split.sh \
 mutant "a batch view must name its try timeout" case_shorttry site_split.sh \
   'elif ($b.try_timeout_s | type) != "number" or $b.try_timeout_s != ($b.try_timeout_s | floor) then' 'elif false then'
 mutant "a kept receipt to a hosted runner" case_refused site_split.sh 'if [[ ${REFUSED[$i]:-0} =~ ^[1-9][0-9]*$ ]]; then' 'if false; then'
-mutant "progress only for a check's own outcome" case_week site_split.sh '|| ${VERDICT[$i]:-} == rejected ]]; then split_out' '|| -n ${VERDICT[$i]:-} ]]; then split_out'
+mutant "progress only for a check's own outcome" case_week site_split.sh '|| ${VERDICT[$i]:-} == rejected || ${VERDICT[$i]:-} == credited ]]; then split_out' '|| -n ${VERDICT[$i]:-} ]]; then split_out'
 mutant "release: unreadable history gives nothing back" case_release site_split.sh '      return 1
     fi
     landed=""' '      ver=""

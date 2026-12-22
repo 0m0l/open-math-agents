@@ -27,18 +27,12 @@ open OMA.S_oeis_a131883
 lemma descent (m : ℕ) (hm : 2 ≤ m) :
     ∃ m' : ℕ, m ≤ 2 * m' ∧ m' < m ∧ Nat.totient m' ≤ Nat.totient m := by
   obtain ⟨p, hp⟩ : ∃ p, p = m.minFac := ⟨_, rfl⟩
-  have hpp : p.Prime := by
-    rw [hp]
-    exact Nat.minFac_prime (by omega)
+  have hpp : p.Prime := by aesop
   obtain ⟨r, hr⟩ : p ∣ m := by
     rw [hp]
     exact Nat.minFac_dvd m
   have hp2 := hpp.two_le
-  have hr0 : 0 < r := by
-    rcases Nat.eq_zero_or_pos r with h | h
-    · rw [h, mul_zero] at hr
-      omega
-    · exact h
+  have hr0 : 0 < r := by grind
   refine ⟨(p - 1) * r, ?_, ?_, ?_⟩
   · rw [hr]
     calc p * r ≤ 2 * (p - 1) * r := Nat.mul_le_mul_right r (by omega)
@@ -47,9 +41,7 @@ lemma descent (m : ℕ) (hm : 2 ≤ m) :
     exact Nat.mul_lt_mul_of_pos_right (by omega) hr0
   · have hcop : Nat.Coprime (p - 1) r := by
       refine Nat.coprime_of_dvd fun q hq hq1 hq2 => ?_
-      have h1 : q ∣ m := by
-        rw [hr]
-        exact Dvd.dvd.mul_left hq2 p
+      have h1 : q ∣ m := by grind
       have h2 : m.minFac ≤ q := Nat.minFac_le_of_dvd hq.two_le h1
       have h3 : q ≤ p - 1 := Nat.le_of_dvd (by omega) hq1
       omega
@@ -70,7 +62,7 @@ lemma reach (n : ℕ) (hn : 1 ≤ n) : ∀ m, n + 1 ≤ m →
     · exact ⟨m, hm, h, le_refl _⟩
     · obtain ⟨m', h1, h2, h3⟩ := descent m (by omega)
       obtain ⟨j, hj1, hj2, hj3⟩ := ih m' h2 (by omega)
-      exact ⟨j, hj1, hj2, le_trans hj3 h3⟩
+      grind
 
 /-- `m ≤ 2 φ(m)^2`, and `m ≤ φ(m)^2` for odd `m`. -/
 lemma totient_bound : ∀ m : ℕ,
@@ -95,30 +87,17 @@ lemma totient_bound : ∀ m : ℕ,
         · obtain ⟨s, hs⟩ := ho
           omega
       · obtain ⟨p, hp⟩ : ∃ p, p = m.minFac := ⟨_, rfl⟩
-        have hpp : p.Prime := by
-          rw [hp]
-          exact Nat.minFac_prime (by omega)
+        have hpp : p.Prime := by aesop
         obtain ⟨r, hr⟩ : p ∣ m := by
           rw [hp]
           exact Nat.minFac_dvd m
         have hp2 := hpp.two_le
-        have hpne : p ≠ 2 := by
-          rintro rfl
-          obtain ⟨s, hs⟩ := hodd
-          omega
+        have hpne : p ≠ 2 := by grind
         obtain ⟨q, hq⟩ : ∃ q, p = q + 1 := ⟨p - 1, by omega⟩
         have hq2 : 2 ≤ q := by omega
-        have hr0 : 0 < r := by
-          rcases Nat.eq_zero_or_pos r with h | h
-          · rw [h, mul_zero] at hr
-            omega
-          · exact h
-        have hrodd : Odd r := by
-          rw [hr] at hodd
-          exact (Nat.odd_mul.1 hodd).2
-        have hrlt : r < m := by
-          rw [hr]
-          exact lt_mul_of_one_lt_left hr0 (by omega)
+        have hr0 : 0 < r := by grind
+        have hrodd : Odd r := by grind
+        have hrlt : r < m := by nlinarith
         have ih2 := (ih r hrlt).2 hrodd
         have hφ : q * Nat.totient r ≤ Nat.totient m := by
           have h1 := Nat.totient_super_multiplicative p r
@@ -130,7 +109,7 @@ lemma totient_bound : ∀ m : ℕ,
             _ ≤ q ^ 2 * Nat.totient r ^ 2 := Nat.mul_le_mul_right _ (by nlinarith)
             _ = (q * Nat.totient r) ^ 2 := (mul_pow _ _ _).symm
             _ ≤ Nat.totient m ^ 2 := Nat.pow_le_pow_left hφ 2
-        exact ⟨by omega, fun _ => hkey⟩
+        omega
 
 lemma bdd (v : ℕ) : BddAbove {m : ℕ | Nat.totient m = v} := by
   refine ⟨2 * v ^ 2, fun m hm => ?_⟩
@@ -198,10 +177,7 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a131883.main := by
       have hm2 : 2 ≤ M v := by
         rcases Nat.lt_or_ge (M v) 2 with h | h
         · exfalso
-          have h0 : M v ≠ 0 := by
-            intro h0
-            rw [h0, Nat.totient_zero] at hmem
-            omega
+          have h0 : M v ≠ 0 := by aesop
           have h1 : M v = 1 := by omega
           rw [h1, Nat.totient_one] at hmem
           have h2 : (2 : ℕ) ≤ M v :=

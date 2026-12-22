@@ -146,10 +146,13 @@ intake_refresh_every() {  # $1 now: seconds between the dispatcher's reads of ma
 }
 
 intake_note_main() {  # $1 root: after a refresh, the main every review may read through alternates (switch on only)
-  local head
+  local head at="" sha=""
   intake_mode "$1" >/dev/null || return 0
   head=$(git -C "$1/base" rev-parse --verify 'HEAD^{commit}' 2>/dev/null) && [[ $head =~ ^[0-9a-f]{40}$ ]] || return 0
-  printf '%s %s\n' "$head" "$(date -u +%s)" > "$1/intake-main.tmp" && mv -f -- "$1/intake-main.tmp" "$1/intake-main"
+  # when that main was read: refresh()'s stamp, older than now when it was read in the background (main_prefetch)
+  read -r at sha 2>/dev/null < "$1/base_refreshed_at" || :
+  [[ $sha == "$head" && $at =~ ^[1-9][0-9]{9}$ ]] || at=$(date -u +%s)
+  printf '%s %s\n' "$head" "$at" > "$1/intake-main.tmp" && mv -f -- "$1/intake-main.tmp" "$1/intake-main"
 }
 
 intake_graphql() {  # $1 root, $2 query file, $3 answer file. GraphQL answers with errors still carry the other rows.
@@ -409,7 +412,7 @@ intake_take() {
   jq -j '.blob.text' "$f" > intake-blob || return 1
   oid=$(git -C base hash-object -w --stdin < intake-blob) && [[ $oid == "$(jq -r '.blob.oid' "$f")" ]] || {
     echo "intake: the blob's bytes do not hash to its id: today's path"; return 1; }
-  intake_warm_main || { echo "intake: no recent main to read the file list against: today's path"; return 1; }
+  intake_warm_main "$([[ $status == added ]] && echo 900 || echo 180)" || { echo "intake: no recent main to read the file list against: today's path"; return 1; }
   entry=$(GIT_NO_LAZY_FETCH=1 GIT_ALTERNATE_OBJECT_DIRECTORIES=$INTAKE_ALT git -C base ls-tree "$INTAKE_MAIN" -- "$path" 2>/dev/null) ||
     { INTAKE_MAIN="" INTAKE_ALT=""; return 1; }
   if [[ $status == added && -z $entry ]] ||
@@ -436,9 +439,10 @@ intake_drop() {
 }
 
 # The main the dispatcher fetched last (refresh(), $ROOT/base), readable here through alternates: INTAKE_MAIN and
-# INTAKE_ALT, the objects directory for GIT_ALTERNATE_OBJECT_DIRECTORIES. Not older than MERGER_INTAKE_MAIN_AGE (180 s).
+# INTAKE_ALT, the objects directory for GIT_ALTERNATE_OBJECT_DIRECTORIES. Not older than MERGER_INTAKE_MAIN_AGE, else $1
+# (180; 900 for a new file, as verdict_one.sh recent_runner_main: while GitHub throttles reads, main is read less often).
 intake_warm_main() {
-  local root=${GITHUB_WORKSPACE:-} oid at now max=${MERGER_INTAKE_MAIN_AGE:-180} objects
+  local root=${GITHUB_WORKSPACE:-} oid at now max=${MERGER_INTAKE_MAIN_AGE:-${1:-180}} objects
   [[ $max =~ ^[1-9][0-9]{0,3}$ ]] || max=180
   [[ -n $root && -r $root/intake-main ]] && read -r oid at < "$root/intake-main" || return 1
   now=${EPOCHSECONDS:-$(date -u +%s)}

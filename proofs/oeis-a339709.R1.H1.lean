@@ -131,162 +131,130 @@ def countBlock (b : Nat) : Bool := (List.range 500).all (fun i => enough (500 * 
 
 def semiBlock (b : Nat) : Bool := (List.range 500).all (fun i => !semiFlag (500 * b + i) || semiB (500 * b + i))
 
-set_option maxHeartbeats 10000000 in
 set_option maxRecDepth 40000 in
 theorem countBlock_0 : countBlock 0 = true := by
   decide +kernel
 
-set_option maxHeartbeats 10000000 in
 set_option maxRecDepth 40000 in
 theorem countBlock_1 : countBlock 1 = true := by
   decide +kernel
 
-set_option maxHeartbeats 10000000 in
 set_option maxRecDepth 40000 in
 theorem countBlock_2 : countBlock 2 = true := by
   decide +kernel
 
-set_option maxHeartbeats 10000000 in
 set_option maxRecDepth 40000 in
 theorem countBlock_3 : countBlock 3 = true := by
   decide +kernel
 
-set_option maxHeartbeats 10000000 in
 set_option maxRecDepth 40000 in
 theorem countBlock_4 : countBlock 4 = true := by
   decide +kernel
 
-set_option maxHeartbeats 10000000 in
 set_option maxRecDepth 40000 in
 theorem countBlock_5 : countBlock 5 = true := by
   decide +kernel
 
-set_option maxHeartbeats 10000000 in
 set_option maxRecDepth 40000 in
 theorem countBlock_6 : countBlock 6 = true := by
   decide +kernel
 
-set_option maxHeartbeats 10000000 in
 set_option maxRecDepth 40000 in
 theorem countBlock_7 : countBlock 7 = true := by
   decide +kernel
 
-set_option maxHeartbeats 10000000 in
 set_option maxRecDepth 40000 in
 theorem countBlock_8 : countBlock 8 = true := by
   decide +kernel
 
-set_option maxHeartbeats 10000000 in
 set_option maxRecDepth 40000 in
 theorem countBlock_9 : countBlock 9 = true := by
   decide +kernel
 
-set_option maxHeartbeats 10000000 in
 set_option maxRecDepth 40000 in
 theorem semiBlock_0 : semiBlock 0 = true := by
   decide +kernel
 
-set_option maxHeartbeats 10000000 in
 set_option maxRecDepth 40000 in
 theorem semiBlock_1 : semiBlock 1 = true := by
   decide +kernel
 
-set_option maxHeartbeats 10000000 in
 set_option maxRecDepth 40000 in
 theorem semiBlock_2 : semiBlock 2 = true := by
   decide +kernel
 
-set_option maxHeartbeats 10000000 in
 set_option maxRecDepth 40000 in
 theorem semiBlock_3 : semiBlock 3 = true := by
   decide +kernel
 
-set_option maxHeartbeats 10000000 in
 set_option maxRecDepth 40000 in
 theorem semiBlock_4 : semiBlock 4 = true := by
   decide +kernel
 
-set_option maxHeartbeats 10000000 in
 set_option maxRecDepth 40000 in
 theorem semiBlock_5 : semiBlock 5 = true := by
   decide +kernel
 
-set_option maxHeartbeats 10000000 in
 set_option maxRecDepth 40000 in
 theorem semiBlock_6 : semiBlock 6 = true := by
   decide +kernel
 
-set_option maxHeartbeats 10000000 in
 set_option maxRecDepth 40000 in
 theorem semiBlock_7 : semiBlock 7 = true := by
   decide +kernel
 
-set_option maxHeartbeats 10000000 in
 set_option maxRecDepth 40000 in
 theorem semiBlock_8 : semiBlock 8 = true := by
   decide +kernel
 
-set_option maxHeartbeats 10000000 in
 set_option maxRecDepth 40000 in
 theorem semiBlock_9 : semiBlock 9 = true := by
   decide +kernel
 
-set_option maxHeartbeats 10000000 in
 set_option maxRecDepth 40000 in
 theorem semiBlock_10 : semiBlock 10 = true := by
   decide +kernel
 
-set_option maxHeartbeats 10000000 in
 set_option maxRecDepth 40000 in
 theorem semiBlock_11 : semiBlock 11 = true := by
   decide +kernel
 
-set_option maxHeartbeats 10000000 in
 set_option maxRecDepth 40000 in
 theorem semiBlock_12 : semiBlock 12 = true := by
   decide +kernel
 
-set_option maxHeartbeats 10000000 in
 set_option maxRecDepth 40000 in
 theorem semiBlock_13 : semiBlock 13 = true := by
   decide +kernel
 
-set_option maxHeartbeats 10000000 in
 set_option maxRecDepth 40000 in
 theorem semiBlock_14 : semiBlock 14 = true := by
   decide +kernel
 
-set_option maxHeartbeats 10000000 in
 set_option maxRecDepth 40000 in
 theorem semiBlock_15 : semiBlock 15 = true := by
   decide +kernel
 
-set_option maxHeartbeats 10000000 in
 set_option maxRecDepth 40000 in
 theorem semiBlock_16 : semiBlock 16 = true := by
   decide +kernel
 
-set_option maxHeartbeats 10000000 in
 set_option maxRecDepth 40000 in
 theorem semiBlock_17 : semiBlock 17 = true := by
   decide +kernel
 
-set_option maxHeartbeats 10000000 in
 set_option maxRecDepth 40000 in
 theorem semiBlock_18 : semiBlock 18 = true := by
   decide +kernel
 
-set_option maxHeartbeats 10000000 in
 set_option maxRecDepth 40000 in
 theorem semiBlock_19 : semiBlock 19 = true := by
   decide +kernel
 
-set_option maxHeartbeats 10000000 in
 set_option maxRecDepth 40000 in
 theorem semiBlock_20 : semiBlock 20 = true := by
   decide +kernel
 
-set_option maxHeartbeats 10000000 in
 set_option maxRecDepth 40000 in
 theorem smallCheck : (List.range 106).all (fun k => decide (smallCount (2 * k) ≠ 12)) = true := by
   decide +kernel

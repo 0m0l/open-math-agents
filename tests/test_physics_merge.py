@@ -10,6 +10,7 @@ import re
 import subprocess
 import sys
 import tempfile
+import unittest.mock
 import zipfile
 from fractions import Fraction as F
 
@@ -178,6 +179,57 @@ with tempfile.TemporaryDirectory() as d:
     ok(err and "interval" in err, "record: a reversed interval is refused")
 
 
+# A pinned folder lookup must get the same complete REST listing on either route.
+folder = f"evidence/physics/{PID}/alice-1"
+entry = {"path": "run.py", "mode": "100644", "type": "blob", "sha": SHA, "size": 20}
+listing = {"sha": SHA2, "truncated": False, "tree": [entry]}
+commit = {"oid": SHA, "file": {"oid": SHA2, "type": "tree", "mode": 0o40000}}
+direct = {"data": {"repository": {"object": commit}}}
+walk = [{"tree": {"sha": SHA2}}] + [
+    dict(listing, tree=[{"type": "tree", "mode": "040000", "path": part, "sha": SHA2}]) for part in folder.split("/")
+] + [listing]
+
+
+def replies(*items):
+    return unittest.mock.patch.object(pm.subprocess, "run", side_effect=[
+        subprocess.CompletedProcess([], 0, stdout=json.dumps(item).encode()) for item in items])
+
+
+with replies(direct, listing) as requests:
+    client = pm.GitHub("o/r", "write", "read")
+    got = client.tree_at(SHA, folder)
+    first, last = requests.call_args_list
+    ok(got == {"run.py": entry} and client.left == 398 and first.args[0][2] == "graphql"
+       and json.loads(first.kwargs["input"])["variables"] == {"owner": "o", "repo": "r", "head": SHA, "folder": folder}
+       and last.args[0][2] == f"repos/o/r/git/trees/{SHA2}" and all(c.kwargs["env"]["GH_TOKEN"] == "read" for c in (first, last)),
+       "tree: two budgeted reads at the pinned head, including the complete REST listing")
+
+for bad in (dict(direct, errors=[{"message": "partial"}]), {"data": None},
+            {"data": {"repository": {"object": dict(commit, file=None)}}},
+            {"data": {"repository": {"object": dict(commit, file=dict(commit["file"], mode=0o120000))}}},
+            {"data": {"repository": {"object": dict(commit, oid=SHA2)}}}):
+    with replies(bad, *walk, *walk):
+        client = pm.GitHub("o/r", "t")
+        ok(client.tree_at(SHA, folder) == client.tree_at(SHA, folder) == got and client.left == 387,
+           "tree: ambiguous lookup falls back once, then uses REST for the pass")
+
+for bad in (dict(listing, truncated=True), dict(listing, sha=SHA), dict(listing, tree=[]),
+            dict(listing, tree=[dict(entry, size=None)]), dict(listing, tree=[entry, entry])):
+    with replies(direct, bad):
+        try:
+            pm.GitHub("o/r", "t").tree_at(SHA, folder)
+            ok(False, "tree: incomplete listing must defer")
+        except RuntimeError:
+            ok(True, "tree: incomplete listing defers instead of reporting missing files")
+
+with replies({"data": None}) as requests:
+    client = pm.GitHub("o/r", "t", max_calls=1)
+    try:
+        client.tree_at(SHA, folder)
+        ok(False, "tree: fallback must respect the budget")
+    except pm.Budget:
+        ok(client.left == 0 and requests.call_count == 1, "tree: no unbudgeted fallback request")
+
 # --- one pass with a fake GitHub -----------------------------------------------------------------------------------
 
 def zip_of(obj):
@@ -212,6 +264,10 @@ class FakeGH:
 
     def runs_by_head(self):
         return self.runs
+
+    def runs_for_head(self, head):
+        self.reads.append(("runs", head))
+        return list(getattr(self, "old_runs", {}).get(head, []))
 
     def workflow_active(self):
         return self.active
@@ -465,7 +521,168 @@ with tempfile.TemporaryDirectory() as root:
     ok(merges(g) == [] and closed(g) == [] and g.data["results"] == [], "certified: nothing merged, closed or recorded automatically")
     ok(any(l.startswith("#31 ") and "lo < hi" in l for l in out) and any(l.startswith("#32 ") and ": hold:" in l for l in out),
        "certified: the fake point bound and the valid bound are both held for a person")
+
+    # (3b) budget: many passing certified contributions. A pass used to spend its whole call budget reading them and
+    # then write nothing (every hold became "wait: budget"), pass after pass. Reads now leave WRITE_RESERVE for the
+    # writes, and an already-held pull request is not read again, so each pass holds some and the next goes further.
+    class Budgeted(FakeGH):
+        def __init__(self, *a, left=400, **kw):
+            super().__init__(*a, **kw)
+            self.left = left
+
+        def _spend(self, k=1):
+            if self.left <= 0:
+                raise pm.Budget()
+            self.left -= k
+
+        def changed_files(self, head):
+            self._spend(2)  # compare + head commit
+            return super().changed_files(head)
+
+        def tree_at(self, head, folder):
+            self._spend(5)  # the trees of evidence/physics/<id>/<author>-<n>
+            return super().tree_at(head, folder)
+
+        def blob(self, sha):
+            self._spend()
+            return super().blob(sha)
+
+        def artifact(self, run_id):
+            self._spend(2)
+            return super().artifact(run_id)
+
+        def write(self, method, path, data=None, token=None):
+            self._spend()
+            super().write(method, path, data, token)
+
+    many = [contribution(100 + i, f"user{i}", h(100 + i), RUNPY.replace("1, 6", f"1, {7 + i}"), '{"interval": ["0.3", "0.55"]}', OUT,
+                         folder=f"evidence/physics/{PID}/user{i}-1") for i in range(60)]
+    prs = [pr(c["n"], c["author"], c["head"]) for c in many]
+    held_before = set()
+    for rnd in range(6):
+        g = Budgeted([dict(q, labels=q["labels"] + ([pm.HOLD] if q["number"] in held_before else []),
+                           hold={"head": q["head"], "key": "", "t": "", "problem": PID} if q["number"] in held_before else None) for q in prs],
+                     {c["head"]: [c["run"]] for c in many}, {c["n"]: c for c in many}, {"results": []}, left=400)
+        pm.run_pass(g, "apply", 10, root, [], problems=cload, checks_var="1", per_problem=10 ** 6)
+        new = {int(w[1].split("/")[-2]) for w in g.writes if w[0] == "POST" and w[1].endswith("/labels") and w[2] == {"labels": [pm.HOLD]}}
+        ok(not (new & held_before), f"budget round {rnd}: a held pull request is not held twice")
+        ok(not any(r[1] == c["head"] for r in g.reads for c in many if c["n"] in held_before),
+           f"budget round {rnd}: held pull requests are not read again")
+        held_before |= new
+        if len(held_before) == len(many):
+            break
+        ok(new, f"budget round {rnd}: the pass holds something although its reads alone would use the whole budget")
+    ok(len(held_before) == len(many), "budget: every passing contribution is held within a few passes")
+
+    # (3c) hold marker: a held pull request is skipped only at the head its hold comment names; a new push is re-read
+    # and re-commented (no second label); a marker written by anyone but the bot is ignored
+    c50 = contribution(50, "alice", h(50), RUNPY, '{"interval": ["0.3", "0.55"]}', OUT, when="2026-12-01T01:00:00Z")
+    g = fake([c50], prs=[dict(pr(50, "alice", h(50), labels=[pm.HOLD]), hold={"head": h(51), "key": "", "t": "", "problem": PID})])
+    out = []
+    pm.run_pass(g, "apply", 10, root, out, problems=cload, checks_var="1")
+    cm = [w for w in g.writes if w[1].endswith("/50/comments")]
+    ok(("compare", h(50)) in g.reads and len(cm) == 1 and pm.parse_hold([{"author": {"login": "github-actions"}, "body": cm[0][2]["body"]}])["head"] == h(50)
+       and not any(w[1].endswith("/50/labels") for w in g.writes),
+       "hold marker: a held pull request with a new head is re-read and re-commented with the new head, not re-labelled")
+    key50 = pm.parse_hold([{"author": {"login": "github-actions"}, "body": cm[0][2]["body"]}])["key"]
+    ok(key50 == pm.code_key(RUNPY), "hold marker: the comment keeps the program key")
+    c51 = contribution(51, "bob", h(51), RUNPY, '{"interval": ["0.3", "0.55"]}', OUT, when="2026-12-01T02:00:00Z")
+    g = fake([c50, c51], prs=[dict(pr(50, "alice", h(50), labels=[pm.HOLD]), hold={"head": h(50), "key": key50, "t": "2026-12-01T01:00:00Z", "problem": PID}),
+                              pr(51, "bob", h(51))])
+    out = []
+    pm.run_pass(g, "apply", 10, root, out, problems=cload, checks_var="1")
+    ok(("compare", h(50)) not in g.reads and not any("/50/" in w[1] for w in g.writes), "hold marker: held at this head: not read, nothing written")
+    ok(any(l.startswith("#51 ") and ": hold:" in l and "#50, which passed first and is held" in l for l in out)
+       and any(w[1].endswith("/51/labels") for w in g.writes),
+       "hold marker: a skipped held pull request still counts for copies, and its copy is held (not left waiting)")
+    # the held original's run is past runs_by_head's window: still skipped, still counts for copies, no lookup
+    g = fake([c50, c51], prs=[dict(pr(50, "alice", h(50), labels=[pm.HOLD]), hold={"head": h(50), "key": key50, "t": "2026-12-01T01:00:00Z", "problem": PID}),
+                              pr(51, "bob", h(51))], runs={h(51): [c51["run"]]})
+    out = []
+    pm.run_pass(g, "apply", 10, root, out, problems=cload, checks_var="1")
+    ok(("runs", h(50)) not in g.reads and any(l.startswith("#51 ") and "#50, which passed first and is held" in l for l in out),
+       "hold marker: an aged-out run of a held original changes nothing")
+    # a new title (another problem) at the same head is not covered by the marker
+    g = fake([c50], prs=[dict(pr(50, "alice", h(50), labels=[pm.HOLD]), hold={"head": h(50), "key": key50, "t": "", "problem": "other-problem"})])
+    pm.run_pass(g, "apply", 10, root, [], problems=cload, checks_var="1")
+    ok(("compare", h(50)) in g.reads, "hold marker: bound to the problem: a retitled pull request is re-read")
+    forged = [{"author": {"login": "mallory"}, "body": pm.hold_marker(h(50), "k", "t", PID)}]
+    ok(pm.parse_hold(forged) is None and pm.parse_hold([{"user": {"login": pm.BOT}, "body": pm.hold_marker(h(50), "k", "t", PID)}])["head"] == h(50),
+       "hold marker: only the bot's comments count")
+
+    # (3d) budget sizing: a small budget still reads one pull request a pass; dry runs keep no write reserve
+    g = Budgeted([pr(c["n"], c["author"], c["head"]) for c in many], {c["head"]: [c["run"]] for c in many}, {c["n"]: c for c in many}, {"results": []}, left=60)
+    pm.run_pass(g, "apply", 10, root, [], problems=cload, checks_var="1", per_problem=10 ** 6)
+    ok(sum(1 for r in g.reads if r[0] == "compare") >= 1, "budget: a 60-call budget still reads a pull request")
+    reads_apply = sum(1 for r in g.reads if r[0] == "compare")
+    g = Budgeted([pr(c["n"], c["author"], c["head"]) for c in many], {c["head"]: [c["run"]] for c in many}, {c["n"]: c for c in many}, {"results": []}, left=400)
+    pm.run_pass(g, "dry", 10, root, [], problems=cload, checks_var="1", per_problem=10 ** 6)
+    g2 = Budgeted([pr(c["n"], c["author"], c["head"]) for c in many], {c["head"]: [c["run"]] for c in many}, {c["n"]: c for c in many}, {"results": []}, left=400)
+    pm.run_pass(g2, "apply", 10, root, [], problems=cload, checks_var="1", per_problem=10 ** 6)
+    ok(sum(1 for r in g.reads if r[0] == "compare") > sum(1 for r in g2.reads if r[0] == "compare") and g.writes == [],
+       "budget: dry keeps no write reserve (reads further than apply) and writes nothing")
+
+    # (3e) a run older than runs_by_head's window is looked up by head (one call); none found: wait as before
+    g = fake([c50])
+    g.runs, g.old_runs = {}, {h(50): [c50["run"]]}
+    out = []
+    pm.run_pass(g, "apply", 10, root, out, problems=cload, checks_var="1")
+    ok(("runs", h(50)) in g.reads and any(l.startswith("#50 ") and ": hold:" in l for l in out),
+       "old run: found by its head and decided")
+    # a broken artifact (contributor-controlled run) or an API error on it: the pull request waits, no hold, no
+    # marker, and the pass goes on
+    class BadArt(FakeGH):
+        def artifact(self, run_id):
+            if run_id == 50:
+                raise pm.zlib.error("invalid stored block lengths")
+            raise RuntimeError("HTTP 502")
+    c52 = contribution(52, "carol", h(52), RUNPY.replace("1, 6", "1, 9"), '{"interval": ["0.3", "0.55"]}', OUT)
+    g = BadArt([pr(50, "alice", h(50)), pr(52, "carol", h(52))], {h(50): [c50["run"]], h(52): [c52["run"]]}, {50: c50, 52: c52}, {"results": []})
+    out = []
+    pm.run_pass(g, "apply", 10, root, out, problems=cload, checks_var="1")
+    ok(g.writes == [] and all(any(l.startswith(f"#{n} ") and ": wait:" in l and "artifact" in l for l in out) for n in (50, 52)),
+       "artifact: a malformed zip or an API error means wait (no hold, no marker), and the pass goes on")
+    # a small budget with dead heads still reads a passing pull request
+    g = Budgeted([pr(1000 + i, f"dead{i}", h(1000 + i)) for i in range(30)] + [pr(50, "alice", h(50))], {h(50): [c50["run"]]},
+                 {50: c50}, {"results": []}, left=60)
+    pm.run_pass(g, "apply", 10, root, [], problems=cload, checks_var="1")
+    ok(("compare", h(50)) in g.reads, "dead heads: a small budget keeps room for one passing read")
+
+    # a small budget with no passing pull request known: the old-head lookups still run
+    g = Budgeted([pr(50, "alice", h(50))], {}, {50: c50}, {"results": []}, left=42)
+    g.old_runs = {h(50): [c50["run"]]}
+    pm.run_pass(g, "apply", 10, root, [], problems=cload, checks_var="1")
+    ok(("runs", h(50)) in g.reads, "dead heads: with no passing read waiting, a small budget still looks heads up")
+
+    # 250 dead heads (no run anywhere) filed before 30 passing ones: lookups are capped per pass and rotate, and the
+    # passing ones are still read and held in the same pass
+    dead = [pr(1000 + i, f"dead{i}", h(1000 + i)) for i in range(250)]
+    live = many[:30]
+    g = Budgeted(dead + [pr(c["n"], c["author"], c["head"]) for c in live], {c["head"]: [c["run"]] for c in live},
+                 {c["n"]: c for c in live}, {"results": []}, left=400)
+    pm.run_pass(g, "apply", 10, root, [], problems=cload, checks_var="1", per_problem=10 ** 6)
+    looked = [r[1] for r in g.reads if r[0] == "runs"]
+    ok(len(looked) == pm.LOOKUPS and any(w[1].endswith("/labels") and w[2] == {"labels": [pm.HOLD]} for w in g.writes),
+       "dead heads: at most LOOKUPS head lookups a pass, and the passing pull requests are still held")
+    real_time = pm.time.time
+    pm.time.time = lambda: real_time() + 1800
+    g2 = Budgeted(dead, {}, {}, {"results": []}, left=400)
+    pm.run_pass(g2, "apply", 10, root, [], problems=cload, checks_var="1")
+    pm.time.time = real_time
+    ok(set(r[1] for r in g2.reads if r[0] == "runs") != set(looked), "dead heads: the next half hour looks up other heads")
     json.dump(REPRO, open(os.path.join(root, PID + ".json"), "w"))
+
+    # (3f) automatic merge waits while a copy that passed EARLIER was not read this pass (budget)
+    c61 = contribution(61, "alice", h(61), "print(2)\n", CLAIM_R, REPRO_OUT, when="2026-12-01T03:00:00Z")
+    c62 = contribution(62, "bob", h(62), "print(2)\n", CLAIM_R, REPRO_OUT, when="2026-12-01T01:00:00Z")
+    g = Budgeted([pr(61, "alice", h(61)), pr(62, "bob", h(62))], {h(61): [c61["run"]], h(62): [c62["run"]]}, {61: c61, 62: c62}, {"results": []}, left=40)
+    out = []
+    pm.run_pass(g, "apply", 10, root, out, problems=rload, checks_var="1")
+    ok(merges(g) == [] and any(l.startswith("#61 ") and "passed earlier was not read" in l for l in out),
+       "copies: no automatic merge while an earlier-passing pull request of the problem is unread")
+    g = fake([c61, c62])
+    pm.run_pass(g, "apply", 10, root, [], problems=rload, checks_var="1")
+    ok(merges(g) == [62], "copies: with both read, the earlier-passing #62 is merged")
 
     # (4) pinned reads: a symlink, an oversized file, a tree that differs from the compare
     c41 = contribution(41, "alice", h(41), "print(2)\n", CLAIM_R, REPRO_OUT)
@@ -480,6 +697,18 @@ with tempfile.TemporaryDirectory() as root:
     ok(all(any(l.startswith(f"#{n} ") and ": hold:" in l for l in out) for n in (41, 42, 43)), "pinned: symlink, oversized and mismatched files are held")
     ok(not any(r[0] == "blob" for r in g.reads), "pinned: sizes and modes are checked before any download")
     ok(any("mode 120000" in l for l in out) and any("larger than" in l for l in out), "pinned: the reasons are given")
+
+    # A missing entry contradicts the compare at the same head, even if GitHub reports no truncation.
+    c44 = contribution(44, "dave", h(44), "print(2)\n", CLAIM_R, REPRO_OUT)
+    missing = c44["tree"].pop("claim.json")
+    g = fake([c44])
+    out = []
+    pm.run_pass(g, "apply", 10, root, out, problems=rload)
+    ok(not g.writes and not any(r[0] == "blob" for r in g.reads) and any(": wait:" in l for l in out),
+       "pinned: a missing added file defers without a download or a persistent hold")
+    c44["tree"]["claim.json"] = missing
+    files, texts, err = pm.read_pr_files(g, h(44))
+    ok(not err and len(files) == len(texts) == 3, "pinned: the same head can be read when the listing recovers")
 
     # (5) the earliest passing run wins; a failing or draft earlier pull request does not block
     c51 = contribution(51, "squatter", h(51), "print(2)\n", CLAIM_R, REPRO_OUT, when="2026-12-05T00:00:00Z")
@@ -510,7 +739,10 @@ with tempfile.TemporaryDirectory() as root:
     g = Flaky([pr(61, "alice", h(61)), pr(62, "bob", h(62))], {h(61): [c61["run"]], h(62): [c62["run"]]}, {61: c61, 62: c62}, {"results": []})
     out = []
     status = pm.run_pass(g, "apply", 10, root, out, problems=rload)
-    ok(status == 0 and merges(g) == [62] and any(l.startswith("#61 ") and "error" in l for l in out), "robust: one failing pull request does not stop the pass")
+    ok(status == 0 and any(l.startswith("#61 ") and "error" in l for l in out) and any(l.startswith("#62 ") for l in out),
+       "robust: one failing pull request does not stop the pass")
+    ok(merges(g) == [] and any(l.startswith("#62 ") and "passed earlier was not read" in l for l in out),
+       "robust: an unread (failed) earlier pull request of the problem defers the automatic merge (its program is unknown)")
     many = [contribution(70 + i, f"user{i}", h(70 + i), f"print({i})\n", CLAIM_R, REPRO_OUT) for i in range(5)]
     g = fake(many)
     out = []
@@ -604,6 +836,35 @@ ok(not os.path.exists(pf) or all(re.fullmatch(r"\s*(#.*)?|[0-9]+\s*(#.*)?", l) f
    "the re-trigger priority file holds only numbers and comments")
 src = open(os.path.join(HERE, "..", "tools", "physics_merge.py"), encoding="utf-8").read()
 ok(not re.search(r"(?<![.\w])(exec|eval|compile)\(|import_module|__import__", src), "physics_merge.py never compiles or runs a contribution")
+
+# --- open_prs reads past the search cap (1,000 results a query) in creation-time windows -----------------------------
+def _node(n):
+    return {"number": n, "title": f"Physics result: {PID}", "state": "OPEN", "isDraft": False, "baseRefName": "main", "headRefOid": h(1),
+            "headRefName": "main", "headRepository": {"nameWithOwner": "a/b"}, "createdAt": f"2026-12-01T{n // 3600:02d}:{n // 60 % 60:02d}:{n % 60:02d}Z",
+            "author": {"login": "alice"}, "labels": {"nodes": []}, "comments": {"nodes": []}}
+
+
+ALL = list(range(1, 1074))
+calls = []
+
+
+def fake_gh(args, token, data=None, binary=False):
+    q = next(a[2:] for a in args if a.startswith("q="))
+    cur = next((a[2:] for a in args if a.startswith("c=")), None)
+    calls.append(q)
+    since = q.split("created:>=")[1] if "created:>=" in q else None
+    pool = [n for n in ALL if since is None or _node(n)["createdAt"] >= since][:pm.SEARCH_CAP]
+    i = int(cur or 0)
+    page = pool[i:i + 100]
+    return {"data": {"search": {"issueCount": len(pool), "pageInfo": {"hasNextPage": i + 100 < len(pool), "endCursor": str(i + 100)},
+                                "nodes": [_node(n) for n in page]}}}
+
+
+gw = pm.GitHub("o/r", "t")
+gw._gh = fake_gh
+got = gw.open_prs()
+ok([p["number"] for p in got] == ALL and "sort:created-asc" in calls[0] and any("created:>=" in c for c in calls),
+   "open_prs: all 1,073 open pull requests, past the 1,000-result search cap")
 
 print(f"\n{'FAILED' if FAIL else 'all passed'} ({FAIL} failures)")
 sys.exit(1 if FAIL else 0)

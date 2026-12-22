@@ -41,7 +41,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_359625.main := by
         (Finset.mem_filter.mpr ⟨Multiset.mem_toFinset.mpr ((mem_roots hc).mpr hr), h0t, ht1⟩))
     · intro v hv
       have hh : p.eval t ≤ p.eval v := hm hv
-      simpa only [p, evalD] using hh
+      grind
   have box (h : Curve) (t : ℝ) (ht : t ∈ Icc 0 1) :
       boxDistanceSq h q ≤ distanceSq h q t := by
     apply Finset.sum_le_sum
@@ -75,12 +75,5 @@ theorem OMA.solution : type_of% @OMA.S_mo_359625.main := by
   constructor
   · obtain ⟨i, _, hi⟩ := Finset.univ.exists_min_image (fun i : Fin n => distanceSq (g i) q (τ i))
       ⟨⟨0, hn⟩, Finset.mem_univ _⟩
-    exact ⟨i, τ i, hτ i, fun j v hv => (hi j (Finset.mem_univ _)).trans (hmin j v hv)⟩
-  · intro i t ht
-    constructor
-    · intro h j _ v hv
-      exact h j v (inside _ hv)
-    · intro h j v hv
-      by_cases he : boxDistanceSq (g j) q < distanceSq (g i) q t
-      · exact (h j he (τ j) (hτ j)).trans (hmin j v hv)
-      · exact (le_of_not_gt he).trans (box _ v hv)
+    grind
+  · grind

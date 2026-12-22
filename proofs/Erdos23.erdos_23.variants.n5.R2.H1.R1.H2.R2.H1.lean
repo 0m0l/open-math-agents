@@ -386,141 +386,107 @@ lemma ccover0 : ∀ A : Mat 0, Good A → ∃ i : Fin cr0.size, Reindex A (colex
 
 def CVerify1 (i : ℕ) : Bool := scan (fastChecked 0 cr0 cr1 cj1 i) 0 (2^0)
 
-set_option maxHeartbeats 1500000 in
 set_option maxRecDepth 8192 in
 theorem cblock1_0 : scan CVerify1 0 1 = true := by decide +kernel
 lemma cchecked1 : scan CVerify1 0 cr0.size = true := by
   change scan CVerify1 0 1 = true
   exact cblock1_0
 
-lemma ccover1 : ∀ A : Mat 1, Good A → ∃ i : Fin cr1.size, Reindex A (colex 1 cr1[i]) := by
-  exact colex_cover_step cr0 cr1 cj1 (by decide +kernel) ccover0 cchecked1
+lemma ccover1 : ∀ A : Mat 1, Good A → ∃ i : Fin cr1.size, Reindex A (colex 1 cr1[i]) := colex_cover_step cr0 cr1 cj1 (by decide +kernel) ccover0 cchecked1
 
 def CVerify2 (i : ℕ) : Bool := scan (fastChecked 1 cr1 cr2 cj2 i) 0 (2^1)
 
-set_option maxHeartbeats 1500000 in
 set_option maxRecDepth 8192 in
 theorem cblock2_0 : scan CVerify2 0 1 = true := by decide +kernel
 lemma cchecked2 : scan CVerify2 0 cr1.size = true := by
   change scan CVerify2 0 1 = true
   exact cblock2_0
 
-lemma ccover2 : ∀ A : Mat 2, Good A → ∃ i : Fin cr2.size, Reindex A (colex 2 cr2[i]) := by
-  exact colex_cover_step cr1 cr2 cj2 (by decide +kernel) ccover1 cchecked2
+lemma ccover2 : ∀ A : Mat 2, Good A → ∃ i : Fin cr2.size, Reindex A (colex 2 cr2[i]) := colex_cover_step cr1 cr2 cj2 (by decide +kernel) ccover1 cchecked2
 
 def CVerify3 (i : ℕ) : Bool := scan (fastChecked 2 cr2 cr3 cj3 i) 0 (2^2)
 
-set_option maxHeartbeats 1500000 in
 set_option maxRecDepth 8192 in
 theorem cblock3_0 : scan CVerify3 0 1 = true := by decide +kernel
-set_option maxHeartbeats 1500000 in
 set_option maxRecDepth 8192 in
 theorem cblock3_1 : scan CVerify3 1 1 = true := by decide +kernel
 lemma cchecked3 : scan CVerify3 0 cr2.size = true := by
   change scan CVerify3 0 2 = true
-  exact scan_cat (m := 1) (n := 1) cblock3_0 (cblock3_1)
+  exact scan_cat (m := 1) (n := 1) cblock3_0 cblock3_1
 
-lemma ccover3 : ∀ A : Mat 3, Good A → ∃ i : Fin cr3.size, Reindex A (colex 3 cr3[i]) := by
-  exact colex_cover_step cr2 cr3 cj3 (by decide +kernel) ccover2 cchecked3
+lemma ccover3 : ∀ A : Mat 3, Good A → ∃ i : Fin cr3.size, Reindex A (colex 3 cr3[i]) := colex_cover_step cr2 cr3 cj3 (by decide +kernel) ccover2 cchecked3
 
 def CVerify4 (i : ℕ) : Bool := scan (fastChecked 3 cr3 cr4 cj4 i) 0 (2^3)
 
-set_option maxHeartbeats 1500000 in
 set_option maxRecDepth 8192 in
 theorem cblock4_0 : scan CVerify4 0 1 = true := by decide +kernel
-set_option maxHeartbeats 1500000 in
 set_option maxRecDepth 8192 in
 theorem cblock4_1 : scan CVerify4 1 1 = true := by decide +kernel
-set_option maxHeartbeats 1500000 in
 set_option maxRecDepth 8192 in
 theorem cblock4_2 : scan CVerify4 2 1 = true := by decide +kernel
 lemma cchecked4 : scan CVerify4 0 cr3.size = true := by
   change scan CVerify4 0 3 = true
-  exact scan_cat (m := 1) (n := 2) cblock4_0 (scan_cat (m := 1) (n := 1) cblock4_1 (cblock4_2))
+  exact scan_cat (m := 1) (n := 2) cblock4_0 (scan_cat (m := 1) (n := 1) cblock4_1 cblock4_2)
 
-lemma ccover4 : ∀ A : Mat 4, Good A → ∃ i : Fin cr4.size, Reindex A (colex 4 cr4[i]) := by
-  exact colex_cover_step cr3 cr4 cj4 (by decide +kernel) ccover3 cchecked4
+lemma ccover4 : ∀ A : Mat 4, Good A → ∃ i : Fin cr4.size, Reindex A (colex 4 cr4[i]) := colex_cover_step cr3 cr4 cj4 (by decide +kernel) ccover3 cchecked4
 
 def CVerify5 (i : ℕ) : Bool := scan (fastChecked 4 cr4 cr5 cj5 i) 0 (2^4)
 
-set_option maxHeartbeats 1500000 in
 set_option maxRecDepth 8192 in
 theorem cblock5_0 : scan CVerify5 0 1 = true := by decide +kernel
-set_option maxHeartbeats 1500000 in
 set_option maxRecDepth 8192 in
 theorem cblock5_1 : scan CVerify5 1 1 = true := by decide +kernel
-set_option maxHeartbeats 1500000 in
 set_option maxRecDepth 8192 in
 theorem cblock5_2 : scan CVerify5 2 1 = true := by decide +kernel
-set_option maxHeartbeats 1500000 in
 set_option maxRecDepth 8192 in
 theorem cblock5_3 : scan CVerify5 3 1 = true := by decide +kernel
-set_option maxHeartbeats 1500000 in
 set_option maxRecDepth 8192 in
 theorem cblock5_4 : scan CVerify5 4 1 = true := by decide +kernel
-set_option maxHeartbeats 1500000 in
 set_option maxRecDepth 8192 in
 theorem cblock5_5 : scan CVerify5 5 1 = true := by decide +kernel
-set_option maxHeartbeats 1500000 in
 set_option maxRecDepth 8192 in
 theorem cblock5_6 : scan CVerify5 6 1 = true := by decide +kernel
 lemma cchecked5 : scan CVerify5 0 cr4.size = true := by
   change scan CVerify5 0 7 = true
-  exact scan_cat (m := 1) (n := 6) cblock5_0 (scan_cat (m := 1) (n := 5) cblock5_1 (scan_cat (m := 1) (n := 4) cblock5_2 (scan_cat (m := 1) (n := 3) cblock5_3 (scan_cat (m := 1) (n := 2) cblock5_4 (scan_cat (m := 1) (n := 1) cblock5_5 (cblock5_6))))))
+  exact scan_cat (m := 1) (n := 6) cblock5_0 (scan_cat (m := 1) (n := 5) cblock5_1 (scan_cat (m := 1) (n := 4) cblock5_2 (scan_cat (m := 1) (n := 3) cblock5_3 (scan_cat (m := 1) (n := 2) cblock5_4 (scan_cat (m := 1) (n := 1) cblock5_5 cblock5_6)))))
 
-lemma ccover5 : ∀ A : Mat 5, Good A → ∃ i : Fin cr5.size, Reindex A (colex 5 cr5[i]) := by
-  exact colex_cover_step cr4 cr5 cj5 (by decide +kernel) ccover4 cchecked5
+lemma ccover5 : ∀ A : Mat 5, Good A → ∃ i : Fin cr5.size, Reindex A (colex 5 cr5[i]) := colex_cover_step cr4 cr5 cj5 (by decide +kernel) ccover4 cchecked5
 
 def CVerify6 (i : ℕ) : Bool := scan (fastChecked 5 cr5 cr6 cj6 i) 0 (2^5)
 
-set_option maxHeartbeats 1500000 in
 set_option maxRecDepth 8192 in
 theorem cblock6_0 : scan CVerify6 0 1 = true := by decide +kernel
-set_option maxHeartbeats 1500000 in
 set_option maxRecDepth 8192 in
 theorem cblock6_1 : scan CVerify6 1 1 = true := by decide +kernel
-set_option maxHeartbeats 1500000 in
 set_option maxRecDepth 8192 in
 theorem cblock6_2 : scan CVerify6 2 1 = true := by decide +kernel
-set_option maxHeartbeats 1500000 in
 set_option maxRecDepth 8192 in
 theorem cblock6_3 : scan CVerify6 3 1 = true := by decide +kernel
-set_option maxHeartbeats 1500000 in
 set_option maxRecDepth 8192 in
 theorem cblock6_4 : scan CVerify6 4 1 = true := by decide +kernel
-set_option maxHeartbeats 1500000 in
 set_option maxRecDepth 8192 in
 theorem cblock6_5 : scan CVerify6 5 1 = true := by decide +kernel
-set_option maxHeartbeats 1500000 in
 set_option maxRecDepth 8192 in
 theorem cblock6_6 : scan CVerify6 6 1 = true := by decide +kernel
-set_option maxHeartbeats 1500000 in
 set_option maxRecDepth 8192 in
 theorem cblock6_7 : scan CVerify6 7 1 = true := by decide +kernel
-set_option maxHeartbeats 1500000 in
 set_option maxRecDepth 8192 in
 theorem cblock6_8 : scan CVerify6 8 1 = true := by decide +kernel
-set_option maxHeartbeats 1500000 in
 set_option maxRecDepth 8192 in
 theorem cblock6_9 : scan CVerify6 9 1 = true := by decide +kernel
-set_option maxHeartbeats 1500000 in
 set_option maxRecDepth 8192 in
 theorem cblock6_10 : scan CVerify6 10 1 = true := by decide +kernel
-set_option maxHeartbeats 1500000 in
 set_option maxRecDepth 8192 in
 theorem cblock6_11 : scan CVerify6 11 1 = true := by decide +kernel
-set_option maxHeartbeats 1500000 in
 set_option maxRecDepth 8192 in
 theorem cblock6_12 : scan CVerify6 12 1 = true := by decide +kernel
-set_option maxHeartbeats 1500000 in
 set_option maxRecDepth 8192 in
 theorem cblock6_13 : scan CVerify6 13 1 = true := by decide +kernel
 lemma cchecked6 : scan CVerify6 0 cr5.size = true := by
   change scan CVerify6 0 14 = true
-  exact scan_cat (m := 1) (n := 13) cblock6_0 (scan_cat (m := 1) (n := 12) cblock6_1 (scan_cat (m := 1) (n := 11) cblock6_2 (scan_cat (m := 1) (n := 10) cblock6_3 (scan_cat (m := 1) (n := 9) cblock6_4 (scan_cat (m := 1) (n := 8) cblock6_5 (scan_cat (m := 1) (n := 7) cblock6_6 (scan_cat (m := 1) (n := 6) cblock6_7 (scan_cat (m := 1) (n := 5) cblock6_8 (scan_cat (m := 1) (n := 4) cblock6_9 (scan_cat (m := 1) (n := 3) cblock6_10 (scan_cat (m := 1) (n := 2) cblock6_11 (scan_cat (m := 1) (n := 1) cblock6_12 (cblock6_13)))))))))))))
+  exact scan_cat (m := 1) (n := 13) cblock6_0 (scan_cat (m := 1) (n := 12) cblock6_1 (scan_cat (m := 1) (n := 11) cblock6_2 (scan_cat (m := 1) (n := 10) cblock6_3 (scan_cat (m := 1) (n := 9) cblock6_4 (scan_cat (m := 1) (n := 8) cblock6_5 (scan_cat (m := 1) (n := 7) cblock6_6 (scan_cat (m := 1) (n := 6) cblock6_7 (scan_cat (m := 1) (n := 5) cblock6_8 (scan_cat (m := 1) (n := 4) cblock6_9 (scan_cat (m := 1) (n := 3) cblock6_10 (scan_cat (m := 1) (n := 2) cblock6_11 (scan_cat (m := 1) (n := 1) cblock6_12 cblock6_13))))))))))))
 
-lemma ccover6 : ∀ A : Mat 6, Good A → ∃ i : Fin cr6.size, Reindex A (colex 6 cr6[i]) := by
-  exact colex_cover_step cr5 cr6 cj6 (by decide +kernel) ccover5 cchecked6
+lemma ccover6 : ∀ A : Mat 6, Good A → ∃ i : Fin cr6.size, Reindex A (colex 6 cr6[i]) := colex_cover_step cr5 cr6 cj6 (by decide +kernel) ccover5 cchecked6
 
 def permLists (n : ℕ) : List (List (Fin n)) := (List.finRange n).permutations
 
@@ -711,159 +677,120 @@ lemma sym6_eq (A : Mat 6) : symmetric (coefficient certificate) A = sym6 A :=
 def check6 (i : ℕ) : Bool :=
   decide (sym6 (colex 6 cr6[i]!) < 0)
 
-set_option maxHeartbeats 0 in
 set_option maxRecDepth 8192 in
 lemma rep0 : check6 0 = true := by decide +kernel
 
-set_option maxHeartbeats 0 in
 set_option maxRecDepth 8192 in
 lemma rep1 : check6 1 = true := by decide +kernel
 
-set_option maxHeartbeats 0 in
 set_option maxRecDepth 8192 in
 lemma rep2 : check6 2 = true := by decide +kernel
 
-set_option maxHeartbeats 0 in
 set_option maxRecDepth 8192 in
 lemma rep3 : check6 3 = true := by decide +kernel
 
-set_option maxHeartbeats 0 in
 set_option maxRecDepth 8192 in
 lemma rep4 : check6 4 = true := by decide +kernel
 
-set_option maxHeartbeats 0 in
 set_option maxRecDepth 8192 in
 lemma rep5 : check6 5 = true := by decide +kernel
 
-set_option maxHeartbeats 0 in
 set_option maxRecDepth 8192 in
 lemma rep6 : check6 6 = true := by decide +kernel
 
-set_option maxHeartbeats 0 in
 set_option maxRecDepth 8192 in
 lemma rep7 : check6 7 = true := by decide +kernel
 
-set_option maxHeartbeats 0 in
 set_option maxRecDepth 8192 in
 lemma rep8 : check6 8 = true := by decide +kernel
 
-set_option maxHeartbeats 0 in
 set_option maxRecDepth 8192 in
 lemma rep9 : check6 9 = true := by decide +kernel
 
-set_option maxHeartbeats 0 in
 set_option maxRecDepth 8192 in
 lemma rep10 : check6 10 = true := by decide +kernel
 
-set_option maxHeartbeats 0 in
 set_option maxRecDepth 8192 in
 lemma rep11 : check6 11 = true := by decide +kernel
 
-set_option maxHeartbeats 0 in
 set_option maxRecDepth 8192 in
 lemma rep12 : check6 12 = true := by decide +kernel
 
-set_option maxHeartbeats 0 in
 set_option maxRecDepth 8192 in
 lemma rep13 : check6 13 = true := by decide +kernel
 
-set_option maxHeartbeats 0 in
 set_option maxRecDepth 8192 in
 lemma rep14 : check6 14 = true := by decide +kernel
 
-set_option maxHeartbeats 0 in
 set_option maxRecDepth 8192 in
 lemma rep15 : check6 15 = true := by decide +kernel
 
-set_option maxHeartbeats 0 in
 set_option maxRecDepth 8192 in
 lemma rep16 : check6 16 = true := by decide +kernel
 
-set_option maxHeartbeats 0 in
 set_option maxRecDepth 8192 in
 lemma rep17 : check6 17 = true := by decide +kernel
 
-set_option maxHeartbeats 0 in
 set_option maxRecDepth 8192 in
 lemma rep18 : check6 18 = true := by decide +kernel
 
-set_option maxHeartbeats 0 in
 set_option maxRecDepth 8192 in
 lemma rep19 : check6 19 = true := by decide +kernel
 
-set_option maxHeartbeats 0 in
 set_option maxRecDepth 8192 in
 lemma rep20 : check6 20 = true := by decide +kernel
 
-set_option maxHeartbeats 0 in
 set_option maxRecDepth 8192 in
 lemma rep21 : check6 21 = true := by decide +kernel
 
-set_option maxHeartbeats 0 in
 set_option maxRecDepth 8192 in
 lemma rep22 : check6 22 = true := by decide +kernel
 
-set_option maxHeartbeats 0 in
 set_option maxRecDepth 8192 in
 lemma rep23 : check6 23 = true := by decide +kernel
 
-set_option maxHeartbeats 0 in
 set_option maxRecDepth 8192 in
 lemma rep24 : check6 24 = true := by decide +kernel
 
-set_option maxHeartbeats 0 in
 set_option maxRecDepth 8192 in
 lemma rep25 : check6 25 = true := by decide +kernel
 
-set_option maxHeartbeats 0 in
 set_option maxRecDepth 8192 in
 lemma rep26 : check6 26 = true := by decide +kernel
 
-set_option maxHeartbeats 0 in
 set_option maxRecDepth 8192 in
 lemma rep27 : check6 27 = true := by decide +kernel
 
-set_option maxHeartbeats 0 in
 set_option maxRecDepth 8192 in
 lemma rep28 : check6 28 = true := by decide +kernel
 
-set_option maxHeartbeats 0 in
 set_option maxRecDepth 8192 in
 lemma rep29 : check6 29 = true := by decide +kernel
 
-set_option maxHeartbeats 0 in
 set_option maxRecDepth 8192 in
 lemma rep30 : check6 30 = true := by decide +kernel
 
-set_option maxHeartbeats 0 in
 set_option maxRecDepth 8192 in
 lemma rep31 : check6 31 = true := by decide +kernel
 
-set_option maxHeartbeats 0 in
 set_option maxRecDepth 8192 in
 lemma rep32 : check6 32 = true := by decide +kernel
 
-set_option maxHeartbeats 0 in
 set_option maxRecDepth 8192 in
 lemma rep33 : check6 33 = true := by decide +kernel
 
-set_option maxHeartbeats 0 in
 set_option maxRecDepth 8192 in
 lemma rep34 : check6 34 = true := by decide +kernel
 
-set_option maxHeartbeats 0 in
 set_option maxRecDepth 8192 in
 lemma rep35 : check6 35 = true := by decide +kernel
 
-set_option maxHeartbeats 0 in
 set_option maxRecDepth 8192 in
 lemma rep36 : check6 36 = true := by decide +kernel
 
-set_option maxHeartbeats 0 in
 set_option maxRecDepth 8192 in
 lemma rep37 : check6 37 = true := by decide +kernel
 
-set_option maxHeartbeats 1500000 in
 lemma check_all (i : Fin cr6.size) : check6 i.val = true := by
   fin_cases i
   · exact rep0
@@ -978,5 +905,4 @@ lemma from_active (h : ∀ (V : Type) [Fintype V] [Nonempty V] (G : SimpleGraph 
 
 end E23Certificate
 
-theorem OMA.solution : OMA.R_Erdos23_erdos_23_variants_n5_R2_H1_R1_H2_R2.H1 := by
-  exact E23Certificate.from_active E23Certificate.active
+theorem OMA.solution : OMA.R_Erdos23_erdos_23_variants_n5_R2_H1_R1_H2_R2.H1 := E23Certificate.from_active E23Certificate.active

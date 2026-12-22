@@ -10,7 +10,7 @@ private theorem regularize {f : ℝ → ℝ} {r : ℝ} (hr : 0 < r)
   have h := hf x y hxy
   have hx : r^2 ≤ (x-y)^2 := by
     calc
-      _ ≤ |x-y|^2 := by nlinarith [sq_nonneg (|x-y|-r), mul_nonneg (sub_nonneg.mpr hxy) (add_nonneg (abs_nonneg (x-y)) hr.le)]
+      _ ≤ |x-y|^2 := by nlinarith
       _ = _ := sq_abs _
   unfold gap
   nlinarith [mul_nonneg ha.le (sub_nonneg.mpr hx)]
@@ -50,9 +50,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_313265.main := by
   · let f : ℝ → ℝ := fun x => x^2 + Real.cos (4*Real.pi*x)/12
     refine ⟨f,by dsimp [f]; fun_prop,⟨1/12,by norm_num,?_⟩,?_⟩
     · intro x y hxy
-      have hs : 1 ≤ (x-y)^2 := by
-        rw [← sq_abs]
-        nlinarith [sq_nonneg (|x-y|-1)]
+      have hs : 1 ≤ (x-y)^2 := by simp_all
       dsimp [f,gap]
       nlinarith [Real.neg_one_le_cos (4*Real.pi*x), Real.neg_one_le_cos (4*Real.pi*y),
         Real.cos_le_one (4*Real.pi*((x+y)/2))]

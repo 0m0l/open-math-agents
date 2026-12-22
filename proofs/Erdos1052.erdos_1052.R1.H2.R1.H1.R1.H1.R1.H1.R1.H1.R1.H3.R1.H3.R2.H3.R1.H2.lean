@@ -4,6 +4,10 @@ import Mathlib.Data.Nat.GCD.Basic
 import Mathlib.FieldTheory.Finite.Basic
 import Mathlib.NumberTheory.LucasPrimality
 import Mathlib.Tactic
+set_option maxHeartbeats 0 in
+section
+set_option maxRecDepth 7000 in
+section
 
 -- Derived from the merged proof of Erdos1052.erdos_1052.R1.H2.R1.H1.R1.H1.R1.H1.R1.H1.R1.H3.R1.H3.R2.H3.
 -- Step Erdos1052.erdos_1052.R1.H2.R1.H1.R1.H1.R1.H1.R1.H1.R1.H3.R1.H3.R2.H3.R1.H2: hypothesis H2 of reduction Erdos1052.erdos_1052.R1.H2.R1.H1.R1.H1.R1.H1.R1.H1.R1.H3.R1.H3.R2.H3.R1
@@ -66,179 +70,92 @@ private lemma useGroup {t b g len : ℕ}
   have hsum : 8 * g + b % 8 = b := by omega
   simpa only [hsum] using good ⟨b%8,hmod⟩
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 7000 in
 private lemma group33_0 : ∀ i : Fin 8, goodAt 33 (0+i.val) = true := by decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 7000 in
 private lemma group33_1 : ∀ i : Fin 8, goodAt 33 (8+i.val) = true := by decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 7000 in
 private lemma group33_2 : ∀ i : Fin 8, goodAt 33 (16+i.val) = true := by decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 7000 in
 private lemma group33_3 : ∀ i : Fin 8, goodAt 33 (24+i.val) = true := by decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 7000 in
 private lemma group33_4 : ∀ i : Fin 8, goodAt 33 (32+i.val) = true := by decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 7000 in
 private lemma group33_5 : ∀ i : Fin 8, goodAt 33 (40+i.val) = true := by decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 7000 in
 private lemma group33_6 : ∀ i : Fin 8, goodAt 33 (48+i.val) = true := by decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 7000 in
 private lemma group33_7 : ∀ i : Fin 8, goodAt 33 (56+i.val) = true := by decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 7000 in
 private lemma group33_8 : ∀ i : Fin 8, goodAt 33 (64+i.val) = true := by decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 7000 in
 private lemma group33_9 : ∀ i : Fin 8, goodAt 33 (72+i.val) = true := by decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 7000 in
 private lemma group33_10 : ∀ i : Fin 8, goodAt 33 (80+i.val) = true := by decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 7000 in
 private lemma group33_11 : ∀ i : Fin 8, goodAt 33 (88+i.val) = true := by decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 7000 in
 private lemma group33_12 : ∀ i : Fin 8, goodAt 33 (96+i.val) = true := by decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 7000 in
 private lemma group33_13 : ∀ i : Fin 8, goodAt 33 (104+i.val) = true := by decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 7000 in
 private lemma group33_14 : ∀ i : Fin 8, goodAt 33 (112+i.val) = true := by decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 7000 in
 private lemma group33_15 : ∀ i : Fin 8, goodAt 33 (120+i.val) = true := by decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 7000 in
 private lemma group33_16 : ∀ i : Fin 8, goodAt 33 (128+i.val) = true := by decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 7000 in
 private lemma group33_17 : ∀ i : Fin 8, goodAt 33 (136+i.val) = true := by decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 7000 in
 private lemma group33_18 : ∀ i : Fin 8, goodAt 33 (144+i.val) = true := by decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 7000 in
 private lemma group33_19 : ∀ i : Fin 8, goodAt 33 (152+i.val) = true := by decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 7000 in
 private lemma group33_20 : ∀ i : Fin 8, goodAt 33 (160+i.val) = true := by decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 7000 in
 private lemma group33_21 : ∀ i : Fin 8, goodAt 33 (168+i.val) = true := by decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 7000 in
 private lemma group33_22 : ∀ i : Fin 8, goodAt 33 (176+i.val) = true := by decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 7000 in
 private lemma group33_23 : ∀ i : Fin 8, goodAt 33 (184+i.val) = true := by decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 7000 in
 private lemma group33_24 : ∀ i : Fin 8, goodAt 33 (192+i.val) = true := by decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 7000 in
 private lemma group33_25 : ∀ i : Fin 8, goodAt 33 (200+i.val) = true := by decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 7000 in
 private lemma group33_26 : ∀ i : Fin 8, goodAt 33 (208+i.val) = true := by decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 7000 in
 private lemma group33_27 : ∀ i : Fin 8, goodAt 33 (216+i.val) = true := by decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 7000 in
 private lemma group33_28 : ∀ i : Fin 8, goodAt 33 (224+i.val) = true := by decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 7000 in
 private lemma group33_29 : ∀ i : Fin 8, goodAt 33 (232+i.val) = true := by decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 7000 in
 private lemma group33_30 : ∀ i : Fin 8, goodAt 33 (240+i.val) = true := by decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 7000 in
 private lemma group33_31 : ∀ i : Fin 8, goodAt 33 (248+i.val) = true := by decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 7000 in
 private lemma group33_32 : ∀ i : Fin 8, goodAt 33 (256+i.val) = true := by decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 7000 in
 private lemma group33_33 : ∀ i : Fin 8, goodAt 33 (264+i.val) = true := by decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 7000 in
 private lemma group33_34 : ∀ i : Fin 8, goodAt 33 (272+i.val) = true := by decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 7000 in
 private lemma group33_35 : ∀ i : Fin 8, goodAt 33 (280+i.val) = true := by decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 7000 in
 private lemma group33_36 : ∀ i : Fin 8, goodAt 33 (288+i.val) = true := by decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 7000 in
 private lemma group33_37 : ∀ i : Fin 8, goodAt 33 (296+i.val) = true := by decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 7000 in
 private lemma group33_38 : ∀ i : Fin 8, goodAt 33 (304+i.val) = true := by decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 7000 in
 private lemma group33_39 : ∀ i : Fin 8, goodAt 33 (312+i.val) = true := by decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 7000 in
 private lemma group33_40 : ∀ i : Fin 8, goodAt 33 (320+i.val) = true := by decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 7000 in
 private lemma group33_41 : ∀ i : Fin 8, goodAt 33 (328+i.val) = true := by decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 7000 in
 private lemma group33_42 : ∀ i : Fin 6, goodAt 33 (336+i.val) = true := by decide +kernel
 
-set_option maxHeartbeats 1500000 in
 private lemma level33 (b : ℕ) (hb : b < 342) : goodAt 33 b = true := by
   generalize h : b/8 = g
   have hg : g < 43 := by omega
@@ -287,95 +204,50 @@ private lemma level33 (b : ℕ) (hb : b < 342) : goodAt 33 b = true := by
   · exact useGroup (t := 33) (b := b) (g := 41) (len := 8) group33_41 h (by omega)
   · exact useGroup (t := 33) (b := b) (g := 42) (len := 6) group33_42 h (by omega)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 7000 in
 private lemma group34_0 : ∀ i : Fin 8, goodAt 34 (0+i.val) = true := by decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 7000 in
 private lemma group34_1 : ∀ i : Fin 8, goodAt 34 (8+i.val) = true := by decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 7000 in
 private lemma group34_2 : ∀ i : Fin 8, goodAt 34 (16+i.val) = true := by decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 7000 in
 private lemma group34_3 : ∀ i : Fin 8, goodAt 34 (24+i.val) = true := by decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 7000 in
 private lemma group34_4 : ∀ i : Fin 8, goodAt 34 (32+i.val) = true := by decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 7000 in
 private lemma group34_5 : ∀ i : Fin 8, goodAt 34 (40+i.val) = true := by decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 7000 in
 private lemma group34_6 : ∀ i : Fin 8, goodAt 34 (48+i.val) = true := by decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 7000 in
 private lemma group34_7 : ∀ i : Fin 8, goodAt 34 (56+i.val) = true := by decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 7000 in
 private lemma group34_8 : ∀ i : Fin 8, goodAt 34 (64+i.val) = true := by decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 7000 in
 private lemma group34_9 : ∀ i : Fin 8, goodAt 34 (72+i.val) = true := by decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 7000 in
 private lemma group34_10 : ∀ i : Fin 8, goodAt 34 (80+i.val) = true := by decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 7000 in
 private lemma group34_11 : ∀ i : Fin 8, goodAt 34 (88+i.val) = true := by decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 7000 in
 private lemma group34_12 : ∀ i : Fin 8, goodAt 34 (96+i.val) = true := by decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 7000 in
 private lemma group34_13 : ∀ i : Fin 8, goodAt 34 (104+i.val) = true := by decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 7000 in
 private lemma group34_14 : ∀ i : Fin 8, goodAt 34 (112+i.val) = true := by decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 7000 in
 private lemma group34_15 : ∀ i : Fin 8, goodAt 34 (120+i.val) = true := by decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 7000 in
 private lemma group34_16 : ∀ i : Fin 8, goodAt 34 (128+i.val) = true := by decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 7000 in
 private lemma group34_17 : ∀ i : Fin 8, goodAt 34 (136+i.val) = true := by decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 7000 in
 private lemma group34_18 : ∀ i : Fin 8, goodAt 34 (144+i.val) = true := by decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 7000 in
 private lemma group34_19 : ∀ i : Fin 8, goodAt 34 (152+i.val) = true := by decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 7000 in
 private lemma group34_20 : ∀ i : Fin 8, goodAt 34 (160+i.val) = true := by decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 7000 in
 private lemma group34_21 : ∀ i : Fin 3, goodAt 34 (168+i.val) = true := by decide +kernel
 
-set_option maxHeartbeats 1500000 in
 private lemma level34 (b : ℕ) (hb : b < 171) : goodAt 34 b = true := by
   generalize h : b/8 = g
   have hg : g < 22 := by omega
@@ -403,51 +275,28 @@ private lemma level34 (b : ℕ) (hb : b < 171) : goodAt 34 b = true := by
   · exact useGroup (t := 34) (b := b) (g := 20) (len := 8) group34_20 h (by omega)
   · exact useGroup (t := 34) (b := b) (g := 21) (len := 3) group34_21 h (by omega)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 7000 in
 private lemma group35_0 : ∀ i : Fin 8, goodAt 35 (0+i.val) = true := by decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 7000 in
 private lemma group35_1 : ∀ i : Fin 8, goodAt 35 (8+i.val) = true := by decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 7000 in
 private lemma group35_2 : ∀ i : Fin 8, goodAt 35 (16+i.val) = true := by decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 7000 in
 private lemma group35_3 : ∀ i : Fin 8, goodAt 35 (24+i.val) = true := by decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 7000 in
 private lemma group35_4 : ∀ i : Fin 8, goodAt 35 (32+i.val) = true := by decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 7000 in
 private lemma group35_5 : ∀ i : Fin 8, goodAt 35 (40+i.val) = true := by decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 7000 in
 private lemma group35_6 : ∀ i : Fin 8, goodAt 35 (48+i.val) = true := by decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 7000 in
 private lemma group35_7 : ∀ i : Fin 8, goodAt 35 (56+i.val) = true := by decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 7000 in
 private lemma group35_8 : ∀ i : Fin 8, goodAt 35 (64+i.val) = true := by decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 7000 in
 private lemma group35_9 : ∀ i : Fin 8, goodAt 35 (72+i.val) = true := by decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 7000 in
 private lemma group35_10 : ∀ i : Fin 6, goodAt 35 (80+i.val) = true := by decide +kernel
 
-set_option maxHeartbeats 1500000 in
 private lemma level35 (b : ℕ) (hb : b < 86) : goodAt 35 b = true := by
   generalize h : b/8 = g
   have hg : g < 11 := by omega
@@ -464,19 +313,12 @@ private lemma level35 (b : ℕ) (hb : b < 86) : goodAt 35 b = true := by
   · exact useGroup (t := 35) (b := b) (g := 9) (len := 8) group35_9 h (by omega)
   · exact useGroup (t := 35) (b := b) (g := 10) (len := 6) group35_10 h (by omega)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 7000 in
 private lemma group37_0 : ∀ i : Fin 8, goodAt 37 (0+i.val) = true := by decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 7000 in
 private lemma group37_1 : ∀ i : Fin 8, goodAt 37 (8+i.val) = true := by decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 7000 in
 private lemma group37_2 : ∀ i : Fin 6, goodAt 37 (16+i.val) = true := by decide +kernel
 
-set_option maxHeartbeats 1500000 in
 private lemma level37 (b : ℕ) (hb : b < 22) : goodAt 37 b = true := by
   generalize h : b/8 = g
   have hg : g < 3 := by omega
@@ -485,143 +327,104 @@ private lemma level37 (b : ℕ) (hb : b < 22) : goodAt 37 b = true := by
   · exact useGroup (t := 37) (b := b) (g := 1) (len := 8) group37_1 h (by omega)
   · exact useGroup (t := 37) (b := b) (g := 2) (len := 6) group37_2 h (by omega)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 7000 in
 private lemma group39_0 : ∀ i : Fin 6, goodAt 39 (0+i.val) = true := by decide +kernel
 
-set_option maxHeartbeats 1500000 in
 private lemma level39 (b : ℕ) (hb : b < 6) : goodAt 39 b = true := by
   generalize h : b/8 = g
   have hg : g < 1 := by omega
   interval_cases g
   · exact useGroup (t := 39) (b := b) (g := 0) (len := 6) group39_0 h (by omega)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 7000 in
 private lemma group40_0 : ∀ i : Fin 3, goodAt 40 (0+i.val) = true := by decide +kernel
 
-set_option maxHeartbeats 1500000 in
 private lemma level40 (b : ℕ) (hb : b < 3) : goodAt 40 b = true := by
   generalize h : b/8 = g
   have hg : g < 1 := by omega
   interval_cases g
   · exact useGroup (t := 40) (b := b) (g := 0) (len := 3) group40_0 h (by omega)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 7000 in
 private lemma group41_0 : ∀ i : Fin 2, goodAt 41 (0+i.val) = true := by decide +kernel
 
-set_option maxHeartbeats 1500000 in
 private lemma level41 (b : ℕ) (hb : b < 2) : goodAt 41 b = true := by
   generalize h : b/8 = g
   have hg : g < 1 := by omega
   interval_cases g
   · exact useGroup (t := 41) (b := b) (g := 0) (len := 2) group41_0 h (by omega)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 7000 in
 private lemma group42_0 : ∀ i : Fin 1, goodAt 42 (0+i.val) = true := by decide +kernel
 
-set_option maxHeartbeats 1500000 in
 private lemma level42 (b : ℕ) (hb : b < 1) : goodAt 42 b = true := by
   generalize h : b/8 = g
   have hg : g < 1 := by omega
   interval_cases g
   · exact useGroup (t := 42) (b := b) (g := 0) (len := 1) group42_0 h (by omega)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 7000 in
 private lemma group43_0 : ∀ i : Fin 1, goodAt 43 (0+i.val) = true := by decide +kernel
 
-set_option maxHeartbeats 1500000 in
 private lemma level43 (b : ℕ) (hb : b < 1) : goodAt 43 b = true := by
   generalize h : b/8 = g
   have hg : g < 1 := by omega
   interval_cases g
   · exact useGroup (t := 43) (b := b) (g := 0) (len := 1) group43_0 h (by omega)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 7000 in
 private lemma group44_0 : ∀ i : Fin 1, goodAt 44 (0+i.val) = true := by decide +kernel
 
-set_option maxHeartbeats 1500000 in
 private lemma level44 (b : ℕ) (hb : b < 1) : goodAt 44 b = true := by
   generalize h : b/8 = g
   have hg : g < 1 := by omega
   interval_cases g
   · exact useGroup (t := 44) (b := b) (g := 0) (len := 1) group44_0 h (by omega)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 7000 in
 private lemma group45_0 : ∀ i : Fin 1, goodAt 45 (0+i.val) = true := by decide +kernel
 
-set_option maxHeartbeats 1500000 in
 private lemma level45 (b : ℕ) (hb : b < 1) : goodAt 45 b = true := by
   generalize h : b/8 = g
   have hg : g < 1 := by omega
   interval_cases g
   · exact useGroup (t := 45) (b := b) (g := 0) (len := 1) group45_0 h (by omega)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 7000 in
 private lemma group46_0 : ∀ i : Fin 1, goodAt 46 (0+i.val) = true := by decide +kernel
 
-set_option maxHeartbeats 1500000 in
 private lemma level46 (b : ℕ) (hb : b < 1) : goodAt 46 b = true := by
   generalize h : b/8 = g
   have hg : g < 1 := by omega
   interval_cases g
   · exact useGroup (t := 46) (b := b) (g := 0) (len := 1) group46_0 h (by omega)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 7000 in
 private lemma group47_0 : ∀ i : Fin 1, goodAt 47 (0+i.val) = true := by decide +kernel
 
-set_option maxHeartbeats 1500000 in
 private lemma level47 (b : ℕ) (hb : b < 1) : goodAt 47 b = true := by
   generalize h : b/8 = g
   have hg : g < 1 := by omega
   interval_cases g
   · exact useGroup (t := 47) (b := b) (g := 0) (len := 1) group47_0 h (by omega)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 7000 in
 private lemma group48_0 : ∀ i : Fin 1, goodAt 48 (0+i.val) = true := by decide +kernel
 
-set_option maxHeartbeats 1500000 in
 private lemma level48 (b : ℕ) (hb : b < 1) : goodAt 48 b = true := by
   generalize h : b/8 = g
   have hg : g < 1 := by omega
   interval_cases g
   · exact useGroup (t := 48) (b := b) (g := 0) (len := 1) group48_0 h (by omega)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 7000 in
 private lemma group49_0 : ∀ i : Fin 1, goodAt 49 (0+i.val) = true := by decide +kernel
 
-set_option maxHeartbeats 1500000 in
 private lemma level49 (b : ℕ) (hb : b < 1) : goodAt 49 b = true := by
   generalize h : b/8 = g
   have hg : g < 1 := by omega
   interval_cases g
   · exact useGroup (t := 49) (b := b) (g := 0) (len := 1) group49_0 h (by omega)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 7000 in
 private lemma group50_0 : ∀ i : Fin 1, goodAt 50 (0+i.val) = true := by decide +kernel
 
-set_option maxHeartbeats 1500000 in
 private lemma level50 (b : ℕ) (hb : b < 1) : goodAt 50 b = true := by
   generalize h : b/8 = g
   have hg : g < 1 := by omega
   interval_cases g
   · exact useGroup (t := 50) (b := b) (g := 0) (len := 1) group50_0 h (by omega)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 7000 in
 private lemma group51_0 : ∀ i : Fin 1, goodAt 51 (0+i.val) = true := by decide +kernel
 
-set_option maxHeartbeats 1500000 in
 private lemma level51 (b : ℕ) (hb : b < 1) : goodAt 51 b = true := by
   generalize h : b/8 = g
   have hg : g < 1 := by omega
@@ -793,7 +596,6 @@ lemma large_fermat_prime {r t : ℕ} (hr : r.Prime) (hmod : r % 3 = 2)
   large_of_order_bound (r := r) (t := t) hr hmod hdvd h33 h36 h38
     (two_pow_succ_dvd_pred (r := r) (t := t) hr hdvd)
 
--- Lucas certificates for two exceptional levels from @stubbi, PR #43324.
 private lemma prime_of_lucas_list (n g : ℕ) (f : List (ℕ × ℕ))
     (hf : n-1 = (f.map fun x => x.1 ^ x.2).prod)
     (hunit : (g : ZMod n)^(n-1) = 1)
@@ -987,15 +789,11 @@ lemma erase_seed {m r : ℕ} {P : Finset ℕ} (hP : ∀ p ∈ P, p.Prime ∧ p �
       mul_le_mul_of_nonneg_right hcor' hs.le
     _ = _ := (mul_assoc _ _ _).symm
 
-
 end OMA.FiveHighFrontier
 
 /- The prime-support search with 5503 present and 367 absent.
 
-The frontier soundness argument is from @aroth01 (PR #42246), using the arithmetic
-and Graham path bounds of @adammcarter. This branch uses a new finite certificate.
 The verifier uses early modular reduction and tests the lower bound at the next
-live candidate as in @stubbi's optimization. Every certificate is kernel checked.
 -/
 
 namespace OMA.HighWith5503.Support
@@ -1096,13 +894,6 @@ theorem incl {P : Finset ℕ} {X Y : List ℕ} {N y : ℕ} (h : St P X Y N) (hy 
   · exact hy
   · exact hXP x hx
 
-theorem excl {P : Finset ℕ} {X Y : List ℕ} {N y : ℕ} (h : St P X Y N) (hy : y ∉ P) : St P X (y :: Y) N := by
-  obtain ⟨hXP, hXn, hY, hcl⟩ := h
-  refine ⟨hXP, hXn, fun x hx => ?_, hcl⟩
-  rcases List.mem_cons.mp hx with rfl | hx
-  · exact hy
-  · exact hY x hx
-
 -- Section 3. Elementary lemmas.
 
 theorem mem_subProdsLe (N : ℕ) : ∀ (l : List ℕ), (∀ c ∈ l, c.Prime) → ∀ d : ℕ, d ∣ l.prod → d ≤ N →
@@ -1180,7 +971,6 @@ theorem not_compOriginal {p : ℕ} (hp : p.Prime) (hp2 : p ≠ 2) : compOriginal
       by_contra hb
       rw [Bool.not_eq_false, Nat.blt_eq] at hb
       exact hlt hb
-
 
 inductive Rejections where
   | nil
@@ -1683,7 +1473,6 @@ def rejected446164351 : Rejections := Rejections.node 446164351 223 (rejected197
 
 def compCache := rejected446164351
 
-set_option maxHeartbeats 0 in
 lemma compCache_valid : compCache.valid = true := by decide +kernel
 
 def comp (v : ℕ) : Bool :=
@@ -1768,17 +1557,6 @@ theorem memB_iff (v : ℕ) : ∀ l : List ℕ, memB v l = true ↔ v ∈ l
       · exact Or.inl (h ▸ Nat.beq_refl v)
       · exact Or.inr h
 
-theorem dead_cons {X Y : List ℕ} {y v : ℕ} (h : dead X (y :: Y) v = false) : dead X Y v = false ∧ v ≠ y := by
-  unfold dead at h ⊢
-  rw [Bool.or_eq_false_iff, Bool.or_eq_false_iff, Bool.or_eq_false_iff] at h ⊢
-  have h2 : ¬ v ∈ y :: Y := fun hm => by
-    rw [(memB_iff v (y :: Y)).mpr hm] at h
-    exact absurd h.2 (by simp)
-  refine ⟨⟨h.1, ?_⟩, fun hvy => h2 (hvy ▸ List.mem_cons_self)⟩
-  by_contra hc
-  rw [Bool.not_eq_false, memB_iff] at hc
-  exact h2 (List.mem_cons_of_mem _ hc)
-
 theorem firstLive_some (X Y : List ℕ) : ∀ (f : ℕ) (l : List ℕ) (y : ℕ) (r : List ℕ),
     firstLive X Y f l = some (y, r) →
     y ∈ l ∧ dead X Y y = false ∧ (∀ v ∈ l, dead X Y v = false → y ≤ v) ∧
@@ -1858,9 +1636,6 @@ theorem opens_cons (y : ℕ) (X : List ℕ) : opens (y :: X) = opensCons y X (op
 
 theorem succProd_eq {X : List ℕ} (hn : X.Nodup) : ∏ x ∈ X.toFinset, (x + 1) = succProd X :=
   List.prod_toFinset _ hn
-
-theorem prod_eq {X : List ℕ} (hn : X.Nodup) : ∏ x ∈ X.toFinset, x = X.prod := by
-  rw [List.prod_toFinset _ hn, List.map_id']
 
 /-- The ledger: a set `T` of simple primes outside `X` contributes its `q + 1` next to those of `X`. -/
 theorem prod_mul_dvd {P : Finset ℕ} {X : List ℕ} (hXP : ∀ x ∈ X, x ∈ P) (hn : X.Nodup)
@@ -2343,7 +2118,6 @@ theorem chunk_sound {m : ℕ} {P : Finset ℕ} (C : Ctx P m) (holes : List (List
 def x0 : List ℕ := [127, 103, 67, 19, 17, 13, 7, 5, 11, 31, 43, 61, 5503]
 def y0 : List ℕ := [3, 367]
 
-set_option maxHeartbeats 0 in
 theorem c0 : search []
     34 x0 y0 128 (opens x0) (succProd x0) x0.prod (cands x0 128) = true := by
   decide +kernel
@@ -2351,11 +2125,9 @@ theorem c0 : search []
 theorem d0 {m : ℕ} {P : Finset ℕ} (C : Ctx P m) : St P x0 y0 128 → False :=
   chunk_sound C _ (fun _ _ _ hmem => absurd hmem List.not_mem_nil) _ _ _ _ (by norm_num) c0
 
-
 def x1 : List ℕ := [19, 17, 13, 7, 5, 11, 31, 43, 61, 5503]
 def y1 : List ℕ := [3, 367]
 
-set_option maxHeartbeats 0 in
 theorem c1 : search [(x0, y0, 128)]
     36 x1 y1 38 (opens x1) (succProd x1) x1.prod (cands x1 38) = true := by
   decide +kernel
@@ -2366,11 +2138,9 @@ theorem d1 {m : ℕ} {P : Finset ℕ} (C : Ctx P m) : St P x1 y1 38 → False :=
     rcases hmem with ⟨rfl, rfl, rfl⟩
     · exact d0 C) _ _ _ _ (by norm_num) c1
 
-
 def x2 : List ℕ := [131071, 94207, 9397, 8191, 383, 127, 103, 37, 23, 19, 13, 7, 5, 11, 31, 43, 61, 5503]
 def y2 : List ℕ := [3, 367]
 
-set_option maxHeartbeats 0 in
 theorem c2 : search []
     32 x2 y2 210944 (opens x2) (succProd x2) x2.prod (cands x2 210944) = true := by
   decide +kernel
@@ -2378,11 +2148,9 @@ theorem c2 : search []
 theorem d2 {m : ℕ} {P : Finset ℕ} (C : Ctx P m) : St P x2 y2 210944 → False :=
   chunk_sound C _ (fun _ _ _ hmem => absurd hmem List.not_mem_nil) _ _ _ _ (by norm_num) c2
 
-
 def x3 : List ℕ := [9397, 8191, 383, 127, 103, 37, 23, 19, 13, 7, 5, 11, 31, 43, 61, 5503]
 def y3 : List ℕ := [3, 367]
 
-set_option maxHeartbeats 0 in
 theorem c3 : search []
     30 x3 y3 94208 (opens x3) (succProd x3) x3.prod (cands x3 94208) = true := by
   decide +kernel
@@ -2390,11 +2158,9 @@ theorem c3 : search []
 theorem d3 {m : ℕ} {P : Finset ℕ} (C : Ctx P m) : St P x3 y3 94208 → False :=
   chunk_sound C _ (fun _ _ _ hmem => absurd hmem List.not_mem_nil) _ _ _ _ (by norm_num) c3
 
-
 def x4 : List ℕ := [2405791, 524287, 524221, 262111, 131071, 75181, 37591, 13183, 8191, 383, 127, 103, 37, 23, 19, 13, 7, 5, 11, 31, 43, 61, 5503]
 def y4 : List ℕ := [3, 367]
 
-set_option maxHeartbeats 0 in
 theorem c4 : search []
     35 x4 y4 2405792 (opens x4) (succProd x4) x4.prod (cands x4 2405792) = true := by
   decide +kernel
@@ -2402,11 +2168,9 @@ theorem c4 : search []
 theorem d4 {m : ℕ} {P : Finset ℕ} (C : Ctx P m) : St P x4 y4 2405792 → False :=
   chunk_sound C _ (fun _ _ _ hmem => absurd hmem List.not_mem_nil) _ _ _ _ (by norm_num) c4
 
-
 def x5 : List ℕ := [262111, 131071, 75181, 37591, 13183, 8191, 383, 127, 103, 37, 23, 19, 13, 7, 5, 11, 31, 43, 61, 5503]
 def y5 : List ℕ := [3, 367]
 
-set_option maxHeartbeats 0 in
 theorem c5 : search [(x4, y4, 2405792)]
     27 x5 y5 262112 (opens x5) (succProd x5) x5.prod (cands x5 262112) = true := by
   decide +kernel
@@ -2417,11 +2181,9 @@ theorem d5 {m : ℕ} {P : Finset ℕ} (C : Ctx P m) : St P x5 y5 262112 → Fals
     rcases hmem with ⟨rfl, rfl, rfl⟩
     · exact d4 C) _ _ _ _ (by norm_num) c5
 
-
 def x6 : List ℕ := [75181, 37591, 13183, 8191, 383, 127, 103, 37, 23, 19, 13, 7, 5, 11, 31, 43, 61, 5503]
 def y6 : List ℕ := [3, 367]
 
-set_option maxHeartbeats 0 in
 theorem c6 : search [(x5, y5, 262112)]
     28 x6 y6 75182 (opens x6) (succProd x6) x6.prod (cands x6 75182) = true := by
   decide +kernel
@@ -2432,11 +2194,9 @@ theorem d6 {m : ℕ} {P : Finset ℕ} (C : Ctx P m) : St P x6 y6 75182 → False
     rcases hmem with ⟨rfl, rfl, rfl⟩
     · exact d5 C) _ _ _ _ (by norm_num) c6
 
-
 def x7 : List ℕ := [1048573, 524287, 407221, 131071, 52321, 26161, 16381, 8191, 383, 127, 103, 37, 23, 19, 13, 7, 5, 11, 31, 43, 61, 5503]
 def y7 : List ℕ := [3, 367]
 
-set_option maxHeartbeats 0 in
 theorem c7 : search []
     37 x7 y7 1048574 (opens x7) (succProd x7) x7.prod (cands x7 1048574) = true := by
   decide +kernel
@@ -2444,11 +2204,9 @@ theorem c7 : search []
 theorem d7 {m : ℕ} {P : Finset ℕ} (C : Ctx P m) : St P x7 y7 1048574 → False :=
   chunk_sound C _ (fun _ _ _ hmem => absurd hmem List.not_mem_nil) _ _ _ _ (by norm_num) c7
 
-
 def x8 : List ℕ := [131071, 52321, 26161, 16381, 8191, 383, 127, 103, 37, 23, 19, 13, 7, 5, 11, 31, 43, 61, 5503]
 def y8 : List ℕ := [3, 367]
 
-set_option maxHeartbeats 0 in
 theorem c8 : search [(x7, y7, 1048574)]
     26 x8 y8 281888 (opens x8) (succProd x8) x8.prod (cands x8 281888) = true := by
   decide +kernel
@@ -2459,11 +2217,9 @@ theorem d8 {m : ℕ} {P : Finset ℕ} (C : Ctx P m) : St P x8 y8 281888 → Fals
     rcases hmem with ⟨rfl, rfl, rfl⟩
     · exact d7 C) _ _ _ _ (by norm_num) c8
 
-
 def x9 : List ℕ := [52321, 26161, 16381, 8191, 383, 127, 103, 37, 23, 19, 13, 7, 5, 11, 31, 43, 61, 5503]
 def y9 : List ℕ := [3, 367]
 
-set_option maxHeartbeats 0 in
 theorem c9 : search [(x8, y8, 281888)]
     35 x9 y9 94208 (opens x9) (succProd x9) x9.prod (cands x9 94208) = true := by
   decide +kernel
@@ -2474,11 +2230,9 @@ theorem d9 {m : ℕ} {P : Finset ℕ} (C : Ctx P m) : St P x9 y9 94208 → False
     rcases hmem with ⟨rfl, rfl, rfl⟩
     · exact d8 C) _ _ _ _ (by norm_num) c9
 
-
 def x10 : List ℕ := [16381, 8191, 383, 127, 103, 37, 23, 19, 13, 7, 5, 11, 31, 43, 61, 5503]
 def y10 : List ℕ := [3, 367]
 
-set_option maxHeartbeats 0 in
 theorem c10 : search []
     34 x10 y10 26162 (opens x10) (succProd x10) x10.prod (cands x10 26162) = true := by
   decide +kernel
@@ -2486,11 +2240,9 @@ theorem c10 : search []
 theorem d10 {m : ℕ} {P : Finset ℕ} (C : Ctx P m) : St P x10 y10 26162 → False :=
   chunk_sound C _ (fun _ _ _ hmem => absurd hmem List.not_mem_nil) _ _ _ _ (by norm_num) c10
 
-
 def x11 : List ℕ := [8191, 383, 127, 103, 37, 23, 19, 13, 7, 5, 11, 31, 43, 61, 5503]
 def y11 : List ℕ := [3, 367]
 
-set_option maxHeartbeats 0 in
 theorem c11 : search [(x9, y9, 94208), (x10, y10, 26162)]
     38 x11 y11 13184 (opens x11) (succProd x11) x11.prod (cands x11 13184) = true := by
   decide +kernel
@@ -2502,11 +2254,9 @@ theorem d11 {m : ℕ} {P : Finset ℕ} (C : Ctx P m) : St P x11 y11 13184 → Fa
     · exact d9 C
     · exact d10 C) _ _ _ _ (by norm_num) c11
 
-
 def x12 : List ℕ := [8191, 383, 127, 103, 37, 23, 19, 13, 7, 5, 11, 31, 43, 61, 5503]
 def y12 : List ℕ := [3, 367]
 
-set_option maxHeartbeats 0 in
 theorem c12 : search [(x2, y2, 210944), (x3, y3, 94208), (x6, y6, 75182), (x11, y11, 13184)]
     32 x12 y12 8192 (opens x12) (succProd x12) x12.prod (cands x12 8192) = true := by
   decide +kernel
@@ -2520,11 +2270,9 @@ theorem d12 {m : ℕ} {P : Finset ℕ} (C : Ctx P m) : St P x12 y12 8192 → Fal
     · exact d6 C
     · exact d11 C) _ _ _ _ (by norm_num) c12
 
-
 def x13 : List ℕ := [127, 103, 37, 23, 19, 13, 7, 5, 11, 31, 43, 61, 5503]
 def y13 : List ℕ := [3, 367]
 
-set_option maxHeartbeats 0 in
 theorem c13 : search []
     39 x13 y13 618 (opens x13) (succProd x13) x13.prod (cands x13 618) = true := by
   decide +kernel
@@ -2532,11 +2280,9 @@ theorem c13 : search []
 theorem d13 {m : ℕ} {P : Finset ℕ} (C : Ctx P m) : St P x13 y13 618 → False :=
   chunk_sound C _ (fun _ _ _ hmem => absurd hmem List.not_mem_nil) _ _ _ _ (by norm_num) c13
 
-
 def x14 : List ℕ := [383, 127, 103, 37, 23, 19, 13, 7, 5, 11, 31, 43, 61, 5503]
 def y14 : List ℕ := [3, 367]
 
-set_option maxHeartbeats 0 in
 theorem c14 : search [(x12, y12, 8192)]
     42 x14 y14 384 (opens x14) (succProd x14) x14.prod (cands x14 384) = true := by
   decide +kernel
@@ -2547,11 +2293,9 @@ theorem d14 {m : ℕ} {P : Finset ℕ} (C : Ctx P m) : St P x14 y14 384 → Fals
     rcases hmem with ⟨rfl, rfl, rfl⟩
     · exact d12 C) _ _ _ _ (by norm_num) c14
 
-
 def x15 : List ℕ := [131071, 26161, 8191, 6007, 4831, 751, 151, 127, 103, 47, 23, 19, 13, 7, 5, 11, 31, 43, 61, 5503]
 def y15 : List ℕ := [3, 367]
 
-set_option maxHeartbeats 0 in
 theorem c15 : search []
     33 x15 y15 131072 (opens x15) (succProd x15) x15.prod (cands x15 131072) = true := by
   decide +kernel
@@ -2559,11 +2303,9 @@ theorem c15 : search []
 theorem d15 {m : ℕ} {P : Finset ℕ} (C : Ctx P m) : St P x15 y15 131072 → False :=
   chunk_sound C _ (fun _ _ _ hmem => absurd hmem List.not_mem_nil) _ _ _ _ (by norm_num) c15
 
-
 def x16 : List ℕ := [6007, 4831, 751, 151, 127, 103, 47, 23, 19, 13, 7, 5, 11, 31, 43, 61, 5503]
 def y16 : List ℕ := [3, 367]
 
-set_option maxHeartbeats 0 in
 theorem c16 : search [(x15, y15, 131072)]
     34 x16 y16 6008 (opens x16) (succProd x16) x16.prod (cands x16 6008) = true := by
   decide +kernel
@@ -2574,11 +2316,9 @@ theorem d16 {m : ℕ} {P : Finset ℕ} (C : Ctx P m) : St P x16 y16 6008 → Fal
     rcases hmem with ⟨rfl, rfl, rfl⟩
     · exact d15 C) _ _ _ _ (by norm_num) c16
 
-
 def x17 : List ℕ := [127, 103, 47, 23, 19, 13, 7, 5, 11, 31, 43, 61, 5503]
 def y17 : List ℕ := [3, 367]
 
-set_option maxHeartbeats 0 in
 theorem c17 : search [(x16, y16, 6008)]
     32 x17 y17 128 (opens x17) (succProd x17) x17.prod (cands x17 128) = true := by
   decide +kernel
@@ -2589,11 +2329,9 @@ theorem d17 {m : ℕ} {P : Finset ℕ} (C : Ctx P m) : St P x17 y17 128 → Fals
     rcases hmem with ⟨rfl, rfl, rfl⟩
     · exact d16 C) _ _ _ _ (by norm_num) c17
 
-
 def x18 : List ℕ := [23, 19, 13, 7, 5, 11, 31, 43, 61, 5503]
 def y18 : List ℕ := [3, 367]
 
-set_option maxHeartbeats 0 in
 theorem c18 : search [(x13, y13, 618), (x14, y14, 384), (x17, y17, 128)]
     37 x18 y18 24 (opens x18) (succProd x18) x18.prod (cands x18 24) = true := by
   decide +kernel
@@ -2606,11 +2344,9 @@ theorem d18 {m : ℕ} {P : Finset ℕ} (C : Ctx P m) : St P x18 y18 24 → False
     · exact d14 C
     · exact d17 C) _ _ _ _ (by norm_num) c18
 
-
 def x19 : List ℕ := [17, 13, 7, 5, 11, 31, 43, 61, 5503]
 def y19 : List ℕ := [3, 367]
 
-set_option maxHeartbeats 0 in
 theorem c19 : search [(x1, y1, 38)]
     38 x19 y19 18 (opens x19) (succProd x19) x19.prod (cands x19 18) = true := by
   decide +kernel
@@ -2621,11 +2357,9 @@ theorem d19 {m : ℕ} {P : Finset ℕ} (C : Ctx P m) : St P x19 y19 18 → False
     rcases hmem with ⟨rfl, rfl, rfl⟩
     · exact d1 C) _ _ _ _ (by norm_num) c19
 
-
 def x20 : List ℕ := [11, 31, 43, 61, 5503]
 def y20 : List ℕ := [3, 367]
 
-set_option maxHeartbeats 0 in
 theorem c20 : search [(x18, y18, 24), (x19, y19, 18)]
     28 x20 y20 3 (opens x20) (succProd x20) x20.prod (cands x20 3) = true := by
   decide +kernel
@@ -2636,7 +2370,6 @@ theorem d20 {m : ℕ} {P : Finset ℕ} (C : Ctx P m) : St P x20 y20 3 → False 
     rcases hmem with ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩
     · exact d18 C
     · exact d19 C) _ _ _ _ (by norm_num) c20
-
 
 theorem support_impossible {m : ℕ} {P : Finset ℕ} (C : Ctx P m)
     (hX : ∀ p ∈ x20, p ∈ P) (hY : ∀ p ∈ y20, p ∉ P) : False := by
@@ -2653,7 +2386,6 @@ open OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1
   (kernel_balance_one two_dvd_of_isUnitaryPerfect)
 open OMA.HighWith5503.Support
 
-set_option maxRecDepth 4096 in
 theorem p5_ancestor_main :
     OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1_H1_R1_H1_R1_H1_R1_H3_R1_H3_R2.H3 := by
   classical
@@ -2747,7 +2479,6 @@ theorem p5_core : ∃ A : ℕ, ∀ n R : ℕ, (Erdos1052.IsUnitaryPerfect n ∧
   omega
 
 theorem p5_f5 : (5+1).factorization 3 ≤ 1 := p5_fact_le _ _ (by norm_num) (by decide)
-theorem p5_f17 : (17+1).factorization 3 ≤ 2 := p5_fact_le _ _ (by norm_num) (by decide)
 theorem p5_f23 : (23+1).factorization 3 ≤ 1 := p5_fact_le _ _ (by norm_num) (by decide)
 
 theorem OMA.solution : OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1_H1_R1_H1_R1_H1_R1_H3_R1_H3_R2_H3_R1.H2 := by

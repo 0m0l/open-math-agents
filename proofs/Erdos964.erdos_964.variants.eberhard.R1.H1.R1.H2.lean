@@ -3,7 +3,6 @@ import Mathlib
 
 /-! Credit: @marcusbuffett. The Chinese remainder theorem modulo the squares of the prescribed factors gives admissible normalized forms. -/
 
-namespace Normal964
 open Finset
 
 private lemma linear_residue (a m t u : ℕ) (hm : 0 < m) (ha : a.Coprime m) :
@@ -28,15 +27,7 @@ private lemma difference {p a b x : ℕ} (hp : p.Prime)
   apply mul_right_cancel₀ hn
   linear_combination h1 - h2
 
-theorem normalize :
-  ∀ A r : Fin 3 → ℕ, ((∀ i, 0 < A i ∧ 0 < r i ∧ (r i).Coprime (A i)) ∧ StrictMono A ∧
-     (∀ i j, i ≠ j → (r i).Coprime (r j) ∧
-       (r i).Coprime (if A i > A j then A i - A j else A j - A i))) →
-    ∃ M x : ℕ, ∃ a b : Fin 3 → ℕ, 0 < M ∧
-      (∀ i, 0 < a i ∧ 0 < b i) ∧
-      (∀ i j, i ≠ j → a i * b j ≠ a j * b i) ∧
-      (∀ p : ℕ, p.Prime → ∃ z : ℕ, ∀ i, ¬p ∣ a i*z+b i) ∧
-      ∀ i z, A i*(M*z+x)+1 = r i*(a i*z+b i) := by
+theorem OMA.solution : OMA.R_Erdos964_erdos_964_variants_eberhard_R1_H1_R1.H2 := by
   classical
   intro A r h
   choose residues hr using fun i => linear_residue (A i) (r i^2) 1 (r i)
@@ -108,7 +99,3 @@ theorem normalize :
       have one : A i*(M*z+x)+1 ≡ 1 [MOD p] := by
         simpa using (hz.mul_left (A i)).add_right 1
       exact hp.not_dvd_one ((one.dvd_iff dvd_rfl).mp d)
-
-end Normal964
-
-theorem OMA.solution : OMA.R_Erdos964_erdos_964_variants_eberhard_R1_H1_R1.H2 := Normal964.normalize

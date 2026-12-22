@@ -1,5 +1,16 @@
 import OMAReductions.R_oeis_a263979_R1_H2_R1_H2_R1_H2_R1
 import Mathlib
+open Complex renaming exp → 𝒝,I → 𝒡,ofReal_ne_zero → 𝒢,norm_cpow_eq_rpow_re_of_pos → 𝒣,log → 𝒦,cpow_def_of_ne_zero → 𝒪,cos → 𝒬,ofReal_natCast → 𝒭,norm_real → 𝒰,continuous_re → 𝒲,sin → 𝒴,ofReal_one → 𝒷,ofReal_inv → 𝒸,continuous_ofReal → 𝒹,neg_re → 𝒽,cpow_neg → 𝒾,ofReal_pow → 𝒿,ofReal_neg → 𝓀,sub_re → 𝓄,mul_re → 𝓅,exp_add → 𝓋,I_sq → 𝓌,ext → 𝓏,real_smul → 𝓐,ofReal_re → 𝓑,norm_exp → 𝓒,cpow_sub → 𝓓,cpow_one → 𝓔,coe_smul → 𝓖,re → 𝓗,cpow_natCast → 𝓙,re_le_norm → 𝓠,ofReal_sub → 𝓡,ofReal_mul → 𝓢,ofReal_log → 𝓣,ofReal_exp → 𝓥,norm_natCast_cpow_of_pos → 𝓨,exp_zero → 𝓫,cpow_add → 𝓬,inv_cpow_ofReal_nonneg → 𝓭,one_re → 𝓹,mul_im → 𝓺,inv_I → 𝓽,Gamma → 𝓾,cpow_ne_zero_iff → 𝓿,norm_of_nonneg → 𝔃,ofReal_zero → 𝔌,ofReal_cpow → 𝔍,natCast_log → 𝔎,exp_nat_mul → 𝔏,ofReal_div → 𝔓,ofReal_add → 𝔔,normSq_pos → 𝔕,natCast_re → 𝔖,hasSum_cos → 𝔗,norm_two → 𝔛,mul_conj → 𝔜,one_im → 𝔤,inv_re → 𝔥,add_re → 𝔦,im → 𝔬,zero_re → 𝔱,sub_im → 𝔲,sq_norm → 𝔳,one_cpow → 𝔴,ofReal_intCast → 𝔵,ofReal_im → 𝔶,norm_mul_exp_arg_mul_I → 𝔷,norm_le_abs_re_add_abs_im → 𝔸,norm_I → 𝔹,neg_im → 𝔺,natCast_mul_natCast_cpow → 𝔾,natCast_cpow_natCast_mul → 𝔿,mul_cpow_ofReal_nonneg → 𝕀,logDeriv_tendsto → 𝕁,hasSum_sin → 𝕂,hasSum_ofReal → 𝕃,exp_re → 𝕄,div_cpow_ofReal_nonneg → 𝕅,differentiableOn_tsum_of_summable_norm → 𝕆,cpow_zero → 𝕇,cpow_neg_one → 𝕈,cpow_nat_mul → 𝕉,cpow_mul_nat → 𝕊,conj_re → 𝕌,abs_im_le_norm → 𝕍
+open Filter.Eventually renaming of_forall → 𝒳
+open Finset renaming sum_congr → 𝔣,tsum_subtype' → 𝕒,sum_range_succ → 𝕓,sum_div → 𝕔,sum_coe_sort → 𝕕,sum_bij' → 𝕖,prod_inv_distrib → 𝕗,prod_insert → 𝕘,notMem_empty → 𝕙,induction → 𝕚
+open Finset.HasAntidiagonal renaming antidiagonal → 𝒻,sigmaAntidiagonalEquivProd → 𝓃,mem_antidiagonal → 𝔙
+open Function renaming Injective → 𝓛,comp_def → 𝓧,uncurry → 𝓪,comp_apply → 𝔆,Bijective → 𝔰
+open Int renaming natAbs_mul → 𝓊,natAbs_pos → 𝔁
+open Nat renaming factorial_succ → 𝒤,Primes → 𝒨,factorial_ne_zero → 𝒱,mul_self_le_mul_self → 𝓂,cast_ofNat → 𝓉,cast_nonneg → 𝓎,reduceMul → 𝓩,card → 𝓰,le_floor → 𝓱,cast_one → 𝓲,cast_mul → 𝓳,factorial_pos → 𝓴,cast_ne_zero → 𝓸,zero_lt_one → 𝓼,prime_dvd_prime_iff_eq → 𝔂,even_iff → 𝔐,cast_add → 𝔑,add_one_sub_one → 𝔢,cast_pow → 𝔮
+open Nat.Prime renaming not_prime_pow → 𝓻,sq_add_sq → 𝔯
+open Real renaming sqrt → 𝒜,exp → 𝒞,log → 𝒠,exp_pos → 𝒥,norm_eq_abs → 𝒧,cosh → 𝒩,sinh → 𝒯,summable_pow_div_factorial → 𝒺,pi_ne_zero → 𝒼,log_pos → 𝓇,rpow_le_rpow_of_exponent_le → 𝓈,exp_le_exp → 𝓍,exp_add → 𝓘,pi_pos → 𝓚,norm_of_nonneg → 𝓦,log_exp → 𝓮,sqrt_eq_rpow → 𝓯,rpow_nonneg → 𝓵,rpow_le_one → 𝓶,hasSum_cosh → 𝓷,rpow_one → 𝔄,rpow_neg → 𝔅,sq_sqrt → 𝔇,log_mul → 𝔈,le_sqrt → 𝔉,exp_log → 𝔊,cosh_eq → 𝔋,le_sqrt_of_sq_le → 𝔒,cos → 𝔘,hasDerivAt_exp → 𝔚,log_two_lt_d9 → 𝔞,log_two_gt_d9 → 𝔟,exp_injective → 𝔡,sqrt_nonneg → 𝔨,log_sqrt → 𝔫,log_div → 𝔭,sum_le_exp_of_nonneg → 𝕛,sqrt_pos → 𝕜,sqrt_mul → 𝕝,sqrt_le_sqrt → 𝕞,sinh_eq → 𝕟,rpow_two → 𝕠,rpow_sub → 𝕡,rpow_neg_one → 𝕢,rpow_natCast_mul → 𝕣,rpow_natCast → 𝕤,rpow_mul → 𝕥,rpow_lt_one_of_one_lt_of_neg → 𝕦,rpow_le_rpow_of_nonpos → 𝕧,pi_nonneg → 𝕨,pi_gt_three → 𝕩,one_le_exp → 𝕪,log_pow → 𝕫,log_lt_log → 𝕬,image_exp_Ioi → 𝕭,image_exp_Ioc → 𝕮,hasSum_sinh → 𝕯,exp_lt_exp → 𝕰,cos_zero → 𝕱,continuousAt_log → 𝕲,continuousAt_const_rpow → 𝕳,Gamma_eq_integral → 𝕴,GammaIntegral_convergent → 𝕵,Gamma → 𝕶
+open Set renaming indicator_of_notMem → 𝒵,indicator → 𝓁,indicator_of_mem → 𝓜,uIoc_of_le → 𝔀,indicator_apply → 𝔝,mem_ofPred_eq → 𝔧,uIoc → 𝔪
+
 
 /- Selected portions of PrimeNumberTheoremAnd, commit 3853b4ba456ebf0d441e46c68df49231b5ec0d8a.
                                  Apache License
@@ -228,7 +239,7 @@ theorem gaussian_prime_of_prime_norm (z : GaussianInt) (hp : z.norm.natAbs.Prime
   constructor
   · exact fun h => hp.ne_one (Zsqrtd.norm_eq_one_iff.mpr h)
   · intro a b hab
-    rw [hab,Zsqrtd.norm_mul,Int.natAbs_mul] at hp
+    rw [hab,Zsqrtd.norm_mul,𝓊] at hp
     rcases Nat.prime_mul_iff.mp hp with h | h
     · exact Or.inr (Zsqrtd.norm_eq_one_iff.mp h.2)
     · exact Or.inl (Zsqrtd.norm_eq_one_iff.mp h.2)
@@ -240,11 +251,11 @@ section
 namespace A263979Uniform
 theorem coordinates_below_floor {a b : ℕ} {Y : ℝ}
     (h : ((a^2+b^2 : ℕ) : ℝ) < 2*Y) :
-    a ≤ ⌊Real.sqrt (2*Y)⌋₊ ∧ b ≤ ⌊Real.sqrt (2*Y)⌋₊ := by
+    a ≤ ⌊𝒜 (2*Y)⌋₊ ∧ b ≤ ⌊𝒜 (2*Y)⌋₊ := by
   push_cast at h
   constructor
-  · exact Nat.le_floor (Real.le_sqrt_of_sq_le (by linarith [sq_nonneg (b:ℝ)]))
-  · exact Nat.le_floor (Real.le_sqrt_of_sq_le (by linarith [sq_nonneg (a:ℝ)]))
+  · exact 𝓱 (𝔒 (by linarith [sq_nonneg (b:ℝ)]))
+  · exact 𝓱 (𝔒 (by linarith [sq_nonneg (a:ℝ)]))
 end A263979Uniform
 end
 
@@ -256,26 +267,26 @@ noncomputable section
 def splitPrimes (Y : ℝ) : Finset ℕ :=
   (Icc 1 ⌊2*Y⌋₊).filter (fun p => p.Prime ∧ p%4=1 ∧ Y < (p:ℝ) ∧ (p:ℝ) < 2*Y)
 def latticePairs (Y : ℝ) : Finset (ℕ × ℕ) :=
-  let cap := ⌊Real.sqrt (2*Y)⌋₊
+  let cap := ⌊𝒜 (2*Y)⌋₊
   ((Icc 1 cap) ×ˢ (Icc 1 cap)).filter
     (fun v => (vectorNorm v).Prime ∧ Y < (vectorNorm v : ℝ) ∧ (vectorNorm v : ℝ) < 2*Y)
 theorem positive_representation_in_annulus {Y : ℝ} {p : ℕ} (hp : p ∈ splitPrimes Y) :
     ∃ a b : ℕ, 0<a ∧ 0<b ∧ a^2+b^2=p ∧ (a,b) ∈ latticePairs Y ∧ (b,a) ∈ latticePairs Y := by
   obtain ⟨prime,hm,hl,hu⟩ := (mem_filter.mp hp).2
   let : Fact p.Prime := ⟨prime⟩
-  obtain ⟨a,b,hn⟩ := Nat.Prime.sq_add_sq (p:=p) (by omega)
+  obtain ⟨a,b,hn⟩ := 𝔯 (p:=p) (by omega)
   have ha : 0<a := by
     by_contra! h
     have hh : a=0 := by omega
     have eq : b^2=p := by simpa [hh] using hn
-    exact Nat.Prime.not_prime_pow (by decide : 2 ≤ 2) (eq ▸ prime)
+    exact 𝓻 (by decide : 2 ≤ 2) (eq ▸ prime)
   have hb : 0<b := by
     by_contra! h
     have hh : b=0 := by omega
     have eq : a^2=p := by simpa [hh] using hn
-    exact Nat.Prime.not_prime_pow (by decide : 2 ≤ 2) (eq ▸ prime)
+    exact 𝓻 (by decide : 2 ≤ 2) (eq ▸ prime)
   have cap := coordinates_below_floor (a:=a) (b:=b) (Y:=Y) (hn ▸ hu)
-  let I := Icc 1 ⌊Real.sqrt (2*Y)⌋₊
+  let I := Icc 1 ⌊𝒜 (2*Y)⌋₊
   have hbox : (a,b) ∈ I ×ˢ I :=
     mem_product.mpr ⟨mem_Icc.mpr ⟨ha,cap.1⟩,mem_Icc.mpr ⟨hb,cap.2⟩⟩
   have hbox' : (b,a) ∈ I ×ˢ I :=
@@ -316,17 +327,17 @@ open scoped ComplexConjugate
 noncomputable section
 def localTrace (j : ℕ) (θ : ℕ → ℝ) (p k : ℕ) : ℝ :=
   if p = 2 then (-1:ℝ)^(j*k)
-  else if p % 4 = 1 then 2*Real.cos ((4:ℝ)*j*k*θ p)
+  else if p % 4 = 1 then 2*𝔘 ((4:ℝ)*j*k*θ p)
   else if Even k then 2 else 0
 theorem split_parameter_trace (j k : ℕ) (θ : ℝ) :
-    let z := Complex.exp (((4*(j:ℝ)*θ:ℝ):ℂ)*Complex.I)
-    (z^k + (conj z)^k).re = 2*Real.cos (4*(j:ℝ)*k*θ) := by
+    let z := 𝒝 (((4*(j:ℝ)*θ:ℝ):ℂ)*𝒡)
+    (z^k + (conj z)^k).re = 2*𝔘 (4*(j:ℝ)*k*θ) := by
   dsimp only
-  rw [← map_pow,Complex.add_re,Complex.conj_re,← Complex.exp_nat_mul]
-  have eq : (k:ℂ)*(((4*(j:ℝ)*θ:ℝ):ℂ)*Complex.I) =
-      ((4*(j:ℝ)*k*θ:ℝ):ℂ)*Complex.I := by push_cast; ring
+  rw [← map_pow,𝔦,𝕌,← 𝔏]
+  have eq : (k:ℂ)*(((4*(j:ℝ)*θ:ℝ):ℂ)*𝒡) =
+      ((4*(j:ℝ)*k*θ:ℝ):ℂ)*𝒡 := by push_cast; ring
   rw [eq]
-  simp [Complex.exp_re,two_mul]
+  simp [𝕄,two_mul]
 def annularPowers (Y : ℝ) : Finset (ℕ×ℕ) :=
   ((Icc 2 ⌊2*Y⌋₊) ×ˢ (Icc 1 ⌊2*Y⌋₊)).filter fun e =>
     e.1.Prime ∧ Y < (e.1:ℝ)^e.2 ∧ (e.1:ℝ)^e.2 < 2*Y
@@ -341,7 +352,7 @@ theorem mem_annularPowers {Y : ℝ} {p k : ℕ} :
       simpa using (Nat.pow_le_pow_right hp.pos (show 1≤k from hk))
     have hkn : k ≤ p^k :=
       (Nat.lt_two_pow_self (n:=k)).le.trans (Nat.pow_le_pow_left hp.two_le k)
-    have lim : p^k ≤ ⌊2*Y⌋₊ := Nat.le_floor (by exact_mod_cast hu.le)
+    have lim : p^k ≤ ⌊2*Y⌋₊ := 𝓱 (by exact_mod_cast hu.le)
     exact mem_filter.mpr ⟨mem_product.mpr ⟨mem_Icc.mpr ⟨hp.two_le,hpn.trans lim⟩,
       mem_Icc.mpr ⟨hk,hkn.trans lim⟩⟩,hp,hl,hu⟩
 open A263979Uniform
@@ -373,9 +384,9 @@ theorem elementCharacter_unit (j : ℕ) (u : GaussianIntˣ) : elementCharacter j
   rw [GaussianInt.natAbs_norm_eq] at small
   have axis : (u:GaussianInt).re = 0 ∨ (u:GaussianInt).im = 0 := by
     by_contra! hn
-    have h₁ := Int.natAbs_pos.mpr hn.1
-    have h₂ := Int.natAbs_pos.mpr hn.2
-    nlinarith [Nat.mul_self_le_mul_self h₁,Nat.mul_self_le_mul_self h₂]
+    have h₁ := 𝔁.mpr hn.1
+    have h₂ := 𝔁.mpr hn.2
+    nlinarith [𝓂 h₁,𝓂 h₂]
   let z : ℂ := ((u:GaussianInt):ℂ)
   have hz : z ≠ 0 := by
     exact fun he => u.ne_zero (GaussianInt.toComplex_eq_zero.mp he)
@@ -383,10 +394,10 @@ theorem elementCharacter_unit (j : ℕ) (u : GaussianIntˣ) : elementCharacter j
     rcases axis with h | h
     · right
       have : z.re = 0 := by rw [← GaussianInt.intCast_re]; simp [h]
-      apply Complex.ext <;> simp [this]
+      apply 𝓏 <;> simp [this]
     · left
       have : z.im = 0 := by rw [← GaussianInt.intCast_im]; simp [h]
-      apply Complex.ext <;> simp [this]
+      apply 𝓏 <;> simp [this]
   change (if (u:GaussianInt)=0 then 0 else (z/conj z)^(2*j))=1
   rw [if_neg u.ne_zero]
   rcases hu with h | h
@@ -409,29 +420,29 @@ theorem elementCharacter_star (j : ℕ) (z : GaussianInt) :
   change (if star z=0 then 0 else _) = conj (if z=0 then 0 else _)
   simp [hs,hz,GaussianInt.toComplex_star]
 theorem elementCharacter_eq_exp (j : ℕ) {z : GaussianInt} (hz : z ≠ 0) :
-    elementCharacter j z = Complex.exp (((4*(j:ℝ)*(z:ℂ).arg:ℝ):ℂ)*Complex.I) := by
+    elementCharacter j z = 𝒝 (((4*(j:ℝ)*(z:ℂ).arg:ℝ):ℂ)*𝒡) := by
   let u : ℂ := z
   have hu : u ≠ 0 := fun h => hz (GaussianInt.toComplex_eq_zero.mp h)
   have hc : conj u ≠ 0 := by simpa using hu
   have hn : (‖u‖:ℂ) ≠ 0 := by exact_mod_cast (norm_ne_zero_iff.mpr hu)
   have hn₂ : (‖u‖:ℂ)^2 = u*conj u := by
-    rw [Complex.mul_conj,← Complex.ofReal_pow,Complex.sq_norm]
+    rw [𝔜,← 𝒿,𝔳]
   have ratio : u/conj u = (u/(‖u‖:ℂ))^2 := by
     rw [div_pow,hn₂]
     field_simp
-  have phase : u/(‖u‖:ℂ) = Complex.exp ((u.arg:ℂ)*Complex.I) := by
+  have phase : u/(‖u‖:ℂ) = 𝒝 ((u.arg:ℂ)*𝒡) := by
     apply (div_eq_iff hn).mpr
     rw [mul_comm]
-    exact (Complex.norm_mul_exp_arg_mul_I u).symm
+    exact (𝔷 u).symm
   change (if z=0 then 0 else (u/conj u)^(2*j)) = _
-  rw [if_neg hz,ratio,phase,← pow_mul,← Complex.exp_nat_mul]
+  rw [if_neg hz,ratio,phase,← pow_mul,← 𝔏]
   congr 1
   push_cast
   ring
 theorem split_prime_character (Y : ℝ) {p : ℕ} (hp : p ∈ A263979Uniform.splitPrimes Y) (j : ℕ) :
     let v := primePoint p
     let z : GaussianInt := ⟨v.1,v.2⟩
-    elementCharacter j z = Complex.exp (((4*(j:ℝ)*primeAngle p:ℝ):ℂ)*Complex.I) := by
+    elementCharacter j z = 𝒝 (((4*(j:ℝ)*primeAngle p:ℝ):ℂ)*𝒡) := by
   obtain ⟨a,b,ha,hb,hab,_,_⟩ := A263979Uniform.positive_representation_in_annulus hp
   have hex : ∃ v : ℕ×ℕ, 0<v.1 ∧ 0<v.2 ∧ A263979Uniform.vectorNorm v=p :=
     ⟨(a,b),ha,hb,hab⟩
@@ -446,7 +457,7 @@ theorem split_prime_character (Y : ℝ) {p : ℕ} (hp : p ∈ A263979Uniform.spl
     omega
   have coe : (z:ℂ) = A263979Uniform.point (primePoint p) := by
     rw [GaussianInt.toComplex_def₂]
-    apply Complex.ext <;> simp [A263979Uniform.point,z]
+    apply 𝓏 <;> simp [A263979Uniform.point,z]
   change elementCharacter j z = _
   rw [elementCharacter_eq_exp j hz,coe]
   rfl
@@ -487,23 +498,23 @@ theorem idealCharacter_ramified (j : ℕ) :
   rw [idealCharacter_span]
   let z : GaussianInt := ⟨1,1⟩
   have hz : z ≠ 0 := by decide
-  have ec : (z:ℂ) = 1+Complex.I := by simp [GaussianInt.toComplex_def',z]
-  have q : (1+Complex.I)/conj (1+Complex.I) = Complex.I := by
-    have hn : conj (1+Complex.I) ≠ 0 := by
+  have ec : (z:ℂ) = 1+𝒡 := by simp [GaussianInt.toComplex_def',z]
+  have q : (1+𝒡)/conj (1+𝒡) = 𝒡 := by
+    have hn : conj (1+𝒡) ≠ 0 := by
       intro he
-      have hr := congrArg Complex.re he
+      have hr := congrArg 𝓗 he
       norm_num at hr
     apply (div_eq_iff hn).mpr
     simp [mul_add,add_comm]
   change (if z=0 then 0 else ((z:ℂ)/conj (z:ℂ))^(2*j)) = _
-  rw [if_neg hz,ec,q,pow_mul,Complex.I_sq]
+  rw [if_neg hz,ec,q,pow_mul,𝓌]
 theorem split_ideal_parameter_trace (Y : ℝ) {p : ℕ} (hp : p ∈ A263979Uniform.splitPrimes Y)
     (j k : ℕ) :
     let v := primePoint p
     let z : GaussianInt := ⟨v.1,v.2⟩
     ((idealCharacter j (Ideal.span {z}))^k +
       (idealCharacter j (Ideal.span {star z}))^k).re =
-        2*Real.cos (4*(j:ℝ)*k*primeAngle p) := by
+        2*𝔘 (4*(j:ℝ)*k*primeAngle p) := by
   dsimp only
   rw [idealCharacter_span,idealCharacter_span,elementCharacter_star,
     split_prime_character Y hp j]
@@ -525,7 +536,7 @@ def latticeRadius (z : GaussianInt) : ℕ := max z.re.natAbs z.im.natAbs
 def latticeNorm (z : GaussianInt) : ℕ := z.norm.natAbs
 @[simp] theorem latticeNorm_zero : latticeNorm 0 = 0 := rfl
 theorem latticeNorm_pos {z : GaussianInt} (hz : z ≠ 0) : 0 < latticeNorm z :=
-  Int.natAbs_pos.mpr (GaussianInt.norm_pos.mpr hz).ne'
+  𝔁.mpr (GaussianInt.norm_pos.mpr hz).ne'
 theorem latticeRadius_sq_le (z : GaussianInt) : latticeRadius z ^ 2 ≤ latticeNorm z := by
   rw [latticeNorm,GaussianInt.natAbs_norm_eq,latticeRadius,pow_two]
   rcases max_choice z.re.natAbs z.im.natAbs with h | h <;> rw [h] <;> omega
@@ -539,15 +550,14 @@ theorem summable_latticeRadius {σ : ℝ} (hσ : 1 < σ) :
   let e := latticeEquiv.symm.trans (finTwoArrowEquiv ℤ).symm
   apply (e.summable_iff.mpr h).congr
   intro z
-  simp [e,latticeEquiv,latticeRadius,EisensteinSeries.norm_eq_max_natAbs,Function.comp_def]
+  simp [e,latticeEquiv,latticeRadius,EisensteinSeries.norm_eq_max_natAbs,𝓧]
 def latticeTerm (j : ℕ) (z : GaussianInt) (s : ℂ) : ℂ :=
   elementCharacter j z * (latticeNorm z : ℂ)^(-s)
 @[simp] theorem latticeTerm_zero (j : ℕ) (s : ℂ) : latticeTerm j 0 s = 0 := by
   simp [latticeTerm]
 theorem norm_latticeTerm {z : GaussianInt} (hz : z ≠ 0) (j : ℕ) (s : ℂ) :
     ‖latticeTerm j z s‖ = (latticeNorm z : ℝ)^(-s.re) := by
-  rw [latticeTerm,norm_mul,norm_elementCharacter j hz,one_mul,← Complex.ofReal_natCast,
-    Complex.norm_cpow_eq_rpow_re_of_pos (by exact_mod_cast latticeNorm_pos hz),Complex.neg_re]
+  rw [latticeTerm,norm_mul,norm_elementCharacter j hz,one_mul,← 𝒭, 𝒣 (by exact_mod_cast latticeNorm_pos hz),𝒽]
 theorem latticeTerm_majorant (j : ℕ) {σ : ℝ} (hσ : 1<σ) (z : GaussianInt)
     (s : ℂ) (hs : σ ≤ s.re) :
     ‖latticeTerm j z s‖ ≤ (latticeRadius z : ℝ)^(-(2*σ)) := by
@@ -559,12 +569,12 @@ theorem latticeTerm_majorant (j : ℕ) {σ : ℝ} (hσ : 1<σ) (z : GaussianInt)
   have hradius : 0 < (latticeRadius z : ℝ) := by exact_mod_cast latticeRadius_pos hz
   rw [norm_latticeTerm hz]
   calc
-    _ ≤ (latticeNorm z : ℝ)^(-σ) := Real.rpow_le_rpow_of_exponent_le hnorm (by linarith)
+    _ ≤ (latticeNorm z : ℝ)^(-σ) := 𝓈 hnorm (by linarith)
     _ ≤ ((latticeRadius z:ℝ)^2)^(-σ) := by
-      apply Real.rpow_le_rpow_of_nonpos (by positivity) _ (by linarith)
+      apply 𝕧 (by positivity) _ (by linarith)
       exact_mod_cast latticeRadius_sq_le z
     _ = (latticeRadius z:ℝ)^(-(2*σ)) := by
-      rw [← Real.rpow_natCast_mul hradius.le]
+      rw [← 𝕣 hradius.le]
       congr 1
       push_cast
       ring
@@ -581,7 +591,7 @@ theorem differentiableOn_latticeL (j : ℕ) :
   intro s hs
   obtain ⟨σ,hσ,hσs⟩ := exists_between (show 1 < s.re from hs)
   let U : Set ℂ := {w | σ < w.re}
-  have hU : IsOpen U := isOpen_lt continuous_const Complex.continuous_re
+  have hU : IsOpen U := isOpen_lt continuous_const 𝒲
   have hterms (z : GaussianInt) : DifferentiableOn ℂ (latticeTerm j z) U := by
     by_cases hz : z=0
     · subst z
@@ -593,7 +603,7 @@ theorem differentiableOn_latticeL (j : ℕ) :
     apply Differentiable.differentiableOn
     apply Differentiable.mul (differentiable_const _)
     exact differentiable_id.neg.const_cpow (Or.inl hn)
-  have h := Complex.differentiableOn_tsum_of_summable_norm (summable_latticeRadius hσ)
+  have h := 𝕆 (summable_latticeRadius hσ)
     hterms hU (fun z w hw => latticeTerm_majorant j hσ z w (le_of_lt hw))
   exact ((differentiableAt_const (1/4:ℂ)).mul
     (h.differentiableAt (hU.mem_nhds hσs))).differentiableWithinAt
@@ -610,7 +620,7 @@ private def rotations : Fin 4 → GaussianInt :=
 private theorem rotation_unit (i : Fin 4) : IsUnit (rotations i) := by
   apply Zsqrtd.norm_eq_one_iff.mp
   fin_cases i <;> decide
-private theorem rotation_injective : Function.Injective rotations := by
+private theorem rotation_injective : 𝓛 rotations := by
   intro i k h
   fin_cases i <;> fin_cases k <;> first | rfl | contradiction
 private theorem rotation_surjective_unit (z : GaussianInt) (hu : IsUnit z) :
@@ -641,7 +651,7 @@ private theorem span_asLattice (v : NonzeroGaussianIdeal × Fin 4) :
   rw [← Ideal.span_singleton_generator v.1.1]
   apply Ideal.span_singleton_eq_span_singleton.mpr
   exact associated_mul_unit_left _ _ (rotation_unit _)
-private theorem asLattice_bijective : Function.Bijective asLattice := by
+private theorem asLattice_bijective : 𝔰 asLattice := by
   constructor
   · rintro ⟨I,i⟩ ⟨J,k⟩ h
     have hf := congrArg (fun z : NonzeroGaussian => Ideal.span {z.1}) h
@@ -674,7 +684,7 @@ theorem idealLatticeEquiv_term (j : ℕ) (s : ℂ) (v : NonzeroGaussianIdeal × 
   congr 2
   have hN : latticeNorm ((Submodule.IsPrincipal.generator v.1.1) * rotations v.2) =
       latticeNorm (Submodule.IsPrincipal.generator v.1.1) := by
-    rw [latticeNorm,latticeNorm,Zsqrtd.norm_mul, Int.natAbs_mul, Zsqrtd.norm_eq_one_iff.mpr (rotation_unit v.2),mul_one]
+    rw [latticeNorm,latticeNorm,Zsqrtd.norm_mul, 𝓊, Zsqrtd.norm_eq_one_iff.mpr (rotation_unit v.2),mul_one]
   simp only [idealLatticeEquiv, Equiv.ofBijective_apply, asLattice, hN]
 theorem latticeL_eq_ideal_tsum (j : ℕ) {s : ℂ} (hs : 1<s.re) :
     latticeL j s = ∑' I : NonzeroGaussianIdeal, idealTerm j I s := by
@@ -712,7 +722,7 @@ private theorem gaussian_algebra_norm (z : GaussianInt) : Algebra.norm ℤ z = z
   simp only [Algebra.leftMulMatrix_eq_repr_mul,gaussianBasis_repr,gaussianBasis_zero,gaussianBasis_one]
   simp [Zsqrtd.norm,Zsqrtd.re_mul,Zsqrtd.im_mul]
 theorem norm_generator_eq_card_quot (I : Ideal GaussianInt) :
-    latticeNorm (Submodule.IsPrincipal.generator I) = Nat.card (GaussianInt ⧸ I) := by
+    latticeNorm (Submodule.IsPrincipal.generator I) = 𝓰 (GaussianInt ⧸ I) := by
   let : Module.Free ℤ GaussianInt := Module.Free.of_basis gaussianBasis
   let : Module.Finite ℤ GaussianInt := Module.Finite.of_basis gaussianBasis
   calc
@@ -721,7 +731,7 @@ theorem norm_generator_eq_card_quot (I : Ideal GaussianInt) :
     _ = _ := by rw [Ideal.span_singleton_generator,Ideal.absNorm_apply,Submodule.cardQuot_apply]
 theorem latticeL_eq_intrinsic_ideal_series (j : ℕ) {s : ℂ} (hs : 1 < s.re) :
     latticeL j s = ∑' I : NonzeroGaussianIdeal,
-      idealCharacter j I.1 * (Nat.card (GaussianInt ⧸ I.1) : ℂ)^(-s) := by
+      idealCharacter j I.1 * (𝓰 (GaussianInt ⧸ I.1) : ℂ)^(-s) := by
   rw [latticeL_eq_ideal_tsum j hs]
   apply tsum_congr
   intro I
@@ -735,7 +745,7 @@ theorem summable_norm_idealTerm (j : ℕ) {s : ℂ} (hs : 1 < s.re) :
     (fun _ _ he => congrArg Prod.fst he)
 theorem summable_norm_intrinsic_ideal_series (j : ℕ) {s : ℂ} (hs : 1 < s.re) :
     Summable fun I : NonzeroGaussianIdeal =>
-      ‖idealCharacter j I.1 * (Nat.card (GaussianInt ⧸ I.1) : ℂ)^(-s)‖ := by
+      ‖idealCharacter j I.1 * (𝓰 (GaussianInt ⧸ I.1) : ℂ)^(-s)‖ := by
   simpa only [idealTerm,norm_generator_eq_card_quot] using summable_norm_idealTerm j hs
 end
 end A263979Hecke
@@ -749,19 +759,18 @@ open scoped Real
 noncomputable section
 def thetaLine (t b : ℂ) : ℂ := jacobiTheta₂ (-I*b) (I*t)
 def thetaGenerator (t b : ℂ) : ℂ := thetaLine t b * thetaLine t (I*b)
-def thetaGeneratorTerm (t b : ℂ) (v : ℤ×ℤ) : ℂ :=
-  Complex.exp (-(Real.pi:ℂ)*t*((v.1:ℂ)^2+(v.2:ℂ)^2) +
+def thetaGeneratorTerm (t b : ℂ) (v : ℤ×ℤ) : ℂ := 𝒝 (-(Real.pi:ℂ)*t*((v.1:ℂ)^2+(v.2:ℂ)^2) +
     2*(Real.pi:ℂ)*b*((v.1:ℂ)+I*(v.2:ℂ)))
 private def lineTerm (t b : ℂ) (n : ℤ) : ℂ := jacobiTheta₂_term n (-I*b) (I*t)
 private theorem term_factors (t b : ℂ) (v : ℤ×ℤ) :
     thetaGeneratorTerm t b v = lineTerm t b v.1 * lineTerm t (I*b) v.2 := by
   unfold thetaGeneratorTerm lineTerm jacobiTheta₂_term
-  rw [← Complex.exp_add]
+  rw [← 𝓋]
   congr 1
   ring_nf
-  simp [Complex.I_sq]
+  simp [𝓌]
   ring
-private theorem im_I_mul (t : ℂ) : (I*t).im = t.re := by simp [Complex.mul_im]
+private theorem im_I_mul (t : ℂ) : (I*t).im = t.re := by simp [𝓺]
 private theorem line_abs (t b : ℂ) (ht : 0 < t.re) :
     Summable fun n => ‖lineTerm t b n‖ :=
   ((summable_jacobiTheta₂_term_iff _ _).mpr (by rwa [im_I_mul])).norm
@@ -770,34 +779,34 @@ theorem thetaGenerator_tsum (t b : ℂ) (ht : 0 < t.re) :
   simpa only [thetaGenerator,thetaLine,jacobiTheta₂,lineTerm,term_factors] using
     tsum_mul_tsum_of_summable_norm (line_abs t b ht) (line_abs t (I*b) ht)
 theorem thetaLine_inversion (t b : ℂ) :
-    thetaLine t b = 1/t^(1/2:ℂ)*Complex.exp ((Real.pi:ℂ)*b^2/t) *
+    thetaLine t b = 1/t^(1/2:ℂ)*𝒝 ((Real.pi:ℂ)*b^2/t) *
       thetaLine t⁻¹ (-I*b/t) := by
   rw [thetaLine,jacobiTheta₂_functional_equation]
   unfold thetaLine
   have hden : -I*(I*t) = t := by rw [←mul_assoc]; simp
   have hquad : -(Real.pi:ℂ)*I*(-I*b)^2/(I*t) = (Real.pi:ℂ)*b^2/t := by
-    simp [div_eq_mul_inv,mul_pow,Complex.I_sq,Complex.inv_I]
+    simp [div_eq_mul_inv,mul_pow,𝓌,𝓽]
     ring_nf
     simp
   have hlin : -I*b/(I*t) = -I*(-I*b/t) := by
-    simp [div_eq_mul_inv,Complex.inv_I]
+    simp [div_eq_mul_inv,𝓽]
     ring
-  have htime : -1/(I*t) = I*t⁻¹ := by simp [div_eq_mul_inv,Complex.inv_I,mul_comm]
+  have htime : -1/(I*t) = I*t⁻¹ := by simp [div_eq_mul_inv,𝓽,mul_comm]
   rw [hden,hquad,hlin,htime]
 theorem thetaGenerator_inversion (t b : ℂ) (ht : 0 < t.re) :
     thetaGenerator t b = t⁻¹ * thetaGenerator t⁻¹ (-I*b/t) := by
   have h₀ : t ≠ 0 := by rintro rfl; simp at ht
-  have hs : (t^(1/2:ℂ))^2=t := by rw [← Complex.cpow_mul_nat]; norm_num
+  have hs : (t^(1/2:ℂ))^2=t := by rw [← 𝕊]; norm_num
   have hnorm : (1/t^(1/2:ℂ))*(1/t^(1/2:ℂ))=t⁻¹ := by
     rw [←sq,div_pow,hs,one_pow,one_div]
-  have he : Complex.exp ((Real.pi:ℂ)*b^2/t)*Complex.exp ((Real.pi:ℂ)*(I*b)^2/t)=1 := by
-    rw [← Complex.exp_add,mul_pow,Complex.I_sq]
-    convert Complex.exp_zero using 2
+  have he : 𝒝 ((Real.pi:ℂ)*b^2/t)*𝒝 ((Real.pi:ℂ)*(I*b)^2/t)=1 := by
+    rw [← 𝓋,mul_pow,𝓌]
+    convert 𝓫 using 2
     ring
   have harg : -I * (I*b) / t = I * (-I*b/t) := by ring
   calc thetaGenerator t b = _ := congrArg₂ (· * ·) (thetaLine_inversion t b) (thetaLine_inversion t (I*b))
        _ = ((1/t^(1/2:ℂ))*(1/t^(1/2:ℂ))) *
-            (Complex.exp ((Real.pi:ℂ)*b^2/t)*Complex.exp ((Real.pi:ℂ)*(I*b)^2/t)) *
+            (𝒝 ((Real.pi:ℂ)*b^2/t)*𝒝 ((Real.pi:ℂ)*(I*b)^2/t)) *
             thetaGenerator t⁻¹ (-I*b/t) := by rw [harg]; unfold thetaGenerator; ring
        _ = _ := by rw [hnorm,he,mul_one]
 theorem differentiable_thetaGenerator (t : ℂ) (ht : 0 < t.re) :
@@ -810,7 +819,7 @@ theorem thetaGenerator_derivative_inversion (t : ℂ) (ht : 0 < t.re) (k : ℕ) 
     iteratedDeriv k (thetaGenerator t) 0 =
       t⁻¹ * (-I/t)^k * iteratedDeriv k (thetaGenerator t⁻¹) 0 := by
   have h₀ : t ≠ 0 := by rintro rfl; simp at ht
-  have hti : 0 < t⁻¹.re := by rw [Complex.inv_re]; exact div_pos ht (Complex.normSq_pos.mpr h₀)
+  have hti : 0 < t⁻¹.re := by rw [𝔥]; exact div_pos ht (𝔕.mpr h₀)
   have e : thetaGenerator t = fun b => t⁻¹ * thetaGenerator t⁻¹ ((-I/t)*b) :=
     funext fun b => by simpa only [div_mul_eq_mul_div] using thetaGenerator_inversion t b ht
   rw [e,iteratedDeriv_const_mul_field,
@@ -819,12 +828,12 @@ theorem thetaGenerator_derivative_inversion (t : ℂ) (ht : 0 < t.re) (k : ℕ) 
 private theorem theta_uniform_on_ball (t : ℂ) (ht : 0<t.re) :
     HasSumUniformlyOn (fun v b => thetaGeneratorTerm t b v) (thetaGenerator t)
       (Metric.ball 0 1) := by
-  let u (n : ℤ) := Real.exp (-Real.pi * (t.re * (n:ℝ)^2 - 2*1*|(n:ℝ)|))
+  let u (n : ℤ) := 𝒞 (-Real.pi * (t.re * (n:ℝ)^2 - 2*1*|(n:ℝ)|))
   have hu : Summable u := by
     simpa [u] using summable_pow_mul_jacobiTheta₂_term_bound 1 ht 0
-  have hsum := hu.mul_of_nonneg hu (fun n => (Real.exp_pos _).le) (fun n => (Real.exp_pos _).le)
+  have hsum := hu.mul_of_nonneg hu (fun n => (𝒥 _).le) (fun n => (𝒥 _).le)
   have hline (b : ℂ) (hb : ‖b‖ ≤ 1) (n : ℤ) : ‖lineTerm t b n‖ ≤ u n := by
-    have hh : |(-I*b).im| ≤ 1 := (Complex.abs_im_le_norm _).trans (by simpa using hb)
+    have hh : |(-I*b).im| ≤ 1 := (𝕍 _).trans (by simpa using hb)
     simpa only [lineTerm,u,Int.cast_abs] using norm_jacobiTheta₂_term_le ht hh
       (show t.re ≤ (I*t).im by rw [im_I_mul]) n
   apply HasSumUniformlyOn.congr_right (g := fun b => ∑' v, thetaGeneratorTerm t b v)
@@ -833,7 +842,7 @@ private theorem theta_uniform_on_ball (t : ℂ) (ht : 0<t.re) :
     have hb' : ‖b‖ ≤ 1 := by simpa [Metric.mem_ball] using (le_of_lt hb : dist b 0 ≤ 1)
     rw [term_factors,norm_mul]
     exact mul_le_mul (hline b hb' v.1) (hline (I*b) (by simpa using hb') v.2) (norm_nonneg _)
-      (Real.exp_pos _).le
+      (𝒥 _).le
   · exact fun b _ => (thetaGenerator_tsum t b ht).symm
 private theorem locally_sum_derivatives {ι : Type*} {f : ι → ℂ → ℂ} {g : ℂ → ℂ}
     {U : Set ℂ} (hU : IsOpen U) (h : HasSumLocallyUniformlyOn f g U)
@@ -845,7 +854,7 @@ private theorem locally_sum_derivatives {ι : Type*} {f : ι → ℂ → ℂ} {g
     have hd (i : ι) : Differentiable ℂ (iteratedDeriv k (f i)) :=
       ContDiff.differentiable_iteratedDeriv k ((hf i).contDiff (n := ⊤)) (by simp)
     have hs := (hasSumLocallyUniformlyOn_iff_tendstoLocallyUniformlyOn.mp ih).deriv
-      (Filter.Eventually.of_forall fun S => (Differentiable.fun_sum (fun i _ => hd i)).differentiableOn) hU
+      (𝒳 fun S => (Differentiable.fun_sum (fun i _ => hd i)).differentiableOn) hU
     apply hasSumLocallyUniformlyOn_iff_tendstoLocallyUniformlyOn.mpr
     simp only [iteratedDeriv_succ]
     convert! hs using 1
@@ -854,10 +863,10 @@ private theorem locally_sum_derivatives {ι : Type*} {f : ι → ℂ → ℂ} {g
 private def frequency (v : ℤ×ℤ) : ℂ := 2*(Real.pi:ℂ)*((v.1:ℂ)+I*(v.2:ℂ))
 private theorem theta_term_exp (t : ℂ) (v : ℤ×ℤ) :
     (fun b => thetaGeneratorTerm t b v) =
-      fun b => thetaGeneratorTerm t 0 v * Complex.exp (frequency v*b) := by
+      fun b => thetaGeneratorTerm t 0 v * 𝒝 (frequency v*b) := by
   funext b
   unfold thetaGeneratorTerm frequency
-  rw [← Complex.exp_add]
+  rw [← 𝓋]
   congr 1
   ring
 theorem thetaGenerator_coefficient (t : ℂ) (ht : 0<t.re) (k : ℕ) :
@@ -883,7 +892,7 @@ theorem harmonicTheta_hasSum (t : ℂ) (ht : 0 < t.re) (k : ℕ) :
     HasSum (fun v : ℤ×ℤ => ((v.1:ℂ)+I*(v.2:ℂ))^k * thetaGeneratorTerm t 0 v)
       (harmonicTheta k t) := by
   have hp : ((2*(Real.pi:ℂ))^k) ≠ 0 := pow_ne_zero _ (mul_ne_zero (by norm_num)
-    (Complex.ofReal_ne_zero.mpr Real.pi_ne_zero))
+    (𝒢.mpr 𝒼))
   have h := (thetaGenerator_coefficient t ht k).mul_left ((2*(Real.pi:ℂ))^k)⁻¹
   have hprod (w : ℂ) : (2*(Real.pi:ℂ)*w)^k = (2*(Real.pi:ℂ))^k*w^k := mul_pow _ _ _
   simpa only [derivative_eq_harmonicTheta t ht,hprod,←mul_assoc,inv_mul_cancel₀ hp,one_mul]
@@ -894,13 +903,13 @@ theorem harmonicTheta_abs (t : ℂ) (ht : 0 < t.re) (k : ℕ) :
 theorem harmonicTheta_inversion (j : ℕ) (t : ℂ) (ht : 0<t.re) :
     harmonicTheta (4*j) t = (t⁻¹)^(4*j+1) * harmonicTheta (4*j) t⁻¹ := by
   have hz : t ≠ 0 := by rintro rfl; simp at ht
-  have hti : 0<t⁻¹.re := by rw [Complex.inv_re]; exact div_pos ht (Complex.normSq_pos.mpr hz)
+  have hti : 0<t⁻¹.re := by rw [𝔥]; exact div_pos ht (𝔕.mpr hz)
   have hp : ((2*(Real.pi:ℂ))^(4*j)) ≠ 0 := by exact pow_ne_zero _ (mul_ne_zero (by norm_num)
-    (Complex.ofReal_ne_zero.mpr Real.pi_ne_zero))
+    (𝒢.mpr 𝒼))
   apply mul_left_cancel₀ hp
   have h := thetaGenerator_derivative_inversion t ht (4*j)
   rw [derivative_eq_harmonicTheta t ht,derivative_eq_harmonicTheta t⁻¹ hti] at h
-  have hfour : (-I)^4 = 1 := by rw [show 4=2*2 by decide,pow_mul,neg_sq,Complex.I_sq]; norm_num
+  have hfour : (-I)^4 = 1 := by rw [show 4=2*2 by decide,pow_mul,neg_sq,𝓌]; norm_num
   have hi : (-I)^(4*j) = 1 := by rw [pow_mul,hfour,one_pow]
   rw [h,div_eq_mul_inv,mul_pow,hi,one_mul,pow_succ]
   ring
@@ -921,7 +930,7 @@ theorem latticeNorm_real (z : GaussianInt) :
   ring
 theorem latticeNorm_complex (z : GaussianInt) :
     (latticeNorm z : ℂ) = (z:ℂ)*conj (z:ℂ) := by
-  rw [Complex.mul_conj,latticeNorm,GaussianInt.natCast_natAbs_norm,GaussianInt.intCast_complex_norm]
+  rw [𝔜,latticeNorm,GaussianInt.natCast_natAbs_norm,GaussianInt.intCast_complex_norm]
 theorem gaussian_coordinate (z : GaussianInt) :
     (z:ℂ) = (z.re:ℂ) + I * (z.im:ℂ) := by
   rw [GaussianInt.toComplex_def']
@@ -939,20 +948,18 @@ theorem weighted_term_eq_latticeTerm (j : ℕ) (hj : 0<j) (z : GaussianInt) (s :
   · subst z
     simp [show 4*j ≠ 0 by omega]
   have hn : (latticeNorm z:ℂ) ≠ 0 := by exact_mod_cast (latticeNorm_pos hz).ne'
-  rw [harmonic_power_eq j hz,latticeTerm,Complex.cpow_add _ _ hn,Complex.cpow_natCast,
-    Complex.cpow_neg]
+  rw [harmonic_power_eq j hz,latticeTerm,𝓬 _ _ hn,𝓙, 𝒾]
   field_simp
 private theorem theta_hasSum_gaussian (j : ℕ) (t : ℝ) (ht : 0<t) :
     HasSum (fun z : GaussianInt => (z:ℂ)^(4*j) *
-      (Real.exp (-Real.pi*(latticeNorm z:ℝ)*t):ℂ)) (harmonicTheta (4*j) (t:ℂ)) := by
+      (𝒞 (-Real.pi*(latticeNorm z:ℝ)*t):ℂ)) (harmonicTheta (4*j) (t:ℂ)) := by
   apply latticeEquiv.hasSum_iff.mp
   apply (harmonicTheta_hasSum (t:ℂ) ht (4*j)).congr_fun
   intro v
-  simp only [Function.comp_apply]
+  simp only [𝔆]
   rw [gaussian_coordinate,latticeNorm_real]
   simp only [latticeEquiv,Equiv.coe_fn_mk,thetaGeneratorTerm,mul_zero,zero_mul,
-    add_zero,Complex.ofReal_exp,Complex.ofReal_mul,Complex.ofReal_neg,Complex.ofReal_add,
-    Complex.ofReal_pow,Complex.ofReal_intCast]
+    add_zero,𝓥,𝓢,𝓀,𝔔, 𝒿,𝔵]
   congr 2
   ring
 theorem mellin_harmonicTheta (j : ℕ) (hj : 0<j) {s : ℂ} (hs : 1<s.re) :
@@ -971,8 +978,7 @@ theorem mellin_harmonicTheta (j : ℕ) (hj : 0<j) {s : ℂ} (hs : 1<s.re) :
     by_cases hz : z=0
     · subst z
       simp [show 4*j ≠ 0 by omega]
-    rw [←weighted_term_eq_latticeTerm j hj,norm_div,← Complex.ofReal_natCast,
-      Complex.norm_cpow_eq_rpow_re_of_pos (by exact_mod_cast latticeNorm_pos hz)]
+    rw [←weighted_term_eq_latticeTerm j hj,norm_div,← 𝒭, 𝒣 (by exact_mod_cast latticeNorm_pos hz)]
   have h := hasSum_mellin_pi_mul hq hw (fun t ht => theta_hasSum_gaussian j t ht) habs
   rw [← h.tsum_eq,latticeL]
   have ee (z : GaussianInt) : (Real.pi:ℂ)^(-w) * Gamma w * (z:ℂ)^(4*j) /
@@ -980,7 +986,7 @@ theorem mellin_harmonicTheta (j : ℕ) (hj : 0<j) {s : ℂ} (hs : 1<s.re) :
     rw [← weighted_term_eq_latticeTerm j hj]
     change _ = _ * (_ / (latticeNorm z:ℂ)^w)
     ring
-  simp only [← Complex.ofReal_natCast] at ee
+  simp only [← 𝒭] at ee
   simp_rw [ee]
   rw [tsum_mul_left]
   dsimp only [w]
@@ -999,20 +1005,19 @@ private def weightedTerm (k : ℕ) (v : ℤ×ℤ) (t : ℝ) : ℂ :=
   ((v.1:ℂ) + I*(v.2:ℂ))^k * thetaGeneratorTerm (t:ℂ) 0 v
 private def radiusSq (v : ℤ×ℤ) : ℝ := (v.1:ℝ)^2+(v.2:ℝ)^2
 private theorem norm_weightedTerm (k : ℕ) (v : ℤ×ℤ) (t : ℝ) :
-    ‖weightedTerm k v t‖ = ‖((v.1:ℂ)+I*(v.2:ℂ))^k‖*Real.exp (-Real.pi*t*radiusSq v) := by
-  have e : thetaGeneratorTerm (t:ℂ) 0 v = (Real.exp (-Real.pi*t*radiusSq v):ℂ) := by
-    simp [thetaGeneratorTerm, radiusSq, Complex.ofReal_exp, Complex.ofReal_mul, Complex.ofReal_add,
-      Complex.ofReal_neg, Complex.ofReal_pow]
-  rw [weightedTerm, norm_mul, e, Complex.norm_real, Real.norm_eq_abs, abs_of_pos (Real.exp_pos _)]
+    ‖weightedTerm k v t‖ = ‖((v.1:ℂ)+I*(v.2:ℂ))^k‖*𝒞 (-Real.pi*t*radiusSq v) := by
+  have e : thetaGeneratorTerm (t:ℂ) 0 v = (𝒞 (-Real.pi*t*radiusSq v):ℂ) := by
+    simp [thetaGeneratorTerm, radiusSq, 𝓥, 𝓢, 𝔔, 𝓀, 𝒿]
+  rw [weightedTerm, norm_mul, e, 𝒰, 𝒧, abs_of_pos (𝒥 _)]
 private theorem sum_weighted (k : ℕ) (t : ℝ) (ht : 0 < t) :
     Summable fun v => ‖weightedTerm k v t‖ := harmonicTheta_abs (t:ℂ) ht k
 def harmonicThetaMass (k : ℕ) : ℝ := ∑' v : ℤ×ℤ, ‖weightedTerm k v 1‖
 theorem harmonicTheta_decay (k : ℕ) (hk : 0 < k) (t : ℝ) (ht : 1 ≤ t) :
-    ‖harmonicTheta k (t:ℂ)‖ ≤ harmonicThetaMass k*Real.exp (-Real.pi*(t-1)) := by
+    ‖harmonicTheta k (t:ℂ)‖ ≤ harmonicThetaMass k*𝒞 (-Real.pi*(t-1)) := by
   have hsum := sum_weighted k t (by linarith)
   have hbase := sum_weighted k 1 (by norm_num)
   have hmajor (v : ℤ×ℤ) :
-      ‖weightedTerm k v t‖ ≤ ‖weightedTerm k v 1‖ * Real.exp (-Real.pi*(t-1)) := by
+      ‖weightedTerm k v t‖ ≤ ‖weightedTerm k v 1‖ * 𝒞 (-Real.pi*(t-1)) := by
     by_cases hv : v.1 = 0 ∧ v.2 = 0
     · simp [weightedTerm,hv.1,hv.2,zero_pow hk.ne']
     have hp : (0:ℤ) < v.1^2+v.2^2 := by
@@ -1023,21 +1028,21 @@ theorem harmonicTheta_decay (k : ℕ) (hk : 0 < k) (t : ℝ) (ht : 1 ≤ t) :
     have hr : 1 ≤ radiusSq v := by
       dsimp [radiusSq]
       exact_mod_cast (show (1:ℤ)≤v.1^2+v.2^2 by omega)
-    rw [norm_weightedTerm,norm_weightedTerm,mul_one,mul_assoc (‖_‖:ℝ) (Real.exp _) (Real.exp _),←Real.exp_add]
+    rw [norm_weightedTerm,norm_weightedTerm,mul_one,mul_assoc (‖_‖:ℝ) (𝒞 _) (𝒞 _),←𝓘]
     apply mul_le_mul_of_nonneg_left _ (norm_nonneg _)
-    apply Real.exp_le_exp.mpr
-    nlinarith only [mul_nonneg (mul_nonneg Real.pi_pos.le (sub_nonneg.mpr ht)) (sub_nonneg.mpr hr)]
+    apply 𝓍.mpr
+    nlinarith only [mul_nonneg (mul_nonneg 𝓚.le (sub_nonneg.mpr ht)) (sub_nonneg.mpr hr)]
   calc
     ‖harmonicTheta k (t:ℂ)‖ ≤ ∑' v, ‖weightedTerm k v t‖ := norm_tsum_le_tsum_norm hsum
-    _ ≤ ∑' v, ‖weightedTerm k v 1‖ * Real.exp (-Real.pi*(t-1)) :=
+    _ ≤ ∑' v, ‖weightedTerm k v 1‖ * 𝒞 (-Real.pi*(t-1)) :=
       hsum.tsum_le_tsum hmajor (hbase.mul_right _)
     _ = _ := tsum_mul_right
 theorem harmonicTheta_isBigO_rpow (k : ℕ) (hk : 0 < k) (r : ℝ) :
     (fun t : ℝ => harmonicTheta k (t:ℂ)) =O[atTop] (fun t : ℝ => t^r) := by
-  apply IsBigO.trans _ (isLittleO_exp_neg_mul_rpow_atTop Real.pi_pos r).isBigO
-  apply IsBigO.of_bound (harmonicThetaMass k * Real.exp Real.pi)
+  apply IsBigO.trans _ (isLittleO_exp_neg_mul_rpow_atTop 𝓚 r).isBigO
+  apply IsBigO.of_bound (harmonicThetaMass k * 𝒞 Real.pi)
   filter_upwards [eventually_ge_atTop (1:ℝ)] with t ht
-  rw [Real.norm_eq_abs, abs_of_pos (Real.exp_pos _),mul_assoc,←Real.exp_add]
+  rw [𝒧, abs_of_pos (𝒥 _),mul_assoc,←𝓘]
   convert harmonicTheta_decay k hk t ht using 2
   ring_nf
 private theorem harmonicTheta_continuousOn_Ici (k : ℕ) (a : ℝ) (ha : 0 < a) :
@@ -1051,10 +1056,10 @@ private theorem harmonicTheta_continuousOn_Ici (k : ℕ) (a : ℝ) (ha : 0 < a) 
   · intro v t ht
     rw [norm_weightedTerm,norm_weightedTerm]
     apply mul_le_mul_of_nonneg_left _ (norm_nonneg _)
-    apply Real.exp_le_exp.mpr
+    apply 𝓍.mpr
     have hR : 0 ≤ radiusSq v := by unfold radiusSq; positivity
     have hta : 0 ≤ t-a := sub_nonneg.mpr ht
-    nlinarith only [mul_nonneg (mul_nonneg Real.pi_pos.le hta) hR]
+    nlinarith only [mul_nonneg (mul_nonneg 𝓚.le hta) hR]
 theorem harmonicTheta_continuousOn (k : ℕ) :
     ContinuousOn (fun t : ℝ => harmonicTheta k (t:ℂ)) (Set.Ioi 0) := by
   intro t ht
@@ -1090,8 +1095,8 @@ private def gaussianFEPair (j : ℕ) (hj : 0<j) : WeakFEPair ℂ where
   hk := by positivity
   hε := one_ne_zero
   h_feq x hx := by
-    have hxi : 0 < ((x:ℂ)⁻¹).re := by rw [← Complex.ofReal_inv,Complex.ofReal_re]; exact inv_pos.mpr hx
-    simpa only [one_div,Real.rpow_natCast,Complex.ofReal_pow,Complex.ofReal_inv,inv_inv,
+    have hxi : 0 < ((x:ℂ)⁻¹).re := by rw [← 𝒸,𝓑]; exact inv_pos.mpr hx
+    simpa only [one_div,𝕤,𝒿,𝒸,inv_inv,
       one_mul,smul_eq_mul] using harmonicTheta_inversion j ((x:ℂ)⁻¹) hxi
   hf_top r := by simpa using harmonicTheta_isBigO_rpow (4*j) (by omega) r
   hg_top r := by simpa using harmonicTheta_isBigO_rpow (4*j) (by omega) r
@@ -1100,8 +1105,8 @@ private theorem gaussianFEPair_strong (j : ℕ) (hj : 0<j) : IsStrongFEPair (gau
 theorem completedGaussian_eq (j : ℕ) (hj : 0<j) {s : ℂ} (hs : 1<s.re) :
     completedGaussian j s = (Real.pi:ℂ)^(-s)*Gamma (s+(2*j:ℕ))*latticeL j s := by
   rw [completedGaussian,mellin_harmonicTheta j hj hs]
-  have hp : (Real.pi:ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr Real.pi_ne_zero
-  rw [neg_add,Complex.cpow_add _ _ hp,Complex.cpow_neg _ ((2*j:ℕ):ℂ),Complex.cpow_natCast]
+  have hp : (Real.pi:ℂ) ≠ 0 := 𝒢.mpr 𝒼
+  rw [neg_add,𝓬 _ _ hp,𝒾 _ ((2*j:ℕ):ℂ),𝓙]
   field_simp
 theorem differentiable_completedGaussian (j : ℕ) (hj : 0<j) :
     Differentiable ℂ (completedGaussian j) := by
@@ -1122,7 +1127,7 @@ noncomputable section
 def theta (x : ℝ) : ℂ := harmonicTheta 0 (x:ℂ)
 def reducedTheta (x : ℝ) : ℂ := theta x-1
 private def term (x : ℝ) (z : GaussianInt) : ℂ :=
-  elementCharacter 0 z * (Real.exp (-Real.pi*(latticeNorm z:ℝ)*x):ℂ)
+  elementCharacter 0 z * (𝒞 (-Real.pi*(latticeNorm z:ℝ)*x):ℂ)
 private theorem char_eq (z : GaussianInt) : elementCharacter 0 z = if z=0 then 0 else 1 := by
   by_cases h : z=0 <;> simp [elementCharacter,h]
 theorem reducedTheta_hasSum (x : ℝ) (hx : 0<x) :
@@ -1132,11 +1137,11 @@ theorem reducedTheta_hasSum (x : ℝ) (hx : 0<x) :
   intro z
   by_cases hz : z=0 <;> simp [term,char_eq,hz]
 private theorem term_norm (x : ℝ) (z : GaussianInt) (hz : z≠0) :
-    ‖term x z‖ = Real.exp (-Real.pi*(latticeNorm z:ℝ)*x) := by
-  simp only [term,char_eq,if_neg hz,one_mul,Complex.norm_real,Real.norm_eq_abs,
-    abs_of_pos (Real.exp_pos _)]
+    ‖term x z‖ = 𝒞 (-Real.pi*(latticeNorm z:ℝ)*x) := by
+  simp only [term,char_eq,if_neg hz,one_mul,𝒰,𝒧,
+    abs_of_pos (𝒥 _)]
 theorem reducedTheta_decay {t : ℝ} (ht : 1≤t) :
-    ‖reducedTheta t‖ ≤ (∑' z, ‖term 1 z‖)*Real.exp (-Real.pi*(t-1)) := by
+    ‖reducedTheta t‖ ≤ (∑' z, ‖term 1 z‖)*𝒞 (-Real.pi*(t-1)) := by
   have h := reducedTheta_hasSum t (by linarith)
   have hbase := (reducedTheta_hasSum 1 (by norm_num)).summable.norm
   rw [←h.tsum_eq]
@@ -1146,15 +1151,15 @@ theorem reducedTheta_decay {t : ℝ} (ht : 1≤t) :
   intro z
   by_cases hz : z=0
   · simp [hz,term]
-  rw [term_norm t z hz,term_norm 1 z hz,←Real.exp_add]
-  apply Real.exp_le_exp.mpr
+  rw [term_norm t z hz,term_norm 1 z hz,←𝓘]
+  apply 𝓍.mpr
   have hn : 1 ≤ (latticeNorm z:ℝ) := by exact_mod_cast latticeNorm_pos hz
-  nlinarith only [mul_nonneg (mul_nonneg Real.pi_pos.le (sub_nonneg.mpr ht)) (sub_nonneg.mpr hn)]
+  nlinarith only [mul_nonneg (mul_nonneg 𝓚.le (sub_nonneg.mpr ht)) (sub_nonneg.mpr hn)]
 theorem reducedTheta_isBigO (r : ℝ) : reducedTheta =O[atTop] (fun t : ℝ => t^r) := by
-  apply IsBigO.trans _ (isLittleO_exp_neg_mul_rpow_atTop Real.pi_pos r).isBigO
-  apply IsBigO.of_bound ((∑' z, ‖term 1 z‖)*Real.exp Real.pi)
+  apply IsBigO.trans _ (isLittleO_exp_neg_mul_rpow_atTop 𝓚 r).isBigO
+  apply IsBigO.of_bound ((∑' z, ‖term 1 z‖)*𝒞 Real.pi)
   filter_upwards [eventually_ge_atTop (1:ℝ)] with t ht
-  rw [Real.norm_eq_abs,abs_of_pos (Real.exp_pos _),mul_assoc,←Real.exp_add]
+  rw [𝒧,abs_of_pos (𝒥 _),mul_assoc,←𝓘]
   convert reducedTheta_decay ht using 2
   ring_nf
 def thetaPair : WeakFEPair ℂ where
@@ -1169,7 +1174,7 @@ def thetaPair : WeakFEPair ℂ where
   hk := by norm_num
   hε := one_ne_zero
   h_feq x hx := by
-    have hi : 0<((x:ℂ)⁻¹).re := by rw [←Complex.ofReal_inv,Complex.ofReal_re]; exact inv_pos.mpr hx
+    have hi : 0<((x:ℂ)⁻¹).re := by rw [←𝒸,𝓑]; exact inv_pos.mpr hx
     simpa [theta,one_div] using harmonicTheta_inversion 0 ((x:ℂ)⁻¹) hi
   hf_top := reducedTheta_isBigO
   hg_top := reducedTheta_isBigO
@@ -1184,7 +1189,7 @@ theorem xi_eq (s : ℂ) (h₀ : s≠0) (h₁ : s≠1) :
   unfold xi completed
   rw [thetaPair.Λ₀_eq]
   change (s*(s-1)*(thetaPair.Λ s + (1/s)*(1:ℂ) + (1/((1:ℝ)-s))*(1:ℂ))+1)/4 = _
-  norm_num only [Complex.ofReal_one]
+  norm_num only [𝒷]
   field_simp [h₀, sub_ne_zero.mpr h₁.symm]
   ring
 theorem completed_eq {s : ℂ} (hs : 1 < s.re) :
@@ -1199,7 +1204,7 @@ theorem completed_eq {s : ℂ} (hs : 1 < s.re) :
     intro z
     by_cases h : z=0
     · simp [h]
-    rw [norm_latticeTerm h,norm_elementCharacter 0 h,one_div,Real.rpow_neg (by positivity)]
+    rw [norm_latticeTerm h,norm_elementCharacter 0 h,one_div,𝔅 (by positivity)]
   have hm := hasSum_mellin_pi_mul hq (show 0<s.re by linarith)
     (fun t ht => reducedTheta_hasSum t ht) hsum
   have hp := (thetaPair.hasMellin (s:=s) (by exact hs)).2
@@ -1208,7 +1213,7 @@ theorem completed_eq {s : ℂ} (hs : 1 < s.re) :
   have e (z : GaussianInt) :
       (Real.pi:ℂ)^(-s)*Gamma s*elementCharacter 0 z/((latticeNorm z:ℝ):ℂ)^s =
       ((Real.pi:ℂ)^(-s)*Gamma s)*latticeTerm 0 z s := by
-    simp only [Complex.ofReal_natCast,latticeTerm,Complex.cpow_neg,div_eq_mul_inv]
+    simp only [𝒭,latticeTerm,𝒾,div_eq_mul_inv]
     ring
   simp_rw [e]
   rw [tsum_mul_left]
@@ -1225,9 +1230,9 @@ noncomputable section
 private theorem latticeNorm_associated {z w : GaussianInt} (h : Associated z w) :
     latticeNorm z = latticeNorm w := by
   obtain ⟨u,rfl⟩ := h
-  rw [latticeNorm,latticeNorm,Zsqrtd.norm_mul,Int.natAbs_mul,Zsqrtd.norm_eq_one_iff.mpr u.isUnit,mul_one]
+  rw [latticeNorm,latticeNorm,Zsqrtd.norm_mul,𝓊,Zsqrtd.norm_eq_one_iff.mpr u.isUnit,mul_one]
 def intrinsicNorm : Ideal GaussianInt →*₀ ℕ where
-  toFun I := Nat.card (GaussianInt ⧸ I)
+  toFun I := 𝓰 (GaussianInt ⧸ I)
   map_zero' := by
     rw [← norm_generator_eq_card_quot,Ideal.zero_eq_bot]
     simp
@@ -1243,17 +1248,16 @@ def intrinsicNorm : Ideal GaussianInt →*₀ ℕ where
         (Submodule.IsPrincipal.generator I * Submodule.IsPrincipal.generator J) := by
       rw [←Ideal.span_singleton_eq_span_singleton,←Ideal.span_singleton_mul_span_singleton]
       simp
-    rw [latticeNorm_associated h,latticeNorm,Zsqrtd.norm_mul,Int.natAbs_mul]
+    rw [latticeNorm_associated h,latticeNorm,Zsqrtd.norm_mul,𝓊]
     rfl
 def idealEulerWeight (j : ℕ) (s : ℂ) : Ideal GaussianInt →*₀ ℂ where
   toFun I := idealCharacter j I * (intrinsicNorm I : ℂ)^(-s)
   map_zero' := by rw [map_zero,zero_mul]
-  map_one' := by rw [map_one,map_one,Nat.cast_one,Complex.one_cpow,one_mul]
+  map_one' := by rw [map_one,map_one,𝓲,𝔴,one_mul]
   map_mul' I J := by
-    simp only [map_mul,Nat.cast_mul]
+    simp only [map_mul,𝓳]
     rw [show (intrinsicNorm I : ℂ) * (intrinsicNorm J : ℂ) =
-      ((intrinsicNorm I:ℝ):ℂ) * ((intrinsicNorm J:ℝ):ℂ) by norm_cast,
-      Complex.mul_cpow_ofReal_nonneg (Nat.cast_nonneg _) (Nat.cast_nonneg _)]
+      ((intrinsicNorm I:ℝ):ℂ) * ((intrinsicNorm J:ℝ):ℂ) by norm_cast, 𝕀 (𝓎 _) (𝓎 _)]
     push_cast
     ring
 theorem latticeL_eq_eulerWeight_tsum (j : ℕ) {s : ℂ} (hs : 1<s.re) :
@@ -1261,7 +1265,7 @@ theorem latticeL_eq_eulerWeight_tsum (j : ℕ) {s : ℂ} (hs : 1<s.re) :
   latticeL_eq_intrinsic_ideal_series j hs
 theorem one_lt_intrinsicNorm {I : Ideal GaussianInt} (h₀ : I ≠ 0) (h₁ : I ≠ 1) :
     1 < intrinsicNorm I := by
-  change 1 < Nat.card (GaussianInt ⧸ I)
+  change 1 < 𝓰 (GaussianInt ⧸ I)
   rw [←norm_generator_eq_card_quot]
   let z := Submodule.IsPrincipal.generator I
   have hz : z ≠ 0 := by
@@ -1281,9 +1285,8 @@ theorem norm_idealEulerWeight_lt_one (j : ℕ) {s : ℂ} (hs : 0<s.re) {I : Idea
     (h₀ : I ≠ 0) (h₁ : I ≠ 1) : ‖idealEulerWeight j s I‖ < 1 := by
   have hN : (1:ℝ) < intrinsicNorm I := by exact_mod_cast one_lt_intrinsicNorm h₀ h₁
   change ‖idealCharacter j I * (intrinsicNorm I:ℂ)^(-s)‖ < 1
-  rw [norm_mul,norm_idealCharacter j h₀,one_mul,←Complex.ofReal_natCast,
-    Complex.norm_cpow_eq_rpow_re_of_pos (by linarith),Complex.neg_re]
-  exact Real.rpow_lt_one_of_one_lt_of_neg hN (neg_lt_zero.mpr hs)
+  rw [norm_mul,norm_idealCharacter j h₀,one_mul,←𝒭, 𝒣 (by linarith),𝒽]
+  exact 𝕦 hN (neg_lt_zero.mpr hs)
 end
 end A263979Hecke
 end
@@ -1301,11 +1304,11 @@ abbrev Primes (M : Type*) [CommMonoidWithZero M] := {p : M // Prime p}
 private def coprimeTo (S : Finset (Primes M)) (x : Nonzero M) :=
   ∀ p∈S, ¬p.1 ∣ x.1
 private def sieve (W : M →*₀ ℂ) (S : Finset (Primes M)) (x : Nonzero M) : ℂ :=
-  (Set.indicator {x | coprimeTo S x} (fun x : Nonzero M => W x.1)) x
+  (𝓁 {x | coprimeTo S x} (fun x : Nonzero M => W x.1)) x
 private theorem sieve_norm_le (W : M →*₀ ℂ) (S : Finset (Primes M)) (x : Nonzero M) :
     ‖sieve W S x‖ ≤ ‖W x.1‖ := by
   classical
-  by_cases h : coprimeTo S x <;> simp [sieve,Set.indicator,h]
+  by_cases h : coprimeTo S x <;> simp [sieve,𝓁,h]
 variable [UniqueFactorizationMonoid M] [Nontrivial M]
 private def multiplesEquiv (p : Primes M) :
     Nonzero M ≃ {x : Nonzero M // p.1 ∣ x.1} :=
@@ -1334,18 +1337,18 @@ private theorem prime_sieve_mul (W : M →*₀ ℂ) (S : Finset (Primes M)) (p :
       · exact h q hq hqx
   by_cases hx : coprimeTo S x
   · have hh := he.mpr hx
-    simp only [sieve,Set.indicator,Set.mem_ofPred_eq,if_pos hx,if_pos hh]
+    simp only [sieve,𝓁,𝔧,if_pos hx,if_pos hh]
     change W (p.1*x.1) = W p.1 * W x.1
     exact W.map_mul p.1 x.1
   · have hh := mt he.mp hx
-    simp [sieve,Set.indicator,hx,hh]
+    simp [sieve,𝓁,hx,hh]
 omit [Nontrivial M] in
 omit [Nontrivial M] in
 private theorem finite_sieve (W : M →*₀ ℂ) (hW : Summable fun x : Nonzero M => ‖W x.1‖)
     (S : Finset (Primes M)) :
     (∏ p ∈ S, (1-W p.1)) * (∑' x : Nonzero M, W x.1) = ∑' x, sieve W S x := by
   classical
-  induction S using Finset.induction with
+  induction S using 𝕚 with
   | empty =>
     simp [sieve,coprimeTo]
   | insert p S hp ih =>
@@ -1361,10 +1364,10 @@ private theorem finite_sieve (W : M →*₀ ℂ) (hW : Summable fun x : Nonzero 
       have he : coprimeTo (insert p S) x ↔ ¬ p.1 ∣ x.1 ∧ coprimeTo S x := by
         simp [coprimeTo]
       by_cases hd : p.1 ∣ x.1 <;> by_cases hx : coprimeTo S x <;>
-        simp [sieve,Set.indicator,D,he,hd,hx]
+        simp [sieve,𝓁,D,he,hd,hx]
     have hparts := hs.tsum_subtype_add_tsum_subtype_compl D
     rw [hdiv,hrest] at hparts
-    rw [Finset.prod_insert hp,mul_assoc,ih]
+    rw [𝕘 hp,mul_assoc,ih]
     linear_combination -hparts
 private def oneIndex : Nonzero M := ⟨1,one_ne_zero⟩
 private theorem coprime_sum_limit (W : M →*₀ ℂ) (hW : Summable fun x : Nonzero M => ‖W x.1‖) :
@@ -1380,7 +1383,7 @@ private theorem coprime_sum_limit (W : M →*₀ ℂ) (hW : Summable fun x : Non
   · subst x
     filter_upwards with S
     have hc : coprimeTo S (oneIndex : Nonzero M) := fun p _ hh => p.2.not_isUnit (isUnit_of_dvd_one hh)
-    simp only [sieve,Set.indicator,Set.mem_ofPred_eq,if_pos hc,g,if_pos rfl]
+    simp only [sieve,𝓁,𝔧,if_pos hc,g,if_pos rfl]
     exact (map_one W).symm
   · have hnu : ¬IsUnit x.1 := by
       intro hu
@@ -1391,7 +1394,7 @@ private theorem coprime_sum_limit (W : M →*₀ ℂ) (hW : Summable fun x : Non
     let P : Primes M := ⟨p,UniqueFactorizationMonoid.irreducible_iff_prime.mp hp⟩
     filter_upwards [eventually_finset_mem_atTop P] with S hPS
     have hc : ¬coprimeTo S x := fun hh => hh P hPS hd
-    simp [sieve,Set.indicator,hc,g,h]
+    simp [sieve,𝓁,hc,g,h]
 theorem tsum_ne_zero (W : M →*₀ ℂ) (hW : Summable fun x : Nonzero M => ‖W x.1‖) :
     (∑' x : Nonzero M, W x.1) ≠ 0 := by
   classical
@@ -1413,7 +1416,7 @@ theorem hasProd (W : M →*₀ ℂ) (hW : Summable fun x : Nonzero M => ‖W x.1
     simpa only [mul_div_cancel_right₀ _ hL,one_div] using hd
   have hInv := ht.inv₀ (inv_ne_zero hL)
   change Tendsto (fun S : Finset (Primes M) => ∏ p ∈ S, (1-W p.1)⁻¹) atTop (𝓝 L)
-  simpa only [inv_inv,Finset.prod_inv_distrib] using hInv
+  simpa only [inv_inv,𝕗] using hInv
 end EulerSieve
 theorem gaussianIdealEulerProduct (j : ℕ) {s : ℂ} (hs : 1<s.re) :
     HasProd (fun P : EulerSieve.Primes (Ideal GaussianInt) => (1-idealEulerWeight j s P.1)⁻¹)
@@ -1441,36 +1444,36 @@ namespace A263979Hecke
 open Complex
 theorem completedGaussian_logDeriv (j : ℕ) (hj : 0 < j) {s : ℂ} (hs : 1 < s.re) :
     logDeriv (completedGaussian j) s =
-      -(Real.log Real.pi:ℂ) + digamma (s+(2*j:ℕ)) + logDeriv (latticeL j) s := by
+      -(𝒠 Real.pi:ℂ) + digamma (s+(2*j:ℕ)) + logDeriv (latticeL j) s := by
   let A := fun z : ℂ => (Real.pi:ℂ)^(-z)
   let shift := fun z : ℂ => z+((2*j:ℕ):ℂ)
   let B := fun z : ℂ => Gamma (shift z)
   let L := latticeL j
   have heq : completedGaussian j =ᶠ[nhds s] (fun z => A z*B z*L z) := by
-    filter_upwards [(isOpen_lt continuous_const Complex.continuous_re).mem_nhds hs] with z hz
+    filter_upwards [(isOpen_lt continuous_const 𝒲).mem_nhds hs] with z hz
     exact completedGaussian_eq j hj hz
-  have hp : (Real.pi:ℂ) ≠ 0 := ofReal_ne_zero.mpr Real.pi_ne_zero
-  have hA : A = fun z => exp (-((Real.log Real.pi:ℂ)*z)) := by
+  have hp : (Real.pi:ℂ) ≠ 0 := ofReal_ne_zero.mpr 𝒼
+  have hA : A = fun z => exp (-((𝒠 Real.pi:ℂ)*z)) := by
     funext z
     unfold A
-    rw [cpow_def_of_ne_zero hp, ←ofReal_log Real.pi_nonneg, mul_neg]
+    rw [cpow_def_of_ne_zero hp, ←ofReal_log 𝕨, mul_neg]
   have hAne : A s ≠ 0 := by rw [hA]; exact exp_ne_zero _
   have hAd : HasDerivAt A
-      (exp (-((Real.log Real.pi:ℂ)*s)) * -(Real.log Real.pi:ℂ)) s := by
+      (exp (-((𝒠 Real.pi:ℂ)*s)) * -(𝒠 Real.pi:ℂ)) s := by
     rw [hA]
-    simpa using (((hasDerivAt_id s).const_mul (Real.log Real.pi:ℂ)).neg).cexp
-  have hAl : logDeriv A s = -(Real.log Real.pi:ℂ) := by
+    simpa using (((hasDerivAt_id s).const_mul (𝒠 Real.pi:ℂ)).neg).cexp
+  have hAl : logDeriv A s = -(𝒠 Real.pi:ℂ) := by
     rw [logDeriv_apply,hAd.deriv,hA]
     exact mul_div_cancel_left₀ _ (exp_ne_zero _)
   have hShift : HasDerivAt shift 1 s := (hasDerivAt_id s).add_const _
   have hPos : 0 < (shift s).re := by
     unfold shift
-    rw [Complex.add_re,Complex.natCast_re]
-    linarith [Nat.cast_nonneg (α:=ℝ) (2*j)]
+    rw [𝔦,𝔖]
+    linarith [𝓎 (α:=ℝ) (2*j)]
   have hBdAt : DifferentiableAt ℂ Gamma (shift s) :=
     differentiableAt_Gamma _ (fun n h => by
-      rw [h,Complex.neg_re,Complex.natCast_re] at hPos
-      linarith [Nat.cast_nonneg (α:=ℝ) n])
+      rw [h,𝒽,𝔖] at hPos
+      linarith [𝓎 (α:=ℝ) n])
   have hBd : DifferentiableAt ℂ B s := by
     change DifferentiableAt ℂ (Gamma ∘ shift) s
     exact hBdAt.comp s hShift.differentiableAt
@@ -1480,7 +1483,7 @@ theorem completedGaussian_logDeriv (j : ℕ) (hj : 0 < j) {s : ℂ} (hs : 1 < s.
   have hBne : B s ≠ 0 := Gamma_ne_zero_of_re_pos hPos
   have hLd : DifferentiableAt ℂ L s :=
     ((differentiableOn_latticeL j) s hs).differentiableAt
-      ((isOpen_lt continuous_const Complex.continuous_re).mem_nhds hs)
+      ((isOpen_lt continuous_const 𝒲).mem_nhds hs)
   have hLne : L s ≠ 0 := latticeL_ne_zero j hs
   rw [(logDeriv_congr_nhds heq).eq_of_nhds,
     logDeriv_mul (f:=fun z=>A z*B z) (g:=L) s (mul_ne_zero hAne hBne) hLne (hAd.differentiableAt.mul hBd) hLd,
@@ -1499,26 +1502,26 @@ theorem xi_ne_zero {s : ℂ} (hs : 1<s.re) : xi s ≠ 0 := by
   have h₁ : s≠1 := by rintro rfl; norm_num at hs
   rw [xi_eq s h₀ h₁,completed_eq hs]
   exact mul_ne_zero (mul_ne_zero h₀ (sub_ne_zero.mpr h₁)) (mul_ne_zero
-    (mul_ne_zero (Complex.cpow_ne_zero_iff.mpr (Or.inl (Complex.ofReal_ne_zero.mpr Real.pi_ne_zero)))
+    (mul_ne_zero (𝓿.mpr (Or.inl (𝒢.mpr 𝒼)))
       (Gamma_ne_zero_of_re_pos (by linarith))) (latticeL_ne_zero 0 hs))
 private theorem common_factor (s : ℂ) (hs : 1<s.re) :
     (xi s * latticeL 1 s) * (s+1) = ((s-1)*completedGaussian 1 s)*latticeL 0 s := by
   have h₀ : s≠0 := by rintro rfl; norm_num at hs
   have h₁ : s≠1 := by rintro rfl; norm_num at hs
-  have hr : s+1≠0 := by intro hh; have := congrArg Complex.re hh; simp at this; linarith
+  have hr : s+1≠0 := by intro hh; have := congrArg 𝓗 hh; simp at this; linarith
   rw [xi_eq s h₀ h₁,completed_eq hs,completedGaussian_eq 1 (by decide) hs]
-  norm_num only [Nat.reduceMul,Nat.cast_ofNat]
+  norm_num only [𝓩,𝓉]
   rw [show s+2=(s+1)+1 by ring,Gamma_add_one _ hr,Gamma_add_one _ h₀]
   ring
 theorem xi_logDeriv_shifted (s : ℂ) (hs : 1<s.re) :
-    logDeriv xi s = (s-1)⁻¹ - (s+1)⁻¹ - (Real.log Real.pi:ℂ) + digamma (s+2) +
+    logDeriv xi s = (s-1)⁻¹ - (s+1)⁻¹ - (𝒠 Real.pi:ℂ) + digamma (s+2) +
       logDeriv (latticeL 0) s := by
   let L := latticeL 0
   let J := latticeL 1
   let U := fun z : ℂ => z-1
   let V := fun z : ℂ => z+1
   let G := completedGaussian 1
-  have hx := (isOpen_lt continuous_const Complex.continuous_re).mem_nhds hs
+  have hx := (isOpen_lt continuous_const 𝒲).mem_nhds hs
   have eq : (fun z => (xi z*J z)*V z) =ᶠ[𝓝 s] (fun z => (U z*G z)*L z) := by
     filter_upwards [hx] with z hz using common_factor z hz
   have dL : DifferentiableAt ℂ L s := (differentiableOn_latticeL 0 s hs).differentiableAt hx
@@ -1527,11 +1530,11 @@ theorem xi_logDeriv_shifted (s : ℂ) (hs : 1<s.re) :
   have dU : HasDerivAt U 1 s := (hasDerivAt_id s).sub_const _
   have dV : HasDerivAt V 1 s := (hasDerivAt_id s).add_const _
   have nU : U s ≠ 0 := sub_ne_zero.mpr (by rintro rfl; norm_num at hs)
-  have nV : V s ≠ 0 := by intro hh; have := congrArg Complex.re hh; dsimp [V] at this; linarith
+  have nV : V s ≠ 0 := by intro hh; have := congrArg 𝓗 hh; dsimp [V] at this; linarith
   have nJ : J s ≠ 0 := latticeL_ne_zero 1 hs
   have nG : G s ≠ 0 := by
     rw [show G s = _ from completedGaussian_eq 1 (by decide) hs]
-    refine mul_ne_zero (mul_ne_zero (Complex.cpow_ne_zero_iff.mpr (Or.inl (Complex.ofReal_ne_zero.mpr Real.pi_ne_zero)))
+    refine mul_ne_zero (mul_ne_zero (𝓿.mpr (Or.inl (𝒢.mpr 𝒼)))
       (Gamma_ne_zero_of_re_pos ?_)) nJ
     push_cast; simp; linarith
   have e := (logDeriv_congr_nhds eq).eq_of_nhds
@@ -1544,7 +1547,7 @@ theorem xi_logDeriv_shifted (s : ℂ) (hs : 1<s.re) :
   have lu : logDeriv U s = (s-1)⁻¹ := by rw [logDeriv_apply,dU.deriv,one_div]
   have lv : logDeriv V s = (s+1)⁻¹ := by rw [logDeriv_apply,dV.deriv,one_div]
   have lg := completedGaussian_logDeriv 1 (by decide) hs
-  norm_num only [Nat.reduceMul,Nat.cast_ofNat] at lg
+  norm_num only [𝓩,𝓉] at lg
   change logDeriv G s = -_ + _ + logDeriv J s at lg
   change logDeriv xi s = _ + logDeriv L s
   linear_combination e + lu + lg - lv
@@ -1561,13 +1564,13 @@ noncomputable section
 def mass : ℝ := ∑' z, ‖term 1 z‖
 def upper : ℝ → ℂ := (Ioi (1:ℝ)).indicator reducedTheta
 theorem upper_bound (w : ℂ) (B : ℝ) (hB : 0 < B) (hw : w.re ≤ B) :
-    MellinConvergent upper w ∧ ‖mellin upper w‖ ≤ (mass*Real.exp 1)*Real.Gamma B := by
-  let C := mass*Real.exp 1
+    MellinConvergent upper w ∧ ‖mellin upper w‖ ≤ (mass*𝒞 1)*𝕶 B := by
+  let C := mass*𝒞 1
   have hM : 0 ≤ mass := by unfold mass; exact tsum_nonneg fun _ => norm_nonneg _
-  have hC : 0 ≤ C := mul_nonneg hM (Real.exp_pos _).le
+  have hC : 0 ≤ C := mul_nonneg hM (𝒥 _).le
   let F (t : ℝ) := (t:ℂ)^(w-1) • upper t
-  let G (t : ℝ) := C*(Real.exp (-t)*t^(B-1))
-  have hg : IntegrableOn G (Ioi 0) := (Real.GammaIntegral_convergent hB).const_mul C
+  let G (t : ℝ) := C*(𝒞 (-t)*t^(B-1))
+  have hg : IntegrableOn G (Ioi 0) := (𝕵 hB).const_mul C
   have hm : AEStronglyMeasurable F (volume.restrict (Ioi 0)) := by
     change AEStronglyMeasurable ((fun t : ℝ => (t:ℂ)^(w-1)) • upper) _
     apply AEStronglyMeasurable.smul
@@ -1581,23 +1584,22 @@ theorem upper_bound (w : ℂ) (B : ℝ) (hB : 0 < B) (hw : w.re ≤ B) :
     by_cases h1 : 1<t
     · have ha := reducedTheta_decay h1.le
       change ‖reducedTheta t‖ ≤ mass * _ at ha
-      have he : Real.exp (-Real.pi*(t-1)) ≤ Real.exp 1 * Real.exp (-t) := by
-        rw [←Real.exp_add]
-        apply Real.exp_le_exp.mpr
-        nlinarith only [mul_nonneg (show 0 ≤ Real.pi-1 by linarith [Real.pi_gt_three]) (sub_nonneg.mpr h1.le)]
-      have hpow := Real.rpow_le_rpow_of_exponent_le h1.le (show w.re-1 ≤ B-1 by linarith)
-      simp only [F,upper,Set.indicator_of_mem (Set.mem_Ioi.mpr h1),norm_smul,
-        Complex.norm_cpow_eq_rpow_re_of_pos ht, Complex.sub_re,Complex.one_re,G]
+      have he : 𝒞 (-Real.pi*(t-1)) ≤ 𝒞 1 * 𝒞 (-t) := by
+        rw [←𝓘]
+        apply 𝓍.mpr
+        nlinarith only [mul_nonneg (show 0 ≤ Real.pi-1 by linarith [𝕩]) (sub_nonneg.mpr h1.le)]
+      have hpow := 𝓈 h1.le (show w.re-1 ≤ B-1 by linarith)
+      simp only [F,upper,𝓜 (Set.mem_Ioi.mpr h1),norm_smul, 𝒣 ht, 𝓄,𝓹,G]
       have bound := mul_le_mul hpow (ha.trans (mul_le_mul_of_nonneg_left he hM))
-        (norm_nonneg _) (Real.rpow_nonneg ht.le _)
+        (norm_nonneg _) (𝓵 ht.le _)
       dsimp only [C]
       linarith only [bound]
-    · simp only [F,upper,Set.indicator_of_notMem (Set.notMem_Ioi.mpr (le_of_not_gt h1)),smul_zero,norm_zero,G]
-      exact mul_nonneg hC (mul_nonneg (Real.exp_pos _).le (Real.rpow_nonneg ht.le _))
+    · simp only [F,upper,𝒵 (Set.notMem_Ioi.mpr (le_of_not_gt h1)),smul_zero,norm_zero,G]
+      exact mul_nonneg hC (mul_nonneg (𝒥 _).le (𝓵 ht.le _))
   constructor
   · exact hg.mono' hm hb
   · calc ‖mellin (upper) w‖ ≤ ∫ t in Ioi (0:ℝ), G t := norm_integral_le_of_norm_le hg hb
-         _ = _ := by rw [Real.Gamma_eq_integral hB,←integral_const_mul]
+         _ = _ := by rw [𝕴 hB,←integral_const_mul]
 theorem mellin_split (w : ℂ) :
     thetaPair.Λ₀ w = mellin upper w + mellin upper (1-w) := by
   let K : ℂ := 1
@@ -1609,7 +1611,7 @@ theorem mellin_split (w : ℂ) :
     apply MellinConvergent.cpow_smul.mpr
     have H := (MellinConvergent.comp_rpow (f := U) (s := w+ -K) (a := -1) (by norm_num)).mpr
       (hc ((w+ -K)/(-1:ℝ)))
-    simpa only [Real.rpow_neg_one] using H
+    simpa only [𝕢] using H
   have hl : mellin V w = mellin U (K-w) := by
     rw [show V = (fun t : ℝ => (t:ℂ)^(-K) • U t⁻¹) from rfl,mellin_cpow_smul,mellin_comp_inv]
     congr 1
@@ -1627,14 +1629,10 @@ theorem mellin_split (w : ℂ) :
     have h := thetaPair.hf_modif_FE t⁻¹ (inv_pos.mpr ht)
     rw [one_div,inv_inv] at h
     change thetaPair.f_modif t = ((1:ℂ) * ↑((t⁻¹)^ (1:ℝ))) • thetaPair.g_modif t⁻¹ at h
-    simpa only [V,U,upper,Set.indicator_of_notMem (notMem_Ioi.mpr h1.le),
-      Set.indicator_of_mem (mem_Ioi.mpr hti),zero_add,K,Complex.cpow_neg_one,
-      Real.rpow_one,one_mul,Complex.ofReal_inv,WeakFEPair.g_modif,Pi.add_apply,
-      Set.indicator_of_notMem (notMem_Ioo_of_ge hti.le),add_zero,reducedTheta,thetaPair] using h
+    simpa only [V,U,upper,𝒵 (notMem_Ioi.mpr h1.le), 𝓜 (mem_Ioi.mpr hti),zero_add,K,𝕈, 𝔄,one_mul,𝒸,WeakFEPair.g_modif,Pi.add_apply, 𝒵 (notMem_Ioo_of_ge hti.le),add_zero,reducedTheta,thetaPair] using h
   · have hti : t⁻¹<1 := (inv_lt_one₀ ht).mpr h1
-    simp only [V,U,upper,Set.indicator_of_mem (mem_Ioi.mpr h1),
-      Set.indicator_of_notMem (notMem_Ioi.mpr hti.le),smul_zero,add_zero,
-      WeakFEPair.f_modif,Pi.add_apply,Set.indicator_of_notMem (notMem_Ioo_of_ge h1.le)]
+    simp only [V,U,upper,𝓜 (mem_Ioi.mpr h1), 𝒵 (notMem_Ioi.mpr hti.le),smul_zero,add_zero,
+      WeakFEPair.f_modif,Pi.add_apply,𝒵 (notMem_Ioo_of_ge h1.le)]
     rfl
 end
 end A263979Hecke.ZeroMode
@@ -1675,9 +1673,9 @@ private theorem coefficient_radius :
   apply FormalMultilinearSeries.radius_eq_top_of_summable_norm
   intro r
   apply Summable.of_nonneg_of_le (fun n => mul_nonneg (norm_nonneg _) (by positivity)) _
-    (Real.summable_pow_div_factorial (r:ℝ))
+    (𝒺 (r:ℝ))
   intro k
-  rw [FormalMultilinearSeries.ofScalars_norm,Real.norm_eq_abs,abs_of_nonneg
+  rw [FormalMultilinearSeries.ofScalars_norm,𝒧,abs_of_nonneg
     (by unfold coefficient; positivity)]
   calc
     coefficient k * (r:ℝ)^k = (r:ℝ)^k/((k.factorial:ℝ)*((k+1).factorial:ℝ)) := by
@@ -1685,7 +1683,7 @@ private theorem coefficient_radius :
       ring
     _ ≤ (r:ℝ)^k/(k.factorial:ℝ) := by
       apply div_le_div_of_nonneg_left (by positivity) (by positivity)
-      exact le_mul_of_one_le_right (by positivity) (by exact_mod_cast Nat.factorial_pos (k+1))
+      exact le_mul_of_one_le_right (by positivity) (by exact_mod_cast 𝓴 (k+1))
 private theorem series_analytic (x : ℝ) :
     AnalyticAt ℝ (FormalMultilinearSeries.ofScalarsSum coefficient) x := by
   let p := FormalMultilinearSeries.ofScalars ℝ coefficient
@@ -1730,8 +1728,7 @@ theorem beta_integral_recurrence (n : ℕ) :
       (((hasDerivAt_const x (1:ℝ)).sub ((hasDerivAt_id x).pow 2)).pow (n+1))
     apply h.congr_deriv
     change 1*(1-x^2)^(n+1)+x*((n+1:ℕ)*(1-x^2)^(n+1-1)*(0-(2:ℕ)*x^(2-1)*1)) = u x-v x
-    simp only [u,v, Nat.add_one_sub_one, Nat.cast_add, Nat.cast_one, pow_one,
-      Nat.cast_ofNat, one_mul, mul_one, zero_sub, pow_succ (1-x^2) n]
+    simp only [u,v, 𝔢, 𝔑, 𝓲, pow_one, 𝓉, one_mul, mul_one, zero_sub, pow_succ (1-x^2) n]
     ring
   have hu : Continuous u := by dsimp [u]; fun_prop
   have hv : Continuous v := by dsimp [v]; fun_prop
@@ -1750,8 +1747,7 @@ theorem beta_integral (n : ℕ) :
     have h := beta_integral_recurrence n
     rw [ih] at h
     have h₀ : (0:ℝ)<(2*n+1).factorial := by positivity
-    rw [show 2*(n+1)+1=(2*n+1)+1+1 by omega, Nat.factorial_succ ((2*n+1)+1),
-      Nat.factorial_succ (2*n+1), Nat.factorial_succ n, pow_succ (4:ℝ)]
+    rw [show 2*(n+1)+1=(2*n+1)+1+1 by omega, 𝒤 ((2*n+1)+1), 𝒤 (2*n+1), 𝒤 n, pow_succ (4:ℝ)]
     push_cast
     apply (eq_div_iff (by positivity)).mpr
     field_simp at h
@@ -1765,18 +1761,18 @@ namespace A263979RadialNormalizer
 open MeasureTheory
 theorem hasSum_normalizer (b : ℝ) (hb : b ≠ 0) :
     HasSum (fun n : ℕ => 2 * ((n : ℝ) + 1) * b ^ (2*n) / ((2*n+3).factorial : ℝ))
-      ((b * Real.cosh b - Real.sinh b) / b^3) := by
+      ((b * 𝒩 b - 𝒯 b) / b^3) := by
   let a (n : ℕ) : ℝ := b * (b ^ (2*n) / ((2*n).factorial : ℝ)) -
     b ^ (2*n+1) / ((2*n+1).factorial : ℝ)
-  have hs : HasSum a (b * Real.cosh b - Real.sinh b) :=
-    ((Real.hasSum_cosh b).mul_left b).sub (Real.hasSum_sinh b)
+  have hs : HasSum a (b * 𝒩 b - 𝒯 b) :=
+    ((𝓷 b).mul_left b).sub (𝕯 b)
   have ha : a 0 = 0 := by norm_num [a]
-  have hshift : HasSum (fun n : ℕ => a (n+1)) (b * Real.cosh b - Real.sinh b) := by
+  have hshift : HasSum (fun n : ℕ => a (n+1)) (b * 𝒩 b - 𝒯 b) := by
     simpa [ha] using (hasSum_nat_add_iff' 1).2 hs
   have hterm (n : ℕ) : a (n+1) / b^3 =
       2 * ((n : ℝ) + 1) * b ^ (2*n) / ((2*n+3).factorial : ℝ) := by
     have hf : ((2*n+3).factorial : ℝ) = ((2:ℝ)*n+3) * ((2*n+2).factorial : ℝ) := by
-      rw [show 2*n+3 = (2*n+2)+1 by omega, Nat.factorial_succ]
+      rw [show 2*n+3 = (2*n+2)+1 by omega, 𝒤]
       push_cast
       ring
     dsimp only [a]
@@ -1791,31 +1787,31 @@ theorem hasSum_normalizer (b : ℝ) (hb : b ≠ 0) :
 theorem integrated_radial_series (b : ℝ) (hb : b ≠ 0) :
     (∫ x in (-1 : ℝ)..1,
       ∑' n : ℕ, (b^2/4)^n / ((n.factorial : ℝ)*((n+1).factorial : ℝ)) *
-        (1-x^2)^(n+1)) = 4 * ((b * Real.cosh b - Real.sinh b) / b^3) := by
+        (1-x^2)^(n+1)) = 4 * ((b * 𝒩 b - 𝒯 b) / b^3) := by
   let coeff (n : ℕ) : ℝ := (b^2/4)^n / ((n.factorial : ℝ)*((n+1).factorial : ℝ))
   let g (n : ℕ) (x : ℝ) := coeff n * (1-x^2)^(n+1)
   have hc (n : ℕ) : 0 ≤ coeff n := by dsimp [coeff]; positivity
   have hcoeff : Summable coeff := by
-    apply Summable.of_nonneg_of_le hc _ (Real.summable_pow_div_factorial (b^2/4))
+    apply Summable.of_nonneg_of_le hc _ (𝒺 (b^2/4))
     intro n
     dsimp [coeff]
     apply div_le_div_of_nonneg_left (by positivity) (by positivity)
-    have hp : (1 : ℝ) ≤ ((n+1).factorial : ℝ) := by exact_mod_cast Nat.factorial_pos (n+1)
+    have hp : (1 : ℝ) ≤ ((n+1).factorial : ℝ) := by exact_mod_cast 𝓴 (n+1)
     exact le_mul_of_one_le_right (by positivity) hp
-  have hpoint (n : ℕ) (x : ℝ) (hx : x ∈ Set.uIoc (-1 : ℝ) 1) :
+  have hpoint (n : ℕ) (x : ℝ) (hx : x ∈ 𝔪 (-1 : ℝ) 1) :
       ‖g n x‖ ≤ coeff n := by
-    rw [Set.uIoc_of_le (by norm_num)] at hx
+    rw [𝔀 (by norm_num)] at hx
     have hlo : 0 ≤ x+1 := by linarith [hx.1]
     have hhi : 0 ≤ 1-x := by linarith [hx.2]
     have h : 0 ≤ 1-x^2 := by nlinarith [mul_nonneg hlo hhi]
     have hu : 1-x^2 ≤ 1 := by linarith [sq_nonneg x]
     have hg : 0 ≤ g n x := mul_nonneg (hc n) (pow_nonneg h _)
-    rw [Real.norm_eq_abs, abs_of_nonneg hg]
+    rw [𝒧, abs_of_nonneg hg]
     exact mul_le_of_le_one_right (hc n) (pow_le_one₀ h hu)
   have hsum : HasSum (fun n : ℕ => ∫ x in (-1 : ℝ)..1, g n x)
       (∫ x in (-1 : ℝ)..1, ∑' n : ℕ, g n x) := by
     refine intervalIntegral.hasSum_integral_of_dominated_convergence
-      (fun n _ => coeff n) (fun n => ?_) (fun n => Filter.Eventually.of_forall (hpoint n))
+      (fun n _ => coeff n) (fun n => ?_) (fun n => 𝒳 (hpoint n))
       (.of_forall fun _ _ => hcoeff) intervalIntegrable_const (.of_forall fun x hx => ?_)
     · exact (show Continuous (g n) by dsimp [g]; fun_prop).aestronglyMeasurable
     · exact (Summable.of_norm_bounded hcoeff (fun n => hpoint n x hx)).hasSum
@@ -1825,7 +1821,7 @@ theorem integrated_radial_series (b : ℝ) (hb : b ≠ 0) :
     rw [intervalIntegral.integral_const_mul, A263979RadialBeta.beta_integral (n+1),
       show 2*(n+1)+1 = 2*n+3 by omega]
     have hf : ((n+1).factorial : ℝ) = ((n:ℝ)+1) * (n.factorial : ℝ) := by
-      rw [Nat.factorial_succ, Nat.cast_mul, Nat.cast_add, Nat.cast_one]
+      rw [𝒤, 𝓳, 𝔑, 𝓲]
     rw [div_pow, ← pow_mul, pow_succ (4:ℝ), hf]
     have hfn : (n.factorial : ℝ) ≠ 0 := by positivity
     have hfac : ((2*n+3).factorial : ℝ) ≠ 0 := by positivity
@@ -1835,7 +1831,7 @@ theorem integrated_radial_series (b : ℝ) (hb : b ≠ 0) :
   change (∫ x in (-1 : ℝ)..1, ∑' n : ℕ, g n x) = _
   rw [hsum.tsum_eq.symm, tsum_congr hint, htotal.tsum_eq]
 theorem normalizer_pos (b : ℝ) (hb : b ≠ 0) :
-    0 < (b * Real.cosh b - Real.sinh b) / b^3 := by
+    0 < (b * 𝒩 b - 𝒯 b) / b^3 := by
   have hh := hasSum_normalizer b hb
   have h := hh.summable.sum_le_tsum {0} (fun n _ => by
     rw [pow_mul b 2 n]
@@ -1844,11 +1840,11 @@ theorem normalizer_pos (b : ℝ) (hb : b ≠ 0) :
   norm_num at h
   linarith
 theorem logarithmic_radial_normalization (b h : ℝ) (hb : b ≠ 0) (hh : h ≠ 0) :
-    let D := (b * Real.cosh b - Real.sinh b) / b^3
+    let D := (b * 𝒩 b - 𝒯 b) / b^3
     (∫ u in -h..h, (1-(u/h)^2) *
       (∑' n : ℕ, ((b^2/4)*(1-(u/h)^2))^n /
         ((n.factorial : ℝ)*((n+1).factorial : ℝ))) / (4*h*D)) = 1 := by
-  let D := (b * Real.cosh b - Real.sinh b) / b^3
+  let D := (b * 𝒩 b - 𝒯 b) / b^3
   let F (x : ℝ) := ∑' n : ℕ, (b^2/4)^n / ((n.factorial : ℝ)*((n+1).factorial : ℝ)) *
     (1-x^2)^(n+1)
   have hD : D ≠ 0 := (normalizer_pos b hb).ne'
@@ -1888,7 +1884,7 @@ private theorem even_moment_recurrence (n q : ℕ) :
     apply h.congr_deriv
     change (↑(2*n+1 : ℕ):ℝ)*x^(2*n+1-1)*1*(1-x^2)^(q+1) +
       x^(2*n+1)*((↑(q+1 : ℕ):ℝ)*(1-x^2)^(q+1-1)*(0-(2:ℕ)*x^(2-1)*1)) = A x-B x
-    simp only [A,B,Nat.add_one_sub_one,Nat.cast_add,Nat.cast_mul,Nat.cast_one,Nat.cast_ofNat,
+    simp only [A,B,𝔢,𝔑,𝓳,𝓲,𝓉,
       show (2:ℕ)-1 = 1 by decide,pow_one,mul_one,zero_sub,pow_succ (1-x^2) q,
       show 2*(n+1) = 2*n+2 by omega,pow_add x (2*n) 2,pow_succ x (2*n)]
     ring
@@ -1917,9 +1913,7 @@ theorem even_mixed_moment (n q : ℕ) :
     have h1 : 2*(n+1) = (2*n)+1+1 := by omega
     have h2 : n+1+q = (n+q)+1 := by omega
     have h3 : 2*(n+1)+2*q+1 = k+1+1 := by dsimp [k]; omega
-    rw [h3,h1,h2,Nat.factorial_succ ((2*n)+1),Nat.factorial_succ (2*n),
-      Nat.factorial_succ (n+q),Nat.factorial_succ (k+1),Nat.factorial_succ k,
-      Nat.factorial_succ n]
+    rw [h3,h1,h2,𝒤 ((2*n)+1),𝒤 (2*n), 𝒤 (n+q),𝒤 (k+1),𝒤 k, 𝒤 n]
     dsimp only [k]
     push_cast
     have hn : (n:ℝ)+1 ≠ 0 := by positivity
@@ -1940,11 +1934,11 @@ private theorem diskCoeff_nonneg (b : ℝ) (k : ℕ) : 0 ≤ diskCoeff b k := by
   unfold diskCoeff
   positivity
 private theorem diskCoeff_summable (b : ℝ) : Summable (diskCoeff b) := by
-  apply Summable.of_nonneg_of_le (diskCoeff_nonneg b) _ (Real.summable_pow_div_factorial (b^2/4))
+  apply Summable.of_nonneg_of_le (diskCoeff_nonneg b) _ (𝒺 (b^2/4))
   intro k
   unfold diskCoeff
   apply div_le_div_of_nonneg_left (by positivity) (by positivity)
-  have hk : (1:ℝ) ≤ (k+1).factorial := by exact_mod_cast Nat.factorial_pos (k+1)
+  have hk : (1:ℝ) ≤ (k+1).factorial := by exact_mod_cast 𝓴 (k+1)
   exact le_mul_of_one_le_right (by positivity) hk
 private noncomputable def cosineCoeff (z : ℂ) (n : ℕ) : ℂ :=
   (-z^2)^n / ((2*n).factorial:ℂ)
@@ -1955,11 +1949,11 @@ private theorem cosineCoeff_norm (z : ℂ) (n : ℕ) :
   simp
 private theorem cosineCoeff_summable (z : ℂ) : Summable (fun n => ‖cosineCoeff z n‖) := by
   simp only [cosineCoeff_norm]
-  have hinj : Function.Injective (fun n : ℕ => 2*n) := by
+  have hinj : 𝓛 (fun n : ℕ => 2*n) := by
     intro i j h
     change 2*i = 2*j at h
     omega
-  exact (Real.summable_pow_div_factorial ‖z‖).comp_injective hinj
+  exact (𝒺 ‖z‖).comp_injective hinj
 private noncomputable def term (b : ℝ) (z : ℂ) (p : ℕ × ℕ) (x : ℝ) : ℂ :=
   (((diskCoeff b p.1 * (1-x^2)^(p.1+1) : ℝ) : ℂ)) *
     (cosineCoeff z p.2 * ((x : ℂ)^(2*p.2)))
@@ -1969,8 +1963,8 @@ private theorem majorant_summable (b : ℝ) (z : ℂ) : Summable (majorant b z) 
   exact (diskCoeff_summable b).mul_of_nonneg (cosineCoeff_summable z)
     (diskCoeff_nonneg b) (fun n => norm_nonneg (cosineCoeff z n))
 private theorem term_bound (b : ℝ) (z : ℂ) (p : ℕ × ℕ) {x : ℝ}
-    (hx : x ∈ Set.uIoc (-1:ℝ) 1) : ‖term b z p x‖ ≤ majorant b z p := by
-  rw [Set.uIoc_of_le (by norm_num)] at hx
+    (hx : x ∈ 𝔪 (-1:ℝ) 1) : ‖term b z p x‖ ≤ majorant b z p := by
+  rw [𝔀 (by norm_num)] at hx
   have hn : 0 ≤ 1-x^2 := by
     nlinarith [mul_nonneg (show 0 ≤ 1+x by linarith [hx.1]) (sub_nonneg.mpr hx.2)]
   have habs : |x| ≤ 1 := abs_le.mpr ⟨hx.1.le,hx.2⟩
@@ -1979,20 +1973,20 @@ private theorem term_bound (b : ℝ) (z : ℂ) (p : ℕ × ℕ) {x : ℝ}
   have h₂ := pow_le_one₀ (abs_nonneg x) habs (n := 2*p.2)
   have hdc := diskCoeff_nonneg b p.1
   unfold term majorant
-  rw [norm_mul, norm_mul, Complex.norm_real, Real.norm_eq_abs, abs_of_nonneg
-    (mul_nonneg hdc (pow_nonneg hn _)), norm_pow, Complex.norm_real, Real.norm_eq_abs]
+  rw [norm_mul, norm_mul, 𝒰, 𝒧, abs_of_nonneg
+    (mul_nonneg hdc (pow_nonneg hn _)), norm_pow, 𝒰, 𝒧]
   calc
     _ ≤ (diskCoeff b p.1 * 1) * (‖cosineCoeff z p.2‖ * 1) := by gcongr
     _ = _ := by simp
 set_option maxHeartbeats 800000 in
-private theorem term_sum (b : ℝ) (z : ℂ) {x : ℝ} (hx : x ∈ Set.uIoc (-1:ℝ) 1) :
+private theorem term_sum (b : ℝ) (z : ℂ) {x : ℝ} (hx : x ∈ 𝔪 (-1:ℝ) 1) :
     HasSum (fun p : ℕ × ℕ => term b z p x)
-      ((A263979RadialShape.profile b x : ℂ) * Complex.cos (z*x)) := by
+      ((A263979RadialShape.profile b x : ℂ) * 𝒬 (z*x)) := by
   let l (k : ℕ) : ℝ := diskCoeff b k*(1-x^2)^(k+1)
   let r (n : ℕ) : ℂ := cosineCoeff z n * (x:ℂ)^(2*n)
   have hs : Summable (fun p : ℕ × ℕ => (l p.1 : ℂ) * r p.2) :=
     Summable.of_norm_bounded (majorant_summable b z) (fun p => term_bound b z p hx)
-  rw [Set.uIoc_of_le (by norm_num)] at hx
+  rw [𝔀 (by norm_num)] at hx
   have hn : 0 ≤ 1-x^2 := by
     nlinarith [mul_nonneg (show 0 ≤ 1+x by linarith [hx.1]) (sub_nonneg.mpr hx.2)]
   have hu : 1-x^2 ≤ 1 := by linarith [sq_nonneg x]
@@ -2004,15 +1998,15 @@ private theorem term_sum (b : ℝ) (z : ℂ) {x : ℝ} (hx : x ∈ Set.uIoc (-1:
       (diskCoeff_summable b)
     exact hl.hasSum
   have hl : HasSum (fun k : ℕ => (l k : ℂ)) (A263979RadialShape.profile b x : ℂ) :=
-    Complex.hasSum_ofReal.mpr hreal
-  have hr : HasSum r (Complex.cos (z*x)) := by
+    𝕃.mpr hreal
+  have hr : HasSum r (𝒬 (z*x)) := by
     have hrEq : r = fun n : ℕ => (-1)^n * (z*x)^(2*n) / ((2*n).factorial:ℂ) := by
       funext n
       unfold r cosineCoeff
       rw [neg_pow, pow_mul, mul_pow]
       ring
     rw [hrEq]
-    exact Complex.hasSum_cos (z*x)
+    exact 𝔗 (z*x)
   have hh := HasSum.mul hl hr hs
   exact hh
 private theorem integrated_term (b : ℝ) (z : ℂ) (k n : ℕ) :
@@ -2023,7 +2017,7 @@ private theorem integrated_term (b : ℝ) (z : ℂ) (k n : ℕ) :
       ((diskCoeff b k : ℂ)* cosineCoeff z n) *
         (((x^(2*n)*(1-x^2)^(k+1) : ℝ) : ℂ)) := by
     funext x
-    simp only [term, Complex.ofReal_mul, Complex.ofReal_pow]
+    simp only [term, 𝓢, 𝒿]
     ring
   rw [hterm, intervalIntegral.integral_const_mul, intervalIntegral.integral_ofReal,
     A263979RadialMixed.even_mixed_moment]
@@ -2031,52 +2025,52 @@ private theorem integrated_term (b : ℝ) (z : ℂ) (k n : ℕ) :
   push_cast
   rw [div_pow, pow_succ (4:ℂ), show n+(k+1)=k+n+1 by omega,
     show 2*n+2*(k+1)+1=2*(k+n)+3 by omega]
-  have h₁ : (k.factorial:ℂ) ≠ 0 := by exact_mod_cast Nat.factorial_ne_zero k
-  have h₂ : (n.factorial:ℂ) ≠ 0 := by exact_mod_cast Nat.factorial_ne_zero n
-  have h₃ : ((k+1).factorial:ℂ) ≠ 0 := by exact_mod_cast Nat.factorial_ne_zero (k+1)
-  have h₄ : ((2*n).factorial:ℂ) ≠ 0 := by exact_mod_cast Nat.factorial_ne_zero (2*n)
-  have h₅ : ((2*(k+n)+3).factorial:ℂ) ≠ 0 := by exact_mod_cast Nat.factorial_ne_zero (2*(k+n)+3)
+  have h₁ : (k.factorial:ℂ) ≠ 0 := by exact_mod_cast 𝒱 k
+  have h₂ : (n.factorial:ℂ) ≠ 0 := by exact_mod_cast 𝒱 n
+  have h₃ : ((k+1).factorial:ℂ) ≠ 0 := by exact_mod_cast 𝒱 (k+1)
+  have h₄ : ((2*n).factorial:ℂ) ≠ 0 := by exact_mod_cast 𝒱 (2*n)
+  have h₅ : ((2*(k+n)+3).factorial:ℂ) ≠ 0 := by exact_mod_cast 𝒱 (2*(k+n)+3)
   have h₆ : (4:ℂ)^k ≠ 0 := pow_ne_zero _ (by norm_num)
   field_simp
   ring
 theorem cosine_transform_series (b : ℝ) (z : ℂ) :
-    (∫ x in (-1:ℝ)..1, (A263979RadialShape.profile b x : ℂ)*Complex.cos (z*x)) =
+    (∫ x in (-1:ℝ)..1, (A263979RadialShape.profile b x : ℂ)*𝒬 (z*x)) =
     ∑' n : ℕ, 8*((n:ℂ)+1)*((b:ℂ)^2-z^2)^n / ((2*n+3).factorial:ℂ) := by
   have hs : HasSum (fun p : ℕ × ℕ => ∫ x in (-1:ℝ)..1, term b z p x)
-      (∫ x in (-1:ℝ)..1, (A263979RadialShape.profile b x : ℂ)*Complex.cos (z*x)) := by
+      (∫ x in (-1:ℝ)..1, (A263979RadialShape.profile b x : ℂ)*𝒬 (z*x)) := by
     refine intervalIntegral.hasSum_integral_of_dominated_convergence
       (fun p _ => majorant b z p) (fun p => ?_)
-      (fun p => Filter.Eventually.of_forall (fun x hx => term_bound b z p hx))
+      (fun p => 𝒳 (fun x hx => term_bound b z p hx))
       (.of_forall fun _ _ => majorant_summable b z) intervalIntegrable_const
       (.of_forall fun x hx => term_sum b z hx)
     exact (show Continuous (term b z p) by unfold term; fun_prop).aestronglyMeasurable
   let g (p : ℕ × ℕ) : ℂ := ∫ x in (-1:ℝ)..1, term b z p x
-  have hgroup : (∑' p, g p) = ∑' m : ℕ, ∑ p ∈ Finset.HasAntidiagonal.antidiagonal m, g p := by
-    rw [← Finset.HasAntidiagonal.sigmaAntidiagonalEquivProd.tsum_eq g]
-    have hsigma : Summable (fun p : Σ m : ℕ, Finset.HasAntidiagonal.antidiagonal m => g p.2) :=
-      Finset.HasAntidiagonal.sigmaAntidiagonalEquivProd.summable_iff.mpr hs.summable
-    change (∑' p : Σ m : ℕ, Finset.HasAntidiagonal.antidiagonal m, g p.2) = _
+  have hgroup : (∑' p, g p) = ∑' m : ℕ, ∑ p ∈ 𝒻 m, g p := by
+    rw [← 𝓃.tsum_eq g]
+    have hsigma : Summable (fun p : Σ m : ℕ, 𝒻 m => g p.2) :=
+      𝓃.summable_iff.mpr hs.summable
+    change (∑' p : Σ m : ℕ, 𝒻 m, g p.2) = _
     rw [hsigma.tsum_sigma' (fun m => (hasSum_fintype _).summable)]
-    simp only [tsum_fintype, Finset.sum_coe_sort]
+    simp only [tsum_fintype, 𝕕]
   change HasSum g _ at hs
   rw [hs.tsum_eq.symm, hgroup]
   apply tsum_congr
   intro m
   rw [sub_eq_add_neg, (Commute.all ((b:ℂ)^2) (-z^2)).add_pow' m]
-  simp only [nsmul_eq_mul, mul_sum, Finset.sum_div]
-  apply Finset.sum_congr rfl
+  simp only [nsmul_eq_mul, mul_sum, 𝕔]
+  apply 𝔣 rfl
   rintro ⟨k,n⟩ hp
-  have hp' := Finset.HasAntidiagonal.mem_antidiagonal.mp hp
+  have hp' := 𝔙.mp hp
   dsimp only [g, Prod.fst, Prod.snd]
-  rw [integrated_term, ←hp', Nat.factorial_succ (k+n)]
+  rw [integrated_term, ←hp', 𝒤 (k+n)]
   push_cast
   have hg : ((k+n).factorial:ℂ) = ((k+n).choose k : ℂ)*(k.factorial:ℂ)*(n.factorial:ℂ) := by
     exact_mod_cast (by simpa only [Nat.add_comm n k, Nat.mul_comm n.factorial k.factorial, mul_assoc] using
       (Nat.add_choose_mul_factorial_mul_factorial n k).symm :
       (k+n).factorial = (k+n).choose k * k.factorial * n.factorial)
   rw [hg]
-  have hk : (k.factorial:ℂ) ≠ 0 := by exact_mod_cast Nat.factorial_ne_zero k
-  have hn : (n.factorial:ℂ) ≠ 0 := by exact_mod_cast Nat.factorial_ne_zero n
+  have hk : (k.factorial:ℂ) ≠ 0 := by exact_mod_cast 𝒱 k
+  have hn : (n.factorial:ℂ) ≠ 0 := by exact_mod_cast 𝒱 n
   field_simp
 end A263979RadialTransform
 end
@@ -2086,21 +2080,21 @@ section
 namespace A263979RadialTrig
 theorem hasSum_radial_quotient (z : ℂ) (hz : z ≠ 0) :
     HasSum (fun n : ℕ => 2*((n:ℂ)+1)*(-z^2)^n / ((2*n+3).factorial:ℂ))
-      ((Complex.sin z-z*Complex.cos z)/z^3) := by
+      ((𝒴 z-z*𝒬 z)/z^3) := by
   let a (n : ℕ) : ℂ := (-1)^n * z^(2*n+1) / ((2*n+1).factorial:ℂ) -
     z*((-1)^n * z^(2*n) / ((2*n).factorial:ℂ))
-  have hs : HasSum a (Complex.sin z-z*Complex.cos z) :=
-    (Complex.hasSum_sin z).sub ((Complex.hasSum_cos z).mul_left z)
+  have hs : HasSum a (𝒴 z-z*𝒬 z) :=
+    (𝕂 z).sub ((𝔗 z).mul_left z)
   have ha : a 0 = 0 := by norm_num [a]
-  have hshift : HasSum (fun n : ℕ => a (n+1)) (Complex.sin z-z*Complex.cos z) := by
+  have hshift : HasSum (fun n : ℕ => a (n+1)) (𝒴 z-z*𝒬 z) := by
     simpa [ha] using (hasSum_nat_add_iff' 1).2 hs
   have hterm (n : ℕ) : a (n+1)/z^3 =
       2*((n:ℂ)+1)*(-z^2)^n / ((2*n+3).factorial:ℂ) := by
     have hf : ((2*n+3).factorial:ℂ) = ((2:ℂ)*n+3)*((2*n+2).factorial:ℂ) := by
-      rw [show 2*n+3 = (2*n+2)+1 by omega, Nat.factorial_succ]
+      rw [show 2*n+3 = (2*n+2)+1 by omega, 𝒤]
       push_cast
       ring
-    have hfac : ((2*n+2).factorial:ℂ) ≠ 0 := by exact_mod_cast Nat.factorial_ne_zero _
+    have hfac : ((2*n+2).factorial:ℂ) ≠ 0 := by exact_mod_cast 𝒱 _
     have hlin : (2:ℂ)*n+3 ≠ 0 := by exact_mod_cast (show 2*n+3≠0 by omega)
     dsimp only [a]
     rw [show 2*(n+1) = 2*n+2 by omega,show 2*n+2+1 = 2*n+3 by omega,hf,
@@ -2118,21 +2112,21 @@ section
 namespace A263979RadialFourier
 open MeasureTheory
 private theorem exp_eq_cos_integral (b : ℝ) (z : ℂ) :
-    (∫ x in (-1:ℝ)..1, (A263979RadialShape.profile b x : ℂ) * Complex.exp (Complex.I*z*x)) =
-      ∫ x in (-1:ℝ)..1, (A263979RadialShape.profile b x : ℂ) * Complex.cos (z*x) := by
-  let F (x : ℝ) : ℂ := (A263979RadialShape.profile b x : ℂ) * Complex.exp (Complex.I*z*x)
+    (∫ x in (-1:ℝ)..1, (A263979RadialShape.profile b x : ℂ) * 𝒝 (𝒡*z*x)) =
+      ∫ x in (-1:ℝ)..1, (A263979RadialShape.profile b x : ℂ) * 𝒬 (z*x) := by
+  let F (x : ℝ) : ℂ := (A263979RadialShape.profile b x : ℂ) * 𝒝 (𝒡*z*x)
   have hF : Continuous F := by
     have h := (A263979RadialShape.profile_contDiff_one b).continuous
     unfold F
     fun_prop
-  have hs (x : ℝ) : (A263979RadialShape.profile b x : ℂ) * Complex.cos (z*x) =
+  have hs (x : ℝ) : (A263979RadialShape.profile b x : ℂ) * 𝒬 (z*x) =
       (F x + F (-x))/2 := by
     have he : A263979RadialShape.profile b (-x) = A263979RadialShape.profile b x :=
       by simp [A263979RadialShape.profile]
-    unfold Complex.cos F
-    rw [he, ← mul_div_assoc, mul_add, Complex.ofReal_neg,
-      show z*(x:ℂ)*Complex.I = Complex.I*z*x by ring,
-      show -(z*(x:ℂ))*Complex.I = Complex.I*z*(-(x:ℂ)) by ring]
+    unfold 𝒬 F
+    rw [he, ← mul_div_assoc, mul_add, 𝓀,
+      show z*(x:ℂ)*𝒡 = 𝒡*z*x by ring,
+      show -(z*(x:ℂ))*𝒡 = 𝒡*z*(-(x:ℂ)) by ring]
   simp_rw [hs]
   have hneg : Continuous (fun x : ℝ => F (-x)) := hF.comp continuous_neg
   rw [intervalIntegral.integral_div, intervalIntegral.integral_add (hF.intervalIntegrable _ _)
@@ -2141,49 +2135,43 @@ private theorem exp_eq_cos_integral (b : ℝ) (z : ℂ) :
   change (∫ x in (-1:ℝ)..1, F x) = _
   ring
 private theorem normalized_transform_scale (b h : ℝ) (hh : h ≠ 0) (hb : b ≠ 0) (z : ℂ) :
-    let D := (b*Real.cosh b-Real.sinh b)/b^3
-    (∫ u in -h..h, ((A263979RadialShape.profile b (u/h)/(4*h*D) : ℝ) : ℂ) *
-      Complex.exp (Complex.I*z*(u:ℂ))) =
-      (∫ x in (-1:ℝ)..1, (A263979RadialShape.profile b x : ℂ) *
-        Complex.exp (Complex.I*((h:ℂ)*z)*(x:ℂ))) / (4*D) := by
-  let D := (b*Real.cosh b-Real.sinh b)/b^3
-  let F (x : ℝ) : ℂ := (A263979RadialShape.profile b x : ℂ) *
-    Complex.exp (Complex.I*((h:ℂ)*z)*(x:ℂ))
-  change (∫ u in -h..h, ((A263979RadialShape.profile b (u/h)/(4*h*D) : ℝ) : ℂ) *
-    Complex.exp (Complex.I*z*(u:ℂ))) = (∫ x in (-1:ℝ)..1, F x) / (4*D)
+    let D := (b*𝒩 b-𝒯 b)/b^3
+    (∫ u in -h..h, ((A263979RadialShape.profile b (u/h)/(4*h*D) : ℝ) : ℂ) * 𝒝 (𝒡*z*(u:ℂ))) =
+      (∫ x in (-1:ℝ)..1, (A263979RadialShape.profile b x : ℂ) * 𝒝 (𝒡*((h:ℂ)*z)*(x:ℂ))) / (4*D) := by
+  let D := (b*𝒩 b-𝒯 b)/b^3
+  let F (x : ℝ) : ℂ := (A263979RadialShape.profile b x : ℂ) * 𝒝 (𝒡*((h:ℂ)*z)*(x:ℂ))
+  change (∫ u in -h..h, ((A263979RadialShape.profile b (u/h)/(4*h*D) : ℝ) : ℂ) * 𝒝 (𝒡*z*(u:ℂ))) = (∫ x in (-1:ℝ)..1, F x) / (4*D)
   have hcast : (h : ℂ) ≠ 0 := by exact_mod_cast hh
-  have hs (u : ℝ) : ((A263979RadialShape.profile b (u/h)/(4*h*D) : ℝ) : ℂ) *
-      Complex.exp (Complex.I*z*(u:ℂ)) = F (u/h)/(4*(h:ℂ)*D) := by
+  have hs (u : ℝ) : ((A263979RadialShape.profile b (u/h)/(4*h*D) : ℝ) : ℂ) * 𝒝 (𝒡*z*(u:ℂ)) = F (u/h)/(4*(h:ℂ)*D) := by
     unfold F
     push_cast
-    have he : Complex.I * ((h:ℂ)*z) * ((u:ℂ)/h) = Complex.I*z*(u:ℂ) := by
+    have he : 𝒡 * ((h:ℂ)*z) * ((u:ℂ)/h) = 𝒡*z*(u:ℂ) := by
       field_simp
     rw [he]
     ring
   simp_rw [hs]
   rw [intervalIntegral.integral_div, intervalIntegral.integral_comp_div F hh]
-  simp only [neg_div, div_self hh, Complex.real_smul]
+  simp only [neg_div, div_self hh, 𝓐]
   have hD : (D : ℂ) ≠ 0 := by
     exact_mod_cast (A263979RadialNormalizer.normalizer_pos b hb).ne'
   field_simp
 theorem profile_transform (b h : ℝ) (hb : b ≠ 0) (hh : h ≠ 0) (z w : ℂ)
     (hw : w ≠ 0) (hsq : w^2 = ((h:ℂ)*z)^2 - (b:ℂ)^2) :
-    let D := (b*Real.cosh b-Real.sinh b)/b^3
-    (∫ u in -h..h, ((A263979RadialShape.profile b (u/h)/(4*h*D) : ℝ):ℂ) *
-      Complex.exp (Complex.I*z*(u:ℂ))) = (Complex.sin w-w*Complex.cos w) / ((D:ℂ)*w^3) := by
+    let D := (b*𝒩 b-𝒯 b)/b^3
+    (∫ u in -h..h, ((A263979RadialShape.profile b (u/h)/(4*h*D) : ℝ):ℂ) * 𝒝 (𝒡*z*(u:ℂ))) = (𝒴 w-w*𝒬 w) / ((D:ℂ)*w^3) := by
   dsimp only
   rw [normalized_transform_scale b h hh hb z, exp_eq_cos_integral,
     A263979RadialTransform.cosine_transform_series,
     show (b:ℂ)^2-((h:ℂ)*z)^2 = -w^2 by rw [hsq]; ring]
   have hs := (A263979RadialTrig.hasSum_radial_quotient w hw).mul_left 4
   have he : (∑' n : ℕ, 8*((n:ℂ)+1)*(-w^2)^n/((2*n+3).factorial:ℂ)) =
-      4*((Complex.sin w-w*Complex.cos w)/w^3) := by
+      4*((𝒴 w-w*𝒬 w)/w^3) := by
     rw [← hs.tsum_eq]
     apply tsum_congr
     intro n
     ring
   rw [he]
-  have hD : (((b*Real.cosh b-Real.sinh b)/b^3 : ℝ):ℂ) ≠ 0 := by
+  have hD : (((b*𝒩 b-𝒯 b)/b^3 : ℝ):ℂ) ≠ 0 := by
     exact_mod_cast (A263979RadialNormalizer.normalizer_pos b hb).ne'
   field_simp
 end A263979RadialFourier
@@ -2193,12 +2181,11 @@ end
 section
 namespace A263979NarrowStrip
 
-private noncomputable def h : ℝ := Real.log 2 / 2
+private noncomputable def h : ℝ := 𝒠 2 / 2
 private noncomputable def b : ℝ := 13 / 2
-private noncomputable def D : ℝ := (b*Real.cosh b-Real.sinh b)/b^3
+private noncomputable def D : ℝ := (b*𝒩 b-𝒯 b)/b^3
 noncomputable def transform (z : ℂ) : ℂ :=
-  ∫ u in -h..h, ((A263979RadialShape.profile b (u/h)/(4*h*D) : ℝ):ℂ) *
-      Complex.exp (Complex.I*z*(u:ℂ))
+  ∫ u in -h..h, ((A263979RadialShape.profile b (u/h)/(4*h*D) : ℝ):ℂ) * 𝒝 (𝒡*z*(u:ℂ))
 end A263979NarrowStrip
 end
 
@@ -2208,11 +2195,11 @@ namespace A263979ConstantTransfer
 open Complex A263979Hecke A263979Hecke.ZeroMode A263979HighZeros A263979NarrowStrip
 noncomputable section
 theorem xi_eq : A263979Hecke.ZeroMode.xi = fun s : ℂ =>
-    let F (x : ℝ) := ((∑' z : ℤ×ℤ, Complex.exp (-(Real.pi:ℂ)*x*((z.1:ℂ)^2+(z.2:ℂ)^2))) - 1)
+    let F (x : ℝ) := ((∑' z : ℤ×ℤ, 𝒝 (-(Real.pi:ℂ)*x*((z.1:ℂ)^2+(z.2:ℂ)^2))) - 1)
     let U := (Set.Ioi (1:ℝ)).indicator F
     (s*(s-1)*(mellin U s + mellin U (1-s))+1)/4 := by
   have hu : A263979Hecke.ZeroMode.upper = (Set.Ioi (1:ℝ)).indicator
-      (fun x : ℝ => ((∑' z : ℤ×ℤ, Complex.exp (-(Real.pi:ℂ)*x*((z.1:ℂ)^2+(z.2:ℂ)^2))) - 1)) := by
+      (fun x : ℝ => ((∑' z : ℤ×ℤ, 𝒝 (-(Real.pi:ℂ)*x*((z.1:ℂ)^2+(z.2:ℂ)^2))) - 1)) := by
     unfold A263979Hecke.ZeroMode.upper
     congr 1
     funext x
@@ -2230,25 +2217,25 @@ open Complex MeasureTheory Set Filter
 open scoped Topology
 noncomputable section
 private def quotient (z : ℂ) (v : ℂ) : ℂ :=
-  1-Complex.Gamma z*Complex.Gamma (v+1)/Complex.Gamma (v+z)
+  1-𝓾 z*𝓾 (v+1)/𝓾 (v+z)
 private theorem ratio_derivative (z : ℂ) (hz : 0<z.re) :
     HasDerivAt (quotient z) (digamma z-digamma 1) 0 := by
   have hz' := Gamma_ne_zero_of_re_pos hz
   have dg : DifferentiableAt ℂ Gamma z := differentiableAt_Gamma _ fun m he => by
-    have hh : z.re = -(m:ℝ) := by simpa using congrArg Complex.re he
+    have hh : z.re = -(m:ℝ) := by simpa using congrArg 𝓗 he
     linarith [m.cast_nonneg (α:=ℝ)]
   have h1 : HasDerivAt (fun v : ℂ => Gamma (v+1)) (deriv Gamma 1) 0 := by
     have h : HasDerivAt Gamma (deriv Gamma 1) ((0:ℂ)+1) := by simpa using differentiableAt_Gamma_one.hasDerivAt
-    simpa [Function.comp_def] using! h.comp (0:ℂ) ((hasDerivAt_id (0:ℂ)).add_const (1:ℂ))
+    simpa [𝓧] using! h.comp (0:ℂ) ((hasDerivAt_id (0:ℂ)).add_const (1:ℂ))
   have h2 : HasDerivAt (fun v : ℂ => Gamma (v+z)) (deriv Gamma z) 0 := by
     have h : HasDerivAt Gamma (deriv Gamma z) ((0:ℂ)+z) := by simpa using dg.hasDerivAt
-    simpa [Function.comp_def] using! h.comp (0:ℂ) ((hasDerivAt_id (0:ℂ)).add_const z)
+    simpa [𝓧] using! h.comp (0:ℂ) ((hasDerivAt_id (0:ℂ)).add_const z)
   apply ((h1.const_mul (Gamma z)).div h2 (by simpa using hz') |>.const_sub 1).congr_deriv
   simp [digamma,logDeriv_apply,field]
 def unitKernel (z : ℂ) (x : ℝ) : ℂ := (1-(x:ℂ)^(z-1))/(1-(x:ℂ))
 private theorem slope_kernel (z : ℂ) (x : ℝ) (hx : x≠1) :
     dslope (fun t : ℝ => (t:ℂ)^(z-1)) 1 x = unitKernel z x := by
-  rw [dslope_of_ne _ hx,slope_def_module,Complex.real_smul,unitKernel]
+  rw [dslope_of_ne _ hx,slope_def_module,𝓐,unitKernel]
   push_cast
   simp only [one_cpow]
   rw [show (x:ℂ)-1 = -(1-(x:ℂ)) by ring,inv_neg]
@@ -2273,8 +2260,7 @@ private theorem beta_difference (z : ℂ) (hz : 0<z.re) (h : ℝ) (hh : 0<h) :
   have hpos : 0 < 1-x := by linarith [hx.2]
   have hne : (1:ℂ)-(x:ℂ)≠0 := by exact_mod_cast hpos.ne'
   dsimp only
-  rw [unitKernel,Complex.ofReal_cpow hpos.le, Complex.ofReal_sub,Complex.ofReal_one,
-    Complex.cpow_sub _ _ hne,Complex.cpow_one]
+  rw [unitKernel,𝔍 hpos.le, 𝓡,𝒷, 𝓓 _ _ hne,𝓔]
   simp only [sub_self,cpow_zero,one_mul]
   ring
 private theorem slope_kernel_cont (z : ℂ) (hz : 1<z.re) :
@@ -2297,24 +2283,24 @@ theorem digamma_gauss_unit_gt_one (z : ℂ) (hz : 1<z.re) :
   have hconv : Tendsto (fun h : ℝ => ∫ x, K x * (((1-x)^h:ℝ):ℂ) ∂μ) (𝓝[>] 0) (𝓝 (∫ x, K x ∂μ)) := by
     apply tendsto_integral_filter_of_dominated_convergence (fun x => ‖K x‖)
     · filter_upwards [self_mem_nhdsWithin] with h (hh : 0<h)
-      exact hK.aestronglyMeasurable.mul (Complex.continuous_ofReal.measurable.comp
+      exact hK.aestronglyMeasurable.mul (𝒹.measurable.comp
         ((measurable_const.sub measurable_id).pow_const h)).aestronglyMeasurable
     · filter_upwards [self_mem_nhdsWithin] with h (hh : 0<h)
       filter_upwards [self_mem_ae_restrict measurableSet_Ioo] with x hx
-      rw [norm_mul,Complex.norm_real,Real.norm_eq_abs,abs_of_nonneg
-        (Real.rpow_nonneg (by linarith [hx.2] : 0≤1-x) _)]
-      exact mul_le_of_le_one_right (norm_nonneg _) (Real.rpow_le_one (by linarith [hx.2]) (by linarith [hx.1]) hh.le)
+      rw [norm_mul,𝒰,𝒧,abs_of_nonneg
+        (𝓵 (by linarith [hx.2] : 0≤1-x) _)]
+      exact mul_le_of_le_one_right (norm_nonneg _) (𝓶 (by linarith [hx.2]) (by linarith [hx.1]) hh.le)
     · exact hKi
     · filter_upwards [self_mem_ae_restrict measurableSet_Ioo] with x hx
-      have ht := (Complex.continuous_ofReal.continuousAt.tendsto.comp
-        (Real.continuousAt_const_rpow (b:=0) (by linarith [hx.2] : (1-x:ℝ)≠0)).tendsto)
+      have ht := (𝒹.continuousAt.tendsto.comp
+        (𝕳 (b:=0) (by linarith [hx.2] : (1-x:ℝ)≠0)).tendsto)
       simpa using (tendsto_const_nhds (x:=K x)).mul (ht.mono_left nhdsWithin_le_nhds)
   have hzero : quotient z 0=0 := by simp [quotient,(Gamma_ne_zero_of_re_pos (by linarith : 0<z.re))]
   have hquot := (ratio_derivative z (by linarith)).comp_ofReal.tendsto_slope_zero_right
   have hmatch : (fun h : ℝ => ∫ x, K x * (((1-x)^h:ℝ):ℂ) ∂μ) =ᶠ[𝓝[>] 0]
       (fun h : ℝ => h⁻¹ • (quotient z ((0+h:ℝ):ℂ) - quotient z (0:ℝ))) := by
     filter_upwards [self_mem_nhdsWithin] with h (hh : 0<h)
-    simp only [zero_add, Complex.ofReal_zero,hzero,sub_zero,Complex.real_smul,Complex.ofReal_inv]
+    simp only [zero_add, 𝔌,hzero,sub_zero,𝓐,𝒸]
     rw [mul_comm,←div_eq_mul_inv,←beta_difference z (by linarith) h hh]
     exact setIntegral_congr_fun measurableSet_Ioo fun x hx => congrArg (· * _) (slope_kernel z x hx.2.ne)
   have he := tendsto_nhds_unique (hquot.congr' hmatch.symm) hconv
@@ -2325,7 +2311,7 @@ private theorem kernel_shift (z : ℂ) (x : ℝ) (hx : x∈Ioo (0:ℝ) 1) :
   have hx0 : (x:ℂ)≠0 := ofReal_ne_zero.mpr hx.1.ne'
   have hx1 : (1:ℂ)-(x:ℂ)≠0 := by exact_mod_cast (sub_pos.mpr hx.2).ne'
   unfold unitKernel
-  rw [add_sub_cancel_right,Complex.cpow_sub _ _ hx0,Complex.cpow_one]
+  rw [add_sub_cancel_right,𝓓 _ _ hx0,𝓔]
   field_simp
   ring
 theorem digamma_gauss_unit (z : ℂ) (hz : 0<z.re) :
@@ -2342,7 +2328,7 @@ theorem digamma_gauss_unit (z : ℂ) (hz : 0<z.re) :
   have eval : (∫ x in Ioo (0:ℝ) 1, (x:ℂ)^(z-1)) = 1/z := by
     simpa [betaIntegral,intervalIntegral.integral_of_le zero_le_one,integral_Ioc_eq_integral_Ioo] using betaIntegral_eval_one_right hz
   have hrec := digamma_apply_add_one z (fun n hh => by
-    have he : z.re = -(n:ℝ) := by simpa using congrArg Complex.re hh
+    have he : z.re = -(n:ℝ) := by simpa using congrArg 𝓗 hh
     linarith [n.cast_nonneg (α:=ℝ)])
   constructor
   · exact (hk.sub hp).congr_fun (fun x hx => (kernel_shift z x hx).symm) measurableSet_Ioo
@@ -2367,12 +2353,10 @@ private def denFactor (j : ℕ) (P : GaussianPrimeIdeal) (s : ℂ) :=
 private theorem prime_weight_norm (j : ℕ) (P : GaussianPrimeIdeal) (s : ℂ) :
     ‖idealEulerWeight j s P.1‖ = (intrinsicNorm P.1:ℝ)^(-s.re) := by
   change ‖idealCharacter j P.1 * (intrinsicNorm P.1:ℂ)^(-s)‖=_
-  rw [norm_mul,norm_idealCharacter j P.2.ne_zero,one_mul,←Complex.ofReal_natCast,
-    Complex.norm_cpow_eq_rpow_re_of_pos (by exact_mod_cast (lt_trans Nat.zero_lt_one (primeNorm_gt P))),
-    Complex.neg_re]
+  rw [norm_mul,norm_idealCharacter j P.2.ne_zero,one_mul,←𝒭, 𝒣 (by exact_mod_cast (lt_trans 𝓼 (primeNorm_gt P))), 𝒽]
 private theorem prime_weight_differentiable (j : ℕ) (P : GaussianPrimeIdeal) :
     Differentiable ℂ (fun s => idealEulerWeight j s P.1) := by
-  have hn : (intrinsicNorm P.1:ℂ) ≠ 0 := by exact_mod_cast (lt_trans Nat.zero_lt_one (primeNorm_gt P)).ne'
+  have hn : (intrinsicNorm P.1:ℂ) ≠ 0 := by exact_mod_cast (lt_trans 𝓼 (primeNorm_gt P)).ne'
   exact (differentiable_const _).mul (differentiable_id.neg.const_cpow (Or.inl hn))
 private theorem denFactor_ne_zero (j : ℕ) (P : GaussianPrimeIdeal) {s : ℂ} (hs : 0<s.re) :
     denFactor j P s ≠ 0 := by
@@ -2385,7 +2369,7 @@ theorem hasProdLocallyUniformlyOn_reciprocal (j : ℕ) {σ : ℝ} (hσ : 1<σ) :
     HasProdLocallyUniformlyOn (fun P : GaussianPrimeIdeal => denFactor j P) (fun s => (latticeL j s)⁻¹)
       {s : ℂ | σ < s.re} := by
   let U : Set ℂ := {s | σ < s.re}
-  have hU : IsOpen U := isOpen_lt continuous_const Complex.continuous_re
+  have hU : IsOpen U := isOpen_lt continuous_const 𝒲
   let bound (P : GaussianPrimeIdeal) := ‖idealEulerWeight j (σ:ℂ) P.1‖
   have hum : Summable bound := by
     let i (P : GaussianPrimeIdeal) : NonzeroGaussianIdeal := ⟨P.1,P.2.ne_zero⟩
@@ -2393,8 +2377,8 @@ theorem hasProdLocallyUniformlyOn_reciprocal (j : ℕ) {σ : ℝ} (hσ : 1<σ) :
       (i := i) (fun _ _ e => Subtype.ext (congrArg (fun I : NonzeroGaussianIdeal => I.1) e))
   have hbound (P : GaussianPrimeIdeal) (w : ℂ) (hw : w∈U) : ‖-(idealEulerWeight j w P.1)‖ ≤ bound P := by
     change ‖-(idealEulerWeight j w P.1)‖ ≤ ‖idealEulerWeight j (σ:ℂ) P.1‖
-    rw [norm_neg,prime_weight_norm,prime_weight_norm,Complex.ofReal_re]
-    apply Real.rpow_le_rpow_of_exponent_le
+    rw [norm_neg,prime_weight_norm,prime_weight_norm,𝓑]
+    apply 𝓈
     · exact_mod_cast (primeNorm_gt P).le
     · exact neg_le_neg (le_of_lt hw)
   have h := Summable.hasProdLocallyUniformlyOn_one_add (ι := GaussianPrimeIdeal) (f := fun (P : GaussianPrimeIdeal) (s : ℂ) => -(idealEulerWeight j s P.1))
@@ -2412,40 +2396,39 @@ theorem hasProdLocallyUniformlyOn_reciprocal (j : ℕ) {σ : ℝ} (hσ : 1<σ) :
   have hprod := (gaussianIdealEulerProduct j hw').inv₀ (latticeL_ne_zero j hw')
   simpa only [inv_inv,denFactor] using hprod.tprod_eq
 private theorem denFactor_logDeriv (j : ℕ) (P : GaussianPrimeIdeal) {s : ℂ} :
-    logDeriv (denFactor j P) s = Complex.log (intrinsicNorm P.1) * idealEulerWeight j s P.1 /
+    logDeriv (denFactor j P) s = 𝒦 (intrinsicNorm P.1) * idealEulerWeight j s P.1 /
       (1-idealEulerWeight j s P.1) := by
-  have hn : (intrinsicNorm P.1:ℂ) ≠ 0 := by exact_mod_cast (lt_trans Nat.zero_lt_one (primeNorm_gt P)).ne'
+  have hn : (intrinsicNorm P.1:ℂ) ≠ 0 := by exact_mod_cast (lt_trans 𝓼 (primeNorm_gt P)).ne'
   have h := (hasDerivAt_const s (1:ℂ)).sub
     (((hasDerivAt_id s).neg.const_cpow (Or.inl hn)).const_mul (idealCharacter j P.1))
   rw [logDeriv_apply]
-  change HasDerivAt (denFactor j P) (0-idealCharacter j P.1*((intrinsicNorm P.1:ℂ)^(-s)*
-    Complex.log (intrinsicNorm P.1)*(-1))) s at h
+  change HasDerivAt (denFactor j P) (0-idealCharacter j P.1*((intrinsicNorm P.1:ℂ)^(-s)* 𝒦 (intrinsicNorm P.1)*(-1))) s at h
   rw [h.deriv]
-  change _ = Complex.log _ * (idealCharacter j P.1*(intrinsicNorm P.1:ℂ)^(-s)) / _
+  change _ = 𝒦 _ * (idealCharacter j P.1*(intrinsicNorm P.1:ℂ)^(-s)) / _
   unfold denFactor
   ring
 theorem hasSum_primeIdeal_logDeriv (j : ℕ) {s : ℂ} (hs : 1<s.re) :
-    HasSum (fun P : GaussianPrimeIdeal => Complex.log (intrinsicNorm P.1) *
+    HasSum (fun P : GaussianPrimeIdeal => 𝒦 (intrinsicNorm P.1) *
       idealEulerWeight j s P.1 / (1-idealEulerWeight j s P.1)) (-logDeriv (latticeL j) s) := by
   obtain ⟨σ,hσ,hσs⟩ := exists_between hs
   let U : Set ℂ := {w | σ<w.re}
-  have hU : IsOpen U := isOpen_lt continuous_const Complex.continuous_re
+  have hU : IsOpen U := isOpen_lt continuous_const 𝒲
   have hd (P : GaussianPrimeIdeal) : Differentiable ℂ (denFactor j P) :=
     (differentiable_const _).sub (prime_weight_differentiable j P)
   have huv := (hasProdLocallyUniformlyOn_iff_tendstoLocallyUniformlyOn.mp <|
     hasProdLocallyUniformlyOn_reciprocal j hσ)
   have hF (S : Finset GaussianPrimeIdeal) : DifferentiableOn ℂ (fun w => ∏ P ∈ S, denFactor j P w) U :=
     (Differentiable.fun_finsetProd (fun P _ => hd P)).differentiableOn
-  have h := Complex.logDeriv_tendsto hU hσs huv (Eventually.of_forall hF) (inv_ne_zero (latticeL_ne_zero j hs))
+  have h := 𝕁 hU hσs huv (Eventually.of_forall hF) (inv_ne_zero (latticeL_ne_zero j hs))
   have hdiff : DifferentiableAt ℂ (latticeL j) s := (differentiableOn_latticeL j).differentiableAt
-    ((isOpen_lt continuous_const Complex.continuous_re).mem_nhds hs)
+    ((isOpen_lt continuous_const 𝒲).mem_nhds hs)
   have hinv : logDeriv (fun w => (latticeL j w)⁻¹) s = -logDeriv (latticeL j) s := by
     simpa using logDeriv_fun_zpow hdiff (-1)
   rw [hinv] at h
   apply h.congr
   intro S
   rw [logDeriv_prod (fun P _ => denFactor_ne_zero j P (by linarith)) (fun P _ => hd P s)]
-  exact Finset.sum_congr rfl fun P _ => denFactor_logDeriv j P
+  exact 𝔣 rfl fun P _ => denFactor_logDeriv j P
 private theorem zero_weight_eq_norm (j : ℕ) (P : GaussianPrimeIdeal) (s : ℂ) :
     idealEulerWeight 0 (s.re:ℂ) P.1 = (‖idealEulerWeight j s P.1‖:ℂ) := by
   have hz : Submodule.IsPrincipal.generator P.1 ≠ 0 := by
@@ -2456,35 +2439,32 @@ private theorem zero_weight_eq_norm (j : ℕ) (P : GaussianPrimeIdeal) (s : ℂ)
     change (if Submodule.IsPrincipal.generator P.1=0 then 0 else _)=1
     simp [hz]
   change idealCharacter 0 P.1 * (intrinsicNorm P.1:ℂ)^(-(s.re:ℂ)) = _
-  rw [hu,one_mul,prime_weight_norm,Complex.ofReal_cpow (Nat.cast_nonneg _),Complex.ofReal_neg,
-    Complex.ofReal_natCast]
-def primePowerTerm (j : ℕ) (s : ℂ) (v : GaussianPrimeIdeal × ℕ) : ℂ :=
-  Complex.log (intrinsicNorm v.1.1) * (idealEulerWeight j s v.1.1)^(v.2+1)
+  rw [hu,one_mul,prime_weight_norm,𝔍 (𝓎 _),𝓀, 𝒭]
+def primePowerTerm (j : ℕ) (s : ℂ) (v : GaussianPrimeIdeal × ℕ) : ℂ := 𝒦 (intrinsicNorm v.1.1) * (idealEulerWeight j s v.1.1)^(v.2+1)
 private theorem primePower_row (j : ℕ) {s : ℂ} (hs : 0 < s.re) (P : GaussianPrimeIdeal) :
     HasSum (fun k => primePowerTerm j s (P,k))
-      (Complex.log (intrinsicNorm P.1) * idealEulerWeight j s P.1 / (1-idealEulerWeight j s P.1)) := by
+      (𝒦 (intrinsicNorm P.1) * idealEulerWeight j s P.1 / (1-idealEulerWeight j s P.1)) := by
   let w := idealEulerWeight j s P.1
   have hw := norm_idealEulerWeight_lt_one j hs P.2.ne_zero P.2.ne_one
-  have h := ((hasSum_geometric_of_norm_lt_one hw).mul_right w).mul_left (Complex.log (intrinsicNorm P.1))
-  change HasSum _ (Complex.log (intrinsicNorm P.1) * w / (1-w))
-  rw [show Complex.log (intrinsicNorm P.1)*w/(1-w) = Complex.log (intrinsicNorm P.1)*((1-w)⁻¹*w) by ring]
+  have h := ((hasSum_geometric_of_norm_lt_one hw).mul_right w).mul_left (𝒦 (intrinsicNorm P.1))
+  change HasSum _ (𝒦 (intrinsicNorm P.1) * w / (1-w))
+  rw [show 𝒦 (intrinsicNorm P.1)*w/(1-w) = 𝒦 (intrinsicNorm P.1)*((1-w)⁻¹*w) by ring]
   apply h.congr_fun
   intro k
-  exact congrArg (Complex.log (intrinsicNorm P.1)*·) (pow_succ w k)
+  exact congrArg (𝒦 (intrinsicNorm P.1)*·) (pow_succ w k)
 private theorem absolute_primePower_row (j : ℕ) {s : ℂ} (hs : 0 < s.re) (P : GaussianPrimeIdeal) :
     HasSum (fun k => ‖primePowerTerm j s (P,k)‖)
-      ‖Complex.log (intrinsicNorm P.1) * idealEulerWeight 0 (s.re:ℂ) P.1 /
+      ‖𝒦 (intrinsicNorm P.1) * idealEulerWeight 0 (s.re:ℂ) P.1 /
         (1-idealEulerWeight 0 (s.re:ℂ) P.1)‖ := by
   let w := idealEulerWeight j s P.1
   let r := ‖w‖
   have hr : r<1 := norm_idealEulerWeight_lt_one j hs P.2.ne_zero P.2.ne_one
   have hr₀ : 0≤r := norm_nonneg _
-  have h := ((hasSum_geometric_of_lt_one hr₀ hr).mul_right r).mul_left ‖Complex.log (intrinsicNorm P.1)‖
+  have h := ((hasSum_geometric_of_lt_one hr₀ hr).mul_right r).mul_left ‖𝒦 (intrinsicNorm P.1)‖
   rw [zero_weight_eq_norm j P s]
-  change HasSum _ ‖Complex.log (intrinsicNorm P.1)*(r:ℂ)/(1-(r:ℂ))‖
-  rw [norm_div,norm_mul,Complex.norm_of_nonneg hr₀,← Complex.ofReal_one,←Complex.ofReal_sub,
-    Complex.norm_of_nonneg (sub_nonneg.mpr hr.le)]
-  rw [show ‖Complex.log (intrinsicNorm P.1)‖*r/(1-r) = ‖Complex.log (intrinsicNorm P.1)‖*((1-r)⁻¹*r) by ring]
+  change HasSum _ ‖𝒦 (intrinsicNorm P.1)*(r:ℂ)/(1-(r:ℂ))‖
+  rw [norm_div,norm_mul,𝔃 hr₀,← 𝒷,←𝓡, 𝔃 (sub_nonneg.mpr hr.le)]
+  rw [show ‖𝒦 (intrinsicNorm P.1)‖*r/(1-r) = ‖𝒦 (intrinsicNorm P.1)‖*((1-r)⁻¹*r) by ring]
   apply h.congr_fun
   intro k
   simp [primePowerTerm,r,w,norm_pow,pow_succ]
@@ -2514,20 +2494,20 @@ open scoped ComplexConjugate
 noncomputable section
 def rationalSpan (n : ℕ) : Ideal GaussianInt := Ideal.span {(n:GaussianInt)}
 theorem intrinsicNorm_span (z : GaussianInt) : intrinsicNorm (Ideal.span {z}) = latticeNorm z := by
-  change Nat.card (GaussianInt ⧸ Ideal.span {z}) = latticeNorm z
+  change 𝓰 (GaussianInt ⧸ Ideal.span {z}) = latticeNorm z
   rw [← norm_generator_eq_card_quot]
   obtain ⟨u,hu⟩ := Submodule.IsPrincipal.associated_generator_span_self z
   conv_rhs => rw [← hu]
-  simp only [latticeNorm,Zsqrtd.norm_mul,Int.natAbs_mul,Zsqrtd.norm_eq_one_iff.mpr u.isUnit,mul_one]
+  simp only [latticeNorm,Zsqrtd.norm_mul,𝓊,Zsqrtd.norm_eq_one_iff.mpr u.isUnit,mul_one]
 theorem intrinsicNorm_rationalSpan (n : ℕ) : intrinsicNorm (rationalSpan n) = n^2 := by
-  rw [rationalSpan,intrinsicNorm_span,latticeNorm,Zsqrtd.norm_natCast,Int.natAbs_mul,Int.natAbs_natCast,sq]
+  rw [rationalSpan,intrinsicNorm_span,latticeNorm,Zsqrtd.norm_natCast,𝓊,Int.natAbs_natCast,sq]
 private theorem cast_norm (z : GaussianInt) : (latticeNorm z : GaussianInt) = z * star z := by
   rw [latticeNorm,GaussianInt.natCast_natAbs_norm,Zsqrtd.norm_eq_mul_conj]
 private theorem rationalSpan_mul (a b : ℕ) : rationalSpan (a*b) = rationalSpan a * rationalSpan b := by
   simp [rationalSpan,Ideal.span_singleton_mul_span_singleton]
 theorem exists_rational_below (P : GaussianPrimeIdeal) :
-    ∃ p : Nat.Primes, P.1 ∣ rationalSpan p := by
-  have findp (n : ℕ) : n ≠ 0 → P.1 ∣ rationalSpan n → ∃ p : Nat.Primes, P.1 ∣ rationalSpan p := by
+    ∃ p : 𝒨, P.1 ∣ rationalSpan p := by
+  have findp (n : ℕ) : n ≠ 0 → P.1 ∣ rationalSpan n → ∃ p : 𝒨, P.1 ∣ rationalSpan p := by
     induction n using Nat.recOnMul with
     | zero => simp
     | one =>
@@ -2550,46 +2530,46 @@ theorem exists_rational_below (P : GaussianPrimeIdeal) :
   change P.1 ∣ Ideal.span {Submodule.IsPrincipal.generator P.1} * _
   rw [Ideal.span_singleton_generator]
   exact dvd_mul_right _ _
-theorem unique_rational_below (P : GaussianPrimeIdeal) {p q : Nat.Primes}
+theorem unique_rational_below (P : GaussianPrimeIdeal) {p q : 𝒨}
     (hp : P.1 ∣ rationalSpan p) (hq : P.1 ∣ rationalSpan q) : p = q := by
   have h := one_lt_intrinsicNorm P.2.ne_zero P.2.ne_one
   obtain ⟨r,hr,hd⟩ := Nat.exists_prime_and_dvd (by omega : intrinsicNorm P.1 ≠ 1)
-  have one (t : Nat.Primes) (ht : P.1 ∣ rationalSpan t) : r = t.val := by
+  have one (t : 𝒨) (ht : P.1 ∣ rationalSpan t) : r = t.val := by
     have ht' := dvd_trans hd (map_dvd intrinsicNorm ht)
     rw [intrinsicNorm_rationalSpan] at ht'
-    exact (Nat.prime_dvd_prime_iff_eq hr t.2).mp (hr.dvd_of_dvd_pow ht')
+    exact (𝔂 hr t.2).mp (hr.dvd_of_dvd_pow ht')
   exact Subtype.ext ((one p hp).symm.trans (one q hq))
-def rationalBelow (P : GaussianPrimeIdeal) : Nat.Primes := (exists_rational_below P).choose
-theorem rationalBelow_eq_iff (P : GaussianPrimeIdeal) (p : Nat.Primes) :
+def rationalBelow (P : GaussianPrimeIdeal) : 𝒨 := (exists_rational_below P).choose
+theorem rationalBelow_eq_iff (P : GaussianPrimeIdeal) (p : 𝒨) :
     rationalBelow P = p ↔ P.1 ∣ rationalSpan p := by
   have h := (exists_rational_below P).choose_spec
   exact ⟨fun e => e ▸ h,unique_rational_below P h⟩
-private theorem in_annulus (p : Nat.Primes) (hm : p.val%4=1) :
+private theorem in_annulus (p : 𝒨) (hm : p.val%4=1) :
     p.val ∈ A263979Uniform.splitPrimes (3*(p.val:ℝ)/4) := by
   have h : (0:ℝ)<p.val := by exact_mod_cast p.2.pos
-  exact mem_filter.mpr ⟨mem_Icc.mpr ⟨p.2.one_le,Nat.le_floor (by linarith)⟩,p.2,hm,by linarith,by linarith⟩
+  exact mem_filter.mpr ⟨mem_Icc.mpr ⟨p.2.one_le,𝓱 (by linarith)⟩,p.2,hm,by linarith,by linarith⟩
 def splitElement (p : ℕ) : GaussianInt := ⟨(primePoint p).1,(primePoint p).2⟩
-private theorem splitPoint_spec (p : Nat.Primes) (hm : p.val%4=1) :
+private theorem splitPoint_spec (p : 𝒨) (hm : p.val%4=1) :
     0<(primePoint p).1 ∧ 0<(primePoint p).2 ∧ A263979Uniform.vectorNorm (primePoint p)=p.val := by
   obtain ⟨a,b,ha,hb,hab,_,_⟩ := A263979Uniform.positive_representation_in_annulus (in_annulus p hm)
   have hex : ∃ v : ℕ×ℕ, 0<v.1 ∧ 0<v.2 ∧ A263979Uniform.vectorNorm v=p.val :=
     ⟨(a,b),ha,hb,hab⟩
   simpa only [primePoint,dif_pos hex] using Classical.choose_spec hex
-private theorem split_norm (p : Nat.Primes) (hm : p.val%4=1) :
+private theorem split_norm (p : 𝒨) (hm : p.val%4=1) :
     latticeNorm (splitElement p) = p := by
   simpa [splitElement,latticeNorm,A263979Uniform.vectorNorm,GaussianInt.natAbs_norm_eq,sq]
     using (splitPoint_spec p hm).2.2
-def splitIdeal (p : Nat.Primes) (hm : p.val%4=1) (c : Bool) : GaussianPrimeIdeal :=
+def splitIdeal (p : 𝒨) (hm : p.val%4=1) (c : Bool) : GaussianPrimeIdeal :=
   ⟨Ideal.span {if c then star (splitElement p) else splitElement p},Ideal.prime_span_singleton_iff.mpr
     (A263979Uniform.gaussian_prime_of_prime_norm _ (by
       have h := split_norm p hm
       change (splitElement p).norm.natAbs = p.val at h
       cases c <;> simpa [h] using p.2))⟩
-theorem split_factor (p : Nat.Primes) (hm : p.val%4=1) :
+theorem split_factor (p : 𝒨) (hm : p.val%4=1) :
     rationalSpan p = (splitIdeal p hm false).1 * (splitIdeal p hm true).1 := by
   change Ideal.span {(p.val:GaussianInt)} = Ideal.span {splitElement p} * Ideal.span {star (splitElement p)}
   rw [Ideal.span_singleton_mul_span_singleton,← cast_norm,split_norm p hm]
-theorem split_distinct (p : Nat.Primes) (hm : p.val%4=1) :
+theorem split_distinct (p : 𝒨) (hm : p.val%4=1) :
     splitIdeal p hm false ≠ splitIdeal p hm true := by
   intro e
   have he := congrArg Subtype.val e
@@ -2609,7 +2589,7 @@ theorem split_distinct (p : Nat.Primes) (hm : p.val%4=1) :
   have hd'' := p.2.dvd_of_dvd_pow hd'
   have hna : ¬ p.val ∣ 2 := by
     intro h
-    have ep := (Nat.prime_dvd_prime_iff_eq p.2 Nat.prime_two).mp h
+    have ep := (𝔂 p.2 Nat.prime_two).mp h
     omega
   have da := (p.2.dvd_mul.mp hd'').resolve_left hna
   obtain ⟨ha,hb,h⟩ := splitPoint_spec p hm
@@ -2617,7 +2597,7 @@ theorem split_distinct (p : Nat.Primes) (hm : p.val%4=1) :
   change 0<a at ha
   change 0<b at hb
   have pa := Nat.le_of_dvd ha da
-  nlinarith [Nat.mul_self_le_mul_self pa, Nat.mul_self_le_mul_self hb, p.2.two_le]
+  nlinarith [𝓂 pa, 𝓂 hb, p.2.two_le]
 def ramifiedIdeal : GaussianPrimeIdeal :=
   ⟨Ideal.span {(⟨1,1⟩:GaussianInt)},Ideal.prime_span_singleton_iff.mpr
     (A263979Uniform.gaussian_prime_of_prime_norm _ (by decide))⟩
@@ -2626,11 +2606,11 @@ theorem ramified_factor : rationalSpan 2 = ramifiedIdeal.1 ^ 2 := by
   rw [Ideal.span_singleton_pow,Ideal.span_singleton_eq_span_singleton]
   let u : GaussianIntˣ := (Zsqrtd.norm_eq_one_iff.mp (by decide : (⟨0,1⟩:GaussianInt).norm.natAbs=1)).unit
   exact ⟨u,by change (2:GaussianInt)* (⟨0,1⟩:GaussianInt) = _; decide⟩
-def inertIdeal (p : Nat.Primes) (hm : p.val%4=3) : GaussianPrimeIdeal :=
+def inertIdeal (p : 𝒨) (hm : p.val%4=3) : GaussianPrimeIdeal :=
   ⟨rationalSpan p,Ideal.prime_span_singleton_iff.mpr (by
     let : Fact p.val.Prime := ⟨p.2⟩
     exact GaussianInt.prime_of_nat_prime_of_mod_four_eq_three p.val hm)⟩
-theorem rationalBelow_split (P : GaussianPrimeIdeal) (p : Nat.Primes) (hm : p.val%4=1) :
+theorem rationalBelow_split (P : GaussianPrimeIdeal) (p : 𝒨) (hm : p.val%4=1) :
     rationalBelow P = p ↔ P = splitIdeal p hm false ∨ P = splitIdeal p hm true := by
   rw [rationalBelow_eq_iff,split_factor p hm]
   constructor
@@ -2641,7 +2621,7 @@ theorem rationalBelow_split (P : GaussianPrimeIdeal) (p : Nat.Primes) (hm : p.va
   · rintro (rfl|rfl)
     · exact dvd_mul_right _ _
     · exact dvd_mul_left _ _
-theorem rationalBelow_ramified (P : GaussianPrimeIdeal) (p : Nat.Primes) (h : p.val=2) :
+theorem rationalBelow_ramified (P : GaussianPrimeIdeal) (p : 𝒨) (h : p.val=2) :
     rationalBelow P = p ↔ P = ramifiedIdeal := by
   rw [rationalBelow_eq_iff,h,ramified_factor]
   constructor
@@ -2649,23 +2629,23 @@ theorem rationalBelow_ramified (P : GaussianPrimeIdeal) (p : Nat.Primes) (h : p.
     exact Subtype.ext ((prime_dvd_prime_iff_eq P.2 ramifiedIdeal.2).mp (P.2.dvd_of_dvd_pow hd))
   · rintro rfl
     exact dvd_pow_self _ (by decide)
-theorem rationalBelow_inert (P : GaussianPrimeIdeal) (p : Nat.Primes) (hm : p.val%4=3) :
+theorem rationalBelow_inert (P : GaussianPrimeIdeal) (p : 𝒨) (hm : p.val%4=3) :
     rationalBelow P = p ↔ P = inertIdeal p hm := by
   rw [rationalBelow_eq_iff]
   change P.1 ∣ (inertIdeal p hm).1 ↔ _
   rw [prime_dvd_prime_iff_eq P.2 (inertIdeal p hm).2,Subtype.ext_iff]
-private theorem mod_four_cases (p : Nat.Primes) (h2 : p.val ≠ 2) (h1 : p.val%4≠1) : p.val%4=3 := by
+private theorem mod_four_cases (p : 𝒨) (h2 : p.val ≠ 2) (h1 : p.val%4≠1) : p.val%4=3 := by
   have h := p.2.mod_two_eq_one_iff_ne_two.mpr h2
   omega
-def rationalPowerIndex (v : GaussianPrimeIdeal × ℕ) : Nat.Primes × ℕ :=
+def rationalPowerIndex (v : GaussianPrimeIdeal × ℕ) : 𝒨 × ℕ :=
   let p := rationalBelow v.1
   (p,if p.val%4=3 then 2*v.2+1 else v.2)
-def rationalPowerFiber (p : Nat.Primes) (k : ℕ) : Finset (GaussianPrimeIdeal × ℕ) := by
+def rationalPowerFiber (p : 𝒨) (k : ℕ) : Finset (GaussianPrimeIdeal × ℕ) := by
   classical
   exact if h2 : p.val=2 then {(ramifiedIdeal,k)}
     else if h1 : p.val%4=1 then {(splitIdeal p h1 false,k),(splitIdeal p h1 true,k)}
     else if Even (k+1) then {(inertIdeal p (mod_four_cases p h2 h1),k/2)} else ∅
-theorem mem_rationalPowerFiber (v : GaussianPrimeIdeal × ℕ) (p : Nat.Primes) (k : ℕ) :
+theorem mem_rationalPowerFiber (v : GaussianPrimeIdeal × ℕ) (p : 𝒨) (k : ℕ) :
     v ∈ rationalPowerFiber p k ↔ rationalPowerIndex v = (p,k) := by
   classical
   obtain ⟨P,e⟩ := v
@@ -2683,33 +2663,32 @@ theorem mem_rationalPowerFiber (v : GaussianPrimeIdeal × ℕ) (p : Nat.Primes) 
   simp only [rationalPowerFiber,dif_neg h2,dif_neg h1,if_pos h3,rationalBelow_inert P p h3]
   by_cases h : Even (k+1)
   · rw [if_pos h,mem_singleton,Prod.mk.injEq]
-    rw [Nat.even_iff] at h
+    rw [𝔐] at h
     exact and_congr_right fun _ => by omega
-  · simp only [if_neg h,Finset.notMem_empty, false_iff]
-    rw [Nat.even_iff] at h
+  · simp only [if_neg h,𝕙, false_iff]
+    rw [𝔐] at h
     omega
-def rationalPowerTerm (j : ℕ) (s : ℂ) (v : Nat.Primes × ℕ) : ℂ :=
-  Complex.log (v.1.val:ℂ) * (localTrace j primeAngle v.1.val (v.2+1):ℂ) *
+def rationalPowerTerm (j : ℕ) (s : ℂ) (v : 𝒨 × ℕ) : ℂ := 𝒦 (v.1.val:ℂ) * (localTrace j primeAngle v.1.val (v.2+1):ℂ) *
     ((v.1.val:ℂ)^(-s))^(v.2+1)
 private theorem primePowerTerm_eq (j : ℕ) (s : ℂ) (P : GaussianPrimeIdeal) (k : ℕ) :
-    primePowerTerm j s (P,k) = Complex.log (intrinsicNorm P.1) * (idealCharacter j P.1)^(k+1) *
+    primePowerTerm j s (P,k) = 𝒦 (intrinsicNorm P.1) * (idealCharacter j P.1)^(k+1) *
         ((intrinsicNorm P.1 : ℂ)^(-s))^(k+1) := by
-  change Complex.log (intrinsicNorm P.1) * (idealCharacter j P.1 * (intrinsicNorm P.1:ℂ)^(-s))^(k+1) = _
+  change 𝒦 (intrinsicNorm P.1) * (idealCharacter j P.1 * (intrinsicNorm P.1:ℂ)^(-s))^(k+1) = _
   rw [mul_pow,mul_assoc]
-private theorem splitIdeal_norm (p : Nat.Primes) (hm : p.val%4=1) (c : Bool) :
+private theorem splitIdeal_norm (p : 𝒨) (hm : p.val%4=1) (c : Bool) :
     intrinsicNorm (splitIdeal p hm c).1 = p.val := by
   have h := split_norm p hm
   change (splitElement p).norm.natAbs = p.val at h
   cases c <;> simp [splitIdeal,intrinsicNorm_span,latticeNorm,h]
-private theorem split_character_sum (p : Nat.Primes) (hm : p.val%4=1) (j e : ℕ) :
+private theorem split_character_sum (p : 𝒨) (hm : p.val%4=1) (j e : ℕ) :
     idealCharacter j (splitIdeal p hm false).1 ^ e + idealCharacter j (splitIdeal p hm true).1 ^ e =
-      ((2 * Real.cos (4 * (j:ℝ) * e * primeAngle p):ℝ):ℂ) := by
-  apply Complex.ext
+      ((2 * 𝔘 (4 * (j:ℝ) * e * primeAngle p):ℝ):ℂ) := by
+  apply 𝓏
   · exact split_ideal_parameter_trace _ (in_annulus p hm) j e
-  · change Complex.im (idealCharacter j (splitIdeal p hm false).1 ^ e +
+  · change 𝔬 (idealCharacter j (splitIdeal p hm false).1 ^ e +
         idealCharacter j (splitIdeal p hm true).1 ^ e) = 0
     simp [splitIdeal,elementCharacter_star,←map_pow]
-theorem rationalPowerFiber_sum (j : ℕ) (s : ℂ) (p : Nat.Primes) (k : ℕ) :
+theorem rationalPowerFiber_sum (j : ℕ) (s : ℂ) (p : 𝒨) (k : ℕ) :
     ∑ v ∈ rationalPowerFiber p k, primePowerTerm j s v = rationalPowerTerm j s (p,k) := by
   classical
   by_cases h2 : p.val=2
@@ -2732,14 +2711,14 @@ theorem rationalPowerFiber_sum (j : ℕ) (s : ℂ) (p : Nat.Primes) (k : ℕ) :
   by_cases h : Even (k+1)
   · rw [if_pos h,if_pos h,sum_singleton,primePowerTerm_eq,hn,hc,one_pow,mul_one]
     have power : 2*(k/2+1)=k+1 := by
-      rw [Nat.even_iff] at h
+      rw [𝔐] at h
       omega
-    have logpow : Complex.log ((p.val^2:ℕ):ℂ) = 2*Complex.log (p.val:ℂ) := by
-      rw [←Complex.natCast_log,←Complex.natCast_log,Nat.cast_pow,Real.log_pow]
+    have logpow : 𝒦 ((p.val^2:ℕ):ℂ) = 2*𝒦 (p.val:ℂ) := by
+      rw [←𝔎,←𝔎,𝔮,𝕫]
       push_cast
       ring
     have cpow : (((p.val^2:ℕ):ℂ)^(-s)) = ((p.val:ℂ)^(-s))^2 := by
-      rw [sq,Nat.cast_mul,Complex.natCast_mul_natCast_cpow,sq]
+      rw [sq,𝓳,𝔾,sq]
     rw [logpow,cpow,←pow_mul,power]
     push_cast
     ring
@@ -2755,7 +2734,7 @@ theorem hasSum_rationalPower_logDeriv (j : ℕ) {s : ℂ} (hs : 1<s.re) :
   calc
     _ = ∑' v : ↥(rationalPowerFiber p k), primePowerTerm j s v.1 :=
       e.tsum_eq (fun v => primePowerTerm j s v.1)
-    _ = _ := (Finset.tsum_subtype' _ _).trans (rationalPowerFiber_sum j s p k)
+    _ = _ := (𝕒 _ _).trans (rationalPowerFiber_sum j s p k)
 theorem summable_norm_rationalPowerTerm (j : ℕ) {s : ℂ} (hs : 1<s.re) :
     Summable fun v => ‖rationalPowerTerm j s v‖ := (hasSum_rationalPower_logDeriv j hs).summable.norm
 end
@@ -2767,14 +2746,14 @@ section
 namespace A263979RadialMellin
 open MeasureTheory Set
 noncomputable def window (h : ℝ) (W : ℝ → ℝ) : ℝ → ℂ :=
-  (Ioc (Real.exp (-h)) (Real.exp h)).indicator (fun x => (W (Real.log x) : ℂ)/x)
+  (Ioc (𝒞 (-h)) (𝒞 h)).indicator (fun x => (W (𝒠 x) : ℂ)/x)
 theorem mellin_window (h : ℝ) (hh : 0 ≤ h) (W : ℝ → ℝ) (s : ℂ) :
     mellin (window h W) s =
-      ∫ u in -h..h, (W u : ℂ)*Complex.exp (Complex.I*(-Complex.I*(s-1))*(u:ℂ)) := by
-  let S := Ioc (Real.exp (-h)) (Real.exp h)
-  let f := fun x : ℝ => (x:ℂ)^(s-1) * ((W (Real.log x):ℂ)/x)
+      ∫ u in -h..h, (W u : ℂ)*𝒝 (𝒡*(-𝒡*(s-1))*(u:ℂ)) := by
+  let S := Ioc (𝒞 (-h)) (𝒞 h)
+  let f := fun x : ℝ => (x:ℂ)^(s-1) * ((W (𝒠 x):ℂ)/x)
   have hS : MeasurableSet S := measurableSet_Ioc
-  have hsub : S ⊆ Ioi 0 := fun _ hx => (Real.exp_pos _).trans hx.1
+  have hsub : S ⊆ Ioi 0 := fun _ hx => (𝒥 _).trans hx.1
   have he (x : ℝ) : (x:ℂ)^(s-1) • window h W x = S.indicator f x := by
     unfold window
     by_cases hx : x ∈ S <;> simp [S,f,hx,smul_eq_mul] at *
@@ -2782,32 +2761,30 @@ theorem mellin_window (h : ℝ) (hh : 0 ≤ h) (W : ℝ → ℝ) (s : ℂ) :
   simp_rw [he]
   rw [setIntegral_indicator hS, inter_eq_right.mpr hsub]
   dsimp only [S]
-  rw [← Real.image_exp_Ioc]
+  rw [← 𝕮]
   rw [integral_image_eq_integral_abs_deriv_smul measurableSet_Ioc
-    (fun u _ => (Real.hasDerivAt_exp u).hasDerivWithinAt) Real.exp_injective.injOn,
+    (fun u _ => (𝔚 u).hasDerivWithinAt) 𝔡.injOn,
     intervalIntegral.integral_of_le (by linarith : -h ≤ h)]
   apply setIntegral_congr_fun measurableSet_Ioc
   intro u _
   dsimp only [f]
-  rw [abs_of_pos (Real.exp_pos u), ← Complex.coe_smul, smul_eq_mul, Real.log_exp,
-    Complex.cpow_def_of_ne_zero (by exact_mod_cast (Real.exp_pos u).ne'),
-    ← Complex.ofReal_log (Real.exp_pos u).le, Real.log_exp]
-  have hei : Complex.I*(-Complex.I*(s-1))*(u:ℂ) = (u:ℂ)*(s-1) := by
-    rw [show Complex.I*(-Complex.I*(s-1))*(u:ℂ) = -(Complex.I^2)*(u:ℂ)*(s-1) by ring,
-      Complex.I_sq]
+  rw [abs_of_pos (𝒥 u), ← 𝓖, smul_eq_mul, 𝓮, 𝒪 (by exact_mod_cast (𝒥 u).ne'),
+    ← 𝓣 (𝒥 u).le, 𝓮]
+  have hei : 𝒡*(-𝒡*(s-1))*(u:ℂ) = (u:ℂ)*(s-1) := by
+    rw [show 𝒡*(-𝒡*(s-1))*(u:ℂ) = -(𝒡^2)*(u:ℂ)*(s-1) by ring, 𝓌]
     ring
   rw [hei]
   field_simp
 theorem r2_mellin (s : ℂ) :
-    let h := Real.log 2 / 2
+    let h := 𝒠 2 / 2
     let b : ℝ := 13 / 2
-    let D := (b * Real.cosh b - Real.sinh b) / b^3
+    let D := (b * 𝒩 b - 𝒯 b) / b^3
     mellin (window h (fun u => A263979RadialShape.profile b (u/h)/(4*h*D))) s =
       A263979NarrowStrip.transform ⟨s.im,1-s.re⟩ := by
   dsimp only
-  rw [mellin_window _ (half_pos (Real.log_pos (by norm_num))).le]
-  have hs : -Complex.I*(s-1) = ⟨s.im,1-s.re⟩ := by
-    apply Complex.ext <;> simp [Complex.mul_re, Complex.mul_im]
+  rw [mellin_window _ (half_pos (𝓇 (by norm_num))).le]
+  have hs : -𝒡*(s-1) = ⟨s.im,1-s.re⟩ := by
+    apply 𝓏 <;> simp [𝓅, 𝓺]
   rw [hs]
   rfl
 end A263979RadialMellin
@@ -2817,26 +2794,26 @@ end
 section
 namespace A263979WideStrip
 private theorem trig_norm (z : ℂ) :
-    ‖Complex.sin z‖ ≤ Real.cosh z.im ∧ ‖Complex.cos z‖ ≤ Real.cosh z.im := by
-  have hp : ‖Complex.exp (z*Complex.I)‖ = Real.exp (-z.im) := by
-    simp [Complex.norm_exp, Complex.mul_re]
-  have hn : ‖Complex.exp (-z*Complex.I)‖ = Real.exp z.im := by
-    simp [Complex.norm_exp, Complex.mul_re]
+    ‖𝒴 z‖ ≤ 𝒩 z.im ∧ ‖𝒬 z‖ ≤ 𝒩 z.im := by
+  have hp : ‖𝒝 (z*𝒡)‖ = 𝒞 (-z.im) := by
+    simp [𝓒, 𝓅]
+  have hn : ‖𝒝 (-z*𝒡)‖ = 𝒞 z.im := by
+    simp [𝓒, 𝓅]
   constructor
-  · rw [Complex.sin,norm_div,norm_mul,Complex.norm_I,mul_one,Real.cosh_eq]
-    rw [Complex.norm_two]
+  · rw [𝒴,norm_div,norm_mul,𝔹,mul_one,𝔋]
+    rw [𝔛]
     apply div_le_div_of_nonneg_right _ (by norm_num)
-    simpa only [hn,hp] using norm_sub_le (Complex.exp (-z*Complex.I)) (Complex.exp (z*Complex.I))
-  · rw [Complex.cos,norm_div,Real.cosh_eq]
-    rw [Complex.norm_two]
+    simpa only [hn,hp] using norm_sub_le (𝒝 (-z*𝒡)) (𝒝 (z*𝒡))
+  · rw [𝒬,norm_div,𝔋]
+    rw [𝔛]
     apply div_le_div_of_nonneg_right _ (by norm_num)
-    simpa only [hp,hn,add_comm (Real.exp (-z.im)) (Real.exp z.im)] using norm_add_le (Complex.exp (z*Complex.I)) (Complex.exp (-z*Complex.I))
-private theorem cosh_small {c : ℝ} (hc : |c| ≤ 7/10) : Real.cosh c ≤ 4/3 := by
+    simpa only [hp,hn,add_comm (𝒞 (-z.im)) (𝒞 z.im)] using norm_add_le (𝒝 (z*𝒡)) (𝒝 (-z*𝒡))
+private theorem cosh_small {c : ℝ} (hc : |c| ≤ 7/10) : 𝒩 c ≤ 4/3 := by
   have fac (n : ℕ) : 2^n ≤ (2*n).factorial := by
     induction n with
     | zero => decide
     | succ n ih =>
-      rw [show 2*(n+1) = 2*n+1+1 by omega, Nat.factorial_succ, Nat.factorial_succ, pow_succ]
+      rw [show 2*(n+1) = 2*n+1+1 by omega, 𝒤, 𝒤, pow_succ]
       calc
         _ ≤ (2*n+2)*(2*n+1)*((2*n).factorial) := by
           nlinarith [Nat.mul_le_mul_left 2 ih, Nat.mul_le_mul_right (2*n).factorial
@@ -2852,38 +2829,38 @@ private theorem cosh_small {c : ℝ} (hc : |c| ≤ 7/10) : Real.cosh c ≤ 4/3 :
         div_le_div_of_nonneg_left (by positivity) (by positivity) (by exact_mod_cast fac n)
       _ = (c^2/2)^n := (div_pow ..).symm
       _ ≤ _ := pow_le_pow_left₀ (by positivity) hshift _
-  have h := (Real.hasSum_cosh c).summable.tsum_le_tsum ht
+  have h := (𝓷 c).summable.tsum_le_tsum ht
     (summable_geometric_of_lt_one (by norm_num) (by norm_num))
-  rw [(Real.hasSum_cosh c).tsum_eq, tsum_geometric_of_lt_one (by norm_num) (by norm_num)] at h
+  rw [(𝓷 c).tsum_eq, tsum_geometric_of_lt_one (by norm_num) (by norm_num)] at h
   linarith only [h]
 private theorem D_lower :
-    (13/2:ℝ) < (13/2*Real.cosh (13/2)-Real.sinh (13/2))/(13/2)^3 := by
-  have hexp : 650 < Real.exp (13/2) := by
-    apply lt_of_lt_of_le _ (Real.sum_le_exp_of_nonneg (by norm_num) 16)
-    norm_num [Finset.sum_range_succ,Nat.factorial_succ]
-  have hneg := Real.exp_pos (-(13/2))
-  rw [lt_div_iff₀ (by norm_num),Real.cosh_eq,Real.sinh_eq]
+    (13/2:ℝ) < (13/2*𝒩 (13/2)-𝒯 (13/2))/(13/2)^3 := by
+  have hexp : 650 < 𝒞 (13/2) := by
+    apply lt_of_lt_of_le _ (𝕛 (by norm_num) 16)
+    norm_num [𝕓,𝒤]
+  have hneg := 𝒥 (-(13/2))
+  rw [lt_div_iff₀ (by norm_num),𝔋,𝕟]
   linarith only [hexp,hneg]
 theorem wide_quotient (t : ℝ) (z : ℂ) (ha : 379/100 ≤ z.re) (hc : |z.im| ≤ 7/10)
-    (ht : (Real.log 2/2)^2*(t^2+4) ≤ z.re^2+(13/2)^2+5*(Real.log 2/2)^2) :
-    let D : ℝ := (13/2*Real.cosh (13/2)-Real.sinh (13/2))/(13/2)^3
-    (t^2+4)*‖(Complex.sin z-z*Complex.cos z)/((D:ℂ)*z^3)‖ < 10 := by
+    (ht : (𝒠 2/2)^2*(t^2+4) ≤ z.re^2+(13/2)^2+5*(𝒠 2/2)^2) :
+    let D : ℝ := (13/2*𝒩 (13/2)-𝒯 (13/2))/(13/2)^3
+    (t^2+4)*‖(𝒴 z-z*𝒬 z)/((D:ℂ)*z^3)‖ < 10 := by
   dsimp only
-  let D : ℝ := (13/2*Real.cosh (13/2)-Real.sinh (13/2))/(13/2)^3
-  let h := Real.log 2/2
-  have hlow : (69/200:ℝ) < h := by dsimp [h]; linarith [Real.log_two_gt_d9]
-  have hhigh : h < (347/1000:ℝ) := by dsimp [h]; linarith [Real.log_two_lt_d9]
+  let D : ℝ := (13/2*𝒩 (13/2)-𝒯 (13/2))/(13/2)^3
+  let h := 𝒠 2/2
+  have hlow : (69/200:ℝ) < h := by dsimp [h]; linarith [𝔟]
+  have hhigh : h < (347/1000:ℝ) := by dsimp [h]; linarith [𝔞]
   have hpos : 0 ≤ h := by linarith
   have hD : 13/2 < D := D_lower
   have haz : 0 < z.re := by linarith only [ha]
-  have hnz : 0 < ‖z‖ := lt_of_lt_of_le haz (Complex.re_le_norm _)
-  have hzn := Complex.norm_le_abs_re_add_abs_im z
+  have hnz : 0 < ‖z‖ := lt_of_lt_of_le haz (𝓠 _)
+  have hzn := 𝔸 z
   rw [abs_of_pos haz] at hzn
   have hs := (trig_norm z).1.trans (cosh_small hc)
   have hcos := (trig_norm z).2.trans (cosh_small hc)
-  have num : ‖Complex.sin z-z*Complex.cos z‖ ≤ (4/3:ℝ)*(29/20)*z.re := by
+  have num : ‖𝒴 z-z*𝒬 z‖ ≤ (4/3:ℝ)*(29/20)*z.re := by
     calc
-      _ ≤ ‖Complex.sin z‖ + ‖z‖*‖Complex.cos z‖ := by simpa using norm_sub_le (Complex.sin z) (z*Complex.cos z)
+      _ ≤ ‖𝒴 z‖ + ‖z‖*‖𝒬 z‖ := by simpa using norm_sub_le (𝒴 z) (z*𝒬 z)
       _ ≤ 4/3 + ‖z‖*(4/3) := add_le_add hs (mul_le_mul_of_nonneg_left hcos (norm_nonneg _))
       _ ≤ _ := by linarith only [hzn,ha,hc]
   have h2lo : (69/200:ℝ)^2 ≤ h^2 := pow_le_pow_left₀ (by norm_num) hlow.le _
@@ -2894,27 +2871,27 @@ theorem wide_quotient (t : ℝ) (z : ℂ) (ha : 379/100 ≤ z.re) (hc : |z.im| �
     change h^2*(t^2+4) ≤ z.re^2+(13/2)^2+5*h^2 at ht
     have hh := mul_le_mul_of_nonneg_right h2lo ht0
     linarith only [ht,hh,h2hi,ha2]
-  have finalnum : (t^2+4)*‖Complex.sin z-z*Complex.cos z‖ < 65*z.re^3 := by
+  have finalnum : (t^2+4)*‖𝒴 z-z*𝒬 z‖ < 65*z.re^3 := by
     have h₁ := mul_le_mul_of_nonneg_left num ht0
     have h₂ := mul_le_mul_of_nonneg_right tbound haz.le
     nlinarith only [h₁,h₂, pow_pos haz 3]
-  change (t^2+4)*‖(Complex.sin z-z*Complex.cos z)/((D:ℂ)*z^3)‖ < 10
-  rw [norm_div,norm_mul,norm_pow,Complex.norm_real,Real.norm_eq_abs,abs_of_pos (by linarith : 0 < D),
+  change (t^2+4)*‖(𝒴 z-z*𝒬 z)/((D:ℂ)*z^3)‖ < 10
+  rw [norm_div,norm_mul,norm_pow,𝒰,𝒧,abs_of_pos (by linarith : 0 < D),
     ← mul_div_assoc, div_lt_iff₀ (by positivity)]
-  have h₃ : z.re^3 ≤ ‖z‖^3 := pow_le_pow_left₀ haz.le (Complex.re_le_norm z) _
+  have h₃ : z.re^3 ≤ ‖z‖^3 := pow_le_pow_left₀ haz.le (𝓠 z) _
   have h₄ := mul_lt_mul_of_pos_right hD (pow_pos hnz 3)
   nlinarith only [finalnum,h₃,h₄]
 private theorem root_bounds (t η : ℝ) (z : ℂ)
     (ht : 217417/10000 ≤ |t|) (hη : |η| ≤ 1) (ha : 0 ≤ z.re)
-    (hre : z.re^2-z.im^2 = (Real.log 2/2)^2*(t^2-η^2)-(13/2)^2)
-    (him : z.re*z.im = (Real.log 2/2)^2*t*η) :
+    (hre : z.re^2-z.im^2 = (𝒠 2/2)^2*(t^2-η^2)-(13/2)^2)
+    (him : z.re*z.im = (𝒠 2/2)^2*t*η) :
     379/100 ≤ z.re ∧ |z.im| ≤ 7/10 ∧
-      (Real.log 2/2)^2*(t^2+4) ≤ z.re^2+(13/2)^2+5*(Real.log 2/2)^2 := by
-  let h := Real.log 2/2
+      (𝒠 2/2)^2*(t^2+4) ≤ z.re^2+(13/2)^2+5*(𝒠 2/2)^2 := by
+  let h := 𝒠 2/2
   change z.re^2-z.im^2 = h^2*(t^2-η^2)-(13/2)^2 at hre
   change z.re*z.im = h^2*t*η at him
-  have hlo : (34655/100000:ℝ) ≤ h := by dsimp [h]; linarith [Real.log_two_gt_d9]
-  have hhi : h ≤ (347/1000:ℝ) := by dsimp [h]; linarith [Real.log_two_lt_d9]
+  have hlo : (34655/100000:ℝ) ≤ h := by dsimp [h]; linarith [𝔟]
+  have hhi : h ≤ (347/1000:ℝ) := by dsimp [h]; linarith [𝔞]
   have hh₁ := pow_le_pow_left₀ (by norm_num : (0:ℝ) ≤ 34655/100000) hlo 2
   have hh₂ := pow_le_pow_left₀ (by linarith : 0 ≤ h) hhi 2
   have hη₂ : η^2 ≤ 1 := by simpa using pow_le_pow_left₀ (abs_nonneg _) hη 2
@@ -2943,32 +2920,30 @@ private theorem root_bounds (t η : ℝ) (z : ℂ)
     linarith only [hc',hh₂]
   exact ⟨ha',hc,hrad⟩
 theorem r2_wide_strip (z : ℂ) (ht : 217417/10000 ≤ |z.re|) (hη : |z.im| ≤ 1) :
-    let h := Real.log 2/2
+    let h := 𝒠 2/2
     let b : ℝ := 13/2
-    let D := (b*Real.cosh b-Real.sinh b)/b^3
-    (z.re^2+4)*‖∫ u in -h..h, ((A263979RadialShape.profile b (u/h)/(4*h*D) : ℝ):ℂ) *
-      Complex.exp (Complex.I*z*(u:ℂ))‖ < 10 := by
-  let h := Real.log 2/2
+    let D := (b*𝒩 b-𝒯 b)/b^3
+    (z.re^2+4)*‖∫ u in -h..h, ((A263979RadialShape.profile b (u/h)/(4*h*D) : ℝ):ℂ) * 𝒝 (𝒡*z*(u:ℂ))‖ < 10 := by
+  let h := 𝒠 2/2
   let b : ℝ := 13/2
   obtain ⟨w₀,hw₀⟩ := IsAlgClosed.exists_pow_nat_eq (((h:ℂ)*z)^2-(b:ℂ)^2) (by decide : 0 < 2)
   obtain ⟨w,hw,hn⟩ : ∃ w : ℂ, w^2 = ((h:ℂ)*z)^2-(b:ℂ)^2 ∧ 0 ≤ w.re := by
     by_cases hn : 0 ≤ w₀.re
     · exact ⟨w₀,hw₀,hn⟩
     · exact ⟨-w₀,by simpa using hw₀,by simpa using (le_of_not_ge hn : w₀.re ≤ 0)⟩
-  have e₁ := congrArg Complex.re hw
-  have e₂ := congrArg Complex.im hw
-  simp only [pow_two, Complex.mul_re, Complex.mul_im, Complex.sub_re, Complex.sub_im,
-    Complex.ofReal_re,Complex.ofReal_im,zero_mul,mul_zero,add_zero,sub_zero] at e₁ e₂
+  have e₁ := congrArg 𝓗 hw
+  have e₂ := congrArg 𝔬 hw
+  simp only [pow_two, 𝓅, 𝓺, 𝓄, 𝔲, 𝓑,𝔶,zero_mul,mul_zero,add_zero,sub_zero] at e₁ e₂
   have hre : w.re^2-w.im^2 = h^2*(z.re^2-z.im^2)-b^2 := by linarith only [e₁]
   have him : w.re*w.im = h^2*z.re*z.im := by linarith only [e₂]
   obtain ⟨ha,hc,hrad⟩ := root_bounds z.re z.im w ht hη hn hre him
   have hw' : w ≠ 0 := by
     intro he
-    rw [he,Complex.zero_re] at ha
+    rw [he,𝔱] at ha
     norm_num at ha
   dsimp only
   rw [A263979RadialFourier.profile_transform b h (by norm_num [b])
-    (half_pos (Real.log_pos (by norm_num))).ne' z w hw' hw]
+    (half_pos (𝓇 (by norm_num))).ne' z w hw' hw]
   exact wide_quotient z.re w ha hc hrad
 end A263979WideStrip
 end
@@ -2981,20 +2956,19 @@ theorem strip_bound (h : ℝ) (hh : 0 ≤ h) (W : ℝ → ℝ) (z : ℂ)
     (hW : IntervalIntegrable W volume (-h) h)
     (hpos : ∀ u ∈ Set.Icc (-h) h, 0 ≤ W u)
     (hmass : (∫ u in -h..h, W u) = 1) :
-    ‖∫ u in -h..h, (W u : ℂ)*Complex.exp (Complex.I*z*(u:ℂ))‖ ≤
-      Real.exp (h*|z.im|) := by
+    ‖∫ u in -h..h, (W u : ℂ)*𝒝 (𝒡*z*(u:ℂ))‖ ≤ 𝒞 (h*|z.im|) := by
   calc
-    _ ≤ ∫ u in -h..h, W u * Real.exp (h*|z.im|) := by
+    _ ≤ ∫ u in -h..h, W u * 𝒞 (h*|z.im|) := by
       apply intervalIntegral.norm_integral_le_of_norm_le (by linarith) _ (hW.mul_const _)
-      apply Filter.Eventually.of_forall
+      apply 𝒳
       intro u hu
       have hw := hpos u (Set.Ioc_subset_Icc_self hu)
       have hu' : |u| ≤ h := abs_le.mpr ⟨hu.1.le,hu.2⟩
-      rw [norm_mul,Complex.norm_real,Real.norm_eq_abs,abs_of_nonneg hw,Complex.norm_exp]
+      rw [norm_mul,𝒰,𝒧,abs_of_nonneg hw,𝓒]
       apply mul_le_mul_of_nonneg_left _ hw
-      apply Real.exp_le_exp.mpr
-      have he : (Complex.I*z*(u:ℂ)).re = -(u*z.im) := by
-        simp [Complex.mul_re,mul_comm]
+      apply 𝓍.mpr
+      have he : (𝒡*z*(u:ℂ)).re = -(u*z.im) := by
+        simp [𝓅,mul_comm]
       rw [he]
       calc
         -(u*z.im) ≤ |u*z.im| := neg_le_abs _
@@ -3002,9 +2976,8 @@ theorem strip_bound (h : ℝ) (hh : 0 ≤ h) (W : ℝ → ℝ) (z : ℂ)
         _ ≤ _ := mul_le_mul_of_nonneg_right hu' (abs_nonneg _)
     _ = _ := by rw [intervalIntegral.integral_mul_const,hmass,one_mul]
 theorem profile_strip_bound (b h : ℝ) (hb : b ≠ 0) (hh : 0 < h) (z : ℂ) :
-    let D := (b*Real.cosh b-Real.sinh b)/b^3
-    ‖∫ u in -h..h, ((A263979RadialShape.profile b (u/h)/(4*h*D) : ℝ):ℂ) *
-      Complex.exp (Complex.I*z*(u:ℂ))‖ ≤ Real.exp (h*|z.im|) := by
+    let D := (b*𝒩 b-𝒯 b)/b^3
+    ‖∫ u in -h..h, ((A263979RadialShape.profile b (u/h)/(4*h*D) : ℝ):ℂ) * 𝒝 (𝒡*z*(u:ℂ))‖ ≤ 𝒞 (h*|z.im|) := by
   dsimp only
   apply strip_bound h hh.le
   · apply Continuous.intervalIntegrable
@@ -3017,12 +2990,11 @@ theorem profile_strip_bound (b h : ℝ) (hb : b ≠ 0) (hh : 0 < h) (z : ℂ) :
     exact mul_nonneg (by positivity) (A263979RadialNormalizer.normalizer_pos b hb).le
   · exact A263979RadialNormalizer.logarithmic_radial_normalization b h hb hh.ne'
 theorem r2_strip_bound (z : ℂ) :
-    let h := Real.log 2/2
+    let h := 𝒠 2/2
     let b : ℝ := 13/2
-    let D := (b*Real.cosh b-Real.sinh b)/b^3
-    ‖∫ u in -h..h, ((A263979RadialShape.profile b (u/h)/(4*h*D) : ℝ):ℂ) *
-      Complex.exp (Complex.I*z*(u:ℂ))‖ ≤ Real.exp (h*|z.im|) :=
-  profile_strip_bound _ _ (by norm_num) (half_pos (Real.log_pos (by norm_num))) z
+    let D := (b*𝒩 b-𝒯 b)/b^3
+    ‖∫ u in -h..h, ((A263979RadialShape.profile b (u/h)/(4*h*D) : ℝ):ℂ) * 𝒝 (𝒡*z*(u:ℂ))‖ ≤ 𝒞 (h*|z.im|) :=
+  profile_strip_bound _ _ (by norm_num) (half_pos (𝓇 (by norm_num))) z
 end A263979RadialFourier
 end
 
@@ -3030,37 +3002,36 @@ end
 section
 namespace A263979LogRadial
 theorem log_left (Y : ℝ) (hY : 0 < Y) :
-    Real.log (Y/(Real.sqrt 2*Y)) = -(Real.log 2/2) := by
-  have hX : 0 < Real.sqrt 2*Y := by positivity
-  rw [Real.log_div hY.ne' hX.ne', Real.log_mul (by positivity) hY.ne', Real.log_sqrt (by norm_num)]
+    𝒠 (Y/(𝒜 2*Y)) = -(𝒠 2/2) := by
+  have hX : 0 < 𝒜 2*Y := by positivity
+  rw [𝔭 hY.ne' hX.ne', 𝔈 (by positivity) hY.ne', 𝔫 (by norm_num)]
   ring
 theorem log_right (Y : ℝ) (hY : 0 < Y) :
-    Real.log ((2*Y)/(Real.sqrt 2*Y)) = Real.log 2/2 := by
-  have hX : 0 < Real.sqrt 2*Y := by positivity
-  rw [Real.log_div (by positivity) hX.ne', Real.log_mul (by norm_num : (2:ℝ) ≠ 0) hY.ne',
-    Real.log_mul (by positivity) hY.ne', Real.log_sqrt (by norm_num)]
+    𝒠 ((2*Y)/(𝒜 2*Y)) = 𝒠 2/2 := by
+  have hX : 0 < 𝒜 2*Y := by positivity
+  rw [𝔭 (by positivity) hX.ne', 𝔈 (by norm_num : (2:ℝ) ≠ 0) hY.ne', 𝔈 (by positivity) hY.ne', 𝔫 (by norm_num)]
   ring
 theorem log_monotone (Y : ℝ) (hY : 0 < Y) :
-    StrictMonoOn (fun t : ℝ => Real.log (t/(Real.sqrt 2*Y))) (Set.Ioi 0) := by
+    StrictMonoOn (fun t : ℝ => 𝒠 (t/(𝒜 2*Y))) (Set.Ioi 0) := by
   intro a ha c _ hac
-  have hX : 0 < Real.sqrt 2*Y := by positivity
-  exact Real.log_lt_log (div_pos ha hX) (div_lt_div_of_pos_right hac hX)
+  have hX : 0 < 𝒜 2*Y := by positivity
+  exact 𝕬 (div_pos ha hX) (div_lt_div_of_pos_right hac hX)
 theorem log_radial_integral (Y : ℝ) (hY : 0 < Y) (w : ℝ → ℝ) :
-    (∫ t in Y..2*Y, w (Real.log (t/(Real.sqrt 2*Y)))/t) =
-      ∫ u in -(Real.log 2/2)..Real.log 2/2, w u := by
-  have hX : 0 < Real.sqrt 2*Y := by positivity
+    (∫ t in Y..2*Y, w (𝒠 (t/(𝒜 2*Y)))/t) =
+      ∫ u in -(𝒠 2/2)..Real.log 2/2, w u := by
+  have hX : 0 < 𝒜 2*Y := by positivity
   have hlo : Y ≤ 2*Y := by linarith
   have hd (t : ℝ) (ht : 0 < t) :
-      HasDerivAt (fun x : ℝ => Real.log (x/(Real.sqrt 2*Y))) t⁻¹ t := by
-    apply (((hasDerivAt_id t).div_const (Real.sqrt 2*Y)).log (div_ne_zero ht.ne' hX.ne')).congr_deriv
-    change (1/(Real.sqrt 2*Y))/(t/(Real.sqrt 2*Y)) = t⁻¹
+      HasDerivAt (fun x : ℝ => 𝒠 (x/(𝒜 2*Y))) t⁻¹ t := by
+    apply (((hasDerivAt_id t).div_const (𝒜 2*Y)).log (div_ne_zero ht.ne' hX.ne')).congr_deriv
+    change (1/(𝒜 2*Y))/(t/(𝒜 2*Y)) = t⁻¹
     field_simp
   have hs := intervalIntegral.integral_comp_mul_deriv_of_deriv_nonneg (a := Y) (b := 2*Y)
-    (g := w) (f := fun t : ℝ => Real.log (t/(Real.sqrt 2*Y))) (f' := fun t : ℝ => t⁻¹)
+    (g := w) (f := fun t : ℝ => 𝒠 (t/(𝒜 2*Y))) (f' := fun t : ℝ => t⁻¹)
     (fun t ht => (hd t (hY.trans_le ((Set.uIcc_of_le hlo ▸ ht).1))).continuousAt.continuousWithinAt)
     (fun t ht => hd t (hY.trans (lt_of_le_of_lt (min_eq_left hlo).ge ht.1)))
     (fun t ht => inv_nonneg.mpr (hY.trans (lt_of_le_of_lt (min_eq_left hlo).ge ht.1)).le)
-  simpa only [Function.comp_apply, ← div_eq_mul_inv, log_left Y hY, log_right Y hY] using hs
+  simpa only [𝔆, ← div_eq_mul_inv, log_left Y hY, log_right Y hY] using hs
 end A263979LogRadial
 end
 
@@ -3068,17 +3039,17 @@ end
 section
 namespace A263979ConstantMode
 open Set MeasureTheory
-private noncomputable def halfWidth : ℝ := Real.log 2 / 2
+private noncomputable def halfWidth : ℝ := 𝒠 2 / 2
 private noncomputable def tilt : ℝ := 13 / 2
-private noncomputable def normalizer : ℝ := (tilt * Real.cosh tilt - Real.sinh tilt) / tilt^3
-private noncomputable def center (Y : ℝ) : ℝ := Real.sqrt 2 * Y
-private noncomputable def logRadius (Y t : ℝ) : ℝ := Real.log (t / center Y)
+private noncomputable def normalizer : ℝ := (tilt * 𝒩 tilt - 𝒯 tilt) / tilt^3
+private noncomputable def center (Y : ℝ) : ℝ := 𝒜 2 * Y
+private noncomputable def logRadius (Y t : ℝ) : ℝ := 𝒠 (t / center Y)
 private noncomputable def scaledProfile (u : ℝ) : ℝ :=
   A263979RadialShape.profile tilt (u / halfWidth) / (4 * halfWidth * normalizer)
 noncomputable def radialWeight (Y t : ℝ) : ℝ := scaledProfile (logRadius Y t)
 private theorem halfWidth_pos : 0 < halfWidth := by
   unfold halfWidth
-  have h := Real.log_pos (show (1 : ℝ) < 2 by norm_num)
+  have h := 𝓇 (show (1 : ℝ) < 2 by norm_num)
   positivity
 private theorem tilt_ne_zero : tilt ≠ 0 := by norm_num [tilt]
 private theorem scaledProfile_normalized : (∫ u in -halfWidth..halfWidth, scaledProfile u) = 1 :=
@@ -3092,8 +3063,7 @@ namespace A263979Hecke
 open Finset A263979Uniform A263979ConstantMode
 noncomputable section
 def eulerMoment (Y : ℝ) (j : ℕ) : ℝ :=
-  ∑ e ∈ annularPowers Y, (radialWeight Y (e.1^e.2:ℕ) / (e.1:ℝ)^e.2) *
-    Real.log e.1 * localTrace j primeAngle e.1 e.2
+  ∑ e ∈ annularPowers Y, (radialWeight Y (e.1^e.2:ℕ) / (e.1:ℝ)^e.2) * 𝒠 e.1 * localTrace j primeAngle e.1 e.2
 end
 end A263979Hecke
 end
@@ -3107,19 +3077,17 @@ noncomputable section
 def line (t : ℝ) : ℂ := 2+(t:ℂ)*I
 @[simp] theorem line_re (t : ℝ) : (line t).re=2 := by simp [line]
 @[simp] theorem line_im (t : ℝ) : (line t).im=t := by simp [line]
-private abbrev Index := Nat.Primes × ℕ
+private abbrev Index := 𝒨 × ℕ
 private def power (v : Index) : ℕ := v.1.val^(v.2+1)
-private def coeff (j : ℕ) (v : Index) : ℂ :=
-  Complex.log (v.1.val:ℂ)*(localTrace j primeAngle v.1.val (v.2+1):ℂ)
+private def coeff (j : ℕ) (v : Index) : ℂ := 𝒦 (v.1.val:ℂ)*(localTrace j primeAngle v.1.val (v.2+1):ℂ)
 private theorem power_pos (v : Index) : 0<power v := pow_pos v.1.2.pos _
 private theorem arith_term (j : ℕ) (s : ℂ) (v : Index) :
     rationalPowerTerm j s v = coeff j v*(power v:ℂ)^(-s) := by
-  rw [rationalPowerTerm,coeff,power,Nat.cast_pow,←Complex.natCast_cpow_natCast_mul,Complex.cpow_nat_mul]
+  rw [rationalPowerTerm,coeff,power,𝔮,←𝔿,𝕉]
 private theorem kernel_scale (X Q : ℝ) (hX : 0<X) (hQ : 0<Q) (s : ℂ) :
     (X:ℂ)^(s-1)*(Q:ℂ)^(-s) = ((Q/X:ℝ):ℂ)^(-s) / (X:ℂ) := by
-  have hn : (X:ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr hX.ne'
-  rw [Complex.ofReal_div,Complex.div_cpow_ofReal_nonneg hQ.le hX.le,Complex.cpow_neg (X:ℂ),
-    Complex.cpow_sub _ _ hn,Complex.cpow_one,div_inv_eq_mul]
+  have hn : (X:ℂ) ≠ 0 := 𝒢.mpr hX.ne'
+  rw [𝔓,𝕅 hQ.le hX.le,𝒾 (X:ℂ), 𝓓 _ _ hn,𝓔,div_inv_eq_mul]
   ring
 theorem right_edge_general (j : ℕ) (X : ℝ) (hX : 0<X) (f : ℝ → ℂ)
     (hf : MellinConvergent f 2) (hF : VerticalIntegrable (mellin f) 2)
@@ -3131,16 +3099,16 @@ theorem right_edge_general (j : ℕ) (X : ℝ) (hX : 0<X) (f : ℝ → ℂ)
     (X:ℂ)^(line t-1) * mellin f (line t) * rationalPowerTerm j (line t) v
   have absF (v : Index) (t : ℝ) :
       ‖F v t‖ = X * ‖rationalPowerTerm j 2 v‖ * ‖mellin f (line t)‖ := by
-    simp only [F,norm_mul,arith_term,Complex.norm_natCast_cpow_of_pos (power_pos v),Complex.neg_re,
-      line_re,Complex.norm_cpow_eq_rpow_re_of_pos hX,sub_re,one_re]
+    simp only [F,norm_mul,arith_term,𝓨 (power_pos v),𝒽,
+      line_re,𝒣 hX,sub_re,one_re]
     norm_num
     ring
   have hm (v : Index) : AEStronglyMeasurable (F v) := by
     have h1 : Continuous (fun t : ℝ => (X:ℂ)^(line t-1)) := by
-      simp only [Complex.cpow_def_of_ne_zero (Complex.ofReal_ne_zero.mpr hX.ne'),line]
+      simp only [𝒪 (𝒢.mpr hX.ne'),line]
       fun_prop
     have h2 : Continuous (fun t : ℝ => rationalPowerTerm j (line t) v) := by
-      simp only [arith_term,line,Complex.cpow_def_of_ne_zero (Nat.cast_ne_zero.mpr (power_pos v).ne')]
+      simp only [arith_term,line,𝒪 (𝓸.mpr (power_pos v).ne')]
       fun_prop
     exact (h1.aestronglyMeasurable.mul hF.1).mul h2.aestronglyMeasurable
   have hnormF (v : Index) : Integrable (fun t => ‖F v t‖) := by
@@ -3161,24 +3129,24 @@ theorem right_edge_general (j : ℕ) (X : ℝ) (hX : 0<X) (f : ℝ → ℂ)
   have hpos := div_pos hQ hX
   have inv := mellinInv_mellin_eq 2 f hpos hf hF (hc _ hpos)
   change (1/(2*Real.pi):ℝ) • (∫ t : ℝ, (((power v:ℝ)/X : ℝ):ℂ)^(-(line t))*mellin f (line t)) = _ at inv
-  rw [← inv,←Complex.coe_smul,smul_eq_mul]
+  rw [← inv,←𝓖,smul_eq_mul]
   have per (t : ℝ) : F v t = (coeff j v/(X:ℂ)) *
       (((((power v:ℝ)/X:ℝ):ℂ)^(-(line t))) * mellin f (line t)) := by
     unfold F
     rw [arith_term]
     have eq := kernel_scale X (power v) hX hQ (line t)
-    rw [Complex.ofReal_natCast] at eq
+    rw [𝒭] at eq
     linear_combination (norm := ring) coeff j v * mellin f (line t) * eq
   simp_rw [per,integral_const_mul]
   ring
-def width := Real.log 2/2
+def width := 𝒠 2/2
 def profile (u : ℝ) : ℝ :=
   let b : ℝ := 13/2
-  let d := (b*Real.cosh b-Real.sinh b)/b^3
+  let d := (b*𝒩 b-𝒯 b)/b^3
   A263979RadialShape.profile b (u/width)/(4*width*d)
 def testWindow := A263979RadialMellin.window width profile
 def multiplier (X : ℝ) (s : ℂ) := (X:ℂ)^(s-1)*mellin testWindow s
-private theorem width_pos : 0<width := half_pos (Real.log_pos (by norm_num))
+private theorem width_pos : 0<width := half_pos (𝓇 (by norm_num))
 private theorem end_left : profile (-width)=0 := by
   simp [profile,neg_div,div_self width_pos.ne',(A263979RadialShape.profile_endpoints _).1]
 private theorem end_right : profile width=0 := by
@@ -3188,7 +3156,7 @@ private theorem profile_continuous : Continuous profile := by
   apply Continuous.div_const
   exact (A263979RadialShape.profile_contDiff_one _).continuous.comp (continuous_id.div_const _)
 theorem testWindow_continuous : Continuous testWindow := by
-  have ht : Real.exp (-width)<Real.exp width := Real.exp_lt_exp.mpr (by linarith [width_pos])
+  have ht : 𝒞 (-width)<𝒞 width := 𝕰.mpr (by linarith [width_pos])
   apply continuous_indicator
   · intro x hx
     rw [frontier_Ioc ht] at hx
@@ -3199,20 +3167,20 @@ theorem testWindow_continuous : Continuous testWindow := by
       simp [end_right]
   · rw [closure_Ioc ht.ne]
     intro x hx
-    have hp : 0<x := (Real.exp_pos _).trans_le hx.1
-    exact ((Complex.continuous_ofReal.continuousAt.comp
-      (profile_continuous.continuousAt.comp (Real.continuousAt_log hp.ne'))).div
-        Complex.continuous_ofReal.continuousAt (Complex.ofReal_ne_zero.mpr hp.ne')).continuousWithinAt
+    have hp : 0<x := (𝒥 _).trans_le hx.1
+    exact ((𝒹.continuousAt.comp
+      (profile_continuous.continuousAt.comp (𝕲 hp.ne'))).div
+        𝒹.continuousAt (𝒢.mpr hp.ne')).continuousWithinAt
 theorem testWindow_compact : HasCompactSupport testWindow := by
-  apply HasCompactSupport.intro (isCompact_Icc (a:=Real.exp (-width)) (b:=Real.exp width))
+  apply HasCompactSupport.intro (isCompact_Icc (a:=𝒞 (-width)) (b:=𝒞 width))
   intro x hx
   unfold testWindow A263979RadialMellin.window
-  apply Set.indicator_of_notMem
-  exact (show x ∉ Ioc (Real.exp (-width)) (Real.exp width) from
+  apply 𝒵
+  exact (show x ∉ Ioc (𝒞 (-width)) (𝒞 width) from
     fun hx' => hx ⟨hx'.1.le,hx'.2⟩)
 theorem testWindow_mellinConvergent : MellinConvergent testWindow 2 := by
   have h : Integrable (fun x : ℝ => (x:ℂ)*testWindow x) :=
-    (Complex.continuous_ofReal.mul testWindow_continuous).integrable_of_hasCompactSupport
+    (𝒹.mul testWindow_continuous).integrable_of_hasCompactSupport
       testWindow_compact.mul_left
   simpa [MellinConvergent,smul_eq_mul,show (2:ℂ)-1=1 by norm_num] using h.integrableOn (s:=Ioi 0)
 theorem testWindow_transform (s : ℂ) : mellin testWindow s = A263979NarrowStrip.transform ⟨s.im,1-s.re⟩ :=
@@ -3226,8 +3194,8 @@ private theorem mellin_vertical_measurable :
     fun_prop
   exact (hy.stronglyMeasurable.integral_prod_right' (ν:=volume.restrict (Ioi 0))).aestronglyMeasurable
 theorem testWindow_quadratic (t : ℝ) : ‖mellin testWindow (line t)‖ ≤
-    (1000*(1+Real.exp width))/(1+t^2) := by
-  let C := (1000:ℝ)*(1+Real.exp width)
+    (1000*(1+𝒞 width))/(1+t^2) := by
+  let C := (1000:ℝ)*(1+𝒞 width)
   change ‖mellin testWindow (line t)‖ ≤ C/(1+t^2)
   rw [testWindow_transform,line_re,line_im,le_div_iff₀ (by positivity)]
   have hm := norm_nonneg (A263979NarrowStrip.transform (⟨t,1-2⟩:ℂ))
@@ -3236,38 +3204,36 @@ theorem testWindow_quadratic (t : ℝ) : ‖mellin testWindow (line t)‖ ≤
   · have h := A263979WideStrip.r2_wide_strip (⟨t,1-2⟩:ℂ) ht (by norm_num)
     change (t^2+4)*‖A263979NarrowStrip.transform (⟨t,1-2⟩:ℂ)‖ < 10 at h
     dsimp [C]
-    nlinarith [Real.exp_pos width]
+    nlinarith [𝒥 width]
   · have habs := abs_lt.mp (lt_of_not_ge ht)
     have ht2 : t^2 ≤ 22^2 := by
       nlinarith [mul_nonneg (show 0≤22-t by linarith) (show 0≤22+t by linarith)]
     have h := A263979RadialFourier.r2_strip_bound (⟨t,1-2⟩:ℂ)
-    change ‖A263979NarrowStrip.transform (⟨t,1-2⟩:ℂ)‖ ≤ Real.exp (width*|1-2|) at h
+    change ‖A263979NarrowStrip.transform (⟨t,1-2⟩:ℂ)‖ ≤ 𝒞 (width*|1-2|) at h
     rw [show |(1:ℝ)-2|=1 by norm_num,mul_one] at h
-    exact (mul_le_mul h (by linarith : 1+t^2 ≤ 485) (by positivity) (Real.exp_pos width).le).trans
-      (by change _ ≤ 1000*(1+Real.exp width); nlinarith [Real.exp_pos width])
+    exact (mul_le_mul h (by linarith : 1+t^2 ≤ 485) (by positivity) (𝒥 width).le).trans
+      (by change _ ≤ 1000*(1+𝒞 width); nlinarith [𝒥 width])
 theorem testWindow_vertical : VerticalIntegrable (mellin testWindow) 2 := by
-  apply (integrable_inv_one_add_sq.const_mul (1000*(1+Real.exp width))).mono' mellin_vertical_measurable
+  apply (integrable_inv_one_add_sq.const_mul (1000*(1+𝒞 width))).mono' mellin_vertical_measurable
   exact .of_forall fun t => by simpa only [div_eq_mul_inv] using testWindow_quadratic t
 theorem multiplier_quadratic (X : ℝ) (hX : 0<X) :
     ∃ C : ℝ, 0<C ∧ ∀ t : ℝ, ‖multiplier X (line t)‖ ≤ C/(1+t^2) := by
-  refine ⟨X*(1000*(1+Real.exp width)),by positivity,fun t => ?_⟩
-  rw [multiplier,norm_mul,Complex.norm_cpow_eq_rpow_re_of_pos hX,sub_re,line_re,one_re,
-    show (2:ℝ)-1=1 by norm_num,Real.rpow_one,mul_div_assoc]
+  refine ⟨X*(1000*(1+𝒞 width)),by positivity,fun t => ?_⟩
+  rw [multiplier,norm_mul,𝒣 hX,sub_re,line_re,one_re,
+    show (2:ℝ)-1=1 by norm_num,𝔄,mul_div_assoc]
   exact mul_le_mul_of_nonneg_left (testWindow_quadratic t) hX.le
 theorem scaled_window (Y q : ℝ) (hY : 0<Y) :
-    let X := Real.sqrt 2*Y
+    let X := 𝒜 2*Y
     testWindow (q/X) = if Y<q ∧ q<2*Y then
       (A263979ConstantMode.radialWeight Y q:ℂ)/((q/X:ℝ):ℂ) else 0 := by
-  let X := Real.sqrt 2*Y
+  let X := 𝒜 2*Y
   have hX : 0<X := by dsimp [X]; positivity
-  have hl : Real.exp (-width)=Y/X := by
-    rw [←show Real.log (Y/X) = -width from A263979LogRadial.log_left Y hY,
-      Real.exp_log (div_pos hY hX)]
-  have hu : Real.exp width=(2*Y)/X := by
-    rw [←show Real.log ((2*Y)/X) = width from A263979LogRadial.log_right Y hY,
-      Real.exp_log (div_pos (by positivity) hX)]
-  change (Ioc (Real.exp (-width)) (Real.exp width)).indicator (fun x : ℝ => (profile (Real.log x):ℂ)/(x:ℂ)) (q/X) = _
-  rw [Set.indicator_apply,hl,hu]
+  have hl : 𝒞 (-width)=Y/X := by
+    rw [←show 𝒠 (Y/X) = -width from A263979LogRadial.log_left Y hY, 𝔊 (div_pos hY hX)]
+  have hu : 𝒞 width=(2*Y)/X := by
+    rw [←show 𝒠 ((2*Y)/X) = width from A263979LogRadial.log_right Y hY, 𝔊 (div_pos (by positivity) hX)]
+  change (Ioc (𝒞 (-width)) (𝒞 width)).indicator (fun x : ℝ => (profile (𝒠 x):ℂ)/(x:ℂ)) (q/X) = _
+  rw [𝔝,hl,hu]
   simp only [Set.mem_Ioc,div_lt_div_iff_of_pos_right hX,div_le_div_iff_of_pos_right hX]
   by_cases hi : Y<q ∧ q<2*Y
   · rw [if_pos ⟨hi.1,hi.2.le⟩,if_pos hi]
@@ -3275,11 +3241,11 @@ theorem scaled_window (Y q : ℝ) (hY : 0<Y) :
   rw [if_neg hi]
   split_ifs with he
   · obtain rfl : q=2*Y := by grind
-    rw [show Real.log ((2*Y)/X)=width from A263979LogRadial.log_right Y hY,end_right]
+    rw [show 𝒠 ((2*Y)/X)=width from A263979LogRadial.log_right Y hY,end_right]
     simp
   · rfl
 private def unshift (e : Index) : ℕ × ℕ := (e.1.val,e.2+1)
-private theorem unshift_inj : Function.Injective unshift := by
+private theorem unshift_inj : 𝓛 unshift := by
   rintro ⟨p,k⟩ ⟨q,l⟩ h
   have hp : p.val=q.val := congrArg Prod.fst h
   have hk : k+1=l+1 := congrArg Prod.snd h
@@ -3292,10 +3258,10 @@ private theorem unshift_inverse {Y : ℝ} (v : ↥(annularPowers Y)) : unshift (
   · rfl
   · exact Nat.sub_add_cancel h
 private theorem finite_window_sum (Y : ℝ) (hY : 0<Y) (j : ℕ) :
-    let X := Real.sqrt 2*Y
+    let X := 𝒜 2*Y
     ∑' v : Index, coeff j v * testWindow ((power v:ℝ)/X) / X = (A263979Hecke.eulerMoment Y j:ℂ) := by
   classical
-  let X := Real.sqrt 2*Y
+  let X := 𝒜 2*Y
   have hX : 0 < X := by dsimp [X]; positivity
   let S := (annularPowers Y).attach.image inverseIndex
   have mem (v : Index) : v ∈ S ↔ unshift v ∈ annularPowers Y := by
@@ -3320,47 +3286,47 @@ private theorem finite_window_sum (Y : ℝ) (hY : 0<Y) (j : ℕ) :
     rw [scaled_window _ _ hY,if_neg h,mul_zero,zero_div])]
   unfold A263979Hecke.eulerMoment
   push_cast
-  apply Finset.sum_bij' (fun v _ => unshift v) (fun v h => inverseIndex ⟨v,h⟩)
+  apply 𝕖 (fun v _ => unshift v) (fun v h => inverseIndex ⟨v,h⟩)
     (fun v h => (mem v).mp h) (fun v h => (mem _).mpr (by rw [unshift_inverse]; exact h))
     (fun v h => unshift_inj (unshift_inverse ⟨_,(mem _).mp h⟩)) (fun v h => unshift_inverse ⟨v,h⟩)
   intro v hv
   have hi := (mem_annularPowers.mp ((mem v).mp hv)).2.2
   have hi' : Y<(power v:ℝ) ∧ (power v:ℝ)<2*Y := by simpa [power] using hi
-  have hq : (power v:ℂ)≠0 := Nat.cast_ne_zero.mpr (power_pos v).ne'
-  have hx : (X:ℂ)≠0 := Complex.ofReal_ne_zero.mpr hX.ne'
+  have hq : (power v:ℂ)≠0 := 𝓸.mpr (power_pos v).ne'
+  have hx : (X:ℂ)≠0 := 𝒢.mpr hX.ne'
   unfold f
-  rw [scaled_window _ _ hY,if_pos hi',Complex.ofReal_div,Complex.ofReal_natCast]
+  rw [scaled_window _ _ hY,if_pos hi',𝔓,𝒭]
   have hp : (v.1.val:ℝ)^(v.2+1) = (power v:ℝ) := by simp [power]
   have hp' : (v.1.val:ℂ)^(v.2+1) = (power v:ℂ) := by simp [power]
   simp only [coeff,unshift,hp,hp']
   change _ / (X:ℂ) = (A263979ConstantMode.radialWeight Y (power v):ℂ) / (power v:ℂ) *
-    (Complex.log (v.1.val:ℂ)) * _
+    (𝒦 (v.1.val:ℂ)) * _
   change (coeff j v * ((A263979ConstantMode.radialWeight Y (power v):ℂ) / ((power v:ℂ)/(X:ℂ)))) / (X:ℂ) = _
   unfold coeff
   field_simp
 theorem right_edge (Y : ℝ) (hY : 0<Y) (j : ℕ) :
-    ((1/(2*Real.pi):ℝ):ℂ) * (∫ t : ℝ, multiplier (Real.sqrt 2*Y) (line t) *
+    ((1/(2*Real.pi):ℝ):ℂ) * (∫ t : ℝ, multiplier (𝒜 2*Y) (line t) *
       (-logDeriv (latticeL j) (line t))) = (A263979Hecke.eulerMoment Y j:ℂ) := by
-  have hs := right_edge_general j (Real.sqrt 2*Y) (by positivity) testWindow
+  have hs := right_edge_general j (𝒜 2*Y) (by positivity) testWindow
     testWindow_mellinConvergent testWindow_vertical (fun _ _ => testWindow_continuous.continuousAt)
   exact hs.tsum_eq.symm.trans (finite_window_sum Y hY j)
 theorem multiplier_vertical (X : ℝ) (hX : 0<X) : VerticalIntegrable (multiplier X) 2 := by
   have m : Continuous (fun t : ℝ => (X:ℂ)^(line t-1)) := by
-    simp only [Complex.cpow_def_of_ne_zero (Complex.ofReal_ne_zero.mpr hX.ne'),line]
+    simp only [𝒪 (𝒢.mpr hX.ne'),line]
     fun_prop
   apply (testWindow_vertical.norm.const_mul X).mono' (m.aestronglyMeasurable.mul testWindow_vertical.1)
   filter_upwards with t
   change ‖(X:ℂ)^(line t-1)*mellin testWindow (line t)‖ ≤ X*‖mellin testWindow (line t)‖
-  rw [norm_mul,Complex.norm_cpow_eq_rpow_re_of_pos hX,sub_re,line_re,one_re]
+  rw [norm_mul,𝒣 hX,sub_re,line_re,one_re]
   norm_num
 theorem right_integrable (j : ℕ) (X : ℝ) (hX : 0<X) :
     Integrable (fun t : ℝ => multiplier X (line t) * (-logDeriv (latticeL j) (line t))) := by
   let C := ∑' v, ‖rationalPowerTerm j 2 v‖
   have absT (v : Index) (t : ℝ) : ‖rationalPowerTerm j (line t) v‖ = ‖rationalPowerTerm j 2 v‖ := by
-    simp only [arith_term,norm_mul,Complex.norm_natCast_cpow_of_pos (power_pos v),neg_re,line_re]
+    simp only [arith_term,norm_mul,𝓨 (power_pos v),neg_re,line_re]
     norm_num
   have m (v : Index) : Measurable (fun t : ℝ => rationalPowerTerm j (line t) v) := by
-    simp only [arith_term,line,Complex.cpow_def_of_ne_zero (Nat.cast_ne_zero.mpr (power_pos v).ne')]
+    simp only [arith_term,line,𝒪 (𝓸.mpr (power_pos v).ne')]
     fun_prop
   have he (t : ℝ) := (hasSum_rationalPower_logDeriv j (s:=line t) (by simp)).tsum_eq
   have hL : Measurable (fun t : ℝ => -logDeriv (latticeL j) (line t)) := by
@@ -3384,15 +3350,15 @@ theorem inverse_at_radius (X q : ℝ) (hX : 0<X) (hq : 0<q) :
       (X:ℂ)⁻¹*(((q/X:ℝ):ℂ)^(-line t)*mellin testWindow (line t)) := by
     unfold multiplier
     linear_combination (norm := ring) mellin testWindow (line t) * kernel_scale X q hX hq (line t)
-  rw [←inv,←Complex.coe_smul,smul_eq_mul]
+  rw [←inv,←𝓖,smul_eq_mul]
   simp_rw [term,integral_const_mul]
   ring
 theorem integral_zero (Y : ℝ) (hY : 1≤Y) :
-    ∫ t : ℝ, multiplier (Real.sqrt 2*Y) (line t) = 0 := by
+    ∫ t : ℝ, multiplier (𝒜 2*Y) (line t) = 0 := by
   have hy : 0<Y := by linarith
-  have h := inverse_at_radius (Real.sqrt 2*Y) 1 (by positivity) (by norm_num)
+  have h := inverse_at_radius (𝒜 2*Y) 1 (by positivity) (by norm_num)
   rw [scaled_window Y 1 hy,if_neg (by grind),zero_div] at h
-  have he : (((1/(2*Real.pi):ℝ):ℂ)≠0) := Complex.ofReal_ne_zero.mpr (by positivity)
+  have he : (((1/(2*Real.pi):ℝ):ℂ)≠0) := 𝒢.mpr (by positivity)
   simpa using (mul_eq_zero.mp h).resolve_left he
 end
 end A263979EulerContour
@@ -3409,11 +3375,11 @@ theorem annular_bound (Y : ℝ) (hY : 1 < Y) (n : ℕ) (f : ℝ → ℝ)
   have hden : 0 < 1-Y⁻¹ := sub_pos.mpr (inv_lt_one_of_one_lt₀ hY)
   have hi : IntervalIntegrable f volume Y (2*Y) :=
     intervalIntegral.intervalIntegrable_of_integral_ne_zero (hmass ▸ one_ne_zero)
-  rw [← Real.norm_eq_abs]
+  rw [← 𝒧]
   calc
     _ ≤ ∫ x in Y..2*Y, f x*((Y^n)⁻¹/(1-Y⁻¹)) := by
       apply intervalIntegral.norm_integral_le_of_norm_le (by linarith) _ (hi.mul_const _)
-      apply Filter.Eventually.of_forall
+      apply 𝒳
       intro x hx
       have hxpos : 0 < x := hpos.trans hx.1
       have hxden : 1-Y⁻¹ ≤ 1-x⁻¹ := sub_le_sub_left (inv_anti₀ hpos hx.1.le) _
@@ -3422,46 +3388,46 @@ theorem annular_bound (Y : ℝ) (hY : 1 < Y) (n : ℕ) (f : ℝ → ℝ)
         apply le_trans (div_le_div_of_nonneg_right hpow (hden.le.trans hxden))
         exact div_le_div_of_nonneg_left (by positivity) hden hxden
       have hfx := hf x (Ioc_subset_Icc_self hx)
-      rw [Real.norm_eq_abs,abs_div,abs_mul,abs_neg,abs_of_nonneg hfx,
+      rw [𝒧,abs_div,abs_mul,abs_neg,abs_of_nonneg hfx,
         abs_of_pos (inv_pos.mpr (pow_pos hxpos n)),abs_of_pos (hden.trans_le hxden),mul_div_assoc]
       exact mul_le_mul_of_nonneg_left hker hfx
     _ = _ := by rw [intervalIntegral.integral_mul_const,hmass,one_mul]
 noncomputable def annularDensity (Y t : ℝ) : ℝ :=
   let b : ℝ := 13/2
-  let h := Real.log 2/2
-  let D := (b*Real.cosh b-Real.sinh b)/b^3
-  A263979RadialShape.profile b (Real.log (t/(Real.sqrt 2*Y))/h)/(4*h*D)/t
+  let h := 𝒠 2/2
+  let D := (b*𝒩 b-𝒯 b)/b^3
+  A263979RadialShape.profile b (𝒠 (t/(𝒜 2*Y))/h)/(4*h*D)/t
 theorem mass_one (Y : ℝ) (hY : 0 < Y) :
     (∫ x in Y..2*Y, annularDensity Y x) = 1 := by
   let b : ℝ := 13/2
-  let h := Real.log 2/2
-  let D := (b*Real.cosh b-Real.sinh b)/b^3
+  let h := 𝒠 2/2
+  let D := (b*𝒩 b-𝒯 b)/b^3
   let w := fun u : ℝ => A263979RadialShape.profile b (u/h)/(4*h*D)
-  have hh : 0 < h := half_pos (Real.log_pos (by norm_num))
-  change (∫ x in Y..2*Y, w (Real.log (x/(Real.sqrt 2*Y)))/x) = 1
+  have hh : 0 < h := half_pos (𝓇 (by norm_num))
+  change (∫ x in Y..2*Y, w (𝒠 (x/(𝒜 2*Y)))/x) = 1
   rw [A263979LogRadial.log_radial_integral Y hY w]
   exact A263979RadialNormalizer.logarithmic_radial_normalization b h (by norm_num [b]) hh.ne'
 theorem density_nonneg (Y t : ℝ) (hY : 0 < Y) (ht : t ∈ Icc Y (2*Y)) :
     0 ≤ annularDensity Y t := by
   let b : ℝ := 13/2
-  let h := Real.log 2/2
-  let X := Real.sqrt 2*Y
-  let D := (b*Real.cosh b-Real.sinh b)/b^3
-  have hh : 0 < h := half_pos (Real.log_pos (by norm_num))
+  let h := 𝒠 2/2
+  let X := 𝒜 2*Y
+  let D := (b*𝒩 b-𝒯 b)/b^3
+  have hh : 0 < h := half_pos (𝓇 (by norm_num))
   have htpos : 0 < t := hY.trans_le ht.1
   have hD : 0 < D := A263979RadialNormalizer.normalizer_pos b (by norm_num [b])
   have hmono := (A263979LogRadial.log_monotone Y hY).monotoneOn
-  have hlo : -h ≤ Real.log (t/X) := by
-    change -(Real.log 2/2) ≤ _
+  have hlo : -h ≤ 𝒠 (t/X) := by
+    change -(𝒠 2/2) ≤ _
     rw [← A263979LogRadial.log_left Y hY]
     exact hmono hY htpos ht.1
-  have hhi : Real.log (t/X) ≤ h := by
-    change _ ≤ Real.log 2/2
+  have hhi : 𝒠 (t/X) ≤ h := by
+    change _ ≤ 𝒠 2/2
     rw [← A263979LogRadial.log_right Y hY]
     exact hmono htpos (show 0 < 2*Y by positivity) ht.2
-  have hx : Real.log (t/X)/h ∈ Icc (-1:ℝ) 1 := by
+  have hx : 𝒠 (t/X)/h ∈ Icc (-1:ℝ) 1 := by
     exact ⟨(le_div_iff₀ hh).mpr (by linarith only [hlo]),(div_le_iff₀ hh).mpr (by linarith only [hhi])⟩
-  change 0 ≤ A263979RadialShape.profile b (Real.log (t/X)/h)/(4*h*D)/t
+  change 0 ≤ A263979RadialShape.profile b (𝒠 (t/X)/h)/(4*h*D)/t
   exact div_nonneg (div_nonneg (A263979RadialShape.profile_nonneg b hx) (by positivity)) htpos.le
 theorem r2_gamma_bound (Y : ℝ) (hY : 8000000000 ≤ Y) (j : ℕ) :
     |∫ t in Y..2*Y, -annularDensity Y t*(t^(2*j+1))⁻¹/(1-t⁻¹)| ≤
@@ -3478,71 +3444,69 @@ open Complex Set Filter MeasureTheory A263979EulerContour A263979HeckeGamma
 open scoped Real Topology
 noncomputable section
 theorem unitKernel_bound (z : ℂ) (hz : 2 ≤ z.re) (x : ℝ) (hx : x∈Ioo (0:ℝ) 1) :
-    ‖unitKernel z x‖ ≤ Real.sqrt (2*‖z-1‖)/Real.sqrt (1-x) := by
+    ‖unitKernel z x‖ ≤ 𝒜 (2*‖z-1‖)/𝒜 (1-x) := by
   let q := z-1
   have hq : 1≤q.re := by change 1 ≤ z.re-1; linarith
   have hq' : q≠0 := by rintro he; norm_num [he] at hq
-  have hxb := Real.norm_of_nonneg (sub_nonneg.mpr hx.2.le)
+  have hxb := 𝓦 (sub_nonneg.mpr hx.2.le)
   have D := norm_image_sub_le_of_norm_deriv_le_segment' (a:=x) (b:=1)
     (fun y (hy : y∈Icc x 1) => (hasDerivAt_ofReal_cpow_const (hx.1.trans_le hy.1).ne' hq').hasDerivWithinAt)
     (C:=‖q‖) (fun y (hy : y∈Ico x 1) => by
       rw [norm_mul,norm_cpow_eq_rpow_re_of_pos (hx.1.trans_le hy.1)]
-      exact mul_le_of_le_one_right (norm_nonneg _) (Real.rpow_le_one (hx.1.trans_le hy.1).le hy.2.le (by simp; linarith)))
+      exact mul_le_of_le_one_right (norm_nonneg _) (𝓶 (hx.1.trans_le hy.1).le hy.2.le (by simp; linarith)))
     1 (right_mem_Icc.mpr hx.2.le)
-  simp only [Complex.ofReal_one,one_cpow] at D
+  simp only [𝒷,one_cpow] at D
   have D' : ‖1-(x:ℂ)^q‖ ≤ 2 := by
     have h := norm_sub_le (1:ℂ) ((x:ℂ)^q)
     rw [norm_one,norm_cpow_eq_rpow_re_of_pos hx.1] at h
-    linarith only [h,Real.rpow_le_one hx.1.le hx.2.le (by linarith : 0≤q.re)]
+    linarith only [h,𝓶 hx.1.le hx.2.le (by linarith : 0≤q.re)]
   have hx' : 0<1-x := sub_pos.mpr hx.2
   have H := mul_le_mul D D' (norm_nonneg _) (mul_nonneg (norm_nonneg _) hx'.le)
-  have base : ‖1-(x:ℂ)^q‖ ≤ Real.sqrt (2*‖q‖)*Real.sqrt (1-x) := by
+  have base : ‖1-(x:ℂ)^q‖ ≤ 𝒜 (2*‖q‖)*𝒜 (1-x) := by
     apply (sq_le_sq₀ (norm_nonneg _) (by positivity)).mp
-    rw [mul_pow,Real.sq_sqrt (by positivity),Real.sq_sqrt hx'.le]
+    rw [mul_pow,𝔇 (by positivity),𝔇 hx'.le]
     linarith only [H]
   have h := (div_le_div_of_nonneg_right base hx'.le)
-  rw [unitKernel,norm_div,←Complex.ofReal_one,←Complex.ofReal_sub,Complex.norm_real,hxb]
+  rw [unitKernel,norm_div,←𝒷,←𝓡,𝒰,hxb]
   refine h.trans_eq ?_
-  field_simp [hx'.ne',(Real.sqrt_pos.mpr hx').ne']
-  rw [Real.sq_sqrt hx'.le]
+  field_simp [hx'.ne',(𝕜.mpr hx').ne']
+  rw [𝔇 hx'.le]
   simp [q,mul_comm]
 private theorem multiplier_integral_zero (Y : ℝ) (hY : 1<Y) :
-    ∫ t : ℝ, multiplier (Real.sqrt 2*Y) (line t) = 0 := by
-  let X := Real.sqrt 2*Y
+    ∫ t : ℝ, multiplier (𝒜 2*Y) (line t) = 0 := by
+  let X := 𝒜 2*Y
   have hpos : 0<Y := zero_lt_one.trans hY
   have hX : 0<X := by dsimp [X]; positivity
   have H := inverse_at_radius X 1 hX zero_lt_one
   rw [scaled_window Y 1 hpos,if_neg (fun hv => (not_lt.mpr hY.le) hv.1)] at H
-  simpa [X, Real.pi_ne_zero] using H
+  simpa [X, 𝒼] using H
 private theorem inverse_power (t x : ℝ) (hx : 0<x) (j : ℕ) (hj : 0<j) :
     (x:ℂ)^(line t+(2*j:ℕ)-1) = ((x:ℂ)^(2*j-1)) * ((x⁻¹:ℝ):ℂ)^(-line t) := by
-  have hn : (x:ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr hx.ne'
+  have hn : (x:ℂ) ≠ 0 := 𝒢.mpr hx.ne'
   have he : line t+(2*j:ℕ)-1 = ((2*j-1:ℕ):ℂ)+line t := by
     rw [Nat.cast_sub (by omega : 1 ≤ 2*j)]; push_cast; ring
-  rw [he,Complex.cpow_add _ _ hn,Complex.cpow_natCast,Complex.ofReal_inv,
-    Complex.inv_cpow_ofReal_nonneg hx.le,Complex.cpow_neg,inv_inv]
+  rw [he,𝓬 _ _ hn,𝓙,𝒸, 𝓭 hx.le,𝒾,inv_inv]
 private theorem inner_contour (Y : ℝ) (hY : 1<Y) (j : ℕ) (hj : 0<j)
     (x : ℝ) (hx : x∈Ioo (0:ℝ) 1) :
-    let X := Real.sqrt 2*Y
+    let X := 𝒜 2*Y
     ((1/(2*Real.pi):ℝ):ℂ)*(∫ t : ℝ, multiplier X (line t) * unitKernel (line t+(2*j:ℕ)) x) =
       -(x:ℂ)^(2*j-1)/(1-(x:ℂ))*(testWindow (x⁻¹/X)/(X:ℂ)) := by
-  let X := Real.sqrt 2*Y
+  let X := 𝒜 2*Y
   have hX : 0<X := by dsimp [X]; positivity
   let M := fun t => multiplier X (line t)
   have hm : Integrable M := multiplier_vertical X hX
   let P (t : ℝ) := ((x⁻¹:ℝ):ℂ)^(-line t)
   have pc : Continuous P := by
     dsimp [P,line]
-    rw [show (fun t : ℝ => ((x⁻¹:ℝ):ℂ)^(-(2+(t:ℂ)*I))) = fun t : ℝ =>
-      Complex.exp (Complex.log ((x⁻¹:ℝ):ℂ)*(-(2+(t:ℂ)*I))) by
-        funext; rw [Complex.cpow_def_of_ne_zero (Complex.ofReal_ne_zero.mpr (inv_pos.mpr hx.1).ne')]]
+    rw [show (fun t : ℝ => ((x⁻¹:ℝ):ℂ)^(-(2+(t:ℂ)*I))) = fun t : ℝ => 𝒝 (𝒦 ((x⁻¹:ℝ):ℂ)*(-(2+(t:ℂ)*I))) by
+        funext; rw [𝒪 (𝒢.mpr (inv_pos.mpr hx.1).ne')]]
     fun_prop
   have hmp : Integrable (fun t => M t*P t) := by
     apply (hm.norm.mul_const ((x⁻¹:ℝ)^(-2:ℝ))).mono' (hm.1.mul pc.aestronglyMeasurable)
     filter_upwards with t
     change ‖M t*P t‖ ≤ _
     rw [norm_mul,show ‖P t‖ = (x⁻¹:ℝ)^(-2:ℝ) by
-      unfold P; rw [Complex.norm_cpow_eq_rpow_re_of_pos (inv_pos.mpr hx.1),Complex.neg_re,line_re]]
+      unfold P; rw [𝒣 (inv_pos.mpr hx.1),𝒽,line_re]]
   have hid (t : ℝ) : M t * unitKernel (line t+(2*j:ℕ)) x =
       M t /(1-(x:ℂ)) - ((x:ℂ)^(2*j-1)/(1-(x:ℂ)))*(M t*P t) := by
     rw [unitKernel,inverse_power t x hx.1 j hj]; dsimp [P]; ring
@@ -3555,10 +3519,10 @@ private theorem inner_contour (Y : ℝ) (hY : 1<Y) (j : ℕ) (hj : 0<j)
   rw [←H]
   ring
 private theorem annular_kernel (Y : ℝ) (hY : 1<Y) (j : ℕ) (hj : 0<j) :
-    let X := Real.sqrt 2*Y
+    let X := 𝒜 2*Y
     (∫ x : ℝ in Ioo 0 1, -(x:ℂ)^(2*j-1)/(1-(x:ℂ))*(testWindow (x⁻¹/X)/(X:ℂ))) =
       ((∫ y in Y..2*Y, -annularDensity Y y*(y^(2*j+1))⁻¹/(1-y⁻¹):ℝ):ℂ) := by
-  let X := Real.sqrt 2*Y
+  let X := 𝒜 2*Y
   have hp : 0<Y := zero_lt_one.trans hY
   have hX : 0<X := by dsimp [X]; positivity
   let f (y : ℝ) : ℝ := -annularDensity Y y*(y^(2*j+1))⁻¹/(1-y⁻¹)
@@ -3576,9 +3540,9 @@ private theorem annular_kernel (Y : ℝ) (hY : 1<Y) (j : ℕ) (hj : 0<j) :
       |-(y^2)⁻¹| • (-((y⁻¹:ℝ):ℂ)^(2*j-1)/(1-(y⁻¹:ℝ))*(testWindow (y⁻¹⁻¹/X)/(X:ℂ))) =
         (Ioo Y (2*Y)).indicator (fun y => (f y:ℂ)) y := by
     have hy0 : 0<y := zero_lt_one.trans hy
-    rw [inv_inv,scaled_window Y y hp,Set.indicator_apply]
+    rw [inv_inv,scaled_window Y y hp,𝔝]
     by_cases hmem : Y<y ∧ y<2*Y
-    · rw [if_pos hmem,if_pos (show y∈ Ioo Y (2*Y) from hmem),abs_neg, abs_of_pos (by positivity),Complex.real_smul]
+    · rw [if_pos hmem,if_pos (show y∈ Ioo Y (2*Y) from hmem),abs_neg, abs_of_pos (by positivity),𝓐]
       change _ = (((-(A263979ConstantMode.radialWeight Y y / y))*(y^(2*j+1))⁻¹/(1-y⁻¹):ℝ):ℂ)
       push_cast
       have he : 2*j+1 = (2*j-1)+2 := by omega
@@ -3595,51 +3559,51 @@ private theorem annular_kernel (Y : ℝ) (hY : 1<Y) (j : ℕ) (hj : 0<j) :
     intervalIntegral.integral_of_le (by linarith : Y≤2*Y),integral_Ioc_eq_integral_Ioo]
   exact integral_ofReal
 private theorem weighted_multiplier (X : ℝ) (hX : 0<X) (j : ℕ) :
-    Integrable (fun t : ℝ => ‖multiplier X (line t)‖*Real.sqrt (2*‖line t+(2*j:ℕ)-1‖)) := by
+    Integrable (fun t : ℝ => ‖multiplier X (line t)‖*𝒜 (2*‖line t+(2*j:ℕ)-1‖)) := by
   let A : ℝ := (2*j:ℕ)+2
   have hA : 0<A := by dsimp [A]; positivity
   obtain ⟨C,hC,hbound⟩ := multiplier_quadratic X hX
   have hg : Integrable (fun t : ℝ => (1+t^2)^(-(3/4):ℝ)) := by
     have := integrable_rpow_neg_one_add_norm_sq (E:=ℝ) (μ:=volume) (r:=3/2) (by norm_num)
-    norm_num [Real.norm_eq_abs] at this
+    norm_num [𝒧] at this
     exact this
   have hi : Integrable (fun t : ℝ => multiplier X (line t)) := multiplier_vertical X hX
-  apply (hg.const_mul (C*Real.sqrt (2*A))).mono' (hi.norm.1.mul (by unfold line; fun_prop))
+  apply (hg.const_mul (C*𝒜 (2*A))).mono' (hi.norm.1.mul (by unfold line; fun_prop))
   filter_upwards with t
   let S : ℝ := 1+t^2
   have hS : 0<S := by dsimp [S]; positivity
-  have hsn : 1 ≤ Real.sqrt S := (Real.le_sqrt (by norm_num) hS.le).mpr (by dsimp [S]; nlinarith [sq_nonneg t])
-  have hst : |t| ≤ Real.sqrt S := (Real.le_sqrt (abs_nonneg _) hS.le).mpr (by rw [sq_abs]; dsimp [S]; linarith)
-  have harg : ‖line t+(2*j:ℕ)-1‖ ≤ A*Real.sqrt S := by
+  have hsn : 1 ≤ 𝒜 S := (𝔉 (by norm_num) hS.le).mpr (by dsimp [S]; nlinarith [sq_nonneg t])
+  have hst : |t| ≤ 𝒜 S := (𝔉 (abs_nonneg _) hS.le).mpr (by rw [sq_abs]; dsimp [S]; linarith)
+  have harg : ‖line t+(2*j:ℕ)-1‖ ≤ A*𝒜 S := by
     have he : line t+(2*j:ℕ)-1 = (((2*j:ℕ):ℂ)+1)+(t:ℂ)*I := by unfold line; ring
     rw [he]
     apply (norm_add_le _ _).trans
-    rw [norm_mul,norm_I,mul_one,Complex.norm_real,Real.norm_eq_abs,←ofReal_one,←ofReal_natCast,
-      ←ofReal_add,Complex.norm_real,Real.norm_of_nonneg (by positivity)]
+    rw [norm_mul,norm_I,mul_one,𝒰,𝒧,←ofReal_one,←ofReal_natCast,
+      ←ofReal_add,𝒰,𝓦 (by positivity)]
     have hh := mul_le_mul_of_nonneg_left hsn (show 0 ≤ ((2*j:ℕ):ℝ)+1 by positivity)
     dsimp [A]; linarith only [hh,hst]
-  have H : Real.sqrt (2*‖line t+(2*j:ℕ)-1‖) ≤ Real.sqrt (2*A)*S^(1/4:ℝ) := by
+  have H : 𝒜 (2*‖line t+(2*j:ℕ)-1‖) ≤ 𝒜 (2*A)*S^(1/4:ℝ) := by
     calc
-      _ ≤ Real.sqrt ((2*A)*Real.sqrt S) := Real.sqrt_le_sqrt (by linarith)
-      _ = _ := by rw [Real.sqrt_mul (by positivity),Real.sqrt_eq_rpow (Real.sqrt S),Real.sqrt_eq_rpow S,←Real.rpow_mul hS.le]; norm_num
-  have hh := mul_le_mul (hbound t) H (Real.sqrt_nonneg _) (div_nonneg hC.le hS.le)
+      _ ≤ 𝒜 ((2*A)*𝒜 S) := 𝕞 (by linarith)
+      _ = _ := by rw [𝕝 (by positivity),𝓯 (𝒜 S),𝓯 S,←𝕥 hS.le]; norm_num
+  have hh := mul_le_mul (hbound t) H (𝔨 _) (div_nonneg hC.le hS.le)
   simp only [Pi.mul_apply]
-  rw [Real.norm_of_nonneg (mul_nonneg (norm_nonneg _) (Real.sqrt_nonneg _))]
+  rw [𝓦 (mul_nonneg (norm_nonneg _) (𝔨 _))]
   apply hh.trans_eq
-  change C/S*(Real.sqrt (2*A)*S^(1/4:ℝ)) = C*Real.sqrt (2*A)*S^(-(3/4):ℝ)
-  rw [show -(3/4:ℝ) = 1/4-1 by norm_num,Real.rpow_sub hS,Real.rpow_one]
+  change C/S*(𝒜 (2*A)*S^(1/4:ℝ)) = C*𝒜 (2*A)*S^(-(3/4):ℝ)
+  rw [show -(3/4:ℝ) = 1/4-1 by norm_num,𝕡 hS,𝔄]
   ring
 private theorem gamma_Fubini (X : ℝ) (hX : 0<X) (j : ℕ) :
     Integrable (fun p : ℝ×ℝ => multiplier X (line p.1)*unitKernel (line p.1+(2*j:ℕ)) p.2)
       (volume.prod (volume.restrict (Ioo 0 1))) := by
   let ν := volume.restrict (Ioo (0:ℝ) 1)
-  have hloc : Integrable (fun x : ℝ => (Real.sqrt (1-x))⁻¹) ν := by
+  have hloc : Integrable (fun x : ℝ => (𝒜 (1-x))⁻¹) ν := by
     have h := (intervalIntegral.intervalIntegrable_rpow' (a:=0) (b:=1) (r:=-(1/2:ℝ)) (by norm_num)).comp_sub_left 1
     have hh : IntervalIntegrable (fun x : ℝ => (1-x)^(-(1/2):ℝ)) volume 0 1 := by simpa using h.symm
     apply (hh.1.mono_set Ioo_subset_Ioc_self).congr_fun _ measurableSet_Ioo
     intro x hx
     dsimp only
-    rw [Real.rpow_neg (by linarith [hx.2] : 0≤1-x),←Real.sqrt_eq_rpow]
+    rw [𝔅 (by linarith [hx.2] : 0≤1-x),←𝓯]
   have hM : Integrable (fun t : ℝ => multiplier X (line t)) := multiplier_vertical X hX
   have hker : Measurable (fun p : ℝ×ℝ => unitKernel (line p.1+(2*j:ℕ)) p.2) := by
     unfold unitKernel line
@@ -3663,9 +3627,9 @@ theorem right_gamma_integrable (X : ℝ) (hX : 0<X) (j : ℕ) :
   simp_rw [gamma_decompose]
   exact ((multiplier_vertical X hX).mul_const _).add (gamma_Fubini X hX j).integral_prod_left
 theorem right_gamma (Y : ℝ) (hY : 1<Y) (j : ℕ) (hj : 0<j) :
-    ((1/(2*Real.pi):ℝ):ℂ)*(∫ t : ℝ, multiplier (Real.sqrt 2*Y) (line t)*digamma (line t+(2*j:ℕ))) =
+    ((1/(2*Real.pi):ℝ):ℂ)*(∫ t : ℝ, multiplier (𝒜 2*Y) (line t)*digamma (line t+(2*j:ℕ))) =
       ((∫ y in Y..2*Y, -annularDensity Y y*(y^(2*j+1))⁻¹/(1-y⁻¹):ℝ):ℂ) := by
-  let X := Real.sqrt 2*Y
+  let X := 𝒜 2*Y
   have hX : 0<X := by dsimp [X]; positivity
   have hg := gamma_Fubini X hX j
   have hm : Integrable (fun t : ℝ => multiplier X (line t)) := multiplier_vertical X hX
@@ -3689,14 +3653,14 @@ open Complex Filter Topology Set Asymptotics MeasureTheory
 noncomputable section
 theorem laplace_pole_swap (A : ℝ → ℂ) (hA : Integrable A) (ρ : ℂ) (hρ : ρ.re < 2) :
     (∫ t : ℝ, A t/((2+(t:ℂ)*I)-ρ)) =
-    ∫ v in Ioi (0:ℝ), ∫ t : ℝ, A t*Complex.exp ((ρ-(2+(t:ℂ)*I))*(v:ℂ)) := by
+    ∫ v in Ioi (0:ℝ), ∫ t : ℝ, A t*𝒝 ((ρ-(2+(t:ℂ)*I))*(v:ℂ)) := by
   let line := fun t : ℝ => 2+(t:ℂ)*I
-  let K := fun t v : ℝ => A t*Complex.exp ((ρ-line t)*(v:ℂ))
-  have hneg (t : ℝ) : (ρ-line t).re < 0 := by simpa [line,Complex.sub_re] using sub_neg.mpr hρ
-  have hint : Integrable (Function.uncurry K) (volume.prod (volume.restrict (Ioi 0))) := by
-    have he : IntegrableOn (fun v : ℝ => Real.exp ((ρ.re-2)*v)) (Ioi 0) :=
+  let K := fun t v : ℝ => A t*𝒝 ((ρ-line t)*(v:ℂ))
+  have hneg (t : ℝ) : (ρ-line t).re < 0 := by simpa [line,𝓄] using sub_neg.mpr hρ
+  have hint : Integrable (𝓪 K) (volume.prod (volume.restrict (Ioi 0))) := by
+    have he : IntegrableOn (fun v : ℝ => 𝒞 ((ρ.re-2)*v)) (Ioi 0) :=
       integrableOn_exp_mul_Ioi (sub_neg.mpr hρ) _
-    have hm : AEStronglyMeasurable (Function.uncurry K) (volume.prod (volume.restrict (Ioi 0))) := by
+    have hm : AEStronglyMeasurable (𝓪 K) (volume.prod (volume.restrict (Ioi 0))) := by
       apply hA.aestronglyMeasurable.comp_fst.mul
       apply Continuous.aestronglyMeasurable
       dsimp [line]
@@ -3704,35 +3668,34 @@ theorem laplace_pole_swap (A : ℝ → ℂ) (hA : Integrable A) (ρ : ℂ) (hρ 
     apply (integrable_norm_iff hm).mp
     convert hA.norm.mul_prod he using 1
     funext p
-    dsimp [Function.uncurry,K,line]
-    simp [Complex.norm_exp, Complex.mul_re,Complex.sub_re]
+    dsimp [𝓪,K,line]
+    simp [𝓒, 𝓅,𝓄]
   calc
     _ = ∫ t : ℝ, ∫ v in Ioi (0:ℝ), K t v := by
       apply integral_congr_ae
       filter_upwards with t
       dsimp only [K]
       rw [integral_const_mul,integral_exp_mul_complex_Ioi (hneg t)]
-      simp only [Complex.ofReal_zero,mul_zero,Complex.exp_zero]
+      simp only [𝔌,mul_zero,𝓫]
       change A t/(line t-ρ) = A t*(-1/(ρ-line t))
       rw [show ρ-line t = -(line t-ρ) by ring,neg_div_neg_eq,div_eq_mul_inv,one_div]
     _ = _ := integral_integral_swap hint
 theorem mellin_positive_log (f : ℝ → ℂ) (ρ : ℂ)
     (hsupp : ∀ x : ℝ, 0 < x → x ≤ 1 → f x = 0) :
-    mellin f ρ = ∫ v in Ioi (0:ℝ), Complex.exp (ρ*(v:ℂ))*f (Real.exp v) := by
+    mellin f ρ = ∫ v in Ioi (0:ℝ), 𝒝 (ρ*(v:ℂ))*f (𝒞 v) := by
   unfold mellin
   rw [setIntegral_eq_of_subset_of_forall_sdiff_eq_zero measurableSet_Ioi
     (Ioi_subset_Ioi (by norm_num : (0:ℝ) ≤ 1))
     (fun x hx => by rw [hsupp x hx.1 (le_of_not_gt hx.2),smul_zero])]
-  rw [← show Real.exp '' Ioi (0:ℝ) = Ioi 1 by simp [Real.image_exp_Ioi]]
+  rw [← show 𝒞 '' Ioi (0:ℝ) = Ioi 1 by simp [𝕭]]
   rw [integral_image_eq_integral_abs_deriv_smul measurableSet_Ioi
-    (fun u _ => (Real.hasDerivAt_exp u).hasDerivWithinAt) Real.exp_injective.injOn]
+    (fun u _ => (𝔚 u).hasDerivWithinAt) 𝔡.injOn]
   apply setIntegral_congr_fun measurableSet_Ioi
   intro v _
   dsimp only
-  rw [abs_of_pos (Real.exp_pos _),← Complex.coe_smul,smul_eq_mul,smul_eq_mul,
-    Complex.cpow_def_of_ne_zero (Complex.ofReal_ne_zero.mpr (Real.exp_pos v).ne'),
-    ← Complex.ofReal_log (Real.exp_pos v).le,Real.log_exp,Complex.ofReal_exp,
-    ← mul_assoc,← Complex.exp_add]
+  rw [abs_of_pos (𝒥 _),← 𝓖,smul_eq_mul,smul_eq_mul, 𝒪 (𝒢.mpr (𝒥 v).ne'),
+    ← 𝓣 (𝒥 v).le,𝓮,𝓥,
+    ← mul_assoc,← 𝓋]
   ring_nf
 theorem one_pole_of_samples (A f : ℝ → ℂ) (hA : Integrable A) (ρ : ℂ) (hρ : ρ.re < 2)
     (hi : ∀ q : ℝ, 1 ≤ q →
@@ -3744,25 +3707,24 @@ theorem one_pole_of_samples (A f : ℝ → ℂ) (hA : Integrable A) (ρ : ℂ) (
   rw [laplace_pole_swap A hA ρ hρ,← integral_const_mul,mellin_positive_log f ρ hsupp]
   apply setIntegral_congr_fun measurableSet_Ioi
   intro v hv
-  change C*(∫ t : ℝ, A t*Complex.exp ((ρ-line t)*(v:ℂ))) = Complex.exp (ρ*(v:ℂ))*f (Real.exp v)
-  have hpow (t : ℝ) : ((Real.exp v:ℝ):ℂ)^(-line t) = Complex.exp (-(line t)*(v:ℂ)) := by
-    rw [Complex.cpow_def_of_ne_zero (Complex.ofReal_ne_zero.mpr (Real.exp_pos v).ne'),
-      ← Complex.ofReal_log (Real.exp_pos v).le,Real.log_exp,mul_comm]
-  have hinv := hi (Real.exp v) (Real.one_le_exp (le_of_lt hv))
-  change C*(∫ t : ℝ, A t*((Real.exp v:ℝ):ℂ)^(-line t)) = _ at hinv
+  change C*(∫ t : ℝ, A t*𝒝 ((ρ-line t)*(v:ℂ))) = 𝒝 (ρ*(v:ℂ))*f (𝒞 v)
+  have hpow (t : ℝ) : ((𝒞 v:ℝ):ℂ)^(-line t) = 𝒝 (-(line t)*(v:ℂ)) := by
+    rw [𝒪 (𝒢.mpr (𝒥 v).ne'),
+      ← 𝓣 (𝒥 v).le,𝓮,mul_comm]
+  have hinv := hi (𝒞 v) (𝕪 (le_of_lt hv))
+  change C*(∫ t : ℝ, A t*((𝒞 v:ℝ):ℂ)^(-line t)) = _ at hinv
   simp_rw [hpow] at hinv
-  have he (t : ℝ) : A t*Complex.exp ((ρ-line t)*(v:ℂ)) =
-      Complex.exp (ρ*(v:ℂ))*(A t*Complex.exp (-(line t)*(v:ℂ))) := by
-    rw [sub_mul,sub_eq_add_neg,Complex.exp_add,neg_mul]
+  have he (t : ℝ) : A t*𝒝 ((ρ-line t)*(v:ℂ)) = 𝒝 (ρ*(v:ℂ))*(A t*𝒝 (-(line t)*(v:ℂ))) := by
+    rw [sub_mul,sub_eq_add_neg,𝓋,neg_mul]
     ring
   simp_rw [he]
   rw [integral_const_mul,← hinv]
   ring
 open A263979EulerContour in
 theorem gaussian_one_pole (Y : ℝ) (hY : 1 ≤ Y) (ρ : ℂ) (hρ : ρ.re < 2) :
-    let X := Real.sqrt 2*Y
+    let X := 𝒜 2*Y
     ((1/(2*Real.pi):ℝ):ℂ)*(∫ t : ℝ, multiplier X (line t)/(line t-ρ)) = multiplier X ρ := by
-  let X := Real.sqrt 2*Y
+  let X := 𝒜 2*Y
   have hypos : 0 < Y := by linarith
   have hX : 0 < X := by dsimp [X]; positivity
   let f := fun q : ℝ => testWindow (q/X)/(X:ℂ)
@@ -3775,9 +3737,9 @@ theorem gaussian_one_pole (Y : ℝ) (hY : 1 ≤ Y) (ρ : ℂ) (hρ : ρ.re < 2) 
   dsimp only [f]
   rw [mellin_div_const, show (fun q : ℝ => testWindow (q/X)) = (fun q => testWindow (q*X⁻¹)) by
     funext q; rw [div_eq_mul_inv],mellin_comp_mul_right testWindow ρ (inv_pos.mpr hX)]
-  rw [Complex.ofReal_inv,Complex.inv_cpow_ofReal_nonneg hX.le,Complex.cpow_neg,inv_inv]
+  rw [𝒸,𝓭 hX.le,𝒾,inv_inv]
   unfold multiplier
-  rw [Complex.cpow_sub _ _ (Complex.ofReal_ne_zero.mpr hX.ne'),Complex.cpow_one]
+  rw [𝓓 _ _ (𝒢.mpr hX.ne'),𝓔]
   simp only [smul_eq_mul]
   ring
 end
@@ -3796,12 +3758,12 @@ theorem multiplier_eq_term (X : ℝ) (z : ℂ) :
     multiplier X z = A263979HighZeros.term X A263979NarrowStrip.transform z.re z.im := by
   rw [multiplier,testWindow_transform,A263979HighZeros.term]
   congr 2
-  apply Complex.ext <;> simp
+  apply 𝓏 <;> simp
 def gammaResidue (Y : ℝ) (j : ℕ) : ℂ :=
   ((∫ t in Y..2*Y, -A263979HeckeGamma.annularDensity Y t*(t^(2*j+1))⁻¹/(1-t⁻¹):ℝ):ℂ)
 theorem gammaResidue_norm_le (Y : ℝ) (hY : 8000000000≤Y) (j : ℕ) :
     ‖gammaResidue Y j‖ ≤ (Y^(2*j+1))⁻¹/(1-Y⁻¹) := by
-  rw [gammaResidue,Complex.norm_real,Real.norm_eq_abs]
+  rw [gammaResidue,𝒰,𝒧]
   exact A263979HeckeGamma.r2_gamma_bound Y hY j
 end
 end A263979ContourAssembly
@@ -3820,30 +3782,27 @@ private theorem integralMoment_sub {f g : ℝ → ℂ} (hf : Integrable f) (hg :
     integralMoment (fun t => f t-g t) = integralMoment f-integralMoment g := by
   simp only [integralMoment,integral_sub hf hg,mul_sub]
 theorem multiplier_one (X : ℝ) : multiplier X 1 = 1 := by
-  rw [multiplier,sub_self,Complex.cpow_zero,one_mul,testWindow_transform]
-  simp only [Complex.one_im,Complex.one_re,sub_self]
-  change (∫ u in -(Real.log 2/2)..Real.log 2/2, (profile u:ℂ)*
-    Complex.exp (I*(0:ℂ)*(u:ℂ)))=1
-  simp only [mul_zero,zero_mul,
-    Complex.exp_zero,mul_one,intervalIntegral.integral_ofReal]
+  rw [multiplier,sub_self,𝕇,one_mul,testWindow_transform]
+  simp only [𝔤,𝓹,sub_self]
+  change (∫ u in -(𝒠 2/2)..Real.log 2/2, (profile u:ℂ)* 𝒝 (I*(0:ℂ)*(u:ℂ)))=1
+  simp only [mul_zero,zero_mul, 𝓫,mul_one,intervalIntegral.integral_ofReal]
   exact_mod_cast A263979ConstantMode.scaledProfile_normalized
 theorem multiplier_neg_one_bound (X : ℝ) (hX : 0<X) :
     ‖multiplier X (-1)‖ ≤ 2/X^2 := by
   have h := A263979RadialFourier.r2_strip_bound (⟨0,2⟩:ℂ)
-  change ‖A263979NarrowStrip.transform ⟨0,2⟩‖ ≤ Real.exp (Real.log 2/2*|2|) at h
-  norm_num only [abs_of_pos (by norm_num : (0:ℝ)<2),div_mul_cancel₀ _ (by norm_num : (2:ℝ)≠0),
-    Real.exp_log (by norm_num : (0:ℝ)<2)] at h
-  rw [multiplier,testWindow_transform, norm_mul, Complex.norm_cpow_eq_rpow_re_of_pos hX]
-  norm_num only [Complex.neg_re,Complex.one_re,Complex.sub_re,Complex.neg_im,Complex.one_im,
+  change ‖A263979NarrowStrip.transform ⟨0,2⟩‖ ≤ 𝒞 (𝒠 2/2*|2|) at h
+  norm_num only [abs_of_pos (by norm_num : (0:ℝ)<2),div_mul_cancel₀ _ (by norm_num : (2:ℝ)≠0), 𝔊 (by norm_num : (0:ℝ)<2)] at h
+  rw [multiplier,testWindow_transform, norm_mul, 𝒣 hX]
+  norm_num only [𝒽,𝓹,𝓄,𝔺,𝔤,
     neg_zero,show (1:ℝ)- -1=2 by norm_num,show (-1:ℝ)-1= -2 by norm_num]
-  rw [Real.rpow_neg hX.le, show (2:ℂ).re=(2:ℝ) by norm_num, Real.rpow_two]
+  rw [𝔅 hX.le, show (2:ℂ).re=(2:ℝ) by norm_num, 𝕠]
   simpa [div_eq_mul_inv,mul_comm] using mul_le_mul_of_nonneg_left h (by positivity : (0:ℝ)≤(X^2)⁻¹)
 private theorem pole_integrable (X : ℝ) (hX : 0<X) (p : ℝ) (hp : p≤1) :
     Integrable (fun t : ℝ => multiplier X (line t)/(line t-(p:ℂ))) := by
   have hM : Integrable (fun t : ℝ => multiplier X (line t)) := multiplier_vertical X hX
   have hle (t : ℝ) : 1≤‖line t-(p:ℂ)‖ := (by
-    simp [line,Complex.sub_re]
-    linarith : 1≤(line t-(p:ℂ)).re).trans (Complex.re_le_norm _)
+    simp [line,𝓄]
+    linarith : 1≤(line t-(p:ℂ)).re).trans (𝓠 _)
   have hn (t : ℝ) : line t-(p:ℂ)≠0 := norm_ne_zero_iff.mp (by linarith [hle t])
   have hc : Continuous (fun t : ℝ => (line t-(p:ℂ))⁻¹) :=
     (show Continuous (fun t : ℝ => line t-(p:ℂ)) by unfold line; fun_prop).inv₀ hn
@@ -3854,21 +3813,21 @@ private theorem pole_integrable (X : ℝ) (hX : 0<X) (p : ℝ) (hp : p≤1) :
     rw [norm_div]
     exact div_le_self (norm_nonneg _) (hle t)
 theorem right_edge_xi (Y : ℝ) (hY : 1<Y) :
-    integralMoment (fun t => multiplier (Real.sqrt 2*Y) (line t)*logDeriv xi (line t)) =
-      1-multiplier (Real.sqrt 2*Y) (-1) + gammaResidue Y 1 - (eulerMoment Y 0:ℂ) := by
-  let X := Real.sqrt 2*Y
+    integralMoment (fun t => multiplier (𝒜 2*Y) (line t)*logDeriv xi (line t)) =
+      1-multiplier (𝒜 2*Y) (-1) + gammaResidue Y 1 - (eulerMoment Y 0:ℂ) := by
+  let X := 𝒜 2*Y
   have hx : 0<X := by dsimp [X]; positivity
   let M := fun t : ℝ => multiplier X (line t)
   let A := fun t : ℝ => M t/(line t-1)
   let B := fun t : ℝ => M t/(line t-(-1))
   let C := fun t : ℝ => M t*digamma (line t+2)
   let E := fun t : ℝ => M t*(-logDeriv (latticeL 0) (line t))
-  let P := fun t : ℝ => M t*(-(Real.log Real.pi:ℂ))
-  have hA : Integrable A := by simpa only [A,M,Complex.ofReal_one] using pole_integrable X hx 1 le_rfl
+  let P := fun t : ℝ => M t*(-(𝒠 Real.pi:ℂ))
+  have hA : Integrable A := by simpa only [A,M,𝒷] using pole_integrable X hx 1 le_rfl
   have hB : Integrable B := by
-    simpa only [B,M,Complex.ofReal_neg,Complex.ofReal_one] using pole_integrable X hx (-1) (by norm_num)
+    simpa only [B,M,𝓀,𝒷] using pole_integrable X hx (-1) (by norm_num)
   have hC : Integrable C := by
-    simpa only [C,M,Nat.reduceMul,Nat.cast_ofNat] using A263979GammaContour.right_gamma_integrable X hx 1
+    simpa only [C,M,𝓩,𝓉] using A263979GammaContour.right_gamma_integrable X hx 1
   have hE : Integrable E := right_integrable 0 X hx
   have hM : Integrable M := multiplier_vertical X hx
   have hP : Integrable P := hM.mul_const _
@@ -3876,7 +3835,7 @@ theorem right_edge_xi (Y : ℝ) (hY : 1<Y) :
     (multiplier_one X)
   have pB : integralMoment B = multiplier X (-1) := A263979Contour.gaussian_one_pole Y hY.le (-1) (by norm_num)
   have pC : integralMoment C = gammaResidue Y 1 := by
-    simpa only [integralMoment,normalization,C,M,X,gammaResidue,Nat.reduceMul,Nat.cast_ofNat] using
+    simpa only [integralMoment,normalization,C,M,X,gammaResidue,𝓩,𝓉] using
       A263979GammaContour.right_gamma Y hY 1 (by decide)
   have pE : integralMoment E = (eulerMoment Y 0:ℂ) := right_edge Y (by linarith) 0
   have pP : integralMoment P = 0 := by
@@ -3890,7 +3849,7 @@ theorem right_edge_xi (Y : ℝ) (hY : 1<Y) :
     rw [sub_neg_eq_add]
     ring
   change integralMoment _ = 1-multiplier X (-1)+gammaResidue Y 1-(eulerMoment Y 0:ℂ)
-  rw [show (fun t => multiplier (Real.sqrt 2*Y) (line t)*logDeriv xi (line t)) = _ from he,
+  rw [show (fun t => multiplier (𝒜 2*Y) (line t)*logDeriv xi (line t)) = _ from he,
     show integralMoment (fun t => A t-B t+C t-E t+P t) = integralMoment (fun t => A t-B t+C t-E t) + integralMoment P from integralMoment_add (((hA.sub hB).add hC).sub hE) hP,
     show integralMoment (fun t => A t-B t+C t-E t) = integralMoment (fun t => A t-B t+C t) - integralMoment E from integralMoment_sub ((hA.sub hB).add hC) hE,
     show integralMoment (fun t => A t-B t+C t) = integralMoment (fun t => A t-B t) + integralMoment C from integralMoment_add (hA.sub hB) hC,integralMoment_sub hA hB,pA,pB,pC,pE,pP,add_zero]
@@ -3906,17 +3865,17 @@ open A263979ContourAssembly A263979HighZeros A263979EulerContour Finset
 noncomputable section
 private theorem euler_mass_zero (Y : ℝ) :
     eulerMoment Y 0 = ∑ e ∈ annularPowers Y,
-      (radialWeight Y (e.1^e.2:ℕ)/(e.1:ℝ)^e.2) * Real.log e.1 *
+      (radialWeight Y (e.1^e.2:ℕ)/(e.1:ℝ)^e.2) * 𝒠 e.1 *
         (if e.1=2 then 1 else if e.1%4=1 then 2 else if Even e.2 then 2 else 0) := by
   unfold eulerMoment
   apply sum_congr rfl
   intro e _
   simp only [localTrace, pow_zero, Nat.cast_zero,
-    mul_zero, zero_mul, Real.cos_zero, mul_one]
+    mul_zero, zero_mul, 𝕱, mul_one]
 private theorem contour_remainder_bound (Y : ℝ) (hY : 8000000000 ≤ Y) :
-    ‖gammaResidue Y 1 - multiplier (Real.sqrt 2*Y) (-1)‖ ≤ 1/10000 := by
-  let X := Real.sqrt 2*Y
-  have hroot : (1:ℝ) ≤ Real.sqrt 2 := Real.le_sqrt (by norm_num) (by norm_num) |>.mpr (by norm_num)
+    ‖gammaResidue Y 1 - multiplier (𝒜 2*Y) (-1)‖ ≤ 1/10000 := by
+  let X := 𝒜 2*Y
+  have hroot : (1:ℝ) ≤ 𝒜 2 := 𝔉 (by norm_num) (by norm_num) |>.mpr (by norm_num)
   have hX : 2000 ≤ X := by
     calc
       _ ≤ Y := by linarith
@@ -3931,14 +3890,14 @@ private theorem contour_remainder_bound (Y : ℝ) (hY : 8000000000 ≤ Y) :
     _ ≤ _ := by norm_num
   exact (norm_sub_le _ _).trans (by linarith only [hΓ,hM,hsmall])
 private def rightIntegral (F : ℂ → ℂ) (Y : ℝ) : ℂ :=
-  integralMoment fun t => term (Real.sqrt 2*Y) A263979NarrowStrip.transform (line t).re (line t).im *
+  integralMoment fun t => term (𝒜 2*Y) A263979NarrowStrip.transform (line t).re (line t).im *
     logDeriv F (line t)
 private theorem rightIntegral_eq (F : ℂ → ℂ) (Y : ℝ) : rightIntegral F Y =
-    integralMoment (fun t => multiplier (Real.sqrt 2*Y) (line t) * logDeriv F (line t)) := by
+    integralMoment (fun t => multiplier (𝒜 2*Y) (line t) * logDeriv F (line t)) := by
   simp only [rightIntegral, multiplier_eq_term]
 theorem contour_child : OMA.R_oeis_a263979_R1_H2_R1_H2_R1_H2_R1.H1 := by
   intro Y hY
-  let R := gammaResidue Y 1 - multiplier (Real.sqrt 2*Y) (-1)
+  let R := gammaResidue Y 1 - multiplier (𝒜 2*Y) (-1)
   have he : (eulerMoment Y 0:ℂ) = 1+R-rightIntegral xi Y := by
     have h := right_edge_xi Y (by linarith)
     rw [← rightIntegral_eq] at h

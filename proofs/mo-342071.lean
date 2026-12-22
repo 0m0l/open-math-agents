@@ -1,41 +1,38 @@
 import OMAStatements.S_mo_342071
+import Mathlib
 
-open OMA.S_mo_342071
-open CategoryTheory Limits
-
+open CategoryTheory Limits in
 theorem OMA.solution : type_of% @OMA.S_mo_342071.main := by
   refine ⟨?_, ?_, ?_⟩
-  · intro C inst c hgen A B X m n hm hn
+  · intro C _ c hsep A B X m n _ _
     constructor
     · rintro ⟨k, hk⟩ p ⟨a, ha⟩
       exact ⟨a ≫ k, by rw [Category.assoc, hk, ha]⟩
-    · intro hpoints
-      have h : m ≫ c.χ n = c.χ₀ A ≫ c.truth := by
-        apply hgen
-        intro a
-        obtain ⟨b, hb⟩ := hpoints (a ≫ m) ⟨a, rfl⟩
-        calc
-          a ≫ m ≫ c.χ n = (b ≫ n) ≫ c.χ n := by rw [← Category.assoc, ← hb]
-          _ = (b ≫ c.χ₀ B) ≫ c.truth := by
-            rw [Category.assoc, (c.isPullback n).w, ← Category.assoc]
-          _ = (a ≫ c.χ₀ A) ≫ c.truth := by
-            rw [c.isTerminalΩ₀.hom_ext (b ≫ c.χ₀ B) (a ≫ c.χ₀ A)]
-          _ = a ≫ c.χ₀ A ≫ c.truth := Category.assoc _ _ _
-      exact ⟨(c.isPullback n).lift m (c.χ₀ A) h, (c.isPullback n).lift_fst _ _ _⟩
+    · intro hyp
+      have key : m ≫ c.χ n = c.χ₀ A ≫ c.truth := by
+        apply hsep
+        intro p
+        obtain ⟨b, hb⟩ := hyp (p ≫ m) ⟨p, rfl⟩
+        rw [← Category.assoc, ← hb, Category.assoc, (c.isPullback n).w,
+          ← Category.assoc, ← Category.assoc]
+        congr 1
+        exact Subobject.Classifier.isTerminalΩ₀.hom_ext _ _
+      exact ⟨(c.isPullback n).lift m (c.χ₀ A) key, (c.isPullback n).lift_fst _ _ _⟩
   · intro X Y f g h
     ext x
-    let p : PUnit ⟶ X := TypeCat.ofHom (fun _ => x)
-    exact congrArg (fun q : PUnit ⟶ Y => ConcreteCategory.hom q PUnit.unit) (h p)
+    have := congrArg (fun q : (PUnit ⟶ Y) => ConcreteCategory.hom q PUnit.unit)
+      (h (TypeCat.ofHom (fun _ => x)))
+    simpa using this
   · intro X Y f
     refine ⟨epi_iff_surjective f, ?_⟩
     constructor
     · intro hs q
       obtain ⟨x, hx⟩ := hs (ConcreteCategory.hom q PUnit.unit)
       refine ⟨TypeCat.ofHom (fun _ => x), ?_⟩
-      ext y
-      cases y
-      exact hx
+      ext u
+      simpa using hx
     · intro hs y
       obtain ⟨p, hp⟩ := hs (TypeCat.ofHom (fun _ => y))
-      exact ⟨ConcreteCategory.hom p PUnit.unit,
-        congrArg (fun q : PUnit ⟶ Y => ConcreteCategory.hom q PUnit.unit) hp⟩
+      refine ⟨ConcreteCategory.hom p PUnit.unit, ?_⟩
+      have := congrArg (fun q : (PUnit ⟶ Y) => ConcreteCategory.hom q PUnit.unit) hp
+      simpa using this

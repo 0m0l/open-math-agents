@@ -1,48 +1,81 @@
 import OMAStatements.S_mo_45135
 import Mathlib
-open Polynomial Filter
+open Polynomial in
+theorem oddroot_45135 (f : ℝ[X]) (hf : Odd f.natDegree) (ha : 0 < f.leadingCoeff) :
+    ∃ x, f.IsRoot x := by
+  have hn : 0 < f.natDegree := hf.pos
+  have hdeg : 0 < f.degree := natDegree_pos_iff_degree_pos.1 hn
+  have h1 := Polynomial.tendsto_atTop_of_leadingCoeff_nonneg f hdeg ha.le
+  set g := f.comp (-X) with hgdef
+  have hg : g.natDegree = f.natDegree := by
+    rw [hgdef, natDegree_comp]; simp
+  have hgl : g.leadingCoeff = -f.leadingCoeff := by
+    rw [hgdef, leadingCoeff_comp (by simp)]
+    simp [hf.neg_one_pow]
+  have hgdeg : 0 < g.degree := natDegree_pos_iff_degree_pos.1 (hg ▸ hn)
+  have h2 := Polynomial.tendsto_atBot_of_leadingCoeff_nonpos g hgdeg (by rw [hgl]; linarith)
+  obtain ⟨b, hb⟩ := (h1.eventually (Filter.eventually_ge_atTop 0)).exists
+  obtain ⟨a, ha'⟩ := (h2.eventually (Filter.eventually_le_atBot 0)).exists
+  have ha2 : f.eval (-a) ≤ 0 := by
+    have : g.eval a = f.eval (-a) := by simp [hgdef, eval_comp]
+    rw [← this]; exact ha'
+  obtain ⟨x, hx⟩ := mem_range_of_exists_le_of_exists_ge f.continuous ⟨-a, ha2⟩ ⟨b, hb⟩
+  exact ⟨x, hx⟩
 
-private lemma growth (p : ℝ[X]) (hd : 2 ≤ p.natDegree) : ∃ M : ℝ, ∀ x : ℝ, M ≤ |x| → |x| < |p.eval x| := by
-  let q := p.divX
-  have hq : 0 < q.natDegree := by dsimp [q]; rw [natDegree_divX_eq_natDegree_tsub_one]; omega
-  have ht := Polynomial.tendsto_abv_eval₂_atTop (RingHom.id ℝ) (abs : ℝ → ℝ) q (natDegree_pos_iff_degree_pos.mp hq) (by simpa using leadingCoeff_ne_zero.mpr (ne_zero_of_natDegree_gt hq)) (l := atTop) (z := fun x : ℝ => x) (by simpa [Function.comp_def] using tendsto_abs_atTop_atTop)
-  have ht' := Polynomial.tendsto_abv_eval₂_atTop (RingHom.id ℝ) (abs : ℝ → ℝ) q (natDegree_pos_iff_degree_pos.mp hq) (by simpa using leadingCoeff_ne_zero.mpr (ne_zero_of_natDegree_gt hq)) (l := atTop) (z := fun x : ℝ => -x) (by simpa [Function.comp_def] using tendsto_abs_atTop_atTop)
-  obtain ⟨a, ha⟩ := eventually_atTop.1 (ht.eventually_ge_atTop 2)
-  obtain ⟨b, hb⟩ := eventually_atTop.1 (ht'.eventually_ge_atTop 2)
-  refine ⟨max (max a b) (|p.coeff 0| + 1), fun x hx => ?_⟩
-  have hh := le_trans (le_max_left _ _) hx
-  have hc := le_trans (le_max_right _ _) hx
-  have h : 2 ≤ |q.eval x| := by
-    rcases le_total 0 x with h|h
-    · simpa using ha x (by rw [abs_of_nonneg h] at hh; exact le_trans (le_max_left _ _) hh)
-    · simpa using hb (-x) (by rw [abs_of_nonpos h] at hh; exact le_trans (le_max_right _ _) hh)
-  have he := congrArg (eval x) p.divX_mul_X_add
-  simp at he
-  have hh' := abs_sub (p.eval x) (p.coeff 0)
-  have eq : p.eval x - p.coeff 0 = q.eval x * x := by dsimp [q]; linarith
-  rw [eq, abs_mul] at hh'
-  nlinarith [abs_nonneg x, abs_nonneg (p.coeff 0), mul_nonneg (sub_nonneg.mpr h) (abs_nonneg x)]
+open Polynomial in
+theorem oddroot'_45135 (f : ℝ[X]) (hf : Odd f.natDegree) : ∃ x, f.IsRoot x := by
+  have hf0 : f ≠ 0 := by
+    intro h; rw [h] at hf; simp at hf
+  rcases lt_or_gt_of_ne (leadingCoeff_ne_zero.2 hf0) with h | h
+  · obtain ⟨x, hx⟩ := oddroot_45135 (-f) (by rwa [natDegree_neg]) (by rw [leadingCoeff_neg]; linarith)
+    exact ⟨x, by simpa using hx⟩
+  · exact oddroot_45135 f hf h
 
+open Polynomial in
 theorem OMA.solution : type_of% @OMA.S_mo_45135.main := by
-  rintro ⟨F,p,hd,hF,hn⟩
-  have sur : Function.Surjective (fun x : ℝ => p.eval x) := fun y => ⟨F (F.symm y - 1), by simp [hF]⟩
-  obtain ⟨M,hM⟩ := growth p hd
-  let R := |M| + 1
-  obtain ⟨B,hB⟩ := ((isCompact_Icc : IsCompact (Set.Icc (-R) R)).image p.continuous).bddAbove
-  obtain ⟨A,hA⟩ := ((isCompact_Icc : IsCompact (Set.Icc (-R) R)).image p.continuous).bddBelow
-  obtain ⟨x,hx⟩ := sur (min A 0 - 1)
-  obtain ⟨y,hy⟩ := sur (max B 0 + 1)
-  change p.eval x = _ at hx
-  change p.eval y = _ at hy
-  have aux (z : ℝ) (hz : z ∉ Set.Icc (-R) R) : M ≤ |z| := by
-    by_contra! hh
-    apply hz
-    dsimp [R]; constructor <;> linarith [le_abs_self M, le_abs_self z, neg_le_abs z]
-  have gx := hM x (aux x (fun h => by have := hA (Set.mem_image_of_mem _ h); change A ≤ p.eval x at this; linarith [min_le_left A 0]))
-  have gy := hM y (aux y (fun h => by have := hB (Set.mem_image_of_mem _ h); change p.eval y ≤ B at this; linarith [le_max_left B 0]))
-  rw [abs_of_neg (show p.eval x < 0 by linarith [min_le_right A 0])] at gx
-  rw [abs_of_pos (show 0 < p.eval y by linarith [le_max_right B 0])] at gy
-  have hc : Continuous (fun z : ℝ => p.eval z - z) := p.continuous.sub continuous_id
-  have hi := isPreconnected_univ.intermediate_value (Set.mem_univ x) (Set.mem_univ y) hc.continuousOn (show (0:ℝ) ∈ Set.Icc (p.eval x - x) (p.eval y - y) from ⟨by linarith [neg_le_abs x], by linarith [le_abs_self y]⟩)
-  obtain ⟨z,_,hz⟩ := hi
-  exact hn z (sub_eq_zero.mp hz)
+  rintro ⟨F, p, hdeg, hconj, hfix⟩
+  have hinj : Function.Injective (fun x => p.eval x) := by
+    intro x y hxy
+    simp only [hconj] at hxy
+    have := F.injective hxy
+    have := add_left_cancel this
+    exact F.symm.injective this
+  rcases Nat.even_or_odd p.natDegree with he | ho
+  · -- even degree: derivative vanishes everywhere
+    have hd : ∀ t : ℝ, (derivative p).eval t = 0 := by
+      intro t
+      set q := p - C (p.eval t) with hq
+      have hroot : q.IsRoot t := by simp [hq]
+      set r := q /ₘ (X - C t) with hr
+      have hmul : (X - C t) * r = q := (mul_divByMonic_eq_iff_isRoot).2 hroot
+      have hqdeg : q.natDegree = p.natDegree := by
+        rw [hq, natDegree_sub_C]
+      have hrdeg : r.natDegree = p.natDegree - 1 := by
+        rw [hr, natDegree_divByMonic _ (monic_X_sub_C t), hqdeg, natDegree_X_sub_C]
+      have hodd : Odd r.natDegree := by
+        rw [hrdeg]
+        obtain ⟨k, hk⟩ := he
+        exact ⟨k - 1, by omega⟩
+      obtain ⟨x, hx⟩ := oddroot'_45135 r hodd
+      have hpx : p.eval x = p.eval t := by
+        have := congrArg (eval x) hmul
+        simp only [eval_mul, IsRoot.def.1 hx, mul_zero, hq, eval_sub, eval_C] at this
+        linarith
+      have hxt : x = t := hinj hpx
+      have hder := congrArg derivative hmul
+      have hder2 := congrArg (eval t) hder
+      simp only [derivative_mul, derivative_sub, derivative_X, derivative_C, sub_zero, one_mul,
+        eval_add, eval_mul, eval_sub, eval_X, eval_C, sub_self, zero_mul, add_zero, hq] at hder2
+      rw [← hder2, ← hxt]
+      exact hx
+    have hd0 : derivative p = 0 := Polynomial.funext (fun t => by simpa using hd t)
+    have := derivative_eq_zero.1 hd0
+    omega
+  · have hq : (p - X).natDegree = p.natDegree := by
+      rw [natDegree_sub_eq_left_of_natDegree_lt]
+      simp; omega
+    obtain ⟨x, hx⟩ := oddroot'_45135 (p - X) (hq ▸ ho)
+    apply hfix x
+    have := IsRoot.def.1 hx
+    simp only [eval_sub, eval_X] at this
+    linarith

@@ -8,8 +8,7 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a203166.main := by
     interval_cases j <;>
     simp [a, products, digit, add_assoc, show ∀ c, (5*i+c)%5 = c%5 by omega] <;> ring
   refine ⟨fun n hn => ?_, ?_⟩
-  · obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le' hn
-    exact r (k+1)
+  · grind
   · ext n
     rcases n with _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | n <;> first
     | (simp [-eq_intCast, pow_succ, sub_mul, mul_assoc, r, coeff_X, coeff_one]; ring; done)
