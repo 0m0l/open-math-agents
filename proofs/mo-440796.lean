@@ -15,22 +15,22 @@ theorem gen (j m : ℕ) : (((j + 1 + (m + 1)) + 3).choose 2 : ℚ) * N ((j + 1 +
       (((j + 1) + 2).choose 2 : ℚ) * N (j + 1 + (m + 1)) (j + 1 + 1) := by
   simp only [N_eq]
   simp (disch := omega) only [Nat.cast_choose]
-  rw [show j + 1 + (m + 1) + 3 - 2 = j + m + 3 by omega]
-  rw [show j + 1 + (m + 1) + 1 + 1 - (j + 1) = m + 3 by omega]
-  rw [show j + 1 + (m + 1) + 1 - (j + 1) = m + 2 by omega]
-  rw [show 2 * (j + 1 + (m + 1) + 1) + 2 - (j + 1) - 2 = j + 2 * m + 5 by omega]
-  rw [show 2 * (j + 1 + (m + 1) + 1) + 2 - (j + 1) = j + 2 * m + 7 by omega]
-  rw [show j + 1 + (m + 1) + 1 - j = m + 3 by omega]
-  rw [show j + 1 + (m + 1) - j = m + 2 by omega]
-  rw [show j + 1 + (m + 1) + 1 - (j + 1 + 1) = m + 1 by omega]
-  rw [show j + 1 + (m + 1) - (j + 1 + 1) = m by omega]
-  rw [show j + 1 + (m + 1) - (j + 1) = m + 1 by omega]
-  rw [show j + 1 + 2 - 2 = j + 1 by omega]
-  rw [show j + 1 + (m + 1) + 3 = j + m + 5 by omega]
-  rw [show j + 1 + (m + 1) + 1 + 1 = j + m + 4 by omega]
-  rw [show j + 1 + (m + 1) + 1 = j + m + 3 by omega]
-  rw [show j + 1 + (m + 1) = j + m + 2 by omega]
-  rw [show j + 1 + 2 = j + 3 by omega]
+  rw [show j + 1 + (m + 1) + 3 - 2 = j + m + 3 by omega,
+    show j + 1 + (m + 1) + 1 + 1 - (j + 1) = m + 3 by omega,
+    show j + 1 + (m + 1) + 1 - (j + 1) = m + 2 by omega,
+    show 2 * (j + 1 + (m + 1) + 1) + 2 - (j + 1) - 2 = j + 2 * m + 5 by omega,
+    show 2 * (j + 1 + (m + 1) + 1) + 2 - (j + 1) = j + 2 * m + 7 by omega,
+    show j + 1 + (m + 1) + 1 - j = m + 3 by omega,
+    show j + 1 + (m + 1) - j = m + 2 by omega,
+    show j + 1 + (m + 1) + 1 - (j + 1 + 1) = m + 1 by omega,
+    show j + 1 + (m + 1) - (j + 1 + 1) = m by omega,
+    show j + 1 + (m + 1) - (j + 1) = m + 1 by omega,
+    show j + 1 + 2 - 2 = j + 1 by omega,
+    show j + 1 + (m + 1) + 3 = j + m + 5 by omega,
+    show j + 1 + (m + 1) + 1 + 1 = j + m + 4 by omega,
+    show j + 1 + (m + 1) + 1 = j + m + 3 by omega,
+    show j + 1 + (m + 1) = j + m + 2 by omega,
+    show j + 1 + 2 = j + 3 by omega]
   simp only [Nat.factorial_succ]
   push_cast
   field_simp
@@ -44,18 +44,18 @@ theorem gen2 (j : ℕ) : (((j + 1) + 3).choose 2 : ℚ) * N ((j + 1) + 1) (j + 1
   rw [h0]
   simp only [N_eq]
   simp (disch := omega) only [Nat.cast_choose]
-  rw [show j + 1 + 3 - 2 = j + 2 by omega]
-  rw [show j + 1 + 1 + 1 - (j + 1) = 2 by omega]
-  rw [show j + 1 + 1 - (j + 1) = 1 by omega]
-  rw [show 2 * (j + 1 + 1) + 2 - (j + 1) - 2 = j + 3 by omega]
-  rw [show 2 * (j + 1 + 1) + 2 - (j + 1) = j + 5 by omega]
-  rw [show j + 1 + 1 - j = 2 by omega]
-  rw [show j + 1 - j = 1 by omega]
-  rw [show j + 1 - (j + 1) = 0 by omega]
-  rw [show j + 1 + 2 - 2 = j + 1 by omega]
-  rw [show j + 1 + 3 = j + 4 by omega]
-  rw [show j + 1 + 1 + 1 = j + 3 by omega]
-  rw [show j + 1 + 1 = j + 2 by omega]
+  rw [show j + 1 + 3 - 2 = j + 2 by omega,
+    show j + 1 + 1 + 1 - (j + 1) = 2 by omega,
+    show j + 1 + 1 - (j + 1) = 1 by omega,
+    show 2 * (j + 1 + 1) + 2 - (j + 1) - 2 = j + 3 by omega,
+    show 2 * (j + 1 + 1) + 2 - (j + 1) = j + 5 by omega,
+    show j + 1 + 1 - j = 2 by omega,
+    show j + 1 - j = 1 by omega,
+    show j + 1 - (j + 1) = 0 by omega,
+    show j + 1 + 2 - 2 = j + 1 by omega,
+    show j + 1 + 3 = j + 4 by omega,
+    show j + 1 + 1 + 1 = j + 3 by omega,
+    show j + 1 + 1 = j + 2 by omega]
   simp only [Nat.factorial_succ, Nat.factorial_zero]
   push_cast
   field_simp
@@ -70,14 +70,14 @@ theorem gen3 (n : ℕ) : ((n + 3).choose 2 : ℚ) * N (n + 1) (n + 1) =
   rw [h0, h1]
   simp only [N_eq]
   simp (disch := omega) only [Nat.cast_choose]
-  rw [show n + 3 - 2 = n + 1 by omega]
-  rw [show n + 1 + 1 - (n + 1) = 1 by omega]
-  rw [show n + 1 - (n + 1) = 0 by omega]
-  rw [show 2 * (n + 1) + 2 - (n + 1) - 2 = n + 1 by omega]
-  rw [show 2 * (n + 1) + 2 - (n + 1) = n + 3 by omega]
-  rw [show n - n = 0 by omega]
-  rw [show n + 1 - n = 1 by omega]
-  rw [show n + 1 + 1 = n + 2 by omega]
+  rw [show n + 3 - 2 = n + 1 by omega,
+    show n + 1 + 1 - (n + 1) = 1 by omega,
+    show n + 1 - (n + 1) = 0 by omega,
+    show 2 * (n + 1) + 2 - (n + 1) - 2 = n + 1 by omega,
+    show 2 * (n + 1) + 2 - (n + 1) = n + 3 by omega,
+    show n - n = 0 by omega,
+    show n + 1 - n = 1 by omega,
+    show n + 1 + 1 = n + 2 by omega]
   simp only [Nat.factorial_succ, Nat.factorial_zero]
   push_cast
   field_simp
@@ -85,14 +85,11 @@ theorem gen3 (n : ℕ) : ((n + 3).choose 2 : ℚ) * N (n + 1) (n + 1) =
 
 theorem OMA.solution : type_of% @OMA.S_mo_440796.main := by
   refine ⟨fun k => ?_, fun n k => ?_⟩
-  · rcases k with _ | k
-    · simp [N]
-    · simp [N]
-  rcases Nat.eq_zero_or_pos k with rfl | hk
+  · cases k <;> simp [N]
+  rcases k with _ | j
   · simp only [N_eq]
     simp [Nat.cast_choose_two]
     ring
-  obtain ⟨j, rfl⟩ : ∃ j, k = j + 1 := ⟨k - 1, by omega⟩
   rw [if_neg (by omega), show j + 1 - 1 = j by omega]
   rcases Nat.lt_or_ge (j + 1) n with h | h
   · obtain ⟨m, rfl⟩ : ∃ m, n = j + 1 + (m + 1) := ⟨n - (j + 2), by omega⟩

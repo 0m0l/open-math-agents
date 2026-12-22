@@ -60,7 +60,7 @@ class CheckStagingTest(unittest.TestCase):
         self.run_checked(["lake", "build", "Mathlib"], self.fc)
         for folder in ("tools", "data", "statements", "reductions", "proofs"):
             (self.repo / folder).mkdir(parents=True)
-        for tool in ("check.sh", "lint.py", "oma_stage.lean", "proof_checkout.py"):
+        for tool in ("check.sh", "lint.py", "oma_stage.lean", "oma_guard.lean", "proof_checkout.py"):
             shutil.copy2(ROOT / "tools" / tool, self.repo / "tools" / tool)
         fixtures = {
             "data/catalog.json": json.dumps({"meta": {"upstreamCommit": pin}, "problems": []}),
@@ -111,21 +111,45 @@ class CheckStagingTest(unittest.TestCase):
         source.write_text(REDUCTION.replace("import /-", "import OMAReductions.R_build_only\nimport /-"),
                           encoding="utf-8")
         (self.repo / "reductions/build-only.lean").write_text("import Mathlib\n", encoding="utf-8")
+        # Leave several distinct blobs for the fallback after selective staging.
+        for n in range(3):
+            (self.repo / f"statements/other{n}.lean").write_text(f"-- {n}\n")
         git = ["git", "-c", "user.name=Fixture", "-c", "user.email=fixture@example.invalid"]
         for args in (["init", "-qb", "main"], ["add", "data", "tools", "reductions", "statements"],
                      ["commit", "-qm", "trusted prerequisites"], ["switch", "-qc", "submission"],
                      ["add", SUBMISSION], ["commit", "-qm", "submission"], ["switch", "-q", "main"],
                      ["merge", "--no-ff", "-qm", "test merge", "submission"],
-                     ["sparse-checkout", "set", "data", "tools"]):
+                     ["config", "uploadpack.allowFilter", "true"]):
             self.run_checked(git + args, self.repo)
+        origin = self.repo
+        self.repo = origin.parent / "sparse"
+        self.run_checked(git + ["clone", "-q", "--depth=2", "--filter=blob:none", "--no-checkout",
+                                origin.as_uri(), str(self.repo)], origin)
+        self.run_checked(git + ["sparse-checkout", "set", "data", "tools"], self.repo)
+        self.run_checked(git + ["checkout", "-q"], self.repo)
+        helper = ["python3", "-I", "tools/proof_checkout.py"]
+        trace = self.repo.parent / "fetch.trace"
+        trace.touch()
+        self.run_checked(helper + ["--prefetch", SUBMISSION], self.repo, GIT_TRACE=str(trace))
+        self.assertEqual(trace.read_text().count("built-in: git fetch "), 1)
+        # Both the submitted bytes and the lint inputs must now be local.
         (self.repo / SUBMISSION).parent.mkdir()
-        (self.repo / SUBMISSION).write_text(PROOF, encoding="utf-8")
-        self.run_checked(["python3", "-I", "tools/proof_checkout.py", SUBMISSION], self.repo)
+        blob = subprocess.check_output(["git", "--no-lazy-fetch", "show", f"HEAD:{SUBMISSION}"], cwd=self.repo)
+        self.assertEqual(blob, PROOF.encode())
+        (self.repo / SUBMISSION).write_bytes(blob)
+        self.run_checked(helper + [SUBMISSION], self.repo, GIT_NO_LAZY_FETCH="1")
         self.assertTrue((self.repo / "statements/staging-fixture.lean").is_file())
         self.assertFalse((self.repo / "reductions/build-only.lean").exists())
         self.check_proof(OMA_CHECK_GIT_SOURCE="1")
         self.assertTrue((self.fc / "OMAReductions/R_build_only.lean").is_file())
         self.assertFalse(self.unused_statement.exists())
+
+        trace.write_text("")
+        self.run_checked(helper + ["--full", SUBMISSION], self.repo, GIT_TRACE=str(trace))
+        self.assertEqual(trace.read_text().count("built-in: git fetch "), 1)
+        self.assertEqual((self.repo / SUBMISSION).read_bytes(), blob)
+        for n in range(3):
+            self.assertEqual((self.repo / f"statements/other{n}.lean").read_text(), f"-- {n}\n")
 
     def test_sparse_checkout_stages_community_proposal_statement(self):
         proposal_id = "proposal-fixture"

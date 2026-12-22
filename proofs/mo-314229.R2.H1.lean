@@ -1,12 +1,11 @@
 import OMAReductions.R_mo_314229_R2
 
 /-!
-Seven explicit integer-coordinate tilings of a 140 by 140 square. The inventories
-were posted by @yuka30240 (Left to Solve desk note 1114138). The placements
-were reconstructed on worker W101. The area-coverage argument is due to
-@RGerhardt-Pressmind, proofs/mo-314229.R1.H1.lean, under Apache-2.0.
+The inventories are from yuka30240's note 1114138 and tharunekam's R2.
+The finite-footprint lemma is from RGerhardt-Pressmind's merged R1.H1
+proof (PR #174452), under Apache-2.0. The placements were reconstructed
+independently and are checked from sparse tables by the Lean kernel.
 -/
-
 namespace Oblongs314229
 open OMA.S_mo_314229
 
@@ -60,349 +59,110 @@ theorem tiles_of_packing {s : ℕ} (hs : 0 < s) (A : Finset ℕ) (x y : ℕ → 
 
 end Oblongs314229
 
-namespace OblongCertificate
+
+namespace Side140Certificate
 open OMA.S_mo_314229
 
-/-- The group, origin, and orientation of an oblong with a given index. -/
-structure Entry (g : ℕ) where
-  group : Fin (g+2)
-  x : ℕ
-  y : ℕ
-  upright : Bool
+private abbrev Table := List (ℕ × ℕ × ℕ × Bool)
 
-def side {g : ℕ} (t : Fin (g+2) → ℕ) (e : Entry g) : ℕ :=
-  2 * (t e.group + 1)
+/-- The entries are the label, lower-left x and y, and whether the width is the label. -/
+private def placement (table : Table) (k : ℕ) : ℕ × ℕ × Bool :=
+  (table.lookup k).getD (0, 0, false)
 
-def Bounds {g : ℕ} (N : ℕ) (A : Finset ℕ) (t : Fin (g+2) → ℕ)
-    (row : ℕ → Entry g) : Prop :=
-  ∀ k : Fin (N+1), (k : ℕ) ∈ A →
-    (row k).x + wd k (row k).upright ≤ side t (row k) ∧
-    (row k).y + ht k (row k).upright ≤ side t (row k)
+private def x (table : Table) (k : ℕ) := (placement table k).1
+private def y (table : Table) (k : ℕ) := (placement table k).2.1
+private def r (table : Table) (k : ℕ) := (placement table k).2.2
 
-def Separated {g : ℕ} (N : ℕ) (A : Finset ℕ) (row : ℕ → Entry g) : Prop :=
-  ∀ k l : Fin (N+1), (k : ℕ) ∈ A → (l : ℕ) ∈ A → k ≠ l →
-    (row k).group = (row l).group →
-    (row k).x + wd k (row k).upright ≤ (row l).x ∨
-    (row l).x + wd l (row l).upright ≤ (row k).x ∨
-    (row k).y + ht k (row k).upright ≤ (row l).y ∨
-    (row l).y + ht l (row l).upright ≤ (row k).y
-
-end OblongCertificate
-
-namespace W101Side140
-open OblongCertificate OMA.S_mo_314229
-
-private theorem tiles_of_data (A : Finset ℕ) (row : ℕ → Entry 0)
-    (subset : A ⊆ Finset.range 49) (single : ∀ k : Fin 49, (row k).group = 0)
-    (hb : Bounds 48 A (fun _ => 69) row)
-    (hs : Separated 48 A row) (ha : (∑ k ∈ A, k * (k+1)) = 140 * 140) : Tiles A := by
-  have small {k : ℕ} (hk : k ∈ A) : k < 49 := Finset.mem_range.mp (subset hk)
-  apply Oblongs314229.tiles_of_packing (s := 140) (by decide) A
-    (fun k => (row k).x) (fun k => (row k).y) (fun k => (row k).upright)
+private theorem certify (A : Finset ℕ) (table : Table)
+    (small : A ⊆ Finset.range 49)
+    (bounds : ∀ k : Fin 49, (k : ℕ) ∈ A →
+      x table k + wd k (r table k) ≤ 140 ∧ y table k + ht k (r table k) ≤ 140)
+    (sep : ∀ k l : Fin 49, (k : ℕ) ∈ A → (l : ℕ) ∈ A → k ≠ l →
+      x table k + wd k (r table k) ≤ x table l ∨
+      x table l + wd l (r table l) ≤ x table k ∨
+      y table k + ht k (r table k) ≤ y table l ∨
+      y table l + ht l (r table l) ≤ y table k)
+    (area : ∑ k ∈ A, k * (k + 1) = 140 * 140) : Tiles A := by
+  have fit {k : ℕ} (hk : k ∈ A) : k < 49 := Finset.mem_range.mp (small hk)
+  apply Oblongs314229.tiles_of_packing (by decide : 0 < 140) A (x table) (y table) (r table) ?_ ?_ area
   · intro k hk
-    exact hb ⟨k, small hk⟩ hk
+    exact bounds ⟨k, fit hk⟩ hk
   · intro k hk l hl hne
-    exact hs ⟨k, small hk⟩ ⟨l, small hl⟩ hk hl
-      (fun h => hne (congrArg Fin.val h)) ((single ⟨k, small hk⟩).trans (single ⟨l, small hl⟩).symm)
-  · exact ha
+    exact sep ⟨k, fit hk⟩ ⟨l, fit hl⟩ hk hl (fun h => hne (congrArg Fin.val h))
 
+private def board1 : Table :=
+  [(2, 31, 108, false), (3, 69, 69, true), (10, 40, 34, true),
+   (16, 0, 0, false), (17, 0, 16, true), (18, 72, 92, false),
+   (22, 72, 69, true), (24, 69, 45, false), (28, 40, 45, false),
+   (29, 31, 110, true), (30, 60, 110, false), (31, 0, 108, true),
+   (33, 17, 0, true), (34, 0, 73, true), (37, 34, 73, false),
+   (39, 0, 34, false), (44, 50, 0, true), (45, 94, 0, false),
+   (46, 94, 45, true), (48, 91, 92, false)]
 
-namespace Inventoryb85378a38206
+private def board2 : Table :=
+  [(2, 30, 34, false), (6, 96, 67, false), (12, 30, 36, true),
+   (14, 0, 34, true), (15, 14, 34, false), (21, 96, 73, true),
+   (22, 117, 73, false), (25, 70, 67, false), (27, 42, 36, false),
+   (28, 42, 63, true), (32, 70, 35, false), (33, 0, 0, true),
+   (34, 70, 0, true), (35, 104, 0, false), (36, 33, 0, false),
+   (37, 103, 35, true), (42, 0, 49, true), (44, 96, 95, true),
+   (47, 0, 92, true), (48, 47, 92, false)]
 
-def labels : Finset ℕ := {2, 3, 10, 16, 17, 18, 22, 24, 28, 29, 30, 31, 33, 34, 37, 39, 44, 45, 46, 48}
+private def board3 : Table :=
+  [(2, 30, 34, false), (5, 96, 67, true), (12, 30, 36, true),
+   (14, 0, 34, true), (15, 14, 34, false), (21, 96, 73, true),
+   (22, 117, 73, false), (25, 70, 67, false), (27, 42, 36, false),
+   (28, 42, 63, true), (31, 70, 35, true), (33, 0, 0, true),
+   (34, 70, 0, true), (35, 104, 0, false), (36, 33, 0, false),
+   (38, 101, 35, false), (42, 0, 49, true), (44, 96, 95, true),
+   (47, 0, 92, true), (48, 47, 92, false)]
 
-private def row : ℕ → Entry 0
-  | 2 => ⟨0, 30, 106, true⟩
-  | 3 => ⟨0, 67, 68, false⟩
-  | 10 => ⟨0, 95, 90, false⟩
-  | 16 => ⟨0, 106, 123, true⟩
-  | 17 => ⟨0, 122, 123, false⟩
-  | 18 => ⟨0, 30, 49, true⟩
-  | 22 => ⟨0, 48, 46, false⟩
-  | 24 => ⟨0, 71, 46, true⟩
-  | 28 => ⟨0, 67, 71, true⟩
-  | 29 => ⟨0, 0, 49, false⟩
-  | 30 => ⟨0, 0, 78, true⟩
-  | 31 => ⟨0, 0, 109, false⟩
-  | 33 => ⟨0, 106, 90, false⟩
-  | 34 => ⟨0, 32, 106, false⟩
-  | 37 => ⟨0, 30, 68, true⟩
-  | 39 => ⟨0, 67, 100, true⟩
-  | 44 => ⟨0, 95, 0, false⟩
-  | 45 => ⟨0, 95, 44, true⟩
-  | 46 => ⟨0, 48, 0, false⟩
-  | 48 => ⟨0, 0, 0, true⟩
-  | _ => ⟨0, 0, 0, true⟩
+private def board4 : Table :=
+  [(1, 91, 90, true), (2, 31, 108, false), (4, 67, 69, false),
+   (10, 40, 34, true), (16, 0, 0, false), (17, 0, 16, true),
+   (19, 72, 90, true), (20, 72, 69, true), (24, 67, 45, false),
+   (27, 40, 45, true), (29, 31, 110, true), (30, 60, 110, false),
+   (31, 0, 108, true), (33, 17, 0, true), (34, 0, 73, true),
+   (37, 34, 73, false), (39, 0, 34, false), (44, 50, 0, true),
+   (45, 94, 0, false), (47, 92, 45, false), (48, 91, 92, false)]
 
-set_option maxRecDepth 200000 in
+private def board5 : Table :=
+  [(1, 91, 90, true), (2, 31, 108, false), (3, 69, 69, true),
+   (10, 40, 34, true), (16, 0, 0, false), (17, 0, 16, true),
+   (19, 72, 90, true), (20, 72, 69, true), (23, 69, 45, true),
+   (28, 40, 45, false), (29, 31, 110, true), (30, 60, 110, false),
+   (31, 0, 108, true), (33, 17, 0, true), (34, 0, 73, true),
+   (37, 34, 73, false), (39, 0, 34, false), (44, 50, 0, true),
+   (45, 94, 0, false), (47, 92, 45, false), (48, 91, 92, false)]
+
+private def board6 : Table :=
+  [(3, 96, 92, false), (4, 70, 42, false), (5, 0, 46, true),
+   (6, 5, 46, false), (11, 0, 52, false), (12, 100, 42, false),
+   (17, 12, 46, false), (22, 0, 0, false), (23, 0, 22, true),
+   (24, 75, 42, false), (25, 75, 66, true), (26, 113, 0, false),
+   (27, 113, 26, true), (29, 0, 63, false), (40, 100, 54, true),
+   (42, 70, 0, false), (44, 96, 95, true), (45, 30, 46, true),
+   (46, 23, 0, false), (47, 0, 92, true), (48, 47, 92, false)]
+
+private def board7 : Table :=
+  [(3, 96, 92, false), (4, 70, 42, false), (12, 100, 42, false),
+   (14, 0, 46, true), (15, 14, 46, false), (22, 0, 0, false),
+   (23, 0, 22, true), (24, 75, 42, false), (25, 75, 66, true),
+   (26, 113, 0, false), (27, 113, 26, true), (30, 0, 61, true),
+   (40, 100, 54, true), (42, 70, 0, false), (44, 96, 95, true),
+   (45, 30, 46, true), (46, 23, 0, false), (47, 0, 92, true),
+   (48, 47, 92, false)]
+
+end Side140Certificate
+
+-- Keep the exported theorem at the root and the certificate tables private.
+open Side140Certificate in
+set_option maxRecDepth 8192 in
 set_option maxHeartbeats 8000000 in
-theorem tiles : Tiles labels := by
-  apply tiles_of_data labels row
-  · decide
-  · decide
-  · unfold Bounds
-    decide
-  · unfold Separated
-    decide
-  · decide
-
-end Inventoryb85378a38206
-
-namespace Inventoryca1f8d306822
-
-def labels : Finset ℕ := {2, 6, 12, 14, 15, 21, 22, 25, 27, 28, 32, 33, 34, 35, 36, 37, 42, 44, 47, 48}
-
-private def row : ℕ → Entry 0
-  | 2 => ⟨0, 104, 30, true⟩
-  | 6 => ⟨0, 67, 96, true⟩
-  | 12 => ⟨0, 91, 30, false⟩
-  | 14 => ⟨0, 91, 16, false⟩
-  | 15 => ⟨0, 91, 0, true⟩
-  | 21 => ⟨0, 45, 119, false⟩
-  | 22 => ⟨0, 45, 96, true⟩
-  | 25 => ⟨0, 48, 70, true⟩
-  | 27 => ⟨0, 77, 42, true⟩
-  | 28 => ⟨0, 48, 42, false⟩
-  | 32 => ⟨0, 73, 70, true⟩
-  | 33 => ⟨0, 106, 0, false⟩
-  | 34 => ⟨0, 105, 106, false⟩
-  | 35 => ⟨0, 105, 70, true⟩
-  | 36 => ⟨0, 104, 33, true⟩
-  | 37 => ⟨0, 67, 103, false⟩
-  | 42 => ⟨0, 48, 0, false⟩
-  | 44 => ⟨0, 0, 96, false⟩
-  | 47 => ⟨0, 0, 49, false⟩
-  | 48 => ⟨0, 0, 0, true⟩
-  | _ => ⟨0, 0, 0, true⟩
-
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 8000000 in
-theorem tiles : Tiles labels := by
-  apply tiles_of_data labels row
-  · decide
-  · decide
-  · unfold Bounds
-    decide
-  · unfold Separated
-    decide
-  · decide
-
-end Inventoryca1f8d306822
-
-namespace Inventoryca2f4d306812
-
-def labels : Finset ℕ := {2, 5, 12, 14, 15, 21, 22, 25, 27, 28, 31, 33, 34, 35, 36, 38, 42, 44, 47, 48}
-
-private def row : ℕ → Entry 0
-  | 2 => ⟨0, 104, 30, true⟩
-  | 5 => ⟨0, 67, 96, false⟩
-  | 12 => ⟨0, 91, 30, false⟩
-  | 14 => ⟨0, 91, 0, false⟩
-  | 15 => ⟨0, 91, 14, true⟩
-  | 21 => ⟨0, 45, 96, false⟩
-  | 22 => ⟨0, 45, 117, true⟩
-  | 25 => ⟨0, 48, 70, true⟩
-  | 27 => ⟨0, 48, 42, true⟩
-  | 28 => ⟨0, 75, 42, false⟩
-  | 31 => ⟨0, 73, 70, false⟩
-  | 33 => ⟨0, 106, 0, false⟩
-  | 34 => ⟨0, 105, 70, false⟩
-  | 35 => ⟨0, 105, 104, true⟩
-  | 36 => ⟨0, 104, 33, true⟩
-  | 38 => ⟨0, 67, 101, true⟩
-  | 42 => ⟨0, 48, 0, false⟩
-  | 44 => ⟨0, 0, 96, false⟩
-  | 47 => ⟨0, 0, 0, false⟩
-  | 48 => ⟨0, 0, 47, true⟩
-  | _ => ⟨0, 0, 0, true⟩
-
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 8000000 in
-theorem tiles : Tiles labels := by
-  apply tiles_of_data labels row
-  · decide
-  · decide
-  · unfold Bounds
-    decide
-  · unfold Separated
-    decide
-  · decide
-
-end Inventoryca2f4d306812
-
-namespace Inventoryd853748d820b
-
-def labels : Finset ℕ := {1, 2, 4, 10, 16, 17, 19, 20, 24, 27, 29, 30, 31, 33, 34, 37, 39, 44, 45, 47, 48}
-
-private def row : ℕ → Entry 0
-  | 1 => ⟨0, 48, 48, false⟩
-  | 2 => ⟨0, 30, 106, true⟩
-  | 4 => ⟨0, 67, 68, true⟩
-  | 10 => ⟨0, 95, 90, false⟩
-  | 16 => ⟨0, 106, 123, true⟩
-  | 17 => ⟨0, 122, 123, false⟩
-  | 19 => ⟨0, 30, 49, false⟩
-  | 20 => ⟨0, 50, 48, false⟩
-  | 24 => ⟨0, 71, 48, true⟩
-  | 27 => ⟨0, 67, 73, false⟩
-  | 29 => ⟨0, 0, 49, false⟩
-  | 30 => ⟨0, 0, 78, true⟩
-  | 31 => ⟨0, 0, 109, false⟩
-  | 33 => ⟨0, 106, 90, false⟩
-  | 34 => ⟨0, 32, 106, false⟩
-  | 37 => ⟨0, 30, 68, true⟩
-  | 39 => ⟨0, 67, 100, true⟩
-  | 44 => ⟨0, 95, 0, false⟩
-  | 45 => ⟨0, 95, 44, true⟩
-  | 47 => ⟨0, 48, 0, true⟩
-  | 48 => ⟨0, 0, 0, true⟩
-  | _ => ⟨0, 0, 0, true⟩
-
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 8000000 in
-theorem tiles : Tiles labels := by
-  apply tiles_of_data labels row
-  · decide
-  · decide
-  · unfold Bounds
-    decide
-  · unfold Separated
-    decide
-  · decide
-
-end Inventoryd853748d820b
-
-namespace Inventoryd853784d8207
-
-def labels : Finset ℕ := {1, 2, 3, 10, 16, 17, 19, 20, 23, 28, 29, 30, 31, 33, 34, 37, 39, 44, 45, 47, 48}
-
-private def row : ℕ → Entry 0
-  | 1 => ⟨0, 48, 48, false⟩
-  | 2 => ⟨0, 30, 106, true⟩
-  | 3 => ⟨0, 67, 68, false⟩
-  | 10 => ⟨0, 95, 90, false⟩
-  | 16 => ⟨0, 106, 123, true⟩
-  | 17 => ⟨0, 122, 123, false⟩
-  | 19 => ⟨0, 30, 49, false⟩
-  | 20 => ⟨0, 50, 48, false⟩
-  | 23 => ⟨0, 71, 48, false⟩
-  | 28 => ⟨0, 67, 71, true⟩
-  | 29 => ⟨0, 0, 49, false⟩
-  | 30 => ⟨0, 0, 78, true⟩
-  | 31 => ⟨0, 0, 109, false⟩
-  | 33 => ⟨0, 106, 90, false⟩
-  | 34 => ⟨0, 32, 106, false⟩
-  | 37 => ⟨0, 30, 68, true⟩
-  | 39 => ⟨0, 67, 100, true⟩
-  | 44 => ⟨0, 95, 0, false⟩
-  | 45 => ⟨0, 95, 44, true⟩
-  | 47 => ⟨0, 48, 0, true⟩
-  | 48 => ⟨0, 0, 0, true⟩
-  | _ => ⟨0, 0, 0, true⟩
-
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 8000000 in
-theorem tiles : Tiles labels := by
-  apply tiles_of_data labels row
-  · decide
-  · decide
-  · unfold Bounds
-    decide
-  · unfold Separated
-    decide
-  · decide
-
-end Inventoryd853784d8207
-
-namespace Inventoryfa8017e10c3c
-
-def labels : Finset ℕ := {3, 4, 5, 6, 11, 12, 17, 22, 23, 24, 25, 26, 27, 29, 40, 42, 44, 45, 46, 47, 48}
-
-private def row : ℕ → Entry 0
-  | 3 => ⟨0, 45, 96, true⟩
-  | 4 => ⟨0, 94, 70, true⟩
-  | 5 => ⟨0, 88, 70, false⟩
-  | 6 => ⟨0, 88, 63, true⟩
-  | 11 => ⟨0, 77, 63, true⟩
-  | 12 => ⟨0, 86, 100, true⟩
-  | 17 => ⟨0, 77, 45, true⟩
-  | 22 => ⟨0, 94, 47, true⟩
-  | 23 => ⟨0, 116, 47, false⟩
-  | 24 => ⟨0, 48, 75, true⟩
-  | 25 => ⟨0, 72, 75, false⟩
-  | 26 => ⟨0, 86, 113, true⟩
-  | 27 => ⟨0, 112, 113, false⟩
-  | 29 => ⟨0, 48, 45, true⟩
-  | 40 => ⟨0, 45, 100, false⟩
-  | 42 => ⟨0, 98, 70, true⟩
-  | 44 => ⟨0, 0, 96, false⟩
-  | 45 => ⟨0, 48, 0, false⟩
-  | 46 => ⟨0, 94, 0, true⟩
-  | 47 => ⟨0, 0, 0, false⟩
-  | 48 => ⟨0, 0, 47, true⟩
-  | _ => ⟨0, 0, 0, true⟩
-
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 8000000 in
-theorem tiles : Tiles labels := by
-  apply tiles_of_data labels row
-  · decide
-  · decide
-  · unfold Bounds
-    decide
-  · unfold Separated
-    decide
-  · decide
-
-end Inventoryfa8017e10c3c
-
-namespace Inventoryfa8027e0680c
-
-def labels : Finset ℕ := {3, 4, 12, 14, 15, 22, 23, 24, 25, 26, 27, 30, 40, 42, 44, 45, 46, 47, 48}
-
-private def row : ℕ → Entry 0
-  | 3 => ⟨0, 45, 96, true⟩
-  | 4 => ⟨0, 94, 70, true⟩
-  | 12 => ⟨0, 86, 100, true⟩
-  | 14 => ⟨0, 79, 45, false⟩
-  | 15 => ⟨0, 79, 59, true⟩
-  | 22 => ⟨0, 94, 47, true⟩
-  | 23 => ⟨0, 116, 47, false⟩
-  | 24 => ⟨0, 48, 75, true⟩
-  | 25 => ⟨0, 72, 75, false⟩
-  | 26 => ⟨0, 86, 113, true⟩
-  | 27 => ⟨0, 112, 113, false⟩
-  | 30 => ⟨0, 48, 45, false⟩
-  | 40 => ⟨0, 45, 100, false⟩
-  | 42 => ⟨0, 98, 70, true⟩
-  | 44 => ⟨0, 0, 96, false⟩
-  | 45 => ⟨0, 48, 0, false⟩
-  | 46 => ⟨0, 94, 0, true⟩
-  | 47 => ⟨0, 0, 0, false⟩
-  | 48 => ⟨0, 0, 47, true⟩
-  | _ => ⟨0, 0, 0, true⟩
-
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 8000000 in
-theorem tiles : Tiles labels := by
-  apply tiles_of_data labels row
-  · decide
-  · decide
-  · unfold Bounds
-    decide
-  · unfold Separated
-    decide
-  · decide
-
-end Inventoryfa8027e0680c
-
-end W101Side140
-
 theorem OMA.solution : OMA.R_mo_314229_R2.H1 := by
-  exact ⟨W101Side140.Inventoryb85378a38206.tiles,
-    W101Side140.Inventoryca1f8d306822.tiles,
-    W101Side140.Inventoryca2f4d306812.tiles,
-    W101Side140.Inventoryd853748d820b.tiles,
-    W101Side140.Inventoryd853784d8207.tiles,
-    W101Side140.Inventoryfa8017e10c3c.tiles,
-    W101Side140.Inventoryfa8027e0680c.tiles⟩
+  unfold OMA.R_mo_314229_R2.H1
+  refine ⟨certify _ board1 ?_ ?_ ?_ ?_, certify _ board2 ?_ ?_ ?_ ?_,
+    certify _ board3 ?_ ?_ ?_ ?_, certify _ board4 ?_ ?_ ?_ ?_,
+    certify _ board5 ?_ ?_ ?_ ?_, certify _ board6 ?_ ?_ ?_ ?_,
+    certify _ board7 ?_ ?_ ?_ ?_⟩
+  all_goals decide +kernel

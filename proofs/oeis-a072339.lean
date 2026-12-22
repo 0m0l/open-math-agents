@@ -24,7 +24,7 @@ lemma bounds : ∀ (l : List ℕ) (h : ℕ), (h :: l).Pairwise (· > ·) →
     rw [v_cons h (h2 :: t)]
     have : (2 : ℤ) ^ h = 2 * 2 ^ (h - 1) := by
       rw [← pow_succ']; congr 1; omega
-    have : (2 : ℤ) ^ h2 ≤ 2 ^ (h - 1) := pow_le_pow_right₀ (by norm_num) (by omega)
+    have : (2 : ℤ) ^ h2 ≤ 2 ^ (h - 1) := pow_le_pow_right₀ (by decide) (by omega)
     constructor <;> nlinarith [pow_pos (by norm_num : (0:ℤ) < 2) h2]
 
 lemma le_head (l : List ℕ) (h : ℕ) (hp : (h :: l).Pairwise (· > ·)) : ∀ x ∈ l, x < h :=
@@ -36,15 +36,14 @@ lemma exists_rep : ∀ n : ℕ, ∃ l, IsRep n l := by
   | _ n ih =>
     rcases Nat.eq_zero_or_pos n with rfl | hn
     · exact ⟨[], by simp [IsRep]⟩
-    have hex : ∃ k, n ≤ 2 ^ k := ⟨n, (Nat.lt_two_pow_self).le⟩
-    set k := Nat.find hex with hk
-    have hk1 : n ≤ 2 ^ k := Nat.find_spec hex
-    have hk2 : 2 ^ k < 2 * n := by
-      rcases Nat.eq_zero_or_pos k with h0 | h0
-      · rw [h0] at hk1 ⊢; simp at hk1 ⊢; omega
-      · have := Nat.find_min hex (show k - 1 < k by omega)
-        have e : 2 ^ k = 2 * 2 ^ (k - 1) := by rw [← pow_succ']; congr 1; omega
-        omega
+    let k := Nat.clog 2 n
+    have hk1 : n ≤ 2^k := Nat.le_pow_clog (by decide) n
+    have hk2 : 2^k < 2*n := by
+      cases hk : k with
+      | zero => simp; omega
+      | succ j =>
+        rw [pow_succ']
+        exact Nat.mul_lt_mul_of_pos_left (Nat.pow_lt_of_lt_clog (show j < k by omega)) two_pos
     obtain ⟨l, hl1, hl2⟩ := ih (2 ^ k - n) (by omega)
     refine ⟨k :: l, ?_, ?_⟩
     · refine List.pairwise_cons.mpr ⟨?_, hl1⟩
@@ -56,7 +55,7 @@ lemma exists_rep : ∀ n : ℕ, ∃ l, IsRep n l := by
         rw [hv] at hb
         have hlt : h < k := by
           by_contra hc
-          have : (2 : ℤ) ^ k ≤ 2 ^ h := pow_le_pow_right₀ (by norm_num) (by omega)
+          have : (2 : ℤ) ^ k ≤ 2 ^ h := pow_le_pow_right₀ (by decide) (by omega)
           push_cast [Nat.cast_sub hk1] at hb
           have : ((2 ^ k : ℕ) : ℤ) < 2 * n := by exact_mod_cast hk2
           push_cast at this
@@ -65,9 +64,9 @@ lemma exists_rep : ∀ n : ℕ, ∃ l, IsRep n l := by
         rcases List.mem_cons.mp hx with rfl | hx
         · exact hlt
         · exact lt_trans (le_head t h hl1 x hx) hlt
-    · have : v (k :: l) = 2 ^ k - v l := v_cons k l
+    · 
       change v (k :: l) = n
-      rw [this, show v l = ((2 ^ k - n : ℕ) : ℤ) from hl2, Nat.cast_sub hk1]
+      rw [v_cons, show v l = ((2 ^ k - n : ℕ) : ℤ) from hl2, Nat.cast_sub hk1]
       push_cast; ring
 
 lemma nonempty (n : ℕ) : {m : ℕ | ∃ l : List ℕ, IsRep n l ∧ l.length = m}.Nonempty := by
@@ -106,7 +105,7 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a072339.main := by
       obtain ⟨h, t, rfl, hb1, _⟩ := pos_rep _ hm _ hl
       have hhk : h < k + 1 := by
         by_contra hc
-        have : (2 : ℤ) ^ (k + 1) ≤ 2 ^ h := pow_le_pow_right₀ (by norm_num) (by omega)
+        have : (2 : ℤ) ^ (k + 1) ≤ 2 ^ h := pow_le_pow_right₀ (by decide) (by omega)
         push_cast [Nat.cast_sub hik.le] at hb1
         rw [pow_succ] at this
         linarith
@@ -125,13 +124,12 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a072339.main := by
       obtain ⟨H, t, rfl, hb1, hb2⟩ := pos_rep _ (by positivity) _ hL
       have hH : H = k + 1 := by
         push_cast at hb1 hb2
-        have hik' : ((i : ℕ) : ℤ) < 2 ^ k := by exact_mod_cast hik
-        have hi' : (0 : ℤ) < i := by exact_mod_cast hi
+        zify at hi hik
         rcases lt_trichotomy H (k + 1) with h1 | h1 | h1
-        · have : (2 : ℤ) ^ H ≤ 2 ^ k := pow_le_pow_right₀ (by norm_num) (by omega)
+        · have : (2 : ℤ) ^ H ≤ 2 ^ k := pow_le_pow_right₀ (by decide) (by omega)
           linarith
         · exact h1
-        · have : (2 : ℤ) ^ (k + 2) ≤ 2 ^ H := pow_le_pow_right₀ (by norm_num) (by omega)
+        · have : (2 : ℤ) ^ (k + 2) ≤ 2 ^ H := pow_le_pow_right₀ (by decide) (by omega)
           rw [pow_succ, pow_succ] at this
           linarith
       subst hH
@@ -146,4 +144,3 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a072339.main := by
         linarith
       have := a_le _ _ hrep
       rw [← hlen]; simp; omega
-

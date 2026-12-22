@@ -5,6 +5,8 @@ import Mathlib.GroupTheory.OrderOfElement
 import Mathlib.GroupTheory.QuotientGroup.Basic
 import Mathlib.Tactic
 
+open PowerSeries
+
 namespace OMA.P_oeis_a052275
 
 open OMA.S_oeis_a052275
@@ -12,6 +14,15 @@ open OMA.S_oeis_a052275
 /-- Number of 6th powers in `(ZMod n)ˣ`. -/
 private noncomputable def unitPow6 (n : ℕ) : ℕ :=
   Nat.card (Set.range (fun u : (ZMod n)ˣ => u ^ 6))
+
+private lemma unitPow6_card_coe (n : ℕ) :
+    Nat.card (Set.range (fun u : (ZMod n)ˣ => (u : ZMod n) ^ 6)) = unitPow6 n := by
+  unfold unitPow6
+  refine (Nat.card_congr ?_).symm
+  exact Equiv.ofBijective
+    (fun ⟨y, hy⟩ => ⟨(y : ZMod n), by rcases hy with ⟨u, rfl⟩; exact ⟨u, by simp⟩⟩)
+    ⟨fun a b hab => by ext1; apply Units.ext; exact congrArg Subtype.val hab,
+     fun ⟨y, hy⟩ => by rcases hy with ⟨u, rfl⟩; exact ⟨⟨u ^ 6, ⟨u, rfl⟩⟩, by ext; simp⟩⟩
 
 private lemma card_range_pow_cyclic {G : Type*} [CommGroup G] [Fintype G] [IsCyclic G] (k : ℕ) :
     Nat.card (Set.range (fun u : G => u ^ k)) = Fintype.card G / Nat.gcd (Fintype.card G) k := by
@@ -224,14 +235,7 @@ private lemma a052275_base (p e : ℕ) (hp : p.Prime) (he1 : 1 ≤ e) (he6 : e �
   have : Fact (1 < p ^ e) := ⟨hpe_gt1⟩
   set U : Set (ZMod (p ^ e)) := Set.range (fun u : (ZMod (p ^ e))ˣ => (u : ZMod (p ^ e)) ^ 6)
   have hU_card : Nat.card U = unitPow6 (p ^ e) := by
-    unfold unitPow6 U
-    have heq : Set.range (fun u : (ZMod (p ^ e))ˣ => u ^ 6) ≃
-        Set.range (fun u : (ZMod (p ^ e))ˣ => (u : ZMod (p ^ e)) ^ 6) :=
-      Equiv.ofBijective
-        (fun ⟨y, hy⟩ => ⟨(y : ZMod (p ^ e)), by rcases hy with ⟨u, rfl⟩; exact ⟨u, by simp⟩⟩)
-        ⟨fun a b hab => by ext1; apply Units.ext; exact congrArg Subtype.val hab,
-         fun ⟨y, hy⟩ => by rcases hy with ⟨u, rfl⟩; exact ⟨⟨u ^ 6, ⟨u, rfl⟩⟩, by ext; simp⟩⟩
-    exact (Nat.card_congr heq).symm
+    unfold U; exact unitPow6_card_coe (p ^ e)
   have h0_not_U : (0 : ZMod (p ^ e)) ∉ U := by
     rintro ⟨u, hu⟩
     have hunit : IsUnit ((0 : ZMod (p ^ e))) := hu ▸ (u ^ 6).isUnit
@@ -271,14 +275,7 @@ private lemma a052275_step (p e : ℕ) (hp : p.Prime) :
   set V : Set (ZMod (p ^ (e + 6))) :=
     Set.range (fun y : ZMod (p ^ e) => ((p ^ 6 * y.val ^ 6 : ℕ) : ZMod (p ^ (e + 6))))
   have hU_card : Nat.card U = unitPow6 (p ^ (e + 6)) := by
-    unfold unitPow6 U
-    have heq : Set.range (fun u : (ZMod (p ^ (e + 6)))ˣ => u ^ 6) ≃
-        Set.range (fun u : (ZMod (p ^ (e + 6)))ˣ => (u : ZMod (p ^ (e + 6))) ^ 6) :=
-      Equiv.ofBijective
-        (fun ⟨y, hy⟩ => ⟨(y : ZMod (p ^ (e + 6))), by rcases hy with ⟨u, rfl⟩; exact ⟨u, by simp⟩⟩)
-        ⟨fun a b hab => by ext1; apply Units.ext; exact congrArg Subtype.val hab,
-         fun ⟨y, hy⟩ => by rcases hy with ⟨u, rfl⟩; exact ⟨⟨u ^ 6, ⟨u, rfl⟩⟩, by ext; simp⟩⟩
-    exact (Nat.card_congr heq).symm
+    unfold U; exact unitPow6_card_coe (p ^ (e + 6))
   have hV_card : Nat.card V = a052275 (p ^ e) := by
     unfold a052275
     have hVeq : V = Set.range (fun z : Set.range (fun y : ZMod (p ^ e) => y ^ 6) =>
@@ -383,68 +380,69 @@ private lemma unitPow6_three_one : unitPow6 (3 ^ 1) = 1 := by
   decide
 
 private lemma coeff_C_mul_X_pow (c : ℤ) (m k : ℕ) :
-    PowerSeries.coeff k (PowerSeries.C c * PowerSeries.X ^ m) = if k = m then c else 0 := by
-  rw [PowerSeries.coeff_C_mul, PowerSeries.coeff_X_pow]
+    coeff k (C c * X ^ m) = if k = m then c else 0 := by
+  rw [coeff_C_mul, coeff_X_pow]
   split_ifs <;> simp
 
 private lemma coeff_mul_denom (f : ℕ → ℤ) (c : ℤ) (n : ℕ) :
-    PowerSeries.coeff n ((PowerSeries.mk f) *
-      (1 - PowerSeries.C c * PowerSeries.X - PowerSeries.X ^ 6 + PowerSeries.C c * PowerSeries.X ^ 7)) =
+    coeff n ((mk f) *
+      (1 - C c * X - X ^ 6 + C c * X ^ 7)) =
       f n - (if 1 ≤ n then c * f (n - 1) else 0) -
         (if 6 ≤ n then f (n - 6) else 0) + (if 7 ≤ n then c * f (n - 7) else 0) := by
-  rw [mul_add, mul_sub, mul_sub, mul_one, map_add, map_sub, map_sub, PowerSeries.coeff_mk]
-  have h1 : PowerSeries.coeff n (PowerSeries.mk f * (PowerSeries.C c * PowerSeries.X)) =
+  rw [mul_add, mul_sub, mul_sub, mul_one, map_add, map_sub, map_sub, coeff_mk]
+  have h1 : coeff n (mk f * (C c * X)) =
       if 1 ≤ n then c * f (n - 1) else 0 := by
-    rw [show PowerSeries.mk f * (PowerSeries.C c * PowerSeries.X) =
-        PowerSeries.C c * (PowerSeries.mk f * PowerSeries.X ^ 1) by ring,
-        PowerSeries.coeff_C_mul, PowerSeries.coeff_mul_X_pow']
+    rw [show mk f * (C c * X) =
+        C c * (mk f * X ^ 1) by ring,
+        coeff_C_mul, coeff_mul_X_pow']
     split_ifs <;> simp
-  have h6 : PowerSeries.coeff n (PowerSeries.mk f * PowerSeries.X ^ 6) =
+  have h6 : coeff n (mk f * X ^ 6) =
       if 6 ≤ n then f (n - 6) else 0 := by
-    rw [PowerSeries.coeff_mul_X_pow']
+    rw [coeff_mul_X_pow']
     split_ifs <;> simp
-  have h7 : PowerSeries.coeff n (PowerSeries.mk f * (PowerSeries.C c * PowerSeries.X ^ 7)) =
+  have h7 : coeff n (mk f * (C c * X ^ 7)) =
       if 7 ≤ n then c * f (n - 7) else 0 := by
-    rw [show PowerSeries.mk f * (PowerSeries.C c * PowerSeries.X ^ 7) =
-        PowerSeries.C c * (PowerSeries.mk f * PowerSeries.X ^ 7) by ring,
-        PowerSeries.coeff_C_mul, PowerSeries.coeff_mul_X_pow']
+    rw [show mk f * (C c * X ^ 7) =
+        C c * (mk f * X ^ 7) by ring,
+        coeff_C_mul, coeff_mul_X_pow']
     split_ifs <;> simp
   rw [h1, h6, h7]
 
 private lemma prove_main :
-    (PowerSeries.mk (fun n => (a052275 (2 ^ n) : ℤ))) *
-        ((PowerSeries.X - 1) * (2 * PowerSeries.X - 1) * (1 + PowerSeries.X) *
-          (1 + PowerSeries.X + PowerSeries.X ^ 2) * (PowerSeries.X ^ 2 - PowerSeries.X + 1)) =
-      1 - 2 * PowerSeries.X ^ 2 - 2 * PowerSeries.X ^ 3 - PowerSeries.X ^ 4 -
-        PowerSeries.X ^ 5 - 2 * PowerSeries.X ^ 6 ∧
-    (PowerSeries.mk (fun n => (a052275 (3 ^ n) : ℤ))) *
-        ((PowerSeries.X - 1) * (3 * PowerSeries.X - 1) * (1 + PowerSeries.X) *
-          (PowerSeries.X ^ 2 - PowerSeries.X + 1) * (1 + PowerSeries.X + PowerSeries.X ^ 2)) =
-      1 - PowerSeries.X - 4 * PowerSeries.X ^ 2 - 2 * PowerSeries.X ^ 3 -
-        2 * PowerSeries.X ^ 4 - 2 * PowerSeries.X ^ 5 - 3 * PowerSeries.X ^ 6 := by
-  have hd2 : ((PowerSeries.X - 1) * (2 * PowerSeries.X - 1) * (1 + PowerSeries.X) *
-        (1 + PowerSeries.X + PowerSeries.X ^ 2) * (PowerSeries.X ^ 2 - PowerSeries.X + 1) : PowerSeries ℤ) =
-      1 - PowerSeries.C 2 * PowerSeries.X - PowerSeries.X ^ 6 + PowerSeries.C 2 * PowerSeries.X ^ 7 := by
+    (mk (fun n => (a052275 (2 ^ n) : ℤ))) *
+        ((X - 1) * (2 * X - 1) * (1 + X) *
+          (1 + X + X ^ 2) * (X ^ 2 - X + 1)) =
+      1 - 2 * X ^ 2 - 2 * X ^ 3 - X ^ 4 -
+        X ^ 5 - 2 * X ^ 6 ∧
+    (mk (fun n => (a052275 (3 ^ n) : ℤ))) *
+        ((X - 1) * (3 * X - 1) * (1 + X) *
+          (X ^ 2 - X + 1) * (1 + X + X ^ 2)) =
+      1 - X - 4 * X ^ 2 - 2 * X ^ 3 -
+        2 * X ^ 4 - 2 * X ^ 5 - 3 * X ^ 6 := by
+  have hd2 : ((X - 1) * (2 * X - 1) * (1 + X) *
+        (1 + X + X ^ 2) * (X ^ 2 - X + 1) : PowerSeries ℤ) =
+      1 - C 2 * X - X ^ 6 + C 2 * X ^ 7 := by
     simp only [map_ofNat]; ring
-  have hd3 : ((PowerSeries.X - 1) * (3 * PowerSeries.X - 1) * (1 + PowerSeries.X) *
-        (PowerSeries.X ^ 2 - PowerSeries.X + 1) * (1 + PowerSeries.X + PowerSeries.X ^ 2) : PowerSeries ℤ) =
-      1 - PowerSeries.C 3 * PowerSeries.X - PowerSeries.X ^ 6 + PowerSeries.C 3 * PowerSeries.X ^ 7 := by
+  have hd3 : ((X - 1) * (3 * X - 1) * (1 + X) *
+        (X ^ 2 - X + 1) * (1 + X + X ^ 2) : PowerSeries ℤ) =
+      1 - C 3 * X - X ^ 6 + C 3 * X ^ 7 := by
     simp only [map_ofNat]; ring
-  have hr2 : (1 - 2 * PowerSeries.X ^ 2 - 2 * PowerSeries.X ^ 3 - PowerSeries.X ^ 4 -
-        PowerSeries.X ^ 5 - 2 * PowerSeries.X ^ 6 : PowerSeries ℤ) =
-      1 - PowerSeries.C 2 * PowerSeries.X ^ 2 - PowerSeries.C 2 * PowerSeries.X ^ 3 -
-        PowerSeries.X ^ 4 - PowerSeries.X ^ 5 - PowerSeries.C 2 * PowerSeries.X ^ 6 := by
+  have hr2 : (1 - 2 * X ^ 2 - 2 * X ^ 3 - X ^ 4 -
+        X ^ 5 - 2 * X ^ 6 : PowerSeries ℤ) =
+      1 - C 2 * X ^ 2 - C 2 * X ^ 3 -
+        X ^ 4 - X ^ 5 - C 2 * X ^ 6 := by
     simp only [map_ofNat]
-  have hr3 : (1 - PowerSeries.X - 4 * PowerSeries.X ^ 2 - 2 * PowerSeries.X ^ 3 -
-        2 * PowerSeries.X ^ 4 - 2 * PowerSeries.X ^ 5 - 3 * PowerSeries.X ^ 6 : PowerSeries ℤ) =
-      1 - PowerSeries.X - PowerSeries.C 4 * PowerSeries.X ^ 2 - PowerSeries.C 2 * PowerSeries.X ^ 3 -
-        PowerSeries.C 2 * PowerSeries.X ^ 4 - PowerSeries.C 2 * PowerSeries.X ^ 5 -
-        PowerSeries.C 3 * PowerSeries.X ^ 6 := by
+  have hr3 : (1 - X - 4 * X ^ 2 - 2 * X ^ 3 -
+        2 * X ^ 4 - 2 * X ^ 5 - 3 * X ^ 6 : PowerSeries ℤ) =
+      1 - X - C 4 * X ^ 2 - C 2 * X ^ 3 -
+        C 2 * X ^ 4 - C 2 * X ^ 5 -
+        C 3 * X ^ 6 := by
     simp only [map_ofNat]
   constructor
   · rw [hd2, hr2]
     ext n
     rw [coeff_mul_denom]
+    simp only [map_sub, coeff_one, coeff_X, coeff_X_pow, coeff_C_mul_X_pow]
     -- Small values of a052275 (2^n) for n = 0..6
     have ha0 : a052275 1 = 1 := a052275_one 2
     have ha1 : a052275 2 = 2 := by
@@ -466,13 +464,13 @@ private lemma prove_main :
       have h := a052275_base 2 6 Nat.prime_two (by decide) (by decide)
       rw [unitPow6_two_pow_ge3 6 (by decide)] at h; norm_num at h; exact h
     match n with
-    | 0 => simp only [map_sub, PowerSeries.coeff_one, PowerSeries.coeff_X_pow, coeff_C_mul_X_pow]; norm_num [ha0]
-    | 1 => simp only [map_sub, PowerSeries.coeff_one, PowerSeries.coeff_X_pow, coeff_C_mul_X_pow]; norm_num [ha0, ha1]
-    | 2 => simp only [map_sub, PowerSeries.coeff_one, PowerSeries.coeff_X_pow, coeff_C_mul_X_pow]; norm_num [ha1, ha2]
-    | 3 => simp only [map_sub, PowerSeries.coeff_one, PowerSeries.coeff_X_pow, coeff_C_mul_X_pow]; norm_num [ha2, ha3]
-    | 4 => simp only [map_sub, PowerSeries.coeff_one, PowerSeries.coeff_X_pow, coeff_C_mul_X_pow]; norm_num [ha3, ha4]
-    | 5 => simp only [map_sub, PowerSeries.coeff_one, PowerSeries.coeff_X_pow, coeff_C_mul_X_pow]; norm_num [ha4, ha5]
-    | 6 => simp only [map_sub, PowerSeries.coeff_one, PowerSeries.coeff_X_pow, coeff_C_mul_X_pow]; norm_num [ha0, ha5, ha6]
+    | 0 => norm_num [ha0]
+    | 1 => norm_num [ha0, ha1]
+    | 2 => norm_num [ha1, ha2]
+    | 3 => norm_num [ha2, ha3]
+    | 4 => norm_num [ha3, ha4]
+    | 5 => norm_num [ha4, ha5]
+    | 6 => norm_num [ha0, ha5, ha6]
     | k + 7 =>
       have hstep1 : a052275 (2 ^ (k + 7)) = 2 ^ (k + 4) + a052275 (2 ^ (k + 1)) := by
         have := a052275_step 2 (k + 1) Nat.prime_two
@@ -482,21 +480,19 @@ private lemma prove_main :
         have := a052275_step 2 k Nat.prime_two
         rw [unitPow6_two_pow_ge3 (k + 6) (by omega)] at this
         simpa [show k + 6 - 3 = k + 3 by omega] using this
-      have hRHS : PowerSeries.coeff (k + 7)
-          ((1 - PowerSeries.C 2 * PowerSeries.X ^ 2 - PowerSeries.C 2 * PowerSeries.X ^ 3 -
-            PowerSeries.X ^ 4 - PowerSeries.X ^ 5 - PowerSeries.C 2 * PowerSeries.X ^ 6 : PowerSeries ℤ)) = 0 := by
-        simp only [map_sub, PowerSeries.coeff_one, PowerSeries.coeff_X_pow, coeff_C_mul_X_pow,
-          show k + 7 ≠ 0 by omega, show k + 7 ≠ 2 by omega, show k + 7 ≠ 3 by omega,
-          show k + 7 ≠ 4 by omega, show k + 7 ≠ 5 by omega, show k + 7 ≠ 6 by omega, ↓reduceIte, sub_self]
-      rw [hRHS, if_pos (by omega), if_pos (by omega), if_pos (by omega),
-          show k + 7 - 1 = k + 6 by omega, show k + 7 - 6 = k + 1 by omega,
-          show k + 7 - 7 = k by omega, hstep1, hstep0]
+      simp only [show k + 7 ≠ 0 by omega, show k + 7 ≠ 1 by omega, show k + 7 ≠ 2 by omega,
+        show k + 7 ≠ 3 by omega, show k + 7 ≠ 4 by omega, show k + 7 ≠ 5 by omega,
+        show k + 7 ≠ 6 by omega, if_pos (show 1 ≤ k + 7 by omega),
+        if_pos (show 6 ≤ k + 7 by omega), if_pos (show 7 ≤ k + 7 by omega), ↓reduceIte,
+        show k + 7 - 1 = k + 6 by omega, show k + 7 - 6 = k + 1 by omega,
+        show k + 7 - 7 = k by omega, hstep1, hstep0]
       push_cast
       rw [show (2 : ℤ) ^ (k + 4) = 2 * (2 : ℤ) ^ (k + 3) by rw [← pow_succ']]
       ring
   · rw [hd3, hr3]
     ext n
     rw [coeff_mul_denom]
+    simp only [map_sub, coeff_one, coeff_X, coeff_X_pow, coeff_C_mul_X_pow]
     have ha0 : a052275 1 = 1 := a052275_one 3
     have ha1 : a052275 3 = 2 := by
       have h := a052275_base 3 1 (by decide) (by decide) (by decide)
@@ -517,13 +513,13 @@ private lemma prove_main :
       have h := a052275_base 3 6 (by decide) (by decide) (by decide)
       rw [unitPow6_three_pow_ge2 6 (by decide)] at h; norm_num at h; exact h
     match n with
-    | 0 => simp only [map_sub, PowerSeries.coeff_one, PowerSeries.coeff_X, coeff_C_mul_X_pow]; norm_num [ha0]
-    | 1 => simp only [map_sub, PowerSeries.coeff_one, PowerSeries.coeff_X, coeff_C_mul_X_pow]; norm_num [ha0, ha1]
-    | 2 => simp only [map_sub, PowerSeries.coeff_one, PowerSeries.coeff_X, coeff_C_mul_X_pow]; norm_num [ha1, ha2]
-    | 3 => simp only [map_sub, PowerSeries.coeff_one, PowerSeries.coeff_X, coeff_C_mul_X_pow]; norm_num [ha2, ha3]
-    | 4 => simp only [map_sub, PowerSeries.coeff_one, PowerSeries.coeff_X, coeff_C_mul_X_pow]; norm_num [ha3, ha4]
-    | 5 => simp only [map_sub, PowerSeries.coeff_one, PowerSeries.coeff_X, coeff_C_mul_X_pow]; norm_num [ha4, ha5]
-    | 6 => simp only [map_sub, PowerSeries.coeff_one, PowerSeries.coeff_X, coeff_C_mul_X_pow]; norm_num [ha0, ha5, ha6]
+    | 0 => norm_num [ha0]
+    | 1 => norm_num [ha0, ha1]
+    | 2 => norm_num [ha1, ha2]
+    | 3 => norm_num [ha2, ha3]
+    | 4 => norm_num [ha3, ha4]
+    | 5 => norm_num [ha4, ha5]
+    | 6 => norm_num [ha0, ha5, ha6]
     | k + 7 =>
       have hstep1 : a052275 (3 ^ (k + 7)) = 3 ^ (k + 5) + a052275 (3 ^ (k + 1)) := by
         have := a052275_step 3 (k + 1) (by decide)
@@ -533,17 +529,12 @@ private lemma prove_main :
         have := a052275_step 3 k (by decide)
         rw [unitPow6_three_pow_ge2 (k + 6) (by omega)] at this
         simpa [show k + 6 - 2 = k + 4 by omega] using this
-      have hRHS : PowerSeries.coeff (k + 7)
-          ((1 - PowerSeries.X - PowerSeries.C 4 * PowerSeries.X ^ 2 - PowerSeries.C 2 * PowerSeries.X ^ 3 -
-            PowerSeries.C 2 * PowerSeries.X ^ 4 - PowerSeries.C 2 * PowerSeries.X ^ 5 -
-            PowerSeries.C 3 * PowerSeries.X ^ 6 : PowerSeries ℤ)) = 0 := by
-        simp only [map_sub, PowerSeries.coeff_one, PowerSeries.coeff_X, coeff_C_mul_X_pow,
-          show k + 7 ≠ 0 by omega, show k + 7 ≠ 1 by omega, show k + 7 ≠ 2 by omega,
-          show k + 7 ≠ 3 by omega, show k + 7 ≠ 4 by omega, show k + 7 ≠ 5 by omega,
-          show k + 7 ≠ 6 by omega, ↓reduceIte, sub_self]
-      rw [hRHS, if_pos (by omega), if_pos (by omega), if_pos (by omega),
-          show k + 7 - 1 = k + 6 by omega, show k + 7 - 6 = k + 1 by omega,
-          show k + 7 - 7 = k by omega, hstep1, hstep0]
+      simp only [show k + 7 ≠ 0 by omega, show k + 7 ≠ 1 by omega, show k + 7 ≠ 2 by omega,
+        show k + 7 ≠ 3 by omega, show k + 7 ≠ 4 by omega, show k + 7 ≠ 5 by omega,
+        show k + 7 ≠ 6 by omega, if_pos (show 1 ≤ k + 7 by omega),
+        if_pos (show 6 ≤ k + 7 by omega), if_pos (show 7 ≤ k + 7 by omega), ↓reduceIte,
+        show k + 7 - 1 = k + 6 by omega, show k + 7 - 6 = k + 1 by omega,
+        show k + 7 - 7 = k by omega, hstep1, hstep0]
       push_cast
       rw [show (3 : ℤ) ^ (k + 5) = 3 * (3 : ℤ) ^ (k + 4) by rw [← pow_succ']]
       ring

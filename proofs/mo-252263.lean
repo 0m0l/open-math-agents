@@ -1,88 +1,88 @@
 import OMAStatements.S_mo_252263
 import Mathlib
 
-namespace OMA.P_mo_252263
+namespace OMA.Aux252263
 
 open scoped TensorProduct
+
 universe u v w
 
-/-- A module over a finite-dimensional simple algebra with the same dimension as the algebra is
-free of rank one. -/
-lemma exists_equiv {k : Type u} {A : Type v} [Field k] [Ring A] [Algebra k A]
-    [FiniteDimensional k A] [IsSimpleRing A] (V : Type w) [AddCommGroup V] [Module A V]
-    [Module k V] [IsScalarTower k A V] [FiniteDimensional k V]
-    (h : Module.finrank k V = Module.finrank k A) : Nonempty (V ≃ₗ[A] A) := by
-  haveI : IsArtinianRing A := IsArtinianRing.of_finite k A
-  haveI : Module.Finite A V := Module.Finite.of_restrictScalars_finite k A V
-  have hiso := IsSimpleRing.isIsotypic A (A × V)
-  obtain ⟨T, hT⟩ := IsAtomic.exists_atom (Submodule A (A × V))
-  haveI := isSimpleModule_iff_isAtom.2 hT
-  have hT' : IsIsotypicOfType A (A × V) T := hiso T
-  have hA := hT'.of_injective (LinearMap.inl A A V) LinearMap.inl_injective
-  have hV := hT'.of_injective (LinearMap.inr A A V) LinearMap.inr_injective
-  obtain ⟨a, ⟨eA⟩⟩ := hA.linearEquiv_fun
-  obtain ⟨b, ⟨eV⟩⟩ := hV.linearEquiv_fun
-  haveI : Module.Finite k T :=
-    Module.Finite.of_injective (T.subtype.restrictScalars k) T.subtype_injective
-  haveI : Nontrivial T := IsSimpleModule.nontrivial A T
-  have hpos : 0 < Module.finrank k T := Module.finrank_pos
-  have h1 : Module.finrank k A = a * Module.finrank k T := by
-    rw [(eA.restrictScalars k).finrank_eq, Module.finrank_pi_fintype]; simp
-  have h2 : Module.finrank k V = b * Module.finrank k T := by
-    rw [(eV.restrictScalars k).finrank_eq, Module.finrank_pi_fintype]; simp
-  have hab : a = b := by
-    rw [h1, h2] at h
-    exact (Nat.eq_of_mul_eq_mul_right hpos h).symm
-  subst hab
-  exact ⟨eV.trans eA.symm⟩
-
-lemma key {k : Type u} {A : Type v} {K : Type w} [Field k] [Ring A] [Algebra k A]
-    [FiniteDimensional k A] [IsSimpleRing A] [Field K] [Algebra k K]
-    (V : Type w) [AddCommGroup V] [Module A V]
-    [Module k V] [IsScalarTower k A V] [Module K V] [IsScalarTower k K V] [SMulCommClass A K V]
-    [FiniteDimensional k V]
-    (h : Module.finrank k V = Module.finrank k A) : Nonempty (K →ₐ[k] A) := by
-  obtain ⟨e⟩ := exists_equiv (k := k) (A := A) V h
-  set w : V := e.symm 1 with hw
-  have hmul : ∀ (c : K) (x : A), e (c • e.symm x) = x * e (c • w) := by
-    intro c x
-    have : e.symm x = x • w := by
-      rw [hw, ← map_smul, smul_eq_mul, mul_one]
-    rw [this, (smul_comm x c w).symm, map_smul, smul_eq_mul]
-  have hg : ∀ c d : K, e ((c * d) • w) = e (d • w) * e (c • w) := by
-    intro c d
-    rw [← hmul c (e (d • w)), e.symm_apply_apply, mul_smul]
-  refine ⟨{ toFun := fun c => e (c • w)
-            map_one' := by simp [hw]
-            map_mul' := fun c d => by rw [mul_comm c d]; exact hg d c
-            map_zero' := by simp
-            map_add' := fun c d => by simp [add_smul]
-            commutes' := fun r => ?_ }⟩
-  show e (algebraMap k K r • w) = algebraMap k A r
-  rw [algebraMap_smul, Algebra.algebraMap_eq_smul_one, ← e.apply_symm_apply 1, ← hw,
-    ← algebraMap_smul A r w, map_smul, algebraMap_smul]
-
-end OMA.P_mo_252263
-
-theorem OMA.solution : type_of% @OMA.S_mo_252263.main := by
-  intro k A K _ _ _ _ _ _ _ _ _ _ _ n hA hK hsplit
-  refine ⟨K, inferInstance, inferInstance, inferInstance, hK, inferInstance, inferInstance, ?_,
-    hsplit⟩
-  obtain ⟨φ⟩ := hsplit
+theorem embed {k : Type u} {A : Type v} {K : Type w} [Field k] [Ring A]
+    [Algebra k A] [FiniteDimensional k A] [IsSimpleRing A]
+    [Field K] [Algebra k K] [FiniteDimensional k K] (n : ℕ)
+    (hA : Module.finrank k A = n ^ 2) (hK : Module.finrank k K = n)
+    (φ : (K ⊗[k] A) ≃ₐ[K] Matrix (Fin n) (Fin n) K) : Nonempty (K →ₐ[k] A) := by
+  classical
+  let ψ : A →ₐ[k] Matrix (Fin n) (Fin n) K :=
+    (φ.toAlgHom.restrictScalars k).comp Algebra.TensorProduct.includeRight
   let ρ : A →+* Module.End K (Fin n → K) :=
-    ((Matrix.toLinAlgEquiv' : Matrix (Fin n) (Fin n) K ≃ₐ[K] _) : _ →+* _).comp
-      ((φ : TensorProduct k K A →+* Matrix (Fin n) (Fin n) K).comp
-        ((Algebra.TensorProduct.includeRight : A →ₐ[k] TensorProduct k K A) : A →+* TensorProduct k K A))
+    (Matrix.toLinAlgEquiv' : Matrix (Fin n) (Fin n) K ≃ₐ[K] _).toRingEquiv.toRingHom.comp
+      ψ.toRingHom
   letI : Module A (Fin n → K) := Module.compHom (Fin n → K) ρ
-  have hsm : ∀ (a : A) (x : Fin n → K), a • x = ρ a x := fun _ _ => rfl
-  haveI : SMulCommClass A K (Fin n → K) := ⟨fun a c x => by
-    rw [hsm, hsm, map_smul]⟩
-  haveI : IsScalarTower k A (Fin n → K) := ⟨fun r a x => by
-    rw [hsm, hsm]
-    have : ρ (r • a) = algebraMap k K r • ρ a := by
-      simp only [ρ, RingHom.comp_apply, RingHom.coe_coe, Algebra.TensorProduct.includeRight_apply]
-      rw [TensorProduct.tmul_smul, ← algebraMap_smul K r (TensorProduct.tmul k (1 : K) a), map_smul, map_smul]
-    rw [this, LinearMap.smul_apply, algebraMap_smul]⟩
-  have hfin : Module.finrank k (Fin n → K) = Module.finrank k A := by
-    rw [Module.finrank_pi_fintype, hA]; simp [hK, sq]
-  exact OMA.P_mo_252263.key (k := k) (A := A) (K := K) (Fin n → K) hfin
+  have hact : ∀ (a : A) (x : Fin n → K), a • x = (ψ a).mulVec x := fun a x => rfl
+  haveI : IsScalarTower k A (Fin n → K) := by
+    refine ⟨fun c a x => ?_⟩
+    rw [hact, hact, map_smul]
+    ext i
+    simp [Matrix.mulVec, dotProduct, Algebra.smul_def, mul_assoc]
+    rw [Finset.mul_sum]
+  haveI : SMulCommClass K A (Fin n → K) := by
+    refine ⟨fun c a x => ?_⟩
+    rw [hact, hact, Matrix.mulVec_smul]
+  haveI : IsArtinianRing A := IsArtinianRing.of_finite k A
+  haveI : Module.Finite A (Fin n → K) := Module.Finite.of_restrictScalars_finite k A _
+  have hiso : IsIsotypic A ((Fin n → K) × A) := IsSimpleRing.isIsotypic A _
+  obtain ⟨S, hS⟩ := IsAtomic.exists_atom (Submodule A ((Fin n → K) × A))
+  rw [← isSimpleModule_iff_isAtom] at hS
+  have hV := (hiso S).of_injective (LinearMap.inl A (Fin n → K) A) LinearMap.inl_injective
+  have hAA := (hiso S).of_injective (LinearMap.inr A (Fin n → K) A) LinearMap.inr_injective
+  obtain ⟨a, ⟨eV⟩⟩ := hV.linearEquiv_fun
+  obtain ⟨b, ⟨eA⟩⟩ := hAA.linearEquiv_fun
+  haveI : Module.Finite k S :=
+    Module.Finite.of_injective ((S.subtype).restrictScalars k) Subtype.val_injective
+  have dV := (eV.restrictScalars k).finrank_eq
+  have dA := (eA.restrictScalars k).finrank_eq
+  rw [Module.finrank_pi_fintype, Module.finrank_pi_fintype] at dV
+  rw [Module.finrank_pi_fintype, hA] at dA
+  simp only [Finset.sum_const, Finset.card_univ, Fintype.card_fin, smul_eq_mul, hK] at dV dA
+  haveI : Nontrivial S := IsSimpleModule.nontrivial A S
+  have hS0 : 0 < Module.finrank k S := Module.finrank_pos
+  have hab : a = b := by
+    have : a * Module.finrank k S = b * Module.finrank k S := by rw [← dV, ← dA]; ring
+    exact Nat.eq_of_mul_eq_mul_right hS0 this
+  subst hab
+  let T : A ≃ₗ[A] (Fin n → K) := eA.trans eV.symm
+  let r : K → A := fun c => T.symm (c • T 1)
+  have hL : ∀ (c : K) (x : A), T.symm (c • T x) = x * r c := by
+    intro c x
+    have h1 : T x = x • T 1 := by rw [← T.map_smul, smul_eq_mul, mul_one]
+    rw [h1, smul_comm c x (T 1), T.symm.map_smul]
+    rfl
+  refine ⟨AlgHom.mk { toFun := r, map_one' := ?_, map_mul' := ?_, map_zero' := ?_, map_add' := ?_ } ?_⟩
+  · show T.symm ((1 : K) • T 1) = 1
+    rw [one_smul, LinearEquiv.symm_apply_apply]
+  · intro c c'
+    show T.symm ((c * c') • T 1) = r c * r c'
+    rw [mul_comm c c', mul_smul]
+    have h2 : c • T 1 = T (T.symm (c • T 1)) := (LinearEquiv.apply_symm_apply _ _).symm
+    rw [h2, hL]
+  · show T.symm ((0 : K) • T 1) = 0
+    rw [zero_smul, map_zero]
+  · intro c c'
+    show T.symm ((c + c') • T 1) = r c + r c'
+    rw [add_smul, map_add]
+  · intro t
+    show T.symm ((algebraMap k K t) • T 1) = algebraMap k A t
+    rw [algebraMap_smul, ← algebraMap_smul A t (T 1), ← T.map_smul, LinearEquiv.symm_apply_apply,
+      smul_eq_mul, mul_one]
+
+end OMA.Aux252263
+
+universe u v w
+
+theorem OMA.Wfix.aux252263 : type_of% @OMA.S_mo_252263.main.{u, v, w} := by
+  intro k A K _ _ _ _ _ _ _ _ _ _ _ n hA hK hsplit
+  exact ⟨K, inferInstance, inferInstance, inferInstance, hK, inferInstance, inferInstance,
+    OMA.Aux252263.embed n hA hK hsplit.some, hsplit⟩
+
+theorem OMA.solution : type_of% @OMA.S_mo_252263.main := @OMA.Wfix.aux252263

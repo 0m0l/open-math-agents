@@ -1,8 +1,5 @@
 import OMAStatements.S_mo_370588
-import Mathlib
-
-
-open OMA.S_mo_370588 in
+open OMA.S_mo_370588
 theorem vb370 (s : Bool) (q : Term) :
     braided s (value q) = value (if s then braid₂ q else braid₁ q) := by
   obtain ⟨c, t⟩ := q
@@ -10,7 +7,6 @@ theorem vb370 (s : Bool) (q : Term) :
   rw [map_smul, Module.Basis.constr_basis]
   cases s <;> simp [braid₁, braid₂, smul_smul, mul_comm]
 
-open OMA.S_mo_370588 in
 theorem bw370 (w : List Bool) (q : Term) : braidWord w (value q) = value (word w q) := by
   induction w with
   | nil => simp [braidWord, word]
@@ -18,7 +14,6 @@ theorem bw370 (w : List Bool) (q : Term) : braidWord w (value q) = value (word w
     simp only [braidWord, LinearMap.comp_apply, ih, vb370]
     simp [word, List.foldr]
 
-open OMA.S_mo_370588 in
 theorem OMA.solution : type_of% @OMA.S_mo_370588.main := by
   refine ⟨by decide +kernel, ?_, by decide +kernel⟩
   have hw : lifts.map (fun w => word w (1, witness)) =

@@ -1,112 +1,92 @@
 import OMAReductions.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1_H1_R1_H2_R1_H1_R1_H3_R1_H1_R1_H2_R1_H2_R2
-import Mathlib
 
--- Step Erdos1052.erdos_1052.R1.H2.R1.H1.R1.H1.R1.H2.R1.H1.R1.H3.R1.H1.R1.H2.R1.H2.R2.H2: hypothesis H2 of reduction Erdos1052.erdos_1052.R1.H2.R1.H1.R1.H1.R1.H2.R1.H1.R1.H3.R1.H1.R1.H2.R1.H2.R2
--- Credit: @ReSparkOS
--- The class is empty, so A = 0 works: a is an odd multiple of 584, so 2^584 + 1 divides 2^a + 1.
--- Forced simple primes of n: 32871186029052837857 (prime factor of 2^584 + 1); 126923 <- 32871186029052837857 (prime factor of 2^584 + 1).
--- Contradiction: 7 divides both 32871186029052837857 + 1 and 126923 + 1, while every odd prime other than 3 occurs
--- exactly once on the left of the balance equation.
+open OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1
+  (prod_eq_two_mul two_dvd_of_isUnitaryPerfect one_add_pow_dvd_of_odd_mul zmod_ne_one)
 
-open OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1 (kernel_balance_one facts prime_dvd_prime_pow zmod_ne_one)
-open OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1_H1_R1 (two_pow_add_one_dvd_of_odd_mul)
+namespace OMA.Erdos1052Class73
 
-namespace OMA.Helpers
+private theorem lucas_certificate {p : ℕ} {a : ZMod p} {factors : List ℕ}
+    (hprod : p - 1 = factors.prod) (horder : a ^ (p - 1) = 1)
+    (hcheck : ∀ q ∈ factors, q.Prime ∧ a ^ ((p - 1) / q) ≠ 1) : p.Prime := by
+  apply lucas_primality p a horder
+  intro q hq hdiv
+  rw [hprod] at hdiv
+  obtain ⟨r, hr, hdvd⟩ := (Prime.dvd_prod_iff hq.prime).mp hdiv
+  obtain ⟨hprime, hroot⟩ := hcheck r hr
+  rwa [(Nat.prime_dvd_prime_iff_eq hq hprime).mp hdvd]
 
-theorem prime_32871186029052837857 : Nat.Prime 32871186029052837857 := by
-  refine lucas_primality 32871186029052837857 (3 : ZMod 32871186029052837857) ?_ (fun q hq hd => ?_)
-  · rw [show 32871186029052837857 - 1 = 32871186029052837856 from by norm_num]
+private theorem seed_prime : Nat.Prime 32871186029052837857 := by
+  refine lucas_certificate (a := (3 : ZMod 32871186029052837857))
+    (factors := [2, 2, 2, 2, 2, 13, 73, 163, 209333, 31722973]) (by norm_num) ?_ ?_
+  · change (3 : ZMod 32871186029052837857) ^ 32871186029052837856 = 1
     reduce_mod_char
-  · have e : 32871186029052837857 - 1 = [2 ^ 5, 13 ^ 1, 73 ^ 1, 163 ^ 1, 209333 ^ 1, 31722973 ^ 1].prod := by norm_num
-    rw [e] at hd
-    obtain ⟨x, hx, hqx⟩ := (Prime.dvd_prod_iff hq.prime).mp hd
-    simp only [List.mem_cons, List.mem_nil_iff, or_false] at hx
-    rcases hx with rfl | rfl | rfl | rfl | rfl | rfl
-    · have h1 := (Nat.prime_dvd_prime_iff_eq hq (by norm_num)).mp (hq.dvd_of_dvd_pow hqx)
-      subst h1
-      rw [show (32871186029052837857 - 1) / 2 = 16435593014526418928 from by norm_num]
-      have h2 : (3 : ZMod 32871186029052837857) ^ 16435593014526418928 = ((32871186029052837856 : ℕ) : ZMod 32871186029052837857) := by
-        push_cast
-        reduce_mod_char
-      rw [h2]
-      exact zmod_ne_one (by norm_num)
-    · have h1 := (Nat.prime_dvd_prime_iff_eq hq (by norm_num)).mp (hq.dvd_of_dvd_pow hqx)
-      subst h1
-      rw [show (32871186029052837857 - 1) / 13 = 2528552771465602912 from by norm_num]
-      have h2 : (3 : ZMod 32871186029052837857) ^ 2528552771465602912 = ((10844240172637385508 : ℕ) : ZMod 32871186029052837857) := by
-        push_cast
-        reduce_mod_char
-      rw [h2]
-      exact zmod_ne_one (by norm_num)
-    · have h1 := (Nat.prime_dvd_prime_iff_eq hq (by norm_num)).mp (hq.dvd_of_dvd_pow hqx)
-      subst h1
-      rw [show (32871186029052837857 - 1) / 73 = 450290219576066272 from by norm_num]
-      have h2 : (3 : ZMod 32871186029052837857) ^ 450290219576066272 = ((24124097947292484988 : ℕ) : ZMod 32871186029052837857) := by
-        push_cast
-        reduce_mod_char
-      rw [h2]
-      exact zmod_ne_one (by norm_num)
-    · have h1 := (Nat.prime_dvd_prime_iff_eq hq (by norm_num)).mp (hq.dvd_of_dvd_pow hqx)
-      subst h1
-      rw [show (32871186029052837857 - 1) / 163 = 201663717969649312 from by norm_num]
-      have h2 : (3 : ZMod 32871186029052837857) ^ 201663717969649312 = ((1767697993014478811 : ℕ) : ZMod 32871186029052837857) := by
-        push_cast
-        reduce_mod_char
-      rw [h2]
-      exact zmod_ne_one (by norm_num)
-    · have h1 := (Nat.prime_dvd_prime_iff_eq hq (by norm_num)).mp (hq.dvd_of_dvd_pow hqx)
-      subst h1
-      rw [show (32871186029052837857 - 1) / 209333 = 157028208782432 from by norm_num]
-      have h2 : (3 : ZMod 32871186029052837857) ^ 157028208782432 = ((28348540624187498680 : ℕ) : ZMod 32871186029052837857) := by
-        push_cast
-        reduce_mod_char
-      rw [h2]
-      exact zmod_ne_one (by norm_num)
-    · have h1 := (Nat.prime_dvd_prime_iff_eq hq (by norm_num)).mp (hq.dvd_of_dvd_pow hqx)
-      subst h1
-      rw [show (32871186029052837857 - 1) / 31722973 = 1036195000672 from by norm_num]
-      have h2 : (3 : ZMod 32871186029052837857) ^ 1036195000672 = ((25445273139286390166 : ℕ) : ZMod 32871186029052837857) := by
-        push_cast
-        reduce_mod_char
-      rw [h2]
-      exact zmod_ne_one (by norm_num)
+  · intro r hr
+    simp at hr
+    rcases hr with rfl | rfl | rfl | rfl | rfl | rfl <;> constructor
+    all_goals first | (simp only [Nat.reduceSub, Nat.reduceDiv]; reduce_mod_char; decide) |
+      norm_num
 
-/-- `a` is not an odd multiple of `584` when a power of `3` is the only repeated odd prime power. -/
-theorem k_d584 {m e : ℕ} {P : Finset ℕ} (hP : ∀ p ∈ P, p.Prime ∧ p ≠ 2)
-    (E : (2 ^ m + 1) * (1 + 3 ^ e) * ∏ p ∈ P, (p + 1) = 2 ^ (m + 1) * 3 ^ e * ∏ p ∈ P, p)
-    (hd : 2 ^ 584 + 1 ∣ 2 ^ m + 1) : False := by
-  have hK : ∀ c : ℕ, c.Prime → c ∣ 3 ^ e → c ∈ ({3} : Finset ℕ) :=
-    prime_dvd_prime_pow (by norm_num)
-  have hnz : ∀ {c : ℕ}, c ≠ 3 → c ∉ ({3} : Finset ℕ) := fun h h' => h (Finset.mem_singleton.mp h')
-  obtain ⟨S1, S2, S3, S4, S5, S6, S7, S8⟩ := facts hP hK E
-  rw [show (2 : ℕ) ^ 584 = (2 ^ 200) ^ 2 * 2 ^ 184 by rw [← pow_mul, ← pow_add]] at hd
-  have R : ∀ x : ℕ, x ∣ (2 ^ 200) ^ 2 * 2 ^ 184 + 1 → x ∣ 2 ^ m + 1 := fun x hx => hx.trans hd
-  have g32871186029052837857 : 32871186029052837857 ∈ P :=
-    S2 32871186029052837857 prime_32871186029052837857 (by norm_num) (hnz (by norm_num)) (R 32871186029052837857 (by norm_num))
-  have g126923 : 126923 ∈ P :=
-    S1 126923 (by norm_num) (by norm_num) (hnz (by norm_num)) 32871186029052837857 g32871186029052837857 (by norm_num)
-  exact absurd (S3 7 (by norm_num) (by norm_num) (hnz (by norm_num)) 32871186029052837857 g32871186029052837857 126923 g126923 (by norm_num)
-    (by norm_num)) (by norm_num)
+private theorem successor_prime : Nat.Prime 126923 := by norm_num
 
-end OMA.Helpers
+private theorem dvd_of_component {n p d : ℕ} (hn : Erdos1052.IsUnitaryPerfect n)
+    (hp : p ∈ n.primeFactors) (hc : Nat.Coprime d 2)
+    (hd : d ∣ 1 + p ^ n.factorization p) : d ∣ n := by
+  have h := prod_eq_two_mul hn
+  have hprod := Finset.dvd_prod_of_mem (f := fun r => 1 + r ^ n.factorization r) hp
+  rw [h] at hprod
+  exact hc.dvd_of_dvd_mul_left (hd.trans hprod)
 
+private theorem exponent_one {n p : ℕ} (hn : n ≠ 0)
+    (hsimple : ∀ r : ℕ, r.Prime ∧ r ≠ 2 ∧ r ^ 2 ∣ n ↔ r = 3)
+    (hp : p.Prime) (hp2 : p ≠ 2) (hp3 : p ≠ 3) (hd : p ∣ n) :
+    n.factorization p = 1 := by
+  have hpos := hp.factorization_pos_of_dvd hn hd
+  have hlt : n.factorization p < 2 := by
+    by_contra! hle
+    have hsq := (hp.pow_dvd_iff_le_factorization hn).mpr hle
+    exact hp3 ((hsimple p).mp ⟨hp, hp2, hsq⟩)
+  omega
+
+end OMA.Erdos1052Class73
+
+open OMA.Erdos1052Class73 in
 theorem OMA.solution :
     OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1_H1_R1_H2_R1_H1_R1_H3_R1_H1_R1_H2_R1_H2_R2.H2 := by
-  refine ⟨0, fun n h hiff hcls => ?_⟩
+  refine ⟨0, fun n hn hsimple hmod => ?_⟩
   exfalso
-  have hn0 : n ≠ 0 := h.2.ne'
-  have hsimple : ∀ r ∈ n.primeFactors, r ≠ 2 → r ≠ 3 → n.factorization r = 1 := by
-    intro r hr hr2 hr3
-    have hrp := Nat.prime_of_mem_primeFactors hr
-    have hpos := hrp.factorization_pos_of_dvd hn0 (Nat.dvd_of_mem_primeFactors hr)
-    have : ¬ 2 ≤ n.factorization r := fun he' =>
-      hr3 ((hiff r).mp ⟨hrp, hr2, (hrp.pow_dvd_iff_le_factorization hn0).mpr he'⟩)
-    omega
-  have h3n : 3 ∣ n := (dvd_pow_self 3 (by norm_num : 2 ≠ 0)).trans ((hiff 3).mpr rfl).2.2
-  have h3pf : 3 ∈ n.primeFactors := Nat.mem_primeFactors.mpr ⟨Nat.prime_three, h3n, hn0⟩
-  have ha : n.factorization 2 = padicValNat 2 n := Nat.factorization_def n Nat.prime_two
-  obtain ⟨hP, E⟩ := kernel_balance_one h h3pf (by norm_num) hsimple
-  have hD : n.factorization 2 % (2 * 584) = 584 := by
-    rw [ha]
-    exact hcls
-  exact OMA.Helpers.k_d584 hP E (two_pow_add_one_dvd_of_odd_mul (d := 584) hD)
+  have htwo : 2 ∈ n.primeFactors :=
+    Nat.mem_primeFactors.mpr ⟨Nat.prime_two, two_dvd_of_isUnitaryPerfect hn, hn.2.ne'⟩
+  have hseed : 32871186029052837857 ∣ 1 + (2 : ℕ) ^ 584 := by
+    apply (ZMod.natCast_eq_zero_iff (1 + (2 : ℕ) ^ 584) 32871186029052837857).mp
+    push_cast
+    reduce_mod_char
+  have hclass : n.factorization 2 % (2 * 584) = 584 := by
+    simpa only [Nat.factorization_def n Nat.prime_two] using hmod
+  have hseed_dvd : 32871186029052837857 ∣ n := by
+    apply dvd_of_component hn htwo (by decide)
+    exact hseed.trans (one_add_pow_dvd_of_odd_mul hclass)
+  have hseed_mem : 32871186029052837857 ∈ n.primeFactors :=
+    Nat.mem_primeFactors.mpr ⟨seed_prime, hseed_dvd, hn.2.ne'⟩
+  have hseed_simple :=
+    exponent_one hn.2.ne' hsimple seed_prime (by decide) (by decide) hseed_dvd
+  have hsuccessor_dvd : 126923 ∣ n := by
+    apply dvd_of_component hn hseed_mem (by decide)
+    rw [hseed_simple, pow_one]
+    norm_num
+  have hsuccessor_mem : 126923 ∈ n.primeFactors :=
+    Nat.mem_primeFactors.mpr ⟨successor_prime, hsuccessor_dvd, hn.2.ne'⟩
+  have hsuccessor_simple :=
+    exponent_one hn.2.ne' hsimple successor_prime (by decide) (by decide) hsuccessor_dvd
+  have hsubset : ({32871186029052837857, 126923} : Finset ℕ) ⊆ n.primeFactors := by
+    intro p hp
+    simp only [Finset.mem_insert, Finset.mem_singleton] at hp
+    rcases hp with rfl | rfl <;> assumption
+  have hprod := Finset.prod_dvd_prod_of_subset _ _ (fun p => 1 + p ^ n.factorization p) hsubset
+  rw [prod_eq_two_mul hn] at hprod
+  have hpair : (7 : ℕ) ^ 2 ∣ (32871186029052837857 + 1) * (126923 + 1) := by norm_num
+  have hpair_dvd : (32871186029052837857 + 1) * (126923 + 1) ∣ 2 * n := by
+    simpa [Finset.prod_insert, hseed_simple, hsuccessor_simple, Nat.add_comm] using hprod
+  have hseven : (7 : ℕ) ^ 2 ∣ n :=
+    (by decide : Nat.Coprime (7 ^ 2) 2).dvd_of_dvd_mul_left (hpair.trans hpair_dvd)
+  have heq := (hsimple 7).mp ⟨by decide, by decide, hseven⟩
+  omega

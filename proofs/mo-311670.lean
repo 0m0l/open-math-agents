@@ -1,750 +1,549 @@
 import OMAStatements.S_mo_311670
 import Mathlib
 
-open OMA.S_mo_311670 in
-theorem OMA.solution : type_of% @OMA.S_mo_311670.main := by
+namespace OMA_Helpers
+
+noncomputable section
+
+open OMA.S_mo_311670
+
+private def splitIndex : Sym2 ℕ ⊕ ℕ ≃ ℕ :=
+  Classical.choice inferInstance
+
+private def edge (a b : ℕ) : ℕ := splitIndex (Sum.inl s(a, b))
+
+private def plain (i : ℕ) : ℕ := splitIndex (Sum.inr i)
+
+private theorem edge_eq {a b c d : ℕ} :
+    edge a b = edge c d ↔ (a = c ∧ b = d) ∨ (a = d ∧ b = c) := by
+  constructor
+  · intro h
+    have h' : s(a, b) = s(c, d) := Sum.inl.inj (splitIndex.injective h)
+    exact Sym2.rel_iff.mp (Sym2.eq.mp h')
+  · rintro (⟨rfl, rfl⟩ | ⟨rfl, rfl⟩)
+    · rfl
+    · exact congrArg (fun p => splitIndex (Sum.inl p)) Sym2.eq_swap
+
+private theorem edge_ne_plain (a b i : ℕ) : edge a b ≠ plain i := by
+  intro h
+  have h' := splitIndex.injective h
+  cases h'
+
+private theorem plain_injective : Function.Injective plain := by
+  intro i j h
+  exact Sum.inr.inj (splitIndex.injective h)
+
+private def Good (S : Set ℕ) : Prop :=
+  ∃ N : ℕ,
+    (∀ a a' b b' : ℕ, min a N = min a' N → min b N = min b' N →
+      (edge a b ∈ S ↔ edge a' b' ∈ S)) ∧
+    (∀ i i' : ℕ, min i N = min i' N → (plain i ∈ S ↔ plain i' ∈ S))
+
+private theorem lower_cutoff {a b N L : ℕ} (h : N ≤ L)
+    (e : min a L = min b L) : min a N = min b N := by
+  omega
+
+private theorem good_empty : Good (∅ : Set ℕ) := by
+  exact ⟨0, fun _ _ _ _ _ _ => Iff.rfl, fun _ _ _ => Iff.rfl⟩
+
+private theorem good_compl {S : Set ℕ} (h : Good S) : Good Sᶜ := by
+  obtain ⟨N, he, hp⟩ := h
+  exact ⟨N, fun a a' b b' ha hb => not_congr (he a a' b b' ha hb),
+    fun i i' hi => not_congr (hp i i' hi)⟩
+
+private theorem good_union {S T : Set ℕ} (hs : Good S) (ht : Good T) :
+    Good (S ∪ T) := by
+  obtain ⟨N, he, hp⟩ := hs
+  obtain ⟨M, ke, kp⟩ := ht
+  refine ⟨max N M, ?_, ?_⟩
+  · intro a a' b b' ha hb
+    exact or_congr
+      (he a a' b b' (lower_cutoff (by omega) ha) (lower_cutoff (by omega) hb))
+      (ke a a' b b' (lower_cutoff (by omega) ha) (lower_cutoff (by omega) hb))
+  · intro i i' hi
+    exact or_congr (hp i i' (lower_cutoff (by omega) hi))
+      (kp i i' (lower_cutoff (by omega) hi))
+
+private theorem good_single_edge (a b : ℕ) : Good {edge a b} := by
+  refine ⟨max a b + 1, ?_, ?_⟩
+  · intro c c' d d' hc hd
+    simp only [Set.mem_singleton_iff, edge_eq]
+    constructor <;> rintro (⟨h₁, h₂⟩ | ⟨h₁, h₂⟩)
+    · left; omega
+    · right; omega
+    · left; omega
+    · right; omega
+  · intro i i' _
+    simp [Set.mem_singleton_iff, Ne.symm (edge_ne_plain a b i),
+      Ne.symm (edge_ne_plain a b i')]
+
+private theorem good_singleton (n : ℕ) : Good {n} := by
+  obtain ⟨i, rfl⟩ := splitIndex.surjective n
+  cases i with
+  | inl p =>
+    induction p using Sym2.inductionOn with
+    | _ a b => exact good_single_edge a b
+  | inr i =>
+    change Good {plain i}
+    refine ⟨i + 1, ?_, ?_⟩
+    · intro a a' b b' _ _
+      simp [edge_ne_plain]
+    · intro j k h
+      simp only [Set.mem_singleton_iff, plain_injective.eq_iff]
+      omega
+
+private theorem good_fin_union (s : Finset ℕ) (f : ℕ → Set ℕ)
+    (h : ∀ i, Good (f i)) : Good {z | ∃ i ∈ s, z ∈ f i} := by
   classical
-  obtain ⟨c⟩ : Nonempty (ℕ ≃ Sym2 ℕ ⊕ ℕ) := nonempty_equiv_of_countable
-  obtain ⟨gr, hgr⟩ : ∃ gr : Set ℕ → Set (Sym2 ℕ), ∀ X q, q ∈ gr X ↔ c.symm (Sum.inl q) ∈ X :=
-    ⟨fun X => {q | c.symm (Sum.inl q) ∈ X}, fun _ _ => Iff.rfl⟩
-  obtain ⟨np, hnp⟩ : ∃ np : Set ℕ → Set ℕ, ∀ X k, k ∈ np X ↔ c.symm (Sum.inr k) ∈ X :=
-    ⟨fun X => {k | c.symm (Sum.inr k) ∈ X}, fun _ _ => Iff.rfl⟩
-  obtain ⟨Tame, hTame⟩ : ∃ Tame : Set (Sym2 ℕ) → Prop, ∀ G, Tame G ↔
-      ∃ (T : Finset ℕ) (σ : ℕ → Prop) (σ₀ : Prop), ∀ x y, y ∉ T →
-        ((x ∈ T → (s(x, y) ∈ G ↔ σ x)) ∧ (x ∉ T → (s(x, y) ∈ G ↔ σ₀))) :=
-    ⟨_, fun _ => Iff.rfl⟩
-  obtain ⟨InF, hInF⟩ : ∃ InF : Set ℕ → Prop, ∀ X, InF X ↔
-      (((np X).Finite ∨ (np X)ᶜ.Finite) ∧ Tame (gr X)) := ⟨_, fun _ => Iff.rfl⟩
-  -- tame sets of pairs
-  have tame_mono : ∀ (G : Set (Sym2 ℕ)) (T : Finset ℕ) (σ : ℕ → Prop) (σ₀ : Prop),
-      (∀ x y, y ∉ T → ((x ∈ T → (s(x, y) ∈ G ↔ σ x)) ∧ (x ∉ T → (s(x, y) ∈ G ↔ σ₀)))) →
-      ∀ T' : Finset ℕ, T ⊆ T' →
-      ∀ x y, y ∉ T' → ((x ∈ T' → (s(x, y) ∈ G ↔ (if x ∈ T then σ x else σ₀))) ∧
-        (x ∉ T' → (s(x, y) ∈ G ↔ σ₀))) := by
-    intro G T σ σ₀ h T' hTT' x y hy
-    have hy' : y ∉ T := fun h' => hy (hTT' h')
-    constructor
-    · intro _
-      by_cases hx : x ∈ T
-      · rw [if_pos hx]
-        exact (h x y hy').1 hx
-      · rw [if_neg hx]
-        exact (h x y hy').2 hx
-    · intro hx
-      exact (h x y hy').2 (fun h' => hx (hTT' h'))
-  have tame_compl : ∀ G, Tame G → Tame Gᶜ := by
-    intro G hG
-    obtain ⟨T, σ, σ₀, h⟩ := (hTame G).mp hG
-    refine (hTame _).mpr ⟨T, fun x => ¬ σ x, ¬ σ₀, ?_⟩
-    intro x y hy
-    constructor
-    · intro hx
-      show s(x, y) ∈ Gᶜ ↔ ¬ σ x
-      rw [Set.mem_compl_iff, (h x y hy).1 hx]
-    · intro hx
-      rw [Set.mem_compl_iff, (h x y hy).2 hx]
-  have tame_union : ∀ G H, Tame G → Tame H → Tame (G ∪ H) := by
-    intro G H hG hH
-    obtain ⟨T1, σ, σ₀, h1⟩ := (hTame G).mp hG
-    obtain ⟨T2, ρ, ρ₀, h2⟩ := (hTame H).mp hH
-    have g1 := tame_mono G T1 σ σ₀ h1 (T1 ∪ T2) Finset.subset_union_left
-    have g2 := tame_mono H T2 ρ ρ₀ h2 (T1 ∪ T2) Finset.subset_union_right
-    refine (hTame _).mpr ⟨T1 ∪ T2,
-      fun x => (if x ∈ T1 then σ x else σ₀) ∨ (if x ∈ T2 then ρ x else ρ₀), σ₀ ∨ ρ₀, ?_⟩
-    intro x y hy
-    constructor
-    · intro hx
-      show s(x, y) ∈ G ∪ H ↔ (if x ∈ T1 then σ x else σ₀) ∨ (if x ∈ T2 then ρ x else ρ₀)
-      rw [Set.mem_union, (g1 x y hy).1 hx, (g2 x y hy).1 hx]
-    · intro hx
-      rw [Set.mem_union, (g1 x y hy).2 hx, (g2 x y hy).2 hx]
-  have tame_finite : ∀ G : Set (Sym2 ℕ), G.Finite → Tame G := by
-    intro G hG
-    obtain ⟨N, hN⟩ : ∃ N : ℕ, ∀ x y, s(x, y) ∈ G → y ≤ N := by
-      refine ⟨hG.toFinset.sup (Sym2.lift ⟨fun a b => max a b, fun a b => max_comm a b⟩), ?_⟩
-      intro x y hq
-      have h1 : max x y ≤ hG.toFinset.sup (Sym2.lift ⟨fun a b => max a b, fun a b => max_comm a b⟩) :=
-        Finset.le_sup (f := Sym2.lift ⟨fun a b => max a b, fun a b => max_comm a b⟩)
-          (hG.mem_toFinset.mpr hq)
-      exact le_trans (le_max_right x y) h1
-    refine (hTame _).mpr ⟨Finset.range (N + 1), fun _ => False, False, ?_⟩
-    intro x y hy
-    have hn : s(x, y) ∉ G := fun hq => hy (Finset.mem_range.mpr (Nat.lt_succ_of_le (hN x y hq)))
-    exact ⟨fun _ => iff_of_false hn id, fun _ => iff_of_false hn id⟩
-  have tame_comp : ∀ G H, Tame G → Tame H →
-      Tame {q | ∃ a b c', s(a, c') ∈ G ∧ s(c', b) ∈ H ∧ q = s(a, b)} := by
-    intro G H hG hH
-    obtain ⟨T1, σ1, σ10, h1⟩ := (hTame G).mp hG
-    obtain ⟨T2, ρ1, ρ10, h2⟩ := (hTame H).mp hH
-    obtain ⟨T, σ, σ₀, ρ, ρ₀, g1, g2⟩ : ∃ (T : Finset ℕ) (σ : ℕ → Prop) (σ₀ : Prop) (ρ : ℕ → Prop) (ρ₀ : Prop),
-        (∀ x y, y ∉ T → ((x ∈ T → (s(x, y) ∈ G ↔ σ x)) ∧ (x ∉ T → (s(x, y) ∈ G ↔ σ₀)))) ∧
-        (∀ x y, y ∉ T → ((x ∈ T → (s(x, y) ∈ H ↔ ρ x)) ∧ (x ∉ T → (s(x, y) ∈ H ↔ ρ₀)))) :=
-      ⟨T1 ∪ T2, _, σ10, _, ρ10, tame_mono G T1 σ1 σ10 h1 (T1 ∪ T2) Finset.subset_union_left,
-        tame_mono H T2 ρ1 ρ10 h2 (T1 ∪ T2) Finset.subset_union_right⟩
-    obtain ⟨z, hz⟩ : ∃ z : ℕ, z ∉ T := by
-      refine ⟨T.sup id + 1, fun h => ?_⟩
-      have h' : T.sup id + 1 ≤ T.sup id := Finset.le_sup (f := id) h
+  induction s using Finset.induction_on with
+  | empty => simpa using good_empty
+  | insert i s hi ih =>
+    have e : {z | ∃ k ∈ insert i s, z ∈ f k} = f i ∪ {z | ∃ k ∈ s, z ∈ f k} := by
+      ext z
+      simp only [Set.mem_ofPred_eq, Finset.mem_insert, Set.mem_union]
+      aesop
+    rw [e]
+    exact good_union (h i) ih
+
+private theorem good_eventual {S : Set ℕ} (N : ℕ)
+    (h : ∀ n ≥ N, n ∈ S ↔ N ∈ S) : Good S := by
+  classical
+  have aux (T : Set ℕ) (ht : ∀ n ∈ T, n < N) : Good T := by
+    have e : {z | ∃ k ∈ (Finset.range N).filter (· ∈ T), z ∈ ({k} : Set ℕ)} = T := by
+      ext z
+      simp only [Set.mem_ofPred_eq, Finset.mem_filter, Finset.mem_range, Set.mem_singleton_iff]
+      constructor
+      · rintro ⟨k, ⟨_, hk⟩, rfl⟩
+        exact hk
+      · intro hz
+        exact ⟨z, ⟨ht z hz, hz⟩, rfl⟩
+    rw [← e]
+    exact good_fin_union _ _ good_singleton
+  by_cases hn : N ∈ S
+  · have hc : Good Sᶜ := aux _ (fun n hz => by
+      by_contra! hle
+      exact hz ((h n hle).2 hn))
+    simpa using good_compl hc
+  · exact aux _ (fun n hz => by
+      by_contra! hle
+      exact hn ((h n hle).1 hz))
+
+private def clip (N a : ℕ) : Fin (N + 1) :=
+  ⟨min a N, by omega⟩
+
+private def Tables (N : ℕ) := Sym2 (Fin (N + 1)) ⊕ Fin (N + 1) → Bool
+
+private def tableSet (p : Σ N, Tables N) : Set ℕ :=
+  {n | p.2 (Sum.map (Sym2.map (clip p.1)) (clip p.1) (splitIndex.symm n)) = true}
+
+private theorem good_countable : Countable {S : Set ℕ // Good S} := by
+  classical
+  let : ∀ N, Countable (Tables N) := fun N =>
+    inferInstanceAs (Countable (Sym2 (Fin (N + 1)) ⊕ Fin (N + 1) → Bool))
+  apply (Set.countable_range tableSet).mono
+  intro S h
+  obtain ⟨N, he, hp⟩ := h
+  let table : Tables N := fun q =>
+    decide (splitIndex (Sum.map (Sym2.map Fin.val) Fin.val q) ∈ S)
+  refine ⟨⟨N, table⟩, ?_⟩
+  ext n
+  obtain ⟨i, rfl⟩ := splitIndex.surjective n
+  cases i with
+  | inl p =>
+    induction p using Sym2.inductionOn with
+    | _ a b =>
+      simp only [tableSet, Set.mem_ofPred_eq, Equiv.symm_apply_apply, Sum.map_inl,
+        Sym2.map_mk, table, decide_eq_true_eq]
+      exact he _ _ _ _ (by simp [clip]) (by simp [clip])
+  | inr i =>
+    simp only [tableSet, Set.mem_ofPred_eq, Equiv.symm_apply_apply, Sum.map_inr,
+      table, decide_eq_true_eq]
+    exact hp _ _ (by simp [clip])
+
+private def pairSet (p : Sym2 ℕ) : Set ℕ := {a | a ∈ p}
+
+private theorem mem_pairSet (x a b : ℕ) : x ∈ pairSet s(a, b) ↔ x = a ∨ x = b :=
+  Sym2.mem_iff
+
+private theorem pairSet_injective : Function.Injective pairSet := by
+  intro p q h
+  induction p using Sym2.inductionOn with
+  | _ a b =>
+    induction q using Sym2.inductionOn with
+    | _ c d =>
+      have same (x : ℕ) : x = a ∨ x = b ↔ x = c ∨ x = d := by
+        rw [← mem_pairSet, ← mem_pairSet, h]
+      have ha := (same a).1 (Or.inl rfl)
+      have hb := (same b).1 (Or.inr rfl)
+      have hc := (same c).2 (Or.inl rfl)
+      have hd := (same d).2 (Or.inr rfl)
+      apply Sym2.eq.mpr
+      rw [Sym2.rel_iff]
+      grind
+
+private theorem good_pairSet (p : Sym2 ℕ) : Good (pairSet p) := by
+  induction p using Sym2.inductionOn with
+  | _ a b =>
+    have e : pairSet s(a, b) = {a} ∪ {b} := by
+      ext x
+      exact mem_pairSet x a b
+    rw [e]
+    exact good_union (good_singleton a) (good_singleton b)
+
+private def Rest := {S : Set ℕ // Good S ∧ ∀ p : Sym2 ℕ, pairSet p ≠ S}
+
+private def coatom (t : ℕ) : Rest := by
+  refine ⟨{t}ᶜ, good_compl (good_singleton t), ?_⟩
+  intro p
+  induction p using Sym2.inductionOn with
+  | _ a b =>
+    intro h
+    let z := max t (max a b) + 1
+    have hz : z ∈ ({t} : Set ℕ)ᶜ := by
+      change z ≠ t
+      dsimp [z]
       omega
-    have A1 : ∀ x y, x ∈ T → y ∉ T → ((∃ c', s(x, c') ∈ G ∧ s(c', y) ∈ H) ↔
-        ((∃ c' ∈ T, s(x, c') ∈ G ∧ ρ c') ∨ (σ x ∧ ρ₀))) := by
-      intro x y hx hy
-      constructor
-      · rintro ⟨c', hc1, hc2⟩
-        by_cases hc : c' ∈ T
-        · exact Or.inl ⟨c', hc, hc1, ((g2 c' y hy).1 hc).mp hc2⟩
-        · exact Or.inr ⟨((g1 x c' hc).1 hx).mp hc1, ((g2 c' y hy).2 hc).mp hc2⟩
-      · rintro (⟨c', hc, hc1, hc2⟩ | ⟨hs, hr⟩)
-        · exact ⟨c', hc1, ((g2 c' y hy).1 hc).mpr hc2⟩
-        · exact ⟨z, ((g1 x z hz).1 hx).mpr hs, ((g2 z y hy).2 hz).mpr hr⟩
-    have A2 : ∀ x y, x ∈ T → y ∉ T → ((∃ c', s(y, c') ∈ G ∧ s(c', x) ∈ H) ↔
-        ((∃ c' ∈ T, σ c' ∧ s(c', x) ∈ H) ∨ (σ₀ ∧ ρ x))) := by
-      intro x y hx hy
-      constructor
-      · rintro ⟨c', hc1, hc2⟩
-        by_cases hc : c' ∈ T
-        · rw [Sym2.eq_swap] at hc1
-          exact Or.inl ⟨c', hc, ((g1 c' y hy).1 hc).mp hc1, hc2⟩
-        · rw [Sym2.eq_swap] at hc2
-          exact Or.inr ⟨((g1 y c' hc).2 hy).mp hc1, ((g2 x c' hc).1 hx).mp hc2⟩
-      · rintro (⟨c', hc, hc1, hc2⟩ | ⟨hs, hr⟩)
-        · refine ⟨c', ?_, hc2⟩
-          rw [Sym2.eq_swap]
-          exact ((g1 c' y hy).1 hc).mpr hc1
-        · refine ⟨z, ((g1 y z hz).2 hy).mpr hs, ?_⟩
-          rw [Sym2.eq_swap]
-          exact ((g2 x z hz).1 hx).mpr hr
-    have A3 : ∀ x y, x ∉ T → y ∉ T → ((∃ c', s(x, c') ∈ G ∧ s(c', y) ∈ H) ↔
-        ((∃ c' ∈ T, σ c' ∧ ρ c') ∨ (σ₀ ∧ ρ₀))) := by
-      intro x y hx hy
-      constructor
-      · rintro ⟨c', hc1, hc2⟩
-        by_cases hc : c' ∈ T
-        · rw [Sym2.eq_swap] at hc1
-          exact Or.inl ⟨c', hc, ((g1 c' x hx).1 hc).mp hc1, ((g2 c' y hy).1 hc).mp hc2⟩
-        · exact Or.inr ⟨((g1 x c' hc).2 hx).mp hc1, ((g2 c' y hy).2 hc).mp hc2⟩
-      · rintro (⟨c', hc, hc1, hc2⟩ | ⟨hs, hr⟩)
-        · refine ⟨c', ?_, ((g2 c' y hy).1 hc).mpr hc2⟩
-          rw [Sym2.eq_swap]
-          exact ((g1 c' x hx).1 hc).mpr hc1
-        · exact ⟨z, ((g1 x z hz).2 hx).mpr hs, ((g2 z y hy).2 hz).mpr hr⟩
-    have hR : ∀ x y, s(x, y) ∈ {q | ∃ a b c', s(a, c') ∈ G ∧ s(c', b) ∈ H ∧ q = s(a, b)} ↔
-        ((∃ c', s(x, c') ∈ G ∧ s(c', y) ∈ H) ∨ (∃ c', s(y, c') ∈ G ∧ s(c', x) ∈ H)) := by
-      intro x y
-      constructor
-      · rintro ⟨a, b, c', h1, h2, h3⟩
-        rcases Sym2.eq_iff.mp h3 with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
-        · exact Or.inl ⟨c', h1, h2⟩
-        · exact Or.inr ⟨c', h1, h2⟩
-      · rintro (⟨c', h1, h2⟩ | ⟨c', h1, h2⟩)
-        · exact ⟨x, y, c', h1, h2, rfl⟩
-        · exact ⟨y, x, c', h1, h2, Sym2.eq_swap⟩
-    refine (hTame _).mpr ⟨T,
-      fun x => ((∃ c' ∈ T, s(x, c') ∈ G ∧ ρ c') ∨ (σ x ∧ ρ₀)) ∨ ((∃ c' ∈ T, σ c' ∧ s(c', x) ∈ H) ∨ (σ₀ ∧ ρ x)),
-      ((∃ c' ∈ T, σ c' ∧ ρ c') ∨ (σ₀ ∧ ρ₀)), ?_⟩
-    intro x y hy
-    constructor
-    · intro hx
-      rw [hR, A1 x y hx hy, A2 x y hx hy]
-    · intro hx
-      rw [hR, A3 x y hx hy, A3 y x hy hx]
-      constructor
-      · rintro (h | h) <;> exact h
-      · exact fun h => Or.inl h
-  -- the family of sets of codes
-  have inF_compl : ∀ X, InF X → InF Xᶜ := by
-    intro X hX
-    obtain ⟨h1, h2⟩ := (hInF X).mp hX
-    have e1 : np Xᶜ = (np X)ᶜ := Set.ext (fun k => by simp only [hnp, Set.mem_compl_iff])
-    have e2 : gr Xᶜ = (gr X)ᶜ := Set.ext (fun q => by simp only [hgr, Set.mem_compl_iff])
-    refine (hInF _).mpr ⟨?_, ?_⟩
-    · rw [e1, compl_compl]
-      exact h1.symm
-    · rw [e2]
-      exact tame_compl _ h2
-  have inF_union : ∀ X Y, InF X → InF Y → InF (X ∪ Y) := by
-    intro X Y hX hY
-    obtain ⟨h1, h2⟩ := (hInF X).mp hX
-    obtain ⟨h3, h4⟩ := (hInF Y).mp hY
-    have e1 : np (X ∪ Y) = np X ∪ np Y := Set.ext (fun k => by simp only [hnp, Set.mem_union])
-    have e2 : gr (X ∪ Y) = gr X ∪ gr Y := Set.ext (fun q => by simp only [hgr, Set.mem_union])
-    refine (hInF _).mpr ⟨?_, ?_⟩
-    · rw [e1]
-      rcases h1 with h1 | h1
-      · rcases h3 with h3 | h3
-        · exact Or.inl (h1.union h3)
-        · exact Or.inr (h3.subset (Set.compl_subset_compl.mpr Set.subset_union_right))
-      · exact Or.inr (h1.subset (Set.compl_subset_compl.mpr Set.subset_union_left))
-    · rw [e2]
-      exact tame_union _ _ h2 h4
-  have inF_finite : ∀ X : Set ℕ, X.Finite → InF X := by
-    intro X hX
-    refine (hInF _).mpr ⟨Or.inl ?_, tame_finite _ ?_⟩
-    · have e : np X = (fun k => c.symm (Sum.inr k)) ⁻¹' X :=
-        Set.ext (fun k => by simp only [hnp, Set.mem_preimage])
-      rw [e]
-      exact hX.preimage (fun a _ b _ hab => Sum.inr_injective (c.symm.injective hab))
-    · have e : gr X = (fun q => c.symm (Sum.inl q)) ⁻¹' X :=
-        Set.ext (fun q => by simp only [hgr, Set.mem_preimage])
-      rw [e]
-      exact hX.preimage (fun a _ b _ hab => Sum.inl_injective (c.symm.injective hab))
-  -- countably many such sets
-  have hFc : {X : Set ℕ | InF X}.Countable := by
-    have hnpc : {N : Set ℕ | N.Finite ∨ Nᶜ.Finite}.Countable := by
-      have h1 : {N : Set ℕ | N.Finite}.Countable := Set.Countable.setOf_finite
-      have h2 : {N : Set ℕ | Nᶜ.Finite}.Countable := by
-        refine (h1.image compl).mono ?_
-        intro N hN
-        exact ⟨Nᶜ, hN, compl_compl N⟩
-      exact (h1.union h2).mono (fun N hN => hN)
-    have hgc : {G : Set (Sym2 ℕ) | Tame G}.Countable := by
-      have hr := Set.countable_range (fun d : Finset ℕ × Finset ℕ × Bool × Finset (Sym2 ℕ) =>
-        ({q | ∃ x y, q = s(x, y) ∧ ((x ∈ d.1 ∧ y ∈ d.1 ∧ s(x, y) ∈ d.2.2.2) ∨
-          (x ∈ d.1 ∧ y ∉ d.1 ∧ x ∈ d.2.1) ∨ (x ∉ d.1 ∧ y ∈ d.1 ∧ y ∈ d.2.1) ∨
-          (x ∉ d.1 ∧ y ∉ d.1 ∧ d.2.2.1 = true))} : Set (Sym2 ℕ)))
-      refine hr.mono ?_
-      intro G hG
-      obtain ⟨T, σ, σ₀, h⟩ := (hTame G).mp hG
-      refine ⟨(T, T.filter σ, decide σ₀, T.sym2.filter (fun q => q ∈ G)), ?_⟩
-      ext q
-      constructor
-      · rintro ⟨x, y, rfl, h1 | h1 | h1 | h1⟩
-        · exact (Finset.mem_filter.mp h1.2.2).2
-        · exact ((h x y h1.2.1).1 h1.1).mpr (Finset.mem_filter.mp h1.2.2).2
-        · rw [Sym2.eq_swap]
-          exact ((h y x h1.1).1 h1.2.1).mpr (Finset.mem_filter.mp h1.2.2).2
-        · exact ((h x y h1.2.1).2 h1.1).mpr (of_decide_eq_true h1.2.2)
-      · revert q
-        refine Sym2.ind (fun x y => ?_)
-        intro hq
-        refine ⟨x, y, rfl, ?_⟩
-        by_cases hx : x ∈ T <;> by_cases hy : y ∈ T
-        · exact Or.inl ⟨hx, hy, Finset.mem_filter.mpr ⟨Finset.mk_mem_sym2_iff.mpr ⟨hx, hy⟩, hq⟩⟩
-        · exact Or.inr (Or.inl ⟨hx, hy, Finset.mem_filter.mpr ⟨hx, ((h x y hy).1 hx).mp hq⟩⟩)
-        · refine Or.inr (Or.inr (Or.inl ⟨hx, hy, Finset.mem_filter.mpr ⟨hy, ((h y x hx).1 hy).mp ?_⟩⟩))
-          rw [Sym2.eq_swap]
-          exact hq
-        · exact Or.inr (Or.inr (Or.inr ⟨hx, hy, decide_eq_true (((h x y hy).2 hx).mp hq)⟩))
-    have hΦ : ∀ X : Set ℕ, X = {n | Sum.elim (fun q => q ∈ gr X) (fun k => k ∈ np X) (c n)} := by
-      intro X
-      ext n
-      have hn : c.symm (c n) = n := c.symm_apply_apply n
-      rw [Set.mem_setOf_eq]
-      rcases h : c n with q | k
-      · rw [Sum.elim_inl, hgr, ← h, hn]
-      · rw [Sum.elim_inr, hnp, ← h, hn]
-    have himg := (hnpc.prod hgc).image
-      (fun p : Set ℕ × Set (Sym2 ℕ) => {n | Sum.elim (fun q => q ∈ p.2) (fun k => k ∈ p.1) (c n)})
-    refine himg.mono ?_
-    intro X hX
-    obtain ⟨h1, h2⟩ := (hInF X).mp hX
-    exact ⟨(np X, gr X), ⟨h1, h2⟩, (hΦ X).symm⟩
-  -- sets that are a pair or a singleton, and the other sets of the family
-  obtain ⟨pairSet, hpairSet⟩ : ∃ pairSet : Sym2 ℕ → Set ℕ, ∀ q t, t ∈ pairSet q ↔ t ∈ q :=
-    ⟨fun q => {t | t ∈ q}, fun _ _ => Iff.rfl⟩
-  have pair_fin : ∀ q, (pairSet q).Finite := by
-    intro q
-    refine Sym2.ind (fun x y => ?_) q
-    refine ((Set.finite_singleton y).insert x).subset ?_
-    intro t ht
-    rcases Sym2.mem_iff.mp ((hpairSet _ t).mp ht) with h | h
-    · exact Or.inl h
-    · exact Or.inr h
-  have pair_inj : ∀ q q', pairSet q = pairSet q' → q = q' := by
-    intro q q' h
-    apply Sym2.ext
-    intro t
-    rw [← hpairSet, ← hpairSet, h]
-  obtain ⟨NP, hNP⟩ : ∃ NP : Set (Set ℕ), ∀ X, X ∈ NP ↔ (InF X ∧ ∀ q, X ≠ pairSet q) :=
-    ⟨{X | InF X ∧ ∀ q, X ≠ pairSet q}, fun _ => Iff.rfl⟩
-  have cosing : ∀ i : ℕ, ({i}ᶜ : Set ℕ) ∈ NP := by
-    intro i
-    refine (hNP _).mpr ⟨inF_compl _ (inF_finite _ (Set.finite_singleton i)), ?_⟩
-    intro q
-    refine Sym2.ind (fun x y => ?_) q
-    intro hq
-    have h1 : i + 1 ∈ pairSet s(x, y) := by
-      rw [← hq]
-      simp only [Set.mem_compl_iff, Set.mem_singleton_iff]
-      omega
-    have h2 : i + 2 ∈ pairSet s(x, y) := by
-      rw [← hq]
-      simp only [Set.mem_compl_iff, Set.mem_singleton_iff]
-      omega
-    have h3 : i + 3 ∈ pairSet s(x, y) := by
-      rw [← hq]
-      simp only [Set.mem_compl_iff, Set.mem_singleton_iff]
-      omega
-    rw [hpairSet, Sym2.mem_iff] at h1 h2 h3
+    rw [← h, mem_pairSet] at hz
+    dsimp [z] at hz
     omega
-  have hNPc : Countable ↥NP := (hFc.mono (fun X hX => ((hNP X).mp hX).1)).to_subtype
-  have hNPi : Infinite ↥NP := Set.infinite_coe_iff.mpr
-    (Set.infinite_of_injective_forall_mem (f := fun i : ℕ => ({i}ᶜ : Set ℕ))
-      (fun i j h => Set.singleton_injective (compl_injective h)) cosing)
-  obtain ⟨d⟩ : Nonempty (ℕ ≃ ↥NP) := nonempty_equiv_of_countable
-  obtain ⟨ext, hext⟩ : ∃ ext : ℕ → Set ℕ,
-      ∀ n, ext n = Sum.elim pairSet (fun k => ((d k : ↥NP) : Set ℕ)) (c n) := ⟨_, fun _ => rfl⟩
-  have ext_inl : ∀ q, ext (c.symm (Sum.inl q)) = pairSet q := by
-    intro q
-    rw [hext, c.apply_symm_apply, Sum.elim_inl]
-  have ext_inr : ∀ k, ext (c.symm (Sum.inr k)) = ((d k : ↥NP) : Set ℕ) := by
-    intro k
-    rw [hext, c.apply_symm_apply, Sum.elim_inr]
-  have ext_inj : Function.Injective ext := by
-    intro m n h
-    have hm := hext m
-    have hn := hext n
-    rcases hcm : c m with q | k <;> rcases hcn : c n with q' | k'
-    · rw [hcm, Sum.elim_inl] at hm
-      rw [hcn, Sum.elim_inl] at hn
-      have e : q = q' := pair_inj _ _ (by rw [← hm, ← hn, h])
-      apply c.injective
-      rw [hcm, hcn, e]
-    · rw [hcm, Sum.elim_inl] at hm
-      rw [hcn, Sum.elim_inr] at hn
-      exact absurd (by rw [← hn, ← h, hm] : ((d k' : ↥NP) : Set ℕ) = pairSet q)
-        (((hNP _).mp (d k').2).2 q)
-    · rw [hcm, Sum.elim_inr] at hm
-      rw [hcn, Sum.elim_inl] at hn
-      exact absurd (by rw [← hm, h, hn] : ((d k : ↥NP) : Set ℕ) = pairSet q')
-        (((hNP _).mp (d k).2).2 q')
-    · rw [hcm, Sum.elim_inr] at hm
-      rw [hcn, Sum.elim_inr] at hn
-      have e : d k = d k' := Subtype.ext (by rw [← hm, ← hn, h])
-      apply c.injective
-      rw [hcm, hcn, d.injective e]
-  have ext_inF : ∀ n, InF (ext n) := by
-    intro n
-    rw [hext]
-    rcases c n with q | k
-    · rw [Sum.elim_inl]
-      exact inF_finite _ (pair_fin q)
-    · rw [Sum.elim_inr]
-      exact ((hNP _).mp (d k).2).1
-  have ext_surj : ∀ X, InF X → ∃ n, ext n = X := by
-    intro X hX
-    by_cases h : ∃ q, X = pairSet q
-    · obtain ⟨q, rfl⟩ := h
-      exact ⟨c.symm (Sum.inl q), ext_inl q⟩
-    · have hXN : X ∈ NP := (hNP X).mpr ⟨hX, fun q hq => h ⟨q, hq⟩⟩
-      refine ⟨c.symm (Sum.inr (d.symm ⟨X, hXN⟩)), ?_⟩
-      rw [ext_inr, d.apply_symm_apply]
-  have ext_pair' : ∀ a b t, t ∈ ext (c.symm (Sum.inl s(a, b))) ↔ t = a ∨ t = b := by
-    intro a b t
-    rw [ext_inl, hpairSet, Sym2.mem_iff]
-  have ext_pair : ∀ m a b, (∀ t, t ∈ ext m ↔ t = a ∨ t = b) → m = c.symm (Sum.inl s(a, b)) := by
-    intro m a b h
-    apply ext_inj
-    ext t
-    rw [h, ext_pair']
-  -- the set of pair codes built from two sets of the family
-  have inF_rp : ∀ X Y Z : Set ℕ, InF X → InF Y →
-      (∀ m, m ∈ Z ↔ ∃ k l a b c', k ∈ X ∧ l ∈ Y ∧ (∀ t, t ∈ ext k ↔ t = a ∨ t = c') ∧
-        (∀ t, t ∈ ext l ↔ t = c' ∨ t = b) ∧ (∀ t, t ∈ ext m ↔ t = a ∨ t = b)) → InF Z := by
-    intro X Y Z hX hY hZ
-    obtain ⟨-, h2⟩ := (hInF X).mp hX
-    obtain ⟨-, h4⟩ := (hInF Y).mp hY
-    refine (hInF _).mpr ⟨Or.inl ?_, ?_⟩
-    · refine Set.finite_empty.subset ?_
-      intro k hk
-      exfalso
-      obtain ⟨k', l, a, b, c', -, -, -, -, h5⟩ := (hZ _).mp ((hnp Z k).mp hk)
-      exact Sum.inr_ne_inl (c.symm.injective (ext_pair _ a b h5))
-    · have e : gr Z = {q | ∃ a b c', s(a, c') ∈ gr X ∧ s(c', b) ∈ gr Y ∧ q = s(a, b)} := by
-        ext q
-        rw [hgr, hZ, Set.mem_setOf_eq]
-        constructor
-        · rintro ⟨k, l, a, b, c', hk, hl, h5, h6, h7⟩
-          have e1 := ext_pair k a c' h5
-          have e2 := ext_pair l c' b h6
-          have e3 := ext_pair _ a b h7
-          have e4 : q = s(a, b) := Sum.inl_injective (c.symm.injective e3)
-          refine ⟨a, b, c', ?_, ?_, e4⟩
-          · rw [hgr, ← e1]
-            exact hk
-          · rw [hgr, ← e2]
-            exact hl
-        · rintro ⟨a, b, c', h5, h6, rfl⟩
-          exact ⟨c.symm (Sum.inl s(a, c')), c.symm (Sum.inl s(c', b)), a, b, c', (hgr _ _).mp h5,
-            (hgr _ _).mp h6, ext_pair' a c', ext_pair' c' b, ext_pair' a b⟩
-      rw [e]
-      exact tame_comp _ _ h2 h4
-  -- unions of the sets coded by the members of a set of the family
-  have inF_bigU : ∀ X U : Set ℕ, InF X → (∀ z, z ∈ U ↔ ∃ i ∈ X, z ∈ ext i) → InF U := by
-    intro X U hX hU
-    obtain ⟨h1, h2⟩ := (hInF X).mp hX
-    obtain ⟨T, σ, σ₀, h⟩ := (hTame _).mp h2
-    have cof : ∀ T' : Finset ℕ, (∀ y, y ∉ T' → y ∈ U) → InF U := by
-      intro T' hT'
-      have h3 : InF Uᶜ := inF_finite _ (T'.finite_toSet.subset (fun y hy => by
-        by_contra hy'
-        exact hy (hT' y hy')))
-      have h4 := inF_compl _ h3
-      rwa [compl_compl] at h4
-    by_cases hs0 : σ₀
-    · refine cof T (fun y hy => (hU y).mpr ⟨c.symm (Sum.inl s(y, y)), ?_, ?_⟩)
-      · exact (hgr X _).mp (((h y y hy).2 hy).mpr hs0)
-      · rw [ext_inl, hpairSet]
-        exact Sym2.mem_mk_left y y
-    by_cases hs : ∃ x ∈ T, σ x
-    · obtain ⟨x, hx, hsx⟩ := hs
-      refine cof T (fun y hy => (hU y).mpr ⟨c.symm (Sum.inl s(x, y)), ?_, ?_⟩)
-      · exact (hgr X _).mp (((h x y hy).1 hx).mpr hsx)
-      · rw [ext_inl, hpairSet]
-        exact Sym2.mem_mk_right x y
-    rcases h1 with h1 | h1
-    swap
-    · obtain ⟨i, hi⟩ : ∃ i : ℕ, d.symm ⟨{i}ᶜ, cosing i⟩ ∈ np X := by
-        by_contra hcon
-        push_neg at hcon
-        exact (Set.infinite_of_injective_forall_mem (f := fun i : ℕ => d.symm ⟨{i}ᶜ, cosing i⟩)
-          (fun i j hij => Set.singleton_injective (compl_injective
-            (congrArg Subtype.val (d.symm.injective hij))))
-          (fun i => hcon i)) h1
-      refine cof {i} (fun y hy => (hU y).mpr
-        ⟨c.symm (Sum.inr (d.symm ⟨{i}ᶜ, cosing i⟩)), (hnp X _).mp hi, ?_⟩)
-      rw [ext_inr, d.apply_symm_apply]
-      show y ∈ ({i}ᶜ : Set ℕ)
-      simp only [Set.mem_compl_iff, Set.mem_singleton_iff]
-      exact fun hyi => hy (Finset.mem_singleton.mpr hyi)
-    · have hgrT : ∀ q, q ∈ gr X → q ∈ T.sym2 := by
-        intro q
-        refine Sym2.ind (fun x y => ?_) q
-        intro hq
-        have hy : y ∈ T := by
-          by_contra hy
-          by_cases hx : x ∈ T
-          · exact hs ⟨x, hx, ((h x y hy).1 hx).mp hq⟩
-          · exact hs0 (((h x y hy).2 hx).mp hq)
-        have hx : x ∈ T := by
-          by_contra hx
-          rw [Sym2.eq_swap] at hq
-          exact hs ⟨y, hy, ((h y x hx).1 hy).mp hq⟩
-        exact Finset.mk_mem_sym2_iff.mpr ⟨hx, hy⟩
-      have hXfin : X.Finite := by
-        refine ((T.sym2.finite_toSet.image (fun q => c.symm (Sum.inl q))).union
-          (h1.image (fun k => c.symm (Sum.inr k)))).subset ?_
-        intro n hn
-        rcases hcn : c n with q | k
-        · refine Or.inl ⟨q, hgrT q ((hgr X q).mpr ?_), ?_⟩
-          · rw [← hcn, c.symm_apply_apply]
-            exact hn
-          · show c.symm (Sum.inl q) = n
-            rw [← hcn, c.symm_apply_apply]
-        · refine Or.inr ⟨k, (hnp X k).mpr ?_, ?_⟩
-          · rw [← hcn, c.symm_apply_apply]
-            exact hn
-          · show c.symm (Sum.inr k) = n
-            rw [← hcn, c.symm_apply_apply]
-      have fin_union : ∀ I : Finset ℕ, InF {z | ∃ i ∈ I, z ∈ ext i} := by
-        intro I
-        refine Finset.induction_on I ?_ ?_
-        · have e : {z : ℕ | ∃ i ∈ (∅ : Finset ℕ), z ∈ ext i} = ∅ := by
-            ext z
-            simp
-          rw [e]
-          exact inF_finite _ Set.finite_empty
-        · intro a I' _ ih
-          have e : {z : ℕ | ∃ i ∈ insert a I', z ∈ ext i} = ext a ∪ {z | ∃ i ∈ I', z ∈ ext i} := by
-            ext z
-            simp
-          rw [e]
-          exact inF_union _ _ (ext_inF a) ih
-      have hUe : U = {z | ∃ i ∈ hXfin.toFinset, z ∈ ext i} := by
-        ext z
-        rw [hU]
-        simp
-      rw [hUe]
-      exact fin_union _
-  -- the model
-  obtain ⟨U0, hU0⟩ : ∃ n, ext n = Set.univ := ext_surj _ (by
-    have h := inF_compl _ (inF_finite _ Set.finite_empty)
-    rwa [Set.compl_empty] at h)
-  obtain ⟨c1, hc1⟩ : ∃ c1 : ℕ → ℕ, ∀ k t, t ∈ ext (c1 k) ↔ t = k := by
-    refine ⟨fun k => c.symm (Sum.inl s(k, k)), fun k t => ?_⟩
-    show t ∈ ext (c.symm (Sum.inl s(k, k))) ↔ t = k
-    rw [ext_pair' k k t]
-    exact or_self_iff
-  obtain ⟨mem, hmem1, hmem2, hmem3⟩ : ∃ mem : Option ℕ → Option ℕ → Prop,
-      (∀ m n : ℕ, mem (some m) (some n) ↔ m ∈ ext n) ∧
-      (∀ m : ℕ, mem (some m) none ↔ ∃ a, m = c1 (c1 a)) ∧
-      (∀ x : Option ℕ, ¬ mem none x) := by
-    refine ⟨fun x y => ∃ m, x = some m ∧ ((∃ n, y = some n ∧ m ∈ ext n) ∨ (y = none ∧ ∃ a, m = c1 (c1 a))),
-      ?_, ?_, ?_⟩
-    · intro m n
+
+private theorem coatom_injective : Function.Injective coatom := by
+  intro a b h
+  have hh : ({a} : Set ℕ)ᶜ = {b}ᶜ := congrArg Subtype.val h
+  have hs : ({a} : Set ℕ) = {b} := by
+    simpa using congrArg (fun S : Set ℕ => Sᶜ) hh
+  have hm : a ∈ ({a} : Set ℕ) := rfl
+  rwa [hs] at hm
+
+private def restEquiv : ℕ ≃ Rest := by
+  letI : Countable {S : Set ℕ // Good S} := good_countable
+  letI : Countable Rest := Function.Injective.countable
+    (f := fun s : Rest => (⟨s.1, s.2.1⟩ : {S : Set ℕ // Good S})) (by
+      intro a b h
+      exact Subtype.ext (congrArg (fun s : {S : Set ℕ // Good S} => s.1) h))
+  letI : Infinite Rest := Infinite.of_injective coatom coatom_injective
+  exact Classical.choice inferInstance
+
+private def value (i : ℕ) : Set ℕ :=
+  match splitIndex.symm i with
+  | Sum.inl p => pairSet p
+  | Sum.inr k => (restEquiv k).1
+
+private theorem value_edge (a b : ℕ) : value (edge a b) = pairSet s(a, b) := by
+  simp [value, edge]
+
+private theorem value_plain (i : ℕ) : value (plain i) = (restEquiv i).1 := by
+  simp [value, plain]
+
+private theorem value_good (i : ℕ) : Good (value i) := by
+  unfold value
+  split
+  · exact good_pairSet _
+  · exact (restEquiv _).2.1
+
+private theorem value_rep {S : Set ℕ} (h : Good S) : ∃ i, value i = S := by
+  classical
+  by_cases hp : ∃ p : Sym2 ℕ, pairSet p = S
+  · obtain ⟨p, hp⟩ := hp
+    exact ⟨splitIndex (.inl p), by simpa [value] using hp⟩
+  · obtain ⟨i, hi⟩ := restEquiv.surjective ⟨S, h, fun p h' => hp ⟨p, h'⟩⟩
+    exact ⟨plain i, (value_plain i).trans (congrArg Subtype.val hi)⟩
+
+private theorem value_injective : Function.Injective value := by
+  intro i j h
+  apply splitIndex.symm.injective
+  unfold value at h
+  generalize splitIndex.symm i = p, splitIndex.symm j = q at *
+  cases p with
+  | inl p =>
+    cases q with
+    | inl q => exact congrArg Sum.inl (pairSet_injective h)
+    | inr q => exact ((restEquiv q).2.2 p h).elim
+  | inr p =>
+    cases q with
+    | inl q => exact ((restEquiv p).2.2 q h.symm).elim
+    | inr q => exact congrArg Sum.inr (restEquiv.injective (Subtype.ext h))
+
+private def endpoints (S : Set ℕ) : Set ℕ := {z | ∃ b, edge z b ∈ S}
+
+private def gather (S : Set ℕ) : Set ℕ := {z | ∃ k ∈ S, z ∈ value k}
+
+private theorem good_gather {S : Set ℕ} (h : Good S) : Good (gather S) := by
+  classical
+  obtain ⟨N, he, hp⟩ := h
+  have htail (i : ℕ) (hi : N ≤ i) : plain i ∈ S ↔ plain N ∈ S :=
+    hp _ _ (by omega)
+  by_cases hn : plain N ∈ S
+  · have hall : gather S = Set.univ := by
+      ext z
+      simp only [Set.mem_univ, iff_true]
+      let f := fun t => restEquiv.symm (coatom t)
+      have hf : Function.Injective f := restEquiv.symm.injective.comp coatom_injective
+      obtain ⟨_, ⟨t, rfl⟩, ht⟩ :=
+        (Set.infinite_range_of_injective hf).exists_notMem_finset
+          (insert (f z) (Finset.range N))
+      simp only [Finset.mem_insert, Finset.mem_range, not_or] at ht
+      refine ⟨plain (f t), (htail _ (by omega)).2 hn, ?_⟩
+      rw [value_plain]
+      have hv : restEquiv (f t) = coatom t := restEquiv.apply_symm_apply _
+      rw [hv]
+      change z ≠ t
+      exact fun heq => ht.1 (congrArg f heq.symm)
+    rw [hall]
+    exact good_eventual 0 (by simp)
+  · have hedge : Good (endpoints S) := by
+      apply good_eventual N
+      intro z hz
+      exact exists_congr fun b => he _ _ _ _ (by omega) rfl
+    let D := (Finset.range N).filter (fun i => plain i ∈ S)
+    have hD (i : ℕ) : i ∈ D ↔ plain i ∈ S := by
+      simp only [D, Finset.mem_filter, Finset.mem_range]
+      exact ⟨And.right, fun hi => ⟨by
+        by_contra! hle
+        exact hn ((htail _ hle).1 hi), hi⟩⟩
+    have e : gather S = endpoints S ∪ {z | ∃ i ∈ D, z ∈ value (plain i)} := by
+      ext z
       constructor
-      · rintro ⟨m', hm', (⟨n', hn', h⟩ | ⟨hn', -⟩)⟩
-        · cases hm'
-          cases hn'
-          exact h
-        · cases hn'
-      · intro h
-        exact ⟨m, rfl, Or.inl ⟨n, rfl, h⟩⟩
-    · intro m
-      constructor
-      · rintro ⟨m', hm', (⟨n', hn', -⟩ | ⟨-, h⟩)⟩
-        · cases hn'
-        · cases hm'
-          exact h
-      · intro h
-        exact ⟨m, rfl, Or.inr ⟨rfl, h⟩⟩
-    · rintro x ⟨m, hm, -⟩
-      cases hm
-  have memA : ∀ t : Option ℕ, mem t (some U0) ↔ ∃ m, t = some m := by
-    intro t
-    cases t with
-    | none => exact ⟨fun h => absurd h (hmem3 _), fun ⟨m, hm⟩ => by cases hm⟩
-    | some m =>
-      exact ⟨fun _ => ⟨m, rfl⟩, fun _ => (hmem1 m U0).mpr (by rw [hU0]; exact Set.mem_univ m)⟩
-  have mem_some : ∀ (t : Option ℕ) (n : ℕ), mem t (some n) ↔ ∃ m, t = some m ∧ m ∈ ext n := by
-    intro t n
-    cases t with
-    | none => exact ⟨fun h => absurd h (hmem3 _), fun ⟨m, hm, _⟩ => by cases hm⟩
-    | some m =>
-      exact ⟨fun h => ⟨m, rfl, (hmem1 m n).mp h⟩,
-        fun ⟨m', hm', h⟩ => by cases hm'; exact (hmem1 m n).mpr h⟩
-  have mem_c1 : ∀ (t : Option ℕ) (k : ℕ), mem t (some (c1 k)) ↔ t = some k := by
-    intro t k
-    rw [mem_some]
-    constructor
-    · rintro ⟨m, rfl, hm⟩
-      rw [(hc1 k m).mp hm]
-    · intro h
-      exact ⟨k, h, (hc1 k k).mpr rfl⟩
-  have pair_self : ∀ n : ℕ, IsPair mem (some (c1 (c1 n))) (some n) (some n) := by
-    intro n
-    refine ⟨some (c1 n), some (c1 n), ?_, ?_, ?_⟩
-    · intro t
-      rw [mem_c1]
-      exact or_self_iff.symm
-    · intro t
-      exact mem_c1 t n
-    · intro t
-      rw [mem_c1]
-      exact or_self_iff.symm
-  have japp : ∀ a b : Option ℕ, JApp mem none a b ↔ ∃ n, a = some n ∧ b = some n := by
-    intro a b
-    constructor
-    · rintro ⟨x, hx, u, v, h1, h2, h3⟩
-      cases x with
-      | none => exact absurd hx (hmem3 _)
-      | some m =>
-        obtain ⟨n, rfl⟩ := (hmem2 m).mp hx
-        have hu : u = some (c1 n) := (mem_c1 u (c1 n)).mp ((h1 u).mpr (Or.inl rfl))
-        have hv : v = some (c1 n) := (mem_c1 v (c1 n)).mp ((h1 v).mpr (Or.inr rfl))
-        subst hu
-        subst hv
-        have ha : a = some n := (mem_c1 a n).mp ((h2 a).mpr rfl)
-        have hb : b = some n := (mem_c1 b n).mp ((h3 b).mpr (Or.inr rfl))
-        exact ⟨n, ha, hb⟩
-    · rintro ⟨n, rfl, rfl⟩
-      exact ⟨some (c1 (c1 n)), (hmem2 _).mpr ⟨n, rfl⟩, pair_self n⟩
-  have lift2 : ∀ (k a b : ℕ), (∀ t, t ∈ ext k ↔ t = a ∨ t = b) →
-      ∀ t : Option ℕ, mem t (some k) ↔ t = some a ∨ t = some b := by
-    intro k a b h t
-    rw [mem_some]
-    constructor
-    · rintro ⟨m, rfl, hm⟩
-      rcases (h m).mp hm with h' | h'
-      · exact Or.inl (congrArg some h')
-      · exact Or.inr (congrArg some h')
-    · rintro (h' | h')
-      · exact ⟨a, h', (h a).mpr (Or.inl rfl)⟩
-      · exact ⟨b, h', (h b).mpr (Or.inr rfl)⟩
-  have unlift2 : ∀ (k : ℕ) (a b : Option ℕ), (∀ t, mem t (some k) ↔ t = a ∨ t = b) →
-      ∃ a' b', a = some a' ∧ b = some b' ∧ ∀ t, t ∈ ext k ↔ t = a' ∨ t = b' := by
-    intro k a b h
-    obtain ⟨a', ha', -⟩ := (mem_some a k).mp ((h a).mpr (Or.inl rfl))
-    obtain ⟨b', hb', -⟩ := (mem_some b k).mp ((h b).mpr (Or.inr rfl))
-    subst ha'
-    subst hb'
-    refine ⟨a', b', rfl, rfl, ?_⟩
-    intro t
-    rw [← hmem1, h]
-    constructor
-    · rintro (h' | h')
-      · exact Or.inl (Option.some.inj h')
-      · exact Or.inr (Option.some.inj h')
-    · rintro (h' | h')
-      · exact Or.inl (congrArg some h')
-      · exact Or.inr (congrArg some h')
-  refine ⟨Option ℕ, mem, none, some U0, ⟨some 0, (memA _).mpr ⟨0, rfl⟩⟩, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-  · -- FieldProp
-    intro x hx
-    cases x with
-    | none => exact absurd hx (hmem3 _)
-    | some m =>
-      obtain ⟨n, rfl⟩ := (hmem2 m).mp hx
-      refine ⟨some n, (memA _).mpr ⟨n, rfl⟩, some n, ?_, pair_self n⟩
-      intro t ht
-      obtain ⟨m', hm', -⟩ := (mem_some t n).mp ht
-      exact (memA _).mpr ⟨m', hm'⟩
-  · -- ExtProp
-    intro a b _ _ ja jb h1 h2 h3
-    obtain ⟨n, -, hja⟩ := (japp a ja).mp h1
-    obtain ⟨n', -, hjb⟩ := (japp b jb).mp h2
-    subst hja
-    subst hjb
-    have e : ext n = ext n' := by
-      ext t
-      rw [← hmem1, ← hmem1]
-      exact h3 (some t)
-    rw [ext_inj e]
-  · -- FuncProp
-    intro a ha
-    obtain ⟨n, hn⟩ := (memA a).mp ha
-    subst hn
-    refine ⟨some n, (japp _ _).mpr ⟨n, rfl, rfl⟩, ?_⟩
-    intro b hb
-    obtain ⟨n', hn', hb'⟩ := (japp _ _).mp hb
-    cases hn'
-    exact hb'
-  · -- SingletonsProp
-    intro a ha
-    obtain ⟨n, hn⟩ := (memA a).mp ha
-    subst hn
-    exact ⟨some (c1 n), fun x => mem_c1 x n, some (c1 n), (memA _).mpr ⟨_, rfl⟩,
-      (japp _ _).mpr ⟨_, rfl, rfl⟩⟩
-  · -- ComplementsProp
-    intro a ha
-    obtain ⟨n, hn⟩ := (memA a).mp ha
-    subst hn
-    obtain ⟨m, hm⟩ := ext_surj _ (inF_compl _ (ext_inF n))
-    refine ⟨some m, ?_, some m, (memA _).mpr ⟨_, rfl⟩, (japp _ _).mpr ⟨_, rfl, rfl⟩⟩
-    intro x
-    constructor
-    · intro hx
-      obtain ⟨i, hi', hi⟩ := (mem_some x m).mp hx
-      subst hi'
-      rw [hm] at hi
-      refine ⟨(memA _).mpr ⟨i, rfl⟩, some n, (japp _ _).mpr ⟨n, rfl, rfl⟩, ?_⟩
-      intro h'
-      exact hi ((hmem1 i n).mp h')
-    · rintro ⟨hxA, ja, hja, hx⟩
-      obtain ⟨i, hi⟩ := (memA x).mp hxA
-      subst hi
-      obtain ⟨n', hn', hja'⟩ := (japp _ _).mp hja
-      cases hn'
-      subst hja'
-      refine (hmem1 i m).mpr ?_
-      rw [hm]
-      exact fun h' => hx ((hmem1 i n).mpr h')
-  · -- BinUnionProp
-    intro a b ha hb
-    obtain ⟨n, hn⟩ := (memA a).mp ha
-    obtain ⟨n', hn'⟩ := (memA b).mp hb
-    subst hn
-    subst hn'
-    obtain ⟨m, hm⟩ := ext_surj _ (inF_union _ _ (ext_inF n) (ext_inF n'))
-    refine ⟨some m, ?_, some m, (memA _).mpr ⟨_, rfl⟩, (japp _ _).mpr ⟨_, rfl, rfl⟩⟩
-    intro x
-    constructor
-    · intro hx
-      obtain ⟨i, hi', hi⟩ := (mem_some x m).mp hx
-      subst hi'
-      rw [hm] at hi
-      rcases hi with hi | hi
-      · exact Or.inl ⟨some n, (japp _ _).mpr ⟨n, rfl, rfl⟩, (hmem1 i n).mpr hi⟩
-      · exact Or.inr ⟨some n', (japp _ _).mpr ⟨n', rfl, rfl⟩, (hmem1 i n').mpr hi⟩
-    · rintro (⟨ja, hja, hx⟩ | ⟨jb, hjb, hx⟩)
-      · obtain ⟨k, hk, hja'⟩ := (japp _ _).mp hja
-        cases hk
-        subst hja'
-        obtain ⟨i, hi', hi⟩ := (mem_some x _).mp hx
-        subst hi'
-        refine (hmem1 i m).mpr ?_
-        rw [hm]
-        exact Or.inl hi
-      · obtain ⟨k, hk, hjb'⟩ := (japp _ _).mp hjb
-        cases hk
-        subst hjb'
-        obtain ⟨i, hi', hi⟩ := (mem_some x _).mp hx
-        subst hi'
-        refine (hmem1 i m).mpr ?_
-        rw [hm]
-        exact Or.inr hi
-  · -- SetUnionProp
-    intro x hx
-    obtain ⟨n, hn⟩ := (memA x).mp hx
-    subst hn
-    obtain ⟨U, hU⟩ : ∃ U : Set ℕ, ∀ z, z ∈ U ↔ ∃ i ∈ ext n, z ∈ ext i :=
-      ⟨{z | ∃ i ∈ ext n, z ∈ ext i}, fun _ => Iff.rfl⟩
-    obtain ⟨m, hm⟩ := ext_surj U (inF_bigU (ext n) U (ext_inF n) hU)
-    refine ⟨some m, ?_, some m, (memA _).mpr ⟨_, rfl⟩, (japp _ _).mpr ⟨_, rfl, rfl⟩⟩
-    intro z
-    constructor
-    · intro hz
-      obtain ⟨i, hi', hi⟩ := (mem_some z m).mp hz
-      subst hi'
-      rw [hm] at hi
-      obtain ⟨i', hi1, hi2⟩ := (hU i).mp hi
-      exact ⟨some i', some n, some i', (japp _ _).mpr ⟨n, rfl, rfl⟩, (hmem1 _ _).mpr hi1,
-        (japp _ _).mpr ⟨i', rfl, rfl⟩, (hmem1 _ _).mpr hi2⟩
-    · rintro ⟨m', jx, jm, h1, h2, h3, h4⟩
-      obtain ⟨k, hk, hjx⟩ := (japp _ _).mp h1
-      cases hk
-      subst hjx
-      obtain ⟨k', hm', hjm⟩ := (japp _ _).mp h3
-      subst hm'
-      subst hjm
-      obtain ⟨i, hi', hi⟩ := (mem_some z _).mp h4
-      subst hi'
-      refine (hmem1 i m).mpr ?_
-      rw [hm]
-      exact (hU i).mpr ⟨k', (hmem1 _ _).mp h2, hi⟩
-  · -- UnordRelProdProp
-    intro x y hx hy
-    obtain ⟨n, hn⟩ := (memA x).mp hx
-    obtain ⟨n', hn'⟩ := (memA y).mp hy
-    subst hn
-    subst hn'
-    obtain ⟨Z, hZ⟩ : ∃ Z : Set ℕ, ∀ m, m ∈ Z ↔ ∃ k l a b c', k ∈ ext n ∧ l ∈ ext n' ∧
-        (∀ t, t ∈ ext k ↔ t = a ∨ t = c') ∧ (∀ t, t ∈ ext l ↔ t = c' ∨ t = b) ∧
-        (∀ t, t ∈ ext m ↔ t = a ∨ t = b) := ⟨_, fun _ => Iff.rfl⟩
-    obtain ⟨m₀, hm₀⟩ := ext_surj Z (inF_rp _ _ Z (ext_inF n) (ext_inF n') hZ)
-    refine ⟨some m₀, ?_, some m₀, (memA _).mpr ⟨_, rfl⟩, (japp _ _).mpr ⟨_, rfl, rfl⟩⟩
-    intro m
-    constructor
-    · intro hm
-      obtain ⟨i, hi', hi⟩ := (mem_some m m₀).mp hm
-      subst hi'
-      rw [hm₀] at hi
-      obtain ⟨k, l, a, b, c', hk, hl, h1, h2, h3⟩ := (hZ i).mp hi
-      exact ⟨some k, some l, some a, some b, some c', some n, some n', some k, some l, some i,
-        (japp _ _).mpr ⟨_, rfl, rfl⟩, (japp _ _).mpr ⟨_, rfl, rfl⟩, (hmem1 _ _).mpr hk,
-        (hmem1 _ _).mpr hl, (japp _ _).mpr ⟨_, rfl, rfl⟩, lift2 k a c' h1,
-        (japp _ _).mpr ⟨_, rfl, rfl⟩, lift2 l c' b h2, (japp _ _).mpr ⟨_, rfl, rfl⟩, lift2 i a b h3⟩
-    · rintro ⟨k, l, a, b, c', jx, jy, jk, jl, jm, h1, h2, h3, h4, h5, h6, h7, h8, h9, h10⟩
-      obtain ⟨_, e1, hjx⟩ := (japp _ _).mp h1
-      cases e1
-      subst hjx
-      obtain ⟨_, e2, hjy⟩ := (japp _ _).mp h2
-      cases e2
-      subst hjy
-      obtain ⟨k', hk', hjk⟩ := (japp _ _).mp h5
-      subst hk'
-      subst hjk
-      obtain ⟨l', hl', hjl⟩ := (japp _ _).mp h7
-      subst hl'
-      subst hjl
-      obtain ⟨i, hi', hjm⟩ := (japp _ _).mp h9
-      subst hi'
-      subst hjm
-      obtain ⟨a', c'', ha', hc'', hk1⟩ := unlift2 k' a c' h6
-      subst ha'
-      subst hc''
-      obtain ⟨c''', b', hcc, hb', hl1⟩ := unlift2 l' (some c'') b h8
-      cases hcc
-      subst hb'
-      obtain ⟨a'', b'', haa, hbb, hi1⟩ := unlift2 i (some a') (some b') h10
-      cases haa
-      cases hbb
-      refine (hmem1 i m₀).mpr ?_
-      rw [hm₀]
-      exact (hZ i).mpr ⟨k', l', a', b', c'', (hmem1 _ _).mp h3, (hmem1 _ _).mp h4, hk1, hl1, hi1⟩
-  · -- InjectiveOnA
-    intro a b _ _ ja jb h1 h2 h3
-    obtain ⟨n, hn, hja⟩ := (japp _ _).mp h1
-    obtain ⟨n', hn', hjb⟩ := (japp _ _).mp h2
-    rw [hn, hn']
-    rw [hja, hjb] at h3
-    exact h3
+      · rintro ⟨k, hk, hz⟩
+        obtain ⟨q, rfl⟩ := splitIndex.surjective k
+        cases q with
+        | inr i => exact Or.inr ⟨i, (hD i).2 hk, hz⟩
+        | inl p =>
+          induction p using Sym2.inductionOn with
+          | _ a b =>
+            change z ∈ value (edge a b) at hz
+            rw [value_edge, mem_pairSet] at hz
+            change edge a b ∈ S at hk
+            rcases hz with rfl | rfl
+            · exact Or.inl ⟨b, hk⟩
+            · exact Or.inl ⟨a, (edge_eq.mpr (Or.inr ⟨rfl, rfl⟩)) ▸ hk⟩
+      · rintro (⟨b, hb⟩ | ⟨i, hi, hz⟩)
+        · exact ⟨edge z b, hb, by rw [value_edge, mem_pairSet]; exact Or.inl rfl⟩
+        · exact ⟨plain i, (hD i).1 hi, hz⟩
+    rw [e]
+    exact good_union hedge (good_fin_union D _ fun i => value_good (plain i))
+
+private def product (S T : Set ℕ) : Set ℕ :=
+  {m | ∃ a b c, m = edge a b ∧ edge a c ∈ S ∧ edge c b ∈ T}
+
+private theorem product_edge (S T : Set ℕ) (a b : ℕ) :
+    edge a b ∈ product S T ↔
+      (∃ c, edge a c ∈ S ∧ edge c b ∈ T) ∨ (∃ c, edge b c ∈ S ∧ edge c a ∈ T) := by
+  unfold product
+  simp only [Set.mem_ofPred_eq, edge_eq]
+  aesop
+
+private theorem good_product {S T : Set ℕ} (hs : Good S) (ht : Good T) :
+    Good (product S T) := by
+  obtain ⟨N, he, _⟩ := hs
+  obtain ⟨M, ke, _⟩ := ht
+  refine ⟨max N M, ?_, ?_⟩
+  · intro a a' b b' ha hb
+    rw [product_edge, product_edge]
+    apply or_congr
+    · exact exists_congr fun c => and_congr
+        (he a a' c c (lower_cutoff (by omega) ha) rfl)
+        (ke c c b b' rfl (lower_cutoff (by omega) hb))
+    · exact exists_congr fun c => and_congr
+        (he b b' c c (lower_cutoff (by omega) hb) rfl)
+        (ke c c a a' rfl (lower_cutoff (by omega) ha))
+  · intro i i' _
+    simp only [product, Set.mem_ofPred_eq, Ne.symm (edge_ne_plain _ _ _),
+      false_and, exists_const]
+
+private inductive Obj where
+  | point : ℕ → Obj
+  | val : Set ℕ → Obj
+  | single : ℕ → Obj
+  | mix : ℕ → Set ℕ → Obj
+  | entry : ℕ → Set ℕ → Obj
+  | graph : Obj
+  | dom : Obj
+
+private def rel (x : Obj) : Obj → Prop
+  | .point _ => False
+  | .val S => ∃ n, x = .point n ∧ n ∈ S
+  | .single i => x = .point i
+  | .mix i S => x = .point i ∨ x = .val S
+  | .entry i S => x = .single i ∨ x = .mix i S
+  | .graph => ∃ i, x = .entry i (value i)
+  | .dom => ∃ i, x = .point i
+
+private theorem pair_all {x a b : Obj} (h : IsPair rel x a b) (t : Obj) :
+    (∀ y, rel y x → rel t y) ↔ t = a := by
+  obtain ⟨u, v, hx, hu, hv⟩ := h
+  constructor
+  · intro ht
+    exact (hu t).1 (ht u ((hx u).2 (Or.inl rfl)))
+  · intro ht y hy
+    rcases (hx y).1 hy with rfl | rfl
+    · exact (hu t).2 ht
+    · exact (hv t).2 (Or.inl ht)
+
+private theorem pair_any {x a b : Obj} (h : IsPair rel x a b) (t : Obj) :
+    (∃ y, rel y x ∧ rel t y) ↔ t = a ∨ t = b := by
+  obtain ⟨u, v, hx, hu, hv⟩ := h
+  constructor
+  · rintro ⟨y, hy, ht⟩
+    rcases (hx y).1 hy with rfl | rfl
+    · exact Or.inl ((hu t).1 ht)
+    · exact (hv t).1 ht
+  · intro ht
+    exact ⟨v, (hx v).2 (Or.inr rfl), (hv t).2 ht⟩
+
+private theorem pair_coords {x a b c d : Obj}
+    (h : IsPair rel x a b) (h' : IsPair rel x c d) : a = c ∧ b = d := by
+  have ha := (pair_all h' a).1 ((pair_all h a).2 rfl)
+  subst c
+  have hs (t : Obj) := (pair_any h t).symm.trans (pair_any h' t)
+  have hb := (hs b).1 (Or.inr rfl)
+  have hd := (hs d).2 (Or.inr rfl)
+  grind
+
+private theorem is_entry (i : ℕ) (S : Set ℕ) :
+    IsPair rel (.entry i S) (.point i) (.val S) :=
+  ⟨.single i, .mix i S, fun _ => Iff.rfl, fun _ => Iff.rfl, fun _ => Iff.rfl⟩
+
+private theorem app_iff {a b : Obj} :
+    JApp rel .graph a b ↔ ∃ i, a = .point i ∧ b = .val (value i) := by
+  constructor
+  · rintro ⟨x, ⟨i, rfl⟩, hx⟩
+    exact ⟨i, pair_coords hx (is_entry i _)⟩
+  · rintro ⟨i, rfl, rfl⟩
+    exact ⟨.entry i _, ⟨i, rfl⟩, is_entry i _⟩
+
+private theorem point_app {i : ℕ} {b : Obj} :
+    JApp rel .graph (.point i) b ↔ b = .val (value i) := by
+  simp [app_iff]
+
+private theorem at_point (i : ℕ) (S : Set ℕ) :
+    rel (.point i) (.val S) ↔ i ∈ S := by
+  simp [rel]
+
+private theorem image_of_good {S : Set ℕ} (h : Good S) :
+    ∃ k, rel k .dom ∧ JApp rel .graph k (.val S) := by
+  obtain ⟨i, hi⟩ := value_rep h
+  exact ⟨.point i, ⟨i, rfl⟩, point_app.2 (congrArg Obj.val hi.symm)⟩
+
+private theorem edge_members (a b : ℕ) (t : Obj) :
+    rel t (.val (value (edge a b))) ↔ t = .point a ∨ t = .point b := by
+  rw [value_edge]
+  change (∃ i, t = .point i ∧ i ∈ pairSet s(a, b)) ↔ _
+  simp only [mem_pairSet]
+  aesop
+
+private theorem app_edge (k a b : Obj) :
+    (∃ v, JApp rel .graph k v ∧ (∀ t, rel t v ↔ t = a ∨ t = b)) ↔
+      ∃ i j, a = .point i ∧ b = .point j ∧ k = .point (edge i j) := by
+  constructor
+  · rintro ⟨v, hv, h⟩
+    obtain ⟨n, rfl, rfl⟩ := app_iff.1 hv
+    obtain ⟨i, rfl, _⟩ := (h a).2 (Or.inl rfl)
+    obtain ⟨j, rfl, _⟩ := (h b).2 (Or.inr rfl)
+    refine ⟨i, j, rfl, rfl, congrArg Obj.point (value_injective ?_)⟩
+    ext z
+    exact (at_point z _).symm.trans
+      ((h (.point z)).trans ((edge_members i j (.point z)).symm.trans (at_point z _)))
+  · rintro ⟨i, j, rfl, rfl, rfl⟩
+    exact ⟨.val _, point_app.2 rfl, edge_members i j⟩
+
+private theorem model_field : FieldProp rel .graph .dom := by
+  rintro _ ⟨i, rfl⟩
+  exact ⟨.point i, ⟨i, rfl⟩, .val (value i), fun _ ⟨n, hn, _⟩ => ⟨n, hn⟩,
+    is_entry i _⟩
+
+private theorem model_ext : ExtProp rel .graph .dom := by
+  rintro _ _ ⟨i, rfl⟩ ⟨j, rfl⟩ va vb hva hvb h
+  obtain rfl := point_app.1 hva
+  obtain rfl := point_app.1 hvb
+  apply congrArg Obj.val
+  ext n
+  exact (at_point n _).symm.trans ((h (.point n)).trans (at_point n _))
+
+private theorem model_func : FuncProp rel .graph .dom := by
+  rintro _ ⟨i, rfl⟩
+  exact ⟨.val (value i), point_app.2 rfl, fun _ h => point_app.1 h⟩
+
+private theorem model_singletons : SingletonsProp rel .graph .dom := by
+  rintro _ ⟨i, rfl⟩
+  exact ⟨.val {i}, by intro x; simp [rel], image_of_good (good_singleton i)⟩
+
+private theorem model_compl : ComplementsProp rel .graph .dom := by
+  rintro _ ⟨i, rfl⟩
+  refine ⟨.val (value i)ᶜ, ?_, image_of_good (good_compl (value_good i))⟩
+  intro x
+  simp only [point_app]
+  constructor
+  · rintro ⟨n, rfl, hn⟩
+    exact ⟨⟨n, rfl⟩, .val _, rfl, fun h => hn ((at_point n _).1 h)⟩
+  · rintro ⟨⟨n, rfl⟩, v, rfl, hn⟩
+    exact ⟨n, rfl, fun h => hn ((at_point n _).2 h)⟩
+
+private theorem model_union : BinUnionProp rel .graph .dom := by
+  rintro _ _ ⟨i, rfl⟩ ⟨j, rfl⟩
+  refine ⟨.val (value i ∪ value j), ?_, image_of_good (good_union (value_good i) (value_good j))⟩
+  intro x
+  simp only [point_app, exists_eq_left]
+  change (∃ n, x = .point n ∧ (n ∈ value i ∨ n ∈ value j)) ↔
+    (∃ n, x = .point n ∧ n ∈ value i) ∨ (∃ n, x = .point n ∧ n ∈ value j)
+  aesop
+
+private theorem model_gather : SetUnionProp rel .graph .dom := by
+  rintro _ ⟨i, rfl⟩
+  refine ⟨.val (gather (value i)), ?_, image_of_good (good_gather (value_good i))⟩
+  intro z
+  constructor
+  · rintro ⟨n, rfl, k, hk, hn⟩
+    exact ⟨.point k, .val _, .val _, point_app.2 rfl, ⟨k, rfl, hk⟩,
+      point_app.2 rfl, ⟨n, rfl, hn⟩⟩
+  · rintro ⟨m, jx, jm, hjx, hm, hjm, hz⟩
+    obtain rfl := point_app.1 hjx
+    obtain ⟨k, rfl, hk⟩ := hm
+    obtain rfl := point_app.1 hjm
+    obtain ⟨n, rfl, hn⟩ := hz
+    exact ⟨n, rfl, k, hk, hn⟩
+
+private theorem model_product : UnordRelProdProp rel .graph .dom := by
+  rintro _ _ ⟨i, rfl⟩ ⟨j, rfl⟩
+  refine ⟨.val (product (value i) (value j)), ?_,
+    image_of_good (good_product (value_good i) (value_good j))⟩
+  intro m
+  constructor
+  · rintro ⟨n, rfl, a, b, c, rfl, ha, hb⟩
+    exact ⟨.point (edge a c), .point (edge c b), .point a, .point b, .point c,
+      .val _, .val _, .val _, .val _, .val _,
+      point_app.2 rfl, point_app.2 rfl, (at_point _ _).2 ha, (at_point _ _).2 hb,
+      point_app.2 rfl, edge_members a c, point_app.2 rfl, edge_members c b,
+      point_app.2 rfl, edge_members a b⟩
+  · rintro ⟨k, l, a, b, c, jx, jy, jk, jl, jm, hjx, hjy, hk, hl, hjk, hkp, hjl, hlp, hjm, hmp⟩
+    obtain rfl := point_app.1 hjx
+    obtain rfl := point_app.1 hjy
+    obtain ⟨a', c', rfl, rfl, rfl⟩ := (app_edge k a c).1 ⟨jk, hjk, hkp⟩
+    obtain ⟨c'', b', hc, rfl, rfl⟩ := (app_edge l (.point c') b).1 ⟨jl, hjl, hlp⟩
+    obtain rfl := Obj.point.inj hc
+    obtain ⟨a'', b'', ha, hb, rfl⟩ := (app_edge m (.point a') (.point b')).1 ⟨jm, hjm, hmp⟩
+    obtain rfl := Obj.point.inj ha
+    obtain rfl := Obj.point.inj hb
+    exact ⟨edge a' b', rfl, a', b', c', rfl, (at_point _ _).1 hk, (at_point _ _).1 hl⟩
+
+private theorem model_injective : InjectiveOnA rel .graph .dom := by
+  rintro _ _ ⟨i, rfl⟩ ⟨j, rfl⟩ a b ha hb h
+  obtain rfl := point_app.1 ha
+  obtain rfl := point_app.1 hb
+  exact congrArg Obj.point (value_injective (Obj.val.inj h))
+
+theorem model :
+    ∃ (M : Type) (mem : M → M → Prop) (j A : M),
+      (∃ a : M, mem a A) ∧
+      FieldProp mem j A ∧ ExtProp mem j A ∧ FuncProp mem j A ∧
+      SingletonsProp mem j A ∧ ComplementsProp mem j A ∧ BinUnionProp mem j A ∧
+      SetUnionProp mem j A ∧ UnordRelProdProp mem j A ∧ InjectiveOnA mem j A :=
+  ⟨Obj, rel, .graph, .dom, ⟨.point 0, 0, rfl⟩,
+    model_field, model_ext, model_func, model_singletons, model_compl, model_union,
+    model_gather, model_product, model_injective⟩
+
+end
+end OMA_Helpers
+
+theorem OMA.solution : type_of% @OMA.S_mo_311670.main := by
+  exact OMA_Helpers.model

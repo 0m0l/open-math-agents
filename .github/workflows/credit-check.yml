@@ -1,0 +1,101 @@
+name: credit-check
+# Credited exactly once, every 15 minutes (docs/credit-check-cron.md): tools/credit_check.py's check over the window
+# (D1 sub_accept / sub_accept_double / sub_queue vs the award log public.oma_credit_awards), and the PR ledger sender's
+# state, written as the two snapshots GET /api/ledger-status passes through (D1 sub_meta 'credit_check_last' and
+# 'sender_status', docs/ledger-status.md). tools/status_snapshot.py does both.
+# READ ONLY everywhere but ONE statement: the upsert of those two sub_meta keys (D1 HTTP API). Never sub_accept, never
+# an award, a credit or a point. The snapshot is written even when the check is red, then the job fails: red on any
+# bad row (per receipt exactly one 'new' award, per path exactly one; a landing or credit still owed is pending, not
+# bad) or on any failed read (never "0 bad").
+# Secrets: CLOUDFLARE_API_TOKEN (as deploy-cloudflare.yml), OMA_WRITER_PG_URL + variable OMA_WRITER_PG_CA_PEM (as
+# pr-ingest.yml), and OMA_CREDIT_PG_URL + variable OMA_CREDIT_PG_CA_PEM: a read-only login on the credit store
+# (docs/credit-check-cron.md). Window: input `since`, else variable CREDIT_CHECK_SINCE, else the last 24 h.
+on:
+  schedule:
+    - cron: "*/15 * * * *"
+  workflow_dispatch:
+    inputs:
+      since:
+        description: "window start, ISO UTC (default: variable CREDIT_CHECK_SINCE, else the last 24 h)"
+        required: false
+        default: ""
+permissions:
+  contents: read
+concurrency:
+  group: credit-check
+  cancel-in-progress: false
+jobs:
+  check:
+    if: github.repository == 'lefttosolve2/open-math-agents' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    permissions:
+      contents: read
+      actions: read    # the last pr-ingest.yml run's job logs (sender_status.last_run)
+    env:
+      CLOUDFLARE_ACCOUNT_ID: 53a1c594a629cbe458d0e0c26091eae3
+      D1_SUBMISSIONS_ID: 6492f234-f041-4a5a-8e0b-9182b8819410   # oma-submissions (cloudflare.config.ts SUBMISSIONS)
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          persist-credentials: false
+          sparse-checkout: |
+            /tools/
+          sparse-checkout-cone-mode: false
+      - name: psql
+        run: command -v psql > /dev/null || { sudo apt-get update -qq && sudo apt-get install -y -qq postgresql-client > /dev/null; }
+      - name: Credit check
+        id: credit
+        timeout-minutes: 5
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          OMA_CREDIT_PG_URL: ${{ secrets.OMA_CREDIT_PG_URL }}
+          OMA_CREDIT_PG_CA_PEM: ${{ vars.OMA_CREDIT_PG_CA_PEM }}
+          SINCE: ${{ inputs.since || vars.CREDIT_CHECK_SINCE }}
+        run: |
+          set -uo pipefail
+          if [[ -n "$OMA_CREDIT_PG_CA_PEM" ]]; then
+            OMA_CREDIT_PG_CA_FILE=$(mktemp "$RUNNER_TEMP/oma-credit-ca.XXXXXXXX")
+            trap 'rm -f -- "$OMA_CREDIT_PG_CA_FILE"' EXIT
+            printf '%s\n' "$OMA_CREDIT_PG_CA_PEM" > "$OMA_CREDIT_PG_CA_FILE"
+            export OMA_CREDIT_PG_CA_FILE
+          fi
+          unset OMA_CREDIT_PG_CA_PEM
+          rc=0; python3 -I tools/status_snapshot.py credit --since "$SINCE" || rc=$?
+          echo "rc=$rc" >> "$GITHUB_OUTPUT"
+      - name: Sender status
+        id: sender
+        if: ${{ !cancelled() }}
+        timeout-minutes: 4
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          OMA_WRITER_PG_URL: ${{ secrets.OMA_WRITER_PG_URL }}
+          OMA_WRITER_PG_CA_PEM: ${{ vars.OMA_WRITER_PG_CA_PEM }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -uo pipefail
+          if [[ -n "$OMA_WRITER_PG_CA_PEM" ]]; then
+            OMA_WRITER_PG_CA_FILE=$(mktemp "$RUNNER_TEMP/oma-writer-ca.XXXXXXXX")
+            trap 'rm -f -- "$OMA_WRITER_PG_CA_FILE"' EXIT
+            printf '%s\n' "$OMA_WRITER_PG_CA_PEM" > "$OMA_WRITER_PG_CA_FILE"
+            export OMA_WRITER_PG_CA_FILE
+          fi
+          unset OMA_WRITER_PG_CA_PEM
+          rc=0; python3 -I tools/status_snapshot.py sender || rc=$?
+          echo "rc=$rc" >> "$GITHUB_OUTPUT"
+      - name: Verdict
+        if: ${{ !cancelled() }}
+        env:
+          CREDIT_RC: ${{ steps.credit.outputs.rc }}
+          SENDER_RC: ${{ steps.sender.outputs.rc }}
+        run: |
+          set -euo pipefail
+          # 1: red (bad row or failed read; written), 3: the snapshot write failed, empty: the step did not finish
+          if [[ "$CREDIT_RC" != 0 ]]; then
+            echo "::error title=Credit check::RED (exit '${CREDIT_RC}'): see the job summary"; exit 1
+          fi
+          if [[ "$SENDER_RC" != 0 ]]; then
+            echo "::error title=Sender status::RED (exit '${SENDER_RC}'): see the job summary"; exit 1
+          fi
+          echo "Credit check and sender status: green"

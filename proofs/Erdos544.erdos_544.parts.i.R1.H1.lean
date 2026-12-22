@@ -1,174 +1,117 @@
 import OMAReductions.R_Erdos544_erdos_544_parts_i_R1
 import Mathlib
 
+/-! A finite Ramsey transfer for the proposed graph extension. -/
+
 open Filter SimpleGraph
 
-namespace OMAE544
+namespace RamseyWindows
 
-lemma T_iff {α : Type*} (G : SimpleGraph α) :
-    (∀ u v w, ¬ (G.Adj u v ∧ G.Adj v w ∧ G.Adj u w)) ↔ G.CliqueFree 3 := by
+def RamseyAt (n k : ℕ) : Prop :=
+  ∀ G : SimpleGraph (Fin n), completeGraph (Fin 3) ⊑ G ∨ completeGraph (Fin k) ⊑ Gᶜ
+
+theorem ramsey_at_bound (k : ℕ) : RamseyAt ((3 + k).choose 3) k := by
   classical
-  constructor
-  · intro h t ht
-    rw [is3Clique_iff] at ht
-    obtain ⟨a, b, c, hab, hac, hbc, -⟩ := ht
-    exact h a b c ⟨hab, hbc, hac⟩
-  · rintro h u v w ⟨huv, hvw, huw⟩
-    exact h {u, v, w} (is3Clique_triple_iff.mpr ⟨huv, huw, hvw⟩)
-
-lemma I_iff {α : Type*} (G : SimpleGraph α) (k : ℕ) :
-    (∀ S : Finset α, S.card = k → ∃ u ∈ S, ∃ v ∈ S, G.Adj u v) ↔ Gᶜ.CliqueFree k := by
-  classical
-  constructor
-  · intro h S hS
-    obtain ⟨u, hu, v, hv, huv⟩ := h S hS.card_eq
-    have hc := hS.isClique (Finset.mem_coe.mpr hu) (Finset.mem_coe.mpr hv) (G.ne_of_adj huv)
-    rw [compl_adj] at hc
-    exact hc.2 huv
-  · intro h S hS
-    by_contra hno
-    push_neg at hno
-    apply h S
-    refine ⟨?_, hS⟩
-    intro u hu v hv huv
-    rw [compl_adj]
-    exact ⟨huv, hno u (Finset.mem_coe.mp hu) v (Finset.mem_coe.mp hv)⟩
-
-def Good (n k : ℕ) : Prop :=
-  ∃ G : SimpleGraph (Fin n), (∀ u v w : Fin n, ¬ (G.Adj u v ∧ G.Adj v w ∧ G.Adj u w)) ∧
-    (∀ S : Finset (Fin n), S.card = k → ∃ u ∈ S, ∃ v ∈ S, G.Adj u v)
-
-def P (n k : ℕ) : Prop :=
-  ∀ C : SimpleGraph (Fin n), completeGraph (Fin 3) ⊑ C ∨ completeGraph (Fin k) ⊑ Cᶜ
-
-lemma good_iff (n k : ℕ) : Good n k ↔ ¬ P n k := by
-  constructor
-  · rintro ⟨G, hT, hI⟩ hall
-    rcases hall G with h | h
-    · exact (not_cliqueFree_iff_top_isContained 3).mpr h ((T_iff G).mp hT)
-    · exact (not_cliqueFree_iff_top_isContained k).mpr h ((I_iff G k).mp hI)
-  · intro hn
-    unfold P at hn
-    obtain ⟨C, hC⟩ := not_forall.mp hn
-    rw [not_or] at hC
-    obtain ⟨h1, h2⟩ := hC
-    refine ⟨C, (T_iff C).mpr ?_, (I_iff C k).mpr ?_⟩
-    · by_contra h; exact h1 ((not_cliqueFree_iff_top_isContained 3).mp h)
-    · by_contra h; exact h2 ((not_cliqueFree_iff_top_isContained k).mp h)
-
-lemma good_mono {n n' k : ℕ} (hle : n ≤ n') (h : Good n' k) : Good n k := by
-  obtain ⟨G, hT, hI⟩ := h
-  let e : Fin n ↪ Fin n' := ⟨Fin.castLE hle, Fin.castLE_injective hle⟩
-  refine ⟨G.comap e, fun u v w h => hT (e u) (e v) (e w) h, fun S hS => ?_⟩
-  obtain ⟨u, hu, v, hv, huv⟩ := hI (S.map e) (by rw [Finset.card_map, hS])
-  rw [Finset.mem_map] at hu hv
-  obtain ⟨u', hu', rfl⟩ := hu
-  obtain ⟨v', hv', rfl⟩ := hv
-  exact ⟨u', hu', v', hv', huv⟩
-
-lemma pair_sub {α : Type*} [DecidableEq α] {S : Finset α} {u v : α} (hu : u ∈ S) (hv : v ∈ S) :
-    ({u, v} : Finset α) ⊆ S := by
-  intro x hx
-  rw [Finset.mem_insert, Finset.mem_singleton] at hx
-  rcases hx with rfl | rfl
-  · exact hu
-  · exact hv
-
-lemma P_choose (k : ℕ) : P (Nat.choose (3 + k) 3) k := by
-  classical
-  intro C
-  let c : Finset (Fin (Nat.choose (3 + k) 3)) → Bool := fun e =>
-    if (∀ x ∈ e, ∀ y ∈ e, x ≠ y → C.Adj x y) then false else true
-  rcases Combinatorics.Diagonal.hasRamseyProperty_choose 3 k c Finset.univ
-      (by rw [Finset.card_univ, Fintype.card_fin]) with ⟨S, -, hS3, hS⟩ | ⟨S, -, hSk, hS⟩
+  intro G
+  let c (s : Finset (Fin ((3 + k).choose 3))) := !decide (G.IsClique ↑s)
+  have color {u v} (hne : u ≠ v) : c {u, v} = !decide (G.Adj u v) := by
+    simp [c, hne]
+  rcases Combinatorics.Diagonal.hasRamseyProperty_choose 3 k c Finset.univ (by simp) with
+    ⟨s, _, hs, red⟩ | ⟨s, _, hs, blue⟩
   · left
     rw [← not_cliqueFree_iff_top_isContained]
-    intro hcf
-    apply hcf S
-    refine ⟨?_, hS3⟩
-    intro u hu v hv huv
-    have hu' := Finset.mem_coe.mp hu
-    have hv' := Finset.mem_coe.mp hv
-    have he := hS {u, v} (pair_sub hu' hv') (Finset.card_pair huv)
-    by_cases hc : ∀ x ∈ ({u, v} : Finset (Fin (Nat.choose (3 + k) 3))),
-        ∀ y ∈ ({u, v} : Finset (Fin (Nat.choose (3 + k) 3))), x ≠ y → C.Adj x y
-    · exact hc u (by simp) v (by simp) huv
-    · have : c {u, v} = true := if_neg hc
-      rw [this] at he
-      exact absurd he (by decide)
+    intro h
+    apply h s
+    refine ⟨fun u hu v hv hne => ?_, hs⟩
+    have sub : ({u, v} : Finset _) ⊆ s := by
+      simpa only [Finset.insert_subset_iff, Finset.singleton_subset_iff] using
+        And.intro (Finset.mem_coe.mp hu) (Finset.mem_coe.mp hv)
+    have eq := red {u, v} sub (Finset.card_pair hne)
+    simpa [color hne] using eq
   · right
     rw [← not_cliqueFree_iff_top_isContained]
-    intro hcf
-    apply hcf S
-    refine ⟨?_, hSk⟩
-    intro u hu v hv huv
-    have hu' := Finset.mem_coe.mp hu
-    have hv' := Finset.mem_coe.mp hv
-    have he := hS {u, v} (pair_sub hu' hv') (Finset.card_pair huv)
-    by_cases hc : ∀ x ∈ ({u, v} : Finset (Fin (Nat.choose (3 + k) 3))),
-        ∀ y ∈ ({u, v} : Finset (Fin (Nat.choose (3 + k) 3))), x ≠ y → C.Adj x y
-    · have : c {u, v} = false := if_pos hc
-      rw [this] at he
-      exact absurd he (by decide)
-    · rw [compl_adj]
-      refine ⟨huv, fun hadj => hc ?_⟩
-      intro x hx y hy hxy
-      rw [Finset.mem_insert, Finset.mem_singleton] at hx hy
-      rcases hx with rfl | rfl <;> rcases hy with rfl | rfl
-      · exact absurd rfl hxy
-      · exact hadj
-      · exact hadj.symm
-      · exact absurd rfl hxy
+    intro h
+    apply h s
+    refine ⟨fun u hu v hv hne => ?_, hs⟩
+    have sub : ({u, v} : Finset _) ⊆ s := by
+      simpa only [Finset.insert_subset_iff, Finset.singleton_subset_iff] using
+        And.intro (Finset.mem_coe.mp hu) (Finset.mem_coe.mp hv)
+    have eq := blue {u, v} sub (Finset.card_pair hne)
+    exact (compl_adj G u v).mpr ⟨hne, by simpa [color hne] using eq⟩
 
-lemma R_def (k : ℕ) : SimpleGraph.classicalRamsey 3 k = sInf {n : ℕ | P n k} := rfl
+theorem at_ramsey (k : ℕ) : RamseyAt (classicalRamsey 3 k) k := by
+  change sInf {n | RamseyAt n k} ∈ {n | RamseyAt n k}
+  exact Nat.sInf_mem ⟨_, ramsey_at_bound k⟩
 
-lemma key (k : ℕ) (hk : 1 ≤ k) :
-    Good (SimpleGraph.classicalRamsey 3 k - 1) k ∧ P (SimpleGraph.classicalRamsey 3 k) k ∧
-      1 ≤ SimpleGraph.classicalRamsey 3 k := by
-  have hne : Nat.choose (3 + k) 3 ∈ {n : ℕ | P n k} := by
-    rw [Set.mem_setOf_eq]; exact P_choose k
-  have hmem := Nat.sInf_mem ⟨_, hne⟩
-  rw [Set.mem_setOf_eq, ← R_def] at hmem
-  have h0 : ¬ P 0 k := by
-    rw [← good_iff]
-    refine ⟨⊥, fun u => u.elim0, fun S hS => ?_⟩
-    have := Finset.card_le_univ S
-    simp only [Fintype.card_fin] at this
-    omega
-  have hR1 : 1 ≤ SimpleGraph.classicalRamsey 3 k := by
-    by_contra h
-    have h' : SimpleGraph.classicalRamsey 3 k = 0 := by omega
-    rw [h'] at hmem
-    exact h0 hmem
-  refine ⟨?_, hmem, hR1⟩
-  rw [good_iff]
-  intro hP
-  have hlt : SimpleGraph.classicalRamsey 3 k - 1 < sInf {n : ℕ | P n k} := by
-    rw [← R_def]; omega
-  exact Nat.notMem_of_lt_sInf hlt (by rw [Set.mem_setOf_eq]; exact hP)
+theorem ramsey_pos {k : ℕ} (hk : 0 < k) : 0 < classicalRamsey 3 k := by
+  by_contra! h
+  have hz : classicalRamsey 3 k = 0 := by omega
+  have hh := at_ramsey k
+  rw [hz] at hh
+  rcases hh ⊥ with ht | hi
+  · obtain ⟨e⟩ := ht
+    exact (e 0).elim0
+  · obtain ⟨e⟩ := hi
+    exact (e ⟨0, hk⟩).elim0
 
-end OMAE544
+theorem critical {k : ℕ} (hk : 0 < k) :
+    ∃ G : SimpleGraph (Fin (classicalRamsey 3 k - 1)), G.CliqueFree 3 ∧ Gᶜ.CliqueFree k := by
+  have h : classicalRamsey 3 k - 1 < sInf {n : ℕ | RamseyAt n k} :=
+    Nat.sub_lt (ramsey_pos hk) (by decide)
+  obtain ⟨G, hG⟩ := not_forall.mp (Nat.notMem_of_lt_sInf h)
+  exact ⟨G, not_not.mp (fun h3 => hG (Or.inl ((not_cliqueFree_iff_top_isContained 3).mp h3))),
+    not_not.mp (fun hk' => hG (Or.inr ((not_cliqueFree_iff_top_isContained k).mp hk')))⟩
+
+theorem lower {n k : ℕ} (G : SimpleGraph (Fin n))
+    (h3 : G.CliqueFree 3) (hk : Gᶜ.CliqueFree k) : n < classicalRamsey 3 k := by
+  by_contra! h
+  let e : Fin (classicalRamsey 3 k) ↪ Fin n := ⟨Fin.castLE h, Fin.castLE_injective h⟩
+  let emb := Embedding.comap e G
+  rcases at_ramsey k (G.comap e) with htri | hind
+  · exact (not_cliqueFree_iff_top_isContained 3).mpr (htri.trans emb.isContained) h3
+  · exact (not_cliqueFree_iff_top_isContained k).mpr
+      (hind.trans ((Embedding.complEquiv (G := G.comap e) (H := G)).toFun emb).isContained) hk
+
+theorem triangle_iff {V : Type*} (G : SimpleGraph V) :
+    G.CliqueFree 3 ↔ ∀ u v w, ¬ (G.Adj u v ∧ G.Adj v w ∧ G.Adj u w) := by
+  classical
+  constructor
+  · rintro h u v w ⟨a,b,c⟩
+    exact h {u,v,w} (is3Clique_triple_iff.mpr ⟨a,c,b⟩)
+  · intro h t ht
+    obtain ⟨u,v,w,a,b,c,-⟩ := is3Clique_iff.mp ht
+    exact h u v w ⟨a,c,b⟩
+
+theorem indep_iff {V : Type*} (G : SimpleGraph V) (k : ℕ) :
+    Gᶜ.CliqueFree k ↔
+      ∀ s : Finset V, s.card = k → ∃ u ∈ s, ∃ v ∈ s, G.Adj u v := by
+  classical
+  constructor
+  · intro h s hs
+    by_contra! noedge
+    have hi : G.IsIndepSet (s : Set V) := fun u hu v hv _ => noedge u hu v hv
+    exact h s ⟨by simpa only [isClique_compl] using hi, hs⟩
+  · intro h s hs
+    obtain ⟨u,hu,v,hv,ha⟩ := h s hs.card_eq
+    have hi : G.IsIndepSet (s : Set V) := by simpa only [isClique_compl] using hs.isClique
+    exact (hi hu hv ha.ne) ha
+
+end RamseyWindows
 
 theorem OMA.solution : OMA.R_Erdos544_erdos_544_parts_i_R1.H1 := by
-  intro h
-  rw [Filter.tendsto_atTop]
-  intro b
-  obtain ⟨M, hM⟩ := exists_nat_ge b
-  obtain ⟨K, hK⟩ := h M
-  filter_upwards [eventually_ge_atTop (max K 1)] with k hk
-  have hk1 : 1 ≤ k := le_of_max_le_right hk
-  have hKk : K ≤ k := le_of_max_le_left hk
-  obtain ⟨hgood, -, hR1⟩ := OMAE544.key k hk1
-  have hgood' : OMAE544.Good (SimpleGraph.classicalRamsey 3 k - 1 + M) (k + 1) :=
-    hK k hKk _ hgood
-  obtain ⟨-, hP', -⟩ := OMAE544.key (k + 1) (by omega)
-  have hlt : SimpleGraph.classicalRamsey 3 k - 1 + M < SimpleGraph.classicalRamsey 3 (k + 1) := by
-    by_contra hle
-    push_neg at hle
-    exact (OMAE544.good_iff _ _).mp (OMAE544.good_mono hle hgood') hP'
-  have hN : SimpleGraph.classicalRamsey 3 k + M ≤ SimpleGraph.classicalRamsey 3 (k + 1) := by
-    omega
-  have hNR : (SimpleGraph.classicalRamsey 3 k : ℝ) + M ≤ SimpleGraph.classicalRamsey 3 (k + 1) := by
-    exact_mod_cast hN
-  show b ≤ (SimpleGraph.classicalRamsey 3 (k + 1) : ℝ) - SimpleGraph.classicalRamsey 3 k
+  intro extend
+  apply tendsto_atTop.mpr
+  intro x
+  obtain ⟨M,hM⟩ := exists_nat_ge x
+  obtain ⟨K,hK⟩ := extend M
+  filter_upwards [eventually_ge_atTop (max K 1)] with k hb
+  have hk : 0 < k := by omega
+  obtain ⟨G,hG,hi⟩ := RamseyWindows.critical hk
+  obtain ⟨H,hH,hHi⟩ := hK k (le_of_max_le_left hb) _
+    ⟨G,(RamseyWindows.triangle_iff G).mp hG,(RamseyWindows.indep_iff G k).mp hi⟩
+  have h := RamseyWindows.lower H
+    ((RamseyWindows.triangle_iff H).mpr hH) ((RamseyWindows.indep_iff H (k+1)).mpr hHi)
+  have hp := RamseyWindows.ramsey_pos hk
+  have hn : classicalRamsey 3 k + M ≤ classicalRamsey 3 (k+1) := by omega
+  have hr : (classicalRamsey 3 k : ℝ) + M ≤ classicalRamsey 3 (k+1) := by exact_mod_cast hn
   linarith

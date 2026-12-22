@@ -7,15 +7,10 @@ import Mathlib
 
 -- Credit: @DPS0340 (adapted from reductions/Erdos101.erdos_101.R3.H2.R3.lean, @Masselorc / @barislabs)
 
-namespace Scratch101AnchorPencil
-
 open EuclideanGeometry Finset
 open scoped Classical
 
-theorem h1_anchor_pencil :
-    ∀ (T B : Finset ℝ²) (L4 : Finset (AffineSubspace ℝ ℝ²)),
-      (∀ L ∈ L4, L ∈ linesWithPointsFor 4 (T : Set ℝ²)) →
-      (L4.filter (fun L => ∃ b ∈ B, b ∈ L)).card ≤ B.card * T.card := by
+theorem OMA.solution : OMA.R_Erdos101_erdos_101_R1_H2_R2_H2_R2_H2_R3.H1 := by
   intro T B L4 hL4
   let candidates := (B ×ˢ T).image (fun e => line[ℝ, e.1, e.2])
   have incl : L4.filter (fun L => ∃ a ∈ B, a ∈ L) ⊆ candidates := by
@@ -35,7 +30,3 @@ theorem h1_anchor_pencil :
       ≤ candidates.card := Finset.card_le_card incl
     _ ≤ (B ×ˢ T).card := Finset.card_image_le
     _ = B.card * T.card := Finset.card_product ..
-
-end Scratch101AnchorPencil
-
-theorem OMA.solution : OMA.R_Erdos101_erdos_101_R1_H2_R2_H2_R2_H2_R3.H1 := Scratch101AnchorPencil.h1_anchor_pencil
