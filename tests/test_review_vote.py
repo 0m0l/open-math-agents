@@ -149,14 +149,19 @@ class SkipUnchanged(Base):
         seen, _ = self.run_main([], [r])
         self.assertEqual(seen, [1])
 
-    def test_retry_and_errors_are_not_remembered(self):
+    def test_retry_and_errors_are_read_again(self):
         def p(it):
             if it["number"] == 1:
                 return "retry"
             if it["number"] == 2:
                 raise RuntimeError("boom")
         self.run_main([], [issue(1), issue(2), issue(3)], p)
-        self.assertEqual(set(self.saved()), {"3"})
+        st = self.saved()
+        # a failed read keeps only its time (it goes to the back of the queue) and never counts as read
+        self.assertEqual((set(st["1"]), set(st["2"])), ({"t"}, {"t"}))
+        self.assertIn("u", st["3"])
+        seen, _ = self.run_main([], [issue(1), issue(2), issue(3)])
+        self.assertEqual(seen, [1, 2])
 
     def test_closed_reports_leave_the_state(self):
         self.run_main([], [issue(1), issue(2)])
@@ -372,7 +377,9 @@ class DecidableFirst(Base):
         st = self.saved()
         self.assertEqual((st["9"]["c"], st["10"]["c"]), (2, 1))
         self.assertFalse(rv.decidable(short, st["10"]))
-        short2 = dict(short, comments=4, updated_at=iso(NOW))
+        # that read added the tally (3 comments listed, 4 now): not a new vote
+        self.assertFalse(rv.decidable(dict(short, comments=4, updated_at=iso(NOW)), st["10"]))
+        short2 = dict(short, comments=5, updated_at=iso(NOW))
         self.assertTrue(rv.decidable(short2, st["10"]), "a new comment: read it first")
         with mock.patch.object(rv.pv, "NOW", NOW + dt.timedelta(hours=5)):
             # the bot's own tally edit moved updated_at, but no new comment: the remembered count decides
@@ -776,6 +783,112 @@ class OneCommitPerPass(GroupedCommits):
             rv.main()
         self.assertEqual(sleeps, [5 * (a + 1) for a in range(rv.COMMIT_ATTEMPTS - 1)])
 
+
+def old_report(n, comments=3, days=3):
+    return report(n, created=NOW - dt.timedelta(days=days), comments=comments)
+
+
+class FairOrder(Base):
+    def read(self, hours, c=0, **kw):
+        return {"u": "x", "t": iso(NOW - dt.timedelta(hours=hours)), "c": c, "b": 0, "n": 0, **kw}
+
+    def test_a_quiet_report_is_not_starved_by_busy_ones(self):
+        busy = [old_report(n, comments=5) for n in range(1, 41)]
+        quiet = old_report(99, comments=3)
+        state = {str(i["number"]): self.read(1) for i in busy}   # all read, all with new comments since
+        found, _, _ = rv.order([], busy + [quiet], state)
+        self.assertEqual(found[1]["number"], 99)   # second: the never-read queue is taken in turn
+
+    def test_each_queue_is_oldest_first_and_the_two_take_turns(self):
+        lab = [old_report(1, days=2), old_report(2, days=9), old_report(3), old_report(4), old_report(5)]
+        state = {"3": self.read(2), "4": self.read(5), "5": self.read(1, c=2)}
+        found, _, n_now = rv.order([], lab, state)
+        self.assertEqual([i["number"] for i in found], [5, 4, 2, 3, 1])
+        self.assertEqual(n_now, 5)
+
+    def test_comment_count_does_not_rank(self):
+        found, _, _ = rv.order([], [old_report(1, comments=30, days=2), old_report(2, comments=3, days=5)], {})
+        self.assertEqual([i["number"] for i in found], [2, 1])
+
+    def test_old_state_files_still_work(self):
+        r = old_report(1)
+        for st in ({"u": r["updated_at"], "t": iso(NOW - dt.timedelta(hours=1))},
+                   {"u": r["updated_at"], "t": iso(NOW - dt.timedelta(hours=1)), "c": 1, "b": 0, "n": 3}):
+            found, skipped, _ = rv.order([], [r], {"1": st})
+            self.assertEqual((found, skipped), ([], 1))
+        found, _, n_now = rv.order([], [r], {"1": {"u": "x", "t": iso(NOW), "c": 2, "b": 0, "n": 3}})
+        self.assertEqual((len(found), n_now), (1, 1))
+
+    def test_enough_votes_before_the_window_opened_is_read_first_when_it_opens(self):
+        r = report(1, created=NOW - dt.timedelta(hours=25), comments=3)
+        state = {"1": {"u": r["updated_at"], "t": iso(NOW - dt.timedelta(hours=2)), "c": 2, "b": 0, "n": 3}}
+        found, _, n_now = rv.order([], [old_report(2), r], state)
+        self.assertEqual((found[0]["number"], n_now), (1, 2))
+
+
+class UnreadableAuthors(Base):
+    """proofs' commit listing answering HTTP 500: back off, and never count or record anything meanwhile."""
+
+    def setUp(self):
+        super().setUp()
+        self.report = report(7, created=NOW - dt.timedelta(days=3), comments=2,
+                             finding="The statement is faithful and the result is genuinely new")
+        self.calls, self.broken = [], True
+        for p in (mock.patch.object(rv.proposal_check, "known_catalogue", return_value=({"p-7"}, None)),
+                  mock.patch.object(rv, "exists_on_main", return_value=True),
+                  mock.patch.object(rv, "list_reports", lambda: ([], [self.report]))):
+            p.start()
+            self.addCleanup(p.stop)
+
+    def api(self, path, method="GET", fields=None, paginate=False):
+        self.calls.append((method, path))
+        if "commits?" in path:
+            if self.broken:
+                raise RuntimeError("GET commits: HTTP 500: Server Error")
+            return [{"author": {"login": "Rep"}}]
+        return []
+
+    def run_at(self, hours):
+        self.calls.clear()
+        with mock.patch.object(rv.pv, "NOW", NOW + dt.timedelta(hours=hours)), mock.patch.object(rv, "api", self.api):
+            rv.main()
+        return [c for c in self.calls if "commits?" in c[1]]
+
+    def test_backoff_doubles_and_is_capped(self):
+        self.assertEqual(len(self.run_at(0)), 1)
+        self.assertEqual(self.saved()["7"]["f"], 1)
+        self.assertEqual([c for c in self.calls if c[0] != "GET" or "comments" in c[1]], [], "nothing read or said")
+        self.report = dict(self.report, updated_at=iso(NOW + dt.timedelta(hours=1)))   # a vote does not lift it
+        self.assertEqual(self.run_at(1), [])
+        self.assertEqual(len(self.run_at(2.1)), 1)
+        self.assertEqual(self.saved()["7"]["f"], 2)
+        self.assertEqual(self.run_at(5), [])
+        t = 6.2
+        for _ in range(8):
+            self.assertEqual(len(self.run_at(t)), 1)
+            t += rv.AUTHORS_BACKOFF_MAX_HOURS + 0.1
+        wait = rv.pv.ts(self.saved()["7"]["r"]) - rv.pv.ts(self.saved()["7"]["t"])
+        self.assertEqual(wait, dt.timedelta(hours=rv.AUTHORS_BACKOFF_MAX_HOURS))
+
+    def test_self_review_is_still_refused_once_authors_are_readable(self):
+        self.run_at(0)
+        self.broken = False
+        self.run_at(3)
+        posted = [c for c in self.calls if c[0] == "POST" and c[1].endswith("/comments")]
+        self.assertEqual(len(posted), 1)   # "you authored this proof"
+        self.assertNotIn("f", self.saved()["7"])
+
+
+class FewerReads(Base):
+    def test_no_comment_read_when_the_listing_counts_none(self):
+        for comments, reads in ((0, 0), (2, 1)):
+            r = report(1, created=NOW - dt.timedelta(days=3), comments=comments)
+            gh = GitHub([r], {})
+            with mock.patch.object(rv.proposal_check, "known_catalogue", return_value=({"p-1"}, None)), \
+                    mock.patch.object(rv, "api", gh):
+                Path(self.state).unlink(missing_ok=True)
+                rv.main()
+            self.assertEqual(len([c for c in gh.calls if c[0] == "GET" and "issues/1/comments" in c[1]]), reads)
 
 if __name__ == "__main__":
     unittest.main()
