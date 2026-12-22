@@ -1784,6 +1784,29 @@ if (( OMA_NOLOCAL )); then
   nl_src="OMA_NO_LOCAL_CHECKS=1, this runner's own switch: no Lean on this runner"
   log "OMA_NO_LOCAL_CHECKS=1: no Lean on this runner; SITE_NO_LOCAL_LEAN=1, SITE_REMOTE_ACCEPT=land and SITE_REMOTE_FAULT=defer forced"
 fi
+# SITE_REMOTE_CHECK_ONLY=1 (a new checking server on one lane: tools/site_lane.sh ax_lane): nothing is decided on the
+# server's word. SITE_REMOTE_ACCEPT=check and SITE_REMOTE_FAULT=local are forced, and a rejection, a timeout or a fault
+# there is checked here as an accept is (tools/site_batch_remote.sh r_verdict): it refuses no file and counts no try,
+# slow or runnerFault. Its verdict is only compared with the one given here, in the log (check_only_said). It needs Lean
+# here: with SITE_NO_LOCAL_LEAN=1 (the split, OMA_NO_LOCAL_CHECKS=1: land mode forced above) exit 9, nothing claimed
+CHECK_ONLY=0; [[ ${SITE_REMOTE_CHECK_ONLY:-0} == 0 ]] || CHECK_ONLY=1   # (anything but 0 or unset: on, fail closed)
+if (( CHECK_ONLY )); then
+  if [[ ${SITE_NO_LOCAL_LEAN:-0} != 0 ]]; then
+    log "error: SITE_REMOTE_CHECK_ONLY=1 (a new checking server) needs Lean on this runner ($nl_src): nothing claimed, nothing checked"; exit 9
+  fi
+  SITE_REMOTE_ACCEPT=check; SITE_REMOTE_FAULT=local; SITE_ACCEPT_SHADOW=0
+fi
+declare -A RSAID=() RSAIDWHY=(); co_same=0; co_diff=0; co_none=0
+# check_only_said <index>: the new server's verdict beside the one just given here, a line a file
+check_only_said() {
+  local i=$1 s=${RSAID[$1]} h=${VERDICT[$1]} w r
+  if [[ $s != accepted && $s != rejected ]]; then w="no verdict there"; co_none=$(( co_none + 1 ))
+  elif [[ $h != accepted && $h != rejected ]]; then w="no verdict here"; co_none=$(( co_none + 1 ))
+  elif [[ $s == "$h" ]]; then w=same; co_same=$(( co_same + 1 ))
+  else w=DIFFERS; co_diff=$(( co_diff + 1 )); fi
+  r=" (there: ${RSAIDWHY[$i]:-no reason}; here: ${REASON[$i]:0:160})"; [[ $w != same ]] || r=""
+  log "new checking server: ${PATHS[$i]} (receipt ${SEQ[$i]}): there $s, here $h: $w${r//[[:cntrl:]]/ }"   # (one line, whatever a reason holds)
+}
 # The land audit's stop (.github/land-audit-stop on main: written by .github/workflows/land-audit.yml, tools/land_audit.py,
 # at the first file the checking server accepted and the stock tools/check.sh then rejected; taken away by hand only,
 # docs in the workflow). Read only in land mode (SITE_REMOTE_ACCEPT=land, set or forced above), from main fetched now
@@ -1879,6 +1902,8 @@ if (( REMOTE )); then
   if [[ $SPLIT == work || $SPLIT == land ]]; then :   # (the claim, sized by the claim job, is read from claim.json)
   elif [[ ! $room =~ ^[0-9]+$ ]] && [[ ${SITE_REMOTE_FAULT:-defer} == local ]] && (( ! NOLOCAL )); then
     log "the checking server did not answer (capacity): this claim is checked here"; REMOTE=0
+  elif (( CHECK_ONLY )) && [[ $room =~ ^0+$ ]]; then   # (a new server with a full queue holds the lane up no more than one that is down)
+    log "the checking server has a full queue (room 0): this claim is checked here"; REMOTE=0
   elif [[ ! $room =~ ^[0-9]+$ ]] || (( room == 0 )); then
     cw="did not answer (capacity)"; [[ $room =~ ^[0-9]+$ ]] && cw="has a full queue (room 0)"
     (( ! NOLOCAL )) || { log "the checking server $cw: nothing claimed"; exit 0; }
@@ -2800,6 +2825,7 @@ for kind in statements reductions proofs; do
       recheck_settle "$i" && continue
     fi
     CHECKED[$i]=1   # (checked here: its stored needsLocal no longer holds by itself, needs_lean)
+    [[ -z ${RSAID[$i]:-} ]] || check_only_said "$i"
     if (( second_try_ok )) && (( RUNF[i] < runner_max )) && runner_failed "$i"; then
       log "${PATHS[$i]} (receipt ${SEQ[$i]}): ${REASON[$i]}: a runner failure, tried again in a later batch"
       keep_place "$i" "the checker gave no verdict (a runner failure, not the file's): tried again in a later batch" "$second_retry"
@@ -3864,6 +3890,7 @@ elif [[ -z $SPLIT ]]; then
 if (( REMOTE )); then remote_checks; fi
 # (remote: once the claim lapsed or its landing stopped, nothing is checked here: remote_checks gave those files back)
 if (( REMOTE )) && { (( lapsed )) || [[ -n $stop ]]; }; then log "the claim's landing stopped: no checks here"; else run_phases; fi
+(( co_same + co_diff + co_none == 0 )) || log "new checking server: this claim: $co_same the same, $co_diff different, $co_none not compared"
 fi
 # (SITE_SPLIT=land: no push starts within SITE_SPLIT_SETTLE seconds (600) of the deadline, and every step of the landing
 # is cut there (land_until), so the report and the credit keep their time; then land_finish, with 150 s for its fetch)

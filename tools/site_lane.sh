@@ -142,6 +142,39 @@ backoff() {
   (( s <= end - $(date +%s) )) || s=$(( end - $(date +%s) )); (( s >= 1 )) || s=1   # (never past the worker's end)
   log "gate: $1: backing off ${s}s (backoff $gate_backs in a row)"; sleep "$s"
 }
+# One lane on a new checking server (docs/checking-boxes.md, "A new box on one site lane"). The repository variable
+# SITE_AX_LANE names the lane (SHARD, "site-<n>"); empty, or another lane: the lane is as before. The server's address
+# and gateway key come from LEANFAST_AX_URL, LEANFAST_AX_KEY_ID and LEANFAST_AX_SECRET, taken together or not at all, so
+# a key is only ever sent to the box that issued it. Nothing is decided on that server's word (SITE_REMOTE_CHECK_ONLY=1,
+# tools/site_batch.sh): its accepts and its rejections are checked here too. A setting missing or malformed, the usual
+# server's own address or key, or a runner with no Lean: the lane keeps its usual server and says why, in one line. The
+# LEANFAST_AX_* never reach a claim: they are read here and unset, whichever server is used
+ax_host() { local h=${1#*://}; h=${h%%/*}; h=${h%%:*}; printf '%s' "${h,,}"; }
+ax_lane() {
+  local u=${LEANFAST_AX_URL:-} k=${LEANFAST_AX_KEY_ID:-} s=${LEANFAST_AX_SECRET:-} on=${SITE_AX_LANE:-} us=${LEANFAST_SECRET:-} why="" n
+  unset LEANFAST_AX_URL LEANFAST_AX_KEY_ID LEANFAST_AX_SECRET SITE_AX_LANE SITE_REMOTE_CHECK_ONLY
+  [[ -n $on && $on == "${SHARD:-}" ]] && (( ! gate )) || return 0
+  if [[ ! $on =~ ^site-[0-9]$ ]]; then why="'${on:0:20}' is not a site lane"
+  elif [[ -n ${SITE_SPLIT:-} || ${SITE_NO_LOCAL_LEAN:-0} != 0 || ${OMA_NO_LOCAL_CHECKS:-0} != 0 ]]; then why="this runner has no Lean, and a new server's verdicts must be checked here"
+  elif [[ ${SITE_SECOND_TRY:-1} == 0 ]]; then why="SITE_SECOND_TRY=0 turns every checking server off"
+  elif [[ -z $u || -z $k || -z $s ]]; then
+    why="not set:$([[ -n $u ]] || echo " LEANFAST_AX_URL")$([[ -n $k ]] || echo " secret LEANFAST_AX_KEY_ID")$([[ -n $s ]] || echo " secret LEANFAST_AX_SECRET")"
+  elif [[ ! $u =~ ^https://[A-Za-z0-9]([A-Za-z0-9.-]*[A-Za-z0-9])?(:[0-9]{1,5})?/?$ ]]; then why="LEANFAST_AX_URL is not https://<host>[:<port>]"
+  elif [[ ! $k =~ ^[A-Za-z0-9._-]{1,64}$ || ! $s =~ ^([0-9A-Fa-f]{2}){16,}$ ]]; then why="LEANFAST_AX_KEY_ID or LEANFAST_AX_SECRET is malformed (a name; an even number of hex digits, 32 at least)"
+  elif [[ -n ${LEANFAST_URL:-} && $(ax_host "$u") == "$(ax_host "$LEANFAST_URL")" ]]; then why="LEANFAST_AX_URL is the usual server's own host"
+  elif [[ $k == "${LEANFAST_KEY_ID:-}" || ${s,,} == "${us,,}" ]]; then why="LEANFAST_AX_KEY_ID or LEANFAST_AX_SECRET is the usual server's own"
+  fi
+  if [[ -n $why ]]; then log "SITE_AX_LANE=$on: the new checking server is not used, the lane keeps its usual one: $why"; return 0; fi
+  export LEANFAST_URL=$u LEANFAST_KEY_ID=$k LEANFAST_SECRET=$s
+  export SITE_REMOTE_CHECK_ONLY=1 SITE_REMOTE_WAVES=1 SITE_REMOTE_ACCEPT=check SITE_REMOTE_FAULT=local SITE_ACCEPT_SHADOW=0
+  # (check mode waits 300 s for a server by default: too short to compare the slower files. Smaller claims: every file
+  # is compiled here too)
+  export SITE_REMOTE_WAIT_MAX=${SITE_REMOTE_WAIT_MAX:-1800}
+  n=$(num "${SITE_AX_BATCH_MAX:-}" 60); (( n >= 1 && n <= 200 )) || n=60
+  (( $(num "${SITE_BATCH_MAX:-}" 100) <= n )) || export SITE_BATCH_MAX=$n
+  log "SITE_AX_LANE=$on: this lane's files go to the new checking server, and every verdict of it is checked here"
+}
+ax_lane
 unset SITE_OPEN_QUEUE SITE_OPEN_QUEUE_AT
 # pre_claim: what comes before each claim (the gate's switches, the queue's length, the list of open batches): 0 claim
 # now, 1 not now (looked at again, after its pause), 2 the lane stops ($why says why)

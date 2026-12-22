@@ -183,6 +183,46 @@ lane env SITE_LANE_SECONDS=30 SITE_LANE_IDLE_SECONDS=30
 grep -q "too near for the checking server to get a claim: the lane ends" "$fx/err" || fail "the lane's end not logged: $(tail -2 "$fx/err")"
 [[ $(why) == time ]] || fail "why the lane stopped, the deadline too near for the checking server: $(why)"
 
+# 3e. SITE_AX_LANE: the lane it names, and no other, is given the new server's address and key, all three together, with
+# every verdict checked here (SITE_REMOTE_CHECK_ONLY=1, check mode forced); anything missing or wrong: the usual server,
+# as before, and one line that says why. No claim is ever given LEANFAST_AX_*, and no value is written to the log
+echo "0 2" > "$fx/mode"
+cp "$fx/repo/tools/site_batch.sh" "$fx/stub.keep"
+python3 -I - "$fx/repo/tools/site_batch.sh" "$fx/remote" <<'EOF'
+import sys
+p, out = sys.argv[1:]
+s = open(p).read().split("\n", 1)
+line = ('printf "%s|" "$LEANFAST_URL" "$LEANFAST_KEY_ID" "$LEANFAST_SECRET" "${SITE_REMOTE_CHECK_ONLY:-0}" "$SITE_REMOTE_ACCEPT" '
+        '"$SITE_REMOTE_FAULT" "$SITE_REMOTE_WAVES" "$SITE_ACCEPT_SHADOW" "$SITE_BATCH_MAX" "${SITE_REMOTE_WAIT_MAX:-unset}" '
+        '"$(env | grep -c ^LEANFAST_AX_)" > "' + out + '"')
+open(p, "w").write(s[0] + "\n" + line + "\n" + s[1])
+EOF
+usual_s=$(printf 'ab%.0s' {1..32}); new_s=$(printf 'cd%.0s' {1..32})
+ax() { rm -f "$fx/remote"   # the lane site-5 with the new server set up, the arguments changing what they name
+  lane env SITE_LANE_SECONDS=1 SHARD=site-5 LEANFAST_URL=https://usual.example LEANFAST_KEY_ID=usual-key LEANFAST_SECRET="$usual_s" \
+    SITE_REMOTE_WAVES=1 SITE_REMOTE_ACCEPT=land SITE_REMOTE_FAULT=defer SITE_ACCEPT_SHADOW=1 SITE_BATCH_MAX=200 SITE_NO_LOCAL_LEAN=0 \
+    SITE_AX_LANE=site-5 LEANFAST_AX_URL=https://new.example:8443 LEANFAST_AX_KEY_ID=new-key LEANFAST_AX_SECRET="$new_s" "$@"; }
+usual="https://usual.example|usual-key|$usual_s|0|land|defer|1|1|200|unset|0|"
+ax
+[[ $(cat "$fx/remote" 2>/dev/null) == "https://new.example:8443|new-key|$new_s|1|check|local|1|0|60|1800|0|" ]] || fail "SITE_AX_LANE: the claim was given $(cat "$fx/remote" 2>/dev/null)"
+grep -q "every verdict of it is checked here" "$fx/err" || fail "SITE_AX_LANE: not said in the log"
+ax SITE_BATCH_MAX=20 SITE_REMOTE_WAIT_MAX=900
+[[ $(cat "$fx/remote" 2>/dev/null) == *"|20|900|0|" ]] || fail "SITE_AX_LANE: a smaller claim or a wait already set was changed: $(cat "$fx/remote" 2>/dev/null)"
+for v in SITE_AX_LANE= SITE_AX_LANE=site-4 SITE_AX_LANE=site-55 "SITE_AX_LANE=site-5 "; do   # (off, or another lane: not a word)
+  ax "$v"
+  [[ $(cat "$fx/remote" 2>/dev/null) == "$usual" ]] || fail "$v: the claim was given $(cat "$fx/remote" 2>/dev/null)"
+  ! grep -q SITE_AX_LANE "$fx/err" || fail "$v: $(grep SITE_AX_LANE "$fx/err")"
+done
+for v in LEANFAST_AX_URL= LEANFAST_AX_KEY_ID= LEANFAST_AX_SECRET= LEANFAST_AX_URL=http://new.example LEANFAST_AX_URL=https://u:p@new.example \
+  LEANFAST_AX_URL=https://new.example/v1 "LEANFAST_AX_URL=https://new.example x" LEANFAST_AX_URL=https://USUAL.example:8443 LEANFAST_AX_KEY_ID=usual-key \
+  "LEANFAST_AX_SECRET=$usual_s" LEANFAST_AX_SECRET=nothex LEANFAST_AX_SECRET=abcd SITE_NO_LOCAL_LEAN=1 OMA_NO_LOCAL_CHECKS=1 SITE_SPLIT=claim SITE_SECOND_TRY=0; do
+  ax "$v"
+  [[ $(cat "$fx/remote" 2>/dev/null) == "$usual" ]] || fail "$v: the claim was given $(cat "$fx/remote" 2>/dev/null)"
+  (( $(grep -c "SITE_AX_LANE=site-5: the new checking server is not used, the lane keeps its usual one: " "$fx/err") == 1 )) || fail "$v: not said once: $(grep SITE_AX_LANE "$fx/err")"
+  ! grep -qE "$usual_s|$new_s|new-key|usual-key|new\.example" "$fx/err" "$fx/out" || fail "$v: an address or a key in the log"
+done
+mv "$fx/stub.keep" "$fx/repo/tools/site_batch.sh"
+
 # 4. Nothing reached a check (exit 6): the next claim at once, SITE_LANE_EMPTY_CLAIMS in a row, then a pause.
 echo "6 0" > "$fx/mode"
 lane env SITE_LANE_SECONDS=2 SITE_LANE_EMPTY_CLAIMS=3 SITE_LANE_IDLE_SECONDS=3
@@ -379,6 +419,14 @@ assert start["if"] == "${{ matrix.shard == 0 && !inputs.lane && !inputs.pr && !i
 assert start["continue-on-error"] is True and start["timeout-minutes"] <= 3
 work = steps["Check and land the batch"]
 assert work["env"]["SHARD"] == "${{ matrix.shard }}"
+# (a new checking server on one lane) its address and key reach only the run of the lane SITE_AX_LANE names, never as the
+# usual server's
+ax_on = "inputs.lane && inputs.lane == vars.SITE_AX_LANE"
+assert work["env"]["SITE_AX_LANE"] == "${{ vars.SITE_AX_LANE || '' }}", work["env"].get("SITE_AX_LANE")
+assert [work["env"][k] for k in ("LEANFAST_AX_URL", "LEANFAST_AX_KEY_ID", "LEANFAST_AX_SECRET")] == [
+  "${{ %s && (secrets.LEANFAST_AX_URL || vars.LEANFAST_AX_URL) || '' }}" % ax_on, "${{ %s && secrets.LEANFAST_AX_KEY_ID || '' }}" % ax_on, "${{ %s && secrets.LEANFAST_AX_SECRET || '' }}" % ax_on], work["env"]
+assert not any("_AX_" in str(v) for k, v in work["env"].items() if "_AX_" not in k), work["env"]
+assert open(sys.argv[1]).read().count("secrets.LEANFAST_AX_") == 3
 run = work["run"]
 assert run.index("CREDIT_ONLY == 1") < run.index("$SHARD == site-*") < run.index("BATCH_SHARDS=6"), run
 assert 'SITE_LANE_MINUTES=200 SITE_LANE_SECONDS=$lane_s SITE_LANE_END_FILE="$RUNNER_TEMP/lane-end" bash tools/site_lane.sh' in run

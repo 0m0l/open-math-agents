@@ -610,6 +610,15 @@ jobs:
           SITE_REMOTE_WAVES: ${{ vars.SITE_REMOTE_WAVES || '0' }}
           SITE_REMOTE_ACCEPT: ${{ vars.SITE_REMOTE_ACCEPT || 'check' }}
           SITE_REMOTE_FAULT: ${{ vars.SITE_REMOTE_FAULT || 'defer' }}
+          # one site lane on a new checking server, every verdict of it checked on this runner too (tools/site_lane.sh
+          # ax_lane; docs/checking-boxes.md): the repository variable SITE_AX_LANE names the lane ("site-5"; empty, the
+          # default: none). Only that lane's run is given the server's address and key. The address is a secret or a
+          # variable: a variable's value is printed in this public run's log, a secret's is not
+          SITE_AX_LANE: ${{ vars.SITE_AX_LANE || '' }}
+          LEANFAST_AX_URL: ${{ inputs.lane && inputs.lane == vars.SITE_AX_LANE && (secrets.LEANFAST_AX_URL || vars.LEANFAST_AX_URL) || '' }}
+          LEANFAST_AX_KEY_ID: ${{ inputs.lane && inputs.lane == vars.SITE_AX_LANE && secrets.LEANFAST_AX_KEY_ID || '' }}
+          LEANFAST_AX_SECRET: ${{ inputs.lane && inputs.lane == vars.SITE_AX_LANE && secrets.LEANFAST_AX_SECRET || '' }}
+          SITE_AX_BATCH_MAX: ${{ vars.SITE_AX_BATCH_MAX || '' }}   # (that lane's files a claim: empty, 60)
           # a land-mode claim's waves (tools/site_batch_remote.sh): every SITE_WAVE_SECONDS, and when the server has nothing
           # in flight once SITE_WAVE_MIN_SECONDS passed since the last (variables; defaults 150 and 0: as before). Fewer,
           # bigger [site] pushes leave the shared push gap's slots to the batch groups (9 Dec: the lanes took 19-21 of 24)
@@ -1091,7 +1100,9 @@ jobs:
           WAVES: ${{ vars.SITE_REMOTE_WAVES || '0' }}
           URL: ${{ vars.LEANFAST_SITE_URL || vars.LEANFAST_URL || '' }}
           KEYS: ${{ secrets.LEANFAST_KEY_ID != '' && secrets.LEANFAST_SECRET != '' && '1' || '' }}
+          AX: ${{ inputs.lane == vars.SITE_AX_LANE && '1' || '' }}
         run: |
+          [[ -z $AX ]] || echo "SITE_AX_LANE names this lane: the new checking server is not used, the lane keeps its usual one: the split has no Lean, and a new server's verdicts must be checked on the runner"
           if [[ $WAVES != 1 || -z $URL || -z $KEYS ]]; then
             echo "::error title=Site lane split::SITE_SPLIT=claim has no Lean and needs the checking server: variable SITE_REMOTE_WAVES=1 (now '${WAVES:0:20}'), variable LEANFAST_SITE_URL or LEANFAST_URL ($([[ -n $URL ]] && echo set || echo unset)), secrets LEANFAST_KEY_ID and LEANFAST_SECRET ($([[ -n $KEYS ]] && echo set || echo 'one or both unset')): nothing claimed. Set them, or unset SITE_LANE_SPLIT so the lanes run in the hosted batch job"
             exit 9

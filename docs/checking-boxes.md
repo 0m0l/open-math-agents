@@ -39,3 +39,28 @@ With none of the new variables set, every client uses `LEANFAST_URL` as before. 
 because the land job reads the rented runner's batches through the server's read grant: both keys, and the grant, must
 be on the same box. Moving a client to another box: set its URL variable AND replace its key secret(s) with the ones
 that box issued for it, in the same change; a key the box does not know is refused (401), never sent elsewhere.
+
+## A new box on one site lane (check only)
+
+A new box is tried on live files without deciding anything: one site lane sends its files there, and the runner checks
+every one of them again with Lean.
+
+| Setting | Kind | Value |
+|---|---|---|
+| `SITE_AX_LANE` | repository variable | the lane, for example `site-5`; empty (the default) or deleted: off |
+| `LEANFAST_AX_URL` | repository secret (or variable: its value then shows in the public run's log) | the box's gateway, `https://<host>[:<port>]` |
+| `LEANFAST_AX_KEY_ID`, `LEANFAST_AX_SECRET` | repository secrets | a gateway key that box issued for this lane, used nowhere else |
+
+- The verdict that counts is the runner's. The box's accept lands nothing, its rejection refuses nothing, and its
+  timeout or fault counts no try against a file (`SITE_REMOTE_CHECK_ONLY=1`, which `tools/site_batch.sh` enforces over
+  `SITE_REMOTE_ACCEPT` and `SITE_REMOTE_FAULT`). A box that is down or full only leaves files uncompared.
+- `tools/site_lane.sh` takes the address and both halves of the key together or not at all. If one is missing or
+  malformed, if it is the usual server's own, or if the runner has no Lean (a split lane, `SITE_NO_LOCAL_LEAN`,
+  `OMA_NO_LOCAL_CHECKS`), the lane keeps its usual server and its log says why in one line.
+- The run's log has one line a file, `new checking server: <path> (receipt <n>): there <verdict>, here <verdict>: same`
+  (or `DIFFERS`, with both reasons), and a total for each claim. Read every `DIFFERS` before the box gets more.
+- Off: empty `SITE_AX_LANE`. The variables are read when a lane's run starts, so the change applies from that lane's
+  next run, up to about four hours later; until then the box still decides nothing. To cut it off at once, disable its
+  gateway key on the box: the lane's claims are then checked on the runner.
+- Such a lane is slower than the others, because the runner compiles every file (three at a time). `SITE_AX_BATCH_MAX`
+  (default 60) bounds its claims and `SITE_REMOTE_WAIT_MAX` (1800 s here) the wait for the box.

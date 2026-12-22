@@ -38,7 +38,7 @@ export BATCH_LIST_SHARE=0
 # seconds (CASE_SECONDS, each case alone on a 4-vCPU box; longest first, each to the least loaded shard; a case not listed counts 20 s), so every case
 # (a new one too) is in exactly one shard and the shards take about the same time. TEST_CASES="3 7b 41": only those.
 # Neither set: every case, in order. Each shard has its own mock servers, ports and files (fx), so shards can run at once.
-CASE_SECONDS="1:3 2:15 3:4 4:5 5:22 6:40 7:3 8:2 7b:8 9:2 10:7 11:44 12:12 13:1 14:45 15:4 16:12 17:8 18:2 19:2 20:4 21:9 22:3 23:15
+CASE_SECONDS="107:12 107b:4 107c:4 1:3 2:15 3:4 4:5 5:22 6:40 7:3 8:2 7b:8 9:2 10:7 11:44 12:12 13:1 14:45 15:4 16:12 17:8 18:2 19:2 20:4 21:9 22:3 23:15
 24:10 25:2 26:77 27:7 28:10 29:10 30:2 31:2 32:4 33:3 34:2 35:2 36:11 37:43 38:3 39:11 40:12 41:111 42:3 43:4 44:2
 45:51 46:7 47:43 48:2 49:5 50:76 51:9 52:10 53:17 54:9 55:21 56:66 57:2 58:16 59:13 60:8 61:3 62:17 63:15 64:13 65:21
 66:1 67:9 68:12 69:3 71:61 72:6 73:5 74:4 75:2 76:5 77:8 78:3 79:1 80:3 71b:172 71c:71 70:5 81:11 82:6 83:31 84:3
@@ -2899,6 +2899,45 @@ printf '%s\n' "1067 proofs/s2.lean alice p-s2" | claim
 (unset SITE_REMOTE_SEND_MARGIN; run) || fail "106c: $(tail -5 "$fx/err")"
 (( $(posts) == 1 )) && [[ $(reported 1067) == landed* ]] || fail "106c: check mode: posts $(posts), $(reported 1067)"
 
+fi
+# 107. SITE_REMOTE_CHECK_ONLY=1 (a new checking server on one lane, tools/site_lane.sh ax_lane): nothing is decided on the
+# server's word, whatever SITE_REMOTE_ACCEPT and SITE_REMOTE_FAULT say: an accept, a rejection and a timeout there are
+# checked here, the verdict here is the one reported, and each pair is compared in the log
+if want 107; then
+setup
+printf '%s\n' "1071 proofs/s2.lean alice p-s2" "1072 proofs/s3.lean bob rejectme" "1073 proofs/s4.lean carol slowpoke" \
+  "1074 statements/n1.lean dave sorry" "1075 statements/n2.lean erin rejectme sorry" | claim
+SITE_REMOTE_CHECK_ONLY=1 SITE_REMOTE_ACCEPT=land SITE_REMOTE_FAULT=defer SITE_ACCEPT_SHADOW=1 RECHECK_ONE_IN=1 run || fail "107: exit $RC: $(tail -5 "$fx/err")"
+(( $(posts) >= 1 && $(local_checks) == 5 )) || fail "107: posts $(posts), checked here $(local_checks) (want all 5)"
+[[ $(reported 1071) == landed* ]] || fail "107: accepted there and here: $(reported 1071)"
+[[ $(reported 1072) == landed* ]] || fail "107: a valid proof refused on the new server's word: $(reported 1072)"
+[[ $(reported 1073) == landed* && -z $(flags 1073) ]] || fail "107: a timeout there counted: $(reported 1073) [$(flags 1073)]"
+[[ $(reported 1074) == "rejected uses sorry"* && $(reported 1075) == "rejected uses sorry"* ]] || fail "107: rejected here: $(reported 1074) / $(reported 1075)"
+grep -q "proofs/s2.lean (receipt 1071): there accepted, here accepted: same" "$fx/err" || fail "107: 1071 not compared: $(grep "new checking server:" "$fx/err")"
+grep -q "proofs/s3.lean (receipt 1072): there rejected, here accepted: DIFFERS" "$fx/err" || fail "107: 1072 not compared: $(grep "new checking server:" "$fx/err")"
+grep -q "statements/n1.lean (receipt 1074): there accepted, here rejected: DIFFERS" "$fx/err" || fail "107: 1074 not compared: $(grep "new checking server:" "$fx/err")"
+grep -q "new checking server: this claim: 2 the same, 2 different, 1 not compared" "$fx/err" || fail "107: total: $(grep "this claim:" "$fx/err")"
+fi
+# 107b. No Lean here (SITE_NO_LOCAL_LEAN=1, or OMA_NO_LOCAL_CHECKS=1, both land mode only): exit 9, nothing claimed or sent
+if want 107b; then
+for v in "SITE_NO_LOCAL_LEAN=1 SITE_REMOTE_ACCEPT=land" "OMA_NO_LOCAL_CHECKS=1"; do
+  setup
+  echo "1076 proofs/s2.lean alice p-s2" | claim
+  env_v=($v)
+  (export "${env_v[@]}" SITE_REMOTE_CHECK_ONLY=1; run); rc=$?
+  (( rc == 9 && $(posts) == 0 && $(local_checks) == 0 )) && [[ -z $(reported 1076) ]] || fail "107b $v: exit $rc, posts $(posts), $(reported 1076)"
+done
+fi
+# 107c. The new server down, or its queue full: the claim is checked here at once, nothing waits for it
+if want 107c; then
+setup
+echo "1077 proofs/s2.lean alice p-s2" | claim
+LEANFAST_URL=http://127.0.0.1:9 SITE_REMOTE_CHECK_ONLY=1 SITE_REMOTE_FAULT=defer run || fail "107c: exit $RC: $(tail -5 "$fx/err")"
+[[ $(reported 1077) == landed* ]] && (( $(local_checks) == 1 )) || fail "107c: $(reported 1077), checked here $(local_checks)"
+setup; echo 0 > "$MOCK_LF/room"
+echo "1078 proofs/s2.lean alice p-s2" | claim
+SITE_REMOTE_CHECK_ONLY=1 run || fail "107c, full: exit $RC: $(tail -5 "$fx/err")"
+[[ $(reported 1078) == landed* ]] && (( $(local_checks) == 1 && $(posts) == 0 )) || fail "107c, full: $(reported 1078), checked here $(local_checks), posts $(posts)"
 fi
 case_done
 [[ -z $MINE ]] || (( ${CASES_RUN:-0} == $(wc -w <<< "$MINE") )) || fail "ran ${CASES_RUN:-0} cases of the $(( $(wc -w <<< "$MINE") )) selected"
