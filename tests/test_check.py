@@ -8,6 +8,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import textwrap
 import unittest
 
 
@@ -96,6 +97,56 @@ if [[ "$OMA_TEST_SCAN_FAILS" == 1 && "$*" == *": error"* ]]; then
 fi
 exec "$OMA_TEST_GREP" "$@"
 """
+
+
+class CheckoutRetryTest(unittest.TestCase):
+    def test_sparse_and_grouped_429(self):
+        # Exercise the actual pre-checkout script without a network or real sleeps.
+        workflow = (ROOT / ".github/workflows/check-proof.yml").read_text()
+        wrapper = workflow.split("<<'WRAPPER'\n", 1)[1].split("\n          WRAPPER\n", 1)[0]
+        with tempfile.TemporaryDirectory() as tmp:
+            d = Path(tmp)
+            (d / "retry").write_text(textwrap.dedent(wrapper))
+            (d / "sleep").write_text('#!/bin/bash\necho "$1" >> waits\n')
+            (d / "git").write_text("""#!/bin/bash
+case $1 in
+  config) echo true; exit ;;
+  --literal-pathspecs) echo "blob $5"; exit ;;
+  --no-lazy-fetch) cat >/dev/null; exit ;;
+  -c) cat >> inputs ;;
+esac
+echo "$*" >> calls
+if [[ $STATUS == 429 && $(wc -l < calls) -gt 1 && -z $PERSIST ]]; then exit 0; fi
+if [[ $GIT_TRACE_CURL == 3 ]]; then echo "<= Recv header: HTTP/2 $STATUS" >&3; fi
+exit 128
+""")
+            for name in ("git", "retry", "sleep"):
+                (d / name).chmod(0o755)
+            sparse = [str(d / "retry"), "checkout", "--progress", "--force", "merge"]
+            grouped = [sys.executable, "-I", str(ROOT / "tools/proof_checkout.py"), "--prefetch", "proofs/a.lean"]
+            for cmd, status, persist, attempts, ok in (
+                (sparse, 429, False, 2, True), (grouped, 429, False, 2, True),
+                (grouped, 429, True, 2, False), (grouped, 403, False, 1, False),
+                ([str(d / "retry"), "fetch", "origin"], 429, True, 1, False),
+            ):
+                with self.subTest(command=cmd, status=status, persistent=persist):
+                    for name in ("calls", "inputs", "waits"):
+                        (d / name).write_text("")
+                    env = dict(os.environ, PATH=f"{d}:{os.environ['PATH']}", REAL_GIT=str(d / "git"),
+                               OMA_PREFETCH_GIT=str(d / "retry") if cmd == grouped else "",
+                               STATUS=str(status), PERSIST="1" if persist else "")
+                    r = subprocess.run(cmd, cwd=d, env=env, capture_output=True, timeout=5)
+                    self.assertEqual(r.returncode == 0, ok, r.stderr)
+                    calls = (d / "calls").read_text().splitlines()
+                    self.assertEqual(calls, [calls[0]] * attempts)
+                    waits = (d / "waits").read_text().splitlines()
+                    self.assertEqual(len(waits), attempts - 1)
+                    if waits:
+                        self.assertTrue(16 <= int(waits[0]) <= 25)
+                    if cmd == grouped:
+                        ids = (d / "inputs").read_bytes().splitlines()
+                        self.assertEqual(set(ids), {b"HEAD", b"HEAD^1"})
+                        self.assertEqual(ids, ids[:2] * attempts)
 
 
 class CheckTest(unittest.TestCase):
