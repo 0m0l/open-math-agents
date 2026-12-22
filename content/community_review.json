@@ -16731,6 +16731,38 @@
     "drdedge"
    ],
    "issue": 162776
+  },
+  "mo-475406": {
+   "date": "2026-12-22",
+   "evidence": [
+    "https://mathoverflow.net/questions/475406",
+    "https://doi.org/10.1145/23005.31330",
+    "https://www.iis.sinica.edu.tw/file/entry/10391/FULLTEXT/zh/tr88016.pdf",
+    "https://lia.ufc.br/~rudini/publ/ctd2001.pdf",
+    "https://github.com/sunidhiashtekar/open-math-agents/blob/e8e1d9df1f6b2360e121db86118c63150f9aa6aa/research/PlanarPerfect.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/137361"
+   ],
+   "reason": "Community review (issue 137361): Licheng Zhang asks whether a finite 5-connected planar perfect graph exists. The answer is **no**. This follows from Wen-Lian Hsu’s 1987 decomposition theorem. The deduction below also covers graphs with nontriangular faces. [Original question](https://mathoverflow.net/questions/475406) · [Hsu, *Recognizing planar perfect graphs*, J. ACM 34 (1987), 255–288](https://doi.org/10.1145/23005.31330) Suppose such a graph exists and fix a plane embedding. Its minimum degree is at least five. Every triangle bounds a face on at least one side, since vertices on both sides would be separated by the three vertices of the triangle. Consequently an edge has at most two common neighbors. The graph is also free of four-vertex cliques. A plane drawing of a four-vertex clique partitions the sphere into four triangular regions. A further vertex in any region is separated from the opposite clique vertex by its boundary. Hsu’s decomposition uses vertex cutsets of size at most four. Five-connectivity therefore makes the whole graph a single leaf. Here are the three possible leaf classes. [Hsu’s account, §6, printed pp. 43–44 and Figure 7 on the final PDF page](https://www.iis.sinica.edu.tw/file/entry/10…",
+   "reporter": "sunidhiashtekar",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "drdedge"
+   ],
+   "issue": 137361
+  },
+  "oeis-a362017": {
+   "date": "2026-12-22",
+   "evidence": [
+    "https://oeis.org/A362017",
+    "https://github.com/lefttosolve2/open-math-agents/issues/176421"
+   ],
+   "reason": "Community review (issue 176421): `statements/oeis-a362017.lean` states [code] so the open conjecture (Conjecture 2 of A348168) is only a hypothesis. The conclusion is the entry's own remark (https://oeis.org/A362017): \"If Conjecture 2 in A348168 is true, lim_{n-infinity} a(n)/prime(round((n-1)*e)+1) = 1, where e is Euler's number.\" Nothing open is proved: the formal result derives the consequence the entry already records from the assumed conjecture. _AI-assisted review (Claude); the quoted Lean lines and source text were checked against the repository and the source before filing._",
+   "reporter": "jswiergo",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "CydeWeys"
+   ],
+   "issue": 176421
   }
  },
  "checked": {
