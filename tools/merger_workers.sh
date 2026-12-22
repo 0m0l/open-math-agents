@@ -246,8 +246,8 @@ can_prepare_review_slot() {
     return 1
   fi
   (( $1 > SLOTS )) && [[ ! -d "$ROOT/base_$1" ]] || return 0
-  [[ "$NEW_CHECKOUT" = 0 ]] || return 1
-  NEW_CHECKOUT=1
+  (( NEW_CHECKOUT < ${COLD_CHECKOUTS:-1} )) || return 1
+  NEW_CHECKOUT=$(( NEW_CHECKOUT + 1 ))
 }
 
 # Reap each private copy independently. A tools update during a copy leaves
@@ -263,8 +263,8 @@ finish_slot_sync() {
       SYNC_RETRY[$slot]=$(( $(date +%s) + 30 ))
       echo "merger: checkout refresh failed in slot $slot, will retry" >&2
     fi
-    unset "SYNC_PIDS[$slot]" "SYNC_REVS[$slot]" "SYNC_NEED[$slot]"
-    if [[ $COLD_SYNC == "$slot" ]]; then COLD_SYNC=""; fi
+    unset "SYNC_PIDS[$slot]" "SYNC_REVS[$slot]" "SYNC_NEED[$slot]" "SYNC_COLD[$slot]"
+    (( ${#SYNC_COLD[@]} )) || COLD_SYNC=""
   done
 }
 
@@ -279,6 +279,25 @@ can_overlap_checkout() {
       $expiry =~ ^[1-9][0-9]{9}$ ]] && (( NOW < expiry )) || return 1
   limit=2; [[ $mode == triple ]] && limit=3
   (( ${#SYNC_PIDS[@]} < limit ))
+}
+
+# First copies (a slot that has none yet) are made one at a time, and never beside a warm one. merger-cold-checkouts
+# "use <2-4> <expiry>" lets that many first copies run at once and start in one pass; each still needs its own room on
+# the disk (can_prepare_review_slot). 22 Dec, 15:16-15:23Z: a new run made its last 19 first copies one after another,
+# 23 s each, and had its 36 slots only 18 minutes after it took over.
+declare -A SYNC_COLD=()
+cold_checkouts() {
+  local control="$ROOT/base/.github/merger-cold-checkouts" mode count expiry rest
+  COLD_CHECKOUTS=1
+  [[ -r $control ]] && read -r mode count expiry rest < "$control" || return 0
+  [[ $mode == use && -z $rest && $count =~ ^[2-4]$ && $expiry =~ ^[1-9][0-9]{9}$ ]] &&
+    (( NOW < expiry )) && COLD_CHECKOUTS=$count
+  return 0
+}
+
+can_overlap_first_copy() {
+  [[ ! -f "$ROOT/base_$1/.git/HEAD" ]] &&
+    (( ${#SYNC_COLD[@]} == ${#SYNC_PIDS[@]} && ${#SYNC_COLD[@]} < ${COLD_CHECKOUTS:-1} ))
 }
 
 # A slot's copy of main is refreshed after 15 minutes. merger-slot-refresh "use <seconds> <expiry>" (900-3600) keeps
@@ -296,15 +315,15 @@ ready_review_slot() {
   local slot=$1
   [[ -z ${SYNC_PIDS[$slot]:-} ]] || return 1
   review_disk_allows_work || return 1
-  if [[ ${SLOT_REFRESH_AT:-} != "$NOW" ]]; then SLOT_REFRESH_AT=$NOW; slot_refresh_age; fi
+  if [[ ${SLOT_REFRESH_AT:-} != "$NOW" ]]; then SLOT_REFRESH_AT=$NOW; slot_refresh_age; cold_checkouts; fi
   if [[ -d "$ROOT/base_$slot" && ${SYNCED[$slot]:-} == "$TOOLS_REV" ]] &&
       (( NOW - ${SYNCED_AT[$slot]:-0} < ${SLOT_REFRESH_AGE:-900} )); then return 0; fi
   (( NOW >= ${SYNC_RETRY[$slot]:-0} )) || return 1
   # The dispatcher's refresh has found base.lock busy three times running: start no new copy until it gets the lock.
   (( ! ${REFRESH_YIELD:-0} )) || return 1
-  (( ${#SYNC_PIDS[@]} == 0 )) || can_overlap_checkout "$slot" || return 1
+  (( ${#SYNC_PIDS[@]} == 0 )) || can_overlap_checkout "$slot" || can_overlap_first_copy "$slot" || return 1
   can_prepare_review_slot "$slot" || return 1
-  if [[ ! -f "$ROOT/base_$slot/.git/HEAD" ]]; then COLD_SYNC=$slot; fi
+  if [[ ! -f "$ROOT/base_$slot/.git/HEAD" ]]; then COLD_SYNC=$slot; SYNC_COLD[$slot]=1; fi
   # A failed copy may have modified the checkout. Never reuse its prior stamp.
   unset 'SYNCED[$slot]' 'SYNCED_AT[$slot]'
   SYNC_REVS[$slot]=$TOOLS_REV
