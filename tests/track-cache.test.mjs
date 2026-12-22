@@ -97,3 +97,8 @@ test("physics pages are kept like biology's: a first render (no-store) is stored
     assert.equal(second.res.headers.get("x-page-cache"), "HIT", path);
   }
 });
+
+test("the physics brief sends the s-maxage without which the Worker never stores a text answer", () => {
+  const route = readFileSync(new URL("../app/physics/p/[id]/agent.txt/route.ts", import.meta.url), "utf8");
+  assert.match(route, /physicsBrief\(.*"Cache-Control": "[^"]*s-maxage=300/);
+});
