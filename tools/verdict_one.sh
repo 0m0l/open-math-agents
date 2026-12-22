@@ -895,6 +895,38 @@ if [[ $VERDICT == accepted && ${VERDICT_MODE:-} == batch ]] && jq -e '.checker =
   LAND_AUDIT_REMOTE=$(jq -r '.env_commit // "" | strings | select(test("^[0-9a-f]{40}$"))' artifact/verdict.json 2>/dev/null) || LAND_AUDIT_REMOTE=""
   export LAND_AUDIT_REMOTE="${LAND_AUDIT_REMOTE:--}"
 fi
+# One more read before check-proof's own accept counts (never a batch verdict's). Switch: .github/merger-accept-read on
+# main, its first word: on; shadow (read and logged, nothing held); anything else, or no file: off, nothing is read. One
+# read a head, its answer kept in accept-read/<head>. Left to the checking server: a fault for the census, as when a
+# check gave no verdict. Not answered: the row is kept and asked again, the fifth time left to the checking server.
+accept_read() {
+  local root=${GITHUB_WORKSPACE:-} mode="" said="" n="" rc=2
+  { read -r mode _ < "$root/base/.github/merger-accept-read"; } 2>/dev/null || :
+  [[ -n $root && ( $mode == on || $mode == shadow ) && $PR =~ ^[1-9][0-9]*$ && $HEAD_SHA =~ ^[0-9a-f]{40}$ ]] || return 0
+  said=$(cat "$root/accept-read/$HEAD_SHA" 2>/dev/null) || said=""
+  if [[ $said == [01] ]]; then rc=$said
+  else
+    n=$(timeout -k 5 30 bash -c 'gh "$@"' _ api "repos/$REPO/actions/caches?ref=refs%2Fpull%2F$PR%2Fmerge&per_page=100" \
+      --jq 'if .total_count > 100 then 101 else [.actions_caches[] | select(.key | test("^(lean-|check-)"; "i"))] | length end' \
+      2>/dev/null) || n=""
+    if [[ $n =~ ^[0-9]{1,3}$ ]]; then rc=$(( n > 0 )); fi
+    if [[ $rc != 2 ]]; then said=$rc; elif [[ $said == 2222 ]]; then rc=1; else said=${said}2; fi
+    if [[ $rc != 2 || $mode == on ]]; then
+      { mkdir -p "$root/accept-read" && printf '%s\n' "$said" > "$root/accept-read/$HEAD_SHA"; } || :
+    fi
+  fi
+  if declare -F tick >/dev/null; then tick "acceptread$mode$rc"; fi
+  [[ $mode == on && $rc != 0 ]] || return 0
+  prepath_disarm
+  if [[ -n ${OMA_ORDER_TICKET:-} ]]; then
+    { printf 'none\n' > "$OMA_ORDER_TICKET.path.tmp" && mv -- "$OMA_ORDER_TICKET.path.tmp" "$OMA_ORDER_TICKET.path"; } || true
+  fi
+  if [[ $rc == 2 ]]; then echo "accept read not answered: no verdict, retried later" >&2; exit 1; fi
+  touch proof-fault.flag
+  echo "accept left to the checking server, no verdict"
+  exit 0
+}
+if [[ $VERDICT == accepted && ${VERDICT_MODE:-} != batch ]]; then accept_read; fi
 # The trusted head and one-file diff already fixed the only possible write.
 # An older review can still be held or rejected by the checks below.
 if [[ $VERDICT == accepted ]]; then publish_order_path "$FPATH"; fi
