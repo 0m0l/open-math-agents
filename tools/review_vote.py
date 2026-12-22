@@ -26,6 +26,7 @@ Env: GH_TOKEN, REPO. Optional: DRY_RUN=1, CONFIRMS (2), MIN_ACCOUNT_DAYS (60), M
 MIN_FIRST_MERGE_DAYS (3) (both read by tools/proposal_vote.py), MIN_OPEN_HOURS (24),
 REVIEW_VOTE_STATE (a JSON file kept between passes: reports unchanged since the last pass are skipped),
 REVISIT_HOURS (6: re-read an unchanged report anyway, e.g. a confirmer's account got old enough),
+AUTHORS_BACKOFF_MAX_HOURS (24: longest wait before retrying a report whose proof authors could not be read),
 WRITE_GAP (1.0 s between two writes), MAX_WRITES (200 writes per pass; GitHub's secondary limit on content
 creation is about 500 per hour, shared by everything that uses the token) and MAX_SECONDS (0 = none: stop the pass
 cleanly after that many seconds, before an outer time limit kills it), FLUSH_EVERY (0 = no count limit: commit after
@@ -45,7 +46,14 @@ Order of a pass (30 Nov: passes inside the merger were cut by their time limit a
 condition at 12:13 waited for its turn in a ~2,000-report round-robin): first the reports that can be decided now
 (24 h window open and enough comments for the confirmations, unless the last read found too few confirmations and
 nothing changed since), then never-tallied ones, then labeled ones changed since their last read, then the rest,
-least recently read first.
+least recently read first. Within "can be decided now": reports already counted with enough confirmations, then the
+ones read before (least recently read first) and the never-read ones (oldest first), taken in turn, so neither group
+waits for the whole of the other. The number of comments does not rank a report: sorting on it left quiet reports
+unread behind busy ones for as long as the busy ones kept coming back.
+
+A read that fails is stamped with its time, so the report goes to the back of its queue instead of the front of every
+pass. Unreadable proof authors also back off (2 h, doubling to AUTHORS_BACKOFF_MAX_HOURS); nothing is recorded or
+counted for a report until its authors are read, so self-review exclusion is never skipped.
 """
 import base64
 import datetime as dt
@@ -72,6 +80,7 @@ CR_PATH = "content/community_review.json"
 SE_PATH = "data/settled_elsewhere/community_reports.json"
 STATE_PATH = os.environ.get("REVIEW_VOTE_STATE", "")
 REVISIT_HOURS = float(os.environ.get("REVISIT_HOURS", "6"))
+AUTHORS_BACKOFF_MAX_HOURS = float(os.environ.get("AUTHORS_BACKOFF_MAX_HOURS", "24"))
 WRITE_GAP = float(os.environ.get("WRITE_GAP", "1.0"))
 MAX_WRITES = int(os.environ.get("MAX_WRITES", "200"))
 MAX_SECONDS = float(os.environ.get("MAX_SECONDS", "0"))
@@ -240,6 +249,7 @@ def maintainer_reviewed():
 
 
 def comment(num, body, cs=None, reserved=False):
+    """Writes or updates the report's tally. True when a new comment was added (the report's comment count grew)."""
     if DRY:
         print(f"--- #{num} ---\n{body}\n")
         return
@@ -251,6 +261,7 @@ def comment(num, body, cs=None, reserved=False):
             write(f"repos/{REPO}/issues/comments/{mine[-1]['id']}", "PATCH", {"body": body}, reserved)
     else:
         write(f"repos/{REPO}/issues/{num}/comments", "POST", {"body": body}, reserved)
+        return True
 
 
 def files_in(tree, paths):
@@ -478,6 +489,7 @@ def process(issue, ids, reviewed):
         authors = proof_authors(pid)
         if authors is None:
             print(f"#{num}: proof authors unreadable, retry later")
+            issue["_no_authors"] = True
             return "retry"
         if authors == UNNAMED:
             comment(num, "\n".join(head + ["An author of this proof on main cannot be matched to a GitHub account, so the vote cannot "
@@ -488,7 +500,9 @@ def process(issue, ids, reviewed):
                                            "Ask someone else to open the report."]))
             return
 
-    cmds, allc = {}, api(f"repos/{REPO}/issues/{num}/comments?per_page=100", paginate=True) or []
+    cmds, allc = {}, []
+    if issue.get("comments") != 0:   # the listing already says there is nothing to read
+        allc = api(f"repos/{REPO}/issues/{num}/comments?per_page=100", paginate=True) or []
     for c in allc:
         u = c.get("user") or {}
         if u.get("type") != "User":
@@ -513,7 +527,8 @@ def process(issue, ids, reviewed):
             confirms.append(login)
         else:
             objections.append(login)
-    # for the next pass's order (main): confirmations counted now, and whether an objection blocks
+    # for the next pass's order (main): confirmations counted now, whether something blocks until a new comment, and
+    # the number of comments listed when they were counted
     issue["_votes"] = {"c": len(confirms), "b": int(bool(objections)), "n": issue.get("comments", 0)}
     hours = (pv.NOW - pv.ts(issue["created_at"])).total_seconds() / 3600
     if any(pv.unsure(x) for x in ignored):   # as proposal_vote: an objection must not be dropped on a failed lookup
@@ -537,7 +552,9 @@ def process(issue, ids, reviewed):
         lines.append("- Not counted: " + "; ".join(ignored))
     lines += ["", how, ""]
     if blockers:
-        comment(num, "\n".join(lines + ["Not recorded yet:\n" + "\n".join(f"- {b}" for b in blockers)]), allc)
+        if comment(num, "\n".join(lines + ["Not recorded yet:\n" + "\n".join(f"- {b}" for b in blockers)]), allc):
+            # the first tally raises the comment count: without this the next pass took it for a new vote
+            issue["_votes"]["p"] = 1
         print(f"#{num}: waiting ({'; '.join(blockers)})")
         # a failed account lookup is published as "not counted" but must not make the report look settled
         return "retry" if any("lookup failed" in x for x in ignored) else None
@@ -560,9 +577,11 @@ def process(issue, ids, reviewed):
         if mine(data.get("checked", {}).get(pid)):
             done_text = what   # recorded by a pass cut before it closed this report
         elif pid in data.get("flagged", {}) or pid in data.get("known", {}):
+            issue["_votes"]["b"] = 1
             comment(num, "\n".join(lines + [f"`{pid}` already has a community finding against it; a maintainer decides."]))
             return
         elif pid in data.get("checked", {}):
+            issue["_votes"]["b"] = 1
             comment(num, "\n".join(lines + ["Already recorded."]))
             return
     elif KIND_SETTLED in finding and not has_proof:
@@ -574,6 +593,7 @@ def process(issue, ids, reviewed):
         if mine(data.get("entries", {}).get(pid)):
             done_text = what
         elif pid in data.get("entries", {}):
+            issue["_votes"]["b"] = 1
             comment(num, "\n".join(lines + ["Already recorded."]))
             return
     else:
@@ -583,6 +603,7 @@ def process(issue, ids, reviewed):
         if mine(data.get(state, {}).get(pid)):
             done_text = what
         elif pid in data.get("flagged", {}) or pid in data.get("known", {}):
+            issue["_votes"]["b"] = 1
             comment(num, "\n".join(lines + ["Already recorded."]))
             return
     if DRY:
@@ -681,7 +702,9 @@ def decidable(issue, st):
     if HOLD in labels or issue.get("comments", 0) < CONFIRMS + (LABEL in labels):
         return False
     st = st or {}
-    if "c" in st and (st.get("u") == issue["updated_at"] or st.get("n") == issue.get("comments", 0)):
+    n = st.get("n")
+    counts = (n, n + st.get("p", 0)) if n is not None else ()   # "p": that read added the tally, one more comment
+    if "c" in st and (st.get("u") == issue["updated_at"] or issue.get("comments", 0) in counts):
         # the last read counted the votes and no comment came since (updated_at also moves when the bot edits its tally)
         return st["c"] >= CONFIRMS and not st.get("b")
     if st.get("u") != issue["updated_at"]:
@@ -689,15 +712,33 @@ def decidable(issue, st):
     return pv.ts(st["t"]) < pv.ts(issue["created_at"]) + dt.timedelta(hours=MIN_OPEN_HOURS)  # state from older code
 
 
+def backing_off(st):
+    """True while a report whose proof authors could not be read waits for its next try."""
+    return bool(st and st.get("r") and pv.ts(st["r"]) > pv.NOW)
+
+
+def in_turn(a, b):
+    """a[0], b[0], a[1], b[1], ...; what is left of the longer list at the end."""
+    n = min(len(a), len(b))
+    return [x for pair in zip(a, b) for x in pair] + a[n:] + b[n:]
+
+
 def order(fresh, labeled, state):
-    """(reports in reading order, number skipped as unchanged, number possibly decidable now). Reports that can be
-    decided now first (known to have enough confirmations, then the most commented, then the oldest), then never-tallied
-    ones, then labeled ones never read or changed since their last read, then the rest least recently read first, so a
-    pass cut by its time limit or by MAX_WRITES does not starve the same reports."""
+    """(reports in reading order, number of labeled ones skipped as unchanged or backing off, number possibly
+    decidable now). Reports that can be decided now first (see the module docstring), then never-tallied ones, then
+    labeled ones never read or changed since their last read, then the rest least recently read first, so a pass cut by
+    its time limit or by MAX_WRITES does not starve the same reports."""
     st = lambda i: state.get(str(i["number"]))
-    todo = [i for i in labeled if not unchanged(i, st(i))]
-    now = [i for i in fresh + todo if decidable(i, st(i))]
-    now.sort(key=lambda i: (not (st(i) or {}).get("c", 0) >= CONFIRMS, -i.get("comments", 0), i["created_at"]))
+    fresh = [i for i in fresh if not backing_off(st(i))]
+    todo = [i for i in labeled if not backing_off(st(i)) and not unchanged(i, st(i))]
+    read_then_age = lambda i: ((st(i) or {}).get("t", ""), i["created_at"])
+    confirmed, again, never = [], [], []
+    for i in fresh + todo:
+        s = st(i)
+        if decidable(i, s):
+            (never if not s else confirmed if s.get("c", 0) >= CONFIRMS and not s.get("b") else again).append(i)
+    now = sorted(confirmed, key=read_then_age) + in_turn(sorted(again, key=read_then_age),
+                                                         sorted(never, key=lambda i: i["created_at"]))
     first = {i["number"] for i in now}
     last_read = lambda i: (st(i) or {}).get("t", "")
     changed = sorted((i for i in todo if i["number"] not in first and (st(i) or {}).get("u") != i["updated_at"]),
@@ -714,7 +755,7 @@ def main():
     open_now = {str(i["number"]) for i in fresh + labeled}
     state = {k: v for k, v in state.items() if k in open_now}
     found, skipped, n_now = order(fresh, labeled, state)
-    print(f"{len(fresh)} never-tallied, {len(labeled)} labeled reports, {skipped} unchanged skipped, "
+    print(f"{len(fresh)} never-tallied, {len(labeled)} labeled reports, {skipped} unchanged or backing off skipped, "
           f"{n_now} possibly decidable now (read first)")
     if not found:
         save_state(state)
@@ -730,6 +771,16 @@ def main():
         # finds nothing to change, after which it is skipped until someone touches it
         state[str(it["number"])] = {"u": it["updated_at"], "t": pv.NOW.strftime("%Y-%m-%dT%H:%M:%SZ"),
                                     **it.get("_votes", {})}
+
+    def failed(it):
+        # no "u" and no votes, so it is read again; "t" puts it behind the reports not tried since
+        key = str(it["number"])
+        entry = {"t": pv.NOW.strftime("%Y-%m-%dT%H:%M:%SZ")}
+        if it.get("_no_authors"):
+            entry["f"] = (state.get(key) or {}).get("f", 0) + 1
+            wait = min(2 ** min(entry["f"], 10), AUTHORS_BACKOFF_MAX_HOURS)
+            entry["r"] = (pv.NOW + dt.timedelta(hours=wait)).strftime("%Y-%m-%dT%H:%M:%SZ")
+        state[key] = entry
 
     def commit_waiting():
         nonlocal wrote, first_wait
@@ -763,6 +814,7 @@ def main():
                 if THROTTLED.search(str(e)):
                     print("GitHub is throttling this repository: the rest waits for the next pass")
                     break
+                failed(it)
                 continue
             if r == "pending":
                 waiting[it["number"]] = it
@@ -771,11 +823,13 @@ def main():
                     commit_waiting()
                 continue
             wrote += r is True
-            if r != "retry":
-                remember(it)
-                done += 1
-                if done % SAVE_EVERY == 0 or k + 1 == n_now:  # a pass cut by the job's time limit keeps what it read
-                    save_state(state)
+            if r == "retry":
+                failed(it)
+                continue
+            remember(it)
+            done += 1
+            if done % SAVE_EVERY == 0 or k + 1 == n_now:  # a pass cut by the job's time limit keeps what it read
+                save_state(state)
     except WriteBudget:
         print(f"write budget of {MAX_WRITES} reached: the rest waits for the next pass")
     commit_waiting()
