@@ -476,11 +476,12 @@ def target(sec):
     return clean(sec.get("problem or step id", ""), 200).strip("` "), sec.get("finding", "").lower()
 
 
-def tallied(allc):
+def tallied(allc, pid):
     """From the bot's last tally of a report: (logins counted there, logins it names as authors of the proof), lower
     case. None without one. They decide only whether the authors must be read again, never a record."""
     mine = [c["body"] for c in allc if MARK in (c.get("body") or "") and (c.get("user") or {}).get("login") == "github-actions[bot]"]
-    if not mine or "\n- Confirmations: " not in mine[-1]:
+    # The reporter can edit the problem ID. An author's exclusion applies only to that proof.
+    if not mine or f"\n- Problem: `{pid}` " not in mine[-1] or "\n- Confirmations: " not in mine[-1]:
         return None
     counted = " ".join(re.findall(r"^- (?:Confirmations|Objections): (.*)$", mine[-1], re.M))
     names = lambda x: {n.lower() for n in x}
@@ -580,7 +581,7 @@ def process(issue, ids, reviewed):
 
     # Who wrote the proof is a git-backend read, the kind GitHub throttles here. It is made whenever it can change what is
     # said or done: at the first tally, for a voter the bot's last tally did not name, and always before a record.
-    before = tallied(allc) if check else None
+    before = tallied(allc, pid) if check else None
     votes = count(before[1]) if before else None
     if not check:
         votes = count(set())
@@ -718,7 +719,9 @@ def list_reports():
         items = None
         for attempt in range(3):
             try:
-                items = api(f"search/issues?q={q}&per_page=100&page={page}&sort=created&order=asc")["items"]
+                items = pv.search(f"q={q}&per_page=100&page={page}&sort=created&order=asc", read=api)["items"]
+                break
+            except pv.SearchBudget:
                 break
             except Exception as e:  # secondary rate limit: wait, then retry; never drop the rest silently
                 print(f"search page {page}: {e}")
@@ -835,6 +838,7 @@ def order(fresh, labeled, state):
 
 def main():
     start = time.monotonic()
+    pv.SEARCH_UNTIL = start + MAX_SECONDS if MAX_SECONDS else None
     fresh, labeled = list_reports()
     state = load_state()
     open_now = {str(i["number"]) for i in fresh + labeled}

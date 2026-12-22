@@ -53,7 +53,8 @@ class Base(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
         self.state = os.path.join(self.tmp.name, "state.json")
-        patches = [mock.patch.object(rv, "STATE_PATH", self.state), mock.patch.object(rv, "DRY", False),
+        patches = [mock.patch.object(rv.pv, "_searches", []), mock.patch.object(rv.pv, "SEARCH_UNTIL", None),
+                   mock.patch.object(rv, "STATE_PATH", self.state), mock.patch.object(rv, "DRY", False),
                    mock.patch.object(rv, "WRITE_GAP", 0), mock.patch.object(rv.time, "sleep"),
                    mock.patch.object(rv.proposal_check, "known_catalogue", return_value=(set(), None)),
                    mock.patch.object(rv, "maintainer_reviewed", return_value={})]
@@ -99,6 +100,11 @@ class ListReports(Base):
         self.assertIn("labels=review-report", lists[0][1])
         searches = [c for c in fake.calls if c[1].startswith("search/")]
         self.assertTrue(all("-label" in urllib_unquote(c[1]) for c in searches), "search only for never-tallied reports")
+
+    def test_listing_counts_toward_the_voter_search_limit(self):
+        with mock.patch.object(rv, "api", FakeApi([], [])), mock.patch.object(rv.pv, "_searches", []) as searches:
+            rv.list_reports()
+        self.assertEqual(len(searches), 1)
 
     def test_search_error_is_retried_not_dropped(self):
         calls = {"n": 0}
@@ -1320,6 +1326,17 @@ class AuthorsReadWhenTheyMatter(Base):
         self.assertIn("@Solver (authored the proof)", self.said[-1])
         self.assertEqual(self.run_once(), (None, 0))
         self.assertEqual(self.said, [], "still not counted, same text")
+
+    def test_a_changed_target_cannot_inherit_the_previous_proofs_authors(self):
+        self.author = "alice"
+        self.vote("alice")
+        self.vote("bob")
+        self.assertEqual(self.run_once(), (None, 1))
+        self.assertIn("@alice (authored the proof)", self.said[-1])
+        self.report["body"] = self.report["body"].replace("p-7", "p-8")
+        self.author = "other"
+        self.assertEqual(rv.process(self.report, {"p-7", "p-8"}, {}), "pending")
+        self.assertEqual(rv.PENDING[0]["entry"]["confirmed_by"], ["alice", "bob"])
 
     def test_an_author_found_later_is_excluded_before_the_record(self):
         self.vote("alice")

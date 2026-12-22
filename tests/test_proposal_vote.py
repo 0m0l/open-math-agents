@@ -128,7 +128,8 @@ class Safety(unittest.TestCase):
         for d in (pv._qual, pv._hist):
             d.clear()
             self.addCleanup(d.clear)
-        for p in (mock.patch.object(pv.time, "sleep"), mock.patch.object(pv, "WRITE_GAP", 0),
+        for p in (mock.patch.object(pv, "_searches", []), mock.patch.object(pv, "SEARCH_UNTIL", None),
+                  mock.patch.object(pv.time, "sleep"), mock.patch.object(pv, "WRITE_GAP", 0),
                   mock.patch.dict(pv._writes, {"n": 0, "last": 0.0}),
                   mock.patch.object(pv.writeup_check, "confirmed_results", return_value=set()),
                   mock.patch.object(pv.writeup_check, "check", lambda *a: [])):
@@ -256,7 +257,7 @@ class Safety(unittest.TestCase):
 
     def test_expired_budget_after_read_stops_before_processing(self):
         process = mock.Mock()
-        with mock.patch.object(pv, "MAX_SECONDS", 1), mock.patch.object(pv.time, "monotonic", side_effect=[0, 0, 2, 2]):
+        with mock.patch.object(pv, "MAX_SECONDS", 1), mock.patch.object(pv.time, "monotonic", side_effect=[0, 0, 0, 0, 2, 2]):
             self.run_main(self.items(1), process, "{}")
         process.assert_not_called()
 
@@ -340,7 +341,7 @@ class Qualifies(unittest.TestCase):
         self.tmp = tempfile.TemporaryDirectory()
         self.addCleanup(self.tmp.cleanup)
         self.trusted = os.path.join(self.tmp.name, "trusted-reviewers")
-        for p in (mock.patch.object(pv, "TRUSTED_PATH", self.trusted), mock.patch.object(pv, "_trusted", None),
+        for p in (mock.patch.object(pv, "_searches", []), mock.patch.object(pv, "TRUSTED_PATH", self.trusted), mock.patch.object(pv, "_trusted", None),
                   mock.patch.object(pv, "MIN_ACCOUNT_DAYS", 60), mock.patch.object(pv, "MIN_MERGED_DAYS", 3),
                   mock.patch.object(pv, "MIN_FIRST_MERGE_DAYS", 30)):
             p.start()
@@ -494,6 +495,23 @@ class PacedSearch(unittest.TestCase):
         self.assertEqual(len(times), 3 * pv.SEARCH_PER_MINUTE)
         self.assertLessEqual(max(sum(t <= u < t + 60 for u in times) for t in times), pv.SEARCH_PER_MINUTE)
         self.assertTrue(self.slept)
+
+    def test_listing_and_voter_searches_share_one_window(self):
+        rows = [pr(n, f"Problem proposal: p{n}") for n in range(989)]
+        fake = FakeSearch({"problem proposal": rows})
+        with mock.patch.object(pv, "api", fake):
+            self.assertEqual(len(pv.open_prs("problem proposal")), len(rows))
+        self.assertEqual(len(fake.calls), 10)
+        for _ in range(16):
+            pv.search("q=x")
+        self.assertEqual(self.slept, [60])
+        self.assertEqual(self.made[-1][0], 1060)
+
+    def test_listing_does_not_retry_a_wait_that_would_use_the_remaining_budget(self):
+        pv._searches[:] = [self.clock] * pv.SEARCH_PER_MINUTE
+        with mock.patch.object(pv, "SEARCH_UNTIL", self.clock + 60):
+            self.assertEqual(pv.open_prs("write-up"), [])
+        self.assertEqual((self.slept, self.made), ([], []))
 
     def test_no_wait_past_the_end_of_the_pass_and_the_voter_is_unsure(self):
         pv._searches[:] = [self.clock] * pv.SEARCH_PER_MINUTE

@@ -42,7 +42,7 @@ Env: GH_TOKEN, REPO (owner/name). Optional: DRY_RUN=1 (report only), APPROVALS, 
 MIN_MERGED_DAYS (2), MIN_FIRST_MERGE_DAYS (3), MIN_OPEN_HOURS, PROPOSAL_VOTE_STATE (a JSON file kept between passes),
 REVISIT_HOURS (6), MAX_SECONDS (0 = none: stop cleanly before an outer time limit, keeping the state and starting the
 deploy), MAX_WRITES (100 label and comment writes a pass; merges are not counted), WRITE_GAP (1.0 s between them),
-READ_AHEAD (4 pull requests read in parallel; 1 turns it off).
+READ_AHEAD (4 pull requests read in parallel; 1 turns it off), SEARCH_PER_MINUTE (25 listing and voter searches per process).
 """
 import base64
 import datetime as dt
@@ -128,23 +128,28 @@ def trusted():
 
 
 _searches = []       # when this pass made its last searches (monotonic)
-SEARCH_PER_MINUTE = int(os.environ.get("SEARCH_PER_MINUTE", "25"))
+SEARCH_PER_MINUTE = max(1, int(os.environ.get("SEARCH_PER_MINUTE", "25")))
 SEARCH_UNTIL = None  # time.monotonic() no wait for a search may pass (the pass's own time limit); None: no limit
 
 
-def search(query):
+class SearchBudget(RuntimeError):
+    """No time left to wait for another search."""
+
+
+def search(query, read=None):
     """A search, paced under GitHub's 30 a minute: a run of voters not seen before used to end the pass as throttled.
     A wait that would pass SEARCH_UNTIL raises instead: that voter is unsure, and the item waits for the next pass."""
     now = time.monotonic()
     _searches[:] = [t for t in _searches if t > now - 60]
-    if len(_searches) >= SEARCH_PER_MINUTE:
-        wait = _searches[-SEARCH_PER_MINUTE] + 60 - now
-        if SEARCH_UNTIL is not None and now + wait > SEARCH_UNTIL:
-            raise RuntimeError("no time left in this pass to wait for a search")
+    wait = _searches[-SEARCH_PER_MINUTE] + 60 - now if len(_searches) >= SEARCH_PER_MINUTE else 0
+    if SEARCH_UNTIL is not None and now + wait >= SEARCH_UNTIL:
+        raise SearchBudget("no time left in this pass to wait for a search")
+    if wait:
         print(f"{SEARCH_PER_MINUTE} searches in the last minute: waiting {wait:.0f} s")
         time.sleep(wait)
-    _searches.append(time.monotonic())
-    return api("search/issues?" + query)
+        now = time.monotonic()
+    _searches.append(now)
+    return (read or api)("search/issues?" + query)
 
 
 def contribution_search(query):
@@ -480,7 +485,9 @@ def open_prs(phrase):
         items = None
         for attempt in range(3):
             try:
-                items = api(f"search/issues?q={q}&per_page=100&page={page}&sort=created&order={order}")["items"]
+                items = search(f"q={q}&per_page=100&page={page}&sort=created&order={order}")["items"]
+                break
+            except SearchBudget:
                 break
             except Exception as e:
                 if THROTTLED.search(str(e)):
