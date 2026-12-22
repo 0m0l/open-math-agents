@@ -1,211 +1,150 @@
 import OMAStatements.S_mo_455634
 import Mathlib
 
-open OMA.S_mo_455634 unitInterval
+namespace OMA.P_mo_455634
 
-namespace M455634
+open OMA.S_mo_455634
 
-abbrev E := I × Bool
+lemma const_of_pm (f : unitInterval → ℝ) (hf : Continuous f) (h : ∀ t, f t = 1 ∨ f t = -1) :
+    f 0 = f 1 := by
+  by_contra hne
+  rcases h 0 with h0 | h0 <;> rcases h 1 with h1 | h1
+  · exact hne (h0.trans h1.symm)
+  · have hi := intermediate_value_univ (1 : unitInterval) 0 hf
+    have h0' : (0 : ℝ) ∈ Set.Icc (f 1) (f 0) := by rw [h0, h1]; constructor <;> norm_num
+    obtain ⟨t, ht⟩ := hi h0'
+    rcases h t with h | h <;> rw [ht] at h <;> norm_num at h
+  · have hi := intermediate_value_univ (0 : unitInterval) 1 hf
+    have h0' : (0 : ℝ) ∈ Set.Icc (f 0) (f 1) := by rw [h0, h1]; constructor <;> norm_num
+    obtain ⟨t, ht⟩ := hi h0'
+    rcases h t with h | h <;> rw [ht] at h <;> norm_num at h
+  · exact hne (h0.trans h1.symm)
 
-def p : E → I := Prod.fst
+/-- weight of a point of the total space -/
+def g (e : unitInterval × Bool) : ℝ := (e.1 : ℝ) * (if e.2 then 1 else -1)
 
-theorem hur : IsHurewiczFibration p := by
-  refine ⟨continuous_fst, fun Y _ H h hH hh hph => ?_⟩
-  refine ⟨fun z => (H z, (h z.1).2),
-    hH.prodMk ((continuous_snd.comp hh).comp continuous_fst), fun y => ?_, fun z => rfl⟩
-  exact Prod.ext (hph y).symm rfl
+lemma g_cont : Continuous g := by
+  unfold g
+  exact (continuous_subtype_val.comp continuous_fst).mul
+    ((continuous_of_discreteTopology (f := fun b : Bool => if b then (1 : ℝ) else -1)).comp
+      continuous_snd)
 
-noncomputable def dd (y t : ℝ) : ℝ := max |2 * y - 1| (t / 2)
+/-- the invariant -/
+def Psi : SP 2 (unitInterval × Bool) → ℝ :=
+  Quotient.lift (fun f => ∑ i, g (f i)) (by
+    rintro f _ ⟨σ, rfl⟩
+    exact (Equiv.sum_comp σ (fun i => g (f i))).symm)
 
-theorem dd_nonneg (y t : ℝ) : 0 ≤ dd y t := le_trans (abs_nonneg _) (le_max_left _ _)
+lemma Psi_cont : Continuous Psi :=
+  Continuous.quotient_lift
+    (continuous_finsetSum _ fun i _ => g_cont.comp (continuous_apply i)) _
 
-theorem dd_le (y t : I) : dd y t ≤ 1 := by
-  unfold dd
-  have hy0 := y.2.1; have hy1 := y.2.2; have ht0 := t.2.1; have ht1 := t.2.2
-  apply max_le
-  · rw [abs_le]; constructor <;> linarith
-  · linarith
+lemma Psi_fibre (q : SP 2 (unitInterval × Bool))
+    (hq : spMap 2 Prod.fst q = Quotient.mk _ ![0, 1]) : Psi q = 1 ∨ Psi q = -1 := by
+  induction q using Quotient.inductionOn with
+  | h f =>
+    obtain ⟨σ, hσ⟩ : ∃ σ : Equiv.Perm (Fin 2), (Prod.fst ∘ f) ∘ σ = ![0, 1] := Quotient.exact hq
+    have e0 : (f (σ 0)).1 = 0 := congrFun hσ 0
+    have e1 : (f (σ 1)).1 = 1 := congrFun hσ 1
+    have hP : Psi (Quotient.mk _ f) = g (f (σ 0)) + g (f (σ 1)) := by
+      show ∑ i, g (f i) = _
+      rw [← Equiv.sum_comp σ (fun i => g (f i)), Fin.sum_univ_two]
+    rw [hP]
+    unfold g
+    rw [e0, e1]
+    by_cases hb : (f (σ 1)).2 <;> simp [hb]
 
-noncomputable def lo (y t : I) : I :=
-  ⟨1/2 - dd y t / 2, by constructor <;> linarith [dd_nonneg y t, dd_le y t]⟩
+lemma fst_hurewicz : IsHurewiczFibration (Prod.fst : unitInterval × Bool → unitInterval) := by
+  refine ⟨continuous_fst, ?_⟩
+  intro Y _ H h hH hh hc
+  refine ⟨fun z => (H z, (h z.1).2), hH.prodMk (continuous_snd.comp (hh.comp continuous_fst)),
+    fun y => Prod.ext (hc y).symm rfl, fun z => rfl⟩
 
-noncomputable def hi (y t : I) : I :=
-  ⟨1/2 + dd y t / 2, by constructor <;> linarith [dd_nonneg y t, dd_le y t]⟩
+/-- the coordinate of the homotopy -/
+def w (z : (Fin 1 → unitInterval) × unitInterval) : unitInterval :=
+  unitInterval.symm z.2 * min (z.1 0) (unitInterval.symm (z.1 0))
 
-theorem cont_dd : Continuous (fun z : I × I => dd z.1 z.2) := by
-  unfold dd; fun_prop
-
-theorem cont_lo : Continuous (fun z : I × I => lo z.1 z.2) :=
-  Continuous.subtype_mk (by have := cont_dd; fun_prop) _
-
-theorem cont_hi : Continuous (fun z : I × I => hi z.1 z.2) :=
-  Continuous.subtype_mk (by have := cont_dd; fun_prop) _
-
-noncomputable def Hf (z : (Fin 1 → I) × I) : SP 2 I :=
-  Quotient.mk _ ![lo (z.1 0) z.2, hi (z.1 0) z.2]
-
-theorem cont_Hf : Continuous Hf := by
-  apply continuous_quotient_mk'.comp
-  apply continuous_pi
-  intro i
-  have h0 : Continuous (fun z : (Fin 1 → I) × I => (z.1 0, z.2)) := by fun_prop
-  fin_cases i
-  · exact cont_lo.comp h0
-  · exact cont_hi.comp h0
-
-def hf (y : Fin 1 → I) : SP 2 E :=
-  Quotient.mk _ ![((y 0), false), (σ (y 0), true)]
-
-theorem cont_hf : Continuous hf := by
-  apply continuous_quotient_mk'.comp
-  apply continuous_pi
-  intro i
-  fin_cases i
-  · exact (continuous_apply 0).prodMk continuous_const
-  · exact (continuous_symm.comp (continuous_apply 0)).prodMk continuous_const
-
-theorem cond (y : Fin 1 → I) : spMap 2 p (hf y) = Hf (y, 0) := by
-  show Quotient.mk _ (p ∘ ![((y 0), false), (σ (y 0), true)]) = Quotient.mk _ _
-  apply Quotient.sound
-  have hy0 := (y 0).2.1; have hy1 := (y 0).2.2
-  by_cases h : ((y 0 : I) : ℝ) ≤ 1/2
-  · refine ⟨1, ?_⟩
-    funext i
-    fin_cases i
-    · apply Subtype.ext
-      simp [p, lo, dd, abs_of_nonpos (show 2 * ((y 0 : I) : ℝ) - 1 ≤ 0 by linarith)]
-      rw [max_eq_left (by linarith)]; ring
-    · apply Subtype.ext
-      simp [p, hi, dd, abs_of_nonpos (show 2 * ((y 0 : I) : ℝ) - 1 ≤ 0 by linarith)]
-      rw [max_eq_left (by linarith)]; ring
-  · refine ⟨Equiv.swap 0 1, ?_⟩
-    funext i
-    fin_cases i
-    · apply Subtype.ext
-      simp [p, lo, dd, abs_of_pos (show 0 < 2 * ((y 0 : I) : ℝ) - 1 by linarith)]
-      rw [max_eq_left (by linarith)]; ring
-    · apply Subtype.ext
-      simp [p, hi, dd, abs_of_pos (show 0 < 2 * ((y 0 : I) : ℝ) - 1 by linarith)]
-      rw [max_eq_left (by linarith)]; ring
-
-def b2r (b : Bool) : ℝ := if b then 1 else 0
-
-def sigF (f : Fin 2 → E) : ℝ := (((f 0).1 : ℝ) - (f 1).1) * (b2r (f 0).2 - b2r (f 1).2)
-
-theorem perm2 (π : Equiv.Perm (Fin 2)) : (π 0 = 0 ∧ π 1 = 1) ∨ (π 0 = 1 ∧ π 1 = 0) := by
-  have hinj := π.injective
-  rcases Fin.exists_fin_two.mp ⟨π 0, rfl⟩ with h0 | h0 <;>
-  rcases Fin.exists_fin_two.mp ⟨π 1, rfl⟩ with h1 | h1
-  · exact absurd (hinj (h0.trans h1.symm)) (by decide)
-  · exact Or.inl ⟨h0, h1⟩
-  · exact Or.inr ⟨h0, h1⟩
-  · exact absurd (hinj (h0.trans h1.symm)) (by decide)
-
-theorem sigF_perm (f : Fin 2 → E) (π : Equiv.Perm (Fin 2)) : sigF (f ∘ π) = sigF f := by
-  rcases perm2 π with ⟨h0, h1⟩ | ⟨h0, h1⟩
-  · simp [sigF, h0, h1]
-  · simp only [sigF, Function.comp, h0, h1]; ring
-
-def sig : SP 2 E → ℝ :=
-  Quotient.lift sigF (by rintro a b ⟨π, rfl⟩; exact (sigF_perm a π).symm)
-
-theorem cont_b2r : Continuous b2r := continuous_of_discreteTopology
-
-theorem cont_sig : Continuous sig := by
-  apply Continuous.quotient_lift
-  unfold sigF
-  have := cont_b2r
+lemma w_cont : Continuous w := by
+  unfold w
   fun_prop
 
-theorem sig_vals (z : SP 2 E) (a b : I) (hz : spMap 2 p z = Quotient.mk _ ![a, b]) :
-    sig z = 0 ∨ sig z = (a : ℝ) - b ∨ sig z = (b : ℝ) - a := by
-  induction z using Quotient.inductionOn with
-  | h f =>
-    have hz' : (spSetoid 2 I).r (p ∘ f) ![a, b] := Quotient.exact hz
-    obtain ⟨π, hπ⟩ := hz'
-    have e0 := congrFun hπ 0
-    have e1 := congrFun hπ 1
-    simp only [Function.comp, p, Matrix.cons_val_zero, Matrix.cons_val_one] at e0 e1
-    show sigF f = 0 ∨ sigF f = (a : ℝ) - b ∨ sigF f = (b : ℝ) - a
-    unfold sigF
-    rcases perm2 π with ⟨h0, h1⟩ | ⟨h0, h1⟩
-    · rw [h0] at e0; rw [h1] at e1
-      rw [e0, e1]
-      cases (f 0).2 <;> cases (f 1).2 <;> simp [b2r]
-    · rw [h0] at e0; rw [h1] at e1
-      rw [e0, e1]
-      cases (f 0).2 <;> cases (f 1).2 <;> simp [b2r] <;> ring_nf <;> simp
+lemma w_zero (z : (Fin 1 → unitInterval) × unitInterval)
+    (hz : z.1 0 = 0 ∨ z.1 0 = 1 ∨ z.2 = 1) : w z = 0 := by
+  unfold w
+  rcases hz with h | h | h <;> rw [h] <;> simp
 
-theorem not_serre : ¬ IsSerreFibration (spMap 2 p) := by
-  rintro ⟨-, hS⟩
-  obtain ⟨L, hLc, hL0, hLp⟩ := hS 1 Hf hf cont_Hf cont_hf cond
-  let G : I → I → ℝ := fun y t => sig (L (fun _ => y, t))
-  have hG : Continuous (fun z : I × I => G z.1 z.2) :=
-    cont_sig.comp (hLc.comp (by fun_prop))
-  have hvals : ∀ y t : I, G y t = 0 ∨ G y t = - dd y t ∨ G y t = dd y t := by
-    intro y t
-    rcases sig_vals (L (fun _ => y, t)) (lo y t) (hi y t) (by rw [hLp]; rfl) with h | h | h
-    · exact Or.inl h
-    · right; left; show sig (L (fun _ => y, t)) = _; rw [h]; simp [lo, hi]; ring
-    · right; right; show sig (L (fun _ => y, t)) = _; rw [h]; simp [lo, hi]
-  have hG0 : ∀ y : I, G y 0 = 1 - 2 * (y : ℝ) := by
-    intro y
-    show sig (L (fun _ => y, 0)) = _
-    rw [hL0]
-    show sigF _ = _
-    simp [sigF, b2r]
-    ring
-  -- along y = 0 and y = 1, dd = 1
-  have hd0 : ∀ t : I, dd 0 t = 1 := by
-    intro t; unfold dd; have := t.2.2; rw [max_eq_left] <;> norm_num <;> linarith
-  have hd1 : ∀ t : I, dd 1 t = 1 := by
-    intro t; unfold dd; have := t.2.2; rw [max_eq_left] <;> norm_num <;> linarith
-  -- an IVT helper: a continuous function on I with values in {0, -1, 1} is constant
-  have ivt : ∀ g : I → ℝ, Continuous g → (∀ t, g t = 0 ∨ g t = -1 ∨ g t = 1) →
-      g 0 = g 1 := by
-    intro g hg hv
-    have hpc : IsPreconnected (Set.range g) := isPreconnected_range hg
-    have h01 := hpc.Icc_subset (Set.mem_range_self (0 : I)) (Set.mem_range_self (1 : I))
-    have h10 := hpc.Icc_subset (Set.mem_range_self (1 : I)) (Set.mem_range_self (0 : I))
-    by_contra hne
-    have key : ∀ w : ℝ, w ∈ Set.uIcc (g 0) (g 1) → w ∈ Set.range g := by
-      intro w hw
-      rcases le_total (g 0) (g 1) with h | h
-      · rw [Set.uIcc_of_le h] at hw; exact h01 hw
-      · rw [Set.uIcc_of_ge h] at hw; exact h10 hw
-    obtain ⟨t, ht⟩ := key (g 0 + (g 1 - g 0) / 4) (by
-      rw [Set.mem_uIcc]
-      rcases le_total (g 0) (g 1) with h | h
-      · left; constructor <;> linarith
-      · right; constructor <;> linarith)
-    rcases hv 0 with a | a | a <;> rcases hv 1 with b | b | b <;> rcases hv t with c | c | c <;>
-      first
-      | linarith
-      | exact absurd (a.trans b.symm) hne
-  have hA : G 0 1 = 1 := by
-    have := ivt (fun t => G 0 t) (hG.comp (show Continuous (fun t : I => ((0 : I), t)) by fun_prop)) (fun t => by
-      rcases hvals 0 t with h | h | h <;> simp [h, hd0])
-    rw [← this, hG0]; simp
-  have hB : G 1 1 = -1 := by
-    have := ivt (fun t => G 1 t) (hG.comp (show Continuous (fun t : I => ((1 : I), t)) by fun_prop)) (fun t => by
-      rcases hvals 1 t with h | h | h <;> simp [h, hd1])
-    rw [← this, hG0]; norm_num
-  -- along t = 1, |G| is 0 or at least 1/2
-  have hdge : ∀ y : I, 1/2 ≤ dd y ((1 : I) : ℝ) := by
-    intro y; unfold dd; refine le_trans ?_ (le_max_right _ _); simp
-  have hpc : IsPreconnected (Set.range (fun y : I => G y 1)) :=
-    isPreconnected_range (hG.comp (show Continuous (fun y : I => (y, (1 : I))) by fun_prop))
-  have hsub : Set.Icc (-1 : ℝ) 1 ⊆ Set.range (fun y : I => G y 1) := by
-    have := hpc.Icc_subset (Set.mem_range_self (1 : I)) (Set.mem_range_self (0 : I))
-    rwa [hB, hA] at this
-  obtain ⟨y, hy⟩ := hsub (show (1/4 : ℝ) ∈ Set.Icc (-1) 1 by norm_num)
-  simp only at hy
-  have := hdge y
-  rcases hvals y 1 with h | h | h <;> rw [h] at hy <;> linarith
+/-- the homotopy in the base -/
+def HH (z : (Fin 1 → unitInterval) × unitInterval) : SP 2 unitInterval :=
+  Quotient.mk _ ![w z, unitInterval.symm (w z)]
 
-end M455634
+lemma HH_cont : Continuous HH := by
+  unfold HH
+  refine continuous_quot_mk.comp (continuous_pi fun i => ?_)
+  fin_cases i
+  · simpa using w_cont
+  · simp
+    exact unitInterval.continuous_symm.comp w_cont
 
-open M455634 in
+/-- the initial lift -/
+def h0 (x : Fin 1 → unitInterval) : SP 2 (unitInterval × Bool) :=
+  Quotient.mk _ ![(x 0, false), (unitInterval.symm (x 0), true)]
+
+lemma h0_cont : Continuous h0 := by
+  unfold h0
+  refine continuous_quot_mk.comp (continuous_pi fun i => ?_)
+  fin_cases i
+  · simp
+    constructor <;> fun_prop
+  · simp
+    constructor <;> fun_prop
+
+lemma compat (x : Fin 1 → unitInterval) : spMap 2 Prod.fst (h0 x) = HH (x, 0) := by
+  unfold h0 HH
+  apply Quotient.sound
+  have hw : w (x, 0) = min (x 0) (unitInterval.symm (x 0)) := by
+    unfold w
+    simp
+  rw [hw]
+  rcases le_total (x 0) (unitInterval.symm (x 0)) with hle | hle
+  · refine ⟨1, ?_⟩
+    rw [min_eq_left hle]
+    funext i
+    fin_cases i <;> simp
+  · refine ⟨Equiv.swap 0 1, ?_⟩
+    rw [min_eq_right hle]
+    funext i
+    fin_cases i <;> simp
+
+end OMA.P_mo_455634
+
+open OMA.S_mo_455634 OMA.P_mo_455634
+
 theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_455634.main) := by
   intro hmain
-  exact not_serre (hmain E I p hur 2)
+  obtain ⟨-, hS⟩ := hmain (unitInterval × Bool) unitInterval Prod.fst fst_hurewicz 2
+  obtain ⟨L, hL, hL0, hLp⟩ := hS 1 HH h0 HH_cont h0_cont compat
+  have key : ∀ z : (Fin 1 → unitInterval) × unitInterval,
+      (z.1 0 = 0 ∨ z.1 0 = 1 ∨ z.2 = 1) → Psi (L z) = 1 ∨ Psi (L z) = -1 := by
+    intro z hz
+    apply Psi_fibre
+    rw [hLp z]
+    unfold HH
+    rw [w_zero z hz]
+    simp
+  have c1 := const_of_pm (fun v => Psi (L (fun _ => 0, v)))
+    (Psi_cont.comp (hL.comp (by fun_prop))) (fun v => key _ (Or.inl rfl))
+  have c2 := const_of_pm (fun u => Psi (L (fun _ => u, 1)))
+    (Psi_cont.comp (hL.comp (by fun_prop))) (fun u => key _ (Or.inr (Or.inr rfl)))
+  have c3 := const_of_pm (fun v => Psi (L (fun _ => 1, v)))
+    (Psi_cont.comp (hL.comp (by fun_prop))) (fun v => key _ (Or.inr (Or.inl rfl)))
+  have a0 : Psi (L (fun _ => 0, 0)) = 1 := by
+    rw [hL0]
+    show ∑ i, g (![((0 : unitInterval), false), (unitInterval.symm 0, true)] i) = 1
+    simp [Fin.sum_univ_two, g]
+  have a1 : Psi (L (fun _ => 1, 0)) = -1 := by
+    rw [hL0]
+    show ∑ i, g (![((1 : unitInterval), false), (unitInterval.symm 1, true)] i) = -1
+    simp [Fin.sum_univ_two, g]
+  rw [a0] at c1
+  rw [a1] at c3
+  linarith

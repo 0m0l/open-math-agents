@@ -1,27 +1,18 @@
 import OMAStatements.S_oeis_a347205
-import Mathlib
 
-namespace OMA.P_oeis_a347205
+
 
 open OMA.S_oeis_a347205
 
-private lemma wt_two_mul (n : ℕ) : wt (2 * n) = wt n := by
+lemma wt_two_mul (n : ℕ) : wt (2 * n) = wt n := by
   cases n with
   | zero => rfl
-  | succ n =>
-    have h : 2 * (n + 1) = (2 * n + 1) + 1 := by omega
-    rw [h, wt]
-    have hmod : (2 * n + 1 + 1) % 2 = 0 := by omega
-    have hdiv : (2 * n + 1 + 1) / 2 = n + 1 := by omega
-    rw [hmod, hdiv, zero_add]
+  | succ n => rw [show 2 * (n + 1) = 2 * n + 1 + 1 by ring, wt, show (2 * n + 1 + 1) / 2 = n + 1 by omega]; omega
 
-private lemma wt_two_mul_add_one (n : ℕ) : wt (2 * n + 1) = wt n + 1 := by
-  rw [wt]
-  have hmod : (2 * n + 1) % 2 = 1 := by omega
-  have hdiv : (2 * n + 1) / 2 = n := by omega
-  rw [hmod, hdiv, add_comm]
+lemma wt_two_mul_add_one (n : ℕ) : wt (2 * n + 1) = wt n + 1 := by
+  rw [wt, show (2 * n + 1) / 2 = n by omega]; omega
 
-private lemma wt_pos_of_pos (n : ℕ) (hn : 1 ≤ n) : 1 ≤ wt n := by
+lemma wt_pos_of_pos (n : ℕ) (hn : 1 ≤ n) : 1 ≤ wt n := by
   induction n using Nat.strong_induction_on with
   | h n ih =>
     rcases Nat.even_or_odd n with ⟨m, hm⟩ | ⟨m, hm⟩
@@ -30,7 +21,7 @@ private lemma wt_pos_of_pos (n : ℕ) (hn : 1 ≤ n) : 1 ≤ wt n := by
       exact ih m (by omega) hm1
     · rw [hm, wt_two_mul_add_one]; omega
 
-private lemma wt_sub_two_pow_v2 (n : ℕ) (hn : 1 ≤ n) :
+lemma wt_sub_two_pow_v2 (n : ℕ) (hn : 1 ≤ n) :
     wt (n - 2 ^ padicValNat 2 n) + 1 = wt n := by
   induction n using Nat.strong_induction_on with
   | h n ih =>
@@ -47,7 +38,7 @@ private lemma wt_sub_two_pow_v2 (n : ℕ) (hn : 1 ≤ n) :
     · have hval : padicValNat 2 n = 0 := padicValNat.eq_zero_of_not_dvd (by omega)
       rw [hval, pow_zero, hm, Nat.add_sub_cancel, wt_two_mul, wt_two_mul_add_one]
 
-private lemma T_two_mul (n k : ℕ) (hn : 1 ≤ n) :
+lemma T_two_mul (n k : ℕ) (hn : 1 ≤ n) :
     T347205 (2 * n) k = ∑ i ∈ Finset.Icc 1 k, T347205 n i := by
   obtain ⟨m, hm⟩ : ∃ m, 2 * n = m + 1 := ⟨2 * n - 1, by omega⟩
   rw [hm, T347205]
@@ -55,7 +46,7 @@ private lemma T_two_mul (n k : ℕ) (hn : 1 ≤ n) :
   have hdiv : (m + 1) / 2 = n := by omega
   simp only [hmod, ↓reduceIte, hdiv]
 
-private lemma T_two_mul_add_one (n k : ℕ) :
+lemma T_two_mul_add_one (n k : ℕ) :
     T347205 (2 * n + 1) k = if k = wt n + 2 then T347205 n (wt n + 1) else T347205 n k := by
   rw [T347205]
   have hmod : (2 * n + 1) % 2 = 1 := by omega
@@ -63,7 +54,7 @@ private lemma T_two_mul_add_one (n k : ℕ) :
   simp only [hmod, ↓reduceIte, hdiv]
 
 -- Core 5-line lemma: T(2n, k) = T(n - 2^v2(n), k) for all n >= 1 and 1 <= k <= wt(n)!
-private lemma T_two_mul_eq_sub (n : ℕ) (hn : 1 ≤ n) :
+lemma T_two_mul_eq_sub (n : ℕ) (hn : 1 ≤ n) :
     ∀ k : ℕ, 1 ≤ k → k ≤ wt n → T347205 (2 * n) k = T347205 (n - 2 ^ padicValNat 2 n) k := by
   induction n using Nat.strong_induction_on with
   | h n ih =>
@@ -113,7 +104,7 @@ private lemma T_two_mul_eq_sub (n : ℕ) (hn : 1 ≤ n) :
       | succ m =>
         rw [T_two_mul (m + 1) k (Nat.succ_pos m)]
 
-private lemma a347205_eq_T (n : ℕ) : a347205 n = T347205 n (wt n + 1) := by
+lemma a347205_eq_T (n : ℕ) : a347205 n = T347205 n (wt n + 1) := by
   induction n using Nat.strong_induction_on with
   | h n ih =>
     cases n with
@@ -145,10 +136,7 @@ private lemma a347205_eq_T (n : ℕ) : a347205 n = T347205 n (wt n + 1) := by
         simp only [hmod, ↓reduceIte, hdiv]
         rw [ih m (by omega), hm, wt_two_mul_add_one, T_two_mul_add_one, if_pos rfl]
 
-private theorem main_proved :
-    ∀ n : ℕ,
-      a347205 n = T347205 n (wt n + 1) ∧
-      a347205 (2 * n) = ∑ k ∈ Finset.Icc 1 (wt n + 1), T347205 n k := by
+theorem OMA.solution : type_of% @OMA.S_oeis_a347205.main := by
   intro n
   refine ⟨a347205_eq_T n, ?_⟩
   cases n with
@@ -156,7 +144,5 @@ private theorem main_proved :
   | succ n =>
     rw [a347205_eq_T (2 * (n + 1)), wt_two_mul, T_two_mul (n + 1) (wt (n + 1) + 1) (Nat.succ_pos n)]
 
-end OMA.P_oeis_a347205
 
-theorem OMA.solution : type_of% @OMA.S_oeis_a347205.main :=
-  OMA.P_oeis_a347205.main_proved
+

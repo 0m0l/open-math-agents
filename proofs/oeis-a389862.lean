@@ -42,26 +42,17 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a389862.main := by
   have hx3 : ((b : ℤ) + 1) * p + sopfr b = (((b : ℤ) + 1) * t + s) ^ 3 := by
     linear_combination (-((b : ℤ) + 1)) * hval - hsc
   refine ⟨p, ?_, hp, ((b : ℤ) + 1) * t + s, ?_⟩
-  · have h5 : (s.natAbs : ℤ) = |s| := Int.natCast_natAbs s
-    have h6 : -|s| ≤ s := neg_abs_le s
-    have h7 : |s| + M + sopfr b + 1 ≤ (t : ℤ) := by
-      rw [← h5]
-      exact_mod_cast ht
-    have hb0 : (1 : ℤ) ≤ b := by exact_mod_cast hb
-    have h8 : ((b : ℤ) + 1) * (M + sopfr b + 1) ≤ ((b : ℤ) + 1) * t + s := by
-      nlinarith [mul_le_mul_of_nonneg_left h7 (by omega : (0 : ℤ) ≤ (b : ℤ) + 1), abs_nonneg s,
-        mul_nonneg (by omega : (0 : ℤ) ≤ (b : ℤ)) (abs_nonneg s)]
+  · have h : |s| + M + sopfr b + 1 ≤ (t : ℤ) := by rw [← Int.natCast_natAbs]; exact_mod_cast ht
     have h9 : (1 : ℤ) ≤ ((b : ℤ) + 1) * t + s := by
-      nlinarith [mul_nonneg (by omega : (0 : ℤ) ≤ (b : ℤ)) (by positivity : (0 : ℤ) ≤ (M : ℤ) + sopfr b + 1),
-        Int.natCast_nonneg M, Int.natCast_nonneg (sopfr b)]
-    have h10 : ((b : ℤ) + 1) * t + s ≤ (((b : ℤ) + 1) * t + s) ^ 3 := le_self_pow₀ h9 (by norm_num)
-    have h11 : (M : ℤ) ≤ p := by
-      by_contra hlt
-      have h12 : (p : ℤ) + 1 ≤ M := by omega
-      nlinarith [mul_le_mul_of_nonneg_left h12 (by omega : (0 : ℤ) ≤ (b : ℤ) + 1),
-        mul_nonneg (by omega : (0 : ℤ) ≤ (b : ℤ)) (Int.natCast_nonneg (sopfr b)),
-        Int.natCast_nonneg (sopfr b)]
-    exact_mod_cast h11
+      nlinarith [neg_abs_le s, mul_nonneg (Int.natCast_nonneg b) (abs_nonneg s)]
+    have := le_self_pow₀ h9 (by norm_num : 3 ≠ 0)
+    have := Int.natCast_nonneg b
+    have := Int.natCast_nonneg (sopfr b)
+    have := Int.natCast_nonneg M
+    have : (M : ℤ) ≤ p := by
+      by_contra
+      nlinarith [neg_abs_le s, mul_nonneg ‹(0 : ℤ) ≤ b› ‹(0 : ℤ) ≤ sopfr b›, mul_nonneg ‹(0 : ℤ) ≤ b› (abs_nonneg s)]
+    exact_mod_cast this
   · rw [hs]
     push_cast
     linear_combination hx3

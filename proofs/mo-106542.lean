@@ -2,181 +2,115 @@ import OMAStatements.S_mo_106542
 
 open Finset OMA.S_mo_106542
 
-private lemma two_mul_le_two_pow (n : ℕ) (hn : 2 ≤ n) : 2 * n ≤ 2 ^ n := by
-  induction n with
-  | zero => omega
-  | succ k ih =>
-    by_cases hk : 2 ≤ k
-    · have h1 := ih hk
-      have h2 : 2 ≤ 2 ^ k := by
-        have := Nat.pow_le_pow_right (by norm_num : 1 ≤ 2) (by omega : 1 ≤ k)
-        simpa using this
-      calc 2 * (k + 1) = 2 * k + 2 := by ring
-        _ ≤ 2 ^ k + 2 ^ k := Nat.add_le_add h1 h2
-        _ = 2 ^ (k + 1) := by ring
-    · have hk1 : k = 1 := by omega
-      subst hk1
-      norm_num
+namespace Grid106542
+
+abbrev P (r : ℕ) := Fin (2 ^ r)
+abbrev X (r : ℕ) := (Fin r × Fin r) ⊕ P r
+abbrev I (r : ℕ) := Fin r × P r
+
+def point {r : ℕ} (v : Bool) (a b : Fin r) : X r :=
+  Sum.inl (if v then (b, a) else (a, b))
+
+def block {r : ℕ} (v : Bool) (i : I r) : Finset (X r) :=
+  insert (Sum.inr i.2) (univ.image fun b => point v i.1 b)
+
+@[simp] lemma grid_mem {r : ℕ} (v : Bool) (a b : Fin r) (i : I r) :
+    point v a b ∈ block v i ↔ a = i.1 := by
+  cases v <;> simp [point, block, Prod.mk.injEq, eq_comm]
+
+@[simp] lemma pad_mem {r : ℕ} (v : Bool) (q : P r) (i : I r) :
+    Sum.inr q ∈ block v i ↔ q = i.2 := by
+  cases v <;> simp [point, block]
+
+lemma width {r : ℕ} (v : Bool) (i : I r) : (block v i).card ≤ r + 1 := by
+  have h : Sum.inr i.2 ∉ univ.image (fun b => point v i.1 b) := by
+    cases v <;> simp [point]
+  rw [block, card_insert_of_notMem h]
+  exact Nat.add_le_add_right (card_image_le.trans (by simp)) 1
+
+lemma anti {r : ℕ} (v : Bool) (i j : I r) (h : block v i ⊆ block v j) : i = j := by
+  apply Prod.ext
+  · exact (grid_mem v i.1 i.1 j).mp (h (by simp))
+  · exact (pad_mem v i.2 j).mp (h (by simp))
+
+lemma cover {r : ℕ} (hr : 0 < r) (v : Bool) (x : X r) : ∃ i, x ∈ block v i := by
+  let p : P r := ⟨0, by positivity⟩
+  rcases x with ⟨a,b⟩ | q
+  · cases v
+    · exact ⟨(a,p), (grid_mem false a b (a,p)).mpr rfl⟩
+    · exact ⟨(b,p), (grid_mem true b a (b,p)).mpr rfl⟩
+  · exact ⟨(⟨0,hr⟩,q), by simp⟩
+
+def exampleInstance {r : ℕ} (hr : 0 < r) : CrossInstance (X r) (I r) (I r) (r + 1) where
+  rows := block false
+  cols := block true
+  rowAntichain := anti false
+  colAntichain := anti true
+  rowWidth := width false
+  colWidth := width true
+  rowCover := cover hr false
+  colCover := cover hr true
+  cross i j := ⟨point false i.1 j.1, (grid_mem false i.1 j.1 i).mpr rfl,
+    (grid_mem true j.1 i.1 j).mpr rfl⟩
+
+lemma grid_count {r : ℕ} (v : Bool) (a b : Fin r) : count (block v) (point v a b) ≤ 2 ^ r := by
+  have h : (univ.filter fun i : I r => point v a b ∈ block v i) =
+      (univ : Finset (P r)).image (fun q => (a,q)) := by
+    ext i
+    rcases i with ⟨c,q⟩
+    simp [eq_comm]
+  unfold count
+  rw [h]
+  exact card_image_le.trans (by simp)
+
+lemma pad_count {r : ℕ} (v : Bool) (q : P r) : count (block v) (Sum.inr q) ≤ r := by
+  have h : (univ.filter fun i : I r => Sum.inr q ∈ block v i) =
+      (univ : Finset (Fin r)).image (fun a => (a,q)) := by
+    ext i
+    rcases i with ⟨c,p⟩
+    simp [eq_comm]
+  unfold count
+  rw [h]
+  exact card_image_le.trans (by simp)
+
+lemma count_bound {r : ℕ} (v : Bool) (x : X r) : count (block v) x ≤ 2 ^ r := by
+  rcases x with ⟨a,b⟩ | q
+  · cases v
+    · exact grid_count false a b
+    · exact grid_count true b a
+  · exact (pad_count v q).trans Nat.lt_two_pow_self.le
+
+lemma pop_bound {r : ℕ} (hr : 0 < r) (v : Bool) (x : X r) :
+    (r + 1) * count (block v) x ≤ 2 * Fintype.card (I r) := by
+  have h : r + 1 ≤ 2 * r := by omega
+  simpa [Fintype.card_prod, Nat.mul_assoc] using Nat.mul_le_mul h (count_bound v x)
+
+lemma sizes {r : ℕ} (hr : 0 < r) :
+    2 ^ (r + 1) ≤ Fintype.card (X r) ^ 2 ∧
+    Fintype.card (I r) + Fintype.card (I r) ≤ Fintype.card (X r) ^ 2 := by
+  let p := 2 ^ r
+  let n := r * r + p
+  have hp : r ≤ p := Nat.lt_two_pow_self.le
+  have hrr : r ≤ r * r := by
+    simpa using Nat.mul_le_mul_left r (show 1 ≤ r by omega)
+  have hn : 2 * r ≤ n := by dsimp [n]; omega
+  have hpn : p ≤ n := by dsimp [n]; omega
+  have h2 : 2 ≤ n := by omega
+  simp only [Fintype.card_sum, Fintype.card_prod, Fintype.card_fin]
+  change 2 ^ (r + 1) ≤ n ^ 2 ∧ r * p + r * p ≤ n ^ 2
+  rw [pow_succ, pow_two, ← two_mul, ← Nat.mul_assoc]
+  exact ⟨Nat.mul_le_mul hpn h2, Nat.mul_le_mul hn hpn⟩
+
+end Grid106542
+
+open Grid106542
 
 theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_106542.main) := by
-  intro hmain
-  obtain ⟨T, hT⟩ := hmain 1 2 2
-  let t : ℕ := max T 3
-  have htT : T ≤ t := le_max_left T 3
-  have ht3 : 3 ≤ t := le_max_right T 3
-  let s : ℕ := t - 1
-  have hs_pos : 0 < s := by omega
-  have hs_add : s + 1 = t := by omega
-  let Y := Fin (2 ^ t)
-  let X := (Fin s × Fin s) ⊕ Y
-  let I := Fin s × Y
-  let J := Fin s × Y
-  have hcardY : Fintype.card Y = 2 ^ t := Fintype.card_fin (2 ^ t)
-  have hcardX : Fintype.card X = s * s + 2 ^ t := by
-    simp [X, Y, Fintype.card_sum, Fintype.card_prod]
-  have hcardI : Fintype.card I = s * 2 ^ t := by
-    simp [I, Y, Fintype.card_prod]
-  have hcardJ : Fintype.card J = s * 2 ^ t := by
-    simp [J, Y, Fintype.card_prod]
-  have hK : 2 ^ t ≤ Fintype.card X ^ 1 := by
-    rw [pow_one, hcardX]
-    omega
-  have hD : Fintype.card I + Fintype.card J ≤ Fintype.card X ^ 2 := by
-    rw [hcardI, hcardX]
-    have h2s : 2 * s ≤ 2 ^ t := by
-      have h2t := two_mul_le_two_pow t (by omega)
-      omega
-    calc s * 2 ^ t + s * 2 ^ t
-        = (2 * s) * 2 ^ t := by ring
-      _ ≤ 2 ^ t * 2 ^ t := Nat.mul_le_mul_right (2 ^ t) h2s
-      _ ≤ (s * s + 2 ^ t) * (s * s + 2 ^ t) := Nat.mul_le_mul (by omega) (by omega)
-      _ = (s * s + 2 ^ t) ^ 2 := by ring
-  let r0 : Fin s := ⟨0, hs_pos⟩
-  let y0 : Y := ⟨0, Nat.pos_of_ne_zero (by positivity)⟩
-  let rows : I → Finset X := fun p =>
-    insert (Sum.inr p.2) (univ.image fun c : Fin s => Sum.inl (p.1, c))
-  let cols : J → Finset X := fun q =>
-    insert (Sum.inr q.2) (univ.image fun r : Fin s => Sum.inl (r, q.1))
-  let A : CrossInstance X I J t :=
-    { rows := rows
-      cols := cols
-      rowAntichain := fun p₁ p₂ hsub => by
-        rcases p₁ with ⟨r₁, y₁⟩
-        rcases p₂ with ⟨r₂, y₂⟩
-        have hy : Sum.inr y₁ ∈ rows (r₂, y₂) := hsub (mem_insert_self _ _)
-        have hy_eq : y₁ = y₂ := by simpa [rows] using hy
-        have hr : Sum.inl (r₁, r0) ∈ rows (r₂, y₂) :=
-          hsub (mem_insert_of_mem (mem_image.mpr ⟨r0, mem_univ r0, rfl⟩))
-        have hr_eq : r₁ = r₂ := by
-          simp [rows] at hr
-          exact hr.symm
-        exact Prod.ext hr_eq hy_eq
-      colAntichain := fun q₁ q₂ hsub => by
-        rcases q₁ with ⟨c₁, y₁⟩
-        rcases q₂ with ⟨c₂, y₂⟩
-        have hy : Sum.inr y₁ ∈ cols (c₂, y₂) := hsub (mem_insert_self _ _)
-        have hy_eq : y₁ = y₂ := by simpa [cols] using hy
-        have hc : Sum.inl (r0, c₁) ∈ cols (c₂, y₂) :=
-          hsub (mem_insert_of_mem (mem_image.mpr ⟨r0, mem_univ r0, rfl⟩))
-        have hc_eq : c₁ = c₂ := by
-          simp [cols] at hc
-          exact hc.symm
-        exact Prod.ext hc_eq hy_eq
-      rowWidth := fun p => by
-        calc (rows p).card
-            ≤ (univ.image fun c : Fin s => (Sum.inl (p.1, c) : X)).card + 1 := card_insert_le _ _
-          _ ≤ (univ : Finset (Fin s)).card + 1 := Nat.add_le_add_right card_image_le 1
-          _ = t := by simp [hs_add]
-      colWidth := fun q => by
-        calc (cols q).card
-            ≤ (univ.image fun r : Fin s => (Sum.inl (r, q.1) : X)).card + 1 := card_insert_le _ _
-          _ ≤ (univ : Finset (Fin s)).card + 1 := Nat.add_le_add_right card_image_le 1
-          _ = t := by simp [hs_add]
-      rowCover := fun x => by
-        rcases x with ⟨r, c⟩ | y
-        · exact ⟨(r, y0), mem_insert_of_mem (mem_image.mpr ⟨c, mem_univ c, rfl⟩)⟩
-        · exact ⟨(r0, y), mem_insert_self _ _⟩
-      colCover := fun x => by
-        rcases x with ⟨r, c⟩ | y
-        · exact ⟨(c, y0), mem_insert_of_mem (mem_image.mpr ⟨r, mem_univ r, rfl⟩)⟩
-        · exact ⟨(r0, y), mem_insert_self _ _⟩
-      cross := fun p q =>
-        ⟨Sum.inl (p.1, q.1),
-          mem_insert_of_mem (mem_image.mpr ⟨q.1, mem_univ q.1, rfl⟩),
-          mem_insert_of_mem (mem_image.mpr ⟨p.1, mem_univ p.1, rfl⟩)⟩ }
-  obtain ⟨x, hx⟩ := hT t htT X I J hK hD A
-  rcases x with ⟨r, c⟩ | y
-  · have hrc_row : count A.rows (Sum.inl (r, c)) ≤ 2 ^ t := by
-      have hsub : univ.filter (fun p : I => Sum.inl (r, c) ∈ A.rows p) ⊆
-          univ.image (fun y : Y => (r, y)) := by
-        intro p hp
-        simp [A, rows] at hp
-        exact mem_image.mpr ⟨p.2, mem_univ p.2, Prod.ext hp.symm rfl⟩
-      calc count A.rows (Sum.inl (r, c))
-          ≤ (univ.image (fun y : Y => (r, y))).card := card_le_card hsub
-        _ ≤ (univ : Finset Y).card := card_image_le
-        _ = 2 ^ t := by simp [hcardY]
-    have hrc_col : count A.cols (Sum.inl (r, c)) ≤ 2 ^ t := by
-      have hsub : univ.filter (fun q : J => Sum.inl (r, c) ∈ A.cols q) ⊆
-          univ.image (fun y : Y => (c, y)) := by
-        intro q hq
-        simp [A, cols] at hq
-        exact mem_image.mpr ⟨q.2, mem_univ q.2, Prod.ext hq.symm rfl⟩
-      calc count A.cols (Sum.inl (r, c))
-          ≤ (univ.image (fun y : Y => (c, y))).card := card_le_card hsub
-        _ ≤ (univ : Finset Y).card := card_image_le
-        _ = 2 ^ t := by simp [hcardY]
-    have ht_le_2s : t ≤ 2 * s := by omega
-    rcases hx with h1 | h2
-    · rw [hcardI] at h1
-      have hle : t * count A.rows (Sum.inl (r, c)) ≤ 2 * (s * 2 ^ t) :=
-        calc t * count A.rows (Sum.inl (r, c))
-            ≤ t * 2 ^ t := Nat.mul_le_mul_left t hrc_row
-          _ ≤ (2 * s) * 2 ^ t := Nat.mul_le_mul_right (2 ^ t) ht_le_2s
-          _ = 2 * (s * 2 ^ t) := by ring
-      omega
-    · rw [hcardJ] at h2
-      have hle : t * count A.cols (Sum.inl (r, c)) ≤ 2 * (s * 2 ^ t) :=
-        calc t * count A.cols (Sum.inl (r, c))
-            ≤ t * 2 ^ t := Nat.mul_le_mul_left t hrc_col
-          _ ≤ (2 * s) * 2 ^ t := Nat.mul_le_mul_right (2 ^ t) ht_le_2s
-          _ = 2 * (s * 2 ^ t) := by ring
-      omega
-  · have hy_row : count A.rows (Sum.inr y) ≤ s := by
-      have hsub : univ.filter (fun p : I => Sum.inr y ∈ A.rows p) ⊆
-          univ.image (fun r : Fin s => (r, y)) := by
-        intro p hp
-        simp [A, rows] at hp
-        exact mem_image.mpr ⟨p.1, mem_univ p.1, Prod.ext rfl hp⟩
-      calc count A.rows (Sum.inr y)
-          ≤ (univ.image (fun r : Fin s => (r, y))).card := card_le_card hsub
-        _ ≤ (univ : Finset (Fin s)).card := card_image_le
-        _ = s := by simp
-    have hy_col : count A.cols (Sum.inr y) ≤ s := by
-      have hsub : univ.filter (fun q : J => Sum.inr y ∈ A.cols q) ⊆
-          univ.image (fun c : Fin s => (c, y)) := by
-        intro q hq
-        simp [A, cols] at hq
-        exact mem_image.mpr ⟨q.1, mem_univ q.1, Prod.ext rfl hq⟩
-      calc count A.cols (Sum.inr y)
-          ≤ (univ.image (fun c : Fin s => (c, y))).card := card_le_card hsub
-        _ ≤ (univ : Finset (Fin s)).card := card_image_le
-        _ = s := by simp
-    have ht_le_pow : t ≤ 2 * 2 ^ t := by
-      have h2t := two_mul_le_two_pow t (by omega)
-      omega
-    rcases hx with h1 | h2
-    · rw [hcardI] at h1
-      have hle : t * count A.rows (Sum.inr y) ≤ 2 * (s * 2 ^ t) :=
-        calc t * count A.rows (Sum.inr y)
-            ≤ t * s := Nat.mul_le_mul_left t hy_row
-          _ ≤ (2 * 2 ^ t) * s := Nat.mul_le_mul_right s ht_le_pow
-          _ = 2 * (s * 2 ^ t) := by ring
-      omega
-    · rw [hcardJ] at h2
-      have hle : t * count A.cols (Sum.inr y) ≤ 2 * (s * 2 ^ t) :=
-        calc t * count A.cols (Sum.inr y)
-            ≤ t * s := Nat.mul_le_mul_left t hy_col
-          _ ≤ (2 * 2 ^ t) * s := Nat.mul_le_mul_right s ht_le_pow
-          _ = 2 * (s * 2 ^ t) := by ring
-      omega
+  intro h
+  obtain ⟨T, hT⟩ := h 2 2 2
+  let r := T + 1
+  have hr : 0 < r := Nat.succ_pos T
+  have ht : T ≤ r + 1 := by dsimp [r]; omega
+  obtain ⟨x, hx⟩ := hT (r + 1) ht (X r) (I r) (I r)
+    (sizes hr).1 (sizes hr).2 (exampleInstance hr)
+  exact hx.elim (not_lt_of_ge (pop_bound hr false x)) (not_lt_of_ge (pop_bound hr true x))

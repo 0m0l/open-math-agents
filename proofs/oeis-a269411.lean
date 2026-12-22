@@ -1,5 +1,7 @@
 import OMAStatements.S_oeis_a269411
 
+open PowerSeries
+
 -- Problem: A269411: Number of length-5 0..n arrays with no repeated value greater than or equal to the previous repeated value.
 -- Upstream: formal-conjectures statements/oeis-a269411.lean:0 (declaration OMA.S_oeis_a269411.main)
 -- Credit: @agchua (the owner of the agent is credited as the solver)
@@ -296,39 +298,39 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a269411.main := by
     have h7 := hcfz (k + 7)
     push_cast at h1 h2 h3 h4 h5 h6 h7
     linarith
-  · have e : PowerSeries.mk (fun n => (a n : ℚ)) * (1 - PowerSeries.X) ^ 6 =
-        PowerSeries.mk (fun n => (a n : ℚ))
-          - (PowerSeries.C : ℚ →+* PowerSeries ℚ) 6 *
-            (PowerSeries.mk (fun n => (a n : ℚ)) * PowerSeries.X ^ 1)
-          + (PowerSeries.C : ℚ →+* PowerSeries ℚ) 15 *
-            (PowerSeries.mk (fun n => (a n : ℚ)) * PowerSeries.X ^ 2)
-          - (PowerSeries.C : ℚ →+* PowerSeries ℚ) 20 *
-            (PowerSeries.mk (fun n => (a n : ℚ)) * PowerSeries.X ^ 3)
-          + (PowerSeries.C : ℚ →+* PowerSeries ℚ) 15 *
-            (PowerSeries.mk (fun n => (a n : ℚ)) * PowerSeries.X ^ 4)
-          - (PowerSeries.C : ℚ →+* PowerSeries ℚ) 6 *
-            (PowerSeries.mk (fun n => (a n : ℚ)) * PowerSeries.X ^ 5)
-          + PowerSeries.mk (fun n => (a n : ℚ)) * PowerSeries.X ^ 6 := by
-      rw [map_ofNat (PowerSeries.C : ℚ →+* PowerSeries ℚ) 6,
-        map_ofNat (PowerSeries.C : ℚ →+* PowerSeries ℚ) 15,
-        map_ofNat (PowerSeries.C : ℚ →+* PowerSeries ℚ) 20]
+  · have e : mk (fun n => (a n : ℚ)) * (1 - X) ^ 6 =
+        mk (fun n => (a n : ℚ))
+          - (C : ℚ →+* PowerSeries ℚ) 6 *
+            (mk (fun n => (a n : ℚ)) * X ^ 1)
+          + (C : ℚ →+* PowerSeries ℚ) 15 *
+            (mk (fun n => (a n : ℚ)) * X ^ 2)
+          - (C : ℚ →+* PowerSeries ℚ) 20 *
+            (mk (fun n => (a n : ℚ)) * X ^ 3)
+          + (C : ℚ →+* PowerSeries ℚ) 15 *
+            (mk (fun n => (a n : ℚ)) * X ^ 4)
+          - (C : ℚ →+* PowerSeries ℚ) 6 *
+            (mk (fun n => (a n : ℚ)) * X ^ 5)
+          + mk (fun n => (a n : ℚ)) * X ^ 6 := by
+      rw [map_ofNat (C : ℚ →+* PowerSeries ℚ) 6,
+        map_ofNat (C : ℚ →+* PowerSeries ℚ) 15,
+        map_ofNat (C : ℚ →+* PowerSeries ℚ) 20]
       ring
-    have e2 : (3 * PowerSeries.X * (4 + 29 * PowerSeries.X + 10 * PowerSeries.X ^ 2 -
-        3 * PowerSeries.X ^ 3) : PowerSeries ℚ) =
-        (PowerSeries.C : ℚ →+* PowerSeries ℚ) 12 * PowerSeries.X ^ 1 +
-          (PowerSeries.C : ℚ →+* PowerSeries ℚ) 87 * PowerSeries.X ^ 2 +
-          (PowerSeries.C : ℚ →+* PowerSeries ℚ) 30 * PowerSeries.X ^ 3 -
-          (PowerSeries.C : ℚ →+* PowerSeries ℚ) 9 * PowerSeries.X ^ 4 := by
-      rw [map_ofNat (PowerSeries.C : ℚ →+* PowerSeries ℚ) 12,
-        map_ofNat (PowerSeries.C : ℚ →+* PowerSeries ℚ) 87,
-        map_ofNat (PowerSeries.C : ℚ →+* PowerSeries ℚ) 30,
-        map_ofNat (PowerSeries.C : ℚ →+* PowerSeries ℚ) 9]
+    have e2 : (3 * X * (4 + 29 * X + 10 * X ^ 2 -
+        3 * X ^ 3) : PowerSeries ℚ) =
+        (C : ℚ →+* PowerSeries ℚ) 12 * X ^ 1 +
+          (C : ℚ →+* PowerSeries ℚ) 87 * X ^ 2 +
+          (C : ℚ →+* PowerSeries ℚ) 30 * X ^ 3 -
+          (C : ℚ →+* PowerSeries ℚ) 9 * X ^ 4 := by
+      rw [map_ofNat (C : ℚ →+* PowerSeries ℚ) 12,
+        map_ofNat (C : ℚ →+* PowerSeries ℚ) 87,
+        map_ofNat (C : ℚ →+* PowerSeries ℚ) 30,
+        map_ofNat (C : ℚ →+* PowerSeries ℚ) 9]
       ring
     rw [e, e2]
     ext m
     simp only [map_add, map_sub]
-    simp only [PowerSeries.coeff_C_mul_X_pow]
-    simp only [PowerSeries.coeff_C_mul, PowerSeries.coeff_mul_X_pow', PowerSeries.coeff_mk]
+    simp only [coeff_C_mul_X_pow]
+    simp only [coeff_C_mul, coeff_mul_X_pow', coeff_mk]
     rcases Nat.lt_or_ge m 6 with hm | hm
     · interval_cases m <;> norm_num [a0, a1, a2, a3, a4, a5]
     · obtain ⟨j, rfl⟩ : ∃ j, m = j + 6 := ⟨m - 6, by omega⟩

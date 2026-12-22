@@ -1,169 +1,115 @@
 import OMAReductions.R_Erdos1191_erdos_1191_parts_ii_R2_H1_R2
+import Mathlib
 
--- Step Erdos1191.erdos_1191.parts.ii.R2.H1.R2.H1: hypothesis H1 of reduction Erdos1191.erdos_1191.parts.ii.R2.H1.R2
--- Credit: @shingokmg
-/-! Dense Sidon sets in every dyadic block, by the Erdős–Turán parabola.
-For `j ≥ 5` Bertrand's postulate gives a prime `p ≥ 3` with `2 p^2 ≤ 2^j ≤ 8 p^2`. The block is
-`{2^j + 2 p k + (k^2 mod p) : k < p}`. Equal sums of two marks agree in both base-`2p` digits, so
-`k₁ + k₂` and `k₁^2 + k₂^2` agree modulo `p`, hence `2 (k₁ - k₃)(k₁ - k₄) = 0` in `ZMod p`, and `p` is odd.
-The block has `p` elements, and `8 p^2 ≤ p^2 (j+1)^2` from `j ≥ 5`; so `d = 0`, `J = 5`. -/
-namespace Erdos1191SidonBlocks
+/-! Dyadic intervals contain Sidon sets of size comparable to their square-root length. -/
 
-/-- The Erdős–Turán mark of `k` for the prime `p`: `2 p k + (k^2 mod p)`. -/
-def mark (p k : ℕ) : ℕ := 2 * p * k + k ^ 2 % p
+open Finset
 
-/-- The translated parabola inside the dyadic block starting at `2^j`. -/
-def block (j p : ℕ) : Finset ℕ := (Finset.range p).image (fun k => 2 ^ j + mark p k)
-
-theorem digit_eq {q S T x y : ℕ} (hx : x < q) (hy : y < q)
-    (h : q * S + x = q * T + y) : S = T ∧ x = y := by
-  have hST : S = T := by
-    rcases lt_trichotomy S T with hlt | heq | hgt
-    · have h1 : q * (S + 1) ≤ q * T := Nat.mul_le_mul_left q hlt
-      rw [Nat.mul_add, Nat.mul_one] at h1
+-- The Erdős–Turán construction is adapted from `proofs/Erdos44.sidon_set_lower_bound.lean`.
+private lemma exists_sidon_block (p t : ℕ) (hp : p.Prime) (hp₂ : 2 < p)
+    (hlen : 2 * p ^ 2 ≤ t) :
+    ∃ S : Finset ℕ, S ⊆ Ico t (t + t) ∧ IsSidon (S : Set ℕ) ∧ S.card = p := by
+  let r (a : ℕ) := a ^ 2 % p
+  let f (a : ℕ) := t + (2 * p * a + r a)
+  have hr (a : ℕ) : r a < p := Nat.mod_lt _ hp.pos
+  have hrepr (a b : ℕ) :
+      f a + f b = (t + t) + (2 * p * (a + b) + (r a + r b)) := by
+    dsimp [f]
+    ring
+  -- The sum of the low digits is below the base, so it causes no carry.
+  have hdiv (a b : ℕ) : (f a + f b - (t + t)) / (2 * p) = a + b := by
+    have hbase : 0 < 2 * p := Nat.mul_pos (by decide) hp.pos
+    have hlow : r a + r b < 2 * p := by
+      have ha := hr a
+      have hb := hr b
       omega
-    · exact heq
-    · have h1 : q * (T + 1) ≤ q * S := Nat.mul_le_mul_left q hgt
-      rw [Nat.mul_add, Nat.mul_one] at h1
-      omega
-  subst hST
-  exact ⟨rfl, by omega⟩
-
-theorem mark_sidon {p : ℕ} (hp : p.Prime) (hp3 : 3 ≤ p) {k1 k2 k3 k4 : ℕ}
-    (h1 : k1 < p) (h2 : k2 < p) (h3 : k3 < p) (h4 : k4 < p)
-    (h : mark p k1 + mark p k2 = mark p k3 + mark p k4) :
-    (k1 = k3 ∧ k2 = k4) ∨ (k1 = k4 ∧ k2 = k3) := by
-  have := Fact.mk hp
-  have r1 := Nat.mod_lt (k1 ^ 2) hp.pos
-  have r2 := Nat.mod_lt (k2 ^ 2) hp.pos
-  have r3 := Nat.mod_lt (k3 ^ 2) hp.pos
-  have r4 := Nat.mod_lt (k4 ^ 2) hp.pos
-  have key : (2 * p) * (k1 + k2) + (k1 ^ 2 % p + k2 ^ 2 % p) =
-      (2 * p) * (k3 + k4) + (k3 ^ 2 % p + k4 ^ 2 % p) := by
-    unfold mark at h
-    rw [Nat.mul_add, Nat.mul_add]
+    rw [hrepr, Nat.add_sub_cancel_left, Nat.mul_add_div hbase, Nat.div_eq_of_lt hlow, Nat.add_zero]
+  have hindex {a b c d : ℕ} (h : f a + f b = f c + f d) : a + b = c + d := by
+    simpa only [hdiv] using congrArg (fun n : ℕ => (n - (t + t)) / (2 * p)) h
+  have : Fact p.Prime := ⟨hp⟩
+  have hcast := CharP.natCast_injOn_Iio (ZMod p) p
+  have htwo : (2 : ZMod p) ≠ 0 := by
+    intro h
+    have h' : (2 : ℕ) = 0 := hcast hp₂ hp.pos (by simpa using h)
     omega
-  obtain ⟨hs, hr⟩ := digit_eq (by omega) (by omega) key
-  have zs : ((k1 : ZMod p) + k2) = k3 + k4 := by exact_mod_cast congrArg (Nat.cast : ℕ → ZMod p) hs
-  have zr : (k1 : ZMod p) ^ 2 + (k2 : ZMod p) ^ 2 = (k3 : ZMod p) ^ 2 + (k4 : ZMod p) ^ 2 := by
-    have := congrArg (Nat.cast : ℕ → ZMod p) hr
-    push_cast [ZMod.natCast_mod] at this
-    exact this
-  have two : (2 : ZMod p) ≠ 0 := by
-    intro h2
-    have h2' : ((2 : ℕ) : ZMod p) = 0 := by exact_mod_cast h2
-    rw [ZMod.natCast_eq_zero_iff] at h2'
-    have := Nat.le_of_dvd (by norm_num) h2'
-    omega
-  have prod : 2 * (((k1 : ZMod p) - k3) * ((k1 : ZMod p) - k4)) = 0 := by
-    linear_combination zr + ((k1 : ZMod p) - k2 - k3 - k4) * zs
-  rcases mul_eq_zero.mp prod with h0 | h0
-  · exact absurd h0 two
-  rcases mul_eq_zero.mp h0 with h0 | h0
-  · left
-    have e := (ZMod.natCast_eq_natCast_iff' k1 k3 p).mp (sub_eq_zero.mp h0)
-    rw [Nat.mod_eq_of_lt h1, Nat.mod_eq_of_lt h3] at e
-    omega
-  · right
-    have e := (ZMod.natCast_eq_natCast_iff' k1 k4 p).mp (sub_eq_zero.mp h0)
-    rw [Nat.mod_eq_of_lt h1, Nat.mod_eq_of_lt h4] at e
-    omega
+  refine ⟨(range p).image f, ?_, ?_, ?_⟩
+  · intro x hx
+    obtain ⟨a, ha, rfl⟩ := mem_image.mp hx
+    refine mem_Ico.mpr ⟨Nat.le_add_right _ _, Nat.add_lt_add_left ?_ t⟩
+    calc
+      2 * p * a + r a < 2 * p * (a + 1) := by
+        have := hr a
+        rw [Nat.mul_add, Nat.mul_one]
+        omega
+      _ ≤ 2 * p * p := Nat.mul_le_mul_left _ (mem_range.mp ha)
+      _ ≤ t := by simpa only [pow_two, Nat.mul_assoc] using hlen
+  · intro x hx z hz y hy w hw he
+    obtain ⟨a, ha, rfl⟩ := mem_image.mp (mem_coe.mp hx)
+    obtain ⟨b, _, rfl⟩ := mem_image.mp (mem_coe.mp hy)
+    obtain ⟨c, hc, rfl⟩ := mem_image.mp (mem_coe.mp hz)
+    obtain ⟨d, hd, rfl⟩ := mem_image.mp (mem_coe.mp hw)
+    have hsum := hindex he
+    have hres : r a + r b = r c + r d := by
+      simp only [hrepr, hsum] at he
+      exact Nat.add_left_cancel (Nat.add_left_cancel he)
+    have hs : (a : ZMod p) + b = (c : ZMod p) + d := by
+      simpa only [Nat.cast_add] using congrArg (fun n : ℕ => (n : ZMod p)) hsum
+    have hq : (a : ZMod p) ^ 2 + (b : ZMod p) ^ 2 =
+        (c : ZMod p) ^ 2 + (d : ZMod p) ^ 2 := by
+      simpa only [r, Nat.cast_add, ZMod.natCast_mod, Nat.cast_pow] using
+        congrArg (fun n : ℕ => (n : ZMod p)) hres
+    have hzero : (2 : ZMod p) * (((a : ZMod p) - c) * ((a : ZMod p) - d)) = 0 := by
+      linear_combination ((a : ZMod p) - b - c - d) * hs + hq
+    rcases mul_eq_zero.mp ((mul_eq_zero.mp hzero).resolve_left htwo) with hac | had
+    · have h : a = c := hcast (mem_range.mp ha) (mem_range.mp hc) (sub_eq_zero.mp hac)
+      exact Or.inl ⟨congrArg f h, congrArg f (by omega : b = d)⟩
+    · have h : a = d := hcast (mem_range.mp ha) (mem_range.mp hd) (sub_eq_zero.mp had)
+      exact Or.inr ⟨congrArg f h, congrArg f (by omega : b = c)⟩
+  · rw [card_image_of_injOn, card_range]
+    intro a _ b _ h
+    simpa only [Nat.add_zero] using
+      hindex (b := 0) (d := 0) (congrArg (fun n => n + f 0) h)
 
-theorem mark_lt {p k : ℕ} (hk : k < p) : mark p k < 2 * p ^ 2 := by
-  unfold mark
-  have hr : k ^ 2 % p < p := Nat.mod_lt _ (by omega)
-  have h1 : 2 * p * (k + 1) ≤ 2 * p * p := Nat.mul_le_mul_left _ hk
-  nlinarith
-
-theorem block_subset {j p : ℕ} (hp : 2 * p ^ 2 ≤ 2 ^ j) :
-    block j p ⊆ Finset.Ico (2 ^ j) (2 ^ (j + 1)) := by
-  intro a ha
-  simp only [block, Finset.mem_image, Finset.mem_range] at ha
-  obtain ⟨k, hk, rfl⟩ := ha
-  have := mark_lt hk
-  rw [Finset.mem_Ico, pow_succ]
-  constructor <;> omega
-
-theorem block_card {j p : ℕ} (hp : 0 < p) : (block j p).card = p := by
-  unfold block
-  rw [Finset.card_image_of_injective, Finset.card_range]
-  intro k1 k2 h
-  have h' : mark p k1 = mark p k2 := by simpa using h
-  unfold mark at h'
-  have a1 := Nat.mod_lt (k1 ^ 2) hp
-  have a2 := Nat.mod_lt (k2 ^ 2) hp
-  exact (digit_eq (q := 2 * p) (by omega) (by omega) h').1
-
-theorem block_sidon {j p : ℕ} (hp : p.Prime) (hp3 : 3 ≤ p) :
-    ∀ a ∈ block j p, ∀ b ∈ block j p, ∀ u ∈ block j p, ∀ v ∈ block j p,
-      a + b = u + v → (a = u ∧ b = v) ∨ (a = v ∧ b = u) := by
-  intro a ha b hb u hu v hv h
-  simp only [block, Finset.mem_image, Finset.mem_range] at ha hb hu hv
-  obtain ⟨k1, h1, rfl⟩ := ha
-  obtain ⟨k2, h2, rfl⟩ := hb
-  obtain ⟨k3, h3, rfl⟩ := hu
-  obtain ⟨k4, h4, rfl⟩ := hv
-  have h' : mark p k1 + mark p k2 = mark p k3 + mark p k4 := by omega
-  rcases mark_sidon hp hp3 h1 h2 h3 h4 h' with ⟨e1, e2⟩ | ⟨e1, e2⟩
-  · left; subst e1 e2; exact ⟨rfl, rfl⟩
-  · right; subst e1 e2; exact ⟨rfl, rfl⟩
-
-theorem exists_good (j : ℕ) (hj : 5 ≤ j) :
-    ∃ p, p.Prime ∧ 3 ≤ p ∧ 2 * p ^ 2 ≤ 2 ^ j ∧ 2 ^ j ≤ 8 * p ^ 2 := by
-  have h16 : 16 ≤ 2 ^ (j - 1) := by
-    calc 16 = 2 ^ 4 := by norm_num
-      _ ≤ 2 ^ (j - 1) := Nat.pow_le_pow_right (by norm_num) (by omega)
-  have hpow : 2 ^ j = 2 * 2 ^ (j - 1) := by
-    rw [← pow_succ']
-    congr 1
-    omega
-  set m := Nat.sqrt (2 ^ (j - 1)) with hm
-  have hm4 : 4 ≤ m := Nat.le_sqrt.mpr (by omega)
-  obtain ⟨p, hp, hlt, hle⟩ := Nat.exists_prime_lt_and_le_two_mul (m / 2) (by omega)
-  refine ⟨p, hp, by omega, ?_, ?_⟩
-  · have hpm : p ≤ m := by omega
-    have hmm : m * m ≤ 2 ^ (j - 1) := Nat.sqrt_le _
-    have hpp : p * p ≤ m * m := Nat.mul_le_mul hpm hpm
-    nlinarith
-  · have hlt2 : 2 ^ (j - 1) < (m + 1) * (m + 1) := Nat.lt_succ_sqrt _
-    have h2p : m + 1 ≤ 2 * p := by omega
-    have hsq : (m + 1) * (m + 1) ≤ (2 * p) * (2 * p) := Nat.mul_le_mul h2p h2p
-    nlinarith
-
-end Erdos1191SidonBlocks
-
-open Erdos1191SidonBlocks in
 theorem OMA.solution : OMA.R_Erdos1191_erdos_1191_parts_ii_R2_H1_R2.H1 := by
-  have hex : ∀ j : ℕ, ∃ p : ℕ, 5 ≤ j →
-      (p.Prime ∧ 3 ≤ p ∧ 2 * p ^ 2 ≤ 2 ^ j ∧ 2 ^ j ≤ 8 * p ^ 2) := by
-    intro j
+  classical
+  have hex (j : ℕ) :
+      ∃ S : Finset ℕ, S ⊆ Ico (2 ^ j) (2 ^ (j + 1)) ∧ IsSidon (S : Set ℕ) ∧
+        (5 ≤ j → 2 ^ j ≤ S.card ^ 2 * (j + 1) ^ 2) := by
     by_cases hj : 5 ≤ j
-    · obtain ⟨p, hp⟩ := exists_good j hj
-      exact ⟨p, fun _ => hp⟩
-    · exact ⟨0, fun h => absurd h hj⟩
-  choose P hP using hex
-  refine ⟨0, 5, fun j => if 5 ≤ j then block j (P j) else ∅, ?_, ?_, ?_⟩
-  · intro j
-    by_cases hj : 5 ≤ j
-    · dsimp only; rw [if_pos hj]
-      exact block_subset (hP j hj).2.2.1
-    · dsimp only; rw [if_neg hj]
-      exact Finset.empty_subset _
-  · intro j
-    by_cases hj : 5 ≤ j
-    · dsimp only; rw [if_pos hj]
-      exact block_sidon (hP j hj).1 (hP j hj).2.1
-    · dsimp only; rw [if_neg hj]
-      intro a ha
-      simp at ha
-  · intro j hj
-    dsimp only
-    rw [if_pos hj, block_card (by have := (hP j hj).2.1; omega)]
-    obtain ⟨_, _, _, h8⟩ := hP j hj
-    have h6 : 6 ≤ j + 1 := by omega
-    have hb : 8 ≤ (j + 1) ^ (2 * (0 + 1)) := by
-      calc 8 ≤ 6 ^ 2 := by norm_num
-        _ ≤ (j + 1) ^ 2 := Nat.pow_le_pow_left h6 2
-    calc 2 ^ j ≤ 8 * P j ^ 2 := h8
-      _ ≤ (j + 1) ^ (2 * (0 + 1)) * P j ^ 2 := Nat.mul_le_mul_right _ hb
-      _ = P j ^ 2 * (j + 1) ^ (2 * (0 + 1)) := Nat.mul_comm _ _
+    · let k := (j - 3) / 2
+      let n : ℕ := 2 ^ k
+      have hk : 1 ≤ k := by
+        dsimp [k]
+        omega
+      have hn : 2 ≤ n := by
+        simpa only [pow_one] using Nat.pow_le_pow_right (by decide : 0 < 2) hk
+      obtain ⟨p, hp, hnp, hpn⟩ := Nat.exists_prime_lt_and_le_two_mul n (by omega)
+      have hlo : n ^ 2 * 8 ≤ 2 ^ j := by
+        change (2 ^ k : ℕ) ^ 2 * 2 ^ 3 ≤ 2 ^ j
+        rw [← pow_mul, ← pow_add]
+        apply Nat.pow_le_pow_right (by decide)
+        dsimp [k]
+        omega
+      have hhi : 2 ^ j ≤ n ^ 2 * 16 := by
+        change 2 ^ j ≤ (2 ^ k : ℕ) ^ 2 * 2 ^ 4
+        rw [← pow_mul, ← pow_add]
+        apply Nat.pow_le_pow_right (by decide)
+        dsimp [k]
+        omega
+      have hfit : 2 * p ^ 2 ≤ 2 ^ j := by
+        calc
+          2 * p ^ 2 ≤ 2 * (2 * n) ^ 2 := Nat.mul_le_mul_left _ (Nat.pow_le_pow_left hpn _)
+          _ = n ^ 2 * 8 := by ring
+          _ ≤ 2 ^ j := hlo
+      obtain ⟨S, hloc, hsid, hcard⟩ := exists_sidon_block p (2 ^ j) hp (by omega) hfit
+      refine ⟨S, ?_, hsid, ?_⟩
+      · simpa only [pow_succ, Nat.mul_two] using hloc
+      · intro _
+        rw [hcard]
+        have hscale : 16 ≤ (j + 1) ^ 2 := Nat.pow_le_pow_left (by omega : 4 ≤ j + 1) 2
+        exact hhi.trans (Nat.mul_le_mul (Nat.pow_le_pow_left hnp.le 2) hscale)
+    · exact ⟨∅, empty_subset _, by simp [IsSidon], fun hj' => (hj hj').elim⟩
+  choose A hloc hsid hDens using hex
+  refine ⟨0, 5, A, hloc, ?_, hDens⟩
+  intro j a ha b hb u hu v hv hsum
+  exact hsid j a ha u hu b hb v hv hsum

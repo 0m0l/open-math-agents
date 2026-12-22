@@ -16,6 +16,7 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_264269.main) := by
   on_goal 2 => have a2 := congrFun (hu (Pi.single 4 1)) 5
   all_goals
     have a1 := congrFun (hu (Pi.single 0 1)) 1
-    simp [J, omul, ofPair, Quaternion.re_mul, Quaternion.imI_mul, Quaternion.imJ_mul, Quaternion.imK_mul] at a1 a2
+    simp [J, omul, ofPair] at a1 a2
     simp [toPair] at a1 a2
     linarith
+

@@ -60,21 +60,12 @@ def δ : G →* N G :=
     show (Function.mulSupport (Pi.mulSingle (0 : ℤ) g)).Finite
     exact (Set.finite_singleton 0).subset Pi.mulSupport_mulSingle_subset)
 
-theorem δ_apply (g : G) (i : ℤ) : ((δ G g : N G) : ℤ → G) i = (Pi.mulSingle (0 : ℤ) g : ℤ → G) i := rfl
-
 theorem δ_injective : Function.Injective (δ G) := by
   intro a b h
   have := congrArg (fun m : N G => (m : ℤ → G) 0) h
-  simpa [δ_apply] using this
+  simpa [δ] using this
 
 abbrev W := N G ⋊[shiftHom G] Multiplicative ℤ
-
-theorem left_mul (a b : W G) :
-    (((a * b).left : N G) : ℤ → G) =
-      (a.left : ℤ → G) * (((shiftHom G a.right) b.left : N G) : ℤ → G) := rfl
-
-theorem shiftHom_apply (k : Multiplicative ℤ) (f : N G) (i : ℤ) :
-    (((shiftHom G k) f : N G) : ℤ → G) i = (f : ℤ → G) (i - Multiplicative.toAdd k) := rfl
 
 theorem center_trivial [Nontrivial G] : Subgroup.center (W G) = ⊥ := by
   rw [eq_bot_iff]

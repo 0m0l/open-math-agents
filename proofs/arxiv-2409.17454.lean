@@ -1,6 +1,5 @@
 import OMAStatements.S_arxiv_2409_17454
 
-open OMA.S_arxiv_2409_17454 in
 theorem OMA.solution : type_of% @OMA.S_arxiv_2409_17454.main := by
   intro G _ p i _ hp hs
   constructor

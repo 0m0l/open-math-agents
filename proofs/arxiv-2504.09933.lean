@@ -6,7 +6,6 @@ theorem OMA.solution : type_of% @OMA.S_arxiv_2504_09933.main := by
   intro d N a p q x hq hroot hx hp H M
   let B : ℤ := ∑ i : Fin (d + 1), a i * p ^ i.val * q ^ (d - i.val)
   have hid (i : Fin (d + 1)) : i.val + (d - i.val) = d := by
-    have := i.isLt
     omega
   have hq' : (q : ℚ) ≠ 0 := by exact_mod_cast hq.ne'
   have hBq : (B : ℚ) = (q : ℚ) ^ d * ∑ i : Fin (d + 1), (a i : ℚ) *
@@ -40,10 +39,9 @@ theorem OMA.solution : type_of% @OMA.S_arxiv_2504_09933.main := by
     exact_mod_cast (ZMod.intCast_zmod_eq_zero_iff_dvd B (2 ^ N)).mp hmod
   have hL : (2 : ℤ) ^ N ≤ |B| := by
     have h := Int.natAbs_le_of_dvd_ne_zero hdvd hB
-    have he : ((2 : ℤ) ^ N).natAbs = 2 ^ N := by simp [Int.natAbs_pow]
+    have he : ((2 : ℤ) ^ N).natAbs = 2 ^ N := by simp
     rw [he] at h
-    have h' : ((2 ^ N : ℕ) : ℤ) ≤ (B.natAbs : ℤ) := Nat.cast_le.mpr h
-    simpa only [Nat.cast_pow, Nat.cast_ofNat, Int.natCast_natAbs] using h'
+    simpa using Int.ofNat_le.mpr h
   have hM : 0 < M := (abs_pos.mpr hq.ne').trans_le (le_max_right _ _)
   have hU : |B| ≤ H * M ^ d := by
     calc
@@ -67,6 +65,5 @@ theorem OMA.solution : type_of% @OMA.S_arxiv_2504_09933.main := by
   have hM' : (0 : ℝ) < (M : ℝ) := by exact_mod_cast hM
   have hH' : (0 : ℝ) < (H : ℝ) :=
     pos_of_mul_pos_left ((by positivity : 0 < (2 : ℝ) ^ N).trans_le hR) (by positivity)
-  have hlog := (Real.log_le_log_iff (by positivity)
+  simpa only [Real.log_pow, Real.log_mul hH'.ne' (pow_ne_zero _ hM'.ne')] using (Real.log_le_log_iff (by positivity)
     (mul_pos hH' (pow_pos hM' _))).2 hR
-  simpa only [Real.log_pow, Real.log_mul hH'.ne' (pow_ne_zero _ hM'.ne')] using hlog

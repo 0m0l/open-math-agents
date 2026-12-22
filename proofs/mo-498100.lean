@@ -37,11 +37,10 @@ private theorem sineSumTelescopes (b : ℝ) (q : ℕ) :
     rw [show ((q + 1 : ℕ) : ℝ) * b - b / 2 = q * b + b / 2 by push_cast; ring]
     nlinarith only [Real.two_mul_sin_mul_sin ((q : ℝ) * b) (b / 2)]
 
-/-- The finite Fourier coefficients of the Coulomb interaction on a ring have
-a positive cotangent gap up to the Nyquist frequency. -/
-theorem polygonMode_gap (q k : ℕ) (hk : 2*k+1 < q) :
-    polygonMode q k - polygonMode q (k+1) =
-      Real.cot (((2 * (k : ℝ) + 1) * (Real.pi / q)) / 2) := by
+/-- The Fourier coefficients of the Coulomb interaction decrease strictly
+up to the Nyquist frequency. The sign follows from the telescoping sine sum. -/
+theorem polygonMode_succ_lt (q k : ℕ) (hk : 2*k+1 < q) :
+    polygonMode q (k+1) < polygonMode q k := by
   let t := Real.pi / (q : ℝ)
   let b := (2 * (k : ℝ) + 1) * t
   have hq : 0 < (q : ℝ) := by exact_mod_cast (show 0 < q by omega)
@@ -76,39 +75,12 @@ theorem polygonMode_gap (q k : ℕ) (hk : 2*k+1 < q) :
     rw [hqb, show (2 * (k : ℝ) + 1) * Real.pi - b / 2 =
       (Real.pi - b / 2) + k * (2 * Real.pi) by ring,
       Real.cos_add_nat_mul_two_pi, Real.cos_pi_sub]
-  have htel := sineSumTelescopes b q
-  rw [hc] at htel
-  rw [hsum, Real.cot_eq_cos_div_sin]
-  change _ = Real.cos (b / 2) / Real.sin (b / 2)
-  apply (eq_div_iff (Real.sin_pos_of_pos_of_lt_pi (by linarith) (by linarith)).ne').2
-  linarith
-
-theorem polygonMode_succ_lt (q k : ℕ) (hk : 2*k+1 < q) :
-    polygonMode q (k+1) < polygonMode q k := by
-  have hq : 0 < (q : ℝ) := by exact_mod_cast (show 0 < q by omega)
-  have hb : 0 < ((2 * (k : ℝ) + 1) * (Real.pi / q)) / 2 := by positivity
-  have hb' : ((2 * (k : ℝ) + 1) * (Real.pi / q)) / 2 < Real.pi / 2 := by
-    have h : (2 * (k : ℝ) + 1) < q := by exact_mod_cast hk
-    rw [← mul_div_assoc, div_lt_div_iff_of_pos_right (by norm_num : (0:ℝ)<2),
-      div_lt_iff₀ hq]
-    nlinarith only [mul_lt_mul_of_pos_left h Real.pi_pos]
-  have hgap := polygonMode_gap q k hk
-  rw [Real.cot_eq_cos_div_sin] at hgap
-  have hc := Real.cos_pos_of_mem_Ioo ⟨by linarith [Real.pi_pos], hb'⟩
-  have hs := Real.sin_pos_of_pos_of_lt_pi hb (by linarith [Real.pi_pos])
-  linarith only [hgap, div_pos hc hs]
-
-/-- Different physical modes up to half the ring size have different isolated
-eigenvalues. This separates the diagonal roots in the stacked-ring construction. -/
-theorem polygonMode_lt (q k l : ℕ) (hkl : k < l) (hl : 2*l ≤ q) :
-    polygonMode q l < polygonMode q k := by
-  induction l with
-  | zero => omega
-  | succ l ih =>
-    have hstep := polygonMode_succ_lt q l (by omega)
-    rcases Nat.eq_or_lt_of_le (show k ≤ l by omega) with h | h
-    · simpa [h] using hstep
-    · exact hstep.trans (ih h (by omega))
+  have hs : 0 < Real.sin (b / 2) := Real.sin_pos_of_pos_of_lt_pi (by linarith) (by linarith)
+  have hcos : 0 < Real.cos (b / 2) := Real.cos_pos_of_mem_Ioo ⟨by linarith, by linarith⟩
+  rw [← sub_pos, hsum]
+  apply pos_of_mul_pos_right _ (mul_pos (by norm_num : (0:ℝ) < 2) hs).le
+  rw [sineSumTelescopes, hc]
+  linarith only [hcos]
 
 end Scandone
 
@@ -371,26 +343,17 @@ lemma ringBlock_det_smooth (μ : Fin K → ℝ) (d : Fin q → ℝ)
 
 theorem tune_ring_blocks (μ : Fin K → ℝ) (hμ : Function.Injective μ) (d : Fin q → ℝ)
     (c : Fin K → Fin q → ℝ) :
-    ∃ b : ℝ → (Fin K → ℝ), b 0 = (fun i => -μ i) ∧ ContinuousAt b 0 ∧
-      ∀ᶠ t in 𝓝 (0 : ℝ), ∀ i, (ringBlock μ d c i t (b t)).det = 0 := by
+    ∃ (t : ℝ) (_ : 0 < t) (b : Fin K → ℝ), ∀ i, (ringBlock μ d c i t b).det = 0 := by
   let G := fun (x : ℝ × (Fin K → ℝ)) (i : Fin K) => (ringBlock μ d c i x.1 x.2).det
   have hG : ContDiffAt ℝ 1 G (0,fun i => -μ i) :=
     contDiffAt_pi.mpr fun i => ringBlock_det_smooth μ d c i _
   have hdec (b : Fin K → ℝ) (i : Fin K) : G (0,b) i = ∏ j, (b j + μ i) := by
     simp only [G, ringBlock_zero, Matrix.det_diagonal]
-  obtain ⟨b, hb0, hbc, hall⟩ := tune_simple_modes μ hμ G hG hdec
-  exact ⟨b, hb0, hbc, hall.mono fun t ht i => congrFun ht i⟩
-
-theorem exists_positive_ring_tuning (μ : Fin K → ℝ) (hμ : Function.Injective μ) (d : Fin q → ℝ)
-    (c : Fin K → Fin q → ℝ) (ε : ℝ) (hε : 0 < ε) :
-    ∃ t ∈ Set.Ioo 0 ε, ∃ b, ∀ i, (ringBlock μ d c i t b).det = 0 := by
-  obtain ⟨b, _, _, h⟩ := tune_ring_blocks μ hμ d c
-  obtain ⟨δ, hδ, hball⟩ := Metric.eventually_nhds_iff.mp h
-  let t := min ε δ / 2
-  have ht : 0 < t := half_pos (lt_min hε hδ)
-  have hlt : t < min ε δ := half_lt_self (lt_min hε hδ)
-  refine ⟨t, ⟨ht, hlt.trans_le (min_le_left ..)⟩, b t, hball ?_⟩
-  simpa [Real.dist_eq, abs_of_pos ht] using hlt.trans_le (min_le_right ε δ)
+  obtain ⟨b, _, _, hall⟩ := tune_simple_modes μ hμ G hG hdec
+  -- Restrict the local solution to the right of zero, where the rings are separated.
+  have hp : ∀ᶠ t in 𝓝[>] (0 : ℝ), 0 < t := self_mem_nhdsWithin
+  obtain ⟨t, ht, heq⟩ := (hp.and (hall.filter_mono nhdsWithin_le_nhds)).exists
+  exact ⟨t, ht, b t, fun i => congrFun heq i⟩
 
 end ScandoneTuning
 
@@ -479,15 +442,7 @@ open ScandoneBlocks
 variable {K q : ℕ}
 
 lemma chord_even [NeZero q] (j : ZMod q) : chord (-j) = chord j := by
-  by_cases hj : j = 0
-  · simp [hj]
-  have : NeZero j := ⟨hj⟩
-  have hq : (q : ℝ) ≠ 0 := by exact_mod_cast NeZero.ne q
-  unfold chord
-  rw [ZMod.val_neg_of_ne_zero, Nat.cast_sub (ZMod.val_lt j).le]
-  rw [show ((q : ℝ) - (j.val : ℝ)) * (Real.pi / q) =
-      Real.pi - (j.val : ℝ) * (Real.pi / q) by field_simp]
-  rw [Real.sin_pi_sub]
+  simpa only [ScandoneSites.chord_trig, ScandoneBlocks.chord] using ScandoneSites.chord_neg j
 
 noncomputable def weight [NeZero q] (t : ℝ) (a : Fin K → ℝ)
     (r s : Fin K) (j : ZMod q) : ℝ :=
@@ -536,17 +491,13 @@ noncomputable def spectralValue {K : ℕ} (i : Fin K) : ℝ :=
   Scandone.polygonMode (period K) (i.val + 1)
 
 lemma value_injective (K : ℕ) : Function.Injective (spectralValue (K := K)) := by
-  intro i j he
-  apply Fin.ext
-  change Scandone.polygonMode (period K) (i.val+1) = Scandone.polygonMode (period K) (j.val+1) at he
-  rcases lt_trichotomy i.val j.val with h | h | h
-  · have hlt := Scandone.polygonMode_lt (period K) (i.val+1) (j.val+1) (by omega)
-      (by dsimp [period]; omega)
-    exact (ne_of_gt hlt he).elim
-  · exact h
-  · have hlt := Scandone.polygonMode_lt (period K) (j.val+1) (i.val+1) (by omega)
-      (by dsimp [period]; omega)
-    exact (ne_of_lt hlt he).elim
+  cases K with
+  | zero => exact Function.injective_of_subsingleton _
+  | succ k =>
+    apply StrictAnti.injective
+    apply Fin.strictAnti_iff_succ_lt.mpr
+    intro i
+    exact Scandone.polygonMode_succ_lt (period (k+1)) (i.val+1) (by unfold period; omega)
 
 lemma freq_ne_zero {K : ℕ} (i : Fin K) : freq i ≠ 0 := by
   intro hz
@@ -562,12 +513,9 @@ lemma tuning (K : ℕ) :
     ∃ (t : ℝ) (_ : 0 < t) (b : Fin K → ℝ), ∀ i : Fin K,
       (ScandoneTuning.ringBlock spectralValue
         (fun j : Fin (period K) => ScandoneBlocks.chord (M := period K) j)
-        cosWeights i t b).det = 0 := by
-  obtain ⟨t, ht, b, hb⟩ := ScandoneTuning.exists_positive_ring_tuning
-    spectralValue (value_injective K)
-    (fun j : Fin (period K) => ScandoneBlocks.chord (M := period K) j)
-    cosWeights 1 zero_lt_one
-  exact ⟨t, ht.1, b, hb⟩
+        cosWeights i t b).det = 0 :=
+  ScandoneTuning.tune_ring_blocks spectralValue (value_injective K)
+    (fun j : Fin (period K) => ScandoneBlocks.chord (M := period K) j) cosWeights
 
 end ScandoneChoice
 

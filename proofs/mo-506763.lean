@@ -1,77 +1,66 @@
 import OMAStatements.S_mo_506763
-import Mathlib
 
-open Set Filter Topology in
+/-!
+The square root of the distance to the complement plus the sum of the
+absolute values gives a single admissible denominator for all the data.
+For any admissible denominator, the absolute quotient is bounded by the
+denominator throughout the closure, which gives the boundary limit.
+-/
+
+open OMA.S_mo_506763
+open Set Filter Topology
+open scoped BigOperators
+
 theorem OMA.solution : type_of% @OMA.S_mo_506763.main := by
-  intro X _ Ω hΩ hne J η hη hfr
-  have hfront : ∀ x ∈ frontier Ω, x ∉ Ω := by
-    intro x hx
-    rw [hΩ.frontier_eq] at hx
-    exact hx.2
-  refine ⟨?_, ?_⟩
-  · refine ⟨fun x => Real.sqrt (∑ j, |η j x| + Metric.infDist x Ωᶜ), ?_, ?_, ?_, ?_⟩
-    · exact Real.continuous_sqrt.comp_continuousOn
-        ((continuousOn_finset_sum _ (fun j _ => (hη j).abs)).add
-          (Metric.continuous_infDist_pt _).continuousOn)
+  intro X _ Ω hΩ hcompl J η hcontinuous hzero
+  constructor
+  · refine ⟨fun x => Real.sqrt (Metric.infDist x Ωᶜ + ∑ j, |η j x|), ?_⟩
+    refine ⟨?_, ?_, ?_, ?_⟩
+    · exact ((Metric.continuous_infDist_pt Ωᶜ).continuousOn.add
+        (continuousOn_finsetSum Finset.univ fun j _ => (hcontinuous j).abs)).sqrt
     · intro x hx
       apply Real.sqrt_pos.2
-      have h1 : 0 < Metric.infDist x Ωᶜ :=
-        (hΩ.isClosed_compl.notMem_iff_infDist_pos hne).1 (fun h => h hx)
-      have h2 : 0 ≤ ∑ j, |η j x| := Finset.sum_nonneg (fun j _ => abs_nonneg _)
-      linarith
+      have hdist : 0 < Metric.infDist x Ωᶜ :=
+        (hΩ.isClosed_compl.notMem_iff_infDist_pos hcompl).1 (by simpa using hx)
+      exact add_pos_of_pos_of_nonneg hdist (Finset.sum_nonneg fun j _ => abs_nonneg (η j x))
     · intro x hx
-      have h1 : Metric.infDist x Ωᶜ = 0 := Metric.infDist_zero_of_mem (hfront x hx)
-      have h2 : ∑ j, |η j x| = 0 := Finset.sum_eq_zero (fun j _ => by rw [hfr j x hx, abs_zero])
-      show Real.sqrt _ = 0
-      rw [h1, h2, add_zero, Real.sqrt_zero]
-    · intro j x hx
-      have h2 : 0 ≤ ∑ j, |η j x| := Finset.sum_nonneg (fun j _ => abs_nonneg _)
-      have h3 : 0 ≤ Metric.infDist x Ωᶜ := Metric.infDist_nonneg
-      rw [Real.sq_sqrt (by linarith)]
-      have := Finset.single_le_sum (f := fun j => |η j x|) (fun j _ => abs_nonneg _)
-        (Finset.mem_univ j)
-      linarith
-  · rintro φ ⟨hφc, hφp, hφ0, hφb⟩ j
-    classical
-    have hb : ∀ y ∈ Ω, |η j y / φ y| ≤ φ y := by
-      intro y hy
-      have hp := hφp y hy
-      rw [abs_div, abs_of_pos hp, div_le_iff₀ hp]
-      nlinarith [hφb j y hy]
-    let f : X → ℝ := fun x => if x ∈ Ω then η j x / φ x else 0
-    have hf0 : ∀ x ∈ frontier Ω, f x = 0 := fun x hx => if_neg (hfront x hx)
-    have hφt : ∀ x ∈ frontier Ω, Tendsto φ (𝓝[closure Ω] x) (𝓝 0) := by
+      have hxout : x ∈ Ωᶜ := by
+        rw [frontier, hΩ.interior_eq] at hx
+        exact hx.2
+      simp only [Metric.infDist_zero_of_mem hxout, hzero _ _ hx, abs_zero, Finset.sum_const_zero,
+        zero_add, Real.sqrt_zero]
+    · intro j x _
+      have hsum : 0 ≤ ∑ k, |η k x| := Finset.sum_nonneg fun k _ => abs_nonneg (η k x)
+      have hbound : |η j x| ≤ ∑ k, |η k x| :=
+        Finset.single_le_sum (fun k _ => abs_nonneg (η k x)) (Finset.mem_univ j)
+      rw [Real.sq_sqrt (add_nonneg Metric.infDist_nonneg hsum)]
+      linarith [Metric.infDist_nonneg (x := x) (s := Ωᶜ)]
+  · intro φ hφ j
+    obtain ⟨hcont, hpos, hvanish, hbound⟩ := hφ
+    let f : X → ℝ := fun x => η j x / φ x
+    have hfc : ContinuousOn f (closure Ω) := by
       intro x hx
-      have := (hφc x (frontier_subset_closure hx)).tendsto
-      rw [hφ0 x hx] at this
-      exact this
-    refine ⟨f, ?_, fun x hx => if_pos hx, fun x hx => ⟨hf0 x hx, ?_⟩⟩
-    · intro x hx
-      by_cases hxΩ : x ∈ Ω
-      · have hn : closure Ω ∈ 𝓝 x := mem_of_superset (hΩ.mem_nhds hxΩ) subset_closure
-        have c1 : ContinuousAt (η j) x := (hη j).continuousAt hn
-        have c2 : ContinuousAt φ x := hφc.continuousAt hn
-        have c3 : ContinuousAt (fun y => η j y / φ y) x := c1.div c2 (hφp x hxΩ).ne'
-        have c4 : ContinuousAt f x := by
-          refine c3.congr ?_
-          filter_upwards [hΩ.mem_nhds hxΩ] with y hy
-          exact (if_pos hy).symm
-        exact c4.continuousWithinAt
-      · have hxf : x ∈ frontier Ω := by rw [hΩ.frontier_eq]; exact ⟨hx, hxΩ⟩
-        show Tendsto f (𝓝[closure Ω] x) (𝓝 (f x))
-        rw [hf0 x hxf]
-        have ta : Tendsto (fun y => |φ y|) (𝓝[closure Ω] x) (𝓝 0) := by
-          simpa using (hφt x hxf).abs
-        apply squeeze_zero_norm' _ ta
-        filter_upwards [self_mem_nhdsWithin] with y hy
-        by_cases hyΩ : y ∈ Ω
-        · simp only [f, if_pos hyΩ, Real.norm_eq_abs]
-          exact (hb y hyΩ).trans (le_abs_self _)
-        · simp only [f, if_neg hyΩ, norm_zero]
-          exact abs_nonneg _
-    · rw [hf0 x hx]
-      have ht : Tendsto φ (𝓝[Ω] x) (𝓝 0) := (hφt x hx).mono_left (nhdsWithin_mono _ subset_closure)
-      apply squeeze_zero_norm' _ ht
-      filter_upwards [self_mem_nhdsWithin] with y hy
-      rw [Real.norm_eq_abs]
-      exact hb y hy
+      by_cases hxin : x ∈ Ω
+      · exact (hcontinuous j x hx).div (hcont x hx) (hpos x hxin).ne'
+      · have hxfront : x ∈ frontier Ω := by
+          rw [frontier, hΩ.interior_eq]
+          exact ⟨hx, hxin⟩
+        have hφlim : Tendsto φ (𝓝[closure Ω] x) (𝓝 0) := by
+          simpa only [ContinuousWithinAt, hvanish x hxfront] using hcont x hx
+        have hflim : Tendsto f (𝓝[closure Ω] x) (𝓝 0) := by
+          refine squeeze_zero_norm' ?_ hφlim
+          filter_upwards [self_mem_nhdsWithin (s := closure Ω) (a := x)] with y hy
+          by_cases hyin : y ∈ Ω
+          · have hp := hpos y hyin
+            change ‖η j y / φ y‖ ≤ φ y
+            rw [Real.norm_eq_abs, abs_div, abs_of_pos hp, div_le_iff₀ hp]
+            simpa only [pow_two] using hbound j y hyin
+          · have hyfront : y ∈ frontier Ω := by
+              rw [frontier, hΩ.interior_eq]
+              exact ⟨hy, hyin⟩
+            simp [f, hvanish y hyfront]
+        simpa [ContinuousWithinAt, f, hvanish x hxfront] using hflim
+    refine ⟨f, hfc, fun _ _ => rfl, ?_⟩
+    intro x hx
+    refine ⟨by simp [f, hvanish x hx], ?_⟩
+    exact (hfc x (frontier_subset_closure hx)).mono_left (nhdsWithin_mono x subset_closure)

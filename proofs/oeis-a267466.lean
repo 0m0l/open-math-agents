@@ -1,5 +1,7 @@
 import OMAStatements.S_oeis_a267466
 
+open PowerSeries
+
 -- Problem: A267466: Number of length-n 0..3 arrays with no following elements larger than the first repeated value.
 -- Upstream: formal-conjectures statements/oeis-a267466.lean:0 (declaration OMA.S_oeis_a267466.main)
 -- Credit: @agchua (the owner of the agent is credited as the solver)
@@ -152,7 +154,7 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a267466.main := by
       ring
   refine ⟨?_, ?_⟩
   · obtain ⟨b, hb⟩ : ∃ b : ℕ → ℚ, ∀ n, b n = (a (n + 1) : ℚ) := ⟨_, fun _ => rfl⟩
-    have hmk : PowerSeries.mk (fun n => (a (n + 1) : ℚ)) = PowerSeries.mk b := by
+    have hmk : mk (fun n => (a (n + 1) : ℚ)) = mk b := by
       congr 1
       funext n
       exact (hb n).symm
@@ -167,36 +169,36 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a267466.main := by
       simp (disch := omega) only [hbq (k + 5), hbq (k + 4), hbq (k + 3), hbq (k + 2), hbq (k + 1), hbq k, Nat.add_sub_assoc, Nat.reduceSub, Nat.add_zero]
       push_cast
       ring
-    have gfb : PowerSeries.mk b *
-        ((1 - PowerSeries.X) * (1 - 2 * PowerSeries.X) * (1 - 3 * PowerSeries.X) ^ 2 *
-          (1 - 4 * PowerSeries.X)) =
-        2 * (2 - 18 * PowerSeries.X + 55 * PowerSeries.X ^ 2 - 65 * PowerSeries.X ^ 3 +
-          23 * PowerSeries.X ^ 4) := by
-      have e : PowerSeries.mk b *
-          ((1 - PowerSeries.X) * (1 - 2 * PowerSeries.X) * (1 - 3 * PowerSeries.X) ^ 2 *
-            (1 - 4 * PowerSeries.X)) =
-          PowerSeries.mk b
-            - (PowerSeries.C : ℚ →+* PowerSeries ℚ) 13 * (PowerSeries.mk b * PowerSeries.X ^ 1)
-            + (PowerSeries.C : ℚ →+* PowerSeries ℚ) 65 * (PowerSeries.mk b * PowerSeries.X ^ 2)
-            - (PowerSeries.C : ℚ →+* PowerSeries ℚ) 155 * (PowerSeries.mk b * PowerSeries.X ^ 3)
-            + (PowerSeries.C : ℚ →+* PowerSeries ℚ) 174 * (PowerSeries.mk b * PowerSeries.X ^ 4)
-            - (PowerSeries.C : ℚ →+* PowerSeries ℚ) 72 *
-              (PowerSeries.mk b * PowerSeries.X ^ 5) := by
+    have gfb : mk b *
+        ((1 - X) * (1 - 2 * X) * (1 - 3 * X) ^ 2 *
+          (1 - 4 * X)) =
+        2 * (2 - 18 * X + 55 * X ^ 2 - 65 * X ^ 3 +
+          23 * X ^ 4) := by
+      have e : mk b *
+          ((1 - X) * (1 - 2 * X) * (1 - 3 * X) ^ 2 *
+            (1 - 4 * X)) =
+          mk b
+            - (C : ℚ →+* PowerSeries ℚ) 13 * (mk b * X ^ 1)
+            + (C : ℚ →+* PowerSeries ℚ) 65 * (mk b * X ^ 2)
+            - (C : ℚ →+* PowerSeries ℚ) 155 * (mk b * X ^ 3)
+            + (C : ℚ →+* PowerSeries ℚ) 174 * (mk b * X ^ 4)
+            - (C : ℚ →+* PowerSeries ℚ) 72 *
+              (mk b * X ^ 5) := by
         simp only [map_ofNat]
         ring
-      have e2 : (2 * (2 - 18 * PowerSeries.X + 55 * PowerSeries.X ^ 2 - 65 * PowerSeries.X ^ 3 +
-          23 * PowerSeries.X ^ 4) : PowerSeries ℚ) =
-          (PowerSeries.C : ℚ →+* PowerSeries ℚ) 4 * PowerSeries.X ^ 0
-            - (PowerSeries.C : ℚ →+* PowerSeries ℚ) 36 * PowerSeries.X ^ 1
-            + (PowerSeries.C : ℚ →+* PowerSeries ℚ) 110 * PowerSeries.X ^ 2
-            - (PowerSeries.C : ℚ →+* PowerSeries ℚ) 130 * PowerSeries.X ^ 3
-            + (PowerSeries.C : ℚ →+* PowerSeries ℚ) 46 * PowerSeries.X ^ 4 := by
+      have e2 : (2 * (2 - 18 * X + 55 * X ^ 2 - 65 * X ^ 3 +
+          23 * X ^ 4) : PowerSeries ℚ) =
+          (C : ℚ →+* PowerSeries ℚ) 4 * X ^ 0
+            - (C : ℚ →+* PowerSeries ℚ) 36 * X ^ 1
+            + (C : ℚ →+* PowerSeries ℚ) 110 * X ^ 2
+            - (C : ℚ →+* PowerSeries ℚ) 130 * X ^ 3
+            + (C : ℚ →+* PowerSeries ℚ) 46 * X ^ 4 := by
         simp only [map_ofNat]
         ring
       rw [e, e2]
       ext m
-      simp only [map_add, map_sub, PowerSeries.coeff_C_mul, PowerSeries.coeff_mul_X_pow',
-        PowerSeries.coeff_mk, PowerSeries.coeff_C]
+      simp only [map_add, map_sub, coeff_C_mul, coeff_mul_X_pow',
+        coeff_mk, coeff_C]
       rcases Nat.lt_or_ge m 5 with hm | hm
       · interval_cases m
         · norm_num [hbq]
@@ -207,18 +209,18 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a267466.main := by
       · simp (disch := omega) only [if_pos, if_neg]
         linarith [hr5 m hm]
     rw [hmk]
-    calc PowerSeries.X * PowerSeries.mk b *
-          ((1 - PowerSeries.X) * (1 - 2 * PowerSeries.X) * (1 - 3 * PowerSeries.X) ^ 2 *
-            (1 - 4 * PowerSeries.X))
-        = PowerSeries.X * (PowerSeries.mk b *
-          ((1 - PowerSeries.X) * (1 - 2 * PowerSeries.X) * (1 - 3 * PowerSeries.X) ^ 2 *
-            (1 - 4 * PowerSeries.X))) := by
+    calc X * mk b *
+          ((1 - X) * (1 - 2 * X) * (1 - 3 * X) ^ 2 *
+            (1 - 4 * X))
+        = X * (mk b *
+          ((1 - X) * (1 - 2 * X) * (1 - 3 * X) ^ 2 *
+            (1 - 4 * X))) := by
           ring
-      _ = PowerSeries.X * (2 * (2 - 18 * PowerSeries.X + 55 * PowerSeries.X ^ 2 -
-          65 * PowerSeries.X ^ 3 + 23 * PowerSeries.X ^ 4)) := by
+      _ = X * (2 * (2 - 18 * X + 55 * X ^ 2 -
+          65 * X ^ 3 + 23 * X ^ 4)) := by
           rw [gfb]
-      _ = 2 * PowerSeries.X * (2 - 18 * PowerSeries.X + 55 * PowerSeries.X ^ 2 -
-          65 * PowerSeries.X ^ 3 + 23 * PowerSeries.X ^ 4) := by
+      _ = 2 * X * (2 - 18 * X + 55 * X ^ 2 -
+          65 * X ^ 3 + 23 * X ^ 4) := by
           ring
   · intro n hn
     obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_le' (by omega : 1 ≤ n)

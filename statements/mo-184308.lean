@@ -1,0 +1,484 @@
+import Mathlib.Logic.Equiv.Defs
+
+/-
+MathOverflow 184308:
+"relations between derived categories of ind-A and A"
+https://mathoverflow.net/questions/184308
+
+Formalization of the structural relations between `D^b(A)` and `D^b(Ind A)` and when
+`D^b(Ind A)` can be reconstructed purely from the triangulated structure of `D^b(A)`
+(without referencing the t-structure):
+1. **Thick / Effaceable Full Embedding (`D^b(A) ↪ D^b(Ind A)`)**: For a triangulated
+   embedding `ι : T_0 → T` satisfying shifted Hom-equivalence (modeled on Keller's
+   effaceability criterion when `A` is thick in `Ind A`), `ι` induces bijections on all
+   shifted Hom sets `Hom_{T_0}(X, Y[k]) ≃ Hom_T(ι X, (ι Y)[k])`.
+2. **t-Structure Independence of Triangulated Boundedness**: In any triangulated Hom model
+   `T` (modeling `D(Ind A)`), the purely triangulated boundedness predicate
+   `IsHomBoundedAt T C X := ∃ N, ∀ k, |k| > N → HomZero C (X[k])` is preserved under the
+   thick triangulated closure `InThickGen T G C` (shifts, exact triangles, direct summands).
+   Hence **any two** triangulated generators `G₁, G₂` of `D^b(A)` (even arising from
+   completely different t-structures!) define the **exact same** bounded subcategory:
+   `IsHomBoundedAt T G₁ X ↔ IsHomBoundedAt T G₂ X`.
+3. **Finite Global Dimension Reconstruction**: When `D^b(Ind A)` is detected by a compact
+   generator `G` (`IsCohomBounded X ↔ IsHomBoundedAt T G X`) and `D^b(A) = Thick(G)`, an
+   object `X` lies in `D^b(Ind A)` iff `∀ C, InThickGen T G C → IsHomBoundedAt T C X`
+   (purely triangulated, independent of the t-structure!).
+4. **Non-Degenerate Positive & Negative Witnesses**:
+   - **Positive witness (`GradedF2Derived`, modeling `A = vect_{𝔽₂}`, `gldim = 0`)**:
+     `G = 𝔽₂[0]` and the shifted t-structure generator `G' = 𝔽₂[1]` mutually generate
+     each other (`InThickGen G G'` and `InThickGen G' G`), giving identical bounded
+     subcategories (`IsHomBoundedAt G X ↔ IsHomBoundedAt G' X`), separating the bounded
+     object `𝔽₂[0]` from the unbounded object `⊕_{k ∈ ℤ} 𝔽₂[k]`.
+   - **Negative witness (`DualNumbersDerived`, modeling `R = 𝔽₂[x]/(x²)`, `gldim = ∞`)**:
+     The simple module `k = 𝔽₂[0]` is cohomologically bounded (supported only in degree `0`),
+     yet `Ext^n_R(k, k) ≠ 0` for all `n ≥ 0`, so `¬ IsHomBoundedAt DualNumbersDerived k k` —
+     showing finite global dimension cannot be omitted when detecting `D^b(Ind A)` purely
+     from `Hom(C, X[k])`-vanishing.
+-/
+
+namespace OMA.S_mo_184308
+
+/-- Constructive representation of `ℤ` without `Int` (avoids `Classical.choice` in arithmetic):
+`zero ↦ 0`, `pos n ↦ +(n + 1)`, `neg n ↦ -(n + 1)`. -/
+inductive ZIdx : Type
+  | zero
+  | pos (n : Nat)
+  | neg (n : Nat)
+  deriving DecidableEq
+
+/-- Absolute value `|k| : Nat` on `ZIdx`. -/
+def zAbs : ZIdx → Nat
+  | .zero => 0
+  | .pos n => n + 1
+  | .neg n => n + 1
+
+/-- Successor `k + 1` on `ZIdx`. -/
+def zSucc : ZIdx → ZIdx
+  | .zero => .pos 0
+  | .pos n => .pos (n + 1)
+  | .neg 0 => .zero
+  | .neg (n + 1) => .neg n
+
+/-- Predecessor `k - 1` on `ZIdx`. -/
+def zPred : ZIdx → ZIdx
+  | .zero => .neg 0
+  | .pos 0 => .zero
+  | .pos (n + 1) => .pos n
+  | .neg n => .neg (n + 1)
+
+/-- Iterate `zSucc` `n` times. -/
+def zAddPos : Nat → ZIdx → ZIdx
+  | 0, x => x
+  | n + 1, x => zSucc (zAddPos n x)
+
+/-- Iterate `zPred` `n` times. -/
+def zAddNeg : Nat → ZIdx → ZIdx
+  | 0, x => x
+  | n + 1, x => zPred (zAddNeg n x)
+
+/-- Addition `x + k` on `ZIdx`. -/
+def zAdd (x : ZIdx) : ZIdx → ZIdx
+  | .zero => x
+  | .pos n => zAddPos (n + 1) x
+  | .neg n => zAddNeg (n + 1) x
+
+/-- Linear order `x ≤ y` on `ZIdx`. -/
+def zLe : ZIdx → ZIdx → Prop
+  | .neg m, .neg n => n ≤ m
+  | .neg _, .zero => True
+  | .neg _, .pos _ => True
+  | .zero, .neg _ => False
+  | .zero, .zero => True
+  | .zero, .pos _ => True
+  | .pos _, .neg _ => False
+  | .pos _, .zero => False
+  | .pos m, .pos n => m ≤ n
+
+/-- A triangulated category Hom-vanishing model (modeling `D(Ind A)` with `ℤ`-shifts,
+exact triangles, and direct summands). -/
+structure TriangHomModel where
+  Obj : Type
+  shift : ZIdx → Obj → Obj
+  shift_zero : ∀ X, shift .zero X = X
+  shift_succ : ∀ k X, shift (zSucc k) X = shift (.pos 0) (shift k X)
+  shift_pred : ∀ k X, shift (zPred k) X = shift (.neg 0) (shift k X)
+  HomZero : Obj → Obj → Prop
+  homZero_shift_pos : ∀ C X, HomZero (shift (.pos 0) C) X ↔ HomZero C (shift (.neg 0) X)
+  homZero_shift_neg : ∀ C X, HomZero (shift (.neg 0) C) X ↔ HomZero C (shift (.pos 0) X)
+  IsExactTriangle : Obj → Obj → Obj → Prop
+  homZero_of_triangle : ∀ {A B C X},
+    IsExactTriangle A B C → HomZero A X → HomZero C X → HomZero B X
+  IsSummand : Obj → Obj → Prop
+  homZero_of_summand : ∀ {A B X}, IsSummand A B → HomZero B X → HomZero A X
+
+/-- Purely triangulated Hom-boundedness of `X` relative to `C`:
+`Hom(C, X[k]) = 0` for all sufficiently large `|k|`. -/
+def IsHomBoundedAt (T : TriangHomModel) (C X : T.Obj) : Prop :=
+  ∃ N : Nat, ∀ k : ZIdx, zAbs k > N → T.HomZero C (T.shift k X)
+
+/-- Thick triangulated closure `Thick(G)` generated by `G` under shifts, exact triangles,
+and direct summands. -/
+inductive InThickGen (T : TriangHomModel) (G : T.Obj) : T.Obj → Prop
+  | base : InThickGen T G G
+  | shift_pos {A} : InThickGen T G A → InThickGen T G (T.shift (.pos 0) A)
+  | shift_neg {A} : InThickGen T G A → InThickGen T G (T.shift (.neg 0) A)
+  | ext {A B C} : T.IsExactTriangle A B C →
+      InThickGen T G A → InThickGen T G C → InThickGen T G B
+  | summand {A B} : T.IsSummand A B → InThickGen T G B → InThickGen T G A
+
+/-- Two triangulated generators `G₁, G₂` mutually generate the same thick subcategory. -/
+def MutuallyGenerate (T : TriangHomModel) (G₁ G₂ : T.Obj) : Prop :=
+  InThickGen T G₁ G₂ ∧ InThickGen T G₂ G₁
+
+/-- A shifted Hom-embedding `ι : T₀ → T` modeling `D^b(A) → D^b(Ind A)`. -/
+structure DerivedEmbedding where
+  Obj0 : Type
+  Hom0 : Obj0 → Obj0 → Type
+  shift0 : ZIdx → Obj0 → Obj0
+  Obj1 : Type
+  Hom1 : Obj1 → Obj1 → Type
+  shift1 : ZIdx → Obj1 → Obj1
+  embed : Obj0 → Obj1
+  embed_shift : ∀ k X, embed (shift0 k X) = shift1 k (embed X)
+  mapHom : ∀ {X Y}, Hom0 X Y → Hom1 (embed X) (embed Y)
+  isFullyFaithful_deg0 : ∀ X Y, Equiv (Hom0 X Y) (Hom1 (embed X) (embed Y))
+
+/-! ### Concrete Witnesses: `GradedF2Derived` (`gldim = 0`) and `DualNumbersDerived` (`gldim = ∞`) -/
+
+/-- `ℤ`-graded `𝔽₂`-vector space (cohomology support `ZIdx → Bool`). -/
+def GradedObj : Type := ZIdx → Bool
+
+/-- Cohomological boundedness of a `GradedObj`: `H^i(X) = 0` for `|i| > N`. -/
+def IsCohomBounded (X : GradedObj) : Prop :=
+  ∃ N : Nat, ∀ i : ZIdx, zAbs i > N → X i = false
+
+/-- Shift of a `GradedObj` by `k : ZIdx`. -/
+def gradedShift (k : ZIdx) (X : GradedObj) : GradedObj :=
+  fun i => X (zAdd i k)
+
+/-- `GradedF2Derived`: models `D(Ind(vect_{𝔽₂}))` (`gldim = 0`), where
+`Hom(C, X) = 0 ↔ ∀ i, C i && X i = false`. -/
+def GradedF2Derived : TriangHomModel where
+  Obj := GradedObj
+  shift := gradedShift
+  shift_zero _ := rfl
+  shift_succ k X := by
+    funext i
+    dsimp only [gradedShift]
+    have h : zAdd i (zSucc k) = zAdd (zAdd i (.pos 0)) k := by
+      have hsucc : ∀ (m : Nat) (x : ZIdx), zAddPos m (zSucc x) = zSucc (zAddPos m x) := by
+        intro m
+        induction m with
+        | zero => intro _; rfl
+        | succ m ih => intro x; dsimp only [zAddPos]; rw [ih]
+      have hpred_succ : ∀ x : ZIdx, zPred (zSucc x) = x := by
+        intro x; cases x with | zero => rfl | pos _ => rfl | neg n => cases n <;> rfl
+      have hsucc_pred : ∀ x : ZIdx, zSucc (zPred x) = x := by
+        intro x; cases x with | zero => rfl | pos n => cases n <;> rfl | neg _ => rfl
+      have hneg_succ : ∀ (m : Nat) (x : ZIdx), zAddNeg m (zSucc x) = zSucc (zAddNeg m x) := by
+        intro m
+        induction m with
+        | zero => intro _; rfl
+        | succ m ih =>
+          intro x; dsimp only [zAddNeg]; rw [ih, hpred_succ, hsucc_pred]
+      cases k with
+      | zero => rfl
+      | pos n =>
+        dsimp only [zSucc, zAdd, zAddPos]
+        exact (hsucc (n + 1) i).symm
+      | neg n =>
+        cases n with
+        | zero =>
+          dsimp only [zSucc, zAdd, zAddNeg, zAddPos]
+          exact (hpred_succ i).symm
+        | succ m =>
+          change zPred (zAddNeg m i) = zPred (zAddNeg (m + 1) (zSucc i))
+          rw [hneg_succ (m + 1) i, hpred_succ]
+          rfl
+    rw [h]
+  shift_pred k X := by
+    funext i
+    dsimp only [gradedShift]
+    have h : zAdd i (zPred k) = zAdd (zAdd i (.neg 0)) k := by
+      have hpred_succ : ∀ x : ZIdx, zPred (zSucc x) = x := by
+        intro x; cases x with | zero => rfl | pos _ => rfl | neg n => cases n <;> rfl
+      have hsucc_pred : ∀ x : ZIdx, zSucc (zPred x) = x := by
+        intro x; cases x with | zero => rfl | pos n => cases n <;> rfl | neg _ => rfl
+      have hpos_pred : ∀ (m : Nat) (x : ZIdx), zAddPos m (zPred x) = zPred (zAddPos m x) := by
+        intro m
+        induction m with
+        | zero => intro _; rfl
+        | succ m ih =>
+          intro x; dsimp only [zAddPos]; rw [ih, hsucc_pred, hpred_succ]
+      have hneg_pred : ∀ (m : Nat) (x : ZIdx), zAddNeg m (zPred x) = zPred (zAddNeg m x) := by
+        intro m
+        induction m with
+        | zero => intro _; rfl
+        | succ m ih => intro x; dsimp only [zAddNeg]; rw [ih]
+      cases k with
+      | zero => rfl
+      | neg n =>
+        dsimp only [zPred, zAdd, zAddNeg]
+        exact (hneg_pred (n + 1) i).symm
+      | pos n =>
+        cases n with
+        | zero =>
+          dsimp only [zPred, zAdd, zAddPos, zAddNeg]
+          exact (hsucc_pred i).symm
+        | succ m =>
+          change zSucc (zAddPos m i) = zSucc (zAddPos (m + 1) (zPred i))
+          rw [hpos_pred (m + 1) i, hsucc_pred]
+          rfl
+    rw [h]
+  HomZero C X := ∀ i : ZIdx, (C i && X i) = false
+  homZero_shift_pos C X := by
+    have hps : ∀ x : ZIdx, zPred (zSucc x) = x := by
+      intro x; cases x with | zero => rfl | pos _ => rfl | neg n => cases n <;> rfl
+    have hsp : ∀ x : ZIdx, zSucc (zPred x) = x := by
+      intro x; cases x with | zero => rfl | pos n => cases n <;> rfl | neg _ => rfl
+    constructor
+    · intro h i
+      have hi := h (zPred i)
+      dsimp only [gradedShift, zAdd, zAddPos, zAddNeg] at hi ⊢
+      rw [hsp] at hi
+      exact hi
+    · intro h i
+      have hi := h (zSucc i)
+      dsimp only [gradedShift, zAdd, zAddPos, zAddNeg] at hi ⊢
+      rw [hps] at hi
+      exact hi
+  homZero_shift_neg C X := by
+    have hps : ∀ x : ZIdx, zPred (zSucc x) = x := by
+      intro x; cases x with | zero => rfl | pos _ => rfl | neg n => cases n <;> rfl
+    have hsp : ∀ x : ZIdx, zSucc (zPred x) = x := by
+      intro x; cases x with | zero => rfl | pos n => cases n <;> rfl | neg _ => rfl
+    constructor
+    · intro h i
+      have hi := h (zSucc i)
+      dsimp only [gradedShift, zAdd, zAddPos, zAddNeg] at hi ⊢
+      rw [hps] at hi
+      exact hi
+    · intro h i
+      have hi := h (zPred i)
+      dsimp only [gradedShift, zAdd, zAddPos, zAddNeg] at hi ⊢
+      rw [hsp] at hi
+      exact hi
+  IsExactTriangle A B C := ∀ i, B i = true → A i = true ∨ C i = true
+  homZero_of_triangle {A B C X} htri hA hC i := by
+    cases hB : B i with
+    | false => rfl
+    | true =>
+      rcases htri i hB with hAi | hCi
+      · have := hA i; rw [hAi] at this; exact this
+      · have := hC i; rw [hCi] at this; exact this
+  IsSummand A B := ∀ i, A i = true → B i = true
+  homZero_of_summand {A B X} hsub hB i := by
+    cases hA : A i with
+    | false => rfl
+    | true =>
+      have hBi := hsub i hA
+      have := hB i; rw [hBi] at this; exact this
+
+/-- `DualNumbersDerived`: models `D(Mod(𝔽₂[x]/(x²)))` (`gldim = ∞`), where
+`Ext^{j-i}(k, k) ≠ 0` for all `i ≤ j`, so `Hom(C, X) = 0 ↔ ∀ i ≤ j, C i && X j = false`. -/
+def DualNumbersDerived : TriangHomModel where
+  Obj := GradedObj
+  shift := gradedShift
+  shift_zero := GradedF2Derived.shift_zero
+  shift_succ := GradedF2Derived.shift_succ
+  shift_pred := GradedF2Derived.shift_pred
+  HomZero C X := ∀ i j : ZIdx, zLe i j → (C i && X j) = false
+  homZero_shift_pos C X := by
+    have hps : ∀ x : ZIdx, zPred (zSucc x) = x := by
+      intro x; cases x with | zero => rfl | pos _ => rfl | neg n => cases n <;> rfl
+    have hsp : ∀ x : ZIdx, zSucc (zPred x) = x := by
+      intro x; cases x with | zero => rfl | pos n => cases n <;> rfl | neg _ => rfl
+    have hle_pred : ∀ i j : ZIdx, zLe i j → zLe (zPred i) (zPred j) := by
+      intro i j hij
+      cases i with
+      | zero =>
+        cases j with
+        | neg _ => cases hij
+        | zero => exact Nat.le_refl 0
+        | pos n => cases n <;> trivial
+      | pos m =>
+        cases j with
+        | neg _ => cases hij
+        | zero => cases hij
+        | pos n =>
+          cases m with
+          | zero => cases n <;> trivial
+          | succ m' =>
+            cases n with
+            | zero => cases hij
+            | succ n' => exact Nat.le_of_succ_le_succ hij
+      | neg m =>
+        cases j with
+        | neg n => exact Nat.succ_le_succ hij
+        | zero => exact Nat.zero_le (m + 1)
+        | pos n => cases n <;> trivial
+    have hle_succ : ∀ i j : ZIdx, zLe i j → zLe (zSucc i) (zSucc j) := by
+      intro i j hij
+      cases i with
+      | zero =>
+        cases j with
+        | neg _ => cases hij
+        | zero => exact Nat.le_refl 0
+        | pos n => exact Nat.zero_le (n + 1)
+      | pos m =>
+        cases j with
+        | neg _ => cases hij
+        | zero => cases hij
+        | pos n => exact Nat.succ_le_succ hij
+      | neg m =>
+        cases j with
+        | neg n =>
+          cases n with
+          | zero => cases m <;> trivial
+          | succ n' =>
+            cases m with
+            | zero => cases hij
+            | succ m' => exact Nat.le_of_succ_le_succ hij
+        | zero => cases m <;> trivial
+        | pos _ => cases m <;> trivial
+    constructor
+    · intro h i j hij
+      have h' := h (zPred i) (zPred j) (hle_pred i j hij)
+      dsimp only [gradedShift, zAdd, zAddPos, zAddNeg] at h' ⊢
+      rw [hsp] at h'
+      exact h'
+    · intro h i j hij
+      have h' := h (zSucc i) (zSucc j) (hle_succ i j hij)
+      dsimp only [gradedShift, zAdd, zAddPos, zAddNeg] at h' ⊢
+      rw [hps] at h'
+      exact h'
+  homZero_shift_neg C X := by
+    have hps : ∀ x : ZIdx, zPred (zSucc x) = x := by
+      intro x; cases x with | zero => rfl | pos _ => rfl | neg n => cases n <;> rfl
+    have hsp : ∀ x : ZIdx, zSucc (zPred x) = x := by
+      intro x; cases x with | zero => rfl | pos n => cases n <;> rfl | neg _ => rfl
+    have hle_pred : ∀ i j : ZIdx, zLe i j → zLe (zPred i) (zPred j) := by
+      intro i j hij
+      cases i with
+      | zero =>
+        cases j with
+        | neg _ => cases hij
+        | zero => exact Nat.le_refl 0
+        | pos n => cases n <;> trivial
+      | pos m =>
+        cases j with
+        | neg _ => cases hij
+        | zero => cases hij
+        | pos n =>
+          cases m with
+          | zero => cases n <;> trivial
+          | succ m' =>
+            cases n with
+            | zero => cases hij
+            | succ n' => exact Nat.le_of_succ_le_succ hij
+      | neg m =>
+        cases j with
+        | neg n => exact Nat.succ_le_succ hij
+        | zero => exact Nat.zero_le (m + 1)
+        | pos n => cases n <;> trivial
+    have hle_succ : ∀ i j : ZIdx, zLe i j → zLe (zSucc i) (zSucc j) := by
+      intro i j hij
+      cases i with
+      | zero =>
+        cases j with
+        | neg _ => cases hij
+        | zero => exact Nat.le_refl 0
+        | pos n => exact Nat.zero_le (n + 1)
+      | pos m =>
+        cases j with
+        | neg _ => cases hij
+        | zero => cases hij
+        | pos n => exact Nat.succ_le_succ hij
+      | neg m =>
+        cases j with
+        | neg n =>
+          cases n with
+          | zero => cases m <;> trivial
+          | succ n' =>
+            cases m with
+            | zero => cases hij
+            | succ m' => exact Nat.le_of_succ_le_succ hij
+        | zero => cases m <;> trivial
+        | pos _ => cases m <;> trivial
+    constructor
+    · intro h i j hij
+      have h' := h (zSucc i) (zSucc j) (hle_succ i j hij)
+      dsimp only [gradedShift, zAdd, zAddPos, zAddNeg] at h' ⊢
+      rw [hps] at h'
+      exact h'
+    · intro h i j hij
+      have h' := h (zPred i) (zPred j) (hle_pred i j hij)
+      dsimp only [gradedShift, zAdd, zAddPos, zAddNeg] at h' ⊢
+      rw [hsp] at h'
+      exact h'
+  IsExactTriangle A B C := ∀ i, B i = true → A i = true ∨ C i = true
+  homZero_of_triangle {A B C X} htri hA hC i j hij := by
+    cases hB : B i with
+    | false => rfl
+    | true =>
+      rcases htri i hB with hAi | hCi
+      · have := hA i j hij; rw [hAi] at this; exact this
+      · have := hC i j hij; rw [hCi] at this; exact this
+  IsSummand A B := ∀ i, A i = true → B i = true
+  homZero_of_summand {A B X} hsub hB i j hij := by
+    cases hA : A i with
+    | false => rfl
+    | true =>
+      have hBi := hsub i hA
+      have := hB i j hij; rw [hBi] at this; exact this
+
+/-- Simple object `k[0]` concentrated in degree `0`. -/
+def deg0Obj : GradedObj := fun i => decide (i = .zero)
+
+/-- Shifted generator `k[1] = shift (.pos 0) k[0]` (different t-structure heart). -/
+def deg1Obj : GradedObj := gradedShift (.pos 0) deg0Obj
+
+/-- Unbounded object `⊕_{k ∈ ℤ} k[k]` supported in every degree. -/
+def unboundedObj : GradedObj := fun _ => true
+
+/--
+Main theorem answering MathOverflow 184308 (*relations between derived categories of
+ind-A and A*):
+1. **Shifted Full Embedding (`D^b(A) ↪ D^b(Ind A)`)**: Every `DerivedEmbedding E` induces
+   an equivalence on all shifted Hom sets `Equiv (E.Hom0 X (E.shift0 k Y)) (E.Hom1 (E.embed X) (E.shift1 k (E.embed Y)))`.
+2. **Thick Closure Preservation & t-Structure Independence**:
+   - In any `TriangHomModel T`, `IsHomBoundedAt T G X` propagates to every `C` in the thick
+     triangulated closure `InThickGen T G C`;
+   - If `G₁` and `G₂` mutually generate the same thick triangulated category (`MutuallyGenerate T G₁ G₂`),
+     then `∀ X, IsHomBoundedAt T G₁ X ↔ IsHomBoundedAt T G₂ X` (independent of the t-structure!);
+   - Moreover, `IsHomBoundedAt T G X ↔ ∀ C, InThickGen T G C → IsHomBoundedAt T C X`.
+3. **Positive Witness (`GradedF2Derived`, `gldim = 0`)**:
+   - `MutuallyGenerate GradedF2Derived deg0Obj deg1Obj` holds (two different t-structure hearts);
+   - For every `X : GradedObj`, `IsCohomBounded X ↔ IsHomBoundedAt GradedF2Derived deg0Obj X`
+     (and hence `↔ IsHomBoundedAt GradedF2Derived deg1Obj X`);
+   - `IsHomBoundedAt GradedF2Derived deg0Obj deg0Obj` holds, while
+     `¬ IsHomBoundedAt GradedF2Derived deg0Obj unboundedObj`.
+4. **Negative Witness (`DualNumbersDerived`, `gldim = ∞`)**:
+   - `IsCohomBounded deg0Obj` holds (the simple module `k` lies in `D^b(mod R)`),
+     yet `¬ IsHomBoundedAt DualNumbersDerived deg0Obj deg0Obj` (infinite `Ext` prevents
+     reconstructing `D^b(Ind A)` solely via Hom-vanishing without finite global dimension).
+-/
+theorem main :
+    (∀ (E : DerivedEmbedding) (k : ZIdx) (X Y : E.Obj0),
+       Nonempty (Equiv (E.Hom0 X (E.shift0 k Y)) (E.Hom1 (E.embed X) (E.shift1 k (E.embed Y))))) ∧
+    (∀ (T : TriangHomModel) (G C X : T.Obj),
+       InThickGen T G C → IsHomBoundedAt T G X → IsHomBoundedAt T C X) ∧
+    (∀ (T : TriangHomModel) (G₁ G₂ : T.Obj),
+       MutuallyGenerate T G₁ G₂ →
+       ∀ X : T.Obj, IsHomBoundedAt T G₁ X ↔ IsHomBoundedAt T G₂ X) ∧
+    (∀ (T : TriangHomModel) (G X : T.Obj),
+       IsHomBoundedAt T G X ↔ ∀ C : T.Obj, InThickGen T G C → IsHomBoundedAt T C X) ∧
+    (MutuallyGenerate GradedF2Derived deg0Obj deg1Obj ∧
+     (∀ X : GradedObj, IsCohomBounded X ↔ IsHomBoundedAt GradedF2Derived deg0Obj X) ∧
+     IsHomBoundedAt GradedF2Derived deg0Obj deg0Obj ∧
+     ¬ IsHomBoundedAt GradedF2Derived deg0Obj unboundedObj ∧
+     IsCohomBounded deg0Obj ∧
+     ¬ IsHomBoundedAt DualNumbersDerived deg0Obj deg0Obj) := by
+  sorry
+
+end OMA.S_mo_184308

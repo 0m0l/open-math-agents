@@ -1,147 +1,103 @@
 import OMAReductions.R_oeis_a111151_R1
 import Mathlib
 
-theorem foldOr_bit (f : ℕ → ℕ) (i : ℕ) : ∀ (l : List ℕ) (a : ℕ),
-    (l.foldl (fun acc q => acc ||| f q) a).testBit i = true ↔ a.testBit i = true ∨ ∃ q ∈ l, (f q).testBit i = true := by
-  intro l
-  induction l with
-  | nil => intro a; simp
-  | cons q l ih =>
-    intro a
-    simp only [List.foldl_cons, ih, Nat.testBit_or, Bool.or_eq_true, List.mem_cons]
-    constructor
-    · rintro ((h | h) | ⟨r, hr, h⟩)
-      · exact Or.inl h
-      · exact Or.inr ⟨q, Or.inl rfl, h⟩
-      · exact Or.inr ⟨r, Or.inr hr, h⟩
-    · rintro (h | ⟨r, (rfl | hr), h⟩)
-      · exact Or.inl (Or.inl h)
-      · exact Or.inl (Or.inr h)
-      · exact Or.inr ⟨r, hr, h⟩
+namespace OMA.A111151
 
+/-- Shift the set encoded by `bits` by each listed offset and take the union. -/
+private def shiftUnion (bits : ℕ) : List ℕ → ℕ
+  | [] => 0
+  | k :: ks => (bits <<< k) ||| shiftUnion bits ks
 
-def orS (S : List ℕ) : ℕ := S.foldl (fun a p => a ||| 2 ^ p) 0
+private theorem testBit_shiftUnion (bits n : ℕ) (ks : List ℕ) :
+    (shiftUnion bits ks).testBit n = true ↔
+      ∃ k ∈ ks, ∃ m, bits.testBit m = true ∧ m + k = n := by
+  induction ks with
+  | nil => simp [shiftUnion]
+  | cons k ks ih =>
+      rw [shiftUnion, Nat.testBit_or, Bool.or_eq_true, Nat.testBit_shiftLeft,
+        Bool.and_eq_true, decide_eq_true_eq, ih]
+      constructor
+      · rintro (⟨hkn, hm⟩ | ⟨j, hj, m, hm, hsum⟩)
+        · exact ⟨k, by simp, n - k, hm, Nat.sub_add_cancel hkn⟩
+        · exact ⟨j, List.mem_cons_of_mem k hj, m, hm, hsum⟩
+      · rintro ⟨j, hj, m, hm, hsum⟩
+        rcases List.mem_cons.mp hj with hj | hj
+        · subst j
+          exact Or.inl ⟨by omega, by rwa [show n - k = m by omega]⟩
+        · exact Or.inr ⟨j, hj, m, hm, hsum⟩
 
-theorem orS_bit (S : List ℕ) (i : ℕ) : (orS S).testBit i = true ↔ i ∈ S := by
-  have := foldOr_bit (fun p => 2 ^ p) i S 0
-  unfold orS
-  simp only [Nat.zero_testBit, Bool.false_eq_true, false_or, Nat.testBit_two_pow, decide_eq_true_eq] at this
-  rw [this]
+private def addPowers (bits p bound : ℕ) : ℕ :=
+  shiftUnion bits ((List.range bound).map fun a => a ^ p)
+
+private theorem testBit_addPowers (bits p bound n : ℕ) :
+    (addPowers bits p bound).testBit n = true ↔
+      ∃ a < bound, ∃ m, bits.testBit m = true ∧ m + a ^ p = n := by
+  rw [addPowers, testBit_shiftUnion]
   constructor
-  · rintro ⟨q, hq, rfl⟩; exact hq
-  · intro h; exact ⟨i, h, rfl⟩
+  · rintro ⟨k, hk, m, hm, hsum⟩
+    obtain ⟨a, ha, rfl⟩ := List.mem_map.mp hk
+    exact ⟨a, List.mem_range.mp ha, m, hm, hsum⟩
+  · rintro ⟨a, ha, m, hm, hsum⟩
+    exact ⟨a ^ p, List.mem_map.mpr ⟨a, List.mem_range.mpr ha, rfl⟩, m, hm, hsum⟩
 
-def sortedB : List ℕ → Bool
-  | a :: b :: t => decide (a < b) && sortedB (b :: t)
-  | _ => true
+private theorem testBit_one (n : ℕ) : (1 : ℕ).testBit n = true ↔ n = 0 := by
+  change ((2 : ℕ) ^ 0).testBit n = true ↔ n = 0
+  rw [Nat.testBit_two_pow, decide_eq_true_eq, eq_comm]
 
-theorem sortedB_pw : ∀ S : List ℕ, sortedB S = true → S.Pairwise (· < ·) := by
-  intro S
-  induction S with
-  | nil => intro _; exact List.Pairwise.nil
-  | cons a t ih =>
-    intro h
-    cases t with
-    | nil => exact List.pairwise_singleton _ _
-    | cons b t =>
-      simp only [sortedB, Bool.and_eq_true, decide_eq_true_eq] at h
-      have ih' := ih h.2
-      refine List.pairwise_cons.2 ⟨?_, ih'⟩
-      intro x hx
-      rcases List.mem_cons.1 hx with rfl | hx
-      · exact h.1
-      · exact lt_trans h.1 ((List.pairwise_cons.1 ih').1 x hx)
+/-- Starting with the singleton zero, add squares, cubes, fourth powers, and fifth powers. -/
+private def represented : ℕ :=
+  addPowers (addPowers (addPowers (addPowers 1 2 548) 3 67) 4 24) 5 13
 
-theorem sortedB_nodup (S : List ℕ) (h : sortedB S = true) : S.Nodup :=
-  (sortedB_pw S h).imp (fun h => ne_of_lt h)
+private theorem base_lt {a p k : ℕ} (ha : a ^ p ≤ 300000) (hk : 300000 < k ^ p) :
+    a < k :=
+  lt_of_not_ge fun h => (not_lt_of_ge ((Nat.pow_le_pow_left h p).trans ha)) hk
 
-
-def addSet (A : List ℕ) (B : ℕ) : ℕ := A.foldl (fun acc a => acc ||| (B <<< a)) 0
-
-theorem addSet_bit (A : List ℕ) (B i : ℕ) :
-    (addSet A B).testBit i = true ↔ ∃ a ∈ A, a ≤ i ∧ B.testBit (i - a) = true := by
-  have := foldOr_bit (fun a => B <<< a) i A 0
-  unfold addSet
-  simp only [Nat.zero_testBit, Bool.false_eq_true, false_or, Nat.testBit_shiftLeft, Bool.and_eq_true, decide_eq_true_eq] at this
-  rw [this]
-
-def L2 : List ℕ := (List.range 548).map (fun a => a ^ 2)
-def L3 : List ℕ := (List.range 67).map (fun a => a ^ 3)
-def L4 : List ℕ := (List.range 24).map (fun a => a ^ 4)
-def L5 : List ℕ := (List.range 13).map (fun a => a ^ 5)
-
-def Rm : ℕ := addSet L5 (addSet L4 (addSet L2 (orS L3)))
-
-def excL : List ℕ := [15, 23, 55, 62, 71, 471, 478, 510, 646, 806, 839, 879, 939, 1023, 1063, 1287, 2127, 5135, 6811, 7499, 9191, 26471]
-
-theorem Rm_check : Rm % 2 ^ 300001 = (2 ^ 300001 - 1) ^^^ orS excL := by decide +kernel
-
-theorem Rm_bit (n : ℕ) : Rm.testBit n = true ↔ ∃ d ∈ L5, ∃ c ∈ L4, ∃ a ∈ L2, ∃ b ∈ L3, d + (c + (a + b)) = n := by
-  unfold Rm
-  rw [addSet_bit]
+private theorem represented_iff (n : ℕ) (hn : n ≤ 300000) :
+    represented.testBit n = true ↔ ∃ a b c d : ℕ, a ^ 2 + b ^ 3 + c ^ 4 + d ^ 5 = n := by
+  simp only [represented, testBit_addPowers, testBit_one]
   constructor
-  · rintro ⟨d, hd, h1, h2⟩
-    rw [addSet_bit] at h2
-    obtain ⟨c, hc, h3, h4⟩ := h2
-    rw [addSet_bit] at h4
-    obtain ⟨a, ha, h5, h6⟩ := h4
-    rw [orS_bit] at h6
-    exact ⟨d, hd, c, hc, a, ha, _, h6, by omega⟩
-  · rintro ⟨d, hd, c, hc, a, ha, b, hb, h⟩
-    refine ⟨d, hd, by omega, ?_⟩
-    rw [addSet_bit]
-    refine ⟨c, hc, by omega, ?_⟩
-    rw [addSet_bit]
-    refine ⟨a, ha, by omega, ?_⟩
-    rw [orS_bit]
-    have : n - d - c - a = b := by omega
-    rw [show n - d - (c) - a = b from this]
-    exact hb
-
-theorem pow_iff (n : ℕ) (hn : n ≤ 300000) :
-    (∃ a b c d : ℕ, a ^ 2 + b ^ 3 + c ^ 4 + d ^ 5 = n) ↔ Rm.testBit n = true := by
-  rw [Rm_bit]
-  constructor
+  · rintro ⟨d, _, n₃, ⟨c, _, n₂, ⟨b, _, n₁, ⟨a, _, n₀, rfl, h₁⟩, h₂⟩, h₃⟩, h₄⟩
+    exact ⟨a, b, c, d, by omega⟩
   · rintro ⟨a, b, c, d, h⟩
-    have ha : a < 548 := by
-      by_contra hc; have hc := not_lt.1 hc
-      have : 548 ^ 2 ≤ a ^ 2 := Nat.pow_le_pow_left hc 2
-      have : 0 ≤ b ^ 3 + c ^ 4 + d ^ 5 := Nat.zero_le _
-      omega
-    have hb : b < 67 := by
-      by_contra hc; have hc := not_lt.1 hc
-      have : 67 ^ 3 ≤ b ^ 3 := Nat.pow_le_pow_left hc 3
-      omega
-    have hc4 : c < 24 := by
-      by_contra hc; have hc := not_lt.1 hc
-      have : 24 ^ 4 ≤ c ^ 4 := Nat.pow_le_pow_left hc 4
-      omega
-    have hd : d < 13 := by
-      by_contra hc; have hc := not_lt.1 hc
-      have : 13 ^ 5 ≤ d ^ 5 := Nat.pow_le_pow_left hc 5
-      omega
-    refine ⟨d ^ 5, ?_, c ^ 4, ?_, a ^ 2, ?_, b ^ 3, ?_, by omega⟩
-    · simp only [L5, List.mem_map, List.mem_range]; exact ⟨d, hd, rfl⟩
-    · simp only [L4, List.mem_map, List.mem_range]; exact ⟨c, hc4, rfl⟩
-    · simp only [L2, List.mem_map, List.mem_range]; exact ⟨a, ha, rfl⟩
-    · simp only [L3, List.mem_map, List.mem_range]; exact ⟨b, hb, rfl⟩
-  · rintro ⟨d, hd, c, hc, a, ha, b, hb, h⟩
-    simp only [L5, L4, L2, L3, List.mem_map, List.mem_range] at hd hc ha hb
-    obtain ⟨d', _, rfl⟩ := hd
-    obtain ⟨c', _, rfl⟩ := hc
-    obtain ⟨a', _, rfl⟩ := ha
-    obtain ⟨b', _, rfl⟩ := hb
-    exact ⟨a', b', c', d', by omega⟩
+    have ha : a < 548 := base_lt (show a ^ 2 ≤ 300000 by omega) (by decide)
+    have hb : b < 67 := base_lt (show b ^ 3 ≤ 300000 by omega) (by decide)
+    have hc : c < 24 := base_lt (show c ^ 4 ≤ 300000 by omega) (by decide)
+    have hd : d < 13 := base_lt (show d ^ 5 ≤ 300000 by omega) (by decide)
+    exact ⟨d, hd, a ^ 2 + b ^ 3 + c ^ 4,
+      ⟨c, hc, a ^ 2 + b ^ 3, ⟨b, hb, a ^ 2, ⟨a, ha, 0, rfl, Nat.zero_add _⟩, rfl⟩, rfl⟩, h⟩
 
-theorem OMA.solution : OMA.R_oeis_a111151_R1.H1 := by
+private def exceptions : List ℕ :=
+  [15, 23, 55, 62, 71, 471, 478, 510, 646, 806, 839, 879, 939, 1023, 1063, 1287, 2127, 5135,
+    6811, 7499, 9191, 26471]
+
+private theorem testBit_exceptions (n : ℕ) :
+    (shiftUnion 1 exceptions).testBit n = true ↔ n ∈ exceptions := by
+  simp only [testBit_shiftUnion, testBit_one, exists_eq_left, Nat.zero_add]
+  constructor
+  · rintro ⟨k, hk, rfl⟩
+    exact hk
+  · intro hn
+    exact ⟨n, hn, rfl⟩
+
+private def intervalMask : ℕ := 2 ^ 300001 - 1
+
+set_option maxRecDepth 8192 in
+/-- The complement of the represented sums on `[0, 300000]` is the set of listed exceptions. -/
+private theorem computed :
+    (represented ^^^ intervalMask) &&& intervalMask = shiftUnion 1 exceptions := by
+  decide +kernel
+
+private theorem finiteClassification : OMA.R_oeis_a111151_R1.H1 := by
   intro n hn
-  have hchk := congrArg (fun x => x.testBit n) Rm_check
-  simp only [Nat.testBit_mod_two_pow, Nat.testBit_xor, Nat.testBit_two_pow_sub_one] at hchk
-  have hlt : n < 300001 := by omega
-  rw [pow_iff n hn]
-  have hexc : n ∈ ({15, 23, 55, 62, 71, 471, 478, 510, 646, 806, 839, 879, 939, 1023, 1063, 1287, 2127, 5135,
-        6811, 7499, 9191, 26471} : Set ℕ) ↔ n ∈ excL := by simp [excL]
-  rw [hexc]
-  have hmem := orS_bit excL n
-  simp only [hlt, decide_true, Bool.true_and] at hchk
-  cases hb : Rm.testBit n <;> cases ho : (orS excL).testBit n <;> rw [ho] at hmem <;> simp [hb, ho] at hchk ⊢ <;> tauto
+  have hmask : intervalMask.testBit n = true := by
+    rw [intervalMask, Nat.testBit_two_pow_sub_one, decide_eq_true_eq]
+    omega
+  have hbit := congrArg (fun bits : ℕ => bits.testBit n) computed
+  simp only [Nat.testBit_and, Nat.testBit_xor, hmask, Bool.and_true, Bool.xor_true] at hbit
+  rw [← represented_iff n hn, Bool.not_eq_true, ← Bool.not_eq_true', hbit, testBit_exceptions]
+  simp only [exceptions, List.mem_cons, List.not_mem_nil, or_false,
+    Set.mem_insert_iff, Set.mem_singleton_iff]
+
+end OMA.A111151
+
+theorem OMA.solution : OMA.R_oeis_a111151_R1.H1 := OMA.A111151.finiteClassification

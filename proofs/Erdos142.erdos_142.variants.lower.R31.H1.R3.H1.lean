@@ -1,73 +1,16 @@
 import OMAReductions.R_Erdos142_erdos_142_variants_lower_R31_H1_R3
 import Mathlib
 
-/-!
-# Step H1: Szemerédi's theorem along powers of 2: `r k (2^j) / 2^j → 0`
 
-This file proves Szemerédi's theorem for `Erdos142.r` for every `k ≥ 3` (`Erdos142.Szemeredi.szemeredi`, with
-the explicit Ackermann threshold of `r_lt_of_ack_le`) and reads the step off it at the end: `r k N ≤ (ε / 2) N` for all
-`N ≥ N₀`, and `2^j ≥ j ≥ N₀`. The parity of `k` is not used.
 
-## Where the proof comes from
 
-The mathematics is the density Hales-Jewett theorem, in the proof of P. Dodos, V. Kanellopoulos and
-K. Tyros, *A simple proof of the density Hales-Jewett theorem*, IMRN 2014 (arXiv:1209.4986).
-
-**Parts 1 to 20 of this file are not our work.** They are the Lean 4 formalization by Gabriel Dahia,
-
-* `github.com/gdahia/ShelahHalesJewett`, commit `ff6a03d77a4933514d47e7dac3f5a631493508e3` (parts 1 to 3),
-* `github.com/gdahia/DensityHalesJewett`, commit `3c6da9d0aa` (parts 4 to 20),
-
-both released under the Apache License 2.0 (his copyright header is kept at the top of each part; the licence
-text is at http://www.apache.org/licenses/LICENSE-2.0). They were written for Lean and Mathlib v4.36.0.
-
-Changes made to his files, so that they compile on Lean 4.33.1 with the pinned Mathlib as one file and pass
-the event's linter:
-
-* the files were concatenated, each inside its own `section`;
-* the lines `module`, `import …`, `public import …` and `@[expose] public section` were removed;
-* nine lines were changed, each marked `-- rm-sz port:` (`dite_eq_left`, `dite_eq_right`,
-  `ite_eq_left` do not exist in the pinned Lean core and became `dif_pos`, `dif_neg`, `if_pos`; one
-  `induction … with` case name `ind` became `h`);
-* the module docstrings of the parts became plain comments;
-* the file-wide option `maxSynthPendingDepth 3` and the attributes `instance_reducible` (on `lineFintype`) and
-  `ext` (on the structure `ArithmeticProgression`) were removed, because the linter refuses them; nothing
-  depended on them;
-* nothing else was edited.
-
-**Part 21 is ours**: the bridge from Dahia's `exists_of_density_nat` to `Erdos142.r`, and the step.
--/
-
-/- ===== Part 1: ShelahHalesJewett/Line.lean (Gabriel Dahia, Apache-2.0) ===== -/
 
 section Part1_SLine
 
-/-
-Copyright (c) 2026 Gabriel Dahia. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Gabriel Dahia
--/
 
 
-/-
-# Lines and subspaces
 
-Constructions on Mathlib's `Combinatorics.Line` and `Combinatorics.Subspace` used in Shelah's proof
-of the Hales--Jewett theorem.
 
-## Main definitions
-
-* `Combinatorics.Line.reindex`: change the index type of a line.
-* `Combinatorics.Subspace.prodLine`: the subspace spanned by a subspace and a line on disjoint sets
-  of coordinates.
-* `Combinatorics.Subspace.compLine`: a line of the parameter cube of a subspace, as a line of the
-  ambient cube.
-
-## Main results
-
-* `Combinatorics.Line.exists_map_eq_of_card_le`: in a cube of dimension `N` colored with at most
-  `N` colors, some line has the same color at two given letters.
--/
 
 
 namespace Combinatorics
@@ -76,7 +19,7 @@ variable {η α ι ι' κ : Type*}
 
 namespace Line
 
-/-- Change the index type of a line. -/
+
 def reindex (l : Line α ι) (e : ι ≃ ι') : Line α ι' where
   idxFun := l.idxFun ∘ e.symm
   proper := let ⟨i, hi⟩ := l.proper; ⟨e i, by simp [hi]⟩
@@ -84,12 +27,7 @@ def reindex (l : Line α ι) (e : ι ≃ ι') : Line α ι' where
 @[simp]
 lemma reindex_apply (l : Line α ι) (e : ι ≃ ι') (x : α) : l.reindex e x = l x ∘ e.symm := rfl
 
-/-- If a cube of dimension `N` is colored with at most `N` colors, then for any two letters `a` and
-`b` some line has the same color at `a` and at `b`.
 
-The `N + 1` words that are `a` on an initial segment of the coordinates and `b` afterwards cannot
-have distinct colors. Two of them with the same color are the points at `a` and at `b` of the line
-whose wildcards are the coordinates on which they differ. -/
 theorem exists_map_eq_of_card_le [Finite κ] {N : ℕ} (hN : Nat.card κ ≤ N) (a b : α)
     (C : (Fin N → α) → κ) : ∃ l : Line α (Fin N), C (l a) = C (l b) := by
   cases nonempty_fintype κ
@@ -108,8 +46,7 @@ end Line
 
 namespace Subspace
 
-/-- A subspace of `ι → α` and a line of `ι' → α` span a subspace of `ι ⊕ ι' → α` with one more
-dimension, `none`, along the line. -/
+
 def prodLine (V : Subspace η α ι) (l : Line α ι') : Subspace (Option η) α (ι ⊕ ι') where
   idxFun := Sum.elim (fun i ↦ (V.idxFun i).map id some) fun i ↦ (l.idxFun i).elim (.inr none) .inl
   proper
@@ -124,7 +61,7 @@ lemma prodLine_apply (V : Subspace η α ι) (l : Line α ι') (x : Option η �
   | inl i => cases h : V.idxFun i <;> simp [prodLine, coe_apply, h]
   | inr i => cases h : l.idxFun i <;> simp [prodLine, coe_apply, h]
 
-/-- A line of the parameter cube of a subspace, as a line of the ambient cube. -/
+
 def compLine (V : Subspace η α ι) (l : Line α η) : Line α ι where
   idxFun i := (V.idxFun i).elim some l.idxFun
   proper := let ⟨e, he⟩ := l.proper; let ⟨i, hi⟩ := V.proper e; ⟨i, by simp [hi, he]⟩
@@ -141,68 +78,26 @@ end Combinatorics
 end Part1_SLine
 
 
-/- ===== Part 2: ShelahHalesJewett/HalesJewett.lean (Gabriel Dahia, Apache-2.0) ===== -/
+
 
 section Part2_SHalesJewett
 
-/-
-Copyright (c) 2026 Gabriel Dahia. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Gabriel Dahia
--/
 
 
-/-
-# Shelah's bound for the Hales--Jewett numbers
 
-Shelah's proof of the Hales--Jewett theorem, by induction on the alphabet.
 
-To pass from `α` to `Option α`, fix a letter `a₀` of `α`.
-`Combinatorics.Subspace.exists_insensitive` gives a subspace on which the color of a word does not
-change when a `none` is replaced by `some a₀`. On this subspace the coloring is determined by the
-words over `α`, so a monochromatic line over `α` in its parameter cube is also monochromatic at
-`none`.
-
-The subspace is built dimension by dimension. Each dimension is a line in a block of new
-coordinates, given by `Combinatorics.Line.exists_map_eq_of_card_le`, whose points at the two
-letters have the same color for every choice of the other coordinates.
-
-## Main definitions
-
-* `Combinatorics.Subspace.insensitiveBound`: the dimension of the cube in
-  `Combinatorics.Subspace.exists_insensitive`.
-* `Combinatorics.Line.shelahBound`: Shelah's bound for the Hales--Jewett numbers.
-
-## Main results
-
-* `Combinatorics.Subspace.exists_insensitive`: in a cube of dimension `insensitiveBound`, every
-  coloring is insensitive to two given letters on a subspace.
-* `Combinatorics.Line.exists_mono_of_card_eq_shelahBound`: the Hales--Jewett theorem in dimension
-  `shelahBound`.
-* `Combinatorics.Line.exists_mono_of_shelahBound_le`: the Hales--Jewett theorem in every dimension
-  at least `shelahBound`, over a nonempty alphabet.
-
-## References
-
-* S. Shelah, *Primitive recursive bounds for van der Waerden numbers*, J. Amer. Math. Soc. 1
-  (1988), 683--697.
--/
 
 
 namespace Combinatorics
 
 namespace Subspace
 
-/-- A dimension in which every coloring with `r` colors of the words over `k` letters is
-insensitive to two given letters on an `n`-dimensional subspace. Each dimension of the subspace
-takes a block of as many coordinates as there are colorings of the words on the earlier blocks. -/
+
 def insensitiveBound (k : ℕ) : ℕ → ℕ → ℕ
   | 0, _ => 0
   | n + 1, r => insensitiveBound k n (r ^ k) + r ^ k ^ insensitiveBound k n (r ^ k)
 
-/-- In a cube of dimension `insensitiveBound`, every coloring is insensitive to the letters `a`
-and `b` on some `η`-dimensional subspace: replacing `a` by `b` in any coordinates of a point of
-the subspace does not change its color. -/
+
 theorem exists_insensitive (α : Type) [Finite α] (a b : α) (η : Type) [Finite η]
     (κ : Type) [Finite κ] :
     ∃ (ι : Type) (_ : Fintype ι),
@@ -248,16 +143,13 @@ end Subspace
 
 namespace Line
 
-/-- Shelah's bound for the Hales--Jewett number of `k` letters and `r` colors: the dimension of a
-cube in which every coloring is insensitive to two letters on a subspace whose dimension is the
-bound for `k - 1` letters. -/
+
 def shelahBound : ℕ → ℕ → ℕ
   | 0, r => min r 1
   | 1, _ => 1
   | k + 2, r => Subspace.insensitiveBound (k + 2) (shelahBound (k + 1) r) r
 
-/-- The Hales--Jewett theorem with Shelah's bound, for some index type of cardinality
-`shelahBound`. See `exists_mono_of_card_eq_shelahBound`. -/
+
 private lemma exists_mono_shelahBound' (α : Type) [Finite α] (κ : Type) [Finite κ] :
     ∃ (ι : Type) (_ : Fintype ι), Fintype.card ι = shelahBound (Nat.card α) (Nat.card κ) ∧
       ∀ C : (ι → α) → κ, ∃ l : Line α ι, l.IsMono C := by
@@ -308,8 +200,7 @@ private lemma exists_mono_shelahBound' (α : Type) [Finite α] (κ : Type) [Fini
 
 variable {α κ ι : Type*} [Fintype α] [Fintype κ] [Fintype ι]
 
-/-- The **Hales--Jewett theorem** with Shelah's bound: every coloring of the words over `α` indexed
-by a type of cardinality `shelahBound (card α) (card κ)` has a monochromatic line. -/
+
 theorem exists_mono_of_card_eq_shelahBound
     (h : Fintype.card ι = shelahBound (Fintype.card α) (Fintype.card κ)) (C : (ι → α) → κ) :
     ∃ l : Line α ι, l.IsMono C := by
@@ -325,23 +216,6 @@ theorem exists_mono_of_card_eq_shelahBound
   rw [reindex_apply, ← eα.symm_apply_apply x, map_apply]
   exact eκ.eq_symm_apply.2 (hc (eα x))
 
-/-- The **Hales--Jewett theorem** with Shelah's bound: over a nonempty alphabet `α`, every coloring
-of the words indexed by a type of cardinality at least `shelahBound (card α) (card κ)` has a
-monochromatic line. -/
-theorem exists_mono_of_shelahBound_le [Nonempty α]
-    (h : shelahBound (Fintype.card α) (Fintype.card κ) ≤ Fintype.card ι) (C : (ι → α) → κ) :
-    ∃ l : Line α ι, l.IsMono C := by
-  let e : Fin (shelahBound (Fintype.card α) (Fintype.card κ)) ⊕
-      Fin (Fintype.card ι - shelahBound (Fintype.card α) (Fintype.card κ)) ≃ ι :=
-    Fintype.equivOfCardEq (by simp [Nat.add_sub_cancel' h])
-  let a : α := Classical.arbitrary α
-  obtain ⟨l, c, hc⟩ := exists_mono_of_card_eq_shelahBound (by simp)
-    fun v : Fin (shelahBound (Fintype.card α) (Fintype.card κ)) → α ↦
-      C (Sum.elim v (fun _ ↦ a) ∘ e.symm)
-  refine ⟨(l.horizontal fun _ ↦ a).reindex e, c, ?_⟩
-  intro x
-  rw [reindex_apply, horizontal_apply]
-  exact hc x
 
 end Line
 
@@ -350,34 +224,14 @@ end Combinatorics
 end Part2_SHalesJewett
 
 
-/- ===== Part 3: ShelahHalesJewett/Ackermann.lean (Gabriel Dahia, Apache-2.0) ===== -/
+
 
 section Part3_SAckermann
 
-/-
-Copyright (c) 2026 Gabriel Dahia. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Gabriel Dahia
--/
 
 
-/-
-# Shelah's bound is below the fifth level of the Ackermann function
 
-The recursion `Combinatorics.Subspace.insensitiveBound` replaces `r` colors by `r ^ k` colors, so
-after `j` steps the number of colors is `r ^ k ^ j`. Each step adds a term that is doubly
-exponential in the earlier ones, so `insensitiveBound k n r` is at most `ack 4` at a linear
-function of `n`. Shelah's bound applies `insensitiveBound` once for each letter, so it is below
-`ack 5` at a linear function of the number of letters and of colors.
 
-## Main results
-
-* `Combinatorics.Subspace.insensitiveBound_le_ack`:
-  `insensitiveBound k n r ≤ ack 4 (5 * n + k + r + 2)`.
-* `Combinatorics.Line.shelahBound_lt_ack`: `shelahBound k r < ack 5 (2 * k + r)`.
-* `Combinatorics.Line.exists_mono_of_ack_le`: the Hales--Jewett theorem in every dimension at
-  least `ack 5 (2 * k + r)`, for `k` letters and `r` colors.
--/
 
 
 namespace Combinatorics
@@ -414,8 +268,7 @@ private lemma insensitiveBound_pow_add_le_ack (k r i j : ℕ) :
     grind [add_pow_pow_le_ack_four (b := k + r + 2) (m := 5 * i + (j + 1) + k + r + 2) (by grind)
       (by grind [lt_ack_right 4 (5 * i + (j + 1) + k + r + 2)])]
 
-/-- The dimension `insensitiveBound k n r` is at most the fourth level of the Ackermann function
-at a linear function of `n`. -/
+
 theorem insensitiveBound_le_ack (k n r : ℕ) :
     insensitiveBound k n r ≤ ack 4 (5 * n + k + r + 2) := by
   grind [insensitiveBound_pow_add_le_ack k r n 0]
@@ -436,7 +289,7 @@ private lemma shelahBound_succ_le_ack (j r : ℕ) : shelahBound (j + 1) r ≤ ac
       Nat.lt_two_pow_self (n := ack 5 (2 * j + r)),
       ack_le_ack (by grind : 3 ≤ 4) (le_refl (ack 5 (2 * j + r)))]
 
-/-- Shelah's bound is below the fifth level of the Ackermann function. -/
+
 theorem shelahBound_lt_ack (k r : ℕ) : shelahBound k r < ack 5 (2 * k + r) := by
   rcases k with _ | j
   · grind [shelahBound, one_lt_ack_succ_left 4 r]
@@ -444,13 +297,6 @@ theorem shelahBound_lt_ack (k r : ℕ) : shelahBound k r < ack 5 (2 * k + r) := 
 
 variable {α κ ι : Type*} [Fintype α] [Fintype κ] [Fintype ι]
 
-/-- The **Hales--Jewett theorem** with the Ackermann function as the bound: over a nonempty
-alphabet `α`, every coloring of the words indexed by `ι` has a monochromatic line if `card ι` is
-at least `ack 5 (2 * card α + card κ)`. -/
-theorem exists_mono_of_ack_le [Nonempty α]
-    (h : ack 5 (2 * Fintype.card α + Fintype.card κ) ≤ Fintype.card ι) (C : (ι → α) → κ) :
-    ∃ l : Line α ι, l.IsMono C :=
-  exists_mono_of_shelahBound_le ((shelahBound_lt_ack _ _).le.trans h) C
 
 end Line
 
@@ -459,30 +305,19 @@ end Combinatorics
 end Part3_SAckermann
 
 
-/- ===== Part 4: DensityHalesJewett/HalesJewett.lean (Gabriel Dahia, Apache-2.0) ===== -/
+
 
 section Part4_HalesJewett
 
-/-
-Copyright (c) 2026 Gabriel Dahia. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Gabriel Dahia
--/
 
 
-/-
-# The multidimensional Hales--Jewett theorem with Shelah's bound
 
-`Combinatorics.Line.exists_mono_of_card_eq_shelahBound`, from the `ShelahHalesJewett` project, is
-the Hales--Jewett theorem in a dimension of cardinality `Combinatorics.Line.shelahBound`. Here it
-is applied to the alphabet `η → α` to find a monochromatic subspace of dimension `η` over `α`.
--/
+
 
 
 namespace Combinatorics.Subspace
 
-/-- The multidimensional Hales--Jewett theorem with an explicit dimension: a subspace of dimension
-`η` over `α` is a line over the alphabet `η → α`. -/
+
 theorem exists_mono_of_card_eq {α κ η ι : Type*} [Fintype α] [Fintype κ] [Fintype η] [Fintype ι]
     (h : Fintype.card ι =
       Line.shelahBound (Fintype.card α ^ Fintype.card η) (Fintype.card κ) * Fintype.card η)
@@ -501,25 +336,14 @@ end Combinatorics.Subspace
 end Part4_HalesJewett
 
 
-/- ===== Part 5: DensityHalesJewett/Word.lean (Gabriel Dahia, Apache-2.0) ===== -/
+
 
 section Part5_Word
 
-/-
-Copyright (c) 2026 Gabriel Dahia. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Gabriel Dahia
--/
 
 
-/-
-# Finite word spaces
 
-Uniform density, fibers, and elementary averaging results used in the density Hales--Jewett
-argument. We use `Finset.dens` for uniform density, `Sum.elim` to concatenate words on disjoint
-coordinate types, and `Equiv.sumArrowEquivProdArrow` for the underlying decomposition of a word on
-a sum of coordinate types.
--/
+
 
 
 open Finset
@@ -527,8 +351,7 @@ open scoped BigOperators
 
 namespace DensityHalesJewett
 
-/-- The fiber of a word family above a fixed prefix. Words on a sum of coordinate types are
-concatenations `Sum.elim x y` of their two parts. -/
+
 def fiber {α ι κ : Type*} [Fintype (κ → α)] [DecidableEq (ι ⊕ κ → α)]
     (A : Finset (ι ⊕ κ → α)) (x : ι → α) : Finset (κ → α) :=
   univ.filter fun y ↦ Sum.elim x y ∈ A
@@ -539,7 +362,7 @@ lemma mem_fiber {α ι κ : Type*} [Fintype (κ → α)] [DecidableEq (ι ⊕ κ
     y ∈ fiber A x ↔ Sum.elim x y ∈ A := by
   simp [fiber]
 
-/-- Uniform density is the average of the uniform densities of the fibers. -/
+
 lemma average_density_fiber {α ι κ : Type*} [Fintype (ι → α)] [Fintype (κ → α)]
     [Fintype (ι ⊕ κ → α)] [DecidableEq (ι ⊕ κ → α)]
     (A : Finset (ι ⊕ κ → α)) :
@@ -552,8 +375,7 @@ lemma average_density_fiber {α ι κ : Type*} [Fintype (ι → α)] [Fintype (�
   · rintro ⟨x, y⟩ -
     simp [Set.indicator_apply, Equiv.sumArrowEquivProdArrow]
 
-/-- A function bounded above by one with average at least `a` is at least `b < a` on a set of
-density at least `(a - b) / (1 - b)`. -/
+
 lemma density_ge_threshold {X : Type*} [Fintype X] [Nonempty X]
     {f : X → ℝ} {a b : ℝ} (hf₁ : ∀ x, f x ≤ 1)
     (hba : b < a) (havg : a ≤ 𝔼 x : X, f x) :
@@ -582,23 +404,14 @@ end DensityHalesJewett
 end Part5_Word
 
 
-/- ===== Part 6: DensityHalesJewett/Subspace.lean (Gabriel Dahia, Apache-2.0) ===== -/
+
 
 section Part6_Subspace
 
-/-
-Copyright (c) 2026 Gabriel Dahia. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Gabriel Dahia
--/
 
 
-/-
-# Combinatorial subspaces
 
-Ranges, containment, relative density, alphabet restriction, and lines inside Mathlib's
-`Combinatorics.Subspace`.
--/
+
 
 
 open Finset Function
@@ -609,7 +422,7 @@ namespace Subspace
 
 variable {η α ι : Type*}
 
-/-- Evaluation by a fixed combinatorial subspace is injective. -/
+
 lemma injective (V : Combinatorics.Subspace η α ι) :
     Function.Injective V := by
   intro x y hxy
@@ -617,7 +430,7 @@ lemma injective (V : Combinatorics.Subspace η α ι) :
   obtain ⟨i, hi⟩ := V.proper e
   simpa [V.apply_inr hi] using congrFun hxy i
 
-/-- The finite range of a combinatorial subspace. -/
+
 def range [Fintype (η → α)] [DecidableEq (ι → α)]
     (V : Combinatorics.Subspace η α ι) : Finset (ι → α) :=
   univ.image V
@@ -628,11 +441,11 @@ lemma mem_range [Fintype (η → α)] [DecidableEq (ι → α)]
     w ∈ range V ↔ ∃ x, V x = w := by
   simp [range]
 
-/-- A subspace is contained in a finite word family when all its evaluations belong to it. -/
+
 def IsContained (V : Combinatorics.Subspace η α ι) (A : Finset (ι → α)) : Prop :=
   ∀ x, V x ∈ A
 
-/-- Compose a parameter subspace with an ambient subspace. -/
+
 def compose (V : Combinatorics.Subspace η α ι) (W : Combinatorics.Subspace θ α η) :
     Combinatorics.Subspace θ α ι where
   idxFun i := (V.idxFun i).elim Sum.inl W.idxFun
@@ -648,7 +461,7 @@ lemma compose_apply (V : Combinatorics.Subspace η α ι) (W : Combinatorics.Sub
   funext i
   cases hi : V.idxFun i <;> simp [compose, Combinatorics.Subspace.coe_apply, hi]
 
-/-- Repeat the first `m` parameter directions to fill a larger `M`-coordinate cube. -/
+
 def repeatInitial {m M : ℕ} (α : Type*) (hm : 1 ≤ m) (hmM : m ≤ M) :
     Combinatorics.Subspace (Fin m) α (Fin M) where
   idxFun i := Sum.inr <|
@@ -665,7 +478,7 @@ lemma repeatInitial_map {β : Type*} {m M : ℕ} {α : Type*} (hm : 1 ≤ m) (hm
   simp only [Function.comp_apply, (repeatInitial α hm hmM).apply_inr rfl,
     (repeatInitial β hm hmM).apply_inr rfl]
 
-/-- Concatenate subspaces on disjoint coordinate blocks. -/
+
 def concat (V : Combinatorics.Subspace η α ι) (W : Combinatorics.Subspace θ α κ) :
     Combinatorics.Subspace (η ⊕ θ) α (ι ⊕ κ) where
   idxFun := Sum.elim
@@ -691,7 +504,7 @@ lemma concat_apply (V : Combinatorics.Subspace η α ι) (W : Combinatorics.Subs
   | inl i => cases hi : V.idxFun i <;> simp [concat, Combinatorics.Subspace.coe_apply, hi]
   | inr i => cases hi : W.idxFun i <;> simp [concat, Combinatorics.Subspace.coe_apply, hi]
 
-/-- Regard a line as a one-dimensional subspace parameterized by `Fin 1`. -/
+
 def lineToSubspaceFinOne (l : Combinatorics.Line α ι) :
     Combinatorics.Subspace (Fin 1) α ι :=
   l.toSubspaceUnit.reindex finOneEquiv.symm (Equiv.refl _) (Equiv.refl _)
@@ -702,17 +515,12 @@ lemma lineToSubspaceFinOne_apply (l : Combinatorics.Line α ι) (x : Fin 1 → �
   funext i
   simp [lineToSubspaceFinOne, Fin.eq_zero]
 
-/-- Relative density on a subspace, defined on its parameter cube. -/
+
 def relativeDensity [Fintype (η → α)] [DecidableEq (ι → α)]
     (V : Combinatorics.Subspace η α ι) (A : Finset (ι → α)) : ℚ≥0 :=
   (univ.filter fun x ↦ V x ∈ A).dens
 
-/-- Ambient line structures whose evaluations are contained in a subspace. -/
-def Lines [Fintype (η → α)] [DecidableEq (ι → α)]
-    (V : Combinatorics.Subspace η α ι) :=
-  {l : Combinatorics.Line α ι // ∀ a, l a ∈ range V}
 
-/-- Compose a parameter-cube line with a combinatorial subspace. -/
 def composeLine (V : Combinatorics.Subspace η α ι) (l : Combinatorics.Line α η) :
     Combinatorics.Line α ι where
   idxFun i := (V.idxFun i).elim some l.idxFun
@@ -729,85 +537,7 @@ lemma composeLine_apply (V : Combinatorics.Subspace η α ι) (l : Combinatorics
   cases hi : V.idxFun i <;>
     simp [composeLine, Combinatorics.Line.coe_apply, Combinatorics.Subspace.coe_apply, hi]
 
-/-- Regard the composite of a parameter line with a subspace as a line in that subspace. -/
-def composeLineToLines [Fintype (η → α)] [DecidableEq (ι → α)]
-    (V : Combinatorics.Subspace η α ι) (l : Combinatorics.Line α η) : Lines V :=
-  ⟨composeLine V l, fun a ↦ mem_range.mpr ⟨l a, (composeLine_apply V l a).symm⟩⟩
 
-/-- The canonical parameter word representing a point of a line contained in a subspace. -/
-noncomputable def parameterWord [Fintype (η → α)] [DecidableEq (ι → α)]
-    (V : Combinatorics.Subspace η α ι) (q : Lines V) (a : α) : η → α :=
-  Classical.choose <| mem_range.mp (q.2 a)
-
-lemma parameterWord_apply [Fintype (η → α)] [DecidableEq (ι → α)]
-    {V : Combinatorics.Subspace η α ι} (q : Lines V) (a : α) :
-    V (parameterWord V q a) = q.1 a :=
-  Classical.choose_spec <| mem_range.mp (q.2 a)
-
-/-- A chosen coordinate on which a subspace realizes a given parameter direction. -/
-noncomputable def properCoordinate (V : Combinatorics.Subspace η α ι) (e : η) : ι :=
-  Classical.choose <| V.proper e
-
-lemma properCoordinate_spec (V : Combinatorics.Subspace η α ι) (e : η) :
-    V.idxFun (properCoordinate V e) = Sum.inr e :=
-  Classical.choose_spec <| V.proper e
-
-/-- Recover the parameter-cube line underlying an ambient line contained in a subspace. -/
-noncomputable def uncomposeLine [Fintype (η → α)] [DecidableEq (ι → α)] [Nontrivial α]
-    (V : Combinatorics.Subspace η α ι) (q : Lines V) : Combinatorics.Line α η where
-  idxFun e := q.1.idxFun (properCoordinate V e)
-  proper := by
-    obtain ⟨j, hj⟩ := q.1.proper
-    cases hVj : V.idxFun j with
-    | inl b =>
-      obtain ⟨a, hab⟩ := exists_ne b
-      refine absurd ?_ hab
-      rw [← q.1.apply_none a j hj, ← parameterWord_apply q a]
-      exact V.apply_inl hVj
-    | inr e =>
-      cases hq : q.1.idxFun (properCoordinate V e) with
-      | none => exact ⟨e, hq⟩
-      | some c =>
-        obtain ⟨a, hac⟩ := exists_ne c
-        exact absurd (by rw [← q.1.apply_none a j hj, ← q.1.apply_some hq,
-          ← parameterWord_apply q a, V.apply_inr (properCoordinate_spec V e),
-          V.apply_inr hVj]) hac
-
-lemma uncomposeLine_apply [Fintype (η → α)] [DecidableEq (ι → α)] [Nontrivial α]
-    {V : Combinatorics.Subspace η α ι} (q : Lines V) (a : α) :
-    V (uncomposeLine V q a) = q.1 a := by
-  funext i
-  cases hi : V.idxFun i with
-  | inl b => rw [V.apply_inl hi, ← parameterWord_apply q a, V.apply_inl hi]
-  | inr e =>
-    rw [V.apply_inr hi]
-    change q.1 a (properCoordinate V e) = q.1 a i
-    rw [← parameterWord_apply q a, V.apply_inr (properCoordinate_spec V e), V.apply_inr hi]
-
-/-- Composition with a subspace identifies parameter-cube lines with ambient lines contained in
-the subspace. -/
-noncomputable def linesEquiv [Fintype (η → α)] [DecidableEq (ι → α)]
-    [Nontrivial α] (V : Combinatorics.Subspace η α ι) :
-    Combinatorics.Line α η ≃ Lines V where
-  toFun := composeLineToLines V
-  invFun := uncomposeLine V
-  left_inv := by
-    intro l
-    apply Combinatorics.Line.coe_injective
-    funext a
-    apply injective V
-    rw [uncomposeLine_apply]
-    exact composeLine_apply V l a
-  right_inv := by
-    intro q
-    apply Subtype.ext
-    change composeLine V (uncomposeLine V q) = q.1
-    apply Combinatorics.Line.coe_injective
-    funext a
-    rw [composeLine_apply]
-    exact uncomposeLine_apply q a
-
-/-- Map a parameter-cube line to the corresponding ambient line in a subspace. -/
 def mapLine (V : Combinatorics.Subspace η α ι) (l : Combinatorics.Line α η) :
     Combinatorics.Line α ι :=
   composeLine V l
@@ -821,12 +551,12 @@ lemma mapLine_apply (V : Combinatorics.Subspace η α ι) (l : Combinatorics.Lin
     (a : α) : mapLine V l a = V (l a) :=
   composeLine_apply V l a
 
-/-- Restrict the variable letters of a subspace along an alphabet embedding. -/
+
 def restrictAlphabet {β : Type*} [Fintype (η → β)] [DecidableEq (ι → α)]
     (V : Combinatorics.Subspace η α ι) (e : β ↪ α) : Finset (ι → α) :=
   univ.image fun x ↦ V (e ∘ x)
 
-/-- Apply a map to the fixed letters of a subspace. -/
+
 def map {β : Type*} (f : α → β) (V : Combinatorics.Subspace η α ι) :
     Combinatorics.Subspace η β ι where
   idxFun i := (V.idxFun i).map f id
@@ -840,7 +570,7 @@ lemma map_apply {β : Type*} (f : α → β) (V : Combinatorics.Subspace η α �
   funext i
   cases hi : V.idxFun i <;> simp [map, Combinatorics.Subspace.coe_apply, hi]
 
-/-- Fix suffix coordinates of a subspace. -/
+
 def fixSuffix {κ : Type*} (V : Combinatorics.Subspace η α ι) (y : κ → α) :
     Combinatorics.Subspace η α (ι ⊕ κ) where
   idxFun := Sum.elim V.idxFun (Sum.inl ∘ y)
@@ -854,7 +584,7 @@ lemma fixSuffix_apply {κ : Type*} (V : Combinatorics.Subspace η α ι) (y : κ
   funext i
   cases i <;> simp [fixSuffix, Combinatorics.Subspace.coe_apply]
 
-/-- Fix suffix coordinates and transport the ambient coordinates along an equivalence. -/
+
 def fixSuffixReindex {κ ζ : Type*} (e : ι ⊕ κ ≃ ζ) (V : Combinatorics.Subspace η α ι)
     (y : κ → α) : Combinatorics.Subspace η α ζ :=
   (fixSuffix V y).reindex (Equiv.refl _) (Equiv.refl _) e
@@ -867,7 +597,7 @@ lemma fixSuffixReindex_apply {κ ζ : Type*} (e : ι ⊕ κ ≃ ζ) (V : Combina
 
 end Subspace
 
-/-- Fix the coordinates outside a designated block, keeping a subspace on the block. -/
+
 def transportSubspace {α η ι ω ν : Type*} (e : ι ≃ ω ⊕ ν) (z : ω → α)
     (V : Combinatorics.Subspace η α ν) : Combinatorics.Subspace η α ι where
   idxFun c := Sum.elim (fun a ↦ Sum.inl (z a)) V.idxFun (e c)
@@ -883,7 +613,7 @@ lemma transportSubspace_apply {α η ι ω ν : Type*} (e : ι ≃ ω ⊕ ν) (z
   simp only [Combinatorics.Subspace.coe_apply, transportSubspace, Function.comp_apply]
   cases e c <;> simp only [Sum.elim_inl, Sum.elim_inr, id_eq, Combinatorics.Subspace.coe_apply]
 
-/-- The preimage of a word family in a subspace parameter cube. -/
+
 noncomputable def parameterPreimage {η α ι : Type*} [Fintype (η → α)]
     (V : Combinatorics.Subspace η α ι) (D : Finset (ι → α)) : Finset (η → α) := by
   classical
@@ -896,29 +626,14 @@ end DensityHalesJewett
 end Part6_Subspace
 
 
-/- ===== Part 7: DensityHalesJewett/FiniteUnions.lean (Gabriel Dahia, Apache-2.0) ===== -/
+
 
 section Part7_FiniteUnions
 
-/-
-Copyright (c) 2026 Gabriel Dahia. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Gabriel Dahia
--/
 
 
-/-
-# Finite unions of disjoint sets from the multidimensional Hales--Jewett theorem
 
-For a colouring of the subsets of a large finite index set we produce pairwise disjoint nonempty
-blocks all of whose nonempty unions receive the same colour. The multidimensional Hales--Jewett
-theorem over the alphabet `Bool` gives a translated combinatorial cube of sets, iterating it
-canonizes the colour of a union in terms of its least block, and the pigeonhole principle
-extracts a monochromatic family.
 
-Every step is carried out in an explicit dimension, written in terms of Shelah's bound
-`Combinatorics.Line.shelahBound` for the Hales--Jewett numbers.
--/
 
 
 open Finset Function
@@ -929,9 +644,7 @@ namespace FiniteUnions
 
 variable {κ : Type*} [Fintype κ]
 
-/-- The multidimensional Hales--Jewett theorem over the alphabet `Bool`, read as a statement about
-sets of coordinates: a base set `S` and pairwise disjoint nonempty blocks `X` such that every
-union of `S` with a subfamily of the `X` has the same colour. -/
+
 private lemma exists_mono_blocks {ι η : Type*} [Fintype ι] [DecidableEq ι] [Fintype η]
     (h : Fintype.card ι = Line.shelahBound (2 ^ Fintype.card η) (Fintype.card κ) * Fintype.card η)
     (C : Finset ι → κ) :
@@ -961,13 +674,11 @@ private lemma exists_mono_blocks {ι η : Type*} [Fintype ι] [DecidableEq ι] [
     | inl b => cases b <;> simp
     | inr j => simp
 
-/-- A dimension in which every colouring with `c` colours has a translated combinatorial cube of
-`n` wildcard blocks. -/
+
 def translatedCubeBound (c n : ℕ) : ℕ :=
   Line.shelahBound (2 ^ (n + 1)) c * (n + 1)
 
-/-- A translated combinatorial cube of sets: a base block `E` and wildcard blocks `G` such that
-every union of `E` with a subfamily of the `G` has the same colour. -/
+
 lemma exists_translatedCube {n : ℕ}
     (C : Finset (Fin (translatedCubeBound (Fintype.card κ) n)) → κ) :
     ∃ (E : Finset (Fin (translatedCubeBound (Fintype.card κ) n)))
@@ -985,13 +696,12 @@ lemma exists_translatedCube {n : ℕ}
   convert hc (insert 0 (I.image Fin.succ)) using 2
   simp [union_assoc, image_biUnion]
 
-/-- A dimension in which the colour of a union of `t` blocks is canonized by its least block:
-the translated cube iterated `t` times. -/
+
 def minCanonicalBound (c : ℕ) : ℕ → ℕ
   | 0 => 0
   | t + 1 => translatedCubeBound c (minCanonicalBound c t)
 
-/-- A block disjoint from pairwise disjoint blocks can be prepended to them. -/
+
 private lemma pairwise_disjoint_cons {ι : Type*} {t : ℕ} {E₀ : Finset ι} {F : Fin t → Finset ι}
     (h₀ : ∀ j, Disjoint E₀ (F j)) (hF : Pairwise (Disjoint on F)) :
     Pairwise (Disjoint on (Fin.cons E₀ F : Fin (t + 1) → Finset ι)) := by
@@ -1002,7 +712,7 @@ private lemma pairwise_disjoint_cons {ι : Type*} {t : ℕ} {E₀ : Finset ι} {
   · simpa [onFun] using (h₀ _).symm
   · simpa [onFun] using hF fun h ↦ hij (congrArg Fin.succ h)
 
-/-- Unions of pairwise disjoint blocks over pairwise disjoint index sets are pairwise disjoint. -/
+
 private lemma pairwise_disjoint_biUnion {ι : Type*} [DecidableEq ι] {t n : ℕ}
     {I : Fin t → Finset (Fin n)} {G : Fin n → Finset ι} (hI : Pairwise (Disjoint on I))
     (hG : Pairwise (Disjoint on G)) : Pairwise (Disjoint on fun j ↦ (I j).biUnion G) := by
@@ -1011,8 +721,7 @@ private lemma pairwise_disjoint_biUnion {ι : Type*} [DecidableEq ι] {t n : ℕ
   intro b hb a ha
   exact hG fun h ↦ disjoint_left.1 (hI hij) ha (by rwa [h])
 
-/-- A set of indices in `Fin (t + 1)` is the image of a set of indices in `Fin t`, with or without
-`0`. -/
+
 private lemma eq_image_succ_or_insert_zero {t : ℕ} (J : Finset (Fin (t + 1))) :
     ∃ K : Finset (Fin t), J = K.image Fin.succ ∨ J = insert 0 (K.image Fin.succ) := by
   refine ⟨univ.filter fun j ↦ j.succ ∈ J, ?_⟩
@@ -1032,8 +741,7 @@ private lemma min'_insert_zero {t : ℕ} (s : Finset (Fin (t + 1))) :
     (insert 0 s).min' (insert_nonempty 0 s) = 0 :=
   le_antisymm (min'_le _ _ (mem_insert_self 0 s)) (Fin.zero_le _)
 
-/-- Iterating the translated cube canonizes the colour of a union of blocks in terms of the least
-block that it contains. -/
+
 lemma exists_minCanonical {t : ℕ} :
     ∀ C : Finset (Fin (minCanonicalBound (Fintype.card κ) t)) → κ,
       ∃ E : Fin t → Finset (Fin (minCanonicalBound (Fintype.card κ) t)),
@@ -1068,15 +776,12 @@ lemma exists_minCanonical {t : ℕ} :
       · rw [min'_insert_zero, Fin.cons_zero, biUnion_insert, image_biUnion]
         simpa [biUnion_biUnion] using hc (K.biUnion I)
 
-/-- A dimension for the finite disjoint unions theorem with `c` colours and `m` blocks: by the
-pigeonhole principle, `m * c + 1` canonized blocks contain `m + 1` whose colours agree. -/
+
 def monochromaticUnionsBound (c : ℕ) : ℕ → ℕ
   | 0 => 0
   | m + 1 => minCanonicalBound c (m * c + 1)
 
-/-- The finite disjoint unions theorem: for every colouring of the subsets of a large enough
-finite index set there are `m` pairwise disjoint nonempty blocks all of whose nonempty unions
-receive the same colour. -/
+
 lemma exists_monochromaticUnions {m : ℕ} :
     ∀ C : Finset (Fin (monochromaticUnionsBound (Fintype.card κ) m)) → κ,
       ∃ E : Fin m → Finset (Fin (monochromaticUnionsBound (Fintype.card κ) m)),
@@ -1108,32 +813,14 @@ end DensityHalesJewett
 end Part7_FiniteUnions
 
 
-/- ===== Part 8: DensityHalesJewett/Canonization.lean (Gabriel Dahia, Apache-2.0) ===== -/
+
 
 section Part8_Canonization
 
-/-
-Copyright (c) 2026 Gabriel Dahia. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Gabriel Dahia
--/
 
 
-/-
-# Canonization of the constant letters
 
-A word over the alphabet `Option α` is a word over `α` with variable positions marked by `none`;
-its support is the set of variable positions. Substituting such a word into a combinatorial
-subspace gives `Subspace.wordMap`, which turns a subspace of dimension `ℓ` into a map from words
-of length `ℓ` to words of length the ambient dimension.
 
-The main result `exists_canonical` is support canonization: after passing to a suitable
-`ℓ`-dimensional subspace, the colour of a substituted word depends only on its support. It is
-proved by induction on `ℓ`, one application of the ordinary Hales--Jewett theorem per variable,
-each of them applied to the profile of colours obtained by letting the remaining positions vary.
-The dimension it needs is `Canonization.bound`, an explicit expression in Shelah's bound
-`Combinatorics.Line.shelahBound` for the Hales--Jewett numbers.
--/
 
 
 open Finset
@@ -1141,15 +828,14 @@ open Combinatorics
 
 namespace DensityHalesJewett
 
-/-- Two words over `Option α` have the same support when their variable positions agree. -/
+
 def SameSupport {α ι : Type*} (x y : ι → Option α) : Prop := ∀ i, x i = none ↔ y i = none
 
 namespace Line
 
 variable {α ι : Type*}
 
-/-- The word obtained from a line by substituting a letter, or the variable itself, at its
-variable positions. -/
+
 def fillOption (l : Combinatorics.Line α ι) (v : Option α) : ι → Option α :=
   fun i ↦ (l.idxFun i).elim v some
 
@@ -1165,8 +851,7 @@ namespace Subspace
 
 variable {α η θ ι : Type*}
 
-/-- Substitute a word over `Option α` into a combinatorial subspace, marking variable positions
-of the parameter word by `none`. -/
+
 def wordMap (V : Combinatorics.Subspace η α ι) (x : η → Option α) : ι → Option α :=
   fun i ↦ Sum.elim some x (V.idxFun i)
 
@@ -1179,8 +864,7 @@ lemma composeLine_idxFun (V : Combinatorics.Subspace η α ι) (l : Combinatoric
     (composeLine V l).idxFun = wordMap V l.idxFun :=
   rfl
 
-/-- Prepend a new variable direction, realized by a line on a fresh block of coordinates, to the
-directions of a subspace. -/
+
 def consLine {ℓ : ℕ} {B B' : Type*} (V : Combinatorics.Subspace (Fin ℓ) α B)
     (l : Combinatorics.Line α B') : Combinatorics.Subspace (Fin (ℓ + 1)) α (B ⊕ B') where
   idxFun := Sum.elim (fun b ↦ (V.idxFun b).map id Fin.succ)
@@ -1209,8 +893,7 @@ lemma wordMap_reindex {ι' : Type*} (V : Combinatorics.Subspace η α ι) (e : �
   funext i
   cases h : V.idxFun (e.symm i) <;> simp [wordMap, Combinatorics.Subspace.reindex, h]
 
-/-- Embed the first `N` coordinates of a cube into a larger one, filling the remaining
-coordinates with a fixed letter. -/
+
 noncomputable def padInitial (α : Type*) [Nonempty α] {N n : ℕ} (h : N ≤ n) :
     Combinatorics.Subspace (Fin N) α (Fin n) where
   idxFun i := if hi : i.val < N then Sum.inr ⟨i.val, hi⟩ else Sum.inl (Classical.arbitrary α)
@@ -1222,19 +905,14 @@ namespace Canonization
 
 open Subspace
 
-/-- The number of positions used by support canonization of `ℓ` variables over `k` letters with
-`c` colours, when `p` positions precede the block and `s` variable slots follow it. Each variable
-adds the dimension of one application of the Hales--Jewett theorem, to the colouring by profiles
-over the remaining positions. -/
+
 def bound (k c : ℕ) : ℕ → ℕ → ℕ → ℕ
   | 0, _, _ => 0
   | ℓ + 1, p, s =>
     bound k c ℓ p (s + 1) +
       Combinatorics.Line.shelahBound k (c ^ (k + 1) ^ (p + bound k c ℓ p (s + 1) + s))
 
-/-- The inductive form of support canonization: for any block of positions preceding the
-variables and any block of variable slots following them, there is a block of positions with
-`ℓ` variables on which every colouring becomes a function of the support alone. -/
+
 private lemma exists_canonical_aux (α : Type*) [Fintype α] (κ : Type*) [Fintype κ] (ℓ : ℕ) :
     ∀ (P S : Type) [Fintype P] [Fintype S], ∃ (B : Type) (_ : Fintype B),
       Fintype.card B = bound (Fintype.card α) (Fintype.card κ) ℓ (Fintype.card P)
@@ -1266,13 +944,13 @@ private lemma exists_canonical_aux (α : Type*) [Fintype α] (κ : Type*) [Finty
       (Fintype.card ((P → Option α) → (B → Option α) → (S → Option α) → κ))),
       inferInstance, by rw [Fintype.card_sum, Fintype.card_fin, hprofiles, hcard, bound], ?_⟩
     intro C
-    -- A line on the new block along which the colouring of the other positions is constant.
+    
     obtain ⟨l, profile, hl⟩ := Combinatorics.Line.exists_mono_of_card_eq_shelahBound
       (Fintype.card_fin _) fun (u : _ → α) p b s ↦ C p (Sum.elim b (some ∘ u)) s
     have hprofile (a : α) (p : P → Option α) (b : B → Option α) (s : S → Option α) :
         C p (Sum.elim b (some ∘ l a)) s = profile p b s :=
       congrFun (congrFun (congrFun (hl a) p) b) s
-    -- Canonize the earlier variables, with the new one among the slots that follow them.
+    
     obtain ⟨V, hV⟩ := hB fun p b q ↦
       C p (Sum.elim b (Line.fillOption l (q (Sum.inl ())))) fun s ↦ q (Sum.inr s)
     refine ⟨consLine V l, ?_⟩
@@ -1290,9 +968,7 @@ private lemma exists_canonical_aux (α : Type*) [Fintype α] (κ : Type*) [Finty
 
 variable {α κ : Type*} [Fintype α] [Fintype κ] {ℓ : ℕ}
 
-/-- **Support canonization**: in a large enough cube every colouring of words over `Option α`
-admits an `ℓ`-dimensional subspace on which the colour of a substituted word depends only on its
-support. -/
+
 lemma exists_canonical
     (C : (Fin (bound (Fintype.card α) (Fintype.card κ) ℓ 0 0) → Option α) → κ) :
     ∃ V : Combinatorics.Subspace (Fin ℓ) α
@@ -1307,7 +983,7 @@ lemma exists_canonical
   rw [wordMap_reindex, wordMap_reindex]
   exact hV PEmpty.elim PEmpty.elim x y hxy
 
-/-- Support canonization holds in every ambient dimension beyond the one it produces. -/
+
 lemma exists_canonical_of_le [Nonempty α] {n : ℕ}
     (hn : bound (Fintype.card α) (Fintype.card κ) ℓ 0 0 ≤ n) (C : (Fin n → Option α) → κ) :
     ∃ V : Combinatorics.Subspace (Fin ℓ) α (Fin n),
@@ -1324,34 +1000,14 @@ end DensityHalesJewett
 end Part8_Canonization
 
 
-/- ===== Part 9: DensityHalesJewett/GrahamRothschild.lean (Gabriel Dahia, Apache-2.0) ===== -/
+
 
 section Part9_GrahamRothschild
 
-/-
-Copyright (c) 2026 Gabriel Dahia. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Gabriel Dahia
--/
 
 
-/-
-# The Graham--Rothschild theorem for combinatorial lines
 
-The finite-unions focusing argument, block canonization, and the line-colouring form of the
-Graham--Rothschild theorem needed by the density proof.
 
-The support canonization lemma `Canonization.exists_canonical_of_le` reduces the colour of a line of
-a large subspace to the support of its parameter word, and `FiniteUnions.exists_monochromaticUnions`
-produces pairwise disjoint blocks of parameters all of whose nonempty unions are equally coloured.
-Reading those blocks as the variable directions of a subspace proves the theorem, in the dimension
-`GrahamRothschild.bound`, an explicit expression in the bound for the Hales--Jewett numbers.
-
-Mathlib's `Combinatorics.Subspace` indexes variable directions by an arbitrary function on
-coordinates rather than by consecutive blocks of coordinates. Pairwise disjoint blocks therefore
-already describe a subspace, and the finite Ramsey theorem that would arrange them in increasing
-order is not needed.
--/
 
 
 open Finset Function
@@ -1363,7 +1019,7 @@ namespace GrahamRothschild
 
 open Subspace
 
-/-- A coordinate lies in at most one of pairwise disjoint blocks. -/
+
 private lemma choose_eq {ι : Type*} {m : ℕ} {E : Fin m → Finset ι}
     (hEE : Pairwise (Disjoint on E)) {i : ι} {j : Fin m} (hij : i ∈ E j) (h : ∃ j, i ∈ E j) :
     h.choose = j :=
@@ -1371,14 +1027,13 @@ private lemma choose_eq {ι : Type*} {m : ℕ} {E : Fin m → Finset ι}
 
 variable {α ι κ : Type*} [DecidableEq ι] {m n : ℕ}
 
-/-- The subspace whose variable directions are pairwise disjoint nonempty blocks of coordinates,
-with a fixed letter on all remaining coordinates. -/
+
 noncomputable def ofBlocks (a₀ : α) (E : Fin m → Finset ι) (hE : ∀ j, (E j).Nonempty)
     (hEE : Pairwise (Disjoint on E)) : Combinatorics.Subspace (Fin m) α ι where
   idxFun i := if h : ∃ j, i ∈ E j then Sum.inr h.choose else Sum.inl a₀
   proper e := by
     obtain ⟨i, hi⟩ := hE e
-    exact ⟨i, by rw [dif_pos ⟨e, hi⟩, choose_eq hEE hi]⟩  -- rm-sz port: dif_pos, dif_neg replace dite_eq_left, dite_eq_right
+    exact ⟨i, by rw [dif_pos ⟨e, hi⟩, choose_eq hEE hi]⟩  
 
 variable {a₀ : α} {E : Fin m → Finset ι} {hE : ∀ j, (E j).Nonempty}
   {hEE : Pairwise (Disjoint on E)}
@@ -1386,14 +1041,13 @@ variable {a₀ : α} {E : Fin m → Finset ι} {hE : ∀ j, (E j).Nonempty}
 lemma ofBlocks_idxFun_of_mem {i : ι} {j : Fin m} (hij : i ∈ E j) :
     (ofBlocks a₀ E hE hEE).idxFun i = Sum.inr j := by
   simp only [ofBlocks]
-  rw [dif_pos ⟨j, hij⟩, choose_eq hEE hij]  -- rm-sz port: dif_pos, dif_neg replace dite_eq_left, dite_eq_right
+  rw [dif_pos ⟨j, hij⟩, choose_eq hEE hij]  
 
 lemma ofBlocks_idxFun_of_notMem {i : ι} (hi : ∀ j, i ∉ E j) :
     (ofBlocks a₀ E hE hEE).idxFun i = Sum.inl a₀ :=
-  dif_neg (by simpa using hi)  -- rm-sz port: dif_pos, dif_neg replace dite_eq_left, dite_eq_right
+  dif_neg (by simpa using hi)  
 
-/-- The support of a word substituted into `ofBlocks` is the union of the blocks indexed by the
-support of that word. -/
+
 lemma sameSupport_wordMap_ofBlocks {x : Fin m → Option α} {J : Finset (Fin m)}
     (hJ : ∀ j, j ∈ J ↔ x j = none) :
     SameSupport (wordMap (ofBlocks a₀ E hE hEE) x)
@@ -1414,24 +1068,20 @@ lemma sameSupport_wordMap_ofBlocks {x : Fin m → Option α} {J : Finset (Fin m)
     rw [ofBlocks_idxFun_of_notMem h]
     simp [h]
 
-/-- Extend a colouring of the lines of a cube to a colouring of all words over `Option α`. -/
+
 private noncomputable def extend [Nonempty κ] (C : Combinatorics.Line α (Fin n) → κ)
     (w : Fin n → Option α) : κ :=
   if h : ∃ i, w i = none then C ⟨w, h⟩ else Classical.arbitrary κ
 
 private lemma extend_idxFun [Nonempty κ] (C : Combinatorics.Line α (Fin n) → κ)
     (l : Combinatorics.Line α (Fin n)) : extend C l.idxFun = C l :=
-  dif_pos l.proper  -- rm-sz port: dif_pos, dif_neg replace dite_eq_left, dite_eq_right
+  dif_pos l.proper  
 
-/-- A sufficient dimension for Graham--Rothschild for lines with `k` letters, `r` colours and
-subspace dimension `m`, as an explicit expression in Shelah's bound
-`Combinatorics.Line.shelahBound` for the Hales--Jewett numbers. -/
+
 def bound (k r m : ℕ) : ℕ :=
   Canonization.bound k r (FiniteUnions.monochromaticUnionsBound r m) 0 0
 
-/-- **Graham--Rothschild for lines**: beyond a dimension depending only on the alphabet, the
-number of colours and `m`, every colouring of the lines of a cube is constant on the lines of some
-`m`-dimensional combinatorial subspace. -/
+
 theorem exists_mapLine_eq {α κ : Type*} [Fintype α] [Nonempty α] [Fintype κ] [Nonempty κ]
     {m n : ℕ} (hn : bound (Fintype.card α) (Fintype.card κ) m ≤ n)
     (C : Combinatorics.Line α (Fin n) → κ) :
@@ -1448,8 +1098,7 @@ theorem exists_mapLine_eq {α κ : Type*} [Fintype α] [Nonempty α] [Fintype κ
   obtain ⟨j, hj⟩ := l.proper
   exact hc _ ⟨j, by simpa using hj⟩
 
-/-- The two-colour form of Graham--Rothschild used by the density argument: some `m`-dimensional
-subspace has all of its lines in a given set of lines, or none of them. -/
+
 lemma exists_mapLine_mem_or_notMem {α : Type*} [Fintype α] [Nonempty α] {m n : ℕ}
     (hn : bound (Fintype.card α) 2 m ≤ n) (L : Finset (Combinatorics.Line α (Fin n))) :
     ∃ V : Combinatorics.Subspace (Fin m) α (Fin n),
@@ -1468,26 +1117,14 @@ end DensityHalesJewett
 end Part9_GrahamRothschild
 
 
-/- ===== Part 10: DensityHalesJewett/UniformFibers.lean (Gabriel Dahia, Apache-2.0) ===== -/
+
 
 section Part10_UniformFibers
 
-/-
-Copyright (c) 2026 Gabriel Dahia. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Gabriel Dahia
--/
 
 
-/-
-# Preliminary density lemmas
 
-Multidimensional density Hales--Jewett, uniform fibers, and the restricted-alphabet subspace
-lemma. All subspaces below are Mathlib's `Combinatorics.Subspace`.
 
-Lemmas that use density Hales--Jewett over `k` letters take a bound `F` for it, `IsDHJBound k F`,
-and their dimensions are explicit in `F`.
--/
 
 
 open Finset
@@ -1496,26 +1133,23 @@ open scoped BigOperators
 
 namespace DensityHalesJewett
 
-/-- `n` is a dimension in which density Hales--Jewett holds for `k` letters and density `δ`: every
-set of at least `δ * k ^ n` words of length `n` over `k` letters contains a combinatorial line. -/
+
 def IsDHJDimension (k : ℕ) (δ : ℝ) (n : ℕ) : Prop :=
   ∀ A : Finset (Fin n → Fin k), δ * (k : ℝ) ^ n ≤ #A →
     ∃ l : Combinatorics.Line (Fin k) (Fin n), ∀ a, l a ∈ A
 
-/-- A dimension in which density Hales--Jewett holds for a density also works for every larger
-density. -/
+
 lemma IsDHJDimension.mono {k n : ℕ} {δ ρ : ℝ} (h : IsDHJDimension k δ n) (hδρ : δ ≤ ρ) :
     IsDHJDimension k ρ n :=
   fun A hA ↦ h A ((mul_le_mul_of_nonneg_right hδρ (by positivity)).trans hA)
 
-/-- `F` is a bound for density Hales--Jewett over `k` letters: for every density `δ > 0`, it holds
-in every dimension `n ≥ F δ`. -/
+
 def IsDHJBound (k : ℕ) (F : ℝ → ℕ) : Prop :=
   ∀ δ : ℝ, 0 < δ → ∀ n, F δ ≤ n → IsDHJDimension k δ n
 
 namespace Subspace
 
-/-- The one-dimensional case of multidimensional density Hales--Jewett. -/
+
 lemma exists_one_of_density {k n : ℕ} {δ : ℝ} (h : IsDHJDimension k δ n)
     {A : Finset (Fin n → Fin k)} (hA : δ * (k : ℝ) ^ n ≤ #A) :
     ∃ V : Combinatorics.Subspace (Fin 1) (Fin k) (Fin n), IsContained V A := by
@@ -1524,8 +1158,7 @@ lemma exists_one_of_density {k n : ℕ} {δ : ℝ} (h : IsDHJDimension k δ n)
   intro x
   simpa using hl (x 0)
 
-/-- A line is equivalently an `Option`-valued index word with at least one variable
-coordinate. -/
+
 private noncomputable def lineIndexEquiv (α ι : Type*) :
     Combinatorics.Line α ι ≃
       {f : ι → Option α // ¬ ∀ i, f i ≠ none} where
@@ -1534,7 +1167,7 @@ private noncomputable def lineIndexEquiv (α ι : Type*) :
   left_inv l := by cases l; rfl
   right_inv _ := Subtype.ext rfl
 
-/-- An index word with no variable coordinate is equivalently an ordinary alphabet word. -/
+
 private noncomputable def fixedIndexWordEquiv (α ι : Type*) [Nonempty α] :
     {f : ι → Option α // ∀ i, f i ≠ none} ≃ (ι → α) where
   toFun f i := (f.1 i).getD (Classical.arbitrary α)
@@ -1547,7 +1180,7 @@ private noncomputable def fixedIndexWordEquiv (α ι : Type*) [Nonempty α] :
     | some b => simp [hi]
   right_inv x := by simp
 
-/-- The exact number of combinatorial line structures in a nonempty finite-alphabet word cube. -/
+
 lemma card_line {k : ℕ} (m : ℕ) (hk : 0 < k)
     [Fintype (Combinatorics.Line (Fin k) (Fin m))] :
     Fintype.card (Combinatorics.Line (Fin k) (Fin m)) = (k + 1) ^ m - k ^ m := by
@@ -1558,7 +1191,7 @@ lemma card_line {k : ℕ} (m : ℕ) (hk : 0 < k)
     Fintype.card_congr (fixedIndexWordEquiv (Fin k) (Fin m)),
     Fintype.card_pi_const, Fintype.card_fin]
 
-/-- The finite enumeration of line structures induced by their index words. -/
+
 noncomputable def lineFintype (k m : ℕ) : Fintype (Combinatorics.Line (Fin k) (Fin m)) :=
   Fintype.ofInjective (fun l ↦ l.idxFun) fun l₁ l₂ h ↦ by
     cases l₁
@@ -1566,28 +1199,27 @@ noncomputable def lineFintype (k m : ℕ) : Fintype (Combinatorics.Line (Fin k) 
     cases h
     rfl
 
-/-- A subspace over the empty alphabet, obtained by repeating parameter coordinates. -/
+
 def emptyAlphabetSubspace {m n : ℕ} (hm : 1 ≤ m) (hmn : m ≤ n) :
     Combinatorics.Subspace (Fin m) (Fin 0) (Fin n) where
   idxFun i := Sum.inr ⟨i.val % m, Nat.mod_lt _ (Nat.zero_lt_of_lt hm)⟩
   proper e := ⟨Fin.castLE hmn e, by simp [Nat.mod_eq_of_lt e.isLt]⟩
 
-/-- Convert the cardinal density hypothesis to the normalized finite-set density inequality. -/
+
 lemma density_le_of_card_le {k n : ℕ} (hk : 0 < k) {δ : ℝ}
     {A : Finset (Fin n → Fin k)} (hA : δ * (k : ℝ) ^ n ≤ #A) :
     δ ≤ (A.dens : ℝ) := by
   rw [nnratCast_dens, le_div_iff₀ (by simp [hk])]
   simpa using hA
 
-/-- Convert a normalized density lower bound back to the cardinal form used by the
-density Hales--Jewett assertion. -/
+
 lemma card_le_of_density_le {k n : ℕ} (hk : 0 < k) {δ : ℝ}
     {A : Finset (Fin n → Fin k)} (hA : δ ≤ (A.dens : ℝ)) :
     δ * (k : ℝ) ^ n ≤ #A := by
   rw [nnratCast_dens, le_div_iff₀ (by simp [hk])] at hA
   simpa using hA
 
-/-- One fiber of a map to a finite nonempty type has at least the average relative density. -/
+
 lemma exists_fiber_density {X Y : Type*} [Fintype X] [Fintype Y] [Nonempty Y] [DecidableEq Y]
     (s : Finset X) (f : X → Y) :
     ∃ y, (s.filter fun x ↦ f x = y).dens ≥ (s.dens : ℝ) / Fintype.card Y := by
@@ -1597,7 +1229,7 @@ lemma exists_fiber_density {X Y : Type*} [Fintype X] [Fintype Y] [Nonempty Y] [D
   rw [ge_iff_le, nnratCast_dens, nnratCast_dens, div_right_comm]
   gcongr
 
-/-- At least half the ambient density lies on prefixes with fiber density at least half as large. -/
+
 lemma half_density_prefixes {k p q : ℕ} (hk : 0 < k) {δ : ℝ} (hδ : 0 < δ)
     {A : Finset (Fin p ⊕ Fin q → Fin k)} (hA : δ ≤ (A.dens : ℝ)) :
     δ / 2 ≤
@@ -1609,19 +1241,7 @@ lemma half_density_prefixes {k p q : ℕ} (hk : 0 < k) {δ : ℝ} (hδ : 0 < δ)
   rw [le_div_iff₀ (by linarith)]
   nlinarith
 
-/-- A dense suffix fiber contains a line whose points remain in the ambient family. -/
-lemma exists_line_of_fiber_density {k p q : ℕ} (hk : 0 < k) {δ : ℝ}
-    (hq : IsDHJDimension k δ q)
-    {A : Finset (Fin p ⊕ Fin q → Fin k)} {x : Fin p → Fin k}
-    (hx : δ ≤ ((fiber A x).dens : ℝ)) :
-    ∃ l : Combinatorics.Line (Fin k) (Fin q), ∀ a, Sum.elim x (l a) ∈ A := by
-  obtain ⟨l, hl⟩ := hq (fiber A x) (card_le_of_density_le hk hx)
-  exact ⟨l, fun a ↦ mem_fiber.mp (hl a)⟩
 
-/-- Density Hales--Jewett in many slices, followed by pigeonhole on lines: if a set `B` of indices
-of density at least `ρ > 0` has slices of density at least `δ`, in a dimension `q` where density
-Hales--Jewett holds at density `δ`, then one line lies in the slices over a set of indices of
-density at least `ρ` divided by the number of lines. -/
 lemma exists_line_forall_mem_slices {P : Type*} [Fintype P] {k q : ℕ} (hk : 0 < k) {δ ρ : ℝ}
     (hq : IsDHJDimension k δ q) (S : P → Finset (Fin q → Fin k)) {B : Finset P} (hρ : 0 < ρ)
     (hB : ρ ≤ (B.dens : ℝ)) (hS : ∀ y ∈ B, δ ≤ ((S y).dens : ℝ)) :
@@ -1643,7 +1263,7 @@ lemma exists_line_forall_mem_slices {P : Type*} [Fintype P] {k q : ℕ} (hk : 0 
     obtain ⟨hyB, rfl⟩ := mem_filter.1 hy
     simpa using hlineAt y hyB
 
-/-- One suffix line is complete above a positive-density family of prefixes. -/
+
 lemma exists_common_dense_line {k p q : ℕ} (hk : 0 < k)
     {δ : ℝ} (hδ : 0 < δ) (hq : IsDHJDimension k (δ / 2) q)
     {A : Finset (Fin p ⊕ Fin q → Fin k)} (hA : δ ≤ (A.dens : ℝ)) :
@@ -1654,7 +1274,7 @@ lemma exists_common_dense_line {k p q : ℕ} (hk : 0 < k)
     (half_density_prefixes hk hδ hA) fun x hx ↦ (mem_filter.1 hx).2
   exact ⟨l, by simpa [div_div] using hl⟩
 
-/-- Split the coordinates of a word family into a prefix and a suffix along a cut equivalence. -/
+
 def splitWords {alphabet p q n : ℕ} (e : Fin p ⊕ Fin q ≃ Fin n)
     (A : Finset (Fin n → Fin alphabet)) : Finset (Fin p ⊕ Fin q → Fin alphabet) :=
   A.map (e.arrowCongr (Equiv.refl (Fin alphabet))).symm.toEmbedding
@@ -1671,13 +1291,11 @@ lemma dens_splitWords {alphabet p q n : ℕ} (e : Fin p ⊕ Fin q ≃ Fin n)
     (A : Finset (Fin n → Fin alphabet)) : (splitWords e A).dens = A.dens := by
   rw [splitWords, dens_map_equiv]
 
-/-- The canonical cut equivalence associated with a decomposition of the ambient dimension. -/
+
 def cutEquiv {p q n : ℕ} (h : p + q = n) : Fin p ⊕ Fin q ≃ Fin n :=
   finSumFinEquiv.trans (finCongr h)
 
-/-- A dimension for multidimensional density Hales--Jewett over `k` letters, by induction on the
-dimension `m` of the subspace sought, given a bound `F` for density Hales--Jewett over `k`
-letters. -/
+
 noncomputable def densityBound (k : ℕ) (F : ℝ → ℕ) : ℕ → ℝ → ℕ
   | 0, _ => 0
   | 1, δ => F δ
@@ -1694,8 +1312,7 @@ lemma densityBound_succ (k : ℕ) (F : ℝ → ℕ) {m : ℕ} (hm : 1 ≤ m) (δ
   obtain ⟨m, rfl⟩ : ∃ m', m = m' + 1 := ⟨m - 1, by omega⟩
   rfl
 
-/-- An `m`-dimensional subspace of the prefix coordinates and a line of the suffix coordinates
-whose concatenations all lie in a family give an `(m + 1)`-dimensional subspace in it. -/
+
 private lemma exists_isContained_of_concat_mem {k m p q n : ℕ} {e : Fin p ⊕ Fin q ≃ Fin n}
     {A : Finset (Fin n → Fin k)} {V : Combinatorics.Subspace (Fin m) (Fin k) (Fin p)}
     {l : Combinatorics.Line (Fin k) (Fin q)} (h : ∀ x a, Sum.elim (V x) (l a) ∈ splitWords e A) :
@@ -1711,8 +1328,7 @@ private lemma exists_isContained_of_concat_mem {k m p q n : ℕ} {e : Fin p ⊕ 
   funext i
   simp [Combinatorics.Subspace.reindex_apply, hz]
 
-/-- Multidimensional density Hales--Jewett: in every dimension `n ≥ densityBound k F m δ`, a family
-of density `δ` over `k` letters contains an `m`-dimensional subspace. -/
+
 lemma exists_of_density {k : ℕ} (hk : 0 < k) {F : ℝ → ℕ} (hF : IsDHJBound k F)
     {m : ℕ} (hm : 1 ≤ m) {δ : ℝ} (hδ : 0 < δ) {n : ℕ} (hn : densityBound k F m δ ≤ n)
     {A : Finset (Fin n → Fin k)} (hA : δ * (k : ℝ) ^ n ≤ #A) :
@@ -1731,7 +1347,7 @@ lemma exists_of_density {k : ℕ} (hk : 0 < k) {F : ℝ → ℕ} (hF : IsDHJBoun
       (card_le_of_density_le hk hl)
     exact exists_isContained_of_concat_mem fun x ↦ (mem_filter.1 (hV x)).2
 
-/-- The subspace of a coordinate block whose parameter directions are all of its coordinates. -/
+
 def blockSubspace (α : Type*) (m : ℕ) : Combinatorics.Subspace (Fin m) α (Fin m) where
   idxFun i := Sum.inr i
   proper e := ⟨e, rfl⟩
@@ -1741,7 +1357,7 @@ lemma blockSubspace_apply {α : Type*} {m : ℕ} (x : Fin m → α) : blockSubsp
   funext i
   exact (blockSubspace α m).apply_inr rfl
 
-/-- Prepend a fixed block of letters to the coordinates of a subspace. -/
+
 def prependFixed {α η : Type*} {m p : ℕ} (u : Fin m → α)
     (V : Combinatorics.Subspace η α (Fin p)) : Combinatorics.Subspace η α (Fin (m + p)) :=
   transportSubspace finSumFinEquiv.symm u V
@@ -1752,19 +1368,18 @@ lemma prependFixed_apply {α η : Type*} {m p : ℕ} (u : Fin m → α)
     prependFixed u V x = Sum.elim u (V x) ∘ finSumFinEquiv.symm :=
   transportSubspace_apply finSumFinEquiv.symm u V x
 
-/-- Regroup a cut of the coordinates following a fixed block. -/
+
 def prependCoords {m p q r : ℕ} (e : Fin p ⊕ Fin q ≃ Fin r) :
     Fin (m + p) ⊕ Fin q ≃ Fin m ⊕ Fin r :=
   ((finSumFinEquiv.symm.sumCongr (Equiv.refl (Fin q))).trans
       (Equiv.sumAssoc (Fin m) (Fin p) (Fin q))).trans ((Equiv.refl (Fin m)).sumCongr e)
 
-/-- Prepend a fixed coordinate block to a cut of the remaining coordinates. -/
+
 def prependCut {m p q r n : ℕ} (h : m + r = n) (e : Fin p ⊕ Fin q ≃ Fin r) :
     Fin (m + p) ⊕ Fin q ≃ Fin n :=
   (prependCoords e).trans (cutEquiv h)
 
-/-- Regrouping the coordinates identifies a prepended word with the concatenation of the fixed
-block and the cut word. -/
+
 lemma concat_prependFixed {alphabet η m p q r : ℕ} (e : Fin p ⊕ Fin q ≃ Fin r)
     (u : Fin m → Fin alphabet) (V : Combinatorics.Subspace (Fin η) (Fin alphabet) (Fin p))
     (x : Fin η → Fin alphabet) (y : Fin q → Fin alphabet) :
@@ -1776,7 +1391,7 @@ lemma concat_prependFixed {alphabet η m p q r : ℕ} (e : Fin p ⊕ Fin q ≃ F
   | inr b =>
       cases hb : e.symm b <;> simp [prependCoords, hb]
 
-/-- The same identification stated for the cut of the ambient coordinates. -/
+
 lemma concat_prependFixed_cut {alphabet η m p q r n : ℕ} (h : m + r = n)
     (e : Fin p ⊕ Fin q ≃ Fin r) (u : Fin m → Fin alphabet)
     (V : Combinatorics.Subspace (Fin η) (Fin alphabet) (Fin p))
@@ -1787,8 +1402,7 @@ lemma concat_prependFixed_cut {alphabet η m p q r n : ℕ} (h : m + r = n)
   rw [← concat_prependFixed e u V x y]
   rfl
 
-/-- The suffix fibers of a prepended cut are the suffix fibers of the family already restricted
-to the fixed prefix block. -/
+
 lemma fiber_splitWords_prependCut {alphabet η m p q r n : ℕ} (h : m + r = n)
     (e : Fin p ⊕ Fin q ≃ Fin r) (A : Finset (Fin n → Fin alphabet)) (u : Fin m → Fin alphabet)
     (V : Combinatorics.Subspace (Fin η) (Fin alphabet) (Fin p)) (x : Fin η → Fin alphabet) :
@@ -1798,8 +1412,7 @@ lemma fiber_splitWords_prependCut {alphabet η m p q r n : ℕ} (h : m + r = n)
   simp only [mem_fiber, mem_splitWords]
   rw [concat_prependFixed_cut]
 
-/-- A prefix fiber sparser than the ambient density by `ε` forces another prefix fiber denser
-than the ambient density by a fixed amount. -/
+
 lemma exists_denser_fiber {alphabet m q : ℕ} (halphabet : 0 < alphabet) {ε : ℝ} (hε : 0 < ε)
     {A : Finset (Fin m ⊕ Fin q → Fin alphabet)} {u₀ : Fin m → Fin alphabet}
     (hu₀ : ((fiber A u₀).dens : ℝ) < (A.dens : ℝ) - ε) :
@@ -1816,16 +1429,14 @@ lemma exists_denser_fiber {alphabet m q : ℕ} (halphabet : 0 < alphabet) {ε : 
   linarith [(single_le_sum (fun u _ ↦ sub_nonneg.2 (h u).le) (mem_univ u₀)).trans_eq hsum,
     div_pos hε hpow]
 
-/-- Every word family in dimension `n` has a cut into a prefix and a nonempty suffix, and a subspace
-of the prefix above which all fibers are almost as dense as the whole family. -/
+
 def VariableCutFibersSufficient (alphabet dimension : ℕ) (ε : ℝ) (n : ℕ) : Prop :=
   ∀ A : Finset (Fin n → Fin alphabet),
     ∃ p q : ℕ, ∃ e : Fin p ⊕ Fin q ≃ Fin n, 0 < q ∧
       ∃ V : Combinatorics.Subspace (Fin dimension) (Fin alphabet) (Fin p),
         ∀ x, (A.dens : ℝ) - ε ≤ ((fiber (splitWords e A) (V x)).dens : ℝ)
 
-/-- Cutting off a first block of coordinates either leaves every suffix fiber almost as dense as the
-family, or gives a suffix fiber denser than the family by `ε / alphabet ^ dimension`. -/
+
 private lemma forall_or_exists_denser_fiber {alphabet dimension r n : ℕ} (halphabet : 0 < alphabet)
     {ε : ℝ} (hε : 0 < ε) (hd : dimension + r = n) (A : Finset (Fin n → Fin alphabet)) :
     (∀ u, (A.dens : ℝ) - ε ≤ ((fiber (splitWords (cutEquiv hd) A) u).dens : ℝ)) ∨
@@ -1836,10 +1447,7 @@ private lemma forall_or_exists_denser_fiber {alphabet dimension r n : ℕ} (halp
   simpa using exists_denser_fiber halphabet hε (A := splitWords (cutEquiv hd) A) (u₀ := u₀)
     (by rw [dens_splitWords]; exact not_le.1 hu₀)
 
-/-- The variable-cut lemma by density increments: as long as at most `t` increments of
-`ε / alphabet ^ dimension` fit below density one, `t + 1` blocks of `dimension` coordinates
-suffice. Each block either leaves all suffix fibers almost as dense as the family, or passes to a
-denser suffix fiber. -/
+
 private lemma exists_variableCut_of_one_le_add_mul {alphabet dimension : ℕ}
     (halphabet : 0 < alphabet) {ε : ℝ} (hε : 0 < ε) (t : ℕ) {n : ℕ}
     (hn : dimension * (t + 1) < n) (A : Finset (Fin n → Fin alphabet))
@@ -1866,13 +1474,11 @@ private lemma exists_variableCut_of_one_le_add_mul {alphabet dimension : ℕ}
     rw [fiber_splitWords_prependCut]
     linarith [hV x]
 
-/-- An ambient dimension sufficient for the variable-cut uniform-fibers lemma: one coordinate block
-for each possible density increment, and one more coordinate. -/
+
 noncomputable def variableCutFibersBound (alphabet dimension : ℕ) (ε : ℝ) : ℕ :=
   dimension * (⌊(alphabet : ℝ) ^ dimension / ε⌋₊ + 1 + 1) + 1
 
-/-- `VariableCutFibersSufficient alphabet dimension ε n` holds for every
-`n ≥ variableCutFibersBound alphabet dimension ε`. -/
+
 lemma variableCutFibersSufficient_of_le {alphabet dimension : ℕ}
     (hdimension : 1 ≤ dimension) {ε : ℝ} (hε : 0 < ε) {n : ℕ}
     (hn : variableCutFibersBound alphabet dimension ε ≤ n) :
@@ -1888,8 +1494,7 @@ lemma variableCutFibersSufficient_of_le {alphabet dimension : ℕ}
   rw [mul_div_assoc', ← div_div_eq_mul_div, one_le_div (by positivity)]
   exact_mod_cast (Nat.lt_floor_add_one _).le
 
-/-- The variable-cut dimension is monotone in the dimension of the subspace and antitone in the
-tolerance. -/
+
 lemma variableCutFibersBound_mono {a d d' : ℕ} {ε ε' : ℝ} (ha : 1 ≤ a) (hd : d ≤ d')
     (hε' : 0 < ε') (hε : ε' ≤ ε) :
     variableCutFibersBound a d ε ≤ variableCutFibersBound a d' ε' := by
@@ -1897,8 +1502,7 @@ lemma variableCutFibersBound_mono {a d d' : ℕ} {ε ε' : ℝ} (ha : 1 ≤ a) (
   gcongr
   exact_mod_cast ha
 
-/-- Double counting: for a relation between two finite types, the average density of the sets
-of related elements is the same from either side. -/
+
 lemma expect_dens_filter_comm {X Y : Type*} [Fintype X] [Fintype Y] (P : X → Y → Prop)
     [∀ x y, Decidable (P x y)] :
     𝔼 x, ((univ.filter (P x)).dens : ℝ) = 𝔼 y, ((univ.filter fun x ↦ P x y).dens : ℝ) := by
@@ -1906,8 +1510,7 @@ lemma expect_dens_filter_comm {X Y : Type*} [Fintype X] [Fintype Y] (P : X → Y
   rw [expect_comm]
   simp [Set.indicator_apply]
 
-/-- Averaging restricted-parameter slice densities over suffixes equals averaging their ambient
-fiber densities over restricted parameter words. -/
+
 lemma average_restrictedParameterSlice {k M : ℕ}
     {ι κ : Type*} [Fintype (κ → Fin (k + 1))]
     [DecidableEq (ι ⊕ κ → Fin (k + 1))]
@@ -1920,8 +1523,7 @@ lemma average_restrictedParameterSlice {k M : ℕ}
         ((fiber A (W (Fin.castSucc ∘ x))).dens : ℝ)) :=
   (expect_dens_filter_comm fun x y ↦ Sum.elim (W (Fin.castSucc ∘ x)) y ∈ A).symm
 
-/-- Averaging a pointwise-dense family of suffix fibers produces one suffix above which the
-restricted parameter family is dense. -/
+
 lemma exists_dense_suffix_of_restricted_fibers {k M : ℕ} (hk : 0 < k) {δ : ℝ}
     {ι κ : Type*} [Fintype (κ → Fin (k + 1))]
     [DecidableEq (ι ⊕ κ → Fin (k + 1))]
@@ -1938,8 +1540,7 @@ lemma exists_dense_suffix_of_restricted_fibers {k M : ℕ} (hk : 0 < k) {δ : �
     ((le_expect univ_nonempty fun x _ ↦ hW x).trans_eq (average_restrictedParameterSlice A W).symm)
   exact ⟨y, hy⟩
 
-/-- Extend a restricted parameter subspace to the full alphabet, attach a fixed suffix, and
-transport the resulting subspace along an equivalence of ambient coordinates. -/
+
 lemma extend_restricted_subspace {k m M : ℕ} {ι κ ζ : Type*}
     [DecidableEq (ζ → Fin (k + 1))] {e : ι ⊕ κ ≃ ζ}
     {A : Finset (ζ → Fin (k + 1))}
@@ -1953,14 +1554,11 @@ lemma extend_restricted_subspace {k m M : ℕ} {ι κ ζ : Type*}
   obtain ⟨x, -, rfl⟩ := mem_image.1 hw
   simpa using hS x
 
-/-- A dimension in which every family of density `δ` over `k + 1` letters contains the `Fin k`
-restriction of an `m`-dimensional subspace, given a bound `F` for density Hales--Jewett over `k`
-letters. -/
+
 noncomputable def restrictAlphabetBound (k : ℕ) (F : ℝ → ℕ) (m : ℕ) (δ : ℝ) : ℕ :=
   variableCutFibersBound (k + 1) (max 1 (densityBound k F m (δ / 2))) (δ / 2)
 
-/-- In every dimension `n ≥ restrictAlphabetBound k F m δ`, a family of density `δ` over `k + 1`
-letters contains the `Fin k` restriction of an `m`-dimensional subspace. -/
+
 lemma exists_restrictAlphabet_subset {k : ℕ} (hk : 0 < k) {F : ℝ → ℕ} (hF : IsDHJBound k F)
     {m : ℕ} (hm : 1 ≤ m) {δ : ℝ} (hδ : 0 < δ)
     {n : ℕ} (hn : restrictAlphabetBound k F m δ ≤ n)
@@ -1985,23 +1583,14 @@ end DensityHalesJewett
 end Part10_UniformFibers
 
 
-/- ===== Part 11: DensityHalesJewett/Insensitive.lean (Gabriel Dahia, Apache-2.0) ===== -/
+
 
 section Part11_Insensitive
 
-/-
-Copyright (c) 2026 Gabriel Dahia. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Gabriel Dahia
--/
 
 
-/-
-# Insensitive word families and tilings
 
-Boolean closure of insensitive families and the subspace-tiling results used in the density
-increment argument.
--/
+
 
 
 open Finset
@@ -2010,15 +1599,15 @@ open scoped BigOperators
 
 namespace DensityHalesJewett
 
-/-- Two words are equivalent after freely interchanging the letters `i` and `j`. -/
+
 def InsensitiveEquiv {α ι : Type*} (i j : α) (x y : ι → α) : Prop :=
   ∀ a, a ≠ i → a ≠ j → ∀ c, (x c = a ↔ y c = a)
 
-/-- Membership in an `(i,j)`-insensitive family is constant on insensitive-equivalence classes. -/
+
 def IsInsensitive {α ι : Type*} (i j : α) (D : Finset (ι → α)) : Prop :=
   ∀ ⦃x y⦄, InsensitiveEquiv i j x y → (x ∈ D ↔ y ∈ D)
 
-/-- Transport a word family along an equivalence of coordinate types. -/
+
 def transportWords {α ι ι' : Type*}
     (e : ι ≃ ι') (D : Finset (ι → α)) : Finset (ι' → α) :=
   D.map ((e.arrowCongr (Equiv.refl α)).toEmbedding)
@@ -2035,8 +1624,7 @@ lemma dens_transportWords {α ι ι' : Type*} [Fintype (ι → α)] [Fintype (ι
     (e : ι ≃ ι') (D : Finset (ι → α)) : (transportWords e D).dens = D.dens := by
   rw [transportWords, dens_map_equiv]
 
-/-- Intersecting a family with a subspace range factors its ambient density into relative density
-and range density. -/
+
 lemma Subspace.dens_inter_range {η α ι : Type*} [Fintype (η → α)] [Fintype (ι → α)]
     [DecidableEq (ι → α)] (W : Combinatorics.Subspace η α ι) (A : Finset (ι → α)) :
     ((A ∩ range W).dens : ℝ) = (relativeDensity W A : ℝ) * ((range W).dens : ℝ) := by
@@ -2052,7 +1640,7 @@ lemma Subspace.dens_inter_range {η α ι : Type*} [Fintype (η → α)] [Fintyp
 
 namespace IsInsensitive
 
-/-- Reindexing coordinates preserves insensitivity. -/
+
 lemma reindex {α ι ι' : Type*}
     {i j : α} {D : Finset (ι → α)} (e : ι ≃ ι') (hD : IsInsensitive i j D) :
     IsInsensitive i j (DensityHalesJewett.transportWords e D) := by
@@ -2062,7 +1650,7 @@ lemma reindex {α ι ι' : Type*}
   intro a hai haj c
   exact hxy a hai haj (e c)
 
-/-- Fixing a prefix of coordinates preserves insensitivity of the remaining section. -/
+
 lemma fiberSection {α ι κ : Type*} [Fintype (κ → α)] [DecidableEq (ι ⊕ κ → α)]
     {i j : α} {D : Finset (ι ⊕ κ → α)} (hD : IsInsensitive i j D) (v : ι → α) :
     IsInsensitive i j (DensityHalesJewett.fiber D v) := by
@@ -2074,14 +1662,14 @@ lemma fiberSection {α ι κ : Type*} [Fintype (κ → α)] [DecidableEq (ι ⊕
   | inl c => simp only [Sum.elim_inl]
   | inr c => exact hxy a hai haj c
 
-/-- Complements preserve insensitivity. -/
+
 lemma compl {α ι : Type*} [Fintype (ι → α)] [DecidableEq (ι → α)]
     {i j : α} {D : Finset (ι → α)} (hD : IsInsensitive i j D) :
     IsInsensitive i j Dᶜ := by
   intro x y hxy
   simp only [mem_compl, hD hxy]
 
-/-- The part of `D` left uncovered by a set of subspaces. -/
+
 noncomputable def uncovered {η α ι : Type*} [Fintype (η → α)]
     [DecidableEq (ι → α)] (D : Finset (ι → α))
     (𝒱 : Set (Combinatorics.Subspace η α ι)) : Finset (ι → α) := by
@@ -2101,15 +1689,14 @@ lemma uncovered_empty {η α ι : Type*} [Fintype (η → α)] [DecidableEq (ι 
   ext w
   simp
 
-/-- Placing two sets of subspaces one after the other leaves the same part uncovered as placing
-both at once. -/
+
 lemma uncovered_union {η α ι : Type*} [Fintype (η → α)] [DecidableEq (ι → α)]
     (D : Finset (ι → α)) (𝒱 𝒲 : Set (Combinatorics.Subspace η α ι)) :
     uncovered D (𝒱 ∪ 𝒲) = uncovered (uncovered D 𝒱) 𝒲 := by
   ext w
   simp [or_imp, forall_and, and_assoc]
 
-/-- The intersection of a finite indexed family of finite sets. -/
+
 noncomputable def intersection {r : ℕ} {X : Type*} [Fintype X]
     (D : Fin r → Finset X) : Finset X := by
   classical
@@ -2121,15 +1708,14 @@ lemma mem_intersection {r : ℕ} {X : Type*} [Fintype X]
     x ∈ intersection D ↔ ∀ i, x ∈ D i := by
   simp [intersection, ← singleton_subset_iff, Finset.le_inf_iff]
 
-/-- Splitting off the last family of an intersection. -/
+
 lemma intersection_eq_inter_last {r : ℕ} {X : Type*} [Fintype X] [DecidableEq X]
     (D : Fin (r + 1) → Finset X) :
     intersection D = intersection (fun i ↦ D i.castSucc) ∩ D (Fin.last r) := by
   ext x
   simp [Fin.forall_fin_succ']
 
-/-- `𝒱` is a tiling of part of `D`: a finite family of pairwise disjoint subspaces, all contained
-in `D`. -/
+
 structure IsTiling {η α ι : Type*} [Fintype (η → α)] [DecidableEq (ι → α)]
     (𝒱 : Set (Combinatorics.Subspace η α ι)) (D : Finset (ι → α)) : Prop where
   finite : 𝒱.Finite
@@ -2144,8 +1730,7 @@ variable {η α ι : Type*} [Fintype (η → α)] [DecidableEq (ι → α)] {D :
 lemma empty : IsTiling (∅ : Set (Combinatorics.Subspace η α ι)) D :=
   ⟨Set.finite_empty, by simp, Set.pairwiseDisjoint_empty⟩
 
-/-- A tiling of part of `D`, together with a tiling of part of what it leaves uncovered, is a
-tiling of part of `D`. -/
+
 lemma union (h𝒱 : IsTiling 𝒱 D) (h𝒲 : IsTiling 𝒲 (uncovered D 𝒱)) :
     IsTiling (𝒱 ∪ 𝒲) D where
   finite := h𝒱.finite.union h𝒲.finite
@@ -2161,7 +1746,7 @@ lemma union (h𝒱 : IsTiling 𝒱 D) (h𝒲 : IsTiling 𝒲 (uncovered D 𝒱))
     obtain ⟨x, rfl⟩ := Subspace.mem_range.1 hwW
     exact (mem_uncovered.1 (h𝒲.isContained W hW x)).2 V hV hwV
 
-/-- The part of `D` covered by a tiling is the union of its subspaces. -/
+
 lemma sdiff_uncovered_eq_biUnion (h : IsTiling 𝒱 D) :
     D \ uncovered D 𝒱 = h.finite.toFinset.biUnion Subspace.range := by
   ext x
@@ -2173,7 +1758,7 @@ lemma sdiff_uncovered_eq_biUnion (h : IsTiling 𝒱 D) :
   · rintro ⟨V, hV, y, rfl⟩
     exact ⟨h.isContained V hV y, fun _ ↦ ⟨V, hV, y, rfl⟩⟩
 
-/-- The subspaces of a tiling split every family along the part of `D` they cover. -/
+
 lemma sum_dens_inter_range [Fintype (ι → α)] (h : IsTiling 𝒱 D) (B : Finset (ι → α)) :
     ∑ W ∈ h.finite.toFinset, ((B ∩ Subspace.range W).dens : ℝ) =
       ((B ∩ (D \ uncovered D 𝒱)).dens : ℝ) := by
@@ -2182,8 +1767,7 @@ lemma sum_dens_inter_range [Fintype (ι → α)] (h : IsTiling 𝒱 D) (B : Fins
   exact (disjoint_coe.1 (h.pairwiseDisjoint (by simpa using hV) (by simpa using hW) hVW)).mono
     inter_subset_right inter_subset_right
 
-/-- If `A` has density at least `ε` relative to the nonempty part of `D` covered by a tiling, then
-it has relative density at least `ε` in one of its subspaces. -/
+
 lemma exists_le_relativeDensity [Fintype (ι → α)] [Nonempty α] (h : IsTiling 𝒱 D)
     {A : Finset (ι → α)} {ε : ℝ}
     (hne : (D \ uncovered D 𝒱).Nonempty)
@@ -2200,21 +1784,13 @@ lemma exists_le_relativeDensity [Fintype (ι → α)] [Nonempty α] (h : IsTilin
 
 end IsTiling
 
-/-- An ambient dimension is sufficient for tiling one-pair insensitive families: each of them has a
-tiling by `m`-dimensional subspaces leaving density less than `2 * β` uncovered. -/
+
 def TilingSufficient (k m : ℕ) (β : ℝ) (n : ℕ) : Prop :=
   ∀ i : Fin k, ∀ D : Finset (Fin n → Fin (k + 1)), IsInsensitive i.castSucc (Fin.last k) D →
     ∃ 𝒱 : Set (Combinatorics.Subspace (Fin m) (Fin (k + 1)) (Fin n)),
       IsTiling 𝒱 D ∧ ((uncovered D 𝒱).dens : ℝ) < 2 * β
 
-/-- Differences preserve insensitivity. -/
-lemma sdiff {α ι : Type*} [DecidableEq (ι → α)]
-    {i j : α} {D E : Finset (ι → α)} (hD : IsInsensitive i j D)
-    (hE : IsInsensitive i j E) : IsInsensitive i j (D \ E) := by
-  intro x y hxy
-  simp [hD hxy, hE hxy]
 
-/-- Insensitive-equivalent prefixes have the same section. -/
 lemma fiber_congr {α ι κ : Type*} [Fintype (κ → α)] [DecidableEq (ι ⊕ κ → α)]
     {i j : α} {D : Finset (ι ⊕ κ → α)} (hD : IsInsensitive i j D) {v w : ι → α}
     (hvw : InsensitiveEquiv i j v w) :
@@ -2229,7 +1805,7 @@ lemma fiber_congr {α ι κ : Type*} [Fintype (κ → α)] [DecidableEq (ι ⊕ 
 
 end IsInsensitive
 
-/-- Regroup the coordinates `ω ⊕ ν` as `(ω ⊕ ν₁) ⊕ ν₂` along a splitting `s : ν ≃ ν₁ ⊕ ν₂`. -/
+
 private def regroup {ι ω ν ν₁ ν₂ : Type*} (e : ι ≃ ω ⊕ ν) (s : ν ≃ ν₁ ⊕ ν₂) :
     ι ≃ (ω ⊕ ν₁) ⊕ ν₂ :=
   e.trans (((Equiv.refl ω).sumCongr s).trans (Equiv.sumAssoc ω ν₁ ν₂).symm)
@@ -2243,7 +1819,7 @@ private lemma concat_comp_regroup {α ι ω ν ν₁ ν₂ : Type*} (e : ι ≃ 
   | inl a => simp [Equiv.sumAssoc]
   | inr n => cases hn : s n <;> simp [Equiv.sumAssoc, hn]
 
-/-- Sections over the outer coordinates and a first block are sections of sections. -/
+
 private lemma fiber_transportWords_regroup {α ι ω ν ν₁ ν₂ : Type*}
     [Fintype α] [DecidableEq α] [Fintype ω]
     [Fintype ν] [DecidableEq ν] [Fintype ν₁] [Fintype ν₂] [DecidableEq ν₂]
@@ -2254,7 +1830,7 @@ private lemma fiber_transportWords_regroup {α ι ω ν ν₁ ν₂ : Type*}
   ext x
   simp only [mem_fiber, mem_transportWords, concat_comp_regroup]
 
-/-- Moving the last block into the outer coordinates exchanges the roles of the two blocks. -/
+
 private lemma mem_fiber_regroup_sumComm {α ι ω ν ν₁ ν₂ : Type*}
     [Fintype α] [DecidableEq α] [Fintype ω] [Fintype ν₁] [DecidableEq ν₁] [Fintype ν₂]
     [DecidableEq ν₂]
@@ -2269,7 +1845,7 @@ private lemma mem_fiber_regroup_sumComm {α ι ω ν ν₁ ν₂ : Type*}
     cases s c <;> rfl
   simp only [mem_fiber, mem_transportWords, concat_comp_regroup, hswap]
 
-/-- Sections commute with set difference. -/
+
 private lemma fiber_transportWords_sdiff {α ι ω ν : Type*}
     [Fintype α] [DecidableEq α] [Fintype ι] [Fintype ω]
     [Fintype ν] [DecidableEq ν]
@@ -2280,22 +1856,20 @@ private lemma fiber_transportWords_sdiff {α ι ω ν : Type*}
   ext y
   simp only [mem_sdiff, mem_fiber, mem_transportWords]
 
-/-- Removing a subset from a family subtracts its density. -/
+
 private lemma dens_sdiff_of_subset {X : Type*} [Fintype X] [DecidableEq X] {A B : Finset X}
     (h : B ⊆ A) : (((A \ B).dens : ℝ)) = (A.dens : ℝ) - (B.dens : ℝ) := by
   push_cast [← dens_sdiff_add_dens_eq_dens h]
   ring
 
-/-- A nonempty family occupies at least one point of the ambient cube. -/
+
 private lemma one_div_card_le_dens {X : Type*} [Fintype X] {A : Finset X} (h : A.Nonempty) :
     1 / (Fintype.card X : ℝ) ≤ (A.dens : ℝ) := by
   rw [nnratCast_dens]
   gcongr
   exact_mod_cast h.card_pos
 
-/-- An insensitive family that is dense in a large enough block contains a full subspace: the
-restricted-alphabet subspace lemma gives the `Fin k`-restricted range, and insensitivity
-extends containment to the whole parameter cube. -/
+
 lemma exists_isContained_of_insensitive {k m b : ℕ} {F : ℝ → ℕ} (hF : IsDHJBound k F)
     (hm : 1 ≤ m) {i : Fin k} {β : ℝ} (hβ : 0 < β)
     (hb : Subspace.restrictAlphabetBound k F m β ≤ b)
@@ -2316,15 +1890,15 @@ lemma exists_isContained_of_insensitive {k m b : ℕ} {F : ℝ → ℕ} (hF : Is
   | inr e =>
       simp only [V.apply_inr hc, Function.comp_apply]
       by_cases hx : x e = Fin.last k
-      · rw [dif_pos hx, hx, Fin.castSuccEmb_apply]  -- rm-sz port: dif_pos, dif_neg replace dite_eq_left, dite_eq_right
+      · rw [dif_pos hx, hx, Fin.castSuccEmb_apply]  
         apply iff_of_false
         · intro h
           exact hal h.symm
         · intro h
           exact hai h.symm
-      · rw [dif_neg hx, Fin.castSuccEmb_apply, Fin.castSucc_castPred]  -- rm-sz port: dif_pos, dif_neg replace dite_eq_left, dite_eq_right
+      · rw [dif_neg hx, Fin.castSuccEmb_apply, Fin.castSucc_castPred]  
 
-/-- A canonical subspace contained in a family, depending on nothing but the family. -/
+
 noncomputable def pickSubspace {k m b : ℕ} (hm : 1 ≤ m) (hmb : m ≤ b)
     (E : Finset (Fin b → Fin (k + 1))) :
     Combinatorics.Subspace (Fin m) (Fin (k + 1)) (Fin b) := by
@@ -2339,13 +1913,12 @@ lemma pickSubspace_isContained {k m b : ℕ} (hm : 1 ≤ m) (hmb : m ≤ b)
       Subspace.IsContained V E) :
     Subspace.IsContained (pickSubspace hm hmb E) E := by
   classical
-  rw [pickSubspace, dif_pos h]  -- rm-sz port: dif_pos, dif_neg replace dite_eq_left, dite_eq_right
+  rw [pickSubspace, dif_pos h]  
   exact Classical.choose_spec h
 
 namespace IsInsensitive
 
-/-- Place, over each word `z` on the outer coordinates, the subspaces `tiles z` of the block
-coordinates. -/
+
 def placeTiles {α η ι ζ ν : Type*} (e : ι ≃ ζ ⊕ ν)
     (tiles : (ζ → α) → Set (Combinatorics.Subspace η α ν)) :
     Set (Combinatorics.Subspace η α ι) :=
@@ -2362,8 +1935,7 @@ private lemma elim_comp_eq_elim_comp_iff {α ι ζ ν : Type*} {e : ι ≃ ζ �
 
 variable {k m : ℕ}
 
-/-- Tilings of the sections over the outer coordinates, placed over their outer words, form a
-tiling of the whole family. -/
+
 lemma IsTiling.placeTiles {ι ζ ν : Type*} [Fintype ι] [Fintype ζ] [Fintype ν] [DecidableEq ν]
     {e : ι ≃ ζ ⊕ ν} {D : Finset (ι → Fin (k + 1))}
     {tiles : (ζ → Fin (k + 1)) → Set (Combinatorics.Subspace (Fin m) (Fin (k + 1)) ν)}
@@ -2385,8 +1957,7 @@ lemma IsTiling.placeTiles {ι ζ ν : Type*} [Fintype ι] [Fintype ζ] [Fintype 
     rw [Set.pairwiseDisjoint_iff.1 (h z').pairwiseDisjoint hW hW'
       ⟨W x, Subspace.mem_range.2 ⟨x, rfl⟩, Subspace.mem_range.2 ⟨x', hx'⟩⟩]
 
-/-- The section of the uncovered part over an outer word is the part of the section that its own
-tiles leave uncovered. -/
+
 lemma fiber_uncovered_placeTiles {ι ζ ν : Type*} [Fintype ι] [Fintype ζ] [Fintype ν]
     [DecidableEq ν] (e : ι ≃ ζ ⊕ ν) (D : Finset (ι → Fin (k + 1)))
     (tiles : (ζ → Fin (k + 1)) → Set (Combinatorics.Subspace (Fin m) (Fin (k + 1)) ν))
@@ -2408,8 +1979,7 @@ lemma fiber_uncovered_placeTiles {ι ζ ν : Type*} [Fintype ι] [Fintype ζ] [F
     obtain ⟨rfl, rfl⟩ := hx
     exact h W hW (Subspace.mem_range.2 ⟨x, rfl⟩)
 
-/-- Tilings of the sections over the outer coordinates, each leaving density less than `c`
-uncovered, give a tiling of the whole family leaving density less than `c` uncovered. -/
+
 private lemma exists_tiling_of_sections {ι ζ ν : Type*} [Fintype ι] [DecidableEq ι] [Fintype ζ]
     [Fintype ν] [DecidableEq ν] {e : ι ≃ ζ ⊕ ν} {D : Finset (ι → Fin (k + 1))} {c : ℝ}
     (h : ∀ z, ∃ 𝒱 : Set (Combinatorics.Subspace (Fin m) (Fin (k + 1)) ν),
@@ -2424,7 +1994,7 @@ private lemma exists_tiling_of_sections {ι ζ ν : Type*} [Fintype ι] [Decidab
   simp_rw [fiber_uncovered_placeTiles]
   exact expect_lt (fun z _ ↦ (hc z).le) ⟨fun _ ↦ 0, mem_univ _, hc _⟩
 
-/-- A positive-density set of nonempty fibers gives a proportional ambient density lower bound. -/
+
 private lemma density_of_nonempty_fibers {k b : ℕ} {ι ζ : Type*}
     [Fintype ι] [DecidableEq ι] [Fintype ζ]
     [Fintype (ζ → Fin (k + 1))]
@@ -2455,8 +2025,7 @@ private lemma density_of_nonempty_fibers {k b : ℕ} {ι ζ : Type*}
   · rw [Set.indicator_of_notMem (by simpa using hz), mul_zero]
     positivity
 
-/-- The subspace chosen by `pickSubspace` in a family of density at least `β`, as a set of tiles
-with at most one element. -/
+
 noncomputable def pickTiles {b : ℕ} (hm : 1 ≤ m) (hmb : m ≤ b) (β : ℝ)
     (E : Finset (Fin b → Fin (k + 1))) :
     Set (Combinatorics.Subspace (Fin m) (Fin (k + 1)) (Fin b)) :=
@@ -2475,9 +2044,7 @@ private lemma isTiling_pickTiles {b : ℕ} (hm : 1 ≤ m) (hmb : m ≤ b) {β : 
     (Set.subsingleton_singleton.anti fun _ hV ↦ hV.2 :
       (pickTiles hm hmb β E).Subsingleton).pairwise _
 
-/-- One stage of the tiling of a family of density at least `2 * β`: the tiles `pickTiles`
-chooses in the sections over a block of `b` coordinates cover density at least
-`β / (k + 1) ^ b`. -/
+
 private lemma dens_uncovered_pickTiles_add_le {b : ℕ} (hm : 1 ≤ m) (hmb : m ≤ b) {β : ℝ}
     (hβ₀ : 0 < β) (hβ₁ : β < 1) {ι ζ : Type*} [Fintype ι] [DecidableEq ι] [Fintype ζ]
     {e : ι ≃ ζ ⊕ Fin b} {U : Finset (ι → Fin (k + 1))}
@@ -2504,9 +2071,7 @@ private lemma dens_uncovered_pickTiles_add_le {b : ℕ} (hm : 1 ≤ m) (hmb : m 
   rw [dens_sdiff_of_subset fun _ hw ↦ (mem_uncovered.1 hw).1] at hcovered
   linarith
 
-/-- After one stage, the sections of the uncovered part over the remaining blocks are still
-insensitive: whether a word is covered depends on its outer coordinates only through the section
-of the family over them, which is the same for insensitive-equivalent words. -/
+
 private lemma isInsensitive_fiber_uncovered_pickTiles {b : ℕ} (hm : 1 ≤ m) (hmb : m ≤ b)
     {β : ℝ} {i j : Fin (k + 1)} {ι ω ν ν₁ : Type*} [Fintype ι] [Fintype ω] [Fintype ν]
     [DecidableEq ν] [Fintype ν₁] [DecidableEq ν₁] {e : ι ≃ ω ⊕ ν} (s : ν ≃ ν₁ ⊕ Fin b)
@@ -2521,8 +2086,7 @@ private lemma isInsensitive_fiber_uncovered_pickTiles {b : ℕ} (hm : 1 ≤ m) (
     fiber_uncovered_placeTiles, fiber_transportWords_regroup, fiber_transportWords_regroup,
     fiber_congr ((hU _).reindex s) hyy']
 
-/-- The sections of a family over the outer coordinates and a first block are insensitive when
-its sections over the outer coordinates are. -/
+
 private lemma isInsensitive_fiber_regroup {i j : Fin (k + 1)} {ι ω ν ν₁ ν₂ : Type*} [Fintype ω]
     [Fintype ν] [DecidableEq ν] [Fintype ν₁] [Fintype ν₂] [DecidableEq ν₂] {e : ι ≃ ω ⊕ ν}
     (s : ν ≃ ν₁ ⊕ ν₂)
@@ -2532,14 +2096,7 @@ private lemma isInsensitive_fiber_regroup {i j : Fin (k + 1)} {ι ω ν ν₁ ν
   rw [← Sum.elim_comp_inl_inr z, fiber_transportWords_regroup]
   exact ((hU _).reindex s).fiberSection _
 
-/-- The block density-increment tiling of paper Lemma 12.
 
-The coordinates are split into an already consumed part `ω` and `T` fresh blocks of size `b`, and
-the sections of the family over `ω` are insensitive. Each stage either finds that less than
-`2 * β` of the density is left, or places the tiles of `pickTiles` in the sections over the first
-fresh block, which cover density at least `β / (k + 1) ^ b`, and moves that block into `ω`.
-Because those tiles are chosen from the sections alone, the sections of what is left over the new
-`ω` are still insensitive. -/
 private lemma exists_tiling_of_insensitive_sections {k : ℕ} (i : Fin k) {F : ℝ → ℕ}
     (hF : IsDHJBound k F) {m b : ℕ} (hm : 1 ≤ m) (hmb : m ≤ b) {β : ℝ} (hβ₀ : 0 < β)
     (hβ₁ : β < 1) (hb : Subspace.restrictAlphabetBound k F m β ≤ b) (T : ℕ) {ι ω : Type}
@@ -2567,9 +2124,7 @@ private lemma exists_tiling_of_insensitive_sections {k : ℕ} (i : Fin k) {F : �
     intro h
     linarith
 
-/-- The tiling procedure tiles one insensitive family in `T` stages, over blocks of any size `b`
-that supports the restricted-alphabet subspace lemma, once `T` exceeds the number of possible
-density increments. -/
+
 lemma tilingSufficient_mul {k m : ℕ} {F : ℝ → ℕ} (hF : IsDHJBound k F) (hm : 1 ≤ m)
     {β : ℝ} (hβ₀ : 0 < β) {b : ℕ} (hmb : m ≤ b)
     (hb : Subspace.restrictAlphabetBound k F m β ≤ b) {T : ℕ}
@@ -2586,7 +2141,7 @@ lemma tilingSufficient_mul {k m : ℕ} {F : ℝ → ℕ} (hF : IsDHJBound k F) (
     linarith [(by positivity : (0 : ℝ) ≤ (uncovered D 𝒱).dens)]
   · exact ⟨∅, .empty, by simp; linarith⟩
 
-/-- A tiling of every section over some extra coordinates gives a tiling of the whole cube. -/
+
 private lemma tilingSufficient_mono {k m N n : ℕ} {β : ℝ}
     (hN : TilingSufficient k m β N) (hNn : N ≤ n) :
     TilingSufficient k m β n := by
@@ -2594,14 +2149,12 @@ private lemma tilingSufficient_mono {k m N n : ℕ} {β : ℝ}
   exact exists_tiling_of_sections (e := (Subspace.cutEquiv (Nat.sub_add_cancel hNn)).symm)
     fun z ↦ hN i _ ((hD.reindex _).fiberSection z)
 
-/-- A dimension sufficient for tiling one insensitive family by `m`-dimensional subspaces with
-tolerance `β`: blocks whose size supports the restricted-alphabet subspace lemma, one more than the
-number of possible density increments. -/
+
 noncomputable def tilingBound (k : ℕ) (F : ℝ → ℕ) (m : ℕ) (β : ℝ) : ℕ :=
   (⌊((k : ℝ) + 1) ^ max m (Subspace.restrictAlphabetBound k F m β) / β⌋₊ + 1) *
     max m (Subspace.restrictAlphabetBound k F m β)
 
-/-- `TilingSufficient k m β n` holds for every `n ≥ tilingBound k F m β`. -/
+
 lemma tilingSufficient_of_le {k m n : ℕ} {F : ℝ → ℕ} (hF : IsDHJBound k F) (hm : 1 ≤ m)
     {β : ℝ} (hβ₀ : 0 < β) (hn : tilingBound k F m β ≤ n) : TilingSufficient k m β n := by
   refine tilingSufficient_mono
@@ -2609,7 +2162,7 @@ lemma tilingSufficient_of_le {k m n : ℕ} {F : ℝ → ℕ} (hF : IsDHJBound k 
   rw [one_div_div, Nat.cast_add, Nat.cast_one]
   exact Nat.lt_floor_add_one _
 
-/-- Pulling an insensitive family back through a subspace preserves its sensitivity pair. -/
+
 lemma parameterPreimage_isInsensitive {α η ι : Type*}
     [Fintype (η → α)] {a b : α} (V : Combinatorics.Subspace η α ι) {D : Finset (ι → α)}
     (hD : IsInsensitive a b D) : IsInsensitive a b (parameterPreimage V D) := by
@@ -2624,8 +2177,7 @@ lemma parameterPreimage_isInsensitive {α η ι : Type*}
     rw [V.apply_inr hi, V.apply_inr hi]
     exact hxy c hca hcb e
 
-/-- Inside each subspace `V ∈ 𝒱`, the subspaces `tiles V` of its parameter cube, composed with
-`V`. -/
+
 def composeTiles {α η θ ι : Type*} (𝒱 : Set (Combinatorics.Subspace θ α ι))
     (tiles : Combinatorics.Subspace θ α ι → Set (Combinatorics.Subspace η α θ)) :
     Set (Combinatorics.Subspace η α ι) :=
@@ -2636,8 +2188,7 @@ variable {M n : ℕ} {A E : Finset (Fin n → Fin (k + 1))}
   {tiles : Combinatorics.Subspace (Fin M) (Fin (k + 1)) (Fin n) →
     Set (Combinatorics.Subspace (Fin m) (Fin (k + 1)) (Fin M))}
 
-/-- Tilings of the parameter preimages of `E` inside the subspaces of a tiling of `A`, composed
-with those subspaces, form a tiling of `A ∩ E`. -/
+
 lemma IsTiling.composeTiles (h𝒱 : IsTiling 𝒱 A)
     (htiles : ∀ V ∈ 𝒱, IsTiling (tiles V) (parameterPreimage V E)) :
     IsTiling (composeTiles 𝒱 tiles) (A ∩ E) where
@@ -2660,8 +2211,7 @@ lemma IsTiling.composeTiles (h𝒱 : IsTiling 𝒱 A)
     rw [Set.pairwiseDisjoint_iff.1 (htiles V hV).pairwiseDisjoint hW hW'
       ⟨W x, Subspace.mem_range.2 ⟨x, rfl⟩, Subspace.mem_range.2 ⟨x', Subspace.injective V hx'⟩⟩]
 
-/-- Mapping a parameter-cube family into a subspace scales its ambient density by the density of
-the whole subspace range. -/
+
 private lemma dens_map_subspace_eq_mul_range {α η ι : Type*}
     [Fintype (η → α)] [Fintype (ι → α)] [DecidableEq (ι → α)]
     (V : Combinatorics.Subspace η α ι) (A : Finset (η → α)) :
@@ -2677,8 +2227,7 @@ private lemma dens_map_subspace_eq_mul_range {α η ι : Type*}
   · field_simp
     simp only [card_univ]
 
-/-- Families of relative density at most `ε` inside the subspaces of a tiling have total density
-at most `ε`. -/
+
 private lemma dens_biUnion_map_le (h𝒱 : IsTiling 𝒱 A)
     {L : Combinatorics.Subspace (Fin M) (Fin (k + 1)) (Fin n) → Finset (Fin M → Fin (k + 1))}
     {ε : ℝ} (hε₀ : 0 ≤ ε) (hL : ∀ V ∈ 𝒱, ((L V).dens : ℝ) ≤ ε) :
@@ -2697,8 +2246,7 @@ private lemma dens_biUnion_map_le (h𝒱 : IsTiling 𝒱 A)
         rw [dens_biUnion hdisjoint, NNRat.cast_sum, mul_sum]
     _ ≤ ε := mul_le_of_le_one_right hε₀ (by exact_mod_cast dens_le_one)
 
-/-- A word of `A ∩ E` missed by all composed tiles is missed by all subspaces of `𝒱`, or lies in
-the image of the part of the preimage of `E` that the tiles inside its subspace leave uncovered. -/
+
 private lemma uncovered_composeTiles_subset (h𝒱 : 𝒱.Finite) :
     uncovered (A ∩ E) (composeTiles 𝒱 tiles) ⊆ uncovered A 𝒱 ∪
       h𝒱.toFinset.biUnion fun V ↦
@@ -2719,8 +2267,7 @@ private lemma uncovered_composeTiles_subset (h𝒱 : 𝒱.Finite) :
       (Subspace.mem_range.2 ⟨y, by simp⟩)
   · exact .inl ⟨hw.1.1, fun V hV hwV ↦ h ⟨V, hV, hwV⟩⟩
 
-/-- Composing tilings that leave relative density at most `ε` of the preimages of `E` uncovered
-leaves at most `ε` more of `A ∩ E` uncovered than `𝒱` leaves of `A`. -/
+
 private lemma dens_uncovered_composeTiles_le (h𝒱 : IsTiling 𝒱 A) {ε : ℝ} (hε₀ : 0 ≤ ε)
     (hε : ∀ V ∈ 𝒱, ((uncovered (parameterPreimage V E) (tiles V)).dens : ℝ) ≤ ε) :
     ((uncovered (A ∩ E) (composeTiles 𝒱 tiles)).dens : ℝ) ≤ (uncovered A 𝒱).dens + ε := by
@@ -2729,16 +2276,14 @@ private lemma dens_uncovered_composeTiles_le (h𝒱 : IsTiling 𝒱 A) {ε : ℝ
   rw [NNRat.cast_add] at h
   linarith [dens_biUnion_map_le h𝒱 hε₀ hε]
 
-/-- An ambient dimension is sufficient for tiling intersections of `r` insensitive families: each
-of them has a tiling by `m`-dimensional subspaces leaving density less than `2 * r * β`
-uncovered. -/
+
 def IntersectionTilingSufficient (k r m : ℕ) (β : ℝ) (n : ℕ) : Prop :=
   ∀ hrk : r ≤ k, ∀ D : Fin r → Finset (Fin n → Fin (k + 1)),
     (∀ i, IsInsensitive (Fin.castLE hrk i).castSucc (Fin.last k) (D i)) →
     ∃ 𝒱 : Set (Combinatorics.Subspace (Fin m) (Fin (k + 1)) (Fin n)),
       IsTiling 𝒱 (intersection D) ∧ ((uncovered (intersection D) 𝒱).dens : ℝ) < 2 * r * β
 
-/-- One indexed insensitive family is exactly the one-family tiling statement. -/
+
 private lemma intersectionTilingSufficient_one {β : ℝ} (h : TilingSufficient k m β n) :
     IntersectionTilingSufficient k 1 m β n := by
   intro hrk D hD
@@ -2747,9 +2292,7 @@ private lemma intersectionTilingSufficient_one {β : ℝ} (h : TilingSufficient 
     simp [Fin.forall_fin_one]
   simpa [hD₀] using h _ (D 0) (hD 0)
 
-/-- Tiling the intersection of the first `r` families by `M`-dimensional subspaces, and the
-preimage of the last family inside each of them by `m`-dimensional subspaces, tiles the
-intersection of all `r + 1`. -/
+
 private lemma extend_intersection_tiling {r : ℕ} {β : ℝ} (hβ₀ : 0 < β)
     (houter : IntersectionTilingSufficient k r M β n) (hinner : TilingSufficient k m β M) :
     IntersectionTilingSufficient k (r + 1) m β n := by
@@ -2765,7 +2308,7 @@ private lemma extend_intersection_tiling {r : ℕ} {β : ℝ} (hβ₀ : 0 < β)
     rw [Nat.cast_add_one]
     linarith
 
-/-- Intersection-tiling sufficiency in one dimension gives it in every larger one. -/
+
 private lemma intersectionTilingSufficient_mono {r N : ℕ} {β : ℝ}
     (hN : IntersectionTilingSufficient k r m β N) (hNn : N ≤ n) :
     IntersectionTilingSufficient k r m β n := by
@@ -2780,16 +2323,13 @@ private lemma intersectionTilingSufficient_mono {r N : ℕ} {β : ℝ}
   rw [hz]
   exact hN hrk _ fun i ↦ ((hD i).reindex _).fiberSection z
 
-/-- A dimension sufficient for tiling an intersection of `r` insensitive families by
-`m`-dimensional subspaces with tolerance `β`, by induction on `r`: tile the first `r - 1` families
-by subspaces large enough to tile the last one. -/
+
 noncomputable def intersectionTilingBound (k : ℕ) (F : ℝ → ℕ) : ℕ → ℕ → ℝ → ℕ
   | 0, _, _ => 0
   | 1, m, β => tilingBound k F m β
   | r + 2, m, β => intersectionTilingBound k F (r + 1) (max 1 (tilingBound k F m β)) β
 
-/-- `IntersectionTilingSufficient k r m β n` holds for every
-`n ≥ intersectionTilingBound k F r m β`. -/
+
 lemma intersectionTilingSufficient_of_le {r : ℕ} {F : ℝ → ℕ} (hF : IsDHJBound k F)
     (hr₀ : 1 ≤ r) (hm : 1 ≤ m) {β : ℝ} (hβ₀ : 0 < β)
     (hn : intersectionTilingBound k F r m β ≤ n) :
@@ -2797,14 +2337,14 @@ lemma intersectionTilingSufficient_of_le {r : ℕ} {F : ℝ → ℕ} (hF : IsDHJ
   refine intersectionTilingSufficient_mono ?_ hn
   clear hn
   induction r using Nat.strong_induction_on generalizing m with
-  | h r ih =>  -- rm-sz port: case name was `ind`
+  | h r ih =>  
     obtain _ | _ | r := r
     · omega
     · exact intersectionTilingSufficient_one (tilingSufficient_of_le hF hm hβ₀ le_rfl)
     · exact extend_intersection_tiling hβ₀ (ih (r + 1) (by omega) (by omega) (le_max_left _ _))
         (tilingSufficient_of_le hF hm hβ₀ (le_max_right _ _))
 
-/-- An intersection of insensitive families can be tiled by disjoint subspaces. -/
+
 lemma exists_disjoint_subspaces_iInter {r : ℕ} {F : ℝ → ℕ} (hF : IsDHJBound k F)
     (hr₀ : 1 ≤ r) (hrk : r ≤ k) (hm : 1 ≤ m) {β : ℝ} (hβ₀ : 0 < β)
     (hn : intersectionTilingBound k F r m β ≤ n) {D : Fin r → Finset (Fin n → Fin (k + 1))}
@@ -2819,40 +2359,29 @@ end DensityHalesJewett
 end Part11_Insensitive
 
 
-/- ===== Part 12: DensityHalesJewett/DensityIncrement/Parameters.lean (Gabriel Dahia, Apache-2.0) ===== -/
+
 
 section Part12_Parameters
 
-/-
-Copyright (c) 2026 Gabriel Dahia. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Gabriel Dahia
--/
 
 
-/-
-# Numerical parameters of the density increment
 
-The thresholds `θ`, `η` and `γ` for `k` letters and density `δ`, and their monotonicity and
-positivity. They also depend on a number `N`: the proof applies density Hales--Jewett over `k`
-letters at density `δ / 4` in dimension `N + 1`.
--/
+
 
 
 namespace DensityHalesJewett
 
 namespace Parameters
 
-/-- The denominator of `θ`, the number of lines in dimension `N + 1` over `k` letters, is
-positive. -/
+
 lemma θ_denominator_pos (k N : ℕ) : 0 < (k + 1) ^ (N + 1) - k ^ (N + 1) :=
   Nat.sub_pos_of_lt (Nat.pow_lt_pow_left (lt_add_one k) N.succ_ne_zero)
 
-/-- The correlated-fibers threshold for `k` letters and density `δ`. -/
+
 noncomputable def θ (k N : ℕ) (δ : ℝ) : ℝ :=
   δ / 4 / ((k + 1) ^ (N + 1) - k ^ (N + 1) : ℕ)
 
-/-- The threshold is monotone in the density. -/
+
 lemma θ_mono (k N : ℕ) {δ ρ : ℝ} (hδρ : δ ≤ ρ) : θ k N δ ≤ θ k N ρ := by
   unfold θ
   exact div_le_div_of_nonneg_right (by linarith) (Nat.cast_nonneg _)
@@ -2861,11 +2390,11 @@ lemma θ_pos (k N : ℕ) {δ : ℝ} (hδ : 0 < δ) : 0 < θ k N δ := by
   unfold θ
   exact div_pos (by positivity) (Nat.cast_pos.2 (θ_denominator_pos k N))
 
-/-- The error tolerance for `k` letters and density `δ`. -/
+
 noncomputable def η (k N : ℕ) (δ : ℝ) : ℝ :=
   min (δ * θ k N δ / 48) (min (θ k N δ / 4) (δ / 6))
 
-/-- The error tolerance is monotone in the density. -/
+
 lemma η_mono (k N : ℕ) {δ ρ : ℝ} (hδ : 0 < δ) (hδρ : δ ≤ ρ) : η k N δ ≤ η k N ρ := by
   unfold η
   refine min_le_min ?_ (min_le_min ?_ ?_)
@@ -2883,11 +2412,11 @@ lemma η_pos (k N : ℕ) {δ : ℝ} (hδ : 0 < δ) : 0 < η k N δ := by
     · positivity [θ_pos k N hδ]
     · positivity
 
-/-- The density increment for `k` letters and density `δ`. -/
+
 noncomputable def γ (k N : ℕ) (δ : ℝ) : ℝ :=
   min (δ * η k N δ ^ 2 / k) (min (η k N δ ^ 2 / 2) (3 * η k N δ))
 
-/-- The increment is monotone in the density. -/
+
 lemma γ_mono (k N : ℕ) {δ ρ : ℝ} (hδ : 0 < δ) (hδρ : δ ≤ ρ) : γ k N δ ≤ γ k N ρ := by
   have hη := η_mono k N hδ hδρ
   have hηsq : η k N δ ^ 2 ≤ η k N ρ ^ 2 := pow_le_pow_left₀ (η_pos k N hδ).le hη 2
@@ -2921,14 +2450,13 @@ lemma γ_le_three_mul_η (k N : ℕ) (δ : ℝ) : γ k N δ ≤ 3 * η k N δ :=
   unfold γ
   exact (min_le_right _ _).trans (min_le_right _ _)
 
-/-- The correlated-fiber threshold is at most one in the admissible parameter range. -/
+
 lemma θ_le_one (k N : ℕ) {δ : ℝ} (hδ₁ : δ ≤ 1) : θ k N δ ≤ 1 := by
   unfold θ
   rw [div_le_one (Nat.cast_pos.2 (θ_denominator_pos k N))]
   exact (by linarith : δ / 4 ≤ 1).trans (Nat.one_le_cast.2 (θ_denominator_pos k N))
 
-/-- The numerical parameters turn the absolute density left outside a large intersection into
-the required relative density gain. -/
+
 lemma mul_one_sub_θ_div_four_le (k N : ℕ) {δ : ℝ} (hδ₀ : 0 < δ) :
     (δ + 6 * η k N δ) * (1 - θ k N δ / 4) ≤ δ - 3 * η k N δ := by
   have hη : η k N δ ≤ δ * θ k N δ / 48 :=
@@ -2937,7 +2465,7 @@ lemma mul_one_sub_θ_div_four_le (k N : ℕ) {δ : ℝ} (hδ₀ : 0 < δ) :
     mul_nonneg hδ₀.le (θ_pos k N hδ₀).le,
     mul_nonneg (η_pos k N hδ₀).le (θ_pos k N hδ₀).le]
 
-/-- On a set of density at least `δ / 2`, the gain `6 * η` absorbs `k` increments `γ`. -/
+
 lemma add_γ_mul_add_mul_γ_le {k : ℕ} (hk : 0 < k) (N : ℕ) {δ c : ℝ} (hδ₀ : 0 < δ)
     (hδ₁ : δ ≤ 1) (hc : δ / 2 ≤ c) :
     (δ + γ k N δ) * c + k * γ k N δ ≤ (δ + 6 * η k N δ) * c := by
@@ -2956,24 +2484,14 @@ end DensityHalesJewett
 end Part12_Parameters
 
 
-/- ===== Part 13: DensityHalesJewett/DensityIncrement/CorrelatedFibers.lean (Gabriel Dahia, Apache-2.0) ===== -/
+
 
 section Part13_CorrelatedFibers
 
-/-
-Copyright (c) 2026 Gabriel Dahia. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Gabriel Dahia
--/
 
 
-/-
-# Correlated fibers and many parameter lines
 
-Uniformization and line canonization produce a subspace whose parameter-cube lines all have dense
-common fibers; averaging over fixed suffixes then yields either an immediate density increment or a
-suffix with many complete restricted-alphabet lines.
--/
+
 
 
 open Finset
@@ -2982,11 +2500,11 @@ open scoped BigOperators
 
 namespace DensityHalesJewett
 
-/-- A finite word family contains no complete combinatorial line. -/
+
 def IsLineFree {α ι : Type*} (A : Finset (ι → α)) : Prop :=
   ∀ l : Combinatorics.Line α ι, ∃ a, l a ∉ A
 
-/-- Pull a word family back to the parameter cube of a subspace. -/
+
 def pullback {η α ι : Type*} [Fintype (η → α)] [DecidableEq (ι → α)]
     (V : Combinatorics.Subspace η α ι)
     (A : Finset (ι → α)) : Finset (η → α) :=
@@ -2994,9 +2512,7 @@ def pullback {η α ι : Type*} [Fintype (η → α)] [DecidableEq (ι → α)]
 
 variable {N : ℕ}
 
-/-- Graham--Rothschild applied to a subspace with uniformly dense fibers: a subspace of it on which
-either every restricted-alphabet line has common-suffix density at least `θ`, or every one has
-common-suffix density below `θ`. -/
+
 lemma exists_uniform_fibers_and_homogeneous_lines {k M L : ℕ} {δ : ℝ} {ι κ : Type*}
     [Fintype (κ → Fin (k + 1))] [DecidableEq (ι ⊕ κ → Fin (k + 1))]
     (hGR : GrahamRothschild.bound (k + 1) 2 M ≤ L) {A : Finset (ι ⊕ κ → Fin (k + 1))}
@@ -3026,8 +2542,7 @@ lemma exists_uniform_fibers_and_homogeneous_lines {k M L : ℕ} {δ : ℝ} {ι �
     · intro h l
       simpa [Combinatorics.Line.map_apply] using h (l.map Fin.castSucc)
 
-/-- Restricting the parameter directions of a good correlated-fibers subspace preserves its
-uniform fiber and common-line-fiber estimates. -/
+
 lemma restrict_correlated_fibers_subspace {k m M : ℕ} (hm : 1 ≤ m) (hmM : m ≤ M)
     {δ : ℝ} {ι κ : Type*} [Fintype (κ → Fin (k + 1))]
     [DecidableEq (ι ⊕ κ → Fin (k + 1))]
@@ -3056,8 +2571,7 @@ lemma restrict_correlated_fibers_subspace {k m M : ℕ} (hm : 1 ≤ m) (hmM : m 
       Subspace.repeatInitial_map] using
         hlines (Subspace.composeLine Rk l)
 
-/-- Uniformly dense fibers force a positive-density set of suffixes whose restricted parameter
-slice has density at least `δ / 4`. -/
+
 lemma dense_suffixes_of_uniform_fibers {k M : ℕ} (hk : 2 ≤ k)
     {δ : ℝ} (hδ₀ : 0 < δ) (hδ₁ : δ ≤ 1)
     {ι κ : Type*} [Fintype (κ → Fin (k + 1))]
@@ -3081,8 +2595,7 @@ lemma dense_suffixes_of_uniform_fibers {k M : ℕ} (hk : 2 ≤ k)
   rw [le_div_iff₀ (by linarith)]
   nlinarith
 
-/-- Density Hales--Jewett in every dense suffix slice, followed by pigeonhole on lines, produces
-one parameter line shared by a set of suffixes of density at least `θ`. -/
+
 lemma exists_popular_line_of_dense_suffixes {k M : ℕ} (hk : 2 ≤ k)
     {δ : ℝ} (hN : IsDHJDimension k (δ / 4) (N + 1)) (hδ₀ : 0 < δ) (hδ₁ : δ ≤ 1)
     (hM : N + 1 ≤ M)
@@ -3107,11 +2620,7 @@ lemma exists_popular_line_of_dense_suffixes {k M : ℕ} (hk : 2 ≤ k)
   intro y
   simp [Subspace.compose_apply, Subspace.composeLine_apply, Subspace.repeatInitial_map, R, Rk]
 
-/-- Every parameter-cube line in a suitable subspace has a dense common fiber.
 
-Graham--Rothschild makes the lines of a subspace of dimension `M` all dense or all sparse, and
-`exists_popular_line_of_dense_suffixes` rules out the second case. The subspace is then restricted
-to `m` parameters. -/
 lemma exists_subspace_correlated_fibers {k M L : ℕ} (hk : 2 ≤ k)
     {m : ℕ} (hm : 1 ≤ m)
     {δ : ℝ} (hN : IsDHJDimension k (δ / 4) (N + 1)) (hδ₀ : 0 < δ) (hδ₁ : δ ≤ 1)
@@ -3130,13 +2639,13 @@ lemma exists_subspace_correlated_fibers {k M L : ℕ} (hk : 2 ≤ k)
   · obtain ⟨l, hl⟩ := exists_popular_line_of_dense_suffixes hk hN hδ₀ hδ₁ hNM hW
     exact absurd hl (hsparse l).not_ge
 
-/-- The pullback of a word family to a subspace after fixing the suffix coordinates. -/
+
 def suffixPullback {α η ι κ : Type*} [Fintype (η → α)]
     [DecidableEq (ι ⊕ κ → α)] (V : Combinatorics.Subspace η α ι)
     (A : Finset (ι ⊕ κ → α)) (y : κ → α) : Finset (η → α) :=
   univ.filter fun x ↦ Sum.elim (V x) y ∈ A
 
-/-- The parameter lines whose first-`k` points belong to a word family at a fixed suffix. -/
+
 def suffixLines {k m : ℕ} {ι κ : Type*}
     [Fintype (Combinatorics.Line (Fin k) (Fin m))]
     [DecidableEq (ι ⊕ κ → Fin (k + 1))]
@@ -3145,8 +2654,7 @@ def suffixLines {k m : ℕ} {ι κ : Type*}
     Finset (Combinatorics.Line (Fin k) (Fin m)) :=
   univ.filter fun l ↦ ∀ a, Sum.elim (V (Fin.castSucc ∘ l a)) y ∈ A
 
-/-- Pointwise fiber lower bounds imply the corresponding average lower bound for fixed-suffix
-pullbacks, by double counting. -/
+
 lemma average_suffixPullback_lower {α η ι κ : Type*} [Nonempty α] [Fintype (η → α)]
     [Fintype (κ → α)] [DecidableEq (ι ⊕ κ → α)]
     {V : Combinatorics.Subspace η α ι} {A : Finset (ι ⊕ κ → α)} {r : ℝ}
@@ -3155,8 +2663,7 @@ lemma average_suffixPullback_lower {α η ι κ : Type*} [Nonempty α] [Fintype 
   (le_expect univ_nonempty fun x _ ↦ hV x).trans_eq
     (Subspace.expect_dens_filter_comm fun x y ↦ Sum.elim (V x) y ∈ A)
 
-/-- If a function has average at least `δ - η²/2` but never reaches `δ + η²/2`, then it is at
-least `δ - 2η` on all but an `η`-fraction of its domain. -/
+
 lemma density_near_average {X : Type*} [Fintype X] [Nonempty X]
     {f : X → ℝ} {δ η : ℝ} (hη₀ : 0 < η)
     (havg : δ - η ^ 2 / 2 ≤ 𝔼 x : X, f x)
@@ -3175,8 +2682,7 @@ lemma density_near_average {X : Type*} [Fintype X] [Nonempty X]
   by_contra! hH
   nlinarith [mul_le_mul_of_nonneg_left hH.le (by positivity : (0 : ℝ) ≤ η ^ 2 / 2 + 2 * η)]
 
-/-- Dense common suffix fibers for every line give the same lower bound for the average
-fixed-suffix line density, by double counting. -/
+
 lemma average_suffixLines_lower {k m : ℕ} {ι κ : Type*}
     [Fintype (κ → Fin (k + 1))]
     [Fintype (Combinatorics.Line (Fin k) (Fin m))]
@@ -3192,8 +2698,7 @@ lemma average_suffixLines_lower {k m : ℕ} {ι κ : Type*}
   unfold suffixLines
   exact Subspace.expect_dens_filter_comm _
 
-/-- A function bounded above by one with average at least `θ` exceeds `θ/2` on a set of
-density at least `θ/2`. -/
+
 lemma density_half_threshold {X : Type*} [Fintype X] [Nonempty X]
     {f : X → ℝ} {θ : ℝ} (hθ₀ : 0 < θ) (hθ₁ : θ ≤ 1)
     (hf₁ : ∀ x, f x ≤ 1) (havg : θ ≤ 𝔼 x : X, f x) :
@@ -3203,7 +2708,7 @@ lemma density_half_threshold {X : Type*} [Fintype X] [Nonempty X]
   rw [le_div_iff₀ (by linarith : (0 : ℝ) < 1 - θ / 2)]
   nlinarith [sq_nonneg (θ / 2)]
 
-/-- Two subsets of densities at least `1-η` and `θ/2` intersect when `η < θ/2`. -/
+
 lemma exists_mem_inter_of_large_density {X : Type*} [Fintype X]
     {S T : Finset X} {η θ : ℝ}
     (hS : 1 - η ≤ (S.dens : ℝ)) (hT : θ / 2 ≤ (T.dens : ℝ))
@@ -3214,12 +2719,7 @@ lemma exists_mem_inter_of_large_density {X : Type*} [Fintype X]
     exact_mod_cast dens_union_of_disjoint (disjoint_left.mpr h)
   linarith [(by exact_mod_cast dens_le_one : ((S ∪ T).dens : ℝ) ≤ 1)]
 
-/-- Correlated fibers yield either a dense fixed suffix or a fixed suffix supporting many
-complete parameter lines.
 
-If no suffix pullback reaches density `δ + η²/2`, then all but an `η`-fraction of the suffixes
-have pullback density at least `δ - 2η`, a `θ/2`-fraction support a `θ/2`-fraction of the lines,
-and `η < θ/2` makes the two sets meet. -/
 lemma exists_suffix_many_lines {k m : ℕ}
     [Fintype (Combinatorics.Line (Fin k) (Fin m))]
     [Nonempty (Combinatorics.Line (Fin k) (Fin m))]
@@ -3248,8 +2748,7 @@ lemma exists_suffix_many_lines {k m : ℕ}
     (Parameters.η_lt_θ_div_two k N hδ₀)
   exact ⟨y, (mem_filter.1 hy).2, (mem_filter.1 hylines).2⟩
 
-/-- Fixing a suffix and transporting the coordinates turns the relative density into the density
-of the suffix pullback. -/
+
 lemma Subspace.relativeDensity_fixSuffixReindex {k m p q n : ℕ} (e : Fin p ⊕ Fin q ≃ Fin n)
     (A : Finset (Fin n → Fin (k + 1))) (V : Combinatorics.Subspace (Fin m) (Fin (k + 1)) (Fin p))
     (y : Fin q → Fin (k + 1)) :
@@ -3260,8 +2759,7 @@ lemma Subspace.relativeDensity_fixSuffixReindex {k m p q n : ℕ} (e : Fin p ⊕
   ext x
   simp
 
-/-- Fixing a suffix and transporting the coordinates turns the complete lines into the suffix
-lines. -/
+
 lemma Subspace.filter_fixSuffixReindex_eq_suffixLines {k m p q n : ℕ}
     [Fintype (Combinatorics.Line (Fin k) (Fin m))] (e : Fin p ⊕ Fin q ≃ Fin n)
     (A : Finset (Fin n → Fin (k + 1))) (V : Combinatorics.Subspace (Fin m) (Fin (k + 1)) (Fin p))
@@ -3272,15 +2770,12 @@ lemma Subspace.filter_fixSuffixReindex_eq_suffixLines {k m p q n : ℕ}
   ext l
   simp [suffixLines]
 
-/-- The ambient dimension required by the many-lines lemma `exists_subspace_many_lines`: large
-enough to make the fibers uniform above a subspace on which Graham--Rothschild canonizes the lines
-of a parameter cube of dimension `max m (N + 1)`. -/
+
 noncomputable def manyLinesBound (k N m : ℕ) (δ : ℝ) : ℕ :=
   Subspace.variableCutFibersBound (k + 1)
     (max 1 (GrahamRothschild.bound (k + 1) 2 (max m (N + 1)))) (Parameters.η k N δ ^ 2 / 2)
 
-/-- Either density has already increased on an `m`-subspace, or a dense slice contains a positive
-proportion of all parameter-cube lines. -/
+
 lemma exists_subspace_many_lines {k : ℕ} (hk : 2 ≤ k)
     {m : ℕ} [Fintype (Combinatorics.Line (Fin k) (Fin m))]
     [Nonempty (Combinatorics.Line (Fin k) (Fin m))]
@@ -3313,25 +2808,14 @@ end DensityHalesJewett
 end Part13_CorrelatedFibers
 
 
-/- ===== Part 14: DensityHalesJewett/DensityIncrement/StructuredCorrelation.lean (Gabriel Dahia, Apache-2.0) ===== -/
+
 
 section Part14_StructuredCorrelation
 
-/-
-Copyright (c) 2026 Gabriel Dahia. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Gabriel Dahia
--/
 
 
-/-
-# Structured correlation with insensitive intersections
 
-Endpoint families turn many complete restricted-alphabet lines into a large intersection of
-insensitive families. Its complement is partitioned into the pieces
-`P_i = (C_i)ᶜ ∩ C_1 ∩ ⋯ ∩ C_(i-1)`, and one of them is an intersection of insensitive families
-correlated with the ambient word family.
--/
+
 
 
 open Finset
@@ -3342,8 +2826,7 @@ namespace DensityHalesJewett
 
 variable {N : ℕ}
 
-/-- `(k / (k + 1)) ^ m ≤ η` for every `m ≥ ⌈k / η⌉₊`, by Bernoulli's inequality
-`(k / (k + 1)) ^ m ≤ k / (k + m)`. -/
+
 lemma div_add_one_pow_le {k m : ℕ} (hk : 0 < k) {η : ℝ} (hη : 0 < η)
     (hm : ⌈(k : ℝ) / η⌉₊ ≤ m) : ((k : ℝ) / (k + 1)) ^ m ≤ η := by
   have hk : (0 : ℝ) < k := mod_cast hk
@@ -3355,20 +2838,19 @@ lemma div_add_one_pow_le {k m : ℕ} (hk : 0 < k) {η : ℝ} (hη : 0 < η)
   field_simp
   linarith [mul_pos hk hη]
 
-/-- Replace every occurrence of the final alphabet letter by a fixed restricted-alphabet
-letter. -/
+
 def replaceLastLetter {k m : ℕ} (i : Fin k) (x : Fin m → Fin (k + 1)) :
     Fin m → Fin (k + 1) :=
   fun c ↦ if x c = Fin.last k then i.castSucc else x c
 
-/-- The endpoint family associated with one restricted-alphabet letter. -/
+
 def endpointFamily {k m n : ℕ}
     (A : Finset (Fin n → Fin (k + 1)))
     (V : Combinatorics.Subspace (Fin m) (Fin (k + 1)) (Fin n))
     (i : Fin k) : Finset (Fin m → Fin (k + 1)) :=
   univ.filter fun x ↦ V (replaceLastLetter i x) ∈ A
 
-/-- Parameter words which avoid the final alphabet letter. -/
+
 def restrictedParameterWords (k m : ℕ) : Finset (Fin m → Fin (k + 1)) :=
   Fintype.piFinset fun _ ↦ {Fin.last k}ᶜ
 
@@ -3380,8 +2862,7 @@ lemma dens_restrictedParameterWords (k m : ℕ) :
     ((restrictedParameterWords k m).dens : ℝ) = ((k : ℝ) / (k + 1)) ^ m := by
   simp [nnratCast_dens, card_restrictedParameterWords, div_pow]
 
-/-- Each endpoint family is insensitive to interchanging its selected letter with the final
-letter. -/
+
 lemma endpointFamily_isInsensitive {k m n : ℕ}
     (A : Finset (Fin n → Fin (k + 1)))
     (V : Combinatorics.Subspace (Fin m) (Fin (k + 1)) (Fin n)) (i : Fin k) :
@@ -3394,8 +2875,7 @@ lemma endpointFamily_isInsensitive {k m n : ℕ}
   simp only [endpointFamily, mem_filter, mem_univ, true_and]
   rw [hreplace]
 
-/-- Encode a restricted-alphabet line by the word using the final letter on its wildcard
-coordinates. -/
+
 private def lineEndpoint {k m : ℕ} (l : Combinatorics.Line (Fin k) (Fin m)) :
     Fin m → Fin (k + 1) :=
   fun c ↦
@@ -3403,7 +2883,7 @@ private def lineEndpoint {k m : ℕ} (l : Combinatorics.Line (Fin k) (Fin m)) :
     | none => Fin.last k
     | some a => a.castSucc
 
-/-- The endpoint word remembers every fixed letter and every wildcard coordinate of a line. -/
+
 private lemma lineEndpoint_injective {k m : ℕ} :
     Function.Injective (lineEndpoint : Combinatorics.Line (Fin k) (Fin m) →
       (Fin m → Fin (k + 1))) := by
@@ -3421,8 +2901,7 @@ private lemma replaceLastLetter_lineEndpoint {k m : ℕ} (i : Fin k)
   cases hc : l.idxFun c <;>
     simp [lineEndpoint, replaceLastLetter, Combinatorics.Line.coe_apply, hc, Fin.castSucc_ne_last]
 
-/-- Encoding lines by their endpoint words scales densities by the proportion of words using the
-final letter. -/
+
 private lemma dens_map_lineEndpoint {k m : ℕ} (hk : 0 < k)
     [Fintype (Combinatorics.Line (Fin k) (Fin m))]
     (s : Finset (Combinatorics.Line (Fin k) (Fin m))) :
@@ -3433,8 +2912,7 @@ private lemma dens_map_lineEndpoint {k m : ℕ} (hk : 0 < k)
   simp only [Fintype.card_pi_const, Fintype.card_fin, Nat.cast_pow, Nat.cast_succ]
   field_simp
 
-/-- The endpoint words of the restricted-alphabet lines whose points `V` maps into `A` lie in
-every endpoint family, so many such lines give a dense intersection of endpoint families. -/
+
 lemma endpointFamily_intersection_dense {k m n : ℕ} (hk : 0 < k)
     [Fintype (Combinatorics.Line (Fin k) (Fin m))] {θ : ℝ}
     {A : Finset (Fin n → Fin (k + 1))}
@@ -3454,8 +2932,7 @@ lemma endpointFamily_intersection_dense {k m n : ℕ} (hk : 0 < k)
     _ ≤ _ := mod_cast dens_le_dens <| map_subset_iff_subset_preimage.2 fun l hl ↦ by
         simpa [s, endpointFamily, replaceLastLetter_lineEndpoint] using hl
 
-/-- In a line-free ambient family, a word lying both in its pullback and in every endpoint family
-cannot use the final alphabet letter. -/
+
 lemma pullback_inter_endpointFamily_subset_restricted {k m n : ℕ}
     {A : Finset (Fin n → Fin (k + 1))}
     (V : Combinatorics.Subspace (Fin m) (Fin (k + 1)) (Fin n))
@@ -3468,7 +2945,7 @@ lemma pullback_inter_endpointFamily_subset_restricted {k m n : ℕ}
   intro c hc
   let p : Combinatorics.Line (Fin (k + 1)) (Fin m) := {
     idxFun := fun i ↦ if x i = Fin.last k then none else some (x i)
-    proper := ⟨c, if_pos hc⟩  -- rm-sz port: if_pos replaces ite_eq_left
+    proper := ⟨c, if_pos hc⟩  
   }
   have hp_last : p (Fin.last k) = x := by
     funext i
@@ -3485,8 +2962,7 @@ lemma pullback_inter_endpointFamily_subset_restricted {k m n : ℕ}
   · rw [hp_last]
     simpa [pullback] using hxpull
 
-/-- Many complete restricted-alphabet lines yield a large insensitive intersection whose part
-inside a line-free family is small. -/
+
 lemma exists_endpoint_insensitive_intersection {k m n : ℕ} (hk : 2 ≤ k)
     [Fintype (Combinatorics.Line (Fin k) (Fin m))] {δ : ℝ} (hδ₁ : δ ≤ 1)
     (hm_large : ((k : ℝ) / (k + 1)) ^ m ≤ Parameters.η k N δ)
@@ -3508,8 +2984,7 @@ lemma exists_endpoint_insensitive_intersection {k m n : ℕ} (hk : 2 ≤ k)
   · exact le_trans (mod_cast dens_mono <|
       pullback_inter_endpointFamily_subset_restricted V hfree) hm_large
 
-/-- Removing an intersection of density at least `θ / 4`, while losing at most `η` of a family
-of density `δ - 2η`, gives the two complement estimates used below. -/
+
 lemma density_complement_bounds {X : Type*} [Fintype X] [Nonempty X]
     [DecidableEq X] {A C : Finset X} {δ η θ : ℝ}
     (hδ₀ : 0 ≤ δ) (hη₀ : 0 ≤ η) (hA : δ - 2 * η ≤ (A.dens : ℝ))
@@ -3527,8 +3002,7 @@ lemma density_complement_bounds {X : Type*} [Fintype X] [Nonempty X]
   exact ⟨(mul_le_mul_of_nonneg_left (by linarith) (by linarith)).trans
     (hgain.trans (by linarith)), by linarith⟩
 
-/-- The piece `P_i = (C_i)ᶜ ∩ C_1 ∩ ⋯ ∩ C_(i-1)` of the partition of the complement of
-`C_1 ∩ ⋯ ∩ C_k`. -/
+
 def complPiece {k : ℕ} {X : Type*} [Fintype X] [DecidableEq X]
     (C : Fin k → Finset X) (i : Fin k) : Finset X :=
   univ.filter fun x ↦ x ∉ C i ∧ ∀ j < i, x ∈ C j
@@ -3539,13 +3013,12 @@ lemma mem_complPiece {k : ℕ} {X : Type*} [Fintype X] [DecidableEq X]
     x ∈ complPiece C i ↔ x ∉ C i ∧ ∀ j < i, x ∈ C j := by
   simp [complPiece]
 
-/-- The family `D` with `D_j = C_j` for `j < i`, `D_i = (C_i)ᶜ` and `D_j = univ` for `j > i`, whose
-intersection is the piece `P_i`. -/
+
 def complPieceFamily {k : ℕ} {X : Type*} [Fintype X] [DecidableEq X]
     (C : Fin k → Finset X) (i : Fin k) : Fin k → Finset X :=
   fun j ↦ if j < i then C j else if j = i then (C j)ᶜ else univ
 
-/-- Every member of the family has the required sensitivity pair. -/
+
 lemma complPieceFamily_isInsensitive {k : ℕ} {ι : Type*}
     [Fintype (ι → Fin (k + 1))] [DecidableEq (ι → Fin (k + 1))]
     {C : Fin k → Finset (ι → Fin (k + 1))}
@@ -3557,7 +3030,7 @@ lemma complPieceFamily_isInsensitive {k : ℕ} {ι : Type*}
   · exact (hC j).compl
   · simp [IsInsensitive]
 
-/-- The intersection of the family is the piece `P_i`. -/
+
 lemma complPieceFamily_intersection {k : ℕ} {X : Type*} [Fintype X] [DecidableEq X]
     (C : Fin k → Finset X) (i : Fin k) :
     IsInsensitive.intersection (complPieceFamily C i) = complPiece C i := by
@@ -3570,7 +3043,7 @@ lemma complPieceFamily_intersection {k : ℕ} {X : Type*} [Fintype X] [Decidable
   · simpa
   · simp [hj.not_gt, hj.ne']
 
-/-- The pieces cover the complement of the intersection. -/
+
 lemma complPiece_biUnion {k : ℕ} {X : Type*} [Fintype X] [DecidableEq X]
     (C : Fin k → Finset X) :
     univ.biUnion (complPiece C) = (IsInsensitive.intersection C)ᶜ := by
@@ -3582,7 +3055,7 @@ lemma complPiece_biUnion {k : ℕ} {X : Type*} [Fintype X] [DecidableEq X]
   obtain ⟨i, hi, hmin⟩ := wellFounded_lt.has_min {i | x ∉ C i} ⟨j, hj⟩
   exact ⟨i, hi, fun j hji ↦ not_not.1 fun hj ↦ hmin j hj hji⟩
 
-/-- Distinct pieces are disjoint. -/
+
 lemma complPiece_pairwiseDisjoint {k : ℕ} {X : Type*} [Fintype X] [DecidableEq X]
     (C : Fin k → Finset X) :
     ((univ : Finset (Fin k)) : Set (Fin k)).PairwiseDisjoint (complPiece C) := by
@@ -3594,7 +3067,7 @@ lemma complPiece_pairwiseDisjoint {k : ℕ} {X : Type*} [Fintype X] [DecidableEq
   · exact hxi.1 (hxj.2 i hij)
   · exact hxj.1 (hxi.2 j hji)
 
-/-- The pieces split the part of `A` outside the intersection. -/
+
 lemma sum_dens_inter_complPiece {k : ℕ} {X : Type*} [Fintype X] [DecidableEq X]
     (A : Finset X) (C : Fin k → Finset X) :
     ∑ i, ((A ∩ complPiece C i).dens : ℝ) =
@@ -3603,14 +3076,13 @@ lemma sum_dens_inter_complPiece {k : ℕ} {X : Type*} [Fintype X] [DecidableEq X
     dens_biUnion ((complPiece_pairwiseDisjoint C).mono fun _ ↦ inter_subset_right),
     NNRat.cast_sum]
 
-/-- The pieces partition the complement of the intersection. -/
+
 lemma sum_dens_complPiece {k : ℕ} {X : Type*} [Fintype X] [DecidableEq X]
     (C : Fin k → Finset X) :
     ∑ i, ((complPiece C i).dens : ℝ) = ((IsInsensitive.intersection C)ᶜ.dens : ℝ) := by
   simpa using sum_dens_inter_complPiece univ C
 
-/-- If `a ≤ c` pointwise and `ε * ∑ i, c i + card ι * γ ≤ ∑ i, a i`, then some `i` has
-`γ ≤ c i` and `ε * c i ≤ a i`. -/
+
 lemma exists_le_and_mul_le_of_sum_le {ι : Type*} [Fintype ι] [Nonempty ι] {a c : ι → ℝ}
     {ε γ : ℝ} (hε : 0 ≤ ε) (hγ : 0 ≤ γ) (hc : ∀ i, 0 ≤ c i) (hac : ∀ i, a i ≤ c i)
     (h : ε * ∑ i, c i + Fintype.card ι * γ ≤ ∑ i, a i) :
@@ -3624,8 +3096,7 @@ lemma exists_le_and_mul_le_of_sum_le {ι : Type*} [Fintype ι] [Nonempty ι] {a 
   simp only [sum_add_distrib, ← mul_sum, sum_const, card_univ, nsmul_eq_mul] at hsum
   linarith
 
-/-- Two global density estimates on the complement of `intersection C` make one piece
-both large and relatively dense in `A`. -/
+
 lemma exists_dense_complPiece {k : ℕ} (hk : 2 ≤ k)
     {δ : ℝ} (hδ₀ : 0 < δ) (hδ₁ : δ ≤ 1)
     {X : Type*} [Fintype X] [DecidableEq X]
@@ -3650,7 +3121,7 @@ lemma exists_dense_complPiece {k : ℕ} (hk : 2 ≤ k)
     (c := ((IsInsensitive.intersection C)ᶜ.dens : ℝ))
     (by linarith [Parameters.η_le_δ_div_six k N δ])]
 
-/-- Correlation with a positive-density intersection of insensitive families. -/
+
 lemma exists_structured_correlation {k : ℕ} (hk : 2 ≤ k)
     {m n : ℕ} (hm : 1 ≤ m)
     [Nonempty (Combinatorics.Line (Fin k) (Fin m))]
@@ -3690,23 +3161,14 @@ end DensityHalesJewett
 end Part14_StructuredCorrelation
 
 
-/- ===== Part 15: DensityHalesJewett/DensityIncrement.lean (Gabriel Dahia, Apache-2.0) ===== -/
+
 
 section Part15_DensityIncrement
 
-/-
-Copyright (c) 2026 Gabriel Dahia. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Gabriel Dahia
--/
 
 
-/-
-# The density-increment dichotomy
 
-Tiling a structured insensitive intersection by subspaces and averaging over the tiles turns
-structured correlation into a density increment on a subspace.
--/
+
 
 
 open Finset
@@ -3717,8 +3179,7 @@ namespace DensityHalesJewett
 
 variable {N : ℕ}
 
-/-- Relative density in a composite subspace is relative density in the inner subspace of the
-outer pullback. -/
+
 lemma Subspace.relativeDensity_compose {α η ζ ι : Type*}
     [Fintype (η → α)] [Fintype (ζ → α)] [DecidableEq (η → α)]
     [DecidableEq (ι → α)]
@@ -3729,8 +3190,7 @@ lemma Subspace.relativeDensity_compose {α η ζ ι : Type*}
   simp only [relativeDensity, pullback, mem_filter, mem_univ, true_and,
     compose_apply]
 
-/-- If `P` has density at least `δ + γ` relative to `C`, of density at least `γ`, then it has
-density at least `δ + γ / 2` relative to `C` minus a set of density at most `γ ^ 2 / 2`. -/
+
 lemma add_div_two_mul_dens_sdiff_le {X : Type*} [Fintype X] [DecidableEq X] {P C U : Finset X}
     {δ γ : ℝ} (hδ : 0 ≤ δ) (hγ : 0 ≤ γ) (hC : γ ≤ (C.dens : ℝ))
     (hPC : (δ + γ) * (C.dens : ℝ) ≤ ((P ∩ C).dens : ℝ)) (hU : (U.dens : ℝ) ≤ γ ^ 2 / 2) :
@@ -3742,10 +3202,7 @@ lemma add_div_two_mul_dens_sdiff_le {X : Type*} [Fintype X] [DecidableEq X] {P C
   nlinarith [mul_le_mul_of_nonneg_left hCU (by positivity : 0 ≤ δ + γ / 2),
     mul_le_mul_of_nonneg_left hC hγ]
 
-/-- A structured correlation inside `V` gives a `d`-dimensional subspace on which `A` has relative
-density at least `δ + γ / 2`: tile the insensitive intersection by `d`-subspaces with tolerance
-`β ≤ γ ^ 2 / (4 * k)`, keep half of the correlation gain on the covered part, average over the
-tiles and compose the chosen tile with `V`. -/
+
 lemma exists_density_increment_subspace_of_structured_correlation {k d m n : ℕ} {F : ℝ → ℕ}
     (hk : 2 ≤ k) (hF : IsDHJBound k F) (hd : 1 ≤ d) {δ : ℝ} (hδ₀ : 0 < δ) (hδ₁ : δ ≤ 1)
     {β : ℝ} (hβ₀ : 0 < β) (hβ : β ≤ Parameters.γ k N δ ^ 2 / (4 * (k : ℝ)))
@@ -3776,23 +3233,17 @@ lemma exists_density_increment_subspace_of_structured_correlation {k d m n : ℕ
     (add_div_two_mul_dens_sdiff_le hδ₀.le hγ₀.le hDdense hcorrelation hU)
   exact ⟨Subspace.compose V W, by rwa [Subspace.relativeDensity_compose]⟩
 
-/-- The dimension of the parameter cube on which one density increment towards a `d`-dimensional
-subspace is carried out: large enough for the insensitive-intersection construction and for
-tiling that intersection by `d`-subspaces. -/
+
 noncomputable def workingDimension (k : ℕ) (F : ℝ → ℕ) (d : ℕ) (δ : ℝ) : ℕ :=
   max (max 1 ⌈(k : ℝ) / Parameters.η k (F (δ / 4)) δ⌉₊)
     (IsInsensitive.intersectionTilingBound k F k d
       (Parameters.γ k (F (δ / 4)) δ ^ 2 / (4 * (k : ℝ))))
 
-/-- An ambient dimension in which a line-free family of density at least `δ` over `k + 1` letters
-has a density increment on a `d`-dimensional subspace, given a bound `F` for density Hales--Jewett
-over `k` letters. -/
+
 noncomputable def incrementBound (k : ℕ) (F : ℝ → ℕ) (d : ℕ) (δ : ℝ) : ℕ :=
   manyLinesBound k (F (δ / 4)) (workingDimension k F d δ) δ
 
-/-- The density increment in a working dimension `m` and with density Hales--Jewett over `k`
-letters applied in dimension `N + 1`. The family may have any density `ρ ≥ δ`, while the
-dimensions and the increment are those of the density `δ`. -/
+
 lemma density_increment_of_le {k d m n : ℕ} (hk : 2 ≤ k) {F : ℝ → ℕ} (hF : IsDHJBound k F)
     (hd : 1 ≤ d) {δ ρ : ℝ} (hδ₀ : 0 < δ) (hδρ : δ ≤ ρ) (hρ₁ : ρ ≤ 1)
     (hN : IsDHJDimension k (δ / 4) (N + 1)) (hm : 1 ≤ m)
@@ -3821,8 +3272,7 @@ lemma density_increment_of_le {k d m n : ℕ} (hk : 2 ≤ k) {F : ℝ → ℕ} (
       (by gcongr; positivity [Parameters.γ_pos hk N hδ₀]) hm_tiling hD hDdense hcorrelation
   exact ⟨W, by linarith⟩
 
-/-- A word family of density at least `ρ ≥ δ` contains a line or has density at least `ρ + γ / 2`
-on a `d`-dimensional subspace, in every dimension `n ≥ incrementBound k F d δ`. -/
+
 lemma density_increment {k : ℕ} (hk : 2 ≤ k) {F : ℝ → ℕ} (hF : IsDHJBound k F)
     {d : ℕ} (hd : 1 ≤ d) {δ ρ : ℝ} (hδ₀ : 0 < δ) (hδρ : δ ≤ ρ) (hρ₁ : ρ ≤ 1)
     {n : ℕ} (hn : incrementBound k F d δ ≤ n)
@@ -3843,32 +3293,14 @@ end DensityHalesJewett
 end Part15_DensityIncrement
 
 
-/- ===== Part 16: DensityHalesJewett/Induction.lean (Gabriel Dahia, Apache-2.0) ===== -/
+
 
 section Part16_Induction
 
-/-
-Copyright (c) 2026 Gabriel Dahia. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Gabriel Dahia
--/
 
 
-/-
-# Density Hales--Jewett: the base case and the inductive step
 
-The binary base case, by Sperner's theorem, and the step from `k` to `k + 1` letters, by iterating
-the density increment.
 
-Both carry an explicit bound. For two letters it is `2 * ⌈1 / δ ^ 2⌉₊`. Passing from `k` to
-`k + 1` letters with a bound `F` for `k` letters, `stepBound k F` iterates the dimension
-`incrementBound k F` of one density increment once for each increment that fits below density
-one. Shelah's bound `Combinatorics.Line.shelahBound` for the Hales--Jewett numbers enters it
-through the Graham--Rothschild bound.
-
-The induction is run in `DensityHalesJewett.isDHJBound_ack`, which bounds its result by the
-Ackermann function.
--/
 
 
 open Finset
@@ -3876,7 +3308,7 @@ open Combinatorics
 
 namespace DensityHalesJewett
 
-/-- Identify a binary word with the coordinates on which it equals `1`. -/
+
 def binarySupport {ι : Type*} [Fintype ι] (w : ι → Fin 2) : Finset ι :=
   univ.filter fun i ↦ w i = 1
 
@@ -3885,8 +3317,7 @@ lemma mem_binarySupport {ι : Type*} [Fintype ι] {w : ι → Fin 2} {i : ι} :
     i ∈ binarySupport w ↔ w i = 1 := by
   simp [binarySupport]
 
-/-- Two binary words are the ordered points of a combinatorial line exactly when their supports
-are strictly comparable. -/
+
 lemma binary_line_iff_ssubset {ι : Type*} [Fintype ι] (x y : ι → Fin 2) :
     (∃ l : Combinatorics.Line (Fin 2) ι, l 0 = x ∧ l 1 = y) ↔
       binarySupport x ⊂ binarySupport y := by
@@ -3904,7 +3335,7 @@ lemma binary_line_iff_ssubset {ι : Type*} [Fintype ι] (x y : ι → Fin 2) :
     refine ⟨⟨fun j ↦ if x j = y j then some (x j) else none, i, by grind⟩, ?_, ?_⟩ <;>
       funext j <;> grind [Combinatorics.Line.coe_apply]
 
-/-- A binary word is determined by its support. -/
+
 lemma binarySupport_injective {ι : Type*} [Fintype ι] :
     Function.Injective (binarySupport : (ι → Fin 2) → Finset ι) := by
   intro x y hxy
@@ -3912,7 +3343,7 @@ lemma binarySupport_injective {ι : Type*} [Fintype ι] :
   have hi : x i = 1 ↔ y i = 1 := by simpa using Finset.ext_iff.mp hxy i
   grind
 
-/-- A squared elementary upper bound for the normalized central binomial coefficient. -/
+
 lemma centralBinom_ratio_sq_mul_le (m : ℕ) :
     ((Nat.centralBinom m : ℝ) / 4 ^ m) ^ 2 * (3 * m + 1) ≤ 1 := by
   induction m with
@@ -3936,22 +3367,19 @@ lemma centralBinom_ratio_sq_mul_le (m : ℕ) :
       ring_nf
       nlinarith
 
-/-- The middle binomial coefficient is at most the reciprocal square-root proportion of the
-Boolean cube. -/
+
 lemma centralBinom_ratio_le_inv_sqrt (m : ℕ) :
     (Nat.centralBinom m : ℝ) / 4 ^ m ≤ (√(3 * m + 1))⁻¹ := by
   rw [inv_eq_one_div, le_div_iff₀ (Real.sqrt_pos.2 (by positivity)),
     ← sq_le_sq₀ (by positivity) (by positivity), mul_pow, Real.sq_sqrt (by positivity)]
   simpa [one_pow] using centralBinom_ratio_sq_mul_le m
 
-/-- The two normalizations of the binomial denominator, one per half-dimension and one per
-dimension, agree. -/
+
 private lemma two_pow_two_mul (m : ℕ) : (2 : ℝ) ^ (2 * m) = 4 ^ m := by
   rw [pow_mul]
   norm_num
 
-/-- Reduce the normalized middle binomial coefficient in any dimension to the central coefficient
-in half that dimension. -/
+
 lemma middleBinomial_ratio_le_central (n : ℕ) :
     (n.choose (n / 2) : ℝ) / 2 ^ n ≤
       (Nat.centralBinom (n / 2) : ℝ) / 4 ^ (n / 2) := by
@@ -3978,8 +3406,7 @@ lemma middleBinomial_ratio_le_central (n : ℕ) :
       · field_simp
         rfl
 
-/-- Beyond an explicit dimension the middle layer occupies less than any prescribed positive
-proportion of the Boolean cube. -/
+
 lemma middleBinomial_lt {δ : ℝ} (hδ : 0 < δ) {n : ℕ} (hn : 2 * ⌈1 / δ ^ 2⌉₊ ≤ n) :
     (n.choose (n / 2) : ℝ) < δ * 2 ^ n := by
   have hMn : ⌈1 / δ ^ 2⌉₊ ≤ n / 2 := (Nat.le_div_iff_mul_le (by norm_num)).mpr (by grind)
@@ -3993,7 +3420,7 @@ lemma middleBinomial_lt {δ : ℝ} (hδ : 0 < δ) {n : ℕ} (hn : 2 * ⌈1 / δ 
   apply Real.lt_sqrt_of_sq_lt
   rwa [inv_pow, ← one_div]
 
-/-- Density Hales--Jewett for the binary alphabet, beyond an explicit dimension. -/
+
 lemma exists_line_of_binary_density {δ : ℝ} (hδ : 0 < δ) {n : ℕ} (hn : 2 * ⌈1 / δ ^ 2⌉₊ ≤ n)
     {A : Finset (Fin n → Fin 2)} (hA : δ * (2 : ℝ) ^ n ≤ #A) :
     ∃ l : Combinatorics.Line (Fin 2) (Fin n), ∀ a, l a ∈ A := by
@@ -4010,11 +3437,11 @@ lemma exists_line_of_binary_density {δ : ℝ} (hδ : 0 < δ) {n : ℕ} (hn : 2 
     simpa using hB.sperner
   exact (not_lt_of_ge (hA.trans <| by exact_mod_cast hcard)) (middleBinomial_lt hδ hn)
 
-/-- The explicit bound for the binary alphabet. -/
+
 lemma isDHJBound_two : IsDHJBound 2 fun δ ↦ 2 * ⌈1 / δ ^ 2⌉₊ :=
   fun δ hδ n hn A hA ↦ exists_line_of_binary_density hδ hn (by exact_mod_cast hA)
 
-/-- The coordinate subspace obtained by fixing every coordinate after the first `m`. -/
+
 def prefixCoordinateSubspace {α : Type*} {m n : ℕ} (hmn : m ≤ n)
     (y : Fin (n - m) → α) : Combinatorics.Subspace (Fin m) α (Fin n) where
   idxFun i := ((Subspace.cutEquiv (Nat.add_sub_of_le hmn)).symm i).elim Sum.inr (Sum.inl ∘ y)
@@ -4029,8 +3456,7 @@ lemma prefixCoordinateSubspace_apply {α : Type*} {m n : ℕ} (hmn : m ≤ n)
   cases h : (Subspace.cutEquiv (Nat.add_sub_of_le hmn)).symm i <;>
     simp [prefixCoordinateSubspace, Combinatorics.Subspace.coe_apply, h]
 
-/-- A coordinate subspace of any prescribed smaller dimension has relative density at least the
-ambient density. -/
+
 lemma exists_density_preserving_subspace_of_le {k m n : ℕ} (hmn : m ≤ n)
     (A : Finset (Fin n → Fin (k + 1))) :
     ∃ V : Combinatorics.Subspace (Fin m) (Fin (k + 1)) (Fin n),
@@ -4044,9 +3470,7 @@ lemma exists_density_preserving_subspace_of_le {k m n : ℕ} (hmn : m ≤ n)
   ext x
   simp [e, ← Function.comp_assoc, Sum.elim_swap]
 
-/-- One stage of the schedule: a subspace of dimension `d j` and relative density at least
-`δ + j * (γ / 2)` gives a line or a subspace of dimension `d (j + 1)` and relative density at
-least `δ + (j + 1) * (γ / 2)`, where `γ` is the increment at density `δ`. -/
+
 lemma density_increment_chain_step {k R n j : ℕ} (hk : 2 ≤ k) {F : ℝ → ℕ}
     (hF : IsDHJBound k F) {δ : ℝ} (hδ : 0 < δ)
     {d : ℕ → ℕ} (hd : ∀ t, t ≤ R → 1 ≤ d t)
@@ -4076,8 +3500,7 @@ lemma density_increment_chain_step {k R n j : ℕ} (hk : 2 ≤ k) {F : ℝ → �
     push_cast
     linarith
 
-/-- Iterating the one-step lemma along the schedule either finds a line or reaches the last
-scheduled subspace with the accumulated density lower bound. -/
+
 lemma line_or_density_increment_chain {k R n : ℕ} (hk : 2 ≤ k) {F : ℝ → ℕ}
     (hF : IsDHJBound k F) {δ : ℝ} (hδ : 0 < δ)
     {d : ℕ → ℕ} (hd : ∀ j, j ≤ R → 1 ≤ d j)
@@ -4106,12 +3529,7 @@ lemma line_or_density_increment_chain {k R n : ℕ} (hk : 2 ≤ k) {F : ℝ → 
         exact hline
       · exact density_increment_chain_step hk hF hδ hd hstep (Nat.lt_of_succ_le hj) hV
 
-/-- Along a schedule of dimensions, a family of density at least `δ` contains a line or
-`δ + R * (γ / 2) ≤ 1`, where `γ` is the increment at density `δ`.
 
-Each increment is applied to the pullback of the family to the current subspace, and the subspaces
-are composed. A line in a parameter cube gives a line of the family. Otherwise the relative
-density rises by at least `γ / 2` per stage, and it is at most one. -/
 lemma line_or_iterated_density_le_one {k R n : ℕ} (hk : 2 ≤ k) {F : ℝ → ℕ}
     (hF : IsDHJBound k F) {δ : ℝ} (hδ : 0 < δ) {d : ℕ → ℕ}
     (hd : ∀ j, j ≤ R → 1 ≤ d j)
@@ -4126,7 +3544,7 @@ lemma line_or_iterated_density_le_one {k R n : ℕ} (hk : 2 ≤ k) {F : ℝ → 
   · right
     exact hV.trans (mod_cast dens_le_one (s := pullback V A))
 
-/-- Every iterate of `max 1 ∘ f` from `1` is at least one. -/
+
 lemma one_le_iterate_max_one (f : ℕ → ℕ) (t : ℕ) : 1 ≤ (fun d ↦ max 1 (f d))^[t] 1 := by
   cases t with
   | zero => rfl
@@ -4134,21 +3552,17 @@ lemma one_le_iterate_max_one (f : ℕ → ℕ) (t : ℕ) : 1 ≤ (fun d ↦ max 
     rw [Function.iterate_succ_apply']
     exact le_max_left _ _
 
-/-- Along the backward schedule `j ↦ (max 1 ∘ f)^[R - j] 1`, each dimension bounds `f` of the
-next. -/
+
 lemma le_iterate_max_one_sub (f : ℕ → ℕ) {R j : ℕ} (hj : j < R) :
     f ((fun d ↦ max 1 (f d))^[R - (j + 1)] 1) ≤ (fun d ↦ max 1 (f d))^[R - j] 1 := by
   rw [(by omega : R - j = R - (j + 1) + 1), Function.iterate_succ_apply']
   exact le_max_right _ _
 
-/-- The density Hales--Jewett bound for `k + 1` letters obtained from a bound `F` for `k` letters:
-one density increment for each of the `⌈2 / γ⌉ + 1` stages, with the dimensions chosen backwards
-from dimension one. -/
+
 noncomputable def stepBound (k : ℕ) (F : ℝ → ℕ) (δ : ℝ) : ℕ :=
   (fun d ↦ max 1 (incrementBound k F d δ))^[⌈2 / Parameters.γ k (F (δ / 4)) δ⌉₊ + 1] 1
 
-/-- A bound for `k` letters gives the bound `stepBound k F` for `k + 1` letters: run the density
-increment along the backward schedule of dimensions until the density would exceed one. -/
+
 lemma IsDHJBound.step {k : ℕ} (hk : 2 ≤ k) {F : ℝ → ℕ} (hF : IsDHJBound k F) :
     IsDHJBound (k + 1) (stepBound k F) := by
   intro δ hδ n hn A hA
@@ -4169,53 +3583,21 @@ end DensityHalesJewett
 end Part16_Induction
 
 
-/- ===== Part 17: DensityHalesJewett/Ackermann.lean (Gabriel Dahia, Apache-2.0) ===== -/
+
 
 section Part17_Ackermann
 
-/-
-Copyright (c) 2026 Gabriel Dahia. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Gabriel Dahia
--/
 
 
-/-
-# Density Hales--Jewett with the Ackermann function as the bound
 
-Density Hales--Jewett holds for `k ≥ 2` letters in every dimension at least
-`ack (4 * k) (k + ⌈1 / δ⌉₊)`: this is `DensityHalesJewett.isDHJBound_ack`. The proof is the
-induction on `k`, with `isDHJBound_two` as the base case and `IsDHJBound.step` as the step,
-together with a bound for the dimensions that the step produces.
 
-Shelah's bound for the Hales--Jewett numbers is below `ack 5`, by
-`Combinatorics.Line.shelahBound_lt_ack`. Sums, products and powers are also below `ack 5`, so for
-`M ≥ 5` an expression built from them is a fixed number of applications of `ack M` above its
-arguments: `AckBounded M s c x` says that `x ≤ (ack M)^[c] s`. Iterating such an expression `t`
-times is below `ack (M + 1)` at a multiple of `t`, by `iterate_le_ack`.
-
-The Graham--Rothschild bound iterates Shelah's bound, so it is a fixed number of applications of
-`ack 6` above its parameters. Passing from `k` to `k + 1` letters iterates the bound `F` for `k`
-letters three times, one inside the other: in `Subspace.densityBound`, in
-`IsInsensitive.intersectionTilingBound` and in `stepBound`. A fourth level turns the result into a
-single application of `ack`, so the bound for `k + 2` letters is below `ack (4 * k + 5)`. The
-levels are not optimized.
-
-## Main results
-
-* `DensityHalesJewett.isDHJBound_ack`: density Hales--Jewett for `k ≥ 2` letters in every
-  dimension at least `ack (4 * k) (k + ⌈1 / δ⌉₊)`.
-* `DensityHalesJewett.exists_isDHJDimension_ackBounded`: for `k + 2` letters, a dimension one
-  application of `ack (4 * k + 5)` above a bound for `1 / δ`. The thresholds of Szemerédi's and
-  Varnavides' theorems are bounded from this form.
--/
 
 
 open Combinatorics Finset
 
 namespace DensityHalesJewett
 
-/- ### Elementary functions and the Ackermann function -/
+
 
 private lemma add_le_ack (a b : ℕ) : a + b ≤ ack 2 (max a b) := by
   rw [ack_two]
@@ -4297,7 +3679,7 @@ private lemma iterate_add_le {f : ℕ → ℕ} (hf : StrictMono f) (t y q : ℕ)
     refine (ih (f y)).trans ((hf.iterate t).monotone ?_)
     simpa [add_comm] using hf.add_le_nat q y
 
-/-- `x` is at most `c` applications of `ack M` above `s`. -/
+
 def AckBounded (M s c x : ℕ) : Prop := x ≤ (ack M)^[c] s
 
 namespace AckBounded
@@ -4350,7 +3732,7 @@ lemma pow (hx : AckBounded M s c x) (hM : 5 ≤ M) (hy : AckBounded M s c' y) :
     AckBounded M s (max c c' + 1) (x ^ y) :=
   (hx.join hy).comp hM (pow_le_ack x y)
 
-/-- A bounded number of applications of `ack M` is below `ack (M + 3)`. -/
+
 lemma le_ack (h : AckBounded M s c x) (hM : 2 ≤ M) (hc : c ≤ 65532) (hs : 1 ≤ s) :
     x ≤ ack (M + 3) s :=
   (le_trans h (iterate_ack_le M c s)).trans (ack_add_le hM hc hs)
@@ -4359,7 +3741,7 @@ end AckBounded
 
 open AckBounded
 
-/-- Iterating a function that is `c` applications of `ack M` above its argument. -/
+
 private lemma iterate_le_ack {f : ℕ → ℕ} {M σ c : ℕ} (hf : ∀ x, AckBounded M (max σ x) c (f x))
     (t x₀ : ℕ) : f^[t] x₀ ≤ ack (M + 1) (c * t + max σ x₀) := by
   refine le_trans ?_ (iterate_ack_le M _ _)
@@ -4371,7 +3753,7 @@ private lemma iterate_le_ack {f : ℕ → ℕ} {M σ c : ℕ} (hf : ∀ x, AckBo
     exact le_trans (hf _) ((ack_mono_right M).iterate c
       (max_le ((le_max_left σ x₀).trans (le_iterate_ack M _ _)) ih))
 
-/- ### The Graham--Rothschild bound -/
+
 
 private lemma ackBounded_translatedCubeBound {s c n : ℕ} (hc : c ≤ s) (hn : n ≤ s) :
     AckBounded 5 s 7 (FiniteUnions.translatedCubeBound c n) := by
@@ -4402,7 +3784,7 @@ private lemma ackBounded_monochromaticUnionsBound {s c m : ℕ} (hc : c ≤ s) (
       (num h6 1))).add h6 (of_le le_rfl)
   exact (ht.comp le_rfl (minCanonicalBound_le hc _)).mono (by grind)
 
-/-- One step of the recursion `Canonization.bound`. -/
+
 private lemma ackBounded_canonizationStep {σ k c p : ℕ} (hk : k + 1 ≤ σ) (hc : c ≤ σ)
     (hp : p ≤ σ) (B s : ℕ) :
     AckBounded 5 (max σ (max B s)) 7 (B + Line.shelahBound k (c ^ (k + 1) ^ (p + B + s))) := by
@@ -4432,7 +3814,7 @@ private lemma canonizationBound_le {σ k c p : ℕ} (hk : k + 1 ≤ σ) (hc : c 
   (canonizationBound_le_iterate hk hc hp ℓ s).trans
     ((iterate_ack_le 5 _ _).trans (ack_mono_right 6 (by omega)))
 
-/-- The Graham--Rothschild bound is eight applications of `ack 6` above its parameters. -/
+
 private lemma ackBounded_grahamRothschildBound {s k r m : ℕ} (hk : k + 1 ≤ s) (hr : r ≤ s)
     (hm : m ≤ s) : AckBounded 6 s 8 (GrahamRothschild.bound k r m) := by
   have h6 : 5 ≤ 6 := by norm_num
@@ -4440,7 +3822,7 @@ private lemma ackBounded_grahamRothschildBound {s k r m : ℕ} (hk : k + 1 ≤ s
     ((num h6 8).mul h6 (ackBounded_monochromaticUnionsBound hr hm)).add h6 (of_le le_rfl)
   exact (harg.comp le_rfl (canonizationBound_le hk hr (Nat.zero_le _) _ 0)).mono (by grind)
 
-/- ### Natural bounds for the reciprocals of the real parameters -/
+
 
 section Reciprocals
 
@@ -4474,20 +3856,20 @@ lemma one_div_half_le (hn : 1 / δ ≤ n) : 1 / (δ / 2) ≤ ((2 * n : ℕ) : �
 private lemma one_div_quarter_le (hn : 1 / δ ≤ n) : 1 / (δ / 4) ≤ ((4 * n : ℕ) : ℝ) := by
   exact_mod_cast one_div_div_le zero_le_four hn
 
-/-- `variableCutFibersBound` in terms of a natural bound for `1 / ε`. -/
+
 private lemma variableCutFibersBound_le {a d E : ℕ} {ε : ℝ} (hE : 1 / ε ≤ E) :
     Subspace.variableCutFibersBound a d ε ≤ d * (a ^ d * E + 1 + 1) + 1 := by
   have h : ⌊(a : ℝ) ^ d / ε⌋₊ ≤ a ^ d * E := by exact_mod_cast floor_div_le (a := a ^ d) hE
   unfold Subspace.variableCutFibersBound
   gcongr
 
-/-- A natural bound for `1 / θ`. -/
+
 private def invθBound (k N n : ℕ) : ℕ := 4 * n * (k + 1) ^ (N + 1)
 
-/-- A natural bound for `1 / η`. -/
+
 private def invηBound (k N n : ℕ) : ℕ := 48 * n * invθBound k N n + 4 * invθBound k N n + 6 * n
 
-/-- A natural bound for `1 / γ`. -/
+
 private def invγBound (k N n : ℕ) : ℕ :=
   k * n * invηBound k N n ^ 2 + 2 * invηBound k N n ^ 2 + invηBound k N n
 
@@ -4541,7 +3923,7 @@ private lemma one_div_γ_le (hδ : 0 < δ) (hn : 1 / δ ≤ n) :
         push_cast
         linarith [(by positivity : (0 : ℝ) ≤ invηBound k N n)]
 
-/-- The nested density of the recursion `Subspace.densityBound`. -/
+
 private lemma one_div_nested_le {q : ℕ} (hδ : 0 < δ) (hn : 1 / δ ≤ n) (hq : 1 ≤ q) :
     0 < δ / (2 * (((k + 1) ^ q - k ^ q : ℕ) : ℝ)) ∧
       1 / (δ / (2 * (((k + 1) ^ q - k ^ q : ℕ) : ℝ))) ≤ ((2 * (k + 1) ^ q * n : ℕ) : ℝ) := by
@@ -4555,10 +3937,9 @@ private lemma one_div_nested_le {q : ℕ} (hδ : 0 < δ) (hn : 1 / δ ≤ n) (hq
 
 end Reciprocals
 
-/- ### The density increment -/
 
-/-- `F` is below level `L` of the Ackermann function at `max (k + 2) n`, for every natural `n`
-that bounds the reciprocal of the density. -/
+
+
 private def AtLevel (k L : ℕ) (F : ℝ → ℕ) : Prop :=
   ∀ δ : ℝ, 0 < δ → ∀ n : ℕ, 1 / δ ≤ n → F δ ≤ ack L (max (k + 2) n)
 
@@ -4578,7 +3959,7 @@ private lemma AtLevel.ackBounded_quarter (hF : AtLevel k L F) (hM : 5 ≤ M) (hL
   (((of_le hk).join ((num hM 4).mul hM (of_le hn))).comp hLM
     (hF _ (by positivity) _ (one_div_quarter_le hnδ))).mono (by grind)
 
-/-- One step of the recursion `Subspace.densityBound`. -/
+
 private lemma ackBounded_densityBound_step (hF : AtLevel k L F) (hL : 5 ≤ L) (hk : k + 2 ≤ σ)
     (hδ : 0 < δ) (hnδ : 1 / δ ≤ n) : AckBounded L (max σ n) 7
       (max σ (2 * (k + 1) ^ max 1 (F (δ / 2)) * n) + max 1 (F (δ / 2))) := by
@@ -4736,8 +4117,7 @@ private lemma ackBounded_incrementBound (hF : AtLevel k L F) (hL : 5 ≤ L) (hk2
     (num hM 1)).add hM (num hM 1))).add hM (num hM 1))).le
       (variableCutFibersBound_le hε)).mono (by grind)
 
-/-- If the bound for `k` letters is at level `L`, the bound for `k + 1` letters is at level
-`L + 4`. -/
+
 private lemma AtLevel.step (hF : AtLevel k L F) (hL : 5 ≤ L) (hk2 : 2 ≤ k) :
     AtLevel (k + 1) (L + 4) (stepBound k F) := by
   intro δ hδ n hnδ
@@ -4772,8 +4152,7 @@ private lemma atLevel_two : AtLevel 2 5 fun δ ↦ 2 * ⌈1 / δ ^ 2⌉₊ := by
     _ ≤ ack 5 n := (ack_ack_lt_ack_max_add_two 2 3 n).le
     _ ≤ ack 5 (max (2 + 2) n) := ack_mono_right 5 (le_max_right _ _)
 
-/-- The induction on the alphabet: density Hales--Jewett for `k + 2` letters has a bound at level
-`4 * k + 5`. -/
+
 private lemma exists_isDHJBound_atLevel (k : ℕ) :
     ∃ F, IsDHJBound (k + 2) F ∧ AtLevel (k + 2) (4 * k + 5) F := by
   induction k with
@@ -4788,8 +4167,7 @@ lemma ack_max_le {M k n : ℕ} (hn : 0 < n) : ack M (max (k + 4) n) ≤ ack (M +
   (ack_mono_right M (by omega : max (k + 4) n ≤ k + 2 + n + 1)).trans
     (ack_succ_right_le_ack_succ_left M _)
 
-/-- A dimension in which density Hales--Jewett holds for `k + 2` letters and density `δ`, one
-application of `ack M` above a bound `N` for `1 / δ`. -/
+
 lemma exists_isDHJDimension_ackBounded (k : ℕ) {δ : ℝ} (hδ : 0 < δ) {M s c N : ℕ}
     (hM : 4 * k + 5 ≤ M) (hs : k + 4 ≤ s) (hN : AckBounded M s c N) (hδN : 1 / δ ≤ N) :
     ∃ d, IsDHJDimension (k + 2) δ d ∧ AckBounded M s (c + 1) d := by
@@ -4797,8 +4175,7 @@ lemma exists_isDHJDimension_ackBounded (k : ℕ) {δ : ℝ} (hδ : 0 < δ) {M s 
   exact ⟨F δ, hF δ hδ _ le_rfl,
     (((of_le hs).join hN).comp hM (hL δ hδ N hδN)).mono (by omega)⟩
 
-/-- **Density Hales--Jewett** for `k ≥ 2` letters holds in every dimension
-`n ≥ ack (4 * k) (k + ⌈1 / δ⌉₊)`. -/
+
 theorem isDHJBound_ack {k : ℕ} (hk : 2 ≤ k) :
     IsDHJBound k fun δ ↦ ack (4 * k) (k + ⌈1 / δ⌉₊) := by
   obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le' hk
@@ -4814,25 +4191,14 @@ end DensityHalesJewett
 end Part17_Ackermann
 
 
-/- ===== Part 18: DensityHalesJewett/Szemeredi.lean (Gabriel Dahia, Apache-2.0) ===== -/
+
 
 section Part18_Szemeredi
 
-/-
-Copyright (c) 2026 Gabriel Dahia. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Gabriel Dahia
--/
 
 
-/-
-# Arithmetic progressions from combinatorial lines
 
-The digital transfer from density Hales--Jewett to Szemerédi's theorem on finite intervals, using
-Mathlib's fixed-length base encoding `finFunctionFinEquiv`. It turns a dimension `m` in which
-density Hales--Jewett holds for `k` letters into the threshold `2 * k ^ m / δ` for progressions of
-length `k`.
--/
+
 
 
 open Finset
@@ -4840,23 +4206,22 @@ open Combinatorics
 
 namespace Combinatorics
 
-/-- An arithmetic progression of length `k` with nonzero common difference in an additive monoid. -/
+
 structure ArithmeticProgression (α : Type*) [AddMonoid α] (k : ℕ) where
-  /-- The initial term of the arithmetic progression. -/
+  
   start : α
-  /-- The common difference of the arithmetic progression. -/
+  
   diff : α
   diff_ne_zero : diff ≠ 0
 
 namespace ArithmeticProgression
 
-/-- The term of `P` indexed by `i`. -/
+
 def term {α : Type*} [AddMonoid α] {k : ℕ} (P : ArithmeticProgression α k)
     (i : Fin k) : α :=
   P.start + (i : ℕ) • P.diff
 
-/-- The proposition that every term of `P` belongs to `s`, for `s` of any type with a membership
-relation, such as `Set α` or `Finset α`. -/
+
 def IsSubset {α S : Type*} [AddMonoid α] [Membership α S] {k : ℕ} (P : ArithmeticProgression α k)
     (s : S) : Prop :=
   ∀ i, P.term i ∈ s
@@ -4868,9 +4233,7 @@ namespace DensityHalesJewett
 
 namespace Line
 
-/-- A base-encoded combinatorial line gives an arithmetic progression with nonzero common
-difference. The encoding is Mathlib's `finFunctionFinEquiv`, which reads a word as the base-`k`
-digits of a natural number. -/
+
 lemma baseEncode_isArithmeticProgression {k m : ℕ} (hk : 1 ≤ k)
     (l : Combinatorics.Line (Fin k) (Fin m)) :
     ∃ P : Combinatorics.ArithmeticProgression ℕ k,
@@ -4894,7 +4257,7 @@ lemma baseEncode_isArithmeticProgression {k m : ℕ} (hk : 1 ≤ k)
 
 end Line
 
-/-- Fewer than `K` elements of `A ⊆ range N` lie beyond the last complete block of length `K`. -/
+
 lemma card_sdiff_range_div_mul_lt {K N : ℕ} (hK : 0 < K) {A : Finset ℕ} (hAN : A ⊆ range N) :
     #(A \ range (N / K * K)) < K := by
   have h : A \ range (N / K * K) ⊆ Ico (N / K * K) N := fun x hx ↦ by
@@ -4906,8 +4269,7 @@ lemma card_sdiff_range_div_mul_lt {K N : ℕ} (hK : 0 < K) {A : Finset ℕ} (hAN
   have := Nat.mod_lt N hK
   omega
 
-/-- The elements of `A` below `Q * K` with quotient `q < Q` by `K` form the block of `A` between
-`q * K` and `q * K + K`. -/
+
 lemma filter_inter_range_div_eq {K Q q : ℕ} (hK : 0 < K) (A : Finset ℕ) (hq : q < Q) :
     {x ∈ A ∩ range (Q * K) | x / K = q} = A ∩ Ico (q * K) (q * K + K) := by
   have := Nat.mul_le_mul_right K hq
@@ -4919,8 +4281,7 @@ lemma filter_inter_range_div_eq {K Q q : ℕ} (hK : 0 < K) (A : Finset ℕ) (hq 
   simp only [mem_filter, mem_inter, mem_range, mem_Ico, hx]
   exact ⟨fun h ↦ ⟨h.1.1, h.2⟩, fun h ↦ ⟨⟨h.1, by omega⟩, h.2⟩⟩
 
-/-- A sufficiently dense initial interval has a block of `K` consecutive numbers with at least
-half the ambient density. -/
+
 lemma exists_dense_digitBlock {K : ℕ} (hK : 0 < K) {δ : ℝ} (hδ : 0 < δ)
     {N : ℕ} (hN : 2 * K / δ ≤ N) {A : Finset ℕ} (hAN : A ⊆ range N)
     (hA : δ * N ≤ #A) :
@@ -4944,10 +4305,7 @@ end DensityHalesJewett
 
 namespace Combinatorics.ArithmeticProgression
 
-/-- The digital transfer from density Hales--Jewett to Szemerédi's theorem: if density
-Hales--Jewett holds for `k` letters and density `δ / 2` in dimension `m`, then for
-`n ≥ 2 * k ^ m / δ` every subset of `range n` with at least `δ * n` elements contains an
-arithmetic progression of length `k`. -/
+
 theorem exists_of_isDHJDimension {k m : ℕ} (hk : 1 ≤ k) {δ : ℝ} (hδ : 0 < δ)
     (hm : DensityHalesJewett.IsDHJDimension k (δ / 2) m) {n : ℕ} (hn : 2 * (k : ℝ) ^ m / δ ≤ n)
     (A : Finset ℕ) (hAn : A ⊆ range n) (hAδ : δ * n ≤ #A) :
@@ -4975,287 +4333,34 @@ end Combinatorics.ArithmeticProgression
 end Part18_Szemeredi
 
 
-/- ===== Part 19: DensityHalesJewett/Varnavides.lean (Gabriel Dahia, Apache-2.0) ===== -/
+
 
 section Part19_Varnavides
 
-/-
-Copyright (c) 2026 Gabriel Dahia. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Gabriel Dahia
--/
 
 
-/-
-# Many arithmetic progressions in dense sets
 
-Varnavides' averaging argument turns Szemerédi's theorem, the existence of one arithmetic
-progression in a dense set, into a quadratic lower bound on the number of such progressions. The
-bound is explicit in a threshold `m` for Szemerédi's theorem at half the density and a natural
-bound `N` for `1 / δ`.
--/
+
 
 
 open Finset
 
 namespace Combinatorics.ArithmeticProgression
 
-/-- The pairs `(a, d)` that parametrize nonconstant `k`-term arithmetic progressions
-contained in `A`. -/
-def containedProgressions (k n : ℕ) (A : Finset ℕ) : Finset (ℕ × ℕ) :=
-  (range n ×ˢ range n).filter fun (a, d) ↦ d ≠ 0 ∧ ∀ i : Fin k, a + i * d ∈ A
-
-/-- The indices at which the finite progression parametrized by `(a, d)` meets `A`. -/
-def indicesIn (m : ℕ) (A : Finset ℕ) : ℕ × ℕ → Finset ℕ
-  | (a, d) => (range m).filter fun i ↦ a + i * d ∈ A
-
-/-- Finite progressions of length `m`, positive difference at most `D`, and lying in
-`range n`. We use the slightly stronger endpoint condition `a + m * d ≤ n`. -/
-def grids (m n D : ℕ) : Finset (ℕ × ℕ) :=
-  (range n ×ˢ Icc 1 D).filter fun (a, d) ↦ a + m * d ≤ n
-
-/-- Incidences between a grid and one of its indices whose image lies in `A`. -/
-def gridIncidences (m n D : ℕ) (A : Finset ℕ) : Finset ((ℕ × ℕ) × ℕ) :=
-  (grids m n D ×ˢ range m).filter fun ((a, d), i) ↦ a + i * d ∈ A
-
-lemma card_gridIncidences (m n D : ℕ) (A : Finset ℕ) :
-    #(gridIncidences m n D A) = ∑ p ∈ grids m n D, #(indicesIn m A p) := by
-  simp only [gridIncidences, indicesIn, card_filter, sum_product]
-
-/-- The grids on which `A` has density at least `δ`. -/
-noncomputable def denseGrids (δ : ℝ) (m n D : ℕ) (A : Finset ℕ) : Finset (ℕ × ℕ) :=
-  (grids m n D).filter fun p ↦ δ * m ≤ #(indicesIn m A p)
-
-lemma card_grids_le (m n D : ℕ) : #(grids m n D) ≤ n * D :=
-  (card_filter_le _ _).trans_eq (by simp)
-
-/-- A grid that is not dense has fewer than `δ * m` incidences, and a dense one has at most
-`m`. -/
-lemma card_gridIncidences_le {δ : ℝ} (hδ : 0 ≤ δ) (m n D : ℕ) (A : Finset ℕ) :
-    (#(gridIncidences m n D A) : ℝ) ≤ δ * m * #(grids m n D) + m * #(denseGrids δ m n D A) := by
-  rw [card_gridIncidences, Nat.cast_sum]
-  calc ∑ p ∈ grids m n D, (#(indicesIn m A p) : ℝ)
-      ≤ ∑ p ∈ grids m n D, (δ * m + if δ * m ≤ #(indicesIn m A p) then (m : ℝ) else 0) := by
-        gcongr with p
-        have hm : (#(indicesIn m A p) : ℝ) ≤ m :=
-          mod_cast (card_filter_le _ _).trans_eq (card_range m)
-        split_ifs with h
-        · linarith [mul_nonneg hδ (Nat.cast_nonneg m)]
-        · linarith
-    _ = δ * m * #(grids m n D) + m * #(denseGrids δ m n D A) := by
-        simp [sum_add_distrib, sum_ite, denseGrids, mul_comm]
-
-/-- Every point `a` of `A` at distance at least `W ≥ m * D` from the ends of `range n` lies on
-the grid with difference `d` at index `i`, for each `d ≤ D` and `i < m`. -/
-lemma le_card_gridIncidences {m n D W : ℕ} (hW : m * D ≤ W) {A : Finset ℕ}
-    (hAn : A ⊆ range n) : #(A ∩ Icc W (n - W)) * D * m ≤ #(gridIncidences m n D A) := by
-  have hcard : #(((A ∩ Icc W (n - W)) ×ˢ Icc 1 D) ×ˢ range m) = #(A ∩ Icc W (n - W)) * D * m := by
-    simp
-  rw [← hcard]
-  refine card_le_card_of_injOn (fun ((a, d), i) ↦ ((a - i * d, d), i)) ?_ ?_
-  · rintro ⟨⟨a, d⟩, i⟩ hx
-    simp only [mem_coe, mem_product, mem_inter, mem_Icc, mem_range] at hx
-    obtain ⟨⟨⟨haA, haW, han⟩, hd, hdD⟩, hi⟩ := hx
-    obtain ⟨hid, hmd⟩ : i * d ≤ W ∧ m * d ≤ W :=
-      ⟨(Nat.mul_le_mul hi.le hdD).trans hW, (Nat.mul_le_mul_left m hdD).trans hW⟩
-    simp only [gridIncidences, grids, mem_coe, mem_filter, mem_product, mem_range, mem_Icc]
-    refine ⟨⟨⟨⟨(Nat.sub_le _ _).trans_lt (mem_range.1 (hAn haA)), hd, hdD⟩, by omega⟩, hi⟩, ?_⟩
-    rwa [Nat.sub_add_cancel (hid.trans haW)]
-  · rintro ⟨⟨a, d⟩, i⟩ hx ⟨⟨a', d'⟩, i'⟩ hy h
-    simp only [mem_coe, mem_product, mem_inter, mem_Icc, mem_range] at hx hy
-    simp only [Prod.mk.injEq] at h
-    obtain ⟨⟨h, rfl⟩, rfl⟩ := h
-    have hid : i * d ≤ W := (Nat.mul_le_mul hx.2.le hx.1.2.2).trans hW
-    simp only [Prod.mk.injEq, and_true]
-    omega
-
-lemma card_le_card_inter_Icc_add {n : ℕ} (W : ℕ) {A : Finset ℕ} (hAn : A ⊆ range n) :
-    #A ≤ #(A ∩ Icc W (n - W)) + 2 * W := by
-  have h : A \ Icc W (n - W) ⊆ range W ∪ Ico (n - W) n := by
-    intro x hx
-    have := mem_range.1 (hAn (mem_sdiff.1 hx).1)
-    simp only [mem_sdiff, mem_Icc, mem_union, mem_range, mem_Ico] at hx ⊢
-    omega
-  have := (card_le_card h).trans (card_union_le _ _)
-  rw [card_range, Nat.card_Ico] at this
-  rw [← card_inter_add_card_sdiff A (Icc W (n - W))]
-  omega
-
-/-- Double counting the incidences: a positive proportion of the grids are dense. -/
-lemma le_card_denseGrids {δ : ℝ} (hδ : 0 < δ) {m n D W : ℕ} (hm : 0 < m) (hW : m * D ≤ W)
-    (hWn : 8 * W ≤ δ * n) {A : Finset ℕ} (hAn : A ⊆ range n) (hA : δ * n ≤ #A) :
-    δ / 4 * n * D ≤ #(denseGrids (δ / 2) m n D A) := by
-  have hm' : (0 : ℝ) < m := mod_cast hm
-  have hcard : (#A : ℝ) ≤ #(A ∩ Icc W (n - W)) + 2 * W :=
-    mod_cast card_le_card_inter_Icc_add W hAn
-  have h : (δ * n - 2 * W) * D * m ≤
-      δ / 2 * m * (n * D) + m * #(denseGrids (δ / 2) m n D A) :=
-    calc (δ * n - 2 * W) * D * m
-        ≤ #(A ∩ Icc W (n - W)) * D * m := by
-          gcongr
-          linarith
-      _ ≤ #(gridIncidences m n D A) := mod_cast le_card_gridIncidences hW hAn
-      _ ≤ δ / 2 * m * #(grids m n D) + m * #(denseGrids (δ / 2) m n D A) :=
-          card_gridIncidences_le (half_pos hδ).le m n D A
-      _ ≤ δ / 2 * m * (n * D) + m * #(denseGrids (δ / 2) m n D A) := by
-          gcongr
-          exact mod_cast card_grids_le m n D
-  refine le_of_mul_le_mul_left ?_ hm'
-  nlinarith [mul_nonneg (mul_nonneg (Nat.cast_nonneg (α := ℝ) D) hm'.le) (sub_nonneg.2 hWn)]
-
-/-- A progression among the indices at which a dense grid meets `A` gives a progression in
-`A`. -/
-lemma exists_mem_containedProgressions {k : ℕ} (hk : 2 ≤ k) {δ : ℝ} {m n D : ℕ}
-    (hS : ∀ B : Finset ℕ, B ⊆ range m → δ * m ≤ #B →
-      ∃ P : ArithmeticProgression ℕ k, P.IsSubset B)
-    {A : Finset ℕ} (hAn : A ⊆ range n) {a d : ℕ} (hp : (a, d) ∈ denseGrids δ m n D A) :
-    ∃ P : ArithmeticProgression ℕ k, P.start < m ∧ P.diff < m ∧
-      (a + P.start * d, P.diff * d) ∈ containedProgressions k n A := by
-  simp only [denseGrids, grids, mem_filter, mem_product, mem_Icc] at hp
-  obtain ⟨⟨⟨-, hd, -⟩, -⟩, hdense⟩ := hp
-  obtain ⟨P, hP⟩ := hS (indicesIn m A (a, d)) (filter_subset _ _) hdense
-  have h (i : Fin k) : P.start + i * P.diff < m ∧ a + (P.start + i * P.diff) * d ∈ A := by
-    simpa [indicesIn, term] using hP i
-  have h₀ := h ⟨0, by omega⟩
-  have h₁ := h ⟨1, by omega⟩
-  simp only [zero_mul, add_zero, one_mul] at h₀ h₁
-  refine ⟨P, h₀.1, by omega, ?_⟩
-  simp only [containedProgressions, mem_filter, mem_product, mem_range]
-  refine ⟨⟨mem_range.1 (hAn h₀.2), ?_⟩, mul_ne_zero P.diff_ne_zero (by omega), ?_⟩
-  · have := mem_range.1 (hAn h₁.2)
-    rw [add_mul] at this
-    omega
-  · intro i
-    convert (h i).2 using 1
-    ring
-
-/-- A pair is the image of at most `m ^ 2` pairs `(a, d)` under
-`(a, d) ↦ (a + (P a d).start * d, (P a d).diff * d)`, when the first terms and the differences of
-the progressions `P a d` are below `m`. -/
-private lemma card_filter_eq_le {k m : ℕ} {S : Finset (ℕ × ℕ)}
-    {P : ℕ → ℕ → ArithmeticProgression ℕ k} {f : ℕ × ℕ → ℕ × ℕ}
-    (hf : ∀ a d, f (a, d) = (a + (P a d).start * d, (P a d).diff * d))
-    (hP : ∀ a d, (a, d) ∈ S → (P a d).start < m ∧ (P a d).diff < m) (y : ℕ × ℕ) :
-    #(S.filter fun p ↦ f p = y) ≤ m ^ 2 := by
-  refine (card_le_card_of_injOn (t := range m ×ˢ range m)
-    (fun (a, d) ↦ ((P a d).start, (P a d).diff)) ?_ ?_).trans_eq (by simp [sq])
-  · rintro ⟨a, d⟩ hp
-    obtain ⟨hstart, hdiff⟩ := hP a d (mem_filter.1 hp).1
-    simp [hstart, hdiff]
-  · rintro ⟨a, d⟩ hp ⟨a', d'⟩ hr h
-    simp only [mem_coe, mem_filter, hf] at hp hr
-    obtain ⟨hstart, hdiff⟩ := Prod.mk.inj h
-    obtain ⟨ha, hd⟩ := Prod.mk.inj (hp.2.trans hr.2.symm)
-    rw [hstart] at ha
-    rw [hdiff] at hd
-    obtain rfl : d = d' :=
-      Nat.eq_of_mul_eq_mul_left (Nat.pos_of_ne_zero (P a' d').diff_ne_zero) hd
-    rw [Nat.add_right_cancel ha]
-
-/-- Each dense grid contains a progression, and a progression lies on at most `m ^ 2` grids. -/
-lemma card_denseGrids_le {k : ℕ} (hk : 2 ≤ k) {δ : ℝ} {m n : ℕ} (D : ℕ)
-    (hS : ∀ B : Finset ℕ, B ⊆ range m → δ * m ≤ #B →
-      ∃ P : ArithmeticProgression ℕ k, P.IsSubset B)
-    {A : Finset ℕ} (hAn : A ⊆ range n) :
-    #(denseGrids δ m n D A) ≤ #(containedProgressions k n A) * m ^ 2 := by
-  have : Nonempty (ArithmeticProgression ℕ k) := ⟨⟨0, 1, one_ne_zero⟩⟩
-  choose! P hP using fun a d ↦
-    exists_mem_containedProgressions (a := a) (d := d) (D := D) hk hS hAn
-  let f : ℕ × ℕ → ℕ × ℕ := fun (a, d) ↦ (a + (P a d).start * d, (P a d).diff * d)
-  calc #(denseGrids δ m n D A)
-      ≤ m ^ 2 * #((denseGrids δ m n D A).image f) :=
-        card_le_mul_card_image _ _ fun y _ ↦
-          card_filter_eq_le (fun _ _ ↦ rfl) (fun a d hp ↦ ⟨(hP a d hp).1, (hP a d hp).2.1⟩) y
-    _ ≤ m ^ 2 * #(containedProgressions k n A) := by
-        gcongr
-        exact image_subset_iff.2 fun (a, d) hp ↦ (hP a d hp).2.2
-    _ = #(containedProgressions k n A) * m ^ 2 := mul_comm _ _
-
-/-- Varnavides' averaging argument over grids of difference at most `D`: if every subset of
-`range m` with at least `δ / 2 * m` elements contains an arithmetic progression of length `k`
-and `8 * (m * D) ≤ δ * n`, then a subset of `range n` with at least `δ * n` elements contains at
-least `δ / 4 * n * D / m ^ 2` such progressions. -/
-lemma le_card_containedProgressions_mul {k : ℕ} (hk : 2 ≤ k) {δ : ℝ} (hδ : 0 < δ) {m n D : ℕ}
-    (hm : 0 < m)
-    (hS : ∀ B : Finset ℕ, B ⊆ range m → δ / 2 * m ≤ #B →
-      ∃ P : ArithmeticProgression ℕ k, P.IsSubset B)
-    (hD : 8 * ((m * D : ℕ) : ℝ) ≤ δ * n) {A : Finset ℕ} (hAn : A ⊆ range n) (hA : δ * n ≤ #A) :
-    δ / 4 * n * D ≤ #(containedProgressions k n A) * m ^ 2 :=
-  (le_card_denseGrids hδ hm le_rfl hD hAn hA).trans (mod_cast card_denseGrids_le hk D hS hAn)
-
-private lemma exists_mul_le_lt {C n : ℕ} (hC : 0 < C) (hn : C ≤ n) :
-    ∃ D : ℕ, (1 : ℝ) ≤ D ∧ (C : ℝ) * D ≤ n ∧ (n : ℝ) < C * (D + 1) :=
-  ⟨n / C, mod_cast Nat.div_pos hn hC, mod_cast Nat.mul_div_le n C,
-    mod_cast Nat.lt_mul_div_succ n hC⟩
-
-/-- Varnavides' averaging argument: if every subset of `range m` with at least `δ / 2 * m`
-elements contains an arithmetic progression of length `k`, and `N` is a natural bound for
-`1 / δ`, then for `n ≥ T ≥ 128 * m ^ 3 * N ^ 2` a subset of `range n` with at least `δ * n`
-elements contains at least `n ^ 2 / T` such progressions. -/
-theorem sq_div_le_card_containedProgressions {k : ℕ} (hk : 2 ≤ k) {δ : ℝ} (hδ : 0 < δ) {m : ℕ}
-    (hm : 0 < m)
-    (hS : ∀ B : Finset ℕ, B ⊆ range m → δ / 2 * m ≤ #B →
-      ∃ P : ArithmeticProgression ℕ k, P.IsSubset B)
-    {N : ℕ} (hN : 1 / δ ≤ N) {T n : ℕ} (hT : 128 * m ^ 3 * N ^ 2 ≤ T) (hn : T ≤ n)
-    (A : Finset ℕ) (hAn : A ⊆ range n) (hA : δ * n ≤ #A) :
-    (n : ℝ) ^ 2 / T ≤ #(containedProgressions k n A) := by
-  have hδN : 1 ≤ δ * N := by rwa [div_le_iff₀' hδ] at hN
-  have hN₀ : 0 < N := by exact_mod_cast (one_div_pos.2 hδ).trans_le hN
-  have hCT : 16 * m * N ≤ 128 * m ^ 3 * N ^ 2 :=
-    calc 16 * m * N = 16 * (m * N) := by ring
-      _ ≤ 128 * (m ^ 3 * N ^ 2) := Nat.mul_le_mul (by norm_num)
-          (Nat.mul_le_mul (Nat.le_self_pow three_ne_zero m) (Nat.le_self_pow two_ne_zero N))
-      _ = 128 * m ^ 3 * N ^ 2 := by ring
-  obtain ⟨D, hD, hCD, hnCD⟩ :=
-    exists_mul_le_lt (C := 16 * m * N) (by positivity) (hCT.trans (hT.trans hn))
-  push_cast at hCD hnCD
-  have h := le_card_containedProgressions_mul hk hδ hm hS (D := D) (by push_cast; nlinarith)
-    hAn hA
-  rw [div_le_iff₀ (by exact_mod_cast (by positivity : 0 < 128 * m ^ 3 * N ^ 2).trans_le hT)]
-  calc (n : ℝ) ^ 2 ≤ n * (2 * (16 * m * N) * D) := by
-        rw [sq]
-        gcongr
-        nlinarith [mul_le_mul_of_nonneg_left hD (by positivity : (0 : ℝ) ≤ 16 * m * N)]
-    _ ≤ n * (2 * (16 * m * N) * D) * (δ * N) := le_mul_of_one_le_right (by positivity) hδN
-    _ = δ / 4 * n * D * (128 * m * N ^ 2) := by ring
-    _ ≤ #(containedProgressions k n A) * m ^ 2 * (128 * m * N ^ 2) := by gcongr
-    _ = #(containedProgressions k n A) * ((128 * m ^ 3 * N ^ 2 : ℕ) : ℝ) := by push_cast; ring
-    _ ≤ #(containedProgressions k n A) * T := by gcongr
 
 end Combinatorics.ArithmeticProgression
 
 end Part19_Varnavides
 
 
-/- ===== Part 20: DensityHalesJewett/Main.lean (Gabriel Dahia, Apache-2.0) ===== -/
+
 
 section Part20_Main
 
-/-
-Copyright (c) 2026 Gabriel Dahia. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Gabriel Dahia
--/
 
 
-/-
-# The density theorems
 
-The density Hales--Jewett theorem, Szemerédi's theorem and Varnavides' theorem, each with the
-Ackermann function as the bound.
 
-* `Combinatorics.Line.exists_of_density`: over `k` letters, in every dimension
-  `n ≥ ack (4 * k) (k + ⌈1 / δ⌉₊)`, every set of words of density `δ` contains a combinatorial
-  line.
-* `Combinatorics.ArithmeticProgression.exists_of_density_nat`: for
-  `n ≥ ack (4 * k + 1) (k + ⌈1 / δ⌉₊)`, every subset of `range n` of density `δ` contains an
-  arithmetic progression of length `k`.
-* `Combinatorics.ArithmeticProgression.exists_many_of_density_nat`: for the same `n`, it contains
-  at least `n ^ 2 / ack (4 * k + 1) (k + ⌈1 / δ⌉₊)` of them.
-
-The least threshold for the first theorem is the density Hales--Jewett number
-`Combinatorics.Line.dhjNumber k δ`, so it is at most `ack (4 * k) (k + ⌈1 / δ⌉₊)`.
--/
 
 
 open Finset
@@ -5263,7 +4368,7 @@ open Combinatorics
 
 namespace Combinatorics.Line
 
-/-- The density theorem for alphabets with at most one letter. -/
+
 lemma exists_of_density_card_le_one {α : Type*} [Fintype α]
     (hα : Fintype.card α ≤ 1) {δ : ℝ} (hδ : 0 < δ)
     {n : ℕ} (hn : 1 ≤ n) {A : Finset (Fin n → α)}
@@ -5282,7 +4387,7 @@ lemma exists_of_density_card_le_one {α : Type*} [Fintype α]
     exact_mod_cast hδ.trans_le hAδ
   simpa [Subsingleton.elim (Line.diagonal α (Fin n) x) w] using hw
 
-/-- Transport the finite-alphabet density theorem across the canonical alphabet equivalence. -/
+
 lemma exists_of_density_card_ge_two {α : Type*} [Fintype α]
     (hα : 2 ≤ Fintype.card α) {δ : ℝ} (hδ : 0 < δ)
     {n : ℕ} (hn : ack (4 * Fintype.card α) (Fintype.card α + ⌈1 / δ⌉₊) ≤ n)
@@ -5301,9 +4406,7 @@ lemma exists_of_density_card_ge_two {α : Type*} [Fintype α]
   change (e.symm ∘ l (e x)) ∈ A at hl
   rwa [← e.symm_apply_apply x, Combinatorics.Line.map_apply]
 
-/-- The **density Hales--Jewett theorem**: over a finite alphabet `α` of `k` letters, in every
-dimension `n ≥ ack (4 * k) (k + ⌈1 / δ⌉₊)`, every set of at least a `δ` fraction of the words
-contains a combinatorial line. -/
+
 theorem exists_of_density {α : Type*} [Fintype α] {δ : ℝ} (hδ : 0 < δ)
     {n : ℕ} (hn : ack (4 * Fintype.card α) (Fintype.card α + ⌈1 / δ⌉₊) ≤ n)
     (A : Finset (Fin n → α)) (hAδ : δ * (Fintype.card α : ℝ) ^ n ≤ #A) :
@@ -5312,28 +4415,6 @@ theorem exists_of_density {α : Type*} [Fintype α] {δ : ℝ} (hδ : 0 < δ)
   · exact exists_of_density_card_ge_two hα hδ hn hAδ
   · exact exists_of_density_card_le_one (by grind) hδ ((ack_pos _ _).trans_le hn) hAδ
 
-/-- The **density Hales--Jewett number** of `k` letters and density `δ`: the least `N` such that
-density Hales--Jewett holds for `k` letters and density `δ` in every dimension `n ≥ N`. If there is
-no such `N`, it is `0`, the value of `sInf ∅`; by `dhjNumber_le_ack` this can only happen for
-`δ ≤ 0`. -/
-noncomputable def dhjNumber (k : ℕ) (δ : ℝ) : ℕ :=
-  sInf {N | ∀ n, N ≤ n → DensityHalesJewett.IsDHJDimension k δ n}
-
-private lemma ack_mem (k : ℕ) {δ : ℝ} (hδ : 0 < δ) :
-    ack (4 * k) (k + ⌈1 / δ⌉₊) ∈ {N | ∀ n, N ≤ n → DensityHalesJewett.IsDHJDimension k δ n} :=
-  fun n hn A hA ↦ exists_of_density hδ (by simpa using hn) A (by simpa using hA)
-
-/-- The density Hales--Jewett number is below the Ackermann function at level `4 * k`. -/
-theorem dhjNumber_le_ack (k : ℕ) {δ : ℝ} (hδ : 0 < δ) :
-    dhjNumber k δ ≤ ack (4 * k) (k + ⌈1 / δ⌉₊) :=
-  Nat.sInf_le (ack_mem k hδ)
-
-/-- In every dimension `n ≥ dhjNumber k δ`, every set of at least `δ * k ^ n` words of length `n`
-over `k` letters contains a combinatorial line. -/
-theorem exists_of_dhjNumber_le {k : ℕ} {δ : ℝ} (hδ : 0 < δ) {n : ℕ}
-    (hn : dhjNumber k δ ≤ n) (A : Finset (Fin n → Fin k)) (hA : δ * (k : ℝ) ^ n ≤ #A) :
-    ∃ l : Line (Fin k) (Fin n), ∀ x, l x ∈ A :=
-  Nat.sInf_mem ⟨_, ack_mem k hδ⟩ n hn A hA
 
 end Combinatorics.Line
 
@@ -5341,8 +4422,7 @@ namespace Combinatorics.ArithmeticProgression
 
 open DensityHalesJewett AckBounded
 
-/-- A threshold for Szemerédi's theorem for progressions of length `k + 2`, a fixed number of
-applications of `ack (4 * k + 5)` above a bound `N` for `1 / δ`. -/
+
 private lemma exists_threshold (k : ℕ) {δ : ℝ} (hδ : 0 < δ) {s c N : ℕ} (hs : k + 4 ≤ s)
     (hN : AckBounded (4 * k + 5) s c N) (hδN : 1 / δ ≤ N) :
     ∃ m, AckBounded (4 * k + 5) s (max 1 c + 5) m ∧
@@ -5360,8 +4440,7 @@ private lemma exists_threshold (k : ℕ) {δ : ℝ} (hδ : 0 < δ) {s c N : ℕ}
       _ ≤ 2 * ((k + 2 : ℕ) : ℝ) ^ d * N := by gcongr
       _ ≤ n := by exact_mod_cast hn
 
-/-- **Szemerédi's theorem**: for `k ≥ 3` and `n ≥ ack (4 * k + 1) (k + ⌈1 / δ⌉₊)`, every subset of
-`range n` with at least `δ * n` elements contains an arithmetic progression of length `k`. -/
+
 theorem exists_of_density_nat {k : ℕ} (hk : 3 ≤ k) {δ : ℝ} (hδ : 0 < δ) {n : ℕ}
     (hn : ack (4 * k + 1) (k + ⌈1 / δ⌉₊) ≤ n) (A : Finset ℕ) (hAn : A ⊆ range n)
     (hAδ : δ * n ≤ #A) : ∃ P : ArithmeticProgression ℕ k, P.IsSubset A := by
@@ -5372,48 +4451,23 @@ theorem exists_of_density_nat {k : ℕ} (hk : 3 ≤ k) {δ : ℝ} (hδ : 0 < δ)
   exact (hm.le_ack (by omega) (by norm_num) (by omega)).trans
     (ack_max_le (Nat.ceil_pos.2 (by positivity)))
 
-/-- **Varnavides' theorem**: for `k ≥ 3` and `n ≥ ack (4 * k + 1) (k + ⌈1 / δ⌉₊)`, every subset of
-`range n` with at least `δ * n` elements contains at least
-`n ^ 2 / ack (4 * k + 1) (k + ⌈1 / δ⌉₊)` arithmetic progressions of length `k`. -/
-theorem exists_many_of_density_nat {k : ℕ} (hk : 3 ≤ k) {δ : ℝ} (hδ : 0 < δ) {n : ℕ}
-    (hn : ack (4 * k + 1) (k + ⌈1 / δ⌉₊) ≤ n) (A : Finset ℕ) (hAn : A ⊆ range n)
-    (hA : δ * n ≤ #A) :
-    (n : ℝ) ^ 2 / ack (4 * k + 1) (k + ⌈1 / δ⌉₊) ≤ #(containedProgressions k n A) := by
-  obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le' (by grind : 2 ≤ k)
-  set N := ⌈1 / δ⌉₊
-  have hM : 5 ≤ 4 * k + 5 := by grind
-  have hs := of_le (M := 4 * k + 5) (le_max_right (k + 4) N)
-  obtain ⟨m, hm, hS⟩ := exists_threshold k (half_pos hδ) (le_max_left _ N)
-    ((num hM 2).mul hM hs) (one_div_half_le (Nat.le_ceil _))
-  have hm' : AckBounded (4 * k + 5) (max (k + 4) N) 8 (m + 1) :=
-    (hm.add hM (num hM 1)).mono (by grind)
-  refine sq_div_le_card_containedProgressions (by grind) hδ m.succ_pos
-    (fun B ↦ hS _ m.le_succ B) (Nat.le_ceil _) ?_ hn A hAn hA
-  exact ((((num hM 128).mul hM (hm'.pow hM (num hM 3))).mul hM (hs.pow hM (num hM 2))).le_ack
-    (by grind) (by grind) (by grind)).trans (ack_max_le (Nat.ceil_pos.2 (by positivity)))
 
 end Combinatorics.ArithmeticProgression
 
 end Part20_Main
 
 
-/- ===== Part 21: the bridge to `Erdos142.r` (ours) ===== -/
+
 
 section Part21_Bridge
 
-/-
-# Szemerédi's theorem for the extremal function of Erdős Problem 142
 
-Everything in this last part is the work of the Erdős 142 event fleet (lanes `rm-ideas` and `rm-sz`); it is not
-part of Gabriel Dahia's formalization. It restates his `exists_of_density_nat` for `Erdos142.r`.
--/
 
 namespace Erdos142.Szemeredi
 
-/- ## Basic facts about `Erdos142.r` (copied from our lane `rm-ideas`, file `Target.lean`) -/
 
-/-- For `k ≥ 2`, a set of naturals is `k`-AP-free in the sense of the Erdős 142 file iff it
-contains no `a, a + d, …, a + (k - 1) d` with `d > 0`. -/
+
+
 lemma isAPOfLengthFree_iff {k : ℕ} (hk : 2 ≤ k) (S : Set ℕ) :
     S.IsAPOfLengthFree k ↔ ∀ a d : ℕ, 0 < d → ¬ ∀ i < k, a + i * d ∈ S := by
   constructor
@@ -5462,7 +4516,7 @@ lemma isAPOfLengthFree_iff {k : ℕ} (hk : 2 ≤ k) (S : Set ℕ) :
       rw [heq]
       exact ⟨i, by exact_mod_cast hi, by simp [smul_eq_mul]⟩
 
-/-- The set of cardinalities whose supremum defines `Erdos142.r k N`. -/
+
 lemma mem_cards {k N x : ℕ} :
     x ∈ {Finset.card S | (S) (_ : S ⊆ Finset.Icc 1 N) (_ : (S : Set ℕ).IsAPOfLengthFree k)} ↔
       ∃ S : Finset ℕ, S ⊆ Finset.Icc 1 N ∧ (S : Set ℕ).IsAPOfLengthFree k ∧ S.card = x := by
@@ -5490,58 +4544,21 @@ lemma cards_nonempty (k N : ℕ) :
     {Finset.card S | (S) (_ : S ⊆ Finset.Icc 1 N) (_ : (S : Set ℕ).IsAPOfLengthFree k)}.Nonempty :=
   ⟨0, mem_cards.2 ⟨∅, by simp, by simpa using empty_free k, by simp⟩⟩
 
-/-- Any admissible set is a lower bound witness for `r k N`. -/
-lemma card_le_r {k N : ℕ} (S : Finset ℕ) (hS : S ⊆ Finset.Icc 1 N)
-    (hf : (S : Set ℕ).IsAPOfLengthFree k) : S.card ≤ Erdos142.r k N :=
-  le_csSup (cards_bddAbove k N) (mem_cards.2 ⟨S, hS, hf, rfl⟩)
 
-/-- The supremum defining `r k N` is attained. -/
 lemma exists_card_eq_r (k N : ℕ) : ∃ S : Finset ℕ, S ⊆ Finset.Icc 1 N ∧
     (S : Set ℕ).IsAPOfLengthFree k ∧ S.card = Erdos142.r k N :=
   mem_cards.1 (Nat.sSup_mem (cards_nonempty k N) (cards_bddAbove k N))
 
-/-- Trivial upper bound: `r k N ≤ N`. -/
-lemma r_le (k N : ℕ) : Erdos142.r k N ≤ N := by
-  obtain ⟨S, hS, -, hc⟩ := exists_card_eq_r k N
-  rw [← hc]
-  simpa using Finset.card_le_card hS
-
-/-- A subset of a `k`-AP-free set is `k`-AP-free (`k ≥ 2`). -/
-lemma free_mono {k : ℕ} (hk : 2 ≤ k) {S T : Set ℕ} (hST : S ⊆ T)
-    (hT : T.IsAPOfLengthFree k) : S.IsAPOfLengthFree k := by
-  rw [isAPOfLengthFree_iff hk] at hT ⊢
-  intro a d hd hall
-  exact hT a d hd (fun i hi => hST (hall i hi))
-
-/-- `r j N ≤ r k N` for `2 ≤ j ≤ k`: a set without `j`-term progressions has no `k`-term one. -/
-theorem r_mono_k {j k : ℕ} (N : ℕ) (hj : 2 ≤ j) (hjk : j ≤ k) :
-    Erdos142.r j N ≤ Erdos142.r k N := by
-  obtain ⟨S, hS, hf, hc⟩ := exists_card_eq_r j N
-  rw [← hc]
-  refine card_le_r S hS ?_
-  rw [isAPOfLengthFree_iff (by omega)]
-  intro a d hd hall
-  exact (isAPOfLengthFree_iff hj _).1 hf a d hd (fun i hi => hall i (by omega))
-
-/-- `r k N` is nondecreasing in `N`. -/
-lemma r_mono_N (k : ℕ) {M N : ℕ} (h : M ≤ N) : Erdos142.r k M ≤ Erdos142.r k N := by
-  obtain ⟨S, hS, hf, hc⟩ := exists_card_eq_r k M
-  rw [← hc]
-  exact card_le_r S (hS.trans (Finset.Icc_subset_Icc le_rfl h)) hf
-
-/- ## Szemerédi's theorem for `Erdos142.r` -/
 
 open Combinatorics in
-/-- **Szemerédi's theorem for `r_k(N)`, with an explicit threshold.** For `k ≥ 3`, `ε > 0` and
-`N ≥ ack (4 * k + 1) (k + ⌈1 / ε⌉₊)` (Mathlib's Ackermann function), a subset of `{1, …, N}`
-without `k`-term arithmetic progressions has fewer than `ε * N` elements. -/
+
 theorem r_lt_of_ack_le {k : ℕ} (hk : 3 ≤ k) {ε : ℝ} (hε : 0 < ε) {N : ℕ}
     (hN : ack (4 * k + 1) (k + ⌈1 / ε⌉₊) ≤ N) : (Erdos142.r k N : ℝ) < ε * N := by
   obtain ⟨S, hS, hf, hc⟩ := exists_card_eq_r k N
   rw [← hc]
   by_contra hlt
   rw [not_lt] at hlt
-  -- shift `S ⊆ {1, …, N}` down by one into `range N`
+  
   have hinj : Set.InjOn (fun x : ℕ => x - 1) (S : Set ℕ) := by
     intro x hx y hy hxy
     have h1 := (Finset.mem_Icc.1 (hS (Finset.mem_coe.1 hx))).1
@@ -5568,21 +4585,17 @@ theorem r_lt_of_ack_le {k : ℕ} (hk : 3 ≤ k) {ε : ℝ} (hε : 0 < ε) {N : �
   rw [e]
   exact hx
 
-/-- **Szemerédi's theorem for `r_k(N)`**, in the form asked for:
-for every `k ≥ 3` and `ε > 0`, `r_k(N) ≤ ε N` for all large `N`. -/
+
 theorem szemeredi : ∀ k ≥ 3, ∀ ε > 0, ∃ N₀ : ℕ, ∀ N ≥ N₀, (Erdos142.r k N : ℝ) ≤ ε * N :=
   fun k hk ε hε => ⟨ack (4 * k + 1) (k + ⌈1 / ε⌉₊), fun _ hN => (r_lt_of_ack_le hk hε hN).le⟩
 
-/-- The same for `k = 4`, the first case beyond Roth's theorem. -/
-theorem szemeredi_four : ∀ ε > 0, ∃ N₀ : ℕ, ∀ N ≥ N₀, (Erdos142.r 4 N : ℝ) ≤ ε * N :=
-  szemeredi 4 (by norm_num)
 
 end Erdos142.Szemeredi
 
 end Part21_Bridge
 
 
-/- The step, read off Szemerédi's theorem. -/
+
 theorem OMA.solution : OMA.R_Erdos142_erdos_142_variants_lower_R31_H1_R3.H1 := by
   intro k hk _
   rw [Metric.tendsto_atTop]

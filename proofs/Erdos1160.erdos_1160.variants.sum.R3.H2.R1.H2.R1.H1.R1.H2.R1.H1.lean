@@ -1,4 +1,15 @@
 import OMAReductions.R_Erdos1160_erdos_1160_variants_sum_R3_H2_R1_H2_R1_H1_R1_H2_R1
+open Finite renaming of_surjective → 𝒪,of_injective → 𝒰,of_equiv → 𝓆
+open Finset renaming univ → 𝒨,mem_filter → 𝒯,sum_le_sum → 𝒵,sum_add_distrib → 𝒸,mem_univ → 𝓅,card_univ → 𝓌,card_insert_of_notMem → 𝓏,range → 𝓓,sum_const → 𝓔,sum_congr → 𝓖,sum_le_sum_of_subset_of_nonneg → 𝓗,sum_range_id → 𝓘,sum_fiberwise_of_maps_to → 𝓚,mem_range → 𝓠,prod_le_prod' → 𝓣,card_le_card → 𝓦,sum_mul → 𝓨,mul_sum → 𝓩,mem_image → 𝓵,sum_comm → 𝓸,univ_nonempty → 𝓻,single_le_sum → 𝓼,le_sup → 𝔁,sum_filter → 𝔃,mem_Icc → 𝔋,sum_le_card_nsmul → 𝔍,exists_mem_eq_sup → 𝔎,prod_range_succ → 𝔔,sum_range_succ → 𝔕,card_filter_le → 𝔖,sup_induction → 𝔙,mem_singleton → 𝔚,card_image_le → 𝔛,induction_on → 𝔣,subset_univ → 𝔥,card_filter → 𝔦,sum_nonneg → 𝔪,coe_insert → 𝔫,mem_sdiff → 𝔮,sum_ite → 𝔲,univ_sum_single → 𝕤,sup_le → 𝕥,sum_subtype → 𝕦,sum_range_id_mul_two → 𝕧,sum_ite_mem → 𝕨,sum_ite_eq' → 𝕩,sum_insert → 𝕪,sum_fiberwise_of_maps_to' → 𝕫,sum_eq_zero → 𝕬,sum_const_zero → 𝕭,sum_coe_sort → 𝕮,sum_card_bipartiteAbove_eq_sum_card_bipartiteBelow → 𝕯,sum_boole → 𝕰,sum_apply → 𝕱,range_mono → 𝕲,pair_comm → 𝕳,ne_of_mem_erase → 𝕴,mem_of_mem_erase → 𝕵,mem_insert_self → 𝕶,mem_insert_of_mem → 𝕷,mem_image_of_mem → 𝕸,mem_erase → 𝕹,mem_biUnion → 𝕺,insert_comm → 𝕻,finite_toSet → 𝕼,exists_max_image → 𝕽,dvd_sum → 𝕾,card_singleton → 𝕿,card_pair → 𝖀,card_le_univ → 𝖁,card_erase_of_mem → 𝖂,card_eq_three → 𝖃,card_biUnion_le → 𝖄,Icc → 𝖅
+open Fintype renaming ofFinite → 𝒦,card → 𝒧,equivFinOfCardEq → 𝒼,card_fin → 𝓁,card_piFinset_const → 𝓧,card_coe → 𝓲,piFinset → 𝔅,card_sum → 𝔆,card_subtype_compl → 𝔊,sum_eq_single → 𝔓,card_sigma → 𝔢,sum_sigma → 𝔤,sum_sum_type → 𝕆,mem_piFinset → 𝕇,equivFin → 𝕈,card_unit → 𝕉,card_subtype_eq → 𝕊,card_subtype → 𝕌,card_prod → 𝕍,card_option → 𝕎,card_le_of_injective → 𝕏,card_finset_len → 𝕐
+open Function renaming Surjective → 𝒝,Injective → 𝒠,LeftInverse → 𝓡,surjective_id → 𝔌,comp_def → 𝕄,Bijective → 𝕅
+open Group renaming rank_le → 𝔷,rank → 𝔸,FG → 𝔿
+open Matrix renaming add_mulVec → 𝓱,linearIndependent_cols_iff_isUnit → 𝓹,toLin' → 𝔴,mulVec → 𝔵,vecMul_transpose → 𝕑,vecMul_injective_iff_isUnit → 𝕒,vecMul → 𝕓,transposeLinearEquiv → 𝕔,toLin'_apply' → 𝕕,submatrix → 𝕖,rank_transpose → 𝕗,rank_mul_le_right → 𝕘,rank_mul_le_left → 𝕙,rank_mul_eq_right_of_isUnit_det → 𝕚,rank_mul_eq_left_of_isUnit_det → 𝕛,mulVec_mulVec → 𝕜,mulVec_injective_iff_isUnit → 𝕝,mulVec_add → 𝕞,isUnit_iff_isUnit_det → 𝕟,dotProduct_mulVec → 𝕠,det_transpose → 𝕡,card_GL_field → 𝕢
+open Nat renaming card → 𝒜,card_le_card_of_injective → 𝒞,mul_le_mul_right → 𝒡,mul_le_mul_left → 𝒢,card_eq_fintype_card → 𝒣,pow_le_pow_right → 𝒤,card_congr → 𝒩,mul_le_mul → 𝒬,mul_comm → 𝒭,card_zmod → 𝒱,card_fin → 𝒲,le_of_mul_le_mul_right → 𝒳,two_pow_pos → 𝒴,card_prod → 𝒶,pow_le_pow_left → 𝒷,card_le_card_of_surjective → 𝒹,card_fun → 𝒻,pow_le_pow_iff_right → 𝒽,zero_le → 𝒾,bijective_iff_surjective_and_card → 𝒿,prime_two → 𝓀,mul_assoc → 𝓂,finite_of_card_ne_zero → 𝓃,le_div_iff_mul_le → 𝓄,pow_right_injective → 𝓇,card_eq_finsetCard → 𝓈,sub_add_cancel → 𝓉,pow_add → 𝓋,card_sigma → 𝓍,card_zpowers → 𝓎,card_pos → 𝓐,le_mul_of_pos_right → 𝓙,cast_add → 𝓛,succ_le_of_lt → 𝓜,sub_eq_zero_of_le → 𝓢,add_assoc → 𝓥,lt_two_pow_self → 𝓪,add_le_add_left → 𝓫,ne_of_gt → 𝓬,cast_mul → 𝓭,card_sum → 𝓮,add_comm → 𝓯,add_sub_cancel → 𝓰,pow_mul → 𝓳,mul_add → 𝓴,le_of_dvd → 𝓶,succ_ne_zero → 𝓷,le_add_left → 𝓺,le_succ → 𝓽,cast_id → 𝓾,add_mul → 𝓿,div_mul_le_self → 𝔂,sub_le → 𝔄,succ_mul → 𝔇,le_of_not_gt → 𝔈,le_add_right → 𝔉,mul_div_le → 𝔏,eq_of_mul_eq_mul_right → 𝔐,card_eq_one_iff_unique → 𝔑,le_of_mul_le_mul_left → 𝔒,mul_div_cancel_left → 𝔘,succ_pos → 𝔜,cast_sub → 𝔝,cast_pow → 𝔞,eq_zero_of_le_zero → 𝔡,pow_pos → 𝔧,pow_lt_pow_right → 𝔨,add_le_add_right → 𝔩,mul_left_cancel → 𝔬,card_coe_set_eq → 𝔭,lt_succ_of_le → 𝔱,lt_succ_self → 𝔳,card_unique → 𝔶,mul_pow → 𝔹,mul_one → 𝔺,log_pow → 𝔾
+open Real renaming rpow_natCast → 𝒺,rpow_le_rpow_of_exponent_le → 𝓊,rpow_add → 𝓒,rpow_mul_natCast → 𝔟
+open Set renaming range → 𝒥,range_comp → 𝔀,ncard_union_le → 𝔯,ncard_le_ncard → 𝔰
+open ZMod renaming card → 𝓑
+
 -- Re-wrapped proof: the statement of this step is identical to the merged step Erdos1160.erdos_1160.variants.sum.R3.H2.R1.H2.R2.H2
 -- (proofs/Erdos1160.erdos_1160.variants.sum.R3.H2.R1.H2.R2.H2.lean, PR 21041 by @maxko87). Only the import and the target name were changed;
 -- all credit for the mathematics and the Lean proof goes to the original author.
@@ -294,7 +305,7 @@ def projTwist : c.Twist →* G where
   toFun := Prod.fst
   map_one' := rfl
   map_mul' _ _ := rfl
-theorem projTwist_onto : Function.Surjective c.projTwist := fun x => ⟨base x,rfl⟩
+theorem projTwist_onto : 𝒝 c.projTwist := fun x => ⟨base x,rfl⟩
 theorem projTwist_central : c.projTwist.ker ≤ Subgroup.center c.Twist := by
   rintro ⟨x,j⟩ (hx : x=1)
   subst x
@@ -302,9 +313,9 @@ theorem projTwist_central : c.projTwist.ker ≤ Subgroup.center c.Twist := by
   rintro ⟨y,k⟩
   change c.prod (y,k) (1,j) = c.prod (1,j) (y,k)
   simp [prod,c.norm_left,c.norm_right,add_comm]
-theorem card_twist [Finite G] : Nat.card c.Twist=2*Nat.card G := by
-  change Nat.card (G×Bit)=_
-  rw [Nat.card_prod,Nat.card_zmod,Nat.mul_comm]
+theorem card_twist [Finite G] : 𝒜 c.Twist=2*𝒜 G := by
+  change 𝒜 (G×Bit)=_
+  rw [𝒶,𝒱,𝒭]
 end BinaryFactor.Cocycle
 end
 
@@ -443,7 +454,7 @@ lemma assemble_base_bit (u : cycles₂ G) (g : normalOne G) (x : G) :
 lemma assemble_base_base (u : cycles₂ G) (g : normalOne G) (x y : G) :
     c.assemble u g (base x) (base y)=u.val.val x y+c.val x y*g.val (x*y) := by
   simp [assemble,de₁,base,prod,gaugeParam]
-theorem assemble_injective : Function.Injective (c.assembleLinear) := by
+theorem assemble_injective : 𝒠 (c.assembleLinear) := by
   rintro ⟨u,g⟩ ⟨v,h⟩ he
   have hx (x y : G×Bit) : c.assemble u g x y=c.assemble v h x y :=
     congrArg (fun a : cycles₂ c.Twist => a.val.val x y) he
@@ -532,26 +543,26 @@ theorem betti_formula [Finite G] :
   change Module.finrank Bit (H₂ G) + Module.finrank Bit (LinearMap.range (boundaryLinear G)) = Module.finrank Bit (cycles₂ G) at hr
   change Module.finrank Bit (H₂ G)+_=_+Module.finrank Bit (characters G)
   omega
-theorem normalOne_finrank [Finite G] : Module.finrank Bit (normalOne G)+1=Nat.card G := by
+theorem normalOne_finrank [Finite G] : Module.finrank Bit (normalOne G)+1=𝒜 G := by
   classical
-  let _ := Fintype.ofFinite G
+  let _ := 𝒦 G
   let f : (G→Bit) →ₗ[Bit] Bit := LinearMap.proj (1:G)
-  have hf : Function.Surjective f := fun x=>⟨fun _=>x,rfl⟩
+  have hf : 𝒝 f := fun x=>⟨fun _=>x,rfl⟩
   have hk : f.ker=normalOne G := rfl
   have h := LinearMap.finrank_range_add_finrank_ker f
   rw [hk,LinearMap.range_eq_top.mpr hf,finrank_top,Module.finrank_self,Module.finrank_fintype_fun_eq_card] at h
-  rw [Nat.card_eq_fintype_card]
-  exact (Nat.add_comm ..).trans h
+  rw [𝒣]
+  exact (𝓯 ..).trans h
 variable {G} (c : Cocycle G)
 def pullCharacters : characters G →ₗ[Bit] characters c.Twist where
   toFun a := ⟨fun x=>a.val x.1,fun x y=>a.property x.1 y.1⟩
   map_add' _ _ := rfl
   map_smul' _ _ := rfl
-lemma pullCharacters_inj : Function.Injective (pullCharacters c) := by
+lemma pullCharacters_inj : 𝒠 (pullCharacters c) := by
   intro a b h;apply Subtype.ext;funext x
   exact congrArg (fun f : characters c.Twist=>f.val (base x)) h
 def invisible : Prop := ∀a : characters c.Twist,a.val zbit=0
-lemma pullCharacters_surj (hi : invisible c) : Function.Surjective (pullCharacters c) := by
+lemma pullCharacters_surj (hi : invisible c) : 𝒝 (pullCharacters c) := by
   intro a
   have ha (x : G) (j : Bit) : a.val ((x,j) : G×Bit)=a.val (base x) := by
     rcases bit_cases j with rfl|rfl
@@ -618,8 +629,8 @@ def coordinateEquiv (B : V →+ V →+ W) : BilinearExtension B ≃ V × W where
   left_inv _ := rfl
   right_inv _ := rfl
 theorem card (B : V →+ V →+ W) :
-    Nat.card (BilinearExtension B) = Nat.card V * Nat.card W := by
-  rw [Nat.card_congr (coordinateEquiv B), Nat.card_prod]
+    𝒜 (BilinearExtension B) = 𝒜 V * 𝒜 W := by
+  rw [𝒩 (coordinateEquiv B), 𝒶]
 open scoped commutatorElement
 theorem commutator_formula (x y : BilinearExtension B) :
     ⁅x, y⁆ = ⟨0, B x.base y.base - B y.base x.base⟩ := by
@@ -706,7 +717,7 @@ theorem intertwinement (h : AllFiberCommutators B)
   exact congrArg BilinearExtension.fiber hm
 theorem inducedBase_leftInv (hB : AllFiberCommutators B) (hC : AllFiberCommutators C)
     (e : BilinearExtension B ≃* BilinearExtension C) :
-    Function.LeftInverse (inducedBase hC e.symm.toMonoidHom) (inducedBase hB e.toMonoidHom) := by
+    𝓡 (inducedBase hC e.symm.toMonoidHom) (inducedBase hB e.toMonoidHom) := by
   intro u
   let x : BilinearExtension B := ⟨u, 0⟩
   change inducedBase hC e.symm.toMonoidHom (e x).base = u
@@ -715,7 +726,7 @@ theorem inducedBase_leftInv (hB : AllFiberCommutators B) (hC : AllFiberCommutato
   rw [e.symm_apply_apply]
 theorem inducedFiber_leftInv (hB : AllFiberCommutators B) (hC : AllFiberCommutators C)
     (e : BilinearExtension B ≃* BilinearExtension C) :
-    Function.LeftInverse (inducedFiber hC e.symm.toMonoidHom) (inducedFiber hB e.toMonoidHom) := by
+    𝓡 (inducedFiber hC e.symm.toMonoidHom) (inducedFiber hB e.toMonoidHom) := by
   intro w
   change (e.symm ⟨0, inducedFiber hB e.toMonoidHom w⟩).fiber = w
   rw [← map_lift_fiber hB e.toMonoidHom w]
@@ -744,10 +755,10 @@ end
 section
 namespace Erdos1160Growth.SharpFamily
 theorem triangular_card (d : ℕ) :
-    Nat.card ((i : Fin d) × Fin i.val) = d * (d - 1) / 2 := by
-  rw [Nat.card_sigma]
-  simp only [Nat.card_fin]
-  exact (Fin.sum_univ_eq_sum_range (fun i : ℕ => i) d).trans (Finset.sum_range_id d)
+    𝒜 ((i : Fin d) × Fin i.val) = d * (d - 1) / 2 := by
+  rw [𝓍]
+  simp only [𝒲]
+  exact (Fin.sum_univ_eq_sum_range (fun i : ℕ => i) d).trans (𝓘 d)
 end Erdos1160Growth.SharpFamily
 end
 
@@ -768,14 +779,14 @@ def form (a : P d s) : V d →+ V d →+ V s where
       map_zero' := by simp
       map_add' := by
         intro y z
-        simp only [Pi.add_apply, mul_add, add_smul, Finset.sum_add_distrib] }
+        simp only [Pi.add_apply, mul_add, add_smul, 𝒸] }
   map_zero' := by ext y; simp
   map_add' := by
     intro x y
     ext z
-    simp [add_mul, add_smul, Finset.sum_add_distrib]
+    simp [add_mul, add_smul, 𝒸]
 abbrev G (a : P d s) := BilinearExtension (form a)
-instance (a : P d s) : Finite (G a) := Finite.of_equiv _ (BilinearExtension.coordinateEquiv _).symm
+instance (a : P d s) : Finite (G a) := 𝓆 _ (BilinearExtension.coordinateEquiv _).symm
 end Erdos1160Growth.LowerTriangularUpper
 end
 
@@ -790,7 +801,7 @@ lemma form_add (a b : P d s) : form (a+b) = form a + form b := by
   intro y
   change (∑ l, (x (row l) * y (col l)) • (a l+b l)) =
     (∑ l, (x (row l) * y (col l)) • a l) + ∑ l, (x (row l) * y (col l)) • b l
-  simp only [smul_add,Finset.sum_add_distrib]
+  simp only [smul_add,𝒸]
 lemma two_copies_zero (v : V s) : v+v = 0 := by
   ext i
   exact (show ∀ z : ZMod 2, z+z = 0 by decide) (v i)
@@ -830,7 +841,7 @@ lemma col_le_row (l : Slot d) : col l ≤ row l := by
   rcases l with ⟨i,j⟩|i
   · exact j.isLt.le
   · exact le_rfl
-lemma slot_inj : Function.Injective (fun l : Slot d => (row l,col l)) := by
+lemma slot_inj : 𝒠 (fun l : Slot d => (row l,col l)) := by
   rintro (⟨i,j⟩|i) (⟨k,n⟩|k) h
   · obtain rfl : i = k := congrArg Prod.fst h
     have hval : j.val = n.val := congrArg (fun p => (p.2 : Fin d).val) h
@@ -851,7 +862,7 @@ lemma slot_inj : Function.Injective (fun l : Slot d => (row l,col l)) := by
 lemma form_at_slot (a : P d s) (l : Slot d) :
     form a (bit (row l)) (bit (col l)) = a l := by
   change (∑ k, (bit (row l) (row k) * bit (col l) (col k)) • a k) = a l
-  rw [Fintype.sum_eq_single l]
+  rw [𝔓 l]
   · simp [bit]
   · intro k hk
     by_cases hr : row k = row l
@@ -861,7 +872,7 @@ lemma form_at_slot (a : P d s) (l : Slot d) :
 lemma form_above (a : P d s) (i j : Fin d) (h : i < j) :
     form a (bit i) (bit j) = 0 := by
   change (∑ l, (bit i (row l) * bit j (col l)) • a l) = 0
-  apply Finset.sum_eq_zero
+  apply 𝕬
   intro l _
   by_cases hr : row l = i
   · have hc : col l ≠ j := by
@@ -925,8 +936,8 @@ open scoped commutatorElement
 structure CentralData (E : Type*) [Group E] (d s : ℕ) where
   incl : Multiplicative (V s) →* E
   proj : E →* Multiplicative (V d)
-  incl_inj : Function.Injective incl
-  proj_onto : Function.Surjective proj
+  incl_inj : 𝒠 incl
+  proj_onto : 𝒝 proj
   exact_ker : proj.ker = incl.range
   central : ∀ v : Multiplicative (V s), ∀ x : E, Commute (incl v) x
 namespace CentralData
@@ -939,7 +950,7 @@ def base (x : E) : V d := (S.proj x).toAdd
 @[simp] lemma base_mul (x y : E) : S.base (x*y) = S.base x + S.base y :=
   congrArg Multiplicative.toAdd (S.proj.map_mul ..)
 lemma liftK_comm (v : V s) (x : E) : Commute (S.liftK v) x := S.central _ _
-lemma liftK_inj : Function.Injective S.liftK := fun _ _ h => congrArg Multiplicative.toAdd (S.incl_inj h)
+lemma liftK_inj : 𝒠 S.liftK := fun _ _ h => congrArg Multiplicative.toAdd (S.incl_inj h)
 lemma liftK_mem (v : V s) : S.base (S.liftK v) = 0 := by
   change S.liftK v ∈ S.proj.ker
   rw [S.exact_ker]
@@ -948,7 +959,7 @@ lemma exists_lift {x : E} (hx : S.base x = 0) : ∃ w : V s, S.liftK w = x := by
   change x ∈ S.proj.ker at hx
   rw [S.exact_ker] at hx
   exact hx
-lemma base_onto : Function.Surjective S.base := fun w => S.proj_onto (Multiplicative.ofAdd w)
+lemma base_onto : 𝒝 S.base := fun w => S.proj_onto (Multiplicative.ofAdd w)
 lemma exists_square (x : E) : ∃ w, S.liftK w = x*x := by
   apply S.exists_lift
   rw [base_mul,two_copies_zero]
@@ -960,7 +971,7 @@ end
 section
 namespace Erdos1160Growth.LowerTriangularUpper
 lemma exist_elementary_coords {G : Type*} [Group G] [Finite G] {d : ℕ}
-    (h : ∀ x : G, x*x=1) (hcard : Nat.card G = 2^d) :
+    (h : ∀ x : G, x*x=1) (hcard : 𝒜 G = 2^d) :
     Nonempty (G ≃* Multiplicative (V d)) := by
   classical
   have hinv (x : G) : x⁻¹=x := inv_eq_of_mul_eq_one_left (h x)
@@ -971,13 +982,12 @@ lemma exist_elementary_coords {G : Type*} [Group G] [Finite G] {d : ℕ}
   let _ : Module (ZMod 2) (Additive G) := AddCommGroup.zmodModule (fun x => by
     rw [two_nsmul]
     exact h x.toMul)
-  let _ : Fintype (Additive G) := Fintype.ofFinite _
+  let _ : Fintype (Additive G) := 𝒦 _
   have hc := Module.card_eq_pow_finrank (K := ZMod 2) (V := Additive G)
-  rw [← Nat.card_eq_fintype_card, ZMod.card] at hc
-  change Nat.card G = 2^Module.finrank (ZMod 2) (Additive G) at hc
+  rw [← 𝒣, 𝓑] at hc
+  change 𝒜 G = 2^Module.finrank (ZMod 2) (Additive G) at hc
   rw [hcard] at hc
-  have hd : Module.finrank (ZMod 2) (Additive G) = d :=
-    Nat.pow_right_injective (by decide : 2 ≤ 2) hc.symm
+  have hd : Module.finrank (ZMod 2) (Additive G) = d := 𝓇 (by decide : 2 ≤ 2) hc.symm
   let e := (Module.finBasisOfFinrankEq (ZMod 2) (Additive G) hd).equivFun
   exact ⟨e.toAddEquiv.toMultiplicativeRight⟩
 noncomputable def dataOfSubgroup {G : Type*} [Group G] (H : Subgroup G) [H.Normal] {d s : ℕ}
@@ -1170,7 +1180,7 @@ lemma base_useBit (g : E) (i : Fin d) (hg : S.base g = bit i) (b : ZMod 2) :
 theorem collected_on (I : Finset (Fin d)) :
     ∃ C : Collected S, ∀ x, S.base (C.sec x) = ∑ i ∈ I, Pi.single i (x i) := by
   classical
-  induction I using Finset.induction_on with
+  induction I using 𝔣 with
   | empty => exact ⟨S.emptyCollected, fun x => by simp [emptyCollected]⟩
   | insert i I hi ih =>
     obtain ⟨C,hC⟩ := ih
@@ -1178,14 +1188,14 @@ theorem collected_on (I : Finset (Fin d)) :
     refine ⟨S.adjoin C g i, ?_⟩
     intro x
     change S.base (C.sec x * useBit g (x i)) = _
-    rw [S.base_mul, hC, S.base_useBit g i hg, Finset.sum_insert hi, add_comm]
+    rw [S.base_mul, hC, S.base_useBit g i hg, 𝕪 hi, add_comm]
 theorem exists_bilinear_section :
     ∃ (σ : V d → E) (B : V d →+ V d →+ V s),
       (∀ x, S.base (σ x) = x) ∧ (∀ x y, σ x * σ y = S.liftK (B x y) * σ (x+y)) := by
-  obtain ⟨C,hC⟩ := S.collected_on Finset.univ
+  obtain ⟨C,hC⟩ := S.collected_on 𝒨
   refine ⟨C.sec,C.bil,?_,C.sec_mul⟩
   intro x
-  exact (hC x).trans (Finset.univ_sum_single x)
+  exact (hC x).trans (𝕤 x)
 end Erdos1160Growth.LowerTriangularUpper.CentralData
 end
 
@@ -1194,7 +1204,7 @@ section
 namespace Erdos1160Growth.LowerTriangularUpper
 open CategoryTheory
 def squareCore (E : Type*) [Group E] : Subgroup E :=
-  Subgroup.closure (Set.range fun x : E => x*x)
+  Subgroup.closure (𝒥 fun x : E => x*x)
 end Erdos1160Growth.LowerTriangularUpper
 end
 
@@ -1202,9 +1212,9 @@ end
 section
 namespace Erdos1160Growth.LowerTriangularUpper
 private lemma frattini_f2 : frattini (Multiplicative (ZMod 2)) = ⊥ := by
-  let _ : Fact (Nat.card (Multiplicative (ZMod 2))).Prime := ⟨by
-    change (Nat.card (ZMod 2)).Prime
-    rw [Nat.card_zmod]
+  let _ : Fact (𝒜 (Multiplicative (ZMod 2))).Prime := ⟨by
+    change (𝒜 (ZMod 2)).Prime
+    rw [𝒱]
     decide⟩
   apply le_antisymm _ bot_le
   apply frattini_le_coatom
@@ -1238,9 +1248,9 @@ theorem frattini_le_squareCore {E : Type*} [Group E] [Finite E] : frattini E ≤
       { toFun := fun v => Multiplicative.ofAdd (v.toAdd i)
         map_mul' := fun _ _ => rfl
         map_one' := rfl }
-    have onto_f : Function.Surjective f := fun v => ⟨Multiplicative.ofAdd (fun _ => v.toAdd),rfl⟩
+    have onto_f : 𝒝 f := fun v => ⟨Multiplicative.ofAdd (fun _ => v.toAdd),rfl⟩
     let ψ := f.comp (e.toMonoidHom.comp π)
-    have hφ : Function.Surjective ψ := onto_f.comp (e.surjective.comp (QuotientGroup.mk'_surjective K))
+    have hφ : 𝒝 ψ := onto_f.comp (e.surjective.comp (QuotientGroup.mk'_surjective K))
     have hmem := (frattini_le_comap_frattini_of_surjective hφ) hx
     change ψ x ∈ frattini (Multiplicative (ZMod 2)) at hmem
     rw [frattini_f2] at hmem
@@ -1253,28 +1263,28 @@ end
 section
 namespace Erdos1160Growth.LowerTriangularUpper
 theorem coatom_index_prime_pow {G : Type*} [Group G] [Finite G] {p m : ℕ} [Fact p.Prime]
-    (hc : Nat.card G = p^m) (H : Subgroup G) (hH : IsCoatom H) : H.index = p := by
+    (hc : 𝒜 G = p^m) (H : Subgroup G) (hH : IsCoatom H) : H.index = p := by
   let hp := (Fact.out : p.Prime)
   have hg : IsPGroup p G := IsPGroup.of_card hc
   obtain ⟨h,hh⟩ := (hg.to_subgroup H).exists_card_eq
   have hlt : h < m := by
-    have ht : Nat.card H < Nat.card G := lt_of_le_of_ne (H.card_le_card_group) (fun he => hH.1 (H.eq_top_of_card_eq he))
+    have ht : 𝒜 H < 𝒜 G := lt_of_le_of_ne (H.card_le_card_group) (fun he => hH.1 (H.eq_top_of_card_eq he))
     rw [hh,hc] at ht
-    exact lt_of_not_ge (fun hi => ht.not_ge (Nat.pow_le_pow_right hp.pos hi))
+    exact lt_of_not_ge (fun hi => ht.not_ge (𝒤 hp.pos hi))
   obtain ⟨J,hJ,hle⟩ := Sylow.exists_subgroup_card_pow_succ (G := G)
     (hc ▸ pow_dvd_pow p (show h+1 ≤ m by omega)) hh
   have hne : H ≠ J := by
     intro he
     rw [← he,hh] at hJ
-    exact (Nat.pow_lt_pow_right hp.one_lt (Nat.lt_succ_self h)).ne hJ
+    exact (𝔨 hp.one_lt (𝔳 h)).ne hJ
   have htop := hH.2 J (lt_of_le_of_ne hle hne)
   have heq := H.index_mul_card
   rw [htop,Subgroup.card_top] at hJ
-  rw [hJ,hh,pow_succ,Nat.mul_comm (p^h) p] at heq
-  exact Nat.eq_of_mul_eq_mul_right (Nat.pow_pos hp.pos) heq
+  rw [hJ,hh,pow_succ,𝒭 (p^h) p] at heq
+  exact 𝔐 (𝔧 hp.pos) heq
 theorem squares_le_frattini {G : Type*} [Group G] [Finite G] {m : ℕ}
-    (hc : Nat.card G = 2^m) :
-    Subgroup.closure (Set.range (fun z : G => z*z)) ≤ frattini G := by
+    (hc : 𝒜 G = 2^m) :
+    Subgroup.closure (𝒥 (fun z : G => z*z)) ≤ frattini G := by
   simp only [frattini,Order.radical,le_iInf_iff]
   intro H hH
   apply (Subgroup.closure_le _).mpr
@@ -1288,7 +1298,7 @@ section
 namespace Erdos1160Growth.LowerTriangularUpper
 open CategoryTheory
 theorem frattini_eq_squareCore {G : Type*} [Group G] [Finite G] {m : ℕ}
-    (h : Nat.card G = 2^m) : frattini G = squareCore G :=
+    (h : 𝒜 G = 2^m) : frattini G = squareCore G :=
   le_antisymm frattini_le_squareCore (squares_le_frattini h)
 end Erdos1160Growth.LowerTriangularUpper
 end
@@ -1323,7 +1333,7 @@ theorem ker_obstruction_dim [Finite G] :
       Module.finrank Bit (cupAnn c)+epsilon c := by
   have h := LinearMap.finrank_range_add_finrank_ker (epsilonMap c)
   rw [←(annEquiv c).finrank_eq] at h
-  exact h.symm.trans (Nat.add_comm ..)
+  exact h.symm.trans (𝓯 ..)
 theorem betti_step [Finite G] (hi : invisible c) :
     r₂ c.Twist+1 = r₂ G + Module.finrank Bit (LinearMap.ker (obstructionLinear c)) := by
   have h₁ := betti_formula c.Twist
@@ -1339,7 +1349,7 @@ theorem scalar_recurrences [Finite G] (hi : invisible c) :
       Module.finrank Bit (LinearMap.range (obstructionLinear c))+r₂ c.Twist=r₁ G+r₂ G := by
   have h := betti_step c hi
   have h' := inflation_rank_kernel c
-  refine ⟨by rw [h,ker_obstruction_dim,Nat.add_assoc],?_⟩
+  refine ⟨by rw [h,ker_obstruction_dim,𝓥],?_⟩
   change _=Module.finrank Bit (characters G)+r₂ G
   omega
 theorem invisible_of_frattini [Finite G] (h : (zbit : c.Twist) ∈ frattini c.Twist) : invisible c := by
@@ -1470,16 +1480,16 @@ end
 section
 namespace BinaryFactor
 variable {E G : Type*} [Group E] [Group G]
-theorem exists_twist_over (F : E →* G) (onto : Function.Surjective F)
-    (central : F.ker ≤ Subgroup.center E) (hcard : Nat.card F.ker=2) :
+theorem exists_twist_over (F : E →* G) (onto : 𝒝 F)
+    (central : F.ker ≤ Subgroup.center E) (hcard : 𝒜 F.ker=2) :
     ∃ c : Cocycle G, ∃ e : E ≃* c.Twist, ∀ x, c.projTwist (e x)=F x := by
   classical
   let i : Multiplicative Bit ≃* F.ker := mulEquivOfPrimeCardEq
-    (by change Nat.card (ZMod 2) = 2; simp) hcard
+    (by change 𝒜 (ZMod 2) = 2; simp) hcard
   let k (b : Bit) : E := i (.ofAdd b)
   have k0 : k 0=1 := congrArg Subtype.val i.map_one
   have kadd (b d : Bit) : k (b+d)=k b*k d := congrArg Subtype.val (i.map_mul (.ofAdd b) (.ofAdd d))
-  have ki : Function.Injective k := fun _ _ e => congrArg Multiplicative.toAdd (i.injective (Subtype.ext e))
+  have ki : 𝒠 k := fun _ _ e => congrArg Multiplicative.toAdd (i.injective (Subtype.ext e))
   have kc (x : E) (b : Bit) : x*k b=k b*x := Subgroup.mem_center_iff.mp (central (i (.ofAdd b)).property) x
   let s (x : G) : E := if x=1 then 1 else (onto x).choose
   have h1 : s 1=1 := if_pos rfl
@@ -1491,7 +1501,7 @@ theorem exists_twist_over (F : E →* G) (onto : Function.Surjective F)
   have xp (x : G) (b : Bit) : F (X x b)=x := by
     change F (k b * s x)=x
     rw [F.map_mul,(show F (k b)=1 from (i (.ofAdd b)).property),hs,one_mul]
-  have xi (x : G) : Function.Injective (X x) := fun _ _ e => ki (mul_right_cancel e)
+  have xi (x : G) : 𝒠 (X x) := fun _ _ e => ki (mul_right_cancel e)
   have xs (u : E) : ∃ b, X (F u) b=u := by
     let n : F.ker := ⟨u*(s (F u))⁻¹,by change F (_*_)=1; rw [F.map_mul,F.map_inv,hs,mul_inv_cancel]⟩
     refine ⟨(i.symm n).toAdd,?_⟩
@@ -1525,7 +1535,7 @@ theorem exists_twist_over (F : E →* G) (onto : Function.Surjective F)
     map_one' := (xzero 1).trans h1
     map_mul' := fun x y => (xl _ _ _ _).symm
   }
-  have hphi : Function.Bijective phi := by
+  have hphi : 𝕅 phi := by
     constructor
     · rintro ⟨x,b⟩ ⟨y,d⟩ h
       change X x b=X y d at h
@@ -1581,11 +1591,11 @@ theorem r₂_equiv [Finite E] [Finite G] (i : E≃*G) : r₂ E=r₂ G := by
   have h₂ := betti_formula G
   have h₃ := normalOne_finrank E
   have h₄ := normalOne_finrank G
-  rw [Nat.card_congr i.toEquiv] at h₃
+  rw [𝒩 i.toEquiv] at h₃
   rw [r₁_equiv i,←(cycleCongr i).finrank_eq] at h₁
   omega
-theorem inflate₃_iso_inj (i : E≃*G) : Function.Injective (inflate₃ i.toMonoidHom) := by
-  have inv : Function.LeftInverse (inflate₃ i.symm.toMonoidHom) (inflate₃ i.toMonoidHom) := by
+theorem inflate₃_iso_inj (i : E≃*G) : 𝒠 (inflate₃ i.toMonoidHom) := by
+  have inv : 𝓡 (inflate₃ i.symm.toMonoidHom) (inflate₃ i.toMonoidHom) := by
     intro x
     induction x using Submodule.Quotient.induction_on with
     | _ x =>
@@ -1594,8 +1604,8 @@ theorem inflate₃_iso_inj (i : E≃*G) : Function.Injective (inflate₃ i.toMon
       change x (i (i.symm a)) (i (i.symm b)) (i (i.symm c))=x a b c
       rw [i.apply_symm_apply,i.apply_symm_apply,i.apply_symm_apply]
   exact inv.injective
-theorem scalar_inflation [Finite E] [Finite G] (f : E→*G) (hf : Function.Surjective f)
-    (central : f.ker ≤ Subgroup.center E) (hc : Nat.card f.ker=2) (hΦ : f.ker ≤ frattini E) :
+theorem scalar_inflation [Finite E] [Finite G] (f : E→*G) (hf : 𝒝 f)
+    (central : f.ker ≤ Subgroup.center E) (hc : 𝒜 f.ker=2) (hΦ : f.ker ≤ frattini E) :
     Module.finrank Bit (LinearMap.ker (inflate₃ f)) + r₂ E = r₁ G+r₂ G ∧ r₁ E=r₁ G := by
   obtain ⟨c,⟨i,hi⟩⟩ := exists_twist_over f hf central hc
   have heq : c.projTwist.comp i.toMonoidHom=f := MonoidHom.ext hi
@@ -1847,7 +1857,7 @@ def coeffCycles (d : ℕ) : Coeffs d →ₗ[Bit] cycles₂ (Vectors d) where
     · simp
 def coeffMap (d : ℕ) : Coeffs d →ₗ[Bit] H₂ (Vectors d) :=
   (LinearMap.range (boundaryLinear (Vectors d))).mkQ.comp (coeffCycles d)
-theorem coeffMap_inj (d : ℕ) : Function.Injective (coeffMap d) := by
+theorem coeffMap_inj (d : ℕ) : 𝒠 (coeffMap d) := by
   apply LinearMap.ker_eq_bot.mp
   apply le_bot_iff.mp
   intro u hu
@@ -1914,7 +1924,7 @@ private theorem factor_equation {d : ℕ} (c : Cocycle (Vectors d)) :
     B x.toAdd y.toAdd 0+(σ (x.toAdd+y.toAdd)).2+c.val 1 (σ (x.toAdd+y.toAdd)).1 at h
   rw [hx,hx,c.norm_left,add_zero] at h
   exact h
-theorem coeffMap_surj (d : ℕ) : Function.Surjective (coeffMap d) := by
+theorem coeffMap_surj (d : ℕ) : 𝒝 (coeffMap d) := by
   intro z
   obtain ⟨b,rfl⟩ := Submodule.Quotient.mk_surjective (LinearMap.range (boundaryLinear (Vectors d))) z
   let c := ofCycle b
@@ -1951,8 +1961,8 @@ theorem elementary_r₂ (d : ℕ) : r₂ (Vectors d)=d*(d-1)/2+d := by
   change Module.finrank Bit (H₂ (Vectors d))=_
   rw [←(coordinateEquiv d).finrank_eq]
   change Module.finrank Bit (Slot d → Bit)=_
-  rw [Module.finrank_fintype_fun_eq_card,←Nat.card_eq_fintype_card]
-  simp only [Slot,Nat.card_sum,Erdos1160Growth.SharpFamily.triangular_card,Nat.card_fin]
+  rw [Module.finrank_fintype_fun_eq_card,←𝒣]
+  simp only [Slot,𝓮,Erdos1160Growth.SharpFamily.triangular_card,𝒲]
 end BinaryFactor.Elementary
 end
 
@@ -1978,13 +1988,13 @@ theorem adapted_characters {d r : ℕ} (a : Fin r → characters (Vectors d)) (h
       (idx : Fin r ↪ Fin d), (∀ i, χ (idx i) = a i) ∧
         ∀ i j, (χ i).val (e j)=if i=j then 1 else 0 := by
   classical
-  let J := h.linearIndepOn_id.extend (Set.subset_univ (Set.range a))
+  let J := h.linearIndepOn_id.extend (Set.subset_univ (𝒥 a))
   let B : Module.Basis J Bit (characters (Vectors d)) := Module.Basis.extend h.linearIndepOn_id
-  let _ : Fintype J := Fintype.ofFinite _
+  let _ : Fintype J := 𝒦 _
   let H := characterDual d
-  have hd : Fintype.card J=d := by
+  have hd : 𝒧 J=d := by
     rw [← Module.finrank_eq_card_basis B,H.finrank_eq,Subspace.dual_finrank_eq,Module.finrank_fin_fun]
-  let j := Fintype.equivFinOfCardEq hd
+  let j := 𝒼 hd
   let χ := B.reindex j
   let D := χ.map H
   let e (i : Fin d) : Vectors d := .ofAdd ((Module.evalEquiv Bit (V d)).symm (D.dualBasis i))
@@ -2049,7 +2059,7 @@ abbrev Slots (d : ℕ) := Fin d ⊕ ((i : Fin d) × Fin i.val)
 def coefficients {d s : ℕ} (q : Q d s) : Slots d → V s :=
   Sum.elim (fun i => q (basis i))
     (fun z => QuadraticMap.polar q (basis z.1) (basis ⟨z.2.val, z.2.isLt.trans z.1.isLt⟩))
-theorem coefficients_injective {d s : ℕ} : Function.Injective (@coefficients d s) := by
+theorem coefficients_injective {d s : ℕ} : 𝒠 (@coefficients d s) := by
   intro q r he
   have hd (i : Fin d) : q (basis i) = r (basis i) := congrFun he (.inl i)
   have lower (i j : Fin d) (h : j < i) : QuadraticMap.polar q (basis i) (basis j) =
@@ -2078,28 +2088,28 @@ theorem coefficients_injective {d s : ℕ} : Function.Injective (@coefficients d
   · intro u v hu hv
     rw [QuadraticMap.map_add q, QuadraticMap.map_add r, hu, hv, eq2]
 theorem count_forms (d s : ℕ) :
-    Nat.card (Q d s) ≤ 2^(s*(d+d*(d-1)/2)) := by
-  have h := Nat.card_le_card_of_injective (@coefficients d s) coefficients_injective
-  have slots : Nat.card (Slots d) = d + d*(d-1)/2 := by
-    rw [Slots, Nat.card_sum, Nat.card_fin, Nat.card_sigma]
-    simp only [Nat.card_fin]
+    𝒜 (Q d s) ≤ 2^(s*(d+d*(d-1)/2)) := by
+  have h := 𝒞 (@coefficients d s) coefficients_injective
+  have slots : 𝒜 (Slots d) = d + d*(d-1)/2 := by
+    rw [Slots, 𝓮, 𝒲, 𝓍]
+    simp only [𝒲]
     congr 1
-    exact (Fin.sum_univ_eq_sum_range (fun i : ℕ => i) d).trans (Finset.sum_range_id d)
-  simpa only [Nat.card_fun, slots, V, Nat.card_fin, Nat.card_zmod, ← pow_mul] using h
-theorem gl_lower (d : ℕ) : 2^(d*(d-1)) ≤ Nat.card (L d) := by
+    exact (Fin.sum_univ_eq_sum_range (fun i : ℕ => i) d).trans (𝓘 d)
+  simpa only [𝒻, slots, V, 𝒲, 𝒱, ← pow_mul] using h
+theorem gl_lower (d : ℕ) : 2^(d*(d-1)) ≤ 𝒜 (L d) := by
   let e : GL (Fin d) K ≃* L d := Matrix.GeneralLinearGroup.toLin.trans
     (LinearMap.GeneralLinearGroup.generalLinearEquiv K (V d))
-  rw [← Nat.card_congr e.toEquiv, Matrix.card_GL_field (𝔽 := K) d, ZMod.card]
+  rw [← 𝒩 e.toEquiv, 𝕢 (𝔽 := K) d, 𝓑]
   cases d with
   | zero => simp
   | succ n =>
     have hfactor (i : Fin (n+1)) : 2^n ≤ 2^(n+1)-2^i.val := by
-      have hi : 2^i.val ≤ 2^n := Nat.pow_le_pow_right (by decide) (by omega)
+      have hi : 2^i.val ≤ 2^n := 𝒤 (by decide) (by omega)
       rw [Nat.pow_succ]
       omega
     calc
-      2^((n+1)*(n+1-1)) = ∏ _i : Fin (n+1), 2^n := by simp [← pow_mul, Nat.mul_comm]
-      _ ≤ _ := Finset.prod_le_prod' (fun i _ => hfactor i)
+      2^((n+1)*(n+1-1)) = ∏ _i : Fin (n+1), 2^n := by simp [← pow_mul, 𝒭]
+      _ ≤ _ := 𝓣 (fun i _ => hfactor i)
 end OrbitUp
 end
 
@@ -2113,10 +2123,8 @@ noncomputable instance {d s : ℕ} : MulAction (Change d s) (Q d s) where
   smul := change
   one_smul q := by ext x; rfl
   mul_smul g h q := by ext x; rfl
-private instance forms_finite (d s : ℕ) : Finite (Q d s) :=
-  Finite.of_injective (@coefficients d s) coefficients_injective
-private instance linear_finite (d : ℕ) : Finite (L d) :=
-  Finite.of_injective (fun e : L d => (e : V d → V d)) (by intro f g h; exact LinearEquiv.ext (fun v => congrFun h v))
+private instance forms_finite (d s : ℕ) : Finite (Q d s) := 𝒰 (@coefficients d s) coefficients_injective
+private instance linear_finite (d : ℕ) : Finite (L d) := 𝒰 (fun e : L d => (e : V d → V d)) (by intro f g h; exact LinearEquiv.ext (fun v => congrFun h v))
 abbrev Classes (d s : ℕ) := MulAction.orbitRel.Quotient (Change d s) (Q d s)
 end OrbitUp
 end
@@ -2137,12 +2145,12 @@ end
 /- Conjugate -/
 section
 namespace OrbitUp
-theorem gl_upper (d : ℕ) : Nat.card (L d) ≤ 2^(d*d) := by
-  have inj : Function.Injective (fun a : L d => a.toLinearMap) := by
+theorem gl_upper (d : ℕ) : 𝒜 (L d) ≤ 2^(d*d) := by
+  have inj : 𝒠 (fun a : L d => a.toLinearMap) := by
     intro a b hb
     exact LinearEquiv.ext (fun x => LinearMap.congr_fun hb x)
-  letI : Finite (V d →ₗ[K] V d) := Finite.of_injective (fun f => (f : V d → V d)) DFunLike.coe_injective
-  have bd := Nat.card_le_card_of_injective _ inj
+  letI : Finite (V d →ₗ[K] V d) := 𝒰 (fun f => (f : V d → V d)) DFunLike.coe_injective
+  have bd := 𝒞 _ inj
   rw [Module.natCard_eq_pow_finrank (K := K) (V := V d →ₗ[K] V d),Module.finrank_linearMap] at bd
   simpa [V,K] using bd
 end OrbitUp
@@ -2156,17 +2164,17 @@ private def entry {k s : ℕ} (t : Slots k → V s) (i j : Fin k) : V s :=
   else if i=j then t (.inl i) else 0
 private def bilin {k s : ℕ} (t : Slots k → V s) : V k →ₗ[K] V k →ₗ[K] V s :=
   LinearMap.mk₂ K (fun a b c => ∑ i, ∑ j, a i * b j * entry t i j c)
-    (by intro a b y; funext c; simp [add_mul,Finset.sum_add_distrib])
-    (by intro x a b; funext c; simp [Finset.mul_sum,mul_assoc])
-    (by intro a b y; funext c; simp [mul_add,add_mul,Finset.sum_add_distrib])
-    (by intro x a b; funext c; simp only [Pi.smul_apply,smul_eq_mul,Finset.mul_sum]; apply Finset.sum_congr rfl; intro i _; apply Finset.sum_congr rfl; intro j _; ring)
+    (by intro a b y; funext c; simp [add_mul,𝒸])
+    (by intro x a b; funext c; simp [𝓩,mul_assoc])
+    (by intro a b y; funext c; simp [mul_add,add_mul,𝒸])
+    (by intro x a b; funext c; simp only [Pi.smul_apply,smul_eq_mul,𝓩]; apply 𝓖 rfl; intro i _; apply 𝓖 rfl; intro j _; ring)
 private theorem bilin_basis {k s : ℕ} (t : Slots k → V s) (i j : Fin k) :
     bilin t (basis i) (basis j) = entry t i j := by
   funext c
   change (∑ a, ∑ b, basis i a * basis j b * entry t a b c) = _
-  simp [basis, Pi.single_apply, ite_mul, mul_ite, Finset.sum_ite_eq']
+  simp [basis, Pi.single_apply, ite_mul, mul_ite, 𝕩]
 private theorem build_injective {k s : ℕ} :
-    Function.Injective (fun t : Slots k → V s => LinearMap.BilinMap.toQuadraticMap (bilin t)) := by
+    𝒠 (fun t : Slots k → V s => LinearMap.BilinMap.toQuadraticMap (bilin t)) := by
   intro t u he
   funext z
   rcases z with i | ⟨i,j⟩
@@ -2178,22 +2186,22 @@ private theorem build_injective {k s : ℕ} :
     have eq := congrArg (fun f : Q k s => QuadraticMap.polar f (basis i) (basis l)) he
     simpa [LinearMap.BilinMap.polar_toQuadraticMap,bilin_basis,entry,hl,
       not_lt_of_ge (le_of_lt hl),ne_of_lt hl,l] using eq
-theorem card_forms_exact (k s : ℕ) : Nat.card (Q k s) = 2^(s*(k+k*(k-1)/2)) := by
+theorem card_forms_exact (k s : ℕ) : 𝒜 (Q k s) = 2^(s*(k+k*(k-1)/2)) := by
   apply Nat.le_antisymm (count_forms k s)
-  have bd := Nat.card_le_card_of_injective _ (@build_injective k s)
-  have slots : Nat.card (Slots k) = k + k*(k-1)/2 := by
-    rw [Slots, Nat.card_sum, Nat.card_fin, Nat.card_sigma]
-    simp only [Nat.card_fin]
+  have bd := 𝒞 _ (@build_injective k s)
+  have slots : 𝒜 (Slots k) = k + k*(k-1)/2 := by
+    rw [Slots, 𝓮, 𝒲, 𝓍]
+    simp only [𝒲]
     congr 1
-    exact (Fin.sum_univ_eq_sum_range (fun i : ℕ => i) k).trans (Finset.sum_range_id k)
-  simpa only [Nat.card_fun,slots,V,Nat.card_fin,Nat.card_zmod,←pow_mul] using bd
+    exact (Fin.sum_univ_eq_sum_range (fun i : ℕ => i) k).trans (𝓘 k)
+  simpa only [𝒻,slots,V,𝒲,𝒱,←pow_mul] using bd
 def Moves {d : ℕ} (a : L d) (k : ℕ) : Prop :=
   ∃ (u : V k →ₗ[K] V d) (c : V d →ₗ[K] V k), (∀ x, c (u x) = 0) ∧ (∀ x, c (a (u x)) = x)
 theorem moved_fixed_card {d s k : ℕ} {a : L d} (b : L s) (ha : Moves a k) :
-    Nat.card (mixedFix a b) * 2^(s*(k+k*(k-1)/2)) ≤ 2^(s*(d+d*(d-1)/2)) := by
+    𝒜 (mixedFix a b) * 2^(s*(k+k*(k-1)/2)) ≤ 2^(s*(d+d*(d-1)/2)) := by
   obtain ⟨u,c,zero,decode⟩ := ha
   let enc (p : mixedFix a b × Q k s) : Q d s := p.1.val + p.2.comp c
-  have inj : Function.Injective enc := by
+  have inj : 𝒠 enc := by
     rintro ⟨q,t⟩ ⟨r,v⟩ he
     have hv (x : V d) : q.val x + t (c x) = r.val x + v (c x) :=
       congrArg (fun f : Q d s => f x) he
@@ -2210,8 +2218,8 @@ theorem moved_fixed_card {d s k : ℕ} {a : L d} (b : L s) (ha : Moves a k) :
     apply QuadraticMap.ext
     intro x
     exact add_right_cancel (hv x)
-  have bd := Nat.card_le_card_of_injective enc inj
-  rw [Nat.card_prod,card_forms_exact,card_forms_exact] at bd
+  have bd := 𝒞 enc inj
+  rw [𝒶,card_forms_exact,card_forms_exact] at bd
   exact bd
 end OrbitUp
 end
@@ -2231,30 +2239,29 @@ private theorem low_rank_factor {d r : ℕ} (f : V d →ₗ[K] V d)
   intro x
   exact congrArg Subtype.val (DFunLike.congr_fun hp (f.rangeRestrict x))
 private lemma card_rectangular (d r : ℕ) :
-    Nat.card (V d →ₗ[K] V r) = 2^(d*r) := by
-  rw [Nat.card_congr (LinearMap.toMatrix' : (V d →ₗ[K] V r) ≃ₗ[K] Matrix (Fin r) (Fin d) K).toEquiv]
-  change Nat.card (Fin r → Fin d → ZMod 2) = _
-  simp only [Nat.card_fun, Nat.card_fin, Nat.card_zmod, pow_mul]
+    𝒜 (V d →ₗ[K] V r) = 2^(d*r) := by
+  rw [𝒩 (LinearMap.toMatrix' : (V d →ₗ[K] V r) ≃ₗ[K] Matrix (Fin r) (Fin d) K).toEquiv]
+  change 𝒜 (Fin r → Fin d → ZMod 2) = _
+  simp only [𝒻, 𝒲, 𝒱, pow_mul]
 theorem count_small_rank_changes (d r : ℕ) :
-    Nat.card {a : L d // Module.finrank K (LinearMap.range (a.toLinearMap - LinearMap.id)) ≤ r}
+    𝒜 {a : L d // Module.finrank K (LinearMap.range (a.toLinearMap - LinearMap.id)) ≤ r}
       ≤ 2^(2*d*r) := by
   classical
-  let _ (p q : ℕ) : Finite (V p →ₗ[K] V q) :=
-    Finite.of_equiv (Matrix (Fin q) (Fin p) K) LinearMap.toMatrix'.symm.toEquiv
+  let _ (p q : ℕ) : Finite (V p →ₗ[K] V q) := 𝓆 (Matrix (Fin q) (Fin p) K) LinearMap.toMatrix'.symm.toEquiv
   let A := {a : L d // Module.finrank K (LinearMap.range (a.toLinearMap - LinearMap.id)) ≤ r}
   let f (a : A) := a.val.toLinearMap - LinearMap.id
   have fac (a : A) := low_rank_factor (r := r) (f a) a.property
   let code (a : A) := (fac a).choose
-  have hi : Function.Injective code := by
+  have hi : 𝒠 code := by
     intro a b hab
     have he : f a = f b := (fac a).choose_spec.symm.trans
       ((congrArg (fun z : (V d →ₗ[K] V r) × (V r →ₗ[K] V d) => z.2.comp z.1) hab).trans (fac b).choose_spec)
     change a.val.toLinearMap - LinearMap.id = b.val.toLinearMap - LinearMap.id at he
     exact Subtype.ext (LinearEquiv.toLinearMap_injective (sub_left_inj.mp he))
   calc
-    _ ≤ Nat.card ((V d →ₗ[K] V r) × (V r →ₗ[K] V d)) := Nat.card_le_card_of_injective code hi
+    _ ≤ 𝒜 ((V d →ₗ[K] V r) × (V r →ₗ[K] V d)) := 𝒞 code hi
     _ = _ := by
-      rw [Nat.card_prod, card_rectangular, card_rectangular, ← pow_add]
+      rw [𝒶, card_rectangular, card_rectangular, ← pow_add]
       congr 1
       ring
 end OrbitUp
@@ -2264,14 +2271,13 @@ end
 section
 namespace OrbitUp
 theorem count_small_rank_matrices (d t r : ℕ) :
-    Nat.card {A : Matrix (Fin d) (Fin t) K // A.rank ≤ r} ≤ 2^(r*(d+t)) := by
+    𝒜 {A : Matrix (Fin d) (Fin t) K // A.rank ≤ r} ≤ 2^(r*(d+t)) := by
   classical
-  let _ (p q : ℕ) : Finite (V p →ₗ[K] V q) :=
-    Finite.of_equiv (Matrix (Fin q) (Fin p) K) LinearMap.toMatrix'.symm.toEquiv
-  have card (p q : ℕ) : Nat.card (V p →ₗ[K] V q) = 2^(p*q) := by
-    rw [Nat.card_congr (LinearMap.toMatrix' : (V p →ₗ[K] V q) ≃ₗ[K] Matrix (Fin q) (Fin p) K).toEquiv]
-    change Nat.card (Fin q → Fin p → ZMod 2) = _
-    simp only [Nat.card_fun, Nat.card_fin, Nat.card_zmod, pow_mul]
+  let _ (p q : ℕ) : Finite (V p →ₗ[K] V q) := 𝓆 (Matrix (Fin q) (Fin p) K) LinearMap.toMatrix'.symm.toEquiv
+  have card (p q : ℕ) : 𝒜 (V p →ₗ[K] V q) = 2^(p*q) := by
+    rw [𝒩 (LinearMap.toMatrix' : (V p →ₗ[K] V q) ≃ₗ[K] Matrix (Fin q) (Fin p) K).toEquiv]
+    change 𝒜 (Fin q → Fin p → ZMod 2) = _
+    simp only [𝒻, 𝒲, 𝒱, pow_mul]
   let S := {A : Matrix (Fin d) (Fin t) K // A.rank ≤ r}
   let f (A : S) := A.val.mulVecLin
   have fac (A : S) : ∃ z : (V t →ₗ[K] V r) × (V r →ₗ[K] V d), z.2.comp z.1 = f A := by
@@ -2284,15 +2290,15 @@ theorem count_small_rank_matrices (d t r : ℕ) :
     intro x
     exact congrArg Subtype.val (DFunLike.congr_fun hp ((f A).rangeRestrict x))
   let code (A : S) := (fac A).choose
-  have hi : Function.Injective code := by
+  have hi : 𝒠 code := by
     intro A B h
     have he : f A = f B := (fac A).choose_spec.symm.trans
       ((congrArg (fun z : (V t →ₗ[K] V r) × (V r →ₗ[K] V d) => z.2.comp z.1) h).trans (fac B).choose_spec)
     apply Subtype.ext
-    exact Matrix.toLin'.injective (by simpa only [Matrix.toLin'_apply'] using he)
+    exact 𝔴.injective (by simpa only [𝕕] using he)
   calc
-    _ ≤ Nat.card ((V t →ₗ[K] V r) × (V r →ₗ[K] V d)) := Nat.card_le_card_of_injective code hi
-    _ = _ := by rw [Nat.card_prod,card,card,←pow_add]; congr 1; ring
+    _ ≤ 𝒜 ((V t →ₗ[K] V r) × (V r →ₗ[K] V d)) := 𝒞 code hi
+    _ = _ := by rw [𝒶,card,card,←pow_add]; congr 1; ring
 end OrbitUp
 end
 
@@ -2300,10 +2306,10 @@ end
 section
 namespace OrbitUp
 theorem select_independent {ι M : Type} [AddCommGroup M] [Module K M] [Module.Finite K M]
-    (f : ι → M) (k : ℕ) (hk : k ≤ Module.finrank K (Submodule.span K (Set.range f))) :
+    (f : ι → M) (k : ℕ) (hk : k ≤ Module.finrank K (Submodule.span K (𝒥 f))) :
     ∃ e : Fin k ↪ ι, LinearIndependent K (f ∘ e) := by
   classical
-  obtain ⟨T, hsub, hcard, _, hind⟩ := Submodule.exists_finset_span_eq_linearIndepOn K (Set.range f)
+  obtain ⟨T, hsub, hcard, _, hind⟩ := Submodule.exists_finset_span_eq_linearIndepOn K (𝒥 f)
   let j : Fin k ↪ T := (Fin.castLEEmb (hk.trans_eq hcard.symm)).trans T.equivFin.symm.toEmbedding
   have hv (i : Fin k) : ∃ z : ι, f z = (j i).val := hsub (j i).property
   choose z hz using hv
@@ -2318,10 +2324,10 @@ theorem exists_unit_minor {d t k : ℕ} (A : Matrix (Fin d) (Fin t) K) (hk : k �
   obtain ⟨rows, hr⟩ := select_independent A.row k (A.rank_eq_finrank_span_row ▸ hk)
   let B := A.submatrix rows id
   have hrows : LinearIndependent K B.row := hr
-  have hcol : k ≤ Module.finrank K (Submodule.span K (Set.range B.col)) := by
-    rw [← B.rank_eq_finrank_span_cols, hrows.rank_matrix, Fintype.card_fin]
+  have hcol : k ≤ Module.finrank K (Submodule.span K (𝒥 B.col)) := by
+    rw [← B.rank_eq_finrank_span_cols, hrows.rank_matrix, 𝓁]
   obtain ⟨cols, hc⟩ := select_independent B.col k hcol
-  exact ⟨rows,cols,Matrix.linearIndependent_cols_iff_isUnit.mp hc⟩
+  exact ⟨rows,cols,𝓹.mp hc⟩
 end OrbitUp
 end
 
@@ -2329,25 +2335,25 @@ end
 section
 namespace OrbitUp
 theorem information_coordinates {J : Type} [Fintype J] (W : Submodule K (J→K)) :
-    ∃p : Fin (Module.finrank K W) ↪ J,Function.Injective (fun w : W=>fun i=>w.val (p i)) := by
+    ∃p : Fin (Module.finrank K W) ↪ J,𝒠 (fun w : W=>fun i=>w.val (p i)) := by
   classical
   let B := Module.finBasis K W
   let r := Module.finrank K W
   let A : Matrix (Fin r) J K := fun i j=>(B i).val j
   have hi : LinearIndependent K A.row := B.linearIndependent.map' W.subtype W.ker_subtype
-  have hspan : r ≤ Module.finrank K (Submodule.span K (Set.range A.col)) := by
-    rw [← A.rank_eq_finrank_span_cols,hi.rank_matrix,Fintype.card_fin]
+  have hspan : r ≤ Module.finrank K (Submodule.span K (𝒥 A.col)) := by
+    rw [← A.rank_eq_finrank_span_cols,hi.rank_matrix,𝓁]
   obtain ⟨p,hp⟩ := select_independent A.col r hspan
   let M := A.submatrix id p
-  have unit : IsUnit M := Matrix.linearIndependent_cols_iff_isUnit.mp hp
-  have coords (w : W) : Matrix.vecMul (fun i=>B.repr w i) M = fun i=>w.val (p i) := by
+  have unit : IsUnit M := 𝓹.mp hp
+  have coords (w : W) : 𝕓 (fun i=>B.repr w i) M = fun i=>w.val (p i) := by
     funext j
     have h := congrArg (fun z : W=>z.val (p j)) (B.sum_repr w)
     change (∑ i,(B.repr w) i * (B i).val (p j))=w.val (p j)
-    simpa only [Submodule.coe_sum,SetLike.val_smul,Finset.sum_apply,Pi.smul_apply,smul_eq_mul] using h
+    simpa only [Submodule.coe_sum,SetLike.val_smul,𝕱,Pi.smul_apply,smul_eq_mul] using h
   refine ⟨p,?_⟩
   intro w z eq
-  have h := Matrix.vecMul_injective_iff_isUnit.mpr unit ((coords w).trans (eq.trans (coords z).symm))
+  have h := 𝕒.mpr unit ((coords w).trans (eq.trans (coords z).symm))
   exact B.repr.injective (Finsupp.ext (fun i=>congrFun h i))
 theorem sum_supported_finrank {I J : Type} [Fintype I] [Fintype J] (W : Submodule K (J→K))
     (U : I→Submodule K (J→K)) (incl : ∀i,U i ≤ W) (touch : J→Finset I) (h : ℕ)
@@ -2357,11 +2363,11 @@ theorem sum_supported_finrank {I J : Type} [Fintype I] [Fintype J] (W : Submodul
   classical
   obtain ⟨p,hp⟩ := information_coordinates W
   let r := Module.finrank K W
-  have bound (i : I) : Module.finrank K (U i) ≤ (Finset.univ.filter (fun j:Fin r=>i∈touch (p j))).card := by
+  have bound (i : I) : Module.finrank K (U i) ≤ (𝒨.filter (fun j:Fin r=>i∈touch (p j))).card := by
     let S := {j : Fin r // i∈touch (p j)}
     let f : U i →ₗ[K] (S→K) :=
       { toFun := fun v j=>v.val (p j.val),map_add' := fun _ _=>rfl,map_smul' := fun _ _=>rfl }
-    have inj : Function.Injective f := by
+    have inj : 𝒠 f := by
       intro x y eq
       let im (v : U i) : W := ⟨v.val,incl i v.property⟩
       have hx : im x=im y := hp (funext (fun j => by
@@ -2370,18 +2376,18 @@ theorem sum_supported_finrank {I J : Type} [Fintype I] [Fintype J] (W : Submodul
         · exact (support i x (p j) hj).trans (support i y (p j) hj).symm))
       exact Subtype.ext (congrArg (fun o : W=>o.val) hx)
     have hs := LinearMap.finrank_le_finrank_of_injective inj
-    simpa only [Module.finrank_pi,Module.finrank_self,Finset.sum_const,Finset.card_univ,smul_eq_mul,mul_one,
-      S,Fintype.card_subtype,Finset.card_filter] using hs
+    simpa only [Module.finrank_pi,Module.finrank_self,𝓔,𝓌,smul_eq_mul,mul_one,
+      S,𝕌,𝔦] using hs
   calc
-    _ ≤ ∑i,(Finset.univ.filter (fun j:Fin r=>i∈touch (p j))).card := Finset.sum_le_sum (fun i _=>bound i)
+    _ ≤ ∑i,(𝒨.filter (fun j:Fin r=>i∈touch (p j))).card := 𝒵 (fun i _=>bound i)
     _ = ∑j : Fin r,(touch (p j)).card := by
-      simp only [Finset.card_filter]
-      rw [Finset.sum_comm]
-      apply Finset.sum_congr rfl
+      simp only [𝔦]
+      rw [𝓸]
+      apply 𝓖 rfl
       intro j _
-      simp [Finset.sum_ite]
-    _ ≤ ∑_j : Fin r,h := Finset.sum_le_sum (fun j _=>deg _)
-    _ = _ := by simp [r,Nat.mul_comm]
+      simp [𝔲]
+    _ ≤ ∑_j : Fin r,h := 𝒵 (fun j _=>deg _)
+    _ = _ := by simp [r,𝒭]
 end OrbitUp
 end
 
@@ -2390,27 +2396,27 @@ section
 namespace OrbitUp
 abbrev Face (J : Type) (p : ℕ) := {s : Finset J // s.card=p}
 def exteriorStep {J : Type} [DecidableEq J] (i : J) : (Face J 2→K) →ₗ[K] (Face J 3→K) where
-  toFun v s := if hi:i∈s.val then v ⟨s.val.erase i,by rw [Finset.card_erase_of_mem hi,s.property]⟩ else 0
+  toFun v s := if hi:i∈s.val then v ⟨s.val.erase i,by rw [𝖂 hi,s.property]⟩ else 0
   map_add' x y := by funext s;by_cases h : i∈s.val <;> simp [h]
   map_smul' c x := by funext s;by_cases h : i∈s.val <;> simp [h]
 theorem exteriorStep_out {J : Type} [DecidableEq J] (i : J) (w : Face J 2→K) (s : Face J 3) (h : i∉s.val) :
     exteriorStep i w s=0 := by simp [exteriorStep,h]
 theorem exteriorStep_insert {J : Type} [DecidableEq J] (i : J) (w : Face J 2→K) (s : Face J 2) (h : i∉s.val) :
-    exteriorStep i w ⟨insert i s.val,by rw [Finset.card_insert_of_notMem h,s.property]⟩=w s := by
+    exteriorStep i w ⟨insert i s.val,by rw [𝓏 h,s.property]⟩=w s := by
   simp [exteriorStep,h]
 theorem exterior_support_bound {I J : Type} [Fintype I] [Fintype J] [DecidableEq J] (idx : I↪J)
     (F : Submodule K (Face J 2→K)) (W : Submodule K (Face J 3→K))
     (span : ∀i,(F.map (exteriorStep (idx i))) ≤ W) :
-    Fintype.card I*Module.finrank K F ≤ 2*Module.finrank K F+3*Module.finrank K W := by
+    𝒧 I*Module.finrank K F ≤ 2*Module.finrank K F+3*Module.finrank K W := by
   classical
   let T (i : I) := (exteriorStep (idx i)).comp F.subtype
   let R (i : I) := LinearMap.range (T i)
   let N (i : I) := (LinearMap.ker (T i)).map F.subtype
-  let touch {p : ℕ} (s : Face J p) := Finset.univ.filter (fun i : I=>idx i∈s.val)
+  let touch {p : ℕ} (s : Face J p) := 𝒨.filter (fun i : I=>idx i∈s.val)
   have touch_le {p : ℕ} (s : Face J p) : (touch s).card ≤ p := by
-    let f (i : ↥(touch s)) : ↥s.val := ⟨idx i.val,(Finset.mem_filter.mp i.property).2⟩
-    have inj : Function.Injective f := fun x y h=>Subtype.ext (idx.injective (congrArg Subtype.val h))
-    simpa only [Fintype.card_coe,s.property] using Fintype.card_le_of_injective f inj
+    let f (i : ↥(touch s)) : ↥s.val := ⟨idx i.val,(𝒯.mp i.property).2⟩
+    have inj : 𝒠 f := fun x y h=>Subtype.ext (idx.injective (congrArg Subtype.val h))
+    simpa only [𝓲,s.property] using 𝕏 f inj
   have rn (i) : R i ≤ W := by
     rintro _ ⟨f,rfl⟩
     exact span i ⟨f.val,f.property,rfl⟩
@@ -2424,7 +2430,7 @@ theorem exterior_support_bound {I J : Type} [Fintype I] [Fintype J] [DecidableEq
     intro i v s hi
     obtain ⟨x,hx,eq⟩ := v.property
     have hmiss : idx i∉s.val := by simpa [touch] using hi
-    let t : Face J 3 := ⟨insert (idx i) s.val,by rw [Finset.card_insert_of_notMem hmiss,s.property]⟩
+    let t : Face J 3 := ⟨insert (idx i) s.val,by rw [𝓏 hmiss,s.property]⟩
     rw [← eq]
     have hh : (T i x) t=0 := congrFun (show T i x=0 from hx) t
     exact (exteriorStep_insert _ _ _ hmiss).symm.trans hh)
@@ -2433,8 +2439,8 @@ theorem exterior_support_bound {I J : Type} [Fintype I] [Fintype J] [DecidableEq
     change Module.finrank K (LinearMap.range (T i))+Module.finrank K ((LinearMap.ker (T i)).map F.subtype)=_
     rw [←f.finrank_eq]
     exact LinearMap.finrank_range_add_finrank_ker _
-  have sum : (∑i,Module.finrank K (R i))+(∑i,Module.finrank K (N i))= Fintype.card I*Module.finrank K F := by
-    rw [←Finset.sum_add_distrib];simp [rank]
+  have sum : (∑i,Module.finrank K (R i))+(∑i,Module.finrank K (N i))= 𝒧 I*Module.finrank K F := by
+    rw [←𝒸];simp [rank]
   omega
 end OrbitUp
 end
@@ -2445,7 +2451,7 @@ namespace BinaryFactor.Elementary
 open OrbitUp Cocycle Erdos1160Growth.LowerTriangularUpper
 abbrev Pairs (d : ℕ) := Face (Fin d) 2 → Bit
 abbrev Triples (d : ℕ) := Face (Fin d) 3 → Bit
-def pair {d : ℕ} (i j : Fin d) (h : i ≠ j) : Face (Fin d) 2 := ⟨{i,j},Finset.card_pair h⟩
+def pair {d : ℕ} (i j : Fin d) (h : i ≠ j) : Face (Fin d) 2 := ⟨{i,j},𝖀 h⟩
 def pairParams (d : ℕ) : Pairs d →ₗ[Bit] Coeffs d where
   toFun w l := match l with
     | .inl ⟨i,j⟩ => w (pair i ⟨j.val,lt_trans j.isLt i.isLt⟩ (Fin.ne_of_gt j.isLt))
@@ -2466,7 +2472,7 @@ theorem antisym_pair {d : ℕ} (w : Pairs d) (i j : Fin d) (h : i≠j) :
   rcases lt_or_gt_of_ne h with hij|hji
   · rw [antisym₂,eval_pair_high _ hij,eval_pair_low _ hij,zero_add]
     congr 1
-    exact Subtype.ext (Finset.pair_comm _ _)
+    exact Subtype.ext (𝕳 _ _)
   · rw [antisym₂,eval_pair_high _ hji,eval_pair_low _ hji,add_zero]
 structure TripleRep {d : ℕ} (s : Face (Fin d) 3) where
   i : Fin d
@@ -2477,7 +2483,7 @@ structure TripleRep {d : ℕ} (s : Face (Fin d) 3) where
   hjk : j≠k
   support : s.val={i,j,k}
 noncomputable def tripleRep {d : ℕ} (s : Face (Fin d) 3) : TripleRep s :=
-  Classical.choice (by obtain ⟨i,j,k,h₁,h₂,h₃,h₄⟩ := Finset.card_eq_three.mp s.property
+  Classical.choice (by obtain ⟨i,j,k,h₁,h₂,h₃,h₄⟩ := 𝖃.mp s.property
                        exact ⟨⟨i,j,k,h₁,h₂,h₃,h₄⟩⟩)
 noncomputable def evalTriples (d : ℕ) : (Fin d→Fin d→Fin d→Bit) →ₗ[Bit] Triples d where
   toFun θ s := θ (tripleRep s).i (tripleRep s).j (tripleRep s).k
@@ -2504,7 +2510,7 @@ theorem tripleProj_pair {d : ℕ} (a : characters (Vectors d)) (i : Fin d)
   rcases eq_or_ne t.j i with h'|h'
   · subst i
     simp only [if_true,if_neg h,if_neg t.hjk.symm,one_mul,zero_mul,zero_add,add_zero]
-    have e : s.val = insert t.j (pair t.i t.k t.hik).val := t.support.trans (Finset.insert_comm ..)
+    have e : s.val = insert t.j (pair t.i t.k t.hik).val := t.support.trans (𝕻 ..)
     have hs : s=⟨insert t.j (pair t.i t.k t.hik).val,by rw [← e];exact s.property⟩ := Subtype.ext e
     exact ((exteriorStep_insert t.j w (pair t.i t.k t.hik) (by simp [pair,t.hij.symm,t.hjk])).symm).trans (congrArg ((exteriorStep t.j) w) hs.symm)
   rcases eq_or_ne t.k i with h''|h''
@@ -2542,7 +2548,7 @@ theorem pair_kernel_shadow (f : Y→*Vectors d) (idx : Fin r↪Fin d)
     rw [cup_natural]
     exact congrFun (show H w=0 from hw) i
   have h := exterior_support_bound idx F W inside
-  rw [Fintype.card_fin] at h
+  rw [𝓁] at h
   change r*Module.finrank Bit F ≤ 2*Module.finrank Bit F+3*Module.finrank Bit W at h
   have z := Submodule.finrank_map_le (tripleProj d) (LinearMap.ker (inflate₃ f))
   change Module.finrank Bit W ≤ _ at z
@@ -2550,7 +2556,7 @@ theorem pair_kernel_shadow (f : Y→*Vectors d) (idx : Fin r↪Fin d)
   by_cases hr : 2 ≤ r
   · have eq := Nat.sub_mul r 2 (Module.finrank Bit F)
     omega
-  · simp [Nat.sub_eq_zero_of_le (by omega : r ≤ 2)]
+  · simp [𝓢 (by omega : r ≤ 2)]
 theorem fixed_directions_density {S : Type} [AddCommGroup S] [Module Bit S] [Finite S]
     (f : Y→*Vectors d) (idx : Fin r↪Fin d) (a : Fin r→characters (Vectors d))
     (ha : ∀i j,(a i).val (unitVec j)=if j=idx i then 1 else 0)
@@ -2558,8 +2564,8 @@ theorem fixed_directions_density {S : Type} [AddCommGroup S] [Module Bit S] [Fin
     (agree : sample.comp pairs=(inflate₂ f).comp (pairClass d))
     (baseClass : H₂ Y) (hr : 2 < r) (K₀ : ℕ)
     (hK : Module.finrank Bit (LinearMap.ker (inflate₃ f)) ≤ K₀) :
-    Nat.card {x : S // ∀i,cupClass (characterPull f (a i)) (baseClass+sample x)=0} * 2^(d.choose 2)
-     ≤ Nat.card S * 2^(3*K₀/(r-2)) := by
+    𝒜 {x : S // ∀i,cupClass (characterPull f (a i)) (baseClass+sample x)=0} * 2^(d.choose 2)
+     ≤ 𝒜 S * 2^(3*K₀/(r-2)) := by
   classical
   let C := cupTuple (fun i=>characterPull f (a i))
   let T := C.comp sample
@@ -2570,19 +2576,19 @@ theorem fixed_directions_density {S : Type} [AddCommGroup S] [Module Bit S] [Fin
   rw [←agree] at loss
   change (r-2)*Module.finrank Bit (LinearMap.ker U) ≤ _ at loss
   have hk : Module.finrank Bit (LinearMap.ker U)≤ 3*K₀/(r-2) := by
-    apply (Nat.le_div_iff_mul_le (by omega : 0 < r-2)).2
-    rw [Nat.mul_comm]
-    exact loss.trans (Nat.mul_le_mul_left _ hK)
+    apply (𝓄 (by omega : 0 < r-2)).2
+    rw [𝒭]
+    exact loss.trans (𝒢 _ hK)
   have hu := LinearMap.finrank_range_add_finrank_ker U
   have ht := LinearMap.finrank_range_add_finrank_ker T
   have hrt : Module.finrank Bit (LinearMap.range U) ≤ Module.finrank Bit (LinearMap.range T) :=
     Submodule.finrank_mono (LinearMap.range_comp_le_range _ _)
   have dimP : Module.finrank Bit (Pairs d)=d.choose 2 := by
     change Module.finrank Bit (Face (Fin d) 2→Bit)=_
-    rw [Module.finrank_fintype_fun_eq_card,Fintype.card_finset_len,Fintype.card_fin]
+    rw [Module.finrank_fintype_fun_eq_card,𝕐,𝓁]
   rw [dimP] at hu
   have expbd : Module.finrank Bit (LinearMap.ker T)+d.choose 2 ≤ Module.finrank Bit S + 3*K₀/(r-2) := by omega
-  have injbd : Nat.card P ≤ Nat.card (LinearMap.ker T) := by
+  have injbd : 𝒜 P ≤ 𝒜 (LinearMap.ker T) := by
     by_cases non : Nonempty P
     · let y := Classical.choice non
       have cy (x : P) : C (baseClass+sample x.val)=0 := funext x.property
@@ -2590,13 +2596,13 @@ theorem fixed_directions_density {S : Type} [AddCommGroup S] [Module Bit S] [Fin
         rw [LinearMap.mem_ker,map_sub,sub_eq_zero]
         exact add_left_cancel (a:=C baseClass) ((map_add C _ _).symm.trans
           ((cy x).trans ((cy y).symm.trans (map_add C _ _))))⟩
-      exact Nat.card_le_card_of_injective code (fun x z h=>Subtype.ext (sub_left_inj.mp (congrArg Subtype.val h)))
+      exact 𝒞 code (fun x z h=>Subtype.ext (sub_left_inj.mp (congrArg Subtype.val h)))
     · haveI : IsEmpty P := not_nonempty_iff.mp non
       simp
-  change Nat.card P * _ ≤ _
-  apply (Nat.mul_le_mul_right _ injbd).trans
-  rw [Module.natCard_eq_pow_finrank (K:=Bit) (V:=LinearMap.ker T),Module.natCard_eq_pow_finrank (K:=Bit) (V:=S),Nat.card_zmod,←pow_add,←pow_add]
-  exact Nat.pow_le_pow_right (by decide) expbd
+  change 𝒜 P * _ ≤ _
+  apply (𝒡 _ injbd).trans
+  rw [Module.natCard_eq_pow_finrank (K:=Bit) (V:=LinearMap.ker T),Module.natCard_eq_pow_finrank (K:=Bit) (V:=S),𝒱,←pow_add,←pow_add]
+  exact 𝒤 (by decide) expbd
 end BinaryFactor.Elementary
 end
 
@@ -2608,9 +2614,9 @@ variable {Y : Type} [Group Y] [Finite Y] {d r : ℕ}
 theorem fixed_affine_cup (f : Y→*Vectors d) (a : Fin r→characters (Vectors d))
     (ha : LinearIndependent Bit a) (baseClass : H₂ Y) (hr : 2 < r) (K₀ : ℕ)
     (hK : Module.finrank Bit (LinearMap.ker (inflate₃ f)) ≤ K₀) :
-    Nat.card {x : LinearMap.range (inflate₂ f) //
+    𝒜 {x : LinearMap.range (inflate₂ f) //
       ∀i,cupClass (characterPull f (a i)) (baseClass+x.val)=0} * 2^(d.choose 2)
-      ≤ Nat.card (LinearMap.range (inflate₂ f)) * 2^(3*K₀/(r-2)) := by
+      ≤ 𝒜 (LinearMap.range (inflate₂ f)) * 2^(3*K₀/(r-2)) := by
   classical
   obtain ⟨φ,idx,hφ⟩ := adapted_coordinate_iso a ha
   let g := φ.symm.toMonoidHom.comp f
@@ -2640,9 +2646,9 @@ theorem fixed_affine_cup (f : Y→*Vectors d) (a : Fin r→characters (Vectors d
     let B := inflate₃ φ.symm.toMonoidHom
     let X := LinearMap.ker (A.comp B)
     let t : X →ₗ[Bit] LinearMap.ker A := (B.comp X.subtype).codRestrict _ (fun x=>x.property)
-    have inj : Function.Injective t := fun x y eq=>Subtype.ext (inflate₃_iso_inj φ.symm (congrArg Subtype.val eq))
+    have inj : 𝒠 t := fun x y eq=>Subtype.ext (inflate₃_iso_inj φ.symm (congrArg Subtype.val eq))
     exact (LinearMap.finrank_le_finrank_of_injective inj).trans hK
-  letI : Finite (H₂ Y) := Finite.of_surjective _ (Submodule.Quotient.mk_surjective _)
+  letI : Finite (H₂ Y) := 𝒪 _ (Submodule.Quotient.mk_surjective _)
   have res := fixed_directions_density g idx b hb I.subtype pairs agree baseClass hr K₀ hk
   simpa only [chars,Submodule.subtype_apply] using res
 end BinaryFactor.Elementary
@@ -2663,7 +2669,7 @@ theorem diagonal_boundary {G : Type*} [Group G] (g : normalTwo G) (x : G) (hx : 
 private theorem unitSq {d : ℕ} (i : Fin d) : unitVec i*unitVec i=1 :=
   congrArg Multiplicative.ofAdd (two_copies_zero (bit i))
 theorem coordinate_cup_injective {d : ℕ} (a : characters (Vectors d)) (k : Fin d)
-    (ha : ∀i,(a.val (unitVec i))=if i=k then 1 else 0) : Function.Injective (cupClass a) := by
+    (ha : ∀i,(a.val (unitVec i))=if i=k then 1 else 0) : 𝒠 (cupClass a) := by
   apply LinearMap.ker_eq_bot.mp
   apply le_bot_iff.mp
   intro v hv
@@ -2722,14 +2728,14 @@ namespace BinaryFactor.Elementary
 open Cocycle
 theorem admissible_density_of_affine {S : Type*} [AddCommGroup S] [Module Bit S] [Finite S]
     (L : Submodule Bit S) (P : S→Prop) (m n : ℕ)
-    (each : ∀s : S,Nat.card {x : L // P (s+x.val)}*m ≤ Nat.card L*n) :
-    Nat.card {x : S // x∉L ∧ P x}*m ≤ Nat.card {x : S // x∉L}*n := by
+    (each : ∀s : S,𝒜 {x : L // P (s+x.val)}*m ≤ 𝒜 L*n) :
+    𝒜 {x : S // x∉L ∧ P x}*m ≤ 𝒜 {x : S // x∉L}*n := by
   classical
   let X := {s : S // s∉L}
   let G := {s : S // s∉L ∧ P s}
   let W := (s : X) × {x : L // P (s.val+x.val)}
-  letI := Fintype.ofFinite X
-  letI := Fintype.ofFinite L
+  letI := 𝒦 X
+  letI := 𝒦 L
   let e : W ≃ G×L := {
     toFun z := (⟨z.1.val+z.2.val.val,fun h=>z.1.property ((L.add_mem_iff_left z.2.val.property).mp h),z.2.property⟩,z.2.val)
     invFun z := ⟨⟨z.1.val-z.2.val,fun h=>z.1.property.1 (by simpa only [sub_add_cancel] using L.add_mem h z.2.property)⟩,
@@ -2740,16 +2746,16 @@ theorem admissible_density_of_affine {S : Type*} [AddCommGroup S] [Module Bit S]
       apply (Subtype.heq_iff_coe_eq (by intro u;change P (x+l.val-l.val+u.val) ↔ _;rw [add_sub_cancel_right])).2
       rfl
     right_inv := by rintro ⟨⟨x,h⟩,⟨l,hl⟩⟩;simp only [sub_add_cancel] }
-  have h := Finset.sum_le_sum (s:=Finset.univ) (fun x (_ : x∈Finset.univ) => each (x : X).val)
-  rw [←Finset.sum_mul] at h
-  have hc : (∑x:X,Nat.card {l : L // P (x.val+l.val)})=Nat.card G*Nat.card L := by
-    rw [←Nat.card_prod,←Nat.card_congr e]
-    change _=Nat.card ((x : X) × {l : L // P (x.val+l.val)})
-    rw [Nat.card_sigma]
-  rw [hc,Finset.sum_const,Finset.card_univ,←Nat.card_eq_fintype_card,smul_eq_mul] at h
-  have bound : (Nat.card G*m)*Nat.card L≤(Nat.card X*n)*Nat.card L := by
+  have h := 𝒵 (s:=𝒨) (fun x (_ : x∈𝒨) => each (x : X).val)
+  rw [←𝓨] at h
+  have hc : (∑x:X,𝒜 {l : L // P (x.val+l.val)})=𝒜 G*𝒜 L := by
+    rw [←𝒶,←𝒩 e]
+    change _=𝒜 ((x : X) × {l : L // P (x.val+l.val)})
+    rw [𝓍]
+  rw [hc,𝓔,𝓌,←𝒣,smul_eq_mul] at h
+  have bound : (𝒜 G*m)*𝒜 L≤(𝒜 X*n)*𝒜 L := by
     convert h using 1 <;> ac_rfl
-  exact Nat.le_of_mul_le_mul_right bound Nat.card_pos
+  exact 𝒳 bound 𝓐
 end BinaryFactor.Elementary
 end
 
@@ -2757,7 +2763,7 @@ end
 section
 namespace BinaryFactor.Elementary
 open Cocycle
-theorem cup_injective {d : ℕ} (a : characters (Vectors d)) (ha : a≠0) : Function.Injective (cupClass a) := by
+theorem cup_injective {d : ℕ} (a : characters (Vectors d)) (ha : a≠0) : 𝒠 (cupClass a) := by
   obtain ⟨φ,i,hi⟩ := adapted_coordinate_iso (fun _ : Fin 1=>a) (linearIndependent_unique_iff.mpr ha)
   let b := characterPull φ.toMonoidHom a
   have hcoord (j : Fin d) : b.val (unitVec j)=if j=i 0 then 1 else 0 := by
@@ -2779,7 +2785,7 @@ theorem cup_injective {d : ℕ} (a : characters (Vectors d)) (ha : a≠0) : Func
   exact (cancel x).symm.trans (hz.trans (cancel y))
 theorem affine_zero_count {S T : Type*} [AddCommGroup S] [Module Bit S] [Finite S]
     [AddCommGroup T] [Module Bit T] (f : S→ₗ[Bit] T) (c : T) :
-    Nat.card {x : S // c+f x=0}≤Nat.card (LinearMap.ker f) := by
+    𝒜 {x : S // c+f x=0}≤𝒜 (LinearMap.ker f) := by
   classical
   let P := {x : S // c+f x=0}
   by_cases h : Nonempty P
@@ -2787,18 +2793,18 @@ theorem affine_zero_count {S T : Type*} [AddCommGroup S] [Module Bit S] [Finite 
     let m (x : P) : LinearMap.ker f := ⟨x.val-b.val,by
       rw [LinearMap.mem_ker,map_sub,sub_eq_zero]
       exact add_left_cancel (x.property.trans b.property.symm)⟩
-    exact Nat.card_le_card_of_injective m (fun x y h=>Subtype.ext (sub_left_inj.mp (congrArg Subtype.val h)))
+    exact 𝒞 m (fun x y h=>Subtype.ext (sub_left_inj.mp (congrArg Subtype.val h)))
   · haveI : IsEmpty P := not_nonempty_iff.mp h
-    change Nat.card P≤_
+    change 𝒜 P≤_
     simp
 theorem single_cup_density {Y : Type} [Group Y] [Finite Y] {d : ℕ} (f : Y→*Vectors d)
     (a : characters (Vectors d)) (ha : a≠0) (baseClass : H₂ Y) (K₀ : ℕ)
     (hK : Module.finrank Bit (LinearMap.ker (inflate₃ f)) ≤ K₀) :
-    Nat.card {x : LinearMap.range (inflate₂ f) // cupClass (characterPull f a) (baseClass+x.val)=0} *
-      2^(r₂ (Vectors d)) ≤ Nat.card (LinearMap.range (inflate₂ f))*2^K₀ := by
+    𝒜 {x : LinearMap.range (inflate₂ f) // cupClass (characterPull f a) (baseClass+x.val)=0} *
+      2^(r₂ (Vectors d)) ≤ 𝒜 (LinearMap.range (inflate₂ f))*2^K₀ := by
   classical
-  letI : Finite (H₂ Y) := Finite.of_surjective _ (Submodule.Quotient.mk_surjective _)
-  letI : Finite (H₂ (Vectors d)) := Finite.of_surjective _ (Submodule.Quotient.mk_surjective _)
+  letI : Finite (H₂ Y) := 𝒪 _ (Submodule.Quotient.mk_surjective _)
+  letI : Finite (H₂ (Vectors d)) := 𝒪 _ (Submodule.Quotient.mk_surjective _)
   let S := LinearMap.range (inflate₂ f)
   let T := (cupClass (characterPull f a)).comp S.subtype
   let W := T.comp (inflate₂ f).rangeRestrict
@@ -2816,10 +2822,10 @@ theorem single_cup_density {Y : Type} [Group Y] [Finite Y] {d : ℕ} (f : Y→*V
   have e : Module.finrank Bit (LinearMap.ker T)+r₂ (Vectors d) ≤ Module.finrank Bit S+K₀ := by
     unfold r₂;omega
   simp only [map_add]
-  apply (Nat.mul_le_mul_right _ (affine_zero_count T (cupClass (characterPull f a) baseClass))).trans
-  change Nat.card (LinearMap.ker T)*_ ≤ Nat.card S*_
-  rw [Module.natCard_eq_pow_finrank (K:=Bit) (V:=S),Module.natCard_eq_pow_finrank (K:=Bit) (V:=LinearMap.ker T),Nat.card_zmod,←pow_add,←pow_add]
-  exact Nat.pow_le_pow_right (by decide) e
+  apply (𝒡 _ (affine_zero_count T (cupClass (characterPull f a) baseClass))).trans
+  change 𝒜 (LinearMap.ker T)*_ ≤ 𝒜 S*_
+  rw [Module.natCard_eq_pow_finrank (K:=Bit) (V:=S),Module.natCard_eq_pow_finrank (K:=Bit) (V:=LinearMap.ker T),𝒱,←pow_add,←pow_add]
+  exact 𝒤 (by decide) e
 end BinaryFactor.Elementary
 end
 
@@ -2828,7 +2834,7 @@ section
 namespace Erdos1160.Tables
 open CategoryTheory
 def orderClasses (n : ℕ) : Set (Quotient (isIsomorphicSetoid FiniteGrp.{0})) :=
-  Quotient.mk _ '' {G : FiniteGrp.{0} | Nat.card G = n}
+  Quotient.mk _ '' {G : FiniteGrp.{0} | 𝒜 G = n}
 def GroupTable (n : ℕ) :=
   { t : Fin n → Fin n → Fin n // ∃ s : Group (Fin n), s.mul = t }
 instance {n : ℕ} : Finite (GroupTable n) := by
@@ -2847,13 +2853,13 @@ theorem iso_of_mul_equiv {G H : FiniteGrp} (e : G ≃ H)
     (h : ∀ a b, e (product G a b) = product H (e a) (e b)) : Nonempty (G ≅ H) := by
   let f : G ≃* H := { e with map_mul' := h }
   exact ⟨InducedCategory.isoMk (F := FiniteGrp.toGrp) f.toGrpIso⟩
-theorem range_groupClass (n : ℕ) : Set.range (@groupClass n) = orderClasses n := by
+theorem range_groupClass (n : ℕ) : 𝒥 (@groupClass n) = orderClasses n := by
   ext c
   constructor
   · rintro ⟨t,rfl⟩
-    exact ⟨model t, Nat.card_fin n, rfl⟩
+    exact ⟨model t, 𝒲 n, rfl⟩
   · rintro ⟨G, hG, rfl⟩
-    let e : Fin n ≃ G := ((Nat.equivFinOfCardPos (α := G) Nat.card_pos.ne').trans
+    let e : Fin n ≃ G := ((Nat.equivFinOfCardPos (α := G) 𝓐.ne').trans
       (finCongr hG)).symm
     let law : Group (Fin n) := e.group
     let t : GroupTable n := ⟨law.mul, law, rfl⟩
@@ -2872,7 +2878,7 @@ section
 namespace Erdos1160.CentralLifts
 open scoped commutatorElement
 variable {I J : Type} {p : ℕ}
-abbrev Grp (R : J → FreeGroup I) := PresentedGroup (Set.range R)
+abbrev Grp (R : J → FreeGroup I) := PresentedGroup (𝒥 R)
 def newRel (R : J → FreeGroup I) (c : J → Fin p) : Unit ⊕ (I ⊕ J) → FreeGroup (Option I)
   | .inl _ => FreeGroup.of none ^ p
   | .inr (.inl i) => ⁅FreeGroup.of (none : Option I), FreeGroup.of (some i)⁆
@@ -2881,7 +2887,7 @@ abbrev Lift (R : J → FreeGroup I) (c : J → Fin p) := Grp (newRel R c)
 def z (R : J → FreeGroup I) (c : J → Fin p) : Lift R c := PresentedGroup.of none
 def old (R : J → FreeGroup I) (c : J → Fin p) (i : I) : Lift R c := PresentedGroup.of (some i)
 theorem relation {A B : Type} (S : B → FreeGroup A) (j : B) :
-    PresentedGroup.mk (Set.range S) (S j) = 1 :=
+    PresentedGroup.mk (𝒥 S) (S j) = 1 :=
   PresentedGroup.one_of_mem ⟨j,rfl⟩
 theorem z_pow (R : J → FreeGroup I) (c : J → Fin p) : z R c ^ p = 1 := by
   simpa only [newRel, map_pow, z, PresentedGroup.of] using relation (newRel R c) (.inl ())
@@ -2892,7 +2898,7 @@ theorem z_commutes_old (R : J → FreeGroup I) (c : J → Fin p) (i : I) :
     relation (newRel R c) (.inr (.inl i))
 theorem z_central (R : J → FreeGroup I) (c : J → Fin p) :
     z R c ∈ Subgroup.center (Lift R c) := by
-  rw [Subgroup.center_eq_iInf (PresentedGroup.closure_range_of (Set.range (newRel R c)))]
+  rw [Subgroup.center_eq_iInf (PresentedGroup.closure_range_of (𝒥 (newRel R c)))]
   simp only [Subgroup.mem_iInf, Subgroup.mem_centralizer_singleton_iff]
   rintro _ ⟨_ | i,rfl⟩
   · rfl
@@ -2904,7 +2910,7 @@ instance z_normal (R : J → FreeGroup I) (c : J → Fin p) :
     have hc := Subgroup.mem_center_iff.mp hcenter g
     rwa [hc, mul_inv_cancel_right]
 def inc (R : J → FreeGroup I) (c : J → Fin p) : FreeGroup I →* Lift R c :=
-  (PresentedGroup.mk (Set.range (newRel R c))).comp (FreeGroup.map some)
+  (PresentedGroup.mk (𝒥 (newRel R c))).comp (FreeGroup.map some)
 theorem inc_rel (R : J → FreeGroup I) (c : J → Fin p) (j : J) :
     inc R c (R j) = z R c ^ (c j).val := by
   apply eq_of_mul_inv_eq_one
@@ -2921,13 +2927,13 @@ def quotientMap (R : J → FreeGroup I) (c : J → Fin p) :
 theorem quotientMap_old (R : J → FreeGroup I) (c : J → Fin p) (i : I) :
     quotientMap R c (PresentedGroup.of i) = (QuotientGroup.mk' _) (old R c i) := by rfl
 theorem quotientMap_surjective (R : J → FreeGroup I) (c : J → Fin p) :
-    Function.Surjective (quotientMap R c) := by
+    𝒝 (quotientMap R c) := by
   intro y
   obtain ⟨x,rfl⟩ := QuotientGroup.mk'_surjective (Subgroup.zpowers (z R c)) y
   change (QuotientGroup.mk' _) x ∈ (quotientMap R c).range
   have h : (quotientMap R c).range.comap (QuotientGroup.mk' (Subgroup.zpowers (z R c))) = ⊤ := by
     apply top_unique
-    rw [← PresentedGroup.closure_range_of (Set.range (newRel R c))]
+    rw [← PresentedGroup.closure_range_of (𝒥 (newRel R c))]
     apply (Subgroup.closure_le _).mpr
     rintro _ ⟨_ | i,rfl⟩
     · change (QuotientGroup.mk' (Subgroup.zpowers (z R c))) (z R c) ∈ (quotientMap R c).range
@@ -2938,20 +2944,20 @@ theorem quotientMap_surjective (R : J → FreeGroup I) (c : J → Fin p) :
     · exact ⟨PresentedGroup.of i,quotientMap_old R c i⟩
   exact (show x ∈ (quotientMap R c).range.comap (QuotientGroup.mk' _) by rw [h]; trivial)
 theorem card_lift (R : J → FreeGroup I) (c : J → Fin p) [Finite (Grp R)] (hp : 0 < p) :
-    Nat.card (Lift R c) ≤ Nat.card (Grp R) * p := by
+    𝒜 (Lift R c) ≤ 𝒜 (Grp R) * p := by
   let N := Subgroup.zpowers (z R c)
-  have hc : Nat.card N ≤ p := by
-    rw [show Nat.card N = orderOf (z R c) from Nat.card_zpowers _]
-    exact Nat.le_of_dvd hp (orderOf_dvd_iff_pow_eq_one.mpr (z_pow R c))
-  rw [Nat.card_congr (Subgroup.groupEquivQuotientProdSubgroup (s := N)), Nat.card_prod]
-  exact Nat.mul_le_mul (Nat.card_le_card_of_surjective (quotientMap R c) (quotientMap_surjective R c)) hc
+  have hc : 𝒜 N ≤ p := by
+    rw [show 𝒜 N = orderOf (z R c) from 𝓎 _]
+    exact 𝓶 hp (orderOf_dvd_iff_pow_eq_one.mpr (z_pow R c))
+  rw [𝒩 (Subgroup.groupEquivQuotientProdSubgroup (s := N)), 𝒶]
+  exact 𝒬 (𝒹 (quotientMap R c) (quotientMap_surjective R c)) hc
 theorem finite_lift (R : J → FreeGroup I) (c : J → Fin p) [Finite (Grp R)] (hp : 0 < p) :
     Finite (Lift R c) := by
   let N := Subgroup.zpowers (z R c)
   have hd := orderOf_dvd_iff_pow_eq_one.mpr (z_pow R c)
-  let : Finite N := Nat.finite_of_card_ne_zero (by rw [show Nat.card N = orderOf (z R c) from Nat.card_zpowers _]; exact fun e => by simp [e] at hd; omega)
-  let : Finite (Lift R c ⧸ N) := Finite.of_surjective (quotientMap R c) (quotientMap_surjective R c)
-  exact Finite.of_equiv _ (Subgroup.groupEquivQuotientProdSubgroup (s := N)).symm
+  let : Finite N := 𝓃 (by rw [show 𝒜 N = orderOf (z R c) from 𝓎 _]; exact fun e => by simp [e] at hd; omega)
+  let : Finite (Lift R c ⧸ N) := 𝒪 (quotientMap R c) (quotientMap_surjective R c)
+  exact 𝓆 _ (Subgroup.groupEquivQuotientProdSubgroup (s := N)).symm
 end Erdos1160.CentralLifts
 end
 
@@ -2961,14 +2967,14 @@ namespace Erdos1160.CentralLifts
 open scoped commutatorElement
 variable {I J : Type} {p : ℕ}
 theorem lift_surjection {U Q : Type} [Group U] [Group Q] [Finite U]
-    (R : J → FreeGroup I) (q : U →* Q) (hq : Function.Surjective q)
+    (R : J → FreeGroup I) (q : U →* Q) (hq : 𝒝 q)
     (u : U) (hu : orderOf u = p) (hcenter : u ∈ Subgroup.center U)
-    (hker : q.ker = Subgroup.zpowers u) (e : Grp R →* Q) (he : Function.Surjective e) :
-    ∃ c : J → Fin p, ∃ f : Lift R c →* U, Function.Surjective f := by
+    (hker : q.ker = Subgroup.zpowers u) (e : Grp R →* Q) (he : 𝒝 e) :
+    ∃ c : J → Fin p, ∃ f : Lift R c →* U, 𝒝 f := by
   classical
   choose x hx using (fun i : I => hq (e (PresentedGroup.of i)))
   let X := FreeGroup.lift x
-  have hqX : q.comp X = e.comp (PresentedGroup.mk (Set.range R)) :=
+  have hqX : q.comp X = e.comp (PresentedGroup.mk (𝒥 R)) :=
     FreeGroup.ext_hom _ _ (fun i => by simpa [X, PresentedGroup.of] using hx i)
   have hrel (j : J) : X (R j) ∈ Subgroup.zpowers u := by
     rw [← hker, MonoidHom.mem_ker]
@@ -2976,15 +2982,15 @@ theorem lift_surjection {U Q : Type} [Group U] [Group Q] [Finite U]
     rw [hqX, MonoidHom.comp_apply, relation, map_one]
   have existsTwist (j : J) : ∃ t : Fin p, X (R j) = u ^ t.val := by
     have h := (isOfFinOrder_of_finite u).mem_zpowers_iff_mem_range_orderOf.mp (hrel j)
-    obtain ⟨k,hk,heq⟩ := Finset.mem_image.mp h
-    exact ⟨⟨k,hu ▸ Finset.mem_range.mp hk⟩,heq.symm⟩
+    obtain ⟨k,hk,heq⟩ := 𝓵.mp h
+    exact ⟨⟨k,hu ▸ 𝓠.mp hk⟩,heq.symm⟩
   choose c hc using existsTwist
   let y : Option I → U := fun o => o.elim u x
   let Y := FreeGroup.lift y
   have hu1 : Y (FreeGroup.of none) = u := by simp [Y,y]
   have hxi (i : I) : Y (FreeGroup.of (some i)) = x i := by simp [Y,y]
   have hXY : Y.comp (FreeGroup.map some) = X := FreeGroup.ext_hom _ _ (fun i => by simp [Y,X,y])
-  have rels : ∀ w ∈ Set.range (newRel R c), Y w = 1 := by
+  have rels : ∀ w ∈ 𝒥 (newRel R c), Y w = 1 := by
     rintro w ⟨(_ | (i | j)),rfl⟩
     · simpa only [newRel, map_pow, hu1, ← hu] using pow_orderOf_eq_one u
     · rw [newRel, map_commutatorElement, hu1, hxi, commutatorElement_eq_one_iff_mul_comm]
@@ -2994,7 +3000,7 @@ theorem lift_surjection {U Q : Type} [Group U] [Group Q] [Finite U]
       rw [hXY,hc,mul_inv_cancel]
   let f : Lift R c →* U := PresentedGroup.toGroup rels
   have fgen (i : Option I) : f (PresentedGroup.of i) = y i := PresentedGroup.toGroup.of rels
-  have hcomp : (q.comp f).comp (inc R c) = e.comp (PresentedGroup.mk (Set.range R)) := by
+  have hcomp : (q.comp f).comp (inc R c) = e.comp (PresentedGroup.mk (𝒥 R)) := by
     apply FreeGroup.ext_hom
     intro i
     change q (f (PresentedGroup.of (some i))) = e (PresentedGroup.of i)
@@ -3005,18 +3011,18 @@ theorem lift_surjection {U Q : Type} [Group U] [Group Q] [Finite U]
   have kernel : q.ker ≤ f.range := hker ▸ (Subgroup.zpowers_le.mpr uin)
   intro a
   obtain ⟨b,hb⟩ := he (q a)
-  obtain ⟨w,rfl⟩ := PresentedGroup.mk_surjective (Set.range R) b
+  obtain ⟨w,rfl⟩ := PresentedGroup.mk_surjective (𝒥 R) b
   let v := inc R c w
   have qv : q (f v) = q a := (DFunLike.congr_fun hcomp w).trans hb
   have ha : a * (f v)⁻¹ ∈ q.ker := by rw [MonoidHom.mem_ker,map_mul,map_inv,qv,mul_inv_cancel]
   obtain ⟨r,hr⟩ := kernel ha
   exact ⟨r*v,by rw [map_mul,hr,inv_mul_cancel_right]⟩
 theorem exists_central_prime {p k : ℕ} [Fact p.Prime] {G : Type} [Group G] [Finite G]
-    (h : Nat.card G = p^(k+1)) :
+    (h : 𝒜 G = p^(k+1)) :
     ∃ u : G, u ∈ Subgroup.center G ∧ orderOf u = p := by
   obtain ⟨j,hj,hz⟩ := IsPGroup.card_center_eq_prime_pow h (by omega)
   obtain ⟨t,ht⟩ := exists_prime_orderOf_dvd_card' (G := Subgroup.center G) p
-    (hz ▸ (dvd_pow_self _ (Nat.ne_of_gt hj)))
+    (hz ▸ (dvd_pow_self _ (𝓬 hj)))
   exact ⟨t.val,t.property,(Subgroup.orderOf_coe t).trans ht⟩
 theorem normal_zpowers_of_central {G : Type} [Group G] (u : G) (hz : u ∈ Subgroup.center G) :
     (Subgroup.zpowers u).Normal where
@@ -3025,13 +3031,13 @@ theorem normal_zpowers_of_central {G : Type} [Group G] (u : G) (hz : u ∈ Subgr
     rwa [hc,mul_inv_cancel_right]
 theorem card_quotient_prime {G : Type} [Group G] {u : G}
     [_n : (Subgroup.zpowers u).Normal] {p k : ℕ} (hp : 0 < p)
-    (ho : orderOf u = p) (h : Nat.card G = p^(k+1)) :
-    Nat.card (G ⧸ Subgroup.zpowers u) = p^k := by
-  apply Nat.mul_left_cancel hp
+    (ho : orderOf u = p) (h : 𝒜 G = p^(k+1)) :
+    𝒜 (G ⧸ Subgroup.zpowers u) = p^k := by
+  apply 𝔬 hp
   calc
-    p * Nat.card (G ⧸ Subgroup.zpowers u) = Nat.card (Subgroup.zpowers u) * (Subgroup.zpowers u).index := by
-      rw [Nat.card_zpowers, ho, Subgroup.index_eq_card]
-    _ = Nat.card G := Subgroup.card_mul_index _
+    p * 𝒜 (G ⧸ Subgroup.zpowers u) = 𝒜 (Subgroup.zpowers u) * (Subgroup.zpowers u).index := by
+      rw [𝓎, ho, Subgroup.index_eq_card]
+    _ = 𝒜 G := Subgroup.card_mul_index _
     _ = p*p^k := by rw [h, pow_succ, mul_comm]
 end Erdos1160.CentralLifts
 end
@@ -3059,19 +3065,19 @@ instance relFinite (k : ℕ) : Finite (Rel k) := by
   induction k with
   | zero => exact inferInstanceAs (Finite Empty)
   | succ k ih => exact inferInstanceAs (Finite (Unit ⊕ (Gen k ⊕ Rel k)))
-theorem card_gen (k : ℕ) : Nat.card (Gen k) = k := by
+theorem card_gen (k : ℕ) : 𝒜 (Gen k) = k := by
   induction k with
   | zero => simp [Gen]
   | succ k ih =>
-    change Nat.card (Option (Gen k)) = k+1
-    letI := Fintype.ofFinite (Gen k)
-    simpa only [Nat.card_eq_fintype_card, Fintype.card_option] using congrArg (· + 1) ih
-theorem twice_card_rel (k : ℕ) : 2 * Nat.card (Rel k) = k*(k+1) := by
+    change 𝒜 (Option (Gen k)) = k+1
+    letI := 𝒦 (Gen k)
+    simpa only [𝒣, 𝕎] using congrArg (· + 1) ih
+theorem twice_card_rel (k : ℕ) : 2 * 𝒜 (Rel k) = k*(k+1) := by
   induction k with
   | zero => simp [Rel]
   | succ k ih =>
-    change 2 * Nat.card (Unit ⊕ (Gen k ⊕ Rel k)) = (k+1)*(k+1+1)
-    simp only [Nat.card_sum, Nat.card_unique, card_gen]
+    change 2 * 𝒜 (Unit ⊕ (Gen k ⊕ Rel k)) = (k+1)*(k+1+1)
+    simp only [𝓮, 𝔶, card_gen]
     nlinarith only [ih]
 end Erdos1160.CentralLifts
 end
@@ -3083,7 +3089,7 @@ open CategoryTheory
 abbrev Model {p k : ℕ} (c : Codes p k) := Grp (relations c)
 theorem trivial_zero {p : ℕ} (c : Codes p 0) : Subsingleton (Model c) := by
   let : IsEmpty (Gen 0) := inferInstanceAs (IsEmpty Empty)
-  have h := PresentedGroup.closure_range_of (Set.range (relations c))
+  have h := PresentedGroup.closure_range_of (𝒥 (relations c))
   rw [Set.range_eq_empty (PresentedGroup.of : Gen 0 → Model c), Subgroup.closure_empty] at h
   exact (subsingleton_iff_forall_eq (1 : Model c)).2 (fun g =>
     ((Subgroup.eq_bot_iff_forall _).mp h.symm) g trivial)
@@ -3093,23 +3099,23 @@ theorem finite_model {p : ℕ} (hp : 0 < p) (k : ℕ) (c : Codes p k) : Finite (
   | succ k ih =>
     let : Finite (Model c.1) := ih c.1
     exact finite_lift (relations c.1) c.2 hp
-theorem card_model {p : ℕ} (hp : 0 < p) (k : ℕ) (c : Codes p k) : Nat.card (Model c) ≤ p^k := by
+theorem card_model {p : ℕ} (hp : 0 < p) (k : ℕ) (c : Codes p k) : 𝒜 (Model c) ≤ p^k := by
   induction k with
   | zero =>
     let := trivial_zero c
-    rw [Nat.card_unique, pow_zero]
+    rw [𝔶, pow_zero]
   | succ k ih =>
     let : Finite (Model c.1) := finite_model hp _ _
     exact (card_lift (relations c.1) c.2 hp).trans (by
-      rw [pow_succ]; exact Nat.mul_le_mul_right _ (ih c.1))
+      rw [pow_succ]; exact 𝒡 _ (ih c.1))
 theorem covered {p : ℕ} (hp : p.Prime) (k : ℕ) (G : Type) [Group G] [Finite G]
-    (hG : Nat.card G = p^k) :
-    ∃ c : Codes p k, ∃ f : Model c →* G, Function.Surjective f := by
+    (hG : 𝒜 G = p^k) :
+    ∃ c : Codes p k, ∃ f : Model c →* G, 𝒝 f := by
   let : Fact p.Prime := ⟨hp⟩
   induction k generalizing G with
   | zero =>
-    have hone : Nat.card G = 1 := hG.trans (pow_zero _)
-    let : Subsingleton G := (Nat.card_eq_one_iff_unique.mp hone).1
+    have hone : 𝒜 G = 1 := hG.trans (pow_zero _)
+    let : Subsingleton G := (𝔑.mp hone).1
     exact ⟨(),1,fun g => ⟨1,Subsingleton.elim _ _⟩⟩
   | succ k ih =>
     obtain ⟨u,hz,ho⟩ := exists_central_prime hG
@@ -3129,7 +3135,7 @@ namespace Erdos1160.CentralLifts
 open CategoryTheory
 variable {p m : ℕ} {G Q : Type} [Group G] [Group Q] [Finite G] [Finite Q]
 theorem central_prime_in_normal (hp : p.Prime) (hG : IsPGroup p G)
-    (N : Subgroup G) [N.Normal] (hd : p ∣ Nat.card N) :
+    (N : Subgroup G) [N.Normal] (hd : p ∣ 𝒜 N) :
     ∃ u : G, u ∈ N ∧ u ∈ Subgroup.center G ∧ orderOf u = p := by
   let _ : Fact p.Prime := ⟨hp⟩
   have hp' := hG.of_equiv ConjAct.toConjAct
@@ -3145,18 +3151,18 @@ theorem central_prime_in_normal (hp : p.Prime) (hG : IsPGroup p G)
   have hn : Nontrivial C := (Subgroup.nontrivial_iff_exists_ne_one C).mpr
     ⟨b,⟨b.property,hc⟩,fun e => hb1 (Subtype.ext e.symm)⟩
   obtain ⟨k,hk,hC⟩ := (hG.to_subgroup C).nontrivial_iff_card.mp hn
-  obtain ⟨u,hu⟩ := exists_prime_orderOf_dvd_card' (G := C) p (hC ▸ dvd_pow_self _ (Nat.ne_of_gt hk))
+  obtain ⟨u,hu⟩ := exists_prime_orderOf_dvd_card' (G := C) p (hC ▸ dvd_pow_self _ (𝓬 hk))
   exact ⟨u,u.property.1,u.property.2,(Subgroup.orderOf_coe u).trans hu⟩
 omit [Finite G] [Finite Q] in
-theorem ker_card_of_epi (hp : p.Prime) {e : ℕ} (hG : Nat.card G = p^(m+e))
-    (hQ : Nat.card Q = p^m) (f : G →* Q) (hf : Function.Surjective f) :
-    Nat.card f.ker = p^e := by
-  apply Nat.mul_left_cancel (n := p^m) (pow_pos hp.pos _)
+theorem ker_card_of_epi (hp : p.Prime) {e : ℕ} (hG : 𝒜 G = p^(m+e))
+    (hQ : 𝒜 Q = p^m) (f : G →* Q) (hf : 𝒝 f) :
+    𝒜 f.ker = p^e := by
+  apply 𝔬 (n := p^m) (pow_pos hp.pos _)
   calc
-    p^m * Nat.card f.ker = f.ker.index * Nat.card f.ker := by
+    p^m * 𝒜 f.ker = f.ker.index * 𝒜 f.ker := by
       rw [Subgroup.index_ker,MonoidHom.range_eq_top_of_surjective f hf]
       simp [hQ]
-    _ = Nat.card G := f.ker.index_mul_card
+    _ = 𝒜 G := f.ker.index_mul_card
     _ = p^m * p^e := hG.trans (pow_add _ _ _)
 end Erdos1160.CentralLifts
 end
@@ -3179,30 +3185,30 @@ theorem ker_comp_bound {U V W : Type*} [AddCommGroup U] [AddCommGroup V] [AddCom
   have h₁ := LinearMap.finrank_range_add_finrank_ker h
   have h₂ := Submodule.finrank_le (LinearMap.range h)
   have h₃ := LinearMap.finrank_le_finrank_of_injective (f := k)
-    (show Function.Injective k from fun _ _ h=>Subtype.ext (Subtype.ext (congrArg (fun z : LinearMap.ker f=>z.val) h)))
+    (show 𝒠 k from fun _ _ h=>Subtype.ext (Subtype.ext (congrArg (fun z : LinearMap.ker f=>z.val) h)))
   omega
 theorem inflation_tower {Q Y : Type} [Group Q] [Finite Q] [Group Y] [Finite Y] {m : ℕ}
-    (hQ : Nat.card Q=2^m) (j : ℕ) (hY : Nat.card Y=2^(m+j))
-    (f : Y→*Q) (hf : Function.Surjective f) (hΦ : f.ker ≤ frattini Y) :
+    (hQ : 𝒜 Q=2^m) (j : ℕ) (hY : 𝒜 Y=2^(m+j))
+    (f : Y→*Q) (hf : 𝒝 f) (hΦ : f.ker ≤ frattini Y) :
     Module.finrank Bit (LinearMap.ker (inflate₃ f)) + r₂ Y ≤ j*r₁ Q+r₂ Q ∧ r₁ Y=r₁ Q := by
   induction j generalizing Y with
   | zero =>
-    let i := MulEquiv.ofBijective f ((Nat.bijective_iff_surjective_and_card f).2 ⟨hf,hY.trans hQ.symm⟩)
+    let i := MulEquiv.ofBijective f ((𝒿 f).2 ⟨hf,hY.trans hQ.symm⟩)
     have hker : LinearMap.ker (inflate₃ i.toMonoidHom)=⊥ := LinearMap.ker_eq_bot.mpr (inflate₃_iso_inj i)
     change Module.finrank Bit (LinearMap.ker (inflate₃ i.toMonoidHom))+_≤_ ∧ _
     have hr : Module.finrank Bit (LinearMap.ker (inflate₃ i.toMonoidHom))=0 := by rw [hker];exact finrank_bot ..
     exact ⟨by rw [hr,zero_add,zero_mul,zero_add];exact (r₂_equiv i).le,r₁_equiv i⟩
   | succ j ih =>
-    have hsize := ker_card_of_epi Nat.prime_two hY hQ f hf
-    obtain ⟨u,hu,hz,ho⟩ := central_prime_in_normal Nat.prime_two (IsPGroup.of_card hY) f.ker
-      (hsize ▸ dvd_pow_self 2 (Nat.succ_ne_zero j))
+    have hsize := ker_card_of_epi 𝓀 hY hQ f hf
+    obtain ⟨u,hu,hz,ho⟩ := central_prime_in_normal 𝓀 (IsPGroup.of_card hY) f.ker
+      (hsize ▸ dvd_pow_self 2 (𝓷 j))
     let N := Subgroup.zpowers u
     let _ : N.Normal := normal_zpowers_of_central u hz
     let q := QuotientGroup.mk' N
     have hq := QuotientGroup.mk'_surjective N
     have hN : N ≤ f.ker := Subgroup.zpowers_le.mpr hu
     let F := QuotientGroup.lift N f hN
-    have hF : Function.Surjective F := fun x=>by obtain ⟨a,rfl⟩ := hf x;exact ⟨q a,rfl⟩
+    have hF : 𝒝 F := fun x=>by obtain ⟨a,rfl⟩ := hf x;exact ⟨q a,rfl⟩
     have frF : F.ker ≤ frattini (Y ⧸ N) := by
       intro w hw
       obtain ⟨a,rfl⟩ := hq w
@@ -3210,18 +3216,18 @@ theorem inflation_tower {Q Y : Type} [Group Q] [Finite Q] [Group Y] [Finite Y] {
     have hmiddle := card_quotient_prime (by decide : 0 < 2) ho (k:=m+j) hY
     obtain ⟨upper,rank⟩ := ih hmiddle F hF frF
     have hk : q.ker=N := QuotientGroup.ker_mk' _
-    have hc : Nat.card q.ker=2 := by rw [hk];exact (Nat.card_zpowers u).trans ho
+    have hc : 𝒜 q.ker=2 := by rw [hk];exact (𝓎 u).trans ho
     have hcent : q.ker ≤ Subgroup.center Y := hk.le.trans (Subgroup.zpowers_le.mpr hz)
     obtain ⟨one,rank'⟩ := scalar_inflation q hq hcent hc (hk.le.trans (hN.trans hΦ))
     have hcomp : F.comp q=f := rfl
-    let _ : Finite (C₃ Q ⧸ boundaries₃ Q) := Finite.of_surjective _ (Submodule.Quotient.mk_surjective (boundaries₃ Q))
-    let _ : Finite (C₃ (Y ⧸ N) ⧸ boundaries₃ (Y ⧸ N)) := Finite.of_surjective _ (Submodule.Quotient.mk_surjective (boundaries₃ (Y ⧸ N)))
+    let _ : Finite (C₃ Q ⧸ boundaries₃ Q) := 𝒪 _ (Submodule.Quotient.mk_surjective (boundaries₃ Q))
+    let _ : Finite (C₃ (Y ⧸ N) ⧸ boundaries₃ (Y ⧸ N)) := 𝒪 _ (Submodule.Quotient.mk_surjective (boundaries₃ (Y ⧸ N)))
     have lower := ker_comp_bound (inflate₃ F) (inflate₃ q)
     rw [←inflate₃_comp,hcomp] at lower
     change Module.finrank Bit (LinearMap.ker (inflate₃ F))+r₂ (Y ⧸ N) ≤ j*r₁ Q+r₂ Q at upper
     change r₁ (Y ⧸ N)=r₁ Q at rank
     rw [rank] at one
-    rw [Nat.succ_mul]
+    rw [𝔇]
     exact ⟨by omega,rank'.trans rank⟩
 end BinaryFactor
 end
@@ -3230,9 +3236,9 @@ end
 section
 namespace BinaryFactor.Elementary
 open Cocycle
-theorem vectors_card (d : ℕ) : Nat.card (Vectors d)=2^d := by
-  change Nat.card (Fin d→Bit)=_
-  rw [Nat.card_fun,Nat.card_zmod,Nat.card_fin]
+theorem vectors_card (d : ℕ) : 𝒜 (Vectors d)=2^d := by
+  change 𝒜 (Fin d→Bit)=_
+  rw [𝒻,𝒱,𝒲]
 theorem vectors_char_rank (d : ℕ) : r₁ (Vectors d)=d := by
   change Module.finrank Bit (characters (Vectors d))=_
   rw [(characterDual d).finrank_eq,Subspace.dual_finrank_eq,Module.finrank_fin_fun]
@@ -3242,23 +3248,23 @@ set_option maxHeartbeats 500000 in
 
 
 theorem frattini_fixed_cup {Y : Type} [Group Y] [Finite Y] {d n r : ℕ}
-    (hY : Nat.card Y=2^(d+n)) (f : Y→*Vectors d) (hf : Function.Surjective f)
+    (hY : 𝒜 Y=2^(d+n)) (f : Y→*Vectors d) (hf : 𝒝 f)
     (hΦ : f.ker ≤ frattini Y) (A : Submodule Bit (characters Y)) (hA : Module.finrank Bit A=r)
     (baseClass : H₂ Y) (hr : 2 < r) :
-    Nat.card {x : LinearMap.range (inflate₂ f) // ∀a : A,cupClass a.val (baseClass+x.val)=0} * 2^(d.choose 2)
-    ≤ Nat.card (LinearMap.range (inflate₂ f))*2^(3*(d*n+(d*(d-1)/2+d)-r₂ Y)/(r-2)) := by
+    𝒜 {x : LinearMap.range (inflate₂ f) // ∀a : A,cupClass a.val (baseClass+x.val)=0} * 2^(d.choose 2)
+    ≤ 𝒜 (LinearMap.range (inflate₂ f))*2^(3*(d*n+(d*(d-1)/2+d)-r₂ Y)/(r-2)) := by
   classical
-  letI : Finite (H₂ Y) := Finite.of_surjective _ (Submodule.Quotient.mk_surjective _)
+  letI : Finite (H₂ Y) := 𝒪 _ (Submodule.Quotient.mk_surjective _)
   obtain ⟨bound,rank⟩ := inflation_tower (vectors_card d) n hY f hf hΦ
-  rw [vectors_char_rank,elementary_r₂,Nat.mul_comm n d] at bound
+  rw [vectors_char_rank,elementary_r₂,𝒭 n d] at bound
   have kerBd : Module.finrank Bit (LinearMap.ker (inflate₃ f))≤ d*n+(d*(d-1)/2+d)-r₂ Y := by omega
   let F := characterPull f
-  have inj : Function.Injective F := by
+  have inj : 𝒠 F := by
     intro a b eq
     apply Subtype.ext;funext x
     obtain ⟨y,rfl⟩ := hf x
     exact congrArg (fun χ : characters Y=>χ.val y) eq
-  have sur : Function.Surjective F := (LinearMap.injective_iff_surjective_of_finrank_eq_finrank rank.symm).1 inj
+  have sur : 𝒝 F := (LinearMap.injective_iff_surjective_of_finrank_eq_finrank rank.symm).1 inj
   let B := (Module.finBasis Bit A).reindex (finCongr hA)
   choose a ha using fun i=>sur (B i).val
   have independent : LinearIndependent Bit a := by
@@ -3270,31 +3276,31 @@ theorem frattini_fixed_cup {Y : Type} [Group Y] [Finite Y] {d n r : ℕ}
   let X := {x : LinearMap.range (inflate₂ f) // ∀z : A,cupClass z.val (baseClass+x.val)=0}
   let T := {x : LinearMap.range (inflate₂ f) // ∀i,cupClass (characterPull f (a i)) (baseClass+x.val)=0}
   let incl (x : X) : T := ⟨x.val,fun i=>by change cupClass (F (a i)) _=0;rw [ha];exact x.property (B i)⟩
-  exact (Nat.mul_le_mul_right _ (Nat.card_le_card_of_injective incl (fun x z h=>Subtype.ext (congrArg (fun v:T=>v.val) h)))).trans res
+  exact (𝒡 _ (𝒞 incl (fun x z h=>Subtype.ext (congrArg (fun v:T=>v.val) h)))).trans res
 end BinaryFactor.Elementary
 end
 
 /- IndependentFrames -/
 section
 namespace BinaryFactor
-private def frameProduct (b r : ℕ) : ℕ := ∏i ∈ Finset.range r,(b-2^i)
+private def frameProduct (b r : ℕ) : ℕ := ∏i ∈ 𝓓 r,(b-2^i)
 private lemma product_le (b r : ℕ) : frameProduct b r ≤ b^r := by
-  have h := Finset.prod_le_prod' (s:=Finset.range r) (f:=fun i=>b-2^i) (g:=fun _=>b)
-    (fun i _=>Nat.sub_le _ _)
+  have h := 𝓣 (s:=𝓓 r) (f:=fun i=>b-2^i) (g:=fun _=>b)
+    (fun i _=>𝔄 _ _)
   simpa [frameProduct] using h
 private lemma product_loss (b r : ℕ) (h : 2^r ≤ b) :
     b^r*b ≤ frameProduct b r*b+(2^r-1)*b^r := by
   induction r with
   | zero => simp [frameProduct]
   | succ r ih =>
-    have hr : 2^r ≤ b := (Nat.pow_le_pow_right (by decide) (Nat.le_succ r)).trans h
-    have hb := Nat.sub_add_cancel hr
+    have hr : 2^r ≤ b := (𝒤 (by decide) (𝓽 r)).trans h
+    have hb := 𝓉 hr
     have hp := product_le b r
-    have hi := Nat.mul_le_mul_right b (ih hr)
-    have hu := Nat.mul_le_mul_right (2^r*b) hp
-    have he₁ := Nat.sub_add_cancel (show 1 ≤ 2^r from Nat.two_pow_pos _)
-    have he₂ := Nat.sub_add_cancel (show 1 ≤ 2^(r+1) from Nat.two_pow_pos _)
-    have hfac : frameProduct b (r+1)=frameProduct b r*(b-2^r) := Finset.prod_range_succ ..
+    have hi := 𝒡 b (ih hr)
+    have hu := 𝒡 (2^r*b) hp
+    have he₁ := 𝓉 (show 1 ≤ 2^r from 𝒴 _)
+    have he₂ := 𝓉 (show 1 ≤ 2^(r+1) from 𝒴 _)
+    have hfac : frameProduct b (r+1)=frameProduct b r*(b-2^r) := 𝔔 ..
     simp only [hfac,pow_succ]
     rw [pow_succ] at he₂
     nlinarith only [hi,hu,congrArg (fun t=>t*(frameProduct b r*b)) hb,
@@ -3308,16 +3314,16 @@ lemma frame_quarter (k r : ℕ) (hr : r ≤ k) :
   | zero => simp [frameProduct]
   | succ n =>
     let b := 2^k
-    have hd : 2^n*2 ≤ b := by simpa only [pow_succ] using (Nat.pow_le_pow_right (n:=2) (by decide) hr)
+    have hd : 2^n*2 ≤ b := by simpa only [pow_succ] using (𝒤 (n:=2) (by decide) hr)
     have hl := product_loss b n (by omega)
-    have hx := Nat.sub_add_cancel (show 1 ≤ 2^n from Nat.two_pow_pos _)
+    have hx := 𝓉 (show 1 ≤ 2^n from 𝒴 _)
     have hh : b^n*b ≤ 2*(frameProduct b n)*b := by
-      nlinarith only [hl,Nat.mul_le_mul_right (b^n) hd,congrArg (fun t=>t*b^n) hx]
+      nlinarith only [hl,𝒡 (b^n) hd,congrArg (fun t=>t*b^n) hx]
     have hb : 0 < b := by dsimp [b];positivity
-    have half : b^n ≤ 2*frameProduct b n := (Nat.le_of_mul_le_mul_right hh hb)
+    have half : b^n ≤ 2*frameProduct b n := (𝒳 hh hb)
     have step : b ≤ 2*(b-2^n) := by omega
-    have hprod := Nat.mul_le_mul half step
-    have hfac : frameProduct b (n+1)=frameProduct b n*(b-2^n) := Finset.prod_range_succ ..
+    have hprod := 𝒬 half step
+    have hfac : frameProduct b (n+1)=frameProduct b n*(b-2^n) := 𝔔 ..
     change b^(n+1) ≤ _
     rw [pow_succ,hfac]
     nlinarith only [hprod]
@@ -3332,14 +3338,14 @@ abbrev numFrames (k r : ℕ) := ∏i : Fin r,(2^k-2^i.val)
 theorem frame_incidence {X T : Type*} [Finite X] [AddCommGroup T] [Module Bit T] [Finite T]
     (S : X→Submodule Bit T) {r a M B : ℕ} (hr : r ≤ a) (had : a ≤ Module.finrank Bit T)
     (test : ∀v : Fin r→T,LinearIndependent Bit v →
-      Nat.card {x : X // ∀i,v i ∈ S x} * M ≤ B) :
-    Nat.card {x : X // a ≤ Module.finrank Bit (S x)} * numFrames a r * M ≤
+      𝒜 {x : X // ∀i,v i ∈ S x} * M ≤ B) :
+    𝒜 {x : X // a ≤ Module.finrank Bit (S x)} * numFrames a r * M ≤
       numFrames (Module.finrank Bit T) r * B := by
   classical
   let Good := {x : X // a ≤ Module.finrank Bit (S x)}
   let Frames := {v : Fin r→T // LinearIndependent Bit v}
-  let _ := Fintype.ofFinite Good
-  let _ := Fintype.ofFinite Frames
+  let _ := 𝒦 Good
+  let _ := 𝒦 Frames
   let R (x : Good) (v : Frames) := ∀i,v.val i∈S x.val
   let left (x : Good) := (univ : Finset Frames).bipartiteAbove R x
   let right (v : Frames) := (univ : Finset Good).bipartiteBelow R v
@@ -3347,30 +3353,29 @@ theorem frame_incidence {X T : Type*} [Finite X] [AddCommGroup T] [Module Bit T]
     let U := S x.val
     let f (v : {u : Fin r→U // LinearIndependent Bit u}) : left x :=
       ⟨⟨fun i=>(v.val i).val,v.property.map' _ U.ker_subtype⟩,mem_filter.mpr ⟨mem_univ _,fun i=>(v.val i).property⟩⟩
-    have hi : Function.Injective f := by
+    have hi : 𝒠 f := by
       intro u v h
       apply Subtype.ext
       funext i
       exact Subtype.ext (congrArg (fun z : left x=>z.val.val i) h)
-    have le := Nat.card_le_card_of_injective f hi
-    rw [card_linearIndependent (hr.trans x.property),ZMod.card,Nat.card_eq_finsetCard] at le
-    exact (prod_le_prod' (fun (i : Fin r) _=> Nat.sub_le_sub_right (Nat.pow_le_pow_right (n:=2) (by decide) x.property) (2^i.val))).trans le
+    have le := 𝒞 f hi
+    rw [card_linearIndependent (hr.trans x.property),𝓑,𝓈] at le
+    exact (prod_le_prod' (fun (i : Fin r) _=> Nat.sub_le_sub_right (𝒤 (n:=2) (by decide) x.property) (2^i.val))).trans le
   have upper (v : Frames) : (right v).card*M ≤ B := by
     let f (x : right v) : {z : X // ∀i,v.val i∈S z} :=
       ⟨x.val.val,(mem_filter.mp x.property).2⟩
-    have hi : Function.Injective f := fun _ _ h=>Subtype.ext (Subtype.ext (congrArg (fun t : {z : X // ∀i,v.val i∈S z}=>t.val) h))
-    have le := Nat.card_le_card_of_injective f hi
-    rw [Nat.card_eq_finsetCard] at le
-    exact (Nat.mul_le_mul_right _ le).trans (test v.val v.property)
-  have left_sum := (Finset.univ : Finset Good).card_nsmul_le_sum _ _ (fun x _=> lower x)
-  have right_sum := (Finset.univ : Finset Frames).sum_le_card_nsmul _ _ (fun v _=>upper v)
-  have lenses : (∑x : Good,(left x).card)=(∑v : Frames,(right v).card) :=
-    Finset.sum_card_bipartiteAbove_eq_sum_card_bipartiteBelow R
+    have hi : 𝒠 f := fun _ _ h=>Subtype.ext (Subtype.ext (congrArg (fun t : {z : X // ∀i,v.val i∈S z}=>t.val) h))
+    have le := 𝒞 f hi
+    rw [𝓈] at le
+    exact (𝒡 _ le).trans (test v.val v.property)
+  have left_sum := (𝒨 : Finset Good).card_nsmul_le_sum _ _ (fun x _=> lower x)
+  have right_sum := (𝒨 : Finset Frames).sum_le_card_nsmul _ _ (fun v _=>upper v)
+  have lenses : (∑x : Good,(left x).card)=(∑v : Frames,(right v).card) := 𝕯 R
   simp only [nsmul_eq_mul,card_univ] at left_sum right_sum
   rw [←sum_mul,←lenses] at right_sum
-  have goal := (Nat.mul_le_mul_right M left_sum).trans right_sum
-  rw [←Nat.card_eq_fintype_card,←Nat.card_eq_fintype_card] at goal
-  simpa only [Nat.cast_id,Frames,Good,card_linearIndependent (hr.trans had),ZMod.card,numFrames] using goal
+  have goal := (𝒡 M left_sum).trans right_sum
+  rw [←𝒣,←𝒣] at goal
+  simpa only [𝓾,Frames,Good,card_linearIndependent (hr.trans had),𝓑,numFrames] using goal
 end BinaryFactor
 end
 
@@ -3407,33 +3412,33 @@ section
 namespace BinaryFactor.Elementary
 open Cocycle
 theorem cup_union_density {Y : Type} [Group Y] [Finite Y] {d n : ℕ}
-    (hY : Nat.card Y=2^(d+n)) (f : Y→*Vectors d) (hf : Function.Surjective f)
+    (hY : 𝒜 Y=2^(d+n)) (f : Y→*Vectors d) (hf : 𝒝 f)
     (hΦ : f.ker ≤ frattini Y) (hd : 1 ≤ d) (baseClass : H₂ Y) :
-    Nat.card {x : LinearMap.range (inflate₂ f) // 0 < annRank (baseClass+x.val)} * 2^(d*(d-1)/2+d) ≤
-      (2^d-1) * (Nat.card (LinearMap.range (inflate₂ f))*2^(d*n+(d*(d-1)/2+d)-r₂ Y)) := by
+    𝒜 {x : LinearMap.range (inflate₂ f) // 0 < annRank (baseClass+x.val)} * 2^(d*(d-1)/2+d) ≤
+      (2^d-1) * (𝒜 (LinearMap.range (inflate₂ f))*2^(d*n+(d*(d-1)/2+d)-r₂ Y)) := by
   classical
-  letI : Finite (H₂ Y) := Finite.of_surjective _ (Submodule.Quotient.mk_surjective _)
+  letI : Finite (H₂ Y) := 𝒪 _ (Submodule.Quotient.mk_surjective _)
   obtain ⟨bound,rank⟩ := inflation_tower (vectors_card d) n hY f hf hΦ
-  rw [vectors_char_rank,elementary_r₂,Nat.mul_comm n d] at bound
+  rw [vectors_char_rank,elementary_r₂,𝒭 n d] at bound
   have dY : Module.finrank Bit (characters Y)=d := rank.trans (vectors_char_rank d)
   let K₀ := d*n+(d*(d-1)/2+d)-r₂ Y
   have kBd : Module.finrank Bit (LinearMap.ker (inflate₃ f)) ≤ K₀ := by dsimp [K₀];omega
-  have inj : Function.Injective (characterPull f) := by
+  have inj : 𝒠 (characterPull f) := by
     intro a b eq;apply Subtype.ext;funext x;obtain ⟨y,rfl⟩ := hf x
     exact congrArg (fun h : characters Y=>h.val y) eq
   have sur := (LinearMap.injective_iff_surjective_of_finrank_eq_finrank rank.symm).1 inj
   let L := LinearMap.range (inflate₂ f)
   let S (x : L) := LinearMap.ker (cupWith (baseClass+x.val))
   have h := frame_incidence S (r:=1) (a:=1) le_rfl (dY ▸ hd)
-    (M:=2^(r₂ (Vectors d))) (B:=Nat.card L*2^K₀) (by
+    (M:=2^(r₂ (Vectors d))) (B:=𝒜 L*2^K₀) (by
       intro v hv
       obtain ⟨a,ha⟩ := sur (v 0)
       have an : a≠0 := fun eq=>hv.ne_zero 0 (ha.symm.trans (eq ▸ map_zero _))
       let I := {x : L // ∀i,v i∈S x}
       let T := {x : L // cupClass (characterPull f a) (baseClass+x.val)=0}
       let m (x : I) : T := ⟨x.val,by rw [ha];exact x.property 0⟩
-      have lower := Nat.card_le_card_of_injective m (fun x y eq=>Subtype.ext (congrArg (fun z:T=>z.val) eq))
-      exact (Nat.mul_le_mul_right _ lower).trans (single_cup_density f a an baseClass _ kBd))
+      have lower := 𝒞 m (fun x y eq=>Subtype.ext (congrArg (fun z:T=>z.val) eq))
+      exact (𝒡 _ lower).trans (single_cup_density f a an baseClass _ kBd))
   simpa only [S,annRank,Nat.succ_le_iff,numFrames,Fin.prod_univ_one,Fin.val_zero,pow_zero,
     dY,elementary_r₂,one_pow,show 2^1-1=1 by decide,mul_one] using h
 end BinaryFactor.Elementary
@@ -3478,7 +3483,7 @@ def contract (R : J → FreeGroup I) (c : J → Fin p) (w : FreeGroup I) :
 lemma contract_mk (R : J → FreeGroup I) (c : J → Fin p) (w : FreeGroup I) (a : FreeGroup (Option I)) :
     contract R c w (PresentedGroup.mk _ a) = PresentedGroup.mk _ (substitute w a) := rfl
 lemma contract_surj (R : J → FreeGroup I) (c : J → Fin p) (w : FreeGroup I) :
-    Function.Surjective (contract R c w) := by
+    𝒝 (contract R c w) := by
   have hinv : (substitute w).comp (FreeGroup.map some) = MonoidHom.id _ :=
     FreeGroup.ext_hom _ _ (fun i => by simp [substitute])
   intro x
@@ -3505,12 +3510,12 @@ theorem exists_one {r : ℕ} (c : Twist r) : ∃ j, (c.val j).val=1 := by
 noncomputable def pivot {r : ℕ} (c : Twist r) : Fin r := (exists_one c).choose
 theorem pivot_eq {r : ℕ} (c : Twist r) : (c.val (pivot c)).val = 1 := (exists_one c).choose_spec
 abbrev Kept (d : ℕ) {r : ℕ} (c : Twist r) := Unit ⊕ (Fin d ⊕ {j : Fin r // j ≠ pivot c})
-theorem kept_card (d : ℕ) {r : ℕ} (c : Twist r) : Fintype.card (Kept d c) = r+d := by
+theorem kept_card (d : ℕ) {r : ℕ} (c : Twist r) : 𝒧 (Kept d c) = r+d := by
   classical
   have h := (pivot c).isLt
-  change Fintype.card (Unit ⊕ (Fin d ⊕ {j : Fin r // ¬j=pivot c}))=_
-  rw [Fintype.card_sum,Fintype.card_sum,Fintype.card_subtype_compl]
-  simp only [Fintype.card_unit,Fintype.card_fin,Fintype.card_subtype_eq]
+  change 𝒧 (Unit ⊕ (Fin d ⊕ {j : Fin r // ¬j=pivot c}))=_
+  rw [𝔆,𝔆,𝔊]
+  simp only [𝕉,𝓁,𝕊]
   omega
 def intoFull {d r : ℕ} (c : Twist r) : Kept d c → Unit ⊕ (Fin d ⊕ Fin r)
   | .inl u => .inl u
@@ -3518,7 +3523,7 @@ def intoFull {d r : ℕ} (c : Twist r) : Kept d c → Unit ⊕ (Fin d ⊕ Fin r)
   | .inr (.inr j) => .inr (.inr j.val)
 noncomputable def shortRel {d r : ℕ} (R : Fin r → FreeGroup (Fin d)) (c : Twist r) :
     Fin (r+d) → FreeGroup (Fin d) := fun j =>
-  reducedRel R c.val (R (pivot c)) (intoFull c ((Fintype.equivFinOfCardEq (kept_card d c)).symm j))
+  reducedRel R c.val (R (pivot c)) (intoFull c ((𝒼 (kept_card d c)).symm j))
 theorem pivot_relation {d r : ℕ} (R : Fin r → FreeGroup (Fin d)) (c : Twist r) :
     reducedRel R c.val (R (pivot c)) (.inr (.inr (pivot c))) = 1 := by
   have h : (substitute (R (pivot c))).comp (FreeGroup.map some) = MonoidHom.id _ :=
@@ -3528,11 +3533,11 @@ theorem pivot_relation {d r : ℕ} (R : Fin r → FreeGroup (Fin d)) (c : Twist 
   simp only [reducedRel,newRel,pivot_eq,pow_one,map_mul,map_inv,inc]
   simp [substitute]
 theorem closure_short {d r : ℕ} (R : Fin r → FreeGroup (Fin d)) (c : Twist r) :
-    Subgroup.normalClosure (Set.range (reducedRel R c.val (R (pivot c)))) =
-      Subgroup.normalClosure (Set.range (shortRel R c)) := by
-  let e := Fintype.equivFinOfCardEq (kept_card d c)
+    Subgroup.normalClosure (𝒥 (reducedRel R c.val (R (pivot c)))) =
+      Subgroup.normalClosure (𝒥 (shortRel R c)) := by
+  let e := 𝒼 (kept_card d c)
   have mem (j : Kept d c) : reducedRel R c.val (R (pivot c)) (intoFull c j) ∈
-      Subgroup.normalClosure (Set.range (shortRel R c)) := by
+      Subgroup.normalClosure (𝒥 (shortRel R c)) := by
     apply Subgroup.subset_normalClosure
     exact ⟨e j,by simp [shortRel,e]⟩
   apply le_antisymm
@@ -3553,15 +3558,15 @@ noncomputable def shortIso {d r : ℕ} (R : Fin r → FreeGroup (Fin d)) (c : Tw
 noncomputable def contractShort {d r : ℕ} (R : Fin r → FreeGroup (Fin d)) (c : Twist r) :
     Lift R c.val →* Grp (shortRel R c) := (shortIso R c).toMonoidHom.comp (contract R c.val (R (pivot c)))
 theorem contractShort_surj {d r : ℕ} (R : Fin r → FreeGroup (Fin d)) (c : Twist r) :
-    Function.Surjective (contractShort R c) := (shortIso R c).surjective.comp (contract_surj R c.val (R (pivot c)))
+    𝒝 (contractShort R c) := (shortIso R c).surjective.comp (contract_surj R c.val (R (pivot c)))
 theorem finite_short {d r : ℕ} (R : Fin r → FreeGroup (Fin d)) (c : Twist r) [Finite (Grp R)] :
     Finite (Grp (shortRel R c)) := by
   let _ := finite_lift R c.val (by decide)
-  exact Finite.of_surjective _ (contractShort_surj R c)
+  exact 𝒪 _ (contractShort_surj R c)
 theorem card_short {d r : ℕ} (R : Fin r → FreeGroup (Fin d)) (c : Twist r) [Finite (Grp R)] :
-    Nat.card (Grp (shortRel R c)) ≤ Nat.card (Grp R)*2 := by
+    𝒜 (Grp (shortRel R c)) ≤ 𝒜 (Grp R)*2 := by
   let _ := finite_lift R c.val (by decide)
-  exact (Nat.card_le_card_of_surjective _ (contractShort_surj R c)).trans (card_lift R c.val (by decide))
+  exact (𝒹 _ (contractShort_surj R c)).trans (card_lift R c.val (by decide))
 end Erdos1160.CentralLifts.Survival
 end
 
@@ -3572,7 +3577,7 @@ open scoped commutatorElement
 variable {G H : Type} [Group G] [Group H] [Finite G] [Finite H] {d r : ℕ}
 omit [Finite H] in
 theorem onto_lifts {F : Type} [Group F] (q : G →* H) (hΦ : q.ker ≤ frattini G)
-    (x : F →* G) (h : Function.Surjective (q.comp x)) : Function.Surjective x := by
+    (x : F →* G) (h : 𝒝 (q.comp x)) : 𝒝 x := by
   apply MonoidHom.range_eq_top.mp
   apply frattini_nongenerating
   apply top_unique
@@ -3589,31 +3594,31 @@ omit [Finite H] in
 
 
 theorem child_cover_of_no_epi (R : Fin r → FreeGroup (Fin d)) (g : Grp R →* H)
-    (hg : Function.Surjective g) (no_epi : ∀v : Grp R →* G,¬Function.Surjective v)
-    (q : G →* H) (hq : Function.Surjective q) (hΦ : q.ker ≤ frattini G)
+    (hg : 𝒝 g) (no_epi : ∀v : Grp R →* G,¬𝒝 v)
+    (q : G →* H) (hq : 𝒝 q) (hΦ : q.ker ≤ frattini G)
     (u : G) (ho : orderOf u=2) (hz : u ∈ Subgroup.center G) (hker : q.ker = Subgroup.zpowers u) :
-    ∃ c : Twist r, ∃ v : Grp (shortRel R c) →* G, Function.Surjective v := by
+    ∃ c : Twist r, ∃ v : Grp (shortRel R c) →* G, 𝒝 v := by
   classical
   choose x hx using (fun i : Fin d => hq (g (PresentedGroup.of i)))
   let X := FreeGroup.lift x
-  have hcomp : q.comp X = g.comp (PresentedGroup.mk (Set.range R)) :=
+  have hcomp : q.comp X = g.comp (PresentedGroup.mk (𝒥 R)) :=
     FreeGroup.ext_hom _ _ (fun i => by simpa [X,PresentedGroup.of] using hx i)
-  have hX : Function.Surjective X := onto_lifts q hΦ X (hcomp ▸ hg.comp (PresentedGroup.mk_surjective _))
+  have hX : 𝒝 X := onto_lifts q hΦ X (hcomp ▸ hg.comp (PresentedGroup.mk_surjective _))
   have hmem (j : Fin r) : X (R j) ∈ Subgroup.zpowers u := by
     rw [←hker,MonoidHom.mem_ker]
     change (q.comp X) (R j)=1
     rw [hcomp,MonoidHom.comp_apply,relation,map_one]
   have twist (j : Fin r) : ∃ a : Fin 2, X (R j)=u^a.val := by
-    obtain ⟨v,hv,he⟩ := Finset.mem_image.mp ((isOfFinOrder_of_finite u).mem_zpowers_iff_mem_range_orderOf.mp (hmem j))
-    exact ⟨⟨v,ho ▸ Finset.mem_range.mp hv⟩,he.symm⟩
+    obtain ⟨v,hv,he⟩ := 𝓵.mp ((isOfFinOrder_of_finite u).mem_zpowers_iff_mem_range_orderOf.mp (hmem j))
+    exact ⟨⟨v,ho ▸ 𝓠.mp hv⟩,he.symm⟩
   choose c hc using twist
   have hne : c≠0 := by
     intro h
-    have hrels : ∀ w ∈ Set.range R, X w = 1 := by
+    have hrels : ∀ w ∈ 𝒥 R, X w = 1 := by
       rintro w ⟨j,rfl⟩
       rw [hc,h]; exact pow_zero _
     let v : Grp R →* G := QuotientGroup.lift _ X (Subgroup.normalClosure_le_normal hrels)
-    have hv : Function.Surjective v := by
+    have hv : 𝒝 v := by
       intro a
       obtain ⟨w,rfl⟩ := hX a
       exact ⟨PresentedGroup.mk _ w,rfl⟩
@@ -3630,7 +3635,7 @@ theorem child_cover_of_no_epi (R : Fin r → FreeGroup (Fin d)) (g : Grp R →* 
       exact (Subgroup.mem_center_iff.mp hz _).symm
     · have hY : Y (FreeGroup.map some (R j)) = X (R j) := DFunLike.congr_fun hy (R j)
       rw [newRel,map_mul,map_inv,map_pow,hy0,hY,hc,mul_inv_cancel]
-  have hrels' : ∀ w ∈ Set.range (shortRel R t), X w=1 := by
+  have hrels' : ∀ w ∈ 𝒥 (shortRel R t), X w=1 := by
     rintro _ ⟨j,rfl⟩
     exact hrels _
   let v : Grp (shortRel R t) →* G := QuotientGroup.lift _ X (Subgroup.normalClosure_le_normal hrels')
@@ -3639,11 +3644,11 @@ theorem child_cover_of_no_epi (R : Fin r → FreeGroup (Fin d)) (g : Grp R →* 
   obtain ⟨w,rfl⟩ := hX a
   exact ⟨PresentedGroup.mk _ w,rfl⟩
 theorem child_cover (R : Fin r → FreeGroup (Fin d)) [Finite (Grp R)] (g : Grp R →* H)
-    (hg : Function.Surjective g) (hcard : Nat.card (Grp R) < Nat.card G)
-    (q : G →* H) (hq : Function.Surjective q) (hΦ : q.ker ≤ frattini G)
+    (hg : 𝒝 g) (hcard : 𝒜 (Grp R) < 𝒜 G)
+    (q : G →* H) (hq : 𝒝 q) (hΦ : q.ker ≤ frattini G)
     (u : G) (ho : orderOf u=2) (hz : u ∈ Subgroup.center G) (hker : q.ker = Subgroup.zpowers u) :
-    ∃ c : Twist r, ∃ v : Grp (shortRel R c) →* G, Function.Surjective v :=
-  child_cover_of_no_epi R g hg (fun v hv => hcard.not_ge (Nat.card_le_card_of_surjective v hv))
+    ∃ c : Twist r, ∃ v : Grp (shortRel R c) →* G, 𝒝 v :=
+  child_cover_of_no_epi R g hg (fun v hv => hcard.not_ge (𝒹 v hv))
     q hq hΦ u ho hz hker
 end Erdos1160.CentralLifts.Survival
 end
@@ -3661,7 +3666,7 @@ def ChildCodes (d r : ℕ) : ℕ → Type
 theorem rel_dim (d r j : ℕ) : RelDim d r j=r+j*d := by
   induction j with
   | zero => simp [RelDim]
-  | succ j ih => simp [RelDim,ih,Nat.succ_mul,Nat.add_assoc]
+  | succ j ih => simp [RelDim,ih,𝔇,𝓥]
 noncomputable def run {d r : ℕ} (R : Fin r → FreeGroup (Fin d)) :
     {j : ℕ} → ChildCodes d r j → Fin (RelDim d r j) → FreeGroup (Fin d)
   | 0, _ => R
@@ -3674,34 +3679,34 @@ theorem run_finite {d r : ℕ} (R : Fin r → FreeGroup (Fin d)) [Finite (Grp R)
     let _ := ih c.1
     exact finite_short (run R c.1) c.2
 theorem run_card {d r : ℕ} (R : Fin r → FreeGroup (Fin d)) [Finite (Grp R)]
-    (j : ℕ) (c : ChildCodes d r j) : Nat.card (Grp (run R c)) ≤ Nat.card (Grp R)*2^j := by
+    (j : ℕ) (c : ChildCodes d r j) : 𝒜 (Grp (run R c)) ≤ 𝒜 (Grp R)*2^j := by
   induction j with
-  | zero => rw [pow_zero,Nat.mul_one]; exact Nat.le_refl _
+  | zero => rw [pow_zero,𝔺]; exact Nat.le_refl _
   | succ j ih =>
     let _ := run_finite R j c.1
-    exact (card_short (run R c.1) c.2).trans ((Nat.mul_le_mul_right 2 (ih c.1)).trans (by rw [pow_succ,Nat.mul_assoc]))
+    exact (card_short (run R c.1) c.2).trans ((𝒡 2 (ih c.1)).trans (by rw [pow_succ,𝓂]))
 variable {d r m : ℕ} {Q G : Type} [Group Q] [Group G] [Finite Q] [Finite G]
 omit [Finite Q] in
-theorem frattini_cover (R : Fin r → FreeGroup (Fin d)) [Finite (Grp R)] (hR : Nat.card (Grp R)=2^m)
-    (q0 : Grp R →* Q) (hq0 : Function.Surjective q0) (hQ : Nat.card Q=2^m)
-    (j : ℕ) (hG : Nat.card G=2^(m+j)) (f : G →* Q) (hf : Function.Surjective f)
+theorem frattini_cover (R : Fin r → FreeGroup (Fin d)) [Finite (Grp R)] (hR : 𝒜 (Grp R)=2^m)
+    (q0 : Grp R →* Q) (hq0 : 𝒝 q0) (hQ : 𝒜 Q=2^m)
+    (j : ℕ) (hG : 𝒜 G=2^(m+j)) (f : G →* Q) (hf : 𝒝 f)
     (hΦ : f.ker ≤ frattini G) :
-    ∃ c : ChildCodes d r j, ∃ v : Grp (run R c) →* G, Function.Surjective v := by
+    ∃ c : ChildCodes d r j, ∃ v : Grp (run R c) →* G, 𝒝 v := by
   induction j generalizing G with
   | zero =>
-    let e := MulEquiv.ofBijective f ((Nat.bijective_iff_surjective_and_card f).2 ⟨hf,hG.trans hQ.symm⟩)
+    let e := MulEquiv.ofBijective f ((𝒿 f).2 ⟨hf,hG.trans hQ.symm⟩)
     exact ⟨(),e.symm.toMonoidHom.comp q0,e.symm.surjective.comp hq0⟩
   | succ j ih =>
-    have hsize := ker_card_of_epi Nat.prime_two hG hQ f hf
-    obtain ⟨u,hu,hz,ho⟩ := central_prime_in_normal Nat.prime_two (IsPGroup.of_card hG) f.ker
-      (hsize ▸ dvd_pow_self 2 (Nat.succ_ne_zero j))
+    have hsize := ker_card_of_epi 𝓀 hG hQ f hf
+    obtain ⟨u,hu,hz,ho⟩ := central_prime_in_normal 𝓀 (IsPGroup.of_card hG) f.ker
+      (hsize ▸ dvd_pow_self 2 (𝓷 j))
     let N := Subgroup.zpowers u
     let _ : N.Normal := normal_zpowers_of_central u hz
     let π := QuotientGroup.mk' N
     have hπ := QuotientGroup.mk'_surjective N
     have hN : N ≤ f.ker := Subgroup.zpowers_le.mpr hu
     let F := QuotientGroup.lift N f hN
-    have ontoF : Function.Surjective F := fun x => by
+    have ontoF : 𝒝 F := fun x => by
       obtain ⟨a,rfl⟩ := hf x
       exact ⟨π a,rfl⟩
     have frF : F.ker ≤ frattini (G ⧸ N) := by
@@ -3711,11 +3716,11 @@ theorem frattini_cover (R : Fin r → FreeGroup (Fin d)) [Finite (Grp R)] (hR : 
     have cardQ := card_quotient_prime (by decide : 0 < 2) ho (k := m+j) hG
     obtain ⟨c,g,hg⟩ := ih cardQ F ontoF frF
     let _ := run_finite R j c
-    have hc : Nat.card (Grp (run R c)) < Nat.card G := by
+    have hc : 𝒜 (Grp (run R c)) < 𝒜 G := by
       have h := run_card R j c
       rw [hR,←pow_add] at h
       rw [hG]
-      exact h.trans_lt (Nat.pow_lt_pow_right (by decide) (by omega))
+      exact h.trans_lt (𝔨 (by decide) (by omega))
     have hk : π.ker ≤ frattini G := (QuotientGroup.ker_mk' N).le.trans (hN.trans hΦ)
     obtain ⟨t,w,hw⟩ := child_cover (run R c) g hg hc π hπ hk u ho hz (QuotientGroup.ker_mk' N)
     exact ⟨(c,t),w,hw⟩
@@ -3741,7 +3746,7 @@ def compatible (core : W q s →+ V q) (outside : Fin n → W q s →+ Bit)
   ∀ ij : Pair n, ∀ c : Fin q, core (a.2 ij) c =
     outside ij.1 (mixed a c (low ij)) - outside (low ij) (mixed a c ij.1)
 lemma pivot_separates (core : W q s →+ V q)
-    (h : Function.Injective (fun v : V q => core (v,0)))
+    (h : 𝒠 (fun v : V q => core (v,0)))
     {u v : W q s} (hs : u.2 = v.2) (hc : core u = core v) : u = v := by
   apply Prod.ext _ hs
   apply h
@@ -3752,7 +3757,7 @@ lemma pivot_separates (core : W q s →+ V q)
     _ = core v - core (0,v.2) := by rw [hc,hs]
     _ = core (v.1,0) := by conv => lhs; rw [hv,map_add]; simp
 theorem recover (core : W q s →+ V q) (outside : Fin n → W q s →+ Bit)
-    (h : Function.Injective (fun v : V q => core (v,0)))
+    (h : 𝒠 (fun v : V q => core (v,0)))
     {a b : Array q n s} (ha : compatible core outside a) (hb : compatible core outside b)
     (e : encode a = encode b) : a = b := by
   have hOld : a.1 = b.1 := congrArg (fun w : Code q n s => w.1) e
@@ -3764,22 +3769,21 @@ theorem recover (core : W q s →+ V q) (outside : Fin n → W q s →+ Bit)
   rw [ha ij c, hb ij c]
   simp only [mixed,hOld]
 theorem card_saved (q n s : ℕ) :
-    Nat.card (Code q n s) * 2^(q*(n*(n-1)/2)) = Nat.card (Array q n s) := by
-  change Nat.card ((Old q n → W q s) × (Pair n → V s)) * _ =
-    Nat.card ((Old q n → W q s) × (Pair n → W q s))
-  rw [Nat.card_prod,Nat.card_prod,Nat.mul_assoc]
-  apply congrArg (Nat.card (Old q n → W q s) * ·)
-  simp only [W,V,Nat.card_fun,Nat.card_prod,Nat.card_fin,Nat.card_zmod,
+    𝒜 (Code q n s) * 2^(q*(n*(n-1)/2)) = 𝒜 (Array q n s) := by
+  change 𝒜 ((Old q n → W q s) × (Pair n → V s)) * _ = 𝒜 ((Old q n → W q s) × (Pair n → W q s))
+  rw [𝒶,𝒶,𝓂]
+  apply congrArg (𝒜 (Old q n → W q s) * ·)
+  simp only [W,V,𝒻,𝒶,𝒲,𝒱,
     ← pow_add, ← pow_mul, Erdos1160Growth.SharpFamily.triangular_card n]
   congr 1
   ring
 theorem fixed_tensor_count (core : W q s →+ V q) (outside : Fin n → W q s →+ Bit)
-    (h : Function.Injective (fun v : V q => core (v,0))) :
-    Nat.card {a : Array q n s // compatible core outside a} * 2^(q*(n*(n-1)/2))
-      ≤ Nat.card (Array q n s) := by
-  have he : Function.Injective (fun a : {a : Array q n s // compatible core outside a} => encode a.val) :=
+    (h : 𝒠 (fun v : V q => core (v,0))) :
+    𝒜 {a : Array q n s // compatible core outside a} * 2^(q*(n*(n-1)/2))
+      ≤ 𝒜 (Array q n s) := by
+  have he : 𝒠 (fun a : {a : Array q n s // compatible core outside a} => encode a.val) :=
     fun a b hab => Subtype.ext (recover core outside h a.property b.property hab)
-  simpa only [card_saved] using Nat.mul_le_mul_right (2^(q*(n*(n-1)/2))) (Nat.card_le_card_of_injective _ he)
+  simpa only [card_saved] using 𝒡 (2^(q*(n*(n-1)/2))) (𝒞 _ he)
 end Erdos1160.DeepJacobi
 end
 
@@ -3834,7 +3838,7 @@ section
 namespace Erdos1160.DeepJacobi
 open scoped commutatorElement
 variable {G : Type*} [Group G]
-lemma lower_map_top {K : Type*} [Group K] (f : G →* K) (hf : Function.Surjective f) (n : ℕ) :
+lemma lower_map_top {K : Type*} [Group K] (f : G →* K) (hf : 𝒝 f) (n : ℕ) :
     ((⊤ : Subgroup G).lowerCentralSeries n).map f = (⊤ : Subgroup K).lowerCentralSeries n := by
   rw [Subgroup.map_lowerCentralSeries,← MonoidHom.range_eq_map,MonoidHom.range_eq_top_of_surjective f hf]
 end Erdos1160.DeepJacobi
@@ -3900,15 +3904,15 @@ namespace Erdos1160.DeepJacobi
 open scoped commutatorElement
 abbrev C₂ := Multiplicative Bit
 private noncomputable def descent {X Y Z : Type*} [Group X] [Group Y] [Group Z]
-    (f : X →* Y) (hf : Function.Surjective f) (g : X →* Z) (hk : f.ker ≤ g.ker) : Y →* Z :=
+    (f : X →* Y) (hf : 𝒝 f) (g : X →* Z) (hk : f.ker ≤ g.ker) : Y →* Z :=
   f.liftOfSurjective hf ⟨g,hk⟩
 private lemma descent_apply {X Y Z : Type*} [Group X] [Group Y] [Group Z]
-    (f : X →* Y) (hf : Function.Surjective f) (g : X →* Z) (hk : f.ker ≤ g.ker) (x : X) :
+    (f : X →* Y) (hf : 𝒝 f) (g : X →* Z) (hk : f.ker ≤ g.ker) (x : X) :
     descent f hf g hk (f x)= g x := by
   have h := (f.liftOfSurjective hf).left_inv (⟨g,hk⟩ : {g : X →* Z // f.ker ≤ g.ker})
   exact congrArg (fun u : {g : X →* Z // f.ker ≤ g.ker} => u.val x) h
 theorem descend_pair {U V Q R B : Type*} [Group U] [Group V] [Group Q] [Group R] [CommGroup B]
-    (f : U →* Q) (hf : Function.Surjective f) (g : V →* R) (hg : Function.Surjective g)
+    (f : U →* Q) (hf : 𝒝 f) (g : V →* R) (hg : 𝒝 g)
     (a : U →* (V →* B)) (hk₁ : f.ker ≤ a.ker) (hk₂ : ∀u,g.ker ≤ (a u).ker) :
     ∃ t : Q →* (R →* B), ∀u v, t (f u) (g v) = a u v := by
   let row (u : U) := descent g hg (a u) (hk₂ u)
@@ -3943,7 +3947,7 @@ end
 section
 namespace ThirdLowerCentral
 theorem order_two_central {G : Type*} [Group G] (K : Subgroup G) [hn : K.Normal]
-    (hc : Nat.card K = 2) : K ≤ Subgroup.center G := by
+    (hc : 𝒜 K = 2) : K ≤ Subgroup.center G := by
   intro x hx
   apply Subgroup.mem_center_iff.mpr
   intro y
@@ -4010,16 +4014,16 @@ section
 namespace Erdos1160.PresentationCount
 open CategoryTheory
 theorem card_le_of_fiber_bound {A B : Type*} [Finite A] [Finite B] (f : A → B)
-    (M : ℕ) (h : ∀ b : B, Nat.card {a : A // f a = b} ≤ M) :
-    Nat.card A ≤ Nat.card B * M := by
+    (M : ℕ) (h : ∀ b : B, 𝒜 {a : A // f a = b} ≤ M) :
+    𝒜 A ≤ 𝒜 B * M := by
   classical
-  let : Fintype B := Fintype.ofFinite B
+  let : Fintype B := 𝒦 B
   calc
-    Nat.card A = ∑ b : B, Nat.card {a : A // f a = b} := by
-      rw [← Nat.card_sigma]
-      exact (Nat.card_congr (Equiv.sigmaFiberEquiv f)).symm
-    _ ≤ ∑ _b : B, M := Finset.sum_le_sum (fun b _ => h b)
-    _ = Nat.card B * M := by simp [Nat.card_eq_fintype_card]
+    𝒜 A = ∑ b : B, 𝒜 {a : A // f a = b} := by
+      rw [← 𝓍]
+      exact (𝒩 (Equiv.sigmaFiberEquiv f)).symm
+    _ ≤ ∑ _b : B, M := 𝒵 (fun b _ => h b)
+    _ = 𝒜 B * M := by simp [𝒣]
 end Erdos1160.PresentationCount
 end
 
@@ -4027,7 +4031,7 @@ end
 section
 namespace CentralKernelCount
 open CategoryTheory Erdos1160Growth.LowerTriangularUpper
-theorem squareCore_map {G H : Type*} [Group G] [Group H] (f : G →* H) (hf : Function.Surjective f) :
+theorem squareCore_map {G H : Type*} [Group G] [Group H] (f : G →* H) (hf : 𝒝 f) :
     (squareCore G).map f = squareCore H := by
   rw [squareCore,squareCore,MonoidHom.map_closure]
   congr 1
@@ -4047,9 +4051,9 @@ namespace Erdos1160.DeepJacobi
 open scoped commutatorElement
 open Erdos1160Growth.LowerTriangularUpper CentralLifts
 def binaryThird (G : Type*) [Group G] : Subgroup G :=
-  Subgroup.closure (Set.range (fun x : squareCore G => x.val*x.val) ∪
-    Set.range (fun z : squareCore G × G => ⁅z.1.val,z.2⁆))
-lemma binaryThird_map {G H : Type*} [Group G] [Group H] (q : G →* H) (hq : Function.Surjective q) :
+  Subgroup.closure (𝒥 (fun x : squareCore G => x.val*x.val) ∪
+    𝒥 (fun z : squareCore G × G => ⁅z.1.val,z.2⁆))
+lemma binaryThird_map {G H : Type*} [Group G] [Group H] (q : G →* H) (hq : 𝒝 q) :
     (binaryThird G).map q ≤ binaryThird H := by
   rw [binaryThird,MonoidHom.map_closure,Subgroup.closure_le]
   have h (u : squareCore G) : q u.val ∈ squareCore H :=
@@ -4061,7 +4065,7 @@ lemma binaryThird_map {G H : Type*} [Group G] [Group H] (q : G →* H) (hq : Fun
     exact Subgroup.subset_closure (.inr ⟨(⟨q u.val,h u⟩,q x),rfl⟩)
 instance {G : Type*} [Group G] : (binaryThird G).Characteristic :=
   Subgroup.characteristic_iff_map_le.mpr fun e => binaryThird_map e.toMonoidHom e.surjective
-lemma binaryThird_eq_bot {G : Type*} [Group G] [Finite G] {m : ℕ} (hG : Nat.card G=2^m)
+lemma binaryThird_eq_bot {G : Type*} [Group G] [Finite G] {m : ℕ} (hG : 𝒜 G=2^m)
     (hc : frattini G ≤ Subgroup.center G) (hs : ∀u:frattini G,u*u=1) : binaryThird G=⊥ := by
   apply eq_bot_iff.mpr
   rw [binaryThird,Subgroup.closure_le]
@@ -4073,28 +4077,28 @@ lemma binaryThird_eq_bot {G : Type*} [Group G] [Finite G] {m : ℕ} (hG : Nat.ca
       (Subgroup.mem_center_iff.mp (hc (hΦ.ge v.property)) x).symm)
 variable {G Q : Type} [Group G] [Group Q] [Finite G] [Finite Q] {m : ℕ}
 omit [Finite Q] in
-theorem one_step_factor (hQ : Nat.card Q=2^m) (j : ℕ) (hG : Nat.card G=2^(m+(j+1)))
-    (f : G →* Q) (hf : Function.Surjective f) :
-    ∃ (Y : FiniteGrp.{0}) (q : G →* Y) (k : Y →* Q), Function.Surjective q ∧
-      Function.Surjective k ∧ k.comp q=f ∧ Nat.card Y=2^(m+1) := by
+theorem one_step_factor (hQ : 𝒜 Q=2^m) (j : ℕ) (hG : 𝒜 G=2^(m+(j+1)))
+    (f : G →* Q) (hf : 𝒝 f) :
+    ∃ (Y : FiniteGrp.{0}) (q : G →* Y) (k : Y →* Q), 𝒝 q ∧
+      𝒝 k ∧ k.comp q=f ∧ 𝒜 Y=2^(m+1) := by
   induction j generalizing G with
-  | zero => exact ⟨FiniteGrp.of G,MonoidHom.id G,f,Function.surjective_id,hf,rfl,hG⟩
+  | zero => exact ⟨FiniteGrp.of G,MonoidHom.id G,f,𝔌,hf,rfl,hG⟩
   | succ j ih =>
-    have hcard := ker_card_of_epi Nat.prime_two hG hQ f hf
-    obtain ⟨u,hu,hz,ho⟩ := central_prime_in_normal Nat.prime_two (IsPGroup.of_card hG) f.ker
-      (hcard ▸ dvd_pow_self 2 (Nat.succ_ne_zero _))
+    have hcard := ker_card_of_epi 𝓀 hG hQ f hf
+    obtain ⟨u,hu,hz,ho⟩ := central_prime_in_normal 𝓀 (IsPGroup.of_card hG) f.ker
+      (hcard ▸ dvd_pow_self 2 (𝓷 _))
     let N := Subgroup.zpowers u
     let _ : N.Normal := normal_zpowers_of_central u hz
     let π := QuotientGroup.mk' N
     let F := QuotientGroup.lift N f (Subgroup.zpowers_le.mpr hu)
-    have ontoF : Function.Surjective F := fun y => by
+    have ontoF : 𝒝 F := fun y => by
       obtain ⟨x,rfl⟩ := hf y
       exact ⟨π x,rfl⟩
     obtain ⟨Y,q,k,hq,hk,he,hY⟩ := ih (card_quotient_prime (by decide : 0 < 2) ho (k := m+(j+1)) hG) F ontoF
     exact ⟨Y,q.comp π,k,hq.comp (QuotientGroup.mk'_surjective N),hk,
       by rw [←MonoidHom.comp_assoc,he];rfl,hY⟩
 omit [Finite G] [Finite Q] in
-lemma kernel_image {Y : Type*} [Group Y] (q : G →* Y) (hq : Function.Surjective q)
+lemma kernel_image {Y : Type*} [Group Y] (q : G →* Y) (hq : 𝒝 q)
     (k : Y →* Q) (f : G →* Q) (he : k.comp q=f) : k.ker ≤ f.ker.map q := by
   intro y hy
   obtain ⟨x,rfl⟩ := hq y
@@ -4114,11 +4118,11 @@ def RelCharacters (π : F →* Q) : Subgroup (π.ker →* C₂) where
   one_mem' := fun _ _ => rfl
   mul_mem' := by intro a b ha hb g r; change a _ * b _ = a r * b r; rw [ha g r,hb g r]
   inv_mem' := by intro a ha g r; change (a _)⁻¹ = (a r)⁻¹; rw [ha g r]
-instance {π : F →* Q} [Group.FG F] [Finite Q] : Finite (RelCharacters π) := by
-  have hf : Group.FG π.ker := inferInstance
+instance {π : F →* Q} [𝔿 F] [Finite Q] : Finite (RelCharacters π) := by
+  have hf : 𝔿 π.ker := inferInstance
   obtain ⟨ι,_,f,hf⟩ := Group.fg_iff_exists_freeGroup_hom_surjective_finite.mp hf
   let C (a : RelCharacters π) (i : ι) : C₂ := a.val (f (FreeGroup.of i))
-  apply Finite.of_injective C
+  apply 𝒰 C
   intro a b he
   apply Subtype.ext
   have h : a.val.comp f=b.val.comp f := FreeGroup.ext_hom _ _ (fun i => congrFun he i)
@@ -4175,9 +4179,9 @@ def evalHom (π : FreeGroup (Fin d) →* Q) : π.ker →* Multiplicative (Adual 
     apply LinearMap.ext
     intro a
     exact congrArg Multiplicative.toAdd (a.toMul.val.map_mul r s)
-theorem eval_onto (π : FreeGroup (Fin d) →* Q) : Function.Surjective (evalHom π) := by
+theorem eval_onto (π : FreeGroup (Fin d) →* Q) : 𝒝 (evalHom π) := by
   let W : Submodule (ZMod 2) (Adual π) := {
-    carrier := Set.range (relEval π)
+    carrier := 𝒥 (relEval π)
     zero_mem' := ⟨1,congrArg Multiplicative.toAdd (evalHom π).map_one⟩
     add_mem' := by rintro _ _ ⟨r,rfl⟩ ⟨s,rfl⟩;exact ⟨r*s,congrArg Multiplicative.toAdd ((evalHom π).map_mul r s)⟩
     smul_mem' := by
@@ -4216,21 +4220,21 @@ abbrev Cover (π : FreeGroup (Fin d) →*Q) := FreeGroup (Fin d) ⧸ universalKe
 def coverProjection (π : FreeGroup (Fin d) →*Q) : Cover π →*Q :=
   QuotientGroup.lift _ π (fun _ ⟨w,_,eq⟩ => eq ▸ w.property)
 omit [Finite Q] in
-lemma cover_onto (π : FreeGroup (Fin d) →*Q) (hπ : Function.Surjective π) :
-    Function.Surjective (coverProjection π) := fun z => by
+lemma cover_onto (π : FreeGroup (Fin d) →*Q) (hπ : 𝒝 π) :
+    𝒝 (coverProjection π) := fun z => by
   obtain ⟨x,rfl⟩ := hπ z
   exact ⟨QuotientGroup.mk' _ x,rfl⟩
-theorem cover_card (π : FreeGroup (Fin d) →*Q) (hπ : Function.Surjective π) :
-    Nat.card (Cover π)=2^(relRank π)*Nat.card Q := by
-  change Nat.card (FreeGroup (Fin d) ⧸ universalKernel π)=_
+theorem cover_card (π : FreeGroup (Fin d) →*Q) (hπ : 𝒝 π) :
+    𝒜 (Cover π)=2^(relRank π)*𝒜 Q := by
+  change 𝒜 (FreeGroup (Fin d) ⧸ universalKernel π)=_
   rw [←Subgroup.index_eq_card,universalKernel,Subgroup.index_map_subtype,Subgroup.index_ker,Subgroup.index_ker,
     MonoidHom.range_eq_top.mpr (eval_onto π),MonoidHom.range_eq_top.mpr hπ,Subgroup.card_top,Subgroup.card_top]
   congr 1
-  change Nat.card (Adual π)=_
-  let _ : Finite (Adual π) := Finite.of_injective (fun f : Adual π => (f : _ → ZMod 2)) DFunLike.coe_injective
-  let _ := Fintype.ofFinite (Adual π)
+  change 𝒜 (Adual π)=_
+  let _ : Finite (Adual π) := 𝒰 (fun f : Adual π => (f : _ → ZMod 2)) DFunLike.coe_injective
+  let _ := 𝒦 (Adual π)
   have h := Module.card_eq_pow_finrank (K := ZMod 2) (V := Adual π)
-  rw [←Nat.card_eq_fintype_card,ZMod.card] at h
+  rw [←𝒣,𝓑] at h
   simpa only [Adual,Subspace.dual_finrank_eq,relRank] using h
 omit [Finite Q] in
 theorem cover_central (π : FreeGroup (Fin d) →*Q) : (coverProjection π).ker ≤ Subgroup.center (Cover π) := by
@@ -4277,7 +4281,7 @@ namespace Erdos1160.CentralLifts.Survival
 open Erdos1160.DeepJacobi Erdos1160Growth.LowerTriangularUpper
 open scoped commutatorElement
 variable {d : ℕ} {Q : Type} [Group Q]
-noncomputable def nucleusRank (π : FreeGroup (Fin d) →* Q) := Nat.log 2 (Nat.card (binaryThird (Cover π)))
+noncomputable def nucleusRank (π : FreeGroup (Fin d) →* Q) := Nat.log 2 (𝒜 (binaryThird (Cover π)))
 lemma derived_le_squares (U : Type*) [Group U] : Second U ≤ squareCore U := by
   apply Subgroup.commutator_le.mpr
   intro x _ y _
@@ -4313,13 +4317,13 @@ lemma third_quot_squares (U : Type*) [Group U] :
     change v.val*v.val=1
     rw [←hu,←map_mul]
     exact (QuotientGroup.eq_one_iff _).mpr (Subgroup.subset_closure (.inl ⟨u,rfl⟩))
-lemma nucleus_card [Finite Q] {m : ℕ} (π : FreeGroup (Fin d) →* Q) (hπ : Function.Surjective π)
-    (hQ : Nat.card Q=2^m) : Nat.card (binaryThird (Cover π))=2^(nucleusRank π) := by
+lemma nucleus_card [Finite Q] {m : ℕ} (π : FreeGroup (Fin d) →* Q) (hπ : 𝒝 π)
+    (hQ : 𝒜 Q=2^m) : 𝒜 (binaryThird (Cover π))=2^(nucleusRank π) := by
   have hc := cover_card π hπ
   rw [hQ,←pow_add] at hc
-  let _ : Finite (Cover π) := Nat.finite_of_card_ne_zero (hc ▸ Nat.ne_of_gt (Nat.two_pow_pos _))
+  let _ : Finite (Cover π) := 𝓃 (hc ▸ 𝓬 (𝒴 _))
   obtain ⟨j,hj⟩ := ((IsPGroup.of_card hc).to_subgroup (binaryThird (Cover π))).exists_card_eq
-  rw [nucleusRank,hj,Nat.log_pow (by decide : 1 < 2)]
+  rw [nucleusRank,hj,𝔾 (by decide : 1 < 2)]
 end Erdos1160.CentralLifts.Survival
 end
 
@@ -4329,7 +4333,7 @@ namespace Erdos1160.CentralLifts.Survival
 open Erdos1160.DeepJacobi Erdos1160Growth.LowerTriangularUpper
 open scoped commutatorElement
 variable {d m : ℕ} {Q : Type} [Group Q] [Finite Q]
-lemma binaryThird_map_eq {G H : Type*} [Group G] [Group H] (f : G →* H) (hf : Function.Surjective f) :
+lemma binaryThird_map_eq {G H : Type*} [Group G] [Group H] (f : G →* H) (hf : 𝒝 f) :
     (binaryThird G).map f=binaryThird H := by
   apply le_antisymm (binaryThird_map f hf)
   have lift (w : squareCore H) : ∃u:squareCore G,f u.val=w.val := by
@@ -4349,12 +4353,12 @@ lemma binaryThird_le_squares (Y : Type*) [Group Y] : binaryThird Y ≤ squareCor
   · exact derived_le_squares Y (secondBracket u.val x).property
 omit [Finite Q] in
 theorem cover_factors_scalar (π : FreeGroup (Fin d) →* Q)
-    {Y : Type} [Group Y] (k : Y →* Q) (hker : Nat.card k.ker=2)
+    {Y : Type} [Group Y] (k : Y →* Q) (hker : 𝒜 k.ker=2)
     (hc : k.ker ≤ Subgroup.center Y) (F : FreeGroup (Fin d) →* Y) (he : k.comp F=π) :
     ∃ h : Cover π →* Y,h.comp (QuotientGroup.mk' (universalKernel π))=F := by
   have mem (r : π.ker) : F r.val∈k.ker := he ▸ r.property
   let f := (F.comp π.ker.subtype).codRestrict k.ker mem
-  let b : k.ker ≃* C₂ := mulEquivOfPrimeCardEq hker (Nat.card_zmod 2)
+  let b : k.ker ≃* C₂ := mulEquivOfPrimeCardEq hker (𝒱 2)
   let a := b.toMonoidHom.comp f
   have inv (g : FreeGroup (Fin d)) (r : π.ker) : a (conjugateRelation π g r)=a r := by
     apply congrArg b
@@ -4368,14 +4372,14 @@ theorem cover_factors_scalar (π : FreeGroup (Fin d) →* Q)
     have heq : b (f r)=b 1 := (show a r=1 from h).trans b.map_one.symm
     exact congrArg Subtype.val (b.injective heq)
   exact ⟨QuotientGroup.lift _ F hN,rfl⟩
-theorem zero_nucleus_no_descendants (π : FreeGroup (Fin d) →* Q) (hπ : Function.Surjective π)
-    (hQ : Nat.card Q=2^m) (hν : nucleusRank π=0)
-    {G : Type} [Group G] [Finite G] (j : ℕ) (hG : Nat.card G=2^(m+(j+1)))
-    (f : G →* Q) (hf : Function.Surjective f) (hk : f.ker ≤ binaryThird G) : False := by
+theorem zero_nucleus_no_descendants (π : FreeGroup (Fin d) →* Q) (hπ : 𝒝 π)
+    (hQ : 𝒜 Q=2^m) (hν : nucleusRank π=0)
+    {G : Type} [Group G] [Finite G] (j : ℕ) (hG : 𝒜 G=2^(m+(j+1)))
+    (f : G →* Q) (hf : 𝒝 f) (hk : f.ker ≤ binaryThird G) : False := by
   have hb : binaryThird (Cover π)=⊥ := (binaryThird (Cover π)).eq_bot_of_card_eq
     (by rw [nucleus_card π hπ hQ,hν,pow_zero])
   obtain ⟨Y,q,k,sq,sk,eq,hY⟩ := one_step_factor hQ j hG f hf
-  have hker : Nat.card k.ker=2 := by simpa using ker_card_of_epi Nat.prime_two hY hQ k sk
+  have hker : 𝒜 k.ker=2 := by simpa using ker_card_of_epi 𝓀 hY hQ k sk
   have hle := (kernel_image q sq k f eq).trans ((Subgroup.map_mono (f := q) hk).trans (binaryThird_map q sq))
   have hΦ := hle.trans ((binaryThird_le_squares Y).trans (squares_le_frattini hY))
   choose x hx using fun i : Fin d => sk (π (FreeGroup.of i))
@@ -4383,7 +4387,7 @@ theorem zero_nucleus_no_descendants (π : FreeGroup (Fin d) →* Q) (hπ : Funct
   have heq : k.comp F=π := FreeGroup.ext_hom _ _ (fun i => by simpa [F] using hx i)
   have hF := onto_lifts k hΦ F (heq ▸ hπ)
   obtain ⟨h,hh⟩ := cover_factors_scalar π k hker (ThirdLowerCentral.order_two_central _ hker) F heq
-  have sh : Function.Surjective h := by
+  have sh : 𝒝 h := by
     intro a
     obtain ⟨g,rfl⟩ := hF a
     exact ⟨QuotientGroup.mk' _ g,DFunLike.congr_fun hh g⟩
@@ -4398,8 +4402,8 @@ end
 section
 namespace BinaryFactor
 open CategoryTheory
-theorem twist_classifies {E G : Type*} [Group E] [Group G] (F : E →* G) (onto : Function.Surjective F)
-    (hc : F.ker ≤ Subgroup.center E) (ho : Nat.card F.ker=2) :
+theorem twist_classifies {E G : Type*} [Group E] [Group G] (F : E →* G) (onto : 𝒝 F)
+    (hc : F.ker ≤ Subgroup.center E) (ho : 𝒜 F.ker=2) :
     ∃ x : H₂ G, ∃ e : E ≃* (classCocycle x).Twist, ∀ g, (classCocycle x).projTwist (e g)=F g := by
   obtain ⟨c,i,hi⟩ := exists_twist_over F onto hc ho
   obtain ⟨x,j,hj⟩ := exists_class_equiv c
@@ -4413,29 +4417,27 @@ namespace Erdos1160.DescendantTree
 def leaves {X : Type*} (ch : ℕ → X → Finset X) : ℕ → ℕ → X → ℕ
   | 0, _, _ => 1
   | k+1, i, x => ∑ y ∈ ch i x, leaves ch k (i+1) y
-def suffixCost (U k : ℕ) := 100 * ∑ j ∈ Finset.range (min k U), j
+def suffixCost (U k : ℕ) := 100 * ∑ j ∈ 𝓓 (min k U), j
 theorem suffix_succ (U k : ℕ) : suffixCost U (k+1) = suffixCost U k + (if k < U then 100*k else 0) := by
   by_cases hk : k < U
-  · simp [suffixCost,hk,min_eq_left (Nat.succ_le_of_lt hk),min_eq_left hk.le,Finset.sum_range_succ,Nat.mul_add]
-  · have h := Nat.le_of_not_gt hk
-    simp [suffixCost,hk,min_eq_right h,min_eq_right (h.trans (Nat.le_succ k))]
+  · simp [suffixCost,hk,min_eq_left (𝓜 hk),min_eq_left hk.le,𝔕,𝓴]
+  · have h := 𝔈 hk
+    simp [suffixCost,hk,min_eq_right h,min_eq_right (h.trans (𝓽 k))]
 theorem suffix_le (U k : ℕ) : suffixCost U k ≤ 50*U*(U+1) := by
-  have hsum : (∑ j ∈ Finset.range (min k U), j) ≤ ∑ j ∈ Finset.range U,j :=
-    Finset.sum_le_sum_of_subset_of_nonneg (Finset.range_mono (min_le_right ..)) (by simp)
-  have hs := Finset.sum_range_id_mul_two U
+  have hsum : (∑ j ∈ 𝓓 (min k U), j) ≤ ∑ j ∈ 𝓓 U,j := 𝓗 (𝕲 (min_le_right ..)) (by simp)
+  have hs := 𝕧 U
   unfold suffixCost
-  have hle := Nat.mul_le_mul_left U (show U-1 ≤ U+1 by omega)
+  have hle := 𝒢 U (show U-1 ≤ U+1 by omega)
   nlinarith only [hs,hsum,hle]
 private theorem clip_step {i k t α B A h : ℕ} (ht : i+(k+1)=t) (hc : h ≤ B+A*i) :
     h + min k α*h + (k-α)*(B+A*(t-α)) ≤ min (k+1) α*h+((k+1)-α)*(B+A*(t-α)) := by
   by_cases hl : k < α
-  · rw [min_eq_left hl.le,min_eq_left (Nat.succ_le_of_lt hl),Nat.sub_eq_zero_of_le hl.le,
-      Nat.sub_eq_zero_of_le (Nat.succ_le_of_lt hl)]
-    simp [Nat.succ_mul,Nat.add_comm]
-  · have hα := Nat.le_of_not_gt hl
-    rw [min_eq_right hα,min_eq_right (hα.trans (Nat.le_succ k))]
-    have hle : h ≤ B+A*(t-α) := hc.trans (Nat.add_le_add_left (Nat.mul_le_mul_left _ (by omega : i ≤ t-α)) _)
-    rw [show k+1-α=(k-α)+1 by omega, Nat.add_mul, one_mul]
+  · rw [min_eq_left hl.le,min_eq_left (𝓜 hl),𝓢 hl.le, 𝓢 (𝓜 hl)]
+    simp [𝔇,𝓯]
+  · have hα := 𝔈 hl
+    rw [min_eq_right hα,min_eq_right (hα.trans (𝓽 k))]
+    have hle : h ≤ B+A*(t-α) := hc.trans (𝓫 (𝒢 _ (by omega : i ≤ t-α)) _)
+    rw [show k+1-α=(k-α)+1 by omega, 𝓿, one_mul]
     omega
 theorem clipped_bound {X : Type*} (ch : ℕ → X → Finset X) (height : ℕ → X → ℕ)
     (gain : ℕ → X → X → ℕ) (budget : ℕ → X → ℕ) (t b α B A d U : ℕ)
@@ -4459,34 +4461,34 @@ theorem clipped_bound {X : Type*} (ch : ℕ → X → Finset X) (height : ℕ �
       have f (y) (hy : y ∈ ch i x) : leaves ch k (i+1) y ≤
           ((d+3)^k*2^L)*2^(z*gain i x y) := by
         apply (ih (i+1) (by omega) y).trans
-        rw [Nat.mul_assoc,←pow_add]
-        apply Nat.mul_le_mul_left
-        apply Nat.pow_le_pow_right (by decide)
-        have hg' := Nat.mul_le_mul_left z (hg i hit x y hy)
+        rw [𝓂,←pow_add]
+        apply 𝒢
+        apply 𝒤 (by decide)
+        have hg' := 𝒢 z (hg i hit x y hy)
         change k*b+z*height (i+1) y+(k-α)*C+suffixCost U k ≤ _
         dsimp [L,h]
-        rw [Nat.mul_add] at hg'
+        rw [𝓴] at hg'
         omega
-      have hh := (hm i k hi x).trans (Nat.mul_le_mul_right _ (hb i hit x))
+      have hh := (hm i k hi x).trans (𝒡 _ (hb i hit x))
       have step := clip_step (α:=α) hi (hc i hit x)
       calc
-        _ ≤ ∑ y ∈ ch i x, ((d+3)^k*2^L)*2^(z*gain i x y) := Finset.sum_le_sum f
-        _ = ((d+3)^k*2^L)*(∑ y ∈ ch i x, 2^(z*gain i x y)) := (Finset.mul_sum ..).symm
-        _ ≤ ((d+3)^k*2^L)*(2^(b+h)*((d+3)*2^w)) := Nat.mul_le_mul_left _ hh
+        _ ≤ ∑ y ∈ ch i x, ((d+3)^k*2^L)*2^(z*gain i x y) := 𝒵 f
+        _ = ((d+3)^k*2^L)*(∑ y ∈ ch i x, 2^(z*gain i x y)) := (𝓩 ..).symm
+        _ ≤ ((d+3)^k*2^L)*(2^(b+h)*((d+3)*2^w)) := 𝒢 _ hh
         _ = (d+3)^(k+1)*2^(L+(b+h)+w) := by rw [pow_succ (d+3),pow_add,pow_add]; ring
         _ ≤ _ := by
-          apply Nat.mul_le_mul_left
-          apply Nat.pow_le_pow_right (by decide)
+          apply 𝒢
+          apply 𝒤 (by decide)
           dsimp only [L,h,z,w,C]
-          rw [suffix_succ,Nat.succ_mul k b]
+          rw [suffix_succ,𝔇 k b]
           omega
   apply (aux t 0 (by simp) root).trans
-  apply Nat.mul_le_mul_left
-  apply Nat.pow_le_pow_right (by decide)
-  have hl := Nat.mul_le_mul_right (height 0 root) (min_le_left t α)
+  apply 𝒢
+  apply 𝒤 (by decide)
+  have hl := 𝒡 (height 0 root) (min_le_left t α)
   have hs := suffix_le U t
   dsimp [C]
-  rw [Nat.mul_add t b (height 0 root)]
+  rw [𝓴 t b (height 0 root)]
   omega
 end Erdos1160.DescendantTree
 end
@@ -4499,17 +4501,17 @@ open Erdos1160.DeepJacobi Erdos1160.CentralLifts Erdos1160.CentralLifts.Survival
 structure Vertex (Q : Type) [Group Q] (m : ℕ) where
   group : FiniteGrp.{0}
   overData : group →* Q
-  onto : Function.Surjective overData
+  onto : 𝒝 overData
   deep : overData.ker ≤ binaryThird group
   depth : ℕ
-  size : Nat.card group=2^(m+depth)
+  size : 𝒜 group=2^(m+depth)
   gain : ℕ
   exceptional : Bool
 variable {Q : Type} [Group Q] {m : ℕ}
-def initial [Finite Q] (hQ : Nat.card Q=2^m) : Vertex Q m :=
-  ⟨FiniteGrp.of Q,MonoidHom.id Q,Function.surjective_id,by
+def initial [Finite Q] (hQ : 𝒜 Q=2^m) : Vertex Q m :=
+  ⟨FiniteGrp.of Q,MonoidHom.id Q,𝔌,by
     intro g hg; exact (show g=1 from hg) ▸ (binaryThird Q).one_mem,0,hQ,0,false⟩
-private theorem deep_comp {A B : Type} [Group A] [Group B] (g : A→*B) (hg : Function.Surjective g)
+private theorem deep_comp {A B : Type} [Group A] [Group B] (g : A→*B) (hg : 𝒝 g)
     (hk : g.ker ≤ binaryThird A) (k : B→*Q) (hk' : k.ker ≤ binaryThird B) :
     (k.comp g).ker ≤ binaryThird A := by
   have eq := Subgroup.comap_map_eq_self hk
@@ -4523,17 +4525,17 @@ noncomputable def next (x : Vertex Q m) (a : Allowed x) : Vertex Q m := by
   refine ⟨FiniteGrp.of c.Twist,x.overData.comp c.projTwist,x.onto.comp c.projTwist_onto,
     deep_comp c.projTwist c.projTwist_onto a.property x.overData x.deep,x.depth+1,?_,
     annRank a.val,decide (Elementary.exceptional a.val)⟩
-  rw [show Nat.card (FiniteGrp.of c.Twist)=Nat.card c.Twist from rfl,c.card_twist,x.size,
-    ←Nat.add_assoc,pow_succ,Nat.mul_comm]
+  rw [show 𝒜 (FiniteGrp.of c.Twist)=𝒜 c.Twist from rfl,c.card_twist,x.size,
+    ←𝓥,pow_succ,𝒭]
 noncomputable def children (i : ℕ) (x : Vertex Q m) : Finset (Vertex Q m) := by
   classical
-  letI : Finite (H₂ x.group) := Finite.of_surjective _ (Submodule.Quotient.mk_surjective _)
-  letI := Fintype.ofFinite (Allowed x)
-  exact if i=x.depth then Finset.univ.image (next x) else ∅
+  letI : Finite (H₂ x.group) := 𝒪 _ (Submodule.Quotient.mk_surjective _)
+  letI := 𝒦 (Allowed x)
+  exact if i=x.depth then 𝒨.image (next x) else ∅
 theorem mem_children {i : ℕ} {x y : Vertex Q m} : y∈children i x ↔ i=x.depth ∧ ∃a,y=next x a := by
   classical
-  letI : Finite (H₂ x.group) := Finite.of_surjective _ (Submodule.Quotient.mk_surjective _)
-  letI := Fintype.ofFinite (Allowed x)
+  letI : Finite (H₂ x.group) := 𝒪 _ (Submodule.Quotient.mk_surjective _)
+  letI := 𝒦 (Allowed x)
   by_cases h : i=x.depth
   · simp [children,h,eq_comm]
   · simp [children,h]
@@ -4546,21 +4548,21 @@ theorem card_terminals {X T : Type*} [DecidableEq T] (labels : X→T) (ch : ℕ�
   induction t generalizing i x with
   | zero => simp [terminals,leaves]
   | succ t ih =>
-    exact Finset.card_biUnion_le.trans (Finset.sum_le_sum (fun y _=>ih (i+1) y))
+    exact 𝖄.trans (𝒵 (fun y _=>ih (i+1) y))
 abbrev IsoClass := Quotient (isIsomorphicSetoid FiniteGrp.{0})
 def label (x : Vertex Q m) : IsoClass := Quotient.mk _ x.group
 theorem covered [DecidableEq IsoClass] {G : Type} [Group G] [Finite G] (t : ℕ) (x : Vertex Q m)
-    (hG : Nat.card G=2^(m+x.depth+t)) (f : G→*x.group) (hf : Function.Surjective f)
+    (hG : 𝒜 G=2^(m+x.depth+t)) (f : G→*x.group) (hf : 𝒝 f)
     (hk : f.ker ≤ binaryThird G) :
     Quotient.mk (isIsomorphicSetoid FiniteGrp.{0}) (FiniteGrp.of G) ∈ terminals label children t x.depth x := by
   induction t generalizing G x with
   | zero =>
-    let e := MulEquiv.ofBijective f ((Nat.bijective_iff_surjective_and_card f).2 ⟨hf,hG.trans x.size.symm⟩)
-    apply Finset.mem_singleton.mpr
+    let e := MulEquiv.ofBijective f ((𝒿 f).2 ⟨hf,hG.trans x.size.symm⟩)
+    apply 𝔚.mpr
     exact Quotient.sound ⟨InducedCategory.isoMk (F:=FiniteGrp.toGrp) e.toGrpIso⟩
   | succ j ih =>
     obtain ⟨Y,q,k,hq,hk',he,hY⟩ := one_step_factor x.size j hG f hf
-    have hc : Nat.card k.ker=2 := by simpa using ker_card_of_epi Nat.prime_two hY x.size k hk'
+    have hc : 𝒜 k.ker=2 := by simpa using ker_card_of_epi 𝓀 hY x.size k hk'
     have hdeep : k.ker ≤ binaryThird Y :=
       (kernel_image q hq k f he).trans ((Subgroup.map_mono (f:=q) hk).trans (binaryThird_map q hq))
     obtain ⟨z,e,hev⟩ := twist_classifies k hk' (ThirdLowerCentral.order_two_central _ hc) hc
@@ -4579,22 +4581,22 @@ theorem covered [DecidableEq IsoClass] {G : Type} [Group G] [Finite G] (t : ℕ)
       rw [←he,MonoidHom.comp_apply]
       have hz : q b=1 := e.injective ((show e (q b)=1 from hb).trans e.map_one.symm)
       rw [hz,map_one]
-    have hgcard : Nat.card G=2^(m+y.depth+j) := by
-      change Nat.card G=2^(m+(x.depth+1)+j)
+    have hgcard : 𝒜 G=2^(m+y.depth+j) := by
+      change 𝒜 G=2^(m+(x.depth+1)+j)
       convert hG using 2 <;> omega
     have hnext := ih y hgcard g (e.surjective.comp hq) hg
-    exact Finset.mem_biUnion.mpr ⟨y,mem_children.mpr ⟨rfl,⟨a,rfl⟩⟩,hnext⟩
+    exact 𝕺.mpr ⟨y,mem_children.mpr ⟨rfl,⟨a,rfl⟩⟩,hnext⟩
 def descendants (Q : Type) [Group Q] (m t : ℕ) : Set IsoClass :=
-  {v | ∃G : FiniteGrp.{0}, Nat.card G=2^(m+t) ∧
-    (∃ f : G→*Q,Function.Surjective f ∧ f.ker ≤ binaryThird G) ∧ Quotient.mk _ G=v}
-theorem count_le_leaves [Finite Q] (hQ : Nat.card Q=2^m) (t : ℕ) :
+  {v | ∃G : FiniteGrp.{0}, 𝒜 G=2^(m+t) ∧
+    (∃ f : G→*Q,𝒝 f ∧ f.ker ≤ binaryThird G) ∧ Quotient.mk _ G=v}
+theorem count_le_leaves [Finite Q] (hQ : 𝒜 Q=2^m) (t : ℕ) :
     (descendants Q m t).ncard ≤ leaves children t 0 (initial hQ) := by
   classical
   let v := initial hQ
   have sub : descendants Q m t ⊆ ↑(terminals label children t 0 v) := by
     rintro _ ⟨G,hG,⟨f,hf,hk⟩,rfl⟩
     exact covered t v hG f hf hk
-  exact ((Set.ncard_le_ncard sub (Finset.finite_toSet _)).trans_eq (Set.ncard_coe_finset _)).trans
+  exact ((𝔰 sub (𝕼 _)).trans_eq (Set.ncard_coe_finset _)).trans
     (card_terminals label children t 0 v)
 end Erdos1160.DescendantTree.Actual
 end
@@ -4604,8 +4606,8 @@ section
 namespace Erdos1160.CentralLifts.Survival
 open Erdos1160Growth.LowerTriangularUpper
 theorem minimal_chars_factor {d m : ℕ} {Q : Type*} [Group Q] [Finite Q]
-    (π : FreeGroup (Fin d) →* Q) (hπ : Function.Surjective π)
-    (hm : Nat.card Q=2^m) (hd : Nat.card (Q ⧸ frattini Q)=2^d)
+    (π : FreeGroup (Fin d) →* Q) (hπ : 𝒝 π)
+    (hm : 𝒜 Q=2^m) (hd : 𝒜 (Q ⧸ frattini Q)=2^d)
     (χ : FreeGroup (Fin d) →* Multiplicative (ZMod 2)) :
     ∃ h : Q →* Multiplicative (ZMod 2), h.comp π=χ := by
   classical
@@ -4617,19 +4619,19 @@ theorem minimal_chars_factor {d m : ℕ} {Q : Type*} [Group Q] [Finite Q]
   obtain ⟨E⟩ := exist_elementary_coords hs hd
   let P := E.toMonoidHom.comp p
   let u := P.comp π
-  have hu : Function.Surjective u := E.surjective.comp ((QuotientGroup.mk'_surjective _).comp hπ)
+  have hu : 𝒝 u := E.surjective.comp ((QuotientGroup.mk'_surjective _).comp hπ)
   let dot (v : V d) : Multiplicative (V d) →* Multiplicative (ZMod 2) := {
     toFun w := .ofAdd (∑j,v j*w.toAdd j)
     map_one' := by change (∑j,v j*0)=0; simp
     map_mul' x y := by
       change (∑j,v j*(x.toAdd j+y.toAdd j))=_
-      simp [mul_add,Finset.sum_add_distrib];rfl }
+      simp [mul_add,𝒸];rfl }
   have at_single (v : V d) (i : Fin d) :
       (dot v (.ofAdd (Pi.single i 1))).toAdd=v i := by
     change (∑j,v j*((Pi.single i 1 : V d) j))=v i
     simp [Pi.single_apply,mul_ite]
   let ev (v : V d) (j : Fin d) := (dot v (u (FreeGroup.of j))).toAdd
-  have inj : Function.Injective ev := by
+  have inj : 𝒠 ev := by
     intro v w hv
     have he : (dot v).comp u=(dot w).comp u := FreeGroup.ext_hom _ _ (fun j => congrFun hv j)
     funext j
@@ -4639,8 +4641,8 @@ theorem minimal_chars_factor {d m : ℕ} {Q : Type*} [Group Q] [Finite Q]
   obtain ⟨w,hw⟩ := Finite.surjective_of_injective inj (fun j => (χ (FreeGroup.of j)).toAdd)
   exact ⟨(dot w).comp P, FreeGroup.ext_hom _ _ (fun i => congrFun hw i)⟩
 theorem minimal_chars_kill_ker {d m : ℕ} {Q : Type*} [Group Q] [Finite Q]
-    (π : FreeGroup (Fin d) →* Q) (hπ : Function.Surjective π)
-    (hm : Nat.card Q=2^m) (hd : Nat.card (Q ⧸ frattini Q)=2^d)
+    (π : FreeGroup (Fin d) →* Q) (hπ : 𝒝 π)
+    (hm : 𝒜 Q=2^m) (hd : 𝒜 (Q ⧸ frattini Q)=2^d)
     (χ : FreeGroup (Fin d) →* Multiplicative (ZMod 2)) : π.ker ≤ χ.ker := by
   obtain ⟨h,rfl⟩ := minimal_chars_factor π hπ hm hd χ
   intro x hx
@@ -4680,7 +4682,7 @@ noncomputable def rootKernelRestriction :
   have hq := QuotientGroup.mk'_surjective (binaryThird Y)
   have hW : (squareCore Y).map q=W := CentralKernelCount.squareCore_map q hq
   let f := (q.comp p.ker.subtype).codRestrict W (fun w => hW ▸ (show q w.val ∈ (squareCore Y).map q from ⟨w.val,hk ▸ w.property,rfl⟩))
-  have hf : Function.Surjective f := by
+  have hf : 𝒝 f := by
     intro z
     obtain ⟨w,hw,h⟩ := hW.ge z.property
     exact ⟨⟨w,hk ▸ hw⟩,Subtype.ext h⟩
@@ -4705,8 +4707,8 @@ noncomputable def rootKernelRestriction :
       exact (show v=w from Subtype.ext e) ▸ hv
     exact ⟨f.liftOfSurjective hf ⟨a.val,hN⟩,Subtype.ext (f.liftOfRightInverse_comp _ _ _)⟩
 lemma elementary_character_card {A : Type} [Group A] [Finite A] {s : ℕ}
-    (ha : ∀x:A,x*x=1) (hs : Nat.card A=2^s) :
-    Nat.card (A →* Erdos1160.DeepJacobi.C₂)=2^s := by
+    (ha : ∀x:A,x*x=1) (hs : 𝒜 A=2^s) :
+    𝒜 (A →* Erdos1160.DeepJacobi.C₂)=2^s := by
   classical
   obtain ⟨e⟩ := exist_elementary_coords ha hs
   let h : (Elementary.Vectors s →* Erdos1160.DeepJacobi.C₂) ≃ characters (Elementary.Vectors s) := {
@@ -4716,21 +4718,21 @@ lemma elementary_character_card {A : Type} [Group A] [Finite A] {s : ℕ}
                   map_mul' := a.property }
     left_inv _ := rfl
     right_inv _ := rfl }
-  rw [Nat.card_congr ((e.monoidHomCongrLeftEquiv.trans h).trans (Elementary.characterDual s).toEquiv)]
-  let _ : Finite (Module.Dual Bit (Erdos1160Growth.LowerTriangularUpper.V s)) := Finite.of_injective DFunLike.coe DFunLike.coe_injective
-  let _ := Fintype.ofFinite (Module.Dual Bit (Erdos1160Growth.LowerTriangularUpper.V s))
-  rw [Nat.card_eq_fintype_card,Module.card_eq_pow_finrank (K:=Bit),Subspace.dual_finrank_eq,Module.finrank_fin_fun,ZMod.card]
+  rw [𝒩 ((e.monoidHomCongrLeftEquiv.trans h).trans (Elementary.characterDual s).toEquiv)]
+  let _ : Finite (Module.Dual Bit (Erdos1160Growth.LowerTriangularUpper.V s)) := 𝒰 DFunLike.coe DFunLike.coe_injective
+  let _ := 𝒦 (Module.Dual Bit (Erdos1160Growth.LowerTriangularUpper.V s))
+  rw [𝒣,Module.card_eq_pow_finrank (K:=Bit),Subspace.dual_finrank_eq,Module.finrank_fin_fun,𝓑]
 include hk in
 theorem frattini_relchar_rank {s : ℕ} [Finite Y] [Finite V]
-    (hs : Nat.card (squareCore (Y ⧸ binaryThird Y))=2^s) :
+    (hs : 𝒜 (squareCore (Y ⧸ binaryThird Y))=2^s) :
     Module.finrank Bit (Additive (RelCharacters p))=s := by
   classical
-  let _ := Fintype.ofFinite (Additive (RelCharacters p))
-  have h : Nat.card (Additive (RelCharacters p))=2^s :=
-    (Nat.card_congr (rootKernelRestriction p hk).symm).trans
+  let _ := 𝒦 (Additive (RelCharacters p))
+  have h : 𝒜 (Additive (RelCharacters p))=2^s :=
+    (𝒩 (rootKernelRestriction p hk).symm).trans
       (elementary_character_card (third_quot_squares Y).2 hs)
-  rw [Nat.card_eq_fintype_card,Module.card_eq_pow_finrank (K:=Bit),ZMod.card] at h
-  exact Nat.pow_right_injective (by decide : 2 ≤ 2) h
+  rw [𝒣,Module.card_eq_pow_finrank (K:=Bit),𝓑] at h
+  exact 𝓇 (by decide : 2 ≤ 2) h
 end Erdos1160.CentralLifts.Survival
 end
 
@@ -4744,7 +4746,7 @@ structure NormSection where
   s : V → Y
   one : s 1=1
   right : ∀x,p (s x)=x
-noncomputable def normSection (hp : Function.Surjective p) : NormSection p := by
+noncomputable def normSection (hp : 𝒝 p) : NormSection p := by
   classical
   let s (x : V) : Y := if x=1 then 1 else (hp x).choose
   refine ⟨s,if_pos rfl,fun x => ?_⟩
@@ -4802,7 +4804,7 @@ lemma transgression_in_kernel (a : Additive (RelCharacters p)) : transgression S
   rw [split_product]
   ring_nf <;> simp [show (2:Bit)=0 by decide]
 lemma transgression_injective
-    (hmin : ∀ χ : Y→*Erdos1160.DeepJacobi.C₂,p.ker ≤ χ.ker) : Function.Injective (transgression S) := by
+    (hmin : ∀ χ : Y→*Erdos1160.DeepJacobi.C₂,p.ker ≤ χ.ker) : 𝒠 (transgression S) := by
   apply (injective_iff_map_eq_zero _).mpr
   intro a ha
   obtain ⟨t,ht⟩ := (Submodule.Quotient.mk_eq_zero _).mp (show (Submodule.Quotient.mk (transgressCycle S a) : H₂ V)=0 from ha)
@@ -4856,7 +4858,7 @@ lemma transgression_range (x : H₂ V) (hx : x ∈ LinearMap.ker (inflate₂ p))
   rw [inv_mul_cancel_right] at l
   change t.val (S.s v)+t.val (S.s (u*v))+t.val (S.s u)=t.val (defect S u v).val-c.val u v
   linear_combination (norm := (ring_nf <;> simp [show (2:Bit)=0 by decide])) h-l
-noncomputable def inflationKernelEquiv (hp : Function.Surjective p)
+noncomputable def inflationKernelEquiv (hp : 𝒝 p)
     (hmin : ∀ χ : Y→*Erdos1160.DeepJacobi.C₂,p.ker ≤ χ.ker) :
     Additive (RelCharacters p) ≃ₗ[Bit] LinearMap.ker (inflate₂ p) := by
   let S := normSection p hp
@@ -4877,11 +4879,11 @@ theorem twice_slots (d : ℕ) : 2*slotsN d = d^2+d := by
     have he : 2*((n+1)*n/2)=(n+1)*n := by
       rcases Nat.even_or_odd n with ⟨k,h⟩ | ⟨k,h⟩
       · have h' : (n+1)*n=2*((n+1)*k) := by rw [h];ring
-        rw [h',Nat.mul_div_cancel_left _ (by decide)]
+        rw [h',𝔘 _ (by decide)]
       · have h' : (n+1)*n=2*((k+1)*n) := by rw [h];ring
-        rw [h',Nat.mul_div_cancel_left _ (by decide)]
+        rw [h',𝔘 _ (by decide)]
     dsimp only [slotsN]
-    simp only [Nat.succ_eq_add_one, Nat.add_sub_cancel] at *
+    simp only [Nat.succ_eq_add_one, 𝓰] at *
     nlinarith only [he]
 end OrbitUp
 end
@@ -4899,8 +4901,8 @@ lemma squareCore_in_char_kernel {Y : Type} [Group Y] (χ : Y→* Erdos1160.DeepJ
   rw [map_mul]
   exact (show ∀v : Erdos1160.DeepJacobi.C₂,v*v=1 by decide) _
 theorem allowable_dimension_general {Y V : Type} [Group Y] [Group V] [Finite Y] [Finite V]
-    (p : Y→*V) (hp : Function.Surjective p) (hk : p.ker=squareCore Y) {s : ℕ}
-    (hs : Nat.card (squareCore (Y ⧸ binaryThird Y))=2^s) :
+    (p : Y→*V) (hp : 𝒝 p) (hk : p.ker=squareCore Y) {s : ℕ}
+    (hs : 𝒜 (squareCore (Y ⧸ binaryThird Y))=2^s) :
     Module.finrank Bit (LinearMap.range (inflate₂ p))+s=r₂ V := by
   let e := inflationKernelEquiv hp (fun χ => hk ▸ squareCore_in_char_kernel χ)
   have h := e.finrank_eq
@@ -4909,8 +4911,8 @@ theorem allowable_dimension_general {Y V : Type} [Group Y] [Group V] [Finite Y] 
   rw [←h] at hr
   exact hr
 theorem allowable_dimension {Y : Type} [Group Y] [Finite Y] {d s : ℕ}
-    (p : Y→*Elementary.Vectors d) (hp : Function.Surjective p) (hk : p.ker=squareCore Y)
-    (hs : Nat.card (squareCore (Y ⧸ binaryThird Y))=2^s) :
+    (p : Y→*Elementary.Vectors d) (hp : 𝒝 p) (hk : p.ker=squareCore Y)
+    (hs : 𝒜 (squareCore (Y ⧸ binaryThird Y))=2^s) :
     Module.finrank Bit (LinearMap.range (inflate₂ p))+s=d*(d+1)/2 := by
   rw [allowable_dimension_general p hp hk hs,Elementary.elementary_r₂]
   have h := OrbitUp.twice_slots d
@@ -4926,65 +4928,62 @@ section
 namespace BinaryFactor.Elementary
 open Cocycle
 variable {Y : Type} [Group Y] [Finite Y]
-theorem gaussian_affine {d n r a : ℕ} (hY : Nat.card Y=2^(d+n))
-    (f : Y→*Vectors d) (hf : Function.Surjective f) (hΦ : f.ker ≤ frattini Y)
+theorem gaussian_affine {d n r a : ℕ} (hY : 𝒜 Y=2^(d+n))
+    (f : Y→*Vectors d) (hf : 𝒝 f) (hΦ : f.ker ≤ frattini Y)
     (z : H₂ Y) (hr : 2 < r) (hra : r ≤ a) (had : a ≤ d) :
-    Nat.card {x : LinearMap.range (inflate₂ f) // a ≤ annRank (z+x.val)} *
+    𝒜 {x : LinearMap.range (inflate₂ f) // a ≤ annRank (z+x.val)} *
       numFrames a r * 2^(d.choose 2) ≤ numFrames d r *
-      (Nat.card (LinearMap.range (inflate₂ f))*2^(3*(d*n+(d*(d-1)/2+d)-r₂ Y)/(r-2))) := by
+      (𝒜 (LinearMap.range (inflate₂ f))*2^(3*(d*n+(d*(d-1)/2+d)-r₂ Y)/(r-2))) := by
   classical
-  letI : Finite (H₂ Y) := Finite.of_surjective _ (Submodule.Quotient.mk_surjective _)
+  letI : Finite (H₂ Y) := 𝒪 _ (Submodule.Quotient.mk_surjective _)
   have dim : Module.finrank Bit (characters Y)=d :=
     (inflation_tower (vectors_card d) n hY f hf hΦ).2.trans (vectors_char_rank d)
   let L := LinearMap.range (inflate₂ f)
   let S (x : L) := LinearMap.ker (cupWith (z+x.val))
   have fixed (v : Fin r→characters Y) (h : LinearIndependent Bit v) :
-      Nat.card {x : L // ∀i,v i∈S x}*2^(d.choose 2) ≤
-        Nat.card L*2^(3*(d*n+(d*(d-1)/2+d)-r₂ Y)/(r-2)) := by
-    let A := Submodule.span Bit (Set.range v)
-    have hA : Module.finrank Bit A=r := by unfold A;rw [finrank_span_eq_card h,Fintype.card_fin]
+      𝒜 {x : L // ∀i,v i∈S x}*2^(d.choose 2) ≤ 𝒜 L*2^(3*(d*n+(d*(d-1)/2+d)-r₂ Y)/(r-2)) := by
+    let A := Submodule.span Bit (𝒥 v)
+    have hA : Module.finrank Bit A=r := by unfold A;rw [finrank_span_eq_card h,𝓁]
     let embed (x : {x : L // ∀i,v i∈S x}) :
         {x : L // ∀b : A,cupClass b.val (z+x.val)=0} :=
       ⟨x.val,fun b=>by
         have sub : A ≤ S x.val := Submodule.span_le.mpr (fun y ⟨i,hi⟩=>hi ▸ x.property i)
         exact sub b.property⟩
-    have hi : Function.Injective embed := fun _ _ he=>Subtype.ext (congrArg (fun w : {x : L // ∀b : A,cupClass b.val (z+x.val)=0}=>w.val) he)
-    exact (Nat.mul_le_mul_right _ (Nat.card_le_card_of_injective embed hi)).trans
+    have hi : 𝒠 embed := fun _ _ he=>Subtype.ext (congrArg (fun w : {x : L // ∀b : A,cupClass b.val (z+x.val)=0}=>w.val) he)
+    exact (𝒡 _ (𝒞 embed hi)).trans
       (frattini_fixed_cup hY f hf hΦ A hA z hr)
   have bound := frame_incidence S hra (had.trans_eq dim.symm) fixed
   rw [dim] at bound
   exact bound
 lemma frames_le (d r : ℕ) : numFrames d r ≤ 2^(d*r) := by
-  have h := Finset.prod_le_prod' (s:=(Finset.univ : Finset (Fin r)))
-    (f:=fun i=>2^d-2^i.val) (g:=fun _=>2^d) (fun i _=>Nat.sub_le _ _)
+  have h := 𝓣 (s:=(𝒨 : Finset (Fin r)))
+    (f:=fun i=>2^d-2^i.val) (g:=fun _=>2^d) (fun i _=>𝔄 _ _)
   simpa [numFrames,pow_mul] using h
 lemma round_gaussian {c z a d r M k : ℕ} (hr : r ≤ a) (hd : a ≤ d)
     (h : c*numFrames a r*M ≤ numFrames d r*(z*2^k)) :
     c*M ≤ z*2^(2+r*(d-a)+k) := by
-  have hlow := Nat.mul_le_mul_right (c*M) (frame_quarter a r hr)
-  have hupper := Nat.mul_le_mul_left 4 (h.trans (Nat.mul_le_mul_right _ (frames_le d r)))
+  have hlow := 𝒡 (c*M) (frame_quarter a r hr)
+  have hupper := 𝒢 4 (h.trans (𝒡 _ (frames_le d r)))
   have eq : d*r=a*r+r*(d-a) := by
-    have h := Nat.sub_add_cancel hd
+    have h := 𝓉 hd
     nlinarith only [congrArg (fun t=>t*r) h]
   rw [eq,pow_add] at hupper
-  apply Nat.le_of_mul_le_mul_right (c:=2^(a*r)) _ (Nat.two_pow_pos _)
+  apply 𝒳 (c:=2^(a*r)) _ (𝒴 _)
   rw [pow_add,pow_add]
   change c*M*2^(a*r) ≤ z*(4*2^(r*(d-a))*2^k)*2^(a*r)
   change 2^(a*r)*(c*M) ≤ 4*numFrames a r*(c*M) at hlow
   nlinarith only [hlow,hupper]
-theorem su_xia_5_3_affine {d n r a : ℕ} (hY : Nat.card Y=2^(d+n))
-    (f : Y→*Vectors d) (hf : Function.Surjective f) (hΦ : f.ker ≤ frattini Y)
+theorem su_xia_5_3_affine {d n r a : ℕ} (hY : 𝒜 Y=2^(d+n))
+    (f : Y→*Vectors d) (hf : 𝒝 f) (hΦ : f.ker ≤ frattini Y)
     (z : H₂ Y) (hr : 2 < r) (hra : r ≤ a) (had : a ≤ d) :
-    Nat.card {x : LinearMap.range (inflate₂ f) // a ≤ annRank (z+x.val)} * 2^(d.choose 2) ≤
-      Nat.card (LinearMap.range (inflate₂ f))*2^(2+r*(d-a)+3*(d*n+(d*(d-1)/2+d)-r₂ Y)/(r-2)) :=
+    𝒜 {x : LinearMap.range (inflate₂ f) // a ≤ annRank (z+x.val)} * 2^(d.choose 2) ≤ 𝒜 (LinearMap.range (inflate₂ f))*2^(2+r*(d-a)+3*(d*n+(d*(d-1)/2+d)-r₂ Y)/(r-2)) :=
   round_gaussian hra had (gaussian_affine hY f hf hΦ z hr hra had)
-theorem su_xia_5_3_allowable {d n r a : ℕ} (hY : Nat.card Y=2^(d+n))
-    (f : Y→*Vectors d) (hf : Function.Surjective f) (hΦ : f.ker ≤ frattini Y)
+theorem su_xia_5_3_allowable {d n r a : ℕ} (hY : 𝒜 Y=2^(d+n))
+    (f : Y→*Vectors d) (hf : 𝒝 f) (hΦ : f.ker ≤ frattini Y)
     (hr : 2 < r) (hra : r ≤ a) (had : a ≤ d) :
-    Nat.card {x : H₂ Y // x∉LinearMap.range (inflate₂ f) ∧ a ≤ annRank x} * 2^(d.choose 2) ≤
-      Nat.card {x : H₂ Y // x∉LinearMap.range (inflate₂ f)} *
+    𝒜 {x : H₂ Y // x∉LinearMap.range (inflate₂ f) ∧ a ≤ annRank x} * 2^(d.choose 2) ≤ 𝒜 {x : H₂ Y // x∉LinearMap.range (inflate₂ f)} *
         2^(2+r*(d-a)+3*(d*n+(d*(d-1)/2+d)-r₂ Y)/(r-2)) := by
-  letI : Finite (H₂ Y) := Finite.of_surjective _ (Submodule.Quotient.mk_surjective _)
+  letI : Finite (H₂ Y) := 𝒪 _ (Submodule.Quotient.mk_surjective _)
   exact admissible_density_of_affine _ (a ≤ annRank ·) _ _ (fun z=>
     su_xia_5_3_affine hY f hf hΦ z hr hra had)
 end BinaryFactor.Elementary
@@ -5006,11 +5005,11 @@ theorem quotient_root (x : Vertex Q m) (hQ : binaryThird Q=⊥) :
     rw [hQ] at h; exact h
   exact ⟨(QuotientGroup.quotientMulEquivOfEq (le_antisymm hb x.deep)).trans
     (QuotientGroup.quotientKerEquivOfSurjective x.overData x.onto)⟩
-theorem root_width (x : Vertex Q m) (hQ : binaryThird Q=⊥) (hs : Nat.card (squareCore Q)=2^s) :
-    Nat.card (squareCore (x.group ⧸ binaryThird x.group))=2^s := by
+theorem root_width (x : Vertex Q m) (hQ : binaryThird Q=⊥) (hs : 𝒜 (squareCore Q)=2^s) :
+    𝒜 (squareCore (x.group ⧸ binaryThird x.group))=2^s := by
   obtain ⟨e⟩ := quotient_root x hQ
-  have b := Nat.card_congr (e.subgroupMap (squareCore _)).toEquiv
-  change Nat.card (squareCore _) = Nat.card ((squareCore _).map e.toMonoidHom) at b
+  have b := 𝒩 (e.subgroupMap (squareCore _)).toEquiv
+  change 𝒜 (squareCore _) = 𝒜 ((squareCore _).map e.toMonoidHom) at b
   rw [CentralKernelCount.squareCore_map e.toMonoidHom e.surjective] at b
   exact b.trans hs
 def toVectors (p : Q →* Vectors d) (x : Vertex Q m) := p.comp x.overData
@@ -5018,40 +5017,39 @@ theorem toVectors_ker (p : Q →* Vectors d) (hp : p.ker=squareCore Q) (x : Vert
     (toVectors p x).ker=squareCore x.group := by
   have eq := Subgroup.comap_map_eq_self (x.deep.trans (binaryThird_le_squares x.group))
   rwa [CentralKernelCount.squareCore_map x.overData x.onto,←hp] at eq
-theorem actual_image_dimension (p : Q→*Vectors d) (hf : Function.Surjective p) (hp : p.ker=squareCore Q)
-    (hQ : binaryThird Q=⊥) (hs : Nat.card (squareCore Q)=2^s) (x : Vertex Q m) :
+theorem actual_image_dimension (p : Q→*Vectors d) (hf : 𝒝 p) (hp : p.ker=squareCore Q)
+    (hQ : binaryThird Q=⊥) (hs : 𝒜 (squareCore Q)=2^s) (x : Vertex Q m) :
     Module.finrank Bit (LinearMap.range (inflate₂ (toVectors p x)))+s=d*(d+1)/2 :=
   allowable_dimension (toVectors p x) (hf.comp x.onto) (toVectors_ker p hp x) (root_width x hQ hs)
-instance finite_h₂ (G : Type*) [Group G] [Finite G] : Finite (H₂ G) :=
-  Finite.of_surjective _ (Submodule.Quotient.mk_surjective _)
+instance finite_h₂ (G : Type*) [Group G] [Finite G] : Finite (H₂ G) := 𝒪 _ (Submodule.Quotient.mk_surjective _)
 theorem filtered_card (i : ℕ) (x : Vertex Q m) (P : H₂ x.group→Prop) (test : Vertex Q m→Prop)
     [DecidablePred test] (h : ∀z : Allowed x,test (next x z)→P z.val) :
-    ((children i x).filter test).card ≤ Nat.card {z : H₂ x.group // P z} := by
+    ((children i x).filter test).card ≤ 𝒜 {z : H₂ x.group // P z} := by
   classical
   let S := (children i x).filter test
   have witness (y : S) : ∃ a : Allowed x, y.val=next x a :=
-    (mem_children.mp (Finset.mem_filter.mp y.property).1).2
+    (mem_children.mp (𝒯.mp y.property).1).2
   let a (y : S) := (witness y).choose
   have ha (y : S) : y.val=next x (a y) := (witness y).choose_spec
   let emb (y : S) : {z : H₂ x.group // P z} :=
-    ⟨(a y).val,h _ ((ha y) ▸ (Finset.mem_filter.mp y.property).2)⟩
-  have inj : Function.Injective emb := by
+    ⟨(a y).val,h _ ((ha y) ▸ (𝒯.mp y.property).2)⟩
+  have inj : 𝒠 emb := by
     intro y w eq
     have eq' : a y=a w := Subtype.ext (congrArg (fun z : {z : H₂ x.group // P z}=>z.val) eq)
     exact Subtype.ext ((ha y).trans ((congrArg (next x) eq').trans (ha w).symm))
-  simpa only [Nat.card_eq_finsetCard,S] using Nat.card_le_card_of_injective emb inj
+  simpa only [𝓈,S] using 𝒞 emb inj
 theorem child_card (i : ℕ) (x : Vertex Q m) : (children i x).card ≤ 2^(r₂ x.group) := by
   classical
   have h := filtered_card i x (fun _=>True) (fun _=>True) (fun _ _=>trivial)
   simpa [
-    Module.natCard_eq_pow_finrank (K:=Bit) (V:=H₂ x.group),Nat.card_zmod,r₂] using h
+    Module.natCard_eq_pow_finrank (K:=Bit) (V:=H₂ x.group),𝒱,r₂] using h
 theorem classCocycle_repr {G : Type*} [Group G] (z : H₂ G) : cohomClass (classCocycle z)=z :=
   (Submodule.Quotient.mk_surjective (LinearMap.range (boundaryLinear G)) z).choose_spec
 theorem gain_le (i : ℕ) {x y : Vertex Q (d+s)} (hy : y∈children i x)
-    (p : Q→*Vectors d) (hf : Function.Surjective p) (hp : p.ker=squareCore Q) :
+    (p : Q→*Vectors d) (hf : 𝒝 p) (hp : p.ker=squareCore Q) :
     y.gain ≤ d := by
   obtain ⟨_,z,rfl⟩ := mem_children.mp hy
-  have hs : Nat.card x.group=2^(d+(s+x.depth)) := by rw [x.size,Nat.add_assoc]
+  have hs : 𝒜 x.group=2^(d+(s+x.depth)) := by rw [x.size,𝓥]
   have rank := (inflation_tower (vectors_card d) (s+x.depth) hs (toVectors p x) (hf.comp x.onto)
     ((toVectors_ker p hp x).le.trans (squares_le_frattini hs))).2.trans (vectors_char_rank d)
   change Module.finrank Bit (LinearMap.ker (cupWith z.val)) ≤ d
@@ -5160,7 +5158,7 @@ lemma bit_lift_kills_third {X E : Type} [Group X] [Group E]
   · change f ⁅w.val,x⁆=1
     rw [map_commutatorElement,commutatorElement_eq_one_iff_mul_comm]
     exact (Subgroup.mem_center_iff.mp (b.projTwist_central (sq w.property)) (f x)).symm
-lemma detected_bit_yields_lift (hp : Function.Surjective p)
+lemma detected_bit_yields_lift (hp : 𝒝 p)
     (a : RelCharacters (p.comp c.projTwist))
     (ha : (a.val ⟨zbit,show p 1=1 from map_one p⟩).toAdd=1) :
     cohomClass c ∈ LinearMap.range (inflate₂ p) := by
@@ -5201,7 +5199,7 @@ lemma elementary_separates {A : Type} [Group A] [Finite A]
         map_mul' _ _ := rfl }).comp i.toMonoidHom
   exact ⟨χ,(bit_cases _).resolve_left hj⟩
 variable {E Y V : Type} [Group E] [Group Y] [Group V]
-lemma preimage_binary_third (f : E→*Y) (hf : Function.Surjective f)
+lemma preimage_binary_third (f : E→*Y) (hf : 𝒝 f)
     (hc : f.ker ≤ Subgroup.center E) (hb : ∀x:f.ker,x.val*x.val=1)
     (w : E) (hw : f w∈squareCore Y) :
     let q := QuotientGroup.mk' (binaryThird E)
@@ -5230,7 +5228,7 @@ lemma preimage_binary_third (f : E→*Y) (hf : Function.Surjective f)
     _ = q v ^ 2*q k.val^2 := hcomm.mul_pow 2
     _ = 1 := by rw [pow_two,pow_two,hvb,hkb,one_mul]
 theorem scalar_bit_detected [Finite E] (p : Y→*V) (hk : p.ker=squareCore Y)
-    (f : E→*Y) (hf : Function.Surjective f) (hc : f.ker ≤ Subgroup.center E)
+    (f : E→*Y) (hf : 𝒝 f) (hc : f.ker ≤ Subgroup.center E)
     (hb : ∀x:f.ker,x.val*x.val=1) (z : f.ker) (hz : z.val∉binaryThird E) :
     ∃ a : RelCharacters (p.comp f),(a.val ⟨z.val,by change p (f z.val)=1;rw [show f z.val=1 from z.property,map_one]⟩).toAdd=1 := by
   let q := QuotientGroup.mk' (binaryThird E)
@@ -5266,7 +5264,7 @@ open BinaryFactor BinaryFactor.Cocycle
 open Erdos1160Growth.LowerTriangularUpper
 open Erdos1160.DeepJacobi (binaryThird)
 variable {Y V : Type} [Group Y] [Group V] [Finite Y]
-theorem allowable_bit_general (p : Y→*V) (hp : Function.Surjective p) (hk : p.ker=squareCore Y)
+theorem allowable_bit_general (p : Y→*V) (hp : 𝒝 p) (hk : p.ker=squareCore Y)
     (hV : ∀x:V,x*x=1) (c : Cocycle Y) :
     (zbit : c.Twist) ∈ binaryThird c.Twist ↔ cohomClass c ∉ LinearMap.range (inflate₂ p) := by
   constructor
@@ -5281,7 +5279,7 @@ theorem allowable_bit_general (p : Y→*V) (hp : Function.Surjective p) (hk : p.
       (binaryTwist_ker_square c) ⟨zbit,binaryTwist_ker_bit c⟩ hz
     exact h (detected_bit_yields_lift p c hp a ha)
 theorem allowable_bit_iff {d : ℕ} (p : Y→*Elementary.Vectors d)
-    (hp : Function.Surjective p) (hk : p.ker=squareCore Y) (c : Cocycle Y) :
+    (hp : 𝒝 p) (hk : p.ker=squareCore Y) (c : Cocycle Y) :
     (zbit : c.Twist) ∈ binaryThird c.Twist ↔ cohomClass c ∉ LinearMap.range (inflate₂ p) :=
   allowable_bit_general p hp hk (fun x => show x.toAdd+x.toAdd=0 from two_copies_zero _) c
 end Erdos1160.CentralLifts.Survival
@@ -5293,34 +5291,34 @@ namespace Erdos1160.DescendantTree
 def tail {X : Type*} (S : Finset X) (a : X → ℕ) (j : ℕ) := (S.filter (fun x => j ≤ a x)).card
 private theorem fiber_le_tail {X : Type*} (S : Finset X) (a : X → ℕ) {j r : ℕ} (h : r ≤ j) :
     (S.filter (fun x => a x=j)).card ≤ tail S a r := by
-  apply Finset.card_le_card
+  apply 𝓦
   intro x hx
-  obtain ⟨hm,he⟩ := Finset.mem_filter.mp hx
-  exact Finset.mem_filter.mpr ⟨hm,he ▸ h⟩
+  obtain ⟨hm,he⟩ := 𝒯.mp hx
+  exact 𝒯.mpr ⟨hm,he ▸ h⟩
 private theorem weighted_tail {X : Type*} (S : Finset X) (a : X → ℕ) {j r k E pay M : ℕ} (h : r ≤ j)
     (hk : k+pay ≤ E) (ht : tail S a r * 2^E ≤ M*2^pay) :
     (S.filter (fun x => a x=j)).card * 2^k ≤ M := by
-  apply Nat.le_of_mul_le_mul_right (c := 2^pay) _ (by positivity)
-  rw [Nat.mul_assoc,←pow_add]
-  exact (Nat.mul_le_mul (fiber_le_tail S a h) (Nat.pow_le_pow_right (by decide) hk)).trans ht
+  apply 𝒳 (c := 2^pay) _ (by positivity)
+  rw [𝓂,←pow_add]
+  exact (𝒬 (fiber_le_tail S a h) (𝒤 (by decide) hk)).trans ht
 private theorem far_exponent {d s i t u Δ : ℕ} (hd : 10000 ≤ d) (hs : s ≤ d)
     (hi : i+u+1=t) (ht : 2*(s+t) ≤ d+2*Δ+1) (hu : 2*Δ+12 ≤ u) :
     u*(d/100)+d+(d*(s+i)+s) ≤ (d-1)*(d-2)/2 := by
   have hq : 2*(d/100) ≤ d := by omega
   have hsize : 2*(s+i)+2*u+1 ≤ d+2*Δ := by omega
-  have h₁ := Nat.mul_le_mul_left d hsize
-  have h₂ := Nat.mul_le_mul_left d hu
-  have h₃ := Nat.mul_le_mul_left u hq
+  have h₁ := 𝒢 d hsize
+  have h₂ := 𝒢 d hu
+  have h₃ := 𝒢 u hq
   have hd1 : d = (d-2)+2 := by omega
   have hd2 : d-1=(d-2)+1 := by omega
-  apply (Nat.le_div_iff_mul_le (by decide : 0 < 2)).mpr
+  apply (𝓄 (by decide : 0 < 2)).mpr
   rw [hd2]
-  nlinarith only [h₁,h₂,h₃,hs,hd1,congrArg (fun x : ℕ => x*x) hd1,Nat.zero_le d]
+  nlinarith only [h₁,h₂,h₃,hs,hd1,congrArg (fun x : ℕ => x*x) hd1,𝒾 d]
 private theorem near_exponent {d u Δ : ℕ} (hd : 10000 ≤ d) (hΔ : 1000*Δ ≤ d+1000) (hu : u < 2*Δ+12) :
     u*d ≤ 9*d^2/20 := by
-  apply (Nat.le_div_iff_mul_le (by decide : 0 < 20)).mpr
+  apply (𝓄 (by decide : 0 < 20)).mpr
   have h : 20*u ≤ 9*d := by omega
-  have hh := Nat.mul_le_mul_right d h
+  have hh := 𝒡 d h
   nlinarith only [hh]
 theorem clipped_moment_from_tails {X : Type*} (S : Finset X) (a : X → ℕ)
     {M d s t i u Δ K : ℕ} (hM : S.card ≤ M) (hd : 10000 ≤ d) (hs : s ≤ d) (hΔ : 1000*Δ ≤ d+1000)
@@ -5342,34 +5340,34 @@ theorem clipped_moment_from_tails {X : Type*} (S : Finset X) (a : X → ℕ)
       rw [if_pos hnear]
       by_cases hj100 : 100 ≤ j
       · have hprod : z*j+0 ≤ 9*d^2/20 := by
-          rw [Nat.add_zero]; exact (Nat.mul_le_mul hz hj).trans (near_exponent hd hΔ hnear)
+          rw [Nat.add_zero]; exact (𝒬 hz hj).trans (near_exponent hd hΔ hnear)
         have hb := weighted_tail S a (k:=z*j) hj100 hprod (by simpa using hhundred)
-        exact hb.trans (Nat.le_mul_of_pos_right _ (by positivity))
-      · apply Nat.mul_le_mul ((Finset.card_filter_le _ _).trans hM)
-        apply Nat.pow_le_pow_right (by decide)
-        rw [Nat.mul_comm 100]
-        exact Nat.mul_le_mul hz (by omega)
+        exact hb.trans (𝓙 _ (by positivity))
+      · apply 𝒬 ((𝔖 _ _).trans hM)
+        apply 𝒤 (by decide)
+        rw [𝒭 100]
+        exact 𝒬 hz (by omega)
     · change _ ≤ M*2^(if _ then _ else _)
-      rw [if_neg hnear,pow_zero,Nat.mul_one]
+      rw [if_neg hnear,pow_zero,𝔺]
       by_cases hj0 : j=0
-      · simpa [hj0] using ((Finset.card_filter_le S (fun x => a x = 0)).trans hM)
+      · simpa [hj0] using ((𝔖 S (fun x => a x = 0)).trans hM)
       by_cases hm : d/100 ≤ j
-      · exact (Nat.mul_le_mul (fiber_le_tail S a (le_refl j))
-          (Nat.pow_le_pow_right (by decide) (Nat.mul_le_mul_right _ hza))).trans (hmid j hm hj)
+      · exact (𝒬 (fiber_le_tail S a (le_refl j))
+          (𝒤 (by decide) (𝒡 _ hza))).trans (hmid j hm hj)
       · apply weighted_tail S a (r:=1) (by omega) _ hone
-        have h₁ := Nat.mul_le_mul hz (show j ≤ d/100 by omega)
-        have h₂ := far_exponent hd hs hi ht (Nat.le_of_not_gt hnear)
+        have h₁ := 𝒬 hz (show j ≤ d/100 by omega)
+        have h₂ := far_exponent hd hs hi ht (𝔈 hnear)
         omega
-  have hmaps : ∀ x ∈ S, a x ∈ Finset.range (d+1) := fun x hx => Finset.mem_range.mpr (Nat.lt_succ_of_le (had x hx))
+  have hmaps : ∀ x ∈ S, a x ∈ 𝓓 (d+1) := fun x hx => 𝓠.mpr (𝔱 (had x hx))
   change (∑ x ∈ S, 2^(z*a x)) ≤ M*((d+3)*2^cost)
-  rw [←Finset.sum_fiberwise_of_maps_to' hmaps (fun j => 2^(z*j))]
+  rw [←𝕫 hmaps (fun j => 2^(z*j))]
   calc
-    _ ≤ ∑ _j ∈ Finset.range (d+1), M*2^cost := by
-      apply Finset.sum_le_sum
+    _ ≤ ∑ _j ∈ 𝓓 (d+1), M*2^cost := by
+      apply 𝒵
       intro j hj
-      simpa using price j (Nat.le_of_lt_succ (Finset.mem_range.mp hj))
+      simpa using price j (Nat.le_of_lt_succ (𝓠.mp hj))
     _ = (d+1)*(M*2^cost) := by simp
-    _ ≤ (d+3)*(M*2^cost) := Nat.mul_le_mul_right _ (by omega)
+    _ ≤ (d+3)*(M*2^cost) := 𝒡 _ (by omega)
     _ = _ := by ring
 end Erdos1160.DescendantTree
 end
@@ -5382,38 +5380,38 @@ private theorem quotient_loss {d K : ℕ} (hd : 10000 ≤ d) (hK : 5*K ≤ 3*d^2
   let r := d/100-2
   let v := 3*K/r
   have h₂ : d ≤ 200*r := by dsimp [r]; omega
-  have h₃ : v*r ≤ 3*K := Nat.div_mul_le_self _ _
-  have h₄ := Nat.mul_le_mul_right v h₂
-  have h₅ := Nat.mul_le_mul_left 200 h₃
-  have hx : d*v ≤ d*(400*d) := by nlinarith only [hK,h₄,h₅,Nat.zero_le (d^2)]
-  exact Nat.le_of_mul_le_mul_left hx (by omega)
+  have h₃ : v*r ≤ 3*K := 𝔂 _ _
+  have h₄ := 𝒡 v h₂
+  have h₅ := 𝒢 200 h₃
+  have hx : d*v ≤ d*(400*d) := by nlinarith only [hK,h₄,h₅,𝒾 (d^2)]
+  exact 𝔒 hx (by omega)
 private theorem gaussian_mid_exponent {d K j : ℕ} (hd : 10000 ≤ d) (hK : 5*K ≤ 3*d^2) (hdj : j ≤ d) :
     (d/2-1000)*j + (3+(d/100)*(d-j)+3*K/(d/100-2)) ≤ d*(d-1)/2 := by
   have hz : d/100 ≤ d/2-1000 := by omega
-  have hq := Nat.mul_le_mul_right (d-j) hz
-  have he : (d/2-1000)*j+(d/2-1000)*(d-j) = (d/2-1000)*d := by rw [←Nat.mul_add, Nat.add_sub_of_le hdj]
+  have hq := 𝒡 (d-j) hz
+  have he : (d/2-1000)*j+(d/2-1000)*(d-j) = (d/2-1000)*d := by rw [←𝓴, Nat.add_sub_of_le hdj]
   have hcost := quotient_loss hd hK
   have half : (d/2-1000)*2+2000 ≤ d := by omega
-  have hm := Nat.mul_le_mul_left d half
+  have hm := 𝒢 d half
   have hsub : d-1+1=d := by omega
   have hsub' := congrArg (d*·) hsub
-  apply (Nat.le_div_iff_mul_le (by decide : 0 < 2)).mpr
+  apply (𝓄 (by decide : 0 < 2)).mpr
   nlinarith only [hq,he,hcost,hm,hsub',hd]
 private theorem gaussian_hundred_exponent {d K : ℕ} (hd : 10000 ≤ d) (hK : 5*K ≤ 3*d^2) :
     9*d^2/20 + (3+100*(d-100)+3*K/(100-2)) ≤ d*(d-1)/2 := by
   change 9*d^2/20+(3+100*(d-100)+3*K/98) ≤ d*(d-1)/2
-  have hq := Nat.div_mul_le_self (3*K) 98
-  have hth := Nat.div_mul_le_self (9*d^2) 20
+  have hq := 𝔂 (3*K) 98
+  have hth := 𝔂 (9*d^2) 20
   have hsub := congrArg (d*·) (show d-1+1=d by omega)
-  have hpos := Nat.mul_le_mul_left d hd
-  have hle : d-100 ≤ d := Nat.sub_le _ _
-  apply (Nat.le_div_iff_mul_le (by decide : 0 < 2)).mpr
+  have hpos := 𝒢 d hd
+  have hle : d-100 ≤ d := 𝔄 _ _
+  apply (𝓄 (by decide : 0 < 2)).mpr
   nlinarith only [hq,hth,hsub,hpos,hle,hK,hd]
 private theorem cancel_tail {n c X B k : ℕ} (he : n*2^X ≤ c*2^B) (hk : k+B ≤ X) :
     n*2^k ≤ c := by
-  apply Nat.le_of_mul_le_mul_right (c := 2^B) _ (by positivity)
-  rw [Nat.mul_assoc,←pow_add]
-  exact (Nat.mul_le_mul_left n (Nat.pow_le_pow_right (by decide) hk)).trans he
+  apply 𝒳 (c := 2^B) _ (by positivity)
+  rw [𝓂,←pow_add]
+  exact (𝒢 n (𝒤 (by decide) hk)).trans he
 theorem gaussian_clipped_tails {X : Type*} (S : Finset X) (a : X → ℕ) {M d K : ℕ}
     (hd : 10000 ≤ d) (hK : 5*K ≤ 3*d^2)
     (hg : ∀ r j : ℕ, 3 ≤ r → r ≤ j → j ≤ d →
@@ -5434,9 +5432,9 @@ private theorem kernel_capacity {d s t i u Δ K : ℕ} (hd : 10000 ≤ d) (hs : 
     (hΔ : 1000*Δ ≤ d+1000) (ht : 2*(s+t) ≤ d+2*Δ+1) (hi : i+u+1=t) (hK : K ≤ d*(s+i)+s) :
     5*K ≤ 3*d^2 := by
   have h₁ : 2*(s+i) ≤ d+2*Δ+1 := by omega
-  have h₂ := Nat.mul_le_mul_left d h₁
-  have h₃ := Nat.mul_le_mul_left d hΔ
-  nlinarith only [h₂,h₃,hK,hs,Nat.mul_le_mul_left d hd]
+  have h₂ := 𝒢 d h₁
+  have h₃ := 𝒢 d hΔ
+  nlinarith only [h₂,h₃,hK,hs,𝒢 d hd]
 theorem fixed_root_leaf_bound {X : Type*} (ch : ℕ → X → Finset X) (h : ℕ → X → ℕ)
     (a : ℕ → X → X → ℕ) (K : ℕ → X → ℕ) {d s t b Δ : ℕ}
     (hd : 10000 ≤ d) (hs : s ≤ d) (hΔ : 1000*Δ ≤ d+1000) (ht : 2*(s+t) ≤ d+2*Δ+1)
@@ -5463,11 +5461,11 @@ theorem fixed_root_leaf_bound {X : Type*} (ch : ℕ → X → Finset X) (h : ℕ
     exact clipped_moment_from_tails _ _ (hcard i hit x) hd hs hΔ hi' ht hK' (hgain i hit x) (hone i hit x) hmid hhundred
   apply (clipped_bound ch h a (fun i x => 2^(b+h i x)) t b (d/2-1000) ((2*s+1)*s) (2*s) d (2*Δ+12)
     hcap (fun _ _ _ => le_refl _) hstep hm root).trans
-  apply Nat.mul_le_mul_left
-  apply Nat.pow_le_pow_right (by decide)
+  apply 𝒢
+  apply 𝒤 (by decide)
   let w := t-(d/2-1000)
-  have hcost : w*((2*s+1)*s+2*s*w)≤(2*s+1)*w*(s+w) := by nlinarith only [Nat.zero_le (w^2)]
-  exact Nat.add_le_add_right (Nat.add_le_add_left hcost _) _
+  have hcost : w*((2*s+1)*s+2*s*w)≤(2*s+1)*w*(s+w) := by nlinarith only [𝒾 (w^2)]
+  exact 𝔩 (𝓫 hcost _) _
 end Erdos1160.DescendantTree
 end
 
@@ -5479,12 +5477,12 @@ open Erdos1160.DeepJacobi (binaryThird)
 open Erdos1160.CentralLifts Erdos1160.CentralLifts.Survival Erdos1160Growth.LowerTriangularUpper
 structure Root (d s : ℕ) where
   group : FiniteGrp.{0}
-  size : Nat.card group=2^(d+s)
+  size : 𝒜 group=2^(d+s)
   elementary : group →* Vectors d
-  onto : Function.Surjective elementary
+  onto : 𝒝 elementary
   ker_eq : elementary.ker=squareCore group
   deep_trivial : binaryThird group=⊥
-  width : Nat.card (squareCore group)=2^s
+  width : 𝒜 (squareCore group)=2^s
 variable {d s : ℕ} (R : Root d s)
 abbrev Layer := Vertex R.group (d+s)
 abbrev b₀ (d s : ℕ) := d*(d+1)/2-s
@@ -5525,18 +5523,17 @@ theorem loss_bound (i : ℕ) (x : Layer R) : loss R i x ≤ d*(s+i)+s := by
 private theorem normalize {i : ℕ} (x : Layer R) (P : H₂ x.group→Prop)
     (test : Layer R→Prop) [DecidablePred test]
     (good : ∀a : Allowed x,test (next x a)→P a.val) {n k : ℕ}
-    (cc : Nat.card {z:H₂ x.group // z∉LinearMap.range (inflate₂ (toVectors R.elementary x)) ∧ P z}*n ≤
-      Nat.card {z:H₂ x.group // z∉LinearMap.range (inflate₂ (toVectors R.elementary x))}*k) :
+    (cc : 𝒜 {z:H₂ x.group // z∉LinearMap.range (inflate₂ (toVectors R.elementary x)) ∧ P z}*n ≤ 𝒜 {z:H₂ x.group // z∉LinearMap.range (inflate₂ (toVectors R.elementary x))}*k) :
     ((children i x).filter test).card*n ≤ 2^(r₂ x.group)*k := by
   have h := filtered_card i x (fun z=>z∉LinearMap.range (inflate₂ (toVectors R.elementary x)) ∧ P z) test (fun a h=>And.intro (allowed_outside R x a) (good a h))
-  apply ((Nat.mul_le_mul_right n h).trans cc).trans
-  apply Nat.mul_le_mul_right k
-  have hc := Nat.card_le_card_of_injective
+  apply ((𝒡 n h).trans cc).trans
+  apply 𝒡 k
+  have hc := 𝒞
     (Subtype.val : {z:H₂ x.group // z∉LinearMap.range (inflate₂ (toVectors R.elementary x))}→H₂ x.group)
     Subtype.val_injective
-  rwa [Module.natCard_eq_pow_finrank (K:=Bit) (V:=H₂ x.group),Nat.card_zmod] at hc
-private theorem order_at (x : Layer R) : Nat.card x.group=2^(d+(s+x.depth)) := by
-  rw [x.size,Nat.add_assoc]
+  rwa [Module.natCard_eq_pow_finrank (K:=Bit) (V:=H₂ x.group),𝒱] at hc
+private theorem order_at (x : Layer R) : 𝒜 x.group=2^(d+(s+x.depth)) := by
+  rw [x.size,𝓥]
 private theorem frattini_at (x : Layer R) : (toVectors R.elementary x).ker ≤ frattini x.group :=
   (toVectors_ker _ R.ker_eq x).le.trans (squares_le_frattini (order_at R x))
 theorem local_gaussian {i r j : ℕ} (x : Layer R) (hr : 3 ≤ r) (hrj : r ≤ j) (hjd : j ≤ d) :
@@ -5550,7 +5547,7 @@ theorem local_gaussian {i r j : ℕ} (x : Layer R) (hr : 3 ≤ r) (hrj : r ≤ j
     rw [Nat.choose_two_right] at est
     have h := normalize R (i:=x.depth) x (fun z=>j ≤ annRank z) (fun v=>j ≤ v.gain) (fun _ h=>h) est
     rw [forest_ambient,loss,if_pos rfl]
-    exact h.trans (Nat.mul_le_mul_left _ (Nat.pow_le_pow_right (by decide) (by omega)))
+    exact h.trans (𝒢 _ (𝒤 (by decide) (by omega)))
   · simp [tail,children,hi]
 theorem local_one {i : ℕ} (x : Layer R) (hd : 1 ≤ d) :
     tail (children i x) Vertex.gain 1 * 2^((d-1)*(d-2)/2) ≤
@@ -5561,18 +5558,17 @@ theorem local_one {i : ℕ} (x : Layer R) (hd : 1 ≤ d) :
     let L := LinearMap.range (inflate₂ (toVectors R.elementary x))
     let D := d*(d-1)/2
     let K := d*(s+x.depth)+(D+d)-r₂ x.group
-    have cc : Nat.card {z : H₂ x.group // z∉L ∧ 0 < annRank z}*2^(D+d) ≤
-        Nat.card {z : H₂ x.group // z∉L}*2^(d+K) := by
+    have cc : 𝒜 {z : H₂ x.group // z∉L ∧ 0 < annRank z}*2^(D+d) ≤ 𝒜 {z : H₂ x.group // z∉L}*2^(d+K) := by
       apply admissible_density_of_affine
       intro z
       have h := cup_union_density (order_at R x) (toVectors R.elementary x) (R.onto.comp x.onto) (frattini_at R x) hd z
       apply h.trans
       rw [pow_add]
-      exact (Nat.mul_le_mul_right _ (Nat.sub_le ..)).trans_eq (by ring)
+      exact (𝒡 _ (𝔄 ..)).trans_eq (by ring)
     have h := normalize R (i:=x.depth) x (fun z=>0 < annRank z) (fun v=>1 ≤ v.gain) (fun _ h=>h) cc
-    have he : (d-1)*(d-2)/2 ≤ D+d := (Nat.div_le_div_right (Nat.mul_le_mul (Nat.sub_le ..) (by omega))).trans (Nat.le_add_right ..)
+    have he : (d-1)*(d-2)/2 ≤ D+d := (Nat.div_le_div_right (𝒬 (𝔄 ..) (by omega))).trans (𝔉 ..)
     rw [forest_ambient,loss,if_pos rfl]
-    exact (Nat.mul_le_mul_left _ (Nat.pow_le_pow_right (by decide : 0 < 2) he)).trans h
+    exact (𝒢 _ (𝒤 (by decide : 0 < 2) he)).trans h
   · simp [tail,children,hi]
 end Erdos1160.DescendantTree.Actual
 end
@@ -5605,15 +5601,15 @@ lemma normal_contains_squares {G : Type*} [Group G] (H : Subgroup G) (h : square
   have e : g*x*g⁻¹=⁅g,x⁆*x := by rw [commutatorElement_def];group
   exact e ▸ H.mul_mem w hx
 theorem square_eq_bot {G : Type} [Group G] [Finite G] {m : ℕ}
-    (hc : Nat.card G=2^m) (h : squareCore G ≤ binaryThird G) : squareCore G=⊥ := by
+    (hc : 𝒜 G=2^m) (h : squareCore G ≤ binaryThird G) : squareCore G=⊥ := by
   induction m generalizing G with
   | zero =>
-    have hx : Nat.card G=1 := hc
-    have hsub : Subsingleton G := (Nat.card_eq_one_iff_unique.mp hx).1
+    have hx : 𝒜 G=1 := hc
+    have hsub : Subsingleton G := (𝔑.mp hx).1
     exact eq_bot_iff.mpr (fun x _=>Subgroup.mem_bot.mpr (hsub.elim x 1))
   | succ m ih =>
-    obtain ⟨u,_,hz,ho⟩ := central_prime_in_normal Nat.prime_two (IsPGroup.of_card hc) ⊤
-      (by rw [Subgroup.card_top,hc];exact dvd_pow_self _ (Nat.succ_ne_zero _))
+    obtain ⟨u,_,hz,ho⟩ := central_prime_in_normal 𝓀 (IsPGroup.of_card hc) ⊤
+      (by rw [Subgroup.card_top,hc];exact dvd_pow_self _ (𝓷 _))
     let N := Subgroup.zpowers u
     let _ : N.Normal := normal_zpowers_of_central u hz
     let q := QuotientGroup.mk' N
@@ -5624,7 +5620,7 @@ theorem square_eq_bot {G : Type} [Group G] [Finite G] {m : ℕ}
     have hi := ih (card_quotient_prime (by decide : 0 < 2) ho hc) hle
     have hk : squareCore G ≤ N := (QuotientGroup.ker_mk' N) ▸
       (Subgroup.map_eq_bot_iff _).mp ((squareCore_map q sq).trans hi)
-    have hcard : Nat.card N=2 := (Nat.card_zpowers u).trans ho
+    have hcard : 𝒜 N=2 := (𝓎 u).trans ho
     have hcent : N ≤ Subgroup.center G := Subgroup.zpowers_le.mpr hz
     have bit (x : N) : x*x=1 := by
       simpa only [hcard,pow_two] using (pow_card_eq_one' (x:=x))
@@ -5633,7 +5629,7 @@ theorem square_eq_bot {G : Type} [Group G] [Finite G] {m : ℕ}
         have hx := hk ((frattini_eq_squareCore hc).le x.property)
         exact Subtype.ext (congrArg (fun z : N=>z.val) (bit ⟨x.val,hx⟩)))
     exact eq_bot_iff.mpr (h.trans z.le)
-theorem same_squares {G : Type} [Group G] [Finite G] {m : ℕ} (hc : Nat.card G=2^m)
+theorem same_squares {G : Type} [Group G] [Finite G] {m : ℕ} (hc : 𝒜 G=2^m)
     (H : Subgroup G) (hH : squareCore G ≤ H)
     (hspan : squareCore G≤(squareCore H).map H.subtype ⊔ binaryThird G) :
     (squareCore H).map H.subtype=squareCore G := by
@@ -5677,7 +5673,7 @@ theorem same_third {G : Type*} [Group G] (H : Subgroup G) (hH : squareCore G ≤
   have fix (g : G) (x : H) (hx : x∈squareCore H) :
       q (g*x.val*g⁻¹)=h x := by
     let h' := q.comp ((MulAut.conj g).toMonoidHom.comp H.subtype)
-    apply MonoidHom.eqOn_closure (f:=h') (g:=h) (s:=Set.range (fun y : H=>y*y)) _ hx
+    apply MonoidHom.eqOn_closure (f:=h') (g:=h) (s:=𝒥 (fun y : H=>y*y)) _ hx
     rintro _ ⟨y,rfl⟩
     let n := ⁅g,y.val⁆
     have hn : n∈(squareCore H).map H.subtype := hΦ.ge (derived_le_squares G (secondBracket g y.val).property)
@@ -5706,7 +5702,7 @@ theorem same_third {G : Type*} [Group G] (H : Subgroup G) (hH : squareCore G ≤
     change q ⁅x.val,g⁆=1
     rw [←e,map_commutatorElement]
     exact commutatorElement_eq_one_iff_mul_comm.mpr comm.symm
-theorem subgroup_criterion {G : Type} [Group G] [Finite G] {m : ℕ} (hc : Nat.card G=2^m)
+theorem subgroup_criterion {G : Type} [Group G] [Finite G] {m : ℕ} (hc : 𝒜 G=2^m)
     (H : Subgroup G) (hH : squareCore G ≤ H)
     (hspan : squareCore G≤(squareCore H).map H.subtype ⊔ binaryThird G) :
     (squareCore H).map H.subtype=squareCore G ∧
@@ -5723,13 +5719,13 @@ open Erdos1160.DeepJacobi Erdos1160.CentralLifts.Survival Erdos1160Growth.LowerT
 def preimageHom {E G : Type*} [Group E] [Group G] (f : E→*G) (H : Subgroup G) :
     H.comap f →* H := (f.comp (H.comap f).subtype).codRestrict H (fun x=>x.property)
 theorem preimageHom_surjective {E G : Type*} [Group E] [Group G]
-    (f : E→*G) (hf : Function.Surjective f) (H : Subgroup G) :
-    Function.Surjective (preimageHom f H) := by
+    (f : E→*G) (hf : 𝒝 f) (H : Subgroup G) :
+    𝒝 (preimageHom f H) := by
   intro x
   obtain ⟨y,hy⟩ := hf x.val
   exact ⟨⟨y,show f y∈H from hy ▸ x.property⟩,Subtype.ext hy⟩
 theorem lifted_criterion {E G : Type} [Group E] [Finite E] [Group G] {m : ℕ}
-    (hc : Nat.card E=2^m) (f : E→*G) (hf : Function.Surjective f)
+    (hc : 𝒜 E=2^m) (f : E→*G) (hf : 𝒝 f)
     (hk : f.ker ≤ binaryThird E) (H : Subgroup G) (hH : squareCore G ≤ H)
     (hΦ : (squareCore H).map H.subtype=squareCore G) :
     (binaryThird (H.comap f)).map (H.comap f).subtype=binaryThird E := by
@@ -5765,12 +5761,12 @@ theorem ker_bit_le {G : Type*} [Group G] (c : Cocycle G) (S : Subgroup c.Twist)
   · exact S.one_mem
   · exact h
 theorem restriction_third_iff {G : Type} [Group G] [Finite G] {m : ℕ}
-    (hc : Nat.card G=2^m) (H : Subgroup G) (hH : squareCore G ≤ H)
+    (hc : 𝒜 G=2^m) (H : Subgroup G) (hH : squareCore G ≤ H)
     (hΦ : (squareCore H).map H.subtype=squareCore G) (c : Cocycle G) :
     zbit∈binaryThird (restrictCycle c H).Twist ↔ zbit∈binaryThird c.Twist := by
   let e := restrictTwistEquiv c H
   let M := H.comap c.projTwist
-  have hcE : Nat.card c.Twist=2^(m+1) := by rw [c.card_twist,hc,pow_succ,Nat.mul_comm]
+  have hcE : 𝒜 c.Twist=2^(m+1) := by rw [c.card_twist,hc,pow_succ,𝒭]
   constructor
   · intro hx
     have h₁ : e (zbit:(restrictCycle c H).Twist)∈binaryThird M :=
@@ -5791,14 +5787,14 @@ section
 namespace Erdos1160.DeepJacobi
 open scoped commutatorElement
 theorem short_generator_subset {I G : Type} [Fintype I] [Group G] [Finite G] (f : I→G)
-    (gen : Subgroup.closure (Set.range f)=⊤) :
-    ∃S : Finset I, Subgroup.closure (f '' (S : Set I))=⊤ ∧ 2^S.card ≤ Nat.card G := by
+    (gen : Subgroup.closure (𝒥 f)=⊤) :
+    ∃S : Finset I, Subgroup.closure (f '' (S : Set I))=⊤ ∧ 2^S.card ≤ 𝒜 G := by
   classical
   let H (S : Finset I) := Subgroup.closure (f '' (S : Set I))
-  let C := Finset.univ.filter (fun S : Finset I=>2^S.card ≤ Nat.card (H S))
-  have ne : C.Nonempty := ⟨∅,Finset.mem_filter.mpr ⟨Finset.mem_univ _,by simp [H]⟩⟩
-  obtain ⟨S,hs,maxH⟩ := C.exists_max_image (fun S=>Nat.card (H S)) ne
-  have bound := (Finset.mem_filter.mp hs).2
+  let C := 𝒨.filter (fun S : Finset I=>2^S.card ≤ 𝒜 (H S))
+  have ne : C.Nonempty := ⟨∅,𝒯.mpr ⟨𝓅 _,by simp [H]⟩⟩
+  obtain ⟨S,hs,maxH⟩ := C.exists_max_image (fun S=>𝒜 (H S)) ne
+  have bound := (𝒯.mp hs).2
   have top : H S=⊤ := by
     by_contra h
     have missing : ∃i,f i∉H S := by
@@ -5807,20 +5803,20 @@ theorem short_generator_subset {I G : Type} [Fintype I] [Group G] [Finite G] (f 
     obtain ⟨i,hi⟩ := missing
     let T := insert i S
     have ni : i∉S := fun mem=>hi (Subgroup.subset_closure ⟨i,mem,rfl⟩)
-    have sub : H S ≤ H T := Subgroup.closure_mono (Set.image_mono (by intro x hx;exact Finset.mem_insert_of_mem hx))
-    have nle : ¬H T ≤ H S := fun h'=>hi (h' (Subgroup.subset_closure ⟨i,Finset.mem_insert_self ..,rfl⟩))
+    have sub : H S ≤ H T := Subgroup.closure_mono (Set.image_mono (by intro x hx;exact 𝕷 hx))
+    have nle : ¬H T ≤ H S := fun h'=>hi (h' (Subgroup.subset_closure ⟨i,𝕶 ..,rfl⟩))
     let j := (H S).relIndex (H T)
-    have jpos : 0 < j := Nat.card_pos
+    have jpos : 0 < j := 𝓐
     have jn : j≠1 := fun h'=> nle (Subgroup.relIndex_eq_one.mp h')
-    have eq : j*Nat.card (H S)=Nat.card (H T) := by
-      rw [←Nat.card_congr (Subgroup.subgroupOfEquivOfLe sub).toEquiv]
+    have eq : j*𝒜 (H S)=𝒜 (H T) := by
+      rw [←𝒩 (Subgroup.subgroupOfEquivOfLe sub).toEquiv]
       exact ((H S).subgroupOf (H T)).index_mul_card
-    have big : 2*Nat.card (H S) ≤ Nat.card (H T) := eq ▸ Nat.mul_le_mul_right _ (show 2 ≤ j by omega)
-    have tc : T∈C := Finset.mem_filter.mpr ⟨Finset.mem_univ _,by
-      rw [show T.card=S.card+1 from Finset.card_insert_of_notMem ni,pow_succ',Nat.mul_comm 2]
-      exact (Nat.mul_le_mul_right 2 bound).trans ((Nat.mul_comm ..).le.trans big)⟩
+    have big : 2*𝒜 (H S) ≤ 𝒜 (H T) := eq ▸ 𝒡 _ (show 2 ≤ j by omega)
+    have tc : T∈C := 𝒯.mpr ⟨𝓅 _,by
+      rw [show T.card=S.card+1 from 𝓏 ni,pow_succ',𝒭 2]
+      exact (𝒡 2 bound).trans ((𝒭 ..).le.trans big)⟩
     have hg := maxH T tc
-    have positive := Nat.card_pos (α:=H S)
+    have positive := 𝓐 (α:=H S)
     omega
   refine ⟨S,top,bound.trans (H S).card_le_card_group⟩
 end Erdos1160.DeepJacobi
@@ -5831,7 +5827,7 @@ section
 namespace Erdos1160.ChiefFactors
 theorem commuting_generated_bound {d p : ℕ} (hp : 0 < p) {G : Type*} [Group G] (z : Fin d → G)
     (hz : ∀ i, z i^p=1) (hc : Pairwise fun i j => Commute (z i) (z j)) :
-    Finite (Subgroup.closure (Set.range z)) ∧ Nat.card (Subgroup.closure (Set.range z)) ≤ p^d := by
+    Finite (Subgroup.closure (𝒥 z)) ∧ 𝒜 (Subgroup.closure (𝒥 z)) ≤ p^d := by
   let S (i : Fin d) := Subgroup.zpowers (z i)
   have hco : Pairwise (fun i j : Fin d => ∀ (x:S i) (y:S j), Commute ((S i).subtype x) ((S j).subtype y)) := by
     change Pairwise (fun i j : Fin d => ∀ (x:S i) (y:S j), Commute (x:G) (y:G))
@@ -5841,28 +5837,28 @@ theorem commuting_generated_bound {d p : ℕ} (hp : 0 < p) {G : Type*} [Group G]
     rw [←hu,←hv]
     exact ((hc h).zpow_left _).zpow_right _
   let f := MonoidHom.noncommPiCoprod (fun i => (S i).subtype) hco
-  let _ (i : Fin d) : Finite (S i) := Nat.finite_of_card_ne_zero (by
-    rw [Nat.card_zpowers]
+  let _ (i : Fin d) : Finite (S i) := 𝓃 (by
+    rw [𝓎]
     exact (isOfFinOrder_iff_pow_eq_one.mpr ⟨p,hp,hz i⟩).orderOf_pos.ne')
-  have hsize (i : Fin d) : Nat.card (S i) ≤ p := by
-    rw [Nat.card_zpowers]
-    exact Nat.le_of_dvd hp (orderOf_dvd_of_pow_eq_one (hz i))
-  have sub : Subgroup.closure (Set.range z) ≤ f.range := by
+  have hsize (i : Fin d) : 𝒜 (S i) ≤ p := by
+    rw [𝓎]
+    exact 𝓶 hp (orderOf_dvd_of_pow_eq_one (hz i))
+  have sub : Subgroup.closure (𝒥 z) ≤ f.range := by
     apply (Subgroup.closure_le _).mpr
     rintro _ ⟨i,rfl⟩
     change z i ∈ (MonoidHom.noncommPiCoprod (fun i => (S i).subtype) hco).range
     rw [MonoidHom.noncommPiCoprod_range (fun i => (S i).subtype) (hcomm := hco)]
     apply (le_iSup (fun i : Fin d => (S i).subtype.range) i)
     exact ⟨⟨z i,Subgroup.mem_zpowers _⟩,rfl⟩
-  let _ : Finite f.range := Finite.of_surjective f.rangeRestrict f.rangeRestrict_surjective
-  have hfin : Finite (Subgroup.closure (Set.range z)) := Finite.of_injective
+  let _ : Finite f.range := 𝒪 f.rangeRestrict f.rangeRestrict_surjective
+  have hfin : Finite (Subgroup.closure (𝒥 z)) := 𝒰
     (Subgroup.inclusion sub) (Subgroup.inclusion_injective sub)
   refine ⟨hfin, ?_⟩
   calc
-    _ ≤ Nat.card f.range := Nat.card_le_card_of_injective _ (Subgroup.inclusion_injective sub)
-    _ ≤ Nat.card ((i:Fin d) → S i) := Nat.card_le_card_of_surjective _ f.rangeRestrict_surjective
-    _ = ∏ i : Fin d, Nat.card (S i) := Nat.card_pi
-    _ ≤ ∏ _ : Fin d, p := Finset.prod_le_prod' (fun i _ => hsize i)
+    _ ≤ 𝒜 f.range := 𝒞 _ (Subgroup.inclusion_injective sub)
+    _ ≤ 𝒜 ((i:Fin d) → S i) := 𝒹 _ f.rangeRestrict_surjective
+    _ = ∏ i : Fin d, 𝒜 (S i) := Nat.card_pi
+    _ ≤ ∏ _ : Fin d, p := 𝓣 (fun i _ => hsize i)
     _ = _ := by simp
 end Erdos1160.ChiefFactors
 end
@@ -5880,17 +5876,17 @@ private theorem quotient_commute {Y : Type} [Group Y] (x y : Y ⧸ squareCore Y)
   exact calc x*y = (x*y)⁻¹ := (hi _).symm
              _ = y*x := by rw [mul_inv_rev,hi,hi]
 theorem small_square_subgroup (Y : Type) [Group Y] [Finite Y] {s : ℕ}
-    (hs : Nat.card (squareCore (Y ⧸ binaryThird Y))=2^s) :
+    (hs : 𝒜 (squareCore (Y ⧸ binaryThird Y))=2^s) :
     ∃ H : Subgroup Y, squareCore Y ≤ H ∧
       squareCore Y ≤ (squareCore H).map H.subtype ⊔ binaryThird Y ∧
       (squareCore Y).relIndex H ≤ 2^s := by
   classical
-  let _ := Fintype.ofFinite Y
+  let _ := 𝒦 Y
   let Q := Y ⧸ binaryThird Y
   let π := QuotientGroup.mk' (binaryThird Y)
   let sq (y:Y) : squareCore Q := ⟨π y*π y,Subgroup.subset_closure ⟨π y,rfl⟩⟩
-  have gen : Subgroup.closure (Set.range sq)=⊤ := by
-    let D := Subgroup.closure (Set.range sq)
+  have gen : Subgroup.closure (𝒥 sq)=⊤ := by
+    let D := Subgroup.closure (𝒥 sq)
     have all : squareCore Q ≤ D.map (squareCore Q).subtype := by
       apply (Subgroup.closure_le _).mpr
       rintro _ ⟨w,rfl⟩
@@ -5902,9 +5898,9 @@ theorem small_square_subgroup (Y : Type) [Group Y] [Finite Y] {s : ℕ}
     exact (Subtype.ext h : v=z) ▸ hv
   obtain ⟨T,hgen,hnum⟩ := short_generator_subset sq gen
   let p := QuotientGroup.mk' (squareCore Y)
-  let e := (Fintype.equivFin T).symm
-  let z (i : Fin (Fintype.card T)) := p (e i).val
-  let R := Subgroup.closure (Set.range z)
+  let e := (𝕈 T).symm
+  let z (i : Fin (𝒧 T)) := p (e i).val
+  let R := Subgroup.closure (𝒥 z)
   let H := R.comap p
   have chosen (y:Y) (hy:y∈T) : y∈H := by
     apply Subgroup.subset_closure
@@ -5930,7 +5926,7 @@ theorem small_square_subgroup (Y : Type) [Group Y] [Finite Y] {s : ℕ}
     have hc := (ChiefFactors.commuting_generated_bound (by decide : 0 < 2) z order
       (fun i j _=>quotient_commute ..)).2
     rw [←h0,Subgroup.relIndex_ker,Subgroup.map_comap_eq_self_of_surjective (QuotientGroup.mk'_surjective _) _]
-    exact hc.trans ((Fintype.card_coe T) ▸ hs ▸ hnum)
+    exact hc.trans ((𝓲 T) ▸ hs ▸ hnum)
 end Erdos1160.CohomCapacity
 end
 
@@ -5958,13 +5954,13 @@ lemma quotient_codim_le {X Y : Type*} [AddCommGroup X] [AddCommGroup Y]
   exact LinearMap.finrank_le_finrank_of_injective (f:=g) (LinearMap.ker_eq_bot.mp hker)
 def Detect {G : Type} [Group G] {d : ℕ} (f : G→*Vectors d) :=
   ∀c : Cocycle G,zbit∈binaryThird c.Twist ↔ cohomClass c∉LinearMap.range (inflate₂ f)
-lemma restriction_codim {G : Type} [Group G] [Finite G] {m d k : ℕ} (hc : Nat.card G=2^m)
+lemma restriction_codim {G : Type} [Group G] [Finite G] {m d k : ℕ} (hc : 𝒜 G=2^m)
     (H : Subgroup G) (hH : squareCore G ≤ H) (hΦ : (squareCore H).map H.subtype=squareCore G)
     (f : G→*Vectors d) (p : H→*Vectors k) (detG : Detect f) (detH : Detect p) :
     Module.finrank Bit (H₂ G ⧸ LinearMap.range (inflate₂ f)) ≤
       Module.finrank Bit (H₂ H ⧸ LinearMap.range (inflate₂ p)) := by
-  letI : Finite (H₂ G) := Finite.of_surjective _ (Submodule.Quotient.mk_surjective _)
-  letI : Finite (H₂ H) := Finite.of_surjective _ (Submodule.Quotient.mk_surjective _)
+  letI : Finite (H₂ G) := 𝒪 _ (Submodule.Quotient.mk_surjective _)
+  letI : Finite (H₂ H) := 𝒪 _ (Submodule.Quotient.mk_surjective _)
   apply quotient_codim_le _ _ (inflate₂ H.subtype)
   ext x
   induction x using Submodule.Quotient.induction_on with
@@ -5974,11 +5970,11 @@ lemma restriction_codim {G : Type} [Group G] [Finite G] {m d k : ℕ} (hc : Nat.
       cohomClass c∈LinearMap.range (inflate₂ f)
     exact not_iff_not.mp (((detH _).symm.trans (restriction_third_iff hc H hH hΦ c)).trans (detG c))
 lemma root_square_size (G : Type) [Group G] :
-    Nat.card (squareCore (G ⧸ binaryThird G))=(binaryThird G).relIndex (squareCore G) := by
+    𝒜 (squareCore (G ⧸ binaryThird G))=(binaryThird G).relIndex (squareCore G) := by
   let q := QuotientGroup.mk' (binaryThird G)
   rw [←squareCore_map q (QuotientGroup.mk'_surjective _),←Subgroup.relIndex_ker,QuotientGroup.ker_mk']
 lemma square_quotient_chart {G : Type} [Group G] [Finite G] {k : ℕ}
-    (hc : (squareCore G).index=2^k) : ∃p : G→*Vectors k,Function.Surjective p ∧ p.ker=squareCore G := by
+    (hc : (squareCore G).index=2^k) : ∃p : G→*Vectors k,𝒝 p ∧ p.ker=squareCore G := by
   let q := QuotientGroup.mk' (squareCore G)
   have hq := QuotientGroup.mk'_surjective (squareCore G)
   have sq (z : G ⧸ squareCore G) : z*z=1 := by
@@ -5989,24 +5985,23 @@ lemma square_quotient_chart {G : Type} [Group G] [Finite G] {k : ℕ}
   refine ⟨i.toMonoidHom.comp q,i.surjective.comp hq,?_⟩
   rw [←MonoidHom.comap_ker,MonoidHom.ker_eq_bot _ i.injective,MonoidHom.comap_bot,QuotientGroup.ker_mk']
 theorem small_rank_comparison {G : Type} [Group G] [Finite G] {m d s j : ℕ}
-    (hc : Nat.card G=2^m) (hs : Nat.card (squareCore (G ⧸ binaryThird G))=2^s)
-    (hj : Nat.card (binaryThird G)=2^j) (f : G→*Vectors d) (hf : Function.Surjective f)
+    (hc : 𝒜 G=2^m) (hs : 𝒜 (squareCore (G ⧸ binaryThird G))=2^s)
+    (hj : 𝒜 (binaryThird G)=2^j) (f : G→*Vectors d) (hf : 𝒝 f)
     (hker : f.ker=squareCore G)
-    (detect : ∀ {A : Type} [Group A] [Finite A] {v : ℕ} (p : A→*Vectors v),
-      Function.Surjective p → p.ker=squareCore A → Detect p) :
+    (detect : ∀ {A : Type} [Group A] [Finite A] {v : ℕ} (p : A→*Vectors v), 𝒝 p → p.ker=squareCore A → Detect p) :
     r₂ G+s ≤ d*(d+1)/2+(s*(s+1)+s*j) := by
   classical
   obtain ⟨H,hH,hspan,hsmall⟩ := Erdos1160.CohomCapacity.small_square_subgroup G hs
   obtain ⟨sq,th⟩ := subgroup_criterion hc H hH hspan
-  have hsH : Nat.card (squareCore (H ⧸ binaryThird H))=2^s := by
+  have hsH : 𝒜 (squareCore (H ⧸ binaryThird H))=2^s := by
     rw [root_square_size,←Subgroup.relIndex_map_map_of_injective _ _ H.subtype_injective,th,sq,←root_square_size,hs]
-  have cardΦ : Nat.card (squareCore G)=2^(s+j) := by
+  have cardΦ : 𝒜 (squareCore G)=2^(s+j) := by
     rw [root_square_size] at hs
-    have eq : (binaryThird G).relIndex (squareCore G)*Nat.card (binaryThird G)=Nat.card (squareCore G) := by
-      rw [←Nat.card_congr (Subgroup.subgroupOfEquivOfLe (binaryThird_le_squares G)).toEquiv]
+    have eq : (binaryThird G).relIndex (squareCore G)*𝒜 (binaryThird G)=𝒜 (squareCore G) := by
+      rw [←𝒩 (Subgroup.subgroupOfEquivOfLe (binaryThird_le_squares G)).toEquiv]
       exact ((binaryThird G).subgroupOf (squareCore G)).index_mul_card
     rw [←eq,hs,hj,pow_add]
-  have hΦH : Nat.card (squareCore H)=2^(s+j) := by
+  have hΦH : 𝒜 (squareCore H)=2^(s+j) := by
     rw [←Subgroup.card_map_of_injective H.subtype_injective,sq,cardΦ]
   have hix : (squareCore H).index ≤ 2^s := by
     have e := Subgroup.relIndex_map_map_of_injective (squareCore H) ⊤ H.subtype_injective
@@ -6014,12 +6009,12 @@ theorem small_rank_comparison {G : Type} [Group G] [Finite G] {m d s j : ℕ}
     exact e.ge.trans hsmall
   obtain ⟨k,hk⟩ := (((IsPGroup.of_card hc).to_subgroup H).to_quotient (squareCore H)).exists_card_eq
   change (squareCore H).index=2^k at hk
-  have hks : k ≤ s := (Nat.pow_le_pow_iff_right (by decide : 1 < 2)).mp (hk ▸ hix)
+  have hks : k ≤ s := (𝒽 (by decide : 1 < 2)).mp (hk ▸ hix)
   obtain ⟨p,hp,hpk⟩ := square_quotient_chart hk
-  have horder : Nat.card H=2^(k+(s+j)) := by rw [←(squareCore H).index_mul_card,hk,hΦH,←pow_add]
+  have horder : 𝒜 H=2^(k+(s+j)) := by rw [←(squareCore H).index_mul_card,hk,hΦH,←pow_add]
   have rel := restriction_codim hc H hH sq f p (detect f hf hker) (detect p hp hpk)
-  letI : Finite (H₂ G) := Finite.of_surjective _ (Submodule.Quotient.mk_surjective _)
-  letI : Finite (H₂ H) := Finite.of_surjective _ (Submodule.Quotient.mk_surjective _)
+  letI : Finite (H₂ G) := 𝒪 _ (Submodule.Quotient.mk_surjective _)
+  letI : Finite (H₂ H) := 𝒪 _ (Submodule.Quotient.mk_surjective _)
   have rankG := Submodule.finrank_quotient_add_finrank (LinearMap.range (inflate₂ f))
   have rankH := Submodule.finrank_quotient_add_finrank (LinearMap.range (inflate₂ p))
   have dG := allowable_dimension f hf hker hs
@@ -6035,7 +6030,7 @@ theorem small_rank_comparison {G : Type} [Group G] [Finite G] {m d s j : ℕ}
   rw [eq] at growth
   change _=r₂ G at rankG
   change _=r₂ H at rankH
-  have hl := Nat.mul_le_mul_left (s+j) hks
+  have hl := 𝒢 (s+j) hks
   nlinarith only [rel,rankG,rankH,dG,dH,growth,hl]
 end BinaryCapacity
 end
@@ -6047,20 +6042,20 @@ open Erdos1160.DeepJacobi (binaryThird)
 open Erdos1160.CentralLifts.Survival Erdos1160Growth.LowerTriangularUpper
 open BinaryFactor BinaryFactor.Elementary
 theorem descendant_height {G : Type} [Group G] [Finite G] {m d s j : ℕ}
-    (hc : Nat.card G=2^m) (hs : Nat.card (squareCore (G ⧸ binaryThird G))=2^s)
-    (hj : Nat.card (binaryThird G)=2^j) (f : G→*Vectors d) (hf : Function.Surjective f)
+    (hc : 𝒜 G=2^m) (hs : 𝒜 (squareCore (G ⧸ binaryThird G))=2^s)
+    (hj : 𝒜 (binaryThird G)=2^j) (f : G→*Vectors d) (hf : 𝒝 f)
     (hk : f.ker=squareCore G) :
     r₂ G+s ≤ d*(d+1)/2+(s*(s+1)+s*j) :=
   small_rank_comparison hc hs hj f hf hk (fun p hp hk=>allowable_bit_iff p hp hk)
 theorem descendant_tree_cap {G : Type} [Group G] [Finite G] {m d s j : ℕ}
-    (hc : Nat.card G=2^m) (hs : Nat.card (squareCore (G ⧸ binaryThird G))=2^s)
-    (hj : Nat.card (binaryThird G)=2^j) (f : G→*Vectors d) (hf : Function.Surjective f)
+    (hc : 𝒜 G=2^m) (hs : 𝒜 (squareCore (G ⧸ binaryThird G))=2^s)
+    (hj : 𝒜 (binaryThird G)=2^j) (f : G→*Vectors d) (hf : 𝒝 f)
     (hk : f.ker=squareCore G) :
     r₂ G - (d*(d+1)/2-s) ≤ (2*s+1)*s+2*s*j := by
   have h := descendant_height hc hs hj f hf hk
   have g := allowable_dimension f hf hk hs
   have h₁ : s ≤ d*(d+1)/2 := by omega
-  have hl : s*(s+1)+s*j≤(2*s+1)*s+2*s*j := by nlinarith only [Nat.zero_le (s*s),Nat.zero_le (s*j)]
+  have hl : s*(s+1)+s*j≤(2*s+1)*s+2*s*j := by nlinarith only [𝒾 (s*s),𝒾 (s*j)]
   omega
 end BinaryCapacity
 end
@@ -6081,12 +6076,12 @@ lemma pairs_add (n q : ℕ) : q*(q-1)/2 + q*n + n*(n-1)/2 = (n+q)*(n+q-1)/2 := b
       have hb := double_pairs (n+1)
       have hc := double_pairs (n+1+(q+1))
       have hs : n+1+(q+1)-1 = n+q+1 := by omega
-      simp only [Nat.add_sub_cancel,hs] at ha hb hc ⊢
+      simp only [𝓰,hs] at ha hb hc ⊢
       nlinarith only [ha,hb,hc]
 theorem array_card (q n s : ℕ) :
-    Nat.card (Array q n s) = 2^((q+s)*((n+q)*((n+q)-1)/2)) := by
-  simp only [Array,Old,W,V,Nat.card_prod,Nat.card_fun,Nat.card_sum,Nat.card_fin,Nat.card_zmod,
-    Erdos1160Growth.SharpFamily.triangular_card,← pow_add,← pow_mul,← Nat.mul_add,pairs_add]
+    𝒜 (Array q n s) = 2^((q+s)*((n+q)*((n+q)-1)/2)) := by
+  simp only [Array,Old,W,V,𝒶,𝒻,𝓮,𝒲,𝒱,
+    Erdos1160Growth.SharpFamily.triangular_card,← pow_add,← pow_mul,← 𝓴,pairs_add]
 end Erdos1160.DeepJacobi
 end
 
@@ -6145,24 +6140,23 @@ section
 namespace Erdos1160.CentralLifts.Survival
 open Erdos1160Growth Erdos1160Growth.LowerTriangularUpper Erdos1160.DeepJacobi
 open scoped commutatorElement
-private lemma slot_card (d : ℕ) : Fintype.card (Slot d)=d*(d+1)/2 := by
+private lemma slot_card (d : ℕ) : 𝒧 (Slot d)=d*(d+1)/2 := by
   classical
-  change Fintype.card (((i : Fin d) × Fin i.val) ⊕ Fin d)=_
-  rw [Fintype.card_sum,Fintype.card_sigma]
-  simp only [Fintype.card_fin]
-  rw [Fin.sum_univ_eq_sum_range (fun i : ℕ => i) d,Finset.sum_range_id]
+  change 𝒧 (((i : Fin d) × Fin i.val) ⊕ Fin d)=_
+  rw [𝔆,𝔢]
+  simp only [𝓁]
+  rw [Fin.sum_univ_eq_sum_range (fun i : ℕ => i) d,𝓘]
   have h := Erdos1160.DeepJacobi.double_pairs d
   cases d with
   | zero => decide
   | succ n =>
-    simp only [Nat.add_sub_cancel] at h ⊢
+    simp only [𝓰] at h ⊢
     have h' := Erdos1160.DeepJacobi.double_pairs (n+2)
     have : n+2-1=n+1 := by omega
-    rw [this,Nat.mul_comm (n+2) (n+1)] at h'
+    rw [this,𝒭 (n+2) (n+1)] at h'
     change (n+1)*n/2+(n+1)=(n+1)*(n+2)/2
     nlinarith only [h,h']
-private noncomputable def slots (d : ℕ) : Slot d ≃ Fin (d*(d+1)/2) :=
-  Fintype.equivFinOfCardEq (slot_card d)
+private noncomputable def slots (d : ℕ) : Slot d ≃ Fin (d*(d+1)/2) := 𝒼 (slot_card d)
 noncomputable def freeArray (d : ℕ) : P d (d*(d+1)/2) := fun l => bit ((slots d) l)
 abbrev FreeRoot (d : ℕ) := G (freeArray d)
 variable (d : ℕ)
@@ -6189,7 +6183,7 @@ private lemma xcomm (p : (i : Fin d) × Fin i.val) :
         form (freeArray d) (bit (col (.inl p))) (bit (row (.inl p)))=_
     rw [form_at_slot,form_above _ _ _ (show col (.inl p) < row (.inl p) from p.2.isLt),sub_zero]
     rfl
-lemma freeMark_onto : Function.Surjective (freeMark d) := by
+lemma freeMark_onto : 𝒝 (freeMark d) := by
   let H := (freeMark d).range
   have hx (i : Fin d) : xfree d i∈H := ⟨FreeGroup.of i,FreeGroup.lift_apply_of⟩
   have hz (i : Fin (d*(d+1)/2)) : freeFiber d (CentralKernelCount.bit i)∈H := by
@@ -6205,7 +6199,7 @@ lemma freeMark_onto : Function.Surjective (freeMark d) := by
     rw [CentralKernelCount.word_map]
     exact CentralKernelCount.word_mem H _ hz _
   let proj := BilinearExtension.projection (form (freeArray d))
-  have hb : Function.Surjective (proj.comp (freeMark d)) := by
+  have hb : 𝒝 (proj.comp (freeMark d)) := by
     intro v
     obtain ⟨l,rfl⟩ := CentralKernelCount.bits_word _ v
     change CentralKernelCount.word CentralKernelCount.bit l ∈ (proj.comp (freeMark d)).range
@@ -6223,8 +6217,8 @@ lemma freeMark_onto : Function.Surjective (freeMark d) := by
   have hmem := H.mul_mem hm (show freeMark d u∈H from ⟨u,rfl⟩)
   change v∈H
   simpa [h] using hmem
-lemma freeRoot_order : Nat.card (FreeRoot d)=2^(d+d*(d+1)/2) := by
-  change Nat.card (BilinearExtension (form (freeArray d)))=_
+lemma freeRoot_order : 𝒜 (FreeRoot d)=2^(d+d*(d+1)/2) := by
+  change 𝒜 (BilinearExtension (form (freeArray d)))=_
   simp [BilinearExtension.card,LowerTriangularUpper.V,←pow_add]
 lemma freeRoot_binaryThird : binaryThird (FreeRoot d)=⊥ := by
   let proj := BilinearExtension.projection (form (freeArray d))
@@ -6259,43 +6253,43 @@ section
 namespace Erdos1160.DeepJacobi
 open scoped commutatorElement
 private theorem generated_map {G J ι : Type} [Group G] [Group J] (v : ι → G)
-    (hgen : Subgroup.closure (Set.range v)=⊤) (π : G →* J) (hπ : Function.Surjective π) :
-    Subgroup.closure (Set.range (π ∘ v))=⊤ := by
-  rw [Set.range_comp,←MonoidHom.map_closure,hgen,Subgroup.map_top_of_surjective π hπ]
+    (hgen : Subgroup.closure (𝒥 v)=⊤) (π : G →* J) (hπ : 𝒝 π) :
+    Subgroup.closure (𝒥 (π ∘ v))=⊤ := by
+  rw [𝔀,←MonoidHom.map_closure,hgen,Subgroup.map_top_of_surjective π hπ]
 private theorem abelian_binary_torsion {A ι : Type} [CommGroup A] [Finite A] [Fintype ι]
-    (v : ι → A) (hgen : Subgroup.closure (Set.range v)=⊤) :
-    Nat.card (powMonoidHom (α := A) 2).ker ≤ 2^(Fintype.card ι) := by
+    (v : ι → A) (hgen : Subgroup.closure (𝒥 v)=⊤) :
+    𝒜 (powMonoidHom (α := A) 2).ker ≤ 2^(𝒧 ι) := by
   classical
   let s := powMonoidHom (α := A) 2
   let R := s.range
   let π := QuotientGroup.mk' R
-  have heq : Nat.card s.ker=Nat.card (A ⧸ R) := by
+  have heq : 𝒜 s.ker=𝒜 (A ⧸ R) := by
     have h1 := s.ker.index_mul_card
     rw [Subgroup.index_ker] at h1
     have h2 := R.card_mul_index
-    exact Nat.eq_of_mul_eq_mul_left (by exact Nat.card_pos : 0 < Nat.card R) (h1.trans h2.symm)
-  let T := Finset.univ.image (π ∘ v)
+    exact Nat.eq_of_mul_eq_mul_left (by exact 𝓐 : 0 < 𝒜 R) (h1.trans h2.symm)
+  let T := 𝒨.image (π ∘ v)
   have hc : Subgroup.closure (T:Set (A ⧸ R))=⊤ := by
-    have eqs : (T : Set (A ⧸ R)) = Set.range (π ∘ v) := by ext x; simp [T,Function.comp_def]
+    have eqs : (T : Set (A ⧸ R)) = 𝒥 (π ∘ v) := by ext x; simp [T,𝕄]
     rw [eqs]; exact generated_map v hgen π (QuotientGroup.mk'_surjective R)
-  have hsize : Group.rank (A ⧸ R) ≤ Fintype.card ι :=
-    (Group.rank_le hc).trans (Finset.card_image_le.trans_eq (Finset.card_univ : (Finset.univ : Finset ι).card=_))
+  have hsize : 𝔸 (A ⧸ R) ≤ 𝒧 ι :=
+    (𝔷 hc).trans (𝔛.trans_eq (𝓌 : (𝒨 : Finset ι).card=_))
   have exp (x : A ⧸ R) : x^2=1 := by
     obtain ⟨q,rfl⟩ := QuotientGroup.mk'_surjective R x
     rw [←map_pow]
     exact (QuotientGroup.eq_one_iff _).mpr ⟨q,rfl⟩
-  exact heq.le.trans ((Nat.le_of_dvd (Nat.two_pow_pos _) (card_dvd_exponent_pow_rank' _ exp)).trans
-    (Nat.pow_le_pow_right (by decide) hsize))
+  exact heq.le.trans ((𝓶 (𝒴 _) (card_dvd_exponent_pow_rank' _ exp)).trans
+    (𝒤 (by decide) hsize))
 theorem generated_class_two_cover_bound {d : ℕ} {Y Q : Type} [Group Y] [Group Q] [Finite Y] [Finite Q]
-    (f : Y →* Q) (hf : Function.Surjective f) (hker2 : ∀ x : f.ker, x*x=1)
-    (hY : Second Y ≤ Subgroup.center Y) (g : FreeGroup (Fin d) →* Y) (hg : Function.Surjective g) :
-    Nat.card Y ≤ Nat.card Q*2^(d*(d+1)/2) := by
+    (f : Y →* Q) (hf : 𝒝 f) (hker2 : ∀ x : f.ker, x*x=1)
+    (hY : Second Y ≤ Subgroup.center Y) (g : FreeGroup (Fin d) →* Y) (hg : 𝒝 g) :
+    𝒜 Y ≤ 𝒜 Q*2^(d*(d+1)/2) := by
   classical
   let u (i : Fin d) := g (FreeGroup.of i)
-  have hgen : Subgroup.closure (Set.range u)=⊤ := generated_map _ (FreeGroup.closure_range_of _) g hg
+  have hgen : Subgroup.closure (𝒥 u)=⊤ := generated_map _ (FreeGroup.closure_range_of _) g hg
   let T := (i : Fin d) × Fin i.val
   let bracket (i : T) := ⁅u i.1,u (⟨i.2.val,i.2.isLt.trans i.1.isLt⟩ : Fin d)⁆
-  let C := Subgroup.closure (Set.range bracket)
+  let C := Subgroup.closure (𝒥 bracket)
   have hc : C ≤ Subgroup.center Y := by
     apply (Subgroup.closure_le _).mpr
     rintro _ ⟨i,rfl⟩
@@ -6306,9 +6300,9 @@ theorem generated_class_two_cover_bound {d : ℕ} {Y Q : Type} [Group Y] [Group 
   letI : CommGroup C := { groupC with
     mul_comm := fun a b => Subtype.ext (Subgroup.mem_center_iff.mp (hc b.property) a) }
   let w (i : T) : C := ⟨bracket i,Subgroup.subset_closure ⟨i,rfl⟩⟩
-  have hCgen : Subgroup.closure (Set.range w)=⊤ := by
+  have hCgen : Subgroup.closure (𝒥 w)=⊤ := by
     apply Subgroup.map_injective C.subtype_injective
-    rw [MonoidHom.map_closure,←Set.range_comp,←MonoidHom.range_eq_map,C.range_subtype]
+    rw [MonoidHom.map_closure,←𝔀,←MonoidHom.range_eq_map,C.range_subtype]
     rfl
   let π := QuotientGroup.mk' C
   let q := π ∘ u
@@ -6318,14 +6312,14 @@ theorem generated_class_two_cover_bound {d : ℕ} {Y Q : Type} [Group Y] [Group 
     change ⁅π (u i),π (u j)⁆=1
     rw [←map_commutatorElement]
     exact (QuotientGroup.eq_one_iff _).mpr (Subgroup.subset_closure ⟨⟨i,⟨j.val,h⟩⟩,rfl⟩)
-  have hcomm : IsMulCommutative (Subgroup.closure (Set.range q)) := by
+  have hcomm : IsMulCommutative (Subgroup.closure (𝒥 q)) := by
     apply Subgroup.isMulCommutative_closure
     rintro _ ⟨i,rfl⟩ _ ⟨j,rfl⟩
     rcases lt_trichotomy i j with h|h|h
     · exact (hpairs _ _ h).symm
     · rw [h]
     · exact hpairs _ _ h
-  change Subgroup.closure (Set.range q)=⊤ at hq
+  change Subgroup.closure (𝒥 q)=⊤ at hq
   rw [hq] at hcomm
   let groupQ : Group (Y ⧸ C) := inferInstance
   letI : CommGroup (Y ⧸ C) := { groupQ with
@@ -6343,24 +6337,24 @@ theorem generated_class_two_cover_bound {d : ℕ} {Y Q : Type} [Group Y] [Group 
     change x.val.val^2=1
     rw [pow_two]
     exact congrArg Subtype.val (hker2 x.val)⟩
-  have inj : Function.Injective κ := fun x y h => Subtype.ext (Subtype.ext (congrArg (fun z : csq.ker => z.val.val) h))
-  have hk := (Nat.card_le_card_of_injective κ inj).trans (abelian_binary_torsion w hCgen)
-  have hi := (Nat.card_le_card_of_injective (Subgroup.inclusion him) (Subgroup.inclusion_injective him)).trans
+  have inj : 𝒠 κ := fun x y h => Subtype.ext (Subtype.ext (congrArg (fun z : csq.ker => z.val.val) h))
+  have hk := (𝒞 κ inj).trans (abelian_binary_torsion w hCgen)
+  have hi := (𝒞 (Subgroup.inclusion him) (Subgroup.inclusion_injective him)).trans
     (abelian_binary_torsion q hq)
-  have he : Nat.card f.ker = Nat.card ψ.range * Nat.card ψ.ker := by
+  have he : 𝒜 f.ker = 𝒜 ψ.range * 𝒜 ψ.ker := by
     rw [←Subgroup.index_ker,Subgroup.index_mul_card]
-  have hcT : d+Fintype.card T=d*(d+1)/2 := by
-    change d+Fintype.card (Σ i : Fin d,Fin i.val)=_
-    rw [Fintype.card_sigma]
-    simp only [Fintype.card_fin]
-    rw [Fin.sum_univ_eq_sum_range (fun i => i),Nat.add_comm,←Finset.sum_range_succ,Finset.sum_range_id]
-    simp only [Nat.add_sub_cancel,Nat.mul_comm]
+  have hcT : d+𝒧 T=d*(d+1)/2 := by
+    change d+𝒧 (Σ i : Fin d,Fin i.val)=_
+    rw [𝔢]
+    simp only [𝓁]
+    rw [Fin.sum_univ_eq_sum_range (fun i => i),𝓯,←𝔕,𝓘]
+    simp only [𝓰,𝒭]
 
   calc
-    _ = Nat.card Q * Nat.card f.ker := by
+    _ = 𝒜 Q * 𝒜 f.ker := by
       rw [←f.ker.index_mul_card,Subgroup.index_ker,MonoidHom.range_eq_top_of_surjective f hf,Subgroup.card_top]
-    _ ≤ Nat.card Q*(2^Fintype.card (Fin d)*2^Fintype.card T) := Nat.mul_le_mul_left _ (he.le.trans (Nat.mul_le_mul hi hk))
-    _ = _ := by rw [←pow_add,Fintype.card_fin,hcT]
+    _ ≤ 𝒜 Q*(2^𝒧 (Fin d)*2^𝒧 T) := 𝒢 _ (he.le.trans (𝒬 hi hk))
+    _ = _ := by rw [←pow_add,𝓁,hcT]
 end Erdos1160.DeepJacobi
 end
 
@@ -6369,11 +6363,11 @@ section
 namespace Erdos1160.DeepJacobi
 open scoped commutatorElement
 theorem generated_special_cover_order {d : ℕ} {Y Q : Type} [Group Y] [Group Q] [Finite Y] [Finite Q]
-    (f : Y →* Q) (hf : Function.Surjective f) (hk : f.ker ≤ Subgroup.center Y)
+    (f : Y →* Q) (hf : 𝒝 f) (hk : f.ker ≤ Subgroup.center Y)
     (hker2 : ∀ x : f.ker, x*x=1) (hY : Second Y ≤ Subgroup.center Y)
     (hQ : ∀ q : Q, q*q ∈ Second Q)
-    (g : FreeGroup (Fin d) →* Y) (hg : Function.Surjective g) :
-    Nat.card Y ≤ 2^(d+d*(d+1)/2) := by
+    (g : FreeGroup (Fin d) →* Y) (hg : 𝒝 g) :
+    𝒜 Y ≤ 2^(d+d*(d+1)/2) := by
   classical
   have hmap := lower_map_top f hf 1
   change (Second Y).map f = Second Q at hmap
@@ -6415,22 +6409,22 @@ theorem generated_special_cover_order {d : ℕ} {Y Q : Type} [Group Y] [Group Q]
   letI : CommGroup (Y ⧸ Z) := { groupQ with
     mul_comm := fun a b => by rw [←hinv (a*b),mul_inv_rev,hinv,hinv] }
   let v (i : Fin d) := (π.comp g) (FreeGroup.of i)
-  have hgen : Subgroup.closure (Set.range v)=⊤ := by
-    change Subgroup.closure (Set.range ((π.comp g) ∘ FreeGroup.of))=⊤
-    rw [Set.range_comp,←MonoidHom.map_closure,FreeGroup.closure_range_of,
-      Subgroup.map_top_of_surjective (π.comp g) (show Function.Surjective (π.comp g) from hπ.comp hg)]
-  let T := Finset.univ.image v
-  have ht : (T : Set (Y ⧸ Z)) = Set.range v := by ext x; simp [T]
-  have hr : Group.rank (Y ⧸ Z) ≤ d := (Group.rank_le (show Subgroup.closure (T:Set (Y ⧸ Z))=⊤ by rw [ht,hgen])).trans
-    (Finset.card_image_le.trans_eq (by simp))
-  have hcard : Nat.card (Y ⧸ Z) ≤ 2^d := (Nat.le_of_dvd (Nat.two_pow_pos _)
-    (card_dvd_exponent_pow_rank' _ hpow)).trans (Nat.pow_le_pow_right (by decide) hr)
+  have hgen : Subgroup.closure (𝒥 v)=⊤ := by
+    change Subgroup.closure (𝒥 ((π.comp g) ∘ FreeGroup.of))=⊤
+    rw [𝔀,←MonoidHom.map_closure,FreeGroup.closure_range_of,
+      Subgroup.map_top_of_surjective (π.comp g) (show 𝒝 (π.comp g) from hπ.comp hg)]
+  let T := 𝒨.image v
+  have ht : (T : Set (Y ⧸ Z)) = 𝒥 v := by ext x; simp [T]
+  have hr : 𝔸 (Y ⧸ Z) ≤ d := (𝔷 (show Subgroup.closure (T:Set (Y ⧸ Z))=⊤ by rw [ht,hgen])).trans
+    (𝔛.trans_eq (by simp))
+  have hcard : 𝒜 (Y ⧸ Z) ≤ 2^d := (𝓶 (𝒴 _)
+    (card_dvd_exponent_pow_rank' _ hpow)).trans (𝒤 (by decide) hr)
   have bits (k : π.ker) : k*k=1 := by
     apply Subtype.ext
     have hZ : k.val∈Z := (QuotientGroup.eq_one_iff _).mp k.property
     exact hZ.2
   exact (generated_class_two_cover_bound π hπ bits hY g hg).trans
-    ((Nat.mul_le_mul_right _ hcard).trans_eq (pow_add _ _ _).symm)
+    ((𝒡 _ hcard).trans_eq (pow_add _ _ _).symm)
 end Erdos1160.DeepJacobi
 end
 
@@ -6475,7 +6469,7 @@ private theorem section_factor (s : Q → FreeGroup (Fin d)) (hs : ∀x,π (s x)
   change _=(twistMap π c (sectionRelation π s hs x y).val).2+(twistMap π c (s (x*y))).2
   simpa only [twistMap_product,hs,show π (sectionRelation π s hs x y).val=1 from (sectionRelation π s hs x y).property,
     c.norm_left,add_zero] using he
-theorem cohomology_le_multiplicator [Finite Q] (hπ : Function.Surjective π) : r₂ Q ≤ relRank π := by
+theorem cohomology_le_multiplicator [Finite Q] (hπ : 𝒝 π) : r₂ Q ≤ relRank π := by
   classical
   let s (x : Q) : FreeGroup (Fin d) := if x=1 then 1 else (hπ x).choose
   have hs (x : Q) : π (s x)=x := by
@@ -6484,7 +6478,7 @@ theorem cohomology_le_multiplicator [Finite Q] (hπ : Function.Surjective π) : 
     · exact (hπ x).choose_spec
   let rep (x : H₂ Q) := ((Submodule.Quotient.mk_surjective (LinearMap.range (boundaryLinear Q))) x).choose
   let f (x : H₂ Q) := cocycleRelCharacter π (ofCycle (rep x))
-  have hf : Function.Injective f := by
+  have hf : 𝒠 f := by
     intro x y he
     let c := ofCycle (rep x)
     let h := ofCycle (rep y)
@@ -6508,16 +6502,16 @@ theorem cohomology_le_multiplicator [Finite Q] (hπ : Function.Surjective π) : 
       exact hdh u v
     exact ((Submodule.Quotient.mk_surjective (LinearMap.range (boundaryLinear Q))) x).choose_spec.symm.trans
       (hb.trans ((Submodule.Quotient.mk_surjective (LinearMap.range (boundaryLinear Q))) y).choose_spec)
-  let _ : Finite (cycles₂ Q) := Finite.of_injective (fun a : cycles₂ Q => a.val.val) (fun _ _ e => Subtype.ext (Subtype.ext e))
-  let _ : Finite (H₂ Q) := Finite.of_surjective _ (Submodule.Quotient.mk_surjective (LinearMap.range (boundaryLinear Q)))
-  let _ := Fintype.ofFinite (H₂ Q)
-  let _ := Fintype.ofFinite (Additive (RelCharacters π))
-  have hcard := Nat.card_le_card_of_injective (fun x => Additive.ofMul (f x)) (Additive.ofMul.injective.comp hf)
+  let _ : Finite (cycles₂ Q) := 𝒰 (fun a : cycles₂ Q => a.val.val) (fun _ _ e => Subtype.ext (Subtype.ext e))
+  let _ : Finite (H₂ Q) := 𝒪 _ (Submodule.Quotient.mk_surjective (LinearMap.range (boundaryLinear Q)))
+  let _ := 𝒦 (H₂ Q)
+  let _ := 𝒦 (Additive (RelCharacters π))
+  have hcard := 𝒞 (fun x => Additive.ofMul (f x)) (Additive.ofMul.injective.comp hf)
   have h₁ := Module.card_eq_pow_finrank (K := Bit) (V := H₂ Q)
   have h₂ := Module.card_eq_pow_finrank (K := Bit) (V := Additive (RelCharacters π))
-  rw [←Nat.card_eq_fintype_card,ZMod.card] at h₁ h₂
+  rw [←𝒣,𝓑] at h₁ h₂
   rw [h₁,h₂] at hcard
-  exact (Nat.pow_le_pow_iff_right (by decide : 1 < 2)).mp hcard
+  exact (𝒽 (by decide : 1 < 2)).mp hcard
 end Erdos1160.CentralLifts.Survival
 end
 
@@ -6526,12 +6520,12 @@ section
 namespace Erdos1160.CentralLifts.Survival
 open Erdos1160.DeepJacobi Erdos1160Growth.LowerTriangularUpper
 variable {d s m : ℕ} {Q : Type} [Group Q] [Finite Q]
-theorem binary_quotient_cover_order (π : FreeGroup (Fin d) →* Q) (hπ : Function.Surjective π)
-    (hQ : Nat.card Q=2^m) :
-    Nat.card (Cover π ⧸ binaryThird (Cover π)) ≤ 2^(d+d*(d+1)/2) := by
+theorem binary_quotient_cover_order (π : FreeGroup (Fin d) →* Q) (hπ : 𝒝 π)
+    (hQ : 𝒜 Q=2^m) :
+    𝒜 (Cover π ⧸ binaryThird (Cover π)) ≤ 2^(d+d*(d+1)/2) := by
   have hp := cover_card π hπ
   rw [hQ,←pow_add] at hp
-  let _ : Finite (Cover π) := Nat.finite_of_card_ne_zero (hp ▸ Nat.ne_of_gt (Nat.two_pow_pos _))
+  let _ : Finite (Cover π) := 𝓃 (hp ▸ 𝓬 (𝒴 _))
   let Y := Cover π ⧸ binaryThird (Cover π)
   let p := QuotientGroup.mk' (binaryThird (Cover π))
   let q := QuotientGroup.mk' (squareCore Y)
@@ -6563,7 +6557,7 @@ instance (π : FreeGroup (Fin d) →* Q) (a : RelCharacters π) : (extensionKer 
     exact ⟨conjugateRelation π g w,(a.property g w).trans hw,rfl⟩
 omit [Finite Q] in
 theorem character_onto (π : FreeGroup (Fin d) →* Q) (a : RelCharacters π) (hn : a≠1) :
-    Function.Surjective a.val := by
+    𝒝 a.val := by
   classical
   have h : ∃ w,a.val w≠1 := by
     by_contra! he
@@ -6574,13 +6568,13 @@ theorem character_onto (π : FreeGroup (Fin d) →* Q) (a : RelCharacters π) (h
   · exact ⟨1,a.val.map_one⟩
   · exact ⟨w,((show ∀b : C₂,b=1 ∨ b=Multiplicative.ofAdd 1 by decide) _).resolve_left hw⟩
 omit [Finite Q] in
-theorem extension_card (π : FreeGroup (Fin d) →* Q) (hπ : Function.Surjective π)
+theorem extension_card (π : FreeGroup (Fin d) →* Q) (hπ : 𝒝 π)
     (a : RelCharacters π) (ha : a≠1) :
-    Nat.card (FreeGroup (Fin d) ⧸ extensionKer π a)=2*Nat.card Q := by
+    𝒜 (FreeGroup (Fin d) ⧸ extensionKer π a)=2*𝒜 Q := by
   rw [←Subgroup.index_eq_card,extensionKer,Subgroup.index_map_subtype,Subgroup.index_ker,Subgroup.index_ker,
     MonoidHom.range_eq_top.mpr (character_onto π a ha),MonoidHom.range_eq_top.mpr hπ,Subgroup.card_top,
     Subgroup.card_top]
-  exact congrArg (·*Nat.card Q) (Nat.card_zmod 2)
+  exact congrArg (·*𝒜 Q) (𝒱 2)
 end Erdos1160.CentralLifts.Survival
 end
 
@@ -6600,8 +6594,8 @@ private def differenceMark (π : FreeGroup (Fin d) →* Q) (c : Cocycle Q) (L : 
     rw [twistMap_product,map_mul]
     change _-((L u).2+(L v).2+c.val (L u).1 (L v).1)=_
     rw [base,base];abel
-private theorem read_mark (π : FreeGroup (Fin d) →* Q) (hπ : Function.Surjective π) (hm : Nat.card Q=2^m)
-    (hd : Nat.card (Q ⧸ frattini Q)=2^d) (c : Cocycle Q) (L : FreeGroup (Fin d) →* c.Twist)
+private theorem read_mark (π : FreeGroup (Fin d) →* Q) (hπ : 𝒝 π) (hm : 𝒜 Q=2^m)
+    (hd : 𝒜 (Q ⧸ frattini Q)=2^d) (c : Cocycle Q) (L : FreeGroup (Fin d) →* c.Twist)
     (hL : c.projTwist.comp L=π) (w : π.ker) : ((cocycleRelCharacter π c).val w).toAdd=(L w.val).2 :=
   sub_eq_zero.mp (show (twistMap π c w.val).2-(L w.val).2=0 from
     minimal_chars_kill_ker π hπ hm hd (differenceMark π c L hL) w.property)
@@ -6611,9 +6605,9 @@ private def splitSection : Q →* (splitCocycle Q).Twist where
   toFun x := (x,0)
   map_one' := rfl
   map_mul' x y := Prod.ext rfl (by change (0:Bit)=0+0+0;simp)
-theorem relation_character_over_cohomology (π : FreeGroup (Fin d) →* Q) (hπ : Function.Surjective π)
-    (hm : Nat.card Q=2^m) (hd : Nat.card (Q ⧸ frattini Q)=2^d) :
-    Function.Surjective (fun x : H₂ Q => cocycleRelCharacter π (classCocycle x)) := by
+theorem relation_character_over_cohomology (π : FreeGroup (Fin d) →* Q) (hπ : 𝒝 π)
+    (hm : 𝒜 Q=2^m) (hd : 𝒜 (Q ⧸ frattini Q)=2^d) :
+    𝒝 (fun x : H₂ Q => cocycleRelCharacter π (classCocycle x)) := by
   classical
   intro a
   by_cases he : a=1
@@ -6631,9 +6625,9 @@ theorem relation_character_over_cohomology (π : FreeGroup (Fin d) →* Q) (hπ 
     let E := FreeGroup (Fin d) ⧸ N
     let p := QuotientGroup.mk' N
     let k : E →* Q := QuotientGroup.lift N π (fun _ ⟨w,_,h⟩ => h ▸ w.property)
-    have hk : Function.Surjective k := fun y => by obtain ⟨w,rfl⟩ := hπ y;exact ⟨p w,rfl⟩
-    have hE : Nat.card E=2^(m+1) := (extension_card π hπ a he).trans (by rw [hm,pow_succ,Nat.mul_comm])
-    have hc : Nat.card k.ker=2 := by simpa using ker_card_of_epi Nat.prime_two hE hm k hk
+    have hk : 𝒝 k := fun y => by obtain ⟨w,rfl⟩ := hπ y;exact ⟨p w,rfl⟩
+    have hE : 𝒜 E=2^(m+1) := (extension_card π hπ a he).trans (by rw [hm,pow_succ,𝒭])
+    have hc : 𝒜 k.ker=2 := by simpa using ker_card_of_epi 𝓀 hE hm k hk
     obtain ⟨x,e,hx⟩ := twist_classifies k hk (ThirdLowerCentral.order_two_central k.ker hc) hc
     let L := e.toMonoidHom.comp p
     have hL : (classCocycle x).projTwist.comp L=π := MonoidHom.ext (fun u => hx (p u))
@@ -6654,20 +6648,20 @@ theorem relation_character_over_cohomology (π : FreeGroup (Fin d) →* Q) (hπ 
     rcases bit_cases (L w.val).2 with h|h
     · exact h.trans (hz.mp h).symm
     · exact h.trans ((bit_cases (a.val w).toAdd).resolve_left (fun z => by have := hz.mpr z;rw [h] at this;exact (by decide : (1:Bit)≠0) this)).symm
-theorem minimal_cohomology_eq_multiplicator (π : FreeGroup (Fin d) →* Q) (hπ : Function.Surjective π)
-    (hm : Nat.card Q=2^m) (hd : Nat.card (Q ⧸ frattini Q)=2^d) : r₂ Q=relRank π := by
+theorem minimal_cohomology_eq_multiplicator (π : FreeGroup (Fin d) →* Q) (hπ : 𝒝 π)
+    (hm : 𝒜 Q=2^m) (hd : 𝒜 (Q ⧸ frattini Q)=2^d) : r₂ Q=relRank π := by
   apply le_antisymm (cohomology_le_multiplicator π hπ)
-  let _ : Finite (cycles₂ Q) := Finite.of_injective (fun a : cycles₂ Q => a.val.val) (fun _ _ e => Subtype.ext (Subtype.ext e))
-  let _ : Finite (H₂ Q) := Finite.of_surjective _ (Submodule.Quotient.mk_surjective (LinearMap.range (boundaryLinear Q)))
-  let _ := Fintype.ofFinite (H₂ Q)
-  let _ := Fintype.ofFinite (Additive (RelCharacters π))
-  have hcard := Nat.card_le_card_of_surjective _ (relation_character_over_cohomology π hπ hm hd)
-  change Nat.card (Additive (RelCharacters π)) ≤ Nat.card (H₂ Q) at hcard
+  let _ : Finite (cycles₂ Q) := 𝒰 (fun a : cycles₂ Q => a.val.val) (fun _ _ e => Subtype.ext (Subtype.ext e))
+  let _ : Finite (H₂ Q) := 𝒪 _ (Submodule.Quotient.mk_surjective (LinearMap.range (boundaryLinear Q)))
+  let _ := 𝒦 (H₂ Q)
+  let _ := 𝒦 (Additive (RelCharacters π))
+  have hcard := 𝒹 _ (relation_character_over_cohomology π hπ hm hd)
+  change 𝒜 (Additive (RelCharacters π)) ≤ 𝒜 (H₂ Q) at hcard
   have h₁ := Module.card_eq_pow_finrank (K := Bit) (V := H₂ Q)
   have h₂ := Module.card_eq_pow_finrank (K := Bit) (V := Additive (RelCharacters π))
-  rw [←Nat.card_eq_fintype_card,ZMod.card] at h₁ h₂
+  rw [←𝒣,𝓑] at h₁ h₂
   rw [h₁,h₂] at hcard
-  exact (Nat.pow_le_pow_iff_right (by decide : 1 < 2)).mp hcard
+  exact (𝒽 (by decide : 1 < 2)).mp hcard
 end Erdos1160.CentralLifts.Survival
 end
 
@@ -6680,9 +6674,9 @@ private def atBit {d : ℕ} (i : Fin d) : CentralKernelCount.BitGroup d →* C�
   map_one' := rfl
   map_mul' _ _ := rfl
 variable {d m : ℕ} {Q : Type} [Group Q] [Finite Q]
-theorem free_root_factor (π : FreeGroup (Fin d) →* Q) (hπ : Function.Surjective π) (hm : Nat.card Q=2^m)
-    (hd : Nat.card (Q ⧸ frattini Q)=2^d) :
-    ∃ h : Cover π →* FreeRoot d, Function.Surjective h := by
+theorem free_root_factor (π : FreeGroup (Fin d) →* Q) (hπ : 𝒝 π) (hm : 𝒜 Q=2^m)
+    (hd : 𝒜 (Q ⧸ frattini Q)=2^d) :
+    ∃ h : Cover π →* FreeRoot d, 𝒝 h := by
   let F := freeMark d
   let proj := BilinearExtension.projection (form (freeArray d))
   have mem (w : π.ker) : (F w.val).base=0 := by
@@ -6712,28 +6706,28 @@ theorem free_root_factor (π : FreeGroup (Fin d) →* Q) (hπ : Function.Surject
   refine ⟨h,fun z => ?_⟩
   obtain ⟨w,rfl⟩ := freeMark_onto d z
   exact ⟨QuotientGroup.mk' _ w,rfl⟩
-theorem universal_binary_root (π : FreeGroup (Fin d) →* Q) (hπ : Function.Surjective π)
-    (hm : Nat.card Q=2^m) (hd : Nat.card (Q ⧸ frattini Q)=2^d) :
+theorem universal_binary_root (π : FreeGroup (Fin d) →* Q) (hπ : 𝒝 π)
+    (hm : 𝒜 Q=2^m) (hd : 𝒜 (Q ⧸ frattini Q)=2^d) :
     Nonempty ((Cover π ⧸ binaryThird (Cover π)) ≃* FreeRoot d) := by
   obtain ⟨h,hh⟩ := free_root_factor π hπ hm hd
   have hN : binaryThird (Cover π) ≤ h.ker := (Subgroup.map_eq_bot_iff _).mp
     ((binaryThird_map_eq h hh).trans (freeRoot_binaryThird d))
   let g := QuotientGroup.lift _ h hN
-  have hg : Function.Surjective g := fun z => by obtain ⟨x,rfl⟩ := hh z;exact ⟨QuotientGroup.mk' _ x,rfl⟩
+  have hg : 𝒝 g := fun z => by obtain ⟨x,rfl⟩ := hh z;exact ⟨QuotientGroup.mk' _ x,rfl⟩
   have hcap := binary_quotient_cover_order π hπ hm
   rw [←freeRoot_order d] at hcap
   have hc := cover_card π hπ
   rw [hm,←pow_add] at hc
-  let _ : Finite (Cover π) := Nat.finite_of_card_ne_zero (hc ▸ Nat.ne_of_gt (Nat.two_pow_pos _))
-  exact ⟨MulEquiv.ofBijective g ((Nat.bijective_iff_surjective_and_card g).2
-    ⟨hg,le_antisymm hcap (Nat.card_le_card_of_surjective g hg)⟩)⟩
-theorem exact_root_cohomology (π : FreeGroup (Fin d) →* Q) (hπ : Function.Surjective π)
-    {s : ℕ} (hQ : Nat.card Q=2^(d+s)) (hd : Nat.card (Q ⧸ frattini Q)=2^d) :
+  let _ : Finite (Cover π) := 𝓃 (hc ▸ 𝓬 (𝒴 _))
+  exact ⟨MulEquiv.ofBijective g ((𝒿 g).2
+    ⟨hg,le_antisymm hcap (𝒹 g hg)⟩)⟩
+theorem exact_root_cohomology (π : FreeGroup (Fin d) →* Q) (hπ : 𝒝 π)
+    {s : ℕ} (hQ : 𝒜 Q=2^(d+s)) (hd : 𝒜 (Q ⧸ frattini Q)=2^d) :
     BinaryFactor.r₂ Q+s = d*(d+1)/2+nucleusRank π := by
   obtain ⟨e⟩ := universal_binary_root π hπ hQ hd
   have h := (binaryThird (Cover π)).card_eq_card_quotient_mul_card_subgroup
-  rw [cover_card π hπ,hQ,(Nat.card_congr e.toEquiv).trans (freeRoot_order d),nucleus_card π hπ hQ,←pow_add,←pow_add] at h
-  have h' := Nat.pow_right_injective (by decide : 2 ≤ 2) h
+  rw [cover_card π hπ,hQ,(𝒩 e.toEquiv).trans (freeRoot_order d),nucleus_card π hπ hQ,←pow_add,←pow_add] at h
+  have h' := 𝓇 (by decide : 2 ≤ 2) h
   rw [minimal_cohomology_eq_multiplicator π hπ hQ hd]
   omega
 end Erdos1160.CentralLifts.Survival
@@ -6760,19 +6754,19 @@ private theorem clipping_nat {d s t : ℕ} (hd : 2000 ≤ d) :
     · simp [h]
     · have hh : s+w ≤ Δ+1001 := by dsimp [w,Δ,roundedDelta] at *; omega
       have h₁ : 2*s+1 ≤ 3*(Δ+1001) := by omega
-      have h₂ := Nat.mul_le_mul (Nat.mul_le_mul h₁ (show w≤Δ+1001 by omega)) hh
+      have h₂ := 𝒬 (𝒬 h₁ (show w≤Δ+1001 by omega)) hh
       nlinarith only [h₂]
   change _+50*(2*Δ+12)*(2*Δ+12+1) ≤ _
-  exact Nat.add_le_add_right hc _
+  exact 𝔩 hc _
 private theorem rounded_delta_bound (d s t : ℕ) :
     (roundedDelta d s t : ℝ) ≤ max 0 ((s:ℝ)+t-d/2)+1 := by
   have hd : d ≤ 2*(d/2)+1 := by omega
   have hh : (d:ℝ) ≤ 2*(d/2:ℕ)+1 := by exact_mod_cast hd
   by_cases hl : d/2 ≤ s+t
   · unfold roundedDelta
-    rw [Nat.cast_sub hl,Nat.cast_add]
+    rw [𝔝 hl,𝓛]
     linarith only [le_max_right (0:ℝ) ((s:ℝ)+t-d/2), hh]
-  · rw [roundedDelta,Nat.sub_eq_zero_of_le (by omega : s+t ≤ d/2),Nat.cast_zero]
+  · rw [roundedDelta,𝓢 (by omega : s+t ≤ d/2),Nat.cast_zero]
     linarith only [le_max_left (0:ℝ) ((s:ℝ)+t-d/2)]
 private theorem clipping_real {d s t : ℕ} (hd : 2000 ≤ d) :
     let y := max 0 ((s:ℝ)+t-d/2)
@@ -6843,7 +6837,7 @@ theorem node_capacity (i : ℕ) (x : Layer R) : height (b₀ d s) i x ≤ (2*s+1
       have h : x.overData u∈binaryThird R.group := binaryThird_map x.overData x.onto ⟨u,hu,rfl⟩
       rwa [R.deep_trivial] at h
     have he : x.overData.ker=binaryThird x.group := le_antisymm x.deep hb
-    have hcard := ker_card_of_epi Nat.prime_two x.size R.size x.overData x.onto
+    have hcard := ker_card_of_epi 𝓀 x.size R.size x.overData x.onto
     rw [he] at hcard
     simpa only [height,if_true] using BinaryCapacity.descendant_tree_cap x.size (root_width x R.deep_trivial R.width)
       hcard (toVectors R.elementary x) (R.onto.comp x.onto) (toVectors_ker R.elementary R.ker_eq x)
@@ -6861,17 +6855,17 @@ theorem node_step (i : ℕ) {x y : Layer R} (hy : y∈children i x) :
   have hb := active_floor R x z
   have h := actual_step hy hb (fun a he=>allowed_outside R x a (he ▸ Submodule.zero_mem _))
   exact ⟨h.1,h.2,by simpa [height,hi] using Nat.sub_pos_of_lt hb⟩
-theorem root_frattini_order : Nat.card (R.group ⧸ frattini R.group)=2^d := by
+theorem root_frattini_order : 𝒜 (R.group ⧸ frattini R.group)=2^d := by
   have he := QuotientGroup.quotientKerEquivOfSurjective R.elementary R.onto
-  have h := (Nat.card_congr he.toEquiv).trans (vectors_card d)
+  have h := (𝒩 he.toEquiv).trans (vectors_card d)
   rwa [R.ker_eq,←frattini_eq_squareCore R.size] at h
-theorem root_at_height (π : FreeGroup (Fin d) →* R.group) (hπ : Function.Surjective π) :
+theorem root_at_height (π : FreeGroup (Fin d) →* R.group) (hπ : 𝒝 π) :
     height (b₀ d s) 0 (initial R.size)=nucleusRank π := by
   have h := exact_root_cohomology π hπ R.size (root_frattini_order R)
   have hs := actual_image_dimension R.elementary R.onto R.ker_eq R.deep_trivial R.width (initial R.size)
   rw [show height (b₀ d s) 0 (initial R.size)=r₂ R.group-(d*(d+1)/2-s) by simp [height,initial,b₀];rfl]
   omega
-theorem su_xia_5_6 (π : FreeGroup (Fin d) →* R.group) (hπ : Function.Surjective π)
+theorem su_xia_5_6 (π : FreeGroup (Fin d) →* R.group) (hπ : 𝒝 π)
     {t Δ : ℕ} (hd : 10000 ≤ d) (hs : s ≤ d) (hΔ : 1000*Δ ≤ d+1000) (ht : 2*(s+t) ≤ d+2*Δ+1) :
     let w := t-(d/2-1000)
     let U := 2*Δ+12
@@ -6886,7 +6880,7 @@ theorem su_xia_5_6 (π : FreeGroup (Fin d) →* R.group) (hπ : Function.Surject
     (initial R.size)
   rw [root_at_height R π hπ] at h
   exact (count_le_leaves R.size t).trans h
-theorem zero_nucleus_empty (π : FreeGroup (Fin d) →* R.group) (hπ : Function.Surjective π)
+theorem zero_nucleus_empty (π : FreeGroup (Fin d) →* R.group) (hπ : 𝒝 π)
     (hν : nucleusRank π=0) (j : ℕ) : descendants R.group (d+s) (j+1)=∅ := by
   apply Set.eq_empty_iff_forall_notMem.mpr
   rintro _ ⟨G,hG,⟨f,hf,hk⟩,_⟩
@@ -6901,7 +6895,7 @@ open BinaryFactor BinaryFactor.Cocycle BinaryFactor.Elementary CategoryTheory
 open Erdos1160.DeepJacobi (binaryThird)
 open Erdos1160.CentralLifts Erdos1160.CentralLifts.Survival Erdos1160Growth.LowerTriangularUpper
 open scoped commutatorElement
-theorem descendants_finite (Q : Type) [Group Q] [Finite Q] {m : ℕ} (hQ : Nat.card Q=2^m) (t : ℕ) :
+theorem descendants_finite (Q : Type) [Group Q] [Finite Q] {m : ℕ} (hQ : 𝒜 Q=2^m) (t : ℕ) :
     (descendants Q m t).Finite := by
   classical
   let v := initial hQ
@@ -6919,11 +6913,11 @@ open Erdos1160.DeepJacobi (binaryThird)
 open Erdos1160Growth.LowerTriangularUpper (squareCore)
 open Erdos1160.CentralLifts.Survival (binaryThird_le_squares)
 theorem squareCore_card_product (G : Type) [Group G] :
-    Nat.card (squareCore G)=Nat.card (squareCore (G ⧸ binaryThird G))*Nat.card (binaryThird G) := by
+    𝒜 (squareCore G)=𝒜 (squareCore (G ⧸ binaryThird G))*𝒜 (binaryThird G) := by
   let q := QuotientGroup.mk' (binaryThird G)
   rw [←CentralKernelCount.squareCore_map q (QuotientGroup.mk'_surjective _),←Subgroup.relIndex_ker,
     QuotientGroup.ker_mk']
-  rw [←Nat.card_congr (Subgroup.subgroupOfEquivOfLe (binaryThird_le_squares G)).toEquiv]
+  rw [←𝒩 (Subgroup.subgroupOfEquivOfLe (binaryThird_le_squares G)).toEquiv]
   exact ((binaryThird G).subgroupOf (squareCore G)).index_mul_card.symm
 end Erdos1160.DescendantTree.Actual
 end
@@ -6954,8 +6948,8 @@ private def liftCoord (g : Fin d → G) : GeneratingLifts g ≃ (Fin d → fratt
   left_inv x := Subtype.ext (funext (fun i => mul_inv_cancel_left _ _))
   right_inv w := funext (fun i => Subtype.ext (inv_mul_cancel_left _ _))
 theorem generating_lifts_generate [Finite G] (g : Fin d → G)
-    (hg : Subgroup.closure (Set.range g) = ⊤) (x : GeneratingLifts g) :
-    Subgroup.closure (Set.range x.val) = ⊤ := by
+    (hg : Subgroup.closure (𝒥 g) = ⊤) (x : GeneratingLifts g) :
+    Subgroup.closure (𝒥 x.val) = ⊤ := by
   apply frattini_nongenerating
   apply top_unique
   rw [← hg]
@@ -6964,8 +6958,8 @@ theorem generating_lifts_generate [Finite G] (g : Fin d → G)
   have hm : (x.val i)⁻¹*g i ∈ frattini G := (QuotientGroup.eq_one_iff _).mp (by
     change QuotientGroup.mk' (frattini G) _ = 1
     rw [map_mul,map_inv,x.property,inv_mul_cancel])
-  have hl : x.val i ∈ Subgroup.closure (Set.range x.val) := Subgroup.subset_closure ⟨i,rfl⟩
-  let H := Subgroup.closure (Set.range x.val)
+  have hl : x.val i ∈ Subgroup.closure (𝒥 x.val) := Subgroup.subset_closure ⟨i,rfl⟩
+  let H := Subgroup.closure (𝒥 x.val)
   have he := (H ⊔ frattini G).mul_mem ((show H ≤ H ⊔ frattini G from le_sup_left) hl)
     ((show frattini G ≤ H ⊔ frattini G from le_sup_right) hm)
   simpa using he
@@ -6977,30 +6971,30 @@ private instance liftAction (g : Fin d → G) : MulAction (FrattiniKernel G) (Ge
   one_smul x := rfl
   mul_smul a b x := rfl
 theorem frattini_kernel_card_dvd [Finite G] (g : Fin d → G)
-    (hg : Subgroup.closure (Set.range g) = ⊤) :
-    Nat.card (FrattiniKernel G) ∣ (Nat.card (frattini G))^d := by
+    (hg : Subgroup.closure (𝒥 g) = ⊤) :
+    𝒜 (FrattiniKernel G) ∣ (𝒜 (frattini G))^d := by
   classical
   let X := GeneratingLifts g
   let A := FrattiniKernel G
-  let _ : Finite X := Finite.of_equiv _ (liftCoord g).symm
-  have hi (x : X) : Function.Injective (fun a : A => a • x) := by
+  let _ : Finite X := 𝓆 _ (liftCoord g).symm
+  have hi (x : X) : 𝒠 (fun a : A => a • x) := by
     intro a b he
     apply Subtype.ext
     apply MulEquiv.toMonoidHom_injective
     apply MonoidHom.eq_of_eqOn_dense (generating_lifts_generate g hg x)
     rintro _ ⟨i,rfl⟩
     exact congrFun (congrArg Subtype.val he) i
-  have hc (x : X) : Nat.card A = Nat.card (MulAction.orbit A x) := by
+  have hc (x : X) : 𝒜 A = 𝒜 (MulAction.orbit A x) := by
     let f (a : A) : MulAction.orbit A x := ⟨a • x, ⟨a,rfl⟩⟩
-    have onto : Function.Surjective f := by
+    have onto : 𝒝 f := by
       rintro ⟨y,⟨a,rfl⟩⟩
       exact ⟨a,rfl⟩
-    exact Nat.card_congr (Equiv.ofBijective f ⟨fun _ _ h => hi x (congrArg Subtype.val h),onto⟩)
-  have hcard : Nat.card X = (Nat.card (frattini G))^d := by
-    rw [Nat.card_congr (liftCoord g),Nat.card_fun,Nat.card_fin]
-  let _ := Fintype.ofFinite (MulAction.orbitRel.Quotient A X)
-  rw [← hcard,Nat.card_congr (MulAction.selfEquivSigmaOrbits A X),Nat.card_sigma]
-  apply Finset.dvd_sum
+    exact 𝒩 (Equiv.ofBijective f ⟨fun _ _ h => hi x (congrArg Subtype.val h),onto⟩)
+  have hcard : 𝒜 X = (𝒜 (frattini G))^d := by
+    rw [𝒩 (liftCoord g),𝒻,𝒲]
+  let _ := 𝒦 (MulAction.orbitRel.Quotient A X)
+  rw [← hcard,𝒩 (MulAction.selfEquivSigmaOrbits A X),𝓍]
+  apply 𝕾
   intro q _
   exact dvd_of_eq (hc q.out)
 end Erdos1160.KernelAutomorphisms
@@ -7011,35 +7005,35 @@ section
 namespace Erdos1160Enumeration
 variable {G : Type*} [Group G] [Finite G]
 private theorem double_card_le {H K : Subgroup G} (h : H < K) :
-    2 * Nat.card H ≤ Nat.card K := by
-  have hc : Nat.card H < Nat.card K := by
-    change Nat.card (H : Set G) < Nat.card (K : Set G)
-    simpa only [Nat.card_coe_set_eq] using
+    2 * 𝒜 H ≤ 𝒜 K := by
+  have hc : 𝒜 H < 𝒜 K := by
+    change 𝒜 (H : Set G) < 𝒜 (K : Set G)
+    simpa only [𝔭] using
       (Set.ncard_lt_ncard (show (H : Set G) ⊂ (K : Set G) from h))
   obtain ⟨q, hq⟩ := Subgroup.card_dvd_of_le h.le
   have htwo : 2 ≤ q := by
     by_contra! hx
     have : q = 0 ∨ q = 1 := by omega
     rcases this with rfl | rfl <;> simp_all
-  simpa [hq, Nat.mul_comm] using Nat.mul_le_mul_left (Nat.card H) htwo
+  simpa [hq, 𝒭] using 𝒢 (𝒜 H) htwo
 private theorem compressed_generators (s : Finset G) :
     ∃ t : Finset G, Subgroup.closure (s : Set G) = Subgroup.closure (t : Set G) ∧
-      2 ^ t.card ≤ Nat.card (Subgroup.closure (t : Set G)) := by
+      2 ^ t.card ≤ 𝒜 (Subgroup.closure (t : Set G)) := by
   classical
-  induction s using Finset.induction_on with
+  induction s using 𝔣 with
   | empty =>
     refine ⟨∅, rfl, ?_⟩
-    simpa using Nat.card_pos (α := ↥(Subgroup.closure ((∅ : Finset G) : Set G)))
+    simpa using 𝓐 (α := ↥(Subgroup.closure ((∅ : Finset G) : Set G)))
   | @insert x s hx ih =>
     obtain ⟨t, hst, ht⟩ := ih
     have hnew : Subgroup.closure ((insert x s : Finset G) : Set G) =
         Subgroup.closure ((insert x t : Finset G) : Set G) := by
-      simp only [Finset.coe_insert, Set.insert_eq, Subgroup.closure_union, hst]
+      simp only [𝔫, Set.insert_eq, Subgroup.closure_union, hst]
     by_cases hmem : x ∈ Subgroup.closure (t : Set G)
     · refine ⟨t, hnew.trans ?_, ht⟩
       apply le_antisymm
       · apply (Subgroup.closure_le _).mpr
-        rw [Finset.coe_insert]
+        rw [𝔫]
         exact Set.insert_subset hmem Subgroup.subset_closure
       · exact Subgroup.closure_mono (by simp)
     · have hlt : Subgroup.closure (t : Set G) <
@@ -7051,17 +7045,17 @@ private theorem compressed_generators (s : Finset G) :
         exact Subgroup.subset_closure (by simp)
       have hout : x ∉ t := fun hx => hmem (Subgroup.subset_closure hx)
       refine ⟨insert x t, hnew, ?_⟩
-      rw [Finset.card_insert_of_notMem hout, pow_succ, Nat.mul_comm]
-      exact (Nat.mul_le_mul_left 2 ht).trans (double_card_le hlt)
+      rw [𝓏 hout, pow_succ, 𝒭]
+      exact (𝒢 2 ht).trans (double_card_le hlt)
 theorem exists_generating_tuple (G : Type*) [Group G] [Finite G] {m : ℕ}
-    (hcard : Nat.card G ≤ 2^m) :
-    ∃ f : Fin m → G, Subgroup.closure (Set.range f) = ⊤ := by
+    (hcard : 𝒜 G ≤ 2^m) :
+    ∃ f : Fin m → G, Subgroup.closure (𝒥 f) = ⊤ := by
   classical
-  letI := Fintype.ofFinite G
-  obtain ⟨s, hgen, hs⟩ := compressed_generators (Finset.univ : Finset G)
+  letI := 𝒦 G
+  obtain ⟨s, hgen, hs⟩ := compressed_generators (𝒨 : Finset G)
   have hs' : Subgroup.closure (s : Set G) = ⊤ := by simpa using hgen.symm
-  have hsize : s.card ≤ m := (Nat.pow_le_pow_iff_right (a := 2) (by decide)).mp <|
-    hs.trans <| (Nat.card_le_card_of_injective _ Subtype.val_injective).trans hcard
+  have hsize : s.card ≤ m := (𝒽 (a := 2) (by decide)).mp <|
+    hs.trans <| (𝒞 _ Subtype.val_injective).trans hcard
   let f (i : Fin m) : G := if hi : i.val < s.card then
     (s.equivFin.symm ⟨i.val, hi⟩ : s).val else 1
   refine ⟨f, top_unique ?_⟩
@@ -7081,16 +7075,16 @@ section
 namespace Erdos1160.KernelAutomorphisms
 open Matrix
 theorem frattini_has_rank_tuple {G : Type*} [Group G] [Finite G] {r : ℕ}
-    (hq : (frattini G).index=2^r) : ∃ g : Fin r → G, Subgroup.closure (Set.range g)=⊤ := by
+    (hq : (frattini G).index=2^r) : ∃ g : Fin r → G, Subgroup.closure (𝒥 g)=⊤ := by
   let N := frattini G
   let π := QuotientGroup.mk' N
-  obtain ⟨v,hv⟩ := Erdos1160Enumeration.exists_generating_tuple (G ⧸ N) (show Nat.card (G ⧸ N) ≤ 2^r from hq.le)
+  obtain ⟨v,hv⟩ := Erdos1160Enumeration.exists_generating_tuple (G ⧸ N) (show 𝒜 (G ⧸ N) ≤ 2^r from hq.le)
   choose g hg using fun i => QuotientGroup.mk'_surjective N (v i)
   refine ⟨g,frattini_nongenerating ?_⟩
-  let D := Subgroup.closure (Set.range g)
+  let D := Subgroup.closure (𝒥 g)
   have hmap : D.map π = ⊤ := by
-    change (Subgroup.closure (Set.range g)).map π = ⊤
-    rw [MonoidHom.map_closure,←Set.range_comp]
+    change (Subgroup.closure (𝒥 g)).map π = ⊤
+    rw [MonoidHom.map_closure,←𝔀]
     have he : π ∘ g = v := funext hg
     rwa [he]
   apply top_unique
@@ -7120,7 +7114,7 @@ private theorem linearAction_coord {X : Type} [Group X] {d : ℕ}
   change (v (u (v.symm (v x)))).toAdd = _
   rw [v.symm_apply_apply]
 private theorem linearAction_inj {X : Type} [Group X] {d : ℕ}
-    (v : X ≃* Multiplicative (V d)) : Function.Injective (linearAction v) := by
+    (v : X ≃* Multiplicative (V d)) : 𝒠 (linearAction v) := by
   intro x y he
   apply MulEquiv.ext
   intro z
@@ -7133,14 +7127,14 @@ theorem automorphism_stabilizer_25
     (w : frattini (P ⧸ binaryThird P) ≃* Multiplicative (V s)) (q : Q d s)
     (hsq : ∀ x : P, (w.symm (Multiplicative.ofAdd (q (v (QuotientGroup.mk' (frattini P) x)).toAdd)) : (P ⧸ binaryThird P))=
       (QuotientGroup.mk' (binaryThird P) x)^2) :
-    Nat.card (MulAut P) ≤ Nat.card (MulAction.stabilizer (Change d s) q) * Nat.card (frattini P)^d := by
+    𝒜 (MulAut P) ≤ 𝒜 (MulAction.stabilizer (Change d s) q) * 𝒜 (frattini P)^d := by
   classical
   let F := frattini P
   let f := quotientAction F
   let π := QuotientGroup.mk' F
   let ρ := QuotientGroup.mk' (binaryThird P)
   let base (x : P) := (v (π x)).toAdd
-  have baseSurj : Function.Surjective base := fun x => by
+  have baseSurj : 𝒝 base := fun x => by
     obtain ⟨a,ha⟩ := QuotientGroup.mk'_surjective F (v.symm (Multiplicative.ofAdd x))
     refine ⟨a,?_⟩
     exact congrArg (fun z => (v z).toAdd) ha |>.trans (congrArg Multiplicative.toAdd (v.apply_symm_apply _))
@@ -7170,25 +7164,25 @@ theorem automorphism_stabilizer_25
     obtain ⟨x,hx⟩ := baseSurj ((changes u).1.symm t)
     have ht : (changes u).1 (base x)=t := by rw [hx,LinearEquiv.apply_symm_apply]
     rw [←hx,intertwine,←first,ht]
-  choose pre hp using (f.rangeRestrict_surjective : Function.Surjective f.rangeRestrict)
+  choose pre hp using (f.rangeRestrict_surjective : 𝒝 f.rangeRestrict)
   let encode (x : f.range) : MulAction.stabilizer (Change d s) q := ⟨changes (pre x),inSt _⟩
-  have hi : Function.Injective encode := by
+  have hi : 𝒠 encode := by
     intro x y he
     have eq : linearAction v (f (pre x))=linearAction v (f (pre y)) := congrArg (fun z => z.val.1) he
     have e₁ := congrArg Subtype.val (hp x)
     have e₂ := congrArg Subtype.val (hp y)
     exact Subtype.ext (e₁.symm.trans ((linearAction_inj v eq).trans e₂))
   have hr : F.index=2^d := by
-    change Nat.card (P ⧸ frattini P)=_
-    rw [Nat.card_congr v.toEquiv]
-    change Nat.card (Fin d → ZMod 2) = _
-    rw [Nat.card_fun,Nat.card_fin,Nat.card_eq_fintype_card,ZMod.card]
+    change 𝒜 (P ⧸ frattini P)=_
+    rw [𝒩 v.toEquiv]
+    change 𝒜 (Fin d → ZMod 2) = _
+    rw [𝒻,𝒲,𝒣,𝓑]
   obtain ⟨g,hg⟩ := frattini_has_rank_tuple (G := P) hr
-  have hc : Nat.card (MulAut P)=Nat.card f.range * Nat.card f.ker := by
+  have hc : 𝒜 (MulAut P)=𝒜 f.range * 𝒜 f.ker := by
     rw [←Subgroup.index_ker,Subgroup.index_mul_card]
   rw [hc]
-  exact Nat.mul_le_mul (Nat.card_le_card_of_injective encode hi)
-    (Nat.le_of_dvd (Nat.pow_pos Nat.card_pos) (frattini_kernel_card_dvd g hg))
+  exact 𝒬 (𝒞 encode hi)
+    (𝓶 (𝔧 𝓐) (frattini_kernel_card_dvd g hg))
 end Erdos1160.Paper85
 end
 
@@ -7200,7 +7194,7 @@ open Erdos1160.CentralLifts.Survival (third_quot_squares binaryThird_le_squares)
 open Erdos1160Growth.LowerTriangularUpper
 open OrbitUp (Q)
 variable {P : Type} [Group P] [Finite P]
-private theorem quotient_base_equiv {m : ℕ} (hm : Nat.card P=2^m) :
+private theorem quotient_base_equiv {m : ℕ} (hm : 𝒜 P=2^m) :
     ∃ e : P ⧸ frattini P ≃* (P ⧸ binaryThird P) ⧸ frattini (P ⧸ binaryThird P), ∀ x : P,
       e (QuotientGroup.mk' (frattini P) x) =
       QuotientGroup.mk' (frattini (P ⧸ binaryThird P)) (QuotientGroup.mk' (binaryThird P) x) := by
@@ -7221,14 +7215,13 @@ private theorem quotient_base_equiv {m : ℕ} (hm : Nat.card P=2^m) :
     (QuotientGroup.quotientKerEquivOfSurjective φ ((QuotientGroup.mk'_surjective _).comp hπ))
   refine ⟨e,fun x=>?_⟩
   rfl
-theorem root_form_automorphism_model {m d s : ℕ} (hm : Nat.card P=2^m)
-    (hd : (frattini P).index=2^d) (hs : Nat.card (frattini (P ⧸ binaryThird P))=2^s) :
+theorem root_form_automorphism_model {m d s : ℕ} (hm : 𝒜 P=2^m)
+    (hd : (frattini P).index=2^d) (hs : 𝒜 (frattini (P ⧸ binaryThird P))=2^s) :
     ∃ (q : Q d s) (v : P ⧸ frattini P ≃* Multiplicative (OrbitUp.V d))
         (w : frattini (P ⧸ binaryThird P) ≃* Multiplicative (OrbitUp.V s)),
       (∀x : P,(w.symm (Multiplicative.ofAdd (q (v (QuotientGroup.mk' (frattini P) x)).toAdd)) : (P ⧸ binaryThird P))=
         (QuotientGroup.mk' (binaryThird P) x)^2) ∧
-      (∀ k : ℕ, Nat.card (MulAut P)^k ≤ 2^(k*d*(m-d))*
-        Nat.card (MulAction.stabilizer (OrbitUp.Change d s) q)^k) ∧
+      (∀ k : ℕ, 𝒜 (MulAut P)^k ≤ 2^(k*d*(m-d))* 𝒜 (MulAction.stabilizer (OrbitUp.Change d s) q)^k) ∧
       ∃ B : OrbitUp.V d →+ OrbitUp.V d →+ OrbitUp.V s, q=diagonalQ B ∧
         Nonempty (Erdos1160Growth.BilinearExtension B ≃* (P ⧸ binaryThird P)) := by
   classical
@@ -7238,7 +7231,7 @@ theorem root_form_automorphism_model {m d s : ℕ} (hm : Nat.card P=2^m)
   rw [←frattini_eq_squareCore hb] at st
   obtain ⟨e,he⟩ := quotient_base_equiv hm
   obtain ⟨w⟩ := exist_elementary_coords st.2 hs
-  have hidx : Nat.card ((P ⧸ binaryThird P) ⧸ frattini (P ⧸ binaryThird P))=2^d := (Nat.card_congr e.toEquiv).symm.trans hd
+  have hidx : 𝒜 ((P ⧸ binaryThird P) ⧸ frattini (P ⧸ binaryThird P))=2^d := (𝒩 e.toEquiv).symm.trans hd
   have hz (x : (P ⧸ binaryThird P) ⧸ frattini (P ⧸ binaryThird P)) : x*x=1 := by
     obtain ⟨y,rfl⟩ := QuotientGroup.mk'_surjective (frattini (P ⧸ binaryThird P)) x
     rw [←map_mul]
@@ -7269,12 +7262,12 @@ theorem root_form_automorphism_model {m d s : ℕ} (hm : Nat.card P=2^m)
   obtain ⟨sP,hsP⟩ := ((IsPGroup.of_card hm).to_subgroup (frattini P)).exists_card_eq
   have hc := (frattini P).index_mul_card
   rw [hd,hsP,hm,←pow_add] at hc
-  have hds := Nat.pow_right_injective (by decide : 2 ≤ 2) hc
+  have hds := 𝓇 (by decide : 2 ≤ 2) hc
   have exp : sP=m-d := by omega
   rw [hsP,exp] at h
   calc
-    _ ≤ (Nat.card (MulAction.stabilizer (OrbitUp.Change d s) q)*(2^(m-d))^d)^k := Nat.pow_le_pow_left h _
-    _ = _ := by rw [Nat.mul_pow,←Nat.pow_mul,←Nat.pow_mul,Nat.mul_comm];congr 2;ring
+    _ ≤ (𝒜 (MulAction.stabilizer (OrbitUp.Change d s) q)*(2^(m-d))^d)^k := 𝒷 h _
+    _ = _ := by rw [𝔹,←𝓳,←𝓳,𝒭];congr 2;ring
 end Erdos1160.Paper85
 end
 
@@ -7291,97 +7284,95 @@ theorem stabilizer_moment_expand (fix : G → Finset X) (h : ℕ) :
     (∑ x : X,(stabilizing fix x).card^h)=∑ t : Fin h → G,(commonFix fix t).card := by
   classical
   have row (x : X) : (stabilizing fix x).card^h=∑ t : Fin h → G, if ∀ i,x∈fix (t i) then 1 else 0 := by
-    rw [←Fintype.card_piFinset_const]
-    have he : Fintype.piFinset (fun _ : Fin h=>stabilizing fix x) =
+    rw [←𝓧]
+    have he : 𝔅 (fun _ : Fin h=>stabilizing fix x) =
         univ.filter (fun t : Fin h → G=>∀ i,x∈fix (t i)) := by ext t;simp [stabilizing]
     rw [he];simp
   simp_rw [row]
-  rw [Finset.sum_comm]
+  rw [𝓸]
   congr 1
   funext t
   simp [commonFix]
 theorem stabilizer_moment_bounds (fix : G → Finset X) (h L H : ℕ) (Z B : Finset G)
-    (hz : ∀ g∈Z,fix g=Finset.univ) (hL : ∀ g∉B,(fix g).card ≤ L)
+    (hz : ∀ g∈Z,fix g=𝒨) (hL : ∀ g∉B,(fix g).card ≤ L)
     (hH : ∀ g∈B,g∉Z → (fix g).card ≤ H) :
-    Fintype.card X*Z.card^h ≤ ∑ x : X,(stabilizing fix x).card^h ∧
-    (∑ x : X,(stabilizing fix x).card^h) ≤
-      Fintype.card X*Z.card^h + L*(Fintype.card G)^h + H*B.card^h := by
+    𝒧 X*Z.card^h ≤ ∑ x : X,(stabilizing fix x).card^h ∧
+    (∑ x : X,(stabilizing fix x).card^h) ≤ 𝒧 X*Z.card^h + L*(𝒧 G)^h + H*B.card^h := by
   classical
   constructor
   · calc
       _ = ∑ _x : X,Z.card^h := by simp
-      _ ≤ _ := Finset.sum_le_sum (fun x _=>Nat.pow_le_pow_left (Finset.card_le_card (show Z⊆stabilizing fix x from
+      _ ≤ _ := 𝒵 (fun x _=>𝒷 (𝓦 (show Z⊆stabilizing fix x from
         fun g hg=>by simp [stabilizing,hz g hg])) _)
   rw [stabilizer_moment_expand]
-  let T (s : Finset G) := Fintype.piFinset (fun _ : Fin h=>s)
-  have ht (s : Finset G) : (T s).card=s.card^h := Fintype.card_piFinset_const _ _
-  have sub (t : Fin h → G) (i : Fin h) : commonFix fix t⊆fix (t i) := fun x hx=>(Finset.mem_filter.mp hx).2 i
+  let T (s : Finset G) := 𝔅 (fun _ : Fin h=>s)
+  have ht (s : Finset G) : (T s).card=s.card^h := 𝓧 _ _
+  have sub (t : Fin h → G) (i : Fin h) : commonFix fix t⊆fix (t i) := fun x hx=>(𝒯.mp hx).2 i
   have cap (t : Fin h → G) : (commonFix fix t).card ≤
-      (if t∈T Z then Fintype.card X else 0)+L+(if t∈T B then H else 0) := by
+      (if t∈T Z then 𝒧 X else 0)+L+(if t∈T B then H else 0) := by
     by_cases z : t∈T Z
-    · have hx := Finset.card_le_univ (commonFix fix t)
+    · have hx := 𝖁 (commonFix fix t)
       simp only [if_pos z]; omega
     by_cases b : t∈T B
     · have zz : ¬∀i,t i∈Z := by simpa [T] using z
       obtain ⟨i,hi⟩ := not_forall.mp zz
       have bb : ∀i,t i∈B := by simpa [T] using b
       simp only [if_pos b,if_neg z,zero_add]
-      exact (Finset.card_le_card (sub t i)).trans ((hH _ (bb i) hi).trans (Nat.le_add_left ..))
+      exact (𝓦 (sub t i)).trans ((hH _ (bb i) hi).trans (𝓺 ..))
     · have bb : ¬∀i,t i∈B := by simpa [T] using b
       obtain ⟨i,hi⟩ := not_forall.mp bb
-      simpa only [if_neg z,if_neg b,zero_add,add_zero] using (Finset.card_le_card (sub t i)).trans (hL _ hi)
-  apply (Finset.sum_le_sum (fun t _=>cap t)).trans_eq
-  simp [Finset.sum_add_distrib, Finset.sum_ite_mem, ht, Nat.mul_comm]
+      simpa only [if_neg z,if_neg b,zero_add,add_zero] using (𝓦 (sub t i)).trans (hL _ hi)
+  apply (𝒵 (fun t _=>cap t)).trans_eq
+  simp [𝒸, 𝕨, ht, 𝒭]
 theorem action_moment_bounds [Group G] [MulAction G X] (h L H : ℕ) (Z B : Finset G)
     (hz : ∀ g∈Z,∀ x : X,g • x=x)
-    (hL : ∀ g∉B,(Finset.univ.filter (fun x : X=>g • x=x)).card ≤ L)
-    (hH : ∀ g∈B,g∉Z → (Finset.univ.filter (fun x : X=>g • x=x)).card ≤ H) :
-    Fintype.card X*Z.card^h ≤ ∑ x : X,Nat.card (MulAction.stabilizer G x)^h ∧
-    (∑ x : X,Nat.card (MulAction.stabilizer G x)^h) ≤
-      Fintype.card X*Z.card^h + L*(Fintype.card G)^h + H*B.card^h := by
+    (hL : ∀ g∉B,(𝒨.filter (fun x : X=>g • x=x)).card ≤ L)
+    (hH : ∀ g∈B,g∉Z → (𝒨.filter (fun x : X=>g • x=x)).card ≤ H) :
+    𝒧 X*Z.card^h ≤ ∑ x : X,𝒜 (MulAction.stabilizer G x)^h ∧
+    (∑ x : X,𝒜 (MulAction.stabilizer G x)^h) ≤ 𝒧 X*Z.card^h + L*(𝒧 G)^h + H*B.card^h := by
   classical
   let fixes (g : G) := univ.filter (fun x : X=>g • x=x)
-  have hc (x : X) : (stabilizing fixes x).card=Nat.card (MulAction.stabilizer G x) := by
+  have hc (x : X) : (stabilizing fixes x).card=𝒜 (MulAction.stabilizer G x) := by
     let e : ↥(stabilizing fixes x) ≃ MulAction.stabilizer G x :=
       Equiv.subtypeEquivRight (fun g=>by simp [stabilizing,fixes,MulAction.mem_stabilizer_iff])
-    simpa using Nat.card_congr e
+    simpa using 𝒩 e
   simpa only [hc] using stabilizer_moment_bounds fixes h L H Z B
     (fun g hg=>by ext x;simp [fixes,hz g hg]) hL hH
 theorem action_moment_scaled [Group G] [MulAction G X] (h u : ℕ) (hu : 0 < u) (B : Finset G)
-    (hL : ∀ g∉B,(Finset.univ.filter (fun x : X=>g • x=x)).card*
-      (Fintype.card G)^h*u ≤ Fintype.card X)
-    (hH : ∀ g∈B,g≠1 → (Finset.univ.filter (fun x : X=>g • x=x)).card*
-      B.card^h*u ≤ Fintype.card X) :
-    (∑ x : X,Nat.card (MulAction.stabilizer G x)^h)*u ≤ Fintype.card X*(u+2) := by
+    (hL : ∀ g∉B,(𝒨.filter (fun x : X=>g • x=x)).card*
+      (𝒧 G)^h*u ≤ 𝒧 X)
+    (hH : ∀ g∈B,g≠1 → (𝒨.filter (fun x : X=>g • x=x)).card*
+      B.card^h*u ≤ 𝒧 X) :
+    (∑ x : X,𝒜 (MulAction.stabilizer G x)^h)*u ≤ 𝒧 X*(u+2) := by
   classical
-  let F (g : G) := (Finset.univ.filter (fun x : X=>g • x=x)).card
-  let L := (Finset.univ \ B).sup F
+  let F (g : G) := (𝒨.filter (fun x : X=>g • x=x)).card
+  let L := (𝒨 \ B).sup F
   let H := (B.erase 1).sup F
-  have hl : L*(Fintype.card G)^h*u ≤ Fintype.card X := by
-    apply Finset.sup_induction (p:=fun z=>z*(Fintype.card G)^h*u ≤ Fintype.card X) (s:=Finset.univ \ B) (f:=F)
+  have hl : L*(𝒧 G)^h*u ≤ 𝒧 X := by
+    apply 𝔙 (p:=fun z=>z*(𝒧 G)^h*u ≤ 𝒧 X) (s:=𝒨 \ B) (f:=F)
     · simp
     · intro a ha b hb
       rcases le_total a b with h|h
       · simpa [sup_eq_right.mpr h] using hb
       · simpa [sup_eq_left.mpr h] using ha
     · intro g hg
-      exact hL g (Finset.mem_sdiff.mp hg).2
-  have hh : H*B.card^h*u ≤ Fintype.card X := by
-    apply Finset.sup_induction (p:=fun z=>z*B.card^h*u ≤ Fintype.card X) (s:=B.erase 1) (f:=F)
+      exact hL g (𝔮.mp hg).2
+  have hh : H*B.card^h*u ≤ 𝒧 X := by
+    apply 𝔙 (p:=fun z=>z*B.card^h*u ≤ 𝒧 X) (s:=B.erase 1) (f:=F)
     · simp
     · intro a ha b hb
       rcases le_total a b with h|h
       · simpa [sup_eq_right.mpr h] using hb
       · simpa [sup_eq_left.mpr h] using ha
     · intro g hg
-      exact hH g (Finset.mem_of_mem_erase hg) (Finset.ne_of_mem_erase hg)
+      exact hH g (𝕵 hg) (𝕴 hg)
   have htop := (action_moment_bounds h L H ({1} : Finset G) B
-    (fun g hg x=>by simp only [Finset.mem_singleton] at hg; simp [hg])
-    (fun g hg=>Finset.le_sup (f:=F) (Finset.mem_sdiff.mpr ⟨Finset.mem_univ _,hg⟩))
-    (fun g hg hn=>Finset.le_sup (f:=F) (Finset.mem_erase.mpr ⟨by simpa using hn,hg⟩))).2
-  simp only [Finset.card_singleton,one_pow,mul_one] at htop
-  have hm := Nat.mul_le_mul_right u htop
-  rw [Nat.add_mul,Nat.add_mul] at hm
+    (fun g hg x=>by simp only [𝔚] at hg; simp [hg])
+    (fun g hg=>𝔁 (f:=F) (𝔮.mpr ⟨𝓅 _,hg⟩))
+    (fun g hg hn=>𝔁 (f:=F) (𝕹.mpr ⟨by simpa using hn,hg⟩))).2
+  simp only [𝕿,one_pow,mul_one] at htop
+  have hm := 𝒡 u htop
+  rw [𝓿,𝓿] at hm
   nlinarith only [hm,hl,hh]
 end Erdos1160.Paper85
 end
@@ -7400,21 +7391,21 @@ private theorem near_budget {d s A B h : ℕ} (hB : s ≤ B*d) :
     8*A*(nearExponent d s A B h + saving d A) ≤ d^2 := by
   let M := divisor A B h
   let R := cut d A B h
-  have small : M*R ≤ d := Nat.mul_div_le ..
-  have hmul := Nat.mul_le_mul_left (64*A*h*R) (Nat.add_le_add_left hB d)
-  have cap := Nat.mul_le_mul_right d small
-  have sav : 32*A*saving d A ≤ d^2 := Nat.mul_div_le _ _
+  have small : M*R ≤ d := 𝔏 ..
+  have hmul := 𝒢 (64*A*h*R) (𝓫 hB d)
+  have cap := 𝒡 d small
+  have sav : 32*A*saving d A ≤ d^2 := 𝔏 _ _
   change 8*A*(h*(2*d*R+2*s*R)+saving d A) ≤ _
   dsimp only [M,divisor] at cap
-  nlinarith only [hmul,cap,sav,Nat.zero_le (R*d)]
+  nlinarith only [hmul,cap,sav,𝒾 (R*d)]
 private theorem far_budget {d s h B A : ℕ} (hB : s ≤ B*d) :
     farExponent d s h+saving d A ≤ mass h B*d^2 := by
-  have hb := Nat.mul_le_mul_left h (Nat.pow_le_pow_left hB 2)
+  have hb := 𝒢 h (𝒷 hB 2)
   have hs := Nat.div_le_self (d^2) (32*A)
   dsimp only [farExponent,mass,saving]
   nlinarith only [hb,hs]
 private theorem cut_bound (d A B h : ℕ) : 4*cut d A B h ≤ d := by
-  exact (Nat.mul_le_mul_right _ (show 4 ≤ divisor A B h by dsimp [divisor];omega)).trans (Nat.mul_div_le ..)
+  exact (𝒡 _ (show 4 ≤ divisor A B h by dsimp [divisor];omega)).trans (𝔏 ..)
 private theorem fixed_big {d A B h f r : ℕ} (hr : r ≤ cut d A B h) (hf : r+f=d) (hd : 4 ≤ d) :
     d ≤ 2*(f-1) := by have := cut_bound d A B h;omega
 theorem near_nontrivial_output {d s A B h f r : ℕ} (hA : 1 ≤ A) (hB : s ≤ B*d) (hd : 4 ≤ d)
@@ -7422,30 +7413,30 @@ theorem near_nontrivial_output {d s A B h f r : ℕ} (hA : 1 ≤ A) (hB : s ≤ 
     nearExponent d s A B h+saving d A ≤ slotsN f := by
   have hb := near_budget (A:=A) (h:=h) hB
   have hf' : d ≤ 2*f := by have := fixed_big hr hf hd;omega
-  have hh := (Nat.pow_le_pow_left hf' 2).trans (show (2*f)^2 ≤ 8*slotsN f by have := twice_slots f; nlinarith only [this])
-  have ha := Nat.mul_le_mul_right (8*(nearExponent d s A B h+saving d A)) hA
+  have hh := (𝒷 hf' 2).trans (show (2*f)^2 ≤ 8*slotsN f by have := twice_slots f; nlinarith only [this])
+  have ha := 𝒡 (8*(nearExponent d s A B h+saving d A)) hA
   nlinarith only [hb,hh,ha]
 theorem near_nontrivial_input {d s A B h f r : ℕ} (hA : 0 < A) (hlo : d ≤ A*s) (hB : s ≤ B*d) (hd : 4 ≤ d)
     (hr : r ≤ cut d A B h) (hf : r+f=d) :
     nearExponent d s A B h+saving d A ≤ s*(f-1) := by
   have hb := near_budget (A:=A) (h:=h) hB
-  have hmul := Nat.mul_le_mul hlo (fixed_big hr hf hd)
-  apply Nat.le_of_mul_le_mul_left _ (show 0 < 8*A by omega)
-  nlinarith only [hmul,hb,Nat.zero_le (A*s*(f-1))]
+  have hmul := 𝒬 hlo (fixed_big hr hf hd)
+  apply 𝔒 _ (show 0 < 8*A by omega)
+  nlinarith only [hmul,hb,𝒾 (A*s*(f-1))]
 private theorem cut_large {d A B h : ℕ} (hd : threshold A B h ≤ d) :
     16*A*divisor A B h*mass h B+8*mass h B+8 ≤ cut d A B h := by
-  apply (Nat.le_div_iff_mul_le (by dsimp [divisor];omega)).mpr
-  simpa only [threshold,Nat.mul_comm] using hd
+  apply (𝓄 (by dsimp [divisor];omega)).mpr
+  simpa only [threshold,𝒭] using hd
 theorem far_nontrivial_output {d s A B h f r u : ℕ} (hB : s ≤ B*d) (hd : threshold A B h ≤ d)
     (hr : r ≤ cut d A B h) (hf : r+f=d) (hu : cut d A B h < u) :
     farExponent d s h+saving d A ≤ u*slotsN f := by
   have dmin : 4 ≤ d := by have := cut_large hd;have := cut_bound d A B h;omega
   have df : d ≤ 2*f := by have := fixed_big hr hf dmin;omega
   have q := twice_slots f
-  have sd : d^2 ≤ 8*slotsN f := by have hh := Nat.pow_le_pow_left df 2;nlinarith only [hh,q]
-  have sl := Nat.mul_le_mul_left (mass h B) sd
+  have sd : d^2 ≤ 8*slotsN f := by have hh := 𝒷 df 2;nlinarith only [hh,q]
+  have sl := 𝒢 (mass h B) sd
   have big : 8*mass h B ≤ u := by have := cut_large hd;omega
-  exact (far_budget hB).trans (sl.trans (by simpa only [←Nat.mul_assoc,Nat.mul_comm (mass h B) 8] using Nat.mul_le_mul_right (slotsN f) big))
+  exact (far_budget hB).trans (sl.trans (by simpa only [←𝓂,𝒭 (mass h B) 8] using 𝒡 (slotsN f) big))
 theorem far_nontrivial_input {d s A B h r k : ℕ} (hlo : d ≤ A*s) (hB : s ≤ B*d)
     (hd : threshold A B h ≤ d) (hr : cut d A B h < r) (hk : r ≤ 2*k+2) :
     farExponent d s h+saving d A ≤ s*slotsN k := by
@@ -7453,19 +7444,19 @@ theorem far_nontrivial_input {d s A B h r k : ℕ} (hlo : d ≤ A*s) (hB : s ≤
   let C := mass h B
   have hi := cut_large hd
   have dM : d≤ M*r := (Nat.lt_mul_div_succ d (by dsimp [M,divisor];omega : 0 < M)).le.trans
-    (Nat.mul_le_mul_left M (Nat.succ_le_of_lt hr))
+    (𝒢 M (𝓜 hr))
   have kmin : 8*A*M*C ≤ k := by
     change 16*A*M*C+8*C+8 ≤ cut d A B h at hi
     rw [show 16*A*M*C=2*(8*A*M*C) by ring] at hi
     omega
   have kr : r ≤ 4*k := by omega
-  have ds := (Nat.mul_le_mul_left M kr)
-  have big := Nat.mul_le_mul_right (s*k) kmin
-  have mult := Nat.mul_le_mul_left (2*C) (Nat.mul_le_mul hlo (dM.trans ds))
-  have sqcost := Nat.mul_le_mul_left s (twice_slots k).symm.le
+  have ds := (𝒢 M kr)
+  have big := 𝒡 (s*k) kmin
+  have mult := 𝒢 (2*C) (𝒬 hlo (dM.trans ds))
+  have sqcost := 𝒢 s (twice_slots k).symm.le
   apply (far_budget hB).trans
   change C*d^2 ≤ s*slotsN k
-  nlinarith only [big,mult,sqcost,Nat.zero_le (s*k)]
+  nlinarith only [big,mult,sqcost,𝒾 (s*k)]
 end OrbitUp.Moment
 end
 
@@ -7474,13 +7465,13 @@ section
 namespace OrbitUp
 theorem fixed_input_card {d s : ℕ} (a : L d) (b : L s) (hb : b ≠ 1) :
     let f := Module.finrank K (fixedSubspace a)
-    Nat.card (mixedFix a b) * 2^(f+f*(f-1)/2) ≤ 2^(s*(d+d*(d-1)/2)) := by
+    𝒜 (mixedFix a b) * 2^(f+f*(f-1)/2) ≤ 2^(s*(d+d*(d-1)/2)) := by
   classical
   let f := Module.finrank K (fixedSubspace a)
   let e : fixedSubspace a ≃ₗ[K] V f := (Module.finBasis K _).equivFun
   let u : V f →ₗ[K] V d := (fixedSubspace a).subtype.comp e.symm.toLinearMap
   have au (x : V f) : a (u x) = u x := (mem_fixedSubspace a _).mp (e.symm x).property
-  have injU : Function.Injective u := (fixedSubspace a).subtype_injective.comp e.symm.injective
+  have injU : 𝒠 u := (fixedSubspace a).subtype_injective.comp e.symm.injective
   obtain ⟨c,cinv⟩ := u.exists_leftInverse_of_injective (LinearMap.ker_eq_bot.mpr injU)
   have cu (x : V f) : c (u x) = x := LinearMap.congr_fun cinv x
   obtain ⟨w,hw⟩ : ∃ w : V s, b w ≠ w := by
@@ -7494,7 +7485,7 @@ theorem fixed_input_card {d s : ℕ} (a : L d) (b : L s) (hb : b ≠ 1) :
     change b (q.val (u x) + t (c (u x)) 0 • w) - (q.val (u x) + t (c (u x)) 0 • w) = _
     rw [cu,map_add,map_smul,q.property,au,smul_sub]
     abel
-  have inj : Function.Injective enc := by
+  have inj : 𝒠 enc := by
     rintro ⟨q,t⟩ ⟨r,v⟩ he
     have ht : t = v := by
       apply QuadraticMap.ext
@@ -7512,8 +7503,8 @@ theorem fixed_input_card {d s : ℕ} (a : L d) (b : L s) (hb : b ≠ 1) :
     intro x
     apply add_right_cancel (b := line (t (c x)))
     exact congrArg (fun z : Q d s => z x) he
-  have bd := Nat.card_le_card_of_injective enc inj
-  rw [Nat.card_prod,card_forms_exact,card_forms_exact,one_mul] at bd
+  have bd := 𝒞 enc inj
+  rw [𝒶,card_forms_exact,card_forms_exact,one_mul] at bd
   exact bd
 theorem rank_add_fixed {d : ℕ} (a : L d) :
     Module.finrank K (LinearMap.range (a.toLinearMap - LinearMap.id)) +
@@ -7537,9 +7528,9 @@ private theorem dimV (d : ℕ) : Module.finrank K (V d) = d := by
 private theorem cardW {d : ℕ} (W : Submodule K (V d)) :
     (W : Set (V d)).ncard = 2^Module.finrank K W := by
   classical
-  let _ := Fintype.ofFinite W
-  change Nat.card W = _
-  rw [Nat.card_eq_fintype_card, Module.card_eq_pow_finrank (K := K), ZMod.card]
+  let _ := 𝒦 W
+  change 𝒜 W = _
+  rw [𝒣, Module.card_eq_pow_finrank (K := K), 𝓑]
 private theorem find_extra {d k : ℕ} (a : L d) (W : Submodule K (V d))
     (hW : Module.finrank K W ≤ 2*k)
     (high : 2*k+2 < Module.finrank K (LinearMap.range (a.toLinearMap-LinearMap.id))) :
@@ -7560,7 +7551,7 @@ private theorem find_extra {d k : ℕ} (a : L d) (W : Submodule K (V d))
   have hTd := (Submodule.finrank_lt hT).trans_eq (dimV d)
   have hUd : Module.finrank K U ≤ 2*k := by
     let g : U →ₗ[K] W := (a.toLinearMap.comp U.subtype).codRestrict W (fun x => x.property)
-    have hi : Function.Injective g := fun x y h => Subtype.ext (a.injective (congrArg Subtype.val h))
+    have hi : 𝒠 g := fun x y h => Subtype.ext (a.injective (congrArg Subtype.val h))
     exact (LinearMap.finrank_le_finrank_of_injective hi).trans hW
   change 2*k+2 < Module.finrank K f.range at high
   let n := d-3
@@ -7575,19 +7566,19 @@ private theorem find_extra {d k : ℕ} (a : L d) (W : Submodule K (V d))
     by_cases h' : a v ∈ W
     · exact Or.inl (Or.inr h')
     exact Or.inr (hen v h h')
-  have hu := Set.ncard_le_ncard hall
-  have h1 := Set.ncard_union_le (W : Set (V d)) U
-  have h2 := Set.ncard_union_le ((W : Set (V d)) ∪ U) T
-  simp only [Set.ncard_univ, V,Nat.card_fun,Nat.card_fin,Nat.card_zmod] at hu
+  have hu := 𝔰 hall
+  have h1 := 𝔯 (W : Set (V d)) U
+  have h2 := 𝔯 ((W : Set (V d)) ∪ U) T
+  simp only [Set.ncard_univ, V,𝒻,𝒲,𝒱] at hu
   rw [cardW,cardW] at h1
   rw [cardW] at h2
-  have p1 := Nat.pow_le_pow_right (n := 2) (by decide) (hW.trans hUW)
-  have p2 := Nat.pow_le_pow_right (n := 2) (by decide) (hUd.trans hUW)
-  have p3 := Nat.pow_le_pow_right (n := 2) (by decide) hTn
-  have hpow : 2^d = 2^n*8 := by rw [hd,Nat.pow_add]
+  have p1 := 𝒤 (n := 2) (by decide) (hW.trans hUW)
+  have p2 := 𝒤 (n := 2) (by decide) (hUd.trans hUW)
+  have p3 := 𝒤 (n := 2) (by decide) hTn
+  have hpow : 2^d = 2^n*8 := by rw [hd,𝓋]
   rw [hpow] at hu
-  rw [Nat.pow_add] at p3
-  have hp := Nat.two_pow_pos n
+  rw [𝓋] at p3
+  have hp := 𝒴 n
   omega
 private def pairMap {k d : ℕ} (a : L d) (u : V k →ₗ[K] V d) :=
   u.coprod (a.toLinearMap.comp u)
@@ -7644,11 +7635,11 @@ theorem exists_moves_rank {d : ℕ} (a : L d) : ∃ k,
   let P (k : ℕ) := ∃ u : V k →ₗ[K] V d, (pairMap a u).ker = ⊥
   have base : P 0 := ⟨0,LinearMap.ker_eq_bot'.mpr (fun x _ => Subsingleton.elim _ _)⟩
   let k := Nat.findGreatest P d
-  obtain ⟨u,hu⟩ := Nat.findGreatest_spec (Nat.zero_le d) base
+  obtain ⟨u,hu⟩ := Nat.findGreatest_spec (𝒾 d) base
   refine ⟨k,?_,?_⟩
   · by_contra! h
     have hr := (LinearMap.range (a.toLinearMap-LinearMap.id)).finrank_le.trans_eq (dimV d)
-    have hmax := Nat.findGreatest_is_greatest (P := P) (n := d) (k := k+1) (Nat.lt_succ_self _) (by omega)
+    have hmax := Nat.findGreatest_is_greatest (P := P) (n := d) (k := k+1) (𝔳 _) (by omega)
     exact hmax (extend_pair a u hu h)
   · obtain ⟨g,hg⟩ := (pairMap a u).exists_leftInverse_of_injective hu
     refine ⟨u,(LinearMap.snd K (V k) (V k)).comp g,?_,?_⟩
@@ -7666,7 +7657,7 @@ section
 namespace OrbitUp
 theorem fixed_inputs_output_rank {d s : ℕ} (a : L d) (b : L s) :
     let f := Module.finrank K (fixedSubspace a)
-    Nat.card (mixedFix a b) * 2^(rankChange b*(f+f*(f-1)/2)) ≤ Nat.card (Q d s) := by
+    𝒜 (mixedFix a b) * 2^(rankChange b*(f+f*(f-1)/2)) ≤ 𝒜 (Q d s) := by
   classical
   let f := Module.finrank K (fixedSubspace a)
   let e : fixedSubspace a ≃ₗ[K] V f := (Module.finBasis K _).equivFun
@@ -7687,7 +7678,7 @@ theorem fixed_inputs_output_rank {d s : ℕ} (a : L d) (b : L s) :
     rw [cu,map_add,decode]
     change (b (q.val (u x))-q.val (u x))+_=_
     rw [q.property,au,sub_self,zero_add]
-  have inj : Function.Injective enc := by
+  have inj : 𝒠 enc := by
     rintro ⟨q,z⟩ ⟨g,y⟩ h
     have he : z=y := by
       apply QuadraticMap.ext
@@ -7698,7 +7689,7 @@ theorem fixed_inputs_output_rank {d s : ℕ} (a : L d) (b : L s) :
     subst y
     refine Prod.ext (Subtype.ext (QuadraticMap.ext fun x => ?_)) rfl
     exact add_right_cancel (by exact congrArg (fun v : Q d s=>v x) h : q.val x+t (z (c x))=g.val x+t (z (c x)))
-  simpa only [Nat.card_prod,card_forms_exact] using Nat.card_le_card_of_injective enc inj
+  simpa only [𝒶,card_forms_exact] using 𝒞 enc inj
 end OrbitUp
 end
 
@@ -7706,7 +7697,7 @@ end
 section
 namespace OrbitUp
 theorem nontrivial_input_polar_saving {d s : ℕ} (a : L d) (ha : a≠1) :
-    Nat.card (mixedFix a (1 : L s)) * 2^(s*(Module.finrank K (fixedSubspace a)-1)) ≤ Nat.card (Q d s) := by
+    𝒜 (mixedFix a (1 : L s)) * 2^(s*(Module.finrank K (fixedSubspace a)-1)) ≤ 𝒜 (Q d s) := by
   classical
   obtain ⟨x,hx⟩ : ∃ x : V d,a x≠x := by
     by_contra! h;exact ha (LinearEquiv.ext h)
@@ -7753,18 +7744,18 @@ theorem nontrivial_input_polar_saving {d s : ℕ} (a : L d) (ha : a≠1) :
   have recover (q : mixedFix a (1 : L s)) (t : M) (y : V k) : D (enc (q,t)) y=t y := by
     change D (q.val+noise t) y=_
     rw [addD,invD,decode,zero_add]
-  have inj : Function.Injective enc := by
+  have inj : 𝒠 enc := by
     rintro ⟨q,t⟩ ⟨p,r⟩ h
     have he : t=r := LinearMap.ext (fun y => (recover q t y).symm.trans
       (h ▸ recover p r y))
     subst r
     exact Prod.ext (Subtype.ext (add_right_cancel (show q.val+noise t=p.val+noise t from h))) rfl
-  have hcard : Nat.card M=2^(s*k) := by
-    rw [Module.natCard_eq_pow_finrank (K := K),Nat.card_zmod,Module.finrank_linearMap]
-    simp [V,Nat.mul_comm]
-  have hcard' := Nat.card_le_card_of_injective enc inj
-  rw [Nat.card_prod,hcard] at hcard'
-  exact (Nat.mul_le_mul_left _ (Nat.pow_le_pow_right (by decide) (Nat.mul_le_mul_left s hw))).trans hcard'
+  have hcard : 𝒜 M=2^(s*k) := by
+    rw [Module.natCard_eq_pow_finrank (K := K),𝒱,Module.finrank_linearMap]
+    simp [V,𝒭]
+  have hcard' := 𝒞 enc inj
+  rw [𝒶,hcard] at hcard'
+  exact (𝒢 _ (𝒤 (by decide) (𝒢 s hw))).trans hcard'
 end OrbitUp
 end
 
@@ -7774,7 +7765,7 @@ namespace OrbitUp.Moment
 open Erdos1160.Paper85
 open scoped Classical
 private theorem fixes_card {d s : ℕ} (g : Change d s) (F : Finset (Q d s))
-    (hF : ∀ q : Q d s, q ∈ F ↔ g • q = q) : F.card = Nat.card (mixedFix g.1 g.2) := by
+    (hF : ∀ q : Q d s, q ∈ F ↔ g • q = q) : F.card = 𝒜 (mixedFix g.1 g.2) := by
   let e : F ≃ mixedFix g.1 g.2 := Equiv.subtypeEquivRight (fun q => by
     rw [hF]
     constructor
@@ -7786,101 +7777,100 @@ private theorem fixes_card {d s : ℕ} (g : Change d s) (F : Finset (Q d s))
       apply QuadraticMap.ext
       intro x
       exact (h (g.1.symm x)).trans (congrArg q (g.1.apply_symm_apply x)))
-  simpa using Nat.card_congr e
+  simpa using 𝒩 e
 private theorem equiv_ball_card {d s R : ℕ} [Fintype (Change d s)] :
-    (Finset.univ.filter (fun g : Change d s=>rankChange g.1 ≤ R ∧ rankChange g.2 ≤ R)).card ≤ 2^(2*d*R+2*s*R) := by
+    (𝒨.filter (fun g : Change d s=>rankChange g.1 ≤ R ∧ rankChange g.2 ≤ R)).card ≤ 2^(2*d*R+2*s*R) := by
   classical
-  let B := Finset.univ.filter (fun g : Change d s=>rankChange g.1 ≤ R ∧ rankChange g.2 ≤ R)
+  let B := 𝒨.filter (fun g : Change d s=>rankChange g.1 ≤ R ∧ rankChange g.2 ≤ R)
   let I := {a : L d // rankChange a ≤ R}
   let J := {b : L s // rankChange b ≤ R}
   let f (g : B) : I×J :=
-    (⟨g.val.1,(Finset.mem_filter.mp g.property).2.1⟩,⟨g.val.2,(Finset.mem_filter.mp g.property).2.2⟩)
-  have hi : Function.Injective f := fun _ _ eq => Subtype.ext
+    (⟨g.val.1,(𝒯.mp g.property).2.1⟩,⟨g.val.2,(𝒯.mp g.property).2.2⟩)
+  have hi : 𝒠 f := fun _ _ eq => Subtype.ext
     (Prod.ext (congrArg (fun z : I×J=>z.1.val) eq) (congrArg (fun z : I×J=>z.2.val) eq))
-  have h := Nat.card_le_card_of_injective f hi
-  rw [Nat.card_prod] at h
-  simpa only [Nat.card_eq_fintype_card,Fintype.card_coe,Nat.pow_add] using
-    h.trans (Nat.mul_le_mul (count_small_rank_changes d R) (count_small_rank_changes s R))
+  have h := 𝒞 f hi
+  rw [𝒶] at h
+  simpa only [𝒣,𝓲,𝓋] using
+    h.trans (𝒬 (count_small_rank_changes d R) (count_small_rank_changes s R))
 theorem complete_form_stabilizer_moment {d s A B h : ℕ} (hA : 0 < A) (hlo : d ≤ A*s) (hhi : s ≤ B*d)
     (hd : threshold A B h ≤ d) [Fintype (Q d s)] :
-    Fintype.card (Q d s) ≤ ∑ q : Q d s, Nat.card (MulAction.stabilizer (Change d s) q)^h ∧
-      (∑ q : Q d s,Nat.card (MulAction.stabilizer (Change d s) q)^h)*2^(saving d A) ≤
-        Fintype.card (Q d s)*(2^(saving d A)+2) := by
+    𝒧 (Q d s) ≤ ∑ q : Q d s, 𝒜 (MulAction.stabilizer (Change d s) q)^h ∧
+      (∑ q : Q d s,𝒜 (MulAction.stabilizer (Change d s) q)^h)*2^(saving d A) ≤ 𝒧 (Q d s)*(2^(saving d A)+2) := by
   classical
-  let := Fintype.ofFinite (Change d s)
+  let := 𝒦 (Change d s)
   let R := cut d A B h
-  let ball := Finset.univ.filter (fun g : Change d s=>rankChange g.1 ≤ R ∧ rankChange g.2 ≤ R)
+  let ball := 𝒨.filter (fun g : Change d s=>rankChange g.1 ≤ R ∧ rankChange g.2 ≤ R)
   have minimum : 4 ≤ d := by
-    have m : 8 ≤ divisor A B h := Nat.le_add_left ..
+    have m : 8 ≤ divisor A B h := 𝓺 ..
     have bound : 1 ≤ 16*A*divisor A B h*mass h B+8*mass h B+8 := by omega
-    have hd' := Nat.mul_le_mul m bound
+    have hd' := 𝒬 m bound
     change divisor A B h*(16*A*divisor A B h*mass h B+8*mass h B+8) ≤ d at hd
     omega
-  have allCard : Fintype.card (Change d s)^h ≤ 2^(farExponent d s h) := by
-    have hle := Nat.mul_le_mul (gl_upper d) (gl_upper s)
-    rw [←Nat.card_prod,←Nat.pow_add] at hle
-    change Nat.card (Change d s)≤_ at hle
-    rw [←Nat.card_eq_fintype_card,show farExponent d s h = (d*d+s*s)*h by dsimp [farExponent];ring,Nat.pow_mul]
-    exact Nat.pow_le_pow_left hle _
+  have allCard : 𝒧 (Change d s)^h ≤ 2^(farExponent d s h) := by
+    have hle := 𝒬 (gl_upper d) (gl_upper s)
+    rw [←𝒶,←𝓋] at hle
+    change 𝒜 (Change d s)≤_ at hle
+    rw [←𝒣,show farExponent d s h = (d*d+s*s)*h by dsimp [farExponent];ring,𝓳]
+    exact 𝒷 hle _
   have ballCard : ball.card^h ≤ 2^(nearExponent d s A B h) := by
     change ball.card^h ≤ 2^(h*(2*d*R+2*s*R))
-    rw [Nat.mul_comm h,Nat.pow_mul]
-    exact Nat.pow_le_pow_left equiv_ball_card _
-  refine ⟨?_,action_moment_scaled (G:=Change d s) (X:=Q d s) h _ (Nat.two_pow_pos _) ball ?_ ?_⟩
+    rw [𝒭 h,𝓳]
+    exact 𝒷 equiv_ball_card _
+  refine ⟨?_,action_moment_scaled (G:=Change d s) (X:=Q d s) h _ (𝒴 _) ball ?_ ?_⟩
   · calc
       _ = ∑ _q : Q d s,1 := by simp
-      _ ≤ _ := Finset.sum_le_sum (fun q _=>Nat.succ_le_of_lt (Nat.pow_pos Nat.card_pos))
+      _ ≤ _ := 𝒵 (fun q _=>𝓜 (𝔧 𝓐))
   · intro g hg
     conv_lhs =>
       arg 1
       arg 1
-      equals Nat.card (mixedFix g.1 g.2) =>
+      equals 𝒜 (mixedFix g.1 g.2) =>
         apply fixes_card g
         intro q
-        simp only [Finset.mem_filter, Finset.mem_univ, true_and]
-    rw [←Nat.card_eq_fintype_card (α:=Q d s)]
-    apply (Nat.mul_le_mul_right _ (Nat.mul_le_mul_left _ allCard)).trans
-    rw [Nat.mul_assoc,←Nat.pow_add]
+        simp only [𝒯, 𝓅, true_and]
+    rw [←𝒣 (α:=Q d s)]
+    apply (𝒡 _ (𝒢 _ allCard)).trans
+    rw [𝓂,←𝓋]
     by_cases ha : rankChange g.1 ≤ R
-    · have hb : R < rankChange g.2 := lt_of_not_ge (fun h => hg (Finset.mem_filter.mpr ⟨Finset.mem_univ _,ha,h⟩))
-      exact (Nat.mul_le_mul_left _ (Nat.pow_le_pow_right (by decide)
+    · have hb : R < rankChange g.2 := lt_of_not_ge (fun h => hg (𝒯.mpr ⟨𝓅 _,ha,h⟩))
+      exact (𝒢 _ (𝒤 (by decide)
         (far_nontrivial_output hhi hd ha (rank_add_fixed g.1) hb))).trans (fixed_inputs_output_rank g.1 g.2)
     · obtain ⟨k,hk,move⟩ := exists_moves_rank g.1
       rw [card_forms_exact]
-      exact (Nat.mul_le_mul_left _ (Nat.pow_le_pow_right (by decide)
+      exact (𝒢 _ (𝒤 (by decide)
         (far_nontrivial_input hlo hhi hd (lt_of_not_ge ha) hk))).trans (moved_fixed_card g.2 move)
   · intro g hg gn
     conv_lhs =>
       arg 1
       arg 1
-      equals Nat.card (mixedFix g.1 g.2) =>
+      equals 𝒜 (mixedFix g.1 g.2) =>
         apply fixes_card g
         intro q
-        simp only [Finset.mem_filter, Finset.mem_univ, true_and]
-    rw [←Nat.card_eq_fintype_card (α:=Q d s)]
-    apply (Nat.mul_le_mul_right _ (Nat.mul_le_mul_left _ ballCard)).trans
-    rw [Nat.mul_assoc,←Nat.pow_add]
-    have hr := (Finset.mem_filter.mp hg).2.1
+        simp only [𝒯, 𝓅, true_and]
+    rw [←𝒣 (α:=Q d s)]
+    apply (𝒡 _ (𝒢 _ ballCard)).trans
+    rw [𝓂,←𝓋]
+    have hr := (𝒯.mp hg).2.1
     by_cases hb : g.2=1
     · have ha : g.1≠1 := fun ha => gn (Prod.ext ha hb)
       rw [hb]
-      exact (Nat.mul_le_mul_left _ (Nat.pow_le_pow_right (by decide)
+      exact (𝒢 _ (𝒤 (by decide)
         (near_nontrivial_input hA hlo hhi minimum hr (rank_add_fixed g.1)))).trans (nontrivial_input_polar_saving g.1 ha)
     · rw [card_forms_exact]
-      exact (Nat.mul_le_mul_left _ (Nat.pow_le_pow_right (by decide)
+      exact (𝒢 _ (𝒤 (by decide)
         (near_nontrivial_output hA hhi minimum hr (rank_add_fixed g.1)))).trans (fixed_input_card g.1 g.2 hb)
 theorem complete_form_moment_le_two {d s A B h : ℕ} (hA : 0 < A) (hlo : d ≤ A*s) (hhi : s ≤ B*d)
     (hd : max (threshold A B h) (32*A) ≤ d) [Fintype (Q d s)] :
-    (∑ q : Q d s,Nat.card (MulAction.stabilizer (Change d s) q)^h) ≤ 2*Fintype.card (Q d s) := by
+    (∑ q : Q d s,𝒜 (MulAction.stabilizer (Change d s) q)^h) ≤ 2*𝒧 (Q d s) := by
   have h := (complete_form_stabilizer_moment (h:=h) hA hlo hhi ((le_max_left ..).trans hd)).2
   have hD : 32*A ≤ d := (le_max_right ..).trans hd
   have hs : 1 ≤ saving d A := by
-    apply (Nat.le_div_iff_mul_le (by omega)).mpr
+    apply (𝓄 (by omega)).mpr
     rw [one_mul]
-    exact hD.trans (by have := Nat.mul_le_mul_left d (show 1 ≤ d by omega);nlinarith only [this])
-  have hu : 2 ≤ 2^(saving d A) := (Nat.pow_le_pow_right (by decide : 0 < 2) hs)
-  have hp := Nat.mul_le_mul_left (Fintype.card (Q d s)) (show 2^(saving d A)+2 ≤ 2*2^(saving d A) by omega)
-  apply Nat.le_of_mul_le_mul_right _ (Nat.two_pow_pos (saving d A))
+    exact hD.trans (by have := 𝒢 d (show 1 ≤ d by omega);nlinarith only [this])
+  have hu : 2 ≤ 2^(saving d A) := (𝒤 (by decide : 0 < 2) hs)
+  have hp := 𝒢 (𝒧 (Q d s)) (show 2^(saving d A)+2 ≤ 2*2^(saving d A) by omega)
+  apply 𝒳 _ (𝒴 (saving d A))
   exact h.trans (hp.trans_eq (by ring))
 end OrbitUp.Moment
 end
@@ -7891,7 +7881,7 @@ namespace Erdos1160.OuterExtensions
 open CategoryTheory
 abbrev ClassOf (n : ℕ) := Tables.orderClasses n
 noncomputable def orderRep {n : ℕ} (c : ClassOf n) : FiniteGrp.{0} := c.property.choose
-theorem rep_size {n : ℕ} (c : ClassOf n) : Nat.card (orderRep c) = n := c.property.choose_spec.1
+theorem rep_size {n : ℕ} (c : ClassOf n) : 𝒜 (orderRep c) = n := c.property.choose_spec.1
 end Erdos1160.OuterExtensions
 end
 
@@ -7927,12 +7917,12 @@ noncomputable def generatorRank {m : ℕ} (c : ClassOf (2^m)) :=
   Nat.log 2 (frattini (orderRep c)).index
 def ProfileClasses (m d s : ℕ) := {c : ClassOf (2^m) //
   (frattini (orderRep c)).index=2^d ∧
-  Nat.card (frattini (orderRep c ⧸ binaryThird (orderRep c)))=2^s}
+  𝒜 (frattini (orderRep c ⧸ binaryThird (orderRep c)))=2^s}
 noncomputable instance (m d s : ℕ) : Fintype (ProfileClasses m d s) := by
   unfold ProfileClasses
-  exact Fintype.ofFinite _
+  exact 𝒦 _
 noncomputable def profileMoment (m d s k : ℕ) : ℕ :=
-  ∑ x : ProfileClasses m d s, Nat.card (MulAut (orderRep x.val))^k
+  ∑ x : ProfileClasses m d s, 𝒜 (MulAut (orderRep x.val))^k
 end Erdos1160.Paper85
 end
 
@@ -7949,10 +7939,10 @@ theorem thousandth_moment {X : Type*} (T : Finset X) (weight : X→ℕ) (k : ℕ
   have h₁ := pow_le_pow_left₀ (by positivity : 0 ≤ (T.card:ℝ)) hcard 999
   have h₂ : ∑x∈T,w x^1000 ≤ 2^U := by simpa only [w,←pow_mul] using hm
   apply le_of_pow_le_pow_left₀ (n:=1000) (by decide) (by positivity)
-  have hn : 0≤∑x∈T,w x^1000 := Finset.sum_nonneg (fun x _=>pow_nonneg (pow_nonneg (Nat.cast_nonneg _) _) _)
+  have hn : 0≤∑x∈T,w x^1000 := 𝔪 (fun x _=>pow_nonneg (pow_nonneg (Nat.cast_nonneg _) _) _)
   apply (h.trans (mul_le_mul h₁ h₂ hn (pow_nonneg (Real.rpow_pos_of_pos (by norm_num) _).le _))).trans_eq
-  rw [←Real.rpow_mul_natCast (by norm_num : 0≤(2:ℝ)),←Real.rpow_add (by norm_num : (0:ℝ) < 2),
-    ←Real.rpow_mul_natCast (by norm_num : 0≤(2:ℝ))]
+  rw [←𝔟 (by norm_num : 0≤(2:ℝ)),←𝓒 (by norm_num : (0:ℝ) < 2),
+    ←𝔟 (by norm_num : 0≤(2:ℝ))]
   congr 1
   push_cast
   ring
@@ -7998,7 +7988,7 @@ theorem join_split {q s : ℕ} (v : Equiv.Perm (Fin (q+s))) (w : V (q+s)) :
   change Sum.elim _ _ _ = w j
   rw [he]
   simp
-theorem split_inj {q s : ℕ} (v : Equiv.Perm (Fin (q+s))) : Function.Injective (chartSplit v) :=
+theorem split_inj {q s : ℕ} (v : Equiv.Perm (Fin (q+s))) : 𝒠 (chartSplit v) :=
   fun _ _ h => (join_split v _).symm.trans ((congrArg (chartJoin v) h).trans (join_split v _))
 private def selectRows {n k : ℕ} (r : Fin k → Fin n) : V n →ₗ[K] V k where
   toFun x := x ∘ r
@@ -8030,15 +8020,14 @@ lemma coordPivot {n q s : ℕ} (M : Matrix (Fin (n+q)) (Fin (q+s)) K)
   change ∑ j, M (u (coreMark i)) j * chartJoin v (x,0) j = _
   let f (j : Fin (q+s)) := M (u (coreMark i)) j * chartJoin v (x,0) j
   change ∑ j, f j = _
-  rw [← Equiv.sum_comp v f, ← Equiv.sum_comp finSumFinEquiv (fun j => f (v j)), Fintype.sum_sum_type]
-  simp [f,chartJoin,Matrix.mulVec,dotProduct,Matrix.submatrix]
+  rw [← Equiv.sum_comp v f, ← Equiv.sum_comp finSumFinEquiv (fun j => f (v j)), 𝕆]
+  simp [f,chartJoin,𝔵,dotProduct,𝕖]
 theorem exists_chart_perms {n q s : ℕ} (M : Matrix (Fin (n+q)) (Fin (q+s)) K) (h : q ≤ M.rank) :
-    ∃ u : Equiv.Perm (Fin (n+q)), ∃ v : Equiv.Perm (Fin (q+s)),
-      Function.Injective (fun x : V q => jacobiCore M u v (x,0)) := by
+    ∃ u : Equiv.Perm (Fin (n+q)), ∃ v : Equiv.Perm (Fin (q+s)), 𝒠 (fun x : V q => jacobiCore M u v (x,0)) := by
   classical
   obtain ⟨rows,cols,hunit⟩ := exists_unit_minor M h
   let col (i : Fin q) : Fin (q+s) := finSumFinEquiv (.inl i)
-  have hi : Function.Injective (@coreMark q n) := by
+  have hi : 𝒠 (@coreMark q n) := by
     intro i j h
     exact Fin.ext (Nat.add_left_cancel (show n+i.val = n+j.val from congrArg Fin.val h))
   obtain ⟨u,hu⟩ := Equiv.Perm.exists_extending_pair (@coreMark q n) rows hi rows.injective
@@ -8048,7 +8037,7 @@ theorem exists_chart_perms {n q s : ℕ} (M : Matrix (Fin (n+q)) (Fin (q+s)) K) 
   have hc : (fun i : Fin q => v (finSumFinEquiv (.inl i))) = cols := funext hv
   refine ⟨u,v,fun x y e => ?_⟩
   simp only [coordPivot,hr,hc] at e
-  exact Matrix.mulVec_injective_iff_isUnit.mpr hunit e
+  exact 𝕝.mpr hunit e
 end OrbitUp
 end
 
@@ -8076,7 +8065,7 @@ private theorem symmetric_split {X : Type} {k : ℕ} {f g : Fin k → Fin k → 
   · exact lo i j h
 set_option maxHeartbeats 1400000 in
 theorem polarChart_separates {q n s t : ℕ} (u : Equiv.Perm (Fin (n+q))) (f : V t → W q s)
-    (hf : Function.Injective f) {F G : Q (n+q) t} (diag : ∀ i, F (basis i) = G (basis i))
+    (hf : 𝒠 f) {F G : Q (n+q) t} (diag : ∀ i, F (basis i) = G (basis i))
     (h : polarChart (q:=q) (n:=n) (s:=s) u f F = polarChart (q:=q) (n:=n) (s:=s) u f G) : F=G := by
   let P := chartPol (q:=q) (n:=n) u F
   let T := chartPol (q:=q) (n:=n) u G
@@ -8131,7 +8120,7 @@ private theorem compatible_chart {q n s : ℕ} (M : Matrix (Fin (n+q)) (Fin (q+s
   rw [core_split,outside_split,outside_split]
   exact h _ _ _
 private theorem fixed_split {q n s : ℕ} (M : Matrix (Fin (n+q)) (Fin (q+s)) K) (hr : q ≤ M.rank) :
-    Nat.card {F : Q (n+q) (q+s) // JacobiCompatible M F} * 2^(q*(n*(n-1)/2)) ≤
+    𝒜 {F : Q (n+q) (q+s) // JacobiCompatible M F} * 2^(q*(n*(n-1)/2)) ≤
       2^((q+s)*slotsN (n+q)) := by
   classical
   obtain ⟨u,v,hpivot⟩ := exists_chart_perms M hr
@@ -8140,7 +8129,7 @@ private theorem fixed_split {q n s : ℕ} (M : Matrix (Fin (n+q)) (Fin (q+s)) K)
   let f (x : {F : Q (n+q) (q+s) // JacobiCompatible M F}) : D × C :=
     (fun i => x.val (basis i), ⟨polarChart (q:=q) (n:=n) (s:=s) u (chartSplit v) x.val,
       compatible_chart M u v x.val x.property⟩)
-  have hf : Function.Injective f := by
+  have hf : 𝒠 f := by
     intro x y e
     apply Subtype.ext
     apply polarChart_separates u (chartSplit v) (split_inj v)
@@ -8148,14 +8137,14 @@ private theorem fixed_split {q n s : ℕ} (M : Matrix (Fin (n+q)) (Fin (q+s)) K)
     · exact congrArg (fun z : D × C => z.2.val) e
   have hc := Erdos1160.DeepJacobi.fixed_tensor_count (jacobiCore M u v) (jacobiOutside M u v) hpivot
   calc
-    _ ≤ Nat.card (D × C) * 2^(q*(n*(n-1)/2)) := Nat.mul_le_mul_right _ (Nat.card_le_card_of_injective f hf)
-    _ = Nat.card D * (Nat.card C * 2^(q*(n*(n-1)/2))) := by rw [Nat.card_prod,Nat.mul_assoc]
-    _ ≤ Nat.card D * Nat.card (Array q n s) := Nat.mul_le_mul_left _ hc
+    _ ≤ 𝒜 (D × C) * 2^(q*(n*(n-1)/2)) := 𝒡 _ (𝒞 f hf)
+    _ = 𝒜 D * (𝒜 C * 2^(q*(n*(n-1)/2))) := by rw [𝒶,𝓂]
+    _ ≤ 𝒜 D * 𝒜 (Array q n s) := 𝒢 _ hc
     _ = _ := by
-      simp only [D,V,Nat.card_fun,Nat.card_fin,Nat.card_zmod,Erdos1160.DeepJacobi.array_card,
-        ←pow_mul,← pow_add,slotsN,Nat.mul_add]
+      simp only [D,V,𝒻,𝒲,𝒱,Erdos1160.DeepJacobi.array_card,
+        ←pow_mul,← pow_add,slotsN,𝓴]
 theorem fixed_jacobi_count {d t q : ℕ} (M : Matrix (Fin d) (Fin t) K) (hr : q ≤ M.rank) :
-    Nat.card {F : Q d t // JacobiCompatible M F} * 2^(q*((d-q)*(d-q-1)/2)) ≤ 2^(t*slotsN d) := by
+    𝒜 {F : Q d t // JacobiCompatible M F} * 2^(q*((d-q)*(d-q-1)/2)) ≤ 2^(t*slotsN d) := by
   obtain ⟨n, rfl⟩ := Nat.exists_eq_add_of_le' (hr.trans M.rank_le_height)
   obtain ⟨s, rfl⟩ := Nat.exists_eq_add_of_le (hr.trans M.rank_le_width)
   simpa using fixed_split M hr
@@ -8176,28 +8165,27 @@ open MulAction
 variable (G X : Type*) [Group G] [Fintype G] [Fintype X] [MulAction G X]
 variable [Fintype (orbitRel.Quotient G X)]
 theorem weighted_orbit_sum (l : ℕ) :
-    (∑ o : orbitRel.Quotient G X,Nat.card (stabilizer G o.out)^l)*Fintype.card G =
-        ∑ x : X,Nat.card (stabilizer G x)^(l+1) := by
+    (∑ o : orbitRel.Quotient G X,𝒜 (stabilizer G o.out)^l)*𝒧 G =
+        ∑ x : X,𝒜 (stabilizer G x)^(l+1) := by
   classical
   let e := selfEquivSigmaOrbits G X
-  let F (x : X) := Nat.card (stabilizer G x)^(l+1)
+  let F (x : X) := 𝒜 (stabilizer G x)^(l+1)
   change _=∑ x : X,F x
-  rw [←e.symm.sum_comp F,Fintype.sum_sigma,Finset.sum_mul]
-  apply Finset.sum_congr rfl
+  rw [←e.symm.sum_comp F,𝔤,𝓨]
+  apply 𝓖 rfl
   intro o _
-  have st (x : orbit G o.out) : Nat.card (stabilizer G x.val)=Nat.card (stabilizer G o.out) :=
-    Nat.card_congr (stabilizerEquivStabilizerOfOrbitRel x.property).toEquiv
+  have st (x : orbit G o.out) : 𝒜 (stabilizer G x.val)=𝒜 (stabilizer G o.out) := 𝒩 (stabilizerEquivStabilizerOfOrbitRel x.property).toEquiv
   have orbitSize := card_orbit_mul_card_stabilizer_eq_card_group G o.out
   rw [←orbitSize]
-  change _=∑ y : orbit G o.out,Nat.card (stabilizer G y.val)^(l+1)
-  simp only [st,Finset.sum_const,Finset.card_univ,nsmul_eq_mul,Nat.cast_id,pow_succ]
-  rw [←Nat.card_eq_fintype_card (α:=stabilizer G o.out)]
+  change _=∑ y : orbit G o.out,𝒜 (stabilizer G y.val)^(l+1)
+  simp only [st,𝓔,𝓌,nsmul_eq_mul,𝓾,pow_succ]
+  rw [←𝒣 (α:=stabilizer G o.out)]
   ac_rfl
 theorem weighted_admissible_orbits (l : ℕ) (S : Finset (orbitRel.Quotient G X)) :
-    (∑ o∈S,Nat.card (stabilizer G o.out)^l)*Fintype.card G ≤
-        ∑ x : X,Nat.card (stabilizer G x)^(l+1) := by
+    (∑ o∈S,𝒜 (stabilizer G o.out)^l)*𝒧 G ≤
+        ∑ x : X,𝒜 (stabilizer G x)^(l+1) := by
   rw [←weighted_orbit_sum G X]
-  exact Nat.mul_le_mul_right _ (Finset.sum_le_sum_of_subset_of_nonneg (Finset.subset_univ S) (by simp))
+  exact 𝒡 _ (𝓗 (𝔥 S) (by simp))
 end Erdos1160.Paper85
 end
 
@@ -8208,51 +8196,51 @@ open OrbitUp MulAction
 open scoped Classical
 theorem orbit_weighted_filter (G X : Type*) [Group G] [Fintype G] [Fintype X] [MulAction G X]
     [Fintype (orbitRel.Quotient G X)] (S : Finset (orbitRel.Quotient G X)) (k : ℕ) :
-    (∑o∈S,Nat.card (stabilizer G o.out)^k)*Fintype.card G =
-      ∑x : X,if Quotient.mk'' x∈S then Nat.card (stabilizer G x)^(k+1) else 0 := by
+    (∑o∈S,𝒜 (stabilizer G o.out)^k)*𝒧 G =
+      ∑x : X,if Quotient.mk'' x∈S then 𝒜 (stabilizer G x)^(k+1) else 0 := by
   classical
   let e := selfEquivSigmaOrbits G X
-  let F (x:X) := if Quotient.mk'' x∈S then Nat.card (stabilizer G x)^(k+1) else 0
+  let F (x:X) := if Quotient.mk'' x∈S then 𝒜 (stabilizer G x)^(k+1) else 0
   change _=∑x:X,F x
-  rw [←e.symm.sum_comp F,Fintype.sum_sigma,Finset.sum_mul]
-  have hU : Finset.univ.filter (fun o=>o∈S)=S := by ext;simp
-  conv_lhs => rw [←hU,Finset.sum_filter]
-  apply Finset.sum_congr rfl
+  rw [←e.symm.sum_comp F,𝔤,𝓨]
+  have hU : 𝒨.filter (fun o=>o∈S)=S := by ext;simp
+  conv_lhs => rw [←hU,𝔃]
+  apply 𝓖 rfl
   intro o _
   have same (x : orbit G o.out) : Quotient.mk'' x.val=o :=
     (Quotient.sound x.property).trans (Quotient.out_eq' o)
   have term (x : orbit G o.out) : F x.val=
-      if o∈S then Nat.card (stabilizer G o.out)^(k+1) else 0 := by
+      if o∈S then 𝒜 (stabilizer G o.out)^(k+1) else 0 := by
     simp only [F,same]
-    rw [Nat.card_congr (stabilizerEquivStabilizerOfOrbitRel x.property).toEquiv]
+    rw [𝒩 (stabilizerEquivStabilizerOfOrbitRel x.property).toEquiv]
   change _=∑x:orbit G o.out,F x.val
-  simp only [term,Finset.sum_const,Finset.card_univ,nsmul_eq_mul]
+  simp only [term,𝓔,𝓌,nsmul_eq_mul]
   by_cases ho : o∈S
   · simp only [ho,if_pos]
     rw [←card_orbit_mul_card_stabilizer_eq_card_group G o.out,pow_succ,
-      ←Nat.card_eq_fintype_card (α:=stabilizer G o.out)]
+      ←𝒣 (α:=stabilizer G o.out)]
     ac_rfl
   · simp [ho]
 theorem rank_labeled_count (d s r : ℕ) :
-    Nat.card {F : Q d s // ∃ M : ProbeMat d s, M.rank=r ∧ JacobiCompatible M F} *
+    𝒜 {F : Q d s // ∃ M : ProbeMat d s, M.rank=r ∧ JacobiCompatible M F} *
        2^(r*((d-r)*(d-r-1)/2)) ≤ 2^(s*slotsN d+r*(d+s)) := by
   classical
-  letI : Finite (Q d s) := Finite.of_injective _ (@coefficients_injective d s)
+  letI : Finite (Q d s) := 𝒰 _ (@coefficients_injective d s)
   let E := {M : ProbeMat d s // M.rank=r}
-  letI := Fintype.ofFinite E
+  letI := 𝒦 E
   let P (a:E) := {F : Q d s // JacobiCompatible a.val F}
   let T := {F : Q d s // ∃ M : ProbeMat d s,M.rank=r ∧ JacobiCompatible M F}
   let f (x:T) : (a:E) × P a := ⟨⟨x.property.choose,x.property.choose_spec.1⟩,⟨x.val,x.property.choose_spec.2⟩⟩
-  have hi : Function.Injective f := fun _ _ e=>Subtype.ext (congrArg (fun t : (a:E) × P a=>t.2.val) e)
-  have ca := (Nat.card_le_card_of_injective
+  have hi : 𝒠 f := fun _ _ e=>Subtype.ext (congrArg (fun t : (a:E) × P a=>t.2.val) e)
+  have ca := (𝒞
     (fun e : E=>(⟨e.val,e.property.le⟩:{M : ProbeMat d s // M.rank ≤ r}))
     (fun _ _ h=>Subtype.ext (congrArg (fun z : {M : ProbeMat d s // M.rank ≤ r}=>z.val) h))).trans (count_small_rank_matrices d s r)
-  have h := Nat.mul_le_mul_right (2^(r*((d-r)*(d-r-1)/2))) (Nat.card_le_card_of_injective f hi)
-  rw [Nat.card_sigma,Finset.sum_mul] at h
-  have bp (a:E) : Nat.card (P a)*2^(r*((d-r)*(d-r-1)/2)) ≤ 2^(s*slotsN d) := fixed_jacobi_count a.val a.property.ge
-  apply (h.trans (Finset.sum_le_sum (fun a _=>bp a))).trans
-  rw [Finset.sum_const,Finset.card_univ,←Nat.card_eq_fintype_card,smul_eq_mul,pow_add,Nat.mul_comm (2^(s*slotsN d))]
-  exact Nat.mul_le_mul_right _ ca
+  have h := 𝒡 (2^(r*((d-r)*(d-r-1)/2))) (𝒞 f hi)
+  rw [𝓍,𝓨] at h
+  have bp (a:E) : 𝒜 (P a)*2^(r*((d-r)*(d-r-1)/2)) ≤ 2^(s*slotsN d) := fixed_jacobi_count a.val a.property.ge
+  apply (h.trans (𝒵 (fun a _=>bp a))).trans
+  rw [𝓔,𝓌,←𝒣,smul_eq_mul,pow_add,𝒭 (2^(s*slotsN d))]
+  exact 𝒡 _ ca
 end Erdos1160.DescendantTree
 end
 
@@ -8309,7 +8297,7 @@ theorem labelled_margin (d s t r : ℕ) (D : ℝ) (hd : 10000 ≤ d) (hr : 1 ≤
   have hds : s ≤ d := by
     exact_mod_cast (show (s:ℝ) ≤ d by linarith [show (0:ℝ) ≤ t by positivity,show (0:ℝ) ≤ d by positivity])
   have hco : ((r*((d-r)*(d-r-1)/2):ℕ):ℝ)=(r:ℝ)*(((d:ℝ)-r)^2-((d:ℝ)-r))/2 := by
-    rw [Nat.cast_mul,triangular_real,Nat.cast_sub (hrs.trans hds)]
+    rw [𝓭,triangular_real,𝔝 (hrs.trans hds)]
     ring
   rw [hco]
   have h := labelled_numeric (d:=(d:ℝ)) (s:=(s:ℝ)) (t:=(t:ℝ)) (r:=(r:ℝ))
@@ -8325,7 +8313,7 @@ section
 namespace OrbitUp
 theorem input_rank_polar_saving {d s : ℕ} (a : L d) :
     let r := Module.finrank K (LinearMap.range (a.toLinearMap-LinearMap.id))
-    Nat.card (mixedFix a (1 : L s))*2^(s*r*(d-2*r)) ≤ Nat.card (Q d s) := by
+    𝒜 (mixedFix a (1 : L s))*2^(s*r*(d-2*r)) ≤ 𝒜 (Q d s) := by
   classical
   let Δ := a.toLinearMap-LinearMap.id
   let B := Δ.range
@@ -8375,19 +8363,19 @@ theorem input_rank_polar_saving {d s : ℕ} (a : L d) :
     rw [LinearMap.BilinMap.polar_toQuadraticMap]
     change t (l b.val) (c (u w))+t (l (u w)) (c b.val)=_
     rw [lb,cu,lu,map_zero,LinearMap.zero_apply,add_zero]
-  have inj : Function.Injective enc := by
+  have inj : 𝒠 enc := by
     rintro ⟨q,t⟩ ⟨p,z⟩ he
     have eq : t=z := LinearMap.ext (fun b=>LinearMap.ext (fun w=>
       (recover q t b w).symm.trans (he ▸ recover p z b w)))
     subst z
     exact Prod.ext (Subtype.ext (add_right_cancel (show q.val+noise t=p.val+noise t from he))) rfl
-  have size : Nat.card M=2^(s*r*Module.finrank K W) := by
-    rw [Module.natCard_eq_pow_finrank (K:=K),Nat.card_zmod,Module.finrank_linearMap,Module.finrank_linearMap,
+  have size : 𝒜 M=2^(s*r*Module.finrank K W) := by
+    rw [Module.natCard_eq_pow_finrank (K:=K),𝒱,Module.finrank_linearMap,Module.finrank_linearMap,
       Module.finrank_fin_fun]
     congr 1;dsimp only [r];ring
-  have h := Nat.card_le_card_of_injective enc inj
-  rw [Nat.card_prod,size] at h
-  exact (Nat.mul_le_mul_left _ (Nat.pow_le_pow_right (by decide) (Nat.mul_le_mul_left (s*r) space))).trans h
+  have h := 𝒞 enc inj
+  rw [𝒶,size] at h
+  exact (𝒢 _ (𝒤 (by decide) (𝒢 (s*r) space))).trans h
 end OrbitUp
 end
 
@@ -8396,28 +8384,28 @@ section
 namespace OrbitUp
 theorem uniform_polar_loss {d s z : ℕ} (hd : 64 ≤ d) (a : L d)
     (hz : 64*z ≤ s*d*rankChange a) :
-    Nat.card (mixedFix a (1 : L s))*2^z ≤ Nat.card (Q d s) := by
+    𝒜 (mixedFix a (1 : L s))*2^z ≤ 𝒜 (Q d s) := by
   let r := rankChange a
   change 64*z ≤ s*d*r at hz
   by_cases h : 4*r ≤ d
   · have h₁ : d ≤ 64*(d-2*r) := by omega
-    have h₂ := Nat.mul_le_mul_left (s*r) h₁
+    have h₂ := 𝒢 (s*r) h₁
     have he : z ≤ s*r*(d-2*r) := by nlinarith only [h₂,hz]
-    exact (Nat.mul_le_mul_left _ (Nat.pow_le_pow_right (by decide) he)).trans (input_rank_polar_saving a)
+    exact (𝒢 _ (𝒤 (by decide) he)).trans (input_rank_polar_saving a)
   · obtain ⟨k,hk,hm⟩ := exists_moves_rank a
     change r ≤ 2*k+2 at hk
     have bound : 2*r ≤ 5*k := by omega
-    have sq := Nat.mul_le_mul bound bound
+    have sq := 𝒬 bound bound
     have dsmall : d ≤ 4*r := by omega
-    have rd := Nat.mul_le_mul_right r dsmall
+    have rd := 𝒡 r dsmall
     have hk1 : 1 ≤ k := by omega
     have eq := congrArg (k*·) (show k-1+1=k by omega)
     have div : k*(k-1) ≤ 2*(k*(k-1)/2)+1 := by omega
     have cost : d*r ≤ 64*(k+k*(k-1)/2) := by nlinarith only [sq,rd,eq,div,hk1]
-    have c := Nat.mul_le_mul_left s cost
+    have c := 𝒢 s cost
     have he : z ≤ s*(k+k*(k-1)/2) := by nlinarith only [hz,c]
     rw [card_forms_exact]
-    exact (Nat.mul_le_mul_left _ (Nat.pow_le_pow_right (by decide) he)).trans (moved_fixed_card 1 hm)
+    exact (𝒢 _ (𝒤 (by decide) he)).trans (moved_fixed_card 1 hm)
 end OrbitUp
 end
 
@@ -8440,80 +8428,80 @@ theorem mem_inputStabilizer {d s : ℕ} (q : Q d s) (a : L d) :
     exact (h (a.symm x)).trans (congrArg q (a.apply_symm_apply x))
 theorem input_stabilizer_moment {d s h : ℕ} (hd : 64 ≤ d) (hh : 0 < h) (hs : 192*h ≤ s)
     [Fintype (Q d s)] :
-    (∑q : Q d s,Nat.card (inputStabilizer q)^h) ≤ 2*Fintype.card (Q d s) := by
+    (∑q : Q d s,𝒜 (inputStabilizer q)^h) ≤ 2*𝒧 (Q d s) := by
   classical
-  letI := Fintype.ofFinite (L d)
+  letI := 𝒦 (L d)
   let fix (a : L d) := univ.filter (fun q : Q d s=>∀x,q x=q (a x))
   let cost (t : Fin h→L d) := (commonFix fix t).card
   let R (t : Fin h→L d) := univ.sup (fun i=>rankChange (t i))
   let S (r : ℕ) := univ.filter (fun t : Fin h→L d => R t=r)
-  let Z := Fintype.card (Q d s)
-  have card_fix (a : L d) : (fix a).card=Nat.card (mixedFix a (1:L s)) := by
+  let Z := 𝒧 (Q d s)
+  have card_fix (a : L d) : (fix a).card=𝒜 (mixedFix a (1:L s)) := by
     let e : fix a ≃ mixedFix a (1:L s) := Equiv.subtypeEquivRight (fun q=>by
       change q∈univ.filter _ ↔ _
       simp only [mem_filter,mem_univ,true_and];rfl)
-    simpa using Nat.card_congr e
+    simpa using 𝒩 e
   have bound (t : Fin h→L d) : R t ≤ d := by
-    apply Finset.sup_le;intro i _
+    apply 𝕥;intro i _
     have h' := (LinearMap.range ((t i).toLinearMap-LinearMap.id)).finrank_le
     simpa only [Module.finrank_fin_fun] using h'
   have ball (r : ℕ) : (S r).card ≤ 2^(2*d*r*h) := by
     let T := univ.filter (fun a : L d=>rankChange a ≤ r)
     have ht : T.card ≤ 2^(2*d*r) := by
       let e : T ≃ {a : L d // rankChange a ≤ r} := Equiv.subtypeEquivRight (fun _=>by simp [T])
-      rw [←Nat.card_eq_finsetCard,Nat.card_congr e]
+      rw [←𝓈,𝒩 e]
       exact count_small_rank_changes d r
-    have sub : S r⊆Fintype.piFinset (fun _ : Fin h=>T) := by
+    have sub : S r⊆𝔅 (fun _ : Fin h=>T) := by
       intro t ht
-      rw [Fintype.mem_piFinset]
+      rw [𝕇]
       intro i
       refine mem_filter.mpr ⟨mem_univ _,?_⟩
       have e : R t=r := (mem_filter.mp ht).2
-      exact (Finset.le_sup (f:=fun j=>rankChange (t j)) (mem_univ i)).trans_eq e
+      exact (𝔁 (f:=fun j=>rankChange (t j)) (mem_univ i)).trans_eq e
     have c := card_le_card sub
-    rw [Fintype.card_piFinset_const] at c
-    rw [Nat.pow_mul]
-    exact c.trans (Nat.pow_le_pow_left ht _)
+    rw [𝓧] at c
+    rw [𝓳]
+    exact c.trans (𝒷 ht _)
   have zero_cost (t : Fin h→L d) : cost t ≤ Z := card_le_univ _
   have pos_cost (r : ℕ) (hr : 0 < r) (t : Fin h→L d) (ht : t∈S r) :
       cost t*2^(2*d*r*h+d) ≤ Z := by
     have pos : Nonempty (Fin h) := Fin.pos_iff_nonempty.mp hh
-    obtain ⟨i,_,ei⟩ := Finset.exists_mem_eq_sup univ Finset.univ_nonempty (fun i=>rankChange (t i))
+    obtain ⟨i,_,ei⟩ := 𝔎 univ 𝓻 (fun i=>rankChange (t i))
     have eq : rankChange (t i)=r := ei.symm.trans ((mem_filter.mp ht).2)
     have loss : 64*(2*d*r*h+d) ≤ s*d*rankChange (t i) := by
       rw [eq]
-      have a := Nat.mul_le_mul_right (d*r) hs
-      have rd : d ≤ d*r := (Nat.le_mul_of_pos_right d hr)
-      have rd' : d*r ≤ d*r*h := Nat.le_mul_of_pos_right _ hh
+      have a := 𝒡 (d*r) hs
+      have rd : d ≤ d*r := (𝓙 d hr)
+      have rd' : d*r ≤ d*r*h := 𝓙 _ hh
       nlinarith only [a,rd,rd']
     have sub : commonFix fix t⊆fix (t i) := by
       intro q hq
       simp only [commonFix, mem_filter, mem_univ, true_and] at hq
       exact hq i
     have small := (card_le_card sub).trans_eq (card_fix (t i))
-    exact (Nat.mul_le_mul_right _ small).trans ((uniform_polar_loss hd _ loss).trans_eq Nat.card_eq_fintype_card)
+    exact (𝒡 _ small).trans ((uniform_polar_loss hd _ loss).trans_eq 𝒣)
   have pos_budget (r : ℕ) (hr : 0 < r) : (∑t∈S r,cost t)*2^d ≤ Z := by
     let B := 2^(2*d*r*h)
     have each (t) (ht : t∈S r) : cost t*2^d*B ≤ Z := by
-      simpa only [B,Nat.mul_assoc,←Nat.pow_add,Nat.add_comm d] using pos_cost r hr t ht
+      simpa only [B,𝓂,←𝓋,𝓯 d] using pos_cost r hr t ht
     have sum := (S r).sum_le_card_nsmul _ _ each
-    rw [←sum_mul,←sum_mul,nsmul_eq_mul,Nat.cast_id] at sum
-    exact Nat.le_of_mul_le_mul_right (sum.trans ((Nat.mul_le_mul_right Z (ball r)).trans_eq (Nat.mul_comm ..))) (Nat.two_pow_pos _)
+    rw [←sum_mul,←sum_mul,nsmul_eq_mul,𝓾] at sum
+    exact 𝒳 (sum.trans ((𝒡 Z (ball r)).trans_eq (𝒭 ..))) (𝒴 _)
   have zero_budget : (∑t∈S 0,cost t) ≤ Z := by
     have sum := (S 0).sum_le_card_nsmul _ _ (fun t _=>zero_cost t)
     have se : (S 0).card ≤ 1 := by simpa using ball 0
-    simpa only [nsmul_eq_mul,Nat.cast_id,one_mul] using sum.trans (Nat.mul_le_mul_right Z se)
-  have remaining := (range d).sum_le_card_nsmul _ _ (fun i _=>pos_budget (i+1) (Nat.succ_pos _))
-  rw [←sum_mul,card_range,nsmul_eq_mul,Nat.cast_id] at remaining
-  have pay : (∑i∈range d,∑t∈S (i+1),cost t) ≤ Z := Nat.le_of_mul_le_mul_right
-    (remaining.trans ((Nat.mul_le_mul_right Z (Nat.lt_two_pow_self.le)).trans_eq (Nat.mul_comm ..))) (Nat.two_pow_pos _)
-  have split := Finset.sum_fiberwise_of_maps_to (s:=(univ : Finset (Fin h→L d))) (t:=range (d+1))
-    (g:=R) (fun t _=>mem_range.mpr (Nat.lt_succ_of_le (bound t))) cost
+    simpa only [nsmul_eq_mul,𝓾,one_mul] using sum.trans (𝒡 Z se)
+  have remaining := (range d).sum_le_card_nsmul _ _ (fun i _=>pos_budget (i+1) (𝔜 _))
+  rw [←sum_mul,card_range,nsmul_eq_mul,𝓾] at remaining
+  have pay : (∑i∈range d,∑t∈S (i+1),cost t) ≤ Z := 𝒳
+    (remaining.trans ((𝒡 Z (𝓪.le)).trans_eq (𝒭 ..))) (𝒴 _)
+  have split := 𝓚 (s:=(univ : Finset (Fin h→L d))) (t:=range (d+1))
+    (g:=R) (fun t _=>mem_range.mpr (𝔱 (bound t))) cost
   change (∑j∈range (d+1),∑t∈S j,cost t)=∑t,cost t at split
   rw [sum_range_succ'] at split
-  have rows (q : Q d s) : (stabilizing fix q).card=Nat.card (inputStabilizer q) := by
+  have rows (q : Q d s) : (stabilizing fix q).card=𝒜 (inputStabilizer q) := by
     let e : stabilizing fix q ≃ inputStabilizer q := Equiv.subtypeEquivRight (fun a=>by simp [stabilizing,fix,mem_inputStabilizer])
-    simpa using Nat.card_congr e
+    simpa using 𝒩 e
   simp_rw [←rows]
   rw [stabilizer_moment_expand]
   change (∑t,cost t) ≤ 2*Z
@@ -8525,7 +8513,7 @@ end
 section
 namespace OrbitUp.Moment
 theorem joint_stabilizer_card {d s : ℕ} (q : Q d s) :
-    Nat.card (MulAction.stabilizer (Change d s) q) ≤ 2^(s*s)*Nat.card (inputStabilizer q) := by
+    𝒜 (MulAction.stabilizer (Change d s) q) ≤ 2^(s*s)*𝒜 (inputStabilizer q) := by
   let S := MulAction.stabilizer (Change d s) q
   let p := (MonoidHom.snd (L d) (L s)).comp S.subtype
   let f (x : p.ker) : inputStabilizer q :=
@@ -8533,21 +8521,21 @@ theorem joint_stabilizer_card {d s : ℕ} (q : Q d s) :
       have hb : x.val.val.2=1 := x.property
       change (x.val.val.1,1)∈S
       rw [←hb];exact x.val.property⟩
-  have hi : Function.Injective f := by
+  have hi : 𝒠 f := by
     intro x y e
     apply Subtype.ext;apply Subtype.ext
     exact Prod.ext (congrArg (fun t : inputStabilizer q => t.val) e)
       ((show x.val.val.2=1 from x.property).trans (show y.val.val.2=1 from y.property).symm)
-  have bound := Nat.mul_le_mul (p.range.card_le_card_group.trans (gl_upper s)) (Nat.card_le_card_of_injective f hi)
+  have bound := 𝒬 (p.range.card_le_card_group.trans (gl_upper s)) (𝒞 f hi)
   rwa [←Subgroup.index_ker,p.ker.index_mul_card] at bound
 theorem small_joint_moment {d s h : ℕ} (hd : 64 ≤ d) (hh : 0 < h) (hs : 192*h ≤ s)
     [Fintype (Q d s)] :
-    (∑q : Q d s,Nat.card (MulAction.stabilizer (Change d s) q)^h) ≤
-      2*Fintype.card (Q d s)*2^(s*s*h) := by
-  have h₁ := Finset.sum_le_sum (s:=Finset.univ) (fun (q : Q d s) _=>Nat.pow_le_pow_left (joint_stabilizer_card q) h)
-  simp_rw [Nat.mul_pow,←Nat.pow_mul] at h₁
-  rw [←Finset.mul_sum] at h₁
-  exact h₁.trans ((Nat.mul_le_mul_left _ (input_stabilizer_moment hd hh hs)).trans_eq (Nat.mul_comm ..))
+    (∑q : Q d s,𝒜 (MulAction.stabilizer (Change d s) q)^h) ≤
+      2*𝒧 (Q d s)*2^(s*s*h) := by
+  have h₁ := 𝒵 (s:=𝒨) (fun (q : Q d s) _=>𝒷 (joint_stabilizer_card q) h)
+  simp_rw [𝔹,←𝓳] at h₁
+  rw [←𝓩] at h₁
+  exact h₁.trans ((𝒢 _ (input_stabilizer_moment hd hh hs)).trans_eq (𝒭 ..))
 end OrbitUp.Moment
 end
 
@@ -8561,47 +8549,47 @@ private lemma pred_mul_balance (x : ℕ) : x*(x-1)+x=x*x := by
   | succ n => simp only [Nat.add_one_sub_one];ring
 private lemma exchange {M N L K s : ℕ} (h : M*2^L ≤ N*2^K) (hk : K+s*s ≤ L) :
     M*2^(s*s) ≤ N := by
-  apply Nat.le_of_mul_le_mul_right (c:=2^K) _ (Nat.two_pow_pos _)
-  rw [Nat.mul_assoc,←pow_add,Nat.add_comm (s*s)]
-  exact (Nat.mul_le_mul_left _ (Nat.pow_le_pow_right (by decide) hk)).trans h
+  apply 𝒳 (c:=2^K) _ (𝒴 _)
+  rw [𝓂,←pow_add,𝓯 (s*s)]
+  exact (𝒢 _ (𝒤 (by decide) hk)).trans h
 theorem weighted_small_output_orbits {d s l : ℕ} (hd : 64 ≤ d) (hs : 192*(l+1) ≤ s)
     (hsd : s ≤ d) (h81 : max (threshold (2*(l+1)) 1 (l+1)) (32*(2*(l+1))) ≤ d)
     (S : Finset (Classes d s)) :
-    (∑o∈S,Nat.card (MulAction.stabilizer (Change d s) o.out)^l)*2^(s*s)≤
+    (∑o∈S,𝒜 (MulAction.stabilizer (Change d s) o.out)^l)*2^(s*s)≤
       2^(s*(d+d*(d-1)/2)) := by
   classical
-  letI := Fintype.ofFinite (Q d s)
-  letI := Fintype.ofFinite (Change d s)
-  letI := Fintype.ofFinite (Classes d s)
-  let M := ∑o∈S,Nat.card (MulAction.stabilizer (Change d s) o.out)^l
-  let Z := Nat.card (Q d s)
+  letI := 𝒦 (Q d s)
+  letI := 𝒦 (Change d s)
+  letI := 𝒦 (Classes d s)
+  let M := ∑o∈S,𝒜 (MulAction.stabilizer (Change d s) o.out)^l
+  let Z := 𝒜 (Q d s)
   let L := d*(d-1)+s*(s-1)
-  have lower : 2^L ≤ Fintype.card (Change d s) := by
-    rw [←Nat.card_eq_fintype_card];change 2^(d*(d-1)+s*(s-1)) ≤ Nat.card (OrbitUp.L d × OrbitUp.L s)
-    rw [Nat.pow_add,Nat.card_prod]
-    exact Nat.mul_le_mul (gl_lower d) (gl_lower s)
-  have upper := (Nat.mul_le_mul_left M lower).trans
+  have lower : 2^L ≤ 𝒧 (Change d s) := by
+    rw [←𝒣];change 2^(d*(d-1)+s*(s-1)) ≤ 𝒜 (OrbitUp.L d × OrbitUp.L s)
+    rw [𝓋,𝒶]
+    exact 𝒬 (gl_lower d) (gl_lower s)
+  have upper := (𝒢 M lower).trans
     (weighted_admissible_orbits (Change d s) (Q d s) l S)
   have exactCard : Z=2^(s*(d+d*(d-1)/2)) := card_forms_exact _ _
   change M*2^(s*s)≤_
   rw [←exactCard]
   have pd := pred_mul_balance d
   have ps := pred_mul_balance s
-  have dd := Nat.mul_le_mul_left d hd
+  have dd := 𝒢 d hd
   by_cases large : d ≤ 2*(l+1)*s
   · have hlarge := complete_form_moment_le_two (h:=l+1) (A:=2*(l+1)) (B:=1)
         (by omega) large (by simpa using hsd) h81
     have h := upper.trans hlarge
     have upper' : M*2^L ≤ Z*2^1 := by
-      simpa only [Z,Nat.card_eq_fintype_card,pow_one,Nat.mul_comm 2] using h
+      simpa only [Z,𝒣,pow_one,𝒭 2] using h
     exact exchange upper' (by dsimp [L];nlinarith only [pd,ps,dd,hsd,hd])
-  · have hsmall := upper.trans (small_joint_moment hd (Nat.succ_pos l) hs)
+  · have hsmall := upper.trans (small_joint_moment hd (𝔜 l) hs)
     have upper' : M*2^L ≤ Z*2^(1+s*s*(l+1)) := by
       apply hsmall.trans_eq
       rw [pow_add 2 1,pow_one]
-      dsimp only [Z];rw [Nat.card_eq_fintype_card];ac_rfl
-    have area := Nat.mul_le_mul_right s (Nat.le_of_lt (lt_of_not_ge large))
-    have ss := Nat.mul_le_mul_left d hsd
+      dsimp only [Z];rw [𝒣];ac_rfl
+    have area := 𝒡 s (Nat.le_of_lt (lt_of_not_ge large))
+    have ss := 𝒢 d hsd
     apply exchange upper'
     dsimp [L]
     nlinarith only [area,ss,pd,ps,dd,hd,hsd]
@@ -8618,8 +8606,8 @@ noncomputable def transformJacobiMatrix {d t : ℕ} (M : Matrix (Fin d) (Fin t) 
 theorem transformJacobiPair {d t : ℕ} (M : Matrix (Fin d) (Fin t) K) (a : L d) (b : L t)
     (x : V d) (w : V t) :
     jacobiPair (transformJacobiMatrix M a b) x w = jacobiPair M (a.symm x) (b.symm w) := by
-  simp only [jacobiPair,transformJacobiMatrix,←Matrix.mulVec_mulVec]
-  rw [Matrix.dotProduct_mulVec, Matrix.vecMul_transpose,LinearMap.toMatrix'_mulVec,LinearMap.toMatrix'_mulVec]
+  simp only [jacobiPair,transformJacobiMatrix,←𝕜]
+  rw [𝕠, 𝕑,LinearMap.toMatrix'_mulVec,LinearMap.toMatrix'_mulVec]
   rfl
 private theorem changed_polar {d t : ℕ} (a : L d) (b : L t) (F : Q d t) (x y : V d) :
     QuadraticMap.polar ((a,b) • F) x y = b (QuadraticMap.polar F (a.symm x) (a.symm y)) := by
@@ -8665,7 +8653,7 @@ lemma pairingMatrix_apply (b : Multiplicative (V t) →* (Multiplicative (V d) �
     apply bitExt (fun w => jacobiPair M (basis i) w) (fun w => (b (.ofAdd w) (.ofAdd (basis i))).toAdd) _ _ _ _ w
     · simp [jacobiPair]
     · intro u v
-      simp only [jacobiPair_basis,Matrix.mulVec_add,Pi.add_apply]
+      simp only [jacobiPair_basis,𝕞,Pi.add_apply]
     · intro u v
       exact congrArg (fun h : Multiplicative (V d) →* C₂ => (h (.ofAdd (basis i))).toAdd)
         (b.map_mul (.ofAdd u) (.ofAdd v))
@@ -8674,7 +8662,7 @@ lemma pairingMatrix_apply (b : Multiplicative (V t) →* (Multiplicative (V d) �
       change (∑ k,M i k * (Pi.single j 1 : V t) k)=M i j
       simp [Pi.single_apply]
 def polarSpan (F : Q d t) : Submodule K (V t) :=
-  Submodule.span K (Set.range (fun p : V d × V d => QuadraticMap.polar F p.1 p.2))
+  Submodule.span K (𝒥 (fun p : V d × V d => QuadraticMap.polar F p.1 p.2))
 end OrbitUp
 end
 
@@ -8707,7 +8695,7 @@ theorem bracket_polar (x y : V d) :
     have h (w : V t) : -w=w := by funext i; exact (show ∀b : K,-b=b by decide) (w i)
     rw [sub_eq_add_neg,h]
     abel
-lemma base_surj : Function.Surjective (BilinearExtension.projection B) :=
+lemma base_surj : 𝒝 (BilinearExtension.projection B) :=
   fun x => ⟨liftV B x.toAdd,rfl⟩
 end OrbitUp
 end
@@ -8723,7 +8711,7 @@ def jacobiMatrixSpace {d t : ℕ} (F : Q d t) : Submodule K (Matrix (Fin d) (Fin
   add_mem' := by
     intro M N hM hN x y z
     have addP (x : V d) (w : V t) : jacobiPair (M+N) x w=jacobiPair M x w+jacobiPair N x w := by
-      simp only [jacobiPair,Matrix.add_mulVec,dotProduct_add]
+      simp only [jacobiPair,𝓱,dotProduct_add]
     rw [addP,addP,addP,hM x y z,hN x y z]
     abel
   smul_mem' := by
@@ -8741,27 +8729,27 @@ open scoped Matrix
 variable {d s : ℕ}
 noncomputable def peakRank (F : Q d s) : ℕ := by
   classical
-  exact Finset.univ.sup (fun M : jacobiMatrixSpace F => M.val.rank)
+  exact 𝒨.sup (fun M : jacobiMatrixSpace F => M.val.rank)
 theorem JacobiCompatible.rank_le_peak {M : Matrix (Fin d) (Fin s) K} {F : Q d s} (h : JacobiCompatible M F) :
     M.rank ≤ peakRank F := by
   classical
   let x : jacobiMatrixSpace F := ⟨M,h⟩
   let f (N : jacobiMatrixSpace F) := N.val.rank
-  have bound : f x ≤ Finset.univ.sup f := Finset.le_sup (s:=Finset.univ) (b:=x) (f:=f) (Finset.mem_univ x)
+  have bound : f x ≤ 𝒨.sup f := 𝔁 (s:=𝒨) (b:=x) (f:=f) (𝓅 x)
   exact bound
 theorem peakRank_mem (F : Q d s) :
     ∃M : Matrix (Fin d) (Fin s) K,JacobiCompatible M F ∧ M.rank=peakRank F := by
   classical
-  obtain ⟨M,_,h⟩ := Finset.exists_mem_eq_sup Finset.univ (Finset.univ_nonempty (α:=jacobiMatrixSpace F))
+  obtain ⟨M,_,h⟩ := 𝔎 𝒨 (𝓻 (α:=jacobiMatrixSpace F))
     (fun M : jacobiMatrixSpace F=>M.val.rank)
   exact ⟨M.val,M.property,h.symm⟩
 lemma transformJacobiMatrix_rank (M : Matrix (Fin d) (Fin s) K) (a : L d) (b : L s) :
     (transformJacobiMatrix M a b).rank=M.rank := by
   have unit {k : ℕ} (e : L k) : IsUnit (LinearMap.toMatrix' e.toLinearMap).det :=
-    (Matrix.isUnit_iff_isUnit_det _).mp (LinearMap.isUnit_toMatrix'_iff.mpr ((Module.End.isUnit_iff _).mpr e.bijective))
+    (𝕟 _).mp (LinearMap.isUnit_toMatrix'_iff.mpr ((Module.End.isUnit_iff _).mpr e.bijective))
   have tr := unit a.symm
-  rw [←Matrix.det_transpose] at tr
-  rw [transformJacobiMatrix,Matrix.rank_mul_eq_right_of_isUnit_det _ _ tr,Matrix.rank_mul_eq_left_of_isUnit_det _ _ (unit b.symm)]
+  rw [←𝕡] at tr
+  rw [transformJacobiMatrix,𝕚 _ _ tr,𝕛 _ _ (unit b.symm)]
 theorem peakRank_smul (g : Change d s) (F : Q d s) : peakRank (g•F)=peakRank F := by
   have step (v : Change d s) (G : Q d s) : peakRank G ≤ peakRank (v•G) := by
     obtain ⟨M,hM,hr⟩ := peakRank_mem G
@@ -8778,28 +8766,28 @@ open OrbitUp MulAction Erdos1160.Paper85
 open scoped Classical
 private theorem real_pow_cut {N M L : ℕ} (h : N*2^L ≤ 2^M) :
     (N:ℝ)≤(2:ℝ)^((M:ℝ)-L) := by
-  rw [Real.rpow_sub (by norm_num : (0:ℝ) < 2),Real.rpow_natCast,Real.rpow_natCast,le_div_iff₀ (by positivity)]
+  rw [Real.rpow_sub (by norm_num : (0:ℝ) < 2),𝒺,𝒺,le_div_iff₀ (by positivity)]
   exact_mod_cast h
 abbrev exponentH (k : ℕ) := (k+1)*1000
 abbrev threshold84 (k : ℕ) := max 10000 (max (Moment.threshold (2*exponentH k) 1 (exponentH k)) (32*(2*exponentH k)))
 private theorem labelled_high_moment {d s k : ℕ} [Fintype (Q d s)] [Fintype (Change d s)]
     [Fintype (Classes d s)] (hd : threshold84 k ≤ d) (hs : 192*exponentH k ≤ s) (hsd : s ≤ d) :
-    ∑q : Q d s,Nat.card (stabilizer (Change d s) q)^(exponentH k) ≤ 2^(s*slotsN d+d^2) := by
+    ∑q : Q d s,𝒜 (stabilizer (Change d s) q)^(exponentH k) ≤ 2^(s*slotsN d+d^2) := by
   let h := exponentH k
-  have he : h-1+1=h := Nat.sub_add_cancel (by dsimp [h,exponentH];omega)
+  have he : h-1+1=h := 𝓉 (by dsimp [h,exponentH];omega)
   have h81 : max (Moment.threshold (2*(h-1+1)) 1 (h-1+1)) (32*(2*(h-1+1))) ≤ d := by
     rw [he];exact (le_max_right ..).trans hd
   have h' := Moment.weighted_small_output_orbits (l:=h-1) ((show 64 ≤ 10000 by decide).trans ((le_max_left ..).trans hd))
-    (by rwa [he]) hsd h81 (Finset.univ : Finset (Classes d s))
+    (by rwa [he]) hsd h81 (𝒨 : Finset (Classes d s))
   have rel := weighted_orbit_sum (Change d s) (Q d s) (h-1)
   rw [he] at rel
-  have cap : Fintype.card (Change d s) ≤ 2^(d^2+s^2) := by
-    rw [←Nat.card_eq_fintype_card,pow_add,sq,sq,Nat.card_prod]
-    exact Nat.mul_le_mul (gl_upper d) (gl_upper s)
-  apply Nat.le_of_mul_le_mul_right (c:=2^(s*s)) _ (Nat.two_pow_pos _)
+  have cap : 𝒧 (Change d s) ≤ 2^(d^2+s^2) := by
+    rw [←𝒣,pow_add,sq,sq,𝒶]
+    exact 𝒬 (gl_upper d) (gl_upper s)
+  apply 𝒳 (c:=2^(s*s)) _ (𝒴 _)
   change (∑q : Q d s,_) * _≤_
   rw [←rel,Nat.mul_right_comm]
-  apply (Nat.mul_le_mul h' cap).trans_eq
+  apply (𝒬 h' cap).trans_eq
   rw [←pow_add,←pow_add,sq s]
   congr 1 <;> unfold slotsN <;> omega
 private theorem peak_respects {d s : ℕ} (q : Q d s) :
@@ -8808,7 +8796,7 @@ private theorem peak_respects {d s : ℕ} (q : Q d s) :
     Quotient.out_eq' _
   obtain ⟨g,hg⟩ := MulAction.orbitRel_apply.mp (Quotient.exact h)
   rw [←hg,peakRank_smul]
-noncomputable abbrev stabilizerSize {d s : ℕ} (q : Q d s) := Nat.card (stabilizer (Change d s) q)
+noncomputable abbrev stabilizerSize {d s : ℕ} (q : Q d s) := 𝒜 (stabilizer (Change d s) q)
 private theorem rank_slice {d s t k r : ℕ} [Fintype (Q d s)] [Fintype (Change d s)] [Fintype (Classes d s)]
     (S : Finset (Classes d s)) (ranked : ∀o∈S, peakRank o.out=r) (hr : 1 ≤ r) (hrs : r ≤ s)
     (hd : threshold84 k ≤ d) (hs : 192*exponentH k ≤ s) (hz : (s:ℝ)+t ≤ 51*(d:ℝ)/100) :
@@ -8816,7 +8804,7 @@ private theorem rank_slice {d s t k r : ℕ} [Fintype (Q d s)] [Fintype (Change 
         2^((t:ℝ)*(slotsN d-s+(s+1)*r)) ≤
       2^(((s:ℝ)+t)*slotsN d-d^2-((s:ℝ)+t)^2-21*(d:ℝ)^2/400) := by
   classical
-  let T := Finset.univ.filter (fun q : Q d s=>(Quotient.mk'' q : Classes d s)∈S)
+  let T := 𝒨.filter (fun q : Q d s=>(Quotient.mk'' q : Classes d s)∈S)
   let C := r*((d-r)*(d-r-1)/2)
   let A : ℝ := (s:ℝ)*slotsN d+r*(d+s)-(C:ℝ)
   let U : ℝ := (s:ℝ)*slotsN d+(d:ℝ)^2
@@ -8827,61 +8815,61 @@ private theorem rank_slice {d s t k r : ℕ} [Fintype (Q d s)] [Fintype (Change 
   have cardT : (T.card:ℝ) ≤ 2^A := by
     have w (q : T) : ∃M : ProbeMat d s,M.rank=r ∧ JacobiCompatible M q.val := by
       obtain ⟨M,h,hM⟩ := peakRank_mem q.val
-      exact ⟨M,hM.trans ((peak_respects q.val).symm.trans (ranked _ (Finset.mem_filter.mp q.property).2)),h⟩
-    have le := Nat.card_le_card_of_injective
+      exact ⟨M,hM.trans ((peak_respects q.val).symm.trans (ranked _ (𝒯.mp q.property).2)),h⟩
+    have le := 𝒞
       (fun q : T=>(⟨q.val,w q⟩ : {F : Q d s // ∃M : ProbeMat d s,M.rank=r ∧ JacobiCompatible M F}))
       (fun _ _ he=>Subtype.ext (congrArg (fun z : {F : Q d s // ∃M : ProbeMat d s,M.rank=r ∧ JacobiCompatible M F}=>z.val) he))
-    rw [Nat.card_eq_finsetCard] at le
-    have cut := real_pow_cut ((Nat.mul_le_mul_right (2^C) le).trans (rank_labeled_count d s r))
-    simpa only [A,C,Nat.cast_add,Nat.cast_mul] using cut
+    rw [𝓈] at le
+    have cut := real_pow_cut ((𝒡 (2^C) le).trans (rank_labeled_count d s r))
+    simpa only [A,C,𝓛,𝓭] using cut
   have hsd : s ≤ d := by exact_mod_cast (show (s:ℝ) ≤ d by linarith [show (0:ℝ) ≤ t by positivity,show (0:ℝ) ≤ d by positivity])
   have hm : ∑q∈T,(stabilizerSize q:ℝ)^((k+1)*1000) ≤ 2^U := by
-    have h := ((Finset.sum_le_sum_of_subset_of_nonneg (Finset.subset_univ T) (fun x _ _=>Nat.zero_le _)).trans
+    have h := ((𝓗 (𝔥 T) (fun x _ _=>𝒾 _)).trans
       (labelled_high_moment (k:=k) hd hs hsd))
     dsimp only [U]
-    rw [←Nat.cast_mul,←Nat.cast_pow,←Nat.cast_add,Real.rpow_natCast]
+    rw [←𝓭,←𝔞,←𝓛,𝒺]
     exact_mod_cast h
   have price := thousandth_moment T stabilizerSize (k+1) cardT hm
-  have balance : W*(Fintype.card (Change d s):ℝ)=∑q∈T,(stabilizerSize q:ℝ)^(k+1) := by
+  have balance : W*(𝒧 (Change d s):ℝ)=∑q∈T,(stabilizerSize q:ℝ)^(k+1) := by
     have h := orbit_weighted_filter (Change d s) (Q d s) S k
-    rw [←Finset.sum_filter] at h
+    rw [←𝔃] at h
     dsimp only [W,T,stabilizerSize]
     exact_mod_cast h
-  have hG : (2:ℝ)^L≤(Fintype.card (Change d s):ℝ) := by
-    have h := Nat.mul_le_mul (gl_lower d) (gl_lower s)
-    rw [←Nat.pow_add,←Nat.card_prod] at h
-    change _ ≤ Nat.card (Change d s) at h
-    rw [Nat.card_eq_fintype_card] at h
+  have hG : (2:ℝ)^L≤(𝒧 (Change d s):ℝ) := by
+    have h := 𝒬 (gl_lower d) (gl_lower s)
+    rw [←𝓋,←𝒶] at h
+    change _ ≤ 𝒜 (Change d s) at h
+    rw [𝒣] at h
     have pred (n:ℕ) : ((n*(n-1):ℕ):ℝ)=(n:ℝ)^2-n := by cases n <;> simp <;> ring
-    have eq : L=((d*(d-1)+s*(s-1):ℕ):ℝ) := by dsimp [L];rw [Nat.cast_add,pred,pred];ring
-    rw [eq,Real.rpow_natCast]
+    have eq : L=((d*(d-1)+s*(s-1):ℕ):ℝ) := by dsimp [L];rw [𝓛,pred,pred];ring
+    rw [eq,𝒺]
     exact_mod_cast h
   have hd0 : 10000 ≤ d := (le_max_left ..).trans hd
   have cap := labelled_margin d s t r (slotsN d) hd0 hr hrs hz
   change A+(U-A)/1000+_ - L ≤ F at cap
   have e : W*2^L ≤ 2^(A+(U-A)/1000) :=
-    ((mul_le_mul_of_nonneg_left hG (Finset.sum_nonneg fun _ _=>by positivity)).trans_eq balance).trans price
+    ((mul_le_mul_of_nonneg_left hG (𝔪 fun _ _=>by positivity)).trans_eq balance).trans price
   change W*Z≤(2:ℝ)^F
   apply le_of_mul_le_mul_right (a:=(2:ℝ)^L) _ (by positivity)
   rw [mul_right_comm]
   apply (mul_le_mul_of_nonneg_right e (show 0 ≤ Z by dsimp [Z];positivity)).trans
   dsimp only [Z]
-  rw [←Real.rpow_add (by norm_num : (0:ℝ) < 2),←Real.rpow_add (by norm_num : (0:ℝ) < 2)]
-  exact Real.rpow_le_rpow_of_exponent_le one_le_two (by linarith only [cap])
+  rw [←𝓒 (by norm_num : (0:ℝ) < 2),←𝓒 (by norm_num : (0:ℝ) < 2)]
+  exact 𝓊 one_le_two (by linarith only [cap])
 theorem su_xia_8_4_orbits {d s t k : ℕ} (S : Finset (Classes d s))
     (positive : ∀o∈S,0 < peakRank o.out)
     (hd : threshold84 k ≤ d) (hs : 192*exponentH k ≤ s) (hz : (s:ℝ)+t ≤ 51*(d:ℝ)/100) :
     ∑o∈S,(stabilizerSize o.out:ℝ)^k*2^((t:ℝ)*(slotsN d-s+(s+1)*peakRank o.out)) ≤
       2^(((s:ℝ)+t)*slotsN d-d^2-((s:ℝ)+t)^2-(d:ℝ)^2/25) := by
   classical
-  letI := Fintype.ofFinite (Q d s)
-  letI := Fintype.ofFinite (Change d s)
-  letI := Fintype.ofFinite (Classes d s)
-  let ranks := Finset.Icc 1 s
+  letI := 𝒦 (Q d s)
+  letI := 𝒦 (Change d s)
+  letI := 𝒦 (Classes d s)
+  let ranks := 𝖅 1 s
   let rank (o : Classes d s) := peakRank o.out
   have maps (o) (ho:o∈S) : rank o∈ranks := by
     obtain ⟨M,h,eq⟩ := peakRank_mem o.out
-    exact Finset.mem_Icc.mpr ⟨positive o ho,eq.ge.trans M.rank_le_width⟩
+    exact 𝔋.mpr ⟨positive o ho,eq.ge.trans M.rank_le_width⟩
   let weight (o : Classes d s) := (stabilizerSize o.out:ℝ)^k*2^((t:ℝ)*(slotsN d-s+(s+1)*rank o))
   let F : ℝ := ((s:ℝ)+t)*slotsN d-d^2-((s:ℝ)+t)^2
   have each (r) (hr:r∈ranks) :
@@ -8889,22 +8877,22 @@ theorem su_xia_8_4_orbits {d s t k : ℕ} (S : Finset (Classes d s))
     let T := S.filter (fun o=>rank o=r)
     let Z : ℝ := 2^((t:ℝ)*(slotsN d-s+(s+1)*r))
     have eq (o) (ho:o∈T) : weight o=(stabilizerSize o.out:ℝ)^k*Z := by
-      dsimp only [weight,Z];rw [(Finset.mem_filter.mp ho).2]
-    have hslice := rank_slice T (fun o ho=>(Finset.mem_filter.mp ho).2) (Finset.mem_Icc.mp hr).1
-      (Finset.mem_Icc.mp hr).2 hd hs hz
-    exact ((Finset.sum_congr rfl eq).trans (Finset.sum_mul ..).symm).le.trans hslice
-  have sum := Finset.sum_le_sum each
-  rw [Finset.sum_fiberwise_of_maps_to maps,Finset.sum_const,nsmul_eq_mul] at sum
+      dsimp only [weight,Z];rw [(𝒯.mp ho).2]
+    have hslice := rank_slice T (fun o ho=>(𝒯.mp ho).2) (𝔋.mp hr).1
+      (𝔋.mp hr).2 hd hs hz
+    exact ((𝓖 rfl eq).trans (𝓨 ..).symm).le.trans hslice
+  have sum := 𝒵 each
+  rw [𝓚 maps,𝓔,nsmul_eq_mul] at sum
   have dr : (10000:ℝ) ≤ d := by exact_mod_cast (show 10000 ≤ d from (le_max_left ..).trans hd)
   have cnt : (ranks.card:ℝ) ≤(2:ℝ)^((d:ℝ)^2/80) := by
     have hc : ranks.card=s := by simp [ranks]
     rw [hc]
     have ls : (s:ℝ) ≤ d := by linarith [show (0:ℝ) ≤ t by positivity]
-    have h : (d:ℝ) ≤ 2^(d:ℝ) := by rw [Real.rpow_natCast];exact_mod_cast (Nat.lt_two_pow_self (n:=d)).le
-    exact (ls.trans h).trans (Real.rpow_le_rpow_of_exponent_le one_le_two (by
+    have h : (d:ℝ) ≤ 2^(d:ℝ) := by rw [𝒺];exact_mod_cast (𝓪 (n:=d)).le
+    exact (ls.trans h).trans (𝓊 one_le_two (by
       nlinarith only [mul_le_mul_of_nonneg_right dr (show (0:ℝ) ≤ d by positivity)]))
   apply (sum.trans (mul_le_mul_of_nonneg_right cnt (by positivity))).trans_eq
-  rw [←Real.rpow_add (by norm_num : (0:ℝ) < 2)]
+  rw [←𝓒 (by norm_num : (0:ℝ) < 2)]
   congr 1
   dsimp only [F];ring
 end Erdos1160.DescendantTree
@@ -8925,9 +8913,9 @@ structure RootModel {m d s : ℕ} (x : ProfileClasses m d s) where
   form : Bilin d s
   model : BilinearExtension form ≃* root.group
   toRoot : orderRep x.val →* root.group
-  onto : Function.Surjective toRoot
+  onto : 𝒝 toRoot
   deep : toRoot.ker ≤ binaryThird (orderRep x.val)
-  weight : ∀ k, Nat.card (MulAut (orderRep x.val))^k ≤
+  weight : ∀ k, 𝒜 (MulAut (orderRep x.val))^k ≤
     2^(k*d*(m-d)) * stabilizerSize (diagonalQ form)^k
 theorem exists_root_model {m d s : ℕ} (x : ProfileClasses m d s) : Nonempty (RootModel x) := by
   classical
@@ -8936,18 +8924,17 @@ theorem exists_root_model {m d s : ℕ} (x : ProfileClasses m d s) : Nonempty (R
   let Y := P ⧸ K
   let p := QuotientGroup.mk' K
   have hp := QuotientGroup.mk'_surjective K
-  have mP : Nat.card P=2^m := rep_size x.val
+  have mP : 𝒜 P=2^m := rep_size x.val
   obtain ⟨_,_,_,_,aut,B,rfl,⟨e⟩⟩ := root_form_automorphism_model mP x.property.1 x.property.2
-  have cardY : Nat.card Y=2^(d+s) := by
-    rw [←Nat.card_congr e.toEquiv,BilinearExtension.card,pow_add,Nat.card_fun,Nat.card_fin,
-      Nat.card_fun,Nat.card_fin,Nat.card_zmod]
-  have width : Nat.card (squareCore Y)=2^s := by
+  have cardY : 𝒜 Y=2^(d+s) := by
+    rw [←𝒩 e.toEquiv,BilinearExtension.card,pow_add,𝒻,𝒲, 𝒻,𝒲,𝒱]
+  have width : 𝒜 (squareCore Y)=2^s := by
     rw [←frattini_eq_squareCore cardY]
     exact x.property.2
-  have cardV : Nat.card (Y ⧸ squareCore Y)=2^d := by
+  have cardV : 𝒜 (Y ⧸ squareCore Y)=2^d := by
     have h := (squareCore Y).card_eq_card_quotient_mul_card_subgroup
     rw [cardY,width,pow_add] at h
-    exact Nat.eq_of_mul_eq_mul_right (Nat.two_pow_pos _) h.symm
+    exact 𝔐 (𝒴 _) h.symm
   have elem (z : Y ⧸ squareCore Y) : z*z=1 := by
     obtain ⟨y,rfl⟩ := QuotientGroup.mk'_surjective (squareCore Y) z
     rw [←map_mul]
@@ -8978,10 +8965,10 @@ theorem root_orbit_invariants {m d s : ℕ} (x : ProfileClasses m d s) :
   have h : (Quotient.mk'' (rootOrbit x).out : Classes d s)=Quotient.mk'' (diagonalQ (rootModel x).form) :=
     Quotient.out_eq' (rootOrbit x)
   obtain ⟨g,hg⟩ := MulAction.orbitRel_apply.mp (Quotient.exact h)
-  exact ⟨(Nat.card_congr (MulAction.stabilizerEquivStabilizer hg.symm).toEquiv).symm,
+  exact ⟨(𝒩 (MulAction.stabilizerEquivStabilizer hg.symm).toEquiv).symm,
     by rw [←hg,OrbitUp.peakRank_smul]⟩
 theorem orbit_weight {m d s : ℕ} (x : ProfileClasses m d s) (k : ℕ) :
-    Nat.card (MulAut (orderRep x.val))^k ≤ 2^(k*d*(m-d)) * stabilizerSize (rootOrbit x).out^k := by
+    𝒜 (MulAut (orderRep x.val))^k ≤ 2^(k*d*(m-d)) * stabilizerSize (rootOrbit x).out^k := by
   rw [(root_orbit_invariants x).1]
   exact (rootModel x).weight k
 theorem fiber_in_tree {m d s t : ℕ} (hm : d+s+t=m) (x y : ProfileClasses m d s)
@@ -8995,21 +8982,21 @@ theorem fiber_in_tree {m d s t : ℕ} (hm : d+s+t=m) (x y : ProfileClasses m d s
     exact (rootModel y).deep (a.map_eq_one_iff.mp hz)
   exact ⟨orderRep y.val,hm ▸ rep_size y.val,⟨f,a.surjective.comp (rootModel y).onto,deep⟩,y.val.property.choose_spec.2⟩
 theorem orbit_fiber_count {m d s t : ℕ} (hm : d+s+t=m) (x : ProfileClasses m d s) :
-    (Finset.univ.filter (fun y : ProfileClasses m d s=>rootOrbit y=rootOrbit x)).card ≤
+    (𝒨.filter (fun y : ProfileClasses m d s=>rootOrbit y=rootOrbit x)).card ≤
        (descendants (rootModel x).root.group (d+s) t).ncard := by
   classical
-  let T := Finset.univ.filter (fun y : ProfileClasses m d s=>rootOrbit y=rootOrbit x)
+  let T := 𝒨.filter (fun y : ProfileClasses m d s=>rootOrbit y=rootOrbit x)
   let U := descendants (rootModel x).root.group (d+s) t
   letI := (descendants_finite _ (rootModel x).root.size t).fintype
-  let f : ↑T → U := fun y=>⟨y.val.val.val,fiber_in_tree hm x y.val (Finset.mem_filter.mp y.property).2⟩
-  have hi : Function.Injective f := by
+  let f : ↑T → U := fun y=>⟨y.val.val.val,fiber_in_tree hm x y.val (𝒯.mp y.property).2⟩
+  have hi : 𝒠 f := by
     intro a b eq
     apply Subtype.ext
     apply Subtype.ext
     apply Subtype.ext
     exact congrArg (fun z : U=>z.val) eq
-  have := Nat.card_le_card_of_injective f hi
-  rwa [Nat.card_coe_set_eq,Nat.card_eq_fintype_card,Fintype.card_coe] at this
+  have := 𝒞 f hi
+  rwa [𝔭,𝒣,𝓲] at this
 end Erdos1160.Paper85
 end
 
@@ -9024,20 +9011,20 @@ noncomputable def linearized {n : ℕ} (c : Fin n→E) : E[X] :=
 lemma linearized_coeff {n : ℕ} (c : Fin n→E) (i : Fin n) : (linearized c).coeff (2^i.val)=c i := by
   classical
   simp only [linearized,finsetSum_coeff,coeff_monomial]
-  rw [Fintype.sum_eq_single i]
+  rw [𝔓 i]
   · simp
   · intro j hj
-    exact if_neg (fun eq=>hj (Fin.ext ((Nat.pow_right_injective (by decide : 1 < 2)) eq)))
+    exact if_neg (fun eq=>hj (Fin.ext ((𝓇 (by decide : 1 < 2)) eq)))
 lemma linearized_degree {n : ℕ} (c : Fin n→E) : (linearized c).natDegree ≤ 2^(n-1) := by
   apply natDegree_sum_le_of_forall_le
   intro i _
-  exact (natDegree_monomial_le _).trans (Nat.pow_le_pow_right (by decide) (by omega))
+  exact (natDegree_monomial_le _).trans (𝒤 (by decide) (by omega))
 noncomputable def linearizedEval {n : ℕ} : (Fin n→E) →ₗ[K] E →ₗ[K] E where
   toFun c := (show E→+E from {
     toFun := fun x=>∑i,(c i)*(iterateFrobenius E 2 i.val x)
     map_zero' := by simp
-    map_add' := by intro x y;simp [mul_add,Finset.sum_add_distrib] }).toZModLinearMap 2
-  map_add' c w := by ext x;change (∑i,(c i+w i)*_) = _;simp [add_mul,Finset.sum_add_distrib]
+    map_add' := by intro x y;simp [mul_add,𝒸] }).toZModLinearMap 2
+  map_add' c w := by ext x;change (∑i,(c i+w i)*_) = _;simp [add_mul,𝒸]
   map_smul' k c := by
     rcases (show ∀x:K,x=0 ∨ x=1 by decide) k with rfl|rfl
     · simp only [map_zero,zero_smul];ext x;change (∑i,(0 : Fin n→E) i*_)=(0 : E);simp
@@ -9047,7 +9034,7 @@ theorem linearized_eval {n : ℕ} (c : Fin n→E) (x : E) :
   simp only [linearized,eval_finsetSum,eval_monomial]
   rfl
 theorem linearized_ker {U : Type} [AddCommGroup U] [Module K U] [Finite U] {n : ℕ}
-    (f : U→ₗ[K] E) (hf : Function.Injective f) (c : Fin n→E) (hc : c≠0) :
+    (f : U→ₗ[K] E) (hf : 𝒠 f) (c : Fin n→E) (hc : c≠0) :
     Module.finrank K (LinearMap.ker ((linearizedEval c).comp f)) ≤ n-1 := by
   classical
   have nz : linearized c≠0 := fun eq=>hc (funext fun i=>
@@ -9057,9 +9044,9 @@ theorem linearized_ker {U : Type} [AddCommGroup U] [Module K U] [Finite U] {n : 
   let g (x : LinearMap.ker h) : roots := ⟨f x.val,by
     rw [Multiset.mem_toFinset,Polynomial.mem_roots nz]
     exact (linearized_eval c (f x.val)).symm.trans x.property⟩
-  have bd := Nat.card_le_card_of_injective g (fun x y he=>Subtype.ext (hf (congrArg Subtype.val he)))
-  rw [Module.natCard_eq_pow_finrank (K:=K),Nat.card_zmod,Nat.card_eq_finsetCard] at bd
-  exact (Nat.pow_le_pow_iff_right (by decide : 1 < 2)).mp
+  have bd := 𝒞 g (fun x y he=>Subtype.ext (hf (congrArg Subtype.val he)))
+  rw [Module.natCard_eq_pow_finrank (K:=K),𝒱,𝓈] at bd
+  exact (𝒽 (by decide : 1 < 2)).mp
     (bd.trans ((Multiset.toFinset_card_le _).trans ((card_roots' _).trans (linearized_degree c))))
 end OrbitUp.BoundedMatrices
 end
@@ -9076,11 +9063,11 @@ theorem flanders_linear {U W : Type} [AddCommGroup U] [Module K U] [Finite U]
   let a := Module.finrank K W
   have total : Module.finrank K (U→ₗ[K] W)=b*a := Module.finrank_linearMap _ _ _ _
   by_cases large : b ≤ R
-  · exact (Submodule.finrank_le S).trans (total.le.trans (by change b*a ≤ a*R;simpa [Nat.mul_comm] using Nat.mul_le_mul_right a large))
+  · exact (Submodule.finrank_le S).trans (total.le.trans (by change b*a ≤ a*R;simpa [𝒭] using 𝒡 a large))
   have aPos : a≠0 := by change b ≤ a at sizes;omega
   let E := GaloisField 2 a
   have dimE : Module.finrank K E=a := GaloisField.finrank 2 aPos
-  obtain ⟨f,hf⟩ : ∃f:U→ₗ[K] E,Function.Injective f := (finrank_le_iff_exists_linearMap).mp (by rw [dimE];exact sizes)
+  obtain ⟨f,hf⟩ : ∃f:U→ₗ[K] E,𝒠 f := (finrank_le_iff_exists_linearMap).mp (by rw [dimE];exact sizes)
   let q : E≃ₗ[K] W := Classical.choice (FiniteDimensional.nonempty_linearEquiv_of_finrank_eq dimE)
   let n := b-R
   let C : (Fin n→E) →ₗ[K] (U→ₗ[K] W) := {
@@ -9098,7 +9085,7 @@ theorem flanders_linear {U W : Type} [AddCommGroup U] [Module K U] [Finite U]
     change _+_ = b at nu
     dsimp [n] at kr
     omega
-  have inj : Function.Injective (S.mkQ.comp C) := by
+  have inj : 𝒠 (S.mkQ.comp C) := by
     apply LinearMap.ker_eq_bot.mp
     apply le_bot_iff.mp
     intro c hc
@@ -9109,10 +9096,10 @@ theorem flanders_linear {U W : Type} [AddCommGroup U] [Module K U] [Finite U]
   rw [dimC] at bd
   have sum := Submodule.finrank_quotient_add_finrank S
   rw [total] at sum
-  have h := Nat.sub_add_cancel (le_of_lt (lt_of_not_ge large))
+  have h := 𝓉 (le_of_lt (lt_of_not_ge large))
   change Module.finrank K S ≤ a*R
-  have e : n*a+R*a=b*a := by rw [←Nat.add_mul,h]
-  rw [Nat.mul_comm a R]
+  have e : n*a+R*a=b*a := by rw [←𝓿,h]
+  rw [𝒭 a R]
   omega
 end OrbitUp.BoundedMatrices
 end
@@ -9122,7 +9109,7 @@ section
 namespace OrbitUp.BoundedMatrices
 private theorem matrix_oriented {a b : ℕ} (h : b ≤ a) (S : Submodule K (Matrix (Fin a) (Fin b) K))
     (R : ℕ) (hR : ∀ A:S,A.val.rank ≤ R) : Module.finrank K S ≤ a*R := by
-  let e : Matrix (Fin a) (Fin b) K ≃ₗ[K] ((Fin b→K)→ₗ[K] Fin a→K) := Matrix.toLin'
+  let e : Matrix (Fin a) (Fin b) K ≃ₗ[K] ((Fin b→K)→ₗ[K] Fin a→K) := 𝔴
   let P := S.map e.toLinearMap
   have hr (f:P) : Module.finrank K (LinearMap.range f.val) ≤ R := by
     obtain ⟨z,hz,eq⟩ := f.property
@@ -9137,12 +9124,12 @@ theorem binary_flanders {a b : ℕ} (S : Submodule K (Matrix (Fin a) (Fin b) K))
   rcases le_total b a with h|h
   · rw [max_eq_left h];exact matrix_oriented h S R hR
   · rw [max_eq_right h]
-    let e := Matrix.transposeLinearEquiv (Fin a) (Fin b) K K
+    let e := 𝕔 (Fin a) (Fin b) K K
     let P := S.map e.toLinearMap
     have ranks (A:P) : A.val.rank ≤ R := by
       obtain ⟨z,hz,eq⟩ := A.property
       rw [←eq]
-      exact (Matrix.rank_transpose z).le.trans (hR ⟨z,hz⟩)
+      exact (𝕗 z).le.trans (hR ⟨z,hz⟩)
     exact (e.submoduleMap S).finrank_eq.le.trans (matrix_oriented h P R ranks)
 end OrbitUp.BoundedMatrices
 end
@@ -9175,22 +9162,22 @@ theorem hyperplane_formula (A : U→ₗ[K] U→ₗ[K] K) (alt : ∀u,A u u=0) (l
          ring_nf <;> simp [show (2:K)=0 by decide]
 theorem alternating_hyperplanes (A : U→ₗ[K] U→ₗ[K] K) (alt : ∀u,A u u=0)
     (u v : U) (huv : A u v=1) :
-    Nat.card {l : U→ₗ[K] K // l≠0 ∧ ∀x y,l x=0→l y=0→A x y=0}≤3 := by
+    𝒜 {l : U→ₗ[K] K // l≠0 ∧ ∀x y,l x=0→l y=0→A x y=0}≤3 := by
   classical
   let T := {l : U→ₗ[K] K // l≠0 ∧ ∀x y,l x=0→l y=0→A x y=0}
   let P := {p : K×K // p≠0}
   let c (l:T) : P := ⟨(l.val u,l.val v),fun zero=>by
     have h := l.property.2 _ _ (congrArg Prod.fst zero) (congrArg Prod.snd zero)
     exact one_ne_zero (huv.symm.trans h)⟩
-  have inj : Function.Injective c := by
+  have inj : 𝒠 c := by
     intro a b eq
     apply Subtype.ext;apply LinearMap.ext;intro x
     rw [hyperplane_formula A alt _ a.property.1 a.property.2 u v huv x,
         hyperplane_formula A alt _ b.property.1 b.property.2 u v huv x]
     rw [show a.val u=b.val u from congrArg (fun p:P=>p.val.1) eq,
         show a.val v=b.val v from congrArg (fun p:P=>p.val.2) eq]
-  have h := Nat.card_le_card_of_injective c inj
-  exact h.trans (by rw [Nat.card_eq_fintype_card]; decide)
+  have h := 𝒞 c inj
+  exact h.trans (by rw [𝒣]; decide)
 end OrbitUp.BoundedMatrices
 end
 
@@ -9199,18 +9186,18 @@ section
 namespace OrbitUp.BoundedMatrices
 variable {U W : Type} [AddCommGroup U] [Module K U] [AddCommGroup W] [Module K W]
 def valuesOn (β : U→ₗ[K] U→ₗ[K] W) (S : Submodule K U) : Submodule K W :=
-  Submodule.span K (Set.range (fun z : S×S=>β z.1.val z.2.val))
+  Submodule.span K (𝒥 (fun z : S×S=>β z.1.val z.2.val))
 private def tested (β : U→ₗ[K] U→ₗ[K] W) (S : Submodule K U) (z : W→ₗ[K] K) : S→ₗ[K] S→ₗ[K] K where
   toFun x := z.comp ((β x.val).comp S.subtype)
   map_add' a b := by ext y;change z (β (a.val+b.val) y.val)=_;simp
   map_smul' a b := by ext y;change z (β (a • b.val) y.val)=_;simp
 private theorem dual_card_ne (W : Type) [AddCommGroup W] [Module K W] [Finite W] :
-    Nat.card {z : W→ₗ[K] K // z≠0}=2^Module.finrank K W-1 := by
+    𝒜 {z : W→ₗ[K] K // z≠0}=2^Module.finrank K W-1 := by
   classical
-  letI : Finite (W→ₗ[K] K) := Finite.of_injective DFunLike.coe DFunLike.coe_injective
-  letI := Fintype.ofFinite (W→ₗ[K] K)
-  rw [Nat.card_eq_fintype_card,Fintype.card_subtype_compl,
-    ←Nat.card_eq_fintype_card,Module.natCard_eq_pow_finrank (K:=K),Nat.card_zmod,Subspace.dual_finrank_eq]
+  letI : Finite (W→ₗ[K] K) := 𝒰 DFunLike.coe DFunLike.coe_injective
+  letI := 𝒦 (W→ₗ[K] K)
+  rw [𝒣,𝔊,
+    ←𝒣,Module.natCard_eq_pow_finrank (K:=K),𝒱,Subspace.dual_finrank_eq]
   simp
 theorem minimal_commutator_span [Finite U] [Finite W] (β : U→ₗ[K] U→ₗ[K] W)
     (alt : ∀u,β u u=0) (spans : valuesOn β ⊤=⊤) :
@@ -9220,8 +9207,8 @@ theorem minimal_commutator_span [Finite U] [Finite W] (β : U→ₗ[K] U→ₗ[K
   have ex : ∃n,P n := ⟨_,⊤,spans,rfl⟩
   obtain ⟨S,hS,rank⟩ := Nat.find_spec ex
   refine ⟨S,hS,?_⟩
-  letI : Finite (S→ₗ[K] K) := Finite.of_injective DFunLike.coe DFunLike.coe_injective
-  letI : Finite (W→ₗ[K] K) := Finite.of_injective DFunLike.coe DFunLike.coe_injective
+  letI : Finite (S→ₗ[K] K) := 𝒰 DFunLike.coe DFunLike.coe_injective
+  letI : Finite (W→ₗ[K] K) := 𝒰 DFunLike.coe DFunLike.coe_injective
   let A := {a : S→ₗ[K] K // a≠0}
   let B := {b : W→ₗ[K] K // b≠0}
   have pick (l : A) : ∃z:B, ∀x y:S,l.val x=0→l.val y=0→tested β S z.val x y=0 := by
@@ -9252,14 +9239,14 @@ theorem minimal_commutator_span [Finite U] [Finite W] (β : U→ₗ[K] U→ₗ[K
     obtain ⟨u,v,huv⟩ := pairs z
     let T := {l : S→ₗ[K] K // l≠0 ∧ ∀x y,l x=0→l y=0→tested β S z.val x y=0}
     let m (x : {l : A // select l=z}) : T := ⟨x.val.val,x.val.property,by have h := hselect x.val;rw [x.property] at h;exact h⟩
-    have low := Nat.card_le_card_of_injective m (fun x y eq=>Subtype.ext (Subtype.ext (congrArg (fun a:T=>a.val) eq)))
+    have low := 𝒞 m (fun x y eq=>Subtype.ext (Subtype.ext (congrArg (fun a:T=>a.val) eq)))
     exact low.trans (alternating_hyperplanes (tested β S z.val) (fun x=>by change z.val (β x.val x.val)=0;rw [alt,map_zero]) u v huv))
-  change Nat.card {l : S→ₗ[K] K // l≠0}≤Nat.card {z : W→ₗ[K] K // z≠0}*3 at count
+  change 𝒜 {l : S→ₗ[K] K // l≠0}≤𝒜 {z : W→ₗ[K] K // z≠0}*3 at count
   rw [dual_card_ne,dual_card_ne] at count
   by_contra! g
-  have cmp := Nat.pow_le_pow_right (n:=2) (by decide) (show Module.finrank K W+2 ≤ Module.finrank K S by omega)
+  have cmp := 𝒤 (n:=2) (by decide) (show Module.finrank K W+2 ≤ Module.finrank K S by omega)
   rw [pow_add] at cmp
-  have := Nat.two_pow_pos (Module.finrank K W)
+  have := 𝒴 (Module.finrank K W)
   omega
 end OrbitUp.BoundedMatrices
 end
@@ -9278,7 +9265,7 @@ def powerJacobiPairs {d s : ℕ} (F : Q d s) :
     refine ⟨(jacobiMatrixSpace F).add_mem hu hv,?_⟩
     intro x y
     have addP (x : V d) (w : V s) : jacobiPair (u.1+v.1) x w=jacobiPair u.1 x w+jacobiPair v.1 x w := by
-      simp only [jacobiPair,Matrix.add_mulVec,dotProduct_add]
+      simp only [jacobiPair,𝓱,dotProduct_add]
     change jacobiPair (u.1+v.1) _ _=(u.2 _+v.2 _)+jacobiPair (u.1+v.1) _ _
     rw [addP,addP,h,k];abel
   smul_mem' := by
@@ -9300,7 +9287,7 @@ lemma polar_member (x y : V d) : QuadraticMap.polar F x y∈polarSpan F :=
   Submodule.subset_span ⟨(x,y),rfl⟩
 def polarRestriction : powerJacobiPairs F →ₗ[K] (V d → polarSpan F → K) where
   toFun p x y := jacobiPair p.val.1 x y.val
-  map_add' a b := by funext x y;change jacobiPair (a.val.1+b.val.1) x y.val=_; simp only [jacobiPair,Matrix.add_mulVec,dotProduct_add];rfl
+  map_add' a b := by funext x y;change jacobiPair (a.val.1+b.val.1) x y.val=_; simp only [jacobiPair,𝓱,dotProduct_add];rfl
   map_smul' c a := by
     rcases (show ∀ c:K,c=0 ∨ c=1 by decide) c with rfl|rfl
     · simp only [zero_smul,RingHom.id_apply];funext x y;simp [jacobiPair]
@@ -9314,13 +9301,13 @@ def modPolar : V d →ₗ[K] (V s ⧸ polarSpan F) where
     rw [h];exact polar_member F x y
   map_smul' c x := by
     rcases (show ∀ c:K,c=0 ∨ c=1 by decide) c with rfl|rfl <;> simp
-lemma modPolar_onto (hs : Submodule.span K (Set.range (F : V d → V s))=⊤) :
-    Function.Surjective (modPolar F) := by
+lemma modPolar_onto (hs : Submodule.span K (𝒥 (F : V d → V s))=⊤) :
+    𝒝 (modPolar F) := by
   apply LinearMap.range_eq_top.mp
   apply top_unique
   intro v _
   obtain ⟨w,rfl⟩ := (polarSpan F).mkQ_surjective v
-  have le : Submodule.span K (Set.range (F : V d → V s)) ≤ (modPolar F).range.comap (polarSpan F).mkQ := by
+  have le : Submodule.span K (𝒥 (F : V d → V s)) ≤ (modPolar F).range.comap (polarSpan F).mkQ := by
     apply Submodule.span_le.mpr
     rintro _ ⟨x,rfl⟩
     exact ⟨x,rfl⟩
@@ -9343,7 +9330,7 @@ private def record {k : ℕ} (x : Fin k → V d) : LinearMap.ker (polarRestricti
     (fun i=>a.val.val.2 (F (x i)))
   map_add' u v := by
     funext z;cases z with
-    | inl i => change jacobiPair (u.val.val.1+v.val.val.1) _ _=_; simp only [jacobiPair,Matrix.add_mulVec,dotProduct_add]; rfl
+    | inl i => change jacobiPair (u.val.val.1+v.val.val.1) _ _=_; simp only [jacobiPair,𝓱,dotProduct_add]; rfl
     | inr i => rfl
   map_smul' c a := by
     rcases (show ∀ c:K,c=0 ∨ c=1 by decide) c with rfl|rfl
@@ -9351,7 +9338,7 @@ private def record {k : ℕ} (x : Fin k → V d) : LinearMap.ker (polarRestricti
       | inl i => simp [jacobiPair]
       | inr i => rfl
     · simp
-lemma power_restriction_kernel (hs : Submodule.span K (Set.range (F : V d → V s))=⊤) :
+lemma power_restriction_kernel (hs : Submodule.span K (𝒥 (F : V d → V s))=⊤) :
     let k := Module.finrank K (V s ⧸ polarSpan F)
     Module.finrank K (LinearMap.ker (polarRestriction F)) ≤ k*(k+1)/2 := by
   let B := polarSpan F
@@ -9360,7 +9347,7 @@ lemma power_restriction_kernel (hs : Submodule.span K (Set.range (F : V d → V 
   choose x hx using fun i : Fin k => modPolar_onto F hs (b i)
   let q (i : Fin k) := F (x i)
   have hq (i : Fin k) : B.mkQ (q i)=b i := hx i
-  have hrec : Function.Injective (record F x) := by
+  have hrec : 𝒠 (record F x) := by
     apply (injective_iff_map_eq_zero _).mpr
     intro u hu
     let M := u.val.val.1
@@ -9397,7 +9384,7 @@ lemma power_restriction_kernel (hs : Submodule.span K (Set.range (F : V d → V 
       have h := DFunLike.congr_fun (allrow (basis i)) (basis j)
       change jacobiPair M (basis i) (basis j)=0 at h
       rw [jacobiPair_basis] at h
-      simpa [Matrix.mulVec,dotProduct,basis,Pi.single_apply,mul_ite] using h
+      simpa [𝔵,dotProduct,basis,Pi.single_apply,mul_ite] using h
     have le : B ≤ δ.ker := by
       apply Submodule.span_le.mpr
       rintro _ ⟨⟨y,z⟩,rfl⟩
@@ -9405,9 +9392,9 @@ lemma power_restriction_kernel (hs : Submodule.span K (Set.range (F : V d → V 
     have zeroδ := quotient_basis_ext B b q hq δ le (fun i=>congrFun hu (.inr i))
     exact Subtype.ext (Subtype.ext (Prod.ext zeroM zeroδ))
   have hdim := LinearMap.finrank_le_finrank_of_injective hrec
-  rw [Module.finrank_fintype_fun_eq_card,←Nat.card_eq_fintype_card] at hdim
-  change _ ≤ Nat.card ((((i : Fin k) × Fin i.val) ⊕ Fin k)) at hdim
-  rw [Nat.card_sum,Erdos1160Growth.SharpFamily.triangular_card,Nat.card_fin] at hdim
+  rw [Module.finrank_fintype_fun_eq_card,←𝒣] at hdim
+  change _ ≤ 𝒜 ((((i : Fin k) × Fin i.val) ⊕ Fin k)) at hdim
+  rw [𝓮,Erdos1160Growth.SharpFamily.triangular_card,𝒲] at hdim
   have e := twice_slots k
   dsimp only [slotsN] at e
   change _ ≤ k*(k+1)/2
@@ -9426,11 +9413,11 @@ lemma jacobi_of_annihilating {M : Matrix (Fin d) (Fin s) K}
   intro x y z
   have e (u v : V d) : M.mulVec (QuadraticMap.polar F u v)=0 := h (polar_member F u v)
   simp only [jacobiPair,e,dotProduct_zero,sub_zero]
-theorem jacobi_rank_of_defect (hs : Submodule.span K (Set.range (F : V d → V s))=⊤) :
+theorem jacobi_rank_of_defect (hs : Submodule.span K (𝒥 (F : V d → V s))=⊤) :
     ∃ M : Matrix (Fin d) (Fin s) K,JacobiCompatible M F ∧ M.rank=Module.finrank K (V s ⧸ polarSpan F) := by
   let B := polarSpan F
   obtain ⟨g,hg⟩ := (modPolar F).exists_rightInverse_of_surjective (LinearMap.range_eq_top.mpr (modPolar_onto F hs))
-  have hinj : Function.Injective g := (show Function.LeftInverse (modPolar F) g from fun x=>DFunLike.congr_fun hg x).injective
+  have hinj : 𝒠 g := (show 𝓡 (modPolar F) g from fun x=>DFunLike.congr_fun hg x).injective
   let h := g.comp B.mkQ
   let M := LinearMap.toMatrix' h
   have atM : M.mulVecLin=h := LinearMap.ext (fun w=>LinearMap.toMatrix'_mulVec h w)
@@ -9507,7 +9494,7 @@ theorem polar_image_rank (R : ℕ) (hr : ∀M : Matrix (Fin d) (Fin s) K,JacobiC
   let read : V₀→ₗ[K] Matrix (Fin a) (Fin b) K := {
     toFun := fun f i j=>f.val (A i).val (Z j)
     map_add' _ _ := rfl,map_smul' _ _ := rfl }
-  have inj : Function.Injective read := by
+  have inj : 𝒠 read := by
     apply LinearMap.ker_eq_bot.mp
     apply le_bot_iff.mp
     rintro ⟨_,p,rfl⟩ hp
@@ -9523,10 +9510,10 @@ theorem polar_image_rank (R : ℕ) (hr : ∀M : Matrix (Fin d) (Fin s) K,JacobiC
       change jacobiPair p.val.1 (A i).val (Z j).val=_
       rfl
     rw [←e,he]
-    exact ((Matrix.rank_mul_le_right ..).trans (Matrix.rank_mul_le_left ..)).trans (hr _ p.property.1)
+    exact ((𝕘 ..).trans (𝕙 ..)).trans (hr _ p.property.1)
   have bound := BoundedMatrices.binary_flanders (LinearMap.range read) R rank
   rw [LinearMap.finrank_range_of_inj inj] at bound
-  exact bound.trans (Nat.mul_le_mul_right R (max_le size (Nat.le_succ _)))
+  exact bound.trans (𝒡 R (max_le size (𝓽 _)))
 end OrbitUp
 end
 
@@ -9534,7 +9521,7 @@ end
 section
 namespace OrbitUp
 theorem power_pairs_peak {d s : ℕ} (F : Q d s)
-    (hs : Submodule.span K (Set.range (F : V d→V s))=⊤)
+    (hs : Submodule.span K (𝒥 (F : V d→V s))=⊤)
     (R : ℕ) (hr : ∀M : Matrix (Fin d) (Fin s) K,JacobiCompatible M F→M.rank ≤ R) :
     Module.finrank K (powerJacobiPairs F)≤(s+1)*R := by
   let b := Module.finrank K (polarSpan F)
@@ -9550,12 +9537,12 @@ theorem power_pairs_peak {d s : ℕ} (F : Q d s)
   have square : k*(k+1)/2 ≤ k*R := by
     by_cases z : k=0
     · simp [z]
-    have a := Nat.mul_le_mul_left k (show k+1 ≤ 2*R by omega)
+    have a := 𝒢 k (show k+1 ≤ 2*R by omega)
     apply (Nat.div_le_iff_le_mul_add_pred (by decide : 0 < 2)).mpr
     nlinarith only [a]
   calc _ = _ := eq.symm
        _ ≤ (b+1)*R+k*R := Nat.add_le_add range (ker.trans square)
-       _ = (s+1)*R := by rw [←Nat.add_mul];congr 1;omega
+       _ = (s+1)*R := by rw [←𝓿];congr 1;omega
 end OrbitUp
 end
 
@@ -9646,8 +9633,8 @@ variable {E : Type*} [Group E] {d s : ℕ}
 structure NucleusFrame (E : Type*) [Group E] {d s : ℕ} (F : Q d s) where
   base : E →* Multiplicative (V d)
   fiber : squareCore E →* Multiplicative (V s)
-  base_onto : Function.Surjective base
-  fiber_onto : Function.Surjective fiber
+  base_onto : 𝒝 base
+  fiber_onto : 𝒝 fiber
   central : binaryThird E ≤ Subgroup.center E
   binary : ∀ z : binaryThird E,z*z=1
   fiber_ker : ∀ w : squareCore E,w ∈ fiber.ker → w.val∈Subgroup.center E ∧ w.val*w.val=1
@@ -9724,7 +9711,7 @@ theorem reads_separate {F : Q d s} (A : NucleusFrame E F) {μ η : binaryThird E
   exact (Subtype.ext eq : w=z) ▸ hw
 noncomputable def nucleusPair {F : Q d s} (A : NucleusFrame E F) (μ : binaryThird E →* C₂) : powerJacobiPairs F :=
   (pair_exists A μ).choose
-theorem nucleusPair_inj {F : Q d s} (A : NucleusFrame E F) : Function.Injective (nucleusPair A) := by
+theorem nucleusPair_inj {F : Q d s} (A : NucleusFrame E F) : 𝒠 (nucleusPair A) := by
   intro μ η he
   have h : PairReads A η (nucleusPair A μ).val := by
     rw [he]
@@ -9753,13 +9740,13 @@ lemma bracket_as_fiber (x y : BilinearExtension B) :
     ⁅x,y⁆=liftW B (QuadraticMap.polar (diagonalQ B) x.base y.base) := by
   rw [←bracket_polar,BilinearExtension.commutator_formula,BilinearExtension.commutator_formula]
   rfl
-lemma squareCore_full (hs : Submodule.span K (Set.range (diagonalQ B : V d → V s))=⊤) :
+lemma squareCore_full (hs : Submodule.span K (𝒥 (diagonalQ B : V d → V s))=⊤) :
     squareCore (BilinearExtension B)=(BilinearExtension.projection B).ker := by
   apply le_antisymm
   · apply (Subgroup.closure_le _).mpr
     rintro _ ⟨v,rfl⟩
     exact bits_cancel _
-  have h : Submodule.span K (Set.range (diagonalQ B : V d → V s)) ≤ fiberSub B (squareCore (BilinearExtension B)) := by
+  have h : Submodule.span K (𝒥 (diagonalQ B : V d → V s)) ≤ fiberSub B (squareCore (BilinearExtension B)) := by
     apply Submodule.span_le.mpr
     rintro _ ⟨x,rfl⟩
     change liftW B (diagonalQ B x)∈squareCore (BilinearExtension B)
@@ -9768,8 +9755,8 @@ lemma squareCore_full (hs : Submodule.span K (Set.range (diagonalQ B : V d → V
   rintro ⟨x,w⟩ (hx:x=0)
   subst x
   exact h (Submodule.mem_top : w ∈ (⊤ : Submodule K (V s)))
-variable {E : Type*} [Group E] (f : E →* BilinearExtension B) (hf : Function.Surjective f)
-variable (hs : Submodule.span K (Set.range (diagonalQ B : V d → V s))=⊤)
+variable {E : Type*} [Group E] (f : E →* BilinearExtension B) (hf : 𝒝 f)
+variable (hs : Submodule.span K (𝒥 (diagonalQ B : V d → V s))=⊤)
 include hf hs in
 lemma square_image_base (w : squareCore E) : (f w.val).base=0 :=
   (squareCore_full B hs ▸ (CentralKernelCount.squareCore_map f hf).le ⟨w.val,w.property,rfl⟩ :
@@ -9781,7 +9768,7 @@ def squareCoordinate : squareCore E →* Multiplicative (V s) where
     change (f (u.val*v.val)).fiber= (f u.val).fiber+(f v.val).fiber
     rw [f.map_mul,BilinearExtension.mul_fiber,square_image_base B f hf hs u,B.map_zero]
     simp
-lemma squareCoordinate_onto : Function.Surjective (squareCoordinate B f hf hs) := by
+lemma squareCoordinate_onto : 𝒝 (squareCoordinate B f hf hs) := by
   intro w
   have h : liftW B w.toAdd∈(squareCore E).map f := by
     rw [CentralKernelCount.squareCore_map f hf,squareCore_full B hs]
@@ -9836,14 +9823,14 @@ open Erdos1160Growth Erdos1160Growth.LowerTriangularUpper Erdos1160.DeepJacobi
 open Erdos1160.CentralLifts.Survival
 open scoped BigOperators
 private lemma binary_character_count {S : Type*} [Group S] [Finite S] {k : ℕ}
-    (hs : ∀x:S,x*x=1) (hsize : Nat.card S=2^k) : 2^k ≤ Nat.card (S→*C₂) := by
+    (hs : ∀x:S,x*x=1) (hsize : 𝒜 S=2^k) : 2^k ≤ 𝒜 (S→*C₂) := by
   obtain ⟨i⟩ := exist_elementary_coords hs hsize
   let dot (v : Fin k → ZMod 2) : Multiplicative (Fin k → ZMod 2) →* C₂ := {
     toFun := fun x => Multiplicative.ofAdd (∑j,v j*x.toAdd j)
     map_one' := by change (∑j,v j*0)=0; simp
     map_mul' := fun x y=>by
       change (∑j,v j*(x.toAdd j+y.toAdd j))=(∑j,v j*x.toAdd j)+(∑j,v j*y.toAdd j)
-      simp [mul_add,Finset.sum_add_distrib] }
+      simp [mul_add,𝒸] }
   let embed (v : Fin k → ZMod 2) : S →* C₂ := (dot v).comp i.toMonoidHom
   have ev (v : Fin k→ZMod 2) (j : Fin k) : embed v (i.symm (Multiplicative.ofAdd (Pi.single j 1))) =
       Multiplicative.ofAdd (v j) := by
@@ -9851,30 +9838,30 @@ private lemma binary_character_count {S : Type*} [Group S] [Finite S] {k : ℕ}
     rw [i.apply_symm_apply]
     simp [Pi.single_apply, mul_ite]
     rfl
-  have inj : Function.Injective embed := by
+  have inj : 𝒠 embed := by
     intro v w h
     funext j
     have h' := congrArg (fun g : S →* C₂ => g (i.symm (Multiplicative.ofAdd (Pi.single j 1)))) h
     exact (ev v j).symm.trans (h'.trans (ev w j))
-  let _ : Finite (S→*C₂) := Finite.of_injective (fun g : S→*C₂ => (g : S→C₂)) DFunLike.coe_injective
-  simpa only [Nat.card_fun,Nat.card_zmod,Nat.card_fin] using Nat.card_le_card_of_injective _ inj
+  let _ : Finite (S→*C₂) := 𝒰 (fun g : S→*C₂ => (g : S→C₂)) DFunLike.coe_injective
+  simpa only [𝒻,𝒱,𝒲] using 𝒞 _ inj
 theorem nucleus_le_power_pairs {d s t : ℕ} (B : V d →+ V d →+ V s)
-    (hs : Submodule.span K (Set.range (diagonalQ B : V d → V s))=⊤)
-    (π : FreeGroup (Fin t) →* BilinearExtension B) (hπ : Function.Surjective π) :
+    (hs : Submodule.span K (𝒥 (diagonalQ B : V d → V s))=⊤)
+    (π : FreeGroup (Fin t) →* BilinearExtension B) (hπ : 𝒝 π) :
     nucleusRank π ≤ Module.finrank K (powerJacobiPairs (diagonalQ B)) := by
-  let _ : Finite (BilinearExtension B) := Finite.of_equiv _ (BilinearExtension.coordinateEquiv B).symm
-  have hsize : Nat.card (BilinearExtension B)=2^(d+s) := by simp [BilinearExtension.card,V,←Nat.pow_add]
+  let _ : Finite (BilinearExtension B) := 𝓆 _ (BilinearExtension.coordinateEquiv B).symm
+  have hsize : 𝒜 (BilinearExtension B)=2^(d+s) := by simp [BilinearExtension.card,V,←𝓋]
   have he := cover_card π hπ
   rw [hsize,←pow_add] at he
-  let _ : Finite (Cover π) := Nat.finite_of_card_ne_zero (he ▸ Nat.ne_of_gt (Nat.two_pow_pos _))
+  let _ : Finite (Cover π) := 𝓃 (he ▸ 𝓬 (𝒴 _))
   let A := quadraticNucleusFrame B (coverProjection π) (cover_onto π hπ) hs (cover_central π) (cover_binary π)
-  let _ : Finite (Module.Dual K (V s)) := Finite.of_injective (fun l : Module.Dual K (V s) => (l : V s→K)) DFunLike.coe_injective
+  let _ : Finite (Module.Dual K (V s)) := 𝒰 (fun l : Module.Dual K (V s) => (l : V s→K)) DFunLike.coe_injective
   have h := (binary_character_count A.binary (nucleus_card π hπ hsize)).trans
-    (Nat.card_le_card_of_injective (nucleusPair A) (nucleusPair_inj A))
-  let _ : Fintype (powerJacobiPairs (diagonalQ B)) := Fintype.ofFinite _
+    (𝒞 (nucleusPair A) (nucleusPair_inj A))
+  let _ : Fintype (powerJacobiPairs (diagonalQ B)) := 𝒦 _
   have hd := Module.card_eq_pow_finrank (K := K) (V := powerJacobiPairs (diagonalQ B))
-  rw [←Nat.card_eq_fintype_card,ZMod.card] at hd
-  apply (Nat.pow_le_pow_iff_right (by decide : 1 < 2)).mp
+  rw [←𝒣,𝓑] at hd
+  apply (𝒽 (by decide : 1 < 2)).mp
   exact h.trans_eq hd
 end OrbitUp
 end
@@ -9884,8 +9871,8 @@ section
 namespace OrbitUp
 open Erdos1160.CentralLifts.Survival Erdos1160Growth Erdos1160Growth.LowerTriangularUpper
 theorem nucleus_peak {d s t : ℕ} (B : V d →+ V d →+ V s)
-    (hs : Submodule.span K (Set.range (diagonalQ B : V d→V s))=⊤)
-    (π : FreeGroup (Fin t)→* BilinearExtension B) (hπ : Function.Surjective π)
+    (hs : Submodule.span K (𝒥 (diagonalQ B : V d→V s))=⊤)
+    (π : FreeGroup (Fin t)→* BilinearExtension B) (hπ : 𝒝 π)
     (R : ℕ) (hr : ∀M : Matrix (Fin d) (Fin s) K,JacobiCompatible M (diagonalQ B)→M.rank ≤ R) :
     nucleusRank π≤(s+1)*R :=
   (nucleus_le_power_pairs B hs π hπ).trans (power_pairs_peak (diagonalQ B) hs R hr)
@@ -9898,44 +9885,44 @@ namespace Erdos1160.CentralLifts.Survival
 variable {d r s : ℕ} {Q V : Type} [Group Q] [Group V] [Finite Q] [Finite V]
 noncomputable def initialPresentation {m : ℕ} (c : Codes 2 m) : Fin (m*(m+1)/2) → FreeGroup (Fin m) := by
   classical
-  let _ := Fintype.ofFinite (Gen m)
-  let _ := Fintype.ofFinite (Rel m)
-  let eg : Gen m ≃ Fin m := Fintype.equivFinOfCardEq (by rw [←Nat.card_eq_fintype_card,card_gen])
-  let er : Rel m ≃ Fin (m*(m+1)/2) := Fintype.equivFinOfCardEq (by rw [←Nat.card_eq_fintype_card,← twice_card_rel];simp)
+  let _ := 𝒦 (Gen m)
+  let _ := 𝒦 (Rel m)
+  let eg : Gen m ≃ Fin m := 𝒼 (by rw [←𝒣,card_gen])
+  let er : Rel m ≃ Fin (m*(m+1)/2) := 𝒼 (by rw [←𝒣,← twice_card_rel];simp)
   exact fun j => FreeGroup.freeGroupCongr eg (relations c (er.symm j))
 noncomputable def initialIso {m : ℕ} (c : Codes 2 m) : Model c ≃* Grp (initialPresentation c) := by
   classical
-  let _ := Fintype.ofFinite (Gen m)
-  let _ := Fintype.ofFinite (Rel m)
-  let eg : Gen m ≃ Fin m := Fintype.equivFinOfCardEq (by rw [←Nat.card_eq_fintype_card,card_gen])
-  let er : Rel m ≃ Fin (m*(m+1)/2) := Fintype.equivFinOfCardEq (by rw [←Nat.card_eq_fintype_card,← twice_card_rel];simp)
-  have he : Set.range (initialPresentation c) = (FreeGroup.freeGroupCongr eg) '' Set.range (relations c) := by
+  let _ := 𝒦 (Gen m)
+  let _ := 𝒦 (Rel m)
+  let eg : Gen m ≃ Fin m := 𝒼 (by rw [←𝒣,card_gen])
+  let er : Rel m ≃ Fin (m*(m+1)/2) := 𝒼 (by rw [←𝒣,← twice_card_rel];simp)
+  have he : 𝒥 (initialPresentation c) = (FreeGroup.freeGroupCongr eg) '' 𝒥 (relations c) := by
     ext x
     constructor
     · rintro ⟨j,rfl⟩
       exact ⟨_,⟨er.symm j,rfl⟩,rfl⟩
     · rintro ⟨_,⟨j,rfl⟩,rfl⟩
       exact ⟨er j,by change (FreeGroup.freeGroupCongr eg) (relations c (er.symm (er j)))=_; rw [er.symm_apply_apply]⟩
-  change _ ≃* PresentedGroup (Set.range _)
+  change _ ≃* PresentedGroup (𝒥 _)
   rw [he]
   exact PresentedGroup.equivPresentedGroup _ eg
-theorem prescribed_presentation (hV : Nat.card V=2^d) (hQ : Nat.card Q=2^(d+s))
-    (f : Q →* V) (hf : Function.Surjective f) (hΦ : f.ker ≤ frattini Q) :
+theorem prescribed_presentation (hV : 𝒜 V=2^d) (hQ : 𝒜 Q=2^(d+s))
+    (f : Q →* V) (hf : 𝒝 f) (hΦ : f.ker ≤ frattini Q) :
     ∃ R : Fin (d*(d+1)/2+s*d) → FreeGroup (Fin d), Nonempty (Grp R ≃* Q) := by
-  obtain ⟨c,g,hg⟩ := covered Nat.prime_two d V hV
+  obtain ⟨c,g,hg⟩ := covered 𝓀 d V hV
   let _ := finite_model (p := 2) (by decide) d c
   let R := initialPresentation c
   let equiv := initialIso c
-  let _ : Finite (Grp R) := Finite.of_equiv (Model c) equiv.toEquiv
-  have hc : Nat.card (Model c)=2^d :=
-    le_antisymm (card_model (by decide) d c) (hV ▸ Nat.card_le_card_of_surjective g hg)
-  have hR : Nat.card (Grp R)=2^d := (Nat.card_congr equiv.symm.toEquiv).trans hc
+  let _ : Finite (Grp R) := 𝓆 (Model c) equiv.toEquiv
+  have hc : 𝒜 (Model c)=2^d :=
+    le_antisymm (card_model (by decide) d c) (hV ▸ 𝒹 g hg)
+  have hR : 𝒜 (Grp R)=2^d := (𝒩 equiv.symm.toEquiv).trans hc
   obtain ⟨a,v,hv⟩ := frattini_cover R hR (g.comp equiv.symm.toMonoidHom) (hg.comp equiv.symm.surjective) hV s hQ f hf hΦ
   let _ := run_finite R s a
-  have H : Nat.card (Grp (run R a))=Nat.card Q := by
-    apply le_antisymm _ (Nat.card_le_card_of_surjective v hv)
+  have H : 𝒜 (Grp (run R a))=𝒜 Q := by
+    apply le_antisymm _ (𝒹 v hv)
     simpa only [hR,hQ,pow_add] using run_card R s a
-  let iso := MulEquiv.ofBijective v ((Nat.bijective_iff_surjective_and_card v).2 ⟨hv,H⟩)
+  let iso := MulEquiv.ofBijective v ((𝒿 v).2 ⟨hv,H⟩)
   have h : ∃ R' : Fin (RelDim d (d*(d+1)/2) s) → FreeGroup (Fin d), Nonempty (Grp R' ≃* Q) := ⟨run R a,⟨iso⟩⟩
   rw [← rel_dim d (d*(d+1)/2) s]
   exact h
@@ -9950,10 +9937,10 @@ open Erdos1160Growth.LowerTriangularUpper (squareCore diagonalQ squares_le_fratt
 open Erdos1160.DeepJacobi (binaryThird binaryThird_map)
 open Erdos1160.CentralLifts Erdos1160.CentralLifts.Survival
 variable {d s : ℕ} (R : Root d s) (B : V d →+ V d →+ V s)
-theorem model_spans (hw : Nat.card (squareCore (BilinearExtension B))=2^s) :
-    Submodule.span K (Set.range (diagonalQ B : V d→V s))=⊤ := by
-  let _ : Finite (BilinearExtension B) := Finite.of_equiv _ (BilinearExtension.coordinateEquiv B).symm
-  let W := Submodule.span K (Set.range (diagonalQ B : V d→V s))
+theorem model_spans (hw : 𝒜 (squareCore (BilinearExtension B))=2^s) :
+    Submodule.span K (𝒥 (diagonalQ B : V d→V s))=⊤ := by
+  let _ : Finite (BilinearExtension B) := 𝓆 _ (BilinearExtension.coordinateEquiv B).symm
+  let W := Submodule.span K (𝒥 (diagonalQ B : V d→V s))
   let incl : Multiplicative (V s) →* BilinearExtension B :=
     { toFun := fun u=>liftW B u.toAdd, map_one' := rfl, map_mul' := fun u v=>liftW_add B _ _ }
   let H := W.toAddSubgroup.toSubgroup.map incl
@@ -9964,8 +9951,8 @@ theorem model_spans (hw : Nat.card (squareCore (BilinearExtension B))=2^s) :
       (Submodule.subset_span ⟨x.base,rfl⟩ : diagonalQ B x.base∈W), (square_as_fiber B x).symm⟩
   let p := BilinearExtension.projection B
   have hk : H ≤ p.ker := by rintro _ ⟨w,hw,rfl⟩;rfl
-  have hc : Nat.card (BilinearExtension B)=2^(d+s) := by simp [BilinearExtension.card,V,←Nat.pow_add]
-  have hc' := ker_card_of_epi Nat.prime_two hc (vectors_card d) p (base_surj B)
+  have hc : 𝒜 (BilinearExtension B)=2^(d+s) := by simp [BilinearExtension.card,V,←𝓋]
+  have hc' := ker_card_of_epi 𝓀 hc (vectors_card d) p (base_surj B)
   have eq : squareCore (BilinearExtension B)=p.ker := Subgroup.eq_of_le_of_card_ge (hsq.trans hk) (by omega)
   apply eq_top_iff.mpr
   intro w _
@@ -9981,10 +9968,10 @@ theorem descendants_congr {P Q : Type} [Group P] [Group Q] (e : P≃*Q) (m t : �
     refine ⟨G,h,⟨e.toMonoidHom.comp f,e.surjective.comp hf,?_⟩,he⟩
     exact fun x hx=>hk (e.injective ((show e (f x)=1 from hx).trans e.map_one.symm))
   exact Set.Subset.antisymm (sub e) (sub e.symm)
-theorem root_mark (R : Root d s) : ∃π : FreeGroup (Fin d)→*R.group, Function.Surjective π := by
+theorem root_mark (R : Root d s) : ∃π : FreeGroup (Fin d)→*R.group, 𝒝 π := by
   obtain ⟨S,⟨e⟩⟩ := prescribed_presentation (vectors_card d) R.size R.elementary R.onto
     (R.ker_eq ▸ squares_le_frattini R.size)
-  exact ⟨e.toMonoidHom.comp (PresentedGroup.mk (Set.range S)),e.surjective.comp (PresentedGroup.mk_surjective _)⟩
+  exact ⟨e.toMonoidHom.comp (PresentedGroup.mk (𝒥 S)),e.surjective.comp (PresentedGroup.mk_surjective _)⟩
 theorem descendants_over_model (e : BilinearExtension B≃*R.group) :
     (∀t,0 < t→(descendants R.group (d+s) t).Nonempty→0 < peakRank (diagonalQ B)) ∧
     ∀ {t Δ : ℕ}, 10000 ≤ d → s ≤ d → 1000*Δ ≤ d+1000 → 2*(s+t) ≤ d+2*Δ+1 →
@@ -9992,10 +9979,10 @@ theorem descendants_over_model (e : BilinearExtension B≃*R.group) :
       let U := 2*Δ+12
       (descendants R.group (d+s) t).ncard ≤
         (d+3)^t*2^(t*(b₀ d s+(s+1)*peakRank (diagonalQ B))+(2*s+1)*w*(s+w)+50*U*(U+1)) := by
-  let _ : Finite (BilinearExtension B) := Finite.of_equiv R.group e.symm.toEquiv
-  have hc := (Nat.card_congr e.toEquiv).trans R.size
-  have hw := Nat.card_congr (e.subgroupMap (squareCore _)).toEquiv
-  change Nat.card (squareCore (BilinearExtension B))=Nat.card ((squareCore _).map e.toMonoidHom) at hw
+  let _ : Finite (BilinearExtension B) := 𝓆 R.group e.symm.toEquiv
+  have hc := (𝒩 e.toEquiv).trans R.size
+  have hw := 𝒩 (e.subgroupMap (squareCore _)).toEquiv
+  change 𝒜 (squareCore (BilinearExtension B))=𝒜 ((squareCore _).map e.toMonoidHom) at hw
   rw [CentralKernelCount.squareCore_map e.toMonoidHom e.surjective,R.width] at hw
   have span := model_spans B hw
   have hz : binaryThird (BilinearExtension B)=⊥ := by
@@ -10013,7 +10000,7 @@ theorem descendants_over_model (e : BilinearExtension B≃*R.group) :
   · rintro (_|j) ht hn
     · omega
     · by_contra! h
-      have h0 : nucleusRank π=0 := by rw [Nat.eq_zero_of_le_zero h,Nat.mul_zero] at hbound;exact Nat.eq_zero_of_le_zero hbound
+      have h0 : nucleusRank π=0 := by rw [𝔡 h,Nat.mul_zero] at hbound;exact 𝔡 hbound
       rw [←heq,zero_nucleus_empty M π hπ h0] at hn
       exact Set.not_nonempty_empty hn
   · intro t Δ hd hs hΔ ht
@@ -10047,14 +10034,13 @@ theorem strip_real {d s t : ℕ} (h : inCentralStrip (d+s+t) d) :
   constructor <;> linarith
 private theorem per_orbit {d s t k : ℕ} (hd : 10000 ≤ d) (hh : inCentralStrip (d+s+t) d)
     (x : ProfileClasses (d+s+t) d s) :
-    ∑ y ∈ Finset.univ.filter (fun y : ProfileClasses (d+s+t) d s=>rootOrbit y=rootOrbit x),
-      Nat.card (MulAut (orderRep y.val))^k ≤
+    ∑ y ∈ 𝒨.filter (fun y : ProfileClasses (d+s+t) d s=>rootOrbit y=rootOrbit x), 𝒜 (MulAut (orderRep y.val))^k ≤
     (2^(k*d*(s+t))*(d+3)^t*2^(clippingCharge d s t)) *
       (stabilizerSize (rootOrbit x).out ^ k * 2^(t*(b₀ d s+(s+1)*peakRank (rootOrbit x).out))) := by
-  let T := Finset.univ.filter (fun y : ProfileClasses (d+s+t) d s=>rootOrbit y=rootOrbit x)
-  let w (y : ProfileClasses (d+s+t) d s) := Nat.card (MulAut (orderRep y.val))^k
+  let T := 𝒨.filter (fun y : ProfileClasses (d+s+t) d s=>rootOrbit y=rootOrbit x)
+  let w (y : ProfileClasses (d+s+t) d s) := 𝒜 (MulAut (orderRep y.val))^k
   have weight (y) (hy : y ∈ T) : w y ≤ 2^(k*d*(s+t))*stabilizerSize (rootOrbit x).out^k := by
-    simpa only [(Finset.mem_filter.mp hy).2,show d+s+t-d=s+t by omega] using orbit_weight y k
+    simpa only [(𝒯.mp hy).2,show d+s+t-d=s+t by omega] using orbit_weight y k
   obtain ⟨ha,hb,hc⟩ := strip_nat hh
   let M := rootModel x
   have h := (descendants_over_model M.root M.form M.model).2 hd hc ha hb
@@ -10062,31 +10048,30 @@ private theorem per_orbit {d s t k : ℕ} (hd : 10000 ≤ d) (hh : inCentralStri
   have fibers : T.card ≤ (d+3)^t * (2^(t*(b₀ d s+(s+1)*peakRank (rootOrbit x).out)) * 2^(clippingCharge d s t)) := by
     rw [(root_orbit_invariants x).2,←pow_add]
     apply (orbit_fiber_count (t:=t) rfl x).trans
-    simpa only [clippingCharge,Nat.add_assoc,M] using h
-  have total := Finset.sum_le_card_nsmul T w _ weight
+    simpa only [clippingCharge,𝓥,M] using h
+  have total := 𝔍 T w _ weight
   rw [nsmul_eq_mul] at total
   apply total.trans
-  apply (Nat.mul_le_mul_right _ fibers).trans_eq
+  apply (𝒡 _ fibers).trans_eq
   ring
 theorem wide_profile_real {d s t k : ℕ} (hd : threshold84 k ≤ d) (hs : 192*exponentH k ≤ s)
     (ht : 0 < t) (hh : inCentralStrip (d+s+t) d) :
     (profileMoment (d+s+t) d s k:ℝ) ≤ (2:ℝ)^(k*d*(s+t))*(d+3)^t*2^(clippingCharge d s t)*
       2^(((s:ℝ)+t)*slotsN d-d^2-((s:ℝ)+t)^2-(d:ℝ)^2/25) := by
   classical
-  let T := (Finset.univ : Finset (ProfileClasses (d+s+t) d s)).image rootOrbit
+  let T := (𝒨 : Finset (ProfileClasses (d+s+t) d s)).image rootOrbit
   let price (o : Classes d s) := stabilizerSize o.out^k * 2^(t*(b₀ d s+(s+1)*peakRank o.out))
   let A := 2^(k*d*(s+t))*(d+3)^t*2^(clippingCharge d s t)
   have d0 : 10000 ≤ d := (le_max_left ..).trans hd
   have per (o : Classes d s) (ho : o∈T) :
-      ∑y∈Finset.univ.filter (fun y : ProfileClasses (d+s+t) d s=>rootOrbit y=o),
-        Nat.card (MulAut (orderRep y.val))^k ≤ A*price o := by
-    obtain ⟨x,_,rfl⟩ := Finset.mem_image.mp ho
+      ∑y∈𝒨.filter (fun y : ProfileClasses (d+s+t) d s=>rootOrbit y=o), 𝒜 (MulAut (orderRep y.val))^k ≤ A*price o := by
+    obtain ⟨x,_,rfl⟩ := 𝓵.mp ho
     exact per_orbit d0 hh x
-  have sum := Finset.sum_le_sum per
-  rw [Finset.sum_fiberwise_of_maps_to (fun x hx=>Finset.mem_image_of_mem rootOrbit hx),←Finset.mul_sum] at sum
+  have sum := 𝒵 per
+  rw [𝓚 (fun x hx=>𝕸 rootOrbit hx),←𝓩] at sum
   change profileMoment (d+s+t) d s k ≤ A*∑o∈T,price o at sum
   have positive (o) (ho:o∈T) : 0 < peakRank o.out := by
-    obtain ⟨x,_,rfl⟩ := Finset.mem_image.mp ho
+    obtain ⟨x,_,rfl⟩ := 𝓵.mp ho
     rw [(root_orbit_invariants x).2]
     let M := rootModel x
     exact (descendants_over_model M.root M.form M.model).1 t ht ⟨x.val.val,fiber_in_tree rfl x x rfl⟩
@@ -10095,15 +10080,15 @@ theorem wide_profile_real {d s t k : ℕ} (hd : threshold84 k ≤ d) (hs : 192*e
   have sd := (strip_nat hh).2.2
   have b : (b₀ d s:ℝ)=(slotsN d:ℝ)-s := by
     have ge : s ≤ d*(d+1)/2 := sd.trans (by rw [←coeff_identity];omega)
-    rw [b₀,Nat.cast_sub ge,←coeff_identity]
+    rw [b₀,𝔝 ge,←coeff_identity]
     unfold slotsN
     push_cast
     ring
   have each (o : Classes d s) : (price o:ℝ) =
       (stabilizerSize o.out:ℝ)^k*2^((t:ℝ)*(slotsN d-s+(s+1)*peakRank o.out)) := by
     dsimp only [price]
-    rw [Nat.cast_mul,Nat.cast_pow,Nat.cast_pow,Nat.cast_ofNat,
-      ←Real.rpow_natCast (2:ℝ) (t*_),Nat.cast_mul,Nat.cast_add,Nat.cast_mul,Nat.cast_add,Nat.cast_one,b]
+    rw [𝓭,𝔞,𝔞,Nat.cast_ofNat,
+      ←𝒺 (2:ℝ) (t*_),𝓭,𝓛,𝓭,𝓛,Nat.cast_one,b]
   have charge : (A:ℝ)=(2:ℝ)^(k*d*(s+t))*(d+3)^t*2^(clippingCharge d s t) := by
     dsimp only [A]
     push_cast
@@ -10126,7 +10111,7 @@ open scoped Classical
 theorem positive_profile {m : ℕ} (c : ClassOf (2^m)) (pos : binaryThird (orderRep c)≠⊥) :
     ∃d s t, d=generatorRank c ∧ 0 < t ∧ d+s+t=m ∧
     (frattini (orderRep c)).index=2^d ∧
-    Nat.card (frattini (orderRep c ⧸ binaryThird (orderRep c)))=2^s := by
+    𝒜 (frattini (orderRep c ⧸ binaryThird (orderRep c)))=2^s := by
   let P := orderRep c
   let K := binaryThird P
   let Y := P ⧸ K
@@ -10136,28 +10121,27 @@ theorem positive_profile {m : ℕ} (c : ClassOf (2^m)) (pos : binaryThird (order
   obtain ⟨s,hs⟩ := ((hp.to_quotient K).to_subgroup (frattini Y)).exists_card_eq
   obtain ⟨t,ht⟩ := (hp.to_subgroup K).exists_card_eq
   obtain ⟨_,_,_,_,_,B,rfl,⟨e⟩⟩ := root_form_automorphism_model (rep_size c) hd hs
-  have cardY : Nat.card Y=2^(d+s) := by
-    rw [←Nat.card_congr e.toEquiv,BilinearExtension.card,pow_add,Nat.card_fun,Nat.card_fin,
-      Nat.card_fun,Nat.card_fin,Nat.card_zmod]
-  change Nat.card K=2^t at ht
+  have cardY : 𝒜 Y=2^(d+s) := by
+    rw [←𝒩 e.toEquiv,BilinearExtension.card,pow_add,𝒻,𝒲, 𝒻,𝒲,𝒱]
+  change 𝒜 K=2^t at ht
   have nK := K.one_lt_card_iff_ne_bot.mpr pos
   have sum := K.card_eq_card_quotient_mul_card_subgroup
-  change Nat.card P=Nat.card Y*Nat.card K at sum
+  change 𝒜 P=𝒜 Y*𝒜 K at sum
   rw [rep_size c,cardY,ht,←pow_add] at sum
-  exact ⟨d,s,t,by unfold generatorRank;rw [hd,Nat.log_pow (by decide : 1 < 2)],
+  exact ⟨d,s,t,by unfold generatorRank;rw [hd,𝔾 (by decide : 1 < 2)],
     Nat.pos_of_ne_zero (by rintro rfl;rw [ht] at nK;norm_num at nK),
-    (Nat.pow_right_injective (by decide : 1 < 2) sum).symm,hd,hs⟩
+    (𝓇 (by decide : 1 < 2) sum).symm,hd,hs⟩
 private def memberAt {m : ℕ} (d s : ℕ) (c : ClassOf (2^m)) : Prop :=
-  (frattini (orderRep c)).index=2^d ∧ Nat.card (frattini (orderRep c ⧸ binaryThird (orderRep c)))=2^s
+  (frattini (orderRep c)).index=2^d ∧ 𝒜 (frattini (orderRep c ⧸ binaryThird (orderRep c)))=2^s
 private theorem moment_eq_raw (m d s k : ℕ) :
-    profileMoment m d s k = ∑ c : ClassOf (2^m),if memberAt d s c then Nat.card (MulAut (orderRep c))^k else 0 := by
+    profileMoment m d s k = ∑ c : ClassOf (2^m),if memberAt d s c then 𝒜 (MulAut (orderRep c))^k else 0 := by
   classical
-  let w (c : ClassOf (2^m)) := Nat.card (MulAut (orderRep c))^k
-  let e : ProfileClasses m d s ≃ ↑(Finset.univ.filter (memberAt d s)) :=
+  let w (c : ClassOf (2^m)) := 𝒜 (MulAut (orderRep c))^k
+  let e : ProfileClasses m d s ≃ ↑(𝒨.filter (memberAt d s)) :=
     Equiv.subtypeEquivRight (fun c=>by simp [memberAt])
-  have eq := Equiv.sum_comp e (fun z : ↑(Finset.univ.filter (memberAt d s))=>w z.val)
+  have eq := Equiv.sum_comp e (fun z : ↑(𝒨.filter (memberAt d s))=>w z.val)
   change profileMoment m d s k=_ at eq
-  rw [eq,Finset.sum_coe_sort,Finset.sum_filter]
+  rw [eq,𝕮,𝔃]
 private def active (m d s S : ℕ) : Prop := S ≤ s ∧ d+s < m ∧ inCentralStrip m d
 noncomputable def wideCell (m d s S k : ℕ) : ℕ :=
   if active m d s S then profileMoment m d s k else 0
@@ -10165,7 +10149,7 @@ noncomputable def wideMoment (m S k : ℕ) : ℕ :=
   ∑i : Fin (m+1)×Fin (m+1), wideCell m i.1.val i.2.val S k
 private theorem wideCell_eq (m d s S k : ℕ) :
     wideCell m d s S k = ∑c : ClassOf (2^m),
-    if active m d s S ∧ memberAt d s c then Nat.card (MulAut (orderRep c))^k else 0 := by
+    if active m d s S ∧ memberAt d s c then 𝒜 (MulAut (orderRep c))^k else 0 := by
   classical
   by_cases h : active m d s S
   · simp [wideCell,h,moment_eq_raw]
@@ -10175,20 +10159,20 @@ theorem cells_upper {m S k : ℕ} (bound : ∀d s, active m d s S →
     (wideMoment m S k)^27*2^(12*m^2) ≤ 2^(2*m^3+6*k*m^2+54*m) := by
   classical
   let f (i : Fin (m+1) × Fin (m+1)) := wideCell m i.1.val i.2.val S k
-  obtain ⟨i,_,hi⟩ := Finset.exists_max_image Finset.univ f (Finset.univ_nonempty)
+  obtain ⟨i,_,hi⟩ := 𝕽 𝒨 f (𝓻)
   have cap : (f i)^27*2^(12*m^2) ≤ 2^(2*m^3+6*k*m^2) := by
     unfold f wideCell
     split_ifs with h
     · exact bound _ _ h
     · simp
-  have s := Finset.sum_le_card_nsmul Finset.univ f (f i) hi
-  rw [Finset.card_univ,Fintype.card_prod,Fintype.card_fin,nsmul_eq_mul] at s
-  have n : m+1 ≤ 2^m := Nat.lt_two_pow_self
+  have s := 𝔍 𝒨 f (f i) hi
+  rw [𝓌,𝕍,𝓁,nsmul_eq_mul] at s
+  have n : m+1 ≤ 2^m := 𝓪
   have total : wideMoment m S k ≤ 2^(m+m)*f i :=
-    s.trans (Nat.mul_le_mul_right _ (by rw [pow_add];exact Nat.mul_le_mul n n))
-  apply (Nat.mul_le_mul_right _ (Nat.pow_le_pow_left total 27)).trans
-  rw [mul_pow,←pow_mul,Nat.mul_assoc]
-  apply (Nat.mul_le_mul_left _ cap).trans_eq
+    s.trans (𝒡 _ (by rw [pow_add];exact 𝒬 n n))
+  apply (𝒡 _ (𝒷 total 27)).trans
+  rw [mul_pow,←pow_mul,𝓂]
+  apply (𝒢 _ cap).trans_eq
   rw [←pow_add]
   congr 1
   ring
@@ -10199,31 +10183,31 @@ open Erdos1160.DeepJacobi (binaryThird)
 open scoped Classical
 theorem wide_subset_le {m S : ℕ} (C : Set (ClassOf (2^m)))
     (hc : ∀c∈C, binaryThird (orderRep c)≠⊥ ∧ inCentralStrip m (generatorRank c) ∧
-      2^S ≤ Nat.card (frattini (orderRep c ⧸ binaryThird (orderRep c)))) :
+      2^S ≤ 𝒜 (frattini (orderRep c ⧸ binaryThird (orderRep c)))) :
     C.ncard ≤ wideMoment m S 0 := by
   classical
   have sum : C.ncard=∑c : ClassOf (2^m),if c∈C then 1 else 0 := by
-    rw [Finset.sum_boole,Set.ncard_eq_toFinset_card']
+    rw [𝕰,Set.ncard_eq_toFinset_card']
     congr 1
     ext x
     simp
   rw [sum,wideMoment]
   simp_rw [wideCell_eq,pow_zero]
-  rw [Finset.sum_comm]
-  apply Finset.sum_le_sum
+  rw [𝓸]
+  apply 𝒵
   intro c _
   split_ifs with h
   · obtain ⟨root,strip,large⟩ := hc c h
     obtain ⟨d,s,t,hd,ht,eq,idx,width⟩ := positive_profile c root
-    have hs := (Nat.pow_le_pow_iff_right (by decide : 1<(2:ℕ))).mp (large.trans_eq width)
+    have hs := (𝒽 (by decide : 1<(2:ℕ))).mp (large.trans_eq width)
     let i : Fin (m+1)×Fin (m+1) := (⟨d,by omega⟩,⟨s,by omega⟩)
     have hi : active m d s S ∧ memberAt d s c := ⟨⟨hs,by omega,hd ▸ strip⟩,idx,width⟩
-    have hh := Finset.single_le_sum (s:=Finset.univ)
+    have hh := 𝓼 (s:=𝒨)
       (f:=fun j : Fin (m+1)×Fin (m+1)=>if active m j.1.val j.2.val S ∧ memberAt j.1.val j.2.val c
-        then (1:ℕ) else 0) (fun _ _=>Nat.zero_le _) (Finset.mem_univ i)
+        then (1:ℕ) else 0) (fun _ _=>𝒾 _) (𝓅 i)
     change (if active m d s S ∧ memberAt d s c then _ else _)≤_ at hh
     rwa [if_pos hi] at hh
-  · exact Nat.zero_le _
+  · exact 𝒾 _
 end Erdos1160.Paper85
 end
 
@@ -10235,17 +10219,17 @@ private theorem sq_le_two_pow {n : ℕ} (h : 4 ≤ n) : n^2 ≤ 2^n := by
   | base => decide
   | succ n hn ih =>
     rw [pow_succ 2]
-    nlinarith only [ih,mul_nonneg (show 0 ≤ n-4 from Nat.zero_le _) (show 0 ≤ n from Nat.zero_le _),
+    nlinarith only [ih,mul_nonneg (show 0 ≤ n-4 from 𝒾 _) (show 0 ≤ n from 𝒾 _),
       show n=4+(n-4) from by omega, sq_nonneg (n-4),hn]
 theorem log_charge_small (Q d : ℕ) (hd : 2^(4*Q+4) ≤ d) :
     Q*(Nat.log 2 (d+3)+1) ≤ d := by
   let k := Nat.log 2 (d+3)
-  have hk : 4*Q+4 ≤ k := Nat.le_log_of_pow_le (by decide) (hd.trans (Nat.le_add_right ..))
+  have hk : 4*Q+4 ≤ k := Nat.le_log_of_pow_le (by decide) (hd.trans (𝔉 ..))
   have hpow : 2^k ≤ d+3 := Nat.pow_log_le_self _ (by omega)
   have hsq := sq_le_two_pow (show 4 ≤ k by omega)
-  have hmul := Nat.mul_le_mul_right k hk
+  have hmul := 𝒡 k hk
   have d4 : 4 ≤ d := (show 4 ≤ 2^(4*Q+4) from (show 4 ≤ 2^4 by decide).trans
-    (Nat.pow_le_pow_right (by decide) (by omega))).trans hd
+    (𝒤 (by decide) (by omega))).trans hd
   nlinarith only [hpow,hsq,hmul,hk,d4]
 theorem strip_margin (q k : ℕ) (hq : 0 < q) :
     ∃D : ℕ, ∀d s t : ℕ,D ≤ d →
@@ -10317,17 +10301,17 @@ theorem central_profile_scalar (k : ℕ) : ∃D, ∀d s t N : ℕ, D ≤ d →
     linear_combination (norm := (ring_nf <;> norm_num)) hM
   have hexp : (N:ℝ)≤(2:ℝ)^A := by
     apply h0.trans
-    rw [←pow_mul,←Real.rpow_natCast,←Real.rpow_natCast,←Real.rpow_natCast,
-      ←Real.rpow_add (by norm_num : (0:ℝ) < 2),←Real.rpow_add (by norm_num : (0:ℝ) < 2),
-      ←Real.rpow_add (by norm_num : (0:ℝ) < 2)]
-    apply Real.rpow_le_rpow_of_exponent_le (by norm_num : (1:ℝ) ≤ 2)
+    rw [←pow_mul,←𝒺,←𝒺,←𝒺,
+      ←𝓒 (by norm_num : (0:ℝ) < 2),←𝓒 (by norm_num : (0:ℝ) < 2),
+      ←𝓒 (by norm_num : (0:ℝ) < 2)]
+    apply 𝓊 (by norm_num : (1:ℝ) ≤ 2)
     push_cast
-    simpa only [z,slotsN,Nat.cast_add] using hA
+    simpa only [z,slotsN,𝓛] using hA
   have cub : (N:ℝ)^27*(2:ℝ)^(12*(d+s+t)^2) ≤ (2:ℝ)^(2*(d+s+t)^3+6*k*(d+s+t)^2) := by
     apply (mul_le_mul_of_nonneg_right (pow_le_pow_left₀ (by positivity) hexp 27) (by positivity)).trans
-    rw [← Real.rpow_natCast (2^A),← Real.rpow_mul (by norm_num : (0:ℝ) ≤ 2),
-      ← Real.rpow_natCast,← Real.rpow_add (by norm_num : (0:ℝ) < 2),← Real.rpow_natCast]
-    apply Real.rpow_le_rpow_of_exponent_le (by norm_num : (1:ℝ) ≤ 2)
+    rw [← 𝒺 (2^A),← Real.rpow_mul (by norm_num : (0:ℝ) ≤ 2),
+      ← 𝒺,← 𝓒 (by norm_num : (0:ℝ) < 2),← 𝒺]
+    apply 𝓊 (by norm_num : (1:ℝ) ≤ 2)
     push_cast
     dsimp [A,m]
     linarith
@@ -10366,37 +10350,36 @@ open Erdos1160.DeepJacobi (binaryThird)
 open Erdos1160Growth.LowerTriangularUpper
 open scoped commutatorElement
 theorem sigma_card_sum {X : Type*} [Fintype X] (B : X → Type*) [∀ x, Finite (B x)] (P : X → Prop)
-    [DecidablePred P] (k : ℕ) : Nat.card {u : (x : X) × (Fin k → B x) // P u.1} =
-      ∑ x, if P x then Nat.card (B x)^k else 0 := by
+    [DecidablePred P] (k : ℕ) : 𝒜 {u : (x : X) × (Fin k → B x) // P u.1} =
+      ∑ x, if P x then 𝒜 (B x)^k else 0 := by
   classical
-  rw [Nat.card_congr (Equiv.subtypeSigmaEquiv _ _),Nat.card_sigma]
-  simp only [Nat.card_fun,Nat.card_fin]
-  rw [Finset.sum_ite,Finset.sum_const_zero,add_zero]
-  exact (Finset.sum_subtype (Finset.univ.filter P) (fun x=>by simp) (fun x=>Nat.card (B x)^k)).symm
+  rw [𝒩 (Equiv.subtypeSigmaEquiv _ _),𝓍]
+  simp only [𝒻,𝒲]
+  rw [𝔲,𝕭,add_zero]
+  exact (𝕦 (𝒨.filter P) (fun x=>by simp) (fun x=>𝒜 (B x)^k)).symm
 open scoped Classical in
 theorem moment_subset_le {m S k : ℕ} (P : ClassOf (2^m) → Prop)
     (hc : ∀c, P c → binaryThird (orderRep c)≠⊥ ∧ inCentralStrip m (generatorRank c) ∧
-      2^S ≤ Nat.card (frattini (orderRep c ⧸ binaryThird (orderRep c)))) :
-    Nat.card {u : (c : ClassOf (2^m)) × (Fin k → MulAut (orderRep c)) // P u.1} ≤ wideMoment m S k := by
-  have _ (c : ClassOf (2^m)) : Finite (MulAut (orderRep c)) :=
-    Finite.of_injective (fun f : MulAut (orderRep c)=>(f : orderRep c → orderRep c)) DFunLike.coe_injective
+      2^S ≤ 𝒜 (frattini (orderRep c ⧸ binaryThird (orderRep c)))) :
+    𝒜 {u : (c : ClassOf (2^m)) × (Fin k → MulAut (orderRep c)) // P u.1} ≤ wideMoment m S k := by
+  have _ (c : ClassOf (2^m)) : Finite (MulAut (orderRep c)) := 𝒰 (fun f : MulAut (orderRep c)=>(f : orderRep c → orderRep c)) DFunLike.coe_injective
   rw [sigma_card_sum (fun c=>MulAut (orderRep c)) P k,wideMoment]
   simp_rw [wideCell_eq]
-  rw [Finset.sum_comm]
-  apply Finset.sum_le_sum
+  rw [𝓸]
+  apply 𝒵
   intro c _
   split_ifs with h
   · obtain ⟨root,strip,large⟩ := hc c h
     obtain ⟨d,s,t,hd,ht,eq,idx,width⟩ := positive_profile c root
-    have hs := (Nat.pow_le_pow_iff_right (by decide : 1<(2:ℕ))).mp (large.trans_eq width)
+    have hs := (𝒽 (by decide : 1<(2:ℕ))).mp (large.trans_eq width)
     let i : Fin (m+1)×Fin (m+1) := (⟨d,by omega⟩,⟨s,by omega⟩)
     have hi : active m d s S ∧ memberAt d s c := ⟨⟨hs,by omega,hd ▸ strip⟩,idx,width⟩
-    have hh := Finset.single_le_sum (s:=Finset.univ)
+    have hh := 𝓼 (s:=𝒨)
       (f:=fun j : Fin (m+1)×Fin (m+1)=>if active m j.1.val j.2.val S ∧ memberAt j.1.val j.2.val c
-        then Nat.card (MulAut (orderRep c))^k else 0) (fun _ _=>Nat.zero_le _) (Finset.mem_univ i)
+        then 𝒜 (MulAut (orderRep c))^k else 0) (fun _ _=>𝒾 _) (𝓅 i)
     change (if active m d s S ∧ memberAt d s c then _ else _)≤_ at hh
     rwa [if_pos hi] at hh
-  · exact Nat.zero_le _
+  · exact 𝒾 _
 theorem moment_large_leaf : OMA.R_Erdos1160_erdos_1160_variants_sum_R3_H2_R1_H2_R1_H1_R1_H2_R1.H1 := by
   classical
   intro t
@@ -10404,44 +10387,44 @@ theorem moment_large_leaf : OMA.R_Erdos1160_erdos_1160_variants_sum_R3_H2_R1_H2_
   obtain ⟨M,hM⟩ := eventually_atTop.mp cap
   let S : ℕ := 192*((t+1)*1000)
   let W (b : ℕ) : ℕ := wideMoment b S t
-  let C : ℕ := B+∑b ∈ Finset.range M,(27*W b+8*b^2)
+  let C : ℕ := B+∑b ∈ 𝓓 M,(27*W b+8*b^2)
   refine ⟨C,fun b=>?_⟩
   let P (c : ClassOf (2^b)) : Prop :=
     let G : FiniteGrp.{0} := orderRep c
     let d := Nat.log 2 (frattini G).index
     let strip := 1000*(2*b-3*d) ≤ 2*d ∧ 1000*(3*d-2*b) ≤ 2*d
-    let F := Subgroup.closure (Set.range fun x : G => x*x)
-    let K := Subgroup.closure (Set.range (fun x : F => x.val*x.val) ∪
-      Set.range (fun z : F × G => ⁅z.1.val,z.2⁆))
-    strip ∧ K≠⊥ ∧ 2^(192*((t+1)*1000)) * Nat.card K ≤ Nat.card F
-  have cnt : Nat.card {u : (c : ClassOf (2^b)) × (Fin t → MulAut (orderRep c)) // P u.1} ≤ W b := by
+    let F := Subgroup.closure (𝒥 fun x : G => x*x)
+    let K := Subgroup.closure (𝒥 (fun x : F => x.val*x.val) ∪
+      𝒥 (fun z : F × G => ⁅z.1.val,z.2⁆))
+    strip ∧ K≠⊥ ∧ 2^(192*((t+1)*1000)) * 𝒜 K ≤ 𝒜 F
+  have cnt : 𝒜 {u : (c : ClassOf (2^b)) × (Fin t → MulAut (orderRep c)) // P u.1} ≤ W b := by
     apply moment_subset_le
     intro c hc
     obtain ⟨strip,root,width⟩ := hc
     obtain ⟨r,hr⟩ := ((IsPGroup.of_card (rep_size c)).to_quotient (binaryThird (orderRep c))).exists_card_eq
     refine ⟨root,strip,?_⟩
     rw [frattini_eq_squareCore hr]
-    change 2^S*Nat.card (binaryThird (orderRep c)) ≤ Nat.card (squareCore (orderRep c)) at width
+    change 2^S*𝒜 (binaryThird (orderRep c)) ≤ 𝒜 (squareCore (orderRep c)) at width
     rw [squareCore_card_product] at width
-    exact Nat.le_of_mul_le_mul_right width Nat.card_pos
-  change Nat.card {u : (c : ClassOf (2^b)) × (Fin t → MulAut (orderRep c)) // P u.1}^27*2^(8*b^2) ≤
+    exact 𝒳 width 𝓐
+  change 𝒜 {u : (c : ClassOf (2^b)) × (Fin t → MulAut (orderRep c)) // P u.1}^27*2^(8*b^2) ≤
     2^(2*b^3+6*t*b^2+C*(b+1))
   by_cases hb : M ≤ b
   · have bound := hM b hb
-    calc _ ≤ (W b)^27*2^(12*b^2) := Nat.mul_le_mul (Nat.pow_le_pow_left cnt 27)
-          (Nat.pow_le_pow_right (by decide) (Nat.mul_le_mul_right _ (by decide)))
+    calc _ ≤ (W b)^27*2^(12*b^2) := 𝒬 (𝒷 cnt 27)
+          (𝒤 (by decide) (𝒡 _ (by decide)))
       _ ≤ 2^(2*b^3+6*t*b^2+B*b) := bound
-      _ ≤ _ := Nat.pow_le_pow_right (by decide) (Nat.add_le_add_left
-          (Nat.mul_le_mul (Nat.le_add_right B _) (Nat.le_succ b)) _)
+      _ ≤ _ := 𝒤 (by decide) (𝓫
+          (𝒬 (𝔉 B _) (𝓽 b)) _)
   · have hW : (W b)^27 ≤ 2^(27*W b) := by
       rw [pow_mul']
-      exact Nat.pow_le_pow_left Nat.lt_two_pow_self.le 27
-    have hs : 27*W b+8*b^2 ≤ C := (Finset.single_le_sum (f:=fun b=>27*W b+8*b^2)
-      (fun _ _=>Nat.zero_le _) (Finset.mem_range.mpr (by omega))).trans (Nat.le_add_left _ _)
-    calc _ ≤ 2^(27*W b)*2^(8*b^2) := Nat.mul_le_mul_right _ ((Nat.pow_le_pow_left cnt 27).trans hW)
+      exact 𝒷 𝓪.le 27
+    have hs : 27*W b+8*b^2 ≤ C := (𝓼 (f:=fun b=>27*W b+8*b^2)
+      (fun _ _=>𝒾 _) (𝓠.mpr (by omega))).trans (𝓺 _ _)
+    calc _ ≤ 2^(27*W b)*2^(8*b^2) := 𝒡 _ ((𝒷 cnt 27).trans hW)
       _ = 2^(27*W b+8*b^2) := (pow_add ..).symm
-      _ ≤ _ := Nat.pow_le_pow_right (by decide) (hs.trans ((Nat.le_mul_of_pos_right C
-          (Nat.succ_pos b)).trans (Nat.le_add_left _ _)))
+      _ ≤ _ := 𝒤 (by decide) (hs.trans ((𝓙 C
+          (𝔜 b)).trans (𝓺 _ _)))
 end Erdos1160.Paper85
 end
 

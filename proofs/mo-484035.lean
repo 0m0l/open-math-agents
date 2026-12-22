@@ -13,7 +13,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_484035.main := by
       stats (insert x s) = takeStep x (stats s) := by simp [stats,takeStep,h,Nat.add_comm]
   have next (n : ℕ) : ground (n+1) = insert (n+1) (ground n) := by
     ext x
-    simp only [ground,Finset.mem_Icc,Finset.mem_insert]
+    simp [ground]
     omega
   have inv (n : ℕ) :
       (∀ t ∈ table n, recover n t ⊆ ground n ∧ stats (recover n t) = t) ∧
@@ -28,17 +28,12 @@ theorem OMA.solution : type_of% @OMA.S_mo_484035.main := by
           exact ⟨by simpa [recover,hold,next] using hs.trans (Finset.subset_insert (n+1) (ground n)), by simpa [recover,hold] using he⟩
         · obtain ⟨u,hu,rfl⟩ := Finset.mem_image.mp ((Finset.mem_union.mp ht).resolve_left hold)
           obtain ⟨hs,he⟩ := ih.1 u hu
-          have hnew : n+1 ∉ recover n u := fun h => (by have := (Finset.mem_Icc.mp (hs h)).2; omega)
-          have undo : minus (takeStep (n+1) u) (1,n+1,(n+1)^2) = u := by simp [minus,takeStep]
-          rw [recover,if_neg hold,undo,next,ins hnew,he]
+          rw [recover,if_neg hold,show minus (takeStep (n+1) u) (1,n+1,(n+1)^2) = u by simp [minus,takeStep],next,ins (fun h => by have := (Finset.mem_Icc.mp (hs h)).2; omega),he]
           exact ⟨Finset.insert_subset_insert _ hs,rfl⟩
       · intro s hs
         rw [next] at hs
         by_cases h : n+1 ∈ s
-        · have hsub : s.erase (n+1) ⊆ ground n := by
-            intro x hx
-            exact (Finset.mem_insert.mp (hs (Finset.mem_erase.mp hx).2)).resolve_left (Finset.mem_erase.mp hx).1
-          refine Finset.mem_union_right _ (Finset.mem_image.mpr ⟨_,ih.2 _ hsub,?_⟩)
+        · refine Finset.mem_union_right _ (Finset.mem_image.mpr ⟨_,ih.2 (s.erase (n+1)) fun x hx => (Finset.mem_insert.mp (hs (Finset.mem_erase.mp hx).2)).resolve_left (Finset.mem_erase.mp hx).1,?_⟩)
           rw [← ins (Finset.notMem_erase _ _), Finset.insert_erase h]
         · apply Finset.mem_union_left
           apply ih.2
@@ -52,10 +47,8 @@ theorem OMA.solution : type_of% @OMA.S_mo_484035.main := by
       have h := Finset.sum_sdiff (f := f) hs
       omega
     simp [stats,minus,Finset.card_sdiff_of_subset hs,hsum]
-  have non : (feasible n).Nonempty := by
-    refine ⟨stats {1},Finset.mem_filter.mpr ⟨(inv n).2 _ ?_,?_⟩⟩
-    · simp [ground]; omega
-    · simp [stats]; omega
+  have non : (feasible n).Nonempty :=
+    ⟨stats {1},Finset.mem_filter.mpr ⟨(inv n).2 _ (by simp [ground]; omega),by simp [stats]; omega⟩⟩
   obtain ⟨t,ht,hmax⟩ := Finset.exists_max_image (feasible n) (value n) non
   constructor
   · exact ⟨_,Finset.mem_image.mpr ⟨t,Finset.mem_filter.mpr ⟨ht,hmax⟩,rfl⟩⟩
@@ -70,7 +63,5 @@ theorem OMA.solution : type_of% @OMA.S_mo_484035.main := by
     · intro a ha ha₁ ha₂
       have hcard := Finset.card_pos.mpr ha₂
       rw [Finset.card_sdiff_of_subset ha,cardG] at hcard
-      have haf : stats a ∈ feasible n := Finset.mem_filter.mpr
-        ⟨(inv n).2 _ ha,Finset.card_pos.mpr ha₁,show a.card < n by omega⟩
       rw [comp _ ha,comp _ hs,he]
-      exact hbest (stats a) haf
+      exact hbest (stats a) (Finset.mem_filter.mpr ⟨(inv n).2 _ ha,Finset.card_pos.mpr ha₁,show a.card < n by omega⟩)

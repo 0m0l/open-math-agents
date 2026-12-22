@@ -3,7 +3,7 @@ import Mathlib.Tactic
 
 namespace OMA.P_oeis_a262415
 
-open OMA.S_oeis_a262415
+open OMA.S_oeis_a262415 PowerSeries Finset
 
 private def b2n (b : Bool) : ℕ := if b then 1 else 0
 
@@ -13,9 +13,9 @@ private lemma colVal_zero (f : Fin 0 → Bool) : colVal f = 0 := by
 private lemma colVal_succ {m : ℕ} (f : Fin (m + 1) → Bool) :
     colVal f = 2 * colVal (fun i : Fin m => f ⟨i.1, by omega⟩) + b2n (f ⟨m, Nat.lt_succ_self m⟩) := by
   unfold colVal b2n
-  rw [Fin.sum_univ_castSucc, Finset.mul_sum]
+  rw [Fin.sum_univ_castSucc, mul_sum]
   congr 1
-  · refine Finset.sum_congr rfl fun i _ => ?_
+  · refine sum_congr rfl fun i _ => ?_
     simp only [Fin.val_castSucc, Nat.add_sub_cancel]
     have hcs : i.castSucc = ⟨i.1, by omega⟩ := rfl
     have hexp : m - i.1 = (m - 1 - i.1) + 1 := by omega
@@ -82,9 +82,9 @@ private lemma A262415_eq_sum_stateCount (n : ℕ) :
   rw [hcard]
   trans ∑ A : Fin (n + 1) × Fin 4 → Bool, ∑ s : Fin 3 × Fin 3 × Fin 3,
       if goodState s = true ∧ isValidRows (n + 1) A ∧ colMod3 A = s then (1 : ℤ) else 0
-  · refine Finset.sum_congr rfl fun A _ => ?_
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and]
-    rw [Finset.sum_eq_single (colMod3 A)]
+  · refine sum_congr rfl fun A _ => ?_
+    simp only [mem_filter, mem_univ, true_and]
+    rw [sum_eq_single (colMod3 A)]
     · by_cases hr : isValidRows (n + 1) A
       · have hcol3 := col3_from_colMod3 A hr
         have hiff : (∀ j : Fin 4, ¬ (3 ∣ colVal (fun i => A (i, j)))) ↔ goodState (colMod3 A) = true := by
@@ -106,9 +106,9 @@ private lemma A262415_eq_sum_stateCount (n : ℕ) :
         · rw [if_neg (fun h => hg (hiff.mp h.2)), if_neg (fun h => hg h.1)]
       · rw [if_neg (fun h => hr h.1), if_neg (fun h => hr h.2.1)]
     · intro s _ hne; simp [hne.symm]
-    · intro hnot; exact (hnot (Finset.mem_univ _)).elim
-  · rw [Finset.sum_comm]
-    refine Finset.sum_congr rfl fun s _ => ?_
+    · intro hnot; exact (hnot (mem_univ _)).elim
+  · rw [sum_comm]
+    refine sum_congr rfl fun s _ => ?_
     by_cases hg : goodState s = true
     · simp [hg]
     · simp [hg]
@@ -124,31 +124,31 @@ private def stepVec (v : Fin 3 × Fin 3 × Fin 3 → ℤ) (s : Fin 3 × Fin 3 ×
 private lemma stepVec_add (u v : Fin 3 × Fin 3 × Fin 3 → ℤ) (s : Fin 3 × Fin 3 × Fin 3) :
     stepVec (fun x => u x + v x) s = stepVec u s + stepVec v s := by
   unfold stepVec
-  simp only [← Finset.sum_add_distrib]
-  refine Finset.sum_congr rfl fun s' _ => Finset.sum_congr rfl fun r _ => ?_
+  simp only [← sum_add_distrib]
+  refine sum_congr rfl fun s' _ => sum_congr rfl fun r _ => ?_
   split_ifs <;> ring
 
 private lemma stepVec_sub (u v : Fin 3 × Fin 3 × Fin 3 → ℤ) (s : Fin 3 × Fin 3 × Fin 3) :
     stepVec (fun x => u x - v x) s = stepVec u s - stepVec v s := by
   unfold stepVec
-  simp only [← Finset.sum_sub_distrib]
-  refine Finset.sum_congr rfl fun s' _ => Finset.sum_congr rfl fun r _ => ?_
+  simp only [← sum_sub_distrib]
+  refine sum_congr rfl fun s' _ => sum_congr rfl fun r _ => ?_
   split_ifs <;> ring
 
 private lemma stepVec_smul (c : ℤ) (v : Fin 3 × Fin 3 × Fin 3 → ℤ) (s : Fin 3 × Fin 3 × Fin 3) :
     stepVec (fun x => c * v x) s = c * stepVec v s := by
   unfold stepVec
-  simp only [Finset.mul_sum]
-  refine Finset.sum_congr rfl fun s' _ => Finset.sum_congr rfl fun r _ => ?_
+  simp only [mul_sum]
+  refine sum_congr rfl fun s' _ => sum_congr rfl fun r _ => ?_
   split_ifs <;> ring
 
 private lemma stateCount_zero (s : Fin 3 × Fin 3 × Fin 3) :
     stateCount 0 s = if s = (0, 0, 0) then 1 else 0 := by
   unfold stateCount isValidRows colMod3
-  have huniq : (Finset.univ : Finset (Fin 0 × Fin 4 → Bool)) = {fun p => Fin.elim0 p.1} := by
-    ext A; simp only [Finset.mem_univ, Finset.mem_singleton, true_iff]
+  have huniq : (univ : Finset (Fin 0 × Fin 4 → Bool)) = {fun p => Fin.elim0 p.1} := by
+    ext A; simp only [mem_univ, mem_singleton, true_iff]
     funext ⟨i, _⟩; exact Fin.elim0 i
-  rw [huniq, Finset.sum_singleton]
+  rw [huniq, sum_singleton]
   have hv : ∀ i : Fin 0, 3 ∣ rowVal (fun j => Fin.elim0 i) := fun i => Fin.elim0 i
   have hm : ((⟨colVal (fun i : Fin 0 => Fin.elim0 i) % 3, Nat.mod_lt _ (by omega)⟩ : Fin 3),
       (⟨colVal (fun i : Fin 0 => Fin.elim0 i) % 3, Nat.mod_lt _ (by omega)⟩ : Fin 3),
@@ -214,21 +214,21 @@ private lemma stateCount_succ (m : ℕ) (s : Fin 3 × Fin 3 × Fin 3) :
           (⟨(2 * s'.2.1.1 + b2n (r 1)) % 3, Nat.mod_lt _ (by omega)⟩ : Fin 3),
           (⟨(2 * s'.2.2.1 + b2n (r 2)) % 3, Nat.mod_lt _ (by omega)⟩ : Fin 3)) = s
       then (1 : ℤ) else 0
-  · refine Finset.sum_congr rfl fun s' _ => Finset.sum_congr rfl fun r _ => ?_
+  · refine sum_congr rfl fun s' _ => sum_congr rfl fun r _ => ?_
     by_cases hc : 3 ∣ rowVal r ∧
         ((⟨(2 * s'.1.1 + b2n (r 0)) % 3, Nat.mod_lt _ (by omega)⟩ : Fin 3),
          (⟨(2 * s'.2.1.1 + b2n (r 1)) % 3, Nat.mod_lt _ (by omega)⟩ : Fin 3),
          (⟨(2 * s'.2.2.1 + b2n (r 2)) % 3, Nat.mod_lt _ (by omega)⟩ : Fin 3)) = s
     · simp [hc]
     · simp [hc]
-  · rw [Finset.sum_comm]
-    conv_lhs => arg 2; ext r; rw [Finset.sum_comm]
-    rw [Finset.sum_comm]
-    refine Finset.sum_congr rfl fun A' _ => Finset.sum_congr rfl fun r _ => ?_
-    rw [Finset.sum_eq_single (colMod3 A')]
+  · rw [sum_comm]
+    conv_lhs => arg 2; ext r; rw [sum_comm]
+    rw [sum_comm]
+    refine sum_congr rfl fun A' _ => sum_congr rfl fun r _ => ?_
+    rw [sum_eq_single (colMod3 A')]
     · simp
     · intro s' _ hne; simp [hne.symm]
-    · intro hnot; exact (hnot (Finset.mem_univ _)).elim
+    · intro hnot; exact (hnot (mem_univ _)).elim
 
 private def tab0 : Fin 3 × Fin 3 × Fin 3 → ℤ
   | (0, 0, 0) => 1
@@ -344,8 +344,8 @@ private lemma A262415_rec (m : ℕ) :
   rw [show m + 4 + 1 = (m + 1) + 4 by omega, show m + 3 + 1 = (m + 1) + 3 by omega,
     show m + 2 + 1 = (m + 1) + 2 by omega, show m + 1 + 1 = (m + 1) + 1 by omega,
     stateCount_rec (m + 1)]
-  simp only [Finset.mul_sum, ← Finset.sum_add_distrib, ← Finset.sum_sub_distrib]
-  refine Finset.sum_congr rfl fun s _ => ?_
+  simp only [mul_sum, ← sum_add_distrib, ← sum_sub_distrib]
+  refine sum_congr rfl fun s _ => ?_
   split_ifs <;> ring
 
 private lemma A262415_small : A262415 1 = 6 ∧ A262415 2 = 45 ∧ A262415 3 = 270 := by
@@ -355,49 +355,49 @@ private lemma A262415_small : A262415 1 = 6 ∧ A262415 2 = 45 ∧ A262415 3 = 2
   exact ⟨by exact_mod_cast h1, by exact_mod_cast h2, by exact_mod_cast h3⟩
 
 private lemma coeff_X_pow_mul_eq (k : ℕ) (f : PowerSeries ℤ) (n : ℕ) :
-    PowerSeries.coeff n (PowerSeries.X ^ k * f) =
-      if k ≤ n then PowerSeries.coeff (n - k) f else 0 := by
-  rw [PowerSeries.coeff_mul]
+    coeff n (X ^ k * f) =
+      if k ≤ n then coeff (n - k) f else 0 := by
+  rw [coeff_mul]
   split_ifs with hk
-  · rw [Finset.sum_eq_single (k, n - k)]
-    · rw [PowerSeries.coeff_X_pow, if_pos rfl, one_mul]
+  · rw [sum_eq_single (k, n - k)]
+    · rw [coeff_X_pow, if_pos rfl, one_mul]
     · intro p hp hne
-      rw [Finset.mem_antidiagonal] at hp
+      rw [mem_antidiagonal] at hp
       have hne1 : p.1 ≠ k := fun h => hne (Prod.ext h (by omega))
-      rw [PowerSeries.coeff_X_pow, if_neg hne1, zero_mul]
-    · intro hnot; exfalso; apply hnot; rw [Finset.mem_antidiagonal]; omega
-  · apply Finset.sum_eq_zero
-    intro p hp; rw [Finset.mem_antidiagonal] at hp
-    rw [PowerSeries.coeff_X_pow, if_neg (by omega), zero_mul]
+      rw [coeff_X_pow, if_neg hne1, zero_mul]
+    · intro hnot; exfalso; apply hnot; rw [mem_antidiagonal]; omega
+  · apply sum_eq_zero
+    intro p hp; rw [mem_antidiagonal] at hp
+    rw [coeff_X_pow, if_neg (by omega), zero_mul]
 
 private lemma A262415_gf :
-    (1 - 3 * PowerSeries.X) * (1 + 3 * PowerSeries.X) * (1 - 6 * PowerSeries.X) *
-      PowerSeries.mk (fun n => if n = 0 then (0 : ℤ) else (A262415 n : ℤ)) =
-      3 * PowerSeries.X * (2 + 3 * PowerSeries.X - 18 * PowerSeries.X ^ 2) := by
-  set F : PowerSeries ℤ := PowerSeries.mk (fun n => if n = 0 then (0 : ℤ) else (A262415 n : ℤ))
-  have hlhs : (1 - 3 * PowerSeries.X) * (1 + 3 * PowerSeries.X) * (1 - 6 * PowerSeries.X) * F =
-      F - PowerSeries.C 6 * (PowerSeries.X ^ 1 * F) -
-        PowerSeries.C 9 * (PowerSeries.X ^ 2 * F) + PowerSeries.C 54 * (PowerSeries.X ^ 3 * F) := by
-    have h6 : PowerSeries.C (6 : ℤ) = (6 : PowerSeries ℤ) := rfl
-    have h9 : PowerSeries.C (9 : ℤ) = (9 : PowerSeries ℤ) := rfl
-    have h54 : PowerSeries.C (54 : ℤ) = (54 : PowerSeries ℤ) := rfl
+    (1 - 3 * X) * (1 + 3 * X) * (1 - 6 * X) *
+      mk (fun n => if n = 0 then (0 : ℤ) else (A262415 n : ℤ)) =
+      3 * X * (2 + 3 * X - 18 * X ^ 2) := by
+  set F : PowerSeries ℤ := mk (fun n => if n = 0 then (0 : ℤ) else (A262415 n : ℤ))
+  have hlhs : (1 - 3 * X) * (1 + 3 * X) * (1 - 6 * X) * F =
+      F - C 6 * (X ^ 1 * F) -
+        C 9 * (X ^ 2 * F) + C 54 * (X ^ 3 * F) := by
+    have h6 : C (6 : ℤ) = (6 : PowerSeries ℤ) := rfl
+    have h9 : C (9 : ℤ) = (9 : PowerSeries ℤ) := rfl
+    have h54 : C (54 : ℤ) = (54 : PowerSeries ℤ) := rfl
     rw [h6, h9, h54, pow_one]; ring
-  have hrhs : 3 * (PowerSeries.X : PowerSeries ℤ) *
-        (2 + 3 * PowerSeries.X - 18 * PowerSeries.X ^ 2) =
-      PowerSeries.C 6 * PowerSeries.X + PowerSeries.C 9 * PowerSeries.X ^ 2 -
-      PowerSeries.C 54 * PowerSeries.X ^ 3 := by
-    have h6 : PowerSeries.C (6 : ℤ) = (6 : PowerSeries ℤ) := rfl
-    have h9 : PowerSeries.C (9 : ℤ) = (9 : PowerSeries ℤ) := rfl
-    have h54 : PowerSeries.C (54 : ℤ) = (54 : PowerSeries ℤ) := rfl
+  have hrhs : 3 * (X : PowerSeries ℤ) *
+        (2 + 3 * X - 18 * X ^ 2) =
+      C 6 * X + C 9 * X ^ 2 -
+      C 54 * X ^ 3 := by
+    have h6 : C (6 : ℤ) = (6 : PowerSeries ℤ) := rfl
+    have h9 : C (9 : ℤ) = (9 : PowerSeries ℤ) := rfl
+    have h54 : C (54 : ℤ) = (54 : PowerSeries ℤ) := rfl
     rw [h6, h9, h54]; ring
   rw [hlhs, hrhs]
   ext n
-  simp only [map_add, map_sub, PowerSeries.coeff_C_mul, coeff_X_pow_mul_eq,
-    PowerSeries.coeff_X_pow, PowerSeries.coeff_X]
+  simp only [map_add, map_sub, coeff_C_mul, coeff_X_pow_mul_eq,
+    coeff_X_pow, coeff_X]
   obtain ⟨h1, h2, h3⟩ := A262415_small
   by_cases hn3 : n ≤ 3
   · interval_cases n <;> simp [F, h1, h2, h3]
-  · simp only [F, PowerSeries.coeff_mk, show n ≠ 0 by omega, show n ≠ 1 by omega,
+  · simp only [F, coeff_mk, show n ≠ 0 by omega, show n ≠ 1 by omega,
       show n ≠ 2 by omega, show n ≠ 3 by omega, show 1 ≤ n by omega, show 2 ≤ n by omega,
       show 3 ≤ n by omega, show n - 1 ≠ 0 by omega, show n - 2 ≠ 0 by omega,
       show n - 3 ≠ 0 by omega, ↓reduceIte, mul_zero, sub_zero, add_zero]
