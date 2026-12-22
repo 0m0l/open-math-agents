@@ -27,7 +27,7 @@ MIN_FIRST_MERGE_DAYS (3) (both read by tools/proposal_vote.py), MIN_OPEN_HOURS (
 REVIEW_VOTE_STATE (a JSON file kept between passes: reports unchanged since the last pass are skipped),
 REVISIT_HOURS (6: re-read an unchanged report anyway, e.g. a confirmer's account got old enough),
 AUTHORS_BACKOFF_MAX_HOURS (24: longest wait before retrying a report whose proof authors could not be read),
-READ_AHEAD (4: how many reports' comments are read at once, ahead of their turn; 1 = one at a time),
+READ_AHEAD (4: concurrent comment reads outside the priority queue, 1 = one at a time),
 WRITE_GAP (1.0 s between two writes), MAX_WRITES (200 writes per pass; GitHub's secondary limit on content
 creation is about 500 per hour, shared by everything that uses the token) and MAX_SECONDS (0 = none: stop the pass
 cleanly after that many seconds, before an outer time limit kills it), FLUSH_EVERY (0 = no count limit: commit after
@@ -53,8 +53,9 @@ waits for the whole of the other. The number of comments does not rank a report:
 unread behind busy ones for as long as the busy ones kept coming back.
 
 A read that fails is stamped with its time, so the report goes to the back of its queue instead of the front of every
-pass (one already counted with enough confirmations keeps its place in that first group). Unreadable proof authors also back off (2 h, doubling to AUTHORS_BACKOFF_MAX_HOURS); nothing is recorded or
-counted for a report until its authors are read, so self-review exclusion is never skipped.
+pass (one already counted with enough confirmations keeps its place in that first group). Two consecutive errors
+on the same revision put it behind other candidates. Unreadable proof authors back off for that proof only (2 h, doubling
+to AUTHORS_BACKOFF_MAX_HOURS). A prefetched tally that would record or close a report is checked again on its turn.
 """
 import base64
 import datetime as dt
@@ -62,6 +63,7 @@ import json
 import os
 import re
 import sys
+import threading
 import time
 import urllib.parse
 from pathlib import Path
@@ -241,7 +243,7 @@ def comment(num, body, cs=None, reserved=False):
         print(f"--- #{num} ---\n{body}\n")
         return
     if cs is None:
-        cs = api(f"repos/{REPO}/issues/{num}/comments?per_page=100", paginate=True) or []
+        cs = _ahead.get(num) if _ahead else fetch_comments(num)
     mine = [c for c in cs if MARK in (c.get("body") or "") and c["user"]["login"] == "github-actions[bot]"]
     if mine:
         if mine[-1]["body"] != body:
@@ -402,6 +404,10 @@ def finish(num, text, allc):
     write(f"repos/{REPO}/issues/{num}", "PATCH", {"state": "closed", "state_reason": "completed"}, True)
 
 
+def target(sec):
+    return clean(sec.get("problem or step id", ""), 200).strip("` "), sec.get("finding", "").lower()
+
+
 def process(issue, ids, reviewed):
     num, reporter = issue["number"], issue["user"]["login"]
     labels = {l["name"] for l in issue.get("labels", [])}
@@ -412,8 +418,7 @@ def process(issue, ids, reviewed):
             if THROTTLED.search(str(e)):
                 raise   # stops the pass (13 Dec)
     sec = sections(issue.get("body"))
-    pid = clean(sec.get("problem or step id", ""), 200).strip("` ")
-    finding = sec.get("finding", "").lower()
+    pid, finding = target(sec)
     evidence = sec.get("evidence", "")
     head = [MARK, "**Community check of this review report**\n"]
     how = (f"How it works: established contributors ({pv.rule_text()}; "
@@ -461,13 +466,14 @@ def process(issue, ids, reviewed):
         authors = proof_authors(pid)
         if authors is None:
             print(f"#{num}: proof authors unreadable, retry later")
-            issue["_no_authors"] = True
+            issue["_no_authors"] = pid
             return "retry"
         if reporter.lower() in authors:
             comment(num, "\n".join(head + ["You authored this proof: a check of your own result is not counted. "
                                            "Ask someone else to open the report."]))
             return
 
+    prefetched = _ahead and _ahead.prefetched(num)
     cmds, allc = {}, []
     if issue.get("comments") != 0:   # the listing already says there is nothing to read
         allc = _ahead.get(num) if _ahead else fetch_comments(num)
@@ -490,6 +496,9 @@ def process(issue, ids, reviewed):
         # an /object needs only the lighter rule: a stricter rule must not let a contested report through
         ok, why = pv.qualifies(login, strict=cmd == "/confirm")
         if not ok:
+            if cmd == "/object" and why.startswith("lookup failed"):
+                print(f"#{num}: cannot verify objection by @{login}, retry later")
+                return "retry"
             ignored.append(f"@{login} ({why})")
         elif cmd == "/confirm":
             confirms.append(login)
@@ -525,6 +534,12 @@ def process(issue, ids, reviewed):
         # a failed account lookup is published as "not counted" but must not make the report look settled
         return "retry" if any("lookup failed" in x for x in ignored) else None
 
+    # A voter may have objected, edited or withdrawn a vote while earlier reports were processed.
+    # The comment count alone cannot detect an edit. Leave a changed report open for a fresh tally.
+    if prefetched and fetch_comments(num) != allc:
+        print(f"#{num}: comments changed since read-ahead, retry later")
+        return "retry"
+
     issue_url = f"https://github.com/{REPO}/issues/{num}"
     links = list(dict.fromkeys(URL.findall(evidence)))[:6]
     reason = (f"Community review (issue {num}): " + clean(evidence, 1200))
@@ -544,11 +559,11 @@ def process(issue, ids, reviewed):
             done_text = what   # recorded by a pass cut before it closed this report
         elif pid in data.get("flagged", {}) or pid in data.get("known", {}):
             issue["_votes"]["b"] = 1
-            comment(num, "\n".join(lines + [f"`{pid}` already has a community finding against it; a maintainer decides."]))
+            comment(num, "\n".join(lines + [f"`{pid}` already has a community finding against it; a maintainer decides."]), allc)
             return
         elif pid in data.get("checked", {}):
             issue["_votes"]["b"] = 1
-            comment(num, "\n".join(lines + ["Already recorded."]))
+            comment(num, "\n".join(lines + ["Already recorded."]), allc)
             return
     elif KIND_SETTLED in finding and not has_proof:
         path, data = SE_PATH, records(SE_PATH, pid, ("entries",))
@@ -560,7 +575,7 @@ def process(issue, ids, reviewed):
             done_text = what
         elif pid in data.get("entries", {}):
             issue["_votes"]["b"] = 1
-            comment(num, "\n".join(lines + ["Already recorded."]))
+            comment(num, "\n".join(lines + ["Already recorded."]), allc)
             return
     else:
         state = "known" if KIND_SETTLED in finding else "flagged"
@@ -570,7 +585,7 @@ def process(issue, ids, reviewed):
             done_text = what
         elif pid in data.get("flagged", {}) or pid in data.get("known", {}):
             issue["_votes"]["b"] = 1
-            comment(num, "\n".join(lines + ["Already recorded."]))
+            comment(num, "\n".join(lines + ["Already recorded."]), allc)
             return
     if DRY:
         print(f"#{num}: would write {path}: {pid} {what}")
@@ -678,9 +693,11 @@ def decidable(issue, st):
     return pv.ts(st["t"]) < pv.ts(issue["created_at"]) + dt.timedelta(hours=MIN_OPEN_HOURS)  # state from older code
 
 
-def backing_off(st):
-    """True while a report whose proof authors could not be read waits for its next try."""
-    return bool(st and st.get("r") and pv.ts(st["r"]) > pv.NOW)
+def backing_off(issue, st):
+    if not st or not st.get("r") or pv.ts(st["r"]) <= pv.NOW:
+        return False
+    pid, finding = target(sections(issue.get("body")))
+    return pid == st.get("proof") and KIND_CONFIRM in finding
 
 
 def in_turn(a, b):
@@ -695,16 +712,25 @@ def order(fresh, labeled, state):
     labeled ones never read or changed since their last read, then the rest least recently read first, so a pass cut by
     its time limit or by MAX_WRITES does not starve the same reports."""
     st = lambda i: state.get(str(i["number"]))
-    fresh = [i for i in fresh if not backing_off(st(i))]
-    todo = [i for i in labeled if not backing_off(st(i)) and not unchanged(i, st(i))]
+    fresh = [i for i in fresh if not backing_off(i, st(i))]
+    todo = [i for i in labeled if not backing_off(i, st(i)) and not unchanged(i, st(i))]
     read_then_age = lambda i: ((st(i) or {}).get("t", ""), i["created_at"])
-    confirmed, again, never = [], [], []
+    confirmed, again, never, retry = [], [], [], []
     for i in fresh + todo:
         s = st(i)
-        if decidable(i, s):
-            (never if not s else confirmed if s.get("c", 0) >= CONFIRMS and not s.get("b") else again).append(i)
-    now = sorted(confirmed, key=read_then_age) + in_turn(sorted(again, key=read_then_age),
-                                                         sorted(never, key=lambda i: i["created_at"]))
+        if not decidable(i, s):
+            continue
+        if not s:
+            never.append(i)
+        elif s.get("repeat") and s.get("error") == i["updated_at"]:
+            retry.append(i)
+        elif s.get("c", 0) >= CONFIRMS and not s.get("b"):
+            confirmed.append(i)
+        else:
+            again.append(i)
+    now = sorted(confirmed, key=read_then_age)
+    now += in_turn(sorted(again, key=read_then_age), sorted(never, key=lambda i: i["created_at"]))
+    now += sorted(retry, key=read_then_age)
     first = {i["number"] for i in now}
     last_read = lambda i: (st(i) or {}).get("t", "")
     changed = sorted((i for i in todo if i["number"] not in first and (st(i) or {}).get("u") != i["updated_at"]),
@@ -732,8 +758,22 @@ def main():
     waiting = {}       # issue number -> its state entry, saved once its finding is on main
     first_wait = None  # when the oldest waiting finding was decided
 
+    # A speculative read may be discarded (e.g. unavailable proof authors). Do not lose a 429 with it.
+    throttled = threading.Event()
+
+    def read(num):
+        if throttled.is_set():
+            raise RuntimeError("HTTP 429 on an earlier comment read")
+        try:
+            return fetch_comments(num)
+        except RuntimeError as e:
+            if THROTTLED.search(str(e)):
+                throttled.set()
+            raise
+
+    # Likely decisions get one live read on their turn. Overlap the remaining backlog.
     global _ahead
-    _ahead = ReadAhead(fetch_comments, [i["number"] for i in found if i.get("comments") != 0], READ_AHEAD)
+    _ahead = ReadAhead(read, [i["number"] for i in found[n_now:] if i.get("comments") != 0], READ_AHEAD)
 
     def remember(it):
         # updated_at as listed: if this pass wrote the tally, the next pass reads the report once more and
@@ -742,16 +782,22 @@ def main():
                                     **it.get("_votes", {})}
 
     def failed(it):
-        # no "u" and no votes, so it is read again; "t" puts it behind the reports not tried since
+        # No "u": read again. Keep enough votes for priority, never for recording.
         key = str(it["number"])
         entry = {"t": pv.NOW.strftime("%Y-%m-%dT%H:%M:%SZ")}
-        votes = it.get("_votes") or state.get(key) or {}
+        prev = state.get(key, {})
+        votes = it.get("_votes") or prev
         if votes.get("c", 0) >= CONFIRMS:   # one blip must not send a decidable report behind the whole backlog
             entry.update({k: votes[k] for k in ("c", "b", "n", "p") if k in votes})
         if it.get("_no_authors"):
-            entry["f"] = (state.get(key) or {}).get("f", 0) + 1
+            entry["proof"] = it["_no_authors"]
+            entry["f"] = 1 + (prev.get("f", 0) if prev.get("proof") == entry["proof"] else 0)
             wait = min(2 ** min(entry["f"], 10), AUTHORS_BACKOFF_MAX_HOURS)
             entry["r"] = (pv.NOW + dt.timedelta(hours=wait)).strftime("%Y-%m-%dT%H:%M:%SZ")
+        else:
+            entry["error"] = it["updated_at"]
+            if prev.get("error") == entry["error"]:
+                entry["repeat"] = True
         state[key] = entry
 
     def commit_waiting():
@@ -770,6 +816,9 @@ def main():
 
     try:
         for k, it in enumerate(found):
+            if throttled.is_set():
+                print("GitHub throttled a comment read: the rest waits for the next pass")
+                break
             if PENDING and FLUSH_SECONDS and time.monotonic() - first_wait >= FLUSH_SECONDS:
                 commit_waiting()
             # stop in time to commit, tell and close what waits (about 4 s a finding, 60 s for the commit and its
@@ -787,8 +836,7 @@ def main():
                 if THROTTLED.search(str(e)):
                     print("GitHub is throttling this repository: the rest waits for the next pass")
                     break
-                failed(it)
-                continue
+                r = "retry"
             if r == "pending":
                 waiting[it["number"]] = it
                 first_wait = first_wait or time.monotonic()

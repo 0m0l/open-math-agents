@@ -18,6 +18,9 @@ class ReadAhead:
         self.futures, self.started = {}, 0
         self.pool = ThreadPoolExecutor(depth) if depth > 1 else None
 
+    def prefetched(self, key):
+        return key in self.futures
+
     def get(self, key):
         i = self.at.get(key)
         if self.pool is None or i is None:
