@@ -38,7 +38,7 @@ const STUBS = {
   "@/lib/db": `
     const step = (parent) => ({ id: parent + ".R1.H1", parent, reduction: parent + ".R1", k: 1, statement: "True", module: "", points: 5,
       created_at: "", solved: false, reduction_pr: "#1", reduction_by: "x" });
-    export const leaseInfo = async () => { if (globalThis.__deskStub.noInfo === "hangs") await new Promise(() => {}); if (globalThis.__deskStub.noInfo) throw new Error("down"); return { problem: "Fine.fine_1", handle: "alice", status: "" }; };
+    export const leaseInfo = async () => { globalThis.__deskStub.asked = true; return null; };
     export const reportElsewhere = async (...a) => { globalThis.__deskStub.sent.push(a); };
     export const addNote = async () => ({ ok: true, problem: "Fine.fine_1" }), touchProblem = async () => {}, getBioExisting = async () => new Set(),
       getBioPending = async () => new Map(), deskOnlineFor = () => true;
@@ -139,18 +139,15 @@ test("a cleared report keeps no problem off the desk; another link reported late
   }
 });
 
-test("a solved-elsewhere note is reported with the handle of its author, and without it when the desk cannot tell", async () => {
+test("a solved-elsewhere note is reported, with no question to the desk about its lease", async () => {
   const { POST } = await import("../app/api/desk/note/route.ts");
-  const send = () => POST(new Request("https://example.invalid/api/desk/note?lease=00000000-0000-0000-0000-000000000001",
-    { method: "POST", body: "SOLVED ELSEWHERE: https://example.org/2 (a published proof)" }));
   state.sent = [];
-  assert.equal((await send()).status, 200);
-  state.noInfo = true;
-  assert.equal((await send()).status, 200);
-  state.noInfo = "hangs";
-  assert.equal((await send()).status, 200);
-  assert.deepEqual(state.sent.map((a) => a[2]), ["alice", undefined, undefined]);
-  assert.deepEqual(state.sent[0].slice(0, 2), [OK, "https://example.org/2"]);
+  state.asked = false;
+  const r = await POST(new Request("https://example.invalid/api/desk/note?lease=00000000-0000-0000-0000-000000000001",
+    { method: "POST", body: "SOLVED ELSEWHERE: https://example.org/2 (a published proof)" }));
+  assert.equal(r.status, 200);
+  assert.deepEqual(state.sent, [[OK, "https://example.org/2"]]);
+  assert.equal(state.asked, false, "lease_info does not exist on the mathematics desk's database");
 });
 
 test("without a fresh list of open pull requests the desk hands out nothing (503, try again later)", async () => {

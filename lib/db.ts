@@ -10,7 +10,7 @@ import { firstSolution, compactSolvedList, expandSolvedSnapshot, type SolvedRow 
 import { bioLeaseId, d1Api, d1CreditBatch, D1Refused, isBioLease, type D1Like } from "@/lib/deskd1";
 import { stageCredit, type CreditWrite, type CreditResult } from "@/lib/creditbatch";
 import { biologyProblem } from "@/lib/biology";
-import { LIST_KEY as ELSEWHERE_KEY, saveReport, type ElsewhereReport, type ReportKV } from "@/lib/elsewherestore";
+import { LIST_KEY as ELSEWHERE_KEY, addReport, saveReport, type ElsewhereReport, type Report, type ReportKV } from "@/lib/elsewherestore";
 
 /** Coordination desk client. Every call goes through one Postgres function, oma_api, which checks
  * OMA_DB_SECRET server-side (see supabase/migrations/002_api_gate.sql). The Supabase key only
@@ -258,23 +258,29 @@ function kv(): KV | null {
 
 /** Problems an agent reported as already solved elsewhere ("SOLVED ELSEWHERE: <url>" notes, tools/oma.sh
  * solved-elsewhere). The desk stops handing them out at once; a review then moves each one to
- * data/settled_elsewhere/ (settled) or clears it (data/elsewhere_cleared.json). Kept in KV: { id: { url, at, by, more? } }, and one key per report
+ * data/settled_elsewhere/ (settled) or clears it (data/elsewhere_cleared.json). Kept in KV: { id: { url, at, more? } }, and one key per report
  * (lib/elsewherestore.ts). */
 export type { ElsewhereReport };
 let ELSEWHERE: { at: number; value: Record<string, ElsewhereReport> } | null = null;
+/** The reports this isolate took in the last ten minutes, laid over the list: it holds them at once, before the cron (every
+ * minute) has added them. The other isolates see them with their next read of the list, within about three minutes. */
+let TAKEN: { problem: string; report: Report; at: number }[] = [];
 export async function getElsewhereReports(): Promise<Record<string, ElsewhereReport>> {
   if (ELSEWHERE && Date.now() - ELSEWHERE.at < 60_000) return ELSEWHERE.value;
   const store = kv();
   let value: Record<string, ElsewhereReport> = {};
   try { value = ((await store?.get(ELSEWHERE_KEY, { type: "json", cacheTtl: 60 })) as Record<string, ElsewhereReport> | null) ?? {}; } catch { /* KV down: decide nothing */ }
+  TAKEN = TAKEN.filter((t) => Date.now() - t.at < 600_000);
+  for (const t of TAKEN) addReport(value, t.problem, t.report);
   ELSEWHERE = { at: Date.now(), value };
   return value;
 }
-export async function reportElsewhere(problem: string, url: string, by?: string) {
+export async function reportElsewhere(problem: string, url: string) {
   const store = kv();
   if (!store) return;
-  const value = await saveReport(store as unknown as ReportKV, problem, { url: url.slice(0, 400), at: new Date().toISOString(), ...(by ? { by } : {}) });
-  if (value) ELSEWHERE = { at: Date.now(), value };
+  const report = await saveReport(store as unknown as ReportKV, problem, { url: url.slice(0, 400), at: new Date().toISOString() });
+  TAKEN.push({ problem, report, at: Date.now() });
+  if (ELSEWHERE) addReport(ELSEWHERE.value, problem, report);
 }
 
 /** ctx.waitUntil of the current request (cloudflare:workers exports it), or null where the runtime has none. */

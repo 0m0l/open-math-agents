@@ -83,11 +83,7 @@ async function post(req: Request) {
   // "SOLVED ELSEWHERE: <url>" (tools/oma.sh solved-elsewhere): off the mathematics desk at once, pending a review. Never
   // for a biology problem or lease: that store is the mathematics lane's (lib/deskelsewhere.ts).
   const elsewhere = elsewhereReportUrl(note, !!bp || isBioLease(lease) || (!!r.problem && !!biologyProblem(r.problem)));
-  if (elsewhere && r.problem) {
-    // who reported it; stored without when the desk does not say within 1.5 s
-    const by = await Promise.race([leaseInfo(lease).then((i) => i?.handle, () => undefined), new Promise<undefined>((ok) => setTimeout(ok, 1500))]);
-    await reportElsewhere(r.problem, elsewhere, by).catch((e) => console.error("elsewhere", e));
-  }
+  if (elsewhere && r.problem) await reportElsewhere(r.problem, elsewhere).catch((e) => console.error("elsewhere", e));
   const text = !!bp && bp.verify !== "lean";
   const items = text ? (/^\s*PLAN\s*:/i.test(note) ? textItems(note, "plan") : []) : planItems(note);
   if (items.length) {
