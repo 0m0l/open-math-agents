@@ -78,19 +78,22 @@ stage_lint_inputs() {
 
 # stage_lint_base <work dir> <file>: which of the paths tools/lint.py's already-proved rules ask about (lint.py
 # --base-paths: the file itself, the proofs of its twin, target and ancestors) the main this check is prepared against
-# has, into $W/lint-base for OMA_LINT_BASE_FILES (git cannot run in the sandbox). Unreadable, or a main whose lint
-# predates them: no file, and lint skips those rules (as before).
+# has, into $W/lint-base for OMA_LINT_BASE_FILES (git cannot run in the sandbox). A main whose lint predates them, or a
+# file they ask nothing about (a statement): no file, and lint skips those rules (as before). 1: they apply and what
+# main has could not be read: the file goes back uncounted (prepare: defer), never a check without them.
 stage_lint_base() {
   local W="$1" F="$2" asked; local -a want=()
   rm -f -- "$W/lint-base" "$W/lint-base.tmp"
-  asked=$(python3 -I "$W/root/tools/lint.py" --base-paths "$F" 2>/dev/null) && [[ -n $asked ]] || return 0
+  [[ -e $W/root/tools/lint.py ]] || return 0   # (nothing passes tools/check.sh without it)
+  grep -qF -- '"--base-paths"' "$W/root/tools/lint.py" 2>/dev/null; case $? in 0) ;; 1) return 0 ;; *) return 1 ;; esac
+  asked=$(python3 -I "$W/root/tools/lint.py" --base-paths "$F" 2>/dev/null) || return 1
+  [[ -n $asked ]] || return 0
   mapfile -t want <<< "$asked"
   if git -C "$WS" --literal-pathspecs ls-tree -z --name-only HEAD -- "${want[@]}" > "$W/lint-base.tmp" 2>/dev/null; then
     mv -f -- "$W/lint-base.tmp" "$W/lint-base"
   else
-    rm -f -- "$W/lint-base.tmp"
+    rm -f -- "$W/lint-base.tmp"; return 1
   fi
-  return 0
 }
 # lint_base_args <work dir>: the sandbox arguments that give lint $W/lint-base (none without it).
 lint_base_args() {
@@ -167,7 +170,8 @@ prepare() {  # $1 work dir, $2 PR, $3 merge commit
     { echo '{"verdict":"defer","reason":"could not read the proposal on main: tried again"}' > "$W/verdict.json"; return 0; }
   printf '%s' "$F" > "$W/file"
   if cp -al "$WS/tools" "$WS/data" "$W/root/"; then
-    stage_lint_base "$W" "$F"
+    stage_lint_base "$W" "$F" || { rm -f "$W/file"
+      echo '{"verdict":"defer","reason":"could not read what main has for the already-proved rules: tried again"}' > "$W/verdict.json"; return 0; }
     # prepare runs synchronously. Main cannot refresh between the minimal lint
     # view and an expansion. The sandbox sees only private hard-linked paths.
     if [[ -n ${OMA_FC:-} ]] && grep -Fq -- --batch-lint-only "$W/root/tools/check.sh" 2>/dev/null &&

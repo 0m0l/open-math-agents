@@ -68,6 +68,12 @@ jobs:
     # the site lane split never takes such a run, so it is refused there too, never skipped without a word)
     if: ${{ (inputs.lane != 'gate' || inputs.pr || inputs.dry_run || inputs.credit_only || inputs.site_release) && !(inputs.lane && inputs.lane != 'gate' && vars.SITE_LANE_SPLIT == '1' && vars.RENTED_RUNNER_LABEL) }}
     runs-on: ubuntu-latest
+    # The lane on a new checking server (SITE_AX_LANE, docs/checking-boxes.md): one job at a time, whatever the variable
+    # becomes meanwhile (a second lane named waits for the first one's run to end). Any other job: a group of its own,
+    # which holds nothing back
+    concurrency:
+      group: ${{ inputs.lane && inputs.lane == vars.SITE_AX_LANE && 'site-ax' || format('batch-pr-job-{0}-{1}-{2}', github.run_id, github.run_attempt, matrix.shard) }}
+      cancel-in-progress: false
     strategy:
       fail-fast: false
       matrix:   # the loop: 6 jobs, each its share of the open batches; a site lane's run: that lane ("site-<n>": claims
@@ -195,6 +201,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GATE_WORKERS: ${{ vars.SITE_GATE_WORKERS || '0' }}
           LANE_COUNT: ${{ vars.SITE_LANE_COUNT || '2' }}
+          AX_LANE: ${{ vars.SITE_AX_LANE || '' }}
         run: |
           if ! runs=$(timeout 30 gh run list -R "${{ github.repository }}" -w batch-pr.yml -L 50 --json displayTitle,status --jq \
             '.[] | select(.status != "completed") | .displayTitle'); then
@@ -214,6 +221,10 @@ jobs:
               echo "$lane: could not start it (try $t)" >&2; (( t == 2 )) || sleep 5
             done
           done
+          # (the lane on a new checking server must be one of these: another name would leave that server unused without a word)
+          if [[ -n $AX_LANE && " $lanes " != *" $AX_LANE "* ]]; then
+            echo "::error title=SITE_AX_LANE::no site lane '${AX_LANE//[^A-Za-z0-9_-]/?}' runs (the lanes now:$lanes; SITE_LANE_COUNT): no lane uses the new checking server"; exit 1
+          fi
       - name: Stagger the checkout
         # (21-22 Dec: GitHub's HTTP 429s killed every shard before work; Stagger the loop's start was AFTER checkout.
         # The six loop shards now read main 25 s apart; the lanes dispatched just above take the following six slots,
@@ -612,10 +623,10 @@ jobs:
           SITE_REMOTE_FAULT: ${{ vars.SITE_REMOTE_FAULT || 'defer' }}
           # one site lane on a new checking server, every verdict of it checked on this runner too (tools/site_lane.sh
           # ax_lane; docs/checking-boxes.md): the repository variable SITE_AX_LANE names the lane ("site-5"; empty, the
-          # default: none). Only that lane's run is given the server's address and key. The address is a secret or a
-          # variable: a variable's value is printed in this public run's log, a secret's is not
+          # default: none). Only that lane's run is given the server's address and key, all three secrets: a variable's value
+          # is printed in this public run's log
           SITE_AX_LANE: ${{ vars.SITE_AX_LANE || '' }}
-          LEANFAST_AX_URL: ${{ inputs.lane && inputs.lane == vars.SITE_AX_LANE && (secrets.LEANFAST_AX_URL || vars.LEANFAST_AX_URL) || '' }}
+          LEANFAST_AX_URL: ${{ inputs.lane && inputs.lane == vars.SITE_AX_LANE && secrets.LEANFAST_AX_URL || '' }}
           LEANFAST_AX_KEY_ID: ${{ inputs.lane && inputs.lane == vars.SITE_AX_LANE && secrets.LEANFAST_AX_KEY_ID || '' }}
           LEANFAST_AX_SECRET: ${{ inputs.lane && inputs.lane == vars.SITE_AX_LANE && secrets.LEANFAST_AX_SECRET || '' }}
           SITE_AX_BATCH_MAX: ${{ vars.SITE_AX_BATCH_MAX || '' }}   # (that lane's files a claim: empty, 60)
@@ -726,6 +737,16 @@ jobs:
             BATCH_LOOP_MINUTES=$(( 200 - (${LOOP_START_DELAY:-0} + 59) / 60 )) BATCH_SHARDS=6 BATCH_SHARD=${{ matrix.shard }} SITE_CLAIMS_PER_PASS="$SHARD_SITE_CLAIMS" SITE_BATCH_MAX="$SHARD_SITE_MAX" SITE_DEADLINE_AFTER_LOOP="${SHARD_SITE_AFTER:-4200}" \
               bash tools/batch_pr.sh --loop 2>&1 | tee batch-report.txt   # shard 0 also sweeps
           fi
+      - name: Free the new checking server
+        # (SITE_AX_LANE: a run that was cancelled or killed: its stop, if it met one, goes to main, then its hold is taken
+        # away. Nothing to do after a lane that ended by itself)
+        if: ${{ always() && steps.work.outcome != 'skipped' && inputs.lane && inputs.lane == vars.SITE_AX_LANE }}
+        continue-on-error: true
+        timeout-minutes: 4
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: bash .github/site-ax-stop.sh free "$BC.ax-hold" "$BC.ax-stop"
       # the re-check mismatches this job could not get to the site (tools/site_batch.sh recheck_outbox_send removes the
       # file once the site took them all: then nothing is uploaded); deleted by the run that sends them (r3 review P1-d).
       # Julian 19 Dec P1: no longer best-effort. Up to 3 tries (30 s, then 90 s apart; overwrite: a try that failed half

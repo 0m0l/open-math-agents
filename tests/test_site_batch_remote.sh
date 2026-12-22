@@ -168,7 +168,7 @@ cat > "$fx/bin/gh" <<EOF
 # (99: GitHub's compare of two commits, its status as --jq .status prints it, from \$fx/ghcompare; every call logged)
 if [[ " \$* " == *"/compare/"* ]]; then echo "\$*" >> "$fx/ghcalls"; [[ -s "$fx/ghcompare" ]] && { cat "$fx/ghcompare"; exit 0; }; exit 1; fi
 if [[ " \$* " == *" search/issues "* ]]; then jq -r "\${!#}" <<< '{"total_count": 0, "incomplete_results": false, "items": []}'; exit \$?; fi
-# (107: the new checking server's stop, tools/ax_stop.sh)
+# (107: the new checking server's stop, .github/site-ax-stop.sh)
 if [[ " \$* " == *" -X PUT repos/o/r/contents/.github/site-ax-lane-stop -f branch=main "* ]]; then for a in "\$@"; do [[ \$a != content=* ]] || base64 -d <<< "\${a#content=}" >> "$fx/axstop"; done; exit 0; fi
 echo "unexpected gh \$*" >&2; exit 1
 EOF
@@ -179,6 +179,11 @@ cat > "$fx/check.sh" <<EOF
 c=\$4; f=\$(git -C "\$WS" diff --name-only "\$c^" "\$c"); echo "\$f" >> "$fx/calls"
 if git -C "\$WS" show "\$c:\$f" | grep -q clearflags; then rm -f "$fx/slowflags"; fi   # (85: the slow review read ends)
 if git -C "\$WS" show "\$c:\$f" | grep -q slowlocal; then sleep 80; fi   # (86: a long check here)
+if git -C "\$WS" show "\$c:\$f" | grep -q localkill; then   # (107: the shell that runs this check killed before it writes a verdict)
+  kill -KILL "\$(ps -o ppid= -p "\$PPID" | tr -d ' ')"; exit 0; fi
+if git -C "\$WS" show "\$c:\$f" | grep -q locallate; then while (( \$(date +%s) < \$(cat "$fx/lateat") )); do sleep 1; done; fi   # (107)
+if git -C "\$WS" show "\$c:\$f" | grep -q localrule; then   # (107: a rejection in the words of \$fx/rule)
+  jq -nc --rawfile r "$fx/rule" '{verdict: "rejected", reason: (\$r | rtrimstr("\n"))}'; exit 0; fi
 if git -C "\$WS" show "\$c:\$f" | grep -q localnov; then exit 0; fi   # (no verdict at all: a runner failure here)
 if git -C "\$WS" show "\$c:\$f" | grep -q localtimeout; then echo '{"verdict":"rejected","reason":"timeout: over its time limit here"}'; exit 0; fi   # (99c)
 if git -C "\$WS" show "\$c:\$f" | grep -q sorry; then echo '{"verdict":"rejected","reason":"uses sorry"}'; exit 0; fi
@@ -2910,7 +2915,7 @@ stopped() { local n=0; for _ in $(seq 1 50); do [[ -s $fx/axstop ]] && break; [[
   [[ ! -s $fx/axstop ]] || n=$(grep -c "that is the verdict that counts" "$fx/axstop")
   [[ $n == "$1" && $(grep -c '^::warning title=New checking server stopped::' "$fx/out") == "$1" && $(grep -c "new checking server: STOPPED at its first wrong verdict" "$fx/err") == "$1" ]]; }
 if want 107; then
-setup; cp "$here/tools/ax_stop.sh" "$fx/repo/tools/"; rm -f "$fx/axstop"
+setup; mkdir -p "$fx/repo/.github"; cp "$here/.github/site-ax-stop.sh" "$fx/repo/.github/"; rm -f "$fx/axstop"
 printf '%s\n' "1071 proofs/s2.lean alice p-s2" "1072 proofs/s3.lean bob rejectme" "1073 proofs/s4.lean carol slowpoke" \
   "1074 statements/n1.lean dave sorry" "1075 statements/n2.lean erin rejectme sorry" | claim
 SITE_REMOTE_CHECK_ONLY=1 SITE_REMOTE_ACCEPT=land SITE_REMOTE_FAULT=defer SITE_ACCEPT_SHADOW=1 RECHECK_ONE_IN=1 run || fail "107: exit $RC: $(tail -5 "$fx/err")"
@@ -2927,16 +2932,80 @@ stopped 1 || fail "107: not stopped once: $(cat "$fx/axstop" 2>/dev/null) $(grep
 ! grep -qE "$LEANFAST_SECRET|$LEANFAST_KEY_ID|127\.0\.0\.1" "$fx/axstop" "$fx/out" || fail "107: an address or a key in the stop"
 # (each direction alone; then what is no wrong verdict: both reject for reasons of their own, a timeout there, no verdict here, a timeout here)
 for v in "rejectme|rejected|accepted" "sorry|accepted|rejected"; do
-  setup; cp "$here/tools/ax_stop.sh" "$fx/repo/tools/"; rm -f "$fx/axstop"
+  setup; mkdir -p "$fx/repo/.github"; cp "$here/.github/site-ax-stop.sh" "$fx/repo/.github/"; rm -f "$fx/axstop"
   echo "1081 proofs/s2.lean alice ${v%%|*}" | claim
   SITE_REMOTE_CHECK_ONLY=1 run || fail "107 $v: exit $RC"
   stopped 1 && grep -q "proofs/s2.lean (receipt 1081): the new checking server said $(cut -d'|' -f2 <<< "$v"), Lean on the runner says ${v##*|}" "$fx/axstop" &&
     grep "^::warning" "$fx/out" | grep -q "proofs/s2.lean (receipt 1081).*delete .github/site-ax-lane-stop from main" || fail "107 $v: $(cat "$fx/axstop" 2>/dev/null) $(grep :: "$fx/out")"
 done
-setup; cp "$here/tools/ax_stop.sh" "$fx/repo/tools/"; rm -f "$fx/axstop"
+setup; mkdir -p "$fx/repo/.github"; cp "$here/.github/site-ax-stop.sh" "$fx/repo/.github/"; rm -f "$fx/axstop"
 printf '%s\n' "1082 proofs/s2.lean alice p-s2" "1083 statements/n1.lean bob rejectme sorry" "1084 proofs/s3.lean carol slowpoke" "1085 proofs/s4.lean dave localnov" "1086 proofs/s5.lean erin localtimeout" | claim
 SITE_REMOTE_CHECK_ONLY=1 run || fail "107, no stop: exit $RC"
+(( $(grep -c '^::warning title=New checking server, not confirmed::' "$fx/out") == 2 )) || fail "107: strikes: $(grep '^::' "$fx/out")"
 grep -q "this claim: 2 the same, 0 different, 3 not compared" "$fx/err" && stopped 0 || fail "107, no stop: $(cat "$fx/axstop" 2>/dev/null) $(grep "new checking server" "$fx/err")"
+# (its verdicts that the check here could not judge, a fault or a time limit: the third in one run of the lane is a stop,
+# over its claims, SITE_AX_STOP_FILE; the file of each goes back or is refused as ever, none lands)
+setup; mkdir -p "$fx/repo/.github"; cp "$here/.github/site-ax-stop.sh" "$fx/repo/.github/"; rm -f "$fx/axstop" "$fx"/ax-stop*
+printf '%s\n' "1087 proofs/s4.lean dave localnov" "1088 proofs/s5.lean erin localtimeout" | claim
+SITE_AX_STOP_FILE="$fx/ax-stop" SITE_REMOTE_CHECK_ONLY=1 run || fail "107, strikes: exit $RC"
+stopped 0 && [[ ! -e $fx/ax-stop ]] || fail "107: stopped at two strikes: $(cat "$fx/axstop" 2>/dev/null)"
+setup; mkdir -p "$fx/repo/.github"; cp "$here/.github/site-ax-stop.sh" "$fx/repo/.github/"
+echo "1088 proofs/s5.lean erin localtimeout" | claim   # (the slow one again, at a later claim: still two files)
+SITE_AX_STOP_FILE="$fx/ax-stop" SITE_REMOTE_CHECK_ONLY=1 run || fail "107, one file twice: exit $RC"
+stopped 0 && [[ ! -e $fx/ax-stop ]] || fail "107: one file counted twice: $(cat "$fx/ax-stop" 2>/dev/null)"
+setup; mkdir -p "$fx/repo/.github"; cp "$here/.github/site-ax-stop.sh" "$fx/repo/.github/"
+printf '%s\n' "1089 proofs/s2.lean alice p-s2" "1090 proofs/s4.lean dave rejectme localnov" | claim
+SITE_AX_STOP_FILE="$fx/ax-stop" SITE_REMOTE_CHECK_ONLY=1 run || fail "107, third strike: exit $RC"
+for _ in $(seq 1 50); do [[ -s $fx/axstop ]] && break; sleep 0.1; done
+[[ -s $fx/ax-stop ]] && grep -q "proofs/s4.lean (receipt 1090): the new checking server said rejected, and the check here gave no verdict, for 3 files in this run (receipts 1087 1088 1090" "$fx/axstop" &&
+  (( $(grep -c '^::warning title=New checking server stopped::' "$fx/out") == 1 )) || fail "107: no stop at the third strike: $(cat "$fx/axstop" 2>/dev/null) $(grep '^::' "$fx/out")"
+[[ $(reported 1089) == landed* && $(reported 1090) == defer* ]] || fail "107, third strike: $(reported 1089), $(reported 1090)"
+fi
+# 107d. The verdict that counts is the runner's own. The shell of a check killed before it wrote a verdict, on a file the
+# server accepted: a runner failure and a strike, never the server's result read as the runner's; the file goes back.
+# Alike for the usual server in check mode, and in a sampled re-check in land mode (no match is counted)
+if want 107d; then
+for v in "SITE_REMOTE_CHECK_ONLY=1" "SITE_REMOTE_ACCEPT=check"; do
+  setup; mkdir -p "$fx/repo/.github"; cp "$here/.github/site-ax-stop.sh" "$fx/repo/.github/"; rm -f "$fx/axstop"
+  printf '%s\n' "1101 statements/n1.lean dave sorry localkill" "1102 proofs/s2.lean alice p-s2" | claim
+  env_v=($v); (export "${env_v[@]}"; run; exit $RC); rc=$?
+  [[ $(reported 1101) != landed* && $(reported 1101) != rejected* && $(reported 1102) == landed* ]] || fail "107d $v (exit $rc): $(reported 1101) / $(reported 1102)"
+  ! git -C "$fx/origin.git" cat-file -e main:statements/n1.lean 2> /dev/null || fail "107d $v: a statement with sorry landed"
+  [[ $v != *CHECK_ONLY* ]] || { grep -q "statements/n1.lean (receipt 1101): there accepted, here fault: no verdict here" "$fx/err" &&
+    grep -q "this claim: 1 the same, 0 different, 1 not compared, 0 not checked here" "$fx/err" &&
+    (( $(grep -c '^::warning title=New checking server, not confirmed::' "$fx/out") == 1 )); } || fail "107d: $(grep "new checking server" "$fx/err")"
+done
+setup
+echo "1103 statements/n1.lean dave fine localkill" | claim
+RECHECK_ONE_IN=1 SITE_REMOTE_ACCEPT=land run || fail "107d, sampled: exit $RC"
+grep -q "statements/n1.lean (receipt 1103): the sampled re-check here did not decide (fault " "$fx/err" || fail "107d: a sampled re-check that died counted as a match: $(tail -5 "$fx/err")"
+fi
+# 107e. A rejection here by a rule of the landing (main has it already, since the server's check or not) is no verdict on
+# the server: not compared, no strike, no stop. With an error of another kind beside it, it is compared
+if want 107e; then
+no=0
+for v in "0|already on main: statements/n1.lean (someone else's was merged first); take another problem" \
+  "0|already proved: proofs/s2.lean is on main. A new proof replaces it only if it is at least 5% shorter" \
+  "0|replacement proof for proofs/s2.lean must preserve existing -- Credit: and -- Source: header lines" \
+  "0|lint: already proved: twin a of b is on main (proofs/a.lean: the same problem, listed twice, data/twins.json); take another problem" \
+  "1|lint: no sorry allowed; already proved: twin a of b is on main (proofs/a.lean); take another problem" \
+  "1|lint: already proved: twin a of b is on main (proofs/a.lean); take another problem; no sorry allowed"; do
+  setup; mkdir -p "$fx/repo/.github"; cp "$here/.github/site-ax-stop.sh" "$fx/repo/.github/"; rm -f "$fx/axstop"; no=$(( no + 1 ))
+  echo "${v#*|}" > "$fx/rule"; echo "$(( 1110 + no )) statements/n1.lean dave localrule" | claim
+  SITE_REMOTE_CHECK_ONLY=1 run || fail "107e $v: exit $RC"
+  want="0 the same, ${v%%|*} different, $(( 1 - ${v%%|*} )) not compared, 0 not checked here"
+  grep -q "this claim: $want" "$fx/err" && stopped "${v%%|*}" && ! grep -q "not confirmed" "$fx/out" && [[ $(reported $(( 1110 + no ))) == rejected* ]] ||
+    fail "107e $v: $(reported $(( 1110 + no ))) $(grep "new checking server" "$fx/err")"
+done
+fi
+# 107f. A file the server accepted and the runner had no time left to check: it goes back, never lands, and the log says so
+if want 107f; then
+setup; mkdir -p "$fx/repo/.github"; cp "$here/.github/site-ax-stop.sh" "$fx/repo/.github/"; rm -f "$fx/axstop"; t0=$(date +%s); echo $(( t0 + 92 )) > "$fx/lateat"
+printf '%s\n' "1121 statements/n1.lean dave locallate" "1122 proofs/s2.lean alice p-s2" | claim
+SITE_DEADLINE=$(( t0 + 200 )) SITE_CHECK_MAX=110 SITE_CLAIM_REMOTE_MIN=0 SITE_REMOTE_TRY_TIMEOUT=60 SITE_REMOTE_TAIL=5 SITE_REMOTE_MIN_PART=1 SITE_REMOTE_CHECK_ONLY=1 run || [[ $RC == 7 ]] || fail "107f: exit $RC"
+[[ $(reported 1122) == defer* ]] && ! git -C "$fx/origin.git" cat-file -e main:proofs/s2.lean 2> /dev/null || fail "107f: $(reported 1121) / $(reported 1122)"
+grep -q "proofs/s2.lean (receipt 1122): there accepted, not checked here: defer" "$fx/err" &&
+  grep -q "this claim: 1 the same, 0 different, 0 not compared, 1 not checked here" "$fx/err" && stopped 0 || fail "107f: $(grep "new checking server" "$fx/err")"
 fi
 # 107b. No Lean here (SITE_NO_LOCAL_LEAN=1, or OMA_NO_LOCAL_CHECKS=1, both land mode only): exit 9, nothing claimed or sent
 if want 107b; then
@@ -2953,11 +3022,19 @@ if want 107c; then
 setup
 echo "1077 proofs/s2.lean alice p-s2" | claim
 LEANFAST_URL=http://127.0.0.1:9 SITE_REMOTE_CHECK_ONLY=1 SITE_REMOTE_FAULT=defer run || fail "107c: exit $RC: $(tail -5 "$fx/err")"
+(( $(grep -c "NEW CHECKING SERVER DOWN: it did not answer.*empty the repository variable SITE_AX_LANE" "$fx/err") == 1 )) || fail "107c: not said once: $(grep -i "checking server" "$fx/err")"
 [[ $(reported 1077) == landed* ]] && (( $(local_checks) == 1 )) || fail "107c: $(reported 1077), checked here $(local_checks)"
 setup; echo 0 > "$MOCK_LF/room"
 echo "1078 proofs/s2.lean alice p-s2" | claim
 SITE_REMOTE_CHECK_ONLY=1 run || fail "107c, full: exit $RC: $(tail -5 "$fx/err")"
+! grep -q "SERVER DOWN" "$fx/err" || fail "107c, full: said to be down"
 [[ $(reported 1078) == landed* ]] && (( $(local_checks) == 1 && $(posts) == 0 )) || fail "107c, full: $(reported 1078), checked here $(local_checks), posts $(posts)"
+# (it answers, then refuses every file sent: checked here, and said once too)
+setup; : > "$MOCK_LF/down"
+printf '%s\n' "1079 proofs/s2.lean alice p-s2" "1080 statements/n1.lean dave sorry" | claim
+SITE_REMOTE_CHECK_ONLY=1 run || fail "107c, dead: exit $RC: $(tail -5 "$fx/err")"
+[[ $(reported 1079) == landed* && $(reported 1080) == rejected* ]] && (( $(local_checks) == 2 )) || fail "107c, dead: $(reported 1079) / $(reported 1080), checked here $(local_checks)"
+(( $(grep -c "NEW CHECKING SERVER DOWN: it gave no verdict on any file of this claim" "$fx/err") == 1 )) || fail "107c, dead: not said once: $(grep -i "checking server" "$fx/err")"
 fi
 case_done
 [[ -z $MINE ]] || (( ${CASES_RUN:-0} == $(wc -w <<< "$MINE") )) || fail "ran ${CASES_RUN:-0} cases of the $(( $(wc -w <<< "$MINE") )) selected"
