@@ -1415,6 +1415,17 @@ land_yield_capped() {  # 0 while this landing may still wait
   (( 10#$y > 0 && ${land_yield_t0:-0} > 0 )) || return 0
   (( $(date +%s) - land_yield_t0 < 10#$y ))
 }
+# main_tips: MAIN_TIPS, the --negotiation-tip options of a landing's fetch of main: this clone's main (refs/batch/main) and
+# HEAD, those it has. Without them git offers every ref here as a "have", one per open batch (refs/batch/open/<n>,
+# ~14,000), in several requests to GitHub for each fetch, while GitHub limits our requests (22 Dec, run 50950629003:
+# 19 accepted files took 52 min to land). Neither ref here: no option, as before.
+main_tips() {
+  local t; MAIN_TIPS=()
+  for t in "${BATCH_MAIN_REF:-refs/batch/main}" HEAD; do
+    GIT_NO_LAZY_FETCH=1 git -C "$WS" rev-parse -q --verify "$t^{commit}" > /dev/null 2>&1 && MAIN_TIPS+=("--negotiation-tip=$t")
+  done
+  return 0
+}
 land_yield_stamp() { (( ${land_yield_t0:-0} > 0 )) || land_yield_t0=$(date +%s); }
 
 # The ids flagged in the review files the merger reads (tools/flagged_hold.sh) at commit $1, one per line, in a file

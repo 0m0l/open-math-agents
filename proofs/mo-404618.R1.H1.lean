@@ -1,123 +1,80 @@
 import OMAReductions.R_mo_404618_R1
-import Mathlib
 
-/-!
-The dynamics commute with translating the board and both ants, so `Returns p q t` is equivalent
-to `Returns 0 (q - p) t`. For horizontally adjacent ants `q - p` is `(1, 0)` or `(-1, 0)`, and in
-both cases a kernel evaluation of the first 28 steps shows the first return happens at `t = 28`.
--/
+-- Credit: @mjkang-estrella
 
-open Function OMA.S_mo_404618
+open OMA.S_mo_404618
 
-namespace OMA.P_mo_404618_R1_H1
+namespace AdjacentAnts
 
-/-! Translation invariance. -/
+private def tr (v : Cell) : Cell ↪ Cell :=
+  ⟨(v + ·), fun _ _ h => add_left_cancel h⟩
 
-def shiftB (c : Cell) (b : Finset Cell) : Finset Cell := b.map (Equiv.addRight c).toEmbedding
+private def move (v : Cell) (a : Ant) : Ant :=
+  ⟨tr v a.position, a.direction⟩
 
-def shiftA (c : Cell) (a : Ant) : Ant := ⟨a.position + c, a.direction⟩
+private def shift (v : Cell) (s : Configuration) : Configuration :=
+  ⟨s.black.map (tr v), move v s.first, move v s.second⟩
 
-def shiftC (c : Cell) (s : Configuration) : Configuration :=
-  ⟨shiftB c s.black, shiftA c s.first, shiftA c s.second⟩
+private theorem toggle_tr (v : Cell) (b : Finset Cell) (p : Cell) :
+    (toggle b p).map (tr v) = toggle (b.map (tr v)) (tr v p) := by
+  simp only [toggle, Finset.mem_map']
+  split <;> simp [Finset.map_erase]
 
-theorem ant_mem_shiftB (c p : Cell) (b : Finset Cell) : p + c ∈ shiftB c b ↔ p ∈ b := by
-  simp [shiftB]
+private theorem move_tr (v : Cell) (b : Finset Cell) (a : Ant) :
+    move v (moveAnt b a) = moveAnt (b.map (tr v)) (move v a) := by
+  simp only [move, moveAnt, Finset.mem_map']
+  have ht : ∀ p, tr v p = (v.1 + p.1, v.2 + p.2) := fun p => rfl
+  simp only [ht, add_assoc]
 
-theorem ant_toggle_shift (c p : Cell) (b : Finset Cell) :
-    toggle (shiftB c b) (p + c) = shiftB c (toggle b p) := by
-  unfold toggle
-  by_cases h : p ∈ b
-  · rw [if_pos ((ant_mem_shiftB c p b).mpr h), if_pos h]
-    simp [shiftB, Finset.map_erase]
-  · rw [if_neg (fun h' => h ((ant_mem_shiftB c p b).mp h')), if_neg h]
-    simp [shiftB, Finset.map_insert]
+private theorem commute (v : Cell) : Function.Semiconj (shift v) step step := by
+  intro s
+  simp only [step, shift, toggle_tr, move_tr]
+  <;> rfl
 
-theorem ant_move_shift (c : Cell) (b : Finset Cell) (a : Ant) :
-    moveAnt (shiftB c b) (shiftA c a) = shiftA c (moveAnt b a) := by
-  obtain ⟨⟨x, y⟩, ⟨dx, dy⟩⟩ := a
-  obtain ⟨c1, c2⟩ := c
-  have hm : ((x, y) + (c1, c2) ∈ shiftB (c1, c2) b) ↔ (x, y) ∈ b := ant_mem_shiftB _ _ _
-  simp only [Prod.mk_add_mk] at hm
-  by_cases h : (x, y) ∈ b
-  · have h' := hm.mpr h
-    simp only [moveAnt, shiftA, Prod.mk_add_mk, h, h', if_true, Ant.mk.injEq, Prod.mk.injEq]
-    exact ⟨⟨by ring, by ring⟩, trivial⟩
-  · have h' : (x + c1, y + c2) ∉ shiftB (c1, c2) b := fun h'' => h (hm.mp h'')
-    simp only [moveAnt, shiftA, Prod.mk_add_mk, h, h', if_false, Ant.mk.injEq, Prod.mk.injEq]
-    exact ⟨⟨by ring, by ring⟩, trivial⟩
+private theorem move_eq (v : Cell) (a b : Ant) : move v a = move v b ↔ a = b := by
+  cases a; cases b
+  simp only [move, Ant.mk.injEq, Function.Embedding.apply_eq_iff_eq]
 
-theorem ant_step_shift (c : Cell) (s : Configuration) : step (shiftC c s) = shiftC c (step s) := by
-  obtain ⟨b, a1, a2⟩ := s
-  show (⟨toggle (toggle (shiftB c b) (shiftA c a1).position) (shiftA c a2).position,
-      moveAnt (shiftB c b) (shiftA c a1), moveAnt (shiftB c b) (shiftA c a2)⟩ : Configuration) =
-    ⟨shiftB c (toggle (toggle b a1.position) a2.position), shiftA c (moveAnt b a1),
-      shiftA c (moveAnt b a2)⟩
-  rw [ant_move_shift, ant_move_shift]
-  simp only [shiftA]
-  rw [ant_toggle_shift, ant_toggle_shift]
-
-theorem ant_iter_shift (c : Cell) (t : ℕ) (s : Configuration) :
-    step^[t] (shiftC c s) = shiftC c (step^[t] s) :=
-  Function.Commute.iterate_left (f := step) (g := shiftC c) (fun s => ant_step_shift c s) t s
-
-theorem ant_initial_shift (p q : Cell) : initial p q = shiftC p (initial 0 (q - p)) := by
-  simp [initial, shiftC, shiftB, shiftA]
-
-theorem ant_shiftA_inj (c : Cell) (a a' : Ant) : shiftA c a = shiftA c a' ↔ a = a' := by
-  constructor
-  · intro h
-    obtain ⟨p, d⟩ := a
-    obtain ⟨p', d'⟩ := a'
-    simp only [shiftA, Ant.mk.injEq, add_left_inj] at h
-    rw [h.1, h.2]
-  · rintro rfl
-    rfl
-
-theorem ant_returns_shift (p q : Cell) (t : ℕ) : Returns p q t ↔ Returns 0 (q - p) t := by
+-- The translated configuration has the same return times, including a
+-- possible interchange of the two ants at the end of the walk.
+private theorem tr_returns (v p q : Cell) (t : ℕ) :
+    Returns (v+p) (v+q) t ↔ Returns p q t := by
   unfold Returns
-  simp only []
-  rw [ant_initial_shift p q, ant_iter_shift]
-  simp only [shiftC, shiftB, Finset.map_inj, ant_shiftA_inj]
+  rw [show initial (v+p) (v+q) = shift v (initial p q) by rfl]
+  dsimp only
+  rw [← (commute v).iterate_right t (initial p q)]
+  simp only [shift, Finset.map_inj, move_eq]
 
-theorem ant_base_right : ∀ t : ℕ, t < 29 → (0 < t ∧ Returns 0 (1, 0) t ↔ t = 28) := by
+private instance (p q : Cell) (t : ℕ) : Decidable (Returns p q t) := by
   unfold Returns
-  decide +kernel
+  dsimp only
+  infer_instance
 
-theorem ant_base_left : ∀ t : ℕ, t < 29 → (0 < t ∧ Returns 0 (-1, 0) t ↔ t = 28) := by
-  unfold Returns
-  decide +kernel
-
-theorem test_H1 : ∀ p q : Cell, (p.1 - q.1).natAbs = 1 → p.2 = q.2 →
+set_option maxHeartbeats 4000000 in
+private theorem small (p q : Cell)
+    (h : (p = (0,0) ∧ q = (1,0)) ∨ (p = (1,0) ∧ q = (0,0))) :
     IsLeast {t : ℕ | 0 < t ∧ Returns p q t} 28 := by
-  intro p q h1 h2
-  have hq : q - p = (1, 0) ∨ q - p = (-1, 0) := by
-    rcases Int.natAbs_eq_iff.mp h1 with h | h
-    · right
-      refine Prod.ext ?_ ?_
-      · simp only [Prod.fst_sub]
-        push_cast at h
-        linarith
-      · simp only [Prod.snd_sub, h2, sub_self]
-    · left
-      refine Prod.ext ?_ ?_
-      · simp only [Prod.fst_sub]
-        push_cast at h
-        linarith
-      · simp only [Prod.snd_sub, h2, sub_self]
-  have base : ∀ t : ℕ, t < 29 → (0 < t ∧ Returns p q t ↔ t = 28) := by
-    intro t ht
-    rw [ant_returns_shift]
-    rcases hq with h | h
-    · rw [h]
-      exact ant_base_right t ht
-    · rw [h]
-      exact ant_base_left t ht
-  refine ⟨(base 28 (by norm_num)).mpr rfl, fun t ht => ?_⟩
-  by_contra hlt
-  push Not at hlt
-  have := (base t (by omega)).mp ht
-  omega
+  rcases h with (⟨rfl,rfl⟩ | ⟨rfl,rfl⟩)
+  all_goals
+    refine ⟨⟨by decide, by decide +kernel⟩, ?_⟩
+    rintro t ⟨ht,hr⟩
+    by_contra! ht'
+    interval_cases t <;> exact (by decide +kernel : ¬ Returns _ _ _) hr
 
-end OMA.P_mo_404618_R1_H1
+theorem translated (v p q : Cell)
+    (h : (p = (0,0) ∧ q = (1,0)) ∨ (p = (1,0) ∧ q = (0,0))) :
+    IsLeast {t : ℕ | 0 < t ∧ Returns (v+p) (v+q) t} 28 := by
+  simp only [tr_returns]
+  exact small p q h
 
-theorem OMA.solution : OMA.R_mo_404618_R1.H1 := OMA.P_mo_404618_R1_H1.test_H1
+end AdjacentAnts
+
+theorem OMA.solution : OMA.R_mo_404618_R1.H1 := by
+  rintro ⟨a,b⟩ ⟨c,d⟩ h h'
+  simp only at h h'
+  subst d
+  rcases (show c = a + 1 ∨ a = c + 1 by omega) with hc | ha
+  · subst c
+    simpa using AdjacentAnts.translated (a,b) (0,0) (1,0) (Or.inl ⟨rfl,rfl⟩)
+  · subst a
+    simpa using AdjacentAnts.translated (c,b) (1,0) (0,0) (Or.inr ⟨rfl,rfl⟩)

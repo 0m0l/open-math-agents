@@ -219,6 +219,27 @@ read_slow_group_head() {
   return "$status"
 }
 
+# 22 Dec: this one read, after a finished review, ended 773 of 2,504 reviews in run 50939580106 (291 pull requests ready
+# to merge; 30 on 20 Dec): GitHub refused it 7 s after it was asked, and the whole review was done again later. A refusal
+# (HTTP 429, a 5xx, a cut connection) is asked again up to 4 times, 10 to 50 s apart (each wait with up to 9 s at random,
+# so the slots do not ask together). No lock of this script is held here on that path; under one (pool_allowed=0: a
+# merge alone or a hand-off of a deferred head) and for any other answer (no such ref): one try, as before. The refused
+# tries' errors reach the log (the dispatcher's backoff reads it) only when the last one fails.
+fetch_head() {
+  local t tries=5
+  (( pool_allowed )) || tries=1
+  for (( t = 1; ; t++ )); do
+    if $G fetch -q --no-tags --depth 1 origin "refs/pull/$PR/head" 2> gm_fetch.err; then
+      (( t == 1 )) || { gm_count gmheadtries "$t"; echo "head fetch: refused $(( t - 1 )) times, then read" >&2; }
+      rm -f gm_fetch.err; return 0
+    fi
+    note_failfast gm_fetch.err
+    if (( t >= tries )) || ! grep -qiE "returned error: (429|5[0-9][0-9])|rate.limited|RPC failed|early EOF|unexpected disconnect|connection (was )?(reset|timed out)|gitmon refuses|fail-fast:network" gm_fetch.err; then
+      gm_count gmheadtries "$t"; cat gm_fetch.err >&2; rm -f gm_fetch.err; return 1
+    fi
+    sleep "$(( t * 10 + RANDOM % 10 ))"
+  done
+}
 confirm_head() {  # the head is still the pull request's, and its commit and the file are here
   verify_current_head || fail "the pull request's head moved (refs/pull/$PR/head: ${current_seen:-unread}, checked $HEAD_SHA)"
   gm_tick gmheadok
@@ -228,7 +249,7 @@ confirm_head() {  # the head is still the pull request's, and its commit and the
       timeout -k 1 30 $G fetch -q --no-tags --depth 2 origin "refs/pull/$PR/merge" &&
         [[ $($G rev-parse --verify 'FETCH_HEAD^2') == "$HEAD_SHA" ]] || fail "cannot fetch the confirmed head" 3
     else
-      $G fetch -q --no-tags --depth 1 origin "refs/pull/$PR/head" || fail "cannot fetch the head"
+      fetch_head || fail "cannot fetch the head"
     fi
     gm_tick gmheadgot
   fi
