@@ -1,5 +1,6 @@
 import OMAStatements.S_oeis_a103627
 import Mathlib
+open Real
 
 /-!
 Credit: @ivillar
@@ -29,44 +30,44 @@ theorem a2 (k : ℕ) : a (3 * k + 2) = k := by
   rfl
 
 theorem trig (n : ℕ) :
-    (a n : ℝ) = (2 * n + 1 + (2 * n - 8) * Real.cos ((2 * n + 1) * Real.pi / 3) +
-        Real.sqrt 3 * Real.cos ((8 * n + 1) * Real.pi / 6) +
-        Real.sqrt 3 * Real.sin ((2 * n + 1) * Real.pi / 3)) / 9 := by
-  have s : Real.sqrt 3 * Real.sqrt 3 = 3 := Real.mul_self_sqrt (by norm_num)
+    (a n : ℝ) = (2 * n + 1 + (2 * n - 8) * cos ((2 * n + 1) * π / 3) +
+        √ 3 * cos ((8 * n + 1) * π / 6) +
+        √ 3 * sin ((2 * n + 1) * π / 3)) / 9 := by
+  have s : √ 3 * √ 3 = 3 := mul_self_sqrt (by norm_num)
   obtain ⟨k, r, hr, rfl⟩ : ∃ k r, r < 3 ∧ n = 3 * k + r :=
     ⟨n / 3, n % 3, Nat.mod_lt _ (by norm_num), (Nat.div_add_mod n 3).symm⟩
   interval_cases r
-  · have hA : (2 * ((3 * k + 0 : ℕ) : ℝ) + 1) * Real.pi / 3 =
-        Real.pi / 3 + (k : ℝ) * (2 * Real.pi) := by
+  · have hA : (2 * ((3 * k + 0 : ℕ) : ℝ) + 1) * π / 3 =
+        π / 3 + (k : ℝ) * (2 * π) := by
       push_cast; ring
-    have hB : (8 * ((3 * k + 0 : ℕ) : ℝ) + 1) * Real.pi / 6 =
-        Real.pi / 6 + ((2 * k : ℕ) : ℝ) * (2 * Real.pi) := by
+    have hB : (8 * ((3 * k + 0 : ℕ) : ℝ) + 1) * π / 6 =
+        π / 6 + ((2 * k : ℕ) : ℝ) * (2 * π) := by
       push_cast; ring
-    rw [hA, hB, Real.cos_add_nat_mul_two_pi, Real.cos_add_nat_mul_two_pi,
-      Real.sin_add_nat_mul_two_pi, Real.cos_pi_div_three, Real.cos_pi_div_six,
-      Real.sin_pi_div_three, a0]
+    rw [hA, hB, cos_add_nat_mul_two_pi, cos_add_nat_mul_two_pi,
+      sin_add_nat_mul_two_pi, cos_pi_div_three, cos_pi_div_six,
+      sin_pi_div_three, a0]
     push_cast
     linear_combination (-1 / 9 : ℝ) * s
-  · have hA : (2 * ((3 * k + 1 : ℕ) : ℝ) + 1) * Real.pi / 3 =
-        Real.pi + (k : ℝ) * (2 * Real.pi) := by
+  · have hA : (2 * ((3 * k + 1 : ℕ) : ℝ) + 1) * π / 3 =
+        π + (k : ℝ) * (2 * π) := by
       push_cast; ring
-    have hB : (8 * ((3 * k + 1 : ℕ) : ℝ) + 1) * Real.pi / 6 =
-        (Real.pi / 2 + Real.pi) + ((2 * k : ℕ) : ℝ) * (2 * Real.pi) := by
+    have hB : (8 * ((3 * k + 1 : ℕ) : ℝ) + 1) * π / 6 =
+        (π / 2 + π) + ((2 * k : ℕ) : ℝ) * (2 * π) := by
       push_cast; ring
-    rw [hA, hB, Real.cos_add_nat_mul_two_pi, Real.cos_add_nat_mul_two_pi,
-      Real.sin_add_nat_mul_two_pi, Real.cos_pi, Real.cos_add_pi, Real.cos_pi_div_two,
-      Real.sin_pi, a1]
+    rw [hA, hB, cos_add_nat_mul_two_pi, cos_add_nat_mul_two_pi,
+      sin_add_nat_mul_two_pi, cos_pi, cos_add_pi, cos_pi_div_two,
+      sin_pi, a1]
     push_cast
     ring
-  · have hA : (2 * ((3 * k + 2 : ℕ) : ℝ) + 1) * Real.pi / 3 =
-        -(Real.pi / 3) + ((k + 1 : ℕ) : ℝ) * (2 * Real.pi) := by
+  · have hA : (2 * ((3 * k + 2 : ℕ) : ℝ) + 1) * π / 3 =
+        -(π / 3) + ((k + 1 : ℕ) : ℝ) * (2 * π) := by
       push_cast; ring
-    have hB : (8 * ((3 * k + 2 : ℕ) : ℝ) + 1) * Real.pi / 6 =
-        (-(Real.pi / 6) + Real.pi) + ((2 * k + 1 : ℕ) : ℝ) * (2 * Real.pi) := by
+    have hB : (8 * ((3 * k + 2 : ℕ) : ℝ) + 1) * π / 6 =
+        (-(π / 6) + π) + ((2 * k + 1 : ℕ) : ℝ) * (2 * π) := by
       push_cast; ring
-    rw [hA, hB, Real.cos_add_nat_mul_two_pi, Real.cos_add_nat_mul_two_pi,
-      Real.sin_add_nat_mul_two_pi, Real.cos_neg, Real.cos_add_pi, Real.cos_neg, Real.sin_neg,
-      Real.cos_pi_div_three, Real.cos_pi_div_six, Real.sin_pi_div_three, a2]
+    rw [hA, hB, cos_add_nat_mul_two_pi, cos_add_nat_mul_two_pi,
+      sin_add_nat_mul_two_pi, cos_neg, cos_add_pi, cos_neg, sin_neg,
+      cos_pi_div_three, cos_pi_div_six, sin_pi_div_three, a2]
     push_cast
     linear_combination (1 / 9 : ℝ) * s
 

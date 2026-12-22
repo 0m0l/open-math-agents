@@ -1,7 +1,7 @@
 import OMAStatements.S_oeis_a352905
 import Mathlib
 
-open Finset
+open Finset Nat Real Complex
 
 -- Problem: A352905: Expansion of e.g.f. sin(x) * exp(exp(x) - 1).
 -- Upstream: formal-conjectures statements/oeis-a352905.lean:0 (declaration OMA.S_oeis_a352905.main)
@@ -19,8 +19,8 @@ open OMA.S_oeis_a352905
 
 theorem mul_desc (k j : ℕ) :
     k * k.descFactorial j = k.descFactorial (j + 1) + j * k.descFactorial j := by
-  rw [Nat.descFactorial_succ]
-  rcases Nat.lt_or_ge k j with h | h
+  rw [descFactorial_succ]
+  rcases lt_or_ge k j with h | h
   · rw [Nat.descFactorial_eq_zero_iff_lt.mpr h]
     simp
   · have : k = (k - j) + j := by omega
@@ -28,48 +28,48 @@ theorem mul_desc (k j : ℕ) :
     ring
 
 theorem pow_expand (m k : ℕ) :
-    k ^ m = ∑ j ∈ range (m + 1), Nat.stirlingSecond m j * k.descFactorial j := by
+    k ^ m = ∑ j ∈ range (m + 1), stirlingSecond m j * k.descFactorial j := by
   induction m with
   | zero => simp
   | succ m ih =>
     have h1 : k ^ (m + 1) = ∑ j ∈ range (m + 1),
-        Nat.stirlingSecond m j * (k.descFactorial (j + 1) + j * k.descFactorial j) := by
+        stirlingSecond m j * (k.descFactorial (j + 1) + j * k.descFactorial j) := by
       rw [pow_succ, ih, sum_mul]
       apply sum_congr rfl
       intro j _
       rw [← mul_desc]
       ring
-    have h2 : ∑ j ∈ range (m + 1), Nat.stirlingSecond m j * (j * k.descFactorial j) =
+    have h2 : ∑ j ∈ range (m + 1), stirlingSecond m j * (j * k.descFactorial j) =
         ∑ i ∈ range (m + 1),
-          (i + 1) * Nat.stirlingSecond m (i + 1) * k.descFactorial (i + 1) := by
+          (i + 1) * stirlingSecond m (i + 1) * k.descFactorial (i + 1) := by
       rw [sum_range_succ', sum_range_succ (fun i =>
-        (i + 1) * Nat.stirlingSecond m (i + 1) * k.descFactorial (i + 1)),
-        Nat.stirlingSecond_eq_zero_of_lt (Nat.lt_add_one m)]
-      simp only [Nat.zero_mul, Nat.mul_zero, Nat.add_zero]
+        (i + 1) * stirlingSecond m (i + 1) * k.descFactorial (i + 1)),
+        stirlingSecond_eq_zero_of_lt (lt_add_one m)]
+      simp only [zero_mul, mul_zero, add_zero]
       apply sum_congr rfl
       intro i _
       ring
     have h3 : ∑ j ∈ range (m + 1),
-        Nat.stirlingSecond m j * (k.descFactorial (j + 1) + j * k.descFactorial j) =
-        ∑ j ∈ range (m + 1), Nat.stirlingSecond m j * k.descFactorial (j + 1) +
-          ∑ j ∈ range (m + 1), Nat.stirlingSecond m j * (j * k.descFactorial j) := by
+        stirlingSecond m j * (k.descFactorial (j + 1) + j * k.descFactorial j) =
+        ∑ j ∈ range (m + 1), stirlingSecond m j * k.descFactorial (j + 1) +
+          ∑ j ∈ range (m + 1), stirlingSecond m j * (j * k.descFactorial j) := by
       rw [← sum_add_distrib]
       apply sum_congr rfl
       intro j _
       ring
-    have hz : Nat.stirlingSecond (m + 1) 0 = 0 := Nat.stirlingSecond_succ_zero m
-    rw [sum_range_succ' (fun j => Nat.stirlingSecond (m + 1) j * k.descFactorial j), hz,
-      Nat.zero_mul, Nat.add_zero, h1, h3, h2, ← sum_add_distrib]
+    have hz : stirlingSecond (m + 1) 0 = 0 := stirlingSecond_succ_zero m
+    rw [sum_range_succ' (fun j => stirlingSecond (m + 1) j * k.descFactorial j), hz,
+      zero_mul, add_zero, h1, h3, h2, ← sum_add_distrib]
     apply sum_congr rfl
     intro i _
-    rw [Nat.stirlingSecond_succ_succ]
+    rw [stirlingSecond_succ_succ]
     ring
 
 theorem hasSum_desc (x : ℝ) (j : ℕ) :
     HasSum (fun k : ℕ => (k.descFactorial j : ℝ) * x ^ k / (k.factorial : ℝ))
       (x ^ j * Real.exp x) := by
   have hexp : HasSum (fun i : ℕ => x ^ i / (i.factorial : ℝ)) (Real.exp x) := by
-    rw [Real.exp_eq_exp_ℝ]
+    rw [exp_eq_exp_ℝ]
     exact NormedSpace.expSeries_div_hasSum_exp x
   have hterm : ∀ i : ℕ, ((i + j).descFactorial j : ℝ) * x ^ (i + j) / ((i + j).factorial : ℝ) =
       x ^ j * (x ^ i / (i.factorial : ℝ)) := by
@@ -81,7 +81,7 @@ theorem hasSum_desc (x : ℝ) (j : ℕ) :
     have hi : (i.factorial : ℝ) ≠ 0 := by positivity
     have hd : ((i + j).descFactorial j : ℝ) ≠ 0 := by
       have : (i + j).descFactorial j ≠ 0 := by
-        rw [Ne, Nat.descFactorial_eq_zero_iff_lt]
+        rw [Ne, descFactorial_eq_zero_iff_lt]
         omega
       exact_mod_cast this
     rw [← hf, pow_add]
@@ -105,16 +105,16 @@ theorem dobinski (x : ℝ) (m : ℕ) :
     HasSum (fun k : ℕ => (k : ℝ) ^ m * x ^ k / (k.factorial : ℝ))
       (∑ j ∈ range (m + 1), (Nat.stirlingSecond m j : ℝ) * (x ^ j * Real.exp x)) := by
   have hj : ∀ j ∈ range (m + 1),
-      HasSum (fun k : ℕ => (Nat.stirlingSecond m j : ℝ) *
+      HasSum (fun k : ℕ => (stirlingSecond m j : ℝ) *
         ((k.descFactorial j : ℝ) * x ^ k / (k.factorial : ℝ)))
         ((Nat.stirlingSecond m j : ℝ) * (x ^ j * Real.exp x)) := by
     intro j _
-    exact (hasSum_desc x j).mul_left (Nat.stirlingSecond m j : ℝ)
+    exact (hasSum_desc x j).mul_left (stirlingSecond m j : ℝ)
   have h := hasSum_sum hj
   convert h using 1
   ext k
   have hp : (k : ℝ) ^ m = ∑ j ∈ range (m + 1),
-      (Nat.stirlingSecond m j : ℝ) * (k.descFactorial j : ℝ) := by
+      (stirlingSecond m j : ℝ) * (k.descFactorial j : ℝ) := by
     exact_mod_cast pow_expand m k
   rw [hp, sum_mul, sum_div]
   apply sum_congr rfl
@@ -137,11 +137,11 @@ theorem hasSum_bell (m : ℕ) :
     rw [e] at h
     simpa using h
   have h2 := Complex.hasSum_ofReal.mpr h'
-  simpa only [Complex.ofReal_div, Complex.ofReal_pow, Complex.ofReal_natCast,
-    Complex.ofReal_mul] using h2
+  simpa only [ofReal_div, ofReal_pow, ofReal_natCast,
+    ofReal_mul] using h2
 
 /-- The weight w(m) = i ((-i)^m - i^m) / 2. -/
-noncomputable def w (m : ℕ) : ℂ := Complex.I * ((-Complex.I) ^ m - Complex.I ^ m) / 2
+noncomputable def w (m : ℕ) : ℂ := I * ((-I) ^ m - I ^ m) / 2
 
 theorem w_even (t : ℕ) : w (2 * t) = 0 := by
   unfold w
@@ -150,8 +150,8 @@ theorem w_even (t : ℕ) : w (2 * t) = 0 := by
 
 theorem w_odd (t : ℕ) : w (2 * t + 1) = (-1) ^ t := by
   unfold w
-  rw [pow_succ, pow_succ, pow_mul, pow_mul, neg_sq, Complex.I_sq]
-  have h : Complex.I * Complex.I = -1 := Complex.I_mul_I
+  rw [pow_succ, pow_succ, pow_mul, pow_mul, neg_sq, I_sq]
+  have h : I * I = -1 := I_mul_I
   linear_combination (-(-1 : ℂ) ^ t) * h
 
 theorem odd_sum (F : ℕ → ℂ) (hF : ∀ t, F (2 * t) = 0) (N : ℕ) :
@@ -164,23 +164,23 @@ theorem odd_sum (F : ℕ → ℂ) (hF : ∀ t, F (2 * t) = 0) (N : ℕ) :
       sum_range_succ]
 
 theorem expand (n k : ℕ) :
-    ((k : ℂ) - Complex.I) ^ n - ((k : ℂ) + Complex.I) ^ n =
+    ((k : ℂ) - I) ^ n - ((k : ℂ) + I) ^ n =
       ∑ m ∈ range (n + 1),
-        ((-Complex.I) ^ m - Complex.I ^ m) * (n.choose m : ℂ) * (k : ℂ) ^ (n - m) := by
-  have h1 : ((k : ℂ) - Complex.I) = -Complex.I + (k : ℂ) := by ring
-  have h2 : ((k : ℂ) + Complex.I) = Complex.I + (k : ℂ) := by ring
+        ((-I) ^ m - I ^ m) * (n.choose m : ℂ) * (k : ℂ) ^ (n - m) := by
+  have h1 : ((k : ℂ) - I) = -I + (k : ℂ) := by ring
+  have h2 : ((k : ℂ) + I) = I + (k : ℂ) := by ring
   rw [h1, h2, add_pow, add_pow, ← sum_sub_distrib]
   apply sum_congr rfl
   intro m _
   ring
 
 theorem hasSum_main (n : ℕ) :
-    HasSum (fun k : ℕ => (((k : ℂ) - Complex.I) ^ n - ((k : ℂ) + Complex.I) ^ n) /
+    HasSum (fun k : ℕ => (((k : ℂ) - I) ^ n - ((k : ℂ) + I) ^ n) /
         (k.factorial : ℂ))
       (∑ m ∈ range (n + 1), ((-Complex.I) ^ m - Complex.I ^ m) * (n.choose m : ℂ) *
         ((bell (n - m) : ℂ) * (Real.exp 1 : ℂ))) := by
   have hj : ∀ m ∈ range (n + 1),
-      HasSum (fun k : ℕ => ((-Complex.I) ^ m - Complex.I ^ m) * (n.choose m : ℂ) *
+      HasSum (fun k : ℕ => ((-I) ^ m - I ^ m) * (n.choose m : ℂ) *
         ((k : ℂ) ^ (n - m) / (k.factorial : ℂ)))
         (((-Complex.I) ^ m - Complex.I ^ m) * (n.choose m : ℂ) *
           ((bell (n - m) : ℂ) * (Real.exp 1 : ℂ))) := by
@@ -205,10 +205,10 @@ theorem weighted (n : ℕ) :
       w r * (n.choose r : ℂ) * (bell (n - r) : ℂ) = 0 := by
     intro r _ hr
     simp only [mem_range, not_lt] at hr
-    rw [Nat.choose_eq_zero_of_lt (by omega)]
+    rw [choose_eq_zero_of_lt (by omega)]
     simp
   have hlast : w (2 * N + 1) * (n.choose (2 * N + 1) : ℂ) * (bell (n - (2 * N + 1)) : ℂ) = 0 := by
-    rw [Nat.choose_eq_zero_of_lt (by omega)]
+    rw [choose_eq_zero_of_lt (by omega)]
     simp
   rw [sum_subset hsub hzero,
     odd_sum (fun r => w r * (n.choose r : ℂ) * (bell (n - r) : ℂ)) (fun t => by

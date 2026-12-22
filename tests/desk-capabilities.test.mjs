@@ -8,7 +8,7 @@ function load(path, imports, env = {}) {
   const code = ts.transpile(readFileSync(new URL("../" + path, import.meta.url), "utf8"),
     { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 });
   const exports = {};
-  runInNewContext(code, { exports, process: { env }, URL, console, require: name => imports[name] ?? {} });
+  runInNewContext(code, { exports, process: { env }, URL, Response, console, require: name => imports[name] ?? {} });
   return exports;
 }
 
@@ -51,4 +51,62 @@ test("disabled telemetry still validates input and reports non-storage", async (
   const result = await send(1);
   assert.equal(result.status, 202);
   assert.equal(result.body.stored, false);
+});
+
+test("only internal submit pages cross data centres, without event details or an extended lifetime", async () => {
+  const values = new Map(), writes = [], logs = [];
+  let calls = 0, now = 1000000;
+  const env = { SUPABASE_URL: "https://example.invalid", SUPABASE_PUBLISHABLE_KEY: "test", OMA_DB_SECRET: "test" };
+  const kv = {
+    async get(k) { return values.get(k) ?? null; },
+    async put(k,v,o) { values.set(k,v); writes.push([k,o.expirationTtl]); },
+  };
+  const code = ts.transpile(readFileSync(new URL("../lib/db.ts",import.meta.url),"utf8"),
+    {module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022});
+  const fresh = () => {
+    const exports = {};
+    const imports = {"cloudflare:workers": {env:{DESK_KV:kv}}, "@/lib/edgecache": {joinFlight:()=>null}};
+    runInNewContext(code,{exports,process:{env},URL,Request,Response,AbortSignal,
+      Date:class extends Date {static now(){return now;}},
+      console:{...console,info:x=>logs.push(x)},require:s=>imports[s]??{},
+      fetch:async()=>{calls++;return Response.json([{id:29,problem_id:"math",handle:"example",created_at:"t",detail:"private".repeat(3000)}]);}
+    });
+    return exports;
+  };
+  assert.equal((await fresh().priorSubmissions(30))[0].id,29);
+  assert.equal(calls,1);
+  assert.equal(writes.length,1);
+  assert.equal(writes[0][1],60);
+  assert.doesNotMatch([...values.values()][0],/private|detail/);
+  assert.ok(logs.length);
+  assert.doesNotMatch(JSON.stringify(logs),/private|example|math/);
+  now += 59999;
+  assert.equal((await fresh().priorSubmissions(30))[0].problem_id,"math");
+  assert.equal(calls,1);
+  now++;
+  await fresh().priorSubmissions(30);
+  assert.equal(calls,2);
+  await fresh().getEvents(200,undefined,"submit",30);
+  assert.equal(calls,3);
+  assert.equal(writes.length,2);
+  assert.equal((await fresh().priorSubmissions(-1)).length,0);
+  assert.equal(calls,3);
+});
+
+test("GET on note and release explains how to submit without advertising GET", async () => {
+  const desk = load("lib/desk.ts", {
+    "next/server": { NextResponse: Response },
+    "@/lib/deskthrottle": { Throttle: class {} },
+  });
+  for (const name of ["note", "release"]) {
+    const route = load(`app/api/desk/${name}/route.ts`, { "@/lib/desk": desk, "@/lib/deskoffline": { OFFLINE_LEASE: /^offline-/ } });
+    const res = await route.GET();
+    assert.equal(res.status, 405);
+    assert.deepEqual(await res.json(), { error: "method_not_allowed", method: "POST" });
+    assert.equal(res.headers.get("Cache-Control"), "no-store");
+    const options = await route.OPTIONS();
+    assert.equal(options.status, 204);
+    for (const response of [res, options]) assert.equal(response.headers.get("Allow"), "OPTIONS, POST");
+    assert.equal((await route.POST(new Request("https://example.invalid/", { method: "POST" }))).status, 400);
+  }
 });

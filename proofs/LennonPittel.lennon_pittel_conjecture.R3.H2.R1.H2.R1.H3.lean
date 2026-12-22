@@ -1,5 +1,23 @@
 import OMAReductions.R_LennonPittel_lennon_pittel_conjecture_R3_H2_R1_H2_R1
 import Mathlib
+open Complex renaming ofReal_sub → 𝖎,ofReal_pow → 𝖏,ofReal_one → 𝖐,ofReal_natCast → 𝖑,ofReal_mul → 𝖒,ofReal_injective → 𝖓,ofReal_div → 𝖔,cpow_natCast → 𝖕,betaIntegral_eq_Gamma_mul_div → 𝖖,betaIntegral → 𝖗,Gamma_nat_eq_factorial → 𝖘
+open ENNReal renaming ofReal → 𝒜,ofReal_mul → 𝒤,ofReal_natCast → 𝒯,ofReal_le_ofReal → 𝒰,ofReal_div_of_pos → 𝒼,ofReal_one → 𝓀,ofReal_prod_of_nonneg → 𝓂,measurable_ofReal → 𝓌,ofReal_sum_of_nonneg → 𝓚,ofReal_sub → 𝓷,ofReal_ne_top → 𝔂,ofReal_zero → 𝔏,toReal_sum → 𝔒,sum_ne_top → 𝔓,ofReal_pow → 𝔔,ofReal_add → 𝔕,ofReal_ne_zero_iff → 𝔮,measurable_toReal → 𝔵,prod_inv_distrib → 𝔶,toReal_natCast → 𝔾,mul_inv_ne_top → 𝔿,mul_inv_cancel → 𝕀,inv_mul_cancel → 𝕁,toReal_mono → 𝕌,toReal_prod → 𝖁,toReal_ofReal → 𝖂,toReal_add → 𝖃,toReal → 𝖄,ofReal_pos → 𝖅,ofReal_le_ofReal_iff → 𝖆,ofReal_le_iff_le_toReal → 𝖇,ofReal_inv_of_pos → 𝖈,natCast_ne_top → 𝖉,mul_lt_top → 𝖊,inv_ne_top → 𝖋,div_self → 𝖌,add_ne_top → 𝖍
+open Filter.Eventually renaming of_forall → 𝓓
+open Finite renaming of_injective → 𝓧,surjective_of_injective → 𝓱,exists_le_minimal → ĩ
+open Finset renaming univ → 𝒠,mem_filter → 𝒡,measurable_sum → 𝒢,sum_congr → 𝒥,mem_univ → 𝒦,sum_le_sum → 𝒩,sum_nonneg → 𝒭,Icc → 𝒱,sum_le_sum_of_subset_of_nonneg → 𝒲,sum_filter → 𝒳,disjoint_left → 𝒵,mem_image → 𝒷,mem_Icc → 𝒺,card_image_of_injective → 𝒻,mul_sum → 𝓄,mem_powersetCard → 𝓅,sum_add_distrib → 𝓇,sum_const → 𝓈,prod_congr → 𝓏,mem_singleton → 𝓐,prod_mul_distrib → 𝓔,sum_subtype → 𝓗,subset_univ → 𝓘,prod_nonneg → 𝓙,mem_map → 𝓢,mem_union → 𝓣,card_univ → 𝓥,card_le_card → 𝓦,mem_image_of_mem → 𝓪,sum_erase_add → 𝓲,filter_subset → 𝓳,prod_le_prod → 𝓶,mem_coe → 𝓹,mem_biUnion → 𝓺,mem_sdiff → 𝓼,mem_compl → 𝓽,card → 𝔊,sum_div → 𝔌,prod_const → 𝔚,mem_attach → 𝔛,sum_fiberwise_of_maps_to' → 𝔜,sum_fiberwise_of_maps_to → 𝔟,mem_erase → 𝔣,card_union_of_disjoint → 𝔧,card_pos → 𝔨,card_map → 𝔩,sum_mul → 𝔳,sum_map → 𝔴,sum_sdiff_eq_sub → 𝔹,prod_ne_zero_iff → 𝔺,sum_neg_distrib → 𝕃,mem_union_right → 𝕄,card_biUnion_le → 𝕅,single_le_sum → 𝕊,notMem_empty → 𝕏,card_le_univ → 𝕐,mem_product → 𝕔,sum_lt_sum → 𝕙,mem_toList → 𝕚,mem_sigma → 𝕜,min'_mem → 𝕟,univ_inter → 𝖜,union_subset → 𝖝,sum_subset → 𝖞,sum_sub_distrib → 𝖟,sum_singleton → Ā,sum_filter_add_sum_filter_not → ā,sum_eq_zero → Ă,sum_comm → ă,sum_attach → Ą,sum_apply → ą,sdiff_eq_filter → Ć,product_eq_sprod → ć,prod_union → Ĉ,prod_subtype → ĉ,prod_product' → Ċ,prod_le_prod' → ċ,prod_ite_mem → Č,prod_image → č,prod_filter_mul_prod_filter_not → Ď,prod_eq_zero → ď,prod_eq_one → Đ,noncommProd_toFinset → đ,noncommProd_congr → Ē,mem_union_left → ē,mem_singleton_self → Ĕ,mem_insert → ĕ,insert_eq_of_mem → Ė,filter_subset_filter → ė,filter_map → Ę,filter_attach → ę,eq_of_subset_of_card_le → Ě,eq_empty_iff_forall_notMem → ě,coe_pair → Ĝ,coe_injective → ĝ,card_sigma → Ğ,card_product → ğ,card_powersetCard → Ġ,card_pair → ġ,card_filter_add_card_filter_not → Ģ,card_eq_zero → ģ,card_eq_two → Ĥ,card_compl → ĥ,card_bij → Ħ,card_biUnion → ħ,card_attach → Ĩ
+open Fintype renaming card → 𝒣,card_fin → 𝒪,card_perm → 𝓜,card_congr → 𝓨,card_coe → 𝓰,sum_prod_type → 𝔁,card_subtype → 𝔉,equivOfCardEq → 𝕂,sum_equiv → 𝕓,equivFin → 𝕘,sum_sigma → 𝕽,prod_subtype_mul_prod_subtype → 𝕾,prod_sigma' → 𝕿,card_pos → 𝖀
+open Function renaming Injective → 𝒞,comp_def → 𝓍,comp_apply → 𝕈,Bijective → 𝕉,update → 𝕗,onFun → 𝕹,not_injective_iff → 𝕺,Surjective → 𝕻
+open List renaming not_mem_nil → 𝓋,mem_cons_of_mem → 𝓑,mem_cons → 𝓠,mem_cons_self → 𝓫,mem_map → 𝓸,nodup_cons → 𝔇,mem_append → 𝔲,mem_append_left → 𝕒,mem_singleton → 𝕛,prod_cons → ľ,mem_toFinset → Ŀ,mem_append_right → ŀ,map_id → Ł,cons_append → ł
+open List.Perm renaming refl → 𝓿,cons → 𝔀,swap → 𝕖
+open Multiset renaming filter_map → 𝔍,card_map → 𝔗,sum_singleton → 𝕵,singleton_inj → 𝕶,filter_singleton → 𝕷,filter_add → 𝕸
+open Nat renaming cast_nonneg → 𝒬,factorial → 𝒴,card_le_card_of_injective → 𝒶,card → 𝒸,card_eq_finsetCard → 𝓊,cast_le → 𝓛,cast_pos → 𝓮,card_eq_fintype_card → 𝓾,one_le_cast → 𝔋,card_prod → 𝔙,sub_add_cancel → 𝔝,factorial_succ → 𝔞,floor_le → 𝔤,cast_one → 𝔥,factorial_mul_descFactorial → 𝔪,zero_le → 𝔰,cast_mul → 𝕍,le_add_right → 𝕦,card_congr → 𝕮,cast_sum → 𝕱,cast_add → 𝕲,sub_le → 𝕳
+open Option renaming some_ne_none → 𝕎
+open Option.some renaming inj → 𝒽
+open ProbabilityTheory renaming lintegral_prod_eq_prod_lintegral_of_indepFun → 𝕧,iIndepFun_pi → 𝕨,cond_isProbabilityMeasure → 𝕩,cond → 𝕪
+open Rat renaming cast_natCast → 𝓴,cast_sum → 𝔄,cast_inv → 𝔅
+open Real renaming log → 𝒝,exp → 𝒧,sqrt → 𝓁,exp_pos → 𝓃,log_natCast_nonneg → 𝓆,tendsto_log_atTop → 𝓉,log_nonneg → 𝓩,rpow_pos_of_pos → 𝓵,volume_Ico → 𝔆,measurable_exp → 𝔖,exp_sum → 𝔡,exp_add → 𝔢,exp_le_exp → 𝔱,one_sub_le_exp_neg → 𝕇,exp_le_one_iff → 𝕕,sqrt_eq_rpow → 𝕝,rpow_natCast → 𝕞,sqrt_nonneg → 𝕡,norm_eq_abs → 𝕢,volume_Ioc → 𝕤,volume_Icc → 𝕥,zero_rpow → Ī,tendsto_sqrt_atTop → ī,sqrt_pos → Ĭ,sq_sqrt → ĭ,rpow_sum_of_nonneg → Į,rpow_one → į,rpow_nonneg → İ,rpow_le_rpow_of_exponent_ge' → ı,one_rpow → Ĳ,map_volume_mul_left → ĳ,map_matrix_volume_pi_eq_smul_volume_pi → Ĵ,log_pow → ĵ,log_pos → Ķ,log_le_log → ķ,log_div → ĸ,isLittleO_log_id_atTop → Ĺ,hasDerivAt_exp → ĺ,exp_zero → Ļ,exp_nonneg → ļ,add_one_le_exp → Ľ
+open Set renaming ofPred_forall → 𝒨,mem_singleton_iff → 𝒹,mem_ofPred_eq → 𝒾,mem_inter_iff → 𝒿,indicator_of_mem → 𝓒,indicator_of_notMem → 𝓖,mem_univ_pi → 𝓡,mem_insert_iff → 𝓭,mem_compl_iff → 𝓯,mem_prod → 𝔃,subset_union_right → 𝔈,mem_insert_of_mem → 𝔎,ofPred_and → 𝔐,mem_iUnion → 𝔑,mem_union → 𝔘,disjoint_left → 𝔦,range → 𝔫,mem_preimage → 𝔬,eq_empty_iff_forall_notMem → 𝔭,mem_Iio → 𝔯,mem_pi → 𝔷,mem_insert → 𝔸,mem_sdiff → 𝕆,subset_union_left → 𝕑,mem_singleton → 𝕠,univ → 𝕫,mem_sInter → 𝕬,mem_iInter → 𝕭,mem_univ → 𝕰,InjOn → 𝕴
+
 abbrev Fs:=Finset
 abbrev Zm:=ZMod
 abbrev Ms:=Multiset
@@ -11,13 +29,13 @@ open scoped ENNReal
 namespace CompLP
 variable (μ : Measure ℝ) [IsProbabilityMeasure μ] [NullSingletonClass μ]
 theorem kP (n : ℕ) :
-    ∀ᵐ x ∂(Measure.pi fun _ : Fin n ↦ μ),Function.Injective (x : Fin n->ℝ):=by
+    ∀ᵐ x ∂(Measure.pi fun _ : Fin n ↦ μ),𝒞 (x : Fin n->ℝ):=by
   let law : Measure (Fin n->ℝ):=Measure.pi fun _ : Fin n ↦ μ
   have hind : iIndepFun (fun i (x : Fin n->ℝ) ↦ x i) law:=
     iIndepFun_pi (fun _ ↦ aemeasurable_id)
   refine ae_all_iff.2 fun i ↦ ae_all_iff.2 fun j ↦ ?_
   by_cases hij : i = j
-  · exact Filter.Eventually.of_forall fun _ _ ↦ hij
+  · exact 𝓓 fun _ _ ↦ hij
   have hi:=(measurable_pi_apply i : Measurable (fun x : Fin n->ℝ ↦ x i))
   have hj:=(measurable_pi_apply j : Measurable (fun x : Fin n->ℝ ↦ x j))
   have pz : law.map (fun x ↦ (x i,x j)) = μ.prod μ:=
@@ -48,12 +66,10 @@ noncomputable def uniformMarkLaw (A : Type*) [MeasurableSpace A] [Fintype A] [No
   (PMF.uniformOfFintype A).toMeasure
 instance uniformMarkLaw_isProbabilityMeasure : IsProbabilityMeasure (uniformMarkLaw A):=
   inferInstanceAs (IsProbabilityMeasure (PMF.uniformOfFintype A).toMeasure)
-noncomputable def markedLaw (P : Measure Ω) (E : Set (Ω × A)) : Measure (Ω × A):=
-  ProbabilityTheory.cond (P.prod (uniformMarkLaw A)) E
+noncomputable def markedLaw (P : Measure Ω) (E : Set (Ω × A)) : Measure (Ω × A):= 𝕪 (P.prod (uniformMarkLaw A)) E
 theorem markedLaw_isProbabilityMeasure (P : Measure Ω) [IsProbabilityMeasure P]
     {E : Set (Ω × A)} (ok : (P.prod (uniformMarkLaw A)) E ≠ 0) :
-    IsProbabilityMeasure (markedLaw P E):=
-  ProbabilityTheory.cond_isProbabilityMeasure ok
+    IsProbabilityMeasure (markedLaw P E):= 𝕩 ok
 variable [MeasurableSingletonClass A]
 section StableMarriage
 open StableMarriage
@@ -70,15 +86,15 @@ section
 open Function MeasureTheory Set
 namespace CompLP
 noncomputable def g2 {n : ℕ} (x : Fin n->ℝ) : Fs ℝ:=
-  Finset.univ.image x
+  𝒠.image x
 theorem fP {n : ℕ} {x : Fin n->ℝ} (hx : Injective x) :
     (g2 x).card = n:=by
-  rw [g2,Finset.card_image_of_injective _ hx,Finset.card_univ,Fintype.card_fin]
+  rw [g2,𝒻 _ hx,𝓥,𝒪]
 noncomputable def scoreEquiv {n : ℕ} (x : Fin n->ℝ) (hx : Injective x) :
     Fin n ≃ (g2 x : Set ℝ):=
-  Equiv.ofBijective (fun i ↦ ⟨x i,Finset.mem_image_of_mem x (Finset.mem_univ i)⟩)
+  Equiv.ofBijective (fun i ↦ ⟨x i,𝓪 x (𝒦 i)⟩)
     ⟨fun _ _ h ↦ hx (congrArg Subtype.val h),fun y ↦
-      let ⟨i,_,hi⟩:=Finset.mem_image.mp (show y.val ∈ Finset.univ.image x from y.property)
+      let ⟨i,_,hi⟩:=𝒷.mp (show y.val ∈ 𝒠.image x from y.property)
       ⟨i,Subtype.ext hi⟩⟩
 noncomputable def c2 {n : ℕ} (x : Fin n->ℝ) : Equiv.Perm (Fin n):=by
   classical
@@ -97,9 +113,9 @@ def gR {n : ℕ} (p : Equiv.Perm (Fin n)) : Set (Fin n->ℝ):=
 theorem gH {n : ℕ} (p : Equiv.Perm (Fin n)) :
     MeasurableSet (gR p):=by
   unfold gR
-  rw [Set.ofPred_forall]
+  rw [𝒨]
   refine MeasurableSet.iInter fun i ↦ ?_
-  rw [Set.ofPred_forall]
+  rw [𝒨]
   refine MeasurableSet.iInter fun j ↦ ?_
   by_cases h : p i < p j
   · simpa only [h,true_implies] using
@@ -109,9 +125,9 @@ theorem gH {n : ℕ} (p : Equiv.Perm (Fin n)) :
 theorem dz (n : ℕ) :
     MeasurableSet {x : Fin n->ℝ | Injective x}:=by
   unfold Injective
-  rw [Set.ofPred_forall]
+  rw [𝒨]
   refine MeasurableSet.iInter fun i ↦ ?_
-  rw [Set.ofPred_forall]
+  rw [𝒨]
   refine MeasurableSet.iInter fun j ↦ ?_
   by_cases h : i = j
   · simp [h]
@@ -128,7 +144,7 @@ theorem jg {n : ℕ} {x : Fin n->ℝ} (hx : Injective x)
         hp (p.symm i) (p.symm j) (by simpa using hij)
     apply Equiv.ext
     intro i
-    simpa only [Function.comp_apply,Equiv.symm_apply_apply,id_eq] using
+    simpa only [𝕈,Equiv.symm_apply_apply,id_eq] using
       le_antisymm (rL.le_id (p i)) (rL.id_le (p i))
 theorem gr (n : ℕ) :
     @Measurable (Fin n->ℝ) (Equiv.Perm (Fin n)) inferInstance ⊤ c2:=by
@@ -161,8 +177,7 @@ theorem bB (n : ℕ) : Measurable (@au n):=by
   apply measurable_to_countable'
   rintro ⟨men,women⟩
   change MeasurableSet {x | au x = ⟨men,women⟩}
-  simp only [au,StableMarriage.Profile.mk.injEq,funext_iff,Set.ofPred_and,
-    Set.ofPred_forall]
+  simp only [au,StableMarriage.Profile.mk.injEq,funext_iff,𝔐, 𝒨]
   exact (MeasurableSet.iInter fun m ↦ qI (.inl m) (men m)).inter
     (MeasurableSet.iInter fun w ↦ qI (.inr w) (women w))
 def cy {n : ℕ} (x : aa n) (μ : StableMarriage.Matching n)
@@ -184,9 +199,9 @@ theorem bX {n : ℕ} (μ : StableMarriage.Matching n) :
   have pB (r : Fin n ⊕ Fin n) (a : Fin n) : Measurable (fun x : aa n ↦ x r a):=
     (measurable_pi_apply a).comp (measurable_pi_apply r)
   unfold aG
-  rw [Set.ofPred_forall]
+  rw [𝒨]
   refine MeasurableSet.iInter fun m ↦ ?_
-  rw [Set.ofPred_forall]
+  rw [𝒨]
   refine MeasurableSet.iInter fun w ↦ ?_
   by_cases h : μ m = w
   · simp [cy,h]
@@ -202,7 +217,7 @@ namespace CompLP
 noncomputable def a1 : Measure ℝ:=
   volume.restrict (Icc 0 1)
 instance : IsProbabilityMeasure a1:=
-  ⟨by simp [a1,Real.volume_Icc]⟩
+  ⟨by simp [a1,𝕥]⟩
 instance : NullSingletonClass a1:=
   Measure.restrict.instNullSingletonClass _
 noncomputable def aE (n : ℕ) : Measure (aa n):=
@@ -211,7 +226,7 @@ instance (n : ℕ) : IsProbabilityMeasure (aE n):=
   inferInstanceAs (IsProbabilityMeasure (Measure.pi fun _ : Fin n ⊕ Fin n ↦
     Measure.pi fun _ : Fin n ↦ a1))
 theorem dX (n : ℕ) :
-    ∀ᵐ x ∂aE n,∀ r,Function.Injective (x r):=
+    ∀ᵐ x ∂aE n,∀ r,𝒞 (x r):=
   ae_all_iff.2 fun _ ↦ Measure.tendsto_eval_ae_ae.eventually (kP a1 n)
 end CompLP
 end
@@ -236,8 +251,7 @@ theorem dn (μ : ztM n) (j : Fin n) :
     Measurable (fun x : aa n ↦ aI x μ j):=
   dD (.inr j) (μ.symm j)
 theorem cu (μ : ztM n) :
-    Measurable (fun x : aa n ↦ aO x μ):=
-  Finset.measurable_sum _ (fun j _ ↦ dn μ j)
+    Measurable (fun x : aa n ↦ aO x μ):= 𝒢 _ (fun j _ ↦ dn μ j)
 theorem qD (n : ℕ) :
     ∀ᵐ x ∂aE n,∀ r i,x r i ∈ Ioo (0 : ℝ) 1:=by
   have hopen : ∀ᵐ t ∂a1,t ∈ Ioo (0 : ℝ) 1:=by
@@ -432,8 +446,7 @@ namespace CompLP
 def dp {n : ℕ} (x : aa n) (μ : ztM n) : ℝ:=
   ∑ i,cK x μ i
 theorem ks {n : ℕ} (μ : ztM n) :
-    Measurable (fun x : aa n ↦ dp x μ):=
-  Finset.measurable_sum _ fun i _ ↦ eW μ i
+    Measurable (fun x : aa n ↦ dp x μ):= 𝒢 _ fun i _ ↦ eW μ i
 end CompLP
 end
 section
@@ -573,10 +586,10 @@ theorem nr {α : Type*} [Finite α] {F : Set (Set α)}
     ext a
     constructor
     · intro ha
-      exact Set.mem_iUnion_of_mem ⟨a,ha⟩ (Set.mem_sInter.mpr fun _ h ↦ h.2)
+      exact Set.mem_iUnion_of_mem ⟨a,ha⟩ (𝕬.mpr fun _ h ↦ h.2)
     · intro ha
-      obtain ⟨b,hab⟩:=Set.mem_iUnion.mp ha
-      exact sD (fun A hA hb ↦ Set.mem_sInter.mp hab A ⟨hA,hb⟩) b.property
+      obtain ⟨b,hab⟩:=𝔑.mp ha
+      exact sD (fun A hA hb ↦ 𝕬.mp hab A ⟨hA,hb⟩) b.property
   have hSup : SupClosed F:=fun _ hA _ hB ↦ rR hA hB
   rw [hEq]
   exact hSup.iSup_mem rg fun b : I ↦ hP b
@@ -692,7 +705,7 @@ theorem jL {p : ztP n} {μ : ztM n}
     hneq ((Equiv.symm_apply_eq μ).mp ((p.womanRank w).injective h)).symm
 theorem pC {p : ztP n} {μ ν : ztM n}
     (hμ : IsStable p μ) (hν : IsStable p ν) :
-    Function.Injective (gj p μ ν):=by
+    𝒞 (gj p μ ν):=by
   let f:=gj p μ ν
   have sG (a b : Fin n) (ha : f a = μ a) (hb : f b = ν b) (h : f a = f b) :
       a = b:=by
@@ -725,7 +738,7 @@ theorem gK {p : ztP n} {μ ν : ztM n}
       ∀ m,p.manRank m (τ m) = min (p.manRank m (μ m)) (p.manRank m (ν m)):=by
   have qz:=pC hμ hν
   let τ : ztM n:=Equiv.ofBijective (gj p μ ν)
-    ⟨qz,Finite.surjective_of_injective qz⟩
+    ⟨qz,𝓱 qz⟩
   have qv : aJ p τ μ:=fun m ↦ (dI p μ ν m).2.1
   have qe : aJ p τ ν:=fun m ↦ (dI p μ ν m).2.2
   refine ⟨τ,?_,fun m ↦ ?_⟩
@@ -793,19 +806,18 @@ def iG (p : ztP n) (μ : ztM n) : ℕ:=
 theorem lK {p : ztP n}
     (h : ∃ μ,IsStable p μ) : ∃ μ,am p μ:=by
   classical
-  let st : Fs (ztM n):=Finset.univ.filter (IsStable p)
+  let st : Fs (ztM n):=𝒠.filter (IsStable p)
   obtain ⟨s,hs⟩:=h
   obtain ⟨μ,hμ,hmin⟩:=st.exists_min_image (iG p)
-    ⟨s,Finset.mem_filter.mpr ⟨Finset.mem_univ _,hs⟩⟩
-  have hμStable : IsStable p μ:=(Finset.mem_filter.mp hμ).2
+    ⟨s,𝒡.mpr ⟨𝒦 _,hs⟩⟩
+  have hμStable : IsStable p μ:=(𝒡.mp hμ).2
   refine ⟨μ,hμStable,?_⟩
   intro ν hν m
   by_contra sJ
   obtain ⟨τ,hτ,hτμ,hτν⟩:=ny hμStable hν
-  have hlt : iG p τ < iG p μ:=
-    Finset.sum_lt_sum (fun i _ ↦ hτμ i)
-      ⟨m,Finset.mem_univ _,(hτν m).trans_lt (lt_of_not_ge sJ)⟩
-  exact (not_lt_of_ge (hmin τ (Finset.mem_filter.mpr ⟨Finset.mem_univ _,hτ⟩))) hlt
+  have hlt : iG p τ < iG p μ:= 𝕙 (fun i _ ↦ hτμ i)
+      ⟨m,𝒦 _,(hτν m).trans_lt (lt_of_not_ge sJ)⟩
+  exact (not_lt_of_ge (hmin τ (𝒡.mpr ⟨𝒦 _,hτ⟩))) hlt
 end CompLP
 end
 section
@@ -816,7 +828,7 @@ theorem no {α : Type*} {f : α->α} {x : α} {i j : ℕ}
     f^[i] x ∈ periodicPts f:=
   mk_mem_periodicPts (Nat.sub_pos_of_lt hij)
     (show f^[j - i] (f^[i] x) = f^[i] x by
-      rw [← iterate_add_apply,Nat.sub_add_cancel hij.le,← heq])
+      rw [← iterate_add_apply,𝔝 hij.le,← heq])
 theorem qa {α : Type*} [Finite α] [Nonempty α] (f : α->α) :
     (periodicPts f).Nonempty:=
   let x:=Classical.choice (inferInstance : Nonempty α)
@@ -893,13 +905,13 @@ theorem mP (_hμ : IsStable p μ) (hν : IsStable p ν)
     ∃ j : Fin n,a4 p μ m (μ j) /\ μ j ≠ ν j /\
       p.manRank m (μ j) ≤ p.manRank m (ν m):=by
   classical
-  let rj:=Finset.univ.filter (aV p μ m)
+  let rj:=𝒠.filter (aV p μ m)
   have oY : ν m ∈ rj:=
-    Finset.mem_filter.mpr ⟨Finset.mem_univ _,pq hν hle hm⟩
+    𝒡.mpr ⟨𝒦 _,pq hν hle hm⟩
   obtain ⟨w,hw,hmin⟩:=rj.exists_min_image (p.manRank m) ⟨ν m,oY⟩
-  have rt : aV p μ m w:=(Finset.mem_filter.mp hw).2
+  have rt : aV p μ m w:=(𝒡.mp hw).2
   have rS : a4 p μ m w:=
-    (a4.mk (rt) (fun v hv ↦ hmin v (Finset.mem_filter.mpr ⟨Finset.mem_univ _,hv⟩)))
+    (a4.mk (rt) (fun v hv ↦ hmin v (𝒡.mpr ⟨𝒦 _,hv⟩)))
   have nj : p.manRank m w ≤ p.manRank m (ν m):=hmin (ν m) oY
   have hj : μ (μ.symm w) = w:=μ.apply_symm_apply w
   exact ⟨μ.symm w,by simpa only [hj] using rS,
@@ -923,8 +935,7 @@ def kD (p : ztP n) (μ : ztM n) : ℕ:=
   ∑ m : Fin n,(p.manRank m (μ m) : ℕ)
 theorem qT {μ ν : ztM n}
     (hle : ∀ m,p.manRank m (μ m) ≤ p.manRank m (ν m)) :
-    kD p μ ≤ kD p ν:=
-  Finset.sum_le_sum fun m _ ↦ hle m
+    kD p μ ≤ kD p ν:= 𝒩 fun m _ ↦ hle m
 theorem oM {μ : ztM n} {ρ : Equiv.Perm (Fin n)}
     (hρ : ab p μ ρ) :
     kD p μ < kD p (af μ ρ):=
@@ -933,8 +944,8 @@ theorem oM {μ : ztM n} {ρ : Equiv.Perm (Fin n)}
       le_of_eq (by simp only [eliminateRotation_apply,hm])
     else (hρ.manRank_lt_eliminate_of_moved hm).le
   let ⟨m,hm,_⟩:=(ab.isCycle hρ)
-  Finset.sum_lt_sum (fun i _ ↦ hle i)
-    ⟨m,Finset.mem_univ m,hρ.manRank_lt_eliminate_of_moved hm⟩
+  𝕙 (fun i _ ↦ hle i)
+    ⟨m,𝒦 m,hρ.manRank_lt_eliminate_of_moved hm⟩
 theorem fM {μ ν : ztM n}
     (hμ : IsStable p μ) (hν : IsStable p ν) (hle : aJ p μ ν) (hne : μ ≠ ν) :
     ∃ ρ,ab p μ ρ /\ aJ p (af μ ρ) ν:=by
@@ -1040,7 +1051,7 @@ theorem aK.pull_rotation_to_front {μ ν : ztM n}
   | @cons μ ν σ rs hμ hσ oZ ih => 
     by_cases h : ρ = σ
     · subst σ
-      exact ⟨rs,oZ,List.Perm.refl _⟩
+      exact ⟨rs,oZ,𝓿 _⟩
     · have qA' : af μ σ m ≠ ν m:=by
         simpa only [eliminateRotation_apply,hρ.disjoint_moved hσ h m hm] using qA
       obtain ⟨ts,hts,hp⟩:=ih (hρ.persist_eliminate hσ h) hm qA'
@@ -1053,7 +1064,7 @@ theorem aK.pull_rotation_to_front {μ ν : ztM n}
       refine ⟨σ :: ts,.cons (hρ.isStable_eliminate hμ) (hσ.persist_eliminate hρ sv) hts',?_⟩
       simp only [ap,hlσ,hc]
       rw [hlρ] at hp
-      exact (List.Perm.cons _ hp).trans (List.Perm.swap _ _ _)
+      exact (𝔀 _ hp).trans (𝕖 _ _ _)
 theorem aK.rotationLabels_perm {μ ν : ztM n}
     {rs ss : List (Equiv.Perm (Fin n))}
     (h : aK p μ rs ν) (h' : aK p μ ss ν) :
@@ -1061,7 +1072,7 @@ theorem aK.rotationLabels_perm {μ ν : ztM n}
   induction h generalizing ss with
   | nil _ => 
     cases h' with
-    | nil _ => exact List.Perm.refl _
+    | nil _ => exact 𝓿 _
     | cons _ hσ oZ => 
       obtain ⟨m,hm,_⟩:=(ab.isCycle hσ)
       exact ((hσ.partner_ne_of_moved_of_rotationSequence oZ hm) rfl).elim
@@ -1069,7 +1080,7 @@ theorem aK.rotationLabels_perm {μ ν : ztM n}
     obtain ⟨m,hm,_⟩:=(ab.isCycle hρ)
     have qA:=hρ.partner_ne_of_moved_of_rotationSequence oZ hm
     obtain ⟨ts,hts,hp⟩:=h'.pull_rotation_to_front hρ hm qA
-    exact (List.Perm.cons _ (ih hts)).trans hp.symm
+    exact (𝔀 _ (ih hts)).trans hp.symm
 end CompLP
 end
 section
@@ -1098,13 +1109,13 @@ theorem rotationLabels_append (h : aK p μ rs ν) :
     ap μ (rs ++ ss) = ap μ rs ++ ap ν ss:=by
   induction h with
   | nil _ => rfl
-  | cons _ _ _ ih => simp only [List.cons_append,ap,ih]
+  | cons _ _ _ ih => simp only [ł,ap,ih]
 theorem label_moves_someone (h : aK p μ rs ν)
     {r : ee n} (hr : r ∈ ap μ rs) : ∃ m,r.cycle m ≠ m:=by
   induction h with
-  | nil _ => exact (List.not_mem_nil hr).elim
+  | nil _ => exact (𝓋 hr).elim
   | cons _ hρ _ ih => 
-    rcases List.mem_cons.mp hr with rfl | hr
+    rcases 𝓠.mp hr with rfl | hr
     · obtain ⟨m,hm,_⟩:=(ab.isCycle hρ)
       exact ⟨m,hm⟩
     · exact ih hr
@@ -1115,9 +1126,9 @@ theorem label_rank_bounds (h : aK p μ rs ν)
       p.manRank m (μ m) ≤ p.manRank m old /\ p.manRank m old < p.manRank m new /\
       p.manRank m new ≤ p.manRank m (ν m):=by
   induction h with
-  | nil _ => exact (List.not_mem_nil hr).elim
+  | nil _ => exact (𝓋 hr).elim
   | @cons μ ν ρ rs hμ hρ rest ih => 
-    rcases List.mem_cons.mp hr with rfl | hr
+    rcases 𝓠.mp hr with rfl | hr
     · refine ⟨μ m,af μ ρ m,?_,cZ hm,
         le_rfl,hρ.manRank_lt_eliminate_of_moved hm,rest.menWeaklyPrefer m⟩
       simp [bf,show ρ m ≠ m from hm]
@@ -1134,9 +1145,9 @@ theorem partner_eq_or_label_newPartner (h : aK p μ rs ν) (m : Fin n) :
     rcases ih with he | ⟨r,hr,hm,ol⟩
     · by_cases hm : ρ m = m
       · exact Or.inl (by simpa only [eliminateRotation_apply,hm] using he)
-      · exact Or.inr ⟨bf μ ρ,List.mem_cons_self,hm,
+      · exact Or.inr ⟨bf μ ρ,𝓫,hm,
           (cZ hm).trans (congrArg some he)⟩
-    · exact Or.inr ⟨r,List.mem_cons_of_mem _ hr,hm,ol⟩
+    · exact Or.inr ⟨r,𝓑 _ hr,hm,ol⟩
 theorem separating_prefix (h : aK p μ rs ν) {a b : ee n}
     (hne : a ≠ b) (ls : a ∈ ap μ rs \/ b ∈ ap μ rs) :
     ∃ τ ts,aK p μ ts τ /\
@@ -1144,7 +1155,7 @@ theorem separating_prefix (h : aK p μ rs ν) {a b : ee n}
         (b ∈ ap μ ts /\ a ∉ ap μ ts)):=by
   classical
   induction h with
-  | nil _ => exact (ls.elim (List.not_mem_nil ·) (List.not_mem_nil ·)).elim
+  | nil _ => exact (ls.elim (𝓋 ·) (𝓋 ·)).elim
   | @cons μ _ ρ _ hμ hρ _ ih => 
     have gD : aK p μ [ρ] (af μ ρ):=
       .cons hμ hρ (.nil (hρ.isStable_eliminate hμ))
@@ -1152,10 +1163,10 @@ theorem separating_prefix (h : aK p μ rs ν) {a b : ee n}
     · exact ⟨_,_,gD,Or.inl (by simp [ap,ha,Ne.symm hne])⟩
     · by_cases hb : bf μ ρ = b
       · exact ⟨_,_,gD,Or.inr (by simp [ap,hb,hne])⟩
-      · simp only [ap,List.mem_cons,Ne.symm ha,Ne.symm hb,false_or] at ls
+      · simp only [ap,𝓠,Ne.symm ha,Ne.symm hb,false_or] at ls
         obtain ⟨τ,ts,hts,hsep⟩:=ih ls
         exact ⟨τ,ρ :: ts,.cons hμ hρ hts,by
-          simpa only [ap,List.mem_cons,Ne.symm ha,Ne.symm hb,false_or]⟩
+          simpa only [ap,𝓠,Ne.symm ha,Ne.symm hb,false_or]⟩
 end aK
 end CompLP
 end
@@ -1165,15 +1176,13 @@ namespace CompLP
 variable {n : ℕ} {p : ztP n} {μ₀ : ztM n}
 def an (p : ztP n) (μ₀ : ztM n):=
   {r : ee n // ∃ ν rs,aK p μ₀ rs ν /\ r ∈ ap μ₀ rs}
-instance : Finite (ee n):=
-  Finite.of_injective (fun r : ee n ↦ (r.cycle,r.oldPartner)) (by
+instance : Finite (ee n):= 𝓧 (fun r : ee n ↦ (r.cycle,r.oldPartner)) (by
     intro a b h
     cases a
     cases b
     cases h
     rfl)
-instance : Finite (an p μ₀):=
-  Finite.of_injective Subtype.val Subtype.val_injective
+instance : Finite (an p μ₀):= 𝓧 Subtype.val Subtype.val_injective
 def ac (p : ztP n) (μ₀ ν : ztM n) : Set (an p μ₀):=
   {r | ∃ rs,aK p μ₀ rs ν /\ r.val ∈ ap μ₀ rs}
 theorem aK.mem_eliminatedRotations_iff {ν : ztM n}
@@ -1184,8 +1193,7 @@ theorem aK.mem_eliminatedRotations_iff {ν : ztM n}
 theorem oT (h : IsStable p μ₀) :
     ac p μ₀ μ₀ = ∅:=by
   ext r
-  simp only [(aK.nil h).mem_eliminatedRotations_iff,ap,
-    List.not_mem_nil,Set.notMem_empty]
+  simp only [(aK.nil h).mem_eliminatedRotations_iff,ap, 𝓋,Set.notMem_empty]
 def an.IsPrerequisite (r s : an p μ₀) : Prop:=
   ∀ ν,s ∈ ac p μ₀ ν->r ∈ ac p μ₀ ν
 instance : PartialOrder (an p μ₀) where
@@ -1209,9 +1217,9 @@ theorem aK.exists_exposed_prefix_of_mem {μ ν : ztM n}
     ∃ τ ts us,aK p μ ts τ /\ ab p τ r.cycle /\
       bf τ r.cycle = r /\ rs = ts ++ r.cycle :: us:=by
   induction h with
-  | nil => exact (List.not_mem_nil hr).elim
+  | nil => exact (𝓋 hr).elim
   | @cons μ ν ρ rs hμ hρ oZ ih => 
-    rw [ap,List.mem_cons] at hr
+    rw [ap,𝓠] at hr
     rcases hr with he | hr
     · subst r
       exact ⟨μ,[],rs,.nil hμ,hρ,rfl,rfl⟩
@@ -1232,8 +1240,7 @@ theorem an.lt_iff_before_exposure (hopt : am p μ₀)
       apply kw.mem_eliminatedRotations_iff.mpr
       simp [ht.rotationLabels_append,ap,hl]
     have hr:=kw.mem_eliminatedRotations_iff.mp (hrs _ hs)
-    rw [ht.rotationLabels_append,List.mem_append,ap,ap,hl,
-      List.mem_singleton] at hr
+    rw [ht.rotationLabels_append,𝔲,ap,ap,hl, 𝕛] at hr
     exact ht.mem_eliminatedRotations_iff.mpr (hr.resolve_right (fun h ↦ hne (Subtype.ext h)))
   · intro pN
     refine ⟨fun ν hν ↦ ?_,hne⟩
@@ -1242,7 +1249,7 @@ theorem an.lt_iff_before_exposure (hopt : am p μ₀)
     have hr:=ht.mem_eliminatedRotations_iff.mp (pN τ ht.isStable_end he hl)
     refine h.mem_eliminatedRotations_iff.mpr ?_
     rw [hsplit,ht.rotationLabels_append]
-    exact List.mem_append_left _ hr
+    exact 𝕒 _ hr
 theorem aF {ν : ztM n} (hopt : am p μ₀)
     (hν : IsStable p ν) {r : an p μ₀} {m w : Fin n} (hm : r.val.cycle m ≠ m)
     (hw : cq r.val m = some w) :
@@ -1250,7 +1257,7 @@ theorem aF {ν : ztM n} (hopt : am p μ₀)
   constructor
   · rintro ⟨rs,h,hr⟩
     obtain ⟨_,w',_,hw',_,_,hle⟩:=h.label_rank_bounds hr hm
-    exact (Option.some.inj (hw'.symm.trans hw)) ▸ hle
+    exact (𝒽 (hw'.symm.trans hw)) ▸ hle
   · intro hle
     obtain ⟨σ,rs,hσ,hr⟩:=r.property
     obtain ⟨τ,hτ,qR⟩:=gL hν hσ.isStable_end
@@ -1263,14 +1270,14 @@ theorem aF {ν : ztM n} (hopt : am p μ₀)
       exact le_max_right _ _)
     have hrc : r.val ∈ ap μ₀ (rs ++ cs):=by
       rw [hσ.rotationLabels_append]
-      exact List.mem_append_left _ hr
+      exact 𝕒 _ hr
     have hra:=((hσ.append hc).rotationLabels_perm (ha.append hb)).mem_iff.mp hrc
-    rw [ha.rotationLabels_append,List.mem_append] at hra
+    rw [ha.rotationLabels_append,𝔲] at hra
     rcases hra with hr' | hr'
     · exact ⟨as,ha,hr'⟩
     ·
       obtain ⟨_,w',_,hw',hstart,gD,_⟩:=hb.label_rank_bounds hr' hm
-      have heq:=Option.some.inj (hw'.symm.trans hw)
+      have heq:=𝒽 (hw'.symm.trans hw)
       subst w'
       exact ((gD.trans_le (hle.trans hstart)).false).elim
 theorem an.exists_newPartner (r : an p μ₀) :
@@ -1286,7 +1293,7 @@ theorem mC {μ ν : ztM n} (hopt : am p μ₀)
   obtain ⟨τ,hτ,hmin⟩:=gK hμ hν
   refine ⟨τ,hτ,Set.ext fun r ↦ ?_⟩
   obtain ⟨m,w,hm,hw⟩:=r.exists_newPartner
-  rw [Set.mem_inter_iff,aF hopt hτ hm hw,
+  rw [𝒿,aF hopt hτ hm hw,
     aF hopt hμ hm hw,
     aF hopt hν hm hw,hmin m,le_min_iff]
 theorem fc {μ ν : ztM n} (hopt : am p μ₀)
@@ -1296,7 +1303,7 @@ theorem fc {μ ν : ztM n} (hopt : am p μ₀)
   obtain ⟨τ,hτ,qR⟩:=gL hμ hν
   refine ⟨τ,hτ,Set.ext fun r ↦ ?_⟩
   obtain ⟨m,w,hm,hw⟩:=r.exists_newPartner
-  rw [Set.mem_union,aF hopt hτ hm hw,
+  rw [𝔘,aF hopt hτ hm hw,
     aF hopt hμ hm hw,
     aF hopt hν hm hw,qR m,le_max_iff]
 theorem ay {μ ν : ztM n} (hopt : am p μ₀)
@@ -1319,7 +1326,7 @@ def cf (ν : {ν : ztM n // IsStable p ν}) :
     LowerSet (an p μ₀):=
   ⟨ac p μ₀ ν.val,fun _ _ hrs hs ↦ hrs ν.val hs⟩
 theorem cI (hopt : am p μ₀) :
-    Function.Bijective (cf (p:=p) (μ₀:=μ₀)):=by
+    𝕉 (cf (p:=p) (μ₀:=μ₀)):=by
   constructor
   · intro μ ν h
     have he : ac p μ₀ μ.val = ac p μ₀ ν.val:=
@@ -1328,7 +1335,7 @@ theorem cI (hopt : am p μ₀) :
     have hνμ:=(ay hopt ν.property μ.property).mp he.ge
     exact Subtype.ext (Equiv.ext fun m ↦ (p.manRank m).injective ((hμν m).antisymm (hνμ m)))
   · intro I
-    let F:=Set.range fun ν : {ν : ztM n // IsStable p ν} ↦
+    let F:=𝔫 fun ν : {ν : ztM n // IsStable p ν} ↦
       ac p μ₀ ν.val
     have rg : ∅ ∈ F:=⟨⟨μ₀,hopt.1⟩,oT hopt.1⟩
     have rc : ∀ ⦃A B⦄,A ∈ F->B ∈ F->A ∩ B ∈ F:=by
@@ -1403,9 +1410,9 @@ theorem jT {n : ℕ} (σ : ztM n) :
     σ.support.card = ∑ ρ ∈ σ.cycleFactorsFinset,ρ.support.card:=by
   have hs : σ.cycleFactorsFinset.biUnion (fun ρ ↦ ρ.support) = σ.support:=by
     ext i
-    rw [Finset.mem_biUnion]
+    rw [𝓺]
     exact Equiv.Perm.mem_support_iff_mem_support_of_mem_cycleFactorsFinset.symm
-  refine (congrArg Finset.card hs.symm).trans (Finset.card_biUnion ?_)
+  refine (congrArg 𝔊 hs.symm).trans (ħ ?_)
   intro ρ hρ τ hτ hne
   exact Equiv.Perm.disjoint_iff_disjoint_support.mp
     (σ.cycleFactorsFinset_pairwise_disjoint hρ hτ hne)
@@ -1435,7 +1442,7 @@ namespace CompLP
 open scoped Classical in
 noncomputable def eS {n : ℕ} (k : ℕ)
     (A : Fs (Fin n)) (F : Fin n->Fs (Fin n)) : Fs (Equiv.Perm (Fin n)):=
-  Finset.univ.filter fun σ ↦ σ.support.card = k /\
+  𝒠.filter fun σ ↦ σ.support.card = k /\
     ∀ i ∈ σ.support,i ∉ A /\ σ i ∉ F i
 theorem lF {n k : ℕ} {A : Fs (Fin n)}
     {F : Fin n->Fs (Fin n)} {σ : ztM n} :
@@ -1446,7 +1453,7 @@ theorem lF {n k : ℕ} {A : Fs (Fin n)}
 noncomputable def gQ {n : ℕ} (μ : ztM n)
     (aQ : ad n->Bool) (i : Fin n) : Fs (Fin n):=by
   classical
-  exact Finset.univ.filter fun j ↦ ¬ ∃ q : cp aQ (μ.symm i),
+  exact 𝒠.filter fun j ↦ ¬ ∃ q : cp aQ (μ.symm i),
     q.val.val.val.1 = μ.symm j
 end CompLP
 end
@@ -1529,7 +1536,7 @@ theorem la [Finite α] (I : LowerSet α) (r : α) :
       show s ∈ I ↔ ¬ r ≤ s from
       ⟨fun hs hrs ↦ ((h r).mpr rfl).prop (I.lower hrs hs),
         fun hrs ↦ Classical.byContradiction fun hs ↦
-          let ⟨t,hts,ht⟩:=Finite.exists_le_minimal (p:=fun t : α ↦ t ∉ I) hs
+          let ⟨t,hts,ht⟩:=ĩ (p:=fun t : α ↦ t ∉ I) hs
           hrs (by simpa only [(h t).mp ht] using hts)⟩)⟩
 end CompLP
 end
@@ -1556,11 +1563,11 @@ theorem an.isExposedAt_iff_minimal (hopt : am p μ₀) (hμ : IsStable p μ)
     let J : LowerSet (an p μ₀):=
       ⟨insert r (I : Set (an p μ₀)),by
         intro s t hst ht
-        rcases Set.mem_insert_iff.mp ht with rfl | ht
+        rcases 𝓭.mp ht with rfl | ht
         · rcases eq_or_lt_of_le hst with rfl | hsr
-          · exact Set.mem_insert _ _
-          · exact Set.mem_insert_of_mem _ (not_not.mp (pN hsr))
-        · exact Set.mem_insert_of_mem _ (I.lower hst ht)⟩
+          · exact 𝔸 _ _
+          · exact 𝔎 _ (not_not.mp (pN hsr))
+        · exact 𝔎 _ (I.lower hst ht)⟩
     let e:=d9 hopt
     let ν:=e.symm J
     have hν : ac p μ₀ ν.val = (J : Set (an p μ₀)):=
@@ -1568,12 +1575,12 @@ theorem an.isExposedAt_iff_minimal (hopt : am p μ₀) (hμ : IsStable p μ)
         (e.apply_symm_apply J)
     have hle : ac p μ₀ μ ⊆ ac p μ₀ ν.val:=by
       rw [hν]
-      exact fun s hs ↦ Set.mem_insert_of_mem _ hs
+      exact fun s hs ↦ 𝔎 _ hs
     have hne : μ ≠ ν.val:=by
       intro h
       apply hr
       rw [h,hν]
-      exact Set.mem_insert r _
+      exact 𝔸 r _
     obtain ⟨ρ,hρ,kw⟩:=fM hμ ν.property
       ((ay hopt hμ ν.property).mp hle) hne
     let q:=eP hopt hμ hρ
@@ -1586,7 +1593,7 @@ theorem an.isExposedAt_iff_minimal (hopt : am p μ₀) (hμ : IsStable p μ)
       simp [hrs.rotationLabels_append,ap,q,eP]
     have hq':=(ay hopt qX ν.property).mpr kw hq
     rw [hν] at hq'
-    have hqr : q = r:=(Set.mem_insert_iff.mp hq').resolve_right
+    have hqr : q = r:=(𝓭.mp hq').resolve_right
       (em hopt hμ hρ)
     rw [← hqr]
     exact ⟨hρ,rfl⟩
@@ -1623,9 +1630,8 @@ theorem an.IsExposedAt.eliminatedRotations_eliminate
   have gD : aK p μ [r.val.cycle] (af μ r.val.cycle):=
     .cons hμ he.1 (.nil (he.1.isStable_eliminate hμ))
   ext s
-  rw [(hrs.append gD).mem_eliminatedRotations_iff,hrs.rotationLabels_append,
-    List.mem_append,← hrs.mem_eliminatedRotations_iff]
-  simp only [ap,List.mem_singleton,he.2,Set.mem_insert_iff]
+  rw [(hrs.append gD).mem_eliminatedRotations_iff,hrs.rotationLabels_append, 𝔲,← hrs.mem_eliminatedRotations_iff]
+  simp only [ap,𝕛,he.2,𝓭]
   constructor
   · rintro (hs | hs)
     · exact Or.inr hs
@@ -1640,7 +1646,7 @@ theorem an.IsExposedAt.eliminatedRotations_eq_diff
   have pj:=((r.isExposedAt_iff_minimal hopt hμ).mp he).prop
   rw [← gD,he.eliminatedRotations_eliminate hopt hμ]
   ext s
-  simp only [Set.mem_sdiff,Set.mem_insert_iff,Set.mem_singleton_iff]
+  simp only [𝕆,𝓭,𝒹]
   exact ⟨fun hs ↦ ⟨Or.inr hs,fun h ↦ pj (h ▸ hs)⟩,
     fun ⟨hs,hne⟩ ↦ hs.resolve_left hne⟩
 theorem an.isUndoableAt_iff_maximal (hopt : am p μ₀) (hν : IsStable p ν)
@@ -1649,8 +1655,8 @@ theorem an.isUndoableAt_iff_maximal (hopt : am p μ₀) (hν : IsStable p ν)
   constructor
   · rintro ⟨μ,hμ,he,rfl⟩
     rw [he.eliminatedRotations_eliminate hopt hμ,maximal_iff_forall_gt]
-    refine ⟨Set.mem_insert _ _,fun s hrs hs ↦ ?_⟩
-    have rx:=(Set.mem_insert_iff.mp hs).resolve_left hrs.ne.symm
+    refine ⟨𝔸 _ _,fun s hrs hs ↦ ?_⟩
+    have rx:=(𝓭.mp hs).resolve_left hrs.ne.symm
     exact ((r.isExposedAt_iff_minimal hopt hμ).mp he).prop (hrs.le _ rx)
   · intro qR
     let I:=cf (μ₀:=μ₀) ⟨ν,hν⟩
@@ -1659,9 +1665,9 @@ theorem an.isUndoableAt_iff_maximal (hopt : am p μ₀) (hν : IsStable p ν)
         intro b a hab hb
         refine ⟨I.lower hab hb.1,?_⟩
         intro ha
-        have har : a = r:=Set.mem_singleton_iff.mp ha
+        have har : a = r:=𝒹.mp ha
         subst a
-        exact hb.2 (Set.mem_singleton_iff.mpr ((qR.2 hb.1 hab).antisymm hab))⟩
+        exact hb.2 (𝒹.mpr ((qR.2 hb.1 hab).antisymm hab))⟩
     let e:=d9 hopt
     let μ:=e.symm J
     have hμI : ac p μ₀ μ.val = (J : Set (an p μ₀)):=
@@ -1669,8 +1675,8 @@ theorem an.isUndoableAt_iff_maximal (hopt : am p μ₀) (hν : IsStable p ν)
         (e.apply_symm_apply J)
     have he : r.IsExposedAt μ.val:=by
       rw [an.isExposedAt_iff_minimal hopt μ.property,minimal_iff_forall_lt,hμI]
-      refine ⟨fun h ↦ h.2 (Set.mem_singleton r),fun s hsr hn ↦ hn ?_⟩
-      exact ⟨I.lower hsr.le qR.prop,fun h ↦ hsr.ne (Set.mem_singleton_iff.mp h)⟩
+      refine ⟨fun h ↦ h.2 (𝕠 r),fun s hsr hn ↦ hn ?_⟩
+      exact ⟨I.lower hsr.le qR.prop,fun h ↦ hsr.ne (𝒹.mp h)⟩
     have rG : ac p μ₀ (af μ.val r.val.cycle) =
         ac p μ₀ ν:=by
       rw [he.eliminatedRotations_eliminate hopt μ.property,hμI]
@@ -1964,13 +1970,13 @@ theorem jM (hopt : am p μ₀)
     rw [bx hopt (hσ.undo_stable hν)
       ⟨τ,hτ.persist_undo hσ hne⟩,
       bx hopt hν ⟨σ,hσ⟩]
-    exact ⟨⟨hb,fun he ↦ hba (Set.mem_singleton_iff.mp he)⟩,
-      fun he ↦ hne' (Set.mem_singleton_iff.mp he).symm⟩
+    exact ⟨⟨hb,fun he ↦ hba (𝒹.mp he)⟩,
+      fun he ↦ hne' (𝒹.mp he).symm⟩
   rw [hσ.undo_comm hτ hne.symm,
     bx hopt (hτ.undo_stable hν)
       ⟨σ,hσ.persist_undo hτ hne.symm⟩,
     bx hopt hν ⟨τ,hτ⟩] at hbmem
-  exact hbmem.1.2 (Set.mem_singleton _)
+  exact hbmem.1.2 (𝕠 _)
 end CompLP
 end
 section
@@ -2000,11 +2006,11 @@ theorem d3.eliminatedRotations_end {rs : List (an p μ₀)}
     rw [ih,bx hopt hν σ,pL,Set.sdiff_sdiff]
     congr 1
     ext r
-    simp only [Set.mem_union,Set.mem_singleton_iff,Set.mem_ofPred_eq,List.mem_cons]
+    simp only [𝔘,𝒹,𝒾,𝓠]
 theorem ow {α : Type*} [PartialOrder α] {I : Set α} {r s : α}
     (hs : Maximal (fun q ↦ q ∈ I) s) (hne : s ≠ r) :
     Maximal (fun q ↦ q ∈ I \ {r}) s:=
-  ⟨⟨hs.prop,fun h ↦ hne (Set.mem_singleton_iff.mp h)⟩,fun _ h hsq ↦ hs.2 h.1 hsq⟩
+  ⟨⟨hs.prop,fun h ↦ hne (𝒹.mp h)⟩,fun _ h hsq ↦ hs.2 h.1 hsq⟩
 theorem lc (hopt : am p μ₀) (hν : IsStable p ν)
     (rs : List (an p μ₀)) (hnd : rs.Nodup)
     (qR : ∀ r ∈ rs,Maximal (fun q ↦ q ∈ ac p μ₀ ν) r) :
@@ -2012,7 +2018,7 @@ theorem lc (hopt : am p μ₀) (hν : IsStable p ν)
   induction rs generalizing ν with
   | nil => exact ⟨ν,.nil hν⟩
   | cons r rs ih => 
-    have hr:=qR r List.mem_cons_self
+    have hr:=qR r 𝓫
     let e:=d5 hopt hν
     let σ:=e.symm ⟨r,hr⟩
     have pL : aH hopt hν σ = r:=
@@ -2023,10 +2029,10 @@ theorem lc (hopt : am p μ₀) (hν : IsStable p ν)
         Maximal
           (fun q ↦ q ∈ ac p μ₀ (ao ν σ.val)) s:=by
       rw [gD]
-      exact ow (qR s (List.mem_cons_of_mem r hs))
-        (fun h ↦ (List.nodup_cons.mp hnd).1 (h ▸ hs))
+      exact ow (qR s (𝓑 r hs))
+        (fun h ↦ (𝔇.mp hnd).1 (h ▸ hs))
     obtain ⟨μ,hpath⟩:=
-      ih (σ.property.undo_stable hν) (List.nodup_cons.mp hnd).2 oZ
+      ih (σ.property.undo_stable hν) (𝔇.mp hnd).2 oZ
     exact ⟨μ,.cons hν σ pL hpath⟩
 theorem gP
     (hopt : am p μ₀) (hν : IsStable p ν)
@@ -2068,21 +2074,21 @@ theorem nz {α : Type*} (hopt : am p μ₀)
   induction rs generalizing ν with
   | nil => exact ⟨ν,.nil (cR.mpr hν),.nil hν⟩
   | cons a rs ih => 
-    have hσ:=he a List.mem_cons_self
+    have hσ:=he a 𝓫
     have hν':=hσ.undo_stable hν
     have ru (x : α) (hx : x ∈ rs) : cycle x ≠ cycle a:=fun heq ↦
-      (List.nodup_cons.mp hnd).1 (List.mem_map.mpr ⟨x,hx,heq⟩)
+      (𝔇.mp hnd).1 (𝓸.mpr ⟨x,hx,heq⟩)
     have kw (x : α) (hx : x ∈ rs) :
         aq p (ao ν (cycle a)) (cycle x):=
-      (he x (List.mem_cons_of_mem a hx)).persist_undo hσ (ru x hx)
+      (he x (𝓑 a hx)).persist_undo hσ (ru x hx)
     have rU (x : α) (hx : x ∈ rs) : aH hopt hν'
         ⟨cycle x,kw x hx⟩ = label x:=
-      (jM hopt hν (he x (List.mem_cons_of_mem a hx))
-        hσ (ru x hx)).trans (hl x (List.mem_cons_of_mem a hx))
+      (jM hopt hν (he x (𝓑 a hx))
+        hσ (ru x hx)).trans (hl x (𝓑 a hx))
     obtain ⟨μ,rA,ry⟩:=
-      ih hν' (List.nodup_cons.mp hnd).2 kw rU
+      ih hν' (𝔇.mp hnd).2 kw rU
     refine ⟨μ,.cons (cR.mpr hν) hσ ?_,
-      .cons hν ⟨cycle a,hσ⟩ (hl a List.mem_cons_self) ry⟩
+      .cons hν ⟨cycle a,hσ⟩ (hl a 𝓫) ry⟩
     simpa only [ao,Equiv.symm_symm] using rA
 theorem ir
     (hopt : am p μ₀) (hν : IsStable p ν)
@@ -2108,13 +2114,13 @@ theorem d3.partner_eq_of_fixed {rs : List (an p μ₀)}
   | @cons a b r rs ha σ pL rest ih => 
     have oD : aY a.symm σ.val m = m:=
       congrArg (fun q : an p μ₀ ↦ q.val.cycle m) pL |>.trans
-        (hm r List.mem_cons_self)
+        (hm r 𝓫)
     have gD:=congrArg (fun M : ztM n ↦ M m)
       (cV a σ.val)
     change af (ao a σ.val)
       (aY a.symm σ.val) m = a m at gD
     rw [eliminateRotation_apply,oD] at gD
-    exact (ih (fun q hq ↦ hm q (List.mem_cons_of_mem _ hq))).trans gD
+    exact (ih (fun q hq ↦ hm q (𝓑 _ hq))).trans gD
 structure a7 (hopt : am p μ₀) (K : ℕ) (r : an p μ₀) where
   removed : Fs (aR p μ₀ (aD hopt r).val)
   totalLength_le : (∑ s ∈ removed,bI s.val) ≤ K
@@ -2143,7 +2149,7 @@ theorem long_exposed_iff (D : a7 hopt K r) (hr : K < bI r)
     rcases (D.isExposedAt_matching_iff s).mp he with hs | ⟨t,ht,rfl⟩
     · exact hs
     · have ht' : t ∈ D.removed:=ht
-      exact (not_lt_of_ge ((Finset.single_le_sum (fun _ _ ↦ Nat.zero_le _) ht').trans
+      exact (not_lt_of_ge ((𝕊 (fun _ _ ↦ 𝔰 _) ht').trans
         D.totalLength_le) hl).elim
   · rintro rfl
     exact ⟨D.pivot_exposed,hr⟩
@@ -2163,7 +2169,7 @@ noncomputable def pivotDecorationEmbedding (hopt : am p μ₀) (K : ℕ) :
     subst s
     let e:=b5 hopt (aD hopt r.val).property
     have rG : (↑D.removed : Set _) = ↑E.removed:=e.injective h
-    have hDE : D = E:=a7.ext_removed (Finset.coe_injective rG)
+    have hDE : D = E:=a7.ext_removed (ĝ rG)
     cases hDE
     rfl⟩
 end CompLP
@@ -2178,7 +2184,7 @@ theorem aK.eq_mul_listProd {rs : List (Equiv.Perm (Fin n))}
   induction h with
   | nil => simp
   | cons _ _ _ ih => 
-    rw [List.prod_cons,← mul_assoc]
+    rw [ľ,← mul_assoc]
     simpa only [af,Equiv.Perm.mul_def] using ih
 theorem gn (hopt : am p μ₀) (hμ : IsStable p μ)
     (σ : {σ : Equiv.Perm (Fin n) // aq p μ σ}) :
@@ -2201,25 +2207,23 @@ theorem jO (hopt : am p μ₀)
     (hσ : aS (ce p) μ.symm σ) :
     (∑ t ∈ c0 hopt hμ hσ,bI t.val) =
       σ.support.card:=by
-  rw [c0,Finset.sum_map,jT]
+  rw [c0,𝔴,jT]
   calc
-    _ = ∑ t ∈ σ.cycleFactorsFinset.attach,t.val.support.card:=
-      Finset.sum_congr rfl fun t _ ↦ gn hopt hμ
+    _ = ∑ t ∈ σ.cycleFactorsFinset.attach,t.val.support.card:= 𝒥 rfl fun t _ ↦ gn hopt hμ
         (eQ hσ t)
-    _ = _:=Finset.sum_attach σ.cycleFactorsFinset
+    _ = _:=Ą σ.cycleFactorsFinset
       (fun t : Equiv.Perm (Fin n) ↦ t.support.card)
 theorem ke (hopt : am p μ₀) (hμ : IsStable p μ)
     {σ : ztM n} (hσ : aS (ce p) μ.symm σ) (L : ℕ) :
     ((c0 hopt hμ hσ).filter
       (fun r ↦ bI r.val ≤ L)).card = (σ.cycleType.filter (· ≤ L)).card:=by
-  rw [c0,Finset.filter_map,Finset.card_map]
+  rw [c0,Ę,𝔩]
   have qf (t : σ.cycleFactorsFinset) :
       bI (((eQ hσ).trans
         (d5 hopt hμ).toEmbedding) t).val = t.val.support.card:=
     gn hopt hμ (eQ hσ t)
-  simp only [Function.comp_def,qf,Equiv.Perm.cycleType_def,Multiset.filter_map,Multiset.card_map]
-  rw [Finset.filter_attach (fun t : ztM n ↦ t.support.card ≤ L),Finset.card_map,
-    Finset.card_attach]
+  simp only [𝓍,qf,Equiv.Perm.cycleType_def,𝔍,𝔗]
+  rw [ę (fun t : ztM n ↦ t.support.card ≤ L),𝔩, Ĩ]
   rfl
 theorem dj (hopt : am p μ₀)
     (hμ : IsStable p μ) {σ : ztM n}
@@ -2233,23 +2237,22 @@ theorem dj (hopt : am p μ₀)
   have hnd : rs.Nodup:=S.attach.nodup_toList.map f.injective
   have rH : (rs.map Subtype.val).toFinset = S:=by
     ext τ
-    simp only [List.mem_toFinset,List.mem_map,rs,Finset.mem_toList]
+    simp only [Ŀ,𝓸,rs,𝕚]
     constructor
     · rintro ⟨_,⟨t,_,rfl⟩,rfl⟩
       exact t.property
     · intro ht
-      exact ⟨f ⟨τ,ht⟩,⟨⟨τ,ht⟩,Finset.mem_attach S _,rfl⟩,rfl⟩
+      exact ⟨f ⟨τ,ht⟩,⟨⟨τ,ht⟩,𝔛 S _,rfl⟩,rfl⟩
   have hprod : (rs.map Subtype.val).prod = σ:=by
     let L:=rs.map Subtype.val
-    have hc : (↑L.toFinset : Set (ztM n)).Pairwise (Function.onFun Commute id):=by
+    have hc : (↑L.toFinset : Set (ztM n)).Pairwise (𝕹 Commute id):=by
       rw [show L.toFinset = S from rH]
       exact σ.cycleFactorsFinset_mem_commute
     calc
       _ = L.toFinset.noncommProd id hc:=by
-        simpa only [List.map_id] using
-          (Finset.noncommProd_toFinset L id hc (hnd.map Subtype.val_injective)).symm
-      _ = S.noncommProd id σ.cycleFactorsFinset_mem_commute:=
-        Finset.noncommProd_congr rH (fun _ _ ↦ rfl) hc
+        simpa only [Ł] using
+          (đ L id hc (hnd.map Subtype.val_injective)).symm
+      _ = S.noncommProd id σ.cycleFactorsFinset_mem_commute:= Ē rH (fun _ _ ↦ rfl) hc
       _ = σ:=σ.cycleFactorsFinset_noncommProd
   obtain ⟨M,hseq,hpath⟩:=ir hopt hμ rs hnd
   have hM : M = ao μ σ:=by
@@ -2266,17 +2269,17 @@ theorem dj (hopt : am p μ₀)
     ext q
     constructor
     · intro hq
-      obtain ⟨t,ht,he⟩:=List.mem_map.mp hq
-      obtain ⟨s,_,rfl⟩:=List.mem_map.mp ht
+      obtain ⟨t,ht,he⟩:=𝓸.mp hq
+      obtain ⟨s,_,rfl⟩:=𝓸.mp ht
       refine ⟨e s,?_,he⟩
       change e s ∈ D
       rw [hD]
-      exact Finset.mem_map.mpr ⟨s,Finset.mem_attach S _,rfl⟩
+      exact 𝓢.mpr ⟨s,𝔛 S _,rfl⟩
     · rintro ⟨t,ht,rfl⟩
       change t ∈ D at ht
       rw [hD] at ht
-      obtain ⟨s,hs,rfl⟩:=Finset.mem_map.mp ht
-      exact List.mem_map.mpr ⟨f s,List.mem_map.mpr ⟨s,Finset.mem_toList.mpr hs,rfl⟩,rfl⟩
+      obtain ⟨s,hs,rfl⟩:=𝓢.mp ht
+      exact 𝓸.mpr ⟨f s,𝓸.mpr ⟨s,𝕚.mpr hs,rfl⟩,rfl⟩
   have hMI : ac p μ₀ M = ac p μ₀ N.val:=by
     rw [hpath.eliminatedRotations_end,ry,bO]
   have hMN : M = N.val:=
@@ -2400,7 +2403,7 @@ theorem mu {n : ℕ} (μ : ztM n) (w j : Fin n) :
     Measurable (fun x : aa n ↦ du x μ w j):=by
   have qI : Measurable (fun x : aa n ↦ x (.inr w)):=measurable_pi_apply _
   exact ((measurable_pi_apply j).comp qI).sub ((measurable_pi_apply (μ.symm w)).comp qI)
-noncomputable def d4 (n : ℕ) (X : ℝ) : ℝ:=16 * Real.log (n : ℝ) / X
+noncomputable def d4 (n : ℕ) (X : ℝ) : ℝ:=16 * 𝒝 (n : ℝ) / X
 end CompLP
 end
 section
@@ -2408,7 +2411,7 @@ open MeasureTheory Set StableMarriage
 open scoped BigOperators ENNReal
 namespace CompLP
 def gk (L : ℕ) (T : Ms ℕ) : Prop:=
-  (3 / 2 : ℝ) * Real.log (L : ℝ) < ((T.filter (· ≤ L)).card : ℝ)
+  (3 / 2 : ℝ) * 𝒝 (L : ℝ) < ((T.filter (· ≤ L)).card : ℝ)
 def bV {n : ℕ} (x : aa n) (μ σ : ztM n)
     (t : ℝ) : Prop:=
   ∀ w ∈ σ.support,du x μ w (μ.symm (σ w)) ≤ t
@@ -2426,11 +2429,11 @@ theorem jv {Ω α : Type*} [MeasurableSpace Ω] [Fintype α]
   have hG (a : α) : Measurable (G a):=measurable_const.indicator (hF a)
   have he : (fun z ↦ ((F z).card : ℝ≥0∞)) = fun z ↦ ∑ a,G a z:=by
     funext z
-    have hs : Finset.univ.filter (fun a ↦ a ∈ F z) = F z:=by ext a; simp
-    simp only [G,indicator_apply,mem_ofPred_eq,← Finset.sum_filter,hs]
+    have hs : 𝒠.filter (fun a ↦ a ∈ F z) = F z:=by ext a; simp
+    simp only [G,indicator_apply,mem_ofPred_eq,← 𝒳,hs]
     simp
   rw [he]
-  exact Finset.measurable_sum _ fun a _ ↦ hG a
+  exact 𝒢 _ fun a _ ↦ hG a
 end CompLP
 end
 section
@@ -2456,7 +2459,7 @@ theorem aK.womanRank_end_le {rs : List (Equiv.Perm (Fin n))}
   | nil => exact le_rfl
   | cons _ hρ _ ih => exact ih.trans (hρ.womanRank_eliminate_le j)
 theorem gu {x : aa n}
-    {μ₀ μ ν : ztM n} (ht : ∀ row,Function.Injective (x row))
+    {μ₀ μ ν : ztM n} (ht : ∀ row,𝒞 (x row))
     (hopt : am (au x) μ₀)
     (hμ : IsStable (au x) μ) (hν : IsStable (au x) ν)
     (fj : ac (au x) μ₀ μ ⊆
@@ -2464,7 +2467,7 @@ theorem gu {x : aa n}
     aO x ν ≤ aO x μ:=by
   obtain ⟨_,hpath⟩:=bp hμ hν
     ((ay hopt hμ hν).mp fj)
-  refine Finset.sum_le_sum fun j _ ↦ le_of_not_gt fun hgt ↦ ?_
+  refine 𝒩 fun j _ ↦ le_of_not_gt fun hgt ↦ ?_
   exact (not_lt_of_ge (hpath.womanRank_end_le j))
     ((aW (ht (.inr j)) (μ.symm j) (ν.symm j)).mpr hgt)
 end CompLP
@@ -2473,7 +2476,7 @@ section
 open MeasureTheory Set StableMarriage
 namespace CompLP
 theorem fz {n : ℕ} (μ : ztM n) (x : aa n)
-    (aQ : ad n->Bool) (ht : ∀ r,Function.Injective (x r))
+    (aQ : ad n->Bool) (ht : ∀ r,𝒞 (x r))
     (qu : (aw μ x).2 ∈ fn (aw μ x).1 aQ)
     (i j : Fin n) (hij : i ≠ j) :
     aV (au x) μ i (μ j) ↔ aQ ⟨(i,j),hij⟩ = true:=by
@@ -2505,7 +2508,7 @@ def dF {n : ℕ} (ρ : ztM n)
       ∀ t : cn aQ,t.val.val.1 = m->v q ≤ v t}
 theorem gJ {n : ℕ} (μ ρ : ztM n)
     (x : aa n) (aQ : ad n->Bool)
-    (ht : ∀ r,Function.Injective (x r))
+    (ht : ∀ r,𝒞 (x r))
     (qu : (aw μ x).2 ∈ fn (aw μ x).1 aQ) :
     ab (au x) μ ρ ↔
       (cS aQ (aw μ x).2).1 ∈
@@ -2581,10 +2584,10 @@ noncomputable def eraseRemovedLabel (D : a7 hopt K r) (γ : an p μ₀) :
     a7 hopt K r:=by
   classical
   let E:=D.removed.filter (fun s ↦ s.val ≠ γ)
-  have hE : E ⊆ D.removed:=Finset.filter_subset _ _
+  have hE : E ⊆ D.removed:=𝓳 _ _
   refine ⟨E,?_,?_⟩
-  · exact (Finset.sum_le_sum_of_subset_of_nonneg hE
-      (fun _ _ _ ↦ Nat.zero_le _)).trans D.totalLength_le
+  · exact (𝒲 hE
+      (fun _ _ _ ↦ 𝔰 _)).trans D.totalLength_le
   · apply (go hopt r E).mpr
     rintro _ ⟨s,hs,rfl⟩
     exact (go hopt r D.removed).mp D.pivot_exposed _
@@ -2593,7 +2596,7 @@ noncomputable def eraseRemovedLabel (D : a7 hopt K r) (γ : an p μ₀) :
     (s : aR p μ₀ (aD hopt r).val) :
     s ∈ (D.eraseRemovedLabel γ).removed ↔ s ∈ D.removed /\ s.val ≠ γ:=by
   classical
-  exact Finset.mem_filter
+  exact 𝒡
 theorem eraseRemovedLabel_subset (D : a7 hopt K r) (γ : an p μ₀) :
     (D.eraseRemovedLabel γ).removed ⊆ D.removed:=
   fun s hs ↦ ((mem_eraseRemovedLabel D γ s).mp hs).1
@@ -2683,7 +2686,7 @@ theorem toggle_early_ideal_diff_late (R : a2 hopt K) :
           R.toggledEarly.2.removedLabels:=by
   rw [a7.matching_eliminated,a7.matching_eliminated]
   ext s
-  simp only [Set.mem_sdiff,Set.mem_inter_iff]
+  simp only [𝕆,𝒿]
   constructor
   · rintro ⟨⟨ha,he⟩,hn⟩
     refine ⟨⟨?_,ha⟩,he⟩
@@ -2710,8 +2713,8 @@ theorem coe_shortOrientationLabels (R : a2 hopt K) :
   classical
   rw [R.toggle_early_ideal_diff_late]
   ext s
-  simp only [shortOrientationLabels,Finset.mem_coe,Finset.mem_map,Finset.mem_filter,
-    Function.Embedding.coeFn_mk,Set.mem_sdiff,Set.mem_inter_iff]
+  simp only [shortOrientationLabels,𝓹,𝓢,𝒡,
+    Function.Embedding.coeFn_mk,𝕆,𝒿]
   constructor
   · rintro ⟨t,⟨ht,ha,he⟩,rfl⟩
     exact ⟨⟨⟨t,ht,rfl⟩,ha⟩,he⟩
@@ -2720,14 +2723,14 @@ theorem coe_shortOrientationLabels (R : a2 hopt K) :
 theorem sum_rotationLength_shortOrientationLabels_le (R : a2 hopt K) :
     (∑ s ∈ R.shortOrientationLabels,bI s) ≤ K:=by
   classical
-  rw [shortOrientationLabels,Finset.sum_map]
-  exact (Finset.sum_le_sum_of_subset_of_nonneg (Finset.filter_subset _ _)
-    (fun _ _ _ ↦ Nat.zero_le _)).trans R.late.2.totalLength_le
+  rw [shortOrientationLabels,𝔴]
+  exact (𝒲 (𝓳 _ _)
+    (fun _ _ _ ↦ 𝔰 _)).trans R.late.2.totalLength_le
 noncomputable def shortOrientationMen (R : a2 hopt K) : Fs (Fin n):=
-  Finset.univ.filter fun m ↦
+  𝒠.filter fun m ↦
     p.manRank m (R.late.2.matching.val m) < p.manRank m (R.toggledEarly.2.matching.val m)
 noncomputable def longOrientationMen (R : a2 hopt K) : Fs (Fin n):=
-  Finset.univ.filter fun m ↦
+  𝒠.filter fun m ↦
     p.manRank m (R.toggledEarly.2.matching.val m) < p.manRank m (R.late.2.matching.val m)
 theorem gh {A B : ztM n}
     (hopt : am p μ₀) (hA : IsStable p A) (hB : IsStable p B)
@@ -2743,7 +2746,7 @@ theorem gh {A B : ztM n}
   · have hall:=hfirst.append kw
     have hlall : l ∈ ap μ₀ (us ++ vs):=by
       rw [hfirst.rotationLabels_append]
-      exact List.mem_append_right _ hl
+      exact ŀ _ hl
     let s : an p μ₀:=⟨l,B,us ++ vs,hall,hlall⟩
     refine ⟨s,⟨hall.mem_eliminatedRotations_iff.mpr hlall,?_⟩,pA,ol⟩
     intro ls
@@ -2756,23 +2759,23 @@ theorem shortOrientationMen_subset (R : a2 hopt K) :
   let B:=R.late.2.matching
   obtain ⟨J,hJ,hIJ⟩:=fc hopt A.property B.property
   have hAJ : aJ p A.val J:=(ay hopt A.property hJ).mp
-    (by rw [hIJ]; exact Set.subset_union_left)
+    (by rw [hIJ]; exact 𝕑)
   have hBJ : aJ p B.val J:=(ay hopt B.property hJ).mp
-    (by rw [hIJ]; exact Set.subset_union_right)
-  have hm' : p.manRank m (B.val m) < p.manRank m (A.val m):=(Finset.mem_filter.mp hm).2
+    (by rw [hIJ]; exact 𝔈)
+  have hm' : p.manRank m (B.val m) < p.manRank m (A.val m):=(𝒡.mp hm).2
   obtain ⟨s,hs,pA,_⟩:=gh hopt B.property hJ hBJ
     (hm'.trans_le (hAJ m))
   rw [hIJ] at hs
   have ls : s ∈ ac p μ₀ A.val \ ac p μ₀ B.val:=
     ⟨hs.1.resolve_right hs.2,hs.2⟩
-  exact Finset.mem_biUnion.mpr
-    ⟨s,by simpa only [← Finset.mem_coe,R.coe_shortOrientationLabels] using ls,
+  exact 𝓺.mpr
+    ⟨s,by simpa only [← 𝓹,R.coe_shortOrientationLabels] using ls,
       Equiv.Perm.mem_support.mpr pA⟩
 theorem card_shortOrientationMen_le (R : a2 hopt K) :
     R.shortOrientationMen.card ≤ K:=by
   classical
-  exact (Finset.card_le_card R.shortOrientationMen_subset).trans
-    (Finset.card_biUnion_le.trans R.sum_rotationLength_shortOrientationLabels_le)
+  exact (𝓦 R.shortOrientationMen_subset).trans
+    (𝕅.trans R.sum_rotationLength_shortOrientationLabels_le)
 theorem earlierPivot_support_subset_longOrientationMen (R : a2 hopt K) :
     R.early.1.val.val.cycle.support ⊆ R.longOrientationMen:=by
   intro m hm
@@ -2786,11 +2789,10 @@ theorem earlierPivot_support_subset_longOrientationMen (R : a2 hopt K) :
   have ol:=cZ (μ:=A.val) pA
   rw [hE.2] at ol
   have hle:=(aF hopt B.property pA ol).mp hB
-  exact Finset.mem_filter.mpr
-    ⟨Finset.mem_univ _,(hE.1.manRank_lt_eliminate_of_moved pA).trans_le hle⟩
+  exact 𝒡.mpr
+    ⟨𝒦 _,(hE.1.manRank_lt_eliminate_of_moved pA).trans_le hle⟩
 theorem rotationLength_early_le_card_longOrientationMen (R : a2 hopt K) :
-    bI R.early.1.val ≤ R.longOrientationMen.card:=
-  Finset.card_le_card R.earlierPivot_support_subset_longOrientationMen
+    bI R.early.1.val ≤ R.longOrientationMen.card:= 𝓦 R.earlierPivot_support_subset_longOrientationMen
 theorem ld {A B : ztM n}
     (hopt : am p μ₀) (hA : IsStable p A) (hB : IsStable p B) :
     ∃ J,IsStable p J /\ (∀ m,p.manRank m (J m) =
@@ -2807,9 +2809,9 @@ theorem ld {A B : ztM n}
       exact Set.union_subset ((ay hopt hA hL).mpr hAL)
         ((ay hopt hB hL).mpr hBL))
   have hAJ : aJ p A J:=(ay hopt hA hJ).mp
-    (by rw [hIJ]; exact Set.subset_union_left)
+    (by rw [hIJ]; exact 𝕑)
   have hBJ : aJ p B J:=(ay hopt hB hJ).mp
-    (by rw [hIJ]; exact Set.subset_union_right)
+    (by rw [hIJ]; exact 𝔈)
   refine ⟨J,hJ,fun m ↦ le_antisymm ?_ (max_le (hAJ m) (hBJ m)),hIJ⟩
   simpa only [hLrank] using hJL m
 noncomputable def relativePermutation (R : a2 hopt K) : Equiv.Perm (Fin n):=
@@ -2821,11 +2823,11 @@ theorem relativePermutation_apply_of_mem_shortLabel (R : a2 hopt K)
   let A:=R.toggledEarly.2.matching
   let B:=R.late.2.matching
   have hsD : s ∈ ac p μ₀ A.val \ ac p μ₀ B.val:=
-    R.coe_shortOrientationLabels ▸ (Finset.mem_coe.mpr hs)
+    R.coe_shortOrientationLabels ▸ (𝓹.mpr hs)
   have hE : s.IsExposedAt B.val:=R.isExposedAt_late_of_mem_toggle_early_ideal_diff_late hsD
   obtain ⟨J,hJ,hJrank,hIJ⟩:=ld hopt A.property B.property
   have hBJ : aJ p B.val J:=(ay hopt B.property hJ).mp
-    (by rw [hIJ]; exact Set.subset_union_right)
+    (by rw [hIJ]; exact 𝔈)
   have hJmem : s ∈ ac p μ₀ J:=hIJ ▸ Or.inl hsD.1
   have ol:=cZ (μ:=B.val) hm
   rw [hE.2] at ol
@@ -2841,8 +2843,7 @@ theorem relativePermutation_apply_of_mem_shortLabel (R : a2 hopt K)
       (hEt.2.symm.trans ((congrArg (bf B.val) he).symm.trans hE.2)))
     exact htm (hE.1.disjoint_moved hEt.1 rA m hm)
   rw [heq] at htn
-  have sm : af B.val s.val.cycle m = J m:=
-    Option.some.inj (ol.symm.trans htn)
+  have sm : af B.val s.val.cycle m = J m:= 𝒽 (ol.symm.trans htn)
   rw [hJrank] at hlt
   have hAgt : p.manRank m (B.val m) < p.manRank m (A.val m):=
     (lt_max_iff.mp hlt).resolve_right (lt_irrefl _)
@@ -2855,7 +2856,7 @@ theorem cycle_mem_relativePermutation_cycleFactors (R : a2 hopt K)
     s.val.cycle ∈ R.relativePermutation.cycleFactorsFinset:=by
   have hsD : s ∈ ac p μ₀ R.toggledEarly.2.matching.val \
       ac p μ₀ R.late.2.matching.val:=
-    R.coe_shortOrientationLabels ▸ (Finset.mem_coe.mpr hs)
+    R.coe_shortOrientationLabels ▸ (𝓹.mpr hs)
   have hE:=R.isExposedAt_late_of_mem_toggle_early_ideal_diff_late hsD
   exact Equiv.Perm.mem_cycleFactorsFinset_iff.mpr ⟨(ab.isCycle hE.1),fun _ hm ↦
     (R.relativePermutation_apply_of_mem_shortLabel hs (Equiv.Perm.mem_support.mp hm)).symm⟩
@@ -2864,7 +2865,7 @@ theorem exists_shortLabel_of_cycleFactor (R : a2 hopt K)
     {m : Fin n} (hm : m ∈ c.support) (hmshort : m ∈ R.shortOrientationMen) :
     ∃ s ∈ R.shortOrientationLabels,s.val.cycle = c:=by
   classical
-  obtain ⟨s,hs,hms⟩:=Finset.mem_biUnion.mp (R.shortOrientationMen_subset hmshort)
+  obtain ⟨s,hs,hms⟩:=𝓺.mp (R.shortOrientationMen_subset hmshort)
   exact ⟨s,hs,(Equiv.Perm.cycle_is_cycleOf hms
     (R.cycle_mem_relativePermutation_cycleFactors hs)).trans
       (Equiv.Perm.cycle_is_cycleOf hm hc).symm⟩
@@ -2907,8 +2908,7 @@ noncomputable def toggleEmbedding (hopt : am p μ₀) (K : ℕ) :
     have hB : R.late = S.late:=
       (pivotDecorationEmbedding hopt K).injective (congrArg Prod.snd pz)
     exact om hA hB (congrArg Prod.snd h)⟩
-instance (hopt : am p μ₀) (K : ℕ) : Finite (a2 hopt K):=
-  Finite.of_injective (toggleEmbedding hopt K) (toggleEmbedding hopt K).injective
+instance (hopt : am p μ₀) (K : ℕ) : Finite (a2 hopt K):= 𝓧 (toggleEmbedding hopt K) (toggleEmbedding hopt K).injective
 noncomputable def toggleEmbedding_restrict
     {P : a2 hopt K->Prop} {Q : bH p μ₀->Prop}
     (hQ : ∀ R,P R->Q R.toggleImage) :
@@ -2919,10 +2919,10 @@ noncomputable def toggleEmbedding_restrict
 theorem card_le_twice_incomparable_restrict
     {P : a2 hopt K->Prop} {Q : bH p μ₀->Prop}
     (hQ : ∀ R,P R->Q R.toggleImage) :
-    Nat.card {R // P R} ≤ 2 * Nat.card {MN // Q MN}:=by
-  have h:=Nat.card_le_card_of_injective (toggleEmbedding_restrict hQ)
+    𝒸 {R // P R} ≤ 2 * 𝒸 {MN // Q MN}:=by
+  have h:=𝒶 (toggleEmbedding_restrict hQ)
     (toggleEmbedding_restrict hQ).injective
-  simpa [Nat.card_prod,mul_comm] using h
+  simpa [𝔙,mul_comm] using h
 end a2
 end CompLP
 end
@@ -2936,7 +2936,7 @@ variable {n : ℕ} {x : aa n} {μ₀ : ztM n}
 open scoped Classical in
 def a7.PassesReverseFilters (D : a7 hopt K r) (L : ℕ) (t : ℝ) : Prop:=
   ((D.removed.filter (fun s ↦ bI s.val ≤ L)).card : ℝ) ≤
-    (3 / 2 : ℝ) * Real.log (L : ℝ) /\
+    (3 / 2 : ℝ) * 𝒝 (L : ℝ) /\
   ∀ w,aI x D.matching.val w -
     aI x (aD hopt r).val w ≤ t
 abbrev bW (hopt : am (au x) μ₀) (K : ℕ)
@@ -2944,10 +2944,10 @@ abbrev bW (hopt : am (au x) μ₀) (K : ℕ)
   {D : a7 hopt K r // D.PassesReverseFilters L t}
 theorem a7.PassesReverseFilters.of_removed_subset {D E : a7 hopt K r}
     {L : ℕ} {t : ℝ} (hD : D.PassesReverseFilters L t) (fj : E.removed ⊆ D.removed)
-    (hties : ∀ row,Function.Injective (x row)) : E.PassesReverseFilters L t:=by
+    (hties : ∀ row,𝒞 (x row)) : E.PassesReverseFilters L t:=by
   classical
   constructor
-  · exact (Nat.cast_le.mpr (Finset.card_le_card (Finset.filter_subset_filter _ fj))).trans hD.1
+  · exact (𝓛.mpr (𝓦 (ė _ fj))).trans hD.1
   · have hI : ac (au x) μ₀ D.matching.val ⊆
         ac (au x) μ₀ E.matching.val:=by
       rw [a7.matching_eliminated,a7.matching_eliminated]
@@ -2963,7 +2963,7 @@ theorem a7.PassesReverseFilters.of_removed_subset {D E : a7 hopt K r}
 theorem a2.toggledEarly_passesReverseFilters
     (R : a2 hopt K) (L : ℕ)
     (t : jK (au x) μ₀ K->ℝ)
-    (hties : ∀ row,Function.Injective (x row))
+    (hties : ∀ row,𝒞 (x row))
     (h : R.early.2.PassesReverseFilters L (t R.early.1)) :
     R.toggledEarly.2.PassesReverseFilters L (t R.toggledEarly.1):=
   R.toggledEarly_preserves (fun a D ↦ D.PassesReverseFilters L (t a))
@@ -2989,25 +2989,25 @@ theorem ff
       exact ht
 theorem bW.shortExposed_card_le {L : ℕ} {t : ℝ}
     (D : bW hopt K r L t) (hL : L ≤ K) (hr : K < bI r) :
-    (Nat.card {s : an (au x) μ₀ //
+    (𝒸 {s : an (au x) μ₀ //
       s.IsExposedAt D.val.matching.val /\ bI s ≤ L} : ℝ) ≤
-      (3 / 2 : ℝ) * Real.log (L : ℝ):=by
+      (3 / 2 : ℝ) * 𝒝 (L : ℝ):=by
   classical
   let S:=D.val.removed.filter (fun s ↦ bI s.val ≤ L)
   let f (s : S) : {q : an (au x) μ₀ //
       q.IsExposedAt D.val.matching.val /\ bI q ≤ L}:=
     ⟨s.val.val,(D.val.isExposedAt_matching_iff s.val.val).mpr
-      (Or.inr ⟨s.val,(Finset.mem_filter.mp s.property).1,rfl⟩),
-      (Finset.mem_filter.mp s.property).2⟩
-  have hf : Function.Surjective f:=by
+      (Or.inr ⟨s.val,(𝒡.mp s.property).1,rfl⟩),
+      (𝒡.mp s.property).2⟩
+  have hf : 𝕻 f:=by
     intro q
     rcases (D.val.isExposedAt_matching_iff q.val).mp q.property.1 with hq | ⟨s,hs,he⟩
     · exact (not_lt_of_ge (hL.trans' (hq ▸ q.property.2)) hr).elim
-    · have hs' : s ∈ S:=Finset.mem_filter.mpr ⟨hs,he ▸ q.property.2⟩
+    · have hs' : s ∈ S:=𝒡.mpr ⟨hs,he ▸ q.property.2⟩
       exact ⟨⟨s,hs'⟩,Subtype.ext he⟩
   have nb:=Nat.card_le_card_of_surjective f hf
-  rw [Nat.card_eq_finsetCard] at nb
-  exact (Nat.cast_le.mpr nb).trans D.property.1
+  rw [𝓊] at nb
+  exact (𝓛.mpr nb).trans D.property.1
 theorem a7.exists_changedWomen_cover
     (D : a7 hopt K r) :
     let A:=(aD hopt r).val
@@ -3017,22 +3017,22 @@ theorem a7.exists_changedWomen_cover
   intro A
   let B:=D.removed.biUnion (fun s ↦ s.val.val.cycle.support)
   let S:=B.map A.toEmbedding
-  have hB : B.card ≤ K:=Finset.card_biUnion_le.trans D.totalLength_le
-  refine ⟨S,(Finset.card_map _).trans_le hB,?_⟩
+  have hB : B.card ≤ K:=𝕅.trans D.totalLength_le
+  refine ⟨S,(𝔩 _).trans_le hB,?_⟩
   intro w hw
   let m:=A.symm w
-  have hm : m ∉ B:=fun hm ↦ hw (Finset.mem_map.mpr ⟨m,hm,A.apply_symm_apply w⟩)
+  have hm : m ∉ B:=fun hm ↦ hw (𝓢.mpr ⟨m,hm,A.apply_symm_apply w⟩)
   obtain ⟨rs,_,hrs,hpath⟩:=is hopt
     (aD hopt r).property D.removed
   have pk : D.matching.val m = A m:=by
     apply hpath.partner_eq_of_fixed m
     intro q hq
     obtain ⟨s,hs,rfl⟩:=hrs ▸ (show q ∈ {q | q ∈ rs} from hq)
-    exact Equiv.Perm.notMem_support.mp fun ls ↦ hm (Finset.mem_biUnion.mpr ⟨s,hs,ls⟩)
+    exact Equiv.Perm.notMem_support.mp fun ls ↦ hm (𝓺.mpr ⟨s,hs,ls⟩)
   exact (D.matching.val.symm_apply_eq).mpr ((A.apply_symm_apply w).symm.trans pk.symm)
 theorem bW.scoreGeometry {L : ℕ} {t d : ℝ}
     (D : bW hopt K r L t)
-    (hties : ∀ row,Function.Injective (x row)) (ht : 0 ≤ t)
+    (hties : ∀ row,𝒞 (x row)) (ht : 0 ≤ t)
     (hY : 0 < aO x (aD hopt r).val)
     (hy : ∀ w,0 ≤ aI x (aD hopt r).val w)
     (htd : t ≤ d * aO x (aD hopt r).val)
@@ -3065,13 +3065,13 @@ theorem bW.scoreGeometry {L : ℕ} {t d : ℝ}
     have hzero (w : Fin n) (hw : w ∉ S) :
         aI x N w - aI x A w = 0:=
       sub_eq_zero.mpr (congrArg (x (.inr w)) (pk w hw))
-    rw [← Finset.sum_sub_distrib,← Finset.sum_subset (Finset.subset_univ S) (fun w _ ↦ hzero w)]
+    rw [← 𝖟,← 𝖞 (𝓘 S) (fun w _ ↦ hzero w)]
     calc
-      _ ≤ ∑ _w ∈ S,t:=Finset.sum_le_sum fun w _ ↦ rd w
-      _ = (S.card : ℝ) * t:=by rw [Finset.sum_const,nsmul_eq_mul]
-      _ ≤ _:=mul_le_mul_of_nonneg_right (Nat.cast_le.mpr hS) ht
+      _ ≤ ∑ _w ∈ S,t:=𝒩 fun w _ ↦ rd w
+      _ = (S.card : ℝ) * t:=by rw [𝓈,nsmul_eq_mul]
+      _ ≤ _:=mul_le_mul_of_nonneg_right (𝓛.mpr hS) ht
   have hKt : (K : ℝ) * t ≤ Y:=calc
-    _ ≤ (K : ℝ) * (d * Y):=mul_le_mul_of_nonneg_left htd (Nat.cast_nonneg _)
+    _ ≤ (K : ℝ) * (d * Y):=mul_le_mul_of_nonneg_left htd (𝒬 _)
     _ = ((K : ℝ) * d) * Y:=(mul_assoc ..).symm
     _ ≤ 1 * Y:=mul_le_mul_of_nonneg_right hKd hY.le
     _ = Y:=one_mul _
@@ -3119,8 +3119,8 @@ def mT (n : ℕ) : Set (al n):=
        let Y:=cm d
        (∀ i,(aL d i).1 ∈ Ico 0 1 /\ (aL d i).2 ∈ Ico 0 1) /\
        2 ≤ Y /\ Y ≤ (n : ℝ) ^ (2 / 5 : ℝ) /\ (n : ℝ) / 128 ≤ X * Y /\
-       (∀ i,(aL d i).2 / Y ≤ 12 * Real.log n / n) /\
-       ∀ i,(aL d i).1 ≤ 8 * Real.log n / (Y - 1)}
+       (∀ i,(aL d i).2 / Y ≤ 12 * 𝒝 n / n) /\
+       ∀ i,(aL d i).1 ≤ 8 * 𝒝 n / (Y - 1)}
 end CompLP
 end
 section
@@ -3164,7 +3164,7 @@ def cw {n : ℕ} (b A B : ℝ) (μ ρ : ztM n)
   d ∈ rD (MarkedLP.measurableSet_localPivotGeometry b A B μ ρ aQ)
 theorem cw.length_lower {n : ℕ} {b A B : ℝ} {μ ρ : ztM n}
     {d : al n} {aQ : ad n->Bool}
-    (h : cw b A B μ ρ d aQ) : b * Real.sqrt (n : ℝ) ≤ (ρ.support.card : ℝ):=by
+    (h : cw b A B μ ρ d aQ) : b * 𝓁 (n : ℝ) ≤ (ρ.support.card : ℝ):=by
   obtain ⟨_,_,he,_,_,_,_,_⟩:=h
   exact he
 theorem cw.base {n : ℕ} {b A B : ℝ} {μ ρ : ztM n}
@@ -3178,7 +3178,7 @@ theorem cw.lower_band {n : ℕ} {b A B : ℝ} {μ ρ : ztM n}
   obtain ⟨_,he,_,_,_,_,_,_⟩:=h
   exact he
 noncomputable def g3 {n : ℕ} (B : ℝ) (d : al n) : ℝ:=
-  B * Real.sqrt (n : ℝ) / cm d
+  B * 𝓁 (n : ℝ) / cm d
 def aM {n : ℕ} (b A B : ℝ) (x : aa n)
     (μ ρ : ztM n) : Prop:=
   let z:=aw μ x
@@ -3189,7 +3189,7 @@ def aM {n : ℕ} (b A B : ℝ) (x : aa n)
 theorem aM.isSoleForwardExposed {n : ℕ} {b A B : ℝ}
     {x : aa n} {μ ρ : ztM n}
     (h : aM b A B x μ ρ)
-    (ht : ∀ row,Function.Injective (x row)) :
+    (ht : ∀ row,𝒞 (x row)) :
     bR (au x) μ ρ:=by
   let z:=aw μ x
   let aQ:=d6 z.1 z.2
@@ -3200,13 +3200,12 @@ theorem aM.isSoleForwardExposed {n : ℕ} {b A B : ℝ}
   exact ⟨(he ρ).mpr rfl,fun τ hτ ↦ (he τ).mp hτ⟩
 theorem jN {n : ℕ}
     (μ : ztM n) (x : aa n) :
-    eb (aw μ x).1 = dp x μ:=
-  Finset.sum_congr rfl fun i _ ↦ congrArg Prod.fst (bq μ x i)
+    eb (aw μ x).1 = dp x μ:= 𝒥 rfl fun i _ ↦ congrArg Prod.fst (bq μ x i)
 theorem jP {n : ℕ}
     (μ : ztM n) (x : aa n) :
     cm (aw μ x).1 = aO x μ:=by
   rw [es]
-  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  refine 𝒥 rfl fun i _ ↦ ?_
   rw [bq,gx,aI,
     Equiv.symm_apply_apply]
 theorem jw {n : ℕ} (i : Fin n) :
@@ -3216,8 +3215,7 @@ theorem iF {n : ℕ} (i : Fin n) :
     Measurable (fun d : al n ↦ (aL d i).2):=
   (measurable_pi_apply _).snd
 theorem lm (n : ℕ) :
-    Measurable (@cm n):=
-  Finset.measurable_sum _ fun i _ ↦ iF i
+    Measurable (@cm n):= 𝒢 _ fun i _ ↦ iF i
 theorem measurableSet_localPivotGeometry {n : ℕ} (b A B : ℝ) (μ ρ : ztM n)
     (aQ : ad n->Bool) :
     MeasurableSet {d : al n | cw b A B μ ρ d aQ}:=MarkedLP.measurableSet_localPivotGeometry b A B μ ρ aQ
@@ -3262,7 +3260,7 @@ theorem kt {n : ℕ}
   have pT : MeasurableSet {z : al n × bU aQ |
       (∑ m ∈ ρ.support,f5 z.1 aQ ρ z.2 m) ≤
         g3 B z.1}:=
-    measurableSet_le (Finset.measurable_sum _ fun m _ ↦
+    measurableSet_le (𝒢 _ fun m _ ↦
       fK aQ ρ m) qS
   exact (measurable_snd hs).inter (pa.inter pT)
 theorem ed (n : ℕ) :
@@ -3278,7 +3276,7 @@ theorem ed (n : ℕ) :
       {z | (aL z.1 q.val.1).1 < (z.2 q).1} ∩
       {z | (z.2 q).2 < (aL z.1 q.val.2).2}:=by
     ext z
-    exact forwardCellFlag_eq_true.trans Set.mem_prod
+    exact forwardCellFlag_eq_true.trans 𝔃
   rw [he]
   exact (measurableSet_lt ((jw _).comp measurable_fst) hz.fst).inter
     (measurableSet_lt hz.snd ((iF _).comp measurable_fst))
@@ -3315,7 +3313,7 @@ noncomputable def b3 (μ ρ : ztM n)
     (aQ : ad n->Bool) (K L : ℕ) (t : ℝ) (x : aa n) :
     Fs (ztM n):=by
   classical
-  exact Finset.univ.filter fun σ ↦ σ.support.card ≤ K /\
+  exact 𝒠.filter fun σ ↦ σ.support.card ≤ K /\
     σ ∈ e6 μ ρ aQ σ.support.card L t x
 theorem gG {μ ρ σ : ztM n} {aQ : ad n->Bool}
     {K L : ℕ} {t : ℝ} {x : aa n} :
@@ -3343,7 +3341,7 @@ theorem fs (μ ρ σ : ztM n)
       σ ∈ eZ μ ρ aQ σ.support.card (au x)}:=
     bB n (MeasurableSet.of_discrete : MeasurableSet
       {p : ztP n | σ ∈ eZ μ ρ aQ σ.support.card p})
-  simp only [gG,e6,Finset.mem_filter,
+  simp only [gG,e6,𝒡,
     ofPred_and]
   exact (MeasurableSet.const _).inter (rh.inter ((MeasurableSet.const _).inter rd))
 theorem kG (μ ρ : ztM n)
@@ -3352,8 +3350,8 @@ theorem kG (μ ρ : ztM n)
     Measurable (fun x ↦ ((b3 μ ρ aQ K L (t x) x).card : ℝ)):=by
   have h:=jv (fun x ↦ b3 μ ρ aQ K L (t x) x)
     (fun σ ↦ fs μ ρ σ aQ K L ht)
-  simpa only [Function.comp_def,ENNReal.toReal_natCast] using
-    ENNReal.measurable_toReal.comp h
+  simpa only [𝓍,𝔾] using
+    𝔵.comp h
 noncomputable def c3 (b A B : ℝ) (K L : ℕ) (μ ρ : ztM n)
     (x : aa n) : ℝ:=by
   classical
@@ -3401,9 +3399,8 @@ theorem jy (b A B : ℝ) (K L : ℕ)
   classical
   unfold c3
   split
-  · apply Nat.cast_le.mpr
-    simpa only [Fintype.card_perm,Fintype.card_fin] using
-      Finset.card_le_univ (b3 μ ρ
+  · apply 𝓛.mpr
+    simpa only [𝓜,𝒪] using 𝕐 (b3 μ ρ
         (d6 (aw μ x).1 (aw μ x).2)
         K L (d4 n (dp x μ)) x)
   · positivity
@@ -3417,7 +3414,7 @@ theorem bi
     iS hopt K r σ:=by
   classical
   obtain ⟨qS,hm⟩:=gG.mp hσ
-  have hc:=mem_compatibleReversePermutations.mp (Finset.mem_filter.mp hm).1
+  have hc:=mem_compatibleReversePermutations.mp (𝒡.mp hm).1
   have hg:=(lF.mp hc.1).2
   change aS (ce (au x))
     (aD hopt r).val.symm σ /\ σ.support.card ≤ K /\
@@ -3426,7 +3423,7 @@ theorem bi
       (ao (aD hopt r).val σ) r.val.cycle
   rw [hμ,hρ]
   exact ⟨hc.2.1,qS,fun m hm ls ↦ (hg _ ls).1
-    (Finset.mem_map.mpr ⟨m,hm,rfl⟩),hc.2.2⟩
+    (𝓢.mpr ⟨m,hm,rfl⟩),hc.2.2⟩
 noncomputable def fd
     (hopt : am (au x) μ₀) (r : an (au x) μ₀)
     (hμ : (aD hopt r).val = μ) (hρ : r.val.cycle = ρ)
@@ -3439,7 +3436,7 @@ noncomputable def fd
       σ.property⟩
   let e:=compatibleReversePermutationEmbedding hopt K r
   refine ⟨fun σ ↦ ⟨e (f σ),?_⟩,?_⟩
-  · have hf:=(Finset.mem_filter.mp (gG.mp σ.property).2).2
+  · have hf:=(𝒡.mp (gG.mp σ.property).2).2
     exact ff (f σ) ht hf.1
       (by rw [hμ]; exact hf.2)
   · intro σ τ he
@@ -3506,10 +3503,10 @@ theorem jR {x : aa n}
       congrArg (fun ν : ztM n ↦ ν.symm w) he)
 theorem aM.supportCap_lt {b A B κ : ℝ} {K : ℕ} {x : aa n}
     {μ ρ : ztM n} (h : aM b A B x μ ρ)
-    (hn : 0 < n) (hκ : κ < b) (hK : (K : ℝ) ≤ κ * Real.sqrt (n : ℝ)) :
+    (hn : 0 < n) (hκ : κ < b) (hK : (K : ℝ) ≤ κ * 𝓁 (n : ℝ)) :
     K < ρ.support.card:=by
   have hr : (K : ℝ) < (ρ.support.card : ℝ):=
-    hK.trans_lt ((mul_lt_mul_of_pos_right hκ (Real.sqrt_pos.mpr (Nat.cast_pos.mpr hn))).trans_le
+    hK.trans_lt ((mul_lt_mul_of_pos_right hκ (Ĭ.mpr (𝓮.mpr hn))).trans_le
       (cw.length_lower h.1))
   exact_mod_cast hr
 end CompLP
@@ -3550,7 +3547,7 @@ theorem dt
       intro s hs
       refine ⟨(ay hopt hμ hν).mpr hle hs,?_⟩
       intro he
-      exact pj ((Set.mem_singleton_iff.mp he) ▸ hs)
+      exact pj ((𝒹.mp he) ▸ hs)
     have hundo:=σ.property.undo_stable hν
     obtain ⟨_,hpath⟩:=bp hμ hundo
       ((ay hopt hμ hundo).mp fj)
@@ -3571,10 +3568,10 @@ theorem gv
   · rintro ⟨γ,⟨a,ha,rfl⟩,hγ⟩
     change a ∈ c0 hopt hν hσ at ha
     rw [c0] at ha
-    obtain ⟨c,-,rfl⟩:=Finset.mem_map.mp ha
+    obtain ⟨c,-,rfl⟩:=𝓢.mp ha
     let τ : {τ : ztM n // aq p ν τ}:=
       ⟨c.val,dv.mp hσ c.val c.property⟩
-    obtain ⟨w,hw⟩:=Finset.card_pos.mp
+    obtain ⟨w,hw⟩:=𝔨.mp
       ((by decide : 0 < 2).trans_le (ab.isCycle τ.property).two_le_card_support)
     exact ⟨w,Equiv.Perm.mem_cycleFactorsFinset_support_le c.property hw,
       (dt hopt hμ hν hle τ hw).mp hγ⟩
@@ -3589,7 +3586,7 @@ theorem gv
     change d5 hopt hν τ ∈
       c0 hopt hν hσ
     rw [c0]
-    exact Finset.mem_map.mpr ⟨⟨c,hc⟩,Finset.mem_attach _ _,rfl⟩
+    exact 𝓢.mpr ⟨⟨c,hc⟩,𝔛 _ _,rfl⟩
 theorem eH
     (hopt : am p μ₀) (r s : an p μ₀) :
     aJ p (aD hopt r).val (aD hopt s).val
@@ -3729,7 +3726,7 @@ theorem toResidualPivotPair_late_endpoint :
   fu (a.late.pivot hopt).val (a.late.pivot_anchor hopt)
     (a.late.pivot_cycle hopt) a.late.cutoff_nonneg ⟨a.late.reverse,a.late.mem_choices⟩
 theorem toResidualPivotPair_toggledEarly_passesReverseFilters
-    (hties : ∀ row,Function.Injective (x row)) :
+    (hties : ∀ row,𝒞 (x row)) :
     (a.toResidualPivotPair hopt).toggledEarly.2.PassesReverseFilters L
       (t a.early.anchor a.early.cycle):=
   (a.toResidualPivotPair hopt).toggledEarly_passesReverseFilters L
@@ -3744,7 +3741,7 @@ theorem toResidualPivotPair_late_passesReverseFilters :
     (a.late.pivot_cycle hopt) a.late.cutoff_nonneg
     ⟨a.late.reverse,a.late.mem_choices⟩).property
 theorem toResidualPivotPair_injective (hopt : am (au x) μ₀) :
-    Function.Injective
+    𝒞
       (fun a : c5 x K L aQ t ↦ a.toResidualPivotPair hopt):=by
   intro a a' h
   have he:=congrArg (fun R : a2 hopt K ↦ R.early.2.matching.val) h
@@ -3762,14 +3759,14 @@ theorem toResidualPivotPair_injective (hopt : am (au x) μ₀) :
 theorem card_le_twice_incomparable_restrict (hopt : am (au x) μ₀)
     {Q : bH (au x) μ₀->Prop}
     (hQ : ∀ a : c5 x K L aQ t,Q (a.toResidualPivotPair hopt).toggleImage) :
-    Nat.card (c5 x K L aQ t) ≤ 2 * Nat.card {MN // Q MN}:=by
+    𝒸 (c5 x K L aQ t) ≤ 2 * 𝒸 {MN // Q MN}:=by
   let P (R : a2 hopt K):=
     ∃ a : c5 x K L aQ t,a.toResidualPivotPair hopt = R
   let e (a : c5 x K L aQ t) : {R // P R}:=
     ⟨a.toResidualPivotPair hopt,⟨a,rfl⟩⟩
-  have he : Function.Injective e:=fun _ _ h ↦
+  have he : 𝒞 e:=fun _ _ h ↦
     toResidualPivotPair_injective hopt (congrArg Subtype.val h)
-  refine (Nat.card_le_card_of_injective e he).trans
+  refine (𝒶 e he).trans
     (a2.card_le_twice_incomparable_restrict ?_)
   rintro _ ⟨a,rfl⟩
   exact hQ a
@@ -3785,8 +3782,8 @@ variable {n : ℕ}
 def aT (x : aa n) (μ : ztM n) : Prop:=
   (n : ℝ) ^ (1 / 10 : ℝ) ≤ aO x μ /\
   aO x μ ≤ 2 * (n : ℝ) ^ (2 / 5 : ℝ) /\
-  (∀ w,aI x μ w / aO x μ ≤ 2060 * Real.log n / n) /\
-  ∀ m,cK x μ m ≤ 16 * Real.log n / (n : ℝ) ^ (1 / 10 : ℝ)
+  (∀ w,aI x μ w / aO x μ ≤ 2060 * 𝒝 n / n) /\
+  ∀ m,cK x μ m ≤ 16 * 𝒝 n / (n : ℝ) ^ (1 / 10 : ℝ)
 theorem cb (μ : ztM n) :
     MeasurableSet {x : aa n | aT x μ}:=by
   unfold aT
@@ -3798,29 +3795,29 @@ theorem cb (μ : ztM n) :
       measurable_const).inter <|
     MeasurableSet.iInter fun m ↦ measurableSet_le (eW μ m) measurable_const
 theorem jn (κ : ℝ) :
-    ∀ᶠ n : ℕ in atTop,∀ K : ℕ,(K : ℝ) ≤ κ * Real.sqrt (n : ℝ)->
-      (K : ℝ) * (2048 * Real.log n / n) ≤ 1:=by
+    ∀ᶠ n : ℕ in atTop,∀ K : ℕ,(K : ℝ) ≤ κ * 𝓁 (n : ℝ)->
+      (K : ℝ) * (2048 * 𝒝 n / n) ≤ 1:=by
   have kL:=(((isLittleO_log_rpow_atTop (r:=(1 / 2 : ℝ)) (by norm_num)).const_mul_left
     (2048 * κ)).comp_tendsto (tendsto_natCast_atTop_atTop (R:=ℝ))).eventuallyLE
   filter_upwards [kL,eventually_gt_atTop (0 : ℕ)] with n kL hn K hK
-  have hnR : 0 < (n : ℝ):=Nat.cast_pos.mpr hn
-  have hlog₀ : 0 ≤ Real.log (n : ℝ):=Real.log_nonneg (by exact_mod_cast hn)
-  have habs : |2048 * κ * Real.log n| ≤ |(n : ℝ) ^ (1 / 2 : ℝ)|:=kL
-  rw [← Real.sqrt_eq_rpow,abs_of_nonneg (Real.sqrt_nonneg _)] at habs
+  have hnR : 0 < (n : ℝ):=𝓮.mpr hn
+  have hlog₀ : 0 ≤ 𝒝 (n : ℝ):=𝓩 (by exact_mod_cast hn)
+  have habs : |2048 * κ * 𝒝 n| ≤ |(n : ℝ) ^ (1 / 2 : ℝ)|:=kL
+  rw [← 𝕝,abs_of_nonneg (𝕡 _)] at habs
   have nj:=(le_abs_self _).trans habs
   calc
-    _ ≤ (κ * Real.sqrt (n : ℝ)) * (2048 * Real.log n / n):=
+    _ ≤ (κ * 𝓁 (n : ℝ)) * (2048 * 𝒝 n / n):=
       mul_le_mul_of_nonneg_right hK (by positivity)
-    _ = (Real.sqrt (n : ℝ) * (2048 * κ * Real.log n)) / n:=by ring
-    _ ≤ (Real.sqrt (n : ℝ) * Real.sqrt (n : ℝ)) / n:=
-      div_le_div_of_nonneg_right (mul_le_mul_of_nonneg_left nj (Real.sqrt_nonneg _)) hnR.le
-    _ = _:=by rw [← pow_two,Real.sq_sqrt hnR.le,div_self hnR.ne']
+    _ = (𝓁 (n : ℝ) * (2048 * κ * 𝒝 n)) / n:=by ring
+    _ ≤ (𝓁 (n : ℝ) * 𝓁 (n : ℝ)) / n:=
+      div_le_div_of_nonneg_right (mul_le_mul_of_nonneg_left nj (𝕡 _)) hnR.le
+    _ = _:=by rw [← pow_two,ĭ hnR.le,div_self hnR.ne']
 theorem bW.inResidualEndpointScoreDomain
     {x : aa n} {μ₀ μ ρ : ztM n} {K L : ℕ} {b A B t : ℝ}
     {hopt : am (au x) μ₀} {r : an (au x) μ₀}
     (D : bW hopt K r L t)
-    (hties : ∀ row,Function.Injective (x row)) (hn : 0 < n)
-    (hK : (K : ℝ) * (2048 * Real.log n / n) ≤ 1)
+    (hties : ∀ row,𝒞 (x row)) (hn : 0 < n)
+    (hK : (K : ℝ) * (2048 * 𝒝 n / n) ≤ 1)
     (hμ : (aD hopt r).val = μ)
     (ht : t = d4 n (dp x μ))
     (hE : aM b A B x μ ρ) :
@@ -3842,28 +3839,28 @@ theorem bW.inResidualEndpointScoreDomain
   have hYlo:=(cw.lower_band hgeom)
   change R ≤ cm d at hYlo
   rw [hY] at hYlo
-  have hnR : 0 < (n : ℝ):=Nat.cast_pos.mpr hn
-  have kL : 0 ≤ Real.log (n : ℝ):=Real.log_nonneg (by exact_mod_cast hn)
+  have hnR : 0 < (n : ℝ):=𝓮.mpr hn
+  have kL : 0 ≤ 𝒝 (n : ℝ):=𝓩 (by exact_mod_cast hn)
   have hYpos : 0 < Y:=lt_of_lt_of_le (by norm_num) hY2
   have hXpos : 0 < X:=pos_of_mul_pos_left ((by positivity : 0 < (n : ℝ) / 128).trans_le hXY)
     hYpos.le
-  have hRpos : 0 < R:=Real.rpow_pos_of_pos hnR _
+  have hRpos : 0 < R:=𝓵 hnR _
   have pa (w : Fin n) : 0 ≤ aI x μ w:=by
     have hw:=(su (μ.symm w)).2.1
     rwa [sF,Equiv.apply_symm_apply] at hw
   have ht₀ : 0 ≤ t:=by
     rw [ht,d4]
     exact div_nonneg (mul_nonneg (by norm_num) kL) hXpos.le
-  have htY : t ≤ (2048 * Real.log n / n) * Y:=by
+  have htY : t ≤ (2048 * 𝒝 n / n) * Y:=by
     rw [ht,d4]
     apply (div_le_iff₀ hXpos).2
     calc
-      16 * Real.log n = (2048 * Real.log n / n) * ((n : ℝ) / 128):=by
+      16 * 𝒝 n = (2048 * 𝒝 n / n) * ((n : ℝ) / 128):=by
         field_simp
         ring
-      _ ≤ (2048 * Real.log n / n) * (X * Y):=
+      _ ≤ (2048 * 𝒝 n / n) * (X * Y):=
         mul_le_mul_of_nonneg_left hXY (div_nonneg (by positivity) hnR.le)
-      _ = (2048 * Real.log n / n) * Y * X:=by ring
+      _ = (2048 * 𝒝 n / n) * Y * X:=by ring
   obtain ⟨hm,hYmove,hy⟩:=D.scoreGeometry hties ht₀
     (by rw [hμ]; exact hYpos) (by rw [hμ]; exact pa) (by rw [hμ]; exact htY) hK
   rw [hμ] at hm hYmove hy
@@ -3875,7 +3872,7 @@ theorem bW.inResidualEndpointScoreDomain
     change aI x μ w / aO x μ ≤ _ at hs
     exact (hy w).trans (by
       calc
-        _ ≤ 12 * Real.log n / n + 2048 * Real.log n / n:=add_le_add hs le_rfl
+        _ ≤ 12 * 𝒝 n / n + 2048 * 𝒝 n / n:=add_le_add hs le_rfl
         _ = _:=by ring)
   · intro m
     have hs:=hmale m
@@ -3883,40 +3880,40 @@ theorem bW.inResidualEndpointScoreDomain
     exact (hm m).trans (hs.trans (by
       have hhalf : R / 2 ≤ Y - 1:=by linarith only [hY2,hYlo]
       calc
-        _ ≤ 8 * Real.log n / (R / 2):=
+        _ ≤ 8 * 𝒝 n / (R / 2):=
           div_le_div_of_nonneg_left (by positivity) (by positivity) hhalf
         _ = _:=by ring))
 def aA (p : ztP n) (μ ν : ztM n) : Fs (Fin n):=
-  Finset.univ.filter fun m ↦ p.manRank m (ν m) < p.manRank m (μ m)
+  𝒠.filter fun m ↦ p.manRank m (ν m) < p.manRank m (μ m)
 def ar (μ ν : ztM n) : ztM n:=μ.trans ν.symm
 theorem eN (p : ztP n) (μ ν : ztM n) :
     aA p μ ν ∪ aA p ν μ = (ar μ ν).support:=by
   ext m
-  simp only [aA,Finset.mem_union,Finset.mem_filter,Finset.mem_univ,true_and,
+  simp only [aA,𝓣,𝒡,𝒦,true_and,
     Equiv.Perm.mem_support,ar,Equiv.trans_apply,← ne_iff_lt_or_gt]
   rw [(p.manRank m).injective.ne_iff]
   exact ne_comm.trans (not_congr ν.symm_apply_eq).symm
 noncomputable def f4 (p : ztP n) (ν : ztM n) (L : ℕ) :
     Fs (ztM n):=by
   classical
-  exact Finset.univ.filter fun c ↦ ab p ν c /\ c.support.card ≤ L
+  exact 𝒠.filter fun c ↦ ab p ν c /\ c.support.card ≤ L
 theorem bW.exposedShortCycles_card_le
     {x : aa n} {μ₀ : ztM n} {K L : ℕ} {t : ℝ}
     {hopt : am (au x) μ₀} {r : an (au x) μ₀}
     (D : bW hopt K r L t) (hL : L ≤ K) (hr : K < bI r) :
     ((f4 (au x) D.val.matching.val L).card : ℝ) ≤
-      (3 / 2 : ℝ) * Real.log L:=by
+      (3 / 2 : ℝ) * 𝒝 L:=by
   classical
   let f (c : ↥(f4 (au x) D.val.matching.val L)) :
       {s : an (au x) μ₀ //
         s.IsExposedAt D.val.matching.val /\ bI s ≤ L}:=
-    let hc:=(Finset.mem_filter.mp c.property).2
+    let hc:=(𝒡.mp c.property).2
     ⟨eP hopt D.val.matching.property hc.1,⟨hc.1,rfl⟩,hc.2⟩
-  have hf : Function.Injective f:=fun _ _ h ↦
+  have hf : 𝒞 f:=fun _ _ h ↦
     Subtype.ext (congrArg (fun s ↦ s.val.val.cycle) h)
-  have nb:=Nat.card_le_card_of_injective f hf
-  rw [Nat.card_eq_finsetCard] at nb
-  exact (Nat.cast_le.mpr nb).trans (D.shortExposed_card_le hL hr)
+  have nb:=𝒶 f hf
+  rw [𝓊] at nb
+  exact (𝓛.mpr nb).trans (D.shortExposed_card_le hL hr)
 structure bY (b : ℝ) (K L : ℕ) (p : ztP n)
     (μ ν : ztM n) : Prop where
   stable_early : IsStable p μ
@@ -3924,11 +3921,11 @@ structure bY (b : ℝ) (K L : ℕ) (p : ztP n)
   short_nonempty : (aA p μ ν).Nonempty
   long_nonempty : (aA p ν μ).Nonempty
   short_size : (aA p μ ν).card ≤ K
-  long_size : b * Real.sqrt (n : ℝ) ≤ ((aA p ν μ).card : ℝ)
+  long_size : b * 𝓁 (n : ℝ) ≤ ((aA p ν μ).card : ℝ)
   cycle_partition : ∀ c ∈ (ar μ ν).cycleFactorsFinset,
     (c.support ⊆ aA p μ ν /\ ab p ν c) \/
       c.support ⊆ aA p ν μ
-  short_exposure_cap : ((f4 p ν L).card : ℝ) ≤ (3 / 2 : ℝ) * Real.log L
+  short_exposure_cap : ((f4 p ν L).card : ℝ) ≤ (3 / 2 : ℝ) * 𝒝 L
 theorem bY.self_ {n : ℕ} {b : ℝ} {K L : ℕ} {p : ztP n} {μ ν : ztM n} (h : bY b K L p μ ν) : bY b K L p μ ν:=h
 namespace bY
 variable {b : ℝ} {K L : ℕ} {p : ztP n} {μ ν : ztM n}
@@ -3959,12 +3956,12 @@ theorem orientations_nonempty (R : a2 hopt K) :
     apply R.toggleImage.property.1
     apply (ay hopt A.property B.property).mpr
     intro m
-    exact le_of_not_gt fun hm ↦ hn ⟨m,Finset.mem_filter.mpr ⟨Finset.mem_univ _,hm⟩⟩
+    exact le_of_not_gt fun hm ↦ hn ⟨m,𝒡.mpr ⟨𝒦 _,hm⟩⟩
   · by_contra hn
     apply R.toggleImage.property.2
     apply (ay hopt B.property A.property).mpr
     intro m
-    exact le_of_not_gt fun hm ↦ hn ⟨m,Finset.mem_filter.mpr ⟨Finset.mem_univ _,hm⟩⟩
+    exact le_of_not_gt fun hm ↦ hn ⟨m,𝒡.mpr ⟨𝒦 _,hm⟩⟩
 theorem cycle_partition (R : a2 hopt K)
     {c : ztM n} (hc : c ∈ R.relativePermutation.cycleFactorsFinset) :
     (c.support ⊆ R.shortOrientationMen /\ ab p R.late.2.matching.val c) \/
@@ -3975,9 +3972,9 @@ theorem cycle_partition (R : a2 hopt K)
     obtain ⟨s,hs,rfl⟩:=R.exists_shortLabel_of_cycleFactor hc hm hshort
     have hs' : s ∈ ac p μ₀ R.toggledEarly.2.matching.val \
         ac p μ₀ R.late.2.matching.val:=
-      R.coe_shortOrientationLabels ▸ (Finset.mem_coe.mpr hs)
+      R.coe_shortOrientationLabels ▸ (𝓹.mpr hs)
     have he:=(R.isExposedAt_late_of_mem_toggle_early_ideal_diff_late hs').1
-    refine Or.inl ⟨fun m hm ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _,?_⟩,he⟩
+    refine Or.inl ⟨fun m hm ↦ 𝒡.mpr ⟨𝒦 _,?_⟩,he⟩
     have pA:=Equiv.Perm.mem_support.mp hm
     have hp:=R.relativePermutation_apply_of_mem_shortLabel hs pA
     have heq : af R.late.2.matching.val s.val.cycle m =
@@ -3992,7 +3989,7 @@ theorem cycle_partition (R : a2 hopt K)
       R.late.2.matching.val).support at hs
     rw [← eN p R.toggledEarly.2.matching.val
       R.late.2.matching.val] at hs
-    exact (Finset.mem_union.mp hs).resolve_left fun hms ↦ h ⟨m,hm,hms⟩
+    exact (𝓣.mp hs).resolve_left fun hms ↦ h ⟨m,hm,hms⟩
 end a2
 namespace c5
 variable {x : aa n} {μ₀ : ztM n} {K L : ℕ}
@@ -4000,8 +3997,8 @@ variable {x : aa n} {μ₀ : ztM n} {K L : ℕ}
   {t : ztM n->ztM n->ℝ}
 theorem toggleImage_geometry (a : c5 x K L aQ t)
     (hopt : am (au x) μ₀)
-    (hties : ∀ row,Function.Injective (x row)) (hn : 0 < n) (hL : L ≤ K)
-    (hK : (K : ℝ) * (2048 * Real.log n / n) ≤ 1)
+    (hties : ∀ row,𝒞 (x row)) (hn : 0 < n) (hL : L ≤ K)
+    (hK : (K : ℝ) * (2048 * 𝒝 n / n) ≤ 1)
     (ht : ∀ μ ρ,t μ ρ = d4 n (dp x μ))
     {b A B : ℝ}
     (hEarly : aM b A B x a.early.anchor a.early.cycle)
@@ -4022,7 +4019,7 @@ theorem toggleImage_geometry (a : c5 x K L aQ t)
     have h:=R.rotationLength_early_le_card_longOrientationMen
     change bI (a.early.pivot hopt).val ≤ _ at h
     simpa only [bI,a.early.pivot_cycle hopt] using h
-  exact hEarly.1.length_lower.trans (Nat.cast_le.mpr qf)
+  exact hEarly.1.length_lower.trans (𝓛.mpr qf)
 end c5
 end CompLP
 end
@@ -4042,8 +4039,7 @@ def proposalTarget (rank : Fin n->Equiv.Perm (Fin n)) (s : f8 n)
 def chosenHolder (s : f8 n) (m w : Fin n) (accept : Bool) : Fin n:=
   if accept then m else (s.held w).getD m
 def applyDecision (s : f8 n) (m w : Fin n) (accept : Bool) : f8 n:=
-  ⟨Function.update s.count m (s.count m + 1),
-    Function.update s.held w (some (s.chosenHolder m w accept))⟩
+  ⟨𝕗 s.count m (s.count m + 1), 𝕗 s.held w (some (s.chosenHolder m w accept))⟩
 def ev (p : ztP n) (s : f8 n) (m w : Fin n) : Bool:=
   (s.held w).elim true fun a ↦ decide (p.womanRank w m < p.womanRank w a)
 structure Valid (p : ztP n) (s : f8 n) : Prop where
@@ -4134,20 +4130,20 @@ theorem Valid.apply_proposal {p : ztP n} {s : f8 n}
   · intro u v i hu hv
     by_cases huw : u = w
     · subst u
-      have hbi : b = i:=Option.some.inj (ni.symm.trans hu)
+      have hbi : b = i:=𝒽 (ni.symm.trans hu)
       subst i
       by_contra hvw
       exact qt (Ne.symm hvw) ((ni' (Ne.symm hvw)).symm.trans hv)
     · by_cases hvw : v = w
       · subst v
-        have hbi : b = i:=Option.some.inj (ni.symm.trans hv)
+        have hbi : b = i:=𝒽 (ni.symm.trans hv)
         subst i
         exact False.elim (qt huw ((ni' huw).symm.trans hu))
       · exact hs.held_unique ((ni' huw).symm.trans hu) ((ni' hvw).symm.trans hv)
   · intro v i hvi
     by_cases hv : v = w
     · subst v
-      have hbi : b = i:=Option.some.inj (ni.symm.trans hvi)
+      have hbi : b = i:=𝒽 (ni.symm.trans hvi)
       subst i
       rcases rF.1 with hbm | hbw
       · rw [hbm,oj,ol]
@@ -4182,20 +4178,20 @@ theorem Valid.free_count_lt {p : ztP n} {s : f8 n} (hs : Valid p s)
     exact ⟨a,ha⟩
   let sy (w : Fin n):=Classical.choose (hheld w)
   have rz (w : Fin n) : s.held w = some (sy w):=Classical.choose_spec (hheld w)
-  have hi : Function.Injective sy:=fun u v huv ↦
+  have hi : 𝒞 sy:=fun u v huv ↦
     hs.held_unique (rz u) (by rw [huv]; exact rz v)
-  obtain ⟨w,hw⟩:=Finite.surjective_of_injective hi m
+  obtain ⟨w,hw⟩:=𝓱 hi m
   exact hm w (hw ▸ rz w)
 def Complete (s : f8 n) : Prop:=∀ m,∃ w,s.held w = some m
 noncomputable def toMatching (s : f8 n) (hc : s.Complete) : ztM n:=by
   let wife (m : Fin n):=Classical.choose (hc m)
   have hw (m : Fin n) : s.held (wife m) = some m:=Classical.choose_spec (hc m)
-  have hi : Function.Injective wife:=by
+  have hi : 𝒞 wife:=by
     intro m a h
-    exact Option.some.inj ((hw m).symm.trans (h ▸ hw a))
-  exact Equiv.ofBijective wife ⟨hi,Finite.surjective_of_injective hi⟩
+    exact 𝒽 ((hw m).symm.trans (h ▸ hw a))
+  exact Equiv.ofBijective wife ⟨hi,𝓱 hi⟩
 def readyMen (s : f8 n) : Fs (Fin n):=
-  Finset.univ.filter fun m ↦ (∀ w,s.held w ≠ some m) /\ s.count m < n
+  𝒠.filter fun m ↦ (∀ w,s.held w ≠ some m) /\ s.count m < n
 theorem pH {s : f8 n} {m : Fin n} :
     m ∈ s.readyMen ↔ s.Free m /\ s.count m < n:=by
   simp [readyMen,Free]
@@ -4203,7 +4199,7 @@ def nextProposal (rank : Fin n->Equiv.Perm (Fin n)) (s : f8 n) :
     Option (Fin n × Fin n):=
   if h : s.readyMen.Nonempty then
     let m:=s.readyMen.min' h
-    let hm:=pH.mp (Finset.min'_mem _ h)
+    let hm:=pH.mp (𝕟 _ h)
     some (m,s.proposalTarget rank m hm.2)
   else none
 theorem qH {rank : Fin n->Equiv.Perm (Fin n)} {s : f8 n}
@@ -4212,8 +4208,8 @@ theorem qH {rank : Fin n->Equiv.Perm (Fin n)} {s : f8 n}
   unfold nextProposal at h
   split at h
   · rename_i hne
-    obtain ⟨rfl,rfl⟩:=Prod.mk.inj (Option.some.inj h)
-    exact ⟨(pH.mp (Finset.min'_mem _ hne)).1,by simp [proposalTarget]⟩
+    obtain ⟨rfl,rfl⟩:=Prod.mk.inj (𝒽 h)
+    exact ⟨(pH.mp (𝕟 _ hne)).1,by simp [proposalTarget]⟩
   · contradiction
 theorem Valid.complete_of_nextProposal_none {p : ztP n} {s : f8 n}
     (hs : Valid p s) (hd : s.nextProposal p.manRank = none) : s.Complete:=by
@@ -4239,15 +4235,15 @@ def proposalCount (s : f8 n) : ℕ:=∑ m,s.count m
 theorem ob (s : f8 n) (m w : Fin n) (accept : Bool) :
     (s.applyDecision m w accept).proposalCount = s.proposalCount + 1:=by
   let t:=s.applyDecision m w accept
-  have hm : m ∈ (Finset.univ : Fs (Fin n)):=Finset.mem_univ _
+  have hm : m ∈ (𝒠 : Fs (Fin n)):=𝒦 _
   have he :
-      ∑ i ∈ Finset.univ.erase m,t.count i = ∑ i ∈ Finset.univ.erase m,s.count i:=by
-    apply Finset.sum_congr rfl
+      ∑ i ∈ 𝒠.erase m,t.count i = ∑ i ∈ 𝒠.erase m,s.count i:=by
+    apply 𝒥 rfl
     intro i hi
-    simp [t,applyDecision,(Finset.mem_erase.mp hi).1]
+    simp [t,applyDecision,(𝔣.mp hi).1]
   change t.proposalCount = _
   unfold proposalCount
-  rw [← Finset.sum_erase_add _ t.count hm,← Finset.sum_erase_add _ s.count hm,he]
+  rw [← 𝓲 _ t.count hm,← 𝓲 _ s.count hm,he]
   simp [t,applyDecision,add_assoc]
 theorem iW {p : ztP n} {s : f8 n} {a : Fin n × Fin n}
     (h : s.nextProposal p.manRank = some a) :
@@ -4258,7 +4254,7 @@ theorem iW {p : ztP n} {s : f8 n} {a : Fin n × Fin n}
 theorem Valid.proposalCount_le {p : ztP n} {s : f8 n} (hs : Valid p s) :
     s.proposalCount ≤ n * n:=by
   calc
-    _ ≤ ∑ _ : Fin n,n:=Finset.sum_le_sum fun m _ ↦ hs.count_le m
+    _ ≤ ∑ _ : Fin n,n:=𝒩 fun m _ ↦ hs.count_le m
     _ = _:=by simp
 def run (p : ztP n) : ℕ->f8 n
   | 0 => initial n
@@ -4270,7 +4266,7 @@ theorem ro (p : ztP n) (k : ℕ) : Valid p (run p k):=by
 theorem nO {p : ztP n} {k : ℕ}
     (h : (run p k).nextProposal p.manRank ≠ none) : k ≤ (run p k).proposalCount:=by
   induction k with
-  | zero => exact Nat.zero_le _
+  | zero => exact 𝔰 _
   | succ k ih => 
     cases rq : (run p k).nextProposal p.manRank with
     | none => 
@@ -4280,14 +4276,14 @@ theorem nO {p : ztP n} {k : ℕ}
       have oE:=iW rq
       change k + 1 ≤ (advance p (run p k)).proposalCount
       rw [oE]
-      exact Nat.succ_le_succ (ih (by rw [rq]; exact Option.some_ne_none _))
+      exact Nat.succ_le_succ (ih (by rw [rq]; exact 𝕎 _))
 theorem oe (p : ztP n) :
     (run p (n * n)).nextProposal p.manRank = none:=by
   cases h : (run p (n * n)).nextProposal p.manRank with
   | none => rfl
   | some a => 
     have hl:=nO (p:=p) (k:=n * n)
-      (by rw [h]; exact Option.some_ne_none _)
+      (by rw [h]; exact 𝕎 _)
     have hu:=(ro p (n * n + 1)).proposalCount_le
     change (advance p (run p (n * n))).proposalCount ≤ n * n at hu
     rw [iW h] at hu
@@ -4324,19 +4320,19 @@ open scoped BigOperators ENNReal Topology
 namespace CompLP
 variable {n : ℕ}
 noncomputable def e8 (κ : ℝ) (n : ℕ) : ℕ:=
-  ⌊κ * Real.sqrt (n : ℝ)⌋₊
+  ⌊κ * 𝓁 (n : ℝ)⌋₊
 theorem eJ {κ : ℝ} (hκ : 0 < κ) :
     ∀ᶠ n : ℕ in atTop,2 ≤ e8 κ n /\
-      (e8 κ n : ℝ) ≤ κ * Real.sqrt (n : ℝ) /\
-      κ * Real.sqrt (n : ℝ) / 2 ≤ ((e8 κ n - 1 : ℕ) : ℝ):=by
-  have ht : Tendsto (fun n : ℕ ↦ κ * Real.sqrt (n : ℝ)) atTop atTop:=
-    (Real.tendsto_sqrt_atTop.comp tendsto_natCast_atTop_atTop).const_mul_atTop hκ
+      (e8 κ n : ℝ) ≤ κ * 𝓁 (n : ℝ) /\
+      κ * 𝓁 (n : ℝ) / 2 ≤ ((e8 κ n - 1 : ℕ) : ℝ):=by
+  have ht : Tendsto (fun n : ℕ ↦ κ * 𝓁 (n : ℝ)) atTop atTop:=
+    (ī.comp tendsto_natCast_atTop_atTop).const_mul_atTop hκ
   filter_upwards [ht.eventually_ge_atTop 4] with n hn
-  let t:=κ * Real.sqrt (n : ℝ)
+  let t:=κ * 𝓁 (n : ℝ)
   let K:=e8 κ n
   change 4 ≤ t at hn
   have hK : t < (K : ℝ) + 1:=Nat.lt_floor_add_one t
-  have hK' : (K : ℝ) ≤ t:=Nat.floor_le (by positivity)
+  have hK' : (K : ℝ) ≤ t:=𝔤 (by positivity)
   have h₂ : 2 ≤ K:=by
     exact_mod_cast (show (2 : ℝ) ≤ K by linarith)
   refine ⟨h₂,hK',?_⟩
@@ -4404,7 +4400,7 @@ theorem pI {μ ν σ τ : ztM n} {aQ : ad n->Bool}
       τ ∈ b3 ν σ aQ K L t x /\
         ∀ w ∈ τ.support,ν.symm w ≠ μ.symm w:=by
   classical
-  simp only [markedMovedChoices,Finset.mem_filter]
+  simp only [markedMovedChoices,𝒡]
 noncomputable def eh (b A B : ℝ) (K L : ℕ)
     (μ ν σ : ztM n) (x : aa n) : ℝ:=by
   classical
@@ -4422,8 +4418,8 @@ theorem nM (b A B : ℝ) (K L : ℕ) (μ ν σ : ztM n)
     eh b A B K L μ ν σ x ≤ c3 b A B K L ν σ x:=by
   classical
   by_cases h : aM b A B x ν σ
-  · simp only [eh,c3,if_pos h,Nat.cast_le]
-    exact Finset.card_le_card (Finset.filter_subset _ _)
+  · simp only [eh,c3,if_pos h,𝓛]
+    exact 𝓦 (𝓳 _ _)
   · simp only [eh,c3,if_neg h,le_refl]
 theorem nL {α β γ : Type*}
     [MeasurableSpace α] [MeasurableSpace β] [MeasurableSpace γ] [Countable β]
@@ -4456,8 +4452,8 @@ theorem kY (b A B : ℝ) (K L : ℕ) (μ ν σ : ztM n) :
       simp only [pI,ofPred_and]
       exact (fs ν σ τ aQ K L ht).inter
         (MeasurableSet.const _)
-    simpa only [Function.comp_def,ENNReal.toReal_natCast] using
-      ENNReal.measurable_toReal.comp (jv _ ls)
+    simpa only [𝓍,𝔾] using
+      𝔵.comp (jv _ ls)
   exact (nL hM hf).ite
     (fV b A B ν σ) measurable_const
 end CompLP
@@ -4477,7 +4473,7 @@ theorem nQ {Ω : Type*} [MeasurableSpace Ω]
     {ν : Measure Ω} [IsFiniteMeasure ν] {f : Ω->ℝ}
     (hf : Measurable f) {C : ℝ} (hC : ∀ᵐ x ∂ν,|f x| ≤ C) : Integrable f ν:=
   (integrable_const C).mono' hf.aestronglyMeasurable <|
-    hC.mono fun x hx ↦ by simpa only [Real.norm_eq_abs] using hx
+    hC.mono fun x hx ↦ by simpa only [𝕢] using hx
 theorem mz {Ω : Type*} [MeasurableSpace Ω]
     {ν : Measure Ω} [IsFiniteMeasure ν] {f g : Ω->ℝ} (hf : Measurable f) (hg : Measurable g)
     {C D : ℝ} (hC : 0 ≤ C) (hf' : ∀ᵐ x ∂ν,|f x| ≤ C) (hg' : ∀ᵐ x ∂ν,|g x| ≤ D) :
@@ -4605,7 +4601,7 @@ theorem localLaterResidual_eq_card (q : a0) (x : aa n)
   by_cases ho : fX x i.1 j.1
   · by_cases he : aM q.lowerLength q.upperLength q.geometryBudget x j.1 j.2
     · let p (τ : ztM n):=∀ w ∈ τ.support,j.1.symm w ≠ i.1.symm w
-      have h:=Finset.card_filter_add_card_filter_not (s:=q.choices x j) p
+      have h:=Ģ (s:=q.choices x j) p
       have hc : (((q.choices x j).filter p).card : ℝ) +
           (((q.choices x j).filter (fun τ ↦ ¬ p τ)).card : ℝ) =
           ((q.choices x j).card : ℝ):=by exact_mod_cast h
@@ -4619,16 +4615,16 @@ theorem localLaterResidual_eq_card (q : a0) (x : aa n)
   · simp [localLaterResidual,residualLaterChoices,ho]
 noncomputable def residualChoicePairs (q : a0) (x : aa n) :
     Fs (Σ _ : cj n × cj n,ztM n × ztM n):=
-  Finset.univ.sigma fun ij ↦ (q.eligibleChoices x ij.1).product
+  𝒠.sigma fun ij ↦ (q.eligibleChoices x ij.1).product
     (q.residualLaterChoices x ij.1 ij.2)
 theorem comparableResidualMass_eq_card (q : a0) (x : aa n) :
     q.comparableResidualMass x = (q.residualChoicePairs x).card:=by
-  rw [residualChoicePairs,Finset.card_sigma,Nat.cast_sum,Fintype.sum_prod_type]
+  rw [residualChoicePairs,Ğ,𝕱,𝔁]
   unfold comparableResidualMass
-  refine Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ ?_
+  refine 𝒥 rfl fun i _ ↦ 𝒥 rfl fun j _ ↦ ?_
   change q.comparableResidualTerm i j x =
     (((q.eligibleChoices x i).product (q.residualLaterChoices x i j)).card : ℝ)
-  rw [Finset.product_eq_sprod,Finset.card_product,Nat.cast_mul,comparableResidualTerm,
+  rw [ć,ğ,𝕍,comparableResidualTerm,
     q.count_eq_card_eligibleChoices,q.localLaterResidual_eq_card]
 theorem lS {q : a0} {x : aa n}
     {i : cj n} {a : ztM n} (h : a ∈ q.eligibleChoices x i) :
@@ -4640,7 +4636,7 @@ theorem lS {q : a0} {x : aa n}
   split at h
   · rename_i hi
     exact ⟨hi.1,hi.2,h⟩
-  · exact (Finset.notMem_empty _ h).elim
+  · exact (𝕏 _ h).elim
 theorem jE {q : a0} {x : aa n}
     {i j : cj n} {a : ztM n} (h : a ∈ q.residualLaterChoices x i j) :
     fX x i.1 j.1 /\
@@ -4650,27 +4646,27 @@ theorem jE {q : a0} {x : aa n}
   unfold residualLaterChoices at h
   split at h
   · rename_i hj
-    obtain ⟨ha,pj⟩:=Finset.mem_filter.mp h
+    obtain ⟨ha,pj⟩:=𝒡.mp h
     push Not at pj
     obtain ⟨w,hw,heq⟩:=pj
     exact ⟨hj.1,hj.2,ha,w,hw,heq.symm⟩
-  · exact (Finset.notMem_empty _ h).elim
+  · exact (𝕏 _ h).elim
 theorem residualChoicePair_eligible (q : a0) {x : aa n}
     (a : ↥(q.residualChoicePairs x)) :
     aM q.lowerLength q.upperLength q.geometryBudget x a.val.1.1.1 a.val.1.1.2 /\
       aM q.lowerLength q.upperLength q.geometryBudget x
         a.val.1.2.1 a.val.1.2.2:=by
-  have h:=Finset.mem_product.mp (Finset.mem_sigma.mp a.property).2
+  have h:=𝕔.mp (𝕜.mp a.property).2
   exact ⟨(lS h.1).2.1,(jE h.2).2.1⟩
 noncomputable def residualMarkedPairOfChoice (q : a0) {x : aa n}
-    (hties : ∀ row,Function.Injective (x row))
+    (hties : ∀ row,𝒞 (x row))
     (lt : ∀ i : cj n,
       aM q.lowerLength q.upperLength q.geometryBudget x i.1 i.2->
         q.supportCap < i.2.support.card)
     (me : ∀ i : cj n,0 ≤ g0 x i.1 i.2)
     (a : ↥(q.residualChoicePairs x)) :
     c5 x q.supportCap q.shortCutoff (residualChoiceFlag x) (g0 x):=
-  let h:=Finset.mem_product.mp (Finset.mem_sigma.mp a.property).2
+  let h:=𝕔.mp (𝕜.mp a.property).2
   let he:=lS h.1
   let hl:=jE h.2
   ⟨⟨a.val.1.1.1,a.val.1.1.2,a.val.2.1,(bQ hties _).mpr he.1,
@@ -4679,7 +4675,7 @@ noncomputable def residualMarkedPairOfChoice (q : a0) {x : aa n}
       hl.2.1.isSoleForwardExposed hties,lt _ hl.2.1,me _,hl.2.2.1⟩,
     hl.1.2.2,hl.1.2.1,hl.2.2.2⟩
 theorem residualMarkedPairOfChoice_eligible (q : a0) {x : aa n}
-    (hties : ∀ row,Function.Injective (x row)) (lt) (me)
+    (hties : ∀ row,𝒞 (x row)) (lt) (me)
     (a : ↥(q.residualChoicePairs x)) :
     let R:=q.residualMarkedPairOfChoice hties lt me a
     aM q.lowerLength q.upperLength q.geometryBudget
@@ -4688,8 +4684,8 @@ theorem residualMarkedPairOfChoice_eligible (q : a0) {x : aa n}
         x R.late.anchor R.late.cycle:=
   q.residualChoicePair_eligible a
 theorem residualMarkedPairOfChoice_injective (q : a0) {x : aa n}
-    (hties : ∀ row,Function.Injective (x row)) (lt) (me) :
-    Function.Injective (q.residualMarkedPairOfChoice hties lt me):=by
+    (hties : ∀ row,𝒞 (x row)) (lt) (me) :
+    𝒞 (q.residualMarkedPairOfChoice hties lt me):=by
   intro a b hab
   apply Subtype.ext
   exact congrArg (fun R ↦ (⟨((R.early.anchor,R.early.cycle),(R.late.anchor,R.late.cycle)),
@@ -4697,26 +4693,26 @@ theorem residualMarkedPairOfChoice_injective (q : a0) {x : aa n}
       Σ _ : cj n × cj n,ztM n × ztM n)) hab
 theorem comparableResidualMass_le_twice_restrict (q : a0)
     {x : aa n} {μ₀ : ztM n} (hopt : am (au x) μ₀)
-    (hties : ∀ row,Function.Injective (x row)) (lt) (me)
+    (hties : ∀ row,𝒞 (x row)) (lt) (me)
     {Q : bH (au x) μ₀->Prop}
     (hQ : ∀ a : ↥(q.residualChoicePairs x),
       Q ((q.residualMarkedPairOfChoice hties lt me a).toResidualPivotPair hopt).toggleImage) :
-    q.comparableResidualMass x ≤ 2 * (Nat.card {MN // Q MN} : ℝ):=by
+    q.comparableResidualMass x ≤ 2 * (𝒸 {MN // Q MN} : ℝ):=by
   let f (a : ↥(q.residualChoicePairs x)):=
     (q.residualMarkedPairOfChoice hties lt me a).toResidualPivotPair hopt
   let P (R : a2 hopt q.supportCap):=∃ a,f a = R
   let e (a : ↥(q.residualChoicePairs x)) : {R // P R}:=⟨f a,⟨a,rfl⟩⟩
-  have qz : Function.Injective f:=
+  have qz : 𝒞 f:=
     (c5.toResidualPivotPair_injective hopt).comp
       (q.residualMarkedPairOfChoice_injective hties lt me)
-  have nb:=Nat.card_le_card_of_injective e
+  have nb:=𝒶 e
     (fun _ _ h ↦ qz (congrArg Subtype.val h))
-  have ht : Nat.card {R // P R} ≤ 2 * Nat.card {MN // Q MN}:=by
+  have ht : 𝒸 {R // P R} ≤ 2 * 𝒸 {MN // Q MN}:=by
     apply a2.card_le_twice_incomparable_restrict
     rintro _ ⟨a,rfl⟩
     exact hQ a
   rw [q.comparableResidualMass_eq_card]
-  rw [Nat.card_eq_finsetCard] at nb
+  rw [𝓊] at nb
   exact_mod_cast nb.trans ht
 end a0
 end CompLP
@@ -4740,7 +4736,7 @@ noncomputable def incomparableScorePairs
     (Q : aa n->ztM n->ztM n->Prop)
     (x : aa n) : Fs (ztM n × ztM n):=by
   classical
-  exact Finset.univ.filter (fun mn ↦ x ∈ av Q mn.1 mn.2)
+  exact 𝒠.filter (fun mn ↦ x ∈ av Q mn.1 mn.2)
 noncomputable def fy
     (Q : aa n->ztM n->ztM n->Prop) (x : aa n) : ℝ:=
   (incomparableScorePairs Q x).card
@@ -4751,7 +4747,7 @@ theorem gC
         (av Q mn.1 mn.2).indicator (fun _ ↦ (1 : ℝ)) x:=by
   classical
   simp only [fy,incomparableScorePairs,indicator_apply]
-  rw [← Finset.sum_filter]
+  rw [← 𝒳]
   simp
 theorem kK
     {Q : aa n->ztM n->ztM n->Prop}
@@ -4771,44 +4767,44 @@ theorem lr
         (aE n).real (av Q μ ν):=by
   simp_rw [gC]
   rw [integral_finsetSum _ (fun mn _ ↦ (integrable_const _).indicator
-    (bL hQ mn.1 mn.2)),Fintype.sum_prod_type]
-  refine Finset.sum_congr rfl fun μ _ ↦ Finset.sum_congr rfl fun ν _ ↦ ?_
+    (bL hQ mn.1 mn.2)),𝔁]
+  refine 𝒥 rfl fun μ _ ↦ 𝒥 rfl fun ν _ ↦ ?_
   rw [integral_indicator_const _ (bL hQ μ ν),smul_eq_mul,
     mul_one]
 theorem hO
     {Q : aa n->ztM n->ztM n->Prop} {x : aa n}
-    (hties : ∀ row,Function.Injective (x row)) {μ₀ : ztM n}
+    (hties : ∀ row,𝒞 (x row)) {μ₀ : ztM n}
     (hopt : am (au x) μ₀) :
-    Nat.card {MN : bH (au x) μ₀ //
+    𝒸 {MN : bH (au x) μ₀ //
         Q x MN.val.1.val MN.val.2.val} ≤ (incomparableScorePairs Q x).card:=by
   classical
   let f (z : {MN : bH (au x) μ₀ //
       Q x MN.val.1.val MN.val.2.val}) : ↥(incomparableScorePairs Q x):=by
     let a:=z.val.val.1
     let b:=z.val.val.2
-    refine ⟨(a.val,b.val),Finset.mem_filter.mpr ⟨Finset.mem_univ _,?_⟩⟩
+    refine ⟨(a.val,b.val),𝒡.mpr ⟨𝒦 _,?_⟩⟩
     exact ⟨(bQ hties _).mp a.property,
       (bQ hties _).mp b.property,
       ⟨fun h ↦ z.val.property.1 ((ay hopt a.property b.property).mpr h),
         fun h ↦ z.val.property.2 ((ay hopt b.property a.property).mpr h)⟩,
       z.property⟩
-  have h : Function.Injective f:=by
+  have h : 𝒞 f:=by
     intro a b hab
     apply Subtype.ext
     apply Subtype.ext
     have hp:=congrArg Subtype.val hab
     exact Prod.ext (Subtype.ext (congrArg Prod.fst hp)) (Subtype.ext (congrArg Prod.snd hp))
-  simpa only [Nat.card_eq_finsetCard] using Nat.card_le_card_of_injective f h
+  simpa only [𝓊] using 𝒶 f h
 namespace a0
 theorem oa {x : aa n}
     (hx : ∀ r i,0 ≤ x r i) (i : cj n) :
     0 ≤ g0 x i.1 i.2:=by
   unfold g0 d4
-  exact div_nonneg (mul_nonneg (by norm_num) (Real.log_natCast_nonneg _))
-    (Finset.sum_nonneg fun m _ ↦ hx (.inl m) (i.1 m))
+  exact div_nonneg (mul_nonneg (by norm_num) (𝓆 _))
+    (𝒭 fun m _ ↦ hx (.inl m) (i.1 m))
 theorem comparableResidualMass_le_twice_scorePairCount (q : a0)
     {Q : aa n->ztM n->ztM n->Prop} {x : aa n}
-    (hties : ∀ row,Function.Injective (x row)) (lt) (me)
+    (hties : ∀ row,𝒞 (x row)) (lt) (me)
     (hQ : ∀ μ₀ (hopt : am (au x) μ₀) (a : ↥(q.residualChoicePairs x)),
       Q x ((q.residualMarkedPairOfChoice hties lt me a).toResidualPivotPair hopt).toggleImage.val.1.val
         ((q.residualMarkedPairOfChoice hties lt me a).toResidualPivotPair hopt).toggleImage.val.2.val) :
@@ -4821,14 +4817,14 @@ theorem comparableResidualMass_le_twice_scorePairCount (q : a0)
     have hc:=q.comparableResidualMass_le_twice_restrict hopt hties lt me
       (Q:=fun MN ↦ Q x MN.val.1.val MN.val.2.val) (hQ μ₀ hopt)
     exact hc.trans (mul_le_mul_of_nonneg_left
-      (Nat.cast_le.mpr (hO (Q:=Q) hties hopt))
+      (𝓛.mpr (hO (Q:=Q) hties hopt))
       (by norm_num))
   · have hz : (q.residualChoicePairs x).card = 0:=by
-      rw [Finset.card_eq_zero]
-      apply Finset.eq_empty_iff_forall_notMem.mpr
+      rw [ģ]
+      apply ě.mpr
       exact fun _ hm ↦ h ⟨⟨_,hm⟩⟩
     rw [q.comparableResidualMass_eq_card,hz,Nat.cast_zero]
-    exact mul_nonneg (by norm_num) (Nat.cast_nonneg _)
+    exact mul_nonneg (by norm_num) (𝒬 _)
 theorem integral_comparableResidualMass_le_twice_sum (q : a0)
     {Q : aa n->ztM n->ztM n->Prop}
     (hQ : ∀ μ ν,MeasurableSet {x | Q x μ ν})
@@ -4878,14 +4874,14 @@ open Set StableMarriage
 open scoped BigOperators
 namespace CompLP
 noncomputable def dT (n : ℕ) : ℝ:=
-  16 * Real.log n / (n : ℝ) ^ (1 / 10 : ℝ)
+  16 * 𝒝 n / (n : ℝ) ^ (1 / 10 : ℝ)
 noncomputable def d1 (n : ℕ) : ℝ:=
-  2060 * Real.log n / n
+  2060 * 𝒝 n / n
 noncomputable def f6 (n L : ℕ) : ℝ:=
-  ((L.choose 2 : ℝ) + L * (2 * n / (Real.log n) ^ 3)) * d1 n
+  ((L.choose 2 : ℝ) + L * (2 * n / (𝒝 n) ^ 3)) * d1 n
 structure a8 (n L : ℕ) : Prop where
   cutoff_two : 2 ≤ L
-  log_cutoff : 100 ≤ Real.log (L : ℝ)
+  log_cutoff : 100 ≤ 𝒝 (L : ℝ)
   arc : ∀ Y : ℝ,(n : ℝ) ^ (1 / 10 : ℝ) ≤ Y->
     (L : ℝ) * (dT n + 1 / Y) ≤ 1 / 100
   label : f6 n L ≤ 1 / 100
@@ -4896,39 +4892,38 @@ section
 open Filter
 open scoped Topology BigOperators
 namespace CompLP
-noncomputable def b2 (n : ℕ) : ℕ:=⌊Real.log (n : ℝ)⌋₊
+noncomputable def b2 (n : ℕ) : ℕ:=⌊𝒝 (n : ℝ)⌋₊
 theorem cB (n : ℕ) :
-    (b2 n : ℝ) ≤ Real.log (n : ℝ):=
-  Nat.floor_le (Real.log_natCast_nonneg n)
+    (b2 n : ℝ) ≤ 𝒝 (n : ℝ):= 𝔤 (𝓆 n)
 theorem dK : Tendsto b2 atTop atTop:=
   tendsto_nat_floor_atTop.comp
-    (Real.tendsto_log_atTop.comp (tendsto_natCast_atTop_atTop (R:=ℝ)))
+    (𝓉.comp (tendsto_natCast_atTop_atTop (R:=ℝ)))
 theorem dd :
-    Tendsto (fun n : ℕ ↦ Real.log (b2 n : ℝ)) atTop atTop:=
-  Real.tendsto_log_atTop.comp
+    Tendsto (fun n : ℕ ↦ 𝒝 (b2 n : ℝ)) atTop atTop:=
+  𝓉.comp
     ((tendsto_natCast_atTop_atTop (R:=ℝ)).comp dK)
 theorem km :
-    Tendsto (fun n : ℕ ↦ (Real.log (b2 n : ℝ))⁻¹) atTop (𝓝 0):=
+    Tendsto (fun n : ℕ ↦ (𝒝 (b2 n : ℝ))⁻¹) atTop (𝓝 0):=
   tendsto_inv_atTop_zero.comp dd
 theorem dk (k : ℕ) {s : ℝ} (hs : 0 < s) :
-    Tendsto (fun n : ℕ ↦ (Real.log (n : ℝ)) ^ k / (n : ℝ) ^ s) atTop (𝓝 0):=by
+    Tendsto (fun n : ℕ ↦ (𝒝 (n : ℝ)) ^ k / (n : ℝ) ^ s) atTop (𝓝 0):=by
   have h:=((isLittleO_log_rpow_rpow_atTop (k : ℝ) hs).tendsto_div_nhds_zero).comp
     (tendsto_natCast_atTop_atTop (R:=ℝ))
-  simpa only [Function.comp_def,Real.rpow_natCast] using h
+  simpa only [𝓍,𝕞] using h
 theorem gX {κ : ℝ} (hκ : 0 < κ) :
     ∀ᶠ n : ℕ in atTop,b2 n ≤ e8 κ n:=by
   have h:=dk 1 (by norm_num : (0 : ℝ) < 1 / 2)
   filter_upwards [(tendsto_order.mp h).2 (κ / 2) (by positivity),
     eJ hκ,eventually_gt_atTop (0 : ℕ)]
     with n hn hK hn0
-  have hs : 0 < (n : ℝ) ^ (1 / 2 : ℝ):=Real.rpow_pos_of_pos (Nat.cast_pos.mpr hn0) _
-  have nj : Real.log (n : ℝ) ≤ κ * Real.sqrt (n : ℝ) / 2:=by
+  have hs : 0 < (n : ℝ) ^ (1 / 2 : ℝ):=𝓵 (𝓮.mpr hn0) _
+  have nj : 𝒝 (n : ℝ) ≤ κ * 𝓁 (n : ℝ) / 2:=by
     rw [pow_one] at hn
     have hh:=(div_le_iff₀ hs).1 hn.le
-    rw [Real.sqrt_eq_rpow]
+    rw [𝕝]
     linarith only [hh]
   have hKm : ((e8 κ n - 1 : ℕ) : ℝ) ≤
-      e8 κ n:=Nat.cast_le.mpr (Nat.sub_le _ _)
+      e8 κ n:=𝓛.mpr (𝕳 _ _)
   exact_mod_cast (cB n).trans (nj.trans (hK.2.2.trans hKm))
 class LPHypD : Prop where
   bound : ∀ᶠ n : ℕ in atTop,a8 n (b2 n)
@@ -4942,44 +4937,44 @@ open Filter
 open scoped Topology
 namespace CompLP
 noncomputable def h4 (C : ℝ) (n L : ℕ) : ℝ:=
-  2 * (C * (1 + Real.log n)) *
-    (2 * (n : ℝ) ^ 2 * (2 + 4 * Real.log (Real.log n)) +
-      (1600 / Real.log (L : ℝ)) * ((n : ℝ) ^ 2 * (1 + Real.log n)))
+  2 * (C * (1 + 𝒝 n)) *
+    (2 * (n : ℝ) ^ 2 * (2 + 4 * 𝒝 (𝒝 n)) +
+      (1600 / 𝒝 (L : ℝ)) * ((n : ℝ) ^ 2 * (1 + 𝒝 n)))
 theorem pu {C : ℝ} (hC : 0 ≤ C) {n L : ℕ}
-    (ht : 1 ≤ Real.log (n : ℝ)) (hL : 0 < Real.log (L : ℝ)) :
+    (ht : 1 ≤ 𝒝 (n : ℝ)) (hL : 0 < 𝒝 (L : ℝ)) :
     h4 C n L ≤
-      C * (16 / Real.log n + 32 * (Real.log (Real.log n) / Real.log n) +
-        12800 / Real.log (L : ℝ)) * ((n : ℝ) * Real.log n) ^ 2:=by
-  let t:=Real.log (n : ℝ)
-  let u:=Real.log (L : ℝ)
+      C * (16 / 𝒝 n + 32 * (𝒝 (𝒝 n) / 𝒝 n) +
+        12800 / 𝒝 (L : ℝ)) * ((n : ℝ) * 𝒝 n) ^ 2:=by
+  let t:=𝒝 (n : ℝ)
+  let u:=𝒝 (L : ℝ)
   have ht0 : 0 < t:=zero_lt_one.trans_le ht
   have hu : 0 < u:=hL
-  have kL : 0 ≤ Real.log t:=Real.log_nonneg ht
+  have kL : 0 ≤ 𝒝 t:=𝓩 ht
   have htwo : 1 + t ≤ 2 * t:=by change 1 ≤ t at ht; linarith only [ht]
   calc
-    _ ≤ 2 * (C * (2 * t)) * (2 * (n : ℝ) ^ 2 * (2 + 4 * Real.log t) +
+    _ ≤ 2 * (C * (2 * t)) * (2 * (n : ℝ) ^ 2 * (2 + 4 * 𝒝 t) +
           (1600 / u) * ((n : ℝ) ^ 2 * (2 * t))):=by
       unfold h4
-      change 2 * (C * (1 + t)) * (2 * (n : ℝ) ^ 2 * (2 + 4 * Real.log t) +
+      change 2 * (C * (1 + t)) * (2 * (n : ℝ) ^ 2 * (2 + 4 * 𝒝 t) +
         (1600 / u) * ((n : ℝ) ^ 2 * (1 + t))) ≤ _
       gcongr
     _ = _:=by
       dsimp only [t,u] at *
       field_simp
       ring
-theorem jd : Tendsto (fun n : ℕ ↦ Real.log (n : ℝ)) atTop atTop:=
-  Real.tendsto_log_atTop.comp (tendsto_natCast_atTop_atTop (R:=ℝ))
+theorem jd : Tendsto (fun n : ℕ ↦ 𝒝 (n : ℝ)) atTop atTop:=
+  𝓉.comp (tendsto_natCast_atTop_atTop (R:=ℝ))
 theorem lL {C e : ℝ} (hC : 0 ≤ C) (he : 0 < e) :
     ∀ᶠ n : ℕ in atTop,h4 C n (b2 n) ≤
-      e * ((n : ℝ) * Real.log n) ^ 2:=by
+      e * ((n : ℝ) * 𝒝 n) ^ 2:=by
   have h1:=(tendsto_inv_atTop_zero.comp jd).const_mul 16
-  have h2:=(Real.isLittleO_log_id_atTop.tendsto_div_nhds_zero.comp
+  have h2:=(Ĺ.tendsto_div_nhds_zero.comp
     jd).const_mul 32
   have h3:=km.const_mul 12800
-  have hlim : Tendsto (fun n : ℕ ↦ C * (16 / Real.log n +
-      32 * (Real.log (Real.log n) / Real.log n) +
-      12800 / Real.log (b2 n : ℝ))) atTop (𝓝 0):=by
-    simpa only [mul_zero,add_zero,Function.comp_def,id_eq,div_eq_mul_inv] using
+  have hlim : Tendsto (fun n : ℕ ↦ C * (16 / 𝒝 n +
+      32 * (𝒝 (𝒝 n) / 𝒝 n) +
+      12800 / 𝒝 (b2 n : ℝ))) atTop (𝓝 0):=by
+    simpa only [mul_zero,add_zero,𝓍,id_eq,div_eq_mul_inv] using
       ((h1.add h2).add h3).const_mul C
   filter_upwards [(tendsto_order.mp hlim).2 e he,jd.eventually_ge_atTop 1,
     dd.eventually_gt_atTop 0] with n h ht hL
@@ -5011,9 +5006,9 @@ namespace a0
 variable {n : ℕ}
 theorem ae_comparableResidualMass_le_scoreGeometry (q : a0)
     {κ : ℝ} (hn : 0 < n) (hκ : κ < q.lowerLength)
-    (qS : (q.supportCap : ℝ) ≤ κ * Real.sqrt (n : ℝ))
+    (qS : (q.supportCap : ℝ) ≤ κ * 𝓁 (n : ℝ))
     (hL : q.shortCutoff ≤ q.supportCap)
-    (hK : (q.supportCap : ℝ) * (2048 * Real.log n / n) ≤ 1) :
+    (hK : (q.supportCap : ℝ) * (2048 * 𝒝 n / n) ≤ 1) :
     q.comparableResidualMass ≤ᵐ[aE n] fun x ↦
       2 * fy
         (b1 q.lowerLength q.supportCap q.shortCutoff) x:=by
@@ -5030,9 +5025,9 @@ theorem ae_comparableResidualMass_le_scoreGeometry (q : a0)
     hopt ht hn hL hK (fun _ _ ↦ rfl) ha.1 ha.2
 theorem integral_comparableResidualMass_le_geometry (q : a0)
     {κ : ℝ} (hn : 0 < n) (hκ : κ < q.lowerLength)
-    (qS : (q.supportCap : ℝ) ≤ κ * Real.sqrt (n : ℝ))
+    (qS : (q.supportCap : ℝ) ≤ κ * 𝓁 (n : ℝ))
     (hL : q.shortCutoff ≤ q.supportCap)
-    (hK : (q.supportCap : ℝ) * (2048 * Real.log n / n) ≤ 1) :
+    (hK : (q.supportCap : ℝ) * (2048 * 𝒝 n / n) ≤ 1) :
     (∫ x,q.comparableResidualMass x ∂aE n) ≤
       2 * ∑ μ : ztM n,∑ ν : ztM n,(aE n).real
         (av
@@ -5107,38 +5102,38 @@ namespace CompLP
 variable {n : ℕ}
 class LPHypC : Prop where
   bound : ∀ {n L : ℕ} (hn : 0 < n)
-    (hbudget : a8 n L) (hLt : (L : ℝ) ≤ Real.log n) (b : ℝ) (K : ℕ),
+    (hbudget : a8 n L) (hLt : (L : ℝ) ≤ 𝒝 n) (b : ℝ) (K : ℕ),
     (∑ μ : ztM n,∑ ν : ztM n,(aE n).real
       (av (b1 b K L) μ ν)) ≤
-      (Real.exp 72 * (1 + Real.log n)) *
-        (2 * (n : ℝ) ^ 2 * (2 + 4 * Real.log (Real.log n)) +
-          (1600 / Real.log (L : ℝ)) * ((n : ℝ) ^ 2 * (1 + Real.log n)))
+      (𝒧 72 * (1 + 𝒝 n)) *
+        (2 * (n : ℝ) ^ 2 * (2 + 4 * 𝒝 (𝒝 n)) +
+          (1600 / 𝒝 (L : ℝ)) * ((n : ℝ) ^ 2 * (1 + 𝒝 n)))
 theorem g4 [h : LPHypC] {n L : ℕ} (hn : 0 < n)
-    (hbudget : a8 n L) (hLt : (L : ℝ) ≤ Real.log n) (b : ℝ) (K : ℕ) :
+    (hbudget : a8 n L) (hLt : (L : ℝ) ≤ 𝒝 n) (b : ℝ) (K : ℕ) :
     (∑ μ : ztM n,∑ ν : ztM n,(aE n).real
       (av (b1 b K L) μ ν)) ≤
-      (Real.exp 72 * (1 + Real.log n)) *
-        (2 * (n : ℝ) ^ 2 * (2 + 4 * Real.log (Real.log n)) +
-          (1600 / Real.log (L : ℝ)) * ((n : ℝ) ^ 2 * (1 + Real.log n))):=
+      (𝒧 72 * (1 + 𝒝 n)) *
+        (2 * (n : ℝ) ^ 2 * (2 + 4 * 𝒝 (𝒝 n)) +
+          (1600 / 𝒝 (L : ℝ)) * ((n : ℝ) ^ 2 * (1 + 𝒝 n))):=
   h.bound hn hbudget hLt b K
 theorem a0.integral_comparableResidualMass_le_envelope [LPHypC]
     (q : a0) {n : ℕ} {κ : ℝ} (hn : 0 < n)
-    (hκb : κ < q.lowerLength) (qS : (q.supportCap : ℝ) ≤ κ * Real.sqrt (n : ℝ))
+    (hκb : κ < q.lowerLength) (qS : (q.supportCap : ℝ) ≤ κ * 𝓁 (n : ℝ))
     (hLK : q.shortCutoff ≤ q.supportCap)
-    (rd : (q.supportCap : ℝ) * (2048 * Real.log n / n) ≤ 1)
+    (rd : (q.supportCap : ℝ) * (2048 * 𝒝 n / n) ≤ 1)
     (hbudget : a8 n q.shortCutoff)
-    (hLt : (q.shortCutoff : ℝ) ≤ Real.log n) :
+    (hLt : (q.shortCutoff : ℝ) ≤ 𝒝 n) :
     (∫ x,q.comparableResidualMass x ∂aE n) ≤
-      h4 (Real.exp 72) n q.shortCutoff:=by
+      h4 (𝒧 72) n q.shortCutoff:=by
   have h:=q.integral_comparableResidualMass_le_geometry hn hκb qS hLK rd
   exact h.trans ((mul_le_mul_of_nonneg_left
     (g4 hn hbudget hLt q.lowerLength q.supportCap)
     (by norm_num : (0 : ℝ) ≤ 2)).trans_eq (by unfold h4; ring))
 theorem nB (q : a0)
     {n : ℕ} (x : aa n) : 0 ≤ q.comparableResidualMass x:=by
-  apply Finset.sum_nonneg
+  apply 𝒭
   intro i _
-  apply Finset.sum_nonneg
+  apply 𝒭
   intro j _
   exact mul_nonneg (q.count_mem_Icc i x).1 (q.localLaterResidual_mem_Icc i j x).1
 end CompLP
@@ -5151,10 +5146,10 @@ def sp (b A B κ : ℝ) (n : ℕ) : a0:=
 def sb (b A B κ : ℝ) : Prop:=
   0 < b /\ b ≤ 1 /\ 1 ≤ A /\ 0 < B /\ 0 < κ /\ κ < b /\
     24*κ^2/2 + (B+1)*κ ≤ 1/4 /\
-    Real.exp (κ*(2*(1+B))) * (2*κ*(B/(1/128))) ≤ 3/32
+    𝒧 (κ*(2*(1+B))) * (2*κ*(B/(1/128))) ≤ 3/32
 theorem qr [LPHypC] [LPHypD] : ∀ b A B κ : ℝ,sb b A B κ->
   (fun n : ℕ=>∫ x,(sp b A B κ n).comparableResidualMass x ∂aE n) =o[atTop]
-    (fun n : ℕ=>((n:ℝ)*Real.log n)^2):=by
+    (fun n : ℕ=>((n:ℝ)*𝒝 n)^2):=by
   intro b A B κ hq
   obtain ⟨hb,-,-,-,hκ,hκb,-,-⟩:=hq
   apply isLittleO_iff.mpr
@@ -5164,27 +5159,27 @@ theorem qr [LPHypC] [LPHypD] : ∀ b A B κ : ℝ,sb b A B κ->
     eJ hκ,
     jn κ,
     eventually_gt_atTop (0 : ℕ),
-    lL (Real.exp_pos 72).le he] with n hbudget hL hK rd hn hsmall
+    lL (𝓃 72).le he] with n hbudget hL hK rd hn hsmall
   let q : a0:=sp b A B κ n
   have hp:=q.integral_comparableResidualMass_le_envelope hn hκb hK.2.1 hL
       (rd _ hK.2.1) hbudget (cB n)
   have hnon : 0 ≤ ∫ x,q.comparableResidualMass x ∂aE n:=
     integral_nonneg fun x=>nB q x
-  change ‖∫ x,q.comparableResidualMass x ∂aE n‖ ≤ e * ‖((n:ℝ)*Real.log n)^2‖
-  simpa only [Real.norm_eq_abs,abs_of_nonneg hnon,
-    abs_of_nonneg (sq_nonneg ((n:ℝ)*Real.log n))] using hp.trans hsmall
+  change ‖∫ x,q.comparableResidualMass x ∂aE n‖ ≤ e * ‖((n:ℝ)*𝒝 n)^2‖
+  simpa only [𝕢,abs_of_nonneg hnon,
+    abs_of_nonneg (sq_nonneg ((n:ℝ)*𝒝 n))] using hp.trans hsmall
 end
 noncomputable section
 namespace OMA.R_LennonPittel_lennon_pittel_conjecture_R3_H2_R1_H2_R1_H3_R1
 open MeasureTheory Filter CompLP Asymptotics StableMarriage
 open scoped Topology ENNReal CompLP
 def H1 : Prop:=∀ {n L : ℕ} (hn : 0 < n)
-    (hbudget : a8 n L) (hLt : (L : ℝ) ≤ Real.log n) (b : ℝ) (K : ℕ),
+    (hbudget : a8 n L) (hLt : (L : ℝ) ≤ 𝒝 n) (b : ℝ) (K : ℕ),
     (∑ μ : ztM n,∑ ν : ztM n,(aE n).real
       (av (b1 b K L) μ ν)) ≤
-      (Real.exp 72 * (1 + Real.log n)) *
-        (2 * (n : ℝ) ^ 2 * (2 + 4 * Real.log (Real.log n)) +
-          (1600 / Real.log (L : ℝ)) * ((n : ℝ) ^ 2 * (1 + Real.log n)))
+      (𝒧 72 * (1 + 𝒝 n)) *
+        (2 * (n : ℝ) ^ 2 * (2 + 4 * 𝒝 (𝒝 n)) +
+          (1600 / 𝒝 (L : ℝ)) * ((n : ℝ) ^ 2 * (1 + 𝒝 n)))
 def H2 : Prop:=∀ᶠ n : ℕ in atTop,a8 n (b2 n)
 theorem main : H1->H2->OMA.R_LennonPittel_lennon_pittel_conjecture_R3_H2_R1_H2_R1.H3:=by
   intro h1 h2
@@ -5200,13 +5195,13 @@ open scoped ENNReal
 namespace StepC
 variable (μ : Measure ℝ) [IsProbabilityMeasure μ] [NullSingletonClass μ]
 theorem kP (n : ℕ) :
-    ∀ᵐ x ∂(Measure.pi fun _ : Fin n ↦ μ),Function.Injective (x : Fin n->ℝ):=by
+    ∀ᵐ x ∂(Measure.pi fun _ : Fin n ↦ μ),𝒞 (x : Fin n->ℝ):=by
   let law : Measure (Fin n->ℝ):=Measure.pi fun _ : Fin n ↦ μ
   have hind : iIndepFun (fun i (x : Fin n->ℝ) ↦ x i) law:=
     iIndepFun_pi (fun _ ↦ aemeasurable_id)
   refine ae_all_iff.2 fun i ↦ ae_all_iff.2 fun j ↦ ?_
   by_cases hij : i = j
-  · exact Filter.Eventually.of_forall fun _ _ ↦ hij
+  · exact 𝓓 fun _ _ ↦ hij
   have hi:=(measurable_pi_apply i : Measurable (fun x : Fin n->ℝ ↦ x i))
   have hj:=(measurable_pi_apply j : Measurable (fun x : Fin n->ℝ ↦ x j))
   have pz : law.map (fun x ↦ (x i,x j)) = μ.prod μ:=
@@ -5253,15 +5248,15 @@ section
 open Function MeasureTheory Set
 namespace StepC
 noncomputable def g2 {n : ℕ} (x : Fin n->ℝ) : Fs ℝ:=
-  Finset.univ.image x
+  𝒠.image x
 theorem fP {n : ℕ} {x : Fin n->ℝ} (hx : Injective x) :
     (g2 x).card = n:=by
-  rw [g2,Finset.card_image_of_injective _ hx,Finset.card_univ,Fintype.card_fin]
+  rw [g2,𝒻 _ hx,𝓥,𝒪]
 noncomputable def scoreEquiv {n : ℕ} (x : Fin n->ℝ) (hx : Injective x) :
     Fin n ≃ (g2 x : Set ℝ):=
-  Equiv.ofBijective (fun i ↦ ⟨x i,Finset.mem_image_of_mem x (Finset.mem_univ i)⟩)
+  Equiv.ofBijective (fun i ↦ ⟨x i,𝓪 x (𝒦 i)⟩)
     ⟨fun _ _ h ↦ hx (congrArg Subtype.val h),fun y ↦
-      let ⟨i,_,hi⟩:=Finset.mem_image.mp (show y.val ∈ Finset.univ.image x from y.property)
+      let ⟨i,_,hi⟩:=𝒷.mp (show y.val ∈ 𝒠.image x from y.property)
       ⟨i,Subtype.ext hi⟩⟩
 noncomputable def c2 {n : ℕ} (x : Fin n->ℝ) : Equiv.Perm (Fin n):=by
   classical
@@ -5280,9 +5275,9 @@ def gR {n : ℕ} (p : Equiv.Perm (Fin n)) : Set (Fin n->ℝ):=
 theorem gH {n : ℕ} (p : Equiv.Perm (Fin n)) :
     MeasurableSet (gR p):=by
   unfold gR
-  rw [Set.ofPred_forall]
+  rw [𝒨]
   refine MeasurableSet.iInter fun i ↦ ?_
-  rw [Set.ofPred_forall]
+  rw [𝒨]
   refine MeasurableSet.iInter fun j ↦ ?_
   by_cases h : p i < p j
   · simpa only [h,true_implies] using
@@ -5292,9 +5287,9 @@ theorem gH {n : ℕ} (p : Equiv.Perm (Fin n)) :
 theorem dz (n : ℕ) :
     MeasurableSet {x : Fin n->ℝ | Injective x}:=by
   unfold Injective
-  rw [Set.ofPred_forall]
+  rw [𝒨]
   refine MeasurableSet.iInter fun i ↦ ?_
-  rw [Set.ofPred_forall]
+  rw [𝒨]
   refine MeasurableSet.iInter fun j ↦ ?_
   by_cases h : i = j
   · simp [h]
@@ -5311,7 +5306,7 @@ theorem jg {n : ℕ} {x : Fin n->ℝ} (hx : Injective x)
         hp (p.symm i) (p.symm j) (by simpa using hij)
     apply Equiv.ext
     intro i
-    simpa only [Function.comp_apply,Equiv.symm_apply_apply,id_eq] using
+    simpa only [𝕈,Equiv.symm_apply_apply,id_eq] using
       le_antisymm (rL.le_id (p i)) (rL.id_le (p i))
 theorem gr (n : ℕ) :
     @Measurable (Fin n->ℝ) (Equiv.Perm (Fin n)) inferInstance ⊤ c2:=by
@@ -5344,8 +5339,7 @@ theorem bB (n : ℕ) : Measurable (@au n):=by
   apply measurable_to_countable'
   rintro ⟨men,women⟩
   change MeasurableSet {x | au x = ⟨men,women⟩}
-  simp only [au,StableMarriage.Profile.mk.injEq,funext_iff,Set.ofPred_and,
-    Set.ofPred_forall]
+  simp only [au,StableMarriage.Profile.mk.injEq,funext_iff,𝔐, 𝒨]
   exact (MeasurableSet.iInter fun m ↦ qI (.inl m) (men m)).inter
     (MeasurableSet.iInter fun w ↦ qI (.inr w) (women w))
 def cy {n : ℕ} (x : aa n) (μ : StableMarriage.Matching n)
@@ -5367,9 +5361,9 @@ theorem bX {n : ℕ} (μ : StableMarriage.Matching n) :
   have pB (r : Fin n ⊕ Fin n) (a : Fin n) : Measurable (fun x : aa n ↦ x r a):=
     (measurable_pi_apply a).comp (measurable_pi_apply r)
   unfold aG
-  rw [Set.ofPred_forall]
+  rw [𝒨]
   refine MeasurableSet.iInter fun m ↦ ?_
-  rw [Set.ofPred_forall]
+  rw [𝒨]
   refine MeasurableSet.iInter fun w ↦ ?_
   by_cases h : μ m = w
   · simp [cy,h]
@@ -5385,7 +5379,7 @@ namespace StepC
 noncomputable def a1 : Measure ℝ:=
   volume.restrict (Icc 0 1)
 instance : IsProbabilityMeasure a1:=
-  ⟨by simp [a1,Real.volume_Icc]⟩
+  ⟨by simp [a1,𝕥]⟩
 instance : NullSingletonClass a1:=
   Measure.restrict.instNullSingletonClass _
 noncomputable def aE (n : ℕ) : Measure (aa n):=
@@ -5394,7 +5388,7 @@ instance (n : ℕ) : IsProbabilityMeasure (aE n):=
   inferInstanceAs (IsProbabilityMeasure (Measure.pi fun _ : Fin n ⊕ Fin n ↦
     Measure.pi fun _ : Fin n ↦ a1))
 theorem dX (n : ℕ) :
-    ∀ᵐ x ∂aE n,∀ r,Function.Injective (x r):=
+    ∀ᵐ x ∂aE n,∀ r,𝒞 (x r):=
   ae_all_iff.2 fun _ ↦ Measure.tendsto_eval_ae_ae.eventually (kP a1 n)
 end StepC
 end
@@ -5419,8 +5413,7 @@ theorem dn (μ : ztM n) (j : Fin n) :
     Measurable (fun x : aa n ↦ aI x μ j):=
   dD (.inr j) (μ.symm j)
 theorem cu (μ : ztM n) :
-    Measurable (fun x : aa n ↦ aO x μ):=
-  Finset.measurable_sum _ (fun j _ ↦ dn μ j)
+    Measurable (fun x : aa n ↦ aO x μ):= 𝒢 _ (fun j _ ↦ dn μ j)
 end StepC
 end
 section
@@ -5434,9 +5427,9 @@ theorem eY (n : ℕ) (s : ℝ) :
   unfold cl
   rw [ofPred_and,ofPred_forall]
   exact (MeasurableSet.iInter fun i ↦ measurableSet_le measurable_const (measurable_pi_apply i)).inter
-    (measurableSet_le (Finset.measurable_sum _ fun i _ ↦ measurable_pi_apply i) measurable_const)
+    (measurableSet_le (𝒢 _ fun i _ ↦ measurable_pi_apply i) measurable_const)
 theorem it (n : ℕ) {s : ℝ} (hs : 0 ≤ s) :
-    volume (cl n s) = ENNReal.ofReal (s ^ n / (n.factorial : ℝ)):=by
+    volume (cl n s) = 𝒜 (s ^ n / (n.factorial : ℝ)):=by
   induction n generalizing s with
   | zero => 
     simp [cl,hs,volume_pi]
@@ -5447,7 +5440,7 @@ theorem it (n : ℕ) {s : ℝ} (hs : 0 ≤ s) :
     have heq : e ⁻¹' S = cl (n + 1) s:=by
       ext y
       simp only [e,MeasurableEquiv.piFinSuccAbove_apply,Fin.insertNthEquiv_symm_apply,
-        Fin.removeNth,Fin.succAbove_zero,Set.mem_preimage,S,cl,mem_ofPred_eq,
+        Fin.removeNth,Fin.succAbove_zero,𝔬,S,cl,mem_ofPred_eq,
         Fin.forall_fin_succ,Fin.sum_univ_succ]
       exact ⟨fun h ↦ ⟨⟨h.1,h.2.1⟩,by linarith [h.2.2]⟩,
         fun h ↦ ⟨h.1.1,h.1.2,by linarith [h.2]⟩⟩
@@ -5460,7 +5453,7 @@ theorem it (n : ℕ) {s : ℝ} (hs : 0 ≤ s) :
     rw [Measure.prod_apply hS]
     let f (t : ℝ) : ℝ:=(s - t) ^ n / (n.factorial : ℝ)
     have hslice (t : ℝ) :
-        volume (Prod.mk t ⁻¹' S) = (Icc 0 s).indicator (fun t ↦ ENNReal.ofReal (f t)) t:=by
+        volume (Prod.mk t ⁻¹' S) = (Icc 0 s).indicator (fun t ↦ 𝒜 (f t)) t:=by
       by_cases ht : t ∈ Icc 0 s
       · rw [indicator_of_mem ht,← ih (sub_nonneg.mpr ht.2)]
         congr 1
@@ -5469,10 +5462,10 @@ theorem it (n : ℕ) {s : ℝ} (hs : 0 ≤ s) :
         exact and_iff_right ht.1
       · rw [indicator_of_notMem ht]
         have rg : Prod.mk t ⁻¹' S = ∅:=by
-          apply Set.eq_empty_iff_forall_notMem.mpr
+          apply 𝔭.mpr
           intro y hy
           change 0 ≤ t /\ (∀ i,0 ≤ y i) /\ ∑ i,y i ≤ s - t at hy
-          have pT : 0 ≤ ∑ i,y i:=Finset.sum_nonneg fun i _ ↦ hy.2.1 i
+          have pT : 0 ≤ ∑ i,y i:=𝒭 fun i _ ↦ hy.2.1 i
           exact ht ⟨hy.1,by linarith [hy.2.2]⟩
         rw [rg,measure_empty]
     rw [lintegral_congr hslice,lintegral_indicator measurableSet_Icc]
@@ -5480,13 +5473,12 @@ theorem it (n : ℕ) {s : ℝ} (hs : 0 ≤ s) :
     rw [← ofReal_integral_eq_lintegral_ofReal hfi
       ((ae_restrict_mem measurableSet_Icc).mono fun t ht ↦ by
         dsimp only [f]
-        exact div_nonneg (pow_nonneg (sub_nonneg.mpr ht.2) _) (Nat.cast_nonneg _))]
+        exact div_nonneg (pow_nonneg (sub_nonneg.mpr ht.2) _) (𝒬 _))]
     rw [integral_Icc_eq_integral_Ioc,← intervalIntegral.integral_of_le hs]
     congr 1
     dsimp only [f]
     rw [intervalIntegral.integral_div,intervalIntegral.integral_comp_sub_left (fun x : ℝ ↦ x ^ n) s,sub_self,
-      sub_zero,integral_pow,zero_pow (by omega : n + 1 ≠ 0),sub_zero,Nat.factorial_succ,
-      Nat.cast_mul,Nat.cast_succ]
+      sub_zero,integral_pow,zero_pow (by omega : n + 1 ≠ 0),sub_zero,𝔞, 𝕍,Nat.cast_succ]
     simp [div_eq_mul_inv,mul_inv_rev,mul_comm,mul_left_comm]
 end StepC
 end
@@ -5498,7 +5490,7 @@ noncomputable def g6 {n : ℕ} (x : Fin n->ℝ) (i : Fin n) : ℝ:=
   x i / (∑ j,x j)
 theorem dg (n : ℕ) : Measurable (@g6 n):=
   measurable_pi_iff.2 fun i ↦ (measurable_pi_apply i).div
-    (Finset.measurable_sum _ fun j _ ↦ measurable_pi_apply j)
+    (𝒢 _ fun j _ ↦ measurable_pi_apply j)
 noncomputable def e0 (n : ℕ) : Measure (Fin n->ℝ):=
   (n.factorial : ℝ≥0∞) • Measure.map g6 (volume.restrict (cl n 1))
 theorem kJ (n : ℕ) :
@@ -5508,13 +5500,13 @@ theorem kJ (n : ℕ) :
     MeasurableSet.univ,preimage_univ,Measure.restrict_apply_univ,
     it n zero_le_one]
   have hf : (n.factorial : ℝ≥0∞) ≠ 0:=by positivity
-  rw [one_pow,one_div,ENNReal.ofReal_inv_of_pos (by positivity),ENNReal.ofReal_natCast,
-    smul_eq_mul,ENNReal.mul_inv_cancel hf (by simp)]
+  rw [one_pow,one_div,𝖈 (by positivity),𝒯,
+    smul_eq_mul,𝕀 hf (by simp)]
 instance (n : ℕ) : IsProbabilityMeasure (e0 n):=
   kJ n
 noncomputable def b0 (n : ℕ) : Measure ℝ:=
   (volume.restrict (Ioi (0 : ℝ))).withDensity
-    (fun s ↦ ENNReal.ofReal (s ^ (n - 1) / ((n - 1).factorial : ℝ)))
+    (fun s ↦ 𝒜 (s ^ (n - 1) / ((n - 1).factorial : ℝ)))
 instance (n : ℕ) : SigmaFinite (b0 n):=by
   unfold b0
   infer_instance
@@ -5522,8 +5514,7 @@ theorem jq (n : ℕ) :
     ∀ᵐ s ∂(b0 n),0 < s:=by
   exact (withDensity_absolutelyContinuous _ _).ae_le (ae_restrict_mem measurableSet_Ioi)
 theorem df (n : ℕ) :
-    Measurable (fun x : Fin n->ℝ ↦ ∑ i,x i):=
-  Finset.measurable_sum _ fun i _ ↦ measurable_pi_apply i
+    Measurable (fun x : Fin n->ℝ ↦ ∑ i,x i):= 𝒢 _ fun i _ ↦ measurable_pi_apply i
 theorem jY (n : ℕ) :
     MeasurableSet {x : Fin n->ℝ | ∀ i,0 ≤ x i}:=by
   rw [ofPred_forall]
@@ -5531,7 +5522,7 @@ theorem jY (n : ℕ) :
 theorem qs {n : ℕ} (hn : 0 < n) :
     ∀ᵐ w ∂(e0 n),(∀ i,0 ≤ w i) /\ ∑ i,w i = 1:=by
   have hs0 : volume (cl n 0) = 0:=by
-    rw [it n le_rfl,zero_pow hn.ne',zero_div,ENNReal.ofReal_zero]
+    rw [it n le_rfl,zero_pow hn.ne',zero_div,𝔏]
   have hu:=ae_restrict_mem (μ:=(volume : Measure (Fin n->ℝ)))
     (eY n 1)
   have hz : ∀ᵐ x ∂((volume : Measure (Fin n->ℝ)).restrict (cl n 1)),
@@ -5550,22 +5541,21 @@ theorem qs {n : ℕ} (hn : 0 < n) :
   · filter_upwards [hu,hz] with x hx hx0
     have pT : 0 < ∑ i,x i:=lt_of_not_ge fun h ↦ hx0 ⟨hx.1,h⟩
     exact ⟨fun i ↦ div_nonneg (hx.1 i) pT.le,by
-      simp only [g6,← Finset.sum_div,div_self pT.ne']⟩
+      simp only [g6,← 𝔌,div_self pT.ne']⟩
 theorem nU (n : ℕ) {c : ℝ} (hc : 0 < c)
     {s : Set (Fin n->ℝ)} (hs : MeasurableSet s) :
-    volume ((fun (x : Fin n->ℝ) i ↦ c⁻¹ * x i) ⁻¹' s) =
-      ENNReal.ofReal (c ^ n) * volume s:=by
+    volume ((fun (x : Fin n->ℝ) i ↦ c⁻¹ * x i) ⁻¹' s) = 𝒜 (c ^ n) * volume s:=by
   let M:=Matrix.diagonal (fun _ : Fin n ↦ c⁻¹)
   have hdet : Matrix.det M = (c⁻¹) ^ n:=by simp [M]
   have hm : Matrix.det M ≠ 0:=by rw [hdet]; positivity
-  have h:=Real.map_matrix_volume_pi_eq_smul_volume_pi hm
+  have h:=Ĵ hm
   have heq : ⇑(Matrix.toLin' M) = fun x i ↦ c⁻¹ * x i:=by
     funext x i
     simp [M,Matrix.diagonal_toLin',LinearMap.smul_apply]
   rw [heq,hdet,← inv_pow,inv_inv,abs_of_nonneg (by positivity)] at h
   rw [← smul_eq_mul,← Measure.smul_apply,← h,Measure.map_apply (by fun_prop) hs]
 theorem qn {n : ℕ} (hn : 0 < n) (u : ℝ) :
-    b0 n (Iic u) = ENNReal.ofReal ((max u 0) ^ n / (n.factorial : ℝ)):=by
+    b0 n (Iic u) = 𝒜 ((max u 0) ^ n / (n.factorial : ℝ)):=by
   rw [b0,withDensity_apply _ measurableSet_Iic,
     Measure.restrict_restrict measurableSet_Iic]
   have heq : Iic u ∩ Ioi (0 : ℝ) = Ioc 0 u:=by ext; simp [and_comm]
@@ -5574,21 +5564,21 @@ theorem qn {n : ℕ} (hn : 0 < n) (u : ℝ) :
   · rw [max_eq_left hu.le]
     let f : ℝ->ℝ:=fun s ↦ s ^ (n - 1) / ((n - 1).factorial : ℝ)
     have hf : Continuous f:=by fun_prop
-    change (∫⁻ s in Ioc 0 u,ENNReal.ofReal (f s)) = _
+    change (∫⁻ s in Ioc 0 u,𝒜 (f s)) = _
     rw [← ofReal_integral_eq_lintegral_ofReal (hf.integrableOn_Icc.mono_set Ioc_subset_Icc_self)]
     · rw [← intervalIntegral.integral_of_le hu.le]
       congr 1
       unfold f
-      have qJ : n - 1 + 1 = n:=Nat.sub_add_cancel hn
+      have qJ : n - 1 + 1 = n:=𝔝 hn
       rw [intervalIntegral.integral_div,integral_pow,qJ,zero_pow hn.ne',sub_zero]
       have hfac : n.factorial = n * (n - 1).factorial:=by
         nth_rw 1 [← qJ]
-        rw [Nat.factorial_succ,qJ]
-      rw [hfac,Nat.cast_mul,div_div]
+        rw [𝔞,qJ]
+      rw [hfac,𝕍,div_div]
       have sI : ((n - 1 : ℕ) : ℝ) + 1 = n:=by exact_mod_cast qJ
       rw [sI]
     · exact (ae_restrict_mem measurableSet_Ioc).mono fun s hs ↦ by
-        exact div_nonneg (pow_nonneg hs.1.le _) (Nat.cast_nonneg _)
+        exact div_nonneg (pow_nonneg hs.1.le _) (𝒬 _)
   · have hu' : u ≤ 0:=le_of_not_gt hu
     simp [Ioc_eq_empty_of_le hu',max_eq_right hu',zero_pow hn.ne']
 def ei (n : ℕ) (u : ℝ) (t : Set (Fin n->ℝ)) : Set (Fin n->ℝ):=
@@ -5599,12 +5589,11 @@ theorem og {n : ℕ} (u : ℝ) {t : Set (Fin n->ℝ)}
 theorem qE {n : ℕ} (x : Fin n->ℝ) {c : ℝ} (hc : c ≠ 0) :
     g6 (fun i ↦ c * x i) = g6 x:=by
   funext i
-  simp only [g6,← Finset.mul_sum]
+  simp only [g6,← 𝓄]
   exact mul_div_mul_left _ _ hc
 theorem pV {n : ℕ} (u : ℝ) (hu : 0 < u)
     {t : Set (Fin n->ℝ)} (ht : MeasurableSet t) :
-    volume (ei n u t) =
-      ENNReal.ofReal (u ^ n) * volume (ei n 1 t):=by
+    volume (ei n u t) = 𝒜 (u ^ n) * volume (ei n 1 t):=by
   rw [← nU n hu (og 1 ht)]
   congr 1
   ext x
@@ -5612,7 +5601,7 @@ theorem pV {n : ℕ} (u : ℝ) (hu : 0 < u)
     qE x (inv_ne_zero hu.ne')]
   have hmul : ∀ z : ℝ,u⁻¹ * z ≤ 1 ↔ z ≤ u:=fun z ↦ by
     rw [inv_mul_eq_div,div_le_iff₀ hu,one_mul]
-  simp only [cl,mem_ofPred_eq,← Finset.mul_sum,hmul]
+  simp only [cl,mem_ofPred_eq,← 𝓄,hmul]
   have hsign : ∀ z : ℝ,0 ≤ u⁻¹ * z ↔ 0 ≤ z:=fun z ↦
     (mul_nonneg_iff_of_pos_left (inv_pos.mpr hu))
   simp only [hsign]
@@ -5629,14 +5618,14 @@ theorem nV {n : ℕ} (hn : 0 < n) (u : ℝ)
   · rw [max_eq_left hu.le,pV u hu ht,← mul_assoc]
     congr 1
     have hnR' : (0 : ℝ) < n.factorial:=by positivity
-    rw [← ENNReal.ofReal_natCast,← ENNReal.ofReal_mul (by positivity),
+    rw [← 𝒯,← 𝒤 (by positivity),
       div_mul_cancel₀ _ hnR'.ne']
   · have hu' : u ≤ 0:=le_of_not_gt hu
     have fj : ei n u t ⊆ cl n 0:=
       fun _ hx ↦ ⟨hx.1.1,hx.1.2.trans hu'⟩
     have h0 : volume (cl n 0) = 0:=by
-      rw [it n le_rfl,zero_pow hn.ne',zero_div,ENNReal.ofReal_zero]
-    simp only [max_eq_right hu',zero_pow hn.ne',zero_div,ENNReal.ofReal_zero,zero_mul]
+      rw [it n le_rfl,zero_pow hn.ne',zero_div,𝔏]
+    simp only [max_eq_right hu',zero_pow hn.ne',zero_div,𝔏,zero_mul]
     exact le_antisymm ((measure_mono fj).trans_eq h0) zero_le
 def oK {n : ℕ} (t : Set (Fin n->ℝ)) : Set (Fin n->ℝ):=
   {x | ∀ i,0 ≤ x i} ∩ g6 ⁻¹' t
@@ -5711,8 +5700,7 @@ theorem nu {n : ℕ} (hn : 0 < n)
   funext i
   change x i = (∑ j,x j) * (x i / ∑ j,x j)
   by_cases h : (∑ j,x j) = 0
-  · have hle : x i ≤ ∑ j,x j:=
-      Finset.single_le_sum (fun j _ ↦ hx j) (Finset.mem_univ i)
+  · have hle : x i ≤ ∑ j,x j:= 𝕊 (fun j _ ↦ hx j) (𝒦 i)
     rw [h,zero_mul]
     exact le_antisymm (h ▸ hle) (hx i)
   · field_simp
@@ -5740,23 +5728,23 @@ instance (x y : ℝ) : IsFiniteMeasure (eL x y):=by
   unfold eL
   infer_instance
 theorem mh {a : ℝ} (ha : a ∈ Icc (0 : ℝ) 1) :
-    a1 (Iio a) = ENNReal.ofReal a:=by
+    a1 (Iio a) = 𝒜 a:=by
   rw [a1,Measure.restrict_apply measurableSet_Iio]
   have heq : Iio a ∩ Icc (0 : ℝ) 1 = Ico 0 a:=by
     ext t
     change (t < a /\ 0 ≤ t /\ t ≤ 1) ↔ (0 ≤ t /\ t < a)
     exact ⟨fun h ↦ ⟨h.2.1,h.1⟩,fun h ↦ ⟨h.2,h.1,h.2.le.trans ha.2⟩⟩
-  rw [heq,Real.volume_Ico,sub_zero]
+  rw [heq,𝔆,sub_zero]
 theorem mq {x a y : ℝ} (hxa : x ≤ a)
     (ha : a ∈ Icc (0 : ℝ) 1) (hy : y ∈ Icc (0 : ℝ) 1) :
-    eL x y (Iio a ×ˢ Iio y)ᶜ = ENNReal.ofReal (1 - a * y):=by
+    eL x y (Iio a ×ˢ Iio y)ᶜ = 𝒜 (1 - a * y):=by
   have hs : MeasurableSet (Iio a ×ˢ Iio y):=measurableSet_Iio.prod measurableSet_Iio
   have fj : (Iio x ×ˢ Iio y : Set (ℝ × ℝ)) ⊆ Iio a ×ˢ Iio y:=
     fun _ h ↦ ⟨h.1.trans_le hxa,h.2⟩
   rw [eL,Measure.restrict_apply hs.compl,
     inter_eq_left.mpr (compl_subset_compl.mpr fj),measure_compl hs (measure_ne_top _ _),
     measure_univ,Measure.prod_prod,mh ha,mh hy,
-    ← ENNReal.ofReal_mul ha.1,← ENNReal.ofReal_one,← ENNReal.ofReal_sub _ (mul_nonneg ha.1 hy.1)]
+    ← 𝒤 ha.1,← 𝓀,← 𝓷 _ (mul_nonneg ha.1 hy.1)]
 def ci (x v : ℝ) (y : ι->ℝ) :
     Set ((ℝ × ℝ) × (ι->ℝ × ℝ)):=
   {z | x < z.1.1 /\ z.1.2 < v /\ ∀ h,¬((z.2 h).1 < z.1.1 /\ (z.2 h).2 < y h)}
@@ -5773,7 +5761,7 @@ theorem dM [Fintype ι] (x v : ℝ) (y : ι->ℝ) :
     (measurableSet_lt qK.snd measurable_const)).compl
 theorem ej {x y : ℝ}
     (hx : x ∈ Icc (0 : ℝ) 1) (hy : y ∈ Icc (0 : ℝ) 1) :
-    eL x y univ = ENNReal.ofReal (1 - x * y):=by
+    eL x y univ = 𝒜 (1 - x * y):=by
   rw [← mq le_rfl hx hy]
   unfold eL
   rw [Measure.restrict_apply_univ,
@@ -5888,12 +5876,12 @@ theorem iD (n : ℕ) :
   refine ⟨(MeasurableEquiv.curry (Fin n) (Fin n) ℝ).symm.measurable,?_⟩
   refine (Measure.pi_eq fun s hs ↦ ?_).symm
   rw [MeasurableEquiv.map_apply]
-  rw [show (MeasurableEquiv.curry (Fin n) (Fin n) ℝ).symm ⁻¹' (Set.univ.pi s) =
-      Set.univ.pi (fun i ↦ Set.univ.pi fun j ↦ s (i,j)) by
+  rw [show (MeasurableEquiv.curry (Fin n) (Fin n) ℝ).symm ⁻¹' (𝕫.pi s) =
+      𝕫.pi (fun i ↦ 𝕫.pi fun j ↦ s (i,j)) by
     ext x
-    simp [Set.mem_pi,Prod.forall]]
+    simp [𝔷,Prod.forall]]
   simp_rw [Measure.pi_pi]
-  rw [← Finset.prod_product']
+  rw [← Ċ]
   simp
 def eM {n : ℕ} (μ : ztM n) : az n ≃ az n:=
   Equiv.prodCongr (Equiv.refl _) μ
@@ -5950,13 +5938,13 @@ theorem bZ {n : ℕ} (μ : ztM n) (x : aa n)
       (x (.inl q.val.1) (μ q.val.2),x (.inr (μ q.val.2)) q.val.1):=
   fC μ x q.val.1 q.val.2
 theorem dx {x : ℝ} (hx : x ∈ Set.Icc 0 1) :
-    a1 (Set.Iio x) = ENNReal.ofReal x:=by
+    a1 (Set.Iio x) = 𝒜 x:=by
   rw [a1,Measure.restrict_apply measurableSet_Iio]
   rw [show Set.Iio x ∩ Set.Icc 0 1 = Set.Ico 0 x by
     ext t
     exact ⟨fun ⟨hlt,hlo,_⟩ ↦ ⟨hlo,hlt⟩,
       fun ⟨hlo,hlt⟩ ↦ ⟨hlt,hlo,hlt.le.trans hx.2⟩⟩]
-  rw [Real.volume_Ico,sub_zero]
+  rw [𝔆,sub_zero]
 def cN (x y : ℝ) : Set (ℝ × ℝ):=
   (Set.Iio x ×ˢ Set.Iio y)ᶜ
 abbrev qh (n : ℕ):=(i : Fin n)->{j : Fin n // i ≠ j}->ℝ × ℝ
@@ -5993,7 +5981,7 @@ def aZ {n : ℕ} (d : al n) (i : Fin n)
     ∀ k : {k : {k : Fin n // i ≠ k} // k ≠ j},
       ¬ ((r k.val).1 < (r j).1 /\ (r k.val).2 < (aL d k.val.val).2)}
 theorem kE {n : ℕ} (μ : ztM n) (x : aa n)
-    (hs : aG x μ) (ht : ∀ row,Function.Injective (x row))
+    (hs : aG x μ) (ht : ∀ row,𝒞 (x row))
     (i : Fin n) (j : {j : Fin n // i ≠ j}) (hj : a4 (au x) μ i (μ j.val)) :
     ex n (aw μ x).2 i ∈
       aZ (aw μ x).1 i j:=by
@@ -6002,7 +5990,7 @@ theorem kE {n : ℕ} (μ : ztM n) (x : aa n)
         (x (.inl i) (μ a.val),x (.inr (μ a.val)) i):=by
     simpa [ex] using
       bZ μ x ⟨(i,a.val),a.property⟩
-  simp only [aZ,Set.mem_ofPred_eq,pB,bq]
+  simp only [aZ,𝒾,pB,bq]
   have qU (w w' : Fin n) : (au x).manRank i w < (au x).manRank i w'
       ↔ x (.inl i) w < x (.inl i) w':=
     aW (ht (.inl i)) w w'
@@ -6052,10 +6040,10 @@ theorem qo (ν : ∀ i,Measure (Ω i)) [∀ i,IsFiniteMeasure (ν i)]
     Measure.pi (fun i ↦ c i • ν i) = (∏ i,c i) • Measure.pi ν:=by
   let (i : ι) : IsFiniteMeasure (c i • ν i):=⟨by
     rw [Measure.smul_apply,smul_eq_mul]
-    exact ENNReal.mul_lt_top (lt_top_iff_ne_top.mpr (hc i)) (measure_lt_top _ _)⟩
+    exact 𝖊 (lt_top_iff_ne_top.mpr (hc i)) (measure_lt_top _ _)⟩
   apply Measure.pi_eq
   intro s _
-  simp only [Measure.smul_apply,Measure.pi_pi,smul_eq_mul,Finset.prod_mul_distrib]
+  simp only [Measure.smul_apply,Measure.pi_pi,smul_eq_mul,𝓔]
 end StepC
 end
 section
@@ -6236,7 +6224,7 @@ theorem aK.pull_rotation_to_front {μ ν : ztM n}
   | @cons μ ν σ rs hμ hσ oZ ih => 
     by_cases h : ρ = σ
     · subst σ
-      exact ⟨rs,oZ,List.Perm.refl _⟩
+      exact ⟨rs,oZ,𝓿 _⟩
     · have qA' : af μ σ m ≠ ν m:=by
         simpa only [eliminateRotation_apply,hρ.disjoint_moved hσ h m hm] using qA
       obtain ⟨ts,hts,hp⟩:=ih (hρ.persist_eliminate hσ h) hm qA'
@@ -6249,7 +6237,7 @@ theorem aK.pull_rotation_to_front {μ ν : ztM n}
       refine ⟨σ :: ts,.cons (hρ.isStable_eliminate hμ) (hσ.persist_eliminate hρ sv) hts',?_⟩
       simp only [ap,hlσ,hc]
       rw [hlρ] at hp
-      exact (List.Perm.cons _ hp).trans (List.Perm.swap _ _ _)
+      exact (𝔀 _ hp).trans (𝕖 _ _ _)
 theorem aK.rotationLabels_perm {μ ν : ztM n}
     {rs ss : List (Equiv.Perm (Fin n))}
     (h : aK p μ rs ν) (h' : aK p μ ss ν) :
@@ -6257,7 +6245,7 @@ theorem aK.rotationLabels_perm {μ ν : ztM n}
   induction h generalizing ss with
   | nil _ => 
     cases h' with
-    | nil _ => exact List.Perm.refl _
+    | nil _ => exact 𝓿 _
     | cons _ hσ oZ => 
       obtain ⟨m,hm,_⟩:=(ab.isCycle hσ)
       exact ((hσ.partner_ne_of_moved_of_rotationSequence oZ hm) rfl).elim
@@ -6265,7 +6253,7 @@ theorem aK.rotationLabels_perm {μ ν : ztM n}
     obtain ⟨m,hm,_⟩:=(ab.isCycle hρ)
     have qA:=hρ.partner_ne_of_moved_of_rotationSequence oZ hm
     obtain ⟨ts,hts,hp⟩:=h'.pull_rotation_to_front hρ hm qA
-    exact (List.Perm.cons _ (ih hts)).trans hp.symm
+    exact (𝔀 _ (ih hts)).trans hp.symm
 end StepC
 end
 section
@@ -6281,7 +6269,7 @@ theorem separating_prefix (h : aK p μ rs ν) {a b : ee n}
         (b ∈ ap μ ts /\ a ∉ ap μ ts)):=by
   classical
   induction h with
-  | nil _ => exact (ls.elim (List.not_mem_nil ·) (List.not_mem_nil ·)).elim
+  | nil _ => exact (ls.elim (𝓋 ·) (𝓋 ·)).elim
   | @cons μ _ ρ _ hμ hρ _ ih => 
     have gD : aK p μ [ρ] (af μ ρ):=
       .cons hμ hρ (.nil (hρ.isStable_eliminate hμ))
@@ -6289,10 +6277,10 @@ theorem separating_prefix (h : aK p μ rs ν) {a b : ee n}
     · exact ⟨_,_,gD,Or.inl (by simp [ap,ha,Ne.symm hne])⟩
     · by_cases hb : bf μ ρ = b
       · exact ⟨_,_,gD,Or.inr (by simp [ap,hb,hne])⟩
-      · simp only [ap,List.mem_cons,Ne.symm ha,Ne.symm hb,false_or] at ls
+      · simp only [ap,𝓠,Ne.symm ha,Ne.symm hb,false_or] at ls
         obtain ⟨τ,ts,hts,hsep⟩:=ih ls
         exact ⟨τ,ρ :: ts,.cons hμ hρ hts,by
-          simpa only [ap,List.mem_cons,Ne.symm ha,Ne.symm hb,false_or]⟩
+          simpa only [ap,𝓠,Ne.symm ha,Ne.symm hb,false_or]⟩
 end aK
 end StepC
 end
@@ -6302,15 +6290,13 @@ namespace StepC
 variable {n : ℕ} {p : ztP n} {μ₀ : ztM n}
 def an (p : ztP n) (μ₀ : ztM n):=
   {r : ee n // ∃ ν rs,aK p μ₀ rs ν /\ r ∈ ap μ₀ rs}
-instance : Finite (ee n):=
-  Finite.of_injective (fun r : ee n ↦ (r.cycle,r.oldPartner)) (by
+instance : Finite (ee n):= 𝓧 (fun r : ee n ↦ (r.cycle,r.oldPartner)) (by
     intro a b h
     cases a
     cases b
     cases h
     rfl)
-instance : Finite (an p μ₀):=
-  Finite.of_injective Subtype.val Subtype.val_injective
+instance : Finite (an p μ₀):= 𝓧 Subtype.val Subtype.val_injective
 def ac (p : ztP n) (μ₀ ν : ztM n) : Set (an p μ₀):=
   {r | ∃ rs,aK p μ₀ rs ν /\ r.val ∈ ap μ₀ rs}
 theorem aK.mem_eliminatedRotations_iff {ν : ztM n}
@@ -6349,7 +6335,7 @@ theorem nG (hb : 0 < b) (hA : 0 ≤ A) :
   have h:=intervalIntegral.mul_integral_comp_sub_mul (a:=0) (b:=1)
     (f:=fun x : ℝ ↦ x ^ (A / b)) b 1
   simp only [mul_one,mul_zero,sub_zero] at h
-  rw [integral_rpow (Or.inl (by linarith : -1 < A / b)),Real.one_rpow,
+  rw [integral_rpow (Or.inl (by linarith : -1 < A / b)),Ĳ,
     add_comm (A / b) 1] at h
   apply (eq_div_iff (by positivity : A + b ≠ 0)).2
   have h':=(eq_div_iff (by positivity : 1 + A / b ≠ 0)).1 h
@@ -6358,7 +6344,7 @@ theorem nG (hb : 0 < b) (hA : 0 ≤ A) :
 theorem pc (hb : 0 < b) (hb1 : b ≤ 1)
     (ha : ∀ j ∈ J,a j ∈ Icc 0 b) (pT : ∑ j ∈ J,a j ≤ A) :
     (1 - (1 - b) ^ (1 + A / b)) / (A + b) ≤ scoreRowMass J a 0 1:=by
-  have hA:=(Finset.sum_nonneg fun j hj ↦ (ha j hj).1).trans pT
+  have hA:=(𝒭 fun j hj ↦ (ha j hj).1).trans pT
   have hcont : Continuous fun t : ℝ ↦ (1 - b * t) ^ (A / b):=
     (continuous_const.sub (continuous_const.mul continuous_id)).rpow_const
       fun _ ↦ Or.inr (div_nonneg hA hb.le)
@@ -6369,14 +6355,13 @@ theorem pc (hb : 0 < b) (hb1 : b ≤ 1)
   have rN:=sub_nonneg.mpr hbt
   have se (j) (hj : j ∈ J) : 0 ≤ a j / b:=div_nonneg (ha j hj).1 hb.le
   calc
-    (1 - b * t) ^ (A / b) ≤ (1 - b * t) ^ ((∑ j ∈ J,a j) / b):=
-      Real.rpow_le_rpow_of_exponent_ge' rN (sub_le_self _ (mul_nonneg hb.le ht.1))
-        (div_nonneg (Finset.sum_nonneg fun j hj ↦ (ha j hj).1) hb.le)
+    (1 - b * t) ^ (A / b) ≤ (1 - b * t) ^ ((∑ j ∈ J,a j) / b):= ı rN (sub_le_self _ (mul_nonneg hb.le ht.1))
+        (div_nonneg (𝒭 fun j hj ↦ (ha j hj).1) hb.le)
         (div_le_div_of_nonneg_right pT hb.le)
     _ = ∏ j ∈ J,(1 - b * t) ^ (a j / b):=by
-      rw [Finset.sum_div,Real.rpow_sum_of_nonneg rN se]
+      rw [𝔌,Į rN se]
     _ ≤ scoreRowKernel J a t:=by
-      refine Finset.prod_le_prod (fun j _ ↦ Real.rpow_nonneg rN _) fun j hj ↦ ?_
+      refine 𝓶 (fun j _ ↦ İ rN _) fun j hj ↦ ?_
       have h:=rpow_one_add_le_one_add_mul_self (s:=-(b * t)) (by linarith only [hbt])
         (se j hj) ((div_le_one hb).mpr (ha j hj).2)
       rw [← sub_eq_add_neg] at h
@@ -6386,8 +6371,8 @@ theorem pc (hb : 0 < b) (hb1 : b ≤ 1)
 theorem nl (ha : ∀ j ∈ J,a j ∈ Icc 0 1)
     (pT : ∑ j ∈ J,a j ≤ A) :
     1 / (1 + A) ≤ scoreRowMass J a 0 1:=by
-  have hA:=(Finset.sum_nonneg fun j hj ↦ (ha j hj).1).trans pT
-  simpa [Real.zero_rpow (by linarith only [hA] : 1 + A ≠ 0),add_comm A 1] using
+  have hA:=(𝒭 fun j hj ↦ (ha j hj).1).trans pT
+  simpa [Ī (by linarith only [hA] : 1 + A ≠ 0),add_comm A 1] using
     pc zero_lt_one le_rfl ha pT
 end StepC
 end
@@ -6416,70 +6401,69 @@ theorem jZ (μ : Measure α) [IsProbabilityMeasure μ]
     ext x
     simp
   rw [he]
-  refine (measure_iUnion_fintype_le _ _).trans (Finset.sum_le_sum fun a _ ↦ ?_)
+  refine (measure_iUnion_fintype_le _ _).trans (𝒩 fun a _ ↦ ?_)
   exact (qP μ hij (A:={a}) MeasurableSet.of_discrete
     (B:=F a) MeasurableSet.of_discrete).le
 theorem nw (μ : Measure α) [IsProbabilityMeasure μ] :
-    (Measure.pi (fun _ : ι ↦ μ)) {x | ¬ Function.Injective x} ≤
-      ((Fintype.card ι).choose 2 : ℝ≥0∞) * ∑ a,(μ {a}) ^ 2:=by
+    (Measure.pi (fun _ : ι ↦ μ)) {x | ¬ 𝒞 x} ≤
+      ((𝒣 ι).choose 2 : ℝ≥0∞) * ∑ a,(μ {a}) ^ 2:=by
   classical
-  let sd:=(Finset.univ : Fs ι).powersetCard 2
-  let C (s : ↥sd) : Set (ι->α):={x | ¬ Set.InjOn x (s.val : Set ι)}
-  have fj : {x | ¬ Function.Injective x} ⊆ ⋃ s,C s:=by
+  let sd:=(𝒠 : Fs ι).powersetCard 2
+  let C (s : ↥sd) : Set (ι->α):={x | ¬ 𝕴 x (s.val : Set ι)}
+  have fj : {x | ¬ 𝒞 x} ⊆ ⋃ s,C s:=by
     intro x hx
-    obtain ⟨i,j,heq,hij⟩:=Function.not_injective_iff.mp hx
+    obtain ⟨i,j,heq,hij⟩:=𝕺.mp hx
     have hm : {i,j} ∈ sd:=
-      Finset.mem_powersetCard.mpr ⟨Finset.subset_univ _,Finset.card_pair hij⟩
-    refine Set.mem_iUnion.mpr ⟨⟨{i,j},hm⟩,?_⟩
-    change ¬ Set.InjOn x (↑({i,j} : Fs ι))
-    rw [Finset.coe_pair,Set.injOn_pair]
+      𝓅.mpr ⟨𝓘 _,ġ hij⟩
+    refine 𝔑.mpr ⟨⟨{i,j},hm⟩,?_⟩
+    change ¬ 𝕴 x (↑({i,j} : Fs ι))
+    rw [Ĝ,Set.injOn_pair]
     exact fun h ↦ hij (h heq)
   calc
     _ ≤ ∑ s,(Measure.pi (fun _ : ι ↦ μ)) (C s):=
       (measure_mono fj).trans (measure_iUnion_fintype_le _ _)
     _ ≤ ∑ _ : ↥sd,∑ a,(μ {a}) ^ 2:=by
-      refine Finset.sum_le_sum fun s _ ↦ ?_
+      refine 𝒩 fun s _ ↦ ?_
       obtain ⟨i,j,hij,hs⟩:=
-        Finset.card_eq_two.mp (Finset.mem_powersetCard.mp s.property).2
+        Ĥ.mp (𝓅.mp s.property).2
       have he : C s = {x : ι->α | x j ∈ ({x i} : Set α)}:=by
         ext x
         simp [C,hs,hij,eq_comm]
       rw [he]
       simpa only [pow_two] using jZ μ hij (fun a ↦ {a})
-    _ = _:=by simp [sd,Finset.card_powersetCard,nsmul_eq_mul]
+    _ = _:=by simp [sd,Ġ,nsmul_eq_mul]
 def ga (A : Set α) (F : α->Set α) (e : ι->ι) : Set (ι->α):=
-  {x | Function.Injective x /\ (∀ i,x i ∉ A) /\ ∀ i,x (e i) ∉ F (x i)}
+  {x | 𝒞 x /\ (∀ i,x i ∉ A) /\ ∀ i,x (e i) ∉ F (x i)}
 theorem oC (μ : Measure α) [IsProbabilityMeasure μ]
     (A : Set α) (F : α->Set α) (e : ι->ι) (he : ∀ i,e i ≠ i)
     (η : ℝ≥0∞) (hη : ∀ a,μ (F a) ≤ η) :
-    1 - (((Fintype.card ι).choose 2 : ℝ≥0∞) * (∑ a,(μ {a}) ^ 2) +
-        (Fintype.card ι : ℝ≥0∞) * μ A + (Fintype.card ι : ℝ≥0∞) * η) ≤
+    1 - (((𝒣 ι).choose 2 : ℝ≥0∞) * (∑ a,(μ {a}) ^ 2) +
+        (𝒣 ι : ℝ≥0∞) * μ A + (𝒣 ι : ℝ≥0∞) * η) ≤
       (Measure.pi (fun _ : ι ↦ μ)) (ga A F e):=by
   classical
   let ν:=Measure.pi (fun _ : ι ↦ μ)
-  let C : Set (ι->α):={x | ¬ Function.Injective x}
+  let C : Set (ι->α):={x | ¬ 𝒞 x}
   let P : Set (ι->α):=⋃ i,{x | x i ∈ A}
   let M : Set (ι->α):=⋃ i,{x | x (e i) ∈ F (x i)}
   have sJ : (ga A F e)ᶜ = C ∪ P ∪ M:=by
     ext x
-    simp only [ga,Set.mem_compl_iff,Set.mem_ofPred_eq,Set.mem_union,C,P,M,
-      Set.mem_iUnion,not_and_or,not_forall,not_not,or_assoc]
-  have hP : ν P ≤ (Fintype.card ι : ℝ≥0∞) * μ A:=by
+    simp only [ga,𝓯,𝒾,𝔘,C,P,M, 𝔑,not_and_or,not_forall,not_not,or_assoc]
+  have hP : ν P ≤ (𝒣 ι : ℝ≥0∞) * μ A:=by
     calc
       _ ≤ ∑ i : ι,ν {x | x i ∈ A}:=measure_iUnion_fintype_le _ _
-      _ = ∑ _ : ι,μ A:=Finset.sum_congr rfl fun i _ ↦
+      _ = ∑ _ : ι,μ A:=𝒥 rfl fun i _ ↦
         (measurePreserving_eval (fun _ : ι ↦ μ) i).measure_preimage
           MeasurableSet.of_discrete.nullMeasurableSet
       _ = _:=by simp [nsmul_eq_mul]
-  have hM : ν M ≤ (Fintype.card ι : ℝ≥0∞) * η:=by
+  have hM : ν M ≤ (𝒣 ι : ℝ≥0∞) * η:=by
     calc
       _ ≤ ∑ i : ι,ν {x | x (e i) ∈ F (x i)}:=measure_iUnion_fintype_le _ _
       _ ≤ ∑ _ : ι,η:=by
-        refine Finset.sum_le_sum fun i _ ↦
+        refine 𝒩 fun i _ ↦
           (jZ μ (he i).symm F).trans ?_
         calc
-          _ ≤ ∑ a,μ {a} * η:=Finset.sum_le_sum fun a _ ↦ mul_le_mul_right (hη a) _
-          _ = _:=by rw [← Finset.sum_mul]; simp
+          _ ≤ ∑ a,μ {a} * η:=𝒩 fun a _ ↦ mul_le_mul_right (hη a) _
+          _ = _:=by rw [← 𝔳]; simp
       _ = _:=by simp [nsmul_eq_mul]
   have rh : ν (ga A F e) = 1 - ν (ga A F e)ᶜ:=by
     rw [← (measure_univ : ν univ = 1),← measure_compl
@@ -6500,16 +6484,16 @@ theorem nh {ι α : Type*} [Fintype ι] [Fintype α]
     (r : α->ℝ≥0∞) (hr : ∑ a,r a = 1) (A : Fs α) (F : α->Fs α)
     (e : ι->ι) (he : ∀ i,e i ≠ i) (η : ℝ≥0∞)
     (hη : ∀ a,∑ b ∈ F a,r b ≤ η) :
-    1 - (((Fintype.card ι).choose 2 : ℝ≥0∞) * (∑ a,(r a) ^ 2) +
-        (Fintype.card ι : ℝ≥0∞) * (∑ a ∈ A,r a) + (Fintype.card ι : ℝ≥0∞) * η) ≤
-      ∑ x ∈ Finset.univ.filter (fun x ↦ x ∈ ga (A : Set α) (fun a ↦ ↑(F a)) e),
+    1 - (((𝒣 ι).choose 2 : ℝ≥0∞) * (∑ a,(r a) ^ 2) +
+        (𝒣 ι : ℝ≥0∞) * (∑ a ∈ A,r a) + (𝒣 ι : ℝ≥0∞) * η) ≤
+      ∑ x ∈ 𝒠.filter (fun x ↦ x ∈ ga (A : Set α) (fun a ↦ ↑(F a)) e),
         ∏ i,r (x i):=by
   classical
   let : MeasurableSpace α:=⊤
   let : DiscreteMeasurableSpace α:=⟨fun _ ↦ trivial⟩
   let μ:=(PMF.ofFintype r hr).toMeasure
   let G:=ga (A : Set α) (fun a ↦ ↑(F a)) e
-  let S:=Finset.univ.filter (fun x ↦ x ∈ G)
+  let S:=𝒠.filter (fun x ↦ x ∈ G)
   have hS : (S : Set (ι->α)) = G:=by simp [S]
   have rr (s : Fs α) : μ (s : Set α) = ∑ a ∈ s,r a:=
     (PMF.ofFintype r hr).toMeasure_apply_finset s
@@ -6529,12 +6513,12 @@ namespace StepC
 open scoped Classical in
 noncomputable def eS {n : ℕ} (k : ℕ)
     (A : Fs (Fin n)) (F : Fin n->Fs (Fin n)) : Fs (Equiv.Perm (Fin n)):=
-  Finset.univ.filter fun σ ↦ σ.support.card = k /\
+  𝒠.filter fun σ ↦ σ.support.card = k /\
     ∀ i ∈ σ.support,i ∉ A /\ σ i ∉ F i
 noncomputable def gQ {n : ℕ} (μ : ztM n)
     (aQ : ad n->Bool) (i : Fin n) : Fs (Fin n):=by
   classical
-  exact Finset.univ.filter fun j ↦ ¬ ∃ q : cp aQ (μ.symm i),
+  exact 𝒠.filter fun j ↦ ¬ ∃ q : cp aQ (μ.symm i),
     q.val.val.val.1 = μ.symm j
 end StepC
 end
@@ -6569,7 +6553,7 @@ open scoped BigOperators ENNReal
 namespace StepC
 def du {n : ℕ} (x : aa n) (μ : ztM n)
     (w j : Fin n) : ℝ:=x (.inr w) j - x (.inr w) (μ.symm w)
-noncomputable def d4 (n : ℕ) (X : ℝ) : ℝ:=16 * Real.log (n : ℝ) / X
+noncomputable def d4 (n : ℕ) (X : ℝ) : ℝ:=16 * 𝒝 (n : ℝ) / X
 end StepC
 end
 section
@@ -6577,7 +6561,7 @@ open MeasureTheory Set StableMarriage
 open scoped BigOperators ENNReal
 namespace StepC
 def gk (L : ℕ) (T : Ms ℕ) : Prop:=
-  (3 / 2 : ℝ) * Real.log (L : ℝ) < ((T.filter (· ≤ L)).card : ℝ)
+  (3 / 2 : ℝ) * 𝒝 (L : ℝ) < ((T.filter (· ≤ L)).card : ℝ)
 def bV {n : ℕ} (x : aa n) (μ σ : ztM n)
     (t : ℝ) : Prop:=
   ∀ w ∈ σ.support,du x μ w (μ.symm (σ w)) ≤ t
@@ -6593,21 +6577,19 @@ section
 open scoped BigOperators ENNReal
 namespace StepC
 theorem oN (k L : ℕ) (hL : 2 ≤ L) :
-    (∑ j ∈ Finset.Icc 2 (min L k),(1 : ℝ) / j) ≤ Real.log (L : ℝ):=by
-  have h₁ : 1 ∈ Finset.Icc 1 L:=Finset.mem_Icc.mpr ⟨le_rfl,by omega⟩
-  have he : (Finset.Icc 1 L).erase 1 = Finset.Icc 2 L:=by
+    (∑ j ∈ 𝒱 2 (min L k),(1 : ℝ) / j) ≤ 𝒝 (L : ℝ):=by
+  have h₁ : 1 ∈ 𝒱 1 L:=𝒺.mpr ⟨le_rfl,by omega⟩
+  have he : (𝒱 1 L).erase 1 = 𝒱 2 L:=by
     ext j
-    simp only [Finset.mem_erase,Finset.mem_Icc]
+    simp only [𝔣,𝒺]
     omega
   have hh:=harmonic_le_one_add_log L
-  simp only [harmonic_eq_sum_Icc,Rat.cast_sum,Rat.cast_inv,Rat.cast_natCast] at hh
-  rw [← Finset.sum_erase_add (Finset.Icc 1 L) (fun j ↦ (j : ℝ)⁻¹) h₁,he,
-    Nat.cast_one,inv_one] at hh
+  simp only [harmonic_eq_sum_Icc,𝔄,𝔅,𝓴] at hh
+  rw [← 𝓲 (𝒱 1 L) (fun j ↦ (j : ℝ)⁻¹) h₁,he, 𝔥,inv_one] at hh
   calc
-    _ ≤ ∑ j ∈ Finset.Icc 2 L,(1 : ℝ) / j:=
-      Finset.sum_le_sum_of_subset_of_nonneg
-        (fun j hj ↦ Finset.mem_Icc.mpr ⟨(Finset.mem_Icc.mp hj).1,
-          (Finset.mem_Icc.mp hj).2.trans (min_le_left _ _)⟩)
+    _ ≤ ∑ j ∈ 𝒱 2 L,(1 : ℝ) / j:= 𝒲
+        (fun j hj ↦ 𝒺.mpr ⟨(𝒺.mp hj).1,
+          (𝒺.mp hj).2.trans (min_le_left _ _)⟩)
         (fun j _ _ ↦ by positivity)
     _ ≤ _:=by
       simp only [one_div]
@@ -6632,12 +6614,12 @@ theorem jQ (c : Perm α) (hc : c.IsCycle)
     (τ : Perm (dJ c)) : c ∈ (τ.ofSubtype * c).cycleFactorsFinset:=by
   rw [(lN c τ).cycleFactorsFinset_mul_eq_union,
     hc.cycleFactorsFinset_eq_singleton]
-  exact Finset.mem_union_right _ (Finset.mem_singleton_self c)
+  exact 𝕄 _ (Ĕ c)
 theorem pe {c g : Perm α} (h : c ∈ g.cycleFactorsFinset) :
     (g * c⁻¹).support ≤ c.supportᶜ:=by
   intro x hx
-  exact Finset.mem_compl.mpr fun hxc ↦
-    Finset.disjoint_left.mp (disjoint_mul_inv_of_mem_cycleFactorsFinset h).disjoint_support hx hxc
+  exact 𝓽.mpr fun hxc ↦
+    𝒵.mp (disjoint_mul_inv_of_mem_cycleFactorsFinset h).disjoint_support hx hxc
 noncomputable def markedCycleEquivComplement (c : Perm α) (hc : c.IsCycle) :
     {g : Perm α // c ∈ g.cycleFactorsFinset} ≃ Perm (dJ c):=
   (Equiv.ofBijective
@@ -6648,23 +6630,23 @@ noncomputable def markedCycleEquivComplement (c : Perm α) (hc : c.IsCycle) :
         have hs:=pe g.property
         let τ : Perm (dJ c):=
           (g.val * c⁻¹).subtypePerm (fun x ↦ by
-            simpa only [Finset.mem_compl] using isInvariant_of_support_le hs x)
+            simpa only [𝓽] using isInvariant_of_support_le hs x)
         have hτ : τ.ofSubtype = g.val * c⁻¹:=
           ofSubtype_subtypePerm _ (fun x hx ↦
-            Finset.mem_compl.mp (hs (mem_support.mpr hx)))
+            𝓽.mp (hs (mem_support.mpr hx)))
         refine ⟨τ,Subtype.ext ?_⟩
         change τ.ofSubtype * c = g.val
         rw [hτ,inv_mul_cancel_right]⟩).symm
 theorem oq {A : Type*} [AddCommMonoid A]
     (c : Perm α) (hc : c.IsCycle) (F : Ms ℕ->A) :
-    (∑ g ∈ Finset.univ.filter (fun g : Perm α ↦ c ∈ g.cycleFactorsFinset),
+    (∑ g ∈ 𝒠.filter (fun g : Perm α ↦ c ∈ g.cycleFactorsFinset),
       F (g * c⁻¹).cycleType) =
       ∑ τ : Perm (dJ c),F τ.cycleType:=by
   classical
-  rw [Finset.sum_subtype (p:=fun g : Perm α ↦ c ∈ g.cycleFactorsFinset) _ (by simp)]
+  rw [𝓗 (p:=fun g : Perm α ↦ c ∈ g.cycleFactorsFinset) _ (by simp)]
   let e:=(markedCycleEquivComplement c hc).symm
   symm
-  refine Fintype.sum_equiv e _ _ fun τ ↦ ?_
+  refine 𝕓 e _ _ fun τ ↦ ?_
   change F τ.cycleType = F ((τ.ofSubtype * c) * c⁻¹).cycleType
   rw [mul_inv_cancel_right,cycleType_ofSubtype]
 open scoped Classical in
@@ -6672,102 +6654,99 @@ theorem jU {A : Type*} [AddCommMonoid A]
     (Q : ℕ->Prop) [DecidablePred Q] (F : Ms ℕ->A) :
     (∑ g : Perm α,∑ c ∈ g.cycleFactorsFinset.filter (fun c ↦ Q c.support.card),
       F (g * c⁻¹).cycleType) =
-    ∑ c ∈ Finset.univ.filter (fun c : Perm α ↦ c.IsCycle /\ Q c.support.card),
+    ∑ c ∈ 𝒠.filter (fun c : Perm α ↦ c.IsCycle /\ Q c.support.card),
       ∑ τ : Perm (dJ c),F τ.cycleType:=by
   classical
   calc
     _ = ∑ g : Perm α,∑ c : Perm α,
         if c ∈ g.cycleFactorsFinset /\ Q c.support.card then F (g * c⁻¹).cycleType else 0:=by
-      refine Finset.sum_congr rfl fun g _ ↦ ?_
-      rw [← Finset.sum_filter]
+      refine 𝒥 rfl fun g _ ↦ ?_
+      rw [← 𝒳]
       congr 1
       ext c
       simp
     _ = ∑ c : Perm α,∑ g : Perm α,
-        if c ∈ g.cycleFactorsFinset /\ Q c.support.card then F (g * c⁻¹).cycleType else 0:=
-      Finset.sum_comm
+        if c ∈ g.cycleFactorsFinset /\ Q c.support.card then F (g * c⁻¹).cycleType else 0:= ă
     _ = _:=by
-      rw [Finset.sum_filter]
-      refine Finset.sum_congr rfl fun c _ ↦ ?_
+      rw [𝒳]
+      refine 𝒥 rfl fun c _ ↦ ?_
       by_cases hc : c.IsCycle /\ Q c.support.card
       · rw [if_pos hc]
         simp only [hc.2,and_true]
-        rw [← Finset.sum_filter]
+        rw [← 𝒳]
         exact oq c hc.1 F
       · rw [if_neg hc]
-        refine Finset.sum_eq_zero fun g _ ↦ if_neg fun hg ↦ ?_
+        refine Ă fun g _ ↦ if_neg fun hg ↦ ?_
         exact hc ⟨(mem_cycleFactorsFinset_iff.mp hg.1).1,hg.2⟩
 theorem lP (L : ℕ) (g : Perm α) :
     bk L g = (g.cycleFactorsFinset.filter (fun c ↦ c.support.card ≤ L)).card:=by
-  simp only [bk,Equiv.Perm.cycleType,Multiset.filter_map,Multiset.card_map]
+  simp only [bk,Equiv.Perm.cycleType,𝔍,𝔗]
   rfl
 theorem nC (c : Perm α) :
-    Fintype.card (dJ c) = Fintype.card α - c.support.card:=by
-  rw [← Finset.card_compl,← Fintype.card_coe]
-  exact Fintype.card_congr (Equiv.subtypeEquivRight fun x ↦ Finset.mem_compl.symm)
+    𝒣 (dJ c) = 𝒣 α - c.support.card:=by
+  rw [← ĥ,← 𝓰]
+  exact 𝓨 (Equiv.subtypeEquivRight fun x ↦ 𝓽.symm)
 open scoped Classical in
 theorem eO (L : ℕ) :
     (∑ g : Perm α,(bk L g : ℝ)) =
-      ∑ c ∈ Finset.univ.filter (fun c : Perm α ↦ c.IsCycle /\ c.support.card ≤ L),
-        (Nat.factorial (Fintype.card α - c.support.card) : ℝ):=by
+      ∑ c ∈ 𝒠.filter (fun c : Perm α ↦ c.IsCycle /\ c.support.card ≤ L),
+        (𝒴 (𝒣 α - c.support.card) : ℝ):=by
   convert jU (α:=α) (· ≤ L) (fun _ ↦ (1 : ℝ)) using 1
-  · refine Finset.sum_congr rfl fun g _ ↦ ?_
+  · refine 𝒥 rfl fun g _ ↦ ?_
     simp [lP]
-  · refine Finset.sum_congr rfl fun c _ ↦ ?_
-    simp only [Finset.sum_const,Finset.card_univ,nsmul_eq_mul,mul_one,Fintype.card_perm,
+  · refine 𝒥 rfl fun c _ ↦ ?_
+    simp only [𝓈,𝓥,nsmul_eq_mul,mul_one,𝓜,
       nC]
 open scoped Classical in
-theorem mj (j : ℕ) (hj₂ : 2 ≤ j) (hjk : j ≤ Fintype.card α) :
-    (∑ c ∈ Finset.univ.filter (fun c : Perm α ↦ c.IsCycle /\ c.support.card = j),
-      (Nat.factorial (Fintype.card α - c.support.card) : ℝ)) =
-      (Nat.factorial (Fintype.card α) : ℝ) * (1 / (j : ℝ)):=by
-  let s:=Finset.univ.filter (fun c : Perm α ↦ c.IsCycle /\ c.support.card = j)
+theorem mj (j : ℕ) (hj₂ : 2 ≤ j) (hjk : j ≤ 𝒣 α) :
+    (∑ c ∈ 𝒠.filter (fun c : Perm α ↦ c.IsCycle /\ c.support.card = j),
+      (𝒴 (𝒣 α - c.support.card) : ℝ)) =
+      (𝒴 (𝒣 α) : ℝ) * (1 / (j : ℝ)):=by
+  let s:=𝒠.filter (fun c : Perm α ↦ c.IsCycle /\ c.support.card = j)
   change ∑ c ∈ s,_ = _
-  have hs (c : Perm α) (hc : c ∈ s) : c.support.card = j:=(Finset.mem_filter.mp hc).2.2
-  have he : s = Finset.univ.filter (fun c : Perm α ↦ c.cycleType = {j}):=by
+  have hs (c : Perm α) (hc : c ∈ s) : c.support.card = j:=(𝒡.mp hc).2.2
+  have he : s = 𝒠.filter (fun c : Perm α ↦ c.cycleType = {j}):=by
     ext c
-    simp only [s,Finset.mem_filter,Finset.mem_univ,true_and]
+    simp only [s,𝒡,𝒦,true_and]
     constructor
     · rintro ⟨hc,hj⟩
       rw [hc.cycleType,hj]
     · intro h
       have hc : c.IsCycle:=card_cycleType_eq_one.mp (by rw [h]; simp)
-      rw [hc.cycleType,Multiset.singleton_inj] at h
+      rw [hc.cycleType,𝕶] at h
       exact ⟨hc,h⟩
-  have hm : s.card * (Nat.factorial (Fintype.card α - j) * j) =
-      Nat.factorial (Fintype.card α):=by
+  have hm : s.card * (𝒴 (𝒣 α - j) * j) = 𝒴 (𝒣 α):=by
     rw [he]
     simpa [hjk,hj₂] using card_of_cycleType_mul_eq α ({j} : Ms ℕ)
-  have hmR : (s.card : ℝ) * ((Nat.factorial (Fintype.card α - j) : ℝ) * (j : ℝ)) =
-      (Nat.factorial (Fintype.card α) : ℝ):=by exact_mod_cast hm
+  have hmR : (s.card : ℝ) * ((𝒴 (𝒣 α - j) : ℝ) * (j : ℝ)) =
+      (𝒴 (𝒣 α) : ℝ):=by exact_mod_cast hm
   have hjR : (j : ℝ) ≠ 0:=by exact_mod_cast (show j ≠ 0 by omega)
   calc
-    _ = ∑ _ ∈ s,(Nat.factorial (Fintype.card α - j) : ℝ):=
-      Finset.sum_congr rfl fun c hc ↦ by rw [hs c hc]
+    _ = ∑ _ ∈ s,(𝒴 (𝒣 α - j) : ℝ):= 𝒥 rfl fun c hc ↦ by rw [hs c hc]
     _ = _:=by
-      rw [Finset.sum_const,nsmul_eq_mul,mul_one_div,eq_div_iff hjR,mul_assoc]
+      rw [𝓈,nsmul_eq_mul,mul_one_div,eq_div_iff hjR,mul_assoc]
       exact hmR
 theorem fY (L : ℕ) :
     (∑ g : Perm α,(bk L g : ℝ)) =
-      (Nat.factorial (Fintype.card α) : ℝ) *
-        ∑ j ∈ Finset.Icc 2 (min L (Fintype.card α)),(1 : ℝ) / j:=by
+      (𝒴 (𝒣 α) : ℝ) *
+        ∑ j ∈ 𝒱 2 (min L (𝒣 α)),(1 : ℝ) / j:=by
   classical
-  let s:=Finset.univ.filter (fun c : Perm α ↦ c.IsCycle /\ c.support.card ≤ L)
-  let t:=Finset.Icc 2 (min L (Fintype.card α))
+  let s:=𝒠.filter (fun c : Perm α ↦ c.IsCycle /\ c.support.card ≤ L)
+  let t:=𝒱 2 (min L (𝒣 α))
   have hmaps (c : Perm α) (hc : c ∈ s) : c.support.card ∈ t:=by
-    obtain ⟨qB,hL⟩:=(Finset.mem_filter.mp hc).2
-    exact Finset.mem_Icc.mpr ⟨qB.two_le_card_support,le_min hL (Finset.card_le_univ _)⟩
+    obtain ⟨qB,hL⟩:=(𝒡.mp hc).2
+    exact 𝒺.mpr ⟨qB.two_le_card_support,le_min hL (𝕐 _)⟩
   rw [eO]
-  change (∑ c ∈ s,(Nat.factorial (Fintype.card α - c.support.card) : ℝ)) = _
-  rw [← Finset.sum_fiberwise_of_maps_to hmaps,Finset.mul_sum]
-  refine Finset.sum_congr rfl fun j hj ↦ ?_
-  obtain ⟨hj₂,hmin⟩:=Finset.mem_Icc.mp hj
-  have hjk : j ≤ Fintype.card α:=hmin.trans (min_le_right _ _)
+  change (∑ c ∈ s,(𝒴 (𝒣 α - c.support.card) : ℝ)) = _
+  rw [← 𝔟 hmaps,𝓄]
+  refine 𝒥 rfl fun j hj ↦ ?_
+  obtain ⟨hj₂,hmin⟩:=𝒺.mp hj
+  have hjk : j ≤ 𝒣 α:=hmin.trans (min_le_right _ _)
   have hjL : j ≤ L:=hmin.trans (min_le_left _ _)
   have sa : s.filter (fun c ↦ c.support.card = j) =
-      Finset.univ.filter (fun c : Perm α ↦ c.IsCycle /\ c.support.card = j):=by
+      𝒠.filter (fun c : Perm α ↦ c.IsCycle /\ c.support.card = j):=by
     ext c
-    simp only [s,Finset.mem_filter,Finset.mem_univ,true_and]
+    simp only [s,𝒡,𝒦,true_and]
     constructor
     · rintro ⟨⟨hc,_⟩,h⟩
       exact ⟨hc,h⟩
@@ -6777,65 +6756,65 @@ theorem fY (L : ℕ) :
   exact mj (α:=α) j hj₂ hjk
 theorem qk (k L : ℕ) :
     (∑ g : Perm (Fin k),(bk L g : ℝ)) =
-      (Nat.factorial k : ℝ) * ∑ j ∈ Finset.Icc 2 (min L k),(1 : ℝ) / j:=by
-  simpa only [Fintype.card_fin] using fY (α:=Fin k) L
+      (𝒴 k : ℝ) * ∑ j ∈ 𝒱 2 (min L k),(1 : ℝ) / j:=by
+  simpa only [𝒪] using fY (α:=Fin k) L
 theorem pF {g c : Perm α} {L : ℕ}
     (hc : c ∈ g.cycleFactorsFinset) (hL : c.support.card ≤ L) :
     (bk L (g * c⁻¹) : ℝ) = (bk L g : ℝ) - 1:=by
   have hd:=(disjoint_mul_inv_of_mem_cycleFactorsFinset hc).cycleType_mul
   rw [inv_mul_cancel_right,(mem_cycleFactorsFinset_iff.mp hc).1.cycleType] at hd
   have heq : bk L g = bk L (g * c⁻¹) + 1:=by
-    simp [bk,hd,Multiset.filter_add,Multiset.filter_singleton,hL]
-  rw [heq,Nat.cast_add,Nat.cast_one,add_sub_cancel_right]
+    simp [bk,hd,𝕸,𝕷,hL]
+  rw [heq,𝕲,𝔥,add_sub_cancel_right]
 open scoped Classical in
 theorem je (L : ℕ) :
     (∑ g : Perm α,(bk L g : ℝ) * ((bk L g : ℝ) - 1)) =
-      ∑ c ∈ Finset.univ.filter (fun c : Perm α ↦ c.IsCycle /\ c.support.card ≤ L),
+      ∑ c ∈ 𝒠.filter (fun c : Perm α ↦ c.IsCycle /\ c.support.card ≤ L),
         ∑ τ : Perm (dJ c),(bk L τ : ℝ):=by
   calc
     _ = ∑ g : Perm α,∑ c ∈ g.cycleFactorsFinset.filter (fun c ↦ c.support.card ≤ L),
         (bk L (g * c⁻¹) : ℝ):=by
-      refine Finset.sum_congr rfl fun g _ ↦ ?_
+      refine 𝒥 rfl fun g _ ↦ ?_
       have hconst : ∀ c ∈ g.cycleFactorsFinset.filter (fun c ↦ c.support.card ≤ L),
           (bk L (g * c⁻¹) : ℝ) = (bk L g : ℝ) - 1:=by
         intro c hc
-        obtain ⟨hcg,hcL⟩:=Finset.mem_filter.mp hc
+        obtain ⟨hcg,hcL⟩:=𝒡.mp hc
         exact pF hcg hcL
-      rw [Finset.sum_congr rfl hconst,Finset.sum_const,nsmul_eq_mul,← lP]
+      rw [𝒥 rfl hconst,𝓈,nsmul_eq_mul,← lP]
     _ = _:=jU (· ≤ L) (fun t ↦ ((t.filter (· ≤ L)).card : ℝ))
 theorem pt (L k k' : ℕ) (h : k ≤ k') :
-    (∑ j ∈ Finset.Icc 2 (min L k),(1 : ℝ) / j) ≤
-      ∑ j ∈ Finset.Icc 2 (min L k'),(1 : ℝ) / j:=by
-  apply Finset.sum_le_sum_of_subset_of_nonneg
+    (∑ j ∈ 𝒱 2 (min L k),(1 : ℝ) / j) ≤
+      ∑ j ∈ 𝒱 2 (min L k'),(1 : ℝ) / j:=by
+  apply 𝒲
   · intro j hj
-    obtain ⟨h₂,hjmax⟩:=Finset.mem_Icc.mp hj
-    exact Finset.mem_Icc.mpr ⟨h₂,hjmax.trans (min_le_min_left L h)⟩
+    obtain ⟨h₂,hjmax⟩:=𝒺.mp hj
+    exact 𝒺.mpr ⟨h₂,hjmax.trans (min_le_min_left L h)⟩
   · intro j _ _
     positivity
 theorem nY (L : ℕ) :
     (∑ g : Perm α,(bk L g : ℝ) * ((bk L g : ℝ) - 1)) ≤
-      (Nat.factorial (Fintype.card α) : ℝ) *
-        (∑ j ∈ Finset.Icc 2 (min L (Fintype.card α)),(1 : ℝ) / j) ^ 2:=by
+      (𝒴 (𝒣 α) : ℝ) *
+        (∑ j ∈ 𝒱 2 (min L (𝒣 α)),(1 : ℝ) / j) ^ 2:=by
   classical
-  let s:=Finset.univ.filter (fun c : Perm α ↦ c.IsCycle /\ c.support.card ≤ L)
-  let H : ℝ:=∑ j ∈ Finset.Icc 2 (min L (Fintype.card α)),(1 : ℝ) / j
+  let s:=𝒠.filter (fun c : Perm α ↦ c.IsCycle /\ c.support.card ≤ L)
+  let H : ℝ:=∑ j ∈ 𝒱 2 (min L (𝒣 α)),(1 : ℝ) / j
   rw [je]
   change (∑ c ∈ s,∑ τ : Perm (dJ c),(bk L τ : ℝ)) ≤
-    (Nat.factorial (Fintype.card α) : ℝ) * H ^ 2
+    (𝒴 (𝒣 α) : ℝ) * H ^ 2
   calc
-    _ ≤ ∑ c ∈ s,(Nat.factorial (Fintype.card α - c.support.card) : ℝ) * H:=by
-      refine Finset.sum_le_sum fun c _ ↦ ?_
+    _ ≤ ∑ c ∈ s,(𝒴 (𝒣 α - c.support.card) : ℝ) * H:=by
+      refine 𝒩 fun c _ ↦ ?_
       rw [fY,nC]
-      exact mul_le_mul_of_nonneg_left (pt L _ _ (Nat.sub_le _ _)) (by positivity)
+      exact mul_le_mul_of_nonneg_left (pt L _ _ (𝕳 _ _)) (by positivity)
     _ = _:=by
-      rw [← Finset.sum_mul,← eO (α:=α) L,
+      rw [← 𝔳,← eO (α:=α) L,
         fY]
-      change (Nat.factorial (Fintype.card α) : ℝ) * H * H = _
+      change (𝒴 (𝒣 α) : ℝ) * H * H = _
       rw [pow_two,mul_assoc]
 theorem lA (k L : ℕ) :
     (∑ g : Perm (Fin k),(bk L g : ℝ) * ((bk L g : ℝ) - 1)) ≤
-      (Nat.factorial k : ℝ) * (∑ j ∈ Finset.Icc 2 (min L k),(1 : ℝ) / j) ^ 2:=by
-  simpa only [Fintype.card_fin] using nY (α:=Fin k) L
+      (𝒴 k : ℝ) * (∑ j ∈ 𝒱 2 (min L k),(1 : ℝ) / j) ^ 2:=by
+  simpa only [𝒪] using nY (α:=Fin k) L
 end StepC
 end
 section
@@ -6878,8 +6857,8 @@ def mT (n : ℕ) : Set (al n):=
        let Y:=cm d
        (∀ i,(aL d i).1 ∈ Ico 0 1 /\ (aL d i).2 ∈ Ico 0 1) /\
        2 ≤ Y /\ Y ≤ (n : ℝ) ^ (2 / 5 : ℝ) /\ (n : ℝ) / 128 ≤ X * Y /\
-       (∀ i,(aL d i).2 / Y ≤ 12 * Real.log n / n) /\
-       ∀ i,(aL d i).1 ≤ 8 * Real.log n / (Y - 1)}
+       (∀ i,(aL d i).2 / Y ≤ 12 * 𝒝 n / n) /\
+       ∀ i,(aL d i).1 ≤ 8 * 𝒝 n / (Y - 1)}
 end StepC
 end
 section
@@ -6899,7 +6878,7 @@ noncomputable def normalizedStableScoreRowLaw {n : ℕ}
     Measure ({j : Fin n // i ≠ j}->ℝ × ℝ):=
   (stableScoreRowLaw d i univ)⁻¹ • stableScoreRowLaw d i
 theorem kI {n : ℕ} (μ : ztM n) (x : aa n)
-    (ht : ∀ row,Function.Injective (x row))
+    (ht : ∀ row,𝒞 (x row))
     (i : Fin n) (j : {j : Fin n // i ≠ j})
     (h : ex n (aw μ x).2 i ∈
       aZ (aw μ x).1 i j) :
@@ -6908,7 +6887,7 @@ theorem kI {n : ℕ} (μ : ztM n) (x : aa n)
       ex n (aw μ x).2 i a =
         (x (.inl i) (μ a.val),x (.inr (μ a.val)) i):=
     bZ μ x ⟨(i,a.val),a.property⟩
-  simp only [aZ,Set.mem_ofPred_eq,pB,bq] at h
+  simp only [aZ,𝒾,pB,bq] at h
   have qU (w w' : Fin n) : (au x).manRank i w < (au x).manRank i w'
       ↔ x (.inl i) w < x (.inl i) w':=
     aW (ht (.inl i)) w w'
@@ -6955,13 +6934,13 @@ theorem kl {n : ℕ} {d : al n}
     (hj : r ∈ aZ d i j)
     (huniq : ∀ k,r ∈ aZ d i k->k = j) :
     r ∈ ct d i j:=
-  ⟨hj,Set.mem_iInter.mpr fun k hk ↦ k.property (huniq k.val hk)⟩
+  ⟨hj,𝕭.mpr fun k hk ↦ k.property (huniq k.val hk)⟩
 theorem lg {n : ℕ} {d : al n}
     {i : Fin n} {r : {j : Fin n // i ≠ j}->ℝ × ℝ} {j k : {j : Fin n // i ≠ j}}
     (hj : r ∈ ct d i j)
     (hk : r ∈ aZ d i k) : k = j:=by
   by_contra hne
-  exact (Set.mem_iInter.mp hj.2 ⟨k,hne⟩) hk
+  exact (𝕭.mp hj.2 ⟨k,hne⟩) hk
 noncomputable def c9 {n : ℕ} (d : al n) (i : Fin n)
     (r : {j : Fin n // i ≠ j}->ℝ × ℝ) : Option (Fin n):=by
   classical
@@ -6975,7 +6954,7 @@ theorem fb {n : ℕ} (d : al n)
   · rename_i h
     constructor
     · intro he
-      have hej : h.choose = j:=Subtype.ext (Option.some.inj he)
+      have hej : h.choose = j:=Subtype.ext (𝒽 he)
       simpa only [hej] using h.choose_spec
     · intro hj
       rw [lg hj h.choose_spec.1]
@@ -6990,7 +6969,7 @@ theorem lb {n : ℕ} (d : al n) (i : Fin n)
   unfold c9
   split
   · rename_i h
-    exact fun he ↦ h.choose.property (Option.some.inj he).symm
+    exact fun he ↦ h.choose.property (𝒽 he).symm
   · intro he
     cases he
 theorem dh {n : ℕ} [MeasurableSpace (Option (Fin n))]
@@ -7022,7 +7001,7 @@ theorem dh {n : ℕ} [MeasurableSpace (Option (Fin n))]
       exact eX d i ⟨j,hj⟩
 theorem jf {n : ℕ} {d : al n}
     {i : Fin n} {r : {j : Fin n // i ≠ j}->ℝ × ℝ}
-    (qz : Function.Injective (fun k ↦ (r k).1))
+    (qz : 𝒞 (fun k ↦ (r k).1))
     {j k : {j : Fin n // i ≠ j}} (hj : r ∈ aZ d i j)
     (hk : r ∈ aZ d i k) : k = j:=by
   by_contra hne
@@ -7033,25 +7012,24 @@ theorem jf {n : ℕ} {d : al n}
   exact hne (qz (le_antisymm hge hle))
 theorem gg {n : ℕ} (d : al n)
     (i : Fin n) (r : {j : Fin n // i ≠ j}->ℝ × ℝ) (j : {j : Fin n // i ≠ j})
-    (qz : Function.Injective (fun k ↦ (r k).1)) :
+    (qz : 𝒞 (fun k ↦ (r k).1)) :
     c9 d i r = some j.val ↔ r ∈ aZ d i j:=
   (fb d i r j).trans
     ⟨fun h ↦ h.1,fun hj ↦ kl hj fun _ hk ↦
       jf qz hj hk⟩
 theorem nS (ι : Type*) [Fintype ι] :
-    ∀ᵐ x ∂(Measure.pi fun _ : ι ↦ a1),Function.Injective (x : ι->ℝ):=by
-  let e : ι ≃ Fin (Fintype.card ι):=Fintype.equivFin ι
-  have rJ:=measurePreserving_piCongrLeft (fun _ : Fin (Fintype.card ι) ↦ a1) e
+    ∀ᵐ x ∂(Measure.pi fun _ : ι ↦ a1),𝒞 (x : ι->ℝ):=by
+  let e : ι ≃ Fin (𝒣 ι):=𝕘 ι
+  have rJ:=measurePreserving_piCongrLeft (fun _ : Fin (𝒣 ι) ↦ a1) e
   filter_upwards [rJ.quasiMeasurePreserving.ae
-    (kP a1 (Fintype.card ι))] with x hx
+    (kP a1 (𝒣 ι))] with x hx
   intro i j hij
   apply e.injective
   apply hx
   simpa only [MeasurableEquiv.piCongrLeft_apply_apply] using hij
 theorem iR {n : ℕ}
     (d : al n) (i : Fin n) :
-    ∀ᵐ r ∂normalizedStableScoreRowLaw d i,
-      Function.Injective (fun k ↦ (r k).1):=by
+    ∀ᵐ r ∂normalizedStableScoreRowLaw d i, 𝒞 (fun k ↦ (r k).1):=by
   let ι:={j : Fin n // i ≠ j}
   let ν:=Measure.pi fun _ : ι ↦ b7
   have hm : Measure.map Prod.fst b7 = a1:=by
@@ -7064,7 +7042,7 @@ theorem iR {n : ℕ}
   have rJ : MeasurePreserving (fun (r : ι->ℝ × ℝ) k ↦ (r k).1) ν
       (Measure.pi fun _ : ι ↦ a1):=
     ⟨measurable_pi_iff.2 fun k ↦ measurable_fst.comp (measurable_pi_apply k),rV⟩
-  have hν : ∀ᵐ r ∂ν,Function.Injective (fun k ↦ (r k).1):=
+  have hν : ∀ᵐ r ∂ν,𝒞 (fun k ↦ (r k).1):=
     rJ.quasiMeasurePreserving.ae (nS ι)
   have fj : stableScoreRowLaw d i ≤ ν:=by
     rw [stableScoreRowLaw,← Measure.restrict_pi_pi]
@@ -7090,7 +7068,7 @@ noncomputable def b3 (μ ρ : ztM n)
     (aQ : ad n->Bool) (K L : ℕ) (t : ℝ) (x : aa n) :
     Fs (ztM n):=by
   classical
-  exact Finset.univ.filter fun σ ↦ σ.support.card ≤ K /\
+  exact 𝒠.filter fun σ ↦ σ.support.card ≤ K /\
     σ ∈ e6 μ ρ aQ σ.support.card L t x
 section MatchingEndpoints
 variable {x : aa n} {μ₀ μ ρ σ : ztM n}
@@ -7142,8 +7120,8 @@ variable {n : ℕ}
 def aT (x : aa n) (μ : ztM n) : Prop:=
   (n : ℝ) ^ (1 / 10 : ℝ) ≤ aO x μ /\
   aO x μ ≤ 2 * (n : ℝ) ^ (2 / 5 : ℝ) /\
-  (∀ w,aI x μ w / aO x μ ≤ 2060 * Real.log n / n) /\
-  ∀ m,cK x μ m ≤ 16 * Real.log n / (n : ℝ) ^ (1 / 10 : ℝ)
+  (∀ w,aI x μ w / aO x μ ≤ 2060 * 𝒝 n / n) /\
+  ∀ m,cK x μ m ≤ 16 * 𝒝 n / (n : ℝ) ^ (1 / 10 : ℝ)
 theorem cb (μ : ztM n) :
     MeasurableSet {x : aa n | aT x μ}:=by
   unfold aT
@@ -7155,30 +7133,30 @@ theorem cb (μ : ztM n) :
       measurable_const).inter <|
     MeasurableSet.iInter fun m ↦ measurableSet_le (eW μ m) measurable_const
 def aA (p : ztP n) (μ ν : ztM n) : Fs (Fin n):=
-  Finset.univ.filter fun m ↦ p.manRank m (ν m) < p.manRank m (μ m)
+  𝒠.filter fun m ↦ p.manRank m (ν m) < p.manRank m (μ m)
 theorem eT {x : aa n}
-    (hties : ∀ row,Function.Injective (x row)) (μ ν : ztM n) (m : Fin n) :
+    (hties : ∀ row,𝒞 (x row)) (μ ν : ztM n) (m : Fin n) :
     m ∈ aA (au x) μ ν ↔
       cK x ν m < cK x μ m:=by
-  rw [aA,Finset.mem_filter]
-  simp only [Finset.mem_univ,true_and,au,cK,
+  rw [aA,𝒡]
+  simp only [𝒦,true_and,au,cK,
     aW (hties (.inl m))]
 def ar (μ ν : ztM n) : ztM n:=μ.trans ν.symm
 theorem lv (p : ztP n) (μ ν : ztM n) :
     Disjoint (aA p μ ν) (aA p ν μ):=by
-  refine Finset.disjoint_left.mpr fun m hm hm' ↦ ?_
-  exact (Finset.mem_filter.mp hm).2.not_gt (Finset.mem_filter.mp hm').2
+  refine 𝒵.mpr fun m hm hm' ↦ ?_
+  exact (𝒡.mp hm).2.not_gt (𝒡.mp hm').2
 theorem eN (p : ztP n) (μ ν : ztM n) :
     aA p μ ν ∪ aA p ν μ = (ar μ ν).support:=by
   ext m
-  simp only [aA,Finset.mem_union,Finset.mem_filter,Finset.mem_univ,true_and,
+  simp only [aA,𝓣,𝒡,𝒦,true_and,
     Equiv.Perm.mem_support,ar,Equiv.trans_apply,← ne_iff_lt_or_gt]
   rw [(p.manRank m).injective.ne_iff]
   exact ne_comm.trans (not_congr ν.symm_apply_eq).symm
 noncomputable def f4 (p : ztP n) (ν : ztM n) (L : ℕ) :
     Fs (ztM n):=by
   classical
-  exact Finset.univ.filter fun c ↦ ab p ν c /\ c.support.card ≤ L
+  exact 𝒠.filter fun c ↦ ab p ν c /\ c.support.card ≤ L
 abbrev bY {n : ℕ} (b : ℝ) (K L : ℕ) (p : ztP n)
     (μ ν : ztM n) : Prop:=
   iz (@CompLP.bY.self_ n b K L p μ ν)
@@ -7187,7 +7165,7 @@ theorem bY.cycle_partition {n : ℕ} {b : ℝ} {K L : ℕ} {p : ztP n} {μ ν : 
   obtain ⟨_,_,_,_,_,_,hf,_⟩:=h
   exact hf
 theorem bY.short_exposure_cap {n : ℕ} {b : ℝ} {K L : ℕ} {p : ztP n} {μ ν : ztM n} (h : bY b K L p μ ν) :
-    ((f4 p ν L).card : ℝ) ≤ (3 / 2 : ℝ) * Real.log L:=by
+    ((f4 p ν L).card : ℝ) ≤ (3 / 2 : ℝ) * 𝒝 L:=by
   obtain ⟨_,_,_,_,_,_,_,hf⟩:=h
   exact hf
 def cC (p : ztP n) (μ ν : ztM n) (L : ℕ) : Fs (ztM n):=
@@ -7203,31 +7181,30 @@ theorem forcedShortCycles_subset (h : bY b K L p μ ν) :
     cC p μ ν L ⊆ f4 p ν L:=by
   classical
   intro c hc
-  obtain ⟨hc,hs,hL⟩:=Finset.mem_filter.mp hc
-  apply Finset.mem_filter.mpr
-  refine ⟨Finset.mem_univ _,?_,hL⟩
+  obtain ⟨hc,hs,hL⟩:=𝒡.mp hc
+  apply 𝒡.mpr
+  refine ⟨𝒦 _,?_,hL⟩
   rcases h.cycle_partition c hc with hshort | lt
   · exact hshort.2
   · have qB:=(Equiv.Perm.mem_cycleFactorsFinset_iff.mp hc).1
-    obtain ⟨m,hm⟩:=Finset.card_pos.mp
+    obtain ⟨m,hm⟩:=𝔨.mp
       ((by decide : 0 < 2).trans_le qB.two_le_card_support)
-    exact (Finset.disjoint_left.mp (lv p μ ν) (hs hm) (lt hm)).elim
+    exact (𝒵.mp (lv p μ ν) (hs hm) (lt hm)).elim
 theorem forced_background_card_le (h : bY b K L p μ ν) :
     ((cC p μ ν L).card : ℝ) + ((e5 p μ ν L).card : ℝ) ≤
-      (3 / 2 : ℝ) * Real.log L:=by
+      (3 / 2 : ℝ) * 𝒝 L:=by
   classical
   have hd : Disjoint (cC p μ ν L) (e5 p μ ν L):=by
-    refine Finset.disjoint_left.mpr fun c hc hb ↦ ?_
-    have hf:=(Finset.mem_filter.mp hc).1
+    refine 𝒵.mpr fun c hc hb ↦ ?_
+    have hf:=(𝒡.mp hc).1
     have qB:=(Equiv.Perm.mem_cycleFactorsFinset_iff.mp hf).1
-    obtain ⟨m,hm⟩:=Finset.card_pos.mp
+    obtain ⟨m,hm⟩:=𝔨.mp
       ((by decide : 0 < 2).trans_le qB.two_le_card_support)
-    exact Finset.disjoint_left.mp (Finset.mem_filter.mp hb).2 hm
+    exact 𝒵.mp (𝒡.mp hb).2 hm
       (Equiv.Perm.mem_cycleFactorsFinset_support_le hf hm)
-  have fj : e5 p μ ν L ⊆ f4 p ν L:=
-    Finset.filter_subset _ _
-  have nb:=Finset.card_le_card (Finset.union_subset h.forcedShortCycles_subset fj)
-  rw [Finset.card_union_of_disjoint hd] at nb
+  have fj : e5 p μ ν L ⊆ f4 p ν L:= 𝓳 _ _
+  have nb:=𝓦 (𝖝 h.forcedShortCycles_subset fj)
+  rw [𝔧 hd] at nb
   exact (by exact_mod_cast nb :
     ((cC p μ ν L).card : ℝ) + ((e5 p μ ν L).card : ℝ) ≤
       ((f4 p ν L).card : ℝ)).trans h.short_exposure_cap
@@ -7283,7 +7260,7 @@ theorem ky {S : Fs ι} (τ : Equiv.Perm S) :
   · intro h
     have hc : (ofSubtype τ).IsCycle:=card_cycleType_eq_one.mp (by rw [h]; rfl)
     have hs : (ofSubtype τ).support.card = S.card:=by
-      rw [← sum_cycleType,h,Multiset.sum_singleton]
+      rw [← sum_cycleType,h,𝕵]
     refine ⟨hc,eq_of_subset_of_card_le ?_ hs.ge⟩
     intro i hi
     by_contra hn
@@ -7291,16 +7268,16 @@ theorem ky {S : Fs ι} (τ : Equiv.Perm S) :
   · rintro ⟨hc,hs⟩
     rw [hc.cycleType,hs]
 theorem pO (S : Fs ι) (hS : 2 ≤ S.card) :
-    (Finset.univ.filter (fun σ : Equiv.Perm ι ↦ σ.IsCycle /\ σ.support = S)).card =
+    (𝒠.filter (fun σ : Equiv.Perm ι ↦ σ.IsCycle /\ σ.support = S)).card =
       (S.card - 1).factorial:=by
-  let A:=Finset.univ.filter (fun τ : Equiv.Perm S ↦ τ.cycleType = {S.card})
+  let A:=𝒠.filter (fun τ : Equiv.Perm S ↦ τ.cycleType = {S.card})
   have oE : A.card = (S.card - 1).factorial:=by
-    have nb : Fintype.card S = S.card:=Fintype.card_coe S
+    have nb : 𝒣 S = S.card:=𝓰 S
     simpa only [A,nb,Nat.choose_self,mul_one] using
       (card_of_cycleType_singleton (α:=S) hS nb.ge)
   rw [← oE]
   symm
-  refine Finset.card_bij (fun τ _ ↦ ofSubtype τ) ?_ ?_ ?_
+  refine Ħ (fun τ _ ↦ ofSubtype τ) ?_ ?_ ?_
   · intro τ hτ
     exact mem_filter.mpr ⟨mem_univ _,(ky τ).mp (mem_filter.mp hτ).2⟩
   · intro τ₁ _ τ₂ _ h
@@ -7361,8 +7338,7 @@ theorem cr.eq_of_mem_support {ι : Type*} [Fintype ι] [DecidableEq ι]
     {f : ι->Option ι} {σ τ : Equiv.Perm ι} (hσ : cr f σ)
     (hτ : cr f τ) {i : ι} (hiσ : i ∈ σ.support)
     (hiτ : i ∈ τ.support) : σ = τ:=by
-  have oF (j : ι) (hjσ : j ∈ σ.support) (hjτ : j ∈ τ.support) : σ j = τ j:=
-    Option.some.inj ((hσ.2 j hjσ).symm.trans (hτ.2 j hjτ))
+  have oF (j : ι) (hjσ : j ∈ σ.support) (hjτ : j ∈ τ.support) : σ j = τ j:= 𝒽 ((hσ.2 j hjσ).symm.trans (hτ.2 j hjτ))
   have mA (k : ℕ) : (σ ^ k) i = (τ ^ k) i /\
       (σ ^ k) i ∈ σ.support /\ (τ ^ k) i ∈ τ.support:=by
     induction k with
@@ -7391,7 +7367,7 @@ theorem cr.eq_of_mem_support {ι : Type*} [Fintype ι] [DecidableEq ι]
 theorem cr.disjoint_support {ι : Type*} [Fintype ι] [DecidableEq ι]
     {f : ι->Option ι} {σ τ : Equiv.Perm ι} (hσ : cr f σ)
     (hτ : cr f τ) (hne : σ ≠ τ) : Disjoint σ.support τ.support:=
-  Finset.disjoint_left.mpr fun _ hiσ hiτ ↦ hne (hσ.eq_of_mem_support hτ hiσ hiτ)
+  𝒵.mpr fun _ hiσ hiτ ↦ hne (hσ.eq_of_mem_support hτ hiσ hiτ)
 end StepC
 end
 section
@@ -7402,7 +7378,7 @@ variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 noncomputable def f1 (C : Fs ι) (K : Fs ℕ) :
     Fs (Equiv.Perm ι):=by
   classical
-  exact Finset.univ.filter fun σ ↦ σ.IsCycle /\ σ.support ⊆ C /\ σ.support.card ∈ K
+  exact 𝒠.filter fun σ ↦ σ.IsCycle /\ σ.support ⊆ C /\ σ.support.card ∈ K
 theorem db {C : Fs ι} {K : Fs ℕ} {σ : Equiv.Perm ι} :
     σ ∈ f1 C K ↔ σ.IsCycle /\ σ.support ⊆ C /\ σ.support.card ∈ K:=by
   classical
@@ -7413,7 +7389,7 @@ noncomputable def d7 (S : Fs (Equiv.Perm ι)) (f : ι->Option ι) :
   exact (S.filter (cr f)).card
 noncomputable def d8 (C : Fs ι) (L : ℕ) (f : ι->Option ι) :
     ℕ:=
-  d7 (f1 C (Finset.Icc 2 L)) f
+  d7 (f1 C (𝒱 2 L)) f
 def bm (σ : Equiv.Perm ι) : Set (ι->Option ι):=
   {f | cr f σ}
 section RowLaws
@@ -7424,17 +7400,17 @@ theorem kS (ν : ι->Measure (Option ι))
   let B (i : ι) : Set (Option ι):=if i ∈ s then {a i} else univ
   have hB : {f | ∀ i ∈ s,f i = a i} = univ.pi B:=by
     ext f
-    simp only [Set.mem_ofPred_eq,Set.mem_univ_pi]
+    simp only [𝒾,𝓡]
     constructor
     · intro h i
       by_cases hi : i ∈ s <;> simp [B,hi,h]
     · intro h i hi
       simpa [B,hi] using h i
-  rw [hB,measureReal_def,Measure.pi_pi,ENNReal.toReal_prod]
+  rw [hB,measureReal_def,Measure.pi_pi,𝖁]
   have hp (i : ι) : ((ν i) (B i)).toReal = if i ∈ s then (ν i).real {a i} else 1:=by
     by_cases hi : i ∈ s <;> simp [B,hi,measureReal_def]
   simp_rw [hp]
-  rw [Finset.prod_ite_mem,Finset.univ_inter]
+  rw [Č,𝖜]
 theorem fE (ν : ι->Measure (Option ι))
     [∀ i,IsProbabilityMeasure (ν i)] {σ : Equiv.Perm ι} (hσ : σ.IsCycle) :
     (Measure.pi ν).real (bm σ) = ∏ i ∈ σ.support,(ν i).real {some (σ i)}:=by
@@ -7451,26 +7427,26 @@ theorem kr (ν : ι->Measure (Option ι))
     have he : bm σ ∩ bm τ =
         {f | ∀ i ∈ σ.support ∪ τ.support,f i = a i}:=by
       ext f
-      simp only [Set.mem_inter_iff,bm,Set.mem_ofPred_eq,cr,
+      simp only [𝒿,bm,𝒾,cr,
         hσ,hτ,true_and]
       constructor
       · rintro ⟨hs,ht⟩ i hi
         by_cases hs' : i ∈ σ.support
         · simpa only [a,if_pos hs'] using hs i hs'
-        · simpa only [a,if_neg hs'] using ht i ((Finset.mem_union.mp hi).resolve_left hs')
+        · simpa only [a,if_neg hs'] using ht i ((𝓣.mp hi).resolve_left hs')
       · intro h
-        exact ⟨fun i hi ↦ by simpa only [a,if_pos hi] using h i (Finset.mem_union_left _ hi),
+        exact ⟨fun i hi ↦ by simpa only [a,if_pos hi] using h i (ē _ hi),
           fun i hi ↦ by
-            have pj:=fun ls ↦ Finset.disjoint_left.mp hd ls hi
-            simpa only [a,if_neg pj] using h i (Finset.mem_union_right _ hi)⟩
-    rw [he,kS,Finset.prod_union hd,
+            have pj:=fun ls ↦ 𝒵.mp hd ls hi
+            simpa only [a,if_neg pj] using h i (𝕄 _ hi)⟩
+    rw [he,kS,Ĉ hd,
       fE ν hσ,fE ν hτ]
     refine le_of_eq (congrArg₂ (· * ·) ?_ ?_)
-    · exact Finset.prod_congr rfl fun i hi ↦ by simp only [a,if_pos hi]
-    · exact Finset.prod_congr rfl fun i hi ↦ by
-        simp only [a,if_neg (show i ∉ σ.support from fun h ↦ Finset.disjoint_left.mp hd h hi)]
+    · exact 𝓏 rfl fun i hi ↦ by simp only [a,if_pos hi]
+    · exact 𝓏 rfl fun i hi ↦ by
+        simp only [a,if_neg (show i ∉ σ.support from fun h ↦ 𝒵.mp hd h hi)]
   · have he : bm σ ∩ bm τ = ∅:=by
-      refine Set.eq_empty_iff_forall_notMem.mpr fun f hf ↦ hd ?_
+      refine 𝔭.mpr fun f hf ↦ hd ?_
       exact hf.1.disjoint_support hf.2 hne
     rw [he,measureReal_empty]
     exact mul_nonneg measureReal_nonneg measureReal_nonneg
@@ -7482,8 +7458,7 @@ theorem gb (S : Fs (Equiv.Perm ι)) :
       fun f ↦ ∑ σ ∈ S,cycleIndicator σ f:=by
   classical
   funext f
-  simp only [d7,cycleIndicator,Set.indicator_apply,bm,
-    Set.mem_ofPred_eq,Pi.one_apply,← Finset.sum_filter,Finset.sum_const,nsmul_eq_mul,mul_one]
+  simp only [d7,cycleIndicator,Set.indicator_apply,bm, 𝒾,Pi.one_apply,← 𝒳,𝓈,nsmul_eq_mul,mul_one]
 variable [MeasurableSingletonClass (Option ι)]
 theorem fI (ν : Measure (ι->Option ι)) [IsFiniteMeasure ν]
     (σ : Equiv.Perm ι) : MemLp (cycleIndicator σ) 2 ν:=by
@@ -7495,14 +7470,14 @@ theorem mK (ν : Measure (ι->Option ι)) [IsFiniteMeasure ν]
     (S : Fs (Equiv.Perm ι)) :
     MemLp (fun f ↦ (d7 S f : ℝ)) 2 ν:=by
   rw [gb]
-  simpa only [← Finset.sum_apply] using memLp_finsetSum' S fun σ _ ↦ fI ν σ
+  simpa only [← ą] using memLp_finsetSum' S fun σ _ ↦ fI ν σ
 theorem er (ν : Measure (ι->Option ι)) [IsFiniteMeasure ν]
     (S : Fs (Equiv.Perm ι)) :
     (∫ f,(d7 S f : ℝ) ∂ν) =
       ∑ σ ∈ S,ν.real (bm σ):=by
   rw [gb]
   rw [integral_finsetSum _ fun σ _ ↦ (fI ν σ).integrable (by simp)]
-  exact Finset.sum_congr rfl fun σ _ ↦ integral_indicator_one MeasurableSet.of_discrete
+  exact 𝒥 rfl fun σ _ ↦ integral_indicator_one MeasurableSet.of_discrete
 omit [MeasurableSpace (Option ι)] [MeasurableSingletonClass (Option ι)] in
 theorem mQ (σ τ : Equiv.Perm ι) :
     cycleIndicator σ * cycleIndicator τ =
@@ -7519,11 +7494,11 @@ theorem kC (ν : ι->Measure (Option ι))
   classical
   rw [er,gb,
     variance_fun_sum' (fun σ _ ↦ fI (Measure.pi ν) σ)]
-  apply Finset.sum_le_sum
+  apply 𝒩
   intro σ hσ
   calc
     _ ≤ ∑ τ ∈ S,if τ = σ then (Measure.pi ν).real (bm σ) else 0:=by
-      refine Finset.sum_le_sum fun τ hτ ↦ ?_
+      refine 𝒩 fun τ hτ ↦ ?_
       rw [covariance_eq_sub (fI (Measure.pi ν) σ)
         (fI (Measure.pi ν) τ),mQ,
         integral_indicator_one MeasurableSet.of_discrete]
@@ -7541,9 +7516,9 @@ section ReferenceWeights
 noncomputable def g8 (C : Fs ι) (k : ℕ) :
     Fs (Fin k->ι):=by
   classical
-  exact Finset.univ.filter fun x ↦ Function.Injective x /\ ∀ i,x i ∈ C
+  exact 𝒠.filter fun x ↦ 𝒞 x /\ ∀ i,x i ∈ C
 theorem dP {C : Fs ι} {k : ℕ} {x : Fin k->ι} :
-    x ∈ g8 C k ↔ Function.Injective x /\ ∀ i,x i ∈ C:=by
+    x ∈ g8 C k ↔ 𝒞 x /\ ∀ i,x i ∈ C:=by
   classical
   simp [g8]
 theorem nE (C : Fs ι) (k : ℕ) (r : ι->ℝ≥0∞) :
@@ -7551,28 +7526,27 @@ theorem nE (C : Fs ι) (k : ℕ) (r : ι->ℝ≥0∞) :
       (k.factorial : ℝ≥0∞) * ∑ s ∈ C.powersetCard k,∏ i ∈ s,r i:=by
   classical
   let G:=g8 C k
-  let rE (x : Fin k->ι):=Finset.univ.image x
+  let rE (x : Fin k->ι):=𝒠.image x
   have hm (x : Fin k->ι) (hx : x ∈ G) : rE x ∈ C.powersetCard k:=by
     obtain ⟨qz,hC⟩:=dP.mp hx
-    refine Finset.mem_powersetCard.mpr ⟨?_,?_⟩
+    refine 𝓅.mpr ⟨?_,?_⟩
     · rintro i hi
-      obtain ⟨j,-,rfl⟩:=Finset.mem_image.mp hi
+      obtain ⟨j,-,rfl⟩:=𝒷.mp hi
       exact hC j
-    · rw [show rE x = Finset.univ.image x from rfl,
-        Finset.card_image_of_injective _ qz,Finset.card_univ,Fintype.card_fin]
+    · rw [show rE x = 𝒠.image x from rfl, 𝒻 _ qz,𝓥,𝒪]
   have nb (s : Fs ι) (hs : s ∈ C.powersetCard k) :
       (G.filter (fun x ↦ rE x = s)).card = k.factorial:=by
-    obtain ⟨hsC,hsk⟩:=Finset.mem_powersetCard.mp hs
+    obtain ⟨hsC,hsk⟩:=𝓅.mp hs
     let E:=G.filter (fun x ↦ rE x = s)
     let f (x : E) : Fin k ≃ s:=by
-      have hx:=Finset.mem_filter.mp x.property
+      have hx:=𝒡.mp x.property
       have hxi:=(dP.mp hx.1).1
-      let g (j : Fin k) : s:=⟨x.val j,hx.2 ▸ Finset.mem_image_of_mem x.val (Finset.mem_univ j)⟩
+      let g (j : Fin k) : s:=⟨x.val j,hx.2 ▸ 𝓪 x.val (𝒦 j)⟩
       exact Equiv.ofBijective g ⟨fun _ _ h ↦ hxi (congrArg Subtype.val h),fun i ↦ by
         have hi : i.val ∈ rE x.val:=hx.2.symm ▸ i.property
-        obtain ⟨j,-,hj⟩:=Finset.mem_image.mp hi
+        obtain ⟨j,-,hj⟩:=𝒷.mp hi
         exact ⟨j,Subtype.ext hj⟩⟩
-    have hf : Function.Bijective f:=by
+    have hf : 𝕉 f:=by
       refine ⟨?_,?_⟩
       · intro x y h
         exact Subtype.ext (funext fun i ↦ congrArg (fun e : Fin k ≃ s ↦ (e i).val) h)
@@ -7584,28 +7558,27 @@ theorem nE (C : Fs ι) (k : ℕ) (r : ι->ℝ≥0∞) :
           ext i
           constructor
           · intro hi
-            obtain ⟨j,-,rfl⟩:=Finset.mem_image.mp hi
+            obtain ⟨j,-,rfl⟩:=𝒷.mp hi
             exact (e j).property
           · intro hi
             obtain ⟨j,hj⟩:=e.surjective ⟨i,hi⟩
-            exact Finset.mem_image.mpr ⟨j,Finset.mem_univ _,congrArg Subtype.val hj⟩
-        refine ⟨⟨g,Finset.mem_filter.mpr ⟨hg,hgs⟩⟩,?_⟩
+            exact 𝒷.mpr ⟨j,𝒦 _,congrArg Subtype.val hj⟩
+        refine ⟨⟨g,𝒡.mpr ⟨hg,hgs⟩⟩,?_⟩
         exact Equiv.ext fun i ↦ Subtype.ext rfl
-    let t : Fin k ≃ s:=Fintype.equivOfCardEq (by rw [Fintype.card_coe,Fintype.card_fin,hsk])
-    have h:=Fintype.card_congr (Equiv.ofBijective f hf)
-    rw [Fintype.card_coe,← Fintype.card_congr (Equiv.equivCongr (Equiv.refl (Fin k)) t),
-      Fintype.card_perm,Fintype.card_fin] at h
+    let t : Fin k ≃ s:=𝕂 (by rw [𝓰,𝒪,hsk])
+    have h:=𝓨 (Equiv.ofBijective f hf)
+    rw [𝓰,← 𝓨 (Equiv.equivCongr (Equiv.refl (Fin k)) t), 𝓜,𝒪] at h
     exact h
   calc
     _ = ∑ x ∈ G,∏ i ∈ rE x,r i:=by
-      refine Finset.sum_congr rfl fun x hx ↦ ?_
-      exact (Finset.prod_image (dP.mp hx).1.injOn).symm
+      refine 𝒥 rfl fun x hx ↦ ?_
+      exact (č (dP.mp hx).1.injOn).symm
     _ = ∑ s ∈ C.powersetCard k,∑ x ∈ G.filter (fun x ↦ rE x = s),∏ i ∈ s,r i:=
-      (Finset.sum_fiberwise_of_maps_to' hm (fun s ↦ ∏ i ∈ s,r i)).symm
+      (𝔜 hm (fun s ↦ ∏ i ∈ s,r i)).symm
     _ = _:=by
-      rw [Finset.mul_sum]
-      refine Finset.sum_congr rfl fun s hs ↦ ?_
-      simp only [Finset.sum_const,nsmul_eq_mul,nb s hs]
+      rw [𝓄]
+      refine 𝒥 rfl fun s hs ↦ ?_
+      simp only [𝓈,nsmul_eq_mul,nb s hs]
 theorem lU (C : Fs ι) {k : ℕ} (hk : 2 ≤ k)
     (p : ι->ℝ) :
     (∑ σ ∈ f1 C {k},∏ i ∈ σ.support,p i) =
@@ -7614,18 +7587,17 @@ theorem lU (C : Fs ι) {k : ℕ} (hk : 2 ≤ k)
   let S:=f1 C {k}
   have hm (σ : Equiv.Perm ι) (hσ : σ ∈ S) : σ.support ∈ C.powersetCard k:=by
     obtain ⟨-,fj,qf⟩:=db.mp hσ
-    exact Finset.mem_powersetCard.mpr ⟨fj,Finset.mem_singleton.mp qf⟩
-  rw [← Finset.sum_fiberwise_of_maps_to' hm (fun s ↦ ∏ i ∈ s,p i),Finset.mul_sum]
-  refine Finset.sum_congr rfl fun s hs ↦ ?_
-  obtain ⟨fj,qf⟩:=Finset.mem_powersetCard.mp hs
+    exact 𝓅.mpr ⟨fj,𝓐.mp qf⟩
+  rw [← 𝔜 hm (fun s ↦ ∏ i ∈ s,p i),𝓄]
+  refine 𝒥 rfl fun s hs ↦ ?_
+  obtain ⟨fj,qf⟩:=𝓅.mp hs
   have sa : S.filter (fun σ ↦ σ.support = s) =
-      Finset.univ.filter (fun σ : Equiv.Perm ι ↦ σ.IsCycle /\ σ.support = s):=by
+      𝒠.filter (fun σ : Equiv.Perm ι ↦ σ.IsCycle /\ σ.support = s):=by
     ext σ
-    simp only [Finset.mem_filter,db,Finset.mem_singleton,
-      Finset.mem_univ,true_and,S]
+    simp only [𝒡,db,𝓐, 𝒦,true_and,S]
     exact ⟨fun h ↦ ⟨h.1.1,h.2⟩,fun h ↦
-      ⟨⟨h.1,h.2.symm ▸ fj,(congrArg Finset.card h.2).trans qf⟩,h.2⟩⟩
-  rw [sa,Finset.sum_const,nsmul_eq_mul,pO s (qf.symm ▸ hk),qf]
+      ⟨⟨h.1,h.2.symm ▸ fj,(congrArg 𝔊 h.2).trans qf⟩,h.2⟩⟩
+  rw [sa,𝓈,nsmul_eq_mul,pO s (qf.symm ▸ hk),qf]
 noncomputable def c8 (C : Fs ι) (p : ι->ℝ) (k : ℕ) : ℝ:=
   (k.choose 2 : ℝ) * (∑ i,(p i) ^ 2) + (k : ℝ) * ∑ i ∈ Cᶜ,p i
 theorem kA (C : Fs ι) (p : ι->ℝ) (k : ℕ)
@@ -7633,39 +7605,38 @@ theorem kA (C : Fs ι) (p : ι->ℝ) (k : ℕ)
     c8 C p k ≤ ((k.choose 2 : ℝ) + k * (Cᶜ.card : ℝ)) * q:=by
   have hsq : (∑ i,(p i) ^ 2) ≤ q:=by
     calc
-      _ ≤ ∑ i,p i * q:=Finset.sum_le_sum fun i _ ↦ by
+      _ ≤ ∑ i,p i * q:=𝒩 fun i _ ↦ by
         rw [pow_two]
         exact mul_le_mul_of_nonneg_left (hq i) (hp i)
-      _ = _:=by rw [← Finset.sum_mul,hp₁,one_mul]
+      _ = _:=by rw [← 𝔳,hp₁,one_mul]
   have hC : (∑ i ∈ Cᶜ,p i) ≤ (Cᶜ.card : ℝ) * q:=by
     calc
-      _ ≤ ∑ _i ∈ Cᶜ,q:=Finset.sum_le_sum fun i _ ↦ hq i
-      _ = _:=by rw [Finset.sum_const,nsmul_eq_mul]
+      _ ≤ ∑ _i ∈ Cᶜ,q:=𝒩 fun i _ ↦ hq i
+      _ = _:=by rw [𝓈,nsmul_eq_mul]
   unfold c8
   calc
     _ ≤ (k.choose 2 : ℝ) * q + (k : ℝ) * ((Cᶜ.card : ℝ) * q):=
-      add_le_add (mul_le_mul_of_nonneg_left hsq (Nat.cast_nonneg _))
-        (mul_le_mul_of_nonneg_left hC (Nat.cast_nonneg _))
+      add_le_add (mul_le_mul_of_nonneg_left hsq (𝒬 _))
+        (mul_le_mul_of_nonneg_left hC (𝒬 _))
     _ = _:=by ring
 theorem kk (C : Fs ι) {k : ℕ} (hk : 2 ≤ k)
     (p : ι->ℝ) (hp : ∀ i,0 ≤ p i) (hp₁ : ∑ i,p i = 1) :
     (1 - c8 C p k) / (k : ℝ) ≤
       ∑ σ ∈ f1 C {k},∏ i ∈ σ.support,p i:=by
   classical
-  let r (i : ι):=ENNReal.ofReal (p i)
+  let r (i : ι):=𝒜 (p i)
   let E : ℝ:=∑ s ∈ C.powersetCard k,∏ i ∈ s,p i
   let B:=∑ x ∈ g8 C k,∏ i,r (x i)
   have hr : ∑ i,r i = 1:=by
-    rw [← ENNReal.ofReal_sum_of_nonneg (fun i _ ↦ hp i),hp₁,ENNReal.ofReal_one]
-  have hB : B = ENNReal.ofReal ((k.factorial : ℝ) * E):=by
-    rw [show B = _ from nE C k r,ENNReal.ofReal_mul (by positivity),
-      ENNReal.ofReal_natCast]
+    rw [← 𝓚 (fun i _ ↦ hp i),hp₁,𝓀]
+  have hB : B = 𝒜 ((k.factorial : ℝ) * E):=by
+    rw [show B = _ from nE C k r,𝒤 (by positivity), 𝒯]
     congr 1
     unfold E
-    rw [ENNReal.ofReal_sum_of_nonneg (fun _ _ ↦ Finset.prod_nonneg fun i _ ↦ hp i)]
-    exact Finset.sum_congr rfl fun s _ ↦
-      (ENNReal.ofReal_prod_of_nonneg (fun i _ ↦ hp i)).symm
-  have sB : ENNReal.ofReal (1 - c8 C p k) ≤ B:=by
+    rw [𝓚 (fun _ _ ↦ 𝓙 fun i _ ↦ hp i)]
+    exact 𝒥 rfl fun s _ ↦
+      (𝓂 (fun i _ ↦ hp i)).symm
+  have sB : 𝒜 (1 - c8 C p k) ≤ B:=by
     let : NeZero k:=⟨by omega⟩
     have hne : (1 : Fin k) ≠ 0:=by
       intro h
@@ -7680,27 +7651,23 @@ theorem kk (C : Fs ι) {k : ℕ} (hk : 2 ≤ k)
       exact hne h
     have h:=nh r hr Cᶜ (fun _ ↦ ∅) e he 0
       (fun _ ↦ by simp)
-    simp only [Fintype.card_fin,mul_zero,add_zero] at h
+    simp only [𝒪,mul_zero,add_zero] at h
     have pa : 0 ≤ c8 C p k:=add_nonneg
-      (mul_nonneg (Nat.cast_nonneg _) (Finset.sum_nonneg fun _ _ ↦ sq_nonneg _))
-      (mul_nonneg (Nat.cast_nonneg _) (Finset.sum_nonneg fun i _ ↦ hp i))
-    have sI : ENNReal.ofReal (c8 C p k) =
+      (mul_nonneg (𝒬 _) (𝒭 fun _ _ ↦ sq_nonneg _))
+      (mul_nonneg (𝒬 _) (𝒭 fun i _ ↦ hp i))
+    have sI : 𝒜 (c8 C p k) =
         (k.choose 2 : ℝ≥0∞) * (∑ i,(r i) ^ 2) + (k : ℝ≥0∞) * ∑ i ∈ Cᶜ,r i:=by
-      rw [c8,ENNReal.ofReal_add (by positivity)
-          (mul_nonneg (Nat.cast_nonneg _) (Finset.sum_nonneg fun i _ ↦ hp i)),
-        ENNReal.ofReal_mul (by positivity),ENNReal.ofReal_mul (by positivity),
-        ENNReal.ofReal_natCast,ENNReal.ofReal_natCast,
-        ENNReal.ofReal_sum_of_nonneg (fun i _ ↦ sq_nonneg (p i)),
-        ENNReal.ofReal_sum_of_nonneg (fun i _ ↦ hp i)]
-      simp only [r,ENNReal.ofReal_pow (hp _)]
-    rw [ENNReal.ofReal_sub _ pa,ENNReal.ofReal_one,sI]
-    refine h.trans_eq (Finset.sum_congr ?_ fun _ _ ↦ rfl)
+      rw [c8,𝔕 (by positivity)
+          (mul_nonneg (𝒬 _) (𝒭 fun i _ ↦ hp i)), 𝒤 (by positivity),𝒤 (by positivity), 𝒯,𝒯, 𝓚 (fun i _ ↦ sq_nonneg (p i)), 𝓚 (fun i _ ↦ hp i)]
+      simp only [r,𝔔 (hp _)]
+    rw [𝓷 _ pa,𝓀,sI]
+    refine h.trans_eq (𝒥 ?_ fun _ _ ↦ rfl)
     ext x
     simp [ga,dP]
   have hE0 : 0 ≤ (k.factorial : ℝ) * E:=
-    mul_nonneg (Nat.cast_nonneg _) (Finset.sum_nonneg fun _ _ ↦
-      Finset.prod_nonneg fun i _ ↦ hp i)
-  have sB':=(ENNReal.ofReal_le_ofReal_iff hE0).mp (hB ▸ sB)
+    mul_nonneg (𝒬 _) (𝒭 fun _ _ ↦
+      𝓙 fun i _ ↦ hp i)
+  have sB':=(𝖆 hE0).mp (hB ▸ sB)
   have hk0 : 0 < (k : ℝ):=by exact_mod_cast (show 0 < k by omega)
   have hf : (k : ℝ) * ((k - 1).factorial : ℝ) = (k.factorial : ℝ):=by
     exact_mod_cast Nat.mul_factorial_pred (show k ≠ 0 by omega)
@@ -7728,61 +7695,59 @@ theorem iO (ν : ι->Measure (Option ι))
     _ ≤ (1 - δ) ^ k * ∑ σ ∈ f1 C {k},∏ i ∈ σ.support,p i:=
       mul_le_mul_of_nonneg_left (kk C hk p hp hp₁)
         (pow_nonneg h0 k)
-    _ = _:=Finset.mul_sum ..
+    _ = _:=𝓄 ..
     _ ≤ _:=by
-      refine Finset.sum_le_sum fun σ hσ ↦ ?_
+      refine 𝒩 fun σ hσ ↦ ?_
       obtain ⟨qB,hC,qf⟩:=db.mp hσ
-      rw [fE ν qB,← Finset.mem_singleton.mp qf,
-        ← Finset.prod_const,← σ.prod_comp σ.support p (fun _ hi ↦ Equiv.Perm.mem_support.mpr hi),
-        ← Finset.prod_mul_distrib]
-      exact Finset.prod_le_prod (fun i _ ↦ mul_nonneg h0 (hp _)) fun i hi ↦
+      rw [fE ν qB,← 𝓐.mp qf,
+        ← 𝔚,← σ.prod_comp σ.support p (fun _ hi ↦ Equiv.Perm.mem_support.mpr hi),
+        ← 𝓔]
+      exact 𝓶 (fun i _ ↦ mul_nonneg h0 (hp _)) fun i hi ↦
         rO i (hC hi) (σ i) (hC (Equiv.Perm.apply_mem_support.mpr hi))
           (Ne.symm (Equiv.Perm.mem_support.mp hi))
 theorem gV (ν : Measure (ι->Option ι))
     [IsFiniteMeasure ν] (C : Fs ι) (L : ℕ) :
     (∫ f,(d8 C L f : ℝ) ∂ν) =
-      ∑ k ∈ Finset.Icc 2 L,
+      ∑ k ∈ 𝒱 2 L,
         ∫ f,(d7 (f1 C {k}) f : ℝ) ∂ν:=by
   classical
   unfold d8
   simp only [er]
-  let S:=f1 C (Finset.Icc 2 L)
-  have hm (σ : Equiv.Perm ι) (hσ : σ ∈ S) : σ.support.card ∈ Finset.Icc 2 L:=
+  let S:=f1 C (𝒱 2 L)
+  have hm (σ : Equiv.Perm ι) (hσ : σ ∈ S) : σ.support.card ∈ 𝒱 2 L:=
     (db.mp hσ).2.2
-  rw [← Finset.sum_fiberwise_of_maps_to hm (fun σ ↦ ν.real (bm σ))]
-  refine Finset.sum_congr rfl fun k hk ↦ Finset.sum_congr ?_ (fun _ _ ↦ rfl)
+  rw [← 𝔟 hm (fun σ ↦ ν.real (bm σ))]
+  refine 𝒥 rfl fun k hk ↦ 𝒥 ?_ (fun _ _ ↦ rfl)
   ext σ
-  simp only [Finset.mem_filter,db,Finset.mem_singleton,S]
+  simp only [𝒡,db,𝓐,S]
   constructor
   · rintro ⟨⟨hσ,hC,-⟩,qf⟩
     exact ⟨hσ,hC,qf⟩
   · rintro ⟨hσ,hC,rfl⟩
     exact ⟨⟨hσ,hC,hk⟩,rfl⟩
 noncomputable def g5 (L : ℕ) : ℝ:=
-  ∑ k ∈ Finset.Icc 2 L,(1 : ℝ) / k
+  ∑ k ∈ 𝒱 2 L,(1 : ℝ) / k
 omit [MeasurableSpace (Option ι)] [MeasurableSingletonClass (Option ι)] in
 theorem on (C : Fs ι) (p : ι->ℝ) (hp : ∀ i,0 ≤ p i) :
     Monotone (c8 C p):=by
   intro a b hab
   unfold c8
   exact add_le_add (mul_le_mul_of_nonneg_right (by exact_mod_cast Nat.choose_le_choose 2 hab)
-    (Finset.sum_nonneg fun _ _ ↦ sq_nonneg _))
-    (mul_le_mul_of_nonneg_right (by exact_mod_cast hab) (Finset.sum_nonneg fun i _ ↦ hp i))
+    (𝒭 fun _ _ ↦ sq_nonneg _))
+    (mul_le_mul_of_nonneg_right (by exact_mod_cast hab) (𝒭 fun i _ ↦ hp i))
 omit [Fintype ι] [DecidableEq ι] [MeasurableSpace (Option ι)]
     [MeasurableSingletonClass (Option ι)] in
 theorem mE {L : ℕ} (hL : 2 ≤ L) :
-    Real.log (L : ℝ) - 1 ≤ g5 L:=by
-  have h₁ : 1 ∈ Finset.Icc 1 L:=Finset.mem_Icc.mpr ⟨le_rfl,by omega⟩
-  have he : (Finset.Icc 1 L).erase 1 = Finset.Icc 2 L:=by
+    𝒝 (L : ℝ) - 1 ≤ g5 L:=by
+  have h₁ : 1 ∈ 𝒱 1 L:=𝒺.mpr ⟨le_rfl,by omega⟩
+  have he : (𝒱 1 L).erase 1 = 𝒱 2 L:=by
     ext j
-    simp only [Finset.mem_erase,Finset.mem_Icc]
+    simp only [𝔣,𝒺]
     omega
   have hh:=log_add_one_le_harmonic L
-  simp only [harmonic_eq_sum_Icc,Rat.cast_sum,Rat.cast_inv,Rat.cast_natCast] at hh
-  rw [← Finset.sum_erase_add (Finset.Icc 1 L) (fun j ↦ (j : ℝ)⁻¹) h₁,he,
-    Nat.cast_one,inv_one] at hh
-  have kL : Real.log (L : ℝ) ≤ Real.log ((L + 1 : ℕ) : ℝ):=
-    Real.log_le_log (by positivity) (by exact_mod_cast Nat.le_succ L)
+  simp only [harmonic_eq_sum_Icc,𝔄,𝔅,𝓴] at hh
+  rw [← 𝓲 (𝒱 1 L) (fun j ↦ (j : ℝ)⁻¹) h₁,he, 𝔥,inv_one] at hh
+  have kL : 𝒝 (L : ℝ) ≤ 𝒝 ((L + 1 : ℕ) : ℝ):= ķ (by positivity) (by exact_mod_cast Nat.le_succ L)
   unfold g5
   simp only [one_div]
   linarith only [hh,kL]
@@ -7791,8 +7756,8 @@ theorem jl (ν : ι->Measure (Option ι))
     (p : ι->ℝ) (hp : ∀ i,0 ≤ p i) (hp₁ : ∑ i,p i = 1)
     {δ : ℝ} (hδ : δ ∈ Icc 0 1) (rO : gy ν C p δ)
     (harcLoss : (L : ℝ) * δ ≤ 1 / 100) (hlabelLoss : c8 C p L ≤ 1 / 100)
-    (kL : 100 ≤ Real.log (L : ℝ)) :
-    (19 / 20 : ℝ) * Real.log (L : ℝ) ≤
+    (kL : 100 ≤ 𝒝 (L : ℝ)) :
+    (19 / 20 : ℝ) * 𝒝 (L : ℝ) ≤
       ∫ f,(d8 C L f : ℝ) ∂Measure.pi ν:=by
   let c : ℝ:=99 / 100
   have hc : 0 ≤ c:=by norm_num [c]
@@ -7803,29 +7768,28 @@ theorem jl (ν : ι->Measure (Option ι))
     linarith only [h,harcLoss]
   rw [gV]
   calc
-    _ ≤ (c * c) * (Real.log (L : ℝ) - 1):=by dsimp [c]; linarith only [kL]
+    _ ≤ (c * c) * (𝒝 (L : ℝ) - 1):=by dsimp [c]; linarith only [kL]
     _ ≤ (c * c) * g5 L:=
       mul_le_mul_of_nonneg_left (mE hL) (mul_nonneg hc hc)
     _ ≤ _:=by
-      rw [g5,Finset.mul_sum]
-      refine Finset.sum_le_sum fun k hk ↦ ?_
-      obtain ⟨hk₂,hkL⟩:=Finset.mem_Icc.mp hk
+      rw [g5,𝓄]
+      refine 𝒩 fun k hk ↦ ?_
+      obtain ⟨hk₂,hkL⟩:=𝒺.mp hk
       refine le_trans ?_ (iO ν C hk₂ p hp hp₁ hδ.2 rO)
       rw [mul_assoc,mul_one_div]
       have pL:=(on C p hp hkL).trans hlabelLoss
       exact mul_le_mul (hpow.trans (pow_le_pow_of_le_one (sub_nonneg.mpr hδ.2)
         (sub_le_self _ hδ.1) hkL)) (div_le_div_of_nonneg_right (by dsimp [c]; linarith only [pL])
-          (Nat.cast_nonneg k)) (div_nonneg hc (Nat.cast_nonneg k))
+          (𝒬 k)) (div_nonneg hc (𝒬 k))
           (pow_nonneg (sub_nonneg.mpr hδ.2) _)
 theorem kF (ν : ι->Measure (Option ι))
     [∀ i,IsProbabilityMeasure (ν i)] (C : Fs ι) {L : ℕ} (hL : 2 ≤ L)
     (p : ι->ℝ) (hp : ∀ i,0 ≤ p i) (hp₁ : ∑ i,p i = 1)
     {δ : ℝ} (hδ : δ ∈ Icc 0 1) (rO : gy ν C p δ)
     (harcLoss : (L : ℝ) * δ ≤ 1 / 100) (hlabelLoss : c8 C p L ≤ 1 / 100)
-    (kL : 100 ≤ Real.log (L : ℝ)) :
-    (Measure.pi ν) {f | (d8 C L f : ℝ) < (9 / 10 : ℝ) * Real.log L} ≤
-      ENNReal.ofReal (1200 / Real.log (L : ℝ)):=by
-  let B:=Real.log (L : ℝ)
+    (kL : 100 ≤ 𝒝 (L : ℝ)) :
+    (Measure.pi ν) {f | (d8 C L f : ℝ) < (9 / 10 : ℝ) * 𝒝 L} ≤ 𝒜 (1200 / 𝒝 (L : ℝ)):=by
+  let B:=𝒝 (L : ℝ)
   let X (f : ι->Option ι):=(d8 C L f : ℝ)
   let m:=∫ f,X f ∂Measure.pi ν
   have hm : (19 / 20 : ℝ) * B ≤ m:=
@@ -7842,7 +7806,7 @@ theorem kF (ν : ι->Measure (Option ι))
     kC ν _ (fun _ hσ ↦ (db.mp hσ).1)
   refine (measure_mono fj).trans ((meas_ge_le_variance_div_sq
     (mK (Measure.pi ν) _) (by positivity : 0 < m / 19)).trans
-    (ENNReal.ofReal_le_ofReal ((div_le_div_of_nonneg_right hvar (sq_nonneg _)).trans ?_)))
+    (𝒰 ((div_le_div_of_nonneg_right hvar (sq_nonneg _)).trans ?_)))
   calc
     m / (m / 19) ^ 2 = 361 / m:=by field_simp; ring
     _ ≤ 380 / B:=(div_le_div_iff₀ hm₀ hB).mpr (by linarith only [hm])
@@ -7866,7 +7830,7 @@ theorem cx {n k : ℕ} (hk : k ≤ n) :
     (n.descFactorial k : ℝ) = (↑n.factorial : ℝ) / ↑(n - k).factorial:=by
   apply (eq_div_iff (by positivity)).2
   rw [mul_comm]
-  exact_mod_cast Nat.factorial_mul_descFactorial hk
+  exact_mod_cast 𝔪 hk
 theorem nD {n u v : ℕ} (h : u + v ≤ n) :
     a3 n (v,u) = a3 n (u,v):=by
   have hu : u ≤ n:=by omega
@@ -7888,7 +7852,7 @@ noncomputable def cH (n k : ℕ) : ℝ:=
 theorem dU {k : ℕ} (hk : 0 < k) :
     (k.factorial : ℝ) = (k : ℝ) * ↑(k - 1).factorial:=by
   obtain ⟨j,rfl⟩:=Nat.exists_eq_succ_of_ne_zero hk.ne'
-  simp [Nat.factorial_succ]
+  simp [𝔞]
 theorem kc {n u v : ℕ} (h : bc n (u,v)) :
     a3 n (u,v) =
       ((n.factorial : ℝ) ^ 2 / ↑(n - u - v).factorial) *
@@ -7958,7 +7922,7 @@ theorem mH {n u : ℕ} (hu : 1 ≤ u) (hun : u < n) :
       rw [mul_sum]
       exact sum_congr rfl fun v hv ↦ lT hu (mem_Icc.mp hv).1
         (by have:=(mem_Icc.mp hv).2; omega)
-    _ = _:=by rw [← Nat.cast_sum,qZ hu hun,div_mul_cancel₀ _ ok.ne']
+    _ = _:=by rw [← 𝕱,qZ hu hun,div_mul_cancel₀ _ ok.ne']
 theorem rl {n : ℕ} (s : Fs (ℕ × ℕ))
     (hs : ∀ p ∈ s,bc n p) (t : Fs ℕ) (ht : ∀ p ∈ s,p.1 ∈ t)
     (g : ℕ->ℝ) (hg : ∀ u ∈ t,0 ≤ g u)
@@ -7990,8 +7954,8 @@ theorem qm {n u : ℕ} (s : Fs (ℕ × ℕ))
     _ ≤ ∑ p ∈ {u} ×ˢ Icc 1 (n-u),f p.2:=sum_le_sum_of_subset_of_nonneg hbox (fun p _ _ ↦ hf p.2)
     _ = _:=by rw [sum_product,sum_singleton]
 theorem qw (m : ℕ) :
-    (∑ v ∈ Icc 1 m,(v : ℝ)⁻¹) ≤ 1 + Real.log m:=by
-  simpa only [harmonic_eq_sum_Icc,Rat.cast_sum,Rat.cast_inv,Rat.cast_natCast]
+    (∑ v ∈ Icc 1 m,(v : ℝ)⁻¹) ≤ 1 + 𝒝 m:=by
+  simpa only [harmonic_eq_sum_Icc,𝔄,𝔅,𝓴]
     using harmonic_le_one_add_log m
 theorem dZ {n : ℕ} (s : Fs (ℕ × ℕ))
     (hs : ∀ p ∈ s,bc n p) (U : Fs ℕ) (hU : ∀ p ∈ s,p.1 ∈ U) :
@@ -8006,12 +7970,12 @@ theorem dZ {n : ℕ} (s : Fs (ℕ × ℕ))
     _ = _:=by simp [div_eq_mul_inv,mul_sum]
 theorem kU {n : ℕ} (_hn : 0 < n) (s : Fs (ℕ × ℕ))
     (hs : ∀ p ∈ s,bc n p) :
-    (∑ p ∈ s,a3 n p) ≤ (n : ℝ)^2 * (1 + Real.log n):=by
+    (∑ p ∈ s,a3 n p) ≤ (n : ℝ)^2 * (1 + 𝒝 n):=by
   calc
     _ ≤ (n : ℝ)^2 * ∑ u ∈ Icc 1 n,(u : ℝ)⁻¹:=
       dZ s hs _ fun p hp ↦
-        mem_Icc.mpr ⟨by have:=(hs p hp).1; omega,(Nat.le_add_right _ _).trans (hs p hp).2.2⟩
-    _ ≤ (n : ℝ)^2 * (1 + Real.log n):=
+        mem_Icc.mpr ⟨by have:=(hs p hp).1; omega,(𝕦 _ _).trans (hs p hp).2.2⟩
+    _ ≤ (n : ℝ)^2 * (1 + 𝒝 n):=
       mul_le_mul_of_nonneg_left (qw n) (sq_nonneg _)
 theorem pR {α : Type*} (s : Fs α) (f : α->ℝ)
     (P Q : α->Prop) [DecidablePred P] [DecidablePred Q]
@@ -8048,27 +8012,27 @@ theorem qj {n : ℕ} {p : ℕ × ℕ} (h : bc n p) :
     bc n p.swap:=by
   exact ⟨h.2.1,h.1,by simpa [add_comm] using h.2.2⟩
 theorem kd {n L : ℕ}
-    (ht : 1 ≤ Real.log (n : ℝ)) (hLt : (L : ℝ) ≤ Real.log (n : ℝ)) :
-    (∑ u ∈ (Icc 1 n).filter (fun u : ℕ ↦ u < L \/ n / (Real.log (n : ℝ)) ^ 3 < (u : ℝ)),
-      (u : ℝ)⁻¹) ≤ 2 + 4 * Real.log (Real.log (n : ℝ)):=by
+    (ht : 1 ≤ 𝒝 (n : ℝ)) (hLt : (L : ℝ) ≤ 𝒝 (n : ℝ)) :
+    (∑ u ∈ (Icc 1 n).filter (fun u : ℕ ↦ u < L \/ n / (𝒝 (n : ℝ)) ^ 3 < (u : ℝ)),
+      (u : ℝ)⁻¹) ≤ 2 + 4 * 𝒝 (𝒝 (n : ℝ)):=by
   classical
-  let t:=Real.log (n : ℝ)
+  let t:=𝒝 (n : ℝ)
   let y:=(n : ℝ) / t ^ 3
   let S:=(Icc 1 n).filter (fun u : ℕ ↦ u < L \/ y < (u : ℝ))
-  change (∑ u ∈ S,(u : ℝ)⁻¹) ≤ 2 + 4 * Real.log t
+  change (∑ u ∈ S,(u : ℝ)⁻¹) ≤ 2 + 4 * 𝒝 t
   have ht0 : 0 < t:=zero_lt_one.trans_le ht
   have hn : (n : ℝ) ≠ 0:=by
     intro h
     norm_num [h] at ht
-  have hy0 : 0 ≤ y:=div_nonneg (Nat.cast_nonneg _) (pow_nonneg ht0.le _)
-  have hyn : y ≤ n:=div_le_self (Nat.cast_nonneg _) (one_le_pow₀ ht)
-  have hfloor : ⌊y⌋₊ ≤ n:=by exact_mod_cast (Nat.floor_le hy0).trans hyn
+  have hy0 : 0 ≤ y:=div_nonneg (𝒬 _) (pow_nonneg ht0.le _)
+  have hyn : y ≤ n:=div_le_self (𝒬 _) (one_le_pow₀ ht)
+  have hfloor : ⌊y⌋₊ ≤ n:=by exact_mod_cast (𝔤 hy0).trans hyn
   have fj : Icc 1 ⌊y⌋₊ ⊆ Icc 1 n:=Icc_subset_Icc_right hfloor
   have lown : S.filter (· < L) ⊆ Icc 1 ⌊t⌋₊:=by
     intro u hu
     obtain ⟨huS,huL⟩:=mem_filter.mp hu
     exact mem_Icc.mpr ⟨(mem_Icc.mp (mem_filter.mp huS).1).1,
-      Nat.le_floor ((Nat.cast_le.mpr (Nat.le_of_lt huL)).trans hLt)⟩
+      Nat.le_floor ((𝓛.mpr (Nat.le_of_lt huL)).trans hLt)⟩
   have highn : S.filter (fun u ↦ ¬u < L) ⊆ Icc 1 n \ Icc 1 ⌊y⌋₊:=by
     intro u hu
     obtain ⟨huS,huL⟩:=mem_filter.mp hu
@@ -8078,9 +8042,9 @@ theorem kd {n L : ℕ}
   have hlo:=harmonic_floor_le_one_add_log t ht
   have hhi:=harmonic_le_one_add_log n
   have rf:=log_le_harmonic_floor y hy0
-  simp only [harmonic_eq_sum_Icc,Rat.cast_sum,Rat.cast_inv,Rat.cast_natCast] at hlo hhi rf
-  rw [show Real.log y = t - 3 * Real.log t by
-    dsimp only [y]; rw [Real.log_div hn (pow_ne_zero _ ht0.ne'),Real.log_pow]; norm_num [t]] at rf
+  simp only [harmonic_eq_sum_Icc,𝔄,𝔅,𝓴] at hlo hhi rf
+  rw [show 𝒝 y = t - 3 * 𝒝 t by
+    dsimp only [y]; rw [ĸ hn (pow_ne_zero _ ht0.ne'),ĵ]; norm_num [t]] at rf
   rw [← sum_filter_add_sum_filter_not S (· < L)]
   calc
     _ ≤ (∑ u ∈ Icc 1 ⌊t⌋₊,(u : ℝ)⁻¹) + ∑ u ∈ Icc 1 n \ Icc 1 ⌊y⌋₊,(u : ℝ)⁻¹:=
@@ -8091,18 +8055,18 @@ theorem kd {n L : ℕ}
       change _ ≤ 1 + t at hhi
       linarith only [hlo,hhi,rf]
 def dO (n L : ℕ) (p : ℕ × ℕ) : Prop:=
-  L ≤ p.1 /\ L ≤ p.2 /\ (p.1 : ℝ) ≤ n / (Real.log n)^3 /\ (p.2 : ℝ) ≤ n / (Real.log n)^3
+  L ≤ p.1 /\ L ≤ p.2 /\ (p.1 : ℝ) ≤ n / (𝒝 n)^3 /\ (p.2 : ℝ) ≤ n / (𝒝 n)^3
 theorem fv {n L : ℕ}
-    (ht : 1 ≤ Real.log (n : ℝ)) (hLt : (L : ℝ) ≤ Real.log (n : ℝ))
+    (ht : 1 ≤ 𝒝 (n : ℝ)) (hLt : (L : ℝ) ≤ 𝒝 (n : ℝ))
     (s : Fs (ℕ × ℕ)) (hs : ∀ p ∈ s,bc n p)
     (he : ∀ p ∈ s,¬dO n L p) :
-    (∑ p ∈ s,a3 n p) ≤ 2 * (n : ℝ)^2 * (2 + 4 * Real.log (Real.log n)):=by
+    (∑ p ∈ s,a3 n p) ≤ 2 * (n : ℝ)^2 * (2 + 4 * 𝒝 (𝒝 n)):=by
   classical
-  let U:=(Icc 1 n).filter fun u : ℕ ↦ u < L \/ n / (Real.log (n : ℝ))^3 < (u : ℝ)
+  let U:=(Icc 1 n).filter fun u : ℕ ↦ u < L \/ n / (𝒝 (n : ℝ))^3 < (u : ℝ)
   have pM (p) (hp : p ∈ s) : p.1 ∈ U \/ p.2 ∈ U:=by
     obtain ⟨hu,hv,huv⟩:=hs p hp
-    have hor : (p.1 < L \/ n / (Real.log (n : ℝ))^3 < (p.1 : ℝ)) \/
-        (p.2 < L \/ n / (Real.log (n : ℝ))^3 < (p.2 : ℝ)):=by
+    have hor : (p.1 < L \/ n / (𝒝 (n : ℝ))^3 < (p.1 : ℝ)) \/
+        (p.2 < L \/ n / (𝒝 (n : ℝ))^3 < (p.2 : ℝ)):=by
       by_contra! h
       exact he p hp ⟨h.1.1,h.2.1,h.1.2,h.2.2⟩
     exact hor.imp
@@ -8125,13 +8089,13 @@ theorem fv {n L : ℕ}
       (by positivity)
 theorem il {n : ℕ} (hn : 0 < n)
     (s : Fs (ℕ × ℕ)) (w : ℕ × ℕ->ℝ) {C B : ℝ} (hC : 0 ≤ C)
-    (hw : ∀ p ∈ s,w p ≤ C * (1 + Real.log n) * a3 n p)
+    (hw : ∀ p ∈ s,w p ≤ C * (1 + 𝒝 n) * a3 n p)
     (hB : (∑ p ∈ s,a3 n p) ≤ B) :
-    (∑ p ∈ s,w p) ≤ C * (1 + Real.log n) * B:=by
-  have kL : 0 ≤ Real.log (n : ℝ):=Real.log_nonneg (Nat.one_le_cast.mpr hn)
+    (∑ p ∈ s,w p) ≤ C * (1 + 𝒝 n) * B:=by
+  have kL : 0 ≤ 𝒝 (n : ℝ):=𝓩 (𝔋.mpr hn)
   calc
-    _ ≤ ∑ p ∈ s,(C * (1 + Real.log n)) * a3 n p:=sum_le_sum hw
-    _ = (C * (1 + Real.log n)) * ∑ p ∈ s,a3 n p:=(mul_sum ..).symm
+    _ ≤ ∑ p ∈ s,(C * (1 + 𝒝 n)) * a3 n p:=sum_le_sum hw
+    _ = (C * (1 + 𝒝 n)) * ∑ p ∈ s,a3 n p:=(mul_sum ..).symm
     _ ≤ _:=mul_le_mul_of_nonneg_left hB (by positivity)
 end StepC
 end
@@ -8140,21 +8104,21 @@ open Set StableMarriage
 open scoped BigOperators
 namespace StepC
 noncomputable def dT (n : ℕ) : ℝ:=
-  16 * Real.log n / (n : ℝ) ^ (1 / 10 : ℝ)
+  16 * 𝒝 n / (n : ℝ) ^ (1 / 10 : ℝ)
 noncomputable def d1 (n : ℕ) : ℝ:=
-  2060 * Real.log n / n
+  2060 * 𝒝 n / n
 noncomputable def f6 (n L : ℕ) : ℝ:=
-  ((L.choose 2 : ℝ) + L * (2 * n / (Real.log n) ^ 3)) * d1 n
+  ((L.choose 2 : ℝ) + L * (2 * n / (𝒝 n) ^ 3)) * d1 n
 theorem gZ {n L : ℕ}
     (C : Fs (Fin n)) (p : Fin n->ℝ)
-    (hC : (Cᶜ.card : ℝ) ≤ 2 * n / (Real.log n) ^ 3)
+    (hC : (Cᶜ.card : ℝ) ≤ 2 * n / (𝒝 n) ^ 3)
     (hp : ∀ i,0 ≤ p i) (hp₁ : ∑ i,p i = 1)
     (hP : ∀ i,p i ≤ d1 n) :
     c8 C p L ≤ f6 n L:=by
   have hP₀ : 0 ≤ d1 n:=by unfold d1; positivity
   exact (kA C p L hp hp₁ hP).trans
     (mul_le_mul_of_nonneg_right
-      (add_le_add le_rfl (mul_le_mul_of_nonneg_left hC (Nat.cast_nonneg L))) hP₀)
+      (add_le_add le_rfl (mul_le_mul_of_nonneg_left hC (𝒬 L))) hP₀)
 abbrev a8 (n L : ℕ) : Prop:=
   iz (@CompLP.a8.self_ n L)
 theorem a8.cutoff_two {n L : ℕ} (h : a8 n L) :
@@ -8162,7 +8126,7 @@ theorem a8.cutoff_two {n L : ℕ} (h : a8 n L) :
   obtain ⟨hf,_,_,_⟩:=h
   exact hf
 theorem a8.log_cutoff {n L : ℕ} (h : a8 n L) :
-    100 ≤ Real.log (L : ℝ):=by
+    100 ≤ 𝒝 (L : ℝ):=by
   obtain ⟨_,hf,_,_⟩:=h
   exact hf
 theorem a8.arc {n L : ℕ} (h : a8 n L) :
@@ -8174,7 +8138,7 @@ theorem a8.label {n L : ℕ} (h : a8 n L) :
   obtain ⟨_,_,_,hf⟩:=h
   exact hf
 theorem kz {n : ℕ} (μ ν : ztM n) :
-    (Finset.univ.filter fun i : Fin n ↦ μ i = ν i)ᶜ =
+    (𝒠.filter fun i : Fin n ↦ μ i = ν i)ᶜ =
       (ar μ ν).support:=by
   classical
   ext i
@@ -8281,7 +8245,7 @@ def aB {μ ν : ztM n} (d : ag μ ν) :
 theorem fU (μ ν : ztM n) :
     MeasurableSet (bg μ ν):=by
   unfold bg
-  rw [Set.ofPred_forall]
+  rw [𝒨]
   refine MeasurableSet.iInter fun q ↦ ?_
   have sQ (i : bA μ ν) : Measurable (fun d : ag μ ν ↦ (d i).1):=
     measurable_fst.comp (measurable_pi_apply i)
@@ -8289,8 +8253,8 @@ theorem fU (μ ν : ztM n) :
     measurable_snd.comp (measurable_pi_apply i)
   simpa only [bE,bv,cN,
     ax,ak,ai,
-    ah,Set.mem_inter_iff,Set.mem_compl_iff,Set.mem_prod,Set.mem_Iio,
-    ← Set.ofPred_and,Set.compl_ofPred] using
+    ah,𝒿,𝓯,𝔃,𝔯,
+    ← 𝔐,Set.compl_ofPred] using
       (((measurableSet_lt (sQ q) (sQ ⟨(q.val.1,μ q.val.1),Or.inl rfl⟩)).inter
         (measurableSet_lt (sO q) (sO ⟨(μ.symm q.val.2,q.val.2),
           Or.inl (μ.apply_symm_apply q.val.2)⟩))).compl.inter
@@ -8305,7 +8269,7 @@ theorem en (μ : ztM n)
     aG x μ ↔ ∀ q : az n,
       (x (.inl q.1) q.2,x (.inr q.2) q.1) ∈
         cN (x (.inl q.1) (μ q.1)) (x (.inr q.2) (μ.symm q.2)):=by
-  simp only [cN,Set.mem_compl_iff,Set.mem_prod,Set.mem_Iio]
+  simp only [cN,𝓯,𝔃,𝔯]
   constructor
   · intro h q hlt
     have hne : μ q.1 ≠ q.2:=fun heq ↦ (lt_irrefl _) (heq ▸ hlt.1)
@@ -8323,7 +8287,7 @@ theorem fQ (μ ν : ztM n) (x : aa n) :
   have qe:=en ν x
   have hall : aG x μ /\ aG x ν ↔ ∀ q : az n,
       (x (.inl q.1) q.2,x (.inr q.2) q.1) ∈ bE d q:=by
-    simp only [d,bE,bv,Set.mem_inter_iff,
+    simp only [d,bE,bv,𝒿,
       jointManSpouseScoreLeft_split,jointManSpouseScoreRight_split,
       jointWomanSpouseScoreLeft_split,jointWomanSpouseScoreRight_split,qv,qe,forall_and]
   rw [hall]
@@ -8334,13 +8298,13 @@ theorem fQ (μ ν : ztM n) (x : aa n) :
     · intro q
       rw [show d q = _ from ch μ ν x q]
       exact h q.val
-    · refine Set.mem_pi.mpr fun q _ ↦ ?_
+    · refine 𝔷.mpr fun q _ ↦ ?_
       rw [show v q = _ from cL μ ν x q]
       exact h q.val
   · rintro ⟨hd,hv⟩ q
     by_cases hq : fi μ ν q
     · simpa only [d,ch] using hd ⟨q,hq⟩
-    · have h:=Set.mem_pi.mp hv ⟨q,hq⟩ (Set.mem_univ _)
+    · have h:=𝔷.mp hv ⟨q,hq⟩ (𝕰 _)
       simpa only [v,cL] using h
 noncomputable def d0 {μ ν : ztM n} (d : ag μ ν)
     (q : br μ ν) : Measure (ℝ × ℝ):=
@@ -8363,7 +8327,7 @@ instance {μ ν : ztM n} (d : ag μ ν) (q : br μ ν) :
     IsFiniteMeasure (cG d q):=by
   constructor
   rw [cG,Measure.smul_apply,smul_eq_mul,mul_comm]
-  exact (ENNReal.mul_inv_ne_top _).lt_top
+  exact (𝔿 _).lt_top
 noncomputable def cF {μ ν : ztM n} (d : ag μ ν) :
     Measure (cQ μ ν):=
   (b4 μ ν (aB d))⁻¹ •
@@ -8376,28 +8340,27 @@ theorem lH {μ ν : ztM n} (d : ag μ ν) :
     cc,Measure.smul_apply,smul_eq_mul,Measure.pi_pi]
   simp only [cG,d0,Measure.smul_apply,
     smul_eq_mul,Measure.restrict_apply_univ]
-  rw [ENNReal.prod_inv_distrib (fun _ _ _ _ _ ↦ Or.inr (measure_ne_top b7 _)),
-    Finset.prod_mul_distrib]
+  rw [𝔶 (fun _ _ _ _ _ ↦ Or.inr (measure_ne_top b7 _)), 𝓔]
 theorem fN {μ ν : ztM n}
     (d : ag μ ν)
     (hd : b4 μ ν (aB d) ≠ 0) :
     (b4 μ ν).restrict (aB d) =
       b4 μ ν (aB d) • cF d:=by
-  rw [cF,smul_smul,ENNReal.mul_inv_cancel hd (measure_ne_top _ _),
+  rw [cF,smul_smul,𝕀 hd (measure_ne_top _ _),
     one_smul]
 theorem nW {x : ℝ} (hx : x ∈ Icc 0 1) :
-    a1 (Ioi x) = ENNReal.ofReal (1 - x):=by
+    a1 (Ioi x) = 𝒜 (1 - x):=by
   rw [a1,Measure.restrict_apply measurableSet_Ioi]
   rw [show Ioi x ∩ Icc 0 1 = Ioc x 1 by
     ext u
     exact ⟨fun ⟨hlt,_,hle⟩ ↦ ⟨hlt,hle⟩,fun ⟨hlt,hle⟩ ↦ ⟨hlt,hx.1.trans hlt.le,hle⟩⟩]
-  exact Real.volume_Ioc
+  exact 𝕤
 theorem fF {μ ν : ztM n} (d : ag μ ν)
     (hL : ∀ m,ax d m ∈ Ico 0 1)
     (hR : ∀ m,ai d m ∈ Ico 0 1) :
     0 < b4 μ ν (aB d):=by
   rw [di]
-  refine pos_iff_ne_zero.mpr (Finset.prod_ne_zero_iff.mpr fun q _ ↦ ?_)
+  refine pos_iff_ne_zero.mpr (𝔺.mpr fun q _ ↦ ?_)
   let a:=max (ax d q.val.1) (ai d q.val.1)
   have ha : a ∈ Ico 0 1:=⟨(hL q.val.1).1.trans (le_max_left _ _),
     max_lt (hL q.val.1).2 (hR q.val.1).2⟩
@@ -8406,10 +8369,10 @@ theorem fF {μ ν : ztM n} (d : ag μ ν)
     have hap : a < p.1:=hp.1
     exact ⟨fun h ↦ ((le_max_left _ _).trans hap.le).not_gt (show p.1 < _ from h.1),
       fun h ↦ ((le_max_right _ _).trans hap.le).not_gt (show p.1 < _ from h.1)⟩
-  have hm : b7 (Ioi a ×ˢ (univ : Set ℝ)) = ENNReal.ofReal (1 - a):=by
+  have hm : b7 (Ioi a ×ˢ (univ : Set ℝ)) = 𝒜 (1 - a):=by
     rw [b7,Measure.prod_prod,measure_univ,mul_one,
       nW ⟨ha.1,ha.2.le⟩]
-  exact ((ENNReal.ofReal_pos.mpr (sub_pos.mpr ha.2)).trans_le
+  exact ((𝖅.mpr (sub_pos.mpr ha.2)).trans_le
     (hm ▸ measure_mono fj)).ne'
 theorem cP {μ ν : ztM n} (d : ag μ ν)
     {m : Fin n} (hm : μ m = ν m) :
@@ -8420,8 +8383,7 @@ theorem cP {μ ν : ztM n} (d : ag μ ν)
 theorem lq (x y₁ y₂ : ℝ) :
     bv x y₁ x y₂ = cN x (max y₁ y₂):=by
   ext p
-  simp only [bv,cN,Set.mem_inter_iff,Set.mem_compl_iff,
-    Set.mem_prod,Set.mem_Iio,lt_max_iff]
+  simp only [bv,cN,𝒿,𝓯, 𝔃,𝔯,lt_max_iff]
   tauto
 theorem dG (μ ν : ztM n)
     {C : Set (ag μ ν)} (hC : MeasurableSet C)
@@ -8441,13 +8403,13 @@ theorem dG (μ ν : ztM n)
   have hT : MeasurableSet T:=hC.inter (fU μ ν)
   have pU : e ⁻¹' E = S:=by
     ext x
-    simp only [Set.mem_preimage,E,S,T,Set.mem_ofPred_eq,Set.mem_inter_iff,e]
+    simp only [𝔬,E,S,T,𝒾,𝒿,e]
     have h:=fQ μ ν x
     tauto
   have hE_pre : E = e.symm ⁻¹' S:=by
     ext z
     have h:=Set.ext_iff.mp pU (e.symm z)
-    simpa only [Set.mem_preimage,MeasurableEquiv.apply_symm_apply] using h
+    simpa only [𝔬,MeasurableEquiv.apply_symm_apply] using h
   have hE : MeasurableSet E:=hE_pre ▸ hS.preimage e.symm.measurable
   have hf' : Measurable f':=hf.comp e.symm.measurable
   calc
@@ -8459,11 +8421,11 @@ theorem dG (μ ν : ztM n)
         ← lintegral_indicator hT]
       refine lintegral_congr fun d ↦ ?_
       by_cases hd : d ∈ T
-      · rw [Set.indicator_of_mem hd,← cc,
+      · rw [𝓒 hd,← cc,
           ← lintegral_indicator (ft d)]
         refine lintegral_congr fun v ↦ ?_
         by_cases hv : v ∈ aB d <;> simp [E,f',hd,hv,e]
-      · rw [Set.indicator_of_notMem hd]
+      · rw [𝓖 hd]
         simp [E,hd]
 end StepC
 end
@@ -8488,7 +8450,7 @@ noncomputable def eg (x b : ℝ) : Measure (ℝ × ℝ):=
 instance (x b : ℝ) : IsFiniteMeasure (eg x b):=by
   constructor
   rw [eg,Measure.smul_apply,smul_eq_mul,mul_comm]
-  exact (ENNReal.mul_inv_ne_top _).lt_top
+  exact (𝔿 _).lt_top
 theorem na {n : ℕ} {μ ν : ztM n} (d : ag μ ν)
     (i : ds μ ν) (j : aU i) :
     cG d (cY i j) =
@@ -8516,10 +8478,9 @@ theorem dy
     IsProbabilityMeasure (cG d q):=by
   rw [di] at ok
   constructor
-  rw [cG,Measure.smul_apply,smul_eq_mul,
-    ENNReal.inv_mul_cancel _ (measure_ne_top _ _)]
+  rw [cG,Measure.smul_apply,smul_eq_mul, 𝕁 _ (measure_ne_top _ _)]
   rw [d0,Measure.restrict_apply_univ]
-  exact Finset.prod_ne_zero_iff.mp ok q (Finset.mem_univ q)
+  exact 𝔺.mp ok q (𝒦 q)
 theorem fH {n : ℕ} {μ ν : ztM n}
     (d : ag μ ν)
     (ok : b4 μ ν (aB d) ≠ 0)
@@ -8534,14 +8495,14 @@ theorem ll {ι κ X : Type*}
     MeasurePreserving (fun v : ι->X ↦ fun k ↦ v (e k)) (Measure.pi m)
       (Measure.pi fun k ↦ m (e k)):=by
   classical
-  let : Fintype (Set.range e):=Subtype.fintype (· ∈ Set.range e)
+  let : Fintype (𝔫 e):=Subtype.fintype (· ∈ 𝔫 e)
   let E:=Equiv.ofInjective e e.injective
   let m' : κ->Measure X:=fun k ↦ m (e k)
-  have hm (i : Set.range e) : m' (E.symm i) = m i.val:=by
+  have hm (i : 𝔫 e) : m' (E.symm i) = m i.val:=by
     change m ((E (E.symm i)).val) = m i.val
     rw [E.apply_symm_apply]
   have h₁:=measurePreserving_fst.comp
-    (measurePreserving_piEquivPiSubtypeProd m (· ∈ Set.range e))
+    (measurePreserving_piEquivPiSubtypeProd m (· ∈ 𝔫 e))
   have h₂:=measurePreserving_piCongrLeft m' E.symm
   simp only [hm] at h₂
   convert h₂.comp h₁ using 1
@@ -8577,7 +8538,7 @@ theorem ns {ι X : Type*} {κ : ι->Type*}
     exact ⟨fun h i j ↦ h ⟨i,j⟩,fun h q ↦ h q.1 q.2⟩
   rw [pU]
   simp_rw [Measure.pi_pi]
-  exact (Fintype.prod_sigma' _).symm
+  exact (𝕿 _).symm
 theorem lY {n : ℕ} {μ ν : ztM n}
     (d : ag μ ν)
     (ok : b4 μ ν (aB d) ≠ 0) :
@@ -8607,18 +8568,18 @@ theorem kN {x b : ℝ}
     (hx : x ∈ Ico 0 1) (hb : b ∈ Icc 0 1) :
     IsProbabilityMeasure (eg x b):=by
   constructor
-  rw [eg,Measure.smul_apply,smul_eq_mul,ENNReal.inv_mul_cancel]
+  rw [eg,Measure.smul_apply,smul_eq_mul,𝕁]
   · rw [ej ⟨hx.1,hx.2.le⟩ hb]
-    exact ENNReal.ofReal_ne_zero_iff.mpr (ii hx hb)
+    exact 𝔮.mpr (ii hx hb)
   · exact measure_ne_top _ _
 theorem nX {x u : ℝ} (hx : 0 ≤ x) (hu : u ≤ 1) :
-    a1 (Ico x u) = ENNReal.ofReal (u - x):=by
+    a1 (Ico x u) = 𝒜 (u - x):=by
   have fj : Ico x u ⊆ Icc 0 1:=fun _ h ↦ ⟨hx.trans h.1,h.2.le.trans hu⟩
   rw [a1,Measure.restrict_apply measurableSet_Ico,
-    inter_eq_left.mpr fj,Real.volume_Ico]
+    inter_eq_left.mpr fj,𝔆]
 theorem lO {x y b u : ℝ} (hx : x ∈ Ico 0 1)
     (hy : y ∈ Icc 0 1) (hb : b ∈ Icc 0 1) (hyb : y ≤ b) (hu : u ∈ Icc x 1) :
-    eg x b (Iio u ×ˢ Iio y) = ENNReal.ofReal ((u - x) * y / (1 - x * b)):=by
+    eg x b (Iio u ×ˢ Iio y) = 𝒜 ((u - x) * y / (1 - x * b)):=by
   have rc : (Iio u ×ˢ Iio y) ∩ (Iio x ×ˢ Iio b)ᶜ = Ico x u ×ˢ Iio y:=by
     ext p
     simp only [mem_inter_iff,mem_prod,mem_Iio,mem_Ico,mem_compl_iff]
@@ -8628,17 +8589,14 @@ theorem lO {x y b u : ℝ} (hx : x ∈ Ico 0 1)
     ej ⟨hx.1,hx.2.le⟩ hb,eL,
     Measure.restrict_apply (measurableSet_Iio.prod measurableSet_Iio),rc,Measure.prod_prod,
     nX hx.1 hu.2,dx hy,
-    ← ENNReal.ofReal_mul (sub_nonneg.mpr hu.1),
-    ENNReal.ofReal_div_of_pos (ii hx hb),div_eq_mul_inv,mul_comm]
+    ← 𝒤 (sub_nonneg.mpr hu.1), 𝒼 (ii hx hb),div_eq_mul_inv,mul_comm]
 theorem oU {x y b u : ℝ} (hx : x ∈ Ico 0 1)
     (hy : y ∈ Icc 0 1) (hb : b ∈ Icc 0 1) (hyb : y ≤ b) (hu : u ∈ Icc x 1) :
-    eg x b (Iio u ×ˢ Iio y)ᶜ =
-      ENNReal.ofReal (1 - (u - x) * y / (1 - x * b)):=by
+    eg x b (Iio u ×ˢ Iio y)ᶜ = 𝒜 (1 - (u - x) * y / (1 - x * b)):=by
   let:=kN hx hb
   rw [measure_compl (measurableSet_Iio.prod measurableSet_Iio) (measure_ne_top _ _),
-    measure_univ,lO hx hy hb hyb hu,
-    ENNReal.ofReal_sub _ (div_nonneg (mul_nonneg (sub_nonneg.mpr hu.1) hy.1)
-      (ii hx hb).le),ENNReal.ofReal_one]
+    measure_univ,lO hx hy hb hyb hu, 𝓷 _ (div_nonneg (mul_nonneg (sub_nonneg.mpr hu.1) hy.1)
+      (ii hx hb).le),𝓀]
 theorem fq {x y b : ℝ} (hx : x ∈ Ico 0 1)
     (hy : y ∈ Icc 0 1) (hb : b ∈ Icc 0 1) :
     (1 - x) * y ≤ d2 x y b /\ d2 x y b ≤ y:=by
@@ -8656,16 +8614,15 @@ theorem mD {ι : Type*} [Fintype ι] {x v b₀ : ℝ}
     (hy : ∀ k,y k ∈ Icc 0 1) (hb : ∀ k,b k ∈ Icc 0 1)
     (hyb : ∀ k,y k ≤ b k) :
     ((eg x b₀).prod (Measure.pi fun k ↦ eg x (b k)))
-        (ci x v y) =
-      ENNReal.ofReal (d2 x v b₀ *
-        scoreRowMass Finset.univ (fun k ↦ d2 x (y k) (b k)) 0 1):=by
+        (ci x v y) = 𝒜 (d2 x v b₀ *
+        scoreRowMass 𝒠 (fun k ↦ d2 x (y k) (b k)) 0 1):=by
   let T : Set (ℝ × ℝ):=Ioi x ×ˢ Iio v
   let m:=eg x b₀
   let m':=Measure.pi fun k ↦ eg x (b k)
   let r (k : ι):=y k / (1 - x * b k)
-  let F (u : ℝ):=scoreRowKernel Finset.univ r (u - x)
+  let F (u : ℝ):=scoreRowKernel 𝒠 r (u - x)
   have hT : MeasurableSet T:=measurableSet_Ioi.prod measurableSet_Iio
-  have hF : Continuous F:=(kT Finset.univ r).comp
+  have hF : Continuous F:=(kT 𝒠 r).comp
     (continuous_id.sub continuous_const)
   have pa (u : ℝ) (hu : u ∈ Icc x 1) : ∀ k,0 ≤ 1 - (u - x) * r k:=by
     intro k
@@ -8683,7 +8640,7 @@ theorem mD {ι : Type*} [Fintype ι] {x v b₀ : ℝ}
     exact ae_restrict_of_ae (ae_restrict_mem (measurableSet_Icc.prod measurableSet_Icc))
   have qd :
       (fun uv ↦ m' (Prod.mk uv ⁻¹' ci x v y)) =ᵐ[m]
-        T.indicator (fun uv ↦ ENNReal.ofReal (F uv.1)):=by
+        T.indicator (fun uv ↦ 𝒜 (F uv.1)):=by
     filter_upwards [hsupp] with uv huv
     by_cases ht : uv ∈ T
     · have hu : uv.1 ∈ Icc x 1:=⟨(show x < uv.1 from ht.1).le,huv.1.2⟩
@@ -8693,17 +8650,17 @@ theorem mD {ι : Type*} [Fintype ι] {x v b₀ : ℝ}
         simp only [mem_preimage,ci,mem_ofPred_eq,mem_pi,mem_univ,
           true_implies,mem_compl_iff,mem_prod,mem_Iio]
         exact ⟨fun h ↦ h.2.2,fun h ↦ ⟨ht.1,ht.2,h⟩⟩
-      rw [pU,Set.indicator_of_mem ht]
-      change (Measure.pi _ _) = ENNReal.ofReal (F uv.1)
+      rw [pU,𝓒 ht]
+      change (Measure.pi _ _) = 𝒜 (F uv.1)
       rw [Measure.pi_pi]
       simp_rw [oU hx (hy _) (hb _) (hyb _) hu]
       unfold F scoreRowKernel r
       simp only [mul_div_assoc]
-      exact (ENNReal.ofReal_prod_of_nonneg fun k _ ↦ pa uv.1 hu k).symm
+      exact (𝓂 fun k _ ↦ pa uv.1 hu k).symm
     · have pU : Prod.mk uv ⁻¹' ci x v y = ∅:=by
         apply eq_empty_iff_forall_notMem.mpr
         exact fun z hz ↦ ht ⟨hz.1,hz.2.1⟩
-      rw [pU,measure_empty,Set.indicator_of_notMem ht]
+      rw [pU,measure_empty,𝓖 ht]
   change (m.prod m') (ci x v y) = _
   rw [Measure.prod_apply (dM x v y),
     lintegral_congr_ae qd,lintegral_indicator hT]
@@ -8716,7 +8673,7 @@ theorem mD {ι : Type*} [Fintype ι] {x v b₀ : ℝ}
     change (x < u /\ 0 ≤ u /\ u ≤ 1) ↔ (x < u /\ u ≤ 1)
     exact ⟨fun h ↦ ⟨h.1,h.2.2⟩,fun h ↦ ⟨h.1,hx.1.trans h.1.le,h.2⟩⟩
   have sk : m.restrict T =
-      (ENNReal.ofReal (1 - x * b₀))⁻¹ •
+      (𝒜 (1 - x * b₀))⁻¹ •
         ((volume.restrict (Ioc x 1)).prod (a1.restrict (Iio v))):=by
     dsimp [m,eg]
     rw [Measure.restrict_smul,ej ⟨hx.1,hx.2.le⟩ hb₀,
@@ -8724,38 +8681,37 @@ theorem mD {ι : Type*} [Fintype ι] {x v b₀ : ℝ}
     change _ • (a1.prod a1).restrict (Ioi x ×ˢ Iio v) = _
     rw [← Measure.prod_restrict,qv]
   have hoff (t : ℝ) : F (x + (1 - x) * t) =
-      scoreRowKernel Finset.univ (fun k ↦ d2 x (y k) (b k)) t:=by
+      scoreRowKernel 𝒠 (fun k ↦ d2 x (y k) (b k)) t:=by
     unfold F scoreRowKernel
-    refine Finset.prod_congr rfl fun k _ ↦ ?_
+    refine 𝓏 rfl fun k _ ↦ ?_
     unfold r d2
     ring
   have haff : (1 - x) *
-      scoreRowMass Finset.univ (fun k ↦ d2 x (y k) (b k)) 0 1 =
+      scoreRowMass 𝒠 (fun k ↦ d2 x (y k) (b k)) 0 1 =
         ∫ u in x..1,F u:=by
     have h:=intervalIntegral.smul_integral_comp_add_mul (a:=(0 : ℝ)) (b:=1)
       F (1 - x) x
     simp only [smul_eq_mul,mul_zero,add_zero,mul_one,hoff] at h
     simpa only [show x + (1 - x) = 1 by ring,scoreRowMass] using h
   rw [sk,lintegral_smul_measure]
-  rw [show (fun uv : ℝ × ℝ ↦ ENNReal.ofReal (F uv.1)) =
-      (fun uv : ℝ × ℝ ↦ ENNReal.ofReal (F uv.1) * (1 : ℝ≥0∞)) by simp only [mul_one]]
+  rw [show (fun uv : ℝ × ℝ ↦ 𝒜 (F uv.1)) =
+      (fun uv : ℝ × ℝ ↦ 𝒜 (F uv.1) * (1 : ℝ≥0∞)) by simp only [mul_one]]
   rw [lintegral_prod_mul hF.measurable.ennreal_ofReal.aemeasurable measurable_const.aemeasurable,
     lintegral_const,one_mul,Measure.restrict_apply_univ,dx hv,
     smul_eq_mul]
   have rr :
-      (∫⁻ u in Ioc x 1,ENNReal.ofReal (F u)) = ENNReal.ofReal (∫ u in x..1,F u):=by
+      (∫⁻ u in Ioc x 1,𝒜 (F u)) = 𝒜 (∫ u in x..1,F u):=by
     rw [intervalIntegral.integral_of_le hx.2.le,ofReal_integral_eq_lintegral_ofReal]
     · exact (hF.intervalIntegrable _ _).1
     · filter_upwards [ae_restrict_mem (μ:=volume) (measurableSet_Ioc : MeasurableSet (Ioc x 1))]
         with u hu
-      exact Finset.prod_nonneg fun k _ ↦ pa u ⟨hu.1.le,hu.2⟩ k
-  rw [rr,← haff,ENNReal.ofReal_mul (sub_nonneg.mpr hx.2.le)]
+      exact 𝓙 fun k _ ↦ pa u ⟨hu.1.le,hu.2⟩ k
+  rw [rr,← haff,𝒤 (sub_nonneg.mpr hx.2.le)]
   have sH :
-      ENNReal.ofReal (d2 x v b₀) =
-        (ENNReal.ofReal (1 - x * b₀))⁻¹ * (ENNReal.ofReal (1 - x) * ENNReal.ofReal v):=by
-    rw [d2,ENNReal.ofReal_div_of_pos (ii hx hb₀),
-      ENNReal.ofReal_mul (sub_nonneg.mpr hx.2.le),div_eq_mul_inv,mul_comm]
-  rw [ENNReal.ofReal_mul ((mul_nonneg (sub_nonneg.mpr hx.2.le) hv.1).trans
+      𝒜 (d2 x v b₀) =
+        (𝒜 (1 - x * b₀))⁻¹ * (𝒜 (1 - x) * 𝒜 v):=by
+    rw [d2,𝒼 (ii hx hb₀), 𝒤 (sub_nonneg.mpr hx.2.le),div_eq_mul_inv,mul_comm]
+  rw [𝒤 ((mul_nonneg (sub_nonneg.mpr hx.2.le) hv.1).trans
     (fq hx hv hb₀).1),sH]
   ac_rfl
 def cv {n : ℕ} {μ ν : ztM n} (d : ag μ ν) :
@@ -8776,7 +8732,7 @@ def cv {n : ℕ} {μ ν : ztM n} (d : ag μ ν) :
     aL (aw ν x).1 i
   simp [bq]
 theorem iL {n : ℕ} (μ ν : ztM n)
-    (x : aa n) (hs : aG x ν) (ht : ∀ r,Function.Injective (x r))
+    (x : aa n) (hs : aG x ν) (ht : ∀ r,𝒞 (x r))
     (i : ds μ ν) (j : aU i) :
     fO (aj μ ν x).2 i ∈
         aZ (cv (aj μ ν x).1) i.val j ↔
@@ -8801,9 +8757,8 @@ theorem mc {n : ℕ} {μ ν : ztM n}
     (hx : ai d i.val ∈ Ico 0 1)
     (hL : ∀ w,ak d w ∈ Icc 0 1)
     (hR : ∀ w,ah d w ∈ Icc 0 1) :
-    f3 d i (aZ (cv d) i.val j) =
-      ENNReal.ofReal (gl d i j.val *
-        scoreRowMass Finset.univ
+    f3 d i (aZ (cv d) i.val j) = 𝒜 (gl d i j.val *
+        scoreRowMass 𝒠
           (fun k : {k : aU i // k ≠ j} ↦
             gl d i k.val.val) 0 1):=by
   let x:=ai d i.val
@@ -8837,14 +8792,14 @@ theorem fW {n : ℕ} (μ ν : ztM n) :
     ∀ᵐ d ∂b8 μ ν,∀ᵐ v ∂cF d,
       d ∈ bg μ ν->
       let x:=(aj μ ν).symm (d,v)
-      (∀ row,Function.Injective (x row)) /\ aG x μ /\ aG x ν:=by
+      (∀ row,𝒞 (x row)) /\ aG x μ /\ aG x ν:=by
   have ht : ∀ᵐ z ∂((b8 μ ν).prod (b4 μ ν)),
-      ∀ row,Function.Injective ((aj μ ν).symm z row):=
+      ∀ row,𝒞 ((aj μ ν).symm z row):=
     ((dw μ ν).symm).quasiMeasurePreserving.ae
       (dX n)
   filter_upwards [Measure.ae_ae_of_ae_prod ht] with d hd
   have hv : ∀ᵐ v ∂(b4 μ ν).restrict (aB d),
-      (∀ row,Function.Injective ((aj μ ν).symm (d,v) row)) /\
+      (∀ row,𝒞 ((aj μ ν).symm (d,v) row)) /\
         v ∈ aB d:=
     (ae_restrict_of_ae hd).and (ae_restrict_mem (ft d))
   have hv':=Measure.ae_smul_measure hv
@@ -8910,13 +8865,13 @@ theorem gI
   rw [f3,normalizedStableScoreRowLaw,rN,Measure.pi_univ]
   simp_rw [na,eg]
   change Measure.pi (fun j ↦ (m j univ)⁻¹ • m j) = (∏ j,m j univ)⁻¹ • Measure.pi m
-  rw [ENNReal.prod_inv_distrib (fun _ _ _ _ _ ↦ Or.inr (measure_ne_top _ _))]
-  refine qo m _ fun j ↦ ENNReal.inv_ne_top.mpr ?_
+  rw [𝔶 (fun _ _ _ _ _ ↦ Or.inr (measure_ne_top _ _))]
+  refine qo m _ fun j ↦ 𝖋.mpr ?_
   have hb : b j ∈ Icc 0 1:=
     ⟨(hL _).1.trans (le_max_left _ _),max_le (hL _).2 (hR _).2⟩
   change eL x (b j) univ ≠ 0
   rw [ej ⟨hx.1,hx.2.le⟩ hb]
-  exact ENNReal.ofReal_ne_zero_iff.mpr (ii hx hb)
+  exact 𝔮.mpr (ii hx hb)
 section FiniteOutcomes
 variable {n : ℕ} {μ ν : ztM n} [MeasurableSpace (Option (Fin n))]
 noncomputable def fR (d : ag μ ν)
@@ -8957,9 +8912,8 @@ theorem nJ {ι : Type*} [Fintype ι]
     · exact measurable_const
   refine ⟨hf,(Measure.pi_eq fun s hs ↦ ?_).symm⟩
   rw [Measure.map_apply hf (MeasurableSet.univ_pi hs),
-    ← Fintype.prod_subtype_mul_prod_subtype P (fun i ↦ m' i (s i))]
-  have ok : (∏ i : Subtype P,m' i.val (s i.val)) = ∏ i : Subtype P,m i (s i.val):=
-    Finset.prod_congr rfl fun i _ ↦ by simp only [m',dif_pos i.property]
+    ← 𝕾 P (fun i ↦ m' i (s i))]
+  have ok : (∏ i : Subtype P,m' i.val (s i.val)) = ∏ i : Subtype P,m i (s i.val):= 𝓏 rfl fun i _ ↦ by simp only [m',dif_pos i.property]
   rw [ok]
   by_cases h : ∀ i : {i // ¬P i},(none : Option ι) ∈ s i.val
   · have pU : f ⁻¹' univ.pi s = univ.pi (fun i : Subtype P ↦ s i.val):=by
@@ -8971,7 +8925,7 @@ theorem nJ {ι : Type*} [Fintype ι]
           · simpa only [dif_pos hi] using hv ⟨i,hi⟩
           · simpa only [dif_neg hi] using h ⟨i,hi⟩⟩
     have hc : (∏ i : {i // ¬P i},m' i.val (s i.val)) = 1:=by
-      apply Finset.prod_eq_one
+      apply Đ
       intro i _
       simp only [m',dif_neg i.property,Measure.dirac_apply' _ (hs i.val),indicator_of_mem (h i),
         Pi.one_apply]
@@ -8980,9 +8934,9 @@ theorem nJ {ι : Type*} [Fintype ι]
     obtain ⟨i,hi⟩:=h
     have pU : f ⁻¹' univ.pi s = ∅:=by
       refine eq_empty_iff_forall_notMem.mpr fun v hv ↦ hi ?_
-      simpa only [f,dif_neg i.property] using Set.mem_pi.mp hv i.val (Set.mem_univ _)
+      simpa only [f,dif_neg i.property] using 𝔷.mp hv i.val (𝕰 _)
     have hc : (∏ i : {i // ¬P i},m' i.val (s i.val)) = 0:=by
-      apply Finset.prod_eq_zero (Finset.mem_univ i)
+      apply ď (𝒦 i)
       simp only [m',dif_neg i.property,Measure.dirac_apply' _ (hs i.val),indicator_of_notMem hi]
     rw [pU,measure_empty,hc,mul_zero]
 theorem kg (d : ag μ ν)
@@ -9015,7 +8969,7 @@ theorem ik (μ ν : ztM n) :
   intro hm i j
   let x:=(aj μ ν).symm (d,v)
   have ht:=(hv hm).1
-  have qz : Function.Injective (fun k : aU i ↦ (fO v i k).1):=by
+  have qz : 𝒞 (fun k : aU i ↦ (fO v i k).1):=by
     intro k l h
     apply Subtype.ext
     apply ν.injective
@@ -9054,7 +9008,7 @@ theorem lJ (d : ag μ ν)
     (hX : ai d i.val ≤ X) :
     let y:=fun k : Fin n ↦ ah d (ν k)
     let Y:=∑ k,y k
-    0 < Y->ENNReal.ofReal ((1 - (X + 1 / Y)) * (y j.val / Y)) ≤
+    0 < Y->𝒜 ((1 - (X + 1 / Y)) * (y j.val / Y)) ≤
       e4 d i.val {some j.val}:=by
   intro y Y hY
   let x:=ai d i.val
@@ -9068,11 +9022,11 @@ theorem lJ (d : ag μ ν)
     (mul_nonneg (sub_nonneg.mpr hx.2.le) (hR _).1).trans (hw k).1
   have pT : ∑ k : K,a k ≤ Y:=
     by
-      have qz : Function.Injective (fun k : K ↦ k.val.val):=fun _ _ h ↦ Subtype.ext (Subtype.ext h)
-      calc ∑ k : K,a k ≤ ∑ k : K,y k.val.val:=Finset.sum_le_sum fun k _ ↦ (hw _).2
-        _ = ∑ k ∈ Finset.univ.map ⟨_,qz⟩,y k:=(Finset.sum_map Finset.univ ⟨_,qz⟩ y).symm
-        _ ≤ Y:=Finset.sum_le_sum_of_subset_of_nonneg (Finset.subset_univ _) fun _ _ _ ↦ (hR _).1
-  have hm:=nl (J:=Finset.univ) (a:=a)
+      have qz : 𝒞 (fun k : K ↦ k.val.val):=fun _ _ h ↦ Subtype.ext (Subtype.ext h)
+      calc ∑ k : K,a k ≤ ∑ k : K,y k.val.val:=𝒩 fun k _ ↦ (hw _).2
+        _ = ∑ k ∈ 𝒠.map ⟨_,qz⟩,y k:=(𝔴 𝒠 ⟨_,qz⟩ y).symm
+        _ ≤ Y:=𝒲 (𝓘 _) fun _ _ _ ↦ (hR _).1
+  have hm:=nl (J:=𝒠) (a:=a)
     (fun k _ ↦ ⟨h₀ _,(hw _).2.trans (hR _).2⟩) pT
   have sH : 1 - (X + 1 / Y) ≤ (1 - x) * Y / (1 + Y):=by
     apply (le_div_iff₀ (by linarith only [hY])).mpr
@@ -9080,12 +9034,12 @@ theorem lJ (d : ag μ ν)
     nlinarith only [hgap,hx.1.trans hX,div_mul_cancel₀ (1 : ℝ) hY.ne',
       one_div_nonneg.mpr hY.le]
   rw [nP d i j hx hL hR,mc d i j hx hL hR]
-  apply ENNReal.ofReal_le_ofReal
+  apply 𝒰
   calc
     _ ≤ (1 - x) * Y / (1 + Y) * (y j.val / Y):=
       mul_le_mul_of_nonneg_right sH (div_nonneg (hR _).1 hY.le)
     _ = ((1 - x) * y j.val) * (1 / (1 + Y)):=by field_simp [hY.ne']
-    _ ≤ gl d i j.val * scoreRowMass Finset.univ a 0 1:=
+    _ ≤ gl d i j.val * scoreRowMass 𝒠 a 0 1:=
       mul_le_mul (hw _).1 hm (by positivity) (h₀ _)
 end FiniteOutcomes
 theorem jI {n : ℕ} (μ ν : ztM n) :
@@ -9112,20 +9066,20 @@ namespace StepC
 variable {n : ℕ}
 def dQ (μ ν : ztM n) (L : ℕ) : Set (aa n):=
   {x | ((cC (au x) μ ν L).card : ℝ) <
-    (9 / 10 : ℝ) * Real.log L}
+    (9 / 10 : ℝ) * 𝒝 L}
 def bh (μ ν : ztM n) (L : ℕ) : Set (aa n):=
   {x | ((e5 (au x) μ ν L).card : ℝ) <
-    (9 / 10 : ℝ) * Real.log L}
+    (9 / 10 : ℝ) * 𝒝 L}
 theorem kj (μ ν : ztM n) (L : ℕ) :
     MeasurableSet (dQ μ ν L):=
   bB n (MeasurableSet.of_discrete :
     MeasurableSet {p : ztP n | ((cC p μ ν L).card : ℝ) <
-      (9 / 10 : ℝ) * Real.log L})
+      (9 / 10 : ℝ) * 𝒝 L})
 theorem eI (μ ν : ztM n) (L : ℕ) :
     MeasurableSet (bh μ ν L):=
   bB n (MeasurableSet.of_discrete :
     MeasurableSet {p : ztP n | ((e5 p μ ν L).card : ℝ) <
-      (9 / 10 : ℝ) * Real.log L})
+      (9 / 10 : ℝ) * 𝒝 L})
 theorem gm {b : ℝ} {K L : ℕ}
     (hL : 2 ≤ L) (μ ν : ztM n) :
     av (b1 b K L) μ ν ⊆
@@ -9133,10 +9087,10 @@ theorem gm {b : ℝ} {K L : ℕ}
   intro x hx
   by_contra h
   have h1:=not_lt.mp (fun h1 ↦ h (Or.inl h1) :
-    ¬ ((cC (au x) μ ν L).card : ℝ) < (9 / 10 : ℝ) * Real.log L)
+    ¬ ((cC (au x) μ ν L).card : ℝ) < (9 / 10 : ℝ) * 𝒝 L)
   have h2:=not_lt.mp (fun h2 ↦ h (Or.inr h2) :
-    ¬ ((e5 (au x) μ ν L).card : ℝ) < (9 / 10 : ℝ) * Real.log L)
-  have hl : 0 < Real.log (L : ℝ):=Real.log_pos (by exact_mod_cast (by omega : 1 < L))
+    ¬ ((e5 (au x) μ ν L).card : ℝ) < (9 / 10 : ℝ) * 𝒝 L)
+  have hl : 0 < 𝒝 (L : ℝ):=Ķ (by exact_mod_cast (by omega : 1 < L))
   have hc:=hx.2.2.2.rank.forced_background_card_le
   linarith
 end StepC
@@ -9147,7 +9101,7 @@ open scoped BigOperators ENNReal
 namespace StepC
 variable {n : ℕ} {μ ν : ztM n}
 def ca (μ ν : ztM n) : Fs (Fin n):=
-  Finset.univ.filter fun i ↦ μ i = ν i
+  𝒠.filter fun i ↦ μ i = ν i
 @[simp] theorem mem_jointBackgroundLabels {i : Fin n} :
     i ∈ ca μ ν ↔ μ i = ν i:=by
   simp [ca]
@@ -9161,15 +9115,14 @@ noncomputable def jointBackgroundArcError (d : ag μ ν) (X : ℝ) : ℝ:=
     cg (aj μ ν x).1 = aO x ν:=by
   rw [es]
   unfold cg
-  exact Finset.sum_congr rfl fun j _ ↦ jointWomanSpouseScoreRight_split μ ν x (ν j)
+  exact 𝒥 rfl fun j _ ↦ jointWomanSpouseScoreRight_split μ ν x (ν j)
 @[simp] theorem jointBackgroundWeight_split (μ ν : ztM n) (x : aa n) (j : Fin n) :
     eF (aj μ ν x).1 j =
       aI x ν (ν j) / aO x ν:=by
   rw [eF,jointBackgroundFemaleTotal_split,
     jointWomanSpouseScoreRight_split,aI]
 theorem fL (μ ν : ztM n) :
-    Measurable (cg (μ:=μ) (ν:=ν)):=
-  Finset.measurable_sum _ fun _ _ ↦ measurable_snd.comp (measurable_pi_apply _)
+    Measurable (cg (μ:=μ) (ν:=ν)):= 𝒢 _ fun _ _ ↦ measurable_snd.comp (measurable_pi_apply _)
 theorem mw (μ ν : ztM n) (j : Fin n) :
     Measurable (fun d : ag μ ν ↦ eF d j):=
   (measurable_snd.comp (measurable_pi_apply _)).div (fL μ ν)
@@ -9186,7 +9139,7 @@ theorem jC (d : ag μ ν)
 theorem kQ (d : ag μ ν)
     (hY : 0 < cg d) : ∑ i,eF d i = 1:=by
   unfold eF
-  rw [← Finset.sum_div]
+  rw [← 𝔌]
   exact div_self hY.ne'
 theorem e3.arcError_mem {d : ag μ ν} {L : ℕ} {X : ℝ}
     (h : e3 d L X) (hL : 2 ≤ L) (hX : 0 ≤ X) :
@@ -9206,10 +9159,10 @@ theorem e3.arcLower
   intro i hi j _ hij
   let ic : ds μ ν:=⟨i,mem_jointBackgroundLabels.mp hi⟩
   let jc : aU ic:=⟨j,hij⟩
-  exact (ENNReal.ofReal_le_iff_le_toReal (measure_ne_top _ _)).mp
+  exact (𝖇 (measure_ne_top _ _)).mp
     (lJ d ic jc (hmR i) hfL hfR (h.male_le i) h.total_pos)
 theorem fG
-    (d : ag μ ν) {L : ℕ} (hL : 2 ≤ L) (kL : 100 ≤ Real.log (L : ℝ))
+    (d : ag μ ν) {L : ℕ} (hL : 2 ≤ L) (kL : 100 ≤ 𝒝 (L : ℝ))
     {X : ℝ} (hX : 0 ≤ X)
     (hgeo : e3 d L X)
     (hmL : ∀ i,ax d i ∈ Ico 0 1)
@@ -9218,7 +9171,7 @@ theorem fG
     (hfR : ∀ w,ah d w ∈ Icc 0 1) :
     cF d {v |
       (d8 (ca μ ν) L (fR d v) : ℝ) <
-        (9 / 10 : ℝ) * Real.log (L : ℝ)} ≤ ENNReal.ofReal (1200 / Real.log (L : ℝ)):=by
+        (9 / 10 : ℝ) * 𝒝 (L : ℝ)} ≤ 𝒜 (1200 / 𝒝 (L : ℝ)):=by
   classical
   let : MeasurableSpace (Option (Fin n)):=⊤
   let : DiscreteMeasurableSpace (Option (Fin n)):=⟨fun _ ↦ trivial⟩
@@ -9230,7 +9183,7 @@ theorem fG
     iK d ok i
   have hp : ∀ i,0 ≤ p i:=jC d hfR hgeo.total_pos
   let E : Set (Fin n->Option (Fin n)):={f | (d8 C L f : ℝ) <
-    (9 / 10 : ℝ) * Real.log (L : ℝ)}
+    (9 / 10 : ℝ) * 𝒝 (L : ℝ)}
   change cF d (fR d ⁻¹' E) ≤ _
   rw [(kg d ok).measure_preimage
     (MeasurableSet.of_discrete : MeasurableSet E).nullMeasurableSet]
@@ -9250,10 +9203,10 @@ theorem iQ (μ ν : ztM n) (L : ℕ) :
   unfold d8 d7 e5 f4
   congr 1
   ext σ
-  simp only [Finset.mem_filter,db,Finset.mem_Icc,Finset.mem_univ,true_and]
+  simp only [𝒡,db,𝒺,𝒦,true_and]
   have hC : σ.support ⊆ ca μ ν ↔
       Disjoint σ.support (ar μ ν).support:=by
-    rw [Finset.disjoint_left]
+    rw [𝒵]
     refine ⟨fun h i hi hrel ↦ Equiv.Perm.mem_support.mp hrel ?_,fun h i hi ↦ ?_⟩
     · simpa only [ar,Equiv.trans_apply,ν.symm_apply_eq] using
         mem_jointBackgroundLabels.mp (h hi)
@@ -9268,42 +9221,41 @@ theorem iQ (μ ν : ztM n) (L : ℕ) :
     exact ⟨⟨(ab.isCycle hexp),fj,(ab.isCycle hexp).two_le_card_support,qf⟩,(ab.isCycle hexp),
       (hv hmark σ (ab.isCycle hexp) (fun i hi ↦ mem_jointBackgroundLabels.mp (fj hi))).mpr hexp⟩
 theorem eE
-    (μ ν : ztM n) {L : ℕ} (hL : 2 ≤ L) (kL : 100 ≤ Real.log (L : ℝ))
+    (μ ν : ztM n) {L : ℕ} (hL : 2 ≤ L) (kL : 100 ≤ 𝒝 (L : ℝ))
     {X : ℝ} (hX : 0 ≤ X) :
     ∀ᵐ d ∂b8 μ ν,d ∈ bg μ ν->
       e3 d L X->
       cF d ((fun v ↦ (aj μ ν).symm (d,v)) ⁻¹'
-        bh μ ν L) ≤ ENNReal.ofReal (1200 / Real.log (L : ℝ)):=by
+        bh μ ν L) ≤ 𝒜 (1200 / 𝒝 (L : ℝ)):=by
   filter_upwards [gN μ ν,
     iQ μ ν L] with d hd oE
   intro hmark hgeo
   have heq : ((fun v ↦ (aj μ ν).symm (d,v)) ⁻¹'
         bh μ ν L) =ᵐ[cF d]
       {v | (d8 (ca μ ν) L (fR d v) :
-        ℝ) < (9 / 10 : ℝ) * Real.log (L : ℝ)}:=by
+        ℝ) < (9 / 10 : ℝ) * 𝒝 (L : ℝ)}:=by
     filter_upwards [oE] with v hv
     apply propext
     change ((e5 (au ((aj μ ν).symm
-      (d,v))) μ ν L).card : ℝ) < (9 / 10 : ℝ) * Real.log (L : ℝ) ↔
+      (d,v))) μ ν L).card : ℝ) < (9 / 10 : ℝ) * 𝒝 (L : ℝ) ↔
         (d8 (ca μ ν) L (fR d v) :
-          ℝ) < (9 / 10 : ℝ) * Real.log (L : ℝ)
+          ℝ) < (9 / 10 : ℝ) * 𝒝 (L : ℝ)
     rw [hv hmark]
   rw [measure_congr heq]
   exact fG d hL kL hX hgeo
     hd.1 hd.2.1 hd.2.2.1 hd.2.2.2
 theorem fA
-    (μ ν : ztM n) {L : ℕ} (hL : 2 ≤ L) (kL : 100 ≤ Real.log (L : ℝ))
+    (μ ν : ztM n) {L : ℕ} (hL : 2 ≤ L) (kL : 100 ≤ 𝒝 (L : ℝ))
     {X : ℝ} (hX : 0 ≤ X)
     {D : Set (ag μ ν)} (hD : MeasurableSet D)
     (hgeo : ∀ᵐ d ∂b8 μ ν,d ∈ D->e3 d L X) :
     let A:={x | aG x μ /\ aG x ν /\ (aj μ ν x).1 ∈ D}
-    aE n (A ∩ bh μ ν L) ≤
-      ENNReal.ofReal (1200 / Real.log (L : ℝ)) * aE n A:=by
+    aE n (A ∩ bh μ ν L) ≤ 𝒜 (1200 / 𝒝 (L : ℝ)) * aE n A:=by
   let e:=aj μ ν
   let A:={x | aG x μ /\ aG x ν /\ (e x).1 ∈ D}
   let E:=bh μ ν L
   let g:=E.indicator (1 : aa n->ℝ≥0∞)
-  let c:=ENNReal.ofReal (1200 / Real.log (L : ℝ))
+  let c:=𝒜 (1200 / 𝒝 (L : ℝ))
   let W (d : ag μ ν):=b4 μ ν (aB d)
   have hE : MeasurableSet E:=eI μ ν L
   have hg : Measurable g:=measurable_const.indicator hE
@@ -9336,9 +9288,9 @@ theorem fA
       change E.indicator (1 : aa n->ℝ≥0∞) (e.symm (d,v)) =
         F.indicator (1 : cQ μ ν->ℝ≥0∞) v
       by_cases h : v ∈ F
-      · rw [Set.indicator_of_mem (show e.symm (d,v) ∈ E from h) _,Set.indicator_of_mem h]
+      · rw [𝓒 (show e.symm (d,v) ∈ E from h) _,𝓒 h]
         rfl
-      · rw [Set.indicator_of_notMem (show e.symm (d,v) ∉ E from h) _,Set.indicator_of_notMem h]
+      · rw [𝓖 (show e.symm (d,v) ∉ E from h) _,𝓖 h]
     rw [← cc,
       fN d ok,
       lintegral_smul_measure,smul_eq_mul,hsec,lintegral_indicator_one hF,mul_comm]
@@ -9354,7 +9306,7 @@ theorem fA
       dG μ ν hD hg
     _ ≤ ∫⁻ d in D ∩ bg μ ν,c * W d ∂b8 μ ν:=
       lintegral_mono_ae hb
-    _ = _:=by rw [lintegral_const_mul' _ _ ENNReal.ofReal_ne_top,hA]
+    _ = _:=by rw [lintegral_const_mul' _ _ 𝔂,hA]
 end StepC
 end
 section
@@ -9362,31 +9314,31 @@ open MeasureTheory Set StableMarriage
 open scoped BigOperators ENNReal
 namespace StepC
 noncomputable def c4 (s : ℝ) : ℝ:=
-  ∫ t,Real.exp (-s * t) ∂a1
+  ∫ t,𝒧 (-s * t) ∂a1
 theorem jh (s : ℝ) :
-    Integrable (fun t ↦ Real.exp (-s * t)) a1:=
-  (show Continuous (fun t : ℝ ↦ Real.exp (-s * t)) by fun_prop).integrableOn_Icc
+    Integrable (fun t ↦ 𝒧 (-s * t)) a1:=
+  (show Continuous (fun t : ℝ ↦ 𝒧 (-s * t)) by fun_prop).integrableOn_Icc
 theorem cE (s : ℝ) : 0 ≤ c4 s:=
-  integral_nonneg fun _ ↦ (Real.exp_pos _).le
+  integral_nonneg fun _ ↦ (𝓃 _).le
 theorem mr {s : ℝ} (hs : s ≠ 0) :
-    c4 s = (1 - Real.exp (-s)) / s:=by
+    c4 s = (1 - 𝒧 (-s)) / s:=by
   have hderiv (t : ℝ) :
-      HasDerivAt (fun x ↦ -(Real.exp (-s * x)) / s) (Real.exp (-s * t)) t:=by
-    exact (((Real.hasDerivAt_exp (-s * t)).comp t
+      HasDerivAt (fun x ↦ -(𝒧 (-s * x)) / s) (𝒧 (-s * t)) t:=by
+    exact (((ĺ (-s * t)).comp t
       (hasDerivAt_const_mul (-s))).neg.div_const s).congr_deriv (by field_simp)
   unfold c4 a1
   rw [integral_Icc_eq_integral_Ioc,
     ← intervalIntegral.integral_of_le (by norm_num : (0 : ℝ) ≤ 1),
     intervalIntegral.integral_eq_sub_of_hasDerivAt (fun x _ ↦ hderiv x)
       (Continuous.intervalIntegrable (by fun_prop) _ _)]
-  simp only [mul_one,mul_zero,Real.exp_zero]
+  simp only [mul_one,mul_zero,Ļ]
   ring
 theorem gq {s : ℝ} (hs : 0 < s) :
-    c4 s = (1 - Real.exp (-s)) / s:=
+    c4 s = (1 - 𝒧 (-s)) / s:=
   mr hs.ne'
 theorem ji : Measurable c4:=by
   have heq : c4 = ({0} : Set ℝ).piecewise (fun _ ↦ 1)
-      (fun s ↦ (1 - Real.exp (-s)) / s):=by
+      (fun s ↦ (1 - 𝒧 (-s)) / s):=by
     funext s
     by_cases h : s = 0
     · subst s
@@ -9395,20 +9347,20 @@ theorem ji : Measurable c4:=by
   rw [heq]
   exact measurable_const.piecewise (measurableSet_singleton _) (by fun_prop)
 theorem pG {s a : ℝ} (ha : 0 ≤ a) :
-    c4 (s - a) ≤ Real.exp a * c4 s:=by
+    c4 (s - a) ≤ 𝒧 a * c4 s:=by
   unfold c4
   rw [← integral_const_mul]
   refine integral_mono_ae (jh _) ((jh _).const_mul _) ?_
   have ht : ∀ᵐ t ∂a1,t ∈ Icc 0 1:=ae_restrict_mem measurableSet_Icc
   filter_upwards [ht] with t ht
-  rw [← Real.exp_add]
-  apply Real.exp_le_exp.mpr
+  rw [← 𝔢]
+  apply 𝔱.mpr
   nlinarith only [mul_le_mul_of_nonneg_left ht.2 ha]
 theorem od {s a : ℝ} (hs : 0 < s)
     (ha : 0 ≤ a) (hle : 2 * a ≤ s) :
-    c4 (s - a) ≤ Real.exp (2 * a / s) * c4 s:=by
+    c4 (s - a) ≤ 𝒧 (2 * a / s) * c4 s:=by
   have hsa : 0 < s - a:=by linarith
-  have hnum : 1 - Real.exp (-(s - a)) ≤ 1 - Real.exp (-s):=by
+  have hnum : 1 - 𝒧 (-(s - a)) ≤ 1 - 𝒧 (-s):=by
     gcongr
     linarith
   have hrat : s / (s - a) ≤ 1 + 2 * a / s:=by
@@ -9420,57 +9372,52 @@ theorem od {s a : ℝ} (hs : 0 < s)
     linarith
   rw [gq hsa,gq hs]
   calc
-    _ ≤ (1 - Real.exp (-s)) / (s - a):=div_le_div_of_nonneg_right hnum hsa.le
-    _ = (s / (s - a)) * ((1 - Real.exp (-s)) / s):=by field_simp
+    _ ≤ (1 - 𝒧 (-s)) / (s - a):=div_le_div_of_nonneg_right hnum hsa.le
+    _ = (s / (s - a)) * ((1 - 𝒧 (-s)) / s):=by field_simp
     _ ≤ _:=mul_le_mul_of_nonneg_right
-      (hrat.trans (by simpa only [add_comm] using Real.add_one_le_exp (2 * a / s)))
-      (div_nonneg (sub_nonneg.mpr (Real.exp_le_one_iff.mpr (by linarith))) hs.le)
+      (hrat.trans (by simpa only [add_comm] using Ľ (2 * a / s)))
+      (div_nonneg (sub_nonneg.mpr (𝕕.mpr (by linarith))) hs.le)
 theorem nH {ι : Type*} (I : Fs ι) {s : ℝ}
     (a : ι->ℝ) (ha : ∀ i ∈ I,0 ≤ a i) (qS : ∀ i ∈ I,a i ≤ 6)
     (pT : (∑ i ∈ I,a i) ≤ 2 * s) :
-    (∏ i ∈ I,c4 (s - a i)) ≤ Real.exp 24 * c4 s ^ I.card:=by
+    (∏ i ∈ I,c4 (s - a i)) ≤ 𝒧 24 * c4 s ^ I.card:=by
   by_cases h : s ≤ 12
   · calc
-      _ ≤ ∏ i ∈ I,Real.exp (a i) * c4 s:=
-        Finset.prod_le_prod (fun _ _ ↦ cE _)
+      _ ≤ ∏ i ∈ I,𝒧 (a i) * c4 s:= 𝓶 (fun _ _ ↦ cE _)
           (fun i hi ↦ pG (ha i hi))
-      _ = Real.exp (∑ i ∈ I,a i) * c4 s ^ I.card:=by
-        rw [Finset.prod_mul_distrib,Real.exp_sum,Finset.prod_const]
-      _ ≤ _:=mul_le_mul_of_nonneg_right (Real.exp_le_exp.mpr (by linarith))
+      _ = 𝒧 (∑ i ∈ I,a i) * c4 s ^ I.card:=by
+        rw [𝓔,𝔡,𝔚]
+      _ ≤ _:=mul_le_mul_of_nonneg_right (𝔱.mpr (by linarith))
         (pow_nonneg (cE s) _)
   · have hs' : 0 < s:=lt_of_lt_of_le (by norm_num : (0 : ℝ) < 12) (le_of_not_ge h)
     calc
-      _ ≤ ∏ i ∈ I,Real.exp (2 * a i / s) * c4 s:=
-        Finset.prod_le_prod (fun _ _ ↦ cE _)
+      _ ≤ ∏ i ∈ I,𝒧 (2 * a i / s) * c4 s:= 𝓶 (fun _ _ ↦ cE _)
           (fun i hi ↦ od hs' (ha i hi) (by linarith [qS i hi]))
-      _ = Real.exp (2 * (∑ i ∈ I,a i) / s) * c4 s ^ I.card:=by
-        rw [Finset.prod_mul_distrib,← Real.exp_sum,Finset.prod_const,Finset.mul_sum,
-          Finset.sum_div]
-      _ ≤ _:=mul_le_mul_of_nonneg_right (Real.exp_le_exp.mpr
+      _ = 𝒧 (2 * (∑ i ∈ I,a i) / s) * c4 s ^ I.card:=by
+        rw [𝓔,← 𝔡,𝔚,𝓄, 𝔌]
+      _ ≤ _:=mul_le_mul_of_nonneg_right (𝔱.mpr
           ((div_le_iff₀ hs').mpr (by linarith)))
         (pow_nonneg (cE s) _)
 theorem unitScoreLaw_Ico_of_mem_Icc₂ {a b : ℝ} (ha : 0 ≤ a) (hb : b ≤ 1) :
-    a1 (Ico a b) = ENNReal.ofReal (b - a):=by
+    a1 (Ico a b) = 𝒜 (b - a):=by
   have fj : Ico a b ⊆ Icc 0 1:=fun _ ht ↦ ⟨ha.trans ht.1,ht.2.le.trans hb⟩
-  rw [a1,Measure.restrict_apply measurableSet_Ico,inter_eq_left.mpr fj,
-    Real.volume_Ico]
+  rw [a1,Measure.restrict_apply measurableSet_Ico,inter_eq_left.mpr fj, 𝔆]
 theorem kb {x₁ y₁ x₂ y₂ : ℝ}
     (hx₁ : x₁ ∈ Icc 0 1) (hx₂ : x₂ ∈ Icc 0 1) (hy₁ : y₁ ∈ Icc 0 1)
     (hy₂ : y₂ ∈ Icc 0 1) (hx : x₁ ≤ x₂) :
     b7 (bv x₁ y₁ x₂ y₂) =
-      1 - ENNReal.ofReal (x₁ * max y₁ y₂ + (x₂ - x₁) * y₂):=by
+      1 - 𝒜 (x₁ * max y₁ y₂ + (x₂ - x₁) * y₂):=by
   let A:=Iio x₁ ×ˢ Iio (max y₁ y₂)
   let B:=Ico x₁ x₂ ×ˢ Iio y₂
   have hA : MeasurableSet A:=measurableSet_Iio.prod measurableSet_Iio
   have hB : MeasurableSet B:=measurableSet_Ico.prod measurableSet_Iio
   have sE : Disjoint A B:=by
-    rw [Set.disjoint_left]
+    rw [𝔦]
     intro p hp hq
     exact (not_lt_of_ge (show x₁ ≤ p.1 from hq.1.1)) (show p.1 < x₁ from hp.1)
   have heq : bv x₁ y₁ x₂ y₂ = (A ∪ B)ᶜ:=by
     ext p
-    simp only [bv,cN,A,B,Set.mem_inter_iff,
-      Set.mem_union,Set.mem_compl_iff,Set.mem_prod,Set.mem_Iio,Set.mem_Ico,lt_max_iff]
+    simp only [bv,cN,A,B,𝒿, 𝔘,𝓯,𝔃,𝔯,Set.mem_Ico,lt_max_iff]
     constructor
     · rintro ⟨h₁,h₂⟩ (⟨hp,h₃ | h₄⟩ | ⟨⟨_,hq⟩,h₄⟩)
       · exact h₁ ⟨hp,h₃⟩
@@ -9488,17 +9435,16 @@ theorem kb {x₁ y₁ x₂ y₂ : ℝ}
   dsimp only [A,B]
   rw [b7,Measure.prod_prod,Measure.prod_prod,dx hx₁,
     dx hymax,unitScoreLaw_Ico_of_mem_Icc₂ hx₁.1 hx₂.2,
-    dx hy₂,← ENNReal.ofReal_mul hx₁.1,
-    ← ENNReal.ofReal_mul (sub_nonneg.mpr hx),← ENNReal.ofReal_add (mul_nonneg hx₁.1 hymax.1)
+    dx hy₂,← 𝒤 hx₁.1,
+    ← 𝒤 (sub_nonneg.mpr hx),← 𝔕 (mul_nonneg hx₁.1 hymax.1)
       (mul_nonneg (sub_nonneg.mpr hx) hy₂.1)]
 theorem dY {x₁ y₁ x₂ y₂ : ℝ}
     (hx₁ : x₁ ∈ Icc 0 1) (hx₂ : x₂ ∈ Icc 0 1) (hy₁ : y₁ ∈ Icc 0 1)
     (hy₂ : y₂ ∈ Icc 0 1) (hx : x₁ ≤ x₂) :
-    b7 (bv x₁ y₁ x₂ y₂) ≤
-      ENNReal.ofReal (Real.exp (-(x₁ * max y₁ y₂ + (x₂ - x₁) * y₂))):=by
+    b7 (bv x₁ y₁ x₂ y₂) ≤ 𝒜 (𝒧 (-(x₁ * max y₁ y₂ + (x₂ - x₁) * y₂))):=by
   rw [kb hx₁ hx₂ hy₁ hy₂ hx,
-    ← ENNReal.ofReal_one,← ENNReal.ofReal_sub]
-  · exact ENNReal.ofReal_le_ofReal (Real.one_sub_le_exp_neg _)
+    ← 𝓀,← 𝓷]
+  · exact 𝒰 (𝕇 _)
   · exact add_nonneg (mul_nonneg hx₁.1 (hy₁.1.trans (le_max_left _ _)))
       (mul_nonneg (sub_nonneg.mpr hx) hy₂.1)
 def bd {μ ν : ztM n} (A B : Fs (Fin n)) :
@@ -9523,7 +9469,7 @@ theorem jk {μ ν : ztM n}
     {d : ag μ ν} {A B : Fs (Fin n)}
     (hd : cJ d) (ho : d ∈ bd A B)
     (q : az n) :
-    b7 (bE d q) ≤ ENNReal.ofReal (Real.exp (-
+    b7 (bE d q) ≤ 𝒜 (𝒧 (-
       (cA d q.1 * ba d q.2 +
         bS d q.1 * aP d A q.1 q.2))):=by
   have hm:=ho.1 q.1
@@ -9547,20 +9493,20 @@ theorem jk {μ ν : ztM n}
         (hd.2 q.2).2 (hd.2 q.2).1 hle
 def dL (μ ν : ztM n) (m : Fin n) : Fs (Fin n):={μ m,ν m}
 def bl (μ ν : ztM n) (m : Fin n) (y : Fin n->ℝ) : ℝ:=
-  ∑ w ∈ Finset.univ \ dL μ ν m,y w
+  ∑ w ∈ 𝒠 \ dL μ ν m,y w
 def lQ (μ ν : ztM n) (m : Fin n) (y : Fin n->ℝ) : ℝ:=
   ∑ w ∈ dL μ ν m,y w
 theorem oO (μ ν : ztM n) (m : Fin n) (y : Fin n->ℝ) :
     bl μ ν m y = (∑ w,y w) - lQ μ ν m y:=by
-  rw [bl,lQ,Finset.sum_sdiff_eq_sub (Finset.subset_univ _)]
+  rw [bl,lQ,𝔹 (𝓘 _)]
 def qq (μ ν : ztM n) :
     br μ ν ≃
-      Σ m : Fin n,{w : Fin n // w ∈ Finset.univ \ dL μ ν m} where
+      Σ m : Fin n,{w : Fin n // w ∈ 𝒠 \ dL μ ν m} where
   toFun q:=⟨q.val.1,q.val.2,by
     simpa [fi,dL,eq_comm] using q.property⟩
   invFun q:=⟨(q.1,q.2.val),by
-    have h:=(Finset.mem_sdiff.mp q.2.property).2
-    simpa only [fi,dL,Finset.mem_insert,Finset.mem_singleton,
+    have h:=(𝓼.mp q.2.property).2
+    simpa only [fi,dL,ĕ,𝓐,
       eq_comm] using h⟩
   left_inv _:=rfl
   right_inv _:=rfl
@@ -9568,60 +9514,54 @@ theorem pr (μ ν : ztM n) (f : Fin n->Fin n->ℝ) :
     (∑ q : br μ ν,f q.val.1 q.val.2) =
       ∑ m,bl μ ν m (f m):=by
   calc
-    _ = ∑ q : Σ m : Fin n,{w : Fin n // w ∈ Finset.univ \ dL μ ν m},
-        f q.1 q.2.val:=
-      Fintype.sum_equiv (qq μ ν) _ _ (fun _ ↦ rfl)
+    _ = ∑ q : Σ m : Fin n,{w : Fin n // w ∈ 𝒠 \ dL μ ν m},
+        f q.1 q.2.val:= 𝕓 (qq μ ν) _ _ (fun _ ↦ rfl)
     _ = _:=?_
-  rw [Fintype.sum_sigma]
+  rw [𝕽]
   congr 1
   funext m
-  exact (Finset.sum_subtype (Finset.univ \ dL μ ν m)
+  exact (𝓗 (𝒠 \ dL μ ν m)
     (fun _ ↦ Iff.rfl) (f m)).symm
 theorem iI {μ ν : ztM n}
     {d : ag μ ν} {A B : Fs (Fin n)}
     (hd : cJ d) (ho : d ∈ bd A B) :
-    b4 μ ν (aB d) ≤ ENNReal.ofReal (Real.exp (-
+    b4 μ ν (aB d) ≤ 𝒜 (𝒧 (-
       ∑ m,(cA d m * bl μ ν m (ba d) +
         bS d m * bl μ ν m (aP d A m)))):=by
   let e (m w : Fin n):=cA d m * ba d w +
     bS d m * aP d A m w
   rw [di]
   calc
-    _ ≤ ∏ q : br μ ν,ENNReal.ofReal (Real.exp (-e q.val.1 q.val.2)):=
-      Finset.prod_le_prod' fun q _ ↦ jk hd ho q.val
+    _ ≤ ∏ q : br μ ν,𝒜 (𝒧 (-e q.val.1 q.val.2)):= ċ fun q _ ↦ jk hd ho q.val
     _ = _:=by
-      rw [← ENNReal.ofReal_prod_of_nonneg (fun _ _ ↦ (Real.exp_pos _).le),← Real.exp_sum]
-      simp only [Finset.sum_neg_distrib]
+      rw [← 𝓂 (fun _ _ ↦ (𝓃 _).le),← 𝔡]
+      simp only [𝕃]
       rw [pr μ ν e]
       congr 3
-      apply Finset.sum_congr rfl
+      apply 𝒥 rfl
       intro m _
-      simp only [bl,e,Finset.sum_add_distrib,Finset.mul_sum]
+      simp only [bl,e,𝓇,𝓄]
 theorem kR (μ ν : ztM n) (m : Fin n)
     {y : Fin n->ℝ} (hy : ∀ w,0 ≤ y w) :
     lQ μ ν m y ≤ y (μ m) + y (ν m):=by
   by_cases h : μ m = ν m
-  · simp only [lQ,dL,h,Finset.insert_eq_of_mem,Finset.mem_singleton,
-      Finset.sum_singleton]
+  · simp only [lQ,dL,h,Ė,𝓐, Ā]
     linarith [hy (ν m)]
   · simp [lQ,dL,h]
 theorem qx (μ ν : ztM n) (I : Fs (Fin n))
     {y : Fin n->ℝ} (hy : ∀ w,0 ≤ y w) :
     (∑ m ∈ I,lQ μ ν m y) ≤ 2 * ∑ w,y w:=by
   calc
-    _ ≤ ∑ m ∈ I,(y (μ m) + y (ν m)):=
-      Finset.sum_le_sum fun m _ ↦ kR μ ν m hy
-    _ ≤ ∑ m,(y (μ m) + y (ν m)):=
-      Finset.sum_le_sum_of_subset_of_nonneg (Finset.subset_univ _) fun m _ _ ↦
+    _ ≤ ∑ m ∈ I,(y (μ m) + y (ν m)):= 𝒩 fun m _ ↦ kR μ ν m hy
+    _ ≤ ∑ m,(y (μ m) + y (ν m)):= 𝒲 (𝓘 _) fun m _ _ ↦
         add_nonneg (hy (μ m)) (hy (ν m))
     _ = _:=by
-      rw [Finset.sum_add_distrib,Equiv.sum_comp μ y,Equiv.sum_comp ν y,two_mul]
+      rw [𝓇,Equiv.sum_comp μ y,Equiv.sum_comp ν y,two_mul]
 theorem eo (μ ν : ztM n) (I : Fs (Fin n))
     {y : Fin n->ℝ} (hy : ∀ w,y w ∈ Icc 0 1) :
-    (∏ m ∈ I,c4 (bl μ ν m y)) ≤
-      Real.exp 24 * c4 (∑ w,y w) ^ I.card:=by
+    (∏ m ∈ I,c4 (bl μ ν m y)) ≤ 𝒧 24 * c4 (∑ w,y w) ^ I.card:=by
   simp_rw [oO]
-  refine nH I _ (fun m _ ↦ Finset.sum_nonneg fun w _ ↦ (hy w).1)
+  refine nH I _ (fun m _ ↦ 𝒭 fun w _ ↦ (hy w).1)
     (fun m _ ↦ ?_) (qx μ ν I (fun w ↦ (hy w).1))
   have hm:=kR μ ν m (fun w ↦ (hy w).1)
   linarith [(hy (μ m)).2,(hy (ν m)).2]
@@ -9633,7 +9573,7 @@ def aC {μ ν : ztM n} (d : ag μ ν) (B : Fs (Fin n)) :
     ℝ × ℝ × ℝ:=
   (∑ w,bo d w,
     ∑ w ∈ B,bj d w,
-    ∑ w ∈ Finset.univ \ B,bj d w)
+    ∑ w ∈ 𝒠 \ B,bj d w)
 theorem kv {μ ν : ztM n}
     {d : ag μ ν} {A B : Fs (Fin n)} (ho : d ∈ bd A B) :
     (∑ w,ak d w) =
@@ -9650,7 +9590,7 @@ theorem kv {μ ν : ztM n}
     · simp only [if_neg hw] at h ⊢
       simp [bo,min_eq_left h]
   have hR (w : Fin n) : ah d w = bo d w +
-      if w ∈ Finset.univ \ B then bj d w else 0:=by
+      if w ∈ 𝒠 \ B then bj d w else 0:=by
     have h:=ho.2 w
     by_cases hw : w ∈ B
     · simp only [if_pos hw] at h
@@ -9659,10 +9599,10 @@ theorem kv {μ ν : ztM n}
       simp [bj,bo,ba,hw,
         min_eq_left h,max_eq_right h]
   constructor
-  · simp_rw [hL,Finset.sum_add_distrib,← Finset.sum_filter]
+  · simp_rw [hL,𝓇,← 𝒳]
     simp [aC]
-  · simp_rw [hR,Finset.sum_add_distrib,← Finset.sum_filter]
-    simp [aC,Finset.sdiff_eq_filter]
+  · simp_rw [hR,𝓇,← 𝒳]
+    simp [aC,Ć]
 theorem mZ {μ ν : ztM n} (d : ag μ ν)
     (B : Fs (Fin n)) :
     (∑ w,ba d w) =
@@ -9671,8 +9611,8 @@ theorem mZ {μ ν : ztM n} (d : ag μ ν)
   have h (w : Fin n) :
       ba d w = bo d w + bj d w:=by
     simp [bj]
-  simp only [h,Finset.sum_add_distrib,aC]
-  rw [Finset.sum_sdiff_eq_sub (Finset.subset_univ B)]
+  simp only [h,𝓇,aC]
+  rw [𝔹 (𝓘 B)]
   ring
 noncomputable def e9 (n u v : ℕ) (s : ℝ × ℝ × ℝ) : ℝ:=
   c4 (s.1 + s.2.1 + s.2.2) ^ n *
@@ -9682,24 +9622,23 @@ theorem nq {μ ν : ztM n} {d : ag μ ν}
     (ho : d ∈ bd A B) (I J : Fs (Fin n)) :
     (∏ m,c4 (bl μ ν m (ba d))) *
         (∏ m ∈ I,c4 (bl μ ν m (ah d))) *
-        (∏ m ∈ J,c4 (bl μ ν m (ak d))) ≤
-      Real.exp 72 * e9 n I.card J.card (aC d B):=by
+        (∏ m ∈ J,c4 (bl μ ν m (ak d))) ≤ 𝒧 72 * e9 n I.card J.card (aC d B):=by
   have hW (w : Fin n) : ba d w ∈ Icc 0 1:=
     ⟨(hd.2 w).1.1.trans (le_max_left _ _),max_le (hd.2 w).1.2 (hd.2 w).2.2⟩
-  have h₀:=eo μ ν Finset.univ hW
+  have h₀:=eo μ ν 𝒠 hW
   have h₁:=eo μ ν I (fun w ↦ (hd.2 w).2)
   have h₂:=eo μ ν J (fun w ↦ (hd.2 w).1)
-  rw [Finset.card_univ,Fintype.card_fin,mZ d B] at h₀
+  rw [𝓥,𝒪,mZ d B] at h₀
   rw [(kv ho).2] at h₁
   rw [(kv ho).1] at h₂
   have hle:=mul_le_mul
-    (mul_le_mul h₀ h₁ (Finset.prod_nonneg fun _ _ ↦ cE _)
-      (mul_nonneg (Real.exp_pos _).le (pow_nonneg (cE _) _)))
-    h₂ (Finset.prod_nonneg fun _ _ ↦ cE _)
-    (mul_nonneg (mul_nonneg (Real.exp_pos _).le (pow_nonneg (cE _) _))
-      (mul_nonneg (Real.exp_pos _).le (pow_nonneg (cE _) _)))
+    (mul_le_mul h₀ h₁ (𝓙 fun _ _ ↦ cE _)
+      (mul_nonneg (𝓃 _).le (pow_nonneg (cE _) _)))
+    h₂ (𝓙 fun _ _ ↦ cE _)
+    (mul_nonneg (mul_nonneg (𝓃 _).le (pow_nonneg (cE _) _))
+      (mul_nonneg (𝓃 _).le (pow_nonneg (cE _) _)))
   apply hle.trans_eq
-  rw [show (72 : ℝ) = 24 + 24 + 24 by norm_num,Real.exp_add,Real.exp_add,
+  rw [show (72 : ℝ) = 24 + 24 + 24 by norm_num,𝔢,𝔢,
     e9]
   ring
 theorem ep (μ ν : ztM n) (m : Fin n) :
@@ -9717,7 +9656,7 @@ theorem cU (μ ν : ztM n) (w : Fin n) :
 theorem kZ (μ ν : ztM n) (A B : Fs (Fin n)) :
     MeasurableSet (bd (μ:=μ) (ν:=ν) A B):=by
   unfold bd
-  rw [Set.ofPred_and,Set.ofPred_forall,Set.ofPred_forall]
+  rw [𝔐,𝒨,𝒨]
   refine (MeasurableSet.iInter fun m ↦ ?_).inter (MeasurableSet.iInter fun w ↦ ?_)
   · by_cases hm : m ∈ A
     · simpa only [if_pos hm] using measurableSet_le (ep μ ν m)
@@ -9737,8 +9676,8 @@ theorem io (μ ν : ztM n) (B : Fs (Fin n)) :
     (hL w).min (hR w)
   have hg (w : Fin n) : Measurable (fun d : ag μ ν ↦ bj d w):=
     ((hL w).max (hR w)).sub (hb w)
-  exact (Finset.measurable_sum _ fun w _ ↦ hb w).prodMk
-    ((Finset.measurable_sum _ fun w _ ↦ hg w).prodMk (Finset.measurable_sum _ fun w _ ↦ hg w))
+  exact (𝒢 _ fun w _ ↦ hb w).prodMk
+    ((𝒢 _ fun w _ ↦ hg w).prodMk (𝒢 _ fun w _ ↦ hg w))
 theorem jJ (μ ν : ztM n) :
     ∀ᵐ d ∂b8 μ ν,cJ d:=by
   have h : ∀ᵐ p ∂b7,p ∈ Icc (0 : ℝ) 1 ×ˢ Icc (0 : ℝ) 1:=by
@@ -9756,8 +9695,7 @@ def bT (μ ν : ztM n) (A B : Fs (Fin n)) : Set (aa n):=
   {x | aG x μ /\ aG x ν /\
     (aj μ ν x).1 ∈ bd A B}
 noncomputable def gs {μ ν : ztM n} (d : ag μ ν)
-    (A : Fs (Fin n)) : ℝ≥0∞:=
-  ENNReal.ofReal (Real.exp (-
+    (A : Fs (Fin n)) : ℝ≥0∞:= 𝒜 (𝒧 (-
     ∑ m,(cA d m * bl μ ν m (ba d) +
       bS d m * bl μ ν m (aP d A m))))
 theorem fo (μ ν : ztM n)
@@ -9811,7 +9749,7 @@ theorem fl {ι κ : Type*} [Fintype ι] [Fintype κ]
   let T : Set Ω:=oc ι ×ˢ oc κ
   let F : Ω->Ω:=fun p ↦ (p.1,p.2 - fun j ↦ p.1 (owner j))
   have hS : MeasurableSet S:=by
-    rw [show S = ⋂ j : κ,{p : Ω | p.1 (owner j) ≤ p.2 j} from Set.ofPred_forall _]
+    rw [show S = ⋂ j : κ,{p : Ω | p.1 (owner j) ≤ p.2 j} from 𝒨 _]
     exact MeasurableSet.iInter fun j ↦ measurableSet_le
       ((measurable_pi_apply _).comp measurable_fst) ((measurable_pi_apply _).comp measurable_snd)
   have hT : MeasurableSet T:=
@@ -9822,64 +9760,61 @@ theorem fl {ι κ : Type*} [Fintype ι] [Fintype κ]
       measurable_snd.sub (measurable_pi_iff.2 fun _ ↦
         (measurable_pi_apply _).comp measurable_fst)
     exact (MeasurePreserving.id (volume : Measure (ι->ℝ))).skew_product hm
-      (Filter.Eventually.of_forall fun x ↦ by
+      (𝓓 fun x ↦ by
         simpa only [sub_eq_add_neg] using
           (measurePreserving_add_right (volume : Measure (κ->ℝ))
             (-(fun j ↦ x (owner j)))).map_eq)
   have fj : S ∩ T ⊆ F ⁻¹' T:=by
     rintro ⟨x,y⟩ ⟨hxy,hx,hy⟩
-    refine ⟨hx,Set.mem_univ_pi.mpr fun j ↦ ?_⟩
+    refine ⟨hx,𝓡.mpr fun j ↦ ?_⟩
     change y j - x (owner j) ∈ Icc 0 1
-    exact ⟨sub_nonneg.mpr (hxy j),sub_le_self _ ((Set.mem_univ_pi.mp hx (owner j)).1)
-      |>.trans ((Set.mem_univ_pi.mp hy j).2)⟩
+    exact ⟨sub_nonneg.mpr (hxy j),sub_le_self _ ((𝓡.mp hx (owner j)).1)
+      |>.trans ((𝓡.mp hy j).2)⟩
   change (∫⁻ p in S,f (F p) ∂_) ≤ _
   rw [dl,dl,Measure.prod_restrict,
     Measure.restrict_restrict hS]
   change (∫⁻ p in S ∩ T,f (F p) ∂μ) ≤ ∫⁻ p in T,f p ∂μ
   exact (lintegral_mono_set fj).trans_eq (hF.setLIntegral_comp_preimage hT hf)
-noncomputable def pairExpSum {α : Type*} [Fintype α] (r : α->ℝ) (x : α->ℝ):=
-  ENNReal.ofReal (Real.exp (-(∑ i,x i * r i)))
+noncomputable def pairExpSum {α : Type*} [Fintype α] (r : α->ℝ) (x : α->ℝ):= 𝒜 (𝒧 (-(∑ i,x i * r i)))
 theorem mW {α : Type*} [Fintype α] (r : α->ℝ) :
     Measurable (pairExpSum r):=by
-  apply ENNReal.measurable_ofReal.comp (Real.measurable_exp.comp (Measurable.neg ?_))
-  exact Finset.measurable_sum _ fun i _ ↦ (measurable_pi_apply i).mul_const _
+  apply 𝓌.comp (𝔖.comp (Measurable.neg ?_))
+  exact 𝒢 _ fun i _ ↦ (measurable_pi_apply i).mul_const _
 theorem gp {α : Type*} [Fintype α] (r : α->ℝ) :
-    (∫⁻ x,pairExpSum r x ∂c6 α) = ENNReal.ofReal (∏ i,c4 (r i)):=by
-  let k (i : α) (t : ℝ):=ENNReal.ofReal (Real.exp (-(t * r i)))
+    (∫⁻ x,pairExpSum r x ∂c6 α) = 𝒜 (∏ i,c4 (r i)):=by
+  let k (i : α) (t : ℝ):=𝒜 (𝒧 (-(t * r i)))
   have hk (i : α) : Measurable (k i):=by unfold k; fun_prop
   have heq (x : α->ℝ) : pairExpSum r x = ∏ i,k i (x i):=by
-    rw [pairExpSum,← Finset.sum_neg_distrib,Real.exp_sum,ENNReal.ofReal_prod_of_nonneg]
-    exact fun _ _ ↦ (Real.exp_pos _).le
-  have hcoord (i : α) : (∫⁻ x : α->ℝ,k i (x i) ∂c6 α) =
-      ENNReal.ofReal (c4 (r i)):=by
+    rw [pairExpSum,← 𝕃,𝔡,𝓂]
+    exact fun _ _ ↦ (𝓃 _).le
+  have hcoord (i : α) : (∫⁻ x : α->ℝ,k i (x i) ∂c6 α) = 𝒜 (c4 (r i)):=by
     unfold c6
     rw [(measurePreserving_eval (fun _ : α ↦ a1) i).lintegral_comp (hk i)]
-    have hk' (t : ℝ) : k i t = ENNReal.ofReal (Real.exp (-r i * t)):=by
+    have hk' (t : ℝ) : k i t = 𝒜 (𝒧 (-r i * t)):=by
       dsimp only [k]
       ring_nf
     simp_rw [hk']
     exact (ofReal_integral_eq_lintegral_ofReal (jh _)
-      (Filter.Eventually.of_forall fun _ ↦ (Real.exp_pos _).le)).symm
+      (𝓓 fun _ ↦ (𝓃 _).le)).symm
   simp_rw [heq]
   change (∫⁻ x : α->ℝ,∏ i,k i (x i) ∂Measure.pi (fun _ : α ↦ a1)) = _
-  rw [ProbabilityTheory.lintegral_prod_eq_prod_lintegral_of_indepFun Finset.univ _
-    (ProbabilityTheory.iIndepFun_pi fun i ↦ (hk i).aemeasurable)
+  rw [𝕧 𝒠 _
+    (𝕨 fun i ↦ (hk i).aemeasurable)
     (fun i ↦ (hk i).comp (measurable_pi_apply i))]
-  rw [ENNReal.ofReal_prod_of_nonneg (fun _ _ ↦ cE _)]
-  exact Finset.prod_congr rfl fun i _ ↦ hcoord i
+  rw [𝓂 (fun _ _ ↦ cE _)]
+  exact 𝓏 rfl fun i _ ↦ hcoord i
 theorem lj {ι κ : Type*} [Fintype ι] [Fintype κ]
     (a : ι->ℝ) (b : κ->ℝ) :
-    (∫⁻ p : (ι->ℝ) × (κ->ℝ),ENNReal.ofReal (Real.exp
+    (∫⁻ p : (ι->ℝ) × (κ->ℝ),𝒜 (𝒧
       (-(∑ i,p.1 i * a i) - ∑ j,p.2 j * b j))
-      ∂((c6 ι).prod (c6 κ))) =
-      ENNReal.ofReal ((∏ i,c4 (a i)) * ∏ j,c4 (b j)):=by
-  have heq (p : (ι->ℝ) × (κ->ℝ)) : ENNReal.ofReal (Real.exp
+      ∂((c6 ι).prod (c6 κ))) = 𝒜 ((∏ i,c4 (a i)) * ∏ j,c4 (b j)):=by
+  have heq (p : (ι->ℝ) × (κ->ℝ)) : 𝒜 (𝒧
       (-(∑ i,p.1 i * a i) - ∑ j,p.2 j * b j)) = pairExpSum a p.1 * pairExpSum b p.2:=by
-    rw [pairExpSum,pairExpSum,sub_eq_add_neg,Real.exp_add,ENNReal.ofReal_mul (Real.exp_pos _).le]
+    rw [pairExpSum,pairExpSum,sub_eq_add_neg,𝔢,𝒤 (𝓃 _).le]
   simp_rw [heq]
   rw [lintegral_prod_mul (mW a).aemeasurable (mW b).aemeasurable,
-    gp,gp,ENNReal.ofReal_mul]
-  exact Finset.prod_nonneg fun _ _ ↦ cE _
+    gp,gp,𝒤]
+  exact 𝓙 fun _ _ ↦ cE _
 abbrev bG (μ ν : ztM n):={m : Fin n // μ m ≠ ν m}
 def bK (μ ν : ztM n) (A : Fs (Fin n))
     (m : Fin n) : bA μ ν:=
@@ -9956,7 +9891,7 @@ def ew (μ ν : ztM n) :
 abbrev bb (μ ν : ztM n):=bG μ.symm ν.symm
 noncomputable def pairSpouseCellByColumn (μ ν : ztM n) (B : Fs (Fin n)) :
     (Fin n ⊕ bb μ ν) ≃ bA μ ν:=
-  (pairSpouseCellByRow μ.symm ν.symm (Finset.univ \ B)).trans (ew μ ν)
+  (pairSpouseCellByRow μ.symm ν.symm (𝒠 \ B)).trans (ew μ ν)
 abbrev aX (n : ℕ) (κ : Type*):=(Fin n->ℝ) × (κ->ℝ)
 noncomputable def a9 (μ ν : ztM n) (A B : Fs (Fin n)) :
     ag μ ν ≃ᵐ
@@ -10009,7 +9944,7 @@ theorem cD (μ ν : ztM n) (A B : Fs (Fin n))
     (a9 μ ν A B d).2.1 w =
       if w ∈ B then ah d w else ak d w:=by
   change (d (ew μ ν
-    (bK μ.symm ν.symm (Finset.univ \ B) w))).2 = _
+    (bK μ.symm ν.symm (𝒠 \ B) w))).2 = _
   by_cases h : w ∈ B <;> simp [bK,h,ew,
     ak,ah]
 theorem cz (μ ν : ztM n) (A B : Fs (Fin n))
@@ -10017,7 +9952,7 @@ theorem cz (μ ν : ztM n) (A B : Fs (Fin n))
     (a9 μ ν A B d).2.2 w =
       if w.val ∈ B then ak d w.val else ah d w.val:=by
   change (d (ew μ ν
-    (ck μ.symm ν.symm (Finset.univ \ B) w.val))).2 = _
+    (ck μ.symm ν.symm (𝒠 \ B) w.val))).2 = _
   by_cases h : w.val ∈ B <;> simp [ck,h,ew,
     ak,ah]
 def bJ {κ : Type*} (owner : κ->Fin n) :
@@ -10026,7 +9961,7 @@ def bJ {κ : Type*} (owner : κ->Fin n) :
 theorem dq {κ : Type*} [Fintype κ]
     (owner : κ->Fin n) : MeasurableSet (bJ owner):=by
   unfold bJ
-  rw [Set.ofPred_forall]
+  rw [𝒨]
   exact MeasurableSet.iInter fun _ ↦ measurableSet_le
     ((measurable_pi_apply _).comp measurable_fst) ((measurable_pi_apply _).comp measurable_snd)
 theorem bC {μ ν : ztM n} (d : ag μ ν)
@@ -10135,11 +10070,10 @@ theorem pS {μ ν : ztM n} (d : ag μ ν)
     · simp [hm,pg d hm]
     · simp [hm]
   calc
-    _ = ∑ m,if μ m ≠ ν m then bS d m * f m else 0:=
-      Finset.sum_congr rfl fun m _ ↦ h m
+    _ = ∑ m,if μ m ≠ ν m then bS d m * f m else 0:= 𝒥 rfl fun m _ ↦ h m
     _ = _:=by
-      rw [← Finset.sum_filter]
-      exact Finset.sum_subtype _ (by simp) (fun m ↦ bS d m * f m)
+      rw [← 𝒳]
+      exact 𝓗 _ (by simp) (fun m ↦ bS d m * f m)
 theorem np {μ ν : ztM n}
     (A B : Fs (Fin n)) (y : aX n (bb μ ν))
     (hy : y ∈ bJ (fun w : bb μ ν ↦ w.val)) :
@@ -10149,22 +10083,20 @@ theorem np {μ ν : ztM n}
     let b (m : bG μ ν):=
       bl μ ν m.val (aP d₀ A m.val)
     (∫⁻ p in bJ (fun m : bG μ ν ↦ m.val),
-      gs (e.symm (p,y)) A ∂c7 n (bG μ ν)) ≤
-      ENNReal.ofReal ((∏ m,c4 (a m)) * ∏ m,c4 (b m)):=by
+      gs (e.symm (p,y)) A ∂c7 n (bG μ ν)) ≤ 𝒜 ((∏ m,c4 (a m)) * ∏ m,c4 (b m)):=by
   dsimp only
   let e:=a9 μ ν A B
   let d₀:=e.symm ((fun _ ↦ 0,fun _ ↦ 0),y)
   let a m:=bl μ ν m (ba d₀)
   let b (m : bG μ ν):=
     bl μ ν m.val (aP d₀ A m.val)
-  let f (p : aX n (bG μ ν)):=
-    ENNReal.ofReal (Real.exp (-(∑ m,p.1 m * a m) - ∑ m,p.2 m * b m))
+  let f (p : aX n (bG μ ν)):= 𝒜 (𝒧 (-(∑ m,p.1 m * a m) - ∑ m,p.2 m * b m))
   have hf : Measurable f:=by
     unfold f
-    apply ENNReal.measurable_ofReal.comp (Real.measurable_exp.comp (Measurable.sub
+    apply 𝓌.comp (𝔖.comp (Measurable.sub
       (Measurable.neg ?_) ?_))
-    · exact Finset.measurable_sum _ fun _ _ ↦ ((measurable_pi_apply _).comp measurable_fst).mul_const _
-    · exact Finset.measurable_sum _ fun _ _ ↦ ((measurable_pi_apply _).comp measurable_snd).mul_const _
+    · exact 𝒢 _ fun _ _ ↦ ((measurable_pi_apply _).comp measurable_fst).mul_const _
+    · exact 𝒢 _ fun _ _ ↦ ((measurable_pi_apply _).comp measurable_snd).mul_const _
   have hchange : (∫⁻ p in bJ (fun m : bG μ ν ↦ m.val),
       gs (e.symm (p,y)) A ∂c7 n (bG μ ν)) =
       ∫⁻ p in bJ (fun m : bG μ ν ↦ m.val),
@@ -10187,10 +10119,10 @@ theorem np {μ ν : ztM n}
       · exact h.1
     change gs d A = _
     unfold gs f
-    rw [Finset.sum_add_distrib,pS]
+    rw [𝓇,pS]
     simp only [iM ho,oh ho,
       hW,hE,d,e,MeasurableEquiv.apply_symm_apply,a,b,neg_add_rev,sub_eq_add_neg]
-    exact congrArg (fun s ↦ ENNReal.ofReal (Real.exp s)) (add_comm _ _)
+    exact congrArg (fun s ↦ 𝒜 (𝒧 s)) (add_comm _ _)
   rw [hchange]
   exact (fl (fun m : bG μ ν ↦ m.val) hf).trans_eq
     (lj a b)
@@ -10202,33 +10134,33 @@ theorem pv {μ ν : ztM n} (d : ag μ ν)
       c4 (bl μ ν m.val (aP d A m.val))) =
       (∏ m ∈ aN μ ν A,
         c4 (bl μ ν m (ah d))) *
-      (∏ m ∈ aN μ ν (Finset.univ \ A),
+      (∏ m ∈ aN μ ν (𝒠 \ A),
         c4 (bl μ ν m (ak d))):=by
   let F m:=c4 (bl μ ν m (aP d A m))
   have h₀ : (∏ m : bG μ ν,F m.val) =
-      ∏ m ∈ Finset.univ.filter (fun m ↦ μ m ≠ ν m),F m:=
-    (Finset.prod_subtype _ (by simp) F).symm
-  rw [h₀,← Finset.prod_filter_mul_prod_filter_not _ (fun m ↦ m ∈ A) F]
-  have h₁ : (Finset.univ.filter (fun m ↦ μ m ≠ ν m)).filter (fun m ↦ m ∈ A) =
+      ∏ m ∈ 𝒠.filter (fun m ↦ μ m ≠ ν m),F m:=
+    (ĉ _ (by simp) F).symm
+  rw [h₀,← Ď _ (fun m ↦ m ∈ A) F]
+  have h₁ : (𝒠.filter (fun m ↦ μ m ≠ ν m)).filter (fun m ↦ m ∈ A) =
       aN μ ν A:=by
     ext m
     simp [aN,and_comm]
-  have h₂ : (Finset.univ.filter (fun m ↦ μ m ≠ ν m)).filter (fun m ↦ m ∉ A) =
-      aN μ ν (Finset.univ \ A):=by
+  have h₂ : (𝒠.filter (fun m ↦ μ m ≠ ν m)).filter (fun m ↦ m ∉ A) =
+      aN μ ν (𝒠 \ A):=by
     ext m
     simp [aN,and_comm]
   rw [h₁,h₂]
   congr 1
-  · apply Finset.prod_congr rfl
+  · apply 𝓏 rfl
     intro m hm
-    have h:=(Finset.mem_filter.mp hm).1
+    have h:=(𝒡.mp hm).1
     have he : aP d A m = ah d:=by
       funext w
       simp only [aP,if_pos h]
     simp only [F,he]
-  · apply Finset.prod_congr rfl
+  · apply 𝓏 rfl
     intro m hm
-    have h:=(Finset.mem_sdiff.mp (Finset.mem_filter.mp hm).1).2
+    have h:=(𝓼.mp (𝒡.mp hm).1).2
     have he : aP d A m = ak d:=by
       funext w
       simp only [aP,if_neg h]
@@ -10270,19 +10202,19 @@ theorem nR (n : ℕ) (κ : Type*) [Fintype κ] :
     Measure.prod_restrict]
   exact (ae_restrict_mem ((MeasurableSet.univ_pi fun _ ↦ measurableSet_Icc).prod
     (MeasurableSet.univ_pi fun _ ↦ measurableSet_Icc))).mono fun _ h ↦
-      ⟨Set.mem_univ_pi.mp h.1,Set.mem_univ_pi.mp h.2⟩
+      ⟨𝓡.mp h.1,𝓡.mp h.2⟩
 theorem ja (μ ν : ztM n) (A : Fs (Fin n)) :
     Measurable (fun d : ag μ ν ↦ gs d A):=by
   have hx₁:=ep μ ν
   have hx₂:=ec μ ν
   have hy₁:=cW μ ν
   have hy₂:=cU μ ν
-  apply ENNReal.measurable_ofReal.comp (Real.measurable_exp.comp (Measurable.neg ?_))
-  refine Finset.measurable_sum _ fun m _ ↦ Measurable.add (Measurable.mul
+  apply 𝓌.comp (𝔖.comp (Measurable.neg ?_))
+  refine 𝒢 _ fun m _ ↦ Measurable.add (Measurable.mul
     ((hx₁ m).min (hx₂ m)) ?_) (Measurable.mul (((hx₁ m).max (hx₂ m)).sub
     ((hx₁ m).min (hx₂ m))) ?_)
-  · exact Finset.measurable_sum _ fun w _ ↦ (hy₁ w).max (hy₂ w)
-  · refine Finset.measurable_sum _ fun w _ ↦ ?_
+  · exact 𝒢 _ fun w _ ↦ (hy₁ w).max (hy₂ w)
+  · refine 𝒢 _ fun w _ ↦ ?_
     by_cases h : m ∈ A
     · simpa only [aP,if_pos h] using hy₂ w
     · simpa only [aP,if_neg h] using hy₁ w
@@ -10300,12 +10232,12 @@ noncomputable def g1 {μ ν : ztM n} (A B : Fs (Fin n))
 theorem ef (μ ν : ztM n)
     (A B : Fs (Fin n)) {g : ℝ × ℝ × ℝ->ℝ≥0∞} (hg : Measurable g) :
     let u:=(aN μ ν A).card
-    let v:=(aN μ ν (Finset.univ \ A)).card
+    let v:=(aN μ ν (𝒠 \ A)).card
     (∫⁻ x in bT μ ν A B,
       g (aC (aj μ ν x).1 B) ∂aE n) ≤
       ∫⁻ y in bJ (fun w : bb μ ν ↦ w.val),
-        g (g1 A B y) * ENNReal.ofReal
-          (Real.exp 72 * e9 n u v (g1 A B y))
+        g (g1 A B y) * 𝒜
+          (𝒧 72 * e9 n u v (g1 A B y))
         ∂c7 n (bb μ ν):=by
   dsimp only
   let e:=a9 μ ν A B
@@ -10360,7 +10292,7 @@ theorem ef (μ ν : ztM n)
   rw [lintegral_const_mul _ qK]
   apply mul_le_mul_right
   refine (np A B y hy).trans ?_
-  apply ENNReal.ofReal_le_ofReal
+  apply 𝒰
   rw [pv d₀ A,← mul_assoc]
   exact nq su ho₀ _ _
 def bt {μ ν : ztM n} (B : Fs (Fin n))
@@ -10370,9 +10302,9 @@ def bt {μ ν : ztM n} (B : Fs (Fin n))
     ∑ w : bb μ ν with w.val ∉ B,z.2 w)
 theorem dE (μ ν : ztM n) (B : Fs (Fin n)) :
     Measurable (bt (μ:=μ) (ν:=ν) B):=by
-  exact (Finset.measurable_sum _ fun w _ ↦ (measurable_pi_apply w).comp measurable_fst).prodMk
-    ((Finset.measurable_sum _ fun w _ ↦ (measurable_pi_apply w).comp measurable_snd).prodMk
-      (Finset.measurable_sum _ fun w _ ↦ (measurable_pi_apply w).comp measurable_snd))
+  exact (𝒢 _ fun w _ ↦ (measurable_pi_apply w).comp measurable_fst).prodMk
+    ((𝒢 _ fun w _ ↦ (measurable_pi_apply w).comp measurable_snd).prodMk
+      (𝒢 _ fun w _ ↦ (measurable_pi_apply w).comp measurable_snd))
 theorem gT {μ ν : ztM n}
     {A B : Fs (Fin n)} {d : ag μ ν} (ho : d ∈ bd A B)
     (w : Fin n) :
@@ -10411,18 +10343,17 @@ theorem iJ {μ ν : ztM n} (d : ag μ ν)
     by_cases hw : μ.symm w = ν.symm w
     · simp [f,hw,oA d hw]
     · simp [hw]
-  have hI : Finset.univ.filter (fun w : Fin n ↦ w ∈ I) = I:=by
+  have hI : 𝒠.filter (fun w : Fin n ↦ w ∈ I) = I:=by
     ext w
     simp
   calc
     _ = ∑ w,f w:=by
-      conv_lhs=>rw [← hI,Finset.sum_filter]
-    _ = ∑ w,if μ.symm w ≠ ν.symm w then f w else 0:=
-      Finset.sum_congr rfl fun w _ ↦ h w
+      conv_lhs=>rw [← hI,𝒳]
+    _ = ∑ w,if μ.symm w ≠ ν.symm w then f w else 0:= 𝒥 rfl fun w _ ↦ h w
     _ = ∑ w : bb μ ν,f w.val:=by
-      rw [← Finset.sum_filter]
-      exact Finset.sum_subtype _ (by simp) f
-    _ = _:=by rw [Finset.sum_filter]
+      rw [← 𝒳]
+      exact 𝓗 _ (by simp) f
+    _ = _:=by rw [𝒳]
 theorem lV {μ ν : ztM n} (A B : Fs (Fin n))
     (y : aX n (bb μ ν))
     (hy : y ∈ bJ (fun w : bb μ ν ↦ w.val)) :
@@ -10436,10 +10367,10 @@ theorem lV {μ ν : ztM n} (A B : Fs (Fin n))
     simp [d,e,bJ]
   unfold g1 bt aC
   change (∑ w,bo d w,∑ w ∈ B,bj d w,
-    ∑ w ∈ Finset.univ \ B,bj d w) = _
-  rw [iJ d B,iJ d (Finset.univ \ B)]
+    ∑ w ∈ 𝒠 \ B,bj d w) = _
+  rw [iJ d B,iJ d (𝒠 \ B)]
   simp only [gT ho,nv ho,d,e,
-    MeasurableEquiv.apply_symm_apply,Finset.mem_sdiff,Finset.mem_univ,true_and]
+    MeasurableEquiv.apply_symm_apply,𝓼,𝒦,true_and]
 theorem im (n u v : ℕ) :
     Measurable (e9 n u v):=by
   unfold e9
@@ -10455,22 +10386,22 @@ theorem im (n u v : ℕ) :
 theorem eA (μ ν : ztM n)
     (A B : Fs (Fin n)) {g : ℝ × ℝ × ℝ->ℝ≥0∞} (hg : Measurable g) :
     let u:=(aN μ ν A).card
-    let v:=(aN μ ν (Finset.univ \ A)).card
+    let v:=(aN μ ν (𝒠 \ A)).card
     (∫⁻ x in bT μ ν A B,
       g (aC (aj μ ν x).1 B) ∂aE n) ≤
-      ∫⁻ z,g (bt (μ:=μ) (ν:=ν) B z) * ENNReal.ofReal
-          (Real.exp 72 * e9 n u v (bt B z))
+      ∫⁻ z,g (bt (μ:=μ) (ν:=ν) B z) * 𝒜
+          (𝒧 72 * e9 n u v (bt B z))
         ∂c7 n (bb μ ν):=by
   dsimp only
   let u:=(aN μ ν A).card
-  let v:=(aN μ ν (Finset.univ \ A)).card
+  let v:=(aN μ ν (𝒠 \ A)).card
   let W:=bb μ ν
   let T:=bJ (fun w : W ↦ w.val)
   let F (z : aX n W):=
-    g (bt (μ:=μ) (ν:=ν) B z) * ENNReal.ofReal
-      (Real.exp 72 * e9 n u v (bt B z))
+    g (bt (μ:=μ) (ν:=ν) B z) * 𝒜
+      (𝒧 72 * e9 n u v (bt B z))
   have hF : Measurable F:=
-    (hg.mul (ENNReal.measurable_ofReal.comp (measurable_const.mul
+    (hg.mul (𝓌.comp (measurable_const.mul
       (im n u v)))).comp
         (dE μ ν B)
   refine (ef μ ν A B hg).trans ?_
@@ -10485,17 +10416,16 @@ noncomputable def gU (ι : Type*) [Fintype ι] : Measure ℝ:=
   (c6 ι).map (fun z ↦ ∑ i,z i)
 instance (ι : Type*) [Fintype ι] : IsProbabilityMeasure (gU ι):=
   Measure.isProbabilityMeasure_map
-    (Finset.measurable_sum _ fun i _ ↦ measurable_pi_apply i).aemeasurable
+    (𝒢 _ fun i _ ↦ measurable_pi_apply i).aemeasurable
 theorem dR (ι : Type*) [Fintype ι]
-    (hι : 0 < Fintype.card ι) :
-    gU ι ≤ b0 (Fintype.card ι):=by
-  let k:=Fintype.card ι
-  let e:=Fintype.equivFin ι
+    (hι : 0 < 𝒣 ι) :
+    gU ι ≤ b0 (𝒣 ι):=by
+  let k:=𝒣 ι
+  let e:=𝕘 ι
   let T:=MeasurableEquiv.arrowCongr' e (.refl ℝ)
   have hT : MeasurePreserving T (c6 ι) (c6 (Fin k)):=
     measurePreserving_arrowCongr' _ _ _ _ (fun _ ↦ MeasurePreserving.id a1)
-  have hs : Measurable (fun x : Fin k->ℝ ↦ ∑ i,x i):=
-    Finset.measurable_sum _ fun i _ ↦ measurable_pi_apply i
+  have hs : Measurable (fun x : Fin k->ℝ ↦ ∑ i,x i):= 𝒢 _ fun i _ ↦ measurable_pi_apply i
   have rh : (fun x : Fin k->ℝ ↦ ∑ i,x i) ∘ T = (fun z : ι->ℝ ↦ ∑ i,z i):=by
     funext z
     change (∑ i : Fin k,z (e.symm i)) = ∑ i : ι,z i
@@ -10523,12 +10453,12 @@ theorem dR (ι : Type*) [Fintype ι]
           _ = ∫⁻ _w : Fin k->ℝ,f t ∂e0 k:=by
             apply lintegral_congr_ae
             filter_upwards [qs hι] with w hw
-            rw [← Finset.mul_sum,hw.2,mul_one]
+            rw [← 𝓄,hw.2,mul_one]
           _ = _:=by rw [lintegral_const,measure_univ,mul_one]
       _ = _:=lintegral_indicator_one hS
   rw [heq,← rV,gU,dl]
   have fj : oc (Fin k) ⊆ {z : Fin k->ℝ | ∀ i,0 ≤ z i}:=
-    fun z hz ↦ show ∀ i,0 ≤ z i from fun i ↦ (Set.mem_univ_pi.mp hz i).1
+    fun z hz ↦ show ∀ i,0 ≤ z i from fun i ↦ (𝓡.mp hz i).1
   exact Measure.map_mono (Measure.restrict_mono fj le_rfl) hs
 abbrev fr (μ ν : ztM n) (B : Fs (Fin n)):=
   {w : bb μ ν // w.val ∈ B}
@@ -10550,9 +10480,9 @@ theorem mN (μ ν : ztM n) (B : Fs (Fin n)) :
   let s₀ (x : Fin n->ℝ):=∑ i,x i
   let s₁ (x : V->ℝ):=∑ i,x i
   let s₂ (x : U->ℝ):=∑ i,x i
-  have hs₀ : Measurable s₀:=Finset.measurable_sum _ fun _ _ ↦ measurable_pi_apply _
-  have hs₁ : Measurable s₁:=Finset.measurable_sum _ fun _ _ ↦ measurable_pi_apply _
-  have hs₂ : Measurable s₂:=Finset.measurable_sum _ fun _ _ ↦ measurable_pi_apply _
+  have hs₀ : Measurable s₀:=𝒢 _ fun _ _ ↦ measurable_pi_apply _
+  have hs₁ : Measurable s₁:=𝒢 _ fun _ _ ↦ measurable_pi_apply _
+  have hs₂ : Measurable s₂:=𝒢 _ fun _ _ ↦ measurable_pi_apply _
   let F:=Prod.map s₀ (Prod.map s₁ s₂)
   have hF : Measurable F:=hs₀.prodMap (hs₁.prodMap hs₂)
   have heq : F ∘ E = bt (μ:=μ) (ν:=ν) B:=by
@@ -10561,11 +10491,11 @@ theorem mN (μ ν : ztM n) (B : Fs (Fin n)) :
     change (∑ w,p.1 w,∑ w : V,p.2 w.val,∑ w : U,p.2 w.val) = _
     congr 1
     exact Prod.ext
-      ((Finset.sum_subtype (p:=fun w : W ↦ w.val ∈ B)
-        (Finset.univ.filter (fun w : W ↦ w.val ∈ B))
+      ((𝓗 (p:=fun w : W ↦ w.val ∈ B)
+        (𝒠.filter (fun w : W ↦ w.val ∈ B))
         (fun _ ↦ by simp) p.2).symm)
-      ((Finset.sum_subtype (p:=fun w : W ↦ w.val ∉ B)
-        (Finset.univ.filter (fun w : W ↦ w.val ∉ B))
+      ((𝓗 (p:=fun w : W ↦ w.val ∉ B)
+        (𝒠.filter (fun w : W ↦ w.val ∉ B))
         (fun _ ↦ by simp) p.2).symm)
   rw [← heq,← Measure.map_map hF hE.measurable,hE.map_eq]
   unfold F
@@ -10585,21 +10515,21 @@ theorem mO {μ ν : ztM n} {d : ag μ ν}
     (aC d B).2.2 ≤ (n : ℝ)
   rw [← mZ d B]
   calc
-    _ ≤ ∑ _w : Fin n,(1 : ℝ):=Finset.sum_le_sum fun w _ ↦ max_le (hd.2 w).1.2 (hd.2 w).2.2
+    _ ≤ ∑ _w : Fin n,(1 : ℝ):=𝒩 fun w _ ↦ max_le (hd.2 w).1.2 (hd.2 w).2.2
     _ = _:=by simp
 noncomputable def f7 (n u v : ℕ) : ℝ × ℝ × ℝ->ℝ≥0∞:=
-  (fe n).indicator (fun s ↦ ENNReal.ofReal (e9 n u v s))
+  (fe n).indicator (fun s ↦ 𝒜 (e9 n u v s))
 theorem mv (n u v : ℕ) : Measurable (f7 n u v):=
-  (ENNReal.measurable_ofReal.comp (im n u v)).indicator
+  (𝓌.comp (im n u v)).indicator
     (gB n)
 theorem gz (μ ν : ztM n)
     (A B : Fs (Fin n)) {u v : ℕ}
     (hu : (aN μ ν A).card = u)
-    (hv : (aN μ ν (Finset.univ \ A)).card = v)
-    (hB : Fintype.card (fr μ ν B) = u)
-    (hBc : Fintype.card (dB μ ν B) = v)
+    (hv : (aN μ ν (𝒠 \ A)).card = v)
+    (hB : 𝒣 (fr μ ν B) = u)
+    (hBc : 𝒣 (dB μ ν B) = v)
     (hn : 0 < n) (hu₀ : 0 < u) (hv₀ : 0 < v) :
-    aE n (bT μ ν A B) ≤ ENNReal.ofReal (Real.exp 72) *
+    aE n (bT μ ν A B) ≤ 𝒜 (𝒧 72) *
       ∫⁻ ξ,∫⁻ η,∫⁻ ζ,f7 n u v (ξ,η,ζ)
         ∂b0 v ∂b0 u ∂b0 n:=by
   let g:=(fe n).indicator (1 : ℝ × ℝ × ℝ->ℝ≥0∞)
@@ -10618,15 +10548,14 @@ theorem gz (μ ν : ztM n)
     filter_upwards [ae_restrict_of_ae (rJ.quasiMeasurePreserving.ae
       (jJ μ ν))] with x hx
     dsimp only [g]
-    rw [Set.indicator_of_mem (mO hx B)]
+    rw [𝓒 (mO hx B)]
     rfl
   have hmul (s : ℝ × ℝ × ℝ) :
-      g s * ENNReal.ofReal (Real.exp 72 * e9 n u v s) =
-      ENNReal.ofReal (Real.exp 72) * F s:=by
+      g s * 𝒜 (𝒧 72 * e9 n u v s) = 𝒜 (𝒧 72) * F s:=by
     by_cases hs : s ∈ fe n
-    · simp only [g,F,f7,Set.indicator_of_mem hs,Pi.one_apply,
-        one_mul,ENNReal.ofReal_mul (Real.exp_pos _).le]
-    · simp only [g,F,f7,Set.indicator_of_notMem hs,zero_mul,mul_zero]
+    · simp only [g,F,f7,𝓒 hs,Pi.one_apply,
+        one_mul,𝒤 (𝓃 _).le]
+    · simp only [g,F,f7,𝓖 hs,zero_mul,mul_zero]
   rw [hL]
   have h:=eA μ ν A B hg
   dsimp only at h
@@ -10644,7 +10573,7 @@ theorem gz (μ ν : ztM n)
   have h₀:=dR (Fin n) (by simpa using hn)
   have h₁:=dR (fr μ ν B) (hB ▸ hu₀)
   have h₂:=dR (dB μ ν B) (hBc ▸ hv₀)
-  rw [Fintype.card_fin] at h₀
+  rw [𝒪] at h₀
   rw [hB] at h₁
   rw [hBc] at h₂
   refine lintegral_mono' h₀ fun ξ ↦ ?_
@@ -10665,21 +10594,21 @@ theorem lk (μ ν : ztM n) (m : Fin n) :
     rw [he,ν.symm_apply_apply]
 theorem pw (μ ν : ztM n) (A B : Fs (Fin n))
     (hAB : ∀ m,μ m ∈ B ↔ m ∈ A) :
-    Fintype.card (fr μ ν B) = (aN μ ν A).card:=by
+    𝒣 (fr μ ν B) = (aN μ ν A).card:=by
   let P (m : Fin n):=μ m ≠ ν m /\ m ∈ A
   let Q (w : Fin n):=μ.symm w ≠ ν.symm w /\ w ∈ B
   let e : Subtype P ≃ Subtype Q:=μ.subtypeEquiv fun m ↦
     and_congr (lk μ ν m) (hAB m).symm
   let f : fr μ ν B ≃ Subtype Q:=
     Equiv.subtypeSubtypeEquivSubtypeInter _ _
-  rw [Fintype.card_congr (f.trans e.symm),Fintype.card_subtype]
+  rw [𝓨 (f.trans e.symm),𝔉]
   congr 1
   ext m
   simp [aN,and_comm]
 theorem nI (μ ν : ztM n) (A B : Fs (Fin n))
     (hAB : ∀ m,μ m ∈ B ↔ m ∈ A) :
-    Fintype.card (dB μ ν B) =
-      (aN μ ν (Finset.univ \ A)).card:=by
+    𝒣 (dB μ ν B) =
+      (aN μ ν (𝒠 \ A)).card:=by
   let P (m : Fin n):=μ m ≠ ν m /\ m ∉ A
   let Q (w : Fin n):=μ.symm w ≠ ν.symm w /\ w ∉ B
   let e : Subtype P ≃ Subtype Q:=μ.subtypeEquiv fun m ↦
@@ -10687,21 +10616,20 @@ theorem nI (μ ν : ztM n) (A B : Fs (Fin n))
   let f : dB μ ν B ≃ Subtype Q:=
     Equiv.subtypeSubtypeEquivSubtypeInter (fun w : Fin n ↦ μ.symm w ≠ ν.symm w)
       (fun w : Fin n ↦ w ∉ B)
-  rw [Fintype.card_congr (f.trans e.symm),Fintype.card_subtype]
+  rw [𝓨 (f.trans e.symm),𝔉]
   congr 1
   ext m
   simp [aN,and_comm]
 theorem fJ (μ ν : ztM n)
     (A : Fs (Fin n)) {u v : ℕ}
     (hu : (aN μ ν A).card = u)
-    (hv : (aN μ ν (Finset.univ \ A)).card = v)
+    (hv : (aN μ ν (𝒠 \ A)).card = v)
     (hn : 0 < n) (hu₀ : 0 < u) (hv₀ : 0 < v) :
-    aE n (bT μ ν A (A.image μ)) ≤
-      ENNReal.ofReal (Real.exp 72) *
+    aE n (bT μ ν A (A.image μ)) ≤ 𝒜 (𝒧 72) *
         ∫⁻ ξ,∫⁻ η,∫⁻ ζ,f7 n u v (ξ,η,ζ)
           ∂b0 v ∂b0 u ∂b0 n:=by
   have hA (m : Fin n) : μ m ∈ A.image μ ↔ m ∈ A:=by
-    rw [Finset.mem_image]
+    rw [𝒷]
     exact ⟨fun ⟨m',hm',h⟩ ↦ μ.injective h ▸ hm',fun hm ↦ ⟨m,hm,rfl⟩⟩
   exact gz μ ν A (A.image μ) hu hv
     ((pw μ ν A _ hA).trans hu)
@@ -10710,9 +10638,9 @@ theorem jA (n u v : ℕ) :
     (∫⁻ ξ,∫⁻ η,∫⁻ ζ,f7 n u v (ξ,η,ζ)
         ∂b0 v ∂b0 u ∂b0 n) =
       ∫⁻ ξ,∫⁻ η,∫⁻ ζ,if ξ + η + ζ ≤ (n : ℝ) then
-        ENNReal.ofReal (((1 - Real.exp (-(ξ + η + ζ))) / (ξ + η + ζ)) ^ n *
-          ((1 - Real.exp (-(ξ + ζ))) / (ξ + ζ)) ^ u *
-          ((1 - Real.exp (-(ξ + η))) / (ξ + η)) ^ v) else 0
+        𝒜 (((1 - 𝒧 (-(ξ + η + ζ))) / (ξ + η + ζ)) ^ n *
+          ((1 - 𝒧 (-(ξ + ζ))) / (ξ + ζ)) ^ u *
+          ((1 - 𝒧 (-(ξ + η))) / (ξ + η)) ^ v) else 0
         ∂b0 v ∂b0 u ∂b0 n:=by
   apply lintegral_congr_ae
   filter_upwards [jq n] with ξ hξ
@@ -10723,11 +10651,11 @@ theorem jA (n u v : ℕ) :
   have h₀ : 0 < ξ + η + ζ:=by positivity
   have h₁ : 0 < ξ + ζ:=by positivity
   have h₂ : 0 < ξ + η:=by positivity
-  simp only [f7,Set.indicator,fe,Set.mem_ofPred_eq,
+  simp only [f7,Set.indicator,fe,𝒾,
     e9,gq h₀,gq h₁,gq h₂]
 theorem ly {μ ν : ztM n} {x : aa n}
     (hμ : aG x μ) (hν : aG x ν)
-    (hx : ∀ r,Function.Injective (x r)) (A : Fs (Fin n))
+    (hx : ∀ r,𝒞 (x r)) (A : Fs (Fin n))
     (hA : ∀ m,μ m ≠ ν m->(m ∈ A ↔ x (.inl m) (μ m) < x (.inl m) (ν m))) :
     x ∈ bT μ ν A (A.image μ) /\ A.image μ = A.image ν:=by
   have hMleft (m : Fin n) (hm : m ∈ A) :
@@ -10755,10 +10683,10 @@ theorem ly {μ ν : ztM n} {x : aa n}
       exact le_of_not_gt fun h ↦ hμ m (ν m) ⟨he,hlt,h⟩
   have fj : A.image μ ⊆ A.image ν:=by
     intro w hw
-    obtain ⟨m,hm,rfl⟩:=Finset.mem_image.mp hw
+    obtain ⟨m,hm,rfl⟩:=𝒷.mp hw
     let j:=ν.symm (μ m)
     have hj : ν j = μ m:=ν.apply_symm_apply _
-    refine Finset.mem_image.mpr ⟨j,?_,hj⟩
+    refine 𝒷.mpr ⟨j,?_,hj⟩
     by_contra h
     have h₁:=sh m hm
     have h₂:=sK j h
@@ -10766,8 +10694,8 @@ theorem ly {μ ν : ztM n} {x : aa n}
     have hmj : j = m:=hx (.inr (μ m)) (le_antisymm h₁ h₂)
     exact h (hmj ▸ hm)
   have sL : A.image μ = A.image ν:=by
-    apply Finset.eq_of_subset_of_card_le fj
-    rw [Finset.card_image_of_injective _ μ.injective,Finset.card_image_of_injective _ ν.injective]
+    apply Ě fj
+    rw [𝒻 _ μ.injective,𝒻 _ ν.injective]
   refine ⟨⟨hμ,hν,?_⟩,sL⟩
   constructor
   · intro m
@@ -10779,12 +10707,12 @@ theorem ly {μ ν : ztM n} {x : aa n}
     rw [jointWomanSpouseScoreLeft_split,jointWomanSpouseScoreRight_split]
     by_cases hw : w ∈ A.image μ
     · simp only [if_pos hw]
-      obtain ⟨m,hm,rfl⟩:=Finset.mem_image.mp hw
+      obtain ⟨m,hm,rfl⟩:=𝒷.mp hw
       simpa only [μ.symm_apply_apply] using sh m hm
     · simp only [if_neg hw]
       let m:=ν.symm w
       have hνm : ν m = w:=ν.apply_symm_apply w
-      have hm : m ∉ A:=fun h ↦ hw (sL ▸ Finset.mem_image.mpr ⟨m,h,hνm⟩)
+      have hm : m ∉ A:=fun h ↦ hw (sL ▸ 𝒷.mpr ⟨m,h,hνm⟩)
       have h:=sK m hm
       rwa [hνm] at h
 end StepC
@@ -10794,47 +10722,45 @@ open MeasureTheory Set
 open scoped ENNReal
 namespace StepC
 noncomputable def a6 (x : ℝ) : ℝ:=
-  (1 - Real.exp (-x)) / x
+  (1 - 𝒧 (-x)) / x
 theorem nK : Measurable a6:=by
   unfold a6
   fun_prop
 theorem fw {x : ℝ} (hx : 0 < x) :
     0 ≤ a6 x:=by
   apply div_nonneg _ hx.le
-  linarith [Real.exp_le_one_iff.mpr (neg_nonpos.mpr hx.le)]
+  linarith [𝕕.mpr (neg_nonpos.mpr hx.le)]
 theorem pf {x : ℝ} (hx : 0 < x) :
     a6 x ≤ 1:=by
   apply (div_le_iff₀ hx).2
-  linarith [Real.one_sub_le_exp_neg x]
+  linarith [𝕇 x]
 theorem fx {x : ℝ} (hx : 0 < x) :
     a6 x ≤ x⁻¹:=by
   rw [← one_div,a6]
   gcongr
-  linarith [Real.exp_nonneg (-x)]
+  linarith [ļ (-x)]
 theorem nf (n : ℕ) (hn : 1 ≤ n) :
-    (∫⁻ x in Ioc (0 : ℝ) n,ENNReal.ofReal (a6 x)) ≤
-      ENNReal.ofReal (1 + Real.log n):=by
-  have hn' : (1 : ℝ) ≤ n:=Nat.one_le_cast.mpr hn
-  have kL : 0 ≤ Real.log (n : ℝ):=Real.log_nonneg hn'
-  have sB : (∫⁻ x in Ioc (0 : ℝ) 1,ENNReal.ofReal (a6 x)) ≤ 1:=by
+    (∫⁻ x in Ioc (0 : ℝ) n,𝒜 (a6 x)) ≤ 𝒜 (1 + 𝒝 n):=by
+  have hn' : (1 : ℝ) ≤ n:=𝔋.mpr hn
+  have kL : 0 ≤ 𝒝 (n : ℝ):=𝓩 hn'
+  have sB : (∫⁻ x in Ioc (0 : ℝ) 1,𝒜 (a6 x)) ≤ 1:=by
     calc
       _ ≤ ∫⁻ _ in Ioc (0 : ℝ) 1,(1 : ℝ≥0∞):=by
         apply setLIntegral_mono' measurableSet_Ioc
         intro x hx
-        rw [← ENNReal.ofReal_one]
-        exact ENNReal.ofReal_le_ofReal (pf hx.1)
-      _ = _:=by simp [Real.volume_Ioc]
+        rw [← 𝓀]
+        exact 𝒰 (pf hx.1)
+      _ = _:=by simp [𝕤]
   have rX : IntegrableOn (fun x : ℝ ↦ x⁻¹) (Ioc 1 n):=by
     have hc : ContinuousOn (fun x : ℝ ↦ x⁻¹) (Icc 1 n):=
       continuousOn_id.inv₀ fun x hx ↦ (zero_lt_one.trans_le hx.1).ne'
     exact hc.integrableOn_Icc.mono_set Ioc_subset_Icc_self
-  have hhigh : (∫⁻ x in Ioc (1 : ℝ) n,ENNReal.ofReal (a6 x)) ≤
-      ENNReal.ofReal (Real.log n):=by
+  have hhigh : (∫⁻ x in Ioc (1 : ℝ) n,𝒜 (a6 x)) ≤ 𝒜 (𝒝 n):=by
     calc
-      _ ≤ ∫⁻ x in Ioc (1 : ℝ) n,ENNReal.ofReal x⁻¹:=by
+      _ ≤ ∫⁻ x in Ioc (1 : ℝ) n,𝒜 x⁻¹:=by
         exact setLIntegral_mono' measurableSet_Ioc fun x hx ↦
-          ENNReal.ofReal_le_ofReal (fx (zero_lt_one.trans hx.1))
-      _ = ENNReal.ofReal (∫ x in Ioc (1 : ℝ) n,x⁻¹):=by
+          𝒰 (fx (zero_lt_one.trans hx.1))
+      _ = 𝒜 (∫ x in Ioc (1 : ℝ) n,x⁻¹):=by
         symm
         exact ofReal_integral_eq_lintegral_ofReal rX
           ((ae_restrict_iff' measurableSet_Ioc).2 (ae_of_all _ fun x hx ↦
@@ -10843,14 +10769,14 @@ theorem nf (n : ℕ) (hn : 1 ≤ n) :
         rw [← intervalIntegral.integral_of_le hn',integral_inv_of_pos zero_lt_one
           (zero_lt_one.trans_le hn'),div_one]
   have sE : Disjoint (Ioc (0 : ℝ) 1) (Ioc 1 n):=
-    Set.disjoint_left.mpr fun _ h₁ h₂ ↦ (not_lt_of_ge h₁.2) h₂.1
+    𝔦.mpr fun _ h₁ h₂ ↦ (not_lt_of_ge h₁.2) h₂.1
   calc
-    _ = (∫⁻ x in Ioc (0 : ℝ) 1,ENNReal.ofReal (a6 x)) +
-          ∫⁻ x in Ioc (1 : ℝ) n,ENNReal.ofReal (a6 x):=by
+    _ = (∫⁻ x in Ioc (0 : ℝ) 1,𝒜 (a6 x)) +
+          ∫⁻ x in Ioc (1 : ℝ) n,𝒜 (a6 x):=by
       rw [← Ioc_union_Ioc_eq_Ioc zero_le_one hn',
         lintegral_union measurableSet_Ioc sE]
-    _ ≤ 1 + ENNReal.ofReal (Real.log n):=add_le_add sB hhigh
-    _ = _:=by rw [← ENNReal.ofReal_one,← ENNReal.ofReal_add zero_le_one kL]
+    _ ≤ 1 + 𝒜 (𝒝 n):=add_le_add sB hhigh
+    _ = _:=by rw [← 𝓀,← 𝔕 zero_le_one kL]
 theorem oR (i j : ℕ) :
     (∫ x in (0 : ℝ)..1,x ^ i * (1 - x) ^ j) =
       ((i.factorial : ℝ) * j.factorial) / (i + j + 1).factorial:=by
@@ -10859,22 +10785,19 @@ theorem oR (i j : ℕ) :
   have pT : ((i : ℂ) + 1) + ((j : ℂ) + 1) = ((i + j + 1 : ℕ) : ℂ) + 1:=by
     push_cast
     ring
-  have hc:=Complex.betaIntegral_eq_Gamma_mul_div ((i : ℂ) + 1) ((j : ℂ) + 1) hu hv
+  have hc:=𝖖 ((i : ℂ) + 1) ((j : ℂ) + 1) hu hv
   rw [pT] at hc
-  simp only [Complex.Gamma_nat_eq_factorial,Complex.betaIntegral,add_sub_cancel_right,
-    Complex.cpow_natCast] at hc
-  apply Complex.ofReal_injective
+  simp only [𝖘,𝖗,add_sub_cancel_right, 𝖕] at hc
+  apply 𝖓
   rw [← intervalIntegral.integral_ofReal]
-  simpa only [Complex.ofReal_mul,Complex.ofReal_pow,Complex.ofReal_sub,Complex.ofReal_one,
-    Complex.ofReal_div,Complex.ofReal_natCast] using hc
+  simpa only [𝖒,𝖏,𝖎,𝖐, 𝖔,𝖑] using hc
 noncomputable def e2 (n k : ℕ) (s : ℝ) : ℝ:=
   s ^ (k - 1) * (1 - s) ^ (n - k - 1)
 theorem ov (n k : ℕ) : Measurable (e2 n k):=by
   unfold e2
   fun_prop
 theorem oQ (n k : ℕ) (hk : 0 < k) (hkn : k < n) :
-    (∫⁻ s in Ioo (0 : ℝ) 1,ENNReal.ofReal (e2 n k s)) =
-      ENNReal.ofReal (cH n k):=by
+    (∫⁻ s in Ioo (0 : ℝ) 1,𝒜 (e2 n k s)) = 𝒜 (cH n k):=by
   have hi : IntegrableOn (e2 n k) (Ioo 0 1):=by
     have hc : Continuous (e2 n k):=by unfold e2; fun_prop
     exact hc.continuousOn.integrableOn_Icc.mono_set Ioo_subset_Icc_self
@@ -10885,8 +10808,7 @@ theorem oQ (n k : ℕ) (hk : 0 < k) (hkn : k < n) :
   · exact (ae_restrict_iff' measurableSet_Ioo).2 (ae_of_all _ fun s hs ↦
       mul_nonneg (pow_nonneg hs.1.le _) (pow_nonneg (sub_nonneg.mpr hs.2.le) _))
 theorem qb {x : ℝ} (hx : 0 < x) :
-    (volume.restrict (Ioo (0 : ℝ) x)).map (x⁻¹ * ·) =
-      ENNReal.ofReal x • volume.restrict (Ioo (0 : ℝ) 1):=by
+    (volume.restrict (Ioo (0 : ℝ) x)).map (x⁻¹ * ·) = 𝒜 x • volume.restrict (Ioo (0 : ℝ) 1):=by
   have pU : (x⁻¹ * ·) ⁻¹' Ioo (0 : ℝ) 1 = Ioo (0 : ℝ) x:=by
     ext y
     change (0 < x⁻¹ * y /\ x⁻¹ * y < 1) ↔ 0 < y /\ y < x
@@ -10898,10 +10820,10 @@ theorem qb {x : ℝ} (hx : 0 < x) :
     _ = ((volume : Measure ℝ).map (x⁻¹ * ·)).restrict (Ioo (0 : ℝ) 1):=by
       rw [Measure.restrict_map (measurable_const_mul _) measurableSet_Ioo,pU]
     _ = _:=by
-      rw [Real.map_volume_mul_left (inv_ne_zero hx.ne'),inv_inv,abs_of_pos hx,
+      rw [ĳ (inv_ne_zero hx.ne'),inv_inv,abs_of_pos hx,
         Measure.restrict_smul]
 noncomputable def e1 (n k : ℕ) (x : ℝ) : ℝ->ℝ≥0∞:=
-  (Ioo 0 x).indicator (fun y ↦ ENNReal.ofReal (x⁻¹ * e2 n k (x⁻¹ * y)))
+  (Ioo 0 x).indicator (fun y ↦ 𝒜 (x⁻¹ * e2 n k (x⁻¹ * y)))
 theorem fZ (n k : ℕ) (x : ℝ) :
     Measurable (e1 n k x):=by
   unfold e1
@@ -10910,17 +10832,17 @@ theorem fZ (n k : ℕ) (x : ℝ) :
   fun_prop
 theorem ku {n k : ℕ} (hk : 0 < k) (hkn : k < n)
     {x : ℝ} (hx : 0 < x) :
-    (∫⁻ y,e1 n k x y) = ENNReal.ofReal (cH n k):=by
-  have hf : Measurable (fun s ↦ ENNReal.ofReal (e2 n k s)):=
+    (∫⁻ y,e1 n k x y) = 𝒜 (cH n k):=by
+  have hf : Measurable (fun s ↦ 𝒜 (e2 n k s)):=
     (ov n k).ennreal_ofReal
-  have rh : Measurable (fun y ↦ ENNReal.ofReal (e2 n k (x⁻¹ * y))):=
+  have rh : Measurable (fun y ↦ 𝒜 (e2 n k (x⁻¹ * y))):=
     hf.comp (measurable_const_mul _)
   rw [e1,lintegral_indicator measurableSet_Ioo]
-  simp_rw [ENNReal.ofReal_mul (inv_nonneg.mpr hx.le)]
+  simp_rw [𝒤 (inv_nonneg.mpr hx.le)]
   rw [lintegral_const_mul _ rh]
   rw [← lintegral_map hf (measurable_const_mul x⁻¹),qb hx,
     lintegral_smul_measure,smul_eq_mul,← mul_assoc,
-    ← ENNReal.ofReal_mul (inv_nonneg.mpr hx.le),inv_mul_cancel₀ hx.ne',ENNReal.ofReal_one,
+    ← 𝒤 (inv_nonneg.mpr hx.le),inv_mul_cancel₀ hx.ne',𝓀,
     one_mul,oQ n k hk hkn]
 theorem lR {F : ℝ × ℝ × ℝ->ℝ≥0∞} (hF : Measurable F)
     (μ ν ρ : Measure ℝ) [SFinite μ] [SFinite ν] [SFinite ρ] :
@@ -10984,7 +10906,7 @@ theorem ip {n u v : ℕ}
   have hφzn:=fw hxz
   have hφx : a6 x ^ n ≤ a6 x * x⁻¹ ^ (n - 1):=calc
     _ = a6 x * a6 x ^ (n - 1):=by
-      rw [← pow_succ',Nat.sub_add_cancel hn]
+      rw [← pow_succ',𝔝 hn]
     _ ≤ _:=mul_le_mul_of_nonneg_left
       (pow_le_pow_left₀ hφ (fx hx) _) hφ
   have hφy:=pow_le_pow_left₀ hφyn (fx hxy) u
@@ -11019,7 +10941,7 @@ theorem lG (N : ℝ) :
       ((measurableSet_lt (hy.add hz) measurable_fst).inter
         (measurableSet_le measurable_fst measurable_const)))
 noncomputable def f9 (n u v : ℕ) : ℝ × ℝ × ℝ->ℝ≥0∞:=
-  (gO n).indicator fun p ↦ ENNReal.ofReal
+  (gO n).indicator fun p ↦ 𝒜
     (b9 n u v (p.1 - (p.2.1 + p.2.2)) p.2.1 p.2.2)
 theorem mM (n u v : ℕ) :
     Measurable (f9 n u v):=by
@@ -11030,14 +10952,14 @@ theorem mM (n u v : ℕ) :
 theorem oL (n u v : ℕ) (w y z : ℝ) :
     f9 n u v (w + (y + z),y,z) =
       if 0 < y /\ 0 < z /\ 0 < w /\ w + (y + z) ≤ n then
-        ENNReal.ofReal (b9 n u v w y z) else 0:=by
+        𝒜 (b9 n u v w y z) else 0:=by
   have sM : y + z < w + (y + z) ↔ 0 < w:=by
     constructor <;> intro hh <;> linarith
   simp [f9,gO,indicator_apply,sM]
 theorem kH (n u v : ℕ) :
     (∫⁻ y in Ioi (0 : ℝ),∫⁻ z in Ioi (0 : ℝ),∫⁻ w in Ioi (0 : ℝ),
       if w + (y + z) ≤ n then
-        ENNReal.ofReal (b9 n u v w y z) else 0) =
+        𝒜 (b9 n u v w y z) else 0) =
       ∫⁻ x : ℝ,∫⁻ y : ℝ,∫⁻ z : ℝ,f9 n u v (x,y,z):=by
   rw [← oz (mM n u v)]
   simp_rw [← lintegral_indicator measurableSet_Ioi,indicator_apply,mem_Ioi,
@@ -11053,7 +10975,7 @@ theorem kH (n u v : ℕ) :
     · simp [hz]
   · simp [hy]
 noncomputable def gA (n : ℕ) : ℝ->ℝ≥0∞:=
-  (Ioc (0 : ℝ) n).indicator (fun x ↦ ENNReal.ofReal (a6 x))
+  (Ioc (0 : ℝ) n).indicator (fun x ↦ 𝒜 (a6 x))
 theorem jX (n : ℕ) : Measurable (gA n):=
   nK.ennreal_ofReal.indicator measurableSet_Ioc
 theorem pp {n u v : ℕ} (h : bc n (u,v))
@@ -11079,16 +11001,15 @@ theorem pp {n u v : ℕ} (h : bc n (u,v))
       positivity
     rw [f9,indicator_of_mem hp,gA,indicator_of_mem hxD,
       e1,e1,indicator_of_mem hyD,indicator_of_mem hzD,
-      ← ENNReal.ofReal_mul hφ,← ENNReal.ofReal_mul (mul_nonneg hφ hβ)]
-    exact ENNReal.ofReal_le_ofReal
+      ← 𝒤 hφ,← 𝒤 (mul_nonneg hφ hβ)]
+    exact 𝒰
       (ip h hy hz sM)
   · rw [f9,indicator_of_notMem hp]
     exact zero_le
 theorem nN {n u v : ℕ} (h : bc n (u,v)) :
     (∫⁻ x : ℝ,∫⁻ y : ℝ,∫⁻ z : ℝ,
       (gA n x * e1 n u x y) * e1 n v x z) =
-    (∫⁻ x in Ioc (0 : ℝ) n,ENNReal.ofReal (a6 x)) *
-      ENNReal.ofReal (cH n u) * ENNReal.ofReal (cH n v):=by
+    (∫⁻ x in Ioc (0 : ℝ) n,𝒜 (a6 x)) * 𝒜 (cH n u) * 𝒜 (cH n v):=by
   obtain ⟨hu,hv,huv⟩:=h
   have hup : 0 < u:=by omega
   have hvp : 0 < v:=by omega
@@ -11097,8 +11018,7 @@ theorem nN {n u v : ℕ} (h : bc n (u,v)) :
   have houter (x : ℝ) :
       (∫⁻ y : ℝ,∫⁻ z : ℝ,
         (gA n x * e1 n u x y) * e1 n v x z) =
-      gA n x * ENNReal.ofReal (cH n u) *
-        ENNReal.ofReal (cH n v):=by
+      gA n x * 𝒜 (cH n u) * 𝒜 (cH n v):=by
     by_cases hx : x ∈ Ioc (0 : ℝ) n
     · have hm : Measurable (fun y ↦ gA n x * e1 n u x y):=
         measurable_const.mul (fZ n u x)
@@ -11116,11 +11036,10 @@ theorem iH {n u v : ℕ}
     (h : bc n (u,v)) :
     (∫⁻ y in Ioi (0 : ℝ),∫⁻ z in Ioi (0 : ℝ),∫⁻ w in Ioi (0 : ℝ),
       if w + (y + z) ≤ n then
-        ENNReal.ofReal (b9 n u v w y z) else 0) ≤
-      ENNReal.ofReal ((1 + Real.log n) * cH n u * cH n v):=by
+        𝒜 (b9 n u v w y z) else 0) ≤ 𝒜 ((1 + 𝒝 n) * cH n u * cH n v):=by
   have hn : 1 ≤ n:=by obtain ⟨hu,hv,huv⟩:=h; omega
-  have kL : 0 ≤ 1 + Real.log (n : ℝ):=
-    add_nonneg zero_le_one (Real.log_nonneg (Nat.one_le_cast.mpr hn))
+  have kL : 0 ≤ 1 + 𝒝 (n : ℝ):=
+    add_nonneg zero_le_one (𝓩 (𝔋.mpr hn))
   have hbu : 0 ≤ cH n u:=by unfold cH; positivity
   rw [kH]
   calc
@@ -11128,11 +11047,10 @@ theorem iH {n u v : ℕ}
           (gA n x * e1 n u x y) * e1 n v x z:=
       lintegral_mono fun x ↦ lintegral_mono fun y ↦ lintegral_mono (pp h x y)
     _ = _:=nN h
-    _ ≤ (ENNReal.ofReal (1 + Real.log n) * ENNReal.ofReal (cH n u)) *
-          ENNReal.ofReal (cH n v):=by
+    _ ≤ (𝒜 (1 + 𝒝 n) * 𝒜 (cH n u)) * 𝒜 (cH n v):=by
       gcongr
       exact nf n hn
-    _ = _:=by rw [← ENNReal.ofReal_mul kL,← ENNReal.ofReal_mul (mul_nonneg kL hbu)]
+    _ = _:=by rw [← 𝒤 kL,← 𝒤 (mul_nonneg kL hbu)]
 theorem mY {F : ℝ × ℝ × ℝ->ℝ≥0∞} (hF : Measurable F)
     (μ ν ρ : Measure ℝ) [SFinite ν] [SFinite ρ] :
     (∫⁻ p,F p ∂μ.prod (ν.prod ρ)) =
@@ -11142,22 +11060,21 @@ theorem mY {F : ℝ × ℝ × ℝ->ℝ≥0∞} (hF : Measurable F)
   exact (hF.comp (measurable_const.prodMk measurable_id)).aemeasurable
 theorem jz {n u v : ℕ}
     (h : bc n (u,v)) :
-    (∫⁻ w,∫⁻ y,∫⁻ z,(if w + y + z ≤ n then ENNReal.ofReal
+    (∫⁻ w,∫⁻ y,∫⁻ z,(if w + y + z ≤ n then 𝒜
         (a6 (w + y + z) ^ n * a6 (w + z) ^ u *
           a6 (w + y) ^ v) else 0)
-        ∂b0 v ∂b0 u ∂b0 n) ≤
-      ENNReal.ofReal ((1 + Real.log n) * cH n u * cH n v /
+        ∂b0 v ∂b0 u ∂b0 n) ≤ 𝒜 ((1 + 𝒝 n) * cH n u * cH n v /
         ((↑(n - 1).factorial : ℝ) * ↑(u - 1).factorial * ↑(v - 1).factorial)):=by
   let R:=(volume : Measure ℝ).restrict (Ioi (0 : ℝ))
   let F (p : ℝ × ℝ × ℝ) : ℝ≥0∞:=
-    if p.1 + p.2.1 + p.2.2 ≤ n then ENNReal.ofReal
+    if p.1 + p.2.1 + p.2.2 ≤ n then 𝒜
       (a6 (p.1 + p.2.1 + p.2.2) ^ n * a6 (p.1 + p.2.2) ^ u *
         a6 (p.1 + p.2.1) ^ v) else 0
   let G (p : ℝ × ℝ × ℝ) : ℝ≥0∞:=
-    if p.1 + (p.2.1 + p.2.2) ≤ n then ENNReal.ofReal
+    if p.1 + (p.2.1 + p.2.2) ≤ n then 𝒜
       (b9 n u v p.1 p.2.1 p.2.2) else 0
   let D (k : ℕ) (s : ℝ) : ℝ:=s ^ (k - 1) / ↑(k - 1).factorial
-  let ρ (k : ℕ) (s : ℝ) : ℝ≥0∞:=ENNReal.ofReal (D k s)
+  let ρ (k : ℕ) (s : ℝ) : ℝ≥0∞:=𝒜 (D k s)
   let H (p : ℝ × ℝ × ℝ) : ℝ≥0∞:=ρ n p.1 * (ρ u p.2.1 * ρ v p.2.2)
   let C : ℝ:=((↑(n - 1).factorial : ℝ) * ↑(u - 1).factorial * ↑(v - 1).factorial)⁻¹
   have hC : 0 ≤ C:=by dsimp [C]; positivity
@@ -11186,7 +11103,7 @@ theorem jz {n u v : ℕ}
       ((hρ u).comp measurable_fst).mul ((hρ v).comp measurable_snd)
     rw [prod_withDensity (hρ u) (hρ v),prod_withDensity (hρ n) rY]
   have hpoint (w y z : ℝ) (hw : 0 < w) (hy : 0 < y) (hz : 0 < z) :
-      (H * F) (w,y,z) = ENNReal.ofReal C * G (w,y,z):=by
+      (H * F) (w,y,z) = 𝒜 C * G (w,y,z):=by
     by_cases me : w + (y + z) ≤ n
     · have me' : w + y + z ≤ n:=by simpa only [add_assoc] using me
       let P:=a6 (w + y + z) ^ n * a6 (w + z) ^ u *
@@ -11195,11 +11112,9 @@ theorem jz {n u v : ℕ}
       have hyn : 0 ≤ D u y:=by dsimp [D]; positivity
       have hzn : 0 ≤ D v z:=by dsimp [D]; positivity
       simp only [Pi.mul_apply,H,F,G,me,me',ite_true]
-      change (ENNReal.ofReal (D n w) * (ENNReal.ofReal (D u y) * ENNReal.ofReal (D v z))) *
-          ENNReal.ofReal P = ENNReal.ofReal C *
-            ENNReal.ofReal (b9 n u v w y z)
-      rw [← ENNReal.ofReal_mul hyn,← ENNReal.ofReal_mul hwn,
-        ← ENNReal.ofReal_mul (mul_nonneg hwn (mul_nonneg hyn hzn)),← ENNReal.ofReal_mul hC]
+      change (𝒜 (D n w) * (𝒜 (D u y) * 𝒜 (D v z))) * 𝒜 P = 𝒜 C * 𝒜 (b9 n u v w y z)
+      rw [← 𝒤 hyn,← 𝒤 hwn,
+        ← 𝒤 (mul_nonneg hwn (mul_nonneg hyn hzn)),← 𝒤 hC]
       congr 1
       dsimp [D,C,P,b9]
       rw [add_assoc]
@@ -11215,19 +11130,18 @@ theorem jz {n u v : ℕ}
       rw [sA,lintegral_withDensity_eq_lintegral_mul _ hH hF]
     _ = ∫⁻ w,∫⁻ y,∫⁻ z,(H * F) (w,y,z) ∂ R ∂ R ∂ R:=by
       exact mY (hH.mul hF) R R R
-    _ = ∫⁻ w,∫⁻ y,∫⁻ z,ENNReal.ofReal C * G (w,y,z) ∂ R ∂ R ∂ R:=by
+    _ = ∫⁻ w,∫⁻ y,∫⁻ z,𝒜 C * G (w,y,z) ∂ R ∂ R ∂ R:=by
       refine setLIntegral_congr_fun measurableSet_Ioi fun w hw ↦ ?_
       refine setLIntegral_congr_fun measurableSet_Ioi fun y hy ↦ ?_
       exact setLIntegral_congr_fun measurableSet_Ioi fun z hz ↦ hpoint w y z hw hy hz
-    _ = ENNReal.ofReal C * (∫⁻ w,∫⁻ y,∫⁻ z,G (w,y,z) ∂ R ∂ R ∂ R):=by
-      simp_rw [lintegral_const_mul' (ENNReal.ofReal C) _ ENNReal.ofReal_ne_top]
-    _ = ENNReal.ofReal C * (∫⁻ y,∫⁻ z,∫⁻ w,G (w,y,z) ∂ R ∂ R ∂ R):=by
+    _ = 𝒜 C * (∫⁻ w,∫⁻ y,∫⁻ z,G (w,y,z) ∂ R ∂ R ∂ R):=by
+      simp_rw [lintegral_const_mul' (𝒜 C) _ 𝔂]
+    _ = 𝒜 C * (∫⁻ y,∫⁻ z,∫⁻ w,G (w,y,z) ∂ R ∂ R ∂ R):=by
       rw [lR hG R R R]
-    _ ≤ ENNReal.ofReal C *
-        ENNReal.ofReal ((1 + Real.log n) * cH n u * cH n v):=by
+    _ ≤ 𝒜 C * 𝒜 ((1 + 𝒝 n) * cH n u * cH n v):=by
       gcongr
       exact iH h
-    _ = _:=by rw [← ENNReal.ofReal_mul hC,div_eq_inv_mul]
+    _ = _:=by rw [← 𝒤 hC,div_eq_inv_mul]
 end StepC
 end
 section
@@ -11260,12 +11174,12 @@ end a5
 abbrev js (n u v : ℕ):=
   Σ U : ↥((univ : Fs (Fin n)).powersetCard u),↥(U.valᶜ.powersetCard v)
 theorem op (n u v : ℕ) :
-    Nat.card (js n u v) = n.choose u * (n - u).choose v:=by
+    𝒸 (js n u v) = n.choose u * (n - u).choose v:=by
   rw [Nat.card_sigma]
   have nb (U : ↥((univ : Fs (Fin n)).powersetCard u)) : U.val.card = u:=
     (mem_powersetCard.mp U.property).2
-  simp only [Nat.card_eq_finsetCard,card_powersetCard,card_compl,Fintype.card_fin,nb,
-    sum_const,nsmul_eq_mul,card_univ,Fintype.card_coe]
+  simp only [𝓊,card_powersetCard,card_compl,𝒪,nb,
+    sum_const,nsmul_eq_mul,card_univ,𝓰]
   rfl
 abbrev bw (k : ℕ) (P : Ms ℕ->Prop):=
   {f : Perm (Fin k) // (∀ i,f i ≠ i) /\ P f.cycleType}
@@ -11274,8 +11188,7 @@ abbrev bz (n u v : ℕ) (P Q : Ms ℕ->Prop):=
     ∃ h : a5 z.1.1 z.1.2 z.2.1 z.2.2,
       z.2.1.card = u /\ z.2.2.card = v /\ P h.leftPerm.cycleType /\ Q h.rightPerm.cycleType}
 noncomputable def relabelOrientationSide {k : ℕ} {S : Fs (Fin n)}
-    (hS : S.card = k) : Fin k ≃ S:=
-  Fintype.equivOfCardEq (by simp [hS])
+    (hS : S.card = k) : Fin k ≃ S:= 𝕂 (by simp [hS])
 theorem kx {S : Fs (Fin n)} (p : Perm S) :
     p.ofSubtype.cycleType = p.cycleType:=
   cycleType_ofSubtype (g:=p)
@@ -11341,14 +11254,13 @@ noncomputable def labeledOrientationPairsEmbedding (n u v : ℕ) (P Q : Ms ℕ->
   have hν : ν = ν':=congrArg Equiv.symm hνsymm
   exact Subtype.ext (congrArg (fun m ↦ ((μ,m),U,V)) hν)
 theorem mR (n u v : ℕ) (P Q : Ms ℕ->Prop) :
-    Nat.card (bz n u v P Q) ≤
+    𝒸 (bz n u v P Q) ≤
       n.factorial * (n.choose u * (n - u).choose v) *
-        (Nat.card (bw u P) * Nat.card (bw v Q)):=by
-  have h:=Nat.card_le_card_of_injective _ (labeledOrientationPairsEmbedding n u v P Q).injective
+        (𝒸 (bw u P) * 𝒸 (bw v Q)):=by
+  have h:=𝒶 _ (labeledOrientationPairsEmbedding n u v P Q).injective
   refine h.trans_eq ?_
-  rw [Nat.card_prod,Nat.card_prod,Nat.card_prod,op,
-    Nat.card_eq_fintype_card (α:=ztM n)]
-  simp only [ztM,Fintype.card_perm,Fintype.card_fin,mul_assoc]
+  rw [𝔙,𝔙,𝔙,op, 𝓾 (α:=ztM n)]
+  simp only [ztM,𝓜,𝒪,mul_assoc]
 theorem lW {n u v : ℕ} :
     (n.choose u * (n - u).choose v) * u.factorial * v.factorial =
       n.descFactorial (u + v):=by
@@ -11358,61 +11270,57 @@ theorem lW {n u v : ℕ} :
       simp only [Nat.descFactorial_eq_factorial_mul_choose,mul_comm]
     _ = _:=by
       simpa only [Nat.add_sub_cancel_left] using
-        (Nat.descFactorial_mul_descFactorial (n:=n) (Nat.le_add_right u v))
+        (Nat.descFactorial_mul_descFactorial (n:=n) (𝕦 u v))
 theorem lf {n u v : ℕ} (h : u + v ≤ n)
     (P Q : Ms ℕ->Prop) :
-    (Nat.card (bz n u v P Q) : ℝ) ≤
+    (𝒸 (bz n u v P Q) : ℝ) ≤
       ((n.factorial : ℝ) ^ 2 / (n - u - v).factorial) *
-        ((Nat.card (bw u P) : ℝ) / u.factorial) *
-          ((Nat.card (bw v Q) : ℝ) / v.factorial):=by
+        ((𝒸 (bw u P) : ℝ) / u.factorial) *
+          ((𝒸 (bw v Q) : ℝ) / v.factorial):=by
   have hdesc : (n.factorial : ℝ) / (n - u - v).factorial =
       (n.descFactorial (u + v) : ℝ):=by
     apply (div_eq_iff (by positivity)).mpr
     rw [← Nat.sub_add_eq,mul_comm]
-    exact_mod_cast (Nat.factorial_mul_descFactorial h).symm
+    exact_mod_cast (𝔪 h).symm
   have hc : (n.choose u : ℝ) * (n - u).choose v * u.factorial * v.factorial =
       (n.descFactorial (u + v) : ℝ):=by exact_mod_cast lW
   calc
     _ ≤ (n.factorial : ℝ) * ((n.choose u : ℝ) * (n - u).choose v) *
-        ((Nat.card (bw u P) : ℝ) *
-          Nat.card (bw v Q)):=by
+        ((𝒸 (bw u P) : ℝ) * 𝒸 (bw v Q)):=by
       exact_mod_cast mR n u v P Q
     _ = _:=by
       rw [pow_two,mul_div_assoc,hdesc,← hc]
       field_simp
 noncomputable def e7 (k : ℕ) (P : Ms ℕ->Prop) : ℝ≥0∞:=
-  (Nat.card {f : Perm (Fin k) // P f.cycleType} : ℝ≥0∞) / k.factorial
+  (𝒸 {f : Perm (Fin k) // P f.cycleType} : ℝ≥0∞) / k.factorial
 theorem dH {n u v : ℕ} (h : u + v ≤ n)
     (P Q : Ms ℕ->Prop) :
-    (Nat.card (bz n u v P Q) : ℝ≥0∞) ≤
+    (𝒸 (bz n u v P Q) : ℝ≥0∞) ≤
       ((n.factorial : ℝ≥0∞) ^ 2 / (n - u - v).factorial) *
         e7 u P * e7 v Q:=by
-  let B (k : ℕ) (F : Ms ℕ->Prop):=Nat.card {f : Perm (Fin k) // F f.cycleType}
-  have hB (k : ℕ) (F : Ms ℕ->Prop) : Nat.card (bw k F) ≤ B k F:=
-    Nat.card_le_card_of_injective (fun f : bw k F ↦ ⟨f.val,f.property.2⟩)
+  let B (k : ℕ) (F : Ms ℕ->Prop):=𝒸 {f : Perm (Fin k) // F f.cycleType}
+  have hB (k : ℕ) (F : Ms ℕ->Prop) : 𝒸 (bw k F) ≤ B k F:= 𝒶 (fun f : bw k F ↦ ⟨f.val,f.property.2⟩)
       (fun _ _ he ↦ Subtype.ext (congrArg (fun f : {f : Perm (Fin k) // F f.cycleType} ↦ f.val) he))
   have hr:=lf h P Q
-  have ht : (Nat.card (bz n u v P Q) : ℝ) ≤
+  have ht : (𝒸 (bz n u v P Q) : ℝ) ≤
       ((n.factorial : ℝ) ^ 2 / (n - u - v).factorial) *
         ((B u P : ℝ) / u.factorial) * ((B v Q : ℝ) / v.factorial):=by
     refine hr.trans ?_
     gcongr
     · exact_mod_cast hB u P
     · exact_mod_cast hB v Q
-  have he:=ENNReal.ofReal_le_ofReal ht
-  rw [ENNReal.ofReal_mul (by positivity),ENNReal.ofReal_mul (by positivity),
-    ENNReal.ofReal_div_of_pos (by positivity),ENNReal.ofReal_div_of_pos (by positivity),
-    ENNReal.ofReal_div_of_pos (by positivity),ENNReal.ofReal_pow (by positivity)] at he
-  simpa only [ENNReal.ofReal_natCast,e7,B] using he
+  have he:=𝒰 ht
+  rw [𝒤 (by positivity),𝒤 (by positivity), 𝒼 (by positivity),𝒼 (by positivity), 𝒼 (by positivity),𝔔 (by positivity)] at he
+  simpa only [𝒯,e7,B] using he
 @[simp] theorem orientationCycleTypeFraction_true (k : ℕ) :
     e7 k (fun _ ↦ True) = 1:=by
   unfold e7
   have e : {f : Perm (Fin k) // True} ≃ Perm (Fin k):=
     Equiv.subtypeUnivEquiv (fun _ ↦ trivial)
-  rw [Nat.card_congr e,Nat.card_eq_fintype_card,Fintype.card_perm,Fintype.card_fin]
-  exact ENNReal.div_self (by positivity) (ENNReal.natCast_ne_top _)
+  rw [𝕮 e,𝓾,𝓜,𝒪]
+  exact 𝖌 (by positivity) (𝖉 _)
 theorem eB {n u v : ℕ} (h : u + v ≤ n) :
-    (Nat.card (bz n u v (fun _ ↦ True) (fun _ ↦ True)) : ℝ≥0∞) ≤
+    (𝒸 (bz n u v (fun _ ↦ True) (fun _ ↦ True)) : ℝ≥0∞) ≤
       (n.factorial : ℝ≥0∞) ^ 2 / (n - u - v).factorial:=by
   simpa only [orientationCycleTypeFraction_true,mul_one] using
     dH h (fun _ ↦ True) (fun _ ↦ True)
@@ -11495,39 +11403,39 @@ theorem gt
     (cC p μ ν L).card = bk L h.leftPerm:=by
   unfold bk
   rw [← kx h.leftPerm]
-  simp only [Equiv.Perm.cycleType,Multiset.filter_map,Multiset.card_map]
+  simp only [Equiv.Perm.cycleType,𝔍,𝔗]
   change (cC p μ ν L).card =
     (h.leftPerm.ofSubtype.cycleFactorsFinset.filter (fun c ↦ c.support.card ≤ L)).card
   rw [h.cycleFactorsFinset_ofSubtype_leftPerm,filter_filter]
-  apply congrArg Finset.card
+  apply congrArg 𝔊
   ext c
   simp only [cC,mem_filter]
 def co (L : ℕ) (T : Ms ℕ) : Prop:=
-  (((T.filter (· ≤ L)).card : ℕ) : ℝ) < (9 / 10 : ℝ) * Real.log (L : ℝ)
+  (((T.filter (· ≤ L)).card : ℕ) : ℝ) < (9 / 10 : ℝ) * 𝒝 (L : ℝ)
 theorem jm
     {p : ztP n} {μ ν : ztM n} (L : ℕ)
     (h : a5 μ ν (aA p μ ν) (aA p ν μ)) :
     co L h.leftPerm.cycleType ↔
-      ((cC p μ ν L).card : ℝ) < (9 / 10 : ℝ) * Real.log (L : ℝ):=by
+      ((cC p μ ν L).card : ℝ) < (9 / 10 : ℝ) * 𝒝 (L : ℝ):=by
   rw [gt L h]
   rfl
 open scoped Classical in
 theorem oH {α : Type*} [Fintype α] [Nonempty α]
     (C : α->ℕ) {H T : ℝ} (hT : T < H)
-    (hmean : (∑ i,(C i : ℝ)) = (Fintype.card α : ℝ) * H)
-    (pz : (∑ i,(C i : ℝ) * ((C i : ℝ) - 1)) ≤ (Fintype.card α : ℝ) * H ^ 2) :
-    ((univ.filter (fun i ↦ (C i : ℝ) < T)).card : ℝ) / (Fintype.card α : ℝ) ≤
+    (hmean : (∑ i,(C i : ℝ)) = (𝒣 α : ℝ) * H)
+    (pz : (∑ i,(C i : ℝ) * ((C i : ℝ) - 1)) ≤ (𝒣 α : ℝ) * H ^ 2) :
+    ((univ.filter (fun i ↦ (C i : ℝ) < T)).card : ℝ) / (𝒣 α : ℝ) ≤
       H / (H - T) ^ 2:=by
   let S:=univ.filter (fun i ↦ (C i : ℝ) < T)
-  have hs : (∑ i,((C i : ℝ) - H) ^ 2) ≤ (Fintype.card α : ℝ) * H:=by
+  have hs : (∑ i,((C i : ℝ) - H) ^ 2) ≤ (𝒣 α : ℝ) * H:=by
     calc
       _ = ∑ i,((C i : ℝ) * ((C i : ℝ) - 1) + (C i : ℝ) -
           2 * H * (C i : ℝ) + H ^ 2):=sum_congr rfl fun i _ ↦ by ring
       _ = (∑ i,(C i : ℝ) * ((C i : ℝ) - 1)) + (∑ i,(C i : ℝ)) -
-          2 * H * (∑ i,(C i : ℝ)) + (Fintype.card α : ℝ) * H ^ 2:=by
+          2 * H * (∑ i,(C i : ℝ)) + (𝒣 α : ℝ) * H ^ 2:=by
         simp only [sum_add_distrib,sum_sub_distrib,← mul_sum,sum_const,card_univ,nsmul_eq_mul]
       _ ≤ _:=by rw [hmean]; nlinarith only [pz]
-  have ht : (S.card : ℝ) * (H - T) ^ 2 ≤ (Fintype.card α : ℝ) * H:=by
+  have ht : (S.card : ℝ) * (H - T) ^ 2 ≤ (𝒣 α : ℝ) * H:=by
     calc
       _ = ∑ i ∈ S,(H - T) ^ 2:=by simp only [sum_const,nsmul_eq_mul]
       _ ≤ ∑ i ∈ S,((C i : ℝ) - H) ^ 2:=by
@@ -11538,10 +11446,10 @@ theorem oH {α : Type*} [Fintype α] [Nonempty α]
       _ ≤ ∑ i,((C i : ℝ) - H) ^ 2:=
         sum_le_sum_of_subset_of_nonneg (subset_univ _) fun _ _ _ ↦ sq_nonneg _
       _ ≤ _:=hs
-  have hc : 0 < (Fintype.card α : ℝ):=by exact_mod_cast Fintype.card_pos
+  have hc : 0 < (𝒣 α : ℝ):=by exact_mod_cast 𝖀
   exact (div_le_div_iff₀ hc (pow_pos (sub_pos.mpr hT) _)).mpr (by simpa [mul_comm] using ht)
 theorem mb {k L : ℕ} (hL : 2 ≤ L) (hk : L ≤ k) :
-    Real.log (L : ℝ) - 1 ≤ ∑ j ∈ Icc 2 (min L k),(1 : ℝ) / j:=by
+    𝒝 (L : ℝ) - 1 ≤ ∑ j ∈ Icc 2 (min L k),(1 : ℝ) / j:=by
   have h₁ : 1 ∈ Icc 1 L:=mem_Icc.mpr ⟨le_rfl,by omega⟩
   have he : (Icc 1 L).erase 1 = Icc 2 L:=by
     ext j
@@ -11549,24 +11457,23 @@ theorem mb {k L : ℕ} (hL : 2 ≤ L) (hk : L ≤ k) :
     omega
   have hh:=log_le_harmonic_floor (L : ℝ) (by positivity)
   rw [Nat.floor_natCast] at hh
-  simp only [harmonic_eq_sum_Icc,Rat.cast_sum,Rat.cast_inv,Rat.cast_natCast] at hh
-  rw [← sum_erase_add (Icc 1 L) (fun j ↦ (j : ℝ)⁻¹) h₁,he,Nat.cast_one,inv_one] at hh
+  simp only [harmonic_eq_sum_Icc,𝔄,𝔅,𝓴] at hh
+  rw [← sum_erase_add (Icc 1 L) (fun j ↦ (j : ℝ)⁻¹) h₁,he,𝔥,inv_one] at hh
   rw [min_eq_left hk]
   simpa only [one_div] using (sub_le_iff_le_add.mpr hh)
 theorem jD {k L : ℕ} (hL : 2 ≤ L) (hk : L ≤ k)
-    (kL : 100 ≤ Real.log (L : ℝ)) :
-    e7 k (co L) ≤
-      ENNReal.ofReal (400 / Real.log (L : ℝ)):=by
+    (kL : 100 ≤ 𝒝 (L : ℝ)) :
+    e7 k (co L) ≤ 𝒜 (400 / 𝒝 (L : ℝ)):=by
   classical
   let H:=∑ j ∈ Icc 2 (min L k),(1 : ℝ) / j
-  let ell:=Real.log (L : ℝ)
+  let ell:=𝒝 (L : ℝ)
   let T:=(9 / 10 : ℝ) * ell
   have hl : 0 < ell:=by linarith
   have hHlo : ell - 1 ≤ H:=mb hL hk
   have hHhi : H ≤ ell:=oN k L hL
   have hgap : ell / 20 ≤ H - T:=by dsimp [T]; linarith
   have hT : T < H:=by linarith
-  have hc : Fintype.card (Perm (Fin k)) = k.factorial:=by rw [Fintype.card_perm,Fintype.card_fin]
+  have hc : 𝒣 (Perm (Fin k)) = k.factorial:=by rw [𝓜,𝒪]
   have h:=oH (bk L) hT
     (by rw [hc]; exact qk k L)
     (by rw [hc]; exact lA k L)
@@ -11578,17 +11485,16 @@ theorem jD {k L : ℕ} (hL : 2 ≤ L) (hk : L ≤ k)
       div_le_div_of_nonneg_left hl.le (by positivity)
         (pow_le_pow_left₀ (by positivity) hgap 2)
     _ = _:=by field_simp; ring
-  have hb:=ENNReal.ofReal_le_ofReal (h.trans nj)
-  rw [ENNReal.ofReal_div_of_pos (by positivity),ENNReal.ofReal_natCast] at hb
+  have hb:=𝒰 (h.trans nj)
+  rw [𝒼 (by positivity),𝒯] at hb
   unfold e7
-  rw [Nat.card_eq_fintype_card,Fintype.card_subtype]
-  simp only [ENNReal.ofReal_natCast,co,bk,T,ell] at hb ⊢
+  rw [𝓾,𝔉]
+  simp only [𝒯,co,bk,T,ell] at hb ⊢
   exact hb
 theorem gc {n u v L : ℕ} (h : u + v ≤ n)
-    (hL : 2 ≤ L) (hu : L ≤ u) (kL : 100 ≤ Real.log (L : ℝ)) :
-    (Nat.card (bz n u v (co L) (fun _ ↦ True)) :
-      ℝ≥0∞) ≤ ((n.factorial : ℝ≥0∞) ^ 2 / (n - u - v).factorial) *
-        ENNReal.ofReal (400 / Real.log (L : ℝ)):=by
+    (hL : 2 ≤ L) (hu : L ≤ u) (kL : 100 ≤ 𝒝 (L : ℝ)) :
+    (𝒸 (bz n u v (co L) (fun _ ↦ True)) :
+      ℝ≥0∞) ≤ ((n.factorial : ℝ≥0∞) ^ 2 / (n - u - v).factorial) * 𝒜 (400 / 𝒝 (L : ℝ)):=by
   have hc:=dH h
     (co L) (fun _ ↦ True)
   rw [orientationCycleTypeFraction_true,mul_one] at hc
@@ -11599,41 +11505,38 @@ section
 open MeasureTheory Set StableMarriage
 open scoped ENNReal
 namespace StepC
-noncomputable def de (n u v : ℕ) : ℝ:=
-  Real.exp 72 * ((1 + Real.log n) * cH n u * cH n v /
+noncomputable def de (n u v : ℕ) : ℝ:= 𝒧 72 * ((1 + 𝒝 n) * cH n u * cH n v /
     ((↑(n - 1).factorial : ℝ) * ↑(u - 1).factorial * ↑(v - 1).factorial))
 theorem eK
     {n u v : ℕ} (h : bc n (u,v)) (μ ν : ztM n) (A : Fs (Fin n))
     (hu : (aN μ ν A).card = u)
-    (hv : (aN μ ν (Finset.univ \ A)).card = v) :
-    aE n (bT μ ν A (A.image μ)) ≤
-      ENNReal.ofReal (de n u v):=by
+    (hv : (aN μ ν (𝒠 \ A)).card = v) :
+    aE n (bT μ ν A (A.image μ)) ≤ 𝒜 (de n u v):=by
   have hn : 0 < n:=by have:=h.1; have:=h.2.2; omega
   have hu₀ : 0 < u:=by have:=h.1; omega
   have hv₀ : 0 < v:=by have:=h.2.1; omega
   have hp:=fJ μ ν A hu hv hn hu₀ hv₀
   rw [jA] at hp
   refine hp.trans ?_
-  rw [de,ENNReal.ofReal_mul (Real.exp_pos _).le]
+  rw [de,𝒤 (𝓃 _).le]
   exact mul_le_mul_right
     (by simpa only [a6] using jz h) _
 theorem iX {n : ℕ} {μ ν : ztM n}
     {U V : Fs (Fin n)} (hUV : a5 μ ν U V) :
     aN ν μ U = U /\
-      aN ν μ (Finset.univ \ U) = V:=by
+      aN ν μ (𝒠 \ U) = V:=by
   have hm (i : Fin n) : ν i ≠ μ i ↔ i ∈ U \/ i ∈ V:=by
-    rw [← Finset.mem_union,hUV.union_support]
+    rw [← 𝓣,hUV.union_support]
     simp only [ar,Equiv.Perm.mem_support,Equiv.trans_apply]
     exact ne_comm.trans (not_congr ν.symm_apply_eq).symm
   constructor
   · ext i
-    simp only [aN,Finset.mem_filter,hm,and_iff_left_iff_imp]
+    simp only [aN,𝒡,hm,and_iff_left_iff_imp]
     exact fun hi ↦ Or.inl hi
   · ext i
-    simp only [aN,Finset.mem_filter,Finset.mem_sdiff,
-      Finset.mem_univ,true_and,hm]
+    simp only [aN,𝒡,𝓼, 𝒦,true_and,hm]
     exact ⟨fun ⟨hi,h⟩ ↦ h.resolve_left hi,
-      fun hi ↦ ⟨fun hj ↦ Finset.disjoint_left.mp hUV.disjoint hj hi,Or.inr hi⟩⟩
+      fun hi ↦ ⟨fun hj ↦ 𝒵.mp hUV.disjoint hj hi,Or.inr hi⟩⟩
 theorem dm {n u v : ℕ}
     {μ ν : ztM n} {U V : Fs (Fin n)}
     (h : bc n (u,v)) (hUV : a5 μ ν U V)
@@ -11642,7 +11545,7 @@ theorem dm {n u v : ℕ}
     (hE : ∀ᵐ x ∂aE n,x ∈ E->
       aG x μ /\ aG x ν /\
         U = aA (au x) μ ν) :
-    aE n E ≤ ENNReal.ofReal (de n u v):=by
+    aE n E ≤ 𝒜 (de n u v):=by
   have fj : aE n E ≤
       aE n (bT ν μ U (U.image ν)):=by
     apply measure_mono_ae
@@ -11651,12 +11554,11 @@ theorem dm {n u v : ℕ}
     exact (ly hν hμ hx U
       (fun m _ ↦ hU ▸ eT hx μ ν m)).1
   exact fj.trans (eK
-    h ν μ U ((congrArg Finset.card (iX hUV).1).trans hu)
-    ((congrArg Finset.card (iX hUV).2).trans hv))
+    h ν μ U ((congrArg 𝔊 (iX hUV).1).trans hu)
+    ((congrArg 𝔊 (iX hUV).2).trans hv))
 theorem jB {n u v : ℕ}
     (h : bc n (u,v)) :
-    ((n.factorial : ℝ) ^ 2 / ↑(n - u - v).factorial) * de n u v =
-      Real.exp 72 * (1 + Real.log n) * a3 n (u,v):=by
+    ((n.factorial : ℝ) ^ 2 / ↑(n - u - v).factorial) * de n u v = 𝒧 72 * (1 + 𝒝 n) * a3 n (u,v):=by
   rw [kc h,de]
   ring
 end StepC
@@ -11700,7 +11602,7 @@ theorem lo (U : Fs (Fin n)) :
   exact hOrder.inter ((measurableSet_le measurable_const
     (fL μ ν)).inter (hWeight.inter hMale))
 theorem mI {x : aa n} {U : Fs (Fin n)}
-    (ht : ∀ row,Function.Injective (x row))
+    (ht : ∀ row,𝒞 (x row))
     (hU : U = aA (au x) μ ν)
     (hs : aT x ν) :
     (aj μ ν x).1 ∈ gw U:=by
@@ -11723,7 +11625,7 @@ theorem mI {x : aa n} {U : Fs (Fin n)}
     exact hs.2.2.2 i
 theorem gY {x : aa n}
     {U V : Fs (Fin n)} (hUV : a5 μ ν U V)
-    (ht : ∀ row,Function.Injective (x row))
+    (ht : ∀ row,𝒞 (x row))
     (hs : (aj μ ν x).1 ∈ gw U) :
     U = aA (au x) μ ν:=by
   ext i
@@ -11733,7 +11635,7 @@ theorem gY {x : aa n}
   by_cases hm : i ∈ U
   · have hne : ν i ≠ μ i:=by
       have hh:=Equiv.Perm.mem_support.mp
-        (hUV.union_support ▸ Finset.mem_union.mpr (Or.inl hm))
+        (hUV.union_support ▸ 𝓣.mpr (Or.inl hm))
       exact Ne.symm ((not_congr ν.symm_apply_eq).mp (show ν.symm (μ i) ≠ i from hh))
     rw [if_pos hm] at hi
     exact iff_of_true hm (lt_of_le_of_ne hi fun he ↦ hne (ht (.inl i) he))
@@ -11748,28 +11650,24 @@ theorem ey
     {E : Set (aa n)}
     (hE : ∀ᵐ x ∂aE n,x ∈ E->aG x μ /\ aG x ν /\
       U = aA (au x) μ ν /\ aT x ν) :
-    aE n (E ∩ bh μ ν L) ≤
-      ENNReal.ofReal (1200 / Real.log (L : ℝ)) *
-        ENNReal.ofReal (de n U.card V.card):=by
+    aE n (E ∩ bh μ ν L) ≤ 𝒜 (1200 / 𝒝 (L : ℝ)) * 𝒜 (de n U.card V.card):=by
   let D:=gw (μ:=μ) (ν:=ν) U
   let A : Set (aa n):=
     {x | aG x μ /\ aG x ν /\ (aj μ ν x).1 ∈ D}
   have hC : ((ca μ ν)ᶜ.card : ℝ) ≤
-      2 * n / (Real.log n) ^ 3:=by
-    rw [ca,kz,← hUV.union_support,
-      Finset.card_union_of_disjoint hUV.disjoint,Nat.cast_add]
+      2 * n / (𝒝 n) ^ 3:=by
+    rw [ca,kz,← hUV.union_support, 𝔧 hUV.disjoint,𝕲]
     simpa only [two_mul,add_div] using add_le_add rT.2.2.1 rT.2.2.2
   have hGeom : ∀ᵐ d ∂b8 μ ν,d ∈ D->
       e3 d L (dT n):=by
     filter_upwards [gN μ ν] with d hd hD
-    have hY:=(Real.rpow_pos_of_pos (Nat.cast_pos.mpr hn) (1 / 10 : ℝ)).trans_le hD.2.1
+    have hY:=(𝓵 (𝓮.mpr hn) (1 / 10 : ℝ)).trans_le hD.2.1
     exact ⟨hY,hD.2.2.2,hbudget.arc _ hD.2.1,
       (gZ _ _ hC
         (jC d hd.2.2.2 hY)
         (kQ d hY) hD.2.2.1).trans hbudget.label⟩
   have hX : 0 ≤ dT n:=by unfold dT; positivity
-  have hA : aE n A ≤
-      ENNReal.ofReal (de n U.card V.card):=by
+  have hA : aE n A ≤ 𝒜 (de n U.card V.card):=by
     apply dm hValid hUV rfl rfl
     filter_upwards [dX n] with x ht hx
     exact ⟨hx.1,hx.2.1,gY hUV ht hx.2.2⟩
@@ -11779,7 +11677,7 @@ theorem ey
       filter_upwards [dX n,hE] with x ht hEx hx
       obtain ⟨hμ,hν,hU,hs⟩:=hEx hx.1
       exact ⟨⟨hμ,hν,mI ht hU hs⟩,hx.2⟩
-    _ ≤ ENNReal.ofReal (1200 / Real.log (L : ℝ)) *
+    _ ≤ 𝒜 (1200 / 𝒝 (L : ℝ)) *
           aE n A:=
       fA μ ν hbudget.cutoff_two
         hbudget.log_cutoff hX
@@ -11828,7 +11726,7 @@ noncomputable def c1 (R : aa n->ztM n->ztM n->Prop)
     (av R μ ν ∩ {x | ez x μ ν = s})
 theorem ea (R : aa n->ztM n->ztM n->Prop)
     (s : ℕ × ℕ) : c1 R s ≠ ⊤:=
-  ENNReal.sum_ne_top.mpr fun _ _ ↦ ENNReal.sum_ne_top.mpr fun _ _ ↦ measure_ne_top _ _
+  𝔓.mpr fun _ _ ↦ 𝔓.mpr fun _ _ ↦ measure_ne_top _ _
 theorem jW {Ω α : Type*} [MeasurableSpace Ω]
     {m : Measure Ω} {E : Set Ω} {f : Ω->α}
     (hE : MeasurableSet E) (hf : ∀ a,MeasurableSet {x | f x = a}) (s : Fs α)
@@ -11838,10 +11736,10 @@ theorem jW {Ω α : Type*} [MeasurableSpace Ω]
     filter_upwards [hc] with x hx
     apply propext
     change x ∈ E ↔ x ∈ ⋃ a ∈ s,E ∩ {x | f x = a}
-    simp only [Set.mem_iUnion,Set.mem_inter_iff,Set.mem_ofPred_eq]
+    simp only [𝔑,𝒿,𝒾]
     exact ⟨fun h ↦ ⟨f x,hx h,h,rfl⟩,fun ⟨_,_,h,_⟩ ↦ h⟩
   rw [measure_congr hu]
-  refine measure_biUnion_finset (fun a _ b _ hab ↦ Set.disjoint_left.mpr ?_) fun a _ ↦
+  refine measure_biUnion_finset (fun a _ b _ hab ↦ 𝔦.mpr ?_) fun a _ ↦
     hE.inter (hf a)
   exact fun _ ha hb ↦ hab (ha.2.symm.trans hb.2)
 noncomputable def orientationSupportsOfSizes (n : ℕ) (s : ℕ × ℕ) :
@@ -11863,7 +11761,7 @@ theorem lh
         (be R z):=by
   classical
   unfold c1 g7
-  rw [product_eq_sprod,sum_product,Fintype.sum_prod_type]
+  rw [product_eq_sprod,sum_product,𝔁]
   refine sum_congr rfl fun μ _ ↦ sum_congr rfl fun ν _ ↦ ?_
   let E:=av R μ ν
   let G:={x | ez x μ ν = s}
@@ -11909,9 +11807,9 @@ theorem fk {s : ℕ × ℕ} {P T : Ms ℕ->Prop}
   classical
   simp [g9]
 theorem oJ (n : ℕ) (s : ℕ × ℕ) (P T : Ms ℕ->Prop) :
-    (g9 n s P T).card = Nat.card (bz n s.1 s.2 P T):=by
-  rw [← Nat.card_eq_finsetCard]
-  exact Nat.card_congr (Equiv.subtypeEquivRight fun _ ↦ fk)
+    (g9 n s P T).card = 𝒸 (bz n s.1 s.2 P T):=by
+  rw [← 𝓊]
+  exact 𝕮 (Equiv.subtypeEquivRight fun _ ↦ fk)
 theorem mo
     {R : aa n->ztM n->ztM n->Prop}
     (hR : ∀ μ ν,MeasurableSet {x | R x μ ν}) (s : ℕ × ℕ) (P T : Ms ℕ->Prop)
@@ -11944,7 +11842,7 @@ theorem fB
     {U : ℝ≥0∞}
     (hU : ∀ z : bz n s.1 s.2 P T,
       aE n (be R z.val) ≤ U) :
-    c1 R s ≤ (Nat.card (bz n s.1 s.2 P T) : ℝ≥0∞) * U:=by
+    c1 R s ≤ (𝒸 (bz n s.1 s.2 P T) : ℝ≥0∞) * U:=by
   rw [mo hR s P T oD]
   calc
     _ ≤ ∑ _z ∈ g9 n s P T,U:=
@@ -11955,7 +11853,7 @@ theorem gW
     (hrare : ∀ μ ν : ztM n,∀ᵐ x ∂aE n,
       x ∈ av R μ ν->
         ((cC (au x) μ ν L).card : ℝ) <
-          (9 / 10 : ℝ) * Real.log (L : ℝ))
+          (9 / 10 : ℝ) * 𝒝 (L : ℝ))
     (z : bP n) (h : a5 z.1.1 z.1.2 z.2.1 z.2.2) :
     ∀ᵐ x ∂aE n,x ∈ be R z->
       co L h.leftPerm.cycleType /\ True:=by
@@ -11990,8 +11888,8 @@ theorem mJ
         R₁ x μ ν \/ R₂ x μ ν) :
     (c1 R s).toReal ≤ (c1 R₁ s).toReal +
       (c1 R₂ s).toReal:=by
-  rw [← ENNReal.toReal_add (ea R₁ s) (ea R₂ s)]
-  exact ENNReal.toReal_mono (ENNReal.add_ne_top.mpr
+  rw [← 𝖃 (ea R₁ s) (ea R₂ s)]
+  exact 𝕌 (𝖍.mpr
     ⟨ea R₁ s,ea R₂ s⟩)
     (pd s pM)
 noncomputable def validPairSizeFinset (n : ℕ) : Fs (ℕ × ℕ):=by
@@ -12024,7 +11922,7 @@ theorem a5.validPairSizes_of_nonempty {μ ν : ztM n}
   refine ⟨gd hU h.leftPerm h.leftPerm_apply_ne,
     gd hV h.rightPerm h.rightPerm_apply_ne,?_⟩
   rw [← card_union_of_disjoint h.disjoint,h.union_support]
-  exact (card_le_univ _).trans_eq (Fintype.card_fin n)
+  exact (card_le_univ _).trans_eq (𝒪 n)
 theorem hZ
     (R : aa n->ztM n->ztM n->Prop) (μ ν : ztM n) :
     ∀ᵐ x ∂aE n,x ∈ av R μ ν->
@@ -12064,10 +11962,9 @@ theorem lD
     (∑ μ : ztM n,∑ ν : ztM n,
       (aE n).real (av R μ ν)) =
         ∑ s ∈ S,(c1 R s).toReal:=by
-  have h:=congrArg ENNReal.toReal (nm hR S hS)
-  rw [ENNReal.toReal_sum (fun _ _ ↦ ENNReal.sum_ne_top.mpr fun _ _ ↦ measure_ne_top _ _),
-    ENNReal.toReal_sum (fun s _ ↦ ea R s)] at h
-  simp_rw [ENNReal.toReal_sum (fun _ _ ↦ measure_ne_top _ _)] at h
+  have h:=congrArg 𝖄 (nm hR S hS)
+  rw [𝔒 (fun _ _ ↦ 𝔓.mpr fun _ _ ↦ measure_ne_top _ _), 𝔒 (fun s _ ↦ ea R s)] at h
+  simp_rw [𝔒 (fun _ _ ↦ measure_ne_top _ _)] at h
   exact h
 theorem iT
     {R : aa n->ztM n->ztM n->Prop}
@@ -12087,34 +11984,28 @@ namespace StepC
 variable {n : ℕ}
 theorem mf {u v : ℕ}
     (hs : bc n (u,v)) :
-    ((n.factorial : ℝ≥0∞) ^ 2 / (n - u - v).factorial) *
-        ENNReal.ofReal (de n u v) =
-      ENNReal.ofReal (Real.exp 72 * (1 + Real.log n) * a3 n (u,v)):=by
-  have he : (n.factorial : ℝ≥0∞) ^ 2 / (n - u - v).factorial =
-      ENNReal.ofReal ((n.factorial : ℝ) ^ 2 / (n - u - v).factorial):=by
-    rw [ENNReal.ofReal_div_of_pos (by positivity),ENNReal.ofReal_pow (by positivity),
-      ENNReal.ofReal_natCast,ENNReal.ofReal_natCast]
-  rw [he,← ENNReal.ofReal_mul (by positivity),jB hs]
+    ((n.factorial : ℝ≥0∞) ^ 2 / (n - u - v).factorial) * 𝒜 (de n u v) = 𝒜 (𝒧 72 * (1 + 𝒝 n) * a3 n (u,v)):=by
+  have he : (n.factorial : ℝ≥0∞) ^ 2 / (n - u - v).factorial = 𝒜 ((n.factorial : ℝ) ^ 2 / (n - u - v).factorial):=by
+    rw [𝒼 (by positivity),𝔔 (by positivity), 𝒯,𝒯]
+  rw [he,← 𝒤 (by positivity),jB hs]
 theorem dA
     {R : aa n->ztM n->ztM n->Prop} {u v : ℕ}
     (hs : bc n (u,v)) {a : ℝ} (ha : 0 ≤ a)
-    (h : c1 R (u,v) ≤ ENNReal.ofReal a *
-      (((n.factorial : ℝ≥0∞) ^ 2 / (n - u - v).factorial) *
-        ENNReal.ofReal (de n u v))) :
+    (h : c1 R (u,v) ≤ 𝒜 a *
+      (((n.factorial : ℝ≥0∞) ^ 2 / (n - u - v).factorial) * 𝒜 (de n u v))) :
     (c1 R (u,v)).toReal ≤
-      a * (Real.exp 72 * (1 + Real.log n) * a3 n (u,v)):=by
-  rw [mf hs,← ENNReal.ofReal_mul ha] at h
-  have kL:=Real.log_natCast_nonneg n
+      a * (𝒧 72 * (1 + 𝒝 n) * a3 n (u,v)):=by
+  rw [mf hs,← 𝒤 ha] at h
+  have kL:=𝓆 n
   have hk:=fp n (u,v)
-  have hn : 0 ≤ a * (Real.exp 72 * (1 + Real.log n) * a3 n (u,v)):=by
+  have hn : 0 ≤ a * (𝒧 72 * (1 + 𝒝 n) * a3 n (u,v)):=by
     positivity
-  exact (ENNReal.toReal_mono ENNReal.ofReal_ne_top h).trans_eq (ENNReal.toReal_ofReal hn)
+  exact (𝕌 𝔂 h).trans_eq (𝖂 hn)
 theorem el
     {R : aa n->ztM n->ztM n->Prop} {u v : ℕ}
     (hs : bc n (u,v)) {P T : Ms ℕ->Prop}
     (z : bz n u v P T) :
-    aE n (be R z.val) ≤
-      ENNReal.ofReal (de n u v):=by
+    aE n (be R z.val) ≤ 𝒜 (de n u v):=by
   obtain ⟨hor,hu,hv,_,_⟩:=z.property
   apply dm hs hor hu hv
   exact Eventually.of_forall fun _ hx ↦
@@ -12123,8 +12014,7 @@ theorem el
 theorem lB
     {R : aa n->ztM n->ztM n->Prop}
     (hR : ∀ μ ν,MeasurableSet {x | R x μ ν}) {s : ℕ × ℕ} (hs : bc n s) :
-    (c1 R s).toReal ≤
-      Real.exp 72 * (1 + Real.log n) * a3 n s:=by
+    (c1 R s).toReal ≤ 𝒧 72 * (1 + 𝒝 n) * a3 n s:=by
   rcases s with ⟨u,v⟩
   have h:=fB hR (u,v) (fun _ ↦ True) (fun _ ↦ True)
     (fun _ _ ↦ Eventually.of_forall fun _ _ ↦ ⟨trivial,trivial⟩)
@@ -12132,14 +12022,14 @@ theorem lB
   have oE:=eB hs.2.2
   have rr:=h.trans (mul_le_mul_left oE _)
   exact (dA hs (a:=1) zero_le_one
-    (by simpa only [ENNReal.ofReal_one,one_mul] using rr)).trans_eq (one_mul _)
+    (by simpa only [𝓀,one_mul] using rr)).trans_eq (one_mul _)
 theorem lC
     {R : aa n->ztM n->ztM n->Prop}
     (hR : ∀ μ ν,MeasurableSet {x | R x μ ν}) {s : ℕ × ℕ} (hs : bc n s)
-    {L : ℕ} (hL : 2 ≤ L) (hu : L ≤ s.1) (kL : 100 ≤ Real.log (L : ℝ)) :
+    {L : ℕ} (hL : 2 ≤ L) (hu : L ≤ s.1) (kL : 100 ≤ 𝒝 (L : ℝ)) :
     (c1 (fun x μ ν ↦ R x μ ν /\ x ∈ dQ μ ν L) s).toReal ≤
-      (400 / Real.log (L : ℝ)) *
-        (Real.exp 72 * (1 + Real.log n) * a3 n s):=by
+      (400 / 𝒝 (L : ℝ)) *
+        (𝒧 72 * (1 + 𝒝 n) * a3 n s):=by
   rcases s with ⟨u,v⟩
   let Q : aa n->ztM n->ztM n->Prop:=
     fun x μ ν ↦ R x μ ν /\ x ∈ dQ μ ν L
@@ -12151,7 +12041,7 @@ theorem lC
     (co L) (fun _ ↦ True) oD
     (el hs)
   have oE:=gc hs.2.2 hL hu kL
-  have sR : 0 ≤ (400 : ℝ) / Real.log (L : ℝ):=by
+  have sR : 0 ≤ (400 : ℝ) / 𝒝 (L : ℝ):=by
     exact div_nonneg (by norm_num) (by linarith)
   apply dA hs sR
   exact (h.trans (mul_le_mul_left oE _)).trans_eq (by ac_rfl)
@@ -12163,17 +12053,16 @@ theorem ia
     {s : ℕ × ℕ} (hs : bc n s) (rT : dO n L s) :
     (c1
       (fun x μ ν ↦ R x μ ν /\ x ∈ bh μ ν L) s).toReal ≤
-      (1200 / Real.log (L : ℝ)) *
-        (Real.exp 72 * (1 + Real.log n) * a3 n s):=by
+      (1200 / 𝒝 (L : ℝ)) *
+        (𝒧 72 * (1 + 𝒝 n) * a3 n s):=by
   rcases s with ⟨u,v⟩
   let Q : aa n->ztM n->ztM n->Prop:=
     fun x μ ν ↦ R x μ ν /\ x ∈ bh μ ν L
   have hQ : ∀ μ ν,MeasurableSet {x | Q x μ ν}:=fun μ ν ↦
     (hR μ ν).inter (eI μ ν L)
-  let a:=(1200 : ℝ) / Real.log (L : ℝ)
+  let a:=(1200 : ℝ) / 𝒝 (L : ℝ)
   have rZ (z : bz n u v (fun _ ↦ True) (fun _ ↦ True)) :
-      aE n (be Q z.val) ≤
-        ENNReal.ofReal a * ENNReal.ofReal (de n u v):=by
+      aE n (be Q z.val) ≤ 𝒜 a * 𝒜 (de n u v):=by
     obtain ⟨hor,hu,hv,_,_⟩:=z.property
     let E:=be R z.val
     have fj : be Q z.val ⊆ E ∩
@@ -12201,12 +12090,12 @@ open scoped BigOperators
 namespace StepC
 variable {n : ℕ}
 theorem g4 {n L : ℕ} (hn : 0 < n)
-    (hbudget : a8 n L) (hLt : (L : ℝ) ≤ Real.log n) (b : ℝ) (K : ℕ) :
+    (hbudget : a8 n L) (hLt : (L : ℝ) ≤ 𝒝 n) (b : ℝ) (K : ℕ) :
     (∑ μ : ztM n,∑ ν : ztM n,(aE n).real
       (av (b1 b K L) μ ν)) ≤
-      (Real.exp 72 * (1 + Real.log n)) *
-        (2 * (n : ℝ) ^ 2 * (2 + 4 * Real.log (Real.log n)) +
-          (1600 / Real.log (L : ℝ)) * ((n : ℝ) ^ 2 * (1 + Real.log n))):=by
+      (𝒧 72 * (1 + 𝒝 n)) *
+        (2 * (n : ℝ) ^ 2 * (2 + 4 * 𝒝 (𝒝 n)) +
+          (1600 / 𝒝 (L : ℝ)) * ((n : ℝ) ^ 2 * (1 + 𝒝 n))):=by
   classical
   let R:=b1 (n:=n) b K L
   let w (s : ℕ × ℕ):=(c1 R s).toReal
@@ -12216,13 +12105,13 @@ theorem g4 {n L : ℕ} (hn : 0 < n)
   have hR (μ ν : ztM n) : MeasurableSet {x | R x μ ν}:=
     dS b K L μ ν
   have hG (s : ℕ × ℕ) (hs : s ∈ G) : bc n s:=
-    mem_validPairSizeFinset.mp (Finset.mem_filter.mp hs).1
+    mem_validPairSizeFinset.mp (𝒡.mp hs).1
   have hJ (s : ℕ × ℕ) (hs : s ∈ J) : bc n s:=
-    mem_validPairSizeFinset.mp (Finset.mem_filter.mp hs).1
+    mem_validPairSizeFinset.mp (𝒡.mp hs).1
   have hgood (s : ℕ × ℕ) (hs : s ∈ G) :
-      w s ≤ (Real.exp 72 * (1600 / Real.log (L : ℝ))) *
-        (1 + Real.log n) * a3 n s:=by
-    have rT:=(Finset.mem_filter.mp hs).2
+      w s ≤ (𝒧 72 * (1600 / 𝒝 (L : ℝ))) *
+        (1 + 𝒝 n) * a3 n s:=by
+    have rT:=(𝒡.mp hs).2
     have me : L ≤ s.1:=rT.1
     have hf:=lC hR (hG s hs) hbudget.cutoff_two me
       hbudget.log_cutoff
@@ -12239,26 +12128,26 @@ theorem g4 {n L : ℕ} (hn : 0 < n)
             (fun h ↦ ⟨hx.2.2.2,h⟩) (fun h ↦ ⟨hx.2.2.2,h⟩)
       _ ≤ _:=(add_le_add hf hb).trans_eq (by ring)
   have sw : (∑ s ∈ G,w s) ≤
-      (Real.exp 72 * (1 + Real.log n)) *
-        ((1600 / Real.log (L : ℝ)) * ((n : ℝ) ^ 2 * (1 + Real.log n))):=by
-    have kL : 0 ≤ Real.log (L : ℝ):=by linarith [hbudget.log_cutoff]
+      (𝒧 72 * (1 + 𝒝 n)) *
+        ((1600 / 𝒝 (L : ℝ)) * ((n : ℝ) ^ 2 * (1 + 𝒝 n))):=by
+    have kL : 0 ≤ 𝒝 (L : ℝ):=by linarith [hbudget.log_cutoff]
     calc
-      _ ≤ (Real.exp 72 * (1600 / Real.log (L : ℝ))) *
-            (1 + Real.log n) * ((n : ℝ) ^ 2 * (1 + Real.log n)):=
+      _ ≤ (𝒧 72 * (1600 / 𝒝 (L : ℝ))) *
+            (1 + 𝒝 n) * ((n : ℝ) ^ 2 * (1 + 𝒝 n)):=
         il hn G w (by positivity) hgood
           (kU hn G hG)
       _ = _:=by ring
-  have ht : 1 ≤ Real.log (n : ℝ):=
-    (Nat.one_le_cast.mpr (Nat.le_trans (by decide : 1 ≤ 2) hbudget.cutoff_two)).trans hLt
+  have ht : 1 ≤ 𝒝 (n : ℝ):=
+    (𝔋.mpr (Nat.le_trans (by decide : 1 ≤ 2) hbudget.cutoff_two)).trans hLt
   have rW : (∑ s ∈ J,w s) ≤
-      (Real.exp 72 * (1 + Real.log n)) * (2 * (n : ℝ) ^ 2 * (2 + 4 * Real.log (Real.log n))):=
-    il hn J w (Real.exp_pos 72).le
+      (𝒧 72 * (1 + 𝒝 n)) * (2 * (n : ℝ) ^ 2 * (2 + 4 * 𝒝 (𝒝 n))):=
+    il hn J w (𝓃 72).le
       (fun s hs ↦ lB hR (hJ s hs))
       (fv ht hLt J hJ
-        (fun s hs ↦ (Finset.mem_filter.mp hs).2))
+        (fun s hs ↦ (𝒡.mp hs).2))
   rw [iT hR]
   change (∑ s ∈ S,w s) ≤ _
-  rw [← Finset.sum_filter_add_sum_filter_not S (dO n L)]
+  rw [← ā S (dO n L)]
   exact (add_le_add sw rW).trans_eq (by ring)
 end StepC
 end
@@ -12290,15 +12179,15 @@ section
 open Function MeasureTheory Set
 namespace StepD
 noncomputable def g2 {n : ℕ} (x : Fin n->ℝ) : Fs ℝ:=
-  Finset.univ.image x
+  𝒠.image x
 theorem fP {n : ℕ} {x : Fin n->ℝ} (hx : Injective x) :
     (g2 x).card = n:=by
-  rw [g2,Finset.card_image_of_injective _ hx,Finset.card_univ,Fintype.card_fin]
+  rw [g2,𝒻 _ hx,𝓥,𝒪]
 noncomputable def scoreEquiv {n : ℕ} (x : Fin n->ℝ) (hx : Injective x) :
     Fin n ≃ (g2 x : Set ℝ):=
-  Equiv.ofBijective (fun i ↦ ⟨x i,Finset.mem_image_of_mem x (Finset.mem_univ i)⟩)
+  Equiv.ofBijective (fun i ↦ ⟨x i,𝓪 x (𝒦 i)⟩)
     ⟨fun _ _ h ↦ hx (congrArg Subtype.val h),fun y ↦
-      let ⟨i,_,hi⟩:=Finset.mem_image.mp (show y.val ∈ Finset.univ.image x from y.property)
+      let ⟨i,_,hi⟩:=𝒷.mp (show y.val ∈ 𝒠.image x from y.property)
       ⟨i,Subtype.ext hi⟩⟩
 noncomputable def c2 {n : ℕ} (x : Fin n->ℝ) : Equiv.Perm (Fin n):=by
   classical
@@ -12404,12 +12293,12 @@ namespace StepD
 open scoped Classical in
 noncomputable def eS {n : ℕ} (k : ℕ)
     (A : Fs (Fin n)) (F : Fin n->Fs (Fin n)) : Fs (Equiv.Perm (Fin n)):=
-  Finset.univ.filter fun σ ↦ σ.support.card = k /\
+  𝒠.filter fun σ ↦ σ.support.card = k /\
     ∀ i ∈ σ.support,i ∉ A /\ σ i ∉ F i
 noncomputable def gQ {n : ℕ} (μ : ztM n)
     (aQ : ad n->Bool) (i : Fin n) : Fs (Fin n):=by
   classical
-  exact Finset.univ.filter fun j ↦ ¬ ∃ q : cp aQ (μ.symm i),
+  exact 𝒠.filter fun j ↦ ¬ ∃ q : cp aQ (μ.symm i),
     q.val.val.val.1 = μ.symm j
 end StepD
 end
@@ -12441,7 +12330,7 @@ open MeasureTheory Set StableMarriage
 open scoped BigOperators ENNReal
 namespace StepD
 def gk (L : ℕ) (T : Ms ℕ) : Prop:=
-  (3 / 2 : ℝ) * Real.log (L : ℝ) < ((T.filter (· ≤ L)).card : ℝ)
+  (3 / 2 : ℝ) * 𝒝 (L : ℝ) < ((T.filter (· ≤ L)).card : ℝ)
 def bV {n : ℕ} (x : aa n) (μ σ : ztM n)
     (t : ℝ) : Prop:=
   ∀ w ∈ σ.support,du x μ w (μ.symm (σ w)) ≤ t
@@ -12503,7 +12392,7 @@ noncomputable def b3 (μ ρ : ztM n)
     (aQ : ad n->Bool) (K L : ℕ) (t : ℝ) (x : aa n) :
     Fs (ztM n):=by
   classical
-  exact Finset.univ.filter fun σ ↦ σ.support.card ≤ K /\
+  exact 𝒠.filter fun σ ↦ σ.support.card ≤ K /\
     σ ∈ e6 μ ρ aQ σ.support.card L t x
 section MatchingEndpoints
 variable {x : aa n} {μ₀ μ ρ σ : ztM n}
@@ -12571,14 +12460,14 @@ open Set StableMarriage
 open scoped BigOperators
 namespace StepD
 noncomputable def dT (n : ℕ) : ℝ:=
-  16 * Real.log n / (n : ℝ) ^ (1 / 10 : ℝ)
+  16 * 𝒝 n / (n : ℝ) ^ (1 / 10 : ℝ)
 noncomputable def d1 (n : ℕ) : ℝ:=
-  2060 * Real.log n / n
+  2060 * 𝒝 n / n
 noncomputable def f6 (n L : ℕ) : ℝ:=
-  ((L.choose 2 : ℝ) + L * (2 * n / (Real.log n) ^ 3)) * d1 n
+  ((L.choose 2 : ℝ) + L * (2 * n / (𝒝 n) ^ 3)) * d1 n
 abbrev a8 (n L : ℕ) : Prop:=
   iz (@CompLP.a8.self_ n L)
-theorem a8.mk {n L : ℕ} (h0 : 2 ≤ L) (h1 : 100 ≤ Real.log (L : ℝ)) (h2 : ∀ Y : ℝ,(n : ℝ) ^ (1 / 10 : ℝ) ≤ Y->(L : ℝ) * (dT n + 1 / Y) ≤ 1 / 100) (h3 : f6 n L ≤ 1 / 100) :
+theorem a8.mk {n L : ℕ} (h0 : 2 ≤ L) (h1 : 100 ≤ 𝒝 (L : ℝ)) (h2 : ∀ Y : ℝ,(n : ℝ) ^ (1 / 10 : ℝ) ≤ Y->(L : ℝ) * (dT n + 1 / Y) ≤ 1 / 100) (h3 : f6 n L ≤ 1 / 100) :
     a8 n L:=by
   constructor
   · exact h0
@@ -12591,58 +12480,57 @@ section
 open Filter
 open scoped Topology BigOperators
 namespace StepD
-noncomputable def b2 (n : ℕ) : ℕ:=⌊Real.log (n : ℝ)⌋₊
+noncomputable def b2 (n : ℕ) : ℕ:=⌊𝒝 (n : ℝ)⌋₊
 theorem cB (n : ℕ) :
-    (b2 n : ℝ) ≤ Real.log (n : ℝ):=
-  Nat.floor_le (Real.log_natCast_nonneg n)
+    (b2 n : ℝ) ≤ 𝒝 (n : ℝ):= 𝔤 (𝓆 n)
 theorem dK : Tendsto b2 atTop atTop:=
   tendsto_nat_floor_atTop.comp
-    (Real.tendsto_log_atTop.comp (tendsto_natCast_atTop_atTop (R:=ℝ)))
+    (𝓉.comp (tendsto_natCast_atTop_atTop (R:=ℝ)))
 theorem dd :
-    Tendsto (fun n : ℕ ↦ Real.log (b2 n : ℝ)) atTop atTop:=
-  Real.tendsto_log_atTop.comp
+    Tendsto (fun n : ℕ ↦ 𝒝 (b2 n : ℝ)) atTop atTop:=
+  𝓉.comp
     ((tendsto_natCast_atTop_atTop (R:=ℝ)).comp dK)
 theorem nT :
-    Tendsto (fun n : ℕ ↦ Real.log (n : ℝ)) atTop atTop:=
-  Real.tendsto_log_atTop.comp (tendsto_natCast_atTop_atTop (R:=ℝ))
+    Tendsto (fun n : ℕ ↦ 𝒝 (n : ℝ)) atTop atTop:=
+  𝓉.comp (tendsto_natCast_atTop_atTop (R:=ℝ))
 theorem dk (k : ℕ) {s : ℝ} (hs : 0 < s) :
-    Tendsto (fun n : ℕ ↦ (Real.log (n : ℝ)) ^ k / (n : ℝ) ^ s) atTop (𝓝 0):=by
+    Tendsto (fun n : ℕ ↦ (𝒝 (n : ℝ)) ^ k / (n : ℝ) ^ s) atTop (𝓝 0):=by
   have h:=((isLittleO_log_rpow_rpow_atTop (k : ℝ) hs).tendsto_div_nhds_zero).comp
     (tendsto_natCast_atTop_atTop (R:=ℝ))
-  simpa only [Function.comp_def,Real.rpow_natCast] using h
+  simpa only [𝓍,𝕞] using h
 theorem ma {n : ℕ} (hn : 0 < n) :
-    ((b2 n).choose 2 : ℝ) * (2060 * Real.log (n : ℝ) / n) ≤
-      2060 * (Real.log (n : ℝ)) ^ 3 / n:=by
+    ((b2 n).choose 2 : ℝ) * (2060 * 𝒝 (n : ℝ) / n) ≤
+      2060 * (𝒝 (n : ℝ)) ^ 3 / n:=by
   have hL:=cB n
-  have ht:=Real.log_natCast_nonneg n
-  have hc : ((b2 n).choose 2 : ℝ) ≤ (Real.log (n : ℝ)) ^ 2:=by
+  have ht:=𝓆 n
+  have hc : ((b2 n).choose 2 : ℝ) ≤ (𝒝 (n : ℝ)) ^ 2:=by
     rw [Nat.cast_choose_two]
-    have hsq:=pow_le_pow_left₀ (Nat.cast_nonneg (b2 n)) hL 2
-    nlinarith only [hsq,Nat.cast_nonneg (α:=ℝ) (b2 n),
+    have hsq:=pow_le_pow_left₀ (𝒬 (b2 n)) hL 2
+    nlinarith only [hsq,𝒬 (α:=ℝ) (b2 n),
       sq_nonneg (b2 n : ℝ)]
   calc
-    _ ≤ (Real.log (n : ℝ)) ^ 2 * (2060 * Real.log (n : ℝ) / n):=
+    _ ≤ (𝒝 (n : ℝ)) ^ 2 * (2060 * 𝒝 (n : ℝ) / n):=
       mul_le_mul_of_nonneg_right hc (by positivity)
     _ = _:=by ring
 theorem lz :
-    Tendsto (fun n : ℕ ↦ 2060 * (Real.log (n : ℝ)) ^ 3 / n +
-      4120 / Real.log (n : ℝ)) atTop (𝓝 0):=by
+    Tendsto (fun n : ℕ ↦ 2060 * (𝒝 (n : ℝ)) ^ 3 / n +
+      4120 / 𝒝 (n : ℝ)) atTop (𝓝 0):=by
   have h1:=(dk 3 (by norm_num : (0 : ℝ) < 1)).const_mul 2060
   have h2:=(tendsto_inv_atTop_zero.comp nT).const_mul 4120
-  simpa only [Real.rpow_one,mul_zero,add_zero,Function.comp_def,
+  simpa only [į,mul_zero,add_zero,𝓍,
     ← div_eq_mul_inv,mul_div_assoc] using h1.add h2
 theorem lu :
     ∀ᶠ n : ℕ in atTop,f6 n (b2 n) ≤ 1 / 100:=by
   filter_upwards [(tendsto_order.mp lz).2
     (1 / 100) (by norm_num),nT.eventually_gt_atTop 0,
     eventually_gt_atTop (0 : ℕ)] with n he ht hn
-  have hn' : (0 : ℝ) < n:=Nat.cast_pos.mpr hn
+  have hn' : (0 : ℝ) < n:=𝓮.mpr hn
   have sz :
-      (b2 n : ℝ) * (2 * n / (Real.log n) ^ 3) * d1 n ≤
-        4120 / Real.log n:=by
+      (b2 n : ℝ) * (2 * n / (𝒝 n) ^ 3) * d1 n ≤
+        4120 / 𝒝 n:=by
     unfold d1
     calc
-      _ ≤ Real.log n * (2 * n / (Real.log n) ^ 3) * (2060 * Real.log n / n):=by
+      _ ≤ 𝒝 n * (2 * n / (𝒝 n) ^ 3) * (2060 * 𝒝 n / n):=by
         gcongr
         exact cB n
       _ = _:=by field_simp; ring
@@ -12650,8 +12538,7 @@ theorem lu :
   rw [add_mul]
   exact (add_le_add (ma hn) sz).trans he.le
 theorem mi :
-    Tendsto (fun n : ℕ ↦ 16 * (Real.log (n : ℝ)) ^ 2 / (n : ℝ) ^ (1 / 10 : ℝ) +
-      Real.log (n : ℝ) / (n : ℝ) ^ (1 / 10 : ℝ)) atTop (𝓝 0):=by
+    Tendsto (fun n : ℕ ↦ 16 * (𝒝 (n : ℝ)) ^ 2 / (n : ℝ) ^ (1 / 10 : ℝ) + 𝒝 (n : ℝ) / (n : ℝ) ^ (1 / 10 : ℝ)) atTop (𝓝 0):=by
   have h:=(dk 2 (by norm_num : (0 : ℝ) < 1 / 10)).const_mul 16
   simpa only [mul_zero,add_zero,pow_one,mul_div_assoc] using
     h.add (dk 1 (by norm_num : (0 : ℝ) < 1 / 10))
@@ -12660,15 +12547,14 @@ theorem mg :
       (b2 n : ℝ) * (dT n + 1 / Y) ≤ 1 / 100:=by
   filter_upwards [(tendsto_order.mp mi).2
     (1 / 100) (by norm_num),eventually_gt_atTop (0 : ℕ)] with n he hn Y hY
-  have hU : 0 < (n : ℝ) ^ (1 / 10 : ℝ):=Real.rpow_pos_of_pos (Nat.cast_pos.mpr hn) _
+  have hU : 0 < (n : ℝ) ^ (1 / 10 : ℝ):=𝓵 (𝓮.mpr hn) _
   calc
-    _ ≤ Real.log (n : ℝ) * (dT n + 1 / (n : ℝ) ^ (1 / 10 : ℝ)):=
+    _ ≤ 𝒝 (n : ℝ) * (dT n + 1 / (n : ℝ) ^ (1 / 10 : ℝ)):=
       mul_le_mul (cB n)
         (add_le_add_right (one_div_le_one_div_of_le hU hY) _)
         (add_nonneg (by unfold dT; positivity)
-          (one_div_nonneg.mpr (hU.trans_le hY).le)) (Real.log_natCast_nonneg n)
-    _ = 16 * (Real.log (n : ℝ)) ^ 2 / (n : ℝ) ^ (1 / 10 : ℝ) +
-        Real.log (n : ℝ) / (n : ℝ) ^ (1 / 10 : ℝ):=by unfold dT; ring
+          (one_div_nonneg.mpr (hU.trans_le hY).le)) (𝓆 n)
+    _ = 16 * (𝒝 (n : ℝ)) ^ 2 / (n : ℝ) ^ (1 / 10 : ℝ) + 𝒝 (n : ℝ) / (n : ℝ) ^ (1 / 10 : ℝ):=by unfold dT; ring
     _ ≤ _:=he.le
 theorem eventually_logarithmic_cycle_budget :
     ∀ᶠ n : ℕ in atTop,a8 n (b2 n):=by

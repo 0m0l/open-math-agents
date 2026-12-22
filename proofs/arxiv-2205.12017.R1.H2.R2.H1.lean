@@ -5,7 +5,7 @@ import OMAReductions.R_arxiv_2205_12017_R1_H2_R2
 -- Credit: @jaykobdetar
 
 namespace SeqFive
-private def edge (i : Fin 10) : Fin 5 × Fin 5 :=
+def edge (i : Fin 10) : Fin 5 × Fin 5 :=
   match i.val with
   | 0 => (0, 1)
   | 1 => (0, 2)
@@ -18,44 +18,44 @@ private def edge (i : Fin 10) : Fin 5 × Fin 5 :=
   | 8 => (2, 4)
   | _ => (3, 4)
 
-private def pack (f : Fin 10 → Bool) : BitVec 10 :=
+def pack (f : Fin 10 → Bool) : BitVec 10 :=
   BitVec.cast List.length_ofFn (BitVec.ofBoolListLE (List.ofFn f))
 
-private theorem pack_bit (f : Fin 10 → Bool) (i : Fin 10) :
+theorem pack_bit (f : Fin 10 → Bool) (i : Fin 10) :
     (pack f).getLsbD i.val = f i := by
   rw [pack, BitVec.getLsbD_cast, BitVec.getLsbD_ofBoolListLE, List.getD_eq_getElem?_getD]
   have hi : i.val < (List.ofFn f).length := by simp
   rw [List.getElem?_eq_getElem hi, Option.getD_some, List.getElem_ofFn]
 
-private def blocked (x : BitVec 10) (i : Fin 10) : Prop := x.getLsbD i.val = true
+def blocked (x : BitVec 10) (i : Fin 10) : Prop := x.getLsbD i.val = true
 private instance (x : BitVec 10) (i : Fin 10) : Decidable (blocked x i) := inferInstanceAs (Decidable (_ = _))
 
-private def overlap (i j : Fin 10) : Prop :=
+def overlap (i j : Fin 10) : Prop :=
   (edge i).1 = (edge j).1 ∨ (edge i).1 = (edge j).2 ∨
     (edge i).2 = (edge j).1 ∨ (edge i).2 = (edge j).2
 private instance (i j : Fin 10) : Decidable (overlap i j) := by unfold overlap; infer_instance
 
-private def matching (x : BitVec 10) : Prop :=
+def matching (x : BitVec 10) : Prop :=
   ∀ i j : Fin 10, i ≠ j → overlap i j → blocked x i → ¬ blocked x j
 private instance (x : BitVec 10) : Decidable (matching x) := by unfold matching; infer_instance
 
-private def allowedMasks : Array (BitVec 10) := #[0, 1, 2, 4, 8, 16, 20, 24, 32, 34, 40, 64, 66, 68, 128, 129, 136, 192, 256, 257, 260, 288, 512, 513, 514, 528]
+def allowedMasks : Array (BitVec 10) := #[0, 1, 2, 4, 8, 16, 20, 24, 32, 34, 40, 64, 66, 68, 128, 129, 136, 192, 256, 257, 260, 288, 512, 513, 514, 528]
 
-private def allowed (i : Fin 26) : BitVec 10 := allowedMasks[i.val]?.getD 0
+def allowed (i : Fin 26) : BitVec 10 := allowedMasks[i.val]?.getD 0
 
 -- The same 30 overlap obligations, in a small executable form.
-private def collisionPairs : List (Fin 10 × Fin 10) :=
+def collisionPairs : List (Fin 10 × Fin 10) :=
   [(0, 1), (0, 2), (0, 3), (0, 4), (0, 5), (0, 6), (1, 2), (1, 3), (1, 4), (1, 7), (1, 8), (2, 3), (2, 5), (2, 7), (2, 9), (3, 6), (3, 8), (3, 9), (4, 5), (4, 6), (4, 7), (4, 8), (5, 6), (5, 7), (5, 9), (6, 8), (6, 9), (7, 8), (7, 9), (8, 9)]
-private def isMatching (x : BitVec 10) : Bool :=
+def isMatching (x : BitVec 10) : Bool :=
   collisionPairs.all fun e => !(x.getLsbD e.1.val && x.getLsbD e.2.val)
 
-private theorem collisions_valid :
+theorem collisions_valid :
     ∀ e ∈ collisionPairs, e.1 ≠ e.2 ∧ overlap e.1 e.2 := by
   intro e he
   have h : collisionPairs.all (fun e => decide (e.1 ≠ e.2 ∧ overlap e.1 e.2)) = true := by decide
   exact of_decide_eq_true ((List.all_eq_true.mp h) e he)
 
-private theorem isMatching_eq (x : BitVec 10) (h : matching x) :
+theorem isMatching_eq (x : BitVec 10) (h : matching x) :
     isMatching x = true := by
   rw [isMatching, List.all_eq_true]
   intro ⟨i,j⟩ hj
@@ -65,18 +65,17 @@ private theorem isMatching_eq (x : BitVec 10) (h : matching x) :
   · simp
   · simpa [blocked] using h i j hh.1 hh.2 hi
 
-private def allowedList : List (BitVec 10) := List.ofFn allowed
+def allowedList : List (BitVec 10) := List.ofFn allowed
 
-private def maskCheck (n : Nat) : Bool :=
+def maskCheck (n : Nat) : Bool :=
   !(isMatching (BitVec.ofNat 10 n)) || allowedList.contains (BitVec.ofNat 10 n)
 
-private def maskBlock (i : Nat) : Bool :=
+def maskBlock (i : Nat) : Bool :=
   (List.range 64).all (fun j => maskCheck (i * 64 + j))
 
-set_option maxHeartbeats 1000000 in
-private theorem checkMasks : (List.range 16).all maskBlock = true := by decide
+theorem checkMasks : (List.range 16).all maskBlock = true := by decide
 
-private theorem getMask (x : BitVec 10) (h : matching x) :
+theorem getMask (x : BitVec 10) (h : matching x) :
     ∃ i : Fin 26, allowed i = x := by
   have hi : x.toNat / 64 ∈ List.range 16 := List.mem_range.mpr (by have := x.isLt; omega)
   have hj : x.toNat % 64 ∈ List.range 64 := List.mem_range.mpr (Nat.mod_lt _ (by decide))
@@ -89,7 +88,7 @@ private theorem getMask (x : BitVec 10) (h : matching x) :
   simp only [maskCheck, he, hh, Bool.not_true, Bool.false_or] at hv
   exact List.mem_ofFn.mp (List.contains_iff_mem.mp hv)
 
-private def edgeIndex (a b : Fin 5) : Fin 10 :=
+def edgeIndex (a b : Fin 5) : Fin 10 :=
   match min a.val b.val, max a.val b.val with
   | 0, 1 => 0
   | 0, 2 => 1
@@ -103,21 +102,21 @@ private def edgeIndex (a b : Fin 5) : Fin 10 :=
   | 3, 4 => 9
   | _, _ => 0
 
-private theorem edgeIndex_spec : ∀ a b : Fin 5, a ≠ b →
+theorem edgeIndex_spec : ∀ a b : Fin 5, a ≠ b →
     edge (edgeIndex a b) = (a, b) ∨ edge (edgeIndex a b) = (b, a) := by decide
-private theorem edge_ne : ∀ i : Fin 10, (edge i).1 ≠ (edge i).2 := by decide
-private theorem edge_sorted : ∀ i : Fin 10, (edge i).1.val < (edge i).2.val := by decide
-private theorem edge_inj : Function.Injective edge := by decide
+theorem edge_ne : ∀ i : Fin 10, (edge i).1 ≠ (edge i).2 := by decide
+theorem edge_sorted : ∀ i : Fin 10, (edge i).1.val < (edge i).2.val := by decide
+theorem edge_inj : Function.Injective edge := by decide
 
 -- Entries pack the five vertices into 3-bit fields (least significant first).
-private def orders : Array Nat := #[18056, 12449, 9824, 14346, 17986, 17496, 13569, 17937, 16922, 14416, 10265, 14465, 16537, 13576, 13408, 17090, 17475, 16523, 18049, 16593, 17608, 5400, 8928, 14402, 10440, 6296, 17104, 13072, 5904, 8984, 5344, 14353, 17433, 9761]
+def orders : Array Nat := #[18056, 12449, 9824, 14346, 17986, 17496, 13569, 17937, 16922, 14416, 10265, 14465, 16537, 13576, 13408, 17090, 17475, 16523, 18049, 16593, 17608, 5400, 8928, 14402, 10440, 6296, 17104, 13072, 5904, 8984, 5344, 14353, 17433, 9761]
 
-private def order (i : Fin 34) (p : Fin 5) : Fin 5 :=
+def order (i : Fin 34) (p : Fin 5) : Fin 5 :=
   Fin.ofNat 5 ((orders[i.val]?.getD 0 >>> (3 * p.val)) &&& 7)
 
-private theorem order_inj : ∀ i, Function.Injective (order i) := by decide
+theorem order_inj : ∀ i, Function.Injective (order i) := by decide
 
-private def good (x y : BitVec 10) (q : Fin 5) (i : Fin 34) : Prop :=
+def good (x y : BitVec 10) (q : Fin 5) (i : Fin 34) : Prop :=
   let o := order i
   ¬ blocked x (edgeIndex (o 0) (o 1)) ∧ ¬ blocked x (edgeIndex (o 1) (o 2)) ∧
   ¬ blocked x (edgeIndex (o 2) (o 3)) ∧ ¬ blocked x (edgeIndex (o 3) (o 4)) ∧
@@ -127,7 +126,7 @@ private instance (x y : BitVec 10) (q : Fin 5) (i : Fin 34) :
     Decidable (good x y q i) := by unfold good; infer_instance
 
 -- For each pair of masks and omitted vertex, these six-bit entries give a witnessing order.
-private def witnesses : Array Nat := #[102491216274691393893521818600405772116708580775302332142324043162354031812989550802736287447336289114299780661930034145155907480465474056806900415454486576991299387121807994653816608058891725726515760942374463645693437702013752180737,
+def witnesses : Array Nat := #[102491216274691393893521818600405772116708580775302332142324043162354031812989550802736287447336289114299780661930034145155907480465474056806900415454486576991299387121807994653816608058891725726515760942374463645693437702013752180737,
   102491216274691393893521818600405772119172886838224246786516204952271215068123667680948347445852735162154828965841860277853196678881692153947884398440984634178891001689826749074062371106454777915998081718675414627651948332875245949057,
   201949436637415010821742615882798533356545157559053551987084134605290377116714289286728464121224530469555444062566699567577243188579565399643273701073965979805282159060302894550603760580737027525450511372138157594307634122460611215363,
   201973694742753891552640248506512723443791664062677579981580370490012596366523197444751410585956297966575780220519698164155215754232371582623585264714115554580379436391391739067627841149483221501432596969649698356140134775877233803267,
@@ -154,121 +153,17 @@ private def witnesses : Array Nat := #[10249121627469139389352181860040577211670
   201949436637415010821742615882798533359119015662882386511338259369497185606053662199069965574806732110845090658622229136243070817341959334410563004729877053480891238083146336322308793984010948683022053258538972566075859943164079526022,
   102491216279030138339332156257280959216724636389805422086349328373140259411231209569074759323884532238789717870006986532508296990188274528693552771873488565135702748136495189004202201108587854183858759565774783217100724072932973219969]
 
-private def witness (i j : Fin 26) (q : Fin 5) : Fin 34 :=
+def witness (i j : Fin 26) (q : Fin 5) : Fin 34 :=
   Fin.ofNat 34 ((witnesses[i.val]?.getD 0 >>> (6 * (5 * j.val + q.val))) &&& 63)
 
-private def finiteRow (i : Fin 26) : Bool :=
+def finiteRow (i : Fin 26) : Bool :=
   (List.finRange 26).all fun j => (List.finRange 5).all fun q =>
     decide (good (allowed i) (allowed j) q (witness i j q))
 
-set_option maxHeartbeats 350000 in
-private theorem row0 : finiteRow 0 = true := by decide
+set_option maxHeartbeats 10000000 in
+theorem checkedRow : ∀ i, finiteRow i = true := by decide +kernel
 
-set_option maxHeartbeats 350000 in
-private theorem row1 : finiteRow 1 = true := by decide
-
-set_option maxHeartbeats 350000 in
-private theorem row2 : finiteRow 2 = true := by decide
-
-set_option maxHeartbeats 350000 in
-private theorem row3 : finiteRow 3 = true := by decide
-
-set_option maxHeartbeats 350000 in
-private theorem row4 : finiteRow 4 = true := by decide
-
-set_option maxHeartbeats 350000 in
-private theorem row5 : finiteRow 5 = true := by decide
-
-set_option maxHeartbeats 350000 in
-private theorem row6 : finiteRow 6 = true := by decide
-
-set_option maxHeartbeats 350000 in
-private theorem row7 : finiteRow 7 = true := by decide
-
-set_option maxHeartbeats 350000 in
-private theorem row8 : finiteRow 8 = true := by decide
-
-set_option maxHeartbeats 350000 in
-private theorem row9 : finiteRow 9 = true := by decide
-
-set_option maxHeartbeats 350000 in
-private theorem row10 : finiteRow 10 = true := by decide
-
-set_option maxHeartbeats 350000 in
-private theorem row11 : finiteRow 11 = true := by decide
-
-set_option maxHeartbeats 350000 in
-private theorem row12 : finiteRow 12 = true := by decide
-
-set_option maxHeartbeats 350000 in
-private theorem row13 : finiteRow 13 = true := by decide
-
-set_option maxHeartbeats 350000 in
-private theorem row14 : finiteRow 14 = true := by decide
-
-set_option maxHeartbeats 350000 in
-private theorem row15 : finiteRow 15 = true := by decide
-
-set_option maxHeartbeats 350000 in
-private theorem row16 : finiteRow 16 = true := by decide
-
-set_option maxHeartbeats 350000 in
-private theorem row17 : finiteRow 17 = true := by decide
-
-set_option maxHeartbeats 350000 in
-private theorem row18 : finiteRow 18 = true := by decide
-
-set_option maxHeartbeats 350000 in
-private theorem row19 : finiteRow 19 = true := by decide
-
-set_option maxHeartbeats 350000 in
-private theorem row20 : finiteRow 20 = true := by decide
-
-set_option maxHeartbeats 350000 in
-private theorem row21 : finiteRow 21 = true := by decide
-
-set_option maxHeartbeats 350000 in
-private theorem row22 : finiteRow 22 = true := by decide
-
-set_option maxHeartbeats 350000 in
-private theorem row23 : finiteRow 23 = true := by decide
-
-set_option maxHeartbeats 350000 in
-private theorem row24 : finiteRow 24 = true := by decide
-
-set_option maxHeartbeats 350000 in
-private theorem row25 : finiteRow 25 = true := by decide
-
-private theorem checkedRow (i : Fin 26) : finiteRow i = true := by
-  fin_cases i
-  · exact row0
-  · exact row1
-  · exact row2
-  · exact row3
-  · exact row4
-  · exact row5
-  · exact row6
-  · exact row7
-  · exact row8
-  · exact row9
-  · exact row10
-  · exact row11
-  · exact row12
-  · exact row13
-  · exact row14
-  · exact row15
-  · exact row16
-  · exact row17
-  · exact row18
-  · exact row19
-  · exact row20
-  · exact row21
-  · exact row22
-  · exact row23
-  · exact row24
-  · exact row25
-
-private theorem finiteCheck (i j : Fin 26) (q : Fin 5) :
+theorem finiteCheck (i j : Fin 26) (q : Fin 5) :
     ∃ o : Fin 34, good (allowed i) (allowed j) q o := by
   have hi := checkedRow i
   have hj : (List.finRange 5).all _ = true :=
@@ -278,7 +173,7 @@ private theorem finiteCheck (i j : Fin 26) (q : Fin 5) :
 
 
 -- Two distinct pairs with the same prescribed sum cannot share an endpoint.
-private theorem matching_target {G : Type} [AddCommGroup G] [DecidableEq G]
+theorem matching_target {G : Type} [AddCommGroup G] [DecidableEq G]
     (x : Fin 5 → G) (hx : Function.Injective x) (z : G) :
     matching (pack (fun i => decide (x (edge i).1 + x (edge i).2 = z))) := by
   intro i j hij hover hi hj
@@ -307,7 +202,7 @@ private theorem matching_target {G : Type} [AddCommGroup G] [DecidableEq G]
       simpa [h] using hi.trans hj.symm
     exact hij (edge_inj (Prod.ext (hx (add_right_cancel same)) h))
 
-private theorem unblocked {G : Type} [AddCommGroup G] [DecidableEq G]
+theorem unblocked {G : Type} [AddCommGroup G] [DecidableEq G]
     (x : Fin 5 → G) (z : G) (a b : Fin 5) (hab : a ≠ b)
     (h : ¬ blocked (pack (fun i => decide (x (edge i).1 + x (edge i).2 = z))) (edgeIndex a b)) :
     x a + x b ≠ z := by
@@ -316,7 +211,7 @@ private theorem unblocked {G : Type} [AddCommGroup G] [DecidableEq G]
   · simpa [e] using h
   · simpa [e, add_comm] using h
 
-private theorem five_list {G : Type} [AddCommGroup G] (a b c d e : G)
+theorem five_list {G : Type} [AddCommGroup G] (a b c d e : G)
     (ha : a ≠ 0) (hb : b ≠ 0) (hc : c ≠ 0) (hd : d ≠ 0) (he : e ≠ 0)
     (hab : a + b ≠ 0) (hbc : b + c ≠ 0) (hcd : c + d ≠ 0) (hde : d + e ≠ 0)
     (habc : a + b + c ≠ 0) (hbcd : b + c + d ≠ 0) (hcde : c + d + e ≠ 0)
@@ -356,7 +251,7 @@ private theorem five_list {G : Type} [AddCommGroup G] (a b c d e : G)
   · exact (he (add_left_cancel (by simpa [add_assoc] using h.symm :
       (a + b + c + d) + e = (a + b + c + d) + 0))).elim
 
-private theorem perm_sum {G : Type} [AddCommGroup G] {a b : List G} (h : a.Perm b) :
+theorem perm_sum {G : Type} [AddCommGroup G] {a b : List G} (h : a.Perm b) :
     a.sum = b.sum := by
   induction h with
   | nil => rfl
@@ -366,7 +261,7 @@ private theorem perm_sum {G : Type} [AddCommGroup G] {a b : List G} (h : a.Perm 
         (congrArg (fun x => x + l.sum) (add_comm b a))
   | trans _ _ ih ih' => exact ih.trans ih' 
 
-private theorem main5 {G : Type} [AddCommGroup G] [DecidableEq G]
+theorem main5 {G : Type} [AddCommGroup G] [DecidableEq G]
     (A : Finset G) (h0 : (0 : G) ∉ A) (hcard : A.card = 5) :
     OMA.S_arxiv_2205_12017.Sequenceable A := by
   classical

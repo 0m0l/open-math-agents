@@ -1,0 +1,4 @@
+import OMAReductions.R_Erdos1113_erdos_1113_variants_filaseta_finch_kozek_R2
+
+theorem OMA.solution : OMA.R_Erdos1113_erdos_1113_variants_filaseta_finch_kozek_R2.H1 :=
+  OMA.R_Erdos1113_erdos_1113_variants_filaseta_finch_kozek_R2.progression_cover

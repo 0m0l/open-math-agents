@@ -1,4 +1,19 @@
 import OMAReductions.R_wp_hilbert_s_third_problem_for_non_euclidean_geometries_R1
+open ENNReal renaming ofReal → ze,ofReal_mul → zz,toReal_le_toReal → xf,toReal_ofReal → xi,ofReal_ne_top → xj,toReal_mul → xy,mul_ne_top → xz,toReal_natCast → qs,tendsto_toReal → qt,natCast_ne_top → qu
+open Filter renaming Tendsto → q9,atTop → qe
+open Finset renaming mem_filter → z0,univ → z4,mem_univ → z5,sum_congr → z7,sum_apply → za,sum_insert → zd,sum_sub_distrib → zj,sum_le_sum → zl,mul_sum → zn,single_le_sum → zp,induction_on → zt,sum_mul → zx,mem_insert_of_mem → zy,mem_insert_self → x5,sum_neg_distrib → x6,smul_sum → x9,sum_nonneg → xd,sum_comm → xh,sum_add_distrib → xr,sum_coe_sort → xw,sum_ite_eq → q3,sum_div → q8,univ_nonempty → qb,sum_filter → qh,not_nonempty_iff_eq_empty → qi,sum_empty → qk,sum_const → ql,sum_pos → qn,add_sum_erase → j4,notMem_empty → j6,sum_eq_zero → jb,mem_product → jd,sum_nonpos → ji,mem_insert → jj,mem_erase → jo,sum_pos' → jr
+open Fintype renaming card → z9,equivFin → zm,linearIndependent_iff → zw,sum_equiv → x3,sum_sigma → xc,sum_sum_type → j3,sum_mul_sum → j5
+open Function renaming ne_iff → xg,Injective → qc
+open List renaming mem_map → q6,mem_filter → q7,finRange → qp,mem_singleton → ja,mem_toFinset → jg,mem_finRange → jh,not_mem_nil → jn
+open Matrix renaming det → xe,cons_val_zero → qz,det_mul → ju
+open MeasureTheory renaming volume_pi_pi → q0
+open Multiset renaming Rel → z8,mem_singleton → zf,induction_on → zh,singleton_add → zo,mem_sum → zs,cons_add → zu,cons_inj_right → zv,mem_cons_self → x4,exists_cons_of_mem → x7,count_eq_zero → xq,nodup_iff_count_le_one → xs,count_add → xx,mem_add → q5,mem_cons_of_mem → qq,le_iff_count → qw,mem_of_le → j8,cons_swap → j9,count → jt
+open Multiset.Rel renaming add → xl,cons → qg,zero → jf
+open Nat renaming cast_pos → xn,succ_le_of_lt → q2,abs_ofNat → qo,lt_floor_add_one → qy
+open Real renaming norm_eq_abs → zc,sqrt_pos → zg,sqrt → zk,mul_self_sqrt → zq,continuous_sqrt → xu,dist_eq → qd,sqrt_le_sqrt → qf,sqrt_le_one → qj,volume_Ioc → jp,volume_Icc → jq
+open Set renaming mem_iUnion → z3,mem_ofPred_eq → z6,disjoint_left → zb,mem_iInter → zr,subset_iUnion → xk,not_subset → xo,mem_image → xt,mem_biUnion → xv,mem_inter_iff → q1,univ → q4,subset_empty_iff → qa,eq_empty_iff_forall_notMem → qm,mem_univ → qr,inter_subset_left → qv,mem_Icc → qx,mem_pi → j7,univ_nonempty → je,mem_preimage → jk,image_iUnion → jl,iUnion_const → jm,image_mono → js
+open Set.Subset renaming antisymm → zi
+
 
 open MeasureTheory
 open scoped BigOperators ENNReal Topology Pointwise
@@ -63,7 +78,7 @@ lemma form_sum_right (g : Geometry) (x : X4) {ι : Type*} (s : Finset ι) (f : �
 lemma form_sum_left (g : Geometry) {ι : Type*} (s : Finset ι) (f : ι → X4) (y : X4) :
     form g (∑ i ∈ s, f i) y = ∑ i ∈ s, form g (f i) y := by
   rw [form_symm, form_sum_right]
-  exact Finset.sum_congr rfl fun i _ => form_symm g y (f i)
+  exact z7 rfl fun i _ => form_symm g y (f i)
 
 lemma continuous_form (g : Geometry) : Continuous (fun p : X4 × X4 => form g p.1 p.2) := by
   cases g <;> simp only [form] <;> fun_prop
@@ -80,7 +95,7 @@ lemma form_reprForm (g : Geometry) (φ : X4 →ₗ[ℝ] ℝ) (y : X4) :
     form g (reprForm g φ) y = φ y := by
   have hy : y = ∑ k : Fin 4, y k • Pi.single k (1 : ℝ) := by
     ext i
-    simp [Finset.sum_apply, Pi.single_apply]
+    simp [za, Pi.single_apply]
   conv_rhs => rw [hy, map_sum]
   simp only [map_smul, smul_eq_mul]
   rw [Fin.sum_univ_succ]
@@ -102,8 +117,8 @@ lemma form_spherical_self_pos {n : X4} (hn : n ≠ 0) : 0 < form .spherical n n 
     simp [form, Fin.sum_univ_three, Fin.sum_univ_four]
     ring
   rw [hsum]
-  obtain ⟨k, hk⟩ : ∃ k : Fin 4, n k ≠ 0 := Function.ne_iff.mp hn
-  exact Finset.sum_pos' (fun i _ => sq_nonneg (n i)) ⟨k, Finset.mem_univ k, sq_pos_of_ne_zero hk⟩
+  obtain ⟨k, hk⟩ : ∃ k : Fin 4, n k ≠ 0 := xg.mp hn
+  exact jr (fun i _ => sq_nonneg (n i)) ⟨k, z5 k, sq_pos_of_ne_zero hk⟩
 
 lemma form_pos_of_ne_zero_of_orth_inModel {g : Geometry} {n u : X4}
     (hn : n ≠ 0) (hu : InModel g u) (horth : form g n u = 0) :
@@ -210,7 +225,7 @@ lemma tetra_coord_unique {g : Geometry} (T : Tetrahedron g) {a : Fin 4 → ℝ} 
   have h := congrArg (form g (T.normal i)) hx
   rw [form_sum_right] at h
   simp only [form_smul_right, T.normal_pair, mul_ite, mul_neg, mul_one, mul_zero,
-    Finset.sum_ite_eq, Finset.mem_univ, ↓reduceIte] at h
+    q3, z5, ↓reduceIte] at h
   linarith
 
 lemma tetra_coord_rep {g : Geometry} (T : Tetrahedron g) (x : X4) :
@@ -270,13 +285,13 @@ lemma openTetrahedron_nonempty {g : Geometry} (T : Tetrahedron g) :
   cases g with
   | spherical =>
     have hpos : 0 < form .spherical s s := form_spherical_self_pos hs_ne
-    let r := (Real.sqrt (form .spherical s s))⁻¹
-    have hr : 0 < r := inv_pos.mpr (Real.sqrt_pos.mpr hpos)
+    let r := (zk (form .spherical s s))⁻¹
+    have hr : 0 < r := inv_pos.mpr (zg.mpr hpos)
     refine ⟨r • s, (mem_openTetrahedron_iff T _).mpr ⟨?_, fun i => ?_⟩⟩
     · simp only [InModel, form_smul_left, form_smul_right, r]
-      have hsq : Real.sqrt (form .spherical s s) * Real.sqrt (form .spherical s s) =
-          form .spherical s s := Real.mul_self_sqrt hpos.le
-      field_simp [ne_of_gt (Real.sqrt_pos.mpr hpos)]
+      have hsq : zk (form .spherical s s) * zk (form .spherical s s) =
+          form .spherical s s := zq hpos.le
+      field_simp [ne_of_gt (zg.mpr hpos)]
       linarith
     · rw [form_smul_right, hns i]
       linarith
@@ -285,24 +300,24 @@ lemma openTetrahedron_nonempty {g : Geometry} (T : Tetrahedron g) :
       have hexp : form .hyperbolic s s =
           ∑ i : Fin 4, ∑ j : Fin 4, form .hyperbolic (T.vertex i) (T.vertex j) := by
         simp only [s, form_sum_left, form_sum_right]
-        exact Finset.sum_comm
+        exact xh
       rw [hexp]
       have hle : ∀ i j : Fin 4, form .hyperbolic (T.vertex i) (T.vertex j) ≤ -1 := fun i j => by
         linarith [neg_form_hyp_ge_one (T.vertex_mem i) (T.vertex_mem j)]
       calc
         ∑ i : Fin 4, ∑ j : Fin 4, form .hyperbolic (T.vertex i) (T.vertex j)
           ≤ ∑ _i : Fin 4, ∑ _j : Fin 4, (-1 : ℝ) :=
-            Finset.sum_le_sum fun i _ => Finset.sum_le_sum fun j _ => hle i j
+            zl fun i _ => zl fun j _ => hle i j
         _ = -16 := by norm_num
     have hpos : 0 < -form .hyperbolic s s := by linarith
-    let r := (Real.sqrt (-form .hyperbolic s s))⁻¹
-    have hr : 0 < r := inv_pos.mpr (Real.sqrt_pos.mpr hpos)
-    have hs0 : 0 < s 0 := Finset.sum_pos (fun i _ => (T.vertex_mem i).2) Finset.univ_nonempty
+    let r := (zk (-form .hyperbolic s s))⁻¹
+    have hr : 0 < r := inv_pos.mpr (zg.mpr hpos)
+    have hs0 : 0 < s 0 := qn (fun i _ => (T.vertex_mem i).2) qb
     refine ⟨r • s, (mem_openTetrahedron_iff T _).mpr ⟨⟨?_, mul_pos hr hs0⟩, fun i => ?_⟩⟩
     · simp only [form_smul_left, form_smul_right, r]
-      have hsq : Real.sqrt (-form .hyperbolic s s) * Real.sqrt (-form .hyperbolic s s) =
-          -form .hyperbolic s s := Real.mul_self_sqrt hpos.le
-      field_simp [ne_of_gt (Real.sqrt_pos.mpr hpos)]
+      have hsq : zk (-form .hyperbolic s s) * zk (-form .hyperbolic s s) =
+          -form .hyperbolic s s := zq hpos.le
+      field_simp [ne_of_gt (zg.mpr hpos)]
       linarith
     · rw [form_smul_right, hns i]
       linarith
@@ -329,13 +344,13 @@ lemma openTetrahedron_subset_of_closed_subset {g : Geometry} {S T : Tetrahedron 
     have hsum_neg : ∑ k : Fin 4, form g (T.normal i) ((-form g (S.normal k) x) • S.vertex k) < 0 := by
       simp only [form_smul_right]
       exact Finset.sum_neg' (fun k _ => mul_nonpos_of_nonneg_of_nonpos (by linarith [hx.2 k]) (hv_le k))
-        ⟨k0, Finset.mem_univ k0, hterm_neg⟩
+        ⟨k0, z5 k0, hterm_neg⟩
     linarith
   have hn_zero : T.normal i = 0 := by
     rw [← form_eq_zero_iff (g := g)]
     intro y
     rw [← tetra_coord_rep S y, form_sum_right g]
-    refine Finset.sum_eq_zero fun k _ => ?_
+    refine jb fun k _ => ?_
     rw [form_smul_right, hall_zero k, mul_zero]
   have hpos := T.normal_pos i
   rw [hn_zero, form_zero_left] at hpos
@@ -370,15 +385,15 @@ lemma mem_openTetrahedron_intrinsic {g : Geometry} (T : Tetrahedron g) (x : X4) 
       rcases Metric.eventually_nhds_iff.mp (hev1.and hev2) with ⟨δ, hδ, hball⟩
       refine ⟨δ / 2, by linarith, ?_⟩
       have hd : dist (δ / 2) 0 < δ := by
-        rw [Real.dist_eq, sub_zero, abs_of_pos (by linarith)]
+        rw [qd, sub_zero, abs_of_pos (by linarith)]
         linarith
       rcases hball hd with ⟨hn_lt, hpos⟩
-      let c := (Real.sqrt (form .spherical (z (δ / 2)) (z (δ / 2))))⁻¹
-      have hc_pos : 0 < c := inv_pos.mpr (Real.sqrt_pos.mpr hpos)
+      let c := (zk (form .spherical (z (δ / 2)) (z (δ / 2))))⁻¹
+      have hc_pos : 0 < c := inv_pos.mpr (zg.mpr hpos)
       refine ⟨c, hc_pos, (mem_closedTetrahedron_iff T _).mpr ⟨?_, fun i => ?_⟩⟩
       · simp only [InModel, form_smul_left, form_smul_right, c]
-        have hsq := Real.mul_self_sqrt hpos.le
-        field_simp [ne_of_gt (Real.sqrt_pos.mpr hpos)]
+        have hsq := zq hpos.le
+        field_simp [ne_of_gt (zg.mpr hpos)]
         linarith
       · rw [form_smul_right]
         exact mul_nonpos_of_nonneg_of_nonpos hc_pos.le (hn_lt i).le
@@ -392,16 +407,16 @@ lemma mem_openTetrahedron_intrinsic {g : Geometry} (T : Tetrahedron g) (x : X4) 
       rcases Metric.eventually_nhds_iff.mp (hev1.and (hev2.and hev3)) with ⟨δ, hδ, hball⟩
       refine ⟨δ / 2, by linarith, ?_⟩
       have hd : dist (δ / 2) 0 < δ := by
-        rw [Real.dist_eq, sub_zero, abs_of_pos (by linarith)]
+        rw [qd, sub_zero, abs_of_pos (by linarith)]
         linarith
       rcases hball hd with ⟨hn_lt, hneg, hz0_pos⟩
       have hpos : 0 < -form .hyperbolic (z (δ / 2)) (z (δ / 2)) := by linarith
-      let c := (Real.sqrt (-form .hyperbolic (z (δ / 2)) (z (δ / 2))))⁻¹
-      have hc_pos : 0 < c := inv_pos.mpr (Real.sqrt_pos.mpr hpos)
+      let c := (zk (-form .hyperbolic (z (δ / 2)) (z (δ / 2))))⁻¹
+      have hc_pos : 0 < c := inv_pos.mpr (zg.mpr hpos)
       refine ⟨c, hc_pos, (mem_closedTetrahedron_iff T _).mpr ⟨⟨?_, mul_pos hc_pos hz0_pos⟩, fun i => ?_⟩⟩
       · simp only [form_smul_left, form_smul_right, c]
-        have hsq := Real.mul_self_sqrt hpos.le
-        field_simp [ne_of_gt (Real.sqrt_pos.mpr hpos)]
+        have hsq := zq hpos.le
+        field_simp [ne_of_gt (zg.mpr hpos)]
         linarith
       · rw [form_smul_right]
         exact mul_nonpos_of_nonneg_of_nonpos hc_pos.le (hn_lt i).le
@@ -536,7 +551,7 @@ lemma region_transportPolyhedron {g : Geometry} (L : X4 ≃ₗ[ℝ] X4)
     (hmod : ∀ x, InModel g x ↔ InModel g (L x))
     (U : Polyhedron g) :
     region (transportPolyhedron L hform hmod U) = L '' region U := by
-  simp only [region, transportPolyhedron, closedTetrahedron_mapTetra, Set.image_iUnion]
+  simp only [region, transportPolyhedron, closedTetrahedron_mapTetra, jl]
 
 def baseOrigin : X4 := Fin.cons 1 0
 
@@ -763,7 +778,7 @@ lemma coneSet4_image_linear {L : X4 ≃ₗ[ℝ] X4} (S : Set X4) :
 lemma coneSet4_iUnion {ι : Type*} (F : ι → Set X4) :
     coneSet4 (⋃ i, F i) = ⋃ i, coneSet4 (F i) := by
   ext y
-  simp only [coneSet4, Set.mem_ofPred_eq, Set.mem_iUnion]
+  simp only [coneSet4, z6, z3]
   constructor
   · rintro ⟨t, ht, x, ⟨i, hx⟩, rfl⟩
     exact ⟨i, t, ht, x, hx, rfl⟩
@@ -812,13 +827,13 @@ lemma abs_det_of_preserves_form {g : Geometry} (L : X4 ≃ₗ[ℝ] X4)
   have hform_vec : ∀ x y : X4, form g x y = ∑ i : Fin 4, ∑ j : Fin 4, x i * J i j * y j := by
     intro x y
     have hx : x = ∑ i : Fin 4, x i • Pi.single i (1 : ℝ) := by
-      ext k; simp [Finset.sum_apply, Pi.single_apply]
+      ext k; simp [za, Pi.single_apply]
     have hy : y = ∑ j : Fin 4, y j • Pi.single j (1 : ℝ) := by
-      ext k; simp [Finset.sum_apply, Pi.single_apply]
+      ext k; simp [za, Pi.single_apply]
     conv_lhs => rw [hx, hy, form_sum_left]
-    refine Finset.sum_congr rfl fun i _ => ?_
-    rw [form_smul_left, form_sum_right, Finset.mul_sum]
-    refine Finset.sum_congr rfl fun j _ => ?_
+    refine z7 rfl fun i _ => ?_
+    rw [form_smul_left, form_sum_right, zn]
+    refine z7 rfl fun j _ => ?_
     rw [form_smul_right, hform_std]
     ring
   have hM_apply : ∀ (i j : Fin 4), L (Pi.single j 1) i = M i j := by
@@ -832,21 +847,21 @@ lemma abs_det_of_preserves_form {g : Geometry} (L : X4 ≃ₗ[ℝ] X4)
     calc
       ∑ k : Fin 4, (∑ l : Fin 4, M l i * J l k) * M k j
         = ∑ l : Fin 4, ∑ k : Fin 4, M l i * J l k * M k j := by
-          simp_rw [Finset.sum_mul]
-          exact Finset.sum_comm
+          simp_rw [zx]
+          exact xh
       _ = J i j := hij
-  have hdetJ : Matrix.det J ≠ 0 := by
+  have hdetJ : xe J ≠ 0 := by
     cases g <;> simp [J, Matrix.det_diagonal, sgn]
-  have hdet_eq : Matrix.det M * Matrix.det J * Matrix.det M = Matrix.det J := by
+  have hdet_eq : xe M * xe J * xe M = xe J := by
     calc
-      Matrix.det M * Matrix.det J * Matrix.det M
-        = Matrix.det (M.transpose * J * M) := by
-          rw [Matrix.det_mul, Matrix.det_mul, Matrix.det_transpose]
-      _ = Matrix.det J := by rw [hmat]
-  have hsq : (Matrix.det M) ^ 2 = 1 := by
+      xe M * xe J * xe M
+        = xe (M.transpose * J * M) := by
+          rw [ju, ju, Matrix.det_transpose]
+      _ = xe J := by rw [hmat]
+  have hsq : (xe M) ^ 2 = 1 := by
     apply mul_right_cancel₀ hdetJ
     linear_combination hdet_eq
-  have hMdet : LinearMap.det L.toLinearMap = Matrix.det M := by
+  have hMdet : LinearMap.det L.toLinearMap = xe M := by
     simp [M]
   rw [hMdet]
   rcases sq_eq_one_iff.mp hsq with h1 | h1 <;> simp [h1]
@@ -871,7 +886,7 @@ lemma coneSet4_closedTetrahedron_eq {g : Geometry} (T : Tetrahedron g) :
   cases g with
   | spherical =>
     ext y
-    simp only [coneSet4, Set.mem_ofPred_eq]
+    simp only [coneSet4, z6]
     constructor
     · rintro ⟨t, ⟨ht0, ht1⟩, x, hx, rfl⟩
       rw [mem_closedTetrahedron_iff] at hx
@@ -882,20 +897,20 @@ lemma coneSet4_closedTetrahedron_eq {g : Geometry} (T : Tetrahedron g) :
       rw [form_smul_right]
       exact mul_nonpos_of_nonneg_of_nonpos ht0.le (hx.2 i)
     · rintro ⟨hpos, hle1, hn⟩
-      let t := Real.sqrt (form .spherical y y)
-      have ht0 : 0 < t := Real.sqrt_pos.mpr hpos
-      have ht1 : t ≤ 1 := Real.sqrt_le_one.mpr hle1
+      let t := zk (form .spherical y y)
+      have ht0 : 0 < t := zg.mpr hpos
+      have ht1 : t ≤ 1 := qj.mpr hle1
       refine ⟨t, ⟨ht0, ht1⟩, t⁻¹ • y, (mem_closedTetrahedron_iff T _).mpr ⟨?_, fun i => ?_⟩,
         smul_inv_smul₀ (ne_of_gt ht0) y⟩
       · simp only [InModel, form_smul_left, form_smul_right, t]
-        have hsq := Real.mul_self_sqrt hpos.le
+        have hsq := zq hpos.le
         field_simp [ne_of_gt ht0]
         linarith
       · rw [form_smul_right]
         exact mul_nonpos_of_nonneg_of_nonpos (inv_nonneg.mpr ht0.le) (hn i)
   | hyperbolic =>
     ext y
-    simp only [coneSet4, Set.mem_ofPred_eq]
+    simp only [coneSet4, z6]
     constructor
     · rintro ⟨t, ⟨ht0, ht1⟩, x, hx, rfl⟩
       rw [mem_closedTetrahedron_iff] at hx
@@ -907,13 +922,13 @@ lemma coneSet4_closedTetrahedron_eq {g : Geometry} (T : Tetrahedron g) :
       exact mul_nonpos_of_nonneg_of_nonpos ht0.le (hx.2 i)
     · rintro ⟨hneg, hge, hy0, hn⟩
       have hpos : 0 < -form .hyperbolic y y := by linarith
-      let t := Real.sqrt (-form .hyperbolic y y)
-      have ht0 : 0 < t := Real.sqrt_pos.mpr hpos
-      have ht1 : t ≤ 1 := Real.sqrt_le_one.mpr (by linarith)
+      let t := zk (-form .hyperbolic y y)
+      have ht0 : 0 < t := zg.mpr hpos
+      have ht1 : t ≤ 1 := qj.mpr (by linarith)
       refine ⟨t, ⟨ht0, ht1⟩, t⁻¹ • y, (mem_closedTetrahedron_iff T _).mpr ⟨⟨?_, ?_⟩, fun i => ?_⟩,
         smul_inv_smul₀ (ne_of_gt ht0) y⟩
       · simp only [form_smul_left, form_smul_right, t]
-        have hsq := Real.mul_self_sqrt hpos.le
+        have hsq := zq hpos.le
         field_simp [ne_of_gt ht0]
         linarith
       · exact mul_pos (inv_pos.mpr ht0) hy0
@@ -963,32 +978,32 @@ lemma closedTetrahedron_hyp_x0_le (T : Tetrahedron .hyperbolic) {x : X4}
   have hexp : form .hyperbolic (∑ i, a i • T.vertex i) (∑ j, a j • T.vertex j) =
       ∑ i, ∑ j, a i * a j * form .hyperbolic (T.vertex i) (T.vertex j) := by
     rw [form_symm, form_sum_right]
-    refine Finset.sum_congr rfl fun i _ => ?_
-    rw [form_smul_right, form_symm, form_sum_right, Finset.mul_sum]
-    refine Finset.sum_congr rfl fun j _ => ?_
+    refine z7 rfl fun i _ => ?_
+    rw [form_smul_right, form_symm, form_sum_right, zn]
+    refine z7 rfl fun j _ => ?_
     rw [form_smul_right]
     ring
   have h1 : ∑ i, ∑ j, a i * a j * (-form .hyperbolic (T.vertex i) (T.vertex j)) = 1 := by
     have h := hm.1
     have hneg : ∑ i, ∑ j, a i * a j * (-form .hyperbolic (T.vertex i) (T.vertex j)) =
         -(∑ i, ∑ j, a i * a j * form .hyperbolic (T.vertex i) (T.vertex j)) := by
-      simp [← Finset.sum_neg_distrib]
+      simp [← x6]
     linarith
   have hsq : (∑ i, a i) ^ 2 ≤ 1 := by
     calc
       (∑ i, a i) ^ 2 = ∑ i, ∑ j, a i * a j * 1 := by
-        simp only [sq, Fintype.sum_mul_sum, mul_one]
+        simp only [sq, j5, mul_one]
       _ ≤ ∑ i, ∑ j, a i * a j * (-form .hyperbolic (T.vertex i) (T.vertex j)) := by
-        refine Finset.sum_le_sum fun i _ => Finset.sum_le_sum fun j _ => ?_
+        refine zl fun i _ => zl fun j _ => ?_
         exact mul_le_mul_of_nonneg_left
           (neg_form_hyp_ge_one (T.vertex_mem i) (T.vertex_mem j)) (mul_nonneg (ha i) (ha j))
       _ = 1 := h1
-  have hsum_nonneg : 0 ≤ ∑ i, a i := Finset.sum_nonneg fun i _ => ha i
+  have hsum_nonneg : 0 ≤ ∑ i, a i := xd fun i _ => ha i
   have hsum_le : ∑ i, a i ≤ 1 := by nlinarith
   have hai_le : ∀ i, a i ≤ 1 := fun i =>
-    (Finset.single_le_sum (fun j _ => ha j) (Finset.mem_univ i)).trans hsum_le
-  simp only [Finset.sum_apply, Pi.smul_apply, smul_eq_mul]
-  refine Finset.sum_le_sum fun i _ => ?_
+    (zp (fun j _ => ha j) (z5 i)).trans hsum_le
+  simp only [za, Pi.smul_apply, smul_eq_mul]
+  refine zl fun i _ => ?_
   have hv0 : 0 ≤ T.vertex i 0 := (T.vertex_mem i).2.le
   nlinarith [hai_le i]
 
@@ -1009,14 +1024,14 @@ lemma coneVol_lt_top {g : Geometry} (T : Tetrahedron g) :
       intro k
       have hk : (x k) ^ 2 ≤ 1 := by
         rw [← hsum]
-        exact Finset.single_le_sum (fun i _ => sq_nonneg (x i)) (Finset.mem_univ k)
-      simp only [Pi.smul_apply, smul_eq_mul, Real.norm_eq_abs, abs_mul, abs_of_pos ht0]
+        exact zp (fun i _ => sq_nonneg (x i)) (z5 k)
+      simp only [Pi.smul_apply, smul_eq_mul, zc, abs_mul, abs_of_pos ht0]
       have hxk : |x k| ≤ 1 := abs_le.mpr ⟨by nlinarith, by nlinarith⟩
       nlinarith
     exact (measure_mono hsub).trans_lt (isCompact_closedBall (0 : X4) 1).measure_lt_top
   | hyperbolic =>
     let M : ℝ := ∑ i, T.vertex i 0
-    have hM : 0 ≤ M := Finset.sum_nonneg fun i _ => (T.vertex_mem i).2.le
+    have hM : 0 ≤ M := xd fun i _ => (T.vertex_mem i).2.le
     have hsub : coneSet4 (closedTetrahedron T) ⊆ Metric.closedBall (0 : X4) M := by
       rintro y ⟨t, ⟨ht0, ht1⟩, x, hx, rfl⟩
       have hx0 : x 0 ≤ M := closedTetrahedron_hyp_x0_le T hx
@@ -1033,7 +1048,7 @@ lemma coneVol_lt_top {g : Geometry} (T : Tetrahedron g) :
         · change (x 1) ^ 2 ≤ M ^ 2; nlinarith [sq_nonneg (x 2), sq_nonneg (x 3), hx.1.2]
         · change (x 2) ^ 2 ≤ M ^ 2; nlinarith [sq_nonneg (x 1), sq_nonneg (x 3), hx.1.2]
         · change (x 3) ^ 2 ≤ M ^ 2; nlinarith [sq_nonneg (x 1), sq_nonneg (x 2), hx.1.2]
-      simp only [Pi.smul_apply, smul_eq_mul, Real.norm_eq_abs, abs_mul, abs_of_pos ht0]
+      simp only [Pi.smul_apply, smul_eq_mul, zc, abs_mul, abs_of_pos ht0]
       have hxk : |x k| ≤ M := abs_le.mpr ⟨by nlinarith, by nlinarith⟩
       nlinarith
     exact (measure_mono hsub).trans_lt (isCompact_closedBall (0 : X4) M).measure_lt_top
@@ -1132,14 +1147,14 @@ lemma aedisjoint_coneSet4_polyhedron {g : Geometry} (P : Polyhedron g)
     obtain ⟨rfl, rfl⟩ := smul_inModel_inj ht1.1 ht2.1 hx1.1 hx2.1 heq.symm
     by_cases hio : x1 ∈ openTetrahedron (P.piece i)
     · have hjo : x1 ∉ openTetrahedron (P.piece j) :=
-        Set.disjoint_left.mp (P.disjoint_interior hij) hio
+        zb.mp (P.disjoint_interior hij) hio
       rw [mem_closedTetrahedron_iff] at hx2
       rw [mem_openTetrahedron_iff] at hjo
       have hex : ∃ m : Fin 4, form g ((P.piece j).normal m) x1 = 0 := by
         by_contra! hall
         exact hjo ⟨hx2.1, fun m => lt_of_le_of_ne (hx2.2 m) (hall m)⟩
       rcases hex with ⟨m, hm⟩
-      refine Or.inr (Set.mem_iUnion.mpr ⟨m, ?_⟩)
+      refine Or.inr (z3.mpr ⟨m, ?_⟩)
       change form g ((P.piece j).normal m) (t1 • x1) = 0
       rw [form_smul_right, hm, mul_zero]
     · rw [mem_closedTetrahedron_iff] at hx1
@@ -1148,7 +1163,7 @@ lemma aedisjoint_coneSet4_polyhedron {g : Geometry} (P : Polyhedron g)
         by_contra! hall
         exact hio ⟨hx1.1, fun m => lt_of_le_of_ne (hx1.2 m) (hall m)⟩
       rcases hex with ⟨m, hm⟩
-      refine Or.inl (Set.mem_iUnion.mpr ⟨m, ?_⟩)
+      refine Or.inl (z3.mpr ⟨m, ?_⟩)
       change form g ((P.piece i).normal m) (t1 • x1) = 0
       rw [form_smul_right, hm, mul_zero]
   have hni : ∀ m : Fin 4, (P.piece i).normal m ≠ 0 := by
@@ -1171,7 +1186,7 @@ lemma vol4_subdiv {g : Geometry} (T : Tetrahedron g) (U : Polyhedron g)
     rw [← hU]
     simp only [coneVol, region, coneSet4_iUnion]
     have heq : (⋃ i : Fin U.count, coneSet4 (closedTetrahedron (U.piece i))) =
-        ⋃ i ∈ (Finset.univ : Finset (Fin U.count)), coneSet4 (closedTetrahedron (U.piece i)) := by
+        ⋃ i ∈ (z4 : Finset (Fin U.count)), coneSet4 (closedTetrahedron (U.piece i)) := by
       ext; simp
     rw [heq, measure_biUnion_finset₀]
     · intro i _ j _ hij
@@ -1206,20 +1221,20 @@ lemma vertex_mem_closedSimplex (d : ℕ) (p : Fin (d + 1) → (Fin d → ℝ)) (
 
 lemma isCompact_closedSimplex (d : ℕ) (p : Fin (d + 1) → (Fin d → ℝ)) :
     IsCompact (closedSimplex d p) := by
-  let box : Set (Fin (d + 1) → ℝ) := Set.univ.pi fun _ => Set.Icc (0 : ℝ) 1
+  let box : Set (Fin (d + 1) → ℝ) := q4.pi fun _ => Set.Icc (0 : ℝ) 1
   let std : Set (Fin (d + 1) → ℝ) := box ∩ {b | ∑ k, b k = 1}
   have hstd_compact : IsCompact std :=
     (isCompact_univ_pi fun _ => isCompact_Icc).inter_right
       (isClosed_eq (continuous_finsetSum _ fun k _ => continuous_apply k) continuous_const)
   have heq : closedSimplex d p = (fun b : Fin (d + 1) → ℝ => ∑ k, b k • p k) '' std := by
     ext u
-    simp only [closedSimplex, Set.mem_ofPred_eq, Set.mem_image, std, box, Set.mem_inter_iff,
-      Set.mem_univ_pi, Set.mem_Icc]
+    simp only [closedSimplex, z6, xt, std, box, q1,
+      Set.mem_univ_pi, qx]
     constructor
     · rintro ⟨b, hb0, hsum, rfl⟩
       refine ⟨b, ⟨fun k => ⟨hb0 k, ?_⟩, hsum⟩, rfl⟩
       rw [← hsum]
-      exact Finset.single_le_sum (fun i _ => hb0 i) (Finset.mem_univ k)
+      exact zp (fun i _ => hb0 i) (z5 k)
     · rintro ⟨b, ⟨hb, hsum⟩, rfl⟩
       exact ⟨b, fun k => (hb k).1, hsum, rfl⟩
   rw [heq]
@@ -1254,8 +1269,8 @@ lemma baryCoord_comb {d : ℕ} [NeZero d] (p : Fin (d + 1) → (Fin d → ℝ))
         p 0 + ∑ j : Fin d, c j • (p j.succ - p 0) := by
     intro c
     ext m
-    simp only [Pi.add_apply, Finset.sum_apply, Pi.smul_apply, Pi.sub_apply, smul_eq_mul,
-      sub_mul, one_mul, mul_sub, Finset.sum_sub_distrib, ← Finset.sum_mul]
+    simp only [Pi.add_apply, za, Pi.smul_apply, Pi.sub_apply, smul_eq_mul,
+      sub_mul, one_mul, mul_sub, zj, ← zx]
     ring
   change (1 - ∑ j : Fin d, B.coord j (u - p 0)) • p 0 +
       ∑ j : Fin d, B.coord j (u - p 0) • p j.succ = u
@@ -1275,8 +1290,8 @@ lemma baryCoord_unique {d : ℕ} [NeZero d] (p : Fin (d + 1) → (Fin d → ℝ)
     have hsub : (1 - ∑ j : Fin d, b j.succ) • p 0 + ∑ j : Fin d, b j.succ • p j.succ =
         p 0 + ∑ j : Fin d, b j.succ • (p j.succ - p 0) := by
       ext m
-      simp only [Pi.add_apply, Finset.sum_apply, Pi.smul_apply, Pi.sub_apply, smul_eq_mul,
-        sub_mul, one_mul, mul_sub, Finset.sum_sub_distrib, ← Finset.sum_mul]
+      simp only [Pi.add_apply, za, Pi.smul_apply, Pi.sub_apply, smul_eq_mul,
+        sub_mul, one_mul, mul_sub, zj, ← zx]
       ring
     rw [hsub] at hcomb
     have h1 : ∑ j : Fin d, b j.succ • (p j.succ - p 0) = u - p 0 := eq_sub_of_add_eq' hcomb
@@ -1333,7 +1348,7 @@ lemma mem_openSimplex_iff_baryCoord {d : ℕ} [NeZero d] (p : Fin (d + 1) → (F
 lemma openSimplex_eq_interior {d : ℕ} [NeZero d] (p : Fin (d + 1) → (Fin d → ℝ))
     (hp : LinearIndependent ℝ (fun j : Fin d => p j.succ - p 0)) :
     openSimplex d p = interior (closedSimplex d p) := by
-  apply Set.Subset.antisymm
+  apply zi
   · have hopen : IsOpen (openSimplex d p) := by
       have heq : openSimplex d p = ⋂ k : Fin (d + 1), {u | 0 < baryCoord p hp u k} := by
         ext u; simp [mem_openSimplex_iff_baryCoord p hp]
@@ -1345,7 +1360,7 @@ lemma openSimplex_eq_interior {d : ℕ} [NeZero d] (p : Fin (d + 1) → (Fin d �
     let c0 : ℝ := ((d : ℝ) + 1)⁻¹
     have hc0 : 0 < c0 := by dsimp [c0]; positivity
     have hsum_c0 : ∑ _k : Fin (d + 1), c0 = 1 := by
-      simp only [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul,
+      simp only [ql, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul,
         Nat.cast_add, Nat.cast_one, c0]
       exact mul_inv_cancel₀ (by positivity)
     let uc : Fin d → ℝ := ∑ k, c0 • p k
@@ -1356,7 +1371,7 @@ lemma openSimplex_eq_interior {d : ℕ} [NeZero d] (p : Fin (d + 1) → (Fin d �
     have hv_ball : v ∈ Metric.ball u δ := by
       rw [Metric.mem_ball, dist_eq_norm]
       have hdiff : v - u = ε • (u - uc) := by simp [v]
-      rw [hdiff, norm_smul, Real.norm_eq_abs, abs_of_pos hε]
+      rw [hdiff, norm_smul, zc, abs_of_pos hε]
       have hpos_den : 0 < 2 * (‖u - uc‖ + 1) := by positivity
       calc
         δ / (2 * (‖u - uc‖ + 1)) * ‖u - uc‖
@@ -1369,11 +1384,11 @@ lemma openSimplex_eq_interior {d : ℕ} [NeZero d] (p : Fin (d + 1) → (Fin d �
     have haff : baryCoord p hp v = fun k => (1 + ε) * baryCoord p hp u k - ε * c0 := by
       symm
       apply baryCoord_unique p hp
-      · rw [Finset.sum_sub_distrib, ← Finset.mul_sum, ← Finset.mul_sum,
+      · rw [zj, ← zn, ← zn,
           baryCoord_sum p hp u, hsum_c0]
         ring
       · simp_rw [sub_smul, mul_smul]
-        rw [Finset.sum_sub_distrib, ← Finset.smul_sum, ← Finset.smul_sum, baryCoord_comb p hp u]
+        rw [zj, ← x9, ← x9, baryCoord_comb p hp u]
         change (1 + ε) • u - ε • uc = u + ε • (u - uc)
         rw [add_smul, one_smul, smul_sub]
         abel
@@ -1399,13 +1414,13 @@ def stdVert3 : Fin 4 → X3 :=
 
 lemma closedSimplex_stdVert3 : closedSimplex 3 stdVert3 = stdSimplex3 := by
   ext u
-  simp only [closedSimplex, stdSimplex3, Set.mem_ofPred_eq]
+  simp only [closedSimplex, stdSimplex3, z6]
   constructor
   · rintro ⟨b, hb, hsum, rfl⟩
     have hu : ∀ j : Fin 3, (∑ k : Fin 4, b k • stdVert3 k) j = b j.succ := by
       intro j
       rw [Fin.sum_univ_succ]
-      simp [stdVert3, Finset.sum_apply, Pi.single_apply]
+      simp [stdVert3, za, Pi.single_apply]
     refine ⟨fun j => by rw [hu j]; exact hb j.succ, ?_⟩
     simp_rw [hu]
     rw [Fin.sum_univ_succ] at hsum
@@ -1419,7 +1434,7 @@ lemma closedSimplex_stdVert3 : closedSimplex 3 stdVert3 = stdSimplex3 := by
     · simp [Fin.sum_univ_succ]
     · ext j
       rw [Fin.sum_univ_succ]
-      simp [stdVert3, Finset.sum_apply, Pi.single_apply]
+      simp [stdVert3, za, Pi.single_apply]
 
 lemma openStdSimplex3_eq_interior : openStdSimplex3 = interior stdSimplex3 := by
   have hind : LinearIndependent ℝ (fun j : Fin 3 => stdVert3 j.succ - stdVert3 0) := by
@@ -1429,7 +1444,7 @@ lemma openStdSimplex3_eq_interior : openStdSimplex3 = interior stdSimplex3 := by
     exact Pi.linearIndependent_single_one (Fin 3) ℝ
   rw [← closedSimplex_stdVert3, ← openSimplex_eq_interior stdVert3 hind]
   ext u
-  simp only [openStdSimplex3, openSimplex, Set.mem_ofPred_eq]
+  simp only [openStdSimplex3, openSimplex, z6]
   constructor
   · rintro ⟨hu0, husum⟩
     refine ⟨Fin.cons (1 - ∑ j : Fin 3, u j) u, ?_, ?_, ?_⟩
@@ -1440,12 +1455,12 @@ lemma openStdSimplex3_eq_interior : openStdSimplex3 = interior stdSimplex3 := by
     · simp [Fin.sum_univ_succ]
     · ext j
       rw [Fin.sum_univ_succ]
-      simp [stdVert3, Finset.sum_apply, Pi.single_apply]
+      simp [stdVert3, za, Pi.single_apply]
   · rintro ⟨b, hb, hsum, rfl⟩
     have hu : ∀ j : Fin 3, (∑ k : Fin 4, b k • stdVert3 k) j = b j.succ := by
       intro j
       rw [Fin.sum_univ_succ]
-      simp [stdVert3, Finset.sum_apply, Pi.single_apply]
+      simp [stdVert3, za, Pi.single_apply]
     refine ⟨fun j => by rw [hu j]; exact hb j.succ, ?_⟩
     simp_rw [hu]
     rw [Fin.sum_univ_succ] at hsum
@@ -1456,7 +1471,7 @@ def wVec {g : Geometry} (T : Tetrahedron g) : X4 :=
 
 lemma form_wVec_eq_sum {g : Geometry} (T : Tetrahedron g) (x : X4) :
     form g (wVec T) x = ∑ i : Fin 4, (-form g (T.normal i) x) := by
-  simp [wVec, form_neg_left, form_sum_left, Finset.sum_neg_distrib]
+  simp [wVec, form_neg_left, form_sum_left, x6]
 
 lemma form_wVec_vertex {g : Geometry} (T : Tetrahedron g) (j : Fin 4) :
     form g (wVec T) (T.vertex j) = 1 := by
@@ -1472,7 +1487,7 @@ lemma form_wVec_pos {g : Geometry} (T : Tetrahedron g) {x : X4}
   have hall0 : ∀ i : Fin 4, -form g (T.normal i) x = 0 := by
     intro i
     have hle0 : ∑ k : Fin 4, (-form g (T.normal k) x) ≤ 0 := by linarith
-    have hi := (Finset.single_le_sum (fun k _ => hnonneg k) (Finset.mem_univ i)).trans hle0
+    have hi := (zp (fun k _ => hnonneg k) (z5 i)).trans hle0
     linarith [hnonneg i]
   have hx0 : x = 0 := by
     rw [← tetra_coord_rep T x]
@@ -1494,22 +1509,22 @@ lemma affLift_affine_comb {g : Geometry} (T : Tetrahedron g) {ι : Type*} (s : F
     (c : ι → ℝ) (p : ι → X3) (hsum : ∑ r ∈ s, c r = 1) :
     affLift T (∑ r ∈ s, c r • p r) = ∑ r ∈ s, c r • affLift T (p r) := by
   ext m
-  simp only [affLift, Pi.add_apply, Finset.sum_apply, Pi.smul_apply, smul_eq_mul]
+  simp only [affLift, Pi.add_apply, za, Pi.smul_apply, smul_eq_mul]
   have h1 : (1 - ∑ j : Fin 3, ∑ r ∈ s, c r * p r j) * T.vertex 0 m =
       ∑ r ∈ s, c r * ((1 - ∑ j : Fin 3, p r j) * T.vertex 0 m) := by
-    rw [Finset.sum_comm]
-    simp_rw [← Finset.mul_sum]
+    rw [xh]
+    simp_rw [← zn]
     have h2 : 1 - ∑ r ∈ s, c r * ∑ j : Fin 3, p r j =
         ∑ r ∈ s, c r * (1 - ∑ j : Fin 3, p r j) := by
-      simp only [mul_sub, mul_one, Finset.sum_sub_distrib, hsum]
-    rw [h2, Finset.sum_mul]
-    exact Finset.sum_congr rfl fun r _ => by ring
+      simp only [mul_sub, mul_one, zj, hsum]
+    rw [h2, zx]
+    exact z7 rfl fun r _ => by ring
   have h2 : (∑ j : Fin 3, (∑ r ∈ s, c r * p r j) * T.vertex j.succ m) =
       ∑ r ∈ s, c r * (∑ j : Fin 3, p r j * T.vertex j.succ m) := by
-    simp_rw [Finset.sum_mul, Finset.mul_sum, mul_assoc]
-    exact Finset.sum_comm
-  rw [h1, h2, ← Finset.sum_add_distrib]
-  exact Finset.sum_congr rfl fun r _ => by ring
+    simp_rw [zx, zn, mul_assoc]
+    exact xh
+  rw [h1, h2, ← xr]
+  exact z7 rfl fun r _ => by ring
 
 lemma form_normal_affLift {g : Geometry} (T : Tetrahedron g) (u : X3) (i : Fin 4) :
     -form g (T.normal i) (affLift T u) = Fin.cons (α := fun _ => ℝ) (1 - ∑ j : Fin 3, u j) u i := by
@@ -1536,15 +1551,15 @@ lemma affLift_chart {g : Geometry} (T : Tetrahedron g) {x : X4}
       have hs := form_wVec_eq_sum T x
       rw [Fin.sum_univ_succ] at hs
       exact hs
-    simp only [chart, ← Finset.sum_div]
+    simp only [chart, ← q8]
     have hs_ne : s ≠ 0 := hw
     rw [sub_eq_iff_eq_add, ← add_div, eq_div_iff hs_ne]
     dsimp [s] at hsum ⊢
     linarith
   change affLift T (chart T x) = s⁻¹ • x
   rw [affLift_eq_sum]
-  conv_rhs => rw [← tetra_coord_rep T x, Finset.smul_sum]
-  refine Finset.sum_congr rfl fun i _ => ?_
+  conv_rhs => rw [← tetra_coord_rep T x, x9]
+  refine z7 rfl fun i _ => ?_
   refine Fin.cases ?_ ?_ i
   · simp [h0, div_eq_inv_mul, mul_smul]
   · intro j
@@ -1552,8 +1567,8 @@ lemma affLift_chart {g : Geometry} (T : Tetrahedron g) {x : X4}
 
 def normScale (g : Geometry) (q : X4) : ℝ :=
   match g with
-  | .spherical => (Real.sqrt (form .spherical q q))⁻¹
-  | .hyperbolic => (Real.sqrt (-form .hyperbolic q q))⁻¹
+  | .spherical => (zk (form .spherical q q))⁻¹
+  | .hyperbolic => (zk (-form .hyperbolic q q))⁻¹
 
 def unChart {g : Geometry} (T : Tetrahedron g) (u : X3) : X4 :=
   normScale g (affLift T u) • affLift T u
@@ -1579,11 +1594,11 @@ lemma affLift_mem_cone {g : Geometry} (T : Tetrahedron g) {u : X3} (hu : u ∈ s
       rw [h0, form_zero_right] at this
       norm_num at this
     have hpos : 0 < form .spherical (affLift T u) (affLift T u) := form_spherical_self_pos hne
-    have hns : 0 < normScale .spherical (affLift T u) := inv_pos.mpr (Real.sqrt_pos.mpr hpos)
+    have hns : 0 < normScale .spherical (affLift T u) := inv_pos.mpr (zg.mpr hpos)
     refine ⟨hpos, hns, ?_⟩
     simp only [InModel, unChart, normScale, form_smul_left, form_smul_right]
-    have hsq := Real.mul_self_sqrt hpos.le
-    field_simp [ne_of_gt (Real.sqrt_pos.mpr hpos)]
+    have hsq := zq hpos.le
+    field_simp [ne_of_gt (zg.mpr hpos)]
     linarith
   | hyperbolic =>
     have hff : form .hyperbolic (affLift T u) (affLift T u) ≤ -1 := by
@@ -1592,26 +1607,26 @@ lemma affLift_mem_cone {g : Geometry} (T : Tetrahedron g) {u : X3} (hu : u ∈ s
       rw [form_sum_left]
       have hexp : ∑ i : Fin 4, form .hyperbolic (b i • T.vertex i) (∑ j, b j • T.vertex j) =
           ∑ i : Fin 4, ∑ j : Fin 4, b i * b j * form .hyperbolic (T.vertex i) (T.vertex j) := by
-        refine Finset.sum_congr rfl fun i _ => ?_
-        rw [form_smul_left, form_sum_right, Finset.mul_sum]
-        refine Finset.sum_congr rfl fun j _ => ?_
+        refine z7 rfl fun i _ => ?_
+        rw [form_smul_left, form_sum_right, zn]
+        refine z7 rfl fun j _ => ?_
         rw [form_smul_right]; ring
       rw [hexp]
       have hle : ∑ i : Fin 4, ∑ j : Fin 4, b i * b j * form .hyperbolic (T.vertex i) (T.vertex j) ≤
           ∑ i : Fin 4, ∑ j : Fin 4, b i * b j * (-1) := by
-        refine Finset.sum_le_sum fun i _ => Finset.sum_le_sum fun j _ => ?_
+        refine zl fun i _ => zl fun j _ => ?_
         have h1 : form .hyperbolic (T.vertex i) (T.vertex j) ≤ -1 := by
           linarith [neg_form_hyp_ge_one (T.vertex_mem i) (T.vertex_mem j)]
         exact mul_le_mul_of_nonneg_left h1 (mul_nonneg (hb0 i) (hb0 j))
       have hsum1 : ∑ i : Fin 4, ∑ j : Fin 4, b i * b j * (-1) = -(∑ i : Fin 4, b i) ^ 2 := by
-        simp only [mul_neg, mul_one, Finset.sum_neg_distrib, sq, Fintype.sum_mul_sum]
+        simp only [mul_neg, mul_one, x6, sq, j5]
       rw [hbsum] at hsum1
       linarith
     have hneg : form .hyperbolic (affLift T u) (affLift T u) < 0 := by linarith
     have hu0_pos : 0 < affLift T u 0 := by
       rw [affLift_eq_sum]
       change 0 < (∑ i : Fin 4, b i • T.vertex i) 0
-      simp only [Finset.sum_apply, Pi.smul_apply, smul_eq_mul]
+      simp only [za, Pi.smul_apply, smul_eq_mul]
       have hv_ge1 : ∀ i : Fin 4, 1 ≤ T.vertex i 0 := by
         intro i
         have hi := (T.vertex_mem i).1
@@ -1622,15 +1637,15 @@ lemma affLift_mem_cone {g : Geometry} (T : Tetrahedron g) {u : X3} (hu : u ∈ s
         simp only [form, Fin.sum_univ_three, hs0, hs1, hs2] at hi
         nlinarith [sq_nonneg (T.vertex i 1), sq_nonneg (T.vertex i 2), sq_nonneg (T.vertex i 3)]
       have hge : ∑ i : Fin 4, b i * 1 ≤ ∑ i : Fin 4, b i * T.vertex i 0 :=
-        Finset.sum_le_sum fun i _ => mul_le_mul_of_nonneg_left (hv_ge1 i) (hb0 i)
+        zl fun i _ => mul_le_mul_of_nonneg_left (hv_ge1 i) (hb0 i)
       simp only [mul_one] at hge
       linarith [hbsum]
     have hpos_neg : 0 < -form .hyperbolic (affLift T u) (affLift T u) := by linarith
-    have hns : 0 < normScale .hyperbolic (affLift T u) := inv_pos.mpr (Real.sqrt_pos.mpr hpos_neg)
+    have hns : 0 < normScale .hyperbolic (affLift T u) := inv_pos.mpr (zg.mpr hpos_neg)
     refine ⟨⟨hneg, hu0_pos⟩, hns, ⟨?_, mul_pos hns hu0_pos⟩⟩
     simp only [unChart, normScale, form_smul_left, form_smul_right]
-    have hsq := Real.mul_self_sqrt hpos_neg.le
-    field_simp [ne_of_gt (Real.sqrt_pos.mpr hpos_neg)]
+    have hsq := zq hpos_neg.le
+    field_simp [ne_of_gt (zg.mpr hpos_neg)]
     linarith
 
 lemma chart_mem_stdSimplex3 {g : Geometry} (T : Tetrahedron g) {x : X4}
@@ -1643,7 +1658,7 @@ lemma chart_mem_stdSimplex3 {g : Geometry} (T : Tetrahedron g) {x : X4}
     have h := form_wVec_eq_sum T x
     rw [Fin.sum_univ_succ] at h
     exact h
-  simp only [chart, ← Finset.sum_div]
+  simp only [chart, ← q8]
   rw [div_le_one hs]
   linarith [hx'.2 0]
 
@@ -1695,16 +1710,16 @@ lemma continuousOn_unChart {g : Geometry} (T : Tetrahedron g) :
     cases g with
     | spherical =>
       simp only [normScale]
-      have hf : Continuous (fun u : X3 => Real.sqrt (form .spherical (affLift T u) (affLift T u))) :=
-        Real.continuous_sqrt.comp ((continuous_form .spherical).comp (haff.prodMk haff))
-      exact hf.continuousOn.inv₀ fun u hu => ne_of_gt (Real.sqrt_pos.mpr (affLift_mem_cone T hu).1)
+      have hf : Continuous (fun u : X3 => zk (form .spherical (affLift T u) (affLift T u))) :=
+        xu.comp ((continuous_form .spherical).comp (haff.prodMk haff))
+      exact hf.continuousOn.inv₀ fun u hu => ne_of_gt (zg.mpr (affLift_mem_cone T hu).1)
     | hyperbolic =>
       simp only [normScale]
-      have hf : Continuous (fun u : X3 => Real.sqrt (-form .hyperbolic (affLift T u) (affLift T u))) :=
-        Real.continuous_sqrt.comp ((continuous_form .hyperbolic).comp (haff.prodMk haff)).neg
+      have hf : Continuous (fun u : X3 => zk (-form .hyperbolic (affLift T u) (affLift T u))) :=
+        xu.comp ((continuous_form .hyperbolic).comp (haff.prodMk haff)).neg
       exact hf.continuousOn.inv₀ fun u hu => by
         have hneg := (affLift_mem_cone T hu).1.1
-        exact ne_of_gt (Real.sqrt_pos.mpr (by linarith))
+        exact ne_of_gt (zg.mpr (by linarith))
   exact hsc.smul haff.continuousOn
 
 def subchartPoly {g : Geometry} (T S : Tetrahedron g) : Set X3 :=
@@ -1720,7 +1735,7 @@ lemma subchartPoly_subset_stdSimplex3 {g : Geometry} {T S : Tetrahedron g}
   have hni : ∀ i : Fin 4, form g (T.normal i) (affLift T u) ≤ 0 := by
     intro i
     rw [← hrep, form_sum_right]
-    refine Finset.sum_nonpos fun k _ => ?_
+    refine ji fun k _ => ?_
     rw [form_smul_right]
     exact mul_nonpos_of_nonneg_of_nonpos (by linarith [hu k]) (hv_le k i)
   refine ⟨fun j => ?_, ?_⟩
@@ -1791,7 +1806,7 @@ lemma interior_subchartPoly {g : Geometry} {T S : Tetrahedron g}
     interior (subchartPoly T S) =
       {u : X3 | ∀ k : Fin 4, form g (S.normal k) (affLift T u) < 0} := by
   have haff_cont : Continuous (affLift T) := by unfold affLift; fun_prop
-  apply Set.Subset.antisymm
+  apply zi
   · rcases openTetrahedron_nonempty S with ⟨x0, hx0⟩
     have hu0 : chart T x0 ∈ {u : X3 | ∀ k : Fin 4, form g (S.normal k) (affLift T u) < 0} := by
       rw [← chart_image_openTetrahedron hsub]
@@ -1805,7 +1820,7 @@ lemma interior_subchartPoly {g : Geometry} {T S : Tetrahedron g}
     have hv_ball : v ∈ Metric.ball u δ := by
       rw [Metric.mem_ball, dist_eq_norm]
       have hdiff : v - u = ε • (u - u0) := by simp [v]
-      rw [hdiff, norm_smul, Real.norm_eq_abs, abs_of_pos hε]
+      rw [hdiff, norm_smul, zc, abs_of_pos hε]
       have hpos_den : 0 < 2 * (‖u - u0‖ + 1) := by positivity
       calc
         δ / (2 * (‖u - u0‖ + 1)) * ‖u - u0‖
@@ -1819,7 +1834,7 @@ lemma interior_subchartPoly {g : Geometry} {T S : Tetrahedron g}
         ext j
         simp [v, Fin.sum_univ_two]
         ring
-      rw [hv_eq, affLift_affine_comb T Finset.univ (![1 + ε, -ε]) (![u, u0])
+      rw [hv_eq, affLift_affine_comb T z4 (![1 + ε, -ε]) (![u, u0])
         (by simp [Fin.sum_univ_two])]
       simp [Fin.sum_univ_two, neg_smul, sub_eq_add_neg]
     intro k
@@ -1849,7 +1864,7 @@ lemma closure_interior_subchartPoly {g : Geometry} {T S : Tetrahedron g}
     rw [heq]
     exact isClosed_iInter fun k =>
       isClosed_le ((continuous_form_right g (S.normal k)).comp haff_cont) continuous_const
-  apply Set.Subset.antisymm (closure_minimal interior_subset hclosed)
+  apply zi (closure_minimal interior_subset hclosed)
   rcases openTetrahedron_nonempty S with ⟨x0, hx0⟩
   have hu0 : chart T x0 ∈ interior (subchartPoly T S) := by
     rw [interior_subchartPoly hsub, ← chart_image_openTetrahedron hsub]
@@ -1867,7 +1882,7 @@ lemma closure_interior_subchartPoly {g : Geometry} {T S : Tetrahedron g}
     have hv_eq : v = ∑ r : Fin 2, (![1 - t, t] r) • (![u, u0] r) := by
       ext j; simp [v, Fin.sum_univ_two]
     have hv_aff : affLift T v = (1 - t) • affLift T u + t • affLift T u0 := by
-      rw [hv_eq, affLift_affine_comb T Finset.univ (![1 - t, t]) (![u, u0])
+      rw [hv_eq, affLift_affine_comb T z4 (![1 - t, t]) (![u, u0])
         (by simp [Fin.sum_univ_two])]
       simp [Fin.sum_univ_two]
     intro k
@@ -1880,7 +1895,7 @@ lemma closure_interior_subchartPoly {g : Geometry} {T S : Tetrahedron g}
   · rw [dist_comm, dist_eq_norm]
     have hdiff : v - u = t • (u0 - u) := by
       ext j; simp [v]; ring
-    rw [hdiff, norm_smul, Real.norm_eq_abs, abs_of_pos ht_pos]
+    rw [hdiff, norm_smul, zc, abs_of_pos ht_pos]
     have hle : t ≤ δ / (2 * (‖u0 - u‖ + 1)) := min_le_right _ _
     have hpos_den : 0 < 2 * (‖u0 - u‖ + 1) := by positivity
     calc
@@ -1895,7 +1910,7 @@ def liftSimplex {g : Geometry} (T : Tetrahedron g) (p : Fin 4 → X3)
   mkTetrahedron (fun k => unChart T (p k))
     (fun k => (affLift_mem_cone T (hp_mem k)).2.2)
     (by
-      rw [Fintype.linearIndependent_iff]
+      rw [zw]
       intro c hc
       let d : Fin 4 → ℝ := fun k => c k * normScale g (affLift T (p k))
       have hd_zero : ∑ k : Fin 4, d k • affLift T (p k) = 0 := by
@@ -1908,18 +1923,18 @@ def liftSimplex {g : Geometry} (T : Tetrahedron g) (p : Fin 4 → X3)
       have hp_comb : ∑ j : Fin 3, d j.succ • (p j.succ - p 0) = 0 := by
         ext m
         have hm := congrArg (fun z => -form g (T.normal m.succ) z) hd_zero
-        rw [form_zero_right, neg_zero, form_sum_right, ← Finset.sum_neg_distrib] at hm
+        rw [form_zero_right, neg_zero, form_sum_right, ← x6] at hm
         have hm2 : ∑ k : Fin 4, d k * (-form g (T.normal m.succ) (affLift T (p k))) = 0 := by
           rw [← hm]
-          refine Finset.sum_congr rfl fun k _ => ?_
+          refine z7 rfl fun k _ => ?_
           rw [form_smul_right]
           ring
         simp_rw [form_normal_affLift, Fin.cons_succ] at hm2
         rw [Fin.sum_univ_succ, hd0] at hm2
-        simp only [Finset.sum_apply, Pi.smul_apply, Pi.sub_apply, smul_eq_mul, mul_sub,
-          Finset.sum_sub_distrib, ← Finset.sum_mul, Pi.zero_apply]
+        simp only [za, Pi.smul_apply, Pi.sub_apply, smul_eq_mul, mul_sub,
+          zj, ← zx, Pi.zero_apply]
         linarith
-      have hdj : ∀ j : Fin 3, d j.succ = 0 := Fintype.linearIndependent_iff.mp hp_ind _ hp_comb
+      have hdj : ∀ j : Fin 3, d j.succ = 0 := zw.mp hp_ind _ hp_comb
       have hd_all : ∀ k : Fin 4, d k = 0 := by
         intro k
         refine Fin.cases ?_ hdj k
@@ -1936,7 +1951,7 @@ lemma liftSimplex_closedTetrahedron_subset {g : Geometry} (T : Tetrahedron g) (p
   rw [mem_closedTetrahedron_iff]
   refine ⟨hm, fun i => ?_⟩
   rw [form_sum_right]
-  refine Finset.sum_nonpos fun k _ => ?_
+  refine ji fun k _ => ?_
   rw [form_smul_right]
   have hvk : (liftSimplex T p hp_mem hp_ind).vertex k ∈ closedTetrahedron T :=
     unChart_mem_closedTetrahedron T (hp_mem k)
@@ -1953,8 +1968,8 @@ lemma liftSimplex_normal_affLift {g : Geometry} (T : Tetrahedron g) (p : Fin 4 �
   have haff : affLift T u =
       ∑ r : Fin 4, (baryCoord p hp_ind u r * (normScale g (affLift T (p r)))⁻¹) • S.vertex r := by
     conv_lhs => rw [hu_eq]
-    rw [affLift_affine_comb T Finset.univ _ p (baryCoord_sum p hp_ind u)]
-    refine Finset.sum_congr rfl fun r _ => ?_
+    rw [affLift_affine_comb T z4 _ p (baryCoord_sum p hp_ind u)]
+    refine z7 rfl fun r _ => ?_
     have hns : normScale g (affLift T (p r)) ≠ 0 :=
       ne_of_gt (affLift_mem_cone T (hp_mem r)).2.1
     change baryCoord p hp_ind u r • affLift T (p r) =
@@ -1975,7 +1990,7 @@ lemma closedTetrahedron_liftSimplex {g : Geometry} (T : Tetrahedron g) (p : Fin 
   congr 1
   ext u
   rw [mem_closedSimplex_iff_baryCoord p hp_ind]
-  simp only [subchartPoly, Set.mem_ofPred_eq]
+  simp only [subchartPoly, z6]
   refine forall_congr' fun k => ?_
   have hrel := liftSimplex_normal_affLift T p hp_mem hp_ind u k
   have hns : 0 < (normScale g (affLift T (p k)))⁻¹ :=
@@ -2018,15 +2033,15 @@ lemma openTetrahedron_liftSimplex {g : Geometry} (T : Tetrahedron g) (p : Fin 4 
     have hu_std : u ∈ stdSimplex3 := by
       rcases hu_closed with ⟨b, hb, hsum, rfl⟩
       refine ⟨fun j => ?_, ?_⟩
-      · simp only [Finset.sum_apply, Pi.smul_apply, smul_eq_mul]
-        exact Finset.sum_nonneg fun k _ => mul_nonneg (hb k) ((hp_mem k).1 j)
-      · simp only [Finset.sum_apply, Pi.smul_apply, smul_eq_mul]
-        rw [Finset.sum_comm]
+      · simp only [za, Pi.smul_apply, smul_eq_mul]
+        exact xd fun k _ => mul_nonneg (hb k) ((hp_mem k).1 j)
+      · simp only [za, Pi.smul_apply, smul_eq_mul]
+        rw [xh]
         calc
           ∑ k : Fin 4, ∑ j : Fin 3, b k * p k j
-            = ∑ k : Fin 4, b k * (∑ j : Fin 3, p k j) := by simp_rw [Finset.mul_sum]
+            = ∑ k : Fin 4, b k * (∑ j : Fin 3, p k j) := by simp_rw [zn]
           _ ≤ ∑ k : Fin 4, b k * 1 :=
-              Finset.sum_le_sum fun k _ => mul_le_mul_of_nonneg_left (hp_mem k).2 (hb k)
+              zl fun k _ => mul_le_mul_of_nonneg_left (hp_mem k).2 (hb k)
           _ = 1 := by simp [hsum]
     have hchart_u : chart T (unChart T u) = u := chart_unChart T hu_std
     rw [mem_openSimplex_iff_baryCoord p hp_ind] at hu
@@ -2052,8 +2067,8 @@ def kleinBox : Set X3 :=
 
 def kleinScale (g : Geometry) (k : X3) : ℝ :=
   match g with
-  | .spherical => (Real.sqrt (1 + radiusSq k))⁻¹
-  | .hyperbolic => (Real.sqrt (1 - radiusSq k))⁻¹
+  | .spherical => (zk (1 + radiusSq k))⁻¹
+  | .hyperbolic => (zk (1 - radiusSq k))⁻¹
 
 def kleinLift (g : Geometry) (k : X3) : X4 :=
   kleinScale g k • Fin.cons 1 k
@@ -2073,34 +2088,34 @@ lemma radiusSq_le_of_mem_kleinBox {k : X3} (hk : k ∈ kleinBox) : radiusSq k �
 
 lemma kleinScale_bounds {g : Geometry} {k : X3} (hk : k ∈ kleinBox) :
     1 / 2 ≤ kleinScale g k ∧ kleinScale g k ≤ 2 := by
-  have hr_nonneg : 0 ≤ radiusSq k := Finset.sum_nonneg fun j _ => sq_nonneg (k j)
+  have hr_nonneg : 0 ≤ radiusSq k := xd fun j _ => sq_nonneg (k j)
   have hr_le : radiusSq k ≤ 3 / 16 := radiusSq_le_of_mem_kleinBox hk
   cases g with
   | spherical =>
     simp only [kleinScale]
-    have hsq_lo : 1 ≤ Real.sqrt (1 + radiusSq k) := by
-      have h1 : (1 : ℝ) = Real.sqrt 1 := by norm_num
-      rw [h1]; exact Real.sqrt_le_sqrt (by linarith)
-    have hsq_hi : Real.sqrt (1 + radiusSq k) ≤ 2 := by
-      have h4 : (2 : ℝ) = Real.sqrt 4 := by norm_num
-      rw [h4]; exact Real.sqrt_le_sqrt (by linarith)
+    have hsq_lo : 1 ≤ zk (1 + radiusSq k) := by
+      have h1 : (1 : ℝ) = zk 1 := by norm_num
+      rw [h1]; exact qf (by linarith)
+    have hsq_hi : zk (1 + radiusSq k) ≤ 2 := by
+      have h4 : (2 : ℝ) = zk 4 := by norm_num
+      rw [h4]; exact qf (by linarith)
     constructor
     · rw [le_inv_comm₀ (by norm_num) (by linarith)]; linarith
     · exact (inv_le_one_of_one_le₀ hsq_lo).trans (by norm_num)
   | hyperbolic =>
     simp only [kleinScale]
     have hpos : 1 / 4 ≤ 1 - radiusSq k := by linarith
-    have hsq_lo : 1 / 2 ≤ Real.sqrt (1 - radiusSq k) := by
-      have hhalf : (1 / 2 : ℝ) = Real.sqrt (1 / 4) := by norm_num
-      rw [hhalf]; exact Real.sqrt_le_sqrt hpos
-    have hsq_hi : Real.sqrt (1 - radiusSq k) ≤ 1 := Real.sqrt_le_one.mpr (by linarith)
+    have hsq_lo : 1 / 2 ≤ zk (1 - radiusSq k) := by
+      have hhalf : (1 / 2 : ℝ) = zk (1 / 4) := by norm_num
+      rw [hhalf]; exact qf hpos
+    have hsq_hi : zk (1 - radiusSq k) ≤ 1 := qj.mpr (by linarith)
     constructor
     · exact (one_le_inv₀ (by linarith)).mpr hsq_hi |>.trans' (by norm_num)
     · rw [inv_le_comm₀ (by linarith) (by norm_num)]; linarith
 
 lemma inModel_kleinLift {g : Geometry} {k : X3} (hk : k ∈ kleinBox) :
     InModel g (kleinLift g k) ∧ 0 < kleinLift g k 0 := by
-  have hr_nonneg : 0 ≤ radiusSq k := Finset.sum_nonneg fun j _ => sq_nonneg (k j)
+  have hr_nonneg : 0 ≤ radiusSq k := xd fun j _ => sq_nonneg (k j)
   have hr_le : radiusSq k ≤ 3 / 16 := radiusSq_le_of_mem_kleinBox hk
   have hsc := kleinScale_bounds (g := g) hk
   have hk0_pos : 0 < kleinLift g k 0 := by
@@ -2117,8 +2132,8 @@ lemma inModel_kleinLift {g : Geometry} {k : X3} (hk : k ∈ kleinBox) :
     rw [hfk]
     simp only [kleinScale]
     have hpos : 0 < 1 + radiusSq k := by linarith
-    have hsq := Real.mul_self_sqrt hpos.le
-    field_simp [ne_of_gt (Real.sqrt_pos.mpr hpos)]
+    have hsq := zq hpos.le
+    field_simp [ne_of_gt (zg.mpr hpos)]
     linarith
   | hyperbolic =>
     refine ⟨?_, hk0_pos⟩
@@ -2130,8 +2145,8 @@ lemma inModel_kleinLift {g : Geometry} {k : X3} (hk : k ∈ kleinBox) :
     rw [hfk]
     simp only [kleinScale]
     have hpos : 0 < 1 - radiusSq k := by linarith
-    have hsq := Real.mul_self_sqrt hpos.le
-    field_simp [ne_of_gt (Real.sqrt_pos.mpr hpos)]
+    have hsq := zq hpos.le
+    field_simp [ne_of_gt (zg.mpr hpos)]
     linarith
 
 lemma klein_smul {c : ℝ} (hc : c ≠ 0) (x : X4) : klein (c • x) = klein x := by
@@ -2173,8 +2188,8 @@ lemma continuousOn_kleinLift (g : Geometry) : ContinuousOn (kleinLift g) kleinBo
   have hsc : ContinuousOn (kleinScale g) kleinBox := by
     cases g with
     | spherical =>
-      change ContinuousOn (fun k => (Real.sqrt (1 + radiusSq k))⁻¹) kleinBox
-      exact (Real.continuous_sqrt.comp (continuous_const.add hrad)).continuousOn.inv₀ fun k hk => by
+      change ContinuousOn (fun k => (zk (1 + radiusSq k))⁻¹) kleinBox
+      exact (xu.comp (continuous_const.add hrad)).continuousOn.inv₀ fun k hk => by
         have := (kleinScale_bounds (g := .spherical) hk).1
         simp only [kleinScale] at this
         intro h0
@@ -2182,8 +2197,8 @@ lemma continuousOn_kleinLift (g : Geometry) : ContinuousOn (kleinLift g) kleinBo
         rw [h0, inv_zero] at this
         linarith
     | hyperbolic =>
-      change ContinuousOn (fun k => (Real.sqrt (1 - radiusSq k))⁻¹) kleinBox
-      exact (Real.continuous_sqrt.comp (continuous_const.sub hrad)).continuousOn.inv₀ fun k hk => by
+      change ContinuousOn (fun k => (zk (1 - radiusSq k))⁻¹) kleinBox
+      exact (xu.comp (continuous_const.sub hrad)).continuousOn.inv₀ fun k hk => by
         have := (kleinScale_bounds (g := .hyperbolic) hk).1
         simp only [kleinScale] at this
         intro h0
@@ -2194,8 +2209,8 @@ lemma continuousOn_kleinLift (g : Geometry) : ContinuousOn (kleinLift g) kleinBo
 
 lemma coneVol_kleinLift_sandwich {g : Geometry} {E : Set X3}
     (hE_sub : E ⊆ kleinBox) (hE_meas : MeasurableSet E) :
-    ENNReal.ofReal (1 / 256) * volume E ≤ coneVol (kleinLift g '' E) ∧
-    coneVol (kleinLift g '' E) ≤ ENNReal.ofReal 16 * volume E := by
+    ze (1 / 256) * volume E ≤ coneVol (kleinLift g '' E) ∧
+    coneVol (kleinLift g '' E) ≤ ze 16 * volume E := by
   let e : ℝ × X3 ≃ᵐ X4 := (MeasurableEquiv.piFinSuccAbove (fun _ : Fin 4 => ℝ) 0).symm
   have he_mp : MeasurePreserving e (volume.prod volume) volume :=
     (volume_preserving_piFinSuccAbove (fun _ : Fin 4 => ℝ) 0).symm _
@@ -2221,7 +2236,7 @@ lemma coneVol_kleinLift_sandwich {g : Geometry} {E : Set X3}
     let t := s / ρ
     have ht0 : 0 < t := div_pos hs_pos hρ_pos
     have ht1 : t ≤ 1 := (div_le_one hρ_pos).mpr (by dsimp [ρ]; linarith)
-    simp only [Set.mem_preimage, he_apply, coneSet4, Set.mem_ofPred_eq]
+    simp only [jk, he_apply, coneSet4, z6]
     refine ⟨t, ⟨ht0, ht1⟩, kleinLift g k, ⟨k, hw, rfl⟩, ?_⟩
     simp only [kleinLift, smul_smul]
     have htρ : t * ρ = s := div_mul_cancel₀ s (ne_of_gt hρ_pos)
@@ -2233,7 +2248,7 @@ lemma coneVol_kleinLift_sandwich {g : Geometry} {E : Set X3}
       simp [k, mul_inv_cancel_left₀ (ne_of_gt hs_pos)]
   have hsub_high : e ⁻¹' coneSet4 (kleinLift g '' E) ⊆ High := by
     rintro ⟨s, w⟩ hmem
-    simp only [Set.mem_preimage, he_apply, coneSet4, Set.mem_ofPred_eq] at hmem
+    simp only [jk, he_apply, coneSet4, z6] at hmem
     rcases hmem with ⟨t, ⟨ht0, ht1⟩, _, ⟨k, hkE, rfl⟩, heq⟩
     rcases kleinScale_bounds (g := g) (hE_sub hkE) with ⟨hρ1, hρ2⟩
     have h0 := congrFun heq 0
@@ -2250,11 +2265,11 @@ lemma coneVol_kleinLift_sandwich {g : Geometry} {E : Set X3}
     rw [hw_eq]
     exact hkE
   have hslice : ∀ s : ℝ, 0 < s →
-      volume {w : X3 | s⁻¹ • w ∈ E} = ENNReal.ofReal (s ^ 3) * volume E := by
+      volume {w : X3 | s⁻¹ • w ∈ E} = ze (s ^ 3) * volume E := by
     intro s hs
     have hset : {w : X3 | s⁻¹ • w ∈ E} = s • E := by
       ext w
-      simp only [Set.mem_ofPred_eq, Set.mem_smul_set]
+      simp only [z6, Set.mem_smul_set]
       exact ⟨fun hw => ⟨s⁻¹ • w, hw, smul_inv_smul₀ (ne_of_gt hs) w⟩,
         fun ⟨k, hk, hkw⟩ => by rw [← hkw, inv_smul_smul₀ (ne_of_gt hs)]; exact hk⟩
     rw [hset, Measure.addHaar_smul]
@@ -2265,10 +2280,10 @@ lemma coneVol_kleinLift_sandwich {g : Geometry} {E : Set X3}
   rw [hcone_eq]
   constructor
   · calc
-      ENNReal.ofReal (1 / 256) * volume E
-        = ∫⁻ _s in Set.Ioc (1 / 4 : ℝ) (1 / 2), ENNReal.ofReal (1 / 64) * volume E := by
-          rw [setLIntegral_const, Real.volume_Ioc, mul_comm _ (ENNReal.ofReal (1 / 2 - 1 / 4)),
-            ← mul_assoc, ← ENNReal.ofReal_mul (by norm_num)]
+      ze (1 / 256) * volume E
+        = ∫⁻ _s in Set.Ioc (1 / 4 : ℝ) (1 / 2), ze (1 / 64) * volume E := by
+          rw [setLIntegral_const, jp, mul_comm _ (ze (1 / 2 - 1 / 4)),
+            ← mul_assoc, ← zz (by norm_num)]
           congr 2
           norm_num
       _ ≤ ∫⁻ s in Set.Ioc (1 / 4 : ℝ) (1 / 2), volume {w : X3 | (s, w) ∈ Low} := by
@@ -2295,10 +2310,10 @@ lemma coneVol_kleinLift_sandwich {g : Geometry} {E : Set X3}
           · simp [Set.indicator_of_mem hs]
           · have hemp : {w : X3 | (s, w) ∈ High} = ∅ := by
               ext w
-              simp only [Set.mem_ofPred_eq, Set.mem_empty_iff_false, iff_false]
+              simp only [z6, Set.mem_empty_iff_false, iff_false]
               exact fun h => hs h.1
             simp [Set.indicator_of_notMem hs, hemp]
-      _ ≤ ∫⁻ _s in Set.Ioc (0 : ℝ) 2, ENNReal.ofReal 8 * volume E := by
+      _ ≤ ∫⁻ _s in Set.Ioc (0 : ℝ) 2, ze 8 * volume E := by
           refine setLIntegral_mono' measurableSet_Ioc fun s hs => ?_
           have hmem_eq : {w : X3 | (s, w) ∈ High} = {w : X3 | s⁻¹ • w ∈ E} := by
             ext w; exact ⟨fun h => h.2, fun h => ⟨hs, h⟩⟩
@@ -2308,9 +2323,9 @@ lemma coneVol_kleinLift_sandwich {g : Geometry} {E : Set X3}
           have hs2 := hs.2
           have hsq : s ^ 2 ≤ 4 := by nlinarith
           nlinarith
-      _ = ENNReal.ofReal 16 * volume E := by
-          rw [setLIntegral_const, Real.volume_Ioc, mul_comm _ (ENNReal.ofReal (2 - 0)),
-            ← mul_assoc, ← ENNReal.ofReal_mul (by norm_num)]
+      _ = ze 16 * volume E := by
+          rw [setLIntegral_const, jp, mul_comm _ (ze (2 - 0)),
+            ← mul_assoc, ← zz (by norm_num)]
           congr 2
           norm_num
 
@@ -2332,7 +2347,7 @@ def protoTetra (g : Geometry) (r : ℝ) (hr0 : 0 < r) (hr1 : r ≤ 1 / 4) : Tetr
   mkTetrahedron (fun i => kleinLift g (protoVert3 r i))
     (fun i => (inModel_kleinLift (protoVert3_mem_kleinBox hr0 hr1 i)).1)
     (by
-      rw [Fintype.linearIndependent_iff]
+      rw [zw]
       intro c hc
       let d : Fin 4 → ℝ := fun i => c i * kleinScale g (protoVert3 r i)
       have hd_zero : ∑ i : Fin 4, d i • Fin.cons 1 (protoVert3 r i) = 0 := by
@@ -2341,9 +2356,9 @@ def protoTetra (g : Geometry) (r : ℝ) (hr0 : 0 < r) (hr1 : r ≤ 1 / 4) : Tetr
         intro j
         have hj := congrFun hd_zero j.succ
         rw [Fin.sum_univ_succ] at hj
-        simp only [Pi.add_apply, Finset.sum_apply, Pi.smul_apply, Fin.cons_succ, protoVert3,
+        simp only [Pi.add_apply, za, Pi.smul_apply, Fin.cons_succ, protoVert3,
           Fin.cons_zero, Pi.single_apply, smul_eq_mul, mul_ite, mul_zero, Pi.zero_apply] at hj
-        simp only [Finset.sum_ite_eq, Finset.mem_univ, ↓reduceIte] at hj
+        simp only [q3, z5, ↓reduceIte] at hj
         have hr_ne : r ≠ 0 := ne_of_gt hr0
         exact mul_right_cancel₀ hr_ne (by linarith)
       have hd0 : d 0 = 0 := by
@@ -2390,12 +2405,12 @@ lemma protoTetra_inner_cube {g : Geometry} {r : ℝ} (hr0 : 0 < r) (hr1 : r ≤ 
   have hcons_eq : ∑ i : Fin 4, b i • Fin.cons 1 (protoVert3 r i) = Fin.cons 1 w := by
     ext k
     refine Fin.cases ?_ ?_ k
-    · simp [Finset.sum_apply, hbsum]
+    · simp [za, hbsum]
     · intro j
       rw [Fin.sum_univ_succ]
-      simp only [Pi.add_apply, Finset.sum_apply, Pi.smul_apply, Fin.cons_succ, protoVert3,
+      simp only [Pi.add_apply, za, Pi.smul_apply, Fin.cons_succ, protoVert3,
         Fin.cons_zero, b, Pi.single_apply, smul_eq_mul, mul_ite, mul_zero]
-      simp only [Finset.sum_ite_eq, Finset.mem_univ, ↓reduceIte]
+      simp only [q3, z5, ↓reduceIte]
       field_simp [ne_of_gt hr0]
       ring
   refine ⟨(inModel_kleinLift hw_box).1,
@@ -2415,7 +2430,7 @@ lemma protoTetra_inner_cube {g : Geometry} {r : ℝ} (hr0 : 0 < r) (hr1 : r ≤ 
       rw [smul_smul, smul_smul]
       congr 1
       field_simp [hsc_ne]
-    simp_rw [hterm, ← Finset.smul_sum, hcons_eq]
+    simp_rw [hterm, ← x9, hcons_eq]
 
 lemma protoTetra_outer_cube {g : Geometry} {r : ℝ} (hr0 : 0 < r) (hr1 : r ≤ 1 / 4)
     {x : X4} (hx : x ∈ closedTetrahedron (protoTetra g r hr0 hr1)) :
@@ -2430,11 +2445,11 @@ lemma protoTetra_outer_cube {g : Geometry} {r : ℝ} (hr0 : 0 < r) (hr1 : r ≤ 
     simp [protoTetra, mkTetrahedron, kleinLift, c, mul_smul]
   have hx0_eq : (∑ i : Fin 4, a i • (protoTetra g r hr0 hr1).vertex i) 0 = ∑ i : Fin 4, c i := by
     rw [hx_eq]
-    simp [Finset.sum_apply]
+    simp [za]
   have hcsum_pos : 0 < ∑ i : Fin 4, c i := by
     by_contra hle
     have hall0 : ∀ i : Fin 4, c i = 0 := fun i => by
-      have hi := (Finset.single_le_sum (fun k _ => hc0 k) (Finset.mem_univ i)).trans (by linarith)
+      have hi := (zp (fun k _ => hc0 k) (z5 i)).trans (by linarith)
       linarith [hc0 i]
     have hzero : ∑ i : Fin 4, a i • (protoTetra g r hr0 hr1).vertex i = 0 := by
       rw [hx_eq]; simp [hall0]
@@ -2447,15 +2462,15 @@ lemma protoTetra_outer_cube {g : Geometry} {r : ℝ} (hr0 : 0 < r) (hr1 : r ≤ 
     rw [klein, hx0_eq, hx_eq, abs_div, habs_den, div_le_iff₀ hcsum_pos]
     have hnum : (∑ i : Fin 4, c i • Fin.cons 1 (protoVert3 r i)) j.succ = -c 0 * r + c j.succ * r := by
       rw [Fin.sum_univ_succ]
-      simp only [Pi.add_apply, Finset.sum_apply, Pi.smul_apply, Fin.cons_succ, protoVert3,
+      simp only [Pi.add_apply, za, Pi.smul_apply, Fin.cons_succ, protoVert3,
         Fin.cons_zero, Pi.single_apply, smul_eq_mul, mul_ite, mul_zero]
-      simp only [Finset.sum_ite_eq, Finset.mem_univ, ↓reduceIte]
+      simp only [q3, z5, ↓reduceIte]
       ring
     rw [hnum, abs_le]
     have hcj : c 0 + c j.succ ≤ ∑ i : Fin 4, c i := by
       rw [Fin.sum_univ_succ]
       have hsingle : c j.succ ≤ ∑ m : Fin 3, c m.succ :=
-        Finset.single_le_sum (fun m _ => hc0 m.succ) (Finset.mem_univ j)
+        zp (fun m _ => hc0 m.succ) (z5 j)
       linarith
     constructor <;> nlinarith [hc0 0, hc0 j.succ]
   have hk_box : klein (∑ i : Fin 4, a i • (protoTetra g r hr0 hr1).vertex i) ∈ kleinBox :=
@@ -2536,7 +2551,7 @@ lemma shiftedProto_outer_cube (g : Geometry) (k0 : X3) (hk0 : ∀ j : Fin 3, |k0
   have hα_le : |α| ≤ (3 / 16) * r := by
     dsimp [α]
     have habs_ρ0 : |ρ0| = ρ0 := abs_of_pos hρ0_pos
-    rw [abs_div, abs_mul, Nat.abs_ofNat, hvv_abs, hfv_val, abs_mul, habs_ρ0]
+    rw [abs_div, abs_mul, qo, hvv_abs, hfv_val, abs_mul, habs_ρ0]
     have hsum_kw : |∑ m : Fin 3, k0 m * w m| ≤ (3 / 16) * r := by
       rw [Fin.sum_univ_three]
       have htri1 := abs_add_le (k0 0 * w 0 + k0 1 * w 1) (k0 2 * w 2)
@@ -2671,7 +2686,7 @@ lemma shiftedProto_inner_cube (g : Geometry) (k0 : X3) (hk0 : ∀ j : Fin 3, |k0
   have hβ_le : |β| ≤ (3 / 16) * (r / 32) := by
     dsimp [β]
     have habs_ρ0 : |ρ0| = ρ0 := abs_of_pos hρ0_pos
-    rw [abs_div, abs_mul, Nat.abs_ofNat, hvv_abs, hfv_val, abs_mul, habs_ρ0]
+    rw [abs_div, abs_mul, qo, hvv_abs, hfv_val, abs_mul, habs_ρ0]
     have hsum_kd : |∑ m : Fin 3, k0 m * δ m| ≤ (3 / 16) * (r / 32) := by
       rw [Fin.sum_univ_three]
       have htri1 := abs_add_le (k0 0 * δ 0 + k0 1 * δ 1) (k0 2 * δ 2)
@@ -2759,23 +2774,23 @@ lemma dot_comm {d : ℕ} (a x : Fin d → ℝ) : dot a x = dot x a := by
   simp only [dot, mul_comm]
 
 lemma dot_add_right {d : ℕ} (a x y : Fin d → ℝ) : dot a (x + y) = dot a x + dot a y := by
-  simp only [dot, Pi.add_apply, mul_add, Finset.sum_add_distrib]
+  simp only [dot, Pi.add_apply, mul_add, xr]
 
 lemma dot_sub_right {d : ℕ} (a x y : Fin d → ℝ) : dot a (x - y) = dot a x - dot a y := by
-  simp only [dot, Pi.sub_apply, mul_sub, Finset.sum_sub_distrib]
+  simp only [dot, Pi.sub_apply, mul_sub, zj]
 
 lemma dot_sub_left {d : ℕ} (a b x : Fin d → ℝ) : dot (a - b) x = dot a x - dot b x := by
-  simp only [dot, Pi.sub_apply, sub_mul, Finset.sum_sub_distrib]
+  simp only [dot, Pi.sub_apply, sub_mul, zj]
 
 lemma dot_smul_right {d : ℕ} (a : Fin d → ℝ) (c : ℝ) (x : Fin d → ℝ) :
     dot a (c • x) = c * dot a x := by
-  simp only [dot, Pi.smul_apply, smul_eq_mul, Finset.mul_sum]
-  exact Finset.sum_congr rfl fun i _ => by ring
+  simp only [dot, Pi.smul_apply, smul_eq_mul, zn]
+  exact z7 rfl fun i _ => by ring
 
 lemma dot_smul_left {d : ℕ} (c : ℝ) (a x : Fin d → ℝ) :
     dot (c • a) x = c * dot a x := by
-  simp only [dot, Pi.smul_apply, smul_eq_mul, Finset.mul_sum]
-  exact Finset.sum_congr rfl fun i _ => by ring
+  simp only [dot, Pi.smul_apply, smul_eq_mul, zn]
+  exact z7 rfl fun i _ => by ring
 
 lemma dot_zero_left {d : ℕ} (x : Fin d → ℝ) : dot 0 x = 0 := by
   simp [dot]
@@ -2785,16 +2800,16 @@ lemma dot_zero_right {d : ℕ} (a : Fin d → ℝ) : dot a 0 = 0 := by
 
 lemma dot_sum_right {d : ℕ} (a : Fin d → ℝ) {ι : Type*} (s : Finset ι) (f : ι → (Fin d → ℝ)) :
     dot a (∑ r ∈ s, f r) = ∑ r ∈ s, dot a (f r) := by
-  simp only [dot, Finset.sum_apply, Finset.mul_sum]
-  exact Finset.sum_comm
+  simp only [dot, za, zn]
+  exact xh
 
 lemma dot_self_nonneg {d : ℕ} (a : Fin d → ℝ) : 0 ≤ dot a a :=
-  Finset.sum_nonneg fun i _ => mul_self_nonneg (a i)
+  xd fun i _ => mul_self_nonneg (a i)
 
 lemma dot_self_pos_of_ne_zero {d : ℕ} {a : Fin d → ℝ} (ha : a ≠ 0) : 0 < dot a a := by
-  obtain ⟨i, hi⟩ : ∃ i : Fin d, a i ≠ 0 := Function.ne_iff.mp ha
-  exact Finset.sum_pos' (fun j _ => mul_self_nonneg (a j))
-    ⟨i, Finset.mem_univ i, mul_self_pos.mpr hi⟩
+  obtain ⟨i, hi⟩ : ∃ i : Fin d, a i ≠ 0 := xg.mp ha
+  exact jr (fun j _ => mul_self_nonneg (a j))
+    ⟨i, z5 i, mul_self_pos.mpr hi⟩
 
 lemma continuous_dot_right {d : ℕ} (a : Fin d → ℝ) : Continuous (fun x : Fin d → ℝ => dot a x) := by
   unfold dot
@@ -2806,7 +2821,7 @@ def hPoly {d : ℕ} (cs : List ((Fin d → ℝ) × ℝ)) : Set (Fin d → ℝ) :
 lemma isClosed_hPoly {d : ℕ} (cs : List ((Fin d → ℝ) × ℝ)) : IsClosed (hPoly cs) := by
   induction cs with
   | nil =>
-    have heq : hPoly ([] : List ((Fin d → ℝ) × ℝ)) = Set.univ := by ext; simp [hPoly]
+    have heq : hPoly ([] : List ((Fin d → ℝ) × ℝ)) = q4 := by ext; simp [hPoly]
     rw [heq]
     exact isClosed_univ
   | cons p ps ih =>
@@ -2829,7 +2844,7 @@ lemma hPoly_affine_mem {d : ℕ} (cs : List ((Fin d → ℝ) × ℝ))
 lemma isCompact_hPoly_of_bounded {d : ℕ} (cs : List ((Fin d → ℝ) × ℝ))
     {R : ℝ} (hbound : ∀ x ∈ hPoly cs, ∀ i : Fin d, |x i| ≤ R) :
     IsCompact (hPoly cs) := by
-  have hsub : hPoly cs ⊆ Set.univ.pi fun _ : Fin d => Set.Icc (-R) R := by
+  have hsub : hPoly cs ⊆ q4.pi fun _ : Fin d => Set.Icc (-R) R := by
     intro x hx i _
     exact abs_le.mp (hbound x hx i)
   exact (isCompact_univ_pi fun _ => isCompact_Icc).of_isClosed_subset (isClosed_hPoly cs) hsub
@@ -2844,7 +2859,7 @@ lemma interior_union_closed_eq_empty {X : Type*} [TopologicalSpace X] {A B : Set
     rcases interior_subset hxW with h1 | h2
     · exact False.elim (hxA h1)
     · exact h2
-  have hWA_empty : W ∩ Aᶜ = ∅ := Set.subset_empty_iff.mp
+  have hWA_empty : W ∩ Aᶜ = ∅ := qa.mp
     (hiB ▸ interior_maximal hW_subB hW_open)
   have hW_subA : W ⊆ A := by
     intro x hxW
@@ -2852,25 +2867,25 @@ lemma interior_union_closed_eq_empty {X : Type*} [TopologicalSpace X] {A B : Set
     have : x ∈ W ∩ Aᶜ := ⟨hxW, hxA⟩
     rw [hWA_empty] at this
     exact this
-  exact Set.subset_empty_iff.mp (hiA ▸ interior_maximal hW_subA isOpen_interior)
+  exact qa.mp (hiA ▸ interior_maximal hW_subA isOpen_interior)
 
 lemma interior_biUnion_eq_empty {X : Type*} [TopologicalSpace X] {ι : Type*} [DecidableEq ι]
     (s : Finset ι) {C : ι → Set X}
     (hclosed : ∀ i ∈ s, IsClosed (C i)) (hempty : ∀ i ∈ s, interior (C i) = ∅) :
     interior (⋃ i ∈ s, C i) = ∅ := by
-  induction s using Finset.induction_on with
+  induction s using zt with
   | empty => simp
   | insert a t hat ih =>
     rw [Finset.set_biUnion_insert]
     exact interior_union_closed_eq_empty
-      (hclosed a (Finset.mem_insert_self a t))
-      (hempty a (Finset.mem_insert_self a t))
-      (ih (fun i hi => hclosed i (Finset.mem_insert_of_mem hi))
-          (fun i hi => hempty i (Finset.mem_insert_of_mem hi)))
+      (hclosed a (x5 a t))
+      (hempty a (x5 a t))
+      (ih (fun i hi => hclosed i (zy hi))
+          (fun i hi => hempty i (zy hi)))
 
 lemma interior_diff_interior_eq_empty {X : Type*} [TopologicalSpace X] (A : Set X) :
     interior (A \ interior A) = ∅ := by
-  apply Set.eq_empty_iff_forall_notMem.mpr
+  apply qm.mpr
   intro x hx
   have hx1 : x ∈ A \ interior A := interior_subset hx
   have hsub : interior (A \ interior A) ⊆ A := fun y hy => (interior_subset hy).1
@@ -2879,13 +2894,13 @@ lemma interior_diff_interior_eq_empty {X : Type*} [TopologicalSpace X] (A : Set 
 
 lemma interior_hyperplane_eq_empty {d : ℕ} {w : Fin d → ℝ} (hw : w ≠ 0) (c : ℝ) :
     interior {x : Fin d → ℝ | dot w x = c} = ∅ := by
-  apply Set.eq_empty_iff_forall_notMem.mpr
+  apply qm.mpr
   intro x hx
   rcases Metric.mem_nhds_iff.mp (mem_interior_iff_mem_nhds.mp hx) with ⟨δ, hδ, hball⟩
   let t : ℝ := δ / (2 * (‖w‖ + 1))
   have ht : 0 < t := div_pos hδ (by positivity)
   have hmem : x + t • w ∈ Metric.ball x δ := by
-    rw [Metric.mem_ball, dist_eq_norm, add_sub_cancel_left, norm_smul, Real.norm_eq_abs, abs_of_pos ht]
+    rw [Metric.mem_ball, dist_eq_norm, add_sub_cancel_left, norm_smul, zc, abs_of_pos ht]
     have hden : 0 < 2 * (‖w‖ + 1) := by positivity
     calc
       δ / (2 * (‖w‖ + 1)) * ‖w‖ ≤ δ / (2 * (‖w‖ + 1)) * (‖w‖ + 1) :=
@@ -2909,11 +2924,11 @@ lemma interior_singleton_eq_empty {d : ℕ} [NeZero d] (x0 : Fin d → ℝ) :
     simp at this
   have hsub : ({x0} : Set (Fin d → ℝ)) ⊆ {x | dot (Pi.single i0 1) x = dot (Pi.single i0 1) x0} := by
     intro x hx; rw [Set.mem_singleton_iff.mp hx]; rfl
-  exact Set.subset_empty_iff.mp
+  exact qa.mp
     (interior_hyperplane_eq_empty hw _ ▸ interior_mono hsub)
 
 def normPair {d : ℕ} (p : (Fin d → ℝ) × ℝ) : (Fin d → ℝ) × ℝ :=
-  ((Real.sqrt (dot p.1 p.1))⁻¹ • p.1, (Real.sqrt (dot p.1 p.1))⁻¹ * p.2)
+  ((zk (dot p.1 p.1))⁻¹ • p.1, (zk (dot p.1 p.1))⁻¹ * p.2)
 
 def normConstraints {d : ℕ} (cs : List ((Fin d → ℝ) × ℝ)) : Finset ((Fin d → ℝ) × ℝ) := by
   classical
@@ -2923,14 +2938,14 @@ lemma normConstraints_dot_self {d : ℕ} {cs : List ((Fin d → ℝ) × ℝ)}
     {q : (Fin d → ℝ) × ℝ} (hq : q ∈ normConstraints cs) :
     dot q.1 q.1 = 1 ∧ q.1 ≠ 0 := by
   classical
-  simp only [normConstraints, List.mem_toFinset, List.mem_map, List.mem_filter,
+  simp only [normConstraints, jg, q6, q7,
     decide_eq_true_eq] at hq
   rcases hq with ⟨p, ⟨_, hp_ne⟩, rfl⟩
   have hpos : 0 < dot p.1 p.1 := dot_self_pos_of_ne_zero hp_ne
   have hd1 : dot (normPair p).1 (normPair p).1 = 1 := by
     simp only [normPair, dot_smul_left, dot_smul_right]
-    have hsq := Real.mul_self_sqrt hpos.le
-    field_simp [ne_of_gt (Real.sqrt_pos.mpr hpos)]
+    have hsq := zq hpos.le
+    field_simp [ne_of_gt (zg.mpr hpos)]
     linarith
   refine ⟨hd1, fun h0 => ?_⟩
   rw [h0, dot_zero_left] at hd1
@@ -2942,8 +2957,8 @@ lemma hPoly_eq_normConstraints {d : ℕ} (cs : List ((Fin d → ℝ) × ℝ))
   classical
   rcases hne with ⟨x0, hx0⟩
   ext x
-  simp only [Set.mem_ofPred_eq, hPoly, normConstraints, List.mem_toFinset, List.mem_map,
-    List.mem_filter, decide_eq_true_eq]
+  simp only [z6, hPoly, normConstraints, jg, q6,
+    q7, decide_eq_true_eq]
   constructor
   · intro h p hp
     by_cases hp0 : p.1 = 0
@@ -2951,12 +2966,12 @@ lemma hPoly_eq_normConstraints {d : ℕ} (cs : List ((Fin d → ℝ) × ℝ))
       rw [hp0, dot_zero_left] at h0 ⊢
       exact h0
     · have hq := h (normPair p) ⟨p, ⟨hp, hp0⟩, rfl⟩
-      have hpos : 0 < (Real.sqrt (dot p.1 p.1))⁻¹ :=
-        inv_pos.mpr (Real.sqrt_pos.mpr (dot_self_pos_of_ne_zero hp0))
+      have hpos : 0 < (zk (dot p.1 p.1))⁻¹ :=
+        inv_pos.mpr (zg.mpr (dot_self_pos_of_ne_zero hp0))
       simp only [normPair, dot_smul_left] at hq
       exact le_of_mul_le_mul_left hq hpos
   · rintro hx _ ⟨p, ⟨hp, hp0⟩, rfl⟩
-    have hpos : 0 ≤ (Real.sqrt (dot p.1 p.1))⁻¹ :=
+    have hpos : 0 ≤ (zk (dot p.1 p.1))⁻¹ :=
       inv_nonneg.mpr (Real.sqrt_nonneg _)
     simp only [normPair, dot_smul_left]
     exact mul_le_mul_of_nonneg_left (hx p hp) hpos
@@ -2966,14 +2981,14 @@ lemma interior_hPoly_eq_normConstraints {d : ℕ} (cs : List ((Fin d → ℝ) ×
     interior (hPoly cs) = {x : Fin d → ℝ | ∀ q ∈ normConstraints cs, dot q.1 x < q.2} := by
   have hK_ne : (hPoly cs).Nonempty := hne.mono interior_subset
   have hK_eq := hPoly_eq_normConstraints cs hK_ne
-  apply Set.Subset.antisymm
+  apply zi
   · intro x hx q hq
     rcases normConstraints_dot_self hq with ⟨hq1, hq_ne⟩
     rcases Metric.mem_nhds_iff.mp (mem_interior_iff_mem_nhds.mp hx) with ⟨δ, hδ, hball⟩
     let t : ℝ := δ / (2 * (‖q.1‖ + 1))
     have ht : 0 < t := div_pos hδ (by positivity)
     have hmem : x + t • q.1 ∈ Metric.ball x δ := by
-      rw [Metric.mem_ball, dist_eq_norm, add_sub_cancel_left, norm_smul, Real.norm_eq_abs, abs_of_pos ht]
+      rw [Metric.mem_ball, dist_eq_norm, add_sub_cancel_left, norm_smul, zc, abs_of_pos ht]
       have hden : 0 < 2 * (‖q.1‖ + 1) := by positivity
       calc
         δ / (2 * (‖q.1‖ + 1)) * ‖q.1‖ ≤ δ / (2 * (‖q.1‖ + 1)) * (‖q.1‖ + 1) :=
@@ -2999,7 +3014,7 @@ lemma interior_hPoly_eq_normConstraints {d : ℕ} (cs : List ((Fin d → ℝ) ×
 lemma closure_interior_hPoly {d : ℕ} (cs : List ((Fin d → ℝ) × ℝ))
     (hne : (interior (hPoly cs)).Nonempty) :
     closure (interior (hPoly cs)) = hPoly cs := by
-  apply Set.Subset.antisymm (closure_minimal interior_subset (isClosed_hPoly cs))
+  apply zi (closure_minimal interior_subset (isClosed_hPoly cs))
   rcases hne with ⟨x0, hx0⟩
   have hint_eq := interior_hPoly_eq_normConstraints cs ⟨x0, hx0⟩
   have hK_eq := hPoly_eq_normConstraints cs ⟨x0, interior_subset hx0⟩
@@ -3020,7 +3035,7 @@ lemma closure_interior_hPoly {d : ℕ} (cs : List ((Fin d → ℝ) × ℝ))
     linarith
   · rw [dist_comm, dist_eq_norm]
     have hdiff : (1 - t) • x + t • x0 - x = t • (x0 - x) := by ext i; simp; ring
-    rw [hdiff, norm_smul, Real.norm_eq_abs, abs_of_pos ht0]
+    rw [hdiff, norm_smul, zc, abs_of_pos ht0]
     have hle : t ≤ δ / (2 * (‖x0 - x‖ + 1)) := min_le_right _ _
     have hden : 0 < 2 * (‖x0 - x‖ + 1) := by positivity
     calc
@@ -3088,11 +3103,11 @@ def triangulate_hPoly_1 (cs : List ((Fin 1 → ℝ) × ℝ))
     have hxm : xm ∈ K := hball (by
       rw [Metric.mem_ball, dist_eq_norm, pi_norm_lt_iff hδ]
       intro i; fin_cases i
-      simp [xm, Real.norm_eq_abs, habs_δ]; linarith)
+      simp [xm, zc, habs_δ]; linarith)
     have hxp : xp ∈ K := hball (by
       rw [Metric.mem_ball, dist_eq_norm, pi_norm_lt_iff hδ]
       intro i; fin_cases i
-      simp [xp, Real.norm_eq_abs, habs_δ]; linarith)
+      simp [xp, zc, habs_δ]; linarith)
     have h1 : α ≤ x0 0 - δ / 2 := csInf_le hs_comp.bddBelow ⟨xm, hxm, rfl⟩
     have h2 : x0 0 + δ / 2 ≤ β := le_csSup hs_comp.bddAbove ⟨xp, hxp, rfl⟩
     linarith
@@ -3124,23 +3139,23 @@ def triangulate_hPoly_1 (cs : List ((Fin 1 → ℝ) × ℝ))
     { count := 1
       simplex := fun _ => p
       indep := fun _ => by
-        rw [Fintype.linearIndependent_iff]
+        rw [zw]
         intro c hc j
         fin_cases j
         have h0 := congrFun hc 0
         simp only [Fin.sum_univ_one, Pi.smul_apply, Pi.sub_apply, p,
-          Matrix.cons_val_zero, smul_eq_mul, Pi.zero_apply] at h0
+          qz, smul_eq_mul, Pi.zero_apply] at h0
         exact (mul_eq_zero.mp h0).resolve_right (ne_of_gt (sub_pos.mpr hα_lt_β))
       cover := by
-        rw [Set.iUnion_const]
+        rw [jm]
         change closedSimplex 1 p = K
         rw [hK_eq_Icc]
         ext x
-        simp only [closedSimplex, Set.mem_ofPred_eq]
+        simp only [closedSimplex, z6]
         constructor
         · rintro ⟨b, hb, hsum, rfl⟩
           rw [Fin.sum_univ_two] at hsum ⊢
-          simp only [Pi.add_apply, Pi.smul_apply, p, Matrix.cons_val_zero, Matrix.cons_val_one,
+          simp only [Pi.add_apply, Pi.smul_apply, p, qz, Matrix.cons_val_one,
             smul_eq_mul]
           have hb0_eq : b 0 = 1 - b 1 := by linarith
           rw [hb0_eq]
@@ -3228,11 +3243,11 @@ lemma liftFacet_affine_comb {d : ℕ} {a : Fin (d + 1) → ℝ} (b : ℝ) {k0 : 
   symm
   have hdot : dot a (∑ r ∈ s, c r • liftFacet a b k0 (p r)) = b := by
     rw [dot_sum_right]
-    simp_rw [dot_smul_right, dot_liftFacet_self b hk0, ← Finset.sum_mul, hsum, one_mul]
+    simp_rw [dot_smul_right, dot_liftFacet_self b hk0, ← zx, hsum, one_mul]
   rw [← liftFacet_projFacet_of_dot_eq hk0 hdot]
   congr 1
   ext j
-  simp [projFacet, Fin.removeNth_apply, Finset.sum_apply, liftFacet]
+  simp [projFacet, Fin.removeNth_apply, za, liftFacet]
 
 def pullConstraint {d : ℕ} (a : Fin (d + 1) → ℝ) (b : ℝ) (k0 : Fin (d + 1))
     (q : (Fin (d + 1) → ℝ) × ℝ) : (Fin d → ℝ) × ℝ :=
@@ -3249,11 +3264,11 @@ lemma dot_pullConstraint {d : ℕ} {a : Fin (d + 1) → ℝ} (b : ℝ) {k0 : Fin
     dsimp only
     rw [Fin.sum_univ_succAbove _ k0]
     simp only [Fin.insertNth_apply_same, Fin.insertNth_apply_succAbove, sub_mul,
-      Finset.sum_sub_distrib]
+      zj]
     have hmul : ∑ x : Fin d, q.1 k0 / a k0 * a (k0.succAbove x) * y x =
         (q.1 k0 / a k0) * ∑ x : Fin d, a (k0.succAbove x) * y x := by
-      rw [Finset.mul_sum]
-      exact Finset.sum_congr rfl fun x _ => by ring
+      rw [zn]
+      exact z7 rfl fun x _ => by ring
     rw [hmul]
     field_simp [hk0]
     ring
@@ -3263,7 +3278,7 @@ lemma hPoly_pullConstraints {d : ℕ} {a : Fin (d + 1) → ℝ} (b : ℝ) {k0 : 
     (hk0 : a k0 ≠ 0) (cs : List ((Fin (d + 1) → ℝ) × ℝ)) :
     hPoly (cs.map (pullConstraint a b k0)) = {y : Fin d → ℝ | liftFacet a b k0 y ∈ hPoly cs} := by
   ext y
-  simp only [hPoly, List.mem_map, Set.mem_ofPred_eq]
+  simp only [hPoly, q6, z6]
   constructor
   · intro h q hq
     exact (dot_pullConstraint b hk0 q y).mp (h _ ⟨q, hq, rfl⟩)
@@ -3283,7 +3298,7 @@ lemma coneSimplex_indep {d : ℕ} {x0 : Fin (d + 1) → ℝ}
     LinearIndependent ℝ (fun m : Fin (d + 1) =>
       coneSimplex x0 (liftFacet a b k0) q m.succ - coneSimplex x0 (liftFacet a b k0) q 0) := by
   let L := liftFacet a b k0
-  rw [Fintype.linearIndependent_iff]
+  rw [zw]
   intro c hc
   simp only [coneSimplex, Fin.cons_succ, Fin.cons_zero] at hc
   have hcsum : ∑ m : Fin (d + 1), c m = 0 := by
@@ -3295,8 +3310,8 @@ lemma coneSimplex_indep {d : ℕ} {x0 : Fin (d + 1) → ℝ}
       rw [dot_smul_right, dot_sub_right, dot_liftFacet_self b hk0]
     have hsum_eq : (∑ m : Fin (d + 1), dot a (c m • (liftFacet a b k0 (q m) - x0))) =
         (∑ m : Fin (d + 1), c m) * (b - dot a x0) := by
-      rw [Finset.sum_mul]
-      exact Finset.sum_congr rfl fun m _ => hterm m
+      rw [zx]
+      exact z7 rfl fun m _ => hterm m
     rw [hsum_eq] at hd
     exact (mul_eq_zero.mp hd).resolve_right (ne_of_gt (sub_pos.mpr hx0))
   have hc0 : c 0 = -∑ j : Fin d, c j.succ := by
@@ -3305,27 +3320,27 @@ lemma coneSimplex_indep {d : ℕ} {x0 : Fin (d + 1) → ℝ}
     rw [Fin.sum_univ_succ, hc0] at hc
     ext i
     have hi := congrFun hc i
-    simp only [Pi.add_apply, Finset.sum_apply, Pi.smul_apply, Pi.sub_apply, smul_eq_mul,
+    simp only [Pi.add_apply, za, Pi.smul_apply, Pi.sub_apply, smul_eq_mul,
       Pi.zero_apply] at hi ⊢
     have hsum_dist : (-∑ j : Fin d, c j.succ) * (L (q 0) i - x0 i) =
         -∑ j : Fin d, c j.succ * (L (q 0) i - x0 i) := by
-      rw [neg_mul, Finset.sum_mul]
+      rw [neg_mul, zx]
     rw [hsum_dist] at hi
     have hdiff : (∑ j : Fin d, c j.succ * (L (q j.succ) i - L (q 0) i)) =
         (-∑ j : Fin d, c j.succ * (L (q 0) i - x0 i)) +
           ∑ j : Fin d, c j.succ * (L (q j.succ) i - x0 i) := by
-      rw [← sub_eq_neg_add, ← Finset.sum_sub_distrib]
-      exact Finset.sum_congr rfl fun j _ => by ring
+      rw [← sub_eq_neg_add, ← zj]
+      exact z7 rfl fun j _ => by ring
     linarith
   have hcomb_q : ∑ j : Fin d, c j.succ • (q j.succ - q 0) = 0 := by
     ext j
     have hj := congrFun hcomb_L (k0.succAbove j)
-    simp only [Finset.sum_apply, Pi.smul_apply, Pi.sub_apply, Pi.zero_apply] at hj ⊢
+    simp only [za, Pi.smul_apply, Pi.sub_apply, Pi.zero_apply] at hj ⊢
     convert hj using 1
-    refine Finset.sum_congr rfl fun m _ => ?_
+    refine z7 rfl fun m _ => ?_
     dsimp [L, liftFacet]
     rw [Fin.insertNth_apply_succAbove, Fin.insertNth_apply_succAbove]
-  have hcj : ∀ j : Fin d, c j.succ = 0 := Fintype.linearIndependent_iff.mp hq _ hcomb_q
+  have hcj : ∀ j : Fin d, c j.succ = 0 := zw.mp hq _ hcomb_q
   intro m
   refine Fin.cases ?_ hcj m
   simp [hc0, hcj]
@@ -3338,20 +3353,20 @@ lemma closedSimplex_coneSimplex {d : ℕ} {x0 : Fin (d + 1) → ℝ}
         (1 - t) • x0 + t • liftFacet a b k0 y = x} := by
   let L := liftFacet a b k0
   ext x
-  simp only [closedSimplex, Set.mem_ofPred_eq]
+  simp only [closedSimplex, z6]
   constructor
   · rintro ⟨w, hw0, hwsum, rfl⟩
     rw [Fin.sum_univ_succ] at hwsum ⊢
     simp only [coneSimplex, Fin.cons_zero, Fin.cons_succ]
     by_cases hw_one : w 0 = 1
     · have hrest0 : ∀ m : Fin (d + 1), w m.succ = 0 := fun m => by
-        have hm := Finset.single_le_sum (fun r _ => hw0 r.succ) (Finset.mem_univ m)
+        have hm := zp (fun r _ => hw0 r.succ) (z5 m)
         linarith [hw0 m.succ]
       refine ⟨0, ⟨le_rfl, zero_le_one⟩, q 0,
         vertex_mem_closedSimplex d q 0, ?_⟩
       simp [hw_one, hrest0]
     · have hw_lt1 : w 0 < 1 := lt_of_le_of_ne (by
-        have hsum_nonneg : 0 ≤ ∑ m : Fin (d + 1), w m.succ := Finset.sum_nonneg fun m _ => hw0 m.succ
+        have hsum_nonneg : 0 ≤ ∑ m : Fin (d + 1), w m.succ := xd fun m _ => hw0 m.succ
         linarith) hw_one
       let t : ℝ := 1 - w 0
       have ht_pos : 0 < t := sub_pos.mpr hw_lt1
@@ -3359,15 +3374,15 @@ lemma closedSimplex_coneSimplex {d : ℕ} {x0 : Fin (d + 1) → ℝ}
       let c : Fin (d + 1) → ℝ := fun m => w m.succ / t
       have hc0 : ∀ m, 0 ≤ c m := fun m => div_nonneg (hw0 m.succ) ht_pos.le
       have hcsum : ∑ m : Fin (d + 1), c m = 1 := by
-        simp only [c, ← Finset.sum_div]
+        simp only [c, ← q8]
         rw [div_eq_one_iff_eq (ne_of_gt ht_pos)]
         dsimp [t]; linarith
       refine ⟨t, ⟨ht_pos.le, ht_le1⟩, ∑ m, c m • q m, ⟨c, hc0, hcsum, rfl⟩, ?_⟩
-      rw [liftFacet_affine_comb b hk0 Finset.univ c q hcsum, Finset.smul_sum]
+      rw [liftFacet_affine_comb b hk0 z4 c q hcsum, x9]
       have h1t : 1 - t = w 0 := by dsimp [t]; ring
       rw [h1t]
       congr 1
-      refine Finset.sum_congr rfl fun m _ => ?_
+      refine z7 rfl fun m _ => ?_
       rw [smul_smul]
       congr 1
       dsimp [c]
@@ -3377,13 +3392,13 @@ lemma closedSimplex_coneSimplex {d : ℕ} {x0 : Fin (d + 1) → ℝ}
     · intro r
       refine Fin.cases (by simp; linarith) (fun m => mul_nonneg ht0 (hc0 m)) r
     · rw [Fin.sum_univ_succ]
-      simp only [Fin.cons_zero, Fin.cons_succ, ← Finset.mul_sum, hcsum, mul_one]
+      simp only [Fin.cons_zero, Fin.cons_succ, ← zn, hcsum, mul_one]
       ring
     · rw [Fin.sum_univ_succ]
       simp only [Fin.cons_zero, Fin.cons_succ, coneSimplex]
       congr 1
-      rw [liftFacet_affine_comb b hk0 Finset.univ c q hcsum, Finset.smul_sum]
-      exact Finset.sum_congr rfl fun m _ => mul_smul t (c m) _
+      rw [liftFacet_affine_comb b hk0 z4 c q hcsum, x9]
+      exact z7 rfl fun m _ => mul_smul t (c m) _
 
 lemma openSimplex_coneSimplex {d : ℕ} {x0 : Fin (d + 1) → ℝ}
     {a : Fin (d + 1) → ℝ} {b : ℝ} {k0 : Fin (d + 1)} (hk0 : a k0 ≠ 0)
@@ -3392,14 +3407,14 @@ lemma openSimplex_coneSimplex {d : ℕ} {x0 : Fin (d + 1) → ℝ}
       {x | ∃ t ∈ Set.Ioo (0 : ℝ) 1, ∃ y ∈ openSimplex d q,
         (1 - t) • x0 + t • liftFacet a b k0 y = x} := by
   ext x
-  simp only [openSimplex, Set.mem_ofPred_eq]
+  simp only [openSimplex, z6]
   constructor
   · rintro ⟨w, hw_pos, hwsum, rfl⟩
     rw [Fin.sum_univ_succ] at hwsum ⊢
     simp only [coneSimplex, Fin.cons_zero, Fin.cons_succ]
     have hw_lt1 : w 0 < 1 := by
       have hpos_rest : 0 < ∑ m : Fin (d + 1), w m.succ :=
-        Finset.sum_pos (fun m _ => hw_pos m.succ) Finset.univ_nonempty
+        qn (fun m _ => hw_pos m.succ) qb
       linarith
     let t : ℝ := 1 - w 0
     have ht0 : 0 < t := sub_pos.mpr hw_lt1
@@ -3407,15 +3422,15 @@ lemma openSimplex_coneSimplex {d : ℕ} {x0 : Fin (d + 1) → ℝ}
     let c : Fin (d + 1) → ℝ := fun m => w m.succ / t
     have hc_pos : ∀ m, 0 < c m := fun m => div_pos (hw_pos m.succ) ht0
     have hcsum : ∑ m : Fin (d + 1), c m = 1 := by
-      simp only [c, ← Finset.sum_div]
+      simp only [c, ← q8]
       rw [div_eq_one_iff_eq (ne_of_gt ht0)]
       dsimp [t]; linarith
     refine ⟨t, ⟨ht0, ht1⟩, ∑ m, c m • q m, ⟨c, hc_pos, hcsum, rfl⟩, ?_⟩
-    rw [liftFacet_affine_comb b hk0 Finset.univ c q hcsum, Finset.smul_sum]
+    rw [liftFacet_affine_comb b hk0 z4 c q hcsum, x9]
     have h1t : 1 - t = w 0 := by dsimp [t]; ring
     rw [h1t]
     congr 1
-    refine Finset.sum_congr rfl fun m _ => ?_
+    refine z7 rfl fun m _ => ?_
     rw [smul_smul]
     congr 1
     exact mul_div_cancel₀ _ (ne_of_gt ht0)
@@ -3424,13 +3439,13 @@ lemma openSimplex_coneSimplex {d : ℕ} {x0 : Fin (d + 1) → ℝ}
     · intro r
       refine Fin.cases (by simp; linarith) (fun m => mul_pos ht0 (hc_pos m)) r
     · rw [Fin.sum_univ_succ]
-      simp only [Fin.cons_zero, Fin.cons_succ, ← Finset.mul_sum, hcsum, mul_one]
+      simp only [Fin.cons_zero, Fin.cons_succ, ← zn, hcsum, mul_one]
       ring
     · rw [Fin.sum_univ_succ]
       simp only [Fin.cons_zero, Fin.cons_succ, coneSimplex]
       congr 1
-      rw [liftFacet_affine_comb b hk0 Finset.univ c q hcsum, Finset.smul_sum]
-      exact Finset.sum_congr rfl fun m _ => mul_smul t (c m) _
+      rw [liftFacet_affine_comb b hk0 z4 c q hcsum, x9]
+      exact z7 rfl fun m _ => mul_smul t (c m) _
 
 def triangulate_hPoly_step (d : ℕ) [NeZero d]
     (tri_d : ∀ (cs_d : List ((Fin d → ℝ) × ℝ)),
@@ -3453,9 +3468,9 @@ def triangulate_hPoly_step (d : ℕ) [NeZero d]
   have hx0_lt : ∀ p ∈ S, dot p.1 x0 < p.2 := by
     have := hx0; rwa [hint_eq] at this
   let idxOf : ∀ p ∈ S, Fin (d + 1) := fun p hp =>
-    Classical.choose (Function.ne_iff.mp (normConstraints_dot_self hp).2)
+    Classical.choose (xg.mp (normConstraints_dot_self hp).2)
   have hidxOf : ∀ (p : (Fin (d + 1) → ℝ) × ℝ) (hp : p ∈ S), p.1 (idxOf p hp) ≠ 0 :=
-    fun p hp => Classical.choose_spec (Function.ne_iff.mp (normConstraints_dot_self hp).2)
+    fun p hp => Classical.choose_spec (xg.mp (normConstraints_dot_self hp).2)
   let facetCs : ∀ p ∈ S, List ((Fin d → ℝ) × ℝ) := fun p hp =>
     cs.map (pullConstraint p.1 p.2 (idxOf p hp))
   have hfacet_eq : ∀ (p : (Fin (d + 1) → ℝ) × ℝ) (hp : p ∈ S),
@@ -3473,13 +3488,13 @@ def triangulate_hPoly_step (d : ℕ) [NeZero d]
   let S_act : Finset {p // p ∈ S} := S.attach.filter fun p => activePred p.1 p.2
   let subTri : ∀ u : S_act, SimplexTriangulation d (hPoly (facetCs u.1.1 u.1.2)) := fun u =>
     tri_d (facetCs u.1.1 u.1.2) (hfacet_bound u.1.1 u.1.2)
-      ((Finset.mem_filter.mp u.2).2)
+      ((z0.mp u.2).2)
   let Idx := Σ u : S_act, Fin (subTri u).count
-  let equivIdx : Idx ≃ Fin (Fintype.card Idx) := Fintype.equivFin Idx
+  let equivIdx : Idx ≃ Fin (z9 Idx) := zm Idx
   let mkSimplex : Idx → (Fin (d + 2) → (Fin (d + 1) → ℝ)) := fun ⟨u, s⟩ =>
     coneSimplex x0 (liftFacet u.1.1.1 u.1.1.2 (idxOf u.1.1 u.1.2)) ((subTri u).simplex s)
   refine
-    { count := Fintype.card Idx
+    { count := z9 Idx
       simplex := fun r => mkSimplex (equivIdx.symm r)
       indep := fun r => by
         rcases equivIdx.symm r with ⟨u, s⟩
@@ -3487,10 +3502,10 @@ def triangulate_hPoly_step (d : ℕ) [NeZero d]
       cover := ?_
       disjoint_open := ?_ }
   · -- Prove union of closed cones equals K
-    have hiUnion_eq : (⋃ r : Fin (Fintype.card Idx), closedSimplex (d + 1) (mkSimplex (equivIdx.symm r))) =
+    have hiUnion_eq : (⋃ r : Fin (z9 Idx), closedSimplex (d + 1) (mkSimplex (equivIdx.symm r))) =
         ⋃ u : S_act, ⋃ s : Fin (subTri u).count, closedSimplex (d + 1) (mkSimplex ⟨u, s⟩) := by
       ext x
-      simp only [Set.mem_iUnion]
+      simp only [z3]
       constructor
       · rintro ⟨r, hr⟩
         rcases h : equivIdx.symm r with ⟨u, s⟩
@@ -3504,16 +3519,16 @@ def triangulate_hPoly_step (d : ℕ) [NeZero d]
             (1 - t) • x0 + t • liftFacet u.1.1.1 u.1.1.2 (idxOf u.1.1 u.1.2) y = x} := by
       intro u
       ext x
-      simp only [mkSimplex, closedSimplex_coneSimplex (hidxOf u.1.1 u.1.2), Set.mem_iUnion,
-        Set.mem_ofPred_eq]
+      simp only [mkSimplex, closedSimplex_coneSimplex (hidxOf u.1.1 u.1.2), z3,
+        z6]
       constructor
       · rintro ⟨s, t, ht, y, hy, rfl⟩
         refine ⟨t, ht, y, ?_, rfl⟩
         rw [← (subTri u).cover]
-        exact Set.mem_iUnion.mpr ⟨s, hy⟩
+        exact z3.mpr ⟨s, hy⟩
       · rintro ⟨t, ht, y, hy, rfl⟩
         rw [← (subTri u).cover] at hy
-        rcases Set.mem_iUnion.mp hy with ⟨s, hs⟩
+        rcases z3.mp hy with ⟨s, hs⟩
         exact ⟨s, t, ht, y, hs, rfl⟩
     simp_rw [hcone_facet]
     let U_all := ⋃ u : S_act, {x | ∃ t ∈ Set.Icc (0 : ℝ) 1, ∃ y ∈ hPoly (facetCs u.1.1 u.1.2),
@@ -3543,10 +3558,10 @@ def triangulate_hPoly_step (d : ℕ) [NeZero d]
           exact ⟨t, ht, y, hy, rfl⟩
       rw [himg_eq]
       exact (hprod_comp.image hcont_map).isClosed
-    apply Set.Subset.antisymm
+    apply zi
     · -- Every cone lies in K by convexity
       rintro x hxU
-      rcases Set.mem_iUnion.mp hxU with ⟨u, t, ⟨ht0, ht1⟩, y, hy, rfl⟩
+      rcases z3.mp hxU with ⟨u, t, ⟨ht0, ht1⟩, y, hy, rfl⟩
       rw [hfacet_eq u.1.1 u.1.2] at hy
       exact hPoly_affine_mem cs (interior_subset hx0) hy (by linarith) ht0 (by ring)
     · -- K = closure (interior K) ⊆ U_all via ray exit away from bad hyperplanes
@@ -3569,8 +3584,8 @@ def triangulate_hPoly_step (d : ℕ) [NeZero d]
         refine interior_biUnion_eq_empty pairs
           (fun pq _ => isClosed_eq (continuous_dot_right _) continuous_const) ?_
         intro pq hpq
-        rcases Finset.mem_filter.mp hpq with ⟨hpq_mem, hpq_ne⟩
-        rcases Finset.mem_product.mp hpq_mem with ⟨hp1, hp2⟩
+        rcases z0.mp hpq with ⟨hpq_mem, hpq_ne⟩
+        rcases jd.mp hpq_mem with ⟨hp1, hp2⟩
         exact interior_hyperplane_eq_empty (normConstraints_cross_ne_zero hx0 hp1 hp2 hpq_ne) _
       let N : Set (Fin (d + 1) → ℝ) := Metric.ball x δ ∩ interior K
       have hN_open : IsOpen N := Metric.isOpen_ball.inter isOpen_interior
@@ -3580,7 +3595,7 @@ def triangulate_hPoly_step (d : ℕ) [NeZero d]
         have := interior_maximal hsub hN_open hxN
         rw [hbad_int] at this
         exact this
-      rcases Set.not_subset.mp hnot_sub with ⟨z, ⟨hz_ball, hz_int⟩, hz_not_bad⟩
+      rcases xo.mp hnot_sub with ⟨z, ⟨hz_ball, hz_int⟩, hz_not_bad⟩
       refine ⟨z, ?_, by simpa [Metric.mem_ball, dist_comm] using hz_ball⟩
       have hz_ne_x0 : z ≠ x0 := fun h => hz_not_bad (Or.inl h)
       have hz_no_pair : ∀ p ∈ S, ∀ q ∈ S, p ≠ q →
@@ -3588,8 +3603,8 @@ def triangulate_hPoly_step (d : ℕ) [NeZero d]
         intro p hp q hq hpq hzero
         apply hz_not_bad
         right
-        refine Set.mem_biUnion (x := (p, q))
-          (Finset.mem_filter.mpr ⟨Finset.mem_product.mpr ⟨hp, hq⟩, hpq⟩) ?_
+        refine xv (x := (p, q))
+          (z0.mpr ⟨jd.mpr ⟨hp, hq⟩, hpq⟩) ?_
         change dot _ z = dot _ x0
         rw [dot_sub_right] at hzero
         linarith
@@ -3597,9 +3612,9 @@ def triangulate_hPoly_step (d : ℕ) [NeZero d]
       let S_pos := S.filter fun p => 0 < dot p.1 (z - x0)
       have hS_pos_ne : S_pos.Nonempty := by
         by_contra hemp
-        rw [Finset.not_nonempty_iff_eq_empty] at hemp
+        rw [qi] at hemp
         obtain ⟨i0, hi0⟩ : ∃ i0 : Fin (d + 1), (z - x0) i0 ≠ 0 :=
-          Function.ne_iff.mp (sub_ne_zero.mpr hz_ne_x0)
+          xg.mp (sub_ne_zero.mpr hz_ne_x0)
         rcases hbound with ⟨R, hR0, hR⟩
         let T_big : ℝ := (R + |x0 i0| + 1) / |(z - x0) i0|
         have hT_pos : 0 < T_big := div_pos (by positivity) (abs_pos.mpr hi0)
@@ -3608,9 +3623,9 @@ def triangulate_hPoly_step (d : ℕ) [NeZero d]
           intro p hp
           have hle0 : dot p.1 (z - x0) ≤ 0 := by
             by_contra hgt
-            have : p ∈ S_pos := Finset.mem_filter.mpr ⟨hp, not_le.mp hgt⟩
+            have : p ∈ S_pos := z0.mpr ⟨hp, not_le.mp hgt⟩
             rw [hemp] at this
-            exact Finset.notMem_empty p this
+            exact j6 p this
           rw [dot_add_right, dot_smul_right]
           have hmul : T_big * dot p.1 (z - x0) ≤ 0 := mul_nonpos_of_nonneg_of_nonpos hT_pos.le hle0
           linarith [hx0_lt p hp]
@@ -3628,7 +3643,7 @@ def triangulate_hPoly_step (d : ℕ) [NeZero d]
         linarith
       let ratio : ((Fin (d + 1) → ℝ) × ℝ) → ℝ := fun p => (p.2 - dot p.1 x0) / dot p.1 (z - x0)
       obtain ⟨p0, hp0_pos, hp0_min⟩ := S_pos.exists_mem_eq_inf' hS_pos_ne ratio
-      rcases Finset.mem_filter.mp hp0_pos with ⟨hp0S, hp0_dot⟩
+      rcases z0.mp hp0_pos with ⟨hp0S, hp0_dot⟩
       let t_star : ℝ := S_pos.inf' hS_pos_ne ratio
       have ht_star_eq : t_star = ratio p0 := hp0_min
       have ht_star_ge1 : 1 ≤ t_star := by
@@ -3649,7 +3664,7 @@ def triangulate_hPoly_step (d : ℕ) [NeZero d]
       have hw_strict : ∀ q ∈ S, q ≠ p0 → dot q.1 w < q.2 := by
         intro q hq hqp
         by_cases hq_pos : 0 < dot q.1 (z - x0)
-        · have hq_mem : q ∈ S_pos := Finset.mem_filter.mpr ⟨hq, hq_pos⟩
+        · have hq_mem : q ∈ S_pos := z0.mpr ⟨hq, hq_pos⟩
           have hle : t_star ≤ ratio q := Finset.inf'_le ratio hq_mem
           have hle_dot : dot q.1 w ≤ q.2 := by
             simp only [w, dot_add_right, dot_smul_right]
@@ -3690,17 +3705,17 @@ def triangulate_hPoly_step (d : ℕ) [NeZero d]
           by_cases hqp : q = p0
           · subst hqp
             exact (dot_liftFacet_self q.2 (hidxOf q hq) y).le
-          · have hlt := Set.mem_iInter₂.mp hy q (Finset.mem_erase.mpr ⟨hqp, hq⟩)
+          · have hlt := Set.mem_iInter₂.mp hy q (jo.mpr ⟨hqp, hq⟩)
             exact hlt.le
         refine interior_maximal hUy_sub hUy_open ?_
         rw [Set.mem_iInter₂]
         intro q hq
-        rcases Finset.mem_erase.mp hq with ⟨hqp, hqS⟩
+        rcases jo.mp hq with ⟨hqp, hqS⟩
         change dot q.1 (liftFacet p0.1 p0.2 (idxOf p0 hp0S) y0) < q.2
         rw [hLy0]
         exact hw_strict q hqS hqp
-      let u0 : S_act := ⟨⟨p0, hp0S⟩, Finset.mem_filter.mpr ⟨Finset.mem_attach _ _, ⟨y0, hy0_int⟩⟩⟩
-      refine Set.mem_iUnion.mpr ⟨u0, t_star⁻¹, ⟨inv_nonneg.mpr ht_star_pos.le, inv_le_one_of_one_le₀ ht_star_ge1⟩,
+      let u0 : S_act := ⟨⟨p0, hp0S⟩, z0.mpr ⟨Finset.mem_attach _ _, ⟨y0, hy0_int⟩⟩⟩
+      refine z3.mpr ⟨u0, t_star⁻¹, ⟨inv_nonneg.mpr ht_star_pos.le, inv_le_one_of_one_le₀ ht_star_ge1⟩,
         y0, interior_subset hy0_int, ?_⟩
       change (1 - t_star⁻¹) • x0 + t_star⁻¹ • liftFacet p0.1 p0.2 (idxOf p0 hp0S) y0 = z
       rw [hLy0]
@@ -3710,7 +3725,7 @@ def triangulate_hPoly_step (d : ℕ) [NeZero d]
       ring
   · -- Prove pairwise disjointness of open cones
     intro r1 r2 hr_ne
-    rw [Set.disjoint_left]
+    rw [zb]
     intro z hz1 hz2
     apply hr_ne
     apply equivIdx.symm.injective
@@ -3718,7 +3733,7 @@ def triangulate_hPoly_step (d : ℕ) [NeZero d]
     rcases h2 : equivIdx.symm r2 with ⟨u2, s2⟩
     rw [h1] at hz1
     rw [h2] at hz2
-    simp only [mkSimplex, openSimplex_coneSimplex (hidxOf _ _), Set.mem_ofPred_eq] at hz1 hz2
+    simp only [mkSimplex, openSimplex_coneSimplex (hidxOf _ _), z6] at hz1 hz2
     rcases hz1 with ⟨t1, ⟨ht1_0, ht1_1⟩, y1, hy1, hz1_eq⟩
     rcases hz2 with ⟨t2, ⟨ht2_0, ht2_1⟩, y2, hy2, hz2_eq⟩
     let p1 := u1.1.1
@@ -3731,14 +3746,14 @@ def triangulate_hPoly_step (d : ℕ) [NeZero d]
       have hsub : closedSimplex d ((subTri u1).simplex s1) ⊆ hPoly (facetCs p1 hp1) := by
         intro y hy
         rw [← (subTri u1).cover]
-        exact Set.mem_iUnion.mpr ⟨s1, hy⟩
+        exact z3.mpr ⟨s1, hy⟩
       have hopen_eq := openSimplex_eq_interior ((subTri u1).simplex s1) ((subTri u1).indep s1)
       exact interior_mono hsub (hopen_eq ▸ hy1)
     have hy2_int : y2 ∈ interior (hPoly (facetCs p2 hp2)) := by
       have hsub : closedSimplex d ((subTri u2).simplex s2) ⊆ hPoly (facetCs p2 hp2) := by
         intro y hy
         rw [← (subTri u2).cover]
-        exact Set.mem_iUnion.mpr ⟨s2, hy⟩
+        exact z3.mpr ⟨s2, hy⟩
       have hopen_eq := openSimplex_eq_interior ((subTri u2).simplex s2) ((subTri u2).indep s2)
       exact interior_mono hsub (hopen_eq ▸ hy2)
     have hL1_K : L1 y1 ∈ K := by
@@ -3790,7 +3805,7 @@ def triangulate_hPoly_step (d : ℕ) [NeZero d]
         let ε : ℝ := δ / (2 * (‖v‖ + 1))
         have hε : 0 < ε := div_pos hδ (by positivity)
         have hball_pos : y1 + ε • v ∈ Metric.ball y1 δ := by
-          rw [Metric.mem_ball, dist_eq_norm, add_sub_cancel_left, norm_smul, Real.norm_eq_abs, abs_of_pos hε]
+          rw [Metric.mem_ball, dist_eq_norm, add_sub_cancel_left, norm_smul, zc, abs_of_pos hε]
           have hden : 0 < 2 * (‖v‖ + 1) := by positivity
           calc
             δ / (2 * (‖v‖ + 1)) * ‖v‖ ≤ δ / (2 * (‖v‖ + 1)) * (‖v‖ + 1) :=
@@ -3799,7 +3814,7 @@ def triangulate_hPoly_step (d : ℕ) [NeZero d]
             _ < δ := by linarith
         have hball_neg : y1 - ε • v ∈ Metric.ball y1 δ := by
           rw [Metric.mem_ball, dist_eq_norm, sub_sub_cancel_left, norm_neg, norm_smul,
-            Real.norm_eq_abs, abs_of_pos hε]
+            zc, abs_of_pos hε]
           have hden : 0 < 2 * (‖v‖ + 1) := by positivity
           calc
             δ / (2 * (‖v‖ + 1)) * ‖v‖ ≤ δ / (2 * (‖v‖ + 1)) * (‖v‖ + 1) :=
@@ -3817,14 +3832,14 @@ def triangulate_hPoly_step (d : ℕ) [NeZero d]
           have hy_comb : y1 + ε • v = ∑ r : Fin 2, (![1 - ε, ε] r) • (![y1, y] r) := by
             ext j; simp [v, Fin.sum_univ_two]; ring
           dsimp only [L1]
-          rw [hy_comb, liftFacet_affine_comb p1.2 (hidxOf p1 hp1) Finset.univ (![1 - ε, ε]) (![y1, y])
+          rw [hy_comb, liftFacet_affine_comb p1.2 (hidxOf p1 hp1) z4 (![1 - ε, ε]) (![y1, y])
             (by simp [Fin.sum_univ_two])]
           simp [Fin.sum_univ_two]
         have haff_neg : L1 (y1 - ε • v) = (1 + ε) • L1 y1 - ε • L1 y := by
           have hy_comb : y1 - ε • v = ∑ r : Fin 2, (![1 + ε, -ε] r) • (![y1, y] r) := by
             ext j; simp [v, Fin.sum_univ_two]; ring
           dsimp only [L1]
-          rw [hy_comb, liftFacet_affine_comb p1.2 (hidxOf p1 hp1) Finset.univ (![1 + ε, -ε]) (![y1, y])
+          rw [hy_comb, liftFacet_affine_comb p1.2 (hidxOf p1 hp1) z4 (![1 + ε, -ε]) (![y1, y])
             (by simp [Fin.sum_univ_two])]
           simp [Fin.sum_univ_two, neg_smul, sub_eq_add_neg]
         rw [haff_pos, dot_add_right, dot_smul_right, dot_smul_right, hdot_max] at hle_pos
@@ -3872,7 +3887,7 @@ def triangulate_hPoly_step (d : ℕ) [NeZero d]
     subst hy_eq
     have hs_eq : s1 = s2 := by
       by_contra hs_ne
-      exact Set.disjoint_left.mp ((subTri u1).disjoint_open hs_ne) hy1 hy2
+      exact zb.mp ((subTri u1).disjoint_open hs_ne) hy1 hy2
     subst hs_eq
     rfl
 
@@ -3905,20 +3920,20 @@ lemma IsSubdiv.refl {g : Geometry} (T : Tetrahedron g) : IsSubdiv T {T} := by
       piece := fun _ => T
       disjoint_interior := fun i j hij => False.elim (hij (Subsingleton.elim i j)) }
   refine ⟨U, ?_, ?_⟩
-  · simp [region, U, Set.iUnion_const]
+  · simp [region, U, jm]
   · simp [piecesMultiset, U]
 
 lemma multiset_sum_sigma {α : Type*} {m : ℕ} {n : Fin m → ℕ}
     (f : (Σ i : Fin m, Fin (n i)) → α)
-    (e : (Σ i : Fin m, Fin (n i)) ≃ Fin (Fintype.card (Σ i : Fin m, Fin (n i)))) :
-    (∑ k : Fin (Fintype.card (Σ i : Fin m, Fin (n i))), ({f (e.symm k)} : Multiset α)) =
+    (e : (Σ i : Fin m, Fin (n i)) ≃ Fin (z9 (Σ i : Fin m, Fin (n i)))) :
+    (∑ k : Fin (z9 (Σ i : Fin m, Fin (n i))), ({f (e.symm k)} : Multiset α)) =
       ∑ i : Fin m, ∑ r : Fin (n i), ({f ⟨i, r⟩} : Multiset α) := by
   calc
     (∑ k, ({f (e.symm k)} : Multiset α))
       = ∑ p : (Σ i : Fin m, Fin (n i)), ({f p} : Multiset α) :=
-        Fintype.sum_equiv e.symm _ _ fun _ => rfl
+        x3 e.symm _ _ fun _ => rfl
     _ = ∑ i : Fin m, ∑ r : Fin (n i), ({f ⟨i, r⟩} : Multiset α) :=
-        Fintype.sum_sigma (f := fun p => ({f p} : Multiset α))
+        xc (f := fun p => ({f p} : Multiset α))
 
 lemma glue_polyhedron {g : Geometry} (P : Polyhedron g)
     (M : Fin P.count → Multiset (Tetrahedron g))
@@ -3931,10 +3946,10 @@ lemma glue_polyhedron {g : Geometry} (P : Polyhedron g)
   have hV_mult : ∀ i, piecesMultiset (V i) = M i :=
     fun i => (Classical.choose_spec (hsub i)).2
   let Idx := Σ i : Fin P.count, Fin (V i).count
-  let e : Idx ≃ Fin (Fintype.card Idx) := Fintype.equivFin Idx
+  let e : Idx ≃ Fin (z9 Idx) := zm Idx
   let pieceOf : Idx → Tetrahedron g := fun p => (V p.1).piece p.2
   let Q : Polyhedron g :=
-    { count := Fintype.card Idx
+    { count := z9 Idx
       piece := fun k => pieceOf (e.symm k)
       disjoint_interior := fun k1 k2 hk => by
         dsimp only
@@ -3950,32 +3965,32 @@ lemma glue_polyhedron {g : Geometry} (P : Polyhedron g)
           exact (V i1).disjoint_interior hr
         · have hsub1 : closedTetrahedron ((V i1).piece r1) ⊆ closedTetrahedron (P.piece i1) := by
             rw [← hV_reg i1]
-            exact Set.subset_iUnion (fun r => closedTetrahedron ((V i1).piece r)) r1
+            exact xk (fun r => closedTetrahedron ((V i1).piece r)) r1
           have hsub2 : closedTetrahedron ((V i2).piece r2) ⊆ closedTetrahedron (P.piece i2) := by
             rw [← hV_reg i2]
-            exact Set.subset_iUnion (fun r => closedTetrahedron ((V i2).piece r)) r2
+            exact xk (fun r => closedTetrahedron ((V i2).piece r)) r2
           exact (P.disjoint_interior hi).mono
             (openTetrahedron_subset_of_closed_subset hsub1)
             (openTetrahedron_subset_of_closed_subset hsub2) }
   refine ⟨Q, ?_, ?_⟩
   · ext x
-    simp only [region, Q, Set.mem_iUnion]
+    simp only [region, Q, z3]
     constructor
     · rintro ⟨k, hk⟩
       rcases h : e.symm k with ⟨i, r⟩
       have hk' : x ∈ closedTetrahedron ((V i).piece r) := by simpa [h, pieceOf] using hk
       refine ⟨i, ?_⟩
       rw [← hV_reg i]
-      exact Set.mem_iUnion.mpr ⟨r, hk'⟩
+      exact z3.mpr ⟨r, hk'⟩
     · rintro ⟨i, hx⟩
       rw [← hV_reg i] at hx
-      rcases Set.mem_iUnion.mp hx with ⟨r, hr⟩
+      rcases z3.mp hx with ⟨r, hr⟩
       refine ⟨e ⟨i, r⟩, ?_⟩
       rw [e.symm_apply_apply]
       exact hr
   · simp only [piecesMultiset, Q]
     rw [multiset_sum_sigma pieceOf e]
-    exact Finset.sum_congr rfl fun i _ => hV_mult i
+    exact z7 rfl fun i _ => hV_mult i
 
 lemma IsSubdiv.glue {g : Geometry} {T : Tetrahedron g} (U : Polyhedron g)
     (hU : region U = closedTetrahedron T)
@@ -3987,25 +4002,25 @@ lemma IsSubdiv.glue {g : Geometry} {T : Tetrahedron g} (U : Polyhedron g)
 
 lemma multiset_rel_sum_singleton {α β : Type*} {r : α → β → Prop} {ι : Type*}
     (s : Finset ι) (f1 : ι → α) (f2 : ι → β) (h : ∀ i ∈ s, r (f1 i) (f2 i)) :
-    Multiset.Rel r (∑ i ∈ s, ({f1 i} : Multiset α)) (∑ i ∈ s, ({f2 i} : Multiset β)) := by
+    z8 r (∑ i ∈ s, ({f1 i} : Multiset α)) (∑ i ∈ s, ({f2 i} : Multiset β)) := by
   classical
-  induction s using Finset.induction_on with
+  induction s using zt with
   | empty => simp
   | insert a t hat ih =>
-    rw [Finset.sum_insert hat, Finset.sum_insert hat]
-    exact Multiset.Rel.add
-      (Multiset.Rel.cons (h a (Finset.mem_insert_self a t)) Multiset.Rel.zero)
-      (ih fun i hi => h i (Finset.mem_insert_of_mem hi))
+    rw [zd hat, zd hat]
+    exact xl
+      (qg (h a (x5 a t)) jf)
+      (ih fun i hi => h i (zy hi))
 
 lemma IsSubdiv.transport {g : Geometry} {A B : Tetrahedron g} (hAB : Congruent A B)
     {M : Multiset (Tetrahedron g)} (hM : IsSubdiv A M) :
-    ∃ N : Multiset (Tetrahedron g), IsSubdiv B N ∧ Multiset.Rel Congruent M N := by
+    ∃ N : Multiset (Tetrahedron g), IsSubdiv B N ∧ z8 Congruent M N := by
   rcases hAB with ⟨L, hform, hmod, himg⟩
   rcases hM with ⟨U, hU_reg, rfl⟩
   let U' := transportPolyhedron L hform hmod U
   refine ⟨piecesMultiset U', ⟨U', ?_, rfl⟩, ?_⟩
   · rw [region_transportPolyhedron, hU_reg, himg]
-  · exact multiset_rel_sum_singleton Finset.univ U.piece U'.piece
+  · exact multiset_rel_sum_singleton z4 U.piece U'.piece
       fun i _ => congruent_mapTetra L hform hmod (U.piece i)
 
 inductive MultisetRefines {g : Geometry} :
@@ -4016,10 +4031,10 @@ inductive MultisetRefines {g : Geometry} :
 
 lemma MultisetRefines.refl {g : Geometry} (M : Multiset (Tetrahedron g)) :
     MultisetRefines M M := by
-  induction M using Multiset.induction_on with
+  induction M using zh with
   | empty => exact .zero
   | cons T M ih =>
-    simpa [Multiset.singleton_add] using MultisetRefines.cons (IsSubdiv.refl T) ih
+    simpa [zo] using MultisetRefines.cons (IsSubdiv.refl T) ih
 
 lemma MultisetRefines.add {g : Geometry} {M1 M1' M2 M2' : Multiset (Tetrahedron g)}
     (h1 : MultisetRefines M1 M1') (h2 : MultisetRefines M2 M2') :
@@ -4027,7 +4042,7 @@ lemma MultisetRefines.add {g : Geometry} {M1 M1' M2 M2' : Multiset (Tetrahedron 
   induction h1 with
   | zero => simpa using h2
   | cons hT _ ih =>
-    rw [Multiset.cons_add, add_assoc]
+    rw [zu, add_assoc]
     exact .cons hT ih
 
 lemma MultisetRefines.zero_left_iff {g : Geometry} {M' : Multiset (Tetrahedron g)} :
@@ -4050,10 +4065,10 @@ lemma MultisetRefines.singleton_iff {g : Geometry} {T : Tetrahedron g}
     | zero => simp at hS
     | @cons T' M N M_rest hT' hM =>
       have hmem : T' ∈ ({T} : Multiset (Tetrahedron g)) := by
-        rw [hS]; exact Multiset.mem_cons_self T' M
-      have hT_eq : T' = T := Multiset.mem_singleton.mp hmem
+        rw [hS]; exact x4 T' M
+      have hT_eq : T' = T := zf.mp hmem
       subst hT_eq
-      have hM0 : M = 0 := (Multiset.cons_inj_right T').mp (by simpa using hS.symm)
+      have hM0 : M = 0 := (zv T').mp (by simpa using hS.symm)
       subst hM0
       rw [MultisetRefines.zero_left_iff.mp hM, add_zero]
       exact hT'
@@ -4064,12 +4079,12 @@ lemma MultisetRefines.finset_sum {g : Geometry} {ι : Type*} [DecidableEq ι]
     (s : Finset ι) (f : ι → Tetrahedron g) (sub : ι → Multiset (Tetrahedron g))
     (hsub : ∀ i ∈ s, IsSubdiv (f i) (sub i)) :
     MultisetRefines (∑ i ∈ s, ({f i} : Multiset (Tetrahedron g))) (∑ i ∈ s, sub i) := by
-  induction s using Finset.induction_on with
+  induction s using zt with
   | empty => exact .zero
   | insert a t hat ih =>
-    rw [Finset.sum_insert hat, Finset.sum_insert hat]
-    exact .cons (hsub a (Finset.mem_insert_self a t))
-      (ih fun i hi => hsub i (Finset.mem_insert_of_mem hi))
+    rw [zd hat, zd hat]
+    exact .cons (hsub a (x5 a t))
+      (ih fun i hi => hsub i (zy hi))
 
 lemma MultisetRefines.split_add {g : Geometry} {M1 M2 K : Multiset (Tetrahedron g)}
     (h : MultisetRefines (M1 + M2) K) :
@@ -4080,25 +4095,25 @@ lemma MultisetRefines.split_add {g : Geometry} {M1 M2 K : Multiset (Tetrahedron 
   induction h generalizing M1 M2 with
   | zero =>
     have h1 : M1 = 0 := by
-      cases M1 using Multiset.induction_on with
+      cases M1 using zh with
       | empty => rfl
       | cons a M1' => simp at hM
     have h2 : M2 = 0 := by subst h1; simpa using hM
     subst h1; subst h2
     exact ⟨0, 0, rfl, .zero, .zero⟩
   | @cons T M_rest N M_rest' hT hrest ih =>
-    have hmem : T ∈ M1 + M2 := by rw [hM]; exact Multiset.mem_cons_self T M_rest
-    rcases Multiset.mem_add.mp hmem with hT1 | hT2
-    · obtain ⟨M1', rfl⟩ := Multiset.exists_cons_of_mem hT1
-      rw [Multiset.cons_add] at hM
-      have hM_eq : M1' + M2 = M_rest := Multiset.cons_inj_right T |>.mp hM
+    have hmem : T ∈ M1 + M2 := by rw [hM]; exact x4 T M_rest
+    rcases q5.mp hmem with hT1 | hT2
+    · obtain ⟨M1', rfl⟩ := x7 hT1
+      rw [zu] at hM
+      have hM_eq : M1' + M2 = M_rest := zv T |>.mp hM
       rcases ih hM_eq with ⟨K1', K2, rfl, hK1', hK2⟩
       exact ⟨N + K1', K2, (add_assoc N K1' K2).symm, .cons hT hK1', hK2⟩
-    · obtain ⟨M2', rfl⟩ := Multiset.exists_cons_of_mem hT2
+    · obtain ⟨M2', rfl⟩ := x7 hT2
       have hM_eq : M1 + M2' = M_rest := by
         have hcomm : M1 + (T ::ₘ M2') = T ::ₘ (M1 + M2') := by simp
         rw [hcomm] at hM
-        exact Multiset.cons_inj_right T |>.mp hM
+        exact zv T |>.mp hM
       rcases ih hM_eq with ⟨K1, K2', rfl, hK1, hK2'⟩
       refine ⟨K1, N + K2', ?_, hK1, .cons hT hK2'⟩
       abel
@@ -4108,22 +4123,22 @@ lemma MultisetRefines.split_finset_sum {g : Geometry} {ι : Type*} [DecidableEq 
     (h : MultisetRefines (∑ i ∈ s, ({f i} : Multiset (Tetrahedron g))) K) :
     ∃ sub : ι → Multiset (Tetrahedron g),
       K = ∑ i ∈ s, sub i ∧ ∀ i ∈ s, IsSubdiv (f i) (sub i) := by
-  induction s using Finset.induction_on generalizing K with
+  induction s using zt generalizing K with
   | empty =>
-    simp only [Finset.sum_empty] at h
+    simp only [qk] at h
     rw [MultisetRefines.zero_left_iff.mp h]
     exact ⟨fun _ => 0, by simp, by simp⟩
   | insert a t hat ih =>
-    rw [Finset.sum_insert hat] at h
+    rw [zd hat] at h
     rcases h.split_add with ⟨K1, K2, rfl, hK1, hK2⟩
     have hK1_sub : IsSubdiv (f a) K1 := MultisetRefines.singleton_iff.mp hK1
     rcases ih hK2 with ⟨sub, rfl, hsub⟩
     refine ⟨fun i => if i = a then K1 else sub i, ?_, ?_⟩
-    · rw [Finset.sum_insert hat, if_pos rfl]
+    · rw [zd hat, if_pos rfl]
       congr 1
-      exact Finset.sum_congr rfl fun i hi => (if_neg (ne_of_mem_of_not_mem hi hat)).symm
+      exact z7 rfl fun i hi => (if_neg (ne_of_mem_of_not_mem hi hat)).symm
     · intro i hi
-      rcases Finset.mem_insert.mp hi with rfl | hit
+      rcases jj.mp hi with rfl | hit
       · simpa using hK1_sub
       · dsimp only
         rw [if_neg (ne_of_mem_of_not_mem hit hat)]
@@ -4137,37 +4152,37 @@ lemma MultisetRefines.trans {g : Geometry} {M1 M2 M3 : Multiset (Tetrahedron g)}
   | cons hT _ ih =>
     rcases h23.split_add with ⟨K1, K2, rfl, hK1, hK2⟩
     rcases hT with ⟨U, hU_reg, rfl⟩
-    rcases hK1.split_finset_sum Finset.univ U.piece with ⟨sub, rfl, hsub⟩
-    exact .cons (IsSubdiv.glue U hU_reg sub fun i => hsub i (Finset.mem_univ i)) (ih hK2)
+    rcases hK1.split_finset_sum z4 U.piece with ⟨sub, rfl, hsub⟩
+    exact .cons (IsSubdiv.glue U hU_reg sub fun i => hsub i (z5 i)) (ih hK2)
 
 lemma MultisetRefines.transport {g : Geometry} {M1 M2 M1' : Multiset (Tetrahedron g)}
-    (hrel : Multiset.Rel Congruent M1 M2) (href : MultisetRefines M1 M1') :
+    (hrel : z8 Congruent M1 M2) (href : MultisetRefines M1 M1') :
     ∃ M2' : Multiset (Tetrahedron g),
-      MultisetRefines M2 M2' ∧ Multiset.Rel Congruent M1' M2' := by
+      MultisetRefines M2 M2' ∧ z8 Congruent M1' M2' := by
   induction hrel generalizing M1' with
   | zero =>
     rw [MultisetRefines.zero_left_iff.mp href]
     exact ⟨0, .zero, .zero⟩
   | @cons A B L1 L2 hAB _ ih =>
-    have hadd : A ::ₘ L1 = {A} + L1 := (Multiset.singleton_add A L1).symm
+    have hadd : A ::ₘ L1 = {A} + L1 := (zo A L1).symm
     rw [hadd] at href
     rcases href.split_add with ⟨N1, L1', rfl, hN1, hL1'⟩
     rcases IsSubdiv.transport hAB (MultisetRefines.singleton_iff.mp hN1) with ⟨N2, hN2, hrelN⟩
     rcases ih hL1' with ⟨L2', hL2', hrelL⟩
-    exact ⟨N2 + L2', .cons hN2 hL2', Multiset.Rel.add hrelN hrelL⟩
+    exact ⟨N2 + L2', .cons hN2 hL2', xl hrelN hrelL⟩
 
 lemma realize_multisetRefines {g : Geometry} (P : Polyhedron g)
     {M' : Multiset (Tetrahedron g)} (href : MultisetRefines (piecesMultiset P) M') :
     ∃ P' : Polyhedron g, region P' = region P ∧ piecesMultiset P' = M' := by
-  rcases href.split_finset_sum Finset.univ P.piece with ⟨sub, rfl, hsub⟩
-  exact glue_polyhedron P sub fun i => hsub i (Finset.mem_univ i)
+  rcases href.split_finset_sum z4 P.piece with ⟨sub, rfl, hsub⟩
+  exact glue_polyhedron P sub fun i => hsub i (z5 i)
 
 /-! ### Lifting 3D H-Polytope Triangulations to `Tetrahedron g` -/
 
 lemma stdSimplex3_bounded {u : X3} (hu : u ∈ stdSimplex3) (j : Fin 3) : |u j| ≤ 1 := by
   rw [abs_le]
   have hj_le : u j ≤ ∑ m : Fin 3, u m :=
-    Finset.single_le_sum (fun m _ => hu.1 m) (Finset.mem_univ j)
+    zp (fun m _ => hu.1 m) (z5 j)
   exact ⟨by linarith [hu.1 j], hj_le.trans hu.2⟩
 
 structure LiftedSubpoly {g : Geometry} (T : Tetrahedron g) (K : Set X3) where
@@ -4185,7 +4200,7 @@ def lift_hPoly_triangulation {g : Geometry} (T : Tetrahedron g) (cs : List (X3 �
     ⟨1, zero_le_one, fun u hu j => stdSimplex3_bounded (hsub hu) j⟩
   let tri := triangulate_hPoly_3 cs hbound hint
   have hp_mem : ∀ s : Fin tri.count, ∀ k : Fin 4, tri.simplex s k ∈ stdSimplex3 := fun s k =>
-    hsub (tri.cover.subset (Set.mem_iUnion.mpr ⟨s, vertex_mem_closedSimplex 3 (tri.simplex s) k⟩))
+    hsub (tri.cover.subset (z3.mpr ⟨s, vertex_mem_closedSimplex 3 (tri.simplex s) k⟩))
   let piece : Fin tri.count → Tetrahedron g := fun s =>
     liftSimplex T (tri.simplex s) (hp_mem s) (tri.indep s)
   refine
@@ -4193,36 +4208,36 @@ def lift_hPoly_triangulation {g : Geometry} (T : Tetrahedron g) (cs : List (X3 �
       piece := piece
       subset_T := fun s => liftSimplex_closedTetrahedron_subset T _ (hp_mem s) (tri.indep s)
       cover_closed := by
-        simp_rw [piece, closedTetrahedron_liftSimplex, ← Set.image_iUnion, tri.cover]
+        simp_rw [piece, closedTetrahedron_liftSimplex, ← jl, tri.cover]
       open_in_int := fun s => by
         rw [openTetrahedron_liftSimplex]
-        apply Set.image_mono
+        apply js
         have hopen_eq := openSimplex_eq_interior (tri.simplex s) (tri.indep s)
         rw [hopen_eq]
-        exact interior_mono fun u hu => tri.cover.subset (Set.mem_iUnion.mpr ⟨s, hu⟩)
+        exact interior_mono fun u hu => tri.cover.subset (z3.mpr ⟨s, hu⟩)
       disjoint_open := fun s1 s2 hs => by
         dsimp only [piece]
-        rw [openTetrahedron_liftSimplex, openTetrahedron_liftSimplex, Set.disjoint_left]
+        rw [openTetrahedron_liftSimplex, openTetrahedron_liftSimplex, zb]
         rintro _ ⟨u1, hu1, rfl⟩ ⟨u2, hu2, heq⟩
         have hu1_std : u1 ∈ stdSimplex3 :=
-          hsub (tri.cover.subset (Set.mem_iUnion.mpr ⟨s1, openSimplex_subset_closedSimplex 3 _ hu1⟩))
+          hsub (tri.cover.subset (z3.mpr ⟨s1, openSimplex_subset_closedSimplex 3 _ hu1⟩))
         have hu2_std : u2 ∈ stdSimplex3 :=
-          hsub (tri.cover.subset (Set.mem_iUnion.mpr ⟨s2, openSimplex_subset_closedSimplex 3 _ hu2⟩))
+          hsub (tri.cover.subset (z3.mpr ⟨s2, openSimplex_subset_closedSimplex 3 _ hu2⟩))
         have hu_eq : u1 = u2 := by
           have := congrArg (chart T) heq
           rw [chart_unChart T hu2_std, chart_unChart T hu1_std] at this
           exact this.symm
         subst hu_eq
-        exact Set.disjoint_left.mp (tri.disjoint_open hs) hu1 hu2 }
+        exact zb.mp (tri.disjoint_open hs) hu1 hu2 }
 
 def stdSimplex3Cs : List (X3 × ℝ) :=
   [(-Pi.single 0 1, 0), (-Pi.single 1 1, 0), (-Pi.single 2 1, 0), (fun _ => 1, 1)]
 
 lemma hPoly_stdSimplex3Cs : hPoly stdSimplex3Cs = stdSimplex3 := by
   ext u
-  simp only [hPoly, stdSimplex3Cs, List.mem_cons, List.not_mem_nil, or_false,
+  simp only [hPoly, stdSimplex3Cs, List.mem_cons, jn, or_false,
     forall_eq_or_imp, forall_eq, dot, Fin.sum_univ_three, Pi.neg_apply, Pi.single_apply,
-    stdSimplex3, Set.mem_ofPred_eq]
+    stdSimplex3, z6]
   constructor
   · rintro ⟨h0, h1, h2, hsum⟩
     refine ⟨fun j => ?_, by linarith⟩
@@ -4251,12 +4266,12 @@ lemma dot_halfspacePairLE_eq {g : Geometry} (T : Tetrahedron g) (n : X4) (u : X3
     dot (halfspacePairLE T n).1 u - (halfspacePairLE T n).2 = form g n (affLift T u) := by
   simp only [dot, halfspacePairLE, affLift, form_add_right, form_smul_right, form_sum_right,
     form_sub_right]
-  rw [sub_mul, one_mul, Finset.sum_mul]
+  rw [sub_mul, one_mul, zx]
   have hsum : ∑ i : Fin 3, (form g n (T.vertex i.succ) - form g n (T.vertex 0)) * u i =
       (∑ i : Fin 3, u i * form g n (T.vertex i.succ)) -
         (∑ i : Fin 3, u i * form g n (T.vertex 0)) := by
-    rw [← Finset.sum_sub_distrib]
-    exact Finset.sum_congr rfl fun i _ => by ring
+    rw [← zj]
+    exact z7 rfl fun i _ => by ring
   rw [hsum]
   ring
 
@@ -4268,7 +4283,7 @@ lemma dot_halfspacePairLE_iff {g : Geometry} (T : Tetrahedron g) (n : X4) (u : X
 lemma dot_halfspacePairGE_iff {g : Geometry} (T : Tetrahedron g) (n : X4) (u : X3) :
     dot (halfspacePairGE T n).1 u ≤ (halfspacePairGE T n).2 ↔ 0 ≤ form g n (affLift T u) := by
   have hneg : dot (-(halfspacePairLE T n).1) u = -dot (halfspacePairLE T n).1 u := by
-    simp [dot, Finset.sum_neg_distrib]
+    simp [dot, x6]
   simp only [halfspacePairGE, hneg]
   have := dot_halfspacePairLE_eq T n u
   constructor <;> intro h <;> linarith
@@ -4280,7 +4295,7 @@ lemma interior_affLift_hyperplane_eq_empty {g : Geometry} (T : Tetrahedron g) {n
       {u : X3 | dot (halfspacePairLE T n).1 u = (halfspacePairLE T n).2} := by
     ext u
     have := dot_halfspacePairLE_eq T n u
-    simp only [Set.mem_ofPred_eq]
+    simp only [z6]
     constructor <;> intro h <;> linarith
   rw [hset]
   by_cases ha : (halfspacePairLE T n).1 = 0
@@ -4297,7 +4312,7 @@ lemma interior_affLift_hyperplane_eq_empty {g : Geometry} (T : Tetrahedron g) {n
         have hj := congrFun ha j
         simp only [halfspacePairLE, Pi.zero_apply, form_sub_right] at hj
         linarith
-      refine Finset.sum_eq_zero fun i _ => ?_
+      refine jb fun i _ => ?_
       rw [form_smul_right]
       refine Fin.cases ?_ ?_ i
       · rw [hv0, mul_zero]
@@ -4308,7 +4323,7 @@ lemma interior_affLift_hyperplane_eq_empty {g : Geometry} (T : Tetrahedron g) {n
   · exact interior_hyperplane_eq_empty ha _
 
 def tetraConstraints {g : Geometry} (T S : Tetrahedron g) : List (X3 × ℝ) :=
-  (List.finRange 4).map fun k => halfspacePairLE T (S.normal k)
+  (qp 4).map fun k => halfspacePairLE T (S.normal k)
 
 lemma hPoly_tetraConstraints {g : Geometry} (T S : Tetrahedron g) :
     hPoly (tetraConstraints T S) = subchartPoly T S := by
@@ -4318,7 +4333,7 @@ lemma hPoly_tetraConstraints {g : Geometry} (T S : Tetrahedron g) :
 lemma hPoly_append {d : ℕ} (cs1 cs2 : List ((Fin d → ℝ) × ℝ)) :
     hPoly (cs1 ++ cs2) = hPoly cs1 ∩ hPoly cs2 := by
   ext x
-  simp only [hPoly, List.mem_append, Set.mem_ofPred_eq, Set.mem_inter_iff]
+  simp only [hPoly, List.mem_append, z6, q1]
   exact ⟨fun h => ⟨fun p hp => h p (Or.inl hp), fun p hp => h p (Or.inr hp)⟩,
     fun ⟨h1, h2⟩ p hp => hp.elim (h1 p) (h2 p)⟩
 
@@ -4329,9 +4344,9 @@ lemma exists_common_subdiv {g : Geometry} (T : Tetrahedron g)
   rcases h1 with ⟨U, hU_reg, rfl⟩
   rcases h2 with ⟨V, hV_reg, rfl⟩
   have hUi_sub : ∀ i : Fin U.count, closedTetrahedron (U.piece i) ⊆ closedTetrahedron T := by
-    intro i; rw [← hU_reg]; exact Set.subset_iUnion (fun i => closedTetrahedron (U.piece i)) i
+    intro i; rw [← hU_reg]; exact xk (fun i => closedTetrahedron (U.piece i)) i
   have hVj_sub : ∀ j : Fin V.count, closedTetrahedron (V.piece j) ⊆ closedTetrahedron T := by
-    intro j; rw [← hV_reg]; exact Set.subset_iUnion (fun j => closedTetrahedron (V.piece j)) j
+    intro j; rw [← hV_reg]; exact xk (fun j => closedTetrahedron (V.piece j)) j
   let cellCs : Fin U.count → Fin V.count → List (X3 × ℝ) :=
     fun i j => tetraConstraints T (U.piece i) ++ tetraConstraints T (V.piece j)
   have hcell_eq : ∀ i j, hPoly (cellCs i j) =
@@ -4349,18 +4364,18 @@ lemma exists_common_subdiv {g : Geometry} (T : Tetrahedron g)
     fun i j hact => lift_hPoly_triangulation T (cellCs i j) (hcell_std i j) hact
   have hU_row : ∀ i : Fin U.count,
       IsSubdiv (U.piece i)
-        (∑ j ∈ Finset.univ.filter (fun j => actPred i j),
+        (∑ j ∈ z4.filter (fun j => actPred i j),
           if hact : actPred i j then
             ∑ r : Fin (liftCell i j hact).count, {(liftCell i j hact).piece r}
           else 0) := by
     intro i
-    let J_act := Finset.univ.filter (fun j : Fin V.count => actPred i j)
-    let Idx_i := Σ j : J_act, Fin (liftCell i j.1 (Finset.mem_filter.mp j.2).2).count
-    let e_i : Idx_i ≃ Fin (Fintype.card Idx_i) := Fintype.equivFin Idx_i
+    let J_act := z4.filter (fun j : Fin V.count => actPred i j)
+    let Idx_i := Σ j : J_act, Fin (liftCell i j.1 (z0.mp j.2).2).count
+    let e_i : Idx_i ≃ Fin (z9 Idx_i) := zm Idx_i
     let pieceWi : Idx_i → Tetrahedron g := fun p =>
-      (liftCell i p.1.1 (Finset.mem_filter.mp p.1.2).2).piece p.2
+      (liftCell i p.1.1 (z0.mp p.1.2).2).piece p.2
     let W_i : Polyhedron g :=
-      { count := Fintype.card Idx_i
+      { count := z9 Idx_i
         piece := fun k => pieceWi (e_i.symm k)
         disjoint_interior := fun k1 k2 hk => by
           dsimp only
@@ -4372,9 +4387,9 @@ lemma exists_common_subdiv {g : Geometry} (T : Tetrahedron g)
             have hr : r1 ≠ r2 := by
               intro hrr; subst hrr
               exact hk (e_i.symm.injective (h1.trans h2.symm))
-            exact (liftCell i j1 (Finset.mem_filter.mp hj1).2).disjoint_open hr
-          · have ho1 := (liftCell i j1 (Finset.mem_filter.mp hj1).2).open_in_int r1
-            have ho2 := (liftCell i j2 (Finset.mem_filter.mp hj2).2).open_in_int r2
+            exact (liftCell i j1 (z0.mp hj1).2).disjoint_open hr
+          · have ho1 := (liftCell i j1 (z0.mp hj1).2).open_in_int r1
+            have ho2 := (liftCell i j2 (z0.mp hj2).2).open_in_int r2
             have hsub1 : unChart T '' interior (hPoly (cellCs i j1)) ⊆ openTetrahedron (V.piece j1) := by
               rintro _ ⟨u, hu, rfl⟩
               rw [hcell_eq, interior_inter] at hu
@@ -4398,23 +4413,23 @@ lemma exists_common_subdiv {g : Geometry} (T : Tetrahedron g)
     · have hreg_eq : region W_i =
           unChart T '' (⋃ j : J_act, hPoly (cellCs i j.1)) := by
         ext x
-        simp only [region, W_i, Set.mem_iUnion, Set.mem_image]
+        simp only [region, W_i, z3, xt]
         constructor
         · rintro ⟨k, hk⟩
           rcases h : e_i.symm k with ⟨j, r⟩
           have hk' : x ∈ closedTetrahedron
-              ((liftCell i j.1 (Finset.mem_filter.mp j.2).2).piece r) := by
+              ((liftCell i j.1 (z0.mp j.2).2).piece r) := by
             simpa [h, pieceWi] using hk
           have hmem_u : x ∈ ⋃ s, closedTetrahedron
-              ((liftCell i j.1 (Finset.mem_filter.mp j.2).2).piece s) :=
-            Set.mem_iUnion.mpr ⟨r, hk'⟩
-          rw [(liftCell i j.1 (Finset.mem_filter.mp j.2).2).cover_closed] at hmem_u
+              ((liftCell i j.1 (z0.mp j.2).2).piece s) :=
+            z3.mpr ⟨r, hk'⟩
+          rw [(liftCell i j.1 (z0.mp j.2).2).cover_closed] at hmem_u
           rcases hmem_u with ⟨u, hu, rfl⟩
           exact ⟨u, ⟨j, hu⟩, rfl⟩
         · rintro ⟨u, ⟨j, hu⟩, rfl⟩
           have hmem_u : unChart T u ∈ unChart T '' hPoly (cellCs i j.1) := ⟨u, hu, rfl⟩
-          rw [← (liftCell i j.1 (Finset.mem_filter.mp j.2).2).cover_closed] at hmem_u
-          rcases Set.mem_iUnion.mp hmem_u with ⟨r, hr⟩
+          rw [← (liftCell i j.1 (z0.mp j.2).2).cover_closed] at hmem_u
+          rcases z3.mp hmem_u with ⟨r, hr⟩
           refine ⟨e_i ⟨j, r⟩, ?_⟩
           rw [e_i.symm_apply_apply]
           exact hr
@@ -4423,9 +4438,9 @@ lemma exists_common_subdiv {g : Geometry} (T : Tetrahedron g)
       let U_chart := ⋃ j : J_act, hPoly (cellCs i j.1)
       have hU_closed : IsClosed U_chart :=
         isClosed_iUnion_of_finite fun j => isClosed_hPoly (cellCs i j.1)
-      apply Set.Subset.antisymm
+      apply zi
       · rintro u hu
-        rcases Set.mem_iUnion.mp hu with ⟨j, hj⟩
+        rcases z3.mp hu with ⟨j, hj⟩
         rw [hcell_eq] at hj
         exact hj.1
       · rw [← closure_interior_subchartPoly (hUi_sub i)]
@@ -4436,70 +4451,70 @@ lemma exists_common_subdiv {g : Geometry} (T : Tetrahedron g)
         intro δ hδ
         let bdry : Fin V.count → Set X3 :=
           fun j => subchartPoly T (V.piece j) \ interior (subchartPoly T (V.piece j))
-        have hbdry_closed : ∀ j ∈ (Finset.univ : Finset (Fin V.count)), IsClosed (bdry j) := by
+        have hbdry_closed : ∀ j ∈ (z4 : Finset (Fin V.count)), IsClosed (bdry j) := by
           intro j _
           dsimp only [bdry]
           rw [← hPoly_tetraConstraints]
           exact (isClosed_hPoly _).sdiff isOpen_interior
-        have hbdry_empty : ∀ j ∈ (Finset.univ : Finset (Fin V.count)), interior (bdry j) = ∅ :=
+        have hbdry_empty : ∀ j ∈ (z4 : Finset (Fin V.count)), interior (bdry j) = ∅ :=
           fun j _ => interior_diff_interior_eq_empty _
-        have hbad_empty := interior_biUnion_eq_empty Finset.univ hbdry_closed hbdry_empty
+        have hbad_empty := interior_biUnion_eq_empty z4 hbdry_closed hbdry_empty
         let N_open := Metric.ball u δ ∩ interior (subchartPoly T (U.piece i))
         have hN_open : IsOpen N_open := Metric.isOpen_ball.inter isOpen_interior
         have huN : u ∈ N_open := ⟨Metric.mem_ball_self hδ, hu_int⟩
-        have hnot_sub : ¬ (N_open ⊆ ⋃ j ∈ (Finset.univ : Finset (Fin V.count)), bdry j) := by
+        have hnot_sub : ¬ (N_open ⊆ ⋃ j ∈ (z4 : Finset (Fin V.count)), bdry j) := by
           intro hsub
           have := interior_maximal hsub hN_open huN
           rw [hbad_empty] at this
           exact this
-        rcases Set.not_subset.mp hnot_sub with ⟨y, ⟨hy_ball, hy_intU⟩, hy_not_bdry⟩
+        rcases xo.mp hnot_sub with ⟨y, ⟨hy_ball, hy_intU⟩, hy_not_bdry⟩
         refine ⟨y, ?_, by simpa [Metric.mem_ball, dist_comm] using hy_ball⟩
         have hy_std : y ∈ stdSimplex3 :=
           subchartPoly_subset_stdSimplex3 (hUi_sub i) (interior_subset hy_intU)
         have hy_V : unChart T y ∈ region V := by
           rw [hV_reg]; exact unChart_mem_closedTetrahedron T hy_std
-        rcases Set.mem_iUnion.mp hy_V with ⟨j0, hj0⟩
+        rcases z3.mp hy_V with ⟨j0, hj0⟩
         have hy_Vj : y ∈ subchartPoly T (V.piece j0) := by
           rw [← chart_image_closedTetrahedron (hVj_sub j0)]
           exact ⟨unChart T y, hj0, chart_unChart T hy_std⟩
         have hy_intVj : y ∈ interior (subchartPoly T (V.piece j0)) := by
           by_contra hnot
           apply hy_not_bdry
-          exact Set.mem_biUnion (x := j0) (Finset.mem_univ j0) ⟨hy_Vj, hnot⟩
+          exact xv (x := j0) (z5 j0) ⟨hy_Vj, hnot⟩
         have hy_int_cell : y ∈ interior (hPoly (cellCs i j0)) := by
           rw [hcell_eq, interior_inter]
           exact ⟨hy_intU, hy_intVj⟩
-        have hj0_act : j0 ∈ J_act := Finset.mem_filter.mpr ⟨Finset.mem_univ j0, ⟨y, hy_int_cell⟩⟩
-        exact Set.mem_iUnion.mpr ⟨⟨j0, hj0_act⟩, interior_subset hy_int_cell⟩
+        have hj0_act : j0 ∈ J_act := z0.mpr ⟨z5 j0, ⟨y, hy_int_cell⟩⟩
+        exact z3.mpr ⟨⟨j0, hj0_act⟩, interior_subset hy_int_cell⟩
     · simp only [piecesMultiset, W_i]
       calc
-        (∑ k : Fin (Fintype.card Idx_i), ({pieceWi (e_i.symm k)} : Multiset (Tetrahedron g)))
+        (∑ k : Fin (z9 Idx_i), ({pieceWi (e_i.symm k)} : Multiset (Tetrahedron g)))
           = ∑ p : Idx_i, ({pieceWi p} : Multiset (Tetrahedron g)) :=
-            Fintype.sum_equiv e_i.symm _ _ fun _ => rfl
-        _ = ∑ j : J_act, ∑ r : Fin (liftCell i j.1 (Finset.mem_filter.mp j.2).2).count,
-              ({(liftCell i j.1 (Finset.mem_filter.mp j.2).2).piece r} : Multiset (Tetrahedron g)) :=
-            Fintype.sum_sigma (f := fun p : Idx_i => ({pieceWi p} : Multiset (Tetrahedron g)))
+            x3 e_i.symm _ _ fun _ => rfl
+        _ = ∑ j : J_act, ∑ r : Fin (liftCell i j.1 (z0.mp j.2).2).count,
+              ({(liftCell i j.1 (z0.mp j.2).2).piece r} : Multiset (Tetrahedron g)) :=
+            xc (f := fun p : Idx_i => ({pieceWi p} : Multiset (Tetrahedron g)))
         _ = ∑ j ∈ J_act,
               if hact : actPred i j then
                 ∑ r : Fin (liftCell i j hact).count, {(liftCell i j hact).piece r}
               else 0 := by
-            rw [← Finset.sum_coe_sort J_act]
-            refine Finset.sum_congr rfl fun j _ => ?_
-            rw [dif_pos (Finset.mem_filter.mp j.2).2]
+            rw [← xw J_act]
+            refine z7 rfl fun j _ => ?_
+            rw [dif_pos (z0.mp j.2).2]
   have hV_col : ∀ j : Fin V.count,
       IsSubdiv (V.piece j)
-        (∑ i ∈ Finset.univ.filter (fun i => actPred i j),
+        (∑ i ∈ z4.filter (fun i => actPred i j),
           if hact : actPred i j then
             ∑ r : Fin (liftCell i j hact).count, {(liftCell i j hact).piece r}
           else 0) := by
     intro j
-    let I_act := Finset.univ.filter (fun i : Fin U.count => actPred i j)
-    let Idx_j := Σ i : I_act, Fin (liftCell i.1 j (Finset.mem_filter.mp i.2).2).count
-    let e_j : Idx_j ≃ Fin (Fintype.card Idx_j) := Fintype.equivFin Idx_j
+    let I_act := z4.filter (fun i : Fin U.count => actPred i j)
+    let Idx_j := Σ i : I_act, Fin (liftCell i.1 j (z0.mp i.2).2).count
+    let e_j : Idx_j ≃ Fin (z9 Idx_j) := zm Idx_j
     let pieceZj : Idx_j → Tetrahedron g := fun p =>
-      (liftCell p.1.1 j (Finset.mem_filter.mp p.1.2).2).piece p.2
+      (liftCell p.1.1 j (z0.mp p.1.2).2).piece p.2
     let Z_j : Polyhedron g :=
-      { count := Fintype.card Idx_j
+      { count := z9 Idx_j
         piece := fun k => pieceZj (e_j.symm k)
         disjoint_interior := fun k1 k2 hk => by
           dsimp only
@@ -4511,9 +4526,9 @@ lemma exists_common_subdiv {g : Geometry} (T : Tetrahedron g)
             have hr : r1 ≠ r2 := by
               intro hrr; subst hrr
               exact hk (e_j.symm.injective (h1.trans h2.symm))
-            exact (liftCell i1 j (Finset.mem_filter.mp hi1).2).disjoint_open hr
-          · have ho1 := (liftCell i1 j (Finset.mem_filter.mp hi1).2).open_in_int r1
-            have ho2 := (liftCell i2 j (Finset.mem_filter.mp hi2).2).open_in_int r2
+            exact (liftCell i1 j (z0.mp hi1).2).disjoint_open hr
+          · have ho1 := (liftCell i1 j (z0.mp hi1).2).open_in_int r1
+            have ho2 := (liftCell i2 j (z0.mp hi2).2).open_in_int r2
             have hsub1 : unChart T '' interior (hPoly (cellCs i1 j)) ⊆ openTetrahedron (U.piece i1) := by
               rintro _ ⟨u, hu, rfl⟩
               rw [hcell_eq, interior_inter] at hu
@@ -4537,23 +4552,23 @@ lemma exists_common_subdiv {g : Geometry} (T : Tetrahedron g)
     · have hreg_eq : region Z_j =
           unChart T '' (⋃ i : I_act, hPoly (cellCs i.1 j)) := by
         ext x
-        simp only [region, Z_j, Set.mem_iUnion, Set.mem_image]
+        simp only [region, Z_j, z3, xt]
         constructor
         · rintro ⟨k, hk⟩
           rcases h : e_j.symm k with ⟨i, r⟩
           have hk' : x ∈ closedTetrahedron
-              ((liftCell i.1 j (Finset.mem_filter.mp i.2).2).piece r) := by
+              ((liftCell i.1 j (z0.mp i.2).2).piece r) := by
             simpa [h, pieceZj] using hk
           have hmem_u : x ∈ ⋃ s, closedTetrahedron
-              ((liftCell i.1 j (Finset.mem_filter.mp i.2).2).piece s) :=
-            Set.mem_iUnion.mpr ⟨r, hk'⟩
-          rw [(liftCell i.1 j (Finset.mem_filter.mp i.2).2).cover_closed] at hmem_u
+              ((liftCell i.1 j (z0.mp i.2).2).piece s) :=
+            z3.mpr ⟨r, hk'⟩
+          rw [(liftCell i.1 j (z0.mp i.2).2).cover_closed] at hmem_u
           rcases hmem_u with ⟨u, hu, rfl⟩
           exact ⟨u, ⟨i, hu⟩, rfl⟩
         · rintro ⟨u, ⟨i, hu⟩, rfl⟩
           have hmem_u : unChart T u ∈ unChart T '' hPoly (cellCs i.1 j) := ⟨u, hu, rfl⟩
-          rw [← (liftCell i.1 j (Finset.mem_filter.mp i.2).2).cover_closed] at hmem_u
-          rcases Set.mem_iUnion.mp hmem_u with ⟨r, hr⟩
+          rw [← (liftCell i.1 j (z0.mp i.2).2).cover_closed] at hmem_u
+          rcases z3.mp hmem_u with ⟨r, hr⟩
           refine ⟨e_j ⟨i, r⟩, ?_⟩
           rw [e_j.symm_apply_apply]
           exact hr
@@ -4562,9 +4577,9 @@ lemma exists_common_subdiv {g : Geometry} (T : Tetrahedron g)
       let V_chart := ⋃ i : I_act, hPoly (cellCs i.1 j)
       have hV_closed : IsClosed V_chart :=
         isClosed_iUnion_of_finite fun i => isClosed_hPoly (cellCs i.1 j)
-      apply Set.Subset.antisymm
+      apply zi
       · rintro u hu
-        rcases Set.mem_iUnion.mp hu with ⟨i, hi⟩
+        rcases z3.mp hu with ⟨i, hi⟩
         rw [hcell_eq] at hi
         exact hi.2
       · rw [← closure_interior_subchartPoly (hVj_sub j)]
@@ -4575,88 +4590,88 @@ lemma exists_common_subdiv {g : Geometry} (T : Tetrahedron g)
         intro δ hδ
         let bdry : Fin U.count → Set X3 :=
           fun i => subchartPoly T (U.piece i) \ interior (subchartPoly T (U.piece i))
-        have hbdry_closed : ∀ i ∈ (Finset.univ : Finset (Fin U.count)), IsClosed (bdry i) := by
+        have hbdry_closed : ∀ i ∈ (z4 : Finset (Fin U.count)), IsClosed (bdry i) := by
           intro i _
           dsimp only [bdry]
           rw [← hPoly_tetraConstraints]
           exact (isClosed_hPoly _).sdiff isOpen_interior
-        have hbdry_empty : ∀ i ∈ (Finset.univ : Finset (Fin U.count)), interior (bdry i) = ∅ :=
+        have hbdry_empty : ∀ i ∈ (z4 : Finset (Fin U.count)), interior (bdry i) = ∅ :=
           fun i _ => interior_diff_interior_eq_empty _
-        have hbad_empty := interior_biUnion_eq_empty Finset.univ hbdry_closed hbdry_empty
+        have hbad_empty := interior_biUnion_eq_empty z4 hbdry_closed hbdry_empty
         let N_open := Metric.ball u δ ∩ interior (subchartPoly T (V.piece j))
         have hN_open : IsOpen N_open := Metric.isOpen_ball.inter isOpen_interior
         have huN : u ∈ N_open := ⟨Metric.mem_ball_self hδ, hu_int⟩
-        have hnot_sub : ¬ (N_open ⊆ ⋃ i ∈ (Finset.univ : Finset (Fin U.count)), bdry i) := by
+        have hnot_sub : ¬ (N_open ⊆ ⋃ i ∈ (z4 : Finset (Fin U.count)), bdry i) := by
           intro hsub
           have := interior_maximal hsub hN_open huN
           rw [hbad_empty] at this
           exact this
-        rcases Set.not_subset.mp hnot_sub with ⟨y, ⟨hy_ball, hy_intV⟩, hy_not_bdry⟩
+        rcases xo.mp hnot_sub with ⟨y, ⟨hy_ball, hy_intV⟩, hy_not_bdry⟩
         refine ⟨y, ?_, by simpa [Metric.mem_ball, dist_comm] using hy_ball⟩
         have hy_std : y ∈ stdSimplex3 :=
           subchartPoly_subset_stdSimplex3 (hVj_sub j) (interior_subset hy_intV)
         have hy_U : unChart T y ∈ region U := by
           rw [hU_reg]; exact unChart_mem_closedTetrahedron T hy_std
-        rcases Set.mem_iUnion.mp hy_U with ⟨i0, hi0⟩
+        rcases z3.mp hy_U with ⟨i0, hi0⟩
         have hy_Ui : y ∈ subchartPoly T (U.piece i0) := by
           rw [← chart_image_closedTetrahedron (hUi_sub i0)]
           exact ⟨unChart T y, hi0, chart_unChart T hy_std⟩
         have hy_intUi : y ∈ interior (subchartPoly T (U.piece i0)) := by
           by_contra hnot
           apply hy_not_bdry
-          exact Set.mem_biUnion (x := i0) (Finset.mem_univ i0) ⟨hy_Ui, hnot⟩
+          exact xv (x := i0) (z5 i0) ⟨hy_Ui, hnot⟩
         have hy_int_cell : y ∈ interior (hPoly (cellCs i0 j)) := by
           rw [hcell_eq, interior_inter]
           exact ⟨hy_intUi, hy_intV⟩
-        have hi0_act : i0 ∈ I_act := Finset.mem_filter.mpr ⟨Finset.mem_univ i0, ⟨y, hy_int_cell⟩⟩
-        exact Set.mem_iUnion.mpr ⟨⟨i0, hi0_act⟩, interior_subset hy_int_cell⟩
+        have hi0_act : i0 ∈ I_act := z0.mpr ⟨z5 i0, ⟨y, hy_int_cell⟩⟩
+        exact z3.mpr ⟨⟨i0, hi0_act⟩, interior_subset hy_int_cell⟩
     · simp only [piecesMultiset, Z_j]
       calc
-        (∑ k : Fin (Fintype.card Idx_j), ({pieceZj (e_j.symm k)} : Multiset (Tetrahedron g)))
+        (∑ k : Fin (z9 Idx_j), ({pieceZj (e_j.symm k)} : Multiset (Tetrahedron g)))
           = ∑ p : Idx_j, ({pieceZj p} : Multiset (Tetrahedron g)) :=
-            Fintype.sum_equiv e_j.symm _ _ fun _ => rfl
-        _ = ∑ i : I_act, ∑ r : Fin (liftCell i.1 j (Finset.mem_filter.mp i.2).2).count,
-              ({(liftCell i.1 j (Finset.mem_filter.mp i.2).2).piece r} : Multiset (Tetrahedron g)) :=
-            Fintype.sum_sigma (f := fun p : Idx_j => ({pieceZj p} : Multiset (Tetrahedron g)))
+            x3 e_j.symm _ _ fun _ => rfl
+        _ = ∑ i : I_act, ∑ r : Fin (liftCell i.1 j (z0.mp i.2).2).count,
+              ({(liftCell i.1 j (z0.mp i.2).2).piece r} : Multiset (Tetrahedron g)) :=
+            xc (f := fun p : Idx_j => ({pieceZj p} : Multiset (Tetrahedron g)))
         _ = ∑ i ∈ I_act,
               if hact : actPred i j then
                 ∑ r : Fin (liftCell i j hact).count, {(liftCell i j hact).piece r}
               else 0 := by
-            rw [← Finset.sum_coe_sort I_act]
-            refine Finset.sum_congr rfl fun i _ => ?_
-            rw [dif_pos (Finset.mem_filter.mp i.2).2]
+            rw [← xw I_act]
+            refine z7 rfl fun i _ => ?_
+            rw [dif_pos (z0.mp i.2).2]
   let term : Fin U.count → Fin V.count → Multiset (Tetrahedron g) := fun i j =>
     if hact : actPred i j then
       ∑ r : Fin (liftCell i j hact).count, {(liftCell i j hact).piece r}
     else 0
   have hsumU : ∀ i : Fin U.count,
-      (∑ j ∈ Finset.univ.filter (fun j => actPred i j), term i j) = ∑ j : Fin V.count, term i j := by
+      (∑ j ∈ z4.filter (fun j => actPred i j), term i j) = ∑ j : Fin V.count, term i j := by
     intro i
-    rw [Finset.sum_filter]
-    refine Finset.sum_congr rfl fun j _ => ?_
+    rw [qh]
+    refine z7 rfl fun j _ => ?_
     by_cases h : actPred i j <;> simp [term, h]
   have hsumV : ∀ j : Fin V.count,
-      (∑ i ∈ Finset.univ.filter (fun i => actPred i j), term i j) = ∑ i : Fin U.count, term i j := by
+      (∑ i ∈ z4.filter (fun i => actPred i j), term i j) = ∑ i : Fin U.count, term i j := by
     intro j
-    rw [Finset.sum_filter]
-    refine Finset.sum_congr rfl fun i _ => ?_
+    rw [qh]
+    refine z7 rfl fun i _ => ?_
     by_cases h : actPred i j <;> simp [term, h]
   refine ⟨∑ i : Fin U.count, ∑ j : Fin V.count, term i j, ?_, ?_⟩
-  · exact MultisetRefines.finset_sum Finset.univ U.piece (fun i => ∑ j, term i j) fun i _ => by
+  · exact MultisetRefines.finset_sum z4 U.piece (fun i => ∑ j, term i j) fun i _ => by
       rw [← hsumU i]; exact hU_row i
-  · rw [Finset.sum_comm]
-    exact MultisetRefines.finset_sum Finset.univ V.piece (fun j => ∑ i, term i j) fun j _ => by
+  · rw [xh]
+    exact MultisetRefines.finset_sum z4 V.piece (fun j => ∑ i, term i j) fun j _ => by
       rw [← hsumV j]; exact hV_col j
 
 lemma common_multiset_refinement {g : Geometry} {M M1 M2 : Multiset (Tetrahedron g)}
     (h1 : MultisetRefines M M1) (h2 : MultisetRefines M M2) :
     ∃ M3 : Multiset (Tetrahedron g), MultisetRefines M1 M3 ∧ MultisetRefines M2 M3 := by
-  induction M using Multiset.induction_on generalizing M1 M2 with
+  induction M using zh generalizing M1 M2 with
   | empty =>
     rw [MultisetRefines.zero_left_iff.mp h1, MultisetRefines.zero_left_iff.mp h2]
     exact ⟨0, .zero, .zero⟩
   | cons T M' ih =>
-    have hcons : T ::ₘ M' = {T} + M' := (Multiset.singleton_add T M').symm
+    have hcons : T ::ₘ M' = {T} + M' := (zo T M').symm
     rw [hcons] at h1 h2
     rcases h1.split_add with ⟨N1, M1', rfl, hN1, hM1'⟩
     rcases h2.split_add with ⟨N2, M2', rfl, hN2, hM2'⟩
@@ -4669,7 +4684,7 @@ lemma common_multiset_refinement {g : Geometry} {M M1 M2 : Multiset (Tetrahedron
 
 def outSliceCs {g : Geometry} (τ D : Tetrahedron g) (r : Fin 4) : List (X3 × ℝ) :=
   stdSimplex3Cs ++
-    (((List.finRange 4).filter fun k => decide (k < r)).map fun k => halfspacePairLE τ (D.normal k)) ++
+    (((qp 4).filter fun k => decide (k < r)).map fun k => halfspacePairLE τ (D.normal k)) ++
     [halfspacePairGE τ (D.normal r)]
 
 lemma hPoly_outSliceCs {g : Geometry} (τ D : Tetrahedron g) (r : Fin 4) :
@@ -4678,21 +4693,21 @@ lemma hPoly_outSliceCs {g : Geometry} (τ D : Tetrahedron g) (r : Fin 4) :
         (∀ k : Fin 4, k < r → form g (D.normal k) (affLift τ u) ≤ 0) ∧
         0 ≤ form g (D.normal r) (affLift τ u)} := by
   ext u
-  simp only [outSliceCs, hPoly_append, hPoly_stdSimplex3Cs, Set.mem_inter_iff, Set.mem_ofPred_eq]
+  simp only [outSliceCs, hPoly_append, hPoly_stdSimplex3Cs, q1, z6]
   constructor
   · rintro ⟨⟨hu_std, hlt⟩, hge⟩
     refine ⟨hu_std, fun k hkr => ?_, ?_⟩
     · apply (dot_halfspacePairLE_iff τ (D.normal k) u).mp
-      exact hlt _ (List.mem_map.mpr ⟨k, List.mem_filter.mpr ⟨List.mem_finRange k, decide_eq_true hkr⟩, rfl⟩)
-    · exact (dot_halfspacePairGE_iff τ (D.normal r) u).mp (hge _ (List.mem_singleton.mpr rfl))
+      exact hlt _ (q6.mpr ⟨k, q7.mpr ⟨jh k, decide_eq_true hkr⟩, rfl⟩)
+    · exact (dot_halfspacePairGE_iff τ (D.normal r) u).mp (hge _ (ja.mpr rfl))
   · rintro ⟨hu_std, hlt, hge⟩
     refine ⟨⟨hu_std, ?_⟩, ?_⟩
     · rintro _ hp
-      rcases List.mem_map.mp hp with ⟨k, hk_filt, rfl⟩
-      have hkr : k < r := of_decide_eq_true (List.mem_filter.mp hk_filt).2
+      rcases q6.mp hp with ⟨k, hk_filt, rfl⟩
+      have hkr : k < r := of_decide_eq_true (q7.mp hk_filt).2
       exact (dot_halfspacePairLE_iff τ (D.normal k) u).mpr (hlt k hkr)
     · rintro _ hp
-      rw [List.mem_singleton.mp hp]
+      rw [ja.mp hp]
       exact (dot_halfspacePairGE_iff τ (D.normal r) u).mpr hge
 
 lemma outSliceCs_interior_strict {g : Geometry} (τ D : Tetrahedron g) (r : Fin 4)
@@ -4711,17 +4726,17 @@ lemma outSliceCs_interior_strict {g : Geometry} (τ D : Tetrahedron g) (r : Fin 
       have hb0 : (halfspacePairLE τ (D.normal k)).2 = 0 := by
         have := dot_halfspacePairLE_eq τ (D.normal k) u
         rw [ha0, dot_zero_left, hzero] at this; linarith
-      have huniv : {v : X3 | form g (D.normal k) (affLift τ v) = 0} = Set.univ := by
+      have huniv : {v : X3 | form g (D.normal k) (affLift τ v) = 0} = q4 := by
         ext v; have := dot_halfspacePairLE_eq τ (D.normal k) v
         rw [ha0, hb0, dot_zero_left] at this; simp; linarith
       rw [huniv, interior_univ] at hemp
-      exact Set.univ_nonempty.ne_empty hemp
+      exact je.ne_empty hemp
     rcases Metric.mem_nhds_iff.mp (mem_interior_iff_mem_nhds.mp hu) with ⟨δ, hδ, hball⟩
     let a_vec := (halfspacePairLE τ (D.normal k)).1
     let t : ℝ := δ / (2 * (‖a_vec‖ + 1))
     have ht : 0 < t := div_pos hδ (by positivity)
     have hmem_ball : u + t • a_vec ∈ Metric.ball u δ := by
-      rw [Metric.mem_ball, dist_eq_norm, add_sub_cancel_left, norm_smul, Real.norm_eq_abs, abs_of_pos ht]
+      rw [Metric.mem_ball, dist_eq_norm, add_sub_cancel_left, norm_smul, zc, abs_of_pos ht]
       have hden : 0 < 2 * (‖a_vec‖ + 1) := by positivity
       calc
         δ / (2 * (‖a_vec‖ + 1)) * ‖a_vec‖ ≤ δ / (2 * (‖a_vec‖ + 1)) * (‖a_vec‖ + 1) :=
@@ -4743,18 +4758,18 @@ lemma outSliceCs_interior_strict {g : Geometry} (τ D : Tetrahedron g) (r : Fin 
       have hb0 : (halfspacePairLE τ (D.normal r)).2 = 0 := by
         have := dot_halfspacePairLE_eq τ (D.normal r) u
         rw [ha0, dot_zero_left, ← hzero] at this; linarith
-      have huniv : {v : X3 | form g (D.normal r) (affLift τ v) = 0} = Set.univ := by
+      have huniv : {v : X3 | form g (D.normal r) (affLift τ v) = 0} = q4 := by
         ext v; have := dot_halfspacePairLE_eq τ (D.normal r) v
         rw [ha0, hb0, dot_zero_left] at this; simp; linarith
       rw [huniv, interior_univ] at hemp
-      exact Set.univ_nonempty.ne_empty hemp
+      exact je.ne_empty hemp
     rcases Metric.mem_nhds_iff.mp (mem_interior_iff_mem_nhds.mp hu) with ⟨δ, hδ, hball⟩
     let a_vec := (halfspacePairLE τ (D.normal r)).1
     let t : ℝ := δ / (2 * (‖a_vec‖ + 1))
     have ht : 0 < t := div_pos hδ (by positivity)
     have hmem_ball : u - t • a_vec ∈ Metric.ball u δ := by
       rw [Metric.mem_ball, dist_eq_norm, sub_sub_cancel_left, norm_neg, norm_smul,
-        Real.norm_eq_abs, abs_of_pos ht]
+        zc, abs_of_pos ht]
       have hden : 0 < 2 * (‖a_vec‖ + 1) := by positivity
       calc
         δ / (2 * (‖a_vec‖ + 1)) * ‖a_vec‖ ≤ δ / (2 * (‖a_vec‖ + 1)) * (‖a_vec‖ + 1) :=
@@ -4782,7 +4797,7 @@ lemma split_five_cells_cover_and_disjoint {g : Geometry} (τ D : Tetrahedron g) 
     rw [hPoly_append, hPoly_stdSimplex3Cs, hPoly_tetraConstraints]
   refine ⟨?_, ?_⟩
   · intro m1 m2 hne
-    rw [Set.disjoint_left]
+    rw [zb]
     intro u hu1 hu2
     revert m1 m2 hne hu1 hu2
     intro m1
@@ -4805,13 +4820,13 @@ lemma split_five_cells_cover_and_disjoint {g : Geometry} (τ D : Tetrahedron g) 
         rcases lt_or_gt_of_ne hr_ne with hlt | hgt
         · linarith [hs1.2, hs2.1 r1 hlt]
         · linarith [hs2.2, hs1.1 r2 hgt]
-  · let M_act := Finset.univ.filter (fun m : Fin 5 => (interior (hPoly (cellCs m))).Nonempty)
+  · let M_act := z4.filter (fun m : Fin 5 => (interior (hPoly (cellCs m))).Nonempty)
     let U_all := ⋃ (m : Fin 5) (_ : (interior (hPoly (cellCs m))).Nonempty), hPoly (cellCs m)
     have hU_eq : U_all = ⋃ m ∈ M_act, hPoly (cellCs m) := by
       ext v; simp [U_all, M_act]
     have hU_closed : IsClosed U_all :=
       hU_eq ▸ isClosed_biUnion_finset fun m _ => isClosed_hPoly (cellCs m)
-    apply Set.Subset.antisymm
+    apply zi
     · rintro u hu
       rcases Set.mem_iUnion₂.mp hu with ⟨m, -, hm_u⟩
       exact Fin.cases (fun h => (hin_eq ▸ h).1) (fun r h => ((hPoly_outSliceCs τ D r) ▸ h).1) m hm_u
@@ -4825,26 +4840,26 @@ lemma split_five_cells_cover_and_disjoint {g : Geometry} (τ D : Tetrahedron g) 
         have := D.normal_pos k; rw [h0, form_zero_left] at this; linarith
       let Z : Fin 4 → Set X3 := fun k => {v : X3 | form g (D.normal k) (affLift τ v) = 0}
       have haff_cont : Continuous (affLift τ) := by unfold affLift; fun_prop
-      have hZ_closed : ∀ k ∈ (Finset.univ : Finset (Fin 4)), IsClosed (Z k) := fun k _ =>
+      have hZ_closed : ∀ k ∈ (z4 : Finset (Fin 4)), IsClosed (Z k) := fun k _ =>
         isClosed_eq ((continuous_form_right g (D.normal k)).comp haff_cont) continuous_const
-      have hZ_empty : ∀ k ∈ (Finset.univ : Finset (Fin 4)), interior (Z k) = ∅ := fun k _ =>
+      have hZ_empty : ∀ k ∈ (z4 : Finset (Fin 4)), interior (Z k) = ∅ := fun k _ =>
         interior_affLift_hyperplane_eq_empty τ (hdn_ne k)
-      have hbad := interior_biUnion_eq_empty Finset.univ hZ_closed hZ_empty
+      have hbad := interior_biUnion_eq_empty z4 hZ_closed hZ_empty
       have hopen_std : IsOpen openStdSimplex3 := by
         rw [openStdSimplex3_eq_interior]; exact isOpen_interior
       let N_open := Metric.ball u δ ∩ openStdSimplex3
       have hN_open : IsOpen N_open := Metric.isOpen_ball.inter hopen_std
       have huN : u ∈ N_open := ⟨Metric.mem_ball_self hδ, hu_open⟩
-      have hnot_sub : ¬ (N_open ⊆ ⋃ k ∈ (Finset.univ : Finset (Fin 4)), Z k) := by
+      have hnot_sub : ¬ (N_open ⊆ ⋃ k ∈ (z4 : Finset (Fin 4)), Z k) := by
         intro hsub
         have := interior_maximal hsub hN_open huN
         rw [hbad] at this
         exact this
-      rcases Set.not_subset.mp hnot_sub with ⟨y, ⟨hy_ball, hy_open⟩, hy_not_Z⟩
+      rcases xo.mp hnot_sub with ⟨y, ⟨hy_ball, hy_open⟩, hy_not_Z⟩
       refine ⟨y, ?_, by simpa [Metric.mem_ball, dist_comm] using hy_ball⟩
       have hy_nz : ∀ k : Fin 4, form g (D.normal k) (affLift τ y) ≠ 0 := by
         intro k hk0
-        exact hy_not_Z (Set.mem_biUnion (x := k) (Finset.mem_univ k) hk0)
+        exact hy_not_Z (xv (x := k) (z5 k) hk0)
       have hy_int_std : y ∈ interior stdSimplex3 := by
         rwa [← openStdSimplex3_eq_interior]
       by_cases hall_neg : ∀ k : Fin 4, form g (D.normal k) (affLift τ y) < 0
@@ -4855,34 +4870,34 @@ lemma split_five_cells_cover_and_disjoint {g : Geometry} (τ D : Tetrahedron g) 
           let U_sub : Set X3 := ⋂ k : Fin 4, {v : X3 | form g (D.normal k) (affLift τ v) < 0}
           have hU_sub_open : IsOpen U_sub := isOpen_iInter_of_finite fun k =>
             isOpen_lt ((continuous_form_right g (D.normal k)).comp haff_cont) continuous_const
-          exact interior_maximal (fun v hv k => (Set.mem_iInter.mp hv k).le) hU_sub_open
-            (Set.mem_iInter.mpr hall_neg)
+          exact interior_maximal (fun v hv k => (zr.mp hv k).le) hU_sub_open
+            (zr.mpr hall_neg)
         exact Set.mem_iUnion₂.mpr ⟨0, ⟨y, hy_int0⟩, interior_subset hy_int0⟩
-      · let posSet := Finset.univ.filter fun k : Fin 4 => 0 < form g (D.normal k) (affLift τ y)
+      · let posSet := z4.filter fun k : Fin 4 => 0 < form g (D.normal k) (affLift τ y)
         have hpos_ne : posSet.Nonempty := by
           by_contra hemp
-          rw [Finset.not_nonempty_iff_eq_empty] at hemp
+          rw [qi] at hemp
           apply hall_neg
           intro k
           have hnot_pos : ¬ (0 < form g (D.normal k) (affLift τ y)) := by
             intro hp
-            have : k ∈ posSet := Finset.mem_filter.mpr ⟨Finset.mem_univ k, hp⟩
+            have : k ∈ posSet := z0.mpr ⟨z5 k, hp⟩
             rw [hemp] at this
-            exact Finset.notMem_empty k this
+            exact j6 k this
           exact lt_of_le_of_ne (not_lt.mp hnot_pos) (hy_nz k)
         let r : Fin 4 := posSet.min' hpos_ne
         have hr_pos : 0 < form g (D.normal r) (affLift τ y) :=
-          (Finset.mem_filter.mp (posSet.min'_mem hpos_ne)).2
+          (z0.mp (posSet.min'_mem hpos_ne)).2
         have hr_lt : ∀ k : Fin 4, k < r → form g (D.normal k) (affLift τ y) < 0 := by
           intro k hkr
           have hk_not : k ∉ posSet := fun hk => not_le.mpr hkr (posSet.min'_le k hk)
           have hnot_pos : ¬ (0 < form g (D.normal k) (affLift τ y)) :=
-            fun hp => hk_not (Finset.mem_filter.mpr ⟨Finset.mem_univ k, hp⟩)
+            fun hp => hk_not (z0.mpr ⟨z5 k, hp⟩)
           exact lt_of_le_of_ne (not_lt.mp hnot_pos) (hy_nz k)
         have hy_intr : y ∈ interior (hPoly (cellCs r.succ)) := by
           change y ∈ interior (hPoly (outSliceCs τ D r))
           let U_r : Set X3 := openStdSimplex3 ∩
-            (⋂ k ∈ Finset.univ.filter (fun k : Fin 4 => k < r),
+            (⋂ k ∈ z4.filter (fun k : Fin 4 => k < r),
               {v : X3 | form g (D.normal k) (affLift τ v) < 0}) ∩
             {v : X3 | 0 < form g (D.normal r) (affLift τ v)}
           have hUr_open : IsOpen U_r :=
@@ -4893,11 +4908,11 @@ lemma split_five_cells_cover_and_disjoint {g : Geometry} (τ D : Tetrahedron g) 
             rintro v ⟨⟨hv_open, hv_lt⟩, hv_gt⟩
             rw [hPoly_outSliceCs]
             refine ⟨interior_subset (openStdSimplex3_eq_interior ▸ hv_open), fun k hkr => ?_, hv_gt.le⟩
-            exact (Set.mem_iInter₂.mp hv_lt k (Finset.mem_filter.mpr ⟨Finset.mem_univ k, hkr⟩)).le
+            exact (Set.mem_iInter₂.mp hv_lt k (z0.mpr ⟨z5 k, hkr⟩)).le
           refine interior_maximal hUr_sub hUr_open ⟨⟨hy_open, ?_⟩, hr_pos⟩
           rw [Set.mem_iInter₂]
           intro k hk
-          exact hr_lt k (Finset.mem_filter.mp hk).2
+          exact hr_lt k (z0.mp hk).2
         exact Set.mem_iUnion₂.mpr ⟨r.succ, ⟨y, hy_intr⟩, interior_subset hy_intr⟩
 
 lemma split_tetra_by_other {g : Geometry} (τ D : Tetrahedron g) :
@@ -4914,15 +4929,15 @@ lemma split_tetra_by_other {g : Geometry} (τ D : Tetrahedron g) :
     Fin.cases (fun _ hu => (hin_eq ▸ hu).1) (fun r _ hu => ((hPoly_outSliceCs τ D r) ▸ hu).1)
   rcases split_five_cells_cover_and_disjoint τ D with ⟨hdisj_int, hcov_std⟩
   let actPred : Fin 5 → Prop := fun m => (interior (hPoly (cellCs m))).Nonempty
-  let M_act := Finset.univ.filter actPred
+  let M_act := z4.filter actPred
   let liftM : ∀ m : Fin 5, actPred m → LiftedSubpoly τ (hPoly (cellCs m)) :=
     fun m hact => lift_hPoly_triangulation τ (cellCs m) (hcell_std m) hact
-  let Idx := Σ m : M_act, Fin (liftM m.1 (Finset.mem_filter.mp m.2).2).count
-  let e : Idx ≃ Fin (Fintype.card Idx) := Fintype.equivFin Idx
+  let Idx := Σ m : M_act, Fin (liftM m.1 (z0.mp m.2).2).count
+  let e : Idx ≃ Fin (z9 Idx) := zm Idx
   let pieceW : Idx → Tetrahedron g := fun p =>
-    (liftM p.1.1 (Finset.mem_filter.mp p.1.2).2).piece p.2
+    (liftM p.1.1 (z0.mp p.1.2).2).piece p.2
   let W : Polyhedron g :=
-    { count := Fintype.card Idx
+    { count := z9 Idx
       piece := fun k => pieceW (e.symm k)
       disjoint_interior := fun k1 k2 hk => by
         dsimp only
@@ -4934,10 +4949,10 @@ lemma split_tetra_by_other {g : Geometry} (τ D : Tetrahedron g) :
           have hs : s1 ≠ s2 := by
             intro hss; subst hss
             exact hk (e.symm.injective (h1.trans h2.symm))
-          exact (liftM m1 (Finset.mem_filter.mp hm1).2).disjoint_open hs
-        · have ho1 := (liftM m1 (Finset.mem_filter.mp hm1).2).open_in_int s1
-          have ho2 := (liftM m2 (Finset.mem_filter.mp hm2).2).open_in_int s2
-          rw [Set.disjoint_left]
+          exact (liftM m1 (z0.mp hm1).2).disjoint_open hs
+        · have ho1 := (liftM m1 (z0.mp hm1).2).open_in_int s1
+          have ho2 := (liftM m2 (z0.mp hm2).2).open_in_int s2
+          rw [zb]
           intro x hx1 hx2
           rcases ho1 hx1 with ⟨u1, hu1, rfl⟩
           rcases ho2 hx2 with ⟨u2, hu2, heq⟩
@@ -4948,26 +4963,26 @@ lemma split_tetra_by_other {g : Geometry} (τ D : Tetrahedron g) :
             rw [chart_unChart τ hu2_std, chart_unChart τ hu1_std] at this
             exact this.symm
           subst hu_eq
-          exact Set.disjoint_left.mp (hdisj_int m1 m2 hm) hu1 hu2 }
+          exact zb.mp (hdisj_int m1 m2 hm) hu1 hu2 }
   have hW_reg : region W = closedTetrahedron τ := by
     have hreg_eq : region W = unChart τ '' (⋃ (m : Fin 5) (_ : actPred m), hPoly (cellCs m)) := by
       ext x
-      simp only [region, W, Set.mem_iUnion, Set.mem_image]
+      simp only [region, W, z3, xt]
       constructor
       · rintro ⟨k, hk⟩
         rcases h : e.symm k with ⟨m, s⟩
-        have hk' : x ∈ closedTetrahedron ((liftM m.1 (Finset.mem_filter.mp m.2).2).piece s) := by
+        have hk' : x ∈ closedTetrahedron ((liftM m.1 (z0.mp m.2).2).piece s) := by
           simpa [h, pieceW] using hk
-        have hmem_u : x ∈ ⋃ r, closedTetrahedron ((liftM m.1 (Finset.mem_filter.mp m.2).2).piece r) :=
-          Set.mem_iUnion.mpr ⟨s, hk'⟩
-        rw [(liftM m.1 (Finset.mem_filter.mp m.2).2).cover_closed] at hmem_u
+        have hmem_u : x ∈ ⋃ r, closedTetrahedron ((liftM m.1 (z0.mp m.2).2).piece r) :=
+          z3.mpr ⟨s, hk'⟩
+        rw [(liftM m.1 (z0.mp m.2).2).cover_closed] at hmem_u
         rcases hmem_u with ⟨u, hu, rfl⟩
-        exact ⟨u, ⟨m.1, (Finset.mem_filter.mp m.2).2, hu⟩, rfl⟩
+        exact ⟨u, ⟨m.1, (z0.mp m.2).2, hu⟩, rfl⟩
       · rintro ⟨u, ⟨m, hm_act, hum⟩, rfl⟩
         have hmem_u : unChart τ u ∈ unChart τ '' hPoly (cellCs m) := ⟨u, hum, rfl⟩
         rw [← (liftM m hm_act).cover_closed] at hmem_u
-        rcases Set.mem_iUnion.mp hmem_u with ⟨s, hs⟩
-        refine ⟨e ⟨⟨m, Finset.mem_filter.mpr ⟨Finset.mem_univ m, hm_act⟩⟩, s⟩, ?_⟩
+        rcases z3.mp hmem_u with ⟨s, hs⟩
+        refine ⟨e ⟨⟨m, z0.mpr ⟨z5 m, hm_act⟩⟩, s⟩, ?_⟩
         rw [e.symm_apply_apply]
         exact hs
     rw [hreg_eq, hcov_std]
@@ -4983,20 +4998,20 @@ lemma split_tetra_by_other {g : Geometry} (τ D : Tetrahedron g) :
     rw [← Fin.sum_univ_succ]
     simp only [piecesMultiset, W]
     calc
-      (∑ k : Fin (Fintype.card Idx), ({pieceW (e.symm k)} : Multiset (Tetrahedron g)))
+      (∑ k : Fin (z9 Idx), ({pieceW (e.symm k)} : Multiset (Tetrahedron g)))
         = ∑ p : Idx, ({pieceW p} : Multiset (Tetrahedron g)) :=
-          Fintype.sum_equiv e.symm _ _ fun _ => rfl
-      _ = ∑ m : M_act, ∑ s : Fin (liftM m.1 (Finset.mem_filter.mp m.2).2).count,
-            ({(liftM m.1 (Finset.mem_filter.mp m.2).2).piece s} : Multiset (Tetrahedron g)) :=
-          Fintype.sum_sigma (f := fun p : Idx => ({pieceW p} : Multiset (Tetrahedron g)))
+          x3 e.symm _ _ fun _ => rfl
+      _ = ∑ m : M_act, ∑ s : Fin (liftM m.1 (z0.mp m.2).2).count,
+            ({(liftM m.1 (z0.mp m.2).2).piece s} : Multiset (Tetrahedron g)) :=
+          xc (f := fun p : Idx => ({pieceW p} : Multiset (Tetrahedron g)))
       _ = ∑ m ∈ M_act, cellMult m := by
-          rw [← Finset.sum_coe_sort M_act]
-          refine Finset.sum_congr rfl fun m _ => ?_
+          rw [← xw M_act]
+          refine z7 rfl fun m _ => ?_
           dsimp only [cellMult]
-          rw [dif_pos (Finset.mem_filter.mp m.2).2]
+          rw [dif_pos (z0.mp m.2).2]
       _ = ∑ m : Fin 5, cellMult m := by
-          rw [Finset.sum_filter]
-          refine Finset.sum_congr rfl fun m _ => ?_
+          rw [qh]
+          refine z7 rfl fun m _ => ?_
           by_cases h : actPred m
           · dsimp only [cellMult]; rw [dif_pos h, if_pos h]
           · dsimp only [cellMult]; rw [dif_neg h, if_neg h]
@@ -5004,11 +5019,11 @@ lemma split_tetra_by_other {g : Geometry} (τ D : Tetrahedron g) :
   · intro S hS
     dsimp only [cellMult] at hS
     split_ifs at hS with hact
-    · rcases Multiset.mem_sum.mp hS with ⟨s, _, hs_mem⟩
-      rw [Multiset.mem_singleton.mp hs_mem]
+    · rcases zs.mp hS with ⟨s, _, hs_mem⟩
+      rw [zf.mp hs_mem]
       intro x hx
       have hmem_u : x ∈ ⋃ s', closedTetrahedron ((liftM 0 hact).piece s') :=
-        Set.mem_iUnion.mpr ⟨s, hx⟩
+        z3.mpr ⟨s, hx⟩
       rw [(liftM 0 hact).cover_closed] at hmem_u
       rcases hmem_u with ⟨u, hu, rfl⟩
       change u ∈ hPoly inCs at hu
@@ -5020,11 +5035,11 @@ lemma split_tetra_by_other {g : Geometry} (τ D : Tetrahedron g) :
       exact mul_nonpos_of_nonneg_of_nonpos hns.le (hu.2 k)
     · simp at hS
   · intro S hS
-    rcases Multiset.mem_sum.mp hS with ⟨r, _, hr_mem⟩
+    rcases zs.mp hS with ⟨r, _, hr_mem⟩
     dsimp only [cellMult] at hr_mem
     split_ifs at hr_mem with hact
-    · rcases Multiset.mem_sum.mp hr_mem with ⟨s, _, hs_mem⟩
-      rw [Multiset.mem_singleton.mp hs_mem, Set.disjoint_left]
+    · rcases zs.mp hr_mem with ⟨s, _, hs_mem⟩
+      rw [zf.mp hs_mem, zb]
       intro x hx_open hx_D
       rcases (liftM r.succ hact).open_in_int s hx_open with ⟨u, hu, rfl⟩
       change u ∈ interior (hPoly (outSliceCs τ D r)) at hu
@@ -5051,19 +5066,19 @@ lemma extend_subtetrahedron {g : Geometry} {S T : Tetrahedron g}
     rw [hin_eq, interior_subchartPoly hsub, ← chart_image_openTetrahedron hsub]
     exact (openTetrahedron_nonempty S).image _
   let outActPred : Fin 4 → Prop := fun r => (interior (hPoly (outSliceCs T S r))).Nonempty
-  let R_act := Finset.univ.filter outActPred
+  let R_act := z4.filter outActPred
   let liftOut : ∀ r : Fin 4, outActPred r → LiftedSubpoly T (hPoly (outSliceCs T S r)) :=
     fun r hact => lift_hPoly_triangulation T (outSliceCs T S r)
       (fun _ hu => ((hPoly_outSliceCs T S r) ▸ hu).1) hact
-  let OutIdx := Σ r : R_act, Fin (liftOut r.1 (Finset.mem_filter.mp r.2).2).count
+  let OutIdx := Σ r : R_act, Fin (liftOut r.1 (z0.mp r.2).2).count
   let TotalIdx := Unit ⊕ OutIdx
-  let e : TotalIdx ≃ Fin (Fintype.card TotalIdx) := Fintype.equivFin TotalIdx
+  let e : TotalIdx ≃ Fin (z9 TotalIdx) := zm TotalIdx
   let pieceFn : TotalIdx → Tetrahedron g := fun idx =>
     match idx with
     | Sum.inl () => S
-    | Sum.inr ⟨r, s⟩ => (liftOut r.1 (Finset.mem_filter.mp r.2).2).piece s
+    | Sum.inr ⟨r, s⟩ => (liftOut r.1 (z0.mp r.2).2).piece s
   let W : Polyhedron g :=
-    { count := Fintype.card TotalIdx
+    { count := z9 TotalIdx
       piece := fun k => pieceFn (e.symm k)
       disjoint_interior := fun k1 k2 hk => by
         dsimp only
@@ -5071,9 +5086,9 @@ lemma extend_subtetrahedron {g : Geometry} {S T : Tetrahedron g}
         rcases h2 : e.symm k2 with ⟨⟩ | ⟨⟨r2, hr2⟩, s2⟩
         · exact False.elim (hk (e.symm.injective (h1.trans h2.symm)))
         · dsimp only [pieceFn]
-          rw [Set.disjoint_left]
+          rw [zb]
           intro x hxS hx_out
-          rcases (liftOut r2 (Finset.mem_filter.mp hr2).2).open_in_int s2 hx_out with ⟨u, hu, rfl⟩
+          rcases (liftOut r2 (z0.mp hr2).2).open_in_int s2 hx_out with ⟨u, hu, rfl⟩
           have hpos := (outSliceCs_interior_strict T S r2 hu).2
           have hu_std : u ∈ stdSimplex3 := ((hPoly_outSliceCs T S r2) ▸ interior_subset hu).1
           have hns := (affLift_mem_cone T hu_std).2.1
@@ -5081,9 +5096,9 @@ lemma extend_subtetrahedron {g : Geometry} {S T : Tetrahedron g}
           rw [unChart, form_smul_right] at hlt
           nlinarith
         · dsimp only [pieceFn]
-          rw [Set.disjoint_left]
+          rw [zb]
           intro x hx_out hxS
-          rcases (liftOut r1 (Finset.mem_filter.mp hr1).2).open_in_int s1 hx_out with ⟨u, hu, rfl⟩
+          rcases (liftOut r1 (z0.mp hr1).2).open_in_int s1 hx_out with ⟨u, hu, rfl⟩
           have hpos := (outSliceCs_interior_strict T S r1 hu).2
           have hu_std : u ∈ stdSimplex3 := ((hPoly_outSliceCs T S r1) ▸ interior_subset hu).1
           have hns := (affLift_mem_cone T hu_std).2.1
@@ -5096,10 +5111,10 @@ lemma extend_subtetrahedron {g : Geometry} {S T : Tetrahedron g}
             have hs : s1 ≠ s2 := by
               intro hss; subst hss
               exact hk (e.symm.injective (h1.trans h2.symm))
-            exact (liftOut r1 (Finset.mem_filter.mp hr1).2).disjoint_open hs
-          · have ho1 := (liftOut r1 (Finset.mem_filter.mp hr1).2).open_in_int s1
-            have ho2 := (liftOut r2 (Finset.mem_filter.mp hr2).2).open_in_int s2
-            rw [Set.disjoint_left]
+            exact (liftOut r1 (z0.mp hr1).2).disjoint_open hs
+          · have ho1 := (liftOut r1 (z0.mp hr1).2).open_in_int s1
+            have ho2 := (liftOut r2 (z0.mp hr2).2).open_in_int s2
+            rw [zb]
             intro x hx1 hx2
             rcases ho1 hx1 with ⟨u1, hu1, rfl⟩
             rcases ho2 hx2 with ⟨u2, hu2, heq⟩
@@ -5111,13 +5126,13 @@ lemma extend_subtetrahedron {g : Geometry} {S T : Tetrahedron g}
               exact this.symm
             subst hu_eq
             have hne_succ : r1.succ ≠ r2.succ := fun h => hr (Fin.succ_inj.mp h)
-            exact Set.disjoint_left.mp (hdisj_int r1.succ r2.succ hne_succ) hu1 hu2 }
+            exact zb.mp (hdisj_int r1.succ r2.succ hne_succ) hu1 hu2 }
   have hW_reg : region W = closedTetrahedron T := by
     have hreg_eq : region W =
         unChart T '' (⋃ (m : Fin 5) (_ : (interior (hPoly (cellCs m))).Nonempty),
           hPoly (cellCs m)) := by
       ext x
-      simp only [region, W, Set.mem_iUnion, Set.mem_image]
+      simp only [region, W, z3, xt]
       constructor
       · rintro ⟨k, hk⟩
         rcases h : e.symm k with ⟨⟩ | ⟨r, s⟩
@@ -5125,13 +5140,13 @@ lemma extend_subtetrahedron {g : Geometry} {S T : Tetrahedron g}
           rw [← unChart_image_subchartPoly hsub, ← hin_eq] at hxS
           rcases hxS with ⟨u, hu, rfl⟩
           exact ⟨u, ⟨0, hact0, hu⟩, rfl⟩
-        · have hk' : x ∈ closedTetrahedron ((liftOut r.1 (Finset.mem_filter.mp r.2).2).piece s) := by
+        · have hk' : x ∈ closedTetrahedron ((liftOut r.1 (z0.mp r.2).2).piece s) := by
             simpa [h, pieceFn] using hk
-          have hmem_u : x ∈ ⋃ s', closedTetrahedron ((liftOut r.1 (Finset.mem_filter.mp r.2).2).piece s') :=
-            Set.mem_iUnion.mpr ⟨s, hk'⟩
-          rw [(liftOut r.1 (Finset.mem_filter.mp r.2).2).cover_closed] at hmem_u
+          have hmem_u : x ∈ ⋃ s', closedTetrahedron ((liftOut r.1 (z0.mp r.2).2).piece s') :=
+            z3.mpr ⟨s, hk'⟩
+          rw [(liftOut r.1 (z0.mp r.2).2).cover_closed] at hmem_u
           rcases hmem_u with ⟨u, hu, rfl⟩
-          exact ⟨u, ⟨r.1.succ, (Finset.mem_filter.mp r.2).2, hu⟩, rfl⟩
+          exact ⟨u, ⟨r.1.succ, (z0.mp r.2).2, hu⟩, rfl⟩
       · rintro ⟨u, ⟨m, hm_act, hum⟩, rfl⟩
         revert m hm_act hum
         intro m
@@ -5149,8 +5164,8 @@ lemma extend_subtetrahedron {g : Geometry} {S T : Tetrahedron g}
           change u ∈ hPoly (outSliceCs T S r) at hum
           have hmem_u : unChart T u ∈ unChart T '' hPoly (outSliceCs T S r) := ⟨u, hum, rfl⟩
           rw [← (liftOut r hr_act).cover_closed] at hmem_u
-          rcases Set.mem_iUnion.mp hmem_u with ⟨s, hs⟩
-          refine ⟨e (Sum.inr ⟨⟨r, Finset.mem_filter.mpr ⟨Finset.mem_univ r, hr_act⟩⟩, s⟩), ?_⟩
+          rcases z3.mp hmem_u with ⟨s, hs⟩
+          refine ⟨e (Sum.inr ⟨⟨r, z0.mpr ⟨z5 r, hr_act⟩⟩, s⟩), ?_⟩
           rw [e.symm_apply_apply]
           exact hs
     rw [hreg_eq, hcov_std]
@@ -5158,17 +5173,17 @@ lemma extend_subtetrahedron {g : Geometry} {S T : Tetrahedron g}
     constructor
     · rintro ⟨u, hu, rfl⟩; exact unChart_mem_closedTetrahedron T hu
     · intro hx; exact ⟨chart T x, chart_mem_stdSimplex3 T hx, unChart_chart T hx⟩
-  refine ⟨∑ p : OutIdx, {(liftOut p.1.1 (Finset.mem_filter.mp p.1.2).2).piece p.2},
+  refine ⟨∑ p : OutIdx, {(liftOut p.1.1 (z0.mp p.1.2).2).piece p.2},
     W, hW_reg, ?_⟩
   simp only [piecesMultiset, W]
   calc
-    (∑ k : Fin (Fintype.card TotalIdx), ({pieceFn (e.symm k)} : Multiset (Tetrahedron g)))
+    (∑ k : Fin (z9 TotalIdx), ({pieceFn (e.symm k)} : Multiset (Tetrahedron g)))
       = ∑ idx : TotalIdx, ({pieceFn idx} : Multiset (Tetrahedron g)) :=
-        Fintype.sum_equiv e.symm _ _ fun _ => rfl
+        x3 e.symm _ _ fun _ => rfl
     _ = (∑ u : Unit, ({pieceFn (Sum.inl u)} : Multiset (Tetrahedron g))) +
           ∑ p : OutIdx, ({pieceFn (Sum.inr p)} : Multiset (Tetrahedron g)) :=
-        Fintype.sum_sum_type _
-    _ = {S} + ∑ p : OutIdx, {(liftOut p.1.1 (Finset.mem_filter.mp p.1.2).2).piece p.2} := by
+        j3 _
+    _ = {S} + ∑ p : OutIdx, {(liftOut p.1.1 (z0.mp p.1.2).2).piece p.2} := by
         rw [Fintype.sum_unique]
 
 lemma isClosed_closedTetrahedron {g : Geometry} (D : Tetrahedron g) :
@@ -5186,8 +5201,8 @@ lemma isClosed_closedTetrahedron {g : Geometry} (D : Tetrahedron g) :
       ext x; simp [mem_closedTetrahedron_iff, InModel]
     | hyperbolic =>
       ext x
-      simp only [mem_closedTetrahedron_iff, InModel, Set.mem_inter_iff, Set.mem_ofPred_eq,
-        Set.mem_iInter]
+      simp only [mem_closedTetrahedron_iff, InModel, q1, z6,
+        zr]
       constructor
       · rintro ⟨⟨hxx, hx0⟩, hn⟩
         have hs0 : Fin.succ (0 : Fin 3) = 1 := rfl
@@ -5255,24 +5270,24 @@ lemma subdiv_by_cover {g : Geometry} :
     have hout_cov : ∀ S ∈ M_out, closedTetrahedron S ⊆ ⋃ j : Fin M, closedTetrahedron (D j.succ) := by
       intro S hS
       rcases hτ_sub with ⟨W, hW_reg, hW_mult⟩
-      have hS_mem : S ∈ piecesMultiset W := by rw [hW_mult]; exact Multiset.mem_add.mpr (Or.inr hS)
-      rcases Multiset.mem_sum.mp hS_mem with ⟨i, _, hi_eq⟩
-      rw [Multiset.mem_singleton.mp hi_eq]
+      have hS_mem : S ∈ piecesMultiset W := by rw [hW_mult]; exact q5.mpr (Or.inr hS)
+      rcases zs.mp hS_mem with ⟨i, _, hi_eq⟩
+      rw [zf.mp hi_eq]
       have hWi_sub_τ : closedTetrahedron (W.piece i) ⊆ closedTetrahedron τ := by
-        rw [← hW_reg]; exact Set.subset_iUnion (fun i => closedTetrahedron (W.piece i)) i
+        rw [← hW_reg]; exact xk (fun i => closedTetrahedron (W.piece i)) i
       have hdisj_i : Disjoint (openTetrahedron (W.piece i)) (closedTetrahedron (D 0)) := by
-        rw [← Multiset.mem_singleton.mp hi_eq]; exact hout_disj S hS
+        rw [← zf.mp hi_eq]; exact hout_disj S hS
       have hopen_rest : openTetrahedron (W.piece i) ⊆ ⋃ j : Fin M, closedTetrahedron (D j.succ) := by
         intro x hx
         have hx_cov := hcov (hWi_sub_τ (openTetrahedron_subset_closedTetrahedron _ hx))
-        rcases Set.mem_iUnion.mp hx_cov with ⟨a, hxa⟩
+        rcases z3.mp hx_cov with ⟨a, hxa⟩
         revert a hxa
         intro a
         refine Fin.cases ?_ ?_ a
         · intro hx0
-          exact False.elim (Set.disjoint_left.mp hdisj_i hx hx0)
+          exact False.elim (zb.mp hdisj_i hx hx0)
         · intro j hxj
-          exact Set.mem_iUnion.mpr ⟨j, hxj⟩
+          exact z3.mpr ⟨j, hxj⟩
       have hrest_closed : IsClosed (⋃ j : Fin M, closedTetrahedron (D j.succ)) :=
         isClosed_iUnion_of_finite fun j => isClosed_closedTetrahedron (D j.succ)
       exact (closedTetrahedron_subset_closure_open (W.piece i)).trans
@@ -5285,21 +5300,21 @@ lemma subdiv_by_cover {g : Geometry} :
           ∀ (j : Fin M) (S : Tetrahedron g), S ∈ B j →
             closedTetrahedron S ⊆ closedTetrahedron (D j.succ) := by
       intro K
-      induction K using Multiset.induction_on with
+      induction K using zh with
       | empty =>
         intro _
         exact ⟨fun _ => 0, by simp [MultisetRefines.zero], fun _ _ h => by simp at h⟩
       | cons S K' ihK =>
         intro hK
-        rcases ih (fun j => D j.succ) S (hK S (Multiset.mem_cons_self S K')) with
+        rcases ih (fun j => D j.succ) S (hK S (x4 S K')) with
           ⟨B1, hB1_sub, hB1_inc⟩
-        rcases ihK (fun S' hS' => hK S' (Multiset.mem_cons_of_mem hS')) with
+        rcases ihK (fun S' hS' => hK S' (qq hS')) with
           ⟨B2, hB2_ref, hB2_inc⟩
         refine ⟨fun j => B1 j + B2 j, ?_, ?_⟩
-        · rw [Finset.sum_add_distrib]
+        · rw [xr]
           exact .cons hB1_sub hB2_ref
         · intro j T' hT'
-          rcases Multiset.mem_add.mp hT' with h1 | h2
+          rcases q5.mp hT' with h1 | h2
           · exact hB1_inc j T' h1
           · exact hB2_inc j T' h2
     rcases href_out M_out hout_cov with ⟨B, hB_ref, hB_inc⟩
@@ -5329,7 +5344,7 @@ lemma moveOrigin_symm_klein_small {g : Geometry} (T : Tetrahedron g) {η : ℝ}
     | spherical => dsimp [M_T]; norm_num
     | hyperbolic =>
       dsimp [M_T]
-      exact Finset.sum_pos (fun i _ => (T.vertex_mem i).2) Finset.univ_nonempty
+      exact qn (fun i _ => (T.vertex_mem i).2) qb
   let C_T : ℝ := 2 + 8 * (M_T + 1) ^ 2
   have hCT_pos : 0 < C_T := by dsimp [C_T]; positivity
   refine ⟨η / (4 * C_T), div_pos hη0 (by positivity), ?_⟩
@@ -5343,7 +5358,7 @@ lemma moveOrigin_symm_klein_small {g : Geometry} (T : Tetrahedron g) {η : ℝ}
   have hnorm_xp : ∀ k : Fin 4, |(x - p) k| ≤ dist x p := by
     intro k
     rw [dist_eq_norm]
-    simpa [Real.norm_eq_abs] using norm_le_pi_norm (x - p) k
+    simpa [zc] using norm_le_pi_norm (x - p) k
   have hbound_Lsymm : ∀ k : Fin 4, |L.symm (x - p) k| ≤ C_T * dist x p := by
     let z := x - p
     have hLform : ∀ u w : X4, form g (L.symm u) (L.symm w) = form g u w := by
@@ -5367,11 +5382,11 @@ lemma moveOrigin_symm_klein_small {g : Geometry} (T : Tetrahedron g) {η : ℝ}
       have hsum_le : ∑ i : Fin 4, (z i) ^ 2 ≤ 4 * (dist x p) ^ 2 := by
         calc
           ∑ i : Fin 4, (z i) ^ 2 ≤ ∑ _i : Fin 4, (dist x p) ^ 2 :=
-            Finset.sum_le_sum fun i _ => hzk_sq i
+            zl fun i _ => hzk_sq i
           _ = 4 * (dist x p) ^ 2 := by norm_num
       have hLk_sq : (L.symm z k) ^ 2 ≤ (2 * dist x p) ^ 2 := by
         have h1 : (L.symm z k) ^ 2 ≤ ∑ i : Fin 4, (L.symm z i) ^ 2 :=
-          Finset.single_le_sum (fun i _ => sq_nonneg _) (Finset.mem_univ k)
+          zp (fun i _ => sq_nonneg _) (z5 k)
         nlinarith [hsq_pres, hsum_le]
       have hLk_abs : |L.symm z k| ≤ 2 * dist x p := by
         have := sq_le_sq.mp hLk_sq
@@ -5438,7 +5453,7 @@ lemma moveOrigin_symm_klein_small {g : Geometry} (T : Tetrahedron g) {η : ℝ}
         linarith
       have hcoeff_le : |2 * form .hyperbolic v z / form .hyperbolic v v| ≤
           4 * (M_T + 1) * dist x p := by
-        rw [abs_div, abs_mul, Nat.abs_ofNat, div_le_iff₀ (by linarith)]
+        rw [abs_div, abs_mul, qo, div_le_iff₀ (by linarith)]
         nlinarith [abs_nonneg (form .hyperbolic v z)]
       change |(-z + (2 * form .hyperbolic v z / form .hyperbolic v v) • v) k| ≤ C_T * dist x p
       simp only [Pi.add_apply, Pi.neg_apply, Pi.smul_apply, smul_eq_mul]
@@ -5484,23 +5499,23 @@ lemma dot_single_one (j : Fin 3) (u : X3) : dot (Pi.single j 1) u = u j := by
   rw [Finset.sum_eq_single j]
   · simp
   · intro k _ hkj; simp [Pi.single_eq_of_ne hkj]
-  · intro hj; exact False.elim (hj (Finset.mem_univ j))
+  · intro hj; exact False.elim (hj (z5 j))
 
 lemma dot_neg_single_one (j : Fin 3) (u : X3) : dot (-Pi.single j 1) u = -u j := by
   have h : dot (-Pi.single j 1) u = -dot (Pi.single j 1) u := by
-    simp [dot, Finset.sum_neg_distrib]
+    simp [dot, x6]
   rw [h, dot_single_one]
 
 def gridBoxCs (N : ℕ) (m : Fin 3 → Fin N) : List (X3 × ℝ) :=
-  (List.finRange 3).flatMap fun j =>
+  (qp 3).flatMap fun j =>
     [(-Pi.single j 1, -((m j : ℝ) / N)), (Pi.single j 1, ((m j : ℝ) + 1) / N)]
 
 lemma hPoly_gridBoxCs (N : ℕ) (m : Fin 3 → Fin N) :
     hPoly (gridBoxCs N m) =
       {u : X3 | ∀ j : Fin 3, (m j : ℝ) / N ≤ u j ∧ u j ≤ ((m j : ℝ) + 1) / N} := by
   ext u
-  simp only [hPoly, gridBoxCs, List.mem_flatMap, List.mem_finRange, true_and,
-    List.mem_cons, List.not_mem_nil, or_false, Set.mem_ofPred_eq]
+  simp only [hPoly, gridBoxCs, List.mem_flatMap, jh, true_and,
+    List.mem_cons, jn, or_false, z6]
   constructor
   · intro h j
     have h1 := h (-Pi.single j 1, -((m j : ℝ) / N)) ⟨j, Or.inl rfl⟩
@@ -5520,11 +5535,11 @@ lemma gridBoxCs_interior_strict {N : ℕ} (m : Fin 3 → Fin N) {u : X3}
   let ej : X3 := Pi.single j (δ / 2)
   have hm_ball : u - ej ∈ Metric.ball u δ := by
     rw [Metric.mem_ball, dist_eq_norm, sub_sub_cancel_left, norm_neg, pi_norm_lt_iff hδ]
-    intro k; simp only [ej, Pi.single_apply, Real.norm_eq_abs]
+    intro k; simp only [ej, Pi.single_apply, zc]
     split_ifs <;> simp [abs_of_pos (half_pos hδ)] <;> linarith
   have hp_ball : u + ej ∈ Metric.ball u δ := by
     rw [Metric.mem_ball, dist_eq_norm, add_sub_cancel_left, pi_norm_lt_iff hδ]
-    intro k; simp only [ej, Pi.single_apply, Real.norm_eq_abs]
+    intro k; simp only [ej, Pi.single_apply, zc]
     split_ifs <;> simp [abs_of_pos (half_pos hδ)] <;> linarith
   have h1 := hball hm_ball
   have h2 := hball hp_ball
@@ -5559,15 +5574,15 @@ lemma subdiv_into_small_klein_pieces {g : Geometry} (T : Tetrahedron g) {η : �
     intro m; rw [hPoly_append, hPoly_stdSimplex3Cs]
   have hcell_std : ∀ m, hPoly (cellCs m) ⊆ stdSimplex3 := fun m _ hu => (hcell_eq m ▸ hu).1
   let actPred : (Fin 3 → Fin N) → Prop := fun m => (interior (hPoly (cellCs m))).Nonempty
-  let M_act := Finset.univ.filter actPred
+  let M_act := z4.filter actPred
   let liftM : ∀ m : (Fin 3 → Fin N), actPred m → LiftedSubpoly T (hPoly (cellCs m)) :=
     fun m hact => lift_hPoly_triangulation T (cellCs m) (hcell_std m) hact
-  let Idx := Σ m : M_act, Fin (liftM m.1 (Finset.mem_filter.mp m.2).2).count
-  let e : Idx ≃ Fin (Fintype.card Idx) := Fintype.equivFin Idx
+  let Idx := Σ m : M_act, Fin (liftM m.1 (z0.mp m.2).2).count
+  let e : Idx ≃ Fin (z9 Idx) := zm Idx
   let pieceU : Idx → Tetrahedron g := fun p =>
-    (liftM p.1.1 (Finset.mem_filter.mp p.1.2).2).piece p.2
+    (liftM p.1.1 (z0.mp p.1.2).2).piece p.2
   let U : Polyhedron g :=
-    { count := Fintype.card Idx
+    { count := z9 Idx
       piece := fun k => pieceU (e.symm k)
       disjoint_interior := fun k1 k2 hk => by
         dsimp only
@@ -5579,11 +5594,11 @@ lemma subdiv_into_small_klein_pieces {g : Geometry} (T : Tetrahedron g) {η : �
           have hs : s1 ≠ s2 := by
             intro hss; subst hss
             exact hk (e.symm.injective (h1.trans h2.symm))
-          exact (liftM m1 (Finset.mem_filter.mp hm1).2).disjoint_open hs
-        · obtain ⟨j, hmj⟩ : ∃ j : Fin 3, m1 j ≠ m2 j := Function.ne_iff.mp hm
-          have ho1 := (liftM m1 (Finset.mem_filter.mp hm1).2).open_in_int s1
-          have ho2 := (liftM m2 (Finset.mem_filter.mp hm2).2).open_in_int s2
-          rw [Set.disjoint_left]
+          exact (liftM m1 (z0.mp hm1).2).disjoint_open hs
+        · obtain ⟨j, hmj⟩ : ∃ j : Fin 3, m1 j ≠ m2 j := xg.mp hm
+          have ho1 := (liftM m1 (z0.mp hm1).2).open_in_int s1
+          have ho2 := (liftM m2 (z0.mp hm2).2).open_in_int s2
+          rw [zb]
           intro x hx1 hx2
           rcases ho1 hx1 with ⟨u1, hu1, rfl⟩
           rcases ho2 hx2 with ⟨u2, hu2, heq⟩
@@ -5597,33 +5612,33 @@ lemma subdiv_into_small_klein_pieces {g : Geometry} (T : Tetrahedron g) {η : �
           have hb1 := gridBoxCs_interior_strict m1 hu1 j
           have hb2 := gridBoxCs_interior_strict m2 hu2 j
           rcases lt_or_gt_of_ne hmj with hlt | hgt
-          · have hle_nat : (m1 j : ℕ) + 1 ≤ m2 j := Nat.succ_le_of_lt hlt
+          · have hle_nat : (m1 j : ℕ) + 1 ≤ m2 j := q2 hlt
             have hle_real : ((m1 j : ℝ) + 1) / N ≤ (m2 j : ℝ) / N := by
               gcongr; exact_mod_cast hle_nat
             linarith
-          · have hle_nat : (m2 j : ℕ) + 1 ≤ m1 j := Nat.succ_le_of_lt hgt
+          · have hle_nat : (m2 j : ℕ) + 1 ≤ m1 j := q2 hgt
             have hle_real : ((m2 j : ℝ) + 1) / N ≤ (m1 j : ℝ) / N := by
               gcongr; exact_mod_cast hle_nat
             linarith }
   have hU_reg : region U = closedTetrahedron T := by
     have hreg_eq : region U = unChart T '' (⋃ (m : Fin 3 → Fin N) (_ : actPred m), hPoly (cellCs m)) := by
       ext x
-      simp only [region, U, Set.mem_iUnion, Set.mem_image]
+      simp only [region, U, z3, xt]
       constructor
       · rintro ⟨k, hk⟩
         rcases h : e.symm k with ⟨m, s⟩
-        have hk' : x ∈ closedTetrahedron ((liftM m.1 (Finset.mem_filter.mp m.2).2).piece s) := by
+        have hk' : x ∈ closedTetrahedron ((liftM m.1 (z0.mp m.2).2).piece s) := by
           simpa [h, pieceU] using hk
-        have hmem_u : x ∈ ⋃ r, closedTetrahedron ((liftM m.1 (Finset.mem_filter.mp m.2).2).piece r) :=
-          Set.mem_iUnion.mpr ⟨s, hk'⟩
-        rw [(liftM m.1 (Finset.mem_filter.mp m.2).2).cover_closed] at hmem_u
+        have hmem_u : x ∈ ⋃ r, closedTetrahedron ((liftM m.1 (z0.mp m.2).2).piece r) :=
+          z3.mpr ⟨s, hk'⟩
+        rw [(liftM m.1 (z0.mp m.2).2).cover_closed] at hmem_u
         rcases hmem_u with ⟨u, hu, rfl⟩
-        exact ⟨u, ⟨m.1, (Finset.mem_filter.mp m.2).2, hu⟩, rfl⟩
+        exact ⟨u, ⟨m.1, (z0.mp m.2).2, hu⟩, rfl⟩
       · rintro ⟨u, ⟨m, hm_act, hum⟩, rfl⟩
         have hmem_u : unChart T u ∈ unChart T '' hPoly (cellCs m) := ⟨u, hum, rfl⟩
         rw [← (liftM m hm_act).cover_closed] at hmem_u
-        rcases Set.mem_iUnion.mp hmem_u with ⟨s, hs⟩
-        refine ⟨e ⟨⟨m, Finset.mem_filter.mpr ⟨Finset.mem_univ m, hm_act⟩⟩, s⟩, ?_⟩
+        rcases z3.mp hmem_u with ⟨s, hs⟩
+        refine ⟨e ⟨⟨m, z0.mpr ⟨z5 m, hm_act⟩⟩, s⟩, ?_⟩
         rw [e.symm_apply_apply]
         exact hs
     have hcov_std : (⋃ (m : Fin 3 → Fin N) (_ : actPred m), hPoly (cellCs m)) = stdSimplex3 := by
@@ -5632,7 +5647,7 @@ lemma subdiv_into_small_klein_pieces {g : Geometry} (T : Tetrahedron g) {η : �
         ext v; simp [U_all, M_act]
       have hU_closed : IsClosed U_all :=
         hU_eq ▸ isClosed_biUnion_finset fun m _ => isClosed_hPoly (cellCs m)
-      apply Set.Subset.antisymm
+      apply zi
       · rintro u hu
         rcases Set.mem_iUnion₂.mp hu with ⟨m, _, hum⟩
         exact hcell_std m hum
@@ -5644,30 +5659,30 @@ lemma subdiv_into_small_klein_pieces {g : Geometry} (T : Tetrahedron g) {η : �
         intro δ hδ
         let planes : Fin 3 × Fin (N + 1) → Set X3 :=
           fun jc => {v : X3 | dot (Pi.single jc.1 1) v = (jc.2 : ℝ) / N}
-        have hpl_closed : ∀ jc ∈ (Finset.univ : Finset (Fin 3 × Fin (N + 1))), IsClosed (planes jc) :=
+        have hpl_closed : ∀ jc ∈ (z4 : Finset (Fin 3 × Fin (N + 1))), IsClosed (planes jc) :=
           fun jc _ => isClosed_eq (continuous_dot_right _) continuous_const
-        have hpl_empty : ∀ jc ∈ (Finset.univ : Finset (Fin 3 × Fin (N + 1))), interior (planes jc) = ∅ := by
+        have hpl_empty : ∀ jc ∈ (z4 : Finset (Fin 3 × Fin (N + 1))), interior (planes jc) = ∅ := by
           intro jc _
           have hne : (Pi.single jc.1 (1 : ℝ) : X3) ≠ 0 := by
             intro h0; have := congrFun h0 jc.1; simp at this
           exact interior_hyperplane_eq_empty hne _
-        have hbad := interior_biUnion_eq_empty Finset.univ hpl_closed hpl_empty
+        have hbad := interior_biUnion_eq_empty z4 hpl_closed hpl_empty
         have hopen_std : IsOpen openStdSimplex3 := by
           rw [openStdSimplex3_eq_interior]; exact isOpen_interior
         let N_open := Metric.ball u δ ∩ openStdSimplex3
         have hN_open : IsOpen N_open := Metric.isOpen_ball.inter hopen_std
         have huN : u ∈ N_open := ⟨Metric.mem_ball_self hδ, hu_open⟩
-        have hnot_sub : ¬ (N_open ⊆ ⋃ jc ∈ (Finset.univ : Finset (Fin 3 × Fin (N + 1))), planes jc) := by
+        have hnot_sub : ¬ (N_open ⊆ ⋃ jc ∈ (z4 : Finset (Fin 3 × Fin (N + 1))), planes jc) := by
           intro hsub
           have := interior_maximal hsub hN_open huN
           rw [hbad] at this
           exact this
-        rcases Set.not_subset.mp hnot_sub with ⟨y, ⟨hy_ball, hy_open⟩, hy_not_pl⟩
+        rcases xo.mp hnot_sub with ⟨y, ⟨hy_ball, hy_open⟩, hy_not_pl⟩
         refine ⟨y, ?_, by simpa [Metric.mem_ball, dist_comm] using hy_ball⟩
         have hy_lt1 : ∀ j : Fin 3, y j < 1 := by
           intro j
           have hj_le : y j ≤ ∑ r : Fin 3, y r :=
-            Finset.single_le_sum (fun r _ => (hy_open.1 r).le) (Finset.mem_univ j)
+            zp (fun r _ => (hy_open.1 r).le) (z5 j)
           exact lt_of_le_of_lt hj_le hy_open.2
         let m : Fin 3 → Fin N := fun j =>
           ⟨Nat.floor ((N : ℝ) * y j),
@@ -5680,11 +5695,11 @@ lemma subdiv_into_small_klein_pieces {g : Geometry} (T : Tetrahedron g) {η : �
             exact Nat.floor_le (mul_nonneg hN_pos.le (hy_open.1 j).le)
           have hhi_lt : y j < ((m j : ℝ) + 1) / N := by
             rw [lt_div_iff₀ hN_pos, mul_comm]
-            exact Nat.lt_floor_add_one ((N : ℝ) * y j)
+            exact qy ((N : ℝ) * y j)
           have hne_lo : y j ≠ (m j : ℝ) / N := by
             intro heq
             apply hy_not_pl
-            refine Set.mem_biUnion (x := (j, ⟨m j, Nat.lt_succ_of_lt (m j).2⟩)) (Finset.mem_univ _) ?_
+            refine xv (x := (j, ⟨m j, Nat.lt_succ_of_lt (m j).2⟩)) (z5 _) ?_
             simp [planes, dot_single_one, heq]
           exact ⟨lt_of_le_of_ne hlo_le hne_lo.symm, hhi_lt⟩
         have hy_int_m : y ∈ interior (hPoly (cellCs m)) := by
@@ -5697,8 +5712,8 @@ lemma subdiv_into_small_klein_pieces {g : Geometry} (T : Tetrahedron g) {η : �
             rintro v ⟨hv_open, hv_int⟩
             rw [hcell_eq, hPoly_gridBoxCs]
             exact ⟨interior_subset (openStdSimplex3_eq_interior ▸ hv_open),
-              fun j => ⟨(Set.mem_iInter.mp hv_int j).1.le, (Set.mem_iInter.mp hv_int j).2.le⟩⟩
-          exact interior_maximal hUm_sub hUm_open ⟨hy_open, Set.mem_iInter.mpr hy_strict⟩
+              fun j => ⟨(zr.mp hv_int j).1.le, (zr.mp hv_int j).2.le⟩⟩
+          exact interior_maximal hUm_sub hUm_open ⟨hy_open, zr.mpr hy_strict⟩
         exact Set.mem_iUnion₂.mpr ⟨m, ⟨y, hy_int_m⟩, interior_subset hy_int_m⟩
     rw [hreg_eq, hcov_std]
     ext x
@@ -5734,11 +5749,11 @@ lemma subdiv_into_small_klein_pieces {g : Geometry} (T : Tetrahedron g) {η : �
   have hmem_cell : ∀ z ∈ closedTetrahedron (U.piece i),
       ∃ u ∈ hPoly (cellCs m.1), unChart T u = z := by
     intro z hz
-    have hz' : z ∈ closedTetrahedron ((liftM m.1 (Finset.mem_filter.mp m.2).2).piece s) := by
+    have hz' : z ∈ closedTetrahedron ((liftM m.1 (z0.mp m.2).2).piece s) := by
       simpa [U, hm_s, pieceU] using hz
-    have h_un : z ∈ ⋃ r, closedTetrahedron ((liftM m.1 (Finset.mem_filter.mp m.2).2).piece r) :=
-      Set.mem_iUnion.mpr ⟨s, hz'⟩
-    rw [(liftM m.1 (Finset.mem_filter.mp m.2).2).cover_closed] at h_un
+    have h_un : z ∈ ⋃ r, closedTetrahedron ((liftM m.1 (z0.mp m.2).2).piece r) :=
+      z3.mpr ⟨s, hz'⟩
+    rw [(liftM m.1 (z0.mp m.2).2).cover_closed] at h_un
     exact h_un
   rcases hmem_cell x hx with ⟨ux, hux, rfl⟩
   rcases hmem_cell (basePt i) (openTetrahedron_subset_closedTetrahedron _ (hbasePt i)) with
@@ -5751,7 +5766,7 @@ lemma subdiv_into_small_klein_pieces {g : Geometry} (T : Tetrahedron g) {η : �
     rw [hcell_eq, hPoly_gridBoxCs] at hux hup
     have bx := hux.2 j
     have bp := hup.2 j
-    simp only [ Pi.sub_apply, Real.norm_eq_abs]
+    simp only [ Pi.sub_apply, zc]
     have hdiff_le : |ux j - up j| ≤ 1 / (N : ℝ) := by
       rw [abs_le]
       have hsub1 : ((m.1 j : ℝ) + 1) / N - (m.1 j : ℝ) / N = 1 / N := by ring
@@ -5771,8 +5786,8 @@ lemma subdiv_into_small_klein_pieces {g : Geometry} (T : Tetrahedron g) {η : �
 /-! ### Section 5A: MultisetEquiv, Disjoint Extension, and Volume Embedding -/
 
 lemma multiset_rel_cons_left {α β : Type*} {r : α → β → Prop} {a : α}
-    {m : Multiset α} {n : Multiset β} (h : Multiset.Rel r (a ::ₘ m) n) :
-    ∃ b : β, ∃ n' : Multiset β, n = b ::ₘ n' ∧ r a b ∧ Multiset.Rel r m n' := by
+    {m : Multiset α} {n : Multiset β} (h : z8 r (a ::ₘ m) n) :
+    ∃ b : β, ∃ n' : Multiset β, n = b ::ₘ n' ∧ r a b ∧ z8 r m n' := by
   classical
   generalize hX : (a ::ₘ m : Multiset α) = X at h
   induction h generalizing a m with
@@ -5780,67 +5795,67 @@ lemma multiset_rel_cons_left {α β : Type*} {r : α → β → Prop} {a : α}
   | @cons x y l1 l2 hxy hl ih =>
     by_cases hxa : x = a
     · subst hxa
-      have hm : m = l1 := (Multiset.cons_inj_right x).mp hX
+      have hm : m = l1 := (zv x).mp hX
       subst hm
       exact ⟨y, l2, rfl, hxy, hl⟩
     · have ha_mem : a ∈ x ::ₘ l1 := by
-        rw [← hX]; exact Multiset.mem_cons_self a m
+        rw [← hX]; exact x4 a m
       have ha_l1 : a ∈ l1 := (Multiset.mem_cons.mp ha_mem).resolve_left (Ne.symm hxa)
-      obtain ⟨l1', rfl⟩ := Multiset.exists_cons_of_mem ha_l1
+      obtain ⟨l1', rfl⟩ := x7 ha_l1
       have hm_eq : x ::ₘ l1' = m := by
-        rw [Multiset.cons_swap] at hX
-        exact (Multiset.cons_inj_right a).mp hX.symm
+        rw [j9] at hX
+        exact (zv a).mp hX.symm
       rcases ih rfl with ⟨b, l2', rfl, hab, hl'⟩
-      refine ⟨b, y ::ₘ l2', Multiset.cons_swap y b l2', hab, ?_⟩
+      refine ⟨b, y ::ₘ l2', j9 y b l2', hab, ?_⟩
       rw [← hm_eq]
-      exact Multiset.Rel.cons hxy hl'
+      exact qg hxy hl'
 
 lemma multiset_rel_zero_left {α β : Type*} {r : α → β → Prop} {n : Multiset β}
-    (h : Multiset.Rel r 0 n) : n = 0 := by
+    (h : z8 r 0 n) : n = 0 := by
   generalize hZ : (0 : Multiset α) = Z at h
   cases h with
   | zero => rfl
   | cons => simp at hZ
 
 lemma multiset_rel_split_add {α β : Type*} {r : α → β → Prop}
-    {M1 M2 : Multiset α} {N : Multiset β} (h : Multiset.Rel r (M1 + M2) N) :
-    ∃ N1 N2 : Multiset β, N = N1 + N2 ∧ Multiset.Rel r M1 N1 ∧ Multiset.Rel r M2 N2 := by
-  induction M1 using Multiset.induction_on generalizing N with
+    {M1 M2 : Multiset α} {N : Multiset β} (h : z8 r (M1 + M2) N) :
+    ∃ N1 N2 : Multiset β, N = N1 + N2 ∧ z8 r M1 N1 ∧ z8 r M2 N2 := by
+  induction M1 using zh generalizing N with
   | empty =>
     exact ⟨0, N, (zero_add N).symm, .zero, by simpa using h⟩
   | cons a M1' ih =>
-    rw [Multiset.cons_add] at h
+    rw [zu] at h
     rcases multiset_rel_cons_left h with ⟨b, N', rfl, hab, h'⟩
     rcases ih h' with ⟨N1', N2, rfl, h1, h2⟩
-    exact ⟨b ::ₘ N1', N2, (Multiset.cons_add b N1' N2).symm, .cons hab h1, h2⟩
+    exact ⟨b ::ₘ N1', N2, (zu b N1' N2).symm, .cons hab h1, h2⟩
 
 lemma multiset_rel_symm {α β : Type*} {r : α → β → Prop} {M : Multiset α} {N : Multiset β}
-    (h : Multiset.Rel r M N) : Multiset.Rel (fun y x => r x y) N M := by
+    (h : z8 r M N) : z8 (fun y x => r x y) N M := by
   induction h with
   | zero => exact .zero
   | cons hxy _ ih => exact .cons hxy ih
 
 lemma multiset_rel_split_right_add {α β : Type*} {r : α → β → Prop}
-    {M : Multiset α} {N1 N2 : Multiset β} (h : Multiset.Rel r M (N1 + N2)) :
-    ∃ M1 M2 : Multiset α, M = M1 + M2 ∧ Multiset.Rel r M1 N1 ∧ Multiset.Rel r M2 N2 := by
+    {M : Multiset α} {N1 N2 : Multiset β} (h : z8 r M (N1 + N2)) :
+    ∃ M1 M2 : Multiset α, M = M1 + M2 ∧ z8 r M1 N1 ∧ z8 r M2 N2 := by
   rcases multiset_rel_split_add (multiset_rel_symm h) with ⟨M1, M2, rfl, h1, h2⟩
   exact ⟨M1, M2, rfl, multiset_rel_symm h1, multiset_rel_symm h2⟩
 
 lemma rel_congruent_refl {g : Geometry} (M : Multiset (Tetrahedron g)) :
-    Multiset.Rel Congruent M M := by
-  induction M using Multiset.induction_on with
+    z8 Congruent M M := by
+  induction M using zh with
   | empty => exact .zero
   | cons T M ih => exact .cons (Congruent.refl T) ih
 
 lemma rel_congruent_symm {g : Geometry} {M N : Multiset (Tetrahedron g)}
-    (h : Multiset.Rel Congruent M N) : Multiset.Rel Congruent N M := by
+    (h : z8 Congruent M N) : z8 Congruent N M := by
   induction h with
   | zero => exact .zero
   | cons hAB _ ih => exact .cons (Congruent.symm hAB) ih
 
 lemma rel_congruent_trans {g : Geometry} {M1 M2 M3 : Multiset (Tetrahedron g)}
-    (h12 : Multiset.Rel Congruent M1 M2) (h23 : Multiset.Rel Congruent M2 M3) :
-    Multiset.Rel Congruent M1 M3 := by
+    (h12 : z8 Congruent M1 M2) (h23 : z8 Congruent M2 M3) :
+    z8 Congruent M1 M3 := by
   induction h12 generalizing M3 with
   | zero =>
     rw [multiset_rel_zero_left h23]
@@ -5851,18 +5866,18 @@ lemma rel_congruent_trans {g : Geometry} {M1 M2 M3 : Multiset (Tetrahedron g)}
 
 lemma multiset_rel_finset_sum {α β ι : Type*} [DecidableEq ι] {r : α → β → Prop}
     (s : Finset ι) (f : ι → Multiset α) (g_fn : ι → Multiset β)
-    (h : ∀ i ∈ s, Multiset.Rel r (f i) (g_fn i)) :
-    Multiset.Rel r (∑ i ∈ s, f i) (∑ i ∈ s, g_fn i) := by
-  induction s using Finset.induction_on with
+    (h : ∀ i ∈ s, z8 r (f i) (g_fn i)) :
+    z8 r (∑ i ∈ s, f i) (∑ i ∈ s, g_fn i) := by
+  induction s using zt with
   | empty => exact .zero
   | insert a t hat ih =>
-    rw [Finset.sum_insert hat, Finset.sum_insert hat]
-    exact Multiset.Rel.add (h a (Finset.mem_insert_self a t))
-      (ih fun i hi => h i (Finset.mem_insert_of_mem hi))
+    rw [zd hat, zd hat]
+    exact xl (h a (x5 a t))
+      (ih fun i hi => h i (zy hi))
 
 def MultisetEquiv {g : Geometry} (M N : Multiset (Tetrahedron g)) : Prop :=
   ∃ M' N' : Multiset (Tetrahedron g),
-    MultisetRefines M M' ∧ MultisetRefines N N' ∧ Multiset.Rel Congruent M' N'
+    MultisetRefines M M' ∧ MultisetRefines N N' ∧ z8 Congruent M' N'
 
 lemma MultisetEquiv.refl {g : Geometry} (M : Multiset (Tetrahedron g)) :
     MultisetEquiv M M :=
@@ -5889,26 +5904,26 @@ lemma MultisetEquiv.add {g : Geometry} {M1 N1 M2 N2 : Multiset (Tetrahedron g)}
     MultisetEquiv (M1 + M2) (N1 + N2) := by
   rcases h1 with ⟨M1', N1', hM1, hN1, hr1⟩
   rcases h2 with ⟨M2', N2', hM2, hN2, hr2⟩
-  exact ⟨M1' + M2', N1' + N2', .add hM1 hM2, .add hN1 hN2, Multiset.Rel.add hr1 hr2⟩
+  exact ⟨M1' + M2', N1' + N2', .add hM1 hM2, .add hN1 hN2, xl hr1 hr2⟩
 
 lemma MultisetEquiv.of_refines {g : Geometry} {M M' : Multiset (Tetrahedron g)}
     (h : MultisetRefines M M') : MultisetEquiv M M' :=
   ⟨M', M', h, .refl M', rel_congruent_refl M'⟩
 
 lemma MultisetEquiv.of_rel {g : Geometry} {M N : Multiset (Tetrahedron g)}
-    (h : Multiset.Rel Congruent M N) : MultisetEquiv M N :=
+    (h : z8 Congruent M N) : MultisetEquiv M N :=
   ⟨M, N, .refl M, .refl N, h⟩
 
 lemma MultisetEquiv.finset_sum {g : Geometry} {ι : Type*} [DecidableEq ι]
     (s : Finset ι) (f1 f2 : ι → Multiset (Tetrahedron g))
     (h : ∀ i ∈ s, MultisetEquiv (f1 i) (f2 i)) :
     MultisetEquiv (∑ i ∈ s, f1 i) (∑ i ∈ s, f2 i) := by
-  induction s using Finset.induction_on with
+  induction s using zt with
   | empty => exact .refl 0
   | insert a t hat ih =>
-    rw [Finset.sum_insert hat, Finset.sum_insert hat]
-    exact .add (h a (Finset.mem_insert_self a t))
-      (ih fun i hi => h i (Finset.mem_insert_of_mem hi))
+    rw [zd hat, zd hat]
+    exact .add (h a (x5 a t))
+      (ih fun i hi => h i (zy hi))
 
 /-! ### Multiset Volume Invariance and Positivity -/
 
@@ -5937,14 +5952,14 @@ lemma vol4Multiset_add {g : Geometry} (M N : Multiset (Tetrahedron g)) :
 lemma vol4Multiset_finset_sum {g : Geometry} {ι : Type*} [DecidableEq ι]
     (s : Finset ι) (f : ι → Multiset (Tetrahedron g)) :
     vol4Multiset (∑ i ∈ s, f i) = ∑ i ∈ s, vol4Multiset (f i) := by
-  induction s using Finset.induction_on with
+  induction s using zt with
   | empty => simp
   | insert a t hat ih =>
-    rw [Finset.sum_insert hat, vol4Multiset_add, Finset.sum_insert hat, ih]
+    rw [zd hat, vol4Multiset_add, zd hat, ih]
 
 lemma vol4Multiset_nonneg {g : Geometry} (M : Multiset (Tetrahedron g)) :
     0 ≤ vol4Multiset M := by
-  induction M using Multiset.induction_on with
+  induction M using zh with
   | empty => simp
   | cons T M ih =>
     rw [vol4Multiset_cons]
@@ -5952,7 +5967,7 @@ lemma vol4Multiset_nonneg {g : Geometry} (M : Multiset (Tetrahedron g)) :
 
 lemma vol4Multiset_eq_zero_iff {g : Geometry} {M : Multiset (Tetrahedron g)} :
     vol4Multiset M = 0 ↔ M = 0 := by
-  induction M using Multiset.induction_on with
+  induction M using zh with
   | empty => simp
   | cons T M ih =>
     rw [vol4Multiset_cons]
@@ -5984,7 +5999,7 @@ lemma vol4Multiset_refines {g : Geometry} {M M' : Multiset (Tetrahedron g)}
     rw [vol4Multiset_add, vol4Multiset_cons, vol4Multiset_isSubdiv hT, ih]
 
 lemma vol4Multiset_rel {g : Geometry} {M N : Multiset (Tetrahedron g)}
-    (h : Multiset.Rel Congruent M N) : vol4Multiset M = vol4Multiset N := by
+    (h : z8 Congruent M N) : vol4Multiset M = vol4Multiset N := by
   induction h with
   | zero => rfl
   | cons hAB _ ih =>
@@ -6001,33 +6016,33 @@ lemma MultisetRefines.finset_sum_general {g : Geometry} {ι : Type*} [DecidableE
     (s : Finset ι) (f1 f2 : ι → Multiset (Tetrahedron g))
     (h : ∀ i ∈ s, MultisetRefines (f1 i) (f2 i)) :
     MultisetRefines (∑ i ∈ s, f1 i) (∑ i ∈ s, f2 i) := by
-  induction s using Finset.induction_on with
+  induction s using zt with
   | empty => exact .zero
   | insert a t hat ih =>
-    rw [Finset.sum_insert hat, Finset.sum_insert hat]
-    exact .add (h a (Finset.mem_insert_self a t))
-      (ih fun i hi => h i (Finset.mem_insert_of_mem hi))
+    rw [zd hat, zd hat]
+    exact .add (h a (x5 a t))
+      (ih fun i hi => h i (zy hi))
 
 lemma MultisetRefines.split_finset_sum_general {g : Geometry} {ι : Type*} [DecidableEq ι]
     (s : Finset ι) (f : ι → Multiset (Tetrahedron g)) {K : Multiset (Tetrahedron g)}
     (h : MultisetRefines (∑ i ∈ s, f i) K) :
     ∃ sub : ι → Multiset (Tetrahedron g),
       K = ∑ i ∈ s, sub i ∧ ∀ i ∈ s, MultisetRefines (f i) (sub i) := by
-  induction s using Finset.induction_on generalizing K with
+  induction s using zt generalizing K with
   | empty =>
-    simp only [Finset.sum_empty] at h
+    simp only [qk] at h
     rw [MultisetRefines.zero_left_iff.mp h]
     exact ⟨fun _ => 0, by simp, by simp⟩
   | insert a t hat ih =>
-    rw [Finset.sum_insert hat] at h
+    rw [zd hat] at h
     rcases h.split_add with ⟨K1, K2, rfl, hK1, hK2⟩
     rcases ih hK2 with ⟨sub, rfl, hsub⟩
     refine ⟨fun i => if i = a then K1 else sub i, ?_, ?_⟩
-    · rw [Finset.sum_insert hat, if_pos rfl]
+    · rw [zd hat, if_pos rfl]
       congr 1
-      exact Finset.sum_congr rfl fun i hi => (if_neg (ne_of_mem_of_not_mem hi hat)).symm
+      exact z7 rfl fun i hi => (if_neg (ne_of_mem_of_not_mem hi hat)).symm
     · intro i hi
-      rcases Finset.mem_insert.mp hi with rfl | hit
+      rcases jj.mp hi with rfl | hit
       · simpa using hK1
       · dsimp only
         rw [if_neg (ne_of_mem_of_not_mem hit hat)]
@@ -6037,9 +6052,9 @@ lemma isSubdiv_closed_subset {g : Geometry} {T X : Tetrahedron g} {M : Multiset 
     (hsub : IsSubdiv T M) (hX : X ∈ M) :
     closedTetrahedron X ⊆ closedTetrahedron T := by
   rcases hsub with ⟨U, hU_reg, rfl⟩
-  rcases Multiset.mem_sum.mp hX with ⟨i, _, hi⟩
-  rw [Multiset.mem_singleton.mp hi, ← hU_reg]
-  exact Set.subset_iUnion (fun i => closedTetrahedron (U.piece i)) i
+  rcases zs.mp hX with ⟨i, _, hi⟩
+  rw [zf.mp hi, ← hU_reg]
+  exact xk (fun i => closedTetrahedron (U.piece i)) i
 
 lemma extend_disjoint_subtetrahedra {g : Geometry} (T : Tetrahedron g) :
     ∀ (m : ℕ) (E : Fin m → Tetrahedron g),
@@ -6066,28 +6081,28 @@ lemma extend_disjoint_subtetrahedra {g : Geometry} (T : Tetrahedron g) :
     rcases href0.split_add with ⟨W0, C0', hM3_0, hW0_ref, _⟩
     have hW0_sub : IsSubdiv (E 0) W0 := MultisetRefines.singleton_iff.mp hW0_ref
     rcases hreft.split_add with ⟨W_tail_sum, R_tail', hM3_t, hWt_ref, _⟩
-    rcases hWt_ref.split_finset_sum_general Finset.univ E_tail with ⟨E'_tail, rfl, hE'_ref⟩
+    rcases hWt_ref.split_finset_sum_general z4 E_tail with ⟨E'_tail, rfl, hE'_ref⟩
     have hE'_sub : ∀ j : Fin m, IsSubdiv (E j.succ) (E'_tail j) := fun j =>
       MultisetRefines.singleton_iff.mp
-        ((MultisetRefines.singleton_iff.mpr (hE_tail j)).trans (hE'_ref j (Finset.mem_univ j)))
+        ((MultisetRefines.singleton_iff.mpr (hE_tail j)).trans (hE'_ref j (z5 j)))
     have hdisj_mult : ∀ X ∈ W0, X ∉ ∑ j : Fin m, E'_tail j := by
       intro X hX0 hXt
-      rcases Multiset.mem_sum.mp hXt with ⟨j, _, hXj⟩
+      rcases zs.mp hXt with ⟨j, _, hXj⟩
       have ho0 : openTetrahedron X ⊆ openTetrahedron (E 0) :=
         openTetrahedron_subset_of_closed_subset (isSubdiv_closed_subset hW0_sub hX0)
       have hoj : openTetrahedron X ⊆ openTetrahedron (E j.succ) :=
         openTetrahedron_subset_of_closed_subset (isSubdiv_closed_subset (hE'_sub j) hXj)
       rcases openTetrahedron_nonempty X with ⟨x, hx⟩
-      exact Set.disjoint_left.mp (hdisj (Fin.succ_ne_zero j).symm) (ho0 hx) (hoj hx)
+      exact zb.mp (hdisj (Fin.succ_ne_zero j).symm) (ho0 hx) (hoj hx)
     have hle : W0 + (∑ j : Fin m, E'_tail j) ≤ M3 := by
-      rw [Multiset.le_iff_count]
+      rw [qw]
       intro X
-      rw [Multiset.count_add]
+      rw [xx]
       by_cases hX : X ∈ ∑ j : Fin m, E'_tail j
       · have hnot0 : X ∉ W0 := fun h0' => hdisj_mult X h0' hX
-        rw [Multiset.count_eq_zero.mpr hnot0, zero_add, hM3_t, Multiset.count_add]
+        rw [xq.mpr hnot0, zero_add, hM3_t, xx]
         omega
-      · rw [Multiset.count_eq_zero.mpr hX, add_zero, hM3_0, Multiset.count_add]
+      · rw [xq.mpr hX, add_zero, hM3_0, xx]
         omega
     rcases Multiset.le_iff_exists_add.mp hle with ⟨R, hR_eq⟩
     refine ⟨Fin.cons W0 E'_tail, R, ?_, ?_⟩
@@ -6099,36 +6114,36 @@ lemma extend_disjoint_subtetrahedra {g : Geometry} (T : Tetrahedron g) :
       exact hT_M3
 
 lemma polyhedron_piece_injective {g : Geometry} (W : Polyhedron g) :
-    Function.Injective W.piece := by
+    qc W.piece := by
   intro i j hij_eq
   by_contra hij_ne
   rcases openTetrahedron_nonempty (W.piece i) with ⟨x, hx⟩
-  exact Set.disjoint_left.mp (W.disjoint_interior hij_ne) hx (hij_eq ▸ hx)
+  exact zb.mp (W.disjoint_interior hij_ne) hx (hij_eq ▸ hx)
 
 lemma piecesMultiset_nodup {g : Geometry} (W : Polyhedron g) :
     (piecesMultiset W).Nodup := by
   classical
-  rw [Multiset.nodup_iff_count_le_one]
+  rw [xs]
   intro X
   by_cases hex : ∃ i : Fin W.count, W.piece i = X
   · rcases hex with ⟨i0, rfl⟩
-    have hsplit := (Finset.add_sum_erase Finset.univ
-      (fun i : Fin W.count => ({W.piece i} : Multiset (Tetrahedron g))) (Finset.mem_univ i0)).symm
+    have hsplit := (j4 z4
+      (fun i : Fin W.count => ({W.piece i} : Multiset (Tetrahedron g))) (z5 i0)).symm
     dsimp only [piecesMultiset]
-    rw [hsplit, Multiset.count_add, Multiset.count_singleton_self]
-    have hrest : Multiset.count (W.piece i0)
-        (∑ i ∈ Finset.univ.erase i0, ({W.piece i} : Multiset (Tetrahedron g))) = 0 := by
-      rw [Multiset.count_eq_zero]
+    rw [hsplit, xx, Multiset.count_singleton_self]
+    have hrest : jt (W.piece i0)
+        (∑ i ∈ z4.erase i0, ({W.piece i} : Multiset (Tetrahedron g))) = 0 := by
+      rw [xq]
       intro hmem
-      rcases Multiset.mem_sum.mp hmem with ⟨i, hi_er, hi_eq⟩
+      rcases zs.mp hmem with ⟨i, hi_er, hi_eq⟩
       exact (Finset.ne_of_mem_erase hi_er)
-        (polyhedron_piece_injective W (Multiset.mem_singleton.mp hi_eq).symm)
+        (polyhedron_piece_injective W (zf.mp hi_eq).symm)
     omega
-  · have h0 : Multiset.count X (piecesMultiset W) = 0 := by
-      rw [Multiset.count_eq_zero]
+  · have h0 : jt X (piecesMultiset W) = 0 := by
+      rw [xq]
       intro hmem
-      rcases Multiset.mem_sum.mp hmem with ⟨i, _, hi⟩
-      exact hex ⟨i, (Multiset.mem_singleton.mp hi).symm⟩
+      rcases zs.mp hmem with ⟨i, _, hi⟩
+      exact hex ⟨i, (zf.mp hi).symm⟩
     omega
 
 lemma extend_submultiset_of_polyhedron {g : Geometry} (W : Polyhedron g)
@@ -6137,36 +6152,36 @@ lemma extend_submultiset_of_polyhedron {g : Geometry} (W : Polyhedron g)
     ∃ K' R : Multiset (Tetrahedron g),
       MultisetRefines K K' ∧ IsSubdiv D (K' + R) := by
   classical
-  have hnd : K.Nodup := Multiset.nodup_iff_count_le_one.mpr fun X =>
-    (Multiset.le_iff_count.mp hK_le X).trans
-      (Multiset.nodup_iff_count_le_one.mp (piecesMultiset_nodup W) X)
+  have hnd : K.Nodup := xs.mpr fun X =>
+    (qw.mp hK_le X).trans
+      (xs.mp (piecesMultiset_nodup W) X)
   let F : Finset (Tetrahedron g) := ⟨K, hnd⟩
-  let e : Fin (Fintype.card F) ≃ F := (Fintype.equivFin F).symm
-  have hdisj : Pairwise (fun a1 a2 : Fin (Fintype.card F) =>
+  let e : Fin (z9 F) ≃ F := (zm F).symm
+  have hdisj : Pairwise (fun a1 a2 : Fin (z9 F) =>
       Disjoint (openTetrahedron (e a1).1) (openTetrahedron (e a2).1)) := by
     intro a1 a2 hne
     have hval_ne : (e a1).1 ≠ (e a2).1 := fun h => hne (e.injective (Subtype.ext h))
-    have hm1 : (e a1).1 ∈ piecesMultiset W := Multiset.mem_of_le hK_le (e a1).2
-    have hm2 : (e a2).1 ∈ piecesMultiset W := Multiset.mem_of_le hK_le (e a2).2
-    rcases Multiset.mem_sum.mp hm1 with ⟨i1, _, hi1⟩
-    rcases Multiset.mem_sum.mp hm2 with ⟨i2, _, hi2⟩
-    have eq1 : (e a1).1 = W.piece i1 := Multiset.mem_singleton.mp hi1
-    have eq2 : (e a2).1 = W.piece i2 := Multiset.mem_singleton.mp hi2
+    have hm1 : (e a1).1 ∈ piecesMultiset W := j8 hK_le (e a1).2
+    have hm2 : (e a2).1 ∈ piecesMultiset W := j8 hK_le (e a2).2
+    rcases zs.mp hm1 with ⟨i1, _, hi1⟩
+    rcases zs.mp hm2 with ⟨i2, _, hi2⟩
+    have eq1 : (e a1).1 = W.piece i1 := zf.mp hi1
+    have eq2 : (e a2).1 = W.piece i2 := zf.mp hi2
     have hi_ne : i1 ≠ i2 := fun h => hval_ne (by rw [eq1, eq2, h])
     rw [eq1, eq2]
     exact W.disjoint_interior hi_ne
-  rcases extend_disjoint_subtetrahedra D (Fintype.card F) (fun a => (e a).1)
+  rcases extend_disjoint_subtetrahedra D (z9 F) (fun a => (e a).1)
     (fun a => hsub (e a).1 (e a).2) hdisj with ⟨E', R, hE'_sub, hD_sub⟩
-  have hK_sum : K = ∑ a : Fin (Fintype.card F), {(e a).1} := by
+  have hK_sum : K = ∑ a : Fin (z9 F), {(e a).1} := by
     calc
       K = ∑ x ∈ F, ({x} : Multiset (Tetrahedron g)) := by
         simp [F, Finset.sum_eq_multiset_sum]
-      _ = ∑ x : F, ({x.1} : Multiset (Tetrahedron g)) := (Finset.sum_coe_sort F _).symm
-      _ = ∑ a : Fin (Fintype.card F), {(e a).1} :=
-        Fintype.sum_equiv e.symm _ _ fun x => by simp
-  refine ⟨∑ a : Fin (Fintype.card F), E' a, R, ?_, hD_sub⟩
+      _ = ∑ x : F, ({x.1} : Multiset (Tetrahedron g)) := (xw F _).symm
+      _ = ∑ a : Fin (z9 F), {(e a).1} :=
+        x3 e.symm _ _ fun x => by simp
+  refine ⟨∑ a : Fin (z9 F), E' a, R, ?_, hD_sub⟩
   rw [hK_sum]
-  exact MultisetRefines.finset_sum Finset.univ (fun a => (e a).1) E' fun a _ => hE'_sub a
+  exact MultisetRefines.finset_sum z4 (fun a => (e a).1) E' fun a _ => hE'_sub a
 
 /-! ### Klein Projections, Grid Cube Measures, and Volume Embedding -/
 
@@ -6185,7 +6200,7 @@ lemma volume_kleinBox_lt_top : volume kleinBox < ⊤ := by
     intro k hk
     rw [Metric.mem_closedBall, dist_zero_right, pi_norm_le_iff_of_nonneg zero_le_one]
     intro j
-    rw [Real.norm_eq_abs]
+    rw [zc]
     exact (hk j).trans (by norm_num)
   exact (measure_mono hsub).trans_lt (isCompact_closedBall (0 : X3) 1).measure_lt_top
 
@@ -6209,7 +6224,7 @@ lemma kleinClosed_props {g : Geometry} (D : Tetrahedron g)
       exact this.symm
     rwa [← hkk'] at hk'_sm
   refine ⟨hsub_sm, ?_, ?_⟩
-  · apply Set.Subset.antisymm
+  · apply zi
     · rintro _ ⟨k, ⟨_, hk_D⟩, rfl⟩; exact hk_D
     · intro x hx
       rcases hD hx with ⟨k, hk_sm, rfl⟩
@@ -6225,7 +6240,7 @@ lemma kleinOpen_props {g : Geometry} (D : Tetrahedron g)
   have hsub_cl : kleinOpen D ⊆ kleinClosed D :=
     fun _ hk => ⟨hk.1, openTetrahedron_subset_closedTetrahedron D hk.2⟩
   refine ⟨hsub_cl, ?_, ?_⟩
-  · apply Set.Subset.antisymm
+  · apply zi
     · rintro _ ⟨k, ⟨_, hk_O⟩, rfl⟩; exact hk_O
     · intro x hx
       rcases hD (openTetrahedron_subset_closedTetrahedron D hx) with ⟨k, hk_sm, rfl⟩
@@ -6246,12 +6261,12 @@ lemma kleinOpen_props {g : Geometry} (D : Tetrahedron g)
       constructor
       · intro hk
         have hk_sm : k ∈ smallBox := (kleinClosed_props D hD).1 (hsub_cl hk)
-        refine ⟨hsm_open hk_sm, Set.mem_iInter.mpr ?_⟩
+        refine ⟨hsm_open hk_sm, zr.mpr ?_⟩
         exact ((mem_openTetrahedron_iff D _).mp hk.2).2
       · rintro ⟨hk_ob, hk_U4⟩
         have hk_box := hopenBox_sub hk_ob
         refine ⟨hk_box, (mem_openTetrahedron_iff D _).mpr ⟨(inModel_kleinLift hk_box).1, ?_⟩⟩
-        exact fun i => Set.mem_iInter.mp hk_U4 i
+        exact fun i => zr.mp hk_U4 i
     rw [heq]
     exact ((continuousOn_kleinLift g).mono hopenBox_sub).isOpen_inter_preimage hopenBox_open hU4_open
 
@@ -6268,7 +6283,7 @@ lemma volume_affine_plane_X3_eq_zero {a : X3} (ha : a ≠ 0) (c : ℝ) :
     simp [k0, dot_smul_right, div_mul_cancel₀ c haa]
   have hset : {k : X3 | dot a k = c} = k0 +ᵥ (↑(LinearMap.ker (dotLinear3 a)) : Set X3) := by
     ext k
-    simp only [Set.mem_ofPred_eq, Set.mem_vadd_set, SetLike.mem_coe, LinearMap.mem_ker, dotLinear3,
+    simp only [z6, Set.mem_vadd_set, SetLike.mem_coe, LinearMap.mem_ker, dotLinear3,
       LinearMap.coe_mk, AddHom.coe_mk, vadd_eq_add]
     constructor
     · intro hk
@@ -6302,7 +6317,7 @@ lemma volume_kleinOpen_eq_kleinClosed {g : Geometry} (D : Tetrahedron g)
       have hi_eq : form g (D.normal i) (kleinLift g k) = 0 := le_antisymm (hk_cl.2 i) hi_ge
       rw [kleinLift, form_smul_right] at hi_eq
       have hsc_pos : 0 < kleinScale g k := by linarith [(kleinScale_bounds (g := g) hk_box).1]
-      exact Set.mem_iUnion.mpr ⟨i, (mul_eq_zero.mp hi_eq).resolve_left (ne_of_gt hsc_pos)⟩
+      exact z3.mpr ⟨i, (mul_eq_zero.mp hi_eq).resolve_left (ne_of_gt hsc_pos)⟩
     refine measure_mono_null hdiff_sub (measure_iUnion_null fun i => ?_)
     let a_i : X3 := fun j => D.normal i j.succ
     let c_i : ℝ := match g with
@@ -6312,7 +6327,7 @@ lemma volume_kleinOpen_eq_kleinClosed {g : Geometry} (D : Tetrahedron g)
         {k : X3 | dot a_i k = c_i} := by
       ext k
       cases g <;> simp only [form, dot, a_i, c_i, Fin.cons_zero, Fin.cons_succ, mul_one,
-        Set.mem_ofPred_eq] <;> constructor <;> intro h <;> linarith
+        z6] <;> constructor <;> intro h <;> linarith
     rw [hset_eq]
     by_cases ha : a_i = 0
     · by_cases hc : c_i = 0
@@ -6349,12 +6364,12 @@ lemma vol4_klein_sandwich_real {g : Geometry} (D : Tetrahedron g)
   rw [himg] at hlo hhi
   have hcone_fin : coneVol (closedTetrahedron D) ≠ ⊤ := ne_of_lt (coneVol_lt_top D)
   constructor
-  · have h1 := (ENNReal.toReal_le_toReal
-      (ENNReal.mul_ne_top ENNReal.ofReal_ne_top hfin) hcone_fin).mpr hlo
-    rwa [ENNReal.toReal_mul, ENNReal.toReal_ofReal (by norm_num)] at h1
-  · have h2 := (ENNReal.toReal_le_toReal hcone_fin
-      (ENNReal.mul_ne_top ENNReal.ofReal_ne_top hfin)).mpr hhi
-    rw [ENNReal.toReal_mul, ENNReal.toReal_ofReal (by norm_num),
+  · have h1 := (xf
+      (xz xj hfin) hcone_fin).mpr hlo
+    rwa [xy, xi (by norm_num)] at h1
+  · have h2 := (xf hcone_fin
+      (xz xj hfin)).mpr hhi
+    rw [xy, xi (by norm_num),
       ← volume_kleinOpen_eq_kleinClosed D hD] at h2
     exact h2
 
@@ -6397,15 +6412,15 @@ lemma gridCenter_mem_closedGridCube {N : ℕ} (hN : 0 < N) (z : Fin 3 → Fin (2
 
 lemma disjoint_openGridCube {N : ℕ} (hN : 0 < N) {z1 z2 : Fin 3 → Fin (2 * N)} (hne : z1 ≠ z2) :
     Disjoint (openGridCube N z1) (openGridCube N z2) := by
-  obtain ⟨j, hj⟩ := Function.ne_iff.mp hne
-  have hN_pos : 0 < (N : ℝ) := Nat.cast_pos.mpr hN
-  rw [Set.disjoint_left]
+  obtain ⟨j, hj⟩ := xg.mp hne
+  have hN_pos : 0 < (N : ℝ) := xn.mpr hN
+  rw [zb]
   intro k hk1 hk2
   have b1 := abs_lt.mp (hk1 j)
   have b2 := abs_lt.mp (hk2 j)
   dsimp only [gridCenter] at b1 b2
   rcases lt_or_gt_of_ne (Fin.val_ne_of_ne hj) with hlt | hgt
-  · have hle : (z1 j : ℝ) + 1 ≤ (z2 j : ℝ) := by exact_mod_cast Nat.succ_le_of_lt hlt
+  · have hle : (z1 j : ℝ) + 1 ≤ (z2 j : ℝ) := by exact_mod_cast q2 hlt
     have hdiv : ((z1 j : ℝ) - (N : ℝ) + 1 / 2) / (N : ℝ) + 1 / (2 * (N : ℝ)) ≤
         ((z2 j : ℝ) - (N : ℝ) + 1 / 2) / (N : ℝ) - 1 / (2 * (N : ℝ)) := by
       have heq1 : ((z1 j : ℝ) - (N : ℝ) + 1 / 2) / (N : ℝ) + 1 / (2 * (N : ℝ)) =
@@ -6415,7 +6430,7 @@ lemma disjoint_openGridCube {N : ℕ} (hN : 0 < N) {z1 z2 : Fin 3 → Fin (2 * N
       rw [heq1, heq2]
       gcongr
     linarith
-  · have hle : (z2 j : ℝ) + 1 ≤ (z1 j : ℝ) := by exact_mod_cast Nat.succ_le_of_lt hgt
+  · have hle : (z2 j : ℝ) + 1 ≤ (z1 j : ℝ) := by exact_mod_cast q2 hgt
     have hdiv : ((z2 j : ℝ) - (N : ℝ) + 1 / 2) / (N : ℝ) + 1 / (2 * (N : ℝ)) ≤
         ((z1 j : ℝ) - (N : ℝ) + 1 / 2) / (N : ℝ) - 1 / (2 * (N : ℝ)) := by
       have heq1 : ((z2 j : ℝ) - (N : ℝ) + 1 / 2) / (N : ℝ) + 1 / (2 * (N : ℝ)) =
@@ -6427,56 +6442,56 @@ lemma disjoint_openGridCube {N : ℕ} (hN : 0 < N) {z1 z2 : Fin 3 → Fin (2 * N
     linarith
 
 lemma volume_closedGridCube {N : ℕ} (hN : 0 < N) (z : Fin 3 → Fin (2 * N)) :
-    volume (closedGridCube N z) = ENNReal.ofReal ((1 / (N : ℝ)) ^ 3) := by
-  have hN_pos : 0 < (N : ℝ) := Nat.cast_pos.mpr hN
-  have heq : closedGridCube N z = Set.pi Set.univ (fun j : Fin 3 =>
+    volume (closedGridCube N z) = ze ((1 / (N : ℝ)) ^ 3) := by
+  have hN_pos : 0 < (N : ℝ) := xn.mpr hN
+  have heq : closedGridCube N z = Set.pi q4 (fun j : Fin 3 =>
       Set.Icc (gridCenter N z j - 1 / (2 * (N : ℝ))) (gridCenter N z j + 1 / (2 * (N : ℝ)))) := by
     ext k
-    simp only [closedGridCube, Set.mem_ofPred_eq, Set.mem_pi, Set.mem_univ, forall_const,
-      Set.mem_Icc, abs_sub_le_iff]
+    simp only [closedGridCube, z6, j7, qr, forall_const,
+      qx, abs_sub_le_iff]
     exact forall_congr' fun j => ⟨fun ⟨h1, h2⟩ => ⟨by linarith, by linarith⟩,
       fun ⟨h1, h2⟩ => ⟨by linarith, by linarith⟩⟩
-  rw [heq, MeasureTheory.volume_pi_pi]
+  rw [heq, q0]
   have hterm : ∀ j : Fin 3,
       volume (Set.Icc (gridCenter N z j - 1 / (2 * (N : ℝ))) (gridCenter N z j + 1 / (2 * (N : ℝ)))) =
-      ENNReal.ofReal (1 / (N : ℝ)) := by
+      ze (1 / (N : ℝ)) := by
     intro j
-    rw [Real.volume_Icc]
+    rw [jq]
     congr 1
     ring
   simp_rw [hterm]
-  rw [Fin.prod_univ_three, ← ENNReal.ofReal_mul (by positivity),
-    ← ENNReal.ofReal_mul (by positivity)]
+  rw [Fin.prod_univ_three, ← zz (by positivity),
+    ← zz (by positivity)]
   congr 1
   ring
 
 lemma volume_openGridCube {N : ℕ} (hN : 0 < N) (z : Fin 3 → Fin (2 * N)) :
-    volume (openGridCube N z) = ENNReal.ofReal ((1 / (N : ℝ)) ^ 3) := by
-  have hN_pos : 0 < (N : ℝ) := Nat.cast_pos.mpr hN
-  have heq : openGridCube N z = Set.pi Set.univ (fun j : Fin 3 =>
+    volume (openGridCube N z) = ze ((1 / (N : ℝ)) ^ 3) := by
+  have hN_pos : 0 < (N : ℝ) := xn.mpr hN
+  have heq : openGridCube N z = Set.pi q4 (fun j : Fin 3 =>
       Set.Ioo (gridCenter N z j - 1 / (2 * (N : ℝ))) (gridCenter N z j + 1 / (2 * (N : ℝ)))) := by
     ext k
-    simp only [openGridCube, Set.mem_ofPred_eq, Set.mem_pi, Set.mem_univ, forall_const,
+    simp only [openGridCube, z6, j7, qr, forall_const,
       Set.mem_Ioo, abs_sub_lt_iff]
     exact forall_congr' fun j => ⟨fun ⟨h1, h2⟩ => ⟨by linarith, by linarith⟩,
       fun ⟨h1, h2⟩ => ⟨by linarith, by linarith⟩⟩
-  rw [heq, MeasureTheory.volume_pi_pi]
+  rw [heq, q0]
   have hterm : ∀ j : Fin 3,
       volume (Set.Ioo (gridCenter N z j - 1 / (2 * (N : ℝ))) (gridCenter N z j + 1 / (2 * (N : ℝ)))) =
-      ENNReal.ofReal (1 / (N : ℝ)) := by
+      ze (1 / (N : ℝ)) := by
     intro j
     rw [Real.volume_Ioo]
     congr 1
     ring
   simp_rw [hterm]
-  rw [Fin.prod_univ_three, ← ENNReal.ofReal_mul (by positivity),
-    ← ENNReal.ofReal_mul (by positivity)]
+  rw [Fin.prod_univ_three, ← zz (by positivity),
+    ← zz (by positivity)]
   congr 1
   ring
 
 lemma exists_closedGridCube_of_smallBox {N : ℕ} (hN : 0 < N) {x : X3} (hx : x ∈ smallBox) :
     ∃ z : Fin 3 → Fin (2 * N), x ∈ closedGridCube N z := by
-  have hN_pos : 0 < (N : ℝ) := Nat.cast_pos.mpr hN
+  have hN_pos : 0 < (N : ℝ) := xn.mpr hN
   have hx_lo : ∀ j : Fin 3, 0 ≤ (N : ℝ) * (x j + 1) := fun j => by
     have := (abs_le.mp (hx j)).1
     exact mul_nonneg hN_pos.le (by linarith)
@@ -6488,7 +6503,7 @@ lemma exists_closedGridCube_of_smallBox {N : ℕ} (hN : 0 < N) {x : X3} (hx : x 
     ⟨Nat.floor ((N : ℝ) * (x j + 1)), (Nat.floor_lt (hx_lo j)).mpr (hx_hi j)⟩
   refine ⟨z, fun j => ?_⟩
   have hfl_le : (z j : ℝ) ≤ (N : ℝ) * (x j + 1) := Nat.floor_le (hx_lo j)
-  have hlt_fl : (N : ℝ) * (x j + 1) < (z j : ℝ) + 1 := Nat.lt_floor_add_one _
+  have hlt_fl : (N : ℝ) * (x j + 1) < (z j : ℝ) + 1 := qy _
   rw [abs_le]
   dsimp only [gridCenter]
   have h1 : (z j : ℝ) / (N : ℝ) - 1 ≤ x j := by
@@ -6504,10 +6519,10 @@ lemma exists_closedGridCube_of_smallBox {N : ℕ} (hN : 0 < N) {x : X3} (hx : x 
 lemma dist_le_of_mem_closedGridCube {N : ℕ} (hN : 0 < N) {z : Fin 3 → Fin (2 * N)}
     {x y : X3} (hx : x ∈ closedGridCube N z) (hy : y ∈ closedGridCube N z) :
     dist x y ≤ 1 / (N : ℝ) := by
-  have hN_pos : 0 < (N : ℝ) := Nat.cast_pos.mpr hN
+  have hN_pos : 0 < (N : ℝ) := xn.mpr hN
   rw [dist_eq_norm, pi_norm_le_iff_of_nonneg (by positivity)]
   intro j
-  rw [Pi.sub_apply, Real.norm_eq_abs]
+  rw [Pi.sub_apply, zc]
   have htri : |x j - y j| ≤ |x j - gridCenter N z j| + |gridCenter N z j - y j| := by
     simpa using abs_sub_le (x j) (gridCenter N z j) (y j)
   rw [abs_sub_comm (gridCenter N z j) (y j)] at htri
@@ -6523,8 +6538,8 @@ lemma isClosed_innerShrink (O : Set X3) (n : ℕ) : IsClosed (innerShrink O n) :
   rw [← isOpen_compl_iff]
   have heq : (innerShrink O n)ᶜ = ⋃ y ∈ Oᶜ, Metric.ball y (1 / ((n : ℝ) + 1)) := by
     ext x
-    simp only [Set.mem_compl_iff, innerShrink, Set.mem_ofPred_eq, Set.not_subset,
-      Metric.mem_ball, Set.mem_iUnion, exists_prop]
+    simp only [Set.mem_compl_iff, innerShrink, z6, xo,
+      Metric.mem_ball, z3, exists_prop]
     exact ⟨fun ⟨y, hy_in, hy_out⟩ => ⟨y, hy_out, by rwa [dist_comm]⟩,
       fun ⟨y, hy_out, hy_in⟩ => ⟨y, by rwa [dist_comm], hy_out⟩⟩
   rw [heq]
@@ -6541,7 +6556,7 @@ lemma monotone_innerShrink (O : Set X3) : Monotone (innerShrink O) := by
 lemma iUnion_innerShrink {O : Set X3} (hO : IsOpen O) :
     (⋃ n : ℕ, innerShrink O n) = O := by
   ext x
-  simp only [Set.mem_iUnion, innerShrink, Set.mem_ofPred_eq]
+  simp only [z3, innerShrink, z6]
   constructor
   · rintro ⟨n, hn⟩
     exact hn (Metric.mem_ball_self (by positivity))
@@ -6567,26 +6582,26 @@ lemma antitone_outerExpand (P : Set X3) : Antitone (outerExpand P) := by
 
 lemma iInter_outerExpand {P : Set X3} (hP_cl : IsClosed P) (hP_sub : P ⊆ kleinBox) :
     (⋂ n : ℕ, outerExpand P n) = P := by
-  apply Set.Subset.antisymm
+  apply zi
   · intro x hx
     rw [← hP_cl.closure_eq, Metric.mem_closure_iff]
     intro ε hε
     obtain ⟨n, hn⟩ := exists_nat_one_div_lt hε
-    have hxn := (Set.mem_iInter.mp hx n).2
+    have hxn := (zr.mp hx n).2
     rcases Set.mem_iUnion₂.mp hxn with ⟨y, hyP, hxy⟩
     exact ⟨y, hyP, lt_trans (Metric.mem_ball.mp hxy) hn⟩
   · intro x hx
-    refine Set.mem_iInter.mpr fun n => ⟨hP_sub hx, ?_⟩
+    refine zr.mpr fun n => ⟨hP_sub hx, ?_⟩
     exact Set.mem_iUnion₂.mpr ⟨x, hx, Metric.mem_ball_self (by positivity)⟩
 
 lemma subdiv_multiset_into_small_klein_pieces {g : Geometry}
     (M : Multiset (Tetrahedron g)) {η : ℝ} (hη0 : 0 < η) (hη1 : η ≤ 1 / 200) :
     ∃ (n : ℕ) (f : Fin n → Tetrahedron g) (M' : Multiset (Tetrahedron g)),
       MultisetRefines M M' ∧
-      Multiset.Rel Congruent M' (∑ i : Fin n, {f i}) ∧
+      z8 Congruent M' (∑ i : Fin n, {f i}) ∧
       (∀ i : Fin n, closedTetrahedron (f i) ⊆
         kleinLift g '' {k : X3 | ∀ j : Fin 3, |k j| ≤ η}) := by
-  induction M using Multiset.induction_on with
+  induction M using zh with
   | empty =>
     exact ⟨0, fun i => Fin.elim0 i, 0, .zero, .zero, fun i => Fin.elim0 i⟩
   | cons T M_rest ih =>
@@ -6603,13 +6618,13 @@ lemma subdiv_multiset_into_small_klein_pieces {g : Geometry}
         (∑ k : Fin (U.count + n2), ({f k} : Multiset (Tetrahedron g)))
           = ∑ s : Fin U.count ⊕ Fin n2,
               ({match s with | Sum.inl i => S_T i | Sum.inr j => f2 j} : Multiset (Tetrahedron g)) :=
-            Fintype.sum_equiv e.symm _ _ fun _ => rfl
+            x3 e.symm _ _ fun _ => rfl
         _ = (∑ i : Fin U.count, {S_T i}) + ∑ j : Fin n2, {f2 j} :=
-            Fintype.sum_sum_type _
+            j3 _
     refine ⟨U.count + n2, f, piecesMultiset U + M2', .cons ⟨U, hU_reg, rfl⟩ hM2_ref, ?_, ?_⟩
     · rw [hsum_eq]
-      exact Multiset.Rel.add
-        (multiset_rel_sum_singleton Finset.univ U.piece S_T fun i _ => hU_cong i)
+      exact xl
+        (multiset_rel_sum_singleton z4 U.piece S_T fun i _ => hU_cong i)
         hM2_rel
     · intro k
       dsimp only [f]
@@ -6664,37 +6679,37 @@ lemma embed_by_volume_const {g : Geometry} (τ : Tetrahedron g) (S : Multiset (T
     calc
       ∑ a : Fin A_cnt, (volume (P a)).toReal
         ≤ ∑ a : Fin A_cnt, 256 * vol4 (t a) := by
-          refine Finset.sum_le_sum fun a _ => ?_
+          refine zl fun a _ => ?_
           have h := (vol4_klein_sandwich_real (t a) (ht_small a)).1
           linarith
-      _ = 256 * vol4 τ := by rw [← Finset.mul_sum, ht_vol_sum]
+      _ = 256 * vol4 τ := by rw [← zn, ht_vol_sum]
   have hO_sum_ge : (1 / 16) * vol4Multiset S ≤ ∑ b : Fin B_cnt, (volume (O b)).toReal := by
     have h : vol4Multiset S ≤ 16 * ∑ b : Fin B_cnt, (volume (O b)).toReal := by
-      rw [← hs_vol_sum, Finset.mul_sum]
-      exact Finset.sum_le_sum fun b _ => (vol4_klein_sandwich_real (s b) (hs_small b)).2
+      rw [← hs_vol_sum, zn]
+      exact zl fun b _ => (vol4_klein_sandwich_real (s b) (hs_small b)).2
     linarith
   -- Continuity of measure from below on innerShrink (O b) and from above on outerExpand (P a)
-  have h_tend_in : Filter.Tendsto
+  have h_tend_in : q9
       (fun n : ℕ => ∑ b : Fin B_cnt, (volume (innerShrink (O b) n)).toReal)
-      Filter.atTop (nhds (∑ b : Fin B_cnt, (volume (O b)).toReal)) := by
-    refine tendsto_finsetSum Finset.univ fun b _ => ?_
-    have hmeas_tend : Filter.Tendsto (fun n : ℕ => volume (innerShrink (O b) n))
-        Filter.atTop (nhds (volume (O b))) := by
+      qe (nhds (∑ b : Fin B_cnt, (volume (O b)).toReal)) := by
+    refine tendsto_finsetSum z4 fun b _ => ?_
+    have hmeas_tend : q9 (fun n : ℕ => volume (innerShrink (O b) n))
+        qe (nhds (volume (O b))) := by
       have ht := MeasureTheory.tendsto_measure_iUnion_atTop
         (μ := (volume : Measure X3)) (monotone_innerShrink (O b))
       rwa [iUnion_innerShrink (hO_op b)] at ht
     have hOb_fin : volume (O b) ≠ ⊤ :=
       ne_of_lt ((measure_mono ((hO_sm b).trans smallBox_subset_kleinBox)).trans_lt volume_kleinBox_lt_top)
-    exact (ENNReal.tendsto_toReal hOb_fin).comp hmeas_tend
-  have h_tend_out : Filter.Tendsto
+    exact (qt hOb_fin).comp hmeas_tend
+  have h_tend_out : q9
       (fun n : ℕ => ∑ a : Fin A_cnt, (volume (outerExpand (P a) n)).toReal)
-      Filter.atTop (nhds (∑ a : Fin A_cnt, (volume (P a)).toReal)) := by
-    refine tendsto_finsetSum Finset.univ fun a _ => ?_
+      qe (nhds (∑ a : Fin A_cnt, (volume (P a)).toReal)) := by
+    refine tendsto_finsetSum z4 fun a _ => ?_
     have hPa_box : P a ⊆ kleinBox := (hP_sm a).trans smallBox_subset_kleinBox
     have h0_fin : ∃ n : ℕ, volume (outerExpand (P a) n) ≠ ⊤ :=
-      ⟨0, ne_of_lt ((measure_mono Set.inter_subset_left).trans_lt volume_kleinBox_lt_top)⟩
-    have hmeas_tend : Filter.Tendsto (fun n : ℕ => volume (outerExpand (P a) n))
-        Filter.atTop (nhds (volume (P a))) := by
+      ⟨0, ne_of_lt ((measure_mono qv).trans_lt volume_kleinBox_lt_top)⟩
+    have hmeas_tend : q9 (fun n : ℕ => volume (outerExpand (P a) n))
+        qe (nhds (volume (P a))) := by
       have ht := MeasureTheory.tendsto_measure_iInter_atTop
         (μ := (volume : Measure X3))
         (fun n => (measurableSet_outerExpand (P a) n).nullMeasurableSet)
@@ -6702,7 +6717,7 @@ lemma embed_by_volume_const {g : Geometry} (τ : Tetrahedron g) (S : Multiset (T
       rwa [iInter_outerExpand (hP_cl a) hPa_box] at ht
     have hPa_fin : volume (P a) ≠ ⊤ :=
       ne_of_lt ((measure_mono hPa_box).trans_lt volume_kleinBox_lt_top)
-    exact (ENNReal.tendsto_toReal hPa_fin).comp hmeas_tend
+    exact (qt hPa_fin).comp hmeas_tend
   -- Pick n1, n2 so inner approximation >= (1/2) * sum O_b and outer <= sum P_a + eps_gap
   have hO_pos : 0 < ∑ b : Fin B_cnt, (volume (O b)).toReal := by linarith
   rcases Metric.tendsto_atTop.mp h_tend_in
@@ -6713,15 +6728,15 @@ lemma embed_by_volume_const {g : Geometry} (τ : Tetrahedron g) (S : Multiset (T
   let M : ℕ := max 200 (2 * max n1 n2 + 4)
   have hM_ge200 : 200 ≤ M := le_max_left _ _
   have hM_pos : 0 < M := by omega
-  have hM_real_pos : 0 < (M : ℝ) := Nat.cast_pos.mpr hM_pos
+  have hM_real_pos : 0 < (M : ℝ) := xn.mpr hM_pos
   let N' : ℕ := 640 * M
   have hN'_pos : 0 < N' := by dsimp [N']; omega
-  have hN'_real_pos : 0 < (N' : ℝ) := Nat.cast_pos.mpr hN'_pos
+  have hN'_real_pos : 0 < (N' : ℝ) := xn.mpr hN'_pos
   -- Define Z_in and Z_out
   let Z_in : Fin B_cnt → Finset (Fin 3 → Fin (2 * M)) := fun b =>
-    Finset.univ.filter fun z => closedGridCube M z ⊆ O b
+    z4.filter fun z => closedGridCube M z ⊆ O b
   let Z_out : Fin A_cnt → Finset (Fin 3 → Fin (2 * N')) := fun a =>
-    Finset.univ.filter fun w => (closedGridCube N' w ∩ P a).Nonempty
+    z4.filter fun w => (closedGridCube N' w ∩ P a).Nonempty
   -- Lower bound on sum_b (Z_in b).card
   have h_in_card : (1 / 32) * vol4Multiset S * (M : ℝ) ^ 3 ≤
       ∑ b : Fin B_cnt, ((Z_in b).card : ℝ) := by
@@ -6736,7 +6751,7 @@ lemma embed_by_volume_const {g : Geometry} (τ : Tetrahedron g) (S : Multiset (T
       have hx_Ob : x ∈ O b := hx (Metric.mem_ball_self (by positivity))
       rcases exists_closedGridCube_of_smallBox hM_pos (hO_sm b hx_Ob) with ⟨z, hxz⟩
       have hz_in : z ∈ Z_in b := by
-        refine Finset.mem_filter.mpr ⟨Finset.mem_univ z, fun y hyz => hx ?_⟩
+        refine z0.mpr ⟨z5 z, fun y hyz => hx ?_⟩
         rw [Metric.mem_ball]
         exact lt_of_le_of_lt (dist_le_of_mem_closedGridCube hM_pos hyz hxz) hM_gt_n1
       exact Set.mem_iUnion₂.mpr ⟨z, hz_in, hxz⟩
@@ -6746,19 +6761,19 @@ lemma embed_by_volume_const {g : Geometry} (τ : Tetrahedron g) (S : Multiset (T
       have h1 : volume (innerShrink (O b) n1) ≤ ∑ z ∈ Z_in b, volume (closedGridCube M z) :=
         (measure_mono (hsub_in b)).trans (measure_biUnion_finset_le (Z_in b) (closedGridCube M))
       simp_rw [volume_closedGridCube hM_pos] at h1
-      rw [Finset.sum_const, nsmul_eq_mul] at h1
-      have hrhs_fin : ↑(Z_in b).card * ENNReal.ofReal ((1 / (M : ℝ)) ^ 3) ≠ ⊤ :=
-        ENNReal.mul_ne_top (ENNReal.natCast_ne_top _) ENNReal.ofReal_ne_top
-      have htr := (ENNReal.toReal_le_toReal
+      rw [ql, nsmul_eq_mul] at h1
+      have hrhs_fin : ↑(Z_in b).card * ze ((1 / (M : ℝ)) ^ 3) ≠ ⊤ :=
+        xz (qu _) xj
+      have htr := (xf
         (ne_of_lt ((lt_of_le_of_lt h1 (lt_top_iff_ne_top.mpr hrhs_fin)))) hrhs_fin).mpr h1
-      rwa [ENNReal.toReal_mul, ENNReal.toReal_natCast,
-        ENNReal.toReal_ofReal (by positivity)] at htr
+      rwa [xy, qs,
+        xi (by positivity)] at htr
     have hsum_in_le : ∑ b : Fin B_cnt, (volume (innerShrink (O b) n1)).toReal ≤
         (∑ b : Fin B_cnt, ((Z_in b).card : ℝ)) * (1 / (M : ℝ)) ^ 3 := by
-      rw [Finset.sum_mul]
-      exact Finset.sum_le_sum fun b _ => hvol_in b
+      rw [zx]
+      exact zl fun b _ => hvol_in b
     have hn1_close := hn1 n1 le_rfl
-    rw [Real.dist_eq, abs_lt] at hn1_close
+    rw [qd, abs_lt] at hn1_close
     have h_ge_half : (1 / 32) * vol4Multiset S ≤
         ∑ b : Fin B_cnt, (volume (innerShrink (O b) n1)).toReal := by linarith
     have h_ge_prod : (1 / 32) * vol4Multiset S ≤
@@ -6782,14 +6797,14 @@ lemma embed_by_volume_const {g : Geometry} (τ : Tetrahedron g) (S : Multiset (T
       intro a x hx
       rcases Set.mem_iUnion₂.mp hx with ⟨w, hw_out, hxw_op⟩
       have hxw : x ∈ closedGridCube N' w := openGridCube_subset_closedGridCube N' w hxw_op
-      rcases (Finset.mem_filter.mp hw_out).2 with ⟨y, hyw, hyP⟩
+      rcases (z0.mp hw_out).2 with ⟨y, hyw, hyP⟩
       have hdist_xy : dist x y ≤ 1 / (N' : ℝ) := dist_le_of_mem_closedGridCube hN'_pos hxw hyw
       have hx_box : x ∈ kleinBox := by
         intro j
         have hyj : |y j| ≤ 1 / 200 := hP_sm a hyP j
         have hxy_j : |x j - y j| ≤ 1 / (N' : ℝ) := by
           have := (pi_norm_le_iff_of_nonneg (by positivity)).mp (dist_eq_norm x y ▸ hdist_xy) j
-          simpa [Real.norm_eq_abs] using this
+          simpa [zc] using this
         have hN'_200 : 1 / (N' : ℝ) ≤ 1 / 200 := by
           have : (200 : ℝ) ≤ (N' : ℝ) := by exact_mod_cast (by dsimp [N']; omega : 200 ≤ N')
           exact one_div_le_one_div_of_le (by norm_num) this
@@ -6808,20 +6823,20 @@ lemma embed_by_volume_const {g : Geometry} (τ : Tetrahedron g) (S : Multiset (T
         rw [← measure_biUnion_finset hdisj_op fun w _ => (isOpen_openGridCube N' w).measurableSet]
         exact measure_mono (hsub_out a)
       simp_rw [volume_openGridCube hN'_pos] at h1
-      rw [Finset.sum_const, nsmul_eq_mul] at h1
+      rw [ql, nsmul_eq_mul] at h1
       have hrhs_fin : volume (outerExpand (P a) n2) ≠ ⊤ :=
-        ne_of_lt ((measure_mono Set.inter_subset_left).trans_lt volume_kleinBox_lt_top)
-      have hlhs_fin : ↑(Z_out a).card * ENNReal.ofReal ((1 / (N' : ℝ)) ^ 3) ≠ ⊤ :=
-        ENNReal.mul_ne_top (ENNReal.natCast_ne_top _) ENNReal.ofReal_ne_top
-      have htr := (ENNReal.toReal_le_toReal hlhs_fin hrhs_fin).mpr h1
-      rwa [ENNReal.toReal_mul, ENNReal.toReal_natCast,
-        ENNReal.toReal_ofReal (by positivity)] at htr
+        ne_of_lt ((measure_mono qv).trans_lt volume_kleinBox_lt_top)
+      have hlhs_fin : ↑(Z_out a).card * ze ((1 / (N' : ℝ)) ^ 3) ≠ ⊤ :=
+        xz (qu _) xj
+      have htr := (xf hlhs_fin hrhs_fin).mpr h1
+      rwa [xy, qs,
+        xi (by positivity)] at htr
     have hsum_out_le : (∑ a : Fin A_cnt, ((Z_out a).card : ℝ)) * (1 / (N' : ℝ)) ^ 3 ≤
         ∑ a : Fin A_cnt, (volume (outerExpand (P a) n2)).toReal := by
-      rw [Finset.sum_mul]
-      exact Finset.sum_le_sum fun a _ => hvol_out a
+      rw [zx]
+      exact zl fun a _ => hvol_out a
     have hn2_close := hn2 n2 le_rfl
-    rw [Real.dist_eq, abs_lt] at hn2_close
+    rw [qd, abs_lt] at hn2_close
     have h_le_bound : (∑ a : Fin A_cnt, ((Z_out a).card : ℝ)) * (1 / (N' : ℝ)) ^ 3 ≤
         256 * vol4 τ + ε_gap := by linarith
     have hN'3_pos : 0 < (N' : ℝ) ^ 3 := pow_pos hN'_real_pos 3
@@ -6838,7 +6853,7 @@ lemma embed_by_volume_const {g : Geometry} (τ : Tetrahedron g) (S : Multiset (T
   -- Deduce cardinality inequality OutType <= InType
   let OutType := Σ a : Fin A_cnt, Z_out a
   let InType := Σ b : Fin B_cnt, Z_in b
-  have hcard_le : Fintype.card OutType ≤ Fintype.card InType := by
+  have hcard_le : z9 OutType ≤ z9 InType := by
     have hlt_real : (∑ a : Fin A_cnt, ((Z_out a).card : ℝ)) <
         ∑ b : Fin B_cnt, ((Z_in b).card : ℝ) := by
       have hcoef : (256 * vol4 τ + ε_gap) * (640 : ℝ) ^ 3 < (1 / 32) * vol4Multiset S := by
@@ -6852,9 +6867,9 @@ lemma embed_by_volume_const {g : Geometry} (τ : Tetrahedron g) (S : Multiset (T
         _ ≤ ∑ b : Fin B_cnt, ((Z_in b).card : ℝ) := h_in_card
     have hlt_nat : (∑ a : Fin A_cnt, (Z_out a).card) < ∑ b : Fin B_cnt, (Z_in b).card := by
       exact_mod_cast hlt_real
-    have hc_out : Fintype.card OutType = ∑ a : Fin A_cnt, (Z_out a).card := by
+    have hc_out : z9 OutType = ∑ a : Fin A_cnt, (Z_out a).card := by
       simp [OutType]
-    have hc_in : Fintype.card InType = ∑ b : Fin B_cnt, (Z_in b).card := by
+    have hc_in : z9 InType = ∑ b : Fin B_cnt, (Z_in b).card := by
       simp [InType]
     omega
   -- Construct shifted prototypes D (for OutType) and E (for InType) at common radius r = 1/(10*M)
@@ -6867,7 +6882,7 @@ lemma embed_by_volume_const {g : Geometry} (τ : Tetrahedron g) (S : Multiset (T
     linarith
   have hw_center_le : ∀ p : OutType, ∀ j : Fin 3, |gridCenter N' p.2.1 j| ≤ 1 / 16 := by
     rintro ⟨a, ⟨w, hw⟩⟩ j
-    rcases (Finset.mem_filter.mp hw).2 with ⟨y, hyw, hyP⟩
+    rcases (z0.mp hw).2 with ⟨y, hyw, hyP⟩
     have hyj : |y j| ≤ 1 / 200 := hP_sm a hyP j
     have hdiff : |y j - gridCenter N' w j| ≤ 1 / (2 * (N' : ℝ)) := hyw j
     have hN'_le : 1 / (2 * (N' : ℝ)) ≤ 1 / 200 := by
@@ -6882,7 +6897,7 @@ lemma embed_by_volume_const {g : Geometry} (τ : Tetrahedron g) (S : Multiset (T
   have hz_center_le : ∀ q : InType, ∀ j : Fin 3, |gridCenter M q.2.1 j| ≤ 1 / 16 := by
     rintro ⟨b, ⟨z, hz⟩⟩ j
     have hc_in_Ob : gridCenter M z ∈ O b :=
-      (Finset.mem_filter.mp hz).2 (gridCenter_mem_closedGridCube hM_pos z)
+      (z0.mp hz).2 (gridCenter_mem_closedGridCube hM_pos z)
     exact (hO_sm b hc_in_Ob j).trans (by norm_num)
   let D : OutType → Tetrahedron g := fun p =>
     shiftedProto g (gridCenter N' p.2.1) (hw_center_le p) r hr0 hr1
@@ -6899,8 +6914,8 @@ lemma embed_by_volume_const {g : Geometry} (τ : Tetrahedron g) (S : Multiset (T
     rw [← hP_img a] at hx
     rcases hx with ⟨y, hyP, rfl⟩
     rcases exists_closedGridCube_of_smallBox hN'_pos (hP_sm a hyP) with ⟨w, hyw⟩
-    have hw_mem : w ∈ Z_out a := Finset.mem_filter.mpr ⟨Finset.mem_univ w, ⟨y, hyw, hyP⟩⟩
-    refine Set.mem_iUnion.mpr ⟨⟨w, hw_mem⟩, ?_⟩
+    have hw_mem : w ∈ Z_out a := z0.mpr ⟨z5 w, ⟨y, hyw, hyP⟩⟩
+    refine z3.mpr ⟨⟨w, hw_mem⟩, ?_⟩
     apply openTetrahedron_subset_closedTetrahedron
     apply shiftedProto_inner_cube g (gridCenter N' w) (hw_center_le ⟨a, ⟨w, hw_mem⟩⟩) r hr0 hr1
     refine ⟨y, fun j => (hyw j).trans ?_, rfl⟩
@@ -6926,47 +6941,47 @@ lemma embed_by_volume_const {g : Geometry} (τ : Tetrahedron g) (S : Multiset (T
       closedTetrahedron (E ⟨b, z⟩) ⊆ closedTetrahedron (s b) := by
     intro b z
     have hc_sub_O : openGridCube M z.1 ⊆ O b :=
-      (openGridCube_subset_closedGridCube M z.1).trans (Finset.mem_filter.mp z.2).2
+      (openGridCube_subset_closedGridCube M z.1).trans (z0.mp z.2).2
     exact (hE_in_open_cube ⟨b, z⟩).trans
-      ((Set.image_mono hc_sub_O).trans ((hO_img b).subset.trans (openTetrahedron_subset_closedTetrahedron (s b))))
+      ((js hc_sub_O).trans ((hO_img b).subset.trans (openTetrahedron_subset_closedTetrahedron (s b))))
   have hE_disj : ∀ b : Fin B_cnt,
       Pairwise (fun z1 z2 : Z_in b =>
         Disjoint (openTetrahedron (E ⟨b, z1⟩)) (openTetrahedron (E ⟨b, z2⟩))) := by
     intro b z1 z2 hne
     have hz_ne : z1.1 ≠ z2.1 := fun h => hne (Subtype.ext h)
-    rw [Set.disjoint_left]
+    rw [zb]
     intro x hx1 hx2
     rcases hE_in_open_cube ⟨b, z1⟩ (openTetrahedron_subset_closedTetrahedron _ hx1) with ⟨k1, hk1, rfl⟩
     rcases hE_in_open_cube ⟨b, z2⟩ (openTetrahedron_subset_closedTetrahedron _ hx2) with ⟨k2, hk2, heq⟩
     have hk1_box : k1 ∈ kleinBox := smallBox_subset_kleinBox
-      (hO_sm b ((Finset.mem_filter.mp z1.2).2 (openGridCube_subset_closedGridCube M z1.1 hk1)))
+      (hO_sm b ((z0.mp z1.2).2 (openGridCube_subset_closedGridCube M z1.1 hk1)))
     have hk2_box : k2 ∈ kleinBox := smallBox_subset_kleinBox
-      (hO_sm b ((Finset.mem_filter.mp z2.2).2 (openGridCube_subset_closedGridCube M z2.1 hk2)))
+      (hO_sm b ((z0.mp z2.2).2 (openGridCube_subset_closedGridCube M z2.1 hk2)))
     have hk_eq : k1 = k2 := by
       have := congrArg klein heq
       rw [klein_kleinLift hk2_box, klein_kleinLift hk1_box] at this
       exact this.symm
     subst hk_eq
-    exact Set.disjoint_left.mp (disjoint_openGridCube hM_pos hz_ne) hk1 hk2
+    exact zb.mp (disjoint_openGridCube hM_pos hz_ne) hk1 hk2
   -- Subdivide each t a by its covering family {D <a, w> : w in Z_out a}
-  let e_out : ∀ a : Fin A_cnt, Fin (Fintype.card (Z_out a)) ≃ Z_out a :=
-    fun a => (Fintype.equivFin (Z_out a)).symm
+  let e_out : ∀ a : Fin A_cnt, Fin (z9 (Z_out a)) ≃ Z_out a :=
+    fun a => (zm (Z_out a)).symm
   have ht_cov_fin : ∀ a : Fin A_cnt,
-      closedTetrahedron (t a) ⊆ ⋃ m : Fin (Fintype.card (Z_out a)), closedTetrahedron (D ⟨a, e_out a m⟩) := by
+      closedTetrahedron (t a) ⊆ ⋃ m : Fin (z9 (Z_out a)), closedTetrahedron (D ⟨a, e_out a m⟩) := by
     intro a x hx
-    rcases Set.mem_iUnion.mp (ht_cov a hx) with ⟨w, hxw⟩
-    exact Set.mem_iUnion.mpr ⟨(e_out a).symm w, by simpa using hxw⟩
-  let M_cov : ∀ a : Fin A_cnt, Fin (Fintype.card (Z_out a)) → Multiset (Tetrahedron g) :=
-    fun a => Classical.choose (subdiv_by_cover (Fintype.card (Z_out a)) (fun m => D ⟨a, e_out a m⟩) (t a) (ht_cov_fin a))
+    rcases z3.mp (ht_cov a hx) with ⟨w, hxw⟩
+    exact z3.mpr ⟨(e_out a).symm w, by simpa using hxw⟩
+  let M_cov : ∀ a : Fin A_cnt, Fin (z9 (Z_out a)) → Multiset (Tetrahedron g) :=
+    fun a => Classical.choose (subdiv_by_cover (z9 (Z_out a)) (fun m => D ⟨a, e_out a m⟩) (t a) (ht_cov_fin a))
   have hM_cov_sub : ∀ a : Fin A_cnt, IsSubdiv (t a) (∑ m, M_cov a m) :=
-    fun a => (Classical.choose_spec (subdiv_by_cover (Fintype.card (Z_out a)) (fun m => D ⟨a, e_out a m⟩) (t a) (ht_cov_fin a))).1
-  have hM_cov_inc : ∀ (a : Fin A_cnt) (m : Fin (Fintype.card (Z_out a))) (X : Tetrahedron g),
+    fun a => (Classical.choose_spec (subdiv_by_cover (z9 (Z_out a)) (fun m => D ⟨a, e_out a m⟩) (t a) (ht_cov_fin a))).1
+  have hM_cov_inc : ∀ (a : Fin A_cnt) (m : Fin (z9 (Z_out a))) (X : Tetrahedron g),
       X ∈ M_cov a m → closedTetrahedron X ⊆ closedTetrahedron (D ⟨a, e_out a m⟩) :=
-    fun a => (Classical.choose_spec (subdiv_by_cover (Fintype.card (Z_out a)) (fun m => D ⟨a, e_out a m⟩) (t a) (ht_cov_fin a))).2
+    fun a => (Classical.choose_spec (subdiv_by_cover (z9 (Z_out a)) (fun m => D ⟨a, e_out a m⟩) (t a) (ht_cov_fin a))).2
   let A_cell : OutType → Multiset (Tetrahedron g) :=
     fun p => M_cov p.1 ((e_out p.1).symm p.2)
   have hA_cell_row : ∀ a : Fin A_cnt, (∑ w : Z_out a, A_cell ⟨a, w⟩) = ∑ m, M_cov a m :=
-    fun a => Fintype.sum_equiv (e_out a).symm _ _ fun _ => rfl
+    fun a => x3 (e_out a).symm _ _ fun _ => rfl
   have hA_cell_ext : ∀ p : OutType,
       ∃ A' R_D : Multiset (Tetrahedron g),
         MultisetRefines (A_cell p) A' ∧ IsSubdiv (D p) (A' + R_D) := by
@@ -6974,7 +6989,7 @@ lemma embed_by_volume_const {g : Geometry} (τ : Tetrahedron g) (S : Multiset (T
     rcases hM_cov_sub a with ⟨W_a, _, hWa_mult⟩
     have hle : A_cell ⟨a, w⟩ ≤ piecesMultiset W_a := by
       rw [hWa_mult, ← hA_cell_row a]
-      have hsplit := (Finset.add_sum_erase Finset.univ (fun w' : Z_out a => A_cell ⟨a, w'⟩) (Finset.mem_univ w)).symm
+      have hsplit := (j4 z4 (fun w' : Z_out a => A_cell ⟨a, w'⟩) (z5 w)).symm
       rw [hsplit]
       exact Multiset.le_add_right _ _
     exact extend_submultiset_of_polyhedron W_a hle (D ⟨a, w⟩) fun X hX => by
@@ -6989,14 +7004,14 @@ lemma embed_by_volume_const {g : Geometry} (τ : Tetrahedron g) (S : Multiset (T
     fun p => (Classical.choose_spec (Classical.choose_spec (hA_cell_ext p))).2
   -- Injectively map OutType into InType and transport subdivisions from D p to E (emb p)
   let emb : OutType → InType := fun p =>
-    (Fintype.equivFin InType).symm (Fin.castLE hcard_le (Fintype.equivFin OutType p))
-  have hemb_inj : Function.Injective emb :=
-    (Fintype.equivFin InType).symm.injective.comp
-      ((Fin.castLE_injective hcard_le).comp (Fintype.equivFin OutType).injective)
+    (zm InType).symm (Fin.castLE hcard_le (zm OutType p))
+  have hemb_inj : qc emb :=
+    (zm InType).symm.injective.comp
+      ((Fin.castLE_injective hcard_le).comp (zm OutType).injective)
   have htrans_DE : ∀ p : OutType,
       ∃ B_p R_Ep : Multiset (Tetrahedron g),
         IsSubdiv (E (emb p)) (B_p + R_Ep) ∧
-        Multiset.Rel (Congruent (g := g)) (A'_cell p) B_p := by
+        z8 (Congruent (g := g)) (A'_cell p) B_p := by
     intro p
     rcases IsSubdiv.transport (hDE_cong p (emb p)) (hD_sub p) with ⟨N_p, hN_sub, hN_rel⟩
     rcases multiset_rel_split_add hN_rel with ⟨B_p, R_Ep, rfl, hAB, _⟩
@@ -7006,7 +7021,7 @@ lemma embed_by_volume_const {g : Geometry} (τ : Tetrahedron g) (S : Multiset (T
     fun p => Classical.choose (Classical.choose_spec (htrans_DE p))
   have hE_emb_sub : ∀ p : OutType, IsSubdiv (E (emb p)) (B_cell p + R_E p) :=
     fun p => (Classical.choose_spec (Classical.choose_spec (htrans_DE p))).1
-  have hAB_rel : ∀ p : OutType, Multiset.Rel (Congruent (g := g)) (A'_cell p) (B_cell p) :=
+  have hAB_rel : ∀ p : OutType, z8 (Congruent (g := g)) (A'_cell p) (B_cell p) :=
     fun p => (Classical.choose_spec (Classical.choose_spec (htrans_DE p))).2
   let Kept_E : InType → Multiset (Tetrahedron g) := fun q =>
     if h : ∃ p : OutType, emb p = q then B_cell (Classical.choose h) else 0
@@ -7026,36 +7041,36 @@ lemma embed_by_volume_const {g : Geometry} (τ : Tetrahedron g) (S : Multiset (T
       rw [dif_neg h, dif_neg h, zero_add]
       exact IsSubdiv.refl (E q)
   have hKept_sum : (∑ q : InType, Kept_E q) = ∑ p : OutType, B_cell p := by
-    have hsub_img : (∑ q : InType, Kept_E q) = ∑ q ∈ Finset.univ.image emb, Kept_E q := by
+    have hsub_img : (∑ q : InType, Kept_E q) = ∑ q ∈ z4.image emb, Kept_E q := by
       refine (Finset.sum_subset (Finset.subset_univ _) ?_).symm
       intro q _ hnot
       have hne : ¬ ∃ p : OutType, emb p = q := by
         rintro ⟨p, rfl⟩
-        exact hnot (Finset.mem_image_of_mem emb (Finset.mem_univ p))
+        exact hnot (Finset.mem_image_of_mem emb (z5 p))
       dsimp only [Kept_E]
       rw [dif_neg hne]
     rw [hsub_img, Finset.sum_image (fun _ _ _ _ h => hemb_inj h)]
-    refine Finset.sum_congr rfl fun p _ => ?_
+    refine z7 rfl fun p _ => ?_
     have hex : ∃ p' : OutType, emb p' = emb p := ⟨p, rfl⟩
     dsimp only [Kept_E]
     rw [dif_pos hex]
     congr 1
     exact hemb_inj (Classical.choose_spec hex)
   -- Extend packed family {E <b, z> : z in Z_in b} inside each s b and take common refinement on E q
-  let e_in : ∀ b : Fin B_cnt, Fin (Fintype.card (Z_in b)) ≃ Z_in b :=
-    fun b => (Fintype.equivFin (Z_in b)).symm
+  let e_in : ∀ b : Fin B_cnt, Fin (z9 (Z_in b)) ≃ Z_in b :=
+    fun b => (zm (Z_in b)).symm
   have hs_pack : ∀ b : Fin B_cnt,
-      ∃ (E'_b : Fin (Fintype.card (Z_in b)) → Multiset (Tetrahedron g)) (R_b : Multiset (Tetrahedron g)),
+      ∃ (E'_b : Fin (z9 (Z_in b)) → Multiset (Tetrahedron g)) (R_b : Multiset (Tetrahedron g)),
         (∀ m, IsSubdiv (E ⟨b, e_in b m⟩) (E'_b m)) ∧
         IsSubdiv (s b) ((∑ m, E'_b m) + R_b) :=
-    fun b => extend_disjoint_subtetrahedra (s b) (Fintype.card (Z_in b))
+    fun b => extend_disjoint_subtetrahedra (s b) (z9 (Z_in b))
       (fun m => E ⟨b, e_in b m⟩) (fun m => hE_sub_s b (e_in b m))
       (fun m1 m2 hne => hE_disj b (fun h => hne ((e_in b).injective h)))
-  let E'_in : ∀ b : Fin B_cnt, Fin (Fintype.card (Z_in b)) → Multiset (Tetrahedron g) :=
+  let E'_in : ∀ b : Fin B_cnt, Fin (z9 (Z_in b)) → Multiset (Tetrahedron g) :=
     fun b => Classical.choose (hs_pack b)
   let R_s : Fin B_cnt → Multiset (Tetrahedron g) :=
     fun b => Classical.choose (Classical.choose_spec (hs_pack b))
-  have hE'_in_sub : ∀ (b : Fin B_cnt) (m : Fin (Fintype.card (Z_in b))),
+  have hE'_in_sub : ∀ (b : Fin B_cnt) (m : Fin (z9 (Z_in b))),
       IsSubdiv (E ⟨b, e_in b m⟩) (E'_in b m) :=
     fun b => (Classical.choose_spec (Classical.choose_spec (hs_pack b))).1
   have hs_sub : ∀ b : Fin B_cnt, IsSubdiv (s b) ((∑ m, E'_in b m) + R_s b) :=
@@ -7090,24 +7105,24 @@ lemma embed_by_volume_const {g : Geometry} (τ : Tetrahedron g) (S : Multiset (T
   have hs_ref_A0R0 : MultisetRefines (∑ b : Fin B_cnt, {s b}) (A0 + R0) := by
     have href1 : MultisetRefines (∑ b : Fin B_cnt, {s b})
         (∑ b : Fin B_cnt, ((∑ z : Z_in b, E'_cell ⟨b, z⟩) + R_s b)) := by
-      refine MultisetRefines.finset_sum Finset.univ s _ fun b _ => ?_
+      refine MultisetRefines.finset_sum z4 s _ fun b _ => ?_
       have heq_row : (∑ z : Z_in b, E'_cell ⟨b, z⟩) = ∑ m, E'_in b m :=
-        Fintype.sum_equiv (e_in b).symm _ _ fun _ => rfl
+        x3 (e_in b).symm _ _ fun _ => rfl
       rw [heq_row]
       exact hs_sub b
     have href2 : MultisetRefines
         (∑ b : Fin B_cnt, ((∑ z : Z_in b, E'_cell ⟨b, z⟩) + R_s b))
         (∑ b : Fin B_cnt, ((∑ z : Z_in b, (Kept' ⟨b, z⟩ + Rem' ⟨b, z⟩)) + R_s b)) :=
-      MultisetRefines.finset_sum_general Finset.univ _ _ fun b _ =>
-        .add (MultisetRefines.finset_sum_general Finset.univ _ _ fun z _ => hE'_cell_ref ⟨b, z⟩)
+      MultisetRefines.finset_sum_general z4 _ _ fun b _ =>
+        .add (MultisetRefines.finset_sum_general z4 _ _ fun z _ => hE'_cell_ref ⟨b, z⟩)
           (.refl (R_s b))
     have hsum_rearr :
         (∑ b : Fin B_cnt, ((∑ z : Z_in b, (Kept' ⟨b, z⟩ + Rem' ⟨b, z⟩)) + R_s b)) = A0 + R0 := by
-      simp_rw [Finset.sum_add_distrib]
+      simp_rw [xr]
       have hK_sig : (∑ b : Fin B_cnt, ∑ z : Z_in b, Kept' ⟨b, z⟩) = A0 :=
-        (Fintype.sum_sigma (f := Kept')).symm
+        (xc (f := Kept')).symm
       have hR_sig : (∑ b : Fin B_cnt, ∑ z : Z_in b, Rem' ⟨b, z⟩) = ∑ q : InType, Rem' q :=
-        (Fintype.sum_sigma (f := Rem')).symm
+        (xc (f := Rem')).symm
       rw [hK_sig, hR_sig, add_assoc]
     rw [← hsum_rearr]
     exact href1.trans href2
@@ -7115,18 +7130,18 @@ lemma embed_by_volume_const {g : Geometry} (τ : Tetrahedron g) (S : Multiset (T
   have hτ_equiv_A0 : MultisetEquiv {τ} A0 := by
     have ht_to_Acell : MultisetRefines (∑ a : Fin A_cnt, {t a}) (∑ p : OutType, A_cell p) := by
       have hsig : (∑ p : OutType, A_cell p) = ∑ a : Fin A_cnt, ∑ w : Z_out a, A_cell ⟨a, w⟩ :=
-        Fintype.sum_sigma (f := A_cell)
+        xc (f := A_cell)
       rw [hsig]
-      refine MultisetRefines.finset_sum Finset.univ t _ fun a _ => ?_
+      refine MultisetRefines.finset_sum z4 t _ fun a _ => ?_
       rw [hA_cell_row a]
       exact hM_cov_sub a
     have hA_to_A' : MultisetRefines (∑ p : OutType, A_cell p) (∑ p : OutType, A'_cell p) :=
-      MultisetRefines.finset_sum_general Finset.univ _ _ fun p _ => hA'_ref p
-    have hA'_rel_B : Multiset.Rel (Congruent (g := g))
+      MultisetRefines.finset_sum_general z4 _ _ fun p _ => hA'_ref p
+    have hA'_rel_B : z8 (Congruent (g := g))
         (∑ p : OutType, A'_cell p) (∑ p : OutType, B_cell p) :=
-      multiset_rel_finset_sum Finset.univ A'_cell B_cell fun p _ => hAB_rel p
+      multiset_rel_finset_sum z4 A'_cell B_cell fun p _ => hAB_rel p
     have hKept_to_A0 : MultisetRefines (∑ q : InType, Kept_E q) A0 :=
-      MultisetRefines.finset_sum_general Finset.univ _ _ fun q _ => hKept'_ref q
+      MultisetRefines.finset_sum_general z4 _ _ fun q _ => hKept'_ref q
     exact hτ_equiv_t.trans
       ((MultisetEquiv.of_refines (ht_to_Acell.trans hA_to_A')).trans
         ((MultisetEquiv.of_rel (hKept_sum ▸ hA'_rel_B)).trans
@@ -7146,39 +7161,39 @@ lemma multiset_inter_split {α : Type*} [DecidableEq α] :
       ∃ φS φP_bad Q_bad T_R_rem : Multiset α,
         N_P = φS + φP_bad ∧ Q' = φS + Q_bad ∧ T_R = φP_bad + T_R_rem := by
   intro N_P
-  induction N_P using Multiset.induction_on with
+  induction N_P using zh with
   | empty =>
     intro N_TL Q' T_R _
     exact ⟨0, 0, Q', T_R, by simp, by simp, by simp⟩
   | cons x N_P' ih =>
     intro N_TL Q' T_R h_eq
     by_cases hxQ : x ∈ Q'
-    · obtain ⟨Q'', rfl⟩ := Multiset.exists_cons_of_mem hxQ
-      rw [Multiset.cons_add, Multiset.cons_add] at h_eq
-      rcases ih ((Multiset.cons_inj_right x).mp h_eq) with
+    · obtain ⟨Q'', rfl⟩ := x7 hxQ
+      rw [zu, zu] at h_eq
+      rcases ih ((zv x).mp h_eq) with
         ⟨φS', φP_bad, Q_bad, T_R_rem, h1, h2, h3⟩
       exact ⟨x ::ₘ φS', φP_bad, Q_bad, T_R_rem,
-        by rw [h1, Multiset.cons_add], by rw [h2, Multiset.cons_add], h3⟩
+        by rw [h1, zu], by rw [h2, zu], h3⟩
     · have hx_mem : x ∈ Q' + T_R := by
-        rw [← h_eq, Multiset.cons_add]; exact Multiset.mem_cons_self x _
-      have hxTR : x ∈ T_R := (Multiset.mem_add.mp hx_mem).resolve_left hxQ
-      obtain ⟨T_R', rfl⟩ := Multiset.exists_cons_of_mem hxTR
+        rw [← h_eq, zu]; exact x4 x _
+      have hxTR : x ∈ T_R := (q5.mp hx_mem).resolve_left hxQ
+      obtain ⟨T_R', rfl⟩ := x7 hxTR
       have hcomm : Q' + (x ::ₘ T_R') = x ::ₘ (Q' + T_R') := by simp
-      rw [Multiset.cons_add, hcomm] at h_eq
-      rcases ih ((Multiset.cons_inj_right x).mp h_eq) with
+      rw [zu, hcomm] at h_eq
+      rcases ih ((zv x).mp h_eq) with
         ⟨φS, φP_bad', Q_bad, T_R_rem, h1, h2, h3⟩
       refine ⟨φS, x ::ₘ φP_bad', Q_bad, T_R_rem, ?_, h2, ?_⟩
       · rw [h1]; simp
-      · rw [h3, Multiset.cons_add]
+      · rw [h3, zu]
 
 lemma split_congruent_dissection {g : Geometry}
     {P' T_L Q' T_R : Multiset (Tetrahedron g)}
-    (hrel : Multiset.Rel Congruent (P' + T_L) (Q' + T_R)) :
+    (hrel : z8 Congruent (P' + T_L) (Q' + T_R)) :
     ∃ S P_bad φS Q_bad : Multiset (Tetrahedron g),
       P' = S + P_bad ∧
       Q' = φS + Q_bad ∧
-      Multiset.Rel Congruent S φS ∧
-      Multiset.Rel Congruent (P_bad + T_L) (Q_bad + T_R) ∧
+      z8 Congruent S φS ∧
+      z8 Congruent (P_bad + T_L) (Q_bad + T_R) ∧
       vol4Multiset P_bad ≤ vol4Multiset T_R := by
   classical
   rcases multiset_rel_split_add hrel with ⟨N_P, N_TL, h_eq, hP_rel, hTL_rel⟩
@@ -7196,7 +7211,7 @@ lemma split_congruent_dissection {g : Geometry}
     ⟨S, P_bad, rfl, hS_rel, hPbad_rel⟩
   refine ⟨S, P_bad, φS, Q_bad, rfl, hQ'_eq, hS_rel, ?_, ?_⟩
   · rw [← h_rem_eq]
-    exact Multiset.Rel.add hPbad_rel hTL_rel
+    exact xl hPbad_rel hTL_rel
   · rw [vol4Multiset_rel hPbad_rel, hTR_eq, vol4Multiset_add]
     linarith [vol4Multiset_nonneg T_R_rem]
 
@@ -7259,29 +7274,29 @@ lemma vol4_le_of_klein_eta {g : Geometry} (D : Tetrahedron g) {η : ℝ}
     have heq : E_η = ⋂ j : Fin 3, {k : X3 | |k j| ≤ η} := by ext; simp [E_η]
     rw [heq]
     exact isClosed_iInter fun j => isClosed_le (continuous_abs.comp (continuous_apply j)) continuous_const
-  have hE_vol : volume E_η = ENNReal.ofReal (8 * η ^ 3) := by
-    have heq : E_η = Set.pi Set.univ (fun _ : Fin 3 => Set.Icc (-η) η) := by
+  have hE_vol : volume E_η = ze (8 * η ^ 3) := by
+    have heq : E_η = Set.pi q4 (fun _ : Fin 3 => Set.Icc (-η) η) := by
       ext k
-      simp only [E_η, Set.mem_ofPred_eq, Set.mem_pi, Set.mem_univ, forall_const,
-        Set.mem_Icc, abs_le]
-    rw [heq, MeasureTheory.volume_pi_pi]
-    have hterm : volume (Set.Icc (-η) η) = ENNReal.ofReal (2 * η) := by
-      rw [Real.volume_Icc]; congr 1; ring
+      simp only [E_η, z6, j7, qr, forall_const,
+        qx, abs_le]
+    rw [heq, q0]
+    have hterm : volume (Set.Icc (-η) η) = ze (2 * η) := by
+      rw [jq]; congr 1; ring
     simp_rw [hterm]
-    rw [Fin.prod_univ_three, ← ENNReal.ofReal_mul (by positivity),
-      ← ENNReal.ofReal_mul (by positivity)]
+    rw [Fin.prod_univ_three, ← zz (by positivity),
+      ← zz (by positivity)]
     congr 1; ring
-  have hcone_le : coneVol (closedTetrahedron D) ≤ ENNReal.ofReal (128 * η ^ 3) := by
+  have hcone_le : coneVol (closedTetrahedron D) ≤ ze (128 * η ^ 3) := by
     calc
       coneVol (closedTetrahedron D)
         ≤ coneVol (kleinLift g '' E_η) := measure_mono (coneSet4_mono hD)
-      _ ≤ ENNReal.ofReal 16 * volume E_η :=
+      _ ≤ ze 16 * volume E_η :=
           (coneVol_kleinLift_sandwich (g := g) hE_box hE_cl.measurableSet).2
-      _ = ENNReal.ofReal (128 * η ^ 3) := by
-          rw [hE_vol, ← ENNReal.ofReal_mul (by norm_num)]
+      _ = ze (128 * η ^ 3) := by
+          rw [hE_vol, ← zz (by norm_num)]
           congr 1; ring
-  have htr := (ENNReal.toReal_le_toReal (ne_of_lt (coneVol_lt_top D)) ENNReal.ofReal_ne_top).mpr hcone_le
-  rwa [ENNReal.toReal_ofReal (by positivity)] at htr
+  have htr := (xf (ne_of_lt (coneVol_lt_top D)) xj).mpr hcone_le
+  rwa [xi (by positivity)] at htr
 
 lemma cancel_small_multiset {g : Geometry} {P Q : Multiset (Tetrahedron g)}
     (hP_ne : P ≠ 0) :
@@ -7290,7 +7305,7 @@ lemma cancel_small_multiset {g : Geometry} {P Q : Multiset (Tetrahedron g)}
       MultisetEquiv (P + K) (Q + K) →
       MultisetEquiv P Q := by
   intro K
-  induction K using Multiset.induction_on with
+  induction K using zh with
   | empty =>
     intro _ h
     simpa using h
@@ -7303,17 +7318,17 @@ lemma cancel_small_multiset {g : Geometry} {P Q : Multiset (Tetrahedron g)}
       rw [← vol4Multiset_add, h0, vol4Multiset_zero] at hpos
       linarith
     have hτ_lt : vol4 τ < (c0 / 2) * vol4Multiset (P + K') := by
-      have h1 := hsmall τ (Multiset.mem_cons_self τ K')
+      have h1 := hsmall τ (x4 τ K')
       have h2 : vol4Multiset P ≤ vol4Multiset (P + K') := by
         rw [vol4Multiset_add]; linarith [vol4Multiset_nonneg K']
       have hc := c0_pos
       nlinarith
     have rearrP : P + (τ ::ₘ K') = (P + K') + {τ} := by
-      rw [← Multiset.singleton_add]; abel
+      rw [← zo]; abel
     have rearrQ : Q + (τ ::ₘ K') = (Q + K') + {τ} := by
-      rw [← Multiset.singleton_add]; abel
+      rw [← zo]; abel
     rw [rearrP, rearrQ] at h
-    exact ih (fun x hx => hsmall x (Multiset.mem_cons_of_mem hx))
+    exact ih (fun x hx => hsmall x (qq hx))
       (cancel_small_singleton hPK'_ne hτ_lt h)
 
 lemma cancel_singleton_of_ne_zero {g : Geometry} {P Q : Multiset (Tetrahedron g)}
@@ -7341,8 +7356,8 @@ lemma cancel_singleton_of_ne_zero {g : Geometry} {P Q : Multiset (Tetrahedron g)
     ((MultisetEquiv.add (.refl P) hT_K).symm.trans heq).trans
       (MultisetEquiv.add (.refl Q) hT_K)
   refine cancel_small_multiset hP_ne K (fun τ hτ => ?_) hPK_QK
-  rcases Multiset.mem_sum.mp hτ with ⟨i, _, hi⟩
-  rw [Multiset.mem_singleton.mp hi]
+  rcases zs.mp hτ with ⟨i, _, hi⟩
+  rw [zf.mp hi]
   exact lt_of_le_of_lt (vol4_le_of_klein_eta (f i) hη0 hη1 (hf_small i)) hη_vol
 
 lemma cancel_multiset {g : Geometry} {P Q R : Multiset (Tetrahedron g)}
@@ -7356,7 +7371,7 @@ lemma cancel_multiset {g : Geometry} {P Q R : Multiset (Tetrahedron g)}
     have hQ0 : Q = 0 := vol4Multiset_eq_zero_iff.mp (by linarith)
     subst hQ0
     exact .refl 0
-  · induction R using Multiset.induction_on with
+  · induction R using zh with
     | empty => simpa using heq
     | cons T R' ih =>
       have hPR'_ne : P + R' ≠ 0 := by
@@ -7366,9 +7381,9 @@ lemma cancel_multiset {g : Geometry} {P Q R : Multiset (Tetrahedron g)}
         rw [← vol4Multiset_add, h0, vol4Multiset_zero] at hpos
         linarith
       have rearrP : P + (T ::ₘ R') = (P + R') + {T} := by
-        rw [← Multiset.singleton_add]; abel
+        rw [← zo]; abel
       have rearrQ : Q + (T ::ₘ R') = (Q + R') + {T} := by
-        rw [← Multiset.singleton_add]; abel
+        rw [← zo]; abel
       rw [rearrP, rearrQ] at heq
       exact ih (cancel_singleton_of_ne_zero hPR'_ne T heq)
 
@@ -7472,48 +7487,48 @@ lemma groth_mk_finset_sum {g : Geometry} {ι : Type*} [DecidableEq ι]
     (s : Finset ι) (f : ι → Multiset (Tetrahedron g)) :
     (∑ i ∈ s, (Quotient.mk (stabSetoid g) (f i, 0) : GrothGroup g)) =
       Quotient.mk (stabSetoid g) (∑ i ∈ s, f i, 0) := by
-  induction s using Finset.induction_on with
+  induction s using zt with
   | empty => rfl
   | insert a t hat ih =>
-    rw [Finset.sum_insert hat, ih, groth_mk_add, add_zero, Finset.sum_insert hat]
+    rw [zd hat, ih, groth_mk_add, add_zero, zd hat]
 
 /-! ### Extracting Piece Bijection from `Multiset.Rel Congruent` and Proving `OMA.solution` -/
 
 lemma equiv_of_rel_fin_sum {α β : Type*} {r : α → β → Prop} :
     ∀ (m n : ℕ) (f : Fin m → α) (g_fn : Fin n → β),
-      Multiset.Rel r (∑ i : Fin m, {f i}) (∑ j : Fin n, {g_fn j}) →
+      z8 r (∑ i : Fin m, {f i}) (∑ j : Fin n, {g_fn j}) →
       ∃ e : Fin m ≃ Fin n, ∀ i : Fin m, r (f i) (g_fn (e i)) := by
   intro m
   induction m with
   | zero =>
     intro n f g_fn hrel
-    simp only [Finset.univ_eq_empty, Finset.sum_empty] at hrel
+    simp only [Finset.univ_eq_empty, qk] at hrel
     have h0 := multiset_rel_zero_left hrel
     cases n with
     | zero =>
       exact ⟨Equiv.refl (Fin 0), fun i => Fin.elim0 i⟩
     | succ k =>
-      rw [Fin.sum_univ_succ, Multiset.singleton_add] at h0
+      rw [Fin.sum_univ_succ, zo] at h0
       simp at h0
   | succ m ih =>
     intro n f g_fn hrel
-    rw [Fin.sum_univ_succ, Multiset.singleton_add] at hrel
+    rw [Fin.sum_univ_succ, zo] at hrel
     rcases multiset_rel_cons_left hrel with ⟨b, N', hsum_eq, hf0, hrel'⟩
     have hb_mem : b ∈ ∑ j : Fin n, ({g_fn j} : Multiset β) := by
-      rw [hsum_eq]; exact Multiset.mem_cons_self b N'
-    rcases Multiset.mem_sum.mp hb_mem with ⟨j0, _, hj0_eq⟩
-    have hb_eq : b = g_fn j0 := Multiset.mem_singleton.mp hj0_eq
+      rw [hsum_eq]; exact x4 b N'
+    rcases zs.mp hb_mem with ⟨j0, _, hj0_eq⟩
+    have hb_eq : b = g_fn j0 := zf.mp hj0_eq
     subst hb_eq
     cases n with
     | zero => exact Fin.elim0 j0
     | succ k =>
-      rw [Fin.sum_univ_succAbove _ j0, Multiset.singleton_add] at hsum_eq
+      rw [Fin.sum_univ_succAbove _ j0, zo] at hsum_eq
       have hN'_eq : (∑ j : Fin k, ({g_fn (j0.succAbove j)} : Multiset β)) = N' :=
-        (Multiset.cons_inj_right (g_fn j0)).mp hsum_eq
+        (zv (g_fn j0)).mp hsum_eq
       rw [← hN'_eq] at hrel'
       rcases ih k (fun i => f i.succ) (fun j => g_fn (j0.succAbove j)) hrel' with ⟨e', he'⟩
       let φ_fn : Fin (m + 1) → Fin (k + 1) := Fin.cons j0 (fun i => j0.succAbove (e' i))
-      have hφ_inj : Function.Injective φ_fn := by
+      have hφ_inj : qc φ_fn := by
         intro i1 i2
         refine Fin.cases ?_ ?_ i1
         · refine Fin.cases (fun _ => rfl) (fun j2 heq => ?_) i2
@@ -7525,7 +7540,7 @@ lemma equiv_of_rel_fin_sum {α β : Type*} {r : α → β → Prop} :
             exact False.elim (Fin.succAbove_ne j0 (e' j1) heq)
           · simp only [φ_fn, Fin.cons_succ] at heq
             exact congrArg Fin.succ (e'.injective (Fin.succAbove_right_injective heq))
-      have hcard : Fintype.card (Fin (m + 1)) = Fintype.card (Fin (k + 1)) := by
+      have hcard : z9 (Fin (m + 1)) = z9 (Fin (k + 1)) := by
         have hmk : m = k := by simpa using Fintype.card_congr e'
         simp [hmk]
       let e_full : Fin (m + 1) ≃ Fin (k + 1) :=
@@ -7557,7 +7572,7 @@ theorem OMA.solution : OMA.R_wp_hilbert_s_third_problem_for_non_euclidean_geomet
       apply Quotient.sound
       refine ⟨0, ?_⟩
       simp only [add_zero, zero_add]
-      exact HilbertThirdR1H3.MultisetEquiv.of_rel (Multiset.Rel.cons hAB Multiset.Rel.zero)
+      exact HilbertThirdR1H3.MultisetEquiv.of_rel (qg hAB jf)
     · rw [SetLike.mem_coe, AddMonoidHom.mem_ker, map_sub, map_sum]
       dsimp only [gen]
       simp_rw [hφ_of]

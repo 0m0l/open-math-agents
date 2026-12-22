@@ -1,1070 +1,790 @@
 import OMAReductions.R_mo_155196_R2
--- Adapted from the merged proof proofs/mo-155196.R1.H1.lean; see that file for its original credits.
+import Mathlib
 
 /-!
-# Proof for MathOverflow 155196 Reduction Step H1
+# Vertical Trapezoidal Decomposition for Planar Line Arrangements
 
-Proves `OMA.R_mo_155196_R2.H1` (quadrilateralation away from infinity): every finite line
-arrangement `lines` in `Plane := EuclideanSpace ℝ (Fin 2)` can be extended to a finite line
-arrangement `ext` every bounded complementary component of which is `interior (convexHull ℝ (Set.range v))`
-for some `v : Fin 4 → Plane`.
+Proves `OMA.R_mo_155196_R2.H1`: every finite arrangement of lines in the real plane extends to a
+finite arrangement whose bounded complementary components are interiors of 4-vertex convex hulls
+(open trapezoids or degenerate triangles).
 
-Construction: collect all `x`-coordinates of vertical lines in `lines` together with all
-`x`-coordinates of intersections of pairs of non-vertical lines in `lines` into a finite set `X`,
-and set `ext := lines ∪ { x = c | c ∈ X }`. On each bounded vertical slab `(a, b)` between
-consecutive elements of `X`, no two non-vertical lines cross, so every bounded connected
-component of `(⋃ L ∈ ext, L)ᶜ` collapses to `{ p | a < p 0 ∧ p 0 < b ∧ f (p 0) < p 1 ∧ p 1 < g (p 0) }`
-for two bounding affine functions `f ≤ g`, which equals the interior of the convex hull of the
-four corners `(a, f a)`, `(a, g a)`, `(b, f b)`, `(b, g b)`.
+## Proof outline
+1. Pick a direction `d = (1, t₀)` not lying in any `L.direction` for `L ∈ lines`, and work in the
+   sheared coordinates `Φ p = (p 1 - t₀ * p 0, p 0) : Plane ≃L[ℝ] ℝ × ℝ` in which `Φ d = (0, 1)`.
+2. Every `L ∈ lines` is the graph `y = m_L * s + c_L` of an affine function of `s = (Φ p).1`.
+3. Extend `lines` by adding the vertical `d`-line `s = a` through every crossing `s`-coordinate `a`
+   of distinct non-parallel pairs in `lines`.
+4. Any bounded complementary component `C` of `ext` must be bracketed by lines `s = a`, `s = b`,
+   `y = f_bot s`, and `y = f_top s` in `ext` (otherwise an unbounded ray or curve stays in `C`).
+   Because no crossings lie in `(a, b)`, `C` equals the open trapezoid
+   `{p | a < s ∧ s < b ∧ f_bot s < y ∧ y < f_top s}`, which is the interior of the convex hull of
+   its four corners `Φ.symm (a, f_bot a)`, `Φ.symm (a, f_top a)`, `Φ.symm (b, f_bot b)`,
+   `Φ.symm (b, f_top b)`.
 -/
 
-namespace OMA.P_mo_155196_R1_H1
+namespace Mo155196H1
 
-open OMA.S_mo_155196
+open OMA.S_mo_155196 Set
 
+-- Construct a point in Plane from two real coordinates
 private noncomputable def mkP (x y : ℝ) : Plane :=
   (WithLp.equiv 2 (Fin 2 → ℝ)).symm ![x, y]
 
-@[simp]
-private lemma mkP_zero (x y : ℝ) : (mkP x y) 0 = x := rfl
+private lemma mkP_apply_zero (x y : ℝ) : mkP x y 0 = x := rfl
+private lemma mkP_apply_one (x y : ℝ) : mkP x y 1 = y := rfl
 
-@[simp]
-private lemma mkP_one (x y : ℝ) : (mkP x y) 1 = y := rfl
+-- Sheared coordinate system Φ t₀ p = (p 1 - t₀ * p 0, p 0)
+private noncomputable def shearEquiv (t₀ : ℝ) : Plane ≃L[ℝ] ℝ × ℝ :=
+  { toFun := fun p => (p 1 - t₀ * p 0, p 0)
+    invFun := fun q => mkP q.2 (q.1 + t₀ * q.2)
+    map_add' := fun p q => Prod.ext (by simp; ring) (by simp)
+    map_smul' := fun r p => Prod.ext (by simp; ring) (by simp)
+    left_inv := fun p => by
+      ext i
+      fin_cases i
+      · rfl
+      · change (p 1 - t₀ * p 0) + t₀ * p 0 = p 1; ring
+    right_inv := fun ⟨s, y⟩ => by
+      ext
+      · change (s + t₀ * y) - t₀ * y = s; ring
+      · rfl
+    continuous_toFun := by
+      have hc0 : Continuous (fun p : Plane => p 0) :=
+        PiLp.continuous_apply 2 (fun _ : Fin 2 => ℝ) 0
+      have hc1 : Continuous (fun p : Plane => p 1) :=
+        PiLp.continuous_apply 2 (fun _ : Fin 2 => ℝ) 1
+      exact (hc1.sub (continuous_const.mul hc0)).prodMk hc0
+    continuous_invFun := by
+      have hlin : Continuous (WithLp.equiv 2 (Fin 2 → ℝ)).symm :=
+        (PiLp.continuousLinearEquiv 2 ℝ (fun _ : Fin 2 => ℝ)).symm.continuous
+      refine hlin.comp ?_
+      rw [continuous_pi_iff]
+      intro i
+      fin_cases i
+      · exact continuous_snd
+      · exact continuous_fst.add (continuous_const.mul continuous_snd) }
 
-private lemma dist_sq_fin2 (P Q : Plane) :
-    dist P Q ^ 2 = (P 0 - Q 0) ^ 2 + (P 1 - Q 1) ^ 2 := by
-  rw [EuclideanSpace.dist_sq_eq, Fin.sum_univ_two]
-  simp [Real.dist_eq, sq_abs]
+private lemma finrank_plane : Module.finrank ℝ Plane = 2 := by
+  simp [Plane]
 
-private lemma plane_ext {p q : Plane} (h0 : p 0 = q 0) (h1 : p 1 = q 1) : p = q := by
-  ext i
-  fin_cases i
-  · exact h0
-  · exact h1
+-- Existence of a direction d = mkP 1 t₀ not in any L.direction for a finite set of lines
+private lemma exists_nonparallel_slope {lines : Set (AffineSubspace ℝ Plane)}
+    (hfin : lines.Finite) (hline : ∀ L ∈ lines, IsLine L) :
+    ∃ t₀ : ℝ, ∀ L ∈ lines, mkP 1 t₀ ∉ L.direction := by
+  have hbad_fin : {t : ℝ | ∃ L ∈ lines, mkP 1 t ∈ L.direction}.Finite := by
+    have hunion : {t : ℝ | ∃ L ∈ lines, mkP 1 t ∈ L.direction} =
+        ⋃ L ∈ lines, {t : ℝ | mkP 1 t ∈ L.direction} := by
+      ext t; simp
+    rw [hunion]
+    refine hfin.biUnion fun L hL => ?_
+    refine Set.Subsingleton.finite fun t₁ ht₁ t₂ ht₂ => ?_
+    by_contra hne
+    have hli : LinearIndependent ℝ ![mkP 1 t₁, mkP 1 t₂] := by
+      rw [Fintype.linearIndependent_iff]
+      intro g hg
+      have h0 : g 0 * 1 + g 1 * 1 = 0 := by
+        have := congrArg (fun p : Plane => p 0) hg
+        simpa [Fin.sum_univ_two, mkP_apply_zero] using this
+      have h1 : g 0 * t₁ + g 1 * t₂ = 0 := by
+        have := congrArg (fun p : Plane => p 1) hg
+        simpa [Fin.sum_univ_two, mkP_apply_one] using this
+      have hg1 : g 1 = 0 := by
+        have : g 1 * (t₂ - t₁) = 0 := by
+          calc g 1 * (t₂ - t₁) = (g 0 * t₁ + g 1 * t₂) - (g 0 * 1 + g 1 * 1) * t₁ := by ring
+            _ = 0 := by rw [h0, h1]; ring
+        exact (mul_eq_zero.mp this).resolve_right (sub_ne_zero.mpr (Ne.symm hne))
+      have hg0 : g 0 = 0 := by linarith
+      intro i; fin_cases i <;> assumption
+    have hsub : Submodule.span ℝ (Set.range ![mkP 1 t₁, mkP 1 t₂]) ≤ L.direction := by
+      rw [Submodule.span_le]
+      rintro _ ⟨i, rfl⟩
+      fin_cases i
+      · exact ht₁
+      · exact ht₂
+    have hle := Submodule.finrank_mono hsub
+    rw [finrank_span_eq_card hli, Fintype.card_fin, (hline L hL).2] at hle
+    omega
+  obtain ⟨t₀, ht₀⟩ := (Set.infinite_univ.sdiff hbad_fin).nonempty
+  refine ⟨t₀, fun L hL hmem => ht₀.2 ⟨L, hL, hmem⟩⟩
 
-private noncomputable def vLine (c : ℝ) : AffineSubspace ℝ Plane where
-  carrier := { p : Plane | p 0 = c }
-  smul_vsub_vadd_mem' := by
-    intro k p₁ p₂ p₃ hp₁ hp₂ hp₃
-    change (k • (p₁ -ᵥ p₂) +ᵥ p₃) 0 = c
-    have h1 : p₁ 0 = c := hp₁
-    have h2 : p₂ 0 = c := hp₂
-    have h3 : p₃ 0 = c := hp₃
-    simp only [vsub_eq_sub, vadd_eq_add, PiLp.add_apply, PiLp.smul_apply, PiLp.sub_apply, smul_eq_mul]
-    rw [h1, h2, h3]
-    ring
-
-@[simp]
-private lemma mem_vLine {c : ℝ} {p : Plane} : p ∈ vLine c ↔ p 0 = c := Iff.rfl
-
-private lemma vLine_isLine (c : ℝ) : IsLine (vLine c) := by
-  refine ⟨⟨mkP c 0, by simp⟩, ?_⟩
-  have hdir : (vLine c).direction = ℝ ∙ mkP 0 1 := by
-    ext v
-    have hc0 : mkP c 0 ∈ vLine c := by simp
-    rw [← AffineSubspace.vadd_mem_iff_mem_direction v hc0, mem_vLine]
-    change v 0 + (mkP c 0) 0 = c ↔ v ∈ ℝ ∙ mkP 0 1
-    rw [mkP_zero, Submodule.mem_span_singleton]
-    constructor
-    · intro hv
-      refine ⟨v 1, plane_ext ?_ ?_⟩
-      · simp; linarith
-      · simp
-    · rintro ⟨t, rfl⟩
-      simp
-  rw [hdir]
-  refine finrank_span_singleton ?_
-  intro h0
-  have h1 := congrArg (fun p : Plane => p 1) h0
-  simp at h1
-
-private lemma isLine_cases {L : AffineSubspace ℝ Plane} (hL : IsLine L) :
-    (∃ c : ℝ, (L : Set Plane) = { p : Plane | p 0 = c }) ∨
-    (∃ m b : ℝ, (L : Set Plane) = { p : Plane | p 1 = m * p 0 + b }) := by
-  classical
+-- A line not containing mkP 1 t₀ in its direction is a graph y = m * s + c in shearEquiv t₀ coordinates
+private lemma line_as_graph {t₀ : ℝ} {L : AffineSubspace ℝ Plane} (hL : IsLine L)
+    (hnot : mkP 1 t₀ ∉ L.direction) :
+    ∃ m c : ℝ, ∀ p : Plane, p ∈ L ↔ (shearEquiv t₀ p).2 = m * (shearEquiv t₀ p).1 + c := by
   obtain ⟨p₀, hp₀⟩ := hL.1
   have hne_bot : L.direction ≠ ⊥ := by
-    intro hb
-    have hfr := hL.2
-    rw [hb, finrank_bot] at hfr
+    intro hbot
+    have := hL.2
+    rw [hbot, finrank_bot] at this
     omega
   obtain ⟨v, hv_mem, hv_ne⟩ := Submodule.exists_mem_ne_zero_of_ne_bot hne_bot
-  have hdir : ℝ ∙ v = L.direction := by
-    apply Submodule.eq_of_le_of_finrank_eq
-    · exact Submodule.span_le.mpr (Set.singleton_subset_iff.mpr hv_mem)
+  have hspan : Submodule.span ℝ {v} = L.direction := by
+    refine Submodule.eq_of_le_of_finrank_eq ?_ ?_
+    · rw [Submodule.span_le, Set.singleton_subset_iff]; exact hv_mem
     · rw [finrank_span_singleton hv_ne, hL.2]
-  have hmem_iff : ∀ p : Plane, p ∈ L ↔ ∃ t : ℝ, p = t • v +ᵥ p₀ := by
-    intro p
-    have hvsub := AffineSubspace.vsub_left_mem_direction_iff_mem hp₀ p
-    rw [← hdir, Submodule.mem_span_singleton] at hvsub
-    constructor
-    · intro hp
-      obtain ⟨t, ht⟩ := hvsub.mpr hp
-      refine ⟨-t, ?_⟩
-      rw [neg_smul, ht, vsub_eq_sub, vadd_eq_add]
-      abel
-    · rintro ⟨t, rfl⟩
-      exact hvsub.mp ⟨-t, by simp [vsub_eq_sub, vadd_eq_add]⟩
-  by_cases hv0 : v 0 = 0
-  · left
-    refine ⟨p₀ 0, Set.ext fun p => ?_⟩
-    rw [SetLike.mem_coe, hmem_iff]
-    change (∃ t : ℝ, p = t • v +ᵥ p₀) ↔ p 0 = p₀ 0
-    have hv1 : v 1 ≠ 0 := by
-      intro h1
-      exact hv_ne (plane_ext (by simpa using hv0) (by simpa using h1))
-    constructor
-    · rintro ⟨t, rfl⟩
-      change t * v 0 + p₀ 0 = p₀ 0
-      rw [hv0, mul_zero, zero_add]
-    · intro hp0
-      refine ⟨(p 1 - p₀ 1) / v 1, plane_ext ?_ ?_⟩
-      · change p 0 = ((p 1 - p₀ 1) / v 1) * v 0 + p₀ 0
-        rw [hv0, mul_zero, zero_add, hp0]
-      · change p 1 = ((p 1 - p₀ 1) / v 1) * v 1 + p₀ 1
-        field_simp [hv1]
-        ring
-  · right
-    let m : ℝ := v 1 / v 0
-    let b : ℝ := p₀ 1 - m * p₀ 0
-    refine ⟨m, b, Set.ext fun p => ?_⟩
-    rw [SetLike.mem_coe, hmem_iff]
-    change (∃ t : ℝ, p = t • v +ᵥ p₀) ↔ p 1 = m * p 0 + b
-    constructor
-    · rintro ⟨t, rfl⟩
-      change t * v 1 + p₀ 1 = m * (t * v 0 + p₀ 0) + b
-      dsimp [m, b]
-      field_simp [hv0]
-      ring
-    · intro hline
-      refine ⟨(p 0 - p₀ 0) / v 0, plane_ext ?_ ?_⟩
-      · change p 0 = ((p 0 - p₀ 0) / v 0) * v 0 + p₀ 0
-        field_simp [hv0]
-        ring
-      · change p 1 = ((p 0 - p₀ 0) / v 0) * v 1 + p₀ 1
-        have hslope : ((p 0 - p₀ 0) / v 0) * v 1 = m * (p 0 - p₀ 0) := by
-          dsimp [m]
-          field_simp [hv0]
-        rw [hslope]
-        dsimp [b] at hline
+  have hv1_ne : (shearEquiv t₀ v).1 ≠ 0 := by
+    intro h0
+    have hv_eq : v = (v 0) • mkP 1 t₀ := by
+      ext i
+      fin_cases i
+      · simp [mkP_apply_zero]
+      · have h1 : v 1 - t₀ * v 0 = 0 := h0
+        simp [mkP_apply_one]; linarith
+    have hv0_ne : v 0 ≠ 0 := by
+      intro hz; apply hv_ne; rw [hv_eq, hz, zero_smul]
+    have hmem_d : mkP 1 t₀ ∈ L.direction := by
+      have hm := L.direction.smul_mem (v 0)⁻¹ hv_mem
+      have hsmul : (v 0)⁻¹ • (v 0 • mkP 1 t₀) = mkP 1 t₀ := by
+        rw [smul_smul, inv_mul_cancel₀ hv0_ne, one_smul]
+      rw [← hsmul]
+      convert hm using 2
+      exact hv_eq.symm
+    exact hnot hmem_d
+  let m : ℝ := (shearEquiv t₀ v).2 / (shearEquiv t₀ v).1
+  let c : ℝ := (shearEquiv t₀ p₀).2 - m * (shearEquiv t₀ p₀).1
+  refine ⟨m, c, fun p => ?_⟩
+  have hmem_iff : p ∈ L ↔ ∃ r : ℝ, p - p₀ = r • v := by
+    rw [← AffineSubspace.vsub_right_mem_direction_iff_mem hp₀, ← hspan, Submodule.mem_span_singleton]
+    simp [vsub_eq_sub, eq_comm]
+  rw [hmem_iff]
+  constructor
+  · rintro ⟨r, hr⟩
+    have hΦ := congrArg (shearEquiv t₀) hr
+    rw [map_sub, map_smul] at hΦ
+    have h1 : (shearEquiv t₀ p).1 - (shearEquiv t₀ p₀).1 = r * (shearEquiv t₀ v).1 := congrArg Prod.fst hΦ
+    have h2 : (shearEquiv t₀ p).2 - (shearEquiv t₀ p₀).2 = r * (shearEquiv t₀ v).2 := congrArg Prod.snd hΦ
+    have hm : m * (shearEquiv t₀ v).1 = (shearEquiv t₀ v).2 := div_mul_cancel₀ _ hv1_ne
+    dsimp only [c]
+    calc (shearEquiv t₀ p).2
+        = (shearEquiv t₀ p₀).2 + r * (shearEquiv t₀ v).2 := by linarith
+      _ = (shearEquiv t₀ p₀).2 + r * (m * (shearEquiv t₀ v).1) := by rw [← hm]
+      _ = (shearEquiv t₀ p₀).2 + m * (r * (shearEquiv t₀ v).1) := by ring
+      _ = (shearEquiv t₀ p₀).2 + m * ((shearEquiv t₀ p).1 - (shearEquiv t₀ p₀).1) := by rw [← h1]
+      _ = m * (shearEquiv t₀ p).1 + ((shearEquiv t₀ p₀).2 - m * (shearEquiv t₀ p₀).1) := by ring
+  · intro heq
+    let r : ℝ := ((shearEquiv t₀ p).1 - (shearEquiv t₀ p₀).1) / (shearEquiv t₀ v).1
+    refine ⟨r, (shearEquiv t₀).injective ?_⟩
+    rw [map_sub, map_smul]
+    ext
+    · change (shearEquiv t₀ p).1 - (shearEquiv t₀ p₀).1 = r * (shearEquiv t₀ v).1
+      exact (div_mul_cancel₀ _ hv1_ne).symm
+    · change (shearEquiv t₀ p).2 - (shearEquiv t₀ p₀).2 = r * (shearEquiv t₀ v).2
+      have h1 : r * (shearEquiv t₀ v).1 = (shearEquiv t₀ p).1 - (shearEquiv t₀ p₀).1 := div_mul_cancel₀ _ hv1_ne
+      have hm : m * (shearEquiv t₀ v).1 = (shearEquiv t₀ v).2 := div_mul_cancel₀ _ hv1_ne
+      dsimp only [c] at heq
+      have hmul : (shearEquiv t₀ p).2 - (shearEquiv t₀ p₀).2 = m * ((shearEquiv t₀ p).1 - (shearEquiv t₀ p₀).1) := by
         linarith
+      rw [hmul, ← h1, ← hm]
+      ring
 
-private noncomputable def isVert (L : AffineSubspace ℝ Plane) : Prop :=
-  ∃ c : ℝ, (L : Set Plane) = { p : Plane | p 0 = c }
+-- Vertical line in shearEquiv t₀ coordinates: {p | (shearEquiv t₀ p).1 = a}
+private noncomputable def vertLine (t₀ a : ℝ) : AffineSubspace ℝ Plane :=
+  AffineSubspace.mk' (mkP 0 a) (Submodule.span ℝ {mkP 1 t₀})
 
-private noncomputable def vertCoord (L : AffineSubspace ℝ Plane) : ℝ :=
-  Classical.epsilon fun c : ℝ => (L : Set Plane) = { p : Plane | p 0 = c }
-
-private lemma vertCoord_spec {L : AffineSubspace ℝ Plane} (hv : isVert L) :
-    (L : Set Plane) = { p : Plane | p 0 = vertCoord L } :=
-  Classical.epsilon_spec hv
-
-private noncomputable def nvCoeffs (L : AffineSubspace ℝ Plane) : ℝ × ℝ :=
-  Classical.epsilon fun p : ℝ × ℝ => (L : Set Plane) = { q : Plane | q 1 = p.1 * q 0 + p.2 }
-
-private noncomputable def nvSlope (L : AffineSubspace ℝ Plane) : ℝ := (nvCoeffs L).1
-private noncomputable def nvConst (L : AffineSubspace ℝ Plane) : ℝ := (nvCoeffs L).2
-
-private lemma nvCoeffs_spec {L : AffineSubspace ℝ Plane} (hL : IsLine L) (hnv : ¬ isVert L) :
-    (L : Set Plane) = { q : Plane | q 1 = nvSlope L * q 0 + nvConst L } := by
-  have hex : ∃ p : ℝ × ℝ, (L : Set Plane) = { q : Plane | q 1 = p.1 * q 0 + p.2 } := by
-    rcases isLine_cases hL with hv | ⟨m, b, hmb⟩
-    · exact False.elim (hnv hv)
-    · exact ⟨(m, b), hmb⟩
-  exact Classical.epsilon_spec hex
-
-private lemma isOpen_coord0_gt (a : ℝ) : IsOpen { p : Plane | a < p 0 } := by
-  rw [Metric.isOpen_iff]
-  intro p hp
-  refine ⟨p 0 - a, sub_pos.mpr hp, fun q hq => ?_⟩
-  rw [Metric.mem_ball] at hq
-  have hsq : (q 0 - p 0) ^ 2 ≤ dist q p ^ 2 := by
-    rw [dist_sq_fin2]
-    exact le_add_of_nonneg_right (sq_nonneg _)
-  have hsq' : (q 0 - p 0) ^ 2 < (p 0 - a) ^ 2 := by
-    have hdn := dist_nonneg (x := q) (y := p)
-    nlinarith
-  have habs : |q 0 - p 0| < p 0 - a :=
-    (sq_lt_sq₀ (abs_nonneg _) (sub_pos.mpr hp).le).mp (by simpa [sq_abs] using hsq')
-  change a < q 0
-  linarith [(abs_lt.mp habs).1]
-
-private lemma isOpen_coord0_lt (b : ℝ) : IsOpen { p : Plane | p 0 < b } := by
-  rw [Metric.isOpen_iff]
-  intro p hp
-  refine ⟨b - p 0, sub_pos.mpr hp, fun q hq => ?_⟩
-  rw [Metric.mem_ball] at hq
-  have hsq : (q 0 - p 0) ^ 2 ≤ dist q p ^ 2 := by
-    rw [dist_sq_fin2]
-    exact le_add_of_nonneg_right (sq_nonneg _)
-  have hsq' : (q 0 - p 0) ^ 2 < (b - p 0) ^ 2 := by
-    have hdn := dist_nonneg (x := q) (y := p)
-    nlinarith
-  have habs : |q 0 - p 0| < b - p 0 :=
-    (sq_lt_sq₀ (abs_nonneg _) (sub_pos.mpr hp).le).mp (by simpa [sq_abs] using hsq')
-  change q 0 < b
-  linarith [(abs_lt.mp habs).2]
-
-private lemma isOpen_above_line (m b : ℝ) : IsOpen { p : Plane | m * p 0 + b < p 1 } := by
-  rw [Metric.isOpen_iff]
-  intro p hp
-  let δ := p 1 - (m * p 0 + b)
-  let r := δ / (|m| + 2)
-  have hδ : 0 < δ := sub_pos.mpr hp
-  have hm2 : 0 < |m| + 2 := by positivity
-  refine ⟨r, div_pos hδ hm2, fun q hq => ?_⟩
-  rw [Metric.mem_ball] at hq
-  have hd0 : (q 0 - p 0) ^ 2 < r ^ 2 := by
-    have hle : (q 0 - p 0) ^ 2 ≤ dist q p ^ 2 := by
-      rw [dist_sq_fin2]; exact le_add_of_nonneg_right (sq_nonneg _)
-    nlinarith [dist_nonneg (x := q) (y := p)]
-  have hd1 : (q 1 - p 1) ^ 2 < r ^ 2 := by
-    have hle : (q 1 - p 1) ^ 2 ≤ dist q p ^ 2 := by
-      rw [dist_sq_fin2]; exact le_add_of_nonneg_left (sq_nonneg _)
-    nlinarith [dist_nonneg (x := q) (y := p)]
-  have hq0 : |q 0 - p 0| < r := (sq_lt_sq₀ (abs_nonneg _) (le_of_lt (div_pos hδ hm2))).mp (by simpa [sq_abs] using hd0)
-  have hq1 : |q 1 - p 1| < r := (sq_lt_sq₀ (abs_nonneg _) (le_of_lt (div_pos hδ hm2))).mp (by simpa [sq_abs] using hd1)
-  have hm_bd : |m * (q 0 - p 0)| ≤ |m| * r := by
-    rw [abs_mul]
-    exact mul_le_mul_of_nonneg_left hq0.le (abs_nonneg m)
-  have hmr : |m| * r + r < p 1 - (m * p 0 + b) := by
-    have hdiv : (|m| + 1) * r < δ := by
-      dsimp [r]
-      rw [← mul_div_assoc]
-      have h1 : (|m| + 1) < (|m| + 2) := by linarith
-      have h2 : (|m| + 1) * δ < (|m| + 2) * δ := mul_lt_mul_of_pos_right h1 hδ
-      exact (div_lt_iff₀ hm2).mpr (by linarith)
-    dsimp [δ] at hdiv
+private lemma mem_vertLine_iff (t₀ a : ℝ) (p : Plane) :
+    p ∈ vertLine t₀ a ↔ (shearEquiv t₀ p).1 = a := by
+  rw [vertLine, AffineSubspace.mem_mk', Submodule.mem_span_singleton]
+  simp only [vsub_eq_sub]
+  constructor
+  · rintro ⟨r, hr⟩
+    have h0 := congrArg (fun q : Plane => q 0) hr
+    have h1 := congrArg (fun q : Plane => q 1) hr
+    simp only [PiLp.sub_apply, PiLp.smul_apply, smul_eq_mul, mkP_apply_zero, mkP_apply_one] at h0 h1
+    change p 1 - t₀ * p 0 = a
+    have hr0 : r = p 0 := by linarith
+    rw [hr0] at h1
     linarith
-  have hb1 : -r < q 1 - p 1 := (abs_lt.mp hq1).1
-  have hbm : m * q 0 - m * p 0 ≤ |m| * r := by
-    have := le_trans (le_abs_self _) hm_bd
-    linarith
-  change m * q 0 + b < q 1
-  linarith
-
-private lemma isOpen_below_line (m b : ℝ) : IsOpen { p : Plane | p 1 < m * p 0 + b } := by
-  rw [Metric.isOpen_iff]
-  intro p hp
-  let δ := m * p 0 + b - p 1
-  let r := δ / (|m| + 2)
-  have hδ : 0 < δ := sub_pos.mpr hp
-  have hm2 : 0 < |m| + 2 := by positivity
-  refine ⟨r, div_pos hδ hm2, fun q hq => ?_⟩
-  rw [Metric.mem_ball] at hq
-  have hd0 : (q 0 - p 0) ^ 2 < r ^ 2 := by
-    have hle : (q 0 - p 0) ^ 2 ≤ dist q p ^ 2 := by
-      rw [dist_sq_fin2]; exact le_add_of_nonneg_right (sq_nonneg _)
-    nlinarith [dist_nonneg (x := q) (y := p)]
-  have hd1 : (q 1 - p 1) ^ 2 < r ^ 2 := by
-    have hle : (q 1 - p 1) ^ 2 ≤ dist q p ^ 2 := by
-      rw [dist_sq_fin2]; exact le_add_of_nonneg_left (sq_nonneg _)
-    nlinarith [dist_nonneg (x := q) (y := p)]
-  have hq0 : |q 0 - p 0| < r := (sq_lt_sq₀ (abs_nonneg _) (le_of_lt (div_pos hδ hm2))).mp (by simpa [sq_abs] using hd0)
-  have hq1 : |q 1 - p 1| < r := (sq_lt_sq₀ (abs_nonneg _) (le_of_lt (div_pos hδ hm2))).mp (by simpa [sq_abs] using hd1)
-  have hm_bd : |m * (q 0 - p 0)| ≤ |m| * r := by
-    rw [abs_mul]
-    exact mul_le_mul_of_nonneg_left hq0.le (abs_nonneg m)
-  have hmr : |m| * r + r < m * p 0 + b - p 1 := by
-    have hdiv : (|m| + 1) * r < δ := by
-      dsimp [r]
-      rw [← mul_div_assoc]
-      have h1 : (|m| + 1) < (|m| + 2) := by linarith
-      have h2 : (|m| + 1) * δ < (|m| + 2) * δ := mul_lt_mul_of_pos_right h1 hδ
-      exact (div_lt_iff₀ hm2).mpr (by linarith)
-    dsimp [δ] at hdiv
-    linarith
-  have hb1 : q 1 - p 1 < r := (abs_lt.mp hq1).2
-  have hbm : -(|m| * r) ≤ m * q 0 - m * p 0 := by
-    have := neg_abs_le (m * (q 0 - p 0))
-    linarith
-  change q 1 < m * q 0 + b
-  linarith
-
-private lemma convex_le {a x y t₁ t₂ : ℝ}
-    (ht₁ : 0 ≤ t₁) (ht₂ : 0 ≤ t₂) (hsum : t₁ + t₂ = 1) (hx : a ≤ x) (hy : a ≤ y) :
-    a ≤ t₁ * x + t₂ * y := by
-  have h1 := mul_le_mul_of_nonneg_left hx ht₁
-  have h2 := mul_le_mul_of_nonneg_left hy ht₂
-  have h0 : t₁ * a + t₂ * a = a := by rw [← add_mul, hsum, one_mul]
-  linarith
-
-private lemma convex_le_right {b x y t₁ t₂ : ℝ}
-    (ht₁ : 0 ≤ t₁) (ht₂ : 0 ≤ t₂) (hsum : t₁ + t₂ = 1) (hx : x ≤ b) (hy : y ≤ b) :
-    t₁ * x + t₂ * y ≤ b := by
-  have h1 := mul_le_mul_of_nonneg_left hx ht₁
-  have h2 := mul_le_mul_of_nonneg_left hy ht₂
-  have h0 : t₁ * b + t₂ * b = b := by rw [← add_mul, hsum, one_mul]
-  linarith
-
-private lemma convex_lt {a x y t₁ t₂ : ℝ}
-    (ht₁ : 0 ≤ t₁) (ht₂ : 0 ≤ t₂) (hsum : t₁ + t₂ = 1) (hx : a < x) (hy : a < y) :
-    a < t₁ * x + t₂ * y := by
-  rcases eq_or_lt_of_le ht₁ with rfl | ht₁_pos
-  · rw [zero_add] at hsum; rw [hsum, zero_mul, zero_add, one_mul]; exact hy
-  · have h1 := mul_lt_mul_of_pos_left hx ht₁_pos
-    have h2 := mul_le_mul_of_nonneg_left hy.le ht₂
-    have h0 : t₁ * a + t₂ * a = a := by rw [← add_mul, hsum, one_mul]
-    linarith
-
-private lemma convex_lt_right {b x y t₁ t₂ : ℝ}
-    (ht₁ : 0 ≤ t₁) (ht₂ : 0 ≤ t₂) (hsum : t₁ + t₂ = 1) (hx : x < b) (hy : y < b) :
-    t₁ * x + t₂ * y < b := by
-  rcases eq_or_lt_of_le ht₁ with rfl | ht₁_pos
-  · rw [zero_add] at hsum; rw [hsum, zero_mul, zero_add, one_mul]; exact hy
-  · have h1 := mul_lt_mul_of_pos_left hx ht₁_pos
-    have h2 := mul_le_mul_of_nonneg_left hy.le ht₂
-    have h0 : t₁ * b + t₂ * b = b := by rw [← add_mul, hsum, one_mul]
-    linarith
-
-private lemma affine_order_preserved
-    {m₁ b₁ m₂ b₂ z₀ z₁ : ℝ}
-    (hno : ∀ t : ℝ, min z₀ z₁ ≤ t → t ≤ max z₀ z₁ → m₁ ≠ m₂ → t ≠ (b₂ - b₁) / (m₁ - m₂))
-    (h0 : m₁ * z₀ + b₁ < m₂ * z₀ + b₂) :
-    m₁ * z₁ + b₁ < m₂ * z₁ + b₂ := by
-  by_contra hnot
-  have h1 : m₂ * z₁ + b₂ ≤ m₁ * z₁ + b₁ := le_of_not_gt hnot
-  have hm : m₁ ≠ m₂ := by
-    intro heq
-    rw [heq] at h0 h1
-    linarith
-  let t := (b₂ - b₁) / (m₁ - m₂)
-  have hm0 : m₁ - m₂ ≠ 0 := sub_ne_zero.mpr hm
-  have hdiff0 : (m₁ - m₂) * (z₀ - t) < 0 := by
-    have ht : (m₁ - m₂) * t = b₂ - b₁ := mul_div_cancel₀ _ hm0
-    linarith
-  have hdiff1 : 0 ≤ (m₁ - m₂) * (z₁ - t) := by
-    have ht : (m₁ - m₂) * t = b₂ - b₁ := mul_div_cancel₀ _ hm0
-    linarith
-  have ht_in : min z₀ z₁ ≤ t ∧ t ≤ max z₀ z₁ := by
-    rcases lt_or_gt_of_ne hm0 with hm_neg | hm_pos
-    · have hz0 : t < z₀ := by nlinarith
-      have hz1 : z₁ ≤ t := by nlinarith
-      exact ⟨le_trans (min_le_right _ _) hz1, le_trans hz0.le (le_max_left _ _)⟩
-    · have hz0 : z₀ < t := by nlinarith
-      have hz1 : t ≤ z₁ := by nlinarith
-      exact ⟨le_trans (min_le_left _ _) hz0.le, le_trans hz1 (le_max_right _ _)⟩
-  exact hno t ht_in.1 ht_in.2 hm rfl
-
-private lemma slab_eq_interior_convexHull
-    {a b m₁ b₁ m₂ b₂ : ℝ} (hab : a < b)
-    (hfg_a : m₁ * a + b₁ ≤ m₂ * a + b₂) (hfg_b : m₁ * b + b₁ ≤ m₂ * b + b₂) :
-    let v : Fin 4 → Plane :=
-      ![mkP a (m₁ * a + b₁), mkP a (m₂ * a + b₂), mkP b (m₁ * b + b₁), mkP b (m₂ * b + b₂)]
-    { p : Plane | a < p 0 ∧ p 0 < b ∧ m₁ * p 0 + b₁ < p 1 ∧ p 1 < m₂ * p 0 + b₂ } =
-      interior (convexHull ℝ (Set.range v)) := by
-  intro v
-  let T : Set Plane :=
-    { p : Plane | a ≤ p 0 ∧ p 0 ≤ b ∧ m₁ * p 0 + b₁ ≤ p 1 ∧ p 1 ≤ m₂ * p 0 + b₂ }
-  let S : Set Plane :=
-    { p : Plane | a < p 0 ∧ p 0 < b ∧ m₁ * p 0 + b₁ < p 1 ∧ p 1 < m₂ * p 0 + b₂ }
-  have hconv : Convex ℝ T := by
-    intro p₁ hp₁ p₂ hp₂ t₁ t₂ ht₁ ht₂ hsum
-    change a ≤ (t₁ • p₁ + t₂ • p₂) 0 ∧ (t₁ • p₁ + t₂ • p₂) 0 ≤ b ∧
-      m₁ * (t₁ • p₁ + t₂ • p₂) 0 + b₁ ≤ (t₁ • p₁ + t₂ • p₂) 1 ∧
-      (t₁ • p₁ + t₂ • p₂) 1 ≤ m₂ * (t₁ • p₁ + t₂ • p₂) 0 + b₂
-    simp only [PiLp.add_apply, PiLp.smul_apply, smul_eq_mul]
-    rcases hp₁ with ⟨ha1, hb1, hf1, hg1⟩
-    rcases hp₂ with ⟨ha2, hb2, hf2, hg2⟩
-    refine ⟨?_, ?_, ?_, ?_⟩
-    · exact convex_le ht₁ ht₂ hsum ha1 ha2
-    · exact convex_le_right ht₁ ht₂ hsum hb1 hb2
-    · have h0 := convex_le ht₁ ht₂ hsum (sub_nonneg.mpr hf1) (sub_nonneg.mpr hf2)
-      have hlin : t₁ * (p₁ 1 - (m₁ * p₁ 0 + b₁)) + t₂ * (p₂ 1 - (m₂ * p₂ 0 + b₂)) =
-          t₁ * (p₁ 1 - (m₁ * p₁ 0 + b₁)) + t₂ * (p₂ 1 - (m₂ * p₂ 0 + b₂)) := rfl
-      have h_eq : t₁ * (p₁ 1 - (m₁ * p₁ 0 + b₁)) + t₂ * (p₂ 1 - (m₁ * p₂ 0 + b₁)) =
-          (t₁ * p₁ 1 + t₂ * p₂ 1) - (m₁ * (t₁ * p₁ 0 + t₂ * p₂ 0) + b₁) := by
-        calc t₁ * (p₁ 1 - (m₁ * p₁ 0 + b₁)) + t₂ * (p₂ 1 - (m₁ * p₂ 0 + b₁))
-            = (t₁ * p₁ 1 + t₂ * p₂ 1) - (m₁ * (t₁ * p₁ 0 + t₂ * p₂ 0) + (t₁ + t₂) * b₁) := by ring
-          _ = (t₁ * p₁ 1 + t₂ * p₂ 1) - (m₁ * (t₁ * p₁ 0 + t₂ * p₂ 0) + b₁) := by rw [hsum, one_mul]
-      linarith
-    · have h0 := convex_le ht₁ ht₂ hsum (sub_nonneg.mpr hg1) (sub_nonneg.mpr hg2)
-      have h_eq : t₁ * (m₂ * p₁ 0 + b₂ - p₁ 1) + t₂ * (m₂ * p₂ 0 + b₂ - p₂ 1) =
-          (m₂ * (t₁ * p₁ 0 + t₂ * p₂ 0) + b₂) - (t₁ * p₁ 1 + t₂ * p₂ 1) := by
-        calc t₁ * (m₂ * p₁ 0 + b₂ - p₁ 1) + t₂ * (m₂ * p₂ 0 + b₂ - p₂ 1)
-            = (m₂ * (t₁ * p₁ 0 + t₂ * p₂ 0) + (t₁ + t₂) * b₂) - (t₁ * p₁ 1 + t₂ * p₂ 1) := by ring
-          _ = (m₂ * (t₁ * p₁ 0 + t₂ * p₂ 0) + b₂) - (t₁ * p₁ 1 + t₂ * p₂ 1) := by rw [hsum, one_mul]
-      linarith
-  have hv_mem : Set.range v ⊆ T := by
-    rintro p ⟨i, rfl⟩
+  · intro heq
+    refine ⟨p 0, ?_⟩
+    ext i
     fin_cases i
-    · exact ⟨le_rfl, hab.le, le_rfl, hfg_a⟩
-    · exact ⟨le_rfl, hab.le, hfg_a, le_rfl⟩
-    · exact ⟨hab.le, le_rfl, le_rfl, hfg_b⟩
-    · exact ⟨hab.le, le_rfl, hfg_b, le_rfl⟩
-  have hT_eq : convexHull ℝ (Set.range v) = T := by
-    refine le_antisymm (convexHull_min hv_mem hconv) ?_
-    intro p hp
-    rcases hp with ⟨hpa, hpb, hpf, hpg⟩
-    let s : ℝ := (p 0 - a) / (b - a)
-    have hba : 0 < b - a := sub_pos.mpr hab
-    have hs0 : 0 ≤ s := div_nonneg (sub_nonneg.mpr hpa) hba.le
-    have hs1 : s ≤ 1 := (div_le_one hba).mpr (by linarith)
-    let f0 := m₁ * p 0 + b₁
-    let g0 := m₂ * p 0 + b₂
-    let α : ℝ := if h : f0 < g0 then (p 1 - f0) / (g0 - f0) else 0
-    have hα0 : 0 ≤ α := by
-      dsimp [α]
-      split_ifs with hlt
-      · exact div_nonneg (sub_nonneg.mpr hpf) (sub_pos.mpr hlt).le
-      · exact le_rfl
-    have hα1 : α ≤ 1 := by
-      dsimp [α]
-      split_ifs with hlt
-      · exact (div_le_one (sub_pos.mpr hlt)).mpr (by dsimp [f0, g0] at *; linarith)
-      · exact zero_le_one
-    let w : Fin 4 → ℝ := ![(1 - s) * (1 - α), (1 - s) * α, s * (1 - α), s * α]
-    have hw_nonneg : ∀ i : Fin 4, 0 ≤ w i := by
-      intro i
-      fin_cases i <;> dsimp [w] <;> nlinarith
-    have hw_sum : ∑ i : Fin 4, w i = 1 := by
-      rw [Fin.sum_univ_four]
-      dsimp [w]
-      ring
-    have hp_sum : ∑ i : Fin 4, w i • v i = p := by
-      apply plane_ext
-      · rw [Fin.sum_univ_four]
-        simp only [PiLp.add_apply, PiLp.smul_apply, smul_eq_mul, w, v,
-          Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val, mkP_zero]
-        have hs_eq : (1 - s) * a + s * b = p 0 := by
-          dsimp [s]
-          field_simp [hba.ne']
-          ring
-        have hcalc : (1 - s) * (1 - α) * a + (1 - s) * α * a + s * (1 - α) * b + s * α * b =
-            (1 - s) * a + s * b := by ring
-        linarith
-      · rw [Fin.sum_univ_four]
-        simp only [PiLp.add_apply, PiLp.smul_apply, smul_eq_mul, w, v,
-          Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val, mkP_one]
-        have hs_eq : (1 - s) * a + s * b = p 0 := by
-          dsimp [s]; field_simp [hba.ne']; ring
-        have hlin1 : (1 - s) * (m₁ * a + b₁) + s * (m₁ * b + b₁) = f0 := by
-          have h1 : (1 - s) * (m₁ * a + b₁) + s * (m₁ * b + b₁) =
-              m₁ * ((1 - s) * a + s * b) + b₁ := by ring
-          rw [h1, hs_eq]
-        have hlin2 : (1 - s) * (m₂ * a + b₂) + s * (m₂ * b + b₂) = g0 := by
-          have h2 : (1 - s) * (m₂ * a + b₂) + s * (m₂ * b + b₂) =
-              m₂ * ((1 - s) * a + s * b) + b₂ := by ring
-          rw [h2, hs_eq]
-        have hcomb : (1 - s) * (1 - α) * (m₁ * a + b₁) + (1 - s) * α * (m₂ * a + b₂) +
-            s * (1 - α) * (m₁ * b + b₁) + s * α * (m₂ * b + b₂) =
-            (1 - α) * ((1 - s) * (m₁ * a + b₁) + s * (m₁ * b + b₁)) +
-            α * ((1 - s) * (m₂ * a + b₂) + s * (m₂ * b + b₂)) := by ring
-        have hα_eq : (1 - α) * f0 + α * g0 = p 1 := by
-          dsimp [α]
-          split_ifs with hlt
-          · have hgf : g0 - f0 ≠ 0 := (sub_pos.mpr hlt).ne'
-            field_simp [hgf]
-            ring
-          · have hfg_eq : f0 = g0 := le_antisymm (le_trans hpf hpg) (not_lt.mp hlt)
-            dsimp [f0, g0] at hfg_eq ⊢
-            linarith
-        rw [hcomb, hlin1, hlin2, hα_eq]
-    rw [← hp_sum]
-    exact (convex_convexHull ℝ (Set.range v)).sum_mem
-      (fun i _ => hw_nonneg i) hw_sum (fun i _ => subset_convexHull ℝ _ ⟨i, rfl⟩)
-  rw [hT_eq]
-  have hS_open : IsOpen S := by
-    have hS_eq : S =
-        { p : Plane | a < p 0 } ∩ ({ p : Plane | p 0 < b } ∩
-        ({ p : Plane | m₁ * p 0 + b₁ < p 1 } ∩ { p : Plane | p 1 < m₂ * p 0 + b₂ })) := by
-      ext p; simp [S]
-    rw [hS_eq]
-    exact (isOpen_coord0_gt a).inter ((isOpen_coord0_lt b).inter
-      ((isOpen_above_line m₁ b₁).inter (isOpen_below_line m₂ b₂)))
-  have hST : S ⊆ T := by
-    intro p hp
-    exact ⟨hp.1.le, hp.2.1.le, hp.2.2.1.le, hp.2.2.2.le⟩
-  refine le_antisymm (interior_maximal hST hS_open) ?_
-  intro p hp
-  obtain ⟨r, hr_pos, hr_sub⟩ := Metric.isOpen_iff.mp isOpen_interior p hp
-  let ε := r / 2
-  have hε : 0 < ε := half_pos hr_pos
-  have mem_T_shift : ∀ dx dy : ℝ, dx ^ 2 + dy ^ 2 < r ^ 2 → mkP (p 0 + dx) (p 1 + dy) ∈ T := by
-    intro dx dy hsq
-    apply interior_subset
-    apply hr_sub
-    rw [Metric.mem_ball]
-    have hdsq : dist (mkP (p 0 + dx) (p 1 + dy)) p ^ 2 < r ^ 2 := by
-      rw [dist_sq_fin2, mkP_zero, mkP_one]
-      simpa using hsq
-    nlinarith [dist_nonneg (x := mkP (p 0 + dx) (p 1 + dy)) (y := p)]
-  have hε2 : ε ^ 2 + 0 ^ 2 < r ^ 2 := by dsimp [ε]; nlinarith
-  have hε2' : 0 ^ 2 + ε ^ 2 < r ^ 2 := by dsimp [ε]; nlinarith
-  have hpL := mem_T_shift (-ε) 0 (by simpa using hε2)
-  have hpR := mem_T_shift ε 0 hε2
-  have hpD := mem_T_shift 0 (-ε) (by simpa using hε2')
-  have hpU := mem_T_shift 0 ε hε2'
-  have hL0 : a ≤ p 0 + -ε := by simpa using hpL.1
-  have hR0 : p 0 + ε ≤ b := by simpa using hpR.2.1
-  have hD0 : m₁ * p 0 + b₁ ≤ p 1 + -ε := by simpa using hpD.2.2.1
-  have hU0 : p 1 + ε ≤ m₂ * p 0 + b₂ := by simpa using hpU.2.2.2
-  exact ⟨by linarith, by linarith, by linarith, by linarith⟩
+    · simp [mkP_apply_zero]
+    · change p 0 * t₀ = p 1 - a
+      have : p 1 - t₀ * p 0 = a := heq
+      linarith
 
-theorem solution_aux : OMA.R_mo_155196_R2.H1 := by
-  classical
-  intro lines hfin hline
-  let F : Finset (AffineSubspace ℝ Plane) := hfin.toFinset
-  let Fv : Finset (AffineSubspace ℝ Plane) := F.filter isVert
-  let Fnv : Finset (AffineSubspace ℝ Plane) := F.filter (fun L => ¬ isVert L)
-  let X : Finset ℝ :=
-    (Fv.image vertCoord) ∪
-    (Fnv.product Fnv).image (fun p => (nvConst p.2 - nvConst p.1) / (nvSlope p.1 - nvSlope p.2))
-  let ext : Set (AffineSubspace ℝ Plane) := lines ∪ (vLine '' (X : Set ℝ))
-  refine ⟨ext, hfin.union (X.finite_toSet.image vLine), Set.subset_union_left, ?_, ?_⟩
-  · intro L hL
-    rcases hL with hL | ⟨c, _, rfl⟩
-    · exact hline L hL
-    · exact vLine_isLine c
-  intro x hx hbdd
-  have hx_X : ∀ x₀ ∈ X, x 0 ≠ x₀ := by
-    intro x₀ hx₀ heq
-    apply hx
-    simp only [Set.mem_iUnion]
-    exact ⟨vLine x₀, Or.inr ⟨x₀, hx₀, rfl⟩, by simpa using heq⟩
-  have hx_Fnv : ∀ L ∈ Fnv, x 1 ≠ nvSlope L * x 0 + nvConst L := by
-    intro L hL heq
-    have hLF : L ∈ F := (Finset.mem_filter.mp hL).1
-    have hLnv : ¬ isVert L := (Finset.mem_filter.mp hL).2
-    have hLlines : L ∈ lines := hfin.mem_toFinset.mp hLF
-    have hxL : x ∈ L := by
-      rw [← SetLike.mem_coe, nvCoeffs_spec (hline L hLlines) hLnv]
-      exact heq
-    apply hx
-    simp only [Set.mem_iUnion]
-    exact ⟨L, Or.inl hLlines, hxL⟩
-  let belowX : Finset ℝ := X.filter (fun x₀ => x₀ < x 0)
-  let aboveX : Finset ℝ := X.filter (fun x₀ => x 0 < x₀)
-  let belowL : Finset (AffineSubspace ℝ Plane) := Fnv.filter (fun L => nvSlope L * x 0 + nvConst L < x 1)
-  let aboveL : Finset (AffineSubspace ℝ Plane) := Fnv.filter (fun L => x 1 < nvSlope L * x 0 + nvConst L)
-  let Sx : Set Plane :=
-    { p : Plane |
-      (∀ x₀ ∈ belowX, x₀ < p 0) ∧
-      (∀ x₀ ∈ aboveX, p 0 < x₀) ∧
-      (∀ L ∈ belowL, nvSlope L * p 0 + nvConst L < p 1) ∧
-      (∀ L ∈ aboveL, p 1 < nvSlope L * p 0 + nvConst L) }
-  have hx_Sx : x ∈ Sx := by
-    refine ⟨fun x₀ hx₀ => (Finset.mem_filter.mp hx₀).2,
-      fun x₀ hx₀ => (Finset.mem_filter.mp hx₀).2,
-      fun L hL => (Finset.mem_filter.mp hL).2,
-      fun L hL => (Finset.mem_filter.mp hL).2⟩
-  have hSx_sub : Sx ⊆ OMA.S_mo_155196.Complement ext := by
-    intro p hp hp_union
-    simp only [Set.mem_iUnion] at hp_union
-    rcases hp_union with ⟨L, hL, hpL⟩
-    rcases hL with hL | ⟨c, hcX, rfl⟩
-    · have hLF : L ∈ F := hfin.mem_toFinset.mpr hL
-      by_cases hv : isVert L
-      · have hcX : vertCoord L ∈ X := by
-          apply Finset.mem_union_left
-          exact Finset.mem_image_of_mem _ (Finset.mem_filter.mpr ⟨hLF, hv⟩)
-        have hp0 : p 0 = vertCoord L := by
-          rw [vertCoord_spec hv] at hpL
-          exact hpL
-        rcases lt_or_gt_of_ne (hx_X (vertCoord L) hcX) with hlt | hgt
-        · have hmem : vertCoord L ∈ aboveX := Finset.mem_filter.mpr ⟨hcX, hlt⟩
-          have := hp.2.1 _ hmem
-          linarith
-        · have hmem : vertCoord L ∈ belowX := Finset.mem_filter.mpr ⟨hcX, hgt⟩
-          have := hp.1 _ hmem
-          linarith
-      · have hLnv : L ∈ Fnv := Finset.mem_filter.mpr ⟨hLF, hv⟩
-        have hp1 : p 1 = nvSlope L * p 0 + nvConst L := by
-          rw [nvCoeffs_spec (hline L hL) hv] at hpL
-          exact hpL
-        rcases lt_or_gt_of_ne (hx_Fnv L hLnv) with hlt | hgt
-        · have hmem : L ∈ aboveL := Finset.mem_filter.mpr ⟨hLnv, hlt⟩
-          have := hp.2.2.2 _ hmem
-          linarith
-        · have hmem : L ∈ belowL := Finset.mem_filter.mpr ⟨hLnv, hgt⟩
-          have := hp.2.2.1 _ hmem
-          linarith
-    · change p ∈ vLine c at hpL
-      rw [mem_vLine] at hpL
-      rcases lt_or_gt_of_ne (hx_X c hcX) with hlt | hgt
-      · have := hp.2.1 c (Finset.mem_filter.mpr ⟨hcX, hlt⟩)
-        linarith
-      · have := hp.1 c (Finset.mem_filter.mpr ⟨hcX, hgt⟩)
-        linarith
-  have hSx_open : IsOpen Sx := by
-    have h1 : IsOpen { p : Plane | ∀ x₀ ∈ belowX, x₀ < p 0 } := by
-      have : { p : Plane | ∀ x₀ ∈ belowX, x₀ < p 0 } = ⋂ x₀ ∈ belowX, { p : Plane | x₀ < p 0 } := by
-        ext p; simp
-      rw [this]
-      exact belowX.finite_toSet.isOpen_biInter fun x₀ _ => isOpen_coord0_gt x₀
-    have h2 : IsOpen { p : Plane | ∀ x₀ ∈ aboveX, p 0 < x₀ } := by
-      have : { p : Plane | ∀ x₀ ∈ aboveX, p 0 < x₀ } = ⋂ x₀ ∈ aboveX, { p : Plane | p 0 < x₀ } := by
-        ext p; simp
-      rw [this]
-      exact aboveX.finite_toSet.isOpen_biInter fun x₀ _ => isOpen_coord0_lt x₀
-    have h3 : IsOpen { p : Plane | ∀ L ∈ belowL, nvSlope L * p 0 + nvConst L < p 1 } := by
-      have : { p : Plane | ∀ L ∈ belowL, nvSlope L * p 0 + nvConst L < p 1 } =
-          ⋂ L ∈ belowL, { p : Plane | nvSlope L * p 0 + nvConst L < p 1 } := by
-        ext p; simp
-      rw [this]
-      exact belowL.finite_toSet.isOpen_biInter fun L _ => isOpen_above_line (nvSlope L) (nvConst L)
-    have h4 : IsOpen { p : Plane | ∀ L ∈ aboveL, p 1 < nvSlope L * p 0 + nvConst L } := by
-      have : { p : Plane | ∀ L ∈ aboveL, p 1 < nvSlope L * p 0 + nvConst L } =
-          ⋂ L ∈ aboveL, { p : Plane | p 1 < nvSlope L * p 0 + nvConst L } := by
-        ext p; simp
-      rw [this]
-      exact aboveL.finite_toSet.isOpen_biInter fun L _ => isOpen_below_line (nvSlope L) (nvConst L)
-    have hS_eq : Sx = { p : Plane | ∀ x₀ ∈ belowX, x₀ < p 0 } ∩
-        ({ p : Plane | ∀ x₀ ∈ aboveX, p 0 < x₀ } ∩
-        ({ p : Plane | ∀ L ∈ belowL, nvSlope L * p 0 + nvConst L < p 1 } ∩
-        { p : Plane | ∀ L ∈ aboveL, p 1 < nvSlope L * p 0 + nvConst L })) := by
-      ext p; simp [Sx]
-    rw [hS_eq]
+private lemma isLine_vertLine (t₀ a : ℝ) : IsLine (vertLine t₀ a) := by
+  refine ⟨⟨mkP 0 a, (mem_vertLine_iff t₀ a _).mpr (by change a - t₀ * 0 = a; ring)⟩, ?_⟩
+  have hd_ne : mkP 1 t₀ ≠ 0 := by
+    intro h
+    have := congrArg (fun q : Plane => q 0) h
+    simp [mkP_apply_zero] at this
+  rw [vertLine, AffineSubspace.direction_mk', finrank_span_singleton hd_ne]
+
+-- Affine function nonnegativity at endpoints from strict positivity on (a, b)
+private lemma affine_le_at_endpoints {m₁ c₁ m₂ c₂ a b : ℝ} (hab : a < b)
+    (hlt : ∀ s, a < s → s < b → m₁ * s + c₁ < m₂ * s + c₂) :
+    m₁ * a + c₁ ≤ m₂ * a + c₂ ∧ m₁ * b + c₁ ≤ m₂ * b + c₂ := by
+  constructor
+  · by_contra hgt; push Not at hgt
+    let K : ℝ := |m₁ - m₂| + 1
+    have hK : 0 < K := by positivity
+    let δ : ℝ := min ((b - a) / 2) (((m₁ * a + c₁) - (m₂ * a + c₂)) / (2 * K))
+    have hδ : 0 < δ := lt_min (by linarith) (div_pos (by linarith) (by positivity))
+    have hδ1 : δ < b - a := lt_of_le_of_lt (min_le_left _ _) (by linarith)
+    have hδ2 : δ * K ≤ ((m₁ * a + c₁) - (m₂ * a + c₂)) / 2 := by
+      have := min_le_right ((b - a) / 2) (((m₁ * a + c₁) - (m₂ * a + c₂)) / (2 * K))
+      have hmul := mul_le_mul_of_nonneg_right this hK.le
+      have hsimp : ((m₁ * a + c₁) - (m₂ * a + c₂)) / (2 * K) * K = ((m₁ * a + c₁) - (m₂ * a + c₂)) / 2 := by
+        field_simp [hK.ne']
+      linarith
+    have hlt' := hlt (a + δ) (by linarith) (by linarith)
+    have habs : (m₂ - m₁) * δ ≤ K * δ := by
+      have : m₂ - m₁ ≤ |m₁ - m₂| := by
+        rw [abs_sub_comm]; exact le_abs_self _
+      nlinarith
+    nlinarith
+  · by_contra hgt; push Not at hgt
+    let K : ℝ := |m₁ - m₂| + 1
+    have hK : 0 < K := by positivity
+    let δ : ℝ := min ((b - a) / 2) (((m₁ * b + c₁) - (m₂ * b + c₂)) / (2 * K))
+    have hδ : 0 < δ := lt_min (by linarith) (div_pos (by linarith) (by positivity))
+    have hδ1 : δ < b - a := lt_of_le_of_lt (min_le_left _ _) (by linarith)
+    have hδ2 : δ * K ≤ ((m₁ * b + c₁) - (m₂ * b + c₂)) / 2 := by
+      have := min_le_right ((b - a) / 2) (((m₁ * b + c₁) - (m₂ * b + c₂)) / (2 * K))
+      have hmul := mul_le_mul_of_nonneg_right this hK.le
+      have hsimp : ((m₁ * b + c₁) - (m₂ * b + c₂)) / (2 * K) * K = ((m₁ * b + c₁) - (m₂ * b + c₂)) / 2 := by
+        field_simp [hK.ne']
+      linarith
+    have hlt' := hlt (b - δ) (by linarith) (by linarith)
+    have habs : (m₁ - m₂) * δ ≤ K * δ := by
+      have : m₁ - m₂ ≤ |m₁ - m₂| := le_abs_self _
+      nlinarith
+    nlinarith
+
+-- Open trapezoid equals interior of convex hull of its 4 corners
+private lemma open_trapezoid_eq_interior_convexHull {t₀ a b m₁ c₁ m₂ c₂ : ℝ} (hab : a < b)
+    (hlt : ∀ s, a < s → s < b → m₁ * s + c₁ < m₂ * s + c₂) :
+    let Φ := shearEquiv t₀
+    let v : Fin 4 → Plane := fun i =>
+      match i with
+      | ⟨0, _⟩ => Φ.symm (a, m₁ * a + c₁)
+      | ⟨1, _⟩ => Φ.symm (a, m₂ * a + c₂)
+      | ⟨2, _⟩ => Φ.symm (b, m₁ * b + c₁)
+      | ⟨3, _⟩ => Φ.symm (b, m₂ * b + c₂)
+    {p : Plane | a < (Φ p).1 ∧ (Φ p).1 < b ∧
+        m₁ * (Φ p).1 + c₁ < (Φ p).2 ∧ (Φ p).2 < m₂ * (Φ p).1 + c₂} =
+      interior (convexHull ℝ (Set.range v)) := by
+  intro Φ v
+  have ⟨hend_a, hend_b⟩ := affine_le_at_endpoints hab hlt
+  let W : Set Plane := {p | a < (Φ p).1 ∧ (Φ p).1 < b ∧
+      m₁ * (Φ p).1 + c₁ < (Φ p).2 ∧ (Φ p).2 < m₂ * (Φ p).1 + c₂}
+  let T : Set Plane := {p | a ≤ (Φ p).1 ∧ (Φ p).1 ≤ b ∧
+      m₁ * (Φ p).1 + c₁ ≤ (Φ p).2 ∧ (Φ p).2 ≤ m₂ * (Φ p).1 + c₂}
+  -- Step 1: convexHull ℝ (Set.range v) = T
+  have hconv_T : Convex ℝ T := by
+    intro p₁ hp₁ p₂ hp₂ r₁ r₂ hr₁ hr₂ hrsum
+    have hlin : Φ (r₁ • p₁ + r₂ • p₂) = (r₁ * (Φ p₁).1 + r₂ * (Φ p₂).1, r₁ * (Φ p₁).2 + r₂ * (Φ p₂).2) := by
+      rw [map_add, map_smul, map_smul]; rfl
+    refine ⟨?_, ?_, ?_, ?_⟩ <;> rw [hlin] <;> dsimp only
+    · have h1 := mul_le_mul_of_nonneg_left hp₁.1 hr₁
+      have h2 := mul_le_mul_of_nonneg_left hp₂.1 hr₂
+      have h3 : (r₁ + r₂) * a = a := by rw [hrsum, one_mul]
+      linarith
+    · have h1 := mul_le_mul_of_nonneg_left hp₁.2.1 hr₁
+      have h2 := mul_le_mul_of_nonneg_left hp₂.2.1 hr₂
+      have h3 : (r₁ + r₂) * b = b := by rw [hrsum, one_mul]
+      linarith
+    · have h1 := mul_le_mul_of_nonneg_left hp₁.2.2.1 hr₁
+      have h2 := mul_le_mul_of_nonneg_left hp₂.2.2.1 hr₂
+      have h3 : (r₁ + r₂) * c₁ = c₁ := by rw [hrsum, one_mul]
+      linarith
+    · have h1 := mul_le_mul_of_nonneg_left hp₁.2.2.2 hr₁
+      have h2 := mul_le_mul_of_nonneg_left hp₂.2.2.2 hr₂
+      have h3 : (r₁ + r₂) * c₂ = c₂ := by rw [hrsum, one_mul]
+      linarith
+  have hhull : convexHull ℝ (Set.range v) = T := by
+    apply subset_antisymm
+    · refine convexHull_min ?_ hconv_T
+      rintro _ ⟨i, rfl⟩
+      fin_cases i <;> simp only [T, v, Set.mem_ofPred_eq, ContinuousLinearEquiv.apply_symm_apply]
+      · exact ⟨le_rfl, hab.le, le_rfl, hend_a⟩
+      · exact ⟨le_rfl, hab.le, hend_a, le_rfl⟩
+      · exact ⟨hab.le, le_rfl, le_rfl, hend_b⟩
+      · exact ⟨hab.le, le_rfl, hend_b, le_rfl⟩
+    · intro p hp
+      obtain ⟨hpa, hpb, hp1, hp2⟩ := hp
+      let s : ℝ := (Φ p).1
+      let y : ℝ := (Φ p).2
+      let lam : ℝ := (s - a) / (b - a)
+      have hlam0 : 0 ≤ lam := div_nonneg (by linarith) (by linarith)
+      have hlam1 : lam ≤ 1 := (div_le_one (by linarith)).mpr (by linarith)
+      have h1mlam : 0 ≤ 1 - lam := by linarith
+      have hv0 : v 0 ∈ convexHull ℝ (Set.range v) := subset_convexHull ℝ _ ⟨0, rfl⟩
+      have hv1 : v 1 ∈ convexHull ℝ (Set.range v) := subset_convexHull ℝ _ ⟨1, rfl⟩
+      have hv2 : v 2 ∈ convexHull ℝ (Set.range v) := subset_convexHull ℝ _ ⟨2, rfl⟩
+      have hv3 : v 3 ∈ convexHull ℝ (Set.range v) := subset_convexHull ℝ _ ⟨3, rfl⟩
+      have hbot_mem : Φ.symm (s, m₁ * s + c₁) ∈ convexHull ℝ (Set.range v) := by
+        have heq : Φ.symm (s, m₁ * s + c₁) = (1 - lam) • v 0 + lam • v 2 := by
+          apply Φ.injective
+          rw [map_add, map_smul, map_smul]
+          simp only [v, ContinuousLinearEquiv.apply_symm_apply]
+          ext
+          · change s = (1 - lam) * a + lam * b
+            dsimp only [lam]; field_simp [(sub_ne_zero.mpr hab.ne')]; ring
+          · change m₁ * s + c₁ = (1 - lam) * (m₁ * a + c₁) + lam * (m₁ * b + c₁)
+            dsimp only [lam]; field_simp [(sub_ne_zero.mpr hab.ne')]; ring
+        rw [heq]
+        exact (convex_convexHull ℝ _) hv0 hv2 h1mlam hlam0 (by ring)
+      have htop_mem : Φ.symm (s, m₂ * s + c₂) ∈ convexHull ℝ (Set.range v) := by
+        have heq : Φ.symm (s, m₂ * s + c₂) = (1 - lam) • v 1 + lam • v 3 := by
+          apply Φ.injective
+          rw [map_add, map_smul, map_smul]
+          simp only [v, ContinuousLinearEquiv.apply_symm_apply]
+          ext
+          · change s = (1 - lam) * a + lam * b
+            dsimp only [lam]; field_simp [(sub_ne_zero.mpr hab.ne')]; ring
+          · change m₂ * s + c₂ = (1 - lam) * (m₂ * a + c₂) + lam * (m₂ * b + c₂)
+            dsimp only [lam]; field_simp [(sub_ne_zero.mpr hab.ne')]; ring
+        rw [heq]
+        exact (convex_convexHull ℝ _) hv1 hv3 h1mlam hlam0 (by ring)
+      by_cases heq_bt : m₁ * s + c₁ = m₂ * s + c₂
+      · have hy_eq : y = m₁ * s + c₁ := by linarith
+        have hp_eq : p = Φ.symm (s, m₁ * s + c₁) := by
+          apply Φ.injective; rw [ContinuousLinearEquiv.apply_symm_apply]; exact Prod.ext rfl hy_eq
+        rwa [hp_eq]
+      · have hlt_bt : m₁ * s + c₁ < m₂ * s + c₂ := lt_of_le_of_ne (by linarith) heq_bt
+        let mu : ℝ := (y - (m₁ * s + c₁)) / ((m₂ * s + c₂) - (m₁ * s + c₁))
+        have hmu0 : 0 ≤ mu := div_nonneg (by linarith) (by linarith)
+        have hmu1 : mu ≤ 1 := (div_le_one (by linarith)).mpr (by linarith)
+        have hp_eq : p = (1 - mu) • Φ.symm (s, m₁ * s + c₁) + mu • Φ.symm (s, m₂ * s + c₂) := by
+          apply Φ.injective
+          rw [map_add, map_smul, map_smul, ContinuousLinearEquiv.apply_symm_apply,
+            ContinuousLinearEquiv.apply_symm_apply]
+          ext
+          · change s = (1 - mu) * s + mu * s; ring
+          · change y = (1 - mu) * (m₁ * s + c₁) + mu * (m₂ * s + c₂)
+            have hmu_eq : mu * ((m₂ * s + c₂) - (m₁ * s + c₁)) = y - (m₁ * s + c₁) :=
+              div_mul_cancel₀ _ (sub_ne_zero.mpr hlt_bt.ne')
+            have hrew : (1 - mu) * (m₁ * s + c₁) + mu * (m₂ * s + c₂) =
+                (m₁ * s + c₁) + mu * ((m₂ * s + c₂) - (m₁ * s + c₁)) := by ring
+            rw [hrew, hmu_eq]; ring
+        rw [hp_eq]
+        exact (convex_convexHull ℝ _) hbot_mem htop_mem (by linarith) hmu0 (by ring)
+  -- Step 2: interior T = W
+  rw [hhull]
+  have hW_open : IsOpen W := by
+    have h1 : IsOpen {p : Plane | a < (Φ p).1} :=
+      isOpen_lt continuous_const (continuous_fst.comp Φ.continuous)
+    have h2 : IsOpen {p : Plane | (Φ p).1 < b} :=
+      isOpen_lt (continuous_fst.comp Φ.continuous) continuous_const
+    have h3 : IsOpen {p : Plane | m₁ * (Φ p).1 + c₁ < (Φ p).2} :=
+      isOpen_lt ((continuous_const.mul (continuous_fst.comp Φ.continuous)).add continuous_const)
+        (continuous_snd.comp Φ.continuous)
+    have h4 : IsOpen {p : Plane | (Φ p).2 < m₂ * (Φ p).1 + c₂} :=
+      isOpen_lt (continuous_snd.comp Φ.continuous)
+        ((continuous_const.mul (continuous_fst.comp Φ.continuous)).add continuous_const)
     exact h1.inter (h2.inter (h3.inter h4))
-  have hSx_conv : Convex ℝ Sx := by
-    intro p₁ hp₁ p₂ hp₂ t₁ t₂ ht₁ ht₂ hsum
-    change (∀ x₀ ∈ belowX, x₀ < (t₁ • p₁ + t₂ • p₂) 0) ∧
-      (∀ x₀ ∈ aboveX, (t₁ • p₁ + t₂ • p₂) 0 < x₀) ∧
-      (∀ L ∈ belowL, nvSlope L * (t₁ • p₁ + t₂ • p₂) 0 + nvConst L < (t₁ • p₁ + t₂ • p₂) 1) ∧
-      (∀ L ∈ aboveL, (t₁ • p₁ + t₂ • p₂) 1 < nvSlope L * (t₁ • p₁ + t₂ • p₂) 0 + nvConst L)
-    simp only [PiLp.add_apply, PiLp.smul_apply, smul_eq_mul]
-    refine ⟨?_, ?_, ?_, ?_⟩
-    · intro x₀ hx₀
-      exact convex_lt ht₁ ht₂ hsum (hp₁.1 x₀ hx₀) (hp₂.1 x₀ hx₀)
-    · intro x₀ hx₀
-      exact convex_lt_right ht₁ ht₂ hsum (hp₁.2.1 x₀ hx₀) (hp₂.2.1 x₀ hx₀)
-    · intro L hL
-      have h0 := convex_lt ht₁ ht₂ hsum (sub_pos.mpr (hp₁.2.2.1 L hL)) (sub_pos.mpr (hp₂.2.2.1 L hL))
-      have h_eq : t₁ * (p₁ 1 - (nvSlope L * p₁ 0 + nvConst L)) +
-            t₂ * (p₂ 1 - (nvSlope L * p₂ 0 + nvConst L)) =
-          (t₁ * p₁ 1 + t₂ * p₂ 1) - (nvSlope L * (t₁ * p₁ 0 + t₂ * p₂ 0) + nvConst L) := by
-        calc t₁ * (p₁ 1 - (nvSlope L * p₁ 0 + nvConst L)) +
-              t₂ * (p₂ 1 - (nvSlope L * p₂ 0 + nvConst L))
-            = (t₁ * p₁ 1 + t₂ * p₂ 1) -
-              (nvSlope L * (t₁ * p₁ 0 + t₂ * p₂ 0) + (t₁ + t₂) * nvConst L) := by ring
-          _ = (t₁ * p₁ 1 + t₂ * p₂ 1) - (nvSlope L * (t₁ * p₁ 0 + t₂ * p₂ 0) + nvConst L) := by
-              rw [hsum, one_mul]
+  have hW_sub : W ⊆ T := fun p hp => ⟨hp.1.le, hp.2.1.le, hp.2.2.1.le, hp.2.2.2.le⟩
+  apply subset_antisymm (interior_maximal hW_sub hW_open)
+  intro p hp
+  have hpT : p ∈ T := interior_subset hp
+  obtain ⟨r, hr, hball⟩ := Metric.isOpen_iff.mp isOpen_interior p hp
+  have hstep : ∀ w : Plane, ∃ ε : ℝ, 0 < ε ∧ p + ε • w ∈ T := by
+    intro w
+    by_cases hw : w = 0
+    · exact ⟨1, one_pos, by simpa [hw] using hpT⟩
+    · refine ⟨r / (2 * ‖w‖), div_pos hr (by positivity), interior_subset (hball ?_)⟩
+      rw [Metric.mem_ball, dist_eq_norm, add_sub_cancel_left, norm_smul, Real.norm_of_nonneg (by positivity)]
+      have hwn : 0 < ‖w‖ := norm_pos_iff.mpr hw
+      have : r / (2 * ‖w‖) * ‖w‖ = r / 2 := by field_simp [hwn.ne']
       linarith
-    · intro L hL
-      have h0 := convex_lt ht₁ ht₂ hsum (sub_pos.mpr (hp₁.2.2.2 L hL)) (sub_pos.mpr (hp₂.2.2.2 L hL))
-      have h_eq : t₁ * (nvSlope L * p₁ 0 + nvConst L - p₁ 1) +
-            t₂ * (nvSlope L * p₂ 0 + nvConst L - p₂ 1) =
-          (nvSlope L * (t₁ * p₁ 0 + t₂ * p₂ 0) + nvConst L) - (t₁ * p₁ 1 + t₂ * p₂ 1) := by
-        calc t₁ * (nvSlope L * p₁ 0 + nvConst L - p₁ 1) +
-              t₂ * (nvSlope L * p₂ 0 + nvConst L - p₂ 1)
-            = (nvSlope L * (t₁ * p₁ 0 + t₂ * p₂ 0) + (t₁ + t₂) * nvConst L) -
-              (t₁ * p₁ 1 + t₂ * p₂ 1) := by ring
-          _ = (nvSlope L * (t₁ * p₁ 0 + t₂ * p₂ 0) + nvConst L) - (t₁ * p₁ 1 + t₂ * p₂ 1) := by
-              rw [hsum, one_mul]
-      linarith
-  let Vx : Set Plane :=
-    (⋃ x₀ ∈ belowX, { p : Plane | p 0 < x₀ }) ∪
-    (⋃ x₀ ∈ aboveX, { p : Plane | x₀ < p 0 }) ∪
-    (⋃ L ∈ belowL, { p : Plane | p 1 < nvSlope L * p 0 + nvConst L }) ∪
-    (⋃ L ∈ aboveL, { p : Plane | nvSlope L * p 0 + nvConst L < p 1 })
-  have hVx_open : IsOpen Vx := by
-    refine (((isOpen_biUnion fun x₀ _ => isOpen_coord0_lt x₀).union
-      (isOpen_biUnion fun x₀ _ => isOpen_coord0_gt x₀)).union
-      (isOpen_biUnion fun L _ => isOpen_below_line (nvSlope L) (nvConst L))).union
-      (isOpen_biUnion fun L _ => isOpen_above_line (nvSlope L) (nvConst L))
-  have hSV_disj : Disjoint Sx Vx := by
-    rw [Set.disjoint_left]
-    intro p hpS hpV
-    simp only [Vx, Set.mem_union, Set.mem_iUnion] at hpV
-    rcases hpV with (((⟨x₀, hx₀, hp0⟩ | ⟨x₀, hx₀, hp0⟩) | ⟨L, hL, hp1⟩) | ⟨L, hL, hp1⟩)
-    · have := hpS.1 x₀ hx₀; change x₀ < p 0 at this; change p 0 < x₀ at hp0; linarith
-    · have := hpS.2.1 x₀ hx₀; change p 0 < x₀ at this; change x₀ < p 0 at hp0; linarith
-    · have := hpS.2.2.1 L hL; change _ < p 1 at this; change p 1 < _ at hp1; linarith
-    · have := hpS.2.2.2 L hL; change p 1 < _ at this; change _ < p 1 at hp1; linarith
-  have hComp_sub : connectedComponentIn (OMA.S_mo_155196.Complement ext) x ⊆ Sx ∪ Vx := by
-    intro p hp
-    have hpC : p ∈ OMA.S_mo_155196.Complement ext := connectedComponentIn_subset _ _ hp
-    by_cases hpS : p ∈ Sx
-    · exact Or.inl hpS
-    · right
-      change ¬ ((∀ x₀ ∈ belowX, x₀ < p 0) ∧ (∀ x₀ ∈ aboveX, p 0 < x₀) ∧
-        (∀ L ∈ belowL, nvSlope L * p 0 + nvConst L < p 1) ∧
-        (∀ L ∈ aboveL, p 1 < nvSlope L * p 0 + nvConst L)) at hpS
-      by_cases h1 : ∀ x₀ ∈ belowX, x₀ < p 0
-      · by_cases h2 : ∀ x₀ ∈ aboveX, p 0 < x₀
-        · by_cases h3 : ∀ L ∈ belowL, nvSlope L * p 0 + nvConst L < p 1
-          · have h4 : ¬ ∀ L ∈ aboveL, p 1 < nvSlope L * p 0 + nvConst L :=
-              fun h4 => hpS ⟨h1, h2, h3, h4⟩
-            push Not at h4
-            obtain ⟨L, hL, hle⟩ := h4
-            have hLnv : L ∈ Fnv := (Finset.mem_filter.mp hL).1
-            have hLF : L ∈ F := (Finset.mem_filter.mp hLnv).1
-            have hp_ne : p 1 ≠ nvSlope L * p 0 + nvConst L := by
-              intro heq
-              apply hpC
-              simp only [Set.mem_iUnion]
-              refine ⟨L, Or.inl (hfin.mem_toFinset.mp hLF), ?_⟩
-              rw [nvCoeffs_spec (hline L (hfin.mem_toFinset.mp hLF))
-                (Finset.mem_filter.mp hLnv).2]
-              exact heq
-            exact Or.inr (Set.mem_iUnion₂.mpr ⟨L, hL, lt_of_le_of_ne hle hp_ne.symm⟩)
-          · push Not at h3
-            obtain ⟨L, hL, hle⟩ := h3
-            have hLnv : L ∈ Fnv := (Finset.mem_filter.mp hL).1
-            have hLF : L ∈ F := (Finset.mem_filter.mp hLnv).1
-            have hp_ne : p 1 ≠ nvSlope L * p 0 + nvConst L := by
-              intro heq
-              apply hpC
-              simp only [Set.mem_iUnion]
-              refine ⟨L, Or.inl (hfin.mem_toFinset.mp hLF), ?_⟩
-              rw [nvCoeffs_spec (hline L (hfin.mem_toFinset.mp hLF))
-                (Finset.mem_filter.mp hLnv).2]
-              exact heq
-            exact Or.inl (Or.inr (Set.mem_iUnion₂.mpr ⟨L, hL, lt_of_le_of_ne hle hp_ne⟩))
-        · push Not at h2
-          obtain ⟨x₀, hx₀, hle⟩ := h2
-          have hx₀X : x₀ ∈ X := (Finset.mem_filter.mp hx₀).1
-          have hp_ne : p 0 ≠ x₀ := by
-            intro heq
-            apply hpC
-            simp only [Set.mem_iUnion]
-            exact ⟨vLine x₀, Or.inr ⟨x₀, hx₀X, rfl⟩, by simpa using heq⟩
-          exact Or.inl (Or.inl (Or.inr (Set.mem_iUnion₂.mpr ⟨x₀, hx₀, lt_of_le_of_ne hle hp_ne.symm⟩)))
-      · push Not at h1
-        obtain ⟨x₀, hx₀, hle⟩ := h1
-        have hx₀X : x₀ ∈ X := (Finset.mem_filter.mp hx₀).1
-        have hp_ne : p 0 ≠ x₀ := by
-          intro heq
-          apply hpC
-          simp only [Set.mem_iUnion]
-          exact ⟨vLine x₀, Or.inr ⟨x₀, hx₀X, rfl⟩, by simpa using heq⟩
-        exact Or.inl (Or.inl (Or.inl (Set.mem_iUnion₂.mpr ⟨x₀, hx₀, lt_of_le_of_ne hle hp_ne⟩)))
-  have hComp_eq : connectedComponentIn (OMA.S_mo_155196.Complement ext) x = Sx := by
-    refine le_antisymm ?_ (hSx_conv.isPreconnected.subset_connectedComponentIn hx_Sx hSx_sub)
-    exact isPreconnected_connectedComponentIn.subset_left_of_subset_union
-      hSx_open hVx_open hSV_disj hComp_sub ⟨x, mem_connectedComponentIn hx, hx_Sx⟩
-  rw [hComp_eq]
-  rw [hComp_eq] at hbdd
-  obtain ⟨R, hR_pos, hR_ball⟩ : ∃ R : ℝ, 0 < R ∧ Sx ⊆ Metric.ball 0 R := by
-    obtain ⟨C, hC⟩ := Metric.isBounded_iff_subset_closedBall (0 : Plane) |>.mp hbdd
-    refine ⟨max C 0 + 1, by positivity, fun p hp => ?_⟩
-    rw [Metric.mem_ball]
-    have hdist : dist p 0 ≤ C := hC hp
-    linarith [le_max_left C 0]
-  have hR_bound : ∀ p ∈ Sx, |p 0| < R ∧ |p 1| < R := by
-    intro p hp
-    have hball : dist p 0 < R := hR_ball hp
-    have hdsq : dist p 0 ^ 2 < R ^ 2 := by nlinarith [dist_nonneg (x := p) (y := 0)]
-    have h0sq : p 0 ^ 2 ≤ dist p 0 ^ 2 := by
-      rw [dist_sq_fin2]; simp; exact sq_nonneg _
-    have h1sq : p 1 ^ 2 ≤ dist p 0 ^ 2 := by
-      rw [dist_sq_fin2]; simp; exact sq_nonneg _
-    exact ⟨(sq_lt_sq₀ (abs_nonneg _) hR_pos.le).mp (by simpa [sq_abs] using lt_of_le_of_lt h0sq hdsq),
-           (sq_lt_sq₀ (abs_nonneg _) hR_pos.le).mp (by simpa [sq_abs] using lt_of_le_of_lt h1sq hdsq)⟩
-  have hbelowL_ne : belowL.Nonempty := by
-    by_contra hne
-    rw [Finset.not_nonempty_iff_eq_empty] at hne
-    let y0 := x 1 - (R + |x 1| + 1)
-    let p := mkP (x 0) y0
-    have hp_Sx : p ∈ Sx := by
-      refine ⟨?_, ?_, ?_, ?_⟩
-      · intro x₀ hx₀
-        simpa [p] using (Finset.mem_filter.mp hx₀).2
-      · intro x₀ hx₀
-        simpa [p] using (Finset.mem_filter.mp hx₀).2
-      · intro L hL
-        rw [hne] at hL
-        exact False.elim (Finset.notMem_empty L hL)
-      · intro L hL
-        have hlt := (Finset.mem_filter.mp hL).2
-        simp only [p, mkP_zero, mkP_one]
-        have hy_lt : y0 < x 1 := by dsimp [y0]; linarith [abs_nonneg (x 1)]
-        linarith
-    have hbd := (hR_bound p hp_Sx).2
-    simp only [p, mkP_one] at hbd
-    have hle : R + |x 1| + 1 - x 1 ≤ |y0| := by
-      dsimp [y0]
-      linarith [neg_le_abs (x 1 - (R + |x 1| + 1))]
-    linarith [le_abs_self (x 1)]
-  have haboveL_ne : aboveL.Nonempty := by
-    by_contra hne
-    rw [Finset.not_nonempty_iff_eq_empty] at hne
-    let y0 := x 1 + R + |x 1| + 1
-    let p := mkP (x 0) y0
-    have hp_Sx : p ∈ Sx := by
-      refine ⟨?_, ?_, ?_, ?_⟩
-      · intro x₀ hx₀
-        simpa [p] using (Finset.mem_filter.mp hx₀).2
-      · intro x₀ hx₀
-        simpa [p] using (Finset.mem_filter.mp hx₀).2
-      · intro L hL
-        have hlt := (Finset.mem_filter.mp hL).2
-        simp only [p, mkP_zero, mkP_one]
-        have hy_gt : x 1 < y0 := by dsimp [y0]; linarith [abs_nonneg (x 1)]
-        linarith
-      · intro L hL
-        rw [hne] at hL
-        exact False.elim (Finset.notMem_empty L hL)
-    have hbd := (hR_bound p hp_Sx).2
-    simp only [p, mkP_one] at hbd
-    have hle : y0 ≤ |y0| := le_abs_self _
-    dsimp [y0] at hle
-    linarith [neg_abs_le (x 1)]
-  have hno_cross : ∀ z₀ z₁ : ℝ, (∀ t, min z₀ z₁ ≤ t → t ≤ max z₀ z₁ → t ∉ X) →
-      ∀ L₁ ∈ belowL, ∀ L₂ ∈ aboveL,
-        nvSlope L₁ * z₀ + nvConst L₁ < nvSlope L₂ * z₀ + nvConst L₂ →
-        nvSlope L₁ * z₁ + nvConst L₁ < nvSlope L₂ * z₁ + nvConst L₂ := by
-    intro z₀ z₁ hmiss L₁ hL₁ L₂ hL₂ hlt
-    refine affine_order_preserved (fun t ht1 ht2 hm hteq => ?_) hlt
-    apply hmiss t ht1 ht2
-    have hL1nv : L₁ ∈ Fnv := (Finset.mem_filter.mp hL₁).1
-    have hL2nv : L₂ ∈ Fnv := (Finset.mem_filter.mp hL₂).1
-    apply Finset.mem_union_right
-    rw [hteq]
-    exact Finset.mem_image.mpr ⟨(L₁, L₂), Finset.mem_product.mpr ⟨hL1nv, hL2nv⟩, rfl⟩
-  have hbelowX_ne : belowX.Nonempty := by
-    by_contra hne
-    have hall : ∀ x₀ ∈ X, x 0 < x₀ := by
-      intro x₀ hx₀
-      rcases lt_or_gt_of_ne (hx_X x₀ hx₀) with hlt | hgt
-      · exact hlt
-      · exact False.elim (hne ⟨x₀, Finset.mem_filter.mpr ⟨hx₀, hgt⟩⟩)
-    let z := x 0 - (R + |x 0| + 1)
-    have hz_lt : z < x 0 := by dsimp [z]; linarith [abs_nonneg (x 0)]
-    have hmiss : ∀ t, min (x 0) z ≤ t → t ≤ max (x 0) z → t ∉ X := by
-      intro t _ htm htX
-      have ht_le : t ≤ x 0 := le_trans htm (max_le le_rfl hz_lt.le)
-      have := hall t htX
-      linarith
-    have hpair : ∀ L₁ ∈ belowL, ∀ L₂ ∈ aboveL,
-        nvSlope L₁ * z + nvConst L₁ < nvSlope L₂ * z + nvConst L₂ := by
-      intro L₁ hL₁ L₂ hL₂
-      refine hno_cross (x 0) z hmiss L₁ hL₁ L₂ hL₂ ?_
-      have h1 := (Finset.mem_filter.mp hL₁).2
-      have h2 := (Finset.mem_filter.mp hL₂).2
-      linarith
-    let low := belowL.sup' hbelowL_ne (fun L => nvSlope L * z + nvConst L)
-    let high := aboveL.inf' haboveL_ne (fun L => nvSlope L * z + nvConst L)
-    have hlh : low < high := by
-      rw [Finset.lt_inf'_iff]
-      intro L₂ hL₂
-      rw [Finset.sup'_lt_iff]
-      intro L₁ hL₁
-      exact hpair L₁ hL₁ L₂ hL₂
-    let p := mkP z ((low + high) / 2)
-    have hp_Sx : p ∈ Sx := by
-      refine ⟨?_, ?_, ?_, ?_⟩
-      · intro x₀ hx₀
-        exact False.elim (hne ⟨x₀, hx₀⟩)
-      · intro x₀ hx₀
-        simp only [p, mkP_zero]
-        have hxgt := (Finset.mem_filter.mp hx₀).2
-        linarith
-      · intro L hL
-        simp only [p, mkP_zero, mkP_one]
-        have hle : nvSlope L * z + nvConst L ≤ low := Finset.le_sup' (fun L => nvSlope L * z + nvConst L) hL
-        linarith
-      · intro L hL
-        simp only [p, mkP_zero, mkP_one]
-        have hle : high ≤ nvSlope L * z + nvConst L := Finset.inf'_le (fun L => nvSlope L * z + nvConst L) hL
-        linarith
-    have hbd := (hR_bound p hp_Sx).1
-    simp only [p, mkP_zero] at hbd
-    have hle : R + |x 0| + 1 - x 0 ≤ |z| := by
-      dsimp [z]
-      linarith [neg_le_abs (x 0 - (R + |x 0| + 1))]
-    linarith [le_abs_self (x 0)]
-  have haboveX_ne : aboveX.Nonempty := by
-    by_contra hne
-    have hall : ∀ x₀ ∈ X, x₀ < x 0 := by
-      intro x₀ hx₀
-      rcases lt_or_gt_of_ne (hx_X x₀ hx₀) with hlt | hgt
-      · exact False.elim (hne ⟨x₀, Finset.mem_filter.mpr ⟨hx₀, hlt⟩⟩)
-      · exact hgt
-    let z := x 0 + R + |x 0| + 1
-    have hz_gt : x 0 < z := by dsimp [z]; linarith [abs_nonneg (x 0)]
-    have hmiss : ∀ t, min (x 0) z ≤ t → t ≤ max (x 0) z → t ∉ X := by
-      intro t htm _ htX
-      have ht_ge : x 0 ≤ t := le_trans (le_min le_rfl hz_gt.le) htm
-      have := hall t htX
-      linarith
-    have hpair : ∀ L₁ ∈ belowL, ∀ L₂ ∈ aboveL,
-        nvSlope L₁ * z + nvConst L₁ < nvSlope L₂ * z + nvConst L₂ := by
-      intro L₁ hL₁ L₂ hL₂
-      refine hno_cross (x 0) z hmiss L₁ hL₁ L₂ hL₂ ?_
-      have h1 := (Finset.mem_filter.mp hL₁).2
-      have h2 := (Finset.mem_filter.mp hL₂).2
-      linarith
-    let low := belowL.sup' hbelowL_ne (fun L => nvSlope L * z + nvConst L)
-    let high := aboveL.inf' haboveL_ne (fun L => nvSlope L * z + nvConst L)
-    have hlh : low < high := by
-      rw [Finset.lt_inf'_iff]
-      intro L₂ hL₂
-      rw [Finset.sup'_lt_iff]
-      intro L₁ hL₁
-      exact hpair L₁ hL₁ L₂ hL₂
-    let p := mkP z ((low + high) / 2)
-    have hp_Sx : p ∈ Sx := by
-      refine ⟨?_, ?_, ?_, ?_⟩
-      · intro x₀ hx₀
-        simp only [p, mkP_zero]
-        have hxlt := (Finset.mem_filter.mp hx₀).2
-        linarith
-      · intro x₀ hx₀
-        exact False.elim (hne ⟨x₀, hx₀⟩)
-      · intro L hL
-        simp only [p, mkP_zero, mkP_one]
-        have hle : nvSlope L * z + nvConst L ≤ low := Finset.le_sup' (fun L => nvSlope L * z + nvConst L) hL
-        linarith
-      · intro L hL
-        simp only [p, mkP_zero, mkP_one]
-        have hle : high ≤ nvSlope L * z + nvConst L := Finset.inf'_le (fun L => nvSlope L * z + nvConst L) hL
-        linarith
-    have hbd := (hR_bound p hp_Sx).1
-    simp only [p, mkP_zero] at hbd
-    have hle : z ≤ |z| := le_abs_self _
-    dsimp [z] at hle
-    linarith [neg_abs_le (x 0)]
-  let a := belowX.max' hbelowX_ne
-  let b := aboveX.min' haboveX_ne
-  have ha_mem : a ∈ belowX := Finset.max'_mem belowX hbelowX_ne
-  have hb_mem : b ∈ aboveX := Finset.min'_mem aboveX haboveX_ne
-  have ha_lt : a < x 0 := (Finset.mem_filter.mp ha_mem).2
-  have hb_gt : x 0 < b := (Finset.mem_filter.mp hb_mem).2
-  have hab : a < b := lt_trans ha_lt hb_gt
-  have hmiss_ab : ∀ t, a < t → t < b → t ∉ X := by
-    intro t hta htb htX
-    rcases lt_or_gt_of_ne (hx_X t htX) with hgt | hlt
-    · have := Finset.min'_le aboveX t (Finset.mem_filter.mpr ⟨htX, hgt⟩)
-      change b ≤ t at this
-      linarith
-    · have := Finset.le_max' belowX t (Finset.mem_filter.mpr ⟨htX, hlt⟩)
-      change t ≤ a at this
-      linarith
-  obtain ⟨L₁, hL₁, hL₁_max⟩ := belowL.exists_max_image (fun L => nvSlope L * x 0 + nvConst L) hbelowL_ne
-  obtain ⟨L₂, hL₂, hL₂_min⟩ := aboveL.exists_min_image (fun L => nvSlope L * x 0 + nvConst L) haboveL_ne
-  let m₁ := nvSlope L₁
-  let b₁ := nvConst L₁
-  let m₂ := nvSlope L₂
-  let b₂ := nvConst L₂
-  have hL_bot : ∀ z, a < z → z < b → ∀ L ∈ belowL, nvSlope L * z + nvConst L ≤ m₁ * z + b₁ := by
-    intro z hza hzb L hL
-    have hle0 : nvSlope L * x 0 + nvConst L ≤ m₁ * x 0 + b₁ := hL₁_max L hL
-    rcases lt_or_eq_of_le hle0 with hlt0 | heq0
-    · refine le_of_lt (affine_order_preserved (fun t ht1 ht2 hm hteq => ?_) hlt0)
-      apply hmiss_ab t
-      · exact lt_of_lt_of_le (lt_min ha_lt hza) ht1
-      · exact lt_of_le_of_lt ht2 (max_lt hb_gt hzb)
-      · apply Finset.mem_union_right
-        rw [hteq]
-        exact Finset.mem_image.mpr ⟨(L, L₁),
-          Finset.mem_product.mpr ⟨(Finset.mem_filter.mp hL).1, (Finset.mem_filter.mp hL₁).1⟩, rfl⟩
-    · by_cases hm : nvSlope L = m₁
-      · have hceq : nvConst L = b₁ := by rw [hm] at heq0; linarith
-        rw [hm, hceq]
-      · exfalso
-        apply hx_X (x 0)
-        · have hx0_eq : x 0 = (b₁ - nvConst L) / (nvSlope L - m₁) := by
-            have hm0 : nvSlope L - m₁ ≠ 0 := sub_ne_zero.mpr hm
-            field_simp [hm0]
-            linarith
-          apply Finset.mem_union_right
-          rw [hx0_eq]
-          exact Finset.mem_image.mpr ⟨(L, L₁),
-            Finset.mem_product.mpr ⟨(Finset.mem_filter.mp hL).1, (Finset.mem_filter.mp hL₁).1⟩, rfl⟩
-        · rfl
-  have hL_top : ∀ z, a < z → z < b → ∀ L ∈ aboveL, m₂ * z + b₂ ≤ nvSlope L * z + nvConst L := by
-    intro z hza hzb L hL
-    have hle0 : m₂ * x 0 + b₂ ≤ nvSlope L * x 0 + nvConst L := hL₂_min L hL
-    rcases lt_or_eq_of_le hle0 with hlt0 | heq0
-    · refine le_of_lt (affine_order_preserved (fun t ht1 ht2 hm hteq => ?_) hlt0)
-      apply hmiss_ab t
-      · exact lt_of_lt_of_le (lt_min ha_lt hza) ht1
-      · exact lt_of_le_of_lt ht2 (max_lt hb_gt hzb)
-      · apply Finset.mem_union_right
-        rw [hteq]
-        exact Finset.mem_image.mpr ⟨(L₂, L),
-          Finset.mem_product.mpr ⟨(Finset.mem_filter.mp hL₂).1, (Finset.mem_filter.mp hL).1⟩, rfl⟩
-    · by_cases hm : m₂ = nvSlope L
-      · have hceq : b₂ = nvConst L := by rw [hm] at heq0; linarith
-        rw [hm, hceq]
-      · exfalso
-        apply hx_X (x 0)
-        · have hx0_eq : x 0 = (nvConst L - b₂) / (m₂ - nvSlope L) := by
-            have hm0 : m₂ - nvSlope L ≠ 0 := sub_ne_zero.mpr hm
-            field_simp [hm0]
-            linarith
-          apply Finset.mem_union_right
-          rw [hx0_eq]
-          exact Finset.mem_image.mpr ⟨(L₂, L),
-            Finset.mem_product.mpr ⟨(Finset.mem_filter.mp hL₂).1, (Finset.mem_filter.mp hL).1⟩, rfl⟩
-        · rfl
-  have hSx_slab :
-      Sx = { p : Plane | a < p 0 ∧ p 0 < b ∧ m₁ * p 0 + b₁ < p 1 ∧ p 1 < m₂ * p 0 + b₂ } := by
-    ext p
-    constructor
-    · intro hp
-      exact ⟨hp.1 a ha_mem, hp.2.1 b hb_mem, hp.2.2.1 L₁ hL₁, hp.2.2.2 L₂ hL₂⟩
-    · rintro ⟨hpa, hpb, hpbot, hptop⟩
-      refine ⟨?_, ?_, ?_, ?_⟩
-      · intro x₀ hx₀
-        exact lt_of_le_of_lt (Finset.le_max' belowX x₀ hx₀) hpa
-      · intro x₀ hx₀
-        exact lt_of_lt_of_le hpb (Finset.min'_le aboveX x₀ hx₀)
-      · intro L hL
-        exact lt_of_le_of_lt (hL_bot (p 0) hpa hpb L hL) hpbot
-      · intro L hL
-        exact lt_of_lt_of_le hptop (hL_top (p 0) hpa hpb L hL)
-  have hfg0 : m₁ * x 0 + b₁ < m₂ * x 0 + b₂ := by
-    have h1 := (Finset.mem_filter.mp hL₁).2
-    have h2 := (Finset.mem_filter.mp hL₂).2
+  refine ⟨?_, ?_, ?_, ?_⟩
+  · -- a < (Φ p).1
+    obtain ⟨ε, hε, hmem⟩ := hstep (Φ.symm (-1, 0))
+    have h1 := hmem.1
+    rw [map_add, map_smul, ContinuousLinearEquiv.apply_symm_apply] at h1
+    change a ≤ (Φ p).1 + ε * (-1) at h1
     linarith
-  have hfg_a : m₁ * a + b₁ ≤ m₂ * a + b₂ := by
-    by_contra hnot
-    have hgt : m₂ * a + b₂ < m₁ * a + b₁ := lt_of_not_ge hnot
-    have hm : m₁ ≠ m₂ := by
-      intro heq
-      rw [heq] at hfg0 hgt
-      linarith
-    let t := (b₂ - b₁) / (m₁ - m₂)
-    have hm0 : m₁ - m₂ ≠ 0 := sub_ne_zero.mpr hm
-    have ht_eq : (m₁ - m₂) * t = b₂ - b₁ := mul_div_cancel₀ _ hm0
-    have hdiff_a : 0 < (m₁ - m₂) * (a - t) := by
-      have he : (m₁ - m₂) * (a - t) = m₁ * a - m₂ * a - (m₁ - m₂) * t := by ring
-      rw [he, ht_eq]
-      linarith
-    have hdiff_x : (m₁ - m₂) * (x 0 - t) < 0 := by
-      have he : (m₁ - m₂) * (x 0 - t) = m₁ * x 0 - m₂ * x 0 - (m₁ - m₂) * t := by ring
-      rw [he, ht_eq]
-      linarith
-    have hta : a < t := by
-      rcases lt_or_gt_of_ne hm0 with hm_neg | hm_pos <;> nlinarith
-    have htx : t < x 0 := by
-      rcases lt_or_gt_of_ne hm0 with hm_neg | hm_pos <;> nlinarith
-    apply hmiss_ab t hta (lt_trans htx hb_gt)
-    apply Finset.mem_union_right
-    exact Finset.mem_image.mpr ⟨(L₁, L₂),
-      Finset.mem_product.mpr ⟨(Finset.mem_filter.mp hL₁).1, (Finset.mem_filter.mp hL₂).1⟩, rfl⟩
-  have hfg_b : m₁ * b + b₁ ≤ m₂ * b + b₂ := by
-    by_contra hnot
-    have hgt : m₂ * b + b₂ < m₁ * b + b₁ := lt_of_not_ge hnot
-    have hm : m₁ ≠ m₂ := by
-      intro heq
-      rw [heq] at hfg0 hgt
-      linarith
-    let t := (b₂ - b₁) / (m₁ - m₂)
-    have hm0 : m₁ - m₂ ≠ 0 := sub_ne_zero.mpr hm
-    have ht_eq : (m₁ - m₂) * t = b₂ - b₁ := mul_div_cancel₀ _ hm0
-    have hdiff_b : 0 < (m₁ - m₂) * (b - t) := by
-      have he : (m₁ - m₂) * (b - t) = m₁ * b - m₂ * b - (m₁ - m₂) * t := by ring
-      rw [he, ht_eq]
-      linarith
-    have hdiff_x : (m₁ - m₂) * (x 0 - t) < 0 := by
-      have he : (m₁ - m₂) * (x 0 - t) = m₁ * x 0 - m₂ * x 0 - (m₁ - m₂) * t := by ring
-      rw [he, ht_eq]
-      linarith
-    have htx : x 0 < t := by
-      rcases lt_or_gt_of_ne hm0 with hm_neg | hm_pos <;> nlinarith
-    have htb : t < b := by
-      rcases lt_or_gt_of_ne hm0 with hm_neg | hm_pos <;> nlinarith
-    apply hmiss_ab t (lt_trans ha_lt htx) htb
-    apply Finset.mem_union_right
-    exact Finset.mem_image.mpr ⟨(L₁, L₂),
-      Finset.mem_product.mpr ⟨(Finset.mem_filter.mp hL₁).1, (Finset.mem_filter.mp hL₂).1⟩, rfl⟩
-  rw [hSx_slab, slab_eq_interior_convexHull hab hfg_a hfg_b]
-  exact ⟨_, rfl⟩
+  · -- (Φ p).1 < b
+    obtain ⟨ε, hε, hmem⟩ := hstep (Φ.symm (1, 0))
+    have h1 := hmem.2.1
+    rw [map_add, map_smul, ContinuousLinearEquiv.apply_symm_apply] at h1
+    change (Φ p).1 + ε * 1 ≤ b at h1
+    linarith
+  · -- m₁ * (Φ p).1 + c₁ < (Φ p).2
+    obtain ⟨ε, hε, hmem⟩ := hstep (Φ.symm (0, -1))
+    have h1 := hmem.2.2.1
+    rw [map_add, map_smul, ContinuousLinearEquiv.apply_symm_apply] at h1
+    change m₁ * ((Φ p).1 + ε * 0) + c₁ ≤ (Φ p).2 + ε * (-1) at h1
+    linarith
+  · -- (Φ p).2 < m₂ * (Φ p).1 + c₂
+    obtain ⟨ε, hε, hmem⟩ := hstep (Φ.symm (0, 1))
+    have h1 := hmem.2.2.2
+    rw [map_add, map_smul, ContinuousLinearEquiv.apply_symm_apply] at h1
+    change (Φ p).2 + ε * 1 ≤ m₂ * ((Φ p).1 + ε * 0) + c₂ at h1
+    linarith
 
-end OMA.P_mo_155196_R1_H1
+-- Helper: a connected subset of (Complement ext) containing x stays on the same side of any linear inequality
+private lemma connected_same_side {U C : Set Plane} {g : Plane → ℝ} {x : Plane}
+    (hg_cont : Continuous g) (hC_sub : C ⊆ U) (hC_conn : IsConnected C) (hxC : x ∈ C)
+    (hne0 : ∀ p ∈ U, g p ≠ 0) (hx_pos : 0 < g x) :
+    ∀ p ∈ C, 0 < g p := by
+  have himg : IsConnected (g '' C) := hC_conn.image g hg_cont.continuousOn
+  have hpre : IsPreconnected (g '' C) := himg.isPreconnected
+  intro p hp
+  by_contra hle; push Not at hle
+  have hlt : g p < 0 := lt_of_le_of_ne hle (hne0 p (hC_sub hp))
+  have h0_mem : (0 : ℝ) ∈ g '' C :=
+    hpre.Icc_subset ⟨p, hp, rfl⟩ ⟨x, hxC, rfl⟩ ⟨hlt.le, hx_pos.le⟩
+  rcases h0_mem with ⟨q, hqC, hq0⟩
+  exact hne0 q (hC_sub hqC) hq0
 
-theorem OMA.solution : OMA.R_mo_155196_R2.H1 :=
-  OMA.P_mo_155196_R1_H1.solution_aux
+-- Unboundedness helper: if an affine ray t ↦ Φ.symm (s_fn t, y_fn t) lies in C for all t ≥ 0
+-- and either |s_fn t| → ∞ or |y_fn t| → ∞, then C is not bounded!
+private lemma not_bounded_of_ray {C : Set Plane} {p₀ w : Plane} (hw : w ≠ 0)
+    (hray : ∀ t : ℝ, 0 ≤ t → p₀ + t • w ∈ C) :
+    ¬ Bornology.IsBounded C := by
+  intro hb
+  obtain ⟨R, hR⟩ := hb.subset_closedBall p₀
+  let t : ℝ := (max R 0 + 1) / ‖w‖
+  have ht0 : 0 ≤ t := div_nonneg (by positivity) (norm_nonneg w)
+  have hmem := hR (hray t ht0)
+  rw [Metric.mem_closedBall, dist_eq_norm, add_sub_cancel_left, norm_smul, Real.norm_of_nonneg ht0] at hmem
+  have hwn : 0 < ‖w‖ := norm_pos_iff.mpr hw
+  have hsimp : t * ‖w‖ = max R 0 + 1 := div_mul_cancel₀ _ hwn.ne'
+  have hleR : R ≤ max R 0 := le_max_left R 0
+  linarith
+
+end Mo155196H1
+
+/-- Every finite planar line arrangement extends to one whose bounded complementary cells are
+interiors of 4-vertex convex hulls (vertical trapezoidal decomposition). -/
+theorem OMA.solution : OMA.R_mo_155196_R2.H1 := by
+  open OMA.S_mo_155196 Mo155196H1 in
+  intro lines hfin hline
+  obtain ⟨t₀, ht₀⟩ := exists_nonparallel_slope hfin hline
+  let Φ := shearEquiv t₀
+  let S : Finset (AffineSubspace ℝ Plane) := hfin.toFinset
+  have hmemS : ∀ L, L ∈ S ↔ L ∈ lines := fun L => hfin.mem_toFinset
+  -- Extract affine parameters (m L, c L) for each L ∈ lines via choice
+  have hex_mc : ∀ L : AffineSubspace ℝ Plane,
+      ∃ mc : ℝ × ℝ, L ∈ lines → ∀ p : Plane, p ∈ L ↔ (Φ p).2 = mc.1 * (Φ p).1 + mc.2 := by
+    intro L
+    by_cases hL : L ∈ lines
+    · obtain ⟨m, c, hmc⟩ := line_as_graph (hline L hL) (ht₀ L hL)
+      exact ⟨(m, c), fun _ => hmc⟩
+    · exact ⟨(0, 0), fun h => (hL h).elim⟩
+  choose mc hmc using hex_mc
+  let m : AffineSubspace ℝ Plane → ℝ := fun L => (mc L).1
+  let c : AffineSubspace ℝ Plane → ℝ := fun L => (mc L).2
+  let f : AffineSubspace ℝ Plane → ℝ → ℝ := fun L s => m L * s + c L
+  have hf_iff : ∀ L ∈ S, ∀ p : Plane, p ∈ L ↔ (Φ p).2 = f L (Φ p).1 := fun L hL =>
+    hmc L ((hmemS L).mp hL)
+  -- Finite set of crossing s-coordinates of all non-parallel pairs in S
+  let Xv : Finset ℝ := (S ×ˢ S).biUnion fun p =>
+    if m p.1 ≠ m p.2 then {(c p.2 - c p.1) / (m p.1 - m p.2)} else ∅
+  have hcross_mem : ∀ L₁ ∈ S, ∀ L₂ ∈ S, ∀ s : ℝ,
+      f L₁ s = f L₂ s → f L₁ ≠ f L₂ → s ∈ Xv := by
+    intro L₁ h1 L₂ h2 s heq hne
+    have hm_ne : m L₁ ≠ m L₂ := by
+      intro hm_eq
+      apply hne
+      ext s'
+      have hc_eq : c L₁ = c L₂ := by
+        dsimp only [f] at heq; rw [hm_eq] at heq; linarith
+      simp [f, hm_eq, hc_eq]
+    refine Finset.mem_biUnion.mpr ⟨(L₁, L₂), Finset.mem_product.mpr ⟨h1, h2⟩, ?_⟩
+    rw [if_pos hm_ne, Finset.mem_singleton]
+    have hsub : (m L₁ - m L₂) * s = c L₂ - c L₁ := by dsimp only [f] at heq; linarith
+    exact (eq_div_iff (sub_ne_zero.mpr hm_ne)).mpr (by linarith)
+  -- Extended line arrangement: lines ∪ vertical lines through every crossing in Xv
+  let ext : Set (AffineSubspace ℝ Plane) := lines ∪ (vertLine t₀ '' (Xv : Set ℝ))
+  refine ⟨ext, hfin.union (Xv.finite_toSet.image _), Set.subset_union_left, ?_, ?_⟩
+  · intro L hL
+    rcases hL with h1 | ⟨a, _, rfl⟩
+    · exact hline L h1
+    · exact isLine_vertLine t₀ a
+  · -- Analyze a bounded connected component C of Complement ext containing x
+    intro x hx hb
+    let C : Set Plane := connectedComponentIn (OMA.S_mo_155196.Complement ext) x
+    have hxC : x ∈ C := mem_connectedComponentIn hx
+    have hC_sub : C ⊆ OMA.S_mo_155196.Complement ext := connectedComponentIn_subset (OMA.S_mo_155196.Complement ext) x
+    have hC_conn : IsConnected C := isConnected_connectedComponentIn_iff.mpr hx
+    let s₀ : ℝ := (Φ x).1
+    let y₀ : ℝ := (Φ x).2
+    have hnot_vert : ∀ a ∈ Xv, ∀ p ∈ OMA.S_mo_155196.Complement ext, (Φ p).1 ≠ a := by
+      intro a ha p hp hEq
+      apply hp
+      exact Set.mem_iUnion₂.mpr ⟨vertLine t₀ a, Or.inr ⟨a, ha, rfl⟩, (mem_vertLine_iff t₀ a p).mpr hEq⟩
+    have hnot_line : ∀ L ∈ S, ∀ p ∈ OMA.S_mo_155196.Complement ext, (Φ p).2 ≠ f L (Φ p).1 := by
+      intro L hL p hp hEq
+      apply hp
+      exact Set.mem_iUnion₂.mpr ⟨L, Or.inl ((hmemS L).mp hL), (hf_iff L hL p).mpr hEq⟩
+    -- Vertical rays prove B_below and B_above are nonempty!
+    let B_below : Finset (AffineSubspace ℝ Plane) := S.filter fun L => f L s₀ < y₀
+    let B_above : Finset (AffineSubspace ℝ Plane) := S.filter fun L => y₀ < f L s₀
+    have hB_below_ne : B_below.Nonempty := by
+      by_contra hEmpty
+      rw [Finset.not_nonempty_iff_eq_empty] at hEmpty
+      have hray : ∀ t : ℝ, 0 ≤ t → x + t • Φ.symm (0, -1) ∈ C := by
+        let ray : Set Plane := (fun t : ℝ => x + t • Φ.symm (0, -1)) '' Set.Ici (0 : ℝ)
+        have hray_sub : ray ⊆ OMA.S_mo_155196.Complement ext := by
+          rintro _ ⟨t, ht, rfl⟩ hmem
+          rcases Set.mem_iUnion₂.mp hmem with ⟨L, hL, hpL⟩
+          have hΦt : Φ (x + t • Φ.symm (0, -1)) = (s₀, y₀ - t) := by
+            rw [map_add, map_smul, ContinuousLinearEquiv.apply_symm_apply]
+            ext
+            · change s₀ + t * 0 = s₀; ring
+            · change y₀ + t * (-1) = y₀ - t; ring
+          rcases hL with hL1 | ⟨a, ha, rfl⟩
+          · have hLS : L ∈ S := (hmemS L).mpr hL1
+            have hEq := (hf_iff L hLS _).mp hpL
+            rw [hΦt] at hEq
+            have hnot_lt : ¬ f L s₀ < y₀ := fun hlt => by
+              have : L ∈ B_below := Finset.mem_filter.mpr ⟨hLS, hlt⟩
+              rw [hEmpty] at this; exact Finset.notMem_empty L this
+            have hne0 : y₀ ≠ f L s₀ := hnot_line L hLS x hx
+            have hgt0 : y₀ < f L s₀ := lt_of_le_of_ne (le_of_not_gt hnot_lt) hne0
+            have ht0 : 0 ≤ t := ht
+            dsimp only at hEq; linarith
+          · have hEq := (mem_vertLine_iff t₀ a _).mp hpL
+            rw [hΦt] at hEq
+            exact hnot_vert a ha x hx hEq
+        have hray_conn : IsConnected ray :=
+          isConnected_Ici.image _ (continuous_const.add (continuous_id.smul continuous_const)).continuousOn
+        have hray_subC : ray ⊆ C := hray_conn.isPreconnected.subset_connectedComponentIn
+          ⟨0, Set.mem_Ici.mpr le_rfl, by simp⟩ hray_sub
+        exact fun t ht => hray_subC ⟨t, ht, rfl⟩
+      have hw_ne : Φ.symm (0, -1) ≠ 0 := fun h => by
+        have := congrArg (fun p => (Φ p).2) h
+        simp [Φ] at this
+      exact not_bounded_of_ray hw_ne hray hb
+    have hB_above_ne : B_above.Nonempty := by
+      by_contra hEmpty
+      rw [Finset.not_nonempty_iff_eq_empty] at hEmpty
+      have hray : ∀ t : ℝ, 0 ≤ t → x + t • Φ.symm (0, 1) ∈ C := by
+        let ray : Set Plane := (fun t : ℝ => x + t • Φ.symm (0, 1)) '' Set.Ici (0 : ℝ)
+        have hray_sub : ray ⊆ OMA.S_mo_155196.Complement ext := by
+          rintro _ ⟨t, ht, rfl⟩ hmem
+          rcases Set.mem_iUnion₂.mp hmem with ⟨L, hL, hpL⟩
+          have hΦt : Φ (x + t • Φ.symm (0, 1)) = (s₀, y₀ + t) := by
+            rw [map_add, map_smul, ContinuousLinearEquiv.apply_symm_apply]
+            ext
+            · change s₀ + t * 0 = s₀; ring
+            · change y₀ + t * 1 = y₀ + t; ring
+          rcases hL with hL1 | ⟨a, ha, rfl⟩
+          · have hLS : L ∈ S := (hmemS L).mpr hL1
+            have hEq := (hf_iff L hLS _).mp hpL
+            rw [hΦt] at hEq
+            have hnot_gt : ¬ y₀ < f L s₀ := fun hgt => by
+              have : L ∈ B_above := Finset.mem_filter.mpr ⟨hLS, hgt⟩
+              rw [hEmpty] at this; exact Finset.notMem_empty L this
+            have hne0 : y₀ ≠ f L s₀ := hnot_line L hLS x hx
+            have hlt0 : f L s₀ < y₀ := lt_of_le_of_ne (le_of_not_gt hnot_gt) hne0.symm
+            have ht0 : 0 ≤ t := ht
+            dsimp only at hEq; linarith
+          · have hEq := (mem_vertLine_iff t₀ a _).mp hpL
+            rw [hΦt] at hEq
+            exact hnot_vert a ha x hx hEq
+        have hray_conn : IsConnected ray :=
+          isConnected_Ici.image _ (continuous_const.add (continuous_id.smul continuous_const)).continuousOn
+        have hray_subC : ray ⊆ C := hray_conn.isPreconnected.subset_connectedComponentIn
+          ⟨0, Set.mem_Ici.mpr le_rfl, by simp⟩ hray_sub
+        exact fun t ht => hray_subC ⟨t, ht, rfl⟩
+      have hw_ne : Φ.symm (0, 1) ≠ 0 := fun h => by
+        have := congrArg (fun p => (Φ p).2) h
+        simp [Φ] at this
+      exact not_bounded_of_ray hw_ne hray hb
+    obtain ⟨L_bot, hLb_mem, hLb_max⟩ := Finset.exists_max_image B_below (fun L => f L s₀) hB_below_ne
+    obtain ⟨L_top, hLt_mem, hLt_min⟩ := Finset.exists_min_image B_above (fun L => f L s₀) hB_above_ne
+    have hLb_S : L_bot ∈ S := (Finset.mem_filter.mp hLb_mem).1
+    have hLt_S : L_top ∈ S := (Finset.mem_filter.mp hLt_mem).1
+    have hLb_lt : f L_bot s₀ < y₀ := (Finset.mem_filter.mp hLb_mem).2
+    have hLt_gt : y₀ < f L_top s₀ := (Finset.mem_filter.mp hLt_mem).2
+    -- Define the open s-interval I around s₀ avoiding Xv
+    let A_left : Finset ℝ := Xv.filter (· < s₀)
+    let A_right : Finset ℝ := Xv.filter (s₀ < ·)
+    let I : Set ℝ := {s : ℝ | (∀ a ∈ A_left, a < s) ∧ (∀ b ∈ A_right, s < b)}
+    have hs₀_I : s₀ ∈ I := ⟨fun _ ha => (Finset.mem_filter.mp ha).2, fun _ hb => (Finset.mem_filter.mp hb).2⟩
+    have hI_no_Xv : ∀ s ∈ I, s ∉ Xv := by
+      intro s hs hsXv
+      have hne : s₀ ≠ s := hnot_vert s hsXv x hx
+      rcases lt_or_gt_of_ne hne with hlt | hgt
+      · exact lt_irrefl s (hs.2 s (Finset.mem_filter.mpr ⟨hsXv, hlt⟩))
+      · exact lt_irrefl s (hs.1 s (Finset.mem_filter.mpr ⟨hsXv, hgt⟩))
+    have hI_conv : Convex ℝ I := by
+      intro s₁ h1 s₂ h2 r₁ r₂ hr₁ hr₂ hrsum
+      refine ⟨fun a ha => ?_, fun b hb => ?_⟩
+      · have hs1 := h1.1 a ha; have hs2 := h2.1 a ha
+        rcases eq_or_lt_of_le hr₁ with rfl | hr₁'
+        · have : r₂ = 1 := by linarith
+          subst this; simpa using hs2
+        · have hm1 := mul_lt_mul_of_pos_left hs1 hr₁'
+          have hm2 := mul_le_mul_of_nonneg_left hs2.le hr₂
+          have h3 : (r₁ + r₂) * a = a := by rw [hrsum, one_mul]
+          simp only [smul_eq_mul]; linarith
+      · have hs1 := h1.2 b hb; have hs2 := h2.2 b hb
+        rcases eq_or_lt_of_le hr₁ with rfl | hr₁'
+        · have : r₂ = 1 := by linarith
+          subst this; simpa using hs2
+        · have hm1 := mul_lt_mul_of_pos_left hs1 hr₁'
+          have hm2 := mul_le_mul_of_nonneg_left hs2.le hr₂
+          have h3 : (r₁ + r₂) * b = b := by rw [hrsum, one_mul]
+          simp only [smul_eq_mul]; linarith
+    -- On I, strict ordering at s₀ persists for every pair of lines in S!
+    have horder_I : ∀ L₁ ∈ S, ∀ L₂ ∈ S, f L₁ s₀ < f L₂ s₀ → ∀ s ∈ I, f L₁ s < f L₂ s := by
+      intro L₁ h1 L₂ h2 hlt0 s hs
+      have hne_f : f L₁ ≠ f L₂ := fun h => ne_of_lt hlt0 (congrFun h s₀)
+      by_contra hge; push Not at hge
+      have hconn : IsConnected I := ⟨⟨s₀, hs₀_I⟩, hI_conv.isPreconnected⟩
+      have hcont : Continuous (fun u : ℝ => f L₂ u - f L₁ u) := by
+        dsimp only [f]; fun_prop
+      have h0_mem : (0 : ℝ) ∈ (fun u : ℝ => f L₂ u - f L₁ u) '' I :=
+        (hconn.image _ hcont.continuousOn).isPreconnected.Icc_subset
+          ⟨s, hs, rfl⟩ ⟨s₀, hs₀_I, rfl⟩ ⟨by linarith, by linarith⟩
+      rcases h0_mem with ⟨u, huI, hu0⟩
+      exact hI_no_Xv u huI (hcross_mem L₁ h1 L₂ h2 u (by linarith) hne_f)
+    have horder_le_I : ∀ L₁ ∈ S, ∀ L₂ ∈ S, f L₁ s₀ ≤ f L₂ s₀ → ∀ s ∈ I, f L₁ s ≤ f L₂ s := by
+      intro L₁ h1 L₂ h2 hle0 s hs
+      rcases lt_or_eq_of_le hle0 with hlt0 | heq0
+      · exact (horder_I L₁ h1 L₂ h2 hlt0 s hs).le
+      · by_cases hne_f : f L₁ = f L₂
+        · rw [hne_f]
+        · exact (hI_no_Xv s₀ hs₀_I (hcross_mem L₁ h1 L₂ h2 s₀ heq0 hne_f)).elim
+    -- Define the open strip-trapezoid W and prove C = W!
+    let W : Set Plane := {p : Plane | (Φ p).1 ∈ I ∧ f L_bot (Φ p).1 < (Φ p).2 ∧ (Φ p).2 < f L_top (Φ p).1}
+    have hxW : x ∈ W := ⟨hs₀_I, hLb_lt, hLt_gt⟩
+    have hW_sub : W ⊆ OMA.S_mo_155196.Complement ext := by
+      intro p hp hmem
+      rcases Set.mem_iUnion₂.mp hmem with ⟨L, hL, hpL⟩
+      rcases hL with hL1 | ⟨a, ha, rfl⟩
+      · have hLS : L ∈ S := (hmemS L).mpr hL1
+        have hEq := (hf_iff L hLS p).mp hpL
+        have hne0 : y₀ ≠ f L s₀ := hnot_line L hLS x hx
+        rcases lt_or_gt_of_ne hne0 with hgt | hlt
+        · have hle : f L_top s₀ ≤ f L s₀ := hLt_min L (Finset.mem_filter.mpr ⟨hLS, hgt⟩)
+          have hle_p := horder_le_I L_top hLt_S L hLS hle (Φ p).1 hp.1
+          linarith [hp.2.2]
+        · have hle : f L s₀ ≤ f L_bot s₀ := hLb_max L (Finset.mem_filter.mpr ⟨hLS, hlt⟩)
+          have hle_p := horder_le_I L hLS L_bot hLb_S hle (Φ p).1 hp.1
+          linarith [hp.2.1]
+      · exact hI_no_Xv (Φ p).1 hp.1 ((mem_vertLine_iff t₀ a p).mp hpL ▸ ha)
+    have hW_conv : Convex ℝ W := by
+      intro p₁ h1 p₂ h2 r₁ r₂ hr₁ hr₂ hrsum
+      have hlin : Φ (r₁ • p₁ + r₂ • p₂) = (r₁ * (Φ p₁).1 + r₂ * (Φ p₂).1, r₁ * (Φ p₁).2 + r₂ * (Φ p₂).2) := by
+        rw [map_add, map_smul, map_smul]; rfl
+      refine ⟨?_, ?_, ?_⟩
+      · rw [hlin]; exact hI_conv h1.1 h2.1 hr₁ hr₂ hrsum
+      · rw [hlin]; dsimp only [f] at h1 h2 ⊢
+        rcases eq_or_lt_of_le hr₁ with rfl | hr₁'
+        · have : r₂ = 1 := by linarith
+          subst this; simpa using h2.2.1
+        · have hm1 := mul_lt_mul_of_pos_left h1.2.1 hr₁'
+          have hm2 := mul_le_mul_of_nonneg_left h2.2.1.le hr₂
+          have h3 : (r₁ + r₂) * c L_bot = c L_bot := by rw [hrsum, one_mul]
+          linarith
+      · rw [hlin]; dsimp only [f] at h1 h2 ⊢
+        rcases eq_or_lt_of_le hr₁ with rfl | hr₁'
+        · have : r₂ = 1 := by linarith
+          subst this; simpa using h2.2.2
+        · have hm1 := mul_lt_mul_of_pos_left h1.2.2 hr₁'
+          have hm2 := mul_le_mul_of_nonneg_left h2.2.2.le hr₂
+          have h3 : (r₁ + r₂) * c L_top = c L_top := by rw [hrsum, one_mul]
+          linarith
+    have hC_eq_W : C = W := by
+      apply subset_antisymm
+      · intro p hp
+        refine ⟨⟨fun a ha => ?_, fun b hb => ?_⟩, ?_, ?_⟩
+        · have hlt := connected_same_side (g := fun q : Plane => (Φ q).1 - a)
+            (by fun_prop) hC_sub hC_conn hxC
+            (fun q hq h0 => hnot_vert a (Finset.mem_filter.mp ha).1 q hq (by linarith))
+            (by linarith [(Finset.mem_filter.mp ha).2]) p hp
+          linarith
+        · have hlt := connected_same_side (g := fun q : Plane => b - (Φ q).1)
+            (by fun_prop) hC_sub hC_conn hxC
+            (fun q hq h0 => hnot_vert b (Finset.mem_filter.mp hb).1 q hq (by linarith))
+            (by linarith [(Finset.mem_filter.mp hb).2]) p hp
+          linarith
+        · have hlt := connected_same_side (g := fun q : Plane => (Φ q).2 - f L_bot (Φ q).1)
+            (by dsimp only [f]; fun_prop) hC_sub hC_conn hxC
+            (fun q hq h0 => hnot_line L_bot hLb_S q hq (by linarith))
+            (by linarith) p hp
+          linarith
+        · have hlt := connected_same_side (g := fun q : Plane => f L_top (Φ q).1 - (Φ q).2)
+            (by dsimp only [f]; fun_prop) hC_sub hC_conn hxC
+            (fun q hq h0 => hnot_line L_top hLt_S q hq (by linarith))
+            (by linarith) p hp
+          linarith
+      · exact hW_conv.isPreconnected.subset_connectedComponentIn hxW hW_sub
+    -- Since C = W is bounded, BOTH A_left and A_right must be nonempty!
+    have hAl_ne : A_left.Nonempty := by
+      by_contra hEmpty
+      rw [Finset.not_nonempty_iff_eq_empty] at hEmpty
+      let p_mid : Plane := Φ.symm (s₀, (f L_bot s₀ + f L_top s₀) / 2)
+      let w_dir : Plane := Φ.symm (-1, -(m L_bot + m L_top) / 2)
+      have hw_ne : w_dir ≠ 0 := fun h => by
+        have := congrArg (fun q => (Φ q).1) h
+        simp [w_dir, Φ] at this
+      have hray : ∀ t : ℝ, 0 ≤ t → p_mid + t • w_dir ∈ C := by
+        intro t ht
+        rw [hC_eq_W]
+        have hΦt : Φ (p_mid + t • w_dir) = (s₀ - t, (f L_bot (s₀ - t) + f L_top (s₀ - t)) / 2) := by
+          rw [map_add, map_smul, ContinuousLinearEquiv.apply_symm_apply, ContinuousLinearEquiv.apply_symm_apply]
+          ext
+          · change s₀ + t * (-1) = s₀ - t; ring
+          · change (f L_bot s₀ + f L_top s₀) / 2 + t * (-(m L_bot + m L_top) / 2) =
+              (f L_bot (s₀ - t) + f L_top (s₀ - t)) / 2
+            dsimp only [f]; ring
+        have hsI : s₀ - t ∈ I := by
+          refine ⟨fun a ha => ?_, fun b hb => ?_⟩
+          · rw [hEmpty] at ha; exact (Finset.notMem_empty a ha).elim
+          · linarith [(Finset.mem_filter.mp hb).2]
+        have hlt_t : f L_bot (s₀ - t) < f L_top (s₀ - t) :=
+          horder_I L_bot hLb_S L_top hLt_S (lt_trans hLb_lt hLt_gt) (s₀ - t) hsI
+        refine ⟨by rw [hΦt]; exact hsI, ?_, ?_⟩ <;> rw [hΦt] <;> dsimp only <;> linarith
+      exact not_bounded_of_ray hw_ne hray hb
+    have hAr_ne : A_right.Nonempty := by
+      by_contra hEmpty
+      rw [Finset.not_nonempty_iff_eq_empty] at hEmpty
+      let p_mid : Plane := Φ.symm (s₀, (f L_bot s₀ + f L_top s₀) / 2)
+      let w_dir : Plane := Φ.symm (1, (m L_bot + m L_top) / 2)
+      have hw_ne : w_dir ≠ 0 := fun h => by
+        have := congrArg (fun q => (Φ q).1) h
+        simp [w_dir, Φ] at this
+      have hray : ∀ t : ℝ, 0 ≤ t → p_mid + t • w_dir ∈ C := by
+        intro t ht
+        rw [hC_eq_W]
+        have hΦt : Φ (p_mid + t • w_dir) = (s₀ + t, (f L_bot (s₀ + t) + f L_top (s₀ + t)) / 2) := by
+          rw [map_add, map_smul, ContinuousLinearEquiv.apply_symm_apply, ContinuousLinearEquiv.apply_symm_apply]
+          ext
+          · change s₀ + t * 1 = s₀ + t; ring
+          · change (f L_bot s₀ + f L_top s₀) / 2 + t * ((m L_bot + m L_top) / 2) =
+              (f L_bot (s₀ + t) + f L_top (s₀ + t)) / 2
+            dsimp only [f]; ring
+        have hsI : s₀ + t ∈ I := by
+          refine ⟨fun a ha => ?_, fun b hb => ?_⟩
+          · linarith [(Finset.mem_filter.mp ha).2]
+          · rw [hEmpty] at hb; exact (Finset.notMem_empty b hb).elim
+        have hlt_t : f L_bot (s₀ + t) < f L_top (s₀ + t) :=
+          horder_I L_bot hLb_S L_top hLt_S (lt_trans hLb_lt hLt_gt) (s₀ + t) hsI
+        refine ⟨by rw [hΦt]; exact hsI, ?_, ?_⟩ <;> rw [hΦt] <;> dsimp only <;> linarith
+      exact not_bounded_of_ray hw_ne hray hb
+    let a : ℝ := A_left.max' hAl_ne
+    let b : ℝ := A_right.min' hAr_ne
+    have ha_lt : a < s₀ := (Finset.mem_filter.mp (A_left.max'_mem hAl_ne)).2
+    have hb_gt : s₀ < b := (Finset.mem_filter.mp (A_right.min'_mem hAr_ne)).2
+    have hab : a < b := lt_trans ha_lt hb_gt
+    have hI_eq : ∀ s : ℝ, s ∈ I ↔ a < s ∧ s < b := by
+      intro s
+      constructor
+      · intro hs
+        exact ⟨hs.1 a (A_left.max'_mem hAl_ne), hs.2 b (A_right.min'_mem hAr_ne)⟩
+      · rintro ⟨has, hsb⟩
+        exact ⟨fun a' ha' => lt_of_le_of_lt (A_left.le_max' a' ha') has,
+          fun b' hb' => lt_of_lt_of_le hsb (A_right.min'_le b' hb')⟩
+    have hW_eq_trap : W = {p : Plane | a < (Φ p).1 ∧ (Φ p).1 < b ∧
+        m L_bot * (Φ p).1 + c L_bot < (Φ p).2 ∧ (Φ p).2 < m L_top * (Φ p).1 + c L_top} := by
+      ext p
+      simp only [W, Set.mem_ofPred_eq, hI_eq, f, and_assoc]
+    have hlt_ab : ∀ s, a < s → s < b → m L_bot * s + c L_bot < m L_top * s + c L_top :=
+      fun s has hsb => horder_I L_bot hLb_S L_top hLt_S (lt_trans hLb_lt hLt_gt) s ((hI_eq s).mpr ⟨has, hsb⟩)
+    refine ⟨fun i =>
+      match i with
+      | ⟨0, _⟩ => Φ.symm (a, m L_bot * a + c L_bot)
+      | ⟨1, _⟩ => Φ.symm (a, m L_top * a + c L_top)
+      | ⟨2, _⟩ => Φ.symm (b, m L_bot * b + c L_bot)
+      | ⟨3, _⟩ => Φ.symm (b, m L_top * b + c L_top), ?_⟩
+    change C = _
+    rw [hC_eq_W, hW_eq_trap]
+    exact open_trapezoid_eq_interior_convexHull hab hlt_ab

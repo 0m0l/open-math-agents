@@ -1,114 +1,92 @@
 import OMAStatements.S_mo_460424
 import Mathlib
 
-namespace OMA.H460424
-open Complex
+namespace OMAW
+noncomputable def A (y : ℂ) : ℂ := ∏' n : ℕ, (1 - y ^ (n + 1))
+noncomputable def O (y : ℂ) : ℂ := ∏' k : ℕ, (1 - y ^ (2 * k + 1))
 
-noncomputable def Q (x : ℂ) : ℂ := ∏' n : ℕ, (1 - x ^ (n + 1))
-
-lemma sq_norm_lt (y : ℂ) (hy : ‖y‖ < 1) : ‖y ^ 2‖ < 1 := by
+lemma summ (y : ℂ) (hy : ‖y‖ < 1) (g : ℕ → ℕ) (hg : ∀ k, k ≤ g k) :
+    Summable fun k => ‖y ^ (g k)‖ := by
+  refine Summable.of_nonneg_of_le (fun k => norm_nonneg _) (fun k => ?_)
+    (summable_geometric_of_lt_one (norm_nonneg y) hy)
   rw [norm_pow]
-  nlinarith [norm_nonneg y]
+  exact pow_le_pow_of_le_one (norm_nonneg y) hy.le (hg k)
 
-lemma mult_A (y : ℂ) (hy : ‖y‖ < 1) : Multipliable fun k : ℕ ↦ 1 - y ^ (2 * k + 1) := by
-  have hs : Summable fun k : ℕ ↦ -(y * (y ^ 2) ^ k) :=
-    ((summable_geometric_of_norm_lt_one (sq_norm_lt y hy)).mul_left y).neg
-  have heq : (fun k : ℕ ↦ 1 - y ^ (2 * k + 1)) = fun k ↦ 1 + -(y * (y ^ 2) ^ k) := by
-    funext k; rw [← pow_mul, pow_succ]; ring
-  rw [heq]
-  exact Complex.multipliable_one_add_of_summable hs
+lemma mult (y : ℂ) (hy : ‖y‖ < 1) (g : ℕ → ℕ) (hg : ∀ k, k ≤ g k) :
+    Multipliable fun k => 1 - y ^ (g k) := by
+  have := multipliable_one_add_of_summable (f := fun k => -(y ^ (g k)))
+    (by simpa [norm_neg] using summ y hy g hg)
+  simpa [sub_eq_add_neg] using this
 
-lemma Q_split (y : ℂ) (hy : ‖y‖ < 1) :
-    Q y = (∏' k : ℕ, (1 - y ^ (2 * k + 1))) * Q (y ^ 2) := by
-  have he : Multipliable fun k : ℕ ↦ 1 - y ^ (2 * k + 1) := mult_A y hy
-  have hodd : (fun k : ℕ ↦ 1 - y ^ (2 * k + 1 + 1)) = fun k ↦ 1 - (y ^ 2) ^ (k + 1) := by
-    funext k; rw [← pow_mul]; ring_nf
-  have ho : Multipliable fun k : ℕ ↦ 1 - y ^ (2 * k + 1 + 1) := by
-    rw [hodd]; exact ModularForm.multipliable_one_sub_pow (sq_norm_lt y hy)
-  have := tprod_even_mul_odd (f := fun n : ℕ ↦ 1 - y ^ (n + 1)) he ho
-  unfold Q
-  rw [← this, hodd]
+lemma split (y : ℂ) (hy : ‖y‖ < 1) : A y = O y * A (y ^ 2) := by
+  unfold A O
+  rw [← tprod_even_mul_odd (f := fun n => 1 - y ^ (n + 1))]
+  · congr 1
+    apply tprod_congr; intro k; rw [← pow_mul]; ring_nf
+  · exact mult y hy (fun k => 2 * k + 1) (fun k => by omega)
+  · exact mult y hy (fun k => 2 * k + 1 + 1) (fun k => by omega)
 
-lemma QQ (x : ℂ) (hx : ‖x‖ < 1) :
-    Q x * Q (-x) = (∏' k : ℕ, (1 - (x ^ 2) ^ (2 * k + 1))) * Q (x ^ 2) ^ 2 := by
-  have hm1 : Multipliable fun n : ℕ ↦ 1 - x ^ (n + 1) := ModularForm.multipliable_one_sub_pow hx
-  have hm2 : Multipliable fun n : ℕ ↦ 1 - (-x) ^ (n + 1) :=
-    ModularForm.multipliable_one_sub_pow (by rwa [norm_neg])
-  have hev : (fun k : ℕ ↦ (1 - x ^ (2 * k + 1)) * (1 - (-x) ^ (2 * k + 1))) =
-      fun k ↦ 1 - (x ^ 2) ^ (2 * k + 1) := by
-    funext k
-    rw [Odd.neg_pow ⟨k, rfl⟩, ← pow_mul]
-    ring_nf
-  have hod : (fun k : ℕ ↦ (1 - x ^ (2 * k + 1 + 1)) * (1 - (-x) ^ (2 * k + 1 + 1))) =
-      fun k ↦ (1 - (x ^ 2) ^ (k + 1)) ^ 2 := by
-    funext k
-    rw [Even.neg_pow ⟨k + 1, by ring⟩, ← pow_mul]
-    ring_nf
-  have hQ2 : Multipliable fun k : ℕ ↦ 1 - (x ^ 2) ^ (k + 1) :=
-    ModularForm.multipliable_one_sub_pow (sq_norm_lt x hx)
-  have he : Multipliable fun k : ℕ ↦ (1 - x ^ (2 * k + 1)) * (1 - (-x) ^ (2 * k + 1)) := by
-    rw [hev]; exact mult_A (x ^ 2) (sq_norm_lt x hx)
-  have ho : Multipliable fun k : ℕ ↦ (1 - x ^ (2 * k + 1 + 1)) * (1 - (-x) ^ (2 * k + 1 + 1)) := by
-    rw [hod]; exact hQ2.pow 2
-  have := tprod_even_mul_odd (f := fun n : ℕ ↦ (1 - x ^ (n + 1)) * (1 - (-x) ^ (n + 1))) he ho
-  unfold Q
-  rw [← hm1.tprod_mul hm2, ← this, hev, hod, hQ2.tprod_pow]
-
-lemma key (x : ℂ) (hx : ‖x‖ < 1) : Q x * Q (-x) * Q (x ^ 4) = Q (x ^ 2) ^ 3 := by
-  have h1 := QQ x hx
-  have h2 := Q_split (x ^ 2) (sq_norm_lt x hx)
-  rw [← pow_mul] at h2
-  norm_num at h2
-  rw [h1]
-  have : Q (x ^ 2) ^ 3 = Q (x ^ 2) ^ 2 * Q (x ^ 2) := by ring
-  rw [this]
-  nth_rewrite 3 [h2]
+lemma Oneg (y : ℂ) (hy : ‖y‖ < 1) : O y * O (-y) = O (y ^ 2) := by
+  have hy' : ‖-y‖ < 1 := by rwa [norm_neg]
+  unfold O
+  rw [← (mult y hy (fun k => 2 * k + 1) (fun k => by omega)).tprod_mul
+    (mult (-y) hy' (fun k => 2 * k + 1) (fun k => by omega))]
+  apply tprod_congr; intro k
+  rw [pow_succ (-y), pow_mul (-y), pow_succ y, pow_mul y, neg_sq, pow_succ (y^2), pow_mul (y^2)]
   ring
 
-lemma eta_eq (z : ℂ) :
-    ModularForm.eta z = Function.Periodic.qParam 24 z * Q (Function.Periodic.qParam 1 z) := by
-  simp only [ModularForm.eta, ModularForm.eta_q, Q]
+lemma key (y : ℂ) (hy : ‖y‖ < 1) : A y * A (-y) * A (y ^ 4) = A (y ^ 2) ^ 3 := by
+  have hy' : ‖-y‖ < 1 := by rwa [norm_neg]
+  have hy2 : ‖y ^ 2‖ < 1 := by rw [norm_pow]; exact pow_lt_one₀ (norm_nonneg _) hy (by norm_num)
+  have h1 := split y hy
+  have h2 := split (-y) hy'
+  have h3 := split (y ^ 2) hy2
+  have h4 := Oneg y hy
+  rw [neg_sq] at h2
+  rw [← pow_mul] at h3
+  norm_num at h3
+  rw [h1, h2]
+  linear_combination A (y ^ 2) ^ 2 * A (y ^ 4) * h4 - A (y ^ 2) ^ 2 * h3
 
-end OMA.H460424
+lemma etaA (z : ℂ) : ModularForm.eta z =
+    Complex.exp (2 * Real.pi * Complex.I * z / 24) * A (Complex.exp (2 * Real.pi * Complex.I * z)) := by
+  unfold ModularForm.eta A
+  simp [ModularForm.eta_q, Function.Periodic.qParam]
 
-open OMA.S_mo_460424 OMA.H460424 Complex in
+end OMAW
+
+open OMAW in
 theorem OMA.solution : type_of% @OMA.S_mo_460424.main := by
   intro τ hτ
-  set p := cexp (Real.pi * I * τ) with hp
-  have hpn : ‖p‖ < 1 := by
-    rw [hp, Complex.norm_exp]
-    rw [Real.exp_lt_one_iff]
-    simp only [mul_re, ofReal_re, I_re, ofReal_im, I_im, mul_im]
-    nlinarith [Real.pi_pos]
-  have h1 : Function.Periodic.qParam 1 τ = p ^ 2 := by
-    rw [hp, ← Complex.exp_nat_mul, Function.Periodic.qParam]
-    congr 1; push_cast; ring
-  have h2 : Function.Periodic.qParam 1 (τ / 2) = p := by
-    rw [hp, Function.Periodic.qParam]
-    congr 1; push_cast; ring
-  have h3 : Function.Periodic.qParam 1 ((τ + 1) / 2) = -p := by
-    rw [hp, Function.Periodic.qParam]
-    have : 2 * (Real.pi : ℂ) * I * ((τ + 1) / 2) / ((1 : ℝ) : ℂ) = Real.pi * I * τ + Real.pi * I := by
-      push_cast; ring
-    rw [this, Complex.exp_add, Complex.exp_pi_mul_I]
-    ring
-  have h4 : Function.Periodic.qParam 1 (2 * τ) = p ^ 4 := by
-    rw [hp, ← Complex.exp_nat_mul, Function.Periodic.qParam]
-    congr 1; push_cast; ring
-  have hpre : cexp (-(Real.pi * I) / 24) * Function.Periodic.qParam 24 ((τ + 1) / 2) *
-      Function.Periodic.qParam 24 (τ / 2) * Function.Periodic.qParam 24 (2 * τ) =
-      Function.Periodic.qParam 24 τ ^ 3 := by
-    simp only [Function.Periodic.qParam]
+  set x := Complex.exp (Real.pi * Complex.I * τ) with hx
+  have hxn : ‖x‖ < 1 := by
+    rw [hx, Complex.norm_exp]
+    apply Real.exp_lt_one_iff.mpr
+    simp
+    exact mul_pos Real.pi_pos hτ
+  have e0 : Complex.exp (2 * Real.pi * Complex.I * τ) = x ^ 2 := by
+    rw [hx, ← Complex.exp_nat_mul]; congr 1; push_cast; ring
+  have e1 : Complex.exp (2 * Real.pi * Complex.I * (τ / 2)) = x := by
+    rw [hx]; congr 1; ring
+  have e2 : Complex.exp (2 * Real.pi * Complex.I * (2 * τ)) = x ^ 4 := by
+    rw [hx, ← Complex.exp_nat_mul]; congr 1; push_cast; ring
+  have e3 : Complex.exp (2 * Real.pi * Complex.I * ((τ + 1) / 2)) = -x := by
+    rw [hx, show 2 * Real.pi * Complex.I * ((τ + 1) / 2) = Real.pi * Complex.I * τ + Real.pi * Complex.I by ring,
+      Complex.exp_add, Complex.exp_pi_mul_I]; ring
+  have hne : ModularForm.eta τ ≠ 0 := ModularForm.eta_ne_zero hτ
+  unfold OMA.S_mo_460424.weberF OMA.S_mo_460424.weberF1 OMA.S_mo_460424.weberF2
+  rw [etaA τ, e0] at *
+  rw [etaA, etaA, etaA, e1, e2, e3]
+  have hA : A (x ^ 2) ≠ 0 := right_ne_zero_of_mul hne
+  have hE : Complex.exp (2 * Real.pi * Complex.I * τ / 24) ≠ 0 := Complex.exp_ne_zero _
+  have hpre : Complex.exp (-(Real.pi * Complex.I) / 24) * Complex.exp (2 * Real.pi * Complex.I * ((τ + 1) / 2) / 24)
+      * Complex.exp (2 * Real.pi * Complex.I * (τ / 2) / 24) * Complex.exp (2 * Real.pi * Complex.I * (2 * τ) / 24)
+      = Complex.exp (2 * Real.pi * Complex.I * τ / 24) ^ 3 := by
     rw [← Complex.exp_add, ← Complex.exp_add, ← Complex.exp_add, ← Complex.exp_nat_mul]
     congr 1; push_cast; ring
-  have hη : ModularForm.eta τ ≠ 0 := ModularForm.eta_ne_zero hτ
-  have hform : weberF τ * weberF1 τ * weberF2 τ =
-      (cexp (-(Real.pi * I) / 24) * ModularForm.eta ((τ + 1) / 2) * ModularForm.eta (τ / 2) *
-        ((Real.sqrt 2 : ℂ) * ModularForm.eta (2 * τ))) / ModularForm.eta τ ^ 3 := by
-    simp only [weberF, weberF1, weberF2]
-    ring
-  rw [hform, div_eq_iff (pow_ne_zero 3 hη)]
-  simp only [eta_eq, h1, h2, h3, h4]
-  have hk := key p hpn
-  linear_combination ((Real.sqrt 2 : ℂ) * (Q p * Q (-p) * Q (p ^ 4))) * hpre +
-    ((Real.sqrt 2 : ℂ) * Function.Periodic.qParam 24 τ ^ 3) * hk
+  have hk := key x hxn
+  have hs : (Real.sqrt 2 : ℂ) ≠ 0 := by
+    norm_num
+  rw [div_mul_div_comm, div_mul_div_comm, div_eq_iff (by simp [hA, hE])]
+  linear_combination (Real.sqrt 2 : ℂ) * (A x * A (-x) * A (x ^ 4)) * hpre
+    + (Real.sqrt 2 : ℂ) * Complex.exp (2 * Real.pi * Complex.I * τ / 24) ^ 3 * hk

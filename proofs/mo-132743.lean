@@ -10,16 +10,16 @@ namespace OMA.P_mo_132743
 open Classical
 open OMA.S_mo_132743
 
-private def nonzeroSet {F : Type*} [Zero F] [DecidableEq F] (N : ℕ) (w : Fin N → F) :
+private def q0 {F : Type*} [Zero F] [DecidableEq F] (N : ℕ) (w : Fin N → F) :
     Finset (Fin N) :=
   Finset.univ.filter (fun k : Fin N => w k ≠ 0)
 
-private lemma mem_sparseVectors_iff {F : Type*} [Fintype F] [Zero F] [DecidableEq F]
+private lemma q1 {F : Type*} [Fintype F] [Zero F] [DecidableEq F]
     {N m : ℕ} {w : Fin N → F} :
-    w ∈ sparseVectors F N m ↔ (nonzeroSet N w).card = m := by
-  simp [sparseVectors, supportCard, nonzeroSet]
+    w ∈ sparseVectors F N m ↔ (q0 N w).card = m := by
+  simp [sparseVectors, supportCard, q0]
 
-private lemma card_ne_zero {α : Type*} [Fintype α] [DecidableEq α] (a : α) :
+private lemma q2 {α : Type*} [Fintype α] [DecidableEq α] (a : α) :
     Fintype.card {x : α // x ≠ a} = Fintype.card α - 1 := by
   rw [Fintype.card_subtype]
   have hpart := Finset.card_filter_add_card_filter_not (s := (Finset.univ : Finset α))
@@ -30,54 +30,54 @@ private lemma card_ne_zero {α : Type*} [Fintype α] [DecidableEq α] (a : α) :
   rw [hsing, Finset.card_singleton, Finset.card_univ] at hpart
   omega
 
-private lemma card_sparseVectors
+private lemma q3
     {F : Type*} [Field F] [Fintype F] [DecidableEq F] (N m : ℕ) :
     (sparseVectors F N m).card = Nat.choose N m * (Fintype.card F - 1) ^ m := by
   let S := sparseVectors F N m
   let P := (Finset.univ : Finset (Fin N)).powersetCard m
-  have hmaps : ∀ w ∈ S, nonzeroSet N w ∈ P := by
+  have hmaps : ∀ w ∈ S, q0 N w ∈ P := by
     intro w hw
-    rw [mem_sparseVectors_iff] at hw
+    rw [q1] at hw
     exact Finset.mem_powersetCard.mpr ⟨Finset.subset_univ _, hw⟩
-  have hsum := Finset.card_eq_sum_card_fiberwise (f := nonzeroSet N) (s := S) (t := P) hmaps
+  have hsum := Finset.card_eq_sum_card_fiberwise (f := q0 N) (s := S) (t := P) hmaps
   have hfiber : ∀ A ∈ P,
-      (S.filter (fun w => nonzeroSet N w = A)).card = (Fintype.card F - 1) ^ m := by
+      (S.filter (fun w => q0 N w = A)).card = (Fintype.card F - 1) ^ m := by
     intro A hA
     obtain ⟨_, hAcard⟩ := Finset.mem_powersetCard.mp hA
-    let e : ↥(S.filter (fun w => nonzeroSet N w = A)) ≃ (↥A → {x : F // x ≠ 0}) :=
+    let e : ↥(S.filter (fun w => q0 N w = A)) ≃ (↥A → {x : F // x ≠ 0}) :=
       { toFun := fun ⟨w, hw⟩ ⟨k, hk⟩ =>
           ⟨w k, by
-            have hmem : nonzeroSet N w = A := (Finset.mem_filter.mp hw).2
+            have hmem : q0 N w = A := (Finset.mem_filter.mp hw).2
             rw [← hmem] at hk
             exact (Finset.mem_filter.mp hk).2⟩
         invFun := fun g =>
           ⟨fun k => if hk : k ∈ A then (g ⟨k, hk⟩).1 else 0, by
-            have hsupp : nonzeroSet N (fun k => if hk : k ∈ A then (g ⟨k, hk⟩).1 else 0) = A := by
+            have hsupp : q0 N (fun k => if hk : k ∈ A then (g ⟨k, hk⟩).1 else 0) = A := by
               ext k
-              simp only [nonzeroSet, Finset.mem_filter, Finset.mem_univ, true_and]
+              simp only [q0, Finset.mem_filter, Finset.mem_univ, true_and]
               by_cases hk : k ∈ A
               · simp [hk, (g ⟨k, hk⟩).2]
               · simp [hk]
-            rw [Finset.mem_filter, mem_sparseVectors_iff, hsupp]
+            rw [Finset.mem_filter, q1, hsupp]
             exact ⟨hAcard, rfl⟩⟩
         left_inv := fun ⟨w, hw⟩ => by
           apply Subtype.ext
           funext k
-          have hmem : nonzeroSet N w = A := (Finset.mem_filter.mp hw).2
+          have hmem : q0 N w = A := (Finset.mem_filter.mp hw).2
           by_cases hk : k ∈ A
           · simp [hk]
-          · have hnot : k ∉ nonzeroSet N w := by simpa [hmem] using hk
-            simp only [nonzeroSet, Finset.mem_filter, Finset.mem_univ, true_and, not_not] at hnot
+          · have hnot : k ∉ q0 N w := by simpa [hmem] using hk
+            simp only [q0, Finset.mem_filter, Finset.mem_univ, true_and, not_not] at hnot
             simp [hk, hnot]
         right_inv := fun g => by
           funext ⟨k, hk⟩
           simp [hk] }
     rw [← Fintype.card_coe, Fintype.card_congr e, Fintype.card_fun, Fintype.card_coe, hAcard,
-      card_ne_zero (0 : F)]
+      q2 (0 : F)]
   rw [hsum, Finset.sum_congr rfl hfiber, Finset.sum_const, smul_eq_mul,
     Finset.card_powersetCard, Finset.card_univ, Fintype.card_fin]
 
-private lemma linearIndependent_snoc_iff
+private lemma q4
     {F : Type*} [Field F] {N i : ℕ}
     (v : Fin i → (Fin N → F)) (hv : LinearIndependent F v) (w : Fin N → F) :
     LinearIndependent F (Fin.snoc v w) ↔ w ∉ Submodule.span F (Set.range v) := by
@@ -135,7 +135,7 @@ private lemma linearIndependent_snoc_iff
     intro k
     refine Fin.lastCases hlast hdj k
 
-private lemma collision_lower_bound
+private lemma q5
     {F : Type*} [Field F] [Fintype F] [DecidableEq F]
     {N i m : ℕ} (v : Fin i → (Fin N → F))
     (hv_indep : LinearIndependent F v)
@@ -147,13 +147,13 @@ private lemma collision_lower_bound
     ⟨c.1 • v j, by
       rw [Finset.mem_filter]
       refine ⟨?_, Submodule.smul_mem _ c.1 (Submodule.subset_span ⟨j, rfl⟩)⟩
-      have hsupp : nonzeroSet N (c.1 • v j) = nonzeroSet N (v j) := by
+      have hsupp : q0 N (c.1 • v j) = q0 N (v j) := by
         ext k
-        simp only [nonzeroSet, Finset.mem_filter, Finset.mem_univ, true_and, Pi.smul_apply,
+        simp only [q0, Finset.mem_filter, Finset.mem_univ, true_and, Pi.smul_apply,
           smul_eq_mul, ne_eq, mul_eq_zero, not_or]
         exact ⟨fun h => h.2, fun h => ⟨c.2, h⟩⟩
-      rw [mem_sparseVectors_iff, hsupp]
-      exact mem_sparseVectors_iff.mp (hv_sparse j)⟩
+      rw [q1, hsupp]
+      exact q1.mp (hv_sparse j)⟩
   have hginj : Function.Injective g := by
     intro ⟨j₁, c₁⟩ ⟨j₂, c₂⟩ hge
     have heq : c₁.1 • v j₁ = c₂.1 • v j₂ := congrArg Subtype.val hge
@@ -173,10 +173,10 @@ private lemma collision_lower_bound
     simp only [d, ↓reduceIte, sub_eq_zero] at h1
     exact Prod.ext rfl (Subtype.ext h1)
   have hcard := Fintype.card_le_of_injective g hginj
-  rw [Fintype.card_prod, Fintype.card_fin, card_ne_zero (0 : F), Fintype.card_coe] at hcard
+  rw [Fintype.card_prod, Fintype.card_fin, q2 (0 : F), Fintype.card_coe] at hcard
   exact hcard
 
-private lemma collision_upper_bound
+private lemma q6
     {F : Type*} [Field F] [Fintype F] [DecidableEq F]
     {N i m : ℕ} (hm_pos : 1 ≤ m) (v : Fin i → (Fin N → F))
     (hv_indep : LinearIndependent F v) :
@@ -188,16 +188,16 @@ private lemma collision_upper_bound
     ⟨⟨w, (Finset.mem_filter.mp hw).2⟩, by
       intro h0
       have hw0 : w = 0 := congrArg Subtype.val h0
-      have hsp := mem_sparseVectors_iff.mp (Finset.mem_filter.mp hw).1
-      have h0card : (nonzeroSet N (0 : Fin N → F)).card = 0 := by
-        simp [nonzeroSet]
+      have hsp := q1.mp (Finset.mem_filter.mp hw).1
+      have h0card : (q0 N (0 : Fin N → F)).card = 0 := by
+        simp [q0]
       rw [hw0, h0card] at hsp
       omega⟩
   have hginj : Function.Injective g := by
     intro ⟨w₁, _⟩ ⟨w₂, _⟩ hge
     exact Subtype.ext (congrArg (fun x => (x.1 : Fin N → F)) hge)
   have hcard := Fintype.card_le_of_injective g hginj
-  rw [Fintype.card_coe, card_ne_zero (0 : ↥W), Module.card_eq_pow_finrank (K := F) (V := ↥W),
+  rw [Fintype.card_coe, q2 (0 : ↥W), Module.card_eq_pow_finrank (K := F) (V := ↥W),
     finrank_span_eq_card hv_indep, Fintype.card_fin] at hcard
   exact hcard
 
@@ -214,13 +214,13 @@ theorem OMA.solution : type_of% @OMA.S_mo_132743.main := by
   set q := Fintype.card F
   set S := sparseVectors F N m
   set W := Submodule.span F (Set.range v)
-  have hS : S.card = Nat.choose N m * (q - 1) ^ m := card_sparseVectors N m
+  have hS : S.card = Nat.choose N m * (q - 1) ^ m := q3 N m
   have hq : 1 < q := Fintype.one_lt_card
   have hSpos : 0 < S.card := by
     rw [hS]
     exact Nat.mul_pos (Nat.choose_pos hm_le) (pow_pos (Nat.sub_pos_of_lt hq) m)
   have hindep_iff : ∀ w : Fin N → F, LinearIndependent F (Fin.snoc v w) ↔ w ∉ W :=
-    linearIndependent_snoc_iff v hv_indep
+    q4 v hv_indep
   have hfilter_eq :
       S.filter (fun w => LinearIndependent F (Fin.snoc v w)) = S.filter (fun w => w ∉ W) := by
     ext w
@@ -239,9 +239,9 @@ theorem OMA.solution : type_of% @OMA.S_mo_132743.main := by
           ((Nat.choose N m * (q - 1) ^ m : ℕ) : ℝ) := by
     rw [hcount, ← hS, Nat.cast_sub hle_S, sub_div, div_self hSposR.ne']
   have hlo : i * (q - 1) ≤ (S.filter (fun w => w ∈ W)).card :=
-    collision_lower_bound v hv_indep hv_sparse
+    q5 v hv_indep hv_sparse
   have hhi : (S.filter (fun w => w ∈ W)).card ≤ q ^ i - 1 :=
-    collision_upper_bound hm_pos v hv_indep
+    q6 hm_pos v hv_indep
   have hprob_lo :
       1 - ((q ^ i - 1 : ℕ) : ℝ) / ((Nat.choose N m * (q - 1) ^ m : ℕ) : ℝ) ≤
         ((S.filter (fun w => LinearIndependent F (Fin.snoc v w))).card : ℝ) / (S.card : ℝ) := by

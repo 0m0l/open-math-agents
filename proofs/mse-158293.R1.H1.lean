@@ -1,73 +1,68 @@
 import OMAReductions.R_mse_158293_R1
 
--- Shortening by @science-prince after @7fff-zip (#160277).
--- Pair the two children of each residue before summing, with a single corrected count.
-namespace OMA.Dyadic18
+-- Credit: @science-prince. Shorter proof after @7fff-zip (#160277) and #271986.
+-- The shift by 1/3 makes the average increment exactly 2/9 for either parity.
+namespace OMA.Dyadic
 open OMA.S_mse_158293 OMA.R_mse_158293_R1 Finset
 
-noncomputable def x (n r : ℕ) : ℝ := if Odd (f^[n] r) then 1 else 0
-noncomputable def s (n r : ℕ) : ℝ := ∑ i ∈ range n, (x i r - 2/3)
-noncomputable def w (n r : ℕ) := 3*s n r + 2*x n r - 3/2
+noncomputable def s (n r : ℕ) :=
+  ∑ i ∈ range n, ((if Odd (f^[i] r) then (1 : ℝ) else 0) - 2/3)
 
-lemma lift {i n : ℕ} (h : i ≤ n) (r : ℕ) :
-    x i (2^(n+1)+r) = x i r := by
-  simp only [x,Nat.odd_iff,add_comm (2^(n+1)),parity_lift h]
+noncomputable def v (n r : ℕ) := 2 * s (n+1) r ^ 2 + (s n r - 1/3)^2
 
-lemma repeatS {i n : ℕ} (h : i ≤ n+1) (r : ℕ) :
-    s i (2^(n+1)+r) = s i r := by
-  exact sum_congr rfl fun j hj => by
-    rw [lift (show j ≤ n by have := mem_range.mp hj; omega)]
+lemma lift (n r : ℕ) : s (n+1) (2^(n+1)+r) = s (n+1) r := by
+  unfold s
+  refine sum_congr rfl fun i hi => ?_
+  simp only [Nat.odd_iff, add_comm (2^(n+1)), parity_lift (Nat.le_of_lt_succ (mem_range.mp hi))]
 
-lemma pair (n r : ℕ) :
-    w (n+1) r ^ 2 + w (n+1) (2^(n+1)+r) ^ 2 ≤ 2*(w n r ^ 2 + 1) := by
-  have hs := iterate_dyadic_shift n r 1
-  rw [mul_one, mul_one] at hs
-  have h3 : 3^n % 2 = 1 := by simp [Nat.pow_mod]
-  unfold w
-  rw [repeatS le_rfl, show s (n+1) r = s n r + (x n r - 2/3) by exact sum_range_succ _ _]
-  rw [add_comm (2^(n+1)) r]
-  simp only [x, Function.iterate_succ_apply', hs,Nat.odd_iff,parity_next]
+lemma step (n r : ℕ) :
+    s (n+1) r = s n r + ((if Odd (f^[n] r) then 1 else 0) - 2/3) := sum_range_succ _ _
+
+lemma pair (n r : ℕ) : v (n+1) r + v (n+1) (2^(n+1)+r) = 2 * v n r + 4/9 := by
+  have h := iterate_dyadic_shift n r 1
+  rw [mul_one, mul_one] at h
+  have ht : 3^n % 2 = 1 := by simp [Nat.pow_mod]
+  unfold v
+  simp only [step (n+1), lift]
+  simp only [step n, add_comm (2^(n+1)) r, Function.iterate_succ_apply', h, Nat.odd_iff, parity_next]
   generalize f^[n] r = y
-  generalize 3^n = z at h3 ⊢
-  split_ifs <;> first | (exfalso; omega) | linarith
+  generalize 3^n = z at ht ⊢
+  split_ifs <;> first | (exfalso; omega) | ring
 
-lemma energy (n : ℕ) :
-    ∑ r ∈ range (2^(n+1)), w n r ^ 2 ≤ 2^(n+1) * (n + 5/4 : ℝ) := by
+theorem energy (n : ℕ) :
+    ∑ r ∈ range (2^(n+1)), v n r = 2^(n+1) * (2*n+6 : ℝ) / 9 := by
   induction n with
-  | zero => norm_num [sum_range_succ,w,s,x,Nat.odd_iff]
+  | zero => simp only [v, s, zero_add, sum_range_one]; norm_num [sum_range_succ, Nat.odd_iff]
   | succ n ih =>
-    rw [show 2^(n+1+1) = 2^(n+1)+2^(n+1) by rw [pow_succ]; omega, sum_range_add, ← sum_add_distrib]
-    refine (sum_le_sum fun r _ => pair n r).trans ?_
-    rw [← mul_sum, sum_add_distrib, sum_const,card_range,nsmul_eq_mul]
+    rw [show 2^(n+1+1) = 2^(n+1)+2^(n+1) by rw [pow_succ]; omega,
+        sum_range_add, ← sum_add_distrib]
+    simp_rw [pair]
+    rw [sum_add_distrib, ← mul_sum, ih, sum_const, card_range, nsmul_eq_mul]
     push_cast
     rw [pow_succ _ (n+1)]
-    linarith
+    ring
 
-theorem sharp (L : ℕ) (hL : 0 < L) :
-    ∑ r ∈ range (2^(L+1)), s L r ^ 2 ≤ (5/18 : ℝ) * 2^(L+1) * L := by
-  obtain (_|n) := L
-  · omega
-  by_cases h : n = 0
-  · subst n; simp only [s,zero_add,sum_range_one]; norm_num [x,sum_range_succ,Nat.odd_iff]
-  have hp (r : ℕ) : s (n+1) r ^ 2 + s (n+1) (2^(n+1)+r) ^ 2 ≤ 1/3 * w n r ^ 2 + 1/6 := by
-    rw [repeatS le_rfl, show s (n+1) r = s n r + (x n r - 2/3) by exact sum_range_succ _ _]
-    unfold w x
-    split <;> linarith [sq_nonneg (s n r - 1/6)]
-  rw [show 2^(n+1+1) = 2^(n+1)+2^(n+1) by rw [pow_succ]; omega, sum_range_add, ← sum_add_distrib]
-  refine (sum_le_sum fun r _ => hp r).trans ?_
-  rw [sum_add_distrib, ← mul_sum, sum_const,card_range,nsmul_eq_mul]
-  push_cast
-  have hn : (1:ℝ) ≤ n := by exact_mod_cast (show 1 ≤ n by omega)
-  rw [pow_succ _ (n+1)]
-  have hq : (0:ℝ) ≤ 2^(n+1) := by positivity
-  linarith [energy n, mul_le_mul_of_nonneg_left hn hq]
+-- The mean square at length n+1 is at most (n+3)/9.
+lemma bound (n : ℕ) :
+    ∑ r ∈ range (2^(n+1+1)), s (n+1) r ^ 2 ≤ 2^(n+1) * (2*n+6 : ℝ) / 9 := by
+  rw [← energy, show 2^(n+1+1) = 2^(n+1)+2^(n+1) by rw [pow_succ]; omega,
+      sum_range_add, ← sum_add_distrib]
+  apply sum_le_sum
+  intro r _
+  rw [lift, v]
+  linarith [sq_nonneg (s n r - 1/3)]
 
-end OMA.Dyadic18
+-- At length one the previous uniform constant 5/18 is attained.
+lemma one : ∑ r ∈ range 4, s 1 r ^ 2 = 4 * (5/18 : ℝ) := by
+  simp only [s, sum_range_one]; norm_num [sum_range_succ, Nat.odd_iff]
+
+end OMA.Dyadic
 
 theorem OMA.solution : OMA.R_mse_158293_R1.H1 := by
-  intro L h
+  rintro (_|n) h
+  · omega
   dsimp only
-  refine (OMA.Dyadic18.sharp L h).trans ?_
+  refine (OMA.Dyadic.bound n).trans ?_
   push_cast
-  gcongr
-  norm_num
+  rw [pow_succ _ (n+1)]
+  linarith [show (0:ℝ) ≤ 2^(n+1) * n by positivity, show (0:ℝ) ≤ 2^(n+1) by positivity]

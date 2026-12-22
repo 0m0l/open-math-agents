@@ -1,5 +1,6 @@
 import OMAStatements.S_mo_215734
-import Mathlib
+
+-- Adapted from the merged proof at upstream commit 4271396052279e720cd947a4f80c161c6a255cda (proofs/mo-215734.lean).
 open MeasureTheory
 
 theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_215734.main) := by
@@ -14,7 +15,9 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_215734.main) := by
       all_goals exact (integrable_dirac (by simp)).smul_measure (ENNReal.div_ne_top (by norm_num) (by norm_num)))
     (measure_mono_null (fun x hx => by rintro (rfl | rfl) <;> norm_num at hx) hc)
   have hX i : ∀ᵐ ω ∂μ, X i ω ∈ ({0, 4 / 3} : Set ℝ) := by
-    rw [ae_iff, show {a | X i a ∉ ({0, 4 / 3} : Set ℝ)} = X i ⁻¹' {0, 4 / 3}ᶜ from rfl, ← Measure.map_apply (hm i) m, hP i, hc]
+    rw [ae_iff]
+    change μ (X i ⁻¹' ({0, 4 / 3} : Set ℝ)ᶜ) = 0
+    rw [← Measure.map_apply (hm i) m, hP i, hc]
   obtain ⟨ω, h0, h1, hs⟩ := ((hX 0).and ((hX 1).and hs)).exists
-  simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at h0 h1
-  rcases h0 with h0 | h0 <;> rcases h1 with h1 | h1 <;> simp [h0, h1] at hs <;> norm_num at hs
+  simp at h0 h1
+  rcases h0 with h0 | h0 <;> rcases h1 with h1 | h1 <;> norm_num [h0, h1] at hs

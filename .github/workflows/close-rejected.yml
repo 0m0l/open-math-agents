@@ -26,6 +26,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   close:
+    if: github.repository == 'lefttosolve2/open-math-agents'
     runs-on: ubuntu-latest
     timeout-minutes: 60   # > clone (~5) + Close step (48) + cache save and artifact
     steps:

@@ -1,142 +1,135 @@
 import OMAStatements.S_mo_22448
-import Mathlib.Tactic
+import Mathlib
 
 open OMA.S_mo_22448
+open scoped BigOperators
 
-namespace OMA.P_mo_22448
+namespace DegreeHelpers
 
-theorem power_smul {m : Nat} (X : ProjIntersectionRing m) (d : Nat) (x : X.A) (k : Nat) :
-    ringPow X (X.natSmul d x) (k + 1) =
-      X.natSmul (natPow d (k + 1)) (ringPow X x (k + 1)) := by
-  induction k with
-  | zero => simp [ringPow, natPow, X.natSmul_mul]
-  | succ k ih =>
-    change X.mul (X.natSmul d x) (ringPow X (X.natSmul d x) (k + 1)) =
-      X.natSmul (d * natPow d (k + 1)) (X.mul x (ringPow X x (k + 1)))
-    rw [ih, X.natSmul_mul, X.mul_natSmul, X.natSmul_natSmul]
-
-theorem degree_power_smul {m : Nat} (X : ProjIntersectionRing m) (d : Nat)
-    (x : X.A) (k : Nat) :
-    X.degInt (ringPow X (X.natSmul d x) k) =
-      (natPow d k : Int) * X.degInt (ringPow X x k) := by
-  cases k with
-  | zero => simp [ringPow, natPow]
-  | succ k => rw [power_smul, X.degInt_natSmul]
-
-theorem pull_power {m : Nat} {X Y : ProjIntersectionRing m}
+private theorem pullPower {m : Nat} {X Y : ProjIntersectionRing m}
     (F : FiniteProjMorphism X Y) (y : Y.A) (k : Nat) :
     F.pull (ringPow Y y k) = ringPow X (F.pull y) k := by
   induction k with
   | zero => exact F.pull_one
-  | succ k ih => simp only [ringPow, F.pull_mul, ih]
+  | succ k ih => rw [ringPow, ringPow, F.pull_mul, ih]
 
-theorem degree_formula (m : Nat) (X Y : ProjIntersectionRing m)
+private theorem scaledPower {m : Nat} (R : ProjIntersectionRing m)
+    (d : Nat) (x : R.A) (k : Nat) :
+    ringPow R (R.natSmul d x) (k + 1) =
+      R.natSmul (natPow d (k + 1)) (ringPow R x (k + 1)) := by
+  induction k with
+  | zero => simp only [ringPow, natPow, Nat.mul_one, R.natSmul_mul]
+  | succ k ih =>
+    rw [ringPow, ih, R.natSmul_mul, R.mul_natSmul, R.natSmul_natSmul]
+    rfl
+
+private theorem degreeFormula (m : Nat) (X Y : ProjIntersectionRing m)
     (F : FiniteProjMorphism X Y) :
     (F.mapDeg : Int) * projDeg Y = (natPow F.polyDeg m : Int) * projDeg X := by
-  have h := congrArg Y.degInt (F.proj_formula X.one (ringPow Y Y.H m))
-  simp only [X.one_mul, F.degInt_push, F.push_one, Y.natSmul_mul, Y.one_mul,
-    Y.degInt_natSmul, pull_power, F.pull_H, degree_power_smul] at h
-  exact h.symm
+  have hp := F.proj_formula X.one (ringPow Y Y.H m)
+  rw [X.one_mul, F.push_one, Y.natSmul_mul, Y.one_mul] at hp
+  have hd := congrArg Y.degInt hp
+  rw [F.degInt_push, Y.degInt_natSmul, pullPower, F.pull_H] at hd
+  change X.degInt (ringPow X (X.natSmul F.polyDeg X.H) m) =
+    (F.mapDeg : Int) * projDeg Y at hd
+  rw [← hd]
+  cases m with
+  | zero => simp [ringPow, natPow, projDeg]
+  | succ k => rw [scaledPower, X.degInt_natSmul]; rfl
 
-theorem pow_eq (d k : Nat) : natPow d k = d ^ k := by
+private theorem natPower (d k : Nat) : natPow d k = d ^ k := by
   induction k with
   | zero => rfl
-  | succ k ih => rw [natPow, ih, pow_succ, Nat.mul_comm]
+  | succ k ih => rw [natPow, ih, pow_succ']
 
-theorem binom_zero_of_lt (n i : Nat) (h : n < i) : binom n i = 0 := by
+private theorem binomChoose (n i : Nat) : binom n i = n.choose i := by
   induction n generalizing i with
-  | zero =>
-    cases i with
-    | zero => omega
-    | succ i => rfl
+  | zero => cases i <;> rfl
   | succ n ih =>
     cases i with
-    | zero => omega
-    | succ i => rw [binom, ih i (by omega), ih (i + 1) (by omega)]
+    | zero => rfl
+    | succ i => rw [binom, Nat.choose_succ_succ, ih, ih]
 
-theorem binom_diag (n : Nat) : binom n n = 1 := by
-  induction n with
-  | zero => rfl
-  | succ n ih => rw [binom, ih, binom_zero_of_lt n (n + 1) (by omega)]
-
-theorem segre_coeff (a b k : Nat) (i : Fin (a + 1)) (j : Fin (b + 1)) :
+private theorem segreCoeff (a b k : Nat) (i : Fin (a + 1)) (j : Fin (b + 1)) :
     segrePow a b k i j = if i.val + j.val = k then (binom k i.val : Int) else 0 := by
   induction k generalizing i j with
   | zero =>
     simp only [segrePow, prodOne, Nat.add_eq_zero_iff]
-    split <;> simp_all [binom]
+    by_cases h : i.val = 0 ∧ j.val = 0
+    · rw [if_pos h, if_pos h, h.1]
+      rfl
+    · rw [if_neg h, if_neg h]
   | succ k ih =>
-    simp only [segrePow, prodAdd, mulH1, mulH2]
-    by_cases hi : i.val = 0 <;> by_cases hj : j.val = 0
-    · simp [dif_pos hi, dif_pos hj, hi, hj]
-    · simp only [dif_pos hi, dif_neg hj, ih, Fin.val_mk, zero_add]
-      by_cases h : i.val + j.val = k + 1
-      · have hprev : i.val + (j.val - 1) = k := by omega
-        rw [if_pos h, if_pos hprev]
-        simp [hi, binom]
-      · have hprev : i.val + (j.val - 1) ≠ k := by omega
-        rw [if_neg h, if_neg hprev]
-    · simp only [dif_neg hi, dif_pos hj, ih, Fin.val_mk, add_zero]
-      by_cases h : i.val + j.val = k + 1
-      · have hprev : i.val - 1 + j.val = k := by omega
-        rw [if_pos h, if_pos hprev]
-        have hei : i.val = k + 1 := by omega
-        simp [hei, binom_diag]
-      · have hprev : i.val - 1 + j.val ≠ k := by omega
-        rw [if_neg h, if_neg hprev]
-    · simp only [dif_neg hi, dif_neg hj, ih, Fin.val_mk]
-      by_cases h : i.val + j.val = k + 1
-      · have hl : i.val - 1 + j.val = k := by omega
-        have hr : i.val + (j.val - 1) = k := by omega
-        rw [if_pos h, if_pos hl, if_pos hr]
-        have hei : i.val - 1 + 1 = i.val := by omega
-        conv_rhs => rw [← hei]
-        simp only [binom, Nat.cast_add, hei]
-      · have hl : i.val - 1 + j.val ≠ k := by omega
-        have hr : i.val + (j.val - 1) ≠ k := by omega
-        simp only [if_neg h, if_neg hl, if_neg hr, zero_add]
+    cases hi : i.val with
+    | zero =>
+      cases hj : j.val with
+      | zero => simp [segrePow, prodAdd, mulH1, mulH2, hi, hj]
+      | succ v =>
+        simp [segrePow, prodAdd, mulH1, mulH2, hi, hj, ih, binom]
+    | succ u =>
+      cases hj : j.val with
+      | zero =>
+        by_cases h : u = k
+        · subst u
+          have hz : binom k (k + 1) = 0 := by
+            rw [binomChoose, Nat.choose_eq_zero_of_lt (Nat.lt_succ_self k)]
+          simp [segrePow, prodAdd, mulH1, mulH2, hi, hj, ih, binom, hz]
+        · simp [segrePow, prodAdd, mulH1, mulH2, hi, hj, ih, h]
+      | succ v =>
+        by_cases h : u + v + 1 = k
+        · have h₁ : u + (v + 1) = k := by omega
+          have h₂ : u + 1 + v = k := by omega
+          have h₃ : u + 1 + (v + 1) = k + 1 := by omega
+          simp [segrePow, prodAdd, mulH1, mulH2, hi, hj, ih, h₁, h₂, h₃, binom]
+        · have h₁ : u + (v + 1) ≠ k := by omega
+          have h₂ : u + 1 + v ≠ k := by omega
+          have h₃ : u + 1 + (v + 1) ≠ k + 1 := by omega
+          simp [segrePow, prodAdd, mulH1, mulH2, hi, hj, ih, h₁, h₂, h₃]
 
-theorem sum_sq (k : Nat) (f : Fin k → Int) :
-    let s := sumInt k (fun i => f i * f i)
-    0 ≤ s ∧ ((∃ i, f i ≠ 0) → 0 < s) := by
+private theorem sumAsFinset (k : Nat) (f : Fin k → Int) :
+    sumInt k f = ∑ i, f i := by
   induction k with
-  | zero =>
-    refine ⟨by simp [sumInt], ?_⟩
-    rintro ⟨i, _⟩
-    exact i.elim0
+  | zero => simp [sumInt]
   | succ k ih =>
-    simp only [sumInt]
-    have hs := ih (fun i => f i.succ)
-    have hfirst := mul_self_nonneg (f 0)
-    refine ⟨add_nonneg hfirst hs.1, ?_⟩
-    rintro ⟨i, hi⟩
-    refine Fin.cases ?_ (fun j hj => ?_) i hi
-    · intro h0
-      exact add_pos_of_pos_of_nonneg (mul_self_pos.mpr h0) hs.1
-    · exact add_pos_of_nonneg_of_pos hfirst (hs.2 ⟨j, hj⟩)
+    rw [sumInt, Fin.sum_univ_succ, ih]
+    rfl
 
-end OMA.P_mo_22448
+end DegreeHelpers
 
-open OMA.P_mo_22448
-
+open DegreeHelpers in
 theorem OMA.solution : type_of% @OMA.S_mo_22448.main := by
-  refine ⟨degree_formula, ?_, ?_, segre_coeff, ?_, ⟨by decide, by decide⟩, ?_, ?_⟩
-  · intro m X Y F hX hY
-    have h := degree_formula m X Y F
-    rw [hX, hY, mul_one, mul_one] at h
-    have hm : F.mapDeg = natPow F.polyDeg m := by exact_mod_cast h
-    refine ⟨hm, fun hd hp => ?_⟩
-    rw [hm, pow_eq]
+  refine ⟨degreeFormula, ?_, ?_, segreCoeff, ?_, ?_, ?_, ?_⟩
+  · intro m X Y F hx hy
+    have h := degreeFormula m X Y F
+    simp only [hx, hy, mul_one] at h
+    have he : F.mapDeg = natPow F.polyDeg m := by exact_mod_cast h
+    refine ⟨he, ?_⟩
+    intro hm hd
+    rw [he, natPower]
     simpa only [pow_one] using
-      (pow_lt_pow_right₀ (a := F.polyDeg) (show 1 < F.polyDeg by omega) (show 1 < m by omega))
+      (pow_lt_pow_right₀ (a := F.polyDeg) (m := 1) (n := m) (by omega) (by omega))
   · intro m X Y F h
-    simpa [h] using degree_formula m X Y F
+    simpa [h] using degreeFormula m X Y F
   · intro a b
-    simp [prodDegInt, segre_coeff]
-  · intro k d f
-    have hs := sum_sq k f
-    exact ⟨sub_le_self _ hs.1, fun h => sub_lt_self _ (hs.2 h)⟩
-  · refine ⟨?_, by decide⟩
-    intro x y z
-    dsimp [cremonaMap]
-    exact ⟨by ring, by ring, by ring⟩
+    simpa [prodDegInt] using
+      segreCoeff a b (a + b) ⟨a, Nat.lt_succ_self a⟩ ⟨b, Nat.lt_succ_self b⟩
+  · decide
+  · intro k d m
+    unfold blowupPair
+    rw [sumAsFinset]
+    have hn (i : Fin k) : 0 ≤ m i * m i := mul_self_nonneg _
+    constructor
+    · have hsum : 0 ≤ ∑ i, m i * m i := Finset.sum_nonneg fun i _ => hn i
+      omega
+    · rintro ⟨i, hi⟩
+      have hsum : m i * m i ≤ ∑ j, m j * m j :=
+        Finset.single_le_sum (fun j _ => hn j) (Finset.mem_univ i)
+      have hpos : 0 < m i * m i := mul_self_pos.mpr hi
+      omega
+  · constructor
+    · intro x y z
+      simp only [cremonaMap]
+      constructor
+      · ring
+      · constructor <;> ring
+    · decide

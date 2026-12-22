@@ -1,5 +1,7 @@
 import OMAStatements.S_mo_322192
 
+/- The two-point measure is from @faddat’s merged disproof. Along positive radii tending to
+zero, its uncovered mass stays 1/2 while the proposed polynomial bound tends to zero. -/
 open MeasureTheory OMA.S_mo_322192 in
 theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_322192.main) := by
   classical
@@ -16,27 +18,19 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_322192.main) := by
     rw [hμ]; simp
   obtain ⟨δ, hδ, -, p, hp⟩ := h ℝ μ {0} (measurableSet_singleton 0) (by rw [hB]; norm_num)
     (by rw [hB]; norm_num)
-  have hc : ContinuousAt (fun ε : ℝ => ε * p.eval ε) 0 :=
-    (continuous_id.mul p.continuous).continuousAt
-  have hev : ∀ᶠ ε in nhds (0 : ℝ), ε * p.eval ε < 1 / 2 := by
-    have := hc.tendsto
-    simp only [zero_mul] at this
-    exact this.eventually (gt_mem_nhds (by norm_num))
-  obtain ⟨r, hr, hr2⟩ := Metric.eventually_nhds_iff.mp hev
-  set ε := min (r / 2) (min δ (1 / 2)) with hε
-  have hεpos : 0 < ε := by
-    rw [hε]; exact lt_min (by linarith) (lt_min hδ (by norm_num))
-  have hεr : ε ≤ r / 2 := min_le_left _ _
-  have hεδ : ε ≤ δ := (min_le_right _ _).trans (min_le_left _ _)
-  have hεh : ε ≤ 1 / 2 := (min_le_right _ _).trans (min_le_right _ _)
-  have h1 := hp ε hεpos hεδ
-  have h2 := hr2 (y := ε) (by rw [Real.dist_eq, sub_zero, abs_of_pos hεpos]; linarith)
-  have hbl : μ.real (blowup ({0} : Set ℝ) ε) = 1 / 2 := by
-    rw [hμ]
-    have a0 : (0 : ℝ) ∈ blowup ({0} : Set ℝ) ε := by
-      simp [blowup]; linarith
-    have a1 : (1 : ℝ) ∉ blowup ({0} : Set ℝ) ε := by
-      simp [blowup]; linarith
-    simp [a0, a1]
-  rw [hbl] at h1
-  linarith
+  have limit : Filter.Tendsto (fun ε : ℝ => ε * p.eval ε)
+      (nhdsWithin 0 (Set.Ioi 0)) (nhds 0) := by
+    have hc : ContinuousWithinAt (fun ε : ℝ => ε * p.eval ε) (Set.Ioi 0) 0 :=
+      (continuous_id.mul p.continuous).continuousAt.continuousWithinAt
+    simpa only [zero_mul] using hc.tendsto
+  have absurdBound : (1 / 2 : ℝ) ≤ 0 := by
+    apply ge_of_tendsto limit
+    filter_upwards [Ioo_mem_nhdsGT hδ, Ioo_mem_nhdsGT (zero_lt_one : (0 : ℝ) < 1)]
+      with ε hsmall hunit
+    have hh := hp ε hsmall.1 hsmall.2.le
+    have inside : (0 : ℝ) ∈ blowup ({0} : Set ℝ) ε := by simpa [blowup] using hunit.1.le
+    have outside : (1 : ℝ) ∉ blowup ({0} : Set ℝ) ε := by simpa [blowup] using hunit.2
+    rw [hμ] at hh
+    norm_num [inside, outside] at hh
+    exact hh
+  norm_num at absurdBound

@@ -1,33 +1,41 @@
 import OMAStatements.S_mo_34741
+import Mathlib
+
+open TopologicalSpace
 
 theorem OMA.solution : type_of% @OMA.S_mo_34741.main := by
   intro h
-  let a : TopologicalSpace.Opens ℝ := ⟨Set.Iio 0, isOpen_Iio⟩
-  let b : TopologicalSpace.Opens ℝ := ⟨Set.Ioi 0, isOpen_Ioi⟩
+  let a : Opens ℝ := ⟨Set.Iio 0, isOpen_Iio⟩
+  let b : Opens ℝ := ⟨Set.Ioi 0, isOpen_Ioi⟩
   have hab : a ⊓ b = ⊥ := by
     ext x
-    simp only [TopologicalSpace.Opens.coe_inf, TopologicalSpace.Opens.coe_bot,
-      Set.mem_inter_iff, Set.mem_empty_iff_false, iff_false, not_and]
-    intro h1 h2
-    change x < 0 at h1
-    change 0 < x at h2
-    linarith
-  have htop : aᶜ ⊔ bᶜ = ⊤ := by
-    have h0 := h (TopologicalSpace.Opens ℝ) a b
-    rwa [hab, compl_bot, top_himp] at h0
-  have hmem : (0 : ℝ) ∈ (aᶜ ⊔ bᶜ : TopologicalSpace.Opens ℝ) := by
-    rw [htop]
+    change x < 0 ∧ 0 < x ↔ False
+    exact ⟨fun ⟨h1, h2⟩ => lt_asymm h1 h2, False.elim⟩
+  have hspec := h (Opens ℝ) a b
+  rw [hab, compl_bot, top_himp] at hspec
+  have h0 : (0 : ℝ) ∈ (aᶜ ⊔ bᶜ : Opens ℝ) := by
+    rw [hspec]
     trivial
-  rcases hmem with ha | hb
-  · obtain ⟨ε, hε, hball⟩ := Metric.isOpen_iff.mp aᶜ.isOpen 0 ha
-    have h1 : -(ε / 2) ∈ aᶜ := hball (by simp [Metric.mem_ball, Real.dist_eq, abs_of_pos hε]; linarith)
-    have h2 : -(ε / 2) ∈ a := by change -(ε / 2) < 0; linarith
-    have hbot : -(ε / 2) ∈ (a ⊓ aᶜ : TopologicalSpace.Opens ℝ) := ⟨h2, h1⟩
-    rw [inf_compl_eq_bot] at hbot
+  rcases h0 with h0 | h0
+  · obtain ⟨ε, hε, hball⟩ := Metric.isOpen_iff.mp aᶜ.isOpen 0 h0
+    have hmem1 : -(ε / 2) ∈ a := by
+      show -(ε / 2) < 0
+      linarith
+    have hmem2 : -(ε / 2) ∈ aᶜ := by
+      apply hball
+      simp [Metric.mem_ball, Real.dist_eq, abs_of_pos hε]
+      linarith
+    have hbot : -(ε / 2) ∈ (a ⊓ aᶜ : Opens ℝ) := ⟨hmem1, hmem2⟩
+    rw [inf_compl_self] at hbot
     exact hbot
-  · obtain ⟨ε, hε, hball⟩ := Metric.isOpen_iff.mp bᶜ.isOpen 0 hb
-    have h1 : ε / 2 ∈ bᶜ := hball (by simp [Metric.mem_ball, Real.dist_eq, abs_of_pos hε]; linarith)
-    have h2 : ε / 2 ∈ b := by change 0 < ε / 2; linarith
-    have hbot : ε / 2 ∈ (b ⊓ bᶜ : TopologicalSpace.Opens ℝ) := ⟨h2, h1⟩
-    rw [inf_compl_eq_bot] at hbot
+  · obtain ⟨ε, hε, hball⟩ := Metric.isOpen_iff.mp bᶜ.isOpen 0 h0
+    have hmem1 : ε / 2 ∈ b := by
+      show (0 : ℝ) < ε / 2
+      linarith
+    have hmem2 : ε / 2 ∈ bᶜ := by
+      apply hball
+      simp [Metric.mem_ball, Real.dist_eq, abs_of_pos hε]
+      linarith
+    have hbot : ε / 2 ∈ (b ⊓ bᶜ : Opens ℝ) := ⟨hmem1, hmem2⟩
+    rw [inf_compl_self] at hbot
     exact hbot

@@ -1,0 +1,59 @@
+// GET /api/desk/taken (app/api/desk/taken/route.ts) with its sources stubbed: the site queue's earliest view is read
+// without by= too, where only a receipt credited at acceptance (accepted: final, whoever asks) is answered (r3 review P2:
+// an empty by skipped the read, so such a receipt was never answered).
+// Run: node --experimental-strip-types --no-warnings --test tests/desk-taken-route.test.mjs   (Node 22.15+, module.registerHooks)
+import test from "node:test";
+import assert from "node:assert/strict";
+import { registerHooks } from "node:module";
+
+const STUBS = {
+  "next/server": `export const NextResponse = { json: (b, init = {}) => new Response(JSON.stringify(b), { status: init.status ?? 200, headers: init.headers }) };`,
+  "@/lib/desk": `export const json = (b, status = 200) => new Response(JSON.stringify(b), { status });`,
+  "@/lib/params": `export const HANDLE_RE = /^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})$/;`,
+  "@/lib/site": `export const REPO = "o/r";`,
+  "@/lib/pendingprs": `export const getPending = async () => new Map(); export const pendingCapped = () => new Set();`,
+  // the store's holds from globalThis.__earliest (path -> receipt): credited/checked in the shared final set, the others
+  // in their path's window
+  "@/lib/submitenv": `const E = () => Object.entries(globalThis.__earliest ?? {});
+    const count = (v) => { globalThis.__reads = (globalThis.__reads ?? 0) + 1; return v; };
+    export const submitStore = () => ({
+      deskFinalHolds: async () => count({ holds: new Map(E().filter(([, e]) => e.accepted || e.checked)), truncated: false }),
+      receiptSeqAtOrAfter: async () => 1,
+      deskWindowHolds: async (paths) => count(new Map(E().filter(([p, e]) => paths.includes(p) && !e.accepted && !e.checked).map(([p, e]) => [p, [e]]))),
+    }); export const submitLive = async () => true;`,
+  "@/lib/edgecache": `export const cachedJSON = async (k, t, f) => f();`,
+  "@/lib/mainindex": `export const freshMainSnapshot = async () => null;`,
+  "@/lib/acceptholds": `export const acceptHolds = async () => ({ credit: true });`,
+  "@/lib/deskonmain": `export const ON_MAIN_MAX_AGE_MS = 1800000;`,
+};
+registerHooks({
+  resolve(specifier, context, next) {
+    if (specifier in STUBS) return { url: `stub:${specifier}`, shortCircuit: true, format: "module" };
+    if (!specifier.startsWith("@/")) return next(specifier, context);
+    return next(new URL(`../${specifier.slice(2)}.ts`, import.meta.url).href, context);
+  },
+  load(url, context, next) {
+    if (url.startsWith("stub:")) return { format: "module", source: STUBS[url.slice(5)], shortCircuit: true };
+    return next(url, context);
+  },
+});
+const { GET } = await import("../app/api/desk/taken/route.ts");
+
+test("r3 review P2: without by=, a receipt credited at acceptance is answered (the queue is read); an ordinary receipt still needs by=", async () => {
+  const at = new Date(Date.now() - 60_000).toISOString();
+  globalThis.__earliest = {
+    "proofs/zz_acc_1.lean": { seq: 5, handle: "alice", receivedAt: at, accepted: true },
+    "proofs/zz_plain_2.lean": { seq: 6, handle: "bob", receivedAt: at },
+    "proofs/zz_chk_3.lean": { seq: 7, handle: "dan", receivedAt: at, checked: true },
+  };
+  const ask = async (by) => (await (await GET(new Request(`https://x/api/desk/taken?ids=zz_acc_1,zz_plain_2,zz_chk_3${by === null ? "" : `&by=${by}`}`))).json());
+  globalThis.__reads = 0;
+  const a = await ask(null);
+  assert.equal(globalThis.__reads, 1, "the queue (its shared final set) is read without by=");
+  assert.ok(a.sources.includes("queue"));
+  assert.deepEqual(Object.keys(a.taken).sort(), ["zz_acc_1", "zz_chk_3"], "only the receipts credited at acceptance or accepted by the checking server");
+  assert.equal(a.taken.zz_chk_3.checked, true);
+  assert.equal(a.taken.zz_acc_1.why, "site");
+  const c = await ask("carol");
+  assert.deepEqual(Object.keys(c.taken).sort(), ["zz_acc_1", "zz_chk_3", "zz_plain_2"], "with by=, all three (another author's)");
+});

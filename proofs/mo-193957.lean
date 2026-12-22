@@ -1,8 +1,6 @@
 import OMAStatements.S_mo_193957
-import Mathlib
 
 open Equiv
-open OMA.S_mo_193957
 
 
 theorem OMA.solution : type_of% @OMA.S_mo_193957.main := by
