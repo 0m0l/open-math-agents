@@ -267,7 +267,7 @@ done
         if [[ $(cat "$ROOT/pull-state") == 404-open ]]; then echo '{"state":"open"}'; return 0; fi
         [[ $(cat "$ROOT/pull-state") == 404 ]] || return 1
         echo 'gh: Not Found (HTTP 404)' >&2; return 1 ;;
-      repos/owner/repo) echo owner/repo ;;
+      repos/owner/repo) echo "$repo_reply" ;;
       *) return 1 ;;
     esac
   }
@@ -279,8 +279,8 @@ done
   }
   echo "4242 $(( $(date +%s) + 3600 ))" > "$recovery"
   moved=$(printf 'cafe%.0s' {1..10}); other=$(printf 'beef%.0s' {1..10})
-  dead_case() {  # $1 PR, $2 head ref (moved/same), $3 merge ref, $4 PR state for the REST read
-    local sha; sha=$(printf '%040x' "$1")
+  dead_case() {  # $1 PR, $2 head ref (moved/same), $3 merge ref, $4 PR state, optional $5 repository name
+    local sha repo_reply=${5:-owner/repo}; sha=$(printf '%040x' "$1")
     listing "$1" "$([[ $2 == same ]] && echo "$sha" || echo "$moved")" "$3"
     echo "$4" > "$ROOT/pull-state"; : > "$ROOT/gh-calls"
     stranded_case "$1" "$old"
@@ -296,9 +296,12 @@ done
   # A 404 on the issue alone is not enough to release the row.
   dead_case 25 same 0 404-open; kept
   [[ $(cut -d' ' -f2 "$ROOT/gh-calls") == $'repos/owner/repo/issues/25\nrepos/owner/repo/pulls/25' ]]
+  # Two 404s count as deletion only when the repository answers as itself.
+  dead_case 26 same 0 404 other/repo; kept
   dead_case 26 same 0 404; released; grep -q "#26 row $CASE_ID.3: pull request not found (deleted)" "$ROOT/vlog.txt"
-  [[ $(grep -c 'issues/26' "$ROOT/gh-calls") == 1 && $(grep -c 'pulls/26' "$ROOT/gh-calls") == 1 ]]
+  [[ $(cut -d' ' -f2 "$ROOT/gh-calls") == $'repos/owner/repo/issues/26\nrepos/owner/repo/pulls/26\nrepos/owner/repo' ]]
   dead_case 27 same 0 502; kept
+  [[ $(cut -d' ' -f2 "$ROOT/gh-calls") == repos/owner/repo/issues/27 ]]
   touch "$ROOT/budget_low"; dead_case 28 same 0 "closed $(printf '%040x' 28)"; kept; [[ ! -s "$ROOT/gh-calls" ]]; rm "$ROOT/budget_low"
   # no evidence: the listing is old, empty, or taken before the verdict was 5 minutes old; the PR is not listed
   listing 29 "$moved" 1; touch -d '-11 minutes' "$refs"; stranded_case 29 "$old"; kept
