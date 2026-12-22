@@ -220,11 +220,18 @@ TREES=429 share "" 0 0 0; scope "Problem proposal: new-one" 1 && fail "3: skips 
 PARENTS=false share "" 0 0 0; scope "Problem proposal: new-one" 1 && fail "3: skips without the parents"
 
 # 4. sparse: two reads (the commit, then the selected files at once), whichever is refused; only the files selected.
+# The contents received are counted too: files that are read and not written show nowhere else.
+only() { # <folder> <what of the commit's files is selected, a filter>
+  "$real" -C "$1" cat-file --batch-all-objects --batch-check | awk '$2 == "blob" { print $1 }' | sort > "$T/received"
+  "$real" -C "$T/seed" ls-tree -r "$merge" | eval "$2" | awk '{ print $3 }' | sort -u > "$T/selected"
+  [[ -s $T/selected ]] && diff "$T/selected" "$T/received" > "$T/out"
+}
 for refuse in 0 1 3; do
   rm -rf "${T:?}/w4"
   REFUSE=$refuse PATTERNS=$'/*\n!/proofs/**/*.lean\n!/statements/**/*.lean\n!/reductions/**/*.lean\n' run "$T/w4" sparse || fail "4: refused $refuse times"
   [[ $(fetches) == $((refuse + 2)) ]] || fail "4: $(fetches) fetches"
   diff <(list "$T/seed" | grep -v '\.lean$') <(list "$T/w4") > "$T/out" || fail "4: the files"
+  only "$T/w4" "grep -v '\.lean$'" || fail "4: contents received that are not selected, or the reverse"
 done
 ! grep -rqF "$basic" "$T/w4/.git" || fail "4: the token is in the repository"
 # (the second read refused, the first not)
@@ -232,6 +239,9 @@ sed 's/<= ${REFUSE:-0}/== ${REFUSE:-0}/' "$T/bin/git" > "$T/bin/git2"; chmod +x 
 rm -rf "${T:?}/w4"; REFUSE=2 PATTERNS=/tools/ run "$T/w4" sparse || fail "4: the second read refused"
 [[ $(fetches) == 3 && $(list "$T/w4" | wc -l) == 4 ]] || fail "4: the second read"
 mv "$T/bin/git1" "$T/bin/git"
+only "$T/w4" "grep -P '\t\"?tools/'" || fail "4: contents of other folders received"
+rm -rf "${T:?}/w4"; REFUSE=0 PATTERNS=/none/ run "$T/w4" sparse && fail "4: green with no file selected"
+[[ $(fetches) == 1 ]] && grep -q '::error::no file matches the patterns' "$T/out" || fail "4: no file selected"
 
 # 4b. fill: every file into a clone that has the commit and its folders, from the archive in one call, no Git read, nothing
 # else changed; refused, cut or another commit's: an error, and no reference left.

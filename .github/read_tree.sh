@@ -226,7 +226,9 @@ case ${1:-} in
     git update-ref --no-deref HEAD "$sha"
     printf '%s\n' "${PATTERNS:?}" | git sparse-checkout set --no-cone --stdin
     # The index of the commit, each file marked in or out by the patterns, nothing written yet: the contents to read.
+    # (read-tree alone marks every file in: without the second command, all the contents were read)
     git read-tree -m "$sha"
+    git sparse-checkout reapply
     list=$(mktemp)
     git ls-files -s -t | awk '$1 != "S" && $2 != "160000" { print $3 }' | sort -u > "$list"
     [[ -s $list ]] || die "no file matches the patterns"
