@@ -2298,6 +2298,31 @@ replace_len() {
   esac
   return 2
 }
+# proved_above <path>: the already-proved rules (tools/lint.py, #332917) before any check: 0 when START has a proof of the
+# file's target, of a target above it, or of a twin (AP: the nearest one's id), 1 when it has none, 2 when that cannot be
+# read here (the checker decides, as before). The paths are the rule's own (lint.py --base-paths: the file, then those),
+# read once per target. 22 Dec: the checking server ran that lint without main's list, so it skipped these rules: 190
+# such proofs landed in 21 hours, one point each, and 2,582 waited in the queue.
+declare -A AP_SEEN=()
+proved_above() {
+  local k=$1 asked o t; local -a want=()
+  AP=""
+  [[ $1 =~ ^(proofs/(.+)\.R[0-9]{1,2}\.H[0-9]{1,2}|reductions/(.+)\.R[0-9]{1,2})\.lean$ ]] && k=${BASH_REMATCH[2]}${BASH_REMATCH[3]}
+  if [[ -z ${AP_SEEN[$k]+x} ]]; then
+    [[ -f $ROOT/tools/lint.py ]] || return 2
+    asked=$(python3 -I "$ROOT/tools/lint.py" --base-paths "$1" 2> /dev/null < /dev/null) && [[ $asked == "$1"* ]] || return 2
+    mapfile -t want <<< "$asked"; want=("${want[@]:1}")
+    AP_SEEN[$k]=""
+    if (( ${#want[@]} )); then
+      o=$("${G[@]}" --literal-pathspecs ls-tree --name-only "$START" -- "${want[@]}" 2> /dev/null) || { unset "AP_SEEN[$k]"; return 2; }
+      for t in "${want[@]}"; do
+        [[ $'\n'$o$'\n' == *$'\n'"$t"$'\n'* ]] || continue
+        t=${t#proofs/}; AP_SEEN[$k]=${t%.lean}; break
+      done
+    fi
+  fi
+  AP=${AP_SEEN[$k]}; [[ -n $AP ]]
+}
 prereq_retry=${SITE_PREREQ_RETRY_SECONDS:-1800}; [[ $prereq_retry =~ ^[0-9]{1,6}$ ]] || prereq_retry=1800; prereq_retry=$(( 10#$prereq_retry ))
 for (( i = 0; i < N; i++ )); do
   [[ -z ${VERDICT[$i]} ]] || continue
@@ -2318,6 +2343,19 @@ for (( i = 0; i < N; i++ )); do
       VERDICT[$i]=rejected; REASON[$i]="already proved: $p is on main. A new proof replaces it only if it is at least 5% and 20 characters shorter, comments, spaces, unused declarations and local helper names not counted (yours: $ln_new, current: $ln_old); otherwise take another problem"
       log "$p (receipt ${SEQ[$i]}): not shorter than the proof on main ($ln_new, main's $ln_old): rejected before any check"; continue
     fi
+  fi
+  # (a new proof of a twin, a step or a reduction whose target, or one above it, is proved on main: it adds nothing,
+  # rejected here in the lint's words; no point is taken back, and it is not the author's waste: lib/submitstore.ts)
+  if [[ ${STATUS[$i]} == A && $p != statements/* ]] && proved_above "$p"; then
+    t=${p#*/}; t=${t%.lean}
+    if [[ $p == reductions/* ]]; then t=${t%.R*}; what="a reduction of $t"
+    elif [[ $t =~ ^(.+)\.R[0-9]{1,2}\.H[0-9]{1,2}$ ]]; then t=${BASH_REMATCH[1]}; what="a step proof under $t"
+    else what=""; fi
+    VERDICT[$i]=rejected
+    if [[ -n $what ]]; then
+      REASON[$i]="already proved: proofs/$AP.lean is on main, so $what adds nothing ($AP is $([[ $AP == "$t" ]] && echo "its target" || echo "an ancestor or a twin of it")); take another problem"
+    else REASON[$i]="already proved: twin $AP of $t is on main (proofs/$AP.lean: the same problem, listed twice, data/twins.json); take another problem"; fi
+    log "$p (receipt ${SEQ[$i]}): $AP is proved on main: rejected before any check"; continue
   fi
   # Filed early (the owner's rule for pull requests, tools/verdict_one.sh): a new proof received before its statement
   # or reduction was on main is rejected, unless that prerequisite came in the same submission (a proof travels with its

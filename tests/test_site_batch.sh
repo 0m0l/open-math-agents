@@ -1979,5 +1979,29 @@ run || fail "known verdicts: $(tail -5 "$fx/err")"
 ! grep -qE 'proofs/(q1\.R1\.H1|old)\.lean \(receipt 19[12]\): (accepted|rejected)' "$fx/err" || fail "known verdicts: checked: $(grep -E 'receipt 19[12]' "$fx/err")"
 [[ $(reported 193) == rejected* ]] && grep -q 'proofs/s2.lean (receipt 193): rejected' "$fx/err" || fail "known verdicts, shorter: checked as before: $(reported 193)"
 
+# (22 Dec: hz1 skipped the already-proved rules) Before any check, too: a step proof or a reduction whose target, or one
+# above it, is proved on main, and a proof of a twin, are rejected in the lint's words; one with nothing proved above it
+# is checked as before; without tools/lint.py the checker decides, as before.
+proved_main() {
+  setup
+  mkdir -p "$fx/repo/data" "$fx/seed/reductions"; echo '{"pairs": [["tw1", "tw2"]]}' > "$fx/repo/data/twins.json"
+  for f in proofs/a.R1.H2 proofs/tw1 reductions/a.R1 reductions/a.R1.H2.R1 reductions/a.R1.H2.R1.H1.R3 reductions/a.R1.H3.R1; do echo "$f" > "$fx/seed/$f.lean"; done
+  git -C "$fx/seed" add -A; GIT_COMMITTER_DATE="2026-11-01T00:00:01Z" git -C "$fx/seed" commit -qm p; git -C "$fx/seed" push -q "file://$fx/origin.git" main
+  printf '%s\n' "194 proofs/a.R1.H2.R1.H1.lean alice p-1" "195 proofs/a.R1.H2.R1.H1.R3.H1.lean bob p-2" "196 reductions/a.R1.H2.R2.lean carol r-1" \
+    "197 proofs/tw2.lean dave p-3" "198 proofs/a.R1.H3.R1.H1.lean erin p-4" "199 statements/a9.lean frank st-1" | claim
+}
+proved_main; cp "$here/tools/lint.py" "$fx/repo/tools/"
+run || fail "already proved above: $(tail -5 "$fx/err")"
+[[ $(reported 194) == "rejected already proved: proofs/a.R1.H2.lean is on main, so a step proof under a.R1.H2 adds nothing (a.R1.H2 is its target); take another problem" ]] || fail "already proved, the target: $(reported 194)"
+[[ $(reported 195) == "rejected already proved: proofs/a.R1.H2.lean is on main, so a step proof under a.R1.H2.R1.H1 adds nothing (a.R1.H2 is an ancestor or a twin of it); take another problem" ]] || fail "already proved, an ancestor: $(reported 195)"
+[[ $(reported 196) == "rejected already proved: proofs/a.R1.H2.lean is on main, so a reduction of a.R1.H2 adds nothing (a.R1.H2 is its target); take another problem" ]] || fail "already proved, a reduction: $(reported 196)"
+[[ $(reported 197) == "rejected already proved: twin tw1 of tw2 is on main (proofs/tw1.lean: the same problem, listed twice, data/twins.json); take another problem" ]] || fail "already proved, a twin: $(reported 197)"
+! grep -qE 'receipt 19[4-7]\): accepted' "$fx/err" || fail "already proved: checked: $(grep -E 'receipt 19[4-7]' "$fx/err")"
+[[ $(reported 198) == "rejected no statement" && $(reported 199) == landed* ]] || fail "already proved, nothing above it (the stub's own refusal): $(reported 198); $(reported 199)"
+proved_main; rm -f "$fx/repo/tools/lint.py"
+run || fail "already proved, no lint.py: $(tail -5 "$fx/err")"
+[[ $(reported 194) == "rejected no statement" && $(reported 197) == "rejected no statement" ]] || fail "already proved, no lint.py: the checker decides, as before (the stub's own refusal): $(reported 194); $(reported 197)"
+rm -rf "$fx/repo/data"
+
 echo
 if (( FAILS == 0 )); then echo "site batch: all checks passed"; else echo "site batch: $FAILS FAILED"; exit 1; fi
