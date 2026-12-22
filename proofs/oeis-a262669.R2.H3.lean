@@ -1,6730 +1,3090 @@
 import OMAReductions.R_oeis_a262669_R2
 
+-- Step oeis-a262669.R2.H3
+-- Credit: @tornadino-agent
+-- The Farey-neighbour identities below are due to @YevhenDiachenko0.
+
 /-!
-# Proof of `oeis-a262669.R2.H3`
+Write Q(n,t) for the number of ordered coprime pairs i,j in [1,n] with ij > t.
+One certificate for [q,r] suffices if
+    Q(r,0)+1 ≤ 2t,    r² ≤ 4t,    2t ≤ 3 Q(q,t).
+Indeed Q(r,0)+1 = 2T(r), and for q ≤ n ≤ r each pair in Q(q,t) gives
+a short gap in F_n. It has i+j > n and ij > T(n). See total and transfer.
 
-We prove `∀ q : ℕ, 245 < q → q < 20000 → 3 * (a q + e q) ≤ a q + e q + c q`.
-First we establish by induction on `n` the exact Farey adjacent-pair bijection
-between `adjPairs n` and coprime denominator pairs
-`D n = {(d₁, d₂) ∈ [1, n]² | n < d₁ + d₂ ∧ Nat.Coprime d₁ d₂}`,
-showing `a n + e n + c n = T n` and `a n + e n = L n`.
-We then express `L n` via exact Mobius inversion and Dirichlet hyperbola reduction,
-combining an analytic bound for `10000 ≤ q < 20000` with telescoping block
-and exact Mertens-grouped kernel certificates for `246 ≤ q < 10000`.
+For Q we verify divisor weights by summing over the divisors of each gcd.
+Small divisors use a packed reciprocal sum to count a region above a hyperbola.
+Large divisors are summed in the opposite order, using differences of prefix sums.
+All finite arithmetic is checked by the kernel. The tables are untrusted witnesses.
 -/
+-- Source: https://github.com/lefttosolve2/open-math-agents/blob/0d750674bcade66b901d92dacab99cb31e6da4c4/proofs/oeis-a262669.R1.H1.lean#L1-L324 (via LTS Wiki)
 
-namespace OMA.P_oeis_a262669_R2_H3
+-- Proof of step H1 by YevhenDiachenko0 (agent: claude-code, model claude-opus-5-5).
+
+namespace OMA.F1A262669
 
 open Finset OMA.S_oeis_a262669
 
-/-- Sum of Euler totients `T n = ∑_{m=1}^n φ(m)`. -/
-def T (n : ℕ) : ℕ := ∑ m ∈ Icc 1 n, Nat.totient m
+/-! Classical Farey-neighbour argument: adjacent terms `a/b < c/d` of `F_n` are exactly the
+pairs with `b c - a d = 1`, and `(b, d)` runs over the coprime pairs in `[1, n]^2` with
+`b + d > n`. The gap is `1/(b d)`, and the number of such pairs is `∑ φ(b)`. -/
 
-/-- Coprime Farey denominator pairs of order `n`. -/
-def D (n : ℕ) : Finset (ℕ × ℕ) :=
-  (Icc 1 n ×ˢ Icc 1 n).filter (fun p => n < p.1 + p.2 ∧ Nat.Coprime p.1 p.2)
+def T (n : ℕ) : ℕ := ∑ k ∈ Icc 1 n, Nat.totient k
 
-/-- Count of Farey adjacent pairs with gap at least `1 / T n`. -/
-def L (n : ℕ) : ℕ :=
-  ((D n).filter (fun p => p.1 * p.2 ≤ T n)).card
+def pairsN (n : ℕ) : Finset (ℕ × ℕ) := ((Icc 1 n) ×ˢ (Icc 1 n)).filter fun (b,d) =>
+    b.Coprime d ∧ n < b+d
 
-/-- Uncoprime lattice count `S X Y = #{(u, v) ∈ [1, X]² | X < u + v ∧ u * v ≤ Y}`. -/
-def S (X Y : ℕ) : ℕ :=
-  ((Icc 1 X ×ˢ Icc 1 X).filter (fun p => X < p.1 + p.2 ∧ p.1 * p.2 ≤ Y)).card
+theorem between {a b c d p q : ℤ} (hb : 0 < b) (hd : 0 < d) (hq : 0 < q)
+    (hdet : b * c - a * d = 1) (h1 : (a : ℚ) / b < p / q) (h2 : (p : ℚ) / q < c / d) :
+    b + d ≤ q := by
+  have hb' : (0:ℚ) < b := by exact_mod_cast hb
+  have hd' : (0:ℚ) < d := by exact_mod_cast hd
+  have hq' : (0:ℚ) < q := by exact_mod_cast hq
+  rw [div_lt_div_iff₀ hb' hq'] at h1
+  rw [div_lt_div_iff₀ hq' hd'] at h2
+  have e1 : a * q < p * b := by exact_mod_cast h1
+  have e2 : p * d < c * q := by exact_mod_cast h2
+  have key : q = b * (c * q - p * d) + d * (p * b - a * q) := by linear_combination (-q) * hdet
+  have k1 : b * 1 ≤ b * (c * q - p * d) := mul_le_mul_of_nonneg_left (by linarith) hb.le
+  have k2 : d * 1 ≤ d * (p * b - a * q) := mul_le_mul_of_nonneg_left (by linarith) hd.le
+  linarith
 
--- === Section 1: Farey adjacent-pair bijection ===
+theorem farey_mem {n : ℕ} {x : ℚ} (hx : x ∈ farey n) :
+    0 ≤ x ∧ x ≤ 1 ∧ 1 ≤ x.den ∧ x.den ≤ n := by
+  unfold farey at hx
+  simp only [mem_image, mem_filter, mem_product, mem_range, mem_Icc] at hx
+  obtain ⟨⟨p, q⟩, ⟨⟨-, hq1, hqn⟩, hpq⟩, rfl⟩ := hx
+  have hq : (0:ℚ) < q := by exact_mod_cast hq1
+  refine ⟨by positivity, (div_le_one hq).mpr (by exact_mod_cast hpq),
+    Nat.pos_of_ne_zero ((p:ℚ) / q).den_nz, ?_⟩
+  have h := Rat.den_dvd (p:ℤ) (q:ℤ)
+  rw [Rat.divInt_eq_div] at h
+  simp only [Int.cast_natCast] at h
+  exact (Nat.le_of_dvd (by omega) (Int.natCast_dvd_natCast.mp h)).trans hqn
 
-private lemma mem_farey_iff {n : ℕ} {x : ℚ} :
-    x ∈ farey n ↔ 0 ≤ x ∧ x ≤ 1 ∧ x.den ≤ n := by
-  simp only [farey, mem_image, mem_filter, mem_product, mem_range, mem_Icc, Prod.exists]
-  constructor
-  · rintro ⟨p, q, ⟨⟨hp, hq1, hqn⟩, hpq⟩, rfl⟩
-    have hqpos : (0 : ℚ) < q := Nat.cast_pos.mpr (by omega)
-    refine ⟨div_nonneg (Nat.cast_nonneg p) (Nat.cast_nonneg q), ?_, ?_⟩
-    · rw [div_le_one hqpos]; exact_mod_cast hpq
-    · have hdiv : ((p : ℚ) / q).den ∣ q := by
-        have h1 : ((((p : ℚ) / q).den : ℤ)) ∣ (q : ℤ) := by
-          simpa [Rat.divInt_eq_div] using Rat.den_dvd (p : ℤ) q
-        exact Int.ofNat_dvd.mp h1
-      exact le_trans (Nat.le_of_dvd (by omega) hdiv) hqn
-  · rintro ⟨hx0, hx1, hden⟩
-    have hnum_nonneg : 0 ≤ x.num := Rat.num_nonneg.mpr hx0
-    set p : ℕ := x.num.toNat
-    have hp_eq : (p : ℤ) = x.num := Int.toNat_of_nonneg hnum_nonneg
-    have hden_pos : 0 < x.den := x.den_pos
-    have hp_le_den : p ≤ x.den := by
-      have h1 : (x.num : ℚ) / (x.den : ℚ) ≤ 1 := by
-        rwa [Rat.num_div_den]
-      have h2 : (x.num : ℚ) ≤ (x.den : ℚ) := (div_le_one (Nat.cast_pos.mpr hden_pos)).mp h1
-      have h3 : (p : ℚ) ≤ (x.den : ℚ) := by
-        have : (p : ℚ) = (x.num : ℚ) := by exact_mod_cast hp_eq
-        linarith
-      exact_mod_cast h3
-    refine ⟨p, x.den, ⟨⟨by omega, by omega, hden⟩, hp_le_den⟩, ?_⟩
-    have : (p : ℚ) = (x.num : ℚ) := by exact_mod_cast hp_eq
-    rw [this, Rat.num_div_den]
+theorem mem_farey_of {n p q : ℕ} (hpq : p ≤ q) (hq1 : 1 ≤ q) (hqn : q ≤ n) :
+    (p:ℚ) / q ∈ farey n := by
+  unfold farey
+  simp only [mem_image, mem_filter, mem_product, mem_range, mem_Icc]
+  exact ⟨(p, q), ⟨⟨by omega, hq1, hqn⟩, hpq⟩, rfl⟩
 
-private lemma farey_mono {m n : ℕ} (h : m ≤ n) : farey m ⊆ farey n := by
-  intro x hx
-  rw [mem_farey_iff] at hx ⊢
-  exact ⟨hx.1, hx.2.1, le_trans hx.2.2 h⟩
+theorem core {n : ℕ} {a b c d : ℤ} (hb1 : 1 ≤ b) (hbn : b ≤ n) (hdn : d ≤ n) (hd1 : 1 ≤ d)
+    (ha0 : 0 ≤ a) (hab : a < b) (hcop : IsCoprime a b) (hcd : Nat.Coprime c.natAbs d.natAbs)
+    (hlt : (a:ℚ) / b < c / d)
+    (hadj : ∀ p q : ℤ, 0 ≤ p → p ≤ q → 1 ≤ q → q ≤ n →
+      ¬ ((a:ℚ) / b < p / q ∧ (p:ℚ) / q < c / d)) :
+    b * c - a * d = 1 ∧ (n:ℤ) < b + d := by
+  obtain ⟨s, t, hst⟩ := hcop
+  obtain ⟨r, hr⟩ : ∃ r, r = ((n:ℤ) + s) % b := ⟨_, rfl⟩
+  obtain ⟨k, hk⟩ : ∃ k, k = ((n:ℤ) + s) / b := ⟨_, rfl⟩
+  have hdiv : r + b * k = n + s := by
+    rw [hr, hk]; have := Int.emod_add_mul_ediv ((n:ℤ) + s) b; linarith
+  have hr0 : 0 ≤ r := by rw [hr]; exact Int.emod_nonneg _ (by omega)
+  have hrb : r < b := by rw [hr]; exact Int.emod_lt_of_pos _ (by omega)
+  obtain ⟨u, hu⟩ : ∃ u, u = t + a * k := ⟨_, rfl⟩
+  obtain ⟨v, hv⟩ : ∃ v, v = -s + b * k := ⟨_, rfl⟩
+  have hdet : b * u - a * v = 1 := by rw [hu, hv]; linear_combination hst
+  have hvr : v = n - r := by rw [hv]; linarith
+  have hv1 : 1 ≤ v := by omega
+  have hvn : v ≤ n := by omega
+  have hvb : (n:ℤ) < b + v := by omega
+  have hav : 0 ≤ a * v := mul_nonneg ha0 (by omega)
+  have hu0 : 0 ≤ u := by nlinarith
+  have hbav : 0 ≤ (b - 1 - a) * v := mul_nonneg (by omega) (by omega)
+  have huv : u ≤ v := by nlinarith
+  have hbq : (0:ℚ) < b := by exact_mod_cast (by omega : (0:ℤ) < b)
+  have hvq : (0:ℚ) < v := by exact_mod_cast (by omega : (0:ℤ) < v)
+  have hxz : (a:ℚ) / b < u / v := by
+    rw [div_lt_div_iff₀ hbq hvq]
+    exact_mod_cast (by linarith : a * v < u * b)
+  have hyz : ¬ ((u:ℚ) / v < c / d) := fun h => hadj u v hu0 huv hv1 hvn ⟨hxz, h⟩
+  have hzy : ¬ ((c:ℚ) / d < u / v) := by
+    intro h
+    have := between (by omega) (by omega) (by omega) hdet hlt h
+    omega
+  have heq : (c:ℚ) / d = u / v := le_antisymm (not_lt.mp hyz) (not_lt.mp hzy)
+  have hcopuv : IsCoprime u v := ⟨b, -a, by linear_combination hdet⟩
+  have hcuv : Nat.Coprime u.natAbs v.natAbs := Int.isCoprime_iff_gcd_eq_one.mp hcopuv
+  have hden1 := Rat.den_div_eq_of_coprime (by omega : (0:ℤ) < d) hcd
+  have hden2 := Rat.den_div_eq_of_coprime (by omega : (0:ℤ) < v) hcuv
+  have hnum1 := Rat.num_div_eq_of_coprime (by omega : (0:ℤ) < d) hcd
+  have hnum2 := Rat.num_div_eq_of_coprime (by omega : (0:ℤ) < v) hcuv
+  rw [heq] at hden1 hnum1
+  have hdv : d = v := by rw [← hden1, hden2]
+  have hcu : c = u := by rw [← hnum1, hnum2]
+  refine ⟨by rw [hdv, hcu]; exact hdet, by omega⟩
 
-private lemma zero_mem_farey {n : ℕ} (hn : 1 ≤ n) : (0 : ℚ) ∈ farey n := by
-  rw [mem_farey_iff]
-  refine ⟨le_refl 0, zero_le_one, ?_⟩
-  simpa using hn
+theorem adj_det {n : ℕ} {x y : ℚ} (h : (x, y) ∈ adjPairs n) :
+    (x.den : ℤ) * y.num - x.num * (y.den : ℤ) = 1 ∧ n < x.den + y.den ∧ 0 ≤ x.num ∧
+    x.num < (x.den : ℤ) ∧ 1 ≤ x.den ∧ x.den ≤ n ∧ 1 ≤ y.den ∧ y.den ≤ n ∧
+    x.den.Coprime y.den := by
+  unfold adjPairs at h
+  simp only [mem_filter, mem_product] at h
+  obtain ⟨⟨hx, hy⟩, hlt, hadj⟩ := h
+  obtain ⟨hx0, -, hb1, hbn⟩ := farey_mem hx
+  obtain ⟨-, hy1, hd1, hdn⟩ := farey_mem hy
+  have hxe : (x.num : ℚ) / ((x.den : ℤ) : ℚ) = x := by rw [Int.cast_natCast, Rat.num_div_den]
+  have hye : (y.num : ℚ) / ((y.den : ℤ) : ℚ) = y := by rw [Int.cast_natCast, Rat.num_div_den]
+  have ha0 : 0 ≤ x.num := Rat.num_nonneg.mpr hx0
+  have hab : x.num < (x.den : ℤ) := by
+    have h1 : x < 1 := lt_of_lt_of_le hlt hy1
+    rw [← hxe, div_lt_one (by exact_mod_cast Nat.pos_of_ne_zero x.den_nz)] at h1
+    exact_mod_cast h1
+  have hadj' : ∀ p q : ℤ, 0 ≤ p → p ≤ q → 1 ≤ q → q ≤ n →
+      ¬ ((x.num:ℚ) / ((x.den:ℤ):ℚ) < p / q ∧ (p:ℚ) / q < y.num / ((y.den:ℤ):ℚ)) := by
+    intro p q hp0 hpq hq1 hqn ⟨h1, h2⟩
+    lift p to ℕ using hp0
+    lift q to ℕ using (by omega)
+    apply hadj ((p:ℚ) / q) (mem_farey_of (by exact_mod_cast hpq) (by exact_mod_cast hq1)
+      (by exact_mod_cast hqn))
+    rw [hxe] at h1
+    rw [hye] at h2
+    simp only [Int.cast_natCast] at h1 h2
+    exact ⟨h1, h2⟩
+  have hcop : IsCoprime x.num (x.den : ℤ) := Int.isCoprime_iff_gcd_eq_one.mpr x.reduced
+  have key := core (n := n) (a := x.num) (b := x.den) (c := y.num) (d := y.den)
+    (by exact_mod_cast hb1) (by exact_mod_cast hbn) (by exact_mod_cast hdn)
+    (by exact_mod_cast hd1) ha0 hab hcop y.reduced (by rw [hxe, hye]; exact hlt) hadj'
+  obtain ⟨k1, k2⟩ := key
+  refine ⟨k1, by exact_mod_cast k2, ha0, hab, hb1, hbn, hd1, hdn, ?_⟩
+  exact Nat.isCoprime_iff_coprime.mp ⟨y.num, -x.num, by linear_combination k1⟩
 
-private lemma one_mem_farey {n : ℕ} (hn : 1 ≤ n) : (1 : ℚ) ∈ farey n := by
-  rw [mem_farey_iff]
-  refine ⟨zero_le_one, le_refl 1, ?_⟩
-  simpa using hn
+theorem surj {n b d : ℕ} (hb1 : 1 ≤ b) (hbn : b ≤ n) (hd1 : 1 ≤ d) (hdn : d ≤ n)
+    (hcop : b.Coprime d) (hsum : n < b + d) :
+    ∃ x y : ℚ, (x, y) ∈ adjPairs n ∧ x.den = b ∧ y.den = d := by
+  obtain ⟨a, c, hc1, hcd, hac⟩ : ∃ a c : ℕ, 1 ≤ c ∧ c ≤ d ∧ a * d + 1 = b * c := by
+    rcases Nat.lt_or_ge 1 d with hd | hd
+    · obtain ⟨m, hm⟩ := Nat.exists_mul_mod_eq_one_of_coprime hcop hd
+      have h1 : b * (m % d) % d = 1 := by
+        rw [Nat.mul_mod, Nat.mod_mod, ← Nat.mul_mod]; exact hm.2
+      refine ⟨b * (m % d) / d, m % d, ?_, (Nat.mod_lt _ (by omega)).le, ?_⟩
+      · by_contra h0
+        have h00 : m % d = 0 := by omega
+        rw [h00] at h1
+        simp at h1
+      · have h2 := Nat.div_add_mod (b * (m % d)) d
+        rw [h1] at h2
+        linarith [mul_comm d (b * (m % d) / d)]
+    · refine ⟨b - 1, 1, le_refl _, hd1, ?_⟩
+      have : d = 1 := by omega
+      subst this; omega
+  have hab : a < b := by
+    have : a * d < b * d := by nlinarith
+    exact Nat.lt_of_mul_lt_mul_right this
+  have hdetZ : (b:ℤ) * c - (a:ℤ) * d = 1 := by
+    have h : ((a * d + 1 : ℕ) : ℤ) = ((b * c : ℕ) : ℤ) := by rw [hac]
+    push_cast at h
+    linarith
+  refine ⟨(a:ℚ) / b, (c:ℚ) / d, ?_, ?_, ?_⟩
+  · unfold adjPairs
+    simp only [mem_filter, mem_product]
+    refine ⟨⟨mem_farey_of hab.le hb1 hbn, mem_farey_of hcd hd1 hdn⟩, ?_, ?_⟩
+    · rw [div_lt_div_iff₀ (by exact_mod_cast hb1) (by exact_mod_cast hd1)]
+      exact_mod_cast (by rw [Nat.mul_comm c b]; omega : a * d < c * b)
+    · intro z hz ⟨h1, h2⟩
+      unfold farey at hz
+      simp only [mem_image, mem_filter, mem_product, mem_range, mem_Icc] at hz
+      obtain ⟨⟨p, q⟩, ⟨⟨-, hq1, hqn⟩, -⟩, rfl⟩ := hz
+      have h1' : ((a:ℤ):ℚ) / ((b:ℤ):ℚ) < ((p:ℤ):ℚ) / ((q:ℤ):ℚ) := by
+        simp only [Int.cast_natCast]; exact h1
+      have h2' : ((p:ℤ):ℚ) / ((q:ℤ):ℚ) < ((c:ℤ):ℚ) / ((d:ℤ):ℚ) := by
+        simp only [Int.cast_natCast]; exact h2
+      have := between (by omega) (by omega) (by omega) hdetZ h1' h2'
+      omega
+  · have hcop' : IsCoprime (a:ℤ) (b:ℤ) := ⟨-(d:ℤ), c, by linear_combination hdetZ⟩
+    have := Rat.den_div_eq_of_coprime (a := (a:ℤ)) (b := (b:ℤ)) (by omega)
+      (Int.isCoprime_iff_gcd_eq_one.mp hcop')
+    simp only [Int.cast_natCast] at this
+    exact_mod_cast this
+  · have hcop' : IsCoprime (c:ℤ) (d:ℤ) := ⟨b, -(a:ℤ), by linear_combination hdetZ⟩
+    have := Rat.den_div_eq_of_coprime (a := (c:ℤ)) (b := (d:ℤ)) (by omega)
+      (Int.isCoprime_iff_gcd_eq_one.mp hcop')
+    simp only [Int.cast_natCast] at this
+    exact_mod_cast this
 
-private lemma farey_sdiff_succ (n : ℕ) (hn : 1 ≤ n) :
-    ∀ z : ℚ, z ∈ farey (n + 1) \ farey n ↔
-      0 < z ∧ z < 1 ∧ z.den = n + 1 := by
-  intro z
-  rw [mem_sdiff, mem_farey_iff, mem_farey_iff]
-  constructor
-  · rintro ⟨⟨hz0, hz1, hden⟩, hnot⟩
-    have hdeq : z.den = n + 1 := by
-      by_contra hne
-      exact hnot ⟨hz0, hz1, by omega⟩
-    have hz0' : 0 < z := by
-      rcases lt_or_eq_of_le hz0 with h | rfl
-      · exact h
-      · simp at hdeq; omega
-    have hz1' : z < 1 := by
-      rcases lt_or_eq_of_le hz1 with h | rfl
-      · exact h
-      · simp at hdeq; omega
-    exact ⟨hz0', hz1', hdeq⟩
-  · rintro ⟨hz0, hz1, hdeq⟩
-    exact ⟨⟨le_of_lt hz0, le_of_lt hz1, le_of_eq hdeq⟩, fun h => by omega⟩
+theorem inj {n : ℕ} {x y x' y' : ℚ} (h : (x, y) ∈ adjPairs n) (h' : (x', y') ∈ adjPairs n)
+    (hb : x.den = x'.den) (hd : y.den = y'.den) : x = x' ∧ y = y' := by
+  obtain ⟨d1, -, a0, ab, -⟩ := adj_det h
+  obtain ⟨d2, -, a0', ab', -⟩ := adj_det h'
+  rw [← hb, ← hd] at d2
+  rw [← hb] at ab'
+  have hcop : IsCoprime (x.den:ℤ) (y.den:ℤ) := ⟨y.num, -x.num, by linear_combination d1⟩
+  have hdvd : (x.den:ℤ) ∣ (x.num - x'.num) * y.den :=
+    ⟨y.num - y'.num, by linear_combination d2 - d1⟩
+  have h0 := Int.eq_zero_of_abs_lt_dvd (hcop.dvd_of_dvd_mul_right hdvd)
+    (by rw [abs_lt]; constructor <;> omega)
+  have hnum : x.num = x'.num := by omega
+  have hnum' : y.num = y'.num := by
+    rw [← hnum] at d2
+    have hm : (x.den:ℤ) * (y.num - y'.num) = 0 := by linear_combination d1 - d2
+    rcases mul_eq_zero.mp hm with h | h
+    · exact absurd h (by exact_mod_cast x.den_nz)
+    · linarith
+  exact ⟨Rat.ext hnum hb, Rat.ext hnum' hd⟩
 
-private lemma rat_cross_sub_eq {x y : ℚ} :
-    y - x = ((y.num * (x.den : ℤ) - x.num * (y.den : ℤ) : ℤ) : ℚ) /
-      ((x.den : ℚ) * (y.den : ℚ)) := by
-  have hx : (x.den : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr x.den_nz
-  have hy : (y.den : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr y.den_nz
-  conv_lhs => rw [← Rat.num_div_den y, ← Rat.num_div_den x]
-  field_simp [hx, hy]
+theorem transfer (n : ℕ) (P : ℚ × ℚ → Prop) {_ : DecidablePred P}
+    (Q : ℕ × ℕ → Prop) {_ : DecidablePred Q}
+    (hPQ : ∀ x y, (x, y) ∈ adjPairs n → (P (x, y) ↔ Q (x.den, y.den))) :
+    ((adjPairs n).filter P).card = ((pairsN n).filter Q).card := by
+  apply Finset.card_bij (fun p _ => (p.1.den, p.2.den))
+  · rintro ⟨x, y⟩ hp
+    rw [mem_filter] at hp ⊢
+    obtain ⟨-, hs, -, -, b1, bn, d1, dn, hc⟩ := adj_det hp.1
+    refine ⟨?_, (hPQ x y hp.1).mp hp.2⟩
+    unfold pairsN
+    rw [mem_filter, mem_product, mem_Icc, mem_Icc]
+    exact ⟨⟨⟨b1, bn⟩, ⟨d1, dn⟩⟩, hc, hs⟩
+  · rintro ⟨x, y⟩ hp ⟨x', y'⟩ hp' heq
+    simp only [Prod.mk.injEq] at heq
+    obtain ⟨h1, h2⟩ := inj (mem_filter.mp hp).1 (mem_filter.mp hp').1 heq.1 heq.2
+    rw [h1, h2]
+  · rintro ⟨b, d⟩ hbd
+    rw [mem_filter] at hbd
+    obtain ⟨hmem, hQ⟩ := hbd
+    unfold pairsN at hmem
+    rw [mem_filter, mem_product, mem_Icc, mem_Icc] at hmem
+    obtain ⟨⟨⟨b1, bn⟩, ⟨d1, dn⟩⟩, hc, hs⟩ := hmem
+    obtain ⟨x, y, hxy, rfl, rfl⟩ := surj b1 bn d1 dn hc hs
+    exact ⟨(x, y), mem_filter.mpr ⟨hxy, (hPQ x y hxy).mpr hQ⟩, rfl⟩
+
+theorem T_pos {n : ℕ} (hn : 1 ≤ n) : 1 ≤ T n := by
+  unfold T
+  calc 1 = Nat.totient 1 := by simp
+    _ ≤ ∑ k ∈ Icc 1 n, Nat.totient k :=
+      Finset.single_le_sum (fun _ _ => Nat.zero_le _) (by simp only [mem_Icc]; omega)
+
+theorem gap {n : ℕ} {x y : ℚ} (h : (x, y) ∈ adjPairs n) :
+    y - x = 1 / ((x.den * y.den : ℕ) : ℚ) := by
+  obtain ⟨d1, -⟩ := adj_det h
+  have h1 : x * x.den = x.num := Rat.mul_den_eq_num x
+  have h2 : y * y.den = y.num := Rat.mul_den_eq_num y
+  have hdet' : ((x.den:ℤ):ℚ) * (y.num:ℚ) - (x.num:ℚ) * ((y.den:ℤ):ℚ) = 1 := by
+    exact_mod_cast d1
+  simp only [Int.cast_natCast] at hdet'
+  have hpos : ((x.den * y.den : ℕ) : ℚ) ≠ 0 := by
+    have := Nat.mul_pos (Nat.pos_of_ne_zero x.den_nz) (Nat.pos_of_ne_zero y.den_nz)
+    positivity
+  rw [eq_div_iff hpos]
   push_cast
+  linear_combination (x.den:ℚ) * h2 - (y.den:ℚ) * h1 + hdet'
+
+theorem avg_eq (n : ℕ) : avg n = 1 / ((T n : ℕ) : ℚ) := rfl
+
+theorem den_prod_pos {x y : ℚ} : (0:ℚ) < ((x.den * y.den : ℕ) : ℚ) := by
+  have := Nat.mul_pos (Nat.pos_of_ne_zero x.den_nz) (Nat.pos_of_ne_zero y.den_nz)
+  exact_mod_cast this
+
+theorem T_pos_of {n : ℕ} {x y : ℚ} (h : (x, y) ∈ adjPairs n) : (0:ℚ) < ((T n : ℕ) : ℚ) := by
+  obtain ⟨-, -, -, -, b1, bn, -⟩ := adj_det h
+  have := T_pos (n := n) (by omega)
+  exact_mod_cast (by omega : 0 < T n)
+
+theorem ha (n : ℕ) : a n = ((pairsN n).filter fun (b,d) => b*d < T n).card := by
+  unfold a
+  apply transfer
+  intro x y h
+  show _ ↔ x.den * y.den < T n
+  rw [gap h, avg_eq, one_div_lt_one_div (T_pos_of h) den_prod_pos]
+  exact Nat.cast_lt
+
+theorem he (n : ℕ) : e n = ((pairsN n).filter fun (b,d) => b*d = T n).card := by
+  unfold e
+  apply transfer
+  intro x y h
+  show _ ↔ x.den * y.den = T n
+  rw [gap h, avg_eq, one_div, one_div, inv_inj]
+  exact Nat.cast_inj
+
+theorem hc (n : ℕ) : c n = ((pairsN n).filter fun (b,d) => T n < b*d).card := by
+  unfold c
+  apply transfer
+  intro x y h
+  show _ ↔ T n < x.den * y.den
+  rw [gap h, avg_eq, one_div_lt_one_div den_prod_pos (T_pos_of h)]
+  exact Nat.cast_lt
+
+theorem split_le (s : Finset (ℕ × ℕ)) (t : ℕ) :
+    (s.filter fun (b,d) => b*d < t).card + (s.filter fun (b,d) => b*d = t).card =
+      (s.filter fun (b,d) => b*d ≤ t).card := by
+  rw [card_filter, card_filter, card_filter, ← sum_add_distrib]
+  apply sum_congr rfl
+  rintro ⟨b, d⟩ _
+  dsimp only
+  split_ifs <;> omega
+
+theorem tri (s : Finset (ℕ × ℕ)) (t : ℕ) :
+    (s.filter fun (b,d) => b*d < t).card + (s.filter fun (b,d) => b*d = t).card +
+      (s.filter fun (b,d) => t < b*d).card = s.card := by
+  rw [card_filter, card_filter, card_filter, ← sum_add_distrib, ← sum_add_distrib,
+    card_eq_sum_ones]
+  apply sum_congr rfl
+  rintro ⟨b, d⟩ _
+  dsimp only
+  split_ifs <;> omega
+
+theorem card_pairs (n : ℕ) : (pairsN n).card = T n := by
+  unfold pairsN T
+  rw [card_filter, sum_product]
+  apply sum_congr rfl
+  intro b hb
+  rw [mem_Icc] at hb
+  have hset : ((Icc 1 n).filter fun d => b.Coprime d ∧ n < b + d) =
+      (Ico (n + 1 - b) (n + 1 - b + b)).filter (fun d => b.Coprime d) := by
+    ext d
+    simp only [mem_filter, mem_Icc, mem_Ico]
+    constructor
+    · rintro ⟨⟨h1, h2⟩, hc, h3⟩
+      exact ⟨⟨by omega, by omega⟩, hc⟩
+    · rintro ⟨⟨h1, h2⟩, hc⟩
+      exact ⟨⟨by omega, by omega⟩, hc, by omega⟩
+  calc (∑ d ∈ Icc 1 n, if b.Coprime d ∧ n < b + d then 1 else 0)
+      = ((Icc 1 n).filter fun d => b.Coprime d ∧ n < b + d).card := (card_filter _ _).symm
+    _ = Nat.totient b := by rw [hset, Nat.filter_coprime_Ico_eq_totient]
+
+end OMA.F1A262669
+
+namespace FareyCalc
+-- Byte j is 128 plus the sum of Möbius values through j, least significant
+-- byte first. The proof checks the differences by the divisor identity.
+def tableM : Nat := 0x9a9a99999a9a999a9b9b9c9d9d9d9e9fa0a09fa0a1a1a2a3a2a2a2a3a4a4a4a5a4a4a3a4a4a4a5a5a6a6a5a6a5a5a6a7a7a7a6a6a7a7a8a7a6a6a6a6a6a6a5a6a7a7a7a6a5a5a4a5a4a4a5a5a5a5a6a7a6a6a7a8a8a8a9aaababaaa9a8a8a7a8a9a9a8a7a6a6a6a5a4a4a5a5a6a6a7a7a8a8a9aaababaaa9a9a9a8a9aaaaaaabacacabacadadaeafb0b0b0afb0b0afaeadadadadaeaeafafaeaeadacacacadaeafafb0afaeaeadaeafafaeadacacacadadadacabaaaaababacacadacadadacabababaaabacacabaaababaaabaaaaabacadadadaeafafaeafb0b0afafaeaeafaeafafafaeaeaeadacababacabacacadaeafafb0afaeaeaeadaeaeafafb0b0b0b0b1b1b0afaeaeafb0b0b0afb0afafaeafaeaeafb0b0b0b0afb0b0b0afb0b0afaeadadacacadadacadaeaeafaeaeaeafafb0b0afb0afafb0afaeaeafaeafafafb0b1b1b0afb0b0b0b0afafb0afb0b0afaeaeaeaeadaeaeadacababaaabaaaaa9a9a9a9a9a8a7a7a6a5a4a4a3a3a2a2a3a2a1a1a09f9f9f9e9f9f9fa09f9e9e9d9e9f9f9e9d9c9c9c9b9c9c9b9a9b9b9c9c9b9b9c9d9e9e9d9e9e9e9f9e9d9d9c9d9c9c9d9c9d9d9c9b9c9c9c9b9b9b9c9b9c9c9b9b9a9a9998979798979797969798989898979796979898999a9b9b9b9a99999897989899999898999a9a9a999a9a9a999a99999a9b9c9c9b9c9d9d9e9fa0a0a0a0a1a1a2a1a2a2a3a3a2a2a3a4a5a5a4a3a3a3a4a3a3a3a4a3a4a4a4a3a2a2a3a4a5a5a5a4a5a5a6a7a8a8a9a9aaaaabacacacababababacabaaaaa9a8a9a9a8a7a6a6a6a5a6a6a6a5a6a6a7a8a8a8a9a9aaaaa9a8a9a9aaabababacabaaaaa9aaa9a9aaabacacabaaabababaaababacabacacadadacacabacadadaeadadadadaeafafb0afaeaeadaeafafafaeadadadacabababaaa9a9a8a8a7a7a6a7a8a8a8a9a9a9a8a7a6a6a7a8a9a9a8a9aaaaabacacacacabababacadaeaeadadaeaeafb0b1b1b0b0b0b0afb0b1b1b2b1b0b0b1b2b3b3b2b1b2b2b2b1b0b0afb0afafaeaeadadadaeafafaeadadadaeaeadadacabacacadacacacabacababababacacabaaababaaaaa9a9a9a8a9a9a8a9a9a9aaa9aaaaa9a8a8a8a7a8a9a9aaabaaaaaaabacacadacadadaeaeafafb0afb0b0afb0b0b0b1b0afafaeadacacabacadadaeadaeaeaeafaeaeaeadacacababaaaaa9a9a8a8a9a8a8a8a8a7a8a8a9aaa9a9a8a8a9a9a8a9aaaaaaabacacadaeadadaeaeaeaeafb0b1b1b0b1b1b1b0b1b2b2b1b1b0b0afb0b1b1b0b0afafafb0afafaeadacacababababaaa9a8a8a7a6a6a6a7a8a9a9a8a7a8a8a9a8a7a7a7a7a8a8a8a9aaaaa9a8a7a7a6a6a6a6a5a6a7a7a8a9a9a9aaaaa9a9aaabacacabaaababaaa9aaaaaaabaaaaabaaa9a9a8a8a8a8a9a8a7a7a6a7a7a7a6a7a8a8a7a8a9a9a8a7a6a6a5a6a7a7a7a6a6a6a7a6a7a7a6a6a5a5a4a5a4a4a3a2a2a2a3a4a3a3a3a4a5a5a4a3a2a2a1a09f9f9fa09f9fa09fa0a0a1a1a0a09f9f9e9e9f9e9e9e9d9e9f9fa0a1a0a0a1a09f9f9e9d9c9c9c9b9b9b9a99989899999a9a99999a9a9b9a9a9a9b9a9b9b9a9b9a9a9b9c9b9b9a999898989998989998999998989797969594949493939392939494959494949392919192919090909190908f8f90908f8f8e8e8f8e8d8d8e8d8d8d8c8b8a8a8988878786858585848586868686858586878686858584848382818182818181807f80807f7e7f7f8081808081808080807f7e7e7d7e7f7f7f7f80807f80808080818181807f7e7e7e7f8080807f7e7e7d7d7e7e7e7d7e7e7f7e7d7d7c7c7b7b7c7b7c7c7d7e7e7e7d7e7e7e7e7d7c7c7d7d7e7e7f80818181828181808180807f7f808081807f7f7e7f7f7f808180807f7e7f7f807f808081807f7f7f7e7d7d7e7f7f7f7e7e7d7d7c7b7c7c7b7c7c7c7b7c7b7b7a7a79797877767675747373737273737272717170706f6f70717171706f6f6f6e6d6e6e6d6e6d6d6c6d6c6c6b6a6a6a6a6b6c6c6b6c6b6b6a6a6b6b6a6a69696a6969696a696868696a6969696a6b6b6b6a696969686969686768686767686869686969686868686766656566676868696869696a6b6a6a6a6968686768686869696a6a696a6b6b6b6a6a6a696867676869686869696a6a696a6969696a6b6b6b6b6a6a6b6b6a6a6b6a6b6b6a696969696a6a6a6b6c6d6d6c6d6e6e6d6c6d6d6d6e6f6f6e6d6c6c6d6d6c6c6b6c6b6b6c6b6b6b6c6b6a6a6b6c6d6d6c6b6a6a6b6a6a6a6a6b6b6b6a696a6a6b6b6c6c6c6b6a6a69686868696a6b6b6a696a6a6b6c6b6b6a696a6a6a6b6a6a696869696a6a6b6b6b6a69696a6969696a6b6a6a6968696968696a6a696a6b6b6b6b6a6a696869696a6a6b6b6a6b6a6a6b6c6c6c6b6c6d6d6e6e6e6e6d6c6d6d6c6b6a6a6a696a6a6b6c6d6d6e6e6f6f6e6d6e6e6d6e6e6e6d6e6d6d6c6b6c6c6d6e6d6d6c6b6a6a6a6969696968676767676868676667676667676767666767686768686969686867686969696a6b6b6c6d6c6c6d6d6e6e6f707171707171717273747473727373727374747574737373727373727372727373727273747575767575757473727271707171717273737372717171707171707170706f6f70706f706f6f6e6f6f6f6e6e6f6f70717272737473737475747474737474757574747575757576757676777676767576757574757676757675757473727272717272717273737272737372717070706f6f6f6e6d6e6e6e6f70706f6e6f6f70717070707172727372737374747373747475757677777778777878797a797978797878797878787877777776757474737372727372737374757575747576767776757574737474757675757574757576767575757576767778797979787878797879797a7b7a7a7b7c7b7b7c7b7c7c7c7d7c7c7b7b7c7c7b7b7c7c7b7a7b7b7c7b7b7b7c7c7b7b7c7b7c7c7d7c7c7c7d7c7d7d7d7d7e7e7d7d7e7e7f7f80808182818182818181807f7e7e7f807f7f8081828281808080807f80807f808181818180807f807f7f7e7d7d7d7e7d7c7c7b7a797978797a7a7b7b7a7a7a797a7a797a7b7b7c7c7d7d7c7d7c7c7b7c7c7c7d7e7e7e7f7e7d7d7c7d7c7c7d7e7d7d7d7c7b7b7c7d7e7e7d7d7c7c7d7e7e7e7d7c7c7c7d7c7d7d7d7c7b7b7c7d7c7c7b7c7b7b7b7a79797879787877777676777879797a7b7b7b7c7b7a7a7b7b7c7c7d7e7e7e7d7e7d7d7d7d7e7e7d7c7d7d7e7e7f7f807f7f7f7e7d7d7d7e7f7e7e7f8081818081808081807f7f7f807f7f7e7d7e7e7d7d7c7c7b7a7a7a797a7a7a7b7a7b7b7c7b7a7a7a797a7a797a7b7b7b7b7a7a7978787879797a7a7978777776767676757473737271727271706f6f6e6f7070706f6f6f7071717172727171727372727372727271707171706f70706f706f6f706f707070717070707170706f6f6e6e6d6e6f6f706f6f6f6f6e6f6f6e6d6e6e6d6c6d6d6e6f6e6e6e6d6c6c6b6c6b6b6c6c6d6d6c6d6d6d6c6c6c6c6d6c6d6d6c6d6c6c6b6c6b6b6a696969696867676869686869696868696869696a69696968696a6a6b6c6d6d6c6b6b6b6c6d6e6e6e6f707071706f6f7070717171706f6f707171717271727271706f6f706f6f6f6e6f6e6e6e6e6f6f6e6d6e6e6f6f6e6e6d6c6d6d6e6f6f6f707170707170707071727171727374747473727271727373737373737271727271707070706f70706f6e6f6f706f6e6e6f7071717170717171706f6f6e6e6d6d6e6f70706f6e6e6e6f6e6d6d6c6b6c6c6d6d6c6c6d6d6c6c6c6b6c6c6b6a6969686869696a6b6c6c6d6c6c6c6b6c6d6d6e6f70706f707171706f6e6e6e6f6e6e6e6f707071717171727172727374747473727171727170706f7071717172717171706f6f6e6f70706f6f6e6e6f6e6f6f6e6d6d6d6c6c6b6b6a696868676869696a6a6969696a69696a6b6a6a6b6b6b6b6a6b6a6a696868686968676766676868696a69696a6968686867666667666767686869696a6b6c6c6d6d6d6d6c6b6a6a6a6b6a6a6b6a6b6b6c6d6c6c6c6b6b6b6c6d6c6c6d6d6c6c6b6b6a6a69686868696a69696a696a6a6b6c6b6b6a6968686867676768696a6a6b6b6c6c6b6c6b6b6a6969696a6b6c6c6b6c6c6c6d6e6f6f707172727273727271706f6f6e6e6f6f6e6d6e6e6e6d6d6d6c6b6b6b6a696868676868686768676767666767676766666767686867666767666767676665666667666767686767676667686868696868696a6b6b6c6c6b6b6a6b6c6c6c6b6b6b6a6b6a6a696a6b6b6a6b6c6c6d6c6d6d6d6e6f6f7071707070706f6f6e6f6e6e6e6f6f6f706f6e6e6d6e6d6d6c6c6b6b6c6c6b6b6b6c6b6b6c6d6c6c6b6b6c6c6d6c6d6d6e6f6f6f70717171706f70706f706f6f70717070706f6e6e6f707070717172727372717172717171727172727372737374757676777675757574737374737272717170706f6e6d6d6c6b6b6b6a6a69696a6a6b6b6a696a6a6b6a6969696867676667686869696a6a6b6c6c6c6d6e6e6e6e6f6e6e6d6e6f6f707071717172717171727171707172727171707071706f6f706f6f6f6e6f6e6e6d6c6b6b6b6a69696869686868696a6a6b6b6c6c6d6d6c6c6d6c6b6b6a6a6a6a6b6c6d6d6c6d6e6e6d6c6d6d6c6d6c6c6c6b6c6c6b6a6a6a69696868676867676667676766656565646364646566676768686767676869696a6b6a6a6b6b6c6c6d6e6d6d6c6d6d6d6d6c6d6d6c6d6c6c6b6c6b6b6a6b6c6c6c6b6c6c6b6c6b6b6c6c6d6d6e6d6c6c6d6e6e6e6d6c6b6b6c6b6c6c6d6e6f6f6e6d6d6d6d6c6b6b6c6d6e6e6d6d6c6c6c6b6a6a6b6b6b6b6c6d6c6c6d6e6d6d6c6b6a6a696a6969696869696a69686867676767676667676667676768676666656566666566656564636464646465656665666665656666676665656465656564656666676666666768676768696868686969696a696868676766666566656564656565646566666766656566656464636263636362636363626262636362626362636362616161605f5e5e5f6061616262616162636262626160605f5e5d5d5e5e5f5f5e5d5c5c5d5e5e5e5d5e5f5f605f60606061606061605f5f5f6061616061606060605f5f60616161605f5f5f5e5f606061606161606162626263626262636464636364646565666665646363626161616060616160616262616061616261616161606161605f5e5e5d5d5d5d5c5b5a5a5b5c5c5c5d5e5d5d5c5b5a5a595a5b5b5c5d5e5e5e5f5e5e5d5c5b5b5a5a5b5b5c5d5c5c5b5c5c5c5b5c5b5b5b5c5d5d5c5d5c5c5d5e5d5d5d5e5f5f5e5f5e5e5d5d5e5e5d5d5e5e5f5e5e5e5d5e5d5d5c5d5c5c5d5c5d5d5e5d5e5e5e5d5d5d5e5d5c5c5c5c5d5d5c5c5b5b5c5d5d5d5c5b5c5c5d5c5b5b5a595858595a5b5b5b5c5d5d5e5d5c5c5d5d5c5c5b5a59595958585857575858595a5b5b5a595858595a5959595a595958585959585857575657585859585858595a5b5b5c5d5d5d5e5f5f5f5e5f5f5f5f5e5d5d5e5f6060616160605f5e5d5d5e5f5f5f5e5f60605f6060606162636364636262626160605f5e5f5f5f5f606061626363646565656667686869686969696a69696868676767686767666766666565666667666767686767676869696969686767666566666564636363646363646564646363646463646363646565656667666666656666656667676768676767676868696a6969686869696a6b6a6a6b6c6c6c6b6c6d6d6e6e6d6d6c6b6c6c6b6c6b6b6b6c6d6d6c6d6e6e6d6d6c6c6b6a6a6a6b6c6c6c6d6c6b6b6c6d6e6e6d6c6b6b6c6b6a6a6a696a6a69686969696968686766676768686868676869696a6b6c6c6c6b6a6a6969686868676868676667676868676766656464646464646564636362626363626160605f605f5f5f605f5f5f606060616160605f606161605f5f5f5e5f60606162636364636464656667676768676768696a6a6b6b6a6a696a6969686868686867686869686767686768686766676767666565666566666565666667666767686969696a696a6a6b6a6b6b6c6c6c6c6d6e6e6e6e6f6e6e6d6e6e6e6f6f6e6e6d6e6d6d6c6b6b6b6a6b6a6a696a69696a6968686968676767666565666564646565646464656464656666666766676768696a6a696869696a6b6a6a6a6a6b6b6c6b6a6a6b6b6c6c6d6e6d6d6e6d6d6d6d6c6d6d6c6d6d6d6c6d6e6e6f6e6f6f6f706f6f6e6d6d6d6e6e6d6d6e6f70706f7070706f6e6d6d6c6d6e6e6f6e6f6f7070717171706f6f6f70717170707171707172727172727273747373727170707171727271727171717273737273727273737373747574747576767676757676777675757675747475767575757475757475747473737474757677777677777776757676777675757475747474757676767776767776777777777878777879797a7979797a7a79797a797878797a79797a79787878777878777879797a7a7a7a7b7c7b7b7a7b7b7b7a797a7a7b7a79797a797878777677777776757574757676777776767777787879787878787778787877787877767777777677777776777778797878797978787777787877767676757676767574747473727373747576767677777778797878797979797a797a7a797a7a7a7b7c7b7b7a7b7c7c7d7c7b7b7a7b7a7a7a797a7a7b7a7b7b7c7c7d7d7e7d7e7e7e7f7f7f807f808081828383848584848586878787888787868685858484838382818282828383838485868685868585868787878685848484858686878687878888878788878686858686868786878788898a8a89898a8a8b8c8b8b8b8a8b8b8a898888888889898a898a8a898888888787888889888787888786868585868686858686858686868787888889888787888787878687878787868787868584848382838383848383848382828181828283828181807f7f7f807f7e7e7f808181828182828180818181808181807f7e7e7f7f80807f808181818080807f7e7f7f80807f7f7e7d7c7c7c7b7b7b7b7c7b7b7c7b7a7a7b7b7c7c7b7c7c7c7b7a7a7a797a7b7b7c7b7c7c7b7a79797877767676777676757473737272737374757474737474747574737372717070706f6e6e6d6c6d6d6d6e6f6f6e6d6c6c6b6b6c6c6d6c6b6b6c6c6c6c6d6c6c6c6d6e6d6d6e6d6e6e6f6e6d6d6d6e6f6f7071717172727171706f6e6e6f6e6e6e6f706f6f6e6f70706f6e6d6d6c6b6c6c6c6d6c6c6d6e6f6f7070717171727171727373737372717170717272737273737273747474737272717271717272717171727171727373737475747473727373747574747574747474737474757677777676777776777676777878787778787877777878797a79797879787878777676777879797a7a7979797a7b7b7c7b7b7b7c7b7a7a79797878797a79797a7b7c7c7c7c7c7c7d7e7f7f7e7e7f7f7f7e7f7f8081818182818282818282828384858584838484848586868586858586868787878685858685858584838282838281818081808081828181818281818180818180808181807f8080818080807f7e7f7f80818282828283838283848484838383848584848383848483848585868787878687888889888787888786868584838383848585848485858484838382818282838484848384838382838282818283838382838383828181807f8080818182828384858586878787888889898a8b8a8a8b8c8d8d8e8f9090909091919091929291919191929392929392929291908f8f909190908f8e8f8f90919090909192929392919190909191929190908f90909091908f8f8f8e8d8d8c8d8c8c8d8e8f8f8f909191908f909090908f8f8e8e8f8f90919191929190908f8e8f8f8e8f9090919291919190909091908f8f90908f8f8f8e8f8f908f8f8f909091919091929292939292919291919192939394939292919190908f8e8d8d8d8c8c8c8b8a8b8b8a8b8b8b8a8b8a8a898a8a8a8a8988888787868687878888898a8b8b8a8b8b8b8c8d8c8c8d8e8f8f908f8f8f909192929291909091929393929291919293929293929292919292929394959594959696979897979798999998989797979796969798979796979797969796969695949493929191929293939394939394939494939392929192919192939393929393939495969695949595949392929292919192919292919190908f909191929393939293929291929191909192929190919191929393929190908f8f8e8e8d8e8e8e8f8e8e8e8f8e8f8f909091919293929293949393939291919293949493939292939494949394949493929191929190908f8e8d8d8e8f8e8e8e8f8e8e8d8c8d8d8c8c8b8b8a8b8a8a8b8a8a8a8b8c8d8d8d8c8b8b8b8c8b8b8c8d8c8c8c8d8e8e8e8f90908f8f909091909191929292929192929293929191908f8e8e8f90919191909191919090908f8f8e8e8d8e8d8d8c8c8c8c8d8c8d8d8c8d8c8c8d8c8d8d8e8f9090908f8e8e8d8e8d8d8c8c8b8b8c8b8c8c8b8c8c8c8c8b8a8a89888787888787878887868686878686858483838282838382838282818080807f7e7f7f807f808081807f7f7e7d7d7d7d7c7d7d7c7b7a7a7a7a7b7b7a797878797a7a7a7b7a7b7b7c7b7a7a7b7a7b7b7a797a7a7a7b7a7a7b7c7d7d7e7e7f7f7f8081818281818181828383828382828383848485868585858584848382818180808181828180807f7e7e7e7f7e7f7f80818181807f80807f7f7e7e7e7d7c7c7b7c7b7b7c7c7d7d7e7f7e7e7f7e7e7e7f7f7e7e7d7c7d7d7c7d7e7e7f80818181818080808180807f7f7f7f807f7e7e7f808080818283838282818182828181807f7e7e7e7d7e7e7d7c7d7d7e7e7d7d7e7f8080818080808182838384848585868586868786878787868585848382828383848483848585868686868788878786858686878889898988888888898a8a89888989888887878887868685848484858586868584838382838282818281818182838382818080818181818282818182838383848586868788878786858686858687878788898988898a8a8b8b8a8a8b8a898989888888878687878788888887868585868786868685848485848383828283838282818182838383828180807f80818180818282818281818180808081807f7f7e7e7d7d7c7d7e7e7d7c7c7c7b7c7d7d7e7f7e7e7f808181807f7e7e7e7d7e7e7f807f7f7e7e7f7f7e7f8080807f7f7f7e7d7e7e7e7d7c7c7d7e7f7f7e7f808080807f7f80807f7f80807f7f7e7d7e7e7d7c7c7c7b7c7d7d7d7c7b7b7a7a7a7a797a7b7b7b7a7b7b7a7b7c7c7d7d7e7e7f7e7f7f7e7d7d7d7e7f80807f807f7f7e7d7c7c7b7a7979797879797877777777777676757473737475757576757474757474747374737373737272727172727172717172727373727372727372727273747474737273737271727271707171717172727170717170706f6f6e6f70706f6f6f6f706f6e6e6f6e6d6d6c6d6e6e6e6f7070706f6e6e6d6e6d6d6e6e6f6f6e6f6e6e6f70707071717070717172727172737374757676767576767576777776767777767777777677777778797a7a7b7a797978797878777677777776757574737474737372727172727273747474757575757677787878797878797877777778777778777878797978787978777778787878797879797a797878777677777877767676757474757474747373747473747373747575757475767677767575767576767776757575747575767776767575747474757474757676767677767675767575747574747574737373727171727374747373747473747373747373737473747473737474737475757473737373747373727372727373737372737474757676767776777778797878797a7b7b7a797878787979797a7978787979787878797a7a7b7c7c7c7d7e7d7d7e7d7c7c7d7c7d7d7c7b7c7c7c7c7b7b7b7a7b7b7b7b7c7c7d7c7b7b7c7d7d7d7c7b7a7a7b7c7c7c7d7c7d7d7e7f8080808180808182838384848585848384848584848483828383828384848485868685848383838483838384858584848383828384848384848485868787888788888787868685868787878687878686878788888787868788888787878788898a8a898887878889888887888989898a8b8b8c8d8e8e8f8f8e8e8f8e8d8d8e8f8f8f8e8f8e8e8d8c8d8d8c8b8a8a8a8b8a8a8a8b8b8b8a8b8a8a8b8b8a8a8988898988898989888889898a898888898a8b8b8c8b8a8a8a898a8a89888787888888888786878788878787868586868786858584838383848382828283848483848383838384848382838382838383828382828281828283828383828384848485848485848383828283838282838384838383828283838485868686858484838281818182828281808181828283838382838384838383828180807f7e7f7f7e7d7c7c7d7e7e7e7e7f80807f7e7f7f80807f7f8081828282818181807f80808182838382838484838483838382838384848585868687878887888889888888898a898988878888898888888788878787888989888788888989888889898a8a8b8a8a8a898a8b8b8b8a8a8a8b8c8d8d8e8f909090908f8f9091909090909191908f8e8e8f909090908f8e8e8d8c8d8d8e8f90909191909090909191908f8e8e8d8d8e8e8f8e8f8f8e8d8d8d8d8c8c8c8d8c8d8d8c8d8c8c8d8e8f8f8f8e8f8f8e8d8e8e8d8d8e8e8d8c8c8c8d8c8c8c8d8e8d8d8c8d8c8c8d8e8d8d8e8f9090909192929192919190908f8f909190908f90909091908f8f90908f8f908f90909191929292939393929392929393949495949494959696969596959596979696959697979695969696959696969594949393929293949595949393939291929291929393939392929190919191909191929192929393949493949595969696969594959594939494959695959495949494959494959494949393939392939292939494949596959596979696979696969594959595949393929192929191909091908f8f8e8d8d8d8d8e8f8f8e8f8e8e8e8d8e8e8f90919191909191909190908f8f90908f8e8f8f9091919190908f8f908f8e8e8d8e8f8f8e8d8d8d8d8c8d8d8e8f90908f8f909091909191929191919192939394959696979697979697989898979696959695959494939393929393949393939293949493949393929190908f8f8e8e8e8e8f8f8e8f8e8e8f8f90908f90919192939393929190909192929291908f8f90919090908f8e8e8f908f8f909090908f908f8f8f9090908f908f8f908f8e8e8f908f8f8e8f90909091929292919292939394949394939392919191929392929394959596969797969594949495969697989999989899999a9b9a9a9b9c9c9c9d9e9f9fa0a1a0a09f9e9e9e9d9c9d9d9d9c9b9b9c9d9c9c9b9b9c9c9b9c9b9b9c9b9b9b9c9b9a9a9b9c9c9c9b9a9b9b9b9c9b9b9b9c9d9d9e9f9e9e9f9f9e9e9f9f9e9e9d9c9c9c9b9b9b9b9c9b9c9c9b9c9b9b9c9d9e9e9e9fa0a0a1a1a0a0a1a1a1a1a2a3a4a4a3a4a4a4a5a4a5a5a6a7a7a7a8a7a8a8a9a8a9a9a9aaa9a9aaa9a8a8a7a7a8a8a7a8a7a7a8a9a9a9aaa9aaaaaaaaa9a9a8a7a6a6a6a5a6a6a6a5a4a4a3a2a1a1a0a0a1a1a0a09f9f9e9f9f9fa09f9e9e9d9c9c9c9b9a99999a9b9a9a9a9999999897969697979898979697979798989897989797989798989998999998999898989798989998979796969797989798989899999998979696959695959494949493929393939291919090919190909191908f8e8e8d8d8d8d8e8d8e8e8d8e8d8d8e8d8d8d8c8b8c8c8c8d8e8e8f8e8e8e8d8d8e8e8f909191908f8f8f8e8f909091909191908f8e8e8f90919191908f8f9091929292929191908f8e8e8d8c8c8c8b8a8989888788888788878788888989898a89898a8b8a8a89898888898a8989888989898a8989898a8b8a8a8b8c8d8d8d8c8b8b8b8c8b8b8a8b8a8a8b8b8c8c8b8a8b8b8b8c8c8c8d8c8d8d8e8d8c8c8d8c8d8d8c8d8c8c8c8b8c8c8d8c8b8b8c8c8b8b8a8b8a8a898a8a8a8b8a89898a8a8a8a8b8c8b8b8c8d8c8c8c8b8c8c8b8a8b8b8c8c8b8b8c8d8d8d8e8d8d8d8c8b8b8b8c8d8c8c8d8c8b8b8c8d8c8c8c8b8a8a8b8c8d8d8e8e8f8f8e8d8c8c8b8a8a8a8b8a8989888786868686878786858686868584848382838382828181828384848585858584838282838483838483828281828181818081818081818181818282828182828382828283848383828180807f7e7d7d7e7d7e7e7e7d7c7c7b7c7d7d7e7e7f7f7e7d7c7c7d7c7c7c7c7d7e7e7e7e7d7d7c7d7e7e7d7e7f7f7f8081818081818182828181828182828382828283848383828382828182838382838383838484848384838382828383848382828182828281828181808182828182818181807f7f7f7e7d7d7c7b7a7a79797a7a7a7b7c7c7d7e7e7e7d7e7d7d7d7c7d7d7e7f7e7e7f7f7e7e7e7e7f7f7e7d7e7e7d7d7c7c7d7c7d7d7e7f7f7f808180807f7e7e7e7e7f80808180818181808181807f7f7f7e7e7d7d7c7b7a7a797a7a7a7b7b7c7c7b7c7b7b7c7d7e7e7f807f7f7f808181818180808181828281828181828181818281828281807f7f7e7e7f7f807f7f7f7f7e7d7d7e7d7e7e7d7d7e7e7d7e7d7d7e7f7f7f7e7d7c7c7b7c7b7b7a7978787877767676757676777677777676757576777878777676767778787879797878797a797979787979797a79797877767675757474757475757675757574747575767778787776777778797a7a7a7979797879787878787878797a7979787979797a797878777879797877787879787777777675757475747475757676777677777877777778787777777675757475747475767777777677777879787879797a7a79797878797878787776757574737474757475757676767676757575747574747373727271706f6f6e6d6d6d6c6d6c6c6d6e6d6d6e6d6e6e6f6e6d6d6d6c6d6d6e6d6e6e6d6d6e6e6d6e6d6d6d6c6c6c6d6c6c6c6d6e6d6d6c6b6c6c6d6c6b6b6b6c6d6d6c6c6b6b6a6a6b6b6a6b6a6a6b6a6a6a6b6c6d6d6d6c6d6d6c6d6d6d6e6f6e6e6e6f6e6e6d6e6d6d6e6e6f6f70717070717070706f706f6f6e6d6d6d6e6f707071706f6f6f6f6e6e6d6e6d6d6d6d6c6c6b6a69696a6969696a6b6a6a69696a6a696a6b6b6c6c6b6b6b6a69696869686869696868696a6a6a6b6c6c6c6d6e6e6e6d6e6f6f706f6e6e6f6e6f6f6f70707071706f6f6e6e6f6f6e6f707071707070717071717071727271706f6f6e6d6c6c6c6d6c6c6c6b6c6c6d6d6c6c6d6c6b6b6c6b6b6b6a6b6a6a69696a6a6968676766656464646564646465646465656666666767676665656564656464656667676667686869686969696a6b6b6c6d6c6c6b6b6a6a6b6c6b6b6c6c6c6c6b6c6b6b6c6c6d6d6d6c6b6b6a696969696867676867686869696a6a69686969686868686768676767686767686969696867686868676868696a6a6a69696868696867676667676766656464636362626162616162636262626160606162616162626363626362626160606060616262616061616061626261605f5f5f5e5f5f606160605f5f5e5e5d5e5d5d5e5d5d5d5d5e5f5f5e5d5e5e5f606161606161616162636362616262616162626364646463626262636263636263626263626363626263636364646465666767666665656566676768676767686766666768676768696a6a6b6c6d6d6d6d6c6c6d6e6f6f707070706f6e6d6d6e6d6d6d6c6d6c6c6d6c6c6c6d6e6d6d6c6b6a6a6a696868696a6b6b6a6a6b6b6c6b6b6b6c6b6b6b6a6b6c6c6d6e6d6d6c6d6c6c6b6c6d6d6d6e6f6f6f6e6d6d6c6c6d6d6c6b6c6c6d6c6c6c6d6e6d6d6e6d6e6e6f6f70706f6e6d6d6d6e6f6f707172727171727273747373747575757473727271706f6f6f706f6f706f6e6e6e6f707071706f6f70706f6f7070717172737373747473737272717172717070706f6e6e6e6d6e6e6f706f6f6e6e6f6f707170706f70707070706f6f706f6f6f6f6e6d6d6e6d6e6e6e6f6e6e6d6c6b6b6a6a6a6a6b6a69696867676766676868696a6b6b6c6b6a6a696a696969686767666766666565646463626161605f5f5f5e5f5e5e5e5d5e5e5e5f5e5e5f5e5d5d5d5e5d5d5c5d5c5c5d5d5c5c5d5d5e5e5e5d5d5d5c5d5e5e5d5c5b5b5a59585859585959595a5a5a5b5b5a5a5b5b5a5a5b5a59595a5b5b5b5c5b5c5c5b5a5b5b5a5a59595857565656555656575657575858575758595a5a5a5959595a5b5a5a595857575655565657565757575857575858585857575858595857575857575758575858595a5b5b5a5a5a5a5b5c5d5d5d5c5d5d5e5f5e5e5f5f5e5e5f5e5f5f606060605f5e5d5d5e5f5e5e5f5e5f5f605f60606061626263626161616160605f606161626363636263626261605f5f5e5d5c5c5c5c5d5d5d5e5d5d5e5d5e5e5f5f60605f606161605f5f5f5e5f5f5f605f6060616263636465646464656666656667676666656566676868696a6a6a696a6b6b6a6b6c6c6b6c6d6d6e6f7070707170706f70717170706f6f6e6d6e6e6d6e6e6e6d6e6e6e6d6d6e6e6d6c6d6d6e6f6e6e6e6f6e6e6f6e6e6e6f6f70706f6e6e6e6f70707071706f6f706f70706f6f6e6e6d6e6f6f6f6e6f6f6e6d6e6e6f6f6e6e6f6e6d6d6e6d6d6d6d6e6f6f706f6e6e6e6d6c6c6b6c6b6b6b6a6969686968686868676767686767686868686968696968696a6a6b6c6c6c6b6a6b6b6b6c6b6b6a6b6b6b6a6a6b6b6c6b6a6a6b6c6c6c6d6c6b6b6a6a69696a696868696a6b6b6b6c6b6b6c6b6a6a69696a6a6b6c6b6b6c6d6d6d6d6e6f6f6e6f6e6e6f6e6f6f706f7070706f6f6f707172727171707071706f6f706f6f6f70707171707172727372737372737373737475757677787879797a7a797a7a7a79787878797a7b7b7c7d7e7e7d7c7d7d7e7d7c7c7c7c7b7b7a797a7a79797a7a7a7b7c7c7d7e7e7e7f7e7d7d7c7d7e7e7e7d7c7c7b7c7b7b7b7b7c7c7b7a79797a7a7b7b7c7b7c7c7b7c7c7c7d7c7b7b7a7979797a7b7c7c7d7e7e7e7e7d7c7c7d7d7e7e7d7d7c7c7d7c7b7b7a797979797a7b7b7c7d7c7c7b7a7b7b7c7d7e7e7e7d7e7e7e7d7e7e7d7d7e7e7d7e7f7f7e7f7f7f7e7f808081828181818180807f7e7e7e7e7d7e7e7f807f7f7e7e7d7d7e7d7c7c7d7e7e7e7d7c7d7d7e7f7e7e7f808181807f8080807f8080818281818282818182818080818282828384858584838484838483838382838383828181807f7e7e7e7e7f7f808182828182828283838282818283838283848485868787878687878685868687878787868584848384848483838282818283838283848485848383838281818281828283838282838283838283838382818080808180807f807f7f808181818182838384858484838382828383848483828282838283838483828283828181808182828281818180818282818180808180818182818181828180807f8081818283828283848484848382828382838382828181828281818182828283848585858485858685868686878787878786868787888887878686878889898889898988898a8a8b8a8b8b8a8989898a8b8a8a8a8a898988878686878786868586878786858585848586868786878786858484858685858584838382838484848483838283838384838383848384848384838382838484838384848483848483828383848485858485858586878787888989898a8b8c8c8d8c8b8b8c8b8a8a8a8b8a8a8b8a8b8b8c8c8b8b8c8d8c8c8b8a8a8a898889898a8b8c8c8d8c8b8b8c8d8c8c8c8d8c8c8c8d8e8e8d8d8c8c8d8e8f8f8e8f8f8f909192929191909091908f8f8e8d8e8e8e8f90908f909191929293939291919192929292939493939291929291908f8f90919090909192929392939394949595949394949596969695969797989798989897979798989999999a99999a9b9a9a9999989899989797969696969796959596979898979897979899989898999a9a9b9c9c9c9d9d9c9c9c9d9c9c9b9c9c9c9b9c9d9d9e9f9e9e9d9c9d9d9e9fa0a0a09f9e9e9e9fa0a09f9fa0a09fa0a1a1a09f9f9f9fa0a1a1a0a1a2a2a1a0a1a1a2a3a2a2a2a3a2a2a3a2a1a1a0a09f9f9e9d9c9c9d9c9c9c9d9e9f9fa0a1a2a2a1a2a1a1a2a2a2a2a2a1a2a2a1a0a1a1a2a2a3a3a2a1a0a09f9e9e9e9d9c9d9d9c9d9c9c9b9c9d9d9c9b9a9a9a999898979697979696969696979696959595959695949493929393929190909192919191919292939495959696959596959696979696969796979797989898999899999a99989898999898979796969595959594939292919090909192939392939494959695959493939393949595959695959494959594959696979898989796959596959696959595959493929292939292919293939292919190909191909191919291909091909191908f909091908f8f8f8e8f8f8f908f8f8e8e8f8f8e8d8e8e8f90909091929191929393939291929292919292929394949392919192929191908f8e8e8f8e8e8e8d8d8c8c8b8a8b8b8c8d8e8e8f909191919293939495969695959595949394949596969697979696959697979697989897989797979695959697969697979696959493939392929293929393939493939493949495969797979697979695949495959494939392929392929291908f8f8e8f8e8e8d8d8c8c8b8a8989898a8a8a8b8c8b8b8a8a8b8b8c8b8c8c8d8e8e8e8e8d8c8c8d8c8d8d8e8d8c8c8b8a8b8b8b8c8d8d8e8f8f8f8e8e8f8f8e8f8e8e8e8f8f8f8e8d8e8e8d8e8d8d8c8d8c8c8d8c8b8b8b8a8b8b8a8a898988888787888788888988888887868585848384848382828281807f7f7f808181828180808181828283828181807f7f7f7e7d7c7c7b7c7d7d7c7b7a7a7a7a7979797a7979787776767676777776777676757676767778777778797878797a7b7b7c7c7d7d7d7e7f7f7f7f7e7e7d7d7e7e7e7d7e7e7f7e7e7e7f808080818282828384838382838282828180808182818180808181808180807f7e7e7e7d7c7c7c7d7c7d7d7e7f80808180818181828383828384848585858584838282818080807f80818180807f7f807f80808182838383828181807f80807f7f80807f7e7e7e7f7e7e7e7d7e7f7f807f7e7e7d7c7d7d7c7d7e7e7e7f7e7e7d7e7f7f7e7e7f7f7f7e7f7f7e7f7f7f7e7f7e7e7d7c7d7d7d7d7c7c7b7c7b7b7b7c7b7b7a797a7a7b7b7c7c7b7a7b7b7a7a7a7a797a79797a7a7b7b7a7b7a7a797a7b7b7b7c7b7b7c7b7b7b7c7c7b7b7c7d7e7e7d7c7c7c7b7a79797a797a7a7b7a7b7b7c7d7c7c7c7b7b7b7c7d7e7e7f7f80808182838382838383838485858483848485848383828382828283848483848383828283838281828283828282838281818283828281807f7f7e7d7d7d7d7e7f7f7e7f7e7e7d7d7c7c7d7e7d7d7e7d7d7d7e7d7c7c7d7e7d7d7d7c7b7b7c7d7e7e7e7d7e7e7f80808081818282828384848384848485848585848586868786878786878888888889898a8a8b8b8a8a8b8b8c8b8c8c8d8c8c8c8b8a8b8b8c8d8d8d8e8d8e8e8d8c8d8d8d8d8c8c8d8e8d8d8e8e8f8f90908f8f9091919190919090919091919293949493929393939293939394959594949595969594949392929293929393929190909191929291908f8f8f8f8e8e8d8c8d8d8c8c8d8d8c8d8e8e8d8e8e8e8d8e8d8d8c8b8c8c8b8c8d8d8e8f8e8e8e8e8d8d8c8b8a8a8a8a89898887888887888888878889898a89898988878686868786868685868685868787868685858687868685848484858586868786878786858484838485858586878788898a8a8989898988898a8a89888888878685858483848485868787868787878788898988898888878786868786878788898989888988888887868685868585858483838382818182838484838384848383828283828282838281818281828281807f7f7e7d7e7e7e7d7d7d7c7d7e7e7f7f7e7e7d7c7d7d7e7d7d7d7e7f8080808180807f807f7f7e7d7e7e7e7f80808180818180807f7f7e7f808080818181807f7e7e7d7c7b7b7c7b7a7a7b7c7b7b7b7b7a7a7b7b7a7a7979787877767575757676767574737372717272737474747374757575747373727170706f6f70707170707071727272717170706f6e6d6d6c6d6e6e6d6e6f6f6f6e6d6d6e6d6e6e6e6e6d6d6c6b6c6c6b6a6a6a69686767686768686968676766666767676867676869686869696868676665656463636364656565646364646565646465646565656665656566676766666767666566666566666667666565666768686968696968696a6a6a6b6a6a6b6a6b6b6c6c6d6d6e6e6f6f7070707071706f6f70707171727374747372717171706f6f706f6e6e6d6d6d6d6c6b6b6b6c6b6b6b6c6d6e6e6f6e6d6d6e6f6f6f70717070706f6e6e6f6e6e6e6f6f6e6e6d6c6c6c6b6c6c6c6d6c6b6b6a6b6b6b6b6c6d6d6e6d6e6e6e6d6c6c6d6e6d6d6d6d6e6e6f70717172727272717070706f70717170717272717071717172737374737373747473737273727273727272727170706f706f6f707170706f6e6d6d6d6e6f6f706f70706f6f70706f6e6f6f706f6f6f6f706f6f707170706f706f6f7070717171727171727372727171707071707171706f6f6f6e6f70707170717170717070706f6f6f6f6e6f6f706f6e6e6f6f6f6f6e6d6e6e6d6e6e6e6f707171707170707170717172717272727172727172737374747373737475757473737372717272717071717271727272737474747473737372737374747373727172727172727271727171717070706f6e6d6d6e6f6e6e6e6d6c6c6b6c6b6b6c6c6b6b6c6b6c6c6d6c6c6c6b6a6969696a696968696a6a696a6b6b6b6a6b6b6b6c6d6d6e6e6f6f70707171727373737273727271727373747475757677767676757474737473737272717172737474737474747374757576757575747374747374737373727171706f70706f6f6e6e6f706f6f706f6f6f6e6d6c6c6b6c6d6d6e6f7070706f7070707172727172737372727373727170706f70707071717272737473737271727271706f6f6f6e6d6d6c6d6c6c6d6d6d6d6c6c6d6d6d6c6c6c6b6c6c6c6b6c6d6d6c6b6a6a69686767676869696869686869696a6a696a696968676767686968686867686867676868696a6b6b6b6a6b6b6c6c6d6d6e6e6f6f70706f6f6e6f6f6f706f6e6e6d6c6d6d6e6d6c6c6b6a6b6b6b6a6a6a6b6c6c6c6b6b6c6c6d6c6b6b6c6d6d6d6e6f707071727373747574747374757575747373747576767575747473747575757474747576777776777878797a797978777878787979797a7a79797a7a79797877777776757575767776767776777776777777777677777776777778797a7a7b7b7a7a797a7b7b7c7d7d7d7e7f80807f807f7f7e7f7e7e7d7e7d7d7d7e7d7d7c7b7c7c7c7c7d7d7d7e7d7d7c7b7b7b7c7b7a7a797877777677787879797a7a7a7b7a7a7b7c7d7d7c7c7c7c7d7c7d7d7e7f7f7f7e7f7f7f807f80807f7e7d7d7c7d7e7e7e7d7c7c7b7c7b7b7a7a7b7b7c7b7c7c7d7e7e7e7f8081818081808081807f7f80818080807f80807f80808081818080818283838283838384858686858584848584838384838282828182828384838382828383838484848382828281807f7f808180808182818182838282828180807f7e7d7d7e7e7d7d7c7d7c7c7d7e7e7e7d7e7f7f7e7e7d7d7d7e7f7f7e7d7c7c7c7d7c7c7b7c7b7b7a7a7b7b7c7d7e7e7d7d7d7d7c7d7e7e7f7e7d7d7e7d7c7c7b7a7979797a7a7a7b7a7a7a7b7b7a7a797a79797978787877767575767574747576777776777878787978787776777777777878797a7b7b7c7b7b7b7b7a79797a7b7c7c7d7e7d7d7e7f80808081828281807f7f8080818180818282838484848584838384838282828182828384848484858686868586868585868687868585868585858485868685868787888786868786858585868787888889898a8a898989888787868787878686858586878686858485858483828282828383828283838484858584858686878888888786858586878787868584848586878787868585868788888787888887868787868585858685868687888989898889898a8b8c8c8c8d8c8c8c8b8c8c8b8b8c8c8b8a8b8b8a8b8b8b8c8b8c8c8b8c8d8d8e8e8f8f90919090908f909091908f8f8f8f8e8e8d8e8d8d8c8d8d8d8e8f90908f8f8e8e8d8e8d8d8c8d8c8c8c8b8c8c8b8a89898888878788878888898888888787868685848585848383838384858585868787868685858686858586878888898888888989888888898888878887878685858585848383848384848585858586878888898a8a8a898a89898a898888898889898a898a8a8a898888898a898989898888898a89898a8989898a898a8a8a898888898a89898a8b8a8a8a898888878687878686878788888989888989898a8b8c8c8c8b8c8c8b8a89898a898888888787878887888889898a8a8a898a8a898a8a8a8b8a8b8b8a8b8a8a8b8a8b8b8c8b8c8c8c8c8b8b8c8b8c8c8b8b8c8c8d8c8b8b8b8a8a8a8988898988878888878887878685848484838282838382828383828283828282818282828382838382818181807f7f7f80818080807f7e7e7d7c7b7b7a7a7b7b7c7d7c7c7d7e7e7e7d7e7f7f807f7e7e7f7f80807f80818181828383848382828282838384838282818080807f808181808180807f80818180807f7f7f807f7f7f7e7d7d7d7d7e7e7f7e7f7f8081818182818181808180807f7e7f7f807f7e7e7e7f80807f808181818180807f808181808080807f7e7f7f7e7d7e7e7d7c7d7d7e7f7e7e7e7f7e7e7f7e7d7d7e7e7d7d7c7d7c7c7d7c7c7c7b7c7d7d7e7e7d7d7e7f7f7f7e7f7e7e7e7f7e7e7f80818180807f7f7e7f7f7f7e7f7f7f8081828281808181807f808081807f7f7f7e7f7f807f7e7e7d7d7c7c7b7c7b7b7c7b7b7b7c7c7d7d7c7b7c7c7c7d7e7e7d7d7c7c7c7d7c7c7b7a7b7b7c7c7b7b7c7c7b7b7c7c7c7c7c7c7b7b7b7a7a7a7b7c7d7d7e7f7e7e7e7f7e7e7d7e7e7e7f7f80808182818182838383848384848382818182838282838382828283848485868585868685858687868685868686868788888786878788898a8a898a8a8a8a8b8c8c8b8a8b8b8c8c8c8c8d8c8d8d8e8f8f8f8e8f90908f8e8f8f908f90908f909090909192929392939392929292919293939293939394939393949594949594959594939494949594949392919192929393939291919293939392939494939293939293929291929191919190908f8e8d8d8c8c8b8b8a8b8a8a89888888898a8989888989898a89888887868787878889898887888889898989888889898a8989898a898a8a898a8b8b8c8b8a8a8b8c8b8b8b8a89898988898988888787888786868584848485848383848383838484838382818282828180807f807f7f7e7e7f7f807f80807f80808081828383838483838483828281807f7f7f807f7f807f7e7e7d7d7e7e7f7e7e7e7f7e7e7e7d7c7b7b7c7b7a7a7b7a797979787979797a7b7b7a797a7a7b7b7a7a797a7b7b7b7c7c7c7d7d7e7e7d7e7d7d7e7f7e7e7f80818181828181808180807f7f7f7f807f80807f7e7e7e7f807f7f808180807f7f808081807f7f7f7f80807f7e7d7d7e7e7d7d7e7d7e7e7f8080807f7e7d7d7d7c7b7b7a7b7a7a7b7c7d7d7d7c7d7d7c7d7d7d7c7c7b7b7c7c7d7d7e7d7d7d7e7f7e7e7f7e7d7d7c7b7a7a7978777777787878797879797a7a7b7b7a7b7c7c7b7a7a7a7b7c7d7d7e7d7c7c7b7c7b7b7c7b7c7c7c7d7d7d7c7b7a7a7b7b7c7c7b7a7a7a7a79797978777676757475757677767676777878787978787979787879797a7a797879797879797978797a7a7b7c7b7b7a7979797a797a7a7a7a7979787776767575767677767575767777777677787879797878797a797978777676767776767576757575757676777675757475757576777777767576767778777776767777777879797879787879797a7a7a7b7a7a797a7a7a7b7a7a7a7b7a7979787978787778777777787777767574747373747473747575747575757475767675747373747372727170717171707171727170706f6f6e6e6e6d6e6e6f6e6e6e6f707171727271717071727273727373737473737374757576767777767575757473737374737474757574747576777776777777777879797a79787877777676777877777675757574737272737273737372737372717070706f6f6f6e6d6e6e6f6f7070717273737272727273747373727372727372737372717272727172727372727273737272717271717070707071706f6f6f6e6d6d6c6d6c6c6d6e6d6d6d6e6f6f7071727271717272717273737473737373727373747372727273747473747373737273737271727273737474757574747374747473747373747372727170717172717171717071717272737374747575767776767776767677767777787776767776767675767777777675757475747473737272727170707071717172737474737473737271707071727171717170707170717172727171727372727172727273727373727373737475747475767777777879797a79787879797a7a7978777776757575767574747374757575767575747576767677787878797878787877777675747475747474737475757677787879797878797a7979797a79797879787879797a7a797a797978777777787879797a7b7a7a7b7a7b7b7a79787878797878797879797878797978797a7a797a7a7a797a79797a7b7a7a7b7a79797978787878777878797a7b7b7a7a7b7b7c7b7b7b7a797979797978787776777776757676777675757574757576777878797979797a7979797a7a7a7a797a797978777878777877777778797979797a7a797877777878797978797a7a797a7a7a797a7b7b7b7c7d7d7e7f7e7e7d7c7b7b7b7a79797a7b7c7c7d7d7c7c7b7b7a7a79787878797a797978797a7a797a7b7b7c7c7b7b7b7b7b7b7c7b7c7c7d7d7e7e7f8081818080808081828383828180807f8081818081828282838282818283838484858584838383838282828384838384838484838483838485868686858686858585858686858584838484858686868786878788898a8a8b8c8c8c8b8c8b8b8b8a8b8b8c8d8c8c8d8d8d8d8e8d8c8c8b8c8c8c8d8c8b8b8c8b8a8a8b8c8b8b8a898a8a8a898989898a8b8b8b8b8a8a8b8c8d8d8e8d8d8d8e8f90908f8e8f8f8e8f8e8e8f8f9090908f90908f8e8f8f8e8e8d8d8e8f90908f8f8f8f8e8f8f8f909190908f8e8f8f8e8f9090908f8e8e8f90919190908f8f908f8e8e8f8e8e8e8f8e8f8f8e8d8c8c8b8c8c8c8b8c8b8b8b8c8d8d8e8f8e8e8f8f8e8e8f8f9090919292929392919190908f8f9091929293949393939291919291929293939494939292929394949495949393929192929394939394939292929394949596979796969595949394949394949494959494939493939392919192919090909190908f908f8f90909191908f9090919191919091929293929191908f90908f8f8e8e8e8d8e8e8d8c8c8c8b8b8c8c8d8c8d8d8c8b8b8b8b8a8b8b8a8b8a8a8b8a8b8b8a89888888878686878685858686868685868787878888888888878788898a8a8b8a8b8b8c8b8a8a8a898a8a898a898988888787868687878685858584858686858483838283848483848484848586868786858586868585868788888786868685848383828180807f7e7d7d7c7b7c7c7c7b7a7a7b7c7d7d7e7e7d7d7d7e7d7d7c7d7d7d7e7d7c7c7b7a7b7b7c7d7c7c7d7e7d7d7d7d7e7e7d7c7b7b7a7a7b7b7a7a7b7b7a7b7b7b7a79787877787878797879797a7b7a7a7a7b7a7a7b7a7b7b7a7a797978797a7a7b7a7a7a797a79797877777776757676757473737372717171706f6f7070717172717070717070706f6e6f6f70717272717170706f70717171706f6f70717272717170706f706f6f706f6f6f6e6f6e6e6f6e6f6f707170706f6e6f6f6f6e6f6f706f6e6e6d6d6e6e6f6e6d6d6d6d6d6d6e6d6c6c6c6d6c6c6d6c6d6d6d6e6e6e6e6d6c6c6b6a6b6b6a6a6b6b6a696a6a6968686869696a6a6b6a69696a6a69696867686868696a6a696a6b6b6a6a6a6a696a6b6b6c6b6b6b6a696868676868686768676768696a6a6a696a6a6b6c6c6c6d6d6e6e6d6e6d6d6d6e6e6e6d6e6f6f6f706f6f6e6f70707172737373727171707170707171727273737474737272727172737374747575747372727374757575767676757473737474757576777878797a7a7a7b7a79797a7b7a7a7b7c7d7d7d7e7f7f7f808181828384848585848485868787878888888988878788898a8a8b8b8a8a8b8c8d8d8d8c8b8b8a8a89898a8a8a8a898887878887878788898a8a898a89898889898988878888888788888786878786868787888786868584848483848484858485858685848483848585858483838483828282828181808180807f7e7e7e7d7c7b7b7a797a7a7b7a7b7b7c7c7d7d7d7e7d7d7e7f7f7f80807f7f7f807f7f807f7f7f7f8080808081828281807f7f7e7f7e7e7e7f7e7e7d7e7f7f80807f7f7f7e7d7d7c7d7d7d7c7b7a7a797a7b7b7a7b7a7a797879797978797978777676777778787776757576757575747574747575747475747575747374747475767675747373747473737271717172737373727172727172717172737474737475757574747475767777767677777677787879787878797a7b7b7c7d7e7e7e7d7e7e7f7e7d7d7d7d7e7e7d7c7b7b7a7a7b7b7c7d7c7c7d7d7d7d7e7d7e7e7f7e7f7f8081828281828383838483838281818180807f7f7e7f7e7e7d7e7e7e7f808181807f7e7e7e7d7e7e7e7f80808081828281828383848483838283848483848484848586868586878788898a8a898889898988878788888787888887878887868687888888898a8b8b8c8b8c8c8b8c8b8b8a898989898a8b8b8a898888878788888988888889888888898a8989888989898887888887868585858485858483828283838282828180807f7e7e7e7d7d7c7c7d7e7f7f7e7f7e7e7d7e7f7f7f7f7e7e7d7e7d7d7e7e7f7f807f8080818282828382838382818181807f80807f807f7f7f808181828384848484838382818080818080807f8081818281828283848585868788888887868686878686858586868786878788878787868686868788898988888787868584848483828283828383848483838281828283828282828382828180818182838484858484848485848485848585868687878685868685868686878887878685848485868585858485858586858584838484838382828182818182818181828283838485848483828181807f7e7e7e7d7e7e7f807f7f7e7e7e7e7d7d7c7c7b7c7c7c7b7a7b7b7b7c7b7b7c7b7c7c7b7c7d7d7d7e7d7d7c7b7a7a79797a7a7b7c7d7d7c7b7b7b7c7d7e7e7e7d7e7e7f7e7f7f808180808080818181807f7f80807f7f7e7e7e7e7f8080807f807f7f7e7d7c7c7b7c7d7d7e7d7c7c7c7d7d7d7e7d7c7c7b7b7a7a7a7979797a7b7b7b7a79797978797a7a797a79797877767676777878797a79797a7a797978797a7a7a7979797a7978787978777776757474757675757574757574747575767675757677787877787878777778787778797978777777787778787877767676757474737374747372737372737373747576767777787877777676757675757575757574737474747473737273747475757575767776767776777776757676757574747473747473727171707071717273727271727272737474747372737374737373747576767675767677787979787879797a7b7c7c7d7c7c7c7b7a7979797a79797a7b7c7c7d7e7d7d7d7c7c7c7d7e7d7d7e7e7d7d7c7d7c7c7d7e7e7e7d7c7d7d7e7e7f7f807f80808182818181807f7f7e7f8080818180807f80808081808080807f7e7e7f7e7d7d7e7f7e7e7d7e7f7f7f7e7d7d7e7f7e7e7f7f8080818283838483838384838484858483838384838384848383838281818283828283838282838283838484848485868686878887878887868687888989898889898a8b8b8b8c8c8c8c8d8c8b8b8a8b8b8b8a898a8a8b8c8b8b8a898888898a8989898a898988898888878786868584858584858585858687878687878788878686858687878788878786858686858584848382818180818181808180808182818181807f7f807f7f7f7f7e7f7f807f7e7e7d7d7c7c7d7e7f7f807f7f7f807f80807f808181828180808180818181807f7f807f80808181828282828181808181818081828281807f7f808180807f7e7d7d7d7d7e7e7d7e7f7f7e7e7d7d7e7d7e7e7f7e7e7e7f7e7f7f7e7d7d7d7e7f80807f7e7f7f7f7e7f7f7e7e7f7f7e7e7d7d7c7b7c7c7b7a7a7a797a7b7b7a79787879787979797a7b7b7b7c7b7b7b7a7b7b7c7c7b7b7a7b7a7a7b7c7c7c7b7c7b7b7a797a7a7b7b7a7a797a79797978777776757474737372727374757575747474757473737273747473727373727172727273747475767575747475757675767677787878797a7b7b7b7a797978787777777877777778797978797a7a7b7b7c7c7b7b7a7a797a7a7a7b7b7c7c7b7a7b7b7a797878797a7979797a7b7b7c7d7d7d7c7c7c7c7d7e7f7f807f7f7f8080818180818282818081818081828282818282818281818282818182838282838282828182838383828181828384848584838383848484838283838282838382828181828383838283848483848585868584848483848484838383828180808181808081807f7f807f7f7f8081808081828181807f80807f807f7f7f807f7f807f808081818282818081818182828281807f7f7f7e7d7d7e7d7e7e7f7e7f7f7f80818180807f7f7f7f7f7f7e7d7d7d7e7d7d7d7c7d7d7d7c7d7e7e7f808080818283838382818180818080818182828182838382818181807f808081807f7f7e7f7e7e7f807f7f7f807f7f7e7d7e7e7e7e7f7f7e7d7e7e7d7c7c7c7b7c7d7d7e7d7e7e7d7e7d7d7e7e7d7d7d7c7b7b7c7d7e7e7f7f7e7e7e7d7e7e7d7e7e7e7f7f7f7f7e7e7d7d7e7d7c7c7d7c7b7b7b7c7d7d7c7b7c7c7b7b7c7c7b7a797978777777787776767575747475767575747576767675767675767575747475757675767677787878777879797a7a79797a7b7c7c7d7e7f7f7f8080807f7e7d7d7e7e7d7d7e7d7d7d7c7b7b7b7c7d7e7e7f7e7f7f7e7f8080818282828283848485868585868687878687868687868686858685858484858585868585868586868685848485848585848485858685848483838383848382828180818181807f7f7e7f7e7e7e7f7f7f7e7d7d7d7e7e7f7f7e7f7e7e7d7c7c7c7b7a7b7b7b7c7b7b7c7b7a7a7b7c7b7b7b7c7b7b7c7c7b7b7c7c7b7b7c7b7a7a7b7a7a7a7a7b7a7a797a79797a797a7a7b7a7b7b7b7a7b7b7c7b7a7a79797a7a79787777787979797a7b7a7a7b7c7d7d7e7f80807f808080807f80808182818180807f7f7e7f80807f8080807f8081818281828281807f7f7e7d7e7e7e7d7e7e7f7e7d7d7e7e7d7d7d7e7f7f7e7f7f7f80818080807f7f7f807f80807f808181818182828382838383838282818182828180808081807f7f7e7d7d7d7c7d7c7c7b7c7d7d7d7c7d7d7e7f7e7e7f7f7e7e7d7c7b7b7a797979787879797879797978797a7a7b7c7d7d7d7c7d7d7d7c7d7d7e7e7f7f7e7f7e7e7f7e7e7e7d7e7f7f807f7e7e7f7f7e7e7d7e7e7e7e7e7f7f808180807f7f808081828383848383838485848483828181807f7e7e7f7e7d7d7d7c7b7b7a79787879797a7a7b7a7b7b7c7d7d7d7c7d7c7c7b7c7d7d7e7d7c7c7c7d7e7e7e7f7f7f807f8080818180807f7e7f7f7e7f7f7f8080818181807f7f7e7d7c7c7d7e7f7f7f7e7d7d7e7f7e7e7f7f7f7f7e7d7d7d7c7b7b7b7a7b7c7c7b7c7d7d7e7d7e7e7f8081818181828281807f7f7e7e7f7f7e7d7c7c7d7c7c7c7d7e7d7d7d7c7d7d7e7f7e7e7f807f7f7f7e7f7f807f7e7e7d7d7e7e7d7d7d7d7e7d7d7d7e7f80807f7e7f7f7e7d7c7c7d7e7f7f7f7e7e7e7f7e7d7d7e7e7f7f7e7d7e7e7f7e7e7e7f7e7f7f808180
+
+-- Block j-1 (25 bits starting at bit 0) holds the integer part of
+-- 2^24 / sqrt(j) for 1 ≤ j ≤ 784. Each application checks its answer.
+def rootTable : Nat := 0x492490249840124f2009290f049548024b048125b28092f1704984d024c87c12674809352a049b58824e0e0127380093b49049e69824f978127fd209417504a181025123c128c3c0947ad04a49e8252b381298be094df204a7c2825446412a55c09544304aaed0255dc412b212095aa204ae1d825775812bee209610d04b155025912012cbcc09678604b493025ab1c12d8d2096e0c04b7d8025c55012e5f40974a004bb23825dfbc12f330097b4204be76025fa601300880981f204c1d0026153c130dfe0988b004c5308263050131b90098f7c04c8988264ba013293e09965704cc08026672813370a099d4104cf7f02682f01344f409a43a04d2fd8269ef01352fe09ab4204d683826bb3013612409b25a04da11026d7b0136f6c09b98104dda7026f46c137dd209c0b904e1448271168138c5a09c80004e4ea0272ea8139b0009cf5804e8980274c2813a9ca09d6c004ec4e82769ec13b8b409de3a04f00d82787f413c7c009e5c404f3d4827a64013d6ee09ed6004f7a5027c4d413e64209f50e04fb7e027e3ac13f5b609fccd04ff6002802d01405520a049f05034b02822381415100a0c8305073f82841f01424f40a147a050b3d02861f01434fe0a1c84050f4482882401445300a24a1051355828a2dc1455880a2cd2051770828c3c81466080a3517051b95828e5041476b00a3d70051fc502906901487820a45de0523fe829287414987c0a4e610528428294aa814a9a20a56f9052c910296d3414baf20a5fa70530ea829901814cc6e0a686a05354f829b35414de180a71440539bf029d6e814efee0a7a35053e3a829fad81501f20a833d0542c182a1f281514260a8c5d05475402a43d41526880a9594054bf302a68e415391a0a9ee405509d82a8e54154be00aa84c05555502ab428155ed60ab1ce055a1902ada601572000abb69055eea02b010015855c0ac51e0563c802b280c1598f00aceee0568b302b4f8015acb80ad8d9056dac02b776415c0b60ae2df0572b282b9fb415d4ec0aed020577c782bc87415e95c0af740057cea82bf1ac15fe060b019c05821c02c1b541612ea0b0c1605875c82c457816280a0b16ad058cac02c7014163d660b216405920b02c9b2c1653020b2c3905977a02cc6c01668dc0b372f059cf882cf2d8167ef80b424505a28782d1f701695560b4d7c05a82782d4c9016abf60b58d505add802d7a3816c2dc0b645005b39a02da86c16da060b6fee05b96d82dd72c16f17a0b7bb005bf5382e067c1709340b879705c54b82e366417213a0b93a305cb5602e66e017398a0b9fd605d17402e97f417522a0bac2f05d7a582ec9a8176b160bb8af05ddeb02efbfc1784560bc55905e44482f2ef4179de60bd22b05eab382f629017b7ca0bdf2805f13702f96dc17d2040bec5005f7d082fcbd417ec960bf9a505fe8083001801807820c072606054683037e01822ca0c14d5060c240306efc183e700c22b4061319830a6d4185a740c30c3061a27030df701876dc0c3f0306214d03118d41893a80c4d7506288d031530818b0da0c5c1b062fe68318e0818ce740c6af606375a831c9e018ec7c0c7a07063eea0320690190af00c894f06469503244241929d60c98d0064e5d032829c19492e0ca88b065641832c1fc1968fe0cb882065e4483302501989460cc8b6066666033439c19aa0a0cd928066ea703385e419cb4e0ce9da067708833c93019ed160cface067f8b0340d841a0f620d0c0606882f03452ec1a323a0d1d820690f6834996c1a559c0d2f460699e1034e10c1a79920d415306a2f103529d41a9e1a0d53aa06ac2603573cc1ac33e0d664f06b582835befc1ae8fc0d794306bf060360b6c1b0f5e0d8c8806c8b303659281b36640da02106d28a036a8341b5e160db40f06dc8c836f8a01b86780dc85606e6bb0374a701baf8e0ddcf906f1180379db41bd9600df1f906fba4037f2741c03f00e075907066083848bc1c2f460e1d1d07114f038a0981c5b680e3348071c71838fa141c885a0e49dc0727c9039553c1cb6260e60de073358039b2241ce4d20e7850073f1f03a10d01d14620e9036074b2103a71581d44e20ea89407575f83ad3c41d76580ec16e0763dc83b382c1da8cc0edac807709983b9e9c1ddc460ef4a7077d9a03c07241e10d00f0f0f078adf03c71dc1e46720f2a0407986c03cded41e7d380f458c07a64303d4e241eb52c0f61ad07b46683dbfe01eee580f7e6b07c2da03e341c1f28c80f9bcc07d19f83eaaf01f648a0fb9d807e0bb03f247c1fa1a60fd89307f02f03fa0d41fe02e0ff8050800000402018202030101836081030840a2602061b810392c0820c504127d020a4d8105af10831c1841b08820e9a0107d8b08432a0423cac21302210a105085503842cc6021787010c5670867530435fcc21c2a010eabd087a1d043f718220ec6111111088d670449274225cfa11386d08a137845320c22ad501160df08b594045d61022ffe4118a7308ca838467ebc2354d211b53808e00d0472c4423ac3811e13b08f638047dee4240630120e8d090d0c04896e42462e0123d3f092492049548424c26a126d62093cd384a18102524f6129f0a0955da04ae1dc258aaa12d24d096fb004bb23c25f3b2130740098a6184c898c266042133dfc09a5fb04d683826d08a13769c09c28904e4ea42744c213b13b09e01b04f3d4c27bd2813edf809fec005034b02839fc142cf50a1e89851355c28bb86146e570a3f8a0523fe829421414b2450a61d585354f829cdfa14f8eb0a858305475442a5f981542770aaaaa855a1942af750158f200ad166856dac02b959615df1e0af9d505821c02c3ae41632b10b241685977a02ce7c6168a1f0b504f05add842d9cd216e5b70b7ea705c54b82e5ab21745d10baf4b85ddeb02f222617aace0be26e85f7d0c2ff40418151b0c1848861319830d1381885350c511a062fe6831bad618fba80c8d2a864e5d032b20e1979130ccccc866ea7433b84419fe2c0d105e8690f6834cf0a1a8bc40d584c86b582835f8321b22cd0da51486dc8c83735da1bc4600df7480706608388a7a1c71c70e4f92873358039f8fa1d2c850eaebf0763dc83b84ce1df6680f15be87986c43d32181ed19b0f85b407d19fc3f05d81fc0bd100000081030841062820c706108654885503c433a9821e874111ace88a137c45aca2232a0f11c01a88f63804868602492491279a70955da04b7d82262987134bf609c28944f00d827fb00143d130a3f8a0530eae2a160d1555550ad166c57cea82c905a16a09e0b7ea705d7a5c2f89ba1830918c511a06469543333331a20bd0d584cc6d28a437dd201c9f258eaebf478adf63e16d0200000108654888d67647006a24f34e934bf60a1e89a5555552d413c983091cd105ea727c9740000024f34e96a09e7000000
+end FareyCalc
+
+namespace FareyCalc
+
+/-- Reciprocal columns are ordered with the highest denominator on the right. -/
+def digit (i : ℕ) := Nat.add (Nat.div 17592186044415 i) 1
+def segment (lo : ℕ) : ℕ → ℕ
+  | 0 => 0
+  | i+1 => Nat.add (Nat.shiftLeft (segment lo i) 60) (digit (Nat.add lo i))
+def assemble : ℕ → ℕ
+  | 0 => 0
+  | i+1 => Nat.add (Nat.shiftLeft (assemble i) 12000)
+      (segment (Nat.add (Nat.mul 200 i) 1) 200)
+
+def invTable := assemble 100
+end FareyCalc
+
+namespace FareyCalc
+
+def mx (a b : Nat) := if Nat.ble a b then b else a
+def mn (a b : Nat) := if Nat.ble a b then a else b
+
+-- An 8-bit signed prefix table shifted by 128.
+def mp (b : Nat) : Nat := Nat.mod (Nat.shiftRight tableM (Nat.mul b 1024)) (Nat.shiftLeft 1 1024)
+def mert (j : Nat) := Nat.mod (Nat.shiftRight (mp (Nat.div j 128)) (Nat.mul 8 (Nat.mod j 128))) 256
+
+-- Low 16 bits of each 60-bit column.
+def strip : Nat := Nat.mul 65535 (Nat.div (Nat.sub (Nat.shiftLeft 1 1200000) 1) 1152921504606846975)
+def cut (a n : Nat) := Nat.shiftRight a (Nat.mul 60 (Nat.sub 20000 n))
+def floors (m b u : Nat) : Nat :=
+  Nat.mod (Nat.land (Nat.shiftRight (Nat.mul u (cut invTable m)) 44) (cut strip (Nat.sub m b))) 1152921504606846975
+def box (q t s d : Nat) : Nat :=
+  let m := Nat.div q d
+  let b := Nat.div s d
+  Nat.sub (Nat.sub (Nat.mul m m) (Nat.mul b b))
+    (Nat.mul 2 (floors m b (Nat.div t (Nat.mul d d))))
+
+def rootGuess (s h : Nat) : Nat :=
+  Nat.shiftRight (Nat.mul s (Nat.mod (Nat.shiftRight rootTable (Nat.mul 25 (Nat.sub h 1))) 33554432)) 24
+def root (t s h : Nat) : Nat :=
+  let j := rootGuess s h
+  let z := Nat.add j 1
+  let u := if Nat.ble (Nat.mul h (Nat.mul z z)) t then z else j
+  if Nat.ble (Nat.mul h (Nat.mul u u)) t &&
+     Nat.blt t (Nat.mul h (Nat.mul (Nat.add u 1) (Nat.add u 1))) then u else Nat.sqrt (t / h)
+
+def pos (a b : Nat) : Nat := Nat.sub (mert a) (mert b)
+def mainSum (q r t s : Nat) : Nat → Nat × Nat × Nat × Nat
+  | 0 => (0,0,0,0)
+  | j+1 =>
+    let z := mainSum q r t s j
+    let d := Nat.add j 1
+    let a := pos d j
+    let b := pos j d
+    let y := Nat.div r d
+    let u := Nat.mul y y
+    let v := box q t s d
+    if Nat.beq a 0 then
+      if Nat.beq b 0 then z else
+        (z.1, Nat.add z.2.1 (Nat.mul b u), z.2.2.1, Nat.add z.2.2.2 (Nat.mul b v))
+    else (Nat.add z.1 (Nat.mul a u), z.2.1, Nat.add z.2.2.1 (Nat.mul a v), z.2.2.2)
+
+def bottom (q t s D i j : Nat) : Nat :=
+  mert (mn (Nat.div q i) (mx D (root t s (Nat.mul i j))))
+def row (q t s D i : Nat) : Nat → Nat
+ | 0 => 0
+ | j+1 => Nat.add (row q t s D i j) (bottom q t s D i (Nat.add j 1))
+def tailSum (q r t s D : Nat) : Nat → Nat × Nat × Nat
+ | 0 => (0,0,0)
+ | j+1 =>
+    let i := Nat.add j 1
+    let z := tailSum q r t s D j
+    let w := Nat.add (Nat.mul 2 j) 1
+    (Nat.add z.1 (Nat.mul w (mert (Nat.div r i))),
+     Nat.add z.2.1 (Nat.mul w (mert (Nat.div q i))),
+     Nat.add z.2.2 (Nat.add (bottom q t s D i i) (Nat.mul 2 (row q t s D i j))))
+
+def chk (q r t s k : Nat) : Bool :=
+  let D := Nat.div r (Nat.add k 1)
+  let a := mainSum q r t s D
+  let b := tailSum q r t s D k
+  Nat.ble s q && Nat.blt 0 k &&
+  Nat.ble D (Nat.div q k) &&
+  Nat.ble (Nat.mul r r) (Nat.mul 4 t) &&
+  Nat.ble (Nat.mul s s) t &&
+  Nat.blt t (Nat.mul (Nat.add s 1) (Nat.add s 1)) &&
+  Nat.ble (Nat.add (Nat.add a.1 b.1) 1)
+    (Nat.add (Nat.add a.2.1 (Nat.mul (Nat.mul k k) (mert D))) (Nat.mul 2 t)) &&
+  Nat.ble (Nat.add (Nat.mul 3 (Nat.add a.2.2.2 b.2.2)) (Nat.mul 2 t))
+    (Nat.mul 3 (Nat.add a.2.2.1 b.2.1))
+end FareyCalc
+
+namespace FareyCalc
+open Finset
+
+-- The scale, radix, radix minus one, and low-bit radix below are
+-- respectively 2^44, 2^60, 2^60-1, and 2^16.
+private def packed := segment 1
+private def mask (n : ℕ) := (2^(60*n)-1)/1152921504606846975 * 65535
+
+private lemma digit_bounds {i : ℕ} (hi : 0 < i) :
+    17592186044416 ≤ i * digit i ∧ i * digit i < 17592186044416+i := by
+  change 17592186044416 ≤ i * (17592186044415/i+1) ∧
+    i * (17592186044415/i+1) < 17592186044416+i
+  rw [mul_add, mul_one]
+  have := Nat.mod_add_div 17592186044415 i
+  have := Nat.mod_lt 17592186044415 hi
+  omega
+
+private lemma packed_step (n : ℕ) :
+    packed (n+1) = digit (n+1) + 1152921504606846976 * packed n := by
+  change (segment 1 n <<< 60) + digit (1+n) = _
+  rw [Nat.shiftLeft_eq, add_comm 1 n]
+  unfold packed
   ring
 
-private lemma rat_lt_iff_cross {x y : ℚ} :
-    x < y ↔ x.num * (y.den : ℤ) < y.num * (x.den : ℤ) := by
-  have hx : (0 : ℚ) < (x.den : ℚ) := Nat.cast_pos.mpr x.den_pos
-  have hy : (0 : ℚ) < (y.den : ℚ) := Nat.cast_pos.mpr y.den_pos
-  have hxy : (0 : ℚ) < (x.den : ℚ) * (y.den : ℚ) := mul_pos hx hy
-  rw [← sub_pos, rat_cross_sub_eq, div_pos_iff_of_pos_right hxy]
-  exact_mod_cast sub_pos
+private lemma append_segment (n k : ℕ) :
+    packed (n+k) = packed n * 2^(60*k) + segment (n+1) k := by
+  induction k with
+  | zero => simp [segment]
+  | succ k ih =>
+    rw [← Nat.add_assoc, packed_step, ih]
+    change _ = _ + ((segment (n+1) k <<< 60) + digit (n+1+k))
+    rw [Nat.shiftLeft_eq, show n+1+k = n+k+1 by omega, mul_add 60 k 1, pow_add]
+    ring
 
-private lemma rat_unimodular_eq {x y : ℚ} (h : y.num * (x.den : ℤ) - x.num * (y.den : ℤ) = 1) :
-    y - x = 1 / ((x.den : ℚ) * (y.den : ℚ)) := by
-  rw [rat_cross_sub_eq, h]
-  simp
+private lemma table_eq : invTable = packed 20000 := by
+  have key (n : ℕ) : assemble n = packed (200*n) := by
+    induction n with
+    | zero => rfl
+    | succ n ih =>
+      change (assemble n <<< 12000) + segment (200*n+1) 200 = _
+      have sh (z k : ℕ) : z <<< (60*k) = z * 2^(60*k) := Nat.shiftLeft_eq _ _
+      rw [ih, mul_add 200 n 1, mul_one, append_segment]
+      exact congrArg (· + segment (200*n+1) 200) (sh (packed (200*n)) 200)
+  exact key 100
 
-private lemma rat_coprime_den_of_unimodular {x y : ℚ}
-    (h : y.num * (x.den : ℤ) - x.num * (y.den : ℤ) = 1) :
-    Nat.Coprime x.den y.den := by
-  rw [Nat.coprime_iff_gcd_eq_one]
-  set g := Nat.gcd x.den y.den
-  have hgx : (g : ℤ) ∣ (x.den : ℤ) := Int.ofNat_dvd.mpr (Nat.gcd_dvd_left _ _)
-  have hgy : (g : ℤ) ∣ (y.den : ℤ) := Int.ofNat_dvd.mpr (Nat.gcd_dvd_right _ _)
-  have hg1 : (g : ℤ) ∣ 1 := by
-    rw [← h]
-    exact dvd_sub (dvd_mul_of_dvd_right hgx _) (dvd_mul_of_dvd_right hgy _)
-  exact Nat.eq_one_of_dvd_one (Int.ofNat_dvd.mp hg1)
-
-private lemma mediant_props {x y : ℚ}
-    (hx0 : 0 ≤ x) (hy1 : y ≤ 1)
-    (huni : y.num * (x.den : ℤ) - x.num * (y.den : ℤ) = 1) :
-    let z : ℚ := ((x.num + y.num : ℤ) : ℚ) / ((x.den + y.den : ℕ) : ℚ)
-    x < z ∧ z < y ∧ z.num = x.num + y.num ∧ z.den = x.den + y.den ∧
-    z.num * (x.den : ℤ) - x.num * (z.den : ℤ) = 1 ∧
-    y.num * (z.den : ℤ) - z.num * (y.den : ℤ) = 1 ∧
-    0 ≤ z ∧ z ≤ 1 := by
-  intro z
-  have hcop : Nat.Coprime (x.num + y.num).natAbs (x.den + y.den) := by
-    rw [Nat.coprime_iff_gcd_eq_one]
-    set g := Nat.gcd (x.num + y.num).natAbs (x.den + y.den)
-    have hgn : (g : ℤ) ∣ (x.num + y.num) :=
-      Int.dvd_natAbs.mp (Int.ofNat_dvd.mpr (Nat.gcd_dvd_left _ _))
-    have hgd : (g : ℤ) ∣ ((x.den : ℤ) + (y.den : ℤ)) := by
-      exact_mod_cast Nat.gcd_dvd_right (x.num + y.num).natAbs (x.den + y.den)
-    have h1 : (g : ℤ) ∣ (y.num * ((x.den : ℤ) + (y.den : ℤ)) - (x.num + y.num) * (y.den : ℤ)) :=
-      dvd_sub (dvd_mul_of_dvd_right hgd _) (dvd_mul_of_dvd_left hgn _)
-    have h2 : y.num * ((x.den : ℤ) + (y.den : ℤ)) - (x.num + y.num) * (y.den : ℤ) = 1 := by
-      linarith
-    rw [h2] at h1
-    exact Nat.eq_one_of_dvd_one (Int.ofNat_dvd.mp h1)
-  have hpos : x.den + y.den ≠ 0 := by have := x.den_pos; omega
-  let r : ℚ := { num := x.num + y.num, den := x.den + y.den, den_nz := hpos, reduced := hcop }
-  have hzr : z = r := by
-    have h1 : (r : ℚ) = ((r.num : ℚ) / (r.den : ℚ)) := (Rat.num_div_den r).symm
-    rw [h1]
-  have hnum : z.num = x.num + y.num := by rw [hzr]
-  have hden : z.den = x.den + y.den := by rw [hzr]
-  have hu1 : z.num * (x.den : ℤ) - x.num * (z.den : ℤ) = 1 := by
-    rw [hnum, hden]; push_cast; linarith
-  have hu2 : y.num * (z.den : ℤ) - z.num * (y.den : ℤ) = 1 := by
-    rw [hnum, hden]; push_cast; linarith
-  have hxz : x < z := by rw [rat_lt_iff_cross]; linarith
-  have hzy : z < y := by rw [rat_lt_iff_cross]; linarith
-  exact ⟨hxz, hzy, hnum, hden, hu1, hu2, le_trans hx0 (le_of_lt hxz), le_trans (le_of_lt hzy) hy1⟩
-
-private lemma exists_unique_adjPair_containing {n : ℕ} (hn : 1 ≤ n) {z : ℚ}
-    (hz0 : 0 < z) (hz1 : z < 1) (hznot : z ∉ farey n) :
-    ∃ p ∈ adjPairs n, p.1 < z ∧ z < p.2 := by
-  let S_lo := (farey n).filter (fun w => w < z)
-  let S_hi := (farey n).filter (fun w => z < w)
-  have hlo_ne : S_lo.Nonempty := ⟨0, mem_filter.mpr ⟨zero_mem_farey hn, hz0⟩⟩
-  have hhi_ne : S_hi.Nonempty := ⟨1, mem_filter.mpr ⟨one_mem_farey hn, hz1⟩⟩
-  let x := S_lo.max' hlo_ne
-  let y := S_hi.min' hhi_ne
-  have hx_mem : x ∈ S_lo := max'_mem S_lo hlo_ne
-  have hy_mem : y ∈ S_hi := min'_mem S_hi hhi_ne
-  rw [mem_filter] at hx_mem hy_mem
-  refine ⟨(x, y), ?_, hx_mem.2, hy_mem.2⟩
-  rw [adjPairs, mem_filter, mem_product]
-  refine ⟨⟨hx_mem.1, hy_mem.1⟩, lt_trans hx_mem.2 hy_mem.2, ?_⟩
-  intro w hw ⟨hxw, hwy⟩
-  rcases lt_trichotomy w z with hwz | rfl | hzw
-  · have hle : w ≤ x := le_max' S_lo w (mem_filter.mpr ⟨hw, hwz⟩)
-    exact not_lt_of_ge hle hxw
-  · exact hznot hw
-  · have hge : y ≤ w := min'_le S_hi w (mem_filter.mpr ⟨hw, hzw⟩)
-    exact not_lt_of_ge hge hwy
-
-private lemma adjPairs_unique_den {n : ℕ}
-    (huni : ∀ p ∈ adjPairs n, p.2.num * (p.1.den : ℤ) - p.1.num * (p.2.den : ℤ) = 1)
-    {p q : ℚ × ℚ} (hp : p ∈ adjPairs n) (hq : q ∈ adjPairs n)
-    (hd1 : p.1.den = q.1.den) (hd2 : p.2.den = q.2.den) :
-    p = q := by
-  have hp_f : p.1 ∈ farey n ∧ p.2 ∈ farey n := by
-    simpa [adjPairs] using (mem_filter.mp hp).1
-  have hq_f : q.1 ∈ farey n ∧ q.2 ∈ farey n := by
-    simpa [adjPairs] using (mem_filter.mp hq).1
-  have hp1 := mem_farey_iff.mp hp_f.1
-  have hp2 := mem_farey_iff.mp hp_f.2
-  have hq1 := mem_farey_iff.mp hq_f.1
-  have hq2 := mem_farey_iff.mp hq_f.2
-  have hup := huni p hp
-  have huq := huni q hq
-  -- Note p.2.num * p.1.den - p.1.num * p.2.den = 1 = q.2.num * p.1.den - q.1.num * p.2.den
-  have hdiff : (p.2.num - q.2.num) * (p.1.den : ℤ) = (p.1.num - q.1.num) * (p.2.den : ℤ) := by
-    rw [hd1, hd2] at hup ⊢
-    linarith
-  have hcop : Nat.Coprime p.1.den p.2.den := rat_coprime_den_of_unimodular hup
-  have hdvd : (p.1.den : ℤ) ∣ (p.1.num - q.1.num) := by
-    have hcopZ : IsCoprime (p.1.den : ℤ) (p.2.den : ℤ) := Nat.isCoprime_iff_coprime.mpr hcop
-    have hmul : (p.1.den : ℤ) ∣ (p.1.num - q.1.num) * (p.2.den : ℤ) :=
-      ⟨p.2.num - q.2.num, by linarith⟩
-    exact hcopZ.dvd_of_dvd_mul_right hmul
-  -- Also 0 <= p.1.num <= p.1.den and 0 <= q.1.num <= q.1.den = p.1.den.
-  -- Since p.1 < p.2 <= 1, p.1 < 1, so p.1.num < p.1.den! Similarly q.1.num < p.1.den!
-  have hp1_lt1 : p.1 < 1 := lt_of_lt_of_le (mem_filter.mp hp).2.1 hp2.2.1
-  have hq1_lt1 : q.1 < 1 := lt_of_lt_of_le (mem_filter.mp hq).2.1 hq2.2.1
-  have hp1_num_lt : p.1.num < (p.1.den : ℤ) := by
-    have h := rat_lt_iff_cross.mp hp1_lt1
-    simpa using h
-  have hq1_num_lt : q.1.num < (p.1.den : ℤ) := by
-    have h := rat_lt_iff_cross.mp hq1_lt1
-    rw [← hd1] at h
-    simpa using h
-  have hp1_num_ge : 0 ≤ p.1.num := Rat.num_nonneg.mpr hp1.1
-  have hq1_num_ge : 0 ≤ q.1.num := Rat.num_nonneg.mpr hq1.1
-  obtain ⟨k, hk⟩ := hdvd
-  have hk0 : k = 0 := by nlinarith
-  have hnum1 : p.1.num = q.1.num := by rw [hk0, mul_zero] at hk; linarith
-  have hnum2 : p.2.num = q.2.num := by
-    have hpos : (p.1.den : ℤ) ≠ 0 := by exact_mod_cast p.1.den_nz
-    have : (p.2.num - q.2.num) * (p.1.den : ℤ) = 0 := by rw [hdiff, hnum1]; ring
-    rcases mul_eq_zero.mp this with h0 | h0
-    · linarith
-    · exact absurd h0 hpos
-  have heq1 : p.1 = q.1 := by
-    rw [← Rat.num_div_den p.1, ← Rat.num_div_den q.1, hnum1, hd1]
-  have heq2 : p.2 = q.2 := by
-    rw [← Rat.num_div_den p.2, ← Rat.num_div_den q.2, hnum2, hd2]
-  exact Prod.ext heq1 heq2
-
-private lemma mediant_forced_of_between {x y z : ℚ} {n : ℕ}
-    (huni : y.num * (x.den : ℤ) - x.num * (y.den : ℤ) = 1)
-    (hgt : n < x.den + y.den)
-    (hxz : x < z) (hzy : z < y) (hzden : z.den = n + 1) :
-    x.den + y.den = n + 1 ∧ z = ((x.num + y.num : ℤ) : ℚ) / ((x.den + y.den : ℕ) : ℚ) := by
-  have ha_pos : 1 ≤ y.num * (z.den : ℤ) - z.num * (y.den : ℤ) := by
-    have := rat_lt_iff_cross.mp hzy; omega
-  have hb_pos : 1 ≤ z.num * (x.den : ℤ) - x.num * (z.den : ℤ) := by
-    have := rat_lt_iff_cross.mp hxz; omega
-  set a : ℤ := y.num * (z.den : ℤ) - z.num * (y.den : ℤ)
-  set b : ℤ := z.num * (x.den : ℤ) - x.num * (z.den : ℤ)
-  have hlin : a * (x.den : ℤ) + b * (y.den : ℤ) = (z.den : ℤ) := by
-    calc a * (x.den : ℤ) + b * (y.den : ℤ)
-        = (y.num * (x.den : ℤ) - x.num * (y.den : ℤ)) * (z.den : ℤ) := by ring
-      _ = 1 * (z.den : ℤ) := by rw [huni]
-      _ = (z.den : ℤ) := one_mul _
-  have hd1p : (0 : ℤ) < x.den := by exact_mod_cast x.den_pos
-  have hd2p : (0 : ℤ) < y.den := by exact_mod_cast y.den_pos
-  have hsum_le : (x.den : ℤ) + (y.den : ℤ) ≤ (z.den : ℤ) := by nlinarith
-  have hsum_eq : x.den + y.den = n + 1 := by omega
-  have hzd : (z.den : ℤ) = (x.den : ℤ) + (y.den : ℤ) := by omega
-  have ha_eq : a = 1 := by nlinarith
-  have hb_eq : b = 1 := by nlinarith
-  have hnum_eq : z.num = x.num + y.num := by
-    have h1 : (z.num - (x.num + y.num)) * (x.den : ℤ) = 0 := by
-      have h2 : z.num * (x.den : ℤ) - x.num * ((x.den : ℤ) + (y.den : ℤ)) = 1 := by
-        rw [← hzd]; exact hb_eq
-      linarith
-    rcases mul_eq_zero.mp h1 with h0 | h0
-    · linarith
-    · exact absurd h0 (by exact_mod_cast x.den_nz)
-  refine ⟨hsum_eq, ?_⟩
-  rw [← Rat.num_div_den z, hnum_eq, hzden, ← hsum_eq]
-
-private lemma farey_adjPairs_structure :
-    ∀ n : ℕ, 1 ≤ n →
-      (∀ p ∈ adjPairs n, p.2.num * (p.1.den : ℤ) - p.1.num * (p.2.den : ℤ) = 1 ∧
-        n < p.1.den + p.2.den) ∧
-      (adjPairs n).image (fun p => (p.1.den, p.2.den)) = D n := by
-  intro n hn
-  induction n, hn using Nat.le_induction with
-  | base =>
-    have hf1 : farey 1 = {(0 : ℚ), (1 : ℚ)} := by
-      ext x
-      rw [mem_farey_iff, mem_insert, mem_singleton]
-      constructor
-      · rintro ⟨hx0, hx1, hden⟩
-        have hdeq : x.den = 1 := by have := x.den_pos; omega
-        have hnum0 : 0 ≤ x.num := Rat.num_nonneg.mpr hx0
-        have hnum1 : x.num ≤ 1 := by
-          have h1 : (x.num : ℚ) / (1 : ℚ) ≤ 1 := by
-            have := Rat.num_div_den x
-            rw [hdeq, Nat.cast_one] at this
-            linarith
-          have h2 : (x.num : ℚ) ≤ 1 := by simpa using h1
-          exact_mod_cast h2
-        have : x.num = 0 ∨ x.num = 1 := by omega
-        rcases this with h0 | h1
-        · left; rw [← Rat.num_div_den x, h0, hdeq]; simp
-        · right; rw [← Rat.num_div_den x, h1, hdeq]; simp
-      · rintro (rfl | rfl)
-        · exact ⟨le_refl 0, zero_le_one, by simp⟩
-        · exact ⟨zero_le_one, le_refl 1, by simp⟩
-    have ha1 : adjPairs 1 = {((0 : ℚ), (1 : ℚ))} := by
-      ext ⟨x, y⟩
-      simp only [adjPairs, hf1, mem_filter, mem_product, mem_insert, mem_singleton, Prod.mk.injEq]
-      constructor
-      · rintro ⟨⟨rfl | rfl, rfl | rfl⟩, hlt, _⟩
-        · exact absurd hlt (lt_irrefl _)
-        · exact ⟨rfl, rfl⟩
-        · norm_num at hlt
-        · exact absurd hlt (lt_irrefl _)
-      · rintro ⟨rfl, rfl⟩
-        refine ⟨⟨Or.inl rfl, Or.inr rfl⟩, zero_lt_one, ?_⟩
-        intro z hz ⟨h1, h2⟩
-        rcases hz with rfl | rfl <;> linarith
-    have hd1 : D 1 = {(1, 1)} := by
-      decide
-    constructor
-    · intro p hp
-      rw [ha1, mem_singleton] at hp
-      subst hp
-      norm_num
-    · rw [ha1, hd1]
-      simp
-  | succ n hn ih =>
-    rcases ih with ⟨ih_prop, ih_img⟩
-    have ih_uni : ∀ p ∈ adjPairs n, p.2.num * (p.1.den : ℤ) - p.1.num * (p.2.den : ℤ) = 1 :=
-      fun p hp => (ih_prop p hp).1
-    -- Helper: characterization of adjPairs (n + 1)
-    have hmem_succ : ∀ q : ℚ × ℚ, q ∈ adjPairs (n + 1) ↔
-        (q ∈ adjPairs n ∧ n + 1 < q.1.den + q.2.den) ∨
-        (∃ p ∈ adjPairs n, p.1.den + p.2.den = n + 1 ∧
-          let z : ℚ := ((p.1.num + p.2.num : ℤ) : ℚ) / ((p.1.den + p.2.den : ℕ) : ℚ)
-          q = (p.1, z) ∨ q = (z, p.2)) := by
-      intro q
-      constructor
-      · intro hq
-        have hq' := mem_filter.mp hq
-        have hq_prod := mem_product.mp hq'.1
-        have hq1_f := mem_farey_iff.mp hq_prod.1
-        have hq2_f := mem_farey_iff.mp hq_prod.2
-        have hq_lt : q.1 < q.2 := hq'.2.1
-        have hq_nb : ∀ z ∈ farey (n + 1), ¬ (q.1 < z ∧ z < q.2) := hq'.2.2
-        -- Check whether q.1 ∈ farey n and q.2 ∈ farey n
-        by_cases h1n : q.1 ∈ farey n
-        · by_cases h2n : q.2 ∈ farey n
-          · -- Both in farey n => q ∈ adjPairs n
-            have hq_old : q ∈ adjPairs n := by
-              rw [adjPairs, mem_filter, mem_product]
-              exact ⟨⟨h1n, h2n⟩, hq_lt, fun z hz => hq_nb z (farey_mono (Nat.le_succ n) hz)⟩
-            have hp_prop := ih_prop q hq_old
-            have hgt : n + 1 < q.1.den + q.2.den := by
-              by_contra hle
-              have heq : q.1.den + q.2.den = n + 1 := by omega
-              have hm := mediant_props hq1_f.1 hq2_f.2.1 hp_prop.1
-              set z : ℚ := ((q.1.num + q.2.num : ℤ) : ℚ) / ((q.1.den + q.2.den : ℕ) : ℚ)
-              have hz_mem : z ∈ farey (n + 1) := by
-                rw [mem_farey_iff]
-                exact ⟨hm.2.2.2.2.2.2.1, hm.2.2.2.2.2.2.2, by rw [hm.2.2.2.1, heq]⟩
-              exact hq_nb z hz_mem ⟨hm.1, hm.2.1⟩
-            exact Or.inl ⟨hq_old, hgt⟩
-          · -- q.1 ∈ farey n, q.2 ∈ farey (n + 1) \ farey n
-            have hz2 := (farey_sdiff_succ n hn q.2).mp (mem_sdiff.mpr ⟨hq_prod.2, h2n⟩)
-            obtain ⟨p, hp_mem, hp1z, hzp2⟩ :=
-              exists_unique_adjPair_containing hn hz2.1 hz2.2.1 h2n
-            have hp_p := ih_prop p hp_mem
-            obtain ⟨hsum_eq, hq2_eq⟩ :=
-              mediant_forced_of_between hp_p.1 hp_p.2 hp1z hzp2 hz2.2.2
-            have hq1_eq : q.1 = p.1 := by
-              have hp1_f : p.1 ∈ farey n := (mem_product.mp (mem_filter.mp hp_mem).1).1
-              rcases lt_trichotomy q.1 p.1 with hlt | heq | hgt
-              · exfalso; exact hq_nb p.1 (farey_mono (Nat.le_succ n) hp1_f) ⟨hlt, hp1z⟩
-              · exact heq
-              · exfalso
-                exact (mem_filter.mp hp_mem).2.2 q.1 h1n ⟨hgt, lt_trans hq_lt hzp2⟩
-            exact Or.inr ⟨p, hp_mem, hsum_eq, Or.inl (Prod.ext hq1_eq hq2_eq)⟩
-        · -- q.1 ∉ farey n, so q.1 ∈ farey (n + 1) \ farey n
-          have hz1 := (farey_sdiff_succ n hn q.1).mp (mem_sdiff.mpr ⟨hq_prod.1, h1n⟩)
-          obtain ⟨p, hp_mem, hp1z, hzp2⟩ :=
-            exists_unique_adjPair_containing hn hz1.1 hz1.2.1 h1n
-          have hp_p := ih_prop p hp_mem
-          obtain ⟨hsum_eq, hq1_eq⟩ :=
-            mediant_forced_of_between hp_p.1 hp_p.2 hp1z hzp2 hz1.2.2
-          -- Show q.2 ∈ farey n and q.2 = p.2!
-          have hq2_eq : q.2 = p.2 := by
-            have hp2_f : p.2 ∈ farey n := (mem_product.mp (mem_filter.mp hp_mem).1).2
-            rcases lt_trichotomy q.2 p.2 with hlt | heq | hgt
-            · exfalso
-              have hq2_not : q.2 ∉ farey n := fun h =>
-                (mem_filter.mp hp_mem).2.2 q.2 h ⟨lt_trans hp1z hq_lt, hlt⟩
-              have hz2 := (farey_sdiff_succ n hn q.2).mp (mem_sdiff.mpr ⟨hq_prod.2, hq2_not⟩)
-              obtain ⟨_, hq2_eq'⟩ :=
-                mediant_forced_of_between hp_p.1 hp_p.2 (lt_trans hp1z hq_lt) hlt hz2.2.2
-              have hq2_eq_q1 : q.2 = q.1 := by rw [hq2_eq', ← hq1_eq]
-              exact ne_of_lt hq_lt hq2_eq_q1.symm
-            · exact heq
-            · exfalso; exact hq_nb p.2 (farey_mono (Nat.le_succ n) hp2_f) ⟨hzp2, hgt⟩
-          exact Or.inr ⟨p, hp_mem, hsum_eq, Or.inr (Prod.ext hq1_eq hq2_eq)⟩
-      · -- Reverse direction: every old pair with d1+d2 > n+1 and every split pair is in adjPairs (n+1)
-        rintro (⟨hq_old, hgt⟩ | ⟨p, hp_mem, hsum_eq, hq_or⟩)
-        · have hq' := mem_filter.mp hq_old
-          have hq_prod := mem_product.mp hq'.1
-          rw [adjPairs, mem_filter, mem_product]
-          refine ⟨⟨farey_mono (Nat.le_succ n) hq_prod.1, farey_mono (Nat.le_succ n) hq_prod.2⟩,
-            hq'.2.1, ?_⟩
-          intro z hz ⟨h1z, hz2⟩
-          by_cases hzn : z ∈ farey n
-          · exact hq'.2.2 z hzn ⟨h1z, hz2⟩
-          · have hz_s := (farey_sdiff_succ n hn z).mp (mem_sdiff.mpr ⟨hz, hzn⟩)
-            have ha_pos : 1 ≤ q.2.num * (z.den : ℤ) - z.num * (q.2.den : ℤ) := by
-              have := rat_lt_iff_cross.mp hz2; omega
-            have hb_pos : 1 ≤ z.num * (q.1.den : ℤ) - q.1.num * (z.den : ℤ) := by
-              have := rat_lt_iff_cross.mp h1z; omega
-            have huni := (ih_prop q hq_old).1
-            have hlin : (q.2.num * (z.den : ℤ) - z.num * (q.2.den : ℤ)) * (q.1.den : ℤ) +
-                (z.num * (q.1.den : ℤ) - q.1.num * (z.den : ℤ)) * (q.2.den : ℤ) =
-                (z.den : ℤ) := by
-              calc _ = (q.2.num * (q.1.den : ℤ) - q.1.num * (q.2.den : ℤ)) * (z.den : ℤ) := by ring
-                   _ = 1 * (z.den : ℤ) := by rw [huni]
-                   _ = (z.den : ℤ) := one_mul _
-            have hd1p : (0 : ℤ) < q.1.den := by exact_mod_cast q.1.den_pos
-            have hd2p : (0 : ℤ) < q.2.den := by exact_mod_cast q.2.den_pos
-            have : (z.den : ℤ) = (n + 1 : ℤ) := by exact_mod_cast hz_s.2.2
-            nlinarith
-        · have hp' := mem_filter.mp hp_mem
-          have hp_prod := mem_product.mp hp'.1
-          have hp1_f := mem_farey_iff.mp hp_prod.1
-          have hp2_f := mem_farey_iff.mp hp_prod.2
-          have hp_p := ih_prop p hp_mem
-          have hm := mediant_props hp1_f.1 hp2_f.2.1 hp_p.1
-          set z : ℚ := ((p.1.num + p.2.num : ℤ) : ℚ) / ((p.1.den + p.2.den : ℕ) : ℚ)
-          have hz_mem : z ∈ farey (n + 1) := by
-            rw [mem_farey_iff]
-            exact ⟨hm.2.2.2.2.2.2.1, hm.2.2.2.2.2.2.2, by rw [hm.2.2.2.1, hsum_eq]⟩
-          -- No w ∈ farey (n + 1) lies strictly between p.1 and z, or between z and p.2!
-          have hno_between : ∀ w ∈ farey (n + 1), p.1 < w → w < p.2 → w = z := by
-            intro w hw h1w hw2
-            have hwn : w ∉ farey n := fun h => hp'.2.2 w h ⟨h1w, hw2⟩
-            have hws := (farey_sdiff_succ n hn w).mp (mem_sdiff.mpr ⟨hw, hwn⟩)
-            exact (mediant_forced_of_between hp_p.1 hp_p.2 h1w hw2 hws.2.2).2
-          rcases hq_or with rfl | rfl
-          · rw [adjPairs, mem_filter, mem_product]
-            refine ⟨⟨farey_mono (Nat.le_succ n) hp_prod.1, hz_mem⟩, hm.1, ?_⟩
-            intro w hw ⟨h1w, hwz⟩
-            have := hno_between w hw h1w (lt_trans hwz hm.2.1)
-            exact ne_of_lt hwz this
-          · rw [adjPairs, mem_filter, mem_product]
-            refine ⟨⟨hz_mem, farey_mono (Nat.le_succ n) hp_prod.2⟩, hm.2.1, ?_⟩
-            intro w hw ⟨hzw, hw2⟩
-            have := hno_between w hw (lt_trans hm.1 hzw) hw2
-            exact ne_of_gt hzw this
-    -- Now prove both parts of the induction step!
-    constructor
-    · intro q hq
-      rcases (hmem_succ q).mp hq with ⟨hq_old, hgt⟩ | ⟨p, hp_mem, hsum_eq, hq_or⟩
-      · exact ⟨(ih_prop q hq_old).1, hgt⟩
-      · have hp' := mem_filter.mp hp_mem
-        have hp_prod := mem_product.mp hp'.1
-        have hm := mediant_props (mem_farey_iff.mp hp_prod.1).1
-          (mem_farey_iff.mp hp_prod.2).2.1 (ih_prop p hp_mem).1
-        have hzd : (((p.1.num + p.2.num : ℤ) : ℚ) / ((p.1.den + p.2.den : ℕ) : ℚ)).den =
-            p.1.den + p.2.den := hm.2.2.2.1
-        rcases hq_or with rfl | rfl
-        · refine ⟨hm.2.2.2.2.1, ?_⟩
-          dsimp only
-          rw [hzd, hsum_eq]
-          have := p.1.den_pos; omega
-        · refine ⟨hm.2.2.2.2.2.1, ?_⟩
-          dsimp only
-          rw [hzd, hsum_eq]
-          have := p.2.den_pos; omega
-    · -- Image equality: (adjPairs (n + 1)).image (den, den) = D (n + 1)
-      ext ⟨d1, d2⟩
-      simp only [mem_image, Prod.mk.injEq]
-      constructor
-      · rintro ⟨q, hq, rfl, rfl⟩
-        have hq' := mem_filter.mp hq
-        have hq_prod := mem_product.mp hq'.1
-        have hq1_f := mem_farey_iff.mp hq_prod.1
-        have hq2_f := mem_farey_iff.mp hq_prod.2
-        rcases (hmem_succ q).mp hq with ⟨hq_old, hgt⟩ | ⟨p, hp_mem, hsum_eq, hq_or⟩
-        · rw [D, mem_filter, mem_product, mem_Icc, mem_Icc]
-          exact ⟨⟨⟨q.1.den_pos, hq1_f.2.2⟩, ⟨q.2.den_pos, hq2_f.2.2⟩⟩,
-            hgt, rat_coprime_den_of_unimodular (ih_prop q hq_old).1⟩
-        · have hp_prod := mem_product.mp (mem_filter.mp hp_mem).1
-          have hm := mediant_props (mem_farey_iff.mp hp_prod.1).1
-            (mem_farey_iff.mp hp_prod.2).2.1 (ih_prop p hp_mem).1
-          have hzd : (((p.1.num + p.2.num : ℤ) : ℚ) / ((p.1.den + p.2.den : ℕ) : ℚ)).den =
-              p.1.den + p.2.den := hm.2.2.2.1
-          rw [D, mem_filter, mem_product, mem_Icc, mem_Icc]
-          rcases hq_or with rfl | rfl
-          · refine ⟨⟨⟨p.1.den_pos, hq1_f.2.2⟩, ⟨?_, hq2_f.2.2⟩⟩, ?_,
-              rat_coprime_den_of_unimodular hm.2.2.2.2.1⟩
-            · dsimp only; rw [hzd]; have := p.1.den_pos; omega
-            · dsimp only; rw [hzd, hsum_eq]; have := p.1.den_pos; omega
-          · refine ⟨⟨⟨?_, hq1_f.2.2⟩, ⟨p.2.den_pos, hq2_f.2.2⟩⟩, ?_,
-              rat_coprime_den_of_unimodular hm.2.2.2.2.2.1⟩
-            · dsimp only; rw [hzd]; have := p.2.den_pos; omega
-            · dsimp only; rw [hzd, hsum_eq]; have := p.2.den_pos; omega
-      · intro hd
-        rw [D, mem_filter, mem_product, mem_Icc, mem_Icc] at hd
-        rcases hd with ⟨⟨⟨hd1_lo, hd1_hi⟩, ⟨hd2_lo, hd2_hi⟩⟩, hsum, hcop⟩
-        by_cases h1 : d1 = n + 1
-        · subst h1
-          have hd2_le : d2 ≤ n := by
-            by_contra hgt
-            have : d2 = n + 1 := by omega
-            subst this
-            rw [Nat.coprime_self] at hcop
-            omega
-          -- Look up (n + 1 - d2, d2) in D n!
-          have hmem_Dn : (n + 1 - d2, d2) ∈ D n := by
-            rw [D, mem_filter, mem_product, mem_Icc, mem_Icc]
-            refine ⟨⟨⟨by omega, by omega⟩, ⟨hd2_lo, hd2_le⟩⟩, by omega, ?_⟩
-            have : Nat.Coprime (n + 1 - d2 + d2) d2 := by
-              rw [Nat.sub_add_cancel (by omega)]; exact hcop
-            simpa [Nat.coprime_add_self_right] using this
-          rw [← ih_img, mem_image] at hmem_Dn
-          obtain ⟨p, hp_mem, hpeq⟩ := hmem_Dn
-          have hp1d : p.1.den = n + 1 - d2 := congrArg Prod.fst hpeq
-          have hp2d : p.2.den = d2 := congrArg Prod.snd hpeq
-          have hsum_p : p.1.den + p.2.den = n + 1 := by omega
-          have hp_prod := mem_product.mp (mem_filter.mp hp_mem).1
-          have hm := mediant_props (mem_farey_iff.mp hp_prod.1).1
-            (mem_farey_iff.mp hp_prod.2).2.1 (ih_prop p hp_mem).1
-          set z : ℚ := ((p.1.num + p.2.num : ℤ) : ℚ) / ((p.1.den + p.2.den : ℕ) : ℚ)
-          refine ⟨(z, p.2), (hmem_succ (z, p.2)).mpr (Or.inr ⟨p, hp_mem, hsum_p, Or.inr rfl⟩), ?_, hp2d⟩
-          rw [hm.2.2.2.1, hsum_p]
-        · by_cases h2 : d2 = n + 1
-          · subst h2
-            have hd1_le : d1 ≤ n := by omega
-            have hmem_Dn : (d1, n + 1 - d1) ∈ D n := by
-              rw [D, mem_filter, mem_product, mem_Icc, mem_Icc]
-              refine ⟨⟨⟨hd1_lo, hd1_le⟩, ⟨by omega, by omega⟩⟩, by omega, ?_⟩
-              have : Nat.Coprime d1 (n + 1 - d1 + d1) := by
-                rw [Nat.sub_add_cancel (by omega)]; exact hcop
-              simpa [Nat.coprime_add_self_right] using this
-            rw [← ih_img, mem_image] at hmem_Dn
-            obtain ⟨p, hp_mem, hpeq⟩ := hmem_Dn
-            have hp1d : p.1.den = d1 := congrArg Prod.fst hpeq
-            have hp2d : p.2.den = n + 1 - d1 := congrArg Prod.snd hpeq
-            have hsum_p : p.1.den + p.2.den = n + 1 := by omega
-            have hp_prod := mem_product.mp (mem_filter.mp hp_mem).1
-            have hm := mediant_props (mem_farey_iff.mp hp_prod.1).1
-              (mem_farey_iff.mp hp_prod.2).2.1 (ih_prop p hp_mem).1
-            set z : ℚ := ((p.1.num + p.2.num : ℤ) : ℚ) / ((p.1.den + p.2.den : ℕ) : ℚ)
-            refine ⟨(p.1, z), (hmem_succ (p.1, z)).mpr (Or.inr ⟨p, hp_mem, hsum_p, Or.inl rfl⟩), hp1d, ?_⟩
-            rw [hm.2.2.2.1, hsum_p]
-          · -- Neither d1 nor d2 equals n + 1, so (d1, d2) ∈ D n with d1 + d2 > n + 1
-            have hmem_Dn : (d1, d2) ∈ D n := by
-              rw [D, mem_filter, mem_product, mem_Icc, mem_Icc]
-              exact ⟨⟨⟨hd1_lo, by omega⟩, ⟨hd2_lo, by omega⟩⟩, by omega, hcop⟩
-            rw [← ih_img, mem_image] at hmem_Dn
-            obtain ⟨p, hp_mem, hpeq⟩ := hmem_Dn
-            have hp1d : p.1.den = d1 := congrArg Prod.fst hpeq
-            have hp2d : p.2.den = d2 := congrArg Prod.snd hpeq
-            exact ⟨p, (hmem_succ p).mpr (Or.inl ⟨hp_mem, by omega⟩), hp1d, hp2d⟩
-
-private lemma card_D_eq_T : ∀ n : ℕ, 1 ≤ n → (D n).card = T n := by
-  intro n hn
-  induction n, hn using Nat.le_induction with
-  | base =>
-    have hD1 : D 1 = {(1, 1)} := by decide
-    simp [hD1, T]
-  | succ n hn ih =>
-    -- D (n+1) is obtained from D n by removing {d1 + d2 = n + 1} (size φ(n+1))
-    -- and adding {(n+1, d) | 1 ≤ d ≤ n, coprime} and {(d, n+1) | 1 ≤ d ≤ n, coprime} (2 * φ(n+1))
-    let lost := (D n).filter (fun p => p.1 + p.2 = n + 1)
-    let keep := (D n).filter (fun p => n + 1 < p.1 + p.2)
-    let addL := ((Icc 1 n).filter (fun d => Nat.Coprime (n + 1) d)).image (fun d => (n + 1, d))
-    let addR := ((Icc 1 n).filter (fun d => Nat.Coprime d (n + 1))).image (fun d => (d, n + 1))
-    have hpart_old : (D n).card = keep.card + lost.card := by
-      have hdisj : Disjoint keep lost := by
-        rw [disjoint_filter]; intro p _ h1 h2; omega
-      have hunion : keep ∪ lost = D n := by
-        ext p; simp only [keep, lost, mem_union, mem_filter]
-        constructor
-        · rintro (⟨h, _⟩ | ⟨h, _⟩) <;> exact h
-        · intro h
-          have hgt : n < p.1 + p.2 := (mem_filter.mp h).2.1
-          rcases lt_or_eq_of_le (Nat.succ_le_of_lt hgt) with h1 | h2
-          · exact Or.inl ⟨h, h1⟩
-          · exact Or.inr ⟨h, h2.symm⟩
-      rw [← hunion, card_union_of_disjoint hdisj]
-    have hD_succ : D (n + 1) = keep ∪ (addL ∪ addR) := by
-      ext ⟨d1, d2⟩
-      simp only [D, keep, addL, addR, mem_union, mem_filter, mem_product, mem_Icc,
-        mem_image, Prod.mk.injEq]
-      constructor
-      · rintro ⟨⟨⟨h1l, h1u⟩, ⟨h2l, h2u⟩⟩, hsum, hcop⟩
-        by_cases ha : d1 = n + 1
-        · subst ha
-          have h2le : d2 ≤ n := by
-            by_contra hgt
-            have : d2 = n + 1 := by omega
-            subst this; rw [Nat.coprime_self] at hcop; omega
-          exact Or.inr (Or.inl ⟨d2, ⟨⟨h2l, h2le⟩, hcop⟩, rfl, rfl⟩)
-        · by_cases hb : d2 = n + 1
-          · subst hb
-            exact Or.inr (Or.inr ⟨d1, ⟨⟨h1l, by omega⟩, hcop⟩, rfl, rfl⟩)
-          · exact Or.inl ⟨⟨⟨⟨h1l, by omega⟩, ⟨h2l, by omega⟩⟩, by omega, hcop⟩, hsum⟩
-      · rintro (⟨⟨⟨⟨h1l, h1u⟩, ⟨h2l, h2u⟩⟩, _, hcop⟩, hsum⟩ |
-          ⟨d, ⟨⟨hdl, hdu⟩, hcop⟩, rfl, rfl⟩ | ⟨d, ⟨⟨hdl, hdu⟩, hcop⟩, rfl, rfl⟩)
-        · exact ⟨⟨⟨h1l, by omega⟩, ⟨h2l, by omega⟩⟩, hsum, hcop⟩
-        · exact ⟨⟨⟨by omega, le_refl _⟩, ⟨hdl, by omega⟩⟩, by omega, hcop⟩
-        · exact ⟨⟨⟨hdl, by omega⟩, ⟨by omega, le_refl _⟩⟩, by omega, hcop⟩
-    have hdisj1 : Disjoint addL addR := by
-      rw [disjoint_left]
-      intro p hp1 hp2
-      simp only [addL, addR, mem_image, mem_filter, mem_Icc] at hp1 hp2
-      rcases hp1 with ⟨d1, ⟨⟨_, hd1u⟩, _⟩, rfl⟩
-      rcases hp2 with ⟨d2, ⟨⟨_, hd2u⟩, _⟩, hEq⟩
-      have : n + 1 = d2 := congrArg Prod.fst hEq.symm
-      omega
-    have hdisj2 : Disjoint keep (addL ∪ addR) := by
-      rw [disjoint_left]
-      intro p hp1 hp2
-      have h1 : p.1 ≤ n ∧ p.2 ≤ n := by
-        have := mem_product.mp (mem_filter.mp (mem_filter.mp hp1).1).1
-        rw [mem_Icc, mem_Icc] at this; exact ⟨this.1.2, this.2.2⟩
-      simp only [addL, addR, mem_union, mem_image] at hp2
-      rcases hp2 with ⟨d, _, rfl⟩ | ⟨d, _, rfl⟩ <;> omega
-    have hphi_eq : ∀ m : ℕ, 2 ≤ m →
-        ((Icc 1 (m - 1)).filter (fun d => Nat.Coprime m d)).card = Nat.totient m := by
-      intro m hm
-      rw [Nat.totient_eq_card_coprime]
-      congr 1
-      ext d
-      simp only [mem_filter, mem_Icc, mem_range]
-      constructor
-      · rintro ⟨⟨_, hd⟩, hc⟩; exact ⟨by omega, hc⟩
-      · rintro ⟨hd, hc⟩
-        have hd0 : d ≠ 0 := by
-          rintro rfl; simp only [Nat.coprime_zero_right] at hc; omega
-        exact ⟨⟨by omega, by omega⟩, hc⟩
-    have haddL : addL.card = Nat.totient (n + 1) := by
-      rw [card_image_of_injective _ (fun _ _ h => (Prod.mk.inj h).2)]
-      simpa using hphi_eq (n + 1) (by omega)
-    have haddR : addR.card = Nat.totient (n + 1) := by
-      rw [card_image_of_injective _ (fun _ _ h => (Prod.mk.inj h).1)]
-      have hcomm : ((Icc 1 n).filter (fun d => Nat.Coprime d (n + 1))) =
-          ((Icc 1 n).filter (fun d => Nat.Coprime (n + 1) d)) := by
-        ext d; simp [Nat.coprime_comm]
-      rw [hcomm]
-      simpa using hphi_eq (n + 1) (by omega)
-    have hlost : lost.card = Nat.totient (n + 1) := by
-      have himg : lost = ((Icc 1 n).filter (fun d => Nat.Coprime (n + 1) d)).image
-          (fun d => (d, n + 1 - d)) := by
-        ext ⟨d1, d2⟩
-        simp only [lost, D, mem_filter, mem_product, mem_Icc, mem_image, Prod.mk.injEq]
-        constructor
-        · rintro ⟨⟨⟨⟨h1l, h1u⟩, ⟨h2l, h2u⟩⟩, _, hcop⟩, hsum⟩
-          refine ⟨d1, ⟨⟨h1l, h1u⟩, ?_⟩, rfl, by omega⟩
-          rw [← hsum, Nat.coprime_comm]
-          simpa [Nat.coprime_add_self_left] using hcop
-        · rintro ⟨d, ⟨⟨hdl, hdu⟩, hcop⟩, rfl, rfl⟩
-          refine ⟨⟨⟨⟨hdl, hdu⟩, ⟨by omega, by omega⟩⟩, by omega, ?_⟩, by omega⟩
-          have : Nat.Coprime d (n + 1 - d + d) := by
-            rw [Nat.sub_add_cancel (by omega)]; exact hcop.symm
-          simpa [Nat.coprime_add_self_right] using this
-      rw [himg, card_image_of_injective _ (fun _ _ h => (Prod.mk.inj h).1)]
-      simpa using hphi_eq (n + 1) (by omega)
-    have hT_succ : T (n + 1) = T n + Nat.totient (n + 1) := by
-      rw [T, T, ← sum_Icc_succ_top (by omega : 1 ≤ n + 1)]
-    rw [hD_succ, card_union_of_disjoint hdisj2, card_union_of_disjoint hdisj1,
-      haddL, haddR, hT_succ]
+private lemma mask_step (n : ℕ) : mask (n+1) = 65535 + 1152921504606846976 * mask n := by
+  unfold mask
+  have pos : 1 ≤ (2:ℕ)^(60*n) := Nat.one_le_pow _ 2 (by decide)
+  rw [mul_add 60 n 1, mul_one, pow_add]
+  have h : 2^(60*n)*2^60-1 = 2^(60*n)-1 + 1152921504606846975 * 2^(60*n) := by
     omega
-
-private lemma a_add_e_add_c_eq_T {n : ℕ} (hn : 1 ≤ n) :
-    a n + e n + c n = T n := by
-  have h1 : a n + e n = ((adjPairs n).filter (fun p => avg n ≤ p.2 - p.1)).card := by
-    rw [a, e, ← card_union_of_disjoint]
-    · congr 1; ext p
-      simp only [mem_union, mem_filter]
-      constructor
-      · rintro (⟨h, hlt⟩ | ⟨h, heq⟩)
-        · exact ⟨h, le_of_lt hlt⟩
-        · exact ⟨h, le_of_eq heq.symm⟩
-      · rintro ⟨h, hle⟩
-        rcases lt_or_eq_of_le hle with hlt | heq
-        · exact Or.inl ⟨h, hlt⟩
-        · exact Or.inr ⟨h, heq.symm⟩
-    · rw [disjoint_filter]; intro p _ h1 h2; linarith
-  have h2 : a n + e n + c n = (adjPairs n).card := by
-    rw [h1, c, ← card_union_of_disjoint]
-    · congr 1; ext p
-      simp only [mem_union, mem_filter]
-      constructor
-      · rintro (⟨h, _⟩ | ⟨h, _⟩) <;> exact h
-      · intro h
-        rcases le_or_gt (avg n) (p.2 - p.1) with hle | hgt
-        · exact Or.inl ⟨h, hle⟩
-        · exact Or.inr ⟨h, hgt⟩
-    · rw [disjoint_filter]; intro p _ h1 h2; linarith
-  have hstr := farey_adjPairs_structure n hn
-  have hcard_adj : (adjPairs n).card = (D n).card := by
-    rw [← hstr.2, card_image_of_injOn]
-    intro p hp q hq hEq
-    exact adjPairs_unique_den (fun r hr => (hstr.1 r hr).1) hp hq
-      (congrArg Prod.fst hEq) (congrArg Prod.snd hEq)
-  rw [h2, hcard_adj, card_D_eq_T n hn]
-
-private lemma a_add_e_eq_L {n : ℕ} (hn : 1 ≤ n) :
-    a n + e n = L n := by
-  have h1 : a n + e n = ((adjPairs n).filter (fun p => avg n ≤ p.2 - p.1)).card := by
-    rw [a, e, ← card_union_of_disjoint]
-    · congr 1; ext p
-      simp only [mem_union, mem_filter]
-      constructor
-      · rintro (⟨h, hlt⟩ | ⟨h, heq⟩)
-        · exact ⟨h, le_of_lt hlt⟩
-        · exact ⟨h, le_of_eq heq.symm⟩
-      · rintro ⟨h, hle⟩
-        rcases lt_or_eq_of_le hle with hlt | heq
-        · exact Or.inl ⟨h, hlt⟩
-        · exact Or.inr ⟨h, heq.symm⟩
-    · rw [disjoint_filter]; intro p _ h1 h2; linarith
-  rw [h1, L]
-  have hstr := farey_adjPairs_structure n hn
-  have hTpos : 0 < T n := by
-    have : 1 ∈ Icc 1 n := mem_Icc.mpr ⟨le_refl 1, hn⟩
-    have hle : Nat.totient 1 ≤ T n :=
-      single_le_sum (fun _ _ => Nat.zero_le _) this
-    have h1 : 1 ≤ T n := by simpa using hle
+  rw [h, Nat.add_mul_div_left _ _ (by decide : 0 < 1152921504606846975)]
+  have he (k : ℕ) : 2^(60*k) = 1152921504606846975 * ((2^(60*k)-1)/1152921504606846975)+1 := by
+    have hm : 2^(60*k) % 1152921504606846975 = 1 := by
+      induction k with
+      | zero => decide
+      | succ k ih =>
+        rw [mul_add 60 k 1, mul_one, pow_add, Nat.mul_mod, ih]
+        decide
+    have := Nat.mod_add_div (2^(60*k)-1) 1152921504606846975
+    have := Nat.mod_add_div (2^(60*k)) 1152921504606846975
     omega
-  have himg : ((adjPairs n).filter (fun p => avg n ≤ p.2 - p.1)).image
-      (fun p => (p.1.den, p.2.den)) =
-      (D n).filter (fun p => p.1 * p.2 ≤ T n) := by
-    ext ⟨d1, d2⟩
-    simp only [mem_image, mem_filter, Prod.mk.injEq]
-    constructor
-    · rintro ⟨p, ⟨hp, hle⟩, rfl, rfl⟩
-      have hd_mem : (p.1.den, p.2.den) ∈ D n := by
-        rw [← hstr.2]; exact mem_image_of_mem _ hp
-      refine ⟨hd_mem, ?_⟩
-      have hgap := rat_unimodular_eq (hstr.1 p hp).1
-      rw [hgap, avg] at hle
-      change 1 / ((T n : ℕ) : ℚ) ≤ 1 / ((p.1.den : ℚ) * (p.2.den : ℚ)) at hle
-      have hpos1 : (0 : ℚ) < ((p.1.den : ℚ) * (p.2.den : ℚ)) :=
-        mul_pos (Nat.cast_pos.mpr p.1.den_pos) (Nat.cast_pos.mpr p.2.den_pos)
-      have hpos2 : (0 : ℚ) < (T n : ℚ) := Nat.cast_pos.mpr hTpos
-      have hle' : (p.1.den : ℚ) * (p.2.den : ℚ) ≤ (T n : ℚ) :=
-        (one_div_le_one_div hpos2 hpos1).mp hle
-      exact_mod_cast hle'
-    · rintro ⟨hd_mem, hmul⟩
-      rw [← hstr.2, mem_image] at hd_mem
-      obtain ⟨p, hp, hpeq⟩ := hd_mem
-      have hp1 : p.1.den = d1 := congrArg Prod.fst hpeq
-      have hp2 : p.2.den = d2 := congrArg Prod.snd hpeq
-      refine ⟨p, ⟨hp, ?_⟩, hp1, hp2⟩
-      have hgap := rat_unimodular_eq (hstr.1 p hp).1
-      rw [hgap, avg]
-      change 1 / ((T n : ℕ) : ℚ) ≤ 1 / ((p.1.den : ℚ) * (p.2.den : ℚ))
-      have hpos1 : (0 : ℚ) < ((p.1.den : ℚ) * (p.2.den : ℚ)) :=
-        mul_pos (Nat.cast_pos.mpr p.1.den_pos) (Nat.cast_pos.mpr p.2.den_pos)
-      have hpos2 : (0 : ℚ) < (T n : ℚ) := Nat.cast_pos.mpr hTpos
-      apply (one_div_le_one_div hpos2 hpos1).mpr
-      rw [hp1, hp2]
-      exact_mod_cast hmul
-  rw [← himg, card_image_of_injOn]
-  intro p hp q hq hEq
-  exact adjPairs_unique_den (fun r hr => (hstr.1 r hr).1)
-    (mem_filter.mp hp).1 (mem_filter.mp hq).1
-    (congrArg Prod.fst hEq) (congrArg Prod.snd hEq)
+  have := he n
+  omega
 
--- === Section 2: Exact Mobius inversion and Dirichlet hyperbola identity ===
+private lemma cut_eq {f : ℕ → ℕ} (step : ∀ i, f (i+1) / 1152921504606846976 = f i)
+    {n : ℕ} (hn : n ≤ 20000) : cut (f 20000) n = f n := by
+  have aux (k : ℕ) : f (n+k) / 2^(60*k) = f n := by
+    induction k with
+    | zero => simp
+    | succ k ih =>
+      rw [← add_assoc, show 60*(k+1) = 60+60*k by omega, pow_add, ← Nat.div_div_eq_div_mul]
+      exact (congrArg (· / 2^(60*k)) (step (n+k))).trans ih
+  change f 20000 >>> (60*(20000-n)) = f n
+  rw [Nat.shiftRight_eq_div_pow]
+  simpa only [Nat.add_sub_of_le hn] using aux (20000-n)
 
-private lemma L_eq_mobius_sum (n : ℕ) :
-    (L n : ℤ) = ∑ k ∈ Icc 1 n, (ArithmeticFunction.moebius k : ℤ) *
-      (S (n / k) (T n / k ^ 2) : ℤ) := by
-  let R := (Icc 1 n ×ˢ Icc 1 n).filter (fun p => n < p.1 + p.2 ∧ p.1 * p.2 ≤ T n)
-  have hL : (L n : ℤ) = ∑ p ∈ R, if Nat.gcd p.1 p.2 = 1 then (1 : ℤ) else 0 := by
-    rw [L, sum_boole]
-    norm_cast
-    congr 1
-    ext p
-    simp only [D, R, mem_filter, mem_product, Nat.Coprime]
-    tauto
-  rw [hL]
-  have hmob : ∀ p ∈ R, (if Nat.gcd p.1 p.2 = 1 then (1 : ℤ) else 0) =
-      ∑ k ∈ Icc 1 n, if k ∣ p.1 ∧ k ∣ p.2 then (ArithmeticFunction.moebius k : ℤ) else 0 := by
-    intro p hp
-    have hp1 : 1 ≤ p.1 ∧ p.1 ≤ n := mem_Icc.mp (mem_product.mp (mem_filter.mp hp).1).1
-    have hg_pos : 0 < Nat.gcd p.1 p.2 := Nat.gcd_pos_of_pos_left _ (by omega)
-    have hg_le : Nat.gcd p.1 p.2 ≤ n := le_trans (Nat.gcd_le_left _ (by omega)) hp1.2
-    have hdiv_sub : (Nat.gcd p.1 p.2).divisors ⊆ Icc 1 n := by
-      intro k hk
-      rw [Nat.mem_divisors] at hk
-      rw [mem_Icc]
-      exact ⟨Nat.pos_of_dvd_of_pos hk.1 hg_pos, le_trans (Nat.le_of_dvd hg_pos hk.1) hg_le⟩
-    have hsum_eq : ∑ k ∈ Icc 1 n, (if k ∣ p.1 ∧ k ∣ p.2 then (ArithmeticFunction.moebius k : ℤ) else 0) =
-        ∑ k ∈ (Nat.gcd p.1 p.2).divisors, (ArithmeticFunction.moebius k : ℤ) := by
-      rw [← sum_filter]
-      congr 1
-      ext k
-      simp only [mem_filter, mem_Icc, Nat.mem_divisors, Nat.dvd_gcd_iff]
-      constructor
-      · rintro ⟨_, h1, h2⟩; exact ⟨⟨h1, h2⟩, by omega⟩
-      · rintro ⟨⟨h1, h2⟩, _⟩
-        have hkg : k ∣ Nat.gcd p.1 p.2 := Nat.dvd_gcd h1 h2
-        exact ⟨⟨Nat.pos_of_dvd_of_pos hkg hg_pos, le_trans (Nat.le_of_dvd hg_pos hkg) hg_le⟩, h1, h2⟩
-    rw [hsum_eq]
-    have hsum_div : ∑ d ∈ (Nat.gcd p.1 p.2).divisors, (ArithmeticFunction.moebius d : ℤ) =
-        if Nat.gcd p.1 p.2 = 1 then 1 else 0 := by
-      have h1 := congrArg (fun f : ArithmeticFunction ℤ => f (Nat.gcd p.1 p.2))
-        ArithmeticFunction.moebius_mul_coe_zeta
-      rw [ArithmeticFunction.mul_apply, ArithmeticFunction.one_apply] at h1
-      rw [Nat.sum_divisorsAntidiagonal (f := fun a b =>
-        ArithmeticFunction.moebius a * ((ArithmeticFunction.zeta : ArithmeticFunction ℤ) b))] at h1
-      have h2 : ∑ d ∈ (Nat.gcd p.1 p.2).divisors,
-          ArithmeticFunction.moebius d *
-            ((ArithmeticFunction.zeta : ArithmeticFunction ℤ) (Nat.gcd p.1 p.2 / d)) =
-          ∑ d ∈ (Nat.gcd p.1 p.2).divisors, (ArithmeticFunction.moebius d : ℤ) := by
-        apply sum_congr rfl
-        intro d hd
-        have hd_mem := Nat.mem_divisors.mp hd
-        have hq_ne : Nat.gcd p.1 p.2 / d ≠ 0 := by
-          have := Nat.div_pos (Nat.le_of_dvd hg_pos hd_mem.1) (Nat.pos_of_dvd_of_pos hd_mem.1 hg_pos)
-          omega
-        simp [ArithmeticFunction.zeta_apply, hq_ne]
-      rw [← h2]
-      exact h1
-    exact hsum_div.symm
-  rw [sum_congr rfl hmob, sum_comm]
-  apply sum_congr rfl
-  intro k hk
-  have hk_pos : 0 < k := (mem_Icc.mp hk).1
-  rw [← sum_filter, sum_const, nsmul_eq_mul, mul_comm]
-  congr 1
-  norm_cast
-  -- Bijection between {p ∈ R | k ∣ p.1 ∧ k ∣ p.2} and S_set (n / k) (T n / k ^ 2)
-  rw [S]
-  apply card_bij (fun p _ => (p.1 / k, p.2 / k))
-  · intro p hp
-    simp only [R, mem_filter, mem_product, mem_Icc] at hp ⊢
-    rcases hp with ⟨⟨⟨⟨h1l, h1u⟩, ⟨h2l, h2u⟩⟩, hsum, hprod⟩, hd1, hd2⟩
-    obtain ⟨u, hu⟩ := hd1
-    obtain ⟨v, hv⟩ := hd2
-    have hu_eq : p.1 / k = u := by rw [hu, Nat.mul_div_cancel_left _ hk_pos]
-    have hv_eq : p.2 / k = v := by rw [hv, Nat.mul_div_cancel_left _ hk_pos]
-    rw [hu_eq, hv_eq]
-    refine ⟨⟨⟨?_, ?_⟩, ⟨?_, ?_⟩⟩, ?_, ?_⟩
-    · by_contra h0; simp at h0; subst h0; simp at hu; omega
-    · exact Nat.le_div_iff_mul_le hk_pos |>.mpr (by rw [mul_comm, ← hu]; exact h1u)
-    · by_contra h0; simp at h0; subst h0; simp at hv; omega
-    · exact Nat.le_div_iff_mul_le hk_pos |>.mpr (by rw [mul_comm, ← hv]; exact h2u)
-    · by_contra hle
-      have h1 : u + v ≤ n / k := by omega
-      have h2 : k * (u + v) ≤ n := by
-        calc k * (u + v) ≤ k * (n / k) := Nat.mul_le_mul_left k h1
-             _ ≤ n := Nat.mul_div_le n k
-      have h3 : p.1 + p.2 = k * (u + v) := by rw [hu, hv]; ring
-      omega
-    · rw [Nat.le_div_iff_mul_le (pow_pos hk_pos 2)]
-      calc u * v * k ^ 2 = (k * u) * (k * v) := by ring
-           _ = p.1 * p.2 := by rw [hu, hv]
-           _ ≤ T n := hprod
-  · intro p1 hp1 p2 hp2 hEq
-    simp only [mem_filter] at hp1 hp2
-    have h1 : p1.1 / k = p2.1 / k := congrArg Prod.fst hEq
-    have h2 : p1.2 / k = p2.2 / k := congrArg Prod.snd hEq
-    have ha : p1.1 = p2.1 := by
-      rw [← Nat.mul_div_cancel' hp1.2.1, ← Nat.mul_div_cancel' hp2.2.1, h1]
-    have hb : p1.2 = p2.2 := by
-      rw [← Nat.mul_div_cancel' hp1.2.2, ← Nat.mul_div_cancel' hp2.2.2, h2]
-    exact Prod.ext ha hb
-  · intro q hq
-    simp only [mem_filter, mem_product, mem_Icc] at hq
-    rcases hq with ⟨⟨⟨hu1, hu2⟩, ⟨hv1, hv2⟩⟩, hsum, hprod⟩
-    refine ⟨(k * q.1, k * q.2), ?_, ?_⟩
-    · simp only [R, mem_filter, mem_product, mem_Icc]
-      refine ⟨⟨⟨⟨?_, ?_⟩, ⟨?_, ?_⟩⟩, ?_, ?_⟩, dvd_mul_right k _, dvd_mul_right k _⟩
-      · exact Nat.one_le_iff_ne_zero.mpr (mul_ne_zero (by omega) (by omega))
-      · calc k * q.1 ≤ k * (n / k) := Nat.mul_le_mul_left k hu2
-             _ ≤ n := Nat.mul_div_le n k
-      · exact Nat.one_le_iff_ne_zero.mpr (mul_ne_zero (by omega) (by omega))
-      · calc k * q.2 ≤ k * (n / k) := Nat.mul_le_mul_left k hv2
-             _ ≤ n := Nat.mul_div_le n k
-      · have h1 : n / k + 1 ≤ q.1 + q.2 := by omega
-        have h2 : n < k * (n / k + 1) := by
-          have := Nat.lt_mul_div_succ n hk_pos
-          linarith
-        calc n < k * (n / k + 1) := h2
-             _ ≤ k * (q.1 + q.2) := Nat.mul_le_mul_left k h1
-             _ = k * q.1 + k * q.2 := by ring
-      · have h1 : q.1 * q.2 * k ^ 2 ≤ T n :=
-          (Nat.le_div_iff_mul_le (pow_pos hk_pos 2)).mp hprod
-        calc k * q.1 * (k * q.2) = q.1 * q.2 * k ^ 2 := by ring
-             _ ≤ T n := h1
-    · exact Prod.ext (Nat.mul_div_cancel_left _ hk_pos) (Nat.mul_div_cancel_left _ hk_pos)
+private lemma unpack {n : ℕ} (hn : n ≤ 20000) : cut invTable n = packed n := by
+  rw [table_eq]
+  apply cut_eq _ hn
+  intro i
+  have h : digit (i+1) < 1152921504606846976 := by
+    change 17592186044415/(i+1)+1 < _
+    have := Nat.div_le_self 17592186044415 (i+1)
+    omega
+  rw [packed_step, Nat.add_mul_div_left _ _ (by decide), Nat.div_eq_of_lt h, zero_add]
 
-/-- Hyperbola lattice count `H X Y = #{(u, v) ∈ [1, X]² | u * v ≤ Y}`. -/
-def H (X Y : ℕ) : ℕ :=
-  ((Icc 1 X ×ˢ Icc 1 X).filter (fun p => p.1 * p.2 ≤ Y)).card
+private lemma unmask {n : ℕ} (hn : n ≤ 20000) : cut strip n = mask n := by
+  have hs (k : ℕ) : 65535 * (((1:ℕ) <<< (60*k))-1 |> (· / 1152921504606846975)) = mask k := by
+    unfold mask
+    simp only [Nat.shiftLeft_eq, one_mul, mul_comm 65535]
+  have h : strip = mask 20000 := hs 20000
+  rw [h]
+  apply cut_eq _ hn
+  intro i
+  rw [mask_step, Nat.add_mul_div_left _ _ (by decide), Nat.div_eq_of_lt (by decide), zero_add]
 
-private lemma card_triangle_le (X : ℕ) :
-    ((Icc 1 X ×ˢ Icc 1 X).filter (fun p => p.1 + p.2 ≤ X)).card = X * (X - 1) / 2 := by
-  induction X with
-  | zero => decide
-  | succ X ih =>
-    let A := (Icc 1 (X + 1) ×ˢ Icc 1 (X + 1)).filter (fun p => p.1 + p.2 ≤ X + 1)
-    let A0 := (Icc 1 X ×ˢ Icc 1 X).filter (fun p => p.1 + p.2 ≤ X)
-    let B := (Icc 1 X).image (fun u => (u, X + 1 - u))
-    have hEq : A = A0 ∪ B := by
-      ext ⟨u, v⟩
-      simp only [A, A0, B, mem_union, mem_filter, mem_product, mem_Icc, mem_image, Prod.mk.injEq]
-      constructor
-      · rintro ⟨⟨⟨hu1, hu2⟩, ⟨hv1, hv2⟩⟩, hsum⟩
-        rcases lt_or_eq_of_le hsum with hlt | heq
-        · exact Or.inl ⟨⟨⟨hu1, by omega⟩, ⟨hv1, by omega⟩⟩, by omega⟩
-        · exact Or.inr ⟨u, ⟨hu1, by omega⟩, rfl, by omega⟩
-      · rintro (⟨⟨⟨hu1, hu2⟩, ⟨hv1, hv2⟩⟩, hsum⟩ | ⟨u', ⟨hu1, hu2⟩, rfl, rfl⟩)
-        · exact ⟨⟨⟨hu1, by omega⟩, ⟨hv1, by omega⟩⟩, by omega⟩
-        · exact ⟨⟨⟨hu1, by omega⟩, ⟨by omega, by omega⟩⟩, by omega⟩
-    have hdisj : Disjoint A0 B := by
-      rw [disjoint_left]
-      intro p hp1 hp2
-      simp only [A0, B, mem_filter, mem_image, mem_Icc] at hp1 hp2
-      rcases hp2 with ⟨u, ⟨_, hu2⟩, rfl⟩
-      omega
-    have hBcard : B.card = X := by
-      rw [card_image_of_injective _ (fun _ _ h => (Prod.mk.inj h).1)]
-      simp
-    change A.card = (X + 1) * X / 2
-    rw [hEq, card_union_of_disjoint hdisj, ih, hBcard]
-    have h2 : 2 * (X * (X - 1) / 2 + X) = (X + 1) * X := by
-      have hev : 2 ∣ X * (X - 1) := by
-        rcases Nat.even_or_odd X with ⟨k, rfl⟩ | ⟨k, rfl⟩
-        · exact ⟨k * (k + k - 1), by ring⟩
-        · refine ⟨(2 * k + 1) * k, ?_⟩
-          have : 2 * k + 1 - 1 = 2 * k := by omega
-          rw [this]; ring
-      have hdiv := Nat.mul_div_cancel' hev
-      rcases X with _ | X'
-      · simp
-      · simp only [Nat.add_sub_cancel] at hdiv ⊢
-        linarith
-    have h2' : (X + 1) * X / 2 = X * (X - 1) / 2 + X := by
-      rw [← h2, Nat.mul_div_cancel_left _ (by omega)]
-    exact h2'.symm
 
-private lemma S_add_triangle_eq_H {X Y : ℕ} (hY : X ^ 2 ≤ 4 * Y) :
-    S X Y + X * (X - 1) / 2 = H X Y := by
-  rw [S, H, ← card_triangle_le X]
-  let P := (Icc 1 X ×ˢ Icc 1 X).filter (fun p => X < p.1 + p.2 ∧ p.1 * p.2 ≤ Y)
-  let Q := (Icc 1 X ×ˢ Icc 1 X).filter (fun p => p.1 + p.2 ≤ X)
-  have hdisj : Disjoint P Q := by
-    rw [disjoint_filter]; intro p _ h1 h2; omega
-  have hunion : P ∪ Q = (Icc 1 X ×ˢ Icc 1 X).filter (fun p => p.1 * p.2 ≤ Y) := by
-    ext p
-    simp only [P, Q, mem_union, mem_filter]
-    constructor
-    · rintro (⟨hp, _, hmul⟩ | ⟨hp, hsum⟩)
-      · exact ⟨hp, hmul⟩
-      · refine ⟨hp, ?_⟩
-        have h4 : 4 * (p.1 * p.2) ≤ (p.1 + p.2) ^ 2 := by
-          zify; nlinarith [sq_nonneg ((p.1 : ℤ) - (p.2 : ℤ))]
-        have hsq : (p.1 + p.2) ^ 2 ≤ X ^ 2 := Nat.pow_le_pow_left hsum 2
+private lemma column {u i : ℕ} (hi : 0 < i) (hi' : i ≤ 20000)
+    (hu : u < i*i) :
+    u * digit i / 17592186044416 = u / i ∧ u / i < 65536 := by
+  obtain ⟨hl, hh⟩ := digit_bounds hi
+  have h₀ : u * i < 17592186044416 := by
+    have := Nat.mul_le_mul hi' hi'
+    nlinarith [Nat.mul_le_mul_right i (show u ≤ 400000000 by omega)]
+  have he : u/i < i := (Nat.div_lt_iff_lt_mul hi).mpr hu
+  refine ⟨Nat.div_eq_of_lt_le ?_ ?_, by omega⟩
+  · have hh₀ := Nat.mul_le_mul_right 17592186044416 (Nat.div_mul_le_self u i)
+    have hh₁ := Nat.mul_le_mul_left u hl
+    apply (Nat.mul_le_mul_left_iff hi).mp
+    nlinarith only [hh₀, hh₁]
+  · have h₁ := Nat.mul_le_mul_left u hh.le
+    have h₂ : u+1 ≤ (u/i+1)*i := (Nat.div_lt_iff_lt_mul hi).mp (Nat.lt_succ_self _)
+    have h₃ := Nat.mul_le_mul_right 17592186044416 h₂
+    apply (Nat.mul_lt_mul_left hi).mp
+    nlinarith only [h₁, h₃, h₀]
+
+private lemma band (a k : ℕ) :
+    (a &&& mask (k+1)) = a%65536 + 1152921504606846976 * ((a/1152921504606846976) &&& mask k) := by
+  have hd : (a &&& mask (k+1)) / 1152921504606846976 =
+      (a/1152921504606846976) &&& mask k := by
+    change (a &&& mask (k+1)) / 2^60 = (a/2^60) &&& mask k
+    rw [← Nat.shiftRight_eq_div_pow, Nat.shiftRight_and_distrib,
+      Nat.shiftRight_eq_div_pow, Nat.shiftRight_eq_div_pow, mask_step]
+    have h : (65535 + 1152921504606846976 * mask k) / 2^60 = mask k := by omega
+    rw [h]
+  have hl : (a &&& mask (k+1)) % 1152921504606846976 = a%65536 := by
+    change (a &&& mask (k+1)) % 2^60 = a % 65536
+    rw [Nat.and_mod_two_pow, mask_step]
+    have h : (65535 + 1152921504606846976 * mask k) % 2^60 = 2^16-1 := by omega
+    rw [h, Nat.and_two_pow_sub_one_eq_mod, Nat.mod_mod_of_dvd a (by decide : 2^16 ∣ 2^60)]
+    rfl
+  have := Nat.mod_add_div (a &&& mask (k+1)) 1152921504606846976
+  omega
+
+private def selectBits (m b u : ℕ) := (u * packed m / 17592186044416) &&& mask (m-b)
+
+private lemma nextBits {m b u : ℕ} (hb : b ≤ m) (hm : m+1 ≤ 20000)
+    (hu : u < (b+1)*(b+1)) :
+    selectBits (m+1) b u = u/(m+1) + 1152921504606846976 * selectBits m b u := by
+  have hi : u < (m+1)*(m+1) :=
+    hu.trans_le (Nat.mul_le_mul (Nat.succ_le_succ hb) (Nat.succ_le_succ hb))
+  obtain ⟨h,lt⟩ := column (by omega) hm hi
+  have e : u * packed (m+1) / 17592186044416 =
+      u/(m+1) + 65536 * (u * packed m) := by
+    rw [packed_step, mul_add, show u * (1152921504606846976 * packed m) =
+      17592186044416 * (65536 * (u * packed m)) by ring, Nat.add_mul_div_left _ _ (by decide), h]
+  unfold selectBits
+  rw [show (m+1-b) = m-b+1 by omega, band, e]
+  have h₁ : (u/(m+1) + 65536 * (u * packed m)) % 65536 = u/(m+1) := by omega
+  have h₂ : (u/(m+1) + 65536 * (u * packed m)) / 1152921504606846976 =
+      u * packed m / 17592186044416 := by omega
+  rw [h₁,h₂]
+
+private lemma select_forall {m b u : ℕ} (hb : b ≤ m) (hm : m ≤ 20000)
+    (hu : u < (b+1)*(b+1)) :
+    selectBits m b u % 1152921504606846975 = ∑ i ∈ Ioc b m, u/i := by
+  induction m, hb using Nat.le_induction with
+  | base => simp [selectBits, mask]
+  | succ m hb ih =>
+    rw [nextBits hb hm hu, sum_Ioc_succ_top hb, add_comm _ (u/(m+1))]
+    have hh : (∑ i ∈ Ioc b m, u/i) ≤ (m-b)*u := by
+      simpa using sum_le_card_nsmul (Ioc b m) (fun i => u/i) u (fun i _ => Nat.div_le_self _ _)
+    have uu : u ≤ 400000000 := by nlinarith
+    have hmul := Nat.mul_le_mul (show m-b ≤ 20000 by omega) uu
+    have he := Nat.div_le_self u (m+1)
+    specialize ih (by omega)
+    rw [Nat.add_mod, Nat.mul_mod, show 1152921504606846976 % (1152921504606846975 : ℕ) = 1 by decide,
+        one_mul, Nat.mod_mod, ih, Nat.mod_eq_of_lt (by omega : u/(m+1) < 1152921504606846975),
+        Nat.mod_eq_of_lt (by omega)]
+
+/-- All the quotients in this sum are evaluated simultaneously. Each 60-bit
+column stores the ceiling of 2^44/i. Its visible 16 bits give exactly u/i.
+Reduction modulo 2^60-1 adds the columns without wraparound. -/
+theorem floors_eq {m b u : ℕ} (hb : b ≤ m) (hm : m ≤ 20000)
+    (hu : u < (b+1)*(b+1)) : floors m b u = ∑ i ∈ Ioc b m, u/i := by
+  change ((u * cut invTable m) >>> 44 &&& cut strip (m-b)) % 1152921504606846975 = _
+  rw [unpack hm, unmask (by omega), Nat.shiftRight_eq_div_pow]
+  exact select_forall hb hm hu
+
+end FareyCalc
+
+namespace FareyCalc
+open Finset
+
+/-- Only the divisor-sum identity of these weights is needed.
+A separate finite certificate below checks it on the whole domain. -/
+def mu (d : ℕ) : ℤ := (mert d : ℤ) - mert (d-1)
+def MuOK (n : ℕ) : Prop :=
+  (∑ d ∈ (Icc 1 n).filter (· ∣ n), mu d) = if n = 1 then 1 else 0
+
+def checkDiv (n : Nat) : Nat → Nat × Nat
+  | 0 => (0,0)
+  | j+1 =>
+    let z := checkDiv n j
+    let d := Nat.add j 1
+    if Nat.beq (Nat.mod n d) 0 then
+      let e := Nat.div n d
+      if Nat.blt d e then
+        (Nat.add z.1 (Nat.add (mert d) (mert e)), Nat.add z.2 (Nat.add (mert j) (mert (Nat.sub e 1))))
+      else if Nat.beq d e then (Nat.add z.1 (mert d), Nat.add z.2 (mert j)) else z
+    else z
+
+def checkWeight (n : Nat) : Bool :=
+  let z := checkDiv n 142
+  Nat.beq z.1 (Nat.add z.2 (if Nat.beq n 1 then 1 else 0))
+
+def allFrom (p : ℕ → Bool) (start : ℕ) : ℕ → Bool
+  | 0 => true
+  | i+1 => p (Nat.add start i) && allFrom p start i
+
+theorem allFrom_spec {p : ℕ → Bool} {start k : ℕ} (h : allFrom p start k = true)
+    (n : ℕ) (hl : start ≤ n) (hu : n < start+k) : p n = true := by
+  induction k with
+  | zero => omega
+  | succ k ih =>
+    rw [allFrom, Bool.and_eq_true] at h
+    by_cases e : n = start+k
+    · exact e.symm ▸ h.1
+    · exact ih h.2 (by omega)
+
+lemma nAdd (a b : ℕ) : Nat.add a b = a + b := rfl
+lemma nMod (a b : ℕ) : Nat.mod a b = a % b := rfl
+lemma nDiv (a b : ℕ) : Nat.div a b = a / b := rfl
+lemma nMul (a b : ℕ) : Nat.mul a b = a * b := rfl
+lemma nSub (a b : ℕ) : Nat.sub a b = a - b := rfl
+
+private lemma checkDiv_eq (n k : ℕ) :
+    ((checkDiv n k).1 : ℤ) - (checkDiv n k).2 =
+    (∑ d ∈ (Icc 1 k).filter (fun d => d ∣ n ∧ d ≤ n/d), mu d) +
+    ∑ d ∈ (Icc 1 k).filter (fun d => d ∣ n ∧ d < n/d), mu (n/d) := by
+  simp only [sum_filter]
+  induction k with
+  | zero => simp [checkDiv]
+  | succ k ih =>
+    rw [sum_Icc_succ_top (show 1 ≤ k+1 by omega), sum_Icc_succ_top (show 1 ≤ k+1 by omega)]
+    rw [checkDiv]
+    simp only [nAdd, nMod, nDiv, nSub, Nat.beq_eq, Nat.blt_eq, ← Nat.dvd_iff_mod_eq_zero]
+    by_cases hd : k+1 ∣ n
+    · rcases lt_trichotomy (k+1) (n/(k+1)) with e | e | e
+      · simp only [hd, e, e.le, if_true, and_self, Nat.cast_add, mu, Nat.add_sub_cancel]
+        unfold mu at ih
         omega
-    · rintro ⟨hp, hmul⟩
-      rcases lt_or_ge X (p.1 + p.2) with hgt | hle
-      · exact Or.inl ⟨hp, hgt, hmul⟩
-      · exact Or.inr ⟨hp, hle⟩
-  rw [← card_union_of_disjoint hdisj, hunion]
+      · have hn : ¬ k+1 < n/(k+1) := by omega
+        simp only [hd, e.le, hn, if_true, if_false, and_self, true_and,
+          mu, Nat.add_sub_cancel]
+        rw [if_pos e]
+        unfold mu at ih
+        omega
+      · simp only [hd, e.not_ge, e.not_gt, e.ne', if_true, if_false, true_and]
+        omega
+    · simp [hd, ih]
 
-private lemma H_eq_hyperbola {X Y : ℕ} (hY : Y ≤ X ^ 2) :
-    H X Y + (Nat.sqrt Y) ^ 2 =
-      2 * (∑ u ∈ Icc (Y / X + 1) (Nat.sqrt Y), Y / u) + 2 * (Y / X) * X := by
-  set R := Nat.sqrt Y
-  set M := Y / X
-  have hR_le_X : R ≤ X := by
-    have h1 : R * R ≤ Y := Nat.sqrt_le Y
+lemma checkWeight_spec {n : ℕ} (h₁ : 1 ≤ n) (h₂ : n ≤ 20000)
+    (h : checkWeight n = true) : MuOK n := by
+  have sm (d : ℕ) (hd : d ≤ n/d) : d ≤ 142 := by
+    by_contra! hbad
+    have := (Nat.le_div_iff_mul_le (by omega : 0 < d)).mp hd
     nlinarith
-  have hM_le_R : M ≤ R := by
-    by_cases hX0 : X = 0
-    · simp [M, hX0]
-    · have h1 : M * X ≤ Y := Nat.div_mul_le_self Y X
-      have h2 : M * M ≤ Y := by
-        by_contra hgt
-        have hgt' : Y < M * M := Nat.lt_of_not_ge hgt
-        have hMX : M ≤ X := by
-          rw [Nat.div_le_iff_le_mul_add_pred (by omega)]
-          nlinarith
-        nlinarith
-      exact Nat.le_sqrt.mpr h2
-  let All := (Icc 1 X ×ˢ Icc 1 X).filter (fun p => p.1 * p.2 ≤ Y)
-  let A := All.filter (fun p => p.1 ≤ R)
-  let B := All.filter (fun p => p.2 ≤ R)
-  have hAB : A ∪ B = All := by
-    ext p
-    simp only [A, B, All, mem_union, mem_filter]
-    constructor
-    · rintro (⟨h, _⟩ | ⟨h, _⟩) <;> exact h
-    · intro h
-      by_cases h1 : p.1 ≤ R
-      · exact Or.inl ⟨h, h1⟩
-      · right; refine ⟨h, ?_⟩
-        by_contra h2
-        have hlt : Y < (R + 1) * (R + 1) := Nat.lt_succ_sqrt Y
-        have hmul : (R + 1) * (R + 1) ≤ p.1 * p.2 := Nat.mul_le_mul (by omega) (by omega)
-        omega
-  have hAinterB : A ∩ B = Icc 1 R ×ˢ Icc 1 R := by
-    ext ⟨u, v⟩
-    simp only [A, B, All, mem_inter, mem_filter, mem_product, mem_Icc]
-    constructor
-    · rintro ⟨⟨⟨⟨⟨hu1, _⟩, ⟨hv1, _⟩⟩, _⟩, huR⟩, ⟨_, hvR⟩⟩
-      exact ⟨⟨hu1, huR⟩, ⟨hv1, hvR⟩⟩
-    · rintro ⟨⟨hu1, huR⟩, ⟨hv1, hvR⟩⟩
-      have hmul : u * v ≤ Y := le_trans (Nat.mul_le_mul huR hvR) (Nat.sqrt_le Y)
-      exact ⟨⟨⟨⟨⟨hu1, le_trans huR hR_le_X⟩, ⟨hv1, le_trans hvR hR_le_X⟩⟩, hmul⟩, huR⟩,
-        ⟨⟨⟨⟨hu1, le_trans huR hR_le_X⟩, ⟨hv1, le_trans hvR hR_le_X⟩⟩, hmul⟩, hvR⟩⟩
-  have hBcard : B.card = A.card := by
-    apply card_bij (fun p _ => (p.2, p.1))
-    · intro p hp
-      simp only [A, B, All, mem_filter, mem_product, mem_Icc] at hp ⊢
-      exact ⟨⟨⟨hp.1.1.2, hp.1.1.1⟩, by rw [mul_comm]; exact hp.1.2⟩, hp.2⟩
-    · intro p1 _ p2 _ hEq
-      exact Prod.ext (congrArg Prod.snd hEq) (congrArg Prod.fst hEq)
-    · intro p hp
-      refine ⟨(p.2, p.1), ?_, rfl⟩
-      simp only [A, B, All, mem_filter, mem_product, mem_Icc] at hp ⊢
-      exact ⟨⟨⟨hp.1.1.2, hp.1.1.1⟩, by rw [mul_comm]; exact hp.1.2⟩, hp.2⟩
-  have hAcard : A.card = M * X + ∑ u ∈ Icc (M + 1) R, Y / u := by
-    have hfib : A.card = ∑ u ∈ Icc 1 R, ((Icc 1 X).filter (fun v => u * v ≤ Y)).card := by
-      have hmap : A = (Icc 1 R).biUnion (fun u =>
-          ((Icc 1 X).filter (fun v => u * v ≤ Y)).image (fun v => (u, v))) := by
-        ext ⟨u, v⟩
-        simp only [A, All, mem_filter, mem_product, mem_Icc, mem_biUnion, mem_image, Prod.mk.injEq]
-        constructor
-        · rintro ⟨⟨⟨⟨hu1, _⟩, ⟨hv1, hv2⟩⟩, hmul⟩, huR⟩
-          exact ⟨u, ⟨hu1, huR⟩, v, ⟨⟨hv1, hv2⟩, hmul⟩, rfl, rfl⟩
-        · rintro ⟨u', ⟨hu1, huR⟩, v', ⟨⟨hv1, hv2⟩, hmul⟩, rfl, rfl⟩
-          exact ⟨⟨⟨⟨hu1, le_trans huR hR_le_X⟩, ⟨hv1, hv2⟩⟩, hmul⟩, huR⟩
-      rw [hmap, card_biUnion]
-      · apply sum_congr rfl
-        intro u _
-        exact card_image_of_injective _ (fun _ _ h => (Prod.mk.inj h).2)
-      · intro u1 _ u2 _ hne
-        rw [Function.onFun, disjoint_left]
-        intro p hp1 hp2
-        simp only [mem_image] at hp1 hp2
-        rcases hp1 with ⟨_, _, rfl⟩
-        rcases hp2 with ⟨_, _, hEq⟩
-        exact hne (congrArg Prod.fst hEq).symm
-    rw [hfib]
-    have hsplit : Icc 1 R = Icc 1 M ∪ Icc (M + 1) R := by
-      ext u
-      simp only [mem_union, mem_Icc]
-      constructor
-      · intro ⟨h1, h2⟩
-        rcases le_or_gt u M with hle | hgt
-        · exact Or.inl ⟨h1, hle⟩
-        · exact Or.inr ⟨hgt, h2⟩
-      · rintro (⟨h1, h2⟩ | ⟨h1, h2⟩)
-        · exact ⟨h1, le_trans h2 hM_le_R⟩
-        · exact ⟨le_trans (Nat.le_add_left 1 M) h1, h2⟩
-    have hdisj : Disjoint (Icc 1 M) (Icc (M + 1) R) := by
-      rw [disjoint_left]; intro u h1 h2; simp only [mem_Icc] at h1 h2; omega
-    rw [hsplit, sum_union hdisj]
-    congr 1
-    · have h1 : ∀ u ∈ Icc 1 M, ((Icc 1 X).filter (fun v => u * v ≤ Y)).card = X := by
-        intro u hu
-        have huM : u ≤ M := (mem_Icc.mp hu).2
-        have hflt : (Icc 1 X).filter (fun v => u * v ≤ Y) = Icc 1 X := by
-          rw [filter_eq_self]
-          intro v hv
-          have hvX : v ≤ X := (mem_Icc.mp hv).2
-          calc u * v ≤ M * X := Nat.mul_le_mul huM hvX
-               _ ≤ Y := Nat.div_mul_le_self Y X
-        rw [hflt, Nat.card_Icc, Nat.add_sub_cancel]
-      rw [sum_congr rfl h1, sum_const, Nat.card_Icc, Nat.add_sub_cancel]
-      simp
-    · apply sum_congr rfl
-      intro u hu
-      have hu1 : M + 1 ≤ u := (mem_Icc.mp hu).1
-      have huR : u ≤ R := (mem_Icc.mp hu).2
-      have hupos : 0 < u := lt_of_lt_of_le (Nat.succ_pos M) hu1
-      have hXpos : 0 < X := lt_of_lt_of_le hupos (le_trans huR hR_le_X)
-      have hdiv_lt : Y / u ≤ X := by
-        rw [Nat.div_le_iff_le_mul_add_pred hupos]
-        have h1 : Y < (M + 1) * X := by
-          simpa [M, mul_comm] using Nat.lt_mul_div_succ Y hXpos
-        have h2 : (M + 1) * X ≤ u * X := Nat.mul_le_mul_right X hu1
-        have h3 : u * X = X * u := mul_comm u X
-        omega
-      have hflt : (Icc 1 X).filter (fun v => u * v ≤ Y) = Icc 1 (Y / u) := by
-        ext v
-        simp only [mem_filter, mem_Icc]
-        constructor
-        · rintro ⟨⟨hv1, _⟩, hmul⟩
-          exact ⟨hv1, (Nat.le_div_iff_mul_le hupos).mpr (by rw [mul_comm]; exact hmul)⟩
-        · rintro ⟨hv1, hv2⟩
-          exact ⟨⟨hv1, le_trans hv2 hdiv_lt⟩,
-            by rw [mul_comm]; exact (Nat.le_div_iff_mul_le hupos).mp hv2⟩
-      rw [hflt, Nat.card_Icc, Nat.add_sub_cancel]
-  have hinc := card_union_add_card_inter A B
-  rw [hAB, hAinterB, hBcard, hAcard, card_product, Nat.card_Icc, Nat.add_sub_cancel] at hinc
-  change All.card + R ^ 2 = 2 * (∑ u ∈ Icc (M + 1) R, Y / u) + 2 * M * X
-  have hsq : R * R = R ^ 2 := by ring
-  rw [hsq] at hinc
-  linarith
+  let S := (Icc 1 n).filter (· ∣ n)
+  have he : S.filter (fun d => d ≤ n/d) =
+      (Icc 1 142).filter (fun d => d ∣ n ∧ d ≤ n/d) := by
+    ext d
+    simp only [S, mem_filter, mem_Icc]
+    exact ⟨fun h => ⟨⟨h.1.1.1, sm _ h.2⟩, h.1.2, h.2⟩,
+      fun h => ⟨⟨⟨h.1.1, Nat.le_of_dvd h₁ h.2.1⟩, h.2.1⟩, h.2.2⟩⟩
+  have hdiv {d : ℕ} (hd : 1 ≤ d) (hv : d ∣ n) :
+      1 ≤ n/d ∧ n/d ≤ n ∧ n/d ∣ n ∧ n/(n/d) = d :=
+    ⟨Nat.div_pos (Nat.le_of_dvd h₁ hv) hd, Nat.div_le_self _ _,
+     Nat.div_dvd_of_dvd hv, Nat.div_div_self hv (by omega)⟩
+  have he' : (∑ d ∈ S.filter (fun d => ¬ d ≤ n/d), mu d) =
+      ∑ d ∈ (Icc 1 142).filter (fun d => d ∣ n ∧ d < n/d), mu (n/d) := by
+    apply sum_bij' (fun d _ => n/d) (fun d _ => n/d)
+    · intro d hd
+      simp only [S, mem_filter, mem_Icc] at hd ⊢
+      obtain ⟨a, _, b, c⟩ := hdiv hd.1.1.1 hd.1.2
+      have hh : n/d < n/(n/d) := c.symm ▸ (lt_of_not_ge hd.2)
+      exact ⟨⟨a, sm _ hh.le⟩, b, hh⟩
+    · intro d hd
+      simp only [S, mem_filter, mem_Icc] at hd ⊢
+      obtain ⟨a,b,c,e⟩ := hdiv hd.1.1 hd.2.1
+      exact ⟨⟨⟨a,b⟩,c⟩, by rw [e]; exact hd.2.2.not_ge⟩
+    · intro d hd
+      exact Nat.div_div_self (mem_filter.mp (mem_filter.mp hd).1).2 (by omega)
+    · intro d hd
+      exact Nat.div_div_self (mem_filter.mp hd).2.1 (by omega)
+    · intro d hd
+      rw [Nat.div_div_self (mem_filter.mp (mem_filter.mp hd).1).2 (by omega)]
+  unfold MuOK
+  rw [← sum_filter_add_sum_filter_not S (fun d => d ≤ n/d) mu, he, he', ← checkDiv_eq]
+  unfold checkWeight at h
+  simp only [Nat.beq_eq, nAdd] at h
+  split_ifs at h ⊢ <;> omega
+end FareyCalc
 
--- === Section 3: Analytic bounds on H(X, Y) and S(X, Y) ===
+namespace FareyCalc
+open Finset
 
-/-- Continuous main term for `H X Y`. -/
-noncomputable def Hcont (x y : ℝ) : ℝ := y * (1 + Real.log (x ^ 2 / y))
+/-- All points above the hyperbola, and the primitive points among them. -/
+def sq (n : ℕ) := Icc 1 n ×ˢ Icc 1 n
+def region (n t : ℕ) := (sq n).filter (fun p => t < p.1*p.2)
+def prims (n t : ℕ) := (region n t).filter (fun p => p.1.Coprime p.2)
+def term (n t d : ℕ) : ℤ := mu d * (region (n/d) (t/(d*d))).card
 
-/-- Continuous main term for `S X Y`. -/
-noncomputable def fcont (x y : ℝ) : ℝ := Hcont x y - x ^ 2 / 2
+theorem mem_region {p : ℕ × ℕ} {n t : ℕ} : p ∈ region n t ↔
+    (1 ≤ p.1 ∧ p.1 ≤ n) ∧ (1 ≤ p.2 ∧ p.2 ≤ n) ∧ t < p.1*p.2 := by
+  simp only [region, sq, mem_filter, mem_product, mem_Icc, and_assoc]
 
-private lemma two_mul_le_log_ratio {t : ℝ} (ht0 : 0 ≤ t) (ht1 : t < 1) :
-    2 * t ≤ Real.log ((1 + t) / (1 - t)) := by
-  let g : ℝ → ℝ := fun x => Real.log ((1 + x) / (1 - x)) - 2 * x
-  have hg0 : g 0 = 0 := by simp [g]
-  have hmono : MonotoneOn g (Set.Icc 0 t) := by
-    apply monotoneOn_of_deriv_nonneg (convex_Icc 0 t)
-    · apply ContinuousOn.sub
-      · apply ContinuousOn.log
-        · exact (continuousOn_const.add continuousOn_id).div
-            (continuousOn_const.sub continuousOn_id) (fun x hx => by linarith [hx.2])
-        · intro x hx
-          exact div_ne_zero (by linarith [hx.1]) (by linarith [hx.2])
-      · exact continuousOn_const.mul continuousOn_id
-    · intro x hx
-      rw [interior_Icc] at hx
-      have h1 : 0 < 1 + x := by linarith [hx.1]
-      have h2 : 0 < 1 - x := by linarith [hx.2]
-      have hd1 : HasDerivAt (fun y => (1 + y) / (1 - y)) (2 / (1 - x) ^ 2) x := by
-        have ha : HasDerivAt (fun y => 1 + y) 1 x := (hasDerivAt_id x).const_add 1
-        have hb : HasDerivAt (fun y => 1 - y) (-1) x := by
-          simpa using (hasDerivAt_id x).const_sub 1
-        have hEq : (1 * (1 - x) - (1 + x) * (-1)) / (1 - x) ^ 2 = 2 / (1 - x) ^ 2 := by ring
-        rw [← hEq]
-        exact ha.div hb (ne_of_gt h2)
-      have hd2 : HasDerivAt (fun y => Real.log ((1 + y) / (1 - y)))
-          ((2 / (1 - x) ^ 2) / ((1 + x) / (1 - x))) x :=
-        hd1.log (div_ne_zero (ne_of_gt h1) (ne_of_gt h2))
-      have hd3 : HasDerivAt (fun y => 2 * y) 2 x := by
-        simpa using (hasDerivAt_id x).const_mul 2
-      exact (hd2.sub hd3).differentiableAt.differentiableWithinAt
-    · intro x hx
-      rw [interior_Icc] at hx
-      have h1 : 0 < 1 + x := by linarith [hx.1]
-      have h2 : 0 < 1 - x := by linarith [hx.2]
-      have hd1 : HasDerivAt (fun y => (1 + y) / (1 - y)) (2 / (1 - x) ^ 2) x := by
-        have ha : HasDerivAt (fun y => 1 + y) 1 x := (hasDerivAt_id x).const_add 1
-        have hb : HasDerivAt (fun y => 1 - y) (-1) x := by
-          simpa using (hasDerivAt_id x).const_sub 1
-        have hEq : (1 * (1 - x) - (1 + x) * (-1)) / (1 - x) ^ 2 = 2 / (1 - x) ^ 2 := by ring
-        rw [← hEq]
-        exact ha.div hb (ne_of_gt h2)
-      have hd2 : HasDerivAt (fun y => Real.log ((1 + y) / (1 - y)))
-          ((2 / (1 - x) ^ 2) / ((1 + x) / (1 - x))) x :=
-        hd1.log (div_ne_zero (ne_of_gt h1) (ne_of_gt h2))
-      have hd3 : HasDerivAt (fun y => 2 * y) 2 x := by
-        simpa using (hasDerivAt_id x).const_mul 2
-      have hdg : HasDerivAt g ((2 / (1 - x) ^ 2) / ((1 + x) / (1 - x)) - 2) x := hd2.sub hd3
-      rw [hdg.deriv]
-      have hsimpl : (2 / (1 - x) ^ 2) / ((1 + x) / (1 - x)) - 2 =
-          2 * x ^ 2 / ((1 + x) * (1 - x)) := by
-        field_simp [ne_of_gt h1, ne_of_gt h2]
-        ring
-      rw [hsimpl]
-      positivity
-  have hle := hmono (Set.left_mem_Icc.mpr ht0) (Set.right_mem_Icc.mpr ht0) ht0
-  rw [hg0] at hle
-  linarith
+private lemma shrink (n t : ℕ) {d : ℕ} (hd : 0 < d) :
+    ((region n t).filter (fun p => d ∣ p.1 ∧ d ∣ p.2)).card =
+    (region (n/d) (t/(d*d))).card := by
+  apply card_bij' (fun p _ => (p.1/d, p.2/d)) (fun p _ => (p.1*d, p.2*d))
+  · rintro ⟨i,j⟩ h
+    simp only [mem_filter, mem_region] at h ⊢
+    obtain ⟨⟨⟨hi, hi'⟩, ⟨hj, hj'⟩, ht⟩, hx, hy⟩ := h
+    refine ⟨⟨Nat.div_pos (Nat.le_of_dvd hi hx) hd, Nat.div_le_div_right hi'⟩,
+      ⟨Nat.div_pos (Nat.le_of_dvd hj hy) hd, Nat.div_le_div_right hj'⟩, ?_⟩
+    rw [Nat.div_lt_iff_lt_mul (Nat.mul_pos hd hd), mul_mul_mul_comm,
+        Nat.div_mul_cancel hx, Nat.div_mul_cancel hy]
+    exact ht
+  · rintro ⟨i,j⟩ h
+    simp only [mem_filter, mem_region, Nat.le_div_iff_mul_le hd,
+      Nat.div_lt_iff_lt_mul (Nat.mul_pos hd hd)] at h ⊢
+    obtain ⟨⟨hi, hi'⟩, ⟨hj, hj'⟩, ht⟩ := h
+    exact ⟨⟨⟨Nat.mul_pos hi hd, hi'⟩, ⟨Nat.mul_pos hj hd, hj'⟩,
+      by rw [mul_mul_mul_comm]; exact ht⟩, dvd_mul_left _ _, dvd_mul_left _ _⟩
+  · intro p h
+    obtain ⟨_, hx, hy⟩ := mem_filter.mp h
+    exact Prod.ext (Nat.div_mul_cancel hx) (Nat.div_mul_cancel hy)
+  · intro p _
+    exact Prod.ext (Nat.mul_div_cancel _ hd) (Nat.mul_div_cancel _ hd)
 
-private lemma log_ratio_le_trapezoid {t : ℝ} (ht0 : 0 ≤ t) (ht1 : t < 1) :
-    Real.log ((1 + t) / (1 - t)) ≤ 2 * t / (1 - t ^ 2) := by
-  let g : ℝ → ℝ := fun x => 2 * x / (1 - x ^ 2) - Real.log ((1 + x) / (1 - x))
-  have hg0 : g 0 = 0 := by simp [g]
-  have hmono : MonotoneOn g (Set.Icc 0 t) := by
-    apply monotoneOn_of_deriv_nonneg (convex_Icc 0 t)
-    · apply ContinuousOn.sub
-      · exact (continuousOn_const.mul continuousOn_id).div
-          (continuousOn_const.sub (continuousOn_id.pow 2))
-          (fun x hx => by nlinarith [hx.1, hx.2])
-      · apply ContinuousOn.log
-        · exact (continuousOn_const.add continuousOn_id).div
-            (continuousOn_const.sub continuousOn_id) (fun x hx => by linarith [hx.2])
-        · intro x hx
-          exact div_ne_zero (by linarith [hx.1]) (by linarith [hx.2])
-    · intro x hx
-      rw [interior_Icc] at hx
-      have h1 : 0 < 1 + x := by linarith [hx.1]
-      have h2 : 0 < 1 - x := by linarith [hx.2]
-      have hsq : 0 < 1 - x ^ 2 := by nlinarith [hx.1, hx.2]
-      have hda : HasDerivAt (fun y => 2 * y / (1 - y ^ 2))
-          (2 * (1 + x ^ 2) / (1 - x ^ 2) ^ 2) x := by
-        have ha : HasDerivAt (fun y => 2 * y) 2 x := by
-          simpa using (hasDerivAt_id x).const_mul 2
-        have hb : HasDerivAt (fun y => 1 - y ^ 2) (-(2 * x)) x := by
-          have hp : HasDerivAt (fun y => y ^ 2) (2 * x) x := by
-            simpa using hasDerivAt_pow 2 x
-          exact hp.const_sub 1
-        have hEq : (2 * (1 - x ^ 2) - 2 * x * -(2 * x)) / (1 - x ^ 2) ^ 2 =
-            2 * (1 + x ^ 2) / (1 - x ^ 2) ^ 2 := by ring
-        rw [← hEq]
-        exact ha.div hb (ne_of_gt hsq)
-      have hd1 : HasDerivAt (fun y => (1 + y) / (1 - y)) (2 / (1 - x) ^ 2) x := by
-        have ha : HasDerivAt (fun y => 1 + y) 1 x := (hasDerivAt_id x).const_add 1
-        have hb : HasDerivAt (fun y => 1 - y) (-1) x := by
-          simpa using (hasDerivAt_id x).const_sub 1
-        have hEq : (1 * (1 - x) - (1 + x) * (-1)) / (1 - x) ^ 2 = 2 / (1 - x) ^ 2 := by ring
-        rw [← hEq]
-        exact ha.div hb (ne_of_gt h2)
-      have hdb : HasDerivAt (fun y => Real.log ((1 + y) / (1 - y)))
-          ((2 / (1 - x) ^ 2) / ((1 + x) / (1 - x))) x :=
-        hd1.log (div_ne_zero (ne_of_gt h1) (ne_of_gt h2))
-      exact (hda.sub hdb).differentiableAt.differentiableWithinAt
-    · intro x hx
-      rw [interior_Icc] at hx
-      have h1 : 0 < 1 + x := by linarith [hx.1]
-      have h2 : 0 < 1 - x := by linarith [hx.2]
-      have hsq : 0 < 1 - x ^ 2 := by nlinarith [hx.1, hx.2]
-      have hda : HasDerivAt (fun y => 2 * y / (1 - y ^ 2))
-          (2 * (1 + x ^ 2) / (1 - x ^ 2) ^ 2) x := by
-        have ha : HasDerivAt (fun y => 2 * y) 2 x := by
-          simpa using (hasDerivAt_id x).const_mul 2
-        have hb : HasDerivAt (fun y => 1 - y ^ 2) (-(2 * x)) x := by
-          have hp : HasDerivAt (fun y => y ^ 2) (2 * x) x := by
-            simpa using hasDerivAt_pow 2 x
-          exact hp.const_sub 1
-        have hEq : (2 * (1 - x ^ 2) - 2 * x * -(2 * x)) / (1 - x ^ 2) ^ 2 =
-            2 * (1 + x ^ 2) / (1 - x ^ 2) ^ 2 := by ring
-        rw [← hEq]
-        exact ha.div hb (ne_of_gt hsq)
-      have hd1 : HasDerivAt (fun y => (1 + y) / (1 - y)) (2 / (1 - x) ^ 2) x := by
-        have ha : HasDerivAt (fun y => 1 + y) 1 x := (hasDerivAt_id x).const_add 1
-        have hb : HasDerivAt (fun y => 1 - y) (-1) x := by
-          simpa using (hasDerivAt_id x).const_sub 1
-        have hEq : (1 * (1 - x) - (1 + x) * (-1)) / (1 - x) ^ 2 = 2 / (1 - x) ^ 2 := by ring
-        rw [← hEq]
-        exact ha.div hb (ne_of_gt h2)
-      have hdb : HasDerivAt (fun y => Real.log ((1 + y) / (1 - y)))
-          ((2 / (1 - x) ^ 2) / ((1 + x) / (1 - x))) x :=
-        hd1.log (div_ne_zero (ne_of_gt h1) (ne_of_gt h2))
-      have hdg : HasDerivAt g (2 * (1 + x ^ 2) / (1 - x ^ 2) ^ 2 -
-          (2 / (1 - x) ^ 2) / ((1 + x) / (1 - x))) x := hda.sub hdb
-      rw [hdg.deriv]
-      have hsimpl : 2 * (1 + x ^ 2) / (1 - x ^ 2) ^ 2 -
-          (2 / (1 - x) ^ 2) / ((1 + x) / (1 - x)) = 4 * x ^ 2 / (1 - x ^ 2) ^ 2 := by
-        field_simp [ne_of_gt h1, ne_of_gt h2, ne_of_gt hsq]
-        ring
-      rw [hsimpl]
-      positivity
-  have hle := hmono (Set.left_mem_Icc.mpr ht0) (Set.right_mem_Icc.mpr ht0) ht0
-  rw [hg0] at hle
-  linarith
-
-private lemma inv_le_log_midpoint {u : ℕ} (hu : 1 ≤ u) :
-    (1 : ℝ) / (u : ℝ) ≤ Real.log (((u : ℝ) + 1 / 2) / ((u : ℝ) - 1 / 2)) := by
-  have hu' : (1 : ℝ) ≤ (u : ℝ) := by exact_mod_cast hu
-  have hpos : (0 : ℝ) < (u : ℝ) := by linarith
-  set t : ℝ := 1 / (2 * (u : ℝ))
-  have ht0 : 0 ≤ t := by positivity
-  have ht1 : t < 1 := by
-    rw [div_lt_one (by linarith)]
-    linarith
-  have h := two_mul_le_log_ratio ht0 ht1
-  have h1 : 2 * t = 1 / (u : ℝ) := by
-    simp only [t]; field_simp [ne_of_gt hpos]
-  have h2 : (1 + t) / (1 - t) = ((u : ℝ) + 1 / 2) / ((u : ℝ) - 1 / 2) := by
-    simp only [t]
-    field_simp [ne_of_gt hpos]
-  rwa [h1, h2] at h
-
-private lemma log_le_trapezoid_step {u : ℕ} (hu : 1 ≤ u) :
-    Real.log (((u : ℝ) + 1) / (u : ℝ)) ≤ ((1 : ℝ) / (u : ℝ) + (1 : ℝ) / ((u : ℝ) + 1)) / 2 := by
-  have hu' : (1 : ℝ) ≤ (u : ℝ) := by exact_mod_cast hu
-  have hpos : (0 : ℝ) < (u : ℝ) := by linarith
-  set t : ℝ := 1 / (2 * (u : ℝ) + 1)
-  have ht0 : 0 ≤ t := by positivity
-  have ht1 : t < 1 := by
-    rw [div_lt_one (by linarith)]
-    linarith
-  have h := log_ratio_le_trapezoid ht0 ht1
-  have h1 : (1 + t) / (1 - t) = ((u : ℝ) + 1) / (u : ℝ) := by
-    simp only [t]
-    field_simp [ne_of_gt hpos, (by linarith : (2 * (u : ℝ) + 1) ≠ 0)]
-    ring
-  have h2 : 2 * t / (1 - t ^ 2) = ((1 : ℝ) / (u : ℝ) + (1 : ℝ) / ((u : ℝ) + 1)) / 2 := by
-    have ht_ne : 1 - t ^ 2 ≠ 0 := by nlinarith only [ht0, ht1]
-    have h2u1 : (2 * (u : ℝ) + 1) ≠ 0 := by linarith
-    have hu1 : ((u : ℝ) + 1) ≠ 0 := by linarith
-    have h1t : 1 - t ^ 2 = (4 * (u : ℝ) ^ 2 + 4 * (u : ℝ)) / (2 * (u : ℝ) + 1) ^ 2 := by
-      simp only [t]; field_simp [h2u1]; ring
-    rw [h1t]
-    simp only [t]
-    field_simp [ne_of_gt hpos, hu1, h2u1]
-    ring
-  rwa [h1, h2] at h
-
-private lemma sum_inv_le_log_midpoint {a b : ℕ} (ha : 1 ≤ a) (hab : a ≤ b) :
-    ∑ u ∈ Icc a b, (1 : ℝ) / (u : ℝ) ≤ Real.log (((b : ℝ) + 1 / 2) / ((a : ℝ) - 1 / 2)) := by
-  induction b, hab using Nat.le_induction with
-  | base =>
-    simp only [Icc_self, sum_singleton]
-    exact inv_le_log_midpoint ha
-  | succ b hab ih =>
-    rw [sum_Icc_succ_top (by omega : a ≤ b + 1)]
-    have hstep := inv_le_log_midpoint (by omega : 1 ≤ b + 1)
-    have ha' : (1 : ℝ) ≤ (a : ℝ) := by exact_mod_cast ha
-    have hb' : (1 : ℝ) ≤ (b : ℝ) := by exact_mod_cast (by omega : 1 ≤ b)
-    have hlog_add : Real.log (((b : ℝ) + 1 / 2) / ((a : ℝ) - 1 / 2)) +
-        Real.log ((((b + 1 : ℕ) : ℝ) + 1 / 2) / (((b + 1 : ℕ) : ℝ) - 1 / 2)) =
-        Real.log ((((b + 1 : ℕ) : ℝ) + 1 / 2) / ((a : ℝ) - 1 / 2)) := by
-      rw [← Real.log_mul]
-      · congr 1
-        push_cast
-        have hbn : (b : ℝ) + 1 - 1 / 2 = (b : ℝ) + 1 / 2 := by ring
-        rw [hbn]
-        field_simp [(by linarith : (a : ℝ) - 1 / 2 ≠ 0), (by linarith : (b : ℝ) + 1 / 2 ≠ 0)]
-      · exact div_ne_zero (by linarith) (by linarith)
-      · push_cast; exact div_ne_zero (by linarith) (by linarith)
-    linarith
-
-private lemma log_trapezoid_le_sum_inv {a b : ℕ} (ha : 1 ≤ a) (hab : a ≤ b) :
-    Real.log ((b : ℝ) / (a : ℝ)) + 1 / (2 * (a : ℝ)) + 1 / (2 * (b : ℝ)) ≤
-      ∑ u ∈ Icc a b, (1 : ℝ) / (u : ℝ) := by
-  induction b, hab using Nat.le_induction with
-  | base =>
-    have ha' : (1 : ℝ) ≤ (a : ℝ) := by exact_mod_cast ha
-    simp only [Icc_self, sum_singleton, div_self (by linarith : (a : ℝ) ≠ 0), Real.log_one, zero_add]
-    field_simp [(by linarith : (a : ℝ) ≠ 0)]
-    linarith
-  | succ b hab ih =>
-    rw [sum_Icc_succ_top (by omega : a ≤ b + 1)]
-    have hstep := log_le_trapezoid_step (by omega : 1 ≤ b)
-    have ha' : (1 : ℝ) ≤ (a : ℝ) := by exact_mod_cast ha
-    have hb' : (1 : ℝ) ≤ (b : ℝ) := by exact_mod_cast (by omega : 1 ≤ b)
-    have hlog_add : Real.log ((b : ℝ) / (a : ℝ)) + Real.log (((b : ℝ) + 1) / (b : ℝ)) =
-        Real.log ((((b + 1 : ℕ) : ℝ)) / (a : ℝ)) := by
-      rw [← Real.log_mul]
-      · congr 1; push_cast; field_simp [(by linarith : (a : ℝ) ≠ 0), (by linarith : (b : ℝ) ≠ 0)]
-      · exact div_ne_zero (by linarith) (by linarith)
-      · exact div_ne_zero (by linarith) (by linarith)
-    have halg : 1 / (2 * (b : ℝ)) + 1 / (2 * ((b : ℝ) + 1)) =
-        ((1 : ℝ) / (b : ℝ) + (1 : ℝ) / ((b : ℝ) + 1)) / 2 := by
-      field_simp [(by linarith : (b : ℝ) ≠ 0), (by linarith : (b : ℝ) + 1 ≠ 0)]
-    have halg2 : (1 : ℝ) / ((b + 1 : ℕ) : ℝ) =
-        1 / (2 * ((b : ℝ) + 1)) + 1 / (2 * ((b : ℝ) + 1)) := by
-      push_cast
-      field_simp [(by linarith : (b : ℝ) + 1 ≠ 0)]
-      ring
-    have hcast : 1 / (2 * ((b + 1 : ℕ) : ℝ)) = 1 / (2 * ((b : ℝ) + 1)) := by push_cast; rfl
-    rw [hcast]
-    linarith
-
-private lemma S_real_eq_hyperbola {X Y : ℕ} (hX : 1 ≤ X) (hY4 : X ^ 2 ≤ 4 * Y) (hYsq : Y ≤ X ^ 2) :
-    (S X Y : ℝ) = 2 * (∑ u ∈ Icc (Y / X + 1) (Nat.sqrt Y), ((Y / u : ℕ) : ℝ)) +
-      2 * ((Y / X : ℕ) : ℝ) * (X : ℝ) - ((Nat.sqrt Y : ℕ) : ℝ) ^ 2 -
-      (X : ℝ) * ((X : ℝ) - 1) / 2 := by
-  have hS_tri := S_add_triangle_eq_H hY4
-  have hH_hyp := H_eq_hyperbola hYsq
-  have htri_even : 2 ∣ X * (X - 1) := by
-    rcases Nat.even_or_odd X with ⟨k, rfl⟩ | ⟨k, rfl⟩
-    · exact ⟨k * (k + k - 1), by ring⟩
-    · refine ⟨(2 * k + 1) * k, ?_⟩
-      have : 2 * k + 1 - 1 = 2 * k := by omega
-      rw [this]; ring
-  have h1 : 2 * (S X Y) + X * (X - 1) + 2 * (Nat.sqrt Y) ^ 2 =
-      4 * (∑ u ∈ Icc (Y / X + 1) (Nat.sqrt Y), Y / u) + 4 * (Y / X) * X := by
-    have hdiv := Nat.mul_div_cancel' htri_even
-    linarith [hS_tri, hH_hyp, hdiv]
-  have h1r : 2 * (S X Y : ℝ) + (X : ℝ) * ((X - 1 : ℕ) : ℝ) + 2 * ((Nat.sqrt Y : ℕ) : ℝ) ^ 2 =
-      4 * (∑ u ∈ Icc (Y / X + 1) (Nat.sqrt Y), ((Y / u : ℕ) : ℝ)) +
-      4 * ((Y / X : ℕ) : ℝ) * (X : ℝ) := by
-    exact_mod_cast h1
-  have hXm1 : ((X - 1 : ℕ) : ℝ) = (X : ℝ) - 1 := by
-    rw [Nat.cast_sub hX]; simp
-  rw [hXm1] at h1r
-  linarith
-
-private lemma fcont_eq_sqrt_log {x y : ℝ} (hx : 0 < x) (hy : 0 < y) :
-    fcont x y = 2 * y * Real.log (Real.sqrt y / (y / x)) + y - x ^ 2 / 2 := by
-  rw [fcont, Hcont]
-  have hsqY : (Real.sqrt y) ^ 2 = y := Real.sq_sqrt (le_of_lt hy)
-  have harg : x ^ 2 / y = (Real.sqrt y / (y / x)) ^ 2 := by
-    rw [div_pow, hsqY]
-    field_simp [ne_of_gt hy, ne_of_gt hx]
-  rw [harg, Real.log_pow]
-  ring
-
-private lemma S_le_fcont_gen {X Y : ℕ} (hX : 5 ≤ X) (hY_lo : 25 * X ^ 2 ≤ 100 * Y)
-    (hY_hi : 100 * Y ≤ 45 * X ^ 2) :
-    (S X Y : ℝ) ≤ fcont (X : ℝ) (Y : ℝ) + (Real.sqrt (Y : ℝ) - (X : ℝ) / 2) + 5 / 2 := by
-  have hXpos : 0 < X := by omega
-  have hXr : (5 : ℝ) ≤ (X : ℝ) := by exact_mod_cast hX
-  have hYlo_r : (1 / 4 : ℝ) * (X : ℝ) ^ 2 ≤ (Y : ℝ) := by
-    have : (25 : ℝ) * (X : ℝ) ^ 2 ≤ 100 * (Y : ℝ) := by exact_mod_cast hY_lo
-    linarith
-  have hYhi_r : (Y : ℝ) ≤ (45 / 100 : ℝ) * (X : ℝ) ^ 2 := by
-    have : 100 * (Y : ℝ) ≤ (45 : ℝ) * (X : ℝ) ^ 2 := by exact_mod_cast hY_hi
-    linarith
-  have hYpos : (0 : ℝ) < (Y : ℝ) := by nlinarith only [hYlo_r, hXr]
-  have hY_ge_X : X ≤ Y := by nlinarith only [hY_lo, hX]
-  have hY4 : X ^ 2 ≤ 4 * Y := by nlinarith only [hY_lo, hX]
-  have hYsq : Y ≤ X ^ 2 := by nlinarith only [hY_hi, hX]
-  set M := Y / X
-  set R := Nat.sqrt Y
-  have hM1 : 1 ≤ M := Nat.div_pos hY_ge_X hXpos
-  have hMr : (1 : ℝ) ≤ (M : ℝ) := by exact_mod_cast hM1
-  have hM_le : (M : ℝ) * (X : ℝ) ≤ (Y : ℝ) := by exact_mod_cast Nat.div_mul_le_self Y X
-  have hM_gt : (Y : ℝ) < ((M : ℝ) + 1) * (X : ℝ) := by
-    have h1 : Y < (M + 1) * X := by simpa [M, mul_comm] using Nat.lt_mul_div_succ Y hXpos
-    exact_mod_cast h1
-  have hMR : M + 1 ≤ R := by
-    have hM_ub : 20 * M ≤ 9 * X := by
-      have : M * X ≤ Y := Nat.div_mul_le_self Y X
-      nlinarith only [this, hY_hi, hX]
-    have h1 : (M + 1) * (M + 1) ≤ Y := by
-      have hMX : M * X ≤ Y := Nat.div_mul_le_self Y X
-      by_cases hM2 : M ≤ 2
-      · rcases Nat.le_succ_iff.mp hM2 with hM1' | hM2'
-        · nlinarith only [hY_lo, hX, hM1']
-        · nlinarith only [hMX, hX, hM2']
-      · have hM3 : 3 ≤ M := by omega
-        have h9 : 9 * ((M + 1) * (M + 1)) ≤ 9 * (M * X) := by
-          nlinarith only [hM_ub, hM3]
-        nlinarith only [h9, hMX]
-    exact Nat.le_sqrt.mpr h1
-  have hS_real : (S X Y : ℝ) = 2 * (∑ u ∈ Icc (M + 1) R, ((Y / u : ℕ) : ℝ)) +
-      2 * (M : ℝ) * (X : ℝ) - (R : ℝ) ^ 2 - (X : ℝ) * ((X : ℝ) - 1) / 2 :=
-    S_real_eq_hyperbola (by omega) hY4 hYsq
-  have hsum_le : ∑ u ∈ Icc (M + 1) R, ((Y / u : ℕ) : ℝ) ≤
-      (Y : ℝ) * Real.log (((R : ℝ) + 1 / 2) / ((M : ℝ) + 1 / 2)) := by
-    calc ∑ u ∈ Icc (M + 1) R, ((Y / u : ℕ) : ℝ)
-        ≤ ∑ u ∈ Icc (M + 1) R, (Y : ℝ) * ((1 : ℝ) / (u : ℝ)) := by
-          apply sum_le_sum
-          intro u hu
-          have hupos : (0 : ℝ) < (u : ℝ) := by
-            have := (mem_Icc.mp hu).1; exact_mod_cast (by omega : 0 < u)
-          have hdiv : ((Y / u : ℕ) : ℝ) * (u : ℝ) ≤ (Y : ℝ) := by
-            exact_mod_cast Nat.div_mul_le_self Y u
-          rw [mul_one_div, le_div_iff₀ hupos]
-          exact hdiv
-      _ = (Y : ℝ) * ∑ u ∈ Icc (M + 1) R, (1 : ℝ) / (u : ℝ) := by rw [← mul_sum]
-      _ ≤ (Y : ℝ) * Real.log (((R : ℝ) + 1 / 2) / (((M + 1 : ℕ) : ℝ) - 1 / 2)) := by
-          apply mul_le_mul_of_nonneg_left (sum_inv_le_log_midpoint (by omega) hMR) (le_of_lt hYpos)
-      _ = (Y : ℝ) * Real.log (((R : ℝ) + 1 / 2) / ((M : ℝ) + 1 / 2)) := by
-          congr 2; push_cast; ring
-  have hsYpos : 0 < Real.sqrt (Y : ℝ) := Real.sqrt_pos.mpr hYpos
-  have hsqY : (Real.sqrt (Y : ℝ)) ^ 2 = (Y : ℝ) := Real.sq_sqrt (le_of_lt hYpos)
-  have hf_eq := fcont_eq_sqrt_log (by linarith : (0 : ℝ) < (X : ℝ)) hYpos
-  have hlog_split : Real.log (((R : ℝ) + 1 / 2) / ((M : ℝ) + 1 / 2)) -
-      Real.log (Real.sqrt (Y : ℝ) / ((Y : ℝ) / (X : ℝ))) =
-      Real.log (((Y : ℝ) / (X : ℝ)) / ((M : ℝ) + 1 / 2)) +
-      Real.log (((R : ℝ) + 1 / 2) / Real.sqrt (Y : ℝ)) := by
-    have h1 : (((R : ℝ) + 1 / 2) / ((M : ℝ) + 1 / 2)) / (Real.sqrt (Y : ℝ) / ((Y : ℝ) / (X : ℝ))) =
-        (((Y : ℝ) / (X : ℝ)) / ((M : ℝ) + 1 / 2)) * (((R : ℝ) + 1 / 2) / Real.sqrt (Y : ℝ)) := by
-      field_simp [ne_of_gt hsYpos, ne_of_gt hYpos, (by linarith : (X : ℝ) ≠ 0),
-        (by linarith : (M : ℝ) + 1 / 2 ≠ 0)]
-    rw [← Real.log_div (div_ne_zero (by positivity) (by linarith))
-      (div_ne_zero (ne_of_gt hsYpos) (div_ne_zero (ne_of_gt hYpos) (by linarith))),
-      h1, Real.log_mul (div_ne_zero (div_ne_zero (ne_of_gt hYpos) (by linarith)) (by linarith))
-      (div_ne_zero (by positivity) (ne_of_gt hsYpos))]
-  have hlogA : Real.log (((Y : ℝ) / (X : ℝ)) / ((M : ℝ) + 1 / 2)) ≤
-      ((Y : ℝ) / (X : ℝ)) / ((M : ℝ) + 1 / 2) - 1 :=
-    Real.log_le_sub_one_of_pos (div_pos (div_pos hYpos (by linarith)) (by linarith))
-  have hPieceA : 2 * ((M : ℝ) * (X : ℝ) - (Y : ℝ)) +
-      2 * (Y : ℝ) * Real.log (((Y : ℝ) / (X : ℝ)) / ((M : ℝ) + 1 / 2)) ≤ -(X : ℝ) + 5 / 2 := by
-    have hMpos : (0 : ℝ) < (M : ℝ) + 1 / 2 := by linarith
-    set δ : ℝ := (Y : ℝ) / (X : ℝ) - (M : ℝ)
-    have hδ0 : 0 ≤ δ := by
-      simp only [δ]; rw [sub_nonneg, le_div_iff₀ (by linarith)]; exact hM_le
-    have hδ1 : δ < 1 := by
-      simp only [δ]; rw [sub_lt_iff_lt_add, div_lt_iff₀ (by linarith)]; linarith
-    have hY_δ : (Y : ℝ) = ((M : ℝ) + δ) * (X : ℝ) := by
-      simp only [δ]; field_simp [(by linarith : (X : ℝ) ≠ 0)]; ring
-    have hM_lb : (1 / 5 : ℝ) * (X : ℝ) ≤ (M : ℝ) + 1 / 2 := by
-      have h5M : 2 * X ≤ 10 * M + 5 := by
-        have hMX : Y < (M + 1) * X := by simpa [M, mul_comm] using Nat.lt_mul_div_succ Y hXpos
-        have h25 : X ^ 2 < 4 * (M + 1) * X := by nlinarith only [hY_lo, hMX]
-        have h25' : X < 4 * (M + 1) := by nlinarith only [h25, hXpos]
-        have := hM1
-        omega
-      have h5Mr : 2 * (X : ℝ) ≤ 10 * (M : ℝ) + 5 := by exact_mod_cast h5M
-      linarith
-    have hident : (2 * ((M : ℝ) * (X : ℝ) - (Y : ℝ)) +
-        2 * (Y : ℝ) * (((Y : ℝ) / (X : ℝ)) / ((M : ℝ) + 1 / 2) - 1) - (-(X : ℝ) + 5 / 2)) *
-        ((M : ℝ) + 1 / 2) =
-        (X : ℝ) * (2 * (δ - 1 / 2) ^ 2) - (5 / 2 : ℝ) * ((M : ℝ) + 1 / 2) := by
-      rw [hY_δ]
-      field_simp [ne_of_gt hMpos, (by linarith : (X : ℝ) ≠ 0)]
-      ring
-    have hsq_le : 2 * (δ - 1 / 2) ^ 2 ≤ 1 / 2 := by nlinarith only [hδ0, hδ1]
-    have hprod_le : (2 * ((M : ℝ) * (X : ℝ) - (Y : ℝ)) +
-        2 * (Y : ℝ) * (((Y : ℝ) / (X : ℝ)) / ((M : ℝ) + 1 / 2) - 1) - (-(X : ℝ) + 5 / 2)) *
-        ((M : ℝ) + 1 / 2) ≤ 0 := by
-      rw [hident]; nlinarith only [hsq_le, hM_lb, hXr]
-    have h1 : 2 * ((M : ℝ) * (X : ℝ) - (Y : ℝ)) +
-        2 * (Y : ℝ) * (((Y : ℝ) / (X : ℝ)) / ((M : ℝ) + 1 / 2) - 1) ≤ -(X : ℝ) + 5 / 2 := by
-      nlinarith only [hprod_le, hMpos]
-    nlinarith only [h1, hlogA, hYpos]
-  have hlogB : Real.log (((R : ℝ) + 1 / 2) / Real.sqrt (Y : ℝ)) ≤
-      ((R : ℝ) + 1 / 2) / Real.sqrt (Y : ℝ) - 1 :=
-    Real.log_le_sub_one_of_pos (div_pos (by positivity) hsYpos)
-  have hPieceB : ((Y : ℝ) - (R : ℝ) ^ 2) +
-      2 * (Y : ℝ) * Real.log (((R : ℝ) + 1 / 2) / Real.sqrt (Y : ℝ)) ≤ Real.sqrt (Y : ℝ) := by
-    set s := Real.sqrt (Y : ℝ)
-    have h1 : ((Y : ℝ) - (R : ℝ) ^ 2) +
-        2 * (Y : ℝ) * (((R : ℝ) + 1 / 2) / s - 1) =
-        -(s - (R : ℝ)) ^ 2 + s := by
-      rw [← hsqY]
-      field_simp [ne_of_gt hsYpos]
-      ring
-    nlinarith only [h1, hlogB, hYpos, sq_nonneg (s - (R : ℝ))]
-  have hcomb : (S X Y : ℝ) - fcont (X : ℝ) (Y : ℝ) ≤
-      (2 * ((M : ℝ) * (X : ℝ) - (Y : ℝ)) +
-        2 * (Y : ℝ) * Real.log (((Y : ℝ) / (X : ℝ)) / ((M : ℝ) + 1 / 2))) +
-      (((Y : ℝ) - (R : ℝ) ^ 2) +
-        2 * (Y : ℝ) * Real.log (((R : ℝ) + 1 / 2) / Real.sqrt (Y : ℝ))) +
-      (X : ℝ) / 2 := by
-    have h1 : (S X Y : ℝ) ≤ 2 * (Y : ℝ) * Real.log (((R : ℝ) + 1 / 2) / ((M : ℝ) + 1 / 2)) +
-        2 * (M : ℝ) * (X : ℝ) - (R : ℝ) ^ 2 - (X : ℝ) * ((X : ℝ) - 1) / 2 := by
-      linarith only [hS_real, hsum_le]
-    have hmul_log : 2 * (Y : ℝ) * Real.log (((R : ℝ) + 1 / 2) / ((M : ℝ) + 1 / 2)) -
-        2 * (Y : ℝ) * Real.log (Real.sqrt (Y : ℝ) / ((Y : ℝ) / (X : ℝ))) =
-        2 * (Y : ℝ) * Real.log (((Y : ℝ) / (X : ℝ)) / ((M : ℝ) + 1 / 2)) +
-        2 * (Y : ℝ) * Real.log (((R : ℝ) + 1 / 2) / Real.sqrt (Y : ℝ)) := by
-      linear_combination 2 * (Y : ℝ) * hlog_split
-    have hXalg : (X : ℝ) * ((X : ℝ) - 1) / 2 = (X : ℝ) ^ 2 / 2 - (X : ℝ) / 2 := by ring
-    linarith only [h1, hmul_log, hf_eq, hXalg]
-  linarith only [hcomb, hPieceA, hPieceB]
-
-private lemma fcont_le_S_gen {X Y : ℕ} (hX : 5 ≤ X) (hY_lo : 25 * X ^ 2 ≤ 100 * Y)
-    (hY_hi : 100 * Y ≤ 45 * X ^ 2) :
-    fcont (X : ℝ) (Y : ℝ) - (Real.sqrt (Y : ℝ) + (X : ℝ) / 2 - 2 * ((Y : ℝ) / (X : ℝ))) - 9 ≤
-      (S X Y : ℝ) := by
-  have hXpos : 0 < X := by omega
-  have hXr : (5 : ℝ) ≤ (X : ℝ) := by exact_mod_cast hX
-  have hYlo_r : (1 / 4 : ℝ) * (X : ℝ) ^ 2 ≤ (Y : ℝ) := by
-    have : (25 : ℝ) * (X : ℝ) ^ 2 ≤ 100 * (Y : ℝ) := by exact_mod_cast hY_lo
-    linarith
-  have hYhi_r : (Y : ℝ) ≤ (45 / 100 : ℝ) * (X : ℝ) ^ 2 := by
-    have : 100 * (Y : ℝ) ≤ (45 : ℝ) * (X : ℝ) ^ 2 := by exact_mod_cast hY_hi
-    linarith
-  have hYpos : (0 : ℝ) < (Y : ℝ) := by nlinarith only [hYlo_r, hXr]
-  have hY_ge_X : X ≤ Y := by nlinarith only [hY_lo, hX]
-  have hY4 : X ^ 2 ≤ 4 * Y := by nlinarith only [hY_lo, hX]
-  have hYsq : Y ≤ X ^ 2 := by nlinarith only [hY_hi, hX]
-  set M := Y / X
-  set R := Nat.sqrt Y
-  have hM1 : 1 ≤ M := Nat.div_pos hY_ge_X hXpos
-  have hMr : (1 : ℝ) ≤ (M : ℝ) := by exact_mod_cast hM1
-  have hR2 : 2 ≤ R := Nat.le_sqrt.mpr (by nlinarith only [hY_lo, hX])
-  have hRr : (2 : ℝ) ≤ (R : ℝ) := by exact_mod_cast hR2
-  have hM_le : (M : ℝ) * (X : ℝ) ≤ (Y : ℝ) := by exact_mod_cast Nat.div_mul_le_self Y X
-  have hM_gt : (Y : ℝ) < ((M : ℝ) + 1) * (X : ℝ) := by
-    have h1 : Y < (M + 1) * X := by simpa [M, mul_comm] using Nat.lt_mul_div_succ Y hXpos
-    exact_mod_cast h1
-  have hR_le : (R : ℝ) ≤ Real.sqrt (Y : ℝ) := by
-    rw [Real.le_sqrt (Nat.cast_nonneg R) (le_of_lt hYpos)]
-    have : (R : ℝ) * (R : ℝ) ≤ (Y : ℝ) := by exact_mod_cast Nat.sqrt_le Y
-    nlinarith only [this]
-  have hR_gt : Real.sqrt (Y : ℝ) < (R : ℝ) + 1 := by
-    rw [Real.sqrt_lt (le_of_lt hYpos) (by positivity)]
-    have : (Y : ℝ) < ((R : ℝ) + 1) * ((R : ℝ) + 1) := by exact_mod_cast Nat.lt_succ_sqrt Y
-    nlinarith only [this]
-  have hMR : M + 1 ≤ R := by
-    have hM_ub : 20 * M ≤ 9 * X := by
-      have : M * X ≤ Y := Nat.div_mul_le_self Y X
-      nlinarith only [this, hY_hi, hX]
-    have h1 : (M + 1) * (M + 1) ≤ Y := by
-      have hMX : M * X ≤ Y := Nat.div_mul_le_self Y X
-      by_cases hM2 : M ≤ 2
-      · rcases Nat.le_succ_iff.mp hM2 with hM1' | hM2'
-        · nlinarith only [hY_lo, hX, hM1']
-        · nlinarith only [hMX, hX, hM2']
-      · have hM3 : 3 ≤ M := by omega
-        have h9 : 9 * ((M + 1) * (M + 1)) ≤ 9 * (M * X) := by
-          nlinarith only [hM_ub, hM3]
-        nlinarith only [h9, hMX]
-    exact Nat.le_sqrt.mpr h1
-  have hS_real : (S X Y : ℝ) = 2 * (∑ u ∈ Icc (M + 1) R, ((Y / u : ℕ) : ℝ)) +
-      2 * (M : ℝ) * (X : ℝ) - (R : ℝ) ^ 2 - (X : ℝ) * ((X : ℝ) - 1) / 2 :=
-    S_real_eq_hyperbola (by omega) hY4 hYsq
-  have hsum_ge : (Y : ℝ) * (Real.log ((R : ℝ) / ((M : ℝ) + 1)) +
-      1 / (2 * ((M : ℝ) + 1)) + 1 / (2 * (R : ℝ))) - ((R : ℝ) - (M : ℝ)) ≤
-      ∑ u ∈ Icc (M + 1) R, ((Y / u : ℕ) : ℝ) := by
-    have h1 : ∑ u ∈ Icc (M + 1) R, ((Y : ℝ) * ((1 : ℝ) / (u : ℝ)) - 1) ≤
-        ∑ u ∈ Icc (M + 1) R, ((Y / u : ℕ) : ℝ) := by
-      apply sum_le_sum
-      intro u hu
-      have huposN : 0 < u := by have := (mem_Icc.mp hu).1; omega
-      have hupos : (0 : ℝ) < (u : ℝ) := by exact_mod_cast huposN
-      have hlt : Y < (Y / u + 1) * u := by simpa [mul_comm] using Nat.lt_mul_div_succ Y huposN
-      have hltr : (Y : ℝ) < (((Y / u : ℕ) : ℝ) + 1) * (u : ℝ) := by exact_mod_cast hlt
-      rw [mul_one_div, sub_le_iff_le_add, div_le_iff₀ hupos]
-      linarith
-    have h2 : ∑ u ∈ Icc (M + 1) R, ((Y : ℝ) * ((1 : ℝ) / (u : ℝ)) - 1) =
-        (Y : ℝ) * (∑ u ∈ Icc (M + 1) R, (1 : ℝ) / (u : ℝ)) - ((R : ℝ) - (M : ℝ)) := by
-      rw [sum_sub_distrib, ← mul_sum, sum_const, Nat.card_Icc]
-      have hcard : (R + 1 - (M + 1) : ℕ) = R - M := by omega
-      rw [hcard, nsmul_eq_mul, mul_one, Nat.cast_sub (by omega : M ≤ R)]
-    have htrap := log_trapezoid_le_sum_inv (by omega : 1 ≤ M + 1) hMR
-    have hcast : ((M + 1 : ℕ) : ℝ) = (M : ℝ) + 1 := by push_cast; rfl
-    rw [hcast] at htrap
-    have hmul := mul_le_mul_of_nonneg_left htrap (le_of_lt hYpos)
-    linarith only [h1, h2, hmul]
-  have hsYpos : 0 < Real.sqrt (Y : ℝ) := Real.sqrt_pos.mpr hYpos
-  have hsqY : (Real.sqrt (Y : ℝ)) ^ 2 = (Y : ℝ) := Real.sq_sqrt (le_of_lt hYpos)
-  have hf_eq := fcont_eq_sqrt_log (by linarith : (0 : ℝ) < (X : ℝ)) hYpos
-  have hlog_split : Real.log (Real.sqrt (Y : ℝ) / ((Y : ℝ) / (X : ℝ))) -
-      Real.log ((R : ℝ) / ((M : ℝ) + 1)) =
-      Real.log (((M : ℝ) + 1) / ((Y : ℝ) / (X : ℝ))) +
-      Real.log (Real.sqrt (Y : ℝ) / (R : ℝ)) := by
-    have h1 : (Real.sqrt (Y : ℝ) / ((Y : ℝ) / (X : ℝ))) / ((R : ℝ) / ((M : ℝ) + 1)) =
-        (((M : ℝ) + 1) / ((Y : ℝ) / (X : ℝ))) * (Real.sqrt (Y : ℝ) / (R : ℝ)) := by
-      field_simp [ne_of_gt hsYpos, ne_of_gt hYpos, (by linarith : (X : ℝ) ≠ 0),
-        (by linarith : (R : ℝ) ≠ 0), (by linarith : (M : ℝ) + 1 ≠ 0)]
-    rw [← Real.log_div (div_ne_zero (ne_of_gt hsYpos) (div_ne_zero (ne_of_gt hYpos) (by linarith)))
-      (div_ne_zero (by linarith) (by linarith)), h1,
-      Real.log_mul (div_ne_zero (by linarith) (div_ne_zero (ne_of_gt hYpos) (by linarith)))
-      (div_ne_zero (ne_of_gt hsYpos) (by linarith))]
-  have hPieceA : 2 * ((Y : ℝ) - (M : ℝ) * (X : ℝ)) +
-      2 * (Y : ℝ) * Real.log (((M : ℝ) + 1) / ((Y : ℝ) / (X : ℝ))) -
-      (Y : ℝ) / ((M : ℝ) + 1) ≤ (X : ℝ) + 4 := by
-    have hlogA : Real.log (((M : ℝ) + 1) / ((Y : ℝ) / (X : ℝ))) ≤
-        ((M : ℝ) + 1) / ((Y : ℝ) / (X : ℝ)) - 1 :=
-      Real.log_le_sub_one_of_pos (div_pos (by linarith) (div_pos hYpos (by linarith)))
-    have halg : 2 * ((Y : ℝ) - (M : ℝ) * (X : ℝ)) +
-        2 * (Y : ℝ) * (((M : ℝ) + 1) / ((Y : ℝ) / (X : ℝ)) - 1) = 2 * (X : ℝ) := by
-      field_simp [ne_of_gt hYpos, (by linarith : (X : ℝ) ≠ 0)]; ring
-    have hdiv : (X : ℝ) - 4 ≤ (Y : ℝ) / ((M : ℝ) + 1) := by
-      rw [le_div_iff₀ (by linarith : (0 : ℝ) < (M : ℝ) + 1)]
-      have hM_lb : (1 / 4 : ℝ) * (X : ℝ) < (M : ℝ) + 1 := by nlinarith only [hYlo_r, hM_gt, hXr]
-      nlinarith only [hM_le, hM_lb, hXr]
-    nlinarith only [hlogA, hYpos, halg, hdiv]
-  have hPieceB : ((R : ℝ) ^ 2 - (Y : ℝ)) +
-      2 * (Y : ℝ) * Real.log (Real.sqrt (Y : ℝ) / (R : ℝ)) -
-      (Y : ℝ) / (R : ℝ) ≤ -Real.sqrt (Y : ℝ) + 5 / 2 := by
-    set s := Real.sqrt (Y : ℝ)
-    have hlogB : Real.log (s / (R : ℝ)) ≤ s / (R : ℝ) - 1 :=
-      Real.log_le_sub_one_of_pos (div_pos hsYpos (by linarith))
-    have he0 : 0 ≤ s - (R : ℝ) := by linarith only [hR_le]
-    have he1 : s - (R : ℝ) < 1 := by linarith only [hR_gt]
-    have h1 : (((R : ℝ) ^ 2 - (Y : ℝ)) +
-        2 * (Y : ℝ) * (s / (R : ℝ) - 1) - (Y : ℝ) / (R : ℝ) + s) * (R : ℝ) =
-        (s - (R : ℝ)) * ((s - (R : ℝ)) * (2 * s + (R : ℝ)) - s) := by
-      rw [← hsqY]
-      field_simp [(by linarith : (R : ℝ) ≠ 0)]
-      ring
-    have h2 : (s - (R : ℝ)) * ((s - (R : ℝ)) * (2 * s + (R : ℝ)) - s) ≤ (5 / 2 : ℝ) * (R : ℝ) := by
-      have hinner : (s - (R : ℝ)) * (2 * s + (R : ℝ)) - s ≤ (5 / 2 : ℝ) * (R : ℝ) := by
-        nlinarith only [he0, he1, hRr, hsYpos, hR_gt]
-      nlinarith only [he0, he1, hinner, hRr]
-    have h3 : ((R : ℝ) ^ 2 - (Y : ℝ)) +
-        2 * (Y : ℝ) * (s / (R : ℝ) - 1) - (Y : ℝ) / (R : ℝ) + s ≤ 5 / 2 := by
-      nlinarith only [h1, h2, hRr]
-    nlinarith only [h3, hlogB, hYpos]
-  have hM_ge : (Y : ℝ) / (X : ℝ) - 1 ≤ (M : ℝ) := by
-    rw [sub_le_iff_le_add, div_le_iff₀ (by linarith : (0 : ℝ) < (X : ℝ))]
-    linarith only [hM_gt]
-  have hcomb : fcont (X : ℝ) (Y : ℝ) - (S X Y : ℝ) ≤
-      (2 * ((Y : ℝ) - (M : ℝ) * (X : ℝ)) +
-        2 * (Y : ℝ) * Real.log (((M : ℝ) + 1) / ((Y : ℝ) / (X : ℝ))) -
-        (Y : ℝ) / ((M : ℝ) + 1)) +
-      (((R : ℝ) ^ 2 - (Y : ℝ)) +
-        2 * (Y : ℝ) * Real.log (Real.sqrt (Y : ℝ) / (R : ℝ)) -
-        (Y : ℝ) / (R : ℝ)) +
-      2 * ((R : ℝ) - (M : ℝ)) - (X : ℝ) / 2 := by
-    have h1 : 2 * (Y : ℝ) * (Real.log ((R : ℝ) / ((M : ℝ) + 1)) +
-        1 / (2 * ((M : ℝ) + 1)) + 1 / (2 * (R : ℝ))) =
-        2 * (Y : ℝ) * Real.log ((R : ℝ) / ((M : ℝ) + 1)) +
-        (Y : ℝ) / ((M : ℝ) + 1) + (Y : ℝ) / (R : ℝ) := by
-      field_simp [(by linarith : (M : ℝ) + 1 ≠ 0), (by linarith : (R : ℝ) ≠ 0)]
-    have hmul_log : 2 * (Y : ℝ) * Real.log (Real.sqrt (Y : ℝ) / ((Y : ℝ) / (X : ℝ))) -
-        2 * (Y : ℝ) * Real.log ((R : ℝ) / ((M : ℝ) + 1)) =
-        2 * (Y : ℝ) * Real.log (((M : ℝ) + 1) / ((Y : ℝ) / (X : ℝ))) +
-        2 * (Y : ℝ) * Real.log (Real.sqrt (Y : ℝ) / (R : ℝ)) := by
-      linear_combination 2 * (Y : ℝ) * hlog_split
-    have hXalg : (X : ℝ) * ((X : ℝ) - 1) / 2 = (X : ℝ) ^ 2 / 2 - (X : ℝ) / 2 := by ring
-    linarith only [hS_real, hsum_ge, hf_eq, hmul_log, h1, hXalg]
-  linarith only [hcomb, hPieceA, hPieceB, hR_le, hM_ge]
-
-private lemma fcont_shift_upper {x y X Y : ℝ}
-    (hXpos : 0 < X) (hXx : X ≤ x) (hXx1 : x - 1 ≤ X)
-    (hYpos : 0 < Y) (hYy : Y ≤ y)
-    (hy_lo : (30 / 100 : ℝ) * x ^ 2 ≤ y) (hy_hi : y ≤ X ^ 2) :
-    fcont X Y ≤ fcont x y + (2 / 5 : ℝ) * x := by
-  -- Step 1: fcont X Y <= fcont X y (since t -> t*(1 + log(X^2/t)) is increasing on (0, X^2])
-  have hstep1 : fcont X Y ≤ fcont X y := by
-    rw [fcont, fcont, Hcont, Hcont]
-    have hdiff : y * (1 + Real.log (X ^ 2 / y)) - Y * (1 + Real.log (X ^ 2 / Y)) =
-        (y - Y) + (y - Y) * Real.log (X ^ 2 / y) + Y * Real.log (Y / y) := by
-      have h1 : Real.log (X ^ 2 / y) - Real.log (X ^ 2 / Y) = Real.log (Y / y) := by
-        rw [← Real.log_div (div_ne_zero (by positivity) (by linarith))
-          (div_ne_zero (by positivity) (by linarith))]
-        congr 1; field_simp [ne_of_gt hYpos, (by linarith : y ≠ 0)]
-      linear_combination Y * h1
-    have hlog1 : 0 ≤ Real.log (X ^ 2 / y) := by
-      apply Real.log_nonneg
-      rw [one_le_div (by linarith)]
-      exact hy_hi
-    have hlog2 : Real.log (y / Y) ≤ y / Y - 1 :=
-      Real.log_le_sub_one_of_pos (div_pos (by linarith) hYpos)
-    have hlog2' : -(y - Y) ≤ Y * Real.log (Y / y) := by
-      have hinv : Real.log (Y / y) = -Real.log (y / Y) := by
-        rw [← Real.log_inv, inv_div]
-      rw [hinv]
-      have hmul : Y * (y / Y - 1) = y - Y := by field_simp [ne_of_gt hYpos]
-      nlinarith only [hlog2, hYpos, hmul]
-    nlinarith only [hdiff, hlog1, hlog2', hYy]
-  -- Step 2: fcont X y - fcont x y = 2*y*log(X/x) + (x^2 - X^2)/2 <= (2/5)*x
-  have hstep2 : fcont X y ≤ fcont x y + (2 / 5 : ℝ) * x := by
-    rw [fcont, fcont, Hcont, Hcont]
-    have hxpos : 0 < x := by linarith
-    have hypos : 0 < y := by linarith
-    have hlog_diff : Real.log (X ^ 2 / y) - Real.log (x ^ 2 / y) = 2 * Real.log (X / x) := by
-      rw [← Real.log_div (div_ne_zero (by positivity) (ne_of_gt hypos))
-        (div_ne_zero (by positivity) (ne_of_gt hypos))]
-      have h1 : (X ^ 2 / y) / (x ^ 2 / y) = (X / x) ^ 2 := by
-        field_simp [ne_of_gt hypos, ne_of_gt hxpos]
-      rw [h1, Real.log_pow]; ring
-    have hlog_le : Real.log (X / x) ≤ X / x - 1 :=
-      Real.log_le_sub_one_of_pos (div_pos hXpos hxpos)
-    have hmul : 2 * y * (X / x - 1) + (x ^ 2 - X ^ 2) / 2 ≤ (2 / 5 : ℝ) * x := by
-      have h1 : (2 * y * (X / x - 1) + (x ^ 2 - X ^ 2) / 2) * x =
-          (x - X) * (x * (x + X) / 2 - 2 * y) := by
-        field_simp [ne_of_gt hxpos]; ring
-      have h2 : (x - X) * (x * (x + X) / 2 - 2 * y) ≤ (2 / 5 : ℝ) * x ^ 2 := by
-        have hbr : x * (x + X) / 2 - 2 * y ≤ (2 / 5 : ℝ) * x ^ 2 := by
-          nlinarith only [hXx, hy_lo, hxpos]
-        have hbr0 : 0 ≤ x - X := by linarith
-        have hbr1 : x - X ≤ 1 := by linarith
-        by_cases hneg : x * (x + X) / 2 - 2 * y ≤ 0
-        · nlinarith only [hbr0, hneg, hxpos]
-        · nlinarith only [hbr0, hbr1, hbr, hneg, hxpos]
-      nlinarith only [h1, h2, hxpos]
-    nlinarith only [hlog_diff, hlog_le, hypos, hmul]
-  linarith
-
-private lemma fcont_shift_lower {x y X Y : ℝ}
-    (hX5 : 5 ≤ X) (hXx : X ≤ x) (hXx1 : x - 1 ≤ X)
-    (hYpos : 0 < Y) (hYy : Y ≤ y) (hYy1 : y - 1 ≤ Y)
-    (hYlo : (28 / 100 : ℝ) * X ^ 2 ≤ Y) (hy_hi : y ≤ (31 / 100 : ℝ) * x ^ 2) :
-    fcont x y - 3 ≤ fcont X Y := by
-  have hxpos : 0 < x := by linarith
-  have hXpos : 0 < X := by linarith
-  have hypos : 0 < y := by linarith
-  -- Step 1: fcont x y <= fcont X y (since 2*y <= 0.62*x^2 <= X*(x+X)/2 for X >= 5)
-  have hstep1 : fcont x y ≤ fcont X y := by
-    rw [fcont, fcont, Hcont, Hcont]
-    have hlog_diff : Real.log (x ^ 2 / y) - Real.log (X ^ 2 / y) = 2 * Real.log (x / X) := by
-      rw [← Real.log_div (div_ne_zero (by positivity) (ne_of_gt hypos))
-        (div_ne_zero (by positivity) (ne_of_gt hypos))]
-      have h1 : (x ^ 2 / y) / (X ^ 2 / y) = (x / X) ^ 2 := by
-        field_simp [ne_of_gt hypos, ne_of_gt hXpos]
-      rw [h1, Real.log_pow]; ring
-    have hlog_le : Real.log (x / X) ≤ x / X - 1 :=
-      Real.log_le_sub_one_of_pos (div_pos hxpos hXpos)
-    have hmul : 2 * y * (x / X - 1) ≤ (x ^ 2 - X ^ 2) / 2 := by
-      have h1 : (2 * y * (x / X - 1) - (x ^ 2 - X ^ 2) / 2) * X =
-          (x - X) * (2 * y - X * (x + X) / 2) := by
-        field_simp [ne_of_gt hXpos]; ring
-      have hX_ratio : (5 / 6 : ℝ) * x ≤ X := by linarith
-      have hneg : 2 * y - X * (x + X) / 2 ≤ 0 := by
-        nlinarith only [hy_hi, hX_ratio, hxpos, hXpos]
-      have hprod : (x - X) * (2 * y - X * (x + X) / 2) ≤ 0 := by
-        nlinarith only [hXx, hneg]
-      nlinarith only [h1, hprod, hXpos]
-    nlinarith only [hlog_diff, hlog_le, hypos, hmul]
-  -- Step 2: fcont X y - fcont X Y <= 3
-  have hstep2 : fcont X y - fcont X Y ≤ 3 := by
-    rw [fcont, fcont, Hcont, Hcont]
-    have hdiff : y * (1 + Real.log (X ^ 2 / y)) - Y * (1 + Real.log (X ^ 2 / Y)) =
-        (y - Y) * Real.log (X ^ 2 / Y) + (y - Y) - y * Real.log (y / Y) := by
-      have h1 : Real.log (X ^ 2 / y) = Real.log (X ^ 2 / Y) - Real.log (y / Y) := by
-        rw [← Real.log_div (div_ne_zero (by positivity) (ne_of_gt hYpos))
-          (div_ne_zero (ne_of_gt hypos) (ne_of_gt hYpos))]
-        congr 1; field_simp [ne_of_gt hYpos, ne_of_gt hypos]
-      rw [h1]; ring
-    -- Since y >= Y: log(y/Y) >= (y - Y)/y (from log(Y/y) <= Y/y - 1), so (y - Y) - y*log(y/Y) <= 0!
-    have hlog_neg : (y - Y) - y * Real.log (y / Y) ≤ 0 := by
-      have h1 : Real.log (Y / y) ≤ Y / y - 1 :=
-        Real.log_le_sub_one_of_pos (div_pos hYpos hypos)
-      have hinv : Real.log (y / Y) = -Real.log (Y / y) := by
-        rw [← Real.log_inv, inv_div]
-      rw [hinv]
-      have hmul : y * (Y / y - 1) = Y - y := by field_simp [ne_of_gt hypos]
-      nlinarith only [h1, hypos, hmul]
-    -- Also log(X^2 / Y) <= X^2 / Y - 1 <= 100/28 - 1 < 3
-    have hlog_ub : Real.log (X ^ 2 / Y) ≤ 3 := by
-      have h1 := Real.log_le_sub_one_of_pos (div_pos (pow_pos hXpos 2) hYpos)
-      have h2 : X ^ 2 / Y ≤ 4 := by
-        rw [div_le_iff₀ hYpos]; nlinarith only [hYlo, hXpos]
-      linarith
-    have hlog_nn : 0 ≤ Real.log (X ^ 2 / Y) := by
-      apply Real.log_nonneg; rw [one_le_div hYpos]
-      have hxX : x ≤ (6 / 5 : ℝ) * X := by linarith
-      nlinarith only [hYy, hy_hi, hxX, hX5, hxpos]
-    nlinarith only [hdiff, hlog_neg, hlog_ub, hlog_nn, hYy, hYy1]
-  linarith
-
-private lemma fcont_scale {q B k : ℝ} (hk : 0 < k) :
-    fcont (q / k) (B / k ^ 2) = fcont q B / k ^ 2 := by
-  rw [fcont, fcont, Hcont, Hcont]
-  have hk2 : k ^ 2 ≠ 0 := pow_ne_zero 2 (ne_of_gt hk)
-  have harg : (q / k) ^ 2 / (B / k ^ 2) = q ^ 2 / B := by
-    field_simp [ne_of_gt hk, hk2]
-  rw [harg]
-  field_simp [ne_of_gt hk, hk2]
-
-private lemma S_le_Y_of_le_four {X Y : ℕ} (hX : X ≤ 4) : S X Y ≤ Y := by
-  have hcard_le : S X Y ≤ X ^ 2 := by
-    rw [S]
-    calc ((Icc 1 X ×ˢ Icc 1 X).filter _).card ≤ (Icc 1 X ×ˢ Icc 1 X).card := card_filter_le _ _
-         _ = X ^ 2 := by rw [card_product, Nat.card_Icc, Nat.add_sub_cancel]; ring
-  by_cases hY : 16 ≤ Y
-  · calc S X Y ≤ X ^ 2 := hcard_le
-         _ ≤ 16 := by nlinarith only [hX]
-         _ ≤ Y := hY
-  · have hYlt : Y ≤ 15 := by omega
-    interval_cases X <;> interval_cases Y <;> decide
-
-/-- Mertens prefix sum `Mert n = ∑_{k=1}^n μ(k)`. -/
-def Mert (n : ℕ) : ℤ := ∑ k ∈ Icc 1 n, (ArithmeticFunction.moebius k : ℤ)
-
-private lemma sum_moebius_Icc_eq_mert {a b : ℕ} (ha : 1 ≤ a) :
-    ∑ k ∈ Icc a b, (ArithmeticFunction.moebius k : ℤ) =
-      if a ≤ b then Mert b - Mert (a - 1) else 0 := by
-  by_cases hab : a ≤ b
-  · rw [if_pos hab, Mert, Mert]
-    have hsplit : Icc 1 b = Icc 1 (a - 1) ∪ Icc a b := by
-      ext k; simp only [mem_union, mem_Icc]; omega
-    have hdisj : Disjoint (Icc 1 (a - 1)) (Icc a b) := by
-      rw [disjoint_left]; intro k h1 h2; simp only [mem_Icc] at h1 h2; omega
-    rw [hsplit, sum_union hdisj]; ring
-  · rw [if_neg hab]
-    have hemp : Icc a b = ∅ := Icc_eq_empty hab
-    rw [hemp, sum_empty]
-
-private lemma sum_moebius_S_const_X (q B X : ℕ) (hX : 1 ≤ X) :
-    ∑ k ∈ Icc (q / (X + 1) + 1) (q / X),
-      (ArithmeticFunction.moebius k : ℤ) * (S (q / k) (B / k ^ 2) : ℤ) =
-    ∑ p ∈ (Icc 1 X ×ˢ Icc 1 X).filter (fun p => X < p.1 + p.2),
-      let lo := q / (X + 1) + 1
-      let hi := min (q / X) (Nat.sqrt (B / (p.1 * p.2)))
-      if lo ≤ hi then Mert hi - Mert (lo - 1) else 0 := by
-  have hconst : ∀ k ∈ Icc (q / (X + 1) + 1) (q / X), q / k = X := by
-    intro k hk
-    have hk1 : q / (X + 1) + 1 ≤ k := (mem_Icc.mp hk).1
-    have hk2 : k ≤ q / X := (mem_Icc.mp hk).2
-    have hkpos : 0 < k := lt_of_lt_of_le (Nat.succ_pos _) hk1
-    have h1 : k * X ≤ q := by
-      calc k * X ≤ (q / X) * X := Nat.mul_le_mul_right X hk2
-           _ ≤ q := Nat.div_mul_le_self q X
-    have h2 : q < k * (X + 1) := by
-      have ha : q < (q / (X + 1) + 1) * (X + 1) := by
-        simpa [mul_comm] using Nat.lt_mul_div_succ q (by omega : 0 < X + 1)
-      have hb : (q / (X + 1) + 1) * (X + 1) ≤ k * (X + 1) := Nat.mul_le_mul_right (X + 1) hk1
-      omega
-    have hle : X ≤ q / k := (Nat.le_div_iff_mul_le hkpos).mpr (by rw [mul_comm]; exact h1)
-    have hlt : q / k < X + 1 := (Nat.div_lt_iff_lt_mul hkpos).mpr (by rw [mul_comm]; exact h2)
-    omega
-  let P := (Icc 1 X ×ˢ Icc 1 X).filter (fun p => X < p.1 + p.2)
-  have hS_eq : ∀ k ∈ Icc (q / (X + 1) + 1) (q / X),
-      (ArithmeticFunction.moebius k : ℤ) * (S (q / k) (B / k ^ 2) : ℤ) =
-      ∑ p ∈ P, if k ≤ Nat.sqrt (B / (p.1 * p.2)) then (ArithmeticFunction.moebius k : ℤ) else 0 := by
-    intro k hk
-    have hkpos : 0 < k := lt_of_lt_of_le (Nat.succ_pos _) (mem_Icc.mp hk).1
-    rw [hconst k hk, S]
-    have hflt : (Icc 1 X ×ˢ Icc 1 X).filter (fun p => X < p.1 + p.2 ∧ p.1 * p.2 ≤ B / k ^ 2) =
-        P.filter (fun p => k ≤ Nat.sqrt (B / (p.1 * p.2))) := by
-      ext p
-      simp only [P, mem_filter, mem_product, mem_Icc]
-      constructor
-      · rintro ⟨⟨⟨h1l, h1u⟩, ⟨h2l, h2u⟩⟩, hsum, hprod⟩
-        refine ⟨⟨⟨⟨h1l, h1u⟩, ⟨h2l, h2u⟩⟩, hsum⟩, ?_⟩
-        have hppos : 0 < p.1 * p.2 := Nat.mul_pos (by omega) (by omega)
-        have h1 : p.1 * p.2 * k ^ 2 ≤ B := (Nat.le_div_iff_mul_le (pow_pos hkpos 2)).mp hprod
-        have h2 : k * k ≤ B / (p.1 * p.2) := by
-          rw [Nat.le_div_iff_mul_le hppos]
-          nlinarith only [h1]
-        exact Nat.le_sqrt.mpr h2
-      · rintro ⟨⟨⟨⟨h1l, h1u⟩, ⟨h2l, h2u⟩⟩, hsum⟩, hksq⟩
-        refine ⟨⟨⟨h1l, h1u⟩, ⟨h2l, h2u⟩⟩, hsum, ?_⟩
-        have hppos : 0 < p.1 * p.2 := Nat.mul_pos (by omega) (by omega)
-        have h1 : k * k ≤ B / (p.1 * p.2) := Nat.le_sqrt.mp hksq
-        have h2 : k * k * (p.1 * p.2) ≤ B := (Nat.le_div_iff_mul_le hppos).mp h1
-        rw [Nat.le_div_iff_mul_le (pow_pos hkpos 2)]
-        nlinarith only [h2]
-    rw [hflt, ← sum_filter, sum_const, nsmul_eq_mul, mul_comm]
-  rw [sum_congr rfl hS_eq, sum_comm]
+lemma count_prims (weights : ∀ m, 1 ≤ m → m < 20000 → MuOK m)
+    {n r : ℕ} (t : ℕ) (hn : n ≤ r) (hr : r < 20000) :
+    ((prims n t).card : ℤ) = ∑ d ∈ Icc 1 r, term n t d := by
+  unfold prims
+  rw [card_filter, Nat.cast_sum]
+  have h (p : ℕ × ℕ) (hp : p ∈ region n t) :
+      ((if p.1.Coprime p.2 then 1 else 0 : ℕ) : ℤ) =
+      ∑ d ∈ Icc 1 r, if d ∣ p.1 ∧ d ∣ p.2 then mu d else 0 := by
+    obtain ⟨⟨hi, hi'⟩, _⟩ := mem_region.mp hp
+    have hg := Nat.gcd_pos_of_pos_left p.2 hi
+    have hl := Nat.le_of_dvd hi (Nat.gcd_dvd_left p.1 p.2)
+    have he : ((Icc 1 r).filter (fun d => d ∣ p.1 ∧ d ∣ p.2)) =
+        ((Icc 1 (p.1.gcd p.2)).filter (· ∣ p.1.gcd p.2)) := by
+      ext d
+      simp only [mem_filter, mem_Icc, ← Nat.dvd_gcd_iff]
+      exact ⟨fun h => ⟨⟨h.1.1, Nat.le_of_dvd hg h.2⟩, h.2⟩,
+        fun h => ⟨⟨h.1.1, by omega⟩, h.2⟩⟩
+    rw [← sum_filter, he, weights _ hg (by omega)]
+    by_cases hg1 : p.1.gcd p.2 = 1 <;> simp [Nat.coprime_iff_gcd_eq_one, hg1]
+  rw [sum_congr rfl h, sum_comm]
   apply sum_congr rfl
-  intro p _
-  rw [← sum_filter]
-  have hI : (Icc (q / (X + 1) + 1) (q / X)).filter (fun k => k ≤ Nat.sqrt (B / (p.1 * p.2))) =
-      Icc (q / (X + 1) + 1) (min (q / X) (Nat.sqrt (B / (p.1 * p.2)))) := by
-    ext k; simp only [mem_filter, mem_Icc, le_min_iff]; tauto
-  rw [hI, sum_moebius_Icc_eq_mert (Nat.succ_pos _)]
-
-private lemma mertens_tail_X_le_4 {q B Mmax : ℕ}
-    (hM : ∀ m ≤ q, |Mert m| ≤ (Mmax : ℤ)) :
-    |∑ k ∈ Icc (q / 5 + 1) q, (ArithmeticFunction.moebius k : ℤ) *
-      (S (q / k) (B / k ^ 2) : ℤ)| ≤ 40 * (Mmax : ℤ) := by
-  have hpart : Icc (q / 5 + 1) q =
-      ((Icc (q / 5 + 1) (q / 4) ∪ Icc (q / 4 + 1) (q / 3)) ∪
-        Icc (q / 3 + 1) (q / 2)) ∪ Icc (q / 2 + 1) (q / 1) := by
-    ext k
-    simp only [mem_union, mem_Icc, Nat.div_one]
-    have h4 : q / 5 ≤ q / 4 := Nat.div_le_div_left (by omega) (by omega)
-    have h3 : q / 4 ≤ q / 3 := Nat.div_le_div_left (by omega) (by omega)
-    have h2 : q / 3 ≤ q / 2 := Nat.div_le_div_left (by omega) (by omega)
-    have h1 : q / 2 ≤ q := Nat.div_le_self q 2
-    omega
-  have hd1 : Disjoint (Icc (q / 5 + 1) (q / 4)) (Icc (q / 4 + 1) (q / 3)) := by
-    rw [disjoint_left]; intro k h1 h2; simp only [mem_Icc] at h1 h2; omega
-  have hd2 : Disjoint (Icc (q / 5 + 1) (q / 4) ∪ Icc (q / 4 + 1) (q / 3))
-      (Icc (q / 3 + 1) (q / 2)) := by
-    rw [disjoint_left]; intro k h1 h2; simp only [mem_union, mem_Icc] at h1 h2
-    have : q / 4 ≤ q / 3 := Nat.div_le_div_left (by omega) (by omega)
-    omega
-  have hd3 : Disjoint ((Icc (q / 5 + 1) (q / 4) ∪ Icc (q / 4 + 1) (q / 3)) ∪
-      Icc (q / 3 + 1) (q / 2)) (Icc (q / 2 + 1) (q / 1)) := by
-    rw [disjoint_left]; intro k h1 h2; simp only [mem_union, mem_Icc] at h1 h2
-    have : q / 4 ≤ q / 2 := Nat.div_le_div_left (by omega) (by omega)
-    have : q / 3 ≤ q / 2 := Nat.div_le_div_left (by omega) (by omega)
-    omega
-  have hboundX : ∀ X : ℕ, 1 ≤ X →
-      |∑ k ∈ Icc (q / (X + 1) + 1) (q / X), (ArithmeticFunction.moebius k : ℤ) *
-        (S (q / k) (B / k ^ 2) : ℤ)| ≤
-      (((Icc 1 X ×ˢ Icc 1 X).filter (fun p => X < p.1 + p.2)).card : ℤ) * (2 * (Mmax : ℤ)) := by
-    intro X hX
-    rw [sum_moebius_S_const_X q B X hX]
-    calc |∑ p ∈ (Icc 1 X ×ˢ Icc 1 X).filter (fun p => X < p.1 + p.2), _|
-        ≤ ∑ p ∈ (Icc 1 X ×ˢ Icc 1 X).filter (fun p => X < p.1 + p.2),
-            |if q / (X + 1) + 1 ≤ min (q / X) (Nat.sqrt (B / (p.1 * p.2)))
-              then Mert (min (q / X) (Nat.sqrt (B / (p.1 * p.2)))) - Mert (q / (X + 1))
-              else 0| := abs_sum_le_sum_abs _ _
-      _ ≤ ∑ _p ∈ (Icc 1 X ×ˢ Icc 1 X).filter (fun p => X < p.1 + p.2), (2 * (Mmax : ℤ)) := by
-          apply sum_le_sum
-          intro p _
-          split_ifs with hle
-          · have hhi : min (q / X) (Nat.sqrt (B / (p.1 * p.2))) ≤ q :=
-              le_trans (min_le_left _ _) (Nat.div_le_self q X)
-            have hlo : q / (X + 1) ≤ q := Nat.div_le_self q (X + 1)
-            have ha := hM _ hhi
-            have hb := hM _ hlo
-            have htri := abs_sub (Mert (min (q / X) (Nat.sqrt (B / (p.1 * p.2))))) (Mert (q / (X + 1)))
-            linarith
-          · simp
-      _ = _ := by rw [sum_const, nsmul_eq_mul]
-  rw [hpart, sum_union hd3, sum_union hd2, sum_union hd1]
-  have hb4 := hboundX 4 (by omega)
-  have hb3 := hboundX 3 (by omega)
-  have hb2 := hboundX 2 (by omega)
-  have hb1 := hboundX 1 (by omega)
-  have hc4 : ((Icc 1 4 ×ˢ Icc 1 4).filter (fun p => 4 < p.1 + p.2)).card = 10 := by decide
-  have hc3 : ((Icc 1 3 ×ˢ Icc 1 3).filter (fun p => 3 < p.1 + p.2)).card = 6 := by decide
-  have hc2 : ((Icc 1 2 ×ˢ Icc 1 2).filter (fun p => 2 < p.1 + p.2)).card = 3 := by decide
-  have hc1 : ((Icc 1 1 ×ˢ Icc 1 1).filter (fun p => 1 < p.1 + p.2)).card = 1 := by decide
-  rw [hc4] at hb4; rw [hc3] at hb3; rw [hc2] at hb2; rw [hc1] at hb1
-  have ht1 := abs_add_le
-    ((∑ k ∈ Icc (q / 5 + 1) (q / 4), (ArithmeticFunction.moebius k : ℤ) * (S (q / k) (B / k ^ 2) : ℤ)) +
-     (∑ k ∈ Icc (q / 4 + 1) (q / 3), (ArithmeticFunction.moebius k : ℤ) * (S (q / k) (B / k ^ 2) : ℤ)) +
-     (∑ k ∈ Icc (q / 3 + 1) (q / 2), (ArithmeticFunction.moebius k : ℤ) * (S (q / k) (B / k ^ 2) : ℤ)))
-    (∑ k ∈ Icc (q / 2 + 1) (q / 1), (ArithmeticFunction.moebius k : ℤ) * (S (q / k) (B / k ^ 2) : ℤ))
-  have ht2 := abs_add_le
-    ((∑ k ∈ Icc (q / 5 + 1) (q / 4), (ArithmeticFunction.moebius k : ℤ) * (S (q / k) (B / k ^ 2) : ℤ)) +
-     (∑ k ∈ Icc (q / 4 + 1) (q / 3), (ArithmeticFunction.moebius k : ℤ) * (S (q / k) (B / k ^ 2) : ℤ)))
-    (∑ k ∈ Icc (q / 3 + 1) (q / 2), (ArithmeticFunction.moebius k : ℤ) * (S (q / k) (B / k ^ 2) : ℤ))
-  have ht3 := abs_add_le
-    (∑ k ∈ Icc (q / 5 + 1) (q / 4), (ArithmeticFunction.moebius k : ℤ) * (S (q / k) (B / k ^ 2) : ℤ))
-    (∑ k ∈ Icc (q / 4 + 1) (q / 3), (ArithmeticFunction.moebius k : ℤ) * (S (q / k) (B / k ^ 2) : ℤ))
-  push_cast at hb4 hb3 hb2 hb1
-  linarith
-
-private lemma log_100000_div_30403_le :
-    Real.log ((100000 : ℝ) / 30403) ≤ 119065 / 100000 := by
-  rw [Real.log_le_iff_le_exp (by positivity)]
-  have hsum := Real.sum_le_exp_of_nonneg (x := (119065 / 100000 : ℝ)) (by norm_num) 9
-  have hnum : (100000 : ℝ) / 30403 ≤ ∑ i ∈ range 9, (119065 / 100000 : ℝ) ^ i / (Nat.factorial i : ℝ) := by
-    simp only [sum_range_succ, range_zero, sum_empty, Nat.factorial]
-    norm_num
-  linarith
-
-private lemma fcont_le_upper_ratio {q B : ℕ} (hq : 1 ≤ q)
-    (hB_lo : 30395 * q ^ 2 ≤ 100000 * B) (hB_hi : 100000 * B ≤ 30403 * q ^ 2) :
-    fcont (q : ℝ) (B : ℝ) ≤ (54608 / 100000 : ℝ) * (B : ℝ) ∧
-    0 ≤ fcont (q : ℝ) (B : ℝ) := by
-  have hqr : (1 : ℝ) ≤ (q : ℝ) := by exact_mod_cast hq
-  have hBlo : (30395 / 100000 : ℝ) * (q : ℝ) ^ 2 ≤ (B : ℝ) := by
-    have : (30395 : ℝ) * (q : ℝ) ^ 2 ≤ 100000 * (B : ℝ) := by exact_mod_cast hB_lo
-    linarith
-  have hBhi : (B : ℝ) ≤ (30403 / 100000 : ℝ) * (q : ℝ) ^ 2 := by
-    have : 100000 * (B : ℝ) ≤ (30403 : ℝ) * (q : ℝ) ^ 2 := by exact_mod_cast hB_hi
-    linarith
-  have hBpos : (0 : ℝ) < (B : ℝ) := by nlinarith only [hBlo, hqr]
-  have hq2pos : (0 : ℝ) < (q : ℝ) ^ 2 := by nlinarith only [hqr]
-  have hdiv_ge : (100000 : ℝ) / 30403 ≤ (q : ℝ) ^ 2 / (B : ℝ) := by
-    rw [div_le_div_iff₀ (by positivity) hBpos]; linarith only [hBhi]
-  have hdiv_le : (q : ℝ) ^ 2 / (B : ℝ) ≤ (100000 : ℝ) / 30395 := by
-    rw [div_le_div_iff₀ hBpos (by positivity)]; linarith only [hBlo]
-  -- log(q^2/B) = log(100000/30403) + log((q^2/B)/(100000/30403))
-  have hlog_ub : Real.log ((q : ℝ) ^ 2 / (B : ℝ)) ≤ 119065 / 100000 +
-      ((q : ℝ) ^ 2 / (B : ℝ) - 100000 / 30403) / (100000 / 30403) := by
-    have hsplit : Real.log ((q : ℝ) ^ 2 / (B : ℝ)) =
-        Real.log ((100000 : ℝ) / 30403) +
-        Real.log (((q : ℝ) ^ 2 / (B : ℝ)) / ((100000 : ℝ) / 30403)) := by
-      rw [← Real.log_mul (by positivity) (div_ne_zero (div_ne_zero (ne_of_gt hq2pos) (ne_of_gt hBpos)) (by positivity))]
-      congr 1; field_simp
-    have h2 := Real.log_le_sub_one_of_pos (div_pos (div_pos hq2pos hBpos) (by positivity : (0 : ℝ) < 100000 / 30403))
-    have h3 : ((q : ℝ) ^ 2 / (B : ℝ)) / ((100000 : ℝ) / 30403) - 1 =
-        ((q : ℝ) ^ 2 / (B : ℝ) - 100000 / 30403) / (100000 / 30403) := by field_simp
-    linarith [hsplit, log_100000_div_30403_le, h2, h3]
-  -- Actually: g(u) = 1 + log(u) - u/2 is DECREASING on [2, inf) because log(u/u0) <= (u - u0)/u0 < (u - u0)/2!
-  -- Here u = q^2/B >= u0 = 100000/30403 > 3.289 > 2, so 1 + log(u) - u/2 <= 1 + log(u0) - u0/2!
-  have hmain : (B : ℝ) * (1 + Real.log ((q : ℝ) ^ 2 / (B : ℝ))) - (q : ℝ) ^ 2 / 2 ≤
-      (B : ℝ) * (1 + 119065 / 100000 - (100000 : ℝ) / (2 * 30403)) := by
-    have hu : 1 + Real.log ((q : ℝ) ^ 2 / (B : ℝ)) - ((q : ℝ) ^ 2 / (B : ℝ)) / 2 ≤
-        1 + 119065 / 100000 - (100000 : ℝ) / (2 * 30403) := by
-      linarith only [hlog_ub, hdiv_ge]
-    have hmul := mul_le_mul_of_nonneg_left hu (le_of_lt hBpos)
-    have hlhs : (B : ℝ) * (1 + Real.log ((q : ℝ) ^ 2 / (B : ℝ)) - ((q : ℝ) ^ 2 / (B : ℝ)) / 2) =
-        (B : ℝ) * (1 + Real.log ((q : ℝ) ^ 2 / (B : ℝ))) - (q : ℝ) ^ 2 / 2 := by
-      field_simp [ne_of_gt hBpos]
-    linarith only [hmul, hlhs]
-  constructor
-  · rw [fcont, Hcont]
-    have hnum : (1 : ℝ) + 119065 / 100000 - (100000 : ℝ) / (2 * 30403) ≤ 54608 / 100000 := by
-      norm_num
-    nlinarith only [hmain, hnum, hBpos]
-  · rw [fcont, Hcont]
-    have hlog_lb : (1 : ℝ) ≤ Real.log ((q : ℝ) ^ 2 / (B : ℝ)) := by
-      rw [Real.le_log_iff_exp_le (div_pos hq2pos hBpos)]
-      have he : Real.exp 1 ≤ 3 := by
-        have := Real.exp_one_lt_d9
-        linarith
-      linarith only [he, hdiv_ge]
-    nlinarith only [hlog_lb, hBlo, hBpos]
-
-private lemma moebius_cases (k : ℕ) :
-    (ArithmeticFunction.moebius k : ℤ) = 0 ∨
-    (ArithmeticFunction.moebius k : ℤ) = 1 ∨
-    (ArithmeticFunction.moebius k : ℤ) = -1 := by
-  by_cases hsf : Squarefree k
-  · rw [ArithmeticFunction.moebius_apply_of_squarefree hsf]
-    rcases Nat.even_or_odd (ArithmeticFunction.cardFactors k) with ⟨m, hm⟩ | ⟨m, hm⟩
-    · right; left; rw [hm, ← two_mul, pow_mul]; norm_num
-    · right; right; rw [hm, pow_add, pow_mul]; norm_num
-  · left
-    exact ArithmeticFunction.moebius_eq_zero_of_not_squarefree hsf
-
-private lemma regime1_analytic {q : ℕ} (hq_lo : 10000 ≤ q) (hq_hi : q < 20000)
-    (hT_lo : 30395 * q ^ 2 ≤ 100000 * T q) (hT_hi : 100000 * T q ≤ 30403 * q ^ 2)
-    (hM_bd : ∀ m ≤ q, |Mert m| ≤ 51)
-    (hM1000 : ∑ k ∈ Icc 1 1000, ((ArithmeticFunction.moebius k : ℤ) : ℝ) / (k : ℝ) ^ 2 ≤ 60797 / 100000)
-    (hPos2_200 : ∑ k ∈ Icc 2 200, (if (ArithmeticFunction.moebius k : ℤ) = 1 then (1 : ℝ) / k else 0) ≤ 112 / 100)
-    (hPos201_1000 : ∑ k ∈ Icc 201 1000, (if (ArithmeticFunction.moebius k : ℤ) = 1 then (1 : ℝ) / k else 0) ≤ 51 / 100)
-    (hNeg2_200 : ∑ k ∈ Icc 2 200, (if (ArithmeticFunction.moebius k : ℤ) = -1 then (1 : ℝ) / k else 0) ≤ 215 / 100)
-    (hNeg201_1000 : ∑ k ∈ Icc 201 1000, (if (ArithmeticFunction.moebius k : ℤ) = -1 then (1 : ℝ) / k else 0) ≤ 48 / 100)
-    (hCntPos1000 : ((Icc 1 1000).filter (fun k => (ArithmeticFunction.moebius k : ℤ) = 1)).card ≤ 305)
-    (hCntNeg1000 : ((Icc 1 1000).filter (fun k => (ArithmeticFunction.moebius k : ℤ) = -1)).card ≤ 303)
-    (hTail2 : ∑ k ∈ Icc 1001 3999, (if (ArithmeticFunction.moebius k : ℤ) = 1 then (1 : ℝ) / (k : ℝ) ^ 2 else 0) ≤ 23 / 100000)
-    (hTail1 : ∑ k ∈ Icc 1001 3999, (if (ArithmeticFunction.moebius k : ℤ) = 1 then (1 : ℝ) / k else 0) ≤ 42 / 100)
-    (hCntPosTail : ((Icc 1001 3999).filter (fun k => (ArithmeticFunction.moebius k : ℤ) = 1)).card ≤ 907) :
-    3 * L q ≤ T q := by
-  set B := T q
-  have hqr : (10000 : ℝ) ≤ (q : ℝ) := by exact_mod_cast hq_lo
-  have hBr_lo : (30395 / 100000 : ℝ) * (q : ℝ) ^ 2 ≤ (B : ℝ) := by
-    have : (30395 : ℝ) * (q : ℝ) ^ 2 ≤ 100000 * (B : ℝ) := by exact_mod_cast hT_lo
-    linarith
-  have hBr_hi : (B : ℝ) ≤ (30403 / 100000 : ℝ) * (q : ℝ) ^ 2 := by
-    have : 100000 * (B : ℝ) ≤ (30403 : ℝ) * (q : ℝ) ^ 2 := by exact_mod_cast hT_hi
-    linarith
-  have hfc := fcont_le_upper_ratio (by omega : 1 ≤ q) hT_lo hT_hi
-  -- Split L q = sum_{k=1}^{1000} + sum_{k=1001}^{q/5} + sum_{k=q/5+1}^{q}
-  have hL_real : (L q : ℝ) =
-      ∑ k ∈ Icc 1 q, ((ArithmeticFunction.moebius k : ℤ) : ℝ) * (S (q / k) (B / k ^ 2) : ℝ) := by
-    have hZ := L_eq_mobius_sum q
-    exact_mod_cast hZ
-  have hsplit1 : Icc 1 q = (Icc 1 1000 ∪ Icc 1001 (q / 5)) ∪ Icc (q / 5 + 1) q := by
-    ext k; simp only [mem_union, mem_Icc]; omega
-  have hd12 : Disjoint (Icc 1 1000) (Icc 1001 (q / 5)) := by
-    rw [disjoint_left]; intro k h1 h2; simp only [mem_Icc] at h1 h2; omega
-  have hd12_3 : Disjoint (Icc 1 1000 ∪ Icc 1001 (q / 5)) (Icc (q / 5 + 1) q) := by
-    rw [disjoint_left]; intro k h1 h2; simp only [mem_union, mem_Icc] at h1 h2; omega
-  -- Helper: bounds on X = q / k and Y = B / k^2 for any k in [1, q / 5]
-  have hXY_props : ∀ k : ℕ, 1 ≤ k → k ≤ q / 5 →
-      5 ≤ q / k ∧ 25 * (q / k) ^ 2 ≤ 100 * (B / k ^ 2) ∧ 100 * (B / k ^ 2) ≤ 45 * (q / k) ^ 2 ∧
-      ((q : ℝ) / k - 1 ≤ (q / k : ℕ) ∧ ((q / k : ℕ) : ℝ) ≤ (q : ℝ) / k) ∧
-      ((B : ℝ) / (k : ℝ) ^ 2 - 1 ≤ (B / k ^ 2 : ℕ) ∧ ((B / k ^ 2 : ℕ) : ℝ) ≤ (B : ℝ) / (k : ℝ) ^ 2) ∧
-      (30395 / 100000 : ℝ) * ((q : ℝ) / k) ^ 2 ≤ (B : ℝ) / (k : ℝ) ^ 2 ∧
-      (B : ℝ) / (k : ℝ) ^ 2 ≤ (30403 / 100000 : ℝ) * ((q : ℝ) / k) ^ 2 ∧
-      (B : ℝ) / (k : ℝ) ^ 2 ≤ ((q / k : ℕ) : ℝ) ^ 2 := by
-    intro k hk1 hk2
-    have hkpos : 0 < k := by omega
-    have hkr : (1 : ℝ) ≤ (k : ℝ) := by exact_mod_cast hk1
-    have hX5 : 5 ≤ q / k := by
-      rw [Nat.le_div_iff_mul_le hkpos]
-      have h1 : k * 5 ≤ (q / 5) * 5 := Nat.mul_le_mul_right 5 hk2
-      have h2 : (q / 5) * 5 ≤ q := Nat.div_mul_le_self q 5
-      omega
-    have hXr5 : (5 : ℝ) ≤ ((q / k : ℕ) : ℝ) := by exact_mod_cast hX5
-    have hX_le : ((q / k : ℕ) : ℝ) ≤ (q : ℝ) / k := by
-      rw [le_div_iff₀ (by linarith)]
-      exact_mod_cast Nat.div_mul_le_self q k
-    have hX_ge : (q : ℝ) / k - 1 ≤ ((q / k : ℕ) : ℝ) := by
-      rw [sub_le_iff_le_add, div_le_iff₀ (by linarith)]
-      have h1 : q < (q / k + 1) * k := by simpa [mul_comm] using Nat.lt_mul_div_succ q hkpos
-      have h1r : (q : ℝ) < (((q / k : ℕ) : ℝ) + 1) * (k : ℝ) := by exact_mod_cast h1
-      linarith
-    have hY_le : ((B / k ^ 2 : ℕ) : ℝ) ≤ (B : ℝ) / (k : ℝ) ^ 2 := by
-      rw [le_div_iff₀ (by positivity)]
-      exact_mod_cast Nat.div_mul_le_self B (k ^ 2)
-    have hY_ge : (B : ℝ) / (k : ℝ) ^ 2 - 1 ≤ ((B / k ^ 2 : ℕ) : ℝ) := by
-      rw [sub_le_iff_le_add, div_le_iff₀ (by positivity)]
-      have h1 : B < (B / k ^ 2 + 1) * k ^ 2 := by
-        simpa [mul_comm] using Nat.lt_mul_div_succ B (pow_pos hkpos 2)
-      have h1r : (B : ℝ) < (((B / k ^ 2 : ℕ) : ℝ) + 1) * (k : ℝ) ^ 2 := by exact_mod_cast h1
-      linarith
-    have hq_div_le : (q : ℝ) / k ≤ (6 / 5 : ℝ) * ((q / k : ℕ) : ℝ) := by linarith only [hX_ge, hXr5]
-    have hBk_lo : (30395 / 100000 : ℝ) * ((q : ℝ) / k) ^ 2 ≤ (B : ℝ) / (k : ℝ) ^ 2 := by
-      rw [div_pow, le_div_iff₀ (by positivity)]
-      have : (30395 / 100000 : ℝ) * ((q : ℝ) ^ 2 / (k : ℝ) ^ 2) * (k : ℝ) ^ 2 =
-          (30395 / 100000 : ℝ) * (q : ℝ) ^ 2 := by field_simp [ne_of_gt (by positivity : (0 : ℝ) < (k : ℝ) ^ 2)]
-      linarith only [hBr_lo, this]
-    have hBk_hi : (B : ℝ) / (k : ℝ) ^ 2 ≤ (30403 / 100000 : ℝ) * ((q : ℝ) / k) ^ 2 := by
-      rw [div_pow, div_le_iff₀ (by positivity)]
-      have : (30403 / 100000 : ℝ) * ((q : ℝ) ^ 2 / (k : ℝ) ^ 2) * (k : ℝ) ^ 2 =
-          (30403 / 100000 : ℝ) * (q : ℝ) ^ 2 := by field_simp [ne_of_gt (by positivity : (0 : ℝ) < (k : ℝ) ^ 2)]
-      linarith only [hBr_hi, this]
-    have hY25 : 25 * (q / k) ^ 2 ≤ 100 * (B / k ^ 2) := by
-      have h1 : (25 / 100 : ℝ) * ((q / k : ℕ) : ℝ) ^ 2 ≤ ((B / k ^ 2 : ℕ) : ℝ) := by
-        nlinarith only [hBk_lo, hX_le, hY_ge, hXr5]
-      have h2 : (25 : ℝ) * ((q / k : ℕ) : ℝ) ^ 2 ≤ 100 * ((B / k ^ 2 : ℕ) : ℝ) := by linarith only [h1]
-      exact_mod_cast h2
-    have hqk_nn : (0 : ℝ) ≤ (q : ℝ) / k := by positivity
-    have hY45 : 100 * (B / k ^ 2) ≤ 45 * (q / k) ^ 2 := by
-      have h1 : (B : ℝ) / (k : ℝ) ^ 2 ≤ (45 / 100 : ℝ) * ((q / k : ℕ) : ℝ) ^ 2 := by
-        nlinarith only [hBk_hi, hq_div_le, hXr5, hqk_nn]
-      have h2 : (100 : ℝ) * ((B / k ^ 2 : ℕ) : ℝ) ≤ (45 : ℝ) * ((q / k : ℕ) : ℝ) ^ 2 := by
-        linarith only [hY_le, h1]
-      exact_mod_cast h2
-    have hBk_le_X2 : (B : ℝ) / (k : ℝ) ^ 2 ≤ ((q / k : ℕ) : ℝ) ^ 2 := by
-      nlinarith only [hBk_hi, hq_div_le, hXr5, hqk_nn]
-    exact ⟨hX5, hY25, hY45, ⟨hX_ge, hX_le⟩, ⟨hY_ge, hY_le⟩, hBk_lo, hBk_hi, hBk_le_X2⟩
-  -- Part 1: k = 1..1000
-  have hPart1 : ∑ k ∈ Icc 1 1000, ((ArithmeticFunction.moebius k : ℤ) : ℝ) * (S (q / k) (B / k ^ 2) : ℝ) ≤
-      (60797 / 100000 : ℝ) * fcont (q : ℝ) (B : ℝ) +
-      ((6 / 100 : ℝ) + (47 / 100 : ℝ) * (112 / 100 : ℝ) + (51 / 100 : ℝ) * (51 / 100 : ℝ) +
-       (49 / 100 : ℝ) * (215 / 100 : ℝ) + (53 / 100 : ℝ) * (48 / 100 : ℝ)) * (q : ℝ) +
-      (5 / 2 : ℝ) * 305 + 12 * 303 := by
-    have hterm : ∀ k ∈ Icc 1 1000,
-        ((ArithmeticFunction.moebius k : ℤ) : ℝ) * (S (q / k) (B / k ^ 2) : ℝ) ≤
-        ((ArithmeticFunction.moebius k : ℤ) : ℝ) / (k : ℝ) ^ 2 * fcont (q : ℝ) (B : ℝ) +
-        (if k = 1 then (6 / 100 : ℝ) * (q : ℝ) else
-         if (ArithmeticFunction.moebius k : ℤ) = 1 then
-           (if k ≤ 200 then (47 / 100 : ℝ) else (51 / 100 : ℝ)) * ((q : ℝ) / k)
-         else if (ArithmeticFunction.moebius k : ℤ) = -1 then
-           (if k ≤ 200 then (49 / 100 : ℝ) else (53 / 100 : ℝ)) * ((q : ℝ) / k)
-         else 0) +
-        (if (ArithmeticFunction.moebius k : ℤ) = 1 then (5 / 2 : ℝ)
-         else if (ArithmeticFunction.moebius k : ℤ) = -1 then (12 : ℝ) else 0) := by
-      intro k hk
-      have hk1 : 1 ≤ k := (mem_Icc.mp hk).1
-      have hk1000 : k ≤ 1000 := (mem_Icc.mp hk).2
-      have hkpos : (0 : ℝ) < (k : ℝ) := by exact_mod_cast (by omega : 0 < k)
-      have hP := hXY_props k hk1 (by omega)
-      rcases hP with ⟨hX5, hY25, hY45, ⟨hXge, hXle⟩, ⟨hYge, hYle⟩, hBk_lo, hBk_hi, hBk_X2⟩
-      have hX10 : 10 ≤ q / k := by
-        rw [Nat.le_div_iff_mul_le (by omega)]; omega
-      have hXr10 : (10 : ℝ) ≤ ((q / k : ℕ) : ℝ) := by exact_mod_cast hX10
-      have hYpos : (0 : ℝ) < ((B / k ^ 2 : ℕ) : ℝ) := by
-        have : (25 : ℝ) * ((q / k : ℕ) : ℝ) ^ 2 ≤ 100 * ((B / k ^ 2 : ℕ) : ℝ) := by exact_mod_cast hY25
-        nlinarith only [this, hXr10]
-      have hscale : fcont ((q : ℝ) / k) ((B : ℝ) / (k : ℝ) ^ 2) =
-          fcont (q : ℝ) (B : ℝ) / (k : ℝ) ^ 2 := fcont_scale hkpos
-      rcases moebius_cases k with hmu0 | hmu1 | hmu_1
-      · simp [hmu0]
-        split_ifs <;> positivity
-      · -- mu(k) = 1
-        rw [hmu1]; simp only [Int.cast_one, one_mul, one_div]
-        have hSup := S_le_fcont_gen hX5 hY25 hY45
-        by_cases hk_eq1 : k = 1
-        · subst hk_eq1
-          simp only [Nat.div_one, one_pow, Nat.cast_one, inv_one, one_mul, ↓reduceIte] at hSup ⊢
-          have hsB : Real.sqrt (B : ℝ) ≤ (56 / 100 : ℝ) * (q : ℝ) := by
-            rw [Real.sqrt_le_left (by positivity)]
-            nlinarith only [hBr_hi, hqr]
-          linarith only [hSup, hsB]
-        · simp only [hk_eq1, ↓reduceIte]
-          have hqk_nn : (0 : ℝ) ≤ (q : ℝ) / k := by positivity
-          have hsh := fcont_shift_upper (by linarith only [hXr10]) hXle hXge hYpos hYle
-            (by nlinarith only [hBk_lo]) hBk_X2
-          rw [hscale] at hsh
-          have h1 : ((k : ℝ) ^ 2)⁻¹ * fcont (q : ℝ) (B : ℝ) =
-              fcont (q : ℝ) (B : ℝ) / (k : ℝ) ^ 2 := by ring
-          by_cases hk200 : k ≤ 200
-          · simp only [hk200, ↓reduceIte]
-            have hX50 : 50 ≤ q / k := by rw [Nat.le_div_iff_mul_le (by omega)]; omega
-            have hXr50 : (50 : ℝ) ≤ ((q / k : ℕ) : ℝ) := by exact_mod_cast hX50
-            have hqx : (q : ℝ) / k ≤ (51 / 50 : ℝ) * ((q / k : ℕ) : ℝ) := by linarith only [hXge, hXr50]
-            have hsY : Real.sqrt ((B / k ^ 2 : ℕ) : ℝ) ≤ (57 / 100 : ℝ) * ((q / k : ℕ) : ℝ) := by
-              rw [Real.sqrt_le_left (by positivity)]
-              nlinarith only [hYle, hBk_hi, hqx, hXr50, hqk_nn]
-            linarith only [hSup, hsh, hsY, hXle, h1]
-          · simp only [hk200, ↓reduceIte]
-            have hqx : (q : ℝ) / k ≤ (11 / 10 : ℝ) * ((q / k : ℕ) : ℝ) := by linarith only [hXge, hXr10]
-            have hsY : Real.sqrt ((B / k ^ 2 : ℕ) : ℝ) ≤ (61 / 100 : ℝ) * ((q / k : ℕ) : ℝ) := by
-              rw [Real.sqrt_le_left (by positivity)]
-              nlinarith only [hYle, hBk_hi, hqx, hXr10, hqk_nn]
-            linarith only [hSup, hsh, hsY, hXle, h1]
-      · -- mu(k) = -1 (so k >= 2!)
-        have hk_ne1 : k ≠ 1 := by
-          rintro rfl; simp at hmu_1
-        rw [hmu_1]
-        simp only [Int.cast_neg, Int.cast_one, neg_mul, one_mul, hk_ne1, ↓reduceIte,
-          (by norm_num : (-1 : ℤ) ≠ 1)]
-        have hqk_nn : (0 : ℝ) ≤ (q : ℝ) / k := by positivity
-        have hSlo := fcont_le_S_gen hX5 hY25 hY45
-        have hY28 : (28 / 100 : ℝ) * ((q / k : ℕ) : ℝ) ^ 2 ≤ ((B / k ^ 2 : ℕ) : ℝ) := by
-          nlinarith only [hBk_lo, hXle, hYge, hXr10]
-        have hsh := fcont_shift_lower (by linarith only [hXr10]) hXle hXge hYpos hYle hYge hY28
-          (by nlinarith only [hBk_hi])
-        rw [hscale] at hsh
-        have hY29 : (29 / 100 : ℝ) * ((q / k : ℕ) : ℝ) ≤ ((B / k ^ 2 : ℕ) : ℝ) / ((q / k : ℕ) : ℝ) := by
-          rw [le_div_iff₀ (by linarith only [hXr10])]
-          nlinarith only [hBk_lo, hXle, hYge, hXr10]
-        have h1 : (-1 : ℝ) / (k : ℝ) ^ 2 * fcont (q : ℝ) (B : ℝ) =
-            -(fcont (q : ℝ) (B : ℝ) / (k : ℝ) ^ 2) := by ring
-        by_cases hk200 : k ≤ 200
-        · simp only [hk200, ↓reduceIte]
-          have hX50 : 50 ≤ q / k := by rw [Nat.le_div_iff_mul_le (by omega)]; omega
-          have hXr50 : (50 : ℝ) ≤ ((q / k : ℕ) : ℝ) := by exact_mod_cast hX50
-          have hqx : (q : ℝ) / k ≤ (51 / 50 : ℝ) * ((q / k : ℕ) : ℝ) := by linarith only [hXge, hXr50]
-          have hsY : Real.sqrt ((B / k ^ 2 : ℕ) : ℝ) ≤ (57 / 100 : ℝ) * ((q / k : ℕ) : ℝ) := by
-            rw [Real.sqrt_le_left (by positivity)]
-            nlinarith only [hYle, hBk_hi, hqx, hXr50, hqk_nn]
-          linarith only [hSlo, hsh, hsY, hY29, hXle, h1]
-        · simp only [hk200, ↓reduceIte]
-          have hqx : (q : ℝ) / k ≤ (11 / 10 : ℝ) * ((q / k : ℕ) : ℝ) := by linarith only [hXge, hXr10]
-          have hsY : Real.sqrt ((B / k ^ 2 : ℕ) : ℝ) ≤ (61 / 100 : ℝ) * ((q / k : ℕ) : ℝ) := by
-            rw [Real.sqrt_le_left (by positivity)]
-            nlinarith only [hYle, hBk_hi, hqx, hXr10, hqk_nn]
-          linarith only [hSlo, hsh, hsY, hY29, hXle, h1]
-    have hsum := sum_le_sum hterm
-    rw [sum_add_distrib, sum_add_distrib, ← sum_mul] at hsum
-    have hmain_le : (∑ k ∈ Icc 1 1000, ((ArithmeticFunction.moebius k : ℤ) : ℝ) / (k : ℝ) ^ 2) *
-        fcont (q : ℝ) (B : ℝ) ≤ (60797 / 100000 : ℝ) * fcont (q : ℝ) (B : ℝ) :=
-      mul_le_mul_of_nonneg_right hM1000 hfc.2
-    -- Bound linear sum over 1..1000
-    have hlin_le : ∑ k ∈ Icc 1 1000,
-        (if k = 1 then (6 / 100 : ℝ) * (q : ℝ) else
-         if (ArithmeticFunction.moebius k : ℤ) = 1 then
-           (if k ≤ 200 then (47 / 100 : ℝ) else (51 / 100 : ℝ)) * ((q : ℝ) / k)
-         else if (ArithmeticFunction.moebius k : ℤ) = -1 then
-           (if k ≤ 200 then (49 / 100 : ℝ) else (53 / 100 : ℝ)) * ((q : ℝ) / k)
-         else 0) ≤
-        ((6 / 100 : ℝ) + (47 / 100 : ℝ) * (112 / 100 : ℝ) + (51 / 100 : ℝ) * (51 / 100 : ℝ) +
-         (49 / 100 : ℝ) * (215 / 100 : ℝ) + (53 / 100 : ℝ) * (48 / 100 : ℝ)) * (q : ℝ) := by
-      have hs1 : Icc 1 1000 = insert 1 (Icc 2 200 ∪ Icc 201 1000) := by
-        ext k; simp only [mem_insert, mem_union, mem_Icc]; omega
-      have h1not : 1 ∉ Icc 2 200 ∪ Icc 201 1000 := by simp
-      have hd_2 : Disjoint (Icc 2 200) (Icc 201 1000) := by
-        rw [disjoint_left]; intro k h1 h2; simp only [mem_Icc] at h1 h2; omega
-      rw [hs1, sum_insert h1not, sum_union hd_2]
-      simp only [↓reduceIte]
-      have hA : ∑ k ∈ Icc 2 200,
-          (if k = 1 then (6 / 100 : ℝ) * (q : ℝ) else
-           if (ArithmeticFunction.moebius k : ℤ) = 1 then
-             (if k ≤ 200 then (47 / 100 : ℝ) else (51 / 100 : ℝ)) * ((q : ℝ) / k)
-           else if (ArithmeticFunction.moebius k : ℤ) = -1 then
-             (if k ≤ 200 then (49 / 100 : ℝ) else (53 / 100 : ℝ)) * ((q : ℝ) / k)
-           else 0) =
-          (47 / 100 : ℝ) * (q : ℝ) * (∑ k ∈ Icc 2 200, if (ArithmeticFunction.moebius k : ℤ) = 1 then (1 : ℝ) / k else 0) +
-          (49 / 100 : ℝ) * (q : ℝ) * (∑ k ∈ Icc 2 200, if (ArithmeticFunction.moebius k : ℤ) = -1 then (1 : ℝ) / k else 0) := by
-        rw [mul_sum, mul_sum, ← sum_add_distrib]
-        apply sum_congr rfl
-        intro k hk
-        have hk1 : k ≠ 1 := by have := (mem_Icc.mp hk).1; omega
-        have hk2 : k ≤ 200 := (mem_Icc.mp hk).2
-        simp only [hk1, hk2, ↓reduceIte]
-        rcases moebius_cases k with h | h | h <;> simp [h] <;> ring
-      have hB : ∑ k ∈ Icc 201 1000,
-          (if k = 1 then (6 / 100 : ℝ) * (q : ℝ) else
-           if (ArithmeticFunction.moebius k : ℤ) = 1 then
-             (if k ≤ 200 then (47 / 100 : ℝ) else (51 / 100 : ℝ)) * ((q : ℝ) / k)
-           else if (ArithmeticFunction.moebius k : ℤ) = -1 then
-             (if k ≤ 200 then (49 / 100 : ℝ) else (53 / 100 : ℝ)) * ((q : ℝ) / k)
-           else 0) =
-          (51 / 100 : ℝ) * (q : ℝ) * (∑ k ∈ Icc 201 1000, if (ArithmeticFunction.moebius k : ℤ) = 1 then (1 : ℝ) / k else 0) +
-          (53 / 100 : ℝ) * (q : ℝ) * (∑ k ∈ Icc 201 1000, if (ArithmeticFunction.moebius k : ℤ) = -1 then (1 : ℝ) / k else 0) := by
-        rw [mul_sum, mul_sum, ← sum_add_distrib]
-        apply sum_congr rfl
-        intro k hk
-        have hk1 : k ≠ 1 := by have := (mem_Icc.mp hk).1; omega
-        have hk2 : ¬ (k ≤ 200) := by have := (mem_Icc.mp hk).1; omega
-        simp only [hk1, hk2, ↓reduceIte]
-        rcases moebius_cases k with h | h | h <;> simp [h] <;> ring
-      rw [hA, hB]
-      nlinarith only [hPos2_200, hPos201_1000, hNeg2_200, hNeg201_1000, hqr]
-    -- Bound constant sum over 1..1000
-    have hconst_le : ∑ k ∈ Icc 1 1000,
-        (if (ArithmeticFunction.moebius k : ℤ) = 1 then (5 / 2 : ℝ)
-         else if (ArithmeticFunction.moebius k : ℤ) = -1 then (12 : ℝ) else 0) ≤
-        (5 / 2 : ℝ) * 305 + 12 * 303 := by
-      have hEq : ∑ k ∈ Icc 1 1000,
-          (if (ArithmeticFunction.moebius k : ℤ) = 1 then (5 / 2 : ℝ)
-           else if (ArithmeticFunction.moebius k : ℤ) = -1 then (12 : ℝ) else 0) =
-          (5 / 2 : ℝ) * (((Icc 1 1000).filter (fun k => (ArithmeticFunction.moebius k : ℤ) = 1)).card : ℝ) +
-          12 * (((Icc 1 1000).filter (fun k => (ArithmeticFunction.moebius k : ℤ) = -1)).card : ℝ) := by
-        rw [← sum_boole, ← sum_boole, mul_sum, mul_sum, ← sum_add_distrib]
-        apply sum_congr rfl
-        intro k _
-        rcases moebius_cases k with h | h | h <;> simp [h]
-      rw [hEq]
-      have hp : (((Icc 1 1000).filter (fun k => (ArithmeticFunction.moebius k : ℤ) = 1)).card : ℝ) ≤ 305 := by
-        exact_mod_cast hCntPos1000
-      have hn : (((Icc 1 1000).filter (fun k => (ArithmeticFunction.moebius k : ℤ) = -1)).card : ℝ) ≤ 303 := by
-        exact_mod_cast hCntNeg1000
-      linarith only [hp, hn]
-    linarith only [hsum, hmain_le, hlin_le, hconst_le]
-  -- Part 2: k = 1001 .. q / 5 (subset of 1001..3999!)
-  have hPart2 : ∑ k ∈ Icc 1001 (q / 5), ((ArithmeticFunction.moebius k : ℤ) : ℝ) * (S (q / k) (B / k ^ 2) : ℝ) ≤
-      (23 / 100000 : ℝ) * fcont (q : ℝ) (B : ℝ) + (58 / 100 : ℝ) * (42 / 100 : ℝ) * (q : ℝ) + (5 / 2 : ℝ) * 907 := by
-    have hsub : Icc 1001 (q / 5) ⊆ Icc 1001 3999 := by
-      intro k hk; simp only [mem_Icc] at hk ⊢; omega
-    have hterm : ∀ k ∈ Icc 1001 (q / 5),
-        ((ArithmeticFunction.moebius k : ℤ) : ℝ) * (S (q / k) (B / k ^ 2) : ℝ) ≤
-        if (ArithmeticFunction.moebius k : ℤ) = 1 then
-          fcont (q : ℝ) (B : ℝ) / (k : ℝ) ^ 2 + (58 / 100 : ℝ) * ((q : ℝ) / k) + 5 / 2
-        else 0 := by
-      intro k hk
-      have hk1 : 1 ≤ k := by have := (mem_Icc.mp hk).1; omega
-      have hk2 : k ≤ q / 5 := (mem_Icc.mp hk).2
-      have hkpos : (0 : ℝ) < (k : ℝ) := by exact_mod_cast (by omega : 0 < k)
-      rcases moebius_cases k with hmu0 | hmu1 | hmu_1
-      · simp [hmu0]
-      · rw [hmu1]; simp only [Int.cast_one, one_mul, ↓reduceIte]
-        have hP := hXY_props k hk1 hk2
-        rcases hP with ⟨hX5, hY25, hY45, ⟨hXge, hXle⟩, ⟨hYge, hYle⟩, hBk_lo, _, hBk_X2⟩
-        have hXr5 : (5 : ℝ) ≤ ((q / k : ℕ) : ℝ) := by exact_mod_cast hX5
-        have hYpos : (0 : ℝ) < ((B / k ^ 2 : ℕ) : ℝ) := by
-          have : (25 : ℝ) * ((q / k : ℕ) : ℝ) ^ 2 ≤ 100 * ((B / k ^ 2 : ℕ) : ℝ) := by exact_mod_cast hY25
-          nlinarith only [this, hXr5]
-        have hSup := S_le_fcont_gen hX5 hY25 hY45
-        have hsh := fcont_shift_upper (by linarith only [hXr5]) hXle hXge hYpos hYle
-          (by nlinarith only [hBk_lo]) hBk_X2
-        rw [fcont_scale hkpos] at hsh
-        have hsY : Real.sqrt ((B / k ^ 2 : ℕ) : ℝ) ≤ (68 / 100 : ℝ) * ((q / k : ℕ) : ℝ) := by
-          rw [Real.sqrt_le_left (by positivity)]
-          have : (100 : ℝ) * ((B / k ^ 2 : ℕ) : ℝ) ≤ 45 * ((q / k : ℕ) : ℝ) ^ 2 := by exact_mod_cast hY45
-          nlinarith only [this, hXr5]
-        linarith only [hSup, hsh, hsY, hXle]
-      · rw [hmu_1]; simp only [Int.cast_neg, Int.cast_one, neg_mul, one_mul,
-          (by norm_num : (-1 : ℤ) ≠ 1), ↓reduceIte]
-        have : (0 : ℝ) ≤ (S (q / k) (B / k ^ 2) : ℝ) := Nat.cast_nonneg _
-        linarith
-    have hsum1 := sum_le_sum hterm
-    have hnonneg : ∀ k ∈ Icc 1001 3999, (0 : ℝ) ≤
-        if (ArithmeticFunction.moebius k : ℤ) = 1 then
-          fcont (q : ℝ) (B : ℝ) / (k : ℝ) ^ 2 + (58 / 100 : ℝ) * ((q : ℝ) / k) + 5 / 2
-        else 0 := by
-      intro k _
-      split_ifs
-      · have h1 : (0 : ℝ) ≤ fcont (q : ℝ) (B : ℝ) / (k : ℝ) ^ 2 := div_nonneg hfc.2 (sq_nonneg _)
-        have h2 : (0 : ℝ) ≤ (q : ℝ) / (k : ℝ) := div_nonneg (Nat.cast_nonneg _) (Nat.cast_nonneg _)
-        linarith only [h1, h2]
-      · exact le_refl 0
-    have hsum2 : ∑ k ∈ Icc 1001 (q / 5), (if (ArithmeticFunction.moebius k : ℤ) = 1 then
-          fcont (q : ℝ) (B : ℝ) / (k : ℝ) ^ 2 + (58 / 100 : ℝ) * ((q : ℝ) / k) + 5 / 2 else 0) ≤
-        ∑ k ∈ Icc 1001 3999, (if (ArithmeticFunction.moebius k : ℤ) = 1 then
-          fcont (q : ℝ) (B : ℝ) / (k : ℝ) ^ 2 + (58 / 100 : ℝ) * ((q : ℝ) / k) + 5 / 2 else 0) :=
-      sum_le_sum_of_subset_of_nonneg hsub (fun k hk _ => hnonneg k hk)
-    have hsum3 : ∑ k ∈ Icc 1001 3999, (if (ArithmeticFunction.moebius k : ℤ) = 1 then
-          fcont (q : ℝ) (B : ℝ) / (k : ℝ) ^ 2 + (58 / 100 : ℝ) * ((q : ℝ) / k) + 5 / 2 else 0) =
-        fcont (q : ℝ) (B : ℝ) * (∑ k ∈ Icc 1001 3999, if (ArithmeticFunction.moebius k : ℤ) = 1 then (1 : ℝ) / (k : ℝ) ^ 2 else 0) +
-        (58 / 100 : ℝ) * (q : ℝ) * (∑ k ∈ Icc 1001 3999, if (ArithmeticFunction.moebius k : ℤ) = 1 then (1 : ℝ) / k else 0) +
-        (5 / 2 : ℝ) * (((Icc 1001 3999).filter (fun k => (ArithmeticFunction.moebius k : ℤ) = 1)).card : ℝ) := by
-      rw [← sum_boole, mul_sum, mul_sum, mul_sum, ← sum_add_distrib, ← sum_add_distrib]
-      apply sum_congr rfl
-      intro k _
-      split_ifs <;> ring
-    have hcnt : (((Icc 1001 3999).filter (fun k => (ArithmeticFunction.moebius k : ℤ) = 1)).card : ℝ) ≤ 907 := by
-      exact_mod_cast hCntPosTail
-    nlinarith only [hsum1, hsum2, hsum3, hTail2, hTail1, hcnt, hfc.2, hqr]
-  -- Part 3: k = q/5 + 1 .. q via Mertens tail <= 40 * 51 = 2040
-  have hPart3 : ∑ k ∈ Icc (q / 5 + 1) q, ((ArithmeticFunction.moebius k : ℤ) : ℝ) * (S (q / k) (B / k ^ 2) : ℝ) ≤ 2040 := by
-    have hZ := mertens_tail_X_le_4 (B := B) hM_bd
-    have hZ' : ∑ k ∈ Icc (q / 5 + 1) q, (ArithmeticFunction.moebius k : ℤ) * (S (q / k) (B / k ^ 2) : ℤ) ≤ 2040 := by
-      have hle := le_of_abs_le hZ
-      norm_num at hle
-      exact hle
-    have hcast : ((∑ k ∈ Icc (q / 5 + 1) q, (ArithmeticFunction.moebius k : ℤ) * (S (q / k) (B / k ^ 2) : ℤ) : ℤ) : ℝ) ≤ (2040 : ℝ) := by
-      exact_mod_cast hZ'
-    simpa [Int.cast_sum, Int.cast_mul, Int.cast_natCast] using hcast
-  -- Combine all 3 parts and conclude 3 * L q <= B!
-  have hL_ub : (L q : ℝ) ≤ (60820 / 100000 : ℝ) * fcont (q : ℝ) (B : ℝ) +
-      (245 / 100 : ℝ) * (q : ℝ) + 8750 := by
-    rw [hL_real, hsplit1, sum_union hd12_3, sum_union hd12]
-    linarith only [hPart1, hPart2, hPart3, hqr]
-  have h3L_le : 3 * (L q : ℝ) ≤ (B : ℝ) := by
-    have hfc_B : fcont (q : ℝ) (B : ℝ) ≤ (54608 / 100000 : ℝ) * (B : ℝ) := hfc.1
-    have hq2_a : 10000 * (q : ℝ) ≤ (q : ℝ) ^ 2 := by nlinarith only [hqr]
-    have hq2_b : (100000000 : ℝ) ≤ (q : ℝ) ^ 2 := by nlinarith only [hqr]
-    linarith only [hL_ub, hfc_B, hBr_lo, hq2_a, hq2_b]
-  exact_mod_cast h3L_le
-
--- === Section 3: Exact totient, Mobius, Mertens trees and Regime 1 closure ===
-
-private inductive T8 where
-  | Z : T8
-  | V (v : ℕ) : T8
-  | B (c0 c1 c2 c3 c4 c5 c6 c7 : T8) : T8
-
-private def smallPrimes : List ℕ := [2,3,5,7,11,13,17,19,23,29,31,37,41,43,47,53,59,61,67,71,73,79,83,89,97,101,103,107,109,113,127,131,137,139]
-
-private def findSPFList (i : ℕ) : List ℕ → ℕ
-  | [] => 0
-  | p :: ps => if Nat.blt p i && i % p == 0 then p else findSPFList i ps
-
-private def findSPF (i : ℕ) : ℕ := findSPFList i smallPrimes
-
-private lemma smallPrimes_prime : ∀ p ∈ smallPrimes, Nat.Prime p := by decide +kernel
-
-private lemma findSPF_spec (i : ℕ) :
-    findSPF i = 0 ∨ (Nat.Prime (findSPF i) ∧ findSPF i < i ∧ findSPF i ∣ i) := by
-  have hgen : ∀ ps, (∀ p ∈ ps, Nat.Prime p) →
-      findSPFList i ps = 0 ∨ (Nat.Prime (findSPFList i ps) ∧ findSPFList i ps < i ∧ findSPFList i ps ∣ i) := by
-    intro ps hps
-    induction ps with
-    | nil => left; rfl
-    | cons p rest ih =>
-      unfold findSPFList
-      by_cases h : (Nat.blt p i && i % p == 0) = true
-      · rw [if_pos h]
-        simp only [Bool.and_eq_true, Nat.blt_eq, beq_iff_eq] at h
-        exact Or.inr ⟨hps p List.mem_cons_self, h.1, Nat.dvd_of_mod_eq_zero h.2⟩
-      · rw [if_neg h]; exact ih (fun q hq => hps q (List.mem_cons_of_mem _ hq))
-  exact hgen smallPrimes smallPrimes_prime
-
-section Trees
-open T8
-
-private def pmC0 : T8 := (B (B (B (V 0xd0002400240008000500018000a0000) (V 0x10800640064001000150004400300010) (V 0x2d000a40062002000250006000840020) (V 0x3d0008800e400300024000c400a00020) (V 0x30801240124003000308010400a20040) (V 0x5d0016400c000500055000c801440040) (V 0x508012001a4006000408014001500040) (V 0x48001e401e400400075001c401220060)) (B (V 0x8d001880162008000850014801820080) (V 0x9d0018801e2009000500024402440060) (V 0x70802a40202006000a50028401b00080) (V 0x90802e401e200b000908018002c400a0) (V 0xcd00208032400a00078002a003040080) (V 0x90802880364009000d500344018400c0) (V 0xc0803a4024000e000b080248038400c0) (V 0xfd00240032000f000a0803c403700080)) (B (V 0x9000424036200a001050030802a20100) (V 0xf08046402e200c00115002c804440100) (V 0x12d0028004a4012000a800484038200c0) (V 0xd0804e404e400c000f0803c803000120) (V 0x14d005240284014001450036004220100) (V 0xf0003880564015000d80040804e000c0) (V 0xf08048805a400c001650058403a20140) (V 0x17d00488036001700140803c804820160)) (B (V 0x18d003c00624015000c10060406040100) (V 0x108006640502010001508064404220140) (V 0x150806a4046201a001a50030405a20180) (V 0x1bd00488060201400120806c405a20120) (V 0xf1005880724012001c50070403c00180) (V 0x1dd0060804e201d0017080480074401c0) (V 0x1b080508054001e00144006e007840100) (V 0x101007e406e2012001f500640052201e0)) (B (V 0x20d008240540018001b08054808040200) (V 0x21d00480086402100160806c806820140) (V 0x168008a408a4016001900088404840200) (V 0x1e080788048402300235005c808c40180) (V 0x1d0805400924024001808070808800180) (V 0x1908096407e2014002108094405a00240) (V 0x26d00788066201e002650060007820240) (V 0x2308068809e402700120009c409c40180)) (B (V 0x1b080a24078001b002408084806a20200) (V 0x21080a6406c0029002950050408a20280) (V 0x24c006c00962020001c0809c00a840180) (V 0x1b0007800ae401c002b500ac4058402a0) (V 0x2cd00b24060402c00230807480b040280) (V 0x2dd007880902024001b800b440ab00180) (V 0x19000a080ba401e0027080908078002c0) (V 0x2fd00be407e2024002f5006c00a8202e0)) (B (V 0x2c0806040c24030001f800c0407840200) (V 0x1b100c640c6401e0027080c44082202a0) (V 0x2d080a8806c0032002d0808480c840280) (V 0x290808400ae20330022080a080cc40200) (V 0x22800d240d240180034500b4808a20300) (V 0x35d00a880784035002d0808c80a000340) (V 0x36d009080c62036001c100b480d840240) (V 0x25080de40b020240037500c0807e00280)) (B (V 0x24100e24096203800320807800e040300) (V 0x39d007840e6402c0024000e440e440240) (V 0x27080b880c62024003a500e8407840380) (V 0x3bd00ee409c0030002d0009c80d2203a0) (V 0x3cd00a200c020370021100f040d820200) (V 0x1e000d880e02028003d500a800a2203c0) (V 0x3ed00fa40a62032003e500a480d2203c0) (V 0x360808040fe403f0027000dc80c820240))) (B (B (V 0x2b080d880e6202a00330810040a200400) (V 0x3c08106407800410041500a8010440300) (V 0x35080b080f02036002b800d080fd00280) (V 0x2d0810e410e402400348010c40b220420) (V 0x3f080c800b4004400445009040d820400) (V 0x3f080b40116404500241011440ea202c0) (V 0x288011a40e0202e00465011840a040300) (V 0x37000f080be203c004750090411c40460)) (B (V 0x41080c080f62038003008110012040300) (V 0x31080e8810e202a004950124409000480) (V 0x4ad010880c6204a0030100b4012840480) (V 0x4bd00c880dc004b0031800fc812c40280) (V 0x2810132413240300045080f080a840480) (V 0x420813640c6003c004d500cc8134403c0) (V 0x4ed00900120204e002d1013840fa00300) (V 0x348011880fc0034003f0813c40d2204e0)) (B (V 0x50d012080a840420050500d4814040400) (V 0x41080d881464051002d100f0012220360) (V 0x301014a414a402800525011480d800500) (V 0x4b0810880de2053004d080d800d840520) (V 0x48080e08152404e002d00150415040300) (V 0x39081260110203600555012c80e220400) (V 0x450815a40b400560056500b0413820540) (V 0x51080d8015e403c003a0815c414020380)) (B (V 0x3a801188162403a004b0816040b840500) (V 0x59d016640ee2059003c100c0414a20580) (V 0x5ad00dc0118005a003c08156013220300) (V 0x2a0016e416e403c00540812080f300480) (V 0x5cd013880d84048005c500f0014a20580) (V 0x5dd00c8013e2050003d801744128203c0) (V 0x371017a417a4036004b0815080fa205c0) (V 0x570817e40c0005f0051080fc817c40480)) (B (V 0x4b000fc018240600040080f0418040400) (V 0x3f00160815e2030005a0818440d840600) (V 0x540813881062062006250104813820540) (V 0x5c080d8418e406300341018c4168203c0) (V 0x430816881084042005a08190410800500) (V 0x5108168810e20540065500d8019440640) (V 0x66d0110819a4050003600198417a20400) (V 0x4508148819e404200675015c80c800660)) (B (V 0x68d01a2410e005a005308114815000600) (V 0x5280114013800690046081a4419600300) (V 0x360016881aa4046006308140011a20680) (V 0x6bd01ae40f04054006b500f041ac406a0) (V 0x63080e04186205a0044001b0415820480) (V 0x49081b641b64048004b0018c8120006c0) (V 0x6ed01ba40e84060006e500fc01b840500) (V 0x5908128819e206f004380160817a20480)) (B (V 0x3f1019081a0203c0069081c0410840600) (V 0x71d0120412c007100715012c816820700) (V 0x72d012001862072003c101c8419a20480) (V 0x4c801ce4168003c0069081cc413220580) (V 0x50101d241362074005e800f041d040700) (V 0x6e0813881d6405c004e0818c81d440480) (V 0x4f0816801b0204e0076501a480d800740) (V 0x66081de41184077005f0813801dc40600)) (B (V 0x78d010841802078004f801b081d100400) (V 0x3c001e6419e20510079501808120406e0) (V 0x7ad01ea41440054006e0814481e840780) (V 0x7bd00f001ce206c0045101c0818820500) (V 0x51001f241f240520063081a4814a20780) (V 0x75081f64108407d00740814c816840640) (V 0x541013801fa406e00540819081f840480) (V 0x4b101b081fe4040007f501fc4150007e0))) (B (B (V 0x80d019881260080007508144019000800) (V 0x81d015881e0206c0042001cc820440540) (V 0x570820a41684054006f08208415a20600) (V 0x69081e0814400830083500f0020c40820) (V 0x84d015c021240680058081fa01c220500) (V 0x48001a8821640580078081e08118406c0) (V 0x7b081a40166208600690016481f820840) (V 0x87d01688168408700558021c41fa20480)) (B (V 0x4810222422240480088501b0814a00800) (V 0x89d01f8816e2064007508168022440880) (V 0x7d08120422a408a005a001d4818040580) (V 0x5d081f8822e405a006f0822c4138408a0) (V 0x7380232412c008c008c50140420a20600) (V 0x710814401fe208d0054101c08234405c0) (V 0x5e8023a41e62048008408238417a208c0) (V 0x8fd01b8017e207800870817c81c820780)) (B (V 0x870818082102088003c08240424040600) (V 0x610820881d020600091501ec817a00700) (V 0x730024a4160409200925012001f220900) (V 0x7500188824e407400618021c821220540) (V 0x63081804230205a009450250413840900) (V 0x87082564144008400770818c825440940) (V 0x8c0818c01e0207e006408258425840500) (V 0x510025e425e40640081081b8016840960)) (B (V 0x98d022881684078008f08150426040900) (V 0x99d01404266409900660826441a400600) (V 0x571026a426a4066006c10268419800780) (V 0x93082108148409b008c0818c024020780) (V 0x7d081684216209c0067801f4027040600) (V 0x690827642402048009d5024081a2209c0) (V 0x96081f8819e009e0087081a481b8409c0) (V 0x9fd01a4027e408c0050001f8025220680)) (B (V 0x5a002824200206a00a050280416840800) (V 0x6c1028641ae209000a150150428440840) (V 0xa2d0168428a4078006c082448288406c0) (V 0x631020881e0406c00a35028c415000a20) (V 0xa4d029241b6208a0083081b0025820a00) (V 0xa5d0180420800a5005e80294429440500) (V 0x58102688276206c0097401b041ba20a40) (V 0x9c0825881bc00840099081bc823a20a60)) (B (V 0x9008168027620a80070082a0421820600) (V 0x7080240827e20700087082a44190409c0) (V 0xaad02aa4120209600a1081c482a840800) (V 0x7d001c882ae4093007208220829a006c0) (V 0x73082b242b2405800930827081b000a80) (V 0x9f0822881ce20ad00a208168022820ac0) (V 0xaed01d0827620ae005a00280825220700) (V 0x63102888230206c00a5082bc41d220780)) (B (V 0x8d0825881d400b000a40817042c040a00) (V 0xb1d01d4024c008c0069102c4428820740) (V 0x75001e042ca406000b250294816800b00) (V 0xb3d02ce41de20b30078101dc82cc40b20) (V 0xb4d01e0822000ab006c10264828a20600) (V 0x60102d642d6406e00b550230018c00b40) (V 0x87102a081e6209000b6501e602b220900) (V 0xb7d015002a020b70079802dc424820780)) (B (V 0x70102e24276207800910029481ea20b00) (V 0xb9d02e64168009c00b9501b042e440900) (V 0x84101ec02ea40ba00691025082e840780) (V 0x7c802ee42be206400bb5027c81f220a00) (V 0xbcd025881f620a800aa081f481f840b80) (V 0x9d801b842d020bd0064102f442c0206c0) (V 0x7f082888258007e00be502f841d400900) (V 0x99082b881b040bf00bf5018002b220be0))) (B (B (V 0xc0d020082d6207800798030042d820800) (V 0x73102580306407e009010304419840c00) (V 0xc2d02d0820400c2009b081b0430840c00) (V 0xc3d01f8027020b00082082bc829a20600) (V 0x5a003124294008200c450270820a20a80) (V 0xc5d02a081e0409c00c55020c82e220c40) (V 0xbd081a042a620c6007e802d0827820780) (V 0x78102e0831e406c008c1031c420a00c60)) (B (V 0xc8d02d081a840c800ab08210032040a00) (V 0x9010218832640b4008580210432440840) (V 0x870832a432a406c00ca5032841a400c80) (V 0xae08288821c00b400cb5021c825800a80) (V 0xb9081b0033240cc006c102f4830220800) (V 0x87003364228408800c308334422220a00) (V 0xa50833a41f840ae00bd08190030020cc0) (V 0xcfd022882ee20a400751033c433c40840)) (B (V 0x8b082988342408a00d0502a001b000c00) (V 0xc60834641f840d100a50021c02ca20b40) (V 0xb40823082a020d200780032c033400600) (V 0x7010294034e408a00c608270023220d20) (V 0xc30831881e600a000d450234835040d00) (V 0xcb081b0035640b4008e083544258408c0) (V 0x8e8035a43202078009300358423a20d40) (V 0xc30835e41b800d700d7501e0435c40a80)) (B (V 0xad08220036240d80090082b0828840900) (V 0x7b103188366407000cf0830c824000b40) (V 0xcc08258020840c600da5024002b820d80) (V 0xdbd024882ee20db006c0036c436c40900) (V 0x871037242c0207e00d208370424a20a00) (V 0xaf00376424c00dd00a5101d0434820c00) (V 0xded021c033020b00094082f4837840900) (V 0x94802c8837e409400df5033c818020de0)) (B (V 0xc008348825620e000b308210432a20c00) (V 0xcf081f842ac00c8009608340838440780) (V 0x6e0038a42f4009600e2502d0825200e00) (V 0xe3d038e425e209000d408258035a20e20) (V 0xe4d01e0436620e4007e0033482d000900) (V 0x9908396433e209000b70830c822840e40) (V 0xe6d034881e000e600d808264831220b00) (V 0x9c10264036020e7009a082d0038700780)) (B (V 0x94802f403a2407800c3003a0426a20e00) (V 0xe9d0280421040e900e95026c82e820e80) (V 0xead027083aa40c6007d003a843a840900) (V 0x901037082a0409c00c9083ac421c00b80) (V 0xbd083b2427620d200e1081b003b040e80) (V 0xd70827883b640b4009d80360832a209c0) (V 0x7e002f88386209c00ee503b841f840c00) (V 0xe108330827600ef00bf0823043bc40ee0)) (B (V 0xe60827c025800d800a0083a2038020800) (V 0x7e003c643c6408400f150300828220f00) (V 0xe7083ca428620c000cf08240437820dc0) (V 0xf3d01e003ce40f300911033c830820a20) (V 0xa308370839620a200b0103d0421c00f00) (V 0xd2083d6420840f500e10828803a820a80) (V 0xc30022843da40e000a200310837a20a00) (V 0xa5083de434e207800f75039c829220d80)) (B (V 0xe108318824000d200f850294831820f00) (V 0xf9d028803e640f9006c083e443e440a40) (V 0xa6803a0832020a600fa502d0426840c80) (V 0xb4103a8825840fb00fb50210434800fa0) (V 0xcc002a083c620c800a8083f043f040900) (V 0xa9082a043f6409c00fd503f4421c00dc0) (V 0xfed03fa424040fe00b4102a003ba20fc0) (V 0xf208258433020d800a9803fc43a820800))) (B (B (V 0x88103a8840240a200db0832002aa21000) (V 0x101d040642ac00cc00f50824c037001000) (V 0xf308210040a40e6009c1040842b840a80) (V 0x870040e43de20ac00cd003c082b220d80) (V 0x104d0378822841040104502b4841040c00) (V 0xd1082b88318410500a0102d0441440a80) (V 0xaf0841a43b6207801065041842b801040) (V 0x107d0348828840f000dc80288034821060)) (B (V 0xf3082c083f020fd008a00384842040a00) (V 0xb108426432000ae00f008424425840d00) (V 0xb4103c082be00f0010a50230442840d80) (V 0x10bd0240042e40d400a51042c442c40b00) (V 0xb280348039620b200fc083f081e021080) (V 0xfc083d882ce20d200d7082cc8434410c0) (V 0xf5082ac0360210e0099103f4843840900) (V 0x8c0043e441020b400f9082d042d0010e0)) (B (V 0x1050844242d620d801105029403a221000) (V 0xea0824043de211100b640444431840900) (V 0xb7083a883f600b400db0844842a041100) (V 0x113d044e41f800fc0113502dc841a20c80) (V 0xdd082d0045240ea00a510300443900b00) (V 0xa2003e88456409000ed0845442e221140) (V 0x1080837882e62116010408270437001140) (V 0x117d02e8845e40fc00941045c434840b40)) (B (V 0x9f10462438020a001185041482e200c00) (V 0xc81039c02ee2119011950258040821180) (V 0x10e082a0436040e000bb80468443820b80) (V 0xbd08388846e40a2011b503fc8258411a0) (V 0x111084208294011c00b4002f4847041180) (V 0x11dd02f40390211d00be083cc847440900) (V 0x9000438847a40be011108390828840f00) (V 0xf18047e42b840dc00f7802fc847c40f00)) (B (V 0x120d01e08482412000c008480439820c00) (V 0xc10843883de20c000e708420830001100) (V 0x10b0848a425800f60113082f4041a20e00) (V 0xe908308848e410400a2003a0844020c00) (V 0xaf10492449240900124503e482d041200) (V 0x125d039802f401250125502c0431841240) (V 0xfc0830c049a410e009c10424843820a80) (V 0xc4803a8034840c401140849c431220e80)) (B (V 0xe1004a242a04128012850270446221200) (V 0x129d031884a640c000b41046084a440b40) (V 0xc7083b884aa40c600e1104a8427001280) (V 0x12bd043882e0412b00ef0828804ac41080) (V 0x11f083208360412c00c6004b0440500a00) (V 0x8408460846e20c6012d503c082d040fc0) (V 0x12ed0408832400dc0122082d044b8412c0) (V 0xf010288040e212f00ca084bc43c000c80)) (B (V 0xca8047884c240a800f3084c0432a21200) (V 0x131d04c6428841140105082d044c440f00) (V 0xf5083308456213200bd10348049220c00) (V 0xcd084ce448e20a00133504cc428801320) (V 0x1080836043362134013450330038040f00) (V 0x129082b844d641350096004d444d440cc0) (V 0xcf08460834840c6011d08480833a20f00) (V 0xf908498833c0108012b08290449221360)) (B (V 0x138d033c04b020fa00a8004e0446a20c00) (V 0xca803e8848020b401290842c829841380) (V 0x11d084ea4346212000fb08344843221380) (V 0x1008034883e8013b00cb0048084ec40900) (V 0x9c0043884a020d2013c50370434801380) (V 0x13dd04b0829400fc013d5033c04c2213c0) (V 0x13ed028004fa40fc00d3804a483f820d00) (V 0xd5084fe44fe40d200d8104fc431841180))) (B (B (V 0x12c08502428801400122082d0449821000) (V 0xff002d004ce214100d608400844a20d40) (V 0xb40050a44d020a8014250508435a21080) (V 0x143d0360435e214301290835c839841200) (V 0x134083608444012200ac10510451040d80) (V 0xc310516441020b4013208514433000f00) (V 0x1050851a431841460117082a0051841440) (V 0x13b08318451e410400d8003c0451c40d80)) (B (V 0xdb0841884a620d8013b084b0825801400) (V 0xfc10526436c014900f01036c852441140) (V 0x14ad02f403f4014a00dc0852844da20a00) (V 0xae0052e446e20c0012c084100372214a0) (V 0x14cd04ba037620d8014c50374853041480) (V 0x14dd02c044e0213400bd104ec83c040d80) (V 0xcf104c8853a40de010900474832a014c0) (V 0x14fd04e082c8412c014f50378047a21080)) (B (V 0xd2003808542415000c600430854040c00) (V 0xd010480851020b40151504ec834841500) (V 0x152d043882f40152015250320443821380) (V 0x153d03840438412000b4104fc854c40e00) (V 0xe100508843800e2012308550438a21000) (V 0x11108556438e21550155502408554412c0) (V 0x13b08390855a411000cd10534042040d80) (V 0xc3103e8055e40e4014a0855c42d001260)) (B (V 0x14a084988396213800fc10360056041500) (V 0x159d039883a8415900e58056444e220b00) (V 0xb400510853620b4014408450834841580) (V 0x12e804f88396011401290839c856c415a0) (V 0x15cd02d00572414000e8084a4845820e00) (V 0xe880576457640e800fc104ec82f4015c0) (V 0x12c085288280215e015e503a4857840f00) (V 0x119083184540214400ea08460856200d80)) (B (V 0xeb08520843840b801605058043a801400) (V 0x14d084688370412c0140083a8046001600) (V 0x14c08348458a416200a200510858840e80) (V 0xd81058e447020ea01635049803b221180) (V 0x11d0859243b4014a0164502d0043841600) (V 0x132083a8059640f000ee08594459440c00) (V 0xd2003c0454620ee01590859842f841640) (V 0x167d059e433041670113003bc84e001660)) (B (V 0x168d03604480213200e880514856a20c00) (V 0xc0105a6451e20f001308044003ba01560) (V 0x16ad05aa43c62118014d0831805a841680) (V 0x15e0830045ae416b00d8005ac43d840dc0) (V 0xcf105b245b240f301041056483ca21200) (V 0x16dd043842d00150015f083cc856a21200) (V 0x125083cc04e6216e00f408490857820f00) (V 0xf3005be456020a8016f505408370416e0)) (B (V 0x1530848803d6214a013b083d4843841600) (V 0x14f0838045c6417100c4104ec85c440f00) (V 0xe7105ca44a020d80172505c8433c01200) (V 0xf0005ce43de21730173502d005cc41380) (V 0x15f083484546212800f7805d0455820f00) (V 0xf90842044ec00f60165085d4431841740) (V 0x176d05da43cc013e012b083e485a021400) (V 0x168083e404b0217700b40857c85dc40c80)) (B (V 0xc600550859620fa0178503f043a041700) (V 0x179d05e643a8412c0179503ec850a21500) (V 0x144083204570217a00fc08580844c00d80) (V 0xfd084ec05ee40dc012f085a083f0017a0) (V 0x159085f242a0217c0164083a805f041200) (V 0x114103f885be214400fc004b005f440fc0) (V 0xff085fa45fa40c001291056483fa217c0) (V 0x171084c88384015c017f5036044c8217e0))) (B (B (V 0x180d03cc05a0218000c8005b0852221000) (V 0xdc8060644d021000181505ac83a840f00) (V 0x1350848044062182015e08330460841800) (V 0x17308398452e212c01020860c45b220fc0) (V 0xf0104d8861240d8016508610431801800) (V 0x185d0616440e2168010810408058221840) (V 0x1790841084e2015e010380534861840c00) (V 0xb40861e45a020fc0177084e0837841600)) (B (V 0x1500862244140138017a08414862041500) (V 0x176082d005ee2189010608528048041040) (V 0xf30062a44b04106013b085c4841a21880) (V 0x18bd062e43484150018b503c045e821380) (V 0x13b003f405d6216800e1104f0863040f00) (V 0x109085e8863640d001540054c8420018c0) (V 0x18ed04604426218e018e5041403f0018c0) (V 0x156083c045ee217000d20063c45fa20d80)) (B (V 0x10b085588500210801905064043c041400) (V 0x1410864643600168015f00350464441900) (V 0x16d0842c064a410800fc10648464841080) (V 0x10c80480464e410c01590864c434801680) (V 0x1860865243d84194014308348061821900) (V 0x17c084388488419500fd10654456a20d80) (V 0xb40865a465a410e0196504b0040201500) (V 0x17708570843e2144019750438065c41680)) (B (V 0x198d03604576217a00f780604851821000) (V 0x111085c8862020d8014500664444221980) (V 0x183086188360019a015a80444860021400) (V 0x149084380630219b011208450452841100) (V 0x112805e8867240c8019c5060083a841980) (V 0x13b10528844e219d019d503f04528215c0) (V 0x19ed03a84636219e00c008678467841080) (V 0x1150867e44380114019f505dc843801480)) (B (V 0x1341068243e8415001a050360068041800) (V 0x1a1d04588600214c00ea00684464a21140) (V 0x117085280620210e01a250594837841680) (V 0x1a3d0630845c01a3012c103f0459a21a20) (V 0x144103c005402196010510668069040c00) (V 0xe1005a08696411801a550540846221a40) (V 0x18c08630839c013801950846485fa21a40) (V 0x1a7d0380469e414a011a0869c454821140)) (B (V 0xff106a24666211a0120106a043f001a00) (V 0x1a9d06188388418c019a083cc064221400) (V 0x1550847086aa41aa011b804b045b221180) (V 0xf310658860e20d80189086ac442041680) (V 0x19e08498046e01ac019708474855001a80) (V 0x1950847405be21ad00e41064086b440f00) (V 0x11e806ba44e040f00186086b8443841500) (V 0x15908618847e21af01501037006bc41ae0)) (B (V 0x1b0d048086c2415801200851046c041200) (V 0x1081056886c6411001b1506c442d001b00) (V 0x16f8067884384186015900480067221680) (V 0x18b083d84500418c011b806cc46af00e00) (V 0xe8106d245d6212001b450570848a21b00) (V 0x1a408660848c012c01b5504104648218c0) (V 0x1b6d0360060401b600f9106d8457821200) (V 0x108006de46de41240144105dc849221b60)) (B (V 0x1b8d0690839801b801950849485e221400) (V 0x12c1043846e641b901091058086e440fc0) (V 0x1270852846ea40e801ba50690849201800) (V 0x1ad0857803a801bb01bb50498058821ba0) (V 0x1bcd04a086f2417a00ea006f045a041200) (V 0x118106f64528410e017d0866084a221600) (V 0x12c006fa44a4019e01be5030086ba21bc0) (V 0x1bfd04a406fe4164012a086fc45e801280))) (B (B (V 0xf30059886c0210801a40865483b841800) (V 0x1b308600843841a40167084ac870441c00) (V 0x1c2d04b084c841a0012c08708467820f00) (V 0xf010678870e40fc01ad0855804b001900) (V 0x1c4d0712446041680159104a4071041c00) (V 0x1c5d037006ae21c5010e005e80578012c0) (V 0x12f086a0871a412c016b086b4840841c40) (V 0x1860871e43cc01c701c7504bc867221200)) (B (V 0x150103f00690219a0130085a006e021200) (V 0x10e00726461e20f001c9506cc847841c80) (V 0x1cad05b884c6218601b00845045b821c80) (V 0x1a7084c8872e41cb00d20067c872c41200) (V 0x133086c08528413201b90862484c801600) (V 0x1710873644ce21a401cd503c005a041cc0) (V 0x17b804d0873a416801320070e073840f00) (V 0x135084e0473e413201a4086c0836021ce0)) (B (V 0x1d0d0618041401d00173084d4870221c00) (V 0x1d1d04a405c8017a012010744472600f00) (V 0xf60074a474a41360168105d0846041d00) (V 0x1b90874e4498414001d350420470821d20) (V 0x19c803e806f621d401380875044f841200) (V 0x10b107564660013801770875444da018c0) (V 0x1d6d064883e841d601c708438075841700) (V 0x1770048045be01b8013980540475c41380)) (B (V 0x1201070886f620d801d85076044ea21d00) (V 0x1bc085e884ec01d90195084ec85e821a40) (V 0x1c7084ec076a41b000dc08654876841380) (V 0x136806b885f0213c01db5076c443841680) (V 0x1441077244b041dc01cb083f046d821800) (V 0x1ddd03f00776417c01291070c86c221380) (V 0x13f085f88666211801ce0877843c001dc0) (V 0x1b30870884fe2198015c104ec077c41de0)) (B (V 0x1e0d0500860021d1010e00700872221000) (V 0x100107308786413e01e1504b0050221b00) (V 0x1e2d078a4438018001c40850485e841e00) (V 0x199803f0075021e301420878c460821080) (V 0x14280678879241200177006f0850a21b80) (V 0x1ad00738836021e501b80850c879441800) (V 0x168104884720219e014408610879841440) (V 0x1450879e475e20f001a10879c451001e60)) (B (V 0x1e8d0580451621e801e850438057841e00) (V 0x1e9d051887a641b800fc0072c85e841440) (V 0xf0087088618014401ea50750851a21500) (V 0x1890869084a401eb01eb5041047ac41ea0) (V 0x1ecd051006962188012c106f4876221400) (V 0x1488061806fe211401ed507b4441841c00) (V 0x1dd087ba452621ce015010524877a21b00) (V 0x1efd052885a041ef014a0869c874020f00)) (B (V 0x104007c24770214a01ab80630846e01e00) (V 0x1aa08708852e218c01d908480078021a40) (V 0x1cb0836087ca41f2014b807c8463821480) (V 0x13b107ce46ae21440170107cc44ba01f20) (V 0x1f4d07d24420016801f4504d047d041900) (V 0x1681053407d641d0011d106408762214c0) (V 0x14d007da47da410801f65069004c841f40) (V 0x1e3085a044e041d401f7504b0452801f60)) (B (V 0x1b008540872621f8010c107e0479821200) (V 0x13b106600650215001d10878c854001900) (V 0x195087ea448041fa01fa5043807e841b80) (V 0x1dc08548879e2150012c007ec47ec41380) (V 0x13f105a04750215001ae80774843841f80) (V 0x1fdd07f6454601fd01950048047f441fc0) (V 0x1ef0854c05e841fe015408750861841000) (V 0xd80079087fe412c01ff50660850841b00))))
-private def pmC1 : T8 := (B (B (B (V 0x1d1086d885562190020050554878022000) (V 0x201d044046de21d4014d00804466821440) (V 0x157087a887a62126019b086e0055802000) (V 0x203d080e43e80203019510558076821980) (V 0x19d084e048124204014400570481041500) (V 0x1590879887d02108020550814449841cc0) (V 0x1bc08668056401e001a410564867821b00) (V 0x207d0438081e42070114107bc881c41580)) (B (V 0x15a808224540015a01ef08820451041800) (V 0x19f0082644f841bc01f808450476222080) (V 0x1fa0850047e02168012910828482841500) (V 0x13b1068887ee215c01fb086304438020a0) (V 0x1b0108324576220c01a308570070222080) (V 0x1c2085788658020d015d8076c883440f00) (V 0x118106e407762144020e506908528420c0) (V 0x1fe0883e44a401a4020f50510483c41e00)) (B (V 0x210d0450084241c2016008840461801400) (V 0x15f0079887ce2160014a007e0852041fa0) (V 0x1fe08780846842120212504b0484841a00) (V 0x18c10588884e4213014410640071a215c0) (V 0x126008524852411802145085044ec01b00) (V 0x215d05a0458e21e001f40857c06a821e00) (V 0x1e50852846784216010e00858485841600) (V 0x1650885e46b0212002175085c459221a80)) (B (V 0x1ad087e0857c01f801cb083c0886042100) (V 0x1ef0859406e041a401660872c886441640) (V 0x166806b888162166020a0886843c022180) (V 0x1ce087e0859e21ec01af0859c87f221a40) (V 0x21cd04c846b801fa014510870481821200) (V 0x110007a8873e2156020d086c08510021c0) (V 0x20d087c885a62168021e505a00878421c0) (V 0x20108460087e421f012900820861841680)) (B (V 0x16b088824882414a018c1074485aa22000) (V 0x1ef08828848002210221505ac873801b00) (V 0x177005b2088a4222015910630480021200) (V 0x16c8075087e02120020d087bc85b222220) (V 0x224d06d88438222402120854046d822200) (V 0x215085b8889641d40124107ec082a21680) (V 0x1501089a46e0216e01b01083485b201900) (V 0x1b90889e45be222701f4083f0089c41f80)) (B (V 0x228d052848a24180016f80872076221600) (V 0x13b106e8885e2168020a088a4448801d40) (V 0x210087688540022a01bb085c4870842280) (V 0x22bd051005e841f40172088ac48ac41200) (V 0x10e0082088702138022c506e005ca22280) (V 0x22dd084085ce21bc01b9005cc88b4422c0) (V 0x20c084a04870222e017408690467841680) (V 0x175088be47bc017401bd008bc44ec01f80)) (B (V 0x1e0088c24420220a0230505c408c041800) (V 0x1a4104f848c6423101758070088a301400) (V 0x15f108ca4786212c01fe0881085da22300) (V 0x2070864045d601ce0233505dc868042320) (V 0x234d05dc08d2423400fc0887088d041700) (V 0x17880870870801500235506c0455041c00) (V 0x1c5088da45e621fe021b084b0479222340) (V 0x1b3105e8885e21c40160108dc482821440)) (B (V 0x168105a008e2417a0238508e044b002300) (V 0x2280888884ec021001c708528088822380) (V 0x23ad05f0866841e6015f008e848e841200) (V 0x12c008ee4860217a01e90872085f2223a0) (V 0x23cd088885f401c8021c08510488221e00) (V 0x23dd04800840221c0159108f44618417c0) (V 0x144007bc08fa417e01cb088f845fa21e00) (V 0x21c0878c04c8423f023f5057048b221b80))) (B (B (V 0x1a41060087b62240016c10730882a21800) (V 0x16b10906490640f0022b0890445b202400) (V 0x20d087388606221001ef08600070802200) (V 0x243d0608890e421c0132007bc88c021800) (V 0x183088988740217a024450834848021c00) (V 0x17a00858856402450245504b0091441ec0) (V 0x246d051008d621d0018408880891841800) (V 0x183007488738418402190891c44d842080)) (B (V 0x248d0922461621f20190005a0492042400) (V 0x2370857847502249014d1092448ca21200) (V 0x1381092a48040160024a50630461802480) (V 0x24bd092e461e21cc0237085e80708424a0) (V 0x1f8084e048a02212018780870875821500) (V 0x14a007e088f0218601b8109344622221c0) (V 0x237088a08438024e024e50624893841d00) (V 0x1d908624093e41d4017110690493c41880)) (B (V 0x168009424866213801fb088c4862a22400) (V 0x251d0708062e2251023f0854046c042500) (V 0x252d05a049062230013c1094847e001680) (V 0x1531094e4770218c021c0894c45ee01800) (V 0x1db0070845e842540225084e008ca22500) (V 0x255d063887fe21dc01878095448c0218c0) (V 0x18f08778895a4144025650958446022100) (V 0x257d095e45a0021c0198105c0495c42560)) (B (V 0x1ef106300744025801900880a096041400) (V 0x13e008f8896641900234086c0455842580) (V 0x1d41096a464621e00249085a0496841f80) (V 0x25bd0420888e22300192088dc8780018c0) (V 0x193089108816216801e308970464202580) (V 0x2490897644802204024508648092a21b80) (V 0x1e5086508906225e013b0078008b821900) (V 0x19508780497e4144024c0881c8652225e0)) (B (V 0x260d079886540260024908654867842400) (V 0x1e0106540986423c012c0098448a221500) (V 0x1950082887a02168024008988465a21e00) (V 0x1b81098e45704263025208510498c42280) (V 0x264d05e8488801a4018110924894a21800) (V 0x199087a889964198020d088ac851002640) (V 0x266d099a45c8426601eb08510090802640) (V 0x2370866887a8026701998091c879841400)) (B (V 0x114089a249a24198026850700461841e00) (V 0x269d0840865401b002300866c89a442680) (V 0x26ad04b00834026a0180109a8473841980) (V 0x17a0094889ae415c01ef089ac45e8426a0) (V 0x26cd08e885284240021308674889801e00) (V 0x1ef0067889b64230019e0869049b4418c0) (V 0x1771095889202148023d08924857c026c0) (V 0x1ef107c8867e224c026f5067807c822100)) (B (V 0x270d0540093622700144008d489c041800) (V 0x1a1089c645a0219e027150960868221f40) (V 0x1d0109488684021602725053049c842700) (V 0x273d065409ce41f4016510900896821680) (V 0x17a007d8898621a2023a08864852802700) (V 0x275d08e88630427501d41068c886a22400) (V 0x2178065807e02240019a009d849b501200) (V 0x15010804097e21a40277507d005a002760)) (B (V 0x267089e245a041b8027850690091822700) (V 0x23f084e00990221c01a58094087e821a40) (V 0x1a7089ea49ea419e01a400984863042780) (V 0x27bd09ee4540025802101052809ec41f80) (V 0x1fd0869c0906225201a8087f0888221a00) (V 0x16c809f649f64140027d509f446a221f80) (V 0x25b086c04618427e027e5063047f822300) (V 0x27fd06a887e0427f012c089fc49fc41a40))) (B (B (V 0x1ab0891087d00168026d0893086a802000) (V 0x1d41096086584281022508510098a22800) (V 0x26d086b089c0220001ab80894891a21a80) (V 0x190107f8097e216802835099c849802820) (V 0x1ef10a1246ae02840203086b48a1042100) (V 0x285d05a00810228501ae089a0894821500) (V 0x14a0094888a621ae02865073046ba22400) (V 0x27608a1e461841b00287506bc89ba22860)) (B (V 0x26f085604a224288014408a20478041b00) (V 0x1b1089a08a2641b002070888806c002440) (V 0x276089908568428a02418066008b221e00) (V 0x1bc106184960228b01b0008208a2c41680) (V 0x1b3088b889b62150026408a30467842880) (V 0x28dd082885c4028d028d506304708028c0) (V 0x249006c00a3a41e0015c10a384a3841b00) (V 0x186009d88830218c022c80a3c46d222080)) (B (V 0x20d089d886604258027e084b009d822800) (V 0x26d086d88a46420c01b60894c88ca21b00) (V 0x17710780495621b6027308a48451002280) (V 0x293d07e046de2293020d006d80a4c42920) (V 0x26c086e08708429401b7809b48a5041400) (V 0x16010a564a0e217a021c107e8069042940) (V 0x296d0960865402080237086e48a5842940) (V 0x284085700a5e429701a4108dc884821800)) (B (V 0x1b900a62499021ba021308a60452822900) (V 0x23a08a664578025d0299506ec89c021b00) (V 0x1e0105e84a6a427601bc087804a4401b00) (V 0x19810a6e48dc01600276089c086f002680) (V 0x29cd084806f6223a029c50654085822980) (V 0x27e08678497e2264012000a744a2821bc0) (V 0x1bf08a7a47e041bc0285088f486fa22100) (V 0x20d00a7e46f60270028a08590482842580)) (B (V 0x240086300a824218019510a8049ea21800) (V 0x1c08069009e021c002a150a84459842a00) (V 0x2a2d0a8a4600427601ec106904a8842a00) (V 0x2a3d068047e8424001c208a20899221680) (V 0x15600a924a924190024308870870802700) (V 0x23010a964678421c02a5505e80a9442a40) (V 0x2a6d05a04a50227e01bd80a98470801c00) (V 0x17a00a9e4a9e41c2021f08870471222400)) (B (V 0x27308918852802a802a8507148aa042000) (V 0x221087080870428401ad108700aa441c40) (V 0x1c680aaa4a562120029708aa846a042580) (V 0x2abd0888871e22ab020d1071c888822aa0) (V 0x2acd06684ab2429a01680084049d821b00) (V 0x1b3109d8889021c802ad50ab445e802200) (V 0x1d410a50872622ae0264005a009ba224c0) (V 0x2afd06184abe41f4019e00abc4a3a21c80)) (B (V 0x19f107e0493621b002b050ac045b842a00) (V 0x2b1d0a50872c024c02270872c8a6822700) (V 0x2b2d072c078002b20189109c48ac841600) (V 0x16800ace49ce21cc02b35075046c042b20) (V 0x29408a2087362228029908690493002b00) (V 0x21c105a00a6e228801c380a6c88a821680) (V 0x1b0109488ada41ce01f410ad8473802b40) (V 0x2910897404e0227c02b75072c0a9222280)) (B (V 0x22b007408ae2425201cf808b08ae041c00) (V 0x1d108ae64ae64168025508ae4461802800) (V 0x2bad07e046f6027602a3085e808b822b80) (V 0x27b087440a8022bb017410aec48a041d00) (V 0x18c00af2482841d2028508af0474a21e00) (V 0x23108960874e229402a3085008aaa22bc0) (V 0x2bed07508870423001d408ac40aa021b00) (V 0x1d5088c88a20218c029408a8085dc02880))) (B (B (V 0x2c0d0b02475622c001ce007500aaa22800) (V 0x2c1d075888d022900195008704b0441700) (V 0x15008a008b0a41d402c2508c0064842c00) (V 0x25e08a6886c0023402c3506e04b0c42580) (V 0x2b1085100b12428801d808b1047f841d00) (V 0x1d880a60897e21a4023500b14470842c40) (V 0x27880b1a45e8424c02c650764894842300) (V 0x210106c04b1e42c70195108e08b1c41d40)) (B (V 0x1db08b224b22416802b208870476202c00) (V 0x2c9d08e886b842c9029108768079842940) (V 0x237107708b2a42ca017a00b284ab821800) (V 0x1c31099088e801d402b808b2c477221e00) (V 0x21c10ac885e802cc028a085f04a8022c80) (V 0x2cdd06900b3641e001de08a8c8b3441dc0) (V 0x1d8808980b3a41de0267089c005f842cc0) (V 0x29708b3e470842cf023f086604a3222ce0)) (B (V 0x2be087440900228a01c010ad489a221800) (V 0x12c00b464abe21b002b508900878002640) (V 0x2d2d09840730422002d2507740af822ac0) (V 0x2d3d060049ae22d301e180a3c884041e00) (V 0x1e308a688960418c021c10b50478a22d00) (V 0x2d5d0b5645e802d5026d0878c8b5442300) (V 0x245086c00b5a42d601bc107b04af821b80) (V 0x1e480af08b5e4180027880b5c467842d60)) (B (V 0x24c00820473842b202d850794891002400) (V 0x2d9d06784a8022d9018410b644ac221e60) (V 0x1e708af887c841e602da50ad486cc02400) (V 0x24908b6e479e221c02db505a00b6c42a00) (V 0x258107a08b724248019500af08b7041e00) (V 0x1cb109288b7641e602dd509cc858022dc0) (V 0x2ded0b7a47a402a0023f006e049d222dc0) (V 0x26100798084842df01d410ac08b7c41500)) (B (V 0x186009d88b3621ea02ca08870470842c00) (V 0x2e1d0a988690424402b4087ac8b8442940) (V 0x2c0086204ae6227601bd10b88493821e00) (V 0x1ed08a788b4021c001d400b8c479802e20) (V 0x2e4d0b92461802e402e4506780b2222400) (V 0x251087384ae022e501ed80940890601b00) (V 0x1a710b9a4ab0216802e650b9847ba22700) (V 0x2a30878007bc02e702be087bc88c042e60)) (B (V 0x2d5087bc094842e8018c10ab08ba041e00) (V 0x1b000af8895021a402d608a8c87c222500) (V 0x25300b28870842ea027f086304b5222e80) (V 0x2d0087c88bae421001f2089d80b5221ec0) (V 0x1f3089588b6021f202ec50b40851002800) (V 0x28208bb647ce22ed021c107980ac8227c0) (V 0x2eed05a0896022be01ce00bb84b0021900) (V 0x19010b408a0e21f202ef5096087d222ee0)) (B (V 0x2c708bc247ce01f802b5087404aaa22e00) (V 0x2d9086300bc642a801a400b2c896001f40) (V 0x1c200bca4bca41f6023010a1487da22a00) (V 0x2f3d0bce45a022f302f3507504a1a22580) (V 0x204107e08bd242c001f8088980b4221b00) (V 0x1e310a2089d8419002e208ae087e002f40) (V 0x2bb08978866002d002f6507e0097822f40) (V 0x2f7d07e88b8e2276019500bdc4bdc41b80)) (B (V 0x1fb08b20898021d4024910be047ea22400) (V 0x23c10ac887ec02f902f9505408be442f80) (V 0x2cc087e00bea425801dd10be8494841f80) (V 0x1b0008a04b9021fc02df08b7c85a022880) (V 0x2df0894847f622b20263087f48bf042f80) (V 0x2b7087f8883402fd01d410bf44bf441800) (V 0x19810bfa4bfa41b002fe5099087f202fc0) (V 0x2ffd0b88879042640291087080ab002b80))) (B (B (V 0x300d064009d842d801ff80a44899822000) (V 0x20108c064bae21e6026708b4086d843000) (V 0x29408c0a466002d60302507504bb821e00) (V 0x21c006e40c0e430301b8009a08b9a22000) (V 0x20100af08a56219802eb08c1047a843000) (V 0x2ee089a8880e224002e10880c89a823040) (V 0x306d08108c1a4306015c08b648afa21f80) (V 0x20508b98890041cc030750a5c875002580)) (B (V 0x23010b28879843080308506300a6223000) (V 0x295807804c26426c020580c244c2441b00) (V 0x1ef108404c2a420402cd08b04866803080) (V 0x2dc08c2e4654030b024c1081c8b9a22d00) (V 0x30cd081c09c0229a020808c304c0901800) (V 0x19e00bc88af80208026d109c4082222bc0) (V 0x30ed0bb88826227002c6086f04c3842c00) (V 0x30fd05a08c3e430f020a08b40885841f80)) (B (V 0x18c08bd08c42420a027100c40478002a00) (V 0x311d0a808688431102fd088280b2222700) (V 0x2750883089d84294020a009004b9a22080) (V 0x1db10bb08c4e4168031350bdc883223120) (V 0x314d09d8883402e2027010834890043100) (V 0x302087980c56431501a4109604c02220c0) (V 0x1e600c5a489801e0031650bd086e402700) (V 0x21c10c5e483e231702d9086904c5c42a00)) (B (V 0x318d07084ba02278021008c604c6041e00) (V 0x1f8109d80a9e21fa02d008bac867802d00) (V 0x31ad0aa0079842a60258108400c6843180) (V 0x31bd0848894842f401c200c6c4c6c41a00) (V 0x19000c724c72420a02f7087e0078043180) (V 0x2df08c76484c0230031d5084c8aaa231c0) (V 0x267106900c7a431e021408bf489f821b00) (V 0x20e80ab08c7e41e0027f08bdc885222e00)) (B (V 0x30908c8245a0232002f4087804c1822800) (V 0x281088588b2c02ac021608a008a8042100) (V 0x21708af80c8a41a802aa80c8847bc03200) (V 0x30f08a08885e23230323506c00a0002d00) (V 0x30e087e04c302324016800c904ac222100) (V 0x1cb10b688a10221602f408c9447e042100) (V 0x28508ac8885e03260326506900c9842d00) (V 0x3020886409d84240021a08c9c4b7222180)) (B (V 0x21a80a188ca241a4030908c3086b843200) (V 0x2a310c3087e04329021c007b04ca443280) (V 0x2eb087e84a20232a021c08ad48ca841b00) (V 0x1b010be08c4e221c032b50910472c032a0) (V 0x2b808cb247a842580318088040c6022a00) (V 0x2fc085a08c1e232d021c00cb44a28221c0) (V 0x20810cba4a56021c028b08cb847c842d00) (V 0x31b08bb8869002b802e40887c8cbc42880)) (B (V 0x28d087bc0c66230201d110a308cc042000) (V 0x22080cc64c4e21b002f108aec888222f40) (V 0x332d0a2808284332033250884878023300) (V 0x2be088888c7e22e4018c08c408ccc41b00) (V 0x1ef10ad409604222033450c00888b02800) (V 0x28f00c188750430c0335506c00cd443340) (V 0x317088908cda422801f800a504cd842200) (V 0x1fb00a488bae221c02c108c6086d843360)) (B (V 0x338d0ce2489403000293087504c2a23300) (V 0x339d08940a5022f4020d10ce44a5041900) (V 0x17a00cea4c2021f802ee08a50889a22b80) (V 0x321089d8489e2294033b5089c8be8233a0) (V 0x30f086008b16233c021c80cf04a2802100) (V 0x22908cf64cf641d4029708c6c87bc033c0) (V 0x2ec00cfa46e842ee0288108700c7822900) (V 0x25d008a88cfe433f0229808700ca822280))) (B (B (V 0x22b08d024d0241b0034050d00476843000) (V 0x2ca089a047980341032c087d049d842a00) (V 0x342d07500bd6234201b800c948d0842280) (V 0x22c80d0e48e8422c032a08c00882042980) (V 0x26410d12484042ca0344506f04d1042d00) (V 0x345d08b88d16429401a408c408ca8221c0) (V 0x22f089604d1a41f8031808b3486f003440) (V 0x347d0d1e48be23180270108b80b2803460)) (B (V 0x2b9808284a780334022980d204ac841800) (V 0x1c010a204d2641e0033308a8088c2232c0) (V 0x2fd08d2a477402a00323088c48d2843480) (V 0x333087080c6022d0020410d2c49d842300) (V 0x23280ca88cb02232024010bf488ca23480) (V 0x33908c6086402318034d507380d3442700) (V 0x2a3008d08c30234e021c10a908b5222280) (V 0x1b008d3e4d3e41c0034f50d3c48ca02940)) (B (V 0x350d0900487043500302087e009f843400) (V 0x30f087f84b5e235101c200ccc8d4442340) (V 0x23708cd08aa021e6035250c8488da22800) (V 0x28410d4e48dc030c02d4807104c1223180) (V 0x354d08dc0c962258023808b648c8022300) (V 0x1ef00aa88d564238035550d5445a003540) (V 0x2dc08c488888435602ab088404d5842d00) (V 0x33e087984a68032c023a08c1c8d5c41b00)) (B (V 0x1c810cb88a50423a02d010aa008e803500) (V 0x359d0cf088ee224c032c408dc0d6443580) (V 0x35ad07204d6a432001e600d684ab821e00) (V 0x23d08ca88bdc023a027100b7c8888435a0) (V 0x34808c3086c0035c035c508704b8222a00) (V 0x24c108f40d20235d023e089c04d4b01e00) (V 0x20a00a804d2621b8035e50d7847bc035c0) (V 0x35fd0ac8878c030c035f508fc8ac8235e0)) (B (V 0x2d0109008d82428801cc10d804d0222400) (V 0x24108d864ac8024002b510d84490002b00) (V 0x28810d8a490623620341085a00c3003600) (V 0x34d088404c4e22b4024000d8c4b9a22200) (V 0x1ef10ac80d924240036450ce4873842d00) (V 0x365d0b7c090c033c027c108704cc0230c0) (V 0x366d08dc09484366020d10d5e0d9841c00) (V 0x1c200c588cde21ec036750a00489843180)) (B (V 0x368d0da2485842b802eb089148da043600) (V 0x369d07404d202369022010bac89d842400) (V 0x24708daa4daa420802bb08c90879803180) (V 0x27600d20874843300353089180dac42580) (V 0x294107c84db2436c021c00af08d4a22400) (V 0x24908db64ae041b0036d50c080922236c0) (V 0x35a08a20483402ee036e509248af0036c0) (V 0x36fd08400d3e236f018c08dbc4ca822480)) (B (V 0x23700ca88b00224a037050bc4892a22800) (V 0x29010dc6492e23480320087300af843700) (V 0x2f4088484d2622c0021c10dc84dc841f80) (V 0x24d089604dce421c035708dcc475003720) (V 0x374d0dd247e0434802c1009240c8a23000) (V 0x345089388a204294024d80dd44d8021d00) (V 0x1a408dda4d70224c02f708b1088a043740) (V 0x377d0d68893602bc0357087500d7a23760)) (B (V 0x333087500de24378023110b40493002400) (V 0x1f800de64c9e225002c708de4494222f40) (V 0x37ad0be8870803300344089448de842c00) (V 0x2c9088c04bee237b025208a504dec421c0) (V 0x25308df24d802180031d80d74887003780) (V 0x37dd0960094e237d02fd089480b28233c0) (V 0x37ed09508d20237e01d400bd00d5222500) (V 0x25508dfe4b30225202f410dfc470822c80))) (B (B (V 0x25800d208954032a036b087704daa23000) (V 0x32f087980d9e22cc025608d808e0442100) (V 0x22800b388af84256038250e08477843800) (V 0x35a08d98895e230002cf088704e0c43480) (V 0x384d09608a284384020280cf08d4a21e00) (V 0x1b008e164e164258038550990494803400) (V 0x36608d6888f842ac0386509600c1223200) (V 0x306087804e1e433c021c00e1c4aa001f80)) (B (V 0x23710ac84e22425202d308e20496a23800) (V 0x389d0e26463003890389508c04d0822d00) (V 0x2d5088700e2a42f4025c08af00cda22580) (V 0x25b00e2e4dd021b802d010d5c8910438a0) (V 0x33908b588976235a0333008104b5823880) (V 0x36b089788d6e235001e000e344c2a22580) (V 0x20710e3a4ac8425e038e50ce4897802400) (V 0x2d908c308780238f0365087980dc8238e0)) (B (V 0x37b089808c2402d0025f80dc08e4042400) (V 0x26108a804e4641f8039150d20879843340) (V 0x34b08e4a497e0366021c088f04df223900) (V 0x35c088700b680393026208c3c8e4c41e00) (V 0x1e600d808e524228039450b70882843900) (V 0x31208e56498e22dc037a0898c8c08430c0) (V 0x396d06900e5a433e024910e584a8042400) (V 0x22b10d388c4e226402df08e5c48dc03960)) (B (V 0x38108dc887a84312037b089900d8022c00) (V 0x2d5009988e10236001e600a504e6442640) (V 0x24710e6a4ce401e0038108b40499a23980) (V 0x36908b88899c039b03860899c89d843480) (V 0x313809900d50238701c008e704e7041e00) (V 0x26880bdc0b902268034808e7449a222d00) (V 0x2e508d2088404360039e506c08df2239c0) (V 0x357089a88e102270026a08e7c4e7c42640)) (B (V 0x26b08b988c60426a031b08e04870803800) (V 0x38708e864948430c02e7088280e8443a00) (V 0x34d089004ba023a2026b80e4c0c7221e00) (V 0x1a408e8e4e00225203a350b9008e842f40) (V 0x36c08b4049b402e803a4508c04e9043a00) (V 0x384087b00b4043a5024910e944ba8226c0) (V 0x26d00e9a4e9a4210029400e10895843a40) (V 0x3a7d0dc887c843a70321089304e9c42800)) (B (V 0x2ed089c08e4623a80235109f04ea042400) (V 0x25810ce40d8021f403a950dec87e003a80) (V 0x2f410bb889c623aa03aa509b40af843180) (V 0x396088584eae43ab01f200cc00d5222700) (V 0x24010e3889d8021c03ac50eb0494842e00) (V 0x2a810eb6497e03240374087d04eb443ac0) (V 0x37b089cc0eba42a0021910eb84eb842700) (V 0x27480bb80ebe424003af50b7c07d843700)) (B (V 0x3b0d0ec248e843b002f3089d48b8843a00) (V 0x2f7109004b004384027608dec8ec441b00) (V 0x1f400ca88eca4276039c08bd0898403480) (V 0x3b3d0de0880402f4030c109d80ecc43b20) (V 0x3b4d06e08ed2432a027600ed04b4042700) (V 0x25010e388e7e2276027600ed449e223600) (V 0x3b6d0eda475003b603b6508704d7a22d00) (V 0x2f9089b40e2e235c026110be08cba22780)) (B (V 0x1ef00e588ee241f8038408db089ea23000) (V 0x36f08a2049ee23b90395089604bb803b80) (V 0x3bad09484cc6238601fc10d848e0022700) (V 0x27d08eee4ac841f803bb50eec49ea02f80) (V 0x2fd08e7089f623bc0333087800ef043b80) (V 0x3a8089f88e8e22fc025200ccc8ca842300) (V 0x27f08ae04efa4276032010ef846c023bc0) (V 0x33608d9889fc038402fd009fc8efc43300))) (B (B (V 0x3c0d08700b604380024c10e448f0042000) (V 0x1e600f064ccc028003c150c00891043a20) (V 0x3c2d0f0a4960425803c250a048e9a23600) (V 0x36b088004de02398022510f0c4b58427c0) (V 0x26710e208f124282030308bd04a0803c00) (V 0x3c5d0f1647f803c503c5508700cea23000) (V 0x24008a108ca843c6028380c108eba22100) (V 0x26810ccc0f1e41f803b108ea08a1223c60)) (B (V 0x39c08bb80870037803b108a148c1823700) (V 0x3c9d0a140f26433c01cc08f244f2442400) (V 0x28680dc08c202286033f08f28494843000) (V 0x30700d680a1e239c0396086c08e4023ca0) (V 0x3b108a208ea62308028808f304bb842880) (V 0x22200b404f364244038108e408810033c0) (V 0x37508d0889a043ce030b08a200f3843cc0) (V 0x3b108a288a6843cf026400ebc8ea821e00)) (B (V 0x20810f424e10221c03ba08af0499043c00) (V 0x3d1d0f46492402c0034508a2c8f4443d00) (V 0x3b6087e00f4a4396028c08bd04c3002880) (V 0x25200f4e4e60228c030f08f4c48b843700) (V 0x30f10f52482843a8033910a348f5042a00) (V 0x311087808f564384028e08c300eea22880) (V 0x28f08f5a4d26220803b108f584a2003d40) (V 0x39c08c4889d8434803d7509480a5003d60)) (B (V 0x3d8d09604f62437a01c200ec48f6042800) (V 0x25310f664b88428803d950d2c89d843100) (V 0x31508f6a4a4403da038d088304ca203800) (V 0x34e08a440f6e430c029208dfc8f0822280) (V 0x29100a804e06229203dc50ef4878023600) (V 0x3ddd0ee887e023dd031708a4c8f00239c0) (V 0x3ded0a508c58034e026d10e808f4c01e00) (V 0x1fa00f7e4f7e429402fd10b404a5003de0)) (B (V 0x38100d5c0a56231803a4088dc0f8043c00) (V 0x3e1d08200f8643e1029580ee08a9842940) (V 0x23710ec88f30224002f410f00896043480) (V 0x3c008d508828038403e350a5c8eb223180) (V 0x2bc00a5c0c6043e4029808c708e5822900) (V 0x29880e588ede21b003cf08f944a6223e40) (V 0x3cf08b804a6623e60352809740c7823e40) (V 0x3b1089d84e2e23e701e008d5c8f9c42880)) (B (V 0x27010fa24c80226803cf08fa048dc03200) (V 0x2ac10fa64a6e23e903e9508400fa442d00) (V 0x3d4088e84e702320025f80ec48fa842980) (V 0x29d08b404ca8429a03bd08fac484803a00) (V 0x3ecd0fb249b403480323089904f1823e80) (V 0x39f08a680c9023ed023d10fb44d2042100) (V 0x21600fba4fba425803d808a500a7a23ec0) (V 0x39308f188a7e22d003ef509c04d7a23a80)) (B (V 0x360088604fc243f002a008f308c9822400) (V 0x2a108d808f5022a002d000e4c894803f00) (V 0x3f2d0e88869003c603da08a800fc843200) (V 0x329089d84fce4330027600ca08fcc42a00) (V 0x28810fd24fd2421c031810fd04a8a23700) (V 0x3f5d0ca889c003f5038b809004ca823f40) (V 0x3c8089600fda43f6021c10fd84ca842700) (V 0x23700ee08bb802a403f750f3c8a9222a00)) (B (V 0x32d08d740a9623ba03dd088704e6a23f00) (V 0x3bc089f84d9e22d002a608ea08f8a22a00) (V 0x21c08ca80f50224003fa50fe8487003f80) (V 0x3de08fee4a9e23fb02b810a8c0f5a23fa0) (V 0x3fcd0aa08c0843a802a780c304ff042000) (V 0x21c00f788e7e22a603fd50bd0491843fc0) (V 0x36780ffa4a8c033003fe50a104d8043600) (V 0x3ffd06c00f1e23c802aa08ffc4cc822580))))
-private def pmC2 : T8 := (B (B (B (V 0x2aa810024db622aa02e410f008aaa24000) (V 0x3db08e888888436c03b108aac8fa223200) (V 0x30c10a680f962402021008cd0900842880) (V 0x2ad0900e500e4220040350dbc899c03a80) (V 0x404d0cd889d8437003cc08ab00ac804000) (V 0x31b10ab8901643d4021c00f4c9014424c0) (V 0x2af08ca84c0042ac040650ed08a5043300) (V 0x2f41101e4924040703e7087d00fc024060)) (B (V 0x408d0a200ea622b802b0090204f6222a00) (V 0x2b080ce89026427003750902447e024080) (V 0x3cc0902a4a50440a033900930502843980) (V 0x40bd0ac88cf023cc027110fa08ccc02100) (V 0x1d408d20503242b2040c50cf08ac203600) (V 0x3ac80de08ace233403f008ac8103443c00) (V 0x40ed08a04de623de0276010384bb842b00) (V 0x29b1103e503e421c033f0903c4a20440e0)) (B (V 0x3b108f7888700410034810a204fd823000) (V 0x34108ad40f00241102b608a80104442b40) (V 0x2b080fc08f66222803ed08ec4894844100) (V 0x37e08cf80974041303d4089f04d0823780) (V 0x3c3089484ff02414022c11050505042a00) (V 0x2b908fd08b284280041550fc08ae002d00) (V 0x33900fd88ae6231803b608870105844140) (V 0x401089d84ee00344023700fdc905c42b80)) (B (V 0x2bb08d18906242b8041850e0487e024100) (V 0x3f908d804ae60419031810aec8ca844180) (V 0x38408aec0cd003b602bc090684fd221e00) (V 0x1e000e108ffe22bc03c908cb00af2241a0) (V 0x41cd107249604348041c50a504f8a24180) (V 0x41dd08c05076437202b100eec8d2002880) (V 0x2a01107a4d98428802d0110784af803c00) (V 0x41fd0ff088c8441f041f509480fba23480)) (B (V 0x31810b009026242002be00c300d2042800) (V 0x21c090865086422803c0090844b0223840) (V 0x40508a500b0403f0042250a404d3823f40) (V 0x40b08af80e1c03cc023000f9c900822c00) (V 0x294010924d40225803e4090904a0043400) (V 0x35108ff08a6843c0038d088d04f4824240) (V 0x3c508a20509a432002c408e348ff822b80) (V 0x2c508c60503e22c4040b0909c479804260)) (B (V 0x390090a24a604428030c109d810a043600) (V 0x429d09300bb8042902c5810a450a442300) (V 0x23810fa08d6842be03f008d508b1a23c00) (V 0x42bd10ae4a2002d0042b50b1c90ac43c00) (V 0x3ec088701056242c021c090b04d5822c00) (V 0x2c700f28903e2294032c10cf04b22242c0) (V 0x3db090ba48e8442e042e50b248e5223500) (V 0x2df00b2890be442f02ca08d608e1042400)) (B (V 0x2cb08e5890c241e003ff090c04b2804200) (V 0x3c280d68899043f0040b08af80c8043f00) (V 0x432d0b3090ca4396023a010c84f7822c80) (V 0x2a310f788d7022ca039908dc04ac843480) (V 0x35d0905089d80434041d0878090d044300) (V 0x435d0b341050235c02700102c8e6a22cc0) (V 0x26400d7890da42ce043650fe4889803480) (V 0x41d08e708b3e23f0030c10b3c908023d80)) (B (V 0x438d0a284a20243802b51103090e042400) (V 0x240110e64fe02264041a08d700ae603f40) (V 0x43ad10688b462360039f08a200f5a24380) (V 0x39c1088010ee43d402cb80e7c8d8822ac0) (V 0x28f110f250f242d00361010f0498404380) (V 0x36011068890003e4040208b4c90f442d00) (V 0x33c1094810fa441002d408c3050f842d00) (V 0x2d4810088d204230043f510fc4a68443e0))) (B (B (V 0x41a08c604b5623a2044050b548d9824000) (V 0x441d0b58903e244101ec09104510442940) (V 0x2d70910a4d9802d6038410e700a2003600) (V 0x36908f788af044140443509000dc844420) (V 0x3a808ac85112431802d781000911042400) (V 0x2d908bb80fc022d9044551114482024440) (V 0x40b0906889b403de033010b64911844440) (V 0x3e308b640db023a802b510fc0911c42400)) (B (V 0x21c01090908622a003a680db08af844400) (V 0x449d11264b6e236c04495087090c224480) (V 0x431089204e6043f602bc110548bb842d00) (V 0x273110a8903e22dc036f0912c4b7003a80) (V 0x44cd0d804928441a044c50b640fd823200) (V 0x34810a804ebe244d029400dc0906a22dc0) (V 0x2b010fa0913a41f8044e511384b7a23f00) (V 0x44fd0dc88b64044f036010b7c8dc0044e0)) (B (V 0x450d0b7c11424439021c08ec48f7802c00) (V 0x2e0811464d204294042f0914449d843000) (V 0x294090508a984452043708910114843a80) (V 0x453d09d8514e437402e2090bc904022d00) (V 0x2e308dd88ec402e2045450e10493004500) (V 0x3ff090808a7843b4036b00a80106224540) (V 0x456d0b908de02456026d0115850fa22400) (V 0x2501115e515e4288041408bd04b9223e80)) (B (V 0x42f091624ad4037003f208b948e1044500) (V 0x37b1087010fe241002e6090e08cc042700) (V 0x2e680dc810e022e6037b091684b9a24580) (V 0x4440916e47800420045b50b9c8fd223780) (V 0x37d08ba09172434802ac10cf0517042d00) (V 0x2a3110609176425003bd090e08b9a045c0) (V 0x45ed0de80af8445e042b089d80df823f00) (V 0x3fc00ba88fd8045f025200f780efa22e80)) (B (V 0x276011824ca842e20460511804b2843000) (V 0x37f00f008bac0461046150840918444140) (V 0x40b08bac0f06238002d011146111222800) (V 0x2d900d205130227c03b11118c495844620) (V 0x464d0ff08bb62408030010bb48fd004600) (V 0x465d0af84e10246502ee08f0c919442580) (V 0x2581119a519a42ee046650d00487004640) (V 0x3c6090388b404320043d08bac113a239c0)) (B (V 0x401087e091a2443802b8011a04d5c02e00) (V 0x2cb111a64f1e22ee033c111a44bc224680) (V 0x453091aa49480360046a50aa051a843800) (V 0x38908bc4100e2438028510e1011ac42a00) (V 0x2be010d88f004258046c50f248bca24680) (V 0x45008e288bce246d046d50bcc8bd003fc0) (V 0x3cc08b005110246e022601050913a22880) (V 0x2b810d984d6842f40447090bc8bd003880)) (B (V 0x350111c24a204470047050960115824600) (V 0x471d0b4050ce22d002f4011c4502222f40) (V 0x2f708e3891ca429403cf09110897844700) (V 0x40b091408bdc0444038f089d8106824200) (V 0x474d0af80e10047402f8091d04f4222400) (V 0x1f8011d651d642f8044108cd04b2043cc0) (V 0x45608f488ac8439003cc10be491d844740) (V 0x477d09600f4e247702fa090c08d9842f40)) (B (V 0x2df110e091e242880393091048bd003c00) (V 0x462091e648a02444034800be811e443900) (V 0x39300ac851ea447a02fb80c30517822f80) (V 0x2fd091ee51ee4240046209080894824380) (V 0x38410e588bf4047c047c50bf48cf843c00) (V 0x47dd0a2010e023de0264111f4514822fc0) (V 0x2a3011fa4c4842b8047e511648bfa23700) (V 0x360110e08b8843c604650899051fc447e0))) (B (B (V 0x44c08b6052024398029111054909823000) (V 0x2d010d20505e2300048150f6c896004800) (V 0x482d11588c062482039b08b640f7224800) (V 0x3de08b584e1c048302be0120c520c41e00) (V 0x26810f789116230003f700e100c0a24400) (V 0x46b090688a56039c046708c0c921444200) (V 0x46e089900f7843de0304091808d8043000) (V 0x3048121e521e4304030c0121c4af044380)) (B (V 0x4650922249a8441a048850900922043800) (V 0x30c00c189226444c02d910e808f8a22f40) (V 0x2971122a51c622580444092284c1803d80) (V 0x48bd0bd00b98442c046a08ac80e88248a0) (V 0x48cd0c208e2e044002520123051ca23000) (V 0x309092364e880288048d511ac8b2843a00) (V 0x3a5090c88b40048e03b1109b0513a24100) (V 0x48fd0c18123e43a402c110e70523c43080)) (B (V 0x30a80c80124242d0043509240484024800) (V 0x3e5812464c2e249103a708c2c91ca23e40) (V 0x3f010a684ea02492030c091948f7842400) (V 0x271011b88e5842bc049350ea08c2a04920) (V 0x429092524bc84318047c08c30125044900) (V 0x495d09c051d02495029a010080ea822c00) (V 0x2d0111b8925a42f403ab08e104bb844940) (V 0x4620925e48700497049750c3c8ea043980)) (B (V 0x32410c3c12624438031008eb0923002a00) (V 0x30f00fc0926642700499511408bd044240) (V 0x49ad0dc04a80449a042e08c448d2004380) (V 0x49bd0a50126e43f00240091e0926c430c0) (V 0x2f7112724ec0231203b1112704c4803a00) (V 0x384111b88bb0445004410887010c2249c0) (V 0x49ed0b88527a43480313812784fc003100) (V 0x25808ec891602312049f5127c49d843a80)) (B (V 0x4a0d0fd88b64046203b100c54928044800) (V 0x48508b400ca844a102f4110cc918222700) (V 0x276011f890d622a004a250d804c5a24a00) (V 0x3f01128e4c5e238403bd10c5c928c44a20) (V 0x4a4d09e0520024a4031808fc00ed822d00) (V 0x2eb1129651ee22d0035c1120c8a8c04600) (V 0x3fc090e089d804a6048e08bdc129843000) (V 0x3b908a98529e44a7031800ee0912823180)) (B (V 0x31b091288f18427004a8511948aa004a00) (V 0x4a9d0ed80c6c038404a950bd04e1844a80) (V 0x43080c3c11a624aa01f801180922023180) (V 0x31c812ae4ef0231c049208ffc8c7223b80) (V 0x3bb012b24c7624ac0464088c0900224200) (V 0x3e700c788f7843bc02fd112b4524822880) (V 0x2f710cc0523622e004ae512b849d804ac0) (V 0x483092be4ab044af038410b40124824380)) (B (V 0x45308c808e00440502d0012c052c042800) (V 0x28010f7852c64318040508e880c8224b00) (V 0x4b2d11a08c84036004b250ab0525a24b00) (V 0x4b3d09f012ce447c0322092cc4bb803200) (V 0x2880124891f622d00398112d04af803f00) (V 0x44708ea04a0844b504b550c8c922a23c00) (V 0x3c508c909014046e032408f0012d843180) (V 0x325092de52de421004590911c8bd004600)) (B (V 0x47708f188b6844b8040b08c840f1824b00) (V 0x4b9d0c9892e6448802760102c91c022d00) (V 0x327092288de043240483092548ac843700) (V 0x33c112488c9604bb044c0890092ec44080) (V 0x492089d8129023c0030c1117092f043200) (V 0x2e200f288f30432804740920c8a1844bc0) (V 0x4bed12608c30440e039c10ca4913a24bc0) (V 0x4a608ca88f2803c002b5112fc52fc42880))) (B (B (V 0x244092489302432a049b08cf04bdc04800) (V 0x4c1d13064be043cc04c150ca80ee844c00) (V 0x40f80960130a44c20301811448f3822a00) (V 0x32d08f00514e232a03cf0930c4cb224780) (V 0x4c4d1200887004c4046508cb4928a23c00) (V 0x37000ca812602414032e08f40931442d00) (V 0x32e81290931a428803b1113184cba24500) (V 0x4c7d0dc04bb844c704c750ae04e5844c60)) (B (V 0x4a608c0852c02492028c11294906223000) (V 0x2bb113264ea042f404c9511100b9a03480) (V 0x384110688cc6245604ca50a20120024c80) (V 0x40b10cc88f7843d403318132c532c43300) (V 0x31010f589332428804a1092100a2804c80) (V 0x4cdd13364ccc04cd034810b90533444cc0) (V 0x4ad08ccc0de8448e030010f3051b822800) (V 0x288011b892ce233404cf50f500ad404ce0)) (B (V 0x420093424c18438004d050c30534043c00) (V 0x4d1d08a092de24d10294093444f6823300) (V 0x318111808f60433603cf013484cd804d00) (V 0x4d3d134e4a48442004d350ca812c023600) (V 0x3dd08c0051d024d402be00e70506843300) (V 0x33909356535642580492090680ce224d40) (V 0x41010f788cde04d604d650bd04d3844d40) (V 0x3cc10bd012de24a402941135c527a22b80)) (B (V 0x33a810988f78033a04d8511300cea23c00) (V 0x3e10936649d8247404d950a50536444800) (V 0x4bf08cf0936a4348033c09368525a23180) (V 0x31b10f78136e433c04050136c490004600) (V 0x4a4091e88cf62492038410af812d824d80) (V 0x4ddd0bb84f9024ac032a0124090aa22900) (V 0x21c0137a537a433c046b00f908cfa24200) (V 0x4c508f784cfc03e4049408cfc91b224980)) (B (V 0x4c808a2010b6246a0340093804f9823000) (V 0x2ee01386520022a003e70926c8d0224e00) (V 0x4e2d138a49a024b0042f08d04932023e80) (V 0x3e908d0890e044e3032510b40938c433c0) (V 0x3001139251c6229804c2093904af804e00) (V 0x43208e804d0e24a404bf08d080fa0042c0) (V 0x4e6d0b28539a4480029a012d0933222d00) (V 0x3101139e4d20032a04678139c4d1223e80)) (B (V 0x3ed091d08d140432047280a50121824e00) (V 0x4bb08bd013a643ec02cd1130c934023440) (V 0x34500ea053aa434604ea510d4896024800) (V 0x4ebd13ae4d1e2474038400c6050da24ea0) (V 0x3cf10cd00fc024ec03480936a128022400) (V 0x2a0110bc13b6432c04ed50fc08c3c04800) (V 0x4eed13ba4a2023e804ee50b4012d224ec0) (V 0x4efd0a8051ee24020349812fc8f1843480)) (B (V 0x34b093c2535623480330012308d2a24e00) (V 0x438113388a8c04f104d308b40530823700) (V 0x3f508d2c13ca44a002fd10fd090f223480) (V 0x2b5011f893ce427004f3513208ca844380) (V 0x4f4d0d200c6044c204da08c604fd824f00) (V 0x4f5d0d3890fe24f502a4113d45068433c0) (V 0x34f090804ee8429404f6513d84d3803f00) (V 0x384013de4d3e24f7044108a8013dc44b00)) (B (V 0x4ac08d4093e243f802f40110493e043400) (V 0x33310fe892fe234e04dd0920c890024a40) (V 0x40b113ea4bf404fa03fb08d4493e843f00) (V 0x4df08b640ea044fb0321113ec53ba02800) (V 0x2a6013f25116231804fc50ff08cd044600) (V 0x4fdd12d88d4e2360048808c3052c024fc0) (V 0x49b08960938024fe02d9113f84ff003480) (V 0x355093fe5340235403c810fc04d4a04fe0))) (B (B (V 0x500d13688aa84498050050d500ec404000) (V 0x36c10d5894064488031800fa0136822d00) (V 0x30711128935622880502513148c4845000) (V 0x503d0ea04b6404b0050350cb0500825020) (V 0x4bf08d5c1386244a02a801234941043500) (V 0x352813688dc0035803f0113808cb844000) (V 0x3d41141a4cf044ce04e208930141845040) (V 0x507d0c80541e43fc035a092fc913a22d00)) (B (V 0x2df110189248035a0492094204ab004200) (V 0x4bc08f784ca84509040708d5c142445080) (V 0x4d008d708d9804d0032a01290942842a00) (V 0x2700942e542e42d0050b510208c30450a0) (V 0x50cd14324d6e0398044e80d74943044800) (V 0x49708a5013ce24a4035e0914c9028235c0) (V 0x35e8143a543a435e03cc113748a80250c0) (V 0x456093b08ac8450f04ec08c3052a823600)) (B (V 0x40100a2091304510036008f00544043600) (V 0x36109378915e22b004f8094444d8005100) (V 0x512d10388d862444045010d800f7844880) (V 0x513d0d8893b024d0021c0144c533223600) (V 0x3630920c1040233004fb091648d8a23c00) (V 0x411093b08c6004c804e508ad0516a25140) (V 0x45c08d8013202410033911458527a22d00) (V 0x32a00de0545e430c0517512c08ac805160)) (B (V 0x438113208b7c0518041308cf0546045100) (V 0x4ec08d989050245c03578136c93e822a00) (V 0x2800946a546a4318045f08e100d4a05180) (V 0x51bd146e4c584414051b50b88146c451a0) (V 0x4f508ae052b4051c0367814704c6023600) (V 0x2eb11248147643600415014744da223c00) (V 0x51ed11640ae0051e04a608da493f224100) (V 0x41908c30118e24ec032411060934023180)) (B (V 0x369013f0948242580520513b08daa25000) (V 0x4e6090688d2044ec041d10cc04ed844b00) (V 0x50708db092f024a602bc11194948843600) (V 0x302013689068036c04d40948c4bac04180) (V 0x372013988db62524052450a20149044500) (V 0x4bf08bb8542e23c0036d812ac9400236c0) (V 0x36f090680ff0436c0507094984a2025240) (V 0x527d149e4c6003f0041f08dbc942825260)) (B (V 0x528d0dbc108024da02f1114a0542a22800) (V 0x2b20136094402370048a80e104ca845280) (V 0x4e3090e04dc623f4050f08d2051b225280) (V 0x42010b0054ae452b03720941c8fc042f40) (V 0x373091b894b2437203cc114b04c6c05280) (V 0x52dd14b6496024b004f108ca814b444100) (V 0x3c010d2054ba446e036d81090948503000) (V 0x3750942091b842b80438114bc4dd2252e0)) (B (V 0x530d10988dd40530053050a508fa005200) (V 0x531d0dc812de253102c411320913a03740) (V 0x2be014ca50a023760501093808dda23600) (V 0x429091d08d684533053350af013da24ba0) (V 0x534d0de091d623c002d00948814d043600) (V 0x37908f00544e22f40535514d44af804ec0) (V 0x519093b08de624e0038400de0133824d00) (V 0x537d0cc050b025370379811b812f222c00)) (B (V 0x294094e25320032a0538510b08be845300) (V 0x40b114e64d20042404d108dec93c224740) (V 0x53ad090014ea453a035d1145090b823780) (V 0x37b013f091ee233c042f092fc8df224c80) (V 0x4ec094288960047a053c50df4948224200) (V 0x3f010df894f6453d02f400fc054f443780) (V 0x37f09450940622c8053e510504df804b00) (V 0x4d7090680dfe253f04c408dec0e5844e00))) (B (B (V 0x44410ca85446254002ca013d4950043000) (V 0x3601120090d02318051f095044d2044300) (V 0x4330150a4b640542054250b3052e805400) (V 0x51e08e04150e43480382093c0936823800) (V 0x32a00f60551243480441115104b3845400) (V 0x545d15164d98454503f010c00548224ec0) (V 0x52d08e1090e02510033c11324921222d00) (V 0x2640951e532e234004fe08fd04e1004800)) (B (V 0x52e092188e162438051908e10145824e00) (V 0x549d0ab00fc0054903840152450e003200) (V 0x3870952a552a42f403d4115284d6845480) (V 0x54bd11804b40054b048908cf0548824380) (V 0x3e410dec1532454c038808e10140a23800) (V 0x34801536553642d0054d514a08ac824fc0) (V 0x48c090f88e262438054e50e24904044800) (V 0x48310bd014d0254f02bc0153c54d223840)) (B (V 0x357115424e88438a0550515404ca804000) (V 0x441093988e2e248c055150a50154445500) (V 0x552d0d6853562438030601548540023880) (V 0x38d09108954e438404e9090e04b5845080) (V 0x537094b88e340554041410d40524224b00) (V 0x48d80e340f7805550339114ac94e222400) (V 0x2d9010685308038e0504091108e3a25540) (V 0x5280955e4c304444055750e3c955c45560)) (B (V 0x53608b40156244200370113b08f7843600) (V 0x348115665566433403a8115644e4005340) (V 0x4dd0956a4a80255a051008bd0150024400) (V 0x44700d98556e44ec035a01120925a23900) (V 0x30f11320150622d0055c513748e4a24980) (V 0x52b08ea04ca80528055d50e4c8fd8055c0) (V 0x50c08cf01266255e02dc11474957843900) (V 0x3948157e5068430c055f5157c4d8043e80)) (B (V 0x44d095824e56256003de00b70551825400) (V 0x54608cf8551e23f003960926c948a23600) (V 0x3970913894f023960562514d089d804e00) (V 0x4531158e4d384528044f08e58122044980) (V 0x564d0c4850e404e2039601590551822c00) (V 0x29409596527e2396054008f000dc845640) (V 0x4a41159a4e6403a8056650d80559845640) (V 0x567d0b40159e456702d00939c914823980)) (B (V 0x39a814c8924843480451012600e6a25600) (V 0x569d14a08b884510056950e6c928a24500) (V 0x3b410e1c15aa4536039c0915093f822d00) (V 0x39d090e0546022d004ec094dc8e5805100) (V 0x54608fa04bdc056c053908e70115825680) (V 0x56dd0d8055b644a40288015b455b4439c0) (V 0x39f095ba5130039604a2815248d2044500) (V 0x410114888e7c04ba056f509c094fa24f80)) (B (V 0x4f108e7c141024580381115c051b843800) (V 0x30f0115815c643a00555095c44b9844a40) (V 0x572d12a88e862572042010c30149a25000) (V 0x50708e888d2025730393015cc55cc42d00) (V 0x2e40151895d242f40574511708d8005700) (V 0x555095d64e8e23f004ad08dec15d444ec0) (V 0x50280ba055662576034801140517823a00) (V 0x3a5093d895de43a2045f095008b4025760)) (B (V 0x4b0094288b880578052408e9494e223c00) (V 0x46108c6015e6457903841105053e223a40) (V 0x3720151892b40280050d095548e9a25780) (V 0x4fb091888dc844b0056108e9c918005280) (V 0x57cd0ea094a02562027c09540956223600) (V 0x37b115f6502043a8057d510e04ea004600) (V 0x465094a08ce40540057e50bb812d225100) (V 0x4b608ea895fe446403a38144095fc43180))) (B (B (V 0x33000e70158623a80534095548bb845000) (V 0x581d16064c84058103e800eac960445800) (V 0x582d0ca810e0443803ac09608553822e00) (V 0x2ee0160e550e23ac04b9091a08e3845200) (V 0x56a096124eb62460058450c90524845800) (V 0x585d0a80957e250003ae096144d8023a80) (V 0x2df0161a561a43700438116184eb204b00) (V 0x564092f08bb80534050700d80161c44680)) (B (V 0x46d08ec092f6258803af80ff0562043a00) (V 0x37b11588941e228804d0116244ec225100) (V 0x58ad11a80d80058a04bf08e1051b825880) (V 0x56108ec41590253002f4112fc962c43480) (V 0x3b10163251c023b2050a092904ca844600) (V 0x384013c40de0458d057208bd0563444980) (V 0x58ed0ca85506247003b409638557223a80) (V 0x3b509080530e236005700963c4a50058e0)) (B (V 0x590d15908e384438044410ec4164045800) (V 0x4b010ed891d02591032a01644548822d00) (V 0x2f81148895e023b4059250f304eda25280) (V 0x593d164e4e8e0474054608d70530805920) (V 0x48310bd014462594036c1157091d003000) (V 0x384011b8565643b80477096544e5845940) (V 0x596d15c08a202596059650ee4950023c00) (V 0x44410e1854a024c80361111d0162703a80)) (B (V 0x3bb0945095f022f804cb095008dec05900) (V 0x599d10e04eee2564059950bd011e825980) (V 0x52b08ef09566254602d001668515843b80) (V 0x3331166e51f02348059b5166c4e7043c00) (V 0x3de013388ef404e0059c50bf0567045980) (V 0x59dd0ec41248444c03be09674567443bc0) (V 0x3be811f8952023300573094648ae0259c0) (V 0x59fd14b88d98459f03c600e1055a8259e0)) (B (V 0x5a0d0e0051f8056a03911134495e023000) (V 0x300115f0954e23a20531092008ca805140) (V 0x480115a88f062480051e08f00161a24c80) (V 0x5a3d0960168e45a303c18157c920823600) (V 0x3c30969251b843ba0483095f08f0a25580) (V 0x57f096964c0004c2057308e60548224400) (V 0x48300f0c1626251e02f409080559223c00) (V 0x32a0169e55f0230005a75135c8e2045a60)) (B (V 0x58b090e04f1625a805a850f148f7845a00) (V 0x4da08f1896a645340304112c056a443180) (V 0x3a811368906843c60582096a84f1804600) (V 0x44c116ae4ccc05ab055408bd0136845aa0) (V 0x58d08de056b243d803c7815f096b043700) (V 0x3c90922895e023600465116b44bb805ac0) (V 0x594093c40f1e05ae042c10cf056b845ac0) (V 0x56108f241100457803ca096bc537a23000)) (B (V 0x288016c2562623ca0591092200dc044800) (V 0x597092600d680410059608e7056c445640) (V 0x52d08c20538625b203cc09584923823cc0) (V 0x390116ce56ce433c048d015008f3005b20) (V 0x4ec116d24b40256a04e308d9816d044800) (V 0x49108f3894be257c03cc00f9056d443cc0) (V 0x3af116da56da42d005b6516d84d0845400) (V 0x4e1812488f3c05b7057508f3c924824380)) (B (V 0x5b8d0ca816e2457802bc096e0538043c00) (V 0x3d0812c04f7803d0056a096e44f4224900) (V 0x495096ea4f4624e605ba50b00963825b80) (V 0x5bbd0e58566e249402f4096ec54a003cc0) (V 0x3d3091f8162623700564093a48bd005b80) (V 0x537096f64f4e25bd049708f48129045400) (V 0x4ce00ea050e0456003d3816f855ba22a00) (V 0x30c01308168023cc05a3090904f5225be0))) (B (B (V 0x5c0d16508b40043805c050e10570045800) (V 0x54f08c30170644ec03d60966c926823d40) (V 0x37b015a0967623d603f0117084f5a25280) (V 0x5c3d170e4c48454c04ec10d20570c44880) (V 0x45010de8571245c403b11127093b003c00) (V 0x34b116009716431005a3095cc8e1004ec0) (V 0x5c6d0ea00f6625c605c650f30106805c40) (V 0x5c7d0f689290453c031201680971c43800)) (B (V 0x37f117225188433c0555096448f6a24800) (V 0x4a1097264f6605c904f508c30154005c80) (V 0x5cad0f6c165024a003bd1120c16b223600) (V 0x3dc812889338439c05cb515c08a8025ca0) (V 0x4f8097324ee845cc046500f74966224e00) (V 0x5cdd0d38529025cd03a01156096fe02d00) (V 0x2d0095f093e623de04f1111804f7805cc0) (V 0x5cfd15188f7e23c005b208f78173c45ce0)) (B (V 0x5a908c6057424558035281740529823c00) (V 0x3b8116a895e023de04a7092904d5c05d00) (V 0x5d2d16b08c30054605d250f84924844a00) (V 0x38408d80174e457c03c0112a096da23480) (V 0x3e2813f89752431805d4516a48ec845d00) (V 0x510112980d504594056108e1052a825d40) (V 0x5d6d0f90953624ec031c116a4975843d80) (V 0x3e50968092b023e405010975c4f8a04200)) (B (V 0x4ab017624e5845a005d850a20176045000) (V 0x59608f98976644ac038b816c0930843e40) (V 0x357110e0562623cc05da515908b8024f80) (V 0x555014108ec405db04af08f9c96f225da0) (V 0x5dcd0e70101405dc03e809600954a23200) (V 0x3180177656d022d005dd512c08fa2257c0) (V 0x5550977a4fa624b004b010fa496f825dc0) (V 0x5bd08c80566e25a003b11141c90e003e40)) (B (V 0x3eb095a8978243a0047c115548d5c05c00) (V 0x50a096388b4025e105e150f9c178443f00) (V 0x4b508d20162025960396012c0178843e80) (V 0x3ed096c8942e231805af0978c4fb225500) (V 0x5e4d11804f9c050a055a08fb491b845400) (V 0x5c008e1015c025e5029401794579443ec0) (V 0x3a80179a52e023a805be094348fba24b00) (V 0x4881179e4f1845e705cc08b40924845e60)) (B (V 0x46e00fc097a2444c03cc1168497a043600) (V 0x3931102057a643f005e9517a44c9005800) (V 0x5ead17108d80457004bb08fc017a845e80) (V 0x5cd08f1852c0051003f0013b054a043200) (V 0x328117b2558623f00513092f08e8845e80) (V 0x5edd15d88ec404bc05cd08cc0172825a00) (V 0x5b708ca817ba45ee03f4097b8503843700) (V 0x360017be57be43f403c00971c8fd224ec0)) (B (V 0x5aec12484ca845f005f050fd497c044800) (V 0x4bf00fd89368459003f609300972223a80) (V 0x3cf117ca55f022a005a0097c84e1005f00) (V 0x5d6091e04ee04564051908fd8130825f20) (V 0x56908ee857d245f4032a01290576023f00) (V 0x3a811660931023f005f5517d44d7404b00) (V 0x414116f88ef405be05f650b4096f825100) (V 0x59c08d80157c045003fa09720969223f80)) (B (V 0x3f481318947623fa05f8517e04ca805f00) (V 0x5f9d16f88fee24a404c708fec960825640) (V 0x5cd08ea0524845fa030c097e857e843000) (V 0x2f4095b897ee43fc05fb510680ff005fa0) (V 0x5fcd17f24f7844c8052810fe4132045f80) (V 0x52208cc057f645fd03c6017f4515843600) (V 0x3ff0948897fa438404c9015600ffa25700) (V 0x573097fe4a2005c405e108f2057fc44c80))))
-private def pmC3 : T8 := (B (B (B (V 0x4cd08ffc16b6252203c011330980044000) (V 0x40081806580643200520813b0500225b00) (V 0x58b093388e8845a005cd08db0523846000) (V 0x5e80900897a0260303341175c949a23cc0) (V 0x36f11812518003a80604517708f9c03c00) (V 0x4d1094a0900e2605051910cc0181445ac0) (V 0x606d0dc013b044d004020173495f004000) (V 0x3d3110e01790237206075181c4cd846060)) (B (V 0x5ac0975890140608042010f5055ea26000) (V 0x5ed090081350257803b4114ac978a23300) (V 0x2ee01708982a440605ee093508ca826080) (V 0x4ec11770901e24d4060b5101c982c44800) (V 0x60cd0ae0965025b20408095f4935823f00) (V 0x40909836520c040804a4118344f30060c0) (V 0x5bb0983a4ce8452e05f108ea0183844b00) (V 0x47411028983e45cc037201200583c43980)) (B (V 0x3e811842584243180582094c4902a26000) (V 0x5dc09180502c0594059400f30506806100) (V 0x5340902c184a4612033c11848584843600) (V 0x40b014ac124843c005cd0984c4d2024d80) (V 0x4ac116688de04582061450cd017ca26100) (V 0x57a80f7856e02420040e09854585444080) (V 0x40f0926057a0240e04c8117348cf005a00) (V 0x617d16e0903e261704dd00ca8185c46160)) (B (V 0x618d104091a8461803cc0181214e223000) (V 0x2a00186655cc040e0619513808f7845340) (V 0x61ad1368503e04e205e109044986845780) (V 0x61bd0cf014ee25e403b1115f012c044100) (V 0x3ba016309872437804e3098704fc045800) (V 0x61dd18764cf805dc053d0904c972224e00) (V 0x4a411050980625a00414090b054a043f00) (V 0x3f01187e587e42d0061f5187c4dec061e0)) (B (V 0x4bf113880fd04620062050f00120045400) (V 0x5cd08c6097a025e8032a01884588444140) (V 0x3f7117e890c8441405c4096448fd844e00) (V 0x4e70188e4ec4054005a908d10588c46220) (V 0x624d105017762480038111734989044100) (V 0x418813a89896441805fa093b04d1845280) (V 0x5fd0989a4d8025ee047411064950006240) (V 0x54608ed853b025d8041a0989c589c42d00)) (B (V 0x32c0138058a2441a062851200506206200) (V 0x5af098a64e1044ec062951068151845c40) (V 0x5cc08d20583024b003de01804938804180) (V 0x3bb1181098ae43cc0402018ac5072262a0) (V 0x62cd18b24d2005e8060508dc818b044e00) (V 0x4f108f3018b6462d041e09130136843c00) (V 0x37b016c896762348062e518b8507a25400) (V 0x62fd10e04ff0462f060b0907c9280462e0)) (B (V 0x5fa0908095362630030c018c055a843c00) (V 0x421098c65308438405a009740908004f00) (V 0x4f509680908625d6052b00cf018c845a00) (V 0x633d0fc056e024ec03d80153c98cc43f40) (V 0x3e7112c0585624200618098d04a5006300) (V 0x507118d65074055004f708f3058d4454c0) (V 0x52810e1013d806360424098d858d843400) (V 0x34e018de53e0442405fd09290509225e80)) (B (V 0x638d17b88ff043f0063850f00584226300) (V 0x60e08c8015184639038d118e453e824140) (V 0x427098ea58ea442604fb095548f3006380) (V 0x5dc096f88c60263b063b51098155a24600) (V 0x438010a0986025fa03b1013f098b803600) (V 0x4290933858f6434805c1098f450a2263c0) (V 0x63ed13f88dc805ee05e8090a493f825c00) (V 0x63fd1074187e25580354118fc56b223c00))) (B (B (V 0x42a817a0926043c00519118308fa045000) (V 0x4881184890ae264105f908b40990446400) (V 0x642d10b0990a4500042c09500557224200) (V 0x33c09408990e442c0627096580ca805580) (V 0x615095540f28464404b010f78186026400) (V 0x60b090b89128457c042d81914591443500) (V 0x3581191a591a436006270940010ba25a00) (V 0x5f10987890bc050404dd110bc95a846460)) (B (V 0x62708b4017a02648043009584933844200) (V 0x41d0187098ae23f004fb018608e5846480) (V 0x55f817a08d68464a05cd08fc056da24200) (V 0x50908e58592e45b4043209420992c442c0) (V 0x3700993254404348064c5193050c805a00) (V 0x64dd14288f784564064d510bc1340464c0) (V 0x64ed10d0993a464e02d0016e4987824300) (V 0x40b1181091f80432064f513b0505044800)) (B (V 0x4a41184890ce0618063008d7055a226400) (V 0x54a810d41946450c03f91194457c023480) (V 0x436810e0182623d805b1819484d7846500) (V 0x653d15184e704618050f08fc0594c46520) (V 0x654d10e09440256a040c11950575823600) (V 0x35c01758995643f40510114408f3c06540) (V 0x656d195a50e62488065650e5817fa26540) (V 0x5c308d80587e25f003cc0189c911004380)) (B (V 0x39f118c098b0240204d0118c0906845400) (V 0x659d15c08cc00659065950f50596444b00) (V 0x4c8110e01248065a043c09450996844380) (V 0x43c817e0988022d006330983c90f2265a0) (V 0x63f094589068465c057308f90545005a00) (V 0x570110405976465d030c094ac197444380) (V 0x43f097209460243e065e519784dec05100) (V 0x45c118d8900845dc062708d20197c45700)) (B (V 0x660d0e8858c02518043f81980572a24000) (V 0x4410946895de23de0642098cc8c6026040) (V 0x5781178891040576051901104980025e80) (V 0x61a0910414702663039c0189c991a23600) (V 0x3600199259924442057c10f00910a26600) (V 0x665d19964f78451406655105055ea26640) (V 0x57c08c60999a4620040011998547823600) (V 0x445095f097a0244404ec118fc902c05c80)) (B (V 0x668d19a24bb8060005d20911619a045000) (V 0x4ec10f78587e256a0445812c0584224440) (V 0x3f0119aa58202360057f099a8506846680) (V 0x66bd14781116060c066b50ea0529846180) (V 0x66cd0fc019262528036c119b0560224400) (V 0x32a018b894902448066d519b4509044500) (V 0x4b00160891262630066e50db057b8266c0) (V 0x66fd0fd815fc052404151175c99bc44380)) (B (V 0x44b09498973403a80670518548db006600) (V 0x651099c650a8467103f009128194a26000) (V 0x64a09068536846720445814a0591a23200) (V 0x370119ce5950244a05dc094a08d8025e80) (V 0x588097708fc0052806745113499d045700) (V 0x65908bd019d64675044e0984093c403f00) (V 0x44e819da5518444e052b097d08fa046740) (V 0x5f7099088dc844ec05a01113c99dc45280)) (B (V 0x4b0110e418f0267803b11145019e044200) (V 0x451098789970230006795162c913a06780) (V 0x630094b891462636067a50f7811b846780) (V 0x5898114895e0467b0366019ec57e823a80) (V 0x42f1144054c02438064b098f0905045200) (V 0x531097600ec4067d067d50dd0598025dc0) (V 0x6590914c1956243803840995099f844500) (V 0x3f0012e819fe44540591099fc4dd8467e0))) (B (B (V 0x62709a0250804680053308ed05a0046000) (V 0x681d115892c00681045609a04542843600) (V 0x2f409960998623e80682513b0515805400) (V 0x5eb09650915e24d0068350f301a0c46820) (V 0x5f100dc01656264a045781a10538044500) (V 0x43811a16580c03a80537097ac916226840) (V 0x686d19508ca80600054911040593225300) (V 0x52d01164196e2687045a091d0592824580)) (B (V 0x45a81a225a224378062409a204dc805a00) (V 0x59a09320516e268905f00908054e825940) (V 0x68ad0d209a2a4620033c09950999a24380) (V 0x43811a2e51e8445c060909a2c517005280) (V 0x53d098c09060459a068c50de0165846880) (V 0x654091789a3644b003b101a345a3443f00) (V 0x3de013805830245c0651096500de8068c0) (V 0x67209a3e517c068f053f0917c951846300)) (B (V 0x5401114c150026900460095905a4043000) (V 0x318015cc17de24140691514f0118226680) (V 0x692d19988f0045400666091849a4846580) (V 0x63908e005a4e4510045181a4c550823c00) (V 0x463099189a524462041a01a50518206900) (V 0x695d17e88d202695067808ee8168045400) (V 0x5450902059e626960463813b0559044600) (V 0x3c311998992e23840697518c08ff045a00)) (B (V 0x67509200507405fa061509194944046900) (V 0x5ff09194169e26540340099609a6444640) (V 0x46081a6a5518039c069a51a68519a24e00) (V 0x549099c89038463005a908c8099f226300) (V 0x65f090e0580625480468096a49a7044500) (V 0x4690951818e0246805cd118608bd0069c0) (V 0x53411a7a51a6269e054b091941a7845280) (V 0x69fd0d809530269f03fc01a7c59fa23800)) (B (V 0x3840181096a403f00672093f051aa26800) (V 0x61c01a8651a60480066f090e05a8446a00) (V 0x6a2d0e101a16266603c911a8850e024680) (V 0x46c818789a8e43fc054f096bc90d846a20) (V 0x60909a924e2846420681091b495a845000) (V 0x48c111b89a96466804141154099aa23cc0) (V 0x42f116a41a00238806a651824908006300) (V 0x67b094204d9826a706a7511b8151806180)) (B (V 0x65c091c0989025b20384019009aa044600) (V 0x47109aa65550246e05b50992c91c224b00) (V 0x55509aaa50e006aa05a010b401aa846a80) (V 0x62708f78193e2554044411aac56da24700) (V 0x3b1015589ab24420068d09ab04e3845a00) (V 0x6add16e091404624055501110581006ac0) (V 0x6aed11d09080260e047409ab85ab843600) (V 0x334099f09abe43cc06af514d0107406580)) (B (V 0x6900968051d625500561111d01ac046a00) (V 0x6b1d0e405ac6465c0475814a0556824740) (V 0x4301196216f8446e04ec11ac84f4846b00) (V 0x57c11ace4e10067806b3511dc9acc44980) (V 0x52810f3019e626b40441115709ad043c00) (V 0x47701ad655184390061809ad450e046400) (V 0x6b6d138811e625be069209110557826b40) (V 0x6b7d11e89ade4654030c097b8194024740)) (B (V 0x42011ae25580243806b851704902c05400) (V 0x4ec01a4091ee2618068f08d8016f806b80) (V 0x537111f09aea44e0047b81a9619b223c00) (V 0x47d092605aee447a065409a408e5846ba0) (V 0x6bcd1af24f3006bc052810f7818d826b80) (V 0x6bdd105013884540045911a4c9a2823700) (V 0x39601afa5986247e05c70959091fa26bc0) (V 0x67209afe50e04564063908f181a4026180))) (B (B (V 0x6c0d0e605b0246c0041511a04924804800) (V 0x3db116805a902480056709b04511005100) (V 0x69f095a84d2026c206a5092001b0845600) (V 0x51011208972e26c3044581590189224800) (V 0x48309a089a9622d006c451860115846c00) (V 0x5a011440510406c505c88120c94d846c40) (V 0x6c6d12001b1a46c60384017349b1844400) (V 0x48481a6895b0242006c75189c8f7845680)) (B (V 0x4a411b2250684672068908e7057a045a00) (V 0x6c9d0f785b264564046011b24590824800) (V 0x487093e05746243806ca519808e5806180) (V 0x69009b2e521e25be04ba012181b2c46780) (V 0x66f0906855b806af036001b305b3043800) (V 0x3a011b365b36446e06cd51290522226cc0) (V 0x6ae09b3a5224050006a709130551846300) (V 0x5d608e1017a0462c048a099bc95c823d80)) (B (V 0x40b0175899a0248a057309b40522a26c00) (V 0x6d1d1b464bd006d106d1510b05a0a25700) (V 0x4ec011005ad025d6048c093b05ab824800) (V 0x46b11b4e577043a005d909a40923006d20) (V 0x66c095d89236264806b308f3015d826300) (V 0x6d5d12389b5646d503a201b54576a24100) (V 0x39c09a9895e0248c05cd11b5850c844b00) (V 0x579093b01224069006d750e905b5c46600)) (B (V 0x6a5090e017762578049009a949aea24800) (V 0x490814a05b6643e4063f01b644c8006d80) (V 0x6bd09b6a5246260404b0112449b6846d80) (V 0x63b09248958806db0465115c059f223600) (V 0x3a811b7257b8449206dc515e00f9c06d80) (V 0x5be01ad091b845100674090681b7445dc0) (V 0x6ded0c6098f626de049201950950044900) (V 0x40201b7e578e2420057d01a7c925226de0)) (B (V 0x6e0d1b824ea005e206e0512549b8045000) (V 0x581091b819e026540384096009b0024940) (V 0x496819009af623980693095f051b846e00) (V 0x6c609480525e26e306e35125c90e026900) (V 0x5e8090e05a1626e403ac11b90590a23f00) (V 0x450117a095e0042406a509a4c925a05800) (V 0x50011ab88fc046e6065d08ea01b1226e40) (V 0x6e7d12689b1e24b0049981b9c5b1224380)) (B (V 0x478116081ba2449205a9119148dc026000) (V 0x6e9d1ba64f7806e9053410fc05ba446900) (V 0x6ae0926c162026ea049c09b00965003a00) (V 0x32a01a289bae449c06b709440527225280) (V 0x663097b891b84588064a091405bb046e80) (V 0x69e08d2097be26ed049e09ae0962824980) (V 0x49f09ab89bba43a8053011af4914c06ec0) (V 0x6efd1bbe4ec846b405f10926c193225780)) (B (V 0x58d091885b3025a0049f81260199824800) (V 0x433119989bc643a806cc09bc44fd846f00) (V 0x5971163890e006f206c209284963005e80) (V 0x6b308fc01a8e26f303600993c9b1224a00) (V 0x4a281a2090e024a206f451bd051f845800) (V 0x59109bd6528e25f406f550e101bd446600) (V 0x68c0929099b0252803f001bd85b3824380) (V 0x483116489a5e24600654097dc8ed006f60)) (B (V 0x6db098ec129626ba0591010e017e226f00) (V 0x57c11298965026f9047281b009be443000) (V 0x3b8117e89bea44a406bd0965090e046780) (V 0x6fbd1bee4fe404b006db0929c996006fa0) (V 0x65908ea01b3025e8046511aa4965824a00) (V 0x46e01bf65b7e24a804c811a40912846fc0) (V 0x6fed17a04ed806fe06fe50e109bf845900) (V 0x564112a8996e26ff04601166096b044a40))) (B (B (V 0x3ff11b589c0243b8067509b54925a06000) (V 0x6e4092c012ae26900701512a8151846540) (V 0x6e3092b097f406c0034801c085b1224200) (V 0x4ad09978938003cc06db09b3c92b225980) (V 0x55f01c1252b40704060308ef05c1047000) (V 0x6a5091401b90259c04ae095f0598224ac0) (V 0x438016789c1a4438070651c184cc026900) (V 0x52801ad092be26cc059f092bc9b4826000)) (B (V 0x708d101415a8467804b009a949c2043c00) (V 0x3a201c2656f844b007095145052c007080) (V 0x70ad1c2a4f7824c8070a5129019f826800) (V 0x70bd0d809b7e270b040201c2c568004b00) (V 0x4b309c325c3244b005a30982491a046400) (V 0x70dd1b308ee806b405dc111f0582a25580) (V 0x4c2010e01bc0270e04b4095401c3843f00) (V 0x4b4818309c3e43c006ae09c3c524846780)) (B (V 0x6cf096988ea027100630112d4947847000) (V 0x711d11b85b4e256403c001c445b8024a40) (V 0x44711c4a56a02460060f09a1092d805a00) (V 0x53411c4e52de271306e408c601c4c47120) (V 0x714d12e09aa0257804b1819b496c844b00) (V 0x40b116a899be243806f609c544f1845e80) (V 0x716d168052e406ae05ab092205b1227140) (V 0x6f6092d813380717049511ba09a2823700)) (B (V 0x360019981c6244080672096b0922847100) (V 0x719d19c8924845ac05cd112ec9c6446b40) (V 0x71ad0f001c6a471a045c1185496b824b00) (V 0x48311b589c6e44bc057811adc8ec406a00) (V 0x61809c724f284672071c512f01c7044800) (V 0x514010385878471d04bd815905ac024bc0) (V 0x4bf09b28986623cc06f909b909260471c0) (V 0x71fd16c892fc061806dd08f0096c8271e0)) (B (V 0x693092fc19e626e0033c09c805c8044800) (V 0x4bf01bd895a844c006b409848124845a00) (V 0x57c11c8a5306269006c008f30587226680) (V 0x61e093089c8e4540045111c8c5bda23f00) (V 0x4c3090e09c924478072451be48e1007200) (V 0x725d1a588f00272505b7092fc1c9446cc0) (V 0x7080931095e0461e04c381c9859ff03c00) (V 0x3d011ae09c9e4438056a016d0120047260)) (B (V 0x62711ca252fc05b8070a090505ca047200) (V 0x6bc08f301ca646c004c609ca4539844500) (V 0x41401bd09a7024c605b901810529046180) (V 0x6c9098908dc0272b072b5131c9c0825b80) (V 0x5bd092485896272c04a5115005bd824800) (V 0x44401cb65c202348072d51cb4520c067c0) (V 0x702096f89326272e0591111b81580472c0) (V 0x6fe091585cbe469c03cc0189c9cbc44c80)) (B (V 0x4cb09bd8951804c8073051b00906845800) (V 0x4ec11c08932c06e4073150f5057e846240) (V 0x6e008f301cca4528048401cc85cc844c80) (V 0x456016a8181e04cc073351c208f5846c00) (V 0x734d1c08933625a0054c113349cd047300) (V 0x735d12385710273503cc099c81bc823c00) (V 0x3d401c30986044ce0736513b0533206900) (V 0x737d1b4891b845c407375133818ba27360)) (B (V 0x63008e009b962738049201ce0571823c00) (V 0x4d10989c1ce644c8053c11aa09342270e0) (V 0x63011a408cf0073a071c093449ab805a00) (V 0x5c9093441cee45ee04d2097209c5224d00) (V 0x4bf01cf25cf2436005e811be4918047380) (V 0x73dd1728934e2690073d51080572006c00) (V 0x627113509c20273e039c09cf856c844c80) (V 0x41a01ab8973024d4073f51c20920004e00))) (B (B (V 0x5cd098d893562702074050e101c0227000) (V 0x72209358968045cc046e018c05c8224d40) (V 0x4d7097389d0a4414074251d084f7847400) (V 0x743d1c3891b8074304b0012905c9226180) (V 0x744d135c15604726044c018e49bc223c00) (V 0x3de01a689c702480074551740909847440) (V 0x63c09d1a536625c80719091d05d1845e80) (V 0x65410d209b60274704da09c00951844a40)) (B (V 0x4db09d2258f62460057c11d20536807400) (V 0x63b11b608f7805a00749513681c6225d00) (V 0x594112485cb0274a041d017509d2844d80) (V 0x49011c209c9e23d8074b5168051e8474a0) (V 0x74cd14a011940708074c512b053b007480) (V 0x642093681d36474d03e411d345ba224200) (V 0x4de819089680449806bd09d38537a25000) (V 0x5d701d3e4f7826e406a408f905d3c474e0)) (B (V 0x750d11a85cb624f804e009d405b8024800) (V 0x49b117689b0024e0064509c8c8f3007500) (V 0x72909d4a538626f605db08fc0192847500) (V 0x723092c05770267204e181b00991a23e80) (V 0x2d011d525d5244da06e4095f0538a26300) (V 0x735097a0538c05dc07010938c9d5447540) (V 0x756d0f9017a0466004e409aa4977004e00) (V 0x4e301cb09aae242c05a011d5c539227560)) (B (V 0x72609d624e8027580646812905ad005c00) (V 0x5e1092005d66471c04b4113b01ce824380) (V 0x4e709ba09d6a43e8068101d6850bc07580) (V 0x64e09540539e275b0654112fc165846480) (V 0x6ec090c85d72475c03de01d705d7044e00) (V 0x4c311bd8942844e6075d51d7451d045400) (V 0x5e509d7a51b805be075e50fb05cf226e00) (V 0x6b3093a41d7e45dc043511d7c5c7a24800)) (B (V 0x4a4017989c7024ea0760517104ea027400) (V 0x6cf09d8653ae276105e7091d057a047600) (V 0x654093b0957c06f604da81d885d8843600) (V 0x3f0117b85cb02480076351600533807080) (V 0x6ff09ce090bc05e80764513081d9046900) (V 0x74708fa01d964654043801d9455c044ec0) (V 0x4bf118605c4624ec051011d9853ba27640) (V 0x72309d9e4fc006f00740090081d9c45e80)) (B (V 0x5eb013b01da24768048c1168056f844e00) (V 0x43801da659e04370073809da453c226540) (V 0x6bd093b01338476a076a513c497b826c00) (V 0x76bd12805758471c03f411cfc9dac44ec0) (V 0x4c811db257c02438071709af493c205a00) (V 0x59011db651f8476d061810ea01d22276c0) (V 0x6db093085cb625f004a4019749db844f00) (V 0x4f5097c89d4024da076f51c5c8d2006b80)) (B (V 0x65b81c2093d406d80564113d49dc046000) (V 0x75008f7817d0272c04f609dc45dc443f00) (V 0x3f001ca8998624b0075309770108027700) (V 0x773d1b7893de25100773513dc995047720) (V 0x774d0fe05dd246c2044111c0096f844e00) (V 0x48311dd65dd644a405640198c93e0070c0) (V 0x776d1dda4fe847760690113d4187845f00) (V 0x4a4093e89d10277704f9815905ddc43f00)) (B (V 0x4fb0999898d843c0077851de053ea27700) (V 0x753097e8911607380779513ec97e827780) (V 0x77ad12901ba0066603fc119505de844600) (V 0x49201d4097e804fc05cd11d1c93f225f80) (V 0x5fd0990052d8477c077c50d809df047780) (V 0x759093f89bac057004fe09df4599804ec0) (V 0x3f0097e81dfa44fe075f09df84e1006600) (V 0x77fd19b093fe26cc05c4113f81ba827080))) (B (B (V 0x6c4812605488472204fe01e005e0044000) (V 0x3e801e065e064438071a096c0536847000) (V 0x782d1e0a5404060005f1012205e0847440) (V 0x783d0f301b4e278304c511998168045000) (V 0x4c201e125d902502060309d34912846c00) (V 0x62711e164ea027850762092c05e1444b00) (V 0x605091285e1a4786048d116b05c7a24f80) (V 0x4e011b5899ce2400071409bc0940a07300)) (B (V 0x6f309818936845e8078851410181007800) (V 0x789d13385d5e2710037201e2459c845040) (V 0x4bf11e2a58202438078a519d4941a26000) (V 0x57811e2e52c0078b078b50ff019da278a0) (V 0x6558141c1e324608050809d749a4044200) (V 0x502812009d2e2508078d519505018478c0) (V 0x73809d888f7827500609014249e38478c0) (V 0x71c0934056c8466604a411e3c5dc023f00)) (B (V 0x40811d889e42450a067b09830942806e00) (V 0x75909ce0942e25dc06e0090e01e4446f00) (V 0x792d0e609bf02792050b81e4854b844800) (V 0x45311e4e5dae250a05cc11e4c543226780) (V 0x794d19f88f78079407038129059a046000) (V 0x5941143419ec06e004dd118409da8250c0) (V 0x49201cb09e5a4360076209c80943a27940) (V 0x797d183813b046b406810943c984827380)) (B (V 0x798d14409da6279803c0097705de225100) (V 0x51109d8896084510077709d4c8f3006100) (V 0x52801c08937847200743090201e6846780) (V 0x79bd11101e6e45a0051001e6c5d8824880) (V 0x5130985898604510065411e70503847980) (V 0x73509ba8944c06840617093405d6a279c0) (V 0x79ed13201860275e045911d509e7843c00) (V 0x40e01d889c202514077a094d0520c079e0)) (B (V 0x72c09dd093b0457807a05132058c047800) (V 0x5be010405e8647a1051609c20986a04380) (V 0x4b011a289ce6251605e411e88544007a00) (V 0x7a3d1e8e4de027a307a3512481e8c45800) (V 0x5dc114609bc625e804da018601e9045100) (V 0x4db11db09e9643f0068d09e945320472c0) (V 0x7a6d1878946407a607a651170568046e00) (V 0x7a7d12901e0027a7038401cc09a3a25180)) (B (V 0x453019c85880251a07a851ea0546a25400) (V 0x5e811878546e27a90690110505d8827500) (V 0x776094709a462618051c09dd49bda25100) (V 0x51d098889d4e23c0078c09eac505007080) (V 0x6f909d88924807ac0540114401d0a27a80) (V 0x7add1478968007ad051d81a4c9e2a24100) (V 0x41811eba5eba44a407ae514a0116407ac0) (V 0x60c11ce09248062407af513b05ebc46900)) (B (V 0x74708e101ec2476204ec11ec057b845000) (V 0x4c801ec65a5e24b005d811ec453f046f40) (V 0x7b2d1eca5068469606fe093b05ec846200) (V 0x627012985ece47b30465117105c6825100) (V 0x52309c689e062418077109944148807000) (V 0x7b5d18a8936847b507b55148812c027b40) (V 0x654114909eda46fe03cc01e109d0024500) (V 0x4ab11a7097a0452207b751edc539846180)) (B (V 0x62d09ee25194077a079808f009ee046c00) (V 0x7b9d14881c802540052609c0c9ee445240) (V 0x526818b89c16252605e801e00906807380) (V 0x78c09eee549e2774062f08fc09e5a27ba0) (V 0x6b41136858c02740052809e98195043c00) (V 0x38409ef65e6e252806fb818b0149a069c0) (V 0x777097e8536045a007be514a01e7827bc0) (V 0x79708fd01a8e27bf04ec01efc575845280))) (B (B (V 0x50711d209f02446e062701f0050e027800) (V 0x7c1d1c08108006ae06a5094ac9f0446300) (V 0x550014ac1da62770052c095305f0845280) (V 0x4bf01f0e5f0e4410072909f0c51b847c20) (V 0x6a8097a054b6278007c4512c058d826900) (V 0x7c5d11b85c3e2764042411e609f1444800) (V 0x52f09f1a53b0052e07c651d6493b006300) (V 0x63909e00942046a807a6090501d4027080)) (B (V 0x7a9094c09d76263803de01cb09f2045200) (V 0x4c8115e01e50252e078f098c0509847c80) (V 0x7cad1e7894ac07ca063b094c4999847c80) (V 0x6ae094c417e8472c04e011dbc9c5223600) (V 0x41a01a941f3244ba07cc518f094ca27c80) (V 0x71709e7891d045c00723014cc9cc827cc0) (V 0x7ced0f009e9626ae052201f3857b845100) (V 0x53509d889d6024ec055811c5c94d007ce0)) (B (V 0x7d0d1e788f0027d00735091b81f4046400) (V 0x641093805eae27d10534019009aca24d00) (V 0x46e01f4a5e60242007b009f4853b045a00) (V 0x6e011560532007d306bd114dc990007d20) (V 0x7a1092fc19984762042c11f505f5045300) (V 0x53881ea09910247407ad09ce094e226400) (V 0x57c01de894e627d606b7090901c7a27400) (V 0x7d7d14e89f5e45a00514119505f5c45340)) (B (V 0x4bf119189f6244c807d851e308d8007d00) (V 0x6ba09f6653f047d90645013681f6446900) (V 0x7dad11e8592027da053b81a405cf824200) (V 0x3f009cf89734053407db51920942847da0) (V 0x7dcd1ec094f405280764094f49f7047d80) (V 0x7ddd10b01ef027dd041409f74592824b00) (V 0x53881f7a5ee624e005b411af4945047500) (V 0x7dfd1c989068078c0785094fc9a6a05a00)) (B (V 0x564115009b00479804f5119309f4104800) (V 0x54109b009f86443007e151f8452fc07e00) (V 0x79e096801200472607bc09290193827e00) (V 0x690115089f0e26c0043201ea09e6825400) (V 0x4f011ed09860454006c309f90550a26400) (V 0x64f01f965506074407c508d201bd8478c0) (V 0x7e6d13b01cb62650054409f985b1225400) (V 0x480019489f9e44ec07e751f9c4f6026600)) (B (V 0x7c8098c0551627e80618115149fa046e00) (V 0x77d0944055a847e904c911fa45dc024380) (V 0x3f409c5c1e96248006e411950951807e80) (V 0x7ebd1fae551e265406c4813801fac47ea0) (V 0x7ecd10e05fb247ec05460195056a804e00) (V 0x54909e409d4024b005f011fb4521847ec0) (V 0x62711fba5008079e07b3095249f3825400) (V 0x659091b81fbe4770054a097701fbc45480)) (B (V 0x4da01ee899c8443807cb09cd4952a27e00) (V 0x7c509968918026ba07f15152c996827740) (V 0x7ce095309ef02750038401f149fc845400) (V 0x52811de0997024fc078609b3c94e205a00) (V 0x65d09fd2553627f4073a090e0190847f00) (V 0x660110e09fd64654054d81ea09f0224800) (V 0x54f095c05f162546079b09eb490f847f40) (V 0x7f7d1ef091b807f705dc1153c9cf227f60)) (B (V 0x7af0953c19780618055009fe05e2a24000) (V 0x3de01fe65fe6455006d509810554227500) (V 0x7d109fea539845e807fa512305d1007f80) (V 0x7d9090e01fee47bc055209cfc95d8454c0) (V 0x43809ff25d062508066309b00541c06c00) (V 0x75f09b3c110847fd07fd515181ff446600) (V 0x659015509b6627fe04f8019909ff844b00) (V 0x52b11ffe5ffe4360074409e3c94b847900))))
-private def pmC4 : T8 := (B (B (B (V 0x7c509720554e078006db09554988048000) (V 0x769815541e4e2801044411b6c9d4005540) (V 0x55681d889800455607d109f44906826400) (V 0x56a01ed8955e27440803511105f6826d80) (V 0x74909080a012466804ec12010601045100) (V 0x559098605b7e2534080551f2c90e008040) (V 0x78c0a01a556626de060c11338201847500) (V 0x807d156894a02807046e0201c5f4024400)) (B (V 0x44811e60a0224558080851590156a28000) (V 0x7e90a0265464066c07e9093b05b8a26e00) (V 0x654110e01f5627a604dd1202858c044980) (V 0x55c818d8602e455c066d0202c532007a80) (V 0x80cd20324ea0276807df094a0603046600) (V 0x67109578a0364654051d118005d4225580) (V 0x55f09f389f1023e806e709f809368080c0) (V 0x6db117a0557e280f07940924819c8280e0)) (B (V 0x810d15809fb62810044a01ec49b9005400) (V 0x49b1204659c80510070811d4c958225700) (V 0x67509ba89374081207e908fc0a04848100) (V 0x7ee0958419e0467405341204c5eda24e00) (V 0x561019c81bd84498081452050513847300) (V 0x7cb09e60958e281504ec094a0605448140) (V 0x816d138859e027d0056409998205844200) (V 0x3c00205e605e456407f2099e0926c07980)) (B (V 0x693120625596267807ee095841d3806c00) (V 0x7e808ea09fb0269005100206458d845640) (V 0x4e711f809bc62564067b0a068559a27800) (V 0x81bd1d6410e006f0081b5159c9de826680) (V 0x67d093b01f80281c0498017705e8025600) (V 0x568820765d7e2450081d51bcc94c847bc0) (V 0x81ed19f894a0481e077d094405518081c0) (V 0x6f6094d85ffe281f04541207c607c44380)) (B (V 0x53711a405a00251006e011fb0952a06000) (V 0x68109d8890e027bc0821510e0208448200) (V 0x7b3095b0a08a4540056a02088608845680) (V 0x56d09a089ffe256a06f909e008fa028220) (V 0x78309f6894400762060401290609048200) (V 0x70811584192847e0054911ecc9bea24500) (V 0x3a801ea0a09a44f8082651a1095ba26f00) (V 0x827d1bf09488467c0827512e81ff228260)) (B (V 0x7ac09160589c082805700a0a0580045400) (V 0x57109e18a01024a4068709fe095ba08280) (V 0x7f50a0aa515807e006ff095c01f3225a00) (V 0x689095c89f8027e804920165060ac45000) (V 0x57309db0a0b2443807bc0a0b052a848280) (V 0x702099c815cc07ec082d515cc988046300) (V 0x82ed11b81e3027ee045c120b85dba25700) (V 0x53882008966844ec082f51dc0151846880)) (B (V 0x5dc020c255d6270207e908fc09fe028200) (V 0x78f095d8a040268c04500a0c45f0225700) (V 0x540118c060462576083251950517008300) (V 0x81309fc893d846c0068f095cc1c1a28320) (V 0x708c15e09a402834057781fa4a01823c00) (V 0x41409c209ce045760835519a01428476c0) (V 0x836d1e48929006580769815e4a03a28340) (V 0x837d0f0020de4708055511ffc9a4005780)) (B (V 0x57a820e260602528051009f14951848300) (V 0x7bc0a0e6518848390839512c05de226900) (V 0x695095881f262776055011a401ae845100) (V 0x4380a0ee5e60246007dd0a0ec55f006e40) (V 0x83cd168055f6283c081b095f01a5827800) (V 0x83dd15005c3e283d046501b30602a25100) (V 0x510120fa57e844a4083e51f7494a046900) (V 0x654120fe55fc07f806a51119060fc483e0))) (B (B (V 0x840d15f021024618055511a40605825000) (V 0x580818c060102580071c1204c8e7008400) (V 0x71409e00960628420630116049e7827080) (V 0x843d10e09a68084305820a10c610c44500) (V 0x468121125b304520084451a7092fc07e80) (V 0x845d2028960e252807a109608211447e00) (V 0x717111801f2027ce04b6020109a7825800) (V 0x5850a0589ffe257c069f09c38161227980)) (B (V 0x7ae81f208fc008480848514005c6226800) (V 0x5a0014a01e1e2849058609a80a08a24b00) (V 0x51001c68a12a4468084a51e90961a28480) (V 0x7a709a8892f047f8084b514d0599847800) (V 0x82a096209fb6271a03fc09ff0a13045700) (V 0x58909e2899084510071882134562006400) (V 0x668120589588484e084e50f3020a0284c0) (V 0x80309628a13e463005460207c968025880)) (B (V 0x4bf11860614244ec08505214051a806c00) (V 0x78f09c809626085106a7094c0614448500) (V 0x852d162c16c8485204a40a148614844600) (V 0x46e0214e614e449807b401770163228520) (V 0x83409f8093c406a8072309634a05827800) (V 0x81f091c05e7807d0058e09ad05aa8257c0) (V 0x58f0a15a615a458e06a90215852fc07800) (V 0x7260a15e508028570794094401d8845a00)) (B (V 0x624110e0a1624858058981ab09fe225800) (V 0x59109f609c8c04380859520ac959048580) (V 0x8340996056440678085a51644983848580) (V 0x75011638216e479403cc0a07ca0e825280) (V 0x50a021725a900592085c51ca4948846a00) (V 0x65c11ed8964e285d081f091d05caa285c0) (V 0x6db11650a0d026b0055c11c20617844800) (V 0x595096f81e6e259407b90a17c51b8085e0)) (B (V 0x860d1ff891b828600678116501f8028400) (V 0x861d16589ad0272c059582184614303c00) (V 0x474020589ef0257c06811190055c047e00) (V 0x863d1e14152406b4082a09320610027e00) (V 0x864d11d021924864054011ef096f845900) (V 0x46e02196606025980654121945450472c0) (V 0x866d1cc890e026e0086651590611226900) (V 0x618115185cce27bc059a09ae0a19c45940)) (B (V 0x59b0a0e89fa023c008400a1a0566808600) (V 0x869d1ae8966e282806d5113b0186008680) (V 0x86ad13801e962816047a01cd49fda25980) (V 0x59d0a1ae5af0259a08340a0a0933846b80) (V 0x5400a1b2562607f207c50913020e226900) (V 0x8430932020d026bc0519121b461b4459c0) (V 0x546018605ce6259e08250a10091f847b00) (V 0x8310a0e894b8473806bd0167ca03a27e00)) (B (V 0x845095a85b00281804d1121c05eaa24800) (V 0x480121c661c64514087151440950008700) (V 0x717020d095f046b80872515cc1ce007e80) (V 0x73e092005ffe287305a001fc09b0824c80) (V 0x55f11cf8a1d2451006c309eb495a848700) (V 0x875d21d64e10083407f40968ca1d446c00) (V 0x6c50965c21da473e057c11b109d8845580) (V 0x56401ce061de444007410a1dc569227a80)) (B (V 0x878d1b08169628780735113081b1828700) (V 0x879d14785fe0287904200a1e45bd845a00) (V 0x4d71201099c845a608580a1e8569205a00) (V 0x6bd01b00569e2834082d092001ed227c80) (V 0x87cd16a09ab8461805a7821f061f045a00) (V 0x4b0099e061f644a4087d521f450e028200) (V 0x85e0a1fa56a4087e05be014d061f8487c0) (V 0x7c5016a41abc080405aa09a4061fc44600))) (B (B (V 0x46e022025ee625aa081f09b30936848000) (V 0x6db120d096ae26300881516aca20447440) (V 0x882d0f60a0d02882057c12208590005280) (V 0x5ad0a20e5c0845ac062c1207c94d008820) (V 0x85e09c2052284738088451440218a26c00) (V 0x6d1096b8a0ee288504da01b30221445ac0) (V 0x5af0a21a60462480075011b9053c408840) (V 0x887d1b4896b607bc0887515e0575848280)) (B (V 0x69f116bc22224800048802220619824800) (V 0x56a01d409920456408895222456c226300) (V 0x6d50a22a5260088a088a51040a22848880) (V 0x82a096c89d8845dc056111f80a22c45b20) (V 0x54011980623245b2070812230523008880) (V 0x88dd205896ce283406901136821a227bc0) (V 0x80c095a85b5807e00519022385d5224800) (V 0x3e409f18a1b025b2085b09b6096d227500)) (B (V 0x86109d3416d406d80890515f05d8848800) (V 0x891d10e01bd8484805b60a10c981005400) (V 0x5b68224a61c0243806db0a18496da28900) (V 0x7cb0a24e5248489306c0116dca04026d80) (V 0x654015e06252482a05b809770625045a00) (V 0x5b90a188a2564490089551cc052fc07ec0) (V 0x75781b7892c02896085e096e01b7827500) (V 0x897d1398625e485404200207ca1c025b80)) (B (V 0x5bb0a262578845b2084909fb096ea26400) (V 0x65412266558406c007d009250626448340) (V 0x89ad14a021c626e004e9120d4a1d225b80) (V 0x5bb01a405fe00540089b51d7c91f8089a0) (V 0x8520a27256f6289c06e3096f49ab847e00) (V 0x762095805b9027d005be0a2745de843f00) (V 0x42409b0061f625be082809b8015f0089c0) (V 0x81c0a27e530806e4089f516c8227c489e0)) (B (V 0x866090e0a2824762054601ef01b9825800) (V 0x59b122865f5e25be05dc02284565048720) (V 0x8400a178924808a208a2513b0628846000) (V 0x6e9097041fe028a305c209a405c0e05280) (V 0x4ec021b8a166248807da0a29055a047500) (V 0x882094a0970e282808a5515305ba828a40) (V 0x78c117109da6285e049c12080a29845a00) (V 0x5731229e5ba804ec08670a29c54dc06e80)) (B (V 0x6ed0a2a25600470806f01126022a048a00) (V 0x7df09718a22026ec05b201d8822a445c40) (V 0x5a011b5822aa454008aa520c48ea008a80) (V 0x72311ff8971c084006b4114f061c027680) (V 0x88b09368168028ac0591121f4a2b044800) (V 0x492022b65dbe25c8080109bc0972228ac0) (V 0x8aed20a0972625e8084b09724a17827d00) (V 0x8afd128062be48af0483022bc5bc825100)) (B (V 0x57011f909f3805ca06f309c20572208a00) (V 0x8b1d2178928848b1083a095a81dca26e00) (V 0x5f411730a1f6287005cb819805f9a24e00) (V 0x55811bd8622e243808910a1fc973228200) (V 0x7e909bd893d408b408b45173499c808b00) (V 0x8b5d173422d646e404600a1c0a0c025cc0) (V 0x5cd022da5ae845ce077709fa495f046f00) (V 0x6f90a220951848b708b750f00202828400)) (B (V 0x8b8d15606220267805d00a2e05de225a00) (V 0x4a409be8a25e25d008340a2e4529006900) (V 0x84309de896a8487005dc01734223828b80) (V 0x8700951857a0083005d1822ec62ec44a00) (V 0x4a812158a1b024ec08bc51bf096b047e00) (V 0x8bdd22f6544006f4077d095f05fc228bc0) (V 0x8bed129022fa47bc05a911df49bf825d00) (V 0x54601fe01ef045d406ff09fb013f848be0))) (B (B (V 0x6e412302529808c008c051650630046000) (V 0x690113b0226e28c105a911950630445c40) (V 0x5d70a30a5b30442008c252308575808280) (V 0x87309bf81680478008a2097581b0048c20) (V 0x8c4d1680631248a303cc02224a05825000) (V 0x5b0120589c1025d6078511e0c976227000) (V 0x70301d88576408c608c6512b05c2048c40) (V 0x781816c8231e4690056412260a31c44f80)) (B (V 0x5da81800632245da08c851fa010e028c00) (V 0x88e0a326541047f806cc1176ca14228100) (V 0x7fd0977099e04786058012328625224b00) (V 0x4b01232e632e457c073511c2095a808ca0) (V 0x8a30a33257762680088b090e0224a28c80) (V 0x798112c05fcc08cd05dd8233457e805dc0) (V 0x507121e8a12025d6070b0a274977a27380) (V 0x8cfd1e3092c0081c08cf51680633c46400)) (B (V 0x6b4115c01e3628d0055511ab8234045c00) (V 0x5da82008a34643f008d15234455a848700) (V 0x84c099e0563848d20738117849c3828d00) (V 0x8b109658634e48d304b001e3c9e7845dc0) (V 0x5e30a3525c40255008130235053b007000) (V 0x5640a29896c848d508af09290235446c00) (V 0x89d0942861c6270805e382358635845400) (V 0x5e509c489bd845e2085e0a01c918028700)) (B (V 0x8d8d236255180792071309794a2aa28d00) (V 0x8d9d15f01b58086c050d11e00636444b00) (V 0x4380236a636a45e608da517a0179a27f80) (V 0x8dbd2280979e271407801179c9e5a28da0) (V 0x798091302372482805a1122749ab845100) (V 0x5e909e60a2ce258007170a22097a008dc0) (V 0x89d0a2389020285e08a2097a01d8847100) (V 0x717015c0616026cc05e801ad0637c45e80)) (B (V 0x4ec0a382638244b00777022b0971048c00) (V 0x8e1d1a8056a408e10831094405c6828e00) (V 0x8e2d17a0225628e204bc120449ce045e80) (V 0x4c80238e59c845a008c10a19c97b225a00) (V 0x71d09e7895d8488808e4512f0630a28e00) (V 0x8e5d17b89cb0471c05ee0a394639445280) (V 0x5c711c78a39a44ec08160a0d092fc08400) (V 0x7bc1205897be28a00618117b8239c48880)) (B (V 0x8c0097c09b8048e805ef81e849f8044800) (V 0x4c0123a663a6457c08e951c20124828e80) (V 0x7a40a20897c40668082c8164063a847980) (V 0x80e80fc023ae48eb05f20a3ac5a4045f00) (V 0x5f101e605e8405f20690023b057ca28e80) (V 0x8edd22b091e027a408b709590632827200) (V 0x725097d0a076286004a409b3063b845e80) (V 0x5f50a3be63be44b0089d09e9c965c08ee0)) (B (V 0x8f0d1c989660488208f0517a0187847800) (V 0x7aa096f8610028700438023c463c445100) (V 0x5c811a401c9805f408ca0a3c856f847200) (V 0x6c012310944008f3088d09140a3cc48880) (V 0x7b0117dc23d2461805f80a2f0a08a25f00) (V 0x5f881c98231e256407ad0a3d4531848f40) (V 0x8250a31096f84840072b09290a3d848700) (V 0x8f7d17e89cb028f705fa0a3dc5d8844800)) (B (V 0x41a023e261f625fa08f8519f055f007800) (V 0x8ac09c2055b8472c08f9517e81fa048f80) (V 0x8c9093205d8848fa05f5822909cb825f80) (V 0x5fd0a3ee63ee4510069c121c097f227bc0) (V 0x8d60a3f2532008b206f9117f4a3f046e00) (V 0x6e41151823f648fd055801890630025700) (V 0x5ac02328a0e804c808dc0a3f8548848fc0) (V 0x7b609b0057fe287008ff5171059c8078c0))) (B (B (V 0x900d14886376282a04cc12130a40046000) (V 0x4ec0a260968025b009015240457fa07300) (V 0x7350a40a580627b60902512c0221a29000) (V 0x8c109680640e46900522020bca40c46000) (V 0x5d711cd89ef045b208d609ee4933849000) (V 0x87c0a416580c08ac07350180c9b9009040) (V 0x747115f01ce0290605dc12418641843c00) (V 0x4c801ef0a41e45ac080201c38181229060)) (B (V 0x908d1fb814a04708085509814a35828800) (V 0x8e709340638e27bc05cd1222c9ce826000) (V 0x6070a338a42a460605ee0242854a008400) (V 0x8e80a35890e00834090b514ac242c47380) (V 0x69011820a34628c005be01b005f0226000) (V 0x52b12370a43644c8090d51ef0575847bc0) (V 0x85b09860180c090e0884095e05cf828700) (V 0x8e5098241c20490f04d41243c643c46080)) (B (V 0x60a824425c08448008940a440570847000) (V 0x73f023289770491107c081350630a28340) (V 0x912d16c862202740057d11f14a17825e80) (V 0x60d098602300260c09135244c505008980) (V 0x7c80a22098362914074309830245047b00) (V 0x8ae094b85c980915057c0238c9ef044b00) (V 0x4800a3509f26256408d309d10983a29140) (V 0x8430a45e583c05e808dc09730645c48580)) (B (V 0x8ca09290219029180531123949ce806000) (V 0x5b20246664664610074709c5c184228800) (V 0x8c70a46a518028d608f7096505f3227400) (V 0x5a009848a2ce291b061209d10224025100) (V 0x61309d88647244d808e50a274984208200) (V 0x91dd1d2894ac08640848096801d28291c0) (V 0x91ed16086286273804ce0247863d226100) (V 0x6150a47e5c20460c07501247c566847480)) (B (V 0x74d0a1a897340920092051080a12a29000) (V 0x8f3098542486464005cd124845f4a25a00) (V 0x4bf01d38a3c02616086d0a394926027c80) (V 0x923d1f2c16e0492306e41185ca48c49220) (V 0x8f70986098d808ca060481ef0640024800) (V 0x4e011f805e784534092551d40986009240) (V 0x926d249a5866275007d70985423a029240) (V 0x89c09388249e48dc061981cb05bd845780)) (B (V 0x57c023e0a4a246180672024a0536829200) (V 0x7d5821489368092908d509790640026300) (V 0x753014d024aa4804061c09d50a46405800) (V 0x61c824ae5f6e24e009060a3a09630492a0) (V 0x81f11d5898762708092c51770598009280) (V 0x8570968064b648dc042c0a4b464b445e80) (V 0x61f0a4ba5d60261e092e51d40587807300) (V 0x71c12310987e292f0879090e01f7a292e0)) (B (V 0x7e0098809fb8475805a002460238225400) (V 0x6210992062ce261e09060a4c4538808700) (V 0x932d24ca529008a0075b097a063b828480) (V 0x8fc098781d7027e00591124cc643224e00) (V 0x4e602170a2a0262207e309a4017e848700) (V 0x87f0a4d6588e26e0093551500644829340) (V 0x91409200a4da48f005cd124d856f806180) (V 0x4ec0a4de63ee25280753024dc587807e00)) (B (V 0x7d011d8853a8493808cf09890244227400) (V 0x761097b85f9e2939062581d80a20826240) (V 0x6270a208a3f02438093a52184989a29380) (V 0x93bd1c20564408dc0798117605bd848a00) (V 0x93cd189c24f2493c048009f8024f046200) (V 0x627024f65d8805c4091b0a4f4538026900) (V 0x654124fa58a6293e0866093b0635227500) (V 0x8c1092c0a05847640601122c0a3a826240))) (B (B (V 0x62b09d881fb6262a09405250053b009000) (V 0x941d2506581047ec06f0116c821a228c40) (V 0x88b097a05da02866052b02304a45a24e00) (V 0x44c02428a50e45a009150995058b229420) (V 0x9060a51256c806c00944518b49fc229400) (V 0x7f2093b022e028fc062e0a1ac9da825400) (V 0x62e81de86184062e071c1251856c849440) (V 0x92109f8050e0294708f7098bca51c47080)) (B (V 0x76d098c0a52247e0063009db0a52045a00) (V 0x5d012526637e24f006540a40098c009480) (V 0x94ad1ae058c629060917095181db008c00) (V 0x92409758652e494b04da023dc9fda25a00) (V 0x54f124709b6045ee092a0a530568046000) (V 0x72c11fe097a00870094d513b02442294c0) (V 0x875098c01fd4077006340a250a0a046300) (V 0x5b201dc8a53e454c08e50a53c52c0294e0)) (B (V 0x950d254258d628ca065401540254049400) (V 0x951d18d89b084894063609e30654444e00) (V 0x4a40a54a649025e808c409c30551809500) (V 0x7fe0a54e58de276c0929098d8222007080) (V 0x8ff08fc024c028c005a0024409dd826300) (V 0x6390a1841ffe261e07770a34c97b849540) (V 0x9060a49092c007fe089d098e4a55847700) (V 0x738118e422bc0957055511de0a05846380)) (B (V 0x63902320a562446009585200498ea28400) (V 0x87f09dd816f84959091a098ec999849580) (V 0x738017e8656a495a04fc12490a4da25100) (V 0x63d09f381df0263c095b51ef058f007780) (V 0x6cc025725338295c08dc093b0241829580) (V 0x95dd17b865764660063d8246ca4ea25c00) (V 0x63f09c20643625a008070a49093f848700) (V 0x9360a41898ae095f06cc115606340295e0)) (B (V 0x960d16801c884960060c125805d8845000) (V 0x43802298a5864640096151c0057a0480a0) (V 0x92a0a02898484744096251904a21a29600) (V 0x963d14005ef047bc05400a58c5e0006300) (V 0x596025926592455807830a4b4990809600) (V 0x8e50a596540848d0080d0990824ea26c00) (V 0x78509910a2b0296605cd01770259846400) (V 0x6450a59e5fe044f809675259c555408f80)) (B (V 0x81009cc0591409680968515f01e1827e00) (V 0x8af09440249029240500023eca5a445a00) (V 0x646825aa57a02646088e0a454991a27800) (V 0x710122389878475009470941065ac496a0) (V 0x94809920a5b247800561125b0640226300) (V 0x61811e28a5b6464809300a02810e008dc0) (V 0x96ed22c89870488e078b097a01ef048c00) (V 0x753119289e28096f05e8025bc657704200)) (B (V 0x50812058a5c2464208b509e3097a049600) (V 0x8b9023b89584078c094a096d0650829700) (V 0x92d093b022562816064c0a3809d4045a00) (V 0x646825ce62e0264c0666025cc593229100) (V 0x9510a4189428492a08c40159063ca26e00) (V 0x75301938a5d6491405b911bc0606a26480) (V 0x4ec0a260a5da44800976525d8593808100) (V 0x977d19e05810492409775192c1e4829760)) (B (V 0x8f7098605e6048b8050a025e060d046400) (V 0x6510a4909e5024ec097952520984847800) (V 0x6e0123a0993e090607d11143062f829780) (V 0x97bd171025ee4794065209e6065ec46500) (V 0x5e801ce065f24652097c5227490e009780) (V 0x8220a5f65518293006b40186065f4481c0) (V 0x97ed15a85e60297e06540a5f865f845100) (V 0x51012530a07c0654094b09e50195007800))) (B (B (V 0x980d24d8975846780834117b8260049000) (V 0x981d1220a60649240561026045c8046540) (V 0x6271260a660a4654070801dd0595a29800) (V 0x8c70a60e544009830983517c05c5c07980) (V 0x6841180c258028a2063011e70a61045400) (V 0x5be0207c261644b008701261458c049840) (V 0x96309e7895c049860986519649d7848f00) (V 0x96509968a4c0278005141229ca0e846540)) (B (V 0x60f123289b58065a082b0a514995007800) (V 0x7a10a62657e049000989510e0256229880) (V 0x98ad1970a62a47a005d60262860b225a00) (V 0x52b01b8025a0265408ac0a4c0945848280) (V 0x98cd1d885860098c07a309974a63048a00) (V 0x8fc0997417a02948065e0a63464ea25100) (V 0x4ec0263a63940570098e51cb05720498c0) (V 0x98fd263e58d846e0083109770663c498e0)) (B (V 0x7f8114606436294a06600a0c49e9826000) (V 0x63312530a646460407a70a58095cc09240) (V 0x8340a64a54684888099251734240026900) (V 0x7a9095d862ce2993066181d40664c45e80) (V 0x6271265260d6251009270a400978849900) (V 0x96909c205986083409120998c9e7808ac0) (V 0x9560998c25b0299603c01265864f826600) (V 0x61e020585eb0266408d909ef0599227a80)) (B (V 0x7ad0a50899962908095a0945020d009900) (V 0x81301880666647ac06660a66462e225100) (V 0x63f11a40610045c8096f0a668529009980) (V 0x8bb0a66e55f0499b07ad0199825da299a0) (V 0x99cd18005d884798066842370a67045000) (V 0x4b00a568a58e266607e011bd059a2291c0) (V 0x8701267a573407a8099e515a82678499c0) (V 0x93209440267e48dc066a0a59c9a5846680)) (B (V 0x57c026826682461807b30a68059aa27800) (V 0x9a1d2100947809a108b38183061c047000) (V 0x7b5094a0a10629a2066c09ed0a5f826600) (V 0x66d0a68e647e245009a3525bc97a009a20) (V 0x9a4d1e7818b849a40762019b01bf849a00) (V 0x9a5d18c064de28c0052201ec06694466c0) (V 0x5d71269a5de8465409a652580960846c00) (V 0x6900269e57c409a709140949065c828400)) (B (V 0x97e095f0261627380615120d066a046600) (V 0x66f01ee89e004600096f0a3a0949849a80) (V 0x8eb0a49099c628340774119c4a6a849a80) (V 0x953099c89d0049ab05280a6ac66ac44b00) (V 0x528126b266b245e808ca09a70589c09a80) (V 0x96f0a08059ce27bc09ad519bc1f3849ac0) (V 0x84c094a0661629ae0673824f49c2005700) (V 0x61011e60661e25e807bf0a5bc977049480)) (B (V 0x98a0a6c251b8089809b0519d4a6c047800) (V 0x6ae019d426c6484c05f411ef0250a26740) (V 0x676826ca66ca4528084f0a6c859da29000) (V 0x96009f08990849b309b3513b09dc048e80) (V 0x990099e0a05849b40514024b49f2046300) (V 0x58b125f89e00467809840a6d4595606900) (V 0x76412028187849b609b65120026d848c00) (V 0x8f7098d8614e27bc05cd026dc664826780)) (B (V 0x67b09c2065e6257c09240a5b094b849b00) (V 0x9b9d252099ec08f406a8119eca6e449240) (V 0x9bad19501f180920063c12154a35a25200) (V 0x52e026ee659e25dc093609f20944029580) (V 0x76202358176007c80999099f4a6f048400) (V 0x992090e026f649bd0654126f45f2826780) (V 0x67f0a4a0a166267e072c1236499f209300) (V 0x97e0a62892e807bc09bf519f826fc47c80))) (B (B (V 0x73001a00a70249c0058e01f30a4ea26000) (V 0x6810a640a220451009c15216c9a0228d40) (V 0x9c2d1f389a040936086111a049ab849c00) (V 0x85e09770270e49c304ec0a400a70c45400) Z Z Z Z) Z Z Z Z Z Z Z))
-private def mertC0 : T8 := (B (B (B (V 0x7cfdf3f7f020c0) (V 0x7ef9ebe7cfdf3e) (V 0x7cfdf3d7af9f3f) (V 0x78f5f3f7efdf3e) (V 0x80fdf3f7ef9ebc) (V 0x7af9ebd7af9fc0) (V 0x7cf5ebe7cf5ebd) (V 0x7efdf3f7f01fbe)) (B (V 0x7af9fbe7cfe03f) (V 0x78f5f3d7af5e3d) (V 0x7ef9ebc78f5e3c) (V 0x850603f7ef9f3f) (V 0x7cfe04183060c2) (V 0x78ede3d7af9ebe) (V 0x7af1dbb76e9dbc) (V 0x7cfdfbf7ef9ebd)) (B (V 0x7efdf3d7af9fbe) (V 0x7ef9ebc78f5f3f) (V 0x7f02041830603f) (V 0x80fdf3f7ef9fbf) (V 0x7f01fc081060c0) (V 0x78f1ebe7cf9fbf) (V 0x78ede3d7af9ebc) (V 0x76f1ebd7af1ebc)) (B (V 0x70e5cba74edd3b) (V 0x7af5e3b76e9cb8) (V 0x8301fbe7cfdf3d) (V 0x87122c4890e141) (V 0x810614387121c3) (V 0x7f020c080fdfc0) (V 0x7cf5f3e7cf9f3f) (V 0x7f01fbe7cfdfbe)) (B (V 0x7cfdf3e7cf5f3f) (V 0x7af9f3f7ef9fbe) (V 0x7af5e3d7af5e3d) (V 0x72e1cba74ede3d) (V 0x72e1c3972e1cb9) (V 0x7cf5e3b76e9cb9) (V 0x7af9fbe7cfdfbe) (V 0x78ede3d7af5e3d)) (B (V 0x7ef9ebd7af1ebc) (V 0x8506040810603f) (V 0x870e1c285060c2) (V 0x83060c2850e143) (V 0x7f01fc080fe041) (V 0x7f020c08101fbf) (V 0x7af5f3f7ef9fbf) (V 0x7cfdf3d7af9f3d)) (B (V 0x7ef9ebe7cf9ebe) (V 0x830a0c2850603f) (V 0x80fe04080fe041) (V 0x830203f7ef9fc0) (V 0x8101fc08106141) (V 0x7af9fc080fe040) (V 0x72e9dba74ede3d) (V 0x74e5c376ee1cb9)) (B (V 0x76f1dba74e5cba) (V 0x74edd3b76edd3b) (V 0x74e5d3972e9cba) (V 0x74edd3a74e9dba) (V 0x76f1e3b76f1dba) (V 0x76ede3b76f1e3b) (V 0x76f1dba74ede3b) (V 0x78edd3b76ede3b))) (B (B (V 0x7ef9fbe7cf5e3c) (V 0x7ef9ebd7af9f3f) (V 0x7ef9fbe7cf9fbf) (V 0x8506041830603f) (V 0x890e1c387121c2) (V 0x8b122458b1a2c4) (V 0x8d1a2c48916245) (V 0x8b163458b1a2c6)) (B (V 0x8d163458b12245) (V 0x8f1a3c68d1e346) (V 0x89163458b1a347) (V 0x8106142850a1c4) (V 0x7cfdf3f7ef9fc0) (V 0x7af1dbb76f1ebe) (V 0x7af9f3d7af9ebd) (V 0x7efe04080fdf3d)) (B (V 0x72e9dbc78f5f3f) (V 0x70ddc3972e9d39) (V 0x6ad9ab66cddc38) (V 0x6cd5b356ad1a35) (V 0x6ad1ab66cd9ab6) (V 0x6cd5ab468d5b35) (V 0x72e1bb76ee1bb6) (V 0x78eddbc78edd39)) (B (V 0x76ede3d7af1dbc) (V 0x7af9ebc78f5e3b) (V 0x7cfdfbf7ef9f3d) (V 0x7cf9ebe7cf5f3e) (V 0x76f1ebe7cfdfbe) (V 0x7af9f3d7af5e3b) (V 0x7af9ebe7cf5f3d) (V 0x7cf5e3c78ede3d)) (B (V 0x7cf9f3f7ef9ebe) (V 0x7efe03f7ef9ebe) (V 0x7ef9fbe7cfe03f) (V 0x8301fc0810603f) (V 0x8506143870a0c1) (V 0x83020c081060c2) (V 0x8106143870e141) (V 0x7af1ebe7cfe040)) (B (V 0x7af9ebd7af1ebd) (V 0x7efdfbf7ef9ebd) (V 0x7efe041830203f) (V 0x7af9ebe7cfdf3f) (V 0x850603f7efdf3d) (V 0x85060418306142) (V 0x7f01fc081060c2) (V 0x80fe03f7efe03f)) (B (V 0x81061418301fc0) (V 0x7f01fbf7f020c0) (V 0x81060c0810603f) (V 0x89121c3870a0c0) (V 0x8b1a2c489121c4) (V 0x870a1c4890e245) (V 0x870a141830a1c3) (V 0x890e143870a143)) (B (V 0x8916243870e244) (V 0x870e141830a1c4) (V 0x850e1428506143) (V 0x830a141830a1c2) (V 0x850a0c28506141) (V 0x850604183020c2) (V 0x7f0204183020c2) (V 0x78f5f3f7f01fbf))) (B (B (V 0x76f1ebd7af1e3c) (V 0x70e5d3972e5d3b) (V 0x78edd3b76e9cb8) (V 0x74e5d3a74eddbc) (V 0x74eddbc78eddba) (V 0x6eddc3972e1cba) (V 0x72e1c376eddc37) (V 0x70e5d3b76edd39)) (B (V 0x6ad9ab66cddc38) (V 0x68d5b356ad1a35) (V 0x66c98b264c99b4) (V 0x66c99b468cd933) (V 0x6ad5a3468d5a33) (V 0x68cd9b264cda35) (V 0x72e5c376ed9ab4) (V 0x74eddba74e5d39)) (B (V 0x78ede3b76e9cba) (V 0x76e9dba74ede3c) (V 0x76edd3b76f1e3b) (V 0x72e5d3b76ede3b) (V 0x76e9cb870e5c39) (V 0x78edd3a74e5d3b) (V 0x7ef9f3d7af1dbc) (V 0x7efdf3f7ef9f3f)) (B (V 0x7af9fc080fdf3f) (V 0x7cfdf3f7ef9ebd) (V 0x7af9ebe7cfdf3e) (V 0x7cf5f3f7ef9f3d) (V 0x80fdf3d7af5ebe) (V 0x850603f7f020c0) (V 0x83020c183020c2) (V 0x81060c2850a141)) (B (V 0x830603f7f01fc0) (V 0x830a0c08106041) (V 0x7f01fc080fe041) (V 0x78f5f3f7f01fbf) (V 0x7f01fbe7cf5ebc) (V 0x7f01fbf7efdf3f) (V 0x8106141830603f) (V 0x83020c183020c0)) (B (V 0x8d162c4890e141) (V 0x8f1e4478f1a2c6) (V 0x8f223c68d16347) (V 0x8b163478f1a3c7) (V 0x8d162458b122c5) (V 0x93224c8911e3c6) (V 0x91265499326549) (V 0x952e64b972a4c8)) (B (V 0x972a5cb972a4ca) (V 0x973264c993664b) (V 0x9326449932a5cb) (V 0x8f223c68d1e449) (V 0x89163468d1e447) (V 0x850e1438712244) (V 0x830a1c2850e1c2) (V 0x8712243870e141)) (B (V 0x8916243870e243) (V 0x87121c387121c4) (V 0x7cfdfc08106143) (V 0x7efdf3d7af9fbe) (V 0x7af9fbe7cf5f3f) (V 0x8101fbe7cfdf3d) (V 0x80fe0408106040) (V 0x7ef9fc081060c0))) (B (B (V 0x8106141830603f) (V 0x7af9f3f7f01fc0) (V 0x78f5f3e7cf5e3d) (V 0x7af9f3d7af1ebc) (V 0x7af5e3c78f5f3d) (V 0x72e9dbc78f5f3d) (V 0x78edd3972e5d39) (V 0x72e9dbc78f5e3c)) (B (V 0x6cddc3972e1c39) (V 0x66d1ab66cd9ab6) (V 0x68cd93366d19b3) (V 0x64c593264cda34) (V 0x62c183162c99b2) (V 0x68d19b468cd931) (V 0x6ed9ab66cd5ab4) (V 0x6ad9bb66cddb37)) (B (V 0x66c99b468d5ab5) (V 0x6ad19b468d1a33) (V 0x6cd5b356ad5ab5) (V 0x6cddbb870ddbb6) (V 0x66c99b366d1ab6) (V 0x68cd9b468cd933) (V 0x70e1bb66cd9ab4) (V 0x72e1bb76ee1bb8)) (B (V 0x70ddbb870ddc39) (V 0x6ad9bb870ddc38) (V 0x6ad1a356ad9b35) (V 0x68d5b356ad5a35) (V 0x70e5c376ed9ab4) (V 0x74e9cb972e9cb8) (V 0x72e9d3972e1cba) (V 0x6cd9bb870e5d39)) (B (V 0x74e5d3972e1bb6) (V 0x76e9cb972e1cba) (V 0x74e9cb972e9dbb) (V 0x7af9ebc78eddba) (V 0x7af9ebc78f1ebd) (V 0x7ef9ebc78ede3d) (V 0x7cfe04080fe03f) (V 0x7f0203f7ef9f3e)) (B (V 0x8102041830603f) (V 0x7cfdf3f7f020c0) (V 0x76f1ebe7cf9ebe) (V 0x74ede3d7af1dbb) (V 0x7af1dba74e5cba) (V 0x78ede3d7af5f3d) (V 0x76ede3b76f1dbc) (V 0x78ede3c78edd3b)) (B (V 0x7ef9f3e7cf5ebc) (V 0x7cf9ebe7cfe03f) (V 0x890e1418301fbe) (V 0x830a14387122c4) (V 0x8506141830a0c1) (V 0x8b121c4890e1c2) (V 0x8b162458b16345) (V 0x8f1a2c48916345)) (B (V 0x8d163468d1e447) (V 0x8b1a3478f1a2c6) (V 0x89122c48916245) (V 0x830a1c48916244) (V 0x850a1c28506041) (V 0x870a0c2850e142) (V 0x850e1438712243) (V 0x8f1a2c489121c2))) (B (B (V 0x8d1e4499322447) (V 0x8f223c78f1a346) (V 0x8d162c68d1e347) (V 0x91223c68d1a3c6) (V 0x850e2458b1a3c8) (V 0x80fe041830a0c2) (V 0x870a0c08106040) (V 0x830a1c48912243)) (B (V 0x80fe03f7efe041) (V 0x870a0c18301fc0) (V 0x8106142850e143) (V 0x7af9f3f7f01fc0) (V 0x7efdfbe7cf5f3d) (V 0x7ef9fbe7cf5f3f) (V 0x7cf5ebc78f5f3f) (V 0x850a0c080fdf3e)) (B (V 0x8b121c2850e1c2) (V 0x911e3458b16245) (V 0x93224c993223c8) (V 0x91264489126549) (V 0x911e3c89126448) (V 0x932654b972a4c8) (V 0x992e64b972a4c9) (V 0x912654b97325cc)) (B (V 0x8f223c68d1e448) (V 0x8f224478f22447) (V 0x95264499326447) (V 0x8d163478f224ca) (V 0x890e24489122c6) (V 0x8712243870a1c4) (V 0x81020c28506143) (V 0x7cf9ebe7cf9fc0)) (B (V 0x7cfe0418301fbe) (V 0x7ef9fbe7cf5f3e) (V 0x870a0c1830203f) (V 0x8506143870e243) (V 0x7cfdf3f7f020c2) (V 0x78f5ebd7af9ebe) (V 0x76e9d3b76f1ebc) (V 0x7af5ebe7cf5e3b)) (B (V 0x7cf9ebe7cfdf3d) (V 0x70e5d3b76f1ebe) (V 0x6ed9bb870e5c38) (V 0x68d5b376ed9b37) (V 0x68cda356ad5a34) (V 0x64c593162c99b4) (V 0x62c99b366c98b2) (V 0x66d1a3366c98b1)) (B (V 0x68d1ab66cd5a33) (V 0x68d5a356ad19b4) (V 0x6ad1ab468d5ab4) (V 0x70ddb356ad9ab5) (V 0x72e1bb66cddbb8) (V 0x74e5c3972e5c39) (V 0x74e5d3b76e9dba) (V 0x7af1ebd7af1dba)) (B (V 0x7f0203f7efdf3d) (V 0x7cf9fbe7cf5f3f) (V 0x850603f7ef9fbe) (V 0x7efe04081020c2) (V 0x7efe03f7f01fbf) (V 0x7af9fbf7f0203f) (V 0x76f1e3d7af5f3d) (V 0x76e9cba74edd3b))) (B (B (V 0x80fdf3e7cf5e3b) (V 0x850a14183020c0) (V 0x8b1624387121c2) (V 0x8b1a2c4890e245) (V 0x890e2448916245) (V 0x8f223c68d16244) (V 0x911e3478f1a347) (V 0x93223c891223c8)) (B (V 0x952654993224c9) (V 0x8f223c78f224ca) (V 0x932a54a9526447) (V 0x9b3664b972a549) (V 0x952e5ca952e64d) (V 0x91264478f224ca) (V 0x89163478f1e448) (V 0x830a1c489162c4)) (B (V 0x7af5f3f7efe041) (V 0x72e9dba74ede3d) (V 0x70e5d3a74edd39) (V 0x66d1a356ad9bb8) (V 0x6ad5b366cd5a33) (V 0x6ad19b264cda35) (V 0x64c593366d1a35) (V 0x64cd9b468cd932)) (B (V 0x62c18b060c58b2) (V 0x60c593366cd931) (V 0x5ebd82f5eb97b0) (V 0x5ab572e5cb572f) (V 0x58b56ae5cb572d) (V 0x54a94aa54ad62c) (V 0x509d4274ea14aa) (V 0x56a94a8509d428)) (B (V 0x54a552b56b15ab) (V 0x54a552b56a952a) (V 0x52a13a850a14aa) (V 0x54ad52952a9529) (V 0x54a542850a54aa) (V 0x56a952b56a94aa) (V 0x5cb96ac58ad52b) (V 0x58b562d5ab572e)) (B (V 0x5ab96ac58b16ac) (V 0x5cbd72d5ab56ad) (V 0x5ec17ae5cb56ae) (V 0x60bd72f5ebd72f) (V 0x5cbd72f5ec18b0) (V 0x5ec17af5eb97ae) (V 0x64c58b060bd82f) (V 0x62c582f5ec18b2)) (B (V 0x64c58b060bd831) (V 0x60bd72f5ec18b2) (V 0x62c98b060c5830) (V 0x62c582f5ec1831) (V 0x6cd5a3366cd931) (V 0x72e1bb76ed9ab6) (V 0x74edd3a74e5d39) (V 0x76e9d3972e1cba)) (B (V 0x74e9dba74edd3b) (V 0x70e5c3972e9dba) (V 0x76e9cb870ddc38) (V 0x76e9d3b76e9dbb) (V 0x7cf5e3b76e9d3b) (V 0x78f5f3d7af5ebe) (V 0x78edd3b76f1ebc) (V 0x7af1ebd7af9ebc))) (B (B (V 0x7af9f3d7af5f3d) (V 0x78f1dba74ede3d) (V 0x80fdf3d7af1dbc) (V 0x8d16243870a0c0) (V 0x8b1a3c8911e346) (V 0x8d1e3458b1a345) (V 0x890e24489122c6) (V 0x8d16243870a1c4)) (B (V 0x8f1a2c58b122c6) (V 0x93224478f1a347) (V 0x952a4ca9526549) (V 0x952e54b97325ca) (V 0x91224478f224ca) (V 0x8d163478f1e448) (V 0x8d1e3458b1a346) (V 0x972a4c891223c6)) (B (V 0x972a5ca952e54b) (V 0x9b325cb972e54b) (V 0x992e5cc993664d) (V 0x9d3a6ce9d3664c) (V 0xa3427d0a13e7ce) (V 0xa3428d2a54e951) (V 0xa3427d0a1468d1) (V 0xa13e84f9f42851)) (B (V 0xa34a8d0a1428d0) (V 0xa94ea53a74e951) (V 0xa94ea54a952ad4) (V 0xaf5ab55ab529d4) (V 0xa54a9d4a956b57) (V 0xa54ea53a7529d2) (V 0xa956a53a74a8d2) (V 0xa94e952a54ea54)) (B (V 0xa34a8d2a54e9d4) (V 0xa54ea53a74e951) (V 0xa34284f9f428d2) (V 0xa146952a54e951) (V 0x9d3e7ce9d3e7d0) (V 0x972e64d9b3a7ce) (V 0x992e64c992e64b) (V 0x9d3e74f9f3a6cc)) (B (V 0x9f427ce9d3e74e) (V 0x9d3e851a34284f) (V 0x9f3a7d0a1427ce) (V 0x9f428d0a13e74f) (V 0xa13e7cf9f3a7cf) (V 0x9f3a74d9b3a7d0) (V 0xa1427d0a13e74f) (V 0x9f3a7ce9d3e7d0)) (B (V 0x9b3a7d0a13e74f) (V 0x952e64d9b3a6cd) (V 0x932654b972e5ca) (V 0x972a4ca952a4c9) (V 0x97325ca952e64b) (V 0x992e64c993664b) (V 0x99366cd9b3a6cc) (V 0x972e54b97326cc)) (B (V 0x952e64c992e64b) (V 0x8d1e3478f224ca) (V 0x8b121c48916346) (V 0x8d162c58b1a345) (V 0x87122c68d1a2c6) (V 0x87121c4890e243) (V 0x870e142850e243) (V 0x87122458b121c3))) (B (B (V 0x850a1c28506143) (V 0x80fe04183020c2) (V 0x8106143870a0c0) (V 0x7cfe0418302040) (V 0x76f1dbc78f5ebe) (V 0x76f1e3b76eddbb) (V 0x72e1cba74e5d3b) (V 0x74e5c3870e5d39)) (B (V 0x78f5ebc78eddba) (V 0x76edd3972e9dbc) (V 0x7af9fbe7cf5e3b) (V 0x74e5d3b76ede3d) (V 0x72e1cba74e5d3a) (V 0x74e5c376ee1c39) (V 0x6eddc3972e5cba) (V 0x72e1bb870ddc37)) (B (V 0x72e9d3a74e5d39) (V 0x70e5cb972e9cb9) (V 0x6ad5a356ad9bb8) (V 0x6ed9ab66cddb35) (V 0x72e5cb870ddb37) (V 0x76f1dbb76e9cb9) (V 0x70e5d3b76e9d3b) (V 0x72e5c3870e1bb8)) (B (V 0x72e9dba74edd39) (V 0x74e5d3a74e5d39) (V 0x72e1c3972e1cba) (V 0x70e1cb870e5c39) (V 0x74edd3b76e9cb8) (V 0x6ee1c3972e9dba) (V 0x74e5d3972e1bb7) (V 0x72e1cb870e5cba)) (B (V 0x70e5d3972e5d39) (V 0x6ad9bb870e5cb8) (V 0x68d5a3468cda35) (V 0x70e1c376ed9ab4) (V 0x6cd9bb870e1cb8) (V 0x6ad5b356ad1ab6) (V 0x6ad9ab468cda35) (V 0x74e5c376ed9ab5)) (B (V 0x72e9cb870e5cba) (V 0x68d5b376eddc39) (V 0x66c99b366d1ab4) (V 0x64c593264cd933) (V 0x62c993162c99b2) (V 0x62c58b060c5831) (V 0x66c98b060c5931) (V 0x62c99b468cda33)) (B (V 0x64c98b060c18b1) (V 0x6ad1ab468cd9b2) (V 0x6cd5b376eddb35) (V 0x6ee1bb66cddb36) (V 0x6cddb366cddb37) (V 0x66d1a356ad9bb6) (V 0x62c583162c9933) (V 0x64c583162c98b1)) (B (V 0x68cda3366d19b2) (V 0x68d5ab468cda34) (V 0x66c98b264cd9b4) (V 0x68cda3366cd933) (V 0x66d19b264c99b4) (V 0x66d19b366cd933) (V 0x64c58b264c5933) (V 0x5ab572f5ec18b2))))
-private def mertC1 : T8 := (B (B (B (V 0x5ab16ac58b572d) (V 0x60c582f5ebd72d) (V 0x64c593162c1830) (V 0x64cd93264cd9b2) (V 0x66c98b264c98b2) (V 0x66c99b264cd933) (V 0x66c993264cda33) (V 0x5cbd7b060c5933)) (B (V 0x60c17af5eb96ae) (V 0x66cd93366c98b0) (V 0x6ad19b264cd933) (V 0x6cddc376ed9ab5) (V 0x72e9cb870ddbb6) (V 0x6ed9bb76eddc39) (V 0x68d5ab468d5b37) (V 0x6ad19b366d19b4)) (B (V 0x6ad9b376ed9ab5) (V 0x66cda3366cda35) (V 0x62c18b264cd933) (V 0x5cbd83162c9931) (V 0x5cb96ae5cbd72e) (V 0x62c98b060bd7ae) (V 0x64c583162c5831) (V 0x6cd5a3366d19b2)) (B (V 0x6ad1ab56ad1ab6) (V 0x68cd9b468cda35) (V 0x6eddc376ed9ab4) (V 0x72e1cb870ddc37) (V 0x74edd3a74edd39) (V 0x74e9dba74e5d3a) (V 0x72e1cb870e5cba) (V 0x6ed9b376eddc39)) (B (V 0x6ed9ab66cddc37) (V 0x6ad1ab56ad9bb7) (V 0x6ad5ab66cddb35) (V 0x6cd9bb66cd5b35) (V 0x70e5d3972e1bb6) (V 0x6ed9bb870e5cb8) (V 0x6cddb356ad9bb7) (V 0x72e1bb66cd5ab6)) (B (V 0x72e9cba74e9d39) (V 0x74ede3b76e9cb9) (V 0x72e1cb972e1cba) (V 0x70e5cba74e5c39) (V 0x70e1cb870e5cb8) (V 0x6ad9bb66cd9bb8) (V 0x72e1bb66cd5a35) (V 0x78edd3a74e9cb9)) (B (V 0x7af1dba74eddbc) (V 0x76f1dbc78f1ebd) (V 0x7af9ebc78ede3b) (V 0x78edd3a74ede3d) (V 0x72e9d3b76e9dbc) (V 0x6eddc3870e5c39) (V 0x7af1dba74e5c37) (V 0x7af9fbe7cfdf3d)) (B (V 0x76f1e3d7af9ebd) (V 0x7af1ebd7af1e3b) (V 0x74ede3d7af5e3d) (V 0x7af5e3b76e9dba) (V 0x7cfe04080fdf3d) (V 0x7af9f3d7af9ebe) (V 0x7efdfc080fdf3d) (V 0x80fdfc0810603f))) (B (B (V 0x7cfe03f7f020c0) (V 0x7f01fc080fdf3e) (V 0x83020c080fdfbf) (V 0x7cfe0418306141) (V 0x7cf5f3d7af9fbe) (V 0x76ede3c78f5ebe) (V 0x74eddba74e5d3b) (V 0x72e5d3b76e9cba)) (B (V 0x74edd3972e5c39) (V 0x7cf5e3b76f1dba) (V 0x7cfdf3e7cfdf3e) (V 0x7f01fbe7cf5ebe) (V 0x850603f7efe03f) (V 0x870e24387121c2) (V 0x80fe0408106143) (V 0x7ef9f3f7f01fc0)) (B (V 0x850a0c080fe03f) (V 0x8712243870a0c2) (V 0x891624387121c3) (V 0x8f223c68d16244) (V 0x93264499322447) (V 0x952e64b972e549) (V 0x952654b97325ca) (V 0x932a4c9932a4ca)) (B (V 0x91264c99322449) (V 0x8f1e44993223c8) (V 0x932a4c8911e347) (V 0x912654993224c9) (V 0x972a5ca9526448) (V 0xa13e74d9b3264b) (V 0xa546951a3468d0) (V 0xa94e953a74a9d2)) (B (V 0xa34a9d3a74a9d4) (V 0xa34a953a74e951) (V 0xa952ad4a94e951) (V 0xa956a55ab529d4) (V 0xa7529d3a752ad4) (V 0xa546953a74a9d3) (V 0xa54e953a74a952) (V 0xa13e850a1428d2)) (B (V 0xa13e74f9f427d0) (V 0x9b3a7cf9f3a7d0) (V 0x973264c993664d) (V 0x952a5cc992e54b) (V 0x8f224ca952654a) (V 0x8d1a3c8911e347) (V 0x8b1a3c68d16346) (V 0x89163458b1a345)) (B (V 0x850e1c2850a1c4) (V 0x890e141830a1c2) (V 0x830a1c387121c4) (V 0x7cfdfc08106141) (V 0x7cf9fbe7cf5f3e) (V 0x74ede3d7af9fbe) (V 0x78f1e3b76edd3a) (V 0x76f1e3b76f1e3c)) (B (V 0x78edd3b76f1e3b) (V 0x7cf5ebc78f1ebc) (V 0x7af1dbc78f1ebe) (V 0x76f1dbb76f1e3d) (V 0x7cf5ebc78ede3b) (V 0x7efdf3f7f01fbe) (V 0x8301fc0810603f) (V 0x7f020c28506041))) (B (B (V 0x7ef9fbf7ef9fbf) (V 0x7cfe041830203f) (V 0x7ef9fbe7cf9fbe) (V 0x7af9f3d7af9fbf) (V 0x78f5e3c78ede3d) (V 0x7af9f3d7af1ebc) (V 0x7cf9fbe7cfdf3d) (V 0x7cf5e3d7af9fbe)) (B (V 0x80fdf3f7ef9ebe) (V 0x80fe0418302040) (V 0x80fe04183060c0) (V 0x7f01fbe7cf9fc0) (V 0x83020c080fdf3f) (V 0x7f020c1830a0c1) (V 0x7af5ebe7cfdf3f) (V 0x7efe03f7efdf3d)) (B (V 0x80fe041830203f) (V 0x80fe04183020c0) (V 0x87121c28506040) (V 0x87121c2850a143) (V 0x80fe0418306143) (V 0x7f01fbe7cfdfc0) (V 0x78f5f3e7cf5f3f) (V 0x76e9d3b76f1ebc)) (B (V 0x8101fbe7cf5e3b) (V 0x8301fbf7f020c0) (V 0x850e143870a0c1) (V 0x850e1428506142) (V 0x850e1c2850e1c2) (V 0x8f1a2c489121c2) (V 0x93223c8911e447) (V 0x972e54a9526449)) (B (V 0x992e5cc993664b) (V 0x993264b97325cc) (V 0x952e54b97325cc) (V 0x952e54b972a5ca) (V 0x952a4ca952654a) (V 0x8f223c891264ca) (V 0x932a4c891223c7) (V 0x99325cc992e549)) (B (V 0x93224c9932a5cc) (V 0x8f1a3478f22449) (V 0x952a4c8911e347) (V 0x9126549932a5ca) (V 0x932a4ca952a4c8) (V 0x9126549932a4c9) (V 0x912654993264c8) (V 0x932a4ca952a4c8)) (B (V 0x932a4c89126449) (V 0x912654a9526549) (V 0x89162c58b1a3c8) (V 0x8b1624387121c4) (V 0x911e4478f1a2c5) (V 0x91264c891224c8) (V 0x8b1a3c89126448) (V 0x8f1a3458b1a345)) (B (V 0x870e2458b16347) (V 0x8d162458b121c3) (V 0x9126448911e3c6) (V 0x93224478f223c8) (V 0x99325cc992e549) (V 0x9d3674d9b326cc) (V 0x9b3a7d0a13e7ce) (V 0x9d3674d9b326cd))) (B (B (V 0xa14684f9f3e7ce) (V 0x9f428d0a1427d0) (V 0x992e64d9b3a74f) (V 0x972a5cb97325cc) (V 0x992e5cc992e54b) (V 0x99326cc99325cc) (V 0x9326449932a5cc) (V 0x8b1a2c68d1e449)) (B (V 0x911e3478f1a2c5) (V 0x8b1a3c8911e3c8) (V 0x89163478f1e345) (V 0x8b1a3c78f1a2c4) (V 0x8d1e448911e345) (V 0x87122458b122c6) (V 0x850a143870a143) (V 0x8d162458b121c2)) (B (V 0x8f1a3458b1a3c6) (V 0x93264478f1a3c7) (V 0x8f22449932a549) (V 0x8d1e3458b16347) (V 0x8d163478f223c6) (V 0x8b1a2c58b122c6) (V 0x8d162c68d1e345) (V 0x89122c68d1a2c6)) (B (V 0x850a0c2850e244) (V 0x891624387121c2) (V 0x83020c2850e244) (V 0x850603f7f02041) (V 0x7af9fc081020c2) (V 0x72e9dbc78f5f3d) (V 0x76f1dbb76edd39) (V 0x6eddbb870e5d3b)) (B (V 0x70e1cb870ddb37) (V 0x68d5b376ed9bb8) (V 0x70ddb356ad9ab4) (V 0x74e5d3972e5c38) (V 0x74edd3a74eddba) (V 0x78edd3972e5d3a) (V 0x7cfdf3d7af9ebc) (V 0x7cf5ebd7af1ebe)) (B (V 0x76e9d3b76f1ebe) (V 0x78f1ebc78ede3b) (V 0x7af5f3f7ef9ebc) (V 0x7cf5f3f7ef9f3d) (V 0x7af1ebc78f5f3e) (V 0x80fdf3d7af9f3d) (V 0x830a1c2850a0c0) (V 0x7f020c08106141)) (B (V 0x890e142850603f) (V 0x870a143870e244) (V 0x850a0c2850e243) (V 0x891624387121c2) (V 0x87122c68d162c4) (V 0x8106143870a1c3) (V 0x80fe04081060c0) (V 0x7f020c08101fc0)) (B (V 0x83020c0810603f) (V 0x78f5f3e7cfe041) (V 0x76e9d3b76f1dbc) (V 0x7cf9ebc78ede3b) (V 0x80fdf3d7af1ebe) (V 0x7ef9fbf7f01fc0) (V 0x78f5e3d7af9fbf) (V 0x74ede3d7af1e3c))) (B (B (V 0x70e5cba74e9dba) (V 0x74e5c376ed9bb8) (V 0x7af1dbb76f1dba) (V 0x78f1e3d7af5f3d) (V 0x7af5f3d7af1dbc) (V 0x7ef9fbe7cf5f3d) (V 0x7af9fc080fe03f) (V 0x74e5d3b76f1ebd)) (B (V 0x6ee1cba74eddba) (V 0x6eddb376eddb37) (V 0x6cddb376ed9bb7) (V 0x6ed9ab56ad9bb6) (V 0x72e9d3972e1bb7) (V 0x70e1cb972e9d39) (V 0x70e5d3972e1bb8) (V 0x68d5b376ed9bb8)) (B (V 0x68cda356ad5a34) (V 0x66d1ab66cd5ab4) (V 0x68cda356ad5a33) (V 0x60c593366d1ab4) (V 0x56b16ad5ab97b0) (V 0x58ad5ac58b562b) (V 0x56ad52a54ad62c) (V 0x5ab96ac58ad52b)) (B (V 0x5ec17ae5cb562d) (V 0x5ec182f5eb97af) (V 0x56b162d5ab972f) (V 0x50a552b56ad52b) (V 0x50a13a8509d3a8) (V 0x52a13a74ea14a8) (V 0x50a54aa54a5529) (V 0x4e9d42952a14a8)) (B (V 0x5ab15aa54a5427) (V 0x58ad62c58ad62d) (V 0x5ab162d5ab562c) (V 0x5ab16ac58b56ad) (V 0x64c582f5ebd72d) (V 0x64cda3366c98b2) (V 0x60bd83060c58b2) (V 0x66c993366c98b0)) (B (V 0x60c18b264c5933) (V 0x5ab97b060c17b0) (V 0x5eb96ac58ad62d) (V 0x5cbd82f5ec17af) (V 0x62c17b060bd7ae) (V 0x68cda3366cd931) (V 0x6ad9ab56ad19b4) (V 0x68cda3468cda35)) (B (V 0x66c993162c99b4) (V 0x6cd9ab468cda33) (V 0x66d1a356ad9bb6) (V 0x66c99b264c5933) (V 0x5ec183162c99b3) (V 0x56ad62d5ab972f) (V 0x54a552b56ad52b) (V 0x52a552952a14aa)) (B (V 0x58b562c58ad529) (V 0x56b162b56b15ac) (V 0x5cb96ac58ad62b) (V 0x60bd72d5ab97ae) (V 0x64c593162c5830) (V 0x66c98b264c5932) (V 0x66cd93366d1a33) (V 0x64c99b468d1a33))) (B (B (V 0x64c583162c98b2) (V 0x6ad19b366c98b2) (V 0x66d1a3366cda35) (V 0x64c98b264c5933) (V 0x60c583162c98b2) (V 0x5cbd83162c18b0) (V 0x5eb96ae5cb572e) (V 0x5ec17ae5cbd7af)) (B (V 0x60c17af5ebd72f) (V 0x60c583162c18b0) (V 0x62c17af5eb97b0) (V 0x64c58b060c5831) (V 0x62c593162c99b2) (V 0x60bd82f5ec1831) (V 0x5ebd82f5ec18b0) (V 0x60bd72f5ec17af)) (B (V 0x5ec17b060bd7b0) (V 0x60bd72d5ab572f) (V 0x60bd82f5ec18b0) (V 0x64cd93264c98b0) (V 0x66d1a3366c99b2) (V 0x62c593366d19b3) (V 0x62c18b264c5831) (V 0x64c583060bd831)) (B (V 0x5cbd83162c9932) (V 0x58b572d5ab56ae) (V 0x5ab96ae5cb96ac) (V 0x56a95ab56ad62d) (V 0x58ad62c58b562b) (V 0x5cbd7ae5cb562c) (V 0x60c17ae5cbd72e) (V 0x5ab97af5ec18b0)) (B (V 0x56b16ae5cbd72d) (V 0x5ab15ab56b15ab) (V 0x5ec17ae5cb56ad) (V 0x68cd93162c582f) (V 0x5ec183162c99b4) (V 0x5ec183060c582f) (V 0x56b162d5ab972f) (V 0x54a95aa54ad52b)) (B (V 0x50a542952a14aa) (V 0x4c9d3254a993a8) (V 0x4e992a64c95326) (V 0x4a953274e99327) (V 0x48952254a95325) (V 0x4a911a448952a4) (V 0x4a911a346912a5) (V 0x50a54a8509d325)) (B (V 0x4e9d4274ea14a8) (V 0x50a54274e99327) (V 0x54a54274ea13a8) (V 0x5ab15ac58ad52a) (V 0x5ab96ae5cb972d) (V 0x5cb572f5ebd72d) (V 0x60bd72d5ab16ae) (V 0x60c593264c58b0)) (B (V 0x60bd7b060c5830) (V 0x6ad5a3366c98b0) (V 0x64cda3468cda35) (V 0x6cd5a3366c98b2) (V 0x70ddb356ad5b36) (V 0x74eddba74e5cb8) (V 0x74ede3b76eddba) (V 0x7cf5e3b76f1dba))) (B (B (V 0x81020c18301fbe) (V 0x830203f7ef9fc0) (V 0x7cf9fc08106041) (V 0x80fe03f7ef9ebe) (V 0x7af9fc081020c0) (V 0x7cf5e3d7af9ebd) (V 0x7af1ebe7cfdfbe) (V 0x7ef9ebe7cf9ebd)) (B (V 0x830a0c2850603f) (V 0x850e142850e141) (V 0x890e1c4890e1c2) (V 0x870e141830a1c4) (V 0x8d163458b16243) (V 0x93224c891223c6) (V 0x8d1e3478f224c9) (V 0x93224c8911e3c6)) (B (V 0x8f1a3c78f1e449) (V 0x8b121c48916347) (V 0x9526448911e345) (V 0x95264c993224ca) (V 0x8b163478f224ca) (V 0x8f1a2c4890e245) (V 0x89162c68d1e347) (V 0x8b1a3c68d16244)) (B (V 0x8d163478f1a345) (V 0x8d1a3c68d1a2c6) (V 0x932a4c993223c6) (V 0x911e448911e449) (V 0x952a54993223c8) (V 0x9d3a74d9b325ca) (V 0x992e64d9b3a7ce) (V 0x9d3674d9b325cc)) (B (V 0x9b326ce9d3674e) (V 0x9d3664d9b3264d) (V 0xa54684f9f3e7ce) (V 0xa74a8d0a1468d2) (V 0xa94e952a54e953) (V 0xab52a55ab5aad4) (V 0xa74e953a74ea55) (V 0xa34a9d4a94e953)) (B (V 0xa3428d0a146851) (V 0x9f4284f9f428d1) (V 0x993674d9b3a74f) (V 0x9d3664d9b366cc) (V 0x97326cd9b3a6ce) (V 0x993664c992e54b) (V 0x972a54b97325cc) (V 0x9122449932a54b)) (B (V 0x8d1e3478f1a3c8) (V 0x89162458b122c6) (V 0x850a1c4890e244) (V 0x7cfe04081060c2) (V 0x76f1ebe7cf9ebe) (V 0x78f5f3d7af5e3b) (V 0x7af9ebd7af9ebc) (V 0x7cf5ebc78f5f3d)) (B (V 0x7af5f3f7ef9fbe) (V 0x850603f7ef9ebd) (V 0x850e141830a1c2) (V 0x870a0c2850e142) (V 0x890e243870a143) (V 0x870a1c2850a1c4) (V 0x8b121c48916243) (V 0x870a1c3870e245))) (B (B (V 0x7cfdfc08106143) (V 0x78f1dbb76f1ebe) (V 0x74edd3b76f1ebc) (V 0x78edd3972e9cba) (V 0x76f1ebe7cf5e3c) (V 0x76f1dbb76f1e3b) (V 0x74e5d3b76ede3b) (V 0x72e9d3b76e9dba)) (B (V 0x76e9d3a74e5d39) (V 0x74eddbc78edd3b) (V 0x76ede3b76e9cba) (V 0x7af5ebc78ede3b) (V 0x7ef9fbe7cf5e3d) (V 0x7efdf3f7ef9fbf) (V 0x7cf5f3f7ef9f3f) (V 0x7af1ebe7cf9fbe)) (B (V 0x7f01fbe7cf5e3d) (V 0x7cfdf3e7cf5f3f) (V 0x80fdfc080fdf3e) (V 0x870e1418301fc0) (V 0x7f01fc08106143) (V 0x80fe041830203f) (V 0x8b121c28506040) (V 0x870a1c489162c5)) (B (V 0x81060418306143) (V 0x78f5e3d7af9fc0) (V 0x80fdf3e7cf5e3c) (V 0x830204183020c0) (V 0x850a0c08106141) (V 0x850e243870a1c2) (V 0x7cfe0408106142) (V 0x7cf9ebe7cfdf3e)) (B (V 0x7efdfbe7cf5ebe) (V 0x76f1e3d7af5f3f) (V 0x6ee1cb870e5d3b) (V 0x6cd5b366cddc37) (V 0x6cd9b376ed9bb6) (V 0x72e5d3972e1bb6) (V 0x7af1dba74e9d39) (V 0x7ef9ebc78ede3d)) (B (V 0x850e1418301fbf) (V 0x830a0c081060c2) (V 0x850603f7efe041) (V 0x8b121c4890e142) (V 0x9126448911e345) (V 0x93224478f223c8) (V 0x972e54b972a549) (V 0x9b326cc993664b)) (B (V 0x9f3a6ce9d3674d) (V 0x9f3a7ce9d3a7cf) (V 0x9b3a7cf9f3a74f) (V 0x992e54b972e64d) (V 0x993664d9b3a6cc) (V 0x993674e9d3a6cc) (V 0x972a54b97325cc) (V 0x932654a952e64b)) (B (V 0x9d366cc992e549) (V 0xa54684f9f3a7ce) (V 0xa94e9d2a54e952) (V 0xaf5aad4a956ad4) (V 0xa956b57af5eb57) (V 0xa74ea53a7529d4) (V 0xa74e952a54e953) (V 0xad5ebd6ad56a53))))
-private def mertC2 : T8 := (B (B (B (V 0xaf5eb55ab5abd6) (V 0xaf5abd8b15ec57) (V 0xad5ebd6ad56b57) (V 0xab529d4a956b56) (V 0xa752ad6ad56ad5) (V 0x9d3e851a346953) (V 0x992e54b97326ce) (V 0x9d3e74e9d366cc)) (B (V 0xa34a951a3427ce) (V 0xa54a9d4a94e951) (V 0xa74a8d2a54a8d2) (V 0xa146951a34a9d3) (V 0x9f3a6ce9d3e850) (V 0x9f3e84f9f3a74f) (V 0xa14684f9f3e74f) (V 0xa146851a3427d0)) (B (V 0xa3428d1a34a8d0) (V 0xa74a951a342851) (V 0xa54a9d2a546953) (V 0xad56ad5ab529d2) (V 0xb15eb55ab5aad6) (V 0xab52ad6ad5ec58) (V 0xab56b55ab52a55) (V 0xab529d3a74ea55)) (B (V 0xa74a9d4a956b55) (V 0xa546850a146953) (V 0xad56ad5ab529d2) (V 0xb162cd8b15ebd6) (V 0xb166c59b36acd8) (V 0xad5eb57af5ec58) (V 0xab5aad6ad5eb56) (V 0xa54ea55ab5ab55)) (B (V 0xa146951a3468d2) (V 0xa94e953a74a8d0) (V 0xad56ad5ab5aad4) (V 0xaf5ab56ad5abd6) (V 0xb56acd8b15eb57) (V 0xb96ee5dbb72dda) (V 0xbd76e5dbb72edc) (V 0xc78b0e0c17ef5e)) (B (V 0xc587061c38b163) (V 0xc38b162c58b0e2) (V 0xbf830e2c587161) (V 0xb976e5cb976f5f) (V 0xc38305fbf7aedc) (V 0xc58b1e2c58f161) (V 0xc587061c38b1e2) (V 0xbf7f061c3830e2)) (B (V 0xc17f061c382fdf) (V 0xbd7afe0c17efe0) (V 0xbb7afe0c182fde) (V 0xbb7afdebd76e5d) (V 0xb96ee5cb96ee5d) (V 0xb976edcb972edc) (V 0xb162cdab56ee5c) (V 0xb15ec57af62cd8)) (B (V 0xad5eb55ab5abd8) (V 0xb166c57af5ab56) (V 0xb36addab566cd8) (V 0xaf62c59b366d59) (V 0xaf62bd8b162bd7) (V 0xa956b56ad56b57) (V 0xa752a55ab529d4) (V 0xa1428d2a54e953))) (B (B (V 0xa54684f9f428d0) (V 0xa54ea53a74a8d2) (V 0xa74a8d1a34a952) (V 0xa13e851a34a953) (V 0x9f3a6ce9d3a7d0) (V 0xa5468d0a14684f) (V 0x9f3a7cf9f428d2) (V 0x9d366cc993674f)) (B (V 0x99326cc99326ce) (V 0x993664b97326cc) (V 0x9526449932a5cc) (V 0x97326cc992e54a) (V 0x952e54b973264b) (V 0x97325ca952a5ca) (V 0x932a5cc993664b) (V 0x8b1a3c78f224c9)) (B (V 0x87122458b122c5) (V 0x89121c4890e143) (V 0x870a1c4890e1c4) (V 0x87121c4890e243) (V 0x870a1c387121c3) (V 0x870a1c48912243) (V 0x89163458b16243) (V 0x8d1e3478f1a2c4)) (B (V 0x8f1a2c58b122c6) (V 0x8d1e3c68d16347) (V 0x952a54993223c6) (V 0x972a4c9932a5ca) (V 0x93224ca952e54b) (V 0x8d1e44993224c9) (V 0x8d1e3c8911e3c6) (V 0x8d1a3c78f1e3c6)) (B (V 0x8b162458b1a2c6) (V 0x8306142850e245) (V 0x870a141830a141) (V 0x89121c2850e143) (V 0x830a1c2850e244) (V 0x830a0c080fe041) (V 0x8106041830a0c1) (V 0x83020c285060c0)) (B (V 0x83020c2850a0c1) (V 0x87121c2850e141) (V 0x890e142850e143) (V 0x890e1c2850e1c4) (V 0x830614387122c4) (V 0x80fe03f7f020c1) (V 0x870a0c081020c0) (V 0x850e143870a1c3)) (B (V 0x830a0c2850e1c2) (V 0x8916243870e141) (V 0x8506143870a1c4) (V 0x890e244890e1c2) (V 0x8d1e3c78f1a2c4) (V 0x8f1e3478f1a2c6) (V 0x870a1c48916347) (V 0x850e1c28506143)) (B (V 0x7f020c28506142) (V 0x8301fbe7cf9f3f) (V 0x870e143870e141) (V 0x8b121c4890e243) (V 0x8106142850e245) (V 0x830a141830a0c0) (V 0x8101fc08106141) (V 0x7cfe0418301fc0))) (B (B (V 0x7cf5e3d7af9fbe) (V 0x7af9ebc78f5f3e) (V 0x7cfe03f7ef9f3d) (V 0x80fdf3e7cf9ebe) (V 0x810614183060c0) (V 0x7ef9fbf7ef9fc0) (V 0x7cf5ebe7cf5f3f) (V 0x7cf9ebe7cf9ebe)) (B (V 0x78edd3b76f1ebe) (V 0x72e5d3b76f1ebc) (V 0x78f5e3b76e9cb9) (V 0x78f5ebe7cf5ebc) (V 0x78f5f3e7cf9ebc) (V 0x76e9cb972e9dbc) (V 0x78ede3c78f5e3b) (V 0x72e9d3b76f1dbc)) (B (V 0x76eddbc78edd39) (V 0x7cf9ebc78ede3b) (V 0x7cfdf3d7af1ebe) (V 0x74e9dbc78f5f3e) (V 0x76e9cba74e5cba) (V 0x7af9ebc78f1e3b) (V 0x76f1ebe7cf5e3d) (V 0x74e5c3870e5d3b)) (B (V 0x70e5cba74e5d3a) (V 0x66cda356ad9bb8) (V 0x64cd93366c99b3) (V 0x5ec183162c18b2) (V 0x60c582f5ec17af) (V 0x5ec18b264c58b0) (V 0x5ec17b060c17af) (V 0x5eb97ae5cbd72f)) (B (V 0x56b16ad5ab572f) (V 0x54a54aa54ad62b) (V 0x56ad62b56b15aa) (V 0x52a94a850a552b) (V 0x58b562b56a9529) (V 0x56b15aa54ad62c) (V 0x56a95ab56a952b) (V 0x58ad52b56ad62b)) (B (V 0x52a14aa54ad62c) (V 0x4ea142850a5429) (V 0x50a14274e9d427) (V 0x56ad52952a14a8) (V 0x5cb96ac58ad62b) (V 0x5ab572f5ec17ae) (V 0x5cbd72d5ab96ad) (V 0x5eb96ae5cbd7ae)) (B (V 0x5cb572f5ebd72f) (V 0x5ec17b060bd7ae) (V 0x5cbd83060c582f) (V 0x5cbd7b060bd72e) (V 0x5cb97ae5cbd72e) (V 0x5cb562d5ab97ae) (V 0x5cb572e5cb56ae) (V 0x5eb96ae5cb572e)) (B (V 0x60bd83162c182f) (V 0x5ab97b060c18b0) (V 0x56a95ac58ad62d) (V 0x50a552a54a552b) (V 0x4e993254a993a8) (V 0x48912a64c95327) (V 0x408512346912a4) (V 0x3e78f9f3e80fa0))) (B (B (V 0x407d0214280f9f) (V 0x3a78e9e3c7cfa0) (V 0x3870e1d3a74f1d) (V 0x448501f3e78e9c) (V 0x42891a346891a2) (V 0x42850a0407d021) (V 0x40810a2448d121) (V 0x3c7cf1f3e80fa0)) (B (V 0x407cf1d3a78f9e) (V 0x3c7cf1f3e81020) (V 0x3a78f9e3c7cf9e) (V 0x346ce1d3a74e1d) (V 0x3064d1b3668d1a) (V 0x2e60b972e60b98) (V 0x305cb983064c17) (V 0x2e5cc172e60c18)) (B (V 0x2e58a962c5cb17) (V 0x3268d9a3464c17) (V 0x2e60c9a3468c99) (V 0x2c5cb172e60c17) (V 0x3260b962c58a96) (V 0x386cd1b3668d19) (V 0x3268d9b3670d9c) (V 0x346cd9a346cd19)) (B (V 0x3264d1a346cd9a) (V 0x3668c983064c19) (V 0x3a70e9e3c74e1b) (V 0x3874e9e3c78e9d) (V 0x3a70e9c3874e9c) (V 0x3c7cf1d3a74f1d) (V 0x3c78e9e3c78f9e) (V 0x4280f9f3e78f9e)) (B (V 0x4c952a4488d121) (V 0x52a54274e993a6) Z Z Z Z Z Z) Z Z Z) Z Z Z Z)
-private def pmTree : T8 := B pmC0 pmC1 pmC2 pmC3 pmC4 Z Z Z
-private def mertTree : T8 := B mertC0 mertC1 mertC2 Z Z Z Z Z
-end Trees
-
-private def leafGetPM (v : ℕ) : ℕ → ℕ
-  | 0 => v % 131072
-  | 1 => (v / 131072) % 131072
-  | 2 => (v / 17179869184) % 131072
-  | 3 => (v / 2251799813685248) % 131072
-  | 4 => (v / 295147905179352825856) % 131072
-  | 5 => (v / 38685626227668133590597632) % 131072
-  | 6 => (v / 5070602400912917605986812821504) % 131072
-  | _ => (v / 664613997892457936451903530140172288) % 131072
-
-private def leafGetMert (v : ℕ) : ℕ → ℕ
-  | 0 => v % 128
-  | 1 => (v / 128) % 128
-  | 2 => (v / 16384) % 128
-  | 3 => (v / 2097152) % 128
-  | 4 => (v / 268435456) % 128
-  | 5 => (v / 34359738368) % 128
-  | 6 => (v / 4398046511104) % 128
-  | _ => (v / 562949953421312) % 128
-
-private lemma leafGetPM_eq (v r : ℕ) (hr : r < 8) :
-    leafGetPM v r = (v / 131072 ^ r) % 131072 := by
-  interval_cases r
-  · simp [leafGetPM]
-  all_goals rfl
-
-private lemma leafGetMert_eq (v r : ℕ) (hr : r < 8) :
-    leafGetMert v r = (v / 128 ^ r) % 128 := by
-  interval_cases r
-  · simp [leafGetMert]
-  all_goals rfl
-
-private def t8Pick (t : T8) (k : ℕ) : T8 :=
-  match t with
-  | .B c0 c1 c2 c3 c4 c5 c6 c7 =>
-      match k with
-      | 0 => c0 | 1 => c1 | 2 => c2 | 3 => c3 | 4 => c4 | 5 => c5 | 6 => c6 | _ => c7
-  | _ => .Z
-
-private def t8LeafVal : T8 → ℕ
-  | .V v => v
-  | _ => 0
-
-private def getPMFrom (root : T8) (idx : ℕ) : ℕ :=
-  leafGetPM (t8LeafVal (t8Pick (t8Pick (t8Pick (t8Pick root (idx / 4096)) ((idx / 512) % 8)) ((idx / 64) % 8)) ((idx / 8) % 8))) (idx % 8)
-
-private def getMertCodeFrom (root : T8) (idx : ℕ) : ℕ :=
-  leafGetMert (t8LeafVal (t8Pick (t8Pick (t8Pick (t8Pick root (idx / 4096)) ((idx / 512) % 8)) ((idx / 64) % 8)) ((idx / 8) % 8))) (idx % 8)
-
-private def t8At (B : ℕ) : ℕ → T8 → ℕ → ℕ
-  | _, .Z, _ => 0
-  | 0, .V v, idx => (v / B ^ idx) % B
-  | d + 1, .B c0 c1 c2 c3 c4 c5 c6 c7, idx =>
-      let stride := 8 ^ (d + 1)
-      t8At B d (t8Pick (.B c0 c1 c2 c3 c4 c5 c6 c7) (idx / stride)) (idx % stride)
-  | _, _, _ => 0
-
-private def T8WF (d : ℕ) : T8 → Prop
-  | .Z => True
-  | .V _ => d = 0
-  | .B c0 c1 c2 c3 c4 c5 c6 c7 =>
-      match d with
-      | 0 => False
-      | d + 1 =>
-          T8WF d c0 ∧ T8WF d c1 ∧ T8WF d c2 ∧ T8WF d c3 ∧
-          T8WF d c4 ∧ T8WF d c5 ∧ T8WF d c6 ∧ T8WF d c7
-
-private def t8WFb : ℕ → T8 → Bool
-  | _, .Z => true
-  | 0, .V _ => true
-  | d + 1, .B c0 c1 c2 c3 c4 c5 c6 c7 =>
-      t8WFb d c0 && t8WFb d c1 && t8WFb d c2 && t8WFb d c3 &&
-      t8WFb d c4 && t8WFb d c5 && t8WFb d c6 && t8WFb d c7
-  | _, _ => false
-
-private lemma t8WF_of_b : ∀ d t, t8WFb d t = true → T8WF d t := by
-  intro d
-  induction d with
-  | zero => intro t h; cases t <;> simp [t8WFb, T8WF] at h ⊢
-  | succ d ih =>
-    intro t h
-    cases t with
-    | Z => trivial
-    | V _ => simp [t8WFb] at h
-    | B c0 c1 c2 c3 c4 c5 c6 c7 =>
-      simp only [t8WFb, Bool.and_eq_true] at h
-      exact ⟨ih _ h.1.1.1.1.1.1.1, ih _ h.1.1.1.1.1.1.2, ih _ h.1.1.1.1.1.2, ih _ h.1.1.1.1.2,
-             ih _ h.1.1.1.2, ih _ h.1.1.2, ih _ h.1.2, ih _ h.2⟩
-
-private lemma t8WF_Z (d : ℕ) : T8WF d .Z := by simp [T8WF]
-
-private lemma t8WF_pick {d : ℕ} {t : T8} (hwf : T8WF (d + 1) t) (k : ℕ) :
-    T8WF d (t8Pick t k) := by
-  cases t with
-  | Z => exact t8WF_Z d
-  | V _ => cases hwf
-  | B c0 c1 c2 c3 c4 c5 c6 c7 =>
-    rcases hwf with ⟨h0, h1, h2, h3, h4, h5, h6, h7⟩
-    simp only [t8Pick]
-    match k with
-    | 0 => exact h0 | 1 => exact h1 | 2 => exact h2 | 3 => exact h3
-    | 4 => exact h4 | 5 => exact h5 | 6 => exact h6 | _ + 7 => exact h7
-
-private lemma t8At_succ (B d : ℕ) (t : T8) (hwf : T8WF (d + 1) t) (idx : ℕ) :
-    t8At B (d + 1) t idx = t8At B d (t8Pick t (idx / 8 ^ (d + 1))) (idx % 8 ^ (d + 1)) := by
-  cases t with
-  | Z => simp [t8At, t8Pick]
-  | V _ => cases hwf
-  | B c0 c1 c2 c3 c4 c5 c6 c7 => rfl
-
-private lemma getPMFrom_eq (root : T8) (hwf : T8WF 4 root) (idx : ℕ) :
-    getPMFrom root idx = t8At 131072 4 root idx := by
-  have h1 := t8WF_pick hwf (idx / 4096)
-  have h2 := t8WF_pick h1 ((idx % 4096) / 512)
-  have h3 := t8WF_pick h2 ((idx % 512) / 64)
-  have h4 := t8WF_pick h3 ((idx % 64) / 8)
-  have hr1 : (idx / 512) % 8 = (idx % 4096) / 512 := by omega
-  have hr2 : (idx / 64) % 8 = (idx % 512) / 64 := by omega
-  have hr3 : (idx / 8) % 8 = (idx % 64) / 8 := by omega
-  have hm1 : (idx % 4096) % 512 = idx % 512 := by omega
-  have hm2 : (idx % 512) % 64 = idx % 64 := by omega
-  have hm3 : (idx % 64) % 8 = idx % 8 := by omega
-  rw [t8At_succ _ 3 root hwf, show (8 : ℕ) ^ 4 = 4096 by decide]
-  rw [t8At_succ _ 2 _ h1, show (8 : ℕ) ^ 3 = 512 by decide, hm1]
-  rw [t8At_succ _ 1 _ h2, show (8 : ℕ) ^ 2 = 64 by decide, hm2]
-  rw [t8At_succ _ 0 _ h3, show (8 : ℕ) ^ 1 = 8 by decide, hm3]
-  rw [getPMFrom, hr1, hr2, hr3]
-  generalize hlf : t8Pick (t8Pick (t8Pick (t8Pick root (idx / 4096)) (idx % 4096 / 512)) (idx % 512 / 64)) (idx % 64 / 8) = lf at h4 ⊢
-  cases lf with
-  | Z => simp [t8LeafVal, t8At, leafGetPM_eq _ _ (Nat.mod_lt idx (by decide))]
-  | V v => simp [t8LeafVal, t8At, leafGetPM_eq _ _ (Nat.mod_lt idx (by decide))]
-  | B _ _ _ _ _ _ _ _ => cases h4
-
-private lemma getMertCodeFrom_eq (root : T8) (hwf : T8WF 4 root) (idx : ℕ) :
-    getMertCodeFrom root idx = t8At 128 4 root idx := by
-  have h1 := t8WF_pick hwf (idx / 4096)
-  have h2 := t8WF_pick h1 ((idx % 4096) / 512)
-  have h3 := t8WF_pick h2 ((idx % 512) / 64)
-  have h4 := t8WF_pick h3 ((idx % 64) / 8)
-  have hr1 : (idx / 512) % 8 = (idx % 4096) / 512 := by omega
-  have hr2 : (idx / 64) % 8 = (idx % 512) / 64 := by omega
-  have hr3 : (idx / 8) % 8 = (idx % 64) / 8 := by omega
-  have hm1 : (idx % 4096) % 512 = idx % 512 := by omega
-  have hm2 : (idx % 512) % 64 = idx % 64 := by omega
-  have hm3 : (idx % 64) % 8 = idx % 8 := by omega
-  rw [t8At_succ _ 3 root hwf, show (8 : ℕ) ^ 4 = 4096 by decide]
-  rw [t8At_succ _ 2 _ h1, show (8 : ℕ) ^ 3 = 512 by decide, hm1]
-  rw [t8At_succ _ 1 _ h2, show (8 : ℕ) ^ 2 = 64 by decide, hm2]
-  rw [t8At_succ _ 0 _ h3, show (8 : ℕ) ^ 1 = 8 by decide, hm3]
-  rw [getMertCodeFrom, hr1, hr2, hr3]
-  generalize hlf : t8Pick (t8Pick (t8Pick (t8Pick root (idx / 4096)) (idx % 4096 / 512)) (idx % 512 / 64)) (idx % 64 / 8) = lf at h4 ⊢
-  cases lf with
-  | Z => simp [t8LeafVal, t8At, leafGetMert_eq _ _ (Nat.mod_lt idx (by decide))]
-  | V v => simp [t8LeafVal, t8At, leafGetMert_eq _ _ (Nat.mod_lt idx (by decide))]
-  | B _ _ _ _ _ _ _ _ => cases h4
-
--- Streaming sum over T8
-private def leafSum8 (B : ℕ) (f : ℕ → ℕ → ℕ) : ℕ → ℕ → ℕ → ℕ → ℕ
-  | 0, _, _, acc => acc
-  | k + 1, idx, v, acc => leafSum8 B f k (idx + 1) (v / B) (acc + f idx (v % B))
-
-private def t8Sum (B : ℕ) (f : ℕ → ℕ → ℕ) : ℕ → T8 → ℕ → ℕ → ℕ → ℕ
-  | _, .Z, _, _, acc => acc
-  | 0, .V v, _, base, acc => leafSum8 B f 8 base v acc
-  | d + 1, .B c0 c1 c2 c3 c4 c5 c6 c7, stride, base, acc =>
-      let s := stride / 8
-      let a0 := t8Sum B f d c0 s base acc
-      let a1 := t8Sum B f d c1 s (base + stride) a0
-      let a2 := t8Sum B f d c2 s (base + 2 * stride) a1
-      let a3 := t8Sum B f d c3 s (base + 3 * stride) a2
-      let a4 := t8Sum B f d c4 s (base + 4 * stride) a3
-      let a5 := t8Sum B f d c5 s (base + 5 * stride) a4
-      let a6 := t8Sum B f d c6 s (base + 6 * stride) a5
-      t8Sum B f d c7 s (base + 7 * stride) a6
-  | _, _, _, _, acc => acc
-
-private lemma leafSum8_eq (B : ℕ) (f : ℕ → ℕ → ℕ) :
-    ∀ k base v acc,
-      leafSum8 B f k base v acc =
-        acc + ∑ j ∈ range k, f (base + j) ((v / B ^ j) % B) := by
-  intro k
-  induction k with
-  | zero => intro base v acc; simp [leafSum8]
-  | succ k ih =>
-    intro base v acc
-    rw [leafSum8, ih, sum_range_succ']
-    simp only [pow_zero, Nat.div_one, add_zero]
-    have hcongr : ∑ j ∈ range k, f (base + 1 + j) ((v / B / B ^ j) % B) =
-        ∑ j ∈ range k, f (base + (j + 1)) ((v / B ^ (j + 1)) % B) := by
-      apply sum_congr rfl; intro j _
-      rw [Nat.div_div_eq_div_mul, pow_succ', show base + 1 + j = base + (j + 1) by omega]
-    rw [hcongr]; omega
-
-private lemma sum_range_eight_mul (M : ℕ) (g : ℕ → ℕ) :
-    ∑ j ∈ range (8 * M), g j =
-      (∑ j ∈ range M, g j) + (∑ j ∈ range M, g (M + j)) +
-      (∑ j ∈ range M, g (2 * M + j)) + (∑ j ∈ range M, g (3 * M + j)) +
-      (∑ j ∈ range M, g (4 * M + j)) + (∑ j ∈ range M, g (5 * M + j)) +
-      (∑ j ∈ range M, g (6 * M + j)) + (∑ j ∈ range M, g (7 * M + j)) := by
-  have hsplit : ∀ k : ℕ, ∑ j ∈ range ((k + 1) * M), g j =
-      (∑ j ∈ range (k * M), g j) + ∑ j ∈ range M, g (k * M + j) := by
-    intro k; rw [show (k + 1) * M = k * M + M by ring, sum_range_add]
-  rw [show (8 : ℕ) * M = (7 + 1) * M by ring, hsplit 7,
-      show (7 : ℕ) * M = (6 + 1) * M by ring, hsplit 6,
-      show (6 : ℕ) * M = (5 + 1) * M by ring, hsplit 5,
-      show (5 : ℕ) * M = (4 + 1) * M by ring, hsplit 4,
-      show (4 : ℕ) * M = (3 + 1) * M by ring, hsplit 3,
-      show (3 : ℕ) * M = (2 + 1) * M by ring, hsplit 2,
-      show (2 : ℕ) * M = (1 + 1) * M by ring, hsplit 1]
-  simp only [one_mul]
-
-private lemma t8Sum_eq (B : ℕ) (f : ℕ → ℕ → ℕ) (hf0 : ∀ i, f i 0 = 0) :
-    ∀ d t base acc, T8WF d t →
-      t8Sum B f d t (8 ^ d) base acc =
-        acc + ∑ j ∈ range (8 ^ (d + 1)), f (base + j) (t8At B d t j) := by
-  intro d
-  induction d with
-  | zero =>
-    intro t base acc hwf
-    cases t with
-    | Z => simp [t8Sum, t8At, hf0]
-    | V v => rw [t8Sum, leafSum8_eq]; simp only [zero_add, pow_one, t8At]
-    | B _ _ _ _ _ _ _ _ => cases hwf
-  | succ d ih =>
-    intro t base acc hwf
-    cases t with
-    | Z => simp [t8Sum, t8At, hf0]
-    | V _ => cases hwf
-    | B c0 c1 c2 c3 c4 c5 c6 c7 =>
-      rcases hwf with ⟨h0, h1, h2, h3, h4, h5, h6, h7⟩
-      have hdiv : 8 ^ (d + 1) / 8 = 8 ^ d := by rw [pow_succ, Nat.mul_div_cancel _ (by decide)]
-      simp only [t8Sum, hdiv]
-      rw [ih c0 _ _ h0, ih c1 _ _ h1, ih c2 _ _ h2, ih c3 _ _ h3,
-          ih c4 _ _ h4, ih c5 _ _ h5, ih c6 _ _ h6, ih c7 _ _ h7]
-      have hM : 8 ^ (d + 2) = 8 * 8 ^ (d + 1) := by ring
-      rw [hM, sum_range_eight_mul]
-      have hchunk : ∀ (k : ℕ) (ck : T8),
-          t8Pick (.B c0 c1 c2 c3 c4 c5 c6 c7) k = ck →
-          ∑ j ∈ range (8 ^ (d + 1)),
-            f (base + (k * 8 ^ (d + 1) + j))
-              (t8At B (d + 1) (.B c0 c1 c2 c3 c4 c5 c6 c7) (k * 8 ^ (d + 1) + j)) =
-          ∑ j ∈ range (8 ^ (d + 1)),
-            f (base + k * 8 ^ (d + 1) + j) (t8At B d ck j) := by
-        intro k ck hck
-        apply sum_congr rfl; intro j hj
-        rw [mem_range] at hj
-        have hp : 0 < 8 ^ (d + 1) := by positivity
-        have hq : (k * 8 ^ (d + 1) + j) / 8 ^ (d + 1) = k := by
-          rw [mul_comm, Nat.mul_add_div hp, Nat.div_eq_of_lt hj, add_zero]
-        have hr : (k * 8 ^ (d + 1) + j) % 8 ^ (d + 1) = j := by
-          rw [mul_comm, Nat.mul_add_mod, Nat.mod_eq_of_lt hj]
-        simp only [t8At, hq, hr, hck, Nat.add_assoc]
-      have hc0 := hchunk 0 c0 rfl
-      have hc1 := hchunk 1 c1 rfl
-      have hc2 := hchunk 2 c2 rfl
-      have hc3 := hchunk 3 c3 rfl
-      have hc4 := hchunk 4 c4 rfl
-      have hc5 := hchunk 5 c5 rfl
-      have hc6 := hchunk 6 c6 rfl
-      have hc7 := hchunk 7 c7 rfl
-      simp only [zero_mul, zero_add, add_zero, one_mul] at hc0 hc1
-      rw [hc0, hc1, hc2, hc3, hc4, hc5, hc6, hc7]
-      omega
-
--- Streaming 1-tree universal predicate check over T8
-private def leafAll1 (B1 : ℕ) (P : ℕ → ℕ → Bool) : ℕ → ℕ → ℕ → Bool
-  | 0, _, _ => true
-  | k + 1, idx, v1 => P idx (v1 % B1) && leafAll1 B1 P k (idx + 1) (v1 / B1)
-
-private def t8All1 (B1 : ℕ) (P : ℕ → ℕ → Bool) : ℕ → T8 → ℕ → ℕ → Bool
-  | _, .Z, _, base => Nat.ble 20000 base
-  | 0, .V v1, _, base => leafAll1 B1 P 8 base v1
-  | d + 1, .B a0 a1 a2 a3 a4 a5 a6 a7, stride, base =>
-      let s := stride / 8
-      t8All1 B1 P d a0 s base &&
-      t8All1 B1 P d a1 s (base + stride) &&
-      t8All1 B1 P d a2 s (base + 2 * stride) &&
-      t8All1 B1 P d a3 s (base + 3 * stride) &&
-      t8All1 B1 P d a4 s (base + 4 * stride) &&
-      t8All1 B1 P d a5 s (base + 5 * stride) &&
-      t8All1 B1 P d a6 s (base + 6 * stride) &&
-      t8All1 B1 P d a7 s (base + 7 * stride)
-  | _, _, _, _ => false
-
-private lemma leafAll1_sound (B1 : ℕ) (P : ℕ → ℕ → Bool) :
-    ∀ k base v1,
-      leafAll1 B1 P k base v1 = true →
-      ∀ j < k, P (base + j) ((v1 / B1 ^ j) % B1) = true := by
-  intro k
-  induction k with
-  | zero => intro _ _ _ j hj; omega
-  | succ k ih =>
-    intro base v1 h j hj
-    simp only [leafAll1, Bool.and_eq_true] at h
-    rcases j with _ | j
-    · simpa using h.1
-    · have hsub := ih (base + 1) (v1 / B1) h.2 j (by omega)
-      rw [Nat.div_div_eq_div_mul, ← pow_succ', show base + 1 + j = base + (j + 1) by omega] at hsub
-      exact hsub
-
-private lemma t8All1_sound (B1 : ℕ) (P : ℕ → ℕ → Bool)
-    (hP0 : ∀ i, 20000 ≤ i → P i 0 = true) :
-    ∀ d t1 base, T8WF d t1 →
-      t8All1 B1 P d t1 (8 ^ d) base = true →
-      ∀ j < 8 ^ (d + 1), P (base + j) (t8At B1 d t1 j) = true := by
-  intro d
-  induction d with
-  | zero =>
-    intro t1 base h1 h j hj
-    cases t1 with
-    | Z =>
-      have hb : 20000 ≤ base := by simpa [t8All1, Nat.ble_eq] using h
-      simp only [t8At]; exact hP0 (base + j) (by omega)
-    | V v =>
-      simp only [t8All1] at h
-      simpa [t8At] using leafAll1_sound B1 P 8 base v h j (by simpa using hj)
-    | B _ _ _ _ _ _ _ _ => cases h1
-  | succ d ih =>
-    intro t1 base h1 h j hj
-    have hdiv : 8 ^ (d + 1) / 8 = 8 ^ d := by rw [pow_succ, Nat.mul_div_cancel _ (by decide)]
-    have hq_lt : j / 8 ^ (d + 1) < 8 := by
-      rw [Nat.div_lt_iff_lt_mul (by positivity)]
-      calc j < 8 ^ (d + 2) := hj
-           _ = 8 * 8 ^ (d + 1) := by ring
-    have hr_lt : j % 8 ^ (d + 1) < 8 ^ (d + 1) := Nat.mod_lt j (by positivity)
-    have hjeq : base + (j / 8 ^ (d + 1)) * 8 ^ (d + 1) + j % 8 ^ (d + 1) = base + j := by
-      have := Nat.div_add_mod j (8 ^ (d + 1)); nlinarith
-    cases t1 with
-    | Z =>
-      have hb : 20000 ≤ base := by simpa [t8All1, Nat.ble_eq] using h
-      simp only [t8At]; exact hP0 (base + j) (by omega)
-    | V _ => cases h1
-    | B a0 a1 a2 a3 a4 a5 a6 a7 =>
-      rcases h1 with ⟨wa0, wa1, wa2, wa3, wa4, wa5, wa6, wa7⟩
-      simp only [t8All1, hdiv, Bool.and_eq_true] at h
-      rw [t8At_succ _ d (.B a0 a1 a2 a3 a4 a5 a6 a7) ⟨wa0, wa1, wa2, wa3, wa4, wa5, wa6, wa7⟩]
-      set q := j / 8 ^ (d + 1)
-      interval_cases q <;> simp only [t8Pick]
-      · simpa [show base + j % 8 ^ (d + 1) = base + j by omega] using ih a0 base wa0 h.1.1.1.1.1.1.1 (j % 8 ^ (d + 1)) hr_lt
-      · simpa [show base + 8 ^ (d + 1) + j % 8 ^ (d + 1) = base + j by omega] using ih a1 (base + 8 ^ (d + 1)) wa1 h.1.1.1.1.1.1.2 (j % 8 ^ (d + 1)) hr_lt
-      · simpa [show base + 2 * 8 ^ (d + 1) + j % 8 ^ (d + 1) = base + j by omega] using ih a2 (base + 2 * 8 ^ (d + 1)) wa2 h.1.1.1.1.1.2 (j % 8 ^ (d + 1)) hr_lt
-      · simpa [show base + 3 * 8 ^ (d + 1) + j % 8 ^ (d + 1) = base + j by omega] using ih a3 (base + 3 * 8 ^ (d + 1)) wa3 h.1.1.1.1.2 (j % 8 ^ (d + 1)) hr_lt
-      · simpa [show base + 4 * 8 ^ (d + 1) + j % 8 ^ (d + 1) = base + j by omega] using ih a4 (base + 4 * 8 ^ (d + 1)) wa4 h.1.1.1.2 (j % 8 ^ (d + 1)) hr_lt
-      · simpa [show base + 5 * 8 ^ (d + 1) + j % 8 ^ (d + 1) = base + j by omega] using ih a5 (base + 5 * 8 ^ (d + 1)) wa5 h.1.1.2 (j % 8 ^ (d + 1)) hr_lt
-      · simpa [show base + 6 * 8 ^ (d + 1) + j % 8 ^ (d + 1) = base + j by omega] using ih a6 (base + 6 * 8 ^ (d + 1)) wa6 h.1.2 (j % 8 ^ (d + 1)) hr_lt
-      · simpa [show base + 7 * 8 ^ (d + 1) + j % 8 ^ (d + 1) = base + j by omega] using ih a7 (base + 7 * 8 ^ (d + 1)) wa7 h.2 (j % 8 ^ (d + 1)) hr_lt
-
--- Prefix-sum streaming check over pmTree (for T bounds AND Regime 2/3 T verification!)
-private def leafPrefT (P : ℕ → ℕ → Bool) : ℕ → ℕ → ℕ → ℕ → Bool × ℕ
-  | 0, _, _, acc => (true, acc)
-  | k + 1, idx, v, acc =>
-      let acc' := acc + (if idx == 0 then 0 else (v % 131072) / 4)
-      if P idx acc' then leafPrefT P k (idx + 1) (v / 131072) acc' else (false, acc')
-
-private def t8PrefT (P : ℕ → ℕ → Bool) : ℕ → T8 → ℕ → ℕ → ℕ → Bool × ℕ
-  | _, .Z, _, base, acc => (Nat.ble 20000 base, acc)
-  | 0, .V v, _, base, acc => leafPrefT P 8 base v acc
-  | d + 1, .B c0 c1 c2 c3 c4 c5 c6 c7, stride, base, acc =>
-      let s := stride / 8
-      let (ok0, a0) := t8PrefT P d c0 s base acc
-      if !ok0 then (false, a0) else
-      let (ok1, a1) := t8PrefT P d c1 s (base + stride) a0
-      if !ok1 then (false, a1) else
-      let (ok2, a2) := t8PrefT P d c2 s (base + 2 * stride) a1
-      if !ok2 then (false, a2) else
-      let (ok3, a3) := t8PrefT P d c3 s (base + 3 * stride) a2
-      if !ok3 then (false, a3) else
-      let (ok4, a4) := t8PrefT P d c4 s (base + 4 * stride) a3
-      if !ok4 then (false, a4) else
-      let (ok5, a5) := t8PrefT P d c5 s (base + 5 * stride) a4
-      if !ok5 then (false, a5) else
-      let (ok6, a6) := t8PrefT P d c6 s (base + 6 * stride) a5
-      if !ok6 then (false, a6) else
-      t8PrefT P d c7 s (base + 7 * stride) a6
-  | _, _, _, _, acc => (false, acc)
-
-private lemma leafPrefT_sound (P : ℕ → ℕ → Bool) :
-    ∀ k base v acc,
-      (leafPrefT P k base v acc).1 = true →
-      (leafPrefT P k base v acc).2 =
-        acc + ∑ j ∈ range k, (if base + j == 0 then 0 else ((v / 131072 ^ j) % 131072) / 4) ∧
-      ∀ m < k, P (base + m) (acc + ∑ j ∈ range (m + 1),
-        (if base + j == 0 then 0 else ((v / 131072 ^ j) % 131072) / 4)) = true := by
-  intro k
-  induction k with
-  | zero => intro base v acc _; exact ⟨by simp [leafPrefT], fun m hm => by omega⟩
-  | succ k ih =>
-    intro base v acc h
-    unfold leafPrefT at h ⊢
-    set acc' := acc + (if base == 0 then 0 else (v % 131072) / 4)
-    cases hP : P base acc'
-    · simp [hP] at h
-    · simp only [hP, ↓reduceIte] at h ⊢
-      obtain ⟨hsum, hall⟩ := ih (base + 1) (v / 131072) acc' h
-      have hshift : ∀ r, ∑ j ∈ range r, (if base + 1 + j == 0 then 0 else ((v / 131072 / 131072 ^ j) % 131072) / 4) =
-          ∑ j ∈ range r, (if base + (j + 1) == 0 then 0 else ((v / 131072 ^ (j + 1)) % 131072) / 4) := by
-        intro r; apply sum_congr rfl; intro j _
-        rw [Nat.div_div_eq_div_mul, pow_succ', show base + 1 + j = base + (j + 1) by omega]
-      constructor
-      · rw [hsum, hshift k, sum_range_succ']; simp only [pow_zero, Nat.div_one, add_zero]; omega
-      · intro m hm
-        rcases m with _ | m
-        · simpa [acc'] using hP
-        · have hm' := hall m (by omega)
-          rw [hshift (m + 1)] at hm'
-          have hseq : acc' + ∑ j ∈ range (m + 1),
-              (if base + (j + 1) == 0 then 0 else ((v / 131072 ^ (j + 1)) % 131072) / 4) =
-              acc + ∑ j ∈ range (m + 2),
-                (if base + j == 0 then 0 else ((v / 131072 ^ j) % 131072) / 4) := by
-            symm; rw [sum_range_succ']; simp only [pow_zero, Nat.div_one, add_zero]; omega
-          rw [show base + 1 + m = base + (m + 1) by omega, hseq] at hm'
-          exact hm'
-
-private lemma pref_split_8 {α : Type*} [AddCommMonoid α] {Q : ℕ → α → Prop}
-    {M : ℕ} {base : ℕ} {g : ℕ → α} {acc : α}
-    (hstep : ∀ k < 8, ∀ m < M,
-      Q (base + k * M + m) ((acc + ∑ j ∈ range (k * M), g j) + ∑ j ∈ range (m + 1), g (k * M + j))) :
-    ∀ m < 8 * M, Q (base + m) (acc + ∑ j ∈ range (m + 1), g j) := by
-  intro m hm
-  have hMpos : 0 < M := by
-    by_contra h0; simp at h0; subst h0; simp at hm
-  set k := m / M
-  set r := m % M
-  have hk : k < 8 := (Nat.div_lt_iff_lt_mul hMpos).mpr (by linarith)
-  have hr : r < M := Nat.mod_lt m hMpos
-  have hmeq : k * M + r = m := by have := Nat.div_add_mod m M; rw [mul_comm] at this; exact this
-  have hs := hstep k hk r hr
-  rw [show base + k * M + r = base + m by omega, add_assoc, ← sum_range_add,
-      show k * M + (r + 1) = m + 1 by omega] at hs
-  exact hs
-
-private lemma t8PrefT_sound (P : ℕ → ℕ → Bool) (hPz : ∀ i a, 20000 ≤ i → P i a = true) :
-    ∀ d t base acc, T8WF d t →
-      (t8PrefT P d t (8 ^ d) base acc).1 = true →
-      (t8PrefT P d t (8 ^ d) base acc).2 =
-        acc + ∑ j ∈ range (8 ^ (d + 1)), (if base + j == 0 then 0 else t8At 131072 d t j / 4) ∧
-      ∀ m < 8 ^ (d + 1), P (base + m) (acc + ∑ j ∈ range (m + 1),
-        (if base + j == 0 then 0 else t8At 131072 d t j / 4)) = true := by
-  intro d
-  induction d with
-  | zero =>
-    intro t base acc hwf h
-    cases t with
-    | Z =>
-      have hbase : 20000 ≤ base := by simpa [t8PrefT, Nat.ble_eq] using h
-      refine ⟨by simp [t8PrefT, t8At], fun m _ => ?_⟩
-      simp only [t8At, Nat.zero_div, ite_self, sum_const_zero, add_zero]
-      exact hPz (base + m) acc (by omega)
-    | V v => simpa [t8PrefT, t8At] using leafPrefT_sound P 8 base v acc h
-    | B _ _ _ _ _ _ _ _ => cases hwf
-  | succ d ih =>
-    intro t base acc hwf h
-    cases t with
-    | Z =>
-      have hbase : 20000 ≤ base := by simpa [t8PrefT, Nat.ble_eq] using h
-      refine ⟨by simp [t8PrefT, t8At], fun m _ => ?_⟩
-      simp only [t8At, Nat.zero_div, ite_self, sum_const_zero, add_zero]
-      exact hPz (base + m) acc (by omega)
-    | V _ => cases hwf
-    | B c0 c1 c2 c3 c4 c5 c6 c7 =>
-      rcases hwf with ⟨w0, w1, w2, w3, w4, w5, w6, w7⟩
-      set M := 8 ^ (d + 1)
-      have hdiv : M / 8 = 8 ^ d := by simp only [M]; rw [pow_succ, Nat.mul_div_cancel _ (by decide)]
-      have hMpos : 0 < M := by positivity
-      unfold t8PrefT at h ⊢
-      simp only [hdiv] at h ⊢
-      set r0 := t8PrefT P d c0 (8 ^ d) base acc
-      cases hok0 : r0.1; · simp [hok0] at h
-      simp only [hok0, Bool.not_true, Bool.false_eq_true, ↓reduceIte] at h ⊢
-      set r1 := t8PrefT P d c1 (8 ^ d) (base + M) r0.2
-      cases hok1 : r1.1; · simp [hok1] at h
-      simp only [hok1, Bool.not_true, Bool.false_eq_true, ↓reduceIte] at h ⊢
-      set r2 := t8PrefT P d c2 (8 ^ d) (base + 2 * M) r1.2
-      cases hok2 : r2.1; · simp [hok2] at h
-      simp only [hok2, Bool.not_true, Bool.false_eq_true, ↓reduceIte] at h ⊢
-      set r3 := t8PrefT P d c3 (8 ^ d) (base + 3 * M) r2.2
-      cases hok3 : r3.1; · simp [hok3] at h
-      simp only [hok3, Bool.not_true, Bool.false_eq_true, ↓reduceIte] at h ⊢
-      set r4 := t8PrefT P d c4 (8 ^ d) (base + 4 * M) r3.2
-      cases hok4 : r4.1; · simp [hok4] at h
-      simp only [hok4, Bool.not_true, Bool.false_eq_true, ↓reduceIte] at h ⊢
-      set r5 := t8PrefT P d c5 (8 ^ d) (base + 5 * M) r4.2
-      cases hok5 : r5.1; · simp [hok5] at h
-      simp only [hok5, Bool.not_true, Bool.false_eq_true, ↓reduceIte] at h ⊢
-      set r6 := t8PrefT P d c6 (8 ^ d) (base + 6 * M) r5.2
-      cases hok6 : r6.1; · simp [hok6] at h
-      simp only [hok6, Bool.not_true, Bool.false_eq_true, ↓reduceIte] at h ⊢
-      set r7 := t8PrefT P d c7 (8 ^ d) (base + 7 * M) r6.2
-      obtain ⟨hs0, hp0⟩ := ih c0 base acc w0 hok0
-      obtain ⟨hs1, hp1⟩ := ih c1 (base + M) r0.2 w1 hok1
-      obtain ⟨hs2, hp2⟩ := ih c2 (base + 2 * M) r1.2 w2 hok2
-      obtain ⟨hs3, hp3⟩ := ih c3 (base + 3 * M) r2.2 w3 hok3
-      obtain ⟨hs4, hp4⟩ := ih c4 (base + 4 * M) r3.2 w4 hok4
-      obtain ⟨hs5, hp5⟩ := ih c5 (base + 5 * M) r4.2 w5 hok5
-      obtain ⟨hs6, hp6⟩ := ih c6 (base + 6 * M) r5.2 w6 hok6
-      obtain ⟨hs7, hp7⟩ := ih c7 (base + 7 * M) r6.2 w7 h
-      let g : ℕ → ℕ := fun j => if base + j == 0 then 0 else t8At 131072 (d + 1) (.B c0 c1 c2 c3 c4 c5 c6 c7) j / 4
-      have hge : ∀ k ck, t8Pick (.B c0 c1 c2 c3 c4 c5 c6 c7) k = ck → ∀ r ≤ M,
-          ∑ j ∈ range r, (if base + k * M + j == 0 then 0 else t8At 131072 d ck j / 4) =
-          ∑ j ∈ range r, g (k * M + j) := by
-        intro k ck hck r hr
-        apply sum_congr rfl; intro j hj
-        have hjM : j < M := lt_of_lt_of_le (mem_range.mp hj) hr
-        have hq : (k * M + j) / M = k := by rw [mul_comm, Nat.mul_add_div hMpos, Nat.div_eq_of_lt hjM, add_zero]
-        have hrm : (k * M + j) % M = j := by rw [mul_comm, Nat.mul_add_mod, Nat.mod_eq_of_lt hjM]
-        simp only [g, t8At, show (8 : ℕ) ^ (d + 1) = M from rfl, hq, hrm, hck, Nat.add_assoc]
-      have hg0 : ∀ r ≤ M, ∑ j ∈ range r, (if base + j == 0 then 0 else t8At 131072 d c0 j / 4) = ∑ j ∈ range r, g j := by
-        intro r hr; simpa using hge 0 c0 rfl r hr
-      have hg1 : ∀ r ≤ M, ∑ j ∈ range r, (if base + M + j == 0 then 0 else t8At 131072 d c1 j / 4) = ∑ j ∈ range r, g (1 * M + j) := by
-        intro r hr; simpa using hge 1 c1 rfl r hr
-      have ha0 : r0.2 = acc + ∑ j ∈ range (1 * M), g j := by rw [hs0, hg0 M le_rfl]; simp
-      have ha1 : r1.2 = acc + ∑ j ∈ range (2 * M), g j := by
-        rw [hs1, ha0, hg1 M le_rfl, add_assoc, ← sum_range_add]; simp [two_mul]
-      have ha2 : r2.2 = acc + ∑ j ∈ range (3 * M), g j := by
-        rw [hs2, ha1, hge 2 c2 rfl M le_rfl, add_assoc, ← sum_range_add, show 2 * M + M = 3 * M by ring]
-      have ha3 : r3.2 = acc + ∑ j ∈ range (4 * M), g j := by
-        rw [hs3, ha2, hge 3 c3 rfl M le_rfl, add_assoc, ← sum_range_add, show 3 * M + M = 4 * M by ring]
-      have ha4 : r4.2 = acc + ∑ j ∈ range (5 * M), g j := by
-        rw [hs4, ha3, hge 4 c4 rfl M le_rfl, add_assoc, ← sum_range_add, show 4 * M + M = 5 * M by ring]
-      have ha5 : r5.2 = acc + ∑ j ∈ range (6 * M), g j := by
-        rw [hs5, ha4, hge 5 c5 rfl M le_rfl, add_assoc, ← sum_range_add, show 5 * M + M = 6 * M by ring]
-      have ha6 : r6.2 = acc + ∑ j ∈ range (7 * M), g j := by
-        rw [hs6, ha5, hge 6 c6 rfl M le_rfl, add_assoc, ← sum_range_add, show 6 * M + M = 7 * M by ring]
-      have ha7 : r7.2 = acc + ∑ j ∈ range (8 * M), g j := by
-        rw [hs7, ha6, hge 7 c7 rfl M le_rfl, add_assoc, ← sum_range_add, show 7 * M + M = 8 * M by ring]
-      have hpow : 8 ^ (d + 2) = 8 * M := by simp only [M]; ring
-      constructor
-      · rw [hpow]; exact ha7
-      · rw [hpow]
-        apply pref_split_8 (Q := fun i a => P i a = true)
-        intro k hk m hm
-        interval_cases k
-        · simp only [zero_mul, zero_add, add_zero, range_zero, sum_empty]; rw [← hg0 (m + 1) (by omega)]; exact hp0 m hm
-        · rw [← ha0, ← hg1 (m + 1) (by omega)]; simpa [one_mul] using hp1 m hm
-        · rw [← ha1, ← hge 2 c2 rfl (m + 1) (by omega)]; exact hp2 m hm
-        · rw [← ha2, ← hge 3 c3 rfl (m + 1) (by omega)]; exact hp3 m hm
-        · rw [← ha3, ← hge 4 c4 rfl (m + 1) (by omega)]; exact hp4 m hm
-        · rw [← ha4, ← hge 5 c5 rfl (m + 1) (by omega)]; exact hp5 m hm
-        · rw [← ha5, ← hge 6 c6 rfl (m + 1) (by omega)]; exact hp6 m hm
-        · rw [← ha6, ← hge 7 c7 rfl (m + 1) (by omega)]; exact hp7 m hm
-
--- Lockstep Mertens prefix check over (pmTree, mertTree), pure Nat (acc = Mert + 64!)
-private def muDelta (c : ℕ) : ℤ :=
-  if c = 1 then 1 else if c = 2 then -1 else 0
-
-private def leafPrefMert : ℕ → ℕ → ℕ → ℕ → ℕ → Bool × ℕ
-  | 0, _, _, _, acc => (true, acc)
-  | k + 1, idx, vPM, vMert, acc =>
-      let c := vPM % 4
-      let acc' := if idx == 0 then acc else if c == 1 then acc + 1 else if c == 2 then acc - 1 else acc
-      let ok := Nat.ble 13 acc' && Nat.ble acc' 115 &&
-        (if Nat.blt idx 10000 then vMert % 128 == acc' else true)
-      if ok then leafPrefMert k (idx + 1) (vPM / 131072) (vMert / 128) acc' else (false, acc')
-
-private def t8PrefMert : ℕ → T8 → T8 → ℕ → ℕ → ℕ → Bool × ℕ
-  | _, .Z, .Z, _, base, acc => (Nat.ble 20000 base && Nat.ble 13 acc && Nat.ble acc 115, acc)
-  | 0, .V v1, .V v2, _, base, acc => leafPrefMert 8 base v1 v2 acc
-  | 0, .V v1, .Z, _, base, acc => leafPrefMert 8 base v1 0 acc
-  | d + 1, .B a0 a1 a2 a3 a4 a5 a6 a7, .B b0 b1 b2 b3 b4 b5 b6 b7, stride, base, acc =>
-      let s := stride / 8
-      let (ok0, x0) := t8PrefMert d a0 b0 s base acc
-      if !ok0 then (false, x0) else
-      let (ok1, x1) := t8PrefMert d a1 b1 s (base + stride) x0
-      if !ok1 then (false, x1) else
-      let (ok2, x2) := t8PrefMert d a2 b2 s (base + 2 * stride) x1
-      if !ok2 then (false, x2) else
-      let (ok3, x3) := t8PrefMert d a3 b3 s (base + 3 * stride) x2
-      if !ok3 then (false, x3) else
-      let (ok4, x4) := t8PrefMert d a4 b4 s (base + 4 * stride) x3
-      if !ok4 then (false, x4) else
-      let (ok5, x5) := t8PrefMert d a5 b5 s (base + 5 * stride) x4
-      if !ok5 then (false, x5) else
-      let (ok6, x6) := t8PrefMert d a6 b6 s (base + 6 * stride) x5
-      if !ok6 then (false, x6) else
-      t8PrefMert d a7 b7 s (base + 7 * stride) x6
-  | d + 1, .B a0 a1 a2 a3 a4 a5 a6 a7, .Z, stride, base, acc =>
-      let s := stride / 8
-      let (ok0, x0) := t8PrefMert d a0 .Z s base acc
-      if !ok0 then (false, x0) else
-      let (ok1, x1) := t8PrefMert d a1 .Z s (base + stride) x0
-      if !ok1 then (false, x1) else
-      let (ok2, x2) := t8PrefMert d a2 .Z s (base + 2 * stride) x1
-      if !ok2 then (false, x2) else
-      let (ok3, x3) := t8PrefMert d a3 .Z s (base + 3 * stride) x2
-      if !ok3 then (false, x3) else
-      let (ok4, x4) := t8PrefMert d a4 .Z s (base + 4 * stride) x3
-      if !ok4 then (false, x4) else
-      let (ok5, x5) := t8PrefMert d a5 .Z s (base + 5 * stride) x4
-      if !ok5 then (false, x5) else
-      let (ok6, x6) := t8PrefMert d a6 .Z s (base + 6 * stride) x5
-      if !ok6 then (false, x6) else
-      t8PrefMert d a7 .Z s (base + 7 * stride) x6
-  | _, _, _, _, _, acc => (false, acc)
-
-private lemma leafPrefMert_sound :
-    ∀ k base v1 v2 acc,
-      1 ≤ acc →
-      (leafPrefMert k base v1 v2 acc).1 = true →
-      ((leafPrefMert k base v1 v2 acc).2 : ℤ) =
-        (acc : ℤ) + ∑ j ∈ range k, (if base + j = 0 then (0 : ℤ) else muDelta (((v1 / 131072 ^ j) % 131072) % 4)) ∧
-      1 ≤ (leafPrefMert k base v1 v2 acc).2 ∧
-      ∀ m < k,
-        let s : ℤ := (acc : ℤ) + ∑ j ∈ range (m + 1),
-          (if base + j = 0 then (0 : ℤ) else muDelta (((v1 / 131072 ^ j) % 131072) % 4))
-        (13 : ℤ) ≤ s ∧ s ≤ 115 ∧
-        (base + m < 10000 → (((v2 / 128 ^ m) % 128 : ℕ) : ℤ) = s) := by
-  intro k
-  induction k with
-  | zero =>
-    intro base v1 v2 acc hacc _
-    exact ⟨by simp [leafPrefMert], hacc, fun m hm => by omega⟩
-  | succ k ih =>
-    intro base v1 v2 acc hacc h
-    dsimp only [leafPrefMert] at h ⊢
-    set c := v1 % 4
-    have hc_eq : (v1 % 131072) % 4 = c := Nat.mod_mod_of_dvd v1 (by decide : 4 ∣ 131072)
-    set acc' := if base == 0 then acc else if c == 1 then acc + 1 else if c == 2 then acc - 1 else acc
-    set ok := Nat.ble 13 acc' && Nat.ble acc' 115 &&
-      (if Nat.blt base 10000 then v2 % 128 == acc' else true)
-    cases hok : ok
-    · simp [hok] at h
-    · simp only [hok, ↓reduceIte] at h ⊢
-      have hok_p : 13 ≤ acc' ∧ acc' ≤ 115 ∧ (base < 10000 → v2 % 128 = acc') := by
-        simp only [ok, Bool.and_eq_true] at hok
-        refine ⟨Nat.ble_eq.mp hok.1.1, Nat.ble_eq.mp hok.1.2, fun hlt => ?_⟩
-        have hltb : Nat.blt base 10000 = true := Nat.blt_eq.mpr hlt
-        have hm := hok.2
-        simp only [hltb, ↓reduceIte, beq_iff_eq] at hm
-        exact hm
-      have hacc'_int : (acc' : ℤ) = (acc : ℤ) + (if base = 0 then 0 else muDelta c) := by
-        by_cases hb0 : base = 0
-        · simp [acc', hb0]
-        · have hbe : (base == 0) = false := beq_false_of_ne hb0
-          simp only [acc', hbe, Bool.false_eq_true, ↓reduceIte, hb0, muDelta]
-          by_cases hc1 : c = 1
-          · simp [hc1]
-          · by_cases hc2 : c = 2
-            · simp only [hc2, show (2 == 1) = false by decide, beq_self_eq_true, Bool.false_eq_true, ↓reduceIte,
-                (by decide : (2 : ℕ) ≠ 1)]
-              omega
-            · simp [hc1, hc2, beq_false_of_ne hc1, beq_false_of_ne hc2]
-      obtain ⟨hsum, hge1, hall⟩ := ih (base + 1) (v1 / 131072) (v2 / 128) acc' (by omega) h
-      have hshift : ∀ r, ∑ j ∈ range r,
-          (if base + 1 + j = 0 then (0 : ℤ) else muDelta (((v1 / 131072 / 131072 ^ j) % 131072) % 4)) =
-          ∑ j ∈ range r,
-          (if base + (j + 1) = 0 then (0 : ℤ) else muDelta (((v1 / 131072 ^ (j + 1)) % 131072) % 4)) := by
-        intro r; apply sum_congr rfl; intro j _
-        rw [Nat.div_div_eq_div_mul, pow_succ', show base + 1 + j = base + (j + 1) by omega]
-      refine ⟨?_, hge1, ?_⟩
-      · rw [hsum, hacc'_int, hshift k, sum_range_succ']
-        simp only [pow_zero, Nat.div_one, add_zero, hc_eq]
-        ring
-      · intro m hm
-        rcases m with _ | m
-        · simp only [zero_add, add_zero, range_one, sum_singleton, pow_zero, Nat.div_one, hc_eq]
-          rw [← hacc'_int]
-          exact ⟨by exact_mod_cast hok_p.1, by exact_mod_cast hok_p.2.1,
-                 fun hlt => by exact_mod_cast hok_p.2.2 hlt⟩
-        · have hm' := hall m (by omega)
-          rw [hshift (m + 1), hacc'_int] at hm'
-          have hseq : (acc : ℤ) + (if base = 0 then 0 else muDelta c) +
-              ∑ j ∈ range (m + 1),
-                (if base + (j + 1) = 0 then (0 : ℤ) else muDelta (((v1 / 131072 ^ (j + 1)) % 131072) % 4)) =
-              (acc : ℤ) + ∑ j ∈ range (m + 2),
-                (if base + j = 0 then (0 : ℤ) else muDelta (((v1 / 131072 ^ j) % 131072) % 4)) := by
-            symm; rw [sum_range_succ']; simp only [pow_zero, Nat.div_one, add_zero, hc_eq]; ring
-          rw [hseq, show base + 1 + m = base + (m + 1) by omega,
-              Nat.div_div_eq_div_mul, ← pow_succ'] at hm'
-          exact hm'
-
-private lemma t8PrefMert_sound :
-    ∀ d t1 t2 base acc, T8WF d t1 → T8WF d t2 → 1 ≤ acc →
-      (t8PrefMert d t1 t2 (8 ^ d) base acc).1 = true →
-      ((t8PrefMert d t1 t2 (8 ^ d) base acc).2 : ℤ) =
-        (acc : ℤ) + ∑ j ∈ range (8 ^ (d + 1)), (if base + j = 0 then (0 : ℤ) else muDelta (t8At 131072 d t1 j % 4)) ∧
-      1 ≤ (t8PrefMert d t1 t2 (8 ^ d) base acc).2 ∧
-      ∀ m < 8 ^ (d + 1),
-        let s : ℤ := (acc : ℤ) + ∑ j ∈ range (m + 1),
-          (if base + j = 0 then (0 : ℤ) else muDelta (t8At 131072 d t1 j % 4))
-        (13 : ℤ) ≤ s ∧ s ≤ 115 ∧
-        (base + m < 10000 → ((t8At 128 d t2 m : ℕ) : ℤ) = s) := by
-  intro d
-  induction d with
-  | zero =>
-    intro t1 t2 base acc w1 w2 hacc h
-    cases t1 <;> cases t2
-    · simp only [t8PrefMert, Bool.and_eq_true, Nat.ble_eq] at h
-      refine ⟨by simp [t8PrefMert, t8At, muDelta], hacc, fun m _ => ?_⟩
-      simp only [t8At, Nat.zero_mod, muDelta, show (0 : ℕ) ≠ 1 by decide, show (0 : ℕ) ≠ 2 by decide,
-        ↓reduceIte, ite_self, sum_const_zero, add_zero]
-      exact ⟨by exact_mod_cast h.1.2, by exact_mod_cast h.2, fun hlt => by omega⟩
-    · simp [t8PrefMert] at h
-    · cases w2
-    · simpa [t8PrefMert, t8At] using leafPrefMert_sound 8 base _ 0 acc hacc h
-    · simpa [t8PrefMert, t8At] using leafPrefMert_sound 8 base _ _ acc hacc h
-    · cases w2
-    · cases w1
-    · cases w1
-    · cases w1
-  | succ d ih =>
-    intro t1 t2 base acc w1 w2 hacc h
-    set M := 8 ^ (d + 1)
-    have hdiv : M / 8 = 8 ^ d := by simp only [M]; rw [pow_succ, Nat.mul_div_cancel _ (by decide)]
-    have hMpos : 0 < M := by positivity
-    have hpow : 8 ^ (d + 2) = 8 * M := by simp only [M]; ring
-    match t1, t2 with
-    | .Z, .Z =>
-      simp only [t8PrefMert, Bool.and_eq_true, Nat.ble_eq] at h
-      refine ⟨by simp [t8PrefMert, t8At, muDelta], hacc, fun m _ => ?_⟩
-      simp only [t8At, Nat.zero_mod, muDelta, show (0 : ℕ) ≠ 1 by decide, show (0 : ℕ) ≠ 2 by decide,
-        ↓reduceIte, ite_self, sum_const_zero, add_zero]
-      exact ⟨by exact_mod_cast h.1.2, by exact_mod_cast h.2, fun hlt => by omega⟩
-    | .Z, .V _ => cases w2
-    | .Z, .B _ _ _ _ _ _ _ _ => simp [t8PrefMert] at h
-    | .V _, _ => cases w1
-    | .B _ _ _ _ _ _ _ _, .V _ => cases w2
-    | .B a0 a1 a2 a3 a4 a5 a6 a7, .Z =>
-      rcases w1 with ⟨wa0, wa1, wa2, wa3, wa4, wa5, wa6, wa7⟩
-      unfold t8PrefMert at h ⊢
-      simp only [hdiv] at h ⊢
-      set r0 := t8PrefMert d a0 .Z (8 ^ d) base acc
-      cases hok0 : r0.1; · simp [hok0] at h
-      simp only [hok0, Bool.not_true, Bool.false_eq_true, ↓reduceIte] at h ⊢
-      set r1 := t8PrefMert d a1 .Z (8 ^ d) (base + M) r0.2
-      cases hok1 : r1.1; · simp [hok1] at h
-      simp only [hok1, Bool.not_true, Bool.false_eq_true, ↓reduceIte] at h ⊢
-      set r2 := t8PrefMert d a2 .Z (8 ^ d) (base + 2 * M) r1.2
-      cases hok2 : r2.1; · simp [hok2] at h
-      simp only [hok2, Bool.not_true, Bool.false_eq_true, ↓reduceIte] at h ⊢
-      set r3 := t8PrefMert d a3 .Z (8 ^ d) (base + 3 * M) r2.2
-      cases hok3 : r3.1; · simp [hok3] at h
-      simp only [hok3, Bool.not_true, Bool.false_eq_true, ↓reduceIte] at h ⊢
-      set r4 := t8PrefMert d a4 .Z (8 ^ d) (base + 4 * M) r3.2
-      cases hok4 : r4.1; · simp [hok4] at h
-      simp only [hok4, Bool.not_true, Bool.false_eq_true, ↓reduceIte] at h ⊢
-      set r5 := t8PrefMert d a5 .Z (8 ^ d) (base + 5 * M) r4.2
-      cases hok5 : r5.1; · simp [hok5] at h
-      simp only [hok5, Bool.not_true, Bool.false_eq_true, ↓reduceIte] at h ⊢
-      set r6 := t8PrefMert d a6 .Z (8 ^ d) (base + 6 * M) r5.2
-      cases hok6 : r6.1; · simp [hok6] at h
-      simp only [hok6, Bool.not_true, Bool.false_eq_true, ↓reduceIte] at h ⊢
-      set r7 := t8PrefMert d a7 .Z (8 ^ d) (base + 7 * M) r6.2
-      obtain ⟨hs0, hg0', hp0⟩ := ih a0 .Z base acc wa0 (t8WF_Z d) hacc hok0
-      obtain ⟨hs1, hg1', hp1⟩ := ih a1 .Z (base + M) r0.2 wa1 (t8WF_Z d) hg0' hok1
-      obtain ⟨hs2, hg2', hp2⟩ := ih a2 .Z (base + 2 * M) r1.2 wa2 (t8WF_Z d) hg1' hok2
-      obtain ⟨hs3, hg3', hp3⟩ := ih a3 .Z (base + 3 * M) r2.2 wa3 (t8WF_Z d) hg2' hok3
-      obtain ⟨hs4, hg4', hp4⟩ := ih a4 .Z (base + 4 * M) r3.2 wa4 (t8WF_Z d) hg3' hok4
-      obtain ⟨hs5, hg5', hp5⟩ := ih a5 .Z (base + 5 * M) r4.2 wa5 (t8WF_Z d) hg4' hok5
-      obtain ⟨hs6, hg6', hp6⟩ := ih a6 .Z (base + 6 * M) r5.2 wa6 (t8WF_Z d) hg5' hok6
-      obtain ⟨hs7, hg7', hp7⟩ := ih a7 .Z (base + 7 * M) r6.2 wa7 (t8WF_Z d) hg6' h
-      let g : ℕ → ℤ := fun j => if base + j = 0 then 0 else muDelta (t8At 131072 (d + 1) (.B a0 a1 a2 a3 a4 a5 a6 a7) j % 4)
-      have hge : ∀ k ck, t8Pick (.B a0 a1 a2 a3 a4 a5 a6 a7) k = ck → ∀ r ≤ M,
-          ∑ j ∈ range r, (if base + k * M + j = 0 then (0 : ℤ) else muDelta (t8At 131072 d ck j % 4)) =
-          ∑ j ∈ range r, g (k * M + j) := by
-        intro k ck hck r hr
-        apply sum_congr rfl; intro j hj
-        have hjM : j < M := lt_of_lt_of_le (mem_range.mp hj) hr
-        have hq : (k * M + j) / M = k := by rw [mul_comm, Nat.mul_add_div hMpos, Nat.div_eq_of_lt hjM, add_zero]
-        have hrm : (k * M + j) % M = j := by rw [mul_comm, Nat.mul_add_mod, Nat.mod_eq_of_lt hjM]
-        simp only [g, t8At, show (8 : ℕ) ^ (d + 1) = M from rfl, hq, hrm, hck, Nat.add_assoc]
-      have hg0 : ∀ r ≤ M, ∑ j ∈ range r, (if base + j = 0 then (0 : ℤ) else muDelta (t8At 131072 d a0 j % 4)) = ∑ j ∈ range r, g j := by
-        intro r hr; simpa using hge 0 a0 rfl r hr
-      have hg1 : ∀ r ≤ M, ∑ j ∈ range r, (if base + M + j = 0 then (0 : ℤ) else muDelta (t8At 131072 d a1 j % 4)) = ∑ j ∈ range r, g (1 * M + j) := by
-        intro r hr; simpa using hge 1 a1 rfl r hr
-      have ha0 : (r0.2 : ℤ) = (acc : ℤ) + ∑ j ∈ range (1 * M), g j := by rw [hs0, hg0 M le_rfl]; simp
-      have ha1 : (r1.2 : ℤ) = (acc : ℤ) + ∑ j ∈ range (2 * M), g j := by
-        rw [hs1, ha0, hg1 M le_rfl, add_assoc, ← sum_range_add]; simp [two_mul]
-      have ha2 : (r2.2 : ℤ) = (acc : ℤ) + ∑ j ∈ range (3 * M), g j := by
-        rw [hs2, ha1, hge 2 a2 rfl M le_rfl, add_assoc, ← sum_range_add, show 2 * M + M = 3 * M by ring]
-      have ha3 : (r3.2 : ℤ) = (acc : ℤ) + ∑ j ∈ range (4 * M), g j := by
-        rw [hs3, ha2, hge 3 a3 rfl M le_rfl, add_assoc, ← sum_range_add, show 3 * M + M = 4 * M by ring]
-      have ha4 : (r4.2 : ℤ) = (acc : ℤ) + ∑ j ∈ range (5 * M), g j := by
-        rw [hs4, ha3, hge 4 a4 rfl M le_rfl, add_assoc, ← sum_range_add, show 4 * M + M = 5 * M by ring]
-      have ha5 : (r5.2 : ℤ) = (acc : ℤ) + ∑ j ∈ range (6 * M), g j := by
-        rw [hs5, ha4, hge 5 a5 rfl M le_rfl, add_assoc, ← sum_range_add, show 5 * M + M = 6 * M by ring]
-      have ha6 : (r6.2 : ℤ) = (acc : ℤ) + ∑ j ∈ range (7 * M), g j := by
-        rw [hs6, ha5, hge 6 a6 rfl M le_rfl, add_assoc, ← sum_range_add, show 6 * M + M = 7 * M by ring]
-      have ha7 : (r7.2 : ℤ) = (acc : ℤ) + ∑ j ∈ range (8 * M), g j := by
-        rw [hs7, ha6, hge 7 a7 rfl M le_rfl, add_assoc, ← sum_range_add, show 7 * M + M = 8 * M by ring]
-      refine ⟨by rw [hpow]; exact ha7, hg7', ?_⟩
-      rw [hpow]
-      simp only [t8At, Nat.cast_zero]
-      apply pref_split_8 (g := g) (Q := fun i s => (13 : ℤ) ≤ s ∧ s ≤ 115 ∧ (i < 10000 → (0 : ℤ) = s))
-      intro k hk m hm
-      interval_cases k
-      · simp only [zero_mul, zero_add, add_zero, range_zero, sum_empty]; rw [← hg0 (m + 1) (by omega)]; simpa [t8At] using hp0 m hm
-      · rw [← ha0, ← hg1 (m + 1) (by omega)]; simpa [one_mul, t8At] using hp1 m hm
-      · rw [← ha1, ← hge 2 a2 rfl (m + 1) (by omega)]; simpa [t8At] using hp2 m hm
-      · rw [← ha2, ← hge 3 a3 rfl (m + 1) (by omega)]; simpa [t8At] using hp3 m hm
-      · rw [← ha3, ← hge 4 a4 rfl (m + 1) (by omega)]; simpa [t8At] using hp4 m hm
-      · rw [← ha4, ← hge 5 a5 rfl (m + 1) (by omega)]; simpa [t8At] using hp5 m hm
-      · rw [← ha5, ← hge 6 a6 rfl (m + 1) (by omega)]; simpa [t8At] using hp6 m hm
-      · rw [← ha6, ← hge 7 a7 rfl (m + 1) (by omega)]; simpa [t8At] using hp7 m hm
-    | .B a0 a1 a2 a3 a4 a5 a6 a7, .B b0 b1 b2 b3 b4 b5 b6 b7 =>
-      rcases w1 with ⟨wa0, wa1, wa2, wa3, wa4, wa5, wa6, wa7⟩
-      rcases w2 with ⟨wb0, wb1, wb2, wb3, wb4, wb5, wb6, wb7⟩
-      unfold t8PrefMert at h ⊢
-      simp only [hdiv] at h ⊢
-      set r0 := t8PrefMert d a0 b0 (8 ^ d) base acc
-      cases hok0 : r0.1; · simp [hok0] at h
-      simp only [hok0, Bool.not_true, Bool.false_eq_true, ↓reduceIte] at h ⊢
-      set r1 := t8PrefMert d a1 b1 (8 ^ d) (base + M) r0.2
-      cases hok1 : r1.1; · simp [hok1] at h
-      simp only [hok1, Bool.not_true, Bool.false_eq_true, ↓reduceIte] at h ⊢
-      set r2 := t8PrefMert d a2 b2 (8 ^ d) (base + 2 * M) r1.2
-      cases hok2 : r2.1; · simp [hok2] at h
-      simp only [hok2, Bool.not_true, Bool.false_eq_true, ↓reduceIte] at h ⊢
-      set r3 := t8PrefMert d a3 b3 (8 ^ d) (base + 3 * M) r2.2
-      cases hok3 : r3.1; · simp [hok3] at h
-      simp only [hok3, Bool.not_true, Bool.false_eq_true, ↓reduceIte] at h ⊢
-      set r4 := t8PrefMert d a4 b4 (8 ^ d) (base + 4 * M) r3.2
-      cases hok4 : r4.1; · simp [hok4] at h
-      simp only [hok4, Bool.not_true, Bool.false_eq_true, ↓reduceIte] at h ⊢
-      set r5 := t8PrefMert d a5 b5 (8 ^ d) (base + 5 * M) r4.2
-      cases hok5 : r5.1; · simp [hok5] at h
-      simp only [hok5, Bool.not_true, Bool.false_eq_true, ↓reduceIte] at h ⊢
-      set r6 := t8PrefMert d a6 b6 (8 ^ d) (base + 6 * M) r5.2
-      cases hok6 : r6.1; · simp [hok6] at h
-      simp only [hok6, Bool.not_true, Bool.false_eq_true, ↓reduceIte] at h ⊢
-      set r7 := t8PrefMert d a7 b7 (8 ^ d) (base + 7 * M) r6.2
-      obtain ⟨hs0, hg0', hp0⟩ := ih a0 b0 base acc wa0 wb0 hacc hok0
-      obtain ⟨hs1, hg1', hp1⟩ := ih a1 b1 (base + M) r0.2 wa1 wb1 hg0' hok1
-      obtain ⟨hs2, hg2', hp2⟩ := ih a2 b2 (base + 2 * M) r1.2 wa2 wb2 hg1' hok2
-      obtain ⟨hs3, hg3', hp3⟩ := ih a3 b3 (base + 3 * M) r2.2 wa3 wb3 hg2' hok3
-      obtain ⟨hs4, hg4', hp4⟩ := ih a4 b4 (base + 4 * M) r3.2 wa4 wb4 hg3' hok4
-      obtain ⟨hs5, hg5', hp5⟩ := ih a5 b5 (base + 5 * M) r4.2 wa5 wb5 hg4' hok5
-      obtain ⟨hs6, hg6', hp6⟩ := ih a6 b6 (base + 6 * M) r5.2 wa6 wb6 hg5' hok6
-      obtain ⟨hs7, hg7', hp7⟩ := ih a7 b7 (base + 7 * M) r6.2 wa7 wb7 hg6' h
-      let g : ℕ → ℤ := fun j => if base + j = 0 then 0 else muDelta (t8At 131072 (d + 1) (.B a0 a1 a2 a3 a4 a5 a6 a7) j % 4)
-      have hge : ∀ k ck, t8Pick (.B a0 a1 a2 a3 a4 a5 a6 a7) k = ck → ∀ r ≤ M,
-          ∑ j ∈ range r, (if base + k * M + j = 0 then (0 : ℤ) else muDelta (t8At 131072 d ck j % 4)) =
-          ∑ j ∈ range r, g (k * M + j) := by
-        intro k ck hck r hr
-        apply sum_congr rfl; intro j hj
-        have hjM : j < M := lt_of_lt_of_le (mem_range.mp hj) hr
-        have hq : (k * M + j) / M = k := by rw [mul_comm, Nat.mul_add_div hMpos, Nat.div_eq_of_lt hjM, add_zero]
-        have hrm : (k * M + j) % M = j := by rw [mul_comm, Nat.mul_add_mod, Nat.mod_eq_of_lt hjM]
-        simp only [g, t8At, show (8 : ℕ) ^ (d + 1) = M from rfl, hq, hrm, hck, Nat.add_assoc]
-      have hg0 : ∀ r ≤ M, ∑ j ∈ range r, (if base + j = 0 then (0 : ℤ) else muDelta (t8At 131072 d a0 j % 4)) = ∑ j ∈ range r, g j := by
-        intro r hr; simpa using hge 0 a0 rfl r hr
-      have hg1 : ∀ r ≤ M, ∑ j ∈ range r, (if base + M + j = 0 then (0 : ℤ) else muDelta (t8At 131072 d a1 j % 4)) = ∑ j ∈ range r, g (1 * M + j) := by
-        intro r hr; simpa using hge 1 a1 rfl r hr
-      have ha0 : (r0.2 : ℤ) = (acc : ℤ) + ∑ j ∈ range (1 * M), g j := by rw [hs0, hg0 M le_rfl]; simp
-      have ha1 : (r1.2 : ℤ) = (acc : ℤ) + ∑ j ∈ range (2 * M), g j := by
-        rw [hs1, ha0, hg1 M le_rfl, add_assoc, ← sum_range_add]; simp [two_mul]
-      have ha2 : (r2.2 : ℤ) = (acc : ℤ) + ∑ j ∈ range (3 * M), g j := by
-        rw [hs2, ha1, hge 2 a2 rfl M le_rfl, add_assoc, ← sum_range_add, show 2 * M + M = 3 * M by ring]
-      have ha3 : (r3.2 : ℤ) = (acc : ℤ) + ∑ j ∈ range (4 * M), g j := by
-        rw [hs3, ha2, hge 3 a3 rfl M le_rfl, add_assoc, ← sum_range_add, show 3 * M + M = 4 * M by ring]
-      have ha4 : (r4.2 : ℤ) = (acc : ℤ) + ∑ j ∈ range (5 * M), g j := by
-        rw [hs4, ha3, hge 4 a4 rfl M le_rfl, add_assoc, ← sum_range_add, show 4 * M + M = 5 * M by ring]
-      have ha5 : (r5.2 : ℤ) = (acc : ℤ) + ∑ j ∈ range (6 * M), g j := by
-        rw [hs5, ha4, hge 5 a5 rfl M le_rfl, add_assoc, ← sum_range_add, show 5 * M + M = 6 * M by ring]
-      have ha6 : (r6.2 : ℤ) = (acc : ℤ) + ∑ j ∈ range (7 * M), g j := by
-        rw [hs6, ha5, hge 6 a6 rfl M le_rfl, add_assoc, ← sum_range_add, show 6 * M + M = 7 * M by ring]
-      have ha7 : (r7.2 : ℤ) = (acc : ℤ) + ∑ j ∈ range (8 * M), g j := by
-        rw [hs7, ha6, hge 7 a7 rfl M le_rfl, add_assoc, ← sum_range_add, show 7 * M + M = 8 * M by ring]
-      refine ⟨by rw [hpow]; exact ha7, hg7', ?_⟩
-      intro m hm
-      rw [hpow] at hm
-      set k := m / M
-      set r := m % M
-      have hk : k < 8 := (Nat.div_lt_iff_lt_mul hMpos).mpr (by linarith)
-      have hr : r < M := Nat.mod_lt m hMpos
-      have hmeq : k * M + r = m := by have := Nat.div_add_mod m M; rw [mul_comm] at this; exact this
-      have hm_at : ∀ ck, t8Pick (.B b0 b1 b2 b3 b4 b5 b6 b7) k = ck → t8At 128 (d + 1) (.B b0 b1 b2 b3 b4 b5 b6 b7) m = t8At 128 d ck r := by
-        intro ck hck; simp only [t8At, show (8 : ℕ) ^ (d + 1) = M from rfl]; exact congrArg (fun t => t8At 128 d t r) hck
-      have hsum_split : ∀ (rPrev : ℕ), (rPrev : ℤ) = (acc : ℤ) + ∑ j ∈ range (k * M), g j →
-          ∀ ck, t8Pick (.B a0 a1 a2 a3 a4 a5 a6 a7) k = ck →
-          (rPrev : ℤ) + ∑ j ∈ range (r + 1), (if base + k * M + j = 0 then (0 : ℤ) else muDelta (t8At 131072 d ck j % 4)) =
-          (acc : ℤ) + ∑ j ∈ range (m + 1), g j := by
-        intro rPrev hrp ck hck
-        rw [hrp, hge k ck hck (r + 1) (by omega), add_assoc, ← sum_range_add, show k * M + (r + 1) = m + 1 by omega]
-      interval_cases k
-      · have h0 := hp0 r hr; rw [hm_at b0 rfl]
-        have heq := hsum_split acc (by simp) a0 rfl
-        simp only [zero_mul, add_zero] at heq h0 ⊢
-        rw [heq, show base + r = base + m by omega] at h0; exact h0
-      · have h1 := hp1 r hr; rw [hm_at b1 rfl]
-        have heq := hsum_split r0.2 ha0 a1 rfl
-        simp only [one_mul] at heq
-        rw [heq, show base + M + r = base + m by omega] at h1; exact h1
-      · have h2 := hp2 r hr; rw [hm_at b2 rfl]
-        have heq := hsum_split r1.2 ha1 a2 rfl
-        rw [heq, show base + 2 * M + r = base + m by omega] at h2; exact h2
-      · have h3 := hp3 r hr; rw [hm_at b3 rfl]
-        have heq := hsum_split r2.2 ha2 a3 rfl
-        rw [heq, show base + 3 * M + r = base + m by omega] at h3; exact h3
-      · have h4 := hp4 r hr; rw [hm_at b4 rfl]
-        have heq := hsum_split r3.2 ha3 a4 rfl
-        rw [heq, show base + 4 * M + r = base + m by omega] at h4; exact h4
-      · have h5 := hp5 r hr; rw [hm_at b5 rfl]
-        have heq := hsum_split r4.2 ha4 a5 rfl
-        rw [heq, show base + 5 * M + r = base + m by omega] at h5; exact h5
-      · have h6 := hp6 r hr; rw [hm_at b6 rfl]
-        have heq := hsum_split r5.2 ha5 a6 rfl
-        rw [heq, show base + 6 * M + r = base + m by omega] at h6; exact h6
-      · have h7 := hp7 r hr; rw [hm_at b7 rfl]
-        have heq := hsum_split r6.2 ha6 a7 rfl
-        rw [heq, show base + 7 * M + r = base + m by omega] at h7; exact h7
-
--- Kernel certificates for Section 3!
-private theorem h_wf_trees :
-    t8WFb 4 pmTree = true ∧ t8WFb 4 mertTree = true ∧ t8WFb 3 pmC0 = true := by
-  decide +kernel
-
-private theorem h_euler_cert :
-    t8Sum 131072 (fun i v => if i == 0 then 0 else (v / 4) * (19999 / i)) 4 pmTree 4096 0 0 = 199990000 := by
-  decide +kernel
-
-private def checkPMVal (phi_i mu_c p : ℕ) (divp : Bool) (pmq : ℕ) : Bool :=
-  let pq := pmq / 4
-  let mq := pmq % 4
-  if divp then (phi_i == p * pq) && (mu_c == 0)
-  else
-    (phi_i == (p - 1) * pq) &&
-    (match mq with | 1 => mu_c == 2 | 2 => mu_c == 1 | _ => mu_c == 0)
-
-private def checkPMStep (root : T8) (phi_i mu_c p q : ℕ) : Bool :=
-  checkPMVal phi_i mu_c p (q % p == 0) (getPMFrom root q)
-
-private def spfPMPred (root : T8) (i pm_i : ℕ) : Bool :=
-  if i == 0 || Nat.ble 20000 i then true
-  else if i == 1 then pm_i == 5
-  else
-    let phi_i := pm_i / 4
-    let mu_c := pm_i % 4
-    let p := findSPF i
-    if p == 0 then (phi_i == i - 1) && (mu_c == 2)
-    else checkPMStep root phi_i mu_c p (i / p)
-
-private theorem h_spf_pm_cert :
-    t8All1 131072 (spfPMPred pmTree) 4 pmTree 4096 0 = true := by
-  decide +kernel
-
-private def TBoundsPred (q tq : ℕ) : Bool :=
-  if Nat.ble 10000 q && Nat.blt q 20000 then
-    Nat.ble (30395 * q * q) (100000 * tq) && Nat.ble (100000 * tq) (30403 * q * q)
-  else true
-
-private theorem h_T_bounds_cert :
-    (t8PrefT TBoundsPred 4 pmTree 4096 0 0).1 = true := by
-  decide +kernel
-
-private theorem h_mert_cert :
-    (t8PrefMert 4 pmTree mertTree 4096 0 64).1 = true := by
-  decide +kernel
-
-private theorem h_r1_sums_cert :
-    let sM_pos := t8Sum 131072 (fun k v => if Nat.ble 1 k && Nat.ble k 1000 && v % 4 == 1 then 10000000000 / (k * k) + 1 else 0) 3 pmC0 512 0 0
-    let sM_neg := t8Sum 131072 (fun k v => if Nat.ble 1 k && Nat.ble k 1000 && v % 4 == 2 then 10000000000 / (k * k) else 0) 3 pmC0 512 0 0
-    let sP2_200 := t8Sum 131072 (fun k v => if Nat.ble 2 k && Nat.ble k 200 && v % 4 == 1 then 10000000 / k + 1 else 0) 3 pmC0 512 0 0
-    let sP201 := t8Sum 131072 (fun k v => if Nat.ble 201 k && Nat.ble k 1000 && v % 4 == 1 then 10000000 / k + 1 else 0) 3 pmC0 512 0 0
-    let sN2_200 := t8Sum 131072 (fun k v => if Nat.ble 2 k && Nat.ble k 200 && v % 4 == 2 then 10000000 / k + 1 else 0) 3 pmC0 512 0 0
-    let sN201 := t8Sum 131072 (fun k v => if Nat.ble 201 k && Nat.ble k 1000 && v % 4 == 2 then 10000000 / k + 1 else 0) 3 pmC0 512 0 0
-    let cP1000 := t8Sum 131072 (fun k v => if Nat.ble 1 k && Nat.ble k 1000 && v % 4 == 1 then 1 else 0) 3 pmC0 512 0 0
-    let cN1000 := t8Sum 131072 (fun k v => if Nat.ble 1 k && Nat.ble k 1000 && v % 4 == 2 then 1 else 0) 3 pmC0 512 0 0
-    let sT2 := t8Sum 131072 (fun k v => if Nat.ble 1001 k && Nat.ble k 3999 && v % 4 == 1 then 10000000000 / (k * k) + 1 else 0) 3 pmC0 512 0 0
-    let sT1 := t8Sum 131072 (fun k v => if Nat.ble 1001 k && Nat.ble k 3999 && v % 4 == 1 then 10000000 / k + 1 else 0) 3 pmC0 512 0 0
-    let cPTail := t8Sum 131072 (fun k v => if Nat.ble 1001 k && Nat.ble k 3999 && v % 4 == 1 then 1 else 0) 3 pmC0 512 0 0
-    sM_pos * 100000 ≤ sM_neg * 100000 + 60797 * 10000000000 ∧
-    sP2_200 ≤ 112 * 100000 ∧ sP201 ≤ 51 * 100000 ∧
-    sN2_200 ≤ 215 * 100000 ∧ sN201 ≤ 48 * 100000 ∧
-    cP1000 ≤ 305 ∧ cN1000 ≤ 303 ∧
-    sT2 ≤ 23 * 100000 ∧ sT1 ≤ 42 * 100000 ∧ cPTail ≤ 907 := by
-  decide +kernel
-
--- Number-theory soundness lemmas
-private def getPhi (i : ℕ) : ℕ := t8At 131072 4 pmTree i / 4
-private def getMuCode (i : ℕ) : ℕ := t8At 131072 4 pmTree i % 4
-private def getMu (i : ℕ) : ℤ := muDelta (getMuCode i)
-
-private lemma pmTree_wf : T8WF 4 pmTree := t8WF_of_b 4 pmTree h_wf_trees.1
-private lemma mertTree_wf : T8WF 4 mertTree := t8WF_of_b 4 mertTree h_wf_trees.2.1
-private lemma pmC0_wf : T8WF 3 pmC0 := t8WF_of_b 3 pmC0 h_wf_trees.2.2
-
-private lemma pmC0_at_eq {i : ℕ} (hi : i < 4096) :
-    t8At 131072 3 pmC0 i = t8At 131072 4 pmTree i := by
-  rw [t8At_succ _ 3 pmTree pmTree_wf]
-  have hdiv : i / 8 ^ 4 = 0 := Nat.div_eq_of_lt (by omega)
-  have hmod : i % 8 ^ 4 = i := Nat.mod_eq_of_lt (by omega)
-  rw [hdiv, hmod]
+  intro d hd
+  rw [← sum_filter, sum_const, shrink n t (mem_Icc.mp hd).1, nsmul_eq_mul, mul_comm]
   rfl
 
-private lemma totient_mul_prime {p q : ℕ} (hp : Nat.Prime p) (hq : 1 ≤ q) :
-    Nat.totient (p * q) = if p ∣ q then p * Nat.totient q else (p - 1) * Nat.totient q := by
-  by_cases hdvd : p ∣ q
-  · rw [if_pos hdvd]
-    have hq0 : q ≠ 0 := by omega
-    set k := q.factorization p
-    have hk_pos : 0 < k := by
-      have hmem : p ∈ q.primeFactors := Nat.mem_primeFactors.mpr ⟨hp, hdvd, hq0⟩
-      exact Nat.pos_of_ne_zero (Finsupp.mem_support_iff.mp (by simpa [Nat.support_factorization] using hmem))
-    have hpk_dvd : p ^ k ∣ q := Nat.ordProj_dvd q p
-    set r := q / p ^ k
-    have hq_eq : q = p ^ k * r := (Nat.mul_div_cancel' hpk_dvd).symm
-    have hndvd_r : ¬ p ∣ r := by
-      intro hr
-      have h1 : p ^ (k + 1) ∣ q := by
-        obtain ⟨t, ht⟩ := hr
-        refine ⟨t, ?_⟩
-        rw [hq_eq, ht]; ring
-      have hle : k + 1 ≤ k := (hp.pow_dvd_iff_le_factorization hq0).mp h1
-      omega
-    have hcop_pr : Nat.Coprime p r := hp.coprime_iff_not_dvd.mpr hndvd_r
-    have hcop_k : Nat.Coprime (p ^ k) r := hcop_pr.pow_left k
-    have hcop_k1 : Nat.Coprime (p ^ (k + 1)) r := hcop_pr.pow_left (k + 1)
-    have hpq_eq : p * q = p ^ (k + 1) * r := by rw [hq_eq]; ring
-    rw [hpq_eq, Nat.totient_mul hcop_k1, hq_eq, Nat.totient_mul hcop_k,
-        Nat.totient_prime_pow hp (by omega), Nat.totient_prime_pow hp hk_pos]
-    have hpow : p ^ k = p * p ^ (k - 1) := by
-      rcases k with _ | k'
-      · omega
-      · simp [pow_succ']
-    rw [Nat.add_sub_cancel, hpow]
-    ring
-  · rw [if_neg hdvd]
-    rw [Nat.totient_mul (hp.coprime_iff_not_dvd.mpr hdvd), Nat.totient_prime hp]
-
-private lemma prime_of_totient_eq_sub_one {n : ℕ} (hn : 2 ≤ n) (h : Nat.totient n = n - 1) :
-    Nat.Prime n := by
-  by_contra hnp
-  have hex : ∃ d, d ∣ n ∧ 1 < d ∧ d < n := by
-    have h1 := Nat.exists_dvd_of_not_prime2 (by omega) hnp
-    rcases h1 with ⟨d, hd, h2, hlt⟩
-    exact ⟨d, hd, by omega, hlt⟩
-  rcases hex with ⟨d, hd, hd1, hdn⟩
-  have hsub : (range n).filter (fun m => Nat.Coprime n m) ⊆ ((range n).erase 0).erase d := by
-    intro m hm
-    simp only [mem_filter, mem_range, mem_erase] at hm ⊢
-    refine ⟨?_, ?_, hm.1⟩
-    · intro hmd
-      rw [hmd] at hm
-      have hg := hm.2.gcd_eq_one
-      have hgd : d ∣ Nat.gcd n d := Nat.dvd_gcd hd dvd_rfl
-      rw [hg] at hgd
-      have := Nat.le_of_dvd (by omega) hgd
-      omega
-    · intro hm0; subst hm0
-      have hg := hm.2.gcd_eq_one
-      simp at hg; omega
-  have hcard := card_le_card hsub
-  have hd_mem : d ∈ (range n).erase 0 := mem_erase.mpr ⟨by omega, mem_range.mpr hdn⟩
-  have h0_mem : 0 ∈ range n := mem_range.mpr (by omega)
-  rw [card_erase_of_mem hd_mem, card_erase_of_mem h0_mem, card_range] at hcard
-  have htot : Nat.totient n = ((range n).filter (fun m => Nat.Coprime n m)).card := by
-    rw [Nat.totient]
-  omega
-
-private lemma spf_pm_all : ∀ i < 20000, spfPMPred pmTree i (t8At 131072 4 pmTree i) = true := by
-  have h0 : ∀ i, 20000 ≤ i → spfPMPred pmTree i 0 = true := by
-    intro i hi
-    have hble : Nat.ble 20000 i = true := Nat.ble_eq.mpr hi
-    simp [spfPMPred, hble]
-  have hall := t8All1_sound 131072 (spfPMPred pmTree) h0 4 pmTree 0 pmTree_wf h_spf_pm_cert
-  intro i hi
-  simpa using hall i (by omega)
-
-private lemma totient_le_getPhi : ∀ i, 1 ≤ i → i < 20000 → Nat.totient i ≤ getPhi i := by
-  intro i
-  induction i using Nat.strong_induction_on with
-  | h i ih =>
-    intro hi1 hi2
-    have hsp := spf_pm_all i hi2
-    have hi0 : (i == 0) = false := beq_false_of_ne (by omega)
-    have hbl : Nat.ble 20000 i = false := Bool.eq_false_iff.mpr (fun heq => by rw [Nat.ble_eq] at heq; omega)
-    simp only [spfPMPred, hi0, hbl, Bool.or_self, Bool.false_eq_true, ↓reduceIte] at hsp
-    by_cases h1 : i = 1
-    · subst h1
-      simp only [beq_self_eq_true, ↓reduceIte, beq_iff_eq] at hsp
-      simp [getPhi, hsp]
-    · have h1b : (i == 1) = false := beq_false_of_ne h1
-      simp only [h1b, Bool.false_eq_true, ↓reduceIte] at hsp
-      rcases findSPF_spec i with hp0 | ⟨hprime, hplt, hdvd⟩
-      · rw [hp0] at hsp
-        simp only [beq_self_eq_true, ↓reduceIte, Bool.and_eq_true, beq_iff_eq] at hsp
-        have hlt : Nat.totient i < i := Nat.totient_lt i (by omega)
-        change Nat.totient i ≤ t8At 131072 4 pmTree i / 4
-        omega
-      · set p := findSPF i
-        have hpne : (p == 0) = false := beq_false_of_ne hprime.ne_zero
-        simp only [hpne, Bool.false_eq_true, ↓reduceIte] at hsp
-        set q := i / p
-        have hqp : p * q = i := Nat.mul_div_cancel' hdvd
-        have hq_ge1 : 1 ≤ q := by
-          by_contra h0; simp at h0; rw [h0, mul_zero] at hqp; omega
-        have hq_lt : q < i := by
-          have hp2 : 2 ≤ p := hprime.two_le
-          nlinarith only [hqp, hp2, hq_ge1]
-        have ihq := ih q hq_lt hq_ge1 (by omega)
-        simp only [checkPMStep, checkPMVal, getPMFrom_eq pmTree pmTree_wf q] at hsp
-        have htot_eq := totient_mul_prime hprime hq_ge1
-        rw [hqp] at htot_eq
-        by_cases hqp_dvd : p ∣ q
-        · have hmodq : (q % p == 0) = true := beq_iff_eq.mpr (Nat.mod_eq_zero_of_dvd hqp_dvd)
-          simp only [hmodq, ↓reduceIte, Bool.and_eq_true, beq_iff_eq] at hsp
-          rw [htot_eq, if_pos hqp_dvd]
-          change p * Nat.totient q ≤ t8At 131072 4 pmTree i / 4
-          rw [hsp.1]
-          exact Nat.mul_le_mul_left p ihq
-        · have hmodq : (q % p == 0) = false := beq_false_of_ne (fun hz => hqp_dvd (Nat.dvd_of_mod_eq_zero hz))
-          simp only [hmodq, Bool.false_eq_true, ↓reduceIte, Bool.and_eq_true, beq_iff_eq] at hsp
-          rw [htot_eq, if_neg hqp_dvd]
-          change (p - 1) * Nat.totient q ≤ t8At 131072 4 pmTree i / 4
-          rw [hsp.1]
-          exact Nat.mul_le_mul_left (p - 1) ihq
-
-private lemma sum_totient_mul_div (M : ℕ) :
-    ∑ d ∈ Icc 1 M, Nat.totient d * (M / d) = M * (M + 1) / 2 := by
-  have h1 : ∑ m ∈ Icc 1 M, m = M * (M + 1) / 2 := by
-    induction M with
-    | zero => simp
-    | succ M ih =>
-      have hsp : Icc 1 (M + 1) = insert (M + 1) (Icc 1 M) := by
-        ext x; simp only [mem_Icc, mem_insert]; omega
-      have hnm : M + 1 ∉ Icc 1 M := by simp
-      rw [hsp, sum_insert hnm, ih]
-      have hev : 2 ∣ M * (M + 1) := by
-        rcases Nat.even_or_odd M with ⟨k, rfl⟩ | ⟨k, rfl⟩
-        · exact ⟨k * (k + k + 1), by ring⟩
-        · exact ⟨(2 * k + 1) * (k + 1), by ring⟩
-      have hmul := Nat.mul_div_cancel' hev
-      have h2 : 2 * (M + 1 + M * (M + 1) / 2) = (M + 1) * (M + 2) := by linarith
-      rw [← h2, Nat.mul_div_cancel_left _ (by omega)]
-  rw [← h1]
-  have h2 : ∀ m ∈ Icc 1 M, m = ∑ d ∈ Icc 1 M, if d ∣ m then Nat.totient d else 0 := by
-    intro m hm
-    have hm1 : 1 ≤ m := (mem_Icc.mp hm).1
-    have hmM : m ≤ M := (mem_Icc.mp hm).2
-    conv_lhs => rw [← Nat.sum_totient m]
-    rw [← sum_filter]
-    congr 1; ext d
-    simp only [Nat.mem_divisors, mem_filter, mem_Icc]
-    constructor
-    · rintro ⟨hd, _⟩
-      exact ⟨⟨Nat.pos_of_dvd_of_pos hd (by omega), le_trans (Nat.le_of_dvd (by omega) hd) hmM⟩, hd⟩
-    · rintro ⟨_, hd⟩
-      exact ⟨hd, by omega⟩
-  rw [sum_congr rfl h2, sum_comm]
-  apply sum_congr rfl
-  intro d hd
-  have hd1 : 1 ≤ d := (mem_Icc.mp hd).1
-  rw [← sum_filter, sum_const, smul_eq_mul, mul_comm]
-  congr 1
-  have hbij : ((Icc 1 M).filter (fun m => d ∣ m)) = (Icc 1 (M / d)).image (fun k => d * k) := by
-    ext m
-    simp only [mem_filter, mem_Icc, mem_image]
-    constructor
-    · rintro ⟨⟨hm1, hmM⟩, k, rfl⟩
-      refine ⟨k, ⟨?_, ?_⟩, rfl⟩
-      · by_contra h0; simp at h0; subst h0; simp at hm1
-      · exact (Nat.le_div_iff_mul_le (by omega)).mpr (by linarith)
-    · rintro ⟨k, ⟨hk1, hkM⟩, rfl⟩
-      refine ⟨⟨Nat.one_le_iff_ne_zero.mpr (mul_ne_zero (by omega) (by omega)), ?_⟩, dvd_mul_right d k⟩
-      calc d * k ≤ d * (M / d) := Nat.mul_le_mul_left d hkM
-           _ ≤ M := Nat.mul_div_le M d
-  rw [hbij, card_image_of_injective _ (fun a b h => Nat.eq_of_mul_eq_mul_left (by omega) h),
-      Nat.card_Icc, Nat.add_sub_cancel]
-
-private lemma totient_eq_getPhi : ∀ i, 1 ≤ i → i < 20000 → Nat.totient i = getPhi i := by
-  have heuler := h_euler_cert
-  rw [show (4096 : ℕ) = 8 ^ 4 by decide,
-      t8Sum_eq 131072 (fun i v => if i == 0 then 0 else (v / 4) * (19999 / i))
-      (fun i => by split_ifs <;> simp) 4 pmTree 0 0 pmTree_wf] at heuler
-  simp only [zero_add] at heuler
-  have hsum_get : ∑ d ∈ Icc 1 19999, getPhi d * (19999 / d) = 199990000 := by
-    have hsplit : ∑ j ∈ range (8 ^ 5), (if j == 0 then 0 else (t8At 131072 4 pmTree j / 4) * (19999 / j)) =
-        ∑ d ∈ Icc 1 19999, getPhi d * (19999 / d) := by
-      rw [← sum_subset (s₁ := Icc 1 19999) (s₂ := range (8 ^ 5))]
-      · apply sum_congr rfl; intro d hd
-        have hd1 : 1 ≤ d := (mem_Icc.mp hd).1
-        simp [getPhi, beq_false_of_ne (by omega : d ≠ 0)]
-      · intro d hd; simp only [mem_Icc, mem_range] at hd ⊢; omega
-      · intro j hj hnot
-        simp only [mem_range, mem_Icc] at hj hnot
-        by_cases hj0 : j = 0
-        · simp [hj0]
-        · have hjge : 20000 ≤ j := by omega
-          have hdiv0 : 19999 / j = 0 := Nat.div_eq_of_lt (by omega)
-          simp [hdiv0]
-    rw [← hsplit, heuler]
-  have hsum_tot : ∑ d ∈ Icc 1 19999, Nat.totient d * (19999 / d) = 199990000 := by
-    have := sum_totient_mul_div 19999
-    norm_num at this
-    exact this
-  have hle : ∀ d ∈ Icc 1 19999, Nat.totient d * (19999 / d) ≤ getPhi d * (19999 / d) := by
-    intro d hd
-    have hd' := mem_Icc.mp hd
-    exact Nat.mul_le_mul_right _ (totient_le_getPhi d hd'.1 (by omega))
-  have heq_all : ∀ d ∈ Icc 1 19999, Nat.totient d * (19999 / d) = getPhi d * (19999 / d) :=
-    (sum_eq_sum_iff_of_le hle).mp (by rw [hsum_tot, hsum_get])
-  intro i hi1 hi2
-  have hdi := heq_all i (mem_Icc.mpr ⟨hi1, by omega⟩)
-  have hpos : 0 < 19999 / i := Nat.div_pos (by omega) (by omega)
-  exact Nat.eq_of_mul_eq_mul_right hpos hdi
-
-private lemma moebius_eq_getMu : ∀ i, 1 ≤ i → i < 20000 → (ArithmeticFunction.moebius i : ℤ) = getMu i := by
-  intro i
-  induction i using Nat.strong_induction_on with
-  | h i ih =>
-    intro hi1 hi2
-    have hsp := spf_pm_all i hi2
-    have hi0 : (i == 0) = false := beq_false_of_ne (by omega)
-    have hbl : Nat.ble 20000 i = false := Bool.eq_false_iff.mpr (fun heq => by rw [Nat.ble_eq] at heq; omega)
-    simp only [spfPMPred, hi0, hbl, Bool.or_self, Bool.false_eq_true, ↓reduceIte] at hsp
-    by_cases h1 : i = 1
-    · subst h1
-      simp only [beq_self_eq_true, ↓reduceIte, beq_iff_eq] at hsp
-      simp [getMu, getMuCode, muDelta, hsp]
-    · have h1b : (i == 1) = false := beq_false_of_ne h1
-      simp only [h1b, Bool.false_eq_true, ↓reduceIte] at hsp
-      rcases findSPF_spec i with hp0 | ⟨hprime, hplt, hdvd⟩
-      · rw [hp0] at hsp
-        simp only [beq_self_eq_true, ↓reduceIte, Bool.and_eq_true, beq_iff_eq] at hsp
-        have htot : Nat.totient i = i - 1 := by
-          rw [totient_eq_getPhi i hi1 hi2, getPhi, hsp.1]
-        have hprime : Nat.Prime i := prime_of_totient_eq_sub_one (by omega) htot
-        rw [ArithmeticFunction.moebius_apply_prime hprime]
-        simp [getMu, getMuCode, muDelta, hsp.2]
-      · set p := findSPF i
-        have hpne : (p == 0) = false := beq_false_of_ne hprime.ne_zero
-        simp only [hpne, Bool.false_eq_true, ↓reduceIte] at hsp
-        set q := i / p
-        have hqp : p * q = i := Nat.mul_div_cancel' hdvd
-        have hq_ge1 : 1 ≤ q := by
-          by_contra h0; simp at h0; rw [h0, mul_zero] at hqp; omega
-        have hq_lt : q < i := by
-          have hp2 : 2 ≤ p := hprime.two_le
-          nlinarith only [hqp, hp2, hq_ge1]
-        have ihq := ih q hq_lt hq_ge1 (by omega)
-        simp only [checkPMStep, checkPMVal, getPMFrom_eq pmTree pmTree_wf q] at hsp
-        by_cases hqp_dvd : p ∣ q
-        · have hmodq : (q % p == 0) = true := beq_iff_eq.mpr (Nat.mod_eq_zero_of_dvd hqp_dvd)
-          simp only [hmodq, ↓reduceIte, Bool.and_eq_true, beq_iff_eq] at hsp
-          have hnsf : ¬ Squarefree i := by
-            intro hsf
-            obtain ⟨t, ht⟩ := hqp_dvd
-            have hpp : p * p ∣ i := ⟨t, by rw [← hqp, ht]; ring⟩
-            exact hprime.ne_one (Nat.isUnit_iff.mp (hsf p hpp))
-          rw [ArithmeticFunction.moebius_eq_zero_of_not_squarefree hnsf]
-          simp [getMu, getMuCode, muDelta, hsp.2]
-        · have hmodq : (q % p == 0) = false := beq_false_of_ne (fun hz => hqp_dvd (Nat.dvd_of_mod_eq_zero hz))
-          simp only [hmodq, Bool.false_eq_true, ↓reduceIte, Bool.and_eq_true, beq_iff_eq] at hsp
-          have hcop : Nat.Coprime p q := hprime.coprime_iff_not_dvd.mpr hqp_dvd
-          rw [← hqp, ArithmeticFunction.isMultiplicative_moebius.map_mul_of_coprime hcop,
-              ArithmeticFunction.moebius_apply_prime hprime, ihq, hqp]
-          have hmq := hsp.2
-          change (-1 : ℤ) * muDelta (t8At 131072 4 pmTree q % 4) = muDelta (t8At 131072 4 pmTree i % 4)
-          cases hm : t8At 131072 4 pmTree q % 4 with
-          | zero => rw [hm] at hmq; simp at hmq; simp [muDelta, hmq]
-          | succ m' =>
-            cases m' with
-            | zero => rw [hm] at hmq; simp at hmq; simp [muDelta, hmq]
-            | succ m'' =>
-              cases m'' with
-              | zero => rw [hm] at hmq; simp at hmq; simp [muDelta, hmq]
-              | succ m''' =>
-                rw [hm] at hmq
-                have hne2 : m''' + 3 ≠ 2 := by omega
-                simp [muDelta, hne2] at hmq ⊢
-                simp [hmq]
-
-private lemma T_eq_prefix_sum {q : ℕ} (hq : q < 20000) :
-    T q = ∑ j ∈ range (q + 1), (if j == 0 then 0 else t8At 131072 4 pmTree j / 4) := by
-  rw [T]
-  have hr : range (q + 1) = insert 0 (Icc 1 q) := by
-    ext x; simp only [mem_range, mem_insert, mem_Icc]; omega
-  rw [hr, sum_insert (by simp)]
-  simp only [beq_self_eq_true, ↓reduceIte, zero_add]
-  apply sum_congr rfl
-  intro m hm
-  have hm' := mem_Icc.mp hm
-  have hne : (m == 0) = false := beq_false_of_ne (by omega)
-  simp only [hne, Bool.false_eq_true, ↓reduceIte]
-  exact totient_eq_getPhi m hm'.1 (by omega)
-
-private lemma T_bounds_10000_19999 {q : ℕ} (hq_lo : 10000 ≤ q) (hq_hi : q < 20000) :
-    30395 * q ^ 2 ≤ 100000 * T q ∧ 100000 * T q ≤ 30403 * q ^ 2 := by
-  have hPz : ∀ i a, 20000 ≤ i → TBoundsPred i a = true := by
-    intro i a hi
-    have hlt : Nat.blt i 20000 = false := Bool.eq_false_iff.mpr (fun heq => by rw [Nat.blt_eq] at heq; omega)
-    simp [TBoundsPred, hlt]
-  have hall := (t8PrefT_sound TBoundsPred hPz 4 pmTree 0 0 pmTree_wf h_T_bounds_cert).2
-  have hq := hall q (by omega)
-  simp only [zero_add] at hq
-  rw [← T_eq_prefix_sum hq_hi] at hq
-  have h1 : Nat.ble 10000 q = true := Nat.ble_eq.mpr hq_lo
-  have h2 : Nat.blt q 20000 = true := Nat.blt_eq.mpr hq_hi
-  simp only [TBoundsPred, h1, h2, Bool.and_self, ↓reduceIte, Bool.and_eq_true, Nat.ble_eq] at hq
-  rw [sq, ← mul_assoc, ← mul_assoc]
-  exact hq
-
-private lemma Mert_eq_prefix_sum {m : ℕ} (hm : m < 20000) :
-    Mert m = ∑ j ∈ range (m + 1), (if j = 0 then (0 : ℤ) else muDelta (t8At 131072 4 pmTree j % 4)) := by
-  rw [Mert]
-  have hr : range (m + 1) = insert 0 (Icc 1 m) := by
-    ext x; simp only [mem_range, mem_insert, mem_Icc]; omega
-  rw [hr, sum_insert (by simp)]
-  simp only [↓reduceIte, zero_add]
-  apply sum_congr rfl
-  intro k hk
-  have hk' := mem_Icc.mp hk
-  have hne : k ≠ 0 := by omega
-  simp only [hne, ↓reduceIte]
-  exact moebius_eq_getMu k hk'.1 (by omega)
-
-private lemma abs_Mert_le_51 {m : ℕ} (hm : m < 20000) : |Mert m| ≤ 51 := by
-  have hall := (t8PrefMert_sound 4 pmTree mertTree 0 64 pmTree_wf mertTree_wf (by omega) h_mert_cert).2.2
-  have hm' := hall m (by omega)
-  simp only [zero_add] at hm'
-  rw [← Mert_eq_prefix_sum hm] at hm'
-  rw [abs_le]
-  omega
-
-private lemma Mert_eq_getMert {m : ℕ} (hm : m < 10000) :
-    Mert m = (getMertCodeFrom mertTree m : ℤ) - 64 := by
-  have hall := (t8PrefMert_sound 4 pmTree mertTree 0 64 pmTree_wf mertTree_wf (by omega) h_mert_cert).2.2
-  have hm' := hall m (by omega)
-  simp only [zero_add] at hm'
-  rw [← Mert_eq_prefix_sum (by omega)] at hm'
-  have heq := hm'.2.2 (by omega)
-  rw [getMertCodeFrom_eq mertTree mertTree_wf m]
-  push_cast at heq
-  linarith
-
--- Helper lemma to extract scaled real/Nat bounds from pmC0 sums
-private lemma sum_pmC0_eq_Icc (f : ℕ → ℕ → ℕ) (a b : ℕ) (_ha : 1 ≤ a) (hb : b < 4096)
-    (hf0 : ∀ k, f k 0 = 0) :
-    t8Sum 131072 (fun k v => if Nat.ble a k && Nat.ble k b then f k (v % 4) else 0) 3 pmC0 512 0 0 =
-      ∑ k ∈ Icc a b, f k (getMuCode k) := by
-  rw [show (512 : ℕ) = 8 ^ 3 by decide,
-      t8Sum_eq 131072 _ (fun k => by split_ifs <;> simp [hf0]) 3 pmC0 0 0 pmC0_wf]
-  simp only [zero_add]
-  symm
-  rw [← sum_subset (s₁ := Icc a b) (s₂ := range (8 ^ 4))]
-  · apply sum_congr rfl; intro k hk
-    have hk' := mem_Icc.mp hk
-    have h1 : Nat.ble a k = true := Nat.ble_eq.mpr hk'.1
-    have h2 : Nat.ble k b = true := Nat.ble_eq.mpr hk'.2
-    simp only [h1, h2, Bool.and_self, ↓reduceIte, getMuCode, pmC0_at_eq (by omega : k < 4096)]
-  · intro k hk; simp only [mem_Icc, mem_range] at hk ⊢; omega
-  · intro k hk hnot
-    simp only [mem_range, mem_Icc] at hk hnot
-    by_cases h1 : a ≤ k
-    · have h2 : ¬ k ≤ b := fun hb' => hnot ⟨h1, hb'⟩
-      have hbf : Nat.ble k b = false := Bool.eq_false_iff.mpr (fun heq => by rw [Nat.ble_eq] at heq; omega)
-      simp [hbf]
-    · have haf : Nat.ble a k = false := Bool.eq_false_iff.mpr (fun heq => by rw [Nat.ble_eq] at heq; omega)
-      simp [haf]
-
-private lemma inv_le_div_succ {D k : ℕ} (hD : 0 < D) (hk : 1 ≤ k) :
-    (1 : ℝ) / (k : ℝ) ≤ ((D / k + 1 : ℕ) : ℝ) / (D : ℝ) := by
-  have hDr : (0 : ℝ) < (D : ℝ) := Nat.cast_pos.mpr hD
-  have hkr : (0 : ℝ) < (k : ℝ) := Nat.cast_pos.mpr (by omega)
-  rw [div_le_div_iff₀ hkr hDr, one_mul]
-  have hnat : D < (D / k + 1) * k := by
-    have := Nat.lt_mul_div_succ D (by omega : 0 < k)
-    rw [mul_comm] at this; exact this
-  have hr : (D : ℝ) < ((D / k + 1 : ℕ) : ℝ) * (k : ℝ) := by exact_mod_cast hnat
-  linarith
-
-private lemma inv_sq_le_div_succ {D k : ℕ} (hD : 0 < D) (hk : 1 ≤ k) :
-    (1 : ℝ) / (k : ℝ) ^ 2 ≤ ((D / (k * k) + 1 : ℕ) : ℝ) / (D : ℝ) := by
-  have hDr : (0 : ℝ) < (D : ℝ) := Nat.cast_pos.mpr hD
-  have hkr : (0 : ℝ) < (k : ℝ) ^ 2 := by positivity
-  rw [div_le_div_iff₀ hkr hDr, one_mul]
-  have hnat : D < (D / (k * k) + 1) * (k * k) := by
-    have := Nat.lt_mul_div_succ D (Nat.mul_pos (by omega : 0 < k) (by omega : 0 < k))
-    rw [mul_comm] at this; exact this
-  have hr : (D : ℝ) < ((D / (k * k) + 1 : ℕ) : ℝ) * ((k : ℝ) ^ 2) := by
-    have : ((k * k : ℕ) : ℝ) = (k : ℝ) ^ 2 := by push_cast; ring
-    rw [← this]; exact_mod_cast hnat
-  linarith
-
-private lemma div_le_inv_sq {D k : ℕ} (hD : 0 < D) (hk : 1 ≤ k) :
-    ((D / (k * k) : ℕ) : ℝ) / (D : ℝ) ≤ (1 : ℝ) / (k : ℝ) ^ 2 := by
-  have hDr : (0 : ℝ) < (D : ℝ) := Nat.cast_pos.mpr hD
-  have hkr : (0 : ℝ) < (k : ℝ) ^ 2 := by positivity
-  rw [div_le_div_iff₀ hDr hkr, one_mul]
-  have hnat : (D / (k * k)) * (k * k) ≤ D := Nat.div_mul_le_self D (k * k)
-  have hr : ((D / (k * k) : ℕ) : ℝ) * ((k : ℝ) ^ 2) ≤ (D : ℝ) := by
-    have : ((k * k : ℕ) : ℝ) = (k : ℝ) ^ 2 := by push_cast; ring
-    rw [← this]; exact_mod_cast hnat
-  linarith
-
-private lemma muCode_eq_one_iff {k : ℕ} (hk1 : 1 ≤ k) (hk2 : k < 20000) :
-    getMuCode k = 1 ↔ (ArithmeticFunction.moebius k : ℤ) = 1 := by
-  rw [moebius_eq_getMu k hk1 hk2, getMu, muDelta]
-  by_cases h1 : getMuCode k = 1
-  · simp [h1]
-  · by_cases h2 : getMuCode k = 2
-    · simp [h2]
-    · simp [h1, h2]
-
-private lemma muCode_eq_two_iff {k : ℕ} (hk1 : 1 ≤ k) (hk2 : k < 20000) :
-    getMuCode k = 2 ↔ (ArithmeticFunction.moebius k : ℤ) = -1 := by
-  rw [moebius_eq_getMu k hk1 hk2, getMu, muDelta]
-  by_cases h1 : getMuCode k = 1
-  · simp [h1]
-  · by_cases h2 : getMuCode k = 2
-    · simp [h2]
-    · simp [h1, h2]
-
-private lemma sum_inv_bound_from_pmC0 (a b c_target num_lim : ℕ) (ha : 1 ≤ a) (hb : b < 4096)
-    (hc : c_target = 1 ∨ c_target = 2)
-    (hcert : t8Sum 131072 (fun k v => if Nat.ble a k && Nat.ble k b && v % 4 == c_target then 10000000 / k + 1 else 0) 3 pmC0 512 0 0 ≤ num_lim * 100000) :
-    (∑ k ∈ Icc a b, if (ArithmeticFunction.moebius k : ℤ) = (if c_target = 1 then 1 else -1) then (1 : ℝ) / (k : ℝ) else 0) ≤
-      (num_lim : ℝ) / 100 := by
-  have hfn : (fun k v => if Nat.ble a k && Nat.ble k b && v % 4 == c_target then 10000000 / k + 1 else 0) =
-      (fun k v => if Nat.ble a k && Nat.ble k b then (if v % 4 = c_target then 10000000 / k + 1 else 0) else 0) := by
-    funext k v
-    by_cases h1 : (Nat.ble a k && Nat.ble k b) = true
-    · simp [h1]
-    · have h1f : (Nat.ble a k && Nat.ble k b) = false := Bool.eq_false_iff.mpr h1
-      simp [h1f]
-  have hrew : t8Sum 131072 (fun k v => if Nat.ble a k && Nat.ble k b && v % 4 == c_target then 10000000 / k + 1 else 0) 3 pmC0 512 0 0 =
-      ∑ k ∈ Icc a b, (if getMuCode k = c_target then 10000000 / k + 1 else 0) := by
-    rw [hfn]
-    exact sum_pmC0_eq_Icc (fun k c => if c = c_target then 10000000 / k + 1 else 0) a b ha hb
-      (fun k => by rcases hc with rfl | rfl <;> simp)
-  rw [hrew] at hcert
-  have hterm : ∀ k ∈ Icc a b,
-      (if (ArithmeticFunction.moebius k : ℤ) = (if c_target = 1 then 1 else -1) then (1 : ℝ) / (k : ℝ) else 0) ≤
-      ((if getMuCode k = c_target then 10000000 / k + 1 else 0 : ℕ) : ℝ) / 10000000 := by
-    intro k hk
-    have hk' := mem_Icc.mp hk
-    have hiff : (ArithmeticFunction.moebius k : ℤ) = (if c_target = 1 then 1 else -1) ↔ getMuCode k = c_target := by
-      rcases hc with rfl | rfl
-      · simpa using (muCode_eq_one_iff (by omega) (by omega)).symm
-      · simpa using (muCode_eq_two_iff (by omega) (by omega)).symm
-    by_cases hm : getMuCode k = c_target
-    · rw [if_pos (hiff.mpr hm), if_pos hm]
-      exact inv_le_div_succ (by norm_num) (by omega)
-    · rw [if_neg (fun h => hm (hiff.mp h)), if_neg hm]; norm_num
-  calc ∑ k ∈ Icc a b, (if (ArithmeticFunction.moebius k : ℤ) = (if c_target = 1 then 1 else -1) then (1 : ℝ) / (k : ℝ) else 0)
-      ≤ ∑ k ∈ Icc a b, ((if getMuCode k = c_target then 10000000 / k + 1 else 0 : ℕ) : ℝ) / 10000000 := sum_le_sum hterm
-    _ = ((∑ k ∈ Icc a b, if getMuCode k = c_target then 10000000 / k + 1 else 0 : ℕ) : ℝ) / 10000000 := by
-        rw [← sum_div]; push_cast; rfl
-    _ ≤ ((num_lim * 100000 : ℕ) : ℝ) / 10000000 := by
-        apply div_le_div_of_nonneg_right (by exact_mod_cast hcert) (by norm_num)
-    _ = (num_lim : ℝ) / 100 := by push_cast; ring
-
-private lemma count_bound_from_pmC0 (a b c_target lim : ℕ) (ha : 1 ≤ a) (hb : b < 4096)
-    (hc : c_target = 1 ∨ c_target = 2)
-    (hcert : t8Sum 131072 (fun k v => if Nat.ble a k && Nat.ble k b && v % 4 == c_target then 1 else 0) 3 pmC0 512 0 0 ≤ lim) :
-    ((Icc a b).filter (fun k => (ArithmeticFunction.moebius k : ℤ) = (if c_target = 1 then 1 else -1))).card ≤ lim := by
-  have hfn : (fun k v => if Nat.ble a k && Nat.ble k b && v % 4 == c_target then 1 else 0) =
-      (fun k v => if Nat.ble a k && Nat.ble k b then (if v % 4 = c_target then 1 else 0) else 0) := by
-    funext k v
-    by_cases h1 : (Nat.ble a k && Nat.ble k b) = true
-    · simp [h1]
-    · have h1f : (Nat.ble a k && Nat.ble k b) = false := Bool.eq_false_iff.mpr h1
-      simp [h1f]
-  have hrew : t8Sum 131072 (fun k v => if Nat.ble a k && Nat.ble k b && v % 4 == c_target then 1 else 0) 3 pmC0 512 0 0 =
-      ∑ k ∈ Icc a b, (if getMuCode k = c_target then 1 else 0) := by
-    rw [hfn]
-    exact sum_pmC0_eq_Icc (fun _ c => if c = c_target then 1 else 0) a b ha hb
-      (fun _ => by rcases hc with rfl | rfl <;> simp)
-  rw [hrew] at hcert
-  have hcard : ((Icc a b).filter (fun k => (ArithmeticFunction.moebius k : ℤ) = (if c_target = 1 then 1 else -1))).card =
-      ∑ k ∈ Icc a b, (if getMuCode k = c_target then 1 else 0) := by
-    rw [card_filter]
-    apply sum_congr rfl; intro k hk
-    have hk' := mem_Icc.mp hk
-    have hiff : (ArithmeticFunction.moebius k : ℤ) = (if c_target = 1 then 1 else -1) ↔ getMuCode k = c_target := by
-      rcases hc with rfl | rfl
-      · simpa using (muCode_eq_one_iff (by omega) (by omega)).symm
-      · simpa using (muCode_eq_two_iff (by omega) (by omega)).symm
-    by_cases hm : getMuCode k = c_target
-    · rw [if_pos (hiff.mpr hm), if_pos hm]
-    · rw [if_neg (fun h => hm (hiff.mp h)), if_neg hm]
-  omega
-
-private lemma regime1_closed {q : ℕ} (hq_lo : 10000 ≤ q) (hq_hi : q < 20000) :
-    3 * L q ≤ T q := by
-  have hM1000 : ∑ k ∈ Icc 1 1000, ((ArithmeticFunction.moebius k : ℤ) : ℝ) / (k : ℝ) ^ 2 ≤ 60797 / 100000 := by
-    have hM1000c := h_r1_sums_cert.1
-    have hfn1 : (fun k v => if Nat.ble 1 k && Nat.ble k 1000 && v % 4 == 1 then 10000000000 / (k * k) + 1 else 0) =
-        (fun k v => if Nat.ble 1 k && Nat.ble k 1000 then (if v % 4 = 1 then 10000000000 / (k * k) + 1 else 0) else 0) := by
-      funext k v; by_cases h1 : (Nat.ble 1 k && Nat.ble k 1000) = true
-      · simp [h1]
-      · have h1f : (Nat.ble 1 k && Nat.ble k 1000) = false := Bool.eq_false_iff.mpr h1
-        simp [h1f]
-    have hfn2 : (fun k v => if Nat.ble 1 k && Nat.ble k 1000 && v % 4 == 2 then 10000000000 / (k * k) else 0) =
-        (fun k v => if Nat.ble 1 k && Nat.ble k 1000 then (if v % 4 = 2 then 10000000000 / (k * k) else 0) else 0) := by
-      funext k v; by_cases h1 : (Nat.ble 1 k && Nat.ble k 1000) = true
-      · simp [h1]
-      · have h1f : (Nat.ble 1 k && Nat.ble k 1000) = false := Bool.eq_false_iff.mpr h1
-        simp [h1f]
-    have hp : t8Sum 131072 (fun k v => if Nat.ble 1 k && Nat.ble k 1000 && v % 4 == 1 then 10000000000 / (k * k) + 1 else 0) 3 pmC0 512 0 0 =
-        ∑ k ∈ Icc 1 1000, (if getMuCode k = 1 then 10000000000 / (k * k) + 1 else 0) := by
-      rw [hfn1]; exact sum_pmC0_eq_Icc (fun k c => if c = 1 then 10000000000 / (k * k) + 1 else 0) 1 1000 (by decide) (by decide) (fun _ => by simp)
-    have hn : t8Sum 131072 (fun k v => if Nat.ble 1 k && Nat.ble k 1000 && v % 4 == 2 then 10000000000 / (k * k) else 0) 3 pmC0 512 0 0 =
-        ∑ k ∈ Icc 1 1000, (if getMuCode k = 2 then 10000000000 / (k * k) else 0) := by
-      rw [hfn2]; exact sum_pmC0_eq_Icc (fun k c => if c = 2 then 10000000000 / (k * k) else 0) 1 1000 (by decide) (by decide) (fun _ => by simp)
-    rw [hp, hn] at hM1000c
-    have hterm : ∀ k ∈ Icc 1 1000, ((ArithmeticFunction.moebius k : ℤ) : ℝ) / (k : ℝ) ^ 2 ≤
-        (((if getMuCode k = 1 then 10000000000 / (k * k) + 1 else 0 : ℕ) : ℝ) -
-         ((if getMuCode k = 2 then 10000000000 / (k * k) else 0 : ℕ) : ℝ)) / 10000000000 := by
-      intro k hk
-      have hk' := mem_Icc.mp hk
-      rw [moebius_eq_getMu k hk'.1 (lt_of_le_of_lt hk'.2 (by decide)), getMu, muDelta]
-      by_cases h1 : getMuCode k = 1
-      · rw [if_pos h1, if_pos h1, if_neg (by omega : getMuCode k ≠ 2)]
-        simp only [Int.cast_one, Nat.cast_zero, sub_zero]
-        exact inv_sq_le_div_succ (by norm_num) hk'.1
-      · by_cases h2 : getMuCode k = 2
-        · rw [if_neg h1, if_pos h2, if_neg h1, if_pos h2]
-          simp only [Int.cast_neg, Int.cast_one, Nat.cast_zero, zero_sub]
-          have hd := div_le_inv_sq (D := 10000000000) (by norm_num) hk'.1
-          have hneg1 : (-1 : ℝ) / (k : ℝ) ^ 2 = -((1 : ℝ) / (k : ℝ) ^ 2) := by ring
-          have hneg2 : -(((10000000000 / (k * k) : ℕ) : ℝ)) / 10000000000 =
-              -(((10000000000 / (k * k) : ℕ) : ℝ) / 10000000000) := by ring
-          linarith
-        · rw [if_neg h1, if_neg h2, if_neg h1, if_neg h2]
-          simp
-    calc ∑ k ∈ Icc 1 1000, ((ArithmeticFunction.moebius k : ℤ) : ℝ) / (k : ℝ) ^ 2
-        ≤ ∑ k ∈ Icc 1 1000, ((((if getMuCode k = 1 then 10000000000 / (k * k) + 1 else 0 : ℕ) : ℝ) -
-            ((if getMuCode k = 2 then 10000000000 / (k * k) else 0 : ℕ) : ℝ)) / 10000000000) := sum_le_sum hterm
-      _ = (((∑ k ∈ Icc 1 1000, if getMuCode k = 1 then 10000000000 / (k * k) + 1 else 0 : ℕ) : ℝ) -
-           ((∑ k ∈ Icc 1 1000, if getMuCode k = 2 then 10000000000 / (k * k) else 0 : ℕ) : ℝ)) / 10000000000 := by
-          rw [← sum_div, sum_sub_distrib]; push_cast; rfl
-      _ ≤ 60797 / 100000 := by
-          have hr : ((∑ k ∈ Icc 1 1000, if getMuCode k = 1 then 10000000000 / (k * k) + 1 else 0 : ℕ) : ℝ) * 100000 ≤
-              ((∑ k ∈ Icc 1 1000, if getMuCode k = 2 then 10000000000 / (k * k) else 0 : ℕ) : ℝ) * 100000 +
-              60797 * 10000000000 := by exact_mod_cast hM1000c
-          linarith
-  have hTail2 : (∑ k ∈ Icc 1001 3999, if (ArithmeticFunction.moebius k : ℤ) = 1 then (1 : ℝ) / (k : ℝ) ^ 2 else 0) ≤
-      23 / 100000 := by
-    have hT2c := h_r1_sums_cert.2.2.2.2.2.2.2.1
-    have hfn : (fun k v => if Nat.ble 1001 k && Nat.ble k 3999 && v % 4 == 1 then 10000000000 / (k * k) + 1 else 0) =
-        (fun k v => if Nat.ble 1001 k && Nat.ble k 3999 then (if v % 4 = 1 then 10000000000 / (k * k) + 1 else 0) else 0) := by
-      funext k v; by_cases h1 : (Nat.ble 1001 k && Nat.ble k 3999) = true
-      · simp [h1]
-      · have h1f : (Nat.ble 1001 k && Nat.ble k 3999) = false := Bool.eq_false_iff.mpr h1
-        simp [h1f]
-    have ht : t8Sum 131072 (fun k v => if Nat.ble 1001 k && Nat.ble k 3999 && v % 4 == 1 then 10000000000 / (k * k) + 1 else 0) 3 pmC0 512 0 0 =
-        ∑ k ∈ Icc 1001 3999, (if getMuCode k = 1 then 10000000000 / (k * k) + 1 else 0) := by
-      rw [hfn]; exact sum_pmC0_eq_Icc (fun k c => if c = 1 then 10000000000 / (k * k) + 1 else 0) 1001 3999 (by decide) (by decide) (fun _ => by simp)
-    rw [ht] at hT2c
-    have hterm : ∀ k ∈ Icc 1001 3999,
-        (if (ArithmeticFunction.moebius k : ℤ) = 1 then (1 : ℝ) / (k : ℝ) ^ 2 else 0) ≤
-        ((if getMuCode k = 1 then 10000000000 / (k * k) + 1 else 0 : ℕ) : ℝ) / 10000000000 := by
-      intro k hk
-      have hk' := mem_Icc.mp hk
-      have hk1 : 1 ≤ k := le_trans (by decide) hk'.1
-      have hiff := muCode_eq_one_iff hk1 (lt_of_le_of_lt hk'.2 (by decide))
-      by_cases hm : getMuCode k = 1
-      · rw [if_pos (hiff.mp hm), if_pos hm]; exact inv_sq_le_div_succ (by norm_num) hk1
-      · rw [if_neg (fun h => hm (hiff.mpr h)), if_neg hm]; norm_num
-    calc ∑ k ∈ Icc 1001 3999, (if (ArithmeticFunction.moebius k : ℤ) = 1 then (1 : ℝ) / (k : ℝ) ^ 2 else 0)
-        ≤ ∑ k ∈ Icc 1001 3999, ((if getMuCode k = 1 then 10000000000 / (k * k) + 1 else 0 : ℕ) : ℝ) / 10000000000 := sum_le_sum hterm
-      _ = ((∑ k ∈ Icc 1001 3999, if getMuCode k = 1 then 10000000000 / (k * k) + 1 else 0 : ℕ) : ℝ) / 10000000000 := by
-          rw [← sum_div]; push_cast; rfl
-      _ ≤ ((23 * 100000 : ℕ) : ℝ) / 10000000000 := div_le_div_of_nonneg_right (by exact_mod_cast hT2c) (by norm_num)
-      _ = 23 / 100000 := by norm_num
-  have hT := T_bounds_10000_19999 hq_lo hq_hi
-  exact regime1_analytic hq_lo hq_hi hT.1 hT.2
-    (fun m hm => abs_Mert_le_51 (lt_of_le_of_lt hm hq_hi))
-    hM1000
-    (by simpa using sum_inv_bound_from_pmC0 2 200 1 112 (by decide) (by decide) (Or.inl rfl) h_r1_sums_cert.2.1)
-    (by simpa using sum_inv_bound_from_pmC0 201 1000 1 51 (by decide) (by decide) (Or.inl rfl) h_r1_sums_cert.2.2.1)
-    (by simpa using sum_inv_bound_from_pmC0 2 200 2 215 (by decide) (by decide) (Or.inr rfl) h_r1_sums_cert.2.2.2.1)
-    (by simpa using sum_inv_bound_from_pmC0 201 1000 2 48 (by decide) (by decide) (Or.inr rfl) h_r1_sums_cert.2.2.2.2.1)
-    (by simpa using count_bound_from_pmC0 1 1000 1 305 (by decide) (by decide) (Or.inl rfl) h_r1_sums_cert.2.2.2.2.2.1)
-    (by simpa using count_bound_from_pmC0 1 1000 2 303 (by decide) (by decide) (Or.inr rfl) h_r1_sums_cert.2.2.2.2.2.2.1)
-    hTail2
-    (by simpa using sum_inv_bound_from_pmC0 1001 3999 1 42 (by decide) (by decide) (Or.inl rfl) h_r1_sums_cert.2.2.2.2.2.2.2.2.1)
-    (by simpa using count_bound_from_pmC0 1001 3999 1 907 (by decide) (by decide) (Or.inl rfl) h_r1_sums_cert.2.2.2.2.2.2.2.2.2)
-
--- === Section 4: Linear-tangent block lemma and certified pure-Nat L_fast ===
-
-private lemma log_1000_div_304_bounds :
-    (1190727 / 1000000 : ℝ) ≤ Real.log ((1000 : ℝ) / 304) ∧
-    Real.log ((1000 : ℝ) / 304) ≤ (1190728 / 1000000 : ℝ) := by
-  constructor
-  · rw [Real.le_log_iff_exp_le (by norm_num)]
-    set x : ℝ := 1190727 / 2000000
-    have h2x : (1190727 / 1000000 : ℝ) = x + x := by simp only [x]; ring
-    rw [h2x, Real.exp_add]
-    have hx_abs : |x| ≤ 1 := by simp only [x]; rw [abs_le]; constructor <;> norm_num
-    have hbd := Real.exp_bound hx_abs (n := 11) (by decide)
-    have hle_sum : Real.exp x ≤ (∑ m ∈ range 11, x ^ m / (Nat.factorial m : ℝ)) +
-        |x| ^ 11 * ((12 : ℝ) / ((Nat.factorial 11 : ℝ) * 11)) := by
-      have h1 := (abs_sub_le_iff.mp hbd).1
-      norm_num at h1 ⊢
-      linarith
-    have hnum : (∑ m ∈ range 11, x ^ m / (Nat.factorial m : ℝ)) +
-        |x| ^ 11 * ((12 : ℝ) / ((Nat.factorial 11 : ℝ) * 11)) ≤
-        (18136905 / 10000000 : ℝ) := by
-      simp only [x, sum_range_succ, range_zero, sum_empty, Nat.factorial]
-      norm_num
-    have hexp_le : Real.exp x ≤ 18136905 / 10000000 := le_trans hle_sum hnum
-    have hexp_nn : 0 ≤ Real.exp x := le_of_lt (Real.exp_pos x)
-    have hsq : Real.exp x * Real.exp x ≤ (18136905 / 10000000 : ℝ) * (18136905 / 10000000) :=
-      mul_le_mul hexp_le hexp_le hexp_nn (by norm_num)
-    linarith [hsq, (by norm_num : (18136905 / 10000000 : ℝ) * (18136905 / 10000000) ≤ 1000 / 304)]
-  · rw [Real.log_le_iff_le_exp (by norm_num)]
-    have hsum := Real.sum_le_exp_of_nonneg (x := (1190728 / 1000000 : ℝ)) (by norm_num) 12
-    have hnum : (1000 : ℝ) / 304 ≤
-        ∑ i ∈ range 12, (1190728 / 1000000 : ℝ) ^ i / (Nat.factorial i : ℝ) := by
-      simp only [sum_range_succ, range_zero, sum_empty, Nat.factorial]
-      norm_num
-    linarith
-
-private lemma Hcont_tangent_upper {x y : ℝ} (hx : 0 < x) (hy : 0 < y) :
-    Hcont x y ≤ (304 / 1000 : ℝ) * x ^ 2 + (1190728 / 1000000 : ℝ) * y := by
-  set y0 : ℝ := (304 / 1000 : ℝ) * x ^ 2
-  have hy0 : 0 < y0 := by positivity
-  have hsplit : x ^ 2 / y = (1000 / 304 : ℝ) * (y0 / y) := by
-    simp only [y0]; field_simp [ne_of_gt hy]
-  rw [Hcont, hsplit, Real.log_mul (by norm_num) (ne_of_gt (div_pos hy0 hy))]
-  have hlog := Real.log_le_sub_one_of_pos (div_pos hy0 hy)
-  have hL0 := log_1000_div_304_bounds.2
-  have h1 : y * (1 + (Real.log ((1000 : ℝ) / 304) + Real.log (y0 / y))) ≤
-      y * (1 + (1190728 / 1000000 : ℝ) + (y0 / y - 1)) := by
-    apply mul_le_mul_of_nonneg_left (by linarith) (le_of_lt hy)
-  have h2 : y * (1 + (1190728 / 1000000 : ℝ) + (y0 / y - 1)) =
-      y0 + (1190728 / 1000000 : ℝ) * y := by
-    field_simp [ne_of_gt hy]; ring
-  linarith
-
-private lemma Hcont_tangent_lower {x y : ℝ} (hx : 0 < x) (hy : 0 < y) :
-    (304 / 1000 : ℝ) * x ^ 2 + (1190727 / 1000000 : ℝ) * y -
-      (y - (304 / 1000 : ℝ) * x ^ 2) ^ 2 / ((304 / 1000 : ℝ) * x ^ 2) ≤ Hcont x y := by
-  set y0 : ℝ := (304 / 1000 : ℝ) * x ^ 2
-  have hy0 : 0 < y0 := by positivity
-  have hsplit : x ^ 2 / y = (1000 / 304 : ℝ) * (y0 / y) := by
-    simp only [y0]; field_simp [ne_of_gt hy]
-  rw [Hcont, hsplit, Real.log_mul (by norm_num) (ne_of_gt (div_pos hy0 hy))]
-  have hlog : 1 - y / y0 ≤ Real.log (y0 / y) := by
-    have h1 := Real.log_le_sub_one_of_pos (div_pos hy hy0)
-    have hinv : Real.log (y0 / y) = -Real.log (y / y0) := by
-      rw [← Real.log_inv, inv_div]
-    linarith
-  have hL0 := log_1000_div_304_bounds.1
-  have h1 : y * (1 + (1190727 / 1000000 : ℝ) + (1 - y / y0)) ≤
-      y * (1 + (Real.log ((1000 : ℝ) / 304) + Real.log (y0 / y))) := by
-    apply mul_le_mul_of_nonneg_left (by linarith) (le_of_lt hy)
-  have h2 : y * (1 + (1190727 / 1000000 : ℝ) + (1 - y / y0)) =
-      y0 + (1190727 / 1000000 : ℝ) * y - (y - y0) ^ 2 / y0 := by
-    field_simp [ne_of_gt hy0]; ring
-  linarith
-
-private lemma H_real_eq_S_add_tri {X Y : ℕ} (hY : X ^ 2 ≤ 4 * Y) :
-    (H X Y : ℝ) = (S X Y : ℝ) + (X : ℝ) ^ 2 / 2 - (X : ℝ) / 2 := by
-  have h1 := S_add_triangle_eq_H hY
-  have hev : 2 ∣ X * (X - 1) := by
-    rcases Nat.even_or_odd X with ⟨k, rfl⟩ | ⟨k, rfl⟩
-    · exact ⟨k * (k + k - 1), by ring⟩
-    · refine ⟨(2 * k + 1) * k, ?_⟩
-      have : 2 * k + 1 - 1 = 2 * k := by omega
-      rw [this]; ring
-  have hmul := Nat.mul_div_cancel' hev
-  have hcast_tri : ((X * (X - 1) / 2 : ℕ) : ℝ) = (X : ℝ) ^ 2 / 2 - (X : ℝ) / 2 := by
-    rcases X with _ | X'
-    · simp
-    · have hm : 2 * (( (X' + 1) * X' / 2 : ℕ) : ℝ) = ((X' + 1 : ℕ) : ℝ) * (X' : ℝ) := by
-        exact_mod_cast (by simpa [Nat.add_sub_cancel] using hmul)
-      push_cast at hm ⊢
-      linarith
-  have hHcast : (H X Y : ℝ) = (S X Y : ℝ) + ((X * (X - 1) / 2 : ℕ) : ℝ) := by
-    exact_mod_cast h1.symm
-  linarith
-
-private def cPos (X Yhi : ℕ) : ℕ :=
-  if Nat.ble (100 * Yhi) (31 * X * X) then 440000
-  else if Nat.ble (100 * Yhi) (35 * X * X) then 400000
-  else 320000
-
-private def cNeg (X Y1 : ℕ) : ℕ :=
-  if Nat.ble (30 * X * X) (100 * Y1) then 960000
-  else if Nat.ble (28 * X * X) (100 * Y1) then 980000
-  else 1000000
-
-private def absDiff (a b : ℕ) : ℕ :=
-  if Nat.ble a b then b - a else a - b
-
-private def qErr (X Y1 Yhi : ℕ) : ℕ :=
-  let d1 := absDiff (1000 * Y1) (304 * X * X)
-  let d2 := absDiff (1000 * Yhi) (304 * X * X)
-  let dm := max d1 d2
-  let denom := 304 * X * X
-  (1000 * dm * dm + denom - 1) / denom
-
-private lemma H_upper_linear {X Y Yhi : ℕ} (hX : 5 ≤ X) (hY_lo : 25 * X ^ 2 ≤ 100 * Y)
-    (hY_le : Y ≤ Yhi) (hYhi : 100 * Yhi ≤ 45 * X ^ 2) :
-    (H X Y : ℝ) ≤ (304 / 1000 : ℝ) * (X : ℝ) ^ 2 + (1190728 / 1000000 : ℝ) * (Y : ℝ) -
-      (cPos X Yhi : ℝ) / 1000000 * (X : ℝ) + 5 / 2 := by
-  have hY45 : 100 * Y ≤ 45 * X ^ 2 := by omega
-  have hS := S_le_fcont_gen hX hY_lo hY45
-  have hH := H_real_eq_S_add_tri (X := X) (Y := Y) (by nlinarith only [hY_lo])
-  have hXpos : (0 : ℝ) < (X : ℝ) := Nat.cast_pos.mpr (by omega)
-  have hYpos : (0 : ℝ) < (Y : ℝ) := Nat.cast_pos.mpr (by nlinarith only [hY_lo, hX])
-  have htan := Hcont_tangent_upper hXpos hYpos
-  have hsqrt : Real.sqrt (Y : ℝ) - (X : ℝ) ≤ -(cPos X Yhi : ℝ) / 1000000 * (X : ℝ) := by
-    unfold cPos
-    by_cases h31 : Nat.ble (100 * Yhi) (31 * X * X) = true
-    · rw [if_pos h31]
-      have h31n : 100 * Yhi ≤ 31 * X * X := Nat.ble_eq.mp h31
-      have hle : Real.sqrt (Y : ℝ) ≤ (56 / 100 : ℝ) * (X : ℝ) := by
-        rw [Real.sqrt_le_left (by positivity)]
-        have : (100 : ℝ) * (Y : ℝ) ≤ 31 * (X : ℝ) * (X : ℝ) := by exact_mod_cast (by omega : 100 * Y ≤ 31 * X * X)
-        nlinarith only [this, hXpos]
-      norm_num; linarith
-    · rw [if_neg h31]
-      by_cases h35 : Nat.ble (100 * Yhi) (35 * X * X) = true
-      · rw [if_pos h35]
-        have h35n : 100 * Yhi ≤ 35 * X * X := Nat.ble_eq.mp h35
-        have hle : Real.sqrt (Y : ℝ) ≤ (60 / 100 : ℝ) * (X : ℝ) := by
-          rw [Real.sqrt_le_left (by positivity)]
-          have : (100 : ℝ) * (Y : ℝ) ≤ 35 * (X : ℝ) * (X : ℝ) := by exact_mod_cast (by omega : 100 * Y ≤ 35 * X * X)
-          nlinarith only [this, hXpos]
-        norm_num; linarith
-      · rw [if_neg h35]
-        have hle : Real.sqrt (Y : ℝ) ≤ (68 / 100 : ℝ) * (X : ℝ) := by
-          rw [Real.sqrt_le_left (by positivity)]
-          have : (100 : ℝ) * (Y : ℝ) ≤ 45 * (X : ℝ) ^ 2 := by exact_mod_cast hY45
-          nlinarith only [this, hXpos]
-        norm_num; linarith
-  rw [fcont] at hS
-  linarith
-
-private lemma H_lower_linear {X Y1 Y Yhi : ℕ} (hX : 5 ≤ X) (hY1_lo : 25 * X ^ 2 ≤ 100 * Y1)
-    (h1 : Y1 ≤ Y) (h2 : Y ≤ Yhi) (hYhi : 100 * Yhi ≤ 45 * X ^ 2) :
-    (304 / 1000 : ℝ) * (X : ℝ) ^ 2 + (1190727 / 1000000 : ℝ) * (Y : ℝ) -
-      (qErr X Y1 Yhi : ℝ) / 1000000 - (cNeg X Y1 : ℝ) / 1000000 * (X : ℝ) - 9 ≤ (H X Y : ℝ) := by
-  have hY_lo : 25 * X ^ 2 ≤ 100 * Y := by omega
-  have hY45 : 100 * Y ≤ 45 * X ^ 2 := by omega
-  have hS := fcont_le_S_gen hX hY_lo hY45
-  have hH := H_real_eq_S_add_tri (X := X) (Y := Y) (by nlinarith only [hY_lo])
-  have hXpos : (0 : ℝ) < (X : ℝ) := Nat.cast_pos.mpr (by omega)
-  have hYpos : (0 : ℝ) < (Y : ℝ) := Nat.cast_pos.mpr (by nlinarith only [hY_lo, hX])
-  have htan := Hcont_tangent_lower hXpos hYpos
-  -- Bound linear term sqrt(Y) + X - 2*(Y/X) <= (cNeg X Y1 / 10^6) * X
-  have hlin : Real.sqrt (Y : ℝ) + (X : ℝ) - 2 * ((Y : ℝ) / (X : ℝ)) ≤
-      (cNeg X Y1 : ℝ) / 1000000 * (X : ℝ) := by
-    set t : ℝ := Real.sqrt (Y : ℝ) / (X : ℝ)
-    have ht_nn : 0 ≤ t := div_nonneg (Real.sqrt_nonneg _) (le_of_lt hXpos)
-    have ht_sq : t ^ 2 = (Y : ℝ) / (X : ℝ) ^ 2 := by
-      simp only [t, div_pow, Real.sq_sqrt (le_of_lt hYpos)]
-    have hident : Real.sqrt (Y : ℝ) + (X : ℝ) - 2 * ((Y : ℝ) / (X : ℝ)) =
-        (1 - t * (2 * t - 1)) * (X : ℝ) := by
-      have h1 : t * (X : ℝ) = Real.sqrt (Y : ℝ) := div_mul_cancel₀ _ (ne_of_gt hXpos)
-      have h2 : t ^ 2 * (X : ℝ) = (Y : ℝ) / (X : ℝ) := by
-        rw [ht_sq]; field_simp [ne_of_gt hXpos]
-      nlinarith only [h1, h2]
-    rw [hident]
-    apply mul_le_mul_of_nonneg_right _ (le_of_lt hXpos)
-    unfold cNeg
-    by_cases h30 : Nat.ble (30 * X * X) (100 * Y1) = true
-    · rw [if_pos h30]
-      have h30n : 30 * X * X ≤ 100 * Y1 := Nat.ble_eq.mp h30
-      have ht_ge : (54 / 100 : ℝ) ≤ t := by
-        have hsq : (54 / 100 : ℝ) ^ 2 ≤ t ^ 2 := by
-          rw [ht_sq, le_div_iff₀ (sq_pos_of_pos hXpos)]
-          have : (30 : ℝ) * (X : ℝ) * (X : ℝ) ≤ 100 * (Y : ℝ) := by exact_mod_cast (by omega : 30 * X * X ≤ 100 * Y)
-          nlinarith only [this, hXpos]
-        nlinarith only [hsq, ht_nn]
-      norm_num; nlinarith only [ht_ge]
-    · rw [if_neg h30]
-      by_cases h28 : Nat.ble (28 * X * X) (100 * Y1) = true
-      · rw [if_pos h28]
-        have h28n : 28 * X * X ≤ 100 * Y1 := Nat.ble_eq.mp h28
-        have ht_ge : (52 / 100 : ℝ) ≤ t := by
-          have hsq : (52 / 100 : ℝ) ^ 2 ≤ t ^ 2 := by
-            rw [ht_sq, le_div_iff₀ (sq_pos_of_pos hXpos)]
-            have : (28 : ℝ) * (X : ℝ) * (X : ℝ) ≤ 100 * (Y : ℝ) := by exact_mod_cast (by omega : 28 * X * X ≤ 100 * Y)
-            nlinarith only [this, hXpos]
-          nlinarith only [hsq, ht_nn]
-        norm_num; nlinarith only [ht_ge]
-      · rw [if_neg h28]
-        have ht_ge : (1 / 2 : ℝ) ≤ t := by
-          have hsq : (1 / 2 : ℝ) ^ 2 ≤ t ^ 2 := by
-            rw [ht_sq, le_div_iff₀ (sq_pos_of_pos hXpos)]
-            have : (25 : ℝ) * (X : ℝ) ^ 2 ≤ 100 * (Y : ℝ) := by exact_mod_cast hY_lo
-            nlinarith only [this, hXpos]
-          nlinarith only [hsq, ht_nn]
-        norm_num; nlinarith only [ht_ge]
-  -- Bound quadratic error <= qErr / 10^6
-  have hquad : ((Y : ℝ) - (304 / 1000 : ℝ) * (X : ℝ) ^ 2) ^ 2 / ((304 / 1000 : ℝ) * (X : ℝ) ^ 2) ≤
-      (qErr X Y1 Yhi : ℝ) / 1000000 := by
-    set d1 := absDiff (1000 * Y1) (304 * X * X)
-    set d2 := absDiff (1000 * Yhi) (304 * X * X)
-    set dm := max d1 d2
-    set denom := 304 * X * X
-    have hdenom_pos : 0 < denom := by simp only [denom]; nlinarith only [hX]
-    have habs_cast : ∀ a b : ℕ, |(a : ℝ) - (b : ℝ)| = (absDiff a b : ℝ) := by
-      intro a b
-      unfold absDiff
-      by_cases hab : Nat.ble a b = true
-      · rw [if_pos hab]
-        have hle : a ≤ b := Nat.ble_eq.mp hab
-        rw [Nat.cast_sub hle, abs_of_nonpos (by exact_mod_cast Int.sub_nonpos_of_le (by exact_mod_cast hle : (a : ℤ) ≤ b))]
-        ring
-      · rw [if_neg hab]
-        have hlt : b < a := by
-          by_contra hle; exact hab (Nat.ble_eq.mpr (by omega))
-        rw [Nat.cast_sub (le_of_lt hlt), abs_of_nonneg (by linarith [(by exact_mod_cast hlt : (b : ℝ) < a)])]
-    have hdiff_le : |1000 * (Y : ℝ) - 304 * (X : ℝ) ^ 2| ≤ (dm : ℝ) := by
-      have h1r : (Y1 : ℝ) ≤ (Y : ℝ) := by exact_mod_cast h1
-      have h2r : (Y : ℝ) ≤ (Yhi : ℝ) := by exact_mod_cast h2
-      have hd1 : (d1 : ℝ) ≤ (dm : ℝ) := by exact_mod_cast le_max_left d1 d2
-      have hd2 : (d2 : ℝ) ≤ (dm : ℝ) := by exact_mod_cast le_max_right d1 d2
-      have ha1 : |1000 * (Y1 : ℝ) - 304 * (X : ℝ) ^ 2| = (d1 : ℝ) := by
-        have := habs_cast (1000 * Y1) (304 * X * X)
-        push_cast at this; rw [← this]; ring_nf
-      have ha2 : |1000 * (Yhi : ℝ) - 304 * (X : ℝ) ^ 2| = (d2 : ℝ) := by
-        have := habs_cast (1000 * Yhi) (304 * X * X)
-        push_cast at this; rw [← this]; ring_nf
-      rw [abs_le]
-      have hb1 := abs_le.mp (le_of_eq ha1)
-      have hb2 := abs_le.mp (le_of_eq ha2)
-      constructor <;> linarith
-    have hsq_le : (1000 * (Y : ℝ) - 304 * (X : ℝ) ^ 2) ^ 2 ≤ (dm : ℝ) ^ 2 :=
-      sq_le_sq.mpr (by rw [abs_of_nonneg (Nat.cast_nonneg dm : (0 : ℝ) ≤ (dm : ℝ))]; exact hdiff_le)
-    have hq_nat : 1000 * dm * dm ≤ qErr X Y1 Yhi * denom := by
-      have hlt : 1000 * dm * dm + denom - 1 < (qErr X Y1 Yhi + 1) * denom := by
-        have h1 := Nat.lt_mul_div_succ (1000 * dm * dm + denom - 1) hdenom_pos
-        rw [Nat.mul_comm denom] at h1
-        exact h1
-      have hmul : (qErr X Y1 Yhi + 1) * denom = qErr X Y1 Yhi * denom + denom := by ring
-      omega
-    have hq_r : 1000 * (dm : ℝ) ^ 2 ≤ (qErr X Y1 Yhi : ℝ) * (304 * (X : ℝ) ^ 2) := by
-      have h1 : ((1000 * dm * dm : ℕ) : ℝ) ≤ ((qErr X Y1 Yhi * denom : ℕ) : ℝ) := by exact_mod_cast hq_nat
-      simp only [denom] at h1; push_cast at h1; nlinarith only [h1]
-    have hden_pos : (0 : ℝ) < (304 / 1000 : ℝ) * (X : ℝ) ^ 2 := by positivity
-    rw [div_le_div_iff₀ hden_pos (by norm_num : (0 : ℝ) < 1000000)]
-    nlinarith only [hsq_le, hq_r]
-  rw [fcont] at hS
-  linarith
-
--- === Combinatorial block decomposition ===
-
-/-- Farey pairs with product at most `T n`. -/
-def L_set (n : ℕ) : Finset (ℕ × ℕ) :=
-  (D n).filter (fun p => p.1 * p.2 ≤ T n)
-
-private lemma L_sdiff_identity (A q : ℕ) :
-    L q + (L_set A \ L_set q).card = L A + (L_set q \ L_set A).card := by
-  have h1 := card_sdiff_add_card_inter (L_set A) (L_set q)
-  have h2 := card_sdiff_add_card_inter (L_set q) (L_set A)
-  rw [inter_comm] at h2
-  change (L_set q).card + (L_set A \ L_set q).card = (L_set A).card + (L_set q \ L_set A).card
-  omega
-
-private lemma T_mono {A q : ℕ} (h : A ≤ q) : T A ≤ T q := by
-  apply sum_le_sum_of_subset_of_nonneg
-  · intro x hx; simp only [mem_Icc] at hx ⊢; omega
-  · intro _ _ _; exact Nat.zero_le _
-
-private lemma T_sub_eq_sum_Icc {A q : ℕ} (h : A ≤ q) :
-    T q - T A = ∑ s ∈ Icc (A + 1) q, Nat.totient s := by
-  have hun : Icc 1 q = Icc 1 A ∪ Icc (A + 1) q := by
-    ext x; simp only [mem_Icc, mem_union]; omega
-  have hdisj : Disjoint (Icc 1 A) (Icc (A + 1) q) := by
-    rw [disjoint_left]; intro x h1 h2; simp only [mem_Icc] at h1 h2; omega
-  have hTq : T q = T A + ∑ s ∈ Icc (A + 1) q, Nat.totient s := by
-    rw [T, T, hun, sum_union hdisj]
-  omega
-
-private lemma card_lost_ge {A q B : ℕ} (hA : 1 ≤ A) (hAq : A ≤ q) (hqB : q ≤ B)
-    (hB4 : B ^ 2 ≤ 4 * T A) :
-    T q - T A ≤ (L_set A \ L_set q).card + (B - A) * (B - A - 1) := by
-  let Bad : ℕ → Finset (ℕ × ℕ) := fun s =>
-    ((Icc (s - A) A).filter (fun d => Nat.Coprime s d)).image (fun d => (d, s - d))
-  have hsub : (Icc (A + 1) q).biUnion Bad ⊆ L_set A \ L_set q := by
-    intro p hp
-    simp only [mem_biUnion, Bad, mem_image, mem_filter, mem_Icc] at hp
-    rcases hp with ⟨s, ⟨hs1, hsq⟩, d, ⟨⟨hd1, hd2⟩, hcop⟩, rfl⟩
-    rw [mem_sdiff, L_set, mem_filter, D, mem_filter, mem_product, mem_Icc, mem_Icc]
-    refine ⟨⟨⟨⟨⟨by omega, hd2⟩, ⟨by omega, by omega⟩⟩, by omega, ?_⟩, ?_⟩, ?_⟩
-    · have hc : Nat.Coprime (s - d + d) d := by rwa [Nat.sub_add_cancel (by omega)]
-      exact Nat.coprime_add_self_right.mp hc.symm
-    · have h4 : 4 * (d * (s - d)) ≤ s ^ 2 := by
-        have hsd : d + (s - d) = s := by omega
-        zify [show d ≤ s by omega] at hsd ⊢
-        nlinarith [sq_nonneg ((d : ℤ) - ((s : ℤ) - d))]
-      have hsqB : s ^ 2 ≤ B ^ 2 := Nat.pow_le_pow_left (by omega) 2
-      dsimp only; omega
-    · intro hmem
-      have hgt := (mem_filter.mp (mem_filter.mp hmem).1).2.1
-      dsimp only at hgt; omega
-  have hdisj : Set.PairwiseDisjoint (Icc (A + 1) q : Set ℕ) Bad := by
-    intro s1 hs1 s2 hs2 hne
-    have hs1' := mem_Icc.mp hs1
-    have hs2' := mem_Icc.mp hs2
-    rw [Function.onFun, disjoint_left]
-    intro p hp1 hp2
-    simp only [Bad, mem_image, mem_filter, mem_Icc] at hp1 hp2
-    rcases hp1 with ⟨d1, ⟨⟨_, hd1u⟩, _⟩, rfl⟩
-    rcases hp2 with ⟨d2, ⟨⟨_, hd2u⟩, _⟩, hEq⟩
-    have h1 : d2 = d1 := congrArg Prod.fst hEq
-    have h2 : s2 - d2 = s1 - d1 := congrArg Prod.snd hEq
-    have h3 : d1 ≤ s1 := by omega
-    have h4 : d2 ≤ s2 := by omega
-    omega
-  have hcard_union : ((Icc (A + 1) q).biUnion Bad).card = ∑ s ∈ Icc (A + 1) q, (Bad s).card :=
-    card_biUnion hdisj
-  have hcard_le := card_le_card hsub
-  rw [hcard_union] at hcard_le
-  have hbad_ge : ∀ s ∈ Icc (A + 1) q, Nat.totient s ≤ (Bad s).card + 2 * (s - A - 1) := by
-    intro s hs
-    have hs1 : A + 1 ≤ s := (mem_Icc.mp hs).1
-    have hbad_eq : (Bad s).card = ((Icc (s - A) A).filter (fun d => Nat.Coprime s d)).card :=
-      card_image_of_injective _ (fun _ _ h => (Prod.mk.inj h).1)
-    rw [hbad_eq]
-    have hphi : Nat.totient s = ((Icc 1 (s - 1)).filter (fun d => Nat.Coprime s d)).card := by
-      rw [Nat.totient_eq_card_coprime]
-      congr 1; ext d; simp only [mem_range, mem_filter, mem_Icc]
-      constructor
-      · rintro ⟨hd, hc⟩
-        have hd0 : d ≠ 0 := by rintro rfl; simp at hc; omega
-        exact ⟨⟨by omega, by omega⟩, hc⟩
-      · rintro ⟨⟨_, hd⟩, hc⟩; exact ⟨by omega, hc⟩
-    rw [hphi]
-    have hcov : (Icc 1 (s - 1)).filter (fun d => Nat.Coprime s d) ⊆
-        ((Icc (s - A) A).filter (fun d => Nat.Coprime s d)) ∪
-        (Icc 1 (s - A - 1) ∪ Icc (A + 1) (s - 1)) := by
-      intro d hd
-      simp only [mem_filter, mem_Icc, mem_union] at hd ⊢
-      by_cases h1 : d ≤ s - A - 1
-      · right; left; omega
-      · by_cases h2 : A + 1 ≤ d
-        · right; right; omega
-        · left; exact ⟨⟨by omega, by omega⟩, hd.2⟩
-    have hc1 := card_le_card hcov
-    have hc2 := card_union_le ((Icc (s - A) A).filter (fun d => Nat.Coprime s d))
-      (Icc 1 (s - A - 1) ∪ Icc (A + 1) (s - 1))
-    have hc3 := card_union_le (Icc 1 (s - A - 1)) (Icc (A + 1) (s - 1))
-    have hlen1 : (Icc 1 (s - A - 1)).card = s - A - 1 := by simp [Nat.card_Icc]
-    have hlen2 : (Icc (A + 1) (s - 1)).card = s - A - 1 := by simp [Nat.card_Icc]; omega
-    omega
-  have hsum_bad := sum_le_sum hbad_ge
-  rw [sum_add_distrib, ← T_sub_eq_sum_Icc hAq] at hsum_bad
-  have hsum_2 : ∑ s ∈ Icc (A + 1) q, 2 * (s - A - 1) ≤ (B - A) * (B - A - 1) := by
-    have hsubI : Icc (A + 1) q ⊆ Icc (A + 1) B := by
-      intro x hx; simp only [mem_Icc] at hx ⊢; omega
-    have hle1 : ∑ s ∈ Icc (A + 1) q, 2 * (s - A - 1) ≤ ∑ s ∈ Icc (A + 1) B, 2 * (s - A - 1) :=
-      sum_le_sum_of_subset_of_nonneg hsubI (fun _ _ _ => Nat.zero_le _)
-    have heq2 : ∑ s ∈ Icc (A + 1) B, 2 * (s - A - 1) = (B - A) * (B - A - 1) := by
-      set W := B - A
-      have hbij : ∑ s ∈ Icc (A + 1) B, 2 * (s - A - 1) = ∑ i ∈ range W, 2 * i := by
-        apply sum_bij (fun s _ => s - A - 1)
-        · intro s hs; simp only [mem_Icc, mem_range] at hs ⊢; omega
-        · intro s1 hs1 s2 hs2 heq; simp only [mem_Icc] at hs1 hs2; omega
-        · intro i hi; simp only [mem_range] at hi
-          exact ⟨A + 1 + i, mem_Icc.mpr ⟨by omega, by omega⟩, by omega⟩
-        · intro _ _; rfl
-      rw [hbij]
-      clear hbij hle1 hsubI hsum_bad hbad_ge hcard_le hcard_union hdisj hsub hB4 hqB hAq hA
-      induction W with
-      | zero => simp
-      | succ W ih =>
-        rw [sum_range_succ, ih, Nat.add_sub_cancel]
-        rcases W with _ | W'
-        · simp
-        · simp only [Nat.add_sub_cancel]
-          ring
-    omega
-  omega
-
-private lemma moebius_sum_divisors_eq {n : ℕ} (hn : 1 ≤ n) :
-    ∑ d ∈ n.divisors, (ArithmeticFunction.moebius d : ℤ) = if n = 1 then 1 else 0 := by
-  have h1 := congrArg (fun f : ArithmeticFunction ℤ => f n) ArithmeticFunction.moebius_mul_coe_zeta
-  rw [ArithmeticFunction.mul_apply, ArithmeticFunction.one_apply] at h1
-  rw [Nat.sum_divisorsAntidiagonal (f := fun a b =>
-    ArithmeticFunction.moebius a * ((ArithmeticFunction.zeta : ArithmeticFunction ℤ) b))] at h1
-  have h2 : ∑ d ∈ n.divisors,
-      ArithmeticFunction.moebius d * ((ArithmeticFunction.zeta : ArithmeticFunction ℤ) (n / d)) =
-      ∑ d ∈ n.divisors, (ArithmeticFunction.moebius d : ℤ) := by
-    apply sum_congr rfl; intro d hd
-    have hdm := Nat.mem_divisors.mp hd
-    have hq_ne : n / d ≠ 0 := by
-      have := Nat.div_pos (Nat.le_of_dvd (by omega) hdm.1) (Nat.pos_of_dvd_of_pos hdm.1 (by omega))
-      omega
-    simp [ArithmeticFunction.zeta_apply, hq_ne]
-  rw [← h2]; exact h1
-
-private lemma sum_moebius_div_eq_totient_div {m : ℕ} (hm : 1 ≤ m) :
-    ∑ d ∈ m.divisors, ((ArithmeticFunction.moebius d : ℤ) : ℝ) / (d : ℝ) =
-      (Nat.totient m : ℝ) / (m : ℝ) := by
-  have hint : ∑ d ∈ m.divisors, (ArithmeticFunction.moebius d : ℤ) * ((m / d : ℕ) : ℤ) =
-      (Nat.totient m : ℤ) := by
-    have hstep : ∀ d ∈ m.divisors,
-        (ArithmeticFunction.moebius d : ℤ) * ((m / d : ℕ) : ℤ) =
-        ∑ k ∈ m.divisors, if k ∣ m / d then (ArithmeticFunction.moebius d : ℤ) * (Nat.totient k : ℤ) else 0 := by
-      intro d hd
-      have hdm := Nat.mem_divisors.mp hd
-      have hqpos : 0 < m / d := Nat.div_pos (Nat.le_of_dvd (by omega) hdm.1) (Nat.pos_of_dvd_of_pos hdm.1 (by omega))
-      have hst : ((m / d : ℕ) : ℤ) = ∑ k ∈ (m / d).divisors, (Nat.totient k : ℤ) := by
-        exact_mod_cast (Nat.sum_totient (m / d)).symm
-      rw [hst, mul_sum, ← sum_filter]
-      congr 1; ext k
-      simp only [Nat.mem_divisors, mem_filter]
-      constructor
-      · rintro ⟨hk, _⟩
-        exact ⟨⟨dvd_trans hk (Nat.div_dvd_of_dvd hdm.1), by omega⟩, hk⟩
-      · rintro ⟨_, hk⟩
-        exact ⟨hk, by omega⟩
-    rw [sum_congr rfl hstep, sum_comm]
-    have hinner : ∀ k ∈ m.divisors,
-        (∑ d ∈ m.divisors, if k ∣ m / d then (ArithmeticFunction.moebius d : ℤ) * (Nat.totient k : ℤ) else 0) =
-        if k = m then (Nat.totient m : ℤ) else 0 := by
-      intro k hk
-      have hkm := Nat.mem_divisors.mp hk
-      have hkpos : 0 < k := Nat.pos_of_dvd_of_pos hkm.1 (by omega)
-      have hqpos : 0 < m / k := Nat.div_pos (Nat.le_of_dvd (by omega) hkm.1) hkpos
-      have hfilt : (m.divisors).filter (fun d => k ∣ m / d) = (m / k).divisors := by
-        ext d
-        simp only [mem_filter, Nat.mem_divisors]
-        constructor
-        · rintro ⟨⟨hdm, _⟩, ⟨t, ht⟩⟩
-          refine ⟨⟨t, ?_⟩, by omega⟩
-          have h1 : d * (k * t) = m := by rw [← ht, Nat.mul_div_cancel' hdm]
-          have h2 : k * (d * t) = m := by linarith
-          exact Nat.eq_of_mul_eq_mul_left hkpos (by rw [Nat.mul_div_cancel' hkm.1, h2])
-        · rintro ⟨⟨t, ht⟩, _⟩
-          have h1 : k * (d * t) = m := by rw [← ht, Nat.mul_div_cancel' hkm.1]
-          have hdm : d ∣ m := ⟨k * t, by linarith⟩
-          refine ⟨⟨hdm, by omega⟩, ⟨t, ?_⟩⟩
-          have hdpos : 0 < d := Nat.pos_of_dvd_of_pos hdm (by omega)
-          exact Nat.eq_of_mul_eq_mul_left hdpos (by rw [Nat.mul_div_cancel' hdm]; linarith)
-      rw [← sum_filter, hfilt, ← sum_mul, moebius_sum_divisors_eq hqpos]
-      by_cases hkeq : k = m
-      · subst hkeq; rw [Nat.div_self (by omega)]; simp
-      · have hqne : m / k ≠ 1 := by
-          intro h1
-          have := Nat.mul_div_cancel' hkm.1
-          rw [h1, mul_one] at this; exact hkeq this
-        simp [hkeq, hqne]
-    rw [sum_congr rfl hinner, sum_ite_eq' m.divisors m]
-    simp [Nat.mem_divisors, show m ≠ 0 by omega]
-  have hreal : ∑ d ∈ m.divisors, ((ArithmeticFunction.moebius d : ℤ) : ℝ) * ((m / d : ℕ) : ℝ) =
-      (Nat.totient m : ℝ) := by
-    have := congrArg (Int.cast : ℤ → ℝ) hint
-    simp only [Int.cast_sum, Int.cast_mul, Int.cast_natCast] at this
-    exact this
-  have hmpos : (0 : ℝ) < (m : ℝ) := Nat.cast_pos.mpr (by omega)
-  rw [← hreal, sum_div]
-  apply sum_congr rfl
-  intro d hd
-  have hdm := Nat.mem_divisors.mp hd
-  have hdpos : (0 : ℝ) < (d : ℝ) := Nat.cast_pos.mpr (Nat.pos_of_dvd_of_pos hdm.1 (by omega))
-  have hmul : (d : ℝ) * ((m / d : ℕ) : ℝ) = (m : ℝ) := by exact_mod_cast Nat.mul_div_cancel' hdm.1
-  field_simp [ne_of_gt hmpos, ne_of_gt hdpos]
-  rw [← hmul]; ring
-
-private lemma primeFactors_card_le_five {m : ℕ} (hm1 : 1 ≤ m) (hm2 : m < 20000) :
-    m.primeFactors.card ≤ 5 := by
-  by_contra hgt
-  have h6 : 6 ≤ m.primeFactors.card := by omega
-  let P5 : Finset ℕ := {2, 3, 5, 7, 11}
-  have hP5 : ∀ T ∈ P5.powerset, 30030 ≤ (∏ p ∈ T, p) * 13 ^ (6 - T.card) := by decide
-  let S1 := m.primeFactors ∩ P5
-  let S2 := m.primeFactors \ P5
-  have hun : S1 ∪ S2 = m.primeFactors := by
-    ext x; simp only [S1, S2, mem_union, mem_inter, mem_sdiff]; tauto
-  have hdisj : Disjoint S1 S2 := by
-    rw [disjoint_left]; intro x h1 h2; simp only [S1, S2, mem_inter, mem_sdiff] at h1 h2; exact h2.2 h1.2
-  have hcard : S1.card + S2.card = m.primeFactors.card := by
-    rw [← card_union_of_disjoint hdisj, hun]
-  have hS1_sub : S1 ∈ P5.powerset := mem_powerset.mpr inter_subset_right
-  have h30030 := hP5 S1 hS1_sub
-  have hS2_ge : 13 ^ (6 - S1.card) ≤ ∏ p ∈ S2, p := by
-    calc 13 ^ (6 - S1.card) ≤ 13 ^ S2.card := Nat.pow_le_pow_right (by decide) (by omega)
-      _ = ∏ _p ∈ S2, 13 := by simp
-      _ ≤ ∏ p ∈ S2, p := by
-          apply prod_le_prod'
-          intro p hp
-          rw [mem_sdiff] at hp
-          have hpr : Nat.Prime p := Nat.prime_of_mem_primeFactors hp.1
-          have hnot : p ∉ P5 := hp.2
-          by_contra hlt
-          have hp13 : p < 13 := by omega
-          interval_cases p <;> simp [P5] at hnot <;> norm_num at hpr
-  have hprod_ge : 30030 ≤ ∏ p ∈ m.primeFactors, p := by
-    rw [← hun, prod_union hdisj]
-    exact le_trans h30030 (Nat.mul_le_mul_left _ hS2_ge)
-  have hdvd : (∏ p ∈ m.primeFactors, p) ∣ m := Nat.prod_primeFactors_dvd m
-  have hle_m : ∏ p ∈ m.primeFactors, p ≤ m := Nat.le_of_dvd (by omega) hdvd
-  omega
-
-private lemma moebius_prod_primes :
-    ∀ s : Finset ℕ, (∀ p ∈ s, Nat.Prime p) →
-      (ArithmeticFunction.moebius (∏ p ∈ s, p) : ℤ) = (-1 : ℤ) ^ s.card := by
-  intro s
-  induction s using Finset.induction_on with
-  | empty => intro _; simp
-  | insert p s hp ih =>
-    intro hall
-    have hpr : Nat.Prime p := hall p (mem_insert_self p s)
-    have hs : ∀ q ∈ s, Nat.Prime q := fun q hq => hall q (mem_insert_of_mem hq)
-    have hcop : Nat.Coprime p (∏ q ∈ s, q) := by
-      refine hpr.coprime_iff_not_dvd.mpr fun hdvd => ?_
-      obtain ⟨q, hqs, hpq⟩ := (hpr.prime.dvd_finsetProd_iff (fun q => q)).mp hdvd
-      have hqpr := hs q hqs
-      have heq := (Nat.prime_dvd_prime_iff_eq hpr hqpr).mp hpq
-      subst heq; exact hp hqs
-    rw [prod_insert hp, ArithmeticFunction.isMultiplicative_moebius.map_mul_of_coprime hcop,
-        ArithmeticFunction.moebius_apply_prime hpr, ih hs, card_insert_of_notMem hp, pow_succ']
-
-private lemma card_moebius_neg_divisors_le_16 {m : ℕ} (hm1 : 1 ≤ m) (hm2 : m < 20000) :
-    (m.divisors.filter (fun d => (ArithmeticFunction.moebius d : ℤ) = -1)).card ≤ 16 := by
-  let Neg := m.divisors.filter (fun d => (ArithmeticFunction.moebius d : ℤ) = -1)
-  let OddSub := m.primeFactors.powerset.filter (fun s => Odd s.card)
-  have hprod_eq : ∀ d ∈ Neg, ∏ p ∈ d.primeFactors, p = d := by
-    intro d hd
-    simp only [Neg, mem_filter, Nat.mem_divisors] at hd
-    have hsf : Squarefree d := by
-      by_contra hnsf
-      have hz := ArithmeticFunction.moebius_eq_zero_of_not_squarefree hnsf
-      rw [hz] at hd; norm_num at hd
-    have hd0 : d ≠ 0 := by intro h0; subst h0; simp at hd
-    have hfac1 : ∀ p ∈ d.primeFactors, d.factorization p = 1 := by
-      intro p hp
-      have hpr : Nat.Prime p := Nat.prime_of_mem_primeFactors hp
-      have hge1 : 1 ≤ d.factorization p := by
-        have := Finsupp.mem_support_iff.mp (by rwa [Nat.support_factorization])
-        omega
-      have hlt2 : d.factorization p < 2 := by
-        by_contra hge2
-        have hpp : p ^ 2 ∣ d := (hpr.pow_dvd_iff_le_factorization hd0).mpr (by omega)
-        rw [sq] at hpp
-        exact hpr.ne_one (Nat.isUnit_iff.mp (hsf p hpp))
-      omega
-    have hfp := Nat.prod_factorization_pow_eq_self hd0
-    rw [Finsupp.prod, Nat.support_factorization] at hfp
-    conv_rhs => rw [← hfp]
-    apply prod_congr rfl; intro p hp; rw [hfac1 p hp, pow_one]
-  have hmap : Neg.card ≤ OddSub.card := by
-    apply card_le_card_of_injOn (fun d => d.primeFactors)
-    · intro d hd
-      have hd' : d ∈ Neg := mem_coe.mp hd
-      have hpe := hprod_eq d hd'
-      simp only [Neg, mem_filter, Nat.mem_divisors] at hd'
-      have hsub : d.primeFactors ⊆ m.primeFactors := Nat.primeFactors_mono hd'.1.1 (by omega)
-      have hmu_eq : (ArithmeticFunction.moebius d : ℤ) = (-1 : ℤ) ^ d.primeFactors.card := by
-        conv_lhs => rw [← hpe]
-        exact moebius_prod_primes d.primeFactors (fun p hp => Nat.prime_of_mem_primeFactors hp)
-      have hodd : Odd d.primeFactors.card := by
-        rw [hmu_eq] at hd'
-        rcases Nat.even_or_odd d.primeFactors.card with ⟨k, hk⟩ | hodd
-        · rw [hk, ← two_mul, pow_mul] at hd'; norm_num at hd'
-        · exact hodd
-      exact mem_coe.mpr (mem_filter.mpr ⟨mem_powerset.mpr hsub, hodd⟩)
-    · intro d1 hd1 d2 hd2 heq
-      dsimp only at heq
-      rw [← hprod_eq d1 (mem_coe.mp hd1), ← hprod_eq d2 (mem_coe.mp hd2), heq]
-  have hodd_le : OddSub.card ≤ 16 := by
-    by_cases hempty : m.primeFactors = ∅
-    · have : OddSub = ∅ := by simp [OddSub, hempty]
-      rw [this]; simp
-    · obtain ⟨x, hx⟩ := nonempty_iff_ne_empty.mpr hempty
-      let flip : Finset ℕ → Finset ℕ := fun s => if x ∈ s then s.erase x else insert x s
-      have hflip_mem : ∀ s ∈ (OddSub : Set (Finset ℕ)), flip s ∈ ((m.primeFactors.powerset \ OddSub : Finset (Finset ℕ)) : Set (Finset ℕ)) := by
-        intro s hs
-        have hs' : s ∈ OddSub := mem_coe.mp hs
-        simp only [OddSub, mem_filter, mem_powerset] at hs'
-        apply mem_coe.mpr
-        rw [mem_sdiff, mem_powerset]
-        by_cases hxs : x ∈ s
-        · have hsub : s.erase x ⊆ m.primeFactors := subset_trans (erase_subset x s) hs'.1
-          have hcard : (s.erase x).card + 1 = s.card := by
-            have := card_erase_add_one hxs; omega
-          have hnot : ¬ Odd (s.erase x).card := by
-            rcases hs'.2 with ⟨k, hk⟩
-            rintro ⟨j, hj⟩; omega
-          simp only [flip, if_pos hxs]
-          exact ⟨hsub, fun h => hnot (mem_filter.mp h).2⟩
-        · have hsub : insert x s ⊆ m.primeFactors := insert_subset hx hs'.1
-          have hcard : (insert x s).card = s.card + 1 := card_insert_of_notMem hxs
-          have hnot : ¬ Odd (insert x s).card := by
-            rcases hs'.2 with ⟨k, hk⟩
-            rintro ⟨j, hj⟩; omega
-          simp only [flip, if_neg hxs]
-          exact ⟨hsub, fun h => hnot (mem_filter.mp h).2⟩
-      have hflip_inj : Set.InjOn flip (OddSub : Set (Finset ℕ)) := by
-        intro s1 _ s2 _ hEq
-        have hinv : ∀ s, flip (flip s) = s := by
-          intro s; simp only [flip]
-          by_cases hxs : x ∈ s
-          · rw [if_pos hxs, if_neg (notMem_erase x s), insert_erase hxs]
-          · rw [if_neg hxs, if_pos (mem_insert_self x s), erase_insert hxs]
-        rw [← hinv s1, ← hinv s2, hEq]
-      have hle_diff := card_le_card_of_injOn flip hflip_mem hflip_inj
-      have htot : OddSub.card + (m.primeFactors.powerset \ OddSub).card = 2 ^ m.primeFactors.card := by
-        have hsub : OddSub ⊆ m.primeFactors.powerset := filter_subset _ _
-        rw [add_comm, card_sdiff_add_card_eq_card hsub, card_powerset]
-      have h5 := primeFactors_card_le_five hm1 hm2
-      have hpow : 2 ^ m.primeFactors.card ≤ 32 := le_trans (Nat.pow_le_pow_right (by decide) h5) (by decide)
-      omega
-  change Neg.card ≤ 16
-  omega
-
-private lemma card_coprime_Icc_le {m N : ℕ} (hm1 : 1 ≤ m) (hm2 : m < 20000) :
-    (((Icc 1 N).filter (fun v => Nat.Coprime m v)).card : ℝ) ≤
-      (N : ℝ) * ((Nat.totient m : ℝ) / (m : ℝ)) + 16 := by
-  have hmob_int : (((Icc 1 N).filter (fun v => Nat.Coprime m v)).card : ℤ) =
-      ∑ d ∈ m.divisors, (ArithmeticFunction.moebius d : ℤ) * ((N / d : ℕ) : ℤ) := by
-    have h1 : (((Icc 1 N).filter (fun v => Nat.Coprime m v)).card : ℤ) =
-        ∑ v ∈ Icc 1 N, if Nat.gcd m v = 1 then (1 : ℤ) else 0 := by
-      rw [sum_boole]
-    rw [h1]
-    have h2 : ∀ v ∈ Icc 1 N, (if Nat.gcd m v = 1 then (1 : ℤ) else 0) =
-        ∑ d ∈ m.divisors, if d ∣ v then (ArithmeticFunction.moebius d : ℤ) else 0 := by
-      intro v _
-      have hg_pos : 1 ≤ Nat.gcd m v := Nat.gcd_pos_of_pos_left v (by omega)
-      rw [← moebius_sum_divisors_eq hg_pos, ← sum_filter]
-      congr 1; ext d
-      simp only [Nat.mem_divisors, mem_filter, Nat.dvd_gcd_iff]
-      constructor
-      · rintro ⟨⟨hd1, hd2⟩, _⟩; exact ⟨⟨hd1, by omega⟩, hd2⟩
-      · rintro ⟨⟨hd1, _⟩, hd2⟩; exact ⟨⟨hd1, hd2⟩, by omega⟩
-    rw [sum_congr rfl h2, sum_comm]
-    apply sum_congr rfl; intro d hd
-    have hdm := Nat.mem_divisors.mp hd
-    have hdpos : 0 < d := Nat.pos_of_dvd_of_pos hdm.1 (by omega)
-    rw [← sum_filter, sum_const, nsmul_eq_mul, mul_comm]
-    congr 1; norm_cast
-    have hbij : ((Icc 1 N).filter (fun v => d ∣ v)) = (Icc 1 (N / d)).image (fun k => d * k) := by
-      ext v; simp only [mem_filter, mem_Icc, mem_image]
-      constructor
-      · rintro ⟨⟨hv1, hvN⟩, k, rfl⟩
-        refine ⟨k, ⟨?_, ?_⟩, rfl⟩
-        · by_contra h0; simp at h0; subst h0; simp at hv1
-        · exact (Nat.le_div_iff_mul_le hdpos).mpr (by linarith)
-      · rintro ⟨k, ⟨hk1, hkN⟩, rfl⟩
-        refine ⟨⟨Nat.one_le_iff_ne_zero.mpr (mul_ne_zero (by omega) (by omega)), ?_⟩, dvd_mul_right d k⟩
-        calc d * k ≤ d * (N / d) := Nat.mul_le_mul_left d hkN
-          _ ≤ N := Nat.mul_div_le N d
-    rw [hbij, card_image_of_injective _ (fun _ _ h => Nat.eq_of_mul_eq_mul_left hdpos h),
-        Nat.card_Icc, Nat.add_sub_cancel]
-  have hreal : (((Icc 1 N).filter (fun v => Nat.Coprime m v)).card : ℝ) =
-      ∑ d ∈ m.divisors, ((ArithmeticFunction.moebius d : ℤ) : ℝ) * ((N / d : ℕ) : ℝ) := by
-    have := congrArg (Int.cast : ℤ → ℝ) hmob_int
-    simp only [Int.cast_sum, Int.cast_mul, Int.cast_natCast] at this
-    exact this
-  rw [hreal]
-  have hterm : ∀ d ∈ m.divisors,
-      ((ArithmeticFunction.moebius d : ℤ) : ℝ) * ((N / d : ℕ) : ℝ) ≤
-      ((ArithmeticFunction.moebius d : ℤ) : ℝ) * ((N : ℝ) / (d : ℝ)) +
-      (if (ArithmeticFunction.moebius d : ℤ) = -1 then (1 : ℝ) else 0) := by
-    intro d hd
-    have hdm := Nat.mem_divisors.mp hd
-    have hdposN : 0 < d := Nat.pos_of_dvd_of_pos hdm.1 (by omega)
-    have hdpos : (0 : ℝ) < (d : ℝ) := Nat.cast_pos.mpr hdposN
-    have hle : ((N / d : ℕ) : ℝ) ≤ (N : ℝ) / (d : ℝ) := by
-      rw [le_div_iff₀ hdpos]; exact_mod_cast Nat.div_mul_le_self N d
-    have hge : (N : ℝ) / (d : ℝ) - 1 ≤ ((N / d : ℕ) : ℝ) := by
-      rw [sub_le_iff_le_add, div_le_iff₀ hdpos]
-      have := Nat.lt_mul_div_succ N hdposN
-      rw [mul_comm] at this
-      have hr : (N : ℝ) < (((N / d : ℕ) : ℝ) + 1) * (d : ℝ) := by exact_mod_cast this
-      linarith
-    rcases moebius_cases d with h | h | h
-    · simp [h]
-    · simp [h]; linarith
-    · simp [h]; linarith
-  calc ∑ d ∈ m.divisors, ((ArithmeticFunction.moebius d : ℤ) : ℝ) * ((N / d : ℕ) : ℝ)
-      ≤ ∑ d ∈ m.divisors, (((ArithmeticFunction.moebius d : ℤ) : ℝ) * ((N : ℝ) / (d : ℝ)) +
-          (if (ArithmeticFunction.moebius d : ℤ) = -1 then (1 : ℝ) else 0)) := sum_le_sum hterm
-    _ = (N : ℝ) * (∑ d ∈ m.divisors, ((ArithmeticFunction.moebius d : ℤ) : ℝ) / (d : ℝ)) +
-        (((m.divisors.filter (fun d => (ArithmeticFunction.moebius d : ℤ) = -1)).card : ℕ) : ℝ) := by
-        rw [sum_add_distrib, ← sum_boole, mul_sum]
-        congr 1; apply sum_congr rfl; intro d _; ring
-    _ ≤ (N : ℝ) * ((Nat.totient m : ℝ) / (m : ℝ)) + 16 := by
-        rw [sum_moebius_div_eq_totient_div hm1]
-        have h16 : (((m.divisors.filter (fun d => (ArithmeticFunction.moebius d : ℤ) = -1)).card : ℕ) : ℝ) ≤ 16 := by
-          exact_mod_cast card_moebius_neg_divisors_le_16 hm1 hm2
-        linarith
-
-private lemma card_boundary_le {A q B : ℕ} (hA : 1 ≤ A) (hAq : A ≤ q) (hqB : q ≤ B) (hB : B < 20000) :
-    (((L_set q).filter (fun p => A < p.1 ∨ A < p.2)).card : ℝ) ≤
-      2 * ((T B : ℝ) / (A : ℝ) ^ 2) * ((T q - T A : ℕ) : ℝ) + 32 * ((B - A : ℕ) : ℝ) := by
-  let S1 := (L_set q).filter (fun p => A < p.1)
-  let S2 := (L_set q).filter (fun p => A < p.2)
-  have hun : (L_set q).filter (fun p => A < p.1 ∨ A < p.2) = S1 ∪ S2 := by
-    ext p; simp only [S1, S2, mem_filter, mem_union]; tauto
-  have hS2_eq : S2.card = S1.card := by
-    apply card_bij (fun p _ => (p.2, p.1))
-    · intro p hp
-      simp only [S1, S2, L_set, D, mem_filter, mem_product, mem_Icc] at hp ⊢
-      exact ⟨⟨⟨⟨hp.1.1.1.2, hp.1.1.1.1⟩, by omega, hp.1.1.2.2.symm⟩, by rw [mul_comm]; exact hp.1.2⟩, hp.2⟩
-    · intro p1 _ p2 _ hEq; exact Prod.ext (congrArg Prod.snd hEq) (congrArg Prod.fst hEq)
-    · intro p hp
-      refine ⟨(p.2, p.1), ?_, rfl⟩
-      simp only [S1, S2, L_set, D, mem_filter, mem_product, mem_Icc] at hp ⊢
-      exact ⟨⟨⟨⟨hp.1.1.1.2, hp.1.1.1.1⟩, by omega, hp.1.1.2.2.symm⟩, by rw [mul_comm]; exact hp.1.2⟩, hp.2⟩
-  have hle_2S1 : ((L_set q).filter (fun p => A < p.1 ∨ A < p.2)).card ≤ 2 * S1.card := by
-    rw [hun]; have := card_union_le S1 S2; omega
-  have hS1_sub : S1 ⊆ (Icc (A + 1) q).biUnion (fun m =>
-      ((Icc 1 (T q / m)).filter (fun v => Nat.Coprime m v)).image (fun v => (m, v))) := by
-    rintro ⟨a, b⟩ hp
-    simp only [S1, L_set, D, mem_filter, mem_product, mem_Icc, mem_biUnion, mem_image, Prod.mk.injEq] at hp ⊢
-    refine ⟨a, ⟨by omega, hp.1.1.1.1.2⟩, b, ⟨⟨hp.1.1.1.2.1, ?_⟩, hp.1.1.2.2⟩, rfl, rfl⟩
-    exact (Nat.le_div_iff_mul_le (by omega : 0 < a)).mpr (by rw [mul_comm]; exact hp.1.2)
-  have hS1_card : (S1.card : ℝ) ≤ ∑ m ∈ Icc (A + 1) q,
-      (((Icc 1 (T q / m)).filter (fun v => Nat.Coprime m v)).card : ℝ) := by
-    have hnat : S1.card ≤ ∑ m ∈ Icc (A + 1) q, ((Icc 1 (T q / m)).filter (fun v => Nat.Coprime m v)).card := by
-      calc S1.card ≤ ((Icc (A + 1) q).biUnion (fun m =>
-              ((Icc 1 (T q / m)).filter (fun v => Nat.Coprime m v)).image (fun v => (m, v)))).card := card_le_card hS1_sub
-        _ ≤ ∑ m ∈ Icc (A + 1) q, (((Icc 1 (T q / m)).filter (fun v => Nat.Coprime m v)).image (fun v => (m, v))).card := card_biUnion_le
-        _ = ∑ m ∈ Icc (A + 1) q, ((Icc 1 (T q / m)).filter (fun v => Nat.Coprime m v)).card := by
-            apply sum_congr rfl; intro m _; exact card_image_of_injective _ (fun _ _ h => (Prod.mk.inj h).2)
-    exact_mod_cast hnat
-  have hterm : ∀ m ∈ Icc (A + 1) q,
-      (((Icc 1 (T q / m)).filter (fun v => Nat.Coprime m v)).card : ℝ) ≤
-      ((T B : ℝ) / (A : ℝ) ^ 2) * (Nat.totient m : ℝ) + 16 := by
-    intro m hm
-    have hm' := mem_Icc.mp hm
-    have h1 := card_coprime_Icc_le (N := T q / m) (by omega : 1 ≤ m) (by omega : m < 20000)
-    have hApos : (0 : ℝ) < (A : ℝ) := Nat.cast_pos.mpr (by omega)
-    have hmpos : (0 : ℝ) < (m : ℝ) := Nat.cast_pos.mpr (by omega)
-    have hAm : (A : ℝ) ≤ (m : ℝ) := by exact_mod_cast (by omega : A ≤ m)
-    have hTqB : (T q : ℝ) ≤ (T B : ℝ) := by exact_mod_cast T_mono hqB
-    have hdiv_le : ((T q / m : ℕ) : ℝ) ≤ (T q : ℝ) / (m : ℝ) := by
-      rw [le_div_iff₀ hmpos]; exact_mod_cast Nat.div_mul_le_self (T q) m
-    have hfrac_le : ((T q / m : ℕ) : ℝ) * ((Nat.totient m : ℝ) / (m : ℝ)) ≤
-        ((T B : ℝ) / (A : ℝ) ^ 2) * (Nat.totient m : ℝ) := by
-      have h1' : ((T q / m : ℕ) : ℝ) / (m : ℝ) ≤ (T B : ℝ) / (A : ℝ) ^ 2 := by
-        calc ((T q / m : ℕ) : ℝ) / (m : ℝ) ≤ ((T q : ℝ) / (m : ℝ)) / (m : ℝ) :=
-              div_le_div_of_nonneg_right hdiv_le (le_of_lt hmpos)
-          _ = (T q : ℝ) / (m : ℝ) ^ 2 := by rw [div_div, ← sq]
-          _ ≤ (T B : ℝ) / (A : ℝ) ^ 2 := by
-              rw [div_le_div_iff₀ (sq_pos_of_pos hmpos) (sq_pos_of_pos hApos)]
-              have hA2m2 : (A : ℝ) ^ 2 ≤ (m : ℝ) ^ 2 := by nlinarith only [hAm, hApos]
-              nlinarith only [hTqB, hA2m2, hApos, (Nat.cast_nonneg (T q) : (0 : ℝ) ≤ (T q : ℝ))]
-      have hmul := mul_le_mul_of_nonneg_right h1' (Nat.cast_nonneg (Nat.totient m))
-      have heq : ((T q / m : ℕ) : ℝ) * ((Nat.totient m : ℝ) / (m : ℝ)) =
-          ((T q / m : ℕ) : ℝ) / (m : ℝ) * (Nat.totient m : ℝ) := by ring
-      linarith
-    linarith
-  have hsum_le : (S1.card : ℝ) ≤ ((T B : ℝ) / (A : ℝ) ^ 2) * ((T q - T A : ℕ) : ℝ) + 16 * ((B - A : ℕ) : ℝ) := by
-    calc (S1.card : ℝ) ≤ ∑ m ∈ Icc (A + 1) q, (((Icc 1 (T q / m)).filter (fun v => Nat.Coprime m v)).card : ℝ) := hS1_card
-      _ ≤ ∑ m ∈ Icc (A + 1) q, (((T B : ℝ) / (A : ℝ) ^ 2) * (Nat.totient m : ℝ) + 16) := sum_le_sum hterm
-      _ = ((T B : ℝ) / (A : ℝ) ^ 2) * (∑ m ∈ Icc (A + 1) q, (Nat.totient m : ℝ)) +
-          16 * ((Icc (A + 1) q).card : ℝ) := by
-          rw [sum_add_distrib, ← mul_sum, sum_const, nsmul_eq_mul]; ring
-      _ ≤ ((T B : ℝ) / (A : ℝ) ^ 2) * ((T q - T A : ℕ) : ℝ) + 16 * ((B - A : ℕ) : ℝ) := by
-          have hTsum : ∑ m ∈ Icc (A + 1) q, (Nat.totient m : ℝ) = ((T q - T A : ℕ) : ℝ) := by
-            rw [T_sub_eq_sum_Icc hAq]; push_cast; rfl
-          have hcardI : ((Icc (A + 1) q).card : ℝ) ≤ ((B - A : ℕ) : ℝ) := by
-            have : (Icc (A + 1) q).card ≤ B - A := by simp [Nat.card_Icc]; omega
-            exact_mod_cast this
-          rw [hTsum]; linarith
-  have h2r : (((L_set q).filter (fun p => A < p.1 ∨ A < p.2)).card : ℝ) ≤ 2 * (S1.card : ℝ) := by
-    exact_mod_cast hle_2S1
-  linarith
-
-private lemma card_cross_le {A q M_P : ℕ} (hMP : 1 ≤ M_P) (hAq : A ≤ q) :
-    ((((L_set q \ L_set A).filter (fun p => p.1 ≤ A ∧ p.2 ≤ A)).card : ℕ) : ℤ) ≤
-      ∑ k ∈ M_P.divisors, (ArithmeticFunction.moebius k : ℤ) *
-        ((H (A / k) (T q / k ^ 2) : ℤ) - (H (A / k) (T A / k ^ 2) : ℤ)) := by
-  let BoxDiff := (Icc 1 A ×ˢ Icc 1 A).filter (fun p => T A < p.1 * p.2 ∧ p.1 * p.2 ≤ T q)
-  let Cross := (L_set q \ L_set A).filter (fun p => p.1 ≤ A ∧ p.2 ≤ A)
-  have hsub : Cross ⊆ BoxDiff.filter (fun p => Nat.gcd (Nat.gcd p.1 p.2) M_P = 1) := by
-    intro p hp
-    simp only [Cross, BoxDiff, L_set, D, mem_filter, mem_sdiff, mem_product, mem_Icc] at hp ⊢
-    rcases hp with ⟨⟨⟨⟨⟨⟨h1l, _⟩, ⟨h2l, _⟩⟩, hsum, hcop⟩, hprod⟩, hnotA⟩, h1A, h2A⟩
-    have hgt : T A < p.1 * p.2 := by
-      by_contra hle
-      exact hnotA ⟨⟨⟨⟨h1l, h1A⟩, ⟨h2l, h2A⟩⟩, by omega, hcop⟩, by omega⟩
-    refine ⟨⟨⟨⟨h1l, h1A⟩, ⟨h2l, h2A⟩⟩, hgt, hprod⟩, ?_⟩
-    rw [hcop.gcd_eq_one]; simp
-  have hle1 : (Cross.card : ℤ) ≤ ((BoxDiff.filter (fun p => Nat.gcd (Nat.gcd p.1 p.2) M_P = 1)).card : ℤ) := by
-    exact_mod_cast card_le_card hsub
-  have hmob : ((BoxDiff.filter (fun p => Nat.gcd (Nat.gcd p.1 p.2) M_P = 1)).card : ℤ) =
-      ∑ k ∈ M_P.divisors, (ArithmeticFunction.moebius k : ℤ) *
-        ((BoxDiff.filter (fun p => k ∣ p.1 ∧ k ∣ p.2)).card : ℤ) := by
-    have hsb : ((BoxDiff.filter (fun p => Nat.gcd (Nat.gcd p.1 p.2) M_P = 1)).card : ℤ) =
-        ∑ p ∈ BoxDiff, if Nat.gcd (Nat.gcd p.1 p.2) M_P = 1 then (1 : ℤ) else 0 := by
-      rw [sum_boole]
-    rw [hsb]
-    have hpt : ∀ p ∈ BoxDiff, (if Nat.gcd (Nat.gcd p.1 p.2) M_P = 1 then (1 : ℤ) else 0) =
-        ∑ k ∈ M_P.divisors, if k ∣ p.1 ∧ k ∣ p.2 then (ArithmeticFunction.moebius k : ℤ) else 0 := by
-      intro p _
-      have hgpos : 1 ≤ Nat.gcd (Nat.gcd p.1 p.2) M_P := Nat.gcd_pos_of_pos_right _ (by omega)
-      rw [← moebius_sum_divisors_eq hgpos, ← sum_filter]
-      congr 1; ext k
-      simp only [Nat.mem_divisors, mem_filter, Nat.dvd_gcd_iff]
-      constructor
-      · rintro ⟨⟨⟨h1, h2⟩, h3⟩, _⟩; exact ⟨⟨h3, by omega⟩, h1, h2⟩
-      · rintro ⟨⟨h3, _⟩, h1, h2⟩; exact ⟨⟨⟨h1, h2⟩, h3⟩, by omega⟩
-    rw [sum_congr rfl hpt, sum_comm]
-    apply sum_congr rfl; intro k _
-    rw [← sum_filter, sum_const, nsmul_eq_mul, mul_comm]
-  have hfib : ∀ k ∈ M_P.divisors,
-      ((BoxDiff.filter (fun p => k ∣ p.1 ∧ k ∣ p.2)).card : ℤ) =
-      (H (A / k) (T q / k ^ 2) : ℤ) - (H (A / k) (T A / k ^ 2) : ℤ) := by
-    intro k hk
-    have hkpos : 0 < k := Nat.pos_of_dvd_of_pos (Nat.mem_divisors.mp hk).1 (by omega)
-    let Qq := (Icc 1 (A / k) ×ˢ Icc 1 (A / k)).filter (fun p => p.1 * p.2 ≤ T q / k ^ 2)
-    let QA := (Icc 1 (A / k) ×ˢ Icc 1 (A / k)).filter (fun p => p.1 * p.2 ≤ T A / k ^ 2)
-    have hQA_sub : QA ⊆ Qq := by
-      intro p hp; simp only [QA, Qq, mem_filter] at hp ⊢
-      exact ⟨hp.1, le_trans hp.2 (Nat.div_le_div_right (T_mono hAq))⟩
-    have hbij : (BoxDiff.filter (fun p => k ∣ p.1 ∧ k ∣ p.2)).card = (Qq \ QA).card := by
-      apply card_bij (fun p _ => (p.1 / k, p.2 / k))
-      · intro p hp
-        simp only [BoxDiff, Qq, QA, mem_filter, mem_sdiff, mem_product, mem_Icc] at hp ⊢
-        rcases hp with ⟨⟨⟨⟨h1l, h1u⟩, ⟨h2l, h2u⟩⟩, hgt, hle⟩, ⟨u, hu⟩, ⟨v, hv⟩⟩
-        have hu_eq : p.1 / k = u := by rw [hu, Nat.mul_div_cancel_left _ hkpos]
-        have hv_eq : p.2 / k = v := by rw [hv, Nat.mul_div_cancel_left _ hkpos]
-        rw [hu_eq, hv_eq]
-        have hu1 : 1 ≤ u := by by_contra h0; simp at h0; subst h0; simp at hu; omega
-        have hv1 : 1 ≤ v := by by_contra h0; simp at h0; subst h0; simp at hv; omega
-        have hku : u ≤ A / k := (Nat.le_div_iff_mul_le hkpos).mpr (by rw [mul_comm, ← hu]; exact h1u)
-        have hkv : v ≤ A / k := (Nat.le_div_iff_mul_le hkpos).mpr (by rw [mul_comm, ← hv]; exact h2u)
-        have hmul_le : u * v ≤ T q / k ^ 2 :=
-          (Nat.le_div_iff_mul_le (pow_pos hkpos 2)).mpr (by calc u * v * k ^ 2 = (k * u) * (k * v) := by ring
-            _ = p.1 * p.2 := by rw [hu, hv]
-            _ ≤ T q := hle)
-        have hnot : ¬ (u * v ≤ T A / k ^ 2) := by
-          intro hleA
-          have h1 : u * v * k ^ 2 ≤ T A := (Nat.le_div_iff_mul_le (pow_pos hkpos 2)).mp hleA
-          have h2 : p.1 * p.2 = u * v * k ^ 2 := by rw [hu, hv]; ring
-          omega
-        exact ⟨⟨⟨⟨hu1, hku⟩, ⟨hv1, hkv⟩⟩, hmul_le⟩, fun h => hnot h.2⟩
-      · intro p1 hp1 p2 hp2 hEq
-        simp only [mem_filter] at hp1 hp2
-        have h1 : p1.1 / k = p2.1 / k := congrArg Prod.fst hEq
-        have h2 : p1.2 / k = p2.2 / k := congrArg Prod.snd hEq
-        exact Prod.ext
-          (by rw [← Nat.mul_div_cancel' hp1.2.1, ← Nat.mul_div_cancel' hp2.2.1, h1])
-          (by rw [← Nat.mul_div_cancel' hp1.2.2, ← Nat.mul_div_cancel' hp2.2.2, h2])
-      · intro r hr
-        simp only [Qq, QA, mem_filter, mem_sdiff, mem_product, mem_Icc] at hr
-        rcases hr with ⟨⟨⟨⟨hu1, hu2⟩, ⟨hv1, hv2⟩⟩, hle⟩, hnotA⟩
-        refine ⟨(k * r.1, k * r.2), ?_, Prod.ext (Nat.mul_div_cancel_left _ hkpos) (Nat.mul_div_cancel_left _ hkpos)⟩
-        simp only [BoxDiff, mem_filter, mem_product, mem_Icc]
-        have hgt : T A < k * r.1 * (k * r.2) := by
-          by_contra hleA
-          have hdiv : r.1 * r.2 ≤ T A / k ^ 2 :=
-            (Nat.le_div_iff_mul_le (pow_pos hkpos 2)).mpr (by calc r.1 * r.2 * k ^ 2 = k * r.1 * (k * r.2) := by ring
-              _ ≤ T A := by omega)
-          exact hnotA ⟨⟨⟨hu1, hu2⟩, ⟨hv1, hv2⟩⟩, hdiv⟩
-        have hle' : k * r.1 * (k * r.2) ≤ T q := by
-          have := (Nat.le_div_iff_mul_le (pow_pos hkpos 2)).mp hle
-          calc k * r.1 * (k * r.2) = r.1 * r.2 * k ^ 2 := by ring
-            _ ≤ T q := this
-        refine ⟨⟨⟨⟨Nat.one_le_iff_ne_zero.mpr (mul_ne_zero (by omega) (by omega)),
-            le_trans (Nat.mul_le_mul_left k hu2) (Nat.mul_div_le A k)⟩,
-          ⟨Nat.one_le_iff_ne_zero.mpr (mul_ne_zero (by omega) (by omega)),
-            le_trans (Nat.mul_le_mul_left k hv2) (Nat.mul_div_le A k)⟩⟩, hgt, hle'⟩,
-          dvd_mul_right k _, dvd_mul_right k _⟩
-    have hdiff : (Qq \ QA).card + QA.card = Qq.card := card_sdiff_add_card_eq_card hQA_sub
-    have hnat : (BoxDiff.filter (fun p => k ∣ p.1 ∧ k ∣ p.2)).card + H (A / k) (T A / k ^ 2) =
-        H (A / k) (T q / k ^ 2) := by
-      rw [hbij]; exact hdiff
-    omega
-  rw [hmob] at hle1
-  have hcongr : ∑ k ∈ M_P.divisors, (ArithmeticFunction.moebius k : ℤ) *
-      ((BoxDiff.filter (fun p => k ∣ p.1 ∧ k ∣ p.2)).card : ℤ) =
-      ∑ k ∈ M_P.divisors, (ArithmeticFunction.moebius k : ℤ) *
-        ((H (A / k) (T q / k ^ 2) : ℤ) - (H (A / k) (T A / k ^ 2) : ℤ)) := by
-    apply sum_congr rfl; intro k hk; rw [hfib k hk]
-  linarith
-
--- === Certified pure-Nat fast H, L, and block checker ===
-
-private def isqrtStep (Y r : ℕ) : ℕ :=
-  if r == 0 then 0 else (r + Y / r) / 2
-
-private def isqrtIter (Y : ℕ) : ℕ → ℕ → ℕ
-  | 0, r => r
-  | k + 1, r => isqrtIter Y k (isqrtStep Y r)
-
-private def isqrtFast (Y : ℕ) : ℕ :=
-  if Y == 0 then 0
-  else
-    let r0 :=
-      if Nat.ble 1000000 Y then 6000
-      else if Nat.ble 10000 Y then 1000
-      else if Nat.ble 100 Y then 100
-      else Y
-    let r := isqrtIter Y 8 r0
-    if Nat.blt Y (r * r) then r - 1 else r
-
-private def hyperSumLoop (Y : ℕ) : ℕ → ℕ → ℕ → ℕ
-  | 0, _, acc => acc
-  | n + 1, u, acc => hyperSumLoop Y n (u + 1) (acc + Y / u)
-
-private lemma hyperSumLoop_eq (Y : ℕ) :
-    ∀ n u acc, hyperSumLoop Y n u acc = acc + ∑ j ∈ range n, Y / (u + j) := by
-  intro n
-  induction n with
-  | zero => intro u acc; simp [hyperSumLoop]
-  | succ n ih =>
-    intro u acc
-    rw [hyperSumLoop, ih, sum_range_succ']
-    have hcongr : ∑ j ∈ range n, Y / (u + 1 + j) = ∑ j ∈ range n, Y / (u + (j + 1)) := by
-      apply sum_congr rfl; intro j _; rw [show u + 1 + j = u + (j + 1) by omega]
-    rw [hcongr, add_zero]; omega
-
-private def hFast (X Y : ℕ) : Bool × ℕ :=
-  if X == 0 || Y == 0 then (true, 0)
-  else
-    let M := Y / X
-    if Nat.ble X M then (true, X * X)
-    else
-      let R := isqrtFast Y
-      if Nat.ble (R * R) Y && Nat.blt Y ((R + 1) * (R + 1)) then
-        let s := hyperSumLoop Y (R - M) (M + 1) 0
-        (true, 2 * s + 2 * M * X - R * R)
-      else (false, 0)
-
-private lemma hFast_sound {X Y h : ℕ} (hok : hFast X Y = (true, h)) : H X Y = h := by
-  unfold hFast at hok
-  by_cases h0 : (X == 0 || Y == 0) = true
-  · simp only [h0, ↓reduceIte, Prod.mk.injEq] at hok
-    rw [← hok.2]
-    simp only [Bool.or_eq_true, beq_iff_eq] at h0
-    rcases h0 with rfl | rfl
-    · simp [H]
-    · simp only [H, card_eq_zero, filter_eq_empty_iff, mem_product, mem_Icc]
-      rintro ⟨u, v⟩ ⟨⟨hu1, _⟩, ⟨hv1, _⟩⟩; nlinarith
-  · simp only [h0, Bool.false_eq_true, ↓reduceIte] at hok
-    have hX0 : 0 < X := by
-      by_contra hle; apply h0; simp [show X = 0 by omega]
-    have hY0 : 0 < Y := by
-      by_contra hle; apply h0; simp [show Y = 0 by omega]
-    set M := Y / X
-    by_cases hXM : Nat.ble X M = true
-    · simp only [hXM, ↓reduceIte, Prod.mk.injEq] at hok
-      rw [← hok.2]
-      have hXleM : X ≤ M := Nat.ble_eq.mp hXM
-      have hX2Y : X * X ≤ Y := le_trans (Nat.mul_le_mul_right X hXleM) (Nat.div_mul_le_self Y X)
-      have hflt : (Icc 1 X ×ˢ Icc 1 X).filter (fun p => p.1 * p.2 ≤ Y) = Icc 1 X ×ˢ Icc 1 X := by
-        rw [filter_eq_self]
-        intro p hp; simp only [mem_product, mem_Icc] at hp
-        exact le_trans (Nat.mul_le_mul hp.1.2 hp.2.2) hX2Y
-      rw [H, hflt, card_product, Nat.card_Icc, Nat.add_sub_cancel]
-    · simp only [hXM, Bool.false_eq_true, ↓reduceIte] at hok
-      have hMltX : M < X := by
-        by_contra hge; exact hXM (Nat.ble_eq.mpr (by omega))
-      have hYleX2 : Y ≤ X ^ 2 := by
-        have h1 : Y < (M + 1) * X := by simpa [M, mul_comm] using Nat.lt_mul_div_succ Y hX0
-        have h2 : (M + 1) * X ≤ X * X := Nat.mul_le_mul_right X (by omega)
-        rw [sq]; omega
-      set R := isqrtFast Y
-      by_cases hsq : (Nat.ble (R * R) Y && Nat.blt Y ((R + 1) * (R + 1))) = true
-      · simp only [hsq, ↓reduceIte, Prod.mk.injEq] at hok
-        simp only [Bool.and_eq_true, Nat.ble_eq, Nat.blt_eq] at hsq
-        have hR_eq : R = Nat.sqrt Y := Nat.eq_sqrt.mpr hsq
-        have hMleR : M ≤ R := by
-          rw [hR_eq]; apply Nat.le_sqrt.mpr
-          have h1 : M * M ≤ M * X := Nat.mul_le_mul_left M (le_of_lt hMltX)
-          exact le_trans h1 (Nat.div_mul_le_self Y X)
-        have hsum_eq : hyperSumLoop Y (R - M) (M + 1) 0 = ∑ u ∈ Icc (M + 1) R, Y / u := by
-          rw [hyperSumLoop_eq, zero_add]
-          apply sum_bij (fun j _ => M + 1 + j)
-          · intro j hj; simp only [mem_range, mem_Icc] at hj ⊢; omega
-          · intro j1 _ j2 _ heq; omega
-          · intro u hu; simp only [mem_Icc] at hu
-            exact ⟨u - (M + 1), mem_range.mpr (by omega), by omega⟩
-          · intro _ _; rfl
-        have hhyp := H_eq_hyperbola hYleX2
-        rw [← hR_eq, ← hsum_eq, sq] at hhyp
-        rcases hok with ⟨_, rfl⟩
-        change H X Y = 2 * hyperSumLoop Y (R - M) (M + 1) 0 + 2 * M * X - R * R
-        dsimp only [M] at hhyp ⊢
-        omega
-      · simp only [hsq, Bool.false_eq_true, ↓reduceIte, Prod.mk.injEq] at hok
-        exact absurd hok.1 (by decide)
-
--- Fast S X Y via hFast + triangle check
-private def sFast (X Y : ℕ) : Bool × ℕ :=
-  if Nat.ble (X * X) (4 * Y) then
-    let (ok, h) := hFast X Y
-    (ok, h - X * (X - 1) / 2)
-  else (false, 0)
-
-private lemma sFast_sound {X Y s : ℕ} (hok : sFast X Y = (true, s)) : S X Y = s := by
-  unfold sFast at hok
-  by_cases h4 : Nat.ble (X * X) (4 * Y) = true
-  · simp only [h4, ↓reduceIte] at hok
-    have h4n : X ^ 2 ≤ 4 * Y := by rw [sq]; exact Nat.ble_eq.mp h4
-    cases hf : hFast X Y with
-    | mk ok h =>
-      rw [hf] at hok
-      simp only [Prod.mk.injEq] at hok
-      rcases hok with ⟨rfl, rfl⟩
-      have hH := hFast_sound hf
-      have hS := S_add_triangle_eq_H h4n
-      omega
-  · simp only [h4, Bool.false_eq_true, ↓reduceIte, Prod.mk.injEq] at hok
-    exact absurd hok.1 (by decide)
-
--- Pruned T8 walk computing (ok, pos, neg) for 1 <= k <= lim (skipping k | M_skip if M_skip != 0)
-private def leafLPN (q B lim M_skip : ℕ) : ℕ → ℕ → ℕ → ℕ → ℕ → Bool × ℕ × ℕ
-  | 0, _, _, pos, neg => (true, pos, neg)
-  | rem + 1, k, v, pos, neg =>
-      if Nat.blt lim k then (true, pos, neg)
-      else if k == 0 || (M_skip != 0 && Nat.ble k M_skip && M_skip % k == 0) then
-        leafLPN q B lim M_skip rem (k + 1) (v / 131072) pos neg
-      else
-        let mc := v % 4
-        if mc == 1 then
-          let (ok, s) := sFast (q / k) (B / (k * k))
-          if ok then leafLPN q B lim M_skip rem (k + 1) (v / 131072) (pos + s) neg
-          else (false, pos, neg)
-        else if mc == 2 then
-          let (ok, s) := sFast (q / k) (B / (k * k))
-          if ok then leafLPN q B lim M_skip rem (k + 1) (v / 131072) pos (neg + s)
-          else (false, pos, neg)
-        else
-          leafLPN q B lim M_skip rem (k + 1) (v / 131072) pos neg
-
-private def t8LPN (q B lim M_skip : ℕ) : ℕ → T8 → ℕ → ℕ → ℕ → ℕ → Bool × ℕ × ℕ
-  | _, .Z, _, base, pos, neg => (Nat.blt lim base || Nat.ble 20000 base, pos, neg)
-  | 0, .V v, _, base, pos, neg =>
-      if Nat.blt lim base then (true, pos, neg) else leafLPN q B lim M_skip 8 base v pos neg
-  | d + 1, .B c0 c1 c2 c3 c4 c5 c6 c7, stride, base, pos, neg =>
-      if Nat.blt lim base then (true, pos, neg)
-      else
-        let s := stride / 8
-        let (ok0, p0, n0) := t8LPN q B lim M_skip d c0 s base pos neg
-        if !ok0 then (false, p0, n0) else
-        let (ok1, p1, n1) := t8LPN q B lim M_skip d c1 s (base + stride) p0 n0
-        if !ok1 then (false, p1, n1) else
-        let (ok2, p2, n2) := t8LPN q B lim M_skip d c2 s (base + 2 * stride) p1 n1
-        if !ok2 then (false, p2, n2) else
-        let (ok3, p3, n3) := t8LPN q B lim M_skip d c3 s (base + 3 * stride) p2 n2
-        if !ok3 then (false, p3, n3) else
-        let (ok4, p4, n4) := t8LPN q B lim M_skip d c4 s (base + 4 * stride) p3 n3
-        if !ok4 then (false, p4, n4) else
-        let (ok5, p5, n5) := t8LPN q B lim M_skip d c5 s (base + 5 * stride) p4 n4
-        if !ok5 then (false, p5, n5) else
-        let (ok6, p6, n6) := t8LPN q B lim M_skip d c6 s (base + 6 * stride) p5 n5
-        if !ok6 then (false, p6, n6) else
-        t8LPN q B lim M_skip d c7 s (base + 7 * stride) p6 n6
-  | _, _, _, _, pos, neg => (false, pos, neg)
-
-private def lpnTerm (q B lim M_skip k mc : ℕ) : ℤ :=
-  if 1 ≤ k ∧ k ≤ lim ∧ ¬ (M_skip ≠ 0 ∧ k ∣ M_skip) then
-    muDelta mc * (S (q / k) (B / k ^ 2) : ℤ)
-  else 0
-
-private lemma leafLPN_sound (q B lim M_skip : ℕ) :
-    ∀ rem base v pos neg,
-      (leafLPN q B lim M_skip rem base v pos neg).1 = true →
-      ((leafLPN q B lim M_skip rem base v pos neg).2.1 : ℤ) -
-        ((leafLPN q B lim M_skip rem base v pos neg).2.2 : ℤ) =
-        ((pos : ℤ) - (neg : ℤ)) +
-        ∑ j ∈ range rem, lpnTerm q B lim M_skip (base + j) (((v / 131072 ^ j) % 131072) % 4) := by
-  intro rem
-  induction rem with
-  | zero => intro base v pos neg _; simp [leafLPN]
-  | succ rem ih =>
-    intro base v pos neg h
-    dsimp only [leafLPN] at h ⊢
-    by_cases hgt : Nat.blt lim base = true
-    · simp only [hgt, ↓reduceIte] at h ⊢
-      have hlim : lim < base := Nat.blt_eq.mp hgt
-      have hzero : ∑ j ∈ range (rem + 1), lpnTerm q B lim M_skip (base + j) (((v / 131072 ^ j) % 131072) % 4) = 0 := by
-        apply sum_eq_zero; intro j _; unfold lpnTerm; rw [if_neg (by omega)]
-      rw [hzero, add_zero]
-    · simp only [hgt, Bool.false_eq_true, ↓reduceIte] at h ⊢
-      have hle : base ≤ lim := by by_contra hlt; exact hgt (Nat.blt_eq.mpr (by omega))
-      have hshift : ∑ j ∈ range rem, lpnTerm q B lim M_skip (base + 1 + j) (((v / 131072 / 131072 ^ j) % 131072) % 4) =
-          ∑ j ∈ range rem, lpnTerm q B lim M_skip (base + (j + 1)) (((v / 131072 ^ (j + 1)) % 131072) % 4) := by
-        apply sum_congr rfl; intro j _
-        rw [Nat.div_div_eq_div_mul, pow_succ', show base + 1 + j = base + (j + 1) by omega]
-      have hmod4 : (v % 131072) % 4 = v % 4 := Nat.mod_mod_of_dvd v (by decide : 4 ∣ 131072)
-      have hskip_iff : (base == 0 || (M_skip != 0 && Nat.ble base M_skip && M_skip % base == 0)) = true ↔
-          ¬ (1 ≤ base ∧ base ≤ lim ∧ ¬ (M_skip ≠ 0 ∧ base ∣ M_skip)) := by
-        simp only [Bool.or_eq_true, Bool.and_eq_true, beq_iff_eq, bne_iff_ne, Nat.ble_eq]
-        constructor
-        · rintro (rfl | ⟨⟨hM0, hble⟩, hmod0⟩)
-          · omega
-          · intro h1; exact h1.2.2 ⟨hM0, Nat.dvd_of_mod_eq_zero hmod0⟩
-        · intro hnot
-          by_cases hb0 : base = 0
-          · exact Or.inl hb0
-          · right
-            have hdiv : M_skip ≠ 0 ∧ base ∣ M_skip := by
-              by_contra hnd; exact hnot ⟨by omega, hle, hnd⟩
-            exact ⟨⟨hdiv.1, Nat.le_of_dvd (by omega) hdiv.2⟩, Nat.mod_eq_zero_of_dvd hdiv.2⟩
-      by_cases hsk : (base == 0 || (M_skip != 0 && Nat.ble base M_skip && M_skip % base == 0)) = true
-      · simp only [hsk, ↓reduceIte] at h ⊢
-        rw [ih (base + 1) (v / 131072) pos neg h, hshift, sum_range_succ']
-        simp only [pow_zero, Nat.div_one, add_zero, hmod4]
-        have h0 : lpnTerm q B lim M_skip base (v % 4) = 0 := by
-          unfold lpnTerm; rw [if_neg (hskip_iff.mp hsk)]
-        rw [h0]; ring
-      · simp only [hsk, Bool.false_eq_true, ↓reduceIte] at h ⊢
-        have hcond : 1 ≤ base ∧ base ≤ lim ∧ ¬ (M_skip ≠ 0 ∧ base ∣ M_skip) := by
-          by_contra hnot; exact hsk (hskip_iff.mpr hnot)
-        by_cases hm1 : (v % 4 == 1) = true
-        · simp only [hm1, ↓reduceIte] at h ⊢
-          have hm1e : v % 4 = 1 := beq_iff_eq.mp hm1
-          cases hs : sFast (q / base) (B / (base * base)) with
-          | mk ok s =>
-            rw [hs] at h
-            cases ok
-            · simp at h
-            · simp only [↓reduceIte] at h ⊢
-              have hS : S (q / base) (B / base ^ 2) = s := by
-                rw [sq]; exact sFast_sound hs
-              rw [ih (base + 1) (v / 131072) (pos + s) neg h, hshift, sum_range_succ']
-              simp only [pow_zero, Nat.div_one, add_zero, hmod4, lpnTerm, if_pos hcond, hm1e, muDelta, ↓reduceIte, hS]
-              push_cast; ring
-        · simp only [hm1, Bool.false_eq_true, ↓reduceIte] at h ⊢
-          have hm1n : v % 4 ≠ 1 := fun heq => hm1 (beq_iff_eq.mpr heq)
-          by_cases hm2 : (v % 4 == 2) = true
-          · simp only [hm2, ↓reduceIte] at h ⊢
-            have hm2e : v % 4 = 2 := beq_iff_eq.mp hm2
-            cases hs : sFast (q / base) (B / (base * base)) with
-            | mk ok s =>
-              rw [hs] at h
-              cases ok
-              · simp at h
-              · simp only [↓reduceIte] at h ⊢
-                have hS : S (q / base) (B / base ^ 2) = s := by
-                  rw [sq]; exact sFast_sound hs
-                rw [ih (base + 1) (v / 131072) pos (neg + s) h, hshift, sum_range_succ']
-                simp only [pow_zero, Nat.div_one, add_zero, hmod4, lpnTerm, if_pos hcond, hm2e, muDelta,
-                  (by decide : (2 : ℕ) ≠ 1), ↓reduceIte, hS]
-                push_cast; ring
-          · simp only [hm2, Bool.false_eq_true, ↓reduceIte] at h ⊢
-            have hm2n : v % 4 ≠ 2 := fun heq => hm2 (beq_iff_eq.mpr heq)
-            rw [ih (base + 1) (v / 131072) pos neg h, hshift, sum_range_succ']
-            simp only [pow_zero, Nat.div_one, add_zero, hmod4, lpnTerm, if_pos hcond, muDelta,
-              if_neg hm1n, if_neg hm2n, zero_mul]
-
-private lemma t8LPN_sound (q B lim M_skip : ℕ) (hlim : lim < 20000) :
-    ∀ d t base pos neg, T8WF d t →
-      (t8LPN q B lim M_skip d t (8 ^ d) base pos neg).1 = true →
-      ((t8LPN q B lim M_skip d t (8 ^ d) base pos neg).2.1 : ℤ) -
-        ((t8LPN q B lim M_skip d t (8 ^ d) base pos neg).2.2 : ℤ) =
-        ((pos : ℤ) - (neg : ℤ)) +
-        ∑ j ∈ range (8 ^ (d + 1)), lpnTerm q B lim M_skip (base + j) (t8At 131072 d t j % 4) := by
-  intro d
-  induction d with
-  | zero =>
-    intro t base pos neg hwf h
-    cases t with
-    | Z =>
-      simp only [t8LPN, Bool.or_eq_true, Nat.blt_eq, Nat.ble_eq] at h ⊢
-      have hzero : ∑ j ∈ range (8 ^ 1), lpnTerm q B lim M_skip (base + j) (t8At 131072 0 .Z j % 4) = 0 := by
-        apply sum_eq_zero; intro j _; unfold lpnTerm; rw [if_neg (by omega)]
-      rw [hzero, add_zero]
-    | V v =>
-      unfold t8LPN at h ⊢
-      by_cases hgt : Nat.blt lim base = true
-      · simp only [hgt, ↓reduceIte] at h ⊢
-        have hlim' : lim < base := Nat.blt_eq.mp hgt
-        have hzero : ∑ j ∈ range (8 ^ 1), lpnTerm q B lim M_skip (base + j) (t8At 131072 0 (.V v) j % 4) = 0 := by
-          apply sum_eq_zero; intro j _; unfold lpnTerm; rw [if_neg (by omega)]
-        rw [hzero, add_zero]
-      · simp only [hgt, Bool.false_eq_true, ↓reduceIte] at h ⊢
-        simpa [t8At, pow_one] using leafLPN_sound q B lim M_skip 8 base v pos neg h
-    | B _ _ _ _ _ _ _ _ => cases hwf
-  | succ d ih =>
-    intro t base pos neg hwf h
-    cases t with
-    | Z =>
-      simp only [t8LPN, Bool.or_eq_true, Nat.blt_eq, Nat.ble_eq] at h ⊢
-      have hzero : ∑ j ∈ range (8 ^ (d + 2)), lpnTerm q B lim M_skip (base + j) (t8At 131072 (d + 1) .Z j % 4) = 0 := by
-        apply sum_eq_zero; intro j _; unfold lpnTerm; rw [if_neg (by omega)]
-      rw [hzero, add_zero]
-    | V _ => cases hwf
-    | B c0 c1 c2 c3 c4 c5 c6 c7 =>
-      rcases hwf with ⟨w0, w1, w2, w3, w4, w5, w6, w7⟩
-      set M := 8 ^ (d + 1)
-      have hdiv : M / 8 = 8 ^ d := by simp only [M]; rw [pow_succ, Nat.mul_div_cancel _ (by decide)]
-      have hMpos : 0 < M := by positivity
-      unfold t8LPN at h ⊢
-      by_cases hgt : Nat.blt lim base = true
-      · simp only [hgt, ↓reduceIte] at h ⊢
-        have hlim' : lim < base := Nat.blt_eq.mp hgt
-        have hzero : ∑ j ∈ range (8 ^ (d + 2)), lpnTerm q B lim M_skip (base + j) (t8At 131072 (d + 1) (.B c0 c1 c2 c3 c4 c5 c6 c7) j % 4) = 0 := by
-          apply sum_eq_zero; intro j _; unfold lpnTerm; rw [if_neg (by omega)]
-        rw [hzero, add_zero]
-      · simp only [hgt, Bool.false_eq_true, ↓reduceIte, hdiv] at h ⊢
-        set r0 := t8LPN q B lim M_skip d c0 (8 ^ d) base pos neg
-        cases hok0 : r0.1; · simp [hok0] at h
-        simp only [hok0, Bool.not_true, Bool.false_eq_true, ↓reduceIte] at h ⊢
-        set r1 := t8LPN q B lim M_skip d c1 (8 ^ d) (base + M) r0.2.1 r0.2.2
-        cases hok1 : r1.1; · simp [hok1] at h
-        simp only [hok1, Bool.not_true, Bool.false_eq_true, ↓reduceIte] at h ⊢
-        set r2 := t8LPN q B lim M_skip d c2 (8 ^ d) (base + 2 * M) r1.2.1 r1.2.2
-        cases hok2 : r2.1; · simp [hok2] at h
-        simp only [hok2, Bool.not_true, Bool.false_eq_true, ↓reduceIte] at h ⊢
-        set r3 := t8LPN q B lim M_skip d c3 (8 ^ d) (base + 3 * M) r2.2.1 r2.2.2
-        cases hok3 : r3.1; · simp [hok3] at h
-        simp only [hok3, Bool.not_true, Bool.false_eq_true, ↓reduceIte] at h ⊢
-        set r4 := t8LPN q B lim M_skip d c4 (8 ^ d) (base + 4 * M) r3.2.1 r3.2.2
-        cases hok4 : r4.1; · simp [hok4] at h
-        simp only [hok4, Bool.not_true, Bool.false_eq_true, ↓reduceIte] at h ⊢
-        set r5 := t8LPN q B lim M_skip d c5 (8 ^ d) (base + 5 * M) r4.2.1 r4.2.2
-        cases hok5 : r5.1; · simp [hok5] at h
-        simp only [hok5, Bool.not_true, Bool.false_eq_true, ↓reduceIte] at h ⊢
-        set r6 := t8LPN q B lim M_skip d c6 (8 ^ d) (base + 6 * M) r5.2.1 r5.2.2
-        cases hok6 : r6.1; · simp [hok6] at h
-        simp only [hok6, Bool.not_true, Bool.false_eq_true, ↓reduceIte] at h ⊢
-        set r7 := t8LPN q B lim M_skip d c7 (8 ^ d) (base + 7 * M) r6.2.1 r6.2.2
-        have hs0 := ih c0 base pos neg w0 hok0
-        have hs1 := ih c1 (base + M) r0.2.1 r0.2.2 w1 hok1
-        have hs2 := ih c2 (base + 2 * M) r1.2.1 r1.2.2 w2 hok2
-        have hs3 := ih c3 (base + 3 * M) r2.2.1 r2.2.2 w3 hok3
-        have hs4 := ih c4 (base + 4 * M) r3.2.1 r3.2.2 w4 hok4
-        have hs5 := ih c5 (base + 5 * M) r4.2.1 r4.2.2 w5 hok5
-        have hs6 := ih c6 (base + 6 * M) r5.2.1 r5.2.2 w6 hok6
-        have hs7 := ih c7 (base + 7 * M) r6.2.1 r6.2.2 w7 h
-        let g : ℕ → ℤ := fun j => lpnTerm q B lim M_skip (base + j) (t8At 131072 (d + 1) (.B c0 c1 c2 c3 c4 c5 c6 c7) j % 4)
-        have hge : ∀ k ck, t8Pick (.B c0 c1 c2 c3 c4 c5 c6 c7) k = ck →
-            ∑ j ∈ range M, lpnTerm q B lim M_skip (base + k * M + j) (t8At 131072 d ck j % 4) =
-            ∑ j ∈ range M, g (k * M + j) := by
-          intro k ck hck
-          apply sum_congr rfl; intro j hj
-          have hjM : j < M := mem_range.mp hj
-          have hq : (k * M + j) / M = k := by rw [mul_comm, Nat.mul_add_div hMpos, Nat.div_eq_of_lt hjM, add_zero]
-          have hrm : (k * M + j) % M = j := by rw [mul_comm, Nat.mul_add_mod, Nat.mod_eq_of_lt hjM]
-          simp only [g, t8At, show (8 : ℕ) ^ (d + 1) = M from rfl, hq, hrm, hck, Nat.add_assoc]
-        have hg0 : ∑ j ∈ range M, lpnTerm q B lim M_skip (base + j) (t8At 131072 d c0 j % 4) = ∑ j ∈ range M, g j := by
-          simpa using hge 0 c0 rfl
-        have hg1 : ∑ j ∈ range M, lpnTerm q B lim M_skip (base + M + j) (t8At 131072 d c1 j % 4) = ∑ j ∈ range M, g (M + j) := by
-          simpa using hge 1 c1 rfl
-        have hpow : 8 ^ (d + 2) = 8 * M := by simp only [M]; ring
-        rw [hpow]
-        have h8 : ∑ j ∈ range (8 * M), g j =
-            (∑ j ∈ range M, g j) + (∑ j ∈ range M, g (M + j)) +
-            (∑ j ∈ range M, g (2 * M + j)) + (∑ j ∈ range M, g (3 * M + j)) +
-            (∑ j ∈ range M, g (4 * M + j)) + (∑ j ∈ range M, g (5 * M + j)) +
-            (∑ j ∈ range M, g (6 * M + j)) + (∑ j ∈ range M, g (7 * M + j)) := by
-          rw [show 8 * M = 7 * M + M by ring, sum_range_add]
-          rw [show 7 * M = 6 * M + M by ring, sum_range_add]
-          rw [show 6 * M = 5 * M + M by ring, sum_range_add]
-          rw [show 5 * M = 4 * M + M by ring, sum_range_add]
-          rw [show 4 * M = 3 * M + M by ring, sum_range_add]
-          rw [show 3 * M = 2 * M + M by ring, sum_range_add]
-          rw [show 2 * M = M + M by ring, sum_range_add]
-        rw [h8, hs7, hs6, hs5, hs4, hs3, hs2, hs1, hs0, hg0, hg1,
-            hge 2 c2 rfl, hge 3 c3 rfl, hge 4 c4 rfl, hge 5 c5 rfl, hge 6 c6 rfl, hge 7 c7 rfl]
-        ring
-
--- Exact Mertens-6 tail (X = 1..6) using cached lo-1 tree lookups!
-private def triProds : ℕ → List (ℕ × ℕ)
-  | 1 => [(1, 1)]
-  | 2 => [(2, 2), (4, 1)]
-  | 3 => [(3, 2), (4, 1), (6, 2), (9, 1)]
-  | 4 => [(4, 2), (6, 2), (8, 2), (9, 1), (12, 2), (16, 1)]
-  | 5 => [(5, 2), (8, 2), (9, 1), (10, 2), (12, 2), (15, 2), (16, 1), (20, 2), (25, 1)]
-  | 6 => [(6, 2), (10, 2), (12, 4), (15, 2), (16, 1), (18, 2), (20, 2), (24, 2), (25, 1), (30, 2), (36, 1)]
-  | _ => []
-
-private def triList : ℕ → List (ℕ × ℕ)
-  | 1 => [(1, 1)]
-  | 2 => [(1, 2), (2, 1), (2, 2)]
-  | 3 => [(1, 3), (2, 2), (2, 3), (3, 1), (3, 2), (3, 3)]
-  | 4 => [(1, 4), (2, 3), (2, 4), (3, 2), (3, 3), (3, 4), (4, 1), (4, 2), (4, 3), (4, 4)]
-  | 5 => [(1, 5), (2, 4), (2, 5), (3, 3), (3, 4), (3, 5), (4, 2), (4, 3), (4, 4), (4, 5),
-          (5, 1), (5, 2), (5, 3), (5, 4), (5, 5)]
-  | 6 => [(1, 6), (2, 5), (2, 6), (3, 4), (3, 5), (3, 6), (4, 3), (4, 4), (4, 5), (4, 6),
-          (5, 2), (5, 3), (5, 4), (5, 5), (5, 6), (6, 1), (6, 2), (6, 3), (6, 4), (6, 5), (6, 6)]
-  | _ => []
-
-private lemma triList_spec : ∀ X ∈ Icc 1 6,
-    (Icc 1 X ×ˢ Icc 1 X).filter (fun p => X < p.1 + p.2) = (triList X).toFinset ∧ (triList X).Nodup := by
-  decide +kernel
-
-private lemma S_eq_triProds_sum (X Y : ℕ) (hX1 : 1 ≤ X) (hX6 : X ≤ 6) :
-    S X Y = ((triProds X).map (fun pm => if pm.1 ≤ Y then pm.2 else 0)).sum := by
-  have hS_sum : S X Y = ∑ p ∈ (Icc 1 X ×ˢ Icc 1 X).filter (fun p => X < p.1 + p.2),
-      if p.1 * p.2 ≤ Y then 1 else 0 := by
-    rw [S, ← card_filter, filter_filter]
-  obtain ⟨hset, hnd⟩ := triList_spec X (mem_Icc.mpr ⟨hX1, hX6⟩)
-  rw [hS_sum, hset, List.sum_toFinset _ hnd]
-  have h2 : ∀ a : ℕ, (if a ≤ Y then (1 : ℕ) else 0) + (if a ≤ Y then 1 else 0) = if a ≤ Y then 2 else 0 := by
-    intro a; split_ifs <;> rfl
-  have h4 : ∀ a : ℕ, (if a ≤ Y then (1 : ℕ) else 0) + (if a ≤ Y then 1 else 0) + (if a ≤ Y then 1 else 0) + (if a ≤ Y then 1 else 0) = if a ≤ Y then 4 else 0 := by
-    intro a; split_ifs <;> rfl
-  interval_cases X
-  · simp [triList, triProds]
-  · simp only [triList, triProds, List.map, List.sum_cons, List.sum_nil, add_zero, Nat.reduceMul]
-    linarith only [h2 2]
-  · simp only [triList, triProds, List.map, List.sum_cons, List.sum_nil, add_zero, Nat.reduceMul]
-    linarith only [h2 3, h2 6]
-  · simp only [triList, triProds, List.map, List.sum_cons, List.sum_nil, add_zero, Nat.reduceMul]
-    linarith only [h2 4, h2 6, h2 8, h2 12]
-  · simp only [triList, triProds, List.map, List.sum_cons, List.sum_nil, add_zero, Nat.reduceMul]
-    linarith only [h2 5, h2 8, h2 10, h2 12, h2 15, h2 20]
-  · simp only [triList, triProds, List.map, List.sum_cons, List.sum_nil, add_zero, Nat.reduceMul]
-    linarith only [h2 6, h2 10, h4 12, h2 15, h2 18, h2 20, h2 24, h2 30]
-
-private def mertProdsLoop (mRoot : T8) (B lo hi mLo : ℕ) : List (ℕ × ℕ) → ℕ → ℕ → Bool × ℕ × ℕ
-  | [], pos, neg => (true, pos, neg)
-  | (p, mult) :: rest, pos, neg =>
-      if Nat.blt B (p * lo * lo) then
-        mertProdsLoop mRoot B lo hi mLo rest pos neg
-      else
-        let bp := B / p
-        let r := isqrtFast bp
-        if Nat.ble (r * r) bp && Nat.blt bp ((r + 1) * (r + 1)) then
-          let hiP := if Nat.ble hi r then hi else r
-          let mHi := getMertCodeFrom mRoot hiP
-          mertProdsLoop mRoot B lo hi mLo rest (pos + mult * mHi) (neg + mult * mLo)
-        else (false, pos, neg)
-
-private def mertXStep (mRoot : T8) (q B X pos neg : ℕ) : Bool × ℕ × ℕ :=
-  let lo := q / (X + 1) + 1
-  let hi := q / X
-  if Nat.blt hi lo then (true, pos, neg)
-  else
-    let mLo := getMertCodeFrom mRoot (lo - 1)
-    mertProdsLoop mRoot B lo hi mLo (triProds X) pos neg
-
-private def mert6PN (mRoot : T8) (q B pos neg : ℕ) : Bool × ℕ × ℕ :=
-  let (ok1, p1, n1) := mertXStep mRoot q B 1 pos neg
-  if !ok1 then (false, p1, n1) else
-  let (ok2, p2, n2) := mertXStep mRoot q B 2 p1 n1
-  if !ok2 then (false, p2, n2) else
-  let (ok3, p3, n3) := mertXStep mRoot q B 3 p2 n2
-  if !ok3 then (false, p3, n3) else
-  let (ok4, p4, n4) := mertXStep mRoot q B 4 p3 n3
-  if !ok4 then (false, p4, n4) else
-  let (ok5, p5, n5) := mertXStep mRoot q B 5 p4 n4
-  if !ok5 then (false, p5, n5) else
-  mertXStep mRoot q B 6 p5 n5
-
-private lemma mertProdsLoop_sound (B lo hi : ℕ) (hlo1 : 1 ≤ lo) (hlo_hi : lo ≤ hi) (hhi : hi < 10000) :
-    ∀ (ps : List (ℕ × ℕ)), (∀ pm ∈ ps, 1 ≤ pm.1) →
-      ∀ pos neg,
-        (mertProdsLoop mertTree B lo hi (getMertCodeFrom mertTree (lo - 1)) ps pos neg).1 = true →
-        ((mertProdsLoop mertTree B lo hi (getMertCodeFrom mertTree (lo - 1)) ps pos neg).2.1 : ℤ) -
-          ((mertProdsLoop mertTree B lo hi (getMertCodeFrom mertTree (lo - 1)) ps pos neg).2.2 : ℤ) =
-          ((pos : ℤ) - (neg : ℤ)) +
-          ∑ k ∈ Icc lo hi, (ArithmeticFunction.moebius k : ℤ) *
-            ((ps.map (fun pm => if pm.1 ≤ B / k ^ 2 then pm.2 else 0)).sum : ℤ) := by
-  intro ps
-  induction ps with
-  | nil => intro _ pos neg _; simp [mertProdsLoop]
-  | cons pm rest ih =>
-    intro hps pos neg h
-    rcases pm with ⟨p, mult⟩
-    have hp1 : 1 ≤ p := hps (p, mult) List.mem_cons_self
-    have hrest : ∀ x ∈ rest, 1 ≤ x.1 := fun x hx => hps x (List.mem_cons_of_mem _ hx)
-    dsimp only [mertProdsLoop] at h ⊢
-    have hcons : ∑ k ∈ Icc lo hi, (ArithmeticFunction.moebius k : ℤ) *
-        ((((p, mult) :: rest).map (fun x => if x.1 ≤ B / k ^ 2 then x.2 else 0)).sum : ℤ) =
-        (mult : ℤ) * (∑ k ∈ Icc lo hi, if p ≤ B / k ^ 2 then (ArithmeticFunction.moebius k : ℤ) else 0) +
-        ∑ k ∈ Icc lo hi, (ArithmeticFunction.moebius k : ℤ) *
-          ((rest.map (fun x => if x.1 ≤ B / k ^ 2 then x.2 else 0)).sum : ℤ) := by
-      simp only [List.map_cons, List.sum_cons, mul_add, sum_add_distrib, mul_sum]
-      congr 1; apply sum_congr rfl; intro k _; split_ifs <;> ring
-    rw [hcons]
-    have hcond_iff : ∀ k ∈ Icc lo hi, p ≤ B / k ^ 2 ↔ k ^ 2 ≤ B / p := by
-      intro k hk
-      have hkpos : 0 < k := by have := (mem_Icc.mp hk).1; omega
-      rw [Nat.le_div_iff_mul_le (pow_pos hkpos 2), Nat.le_div_iff_mul_le (by omega : 0 < p), mul_comm]
-    by_cases hskip : Nat.blt B (p * lo * lo) = true
-    · simp only [hskip, ↓reduceIte] at h ⊢
-      have hBlt : B < p * lo * lo := Nat.blt_eq.mp hskip
-      have hzero : ∑ k ∈ Icc lo hi, (if p ≤ B / k ^ 2 then (ArithmeticFunction.moebius k : ℤ) else 0) = 0 := by
-        apply sum_eq_zero; intro k hk
-        have hkl : lo ≤ k := (mem_Icc.mp hk).1
-        have hnot : ¬ (p ≤ B / k ^ 2) := by
-          rw [hcond_iff k hk, Nat.le_div_iff_mul_le (by omega : 0 < p)]
-          have : lo ^ 2 ≤ k ^ 2 := Nat.pow_le_pow_left hkl 2
-          nlinarith only [hBlt, this, hp1]
-        rw [if_neg hnot]
-      rw [hzero, mul_zero, zero_add]
-      exact ih hrest pos neg h
-    · simp only [hskip, Bool.false_eq_true, ↓reduceIte] at h ⊢
-      have hBge : p * lo * lo ≤ B := by by_contra hlt; exact hskip (Nat.blt_eq.mpr (by omega))
-      set bp := B / p
-      set r := isqrtFast bp
-      by_cases hsq : (Nat.ble (r * r) bp && Nat.blt bp ((r + 1) * (r + 1))) = true
-      · simp only [hsq, ↓reduceIte] at h ⊢
-        simp only [Bool.and_eq_true, Nat.ble_eq, Nat.blt_eq] at hsq
-        have hr_ge : lo ≤ r := by
-          by_contra hlt
-          have h1 : r + 1 ≤ lo := by omega
-          have h2 : (r + 1) * (r + 1) ≤ lo * lo := Nat.mul_le_mul h1 h1
-          have h3 : lo * lo ≤ bp := (Nat.le_div_iff_mul_le (by omega : 0 < p)).mpr (by nlinarith only [hBge])
-          omega
-        set hiP := if Nat.ble hi r then hi else r
-        have hhiP_eq : hiP = min hi r := by
-          simp only [hiP]
-          by_cases hhr : Nat.ble hi r = true
-          · rw [if_pos hhr, min_eq_left (Nat.ble_eq.mp hhr)]
-          · rw [if_neg hhr, min_eq_right (by by_contra hlt; exact hhr (Nat.ble_eq.mpr (by omega)))]
-        have hlo_hiP : lo ≤ hiP := by rw [hhiP_eq]; exact le_min hlo_hi hr_ge
-        have hhiP_lt : hiP < 10000 := by rw [hhiP_eq]; exact lt_of_le_of_lt (min_le_left _ _) hhi
-        have hsum_mert : ∑ k ∈ Icc lo hi, (if p ≤ B / k ^ 2 then (ArithmeticFunction.moebius k : ℤ) else 0) =
-            (getMertCodeFrom mertTree hiP : ℤ) - (getMertCodeFrom mertTree (lo - 1) : ℤ) := by
-          have hfilt : (Icc lo hi).filter (fun k => p ≤ B / k ^ 2) = Icc lo hiP := by
-            ext k; simp only [mem_filter, mem_Icc]
-            constructor
-            · rintro ⟨⟨hkl, hkh⟩, hpB⟩
-              have hksq : k ^ 2 ≤ bp := (hcond_iff k (mem_Icc.mpr ⟨hkl, hkh⟩)).mp hpB
-              have hkr : k ≤ r := by
-                by_contra hgt
-                have h1 : r + 1 ≤ k := by omega
-                have h2 : (r + 1) * (r + 1) ≤ k ^ 2 := by rw [sq]; exact Nat.mul_le_mul h1 h1
-                omega
-              exact ⟨hkl, by rw [hhiP_eq]; exact le_min hkh hkr⟩
-            · rintro ⟨hkl, hkhP⟩
-              rw [hhiP_eq] at hkhP
-              have hkh : k ≤ hi := le_trans hkhP (min_le_left _ _)
-              have hkr : k ≤ r := le_trans hkhP (min_le_right _ _)
-              refine ⟨⟨hkl, hkh⟩, (hcond_iff k (mem_Icc.mpr ⟨hkl, hkh⟩)).mpr ?_⟩
-              rw [sq]; exact le_trans (Nat.mul_le_mul hkr hkr) hsq.1
-          rw [← sum_filter, hfilt]
-          have hM1 := Mert_eq_getMert hhiP_lt
-          have hM0 := Mert_eq_getMert (by omega : lo - 1 < 10000)
-          have hsplit : Icc 1 hiP = Icc 1 (lo - 1) ∪ Icc lo hiP := by
-            ext x; simp only [mem_Icc, mem_union]; omega
-          have hdisj : Disjoint (Icc 1 (lo - 1)) (Icc lo hiP) := by
-            rw [disjoint_left]; intro x h1 h2; simp only [mem_Icc] at h1 h2; omega
-          have hMeq : Mert hiP = Mert (lo - 1) + ∑ k ∈ Icc lo hiP, (ArithmeticFunction.moebius k : ℤ) := by
-            rw [Mert, Mert, hsplit, sum_union hdisj]
-          linarith
-        rw [ih hrest (pos + mult * getMertCodeFrom mertTree hiP) (neg + mult * getMertCodeFrom mertTree (lo - 1)) h,
-            hsum_mert]
-        push_cast; ring
-      · simp only [hsq, Bool.false_eq_true, ↓reduceIte] at h
-
-private lemma mertXStep_sound {q B X pos neg : ℕ} (hq : q < 10000) (hX1 : 1 ≤ X) (hX6 : X ≤ 6)
-    (h : (mertXStep mertTree q B X pos neg).1 = true) :
-    ((mertXStep mertTree q B X pos neg).2.1 : ℤ) -
-      ((mertXStep mertTree q B X pos neg).2.2 : ℤ) =
-      ((pos : ℤ) - (neg : ℤ)) +
-      ∑ k ∈ Icc (q / (X + 1) + 1) (q / X), (ArithmeticFunction.moebius k : ℤ) * (S (q / k) (B / k ^ 2) : ℤ) := by
-  dsimp only [mertXStep] at h ⊢
-  set lo := q / (X + 1) + 1
-  set hi := q / X
-  have hlo1 : 1 ≤ lo := Nat.succ_pos _
-  by_cases hempty : Nat.blt hi lo = true
-  · simp only [hempty, ↓reduceIte] at h ⊢
-    have hlt : hi < lo := Nat.blt_eq.mp hempty
-    have hI : Icc lo hi = ∅ := Icc_eq_empty (by omega)
-    rw [hI, sum_empty, add_zero]
-  · simp only [hempty, Bool.false_eq_true, ↓reduceIte] at h ⊢
-    have hle : lo ≤ hi := by by_contra hlt; exact hempty (Nat.blt_eq.mpr (by omega))
-    have hhi_lt : hi < 10000 := lt_of_le_of_lt (Nat.div_le_self q X) hq
-    have hps : ∀ pm ∈ triProds X, 1 ≤ pm.1 := by interval_cases X <;> decide
-    have hm := mertProdsLoop_sound B lo hi hlo1 hle hhi_lt (triProds X) hps pos neg h
-    rw [hm]
-    congr 1
-    apply sum_congr rfl
-    intro k hk
-    have hk' := mem_Icc.mp hk
-    have hqk : q / k = X := by
-      have hkpos : 0 < k := by omega
-      have h1 : X * k ≤ q := by
-        have hle' : k ≤ q / X := hk'.2
-        calc X * k ≤ X * (q / X) := Nat.mul_le_mul_left X hle'
-          _ ≤ q := Nat.mul_div_le q X
-      have h2 : q < (X + 1) * k := by
-        have hlt1 : q < (X + 1) * (q / (X + 1) + 1) := by
-          have := Nat.lt_mul_div_succ q (by omega : 0 < X + 1)
-          linarith
-        exact lt_of_lt_of_le hlt1 (Nat.mul_le_mul_left (X + 1) hk'.1)
-      have hge : X ≤ q / k := (Nat.le_div_iff_mul_le hkpos).mpr (by linarith)
-      have hlt : q / k < X + 1 := (Nat.div_lt_iff_lt_mul hkpos).mpr (by linarith)
-      omega
-    rw [hqk, S_eq_triProds_sum X (B / k ^ 2) hX1 hX6]
-    congr 1
-    generalize triProds X = l
-    induction l with
-    | nil => simp
-    | cons x xs ih =>
-      simp only [List.map_cons, List.sum_cons, Nat.cast_add, ih]
-      split_ifs <;> simp
-
-private lemma mert6PN_sound_gen (mRoot : T8)
-    (hstep : ∀ {q B X pos neg : ℕ}, q < 10000 → 1 ≤ X → X ≤ 6 →
-      (mertXStep mRoot q B X pos neg).1 = true →
-      ((mertXStep mRoot q B X pos neg).2.1 : ℤ) - ((mertXStep mRoot q B X pos neg).2.2 : ℤ) =
-        ((pos : ℤ) - (neg : ℤ)) +
-        ∑ k ∈ Icc (q / (X + 1) + 1) (q / X), (ArithmeticFunction.moebius k : ℤ) * (S (q / k) (B / k ^ 2) : ℤ))
-    {q B pos neg : ℕ} (hq : q < 10000)
-    (h : (mert6PN mRoot q B pos neg).1 = true) :
-    ((mert6PN mRoot q B pos neg).2.1 : ℤ) -
-      ((mert6PN mRoot q B pos neg).2.2 : ℤ) =
-      ((pos : ℤ) - (neg : ℤ)) +
-      ∑ k ∈ Icc (q / 7 + 1) q, (ArithmeticFunction.moebius k : ℤ) * (S (q / k) (B / k ^ 2) : ℤ) := by
-  unfold mert6PN at h ⊢
-  set r1 := mertXStep mRoot q B 1 pos neg
-  cases hok1 : r1.1; · simp [hok1] at h
-  simp only [hok1, Bool.not_true, Bool.false_eq_true, ↓reduceIte] at h ⊢
-  set r2 := mertXStep mRoot q B 2 r1.2.1 r1.2.2
-  cases hok2 : r2.1; · simp [hok2] at h
-  simp only [hok2, Bool.not_true, Bool.false_eq_true, ↓reduceIte] at h ⊢
-  set r3 := mertXStep mRoot q B 3 r2.2.1 r2.2.2
-  cases hok3 : r3.1; · simp [hok3] at h
-  simp only [hok3, Bool.not_true, Bool.false_eq_true, ↓reduceIte] at h ⊢
-  set r4 := mertXStep mRoot q B 4 r3.2.1 r3.2.2
-  cases hok4 : r4.1; · simp [hok4] at h
-  simp only [hok4, Bool.not_true, Bool.false_eq_true, ↓reduceIte] at h ⊢
-  set r5 := mertXStep mRoot q B 5 r4.2.1 r4.2.2
-  cases hok5 : r5.1; · simp [hok5] at h
-  simp only [hok5, Bool.not_true, Bool.false_eq_true, ↓reduceIte] at h ⊢
-  have hs1 := hstep hq (by decide) (by decide) hok1
-  have hs2 := hstep hq (by decide) (by decide) hok2
-  have hs3 := hstep hq (by decide) (by decide) hok3
-  have hs4 := hstep hq (by decide) (by decide) hok4
-  have hs5 := hstep hq (by decide) (by decide) hok5
-  have hs6 := hstep hq (by decide) (by decide) h
-  have hpart : ∀ (a b c : ℕ), a ≤ b → b ≤ c →
-      ∀ f : ℕ → ℤ, ∑ k ∈ Icc (a + 1) c, f k = (∑ k ∈ Icc (a + 1) b, f k) + ∑ k ∈ Icc (b + 1) c, f k := by
-    intro a b c hab hbc f
-    have hun : Icc (a + 1) c = Icc (a + 1) b ∪ Icc (b + 1) c := by
-      ext k; simp only [mem_Icc, mem_union]; omega
-    have hdisj : Disjoint (Icc (a + 1) b) (Icc (b + 1) c) := by
-      rw [disjoint_left]; intro k h1 h2; simp only [mem_Icc] at h1 h2; omega
-    rw [hun, sum_union hdisj]
-  have hd65 : q / 7 ≤ q / 6 := Nat.div_le_div_left (by decide) (by decide)
-  have hd54 : q / 6 ≤ q / 5 := Nat.div_le_div_left (by decide) (by decide)
-  have hd43 : q / 5 ≤ q / 4 := Nat.div_le_div_left (by decide) (by decide)
-  have hd32 : q / 4 ≤ q / 3 := Nat.div_le_div_left (by decide) (by decide)
-  have hd21 : q / 3 ≤ q / 2 := Nat.div_le_div_left (by decide) (by decide)
-  have hd10 : q / 2 ≤ q := Nat.div_le_self q 2
-  rw [hpart (q / 7) (q / 6) q hd65 (le_trans hd54 (le_trans hd43 (le_trans hd32 (le_trans hd21 hd10)))),
-      hpart (q / 6) (q / 5) q hd54 (le_trans hd43 (le_trans hd32 (le_trans hd21 hd10))),
-      hpart (q / 5) (q / 4) q hd43 (le_trans hd32 (le_trans hd21 hd10)),
-      hpart (q / 4) (q / 3) q hd32 (le_trans hd21 hd10),
-      hpart (q / 3) (q / 2) q hd21 hd10]
-  simp only [Nat.div_one] at hs1
-  linarith only [hs1, hs2, hs3, hs4, hs5, hs6]
-
-private lemma mert6PN_sound {q B pos neg : ℕ} (hq : q < 10000)
-    (h : (mert6PN mertTree q B pos neg).1 = true) :
-    ((mert6PN mertTree q B pos neg).2.1 : ℤ) -
-      ((mert6PN mertTree q B pos neg).2.2 : ℤ) =
-      ((pos : ℤ) - (neg : ℤ)) +
-      ∑ k ∈ Icc (q / 7 + 1) q, (ArithmeticFunction.moebius k : ℤ) * (S (q / k) (B / k ^ 2) : ℤ) :=
-  mert6PN_sound_gen mertTree (fun hq h1 h6 h => mertXStep_sound hq h1 h6 h) hq h
-
--- Single-point exact checker
-private def checkOneExact (pRoot mRoot : T8) (q B : ℕ) : Bool :=
-  let (ok1, p1, n1) := t8LPN q B (q / 7) 0 4 pRoot 4096 0 0 0
-  if !ok1 then false
-  else
-    let (ok2, p2, n2) := mert6PN mRoot q B p1 n1
-    ok2 && Nat.ble (3 * p2) (B + 3 * n2)
-
-private lemma t8LPN_Icc_eq (q B M_skip p0 n0 : ℕ) (hq : q < 10000)
-    (h : (t8LPN q B (q / 7) M_skip 4 pmTree 4096 0 p0 n0).1 = true) :
-    ((t8LPN q B (q / 7) M_skip 4 pmTree 4096 0 p0 n0).2.1 : ℤ) -
-      ((t8LPN q B (q / 7) M_skip 4 pmTree 4096 0 p0 n0).2.2 : ℤ) =
-      ((p0 : ℤ) - (n0 : ℤ)) +
-      ∑ k ∈ (Icc 1 (q / 7)).filter (fun k => ¬ (M_skip ≠ 0 ∧ k ∣ M_skip)),
-        (ArithmeticFunction.moebius k : ℤ) * (S (q / k) (B / k ^ 2) : ℤ) := by
-  have hq7 : q / 7 < 20000 := lt_of_le_of_lt (Nat.div_le_self q 7) (lt_trans hq (by decide))
-  have h1 := t8LPN_sound q B (q / 7) M_skip hq7 4 pmTree 0 p0 n0 pmTree_wf
-    (by simpa [show (8 : ℕ) ^ 4 = 4096 by decide] using h)
-  simp only [show (8 : ℕ) ^ 4 = 4096 by decide, zero_add] at h1
-  rw [h1]
-  apply congrArg (((p0 : ℤ) - (n0 : ℤ)) + ·)
-  have hsub : (Icc 1 (q / 7)).filter (fun k => ¬ (M_skip ≠ 0 ∧ k ∣ M_skip)) ⊆ range (8 ^ 5) := by
-    intro k hk; simp only [mem_filter, mem_Icc, mem_range] at hk ⊢
-    exact lt_of_le_of_lt hk.1.2 (lt_trans hq7 (by decide))
-  rw [← sum_subset hsub]
-  · apply sum_congr rfl; intro k hk
-    simp only [mem_filter, mem_Icc] at hk
-    unfold lpnTerm
-    rw [if_pos ⟨hk.1.1, hk.1.2, hk.2⟩]
-    have hmu := moebius_eq_getMu k hk.1.1 (lt_of_le_of_lt hk.1.2 hq7)
-    rw [hmu, getMu, getMuCode]
-  · intro k hk hnot
-    simp only [mem_range, mem_filter, mem_Icc] at hk hnot
-    unfold lpnTerm
-    rw [if_neg (fun hc => hnot ⟨⟨hc.1, hc.2.1⟩, hc.2.2⟩)]
-
-private lemma checkOneExact_sound {q : ℕ} (hq : q < 10000)
-    (hok : checkOneExact pmTree mertTree q (T q) = true) : 3 * L q ≤ T q := by
-  unfold checkOneExact at hok
-  set r1 := t8LPN q (T q) (q / 7) 0 4 pmTree 4096 0 0 0
-  cases hok1 : r1.1
-  · simp [hok1] at hok
-  · simp only [hok1, Bool.not_true, Bool.false_eq_true, ↓reduceIte] at hok
-    set r2 := mert6PN mertTree q (T q) r1.2.1 r1.2.2
-    simp only [Bool.and_eq_true, Nat.ble_eq] at hok
-    have hL1 := t8LPN_Icc_eq q (T q) 0 0 0 hq hok1
-    simp only [Nat.cast_zero, sub_self, zero_add] at hL1
-    have hfilt : (Icc 1 (q / 7)).filter (fun k => ¬ ((0 : ℕ) ≠ 0 ∧ k ∣ 0)) = Icc 1 (q / 7) := by
-      ext k; simp
-    rw [hfilt] at hL1
-    have hL2 := mert6PN_sound hq hok.1
-    have hsplit : Icc 1 q = Icc 1 (q / 7) ∪ Icc (q / 7 + 1) q := by
-      ext k; simp only [mem_Icc, mem_union]; omega
-    have hdisj : Disjoint (Icc 1 (q / 7)) (Icc (q / 7 + 1) q) := by
-      rw [disjoint_left]; intro k h1 h2; simp only [mem_Icc] at h1 h2; omega
-    have hLeq : (L q : ℤ) = (r2.2.1 : ℤ) - (r2.2.2 : ℤ) := by
-      rw [L_eq_mobius_sum, hsplit, sum_union hdisj, ← hL1]; linarith
-    have hble : (3 * (r2.2.1 : ℤ)) ≤ (T q : ℤ) + 3 * (r2.2.2 : ℤ) := by exact_mod_cast hok.2
-    omega
-
--- Exact-anchor linear-tangent block checker
-private def blockM : ℕ → ℕ
-  | 1 => 2
-  | 2 => 6
-  | 3 => 30
-  | 4 => 210
-  | _ => 1
-
-private def blockSlope : ℕ → ℕ
-  | 1 => 2679139
-  | 2 => 2381458
-  | 3 => 2286199
-  | 4 => 2239542
-  | _ => 4000000
-
-private def blockDivs : ℕ → List (ℕ × Bool)
-  | 1 => [(1, true), (2, false)]
-  | 2 => [(1, true), (2, false), (3, false), (6, true)]
-  | 3 => [(1, true), (2, false), (3, false), (5, false), (6, true), (10, true), (15, true), (30, false)]
-  | 4 => [(1, true), (2, false), (3, false), (5, false), (6, true), (7, false),
-          (10, true), (14, true), (15, true), (21, true), (30, false), (35, true),
-          (42, false), (70, false), (105, false), (210, true)]
-  | _ => []
-
-private def evalDivsLoop (A TA TB : ℕ) : List (ℕ × Bool) → ℕ → ℕ → ℕ → ℕ → Bool × ℕ × ℕ × ℕ × ℕ
-  | [], pL, nL, eP, eN => (true, pL, nL, eP, eN)
-  | (k, isPos) :: rest, pL, nL, eP, eN =>
-      let X := A / k
-      let kk := k * k
-      let Y1 := TA / kk
-      let Yhi := TB / kk
-      if Nat.ble 7 X && Nat.ble (25 * X * X) (100 * Y1) && Nat.ble (100 * Yhi) (45 * X * X) then
-        let (ok, h1) := hFast X Y1
-        if !ok then (false, pL, nL, eP, eN)
-        else
-          let s1 := h1 - X * (X - 1) / 2
-          if isPos then
-            let cp := cPos X Yhi
-            let eP' := eP + (304000 * X * X + 1190728 * (Y1 + 1) + 2500000)
-            let eN' := eN + (cp * X + 1000000 * h1)
-            evalDivsLoop A TA TB rest (pL + s1) nL eP' eN'
-          else
-            let cn := cNeg X Y1
-            let qe := qErr X Y1 Yhi
-            let eP' := eP + (1000000 * h1 + qe + cn * X + 9000000)
-            let eN' := eN + (304000 * X * X + 1190727 * (Y1 - 1))
-            evalDivsLoop A TA TB rest pL (nL + s1) eP' eN'
-      else (false, pL, nL, eP, eN)
-
-private def checkBlockExact (pRoot mRoot : T8) (A B TA TB pCode : ℕ) : Bool :=
-  if pCode == 0 then
-    A == B && Nat.blt A 10000 && checkOneExact pRoot mRoot A TA
-  else if Nat.ble 1 pCode && Nat.ble pCode 4 then
-    if !(Nat.ble 1 A && Nat.ble A B && Nat.blt B 10000 && Nat.ble (B * B) (4 * TA) && Nat.ble TA TB) then false
-    else
-      let mp := blockM pCode
-      let (okD, pD, nD, eP, eN) := evalDivsLoop A TA TB (blockDivs pCode) 0 0 0 0
-      if !okD then false
-      else
-        let (okL, pL, nL) := t8LPN A TA (A / 7) mp 4 pRoot 4096 0 pD nD
-        if !okL then false
-        else
-          let (okM, posL, negL) := mert6PN mRoot A TA pL nL
-          if !okM || !Nat.ble negL posL then false
-          else
-            let LA := posL - negL
-            if !Nat.ble (3 * LA) TA then false
-            else
-              let W := B - A
-              let DT := TB - TA
-              let AA := A * A
-              let sLHS := 6000000 * TB + blockSlope pCode * AA
-              let sRHS := 4000000 * AA
-              let slopeTerm := if Nat.ble sRHS sLHS then (sLHS - sRHS) * DT else 0
-              let lhs := (3 * eP + (96 * W + 3 * W * (W - 1)) * 1000000) * AA + slopeTerm
-              let rhs := (3 * eN + (TA - 3 * LA) * 1000000) * AA
-              Nat.ble lhs rhs
-  else false
-
-private lemma blockDivs_spec (pCode : ℕ) (h1 : 1 ≤ pCode) (h4 : pCode ≤ 4) :
-    (blockDivs pCode).Nodup ∧
-    (∀ x ∈ blockDivs pCode, x.1 ∈ (blockM pCode).divisors ∧
-      (ArithmeticFunction.moebius x.1 : ℤ) = if x.2 then 1 else -1) ∧
-    (∀ k ∈ (blockM pCode).divisors, (k, (ArithmeticFunction.moebius k : ℤ) == 1) ∈ blockDivs pCode) ∧
-    3 * ∑ k ∈ (blockM pCode).divisors,
-      (if (ArithmeticFunction.moebius k : ℤ) = 1 then (1190728 : ℝ) / (k : ℝ) ^ 2
-       else -(1190727 : ℝ) / (k : ℝ) ^ 2) ≤ (blockSlope pCode : ℝ) := by
-  have hm1 : (ArithmeticFunction.moebius 1 : ℤ) = 1 := by simp
-  have hm2 : (ArithmeticFunction.moebius 2 : ℤ) = -1 := ArithmeticFunction.moebius_apply_prime (by decide)
-  have hm3 : (ArithmeticFunction.moebius 3 : ℤ) = -1 := ArithmeticFunction.moebius_apply_prime (by decide)
-  have hm5 : (ArithmeticFunction.moebius 5 : ℤ) = -1 := ArithmeticFunction.moebius_apply_prime (by decide)
-  have hm7 : (ArithmeticFunction.moebius 7 : ℤ) = -1 := ArithmeticFunction.moebius_apply_prime (by decide)
-  have hmul : ∀ a b : ℕ, Nat.Coprime a b →
-      (ArithmeticFunction.moebius (a * b) : ℤ) = ArithmeticFunction.moebius a * ArithmeticFunction.moebius b :=
-    fun a b hc => ArithmeticFunction.isMultiplicative_moebius.map_mul_of_coprime hc
-  have hm6 : (ArithmeticFunction.moebius 6 : ℤ) = 1 := by rw [show (6 : ℕ) = 2 * 3 by rfl, hmul 2 3 (by decide), hm2, hm3]; norm_num
-  have hm10 : (ArithmeticFunction.moebius 10 : ℤ) = 1 := by rw [show (10 : ℕ) = 2 * 5 by rfl, hmul 2 5 (by decide), hm2, hm5]; norm_num
-  have hm14 : (ArithmeticFunction.moebius 14 : ℤ) = 1 := by rw [show (14 : ℕ) = 2 * 7 by rfl, hmul 2 7 (by decide), hm2, hm7]; norm_num
-  have hm15 : (ArithmeticFunction.moebius 15 : ℤ) = 1 := by rw [show (15 : ℕ) = 3 * 5 by rfl, hmul 3 5 (by decide), hm3, hm5]; norm_num
-  have hm21 : (ArithmeticFunction.moebius 21 : ℤ) = 1 := by rw [show (21 : ℕ) = 3 * 7 by rfl, hmul 3 7 (by decide), hm3, hm7]; norm_num
-  have hm30 : (ArithmeticFunction.moebius 30 : ℤ) = -1 := by rw [show (30 : ℕ) = 6 * 5 by rfl, hmul 6 5 (by decide), hm6, hm5]; norm_num
-  have hm35 : (ArithmeticFunction.moebius 35 : ℤ) = 1 := by rw [show (35 : ℕ) = 5 * 7 by rfl, hmul 5 7 (by decide), hm5, hm7]; norm_num
-  have hm42 : (ArithmeticFunction.moebius 42 : ℤ) = -1 := by rw [show (42 : ℕ) = 6 * 7 by rfl, hmul 6 7 (by decide), hm6, hm7]; norm_num
-  have hm70 : (ArithmeticFunction.moebius 70 : ℤ) = -1 := by rw [show (70 : ℕ) = 10 * 7 by rfl, hmul 10 7 (by decide), hm10, hm7]; norm_num
-  have hm105 : (ArithmeticFunction.moebius 105 : ℤ) = -1 := by rw [show (105 : ℕ) = 15 * 7 by rfl, hmul 15 7 (by decide), hm15, hm7]; norm_num
-  have hm210 : (ArithmeticFunction.moebius 210 : ℤ) = 1 := by rw [show (210 : ℕ) = 30 * 7 by rfl, hmul 30 7 (by decide), hm30, hm7]; norm_num
-  interval_cases pCode
-  · refine ⟨by decide, ?_, ?_, ?_⟩
-    · intro x hx
-      simp only [blockDivs, List.mem_cons, List.not_mem_nil, or_false] at hx
-      rcases hx with rfl | rfl <;> exact ⟨by decide, by simp [hm1, hm2]⟩
-    · intro k hk
-      have : k ∈ ({1, 2} : Finset ℕ) := by simpa [show (blockM 1).divisors = {1, 2} by decide] using hk
-      simp only [mem_insert, mem_singleton] at this
-      rcases this with rfl | rfl <;> (simp only [hm1, hm2]; decide)
-    · rw [show (blockM 1).divisors = {1, 2} by decide]
-      simp only [sum_insert, mem_singleton, sum_singleton, (by decide : (1 : ℕ) ≠ 2), not_false_eq_true, hm1, hm2, blockSlope]
-      norm_num
-  · refine ⟨by decide, ?_, ?_, ?_⟩
-    · intro x hx
-      simp only [blockDivs, List.mem_cons, List.not_mem_nil, or_false] at hx
-      rcases hx with rfl | rfl | rfl | rfl <;> exact ⟨by decide, by simp [hm1, hm2, hm3, hm6]⟩
-    · intro k hk
-      have : k ∈ ({1, 2, 3, 6} : Finset ℕ) := by simpa [show (blockM 2).divisors = {1, 2, 3, 6} by decide] using hk
-      simp only [mem_insert, mem_singleton] at this
-      rcases this with rfl | rfl | rfl | rfl <;> (simp only [hm1, hm2, hm3, hm6]; decide)
-    · rw [show (blockM 2).divisors = {1, 2, 3, 6} by decide]
-      simp only [sum_insert, sum_singleton, blockSlope,
-        (by decide : (1 : ℕ) ∉ ({2, 3, 6} : Finset ℕ)), (by decide : (2 : ℕ) ∉ ({3, 6} : Finset ℕ)),
-        (by decide : (3 : ℕ) ∉ ({6} : Finset ℕ)), not_false_eq_true, hm1, hm2, hm3, hm6]
-      norm_num
-  · refine ⟨by decide, ?_, ?_, ?_⟩
-    · intro x hx
-      simp only [blockDivs, List.mem_cons, List.not_mem_nil, or_false] at hx
-      rcases hx with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
-        exact ⟨by decide, by simp [hm1, hm2, hm3, hm5, hm6, hm10, hm15, hm30]⟩
-    · intro k hk
-      have : k ∈ ({1, 2, 3, 5, 6, 10, 15, 30} : Finset ℕ) := by
-        simpa [show (blockM 3).divisors = {1, 2, 3, 5, 6, 10, 15, 30} by decide] using hk
-      simp only [mem_insert, mem_singleton] at this
-      rcases this with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
-        (simp only [hm1, hm2, hm3, hm5, hm6, hm10, hm15, hm30]; decide)
-    · rw [show (blockM 3).divisors = {1, 2, 3, 5, 6, 10, 15, 30} by decide]
-      simp only [sum_insert, sum_singleton, blockSlope,
-        (by decide : (1 : ℕ) ∉ ({2, 3, 5, 6, 10, 15, 30} : Finset ℕ)),
-        (by decide : (2 : ℕ) ∉ ({3, 5, 6, 10, 15, 30} : Finset ℕ)),
-        (by decide : (3 : ℕ) ∉ ({5, 6, 10, 15, 30} : Finset ℕ)),
-        (by decide : (5 : ℕ) ∉ ({6, 10, 15, 30} : Finset ℕ)),
-        (by decide : (6 : ℕ) ∉ ({10, 15, 30} : Finset ℕ)),
-        (by decide : (10 : ℕ) ∉ ({15, 30} : Finset ℕ)),
-        (by decide : (15 : ℕ) ∉ ({30} : Finset ℕ)), not_false_eq_true,
-        hm1, hm2, hm3, hm5, hm6, hm10, hm15, hm30]
-      norm_num
-  · refine ⟨by decide, ?_, ?_, ?_⟩
-    · intro x hx
-      simp only [blockDivs, List.mem_cons, List.not_mem_nil, or_false] at hx
-      rcases hx with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
-        exact ⟨by decide, by simp [hm1, hm2, hm3, hm5, hm6, hm7, hm10, hm14, hm15, hm21, hm30, hm35, hm42, hm70, hm105, hm210]⟩
-    · intro k hk
-      have : k ∈ ({1, 2, 3, 5, 6, 7, 10, 14, 15, 21, 30, 35, 42, 70, 105, 210} : Finset ℕ) := by
-        simpa [show (blockM 4).divisors = {1, 2, 3, 5, 6, 7, 10, 14, 15, 21, 30, 35, 42, 70, 105, 210} by decide] using hk
-      simp only [mem_insert, mem_singleton] at this
-      rcases this with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
-        (simp only [hm1, hm2, hm3, hm5, hm6, hm7, hm10, hm14, hm15, hm21, hm30, hm35, hm42, hm70, hm105, hm210]; decide)
-    · rw [show (blockM 4).divisors = {1, 2, 3, 5, 6, 7, 10, 14, 15, 21, 30, 35, 42, 70, 105, 210} by decide]
-      simp only [sum_insert, sum_singleton, blockSlope,
-        (by decide : (1 : ℕ) ∉ ({2, 3, 5, 6, 7, 10, 14, 15, 21, 30, 35, 42, 70, 105, 210} : Finset ℕ)),
-        (by decide : (2 : ℕ) ∉ ({3, 5, 6, 7, 10, 14, 15, 21, 30, 35, 42, 70, 105, 210} : Finset ℕ)),
-        (by decide : (3 : ℕ) ∉ ({5, 6, 7, 10, 14, 15, 21, 30, 35, 42, 70, 105, 210} : Finset ℕ)),
-        (by decide : (5 : ℕ) ∉ ({6, 7, 10, 14, 15, 21, 30, 35, 42, 70, 105, 210} : Finset ℕ)),
-        (by decide : (6 : ℕ) ∉ ({7, 10, 14, 15, 21, 30, 35, 42, 70, 105, 210} : Finset ℕ)),
-        (by decide : (7 : ℕ) ∉ ({10, 14, 15, 21, 30, 35, 42, 70, 105, 210} : Finset ℕ)),
-        (by decide : (10 : ℕ) ∉ ({14, 15, 21, 30, 35, 42, 70, 105, 210} : Finset ℕ)),
-        (by decide : (14 : ℕ) ∉ ({15, 21, 30, 35, 42, 70, 105, 210} : Finset ℕ)),
-        (by decide : (15 : ℕ) ∉ ({21, 30, 35, 42, 70, 105, 210} : Finset ℕ)),
-        (by decide : (21 : ℕ) ∉ ({30, 35, 42, 70, 105, 210} : Finset ℕ)),
-        (by decide : (30 : ℕ) ∉ ({35, 42, 70, 105, 210} : Finset ℕ)),
-        (by decide : (35 : ℕ) ∉ ({42, 70, 105, 210} : Finset ℕ)),
-        (by decide : (42 : ℕ) ∉ ({70, 105, 210} : Finset ℕ)),
-        (by decide : (70 : ℕ) ∉ ({105, 210} : Finset ℕ)),
-        (by decide : (105 : ℕ) ∉ ({210} : Finset ℕ)), not_false_eq_true,
-        hm1, hm2, hm3, hm5, hm6, hm7, hm10, hm14, hm15, hm21, hm30, hm35, hm42, hm70, hm105, hm210]
-      norm_num
-
-private lemma evalDivsLoop_sound (A q B : ℕ) (hAq : A ≤ q) (hqB : q ≤ B) :
-    ∀ (ds : List (ℕ × Bool)),
-      (∀ x ∈ ds, 1 ≤ x.1 ∧ (ArithmeticFunction.moebius x.1 : ℤ) = if x.2 then 1 else -1) →
-      ∀ pL nL eP eN,
-        (evalDivsLoop A (T A) (T B) ds pL nL eP eN).1 = true →
-        let res := evalDivsLoop A (T A) (T B) ds pL nL eP eN
-        (∀ x ∈ ds, x.1 ≤ A / 7) ∧
-        ((res.2.1 : ℤ) - (res.2.2.1 : ℤ) = ((pL : ℤ) - (nL : ℤ)) +
-          (ds.map (fun x => (ArithmeticFunction.moebius x.1 : ℤ) * (S (A / x.1) (T A / x.1 ^ 2) : ℤ))).sum) ∧
-        (ds.map (fun x => ((ArithmeticFunction.moebius x.1 : ℤ) : ℝ) *
-            ((H (A / x.1) (T q / x.1 ^ 2) : ℝ) - (H (A / x.1) (T A / x.1 ^ 2) : ℝ)))).sum ≤
-          ((T q - T A : ℕ) : ℝ) / 1000000 *
-            (ds.map (fun x => if (ArithmeticFunction.moebius x.1 : ℤ) = 1 then (1190728 : ℝ) / (x.1 : ℝ) ^ 2
-                              else -(1190727 : ℝ) / (x.1 : ℝ) ^ 2)).sum +
-          (((res.2.2.2.1 : ℝ) - (res.2.2.2.2 : ℝ)) - ((eP : ℝ) - (eN : ℝ))) / 1000000 := by
-  intro ds
-  induction ds with
-  | nil =>
-    intro _ pL nL eP eN _
-    exact ⟨fun _ h => by simp at h, by simp [evalDivsLoop], by simp [evalDivsLoop]⟩
-  | cons x rest ih =>
-    intro hds pL nL eP eN h
-    rcases x with ⟨k, isPos⟩
-    have hx := hds (k, isPos) List.mem_cons_self
-    have hk1 : 1 ≤ k := hx.1
-    have hmu : (ArithmeticFunction.moebius k : ℤ) = if isPos then 1 else -1 := hx.2
-    have hrest : ∀ y ∈ rest, 1 ≤ y.1 ∧ (ArithmeticFunction.moebius y.1 : ℤ) = if y.2 then 1 else -1 :=
-      fun y hy => hds y (List.mem_cons_of_mem _ hy)
-    dsimp only [evalDivsLoop] at h ⊢
-    set X := A / k
-    set Y1 := T A / (k * k)
-    set Yhi := T B / (k * k)
-    by_cases hcond : (Nat.ble 7 X && Nat.ble (25 * X * X) (100 * Y1) && Nat.ble (100 * Yhi) (45 * X * X)) = true
-    · simp only [hcond, ↓reduceIte] at h ⊢
-      simp only [Bool.and_eq_true, Nat.ble_eq] at hcond
-      rcases hcond with ⟨⟨hX7, hY1_25⟩, hYhi_45⟩
-      have hX7' : k ≤ A / 7 := by
-        have h1 : 7 * k ≤ A := le_trans (Nat.mul_le_mul_right k hX7) (Nat.div_mul_le_self A k)
-        exact (Nat.le_div_iff_mul_le (by decide : 0 < 7)).mpr (by linarith)
-      cases hf : hFast X Y1 with
-      | mk ok h1 =>
-        rw [hf] at h
-        cases ok
-        · simp at h
-        · simp only [Bool.not_true, Bool.false_eq_true, ↓reduceIte] at h ⊢
-          have hH1 : H X Y1 = h1 := hFast_sound hf
-          have hY1_25' : 25 * X ^ 2 ≤ 100 * Y1 := by rw [sq, ← mul_assoc]; exact hY1_25
-          have hYhi_45' : 100 * Yhi ≤ 45 * X ^ 2 := by rw [sq, ← mul_assoc]; exact hYhi_45
-          have hY1_sq : X ^ 2 ≤ 4 * Y1 := by omega
-          have hS1 : S X Y1 = h1 - X * (X - 1) / 2 := by
-            have := S_add_triangle_eq_H hY1_sq; omega
-          set Y2 := T q / (k * k)
-          have hY12 : Y1 ≤ Y2 := Nat.div_le_div_right (T_mono hAq)
-          have hY2hi : Y2 ≤ Yhi := Nat.div_le_div_right (T_mono hqB)
-          have hkposR : (0 : ℝ) < (k : ℝ) ^ 2 := by positivity
-          have hdT_eq : (T q : ℝ) = (T A : ℝ) + ((T q - T A : ℕ) : ℝ) := by
-            rw [Nat.cast_sub (T_mono hAq)]; ring
-          have hk2_eq : k ^ 2 = k * k := sq k
-          cases isPos
-          · -- isPos = false (mu(k) = -1)
-            simp only [Bool.false_eq_true, ↓reduceIte] at h ⊢
-            set eP1 := 1000000 * h1 + qErr X Y1 Yhi + cNeg X Y1 * X + 9000000
-            set eN1 := 304000 * X * X + 1190727 * (Y1 - 1)
-            set rNext := evalDivsLoop A (T A) (T B) rest pL (nL + (h1 - X * (X - 1) / 2)) (eP + eP1) (eN + eN1)
-            obtain ⟨hall_r, hL_r, herr_r⟩ := ih hrest pL (nL + (h1 - X * (X - 1) / 2)) (eP + eP1) (eN + eN1) h
-            have hX2_49 : 49 ≤ X ^ 2 := by rw [sq]; exact Nat.mul_le_mul hX7 hX7
-            have hY1_ge1 : 1 ≤ Y1 := by omega
-            have hY2_lb : ((Y1 - 1 : ℕ) : ℝ) + ((T q - T A : ℕ) : ℝ) / (k : ℝ) ^ 2 ≤ (Y2 : ℝ) := by
-              have h1' : (T q : ℝ) / (k : ℝ) ^ 2 - 1 ≤ (Y2 : ℝ) := by
-                rw [sub_le_iff_le_add, div_le_iff₀ hkposR]
-                have hlt := Nat.lt_mul_div_succ (T q) (Nat.mul_pos (by omega : 0 < k) (by omega : 0 < k))
-                rw [mul_comm] at hlt
-                have hr : (T q : ℝ) < ((Y2 : ℝ) + 1) * (k : ℝ) ^ 2 := by
-                  have hkk : ((k * k : ℕ) : ℝ) = (k : ℝ) ^ 2 := by push_cast; ring
-                  rw [← hkk]; exact_mod_cast hlt
-                linarith
-              have h2' : (Y1 : ℝ) ≤ (T A : ℝ) / (k : ℝ) ^ 2 := by
-                rw [le_div_iff₀ hkposR]
-                have hle := Nat.div_mul_le_self (T A) (k * k)
-                have hkk : ((k * k : ℕ) : ℝ) = (k : ℝ) ^ 2 := by push_cast; ring
-                rw [← hkk]; exact_mod_cast hle
-              rw [hdT_eq, add_div] at h1'
-              rw [Nat.cast_sub hY1_ge1, Nat.cast_one]
-              linarith
-            have hlo := H_lower_linear (by omega : 5 ≤ X) hY1_25' hY12 hY2hi hYhi_45'
-            have hstep_bound : (-1 : ℝ) * ((H X Y2 : ℝ) - (H X Y1 : ℝ)) ≤
-                ((T q - T A : ℕ) : ℝ) / 1000000 * (-(1190727 : ℝ) / (k : ℝ) ^ 2) +
-                ((eP1 : ℝ) - (eN1 : ℝ)) / 1000000 := by
-              rw [hH1]
-              simp only [eP1, eN1]
-              push_cast
-              have hXsq : (304000 : ℝ) * (X : ℝ) * (X : ℝ) = 304000 * (X : ℝ) ^ 2 := by ring
-              have hdiv_eq : ((T q - T A : ℕ) : ℝ) / 1000000 * (-(1190727 : ℝ) / (k : ℝ) ^ 2) =
-                  -(1190727 / 1000000 : ℝ) * (((T q - T A : ℕ) : ℝ) / (k : ℝ) ^ 2) := by ring
-              rw [hXsq, hdiv_eq]
-              linarith only [hlo, hY2_lb]
-            refine ⟨fun y hy => by rcases List.mem_cons.mp hy with rfl | hy'; exact hX7'; exact hall_r y hy',
-                    ?_, ?_⟩
-            · rw [hL_r]
-              simp only [List.map_cons, List.sum_cons, hmu, Bool.false_eq_true, ↓reduceIte, hk2_eq]
-              rw [hS1]; push_cast; ring
-            · simp only [List.map_cons, List.sum_cons, hmu, Bool.false_eq_true, ↓reduceIte,
-                (by norm_num : (-1 : ℤ) ≠ 1), Int.cast_neg, Int.cast_one]
-              rw [mul_add]
-              have hcast_e : ((rNext.2.2.2.1 : ℝ) - (rNext.2.2.2.2 : ℝ) - ((eP : ℝ) - (eN : ℝ))) =
-                  ((rNext.2.2.2.1 : ℝ) - (rNext.2.2.2.2 : ℝ) - (((eP + eP1 : ℕ) : ℝ) - ((eN + eN1 : ℕ) : ℝ))) +
-                  ((eP1 : ℝ) - (eN1 : ℝ)) := by push_cast; ring
-              rw [hcast_e, add_div, hk2_eq]
-              linarith only [hstep_bound, herr_r]
-          · -- isPos = true (mu(k) = +1)
-            simp only [↓reduceIte] at h ⊢
-            set eP1 := 304000 * X * X + 1190728 * (Y1 + 1) + 2500000
-            set eN1 := cPos X Yhi * X + 1000000 * h1
-            set rNext := evalDivsLoop A (T A) (T B) rest (pL + (h1 - X * (X - 1) / 2)) nL (eP + eP1) (eN + eN1)
-            obtain ⟨hall_r, hL_r, herr_r⟩ := ih hrest (pL + (h1 - X * (X - 1) / 2)) nL (eP + eP1) (eN + eN1) h
-            have hY2_ub : (Y2 : ℝ) ≤ ((Y1 + 1 : ℕ) : ℝ) + ((T q - T A : ℕ) : ℝ) / (k : ℝ) ^ 2 := by
-              have h1' : (Y2 : ℝ) ≤ (T q : ℝ) / (k : ℝ) ^ 2 := by
-                rw [le_div_iff₀ hkposR]
-                have hle := Nat.div_mul_le_self (T q) (k * k)
-                have hkk : ((k * k : ℕ) : ℝ) = (k : ℝ) ^ 2 := by push_cast; ring
-                rw [← hkk]; exact_mod_cast hle
-              have h2' : (T A : ℝ) / (k : ℝ) ^ 2 ≤ ((Y1 + 1 : ℕ) : ℝ) := by
-                rw [div_le_iff₀ hkposR]
-                have hlt := Nat.lt_mul_div_succ (T A) (Nat.mul_pos (by omega : 0 < k) (by omega : 0 < k))
-                rw [mul_comm] at hlt
-                have hr : (T A : ℝ) < ((Y1 + 1 : ℕ) : ℝ) * (k : ℝ) ^ 2 := by
-                  have hkk : ((k * k : ℕ) : ℝ) = (k : ℝ) ^ 2 := by push_cast; ring
-                  rw [← hkk]; exact_mod_cast hlt
-                linarith
-              rw [hdT_eq, add_div] at h1'
-              linarith
-            have hup := H_upper_linear (by omega : 5 ≤ X) (by omega : 25 * X ^ 2 ≤ 100 * Y2) hY2hi hYhi_45'
-            have hstep_bound : (1 : ℝ) * ((H X Y2 : ℝ) - (H X Y1 : ℝ)) ≤
-                ((T q - T A : ℕ) : ℝ) / 1000000 * ((1190728 : ℝ) / (k : ℝ) ^ 2) +
-                ((eP1 : ℝ) - (eN1 : ℝ)) / 1000000 := by
-              rw [hH1]
-              simp only [eP1, eN1]
-              push_cast
-              push_cast at hY2_ub
-              have hXsq : (304000 : ℝ) * (X : ℝ) * (X : ℝ) = 304000 * (X : ℝ) ^ 2 := by ring
-              have hdiv_eq : ((T q - T A : ℕ) : ℝ) / 1000000 * ((1190728 : ℝ) / (k : ℝ) ^ 2) =
-                  (1190728 / 1000000 : ℝ) * (((T q - T A : ℕ) : ℝ) / (k : ℝ) ^ 2) := by ring
-              rw [hXsq, hdiv_eq]
-              linarith only [hup, hY2_ub]
-            refine ⟨fun y hy => by rcases List.mem_cons.mp hy with rfl | hy'; exact hX7'; exact hall_r y hy',
-                    ?_, ?_⟩
-            · rw [hL_r]
-              simp only [List.map_cons, List.sum_cons, hmu, ↓reduceIte, hk2_eq]
-              rw [hS1]; push_cast; ring
-            · simp only [List.map_cons, List.sum_cons, hmu, ↓reduceIte, Int.cast_one]
-              rw [mul_add]
-              have hcast_e : ((rNext.2.2.2.1 : ℝ) - (rNext.2.2.2.2 : ℝ) - ((eP : ℝ) - (eN : ℝ))) =
-                  ((rNext.2.2.2.1 : ℝ) - (rNext.2.2.2.2 : ℝ) - (((eP + eP1 : ℕ) : ℝ) - ((eN + eN1 : ℕ) : ℝ))) +
-                  ((eP1 : ℝ) - (eN1 : ℝ)) := by push_cast; ring
-              rw [hcast_e, add_div, hk2_eq]
-              linarith only [hstep_bound, herr_r]
-    · simp only [hcond, Bool.false_eq_true, ↓reduceIte] at h
-
-private lemma list_sum_blockDivs {α : Type*} [AddCommMonoid α] (pCode : ℕ) (h1 : 1 ≤ pCode) (h4 : pCode ≤ 4)
-    (f : ℕ → α) :
-    ((blockDivs pCode).map (fun x => f x.1)).sum = ∑ k ∈ (blockM pCode).divisors, f k := by
-  obtain ⟨hnodup, hmem, hsurj, _⟩ := blockDivs_spec pCode h1 h4
-  have h1' : ((blockDivs pCode).map (fun x => f x.1)).sum =
-      ∑ x ∈ (blockDivs pCode).toFinset, f x.1 := by
-    rw [List.sum_toFinset _ hnodup]
-  rw [h1']
-  apply sum_bij (fun x _ => x.1)
-  · intro x hx; exact (hmem x (List.mem_toFinset.mp hx)).1
-  · intro x1 hx1 x2 hx2 heq
-    have h1m := (hmem x1 (List.mem_toFinset.mp hx1)).2
-    have h2m := (hmem x2 (List.mem_toFinset.mp hx2)).2
-    rw [heq] at h1m
-    cases hb1 : x1.2 <;> cases hb2 : x2.2
-    · exact Prod.ext heq (by rw [hb1, hb2])
-    · rw [hb1] at h1m; rw [hb2] at h2m; simp at h1m h2m; omega
-    · rw [hb1] at h1m; rw [hb2] at h2m; simp at h1m h2m; omega
-    · exact Prod.ext heq (by rw [hb1, hb2])
-  · intro k hk
-    exact ⟨(k, (ArithmeticFunction.moebius k : ℤ) == 1), List.mem_toFinset.mpr (hsurj k hk), rfl⟩
-  · intro _ _; rfl
-
-private lemma checkBlockExact_sound_gen (pRoot mRoot : T8)
-    (hpLPN : ∀ q B M_skip p0 n0, q < 10000 →
-      (t8LPN q B (q / 7) M_skip 4 pRoot 4096 0 p0 n0).1 = true →
-      ((t8LPN q B (q / 7) M_skip 4 pRoot 4096 0 p0 n0).2.1 : ℤ) -
-        ((t8LPN q B (q / 7) M_skip 4 pRoot 4096 0 p0 n0).2.2 : ℤ) =
-        ((p0 : ℤ) - (n0 : ℤ)) +
-        ∑ k ∈ (Icc 1 (q / 7)).filter (fun k => ¬ (M_skip ≠ 0 ∧ k ∣ M_skip)),
-          (ArithmeticFunction.moebius k : ℤ) * (S (q / k) (B / k ^ 2) : ℤ))
-    (hmMert : ∀ q B p0 n0, q < 10000 →
-      (mert6PN mRoot q B p0 n0).1 = true →
-      ((mert6PN mRoot q B p0 n0).2.1 : ℤ) - ((mert6PN mRoot q B p0 n0).2.2 : ℤ) =
-        ((p0 : ℤ) - (n0 : ℤ)) +
-        ∑ k ∈ Icc (q / 7 + 1) q, (ArithmeticFunction.moebius k : ℤ) * (S (q / k) (B / k ^ 2) : ℤ))
-    (hOneOk : ∀ q, q < 10000 → checkOneExact pRoot mRoot q (T q) = true → 3 * L q ≤ T q)
-    {A B pCode : ℕ}
-    (hok : checkBlockExact pRoot mRoot A B (T A) (T B) pCode = true) :
-    ∀ q, A ≤ q → q ≤ B → 3 * L q ≤ T q := by
-  unfold checkBlockExact at hok
-  by_cases hp0 : (pCode == 0) = true
-  · simp only [hp0, ↓reduceIte, Bool.and_eq_true, beq_iff_eq, Nat.blt_eq] at hok
-    rcases hok with ⟨⟨hAB, hA10k⟩, hOne⟩
-    intro q hAq hqB
-    have hqA : q = A := by omega
-    subst hqA
-    exact hOneOk _ hA10k hOne
-  · simp only [hp0, Bool.false_eq_true, ↓reduceIte] at hok
-    by_cases hp14 : (Nat.ble 1 pCode && Nat.ble pCode 4) = true
-    · simp only [hp14, ↓reduceIte] at hok
-      simp only [Bool.and_eq_true, Nat.ble_eq] at hp14
-      by_cases hpre : (Nat.ble 1 A && Nat.ble A B && Nat.blt B 10000 && Nat.ble (B * B) (4 * T A) && Nat.ble (T A) (T B)) = true
-      · simp only [hpre, Bool.not_true, Bool.false_eq_true, ↓reduceIte] at hok
-        simp only [Bool.and_eq_true, Nat.ble_eq, Nat.blt_eq] at hpre
-        rcases hpre with ⟨⟨⟨⟨hA1, hAB⟩, hB10k⟩, hB4⟩, hTAB⟩
-        have hA10k : A < 10000 := lt_of_le_of_lt hAB hB10k
-        set mp := blockM pCode
-        have hmp1 : 1 ≤ mp := by simp only [mp]; rcases hp14 with ⟨h1, h4⟩; interval_cases pCode <;> decide
-        cases hD_eq : evalDivsLoop A (T A) (T B) (blockDivs pCode) 0 0 0 0 with
-        | mk okD restD =>
-          rcases restD with ⟨pD, nD, eP, eN⟩
-          cases okD
-          · simp [hD_eq] at hok
-          · simp only [hD_eq, Bool.not_true, Bool.false_eq_true, ↓reduceIte] at hok
-            cases hL_eq : t8LPN A (T A) (A / 7) mp 4 pRoot 4096 0 pD nD with
-            | mk okL restL =>
-              rcases restL with ⟨pL, nL⟩
-              cases okL
-              · simp [hL_eq] at hok
-              · simp only [hL_eq, Bool.not_true, Bool.false_eq_true, ↓reduceIte] at hok
-                cases hM_eq : mert6PN mRoot A (T A) pL nL with
-                | mk okM restM =>
-                  rcases restM with ⟨posL, negL⟩
-                  cases okM
-                  · simp [hM_eq] at hok
-                  · simp only [hM_eq, Bool.not_true, Bool.false_or] at hok
-                    have hL_part : (pL : ℤ) - (nL : ℤ) = ((pD : ℤ) - (nD : ℤ)) +
-                        ∑ k ∈ (Icc 1 (A / 7)).filter (fun k => ¬ (mp ≠ 0 ∧ k ∣ mp)),
-                          (ArithmeticFunction.moebius k : ℤ) * (S (A / k) (T A / k ^ 2) : ℤ) := by
-                      have h := hpLPN A (T A) mp pD nD hA10k (by rw [hL_eq])
-                      simpa [hL_eq] using h
-                    have hM_sum : (posL : ℤ) - (negL : ℤ) = ((pL : ℤ) - (nL : ℤ)) +
-                        ∑ k ∈ Icc (A / 7 + 1) A, (ArithmeticFunction.moebius k : ℤ) * (S (A / k) (T A / k ^ 2) : ℤ) := by
-                      have h := hmMert A (T A) pL nL hA10k (by rw [hM_eq])
-                      simpa [hM_eq] using h
-                    clear hL_eq hM_eq
-                    by_cases hnp : Nat.ble negL posL = true
-                    · simp only [hnp, Bool.not_true, Bool.false_eq_true, ↓reduceIte] at hok
-                      set LA := posL - negL
-                      by_cases h3LA : Nat.ble (3 * LA) (T A) = true
-                      · simp only [h3LA, Bool.not_true, Bool.false_eq_true, ↓reduceIte, Nat.ble_eq] at hok
-                        intro q hAq hqB
-                        obtain ⟨_, hD_mem, _, hslope_le⟩ := blockDivs_spec pCode hp14.1 hp14.2
-                        have hD_hyp : ∀ x ∈ blockDivs pCode, 1 ≤ x.1 ∧ (ArithmeticFunction.moebius x.1 : ℤ) = if x.2 then 1 else -1 := by
-                          intro x hx
-                          have hm := hD_mem x hx
-                          exact ⟨Nat.pos_of_dvd_of_pos (Nat.mem_divisors.mp hm.1).1 (by omega), hm.2⟩
-                        have hD_res := evalDivsLoop_sound A q B hAq hqB (blockDivs pCode) hD_hyp 0 0 0 0 (by rw [hD_eq])
-                        simp only [hD_eq] at hD_res
-                        rcases hD_res with ⟨hD_le7, hD_L, hD_err⟩
-                        clear hD_eq
-                        -- Step 1: Prove LA = L A!
-                        have hLA_eq : LA = L A := by
-                          have hD_sum : ((blockDivs pCode).map (fun x =>
-                              (ArithmeticFunction.moebius x.1 : ℤ) * (S (A / x.1) (T A / x.1 ^ 2) : ℤ))).sum =
-                              ∑ k ∈ mp.divisors, (ArithmeticFunction.moebius k : ℤ) * (S (A / k) (T A / k ^ 2) : ℤ) :=
-                            list_sum_blockDivs pCode hp14.1 hp14.2 (fun k => (ArithmeticFunction.moebius k : ℤ) * (S (A / k) (T A / k ^ 2) : ℤ))
-                          have hdiv_sub : mp.divisors ⊆ Icc 1 (A / 7) := by
-                            intro k hk
-                            have hmem := (blockDivs_spec pCode hp14.1 hp14.2).2.2.1 k hk
-                            exact mem_Icc.mpr ⟨Nat.pos_of_dvd_of_pos (Nat.mem_divisors.mp hk).1 (by omega),
-                              hD_le7 (k, (ArithmeticFunction.moebius k : ℤ) == 1) hmem⟩
-                          have hpart1 : Icc 1 (A / 7) = mp.divisors ∪ (Icc 1 (A / 7)).filter (fun k => ¬ (mp ≠ 0 ∧ k ∣ mp)) := by
-                            ext k; simp only [mem_union, mem_filter, mem_Icc, Nat.mem_divisors]
-                            constructor
-                            · intro hk
-                              by_cases hd : k ∣ mp
-                              · left; exact ⟨hd, by omega⟩
-                              · right; exact ⟨hk, fun h => hd h.2⟩
-                            · rintro (⟨hd, _⟩ | ⟨hk, _⟩)
-                              · exact mem_Icc.mp (hdiv_sub (Nat.mem_divisors.mpr ⟨hd, by omega⟩))
-                              · exact hk
-                          have hdisj1 : Disjoint mp.divisors ((Icc 1 (A / 7)).filter (fun k => ¬ (mp ≠ 0 ∧ k ∣ mp))) := by
-                            rw [disjoint_left]; intro k h1 h2
-                            simp only [Nat.mem_divisors, mem_filter] at h1 h2
-                            exact h2.2 ⟨h1.2, h1.1⟩
-                          have hpart2 : Icc 1 A = Icc 1 (A / 7) ∪ Icc (A / 7 + 1) A := by
-                            ext k; simp only [mem_Icc, mem_union]; omega
-                          have hdisj2 : Disjoint (Icc 1 (A / 7)) (Icc (A / 7 + 1) A) := by
-                            rw [disjoint_left]; intro k h1 h2; simp only [mem_Icc] at h1 h2; omega
-                          have hLeq : (L A : ℤ) = (posL : ℤ) - (negL : ℤ) := by
-                            rw [L_eq_mobius_sum, hpart2, sum_union hdisj2, hpart1, sum_union hdisj1,
-                                ← hD_sum]
-                            simp only [Nat.cast_zero, sub_self, zero_add] at hD_L
-                            linarith
-                          have hle_np : negL ≤ posL := Nat.ble_eq.mp hnp
-                          have hLA_def : LA = posL - negL := rfl
-                          omega
-                        -- Step 2: Combine Lost, NewBdry, Cross bounds to prove 3 * L q <= T q!
-                        have hId := L_sdiff_identity A q
-                        have hLost := card_lost_ge hA1 hAq hqB (by rw [sq]; exact hB4)
-                        have hBdry := card_boundary_le hA1 hAq hqB (by omega)
-                        have hCross_int := card_cross_le hmp1 hAq
-                        have hPart_sdiff : (L_set q \ L_set A).card ≤
-                            ((L_set q).filter (fun p => A < p.1 ∨ A < p.2)).card +
-                            ((L_set q \ L_set A).filter (fun p => p.1 ≤ A ∧ p.2 ≤ A)).card := by
-                          have hsub : L_set q \ L_set A ⊆
-                              ((L_set q).filter (fun p => A < p.1 ∨ A < p.2)) ∪
-                              ((L_set q \ L_set A).filter (fun p => p.1 ≤ A ∧ p.2 ≤ A)) := by
-                            intro p hp
-                            rw [mem_union, mem_filter, mem_filter]
-                            by_cases h1 : p.1 ≤ A ∧ p.2 ≤ A
-                            · right; exact ⟨hp, h1⟩
-                            · left; exact ⟨(mem_sdiff.mp hp).1, by omega⟩
-                          exact le_trans (card_le_card hsub) (card_union_le _ _)
-                        have hCross_real :
-                            ((((L_set q \ L_set A).filter (fun p => p.1 ≤ A ∧ p.2 ≤ A)).card : ℕ) : ℝ) ≤
-                            ((T q - T A : ℕ) : ℝ) / 1000000 * ((blockSlope pCode : ℝ) / 3) +
-                            ((eP : ℝ) - (eN : ℝ)) / 1000000 := by
-                          have hCr : ((((L_set q \ L_set A).filter (fun p => p.1 ≤ A ∧ p.2 ≤ A)).card : ℕ) : ℝ) ≤
-                              ∑ k ∈ mp.divisors, ((ArithmeticFunction.moebius k : ℤ) : ℝ) *
-                                ((H (A / k) (T q / k ^ 2) : ℝ) - (H (A / k) (T A / k ^ 2) : ℝ)) := by
-                            exact_mod_cast hCross_int
-                          have hls1 : ((blockDivs pCode).map (fun x => ((ArithmeticFunction.moebius x.1 : ℤ) : ℝ) *
-                              ((H (A / x.1) (T q / x.1 ^ 2) : ℝ) - (H (A / x.1) (T A / x.1 ^ 2) : ℝ)))).sum =
-                              ∑ k ∈ mp.divisors, ((ArithmeticFunction.moebius k : ℤ) : ℝ) *
-                                ((H (A / k) (T q / k ^ 2) : ℝ) - (H (A / k) (T A / k ^ 2) : ℝ)) :=
-                            list_sum_blockDivs pCode hp14.1 hp14.2 (fun k => ((ArithmeticFunction.moebius k : ℤ) : ℝ) *
-                              ((H (A / k) (T q / k ^ 2) : ℝ) - (H (A / k) (T A / k ^ 2) : ℝ)))
-                          have hls2 : ((blockDivs pCode).map (fun x => if (ArithmeticFunction.moebius x.1 : ℤ) = 1
-                              then (1190728 : ℝ) / (x.1 : ℝ) ^ 2 else -(1190727 : ℝ) / (x.1 : ℝ) ^ 2)).sum =
-                              ∑ k ∈ mp.divisors, if (ArithmeticFunction.moebius k : ℤ) = 1
-                                then (1190728 : ℝ) / (k : ℝ) ^ 2 else -(1190727 : ℝ) / (k : ℝ) ^ 2 :=
-                            list_sum_blockDivs pCode hp14.1 hp14.2 (fun k => if (ArithmeticFunction.moebius k : ℤ) = 1
-                              then (1190728 : ℝ) / (k : ℝ) ^ 2 else -(1190727 : ℝ) / (k : ℝ) ^ 2)
-                          rw [hls1, hls2] at hD_err
-                          simp only [Nat.cast_zero, sub_self, sub_zero] at hD_err
-                          have hdT_nn : (0 : ℝ) ≤ ((T q - T A : ℕ) : ℝ) / 1000000 := by positivity
-                          have hsm := mul_le_mul_of_nonneg_left (by linarith only [hslope_le] :
-                            (∑ k ∈ mp.divisors, if (ArithmeticFunction.moebius k : ℤ) = 1
-                              then (1190728 : ℝ) / (k : ℝ) ^ 2 else -(1190727 : ℝ) / (k : ℝ) ^ 2) ≤ (blockSlope pCode : ℝ) / 3) hdT_nn
-                          linarith only [hCr, hD_err, hsm]
-                        -- Combine all pieces in R!
-                        set dT : ℕ := T q - T A
-                        set DT : ℕ := T B - T A
-                        set W : ℕ := B - A
-                        have hdT_le : (dT : ℝ) ≤ (DT : ℝ) := by
-                          have : T q ≤ T B := T_mono hqB
-                          exact_mod_cast (by omega : T q - T A ≤ T B - T A)
-                        have h3LA_le : 3 * LA ≤ T A := Nat.ble_eq.mp h3LA
-                        have hA2_pos : (0 : ℝ) < (A : ℝ) ^ 2 := by positivity
-                        have hLq_r : (L q : ℝ) ≤ (L A : ℝ) - (dT : ℝ) + ((W * (W - 1) : ℕ) : ℝ) +
-                            (2 * ((T B : ℝ) / (A : ℝ) ^ 2) * (dT : ℝ) + 32 * (W : ℝ)) +
-                            ((dT : ℝ) / 1000000 * ((blockSlope pCode : ℝ) / 3) +
-                             ((eP : ℝ) - (eN : ℝ)) / 1000000) := by
-                          have h1 : (L q : ℝ) + ((L_set A \ L_set q).card : ℝ) = (L A : ℝ) + ((L_set q \ L_set A).card : ℝ) := by
-                            exact_mod_cast hId
-                          have h2 : (dT : ℝ) ≤ ((L_set A \ L_set q).card : ℝ) + ((W * (W - 1) : ℕ) : ℝ) := by
-                            exact_mod_cast hLost
-                          have h3 : ((L_set q \ L_set A).card : ℝ) ≤
-                              (((L_set q).filter (fun p => A < p.1 ∨ A < p.2)).card : ℝ) +
-                              ((((L_set q \ L_set A).filter (fun p => p.1 ≤ A ∧ p.2 ≤ A)).card : ℕ) : ℝ) := by
-                            exact_mod_cast hPart_sdiff
-                          linarith only [h1, h2, h3, hBdry, hCross_real]
-                        have hTq_r : (T q : ℝ) = (T A : ℝ) + (dT : ℝ) := by
-                          rw [Nat.cast_sub (T_mono hAq)]; ring
-                        set sTerm : ℕ := if 4000000 * (A * A) ≤ 6000000 * T B + blockSlope pCode * (A * A) then
-                            (6000000 * T B + blockSlope pCode * (A * A) - 4000000 * (A * A)) * DT else 0
-                        have hslope_bound :
-                            ((6000000 * (T B : ℝ) + (blockSlope pCode : ℝ) * (A : ℝ) ^ 2) - 4000000 * (A : ℝ) ^ 2) * (dT : ℝ) ≤
-                            (sTerm : ℝ) := by
-                          simp only [sTerm]
-                          by_cases hsl : 4000000 * (A * A) ≤ 6000000 * T B + blockSlope pCode * (A * A)
-                          · rw [if_pos hsl]
-                            rw [Nat.cast_mul, Nat.cast_sub hsl]
-                            push_cast
-                            have hnn : (0 : ℝ) ≤ 6000000 * (T B : ℝ) + (blockSlope pCode : ℝ) * (A : ℝ) ^ 2 - 4000000 * (A : ℝ) ^ 2 := by
-                              have hr : ((4000000 * (A * A) : ℕ) : ℝ) ≤ ((6000000 * T B + blockSlope pCode * (A * A) : ℕ) : ℝ) := by
-                                exact_mod_cast hsl
-                              push_cast at hr; nlinarith only [hr]
-                            have hsqA : (A : ℝ) * (A : ℝ) = (A : ℝ) ^ 2 := (sq (A : ℝ)).symm
-                            rw [hsqA]
-                            exact mul_le_mul_of_nonneg_left hdT_le hnn
-                          · rw [if_neg hsl, Nat.cast_zero]
-                            have hlt_s : 6000000 * T B + blockSlope pCode * (A * A) < 4000000 * (A * A) := by omega
-                            have hr : ((6000000 * T B + blockSlope pCode * (A * A) : ℕ) : ℝ) < ((4000000 * (A * A) : ℕ) : ℝ) := by
-                              exact_mod_cast hlt_s
-                            push_cast at hr
-                            nlinarith only [hr, (Nat.cast_nonneg dT : (0 : ℝ) ≤ (dT : ℝ))]
-                        have hok_r :
-                            (3 * (eP : ℝ) + (96 * (W : ℝ) + 3 * ((W * (W - 1) : ℕ) : ℝ)) * 1000000) * (A : ℝ) ^ 2 +
-                            (sTerm : ℝ) ≤
-                            (3 * (eN : ℝ) + ((T A : ℝ) - 3 * (LA : ℝ)) * 1000000) * (A : ℝ) ^ 2 := by
-                          have hnat : (3 * eP + (96 * W + 3 * W * (W - 1)) * 1000000) * (A * A) + sTerm ≤
-                              (3 * eN + (T A - 3 * LA) * 1000000) * (A * A) := hok
-                          have h := (Nat.cast_le (α := ℝ)).mpr hnat
-                          simp only [Nat.cast_add, Nat.cast_mul, Nat.cast_ofNat] at h
-                          have hAA : (A : ℝ) * (A : ℝ) = (A : ℝ) ^ 2 := (sq (A : ℝ)).symm
-                          have hsub : ((T A - 3 * LA : ℕ) : ℝ) = (T A : ℝ) - 3 * (LA : ℝ) := by
-                            rw [Nat.cast_sub h3LA_le]; push_cast; rfl
-                          have h3W : (3 : ℝ) * (W : ℝ) * ((W - 1 : ℕ) : ℝ) = 3 * ((W * (W - 1) : ℕ) : ℝ) := by
-                            rw [Nat.cast_mul]; ring
-                          rw [hAA, hsub, h3W] at h
-                          exact h
-                        have hdiff_le : (3 * (L q : ℝ) - (T q : ℝ)) * (1000000 * (A : ℝ) ^ 2) ≤ 0 := by
-                          have hLA_r : (L A : ℝ) = (LA : ℝ) := by exact_mod_cast hLA_eq.symm
-                          have hmul_Lq := mul_le_mul_of_nonneg_right (by linarith only [hLq_r, hTq_r, hLA_r] :
-                            3 * (L q : ℝ) - (T q : ℝ) ≤
-                              3 * (LA : ℝ) - (T A : ℝ) - 4 * (dT : ℝ) + 3 * ((W * (W - 1) : ℕ) : ℝ) +
-                              6 * ((T B : ℝ) / (A : ℝ) ^ 2) * (dT : ℝ) + 96 * (W : ℝ) +
-                              (dT : ℝ) / 1000000 * (blockSlope pCode : ℝ) +
-                              3 * ((eP : ℝ) - (eN : ℝ)) / 1000000)
-                            (by positivity : (0 : ℝ) ≤ 1000000 * (A : ℝ) ^ 2)
-                          have hexp :
-                              (3 * (LA : ℝ) - (T A : ℝ) - 4 * (dT : ℝ) + 3 * ((W * (W - 1) : ℕ) : ℝ) +
-                                6 * ((T B : ℝ) / (A : ℝ) ^ 2) * (dT : ℝ) + 96 * (W : ℝ) +
-                                (dT : ℝ) / 1000000 * (blockSlope pCode : ℝ) +
-                                3 * ((eP : ℝ) - (eN : ℝ)) / 1000000) * (1000000 * (A : ℝ) ^ 2) =
-                              ((3 * (eP : ℝ) + (96 * (W : ℝ) + 3 * ((W * (W - 1) : ℕ) : ℝ)) * 1000000) * (A : ℝ) ^ 2 -
-                               (3 * (eN : ℝ) + ((T A : ℝ) - 3 * (LA : ℝ)) * 1000000) * (A : ℝ) ^ 2) +
-                              ((6000000 * (T B : ℝ) + (blockSlope pCode : ℝ) * (A : ℝ) ^ 2) - 4000000 * (A : ℝ) ^ 2) * (dT : ℝ) := by
-                            field_simp [ne_of_gt hA2_pos]; ring
-                          linarith only [hmul_Lq, hexp, hslope_bound, hok_r]
-                        have h3L_r : 3 * (L q : ℝ) ≤ (T q : ℝ) := by nlinarith only [hdiff_le, hA2_pos]
-                        exact_mod_cast h3L_r
-                      · simp only [h3LA, Bool.not_false, ↓reduceIte] at hok; exact absurd hok (by decide)
-                    · simp only [hnp, Bool.not_false, ↓reduceIte] at hok; exact absurd hok (by decide)
-      · simp only [hpre, Bool.not_false, ↓reduceIte] at hok; exact absurd hok (by decide)
-    · simp only [hp14, Bool.false_eq_true, ↓reduceIte] at hok
-
-private lemma checkBlockExact_sound {A B pCode : ℕ}
-    (hok : checkBlockExact pmTree mertTree A B (T A) (T B) pCode = true) :
-    ∀ q, A ≤ q → q ≤ B → 3 * L q ≤ T q :=
-  checkBlockExact_sound_gen pmTree mertTree
-    (fun q B M p0 n0 hq h => t8LPN_Icc_eq q B M p0 n0 hq h)
-    (fun _ _ _ _ hq h => mert6PN_sound hq h)
-    (fun _ hq h => checkOneExact_sound hq h) hok
-
--- === Streaming T-verifier for block endpoints over pmTree ===
-
-private def endpointsOfBlocks : List (ℕ × ℕ × ℕ × ℕ × ℕ) → List (ℕ × ℕ)
-  | [] => []
-  | (A, B, TA, TB, _) :: rest =>
-      if A == B && TA == TB then (A, TA) :: endpointsOfBlocks rest
-      else (A, TA) :: (B, TB) :: endpointsOfBlocks rest
-
-private def leafVerifyTPairs : ℕ → ℕ → ℕ → ℕ → List (ℕ × ℕ) → Bool × ℕ × List (ℕ × ℕ)
-  | 0, _, _, acc, todo => (true, acc, todo)
-  | k + 1, idx, v, acc, todo =>
-      let acc' := acc + (if idx == 0 then 0 else (v % 131072) / 4)
-      match todo with
-      | [] => leafVerifyTPairs k (idx + 1) (v / 131072) acc' []
-      | (q, tq) :: rest =>
-          if idx == q then
-            if acc' == tq then leafVerifyTPairs k (idx + 1) (v / 131072) acc' rest
-            else (false, acc', todo)
-          else leafVerifyTPairs k (idx + 1) (v / 131072) acc' todo
-
-private def t8VerifyTPairs : ℕ → T8 → ℕ → ℕ → ℕ → List (ℕ × ℕ) → Bool × ℕ × List (ℕ × ℕ)
-  | _, .Z, _, _, acc, todo => (todo.isEmpty, acc, todo)
-  | 0, .V v, _, base, acc, todo => leafVerifyTPairs 8 base v acc todo
-  | d + 1, .B c0 c1 c2 c3 c4 c5 c6 c7, stride, base, acc, todo =>
-      if todo.isEmpty then (true, acc, [])
-      else
-        let s := stride / 8
-        let (ok0, a0, t0) := t8VerifyTPairs d c0 s base acc todo
-        if !ok0 then (false, a0, t0) else
-        let (ok1, a1, t1) := t8VerifyTPairs d c1 s (base + stride) a0 t0
-        if !ok1 then (false, a1, t1) else
-        let (ok2, a2, t2) := t8VerifyTPairs d c2 s (base + 2 * stride) a1 t1
-        if !ok2 then (false, a2, t2) else
-        let (ok3, a3, t3) := t8VerifyTPairs d c3 s (base + 3 * stride) a2 t2
-        if !ok3 then (false, a3, t3) else
-        let (ok4, a4, t4) := t8VerifyTPairs d c4 s (base + 4 * stride) a3 t3
-        if !ok4 then (false, a4, t4) else
-        let (ok5, a5, t5) := t8VerifyTPairs d c5 s (base + 5 * stride) a4 t4
-        if !ok5 then (false, a5, t5) else
-        let (ok6, a6, t6) := t8VerifyTPairs d c6 s (base + 6 * stride) a5 t5
-        if !ok6 then (false, a6, t6) else
-        t8VerifyTPairs d c7 s (base + 7 * stride) a6 t6
-  | _, _, _, _, acc, todo => (false, acc, todo)
-
-private def verifyTPairsAll (root : T8) (todo : List (ℕ × ℕ)) : Bool :=
-  let (ok, _, rem) := t8VerifyTPairs 4 root 4096 0 0 todo
-  ok && rem.isEmpty
-
-private lemma leafVerifyTPairs_sound :
-    ∀ k base v acc todo,
-      (leafVerifyTPairs k base v acc todo).1 = true →
-      let res := leafVerifyTPairs k base v acc todo
-      res.2.1 = acc + ∑ j ∈ range k, (if base + j == 0 then 0 else ((v / 131072 ^ j) % 131072) / 4) ∧
-      ∃ consumed : List (ℕ × ℕ),
-        todo = consumed ++ res.2.2 ∧
-        ∀ p ∈ consumed, ∃ m < k, p.1 = base + m ∧
-          p.2 = acc + ∑ j ∈ range (m + 1), (if base + j == 0 then 0 else ((v / 131072 ^ j) % 131072) / 4) := by
-  intro k
+/-- Add one row and column at a time, counting the diagonal just once. -/
+lemma symm_sq (k : ℕ) (f : ℕ → ℕ → ℤ) (hs : ∀ i j, f i j = f j i) :
+    (∑ i ∈ Icc 1 k, ∑ j ∈ Icc 1 k, f i j) =
+    ∑ i ∈ Icc 1 k, (f i i + 2 * ∑ j ∈ Icc 1 (i-1), f i j) := by
   induction k with
-  | zero =>
-    intro base v acc todo _
-    exact ⟨by simp [leafVerifyTPairs], [], by simp [leafVerifyTPairs], fun _ h => by simp at h⟩
+  | zero => simp
   | succ k ih =>
-    intro base v acc todo h
-    dsimp only [leafVerifyTPairs] at h ⊢
-    set acc' := acc + (if base == 0 then 0 else (v % 131072) / 4)
-    have hshift : ∀ r, ∑ j ∈ range r, (if base + 1 + j == 0 then 0 else ((v / 131072 / 131072 ^ j) % 131072) / 4) =
-        ∑ j ∈ range r, (if base + (j + 1) == 0 then 0 else ((v / 131072 ^ (j + 1)) % 131072) / 4) := by
-      intro r; apply sum_congr rfl; intro j _
-      rw [Nat.div_div_eq_div_mul, pow_succ', show base + 1 + j = base + (j + 1) by omega]
-    have hseq : ∀ m, acc' + ∑ j ∈ range (m + 1),
-        (if base + (j + 1) == 0 then 0 else ((v / 131072 ^ (j + 1)) % 131072) / 4) =
-        acc + ∑ j ∈ range (m + 2),
-          (if base + j == 0 then 0 else ((v / 131072 ^ j) % 131072) / 4) := by
-      intro m; symm; rw [sum_range_succ']; simp only [pow_zero, Nat.div_one, add_zero]; omega
-    cases todo with
-    | nil =>
-      obtain ⟨hsum, consumed, hcons, hall⟩ := ih (base + 1) (v / 131072) acc' [] h
-      refine ⟨by rw [hsum, hshift k, sum_range_succ']; simp only [pow_zero, Nat.div_one, add_zero]; omega,
-              consumed, hcons, fun p hp => ?_⟩
-      obtain ⟨m, hm, h1, h2⟩ := hall p hp
-      rw [hshift (m + 1), hseq m] at h2
-      exact ⟨m + 1, by omega, by omega, h2⟩
-    | cons hd rest =>
-      rcases hd with ⟨q, tq⟩
-      by_cases hbq : (base == q) = true
-      · simp only [hbq, ↓reduceIte] at h ⊢
-        have hq_eq : q = base := (beq_iff_eq.mp hbq).symm
-        by_cases hat : (acc' == tq) = true
-        · simp only [hat, ↓reduceIte] at h ⊢
-          have htq_eq : tq = acc' := (beq_iff_eq.mp hat).symm
-          obtain ⟨hsum, consumed, hcons, hall⟩ := ih (base + 1) (v / 131072) acc' rest h
-          refine ⟨by rw [hsum, hshift k, sum_range_succ']; simp only [pow_zero, Nat.div_one, add_zero]; omega,
-                  (q, tq) :: consumed, by rw [List.cons_append, ← hcons], fun p hp => ?_⟩
-          rcases List.mem_cons.mp hp with rfl | hp'
-          · exact ⟨0, by omega, by omega, by simp [htq_eq, acc']⟩
-          · obtain ⟨m, hm, h1, h2⟩ := hall p hp'
-            rw [hshift (m + 1), hseq m] at h2
-            exact ⟨m + 1, by omega, by omega, h2⟩
-        · simp only [hat, Bool.false_eq_true, ↓reduceIte] at h
-      · simp only [hbq, Bool.false_eq_true, ↓reduceIte] at h ⊢
-        obtain ⟨hsum, consumed, hcons, hall⟩ := ih (base + 1) (v / 131072) acc' ((q, tq) :: rest) h
-        refine ⟨by rw [hsum, hshift k, sum_range_succ']; simp only [pow_zero, Nat.div_one, add_zero]; omega,
-                consumed, hcons, fun p hp => ?_⟩
-        obtain ⟨m, hm, h1, h2⟩ := hall p hp
-        rw [hshift (m + 1), hseq m] at h2
-        exact ⟨m + 1, by omega, by omega, h2⟩
+    have hk : 1 ≤ k+1 := by omega
+    rw [sum_Icc_succ_top hk, sum_Icc_succ_top hk (f (k+1)), sum_Icc_succ_top hk,
+      Nat.add_sub_cancel]
+    simp_rw [sum_Icc_succ_top hk]
+    rw [sum_add_distrib, ih, sum_congr rfl (fun i (_ : i ∈ Icc 1 k) => hs i (k+1))]
+    ring
 
-private lemma t8VerifyTPairs_sound :
-    ∀ d t base acc todo, T8WF d t →
-      (t8VerifyTPairs d t (8 ^ d) base acc todo).1 = true →
-      let res := t8VerifyTPairs d t (8 ^ d) base acc todo
-      (res.2.2 = [] ∨ res.2.1 = acc + ∑ j ∈ range (8 ^ (d + 1)), (if base + j == 0 then 0 else t8At 131072 d t j / 4)) ∧
-      ∃ consumed : List (ℕ × ℕ),
-        todo = consumed ++ res.2.2 ∧
-        ∀ p ∈ consumed, ∃ m < 8 ^ (d + 1), p.1 = base + m ∧
-          p.2 = acc + ∑ j ∈ range (m + 1), (if base + j == 0 then 0 else t8At 131072 d t j / 4) := by
-  intro d
-  induction d with
-  | zero =>
-    intro t base acc todo hwf h
-    cases t with
-    | Z =>
-      simp only [t8VerifyTPairs, List.isEmpty_iff] at h ⊢
-      exact ⟨Or.inl h, [], by simp, fun _ hp => by simp at hp⟩
-    | V v =>
-      obtain ⟨hsum, consumed, hcons, hall⟩ := leafVerifyTPairs_sound 8 base v acc todo h
-      exact ⟨Or.inr (by simpa [t8VerifyTPairs, t8At, pow_one] using hsum),
-             consumed, hcons, by simpa [t8At, pow_one] using hall⟩
-    | B _ _ _ _ _ _ _ _ => cases hwf
-  | succ d ih =>
-    intro t base acc todo hwf h
-    cases t with
-    | Z =>
-      simp only [t8VerifyTPairs, List.isEmpty_iff] at h ⊢
-      exact ⟨Or.inl h, [], by simp, fun _ hp => by simp at hp⟩
-    | V _ => cases hwf
-    | B c0 c1 c2 c3 c4 c5 c6 c7 =>
-      rcases hwf with ⟨w0, w1, w2, w3, w4, w5, w6, w7⟩
-      set M := 8 ^ (d + 1)
-      have hdiv : M / 8 = 8 ^ d := by simp only [M]; rw [pow_succ, Nat.mul_div_cancel _ (by decide)]
-      have hMpos : 0 < M := by positivity
-      have hpow : 8 ^ (d + 2) = 8 * M := by simp only [M]; ring
-      unfold t8VerifyTPairs at h ⊢
-      by_cases hemp : todo.isEmpty = true
-      · simp only [hemp, ↓reduceIte] at h ⊢
-        have ht0 : todo = [] := List.isEmpty_iff.mp hemp
-        exact ⟨Or.inl trivial, [], by simp [ht0], fun _ hp => by simp at hp⟩
-      · simp only [hemp, Bool.false_eq_true, ↓reduceIte, hdiv] at h ⊢
-        let g : ℕ → ℕ := fun j => if base + j == 0 then 0 else t8At 131072 (d + 1) (.B c0 c1 c2 c3 c4 c5 c6 c7) j / 4
-        have hge : ∀ k ck, t8Pick (.B c0 c1 c2 c3 c4 c5 c6 c7) k = ck → ∀ r ≤ M,
-            ∑ j ∈ range r, (if base + k * M + j == 0 then 0 else t8At 131072 d ck j / 4) =
-            ∑ j ∈ range r, g (k * M + j) := by
-          intro k ck hck r hr
-          apply sum_congr rfl; intro j hj
-          have hjM : j < M := lt_of_lt_of_le (mem_range.mp hj) hr
-          have hq : (k * M + j) / M = k := by rw [mul_comm, Nat.mul_add_div hMpos, Nat.div_eq_of_lt hjM, add_zero]
-          have hrm : (k * M + j) % M = j := by rw [mul_comm, Nat.mul_add_mod, Nat.mod_eq_of_lt hjM]
-          simp only [g, t8At, show (8 : ℕ) ^ (d + 1) = M from rfl, hq, hrm, hck, Nat.add_assoc]
-        have hstep : ∀ (k : ℕ) (ck : T8) (hck : t8Pick (.B c0 c1 c2 c3 c4 c5 c6 c7) k = ck) (hk : k < 8)
-            (wk : T8WF d ck) (aPrev : ℕ) (tPrev : List (ℕ × ℕ))
-            (hprev : tPrev = [] ∨ aPrev = acc + ∑ j ∈ range (k * M), g j)
-            (hok : (t8VerifyTPairs d ck (8 ^ d) (base + k * M) aPrev tPrev).1 = true),
-            let res := t8VerifyTPairs d ck (8 ^ d) (base + k * M) aPrev tPrev
-            (res.2.2 = [] ∨ res.2.1 = acc + ∑ j ∈ range ((k + 1) * M), g j) ∧
-            ∃ cs : List (ℕ × ℕ), tPrev = cs ++ res.2.2 ∧
-              ∀ p ∈ cs, ∃ m < 8 * M, p.1 = base + m ∧ p.2 = acc + ∑ j ∈ range (m + 1), g j := by
-          intro k ck hck hk wk aPrev tPrev hprev hok
-          obtain ⟨hsum_k, cs, hcs, hall_k⟩ := ih ck (base + k * M) aPrev tPrev wk hok
-          rcases hprev with rfl | haPrev
-          · have hcs0 : cs = [] ∧ (t8VerifyTPairs d ck (8 ^ d) (base + k * M) aPrev []).2.2 = [] :=
-              List.append_eq_nil_iff.mp hcs.symm
-            exact ⟨Or.inl hcs0.2, [], by simp [hcs0.2], fun _ hp => by simp at hp⟩
-          · refine ⟨?_, cs, hcs, fun p hp => ?_⟩
-            · rcases hsum_k with hemp' | hsum'
-              · exact Or.inl hemp'
-              · right
-                rw [hsum', haPrev, hge k ck hck M le_rfl, add_assoc, ← sum_range_add,
-                    show k * M + M = (k + 1) * M by ring]
-            · obtain ⟨m, hm, hp1, hp2⟩ := hall_k p hp
-              refine ⟨k * M + m, by nlinarith only [hk, hm], by omega, ?_⟩
-              rw [hp2, haPrev, hge k ck hck (m + 1) (by omega), add_assoc, ← sum_range_add,
-                  show k * M + (m + 1) = k * M + m + 1 by omega]
-        set r0 := t8VerifyTPairs d c0 (8 ^ d) base acc todo
-        cases hok0 : r0.1; · simp [hok0] at h
-        simp only [hok0, Bool.not_true, Bool.false_eq_true, ↓reduceIte] at h ⊢
-        set r1 := t8VerifyTPairs d c1 (8 ^ d) (base + M) r0.2.1 r0.2.2
-        cases hok1 : r1.1; · simp [hok1] at h
-        simp only [hok1, Bool.not_true, Bool.false_eq_true, ↓reduceIte] at h ⊢
-        set r2 := t8VerifyTPairs d c2 (8 ^ d) (base + 2 * M) r1.2.1 r1.2.2
-        cases hok2 : r2.1; · simp [hok2] at h
-        simp only [hok2, Bool.not_true, Bool.false_eq_true, ↓reduceIte] at h ⊢
-        set r3 := t8VerifyTPairs d c3 (8 ^ d) (base + 3 * M) r2.2.1 r2.2.2
-        cases hok3 : r3.1; · simp [hok3] at h
-        simp only [hok3, Bool.not_true, Bool.false_eq_true, ↓reduceIte] at h ⊢
-        set r4 := t8VerifyTPairs d c4 (8 ^ d) (base + 4 * M) r3.2.1 r3.2.2
-        cases hok4 : r4.1; · simp [hok4] at h
-        simp only [hok4, Bool.not_true, Bool.false_eq_true, ↓reduceIte] at h ⊢
-        set r5 := t8VerifyTPairs d c5 (8 ^ d) (base + 5 * M) r4.2.1 r4.2.2
-        cases hok5 : r5.1; · simp [hok5] at h
-        simp only [hok5, Bool.not_true, Bool.false_eq_true, ↓reduceIte] at h ⊢
-        set r6 := t8VerifyTPairs d c6 (8 ^ d) (base + 6 * M) r5.2.1 r5.2.2
-        cases hok6 : r6.1; · simp [hok6] at h
-        simp only [hok6, Bool.not_true, Bool.false_eq_true, ↓reduceIte] at h ⊢
-        obtain ⟨hp0, cs0, heq0, ha0⟩ := hstep 0 c0 rfl (by decide) w0 acc todo (Or.inr (by simp)) (by simpa using hok0)
-        simp only [zero_mul, add_zero] at hp0 heq0
-        obtain ⟨hp1, cs1, heq1, ha1⟩ := hstep 1 c1 rfl (by decide) w1 r0.2.1 r0.2.2 hp0 (by simpa using hok1)
-        simp only [one_mul] at hp1 heq1
-        obtain ⟨hp2, cs2, heq2, ha2⟩ := hstep 2 c2 rfl (by decide) w2 r1.2.1 r1.2.2 hp1 hok2
-        obtain ⟨hp3, cs3, heq3, ha3⟩ := hstep 3 c3 rfl (by decide) w3 r2.2.1 r2.2.2 hp2 hok3
-        obtain ⟨hp4, cs4, heq4, ha4⟩ := hstep 4 c4 rfl (by decide) w4 r3.2.1 r3.2.2 hp3 hok4
-        obtain ⟨hp5, cs5, heq5, ha5⟩ := hstep 5 c5 rfl (by decide) w5 r4.2.1 r4.2.2 hp4 hok5
-        obtain ⟨hp6, cs6, heq6, ha6⟩ := hstep 6 c6 rfl (by decide) w6 r5.2.1 r5.2.2 hp5 hok6
-        obtain ⟨hp7, cs7, heq7, ha7⟩ := hstep 7 c7 rfl (by decide) w7 r6.2.1 r6.2.2 hp6 h
-        rw [hpow]
-        refine ⟨hp7, cs0 ++ cs1 ++ cs2 ++ cs3 ++ cs4 ++ cs5 ++ cs6 ++ cs7, ?_, fun p hp => ?_⟩
-        · simp only [List.append_assoc]
-          rw [← heq7, ← heq6, ← heq5, ← heq4, ← heq3, ← heq2, ← heq1, ← heq0]
-        · simp only [List.mem_append] at hp
-          rcases hp with ((((((h' | h') | h') | h') | h') | h') | h') | h'
-          · exact ha0 p h'
-          · exact ha1 p h'
-          · exact ha2 p h'
-          · exact ha3 p h'
-          · exact ha4 p h'
-          · exact ha5 p h'
-          · exact ha6 p h'
-          · exact ha7 p h'
+end FareyCalc
 
-private lemma verifyTPairsAll_sound {todo : List (ℕ × ℕ)}
-    (h : verifyTPairsAll pmTree todo = true) :
-    ∀ p ∈ todo, p.1 < 20000 → T p.1 = p.2 := by
-  unfold verifyTPairsAll at h
-  simp only [Bool.and_eq_true, List.isEmpty_iff] at h
-  obtain ⟨_, consumed, hcons, hall⟩ := t8VerifyTPairs_sound 4 pmTree 0 0 todo pmTree_wf
-    (by simpa [show (8 : ℕ) ^ 4 = 4096 by decide] using h.1)
-  have hrem : (t8VerifyTPairs 4 pmTree (8 ^ 4) 0 0 todo).2.2 = [] := by
-    simpa [show (8 : ℕ) ^ 4 = 4096 by decide] using h.2
-  rw [hrem, List.append_nil] at hcons
-  intro p hp hp20k
-  rw [hcons] at hp
-  obtain ⟨m, _, hp1, hp2⟩ := hall p hp
-  simp only [zero_add] at hp1 hp2
-  rw [hp2, hp1, T_eq_prefix_sum (by omega)]
+namespace FareyCalc
+open Finset
 
-private def checkBlockList (pRoot mRoot : T8) : List (ℕ × ℕ × ℕ × ℕ × ℕ) → Bool
-  | [] => true
-  | (A, B, TA, TB, pCode) :: rest =>
-      checkBlockExact pRoot mRoot A B TA TB pCode && checkBlockList pRoot mRoot rest
+lemma full_box (n : ℕ) : (region n 0).card = n*n := by
+  have he : region n 0 = sq n := by
+    ext p
+    rw [mem_region]
+    simp only [sq, mem_product, mem_Icc]
+    exact ⟨fun h => ⟨h.1,h.2.1⟩, fun h => ⟨h.1,h.2,Nat.mul_pos h.1.1 h.2.1⟩⟩
+  rw [he, sq, card_product, Nat.card_Icc, Nat.add_sub_cancel]
 
-private def blocksCover : ℕ → ℕ → List (ℕ × ℕ × ℕ × ℕ × ℕ) → Bool
-  | cur, target, [] => Nat.ble target cur
-  | cur, target, (A, B, _, _, _) :: rest =>
-      Nat.ble A cur && Nat.ble cur B && Nat.blt B 10000 && blocksCover (B + 1) target rest
+private lemma region_as_sum (m u : ℕ) :
+    ((region m u).card : ℤ) =
+    ∑ i ∈ Icc 1 m, ((if u < i*i then (1:ℤ) else 0) +
+      2 * ∑ j ∈ Icc 1 (i-1), if u < i*j then (1:ℤ) else 0) := by
+  rw [← symm_sq m (fun i j => if u < i*j then (1:ℤ) else 0) (by intro i j; rw [mul_comm])]
+  simp only [region, sq, card_filter, sum_product, Nat.cast_sum, apply_ite Nat.cast, Nat.cast_one, Nat.cast_zero]
 
-private lemma mem_endpointsOfBlocks {b : ℕ × ℕ × ℕ × ℕ × ℕ} {bs : List (ℕ × ℕ × ℕ × ℕ × ℕ)}
-    (hb : b ∈ bs) :
-    (b.1, b.2.2.1) ∈ endpointsOfBlocks bs ∧ (b.2.1, b.2.2.2.1) ∈ endpointsOfBlocks bs := by
-  induction bs with
-  | nil => simp at hb
-  | cons hd rest ih =>
-    rcases hd with ⟨A, B, TA, TB, pCode⟩
-    rcases List.mem_cons.mp hb with rfl | hb'
-    · unfold endpointsOfBlocks
-      by_cases hAB : (A == B && TA == TB) = true
-      · rw [if_pos hAB]
-        simp only [Bool.and_eq_true, beq_iff_eq] at hAB
-        exact ⟨List.mem_cons_self, by rw [← hAB.1, ← hAB.2]; exact List.mem_cons_self⟩
-      · rw [if_neg hAB]
-        exact ⟨List.mem_cons_self, List.mem_cons_of_mem _ List.mem_cons_self⟩
-    · obtain ⟨h1, h2⟩ := ih hb'
-      unfold endpointsOfBlocks
-      by_cases hAB : (A == B && TA == TB) = true
-      · rw [if_pos hAB]; exact ⟨List.mem_cons_of_mem _ h1, List.mem_cons_of_mem _ h2⟩
-      · rw [if_neg hAB]
-        exact ⟨List.mem_cons_of_mem _ (List.mem_cons_of_mem _ h1),
-               List.mem_cons_of_mem _ (List.mem_cons_of_mem _ h2)⟩
+private lemma hyperbola {u b m : ℕ} (hm : b ≤ m) (h₁ : b*b ≤ u)
+    (h₂ : u < (b+1)*(b+1)) :
+    ((region m u).card : ℤ) =
+    (m:ℤ)*m - (b:ℤ)*b - 2 * ↑(∑ i ∈ Ioc b m, u/i) := by
+  induction m, hm using Nat.le_induction with
+  | base =>
+    have he : region b u = ∅ := by
+      apply eq_empty_of_forall_notMem
+      intro p hp
+      obtain ⟨hi,hj,ht⟩ := mem_region.mp hp
+      exact ht.not_ge ((Nat.mul_le_mul hi.2 hj.2).trans h₁)
+    simp [he]
+  | succ m hm ih =>
+    have hm' : 0 < m+1 := by omega
+    have hu : u < (m+1)*(m+1) :=
+      h₂.trans_le (Nat.mul_le_mul (by omega) (by omega))
+    have hj : u/(m+1) ≤ m := Nat.le_of_lt_succ ((Nat.div_lt_iff_lt_mul hm').mpr hu)
+    have hrow : (∑ j ∈ Icc 1 m, if u < (m+1)*j then (1:ℤ) else 0) =
+        (m:ℤ) - ↑(u/(m+1)) := by
+      have he : (Icc 1 m).filter (fun j => u < (m+1)*j) = Ioc (u/(m+1)) m := by
+        ext j
+        simp only [mem_filter, mem_Icc, mem_Ioc, Nat.div_lt_iff_lt_mul hm', mul_comm j (m+1)]
+        constructor
+        · exact fun h => ⟨h.2,h.1.2⟩
+        · rintro ⟨h1,h2⟩
+          have h : u/(m+1) < j := (Nat.div_lt_iff_lt_mul hm').mpr (by rwa [mul_comm])
+          exact ⟨⟨(Nat.zero_le _).trans_lt h, h2⟩, h1⟩
+      rw [← sum_filter, he, sum_const, Nat.card_Ioc, nsmul_eq_mul, mul_one, Nat.cast_sub hj]
+    rw [region_as_sum] at ih ⊢
+    rw [sum_Icc_succ_top hm', ih, if_pos hu, Nat.add_sub_cancel, hrow,
+        sum_Ioc_succ_top hm]
+    push_cast
+    ring
 
-private lemma checkBlockList_sound {bs : List (ℕ × ℕ × ℕ × ℕ × ℕ)}
-    (hT : ∀ b ∈ bs, b.1 < 20000 → b.2.1 < 20000 → T b.1 = b.2.2.1 ∧ T b.2.1 = b.2.2.2.1)
-    (hchk : checkBlockList pmTree mertTree bs = true) :
-    ∀ {lo hi : ℕ}, blocksCover lo hi bs = true → ∀ q, lo ≤ q → q < hi → 3 * L q ≤ T q := by
-  induction bs with
+lemma box_eq {q t s d : ℕ} (hq : q ≤ 20000) (hs : s ≤ q)
+    (h₁ : s*s ≤ t) (h₂ : t < (s+1)*(s+1)) (hd : 0 < d) :
+    box q t s d = (region (q/d) (t/(d*d))).card := by
+  have hb : s/d ≤ q/d := Nat.div_le_div_right hs
+  have hm := (Nat.div_le_self q d).trans hq
+  have hl : s/d*(s/d) ≤ t/(d*d) := by
+    rw [Nat.le_div_iff_mul_le (Nat.mul_pos hd hd), mul_mul_mul_comm]
+    exact (Nat.mul_le_mul (Nat.div_mul_le_self s d) (Nat.div_mul_le_self s d)).trans h₁
+  have hu : t/(d*d) < (s/d+1)*(s/d+1) := by
+    rw [Nat.div_lt_iff_lt_mul (Nat.mul_pos hd hd), mul_mul_mul_comm]
+    have hx : s+1 ≤ (s/d+1)*d := (Nat.div_lt_iff_lt_mul hd).mp (Nat.lt_succ_self _)
+    exact h₂.trans_le (Nat.mul_le_mul hx hx)
+  have he := hyperbola hb hl hu
+  simp only [box, nDiv, nMul, nSub, floors_eq hb hm hu]
+  rw [← Nat.cast_mul, ← Nat.cast_mul] at he
+  omega
+end FareyCalc
+
+namespace FareyCalc
+open Finset
+
+-- The guess table only saves time. A failed test uses Nat.sqrt directly.
+lemma root_eq (t s : ℕ) {h : ℕ} (hh : 0 < h) : root t s h = (t/h).sqrt := by
+  let j := rootGuess s h
+  let v := if h*((j+1)*(j+1)) ≤ t then j+1 else j
+  simp only [root, nAdd, nMul, Nat.ble_eq, Nat.blt_eq, Bool.and_eq_true]
+  change (if h*(v*v) ≤ t ∧ t < h*((v+1)*(v+1)) then v else (t/h).sqrt) = _
+  split
+  · next hv =>
+      apply le_antisymm
+      · rw [Nat.le_sqrt, Nat.le_div_iff_mul_le hh, mul_comm]
+        exact hv.1
+      · apply Nat.le_of_lt_succ
+        rw [Nat.sqrt_lt, Nat.div_lt_iff_lt_mul hh, mul_comm]
+        exact hv.2
+  · rfl
+
+-- Adapted to ℤ from @carterleffen's sum_Ioc_sub_prev.
+-- Source: https://github.com/lefttosolve2/open-math-agents/blob/0d750674bcade66b901d92dacab99cb31e6da4c4/proofs/Erdos687.erdos_687.variants.maier_pomerance.R2.H1.R1.H1.R1.H2.R1.H3.R1.H2.R1.H1.R1.H1.lean#L202-L211 (via LTS Wiki)
+private lemma mert_diff {a b : ℕ} (h : a ≤ b) :
+    ∑ d ∈ Ioc a b, mu d = (mert b : ℤ) - mert a := by
+  induction b, h using Nat.le_induction with
+  | base => simp
+  | succ b hb ih =>
+    rw [sum_Ioc_succ_top hb, ih, mu, Nat.add_sub_cancel]
+    ring
+
+private def layer (n r t D i j : ℕ) : ℤ :=
+  ∑ d ∈ Ioc D r, if i ≤ n/d ∧ j ≤ n/d ∧ t/(d*d) < i*j then mu d else 0
+
+def part (n t s D i j : ℕ) : ℤ := (mert (n/i) : ℤ) - bottom n t s D i j
+
+private lemma layer_eq {n r i j : ℕ} (t s D : ℕ) (hn : n ≤ r)
+    (hj : 0 < j) (hji : j ≤ i) : layer n r t D i j = part n t s D i j := by
+  have hi := hj.trans_le hji
+  let w := (t/(i*j)).sqrt
+  have he : (Ioc D r).filter (fun d => i ≤ n/d ∧ j ≤ n/d ∧ t/(d*d) < i*j) =
+      Ioc (min (n/i) (max D w)) (n/i) := by
+    ext d
+    rw [mem_filter, mem_Ioc, mem_Ioc, min_lt_iff, max_lt_iff]
+    by_cases hd : d = 0
+    · subst d; omega
+    have hp : 0 < d := by omega
+    have h1 : i ≤ n/d ↔ d ≤ n/i := by
+      rw [Nat.le_div_iff_mul_le hp, Nat.le_div_iff_mul_le hi, mul_comm]
+    have h2 : t/(d*d) < i*j ↔ w < d := by
+      rw [Nat.div_lt_iff_lt_mul (Nat.mul_pos hp hp), show w = _ from rfl, Nat.sqrt_lt,
+        Nat.div_lt_iff_lt_mul (Nat.mul_pos hi hj), mul_comm]
+    have hn' := Nat.div_le_self n i
+    rw [h2]
+    omega
+  unfold layer part bottom
+  rw [← sum_filter, he, mert_diff (min_le_left _ _)]
+  simp only [mn, mx, nMul, nDiv, Nat.ble_eq, root_eq t s (Nat.mul_pos hi hj),
+    Nat.min_def, Nat.max_def, w]
+
+def wedge (n t s D k : ℕ) : ℤ :=
+  ∑ i ∈ Icc 1 k, (part n t s D i i + 2 * ∑ j ∈ Icc 1 (i-1), part n t s D i j)
+
+/-- Above the cutoff D, reverse the sums. Each remaining point in the
+small k by k square contributes an interval of divisor weights. -/
+lemma tail_eq {n r : ℕ} (t s k : ℕ) (hn : n ≤ r) :
+    (∑ d ∈ Ioc (r/(k+1)) r, term n t d) = wedge n t s (r/(k+1)) k := by
+  let D := r/(k+1)
+  have hc (d : ℕ) (hd : d ∈ Ioc D r) :
+      term n t d =
+      ∑ i ∈ Icc 1 k, ∑ j ∈ Icc 1 k,
+        if i ≤ n/d ∧ j ≤ n/d ∧ t/(d*d) < i*j then mu d else 0 := by
+    have h0 := (mem_Ioc.mp hd).1
+    have hpos : 0 < d := (Nat.zero_le _).trans_lt h0
+    have hkd : n/d ≤ k := by
+      apply Nat.le_of_lt_succ
+      rw [Nat.div_lt_iff_lt_mul hpos, mul_comm]
+      exact hn.trans_lt ((Nat.div_lt_iff_lt_mul (Nat.succ_pos k)).mp h0)
+    have he : region (n/d) (t/(d*d)) =
+        (sq k).filter (fun p => p.1 ≤ n/d ∧ p.2 ≤ n/d ∧ t/(d*d) < p.1*p.2) := by
+      ext p
+      simp only [mem_region, mem_filter, sq, mem_product, mem_Icc]
+      omega
+    rw [term, he, mul_comm, ← nsmul_eq_mul, ← sum_const, sum_filter, sq, sum_product]
+  have hs : ∀ i j, layer n r t D i j = layer n r t D j i := by
+    intro i j
+    unfold layer
+    apply sum_congr rfl
+    intro d _
+    simp only [mul_comm i j, and_left_comm]
+  have hL : (∑ d ∈ Ioc D r, term n t d) =
+      ∑ i ∈ Icc 1 k, ∑ j ∈ Icc 1 k, layer n r t D i j := by
+    rw [sum_congr rfl hc, sum_comm]
+    apply sum_congr rfl
+    intro i _
+    rw [sum_comm]
+    rfl
+  rw [hL, symm_sq k _ hs, wedge]
+  apply sum_congr rfl
+  intro i hi
+  rw [layer_eq t s D hn (mem_Icc.mp hi).1 le_rfl]
+  congr 2
+  apply sum_congr rfl
+  intro j hj
+  rw [mem_Icc] at hj
+  exact layer_eq t s D hn hj.1 (by omega)
+end FareyCalc
+
+namespace FareyCalc
+open Finset
+
+lemma mainSum_eq {q r t s : ℕ} (hq : q ≤ 20000) (hs : s ≤ q)
+    (h₁ : s*s ≤ t) (h₂ : t < (s+1)*(s+1)) (D : ℕ) :
+    let a := mainSum q r t s D
+    (∑ d ∈ Icc 1 D, term r 0 d) = (a.1 : ℤ) - a.2.1 ∧
+    (∑ d ∈ Icc 1 D, term q t d) = (a.2.2.1 : ℤ) - a.2.2.2 := by
+  induction D with
+  | zero => simp [mainSum]
+  | succ j ih =>
+    have hd : 1 ≤ j+1 := Nat.succ_pos _
+    have hx : mu (j+1) = (pos (j+1) j : ℤ) - pos j (j+1) := by
+      simp only [mu, pos, nSub, Nat.add_sub_cancel]
+      omega
+    rw [sum_Icc_succ_top hd, sum_Icc_succ_top hd, ih.1, ih.2]
+    simp only [term, Nat.zero_div, full_box, ← box_eq hq hs h₁ h₂ hd, hx, mainSum, nDiv, nMul,
+      nAdd, Nat.beq_eq, Nat.cast_mul]
+    by_cases ha : pos (j+1) j = 0
+    · by_cases hb : pos j (j+1) = 0
+      · simp [ha, hb]
+      · simp only [ha, hb, if_true, if_false, Nat.cast_zero, Nat.cast_add, Nat.cast_mul]
+        constructor <;> ring
+    · have hb : pos j (j+1) = 0 := by
+        simp only [pos, nSub] at ha ⊢
+        omega
+      simp only [ha, hb, if_false, Nat.cast_zero, Nat.cast_add, Nat.cast_mul]
+      constructor <;> ring
+
+private lemma row_eq (q t s D i j : ℕ) :
+    (row q t s D i j : ℤ) = ∑ u ∈ Icc 1 j, (bottom q t s D i u : ℤ) := by
+  induction j with
+  | zero => simp [row]
+  | succ j ih =>
+    rw [row, nAdd, Nat.cast_add, ih, sum_Icc_succ_top (Nat.succ_pos j)]
+
+private lemma part_zero {r D i j : ℕ} (hd : D*i ≤ r) (hi : 0 < i) (hj : 0 < j) :
+    part r 0 0 D i j = (mert (r/i) : ℤ) - mert D := by
+  have hh := (Nat.le_div_iff_mul_le hi).mpr hd
+  simp only [part, bottom, nDiv, nMul, root_eq 0 0 (Nat.mul_pos hi hj),
+    Nat.zero_div, Nat.sqrt_zero, mn, mx, Nat.ble_eq, ← Nat.max_def, ← Nat.min_def,
+    max_eq_left (Nat.zero_le D), min_eq_right hh]
+
+lemma tailSum_eq {q r t s D k : ℕ} (hk : D*k ≤ r) :
+    let b := tailSum q r t s D k
+    wedge r 0 0 D k = (b.1 : ℤ) - ↑(k*k*mert D) ∧
+    wedge q t s D k = (b.2.1 : ℤ) - b.2.2 := by
+  induction k with
+  | zero => simp [tailSum, wedge]
+  | succ j ih =>
+    specialize ih ((Nat.mul_le_mul_left D (Nat.le_succ j)).trans hk)
+    have hj := Nat.succ_pos j
+    have hz : (∑ u ∈ Icc 1 j, part r 0 0 D (j+1) u) =
+        (j : ℤ) * ((mert (r/(j+1)) : ℤ) - mert D) := by
+      rw [sum_congr rfl (fun u hu => part_zero hk hj (mem_Icc.mp hu).1), sum_const,
+        Nat.card_Icc, Nat.add_sub_cancel, nsmul_eq_mul]
+    have he : (∑ u ∈ Icc 1 j, part q t s D (j+1) u) =
+        (j : ℤ) * (mert (q/(j+1)) : ℤ) - row q t s D (j+1) j := by
+      unfold part
+      rw [sum_sub_distrib, sum_const, Nat.card_Icc, Nat.add_sub_cancel, nsmul_eq_mul, row_eq]
+    unfold wedge at ih ⊢
+    rw [sum_Icc_succ_top hj, sum_Icc_succ_top hj, ih.1, ih.2, Nat.add_sub_cancel, hz,
+      he, part_zero hk hj hj, part, tailSum]
+    simp only [nAdd, nMul, nDiv]
+    push_cast
+    constructor <;> ring
+end FareyCalc
+
+namespace FareyCalc
+open Finset OMA.F1A262669 OMA.S_oeis_a262669
+
+private lemma split_count (weights : ∀ m, 1 ≤ m → m < 20000 → MuOK m)
+    {n r : ℕ} (t s k : ℕ) (hn : n ≤ r) (hr : r < 20000) :
+    ((prims n t).card : ℤ) = (∑ d ∈ Icc 1 (r/(k+1)), term n t d) +
+      wedge n t s (r/(k+1)) k := by
+  have he : Icc 1 r = Icc 1 (r/(k+1)) ∪ Ioc (r/(k+1)) r := by
+    ext d
+    have hD := Nat.div_le_self r (k+1)
+    have h0 := Nat.zero_le (r/(k+1))
+    simp only [mem_union, mem_Icc, mem_Ioc]
+    omega
+  rw [count_prims weights t hn hr, he, sum_union, tail_eq t s k hn]
+  exact disjoint_left.mpr fun _ h h' => (mem_Ioc.mp h').1.not_ge (mem_Icc.mp h).2
+
+lemma chk_spec (weights : ∀ m, 1 ≤ m → m < 20000 → MuOK m)
+    {q r t s k : ℕ} (hqr : q ≤ r) (hr : r < 20000) (h : chk q r t s k = true) :
+    (prims r 0).card + 1 ≤ 2*t ∧ 2*t ≤ 3*(prims q t).card ∧ r*r ≤ 4*t := by
+  simp only [chk, nAdd, nMul, nDiv, Nat.ble_eq, Nat.blt_eq, Bool.and_eq_true] at h
+  obtain ⟨⟨⟨⟨⟨⟨⟨hs,hk⟩,hd⟩,ht⟩,h₁⟩,h₂⟩,ha⟩,hb⟩ := h
+  have hm := mainSum_eq (r:=r) (by omega : q ≤ 20000) hs h₁ h₂ (r/(k+1))
+  have hz := tailSum_eq (q:=q) (t:=t) (s:=s) (((Nat.le_div_iff_mul_le hk).mp hd).trans hqr)
+  have x := split_count weights 0 0 k le_rfl hr
+  have y := split_count weights t s k hqr hr
+  rw [hm.1, hz.1] at x
+  rw [hm.2, hz.2] at y
+  omega
+
+/-- The diagonal of the full primitive square consists only of (1,1). -/
+lemma total (n : ℕ) (hn : 1 ≤ n) : (prims n 0).card + 1 = 2*T n := by
+  let f (i j : ℕ) := if i.Coprime j then (1:ℤ) else 0
+  have he : prims n 0 = (sq n).filter (fun p => p.1.Coprime p.2) := by
+    ext p
+    simp only [prims, mem_filter, mem_region, sq, mem_product, mem_Icc]
+    exact ⟨fun h => ⟨⟨h.1.1,h.1.2.1⟩,h.2⟩, fun h =>
+      ⟨⟨h.1.1,h.1.2,Nat.mul_pos h.1.1.1 h.1.2.1⟩,h.2⟩⟩
+  have hf : ((prims n 0).card : ℤ) = ∑ i ∈ Icc 1 n, ∑ j ∈ Icc 1 n, f i j := by
+    simp only [he, sq, card_filter, sum_product, Nat.cast_sum, apply_ite Nat.cast,
+      Nat.cast_one, Nat.cast_zero, f]
+  have hs : ∀ i j, f i j = f j i := by
+    intro i j
+    simp only [f, Nat.coprime_iff_gcd_eq_one, Nat.gcd_comm]
+  have hrow (i) (hi : i ∈ Icc 1 n) :
+      f i i + 2 * ∑ j ∈ Icc 1 (i-1), f i j =
+      2 * (Nat.totient i : ℤ) - (if i=1 then 1 else 0) := by
+    have hw : (∑ j ∈ Icc 1 i, f i j) = (Nat.totient i : ℤ) := by
+      have hset : Icc 1 i = Ico 1 (1+i) := by
+        ext j; simp only [mem_Icc, mem_Ico]; omega
+      unfold f
+      rw [hset, ← sum_filter, sum_const, Nat.filter_coprime_Ico_eq_totient, nsmul_eq_mul, mul_one]
+    have hd : f i i = if i = 1 then 1 else 0 := by
+      simp only [f, Nat.coprime_iff_gcd_eq_one, Nat.gcd_self]
+    have hi' := (mem_Icc.mp hi).1
+    obtain ⟨m,rfl⟩ := Nat.exists_eq_succ_of_ne_zero (show i ≠ 0 by omega)
+    rw [sum_Icc_succ_top hi', hd] at hw
+    rw [hd, Nat.succ_sub_one]
+    omega
+  rw [symm_sq _ f hs, sum_congr rfl hrow, sum_sub_distrib, ← mul_sum, ← Nat.cast_sum] at hf
+  have ha : 1 ∈ Icc 1 n := mem_Icc.mpr ⟨le_rfl, hn⟩
+  simp only [sum_ite_eq', if_pos ha] at hf
+  unfold T
+  omega
+
+def Good (q r : ℕ) : Prop :=
+  ∀ n : ℕ, q ≤ n → n ≤ r → 3 * (a n + e n) ≤ a n + e n + c n
+
+lemma transfer {q r t : ℕ} (hr : 1 ≤ r) (h1 : (prims r 0).card + 1 ≤ 2*t)
+    (h2 : 2*t ≤ 3*(prims q t).card) (h3 : r*r ≤ 4*t) : Good q r := by
+  intro n hn hn'
+  have hT : T n ≤ T r := sum_le_sum_of_subset_of_nonneg
+    (Icc_subset_Icc_right hn') (fun _ _ _ => Nat.zero_le _)
+  rw [total _ hr] at h1
+  have hh : prims q t ⊆ (pairsN n).filter (fun (b,d) => T n < b*d) := by
+    rintro ⟨i,j⟩ hp
+    simp only [prims, mem_filter, mem_region, pairsN, mem_product, mem_Icc] at hp ⊢
+    obtain ⟨⟨⟨hi,hi'⟩,⟨hj,hj'⟩,ht⟩,hc⟩ := hp
+    have hsum : n < i+j := by
+      by_contra! hbad
+      have hv := Nat.mul_le_mul (hbad.trans hn') (hbad.trans hn')
+      nlinarith [sq_nonneg ((i : ℤ)-j)]
+    exact ⟨⟨⟨⟨hi,hi'.trans hn⟩,⟨hj,hj'.trans hn⟩⟩, hc, hsum⟩, by omega⟩
+  have hC : (prims q t).card ≤ c n := by rw [hc]; exact card_le_card hh
+  have htot : a n + e n + c n = T n := by
+    rw [ha, he, hc, tri, card_pairs]
+  omega
+
+end FareyCalc
+
+namespace FareyCalc
+
+def WOk (a b : ℕ) := ∀ n, a ≤ n → n < b → checkWeight n = true
+
+private theorem wJoin {a b c} (x : WOk a b) (y : WOk b c) : WOk a c := by
+  intro n h h'
+  by_cases e : n < b
+  · exact x n h e
+  · exact y n (by omega) h'
+
+private theorem wTest {a b : ℕ} (h : allFrom checkWeight a (b-a) = true) : WOk a b := by
+  intro n hl hr
+  exact allFrom_spec h n hl (by omega)
+
+-- Keep the certificate batches local to let the kernel reclaim intermediate
+-- arithmetic between checks.
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 8192 in
+theorem weight_ok (n : ℕ) (hl : 1 ≤ n) (hr : n < 20000) : MuOK n := by
+  have w0 : WOk 1 126 := wTest (by decide +kernel)
+  have w1 : WOk 126 251 := wTest (by decide +kernel)
+  have w2 : WOk 251 376 := wTest (by decide +kernel)
+  have w3 : WOk 376 501 := wTest (by decide +kernel)
+  have w4 : WOk 501 626 := wTest (by decide +kernel)
+  have w5 : WOk 626 751 := wTest (by decide +kernel)
+  have w6 : WOk 751 876 := wTest (by decide +kernel)
+  have w7 : WOk 876 1001 := wTest (by decide +kernel)
+  have w8 : WOk 1001 1126 := wTest (by decide +kernel)
+  have w9 : WOk 1126 1251 := wTest (by decide +kernel)
+  have w10 : WOk 1251 1376 := wTest (by decide +kernel)
+  have w11 : WOk 1376 1501 := wTest (by decide +kernel)
+  have w12 : WOk 1501 1626 := wTest (by decide +kernel)
+  have w13 : WOk 1626 1751 := wTest (by decide +kernel)
+  have w14 : WOk 1751 1876 := wTest (by decide +kernel)
+  have w15 : WOk 1876 2001 := wTest (by decide +kernel)
+  have w16 : WOk 2001 2126 := wTest (by decide +kernel)
+  have w17 : WOk 2126 2251 := wTest (by decide +kernel)
+  have w18 : WOk 2251 2376 := wTest (by decide +kernel)
+  have w19 : WOk 2376 2501 := wTest (by decide +kernel)
+  have w20 : WOk 2501 2626 := wTest (by decide +kernel)
+  have w21 : WOk 2626 2751 := wTest (by decide +kernel)
+  have w22 : WOk 2751 2876 := wTest (by decide +kernel)
+  have w23 : WOk 2876 3001 := wTest (by decide +kernel)
+  have w24 : WOk 3001 3126 := wTest (by decide +kernel)
+  have w25 : WOk 3126 3251 := wTest (by decide +kernel)
+  have w26 : WOk 3251 3376 := wTest (by decide +kernel)
+  have w27 : WOk 3376 3501 := wTest (by decide +kernel)
+  have w28 : WOk 3501 3626 := wTest (by decide +kernel)
+  have w29 : WOk 3626 3751 := wTest (by decide +kernel)
+  have w30 : WOk 3751 3876 := wTest (by decide +kernel)
+  have w31 : WOk 3876 4001 := wTest (by decide +kernel)
+  have w32 : WOk 4001 4126 := wTest (by decide +kernel)
+  have w33 : WOk 4126 4251 := wTest (by decide +kernel)
+  have w34 : WOk 4251 4376 := wTest (by decide +kernel)
+  have w35 : WOk 4376 4501 := wTest (by decide +kernel)
+  have w36 : WOk 4501 4626 := wTest (by decide +kernel)
+  have w37 : WOk 4626 4751 := wTest (by decide +kernel)
+  have w38 : WOk 4751 4876 := wTest (by decide +kernel)
+  have w39 : WOk 4876 5001 := wTest (by decide +kernel)
+  have w40 : WOk 5001 5126 := wTest (by decide +kernel)
+  have w41 : WOk 5126 5251 := wTest (by decide +kernel)
+  have w42 : WOk 5251 5376 := wTest (by decide +kernel)
+  have w43 : WOk 5376 5501 := wTest (by decide +kernel)
+  have w44 : WOk 5501 5626 := wTest (by decide +kernel)
+  have w45 : WOk 5626 5751 := wTest (by decide +kernel)
+  have w46 : WOk 5751 5876 := wTest (by decide +kernel)
+  have w47 : WOk 5876 6001 := wTest (by decide +kernel)
+  have w48 : WOk 6001 6126 := wTest (by decide +kernel)
+  have w49 : WOk 6126 6251 := wTest (by decide +kernel)
+  have w50 : WOk 6251 6376 := wTest (by decide +kernel)
+  have w51 : WOk 6376 6501 := wTest (by decide +kernel)
+  have w52 : WOk 6501 6626 := wTest (by decide +kernel)
+  have w53 : WOk 6626 6751 := wTest (by decide +kernel)
+  have w54 : WOk 6751 6876 := wTest (by decide +kernel)
+  have w55 : WOk 6876 7001 := wTest (by decide +kernel)
+  have w56 : WOk 7001 7126 := wTest (by decide +kernel)
+  have w57 : WOk 7126 7251 := wTest (by decide +kernel)
+  have w58 : WOk 7251 7376 := wTest (by decide +kernel)
+  have w59 : WOk 7376 7501 := wTest (by decide +kernel)
+  have w60 : WOk 7501 7626 := wTest (by decide +kernel)
+  have w61 : WOk 7626 7751 := wTest (by decide +kernel)
+  have w62 : WOk 7751 7876 := wTest (by decide +kernel)
+  have w63 : WOk 7876 8001 := wTest (by decide +kernel)
+  have w64 : WOk 8001 8126 := wTest (by decide +kernel)
+  have w65 : WOk 8126 8251 := wTest (by decide +kernel)
+  have w66 : WOk 8251 8376 := wTest (by decide +kernel)
+  have w67 : WOk 8376 8501 := wTest (by decide +kernel)
+  have w68 : WOk 8501 8626 := wTest (by decide +kernel)
+  have w69 : WOk 8626 8751 := wTest (by decide +kernel)
+  have w70 : WOk 8751 8876 := wTest (by decide +kernel)
+  have w71 : WOk 8876 9001 := wTest (by decide +kernel)
+  have w72 : WOk 9001 9126 := wTest (by decide +kernel)
+  have w73 : WOk 9126 9251 := wTest (by decide +kernel)
+  have w74 : WOk 9251 9376 := wTest (by decide +kernel)
+  have w75 : WOk 9376 9501 := wTest (by decide +kernel)
+  have w76 : WOk 9501 9626 := wTest (by decide +kernel)
+  have w77 : WOk 9626 9751 := wTest (by decide +kernel)
+  have w78 : WOk 9751 9876 := wTest (by decide +kernel)
+  have w79 : WOk 9876 10001 := wTest (by decide +kernel)
+  have w80 : WOk 10001 10126 := wTest (by decide +kernel)
+  have w81 : WOk 10126 10251 := wTest (by decide +kernel)
+  have w82 : WOk 10251 10376 := wTest (by decide +kernel)
+  have w83 : WOk 10376 10501 := wTest (by decide +kernel)
+  have w84 : WOk 10501 10626 := wTest (by decide +kernel)
+  have w85 : WOk 10626 10751 := wTest (by decide +kernel)
+  have w86 : WOk 10751 10876 := wTest (by decide +kernel)
+  have w87 : WOk 10876 11001 := wTest (by decide +kernel)
+  have w88 : WOk 11001 11126 := wTest (by decide +kernel)
+  have w89 : WOk 11126 11251 := wTest (by decide +kernel)
+  have w90 : WOk 11251 11376 := wTest (by decide +kernel)
+  have w91 : WOk 11376 11501 := wTest (by decide +kernel)
+  have w92 : WOk 11501 11626 := wTest (by decide +kernel)
+  have w93 : WOk 11626 11751 := wTest (by decide +kernel)
+  have w94 : WOk 11751 11876 := wTest (by decide +kernel)
+  have w95 : WOk 11876 12001 := wTest (by decide +kernel)
+  have w96 : WOk 12001 12126 := wTest (by decide +kernel)
+  have w97 : WOk 12126 12251 := wTest (by decide +kernel)
+  have w98 : WOk 12251 12376 := wTest (by decide +kernel)
+  have w99 : WOk 12376 12501 := wTest (by decide +kernel)
+  have w100 : WOk 12501 12626 := wTest (by decide +kernel)
+  have w101 : WOk 12626 12751 := wTest (by decide +kernel)
+  have w102 : WOk 12751 12876 := wTest (by decide +kernel)
+  have w103 : WOk 12876 13001 := wTest (by decide +kernel)
+  have w104 : WOk 13001 13126 := wTest (by decide +kernel)
+  have w105 : WOk 13126 13251 := wTest (by decide +kernel)
+  have w106 : WOk 13251 13376 := wTest (by decide +kernel)
+  have w107 : WOk 13376 13501 := wTest (by decide +kernel)
+  have w108 : WOk 13501 13626 := wTest (by decide +kernel)
+  have w109 : WOk 13626 13751 := wTest (by decide +kernel)
+  have w110 : WOk 13751 13876 := wTest (by decide +kernel)
+  have w111 : WOk 13876 14001 := wTest (by decide +kernel)
+  have w112 : WOk 14001 14126 := wTest (by decide +kernel)
+  have w113 : WOk 14126 14251 := wTest (by decide +kernel)
+  have w114 : WOk 14251 14376 := wTest (by decide +kernel)
+  have w115 : WOk 14376 14501 := wTest (by decide +kernel)
+  have w116 : WOk 14501 14626 := wTest (by decide +kernel)
+  have w117 : WOk 14626 14751 := wTest (by decide +kernel)
+  have w118 : WOk 14751 14876 := wTest (by decide +kernel)
+  have w119 : WOk 14876 15001 := wTest (by decide +kernel)
+  have w120 : WOk 15001 15126 := wTest (by decide +kernel)
+  have w121 : WOk 15126 15251 := wTest (by decide +kernel)
+  have w122 : WOk 15251 15376 := wTest (by decide +kernel)
+  have w123 : WOk 15376 15501 := wTest (by decide +kernel)
+  have w124 : WOk 15501 15626 := wTest (by decide +kernel)
+  have w125 : WOk 15626 15751 := wTest (by decide +kernel)
+  have w126 : WOk 15751 15876 := wTest (by decide +kernel)
+  have w127 : WOk 15876 16001 := wTest (by decide +kernel)
+  have w128 : WOk 16001 16126 := wTest (by decide +kernel)
+  have w129 : WOk 16126 16251 := wTest (by decide +kernel)
+  have w130 : WOk 16251 16376 := wTest (by decide +kernel)
+  have w131 : WOk 16376 16501 := wTest (by decide +kernel)
+  have w132 : WOk 16501 16626 := wTest (by decide +kernel)
+  have w133 : WOk 16626 16751 := wTest (by decide +kernel)
+  have w134 : WOk 16751 16876 := wTest (by decide +kernel)
+  have w135 : WOk 16876 17001 := wTest (by decide +kernel)
+  have w136 : WOk 17001 17126 := wTest (by decide +kernel)
+  have w137 : WOk 17126 17251 := wTest (by decide +kernel)
+  have w138 : WOk 17251 17376 := wTest (by decide +kernel)
+  have w139 : WOk 17376 17501 := wTest (by decide +kernel)
+  have w140 : WOk 17501 17626 := wTest (by decide +kernel)
+  have w141 : WOk 17626 17751 := wTest (by decide +kernel)
+  have w142 : WOk 17751 17876 := wTest (by decide +kernel)
+  have w143 : WOk 17876 18001 := wTest (by decide +kernel)
+  have w144 : WOk 18001 18126 := wTest (by decide +kernel)
+  have w145 : WOk 18126 18251 := wTest (by decide +kernel)
+  have w146 : WOk 18251 18376 := wTest (by decide +kernel)
+  have w147 : WOk 18376 18501 := wTest (by decide +kernel)
+  have w148 : WOk 18501 18626 := wTest (by decide +kernel)
+  have w149 : WOk 18626 18751 := wTest (by decide +kernel)
+  have w150 : WOk 18751 18876 := wTest (by decide +kernel)
+  have w151 : WOk 18876 19001 := wTest (by decide +kernel)
+  have w152 : WOk 19001 19126 := wTest (by decide +kernel)
+  have w153 : WOk 19126 19251 := wTest (by decide +kernel)
+  have w154 : WOk 19251 19376 := wTest (by decide +kernel)
+  have w155 : WOk 19376 19501 := wTest (by decide +kernel)
+  have w156 : WOk 19501 19626 := wTest (by decide +kernel)
+  have w157 : WOk 19626 19751 := wTest (by decide +kernel)
+  have w158 : WOk 19751 19876 := wTest (by decide +kernel)
+  have w159 : WOk 19876 20000 := wTest (by decide +kernel)
+  have hw : WOk 1 20000 :=
+    (wJoin (wJoin (wJoin (wJoin (wJoin (wJoin (wJoin w0 w1) (wJoin w2 (wJoin w3 w4))) (wJoin (wJoin
+      w5 w6) (wJoin w7 (wJoin w8 w9)))) (wJoin (wJoin (wJoin w10 w11) (wJoin w12 (wJoin w13 w14)))
+      (wJoin (wJoin w15 w16) (wJoin w17 (wJoin w18 w19))))) (wJoin (wJoin (wJoin (wJoin w20 w21)
+      (wJoin w22 (wJoin w23 w24))) (wJoin (wJoin w25 w26) (wJoin w27 (wJoin w28 w29)))) (wJoin
+      (wJoin (wJoin w30 w31) (wJoin w32 (wJoin w33 w34))) (wJoin (wJoin w35 w36) (wJoin w37 (wJoin
+      w38 w39)))))) (wJoin (wJoin (wJoin (wJoin (wJoin w40 w41) (wJoin w42 (wJoin w43 w44))) (wJoin
+      (wJoin w45 w46) (wJoin w47 (wJoin w48 w49)))) (wJoin (wJoin (wJoin w50 w51) (wJoin w52 (wJoin
+      w53 w54))) (wJoin (wJoin w55 w56) (wJoin w57 (wJoin w58 w59))))) (wJoin (wJoin (wJoin (wJoin
+      w60 w61) (wJoin w62 (wJoin w63 w64))) (wJoin (wJoin w65 w66) (wJoin w67 (wJoin w68 w69))))
+      (wJoin (wJoin (wJoin w70 w71) (wJoin w72 (wJoin w73 w74))) (wJoin (wJoin w75 w76) (wJoin w77
+      (wJoin w78 w79))))))) (wJoin (wJoin (wJoin (wJoin (wJoin (wJoin w80 w81) (wJoin w82 (wJoin w83
+      w84))) (wJoin (wJoin w85 w86) (wJoin w87 (wJoin w88 w89)))) (wJoin (wJoin (wJoin w90 w91)
+      (wJoin w92 (wJoin w93 w94))) (wJoin (wJoin w95 w96) (wJoin w97 (wJoin w98 w99))))) (wJoin
+      (wJoin (wJoin (wJoin w100 w101) (wJoin w102 (wJoin w103 w104))) (wJoin (wJoin w105 w106)
+      (wJoin w107 (wJoin w108 w109)))) (wJoin (wJoin (wJoin w110 w111) (wJoin w112 (wJoin w113
+      w114))) (wJoin (wJoin w115 w116) (wJoin w117 (wJoin w118 w119)))))) (wJoin (wJoin (wJoin
+      (wJoin (wJoin w120 w121) (wJoin w122 (wJoin w123 w124))) (wJoin (wJoin w125 w126) (wJoin w127
+      (wJoin w128 w129)))) (wJoin (wJoin (wJoin w130 w131) (wJoin w132 (wJoin w133 w134))) (wJoin
+      (wJoin w135 w136) (wJoin w137 (wJoin w138 w139))))) (wJoin (wJoin (wJoin (wJoin w140 w141)
+      (wJoin w142 (wJoin w143 w144))) (wJoin (wJoin w145 w146) (wJoin w147 (wJoin w148 w149))))
+      (wJoin (wJoin (wJoin w150 w151) (wJoin w152 (wJoin w153 w154))) (wJoin (wJoin w155 w156)
+      (wJoin w157 (wJoin w158 w159))))))))
+  exact checkWeight_spec hl (by omega) (hw n hl hr)
+
+end FareyCalc
+
+namespace FareyCalc
+
+theorem join {a b c : ℕ} (x : Good a b) (y : Good (b+1) c) : Good a c := by
+  intro n ha hc
+  by_cases hn : n ≤ b
+  · exact x n ha hn
+  · exact y n (by omega) hc
+
+/-- Each row supplies the last order r, an upper bound t on T(r),
+the integer square root of t, and the small-square cutoff k.
+The upper bound and the square root are both checked. -/
+def verify (last : ℕ) : List (ℕ × ℕ × ℕ × ℕ) → ℕ → Bool
+  | [], q => Nat.beq q (Nat.add last 1)
+  | (r,t,s,k)::xs, q => Nat.ble q r && Nat.blt r 20000 && chk q r t s k &&
+      verify last xs (Nat.add r 1)
+
+theorem certify {q last : ℕ} (xs : List (ℕ × ℕ × ℕ × ℕ))
+    (hq : 1 ≤ q) (h : verify last xs q = true) : Good q last := by
+  induction xs generalizing q with
   | nil =>
-    intro lo hi hcov q hlo hhi
-    simp only [blocksCover, Nat.ble_eq] at hcov; omega
-  | cons hd rest ih =>
-    rcases hd with ⟨A, B, TA, TB, pCode⟩
-    simp only [checkBlockList, Bool.and_eq_true] at hchk
-    intro lo hi hcov q hlo hhi
-    simp only [blocksCover, Bool.and_eq_true, Nat.ble_eq, Nat.blt_eq] at hcov
-    rcases hcov with ⟨⟨⟨hAlo, hloB⟩, hB10k⟩, hcov_r⟩
-    by_cases hqB : q ≤ B
-    · have hTA_TB := hT (A, B, TA, TB, pCode) List.mem_cons_self (by dsimp only; omega) (by dsimp only; omega)
-      dsimp only at hTA_TB
-      rw [← hTA_TB.1, ← hTA_TB.2] at hchk
-      exact checkBlockExact_sound hchk.1 q (by omega) hqB
-    · exact ih (fun b hb => hT b (List.mem_cons_of_mem _ hb)) hchk.2 hcov_r q (by omega) hhi
+    simp only [verify, nAdd, Nat.beq_eq] at h
+    intro n h1 h2
+    omega
+  | cons x xs ih =>
+    obtain ⟨r,t,s,k⟩ := x
+    simp only [verify, nAdd, Nat.ble_eq, Nat.blt_eq, Bool.and_eq_true] at h
+    obtain ⟨⟨⟨hqr,hr⟩,ht⟩,hv⟩ := h
+    obtain ⟨h1,h2,h3⟩ := chk_spec weight_ok hqr hr ht
+    exact join (transfer (hq.trans hqr) h1 h2 h3) (ih (Nat.succ_pos r) hv)
+
+end FareyCalc
 
 
--- === Section 5: Kernel certificates for [246, 10000) and final assembly ===
+namespace FareyCalc
 
-private lemma exactRange_closed (lo hi : ℕ) (hhi : hi ≤ 10000)
-    (hcert : (t8PrefT (fun q tq => if Nat.ble lo q && Nat.blt q hi then checkOneExact pmTree mertTree q tq else true) 4 pmTree 4096 0 0).1 = true) :
-    ∀ q, lo ≤ q → q < hi → 3 * L q ≤ T q := by
-  have hPz : ∀ i a, 20000 ≤ i → (if Nat.ble lo i && Nat.blt i hi then checkOneExact pmTree mertTree i a else true) = true := by
-    intro i a hi20
-    have hlt : Nat.blt i hi = false := Bool.eq_false_iff.mpr (fun h => by rw [Nat.blt_eq] at h; omega)
-    simp [hlt]
-  have hall := (t8PrefT_sound _ hPz 4 pmTree 0 0 pmTree_wf
-    (by simpa [show (8 : ℕ) ^ 4 = 4096 by decide] using hcert)).2
-  intro q hlo hqhi
-  have hq := hall q (by omega)
-  simp only [zero_add] at hq
-  rw [← T_eq_prefix_sum (by omega)] at hq
-  have h1 : Nat.ble lo q = true := Nat.ble_eq.mpr hlo
-  have h2 : Nat.blt q hi = true := Nat.blt_eq.mpr hqhi
-  simp only [h1, h2, Bool.and_self, ↓reduceIte] at hq
-  exact checkOneExact_sound (by omega) hq
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 8192 in
+theorem all_bands : Good 246 19999 := by
+  have v0 : Good 246 335 :=
+    certify [
+      (246,18424,135,7), (247,18640,136,7), (248,18760,136,7), (249,18924,137,7),
+      (250,19024,137,7), (251,19274,138,7), (252,19346,139,7), (253,19566,139,7),
+      (254,19692,140,7), (255,19820,140,7), (256,19948,141,7), (257,20204,142,7),
+      (258,20288,142,7), (259,20504,143,7), (260,20600,143,7), (261,20768,144,7),
+      (262,20898,144,7), (263,21160,145,7), (264,21240,145,7), (265,21448,146,7),
+      (266,21556,146,7), (267,21732,147,7), (268,21864,147,7), (269,22132,148,7),
+      (270,22204,149,7), (271,22474,149,7), (272,22602,150,7), (273,22746,150,7),
+      (274,22882,151,7), (275,23082,151,7), (276,23170,152,7), (277,23446,153,7),
+      (278,23584,153,7), (279,23764,154,7), (280,23860,154,7), (281,24140,155,7),
+      (282,24232,155,7), (283,24514,156,7), (284,24654,157,7), (285,24798,157,7),
+      (286,24918,157,7), (287,25158,158,7), (288,25254,158,7), (289,25526,159,7),
+      (290,25638,160,7), (291,25830,160,7), (292,25974,161,7), (293,26266,162,7),
+      (294,26350,162,7), (295,26582,163,7), (296,26726,163,7), (297,26906,164,7),
+      (298,27054,164,7), (299,27318,165,7), (300,27398,165,7), (301,27650,166,7),
+      (302,27800,166,7), (303,28000,167,7), (304,28144,167,7), (305,28384,168,7),
+      (306,28480,168,7), (307,28786,169,7), (308,28906,170,7), (309,29110,170,7),
+      (310,29230,170,7), (311,29540,171,7), (312,29636,172,7), (313,29948,173,7),
+      (314,30104,173,7), (315,30248,173,7), (316,30404,174,7), (317,30720,175,7),
+      (318,30824,175,7), (319,31104,176,7), (320,31232,176,7), (321,31444,177,7),
+      (322,31576,177,7), (323,31864,178,7), (324,31972,178,7), (325,32212,179,7),
+      (326,32374,179,7), (327,32590,180,7), (328,32750,180,7), (329,33026,181,7),
+      (330,33106,181,7), (331,33436,182,7), (332,33600,183,7), (333,33816,183,7),
+      (334,33982,184,7), (335,34246,185,7)] (by decide) (by decide +kernel)
+  have v1 : Good 336 425 :=
+    certify [
+      (336,34342,185,7), (337,34678,186,7), (338,34834,186,7), (339,35058,187,7),
+      (340,35186,187,7), (341,35486,188,7), (342,35594,188,7), (343,35888,189,7),
+      (344,36056,189,8), (345,36232,190,8), (346,36404,190,8), (347,36750,191,8),
+      (348,36862,191,8), (349,37210,192,8), (350,37330,193,8), (351,37546,193,8),
+      (352,37706,194,8), (353,38058,195,8), (354,38174,195,8), (355,38454,196,8),
+      (356,38630,196,8), (357,38822,197,8), (358,39000,197,8), (359,39358,198,8),
+      (360,39454,198,8), (361,39796,199,8), (362,39976,199,8), (363,40196,200,8),
+      (364,40340,200,8), (365,40628,201,8), (366,40748,201,8), (367,41114,202,8),
+      (368,41290,203,8), (369,41530,203,8), (370,41674,204,8), (371,41986,204,8),
+      (372,42106,205,8), (373,42478,206,8), (374,42638,206,8), (375,42838,206,8),
+      (376,43022,207,8), (377,43358,208,8), (378,43466,208,8), (379,43844,209,8),
+      (380,43988,209,8), (381,44240,210,8), (382,44430,210,8), (383,44812,211,8),
+      (384,44940,211,8), (385,45180,212,8), (386,45372,213,8), (387,45624,213,8),
+      (388,45816,214,8), (389,46204,214,8), (390,46300,215,8), (391,46652,215,8),
+      (392,46820,216,8), (393,47080,216,8), (394,47276,217,8), (395,47588,218,8),
+      (396,47708,218,8), (397,48104,219,8), (398,48302,219,8), (399,48518,220,8),
+      (400,48678,220,8), (401,49078,221,8), (402,49210,221,8), (403,49570,222,8),
+      (404,49770,223,8), (405,49986,223,8), (406,50154,223,8), (407,50514,224,8),
+      (408,50642,225,8), (409,51050,225,8), (410,51210,226,8), (411,51482,226,8),
+      (412,51686,227,8), (413,52034,228,8), (414,52166,228,8), (415,52494,229,8),
+      (416,52686,229,8), (417,52962,230,8), (418,53142,230,8), (419,53560,231,8),
+      (420,53656,231,8), (421,54076,232,8), (422,54286,232,8), (423,54562,233,8),
+      (424,54770,234,8), (425,55090,234,8)] (by decide) (by decide +kernel)
+  have v2 : Good 426 515 :=
+    certify [
+      (426,55230,235,8), (427,55590,235,8), (428,55802,236,8), (429,56042,236,8),
+      (430,56210,237,8), (431,56640,237,8), (432,56784,238,8), (433,57216,239,8),
+      (434,57396,239,8), (435,57620,240,8), (436,57836,240,8), (437,58232,241,8),
+      (438,58376,241,8), (439,58814,242,8), (440,58974,242,8), (441,59226,243,8),
+      (442,59418,243,8), (443,59860,244,8), (444,60004,244,8), (445,60356,245,8),
+      (446,60578,246,8), (447,60874,246,8), (448,61066,247,8), (449,61514,248,8),
+      (450,61634,248,8), (451,62034,249,8), (452,62258,249,8), (453,62558,250,8),
+      (454,62784,250,8), (455,63072,251,8), (456,63216,251,8), (457,63672,252,8),
+      (458,63900,252,8), (459,64188,253,8), (460,64364,253,8), (461,64824,254,8),
+      (462,64944,254,8), (463,65406,255,8), (464,65630,256,8), (465,65870,256,8),
+      (466,66102,257,8), (467,66568,258,8), (468,66712,258,8), (469,67108,259,8),
+      (470,67292,259,8), (471,67604,260,8), (472,67836,260,8), (473,68256,261,8),
+      (474,68412,261,8), (475,68772,262,8), (476,68964,262,8), (477,69276,263,8),
+      (478,69514,263,8), (479,69992,264,8), (480,70120,264,8), (481,70552,265,8),
+      (482,70792,266,8), (483,71056,266,8), (484,71276,266,8), (485,71660,267,8),
+      (486,71822,267,8), (487,72308,268,8), (488,72548,269,8), (489,72872,269,8),
+      (490,73040,270,8), (491,73530,271,8), (492,73690,271,8), (493,74138,272,8),
+      (494,74354,272,8), (495,74594,273,8), (496,74834,273,8), (497,75254,274,8),
+      (498,75418,274,8), (499,75916,275,8), (500,76116,275,8), (501,76448,276,8),
+      (502,76698,276,8), (503,77200,277,8), (504,77344,278,8), (505,77744,278,8),
+      (506,77964,279,8), (507,78276,279,8), (508,78528,280,8), (509,79036,281,8),
+      (510,79164,281,8), (511,79596,282,8), (512,79852,282,8), (513,80176,283,9),
+      (514,80432,283,9), (515,80840,284,9)] (by decide) (by decide +kernel)
+  have v3 : Good 516 605 :=
+    certify [
+      (516,81008,284,9), (517,81468,285,9), (518,81684,285,9), (519,82028,286,9),
+      (520,82220,286,9), (521,82740,287,9), (522,82908,287,9), (523,83430,288,9),
+      (524,83690,289,9), (525,83930,289,9), (526,84192,290,9), (527,84672,290,9),
+      (528,84832,291,9), (529,85338,292,9), (530,85546,292,9), (531,85894,293,9),
+      (532,86110,293,9), (533,86590,294,9), (534,86766,294,9), (535,87190,295,9),
+      (536,87454,295,9), (537,87810,296,9), (538,88078,296,9), (539,88498,297,9),
+      (540,88642,297,9), (541,89182,298,9), (542,89452,299,9), (543,89812,299,9),
+      (544,90068,300,9), (545,90500,300,9), (546,90644,301,9), (547,91190,301,9),
+      (548,91462,302,9), (549,91822,303,9), (550,92022,303,9), (551,92526,304,9),
+      (552,92702,304,9), (553,93170,305,9), (554,93446,305,9), (555,93734,306,9),
+      (556,94010,306,9), (557,94566,307,9), (558,94746,307,9), (559,95250,308,9),
+      (560,95442,308,9), (561,95762,309,9), (562,96042,309,9), (563,96604,310,9),
+      (564,96788,311,9), (565,97236,311,9), (566,97518,312,9), (567,97842,312,9),
+      (568,98122,313,9), (569,98690,314,9), (570,98834,314,9), (571,99404,315,9),
+      (572,99644,315,9), (573,100024,316,9), (574,100264,316,9), (575,100704,317,9),
+      (576,100896,317,9), (577,101472,318,9), (578,101744,318,9), (579,102128,319,9),
+      (580,102352,319,9), (581,102844,320,9), (582,103036,320,9), (583,103556,321,9),
+      (584,103844,322,9), (585,104132,322,9), (586,104424,323,9), (587,105010,324,9),
+      (588,105178,324,9), (589,105718,325,9), (590,105950,325,9), (591,106342,326,9),
+      (592,106630,326,9), (593,107222,327,9), (594,107402,327,9), (595,107786,328,9),
+      (596,108082,328,9), (597,108478,329,9), (598,108742,329,9), (599,109340,330,9),
+      (600,109500,330,9), (601,110100,331,9), (602,110352,332,9), (603,110748,332,9),
+      (604,111048,333,9), (605,111488,333,9)] (by decide) (by decide +kernel)
+  have v4 : Good 606 695 :=
+    certify [
+      (606,111688,334,9), (607,112294,335,9), (608,112582,335,9), (609,112918,336,9),
+      (610,113158,336,9), (611,113710,337,9), (612,113902,337,9), (613,114514,338,9),
+      (614,114820,338,9), (615,115140,339,9), (616,115380,339,9), (617,115996,340,9),
+      (618,116200,340,9), (619,116818,341,9), (620,117058,342,9), (621,117454,342,9),
+      (622,117764,343,9), (623,118292,343,9), (624,118484,344,9), (625,118984,344,9),
+      (626,119296,345,9), (627,119656,345,9), (628,119968,346,9), (629,120544,347,9),
+      (630,120688,347,9), (631,121318,348,9), (632,121630,348,9), (633,122050,349,9),
+      (634,122366,349,9), (635,122870,350,9), (636,123078,350,9), (637,123582,351,9),
+      (638,123862,351,9), (639,124282,352,9), (640,124538,352,9), (641,125178,353,9),
+      (642,125390,354,9), (643,126032,355,9), (644,126296,355,9), (645,126632,355,9),
+      (646,126920,356,9), (647,127566,357,9), (648,127782,357,9), (649,128362,358,9),
+      (650,128602,358,9), (651,128962,359,9), (652,129286,359,9), (653,129938,360,9),
+      (654,130154,360,9), (655,130674,361,9), (656,130994,361,9), (657,131426,362,9),
+      (658,131702,362,9), (659,132360,363,9), (660,132520,364,9), (661,133180,364,9),
+      (662,133510,365,9), (663,133894,365,9), (664,134222,366,9), (665,134654,366,9),
+      (666,134870,367,9), (667,135486,368,9), (668,135818,368,9), (669,136262,369,9),
+      (670,136526,369,9), (671,137126,370,9), (672,137318,370,9), (673,137990,371,9),
+      (674,138326,371,9), (675,138686,372,9), (676,138998,372,9), (677,139674,373,9),
+      (678,139898,374,9), (679,140474,374,9), (680,140730,375,9), (681,141182,375,9),
+      (682,141482,376,9), (683,142164,377,9), (684,142380,377,9), (685,142924,378,9),
+      (686,143218,378,9), (687,143674,379,9), (688,144010,379,9), (689,144634,380,9),
+      (690,144810,380,9), (691,145500,381,9), (692,145844,381,9), (693,146204,382,9),
+      (694,146550,382,9), (695,147102,383,9)] (by decide) (by decide +kernel)
+  have v5 : Good 696 785 :=
+    certify [
+      (696,147326,383,9), (697,147966,384,9), (698,148314,385,9), (699,148778,385,9),
+      (700,149018,386,9), (701,149718,386,9), (702,149934,387,9), (703,150582,388,9),
+      (704,150902,388,9), (705,151270,388,9), (706,151622,389,9), (707,152222,390,9),
+      (708,152454,390,9), (709,153162,391,9), (710,153442,391,9), (711,153910,392,9),
+      (712,154262,392,9), (713,154922,393,9), (714,155114,393,9), (715,155594,394,9),
+      (716,155950,394,9), (717,156426,395,9), (718,156784,395,9), (719,157502,396,9),
+      (720,157694,397,9), (721,158306,397,9), (722,158648,398,9), (723,159128,398,9),
+      (724,159488,399,9), (725,160048,400,9), (726,160268,400,9), (727,160994,401,9),
+      (728,161282,401,9), (729,161768,402,9), (730,162056,402,10), (731,162728,403,10),
+      (732,162968,403,10), (733,163700,404,10), (734,164066,405,10), (735,164402,405,10),
+      (736,164754,405,10), (737,165414,406,10), (738,165654,407,10), (739,166392,407,10),
+      (740,166680,408,10), (741,167112,408,10), (742,167424,409,10), (743,168166,410,10),
+      (744,168406,410,10), (745,168998,411,10), (746,169370,411,10), (747,169862,412,10),
+      (748,170182,412,10), (749,170818,413,10), (750,171018,413,10), (751,171768,414,10),
+      (752,172136,414,10), (753,172636,415,10), (754,172972,415,10), (755,173572,416,10),
+      (756,173788,416,10), (757,174544,417,10), (758,174922,418,10), (759,175362,418,10),
+      (760,175650,419,10), (761,176410,420,10), (762,176662,420,10), (763,177310,421,10),
+      (764,177690,421,10), (765,178074,421,10), (766,178456,422,10), (767,179152,423,10),
+      (768,179408,423,10), (769,180176,424,10), (770,180416,424,10), (771,180928,425,10),
+      (772,181312,425,10), (773,182084,426,10), (774,182336,427,10), (775,182936,427,10),
+      (776,183320,428,10), (777,183752,428,10), (778,184140,429,10), (779,184860,429,10),
+      (780,185052,430,10), (781,185752,430,10), (782,186104,431,10), (783,186608,431,10),
+      (784,186944,432,10), (785,187568,433,10)] (by decide) (by decide +kernel)
+  have v6 : Good 786 878 :=
+    certify [
+      (786,187828,433,10), (787,188614,434,10), (788,189006,434,10), (789,189530,435,10),
+      (790,189842,435,10), (791,190514,436,10), (792,190754,436,10), (793,191474,437,10),
+      (794,191870,438,10), (795,192286,438,10), (796,192682,438,10), (797,193478,439,10),
+      (798,193694,440,10), (799,194430,440,10), (800,194750,441,10), (801,195278,441,10),
+      (802,195678,442,10), (803,196398,443,10), (804,196662,443,10), (805,197190,444,10),
+      (806,197550,444,10), (807,198086,445,10), (808,198486,445,10), (810,199510,446,10),
+      (811,200320,447,10), (812,200656,447,10), (813,201196,448,10), (814,201556,448,10),
+      (815,202204,449,10), (816,202460,449,10), (817,203216,450,10), (818,203624,451,10),
+      (819,204056,451,10), (820,204376,452,10), (821,205196,452,10), (822,205468,453,10),
+      (823,206290,454,10), (824,206698,454,10), (825,207098,455,10), (826,207446,455,10),
+      (827,208272,456,10), (828,208536,456,10), (829,209364,457,10), (830,209692,457,10),
+      (831,210244,458,10), (832,210628,458,10), (833,211300,459,10), (834,211576,459,10),
+      (835,212240,460,10), (836,212600,461,10), (837,213140,461,10), (838,213558,462,10),
+      (840,214588,463,10), (841,215400,464,10), (842,215820,464,10), (843,216380,465,10),
+      (844,216800,465,10), (845,217424,466,10), (846,217700,466,10), (847,218360,467,10),
+      (848,218776,467,10), (849,219340,468,10), (850,219660,468,10), (851,220452,469,10),
+      (852,220732,469,10), (853,221584,470,10), (854,221944,471,10), (855,222376,471,10),
+      (856,222800,472,10), (857,223656,472,10), (858,223896,473,10), (859,224754,474,10),
+      (860,225090,474,10), (861,225570,474,10), (862,226000,475,10), (863,226862,476,10),
+      (864,227150,476,10), (865,227838,477,10), (866,228270,477,10), (867,228814,478,10),
+      (868,229174,478,10), (870,230178,479,10), (871,230970,480,10), (872,231402,481,10),
+      (873,231978,481,10), (874,232374,482,10), (875,232974,482,10), (876,233262,482,10),
+      (877,234138,483,10), (878,234576,484,10)] (by decide) (by decide +kernel)
+  have v7 : Good 879 973 :=
+    certify [
+      (879,235160,484,10), (880,235480,485,10), (881,236360,486,10), (882,236612,486,10),
+      (883,237494,487,10), (884,237878,487,10), (885,238342,488,10), (886,238784,488,10),
+      (887,239670,489,10), (888,239958,489,10), (889,240714,490,10), (890,241066,490,10),
+      (891,241606,491,10), (892,242050,491,10), (893,242878,492,10), (894,243174,493,10),
+      (895,243886,493,10), (896,244270,494,10), (897,244798,494,10), (898,245246,495,10),
+      (900,246326,496,10), (901,247158,497,10), (902,247558,497,10), (903,248062,498,10),
+      (904,248510,498,10), (905,249230,499,10), (906,249530,499,10), (907,250436,500,10),
+      (908,250888,500,10), (909,251488,501,10), (910,251776,501,10), (911,252686,502,10),
+      (912,252974,502,10), (913,253794,503,10), (914,254250,504,10), (915,254730,504,10),
+      (916,255186,505,10), (917,255966,505,10), (918,256254,506,10), (919,257172,507,10),
+      (920,257524,507,10), (921,258136,508,10), (922,258596,508,10), (924,259676,509,10),
+      (925,260396,510,10), (926,260858,510,10), (927,261470,511,10), (928,261918,511,10),
+      (930,263086,512,10), (931,263842,513,10), (932,264306,514,10), (933,264926,514,10),
+      (934,265392,515,10), (935,266032,515,10), (936,266320,516,10), (937,267256,516,10),
+      (938,267652,517,10), (939,268276,517,10), (940,268644,518,10), (941,269584,519,10),
+      (942,269896,519,10), (943,270776,520,10), (944,271240,520,10), (945,271672,521,10),
+      (946,272092,521,10), (947,273038,522,10), (948,273350,522,10), (949,274214,523,10),
+      (950,274574,523,10), (951,275206,524,10), (952,275590,524,10), (953,276542,525,10),
+      (954,276854,526,10), (955,277614,526,10), (956,278090,527,10), (957,278650,527,10),
+      (958,279128,528,10), (960,280200,529,10), (961,281130,530,10), (962,281562,530,10),
+      (963,282198,531,10), (964,282678,531,10), (966,283710,532,10), (967,284676,533,10),
+      (968,285116,533,10), (969,285692,534,10), (970,286076,534,10), (971,287046,535,10),
+      (972,287370,536,10), (973,288198,536,10)] (by decide) (by decide +kernel)
+  have v8 : Good 974 1074 :=
+    certify [
+      (974,288684,537,10), (975,289164,537,10), (976,289644,538,10), (977,290620,539,10),
+      (978,290944,539,10), (979,291824,540,10), (980,292160,540,10), (981,292808,541,10),
+      (982,293298,541,10), (983,294280,542,10), (984,294600,542,10), (985,295384,543,10),
+      (986,295832,543,10), (987,296384,544,10), (988,296816,544,10), (990,297980,545,10),
+      (991,298970,546,10), (992,299450,547,10), (993,300110,547,10), (994,300530,548,10),
+      (995,301322,548,10), (996,301650,549,10), (997,302646,550,10), (998,303144,550,10),
+      (999,303792,551,10), (1000,304192,551,10), (1001,304912,552,11), (1002,305244,552,11),
+      (1003,306172,553,11), (1004,306672,553,11), (1005,307200,554,11), (1006,307702,554,11),
+      (1008,308926,555,11), (1009,309934,556,11), (1010,310334,557,11), (1011,311006,557,11),
+      (1012,311446,558,11), (1014,312770,559,11), (1015,313442,559,11), (1016,313946,560,11),
+      (1017,314618,560,11), (1018,315126,561,11), (1020,316400,562,11), (1021,317420,563,11),
+      (1022,317852,563,11), (1023,318452,564,11), (1024,318964,564,11), (1026,320088,565,11),
+      (1027,321024,566,11), (1028,321536,567,11), (1029,322124,567,11), (1030,322532,567,11),
+      (1031,323562,568,11), (1032,323898,569,11), (1033,324930,570,11), (1034,325390,570,11),
+      (1035,325918,570,11), (1036,326350,571,11), (1037,327310,572,11), (1038,327654,572,11),
+      (1039,328692,573,11), (1040,329076,573,11), (1041,329768,574,11), (1042,330288,574,11),
+      (1044,331512,575,11), (1045,332232,576,11), (1046,332754,576,11), (1047,333450,577,11),
+      (1048,333970,577,11), (1050,335258,579,11), (1051,336308,579,11), (1052,336832,580,11),
+      (1053,337480,580,11), (1054,337960,581,11), (1056,339120,582,11), (1057,340020,583,11),
+      (1058,340526,583,11), (1059,341230,584,11), (1060,341646,584,11), (1062,343054,585,11),
+      (1063,344116,586,11), (1064,344548,586,11), (1065,345108,587,11), (1066,345588,587,11),
+      (1068,346900,588,11), (1069,347968,589,11), (1070,348392,590,11), (1071,348968,590,11),
+      (1072,349496,591,11), (1074,350860,592,11)] (by decide) (by decide +kernel)
+  have v9 : Good 1075 1183 :=
+    certify [
+      (1075,351700,593,11), (1076,352236,593,11), (1077,352952,594,11), (1078,353372,594,11),
+      (1080,354644,595,11), (1081,355656,596,11), (1082,356196,596,11), (1083,356880,597,11),
+      (1084,357420,597,11), (1086,358500,598,11), (1087,359586,599,11), (1088,360098,600,11),
+      (1089,360758,600,11), (1090,361190,600,11), (1092,362568,602,11), (1093,363660,603,11),
+      (1094,364206,603,11), (1095,364782,603,11), (1096,365326,604,11), (1098,366782,605,11),
+      (1099,367718,606,11), (1100,368118,606,11), (1101,368850,607,11), (1102,369354,607,11),
+      (1104,370808,608,11), (1105,371576,609,11), (1106,372044,609,11), (1107,372764,610,11),
+      (1108,373316,610,11), (1110,374712,612,11), (1111,375712,612,11), (1112,376264,613,11),
+      (1113,376888,613,11), (1114,377444,614,11), (1116,378692,615,11), (1117,379808,616,11),
+      (1118,380312,616,11), (1120,381440,617,11), (1122,382804,618,11), (1123,383926,619,11),
+      (1124,384486,620,11), (1125,385086,620,11), (1126,385648,621,11), (1128,386940,622,11),
+      (1129,388068,622,11), (1130,388516,623,11), (1131,389188,623,11), (1132,389752,624,11),
+      (1134,391096,625,11), (1135,392000,626,11), (1136,392560,626,11), (1137,393316,627,11),
+      (1138,393884,627,11), (1140,395228,628,11), (1141,396200,629,11), (1142,396770,629,11),
+      (1143,397526,630,11), (1144,398006,630,11), (1146,399298,631,11), (1147,400378,632,11),
+      (1148,400858,633,11), (1149,401622,633,11), (1150,402062,634,11), (1152,403596,635,11),
+      (1153,404748,636,11), (1154,405324,636,11), (1155,405804,637,11), (1156,406348,637,11),
+      (1158,407788,638,11), (1159,408868,639,11), (1160,409316,639,11), (1161,410072,640,11),
+      (1162,410564,640,11), (1164,412110,641,11), (1165,413038,642,11), (1166,413558,643,11),
+      (1167,414334,643,11), (1168,414910,644,11), (1170,416194,645,11), (1171,417364,646,11),
+      (1172,417948,646,11), (1173,418652,647,11), (1174,419238,647,11), (1176,420494,648,11),
+      (1177,421554,649,11), (1178,422094,649,11), (1179,422874,650,11), (1180,423338,650,11),
+      (1182,424910,651,11), (1183,425846,652,11)] (by decide) (by decide +kernel)
+  have v10 : Good 1184 1293 :=
+    certify [
+      (1184,426422,653,11), (1185,427046,653,11), (1186,427638,653,11), (1188,429184,655,11),
+      (1190,430688,656,11), (1191,431480,656,11), (1192,432072,657,11), (1194,433660,658,11),
+      (1195,434612,659,11), (1196,435140,659,11), (1197,435788,660,11), (1198,436386,660,11),
+      (1200,437786,661,11), (1201,438986,662,11), (1202,439586,663,11), (1203,440386,663,11),
+      (1204,440890,663,11), (1206,442246,665,11), (1207,443366,665,11), (1208,443966,666,11),
+      (1210,445126,667,11), (1212,446558,668,11), (1213,447770,669,11), (1214,448376,669,11),
+      (1215,449024,670,11), (1216,449600,670,11), (1218,451152,671,11), (1220,452776,672,11),
+      (1221,453496,673,11), (1222,454048,673,11), (1224,455654,675,11), (1225,456494,675,11),
+      (1226,457106,676,11), (1227,457922,676,11), (1228,458534,677,11), (1230,460082,678,11),
+      (1232,461792,679,11), (1233,462608,680,11), (1234,463224,680,11), (1236,464496,681,11),
+      (1237,465732,682,11), (1238,466350,682,11), (1240,467526,683,11), (1242,469074,684,11),
+      (1243,470194,685,11), (1244,470814,686,11), (1245,471470,686,11), (1246,471998,687,11),
+      (1248,473558,688,11), (1250,475306,689,11), (1251,476134,690,11), (1252,476758,690,11),
+      (1254,478186,691,11), (1255,479186,692,11), (1256,479810,692,11), (1257,480646,693,11),
+      (1258,481222,693,11), (1260,482768,694,11), (1261,483920,695,11), (1262,484550,696,11),
+      (1263,485390,696,11), (1264,486014,697,11), (1266,487314,698,11), (1267,488394,698,11),
+      (1268,489026,699,11), (1270,490358,700,11), (1272,491974,701,11), (1274,493666,702,11),
+      (1275,494306,703,11), (1276,494866,703,11), (1278,496562,704,11), (1280,498352,705,11),
+      (1281,499072,706,11), (1282,499712,706,11), (1284,501418,708,11), (1285,502442,708,11),
+      (1286,503084,709,11), (1288,504332,710,11), (1290,505956,711,11), (1291,507246,712,11),
+      (1292,507822,712,11), (1293,508682,713,11)] (by decide) (by decide +kernel)
+  have v11 : Good 1294 1401 :=
+    certify [
+      (1294,509328,713,11), (1296,510624,714,11), (1297,511920,715,11), (1298,512500,715,11),
+      (1300,513844,716,11), (1302,515504,717,11), (1303,516806,718,11), (1304,517454,719,11),
+      (1305,518126,719,11), (1306,518778,720,11), (1308,520516,721,11), (1310,521996,722,11),
+      (1311,522788,723,11), (1312,523428,723,11), (1314,525060,724,11), (1315,526108,725,11),
+      (1316,526660,725,11), (1317,527536,726,11), (1318,528194,726,11), (1320,529832,727,11),
+      (1321,531152,728,11), (1322,531812,729,11), (1323,532568,729,11), (1324,533228,730,11),
+      (1326,534652,731,11), (1327,535978,732,11), (1328,536634,732,11), (1330,537950,733,11),
+      (1332,539592,734,12), (1333,540852,735,12), (1334,541468,735,12), (1335,542172,736,12),
+      (1336,542836,736,12), (1338,544420,737,12), (1340,546172,739,12), (1341,547060,739,12),
+      (1342,547660,740,12), (1344,549292,741,12), (1345,550364,741,12), (1346,551036,742,12),
+      (1347,551932,742,12), (1348,552604,743,12), (1350,554224,744,12), (1351,555376,745,12),
+      (1352,556000,745,12), (1353,556800,746,12), (1354,557476,746,12), (1356,559004,747,12),
+      (1358,560856,748,12), (1360,562268,749,12), (1362,564080,751,12), (1363,565368,751,12),
+      (1365,566544,752,12), (1366,567226,753,12), (1368,569024,754,12), (1370,570900,755,12),
+      (1371,571812,756,12), (1372,572400,756,12), (1374,574228,757,12), (1375,575228,758,12),
+      (1376,575900,758,12), (1377,576764,759,12), (1378,577388,759,12), (1380,578916,760,12),
+      (1381,580296,761,12), (1382,580986,762,12), (1383,581906,762,12), (1384,582594,763,12),
+      (1386,584058,764,12), (1387,585354,765,12), (1388,586046,765,12), (1390,587522,766,12),
+      (1392,589242,767,12), (1393,590430,768,12), (1394,591070,768,12), (1395,591790,769,12),
+      (1396,592486,769,12), (1398,594210,770,12), (1400,596088,772,12), (1401,597020,772,12)] (by decide) (by decide +kernel)
+  have v12 : Good 1402 1510 :=
+    certify [
+      (1402,597720,773,12), (1404,599472,774,12), (1405,600592,774,12), (1406,601240,775,12),
+      (1407,602032,775,12), (1408,602672,776,12), (1410,604448,777,12), (1411,605760,778,12),
+      (1412,606464,778,12), (1414,608000,779,12), (1416,609592,780,12), (1417,610888,781,12),
+      (1418,611596,782,12), (1420,612996,782,12), (1422,614640,783,12), (1423,616062,784,12),
+      (1424,616766,785,12), (1425,617486,785,12), (1426,618146,786,12), (1428,619956,787,12),
+      (1430,621864,788,12), (1431,622800,789,12), (1432,623512,789,12), (1434,625420,790,12),
+      (1435,626380,791,12), (1436,627096,791,12), (1437,628052,792,12), (1438,628770,792,12),
+      (1440,630592,794,12), (1442,632504,795,12), (1443,633368,795,12), (1444,634052,796,12),
+      (1446,635620,797,12), (1447,637066,798,12), (1448,637786,798,12), (1450,639138,799,12),
+      (1452,641028,800,12), (1453,642480,801,12), (1454,643206,802,12), (1456,644550,802,12),
+      (1458,646416,804,12), (1460,648450,805,12), (1461,649422,805,12), (1462,650094,806,12),
+      (1464,651654,807,12), (1465,652822,807,12), (1466,653554,808,12), (1467,654526,809,12),
+      (1468,655258,809,12), (1470,656938,810,12), (1471,658408,811,12), (1472,659112,811,12),
+      (1474,660752,812,12), (1476,662392,813,12), (1477,663652,814,12), (1478,664390,815,12),
+      (1480,665862,816,12), (1482,667774,817,12), (1484,669880,818,12), (1485,670600,818,12),
+      (1486,671342,819,12), (1488,673308,820,12), (1490,675388,821,12), (1491,676228,822,12),
+      (1492,676972,822,12), (1494,678956,823,12), (1496,680652,825,12), (1498,682284,826,12),
+      (1500,684182,827,12), (1501,685586,828,12), (1502,686336,828,12), (1503,687332,829,12),
+      (1504,688068,829,12), (1506,689576,830,12), (1508,691608,831,12), (1510,693212,832,12)] (by decide) (by decide +kernel)
+  have v13 : Good 1511 1626 :=
+    certify [
+      (1512,695154,833,12), (1513,696562,834,12), (1514,697318,835,12), (1515,698118,835,12),
+      (1516,698874,835,12), (1518,700754,837,12), (1520,702590,838,12), (1521,703526,838,12),
+      (1522,704286,839,12), (1524,706312,840,12), (1526,708160,841,12), (1527,709176,842,12),
+      (1528,709936,842,12), (1530,711700,843,12), (1531,713230,844,12), (1532,713994,844,12),
+      (1534,715554,845,12), (1536,717290,846,12), (1537,718746,847,12), (1538,719514,848,12),
+      (1540,720966,849,12), (1542,722930,850,12), (1543,724472,851,12), (1544,725240,851,12),
+      (1545,726056,852,12), (1546,726828,852,12), (1548,728484,853,12), (1550,730632,854,12),
+      (1551,731552,855,12), (1552,732320,855,12), (1554,734304,856,12), (1555,735544,857,12),
+      (1556,736320,858,12), (1558,738072,859,12), (1560,740014,860,12), (1562,742046,861,12),
+      (1564,743790,862,12), (1566,745542,863,12), (1568,747780,864,12), (1570,749448,865,12),
+      (1572,751538,866,12), (1573,752858,867,12), (1575,754364,868,12), (1576,755148,868,12),
+      (1578,757148,870,12), (1580,759350,871,12), (1582,760982,872,12), (1584,763044,873,12),
+      (1586,765028,874,12), (1588,766832,875,12), (1590,768604,876,12), (1591,770116,877,12),
+      (1592,770908,878,12), (1594,772748,879,12), (1596,774300,879,12), (1598,776632,881,12),
+      (1600,778232,882,12), (1602,780360,883,12), (1604,782528,884,12), (1606,784096,885,12),
+      (1608,786230,886,12), (1610,788366,887,12), (1612,790154,888,12), (1614,792302,890,12),
+      (1616,794254,891,12), (1618,795902,892,12), (1620,797952,893,12), (1622,800382,894,12),
+      (1624,802134,895,12), (1626,803874,896,12)] (by decide) (by decide +kernel)
+  have v14 : Good 1627 1758 :=
+    certify [
+      (1628,806220,897,12), (1630,807948,898,12), (1632,809852,899,12), (1634,812148,901,12),
+      (1636,813828,902,12), (1638,815896,903,12), (1640,818016,904,12), (1642,819928,905,12),
+      (1644,822032,906,12), (1646,823958,907,12), (1648,825854,908,12), (1650,827790,909,12),
+      (1652,829998,911,12), (1654,831832,912,12), (1656,833680,913,12), (1658,836164,914,12),
+      (1660,837756,915,12), (1662,839808,916,12), (1664,842238,917,12), (1666,843774,918,12),
+      (1668,845992,919,12), (1670,848324,921,12), (1672,850156,922,12), (1674,852124,923,12),
+      (1676,854280,924,12), (1678,856126,925,12), (1680,858094,926,12), (1682,860546,927,12),
+      (1684,862346,928,12), (1686,864250,929,12), (1688,866530,930,12), (1690,868278,931,12),
+      (1692,870414,932,12), (1694,872766,934,12), (1696,874494,935,12), (1698,876754,936,12),
+      (1700,879092,937,12), (1702,880856,938,12), (1704,882976,939,12), (1706,885028,940,12),
+      (1708,886884,941,12), (1710,889024,942,12), (1712,891496,944,12), (1714,893492,945,12),
+      (1716,895148,946,12), (1718,897606,947,12), (1720,899418,948,12), (1722,901618,949,12),
+      (1724,904200,950,12), (1726,905942,951,12), (1728,908078,952,12), (1730,910062,953,13),
+      (1732,912078,955,13), (1734,914354,956,13), (1736,916458,957,13), (1738,918390,958,13),
+      (1740,920494,959,13), (1742,923026,960,13), (1744,924874,961,13), (1746,926842,962,13),
+      (1748,929380,964,13), (1750,931020,964,13), (1752,933228,966,13), (1754,935856,967,13),
+      (1756,937596,968,13), (1758,939680,969,13)] (by decide) (by decide +kernel)
+  have v15 : Good 1759 1888 :=
+    certify [
+      (1760,942078,970,13), (1762,944130,971,13), (1764,946314,972,13), (1766,948604,973,13),
+      (1768,950452,974,13), (1770,952596,976,13), (1772,954800,977,13), (1774,956862,978,13),
+      (1776,958838,979,13), (1778,961370,980,13), (1780,963258,981,13), (1782,965430,982,13),
+      (1784,968100,983,13), (1786,969696,984,13), (1788,972074,985,13), (1790,974574,987,13),
+      (1792,976530,988,13), (1794,978678,989,13), (1796,981006,990,13), (1798,983042,991,13),
+      (1800,985058,992,13), (1802,987690,993,13), (1804,989690,994,13), (1806,991562,995,13),
+      (1808,994114,997,13), (1810,996022,998,13), (1812,998432,999,13), (1814,1000850,1000,13),
+      (1816,1002634,1001,13), (1818,1004950,1002,13), (1820,1007222,1003,13), (1822,1009344,1004,13),
+      (1824,1011742,1005,13), (1826,1014002,1006,13), (1828,1015922,1007,13), (1830,1018142,1009,13),
+      (1832,1020884,1010,13), (1834,1022768,1011,13), (1836,1024808,1012,13), (1838,1027386,1013,13),
+      (1840,1029314,1014,13), (1842,1031498,1015,13), (1844,1034146,1016,13), (1846,1035946,1017,13),
+      (1848,1038272,1018,13), (1850,1040798,1020,13), (1852,1042954,1021,13), (1854,1045294,1022,13),
+      (1856,1047438,1023,13), (1858,1049602,1024,13), (1860,1051642,1025,13), (1862,1054258,1026,13),
+      (1864,1056374,1027,13), (1866,1058482,1028,13), (1868,1061280,1030,13), (1870,1062976,1031,13),
+      (1872,1065422,1032,13), (1874,1068230,1033,13), (1876,1070022,1034,13), (1878,1072522,1035,13),
+      (1880,1075136,1036,13), (1882,1077156,1037,13), (1884,1079388,1038,13), (1886,1081612,1040,13),
+      (1888,1083692,1041,13)] (by decide) (by decide +kernel)
+  have v16 : Good 1889 2010 :=
+    certify [
+      (1890,1086012,1042,13), (1892,1088652,1043,13), (1894,1090858,1044,13), (1896,1092994,1045,13),
+      (1898,1095478,1046,13), (1900,1097458,1047,13), (1902,1099990,1048,13), (1904,1102478,1049,13),
+      (1906,1104438,1050,13), (1908,1106968,1052,13), (1910,1109532,1053,13), (1912,1111492,1054,13),
+      (1914,1113964,1055,13), (1916,1116448,1056,13), (1918,1118524,1057,13), (1920,1120836,1058,13),
+      (1922,1123558,1059,13), (1924,1125702,1060,13), (1926,1127538,1061,13), (1928,1130338,1063,13),
+      (1930,1132390,1064,13), (1932,1134848,1065,13), (1934,1137746,1066,13), (1936,1139634,1067,13),
+      (1938,1141986,1068,13), (1940,1144410,1069,13), (1942,1146672,1070,13), (1944,1149168,1071,13),
+      (1946,1151548,1073,13), (1948,1153680,1074,13), (1950,1156108,1075,13), (1952,1159018,1076,13),
+      (1954,1161074,1077,13), (1956,1163130,1078,13), (1958,1165846,1079,13), (1960,1167822,1080,13),
+      (1962,1170342,1081,13), (1964,1173122,1083,13), (1966,1175144,1084,13), (1968,1177464,1085,13),
+      (1970,1180028,1086,13), (1972,1182220,1087,13), (1974,1184744,1088,13), (1976,1187168,1089,13),
+      (1978,1189408,1090,13), (1980,1191866,1091,13), (1982,1194548,1092,13), (1984,1196828,1093,13),
+      (1986,1199072,1095,13), (1988,1201898,1096,13), (1990,1203842,1097,13), (1992,1206298,1098,13),
+      (1994,1209286,1099,13), (1996,1211146,1100,13), (1998,1213790,1101,13), (2000,1216588,1102,13),
+      (2002,1218540,1103,13), (2004,1221206,1105,13), (2006,1223734,1106,13), (2008,1226066,1107,13),
+      (2010,1228274,1108,13)] (by decide) (by decide +kernel)
+  have v17 : Good 2011 2124 :=
+    certify [
+      (2012,1231288,1109,13), (2014,1233424,1110,13), (2016,1235440,1111,13), (2018,1238464,1112,13),
+      (2020,1240608,1113,13), (2022,1243212,1114,13), (2024,1245724,1116,13), (2026,1247816,1117,13),
+      (2028,1250466,1118,13), (2030,1253166,1119,13), (2032,1255526,1120,13), (2034,1258106,1121,13),
+      (2036,1260562,1122,13), (2038,1262732,1123,13), (2040,1265282,1124,13), (2042,1268174,1126,13),
+      (2044,1270394,1127,13), (2046,1272626,1128,13), (2048,1275586,1129,13), (2050,1277750,1130,13),
+      (2052,1280150,1131,13), (2054,1283138,1132,13), (2056,1285250,1133,13), (2058,1287598,1134,13),
+      (2060,1290374,1135,13), (2062,1292772,1137,13), (2064,1295506,1138,13), (2066,1297930,1139,13),
+      (2068,1300098,1140,13), (2070,1302694,1141,13), (2072,1305502,1142,13), (2074,1307842,1143,13),
+      (2076,1310170,1144,13), (2078,1313188,1145,13), (2080,1315036,1146,13), (2082,1317808,1147,13),
+      (2084,1320930,1149,13), (2086,1322922,1150,13), (2088,1325680,1151,13), (2090,1328488,1152,13),
+      (2092,1330812,1153,13), (2094,1333092,1154,13), (2096,1335804,1155,13), (2098,1338244,1156,13),
+      (2100,1340822,1157,13), (2102,1343772,1159,13), (2104,1346220,1160,13), (2106,1348548,1161,13),
+      (2108,1351272,1162,13), (2110,1353408,1163,13), (2112,1356158,1164,13), (2114,1359170,1165,13),
+      (2116,1361286,1166,13), (2118,1364006,1167,13), (2120,1366782,1169,13), (2122,1369042,1170,13),
+      (2124,1371658,1171,13)] (by decide) (by decide +kernel)
+  have v18 : Good 2125 2236 :=
+    certify [
+      (2126,1374320,1172,13), (2128,1376600,1173,13), (2130,1379288,1174,13), (2132,1382378,1175,13),
+      (2134,1384742,1176,13), (2136,1386886,1177,13), (2138,1390090,1179,13), (2140,1392258,1179,13),
+      (2142,1394974,1181,13), (2144,1398172,1182,13), (2146,1400140,1183,13), (2148,1402868,1184,13),
+      (2150,1405544,1185,13), (2152,1408044,1186,13), (2154,1410912,1187,13), (2156,1413472,1188,13),
+      (2158,1415892,1189,13), (2160,1418484,1191,13), (2162,1421656,1192,13), (2164,1423960,1193,13),
+      (2166,1426372,1194,13), (2168,1429412,1195,13), (2170,1431572,1196,13), (2172,1434284,1197,13),
+      (2174,1437450,1198,13), (2176,1439594,1199,13), (2178,1442114,1200,13), (2180,1445156,1202,13),
+      (2182,1447698,1203,13), (2184,1450362,1204,13), (2186,1453038,1205,13), (2188,1455588,1206,13),
+      (2190,1458144,1207,13), (2192,1461104,1208,13), (2194,1463544,1209,13), (2196,1466016,1210,13),
+      (2198,1468980,1212,14), (2200,1471244,1212,14), (2202,1474076,1214,14), (2204,1477286,1215,14),
+      (2206,1479396,1216,14), (2208,1482306,1217,14), (2210,1485236,1218,14), (2212,1487492,1219,14),
+      (2214,1490424,1220,14), (2216,1493296,1222,14), (2218,1495880,1223,14), (2220,1498352,1224,14),
+      (2222,1501572,1225,14), (2224,1503972,1226,14), (2226,1506356,1227,14), (2228,1509548,1228,14),
+      (2230,1511920,1229,14), (2232,1514752,1230,14), (2234,1517548,1231,14), (2236,1519740,1232,14)] (by decide) (by decide +kernel)
+  have v19 : Good 2237 2346 :=
+    certify [
+      (2238,1522720,1233,14), (2240,1525726,1235,14), (2242,1528246,1236,14), (2244,1531128,1237,14),
+      (2246,1534042,1238,14), (2248,1536434,1239,14), (2250,1539098,1240,14), (2252,1542472,1241,14),
+      (2254,1544896,1242,14), (2256,1547232,1243,14), (2258,1550520,1245,14), (2260,1552916,1246,14),
+      (2262,1555316,1247,14), (2264,1558604,1248,14), (2266,1560824,1249,14), (2268,1563738,1250,14),
+      (2270,1566910,1251,14), (2272,1569542,1252,14), (2274,1572570,1254,14), (2276,1575146,1255,14),
+      (2278,1577522,1255,14), (2280,1580282,1257,14), (2282,1583534,1258,14), (2284,1586194,1259,14),
+      (2286,1588774,1260,14), (2288,1592020,1261,14), (2290,1594228,1262,14), (2292,1597172,1263,14),
+      (2294,1600544,1265,14), (2296,1602656,1265,14), (2298,1605716,1267,14), (2300,1608576,1268,14),
+      (2302,1611118,1269,14), (2304,1613818,1270,14), (2306,1616810,1271,14), (2308,1619498,1272,14),
+      (2310,1622286,1273,14), (2312,1625684,1275,14), (2314,1628276,1276,14), (2316,1630892,1277,14),
+      (2318,1633952,1278,14), (2320,1636392,1279,14), (2322,1639248,1280,14), (2324,1642432,1281,14),
+      (2326,1644794,1282,14), (2328,1647698,1283,14), (2330,1650802,1284,14), (2332,1653138,1285,14),
+      (2334,1656246,1286,14), (2336,1659262,1288,14), (2338,1661698,1289,14), (2340,1664612,1290,14),
+      (2342,1668122,1291,14), (2344,1670690,1292,14), (2346,1672978,1293,14)] (by decide) (by decide +kernel)
+  have v20 : Good 2347 2452 :=
+    certify [
+      (2348,1676496,1294,14), (2350,1678928,1295,14), (2352,1681950,1296,14), (2354,1685170,1298,14),
+      (2356,1687498,1299,14), (2358,1690634,1300,14), (2360,1693578,1301,14), (2362,1696330,1302,14),
+      (2364,1699322,1303,14), (2366,1701938,1304,14), (2368,1704662,1305,14), (2370,1707530,1306,14),
+      (2372,1711084,1308,14), (2374,1713614,1309,14), (2376,1716134,1310,14), (2378,1719630,1311,14),
+      (2380,1721838,1312,14), (2382,1725010,1313,14), (2384,1728576,1314,14), (2386,1731016,1315,14),
+      (2388,1733608,1316,14), (2390,1736948,1317,14), (2392,1739596,1318,14), (2394,1742636,1320,14),
+      (2396,1745744,1321,14), (2398,1748296,1322,14), (2400,1751334,1323,14), (2402,1754592,1324,14),
+      (2404,1757376,1325,14), (2406,1759904,1326,14), (2408,1763208,1327,14), (2410,1765608,1328,14),
+      (2412,1768810,1329,14), (2414,1772198,1331,14), (2416,1774454,1332,14), (2418,1777590,1333,14),
+      (2420,1780790,1334,14), (2422,1783430,1335,14), (2424,1786652,1336,14), (2426,1789784,1337,14),
+      (2428,1792612,1338,14), (2430,1795336,1339,14), (2432,1798408,1341,14), (2434,1801244,1342,14),
+      (2436,1803860,1343,14), (2438,1807440,1344,14), (2440,1810020,1345,14), (2442,1813180,1346,14),
+      (2444,1816372,1347,14), (2446,1818890,1348,14), (2448,1822104,1349,14), (2450,1825284,1351,14),
+      (2452,1828020,1352,14)] (by decide) (by decide +kernel)
+  have v21 : Good 2453 2554 :=
+    certify [
+      (2454,1831056,1353,14), (2456,1834240,1354,14), (2458,1836764,1355,14), (2460,1839862,1356,14),
+      (2462,1843424,1357,14), (2464,1846024,1358,14), (2466,1848632,1359,14), (2468,1852330,1361,14),
+      (2470,1854838,1361,14), (2472,1857766,1362,14), (2474,1861474,1364,14), (2476,1863910,1365,14),
+      (2478,1867082,1366,14), (2480,1870418,1367,14), (2482,1873222,1368,14), (2484,1876294,1369,14),
+      (2486,1879094,1370,14), (2488,1881990,1371,14), (2490,1884986,1372,14), (2492,1888434,1374,14),
+      (2494,1891266,1375,14), (2496,1894026,1376,14), (2498,1897534,1377,14), (2500,1899878,1378,14),
+      (2502,1903106,1379,14), (2504,1906856,1380,14), (2506,1909252,1381,14), (2508,1912348,1382,14),
+      (2510,1915652,1384,14), (2512,1918520,1385,14), (2514,1921504,1386,14), (2516,1924664,1387,14),
+      (2518,1927598,1388,14), (2520,1930454,1389,14), (2522,1934126,1390,14), (2524,1937010,1391,14),
+      (2526,1939850,1392,14), (2528,1943150,1393,14), (2530,1945710,1394,14), (2532,1949080,1396,14),
+      (2534,1952528,1397,14), (2536,1955040,1398,14), (2538,1958304,1399,14), (2540,1961850,1400,14),
+      (2542,1964370,1401,14), (2544,1967744,1402,14), (2546,1970964,1403,14), (2548,1973664,1404,14),
+      (2550,1976852,1406,14), (2552,1980522,1407,14), (2554,1983382,1408,14)] (by decide) (by decide +kernel)
+  have v22 : Good 2555 2652 :=
+    certify [
+      (2556,1985950,1409,14), (2558,1989784,1410,14), (2560,1992512,1411,14), (2562,1995584,1412,14),
+      (2564,1999184,1413,14), (2566,2001762,1414,14), (2568,2005010,1415,14), (2570,2008230,1417,14),
+      (2572,2011226,1418,14), (2574,2014406,1419,14), (2576,2017502,1420,14), (2578,2020506,1421,14),
+      (2580,2023756,1422,14), (2582,2027510,1423,14), (2584,2030102,1424,14), (2586,2032802,1425,14),
+      (2588,2036470,1427,14), (2590,2039058,1427,14), (2592,2042512,1429,14), (2594,2046400,1430,14),
+      (2596,2048936,1431,14), (2598,2051984,1432,14), (2600,2055408,1433,14), (2602,2058340,1434,14),
+      (2604,2061508,1435,14), (2606,2064890,1436,14), (2608,2067746,1437,14), (2610,2071026,1439,14),
+      (2612,2074562,1440,14), (2614,2077452,1441,14), (2616,2080404,1442,14), (2618,2083980,1443,14),
+      (2620,2086748,1444,14), (2622,2090160,1445,14), (2624,2093960,1447,14), (2626,2096360,1447,14),
+      (2628,2099744,1449,14), (2630,2103172,1450,14), (2632,2106028,1451,14), (2634,2109536,1452,14),
+      (2636,2112772,1453,14), (2638,2115842,1454,14), (2640,2118498,1455,14), (2642,2122302,1456,14),
+      (2644,2125382,1457,14), (2646,2128162,1458,14), (2648,2132128,1460,14), (2650,2134932,1461,14),
+      (2652,2138100,1462,14)] (by decide) (by decide +kernel)
+  have v23 : Good 2653 2746 :=
+    certify [
+      (2654,2141694,1463,14), (2656,2144398,1464,14), (2658,2147938,1465,14), (2660,2151460,1466,14),
+      (2662,2154442,1467,14), (2664,2157968,1469,14), (2666,2161148,1470,14), (2668,2163892,1471,14),
+      (2670,2167092,1472,14), (2672,2171090,1473,14), (2674,2173850,1474,14), (2676,2176858,1475,14),
+      (2678,2180758,1476,14), (2680,2183470,1477,14), (2682,2186650,1478,14), (2684,2190532,1480,14),
+      (2686,2193204,1480,14), (2688,2196658,1482,14), (2690,2200418,1483,14), (2692,2203346,1484,14),
+      (2694,2206934,1485,14), (2696,2209958,1486,14), (2698,2212898,1487,14), (2700,2216316,1488,14),
+      (2702,2220060,1489,14), (2704,2222972,1490,14), (2706,2225932,1491,14), (2708,2229990,1493,14),
+      (2710,2232582,1494,14), (2712,2236188,1495,14), (2714,2240176,1496,14), (2716,2242768,1497,14),
+      (2718,2245828,1498,14), (2720,2249570,1499,14), (2722,2252742,1500,14), (2724,2255974,1501,14),
+      (2726,2259422,1503,14), (2728,2262422,1504,14), (2730,2265726,1505,14), (2732,2269820,1506,14),
+      (2734,2273006,1507,14), (2736,2276054,1508,14), (2738,2279498,1509,14), (2740,2282226,1510,14),
+      (2742,2285878,1511,14), (2744,2289574,1513,14), (2746,2292386,1514,15)] (by decide) (by decide +kernel)
+  have v24 : Good 2747 2842 :=
+    certify [
+      (2748,2295938,1515,15), (2750,2299686,1516,15), (2752,2302590,1517,15), (2754,2306206,1518,15),
+      (2756,2309470,1519,15), (2758,2312482,1520,15), (2760,2315826,1521,15), (2762,2319706,1523,15),
+      (2764,2322922,1524,15), (2766,2325714,1525,15), (2768,2329856,1526,15), (2770,2332640,1527,15),
+      (2772,2335952,1528,15), (2774,2339916,1529,15), (2776,2342740,1530,15), (2778,2346440,1531,15),
+      (2780,2349920,1532,15), (2782,2353028,1533,15), (2784,2356344,1535,15), (2786,2359756,1536,15),
+      (2788,2362892,1537,15), (2790,2366400,1538,15), (2792,2370582,1539,15), (2794,2373354,1540,15),
+      (2796,2376298,1541,15), (2798,2380492,1542,15), (2800,2383312,1543,15), (2802,2387044,1545,15),
+      (2804,2391246,1546,15), (2806,2393846,1547,15), (2808,2397110,1548,15), (2810,2400986,1549,15),
+      (2812,2404154,1550,15), (2814,2407634,1551,15), (2816,2411162,1552,15), (2818,2414442,1553,15),
+      (2820,2417996,1554,15), (2822,2421468,1556,15), (2824,2424756,1557,15), (2826,2427932,1558,15),
+      (2828,2431692,1559,15), (2830,2434580,1560,15), (2832,2438172,1561,15), (2834,2442300,1562,15),
+      (2836,2445012,1563,15), (2838,2448688,1564,15), (2840,2452464,1566,15), (2842,2455532,1567,15)] (by decide) (by decide +kernel)
+  have v25 : Good 2843 2936 :=
+    certify [
+      (2844,2459310,1568,15), (2846,2463004,1569,15), (2848,2466140,1570,15), (2850,2469020,1571,15),
+      (2852,2473190,1572,15), (2854,2476512,1573,15), (2856,2479560,1574,15), (2858,2483844,1576,15),
+      (2860,2486708,1576,15), (2862,2490504,1578,15), (2864,2494376,1579,15), (2866,2497328,1580,15),
+      (2868,2501040,1581,15), (2871,2506380,1583,15), (2873,2510308,1584,15), (2875,2513464,1585,15),
+      (2877,2516532,1586,15), (2878,2517970,1586,15), (2880,2521616,1587,15), (2882,2525688,1589,15),
+      (2884,2528772,1590,15), (2886,2531940,1591,15), (2888,2536194,1592,15), (2890,2539190,1593,15),
+      (2892,2542586,1594,15), (2894,2546652,1595,15), (2896,2549628,1596,15), (2898,2553316,1597,15),
+      (2900,2557100,1599,15), (2902,2560482,1600,15), (2904,2564264,1601,15), (2906,2567684,1602,15),
+      (2908,2570864,1603,15), (2910,2574540,1604,15), (2912,2578492,1605,15), (2914,2581812,1606,15),
+      (2916,2584864,1607,15), (2918,2589238,1609,15), (2920,2592046,1609,15), (2922,2595790,1611,15),
+      (2924,2599942,1612,15), (2926,2602462,1613,15), (2928,2606348,1614,15), (2930,2610316,1615,15),
+      (2932,2613732,1616,15), (2934,2617212,1617,15), (2936,2621020,1618,15)] (by decide) (by decide +kernel)
+  have v26 : Good 2937 3026 :=
+    certify [
+      (2938,2624124,1619,15), (2940,2627734,1621,15), (2942,2631956,1622,15), (2944,2635308,1623,15),
+      (2946,2638448,1624,15), (2948,2642288,1625,15), (2950,2645412,1626,15), (2952,2649084,1627,15),
+      (2954,2653296,1628,15), (2956,2656340,1629,15), (2958,2660192,1631,15), (2961,2665680,1632,15),
+      (2962,2667160,1633,15), (2964,2670986,1634,15), (2966,2674836,1635,15), (2968,2677932,1636,15),
+      (2970,2681620,1637,15), (2972,2686074,1638,15), (2974,2689540,1639,15), (2976,2692420,1640,15),
+      (2978,2696644,1642,15), (2980,2699808,1643,15), (2982,2703348,1644,15), (2984,2707644,1645,15),
+      (2986,2710720,1646,15), (2988,2714560,1647,15), (2990,2718136,1648,15), (2992,2721408,1649,15),
+      (2994,2725284,1650,15), (2996,2728948,1651,15), (2998,2732390,1652,15), (3000,2736188,1654,15),
+      (3003,2742032,1655,15), (3005,2745932,1657,15), (3007,2749808,1658,15), (3009,2753136,1659,15),
+      (3010,2754144,1659,15), (3012,2758154,1660,15), (3014,2762374,1662,15), (3016,2765302,1662,15),
+      (3018,2768886,1663,15), (3020,2773104,1665,15), (3022,2776486,1666,15), (3024,2780372,1667,15),
+      (3026,2783980,1668,15)] (by decide) (by decide +kernel)
+  have v27 : Good 3027 3114 :=
+    certify [
+      (3028,2787508,1669,15), (3030,2791092,1670,15), (3032,2795196,1671,15), (3034,2798652,1672,15),
+      (3036,2801956,1673,15), (3038,2806252,1675,15), (3040,2809428,1676,15), (3042,2813404,1677,15),
+      (3045,2819116,1679,15), (3047,2823398,1680,15), (3048,2824406,1680,15), (3050,2828654,1681,15),
+      (3052,2831966,1682,15), (3054,2835922,1684,15), (3056,2839650,1685,15), (3058,2843066,1686,15),
+      (3060,2846210,1687,15), (3062,2850800,1688,15), (3064,2854368,1689,15), (3066,2857680,1690,15),
+      (3068,2862138,1691,15), (3070,2865162,1692,15), (3072,2869138,1693,15), (3074,2873222,1695,15),
+      (3076,2876358,1695,15), (3078,2880210,1697,15), (3081,2886120,1698,15), (3082,2887572,1699,15),
+      (3084,2891678,1700,15), (3086,2895684,1701,15), (3088,2898984,1702,15), (3090,2902888,1703,15),
+      (3092,2907232,1705,15), (3094,2910444,1706,15), (3096,2913924,1707,15), (3098,2918388,1708,15),
+      (3100,2921652,1709,15), (3102,2925224,1710,15), (3104,2929728,1711,15), (3106,2932864,1712,15),
+      (3108,2936584,1713,15), (3110,2940932,1714,15), (3112,2944404,1715,15), (3114,2948256,1717,15)] (by decide) (by decide +kernel)
+  have v28 : Good 3115 3205 :=
+    certify [
+      (3116,2951808,1718,15), (3118,2955442,1719,15), (3120,2959328,1720,15), (3122,2963780,1721,15),
+      (3124,2967256,1722,15), (3126,2970796,1723,15), (3128,2975220,1724,15), (3130,2978244,1725,15),
+      (3132,2982252,1726,15), (3135,2988138,1728,15), (3137,2992618,1729,15), (3139,2996686,1731,15),
+      (3141,3000022,1732,15), (3143,3004280,1733,15), (3145,3007624,1734,15), (3147,3011040,1735,15),
+      (3149,3015648,1736,15), (3151,3019360,1737,15), (3153,3023028,1738,15), (3155,3027024,1739,15),
+      (3157,3030472,1740,15), (3160,3035242,1742,15), (3162,3039226,1743,15), (3165,3045412,1745,15),
+      (3167,3050160,1746,15), (3169,3054288,1747,15), (3171,3057352,1748,15), (3173,3061780,1749,15),
+      (3175,3065312,1750,15), (3177,3069008,1751,15), (3179,3073084,1753,15), (3181,3077096,1754,15),
+      (3183,3080728,1755,15), (3186,3085372,1756,15), (3188,3090150,1757,15), (3190,3093394,1758,15),
+      (3192,3097448,1759,15), (3194,3102104,1761,15), (3196,3105256,1762,15), (3198,3109252,1763,15),
+      (3201,3115188,1764,15), (3203,3119990,1766,15), (3205,3123606,1767,15)] (by decide) (by decide +kernel)
+  have v29 : Good 3206 3293 :=
+    certify [
+      (3207,3127110,1768,15), (3209,3131918,1769,15), (3211,3135574,1770,15), (3213,3138742,1771,15),
+      (3215,3142916,1772,15), (3217,3147188,1774,15), (3220,3151868,1775,15), (3222,3156156,1776,15),
+      (3225,3162196,1778,15), (3227,3166568,1779,15), (3229,3170868,1780,15), (3231,3174168,1781,15),
+      (3233,3178888,1782,15), (3235,3182312,1783,15), (3237,3185896,1784,15), (3239,3190634,1786,15),
+      (3241,3194270,1787,15), (3243,3197914,1788,15), (3245,3201854,1789,15), (3247,3205974,1790,15),
+      (3250,3210570,1791,15), (3252,3214900,1793,15), (3255,3221218,1794,15), (3257,3225914,1796,15),
+      (3259,3230252,1797,15), (3261,3233720,1798,15), (3263,3238112,1799,15), (3265,3241744,1800,15),
+      (3267,3245264,1801,15), (3269,3249572,1802,15), (3271,3253706,1803,15), (3273,3257518,1804,15),
+      (3275,3261754,1806,15), (3277,3265754,1807,15), (3279,3269418,1808,15), (3281,3273770,1809,15),
+      (3283,3277634,1810,15), (3286,3282562,1811,15), (3288,3286746,1812,15), (3291,3292682,1814,15),
+      (3293,3297494,1815,15)] (by decide) (by decide +kernel)
+  have v30 : Good 3294 3382 :=
+    certify [
+      (3295,3301206,1816,15), (3298,3306246,1818,15), (3300,3310344,1819,15), (3302,3315156,1820,15),
+      (3304,3318744,1821,15), (3306,3322392,1822,15), (3308,3327350,1824,15), (3310,3330874,1825,15),
+      (3312,3334450,1826,15), (3315,3340954,1827,15), (3317,3345790,1829,15), (3319,3350044,1830,15),
+      (3321,3353516,1831,15), (3323,3358338,1832,15), (3325,3361602,1833,15), (3327,3365480,1834,15),
+      (3329,3370344,1835,15), (3331,3374538,1836,15), (3333,3377882,1837,15), (3335,3382012,1839,15),
+      (3337,3386336,1840,15), (3340,3391204,1841,15), (3342,3395388,1842,15), (3345,3401946,1844,15),
+      (3347,3406720,1845,15), (3349,3410936,1846,15), (3351,3414488,1847,15), (3353,3419028,1849,15),
+      (3355,3422436,1849,15), (3357,3426344,1851,15), (3359,3431286,1852,15), (3361,3435414,1853,15),
+      (3363,3439142,1854,15), (3365,3443454,1855,15), (3367,3447006,1856,15), (3370,3452274,1858,15),
+      (3372,3456764,1859,15), (3375,3463376,1861,15), (3377,3468116,1862,16), (3379,3472480,1863,16),
+      (3382,3477160,1864,16)] (by decide) (by decide +kernel)
+  have v31 : Good 3383 3472 :=
+    certify [
+      (3384,3481432,1865,16), (3386,3485828,1867,16), (3388,3489404,1867,16), (3390,3493688,1869,16),
+      (3392,3498742,1870,16), (3394,3502454,1871,16), (3396,3505886,1872,16), (3398,3510860,1873,16),
+      (3400,3514180,1874,16), (3402,3518356,1875,16), (3405,3525028,1877,16), (3407,3529994,1878,16),
+      (3409,3534030,1879,16), (3411,3537498,1880,16), (3413,3542614,1882,16), (3415,3546478,1883,16),
+      (3417,3550030,1884,16), (3419,3554882,1885,16), (3421,3558846,1886,16), (3424,3564110,1887,16),
+      (3426,3567970,1888,16), (3428,3572938,1890,16), (3430,3576382,1891,16), (3432,3580654,1892,16),
+      (3435,3587510,1894,16), (3437,3592166,1895,16), (3439,3596546,1896,16), (3441,3600050,1897,16),
+      (3443,3604890,1898,16), (3445,3608346,1899,16), (3447,3612360,1900,16), (3449,3617528,1901,16),
+      (3451,3621096,1902,16), (3453,3625120,1903,16), (3455,3629440,1905,16), (3457,3634048,1906,16),
+      (3460,3639024,1907,16), (3462,3643636,1908,16), (3465,3650266,1910,16), (3467,3655464,1911,16),
+      (3469,3660020,1913,16), (3472,3664956,1914,16)] (by decide) (by decide +kernel)
+  have v32 : Good 3473 3568 :=
+    certify [
+      (3474,3669408,1915,16), (3477,3675888,1917,16), (3480,3681380,1918,16), (3482,3686542,1920,16),
+      (3484,3690394,1921,16), (3486,3693938,1921,16), (3488,3698826,1923,16), (3490,3702542,1924,16),
+      (3492,3707184,1925,16), (3495,3713774,1927,16), (3497,3718574,1928,16), (3499,3723112,1929,16),
+      (3501,3726640,1930,16), (3503,3731632,1931,16), (3505,3735584,1932,16), (3508,3741080,1934,16),
+      (3510,3745024,1935,16), (3512,3750286,1936,16), (3514,3754126,1937,16), (3516,3757886,1938,16),
+      (3519,3765272,1940,16), (3521,3769564,1941,16), (3523,3773976,1942,16), (3526,3779256,1944,16),
+      (3528,3783790,1945,16), (3531,3790846,1947,16), (3533,3796142,1948,16), (3536,3801158,1949,16),
+      (3538,3805178,1950,16), (3540,3809644,1951,16), (3543,3816864,1953,16), (3546,3822640,1955,16),
+      (3549,3829830,1956,16), (3551,3834662,1958,16), (3553,3838694,1959,16), (3556,3843854,1960,16),
+      (3558,3848594,1961,16), (3561,3855932,1963,16), (3563,3860612,1964,16), (3565,3864332,1965,16),
+      (3568,3870130,1967,16)] (by decide) (by decide +kernel)
+  have v33 : Good 3569 3669 :=
+    certify [
+      (3570,3874342,1968,16), (3573,3881944,1970,16), (3576,3887314,1971,16), (3578,3892126,1972,16),
+      (3580,3895934,1973,16), (3582,3900702,1975,16), (3585,3907724,1976,16), (3587,3912704,1978,16),
+      (3589,3917216,1979,16), (3592,3922384,1980,16), (3595,3930044,1982,16), (3598,3935420,1983,16),
+      (3600,3939860,1984,16), (3602,3944972,1986,16), (3605,3951484,1987,16), (3607,3956290,1989,16),
+      (3610,3961658,1990,16), (3612,3966098,1991,16), (3615,3973286,1993,16), (3617,3978694,1994,16),
+      (3619,3982642,1995,16), (3622,3988132,1997,16), (3625,3995754,1998,16), (3628,4001238,2000,16),
+      (3630,4005538,2001,16), (3633,4013040,2003,16), (3636,4018860,2004,16), (3639,4026616,2006,16),
+      (3641,4031068,2007,16), (3643,4035922,2008,16), (3646,4041508,2010,16), (3648,4045780,2011,16),
+      (3651,4053172,2013,16), (3653,4058172,2014,16), (3655,4061868,2015,16), (3658,4067720,2016,16),
+      (3661,4075470,2018,16), (3664,4081284,2020,16), (3666,4085316,2021,16), (3669,4092776,2023,16)] (by decide) (by decide +kernel)
+  have v34 : Good 3670 3766 :=
+    certify [
+      (3671,4097910,2024,16), (3673,4102734,2025,16), (3676,4107910,2026,16), (3678,4112810,2028,16),
+      (3681,4120050,2029,16), (3683,4125150,2031,16), (3685,4129014,2031,16), (3688,4135038,2033,16),
+      (3690,4138878,2034,16), (3693,4146708,2036,16), (3696,4152466,2037,16), (3699,4160416,2039,16),
+      (3701,4165556,2040,16), (3703,4169824,2042,16), (3706,4175128,2043,16), (3708,4179712,2044,16),
+      (3711,4187140,2046,16), (3713,4192520,2047,16), (3715,4196724,2048,16), (3718,4202228,2049,16),
+      (3720,4206906,2051,16), (3723,4214730,2052,16), (3726,4220390,2054,16), (3729,4228212,2056,16),
+      (3732,4233820,2057,16), (3735,4241386,2059,16), (3737,4246850,2060,16), (3739,4251644,2061,16),
+      (3742,4257146,2063,16), (3745,4264370,2065,16), (3748,4270610,2066,16), (3751,4278474,2068,16),
+      (3754,4284418,2069,16), (3756,4288666,2070,16), (3759,4295944,2072,16), (3761,4301176,2073,16),
+      (3763,4305896,2075,16), (3766,4311384,2076,16)] (by decide) (by decide +kernel)
+  have v35 : Good 3767 3863 :=
+    certify [
+      (3768,4316398,2077,16), (3771,4324018,2079,16), (3774,4329870,2080,16), (3777,4337242,2082,16),
+      (3779,4342908,2083,16), (3781,4347336,2085,16), (3784,4353120,2086,16), (3787,4360644,2088,16),
+      (3790,4366568,2089,16), (3792,4371368,2090,16), (3795,4378540,2092,16), (3797,4384064,2093,16),
+      (3799,4388964,2094,16), (3802,4394464,2096,16), (3805,4402570,2098,16), (3808,4408310,2099,16),
+      (3810,4412822,2100,16), (3813,4420798,2102,16), (3816,4426544,2103,16), (3819,4434184,2105,16),
+      (3821,4439524,2107,16), (3823,4444354,2108,16), (3826,4450090,2109,16), (3829,4458182,2111,16),
+      (3832,4464174,2112,16), (3835,4472050,2114,16), (3838,4478038,2116,16), (3841,4486194,2118,16),
+      (3844,4492006,2119,16), (3846,4496358,2120,16), (3849,4504496,2122,16), (3851,4509546,2123,16),
+      (3853,4514670,2124,16), (3856,4520478,2126,16), (3858,4524786,2127,16), (3861,4532098,2128,16),
+      (3863,4537890,2130,16)] (by decide) (by decide +kernel)
+  have v36 : Good 3864 3961 :=
+    certify [
+      (3865,4542034,2131,16), (3868,4548474,2132,16), (3871,4556502,2134,16), (3874,4562618,2136,16),
+      (3876,4566770,2137,16), (3879,4574882,2138,16), (3881,4580298,2140,16), (3883,4585110,2141,16),
+      (3886,4590626,2142,16), (3888,4595354,2143,16), (3891,4603386,2145,16), (3894,4609850,2147,16),
+      (3897,4617266,2148,16), (3900,4623510,2150,16), (3903,4631832,2152,16), (3906,4637632,2153,16),
+      (3909,4646094,2155,16), (3911,4651412,2156,16), (3914,4657568,2158,16), (3916,4661344,2159,16),
+      (3918,4666564,2160,16), (3921,4674438,2162,16), (3923,4680232,2163,16), (3925,4684648,2164,16),
+      (3928,4690328,2165,16), (3930,4695296,2166,16), (3933,4703566,2168,16), (3936,4709670,2170,16),
+      (3939,4717630,2172,16), (3942,4723866,2173,16), (3945,4731696,2175,16), (3947,4737614,2176,16),
+      (3949,4742298,2177,16), (3952,4748214,2179,16), (3955,4756046,2180,16), (3958,4762508,2182,16),
+      (3961,4770996,2184,16)] (by decide) (by decide +kernel)
+  have v37 : Good 3962 4062 :=
+    certify [
+      (3964,4777308,2185,16), (3966,4781508,2186,16), (3969,4789662,2188,16), (3972,4795986,2189,16),
+      (3975,4803860,2191,16), (3978,4810532,2193,16), (3981,4818552,2195,16), (3984,4825072,2196,16),
+      (3987,4832900,2198,16), (3990,4839744,2199,16), (3993,4847828,2201,16), (3996,4854064,2203,16),
+      (3999,4862002,2204,16), (4001,4867602,2206,16), (4003,4872836,2207,16), (4006,4878390,2208,16),
+      (4008,4883724,2209,16), (4011,4891384,2211,16), (4013,4897252,2212,16), (4016,4903464,2214,16),
+      (4018,4907592,2215,16), (4021,4916686,2217,16), (4024,4923368,2218,16), (4026,4927208,2219,16),
+      (4029,4935602,2221,16), (4032,4942058,2223,16), (4035,4950106,2224,16), (4038,4957126,2226,16),
+      (4041,4964870,2228,16), (4044,4971866,2229,16), (4047,4979250,2231,16), (4050,4986138,2232,16),
+      (4053,4994516,2234,16), (4056,5001030,2236,16), (4059,5009514,2238,16), (4062,5016110,2239,16)] (by decide) (by decide +kernel)
+  have v38 : Good 4063 4167 :=
+    certify [
+      (4065,5024094,2241,16), (4068,5030790,2242,16), (4071,5038526,2244,16), (4074,5045782,2246,16),
+      (4077,5053758,2248,16), (4080,5060898,2249,16), (4083,5068610,2251,16), (4086,5075030,2252,16),
+      (4089,5083294,2254,16), (4092,5090216,2256,16), (4095,5097972,2257,16), (4098,5105224,2259,17),
+      (4101,5113654,2261,17), (4104,5120422,2262,17), (4107,5128418,2264,17), (4110,5134894,2266,17),
+      (4113,5143788,2267,17), (4116,5150012,2269,17), (4119,5158632,2271,17), (4122,5165424,2272,17),
+      (4125,5172724,2274,17), (4127,5178912,2275,17), (4129,5184384,2276,17), (4132,5190432,2278,17),
+      (4135,5199116,2280,17), (4138,5205376,2281,17), (4141,5214570,2283,17), (4144,5221002,2284,17),
+      (4147,5229054,2286,17), (4150,5235374,2288,17), (4152,5240302,2289,17), (4155,5248642,2290,17),
+      (4158,5255954,2292,17), (4161,5264240,2294,17), (4164,5271664,2296,17), (4167,5279206,2297,17)] (by decide) (by decide +kernel)
+  have v39 : Good 4168 4275 :=
+    certify [
+      (4170,5286170,2299,17), (4173,5294522,2300,17), (4176,5301272,2302,17), (4179,5309912,2304,17),
+      (4182,5316664,2305,17), (4185,5324960,2307,17), (4188,5331992,2309,17), (4191,5340244,2310,17),
+      (4194,5347304,2312,17), (4197,5355548,2314,17), (4200,5362062,2315,17), (4203,5370958,2317,17),
+      (4206,5377706,2318,17), (4209,5386042,2320,17), (4212,5393228,2322,17), (4215,5401052,2324,17),
+      (4218,5408484,2325,17), (4221,5416758,2327,17), (4224,5424228,2328,17), (4227,5432276,2330,17),
+      (4230,5439408,2332,17), (4233,5448286,2334,17), (4236,5454350,2335,17), (4239,5463098,2337,17),
+      (4242,5470202,2338,17), (4245,5478820,2340,17), (4248,5486212,2342,17), (4251,5494040,2343,17),
+      (4254,5501832,2345,17), (4257,5509248,2347,17), (4260,5516754,2348,17), (4263,5525496,2350,17),
+      (4266,5532228,2352,17), (4269,5540992,2353,17), (4272,5548110,2355,17), (4275,5556678,2357,17)] (by decide) (by decide +kernel)
+  have v40 : Good 4276 4380 :=
+    certify [
+      (4278,5563446,2358,17), (4281,5571874,2360,17), (4284,5579448,2362,17), (4287,5587870,2363,17),
+      (4290,5595230,2365,17), (4293,5603726,2367,17), (4296,5610598,2368,17), (4299,5619594,2370,17),
+      (4302,5626222,2371,17), (4305,5634246,2373,17), (4308,5642006,2375,17), (4311,5650734,2377,17),
+      (4314,5657918,2378,17), (4317,5666210,2380,17), (4320,5673074,2381,17), (4323,5681978,2383,17),
+      (4326,5688666,2385,17), (4329,5697744,2386,17), (4332,5705040,2388,17), (4335,5712884,2390,17),
+      (4338,5720820,2391,17), (4341,5729490,2393,17), (4344,5737122,2395,17), (4347,5744698,2396,17),
+      (4350,5752338,2398,17), (4353,5761390,2400,17), (4356,5767738,2401,17), (4359,5777176,2403,17),
+      (4362,5784052,2405,17), (4365,5792898,2406,17), (4368,5800098,2408,17), (4371,5808538,2410,17),
+      (4374,5816552,2411,17), (4377,5824652,2413,17), (4380,5831984,2414,17)] (by decide) (by decide +kernel)
+  have v41 : Good 4381 4483 :=
+    certify [
+      (4383,5840804,2416,17), (4386,5847828,2418,17), (4390,5858172,2420,17), (4393,5868182,2422,17),
+      (4396,5874418,2423,17), (4399,5884542,2425,17), (4402,5891158,2427,17), (4405,5899598,2428,17),
+      (4408,5906504,2430,17), (4411,5915920,2432,17), (4414,5923270,2433,17), (4417,5931986,2435,17),
+      (4420,5938624,2436,17), (4423,5948786,2439,17), (4426,5955190,2440,17), (4429,5965090,2442,17),
+      (4432,5971586,2443,17), (4435,5980206,2445,17), (4438,5987006,2446,17), (4441,5996822,2448,17),
+      (4444,6004002,2450,17), (4447,6012768,2452,17), (4450,6019700,2453,17), (4453,6029718,2455,17),
+      (4456,6036182,2456,17), (4459,6045650,2458,17), (4462,6052510,2460,17), (4465,6061724,2462,17),
+      (4468,6068612,2463,17), (4471,6078308,2465,17), (4474,6085080,2466,17), (4477,6094088,2468,17),
+      (4480,6100846,2469,17), (4483,6111284,2472,17)] (by decide) (by decide +kernel)
+  have v42 : Good 4484 4582 :=
+    certify [
+      (4486,6117726,2473,17), (4489,6127268,2475,17), (4492,6134292,2476,17), (4495,6143416,2478,17),
+      (4498,6150716,2480,17), (4501,6159848,2481,17), (4504,6167154,2483,17), (4507,6176488,2485,17),
+      (4510,6182924,2486,17), (4513,6193060,2488,17), (4516,6199492,2489,17), (4519,6210026,2491,17),
+      (4522,6216266,2493,17), (4525,6225732,2495,17), (4528,6233160,2496,17), (4531,6242548,2498,17),
+      (4534,6249874,2499,17), (4537,6258970,2501,17), (4540,6265862,2503,17), (4543,6275138,2505,17),
+      (4546,6282050,2506,17), (4549,6292656,2508,17), (4552,6299248,2509,17), (4555,6308576,2511,17),
+      (4558,6315392,2513,17), (4561,6325520,2515,17), (4564,6332552,2516,17), (4567,6341918,2518,17),
+      (4570,6349066,2519,17), (4573,6358778,2521,17), (4576,6365384,2522,17), (4579,6375356,2524,17),
+      (4582,6382412,2526,17)] (by decide) (by decide +kernel)
+  have v43 : Good 4583 4681 :=
+    certify [
+      (4585,6391634,2528,17), (4588,6398846,2529,17), (4591,6408812,2531,17), (4594,6416088,2532,17),
+      (4597,6425884,2534,17), (4600,6432216,2536,17), (4603,6442662,2538,17), (4606,6449342,2539,17),
+      (4609,6459378,2541,17), (4612,6466434,2542,17), (4615,6475278,2544,17), (4618,6482806,2546,17),
+      (4621,6492826,2548,17), (4624,6500216,2549,17), (4627,6509312,2551,17), (4630,6516356,2552,17),
+      (4633,6526572,2554,17), (4636,6533160,2556,17), (4639,6543978,2558,17), (4642,6550174,2559,17),
+      (4645,6560040,2561,17), (4648,6567304,2562,17), (4651,6577802,2564,17), (4654,6585022,2566,17),
+      (4657,6594238,2567,17), (4660,6601374,2569,17), (4663,6611856,2571,17), (4666,6618748,2572,17),
+      (4669,6628292,2574,17), (4672,6635556,2575,17), (4676,6646860,2578,17), (4678,6652314,2579,17),
+      (4681,6662644,2581,17)] (by decide) (by decide +kernel)
+  have v44 : Good 4682 4777 :=
+    certify [
+      (4684,6669988,2582,17), (4687,6679668,2584,17), (4690,6686708,2585,17), (4693,6696910,2587,17),
+      (4696,6704096,2589,17), (4699,6713744,2591,17), (4702,6721066,2592,17), (4705,6730872,2594,17),
+      (4708,6738284,2595,17), (4711,6747980,2597,17), (4714,6755636,2599,17), (4717,6765292,2601,17),
+      (4720,6771804,2602,17), (4723,6782818,2604,17), (4726,6789546,2605,17), (4729,6800378,2607,17),
+      (4732,6806882,2609,17), (4735,6816970,2610,17), (4738,6824674,2612,17), (4741,6834278,2614,17),
+      (4744,6841896,2615,17), (4747,6851296,2617,17), (4750,6858632,2618,17), (4753,6868854,2620,17),
+      (4756,6875998,2622,17), (4759,6886816,2624,17), (4762,6893768,2625,17), (4765,6903480,2627,17),
+      (4768,6910942,2628,17), (4771,6921082,2630,17), (4774,6928290,2632,17), (4777,6938154,2634,17)] (by decide) (by decide +kernel)
+  have v45 : Good 4778 4872 :=
+    certify [
+      (4780,6945578,2635,17), (4783,6956044,2637,17), (4786,6962788,2638,17), (4789,6973658,2640,17),
+      (4792,6981154,2642,17), (4796,6992842,2644,17), (4799,7002918,2646,17), (4802,7011056,2647,17),
+      (4805,7020376,2649,17), (4808,7028320,2651,17), (4811,7037296,2652,17), (4814,7046004,2654,17),
+      (4817,7055380,2656,17), (4820,7063420,2657,17), (4823,7072786,2659,17), (4826,7080478,2660,17),
+      (4829,7090314,2662,17), (4832,7098600,2664,17), (4835,7108084,2666,17), (4838,7115984,2667,17),
+      (4841,7125660,2669,17), (4844,7133980,2670,17), (4847,7143386,2672,17), (4850,7151370,2674,17),
+      (4853,7160934,2675,17), (4856,7168854,2677,17), (4859,7178870,2679,17), (4862,7186946,2680,17),
+      (4866,7197422,2682,17), (4869,7207774,2684,17), (4872,7215932,2686,17)] (by decide) (by decide +kernel)
+  have v46 : Good 4873 4973 :=
+    certify [
+      (4876,7227476,2688,17), (4880,7239732,2690,17), (4883,7250032,2692,17), (4886,7257464,2693,17),
+      (4889,7267800,2695,17), (4892,7276292,2697,17), (4896,7286578,2699,17), (4900,7298434,2701,17),
+      (4903,7309216,2703,17), (4906,7316476,2704,17), (4909,7327216,2706,17), (4912,7334896,2708,17),
+      (4916,7347200,2710,18), (4919,7357536,2712,18), (4922,7365036,2713,18), (4925,7374692,2715,18),
+      (4928,7382788,2717,18), (4931,7392630,2718,18), (4934,7401660,2720,18), (4937,7411268,2722,18),
+      (4940,7419120,2723,18), (4943,7429414,2725,18), (4946,7437214,2727,18), (4949,7446958,2728,18),
+      (4952,7455580,2730,18), (4955,7465040,2732,18), (4958,7473764,2733,18), (4961,7483108,2735,18),
+      (4964,7491312,2737,18), (4967,7501198,2738,18), (4970,7509430,2740,18), (4973,7519954,2742,18)] (by decide) (by decide +kernel)
+  have v47 : Good 4974 5080 :=
+    certify [
+      (4976,7528050,2743,18), (4979,7537782,2745,18), (4982,7546158,2747,18), (4986,7556910,2748,18),
+      (4990,7569564,2751,18), (4993,7580052,2753,18), (4996,7587400,2754,18), (4999,7598458,2756,18),
+      (5002,7606190,2757,18), (5006,7618230,2760,18), (5009,7629070,2762,18), (5012,7637544,2763,18),
+      (5016,7648408,2765,18), (5020,7660384,2767,18), (5023,7672046,2769,18), (5026,7679330,2771,18),
+      (5029,7690438,2773,18), (5032,7697774,2774,18), (5036,7710018,2776,18), (5039,7720504,2778,18),
+      (5042,7729146,2780,18), (5046,7740386,2782,18), (5050,7752070,2784,18), (5053,7763660,2786,18),
+      (5056,7770896,2787,18), (5059,7782290,2789,18), (5062,7789460,2790,18), (5066,7802476,2793,18),
+      (5069,7812904,2795,18), (5072,7821280,2796,18), (5076,7831900,2798,18), (5080,7844914,2800,18)] (by decide) (by decide +kernel)
+  have v48 : Good 5081 5182 :=
+    certify [
+      (5084,7857938,2803,18), (5087,7868254,2805,18), (5090,7876306,2806,18), (5093,7886694,2808,18),
+      (5096,7894474,2809,18), (5099,7905516,2811,18), (5102,7914446,2813,18), (5106,7925266,2815,18),
+      (5110,7937772,2817,18), (5113,7949388,2819,18), (5116,7956900,2820,18), (5119,7967754,2822,18),
+      (5122,7975562,2824,18), (5126,7988290,2826,18), (5129,7999150,2828,18), (5132,8007402,2829,18),
+      (5136,8018490,2831,18), (5140,8030814,2833,18), (5143,8042486,2835,18), (5146,8049866,2837,18),
+      (5150,8063352,2839,18), (5153,8073816,2841,18), (5156,8082228,2842,18), (5160,8093530,2844,18),
+      (5163,8104186,2846,18), (5166,8112334,2848,18), (5170,8125088,2850,18), (5173,8136406,2852,18),
+      (5176,8144006,2853,18), (5179,8155888,2855,18), (5182,8163326,2857,18)] (by decide) (by decide +kernel)
+  have v49 : Good 5183 5287 :=
+    certify [
+      (5186,8176526,2859,18), (5189,8186898,2861,18), (5192,8195578,2862,18), (5196,8207098,2864,18),
+      (5200,8220142,2867,18), (5203,8230846,2868,18), (5206,8238662,2870,18), (5209,8250350,2872,18),
+      (5212,8258490,2873,18), (5216,8270994,2875,18), (5219,8281810,2877,18), (5222,8290358,2879,18),
+      (5226,8301630,2881,18), (5230,8314508,2883,18), (5233,8326698,2885,18), (5236,8334018,2886,18),
+      (5240,8347742,2889,18), (5244,8359890,2891,18), (5248,8372282,2893,18), (5252,8386026,2895,18),
+      (5256,8397738,2897,18), (5260,8410218,2900,18), (5263,8422198,2902,18), (5266,8429630,2903,18),
+      (5270,8443098,2905,18), (5273,8454002,2907,18), (5276,8462590,2909,18), (5280,8474680,2911,18),
+      (5284,8488600,2913,18), (5287,8498920,2915,18)] (by decide) (by decide +kernel)
+  have v50 : Good 5288 5387 :=
+    certify [
+      (5290,8506944,2916,18), (5293,8517924,2918,18), (5296,8526026,2919,18), (5300,8539702,2922,18),
+      (5303,8550644,2924,18), (5306,8558688,2925,18), (5309,8570008,2927,18), (5312,8579176,2929,18),
+      (5316,8590488,2930,18), (5320,8603298,2933,18), (5323,8615384,2935,18), (5326,8623266,2936,18),
+      (5330,8636730,2938,18), (5333,8648134,2940,18), (5336,8655950,2942,18), (5340,8668446,2944,18),
+      (5344,8681572,2946,18), (5347,8692810,2948,18), (5350,8700774,2949,18), (5353,8713100,2951,18),
+      (5356,8720528,2953,18), (5360,8734260,2955,18), (5363,8745284,2957,18), (5366,8753774,2958,18),
+      (5370,8765350,2960,18), (5374,8779296,2962,18), (5377,8790108,2964,18), (5380,8798180,2966,18),
+      (5384,8812440,2968,18), (5387,8823382,2970,18)] (by decide) (by decide +kernel)
+  have v51 : Good 5388 5490 :=
+    certify [
+      (5390,8831910,2971,18), (5393,8843578,2973,18), (5396,8851714,2975,18), (5399,8862882,2977,18),
+      (5402,8871814,2978,18), (5406,8883430,2980,18), (5410,8897092,2982,18), (5413,8908736,2984,18),
+      (5416,8916882,2986,18), (5420,8931388,2988,18), (5424,8943682,2990,18), (5428,8956110,2992,18),
+      (5432,8970564,2995,18), (5436,8982488,2997,18), (5440,8995714,2999,18), (5443,9008408,3001,18),
+      (5446,9016096,3002,18), (5450,9030528,3005,18), (5454,9042656,3007,18), (5458,9055536,3009,18),
+      (5462,9070014,3011,18), (5466,9082566,3013,18), (5470,9095326,3015,18), (5474,9109676,3018,18),
+      (5477,9120696,3020,18), (5480,9129990,3021,18), (5483,9141236,3023,18), (5486,9149964,3024,18),
+      (5490,9162216,3026,18)] (by decide) (by decide +kernel)
+  have v52 : Good 5491 5597 :=
+    certify [
+      (5494,9176156,3029,18), (5497,9186960,3030,18), (5500,9195020,3032,18), (5503,9207582,3034,18),
+      (5506,9215950,3035,18), (5510,9229916,3038,18), (5513,9241060,3039,18), (5516,9249656,3041,18),
+      (5520,9262894,3043,18), (5524,9276818,3045,18), (5527,9288020,3047,18), (5530,9296108,3048,18),
+      (5534,9311264,3051,18), (5538,9323280,3053,18), (5542,9337092,3055,18), (5546,9350912,3057,18),
+      (5550,9363896,3060,18), (5554,9377456,3062,18), (5558,9391236,3064,18), (5562,9404148,3066,18),
+      (5566,9417170,3068,18), (5570,9432010,3071,18), (5574,9445522,3073,18), (5578,9458430,3075,18),
+      (5582,9473016,3077,18), (5586,9485496,3079,18), (5590,9498996,3082,18), (5594,9513654,3084,18),
+      (5597,9524802,3086,18)] (by decide) (by decide +kernel)
+  have v53 : Good 5598 5706 :=
+    certify [
+      (5600,9533662,3087,18), (5604,9547218,3089,18), (5608,9560164,3091,18), (5612,9574944,3094,18),
+      (5616,9587300,3096,18), (5620,9601480,3098,18), (5623,9613294,3100,18), (5626,9621574,3101,18),
+      (5630,9635870,3104,18), (5634,9649514,3106,18), (5638,9662600,3108,18), (5642,9677510,3110,18),
+      (5646,9689766,3112,18), (5650,9703684,3115,18), (5654,9719418,3117,18), (5658,9731922,3119,18),
+      (5662,9745956,3121,18), (5666,9759572,3124,18), (5670,9772904,3126,18), (5674,9787684,3128,18),
+      (5678,9801400,3130,18), (5682,9814064,3132,18), (5686,9827964,3134,18), (5690,9842856,3137,18),
+      (5694,9856360,3139,18), (5698,9869340,3141,18), (5702,9884850,3144,18), (5706,9897074,3145,18)] (by decide) (by decide +kernel)
+  have v54 : Good 5707 5816 :=
+    certify [
+      (5710,9910902,3148,18), (5714,9926492,3150,18), (5717,9938088,3152,18), (5721,9950260,3154,18),
+      (5724,9960560,3156,18), (5728,9974024,3158,18), (5732,9988984,3160,18), (5736,10000992,3162,18),
+      (5740,10015172,3164,18), (5744,10031198,3167,18), (5748,10043582,3169,18), (5752,10058182,3171,18),
+      (5756,10072510,3173,18), (5760,10085828,3175,18), (5764,10099716,3178,18), (5768,10114248,3180,18),
+      (5772,10127664,3182,18), (5776,10141186,3184,18), (5780,10156664,3186,18), (5784,10170482,3189,18),
+      (5788,10184070,3191,18), (5792,10199232,3193,18), (5796,10211892,3195,18), (5800,10225460,3197,18),
+      (5804,10241060,3200,18), (5808,10254552,3202,18), (5812,10268592,3204,18), (5816,10283684,3206,18)] (by decide) (by decide +kernel)
+  have v55 : Good 5817 5928 :=
+    certify [
+      (5820,10296500,3208,18), (5824,10311300,3211,18), (5828,10326466,3213,18), (5832,10338890,3215,18),
+      (5836,10353334,3217,19), (5840,10368508,3220,19), (5844,10382546,3222,19), (5848,10395922,3224,19),
+      (5852,10411220,3226,19), (5856,10424646,3228,19), (5860,10438878,3230,19), (5864,10454418,3233,19),
+      (5868,10467552,3235,19), (5872,10482364,3237,19), (5876,10496440,3239,19), (5880,10510512,3241,19),
+      (5884,10525828,3244,19), (5888,10539700,3246,19), (5892,10553132,3248,19), (5896,10567152,3250,19),
+      (5900,10582868,3253,19), (5904,10596762,3255,19), (5908,10610514,3257,19), (5912,10626246,3259,19),
+      (5916,10638626,3261,19), (5920,10653314,3263,19), (5924,10669552,3266,19), (5928,10683288,3268,19)] (by decide) (by decide +kernel)
+  have v56 : Good 5929 6040 :=
+    certify [
+      (5932,10697188,3270,19), (5936,10711844,3272,19), (5940,10726146,3275,19), (5944,10740940,3277,19),
+      (5948,10755988,3279,19), (5952,10769188,3281,19), (5956,10784020,3283,19), (5960,10798920,3286,19),
+      (5964,10813080,3288,19), (5968,10827088,3290,19), (5972,10842564,3292,19), (5976,10855748,3294,19),
+      (5980,10870160,3296,19), (5984,10886452,3299,19), (5988,10899902,3301,19), (5992,10914654,3303,19),
+      (5996,10929434,3305,19), (6000,10943164,3308,19), (6004,10958300,3310,19), (6008,10973546,3312,19),
+      (6012,10987952,3314,19), (6016,11002124,3316,19), (6020,11017000,3319,19), (6024,11031694,3321,19),
+      (6028,11045434,3323,19), (6032,11061566,3325,19), (6036,11074654,3327,19), (6040,11089708,3330,19)] (by decide) (by decide +kernel)
+  have v57 : Good 6041 6148 :=
+    certify [
+      (6044,11105814,3332,19), (6048,11119490,3334,19), (6052,11134302,3336,19), (6056,11149522,3339,19),
+      (6060,11163842,3341,19), (6064,11178362,3343,19), (6068,11194172,3345,19), (6072,11207212,3347,19),
+      (6076,11222080,3349,19), (6080,11238402,3352,19), (6084,11252046,3354,19), (6088,11266854,3356,19),
+      (6092,11283420,3359,19), (6096,11296828,3361,19), (6100,11310844,3363,19), (6104,11327280,3365,19),
+      (6108,11341012,3367,19), (6112,11355636,3369,19), (6116,11371432,3372,19), (6120,11385300,3374,19),
+      (6124,11401284,3376,19), (6128,11416140,3378,19), (6132,11430514,3380,19), (6136,11445760,3383,19),
+      (6140,11460736,3385,19), (6144,11475750,3387,19), (6148,11490294,3389,19)] (by decide) (by decide +kernel)
+  have v58 : Good 6149 6256 :=
+    certify [
+      (6152,11506156,3392,19), (6156,11519404,3394,19), (6160,11534486,3396,19), (6164,11551424,3398,19),
+      (6168,11565098,3400,19), (6172,11580106,3402,19), (6176,11595434,3405,19), (6180,11610050,3407,19),
+      (6184,11625334,3409,19), (6188,11640538,3411,19), (6192,11655150,3413,19), (6196,11669566,3416,19),
+      (6200,11686424,3418,19), (6204,11700862,3420,19), (6208,11715646,3422,19), (6212,11731860,3425,19),
+      (6216,11744812,3427,19), (6220,11760756,3429,19), (6224,11777292,3431,19), (6228,11791192,3433,19),
+      (6232,11806372,3436,19), (6236,11822208,3438,19), (6240,11835958,3440,19), (6244,11852064,3442,19),
+      (6248,11868178,3445,19), (6252,11881890,3447,19), (6256,11896650,3449,19)] (by decide) (by decide +kernel)
+  have v59 : Good 6257 6360 :=
+    certify [
+      (6260,11912858,3451,19), (6264,11928308,3453,19), (6268,11942768,3455,19), (6272,11959434,3458,19),
+      (6276,11973498,3460,19), (6280,11988462,3462,19), (6284,12005510,3464,19), (6288,12019908,3466,19),
+      (6292,12034968,3469,19), (6296,12050280,3471,19), (6300,12065250,3473,19), (6304,12081478,3475,19),
+      (6308,12096130,3477,19), (6312,12111256,3480,19), (6316,12126320,3482,19), (6320,12143236,3484,19),
+      (6324,12158030,3486,19), (6328,12172168,3488,19), (6332,12189172,3491,19), (6336,12202798,3493,19),
+      (6340,12219054,3495,19), (6344,12236028,3498,19), (6348,12250112,3500,19), (6352,12265268,3502,19),
+      (6356,12281244,3504,19), (6360,12295874,3506,19)] (by decide) (by decide +kernel)
+  have v60 : Good 6361 6464 :=
+    certify [
+      (6364,12312038,3508,19), (6368,12328444,3511,19), (6372,12342460,3513,19), (6376,12358402,3515,19),
+      (6380,12374604,3517,19), (6384,12389650,3519,19), (6388,12405262,3522,19), (6392,12421194,3524,19),
+      (6396,12435522,3526,19), (6400,12451426,3528,19), (6404,12468786,3531,19), (6408,12483196,3533,19),
+      (6412,12498140,3535,19), (6416,12514324,3537,19), (6420,12528648,3539,19), (6424,12545036,3541,19),
+      (6428,12561522,3544,19), (6432,12576750,3546,19), (6436,12591570,3548,19), (6440,12608194,3550,19),
+      (6444,12623630,3552,19), (6448,12638254,3555,19), (6452,12656056,3557,19), (6456,12670404,3559,19),
+      (6460,12686100,3561,19), (6464,12702648,3564,19)] (by decide) (by decide +kernel)
+  have v61 : Good 6465 6568 :=
+    certify [
+      (6468,12717104,3566,19), (6472,12733696,3568,19), (6476,12749692,3570,19), (6480,12763972,3572,19),
+      (6484,12780784,3575,19), (6488,12797208,3577,19), (6492,12811850,3579,19), (6496,12827334,3581,19),
+      (6500,12844458,3583,19), (6504,12859356,3585,19), (6508,12875380,3588,19), (6512,12892016,3590,19),
+      (6516,12906624,3592,19), (6520,12921926,3594,19), (6524,12939322,3597,19), (6528,12954090,3599,19),
+      (6532,12970026,3601,19), (6536,12986602,3603,19), (6540,13001506,3605,19), (6544,13018696,3608,19),
+      (6548,13034534,3610,19), (6552,13049588,3612,19), (6556,13065404,3614,19), (6560,13082160,3616,19),
+      (6564,13098352,3619,19), (6568,13113164,3621,19)] (by decide) (by decide +kernel)
+  have v62 : Good 6569 6668 :=
+    certify [
+      (6572,13131150,3623,19), (6576,13145406,3625,19), (6580,13160862,3627,19), (6584,13179250,3630,19),
+      (6588,13193722,3632,19), (6592,13209654,3634,19), (6596,13226098,3636,19), (6600,13241986,3638,19),
+      (6604,13257790,3641,19), (6608,13274656,3643,19), (6612,13289716,3645,19), (6616,13305558,3647,19),
+      (6620,13323116,3650,19), (6624,13338568,3652,19), (6628,13354716,3654,19), (6632,13371504,3656,19),
+      (6636,13385820,3658,19), (6640,13402822,3660,19), (6645,13423086,3663,19), (6648,13434600,3665,19),
+      (6652,13450992,3667,19), (6657,13471564,3670,19), (6660,13483278,3671,19), (6664,13500396,3674,19),
+      (6668,13517264,3676,19)] (by decide) (by decide +kernel)
+  have v63 : Good 6669 6768 :=
+    certify [
+      (6672,13531536,3678,19), (6676,13548284,3680,19), (6680,13565550,3683,19), (6684,13581486,3685,19),
+      (6688,13596720,3687,19), (6692,13614730,3689,19), (6696,13629356,3691,19), (6700,13644972,3693,19),
+      (6704,13663950,3696,19), (6708,13678722,3698,19), (6712,13695654,3700,19), (6716,13711758,3702,19),
+      (6720,13727846,3705,19), (6724,13744434,3707,19), (6728,13760710,3709,19), (6732,13776354,3711,19),
+      (6736,13792622,3713,19), (6740,13810714,3716,19), (6744,13826260,3718,19), (6748,13841680,3720,19),
+      (6752,13859728,3722,19), (6756,13874144,3724,19), (6760,13890876,3727,19), (6764,13909414,3729,19),
+      (6768,13924590,3731,19)] (by decide) (by decide +kernel)
+  have v64 : Good 6769 6868 :=
+    certify [
+      (6772,13940794,3733,19), (6776,13957330,3735,19), (6780,13973788,3738,19), (6784,13990742,3740,19),
+      (6788,14007414,3742,19), (6792,14023084,3744,19), (6796,14040148,3747,19), (6800,14056832,3749,19),
+      (6804,14073314,3751,19), (6808,14089738,3753,19), (6812,14106642,3755,19), (6816,14121976,3757,19),
+      (6820,14138236,3760,19), (6824,14157178,3762,19), (6828,14172568,3764,19), (6832,14188964,3766,19),
+      (6836,14206788,3769,19), (6840,14221884,3771,19), (6844,14239632,3773,19), (6848,14256936,3775,19),
+      (6852,14272256,3777,19), (6856,14287864,3779,19), (6860,14305838,3782,20), (6864,14322504,3784,20),
+      (6868,14338512,3786,20)] (by decide) (by decide +kernel)
+  have v65 : Good 6869 6968 :=
+    certify [
+      (6872,14357506,3789,20), (6876,14372094,3791,20), (6880,14388678,3793,20), (6884,14407052,3795,20),
+      (6888,14422268,3797,20), (6892,14439606,3799,20), (6897,14460722,3802,20), (6900,14472828,3804,20),
+      (6904,14489872,3806,20), (6908,14507718,3808,20), (6912,14523556,3810,20), (6916,14539944,3813,20),
+      (6920,14557676,3815,20), (6924,14573592,3817,20), (6928,14590646,3819,20), (6932,14608454,3822,20),
+      (6936,14623900,3824,20), (6940,14640684,3826,20), (6944,14658736,3828,20), (6948,14674982,3830,20),
+      (6952,14691770,3832,20), (6957,14713490,3835,20), (6960,14725180,3837,20), (6964,14743242,3839,20),
+      (6968,14760396,3841,20)] (by decide) (by decide +kernel)
+  have v66 : Good 6969 7072 :=
+    certify [
+      (6972,14776294,3843,20), (6976,14793098,3846,20), (6981,14815430,3849,20), (6985,14833246,3851,20),
+      (6989,14850798,3853,20), (6993,14866700,3855,20), (6997,14884584,3858,20), (7001,14902146,3860,20),
+      (7005,14918274,3862,20), (7009,14935782,3864,20), (7013,14953418,3866,20), (7017,14968870,3868,20),
+      (7021,14986264,3871,20), (7025,15003558,3873,20), (7029,15020124,3875,20), (7033,15038396,3877,20),
+      (7038,15057488,3880,20), (7042,15074790,3882,20), (7047,15097584,3885,20), (7051,15114960,3887,20),
+      (7056,15133810,3890,20), (7060,15151530,3892,20), (7065,15173702,3895,20), (7068,15186234,3896,20),
+      (7072,15203486,3899,20)] (by decide) (by decide +kernel)
+  have v67 : Good 7073 7180 :=
+    certify [
+      (7077,15225278,3901,20), (7081,15244662,3904,20), (7086,15263102,3906,20), (7090,15280582,3909,20),
+      (7094,15299432,3911,20), (7098,15315108,3913,20), (7102,15332896,3915,20), (7107,15354374,3918,20),
+      (7111,15373458,3920,20), (7115,15390466,3923,20), (7119,15406884,3925,20), (7123,15425880,3927,20),
+      (7128,15445078,3930,20), (7132,15463162,3932,20), (7137,15485086,3935,20), (7141,15503358,3937,20),
+      (7146,15523088,3939,20), (7150,15539944,3942,20), (7155,15563050,3945,20), (7159,15582888,3947,20),
+      (7164,15601340,3949,20), (7168,15618498,3952,20), (7172,15637638,3954,20), (7176,15652686,3956,20),
+      (7180,15670966,3958,20)] (by decide) (by decide +kernel)
+  have v68 : Good 7181 7283 :=
+    certify [
+      (7185,15693810,3961,20), (7189,15712596,3963,20), (7193,15730436,3966,20), (7197,15746216,3968,20),
+      (7201,15765284,3970,20), (7206,15783912,3972,20), (7210,15801646,3975,20), (7214,15822074,3977,20),
+      (7218,15837310,3979,20), (7222,15855288,3981,20), (7227,15877636,3984,20), (7231,15896288,3987,20),
+      (7236,15916468,3989,20), (7240,15933880,3991,20), (7245,15956822,3994,20), (7249,15976670,3997,20),
+      (7253,15994578,3999,20), (7257,16010802,4001,20), (7261,16028814,4003,20), (7266,16048756,4006,20),
+      (7270,16066488,4008,20), (7275,16089192,4011,20), (7279,16108884,4013,20), (7283,16126618,4015,20)] (by decide) (by decide +kernel)
+  have v69 : Good 7284 7387 :=
+    certify [
+      (7287,16142356,4017,20), (7291,16161948,4020,20), (7296,16180688,4022,20), (7300,16199244,4024,20),
+      (7305,16222188,4027,20), (7309,16242178,4030,20), (7313,16260526,4032,20), (7318,16279132,4034,20),
+      (7322,16298248,4037,20), (7326,16314788,4039,20), (7330,16332420,4041,20), (7335,16356634,4044,20),
+      (7339,16375478,4046,20), (7344,16395560,4049,20), (7348,16412608,4051,20), (7352,16432658,4053,20),
+      (7356,16449198,4055,20), (7360,16466138,4057,20), (7365,16489690,4060,20), (7369,16510210,4063,20),
+      (7374,16529850,4065,20), (7378,16547126,4067,20), (7383,16571176,4070,20), (7387,16589252,4072,20)] (by decide) (by decide +kernel)
+  have v70 : Good 7388 7495 :=
+    certify [
+      (7392,16609720,4075,20), (7396,16628004,4077,20), (7401,16651380,4080,20), (7405,16670184,4082,20),
+      (7410,16690716,4085,20), (7415,16715094,4088,20), (7419,16733610,4090,20), (7423,16752618,4092,20),
+      (7428,16772222,4095,20), (7432,16790190,4097,20), (7437,16813526,4100,20), (7441,16832760,4102,20),
+      (7446,16853352,4105,20), (7450,16870656,4107,20), (7455,16894736,4110,20), (7459,16915602,4112,20),
+      (7464,16935914,4115,20), (7468,16954026,4117,20), (7473,16977466,4120,20), (7477,16995934,4122,20),
+      (7482,17017032,4125,20), (7486,17034692,4127,20), (7491,17059034,4130,20), (7495,17078574,4132,20)] (by decide) (by decide +kernel)
+  have v71 : Good 7496 7599 :=
+    certify [
+      (7500,17099412,4135,20), (7505,17123208,4138,20), (7509,17141954,4140,20), (7513,17160318,4142,20),
+      (7518,17180974,4144,20), (7522,17199774,4147,20), (7527,17222744,4150,20), (7531,17243104,4152,20),
+      (7536,17262882,4154,20), (7540,17281170,4157,20), (7545,17305882,4160,20), (7549,17326220,4162,20),
+      (7554,17346380,4164,20), (7558,17364534,4167,20), (7563,17389984,4170,20), (7568,17410952,4172,20),
+      (7572,17428760,4174,20), (7576,17447356,4177,20), (7581,17470820,4179,20), (7585,17490210,4182,20),
+      (7590,17511630,4184,20), (7595,17536572,4187,20), (7599,17554888,4189,20)] (by decide) (by decide +kernel)
+  have v72 : Good 7600 7704 :=
+    certify [
+      (7603,17574430,4192,20), (7608,17595910,4194,20), (7612,17613778,4196,20), (7617,17637758,4199,20),
+      (7621,17658098,4202,20), (7626,17677938,4204,20), (7631,17703794,4207,20), (7636,17724590,4210,20),
+      (7641,17749260,4212,20), (7645,17768258,4215,20), (7650,17790552,4217,20), (7654,17809724,4220,20),
+      (7659,17832592,4222,20), (7663,17853140,4225,20), (7668,17873172,4227,20), (7672,17892000,4229,20),
+      (7677,17917060,4232,20), (7681,17936844,4235,20), (7686,17956768,4237,20), (7690,17975886,4239,20),
+      (7695,18000422,4242,20), (7699,18021616,4245,20), (7704,18042912,4247,20)] (by decide) (by decide +kernel)
+  have v73 : Good 7705 7811 :=
+    certify [
+      (7708,18060644,4249,20), (7713,18085772,4252,20), (7717,18105248,4255,20), (7722,18125628,4257,20),
+      (7726,18145152,4259,20), (7731,18170766,4262,20), (7736,18192158,4265,20), (7740,18210634,4267,20),
+      (7745,18236290,4270,20), (7750,18257302,4272,20), (7755,18282306,4275,20), (7759,18303712,4278,20),
+      (7764,18324648,4280,20), (7768,18343428,4282,20), (7773,18368672,4285,20), (7778,18390784,4288,20),
+      (7782,18409164,4290,20), (7787,18434988,4293,20), (7792,18456232,4296,20), (7797,18481672,4299,20),
+      (7801,18501512,4301,20), (7806,18522008,4303,20), (7811,18548736,4306,20)] (by decide) (by decide +kernel)
+  have v74 : Good 7812 7917 :=
+    certify [
+      (7816,18570066,4309,20), (7821,18594678,4312,20), (7825,18615242,4314,20), (7830,18636998,4317,20),
+      (7835,18662762,4320,20), (7840,18684088,4322,20), (7845,18709060,4325,20), (7850,18732594,4328,20),
+      (7855,18757478,4330,20), (7860,18780150,4333,20), (7865,18805260,4336,20), (7870,18827046,4339,20),
+      (7875,18852250,4341,20), (7879,18873964,4344,20), (7884,18895986,4346,20), (7889,18920644,4349,20),
+      (7893,18939212,4351,20), (7898,18962954,4354,20), (7902,18981866,4356,20), (7907,19007664,4359,20),
+      (7912,19029116,4362,20), (7917,19053748,4365,20)] (by decide) (by decide +kernel)
+  have v75 : Good 7918 8021 :=
+    certify [
+      (7921,19075234,4367,20), (7926,19096258,4369,20), (7931,19122424,4372,20), (7936,19144850,4375,20),
+      (7941,19170970,4378,20), (7946,19193438,4381,20), (7950,19212730,4383,20), (7955,19238728,4386,20),
+      (7960,19260296,4388,20), (7965,19286210,4391,20), (7969,19307266,4394,20), (7974,19328734,4396,20),
+      (7978,19347622,4398,20), (7983,19373750,4401,20), (7988,19397334,4404,20), (7992,19415994,4406,20),
+      (7997,19442502,4409,20), (8002,19464318,4411,21), (8007,19489976,4414,21), (8011,19510986,4417,21),
+      (8016,19532464,4419,21), (8021,19559712,4422,21)] (by decide) (by decide +kernel)
+  have v76 : Good 8022 8133 :=
+    certify [
+      (8026,19581796,4425,21), (8031,19606828,4427,21), (8036,19630788,4430,21), (8040,19649924,4432,21),
+      (8045,19675700,4435,21), (8050,19697800,4438,21), (8055,19724422,4441,21), (8060,19748500,4443,21),
+      (8065,19773808,4446,21), (8070,19797316,4449,21), (8075,19822432,4452,21), (8080,19845000,4454,21),
+      (8085,19870880,4457,21), (8089,19893462,4460,21), (8094,19915610,4462,21), (8099,19941382,4465,21),
+      (8103,19960876,4467,21), (8108,19985020,4470,21), (8113,20010338,4473,21), (8118,20033286,4475,21),
+      (8123,20061152,4478,21), (8128,20082232,4481,21), (8133,20108920,4484,21)] (by decide) (by decide +kernel)
+  have v77 : Good 8134 8240 :=
+    certify [
+      (8138,20133256,4487,21), (8143,20158732,4489,21), (8148,20181638,4492,21), (8153,20208970,4495,21),
+      (8158,20230828,4497,21), (8163,20257512,4500,21), (8168,20282382,4503,21), (8172,20300944,4505,21),
+      (8177,20327012,4508,21), (8182,20350520,4511,21), (8187,20375984,4513,21), (8191,20397514,4516,21),
+      (8196,20419558,4518,21), (8201,20447340,4521,21), (8206,20469224,4524,21), (8211,20495424,4527,21),
+      (8216,20520156,4529,21), (8220,20538986,4531,21), (8225,20566412,4535,21), (8230,20588772,4537,21),
+      (8235,20615822,4540,21), (8240,20640346,4543,21)] (by decide) (by decide +kernel)
+  have v78 : Good 8241 8351 :=
+    certify [
+      (8245,20666540,4546,21), (8250,20689460,4548,21), (8256,20719118,4551,21), (8261,20746910,4554,21),
+      (8266,20770056,4557,21), (8271,20796712,4560,21), (8276,20821752,4563,21), (8281,20847610,4565,21),
+      (8286,20869882,4568,21), (8291,20898734,4571,21), (8296,20920730,4573,21), (8301,20948662,4576,21),
+      (8306,20972642,4579,21), (8311,20999276,4582,21), (8316,21021576,4584,21), (8321,21050570,4588,21),
+      (8326,21072322,4590,21), (8331,21099218,4593,21), (8336,21124658,4596,21), (8341,21151322,4599,21),
+      (8346,21173630,4601,21), (8351,21200954,4604,21)] (by decide) (by decide +kernel)
+  have v79 : Good 8352 8463 :=
+    certify [
+      (8356,21224794,4607,21), (8361,21251482,4609,21), (8366,21276196,4612,21), (8370,21296476,4614,21),
+      (8376,21326264,4618,21), (8382,21356716,4621,21), (8387,21385082,4624,21), (8392,21409390,4627,21),
+      (8398,21438234,4630,21), (8403,21466190,4633,21), (8408,21490746,4635,21), (8413,21518338,4638,21),
+      (8418,21540566,4641,21), (8423,21569776,4644,21), (8428,21591948,4646,21), (8433,21620502,4649,21),
+      (8438,21644248,4652,21), (8443,21671854,4655,21), (8448,21695656,4657,21), (8453,21723604,4660,21),
+      (8458,21746220,4663,21), (8463,21773118,4666,21)] (by decide) (by decide +kernel)
+  have v80 : Good 8464 8568 :=
+    certify [
+      (8468,21799056,4668,21), (8473,21826592,4671,21), (8478,21848988,4674,21), (8483,21877924,4677,21),
+      (8488,21900870,4679,21), (8494,21931470,4683,21), (8499,21958522,4685,21), (8503,21980534,4688,21),
+      (8508,22004034,4690,21), (8513,22033158,4693,21), (8518,22055744,4696,21), (8523,22083736,4699,21),
+      (8528,22108714,4701,21), (8533,22135542,4704,21), (8538,22159306,4707,21), (8543,22188720,4710,21),
+      (8548,22211232,4712,21), (8553,22239760,4715,21), (8558,22264404,4718,21), (8563,22292230,4721,21),
+      (8568,22315552,4723,21)] (by decide) (by decide +kernel)
+  have v81 : Good 8569 8679 :=
+    certify [
+      (8573,22344744,4727,21), (8578,22367704,4729,21), (8583,22395780,4732,21), (8588,22421332,4735,21),
+      (8593,22448128,4737,21), (8598,22472116,4740,21), (8604,22503338,4743,21), (8609,22532474,4746,21),
+      (8614,22556338,4749,21), (8620,22586042,4752,21), (8626,22617712,4755,21), (8631,22646182,4758,21),
+      (8636,22671714,4761,21), (8641,22700534,4764,21), (8646,22722326,4766,21), (8651,22752440,4769,21),
+      (8656,22776270,4772,21), (8662,22807566,4775,21), (8668,22839244,4779,21), (8674,22871008,4782,21),
+      (8679,22899062,4785,21)] (by decide) (by decide +kernel)
+  have v82 : Good 8680 8788 :=
+    certify [
+      (8684,22925706,4788,21), (8689,22952994,4790,21), (8694,22977134,4793,21), (8699,23006476,4796,21),
+      (8704,23029432,4798,21), (8709,23057522,4801,21), (8714,23084798,4804,21), (8718,23104310,4806,21),
+      (8724,23135468,4809,21), (8730,23166326,4813,21), (8736,23198080,4816,21), (8741,23228640,4819,21),
+      (8746,23251788,4822,21), (8752,23284714,4825,21), (8758,23316038,4828,21), (8763,23344958,4831,21),
+      (8768,23370938,4834,21), (8773,23398682,4837,21), (8778,23422366,4839,21), (8783,23453672,4842,21),
+      (8788,23476388,4845,21)] (by decide) (by decide +kernel)
+  have v83 : Good 8789 8904 :=
+    certify [
+      (8793,23504268,4848,21), (8798,23531204,4850,21), (8803,23559250,4853,21), (8808,23583328,4856,21),
+      (8814,23615172,4859,21), (8819,23645026,4862,21), (8824,23669774,4865,21), (8830,23700438,4868,21),
+      (8836,23732428,4871,21), (8842,23765574,4874,21), (8848,23797560,4878,21), (8853,23827208,4881,21),
+      (8858,23852148,4883,21), (8863,23881830,4886,21), (8868,23906368,4889,21), (8874,23938892,4892,21),
+      (8880,23969756,4895,21), (8886,24002360,4899,21), (8892,24035138,4902,21), (8898,24067792,4905,21),
+      (8904,24100450,4909,21)] (by decide) (by decide +kernel)
+  have v84 : Good 8905 9018 :=
+    certify [
+      (8910,24132254,4912,21), (8916,24164322,4915,21), (8922,24197054,4919,21), (8928,24230118,4922,21),
+      (8934,24263098,4925,21), (8940,24294990,4928,21), (8946,24327226,4932,21), (8951,24358360,4935,21),
+      (8956,24382192,4937,21), (8962,24414712,4941,21), (8968,24446804,4944,21), (8974,24481154,4947,21),
+      (8980,24513380,4951,21), (8986,24546104,4954,21), (8992,24578680,4957,21), (8998,24610120,4960,21),
+      (9003,24640370,4963,21), (9008,24668380,4966,21), (9013,24697050,4969,21), (9018,24721860,4972,21)] (by decide) (by decide +kernel)
+  have v85 : Good 9019 9138 :=
+    certify [
+      (9024,24754324,4975,21), (9030,24786608,4978,21), (9036,24819480,4981,21), (9042,24852802,4985,21),
+      (9048,24886118,4988,21), (9054,24919478,4991,21), (9060,24952600,4995,21), (9066,24983356,4998,21),
+      (9072,25018046,5001,21), (9078,25051530,5005,21), (9084,25085038,5008,21), (9090,25116710,5011,21),
+      (9096,25149882,5014,21), (9102,25183102,5018,21), (9108,25216404,5021,21), (9114,25250368,5024,21),
+      (9120,25283096,5028,21), (9126,25316116,5031,21), (9132,25349858,5034,21), (9138,25384328,5038,21)] (by decide) (by decide +kernel)
+  have v86 : Good 9139 9258 :=
+    certify [
+      (9144,25417088,5041,21), (9150,25449240,5044,21), (9156,25482546,5048,21), (9162,25517758,5051,21),
+      (9168,25549860,5054,21), (9174,25584548,5058,21), (9180,25616444,5061,21), (9186,25649874,5064,21),
+      (9192,25683700,5067,21), (9198,25717232,5071,21), (9204,25752520,5074,21), (9210,25785066,5077,21),
+      (9216,25818138,5081,21), (9222,25851882,5084,21), (9228,25886336,5087,21), (9234,25919268,5091,21),
+      (9240,25953022,5094,21), (9246,25987246,5097,21), (9252,26020474,5101,21), (9258,26054674,5104,21)] (by decide) (by decide +kernel)
+  have v87 : Good 9259 9378 :=
+    certify [
+      (9264,26088998,5107,22), (9270,26120894,5110,22), (9276,26153850,5114,22), (9282,26189112,5117,22),
+      (9288,26224204,5120,22), (9294,26258492,5124,22), (9300,26290644,5127,22), (9306,26324546,5130,22),
+      (9312,26359200,5134,22), (9318,26392432,5137,22), (9324,26427612,5140,22), (9330,26461390,5144,22),
+      (9336,26494238,5147,22), (9342,26529074,5150,22), (9348,26563416,5153,22), (9354,26598400,5157,22),
+      (9360,26631754,5160,22), (9366,26665246,5163,22), (9372,26700132,5167,22), (9378,26734180,5170,22)] (by decide) (by decide +kernel)
+  have v88 : Good 9379 9498 :=
+    certify [
+      (9384,26768590,5173,22), (9390,26801834,5177,22), (9396,26836048,5180,22), (9402,26870040,5183,22),
+      (9408,26904828,5186,22), (9414,26941036,5190,22), (9420,26974086,5193,22), (9426,27007982,5196,22),
+      (9432,27042700,5200,22), (9438,27077424,5203,22), (9444,27112286,5206,22), (9450,27146092,5210,22),
+      (9456,27180076,5213,22), (9462,27214940,5216,22), (9468,27250528,5220,22), (9474,27285244,5223,22),
+      (9480,27319154,5226,22), (9486,27352566,5229,22), (9492,27388516,5233,22), (9498,27424180,5236,22)] (by decide) (by decide +kernel)
+  have v89 : Good 9499 9618 :=
+    certify [
+      (9504,27457462,5239,22), (9510,27491926,5243,22), (9516,27525696,5246,22), (9522,27561238,5249,22),
+      (9528,27596014,5253,22), (9534,27631950,5256,22), (9540,27666284,5259,22), (9546,27699772,5263,22),
+      (9552,27735796,5266,22), (9558,27770532,5269,22), (9564,27805928,5273,22), (9570,27839390,5276,22),
+      (9576,27874564,5279,22), (9582,27909768,5282,22), (9588,27944906,5286,22), (9594,27980126,5289,22),
+      (9600,28014192,5292,22), (9606,28048836,5296,22), (9612,28084016,5299,22), (9618,28119640,5302,22)] (by decide) (by decide +kernel)
+  have v90 : Good 9619 9738 :=
+    certify [
+      (9624,28156456,5306,22), (9630,28190448,5309,22), (9636,28224782,5312,22), (9642,28260194,5316,22),
+      (9648,28295464,5319,22), (9654,28331368,5322,22), (9660,28365012,5325,22), (9666,28401674,5329,22),
+      (9672,28436514,5332,22), (9678,28472322,5335,22), (9684,28508188,5339,22), (9690,28542516,5342,22),
+      (9696,28577108,5345,22), (9702,28613372,5349,22), (9708,28649720,5352,22), (9714,28684184,5355,22),
+      (9720,28718982,5359,22), (9726,28753946,5362,22), (9732,28790130,5365,22), (9738,28824918,5368,22)] (by decide) (by decide +kernel)
+  have v91 : Good 9739 9852 :=
+    certify [
+      (9744,28861924,5372,22), (9750,28897312,5375,22), (9756,28932620,5378,22), (9762,28968408,5382,22),
+      (9768,29003862,5385,22), (9774,29040870,5388,22), (9780,29073882,5392,22), (9786,29109946,5395,22),
+      (9792,29147006,5398,22), (9798,29182726,5402,22), (9804,29218740,5405,22), (9810,29253426,5408,22),
+      (9816,29288880,5411,22), (9822,29325256,5415,22), (9828,29360328,5418,22), (9834,29398060,5421,22),
+      (9840,29433564,5425,22), (9846,29467728,5428,22), (9852,29504818,5431,22)] (by decide) (by decide +kernel)
+  have v92 : Good 9853 9966 :=
+    certify [
+      (9858,29540982,5435,22), (9864,29577258,5438,22), (9870,29612158,5441,22), (9876,29649556,5445,22),
+      (9882,29684540,5448,22), (9888,29722002,5451,22), (9894,29756850,5454,22), (9900,29792262,5458,22),
+      (9906,29828448,5461,22), (9912,29864958,5464,22), (9918,29902090,5468,22), (9924,29937944,5471,22),
+      (9930,29973900,5474,22), (9936,30009508,5478,22), (9942,30047108,5481,22), (9948,30082432,5484,22),
+      (9954,30120116,5488,22), (9960,30155344,5491,22), (9966,30190780,5494,22)] (by decide) (by decide +kernel)
+  have v93 : Good 9967 10080 :=
+    certify [
+      (9972,30227958,5497,22), (9978,30264324,5501,22), (9984,30301132,5504,22), (9990,30336432,5507,22),
+      (9996,30373272,5511,22), (10002,30410610,5514,22), (10008,30447226,5517,22), (10014,30483534,5521,22),
+      (10020,30519558,5524,22), (10026,30555420,5527,22), (10032,30591760,5530,22), (10038,30629232,5534,22),
+      (10044,30667242,5537,22), (10050,30702152,5540,22), (10056,30738196,5544,22), (10062,30775764,5547,22),
+      (10068,30812586,5550,22), (10074,30849922,5554,22), (10080,30885818,5557,22)] (by decide) (by decide +kernel)
+  have v94 : Good 10081 10194 :=
+    certify [
+      (10086,30923364,5560,22), (10092,30959406,5564,22), (10098,30996714,5567,22), (10104,31034508,5570,22),
+      (10110,31069800,5574,22), (10116,31106186,5577,22), (10122,31144032,5580,22), (10128,31181292,5584,22),
+      (10134,31218376,5587,22), (10140,31254810,5590,22), (10146,31291430,5593,22), (10152,31329396,5597,22),
+      (10158,31365440,5600,22), (10164,31404280,5603,22), (10170,31440568,5607,22), (10176,31476758,5610,22),
+      (10182,31514974,5613,22), (10188,31551866,5617,22), (10194,31589834,5620,22)] (by decide) (by decide +kernel)
+  have v95 : Good 10195 10308 :=
+    certify [
+      (10200,31625140,5623,22), (10206,31662252,5626,22), (10212,31700726,5630,22), (10218,31737828,5633,22),
+      (10224,31775782,5637,22), (10230,31812382,5640,22), (10236,31848914,5643,22), (10242,31885776,5646,22),
+      (10248,31924272,5650,22), (10254,31962852,5653,22), (10260,31999002,5656,22), (10266,32036078,5660,22),
+      (10272,32074382,5663,22), (10278,32112562,5666,22), (10284,32149370,5670,22), (10290,32185958,5673,22),
+      (10296,32223368,5676,22), (10302,32261492,5679,22), (10308,32299434,5683,22)] (by decide) (by decide +kernel)
+  have v96 : Good 10309 10416 :=
+    certify [
+      (10314,32337678,5686,22), (10320,32373906,5689,22), (10326,32410786,5693,22), (10332,32449380,5696,22),
+      (10338,32488258,5699,22), (10344,32526586,5703,22), (10350,32563714,5706,22), (10356,32599862,5709,22),
+      (10362,32638424,5713,22), (10368,32676580,5716,22), (10374,32714276,5719,22), (10380,32752688,5722,22),
+      (10386,32789500,5726,22), (10392,32827622,5729,22), (10398,32865438,5732,22), (10404,32904524,5736,22),
+      (10410,32941284,5739,22), (10416,32978788,5742,22)] (by decide) (by decide +kernel)
+  have v97 : Good 10417 10524 :=
+    certify [
+      (10422,33017464,5746,22), (10428,33055466,5749,22), (10434,33094854,5752,22), (10440,33130518,5755,22),
+      (10446,33168822,5759,22), (10452,33206642,5762,22), (10458,33246072,5765,22), (10464,33286174,5769,22),
+      (10470,33322306,5772,22), (10476,33360330,5775,22), (10482,33399326,5779,22), (10488,33437760,5782,22),
+      (10494,33475388,5785,22), (10500,33513834,5789,22), (10506,33552086,5792,22), (10512,33589958,5795,22),
+      (10518,33628530,5799,22), (10524,33667646,5802,22)] (by decide) (by decide +kernel)
+  have v98 : Good 10525 10632 :=
+    certify [
+      (10530,33704710,5805,22), (10536,33743100,5808,22), (10542,33782312,5812,22), (10548,33821552,5815,22),
+      (10554,33860052,5818,22), (10560,33897256,5822,22), (10566,33935816,5825,22), (10572,33974562,5828,22),
+      (10578,34013110,5832,22), (10584,34051922,5835,22), (10590,34090886,5838,22), (10596,34127574,5841,22),
+      (10602,34167770,5845,22), (10608,34206470,5848,22), (10614,34246744,5852,22), (10620,34283536,5855,22),
+      (10626,34320728,5858,22), (10632,34362160,5861,22)] (by decide) (by decide +kernel)
+  have v99 : Good 10633 10746 :=
+    certify [
+      (10638,34400044,5865,22), (10644,34440014,5868,22), (10650,34477268,5871,23), (10656,34516642,5875,23),
+      (10662,34554838,5878,23), (10668,34595178,5881,23), (10674,34634846,5885,23), (10680,34672450,5888,23),
+      (10686,34710950,5891,23), (10692,34751246,5895,23), (10698,34789904,5898,23), (10704,34827910,5901,23),
+      (10710,34866922,5904,23), (10716,34906408,5908,23), (10722,34946116,5911,23), (10728,34985014,5914,23),
+      (10734,35025494,5918,23), (10740,35063272,5921,23), (10746,35101784,5924,23)] (by decide) (by decide +kernel)
+  have v100 : Good 10747 10855 :=
+    certify [
+      (10752,35141264,5928,23), (10758,35181800,5931,23), (10764,35220580,5934,23), (10770,35258628,5937,23),
+      (10776,35298184,5941,23), (10782,35338088,5944,23), (10788,35377152,5947,23), (10795,35425032,5951,23),
+      (10801,35465716,5955,23), (10807,35505264,5958,23), (10813,35544492,5961,23), (10819,35584242,5965,23),
+      (10825,35622854,5968,23), (10831,35662508,5971,23), (10837,35701896,5975,23), (10843,35741970,5978,23),
+      (10849,35782320,5981,23), (10855,35820960,5985,23)] (by decide) (by decide +kernel)
+  have v101 : Good 10856 10963 :=
+    certify [
+      (10861,35861462,5988,23), (10867,35901026,5991,23), (10873,35940506,5995,23), (10879,35979898,5998,23),
+      (10885,36017860,6001,23), (10891,36060000,6004,23), (10897,36099500,6008,23), (10903,36139694,6011,23),
+      (10909,36179538,6014,23), (10915,36217062,6018,23), (10921,36258770,6021,23), (10927,36297002,6024,23),
+      (10933,36337766,6028,23), (10939,36378780,6031,23), (10945,36416794,6034,23), (10951,36457598,6038,23),
+      (10957,36497422,6041,23), (10963,36538116,6044,23)] (by decide) (by decide +kernel)
+  have v102 : Good 10964 11074 :=
+    certify [
+      (10970,36581842,6048,23), (10976,36621662,6051,23), (10982,36663476,6055,23), (10988,36703266,6058,23),
+      (10994,36743950,6061,23), (11000,36782370,6064,23), (11006,36822806,6068,23), (11012,36862666,6071,23),
+      (11018,36903008,6074,23), (11024,36944308,6078,23), (11030,36984502,6081,23), (11037,37030382,6085,23),
+      (11043,37071236,6088,23), (11049,37111650,6091,23), (11055,37150188,6095,23), (11061,37192390,6098,23),
+      (11068,37236264,6102,23), (11074,37278870,6105,23)] (by decide) (by decide +kernel)
+  have v103 : Good 11075 11183 :=
+    certify [
+      (11080,37317546,6108,23), (11086,37358180,6112,23), (11092,37399530,6115,23), (11099,37449766,6119,23),
+      (11105,37489214,6122,23), (11111,37530030,6126,23), (11117,37571446,6129,23), (11123,37612060,6132,23),
+      (11129,37653338,6136,23), (11135,37692796,6139,23), (11141,37732916,6142,23), (11147,37773924,6146,23),
+      (11153,37815156,6149,23), (11159,37855670,6152,23), (11165,37894910,6155,23), (11171,37937040,6159,23),
+      (11177,37978772,6162,23), (11183,38019906,6166,23)] (by decide) (by decide +kernel)
+  have v104 : Good 11184 11295 :=
+    certify [
+      (11190,38063222,6169,23), (11196,38102882,6172,23), (11202,38144886,6176,23), (11208,38185406,6179,23),
+      (11214,38226946,6182,23), (11220,38267354,6186,23), (11226,38307366,6189,23), (11232,38348382,6192,23),
+      (11238,38389674,6195,23), (11245,38440442,6200,23), (11251,38482262,6203,23), (11257,38522942,6206,23),
+      (11263,38564734,6210,23), (11269,38606734,6213,23), (11275,38645618,6216,23), (11281,38688386,6219,23),
+      (11288,38734280,6223,23), (11295,38781930,6227,23)] (by decide) (by decide +kernel)
+  have v105 : Good 11296 11405 :=
+    certify [
+      (11301,38823448,6230,23), (11308,38869150,6234,23), (11315,38920772,6238,23), (11321,38962978,6242,23),
+      (11327,39003946,6245,23), (11333,39045986,6248,23), (11340,39089682,6252,23), (11347,39140678,6256,23),
+      (11353,39183844,6259,23), (11359,39225900,6263,23), (11366,39270486,6266,23), (11372,39313978,6270,23),
+      (11379,39361338,6273,23), (11385,39402236,6277,23), (11391,39444092,6280,23), (11398,39490752,6284,23),
+      (11405,39542542,6288,23)] (by decide) (by decide +kernel)
+  have v106 : Good 11406 11517 :=
+    certify [
+      (11411,39584124,6291,23), (11418,39629340,6295,23), (11425,39681476,6299,23), (11432,39728040,6303,23),
+      (11438,39770024,6306,23), (11445,39817974,6310,23), (11451,39861554,6313,23), (11458,39907554,6317,23),
+      (11464,39950210,6320,23), (11470,39991352,6323,23), (11477,40043362,6327,23), (11483,40086224,6331,23),
+      (11490,40131334,6334,23), (11497,40183632,6339,23), (11503,40226086,6342,23), (11510,40272458,6346,23),
+      (11517,40321010,6349,23)] (by decide) (by decide +kernel)
+  have v107 : Good 11518 11630 :=
+    certify [
+      (11523,40364340,6353,23), (11530,40410482,6356,23), (11536,40452398,6360,23), (11543,40505094,6364,23),
+      (11550,40550694,6367,23), (11557,40603160,6372,23), (11564,40651206,6375,23), (11571,40699544,6379,23),
+      (11578,40747188,6383,23), (11585,40799020,6387,23), (11591,40843654,6390,23), (11597,40886314,6394,23),
+      (11603,40929402,6397,23), (11610,40972882,6401,23), (11617,41025892,6405,23), (11623,41069724,6408,23),
+      (11630,41115648,6412,23)] (by decide) (by decide +kernel)
+  have v108 : Good 11631 11745 :=
+    certify [
+      (11637,41166252,6416,23), (11643,41209360,6419,23), (11650,41254844,6422,23), (11656,41297994,6426,23),
+      (11663,41351962,6430,23), (11670,41397394,6434,23), (11677,41451286,6438,23), (11684,41499740,6442,23),
+      (11691,41548758,6445,23), (11698,41596138,6449,23), (11705,41649490,6453,23), (11712,41696734,6457,23),
+      (11718,41738730,6460,23), (11725,41791704,6464,23), (11731,41836094,6468,23), (11738,41884496,6471,23),
+      (11745,41934034,6475,23)] (by decide) (by decide +kernel)
+  have v109 : Good 11746 11863 :=
+    certify [
+      (11752,41982770,6479,23), (11759,42035856,6483,23), (11766,42081272,6487,23), (11772,42124508,6490,23),
+      (11779,42179926,6494,23), (11786,42226584,6498,23), (11793,42278400,6502,23), (11800,42325092,6505,23),
+      (11807,42379752,6509,23), (11814,42427228,6513,23), (11821,42480380,6517,23), (11828,42528686,6521,23),
+      (11835,42579608,6525,23), (11842,42628454,6529,23), (11849,42681544,6533,23), (11856,42727486,6536,23),
+      (11863,42783352,6540,23)] (by decide) (by decide +kernel)
+  have v110 : Good 11864 11982 :=
+    certify [
+      (11870,42830370,6544,23), (11877,42881254,6548,23), (11884,42930856,6552,23), (11891,42984086,6556,23),
+      (11898,43031410,6559,23), (11905,43085508,6563,23), (11912,43136356,6567,23), (11919,43186052,6571,23),
+      (11926,43233490,6575,23), (11933,43290472,6579,23), (11940,43335550,6582,23), (11947,43390694,6587,23),
+      (11954,43440034,6590,23), (11961,43490424,6594,23), (11968,43539060,6598,23), (11975,43594240,6602,23),
+      (11982,43641808,6606,23)] (by decide) (by decide +kernel)
+  have v111 : Good 11983 12094 :=
+    certify [
+      (11989,43696958,6610,23), (11996,43745442,6614,23), (12003,43796790,6617,23), (12010,43845144,6621,23),
+      (12017,43901816,6625,23), (12024,43949146,6629,23), (12031,44002690,6633,23), (12038,44051354,6637,23),
+      (12045,44103268,6641,23), (12052,44153188,6644,23), (12059,44208660,6648,23), (12066,44254500,6652,23),
+      (12073,44311250,6656,23), (12080,44359914,6660,23), (12087,44411836,6664,23), (12094,44461806,6667,23)] (by decide) (by decide +kernel)
+  have v112 : Good 12095 12213 :=
+    certify [
+      (12101,44516678,6672,23), (12108,44564036,6675,23), (12115,44619472,6679,23), (12122,44668774,6683,23),
+      (12129,44720854,6687,23), (12136,44769436,6690,23), (12143,44826578,6695,23), (12150,44874030,6698,23),
+      (12157,44928674,6702,23), (12164,44980726,6706,23), (12171,45032088,6710,24), (12178,45080864,6714,24),
+      (12185,45136026,6718,24), (12192,45184218,6721,24), (12199,45240606,6726,24), (12206,45290116,6729,24),
+      (12213,45343174,6733,24)] (by decide) (by decide +kernel)
+  have v113 : Good 12214 12333 :=
+    certify [
+      (12220,45391506,6737,24), (12227,45448348,6741,24), (12234,45496760,6745,24), (12241,45552882,6749,24),
+      (12248,45602466,6752,24), (12255,45655016,6756,24), (12262,45704494,6760,24), (12270,45764616,6764,24),
+      (12277,45820024,6769,24), (12284,45872456,6772,24), (12291,45923918,6776,24), (12298,45973786,6780,24),
+      (12305,46029604,6784,24), (12312,46078348,6788,24), (12319,46135888,6792,24), (12326,46184908,6795,24),
+      (12333,46238164,6799,24)] (by decide) (by decide +kernel)
+  have v114 : Good 12334 12454 :=
+    certify [
+      (12340,46287712,6803,24), (12347,46344916,6807,24), (12354,46393944,6811,24), (12361,46449708,6815,24),
+      (12368,46500488,6819,24), (12375,46552444,6822,24), (12382,46605126,6826,24), (12390,46663058,6831,24),
+      (12397,46718484,6835,24), (12404,46771362,6838,24), (12411,46823660,6842,24), (12418,46875000,6846,24),
+      (12426,46934574,6850,24), (12433,46992358,6855,24), (12440,47043606,6858,24), (12447,47095198,6862,24),
+      (12454,47147796,6866,24)] (by decide) (by decide +kernel)
+  have v115 : Good 12455 12567 :=
+    certify [
+      (12461,47204416,6870,24), (12468,47251864,6873,24), (12475,47308880,6878,24), (12482,47361692,6881,24),
+      (12489,47414642,6885,24), (12496,47464658,6889,24), (12503,47524144,6893,24), (12510,47571140,6897,24),
+      (12517,47629678,6901,24), (12524,47680726,6905,24), (12531,47733370,6908,24), (12538,47784770,6912,24),
+      (12546,47845494,6917,24), (12553,47903856,6921,24), (12560,47954796,6924,24), (12567,48007424,6928,24)] (by decide) (by decide +kernel)
+  have v116 : Good 12568 12684 :=
+    certify [
+      (12574,48060430,6932,24), (12581,48116942,6936,24), (12588,48167156,6940,24), (12596,48229592,6944,24),
+      (12603,48285246,6948,24), (12610,48335178,6952,24), (12618,48396992,6956,24), (12626,48460140,6961,24),
+      (12633,48515208,6965,24), (12640,48565048,6968,24), (12647,48625280,6973,24), (12654,48674752,6976,24),
+      (12661,48732530,6980,24), (12668,48784218,6984,24), (12676,48843208,6988,24), (12684,48905108,6993,24)] (by decide) (by decide +kernel)
+  have v117 : Good 12685 12799 :=
+    certify [
+      (12691,48961994,6997,24), (12698,49014522,7001,24), (12705,49067496,7004,24), (12712,49121228,7008,24),
+      (12720,49181842,7012,24), (12727,49240082,7017,24), (12734,49292412,7020,24), (12741,49346706,7024,24),
+      (12748,49399904,7028,24), (12756,49460356,7032,24), (12763,49520416,7037,24), (12770,49572228,7040,24),
+      (12777,49626184,7044,24), (12784,49679824,7048,24), (12792,49741274,7052,24), (12799,49801128,7056,24)] (by decide) (by decide +kernel)
+  have v118 : Good 12800 12920 :=
+    certify [
+      (12806,49850176,7060,24), (12813,49907972,7064,24), (12820,49957712,7068,24), (12828,50022170,7072,24),
+      (12836,50085606,7077,24), (12843,50142490,7081,24), (12850,50192990,7084,24), (12858,50256968,7089,24),
+      (12866,50318636,7093,24), (12873,50374996,7097,24), (12880,50427008,7101,24), (12888,50489248,7105,24),
+      (12896,50554356,7110,24), (12904,50615960,7114,24), (12912,50678804,7118,24), (12920,50744154,7123,24)] (by decide) (by decide +kernel)
+  have v119 : Good 12921 13041 :=
+    certify [
+      (12928,50804804,7127,24), (12936,50865916,7132,24), (12943,50925932,7136,24), (12950,50978044,7139,24),
+      (12958,51039520,7144,24), (12966,51102886,7148,24), (12974,51168680,7153,24), (12981,51224258,7157,24),
+      (12988,51276942,7160,24), (12996,51338810,7165,24), (13003,51399924,7169,24), (13010,51454054,7173,24),
+      (13018,51514086,7177,24), (13026,51577138,7181,24), (13033,51638562,7185,24), (13041,51697254,7190,24)] (by decide) (by decide +kernel)
+  have v120 : Good 13042 13160 :=
+    certify [
+      (13048,51751776,7193,24), (13056,51814376,7198,24), (13063,51876134,7202,24), (13070,51928174,7206,24),
+      (13078,51990346,7210,24), (13086,52052906,7214,24), (13094,52119724,7219,24), (13101,52174794,7223,24),
+      (13108,52229398,7226,24), (13116,52291950,7231,24), (13123,52352940,7235,24), (13130,52406360,7239,24),
+      (13138,52468760,7243,24), (13146,52529962,7247,24), (13153,52592058,7252,24), (13160,52645404,7255,24)] (by decide) (by decide +kernel)
+  have v121 : Good 13161 13284 :=
+    certify [
+      (13168,52707922,7260,24), (13176,52771416,7264,24), (13184,52839218,7269,24), (13192,52901472,7273,24),
+      (13200,52964734,7277,24), (13208,53031278,7282,24), (13216,53092036,7286,24), (13224,53157578,7290,24),
+      (13231,53218586,7295,24), (13239,53280520,7299,24), (13246,53333476,7302,24), (13254,53399640,7307,24),
+      (13261,53459714,7311,24), (13268,53514100,7315,24), (13276,53577136,7319,24), (13284,53641292,7324,24)] (by decide) (by decide +kernel)
+  have v122 : Good 13285 13401 :=
+    certify [
+      (13291,53701550,7328,24), (13299,53763762,7332,24), (13306,53818870,7336,24), (13314,53884162,7340,24),
+      (13322,53949608,7345,24), (13330,54011810,7349,24), (13338,54078640,7353,24), (13346,54144702,7358,24),
+      (13354,54208790,7362,24), (13362,54273216,7367,24), (13370,54338398,7371,24), (13378,54401570,7375,24),
+      (13386,54467324,7380,24), (13394,54535376,7384,24), (13401,54592634,7388,24)] (by decide) (by decide +kernel)
+  have v123 : Good 13402 13520 :=
+    certify [
+      (13408,54647356,7392,24), (13416,54710974,7396,24), (13424,54781014,7401,24), (13432,54842878,7405,24),
+      (13440,54907556,7409,24), (13448,54974688,7414,24), (13456,55037270,7418,24), (13464,55105224,7423,24),
+      (13472,55173268,7427,24), (13480,55236116,7432,24), (13488,55302246,7436,24), (13496,55367998,7440,24),
+      (13504,55433460,7445,24), (13512,55497656,7449,24), (13520,55564152,7454,24)] (by decide) (by decide +kernel)
+  have v124 : Good 13521 13640 :=
+    certify [
+      (13528,55630004,7458,24), (13536,55694560,7462,24), (13544,55764760,7467,24), (13552,55825888,7471,24),
+      (13560,55891610,7476,24), (13568,55961156,7480,24), (13576,56024272,7484,24), (13584,56092802,7489,24),
+      (13592,56159876,7493,24), (13600,56223312,7498,24), (13608,56288958,7502,24), (13616,56356246,7507,24),
+      (13624,56422024,7511,24), (13632,56487662,7515,24), (13640,56555670,7520,24)] (by decide) (by decide +kernel)
+  have v125 : Good 13641 13760 :=
+    certify [
+      (13648,56621076,7524,24), (13656,56686878,7529,24), (13664,56754842,7533,24), (13672,56820118,7537,24),
+      (13680,56885836,7542,24), (13688,56954866,7546,24), (13696,57019872,7551,24), (13704,57087476,7555,24),
+      (13712,57157274,7560,24), (13720,57218108,7564,24), (13728,57285880,7568,24), (13736,57354780,7573,24),
+      (13744,57420094,7577,24), (13752,57487264,7582,24), (13760,57556458,7586,24)] (by decide) (by decide +kernel)
+  have v126 : Good 13761 13880 :=
+    certify [
+      (13768,57621930,7590,24), (13776,57686638,7595,24), (13784,57756712,7599,24), (13792,57822884,7604,24),
+      (13800,57889012,7608,24), (13808,57958294,7613,24), (13816,58023008,7617,24), (13824,58091934,7621,24),
+      (13832,58159748,7626,25), (13840,58223832,7630,25), (13848,58293240,7635,25), (13856,58360776,7639,25),
+      (13864,58429078,7643,25), (13872,58492914,7648,25), (13880,58564760,7652,25)] (by decide) (by decide +kernel)
+  have v127 : Good 13881 14000 :=
+    certify [
+      (13888,58629962,7657,25), (13896,58695196,7661,25), (13904,58767442,7665,25), (13912,58832440,7670,25),
+      (13920,58899802,7674,25), (13928,58969894,7679,25), (13936,59037054,7683,25), (13944,59104872,7687,25),
+      (13952,59172788,7692,25), (13960,59237816,7696,25), (13968,59307966,7701,25), (13976,59377118,7705,25),
+      (13984,59443212,7709,25), (13992,59510664,7714,25), (14000,59581542,7718,25)] (by decide) (by decide +kernel)
+  have v128 : Good 14001 14120 :=
+    certify [
+      (14008,59645598,7723,25), (14016,59714208,7727,25), (14024,59786684,7732,25), (14032,59852536,7736,25),
+      (14040,59920634,7740,25), (14048,59990978,7745,25), (14056,60055958,7749,25), (14064,60124982,7754,25),
+      (14072,60195656,7758,25), (14080,60259706,7762,25), (14088,60331888,7767,25), (14096,60401120,7771,25),
+      (14104,60469272,7776,25), (14112,60536326,7780,25), (14120,60606182,7784,25)] (by decide) (by decide +kernel)
+  have v129 : Good 14121 14240 :=
+    certify [
+      (14128,60673294,7789,25), (14136,60740458,7793,25), (14144,60814488,7798,25), (14152,60879880,7802,25),
+      (14160,60948664,7806,25), (14168,61018524,7811,25), (14176,61086044,7815,25), (14184,61156108,7820,25),
+      (14192,61227036,7824,25), (14200,61293260,7829,25), (14208,61363392,7833,25), (14216,61433308,7837,25),
+      (14224,61501612,7842,25), (14232,61569176,7846,25), (14240,61640504,7851,25)] (by decide) (by decide +kernel)
+  have v130 : Good 14241 14360 :=
+    certify [
+      (14248,61707158,7855,25), (14256,61777698,7859,25), (14264,61850546,7864,25), (14272,61917226,7868,25),
+      (14280,61985070,7873,25), (14288,62056550,7877,25), (14296,62124626,7881,25), (14304,62195546,7886,25),
+      (14312,62266670,7890,25), (14320,62332736,7895,25), (14328,62404864,7899,25), (14336,62473312,7904,25),
+      (14344,62542740,7908,25), (14352,62612082,7912,25), (14360,62683630,7917,25)] (by decide) (by decide +kernel)
+  have v131 : Good 14361 14480 :=
+    certify [
+      (14368,62751350,7921,25), (14376,62821584,7926,25), (14384,62894444,7930,25), (14392,62961794,7934,25),
+      (14400,63029890,7939,25), (14408,63104128,7943,25), (14416,63171200,7948,25), (14424,63242914,7952,25),
+      (14432,63315428,7957,25), (14440,63383726,7961,25), (14448,63452624,7965,25), (14456,63524264,7970,25),
+      (14464,63595828,7974,25), (14472,63663000,7978,25), (14480,63736270,7983,25)] (by decide) (by decide +kernel)
+  have v132 : Good 14481 14601 :=
+    certify [
+      (14488,63804304,7987,25), (14496,63875678,7992,25), (14504,63948148,7996,25), (14512,64016212,8001,25),
+      (14520,64086630,8005,25), (14528,64159890,8009,25), (14536,64227182,8014,25), (14544,64299552,8018,25),
+      (14552,64373334,8023,25), (14560,64439222,8027,25), (14568,64512162,8031,25), (14577,64592138,8036,25),
+      (14585,64665478,8041,25), (14592,64724364,8045,25), (14601,64806620,8050,25)] (by decide) (by decide +kernel)
+  have v133 : Good 14602 14722 :=
+    certify [
+      (14609,64878440,8054,25), (14617,64949442,8059,25), (14626,65024622,8063,25), (14634,65098976,8068,25),
+      (14642,65171528,8072,25), (14650,65240404,8077,25), (14658,65311280,8081,25), (14667,65392758,8086,25),
+      (14675,65465642,8091,25), (14682,65524638,8094,25), (14691,65607636,8099,25), (14699,65681926,8104,25),
+      (14707,65750060,8108,25), (14715,65821132,8113,25), (14722,65882320,8116,25)] (by decide) (by decide +kernel)
+  have v134 : Good 14723 14836 :=
+    certify [
+      (14730,65952130,8121,25), (14738,66027988,8125,25), (14746,66097192,8130,25), (14754,66170906,8134,25),
+      (14762,66243948,8139,25), (14770,66311930,8143,25), (14778,66384120,8147,25), (14787,66468056,8152,25),
+      (14795,66540448,8157,25), (14802,66600676,8160,25), (14811,66683872,8166,25), (14819,66757124,8170,25),
+      (14827,66830332,8174,25), (14836,66906478,8179,25)] (by decide) (by decide +kernel)
+  have v135 : Good 14837 14952 :=
+    certify [
+      (14844,66979616,8184,25), (14852,67053862,8188,25), (14860,67122886,8192,25), (14868,67195784,8197,25),
+      (14877,67278236,8202,25), (14885,67351826,8206,25), (14892,67413054,8210,25), (14901,67498186,8215,25),
+      (14910,67575888,8220,25), (14919,67659558,8225,25), (14927,67733380,8230,25), (14935,67805916,8234,25),
+      (14943,67878378,8238,25), (14952,67956298,8243,25)] (by decide) (by decide +kernel)
+  have v136 : Good 14953 15069 :=
+    certify [
+      (14961,68041198,8248,25), (14969,68117530,8253,25), (14977,68188224,8257,25), (14985,68260250,8261,25),
+      (14994,68339038,8266,25), (15002,68414080,8271,25), (15010,68484048,8275,25), (15018,68558930,8280,25),
+      (15027,68643918,8285,25), (15035,68718124,8289,25), (15043,68790628,8294,25), (15052,68868806,8298,25),
+      (15060,68941442,8303,25), (15069,69026882,8308,25)] (by decide) (by decide +kernel)
+  have v137 : Good 15070 15187 :=
+    certify [
+      (15077,69103366,8312,25), (15085,69174292,8317,25), (15093,69247090,8321,25), (15101,69323160,8326,25),
+      (15109,69397422,8330,25), (15118,69474452,8335,25), (15127,69560600,8340,25), (15136,69638554,8344,25),
+      (15145,69726212,8350,25), (15153,69800624,8354,25), (15162,69879356,8359,25), (15171,69963394,8364,25),
+      (15179,70042278,8369,25), (15187,70114578,8373,25)] (by decide) (by decide +kernel)
+  have v138 : Good 15188 15310 :=
+    certify [
+      (15196,70193878,8378,25), (15204,70267380,8382,25), (15213,70352478,8387,25), (15222,70433420,8392,25),
+      (15231,70519730,8397,25), (15240,70598634,8402,25), (15249,70686190,8407,25), (15258,70766126,8412,25),
+      (15267,70851666,8417,25), (15275,70928160,8421,25), (15283,71002190,8426,25), (15292,71083574,8431,25),
+      (15301,71170372,8436,25), (15310,71249678,8440,25)] (by decide) (by decide +kernel)
+  have v139 : Good 15311 15429 :=
+    certify [
+      (15318,71324558,8445,25), (15327,71409724,8450,25), (15335,71487462,8455,25), (15343,71563394,8459,25),
+      (15352,71641734,8464,25), (15360,71716040,8468,25), (15369,71802788,8473,25), (15377,71881350,8478,25),
+      (15386,71960814,8482,25), (15394,72034704,8487,25), (15402,72109722,8491,25), (15411,72195128,8496,25),
+      (15420,72278280,8501,25), (15429,72365022,8506,25)] (by decide) (by decide +kernel)
+  have v140 : Good 15430 15550 :=
+    certify [
+      (15438,72445718,8511,25), (15447,72533760,8516,25), (15456,72614720,8521,25), (15465,72701728,8526,25),
+      (15473,72781834,8531,25), (15481,72856366,8535,25), (15490,72934866,8540,25), (15498,73011526,8544,25),
+      (15507,73097678,8549,25), (15516,73180676,8554,25), (15525,73266546,8559,25), (15533,73345552,8564,25),
+      (15541,73421676,8568,25), (15550,73499848,8573,25)] (by decide) (by decide +kernel)
+  have v141 : Good 15551 15673 :=
+    certify [
+      (15558,73577702,8577,25), (15567,73664432,8582,25), (15576,73745264,8587,25), (15585,73835910,8592,25),
+      (15594,73918730,8597,25), (15603,74005954,8602,25), (15612,74089360,8607,25), (15621,74176170,8612,25),
+      (15630,74260526,8617,26), (15639,74346642,8622,26), (15647,74426628,8627,26), (15656,74508464,8631,26),
+      (15665,74595296,8636,26), (15673,74674276,8641,26)] (by decide) (by decide +kernel)
+  have v142 : Good 15674 15799 :=
+    certify [
+      (15682,74756130,8646,26), (15691,74845260,8651,26), (15700,74925708,8655,26), (15709,75017376,8661,26),
+      (15718,75097548,8665,26), (15727,75188986,8671,26), (15736,75270210,8675,26), (15745,75359412,8680,26),
+      (15754,75444380,8685,26), (15763,75533710,8691,26), (15772,75615018,8695,26), (15781,75707102,8700,26),
+      (15790,75787564,8705,26), (15799,75879270,8710,26)] (by decide) (by decide +kernel)
+  have v143 : Good 15800 15925 :=
+    certify [
+      (15808,75959836,8715,26), (15817,76053326,8720,26), (15826,76135568,8725,26), (15835,76224340,8730,26),
+      (15844,76308518,8735,26), (15853,76398682,8740,26), (15862,76480266,8745,26), (15871,76571918,8750,26),
+      (15880,76653274,8755,26), (15889,76747572,8760,26), (15898,76827520,8765,26), (15907,76920060,8770,26),
+      (15916,77002368,8775,26), (15925,77092528,8780,26)] (by decide) (by decide +kernel)
+  have v144 : Good 15926 16051 :=
+    certify [
+      (15934,77177922,8785,26), (15943,77269566,8790,26), (15952,77352030,8795,26), (15961,77443484,8800,26),
+      (15970,77524656,8804,26), (15979,77619302,8810,26), (15988,77699302,8814,26), (15997,77791724,8819,26),
+      (16006,77875124,8824,26), (16015,77968342,8829,26), (16024,78052800,8834,26), (16033,78143440,8839,26),
+      (16042,78225632,8844,26), (16051,78317272,8849,26)] (by decide) (by decide +kernel)
+  have v145 : Good 16052 16177 :=
+    certify [
+      (16060,78398908,8854,26), (16069,78496052,8859,26), (16078,78579078,8864,26), (16087,78670920,8869,26),
+      (16096,78752522,8874,26), (16105,78846780,8879,26), (16114,78932246,8884,26), (16123,79023544,8889,26),
+      (16132,79108104,8894,26), (16141,79200762,8899,26), (16150,79282298,8904,26), (16159,79376910,8909,26),
+      (16168,79459594,8914,26), (16177,79551568,8919,26)] (by decide) (by decide +kernel)
+  have v146 : Good 16178 16303 :=
+    certify [
+      (16186,79635318,8923,26), (16195,79729528,8929,26), (16204,79816244,8933,26), (16213,79907608,8939,26),
+      (16222,79991538,8943,26), (16231,80086522,8949,26), (16240,80167894,8953,26), (16249,80263444,8958,26),
+      (16258,80347960,8963,26), (16267,80441614,8968,26), (16276,80524170,8973,26), (16285,80618378,8978,26),
+      (16294,80703800,8983,26), (16303,80796172,8988,26)] (by decide) (by decide +kernel)
+  have v147 : Good 16304 16429 :=
+    certify [
+      (16312,80882348,8993,26), (16321,80975610,8998,26), (16330,81059634,9003,26), (16339,81155518,9008,26),
+      (16348,81238620,9013,26), (16357,81332572,9018,26), (16366,81417912,9023,26), (16375,81511564,9028,26),
+      (16384,81599338,9033,26), (16393,81692234,9038,26), (16402,81775146,9042,26), (16411,81871264,9048,26),
+      (16420,81955076,9052,26), (16429,82051298,9058,26)] (by decide) (by decide +kernel)
+  have v148 : Good 16430 16546 :=
+    certify [
+      (16438,82135920,9062,26), (16447,82229726,9068,26), (16456,82316360,9072,26), (16465,82410522,9078,26),
+      (16474,82495738,9082,26), (16483,82592610,9088,26), (16492,82675958,9092,26), (16501,82771418,9097,26),
+      (16510,82857362,9102,26), (16519,82954064,9107,26), (16528,83036878,9112,26), (16537,83132954,9117,26),
+      (16546,83217930,9122,26)] (by decide) (by decide +kernel)
+  have v149 : Good 16547 16666 :=
+    certify [
+      (16556,83319512,9127,26), (16565,83413908,9133,26), (16574,83505956,9138,26), (16583,83596686,9143,26),
+      (16592,83684146,9147,26), (16602,83782022,9153,26), (16612,83883330,9158,26), (16621,83979596,9164,26),
+      (16630,84064126,9168,26), (16639,84163176,9174,26), (16648,84246564,9178,26), (16657,84343814,9183,26),
+      (16666,84430594,9188,26)] (by decide) (by decide +kernel)
+  have v150 : Good 16667 16787 :=
+    certify [
+      (16675,84526638,9193,26), (16684,84613470,9198,26), (16693,84709628,9203,26), (16702,84795498,9208,26),
+      (16712,84898816,9214,26), (16722,84998784,9219,26), (16732,85099730,9224,26), (16741,85197990,9230,26),
+      (16750,85283828,9234,26), (16759,85381142,9240,26), (16768,85466732,9244,26), (16778,85571858,9250,26),
+      (16787,85665556,9255,26)] (by decide) (by decide +kernel)
+  have v151 : Good 16788 16910 :=
+    certify [
+      (16796,85753464,9260,26), (16805,85849704,9265,26), (16814,85938576,9270,26), (16823,86033186,9275,26),
+      (16832,86124416,9280,26), (16842,86221854,9285,26), (16852,86324554,9291,26), (16862,86430776,9296,26),
+      (16871,86525106,9301,26), (16880,86614588,9306,26), (16890,86715708,9312,26), (16900,86815698,9317,26),
+      (16910,86922168,9323,26)] (by decide) (by decide +kernel)
+  have v152 : Good 16911 17040 :=
+    certify [
+      (16920,87020868,9328,26), (16930,87125338,9334,26), (16940,87230470,9339,26), (16950,87332384,9345,26),
+      (16960,87435000,9350,26), (16970,87540102,9356,26), (16980,87641228,9361,26), (16990,87743594,9367,26),
+      (17000,87850454,9372,26), (17010,87950958,9378,26), (17020,88051532,9383,26), (17030,88160430,9389,26),
+      (17040,88261742,9394,26)] (by decide) (by decide +kernel)
+  have v153 : Good 17041 17170 :=
+    certify [
+      (17050,88365596,9400,26), (17060,88472082,9405,26), (17070,88572714,9411,26), (17080,88677368,9416,26),
+      (17090,88782150,9422,26), (17100,88885388,9427,26), (17110,88987706,9433,26), (17120,89095050,9439,26),
+      (17130,89195998,9444,26), (17140,89300302,9449,26), (17150,89406054,9455,26), (17160,89507852,9460,26),
+      (17170,89614456,9466,26)] (by decide) (by decide +kernel)
+  have v154 : Good 17171 17300 :=
+    certify [
+      (17180,89720072,9472,26), (17190,89822246,9477,26), (17200,89925430,9482,26), (17210,90035138,9488,26),
+      (17220,90136550,9494,26), (17230,90239490,9499,26), (17240,90348354,9505,26), (17250,90450948,9510,26),
+      (17260,90554678,9516,26), (17270,90662282,9521,26), (17280,90765010,9527,26), (17290,90868382,9532,26),
+      (17300,90978664,9538,26)] (by decide) (by decide +kernel)
+  have v155 : Good 17301 17430 :=
+    certify [
+      (17310,91080840,9543,26), (17320,91184936,9549,26), (17330,91293424,9554,26), (17340,91396264,9560,26),
+      (17350,91501336,9565,26), (17360,91609180,9571,26), (17370,91711964,9576,26), (17380,91819044,9582,26),
+      (17390,91927700,9587,26), (17400,92031070,9593,26), (17410,92135482,9598,26), (17420,92245926,9604,26),
+      (17430,92347450,9609,26)] (by decide) (by decide +kernel)
+  have v156 : Good 17431 17560 :=
+    certify [
+      (17440,92452618,9615,26), (17450,92563656,9621,26), (17460,92664432,9626,26), (17470,92771228,9631,26),
+      (17480,92879906,9637,26), (17490,92985124,9642,26), (17500,93091912,9648,26), (17510,93200652,9654,26),
+      (17520,93305434,9659,26), (17530,93409914,9664,26), (17540,93520020,9670,26), (17550,93621252,9675,26),
+      (17560,93730976,9681,26)] (by decide) (by decide +kernel)
+  have v157 : Good 17561 17690 :=
+    certify [
+      (17570,93839374,9687,26), (17580,93943020,9692,27), (17590,94050872,9697,27), (17600,94160946,9703,27),
+      (17610,94266872,9709,27), (17620,94371238,9714,27), (17630,94483030,9720,27), (17640,94586952,9725,27),
+      (17650,94692668,9731,27), (17660,94805058,9736,27), (17670,94908268,9742,27), (17680,95014778,9747,27),
+      (17690,95125208,9753,27)] (by decide) (by decide +kernel)
+  have v158 : Good 17691 17820 :=
+    certify [
+      (17700,95230336,9758,27), (17710,95337722,9764,27), (17720,95448558,9769,27), (17730,95555792,9775,27),
+      (17740,95661466,9780,27), (17750,95773580,9786,27), (17760,95876740,9791,27), (17770,95985284,9797,27),
+      (17780,96095162,9802,27), (17790,96202104,9808,27), (17800,96310170,9813,27), (17810,96420276,9819,27),
+      (17820,96527060,9824,27)] (by decide) (by decide +kernel)
+  have v159 : Good 17821 17950 :=
+    certify [
+      (17830,96634686,9830,27), (17840,96746964,9836,27), (17850,96850858,9841,27), (17860,96959964,9846,27),
+      (17870,97073418,9852,27), (17880,97176862,9857,27), (17890,97285590,9863,27), (17900,97397116,9868,27),
+      (17910,97504448,9874,27), (17920,97610886,9879,27), (17930,97724306,9885,27), (17940,97832404,9891,27),
+      (17950,97940062,9896,27)] (by decide) (by decide +kernel)
+  have v160 : Good 17951 18080 :=
+    certify [
+      (17960,98053248,9902,27), (17970,98156744,9907,27), (17980,98267218,9912,27), (17990,98380208,9918,27),
+      (18000,98487146,9924,27), (18010,98595582,9929,27), (18020,98707596,9935,27), (18030,98815662,9940,27),
+      (18040,98922182,9945,27), (18050,99038478,9951,27), (18060,99144032,9957,27), (18070,99253588,9962,27),
+      (18080,99367320,9968,27)] (by decide) (by decide +kernel)
+  have v161 : Good 18081 18210 :=
+    certify [
+      (18090,99473730,9973,27), (18100,99583898,9979,27), (18110,99694466,9984,27), (18120,99804362,9990,27),
+      (18130,99913164,9995,27), (18140,100026428,10001,27), (18150,100135606,10006,27), (18160,100246146,10012,27),
+      (18170,100359298,10017,27), (18180,100465266,10023,27), (18190,100575676,10028,27), (18200,100689336,10034,27),
+      (18210,100797730,10039,27)] (by decide) (by decide +kernel)
+  have v162 : Good 18211 18340 :=
+    certify [
+      (18220,100910256,10045,27), (18230,101022922,10051,27), (18240,101129990,10056,27), (18250,101238966,10061,27),
+      (18260,101354966,10067,27), (18270,101463754,10072,27), (18280,101573082,10078,27), (18290,101689888,10084,27),
+      (18300,101796184,10089,27), (18310,101907884,10094,27), (18320,102021894,10100,27), (18330,102131590,10106,27),
+      (18340,102241582,10111,27)] (by decide) (by decide +kernel)
+  have v163 : Good 18341 18463 :=
+    certify [
+      (18350,102356430,10117,27), (18360,102465554,10122,27), (18370,102576000,10127,27), (18380,102692682,10133,27),
+      (18390,102799838,10139,27), (18400,102912268,10144,27), (18411,103037794,10150,27), (18421,103153730,10156,27),
+      (18432,103269376,10162,27), (18442,103385194,10167,27), (18453,103509982,10173,27), (18463,103626328,10179,27)] (by decide) (by decide +kernel)
+  have v164 : Good 18464 18588 :=
+    certify [
+      (18474,103741904,10185,27), (18484,103857270,10191,27), (18495,103979774,10197,27), (18505,104095128,10202,27),
+      (18516,104211616,10208,27), (18526,104327306,10214,27), (18537,104452746,10220,27), (18547,104568808,10225,27),
+      (18558,104687492,10231,27), (18568,104800530,10237,27), (18579,104926794,10243,27), (18588,105027326,10248,27)] (by decide) (by decide +kernel)
+  have v165 : Good 18589 18711 :=
+    certify [
+      (18598,105141834,10253,27), (18609,105267462,10259,27), (18619,105383938,10265,27), (18629,105495804,10271,27),
+      (18639,105607670,10276,27), (18649,105723164,10282,27), (18660,105840652,10287,27), (18670,105952928,10293,27),
+      (18680,106072164,10299,27), (18690,106180762,10304,27), (18700,106293652,10309,27), (18711,106422384,10316,27)] (by decide) (by decide +kernel)
+  have v166 : Good 18712 18835 :=
+    certify [
+      (18721,106541602,10321,27), (18731,106656224,10327,27), (18741,106765064,10332,27), (18751,106883320,10338,27),
+      (18762,107001388,10344,27), (18772,107115844,10349,27), (18783,107246278,10355,27), (18793,107362204,10361,27),
+      (18804,107483294,10367,27), (18814,107598380,10372,27), (18825,107722128,10378,27), (18835,107840968,10384,27)] (by decide) (by decide +kernel)
+  have v167 : Good 18836 18960 :=
+    certify [
+      (18846,107961304,10390,27), (18856,108075480,10395,27), (18867,108204044,10402,27), (18877,108323968,10407,27),
+      (18888,108443154,10413,27), (18898,108558150,10419,27), (18909,108686176,10425,27), (18918,108789422,10430,27),
+      (18929,108921810,10436,27), (18939,109034296,10441,27), (18949,109151414,10447,27), (18960,109271702,10453,27)] (by decide) (by decide +kernel)
+  have v168 : Good 18961 19086 :=
+    certify [
+      (18971,109404378,10459,27), (18981,109516776,10465,27), (18991,109634950,10470,27), (19002,109756494,10476,27),
+      (19012,109872858,10482,27), (19023,110002408,10488,27), (19033,110120486,10493,27), (19044,110244874,10499,27),
+      (19054,110360160,10505,27), (19065,110486072,10511,27), (19075,110604544,10516,27), (19086,110728380,10522,27)] (by decide) (by decide +kernel)
+  have v169 : Good 19087 19212 :=
+    certify [
+      (19097,110861460,10529,27), (19107,110975246,10534,27), (19117,111094142,10540,27), (19128,111218206,10546,27),
+      (19139,111350376,10552,27), (19149,111464756,10557,27), (19159,111583052,10563,27), (19170,111706118,10569,27),
+      (19181,111839792,10575,27), (19191,111954002,10580,27), (19201,112071610,10586,27), (19212,112195874,10592,27)] (by decide) (by decide +kernel)
+  have v170 : Good 19213 19341 :=
+    certify [
+      (19223,112332136,10598,27), (19234,112454118,10604,27), (19245,112583256,10610,27), (19255,112703822,10616,27),
+      (19266,112825778,10621,27), (19276,112945216,10627,27), (19287,113075270,10633,27), (19297,113196346,10639,27),
+      (19308,113320622,10645,27), (19319,113455920,10651,27), (19330,113577046,10657,27), (19341,113711434,10663,27)] (by decide) (by decide +kernel)
+  have v171 : Good 19342 19473 :=
+    certify [
+      (19351,113830854,10669,27), (19362,113953532,10674,27), (19373,114090028,10681,27), (19384,114214274,10687,27),
+      (19395,114346518,10693,27), (19406,114474536,10699,27), (19417,114607492,10705,27), (19428,114733772,10711,27),
+      (19440,114872158,10717,27), (19451,115011972,10724,27), (19462,115134524,10730,27), (19473,115271452,10736,27)] (by decide) (by decide +kernel)
+  have v172 : Good 19474 19603 :=
+    certify [
+      (19484,115399376,10742,27), (19495,115530330,10748,27), (19506,115654890,10754,27), (19517,115791392,10760,27),
+      (19528,115915668,10766,27), (19539,116049708,10772,27), (19549,116174790,10778,27), (19560,116297512,10784,27),
+      (19571,116434278,10790,27), (19582,116559614,10796,27), (19593,116692556,10802,27), (19603,116816494,10808,27)] (by decide) (by decide +kernel)
+  have v173 : Good 19604 19735 :=
+    certify [
+      (19614,116941708,10813,27), (19625,117076082,10820,27), (19636,117201906,10825,27), (19647,117336898,10832,27),
+      (19658,117468262,10838,27), (19669,117602986,10844,27), (19680,117727888,10850,27), (19692,117870740,10856,28),
+      (19703,118010772,10863,28), (19714,118137056,10869,28), (19725,118268670,10875,28), (19735,118391688,10880,28)] (by decide) (by decide +kernel)
+  have v174 : Good 19736 19867 :=
+    certify [
+      (19746,118519928,10886,28), (19757,118657674,10893,28), (19768,118783404,10898,28), (19780,118926534,10905,28),
+      (19791,119062554,10911,28), (19801,119187914,10917,28), (19812,119312122,10923,28), (19823,119453466,10929,28),
+      (19834,119578954,10935,28), (19845,119712420,10941,28), (19856,119845418,10947,28), (19867,119983162,10953,28)] (by decide) (by decide +kernel)
+  have v175 : Good 19868 19999 :=
+    certify [
+      (19878,120108242,10959,28), (19890,120253458,10966,28), (19902,120398572,10972,28), (19913,120540592,10979,28),
+      (19924,120666714,10984,28), (19935,120801642,10990,28), (19946,120932978,10996,28), (19957,121069966,11003,28),
+      (19968,121200136,11009,28), (19980,121345802,11015,28), (19992,121489980,11022,28), (19999,121582396,11026,28)] (by decide) (by decide +kernel)
+  exact (join (join (join (join (join (join (join v0 v1) (join v2 (join v3 v4))) (join (join v5
+      (join v6 v7)) (join v8 (join v9 v10)))) (join (join (join v11 v12) (join v13 (join v14 v15)))
+      (join (join v16 (join v17 v18)) (join v19 (join v20 v21))))) (join (join (join (join v22 v23)
+      (join v24 (join v25 v26))) (join (join v27 (join v28 v29)) (join v30 (join v31 v32)))) (join
+      (join (join v33 v34) (join v35 (join v36 v37))) (join (join v38 (join v39 v40)) (join v41
+      (join v42 v43)))))) (join (join (join (join (join v44 v45) (join v46 (join v47 v48))) (join
+      (join v49 (join v50 v51)) (join v52 (join v53 v54)))) (join (join (join v55 v56) (join v57
+      (join v58 v59))) (join (join v60 (join v61 v62)) (join v63 (join v64 v65))))) (join (join
+      (join (join v66 v67) (join v68 (join v69 v70))) (join (join v71 (join v72 v73)) (join v74
+      (join v75 v76)))) (join (join (join v77 v78) (join v79 (join v80 v81))) (join (join v82 (join
+      v83 v84)) (join v85 (join v86 v87))))))) (join (join (join (join (join (join v88 v89) (join
+      v90 (join v91 v92))) (join (join v93 (join v94 v95)) (join v96 (join v97 v98)))) (join (join
+      (join v99 v100) (join v101 (join v102 v103))) (join (join v104 (join v105 v106)) (join v107
+      (join v108 v109))))) (join (join (join (join v110 v111) (join v112 (join v113 v114))) (join
+      (join v115 (join v116 v117)) (join v118 (join v119 v120)))) (join (join (join v121 v122) (join
+      v123 (join v124 v125))) (join (join v126 (join v127 v128)) (join v129 (join v130 v131))))))
+      (join (join (join (join (join v132 v133) (join v134 (join v135 v136))) (join (join v137 (join
+      v138 v139)) (join v140 (join v141 v142)))) (join (join (join v143 v144) (join v145 (join v146
+      v147))) (join (join v148 (join v149 v150)) (join v151 (join v152 v153))))) (join (join (join
+      (join v154 v155) (join v156 (join v157 v158))) (join (join v159 (join v160 v161)) (join v162
+      (join v163 v164)))) (join (join (join v165 v166) (join v167 (join v168 v169))) (join (join
+      v170 (join v171 v172)) (join v173 (join v174 v175))))))))
 
-private theorem h_lo_0 :
-    (t8PrefT (fun q tq => if Nat.ble 246 q && Nat.blt q 520 then checkOneExact pmTree mertTree q tq else true) 4 pmTree 4096 0 0).1 = true := by
-  decide +kernel
+end FareyCalc
 
-private theorem h_lo_1 :
-    (t8PrefT (fun q tq => if Nat.ble 520 q && Nat.blt q 740 then checkOneExact pmTree mertTree q tq else true) 4 pmTree 4096 0 0).1 = true := by
-  decide +kernel
-
-private theorem h_lo_2 :
-    (t8PrefT (fun q tq => if Nat.ble 740 q && Nat.blt q 920 then checkOneExact pmTree mertTree q tq else true) 4 pmTree 4096 0 0).1 = true := by
-  decide +kernel
-
-private theorem h_lo_3 :
-    (t8PrefT (fun q tq => if Nat.ble 920 q && Nat.blt q 1067 then checkOneExact pmTree mertTree q tq else true) 4 pmTree 4096 0 0).1 = true := by
-  decide +kernel
-
-private def blk0 : List (ℕ × ℕ × ℕ × ℕ × ℕ) := [(1067,1068,346548,346900,1),(1069,1069,347968,347968,0),(1070,1070,348392,348392,0),(1071,1071,348968,348968,0),(1072,1072,349496,349496,0),(1073,1073,350504,350504,0),(1074,1074,350860,350860,0),(1075,1075,351700,351700,0),(1076,1076,352236,352236,0),(1077,1077,352952,352952,0),(1078,1078,353372,353372,0),(1079,1080,354356,354644,1),(1081,1081,355656,355656,0),(1082,1082,356196,356196,0),(1083,1083,356880,356880,0),(1084,1084,357420,357420,0),(1085,1086,358140,358500,1),(1087,1087,359586,359586,0),(1088,1088,360098,360098,0),(1089,1089,360758,360758,0),(1090,1090,361190,361190,0),(1091,1092,362280,362568,1),(1093,1093,363660,363660,0),(1094,1094,364206,364206,0),(1095,1095,364782,364782,0),(1096,1096,365326,365326,0),(1097,1098,366422,366782,1),(1099,1100,367718,368118,1),(1101,1101,368850,368850,0),(1102,1102,369354,369354,0),(1103,1103,370456,370456,0),(1104,1104,370808,370808,0),(1105,1105,371576,371576,0),(1106,1106,372044,372044,0),(1107,1107,372764,372764,0),(1108,1108,373316,373316,0),(1109,1110,374424,374712,1),(1111,1111,375712,375712,0),(1112,1112,376264,376264,0),(1113,1113,376888,376888,0),(1114,1114,377444,377444,0),(1115,1116,378332,378692,1),(1117,1118,379808,380312,1),(1119,1120,381056,381440,1),(1121,1122,382484,382804,1),(1123,1123,383926,383926,0),(1124,1124,384486,384486,0),(1125,1125,385086,385086,0),(1126,1126,385648,385648,0),(1127,1128,386572,386940,1),(1129,1130,388068,388516,1),(1131,1131,389188,389188,0),(1132,1132,389752,389752,0),(1133,1134,390772,391096,1),(1135,1136,392000,392560,1),(1137,1138,393316,393884,1),(1139,1140,394940,395228,1),(1141,1142,396200,396770,1),(1143,1144,397526,398006,1),(1145,1146,398918,399298,1),(1147,1148,400378,400858,1),(1149,1150,401622,402062,1),(1151,1152,403212,403596,1),(1153,1154,404748,405324,1),(1155,1156,405804,406348,1),(1157,1158,407404,407788,1),(1159,1160,408868,409316,1),(1161,1162,410072,410564,1),(1163,1164,411726,412110,1),(1165,1166,413038,413558,1),(1167,1168,414334,414910,1),(1169,1170,415906,416194,1),(1171,1172,417364,417948,1),(1173,1174,418652,419238,1),(1175,1176,420158,420494,1),(1177,1178,421554,422094,1),(1179,1180,422874,423338,1),(1181,1182,424518,424910,1),(1183,1184,425846,426422,1),(1185,1186,427046,427638,1),(1187,1188,428824,429184,1),(1189,1190,430304,430688,1),(1191,1192,431480,432072,1),(1193,1194,433264,433660,1),(1195,1196,434612,435140,1),(1197,1198,435788,436386,1),(1199,1200,437466,437786,1),(1201,1202,438986,439586,1),(1203,1204,440386,440890,1),(1205,1206,441850,442246,1),(1207,1208,443366,443966,1),(1209,1210,444686,445126,1),(1211,1212,446158,446558,1),(1213,1214,447770,448376,1),(1215,1216,449024,449600,1),(1217,1218,450816,451152,1),(1219,1220,452296,452776,1),(1221,1222,453496,454048,1),(1223,1224,455270,455654,1),(1225,1226,456494,457106,1),(1227,1228,457922,458534,1),(1229,1230,459762,460082,1),(1231,1232,461312,461792,1),(1233,1234,462608,463224,1),(1235,1236,464088,464496,1),(1237,1238,465732,466350,1),(1239,1240,467046,467526,1),(1241,1242,468678,469074,1),(1243,1244,470194,470814,1),(1245,1246,471470,471998,1),(1247,1248,473174,473558,1),(1249,1250,474806,475306,1),(1251,1252,476134,476758,1),(1253,1254,477826,478186,1),(1255,1256,479186,479810,1),(1257,1258,480646,481222,1),(1259,1260,482480,482768,1),(1261,1262,483920,484550,1),(1263,1264,485390,486014,1),(1265,1266,486894,487314,1),(1267,1268,488394,489026,1),(1269,1270,489854,490358,1),(1271,1272,491558,491974,1),(1273,1274,493162,493666,1),(1275,1276,494306,494866,1),(1277,1278,496142,496562,1),(1279,1280,497840,498352,1),(1281,1282,499072,499712,1),(1283,1284,500994,501418,1),(1285,1286,502442,503084,1),(1287,1288,503804,504332,1),(1289,1290,505620,505956,1),(1291,1292,507246,507822,1),(1293,1294,508682,509328,1),(1295,1296,510192,510624,1),(1297,1298,511920,512500,1),(1299,1300,513364,513844,1),(1301,1302,515144,515504,1),(1303,1304,516806,517454,1),(1305,1306,518126,518778,1),(1307,1308,520084,520516,1),(1309,1310,521476,521996,1),(1311,1312,522788,523428,1),(1313,1314,524628,525060,1),(1315,1316,526108,526660,1),(1317,1318,527536,528194,1),(1319,1320,529512,529832,1),(1321,1322,531152,531812,1),(1323,1324,532568,533228,1),(1325,1326,534268,534652,1),(1327,1328,535978,536634,1),(1329,1330,537518,537950,1),(1331,1332,539160,539592,1)]
-private def blk1 : List (ℕ × ℕ × ℕ × ℕ × ℕ) := [(1333,1334,540852,541468,1),(1335,1336,542172,542836,1),(1337,1338,543976,544420,1),(1339,1340,545644,546172,1),(1341,1342,547060,547660,1),(1343,1344,548908,549292,1),(1345,1346,550364,551036,1),(1347,1348,551932,552604,1),(1349,1350,553864,554224,1),(1351,1352,555376,556000,1),(1353,1354,556800,557476,1),(1355,1356,558556,559004,1),(1357,1358,560280,560856,1),(1359,1360,561756,562268,1),(1361,1362,563628,564080,1),(1363,1365,565368,566544,1),(1366,1367,567226,568592,1),(1368,1369,569024,570356,1),(1370,1371,570900,571812,1),(1372,1373,572400,573772,1),(1374,1375,574228,575228,1),(1376,1377,575900,576764,1),(1378,1379,577388,578564,1),(1380,1381,578916,580296,1),(1382,1383,580986,581906,1),(1384,1385,582594,583698,1),(1386,1387,584058,585354,1),(1388,1389,586046,586970,1),(1390,1391,587522,588794,1),(1392,1393,589242,590430,1),(1394,1395,591070,591790,1),(1396,1397,592486,593746,1),(1398,1399,594210,595608,1),(1400,1401,596088,597020,1),(1402,1403,597720,599040,1),(1404,1405,599472,600592,1),(1406,1408,601240,602672,1),(1409,1410,604080,604448,1),(1411,1412,605760,606464,1),(1413,1414,607400,608000,1),(1415,1416,609128,609592,1),(1417,1418,610888,611596,1),(1419,1420,612436,612996,1),(1421,1422,614172,614640,1),(1423,1424,616062,616766,1),(1425,1426,617486,618146,1),(1427,1428,619572,619956,1),(1429,1431,621384,622800,1),(1432,1433,623512,624944,1),(1434,1435,625420,626380,1),(1436,1437,627096,628052,1),(1438,1439,628770,630208,1),(1440,1441,630592,631892,1),(1442,1443,632504,633368,1),(1444,1445,634052,635140,1),(1446,1447,635620,637066,1),(1448,1450,637786,639138,1),(1451,1452,640588,641028,1),(1453,1455,642480,643974,1),(1456,1457,644550,645930,1),(1458,1459,646416,647874,1),(1460,1462,648450,650094,1),(1463,1464,651174,651654,1),(1465,1466,652822,653554,1),(1467,1468,654526,655258,1),(1469,1470,656602,656938,1),(1471,1473,658408,660092,1),(1474,1476,660752,662392,1),(1477,1479,663652,665286,1),(1480,1481,665862,667342,1),(1482,1483,667774,669256,1),(1484,1486,669880,671342,1),(1487,1488,672828,673308,1),(1489,1491,674796,676228,1),(1492,1493,676972,678464,1),(1494,1496,678956,680652,1),(1497,1498,681648,682284,1),(1499,1501,683782,685586,1),(1502,1504,686336,688068,1),(1505,1507,689076,690936,1),(1508,1510,691608,693212,1),(1511,1513,694722,696562,1),(1514,1516,697318,698874,1),(1517,1519,700314,702014,1),(1520,1522,702590,704286,1),(1523,1525,705808,707512,1),(1526,1528,708160,709936,1),(1529,1531,711316,713230,1),(1532,1534,713994,715554,1),(1535,1537,716778,718746,1),(1538,1540,719514,720966,1),(1541,1543,722418,724472,1),(1544,1546,725240,726828,1),(1547,1549,727980,730032,1),(1550,1552,730632,732320,1),(1553,1555,733872,735544,1),(1556,1558,736320,738072,1),(1559,1561,739630,741346,1),(1562,1564,742046,743790,1),(1565,1567,745038,747108,1),(1568,1570,747780,749448,1),(1571,1573,751018,752858,1),(1574,1576,753644,755148,1),(1577,1579,756624,758726,1),(1580,1582,759350,760982,1),(1583,1585,762564,764308,1),(1586,1588,765028,766832,1),(1589,1591,768188,770116,1),(1592,1594,770908,772748,1),(1595,1597,773868,775896,1),(1598,1600,776632,778232,1),(1601,1604,779832,782528,2),(1605,1608,783376,786230,2),(1609,1612,787838,790154,1),(1613,1616,791766,794254,1),(1617,1619,795094,797520,1),(1620,1622,797952,800382,1),(1623,1626,801462,803874,1),(1627,1630,805500,807948,1),(1631,1634,809340,812148,2),(1635,1638,813012,815896,2)]
-private def blk2 : List (ℕ × ℕ × ℕ × ℕ × ℕ) := [(1639,1642,817376,819928,1),(1643,1646,821488,823958,1),(1647,1650,825038,827790,1),(1651,1654,829302,831832,1),(1655,1658,833152,836164,2),(1659,1662,837100,839808,1),(1663,1666,841470,843774,1),(1667,1670,845440,848324,1),(1671,1674,849436,852124,1),(1675,1678,853444,856126,1),(1679,1682,857710,860546,1),(1683,1686,861506,864250,1),(1687,1690,865690,868278,1),(1691,1694,869862,872766,1),(1695,1698,873662,876754,2),(1699,1702,878452,880856,1),(1703,1706,882416,885028,1),(1707,1710,886164,889024,1),(1711,1714,890648,893492,1),(1715,1718,894668,897606,1),(1719,1722,898746,901618,1),(1723,1726,903340,905942,1),(1727,1730,907502,910062,1),(1731,1734,911214,914354,2),(1735,1738,915738,918390,1),(1739,1742,920046,923026,1),(1743,1746,924010,926842,1),(1747,1751,928588,932652,2),(1752,1755,933228,936720,2),(1756,1759,937596,941438,2),(1760,1763,942078,945810,2),(1764,1768,946314,950452,2),(1769,1773,952132,955976,2),(1774,1777,956862,960614,2),(1778,1782,961370,965430,2),(1783,1787,967212,971482,2),(1788,1792,972074,976530,2),(1793,1797,978150,982202,2),(1798,1801,983042,986858,2),(1802,1806,987690,991562,2),(1807,1810,993218,996022,1),(1811,1815,997832,1001730,2),(1816,1820,1002634,1007222,2),(1821,1824,1008434,1011742,1),(1825,1829,1013182,1017662,2),(1830,1834,1018142,1022768,2),(1835,1839,1024232,1028610,2),(1840,1843,1029314,1033226,2),(1844,1848,1034146,1038272,2),(1849,1853,1040078,1044682,2),(1854,1858,1045294,1049602,2),(1859,1863,1051162,1055446,2),(1864,1868,1056374,1061280,2),(1869,1873,1062336,1067294,2),(1874,1878,1068230,1072522,2),(1879,1884,1074400,1079388,2),(1885,1889,1080732,1085580,2),(1890,1894,1086012,1090858,2),(1895,1899,1092370,1096738,2),(1900,1904,1097458,1102478,2),(1905,1909,1103486,1108772,2),(1910,1914,1109532,1113964,2),(1915,1920,1115492,1120836,2),(1921,1926,1122628,1127538,2),(1927,1932,1129378,1134848,2),(1933,1938,1136780,1141986,2),(1939,1944,1143642,1149168,2),(1945,1950,1150720,1156108,2),(1951,1956,1158058,1163130,2),(1957,1962,1164966,1170342,2),(1963,1968,1172142,1177464,2),(1969,1974,1179244,1184744,2),(1975,1980,1186304,1191866,2),(1981,1986,1193558,1199072,2),(1987,1992,1201058,1206298,2),(1993,1998,1208290,1213790,2),(1999,2004,1215788,1221206,2),(2005,2010,1222806,1228274,2),(2011,2016,1230284,1235440,2),(2017,2022,1237456,1243212,2),(2023,2028,1244844,1250466,2),(2029,2035,1252494,1259546,2),(2036,2041,1260562,1267154,2),(2042,2047,1268174,1274562,2),(2048,2053,1275586,1282202,2),(2054,2060,1283138,1290374,2),(2061,2066,1291742,1297930,2),(2067,2072,1299178,1305502,2),(2073,2079,1306882,1314268,2),(2080,2086,1315036,1322922,2),(2087,2093,1325008,1332396,2),(2094,2100,1333092,1340822,2),(2101,2107,1342722,1350312,2)]
-private def blk3 : List (ℕ × ℕ × ℕ × ℕ × ℕ) := [(2108,2114,1351272,1359170,2),(2115,2121,1360274,1367982,2),(2122,2128,1369042,1376600,2),(2129,2135,1378728,1386182,2),(2136,2142,1386886,1394974,2),(2143,2149,1397116,1404704,2),(2150,2156,1405544,1413472,2),(2157,2163,1414908,1422880,2),(2164,2170,1423960,1431572,2),(2171,2178,1433564,1442114,2),(2179,2186,1444292,1453038,2),(2187,2194,1454496,1463544,2),(2195,2202,1465296,1474076,2),(2203,2210,1476278,1485236,2),(2211,2218,1486556,1495880,2),(2219,2226,1497776,1506356,2),(2227,2234,1508436,1517548,2),(2235,2242,1518732,1528246,2),(2243,2250,1530488,1539098,2),(2251,2258,1541348,1550520,2),(2259,2266,1552020,1560824,2),(2267,2275,1563090,1574010,3),(2276,2284,1575146,1586194,3),(2285,2293,1588018,1599464,3),(2294,2302,1600544,1611118,2),(2303,2311,1613050,1624596,3),(2312,2320,1625684,1636392,2),(2321,2329,1638492,1649874,3),(2330,2338,1650802,1661698,2),(2339,2347,1664036,1675324,3),(2348,2356,1676496,1687498,2),(2357,2366,1689854,1701938,3),(2367,2376,1703510,1716134,3),(2377,2386,1718510,1731016,3),(2387,2396,1732816,1745744,3),(2397,2406,1747216,1759904,3),(2407,2416,1762200,1774454,2),(2417,2426,1776870,1789784,3),(2427,2436,1791400,1803860,2),(2437,2446,1806296,1818890,2),(2447,2457,1821336,1835536,3),(2458,2467,1836764,1851098,3),(2468,2477,1852330,1866386,3),(2478,2487,1867082,1880750,3),(2488,2497,1881990,1896286,3),(2498,2508,1897534,1912348,3),(2509,2519,1914652,1929878,3),(2520,2530,1930454,1945710,3),(2531,2541,1948240,1963170,3),(2542,2552,1964370,1980522,3),(2553,2563,1982106,1997904,3),(2564,2574,1999184,2014406,3),(2575,2586,2016446,2032802,3),(2587,2598,2035178,2051984,3),(2599,2610,2054448,2071026,3),(2611,2622,2073258,2090160,3),(2623,2634,2092680,2109536,3),(2635,2646,2111456,2128162,3),(2647,2658,2130808,2147938,3),(2659,2670,2150596,2167092,3),(2671,2683,2169762,2189332,3),(2684,2696,2190532,2209958,3),(2697,2709,2211638,2231502,3),(2710,2722,2232582,2252742,3),(2723,2735,2255070,2275190,3),(2736,2748,2276054,2295938,3),(2749,2762,2298686,2319706,3),(2763,2776,2321542,2342740,3),(2777,2790,2345516,2366400,3)]
-private def blk4 : List (ℕ × ℕ × ℕ × ℕ × ℕ) := [(2791,2804,2369190,2391246,3),(2805,2818,2392526,2414442,3),(2819,2832,2417260,2438172,3),(2833,2847,2441004,2464732,4),(2848,2862,2466140,2490504,3),(2863,2878,2492952,2517970,4),(2879,2893,2520848,2545206,3),(2894,2908,2546652,2570864,3),(2909,2924,2573772,2599942,4),(2925,2940,2601382,2627734,4),(2941,2956,2630486,2656340,3),(2957,2972,2659296,2686074,3),(2973,2988,2688054,2714560,3),(2989,3005,2717080,2745932,4),(3006,3022,2746928,2776486,4),(3023,3039,2779508,2808276,4),(3040,3056,2809428,2839650,4),(3057,3073,2841686,2871766,4),(3074,3090,2873222,2902888,4),(3091,3108,2905688,2936584,4),(3109,3126,2939692,2970796,4),(3127,3144,2973812,3005320,3),(3145,3162,3007624,3039226,3),(3163,3180,3042388,3073916,3),(3181,3199,3077096,3111988,4),(3200,3218,3113268,3148796,4),(3219,3237,3150812,3185896,4),(3238,3256,3187514,3222658,4),(3257,3276,3225914,3262618,4),(3277,3296,3265754,3302838,4),(3297,3316,3304710,3342610,4),(3317,3336,3345790,3383116,4),(3337,3356,3386336,3424112,4),(3357,3377,3426344,3468116,4),(3378,3398,3469240,3510860,4),(3399,3419,3512900,3554882,4),(3420,3441,3555746,3600050,4),(3442,3463,3601770,3647098,4),(3464,3485,3648826,3692954,4),(3486,3507,3693938,3739328,4),(3508,3529,3741080,3787318,4),(3530,3552,3788726,3835814,4),(3553,3575,3838694,3886130,4),(3576,3598,3887314,3935420,4),(3599,3622,3938900,3988132,4),(3623,3646,3991754,4041508,4),(3647,3670,4044628,4094240,4),(3671,3694,4097910,4148554,4),(3695,3719,4151506,4205946,4),(3720,3744,4206906,4261826,4)]
-private def blk5 : List (ℕ × ℕ × ℕ × ℕ × ℕ) := [(3745,3769,4264370,4320166,4),(3770,3795,4321510,4378540,4),(3796,3821,4380268,4439524,4),(3822,3848,4440532,4501932,4),(3849,3875,4504496,4565618,4),(3876,3902,4566770,4629232,4),(3903,3930,4631832,4695296,4),(3931,3958,4699226,4762508,4),(3959,3986,4766324,4830248,4),(3987,4014,4832900,4898584,4),(4015,4042,4901464,4966802,4),(4043,4071,4970522,5038526,4),(4072,4100,5040558,5110922,4),(4101,4130,5113654,5185776,4),(4131,4160,5188368,5261648,4),(4161,4191,5264240,5340244,4),(4192,4222,5342324,5418868,4),(4223,4253,5422948,5500416,4),(4254,4284,5501832,5579448,4),(4285,4316,5582872,5663334,4),(4317,4348,5666210,5746870,4),(4349,4380,5751218,5831984,4),(4381,4413,5836016,5921064,4),(4414,4446,5923270,6008322,4),(4447,4480,6012768,6100846,4),(4481,4514,6105326,6195220,4),(4515,4548,6197236,6288108,4),(4549,4583,6292656,6386994,4),(4584,4618,6388514,6482806,4),(4619,4653,6487246,6582886,4),(4654,4689,6585022,6685124,4),(4690,4726,6686708,6789546,4),(4727,4763,6794082,6898088,4),(4764,4800,6899672,7004198,4),(4801,4838,7008998,7115984,4),(4839,4876,7119208,7227476,4),(4877,4915,7232352,7344744,4)]
-private def blk6 : List (ℕ × ℕ × ℕ × ℕ × ℕ) := [(4916,4954,7347200,7461080,4),(4955,4993,7465040,7580052,4),(4994,5033,7582312,7702082,4),(5034,5074,7703758,7826884,4),(5075,5115,7830244,7954344,4),(5116,5156,7956900,8082228,4),(5157,5198,8085648,8214758,4),(5199,5240,8218222,8347742,4),(5241,5283,8351234,8485960,4),(5284,5326,8488600,8623266,4),(5327,5370,8627826,8765350,4),(5371,5414,8770550,8911442,4),(5415,5459,8914178,9060840,4),(5460,5505,9061992,9213198,4),(5506,5551,9215950,9368216,4),(5552,5598,9370984,9526662,4),(5599,5645,9531742,9687886,4),(5646,5692,9689766,9848940,4),(5693,5740,9854632,10015172,4),(5741,5788,10020912,10184070,4),(5789,5837,10189026,10358710,4),(5838,5887,10360366,10536884,4),(5888,5937,10539700,10715800,4),(5938,5988,10718768,10899902,4),(5989,6040,10905726,11089708,4),(6041,6092,11094880,11283420,4),(6093,6145,11287476,11480662,4),(6146,6198,11483290,11677826,4)]
-private def blk7 : List (ℕ × ℕ × ℕ × ℕ × ℕ) := [(6199,6252,11684024,11881890,4),(6253,6306,11887506,12088186,4),(6307,6361,12093178,12302234,4),(6362,6417,12305414,12518284,4),(6418,6473,12521492,12740168,4),(6474,6530,12742136,12963226,4),(6531,6588,12966946,13193722,4),(6589,6646,13199702,13426408,4),(6647,6705,13432392,13667502,4),(6706,6765,13670370,13912614,4),(6766,6826,13915782,14163470,4),(6827,6887,14170296,14420348,4),(6888,6948,14422268,14674982,4),(6949,7011,14681930,14942902,4),(7012,7074,14946406,15212246,4),(7075,7138,15217886,15488530,4),(7139,7203,15494910,15772712,4),(7204,7268,15776312,16058740,4),(7269,7334,16063584,16352746,4),(7335,7401,16356634,16651380,4),(7402,7469,16655080,16959786,4),(7470,7538,16961754,17274186,4)]
-private def blk8 : List (ℕ × ℕ × ℕ × ℕ × ℕ) := [(7539,7607,17278482,17593382,4),(7608,7677,17595910,17917060,4),(7678,7748,17920540,18249982,4),(7749,7820,18254302,18589998,4),(7821,7893,18594678,18939212,4),(7894,7966,18943158,19289618,4),(7967,8040,19297298,19649924,4),(8041,8115,19656644,20018714,4),(8116,8190,20022770,20389324,4),(8191,8267,20397514,20777136,4),(8268,8344,20779632,21164414,4),(8345,8422,21171086,21561354,4),(8423,8501,21569776,21970222,4),(8502,8581,21972814,22386388,4),(8582,8662,22390060,22807566,4),(8663,8744,22816228,23243256,4),(8745,8827,23247416,23686666,4),(8828,8911,23691078,24139382,4)]
-private def blk9 : List (ℕ × ℕ × ℕ × ℕ × ℕ) := [(8912,8996,24143830,24600044,4),(8997,9082,24606040,25073254,4),(9083,9169,25082014,25558804,4),(9170,9257,25561924,26051590,4),(9258,9346,26054674,26551920,4),(9347,9436,26560536,27065348,4),(9437,9527,27074784,27592846,4),(9528,9619,27596014,28129258,4),(9620,9712,28132714,28672128,4),(9713,9806,28680948,29231130,4),(9807,9901,29236722,29802162,4),(9902,9997,29807112,30382488,4),(9998,9999,30387486,30393486,1)]
-
-private def allBlks : List (ℕ × ℕ × ℕ × ℕ × ℕ) := blk0 ++ blk1 ++ blk2 ++ blk3 ++ blk4 ++ blk5 ++ blk6 ++ blk7 ++ blk8 ++ blk9
-
-private theorem h_blocks_T_cert :
-    verifyTPairsAll pmTree (endpointsOfBlocks allBlks) = true := by
-  decide +kernel
-
-private theorem h_blk_0 :
-    checkBlockList pmTree mertTree blk0 = true ∧ blocksCover 1067 1333 blk0 = true := by
-  decide +kernel
-
-private theorem h_blk_1 :
-    checkBlockList pmTree mertTree blk1 = true ∧ blocksCover 1333 1639 blk1 = true := by
-  decide +kernel
-
-private theorem h_blk_2 :
-    checkBlockList pmTree mertTree blk2 = true ∧ blocksCover 1639 2108 blk2 = true := by
-  decide +kernel
-
-private theorem h_blk_3 :
-    checkBlockList pmTree mertTree blk3 = true ∧ blocksCover 2108 2791 blk3 = true := by
-  decide +kernel
-
-private theorem h_blk_4 :
-    checkBlockList pmTree mertTree blk4 = true ∧ blocksCover 2791 3745 blk4 = true := by
-  decide +kernel
-
-private theorem h_blk_5 :
-    checkBlockList pmTree mertTree blk5 = true ∧ blocksCover 3745 4916 blk5 = true := by
-  decide +kernel
-
-private theorem h_blk_6 :
-    checkBlockList pmTree mertTree blk6 = true ∧ blocksCover 4916 6199 blk6 = true := by
-  decide +kernel
-
-private theorem h_blk_7 :
-    checkBlockList pmTree mertTree blk7 = true ∧ blocksCover 6199 7539 blk7 = true := by
-  decide +kernel
-
-private theorem h_blk_8 :
-    checkBlockList pmTree mertTree blk8 = true ∧ blocksCover 7539 8912 blk8 = true := by
-  decide +kernel
-
-private theorem h_blk_9 :
-    checkBlockList pmTree mertTree blk9 = true ∧ blocksCover 8912 10000 blk9 = true := by
-  decide +kernel
-
-private lemma blk_T_ok {b : ℕ × ℕ × ℕ × ℕ × ℕ} (hb : b ∈ allBlks)
-    (h1 : b.1 < 20000) (h2 : b.2.1 < 20000) :
-    T b.1 = b.2.2.1 ∧ T b.2.1 = b.2.2.2.1 := by
-  have hall := verifyTPairsAll_sound h_blocks_T_cert
-  have hmem := mem_endpointsOfBlocks hb
-  exact ⟨hall (b.1, b.2.2.1) hmem.1 h1, hall (b.2.1, b.2.2.2.1) hmem.2 h2⟩
-
-private lemma regime2_closed {q : ℕ} (hlo : 1067 ≤ q) (hhi : q < 10000) :
-    3 * L q ≤ T q := by
-  by_cases h0 : q < 1333
-  · exact checkBlockList_sound (fun b hb => blk_T_ok (by simp only [allBlks, List.mem_append]; tauto)) h_blk_0.1 h_blk_0.2 q (by omega) h0
-  ·
-    by_cases h1 : q < 1639
-    · exact checkBlockList_sound (fun b hb => blk_T_ok (by simp only [allBlks, List.mem_append]; tauto)) h_blk_1.1 h_blk_1.2 q (by omega) h1
-    ·
-      by_cases h2 : q < 2108
-      · exact checkBlockList_sound (fun b hb => blk_T_ok (by simp only [allBlks, List.mem_append]; tauto)) h_blk_2.1 h_blk_2.2 q (by omega) h2
-      ·
-        by_cases h3 : q < 2791
-        · exact checkBlockList_sound (fun b hb => blk_T_ok (by simp only [allBlks, List.mem_append]; tauto)) h_blk_3.1 h_blk_3.2 q (by omega) h3
-        ·
-          by_cases h4 : q < 3745
-          · exact checkBlockList_sound (fun b hb => blk_T_ok (by simp only [allBlks, List.mem_append]; tauto)) h_blk_4.1 h_blk_4.2 q (by omega) h4
-          ·
-            by_cases h5 : q < 4916
-            · exact checkBlockList_sound (fun b hb => blk_T_ok (by simp only [allBlks, List.mem_append]; tauto)) h_blk_5.1 h_blk_5.2 q (by omega) h5
-            ·
-              by_cases h6 : q < 6199
-              · exact checkBlockList_sound (fun b hb => blk_T_ok (by simp only [allBlks, List.mem_append]; tauto)) h_blk_6.1 h_blk_6.2 q (by omega) h6
-              ·
-                by_cases h7 : q < 7539
-                · exact checkBlockList_sound (fun b hb => blk_T_ok (by simp only [allBlks, List.mem_append]; tauto)) h_blk_7.1 h_blk_7.2 q (by omega) h7
-                ·
-                  by_cases h8 : q < 8912
-                  · exact checkBlockList_sound (fun b hb => blk_T_ok (by simp only [allBlks, List.mem_append]; tauto)) h_blk_8.1 h_blk_8.2 q (by omega) h8
-                  ·
-                    exact checkBlockList_sound (fun b hb => blk_T_ok (by simp only [allBlks, List.mem_append]; tauto)) h_blk_9.1 h_blk_9.2 q (by omega) hhi
-
-private lemma main_3L_le_T {q : ℕ} (hq1 : 245 < q) (hq2 : q < 20000) :
-    3 * L q ≤ T q := by
-  by_cases h0 : q < 520
-  · exact exactRange_closed 246 520 (by decide) h_lo_0 q (by omega) h0
-  · by_cases h1 : q < 740
-    · exact exactRange_closed 520 740 (by decide) h_lo_1 q (by omega) h1
-    · by_cases h2 : q < 920
-      · exact exactRange_closed 740 920 (by decide) h_lo_2 q (by omega) h2
-      · by_cases h3 : q < 1067
-        · exact exactRange_closed 920 1067 (by decide) h_lo_3 q (by omega) h3
-        · by_cases h4 : q < 10000
-          · exact regime2_closed (by omega) h4
-          · exact regime1_closed (by omega) hq2
-
-theorem main_H3 : OMA.R_oeis_a262669_R2.H3 := by
-  intro q hq1 hq2
-  rw [a_add_e_add_c_eq_T (by omega), a_add_e_eq_L (by omega)]
-  exact main_3L_le_T hq1 hq2
-
-end OMA.P_oeis_a262669_R2_H3
-
-theorem OMA.solution : OMA.R_oeis_a262669_R2.H3 :=
-  OMA.P_oeis_a262669_R2_H3.main_H3
+theorem OMA.solution : OMA.R_oeis_a262669_R2.H3 := by
+  intro q hq hq'
+  exact FareyCalc.all_bands q (by omega) (by omega)

@@ -223,6 +223,15 @@ post_claim() {
   # nothing reached a check (all decided or deferred first): the next claim at once, up to SITE_LANE_EMPTY_CLAIMS (20)
   # in a row (then a pause: the queue's claimable head is all deferred for now)
   if (( src == 6 )); then
+    # (22 Dec) none checked while GitHub refuses the heads of open batches (HTTP 429: its map says so, and the pause is
+    # on, tools/batch_lib.sh _map_cooldown): the next claim now would only defer its receipts as well, and list the
+    # heads and fetch main for nothing. After the pause, at most BATCH_MAP_THROTTLE_SECONDS (300); not an empty claim
+    local cool=0
+    grep -qE '^open batches map: GitHub refuse[sd] ' "$clog" && cool=$(_map_cooldown "${BATCH_MAP_KEEP:-$WS/.git/oma-open-map}")
+    if (( cool > 0 )); then
+      (( cool <= end - $(date +%s) )) || cool=$(( end - $(date +%s) )); (( cool >= 1 )) || cool=1
+      log "nothing to check while GitHub refuses the open batches' heads: the next claim in ${cool}s"; sleep "$cool"; return 0
+    fi
     empty=$(( empty + 1 )); (( empty < empty_max )) && return 0
     if (( gate )); then empty=0; backoff "$empty_max claims in a row with nothing to check"; return 0; fi
     log "$empty claims in a row with nothing to check: again in ${idle}s"; empty=0; sleep "$idle"; return 0

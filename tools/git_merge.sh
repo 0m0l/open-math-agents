@@ -54,6 +54,7 @@ fi
 THIN=0
 if [[ -r base/tools/thin_heads.sh ]] && source base/tools/thin_heads.sh && thin_heads_on; then THIN=1; fi
 ! declare -F rest_settle >/dev/null || rest_settle
+if [[ -r base/tools/landed_tip.sh ]]; then source base/tools/landed_tip.sh; fi
 [[ "$PR" =~ ^[0-9]+$ && "$HEAD_SHA" =~ ^[0-9a-f]{40}$ ]] || fail "bad arguments"
 [[ "$MODE" = new || "$MODE" = replace ]] || fail "bad mode"
 printf '%s' "$FPATH" | grep -Eq "^(proofs|reductions|statements)/[A-Za-z0-9_.'-]+\.lean$" || fail "bad path"
@@ -340,10 +341,29 @@ REFS_FAIL="fatal error in commit_refs"
 PUSH_TIMEOUT=150 FETCH_TIMEOUT=90
 # (the push limit follows tools/merger_spacing.sh: MERGER_PUSH_KILL, so writer_transport's kill and this one agree)
 if declare -F merger_push_kill >/dev/null; then PUSH_TIMEOUT=$(merger_push_kill); fi
+live_main_now() {
+  timeout 15 $G ls-remote --refs --heads origin refs/heads/main 2>/dev/null | cut -f1
+}
 refs_landed() {  # $1: the commit just pushed. True when main is exactly that commit now.
   local live
-  live=$(timeout 15 $G ls-remote --refs --heads origin refs/heads/main 2>/dev/null | cut -f1) || return 1
+  live=$(live_main_now) || return 1
   [[ -n $live && $live == "$1" ]]
+}
+# This request's new file is in the tree of the group this runner landed last (tools/landed_tip.sh): $1 live main if just
+# read. Never for a replacement (its lengths are compared by the leader), nor for a handed-off review.
+known_landed() {
+  [[ $MODE == new && ${RID:-} != *.handoff ]] && declare -F landed_tip_has >/dev/null &&
+    landed_tip_has "$FPATH" "${1:-}" "${OMA_VERDICT_T0:-}"
+}
+# While this request waits: asked once per landed group. The leader writes every result before its note, so a request that
+# was itself in that group has its result by the time the note is seen: that result is the answer, never this.
+landed_seen=""
+landed_while_waiting() {
+  local note=""
+  read -r note 2>/dev/null < "${LANDED_NOTE:-/dev/null}" || return 1
+  [[ $note != "$landed_seen" ]] || return 1
+  landed_seen=$note
+  known_landed && [[ ! -f $Q/res/$RID ]]
 }
 
 # Read the remote ref, never a tracking ref or FETCH_HEAD. The narrow
@@ -529,6 +549,7 @@ catalogue_pin_physics() {
 }
 
 merge_alone() {
+  (( ! ${THIN:-0} )) || rest_drop
   ensure_head
   [[ -z $pooled_blob ]] || fail "checked addition needs a confirmed group" 3
   local TRY C OUT MAIN CHANGES TREE RES PRC t_push
@@ -609,8 +630,10 @@ merge_alone() {
 if [[ $MODE == new ]] &&
    checked_main=$($G rev-parse --verify refs/remotes/origin/main 2>/dev/null || $G rev-parse --verify HEAD 2>/dev/null) &&
    listed=$(GIT_NO_LAZY_FETCH=1 $G ls-tree --name-only "$checked_main" -- "$FPATH" 2>/dev/null) &&
-   [[ $listed == "$FPATH" ]] && refs_landed "$checked_main"; then
-  fail "already on main" 2
+   [[ $listed == "$FPATH" ]]; then
+  # (one read of live main: it is that commit, or the one this runner's last group landed, whose tree is on this disk)
+  live_seen=$(live_main_now) || live_seen=""
+  if [[ -n $live_seen ]] && { [[ $live_seen == "$checked_main" ]] || known_landed "$live_seen"; }; then fail "already on main" 2; fi
 fi
 if catalogue_pin_physics; then
   [[ -z $pooled_blob ]] || fail "a physics problem's file is not pooled" 3
@@ -2182,6 +2205,10 @@ lead() {
       if [[ $S == OK && $transfer_note == *journal* ]]; then S=JOURNALED; fi
       printf '%s\t%s\n' "$S" "$X" > "$Q/res/.$R"; mv "$Q/res/.$R" "$Q/res/$R"; rm -f "$Q/req/$R"
     done < gm_results
+    # (after the results: landed_while_waiting. Not a refused push, a group that added nothing or a journaled one)
+    if (( ! push_refused )) && [[ $TIP != "$MAIN" && $transfer_note != *journal* ]] && declare -F landed_tip_note >/dev/null; then
+      landed_tip_note "$($G "${push_context[@]}" rev-parse --absolute-git-dir 2>/dev/null)" "$TIP" "${T2%.*}" || :
+    fi
     (( individual == 0 )) || log_individual_fallback "$individual" "$reason"
     (( kept == 0 )) || log_group_requeue "$kept" "$reason"
     gm_count gmleadok "$okn"; gm_count gmleadrule "$rulen"; gm_count gmleadalone "$individual"; gm_count gmleadkept "$kept"
@@ -2225,10 +2252,12 @@ finish_group() {
 # for the lock to read its result, and a new leader that took the lock first held it through the whole next push gap
 # (1 Dec: at 300 s that came within ~90 s of the 900 s worker limit; landed merges then timed out and were redone).
 # 0: lock held; 1: result ready without the lock; 2: no lock and no result after 1200 s (the worker's limit).
+# 3: the file landed meanwhile (landed_while_waiting).
 wait_request_lock() {
   local fd=$1 waited=0
   until flock -w 5 "$fd"; do
     [ -f "$Q/res/$RID" ] && return 1
+    ! landed_while_waiting || return 3
     waited=$(( waited + 5 ))
     (( waited < 1200 )) || return 2
   done
@@ -2247,7 +2276,10 @@ if [[ ${OMA_WRITER_SPACING:-} == 1 ]]; then
   exec 7>> "$Q/ordinary-leader.lock" || fail "cannot open ordinary leader lock" 3
 fi
 for (( ROUND=1; ROUND<=12; ROUND++ )); do
-  wait_main_lock; GOT=$?
+  if landed_while_waiting; then GOT=3; else wait_main_lock; GOT=$?; fi
+  if (( GOT == 3 )); then
+    rm -f "$Q/req/$RID"; gm_tick gmlanded; fail "already on main" 2
+  fi
   if (( GOT == 2 )); then
     [[ $RID != *.handoff ]] || fail "handed-off review is still waiting for the writer" 3
     rm -f "$Q/req/$RID"; fail "main locked"

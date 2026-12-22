@@ -84,6 +84,10 @@ jobs:
           LTS_MERGER_KEY: ${{ secrets.LTS_MERGER_KEY }}
           MERGER_HZ1_URL: ${{ vars.LEANFAST_MERGER_URL || vars.LEANFAST_URL || 'https://157-180-12-53.sslip.io' }}
           OMA_WRITER_DB_PREFLIGHT: ${{ inputs.writer_database_preflight }}
+          # How long base/ keeps the mains that slots were copied from (tools/merger_loop.sh, 2700 s without this). A slot
+          # may work on a copy up to 10 minutes older than .github/merger-slot-refresh: keep this 20 minutes above that
+          # setting (3600 at most here), or the slot's local lint reads main from GitHub.
+          MERGER_RECENT_MAIN_KEEP: "4800"
         run: |
           set -e
           if [[ -n "$OMA_WRITER_PG_CA_PEM" ]]; then

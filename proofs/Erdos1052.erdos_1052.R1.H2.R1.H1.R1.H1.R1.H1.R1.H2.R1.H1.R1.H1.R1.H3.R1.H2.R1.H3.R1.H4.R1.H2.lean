@@ -2923,8 +2923,8 @@ private def checkState (t : Hole) (hs : List Hole) : Bool :=
   let (pi, n, s, pn, fu, f, oq) := t
   search hs 1000 n pn fu f oq s pi (genZ n oq s 7 1 (2 * pn) [])
 
-private theorem closeState (t : Hole) (hs : List Hole)
-    (children : ∀ k ∈ hs, ClosedState k) (hn : 8 ≤ t.2.1) (ok : checkState t hs = true) :
+private theorem closeState {t : Hole} {hs : List Hole}
+    (children : ∀ k ∈ hs, ClosedState k) (hn : 8 ≤ t.2.1 := by decide) (ok : checkState t hs = true := by decide +kernel) :
     ClosedState t := by
   obtain ⟨pi, n, s, pn, fu, f, oq⟩ := t
   intro m P C
@@ -2945,919 +2945,715 @@ private def state0 : Hole :=
   (11944345799884280866678595, 6213, 23870088796954505238282240, 4096, 2, [], [(1951, 1024), (103, 64), (73, 64), (71, 64), (11, 8)])
 
 set_option maxHeartbeats 2000000 in
-private def pass0 := (show checkState state0 [] = true from by decide +kernel)
-
 private theorem closed0 : ClosedState state0 :=
-  closeState state0 [] noChildren (by decide) pass0
+  closeState noChildren
 
 private def state1 : Hole :=
   (99399226871146903581944419140785, 13381, 198672467703445727822600239841280, 8192, 2, [], [(8191, 4096), (3301, 2048), (487, 256), (73, 64), (71, 64), (11, 8)])
 
 set_option maxHeartbeats 2000000 in
-private def pass1 := (show checkState state1 [] = true from by decide +kernel)
-
 private theorem closed1 : ClosedState state1 :=
-  closeState state1 [] noChildren (by decide) pass1
+  closeState noChildren
 
 private def state2 : Hole :=
   (3676212066388871464089635, 1662, 7344642706755232381009920, 1024, 2, [], [(487, 256), (127, 64), (73, 64), (71, 64), (13, 8), (11, 8)])
 
 set_option maxHeartbeats 2000000 in
-private def pass2 := (show checkState state2 [state1] = true from by decide +kernel)
-
 private theorem closed2 : ClosedState state2 :=
-  closeState state2 [state1] (addChild closed1 noChildren) (by decide) pass2
+  closeState (addChild closed1 noChildren)
 
 private def state3 : Hole :=
   (439067407535567634593065537717594566260196209966827754684902285, 265761, 877726861264732982807687810293891146389521524065216306369003520, 262144, 3, [], [(131071, 65536), (66943, 65536), (8191, 4096), (9343, 8192), (12241, 8192), (823, 512), (61, 32)])
 
 set_option maxHeartbeats 2000000 in
-private def pass3 := (show checkState state3 [] = true from by decide +kernel)
-
 private theorem closed3 : ClosedState state3 :=
-  closeState state3 [] noChildren (by decide) pass3
+  closeState noChildren
 
 private def state4 : Hole :=
   (53416969243733722524399090289090148723965, 6145, 106748715035210995269714959465459000279040, 4096, 2, [], [(6121, 4096), (823, 512), (523, 512), (73, 64), (61, 32)])
 
 set_option maxHeartbeats 2000000 in
-private def pass4 := (show checkState state4 [state3] = true from by decide +kernel)
-
 private theorem closed4 : ClosedState state4 :=
-  closeState state4 [state3] (addChild closed3 noChildren) (by decide) pass4
+  closeState (addChild closed3 noChildren)
 
 private def state5 : Hole :=
   (425671014607626657688544048897871726591857695, 12557, 850876895532512817776657266962531837605314560, 8192, 2, [], [(8191, 4096), (9343, 8192), (1951, 1024), (823, 512), (1531, 1024), (523, 512)])
 
 set_option maxHeartbeats 2000000 in
-private def pass5 := (show checkState state5 [] = true from by decide +kernel)
-
 private theorem closed5 : ClosedState state5 :=
-  closeState state5 [] noChildren (by decide) pass5
+  closeState noChildren
 
 private def state6 : Hole :=
   (436284932607541283655916184345779751144132079989662933212385, 671785, 872167537708823963392256280546504036090725168502110253219840, 524288, 3, [], [(524287, 262144), (131071, 65536), (15583, 8192), (8191, 4096), (6121, 4096), (823, 512), (131, 128), (73, 64)])
 
 set_option maxHeartbeats 2000000 in
-private def pass6 := (show checkState state6 [] = true from by decide +kernel)
-
 private theorem closed6 : ClosedState state6 :=
-  closeState state6 [] noChildren (by decide) pass6
+  closeState noChildren
 
 private def state7 : Hole :=
   (832149056924053588313111300386581683589583720347181855, 167947, 1663527560632369925293457566349990913564157807354183680, 131072, 3, [], [(131071, 65536), (15583, 8192), (8191, 4096), (6121, 4096), (823, 512), (131, 128), (73, 64)])
 
 set_option maxHeartbeats 2000000 in
-private def pass7 := (show checkState state7 [state6] = true from by decide +kernel)
-
 private theorem closed7 : ClosedState state7 :=
-  closeState state7 [state6] (addChild closed6 noChildren) (by decide) pass7
+  closeState (addChild closed6 noChildren)
 
 private def state8 : Hole :=
   (407421029448816372128319093590278236696796735, 12861, 814406318895806975087325218693182411411292160, 8192, 2, [], [(8191, 4096), (6121, 4096), (823, 512), (487, 256), (131, 128), (73, 64)])
 
 set_option maxHeartbeats 2000000 in
-private def pass8 := (show checkState state8 [state7] = true from by decide +kernel)
-
 private theorem closed8 : ClosedState state8 :=
-  closeState state8 [state7] (addChild closed7 noChildren) (by decide) pass8
+  closeState (addChild closed7 noChildren)
 
 private def state9 : Hole :=
   (8126136933753848962863438493499919385, 3073, 16238947051549462984088452178210979840, 2048, 2, [], [(3061, 2048), (823, 512), (487, 256), (131, 128), (73, 64)])
 
 set_option maxHeartbeats 2000000 in
-private def pass9 := (show checkState state9 [state8] = true from by decide +kernel)
-
 private theorem closed9 : ClosedState state9 :=
-  closeState state9 [state8] (addChild closed8 noChildren) (by decide) pass9
+  closeState (addChild closed8 noChildren)
 
 private def state10 : Hole :=
   (27132238427325432742380468540346235, 102751, 54239148033180080906025161541550080, 65536, 3, [], [(8191, 4096), (1951, 1024), (787, 512), (127, 64), (103, 64), (73, 64)])
 
 set_option maxHeartbeats 2000000 in
-private def pass10 := (show checkState state10 [] = true from by decide +kernel)
-
 private theorem closed10 : ClosedState state10 :=
-  closeState state10 [] noChildren (by decide) pass10
+  closeState noChildren
 
 private def state11 : Hole :=
   (36150939115123842585231248466920480343198774439955, 563498, 72268705245901864586896042818910875944847755182080, 524288, 3, [], [(524287, 262144), (131071, 65536), (18541, 16384), (8191, 4096), (1951, 1024), (823, 512), (197, 128)])
 
 set_option maxHeartbeats 2000000 in
-private def pass11 := (show checkState state11 [] = true from by decide +kernel)
-
 private theorem closed11 : ClosedState state11 :=
-  closeState state11 [] noChildren (by decide) pass11
+  closeState noChildren
 
 private def state12 : Hole :=
   (2157330567692298084791705, 522, 4304442242073763239690240, 512, 2, [547], [(197, 128), (127, 64), (103, 64), (73, 64), (61, 32)])
 
 set_option maxHeartbeats 2000000 in
-private def pass12 := (show checkState state12 [state10, state11] = true from by decide +kernel)
-
 private theorem closed12 : ClosedState state12 :=
-  closeState state12 [state10, state11] (addChild closed10 (addChild closed11 noChildren)) (by decide) pass12
+  closeState (addChild closed10 (addChild closed11 noChildren))
 
 private def state13 : Hole :=
   (19913148975560400007237730484645855610361239735, 21924720, 39808093988304995354614640647923760774344867840, 16777216, 4, [], [(1048573, 524288), (16831, 16384), (1951, 1024), (383, 256), (127, 64), (103, 64), (73, 64)])
 
 set_option maxHeartbeats 2000000 in
-private def pass13 := (show checkState state13 [] = true from by decide +kernel)
-
 private theorem closed13 : ClosedState state13 :=
-  closeState state13 [] noChildren (by decide) pass13
+  closeState noChildren
 
 private def state14 : Hole :=
   (2152099084869310611018279730435, 16046, 4301962883342328752064178421760, 8192, 2, [], [(1951, 1024), (383, 256), (263, 256), (127, 64), (103, 64), (73, 64)])
 
 set_option maxHeartbeats 2000000 in
-private def pass14 := (show checkState state14 [state13] = true from by decide +kernel)
-
 private theorem closed14 : ClosedState state14 :=
-  closeState state14 [state13] (addChild closed13 noChildren) (by decide) pass14
+  closeState (addChild closed13 noChildren)
 
 private def state15 : Hole :=
   (28826034811537998389113985105057663485, 98629, 57624551912449026463489554365483581440, 65536, 3, [], [(8191, 4096), (1951, 1024), (823, 512), (761, 512), (263, 256), (73, 64)])
 
 set_option maxHeartbeats 2000000 in
-private def pass15 := (show checkState state15 [] = true from by decide +kernel)
-
 private theorem closed15 : ClosedState state15 :=
-  closeState state15 [] noChildren (by decide) pass15
+  closeState noChildren
 
 private def state16 : Hole :=
   (618216490320545011710052977550941104680705, 42622, 1235838887582074768248150546752475066531840, 32768, 3, [], [(16381, 8192), (2467, 2048), (1051, 1024), (127, 64), (73, 64), (61, 32)])
 
 set_option maxHeartbeats 2000000 in
-private def pass16 := (show checkState state16 [] = true from by decide +kernel)
-
 private theorem closed16 : ClosedState state16 :=
-  closeState state16 [] noChildren (by decide) pass16
+  closeState noChildren
 
 private def state17 : Hole :=
   (2136166421111825293453138571695, 4213, 4268353798316216808688677027840, 4096, 2, [], [(1523, 1024), (487, 256), (263, 256), (103, 64), (73, 64)])
 
 set_option maxHeartbeats 2000000 in
-private def pass17 := (show checkState state17 [] = true from by decide +kernel)
-
 private theorem closed17 : ClosedState state17 :=
-  closeState state17 [] noChildren (by decide) pass17
+  closeState noChildren
 
 private def state18 : Hole :=
   (93034498660564018923322533009409183264325693519095, 995649, 185983769849250085578569557790368911230590538219520, 524288, 3, [], [(524287, 262144), (131071, 65536), (149503, 131072), (6143, 4096), (1051, 1024), (487, 256), (127, 64), (103, 64)])
 
 set_option maxHeartbeats 2000000 in
-private def pass18 := (show checkState state18 [] = true from by decide +kernel)
-
 private theorem closed18 : ClosedState state18 :=
-  closeState state18 [] noChildren (by decide) pass18
+  closeState noChildren
 
 private def state19 : Hole :=
   (315885116227364784042958780816395809465, 101513, 631469048040587248329073033255090913280, 65536, 3, [], [(26161, 16384), (8191, 4096), (1051, 1024), (487, 256), (73, 64)])
 
 set_option maxHeartbeats 2000000 in
-private def pass19 := (show checkState state19 [] = true from by decide +kernel)
-
 private theorem closed19 : ClosedState state19 :=
-  closeState state19 [] noChildren (by decide) pass19
+  closeState noChildren
 
 private def state20 : Hole :=
   (117375394732230219114525869455445852398765355, 1001805, 234643010008879113877597787374028083943178240, 524288, 3, [], [(524287, 262144), (18541, 16384), (8191, 4096), (1051, 1024), (487, 256), (103, 64)])
 
 set_option maxHeartbeats 2000000 in
-private def pass20 := (show checkState state20 [] = true from by decide +kernel)
-
 private theorem closed20 : ClosedState state20 :=
-  closeState state20 [] noChildren (by decide) pass20
+  closeState noChildren
 
 private def state21 : Hole :=
   (12074657552362860136958020749069065, 34525, 24136879750806025851581417065021440, 32768, 3, [], [(8191, 4096), (1051, 1024), (487, 256), (127, 64), (103, 64), (73, 64)])
 
 set_option maxHeartbeats 2000000 in
-private def pass21 := (show checkState state21 [] = true from by decide +kernel)
-
 private theorem closed21 : ClosedState state21 :=
-  closeState state21 [] noChildren (by decide) pass21
+  closeState noChildren
 
 private def state22 : Hole :=
   (12074657552362860136958020749069065, 17263, 24136879750806025851581417065021440, 16384, 2, [], [(8191, 4096), (1051, 1024), (487, 256), (127, 64), (103, 64), (73, 64)])
 
 set_option maxHeartbeats 2000000 in
-private def pass22 := (show checkState state22 [state19, state20, state21] = true from by decide +kernel)
-
 private theorem closed22 : ClosedState state22 :=
-  closeState state22 [state19, state20, state21] (addChild closed19 (addChild closed20 (addChild closed21 noChildren))) (by decide) pass22
+  closeState (addChild closed19 (addChild closed20 (addChild closed21 noChildren)))
 
 private def state23 : Hole :=
   (1474137169132323298371141588215, 5555, 2946396453955813702585622200320, 4096, 2, [], [(1051, 1024), (487, 256), (127, 64), (103, 64), (73, 64)])
 
 set_option maxHeartbeats 2000000 in
-private def pass23 := (show checkState state23 [state18, state22] = true from by decide +kernel)
-
 private theorem closed23 : ClosedState state23 :=
-  closeState state23 [state18, state22] (addChild closed18 (addChild closed22 noChildren)) (by decide) pass23
+  closeState (addChild closed18 (addChild closed22 noChildren))
 
 private def state24 : Hole :=
   (406425756389710923231551501264614360971133993690555, 176711, 812475410649123793062991130302335647690568593571840, 131072, 3, [], [(131071, 65536), (16381, 8192), (6091, 4096), (823, 512), (1051, 1024), (73, 64), (61, 32)])
 
 set_option maxHeartbeats 2000000 in
-private def pass24 := (show checkState state24 [] = true from by decide +kernel)
-
 private theorem closed24 : ClosedState state24 :=
-  closeState state24 [] noChildren (by decide) pass24
+  closeState noChildren
 
 private def state25 : Hole :=
   (66268546533296077592877667552602589236775777254588899394352623838792165, 2377427, 132476462804157204785140035896375302085974297966110008146905838481571840, 2097152, 3, [], [(1048573, 524288), (131071, 65536), (24571, 16384), (16381, 8192), (9343, 8192), (1951, 1024), (823, 512), (1051, 1024), (127, 64)])
 
 set_option maxHeartbeats 2000000 in
-private def pass25 := (show checkState state25 [] = true from by decide +kernel)
-
 private theorem closed25 : ClosedState state25 :=
-  closeState state25 [] noChildren (by decide) pass25
+  closeState noChildren
 
 private def state26 : Hole :=
   (63198791627570114424916212369193741624832774880326786398612804105, 727643, 126339641078414308179623026983670491625745343643948837322788700160, 524288, 3, [], [(524287, 262144), (131071, 65536), (24571, 16384), (16381, 8192), (9343, 8192), (1951, 1024), (823, 512), (1051, 1024), (127, 64)])
 
 set_option maxHeartbeats 2000000 in
-private def pass26 := (show checkState state26 [state25] = true from by decide +kernel)
-
 private theorem closed26 : ClosedState state26 :=
-  closeState state26 [state25] (addChild closed25 noChildren) (by decide) pass26
+  closeState (addChild closed25 noChildren)
 
 private def state27 : Hole :=
   (4860333163803295580011264943272985, 3073, 9711322712238361963722210772254720, 2048, 2, [], [(1951, 1024), (823, 512), (1051, 1024), (127, 64), (73, 64)])
 
 set_option maxHeartbeats 2000000 in
-private def pass27 := (show checkState state27 [state26] = true from by decide +kernel)
-
 private theorem closed27 : ClosedState state27 :=
-  closeState state27 [state26] (addChild closed26 noChildren) (by decide) pass27
+  closeState (addChild closed26 noChildren)
 
 private def state28 : Hole :=
   (2880091062452154295940195, 385, 5739256322765017652920320, 256, 2, [547], [(263, 256), (127, 64), (103, 64), (73, 64), (61, 32)])
 
 set_option maxHeartbeats 2000000 in
-private def pass28 := (show checkState state28 [state15, state16, state17, state23, state24, state27] = true from by decide +kernel)
-
 private theorem closed28 : ClosedState state28 :=
-  closeState state28 [state15, state16, state17, state23, state24, state27] (addChild closed15 (addChild closed16 (addChild closed17 (addChild closed23 (addChild closed24 (addChild closed27 noChildren)))))) (by decide) pass28
+  closeState (addChild closed15 (addChild closed16 (addChild closed17 (addChild closed23 (addChild closed24 (addChild closed27 noChildren))))))
 
 private def state29 : Hole :=
   (2379786812790110316738466173267415, 5675, 4755722195651232109753493241200640, 4096, 2, [], [(1531, 1024), (487, 256), (761, 512), (103, 64), (73, 64), (11, 8)])
 
 set_option maxHeartbeats 2000000 in
-private def pass29 := (show checkState state29 [] = true from by decide +kernel)
-
 private theorem closed29 : ClosedState state29 :=
-  closeState state29 [] noChildren (by decide) pass29
+  closeState noChildren
 
 private def state30 : Hole :=
   (202169347488756499581513753489298283607407305, 6145, 404021884764716741547227745211070961911070720, 4096, 2, [], [(6121, 4096), (2683, 2048), (823, 512), (761, 512), (73, 64)])
 
 set_option maxHeartbeats 2000000 in
-private def pass30 := (show checkState state30 [] = true from by decide +kernel)
-
 private theorem closed30 : ClosedState state30 :=
-  closeState state30 [] noChildren (by decide) pass30
+  closeState noChildren
 
 private def state31 : Hole :=
   (10341852315278882010812529058405203911868789022384246124545, 531122, 20674212457907004563760269256357423904681098921991754219520, 524288, 3, [], [(524287, 262144), (16381, 8192), (6121, 4096), (1951, 1024), (823, 512), (761, 512), (73, 64), (11, 8)])
 
 set_option maxHeartbeats 2000000 in
-private def pass31 := (show checkState state31 [] = true from by decide +kernel)
-
 private theorem closed31 : ClosedState state31 :=
-  closeState state31 [] noChildren (by decide) pass31
+  closeState noChildren
 
 private def state32 : Hole :=
   (147011702180605266747496583323749888676128085, 6145, 293834098010703084761620178335324335935324160, 4096, 2, [], [(6121, 4096), (1951, 1024), (823, 512), (761, 512), (73, 64), (11, 8)])
 
 set_option maxHeartbeats 2000000 in
-private def pass32 := (show checkState state32 [state31] = true from by decide +kernel)
-
 private theorem closed32 : ClosedState state32 :=
-  closeState state32 [state31] (addChild closed31 noChildren) (by decide) pass32
+  closeState (addChild closed31 noChildren)
 
 private def state33 : Hole :=
   (2142712804000757420429997166301053468378846577842214038105, 1216527, 4283463482916396833476055154901801354801159996609690337280, 1048576, 3, [], [(1048573, 524288), (16381, 8192), (9343, 8192), (2467, 2048), (487, 256), (383, 256), (127, 64), (11, 8)])
 
 set_option maxHeartbeats 2000000 in
-private def pass33 := (show checkState state33 [] = true from by decide +kernel)
-
 private theorem closed33 : ClosedState state33 :=
-  closeState state33 [] noChildren (by decide) pass33
+  closeState noChildren
 
 private def state34 : Hole :=
   (3109084457294345014603985579247535, 6805, 6213500981802007602782513701847040, 4096, 2, [], [(2467, 2048), (487, 256), (383, 256), (127, 64), (73, 64), (11, 8)])
 
 set_option maxHeartbeats 2000000 in
-private def pass34 := (show checkState state34 [state33] = true from by decide +kernel)
-
 private theorem closed34 : ClosedState state34 :=
-  closeState state34 [state33] (addChild closed33 noChildren) (by decide) pass34
+  closeState (addChild closed33 noChildren)
 
 private def state35 : Hole :=
   (1260269338181736933361972265605, 1430, 2517626005592385576492104417280, 1024, 2, [], [(487, 256), (617, 512), (383, 256), (127, 64), (73, 64), (11, 8)])
 
 set_option maxHeartbeats 2000000 in
-private def pass35 := (show checkState state35 [state34] = true from by decide +kernel)
-
 private theorem closed35 : ClosedState state35 :=
-  closeState state35 [state34] (addChild closed34 noChildren) (by decide) pass35
+  closeState (addChild closed34 noChildren)
 
 private def state36 : Hole :=
   (1354467607755481165806774623157066534252917769557889264811901735869256730306865, 376599, 2707689938258107771825329784536144954994279490057779045159087737361313908654080, 262144, 3, [], [(131071, 65536), (15607, 8192), (24481, 16384), (16381, 8192), (9343, 8192), (4933, 4096), (127, 64), (11, 8)])
 
 set_option maxHeartbeats 2000000 in
-private def pass36 := (show checkState state36 [] = true from by decide +kernel)
-
 private theorem closed36 : ClosedState state36 :=
-  closeState state36 [] noChildren (by decide) pass36
+  closeState noChildren
 
 private def state37 : Hole :=
   (12465133537192201137545610264632072507034895028813556060923635, 294468, 24918788362051756240780244048750092915962066138161877803335680, 262144, 3, [], [(24481, 16384), (8191, 4096), (9343, 8192), (6091, 4096), (487, 256), (103, 64), (11, 8)])
 
 set_option maxHeartbeats 2000000 in
-private def pass37 := (show checkState state37 [] = true from by decide +kernel)
-
 private theorem closed37 : ClosedState state37 :=
-  closeState state37 [] noChildren (by decide) pass37
+  closeState noChildren
 
 private def state38 : Hole :=
   (18246829563932869467786772441688367818609113892176459677293163944051954827518424015, 850668, 36476937244234512592674222953725570146461639067273800343831654054018169710921646080, 524288, 3, [], [(524287, 262144), (194911, 131072), (131071, 65536), (97927, 65536), (15583, 8192), (16381, 8192), (103, 64), (73, 64), (11, 8)])
 
 set_option maxHeartbeats 2000000 in
-private def pass38 := (show checkState state38 [] = true from by decide +kernel)
-
 private theorem closed38 : ClosedState state38 :=
-  closeState state38 [] noChildren (by decide) pass38
+  closeState noChildren
 
 private def state39 : Hole :=
   (515221757062332575024132031154221983403880879685620172592459797399252244990189612302210185112456387635, 33018751, 1029972530685157251371769014882118371045830725525373217653928601464651300812775181590855292548315873280, 16777216, 4, [], [(12474367, 8388608), (1994623, 1048576), (1048573, 524288), (210943, 131072), (131071, 65536), (97927, 65536), (16381, 8192), (73, 64), (11, 8)])
 
 set_option maxHeartbeats 2000000 in
-private def pass39 := (show checkState state39 [] = true from by decide +kernel)
-
 private theorem closed39 : ClosedState state39 :=
-  closeState state39 [] noChildren (by decide) pass39
+  closeState noChildren
 
 private def state40 : Hole :=
   (20706888968183346521684460305533455953763387786355670540165584433445310507562591456877235, 1634527, 41394824924647159259572540815513229166157063444454976493197092946397441192635694883799040, 1048576, 3, [], [(1048573, 524288), (210943, 131072), (131071, 65536), (97927, 65536), (15583, 8192), (16381, 8192), (6091, 4096), (73, 64), (11, 8)])
 
 set_option maxHeartbeats 2000000 in
-private def pass40 := (show checkState state40 [state39] = true from by decide +kernel)
-
 private theorem closed40 : ClosedState state40 :=
-  closeState state40 [state39] (addChild closed39 noChildren) (by decide) pass40
+  closeState (addChild closed39 noChildren)
 
 private def state41 : Hole :=
   (17051267667730738585141461586163713961940826316466862908123361731638822919174015121800409070094657355, 2719776, 34086936634580104016255141123327586834218479988497081590858984529872388637484395449232815669735587840, 2097152, 3, [], [(1994623, 1048576), (783421, 524288), (524287, 262144), (194911, 131072), (131071, 65536), (149503, 131072), (16381, 8192), (103, 64), (11, 8)])
 
 set_option maxHeartbeats 2000000 in
-private def pass41 := (show checkState state41 [] = true from by decide +kernel)
-
 private theorem closed41 : ClosedState state41 :=
-  closeState state41 [] noChildren (by decide) pass41
+  closeState noChildren
 
 private def state42 : Hole :=
   (272602248705688576954791338929908656590736964026937431790097188752079655, 153521, 544948922324984266028766367966938899883780643964308820855621557671690240, 131072, 3, [], [(131071, 65536), (149503, 131072), (15583, 8192), (16381, 8192), (12241, 8192), (6091, 4096), (103, 64), (11, 8)])
 
 set_option maxHeartbeats 2000000 in
-private def pass42 := (show checkState state42 [state41] = true from by decide +kernel)
-
 private theorem closed42 : ClosedState state42 :=
-  closeState state42 [state41] (addChild closed41 noChildren) (by decide) pass42
+  closeState (addChild closed41 noChildren)
 
 private def state43 : Hole :=
   (13911466479883014856324041341255787884200199698440823541936935, 76761, 27809492239651219997338969411861146347764657170616846626324480, 65536, 3, [], [(15583, 8192), (16381, 8192), (12241, 8192), (6091, 4096), (103, 64), (73, 64), (11, 8)])
 
 set_option maxHeartbeats 2000000 in
-private def pass43 := (show checkState state43 [state38, state40, state42] = true from by decide +kernel)
-
 private theorem closed43 : ClosedState state43 :=
-  closeState state43 [state38, state40, state42] (addChild closed38 (addChild closed40 (addChild closed42 noChildren))) (by decide) pass43
+  closeState (addChild closed38 (addChild closed40 (addChild closed42 noChildren)))
 
 private def state44 : Hole :=
   (260238438462056400162536874819257058487700553414712550303271223981820425893340354910897185, 18963066, 520238971575284375023306581602460937817779436566058242335944766270735629074965370849198080, 16777216, 4, [], [(783421, 524288), (1048573, 524288), (131071, 65536), (13183, 8192), (16381, 8192), (6091, 4096), (487, 256), (73, 64), (11, 8)])
 
 set_option maxHeartbeats 2000000 in
-private def pass44 := (show checkState state44 [] = true from by decide +kernel)
-
 private theorem closed44 : ClosedState state44 :=
-  closeState state44 [] noChildren (by decide) pass44
+  closeState noChildren
 
 private def state45 : Hole :=
   (1542562281743432904973042030139232355670279642644663227648010179385, 148299, 3083693749355754947610636386623415276646435662428832904012953026560, 131072, 3, [], [(131071, 65536), (13183, 8192), (16381, 8192), (12241, 8192), (6091, 4096), (487, 256), (73, 64), (11, 8)])
 
 set_option maxHeartbeats 2000000 in
-private def pass45 := (show checkState state45 [state44] = true from by decide +kernel)
-
 private theorem closed45 : ClosedState state45 :=
-  closeState state45 [state44] (addChild closed44 noChildren) (by decide) pass45
+  closeState (addChild closed44 noChildren)
 
 private def state46 : Hole :=
   (1609095983801718479666680537449852406420010503452668600215707004031198015183548735015, 3925080, 3216720310793875359152886502150178110152906719001083720435140687795407629652968079360, 2097152, 3, [], [(1994623, 1048576), (1048573, 524288), (131071, 65536), (13183, 8192), (8191, 4096), (12241, 8192), (6091, 4096), (73, 64), (11, 8)])
 
 set_option maxHeartbeats 2000000 in
-private def pass46 := (show checkState state46 [] = true from by decide +kernel)
-
 private theorem closed46 : ClosedState state46 :=
-  closeState state46 [] noChildren (by decide) pass46
+  closeState noChildren
 
 private def state47 : Hole :=
   (7094171715705405155730573702044526366276677996178528893711978849137990705826891547844616185, 24576869, 14181858236713883465706076509721374394374786999696275830688120374458742334480734990934999040, 16777216, 4, [], [(4194271, 2097152), (2096893, 1048576), (524287, 262144), (13183, 8192), (15583, 8192), (12241, 8192), (6091, 4096), (73, 64), (11, 8)])
 
 set_option maxHeartbeats 2000000 in
-private def pass47 := (show checkState state47 [] = true from by decide +kernel)
-
 private theorem closed47 : ClosedState state47 :=
-  closeState state47 [] noChildren (by decide) pass47
+  closeState noChildren
 
 private def state48 : Hole :=
   (1608902629505966999771205447258021526354236426375121270422142627414111812363227091085, 3926846, 3216333779410148480272375194699038827239274236938211537309510233743845964609455390720, 2097152, 3, [], [(1994623, 1048576), (1048447, 524288), (524287, 262144), (131071, 65536), (13183, 8192), (12241, 8192), (6091, 4096), (73, 64), (11, 8)])
 
 set_option maxHeartbeats 2000000 in
-private def pass48 := (show checkState state48 [] = true from by decide +kernel)
-
 private theorem closed48 : ClosedState state48 :=
-  closeState state48 [] noChildren (by decide) pass48
+  closeState noChildren
 
 private def state49 : Hole :=
   (769347341722983731743308519203402417932663861821593837430251139260134285, 584865, 1537988811253533945719536380215745772384113190192471990227406075314831360, 524288, 3, [], [(524287, 262144), (131071, 65536), (13183, 8192), (15583, 8192), (8191, 4096), (12241, 8192), (6091, 4096), (73, 64), (11, 8)])
 
 set_option maxHeartbeats 2000000 in
-private def pass49 := (show checkState state49 [state46, state47, state48] = true from by decide +kernel)
-
 private theorem closed49 : ClosedState state49 :=
-  closeState state49 [state46, state47, state48] (addChild closed46 (addChild closed47 (addChild closed48 noChildren))) (by decide) pass49
+  closeState (addChild closed46 (addChild closed47 (addChild closed48 noChildren)))
 
 private def state50 : Hole :=
   (11195584067169146257915868201072892477712669105948683032376205, 177831, 22380682803538132367532473002440321905074425597449182390517760, 131072, 3, [], [(13183, 8192), (15583, 8192), (8191, 4096), (12241, 8192), (6091, 4096), (73, 64), (11, 8)])
 
 set_option maxHeartbeats 2000000 in
-private def pass50 := (show checkState state50 [] = true from by decide +kernel)
-
 private theorem closed50 : ClosedState state50 :=
-  closeState state50 [] noChildren (by decide) pass50
+  closeState noChildren
 
 private def state51 : Hole :=
   (11195584067169146257915868201072892477712669105948683032376205, 88916, 22380682803538132367532473002440321905074425597449182390517760, 65536, 3, [], [(13183, 8192), (15583, 8192), (8191, 4096), (12241, 8192), (6091, 4096), (73, 64), (11, 8)])
 
 set_option maxHeartbeats 2000000 in
-private def pass51 := (show checkState state51 [state49, state50] = true from by decide +kernel)
-
 private theorem closed51 : ClosedState state51 :=
-  closeState state51 [state49, state50] (addChild closed49 (addChild closed50 noChildren)) (by decide) pass51
+  closeState (addChild closed49 (addChild closed50 noChildren))
 
 private def state52 : Hole :=
   (54498108932347232004444419699497247354861712535796845, 12289, 108929923398308483633542147616901710793366578355240960, 8192, 2, [], [(8191, 4096), (12241, 8192), (6091, 4096), (487, 256), (103, 64), (73, 64), (11, 8)])
 
 set_option maxHeartbeats 2000000 in
-private def pass52 := (show checkState state52 [state43, state45, state51] = true from by decide +kernel)
-
 private theorem closed52 : ClosedState state52 :=
-  closeState state52 [state43, state45, state51] (addChild closed43 (addChild closed45 (addChild closed51 noChildren))) (by decide) pass52
+  closeState (addChild closed43 (addChild closed45 (addChild closed51 noChildren)))
 
 private def state53 : Hole :=
   (41595934299070352799405621538469306595578219117878435, 12289, 83143375611321227828117777106055349261004517901598720, 8192, 2, [], [(8191, 4096), (9343, 8192), (6091, 4096), (6121, 4096), (487, 256), (103, 64), (11, 8)])
 
 set_option maxHeartbeats 2000000 in
-private def pass53 := (show checkState state53 [] = true from by decide +kernel)
-
 private theorem closed53 : ClosedState state53 :=
-  closeState state53 [] noChildren (by decide) pass53
+  closeState noChildren
 
 private def state54 : Hole :=
   (14578627177275497576785815595997216545, 3073, 29124042726168145440130392609112719360, 2048, 2, [], [(3061, 2048), (1523, 1024), (487, 256), (103, 64), (73, 64), (11, 8)])
 
 set_option maxHeartbeats 2000000 in
-private def pass54 := (show checkState state54 [state37, state52, state53] = true from by decide +kernel)
-
 private theorem closed54 : ClosedState state54 :=
-  closeState state54 [state37, state52, state53] (addChild closed37 (addChild closed52 (addChild closed53 noChildren))) (by decide) pass54
+  closeState (addChild closed37 (addChild closed52 (addChild closed53 noChildren)))
 
 private def state55 : Hole :=
   (122763039416130923704688718928355526409235, 16545, 245399031128578745351790970904475064074240, 16384, 2, [], [(15583, 8192), (3061, 2048), (823, 512), (127, 64), (73, 64), (11, 8)])
 
 set_option maxHeartbeats 2000000 in
-private def pass55 := (show checkState state55 [] = true from by decide +kernel)
-
 private theorem closed55 : ClosedState state55 :=
-  closeState state55 [] noChildren (by decide) pass55
+  closeState noChildren
 
 private def state56 : Hole :=
   (681226280887430735269416044473870058684876977476879551585, 1601061, 1361829018068620579389859438738338352041045031242600284160, 1048576, 3, [], [(524287, 262144), (131071, 65536), (134683, 131072), (9343, 8192), (823, 512), (487, 256), (127, 64)])
 
 set_option maxHeartbeats 2000000 in
-private def pass56 := (show checkState state56 [] = true from by decide +kernel)
-
 private theorem closed56 : ClosedState state56 :=
-  closeState state56 [] noChildren (by decide) pass56
+  closeState noChildren
 
 private def state57 : Hole :=
   (73604253177495425795604614063250059888435, 113725, 147138638787566722058979391178863898787840, 65536, 3, [], [(9343, 8192), (3061, 2048), (823, 512), (487, 256), (127, 64), (11, 8)])
 
 set_option maxHeartbeats 2000000 in
-private def pass57 := (show checkState state57 [state56] = true from by decide +kernel)
-
 private theorem closed57 : ClosedState state57 :=
-  closeState state57 [state56] (addChild closed56 noChildren) (by decide) pass57
+  closeState (addChild closed56 noChildren)
 
 private def state58 : Hole :=
   (2859448961773883809952377150781335715831420769684694726597295, 141857387, 5716284087049227004631920746828652135996655340782937943572480, 134217728, 4, [], [(50145301, 33554432), (1685503, 1048576), (524287, 262144), (487, 256), (127, 64), (73, 64), (11, 8)])
 
 set_option maxHeartbeats 2000000 in
-private def pass58 := (show checkState state58 [] = true from by decide +kernel)
-
 private theorem closed58 : ClosedState state58 :=
-  closeState state58 [] noChildren (by decide) pass58
+  closeState noChildren
 
 private def state59 : Hole :=
   (57023268476818671602995805145956461919162091971183795, 29376587, 113994409427412103423605281045643161865824546051850240, 16777216, 4, [], [(1685503, 1048576), (524287, 262144), (8191, 4096), (3061, 2048), (487, 256), (127, 64), (73, 64), (11, 8)])
 
 set_option maxHeartbeats 2000000 in
-private def pass59 := (show checkState state59 [state58] = true from by decide +kernel)
-
 private theorem closed59 : ClosedState state59 :=
-  closeState state59 [state58] (addChild closed58 noChildren) (by decide) pass59
+  closeState (addChild closed58 noChildren)
 
 private def state60 : Hole :=
   (33831603074464223203990621877241667276274258765, 1594044, 67632239037944794805355122886473815467554242560, 1048576, 3, [], [(524287, 262144), (8191, 4096), (3061, 2048), (823, 512), (487, 256), (127, 64), (73, 64), (11, 8)])
 
 set_option maxHeartbeats 2000000 in
-private def pass60 := (show checkState state60 [state59] = true from by decide +kernel)
-
 private theorem closed60 : ClosedState state60 :=
-  closeState state60 [state59] (addChild closed59 noChildren) (by decide) pass60
+  closeState (addChild closed59 noChildren)
 
 private def state61 : Hole :=
   (64528784948824256950850625472769050684595, 394526, 128998258663072194681844945691058760581120, 262144, 3, [], [(8191, 4096), (3061, 2048), (823, 512), (487, 256), (127, 64), (73, 64), (11, 8)])
 
 set_option maxHeartbeats 2000000 in
-private def pass61 := (show checkState state61 [state60] = true from by decide +kernel)
-
 private theorem closed61 : ClosedState state61 :=
-  closeState state61 [state60] (addChild closed60 noChildren) (by decide) pass61
+  closeState (addChild closed60 noChildren)
 
 private def state62 : Hole :=
   (4143176763336810253887185801860773567295042531514401465, 247933, 8282532938583462514025673064922837682886840202129571840, 131072, 3, [], [(131071, 65536), (18541, 16384), (16381, 8192), (4937, 4096), (1531, 1024), (487, 256), (11, 8)])
 
 set_option maxHeartbeats 2000000 in
-private def pass62 := (show checkState state62 [] = true from by decide +kernel)
-
 private theorem closed62 : ClosedState state62 :=
-  closeState state62 [] noChildren (by decide) pass62
+  closeState noChildren
 
 private def state63 : Hole :=
   (30070282612286814967577481262380751719661413656845, 234279, 60112565505903521269213261867443323839825198448640, 131072, 3, [], [(18541, 16384), (15583, 8192), (8191, 4096), (4937, 4096), (1531, 1024), (11, 8)])
 
 set_option maxHeartbeats 2000000 in
-private def pass63 := (show checkState state63 [] = true from by decide +kernel)
-
 private theorem closed63 : ClosedState state63 :=
-  closeState state63 [] noChildren (by decide) pass63
+  closeState noChildren
 
 private def state64 : Hole :=
   (385754417465542075038542601664905315524396806447241072572321367415962398803006678368761716355, 24106390, 771156193784650273744101863630889705469076700951914305723556351491531440633567996045196001280, 16777216, 4, [], [(10110943, 8388608), (4194271, 2097152), (2096893, 1048576), (524287, 262144), (195967, 131072), (9343, 8192), (487, 256), (127, 64), (11, 8)])
 
 set_option maxHeartbeats 2000000 in
-private def pass64 := (show checkState state64 [] = true from by decide +kernel)
-
 private theorem closed64 : ClosedState state64 :=
-  closeState state64 [] noChildren (by decide) pass64
+  closeState noChildren
 
 private def state65 : Hole :=
   (24976362622531831289520180450378052978074084544045668865, 203933, 49929551329206501299539113097991704897231151170710405120, 131072, 3, [], [(131071, 65536), (195967, 131072), (9343, 8192), (8191, 4096), (4937, 4096), (487, 256), (127, 64), (11, 8)])
 
 set_option maxHeartbeats 2000000 in
-private def pass65 := (show checkState state65 [state64] = true from by decide +kernel)
-
 private theorem closed65 : ClosedState state65 :=
-  closeState state65 [state64] (addChild closed64 noChildren) (by decide) pass65
+  closeState (addChild closed64 noChildren)
 
 private def state66 : Hole :=
   (127451880278474596689851763053871585410166428756095, 203933, 254784206243909726585662521932109859248607686819840, 131072, 3, [], [(131071, 65536), (9343, 8192), (8191, 4096), (4937, 4096), (1531, 1024), (487, 256), (127, 64), (11, 8)])
 
 set_option maxHeartbeats 2000000 in
-private def pass66 := (show checkState state66 [] = true from by decide +kernel)
-
 private theorem closed66 : ClosedState state66 :=
-  closeState state66 [] noChildren (by decide) pass66
+  closeState noChildren
 
 private def state67 : Hole :=
   (104076645309488845660355941835694479983615, 8861, 208031809692439744395476924174542181498880, 8192, 2, [], [(8191, 4096), (4937, 4096), (1531, 1024), (487, 256), (127, 64), (73, 64), (11, 8)])
 
 set_option maxHeartbeats 2000000 in
-private def pass67 := (show checkState state67 [state62, state63, state65, state66] = true from by decide +kernel)
-
 private theorem closed67 : ClosedState state67 :=
-  closeState state67 [state62, state63, state65, state66] (addChild closed62 (addChild closed63 (addChild closed65 (addChild closed66 noChildren)))) (by decide) pass67
+  closeState (addChild closed62 (addChild closed63 (addChild closed65 (addChild closed66 noChildren))))
 
 private def state68 : Hole :=
   (1555622640633225619158240036449150316489561755011431742469001901537848669745, 85946765, 3109823286545261491610398362196224538246196051870429521026314641920774635520, 67108864, 4, [], [(33554167, 16777216), (3135487, 2097152), (23371, 16384), (9343, 8192), (8191, 4096), (823, 512), (127, 64), (11, 8)])
 
 set_option maxHeartbeats 2000000 in
-private def pass68 := (show checkState state68 [] = true from by decide +kernel)
-
 private theorem closed68 : ClosedState state68 :=
-  closeState state68 [] noChildren (by decide) pass68
+  closeState noChildren
 
 private def state69 : Hole :=
   (3525301789461864840378915295515914073845351569888224055, 1670041, 7047376962522489694272590214544037142125320687834890240, 1048576, 3, [], [(131071, 65536), (23371, 16384), (9343, 8192), (8191, 4096), (823, 512), (1531, 1024), (127, 64), (11, 8)])
 
 set_option maxHeartbeats 2000000 in
-private def pass69 := (show checkState state69 [state68] = true from by decide +kernel)
-
 private theorem closed69 : ClosedState state69 :=
-  closeState state69 [state68] (addChild closed68 noChildren) (by decide) pass69
+  closeState (addChild closed68 noChildren)
 
 private def state70 : Hole :=
   (26896123394662929560153773874586400300946445589705, 121533, 53767219257526319078617784229614541184427800657920, 65536, 3, [], [(23371, 16384), (9343, 8192), (8191, 4096), (823, 512), (1531, 1024), (127, 64), (11, 8)])
 
 set_option maxHeartbeats 2000000 in
-private def pass70 := (show checkState state70 [state69] = true from by decide +kernel)
-
 private theorem closed70 : ClosedState state70 :=
-  closeState state70 [state69] (addChild closed69 noChildren) (by decide) pass70
+  closeState (addChild closed69 noChildren)
 
 private def state71 : Hole :=
   (11796178660884033846267636905808087072072445474177995000855463002771145, 962277, 23581521663325532446109198986639457215530658464106331715506202916945920, 524288, 3, [], [(524287, 262144), (131071, 65536), (135151, 131072), (48991, 32768), (9343, 8192), (15583, 8192), (8191, 4096), (823, 512), (127, 64)])
 
 set_option maxHeartbeats 2000000 in
-private def pass71 := (show checkState state71 [] = true from by decide +kernel)
-
 private theorem closed71 : ClosedState state71 :=
-  closeState state71 [] noChildren (by decide) pass71
+  closeState noChildren
 
 private def state72 : Hole :=
   (178070776368088369311935718186370523075065, 8861, 355903752183420607665651894578074594836480, 8192, 2, [], [(8191, 4096), (8447, 8192), (823, 512), (1531, 1024), (487, 256), (127, 64), (73, 64)])
 
 set_option maxHeartbeats 2000000 in
-private def pass72 := (show checkState state72 [state71] = true from by decide +kernel)
-
 private theorem closed72 : ClosedState state72 :=
-  closeState state72 [state71] (addChild closed71 noChildren) (by decide) pass72
+  closeState (addChild closed71 noChildren)
 
 private def state73 : Hole :=
   (33056902305937388639482102334671158019765613582155, 24282, 66080866575055216739077386405429405606205949214720, 16384, 2, [], [(15583, 8192), (16381, 8192), (6143, 4096), (823, 512), (1531, 1024), (127, 64), (73, 64), (11, 8)])
 
 set_option maxHeartbeats 2000000 in
-private def pass73 := (show checkState state73 [] = true from by decide +kernel)
-
 private theorem closed73 : ClosedState state73 :=
-  closeState state73 [] noChildren (by decide) pass73
+  closeState noChildren
 
 private def state74 : Hole :=
   (66411420800597928541787152749642728328339771652333628681652536395, 842869, 132761978951243310667236511741978836483924111220733568013691781120, 524288, 3, [], [(524287, 262144), (131071, 65536), (18541, 16384), (24571, 16384), (16381, 8192), (823, 512), (1531, 1024), (487, 256), (11, 8)])
 
 set_option maxHeartbeats 2000000 in
-private def pass74 := (show checkState state74 [] = true from by decide +kernel)
-
 private theorem closed74 : ClosedState state74 :=
-  closeState state74 [] noChildren (by decide) pass74
+  closeState noChildren
 
 private def state75 : Hole :=
   (966422582195591147497267017185482021721720887255106635, 93256, 1931941063248716973863142073125037662742020783781969920, 65536, 3, [], [(18541, 16384), (24571, 16384), (16381, 8192), (823, 512), (1531, 1024), (487, 256), (11, 8)])
 
 set_option maxHeartbeats 2000000 in
-private def pass75 := (show checkState state75 [state74] = true from by decide +kernel)
-
 private theorem closed75 : ClosedState state75 :=
-  closeState state75 [state74] (addChild closed74 noChildren) (by decide) pass75
+  closeState (addChild closed74 noChildren)
 
 private def state76 : Hole :=
   (6780536292743916264323146478252007352574189449731326404288796277816612137992101839593915, 8122188, 13554872985820243386746188890827572334242483268998925157393537787283686851951093602058240, 4194304, 3, [], [(6290047, 4194304), (1685503, 1048576), (524287, 262144), (131071, 65536), (74167, 65536), (48991, 32768), (16381, 8192), (487, 256), (11, 8)])
 
 set_option maxHeartbeats 2000000 in
-private def pass76 := (show checkState state76 [] = true from by decide +kernel)
-
 private theorem closed76 : ClosedState state76 :=
-  closeState state76 [] noChildren (by decide) pass76
+  closeState noChildren
 
 private def state77 : Hole :=
   (639559014230078126986830674862720223838120804322064011434252377407793792315, 1142341, 1278532303192483855509900086591646722201187964069865146620474412600362270720, 1048576, 3, [], [(524287, 262144), (131071, 65536), (74167, 65536), (48991, 32768), (49141, 32768), (16381, 8192), (823, 512), (487, 256), (11, 8)])
 
 set_option maxHeartbeats 2000000 in
-private def pass77 := (show checkState state77 [state76] = true from by decide +kernel)
-
 private theorem closed77 : ClosedState state77 :=
-  closeState state77 [state76] (addChild closed76 noChildren) (by decide) pass77
+  closeState (addChild closed76 noChildren)
 
 private def state78 : Hole :=
   (293645274495395334694464536023400366205325537945388790875252374120859539060381316722195, 15402943, 587022058441034162418142038579146833372705968342473136737515415984726595950637911900160, 8388608, 4, [], [(1572511, 1048576), (524287, 262144), (149503, 131072), (144847, 131072), (131071, 65536), (48991, 32768), (16381, 8192), (487, 256), (127, 64)])
 
 set_option maxHeartbeats 2000000 in
-private def pass78 := (show checkState state78 [] = true from by decide +kernel)
-
 private theorem closed78 : ClosedState state78 :=
-  closeState state78 [] noChildren (by decide) pass78
+  closeState noChildren
 
 private def state79 : Hole :=
   (240969999723621162177546417530679136433704133359275641650855, 264406, 481717912474688085130931297081289390978746430311331507732480, 262144, 3, [], [(262111, 131072), (18541, 16384), (24571, 16384), (15583, 8192), (823, 512), (1531, 1024), (11, 8)])
 
 set_option maxHeartbeats 2000000 in
-private def pass79 := (show checkState state79 [] = true from by decide +kernel)
-
 private theorem closed79 : ClosedState state79 :=
-  closeState state79 [] noChildren (by decide) pass79
+  closeState noChildren
 
 private def state80 : Hole :=
   (1083614483268173832571631015274987277149487934204948540665222469426410503030536495141545, 1660649, 2166236287943009637721045456330749360497259977404252413648610251485393778452461183303680, 1048576, 3, [], [(1048447, 524288), (1048573, 524288), (131071, 65536), (120157, 65536), (48991, 32768), (49141, 32768), (15583, 8192), (127, 64), (11, 8)])
 
 set_option maxHeartbeats 2000000 in
-private def pass80 := (show checkState state80 [] = true from by decide +kernel)
-
 private theorem closed80 : ClosedState state80 :=
-  closeState state80 [] noChildren (by decide) pass80
+  closeState noChildren
 
 private def state81 : Hole :=
   (28507780257726598100653727775138978917810531120094904520004504333318831634904521932008751628945436251675735, 9649410, 56989496309391635135957366842739966219475713489434904942496000564924077256570204777664991454217223672954880, 8388608, 4, [], [(4194271, 2097152), (1994623, 1048576), (2096893, 1048576), (1572511, 1048576), (524287, 262144), (120157, 65536), (48991, 32768), (127, 64), (11, 8)])
 
 set_option maxHeartbeats 2000000 in
-private def pass81 := (show checkState state81 [] = true from by decide +kernel)
-
 private theorem closed81 : ClosedState state81 :=
-  closeState state81 [] noChildren (by decide) pass81
+  closeState noChildren
 
 private def state82 : Hole :=
   (985665711487600607841946311022090891475378664693313699567516455470082916195, 830325, 1970424714861234182599966987411836105519918009442535914223630372281610403840, 524288, 3, [], [(524287, 262144), (131071, 65536), (120157, 65536), (48991, 32768), (49141, 32768), (15583, 8192), (8191, 4096), (127, 64), (11, 8)])
 
 set_option maxHeartbeats 2000000 in
-private def pass82 := (show checkState state82 [state80, state81] = true from by decide +kernel)
-
 private theorem closed82 : ClosedState state82 :=
-  closeState state82 [state80, state81] (addChild closed80 (addChild closed81 noChildren)) (by decide) pass82
+  closeState (addChild closed80 (addChild closed81 noChildren))
 
 private def state83 : Hole :=
   (594027068327176685447712786095376177828965966609254855422644237409462896785, 413088, 1187508275589362566128261621981979378099917945799322616167215058947890216960, 262144, 3, [], [(144847, 131072), (262111, 131072), (131071, 65536), (48991, 32768), (49141, 32768), (15583, 8192), (127, 64), (73, 64)])
 
 set_option maxHeartbeats 2000000 in
-private def pass83 := (show checkState state83 [] = true from by decide +kernel)
-
 private theorem closed83 : ClosedState state83 :=
-  closeState state83 [] noChildren (by decide) pass83
+  closeState noChildren
 
 private def state84 : Hole :=
   (321411234201120627706265509123896914071943975701212582590343840510460910035204765, 1373236, 642528205961635673857116103612423057162993727186236607157967225144301422651637760, 1048576, 3, [], [(524221, 262144), (149503, 131072), (131071, 65536), (48991, 32768), (49141, 32768), (15583, 8192), (823, 512), (127, 64), (11, 8)])
 
 set_option maxHeartbeats 2000000 in
-private def pass84 := (show checkState state84 [] = true from by decide +kernel)
-
 private theorem closed84 : ClosedState state84 :=
-  closeState state84 [] noChildren (by decide) pass84
+  closeState noChildren
 
 private def state85 : Hole :=
   (505486334578374025274855801021579741709401013702348826171193040196077736079391370029505, 10808253, 1010510522340116689177546175766864492574864664823716045832038025263004448392217079316480, 8388608, 4, [], [(1572511, 1048576), (524287, 262144), (149503, 131072), (262111, 131072), (131071, 65536), (48991, 32768), (15583, 8192), (823, 512), (127, 64), (11, 8)])
 
 set_option maxHeartbeats 2000000 in
-private def pass85 := (show checkState state85 [] = true from by decide +kernel)
-
 private theorem closed85 : ClosedState state85 :=
-  closeState state85 [] noChildren (by decide) pass85
+  closeState noChildren
 
 private def state86 : Hole :=
   (321451700228725920057065293038700359939867519974326937090546927936324601913367455, 1372783, 642609100814567195148619645361602641235720086602656161499586664688730164470743040, 1048576, 3, [], [(524287, 262144), (149503, 131072), (262111, 131072), (131071, 65536), (48991, 32768), (49141, 32768), (15583, 8192), (823, 512), (127, 64), (11, 8)])
 
 set_option maxHeartbeats 2000000 in
-private def pass86 := (show checkState state86 [state85] = true from by decide +kernel)
-
 private theorem closed86 : ClosedState state86 :=
-  closeState state86 [state85] (addChild closed85 noChildren) (by decide) pass86
+  closeState (addChild closed85 noChildren)
 
 private def state87 : Hole :=
   (119372659660004835616640993243478031479191135997550401592255, 70881, 238631247312202312581324375977040995559646672974874599751680, 65536, 3, [], [(48991, 32768), (49141, 32768), (15583, 8192), (8191, 4096), (823, 512), (127, 64), (73, 64), (11, 8)])
 
 set_option maxHeartbeats 2000000 in
-private def pass87 := (show checkState state87 [state82, state83, state84, state86] = true from by decide +kernel)
-
 private theorem closed87 : ClosedState state87 :=
-  closeState state87 [state82, state83, state84, state86] (addChild closed82 (addChild closed83 (addChild closed84 (addChild closed86 noChildren)))) (by decide) pass87
+  closeState (addChild closed82 (addChild closed83 (addChild closed84 (addChild closed86 noChildren))))
 
 private def state88 : Hole :=
   (2018002704715059437121183220479284416077505255, 17721, 4033748417473764908990195727348883262495784960, 16384, 2, [], [(15583, 8192), (8191, 4096), (6143, 4096), (823, 512), (1531, 1024), (127, 64), (73, 64), (11, 8)])
 
 set_option maxHeartbeats 2000000 in
-private def pass88 := (show checkState state88 [state79, state87] = true from by decide +kernel)
-
 private theorem closed88 : ClosedState state88 :=
-  closeState state88 [state79, state87] (addChild closed79 (addChild closed87 noChildren)) (by decide) pass88
+  closeState (addChild closed79 (addChild closed87 noChildren))
 
 private def state89 : Hole :=
   (243969754743210136152473817159460591666267271393896167721958947543266772553785, 119409647, 487716498313591744379687270682519698069683597442911904225632215447926766305280, 67108864, 4, [], [(1048573, 524288), (786271, 524288), (131071, 65536), (144847, 131072), (9343, 8192), (8191, 4096), (1531, 1024), (487, 256), (127, 64)])
 
 set_option maxHeartbeats 2000000 in
-private def pass89 := (show checkState state89 [] = true from by decide +kernel)
-
 private theorem closed89 : ClosedState state89 :=
-  closeState state89 [] noChildren (by decide) pass89
+  closeState noChildren
 
 private def state90 : Hole :=
   (295913692286799190353160806962018282036195138158075448115748409395, 965893, 591555575274331356609849273871426788019451029108408890792093941760, 524288, 3, [], [(524287, 262144), (131071, 65536), (144847, 131072), (24571, 16384), (9343, 8192), (8191, 4096), (1531, 1024), (487, 256), (127, 64)])
 
 set_option maxHeartbeats 2000000 in
-private def pass90 := (show checkState state90 [] = true from by decide +kernel)
-
 private theorem closed90 : ClosedState state90 :=
-  closeState state90 [] noChildren (by decide) pass90
+  closeState noChildren
 
 private def state91 : Hole :=
   (763606138838793720132614659444489980823601160496438419006685, 428385, 1526505212281327389466160011097089459149937033881284058808320, 262144, 3, [], [(131071, 65536), (195967, 131072), (24571, 16384), (9343, 8192), (8191, 4096), (823, 512), (487, 256), (127, 64), (11, 8)])
 
 set_option maxHeartbeats 2000000 in
-private def pass91 := (show checkState state91 [] = true from by decide +kernel)
-
 private theorem closed91 : ClosedState state91 :=
-  closeState state91 [] noChildren (by decide) pass91
+  closeState noChildren
 
 private def state92 : Hole :=
   (763606138838793720132614659444489980823601160496438419006685, 214193, 1526505212281327389466160011097089459149937033881284058808320, 131072, 3, [], [(131071, 65536), (195967, 131072), (24571, 16384), (9343, 8192), (8191, 4096), (823, 512), (487, 256), (127, 64), (11, 8)])
 
 set_option maxHeartbeats 2000000 in
-private def pass92 := (show checkState state92 [state91] = true from by decide +kernel)
-
 private theorem closed92 : ClosedState state92 :=
-  closeState state92 [state91] (addChild closed91 noChildren) (by decide) pass92
+  closeState (addChild closed91 noChildren)
 
 private def state93 : Hole :=
   (172132798885069086402648158358394922352324199643648196417519239927418282043483256670405975323742979061863769485, 111369353, 344108252085386191144366838705780870355505736249406541397791379712316233295104460403611163135408442535764295680, 67108864, 4, [], [(33554167, 16777216), (3135487, 2097152), (1685503, 1048576), (1048573, 524288), (786271, 524288), (524221, 262144), (9343, 8192), (487, 256), (127, 64), (11, 8)])
 
 set_option maxHeartbeats 2000000 in
-private def pass93 := (show checkState state93 [] = true from by decide +kernel)
-
 private theorem closed93 : ClosedState state93 :=
-  closeState state93 [] noChildren (by decide) pass93
+  closeState noChildren
 
 private def state94 : Hole :=
   (1021343229508922730754054310172910303079880407307771055556605, 428385, 2041738111331866859424774110205137126044600627779490157690880, 262144, 3, [], [(262111, 131072), (131071, 65536), (24571, 16384), (9343, 8192), (823, 512), (1531, 1024), (487, 256), (127, 64), (11, 8)])
 
 set_option maxHeartbeats 2000000 in
-private def pass94 := (show checkState state94 [state93] = true from by decide +kernel)
-
 private theorem closed94 : ClosedState state94 :=
-  closeState state94 [state93] (addChild closed93 noChildren) (by decide) pass94
+  closeState (addChild closed93 noChildren)
 
 private def state95 : Hole :=
   (29728969406848774734509491854061122703642141146205, 107097, 59429654425741853372407536156931609407814285393920, 65536, 3, [], [(24571, 16384), (9343, 8192), (8191, 4096), (823, 512), (1531, 1024), (487, 256), (127, 64), (11, 8)])
 
 set_option maxHeartbeats 2000000 in
-private def pass95 := (show checkState state95 [state89, state90, state92, state94] = true from by decide +kernel)
-
 private theorem closed95 : ClosedState state95 :=
-  closeState state95 [state89, state90, state92, state94] (addChild closed89 (addChild closed90 (addChild closed92 (addChild closed94 noChildren)))) (by decide) pass95
+  closeState (addChild closed89 (addChild closed90 (addChild closed92 (addChild closed94 noChildren))))
 
 private def state96 : Hole :=
   (129500269827058938402180788069003684532985, 8861, 258839092497033169211383196056781523517440, 8192, 2, [], [(8191, 4096), (6143, 4096), (823, 512), (1531, 1024), (487, 256), (127, 64), (73, 64), (11, 8)])
 
 set_option maxHeartbeats 2000000 in
-private def pass96 := (show checkState state96 [state73, state75, state77, state78, state88, state95] = true from by decide +kernel)
-
 private theorem closed96 : ClosedState state96 :=
-  closeState state96 [state73, state75, state77, state78, state88, state95] (addChild closed73 (addChild closed75 (addChild closed77 (addChild closed78 (addChild closed88 (addChild closed95 noChildren)))))) (by decide) pass96
+  closeState (addChild closed73 (addChild closed75 (addChild closed77 (addChild closed78 (addChild closed88 (addChild closed95 noChildren))))))
 
 private def state97 : Hole :=
   (2573672203582471472635686807620345, 4431, 5142670720756712937581205289697280, 4096, 2, [], [(823, 512), (1531, 1024), (487, 256), (127, 64), (73, 64), (11, 8)])
 
 set_option maxHeartbeats 2000000 in
-private def pass97 := (show checkState state97 [state67, state70, state72, state96] = true from by decide +kernel)
-
 private theorem closed97 : ClosedState state97 :=
-  closeState state97 [state67, state70, state72, state96] (addChild closed67 (addChild closed70 (addChild closed72 (addChild closed96 noChildren)))) (by decide) pass97
+  closeState (addChild closed67 (addChild closed70 (addChild closed72 (addChild closed96 noChildren))))
 
 private def state98 : Hole :=
   (2042575912774290005448901565, 769, 4073828488013568894000168960, 512, 2, [], [(487, 256), (383, 256), (127, 64), (103, 64), (73, 64), (11, 8)])
 
 set_option maxHeartbeats 2000000 in
-private def pass98 := (show checkState state98 [state54, state55, state57, state61, state97] = true from by decide +kernel)
-
 private theorem closed98 : ClosedState state98 :=
-  closeState state98 [state54, state55, state57, state61, state97] (addChild closed54 (addChild closed55 (addChild closed57 (addChild closed61 (addChild closed97 noChildren))))) (by decide) pass98
+  closeState (addChild closed54 (addChild closed55 (addChild closed57 (addChild closed61 (addChild closed97 noChildren)))))
 
 private def state99 : Hole :=
   (4194201052924620134391995, 385, 8348009196749116586065920, 256, 2, [547], [(383, 256), (127, 64), (103, 64), (73, 64), (61, 32), (11, 8)])
 
 set_option maxHeartbeats 2000000 in
-private def pass99 := (show checkState state99 [state29, state30, state32, state35, state36, state98] = true from by decide +kernel)
-
 private theorem closed99 : ClosedState state99 :=
-  closeState state99 [state29, state30, state32, state35, state36, state98] (addChild closed29 (addChild closed30 (addChild closed32 (addChild closed35 (addChild closed36 (addChild closed98 noChildren)))))) (by decide) pass99
+  closeState (addChild closed29 (addChild closed30 (addChild closed32 (addChild closed35 (addChild closed36 (addChild closed98 noChildren))))))
 
 private def state100 : Hole :=
   (187999558852105, 49, 355946704404480, 32, 1, [137, 547], [(31, 16), (37, 32), (13, 8), (11, 8)])
 
 set_option maxHeartbeats 2000000 in
-private def pass100 := (show checkState state100 [state0, state2, state4, state5, state9, state12, state14, state28, state99] = true from by decide +kernel)
-
 private theorem closed100 : ClosedState state100 :=
-  closeState state100 [state0, state2, state4, state5, state9, state12, state14, state28, state99] (addChild closed0 (addChild closed2 (addChild closed4 (addChild closed5 (addChild closed9 (addChild closed12 (addChild closed14 (addChild closed28 (addChild closed99 noChildren))))))))) (by decide) pass100
+  closeState (addChild closed0 (addChild closed2 (addChild closed4 (addChild closed5 (addChild closed9 (addChild closed12 (addChild closed14 (addChild closed28 (addChild closed99 noChildren)))))))))
 
 private def state101 : Hole :=
   (663584845, 13, 1045426176, 8, 1, [23, 137, 547], [(5, 4), (7, 4), (11, 8)])
 
 set_option maxHeartbeats 2000000 in
-private def pass101 := (show checkState state101 [state100] = true from by decide +kernel)
-
 private theorem closed101 : ClosedState state101 :=
-  closeState state101 [state100] (addChild closed100 noChildren) (by decide) pass101
+  closeState (addChild closed100 noChildren)
 
 theorem root_false {m : ℕ} {P : Finset ℕ} (C : Ctx P m) :
     ∀ X, Inv P X 13 (2 ^ 𝓭        13) 1 (keepGe 13 x0) (mkOQ x0) (succProd x0) x0.prod → False :=

@@ -1,238 +1,183 @@
 import OMAReductions.R_mo_66311_R2
-
-/- Credit: @bigdegenenergy. -/
+-- Credit: @evstki
 
 open OMA.S_mo_66311 (schurCharacter symmetricPowerCharacter)
 
-namespace OMA.QuadraticSchur
+private def a : Nat.Partition 2 := ⟨{2}, by simp, by simp⟩
+private def b : Nat.Partition 2 := ⟨{1,1}, by simp, by simp⟩
 
-private def p2 : Nat.Partition 2 := ⟨{2}, by simp, by simp⟩
-private def p11 : Nat.Partition 2 := ⟨{1,1}, by simp, by decide⟩
-private def p1 : Nat.Partition 1 := ⟨{1}, by simp, by simp⟩
-private def p0 : Nat.Partition 0 := ⟨0, by simp, by simp⟩
+private def z : Nat.Partition 0 := ⟨0, by simp, by simp⟩
+private def u : Nat.Partition 1 := ⟨{1}, by simp, by simp⟩
 
-private abbrev h {n : ℕ} (σ : Equiv.Perm (Fin n)) (d : ℤ) :=
-  symmetricPowerCharacter σ d
+variable {n : ℕ} (σ : Equiv.Perm (Fin n))
 
-private def jt {n : ℕ} (σ : Equiv.Perm (Fin n)) (rows : List ℕ) : ℤ :=
-  (Matrix.of fun (i j : Fin rows.length) => h σ ((rows.get i : ℤ) - i.val + j.val)).det
+private def jt (r : List ℕ) : ℤ :=
+  (Matrix.of fun i j : Fin r.length =>
+    symmetricPowerCharacter σ ((r.get i : ℤ) - i.val + j.val)).det
 
-private lemma c0 {n : ℕ} (σ : Equiv.Perm (Fin n)) : schurCharacter p0 σ = 1 := by
-  change jt σ ((0 : Multiset ℕ).sort (· ≥ ·)) = 1
-  rw [Multiset.sort_zero]
-  exact Matrix.det_fin_zero
+private theorem cz : schurCharacter z σ = 1 := by
+  change jt σ (z.parts.sort (· ≥ ·)) = _
+  simp only [z, Multiset.sort_zero]
+  have : IsEmpty (Fin ([] : List ℕ).length) := inferInstanceAs (IsEmpty (Fin 0))
+  exact Matrix.det_isEmpty
 
-private lemma c1 {n : ℕ} (σ : Equiv.Perm (Fin n)) : schurCharacter p1 σ = h σ 1 := by
-  change jt σ (({1} : Multiset ℕ).sort (· ≥ ·)) = _
-  rw [Multiset.sort_singleton]
-  exact Matrix.det_fin_one _
+private theorem cu : schurCharacter u σ = symmetricPowerCharacter σ 1 := by
+  change jt σ (u.parts.sort (· ≥ ·)) = _
+  simp only [u, Multiset.sort_singleton]
+  unfold jt
+  rw [Matrix.det_fin_one]
+  rfl
 
-private lemma c2 {n : ℕ} (σ : Equiv.Perm (Fin n)) : schurCharacter p2 σ = h σ 2 := by
-  change jt σ (({2} : Multiset ℕ).sort (· ≥ ·)) = _
-  rw [Multiset.sort_singleton]
-  exact Matrix.det_fin_one _
+private theorem ca : schurCharacter a σ = symmetricPowerCharacter σ 2 := by
+  change jt σ (a.parts.sort (· ≥ ·)) = _
+  simp only [a, Multiset.sort_singleton]
+  unfold jt
+  rw [Matrix.det_fin_one]
+  rfl
 
-private lemma c11 {n : ℕ} (σ : Equiv.Perm (Fin n)) :
-    schurCharacter p11 σ = h σ 1 * h σ 1 - h σ 2 * h σ 0 := by
-  have hs : p11.parts.sort (· ≥ ·) = [1,1] := by
-    change ((1 ::ₘ ({1} : Multiset ℕ)).sort (· ≥ ·)) = _
-    rw [Multiset.sort_cons, Multiset.sort_singleton]
-    simp
-  change jt σ (p11.parts.sort (· ≥ ·)) = _
-  rw [hs]
-  exact Matrix.det_fin_two _
+private theorem cb : schurCharacter b σ = symmetricPowerCharacter σ 1 *
+    symmetricPowerCharacter σ 1 - symmetricPowerCharacter σ 2 := by
+  have h : symmetricPowerCharacter σ 0 = 1 := by
+    have e (x : Sym (Fin n) 0) : Sym.map σ x = x := Subsingleton.elim _ _
+    simp [symmetricPowerCharacter, e]
+  change jt σ (b.parts.sort (· ≥ ·)) = _
+  rw [show b.parts.sort (· ≥ ·) = [1,1] by simp [b, Multiset.sort_cons]]
+  unfold jt
+  rw [Matrix.det_fin_two]
+  change symmetricPowerCharacter σ 1 * symmetricPowerCharacter σ 1 -
+    symmetricPowerCharacter σ 2 * symmetricPowerCharacter σ 0 = _
+  rw [h, mul_one]
 
-private def fourCycle : Equiv.Perm (Fin 4) :=
-  Equiv.swap 0 1 * Equiv.swap 1 2 * Equiv.swap 2 3
-private def twoSwaps : Equiv.Perm (Fin 4) := Equiv.swap 0 1 * Equiv.swap 2 3
+private theorem casesTwo (p : Nat.Partition 2) : p = a ∨ p = b := by
+  obtain ⟨s, hp, hs⟩ := p
+  induction s using Multiset.induction_on
+  · simp at hs
+  rename_i x t ih
+  clear ih
+  have hx := hp (Multiset.mem_cons_self x t)
+  induction t using Multiset.induction_on
+  · simp at hs
+    subst x
+    exact .inl rfl
+  rename_i y v ih
+  clear ih
+  have hy : 0 < y := hp (by simp)
+  induction v using Multiset.induction_on
+  · simp at hs
+    obtain rfl : x = 1 := by omega
+    obtain rfl : y = 1 := by omega
+    exact .inr rfl
+  rename_i w r ih
+  clear ih
+  have hw : 0 < w := hp (by simp)
+  simp only [Multiset.sum_cons] at hs
+  omega
 
-private lemma e4 :
-    (h (Equiv.refl (Fin 4)) 1 = 4 ∧ h (Equiv.refl (Fin 4)) 2 = 10 ∧
-      h (Equiv.refl (Fin 4)) 0 = 1) ∧
-    (h (Equiv.swap (0 : Fin 4) 1) 1 = 2 ∧ h (Equiv.swap (0 : Fin 4) 1) 2 = 4 ∧
-      h (Equiv.swap (0 : Fin 4) 1) 0 = 1) ∧
-    (h fourCycle 1 = 0 ∧ h fourCycle 2 = 0 ∧ h fourCycle 0 = 1) ∧
-    (h twoSwaps 1 = 0 ∧ h twoSwaps 2 = 2 ∧ h twoSwaps 0 = 1) := by decide
+private abbrev I := Σ d : Fin 3, Nat.Partition d.val
+private def Z : I := ⟨0,z⟩
+private def U : I := ⟨1,u⟩
+private def A : I := ⟨2,a⟩
+private def B : I := ⟨2,b⟩
 
-private lemma e2 :
-    (h (Equiv.refl (Fin 2)) 1 = 2 ∧ h (Equiv.refl (Fin 2)) 2 = 3 ∧
-      h (Equiv.refl (Fin 2)) 0 = 1) ∧
-    (h (Equiv.swap (0 : Fin 2) 1) 1 = 0 ∧ h (Equiv.swap (0 : Fin 2) 1) 2 = 1 ∧
-      h (Equiv.swap (0 : Fin 2) 1) 0 = 1) := by decide
+private theorem ab : a ≠ b := by decide +kernel
 
-private lemma low0 : ∀ σ : Equiv.Perm (Fin 0), h σ 2 = 0 ∧ h σ 1 * h σ 1 - h σ 2 * h σ 0 = 0 := by decide
-private lemma low1 : ∀ σ : Equiv.Perm (Fin 1), h σ 2 = h σ 1 ∧ h σ 1 * h σ 1 - h σ 2 * h σ 0 = 0 := by decide
-private lemma low2 : ∀ σ : Equiv.Perm (Fin 2), h σ 2 = h σ 1 + 1 := by decide
-private lemma low3 : ∀ σ : Equiv.Perm (Fin 3), h σ 2 = 2 * h σ 1 := by decide
+private theorem casesI (i : I) : i = Z ∨ i = U ∨ i = A ∨ i = B := by
+  obtain ⟨d,p⟩ := i
+  fin_cases d
+  · change Nat.Partition 0 at p
+    obtain rfl := Subsingleton.elim p z
+    exact .inl rfl
+  · change Nat.Partition 1 at p
+    obtain rfl := Subsingleton.elim p u
+    exact .inr (.inl rfl)
+  · change Nat.Partition 2 at p
+    rcases casesTwo p with rfl | rfl
+    · exact .inr (.inr (.inl rfl))
+    · exact .inr (.inr (.inr rfl))
 
-private lemma part2 (p : Nat.Partition 2) : p = p2 ∨ p = p11 := by
-  have hs := p.parts_sum
-  have hn : p.parts ≠ 0 := by
-    intro hn
-    simp [hn] at hs
-  obtain ⟨a, ha⟩ := Multiset.exists_mem_of_ne_zero hn
-  have ha' := p.parts_pos ha
-  have ha'' : a ≤ 2 := Nat.Partition.le_of_mem_parts ha
-  obtain ⟨s, hm⟩ := Multiset.exists_cons_of_mem ha
-  rw [hm, Multiset.sum_cons] at hs
-  have hps (b : ℕ) (hb : b ∈ s) : 0 < b :=
-    p.parts_pos (hm ▸ Multiset.mem_cons_of_mem hb)
-  interval_cases a
-  · have hsum : s.sum = 1 := by omega
-    have hparts := Nat.Partition.partition_one_parts (⟨s, fun {b} => hps b, hsum⟩ : Nat.Partition 1)
-    change s = {1} at hparts
-    right
-    apply Nat.Partition.ext
-    rw [hm, hparts]
-    rfl
-  · have hsum : s.sum = 0 := by omega
-    have he : s = 0 := by
-      apply Multiset.eq_zero_of_forall_notMem
-      intro b hb
-      have := Multiset.sum_eq_zero_iff.mp hsum b hb
-      have := hps b hb
-      omega
-    left
-    apply Nat.Partition.ext
-    rw [hm, he]
-    rfl
+private theorem sumI {M : Type} [AddCommMonoid M] (f : I → M) :
+    ∑ i, f i = f Z + (f U + (f A + f B)) := by
+  have e : (Finset.univ : Finset I) = {Z,U,A,B} := by
+    ext i
+    simp only [Finset.mem_univ, true_iff, Finset.mem_insert, Finset.mem_singleton]
+    exact casesI i
+  rw [e, Finset.sum_insert (by decide +kernel), Finset.sum_insert (by decide +kernel),
+    Finset.sum_insert (by decide +kernel), Finset.sum_singleton]
 
-private def ep : Fin 2 → Nat.Partition 2 := ![p2, p11]
-private abbrev Bounded := Σ d : Fin 3, Nat.Partition (d : ℕ)
-private def bp : Fin 4 → Bounded := ![⟨0,p0⟩, ⟨1,p1⟩, ⟨2,p2⟩, ⟨2,p11⟩]
+private theorem small (hn : n < 2) : schurCharacter b σ = 0 := by
+  rw [cb]
+  revert σ
+  interval_cases n <;> decide +kernel
 
-private noncomputable def ee : Fin 2 ≃ Nat.Partition 2 :=
-  Equiv.ofBijective ep ⟨by
-    intro i j hij
-    fin_cases i <;> fin_cases j <;> first | rfl | exact False.elim (by
-      revert hij
-      decide), by
-    intro p
-    rcases part2 p with rfl | rfl
-    · exact ⟨0, rfl⟩
-    · exact ⟨1, rfl⟩⟩
-
-private noncomputable def be : Fin 4 ≃ Bounded :=
-  Equiv.ofBijective bp ⟨by
-    intro i j hij
-    fin_cases i <;> fin_cases j <;> first | rfl | exact False.elim (by
-      revert hij
-      decide), by
-    rintro ⟨d,p⟩
-    fin_cases d
-    · have hp : p = p0 := Nat.Partition.ext (Nat.Partition.partition_zero_parts p)
-      subst p
-      exact ⟨0, rfl⟩
-    · have hp : p = p1 := Nat.Partition.ext (Nat.Partition.partition_one_parts p)
-      subst p
-      exact ⟨1, rfl⟩
-    · rcases part2 p with hp | hp
-      · subst p
-        exact ⟨2, rfl⟩
-      · subst p
-        exact ⟨3, rfl⟩⟩
-
-private def qv (n : ℕ) (i : Fin 2) (σ : Equiv.Perm (Fin n)) : ℂ :=
-  ![(schurCharacter p2 σ : ℂ), (schurCharacter p11 σ : ℂ)] i
-
-private def bv (n : ℕ) (i : Fin 4) (σ : Equiv.Perm (Fin n)) : ℂ :=
-  ![(schurCharacter p0 σ : ℂ), (schurCharacter p1 σ : ℂ),
-    (schurCharacter p2 σ : ℂ), (schurCharacter p11 σ : ℂ)] i
-
-private lemma eq_exact (n : ℕ) : LinearIndependent ℂ (qv n) ↔
-    LinearIndependent ℂ (fun (p : Nat.Partition 2) (σ : Equiv.Perm (Fin n)) =>
-      (schurCharacter p σ : ℂ)) := by
-  apply linearIndependent_equiv' ee
-  funext i σ
-  fin_cases i <;> rfl
-
-private lemma eq_bounded (n : ℕ) : LinearIndependent ℂ (bv n) ↔
-    LinearIndependent ℂ (fun (p : Bounded) (σ : Equiv.Perm (Fin n)) =>
-      (schurCharacter p.2 σ : ℂ)) := by
-  apply linearIndependent_equiv' be
-  funext i σ
-  fin_cases i <;> rfl
-
-private lemma eval_sum {m n : ℕ} (v : Fin m → Equiv.Perm (Fin n) → ℂ)
-    (g : Fin m → ℂ) (hg : ∑ i, g i • v i = 0) (σ : Equiv.Perm (Fin n)) :
-    ∑ i, g i * v i σ = 0 := by
-  simpa only [Finset.sum_apply, Pi.smul_apply, smul_eq_mul, Pi.zero_apply] using
-    congrFun hg σ
-
-private lemma qv_two : LinearIndependent ℂ (qv 2) := by
-  rw [Fintype.linearIndependent_iff]
-  intro g hg i
-  obtain ⟨⟨a,b,c⟩,d,e,f⟩ := e2
-  have hi := eval_sum _ _ hg (Equiv.refl (Fin 2))
-  have ht := eval_sum _ _ hg (Equiv.swap 0 1)
-  norm_num [Fin.sum_univ_succ, qv, c2, c11, a,b,c] at hi
-  norm_num [Fin.sum_univ_succ, qv, c2, c11, d,e,f] at ht
-  fin_cases i
-  · have h0 : (4 : ℂ) * g 0 = 0 := by linear_combination hi + ht
-    exact (mul_eq_zero.mp h0).resolve_left (by norm_num)
-  · have h1 : (4 : ℂ) * g 1 = 0 := by linear_combination hi - 3 * ht
-    exact (mul_eq_zero.mp h1).resolve_left (by norm_num)
-
-private lemma bv_four : LinearIndependent ℂ (bv 4) := by
-  rw [Fintype.linearIndependent_iff]
-  intro g hg i
-  obtain ⟨⟨a,b,c⟩,⟨d,e,f⟩,⟨j,k,l⟩,m,n,o⟩ := e4
-  have hi := eval_sum _ _ hg (Equiv.refl (Fin 4))
-  have ht := eval_sum _ _ hg (Equiv.swap 0 1)
-  have hz := eval_sum _ _ hg fourCycle
-  have hd := eval_sum _ _ hg twoSwaps
-  norm_num [Fin.sum_univ_succ, bv, c0,c1,c2,c11, a,b,c] at hi
-  norm_num [Fin.sum_univ_succ, bv, c0,c1,c2,c11, d,e,f] at ht
-  norm_num [Fin.sum_univ_succ, bv, c0,c1,c2,c11, j,k,l] at hz
-  norm_num [Fin.sum_univ_succ, bv, c0,c1,c2,c11, m,n,o] at hd
-  have hs : (2 : Fin 3).succ = (3 : Fin 4) := by decide
-  rw [hs] at hi hd
-  have h3' : (8 : ℂ) * g 3 = 0 := by linear_combination hi - 2 * ht - hd + 2 * hz
-  have h3 := (mul_eq_zero.mp h3').resolve_left (by norm_num)
-  have h2' : (2 : ℂ) * g 2 = 0 := by linear_combination hd - hz + 2 * h3
-  have h2 := (mul_eq_zero.mp h2').resolve_left (by norm_num)
-  have h1' : (2 : ℂ) * g 1 = 0 := by linear_combination ht - hz - 4 * h2
-  have h1 := (mul_eq_zero.mp h1').resolve_left (by norm_num)
-  fin_cases i <;> assumption
-
-private lemma qv_low (n : ℕ) (hn : n < 2) : ¬ LinearIndependent ℂ (qv n) := by
-  intro hli
-  have hz : qv n 1 = 0 := by
-    funext σ
-    interval_cases n
-    · simp [qv, c11, (low0 σ).2]
-    · simp [qv, c11, (low1 σ).2]
-  exact hli.ne_zero 1 hz
-
-private lemma bv_low (n : ℕ) (hn : n < 4) : ¬ LinearIndependent ℂ (bv n) := by
-  rw [Fintype.not_linearIndependent_iff]
-  interval_cases n
-  · refine ⟨![0,0,1,0], ?_, 2, by simp⟩
-    funext σ
-    simp [Finset.sum_apply, Fin.sum_univ_succ, bv, c2, (low0 σ).1]
-  · refine ⟨![0,-1,1,0], ?_, 2, by simp⟩
-    funext σ
-    simp [Finset.sum_apply, Fin.sum_univ_succ, bv, c1, c2, (low1 σ).1]
-  · refine ⟨![-1,-1,1,0], ?_, 2, by simp⟩
-    funext σ
-    simp [Finset.sum_apply, Fin.sum_univ_succ, bv, c0, c1, c2, low2 σ, smul_eq_mul]
-    <;> ring
-  · refine ⟨![0,-2,1,0], ?_, 2, by simp⟩
-    funext σ
-    simp [Finset.sum_apply, Fin.sum_univ_succ, bv, c1, c2, low3 σ, smul_eq_mul]
-    <;> ring
-
-end OMA.QuadraticSchur
-
-open OMA.QuadraticSchur in
 theorem OMA.solution : OMA.R_mo_66311_R2.H1 := by
-  unfold OMA.R_mo_66311_R2.H1
-  constructor
-  · refine ⟨(eq_exact 2).mp qv_two, ?_⟩
-    intro n hn
-    by_contra! hlt
-    exact qv_low n hlt ((eq_exact n).mpr hn)
-  · refine ⟨(eq_bounded 4).mp bv_four, ?_⟩
-    intro n hn
-    by_contra! hlt
-    exact bv_low n hlt ((eq_bounded n).mpr hn)
+  refine ⟨⟨?_, ?_⟩, ⟨?_, ?_⟩⟩
+  · apply Fintype.linearIndependent_iff.mpr
+    intro g h i
+    have e : (Finset.univ : Finset (Nat.Partition 2)) = {a,b} := by
+      ext p
+      simp only [Finset.mem_univ, true_iff, Finset.mem_insert, Finset.mem_singleton]
+      exact casesTwo p
+    rw [e, Finset.sum_insert (by simp [ab]), Finset.sum_singleton] at h
+    have ev (τ : Equiv.Perm (Fin 2)) (x y : ℤ)
+        (v : symmetricPowerCharacter τ 1 = x ∧ symmetricPowerCharacter τ 2 = y) : g a * y + g b * ((x : ℂ) * x - y) = 0 := by
+      simpa [ca, cb, v.1, v.2] using congrFun h τ
+    have r := ev 1 2 3 (by decide +kernel)
+    have t := ev (Equiv.swap 0 1) 0 1 (by decide +kernel)
+    norm_num at r t
+    rcases casesTwo i with rfl | rfl
+    · linear_combination (r + t) / 4
+    · linear_combination (r - 3 * t) / 4
+  · intro m hm
+    by_contra! h
+    apply LinearIndependent.ne_zero b hm
+    funext τ
+    simp [small τ h]
+  · apply Fintype.linearIndependent_iff.mpr
+    intro g h i
+    rw [sumI] at h
+    have ev (τ : Equiv.Perm (Fin 4)) (x y : ℤ)
+        (v : symmetricPowerCharacter τ 1 = x ∧ symmetricPowerCharacter τ 2 = y) : g Z + (g U * x + (g A * y + g B * ((x : ℂ) * x - y))) = 0 := by
+      simpa [Z, U, A, B, cz, cu, ca, cb, v.1, v.2] using congrFun h τ
+    have r := ev (finRotate 4) 0 0 (by decide +kernel)
+    have t := ev (Equiv.swap 0 1 * Equiv.swap 2 3) 0 2 (by decide +kernel)
+    have q := ev (Equiv.swap 0 1) 2 4 (by decide +kernel)
+    have w := ev 1 4 10 (by decide +kernel)
+    norm_num at r t q w
+    have ha : g A = 0 := by linear_combination (w - 2 * q + 3 * t - 2 * r) / 8
+    rcases casesI i with rfl | rfl | rfl | rfl
+    · exact r
+    · linear_combination (q - r) / 2 - 2 * ha
+    · exact ha
+    · linear_combination ha - (t - r) / 2
+  · intro m hm
+    by_contra! h
+    by_cases k : m < 2
+    · apply LinearIndependent.ne_zero B hm
+      funext τ
+      simp [B, small τ k]
+    let g : I → ℂ := fun i => if i = A then 1 else if i = B then 0 else
+      if i = U then if m = 2 then -1 else -2 else if m = 2 then -1 else 0
+    have bad := Fintype.linearIndependent_iff.mp hm g
+    suffices g A = 0 by simp [g] at this
+    apply bad _ A
+    rw [sumI]
+    funext τ
+    have ga : g A = 1 := by simp [g]
+    have gb : g B = 0 := by simp [g, A, B, Ne.symm ab]
+    have gu : g U = (if m = 2 then -1 else -2) := by simp [g, U, A, B]
+    have gz : g Z = (if m = 2 then -1 else 0) := by simp [g, Z, U, A, B]
+    interval_cases m
+    · have rel : ∀ ρ : Equiv.Perm (Fin 2), symmetricPowerCharacter ρ 2 =
+          1 + symmetricPowerCharacter ρ 1 := by decide +kernel
+      simp only [ga, gb, gu, gz, Pi.add_apply, Pi.smul_apply, Pi.zero_apply, smul_eq_mul]
+      rw [show schurCharacter Z.2 τ = 1 from cz τ,
+        show schurCharacter U.2 τ = symmetricPowerCharacter τ 1 from cu τ,
+        show schurCharacter A.2 τ = symmetricPowerCharacter τ 2 from ca τ, rel]
+      norm_num
+    · have rel : ∀ ρ : Equiv.Perm (Fin 3), symmetricPowerCharacter ρ 2 =
+          2 * symmetricPowerCharacter ρ 1 := by decide +kernel
+      simp only [ga, gb, gu, gz, Pi.add_apply, Pi.smul_apply, Pi.zero_apply, smul_eq_mul]
+      rw [show schurCharacter Z.2 τ = 1 from cz τ,
+        show schurCharacter U.2 τ = symmetricPowerCharacter τ 1 from cu τ,
+        show schurCharacter A.2 τ = symmetricPowerCharacter τ 2 from ca τ, rel]
+      norm_num

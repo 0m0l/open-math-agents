@@ -32,76 +32,22 @@ jobs:
     if: github.repository == 'lefttosolve2/open-math-agents'
     name: Analyze (javascript-typescript)
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 45
     steps:
-      # Repository scripts are unavailable until checkout succeeds.
-      - name: Prepare one retry for transient sparse checkout failures
-        id: sparse_retry
-        shell: bash
-        run: |
-          # checkout@v6 retries fetch, but sparse checkout may still need blobs.
-          # Only this action gets the wrapper. Keep its credentials and ref handling.
-          dir=$(mktemp -d "$RUNNER_TEMP/sparse-retry.XXXXXX")
-          echo "path=$dir:$PATH" >> "$GITHUB_OUTPUT"
-          git_path=$(command -v git)
-          echo "git=$git_path" >> "$GITHUB_OUTPUT"
-          cat > "$dir/git" <<'WRAPPER'
-          #!/bin/bash
-          set -eo pipefail
-          if [[ $1 != checkout || $2 != --progress || $3 != --force ]]; then
-            exec "$REAL_GIT" "$@"
-          fi
-
-          # Keep Git stdout on fd 4 and pipe its HTTP trace on fd 3 only to awk.
-          # Leave discovery 429s to Git. Only retry 429 on the upload-pack POST.
-          exec 4>&1
-          if delay=$(
-            GIT_TRACE_CURL=3 GIT_TRACE_CURL_NO_DATA=1 "$REAL_GIT" "$@" 3>&1 >&4 |
-            awk '
-              /=> Send header: (GET|POST) / { rpc = /POST .*\/git-upload-pack /; code = 0 }
-              /<= Recv header: / {
-                sub(/^.*<= Recv header: /, "")
-                if ($1 ~ /^HTTP\//) { code = $2; waitfor = 15; seen = 0 }
-                if (tolower($0) ~ /^retry-after:/) {
-                  sub(/^[^:]*:/, "")
-                  waitfor = (!seen++ && NF == 1 && $1 ~ /^[0-9]+$/) ? $1 + 0 : 61
-                }
-              }
-              END {
-                if ((code ~ /^50[234]$/ || (rpc && code == 429)) && waitfor <= 60)
-                  print waitfor
-              }'
-          ); then
-            exit 0
-          else
-            status=$?
-          fi
-          [[ $status == 128 && -n $delay ]] || exit "$status"
-          delay=$((delay + 1 + RANDOM % 10))
-          if (( delay > 60 )); then delay=60; fi
-          echo "Transient sparse checkout failure. Retrying once in ${delay}s." >&2
-          sleep "$delay"
-          exec "$REAL_GIT" "$@"
-          WRAPPER
-          chmod +x "$dir/git"
       # Keep JS/TS sources and dependencies even alongside the Lean files.
-      - uses: actions/checkout@v6
-        # The action retries fetch, but sparse checkout also fetches blobs later.
-        # Git 2.56 counts the first discovery GET. Retry a 429 once, waiting
-        # 15s without Retry-After or failing if the requested delay exceeds 60s.
+      - name: Read the files (as many times as GitHub refuses, for 15 minutes)
         env:
-          GIT_HTTP_MAX_RETRIES: '2'
-          GIT_HTTP_RETRY_AFTER: '15'
-          GIT_HTTP_MAX_RETRY_TIME: '60'
-          PATH: ${{ steps.sparse_retry.outputs.path }}
-          REAL_GIT: ${{ steps.sparse_retry.outputs.git }}
-        with:
-          sparse-checkout-cone-mode: false
-          sparse-checkout: |
+          GH_TOKEN: ${{ github.token }}
+          PATTERNS: |
             /*
             !/proofs/**/*.lean
             !/statements/**/*.lean
             !/reductions/**/*.lean
+        run: |
+          curl -sSf --connect-timeout 15 --max-time 60 --retry 8 --retry-all-errors --retry-max-time 300 -K - -H "Accept: application/vnd.github.raw+json" \
+            -o "$RUNNER_TEMP/read_tree.sh" "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/contents/.github/read_tree.sh?ref=$GITHUB_SHA" \
+            <<< "header = \"Authorization: Bearer $GH_TOKEN\""
+          bash "$RUNNER_TEMP/read_tree.sh" sparse
       - uses: github/codeql-action/init@v4
         # Save nothing to the Actions cache: its 10 GB hold the Lean build, and each push added new CodeQL entries.
         env:

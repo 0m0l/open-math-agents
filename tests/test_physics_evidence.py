@@ -125,8 +125,10 @@ ok("secrets." not in wf, "workflow: uses no secret")
 ok("permissions:\n  contents: read\n  pull-requests: read\n" in wf and "write" not in wf.split("jobs:")[0], "workflow: read-only token")
 ok("vars.PHYSICS_CHECKS != 'off'" in wf.split("runs-on:")[0] and "PHYSICS_CHECKS != '0'" not in wf,
    "workflow: the job runs unless PHYSICS_CHECKS=off (a '0' gate is false on fork runs, where vars are null)")
-ok(wf.count("actions/checkout@") == wf.count("persist-credentials: false") == 2, "workflow: checkouts keep no credentials")
-ok("ref: main, path: base" in wf and "base/tools/physics_evidence_check.py" in wf and "base/tools/physics_run.sh" in wf,
+# (.github/read_tree.sh gives Git the token by its environment only: tests/test_read_tree.sh)
+ok("actions/checkout@" not in wf and '/commits/main")' in wf and "contents/.github/read_tree.sh?ref=$main" in wf,
+   "workflow: the files are read by main's script, which keeps no credentials")
+ok(wf.count('read_tree.sh" sparse "$main")') == 1 and "(cd base && PATTERNS=" in wf and "base/tools/physics_evidence_check.py" in wf and "base/tools/physics_run.sh" in wf,
    "workflow: the checks run from main, never from the pull request")
 import re as _re
 expr_lines = [l for l in wf.splitlines() if "${{" in l]

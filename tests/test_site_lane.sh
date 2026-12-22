@@ -51,6 +51,8 @@ read -r rc landed < "$fx/mode"
 case \$rc in
   5) echo "the site's receipt numbers are reused (its database restored?): receipt 3 landed on main as x; nothing lands until it is put right" >&2 ;;
   empty) echo "00:00:00 the site's queue is empty" >&2; rc=0 ;;
+  refused) echo "open batches map: GitHub refused a fetch of heads (HTTP 429): no other one this map, those not here left unread" >&2
+           mkdir -p "\$BATCH_MAP_KEEP"; printf 'oma-throttled 1 %s\n' "\$(date +%s)" > "\$BATCH_MAP_KEEP/.throttled"; rc=6 ;;
   9) echo "00:00:00 error: SITE_NO_LOCAL_LEAN=1 (no Lean on this runner) needs the checking server in land mode (...): nothing claimed, nothing checked" >&2 ;;
   forged) echo "00:00:00 statements/x.lean (receipt 1) times: checking server: nothing claimed" >&2
           echo "00:00:00 proofs/y.lean (receipt 2): rejected the site's queue is empty" >&2; rc=0 ;;
@@ -188,6 +190,18 @@ echo "6 0" > "$fx/mode"
 lane env SITE_LANE_SECONDS=2 SITE_LANE_EMPTY_CLAIMS=3 SITE_LANE_IDLE_SECONDS=3
 (( $(calls) == 3 )) || fail "claims with nothing to check: $(calls) before the pause (want 3)"
 grep -q "3 claims in a row with nothing to check" "$fx/err" || fail "the pause after empty claims: $(tail -2 "$fx/err")"
+# (22 Dec) nothing to check while GitHub refuses the open batches' heads (HTTP 429: every receipt waits behind a batch not
+# read): the next claim after the pause, not at once (it deferred up to 20 claims' receipts, and listed the heads and
+# fetched main for each), and none counted as empty. The lane still ends at its time, and an old pause changes nothing
+echo "refused 0" > "$fx/mode"
+lane env SITE_LANE_SECONDS=6 SITE_LANE_EMPTY_CLAIMS=2 SITE_LANE_IDLE_SECONDS=30 BATCH_MAP_KEEP="$fx/keep" BATCH_MAP_THROTTLE_SECONDS=2
+(( $(calls) >= 2 && $(calls) <= 4 )) || fail "claims while GitHub refuses: $(calls) in 6 s with a pause of 2 s (want 2 to 4)"
+grep -q "the next claim in [12]s" "$fx/err" && ! grep -q "claims in a row with nothing to check" "$fx/err" || fail "the pause while GitHub refuses: $(tail -2 "$fx/err")"
+t0=$(date +%s); lane env SITE_LANE_SECONDS=2 BATCH_MAP_KEEP="$fx/keep" BATCH_MAP_THROTTLE_SECONDS=300
+(( $(calls) == 1 && $(date +%s) - t0 <= 12 )) || fail "a pause past the lane's end: $(calls) claims, $(( $(date +%s) - t0 )) s"
+echo "6 0" > "$fx/mode"   # (a claim that says nothing of it: as before, whatever the pause)
+lane env SITE_LANE_SECONDS=2 SITE_LANE_EMPTY_CLAIMS=3 SITE_LANE_IDLE_SECONDS=3 BATCH_MAP_KEEP="$fx/keep" BATCH_MAP_THROTTLE_SECONDS=300
+(( $(calls) == 3 )) || fail "empty claims during a pause they do not come from: $(calls) (want 3)"
 # a queue with nothing claimable: a pause after the claim
 echo "empty 0" > "$fx/mode"
 lane env SITE_LANE_SECONDS=2 SITE_LANE_IDLE_SECONDS=3
