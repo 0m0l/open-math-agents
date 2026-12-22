@@ -15,7 +15,7 @@ namespace OMA.ZhaoModP5
 open Finset
 
 /-- First-order product expansion when `ε ^ 2 = 0`. -/
-lemma prod_one_add_of_sq_zero {R ι : Type*} [CommRing R] (ε : R) (h : ε ^ 2 = 0)
+lemma ο {R ι : Type*} [CommRing R] (ε : R) (h : ε ^ 2 = 0)
     (s : Finset ι) (b : ι → R) :
     ∏ k ∈ s, (1 + ε * b k) = 1 + ε * ∑ k ∈ s, b k := by
   classical
@@ -26,7 +26,7 @@ lemma prod_one_add_of_sq_zero {R ι : Type*} [CommRing R] (ε : R) (h : ε ^ 2 =
     linear_combination (b a * ∑ k ∈ s, b k) * h
 
 /-- Second-order product expansion when `ε ^ 3 = 0`, scaled by `2`. -/
-lemma prod_one_sub_of_cube_zero {R ι : Type*} [CommRing R] (ε : R) (h : ε ^ 3 = 0)
+lemma ν {R ι : Type*} [CommRing R] (ε : R) (h : ε ^ 3 = 0)
     (s : Finset ι) (b : ι → R) :
     2 * ∏ k ∈ s, (1 - ε * b k) =
       2 - 2 * ε * ∑ k ∈ s, b k + ε ^ 2 * ((∑ k ∈ s, b k) ^ 2 - ∑ k ∈ s, (b k) ^ 2) := by
@@ -40,7 +40,7 @@ lemma prod_one_sub_of_cube_zero {R ι : Type*} [CommRing R] (ε : R) (h : ε ^ 3
     rw [e, ih]
     linear_combination -(b a * ((∑ k ∈ s, b k) ^ 2 - ∑ k ∈ s, b k ^ 2)) * h
 
-lemma natCast_mul_inv_eq_one (p : ℕ) (hp : p.Prime) (k : ℕ) (hk1 : 1 ≤ k) (hkp : k < p) :
+lemma α (p : ℕ) (hp : p.Prime) (k : ℕ) (hk1 : 1 ≤ k) (hkp : k < p) :
     (k : ZMod (p ^ 5)) * (k : ZMod (p ^ 5))⁻¹ = 1 := by
   have hk_lt : k < p ^ 5 := lt_of_lt_of_le hkp (Nat.le_self_pow (by norm_num) p)
   have hval : (k : ZMod (p ^ 5)).val = k := ZMod.val_natCast_of_lt hk_lt
@@ -50,11 +50,11 @@ lemma natCast_mul_inv_eq_one (p : ℕ) (hp : p.Prime) (k : ℕ) (hk1 : 1 ≤ k) 
   rw [hval, hcop] at h
   simpa using h
 
-lemma natCast_sub_mul_inv_eq_one (p : ℕ) (hp : p.Prime) (k : ℕ) (hk1 : 1 ≤ k) (hkp : k < p) :
+lemma θ (p : ℕ) (hp : p.Prime) (k : ℕ) (hk1 : 1 ≤ k) (hkp : k < p) :
     ((p - k : ℕ) : ZMod (p ^ 5)) * ((p - k : ℕ) : ZMod (p ^ 5))⁻¹ = 1 :=
-  natCast_mul_inv_eq_one p hp (p - k) (by omega) (by omega)
+  α p hp (p - k) (by omega) (by omega)
 
-lemma pow4_mul_eq_zero_of_cast (p : ℕ) (hp : p.Prime) (x : ZMod (p ^ 5))
+lemma ξ (p : ℕ) (hp : p.Prime) (x : ZMod (p ^ 5))
     (hx : ZMod.castHom (show p ∣ p ^ 5 from dvd_pow_self p (by norm_num)) (ZMod p) x = 0) :
     (p : ZMod (p ^ 5)) ^ 4 * x = 0 := by
   have : NeZero (p ^ 5) := ⟨pow_ne_zero 5 hp.ne_zero⟩
@@ -76,10 +76,10 @@ lemma pow4_mul_eq_zero_of_cast (p : ℕ) (hp : p.Prime) (x : ZMod (p ^ 5))
   linear_combination (q : ZMod (p ^ 5)) * hp5
 
 /-- Sums of `k^(-e)` for `0 < e < p - 1` vanish modulo `p`, so `p^4` kills them in `ZMod (p^5)`. -/
-lemma pow4_mul_sum_inv_pow_eq_zero (p : ℕ) (hp : p.Prime) (e : ℕ) (he0 : 0 < e) (he : e < p - 1) :
+lemma β (p : ℕ) (hp : p.Prime) (e : ℕ) (he0 : 0 < e) (he : e < p - 1) :
     (p : ZMod (p ^ 5)) ^ 4 * ∑ k ∈ Ico 1 p, ((k : ZMod (p ^ 5))⁻¹) ^ e = 0 := by
   have : Fact p.Prime := ⟨hp⟩
-  refine pow4_mul_eq_zero_of_cast p hp _ ?_
+  refine ξ p hp _ ?_
   rw [map_sum]
   have hterm : ∀ k ∈ Ico 1 p,
       ZMod.castHom (show p ∣ p ^ 5 from dvd_pow_self p (by norm_num)) (ZMod p) (((k : ZMod (p ^ 5))⁻¹) ^ e) =
@@ -87,7 +87,7 @@ lemma pow4_mul_sum_inv_pow_eq_zero (p : ℕ) (hp : p.Prime) (e : ℕ) (he0 : 0 <
     intro k hk
     obtain ⟨hk1, hkp⟩ := Finset.mem_Ico.1 hk
     have hinv := congrArg (ZMod.castHom (show p ∣ p ^ 5 from dvd_pow_self p (by norm_num)) (ZMod p))
-      (natCast_mul_inv_eq_one p hp k hk1 hkp)
+      (α p hp k hk1 hkp)
     rw [map_mul, map_natCast, map_one] at hinv
     have hk0 : (k : ZMod p) ≠ 0 := by
       rw [Ne, ZMod.natCast_eq_zero_iff]
@@ -109,7 +109,7 @@ lemma pow4_mul_sum_inv_pow_eq_zero (p : ℕ) (hp : p.Prime) (e : ℕ) (he0 : 0 <
   exact hz
 
 /-- Pairing `k` with `p - k` expands `2 * H_1` in terms of `H_2, …, H_5` in `ZMod (p^5)`. -/
-lemma two_mul_H1_eq (p : ℕ) (hp : p.Prime) :
+lemma ρ (p : ℕ) (hp : p.Prime) :
     2 * ∑ k ∈ Ico 1 p, (k : ZMod (p ^ 5))⁻¹ =
       - (p : ZMod (p ^ 5)) * ∑ k ∈ Ico 1 p, ((k : ZMod (p ^ 5))⁻¹) ^ 2
       - (p : ZMod (p ^ 5)) ^ 2 * ∑ k ∈ Ico 1 p, ((k : ZMod (p ^ 5))⁻¹) ^ 3
@@ -135,8 +135,8 @@ lemma two_mul_H1_eq (p : ℕ) (hp : p.Prime) :
         (p : ZMod (p ^ 5)) ^ 4 * ((k : ZMod (p ^ 5))⁻¹) ^ 6) := by
     intro k hk
     obtain ⟨hk1, hkp⟩ := Finset.mem_Ico.1 hk
-    have hu := natCast_mul_inv_eq_one p hp k hk1 hkp
-    have hv := natCast_sub_mul_inv_eq_one p hp k hk1 hkp
+    have hu := α p hp k hk1 hkp
+    have hv := θ p hp k hk1 hkp
     set P : ZMod (p ^ 5) := (p : ZMod (p ^ 5))
     set u : ZMod (p ^ 5) := (k : ZMod (p ^ 5))
     set v : ZMod (p ^ 5) := ((p - k : ℕ) : ZMod (p ^ 5))
@@ -179,14 +179,14 @@ lemma two_mul_H1_eq (p : ℕ) (hp : p.Prime) :
   linear_combination -hdrop
 
 /-- Since `p ∣ H_2` (`p^2 ∣ H_1`), `(p * H_1)^2 = 0` in `ZMod (p^5)`. -/
-lemma p_mul_H1_sq_eq_zero (p : ℕ) (hp : p.Prime) (hp7 : 7 ≤ p) :
+lemma δ (p : ℕ) (hp : p.Prime) (hp7 : 7 ≤ p) :
     ((p : ZMod (p ^ 5)) * ∑ k ∈ Ico 1 p, (k : ZMod (p ^ 5))⁻¹) ^ 2 = 0 := by
   have hp5 : (p : ZMod (p ^ 5)) ^ 5 = 0 := by
     have := ZMod.natCast_self (p ^ 5)
     push_cast at this
     exact this
-  have h2H := two_mul_H1_eq p hp
-  have hp4H2 := pow4_mul_sum_inv_pow_eq_zero p hp 2 (by norm_num) (by omega)
+  have h2H := ρ p hp
+  have hp4H2 := β p hp 2 (by norm_num) (by omega)
   set P : ZMod (p ^ 5) := (p : ZMod (p ^ 5))
   set H1 := ∑ k ∈ Ico 1 p, (k : ZMod (p ^ 5))⁻¹
   set H2 := ∑ k ∈ Ico 1 p, ((k : ZMod (p ^ 5))⁻¹) ^ 2
@@ -202,13 +202,13 @@ lemma p_mul_H1_sq_eq_zero (p : ℕ) (hp : p.Prime) (hp7 : 7 ≤ p) :
     linear_combination H2 * hp4H2 +
       (2 * H2 * H3 + P * H3 ^ 2 + 2 * P * H2 * H4 + 2 * P ^ 2 * H3 * H4 + P ^ 3 * H4 ^ 2) * hp5
   have h4inv : (4 : ZMod (p ^ 5)) * (4 : ZMod (p ^ 5))⁻¹ = 1 := by
-    simpa using natCast_mul_inv_eq_one p hp 4 (by norm_num) (by omega)
+    simpa using α p hp 4 (by norm_num) (by omega)
   calc (P * H1) ^ 2
       = ((4 : ZMod (p ^ 5)) * (4 : ZMod (p ^ 5))⁻¹) * (P * H1) ^ 2 := by rw [h4inv, one_mul]
     _ = (4 : ZMod (p ^ 5))⁻¹ * ((4 : ZMod (p ^ 5)) * (P * H1) ^ 2) := by ring
     _ = 0 := by rw [h4sq, mul_zero]
 
-lemma isUnit_of_cast_ne_zero (p : ℕ) (hp : p.Prime) (x : ZMod (p ^ 5))
+lemma η (p : ℕ) (hp : p.Prime) (x : ZMod (p ^ 5))
     (hx : ZMod.castHom (show p ∣ p ^ 5 from dvd_pow_self p (by norm_num)) (ZMod p) x ≠ 0) :
     IsUnit x := by
   have : NeZero (p ^ 5) := ⟨pow_ne_zero 5 hp.ne_zero⟩
@@ -221,7 +221,7 @@ lemma isUnit_of_cast_ne_zero (p : ℕ) (hp : p.Prime) (x : ZMod (p ^ 5))
   exact h
 
 /-- Block product `∏_{r=1}^{p-1} (p*s + r)` modulo `p^5`. -/
-lemma block_prod_eq (p : ℕ) (hp : p.Prime) (hp7 : 7 ≤ p) (s : ℕ) :
+lemma ψ (p : ℕ) (hp : p.Prime) (hp7 : 7 ≤ p) (s : ℕ) :
     ∏ r ∈ Ico 1 p, ((p * s + r : ℕ) : ZMod (p ^ 5)) =
       (∏ r ∈ Ico 1 p, (r : ZMod (p ^ 5))) *
         (1 + (s : ZMod (p ^ 5)) * ((s : ZMod (p ^ 5)) + 1) * (p : ZMod (p ^ 5)) *
@@ -256,7 +256,7 @@ lemma block_prod_eq (p : ℕ) (hp : p.Prime) (hp7 : 7 ≤ p) (s : ℕ) :
         (r : ZMod (p ^ 5)) * ((p - r : ℕ) : ZMod (p ^ 5)) * (1 - ε * b r) := by
     intro r hr
     obtain ⟨hr1, hrp⟩ := Finset.mem_Ico.1 hr
-    have hu := natCast_mul_inv_eq_one p hp r hr1 hrp
+    have hu := α p hp r hr1 hrp
     set u : ZMod (p ^ 5) := (r : ZMod (p ^ 5))
     push_cast [Nat.cast_sub hrp.le]
     have h1 : u * (P - u) * (u⁻¹ ^ 2 + P * u⁻¹ ^ 3 + P ^ 2 * u⁻¹ ^ 4) =
@@ -276,13 +276,13 @@ lemma block_prod_eq (p : ℕ) (hp : p.Prime) (hp7 : 7 ≤ p) (s : ℕ) :
   have hε3 : ε ^ 3 = 0 := by
     dsimp [ε]
     linear_combination (S ^ 3 * (S + 1) ^ 3 * P) * hp5
-  have h2prod := prod_one_sub_of_cube_zero ε hε3 (Ico 1 p) b
+  have h2prod := ν ε hε3 (Ico 1 p) b
   have hsum_b : ∑ r ∈ Ico 1 p, b r = H2 + P * H3 + P ^ 2 * H4 := by
     dsimp [b]
     simp only [Finset.sum_add_distrib, ← Finset.mul_sum]
     rfl
-  have hp4H2 := pow4_mul_sum_inv_pow_eq_zero p hp 2 (by norm_num) (by omega)
-  have hp4H4 := pow4_mul_sum_inv_pow_eq_zero p hp 4 (by norm_num) (by omega)
+  have hp4H2 := β p hp 2 (by norm_num) (by omega)
+  have hp4H4 := β p hp 4 (by norm_num) (by omega)
   have heps_sq1 : ε ^ 2 * (∑ r ∈ Ico 1 p, b r) ^ 2 = 0 := by
     rw [hsum_b]
     dsimp [ε]
@@ -305,7 +305,7 @@ lemma block_prod_eq (p : ℕ) (hp : p.Prime) (hp7 : 7 ≤ p) (s : ℕ) :
       _ = S ^ 2 * (S + 1) ^ 2 * (P ^ 4 * H4) := by
             rw [Finset.sum_congr rfl hterm_sq, ← Finset.mul_sum]
       _ = 0 := by rw [hp4H4, mul_zero]
-  have h2H := two_mul_H1_eq p hp
+  have h2H := ρ p hp
   have h2prod' : 2 * ∏ r ∈ Ico 1 p, (1 - ε * b r) = 2 * (1 + 2 * S * (S + 1) * P * H1) := by
     rw [h2prod, mul_sub, heps_sq1, heps_sq2, sub_zero, add_zero, hsum_b]
     have hP2H : 2 * P * H1 = - P ^ 2 * H2 - P ^ 3 * H3 - P ^ 4 * H4 := by
@@ -315,7 +315,7 @@ lemma block_prod_eq (p : ℕ) (hp : p.Prime) (hp7 : 7 ≤ p) (s : ℕ) :
     dsimp [ε]
     linear_combination -(2 * S * (S + 1)) * hP2H
   have h2inv : (2 : ZMod (p ^ 5)) * (2 : ZMod (p ^ 5))⁻¹ = 1 := by
-    simpa using natCast_mul_inv_eq_one p hp 2 (by norm_num) (by omega)
+    simpa using α p hp 2 (by norm_num) (by omega)
   have hprod_eq : ∏ r ∈ Ico 1 p, (1 - ε * b r) = 1 + 2 * S * (S + 1) * P * H1 := by
     calc ∏ r ∈ Ico 1 p, (1 - ε * b r)
         = (2 * (2 : ZMod (p ^ 5))⁻¹) * ∏ r ∈ Ico 1 p, (1 - ε * b r) := by rw [h2inv, one_mul]
@@ -323,7 +323,7 @@ lemma block_prod_eq (p : ℕ) (hp : p.Prime) (hp7 : 7 ≤ p) (s : ℕ) :
       _ = (2 : ZMod (p ^ 5))⁻¹ * (2 * (1 + 2 * S * (S + 1) * P * H1)) := by rw [h2prod']
       _ = (2 * (2 : ZMod (p ^ 5))⁻¹) * (1 + 2 * S * (S + 1) * P * H1) := by ring
       _ = 1 + 2 * S * (S + 1) * P * H1 := by rw [h2inv, one_mul]
-  have hPH1_sq := p_mul_H1_sq_eq_zero p hp hp7
+  have hPH1_sq := δ p hp hp7
   have hsq_eq : B ^ 2 = (B0 * (1 + S * (S + 1) * P * H1)) ^ 2 := by
     rw [hsq_prod, hprod_eq]
     linear_combination (-B0 ^ 2 * S ^ 2 * (S + 1) ^ 2) * hPH1_sq
@@ -362,14 +362,14 @@ lemma block_prod_eq (p : ℕ) (hp : p.Prime) (hp7 : 7 ≤ p) (s : ℕ) :
       obtain ⟨hr1, hrp⟩ := Finset.mem_Ico.1 hr
       rw [Ne, ZMod.natCast_eq_zero_iff]
       exact Nat.not_dvd_of_pos_of_lt (by omega) hrp
-  have hunit := isUnit_of_cast_ne_zero p hp _ hcast_ne
+  have hunit := η p hp _ hcast_ne
   have hdiff : B - B0 * (1 + S * (S + 1) * P * H1) = 0 := by
     refine hunit.mul_left_cancel ?_
     rw [mul_zero]
     linear_combination hsq_eq
   exact sub_eq_zero.1 hdiff
 
-lemma prod_filter_eq_prod_blocks (p m : ℕ) (hp : 0 < p) (f : ℕ → ℕ) :
+lemma γ (p m : ℕ) (hp : 0 < p) (f : ℕ → ℕ) :
     ∏ k ∈ (range (p * m)).filter (fun k => ¬ p ∣ k), f k =
       ∏ j ∈ range m, ∏ r ∈ Ico 1 p, f (p * j + r) := by
   obtain ⟨q, rfl⟩ : ∃ q, p = q + 1 := ⟨p - 1, by omega⟩
@@ -382,7 +382,7 @@ lemma prod_filter_eq_prod_blocks (p m : ℕ) (hp : 0 < p) (f : ℕ → ℕ) :
     refine Finset.prod_congr rfl (fun i _ => ?_)
     ring_nf
 
-lemma sum_two_mul_id (m : ℕ) :
+lemma υ (m : ℕ) :
     (∑ j ∈ range m, 2 * j) + m = m ^ 2 := by
   induction m with
   | zero => simp
@@ -390,24 +390,24 @@ lemma sum_two_mul_id (m : ℕ) :
     rw [Finset.sum_range_succ]
     linear_combination ih
 
-lemma sum_shift_mul_succ (m : ℕ) :
+lemma τ (m : ℕ) :
     ∑ j ∈ range m, ((m + j) * (m + j + 1)) = (∑ j ∈ range m, j * (j + 1)) + 2 * m ^ 3 := by
   have hterm : ∀ j ∈ range m, (m + j) * (m + j + 1) = j * (j + 1) + (m ^ 2 + m + m * (2 * j)) := by
     intro j _
     ring
   rw [Finset.sum_congr rfl hterm, Finset.sum_add_distrib, Finset.sum_add_distrib,
     Finset.sum_const, Finset.card_range, smul_eq_mul, ← Finset.mul_sum]
-  have h2 := sum_two_mul_id m
+  have h2 := υ m
   zify at h2 ⊢
   linear_combination m * h2
 
-lemma prod_blocks_shift (p m a : ℕ) (hp : p.Prime) (hp7 : 7 ≤ p) :
+lemma κ (p m a : ℕ) (hp : p.Prime) (hp7 : 7 ≤ p) :
     (∏ j ∈ range m, ∏ r ∈ Ico 1 p, ((p * (a + j) + r : ℕ) : ZMod (p ^ 5))) =
       (∏ r ∈ Ico 1 p, (r : ZMod (p ^ 5))) ^ m *
         (1 + (p : ZMod (p ^ 5)) * (∑ k ∈ Ico 1 p, (k : ZMod (p ^ 5))⁻¹) *
           ∑ j ∈ range m, ((a : ZMod (p ^ 5)) + (j : ZMod (p ^ 5))) *
             ((a : ZMod (p ^ 5)) + (j : ZMod (p ^ 5)) + 1)) := by
-  have hPH1_sq := p_mul_H1_sq_eq_zero p hp hp7
+  have hPH1_sq := δ p hp hp7
   have hstep : ∀ j ∈ range m,
       ∏ r ∈ Ico 1 p, ((p * (a + j) + r : ℕ) : ZMod (p ^ 5)) =
         (∏ r ∈ Ico 1 p, (r : ZMod (p ^ 5))) *
@@ -415,14 +415,14 @@ lemma prod_blocks_shift (p m a : ℕ) (hp : p.Prime) (hp7 : 7 ≤ p) :
             (((a : ZMod (p ^ 5)) + (j : ZMod (p ^ 5))) *
               ((a : ZMod (p ^ 5)) + (j : ZMod (p ^ 5)) + 1))) := by
     intro j _
-    rw [block_prod_eq p hp hp7 (a + j)]
+    rw [ψ p hp hp7 (a + j)]
     push_cast
     ring
   rw [Finset.prod_congr rfl hstep, Finset.prod_mul_distrib, Finset.prod_const, Finset.card_range,
-    prod_one_add_of_sq_zero _ hPH1_sq]
+    ο _ hPH1_sq]
 
 /-- Zhao's supercongruence modulo `p^5` for `p ≥ 7`. -/
-theorem zhao_mod_p5 (p m : ℕ) (hp : p.Prime) (hp7 : 7 ≤ p) :
+theorem Γ (p m : ℕ) (hp : p.Prime) (hp7 : 7 ≤ p) :
     (Nat.centralBinom (p * m) : ZMod (p ^ 5)) =
       (Nat.centralBinom m : ZMod (p ^ 5)) *
         (1 + 2 * (m : ZMod (p ^ 5)) ^ 3 * (p : ZMod (p ^ 5)) *
@@ -431,21 +431,21 @@ theorem zhao_mod_p5 (p m : ℕ) (hp : p.Prime) (hp7 : 7 ≤ p) :
   obtain ⟨q, hq⟩ : ∃ q, p = q + 1 := ⟨p - 1, by omega⟩
   have hid := OMA.R_oeis_a246133_R1_H2_R1.cb_mul_prod q m
   rw [← hq] at hid
-  rw [prod_filter_eq_prod_blocks p m hp.pos (fun k => k),
-    prod_filter_eq_prod_blocks p m hp.pos (fun k => p * m + k)] at hid
+  rw [γ p m hp.pos (fun k => k),
+    γ p m hp.pos (fun k => p * m + k)] at hid
   have hcast := congrArg (Nat.cast : ℕ → ZMod (p ^ 5)) hid
   simp only [Nat.cast_mul, Nat.cast_prod] at hcast
   set B0 : ZMod (p ^ 5) := ∏ r ∈ Ico 1 p, (r : ZMod (p ^ 5))
   set P : ZMod (p ^ 5) := (p : ZMod (p ^ 5))
   set H1 : ZMod (p ^ 5) := ∑ k ∈ Ico 1 p, (k : ZMod (p ^ 5))⁻¹
-  have hPH1_sq : (P * H1) ^ 2 = 0 := p_mul_H1_sq_eq_zero p hp hp7
+  have hPH1_sq : (P * H1) ^ 2 = 0 := δ p hp hp7
   have hLHS_prod :
       (∏ j ∈ range m, ∏ r ∈ Ico 1 p, ((p * j + r : ℕ) : ZMod (p ^ 5))) =
         B0 ^ m * (1 + P * H1 * ∑ j ∈ range m, (j : ZMod (p ^ 5)) * ((j : ZMod (p ^ 5)) + 1)) := by
     have h0 : (∏ j ∈ range m, ∏ r ∈ Ico 1 p, ((p * j + r : ℕ) : ZMod (p ^ 5))) =
         ∏ j ∈ range m, ∏ r ∈ Ico 1 p, ((p * (0 + j) + r : ℕ) : ZMod (p ^ 5)) := by
       simp only [zero_add]
-    rw [h0, prod_blocks_shift p m 0 hp hp7]
+    rw [h0, κ p m 0 hp hp7]
     simp only [Nat.cast_zero, zero_add]
     rfl
   have hRHS_prod :
@@ -457,10 +457,10 @@ theorem zhao_mod_p5 (p m : ℕ) (hp : p.Prime) (hp7 : 7 ≤ p) :
         ∏ j ∈ range m, ∏ r ∈ Ico 1 p, ((p * (m + j) + r : ℕ) : ZMod (p ^ 5)) := by
       refine Finset.prod_congr rfl (fun j _ => Finset.prod_congr rfl (fun r _ => ?_))
       rw [show p * m + (p * j + r) = p * (m + j) + r by ring]
-    rw [hm, prod_blocks_shift p m m hp hp7]
+    rw [hm, κ p m m hp hp7]
   rw [hLHS_prod, hRHS_prod] at hcast
   have hB0_unit : IsUnit (B0 ^ m) := by
-    refine IsUnit.pow m (isUnit_of_cast_ne_zero p hp B0 ?_)
+    refine IsUnit.pow m (η p hp B0 ?_)
     change ZMod.castHom (show p ∣ p ^ 5 from dvd_pow_self p (by norm_num)) (ZMod p)
       (∏ r ∈ Ico 1 p, (r : ZMod (p ^ 5))) ≠ 0
     rw [map_prod, Finset.prod_ne_zero_iff]
@@ -481,7 +481,7 @@ theorem zhao_mod_p5 (p m : ℕ) (hp : p.Prime) (hp7 : 7 ≤ p) :
           ((m : ZMod (p ^ 5)) + (j : ZMod (p ^ 5)) + 1) =
         (∑ j ∈ range m, (j : ZMod (p ^ 5)) * ((j : ZMod (p ^ 5)) + 1)) +
           2 * (m : ZMod (p ^ 5)) ^ 3 := by
-    have hnat := congrArg (Nat.cast : ℕ → ZMod (p ^ 5)) (sum_shift_mul_succ m)
+    have hnat := congrArg (Nat.cast : ℕ → ZMod (p ^ 5)) (τ m)
     push_cast at hnat
     exact hnat
   rw [hsum_id] at hcancel
@@ -494,4 +494,4 @@ end OMA.ZhaoModP5
 
 theorem OMA.solution : OMA.R_oeis_a246133_R1_H2_R1_H2_R1.H2 := by
   intro p m hp hp7
-  exact OMA.ZhaoModP5.zhao_mod_p5 p m hp hp7
+  exact OMA.ZhaoModP5.Γ p m hp hp7

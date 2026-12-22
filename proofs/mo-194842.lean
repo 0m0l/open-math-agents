@@ -2,216 +2,142 @@ import OMAStatements.S_mo_194842
 import Mathlib
 
 /-!
-# `LIS(π) + LIS(σ) + LIS(σ π⁻¹)` can be as small as `3 n^(1/3)`
+# Exact coordinatewise bounds for the three LIS lengths
 
-For `n = m^3` identify the positions with triples `(a, b, c)`, `a, b, c < m`, read in
-lexicographic order (`E`). Let `π` send the triple at lexicographic rank `r` to the rank of the
-same triple in the lexicographic order of `(m-1-a, b, m-1-c)` (`P2`), and `σ` likewise for
-`(m-1-a, m-1-b, c)` (`P3`).
+The product bound was suggested by the asker in MO 194842, comment 640789.
+The rank argument is due to Beame and Huynh-Ngoc (see also Beame, Blais and
+Huynh-Ngoc, arXiv:0904.1615, Appendix B). For the stronger problem of prescribing
+all three lengths exactly, see Anton Trygub, EJOI 2022, Problem F, editorial.
 
-* On an increasing subsequence of `π` the coordinate `b` is injective (`conf12`): two triples with
-  the same `b` are ordered oppositely by the two orders. So `LIS(π) ≤ m`.
-* In the same way `c` is injective on an increasing subsequence of `σ` (`conf13`), and `a` on
-  one of `σ π⁻¹` (`conf23`).
-
-Hence the sum is at most `3m`, while `c √(m^3) > 3m` as soon as `m > 9 / c^2`.
+Here the upper bounds can be attained simultaneously in the sense of `caps`,
+even forbidding any two positions in increasing order for both permutations.
+The signed lexicographic orders generalize the cubic construction of zarnab222-dev
+(PR 95121), whose subsequence bound and final contradiction we adapt below.
 -/
 
-namespace OMA.B194842
+namespace OMA.S_mo_194842
+open Finset Equiv
 
-open OMA.S_mo_194842
+variable {n : ℕ}
 
-theorem lexlt (m x y x' y' : ℕ) (hy : y < m) (hy' : y' < m) :
-    y + m * x < y' + m * x' ↔ x < x' ∨ (x = x' ∧ y < y') := by
-  rcases lt_trichotomy x x' with h | h | h
-  · have h1 := Nat.mul_le_mul_left m (Nat.succ_le_of_lt h)
-    rw [Nat.mul_succ] at h1
-    constructor
-    · intro _
-      exact Or.inl h
-    · intro _
+private theorem labels (p : Perm (Fin n)) :
+    ∃ r : Fin n → Fin (lis p), ∀ x y, x < y → p x < p y → r x < r y := by
+  classical
+  let D (x : Fin n) := (univ : Finset (Finset (Fin n))).filter fun S : Finset (Fin n) =>
+    StrictMonoOn p (S : Set _) ∧ ∀ z ∈ S, z < x ∧ p z < p x
+  let r x := (D x).sup card
+  have step (x) : r x < lis p ∧ ∀ y, x < y → p x < p y → r x < r y := by
+    obtain ⟨S,hS,he⟩ := exists_mem_eq_sup (D x) ⟨∅, by simp [D, StrictMonoOn]⟩ card
+    obtain ⟨hm,hlt⟩ := (mem_filter.mp hS).2
+    have hs : StrictMonoOn p (↑(insert x S : Finset _) : Set _) := by
+      rw [coe_insert, strictMonoOn_insert_iff_of_forall_le (fun i hi => (hlt i hi).1.le)]
+      exact ⟨fun i hi _ => (hlt i hi).2, hm⟩
+    have hr : r x < (insert x S).card := by
+      rw [card_insert_of_notMem (fun h => (hlt x h).1.false), show r x = S.card from he]
       omega
-  · subst h
-    constructor
-    · intro h1
-      exact Or.inr ⟨rfl, by omega⟩
-    · rintro (h1 | ⟨_, h1⟩)
-      · omega
-      · omega
-  · have h1 := Nat.mul_le_mul_left m (Nat.succ_le_of_lt h)
-    rw [Nat.mul_succ] at h1
-    constructor
-    · intro h2
-      omega
-    · rintro (h2 | ⟨h2, _⟩)
-      · omega
-      · omega
+    refine ⟨hr.trans_le (le_sup (f := card) (mem_filter.mpr ⟨mem_univ _,hs⟩)), ?_⟩
+    intro y hy hp
+    apply hr.trans_le
+    apply le_sup (f := card)
+    refine mem_filter.mpr ⟨mem_univ _,hs,?_⟩
+    intro z hz
+    rcases mem_insert.mp hz with rfl | hz
+    · exact ⟨hy,hp⟩
+    · exact ⟨(hlt _ hz).1.trans hy,(hlt _ hz).2.trans hp⟩
+  exact ⟨fun x => ⟨r x, (step x).1⟩, fun x => (step x).2⟩
 
-theorem lexeq (m x y x' y' : ℕ) (hy : y < m) (hy' : y' < m) :
-    y + m * x = y' + m * x' ↔ x = x' ∧ y = y' := by
-  constructor
-  · intro h
-    rcases lt_trichotomy x x' with h1 | h1 | h1
-    · have h2 := Nat.mul_le_mul_left m (Nat.succ_le_of_lt h1)
-      rw [Nat.mul_succ] at h2
-      omega
-    · subst h1
-      exact ⟨rfl, by omega⟩
-    · have h2 := Nat.mul_le_mul_left m (Nat.succ_le_of_lt h1)
-      rw [Nat.mul_succ] at h2
-      omega
-  · rintro ⟨rfl, rfl⟩
-    rfl
+theorem product_bound (π σ : Perm (Fin n)) :
+    n ≤ lis π * lis σ * lis (σ * π⁻¹) := by
+  obtain ⟨a,A⟩ := labels π
+  obtain ⟨b,B⟩ := labels σ
+  obtain ⟨c,C⟩ := labels (σ * π⁻¹)
+  let L x := ((a x, b x), c (π x))
+  have step (x y) (h : x < y) : L x ≠ L y := by
+    intro he
+    simp only [L, Prod.mk.injEq] at he
+    rcases lt_or_gt_of_ne (π.injective.ne h.ne) with hp | hp
+    · exact (A x y h hp).ne he.1.1
+    rcases lt_or_gt_of_ne (σ.injective.ne h.ne) with hs | hs
+    · exact (B x y h hs).ne he.1.2
+    exact (C _ _ hp (by simpa using hs)).ne he.2.symm
+  have hi : Function.Injective L := by
+    intro x y h
+    exact le_antisymm (le_of_not_gt fun g => step _ _ g h.symm) (le_of_not_gt fun g => step _ _ g h)
+  simpa using Fintype.card_le_of_injective L hi
 
-theorem key_lt (m a b c a' b' c' : ℕ) (hb : b < m) (hc : c < m) (hb' : b' < m) (hc' : c' < m) :
-    c + m * (b + m * a) < c' + m * (b' + m * a') ↔
-      a < a' ∨ (a = a' ∧ (b < b' ∨ (b = b' ∧ c < c'))) := by
-  rw [lexlt m _ c _ c' hc hc', lexlt m a b a' b' hb hb', lexeq m a b a' b' hb hb']
-  constructor <;> intro h <;> omega
+private theorem rankOrder {α : Type} [LinearOrder α] (f : Fin n → α) (hf : Function.Injective f) :
+    ∃ p : Perm (Fin n), ∀ i j, p i < p j ↔ f i < f j := by
+  classical
+  let e := Equiv.ofInjective f hf
+  let r := (Fintype.orderIsoFinOfCardEq (Set.range f)
+    (k := n) (by rw [← Fintype.card_congr e, Fintype.card_fin])).symm
+  exact ⟨e.trans r.toEquiv, fun _ _ => r.lt_iff_lt⟩
 
-theorem conf12 (m a b c a' b' c' : ℕ) (ha : a < m) (hb : b < m) (hc : c < m)
-    (ha' : a' < m) (hb' : b' < m) (hc' : c' < m)
-    (h1 : c + m * (b + m * a) < c' + m * (b' + m * a'))
-    (h2 : (m - (c + 1)) + m * (b + m * (m - (a + 1))) <
-      (m - (c' + 1)) + m * (b' + m * (m - (a' + 1))))
-    (he : b = b') : False := by
-  rw [key_lt m a b c a' b' c' hb hc hb' hc'] at h1
-  rw [key_lt m _ b _ _ b' _ hb (by omega) hb' (by omega)] at h2
-  omega
-
-theorem conf13 (m a b c a' b' c' : ℕ) (ha : a < m) (hb : b < m) (hc : c < m)
-    (ha' : a' < m) (hb' : b' < m) (hc' : c' < m)
-    (h1 : c + m * (b + m * a) < c' + m * (b' + m * a'))
-    (h2 : c + m * ((m - (b + 1)) + m * (m - (a + 1))) <
-      c' + m * ((m - (b' + 1)) + m * (m - (a' + 1))))
-    (he : c = c') : False := by
-  rw [key_lt m a b c a' b' c' hb hc hb' hc'] at h1
-  rw [key_lt m _ _ c _ _ c' (by omega) hc (by omega) hc'] at h2
-  omega
-
-theorem conf23 (m a b c a' b' c' : ℕ) (ha : a < m) (hb : b < m) (hc : c < m)
-    (ha' : a' < m) (hb' : b' < m) (hc' : c' < m)
-    (h1 : c + m * (b + m * a) < c' + m * (b' + m * a'))
-    (h2 : (m - (c + 1)) + m * ((m - (b + 1)) + m * (m - ((m - (a + 1)) + 1))) <
-      (m - (c' + 1)) + m * ((m - (b' + 1)) + m * (m - ((m - (a' + 1)) + 1))))
-    (he : a = a') : False := by
-  rw [key_lt m a b c a' b' c' hb hc hb' hc'] at h1
-  rw [key_lt m _ _ _ _ _ _ (by omega) (by omega) (by omega) (by omega)] at h2
-  omega
-
-/-- Triples in lexicographic order. -/
-def E (m : ℕ) : (Fin m × Fin m) × Fin m ≃ Fin (m * m * m) :=
-  (Equiv.prodCongr finProdFinEquiv (Equiv.refl (Fin m))).trans finProdFinEquiv
-
-def R2 (m : ℕ) : (Fin m × Fin m) × Fin m ≃ (Fin m × Fin m) × Fin m :=
-  Equiv.prodCongr (Equiv.prodCongr Fin.revPerm (Equiv.refl (Fin m))) Fin.revPerm
-
-def R3 (m : ℕ) : (Fin m × Fin m) × Fin m ≃ (Fin m × Fin m) × Fin m :=
-  Equiv.prodCongr (Equiv.prodCongr Fin.revPerm Fin.revPerm) (Equiv.refl (Fin m))
-
-def P2 (m : ℕ) : Equiv.Perm (Fin (m * m * m)) := (E m).symm.trans ((R2 m).trans (E m))
-
-def P3 (m : ℕ) : Equiv.Perm (Fin (m * m * m)) := (E m).symm.trans ((R3 m).trans (E m))
-
-theorem E_val (m : ℕ) (t : (Fin m × Fin m) × Fin m) :
-    ((E m t : Fin (m * m * m)) : ℕ) = t.2 + m * (t.1.2 + m * t.1.1) := rfl
-
-theorem P2_val (m : ℕ) (t : (Fin m × Fin m) × Fin m) :
-    ((P2 m (E m t) : Fin (m * m * m)) : ℕ) =
-      (m - (t.2 + 1)) + m * (t.1.2 + m * (m - (t.1.1 + 1))) := by
-  rw [P2, Equiv.trans_apply, Equiv.trans_apply, Equiv.symm_apply_apply, E_val]
-  rfl
-
-theorem P3_val (m : ℕ) (t : (Fin m × Fin m) × Fin m) :
-    ((P3 m (E m t) : Fin (m * m * m)) : ℕ) =
-      t.2 + m * ((m - (t.1.2 + 1)) + m * (m - (t.1.1 + 1))) := by
-  rw [P3, Equiv.trans_apply, Equiv.trans_apply, Equiv.symm_apply_apply, E_val]
-  rfl
-
-theorem P32_val (m : ℕ) (t : (Fin m × Fin m) × Fin m) :
-    (((P3 m * (P2 m)⁻¹) (E m t) : Fin (m * m * m)) : ℕ) =
-      (m - (t.2 + 1)) + m * ((m - (t.1.2 + 1)) + m * (m - ((m - (t.1.1 + 1)) + 1))) := by
-  rw [Equiv.Perm.mul_apply, Equiv.Perm.inv_def, P2, P3]
-  simp only [Equiv.symm_trans_apply, Equiv.trans_apply, Equiv.symm_apply_apply, Equiv.symm_symm]
-  rw [E_val]
-  rfl
-
-theorem lis_le {n : ℕ} (m : ℕ) (π : Equiv.Perm (Fin n)) (f : Fin n → Fin m)
-    (h : ∀ x y, x < y → π x < π y → f x ≠ f y) : lis π ≤ m := by
+-- Source: https://github.com/lefttosolve2/open-math-agents/blob/9ae139deef73d7ebde1195f6d2ed68705554498a/proofs/mo-194842.lean#L139-L153 (via LTS Wiki)
+private theorem cap {m : ℕ} (p q : Perm (Fin n)) (z : Fin n → Fin m)
+    (hz : ∀ i j, p i < p j → q i < q j → z i ≠ z j) : lis (q * p⁻¹) ≤ m := by
   unfold lis
   apply Finset.sup_le
   intro S hS
-  have hmono : StrictMonoOn π (↑S : Set (Fin n)) := (Finset.mem_filter.mp hS).2
-  have hinj : Set.InjOn f (↑S : Set (Fin n)) := by
-    intro x hx y hy hxy
+  have hm := (mem_filter.mp hS).2
+  have h : Set.InjOn (fun x => z (p⁻¹ x)) ↑S := by
+    intro x hx y hy he
     by_contra hne
-    rcases lt_or_gt_of_ne hne with hlt | hgt
-    · exact h x y hlt (hmono hx hy hlt) hxy
-    · exact h y x hgt (hmono hy hx hgt) hxy.symm
-  calc S.card ≤ (Finset.univ : Finset (Fin m)).card :=
-        Finset.card_le_card_of_injOn f (fun _ _ => Finset.mem_univ _) hinj
-    _ = m := by simp
+    rcases lt_or_gt_of_ne hne with h|h
+    · exact hz _ _ (by simpa using h) (hm hx hy h) he
+    · exact hz _ _ (by simpa using h) (hm hy hx h) he.symm
+  exact (card_le_card_of_injOn _ (fun _ _ => mem_univ _) h).trans_eq (by simp)
 
-theorem lis_P2 (m : ℕ) : lis (P2 m) ≤ m := by
-  refine lis_le m (P2 m) (fun x => ((E m).symm x).1.2) ?_
-  intro x y hxy hπ
-  obtain ⟨t, rfl⟩ := (E m).surjective x
-  obtain ⟨t', rfl⟩ := (E m).surjective y
-  rw [Fin.lt_def] at hxy hπ
-  rw [E_val, E_val] at hxy
-  rw [P2_val, P2_val] at hπ
-  simp only [Equiv.symm_apply_apply]
-  intro heq
-  exact conf12 m _ _ _ _ _ _ t.1.1.isLt t.1.2.isLt t.2.isLt t'.1.1.isLt t'.1.2.isLt t'.2.isLt
-    hxy hπ (congrArg Fin.val heq)
+/-- Exact feasibility of the three upper bounds, even when there is no common
+increasing pair. In particular, this also gives ordinary feasibility by
+`product_bound` and forgetting the last conjunct. -/
+theorem caps {a b c : ℕ} :
+    (∃ π σ : Perm (Fin n), lis π ≤ a ∧ lis σ ≤ b ∧ lis (σ * π⁻¹) ≤ c ∧
+      ∀ i j, i < j → π i < π j → σ j < σ i) ↔ n ≤ a * b * c := by
+  constructor
+  · rintro ⟨π,σ,h,k,l,_⟩
+    exact (product_bound π σ).trans (Nat.mul_le_mul (Nat.mul_le_mul h k) l)
+  intro h
+  obtain ⟨w⟩ := Function.Embedding.nonempty_of_card_le
+    (α := Fin n) (β := Fin a × Fin b × Fin c) (by simpa [mul_assoc] using h)
+  let x i := (w i).1
+  let y i := (w i).2.1
+  let z i := (w i).2.2
+  have hi (i j) (e : x i = x j ∧ y i = y j ∧ z i = z j) : i = j :=
+    w.injective (Prod.ext e.1 (Prod.ext e.2.1 e.2.2))
+  obtain ⟨p,P⟩ := rankOrder (fun i => toLex (x i, toLex (y i, (z i).rev))) (by
+    intro i j he; apply hi; simpa using he)
+  obtain ⟨q,Q⟩ := rankOrder (fun i => toLex (x i, toLex ((y i).rev, z i))) (by
+    intro i j he; apply hi; simpa using he)
+  obtain ⟨r,R⟩ := rankOrder (fun i => toLex ((x i).rev, toLex (y i, z i))) (by
+    intro i j he; apply hi; simpa using he)
+  simp only [Prod.Lex.toLex_lt_toLex, Fin.rev_lt_rev, Fin.rev_inj] at P Q R
+  refine ⟨q * p⁻¹, r * p⁻¹, cap p q x ?_, cap p r y ?_, ?_, ?_⟩
+  · intro i j; rw [P,Q]; omega
+  · intro i j; rw [P,R]; omega
+  · rw [mul_inv_rev, inv_inv, ← mul_assoc, inv_mul_cancel_right]
+    apply cap q r z
+    intro i j; rw [Q,R]; omega
+  · intro i j
+    obtain ⟨i,rfl⟩ := p.surjective i
+    obtain ⟨j,rfl⟩ := p.surjective j
+    simp only [Perm.mul_apply, Perm.inv_def, Equiv.symm_apply_apply, P, Q, R]
+    omega
 
-theorem lis_P3 (m : ℕ) : lis (P3 m) ≤ m := by
-  refine lis_le m (P3 m) (fun x => ((E m).symm x).2) ?_
-  intro x y hxy hπ
-  obtain ⟨t, rfl⟩ := (E m).surjective x
-  obtain ⟨t', rfl⟩ := (E m).surjective y
-  rw [Fin.lt_def] at hxy hπ
-  rw [E_val, E_val] at hxy
-  rw [P3_val, P3_val] at hπ
-  simp only [Equiv.symm_apply_apply]
-  intro heq
-  exact conf13 m _ _ _ _ _ _ t.1.1.isLt t.1.2.isLt t.2.isLt t'.1.1.isLt t'.1.2.isLt t'.2.isLt
-    hxy hπ (congrArg Fin.val heq)
+end OMA.S_mo_194842
 
-theorem lis_P32 (m : ℕ) : lis (P3 m * (P2 m)⁻¹) ≤ m := by
-  refine lis_le m (P3 m * (P2 m)⁻¹) (fun x => ((E m).symm x).1.1) ?_
-  intro x y hxy hπ
-  obtain ⟨t, rfl⟩ := (E m).surjective x
-  obtain ⟨t', rfl⟩ := (E m).surjective y
-  rw [Fin.lt_def] at hxy hπ
-  rw [E_val, E_val] at hxy
-  rw [P32_val, P32_val] at hπ
-  simp only [Equiv.symm_apply_apply]
-  intro heq
-  exact conf23 m _ _ _ _ _ _ t.1.1.isLt t.1.2.isLt t.2.isLt t'.1.1.isLt t'.1.2.isLt t'.2.isLt
-    hxy hπ (congrArg Fin.val heq)
-
-end OMA.B194842
-
-open OMA.S_mo_194842 OMA.B194842 in
+-- Source: https://github.com/lefttosolve2/open-math-agents/blob/9ae139deef73d7ebde1195f6d2ed68705554498a/proofs/mo-194842.lean#L196-L217 (via LTS Wiki)
+open OMA.S_mo_194842 in
 theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_194842.main) := by
   rintro ⟨c, hc, h⟩
   obtain ⟨m, hm⟩ := exists_nat_gt (9 / c ^ 2)
+  obtain ⟨π,σ,hπ,hσ,hτ,_⟩ := (caps (a := m) (b := m) (c := m)).mpr (le_refl _)
   have hm0 : (0 : ℝ) < m := lt_of_le_of_lt (by positivity) hm
-  have h1 := h (m * m * m) (P2 m) (P3 m)
-  have h2 : ((lis (P2 m) + lis (P3 m) + lis (P3 m * (P2 m)⁻¹) : ℕ) : ℝ) ≤ 3 * m := by
-    have a1 := lis_P2 m
-    have a2 := lis_P3 m
-    have a3 := lis_P32 m
-    have a4 : lis (P2 m) + lis (P3 m) + lis (P3 m * (P2 m)⁻¹) ≤ 3 * m := by omega
-    exact_mod_cast a4
-  have hs2 : Real.sqrt ((m * m * m : ℕ) : ℝ) ^ 2 = (m : ℝ) * m * m := by
-    rw [Real.sq_sqrt (by positivity)]
-    push_cast
-    ring
-  have h3 : c * Real.sqrt ((m * m * m : ℕ) : ℝ) ≤ 3 * m := le_trans h1 h2
+  have h3 : c * Real.sqrt ((m * m * m : ℕ) : ℝ) ≤ 3 * m := by
+    apply (h _ π σ).trans
+    exact_mod_cast (show lis π + lis σ + lis (σ * π⁻¹) ≤ 3 * m by omega)
   have h4 : 9 < (m : ℝ) * c ^ 2 := (div_lt_iff₀ (by positivity : (0 : ℝ) < c ^ 2)).mp hm
-  have h5 : (c * Real.sqrt ((m * m * m : ℕ) : ℝ)) ^ 2 ≤ (3 * (m : ℝ)) ^ 2 :=
-    pow_le_pow_left₀ (by positivity) h3 2
-  rw [mul_pow, hs2] at h5
+  have h5 := pow_le_pow_left₀ (by positivity) h3 2
+  rw [mul_pow, Real.sq_sqrt (by positivity)] at h5
+  push_cast at h5
   nlinarith [mul_pos (mul_pos hm0 hm0) (sub_pos.mpr h4)]

@@ -9,11 +9,11 @@ We prove `OMA.R_mo_114646_R3.H1`: every family `S` of triangulations of a convex
 sharing a common diagonal `d` has cardinality at most `catalan (n - 3)`.
 
 The proof has three self-contained parts:
-1. **Catalan log-convexity** (`catalan_mul_le`): for `a, b ≥ 1`, `catalan a * catalan b ≤ catalan (a + b - 1)`,
+1. **Catalan log-convexity** (`q4`): for `a, b ≥ 1`, `catalan a * catalan b ≤ catalan (a + b - 1)`,
    derived from `(k + 2) * catalan (k + 1) = 2 * (2 * k + 1) * catalan k`.
-2. **Upper bound on all triangulations** (`card_triangulations_le`): any family of triangulations
+2. **Upper bound on all triangulations** (`q10`): any family of triangulations
    of a convex `n`-gon (`n ≥ 2`) has size at most `catalan (n - 2)`, proved by strong induction
-   decomposing each triangulation at the apex `v ∈ {1, …, n - 2}` of the triangle on edge `(0, n - 1)`.
+   decomposing each triangulation at the q5 `v ∈ {1, …, n - 2}` of the triangle on edge `(0, n - 1)`.
 3. **Diagonal splitting**: any triangulation containing `d = (a, b)` splits injectively into
    sub-triangulations of a `(b - a + 1)`-gon and an `(n - (b - a) + 1)`-gon, giving
    `S.card ≤ catalan (m₁ - 2) * catalan (m₂ - 2) ≤ catalan (n - 3)`.
@@ -24,7 +24,7 @@ section
 open OMA.S_mo_114646
 open Finset
 
-private lemma noncrossing_card_le (n : ℕ) (T : Finset (ℕ × ℕ))
+private lemma q0 (n : ℕ) (T : Finset (ℕ × ℕ))
     (hD : ∀ d ∈ T, IsDiagonal n d) (hC : ∀ d ∈ T, ∀ e ∈ T, ¬ Cross d e) :
     T.card ≤ n - 3 := by
   induction n using Nat.strong_induction_on generalizing T with
@@ -86,7 +86,7 @@ private lemma noncrossing_card_le (n : ℕ) (T : Finset (ℕ × ℕ))
       omega
     · simp [not_nonempty_iff_eq_empty.mp hne]
 
-private lemma catalan_recurrence_mul (k : ℕ) :
+private lemma q1 (k : ℕ) :
     (k + 2) * catalan (k + 1) = 2 * (2 * k + 1) * catalan k := by
   have h1 := succ_mul_catalan_eq_centralBinom (k + 1)
   have h2 := succ_mul_catalan_eq_centralBinom k
@@ -99,10 +99,10 @@ private lemma catalan_recurrence_mul (k : ℕ) :
       _ = (k + 1) * (2 * (2 * k + 1) * catalan k) := by ring
   exact Nat.eq_of_mul_eq_mul_left (Nat.succ_pos k) h4
 
-private lemma catalan_step_le {k m : ℕ} (hkm : k ≤ m) :
+private lemma q2 {k m : ℕ} (hkm : k ≤ m) :
     catalan (k + 1) * catalan m ≤ catalan k * catalan (m + 1) := by
-  have hk := catalan_recurrence_mul k
-  have hm := catalan_recurrence_mul m
+  have hk := q1 k
+  have hm := q1 m
   have hpos : 0 < (k + 2) * (m + 2) := by positivity
   suffices h : catalan (k + 1) * catalan m * ((k + 2) * (m + 2)) ≤
       catalan k * catalan (m + 1) * ((k + 2) * (m + 2)) from
@@ -122,7 +122,7 @@ private lemma catalan_step_le {k m : ℕ} (hkm : k ≤ m) :
   rw [h1, h2]
   exact Nat.mul_le_mul_right _ (by nlinarith)
 
-private lemma catalan_mul_le_of_le {a b : ℕ} (ha : 1 ≤ a) (hab : a ≤ b) :
+private lemma q3 {a b : ℕ} (ha : 1 ≤ a) (hab : a ≤ b) :
     catalan a * catalan b ≤ catalan (a + b - 1) := by
   induction a generalizing b with
   | zero => omega
@@ -132,46 +132,46 @@ private lemma catalan_mul_le_of_le {a b : ℕ} (ha : 1 ≤ a) (hab : a ≤ b) :
       simp [catalan_one]
     | succ j =>
       calc catalan (j + 1 + 1) * catalan b
-          ≤ catalan (j + 1) * catalan (b + 1) := catalan_step_le (by omega)
+          ≤ catalan (j + 1) * catalan (b + 1) := q2 (by omega)
         _ ≤ catalan (j + 1 + (b + 1) - 1) := ih (by omega) (by omega)
         _ = catalan (j + 1 + 1 + b - 1) := by congr 1; omega
 
-private lemma catalan_mul_le {a b : ℕ} (ha : 1 ≤ a) (hb : 1 ≤ b) :
+private lemma q4 {a b : ℕ} (ha : 1 ≤ a) (hb : 1 ≤ b) :
     catalan a * catalan b ≤ catalan (a + b - 1) := by
   rcases le_total a b with hab | hba
-  · exact catalan_mul_le_of_le ha hab
+  · exact q3 ha hab
   · rw [mul_comm, add_comm]
-    exact catalan_mul_le_of_le hb hba
+    exact q3 hb hba
 
-private def apex (n : ℕ) (T : Finset (ℕ × ℕ)) : ℕ :=
+private def q5 (n : ℕ) (T : Finset (ℕ × ℕ)) : ℕ :=
   (insert 1 ((range (n - 1)).filter (fun w => (0, w) ∈ T))).max' (insert_nonempty _ _)
 
-private lemma apex_props {n : ℕ} (hn : 4 ≤ n) {T : Finset (ℕ × ℕ)} (hT : IsTriangulation n T) :
-    1 ≤ apex n T ∧ apex n T ≤ n - 2 ∧
-    (apex n T = 1 ∨ (0, apex n T) ∈ T) ∧
-    (apex n T = n - 2 ∨ (apex n T, n - 1) ∈ T) ∧
-    (∀ e ∈ T, e.2 ≤ apex n T ∨ apex n T ≤ e.1) := by
+private lemma q6 {n : ℕ} (hn : 4 ≤ n) {T : Finset (ℕ × ℕ)} (hT : IsTriangulation n T) :
+    1 ≤ q5 n T ∧ q5 n T ≤ n - 2 ∧
+    (q5 n T = 1 ∨ (0, q5 n T) ∈ T) ∧
+    (q5 n T = n - 2 ∨ (q5 n T, n - 1) ∈ T) ∧
+    (∀ e ∈ T, e.2 ≤ q5 n T ∨ q5 n T ≤ e.1) := by
   let A := insert 1 ((range (n - 1)).filter (fun w => (0, w) ∈ T))
   have hne : A.Nonempty := insert_nonempty _ _
-  have hv_mem : apex n T ∈ A := max'_mem A hne
-  have hv_ge : 1 ≤ apex n T := le_max' A 1 (mem_insert_self _ _)
-  have hv_or : apex n T = 1 ∨ (0, apex n T) ∈ T := by
+  have hv_mem : q5 n T ∈ A := max'_mem A hne
+  have hv_ge : 1 ≤ q5 n T := le_max' A 1 (mem_insert_self _ _)
+  have hv_or : q5 n T = 1 ∨ (0, q5 n T) ∈ T := by
     rcases mem_insert.mp hv_mem with h1 | hf
     · exact Or.inl h1
     · exact Or.inr (mem_filter.mp hf).2
-  have hv_le : apex n T ≤ n - 2 := by
+  have hv_le : q5 n T ≤ n - 2 := by
     rcases hv_or with h1 | hmem
     · omega
-    · have hdiag := hT.2.1 (0, apex n T) hmem
+    · have hdiag := hT.2.1 (0, q5 n T) hmem
       simp only [IsDiagonal, true_and] at hdiag
       omega
-  have hzero_le : ∀ w : ℕ, (0, w) ∈ T → w ≤ apex n T := by
+  have hzero_le : ∀ w : ℕ, (0, w) ∈ T → w ≤ q5 n T := by
     intro w hw
     have hdiag := hT.2.1 (0, w) hw
     simp only [IsDiagonal, true_and] at hdiag
     have hwA : w ∈ A := mem_insert_of_mem (mem_filter.mpr ⟨mem_range.mpr (by omega), hw⟩)
     exact le_max' A w hwA
-  have hno_straddle : ∀ e ∈ T, e.2 ≤ apex n T ∨ apex n T ≤ e.1 := by
+  have hno_straddle : ∀ e ∈ T, e.2 ≤ q5 n T ∨ q5 n T ≤ e.1 := by
     rintro ⟨x, y⟩ he
     have hdiag := hT.2.1 (x, y) he
     simp only [IsDiagonal] at hdiag
@@ -186,22 +186,22 @@ private lemma apex_props {n : ℕ} (hn : 4 ≤ n) {T : Finset (ℕ × ℕ)} (hT 
       · subst hx0
         have := hzero_le y he
         omega
-      · have hcr : Cross (0, apex n T) (x, y) := Or.inl ⟨by omega, h.2, h.1⟩
-        exact hT.2.2 (0, apex n T) hvT (x, y) he hcr
-  have hright : apex n T = n - 2 ∨ (apex n T, n - 1) ∈ T := by
+      · have hcr : Cross (0, q5 n T) (x, y) := Or.inl ⟨by omega, h.2, h.1⟩
+        exact hT.2.2 (0, q5 n T) hvT (x, y) he hcr
+  have hright : q5 n T = n - 2 ∨ (q5 n T, n - 1) ∈ T := by
     by_contra h
     push Not at h
     obtain ⟨hne2, hnotmem⟩ := h
-    have hdiag_vn : IsDiagonal n (apex n T, n - 1) := by
+    have hdiag_vn : IsDiagonal n (q5 n T, n - 1) := by
       simp only [IsDiagonal]
       omega
-    have hcard_ins : (insert (apex n T, n - 1) T).card = n - 2 := by
+    have hcard_ins : (insert (q5 n T, n - 1) T).card = n - 2 := by
       rw [card_insert_of_notMem hnotmem, hT.1]
       omega
-    have hcross_some : ∃ e ∈ T, Cross (apex n T, n - 1) e := by
+    have hcross_some : ∃ e ∈ T, Cross (q5 n T, n - 1) e := by
       by_contra! hnc
-      have hle : (insert (apex n T, n - 1) T).card ≤ n - 3 := by
-        apply noncrossing_card_le
+      have hle : (insert (q5 n T, n - 1) T).card ≤ n - 3 := by
+        apply q0
         · intro d hd
           rcases mem_insert.mp hd with rfl | hdT
           · exact hdiag_vn
@@ -225,24 +225,24 @@ private lemma apex_props {n : ℕ} (hn : 4 ≤ n) {T : Finset (ℕ × ℕ)} (hT 
     omega
   exact ⟨hv_ge, hv_le, hv_or, hright, hno_straddle⟩
 
-private def leftPart (v : ℕ) (T : Finset (ℕ × ℕ)) : Finset (ℕ × ℕ) :=
+private def q7 (v : ℕ) (T : Finset (ℕ × ℕ)) : Finset (ℕ × ℕ) :=
   T.filter (fun e => e.2 ≤ v ∧ e ≠ (0, v))
 
-private def rightPart (n v : ℕ) (T : Finset (ℕ × ℕ)) : Finset (ℕ × ℕ) :=
+private def q8 (n v : ℕ) (T : Finset (ℕ × ℕ)) : Finset (ℕ × ℕ) :=
   (T.filter (fun e => v ≤ e.1 ∧ e ≠ (v, n - 1))).image (fun e => (e.1 - v, e.2 - v))
 
-private lemma split_apex_triangulation {n v : ℕ} (hn : 4 ≤ n) {T : Finset (ℕ × ℕ)}
-    (hT : IsTriangulation n T) (hv : apex n T = v) :
-    IsTriangulation (v + 1) (leftPart v T) ∧
-    IsTriangulation (n - v) (rightPart n v T) ∧
+private lemma q9 {n v : ℕ} (hn : 4 ≤ n) {T : Finset (ℕ × ℕ)}
+    (hT : IsTriangulation n T) (hv : q5 n T = v) :
+    IsTriangulation (v + 1) (q7 v T) ∧
+    IsTriangulation (n - v) (q8 n v T) ∧
     T = (if v = 1 then ∅ else {(0, v)}) ∪
         (if v = n - 2 then ∅ else {(v, n - 1)}) ∪
-        leftPart v T ∪
-        (rightPart n v T).image (fun e => (e.1 + v, e.2 + v)) := by
-  have hp := apex_props hn hT
+        q7 v T ∪
+        (q8 n v T).image (fun e => (e.1 + v, e.2 + v)) := by
+  have hp := q6 hn hT
   rw [hv] at hp
   obtain ⟨hv1, hvn2, hLedge, hRedge, hno⟩ := hp
-  let EL := leftPart v T
+  let EL := q7 v T
   let ER := T.filter (fun e => v ≤ e.1 ∧ e ≠ (v, n - 1))
   let IL : Finset (ℕ × ℕ) := if v = 1 then ∅ else {(0, v)}
   let IR : Finset (ℕ × ℕ) := if v = n - 2 then ∅ else {(v, n - 1)}
@@ -255,7 +255,7 @@ private lemma split_apex_triangulation {n v : ℕ} (hn : 4 ≤ n) {T : Finset (�
   have hEL_C : ∀ d ∈ EL, ∀ e ∈ EL, ¬ Cross d e := by
     intro d hd e he
     exact hT.2.2 d (mem_filter.mp hd).1 e (mem_filter.mp he).1
-  have hEL_le : EL.card ≤ (v + 1) - 3 := noncrossing_card_le (v + 1) EL hEL_D hEL_C
+  have hEL_le : EL.card ≤ (v + 1) - 3 := q0 (v + 1) EL hEL_D hEL_C
   have hshift_inj : Set.InjOn (fun e : ℕ × ℕ => (e.1 - v, e.2 - v)) ER := by
     rintro ⟨x1, y1⟩ h1 ⟨x2, y2⟩ h2 heq
     have h1' := mem_filter.mp h1
@@ -264,14 +264,14 @@ private lemma split_apex_triangulation {n v : ℕ} (hn : 4 ≤ n) {T : Finset (�
     have hd2 := hT.2.1 (x2, y2) h2'.1
     simp only [IsDiagonal, Prod.mk.injEq] at hd1 hd2 heq ⊢
     omega
-  have hR_D : ∀ d ∈ rightPart n v T, IsDiagonal (n - v) d := by
+  have hR_D : ∀ d ∈ q8 n v T, IsDiagonal (n - v) d := by
     intro d hd
     obtain ⟨⟨x, y⟩, hxy, rfl⟩ := mem_image.mp hd
     obtain ⟨hxyT, hge, hne⟩ := mem_filter.mp hxy
     have hdiag := hT.2.1 (x, y) hxyT
     simp only [IsDiagonal, ne_eq, Prod.mk.injEq] at hdiag hne ⊢
     omega
-  have hR_C : ∀ d ∈ rightPart n v T, ∀ e ∈ rightPart n v T, ¬ Cross d e := by
+  have hR_C : ∀ d ∈ q8 n v T, ∀ e ∈ q8 n v T, ¬ Cross d e := by
     intro d hd e he hcr
     obtain ⟨⟨x1, y1⟩, h1, rfl⟩ := mem_image.mp hd
     obtain ⟨⟨x2, y2⟩, h2, rfl⟩ := mem_image.mp he
@@ -282,12 +282,12 @@ private lemma split_apex_triangulation {n v : ℕ} (hn : 4 ≤ n) {T : Finset (�
     apply hT.2.2 (x1, y1) h1'.1 (x2, y2) h2'.1
     simp only [IsDiagonal, Cross] at hd1 hd2 hcr ⊢
     omega
-  have hR_le : (rightPart n v T).card ≤ (n - v) - 3 :=
-    noncrossing_card_le (n - v) (rightPart n v T) hR_D hR_C
-  have hR_card_eq : (rightPart n v T).card = ER.card := card_image_of_injOn hshift_inj
-  have hER_roundtrip : (rightPart n v T).image (fun e => (e.1 + v, e.2 + v)) = ER := by
+  have hR_le : (q8 n v T).card ≤ (n - v) - 3 :=
+    q0 (n - v) (q8 n v T) hR_D hR_C
+  have hR_card_eq : (q8 n v T).card = ER.card := card_image_of_injOn hshift_inj
+  have hER_roundtrip : (q8 n v T).image (fun e => (e.1 + v, e.2 + v)) = ER := by
     ext ⟨x, y⟩
-    simp only [rightPart, mem_image]
+    simp only [q8, mem_image]
     constructor
     · rintro ⟨⟨a, b⟩, ⟨⟨x', y'⟩, hxy', hab⟩, hxy⟩
       have hx' := mem_filter.mp hxy'
@@ -355,24 +355,24 @@ private lemma split_apex_triangulation {n v : ℕ} (hn : 4 ≤ n) {T : Finset (�
   have hEL_eq : EL.card = (v + 1) - 3 := by
     have := hT.1
     split_ifs at hIL_card hIR_card <;> omega
-  have hR_eq : (rightPart n v T).card = (n - v) - 3 := by
+  have hR_eq : (q8 n v T).card = (n - v) - 3 := by
     have := hT.1
     split_ifs at hIL_card hIR_card <;> omega
   refine ⟨⟨hEL_eq, hEL_D, hEL_C⟩, ⟨hR_eq, hR_D, hR_C⟩, ?_⟩
   rw [hER_roundtrip]
   exact hunion
 
-private lemma card_triangulations_le (n : ℕ) (hn : 2 ≤ n)
+private lemma q10 (n : ℕ) (hn : 2 ≤ n)
     (S : Finset (Finset (ℕ × ℕ))) (hS : ∀ T ∈ S, IsTriangulation n T) :
     S.card ≤ catalan (n - 2) := by
   induction n using Nat.strong_induction_on generalizing S with
   | h n ih =>
     by_cases hn4 : 4 ≤ n
-    · have hmaps : ∀ T ∈ S, apex n T - 1 ∈ range (n - 2) := by
+    · have hmaps : ∀ T ∈ S, q5 n T - 1 ∈ range (n - 2) := by
         intro T hT
-        have hp := apex_props hn4 (hS T hT)
+        have hp := q6 hn4 (hS T hT)
         exact mem_range.mpr (by omega)
-      have hcard_sum : S.card = ∑ i ∈ range (n - 2), (S.filter (fun T => apex n T - 1 = i)).card :=
+      have hcard_sum : S.card = ∑ i ∈ range (n - 2), (S.filter (fun T => q5 n T - 1 = i)).card :=
         card_eq_sum_card_fiberwise hmaps
       have hcat : catalan (n - 2) = ∑ i ∈ range (n - 2), catalan i * catalan (n - 3 - i) := by
         have hsucc := catalan_succ (n - 3)
@@ -384,29 +384,29 @@ private lemma card_triangulations_le (n : ℕ) (hn : 2 ≤ n)
       intro i hi
       have hi_lt : i < n - 2 := mem_range.mp hi
       let v : ℕ := i + 1
-      let Sv := S.filter (fun T => apex n T - 1 = i)
-      let SL := Sv.image (leftPart v)
-      let SR := Sv.image (rightPart n v)
-      have hv_eq : ∀ T ∈ Sv, apex n T = v := by
+      let Sv := S.filter (fun T => q5 n T - 1 = i)
+      let SL := Sv.image (q7 v)
+      let SR := Sv.image (q8 n v)
+      have hv_eq : ∀ T ∈ Sv, q5 n T = v := by
         intro T hT
         obtain ⟨hTS, hfi⟩ := mem_filter.mp hT
-        have hp := apex_props hn4 (hS T hTS)
+        have hp := q6 hn4 (hS T hTS)
         omega
       have hSL_tri : ∀ T' ∈ SL, IsTriangulation (v + 1) T' := by
         intro T' hT'
         obtain ⟨T, hTSv, rfl⟩ := mem_image.mp hT'
-        exact (split_apex_triangulation hn4 (hS T (mem_filter.mp hTSv).1) (hv_eq T hTSv)).1
+        exact (q9 hn4 (hS T (mem_filter.mp hTSv).1) (hv_eq T hTSv)).1
       have hSR_tri : ∀ T' ∈ SR, IsTriangulation (n - v) T' := by
         intro T' hT'
         obtain ⟨T, hTSv, rfl⟩ := mem_image.mp hT'
-        exact (split_apex_triangulation hn4 (hS T (mem_filter.mp hTSv).1) (hv_eq T hTSv)).2.1
-      have hinj : Set.InjOn (fun T => (leftPart v T, rightPart n v T)) Sv := by
+        exact (q9 hn4 (hS T (mem_filter.mp hTSv).1) (hv_eq T hTSv)).2.1
+      have hinj : Set.InjOn (fun T => (q7 v T, q8 n v T)) Sv := by
         intro T1 h1 T2 h2 heq
         obtain ⟨hL, hR⟩ := Prod.mk.inj heq
-        have hr1 := (split_apex_triangulation hn4 (hS T1 (mem_filter.mp h1).1) (hv_eq T1 h1)).2.2
-        have hr2 := (split_apex_triangulation hn4 (hS T2 (mem_filter.mp h2).1) (hv_eq T2 h2)).2.2
+        have hr1 := (q9 hn4 (hS T1 (mem_filter.mp h1).1) (hv_eq T1 h1)).2.2
+        have hr2 := (q9 hn4 (hS T2 (mem_filter.mp h2).1) (hv_eq T2 h2)).2.2
         rw [hr1, hr2, hL, hR]
-      have hsub : Sv.image (fun T => (leftPart v T, rightPart n v T)) ⊆ SL ×ˢ SR := by
+      have hsub : Sv.image (fun T => (q7 v T, q8 n v T)) ⊆ SL ×ˢ SR := by
         intro p hp
         obtain ⟨T, hT, rfl⟩ := mem_image.mp hp
         exact mem_product.mpr ⟨mem_image_of_mem _ hT, mem_image_of_mem _ hT⟩
@@ -417,7 +417,7 @@ private lemma card_triangulations_le (n : ℕ) (hn : 2 ≤ n)
         have := ih (n - v) (by omega) (by omega) SR hSR_tri
         rwa [show n - v - 2 = n - 3 - i by omega] at this
       calc Sv.card
-          = (Sv.image (fun T => (leftPart v T, rightPart n v T))).card :=
+          = (Sv.image (fun T => (q7 v T, q8 n v T))).card :=
             (card_image_of_injOn hinj).symm
         _ ≤ (SL ×ˢ SR).card := card_le_card hsub
         _ = SL.card * SR.card := card_product SL SR
@@ -436,21 +436,21 @@ private lemma card_triangulations_le (n : ℕ) (hn : 2 ≤ n)
       · simpa [catalan_zero] using h1
       · simpa [catalan_one] using h1
 
-private def diagInner (a b : ℕ) (T : Finset (ℕ × ℕ)) : Finset (ℕ × ℕ) :=
+private def q11 (a b : ℕ) (T : Finset (ℕ × ℕ)) : Finset (ℕ × ℕ) :=
   ((T.erase (a, b)).filter (fun e => a ≤ e.1 ∧ e.2 ≤ b)).image (fun e => (e.1 - a, e.2 - a))
 
-private def diagOuter (a b : ℕ) (T : Finset (ℕ × ℕ)) : Finset (ℕ × ℕ) :=
+private def q12 (a b : ℕ) (T : Finset (ℕ × ℕ)) : Finset (ℕ × ℕ) :=
   let k := b - a - 1
   let g := fun z => if z ≤ a then z else z - k
   ((T.erase (a, b)).filter (fun e => ¬ (a ≤ e.1 ∧ e.2 ≤ b))).image (fun e => (g e.1, g e.2))
 
-private lemma split_diag_triangulation {n a b : ℕ} {T : Finset (ℕ × ℕ)}
+private lemma q13 {n a b : ℕ} {T : Finset (ℕ × ℕ)}
     (hT : IsTriangulation n T) (habT : (a, b) ∈ T) :
-    IsTriangulation (b - a + 1) (diagInner a b T) ∧
-    IsTriangulation (n - (b - a - 1)) (diagOuter a b T) ∧
+    IsTriangulation (b - a + 1) (q11 a b T) ∧
+    IsTriangulation (n - (b - a - 1)) (q12 a b T) ∧
     T = insert (a, b)
-      ((diagInner a b T).image (fun e => (e.1 + a, e.2 + a)) ∪
-       (diagOuter a b T).image (fun e =>
+      ((q11 a b T).image (fun e => (e.1 + a, e.2 + a)) ∪
+       (q12 a b T).image (fun e =>
          (if e.1 ≤ a then e.1 else e.1 + (b - a - 1),
           if e.2 ≤ a then e.2 else e.2 + (b - a - 1)))) := by
   have hab : IsDiagonal n (a, b) := hT.2.1 (a, b) habT
@@ -482,7 +482,7 @@ private lemma split_diag_triangulation {n a b : ℕ} {T : Finset (ℕ × ℕ)}
     have ho2 := hE2_out (x2, y2) h2
     simp only [g, k, Prod.mk.injEq] at ho1 ho2 heq ⊢
     split_ifs at heq <;> omega
-  have h1_D : ∀ d ∈ diagInner a b T, IsDiagonal (b - a + 1) d := by
+  have h1_D : ∀ d ∈ q11 a b T, IsDiagonal (b - a + 1) d := by
     intro d hd
     obtain ⟨⟨x, y⟩, hxy, rfl⟩ := mem_image.mp hd
     obtain ⟨hxyE, hin⟩ := mem_filter.mp hxy
@@ -490,7 +490,7 @@ private lemma split_diag_triangulation {n a b : ℕ} {T : Finset (ℕ × ℕ)}
     have hdiag := hT.2.1 (x, y) (mem_of_mem_erase hxyE)
     simp only [IsDiagonal, ne_eq, Prod.mk.injEq] at hab hdiag hne hin ⊢
     omega
-  have h1_C : ∀ d ∈ diagInner a b T, ∀ e ∈ diagInner a b T, ¬ Cross d e := by
+  have h1_C : ∀ d ∈ q11 a b T, ∀ e ∈ q11 a b T, ¬ Cross d e := by
     intro d hd e he hcr
     obtain ⟨⟨x1, y1⟩, h1, rfl⟩ := mem_image.mp hd
     obtain ⟨⟨x2, y2⟩, h2, rfl⟩ := mem_image.mp he
@@ -502,7 +502,7 @@ private lemma split_diag_triangulation {n a b : ℕ} {T : Finset (ℕ × ℕ)}
       (x2, y2) (mem_of_mem_erase (mem_filter.mp h2).1)
     simp only [IsDiagonal, Cross] at hd1 hd2 hcr ⊢
     omega
-  have h2_D : ∀ d ∈ diagOuter a b T, IsDiagonal (n - k) d := by
+  have h2_D : ∀ d ∈ q12 a b T, IsDiagonal (n - k) d := by
     intro d hd
     obtain ⟨⟨x, y⟩, hxy, rfl⟩ := mem_image.mp hd
     have ho := hE2_out (x, y) hxy
@@ -511,7 +511,7 @@ private lemma split_diag_triangulation {n a b : ℕ} {T : Finset (ℕ × ℕ)}
     have hdiag := hT.2.1 (x, y) (mem_of_mem_erase hxyE)
     simp only [IsDiagonal, k, ne_eq, Prod.mk.injEq] at hab hdiag hne ho ⊢
     split_ifs <;> omega
-  have h2_C : ∀ d ∈ diagOuter a b T, ∀ e ∈ diagOuter a b T, ¬ Cross d e := by
+  have h2_C : ∀ d ∈ q12 a b T, ∀ e ∈ q12 a b T, ¬ Cross d e := by
     intro d hd e he hcr
     obtain ⟨⟨x1, y1⟩, h1, rfl⟩ := mem_image.mp hd
     obtain ⟨⟨x2, y2⟩, h2, rfl⟩ := mem_image.mp he
@@ -529,26 +529,26 @@ private lemma split_diag_triangulation {n a b : ℕ} {T : Finset (ℕ × ℕ)}
         mono_reflect _ _ ho2.1 ho1.2 c2, mono_reflect _ _ ho1.2 ho2.2 c3⟩
     · exact Or.inr ⟨mono_reflect _ _ ho2.1 ho1.1 c1,
         mono_reflect _ _ ho1.1 ho2.2 c2, mono_reflect _ _ ho2.2 ho1.2 c3⟩
-  have h1_le : (diagInner a b T).card ≤ (b - a + 1) - 3 :=
-    noncrossing_card_le (b - a + 1) (diagInner a b T) h1_D h1_C
-  have h2_le : (diagOuter a b T).card ≤ (n - k) - 3 :=
-    noncrossing_card_le (n - k) (diagOuter a b T) h2_D h2_C
-  have h1_card : (diagInner a b T).card = E1.card := card_image_of_injOn h1_inj
-  have h2_card : (diagOuter a b T).card = E2.card := card_image_of_injOn h2_inj
+  have h1_le : (q11 a b T).card ≤ (b - a + 1) - 3 :=
+    q0 (b - a + 1) (q11 a b T) h1_D h1_C
+  have h2_le : (q12 a b T).card ≤ (n - k) - 3 :=
+    q0 (n - k) (q12 a b T) h2_D h2_C
+  have h1_card : (q11 a b T).card = E1.card := card_image_of_injOn h1_inj
+  have h2_card : (q12 a b T).card = E2.card := card_image_of_injOn h2_inj
   have hE_sum : E1.card + E2.card = E.card :=
     card_filter_add_card_filter_not (fun e : ℕ × ℕ => a ≤ e.1 ∧ e.2 ≤ b)
   have hE_card : E.card + 1 = T.card := card_erase_add_one habT
-  have h1_eq : (diagInner a b T).card = (b - a + 1) - 3 := by
+  have h1_eq : (q11 a b T).card = (b - a + 1) - 3 := by
     have := hT.1
     simp only [IsDiagonal] at hab ⊢
     omega
-  have h2_eq : (diagOuter a b T).card = (n - k) - 3 := by
+  have h2_eq : (q12 a b T).card = (n - k) - 3 := by
     have := hT.1
     simp only [IsDiagonal, k] at hab ⊢
     omega
-  have hrt1 : (diagInner a b T).image (fun e => (e.1 + a, e.2 + a)) = E1 := by
+  have hrt1 : (q11 a b T).image (fun e => (e.1 + a, e.2 + a)) = E1 := by
     ext ⟨x, y⟩
-    simp only [diagInner, mem_image]
+    simp only [q11, mem_image]
     constructor
     · rintro ⟨⟨u, v⟩, ⟨⟨x', y'⟩, hxy', huv⟩, hxy⟩
       have h' := (mem_filter.mp hxy').2
@@ -562,9 +562,9 @@ private lemma split_diag_triangulation {n a b : ℕ} {T : Finset (ℕ × ℕ)}
       simp only [IsDiagonal] at hd
       refine ⟨(x - a, y - a), ⟨(x, y), hxy, rfl⟩, ?_⟩
       ext <;> omega
-  have hrt2 : (diagOuter a b T).image (fun e => (ginv e.1, ginv e.2)) = E2 := by
+  have hrt2 : (q12 a b T).image (fun e => (ginv e.1, ginv e.2)) = E2 := by
     ext ⟨x, y⟩
-    simp only [diagOuter, mem_image]
+    simp only [q12, mem_image]
     constructor
     · rintro ⟨⟨u, v⟩, ⟨⟨x', y'⟩, hxy', huv⟩, hxy⟩
       have ho := hE2_out (x', y') hxy'
@@ -578,8 +578,8 @@ private lemma split_diag_triangulation {n a b : ℕ} {T : Finset (ℕ × ℕ)}
       simp only [ginv, g, k]
       ext <;> (split_ifs <;> omega)
   refine ⟨⟨h1_eq, h1_D, h1_C⟩, ⟨h2_eq, h2_D, h2_C⟩, ?_⟩
-  change T = insert (a, b) ((diagInner a b T).image (fun e => (e.1 + a, e.2 + a)) ∪
-    (diagOuter a b T).image (fun e => (ginv e.1, ginv e.2)))
+  change T = insert (a, b) ((q11 a b T).image (fun e => (e.1 + a, e.2 + a)) ∪
+    (q12 a b T).image (fun e => (ginv e.1, ginv e.2)))
   rw [hrt1, hrt2]
   have hE_union : E1 ∪ E2 = E :=
     filter_union_filter_not_eq (p := fun e : ℕ × ℕ => a ≤ e.1 ∧ e.2 ≤ b) E
@@ -598,34 +598,34 @@ theorem OMA.solution : OMA.R_mo_114646_R3.H1 := by
     have hm : 3 ≤ m1 ∧ 3 ≤ m2 ∧ (m1 - 2) + (m2 - 2) - 1 = n - 3 := by
       simp only [IsDiagonal, m1, m2] at hab ⊢
       omega
-    let S1 := S.image (diagInner a b)
-    let S2 := S.image (diagOuter a b)
+    let S1 := S.image (q11 a b)
+    let S2 := S.image (q12 a b)
     have hS1 : ∀ T' ∈ S1, IsTriangulation m1 T' := by
       intro T' hT'
       obtain ⟨T, hTS, rfl⟩ := mem_image.mp hT'
-      exact (split_diag_triangulation (hS T hTS) (hd T hTS)).1
+      exact (q13 (hS T hTS) (hd T hTS)).1
     have hS2 : ∀ T' ∈ S2, IsTriangulation m2 T' := by
       intro T' hT'
       obtain ⟨T, hTS, rfl⟩ := mem_image.mp hT'
-      exact (split_diag_triangulation (hS T hTS) (hd T hTS)).2.1
-    have hinj : Set.InjOn (fun T => (diagInner a b T, diagOuter a b T)) S := by
+      exact (q13 (hS T hTS) (hd T hTS)).2.1
+    have hinj : Set.InjOn (fun T => (q11 a b T, q12 a b T)) S := by
       intro T1 h1 T2 h2 heq
       obtain ⟨h1eq, h2eq⟩ := Prod.mk.inj heq
-      have hr1 := (split_diag_triangulation (hS T1 h1) (hd T1 h1)).2.2
-      have hr2 := (split_diag_triangulation (hS T2 h2) (hd T2 h2)).2.2
+      have hr1 := (q13 (hS T1 h1) (hd T1 h1)).2.2
+      have hr2 := (q13 (hS T2 h2) (hd T2 h2)).2.2
       rw [hr1, hr2, h1eq, h2eq]
-    have hsub : S.image (fun T => (diagInner a b T, diagOuter a b T)) ⊆ S1 ×ˢ S2 := by
+    have hsub : S.image (fun T => (q11 a b T, q12 a b T)) ⊆ S1 ×ˢ S2 := by
       intro p hp
       obtain ⟨T, hT, rfl⟩ := mem_image.mp hp
       exact mem_product.mpr ⟨mem_image_of_mem _ hT, mem_image_of_mem _ hT⟩
     calc S.card
-        = (S.image (fun T => (diagInner a b T, diagOuter a b T))).card :=
+        = (S.image (fun T => (q11 a b T, q12 a b T))).card :=
           (card_image_of_injOn hinj).symm
       _ ≤ (S1 ×ˢ S2).card := card_le_card hsub
       _ = S1.card * S2.card := card_product S1 S2
       _ ≤ catalan (m1 - 2) * catalan (m2 - 2) :=
-          Nat.mul_le_mul (card_triangulations_le m1 (by omega) S1 hS1)
-            (card_triangulations_le m2 (by omega) S2 hS2)
-      _ ≤ catalan ((m1 - 2) + (m2 - 2) - 1) := catalan_mul_le (by omega) (by omega)
+          Nat.mul_le_mul (q10 m1 (by omega) S1 hS1)
+            (q10 m2 (by omega) S2 hS2)
+      _ ≤ catalan ((m1 - 2) + (m2 - 2) - 1) := q4 (by omega) (by omega)
       _ = catalan (n - 3) := by rw [hm.2.2]
   · simp [not_nonempty_iff_eq_empty.mp hne]

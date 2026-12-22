@@ -14,22 +14,15 @@ theorem OMA.solution : type_of% @OMA.S_mo_467445.main := by
   · intro D hD x hx
     obtain ⟨y, hy1, hy2⟩ := hD {x} hx (Set.singleton_nonempty x)
     rw [Set.mem_singleton_iff] at hy1
-    subst hy1
-    exact hy2
-  · intro Δ hcyl hsec hunif A hA hne
+    rw [← hy1]; exact hy2
+  · intro Δ h1 h2 h3 A hA hne
     obtain ⟨a, ha⟩ := hne
-    obtain ⟨S, hSΔ, hSR, hS⟩ := hunif _ (hcyl A hA)
-    obtain ⟨b, hb, huniq⟩ := hS a ⟨a, ha⟩
-    have hsecS := hsec S hSΔ a
-    have heq : (fun y : X => (a, y)) ⁻¹' S = {b} := by
-      ext y
+    obtain ⟨S, hS, hSR, huniq⟩ := h3 _ (h1 A hA)
+    obtain ⟨b, hb, hbu⟩ := huniq a ⟨a, ha⟩
+    have hslice := h2 S hS a
+    have heq : (fun b : X => (a, b)) ⁻¹' S = {b} := by
+      ext c
       simp only [Set.mem_preimage, Set.mem_singleton_iff]
-      constructor
-      · intro hy
-        exact huniq y hy
-      · intro hy
-        subst hy
-        exact hb
-    rw [heq] at hsecS
-    have hbA : b ∈ A := hSR hb
-    exact ⟨b, hbA, hsecS⟩
+      exact ⟨fun hc => hbu c hc, fun hc => hc ▸ hb⟩
+    rw [heq] at hslice
+    exact ⟨b, ⟨hSR hb, hslice⟩⟩

@@ -5,10 +5,8 @@ open OMA.S_mo_387526
 theorem OMA.solution : type_of% @OMA.S_mo_387526.main := by
   intro X _ _ _
   let q := ZerothHomotopy.mk (X := X)
-  have fiber (x : X) : q ⁻¹' {q x} = pathComponent x := by
-    ext y
-    change (@Quotient.mk X (pathSetoid X) y = Quotient.mk _ x) ↔ Joined x y
-    exact ⟨fun h => (Quotient.exact h : Joined y x).symm, fun h => Quotient.sound h.symm⟩
+  have fiber (x : X) : q ⁻¹' {q x} = pathComponent x :=
+    ZerothHomotopy.preimage_singleton_eq_pathComponent x
   have hf : ∀ y, IsConnected (q ⁻¹' {y}) := by
     intro y
     obtain ⟨x, rfl⟩ := ZerothHomotopy.mk_surjective y

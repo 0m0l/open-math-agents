@@ -17,32 +17,32 @@ open scoped BigOperators
 
 /-! ### 1. Basic geometry of `rot`, `e₁`, `e₂`, `e₃`, `depth`, and `cross` -/
 
-lemma rot_add (p q : Point) : rot (p + q) = rot p + rot q := by
+lemma q0 (p q : Point) : rot (p + q) = rot p + rot q := by
   ext <;> simp [rot] <;> ring
 
-lemma rot_sub (p q : Point) : rot (p - q) = rot p - rot q := by
+lemma q3 (p q : Point) : rot (p - q) = rot p - rot q := by
   ext <;> simp [rot] <;> ring
 
-lemma rot_zero : rot (0, 0) = (0, 0) := by
+lemma q4 : rot (0, 0) = (0, 0) := by
   simp [rot]
 
-lemma rot_e1 : rot e₁ = e₂ := by
+lemma q5 : rot e₁ = e₂ := by
   simp [rot, e₁, e₂]
 
-lemma rot_e2 : rot e₂ = e₃ := by
+lemma q6 : rot e₂ = e₃ := by
   simp [rot, e₂, e₃]
 
-lemma rot_e3 : rot e₃ = e₁ := by
+lemma q7 : rot e₃ = e₁ := by
   simp [rot, e₃, e₁]
 
-lemma rot_rot_rot (p : Point) : rot (rot (rot p)) = p := by
+lemma q8 (p : Point) : rot (rot (rot p)) = p := by
   ext <;> (simp [rot]; try ring)
 
-lemma rot_injective : Function.Injective rot := fun p q h => by
+lemma q9 : Function.Injective rot := fun p q h => by
   have := congrArg (fun x => rot (rot x)) h
-  simpa [rot_rot_rot] using this
+  simpa [q8] using this
 
-lemma depth_rot (p : Point) : depth (rot p) = depth p := by
+lemma q10 (p : Point) : depth (rot p) = depth p := by
   simp only [depth, rot]
   have h1 : -p.2 + (p.1 - p.2) = p.1 - 2 * p.2 := by ring
   have h2 : -p.2 - 2 * (p.1 - p.2) = p.2 - 2 * p.1 := by ring
@@ -50,41 +50,41 @@ lemma depth_rot (p : Point) : depth (rot p) = depth p := by
   rw [h1, h2, h3]
   omega
 
-lemma depth_nonneg (p : Point) : 0 ≤ depth p := by
+lemma q11 (p : Point) : 0 ≤ depth p := by
   simp only [depth]
   omega
 
-lemma depth_add_e1_le (p : Point) : depth (p + e₁) ≤ depth p + 1 := by
+lemma q12 (p : Point) : depth (p + e₁) ≤ depth p + 1 := by
   simp only [depth, e₁, Prod.fst_add, Prod.snd_add]
   omega
 
-lemma depth_add_e2_le (p : Point) : depth (p + e₂) ≤ depth p + 1 := by
+lemma q13 (p : Point) : depth (p + e₂) ≤ depth p + 1 := by
   simp only [depth, e₂, Prod.fst_add, Prod.snd_add]
   omega
 
-lemma depth_add_e3_le (p : Point) : depth (p + e₃) ≤ depth p + 1 := by
+lemma q14 (p : Point) : depth (p + e₃) ≤ depth p + 1 := by
   simp only [depth, e₃, Prod.fst_add, Prod.snd_add]
   omega
 
-lemma depth_sub_e_ge (p : Point) :
+lemma q15 (p : Point) :
     depth p ≤ depth (p - e₁) + 1 ∧
     depth p ≤ depth (p - e₂) + 1 ∧
     depth p ≤ depth (p - e₃) + 1 := by
   refine ⟨?_, ?_, ?_⟩
-  · simpa using depth_add_e1_le (p - e₁)
-  · simpa using depth_add_e2_le (p - e₂)
-  · simpa using depth_add_e3_le (p - e₃)
+  · simpa using q12 (p - e₁)
+  · simpa using q13 (p - e₂)
+  · simpa using q14 (p - e₃)
 
-lemma cross_rot (p q : Point) : cross (rot p) (rot q) = cross p q := by
+lemma q16 (p q : Point) : cross (rot p) (rot q) = cross p q := by
   simp only [cross, rot]
   ring
 
-lemma cross_rotN (r : Fin 3) (p q : Point) : cross (rotN r p) (rotN r q) = cross p q := by
-  fin_cases r <;> simp [rotN, cross_rot]
+lemma q17 (r : Fin 3) (p q : Point) : cross (rotN r p) (rotN r q) = cross p q := by
+  fin_cases r <;> simp [rotN, q16]
 
 /-! ### 2. Depth bound and rotational symmetry of `stage` and `edge` -/
 
-lemma stage_depth (t : ℕ) :
+lemma q18 (t : ℕ) :
     (∀ p ∈ (stage t).born, depth p ≤ t) ∧ (∀ p ∈ (stage t).seen, depth p ≤ t) := by
   induction t with
   | zero =>
@@ -95,7 +95,7 @@ lemma stage_depth (t : ℕ) :
     have hstep : ∀ p, (p - e₁ ∈ (stage t).born ∨ p - e₂ ∈ (stage t).born ∨ p - e₃ ∈ (stage t).born) →
         depth p ≤ (t + 1 : ℕ) := by
       intro p hp
-      have hge := depth_sub_e_ge p
+      have hge := q15 p
       rcases hp with h | h | h
       · have := ih.1 _ h; push_cast; omega
       · have := ih.1 _ h; push_cast; omega
@@ -116,57 +116,57 @@ lemma stage_depth (t : ℕ) :
       · exact hstep p (Or.inr (Or.inl h))
       · exact hstep p (Or.inr (Or.inr h))
 
-lemma oneOf_cycle {a b c : Prop} : oneOf c a b ↔ oneOf a b c := by
+lemma q19 {a b c : Prop} : oneOf c a b ↔ oneOf a b c := by
   simp only [oneOf]
   tauto
 
-lemma stage_rot (t : ℕ) :
+lemma q20 (t : ℕ) :
     (∀ p, rot p ∈ (stage t).born ↔ p ∈ (stage t).born) ∧
     (∀ p, rot p ∈ (stage t).seen ↔ p ∈ (stage t).seen) := by
   induction t with
   | zero =>
     constructor <;> intro p <;> simp only [stage, Set.mem_singleton_iff]
-    · exact ⟨fun h => rot_injective (by rw [h, rot_zero]), fun h => by rw [h, rot_zero]⟩
-    · exact ⟨fun h => rot_injective (by rw [h, rot_zero]), fun h => by rw [h, rot_zero]⟩
+    · exact ⟨fun h => q9 (by rw [h, q4]), fun h => by rw [h, q4]⟩
+    · exact ⟨fun h => q9 (by rw [h, q4]), fun h => by rw [h, q4]⟩
   | succ t ih =>
     have h1 : ∀ p, rot p - e₁ ∈ (stage t).born ↔ p - e₃ ∈ (stage t).born := fun p => by
-      rw [← rot_e3, ← rot_sub, ih.1]
+      rw [← q7, ← q3, ih.1]
     have h2 : ∀ p, rot p - e₂ ∈ (stage t).born ↔ p - e₁ ∈ (stage t).born := fun p => by
-      rw [← rot_e1, ← rot_sub, ih.1]
+      rw [← q5, ← q3, ih.1]
     have h3 : ∀ p, rot p - e₃ ∈ (stage t).born ↔ p - e₂ ∈ (stage t).born := fun p => by
-      rw [← rot_e2, ← rot_sub, ih.1]
+      rw [← q6, ← q3, ih.1]
     constructor
     · intro p
       simp only [stage, step, Set.mem_ofPred_eq, ih.2, h1, h2, h3]
-      rw [oneOf_cycle]
+      rw [q19]
     · intro p
       simp only [stage, step, Set.mem_ofPred_eq, ih.2, h1, h2, h3]
       tauto
 
-lemma edge_rot {n : ℕ} {p q : Point} : edge n (rot p) (rot q) ↔ edge n p q := by
+lemma q21 {n : ℕ} {p q : Point} : edge n (rot p) (rot q) ↔ edge n p q := by
   simp only [edge]
   have hborn : (∃ t < n, rot p ∈ (stage t).born) ↔ (∃ t < n, p ∈ (stage t).born) := by
     constructor <;> rintro ⟨t, ht, hp⟩
-    · exact ⟨t, ht, (stage_rot t).1 p |>.mp hp⟩
-    · exact ⟨t, ht, (stage_rot t).1 p |>.mpr hp⟩
+    · exact ⟨t, ht, (q20 t).1 p |>.mp hp⟩
+    · exact ⟨t, ht, (q20 t).1 p |>.mpr hp⟩
   have he : (rot q = rot p + e₁ ∨ rot q = rot p + e₂ ∨ rot q = rot p + e₃) ↔
       (q = p + e₁ ∨ q = p + e₂ ∨ q = p + e₃) := by
-    rw [← rot_e3, ← rot_e1, ← rot_e2, ← rot_add, ← rot_add, ← rot_add]
-    simp only [rot_injective.eq_iff]
+    rw [← q7, ← q5, ← q6, ← q0, ← q0, ← q0]
+    simp only [q9.eq_iff]
     tauto
   rw [hborn, he]
 
-lemma edge_rotN {n : ℕ} (r : Fin 3) {p q : Point} :
+lemma q22 {n : ℕ} (r : Fin 3) {p q : Point} :
     edge n (rotN r p) (rotN r q) ↔ edge n p q := by
-  fin_cases r <;> simp [rotN, edge_rot]
+  fin_cases r <;> simp [rotN, q21]
 
 /-! ### 3. Pascal's triangle modulo 2 on the outer face `a + b = t` -/
 
-lemma depth_nat_pair (a b : ℕ) : depth ((a : ℤ), (b : ℤ)) = (a : ℤ) + (b : ℤ) := by
+lemma q23 (a b : ℕ) : depth ((a : ℤ), (b : ℤ)) = (a : ℤ) + (b : ℤ) := by
   simp only [depth]
   omega
 
-lemma born_face_iff (t : ℕ) :
+lemma q24 (t : ℕ) :
     ∀ a b : ℕ, a + b = t → (((a : ℤ), (b : ℤ)) ∈ (stage t).born ↔ Odd (Nat.choose t a)) := by
   induction t with
   | zero =>
@@ -178,14 +178,14 @@ lemma born_face_iff (t : ℕ) :
   | succ t ih =>
     intro a b hab
     have hdepth : depth ((a : ℤ), (b : ℤ)) = (t : ℤ) + 1 := by
-      rw [depth_nat_pair]; omega
+      rw [q23]; omega
     have hnotseen : ((a : ℤ), (b : ℤ)) ∉ (stage t).seen := by
       intro h
-      have := (stage_depth t).2 _ h
+      have := (q18 t).2 _ h
       omega
     have hnot3 : ((a : ℤ), (b : ℤ)) - e₃ ∉ (stage t).born := by
       intro h
-      have hle := (stage_depth t).1 _ h
+      have hle := (q18 t).1 _ h
       have hd : depth (((a : ℤ), (b : ℤ)) - e₃) ≥ (t : ℤ) + 2 := by
         simp only [depth, e₃, Prod.fst_sub, Prod.snd_sub]
         omega
@@ -207,7 +207,7 @@ lemma born_face_iff (t : ℕ) :
       subst hb
       have hnot1 : (((0 : ℕ) : ℤ), ((t + 1 : ℕ) : ℤ)) - e₁ ∉ (stage t).born := by
         intro h
-        have hle := (stage_depth t).1 _ h
+        have hle := (q18 t).1 _ h
         have hd : depth ((((0 : ℕ) : ℤ), ((t + 1 : ℕ) : ℤ)) - e₁) ≥ (t : ℤ) + 3 := by
           simp only [depth, e₁, Prod.fst_sub, Prod.snd_sub]
           omega
@@ -224,7 +224,7 @@ lemma born_face_iff (t : ℕ) :
         subst a'
         have hnot2 : (((t + 1 : ℕ) : ℤ), ((0 : ℕ) : ℤ)) - e₂ ∉ (stage t).born := by
           intro h
-          have hle := (stage_depth t).1 _ h
+          have hle := (q18 t).1 _ h
           have hd : depth ((((t + 1 : ℕ) : ℤ), ((0 : ℕ) : ℤ)) - e₂) ≥ (t : ℤ) + 3 := by
             simp only [depth, e₂, Prod.fst_sub, Prod.snd_sub]
             omega
@@ -246,7 +246,7 @@ lemma born_face_iff (t : ℕ) :
 
 /-! ### 4. Binomial coefficient parity via `(X + 1) ^ (2 ^ k) = X ^ (2 ^ k) + 1` in `(ZMod 2)[X]` -/
 
-lemma zmod2_eq_one_iff_odd (n : ℕ) : (n : ZMod 2) = 1 ↔ Odd n := by
+lemma q25 (n : ℕ) : (n : ZMod 2) = 1 ↔ Odd n := by
   rw [Nat.odd_iff]
   have h2 : (n : ZMod 2) = ((n % 2 : ℕ) : ZMod 2) := by
     rw [ZMod.natCast_mod]
@@ -254,37 +254,37 @@ lemma zmod2_eq_one_iff_odd (n : ℕ) : (n : ZMod 2) = 1 ↔ Odd n := by
   have hlt : n % 2 < 2 := Nat.mod_lt n (by decide)
   interval_cases (n % 2) <;> decide
 
-lemma poly_X_add_one_pow_two_pow (k : ℕ) :
+lemma q26 (k : ℕ) :
     ((Polynomial.X + 1 : Polynomial (ZMod 2)) ^ (2 ^ k)) = Polynomial.X ^ (2 ^ k) + 1 := by
   simpa using add_pow_char_pow (Polynomial.X : Polynomial (ZMod 2)) 1 2 k
 
-lemma coeff_X_add_one_pow (n m : ℕ) :
+lemma q27 (n m : ℕ) :
     ((Polynomial.X + 1 : Polynomial (ZMod 2)) ^ n).coeff m = (Nat.choose n m : ZMod 2) := by
   have h1 : (Polynomial.X + 1 : Polynomial (ZMod 2)) = Polynomial.X + Polynomial.C 1 := by simp
   rw [h1, Polynomial.coeff_X_add_C_pow]
   simp
 
-lemma odd_choose_add_pow_two (k j : ℕ) (hj : j < 2 ^ k) :
+lemma q28 (k j : ℕ) (hj : j < 2 ^ k) :
     Odd (Nat.choose (j + 2 ^ k) (2 ^ k)) := by
-  rw [← zmod2_eq_one_iff_odd, ← coeff_X_add_one_pow]
-  rw [pow_add, poly_X_add_one_pow_two_pow, mul_add, mul_one, Polynomial.coeff_add]
+  rw [← q25, ← q27]
+  rw [pow_add, q26, mul_add, mul_one, Polynomial.coeff_add]
   have h1 : ((Polynomial.X + 1 : Polynomial (ZMod 2)) ^ j * Polynomial.X ^ (2 ^ k)).coeff (2 ^ k) = 1 := by
     rw [mul_comm, Polynomial.coeff_X_pow_mul']
-    simp [coeff_X_add_one_pow]
+    simp [q27]
   have h2 : ((Polynomial.X + 1 : Polynomial (ZMod 2)) ^ j).coeff (2 ^ k) = 0 := by
-    rw [coeff_X_add_one_pow, Nat.choose_eq_zero_of_lt hj]
+    rw [q27, Nat.choose_eq_zero_of_lt hj]
     simp
   rw [h1, h2, add_zero]
 
-lemma odd_choose_pow_two_sub_one (r a : ℕ) (ha : a < 2 ^ r) :
+lemma q29 (r a : ℕ) (ha : a < 2 ^ r) :
     Odd (Nat.choose (2 ^ r - 1) a) := by
-  rw [← zmod2_eq_one_iff_odd, ← coeff_X_add_one_pow]
+  rw [← q25, ← q27]
   have hpos : 1 ≤ 2 ^ r := Nat.one_le_two_pow
   have hmul : (Polynomial.X + 1 : Polynomial (ZMod 2)) *
       (Polynomial.X + 1 : Polynomial (ZMod 2)) ^ (2 ^ r - 1) =
       (Polynomial.X + 1 : Polynomial (ZMod 2)) *
       (∑ i ∈ Finset.range (2 ^ r), (Polynomial.X : Polynomial (ZMod 2)) ^ i) := by
-    rw [← pow_succ', Nat.sub_add_cancel hpos, poly_X_add_one_pow_two_pow]
+    rw [← pow_succ', Nat.sub_add_cancel hpos, q26]
     have hgs := geom_sum_mul (Polynomial.X : Polynomial (ZMod 2)) (2 ^ r)
     have hneg : (Polynomial.X - 1 : Polynomial (ZMod 2)) = Polynomial.X + 1 := by
       have : (-1 : Polynomial (ZMod 2)) = 1 := by
@@ -313,61 +313,61 @@ lemma odd_choose_pow_two_sub_one (r a : ℕ) (ha : a < 2 ^ r) :
 
 /-! ### 5. The six conjuncts of `dyadicGeometry k` -/
 
-lemma allRhombi_dyadic (k : ℕ) : allRhombi (2 ^ (k + 1)) (2 ^ k) := by
+lemma q30 (k : ℕ) : allRhombi (2 ^ (k + 1)) (2 ^ k) := by
   intro r j hj
-  rw [edge_rotN, edge_rotN, edge_rotN, edge_rotN]
+  rw [q22, q22, q22, q22]
   have h2k : 2 ^ (k + 1) = 2 ^ k + 2 ^ k := by ring
   refine ⟨?_, ?_, ?_, ?_⟩
   · refine ⟨⟨j, by omega, ?_⟩, Or.inl (by ext <;> simp [e₁])⟩
     rw [show ((j : ℤ), (0 : ℤ)) = ((j : ℤ), ((0 : ℕ) : ℤ)) by rfl]
-    rw [born_face_iff j j 0 (by omega)]
+    rw [q24 j j 0 (by omega)]
     simp
   · refine ⟨⟨j, by omega, ?_⟩, Or.inr (Or.inl (by ext <;> simp [e₂]))⟩
     rw [show ((0 : ℤ), (j : ℤ)) = (((0 : ℕ) : ℤ), (j : ℤ)) by rfl]
-    rw [born_face_iff j 0 j (by omega)]
+    rw [q24 j 0 j (by omega)]
     simp
   · refine ⟨⟨j + 2 ^ k, by omega, ?_⟩, Or.inl (by ext <;> simp [e₁])⟩
-    rw [born_face_iff (j + 2 ^ k) j (2 ^ k) (by omega)]
+    rw [q24 (j + 2 ^ k) j (2 ^ k) (by omega)]
     have : Nat.choose (j + 2 ^ k) j = Nat.choose (j + 2 ^ k) (2 ^ k) := by
       rw [← Nat.choose_symm_add, add_comm]
     rw [this]
-    exact odd_choose_add_pow_two k j hj
+    exact q28 k j hj
   · refine ⟨⟨j + 2 ^ k, by omega, ?_⟩, Or.inr (Or.inl (by ext <;> simp [e₂]))⟩
-    rw [born_face_iff (j + 2 ^ k) (2 ^ k) j (by omega)]
-    exact odd_choose_add_pow_two k j hj
+    rw [q24 (j + 2 ^ k) (2 ^ k) j (by omega)]
+    exact q28 k j hj
 
-lemma not_allRhombi_pred (k : ℕ) : ¬ allRhombi (2 ^ (k + 1) - 1) (2 ^ k) := by
+lemma q31 (k : ℕ) : ¬ allRhombi (2 ^ (k + 1) - 1) (2 ^ k) := by
   intro hall
   have hpos : 0 < 2 ^ k := Nat.two_pow_pos k
   have h3 := (hall 0 (2 ^ k - 1) (by omega)).2.2.1
   simp only [rotN, Fin.val_zero, ↓reduceIte] at h3
   rcases h3.1 with ⟨s, hs, hborn⟩
-  have hle := (stage_depth s).1 _ hborn
+  have hle := (q18 s).1 _ hborn
   have hd : depth (((2 ^ k - 1 : ℕ) : ℤ), ((2 ^ k : ℕ) : ℤ)) = (2 ^ (k + 1) - 1 : ℕ) := by
-    rw [depth_nat_pair]
+    rw [q23]
     have : 2 ^ (k + 1) = 2 ^ k + 2 ^ k := by ring
     omega
   omega
 
-lemma edge_depth_bounds (t : ℕ) (p q : Point) (he : edge t p q) :
+lemma q32 (t : ℕ) (p q : Point) (he : edge t p q) :
     depth p < (t : ℤ) ∧ depth q ≤ (t : ℤ) := by
   rcases he with ⟨⟨s, hs, hp⟩, hq⟩
-  have hdp := (stage_depth s).1 _ hp
+  have hdp := (q18 s).1 _ hp
   refine ⟨by omega, ?_⟩
   rcases hq with rfl | rfl | rfl
-  · have := depth_add_e1_le p; omega
-  · have := depth_add_e2_le p; omega
-  · have := depth_add_e3_le p; omega
+  · have := q12 p; omega
+  · have := q13 p; omega
+  · have := q14 p; omega
 
-lemma basicOuter_mem_exterior (k : ℕ) {p q : Point}
+lemma q33 (k : ℕ) {p q : Point}
     (h : basicOuter (2 ^ (k + 1) - 1) p q) : (p, q) ∈ exterior (2 ^ (k + 1)) := by
   set t := 2 ^ (k + 1)
   set m := t - 1
   have htpos : 1 ≤ t := Nat.one_le_two_pow
   rcases h with ⟨a, b, hab, rfl, hq⟩
   have hborn : ((a : ℤ), (b : ℤ)) ∈ (stage m).born := by
-    rw [born_face_iff m a b hab]
-    exact odd_choose_pow_two_sub_one (k + 1) a (by omega)
+    rw [q24 m a b hab]
+    exact q29 (k + 1) a (by omega)
   have hedge : edge t ((a : ℤ), (b : ℤ)) q := by
     refine ⟨⟨m, by omega, hborn⟩, ?_⟩
     rcases hq with rfl | ⟨_, rfl⟩
@@ -380,21 +380,21 @@ lemma basicOuter_mem_exterior (k : ℕ) {p q : Point}
   · simp only [depth, e₂, Prod.fst_add, Prod.snd_add]
     omega
 
-lemma exterior_rot {n : ℕ} {p q : Point} :
+lemma q34 {n : ℕ} {p q : Point} :
     (rot p, rot q) ∈ exterior n ↔ (p, q) ∈ exterior n := by
-  simp only [exterior, Set.mem_ofPred_eq, edge_rot, depth_rot]
+  simp only [exterior, Set.mem_ofPred_eq, q21, q10]
 
-lemma outer_rot {m : ℕ} {p q : Point} :
+lemma q35 {m : ℕ} {p q : Point} :
     outer m (rot p) (rot q) ↔ outer m p q := by
-  simp only [outer, rot_rot_rot]
+  simp only [outer, q8]
   tauto
 
-lemma exterior_subset_outer_face {t m : ℕ} (hm : m + 1 = t) {p q : Point}
+lemma q36 {t m : ℕ} (hm : m + 1 = t) {p q : Point}
     (hpq : edge t p q) (hdq : depth q = (t : ℤ)) (hsum : q.1 + q.2 = (t : ℤ)) :
     outer m p q := by
   rcases hpq with ⟨⟨s, hs, hborn⟩, hstep⟩
   have hdp_le : depth p ≤ (m : ℤ) := by
-    have := (stage_depth s).1 _ hborn
+    have := (q18 s).1 _ hborn
     omega
   have hq0 : 0 ≤ q.1 ∧ 0 ≤ q.2 := by
     have : q.1 - 2 * q.2 ≤ (t : ℤ) ∧ q.2 - 2 * q.1 ≤ (t : ℤ) := by
@@ -431,7 +431,7 @@ lemma exterior_subset_outer_face {t m : ℕ} (hm : m + 1 = t) {p q : Point}
     have : p.1 + p.2 ≤ depth p := by simp only [depth]; omega
     omega
 
-lemma exterior_eq_outer (k : ℕ) :
+lemma q37 (k : ℕ) :
     exterior (2 ^ (k + 1)) = {pq | outer (2 ^ (k + 1) - 1) pq.1 pq.2} := by
   set t := 2 ^ (k + 1)
   set m := t - 1
@@ -445,39 +445,39 @@ lemma exterior_eq_outer (k : ℕ) :
       simp only [rot]
       omega
     rcases hmax with h0 | h1 | h2
-    · exact exterior_subset_outer_face hm hedge hdq h0
+    · exact q36 hm hedge hdq h0
     · change outer m p q
-      rw [← outer_rot]
-      exact exterior_subset_outer_face hm (edge_rot.mpr hedge) (by rw [depth_rot]; exact hdq) h1
+      rw [← q35]
+      exact q36 hm (q21.mpr hedge) (by rw [q10]; exact hdq) h1
     · change outer m p q
-      rw [← outer_rot, ← outer_rot]
-      exact exterior_subset_outer_face hm (edge_rot.mpr (edge_rot.mpr hedge))
-        (by rw [depth_rot, depth_rot]; exact hdq) h2
+      rw [← q35, ← q35]
+      exact q36 hm (q21.mpr (q21.mpr hedge))
+        (by rw [q10, q10]; exact hdq) h2
   · intro h
     rcases h with h0 | h1 | h2
-    · exact basicOuter_mem_exterior k h0
-    · rw [← exterior_rot]
-      exact basicOuter_mem_exterior k h1
-    · rw [← exterior_rot, ← exterior_rot]
-      exact basicOuter_mem_exterior k h2
+    · exact q33 k h0
+    · rw [← q34]
+      exact q33 k h1
+    · rw [← q34, ← q34]
+      exact q33 k h2
 
 /-! ### 6. Cardinality of `exterior` (`6 * m + 3`) -/
 
-def basicOuterFinset1 (m : ℕ) : Finset (Point × Point) :=
+def q38 (m : ℕ) : Finset (Point × Point) :=
   (Finset.range (m + 1)).image fun (a : ℕ) =>
     (((a : ℤ), ((m - a : ℕ) : ℤ)), ((a : ℤ), ((m - a : ℕ) : ℤ)) + e₁)
 
-def basicOuterFinset2 (m : ℕ) : Finset (Point × Point) :=
+def q39 (m : ℕ) : Finset (Point × Point) :=
   (Finset.Icc 1 m).image fun (a : ℕ) =>
     (((a : ℤ), ((m - a : ℕ) : ℤ)), ((a : ℤ), ((m - a : ℕ) : ℤ)) + e₂)
 
-def basicOuterFinset (m : ℕ) : Finset (Point × Point) :=
-  basicOuterFinset1 m ∪ basicOuterFinset2 m
+def q40 (m : ℕ) : Finset (Point × Point) :=
+  q38 m ∪ q39 m
 
-lemma mem_basicOuterFinset (m : ℕ) (pq : Point × Point) :
-    pq ∈ basicOuterFinset m ↔ basicOuter m pq.1 pq.2 := by
+lemma q41 (m : ℕ) (pq : Point × Point) :
+    pq ∈ q40 m ↔ basicOuter m pq.1 pq.2 := by
   rcases pq with ⟨p, q⟩
-  simp only [basicOuterFinset, basicOuterFinset1, basicOuterFinset2, Finset.mem_union,
+  simp only [q40, q38, q39, Finset.mem_union,
     Finset.mem_image, Finset.mem_range, Finset.mem_Icc, basicOuter]
   constructor
   · rintro (⟨a, ha, h⟩ | ⟨a, ⟨ha1, ha2⟩, h⟩)
@@ -492,11 +492,11 @@ lemma mem_basicOuterFinset (m : ℕ) (pq : Point × Point) :
     · exact Or.inl ⟨a, by omega, rfl⟩
     · exact Or.inr ⟨a, ⟨by omega, by omega⟩, rfl⟩
 
-lemma card_basicOuterFinset (m : ℕ) : (basicOuterFinset m).card = 2 * m + 1 := by
-  have hdisj : Disjoint (basicOuterFinset1 m) (basicOuterFinset2 m) := by
+lemma q42 (m : ℕ) : (q40 m).card = 2 * m + 1 := by
+  have hdisj : Disjoint (q38 m) (q39 m) := by
     rw [Finset.disjoint_left]
     intro x h1 h2
-    simp only [basicOuterFinset1, basicOuterFinset2, Finset.mem_image] at h1 h2
+    simp only [q38, q39, Finset.mem_image] at h1 h2
     rcases h1 with ⟨a1, _, rfl⟩
     rcases h2 with ⟨a2, _, h⟩
     have hq := (Prod.mk.inj h).2
@@ -505,33 +505,33 @@ lemma card_basicOuterFinset (m : ℕ) : (basicOuterFinset m).card = 2 * m + 1 :=
     have h2x := congrArg Prod.fst hq
     simp only [e₁, e₂, Prod.fst_add] at h1x h2x
     omega
-  have hc1 : (basicOuterFinset1 m).card = m + 1 := by
-    rw [basicOuterFinset1, Finset.card_image_of_injective]
+  have hc1 : (q38 m).card = m + 1 := by
+    rw [q38, Finset.card_image_of_injective]
     · exact Finset.card_range (m + 1)
     · intro a b h
       have := congrArg (fun x => x.1.1) h
       simp only at this
       exact Int.natCast_inj.mp this
-  have hc2 : (basicOuterFinset2 m).card = m := by
-    rw [basicOuterFinset2, Finset.card_image_of_injective]
+  have hc2 : (q39 m).card = m := by
+    rw [q39, Finset.card_image_of_injective]
     · simp
     · intro a b h
       have := congrArg (fun x => x.1.1) h
       simp only at this
       exact Int.natCast_inj.mp this
-  rw [basicOuterFinset, Finset.card_union_of_disjoint hdisj, hc1, hc2]
+  rw [q40, Finset.card_union_of_disjoint hdisj, hc1, hc2]
   omega
 
-def rotPair (pq : Point × Point) : Point × Point := (rot pq.1, rot pq.2)
+def q43 (pq : Point × Point) : Point × Point := (rot pq.1, rot pq.2)
 
-lemma rotPair_injective : Function.Injective rotPair := fun ⟨p1, q1⟩ ⟨p2, q2⟩ h => by
+lemma q44 : Function.Injective q43 := fun ⟨p1, q1⟩ ⟨p2, q2⟩ h => by
   rcases Prod.mk.inj h with ⟨hp, hq⟩
-  exact Prod.ext (rot_injective hp) (rot_injective hq)
+  exact Prod.ext (q9 hp) (q9 hq)
 
-lemma rotPair_rotPair_rotPair (pq : Point × Point) : rotPair (rotPair (rotPair pq)) = pq := by
-  ext <;> simp [rotPair, rot_rot_rot]
+lemma q45 (pq : Point × Point) : q43 (q43 (q43 pq)) = pq := by
+  ext <;> simp [q43, q8]
 
-lemma basicOuter_not_rot {m : ℕ} (_hm : 1 ≤ m) {p q : Point}
+lemma q46 {m : ℕ} (_hm : 1 ≤ m) {p q : Point}
     (h1 : basicOuter m p q) (h2 : basicOuter m (rot p) (rot q)) : False := by
   rcases h1 with ⟨a1, b1, hab1, rfl, hq1⟩
   rcases h2 with ⟨a2, b2, hab2, hp2, hq2⟩
@@ -551,81 +551,81 @@ lemma basicOuter_not_rot {m : ℕ} (_hm : 1 ≤ m) {p q : Point}
     · simp only [rot, e₁, e₂, Prod.fst_add, Prod.snd_add] at hqx hqy; omega
   · omega
 
-lemma encard_outer {m : ℕ} (hm : 1 ≤ m) :
+lemma q47 {m : ℕ} (hm : 1 ≤ m) :
     ({pq : Point × Point | outer m pq.1 pq.2}).encard = ((6 * m + 3 : ℕ) : ℕ∞) := by
-  set F0 := basicOuterFinset m
-  set F1 := F0.image (fun pq => rotPair (rotPair pq))
-  set F2 := F0.image rotPair
+  set F0 := q40 m
+  set F1 := F0.image (fun pq => q43 (q43 pq))
+  set F2 := F0.image q43
   have hset : ({pq : Point × Point | outer m pq.1 pq.2}) = ((F0 ∪ F1 ∪ F2 : Finset (Point × Point)) : Set (Point × Point)) := by
     ext ⟨p, q⟩
     simp only [Set.mem_ofPred_eq, Finset.coe_union, Set.mem_union, Finset.mem_coe, F1, F2,
-      Finset.mem_image, F0, mem_basicOuterFinset, outer]
+      Finset.mem_image, F0, q41, outer]
     constructor
     · rintro (h0 | h1 | h2)
       · exact Or.inl (Or.inl h0)
       · refine Or.inl (Or.inr ⟨(rot p, rot q), h1, ?_⟩)
-        simp [rotPair, rot_rot_rot]
+        simp [q43, q8]
       · refine Or.inr ⟨(rot (rot p), rot (rot q)), h2, ?_⟩
-        simp [rotPair, rot_rot_rot]
+        simp [q43, q8]
     · rintro ((h0 | ⟨⟨p', q'⟩, h1, heq⟩) | ⟨⟨p', q'⟩, h2, heq⟩)
       · exact Or.inl h0
       · have : (rot p, rot q) = (p', q') := by
-          have := congrArg rotPair heq
-          simpa [rotPair, rot_rot_rot] using this.symm
+          have := congrArg q43 heq
+          simpa [q43, q8] using this.symm
         rcases Prod.mk.inj this with ⟨hp, hq⟩
         exact Or.inr (Or.inl (by rwa [hp, hq]))
       · have : (rot (rot p), rot (rot q)) = (p', q') := by
-          have := congrArg (fun x => rotPair (rotPair x)) heq
-          simpa [rotPair, rot_rot_rot] using this.symm
+          have := congrArg (fun x => q43 (q43 x)) heq
+          simpa [q43, q8] using this.symm
         rcases Prod.mk.inj this with ⟨hp, hq⟩
         exact Or.inr (Or.inr (by rwa [hp, hq]))
   have hF1_mem : ∀ x, x ∈ F1 ↔ basicOuter m (rot x.1) (rot x.2) := by
     intro ⟨p, q⟩
-    simp only [F1, Finset.mem_image, F0, mem_basicOuterFinset]
+    simp only [F1, Finset.mem_image, F0, q41]
     constructor
     · rintro ⟨⟨p', q'⟩, h', heq⟩
       have : (rot p, rot q) = (p', q') := by
-        have := congrArg rotPair heq
-        simpa [rotPair, rot_rot_rot] using this.symm
+        have := congrArg q43 heq
+        simpa [q43, q8] using this.symm
       rcases Prod.mk.inj this with ⟨hp, hq⟩
       rwa [hp, hq]
     · intro h
-      exact ⟨(rot p, rot q), h, by simp [rotPair, rot_rot_rot]⟩
+      exact ⟨(rot p, rot q), h, by simp [q43, q8]⟩
   have hF2_mem : ∀ x, x ∈ F2 ↔ basicOuter m (rot (rot x.1)) (rot (rot x.2)) := by
     intro ⟨p, q⟩
-    simp only [F2, Finset.mem_image, F0, mem_basicOuterFinset]
+    simp only [F2, Finset.mem_image, F0, q41]
     constructor
     · rintro ⟨⟨p', q'⟩, h', heq⟩
       have : (rot (rot p), rot (rot q)) = (p', q') := by
-        have := congrArg (fun x => rotPair (rotPair x)) heq
-        simpa [rotPair, rot_rot_rot] using this.symm
+        have := congrArg (fun x => q43 (q43 x)) heq
+        simpa [q43, q8] using this.symm
       rcases Prod.mk.inj this with ⟨hp, hq⟩
       rwa [hp, hq]
     · intro h
-      exact ⟨(rot (rot p), rot (rot q)), h, by simp [rotPair, rot_rot_rot]⟩
+      exact ⟨(rot (rot p), rot (rot q)), h, by simp [q43, q8]⟩
   have hd01 : Disjoint F0 F1 := by
     rw [Finset.disjoint_left]
     intro x h0 h1
-    exact basicOuter_not_rot hm ((mem_basicOuterFinset m x).mp h0) ((hF1_mem x).mp h1)
+    exact q46 hm ((q41 m x).mp h0) ((hF1_mem x).mp h1)
   have hd02 : Disjoint F0 F2 := by
     rw [Finset.disjoint_left]
     intro x h0 h2
     have h0' : basicOuter m (rot (rot (rot x.1))) (rot (rot (rot x.2))) := by
-      simpa [rot_rot_rot] using (mem_basicOuterFinset m x).mp h0
-    exact basicOuter_not_rot hm ((hF2_mem x).mp h2) h0'
+      simpa [q8] using (q41 m x).mp h0
+    exact q46 hm ((hF2_mem x).mp h2) h0'
   have hd12 : Disjoint F1 F2 := by
     rw [Finset.disjoint_left]
     intro x h1 h2
-    exact basicOuter_not_rot hm ((hF1_mem x).mp h1) ((hF2_mem x).mp h2)
-  have hc0 : F0.card = 2 * m + 1 := card_basicOuterFinset m
+    exact q46 hm ((hF1_mem x).mp h1) ((hF2_mem x).mp h2)
+  have hc0 : F0.card = 2 * m + 1 := q42 m
   have hc1 : F1.card = 2 * m + 1 := by
-    have hinj : Function.Injective (fun pq => rotPair (rotPair pq)) :=
-      rotPair_injective.comp rotPair_injective
+    have hinj : Function.Injective (fun pq => q43 (q43 pq)) :=
+      q44.comp q44
     dsimp only [F1]
     rw [Finset.card_image_of_injective _ hinj, hc0]
   have hc2 : F2.card = 2 * m + 1 := by
     dsimp only [F2]
-    rw [Finset.card_image_of_injective _ rotPair_injective, hc0]
+    rw [Finset.card_image_of_injective _ q44, hc0]
   rw [hset, Set.encard_coe_eq_coe_finsetCard]
   rw [Finset.card_union_of_disjoint (Finset.disjoint_union_left.mpr ⟨hd02, hd12⟩)]
   rw [Finset.card_union_of_disjoint hd01, hc0, hc1, hc2]
@@ -634,14 +634,14 @@ lemma encard_outer {m : ℕ} (hm : 1 ≤ m) :
 
 /-! ### 7. Enclosed area formula -/
 
-lemma enclosedArea_formula (k : ℕ) :
+lemma q48 (k : ℕ) :
     enclosedArea (2 ^ (k + 1) - 1) = 6 * ((2 ^ k : ℕ) : ℤ) * ((2 ^ (k + 1) - 1 : ℕ) : ℤ) := by
   set m := 2 ^ (k + 1) - 1
   have hm : (m : ℤ) + 1 = 2 * ((2 ^ k : ℕ) : ℤ) := by
     have : 2 ^ (k + 1) = 2 * 2 ^ k := by ring
     have hpos : 1 ≤ 2 ^ (k + 1) := Nat.one_le_two_pow
     omega
-  simp only [enclosedArea, cross_rotN]
+  simp only [enclosedArea, q17]
   have hinner : ∀ i : ℕ,
       cross (firstVertex m i) (toothVertex m i) +
         cross (toothVertex m i) (firstVertex m (i + 1)) = -((m : ℤ) + 1) := by
@@ -655,7 +655,7 @@ lemma enclosedArea_formula (k : ℕ) :
 
 /-! ### 8. Main theorem -/
 
-theorem main_proof : ∀ k : ℕ, dyadicGeometry k := by
+theorem q49 : ∀ k : ℕ, dyadicGeometry k := by
   intro k
   dsimp only [dyadicGeometry]
   have hpos : 1 ≤ 2 ^ (k + 1) - 1 := by
@@ -664,13 +664,13 @@ theorem main_proof : ∀ k : ℕ, dyadicGeometry k := by
       have : 2 ^ (k + 1) = 2 * 2 ^ k := by ring
       omega
     omega
-  refine ⟨allRhombi_dyadic k, not_allRhombi_pred k, edge_depth_bounds (2 ^ (k + 1)),
-    exterior_eq_outer k, ?_, enclosedArea_formula k⟩
-  rw [exterior_eq_outer k]
-  exact encard_outer hpos
+  refine ⟨q30 k, q31 k, q32 (2 ^ (k + 1)),
+    q37 k, ?_, q48 k⟩
+  rw [q37 k]
+  exact q47 hpos
 
 end OMA.A160120Proof
 
 open OMA.A160120Proof in
 theorem OMA.solution : type_of% @OMA.S_oeis_a160120.main :=
-  main_proof
+  q49

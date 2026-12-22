@@ -1,324 +1,225 @@
-/-
-SPDX-License-Identifier: Apache-2.0
-Formal statement by huddster2000 (upstream commit 57732dfd748dbcb9959eeb171738d97646fb9c20).
-Proof from @yohann-bearzi (PR #166665, commit 4d0be5a3d8e7dcfc2a1b09de5843e56b6289d0ac).
-Source: https://github.com/lefttosolve2/open-math-agents/blob/4d0be5a3d8e7dcfc2a1b09de5843e56b6289d0ac/proofs/mo-317422.lean
-Changes: added source attribution and normalized line endings.
--/
-
 import OMAStatements.S_mo_317422
-import Mathlib
 
-/-
-A ring in which the strong rank condition fails first at `n = 2` (MathOverflow 317422): there is a ring `R`
-such that no right `R`-module map from `R ^ 2` to `R` is injective, but some right `R`-module map from
-`R ^ 3` to `R ^ 2` is injective.
+namespace OMA.RankEx
 
-1. Let `S` be the free algebra over the rationals with six generators `x i j` (`i < 2`, `j < 3`), let `ε` be
-   the augmentation, and for a generator `y` let `der y` be the map with `der y (a b) = ε(a) der y (b) +
-   der y (a) b` and `der y (z) = 1` or `0` for a generator `z`, as `y = z` or not.
-2. Key lemma: let `X = (x i j)`, let `a` be in `S`, and let `v` be in `S ^ 3` such that both entries
-   of `X v` are in the left ideal `S a`. Then all entries of `v` are in `S a`.
-   Write `(X v) i = w i * a` and apply `der (x p q)`. This gives
-   `v q = ε(w p) der (a) + der (w p) a` with `der = der (x p q)`, for `p = 0, 1`, and for `p ≠ i` it gives
-   `0 = ε(w i) der (a) + der (w i) a`. If `ε(w 0) = 0`, the first equation for `p = 0` shows that `v q` is in
-   `S a`. If `ε(w 0) ≠ 0`, the second one for `i = 0`, `p = 1` shows that `der (a)` is in `S a`, so `v q` is
-   in `S a` by the first equation for `p = 1`.
-3. Let `N` be the product of all left modules `S / S a` (`a` in `S`), where `S` acts on the right through
-   `ε`, and let `R` be the trivial extension of `S` by `N`.
-4. The matrix `X` gives an injective map from `R ^ 3` to `R ^ 2`: on `S` by step 2 with `a = 0`, and on `N`
-   by step 2 for all `a`.
-5. Each element of `R` is a unit or has a nonzero right annihilator. Let `a` be its component in `S`.
-   If `a` is not a unit, then `1` is not in `S a` (`S` has no zero divisors), and the
-   element of `N` that is the class of `1` in the factor `S / S a` and zero elsewhere is annihilated.
-6. Hence a map from `R ^ 2` to `R`, `(r, s) ↦ α r + β s`, is never injective: if `α` is a unit,
-   `(α⁻¹ β, -1)` is in the kernel, and otherwise `(r, 0)` with `α r = 0`.
+abbrev Letter := Fin 2 × Fin 3
+abbrev A := FreeAlgebra ℚ Letter
+abbrev x : Letter → A := FreeAlgebra.ι ℚ
 
-Credit: the Lean proof is by yohann-bearzi (Claude Opus 5.5 in Claude Code).
--/
+def aug : A →ₐ[ℚ] ℚ := FreeAlgebra.lift ℚ (fun _ : Letter => 0)
+def cst : A →+* A := (algebraMap ℚ A).comp aug.toRingHom
 
-namespace M1.StrongRank
+noncomputable def probe (l : Letter) : A →ₐ[ℚ] Matrix (Fin 2) (Fin 2) A :=
+  FreeAlgebra.lift ℚ (fun t => !![0, if t = l then 1 else 0; 0, x t])
 
-open MulOpposite
-
-/-- The free algebra on six letters. -/
-abbrev S : Type := FreeAlgebra ℚ (Fin 2 × Fin 3)
-
-/-- The letters. -/
-def x (i : Fin 2) (j : Fin 3) : S := FreeAlgebra.ι ℚ (i, j)
-
-/-- The augmentation. -/
-noncomputable def ε : S →ₐ[ℚ] ℚ := FreeAlgebra.lift ℚ fun _ => 0
-
-/-- The algebra map that contains the derivation. -/
-noncomputable def Φ (y : Fin 2 × Fin 3) : S →ₐ[ℚ] Matrix (Fin 2) (Fin 2) S :=
-  FreeAlgebra.lift ℚ fun z => !![0, if y = z then 1 else 0; 0, FreeAlgebra.ι ℚ z]
-
-lemma Φ_entries (y : Fin 2 × Fin 3) (a : S) :
-    Φ y a 0 0 = algebraMap ℚ S (ε a) ∧ Φ y a 1 0 = 0 ∧ Φ y a 1 1 = a := by
+theorem probe_diag (l : Letter) (a : A) :
+    probe l a 0 0 = cst a ∧ probe l a 1 0 = 0 ∧ probe l a 1 1 = a := by
   induction a using FreeAlgebra.induction with
-  | grade0 r =>
-    rw [AlgHom.commutes, AlgHom.commutes, Matrix.algebraMap_matrix_apply,
-      Matrix.algebraMap_matrix_apply, Matrix.algebraMap_matrix_apply, if_pos rfl,
-      if_neg (by decide), if_pos rfl]
-    exact ⟨rfl, rfl, rfl⟩
-  | grade1 z =>
-    have h1 : Φ y (FreeAlgebra.ι ℚ z) =
-        !![0, if y = z then 1 else 0; 0, FreeAlgebra.ι ℚ z] := FreeAlgebra.lift_ι_apply _ _
-    have h2 : ε (FreeAlgebra.ι ℚ z) = 0 := FreeAlgebra.lift_ι_apply _ _
-    rw [h1, h2, map_zero]
-    exact ⟨rfl, rfl, rfl⟩
+  | grade0 r => simp [probe, cst, aug, Algebra.algebraMap_eq_smul_one]
+  | grade1 t => simp [probe, cst, aug]
+  | add a b ha hb => simp [ha.1, ha.2.1, ha.2.2, hb.1, hb.2.1, hb.2.2]
   | mul a b ha hb =>
-    rw [map_mul, map_mul, Matrix.mul_apply, Matrix.mul_apply, Matrix.mul_apply, Fin.sum_univ_two,
-      Fin.sum_univ_two, Fin.sum_univ_two, ha.1, ha.2.1, ha.2.2, hb.1, hb.2.1, hb.2.2, map_mul,
-      mul_zero, add_zero, zero_mul, mul_zero, add_zero, zero_mul, zero_add]
-    exact ⟨rfl, rfl, rfl⟩
-  | add a b ha hb =>
-    rw [map_add, map_add, Matrix.add_apply, Matrix.add_apply, Matrix.add_apply, ha.1, ha.2.1,
-      ha.2.2, hb.1, hb.2.1, hb.2.2, map_add, add_zero]
-    exact ⟨rfl, rfl, rfl⟩
+    simp [Matrix.mul_apply, Fin.sum_univ_two, ha.1, ha.2.1, ha.2.2, hb.1, hb.2.1, hb.2.2]
 
-/-- The derivation. -/
-noncomputable def der (y : Fin 2 × Fin 3) : S →+ S where
-  toFun a := Φ y a 0 1
-  map_zero' := by rw [map_zero, Matrix.zero_apply]
-  map_add' a b := by rw [map_add, Matrix.add_apply]
+noncomputable def cut (l : Letter) : A →+ A where
+  toFun a := probe l a 0 1
+  map_zero' := by simp
+  map_add' := by simp
 
-lemma der_mul (y : Fin 2 × Fin 3) (a b : S) :
-    der y (a * b) = algebraMap ℚ S (ε a) * der y b + der y a * b := by
-  show Φ y (a * b) 0 1 = algebraMap ℚ S (ε a) * Φ y b 0 1 + Φ y a 0 1 * b
-  rw [map_mul, Matrix.mul_apply, Fin.sum_univ_two, (Φ_entries y a).1, (Φ_entries y b).2.2]
-
-lemma ε_x (i : Fin 2) (j : Fin 3) : ε (x i j) = 0 := FreeAlgebra.lift_ι_apply _ _
-
-lemma der_x (y : Fin 2 × Fin 3) (i : Fin 2) (j : Fin 3) :
-    der y (x i j) = if y = (i, j) then 1 else 0 := by
-  have h1 : Φ y (FreeAlgebra.ι ℚ (i, j)) =
-      !![0, if y = (i, j) then 1 else 0; 0, FreeAlgebra.ι ℚ (i, j)] := FreeAlgebra.lift_ι_apply _ _
-  show Φ y (FreeAlgebra.ι ℚ (i, j)) 0 1 = _
-  rw [h1]
+theorem cut_mul (l : Letter) (a b : A) :
+    cut l (a * b) = cst a * cut l b + cut l a * b := by
+  change probe l (a * b) 0 1 = _
+  rw [map_mul, Matrix.mul_apply, Fin.sum_univ_two, (probe_diag l a).1,
+    (probe_diag l b).2.2]
   rfl
 
-lemma der_row (p i : Fin 2) (q : Fin 3) (v : Fin 3 → S) :
-    der (p, q) (∑ j, x i j * v j) = if p = i then v q else 0 := by
-  rw [map_sum]
-  have h : ∀ j, der (p, q) (x i j * v j) = if (p, q) = (i, j) then v j else 0 := by
-    intro j
-    rw [der_mul, ε_x, map_zero, zero_mul, zero_add, der_x]
-    split_ifs
-    · rw [one_mul]
-    · rw [zero_mul]
-  rw [Finset.sum_congr rfl fun j _ => h j]
-  by_cases hp : p = i
-  · rw [if_pos hp, Finset.sum_eq_single q]
-    · rw [if_pos (by rw [hp])]
-    · intro j _ hj
-      rw [if_neg fun h => hj (Prod.mk.inj h).2.symm]
-    · intro h
-      exact absurd (Finset.mem_univ q) h
-  · rw [if_neg hp]
-    exact Finset.sum_eq_zero fun j _ => if_neg fun h => hp (Prod.mk.inj h).1
+theorem cut_x_mul (l t : Letter) (a : A) :
+    cut l (x t * a) = if t = l then a else 0 := by
+  rw [cut_mul]
+  by_cases h : t = l <;> simp [cst, aug, cut, probe, h]
 
-/-- Step 2. -/
-lemma key (a : S) (v : Fin 3 → S) (w : Fin 2 → S) (h : ∀ i, ∑ j, x i j * v j = w i * a)
-    (q : Fin 3) : ∃ u, v q = u * a := by
-  have h1 : ∀ p i, (if p = i then v q else 0) =
-      algebraMap ℚ S (ε (w i)) * der (p, q) a + der (p, q) (w i) * a := fun p i => by
-    rw [← der_row p i q v, h i, der_mul]
-  by_cases h0 : ε (w 0) = 0
-  · refine ⟨der (0, q) (w 0), ?_⟩
-    have h2 := h1 0 0
-    rw [if_pos rfl, h0, map_zero, zero_mul, zero_add] at h2
-    exact h2
-  · have e1 := h1 1 0
-    have e2 := h1 1 1
-    rw [if_neg (by decide)] at e1
-    rw [if_pos rfl] at e2
-    have e3 : der (1, q) a =
-        -(algebraMap ℚ S (ε (w 0))⁻¹ * der (1, q) (w 0)) * a := by
-      have h3 : algebraMap ℚ S (ε (w 0))⁻¹ *
-          (algebraMap ℚ S (ε (w 0)) * der (1, q) a + der (1, q) (w 0) * a) = 0 := by
-        rw [← e1, mul_zero]
-      rw [mul_add, ← mul_assoc, ← map_mul, inv_mul_cancel₀ h0, map_one, one_mul] at h3
-      rw [neg_mul, mul_assoc]
-      exact eq_neg_of_add_eq_zero_left h3
-    refine ⟨algebraMap ℚ S (ε (w 1)) * -(algebraMap ℚ S (ε (w 0))⁻¹ * der (1, q) (w 0)) +
-      der (1, q) (w 1), ?_⟩
-    rw [e2, e3, add_mul, mul_assoc]
+theorem base_inj (z : Fin 3 → A) (h : ∑ j, x (0,j) * z j = 0) : z = 0 := by
+  funext j
+  have e := congrArg (cut (0,j)) h
+  simpa [map_sum, cut_x_mul] using e
 
-/-- The left module of step 3. -/
-def N : Type := (a : S) → S ⧸ Submodule.span S ({a} : Set S)
+abbrev V := A × A
+abbrev Rel (w : V) : Submodule A V := Submodule.span A {w}
+abbrev Q (w : V) := V ⧸ Rel w
+abbrev q (w : V) : V →ₗ[A] Q w := (Rel w).mkQ
+abbrev W := ∀ w : V, Q w
 
-noncomputable instance : AddCommGroup N :=
-  inferInstanceAs (AddCommGroup ((a : S) → S ⧸ Submodule.span S ({a} : Set S)))
+def cstOp : Aᵐᵒᵖ →+* A where
+  toFun a := cst a.unop
+  map_zero' := map_zero cst
+  map_one' := map_one cst
+  map_add' a b := map_add cst a.unop b.unop
+  map_mul' a b := by
+    change cst (b.unop * a.unop) = _
+    rw [map_mul]
+    exact Algebra.commutes (aug b.unop) (cst a.unop)
 
-noncomputable instance : Module S N :=
-  inferInstanceAs (Module S ((a : S) → S ⧸ Submodule.span S ({a} : Set S)))
+noncomputable instance : Module Aᵐᵒᵖ W := Module.compHom W cstOp
 
-/-- The right action. -/
-noncomputable def ρ : Sᵐᵒᵖ →+* S :=
-  ((algebraMap ℚ S).comp (ε : S →+* ℚ)).fromOpposite fun a b => by
-    show algebraMap ℚ S (ε a) * algebraMap ℚ S (ε b) =
-      algebraMap ℚ S (ε b) * algebraMap ℚ S (ε a)
-    exact Algebra.commutes (ε a) (algebraMap ℚ S (ε b))
+instance : SMulCommClass A Aᵐᵒᵖ W where
+  smul_comm a b z := by
+    change a • (cst b.unop • z) = cst b.unop • (a • z)
+    rw [← mul_smul, ← mul_smul]
+    exact congrArg (fun t : A => t • z) (Algebra.commutes (aug b.unop) a).symm
 
-noncomputable instance : Module Sᵐᵒᵖ N := Module.compHom N ρ
+abbrev R := TrivSqZeroExt A W
 
-lemma op_smul (s : Sᵐᵒᵖ) (n : N) : s • n = algebraMap ℚ S (ε s.unop) • n := rfl
+noncomputable def cutV (l : Letter) : V →+ V := (cut l).prodMap (cut l)
 
-instance : SMulCommClass S Sᵐᵒᵖ N := ⟨fun s t n => by
-  rw [op_smul, op_smul, smul_smul, smul_smul, Algebra.commutes]⟩
+theorem cutV_smul (l : Letter) (a : A) (v : V) :
+    cutV l (a • v) = cst a • cutV l v + cut l a • v := by
+  exact Prod.ext (cut_mul l a v.1) (cut_mul l a v.2)
 
-/-- The ring of step 3. -/
-abbrev R : Type := TrivSqZeroExt S N
+theorem cutV_x (l t : Letter) (v : V) :
+    cutV l (x t • v) = if t = l then v else 0 := by
+  by_cases h : t = l <;> apply Prod.ext <;> simp [cutV, cut_x_mul, h, smul_eq_mul]
 
-/-- Step 4. -/
-noncomputable def emb : (Fin 3 → R) →ₗ[Rᵐᵒᵖ] (Fin 2 → R) where
-  toFun r i := ∑ j, TrivSqZeroExt.inl (x i j) * r j
-  map_add' r s := by
-    funext i
-    simp only [Pi.add_apply, mul_add, Finset.sum_add_distrib]
-  map_smul' c r := by
-    funext i
-    simp only [Pi.smul_apply, MulOpposite.smul_eq_mul_unop, RingHom.id_apply, Finset.sum_mul,
-      mul_assoc]
+theorem q_zero (w v : V) : q w v = 0 ↔ v ∈ Rel w :=
+  Submodule.Quotient.mk_eq_zero (Rel w)
 
-lemma emb_injective : Function.Injective emb := by
-  rw [injective_iff_map_eq_zero]
-  intro r hr
-  have h : ∀ i, ∑ j, (TrivSqZeroExt.inl (x i j) : R) * r j = 0 := fun i => congrFun hr i
-  have hfst : ∀ i, ∑ j, x i j * (r j).fst = 0 := fun i => by
-    have h1 := congrArg TrivSqZeroExt.fst (h i)
-    rw [TrivSqZeroExt.fst_sum, TrivSqZeroExt.fst_zero] at h1
-    rw [← h1]
-    exact Finset.sum_congr rfl fun j _ => by
-      rw [TrivSqZeroExt.fst_mul, TrivSqZeroExt.fst_inl]
-  have hsnd : ∀ i, ∑ j, x i j • (r j).snd = 0 := fun i => by
-    have h1 := congrArg TrivSqZeroExt.snd (h i)
-    rw [TrivSqZeroExt.snd_sum, TrivSqZeroExt.snd_zero] at h1
-    rw [← h1]
-    exact Finset.sum_congr rfl fun j _ => by
-      rw [TrivSqZeroExt.snd_mul, TrivSqZeroExt.fst_inl, TrivSqZeroExt.snd_inl, smul_zero, add_zero]
-  funext q
-  refine TrivSqZeroExt.ext ?_ ?_
-  · obtain ⟨u, hu⟩ := key 0 (fun j => (r j).fst) (fun _ => 0)
-      (fun i => by rw [hfst i, mul_zero]) q
-    rw [mul_zero] at hu
-    exact hu
-  · funext b
-    have hv : ∀ j, ∃ v : S, (Submodule.Quotient.mk v : S ⧸ Submodule.span S ({b} : Set S)) =
-        (r j).snd b := fun j => Submodule.Quotient.mk_surjective _ _
-    choose v hv using hv
-    have hw : ∀ i, ∃ w : S, ∑ j, x i j * v j = w * b := fun i => by
-      have h1 : (∑ j, x i j • (r j).snd) b = 0 := by rw [hsnd i]; rfl
-      have h2 : (∑ j, x i j • (r j).snd) b = ∑ j, x i j • (r j).snd b :=
-        Finset.sum_apply b Finset.univ fun j => x i j • (r j).snd
-      rw [h2] at h1
-      have h3 : (Submodule.Quotient.mk (∑ j, x i j * v j) :
-          S ⧸ Submodule.span S ({b} : Set S)) = 0 := by
-        rw [← h1]
-        have h4 : (Submodule.Quotient.mk (∑ j, x i j * v j) :
-            S ⧸ Submodule.span S ({b} : Set S)) =
-            ∑ j, Submodule.Quotient.mk (x i j * v j) :=
-          map_sum (Submodule.mkQ (Submodule.span S ({b} : Set S))) _ _
-        rw [h4]
-        refine Finset.sum_congr rfl fun j _ => ?_
-        rw [← hv j, ← Submodule.Quotient.mk_smul, smul_eq_mul]
-      rw [Submodule.Quotient.mk_eq_zero, Submodule.mem_span_singleton] at h3
-      obtain ⟨w, hw⟩ := h3
-      exact ⟨w, by rw [← hw, smul_eq_mul]⟩
-    choose w hw using hw
-    obtain ⟨u, hu⟩ := key b v w hw q
-    show (r q).snd b = 0
-    rw [← hv q, Submodule.Quotient.mk_eq_zero, Submodule.mem_span_singleton]
-    exact ⟨u, by rw [hu, smul_eq_mul]⟩
+theorem q_self (w : V) : q w w = 0 := (q_zero w w).mpr (Submodule.subset_span (by simp))
 
-/-- Step 5. -/
-lemma unit_or (α : R) : IsUnit α ∨ ∃ r : R, r ≠ 0 ∧ α * r = 0 := by
+theorem quot_inj (w : V) (z : Fin 3 → Q w)
+    (h : ∀ i : Fin 2, ∑ j, x (i,j) • z j = 0) : z = 0 := by
   classical
-  by_cases hb : ∃ b : S, b * α.fst = 1
-  · left
-    obtain ⟨b, hb⟩ := hb
-    have hab : α.fst * b = 1 := by
-      have h1 : (α.fst * b - 1) * α.fst = 0 := by
-        rw [sub_mul, mul_assoc, hb, mul_one, one_mul, sub_self]
-      rcases mul_eq_zero.1 h1 with h | h
-      · exact sub_eq_zero.1 h
-      · rw [h, mul_zero] at hb
-        exact absurd hb zero_ne_one
-    rw [TrivSqZeroExt.isUnit_iff_isUnit_fst]
-    exact ⟨⟨α.fst, b, hab, hb⟩, rfl⟩
-  · right
-    obtain ⟨n, hn⟩ : ∃ n : N, n = fun b => Submodule.Quotient.mk (if b = α.fst then 1 else 0) :=
-      ⟨_, rfl⟩
-    refine ⟨TrivSqZeroExt.inr n, fun h => hb ?_, ?_⟩
-    · have h1 : n = 0 := by
-        have h2 := congrArg TrivSqZeroExt.snd h
-        rw [TrivSqZeroExt.snd_inr, TrivSqZeroExt.snd_zero] at h2
-        exact h2
-      have h2 : n α.fst = 0 := by rw [h1]; rfl
-      rw [hn] at h2
-      have h3 : (Submodule.Quotient.mk (if α.fst = α.fst then 1 else 0) :
-          S ⧸ Submodule.span S ({α.fst} : Set S)) = 0 := h2
-      rw [if_pos rfl] at h3
-      rw [Submodule.Quotient.mk_eq_zero, Submodule.mem_span_singleton] at h3
-      obtain ⟨b, hb'⟩ := h3
-      exact ⟨b, by rw [← smul_eq_mul]; exact hb'⟩
-    · refine TrivSqZeroExt.ext ?_ ?_
-      · rw [TrivSqZeroExt.fst_mul, TrivSqZeroExt.fst_inr, mul_zero, TrivSqZeroExt.fst_zero]
-      · rw [TrivSqZeroExt.snd_mul, TrivSqZeroExt.fst_inr, TrivSqZeroExt.snd_inr,
-          TrivSqZeroExt.snd_zero]
-        have h1 : (MulOpposite.op (0 : S)) • α.snd = 0 := by
-          rw [MulOpposite.op_zero, zero_smul]
-        rw [h1, add_zero]
-        funext b
-        show α.fst • n b = 0
-        rw [hn]
-        show α.fst • (Submodule.Quotient.mk (if b = α.fst then 1 else 0) :
-          S ⧸ Submodule.span S ({b} : Set S)) = 0
-        rw [← Submodule.Quotient.mk_smul, Submodule.Quotient.mk_eq_zero, smul_eq_mul]
-        by_cases hba : b = α.fst
-        · rw [if_pos hba, mul_one, ← hba]
-          exact Submodule.mem_span_singleton_self b
-        · rw [if_neg hba, mul_zero]
-          exact Submodule.zero_mem _
+  have hs (j) : ∃ v, q w v = z j := (Submodule.mkQ_surjective _) _
+  choose v hv using hs
+  have hr (i : Fin 2) : ∃ d : A, d • w = ∑ j, x (i,j) • v j := by
+    apply Submodule.mem_span_singleton.mp
+    apply (q_zero w _).mp
+    simpa [map_sum, hv] using h i
+  choose d hd using hr
+  have hc (i k : Fin 2) (j : Fin 3) :
+      (if i = k then z j else 0) = cst (d i) • q w (cutV (k,j) w) := by
+    have e := congrArg (fun a => q w (cutV (k,j) a)) (hd i).symm
+    change q w (cutV (k,j) (∑ t, x (i,t) • v t)) = q w (cutV (k,j) (d i • w)) at e
+    rw [cutV_smul, map_add, map_smul, map_smul, q_self, smul_zero, add_zero] at e
+    by_cases hik : i = k
+    · subst k
+      simpa [map_sum, cutV_x, hv] using e
+    · simpa [map_sum, cutV_x, Prod.mk.injEq, hik] using e
+  funext j
+  by_cases h0 : aug (d 0) = 0
+  · simpa [cst, h0] using hc 0 0 j
+  · have e : cst (d 0) • q w (cutV (1,j) w) = 0 := by
+      simpa using (hc 0 1 j).symm
+    have e' := congrArg (fun z : Q w => (algebraMap ℚ A (aug (d 0))⁻¹) • z) e
+    have hz : q w (cutV (1,j) w) = 0 := by
+      simpa [smul_smul, cst, ← map_mul, inv_mul_cancel₀ h0] using e'
+    simpa [hz] using hc 1 1 j
 
-/-- Step 6. -/
-lemma not_injective (f : (Fin (1 + 1) → R) →ₗ[Rᵐᵒᵖ] (Fin 1 → R)) : ¬ Function.Injective f := by
-  intro hf
-  have hsm : ∀ (i : Fin 2) (r : R),
-      f (Pi.single i r) 0 = f (Pi.single i 1) 0 * r := by
-    intro i r
-    have h1 : (Pi.single i r : Fin 2 → R) = MulOpposite.op r • (Pi.single i 1 : Fin 2 → R) := by
-      rw [← Pi.single_smul, op_smul_eq_mul, one_mul]
-    rw [h1, map_smul, Pi.smul_apply, op_smul_eq_mul]
-  rcases unit_or (f (Pi.single 0 1) 0) with hu | ⟨r, hr, h⟩
-  · obtain ⟨γ, hγ⟩ := hu.exists_right_inv
-    have h0 : f (Pi.single 0 (γ * f (Pi.single 1 1) 0) + Pi.single 1 (-1)) = 0 := by
-      funext k
-      rw [Subsingleton.elim k 0, map_add, Pi.add_apply, hsm 0 (γ * f (Pi.single 1 1) 0),
-        hsm 1 (-1), ← mul_assoc, hγ, one_mul, mul_neg, mul_one, add_neg_cancel]
-      rfl
-    have h1 := hf (h0.trans (map_zero f).symm)
-    have h2 := congrFun h1 1
-    rw [Pi.add_apply, Pi.single_eq_same, Pi.single_eq_of_ne (by decide), zero_add, Pi.zero_apply,
-      neg_eq_zero] at h2
-    have h3 := congrArg TrivSqZeroExt.fst h2
-    rw [TrivSqZeroExt.fst_one, TrivSqZeroExt.fst_zero] at h3
-    exact one_ne_zero h3
-  · have h0 : f (Pi.single 0 r) = 0 := by
-      funext k
-      rw [Subsingleton.elim k 0, hsm, h]
-      rfl
-    have h1 := hf (h0.trans (map_zero f).symm)
-    have h2 := congrFun h1 0
-    rw [Pi.single_eq_same, Pi.zero_apply] at h2
-    exact hr h2
+theorem q_basis (w : V) : ¬ (q w (1,0) = 0 ∧ q w (0,1) = 0) := by
+  rintro ⟨h0,h1⟩
+  obtain ⟨a,ha⟩ := Submodule.mem_span_singleton.mp ((q_zero w _).mp h0)
+  obtain ⟨b,hb⟩ := Submodule.mem_span_singleton.mp ((q_zero w _).mp h1)
+  have e0 : aug a * aug w.1 = 1 := by
+    simpa [smul_eq_mul] using congrArg (fun v : V => aug v.1) ha
+  have e1 : aug a * aug w.2 = 0 := by
+    simpa [smul_eq_mul] using congrArg (fun v : V => aug v.2) ha
+  have e2 : aug b * aug w.2 = 1 := by
+    simpa [smul_eq_mul] using congrArg (fun v : V => aug v.2) hb
+  rcases mul_eq_zero.mp e1 with h | h
+  · simp [h] at e0
+  · simp [h] at e2
 
-end M1.StrongRank
+theorem row_kernel (a b : R) : ∃ p r : R, a * p + b * r = 0 ∧ ¬ (p = 0 ∧ r = 0) := by
+  classical
+  let w : V := (a.fst, b.fst)
+  let p : W := Pi.single w (q w (1,0))
+  let r : W := Pi.single w (q w (0,1))
+  refine ⟨TrivSqZeroExt.inr p, TrivSqZeroExt.inr r, ?_, ?_⟩
+  · apply TrivSqZeroExt.ext
+    · simp
+    · change a.fst • p + cst 0 • a.snd + (b.fst • r + cst 0 • b.snd) = (0 : W)
+      have zs (u : W) : cst (0 : A) • u = 0 :=
+        (congrArg (fun a : A => a • u) (map_zero cst)).trans (zero_smul A u)
+      rw [zs a.snd, zs b.snd, add_zero, add_zero]
+      funext v
+      change a.fst • p v + b.fst • r v = 0
+      by_cases h : v = w
+      · subst v
+        have hw : a.fst • ((1,0) : V) + b.fst • ((0,1) : V) = w := by
+          apply Prod.ext <;> simp [w, smul_eq_mul]
+        simp only [p, r, Pi.single_eq_same]
+        rw [← map_smul, ← map_smul, ← map_add, hw, q_self]
+      · simp [p, r, Pi.single_eq_of_ne h]
+  · rintro ⟨hp,hr⟩
+    apply q_basis w
+    constructor
+    · simpa [p] using congrArg (fun z : R => z.snd w) hp
+    · simpa [r] using congrArg (fun z : R => z.snd w) hr
 
-open M1.StrongRank in
-theorem OMA.solution : type_of% @OMA.S_mo_317422.main := by
-  refine ⟨R, inferInstance, ?_, 2, by norm_num, emb, emb_injective⟩
+noncomputable def big : (Fin 3 → R) →ₗ[Rᵐᵒᵖ] (Fin 2 → R) where
+  toFun z i := ∑ j, TrivSqZeroExt.inl (x (i,j)) * z j
+  map_add' a b := by
+    funext i
+    simp [mul_add, Finset.sum_add_distrib]
+  map_smul' a b := by
+    funext i
+    change ∑ j, (TrivSqZeroExt.inl (x (i,j)) : R) * (b j * a.unop) =
+      (∑ j, (TrivSqZeroExt.inl (x (i,j)) : R) * b j) * a.unop
+    simp [Finset.sum_mul, mul_assoc]
+
+theorem big_zero (z : Fin 3 → R) (h : big z = 0) : z = 0 := by
+  have ha : (fun j => (z j).fst) = 0 := by
+    apply base_inj
+    have e := congrArg (fun u : Fin 2 → R => (u 0).fst) h
+    simpa [big, TrivSqZeroExt.fst_sum] using e
+  have hb (w : V) : (fun j => (z j).snd w) = 0 := by
+    apply quot_inj
+    intro i
+    have e := congrArg (fun u : Fin 2 → R => (u i).snd w) h
+    simpa [big, TrivSqZeroExt.snd_sum, Finset.sum_apply] using e
+  funext j
+  apply TrivSqZeroExt.ext
+  · exact congrFun ha j
+  · funext w
+    exact congrFun (hb w) j
+
+theorem big_inj : Function.Injective big := by
+  intro a b h
+  apply sub_eq_zero.mp
+  apply big_zero
+  rw [map_sub, h, sub_self]
+
+theorem small_no : ¬ ∃ f : (Fin 2 → R) →ₗ[Rᵐᵒᵖ] R, Function.Injective f := by
+  rintro ⟨f,hf⟩
+  let e0 : Fin 2 → R := ![1,0]
+  let e1 : Fin 2 → R := ![0,1]
+  obtain ⟨p,r,hr,hn⟩ := row_kernel (f e0) (f e1)
+  let v : Fin 2 → R := ![p,r]
+  have hv : v = MulOpposite.op p • e0 + MulOpposite.op r • e1 := by
+    funext i
+    fin_cases i <;> simp [v, e0, e1, MulOpposite.smul_eq_mul_unop]
+  have h : f v = 0 := by
+    rw [hv, map_add, LinearMap.map_smul, LinearMap.map_smul]
+    exact hr
+  have hz : v = 0 := hf (h.trans f.map_zero.symm)
+  apply hn
+  exact ⟨congrFun hz 0, congrFun hz 1⟩
+
+theorem not_one : ¬ OMA.S_mo_317422.RightMonoSucc R 1 := by
   rintro ⟨f, hf⟩
-  exact not_injective f hf
+  apply small_no
+  let g : (Fin 2 → R) →ₗ[Rᵐᵒᵖ] R :=
+    { toFun := fun v => f v 0
+      map_add' := fun a b => congrFun (map_add f a b) 0
+      map_smul' := fun a b => congrFun (f.map_smul a b) 0 }
+  refine ⟨g, ?_⟩
+  intro a b h
+  apply hf
+  funext i
+  have hi : i = 0 := Subsingleton.elim _ _
+  subst i
+  exact h
+
+end OMA.RankEx
+
+theorem OMA.solution : type_of% @OMA.S_mo_317422.main := by
+  exact ⟨OMA.RankEx.R, inferInstance, OMA.RankEx.not_one, 2, by omega,
+    OMA.RankEx.big, OMA.RankEx.big_inj⟩

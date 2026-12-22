@@ -83,12 +83,6 @@ theorem exists_F (v : V) : ∃ i, F v = pot v i :=
   max_ex (max_ex (max_ex (max_ex (max_ex (⟨0, rfl⟩) ⟨1, rfl⟩) ⟨2, rfl⟩) ⟨3, rfl⟩) ⟨4, rfl⟩) ⟨5, rfl⟩
 
 /-- A statement about every vertex class follows from the statements about each class. -/
-theorem cls (P : Fin 10 → Prop) (h0 : P 0) (h1 : P 1) (h2 : P 2) (h3 : P 3) (h4 : P 4) (h5 : P 5) (h6 : P 6) (h7 : P 7) (h8 : P 8) (h9 : P 9) : ∀ s, P s := by
-  intro s
-  fin_cases s
-  exacts [h0, h1, h2, h3, h4, h5, h6, h7, h8, h9]
-
-/-- The change of the potential of facet j along the edge e. -/
 def dl (e : Fin 10 × Fin 10 × ℤ × ℤ) (j : Fin 6) : ℤ := Ac j * e.2.2.1 + Bc j * e.2.2.2 + Cc e.2.1 j - Cc e.1 j
 
 theorem E_step : ∀ e ∈ E, ∀ j : Fin 6, dl e j ≤ 1 ∧ -dl e j ≤ 1 := by
@@ -1554,14 +1548,6 @@ theorem b_shift (n : ℕ) (hn : 1 ≤ n) : b (n + 10) = b n + 1 * dv (n - 1) := 
   ring
 
 /-- b on the residue class of 1 + j mod 10. -/
-theorem b_res (k j : ℕ) (hj : j < 10) : b (10 * k + (1 + j)) = dv j * k + tblV j := by
-  rw [b, if_neg (show ¬ (10 * k + (1 + j) < 1) by omega),
-    show 10 * k + (1 + j) - 1 = j + 10 * k by omega, dv, dv, Nat.add_mul_mod_self_left,
-    Nat.add_mul_div_left _ _ (by norm_num : 0 < 10), Nat.mod_eq_of_lt hj, Nat.div_eq_of_lt hj]
-  ring
-
-/-- The window at n = 1 + r: every piece length is nonnegative, the closed form agrees with b, and
-the growth over 10 terms agrees with the steps. -/
 noncomputable def periodR (r : ℕ) : Bool :=
   (allR 10 fun s => allR 6 fun i => !divN s i r || Nat.ble (wN s i) (lenN s i r)) &&
     Nat.beq (sumR 10 fun s => sumR 6 fun i => cond (divN s i r) (Nat.sub (lenN s i r) (wN s i)) 0)
@@ -1811,78 +1797,6 @@ def dconst_baseK : PLift (∀ r : ℕ, r < 10 → dtabV r = 56) :=
 
 theorem dconst_base : ∀ r : ℕ, r < 10 → dtabV r = 56 := dconst_baseK.down
 
-theorem dv_const : ∀ t : ℕ, dv t = 56 := by
-  intro t
-  rw [dv]
-  exact dconst_base _ (Nat.mod_lt _ (by norm_num))
-
-/-- The step a(n + 10) = a(n) + 56 for n ≥ 1. -/
-theorem a_step (n : ℕ) (hn : 1 ≤ n) : a (n + 10) = a n + 56 := by
-  rw [a_eq_b, a_eq_b, b_step n hn, dv_const]
-
-/-! The steps and the values on one period, by the kernel in pieces of 8 residues, and the closed form
-per residue on each piece. -/
-
-def closedK0 : PLift (dv 0 = 56 ∧ tblV 0 = 6 ∧ dv 1 = 56 ∧ tblV 1 = 11 ∧ dv 2 = 56 ∧ tblV 2 = 16 ∧ dv 3 = 56 ∧ tblV 3 = 22 ∧ dv 4 = 56 ∧ tblV 4 = 28 ∧ dv 5 = 56 ∧ tblV 5 = 34 ∧ dv 6 = 56 ∧ tblV 6 = 40 ∧ dv 7 = 56 ∧ tblV 7 = 45) :=
-  ⟨by decide +kernel⟩
-
-def closedK1 : PLift (dv 8 = 56 ∧ tblV 8 = 50 ∧ dv 9 = 56 ∧ tblV 9 = 56) :=
-  ⟨by decide +kernel⟩
-
-theorem a_closed0 (k : ℕ) :
-    a (10 * k + 1) = 56 * k + 6 ∧
-    a (10 * k + 2) = 56 * k + 11 ∧
-    a (10 * k + 3) = 56 * k + 16 ∧
-    a (10 * k + 4) = 56 * k + 22 ∧
-    a (10 * k + 5) = 56 * k + 28 ∧
-    a (10 * k + 6) = 56 * k + 34 ∧
-    a (10 * k + 7) = 56 * k + 40 ∧
-    a (10 * k + 8) = 56 * k + 45 := by
-  obtain ⟨c0, c1, c2, c3, c4, c5, c6, c7, c8, c9, c10, c11, c12, c13, c14, c15⟩ := closedK0.down
-  simp only [a_eq_b]
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-  · rw [show 10 * k + 1 = 10 * k + (1 + 0) from rfl, b_res k 0 (by decide), c0, c1]
-  · rw [show 10 * k + 2 = 10 * k + (1 + 1) from rfl, b_res k 1 (by decide), c2, c3]
-  · rw [show 10 * k + 3 = 10 * k + (1 + 2) from rfl, b_res k 2 (by decide), c4, c5]
-  · rw [show 10 * k + 4 = 10 * k + (1 + 3) from rfl, b_res k 3 (by decide), c6, c7]
-  · rw [show 10 * k + 5 = 10 * k + (1 + 4) from rfl, b_res k 4 (by decide), c8, c9]
-  · rw [show 10 * k + 6 = 10 * k + (1 + 5) from rfl, b_res k 5 (by decide), c10, c11]
-  · rw [show 10 * k + 7 = 10 * k + (1 + 6) from rfl, b_res k 6 (by decide), c12, c13]
-  · rw [show 10 * k + 8 = 10 * k + (1 + 7) from rfl, b_res k 7 (by decide), c14, c15]
-
-theorem a_closed1 (k : ℕ) :
-    a (10 * k + 9) = 56 * k + 50 ∧
-    a (10 * k + 10) = 56 * k + 56 := by
-  obtain ⟨c16, c17, c18, c19⟩ := closedK1.down
-  simp only [a_eq_b]
-  refine ⟨?_, ?_⟩
-  · rw [show 10 * k + 9 = 10 * k + (1 + 8) from rfl, b_res k 8 (by decide), c16, c17]
-  · rw [show 10 * k + 10 = 10 * k + (1 + 9) from rfl, b_res k 9 (by decide), c18, c19]
-
-/-- The closed form per residue of n mod 10, for n ≥ 1. -/
-theorem a_closed (k : ℕ) :
-    a (10 * k + 1) = 56 * k + 6 ∧
-    a (10 * k + 2) = 56 * k + 11 ∧
-    a (10 * k + 3) = 56 * k + 16 ∧
-    a (10 * k + 4) = 56 * k + 22 ∧
-    a (10 * k + 5) = 56 * k + 28 ∧
-    a (10 * k + 6) = 56 * k + 34 ∧
-    a (10 * k + 7) = 56 * k + 40 ∧
-    a (10 * k + 8) = 56 * k + 45 ∧
-    a (10 * k + 9) = 56 * k + 50 ∧
-    a (10 * k + 10) = 56 * k + 56 := by
-  obtain ⟨x0, x1, x2, x3, x4, x5, x6, x7⟩ := a_closed0 k
-  obtain ⟨x8, x9⟩ := a_closed1 k
-  exact ⟨x0, x1, x2, x3, x4, x5, x6, x7, x8, x9⟩
-
-def controlsK : PLift ((List.range 50).map b = [1, 6, 11, 16, 22, 28, 34, 40, 45, 50, 56, 62, 67, 72, 78, 84, 90, 96, 101, 106, 112, 118, 123, 128, 134, 140, 146, 152, 157, 162, 168, 174, 179, 184, 190, 196, 202, 208, 213, 218, 224, 230, 235, 240, 246, 252, 258, 264, 269, 274]) :=
-  ⟨by decide +kernel⟩
-
-/-- Controls: the entry's data a(0..49). -/
-theorem controls : (List.range 50).map a =
-    [1, 6, 11, 16, 22, 28, 34, 40, 45, 50, 56, 62, 67, 72, 78, 84, 90, 96, 101, 106, 112, 118, 123, 128, 134, 140, 146, 152, 157, 162, 168, 174, 179, 184, 190, 196, 202, 208, 213, 218, 224, 230, 235, 240, 246, 252, 258, 264, 269, 274] := by
-  rw [show a = b from funext a_eq_b]
-  exact controlsK.down
 
 /-! The steps satisfy the recurrence, on one period of the residues (negative terms moved across). -/
 
@@ -1906,6 +1820,13 @@ def recur_baseK : PLift (∀ q : ℕ, q < 10 → b (q + 11) + 2 * b (q + 9) + 2 
 
 theorem recur_base : ∀ q : ℕ, q < 10 → b (q + 11) + 2 * b (q + 9) + 2 * b (q + 7) + 2 * b (q + 5) + 2 * b (q + 3) + b (q + 1) = 2 * b (q + 10) + 2 * b (q + 8) + 2 * b (q + 6) + 2 * b (q + 4) + 2 * b (q + 2) := recur_baseK.down
 
+private lemma add10 (v k : ℕ) : v + k + 10 = v + (k + 10) := Nat.add_assoc v k 10
+
+private lemma sub1 (v k : ℕ) (hk : 1 ≤ k) : v + k - 1 = v + (k - 1) := Nat.add_sub_assoc hk v
+
+private lemma sub11 (q k : ℕ) (hk : k ≤ 11) : q + 11 - k = q + (11 - k) := Nat.add_sub_assoc hk q
+
+
 theorem b_recur (q : ℕ) : (b (q + 11) : ℤ) = 2 * b (q + 10) - 2 * b (q + 9) + 2 * b (q + 8) - 2 * b (q + 7) + 2 * b (q + 6) - 2 * b (q + 5) + 2 * b (q + 4) - 2 * b (q + 3) + 2 * b (q + 2) - b (q + 1) := by
   induction q using Nat.strong_induction_on with
   | _ q ih =>
@@ -1917,59 +1838,59 @@ theorem b_recur (q : ℕ) : (b (q + 11) : ℤ) = 2 * b (q + 10) - 2 * b (q + 9) 
       have h0 : (b (v + 11) : ℤ) = 2 * b (v + 10) - 2 * b (v + 9) + 2 * b (v + 8) - 2 * b (v + 7) + 2 * b (v + 6) - 2 * b (v + 5) + 2 * b (v + 4) - 2 * b (v + 3) + 2 * b (v + 2) - b (v + 1) := ih (v + 0) (by omega)
       have hd := drec v
       have s1 : (b (v + 11) : ℤ) = b (v + 1) + dv (v + 0) := by
-        have h := b_step (v + 1) (le_trans (by decide : 1 ≤ 1) (Nat.le_add_left _ v))
-        rw [show v + 1 + 10 = v + 11 from Nat.add_assoc _ _ _,
-          show v + 1 - 1 = v + 0 from Nat.add_sub_assoc (by decide : 1 ≤ 1) v] at h
+        have h := b_step (v + 1) (by omega)
+        rw [add10 v 1,
+          sub1 v 1 (by decide)] at h
         exact_mod_cast h
       have s2 : (b (v + 12) : ℤ) = b (v + 2) + dv (v + 1) := by
-        have h := b_step (v + 2) (le_trans (by decide : 1 ≤ 2) (Nat.le_add_left _ v))
-        rw [show v + 2 + 10 = v + 12 from Nat.add_assoc _ _ _,
-          show v + 2 - 1 = v + 1 from Nat.add_sub_assoc (by decide : 1 ≤ 2) v] at h
+        have h := b_step (v + 2) (by omega)
+        rw [add10 v 2,
+          sub1 v 2 (by decide)] at h
         exact_mod_cast h
       have s3 : (b (v + 13) : ℤ) = b (v + 3) + dv (v + 2) := by
-        have h := b_step (v + 3) (le_trans (by decide : 1 ≤ 3) (Nat.le_add_left _ v))
-        rw [show v + 3 + 10 = v + 13 from Nat.add_assoc _ _ _,
-          show v + 3 - 1 = v + 2 from Nat.add_sub_assoc (by decide : 1 ≤ 3) v] at h
+        have h := b_step (v + 3) (by omega)
+        rw [add10 v 3,
+          sub1 v 3 (by decide)] at h
         exact_mod_cast h
       have s4 : (b (v + 14) : ℤ) = b (v + 4) + dv (v + 3) := by
-        have h := b_step (v + 4) (le_trans (by decide : 1 ≤ 4) (Nat.le_add_left _ v))
-        rw [show v + 4 + 10 = v + 14 from Nat.add_assoc _ _ _,
-          show v + 4 - 1 = v + 3 from Nat.add_sub_assoc (by decide : 1 ≤ 4) v] at h
+        have h := b_step (v + 4) (by omega)
+        rw [add10 v 4,
+          sub1 v 4 (by decide)] at h
         exact_mod_cast h
       have s5 : (b (v + 15) : ℤ) = b (v + 5) + dv (v + 4) := by
-        have h := b_step (v + 5) (le_trans (by decide : 1 ≤ 5) (Nat.le_add_left _ v))
-        rw [show v + 5 + 10 = v + 15 from Nat.add_assoc _ _ _,
-          show v + 5 - 1 = v + 4 from Nat.add_sub_assoc (by decide : 1 ≤ 5) v] at h
+        have h := b_step (v + 5) (by omega)
+        rw [add10 v 5,
+          sub1 v 5 (by decide)] at h
         exact_mod_cast h
       have s6 : (b (v + 16) : ℤ) = b (v + 6) + dv (v + 5) := by
-        have h := b_step (v + 6) (le_trans (by decide : 1 ≤ 6) (Nat.le_add_left _ v))
-        rw [show v + 6 + 10 = v + 16 from Nat.add_assoc _ _ _,
-          show v + 6 - 1 = v + 5 from Nat.add_sub_assoc (by decide : 1 ≤ 6) v] at h
+        have h := b_step (v + 6) (by omega)
+        rw [add10 v 6,
+          sub1 v 6 (by decide)] at h
         exact_mod_cast h
       have s7 : (b (v + 17) : ℤ) = b (v + 7) + dv (v + 6) := by
-        have h := b_step (v + 7) (le_trans (by decide : 1 ≤ 7) (Nat.le_add_left _ v))
-        rw [show v + 7 + 10 = v + 17 from Nat.add_assoc _ _ _,
-          show v + 7 - 1 = v + 6 from Nat.add_sub_assoc (by decide : 1 ≤ 7) v] at h
+        have h := b_step (v + 7) (by omega)
+        rw [add10 v 7,
+          sub1 v 7 (by decide)] at h
         exact_mod_cast h
       have s8 : (b (v + 18) : ℤ) = b (v + 8) + dv (v + 7) := by
-        have h := b_step (v + 8) (le_trans (by decide : 1 ≤ 8) (Nat.le_add_left _ v))
-        rw [show v + 8 + 10 = v + 18 from Nat.add_assoc _ _ _,
-          show v + 8 - 1 = v + 7 from Nat.add_sub_assoc (by decide : 1 ≤ 8) v] at h
+        have h := b_step (v + 8) (by omega)
+        rw [add10 v 8,
+          sub1 v 8 (by decide)] at h
         exact_mod_cast h
       have s9 : (b (v + 19) : ℤ) = b (v + 9) + dv (v + 8) := by
-        have h := b_step (v + 9) (le_trans (by decide : 1 ≤ 9) (Nat.le_add_left _ v))
-        rw [show v + 9 + 10 = v + 19 from Nat.add_assoc _ _ _,
-          show v + 9 - 1 = v + 8 from Nat.add_sub_assoc (by decide : 1 ≤ 9) v] at h
+        have h := b_step (v + 9) (by omega)
+        rw [add10 v 9,
+          sub1 v 9 (by decide)] at h
         exact_mod_cast h
       have s10 : (b (v + 20) : ℤ) = b (v + 10) + dv (v + 9) := by
-        have h := b_step (v + 10) (le_trans (by decide : 1 ≤ 10) (Nat.le_add_left _ v))
-        rw [show v + 10 + 10 = v + 20 from Nat.add_assoc _ _ _,
-          show v + 10 - 1 = v + 9 from Nat.add_sub_assoc (by decide : 1 ≤ 10) v] at h
+        have h := b_step (v + 10) (by omega)
+        rw [add10 v 10,
+          sub1 v 10 (by decide)] at h
         exact_mod_cast h
       have s11 : (b (v + 21) : ℤ) = b (v + 11) + dv (v + 10) := by
-        have h := b_step (v + 11) (le_trans (by decide : 1 ≤ 11) (Nat.le_add_left _ v))
-        rw [show v + 11 + 10 = v + 21 from Nat.add_assoc _ _ _,
-          show v + 11 - 1 = v + 10 from Nat.add_sub_assoc (by decide : 1 ≤ 11) v] at h
+        have h := b_step (v + 11) (by omega)
+        rw [add10 v 11,
+          sub1 v 11 (by decide)] at h
         exact_mod_cast h
       show (b (v + 21) : ℤ) = 2 * b (v + 20) - 2 * b (v + 19) + 2 * b (v + 18) - 2 * b (v + 17) + 2 * b (v + 16) - 2 * b (v + 15) + 2 * b (v + 14) - 2 * b (v + 13) + 2 * b (v + 12) - b (v + 11)
       linear_combination s11 - (2) * s10 - (-2) * s9 - (2) * s8 - (-2) * s7 - (2) * s6 - (-2) * s5 - (2) * s4 - (-2) * s3 - (2) * s2 - (-1) * s1 + h0 + hd
@@ -1978,7 +1899,7 @@ theorem b_recur (q : ℕ) : (b (q + 11) : ℤ) = 2 * b (q + 10) - 2 * b (q + 9) 
 theorem recur : ∀ n : ℕ, 10 < n → (a n : ℤ) = 2 * a (n - 1) - 2 * a (n - 2) + 2 * a (n - 3) - 2 * a (n - 4) + 2 * a (n - 5) - 2 * a (n - 6) + 2 * a (n - 7) - 2 * a (n - 8) + 2 * a (n - 9) - a (n - 10) := by
   intro n hn
   obtain ⟨q, rfl⟩ : ∃ q, n = q + 11 := ⟨n - 11, by omega⟩
-  rw [show q + 11 - 1 = q + 10 from Nat.add_sub_assoc (by decide : 1 ≤ 11) q, show q + 11 - 2 = q + 9 from Nat.add_sub_assoc (by decide : 2 ≤ 11) q, show q + 11 - 3 = q + 8 from Nat.add_sub_assoc (by decide : 3 ≤ 11) q, show q + 11 - 4 = q + 7 from Nat.add_sub_assoc (by decide : 4 ≤ 11) q, show q + 11 - 5 = q + 6 from Nat.add_sub_assoc (by decide : 5 ≤ 11) q, show q + 11 - 6 = q + 5 from Nat.add_sub_assoc (by decide : 6 ≤ 11) q, show q + 11 - 7 = q + 4 from Nat.add_sub_assoc (by decide : 7 ≤ 11) q, show q + 11 - 8 = q + 3 from Nat.add_sub_assoc (by decide : 8 ≤ 11) q, show q + 11 - 9 = q + 2 from Nat.add_sub_assoc (by decide : 9 ≤ 11) q, show q + 11 - 10 = q + 1 from Nat.add_sub_assoc (by decide : 10 ≤ 11) q]
+  rw [sub11 q 1 (by decide), sub11 q 2 (by decide), sub11 q 3 (by decide), sub11 q 4 (by decide), sub11 q 5 (by decide), sub11 q 6 (by decide), sub11 q 7 (by decide), sub11 q 8 (by decide), sub11 q 9 (by decide), sub11 q 10 (by decide)]
   simp only [a_eq_b]
   exact b_recur q
 
@@ -2033,7 +1954,7 @@ theorem gf_high (q : ℕ) :
   have h : (b (q + 11) : ℤ) = 2 * b (q + 10) - 2 * b (q + 9) + 2 * b (q + 8) - 2 * b (q + 7) + 2 * b (q + 6) - 2 * b (q + 5) + 2 * b (q + 4) - 2 * b (q + 3) + 2 * b (q + 2) - b (q + 1) := b_recur (q + 0)
   have hq := congrArg (fun z : ℤ => (z : ℚ)) h
   push_cast at hq
-  simp only [show q + 11 - 1 = q + 10 from Nat.add_sub_assoc (by decide : 1 ≤ 11) q, show q + 11 - 2 = q + 9 from Nat.add_sub_assoc (by decide : 2 ≤ 11) q, show q + 11 - 3 = q + 8 from Nat.add_sub_assoc (by decide : 3 ≤ 11) q, show q + 11 - 4 = q + 7 from Nat.add_sub_assoc (by decide : 4 ≤ 11) q, show q + 11 - 5 = q + 6 from Nat.add_sub_assoc (by decide : 5 ≤ 11) q, show q + 11 - 6 = q + 5 from Nat.add_sub_assoc (by decide : 6 ≤ 11) q, show q + 11 - 7 = q + 4 from Nat.add_sub_assoc (by decide : 7 ≤ 11) q, show q + 11 - 8 = q + 3 from Nat.add_sub_assoc (by decide : 8 ≤ 11) q, show q + 11 - 9 = q + 2 from Nat.add_sub_assoc (by decide : 9 ≤ 11) q, show q + 11 - 10 = q + 1 from Nat.add_sub_assoc (by decide : 10 ≤ 11) q, show 1 ≤ q + 11 from le_trans (by decide : 1 ≤ 11) (Nat.le_add_left 11 q), show 2 ≤ q + 11 from le_trans (by decide : 2 ≤ 11) (Nat.le_add_left 11 q), show 3 ≤ q + 11 from le_trans (by decide : 3 ≤ 11) (Nat.le_add_left 11 q), show 4 ≤ q + 11 from le_trans (by decide : 4 ≤ 11) (Nat.le_add_left 11 q), show 5 ≤ q + 11 from le_trans (by decide : 5 ≤ 11) (Nat.le_add_left 11 q), show 6 ≤ q + 11 from le_trans (by decide : 6 ≤ 11) (Nat.le_add_left 11 q), show 7 ≤ q + 11 from le_trans (by decide : 7 ≤ 11) (Nat.le_add_left 11 q), show 8 ≤ q + 11 from le_trans (by decide : 8 ≤ 11) (Nat.le_add_left 11 q), show 9 ≤ q + 11 from le_trans (by decide : 9 ≤ 11) (Nat.le_add_left 11 q), show 10 ≤ q + 11 from le_trans (by decide : 10 ≤ 11) (Nat.le_add_left 11 q), show ¬ q + 11 = 0 from Nat.ne_of_gt (lt_of_lt_of_le (by decide : 0 < 11) (Nat.le_add_left 11 q)), show ¬ q + 11 = 1 from Nat.ne_of_gt (lt_of_lt_of_le (by decide : 1 < 11) (Nat.le_add_left 11 q)), show ¬ q + 11 = 2 from Nat.ne_of_gt (lt_of_lt_of_le (by decide : 2 < 11) (Nat.le_add_left 11 q)), show ¬ q + 11 = 3 from Nat.ne_of_gt (lt_of_lt_of_le (by decide : 3 < 11) (Nat.le_add_left 11 q)), show ¬ q + 11 = 4 from Nat.ne_of_gt (lt_of_lt_of_le (by decide : 4 < 11) (Nat.le_add_left 11 q)), show ¬ q + 11 = 5 from Nat.ne_of_gt (lt_of_lt_of_le (by decide : 5 < 11) (Nat.le_add_left 11 q)), show ¬ q + 11 = 6 from Nat.ne_of_gt (lt_of_lt_of_le (by decide : 6 < 11) (Nat.le_add_left 11 q)), show ¬ q + 11 = 7 from Nat.ne_of_gt (lt_of_lt_of_le (by decide : 7 < 11) (Nat.le_add_left 11 q)), show ¬ q + 11 = 8 from Nat.ne_of_gt (lt_of_lt_of_le (by decide : 8 < 11) (Nat.le_add_left 11 q)), show ¬ q + 11 = 9 from Nat.ne_of_gt (lt_of_lt_of_le (by decide : 9 < 11) (Nat.le_add_left 11 q)), show ¬ q + 11 = 10 from Nat.ne_of_gt (lt_of_lt_of_le (by decide : 10 < 11) (Nat.le_add_left 11 q)), if_true, if_false]
+  simp only [sub11 q 1 (by decide), sub11 q 2 (by decide), sub11 q 3 (by decide), sub11 q 4 (by decide), sub11 q 5 (by decide), sub11 q 6 (by decide), sub11 q 7 (by decide), sub11 q 8 (by decide), sub11 q 9 (by decide), sub11 q 10 (by decide), show 1 ≤ q + 11 from by omega, show 2 ≤ q + 11 from by omega, show 3 ≤ q + 11 from by omega, show 4 ≤ q + 11 from by omega, show 5 ≤ q + 11 from by omega, show 6 ≤ q + 11 from by omega, show 7 ≤ q + 11 from by omega, show 8 ≤ q + 11 from by omega, show 9 ≤ q + 11 from by omega, show 10 ≤ q + 11 from by omega, show ¬ q + 11 = 0 from by omega, show ¬ q + 11 = 1 from by omega, show ¬ q + 11 = 2 from by omega, show ¬ q + 11 = 3 from by omega, show ¬ q + 11 = 4 from by omega, show ¬ q + 11 = 5 from by omega, show ¬ q + 11 = 6 from by omega, show ¬ q + 11 = 7 from by omega, show ¬ q + 11 = 8 from by omega, show ¬ q + 11 = 9 from by omega, show ¬ q + 11 = 10 from by omega, if_true, if_false]
   linear_combination (1) * hq
 
 open PowerSeries in
@@ -2063,42 +1984,13 @@ theorem gf : PowerSeries.mk (fun n => (a n : ℚ)) * ((X - 1) ^ 2 * (X ^ 4 - X ^
     linarith [gf_high q]
 
 end Count
-
-open PowerSeries in
-/-- The generating function. -/
-theorem gf : PowerSeries.mk (fun n => (a n : ℚ)) * ((X - 1) ^ 2 * (X ^ 4 - X ^ 3 + X ^ 2 - X + 1) * (X ^ 4 + X ^ 3 + X ^ 2 + X + 1)) =
-      X ^ 10 + 4 * X ^ 9 + X ^ 8 + 4 * X ^ 7 + 2 * X ^ 6 + 4 * X ^ 5 + 2 * X ^ 4 + 4 * X ^ 3 + X ^ 2 + 4 * X + 1 := Count.gf
-
-/-- The recurrence. -/
-theorem recur : ∀ n : ℕ, 10 < n → (a n : ℤ) = 2 * a (n - 1) - 2 * a (n - 2) + 2 * a (n - 3) - 2 * a (n - 4) + 2 * a (n - 5) - 2 * a (n - 6) + 2 * a (n - 7) - 2 * a (n - 8) + 2 * a (n - 9) - a (n - 10) := Count.recur
-
-/-- Controls: the entry's data a(0..49). -/
-theorem controls : (List.range 50).map a =
-    [1, 6, 11, 16, 22, 28, 34, 40, 45, 50, 56, 62, 67, 72, 78, 84, 90, 96, 101, 106, 112, 118, 123, 128, 134, 140, 146, 152, 157, 162, 168, 174, 179, 184, 190, 196, 202, 208, 213, 218, 224, 230, 235, 240, 246, 252, 258, 264, 269, 274] := Count.controls
-
-/-- The step a(n + 10) = a(n) + 56 for n ≥ 1. -/
-theorem a_step (n : ℕ) (hn : 1 ≤ n) : a (n + 10) = a n + 56 := Count.a_step n hn
-
-/-- The closed form per residue of n mod 10, for n ≥ 1. -/
-theorem a_closed (k : ℕ) :
-    a (10 * k + 1) = 56 * k + 6 ∧
-    a (10 * k + 2) = 56 * k + 11 ∧
-    a (10 * k + 3) = 56 * k + 16 ∧
-    a (10 * k + 4) = 56 * k + 22 ∧
-    a (10 * k + 5) = 56 * k + 28 ∧
-    a (10 * k + 6) = 56 * k + 34 ∧
-    a (10 * k + 7) = 56 * k + 40 ∧
-    a (10 * k + 8) = 56 * k + 45 ∧
-    a (10 * k + 9) = 56 * k + 50 ∧
-    a (10 * k + 10) = 56 * k + 56 := Count.a_closed k
-
 open PowerSeries in
 /-- main of the statement, word for word. -/
 theorem conjecture :
     PowerSeries.mk (fun n => (a n : ℚ)) * ((X - 1) ^ 2 * (X ^ 4 - X ^ 3 + X ^ 2 - X + 1) * (X ^ 4 + X ^ 3 + X ^ 2 + X + 1)) =
       X ^ 10 + 4 * X ^ 9 + X ^ 8 + 4 * X ^ 7 + 2 * X ^ 6 + 4 * X ^ 5 + 2 * X ^ 4 + 4 * X ^ 3 + X ^ 2 + 4 * X + 1 ∧
     ∀ n : ℕ, 10 < n → (a n : ℤ) = 2 * a (n - 1) - 2 * a (n - 2) + 2 * a (n - 3) - 2 * a (n - 4) + 2 * a (n - 5) - 2 * a (n - 6) + 2 * a (n - 7) - 2 * a (n - 8) + 2 * a (n - 9) - a (n - 10) :=
-  ⟨gf, recur⟩
+  ⟨Count.gf, Count.recur⟩
 
 end OMA.S_oeis_a315496
 

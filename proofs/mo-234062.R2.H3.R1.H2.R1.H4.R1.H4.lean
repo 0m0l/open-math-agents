@@ -91,53 +91,6 @@ def LemmaC_window : Prop :=
 def LemmaC_large : Prop :=
   ∀ m : ℕ, 30 ≤ m → ∀ a : ℝ, 10 ≤ a → ∀ ξ : ℝ, 157 / 50 ≤ ξ → LemmaCcos m a ξ
 
-/-- evenness in `ξ` -/
-theorem lemmaCcos_neg (m : ℕ) (a ξ : ℝ) : LemmaCcos m a (-ξ) ↔ LemmaCcos m a ξ := by
-  unfold LemmaCcos
-  have h : (fun t => Fprof m a t * Real.cos (-ξ * t)) = (fun t => Fprof m a t * Real.cos (ξ * t)) := by
-    funext t; rw [neg_mul, Real.cos_neg]
-  rw [h]
-
-/-- GLUE: the four pieces give Lemma C -/
-theorem lemmaC_of_split (h1 : LemmaC_end1) (h2 : LemmaC_small) (h3 : LemmaC_window)
-    (h4 : LemmaC_large) : LemmaC := by
-  intro m hm a ha hL ξ
-  have key : ∀ x : ℝ, 0 ≤ x → LemmaCcos m a x := by
-    intro x hx
-    rcases le_or_gt x (157 / 50) with hx1 | hx1
-    · exact h1 m hm a ha x hx hx1
-    · rcases le_or_gt a (1 / 2) with ha1 | ha1
-      · exact h2 m hm a ha ha1 hL x hx1.le
-      · rcases le_or_gt a 10 with ha2 | ha2
-        · exact h3 m hm a ha1.le ha2 x hx1.le
-        · exact h4 m hm a ha2.le x hx1.le
-  rcases le_or_gt 0 ξ with hξ | hξ
-  · exact key ξ hξ
-  · have := key (-ξ) (by linarith)
-    exact (lemmaCcos_neg m a ξ).mp this
-
-/-! ## END 1, proved: `0 ≤ ξ ≤ 157/50 (< π)` (universal END 1, wDH5.24): `F ≥ 0` decreasing on `[0,1]` ⇒
-`∫₀¹ F cos ξt ≥ ∫₀¹ F cos πt = ∫₀^{1/2} (F t − F (1−t)) cos πt ≥ 0`. -/
-
-lemma gprof_anti {m : ℕ} (hm : 0 < m) {a : ℝ} (ha : 0 < a) {s u : ℝ} (hs : 0 ≤ s) (hsu : s ≤ u) (hu : u ≤ 1) :
-    0 ≤ gprof m a u ∧ gprof m a u ≤ gprof m a s := by
-  unfold gprof
-  have hmR : (0:ℝ) < m := by exact_mod_cast hm
-  have hsq : s ^ 2 ≤ u ^ 2 := by nlinarith
-  have hu2 : u ^ 2 ≤ 1 := by nlinarith
-  have hU1 : Real.sqrt (a ^ 2 + s ^ 2) ≤ Real.sqrt (a ^ 2 + u ^ 2) := Real.sqrt_le_sqrt (by linarith)
-  have hU2 : Real.sqrt (a ^ 2 + u ^ 2) ≤ Real.sqrt (1 + a ^ 2) := Real.sqrt_le_sqrt (by linarith)
-  have hUu : 0 ≤ Real.sqrt (1 + a ^ 2) - Real.sqrt (a ^ 2 + u ^ 2) := by linarith
-  have hUle : Real.sqrt (1 + a ^ 2) - Real.sqrt (a ^ 2 + u ^ 2) ≤ Real.sqrt (1 + a ^ 2) - Real.sqrt (a ^ 2 + s ^ 2) := by
-    linarith
-  have hs0 : 0 < a ^ 2 + s ^ 2 := by positivity
-  have hVle : a ^ 2 / (2 * (m:ℝ) * (a ^ 2 + u ^ 2)) ≤ a ^ 2 / (2 * (m:ℝ) * (a ^ 2 + s ^ 2)) := by
-    apply div_le_div_of_nonneg_left (by positivity) (by positivity)
-    nlinarith
-  have hVu : 0 ≤ 1 + a ^ 2 / (2 * (m:ℝ) * (a ^ 2 + u ^ 2)) := by positivity
-  refine ⟨mul_nonneg hUu hVu, ?_⟩
-  apply mul_le_mul hUle (by linarith) hVu (by linarith)
-
 end WDG234LC
 
 namespace WDJ234
@@ -498,12 +451,6 @@ noncomputable def Rr (a t : ℝ) : ℝ := Real.sqrt (a * a + t * t)
 noncomputable def cc (a : ℝ) : ℝ := Real.sqrt (1 + a * a)
 noncomputable def iR (a t : ℝ) : ℝ := (Rr a t)⁻¹
 
-lemma Rr_pos {a : ℝ} (ha : 0 < a) (t : ℝ) : 0 < Rr a t :=
-  Real.sqrt_pos.2 (by nlinarith [mul_pos ha ha, mul_self_nonneg t])
-lemma Rr_sq (a t : ℝ) : Rr a t * Rr a t = a * a + t * t :=
-  Real.mul_self_sqrt (add_nonneg (mul_self_nonneg a) (mul_self_nonneg t))
-lemma iR_mul {a : ℝ} (ha : 0 < a) (t : ℝ) : Rr a t * iR a t = 1 := mul_inv_cancel₀ (Rr_pos ha t).ne'
-
 noncomputable def nnf (a t : ℝ) : ℝ := cc a - Rr a t
 noncomputable def n1f (a t : ℝ) : ℝ := -(t * iR a t)
 noncomputable def n2f (a t : ℝ) : ℝ := -((a * a * (iR a t * iR a t)) * iR a t)
@@ -523,161 +470,7 @@ section deriv
 variable {a : ℝ} (ha : 0 < a) (e b : ℝ)
 include ha
 
-lemma hd_Rr (t : ℝ) : HasDerivAt (fun t => Rr a t) (t * iR a t) t := by
-  have h1 : HasDerivAt (fun t : ℝ => a * a + t * t) (1 * t + t * 1) t :=
-    ((hasDerivAt_id' t).mul (hasDerivAt_id' t)).const_add (a * a)
-  have hu : 0 < a * a + t * t := by nlinarith [mul_pos ha ha, mul_self_nonneg t]
-  have h2 := h1.sqrt hu.ne'
-  have hs : Real.sqrt (a * a + t * t) ≠ 0 := (Real.sqrt_pos.2 hu).ne'
-  refine h2.congr_deriv ?_
-  try simp only [Pi.mul_apply, Pi.add_apply, Pi.neg_apply, Pi.sub_apply]
-  unfold iR Rr
-  field_simp
-  ring
-
-lemma hd_iR (t : ℝ) : HasDerivAt (fun t => iR a t) (-(t * iR a t) * (iR a t * iR a t)) t := by
-  have := (hd_Rr ha t).inv (Rr_pos ha t).ne'
-  refine this.congr_deriv ?_
-  try simp only [Pi.mul_apply, Pi.add_apply, Pi.neg_apply, Pi.sub_apply]
-  unfold iR
-  ring
-
-lemma hd_nn (t : ℝ) : HasDerivAt (fun t => nnf a t) (n1f a t) t := by
-  have := (hd_Rr ha t).const_sub (cc a)
-  refine this.congr_deriv ?_
-  try simp only [Pi.mul_apply, Pi.add_apply, Pi.neg_apply, Pi.sub_apply]
-  unfold n1f
-  ring
-
-lemma hd_n1 (t : ℝ) : HasDerivAt (fun t => n1f a t) (n2f a t) t := by
-  have h := ((hasDerivAt_id' t).mul (hd_iR ha t)).neg
-  refine h.congr_deriv ?_
-  try simp only [Pi.mul_apply, Pi.add_apply, Pi.neg_apply, Pi.sub_apply]
-  unfold n2f
-  have hm := iR_mul ha t
-  have hs := Rr_sq a t
-  linear_combination (iR a t * (1 + Rr a t * iR a t)) * hm - (iR a t) ^ 3 * hs
-
-lemma hd_q (t : ℝ) : HasDerivAt (fun t => qf a e t) (q1f a e t) t := by
-  have hu := hd_iR ha t
-  have h := (((hu.mul hu).const_mul (e * (a * a))).mul_const (1 / 2)).const_add 1
-  refine h.congr_deriv ?_
-  try simp only [Pi.mul_apply, Pi.add_apply, Pi.neg_apply, Pi.sub_apply]
-  unfold q1f
-  ring
-
-lemma hd_q1 (t : ℝ) : HasDerivAt (fun t => q1f a e t) (q2f a e t) t := by
-  have hu := hd_iR ha t
-  have h := (((hasDerivAt_id' t).const_mul (e * (a * a))).mul ((hu.mul hu).mul (hu.mul hu))).neg
-  refine h.congr_deriv ?_
-  try simp only [Pi.mul_apply, Pi.add_apply, Pi.neg_apply, Pi.sub_apply]
-  unfold q2f
-  ring
-
-lemma hd_g (t : ℝ) : HasDerivAt (fun t => ggf a e t) (g1f a e t) t :=
-  (hd_nn ha t).mul (hd_q ha e t)
-
-lemma hd_g1 (t : ℝ) : HasDerivAt (fun t => g1f a e t) (g2f a e t) t := by
-  have h := ((hd_n1 ha t).mul (hd_q ha e t)).add ((hd_nn ha t).mul (hd_q1 ha e t))
-  refine h.congr_deriv ?_
-  try simp only [Pi.mul_apply, Pi.add_apply, Pi.neg_apply, Pi.sub_apply]
-  unfold g2f
-  ring
-
-lemma hd_F (t : ℝ) : HasDerivAt (fun t => FFf a e b t) (F1f a e b t) t := by
-  have hb : HasDerivAt (fun t : ℝ => 1 - b * t) (-(b * 1)) t := ((hasDerivAt_id' t).const_mul b).const_sub 1
-  have h := hb.mul ((hd_g ha e t).mul (hd_g ha e t))
-  refine h.congr_deriv ?_
-  try simp only [Pi.mul_apply, Pi.add_apply, Pi.neg_apply, Pi.sub_apply]
-  unfold F1f
-  ring
-
-lemma hd_F1 (t : ℝ) : HasDerivAt (fun t => F1f a e b t) (F2f a e b t) t := by
-  have hb : HasDerivAt (fun t : ℝ => 1 - b * t) (-(b * 1)) t := ((hasDerivAt_id' t).const_mul b).const_sub 1
-  have hgg := (hd_g ha e t).mul (hd_g ha e t)
-  have hgg1 := (hd_g ha e t).mul (hd_g1 ha e t)
-  have h := (hgg.const_mul (-b)).add (hb.mul (hgg1.const_mul 2))
-  refine h.congr_deriv ?_
-  try simp only [Pi.mul_apply, Pi.add_apply, Pi.neg_apply, Pi.sub_apply]
-  unfold F2f
-  ring
-
-lemma cont_iR : Continuous (fun t => iR a t) := by
-  have hR : Continuous (fun t => Rr a t) := by unfold Rr; fun_prop
-  exact hR.inv₀ (fun t => (Rr_pos ha t).ne')
-
-lemma cont_Rr : Continuous (fun t => Rr a t) := by unfold Rr; fun_prop
-
-lemma cont_F2 : Continuous (fun t => F2f a e b t) := by
-  have h1 := cont_iR ha
-  have h2 := cont_Rr ha
-  unfold F2f g1f g2f ggf nnf n1f n2f qf q1f q2f
-  fun_prop
-
 end deriv
-
-lemma Rr_one (a : ℝ) : Rr a 1 = cc a := by
-  unfold Rr cc; congr 1; ring
-
-lemma FF_one (a e b : ℝ) : FFf a e b 1 = 0 := by
-  simp [FFf, ggf, nnf, Rr_one]
-lemma F1_one (a e b : ℝ) : F1f a e b 1 = 0 := by
-  simp [F1f, ggf, nnf, Rr_one]
-
-/-- two integrations by parts as one FTC (wDG `ibp_cos2`, r10/lean/LargeFull.lean) -/
-lemma ibp_cos2 (f f1 f2 : ℝ → ℝ) {ξ : ℝ} (hξ : ξ ≠ 0)
-    (hf : ∀ t, HasDerivAt f (f1 t) t) (hf1 : ∀ t, HasDerivAt f1 (f2 t) t)
-    (hc2 : Continuous f2) (h1 : f 1 = 0) (h1' : f1 1 = 0) :
-    ξ ^ 2 * ∫ t in (0:ℝ)..1, f t * Real.cos (ξ * t) = -(f1 0) - ∫ t in (0:ℝ)..1, f2 t * Real.cos (ξ * t) := by
-  have hcf : Continuous f := continuous_iff_continuousAt.2 fun t => (hf t).continuousAt
-  have hcc : Continuous (fun t : ℝ => Real.cos (ξ * t)) := by fun_prop
-  have hi1 : IntervalIntegrable (fun t => f t * Real.cos (ξ * t)) MeasureTheory.volume 0 1 :=
-    (hcf.mul hcc).intervalIntegrable 0 1
-  have hi2 : IntervalIntegrable (fun t => f2 t * Real.cos (ξ * t) / ξ ^ 2) MeasureTheory.volume 0 1 :=
-    ((hc2.mul hcc).div_const _).intervalIntegrable 0 1
-  have hG : ∀ t ∈ Set.uIcc (0:ℝ) 1, HasDerivAt
-      (fun t => f t * Real.sin (ξ * t) / ξ + f1 t * Real.cos (ξ * t) / ξ ^ 2)
-      (f t * Real.cos (ξ * t) + f2 t * Real.cos (ξ * t) / ξ ^ 2) t := by
-    intro t _
-    have hs : HasDerivAt (fun t => Real.sin (ξ * t)) (Real.cos (ξ * t) * (ξ * 1)) t :=
-      ((hasDerivAt_id t).const_mul ξ).sin
-    have hc : HasDerivAt (fun t => Real.cos (ξ * t)) (-Real.sin (ξ * t) * (ξ * 1)) t :=
-      ((hasDerivAt_id t).const_mul ξ).cos
-    have h := (((hf t).fun_mul hs).div_const ξ).fun_add (((hf1 t).fun_mul hc).div_const (ξ ^ 2))
-    refine h.congr_deriv ?_
-    field_simp <;> ring
-  have hFTC := intervalIntegral.integral_eq_sub_of_hasDerivAt hG (hi1.add hi2)
-  rw [intervalIntegral.integral_add hi1 hi2, intervalIntegral.integral_div] at hFTC
-  simp only [h1, h1', zero_mul, zero_div, add_zero, zero_add, mul_zero, Real.sin_zero, Real.cos_zero,
-    mul_one, zero_sub] at hFTC
-  have hξ2 : ξ ^ 2 ≠ 0 := pow_ne_zero 2 hξ
-  have e1 : ∫ t in (0:ℝ)..1, f t * Real.cos (ξ * t)
-      = (-(f1 0) - ∫ t in (0:ℝ)..1, f2 t * Real.cos (ξ * t)) / ξ ^ 2 := by
-    rw [sub_div, neg_div]
-    linarith [hFTC]
-  rw [e1, mul_div_assoc', mul_div_cancel_left₀ _ hξ2]
-
-/-- `ξ² ∫₀¹ F cos ξt = ∫₀¹ F'' (1 − cos ξt)` for the profile -/
-lemma ibp_main {a : ℝ} (ha : 0 < a) (e b : ℝ) {ξ : ℝ} (hξ : ξ ≠ 0) :
-    ξ ^ 2 * ∫ t in (0:ℝ)..1, FFf a e b t * Real.cos (ξ * t)
-      = ∫ t in (0:ℝ)..1, F2f a e b t * (1 - Real.cos (ξ * t)) := by
-  rw [ibp_cos2 (fun t => FFf a e b t) (fun t => F1f a e b t) (fun t => F2f a e b t) hξ
-    (hd_F ha e b) (hd_F1 ha e b) (cont_F2 ha e b) (FF_one a e b) (F1_one a e b)]
-  have hc2 := cont_F2 ha e b
-  have hcc : Continuous (fun t : ℝ => Real.cos (ξ * t)) := by fun_prop
-  have hftc : ∫ t in (0:ℝ)..1, F2f a e b t = F1f a e b 1 - F1f a e b 0 :=
-    intervalIntegral.integral_eq_sub_of_hasDerivAt (fun t _ => hd_F1 ha e b t) (hc2.intervalIntegrable 0 1)
-  have hi1 : IntervalIntegrable (fun t => F2f a e b t) MeasureTheory.volume 0 1 := hc2.intervalIntegrable 0 1
-  have hi2 : IntervalIntegrable (fun t => F2f a e b t * Real.cos (ξ * t)) MeasureTheory.volume 0 1 :=
-    (hc2.mul hcc).intervalIntegrable 0 1
-  have e2 : ∫ t in (0:ℝ)..1, F2f a e b t * (1 - Real.cos (ξ * t))
-      = (∫ t in (0:ℝ)..1, F2f a e b t) - ∫ t in (0:ℝ)..1, F2f a e b t * Real.cos (ξ * t) := by
-    rw [← intervalIntegral.integral_sub hi1 hi2]
-    congr 1; funext t; ring
-  rw [e2, hftc, F1_one]
-  ring
-
-/-! ## Second-order Taylor bound and the pointwise cosine step (copied verbatim from wDG r10/lean/Chord.lean, WDG234L5, compiled there) -/
 
 lemma hd_tsq' (y : ℝ) : HasDerivAt (fun y : ℝ => y ^ 2) (2 * y) y := by
   simpa using hasDerivAt_pow 2 y
@@ -774,54 +567,9 @@ lemma cos_step (x d t : ℝ) :
 
 /-! ## Soundness of the `F''` enclosure and of the piecewise lower bounds -/
 
-lemma nn_eq {a : ℝ} (ha : 0 < a) (t : ℝ) : (1 - t * t) * (cc a + Rr a t)⁻¹ = nnf a t := by
-  have hc : 0 < cc a := Real.sqrt_pos.2 (by nlinarith [mul_self_nonneg a])
-  have hR := Rr_pos ha t
-  have hcs : cc a * cc a = 1 + a * a := Real.mul_self_sqrt (by nlinarith [mul_self_nonneg a])
-  have hRs := Rr_sq a t
-  have hne : cc a + Rr a t ≠ 0 := (add_pos hc hR).ne'
-  unfold nnf
-  rw [← div_eq_mul_inv, div_eq_iff hne]
-  linear_combination (-1 : ℝ) * hcs + hRs
-
 lemma mem_one : (Iz.c 1).mem 1 := by simpa using mem_c 1
 lemma mem_two : (Iz.c 2).mem 2 := by simpa using mem_c 2
 lemma mem_four : (Iz.c 4).mem 4 := by simpa using mem_c 4
-
-theorem F2iv_sound {T A E B J : Iz} {t a e b : ℝ} (ha0 : 0 < a)
-    (ht : T.mem t) (ha : A.mem a) (he : E.mem e) (hb : B.mem b) (h : F2iv T A E B = some J) :
-    J.mem (F2f a e b t) := by
-  unfold F2iv at h
-  simp only [Option.bind_eq_bind, Option.bind_eq_some_iff, Option.pure_def, Option.some.injEq] at h
-  obtain ⟨R, hR, c, hc, icR, hicR, iRv, hiR, rfl⟩ := h
-  have ma2 := mem_mul ha ha
-  have mt2 := mem_mul ht ht
-  have mR : R.mem (Rr a t) := mem_sqrt (mem_add ma2 mt2) hR
-  have mc : c.mem (cc a) := mem_sqrt (mem_add mem_one ma2) hc
-  have micR : icR.mem (cc a + Rr a t)⁻¹ := mem_inv (mem_add mc mR) hicR
-  have mn : (((Iz.c 1).sub (T.mul T)).mul icR).mem (nnf a t) := by
-    rw [← nn_eq ha0 t]; exact mem_mul (mem_sub mem_one mt2) micR
-  have miR : iRv.mem (iR a t) := mem_inv mR hiR
-  have miR2 := mem_mul miR miR
-  have miR4 := mem_mul miR2 miR2
-  have mn1 : ((T.mul iRv).neg).mem (n1f a t) := mem_neg (mem_mul ht miR)
-  have mn2 : ((((A.mul A).mul (iRv.mul iRv)).mul iRv).neg).mem (n2f a t) :=
-    mem_neg (mem_mul (mem_mul ma2 miR2) miR)
-  have mea := mem_mul he ma2
-  have mq : ((Iz.c 1).add (((E.mul (A.mul A)).mul (iRv.mul iRv)).mul Iz.half)).mem (qf a e t) :=
-    mem_add mem_one (mem_mul (mem_mul mea miR2) mem_half)
-  have mq1 : ((((E.mul (A.mul A)).mul T).mul ((iRv.mul iRv).mul (iRv.mul iRv))).neg).mem (q1f a e t) :=
-    mem_neg (mem_mul (mem_mul mea ht) miR4)
-  have mq2 : ((((E.mul (A.mul A)).mul ((iRv.mul iRv).mul (iRv.mul iRv))).neg).add
-      ((((Iz.c 4).mul (E.mul (A.mul A))).mul (T.mul T)).mul
-        (((iRv.mul iRv).mul (iRv.mul iRv)).mul (iRv.mul iRv)))).mem (q2f a e t) :=
-    mem_add (mem_neg (mem_mul mea miR4)) (mem_mul (mem_mul (mem_mul mem_four mea) mt2) (mem_mul miR4 miR2))
-  have mg := mem_mul mn mq
-  have mg1 := mem_add (mem_mul mn1 mq) (mem_mul mn mq1)
-  have mg2 := mem_add (mem_add (mem_mul mn2 mq) (mem_mul mem_two (mem_mul mn1 mq1))) (mem_mul mn mq2)
-  have mbt := mem_sub mem_one (mem_mul hb ht)
-  exact mem_sub (mem_mul mbt (mem_add (mem_mul mem_two (mem_mul mg1 mg1)) (mem_mul mem_two (mem_mul mg mg2))))
-    (mem_mul mem_four (mem_mul hb (mem_mul mg mg1)))
 
 /-- the lower bounds `los` (from index `i`) hold piecewise for `f` -/
 def losBound (f : ℝ → ℝ) (N : ℕ) : ℕ → List ℤ → Prop
@@ -850,30 +598,6 @@ lemma mem_tpiece {i : ℕ} {t : ℝ} (ht : t ∈ Set.Icc ((i : ℝ) / 64) (((i :
   constructor
   · rw [h1]; exact ht.1
   · rw [h2]; exact ht.2
-
-theorem losOK_sound {A E B : Iz} {a e b : ℝ} (ha0 : 0 < a) (ha : A.mem a) (he : E.mem e) (hb : B.mem b) :
-    ∀ (ls : List ℤ) (i : ℕ), losOK 64 A E B i ls = true → i + ls.length = 64 ∧ losBound (F2f a e b) 64 i ls := by
-  intro ls
-  induction ls with
-  | nil =>
-    intro i h
-    simp only [losOK, beq_iff_eq] at h
-    exact ⟨by simpa using h, trivial⟩
-  | cons l ls ih =>
-    intro i h
-    simp only [losOK, Bool.and_eq_true] at h
-    obtain ⟨h1, h2⟩ := h
-    obtain ⟨hl, hb'⟩ := ih (i + 1) h2
-    refine ⟨by simp only [List.length_cons]; omega, ?_, hb'⟩
-    intro t ht
-    cases hJ : F2iv (tpiece 64 i) A E B with
-    | none => simp [hJ] at h1
-    | some J =>
-      simp only [hJ, decide_eq_true_eq] at h1
-      have hm := F2iv_sound ha0 (mem_tpiece (by exact_mod_cast ht)) ha he hb hJ
-      exact le_trans (vz_le h1) hm.1
-
-/-! ## Trigonometric enclosures: rotations -/
 
 lemma mem_zero : (Iz.pt 0).mem 0 := by simpa [vz] using mem_pt 0
 
@@ -940,26 +664,6 @@ lemma mem_smul {k : ℤ} {I : Iz} {y : ℝ} (h : I.mem y) : (smul k I).mem ((k :
     · rw [mul_div_assoc]; exact mul_le_mul_of_nonpos_left h2 hk'
     · rw [mul_div_assoc]; exact mul_le_mul_of_nonpos_left h1 hk'
 
-lemma accT_sound {x : ℝ} {N : ℕ} : ∀ (ds : List ℤ) (j : ℕ) (row : List (Iz × Iz)), rowGood x N j row →
-    ds.length ≤ row.length →
-    (accT j ds row).1.mem (sumZ (fun k => Real.sin (x * ((k : ℝ) / N))) j ds) ∧
-    (accT j ds row).2.mem (sumZ (fun k => (k : ℝ) * Real.cos (x * ((k : ℝ) / N))) j ds)
-  | [], j, row, _, _ => by
-    cases row <;> exact ⟨mem_zero, mem_zero⟩
-  | d :: ds, j, [], _, h => by simp at h
-  | d :: ds, j, r :: rs, hg, h => by
-    obtain ⟨hr1, hr2, hg'⟩ := hg
-    have ih := accT_sound ds (j + 1) rs hg' (by simp at h; omega)
-    rcases hacc : accT (j + 1) ds rs with ⟨T1, T2⟩
-    rw [hacc] at ih
-    simp only [accT, hacc]
-    refine ⟨mem_add (mem_smul hr2) ih.1, ?_⟩
-    have := mem_add (mem_smul (k := (j : ℤ) * d) hr1) ih.2
-    simp only [sumZ]
-    convert this using 2
-    push_cast
-    ring
-
 /-- `Σ_i vz(l_i) (s(i+1) − s(i))` -/
 noncomputable def sumW (s : ℕ → ℝ) : ℕ → List ℤ → ℝ
   | _, [] => 0
@@ -991,13 +695,6 @@ lemma sumZ_abs (s : ℕ → ℝ) (hs : ∀ k, |s k| ≤ 1) : ∀ (ds : List ℤ)
       rw [abs_mul]; exact mul_le_of_le_one_right (abs_nonneg _) (hs j)
     calc |(d : ℝ) * s j + sumZ s (j + 1) ds| ≤ |(d : ℝ) * s j| + |sumZ s (j + 1) ds| := abs_add_le _ _
       _ ≤ |(d : ℝ)| + (absL ds : ℝ) := add_le_add h1 ih
-
-lemma sumZ_const_mul (c : ℝ) (f : ℕ → ℝ) : ∀ (ds : List ℤ) (j : ℕ),
-    sumZ (fun k => c * f k) j ds = c * sumZ f j ds
-  | [], j => by simp [sumZ]
-  | d :: ds, j => by simp only [sumZ]; rw [sumZ_const_mul c f ds (j + 1)]; ring
-
-/-! ## The quadrature lower bound and the second-order ξ-step -/
 
 /-- `Σ_i vz(l_i) ∫_{t_i}^{t_{i+1}} (1 − cos ξt)` -/
 noncomputable def wsum (ξ : ℝ) (N : ℕ) : ℕ → List ℤ → ℝ
@@ -1082,57 +779,6 @@ lemma piece_step (x d t0 t1 : ℝ) (h01 : t0 ≤ t1) :
         rw [intervalIntegral.integral_const_mul, integral_pow]
         ring
 
-lemma wsum_step (x d : ℝ) (N : ℕ) (hN : 0 < N) : ∀ (ls : List ℤ) (i : ℕ),
-    wsum x N i ls + d * usum x N i ls - d ^ 2 / 2 * lsum N i ls ≤ wsum (x + d) N i ls
-  | [], i => by simp [wsum, usum, lsum]
-  | l :: ls, i => by
-    have ih := wsum_step x d N hN ls (i + 1)
-    simp only [wsum, usum, lsum]
-    have hN' : (0 : ℝ) < N := by exact_mod_cast hN
-    have h01 : (i : ℝ) / N ≤ ((i : ℝ) + 1) / N := div_le_div_of_nonneg_right (by linarith) hN'.le
-    have hp := piece_step x d ((i : ℝ) / N) (((i : ℝ) + 1) / N) h01
-    set W1 := ∫ t in ((i : ℝ) / N)..(((i : ℝ) + 1) / N), (1 - Real.cos ((x + d) * t))
-    set W0 := ∫ t in ((i : ℝ) / N)..(((i : ℝ) + 1) / N), (1 - Real.cos (x * t))
-    set U0 := ∫ t in ((i : ℝ) / N)..(((i : ℝ) + 1) / N), t * Real.sin (x * t)
-    set E0 := (((i : ℝ) + 1) / N) ^ 3 - ((i : ℝ) / N) ^ 3
-    have key : vz l * (W0 + d * U0) - |vz l| * (d ^ 2 / 2 * (E0 / 3)) ≤ vz l * W1 := by
-      have h1 : |vz l * (W1 - (W0 + d * U0))| ≤ |vz l| * (d ^ 2 / 2 * (E0 / 3)) := by
-        rw [abs_mul]; exact mul_le_mul_of_nonneg_left hp (abs_nonneg _)
-      have h2 := neg_abs_le (vz l * (W1 - (W0 + d * U0)))
-      nlinarith [h1, h2]
-    nlinarith [key, ih]
-
-/-- QUADRATURE: piecewise lower bounds give a lower bound of `∫ f (1 − cos ξt)` -/
-lemma quad (f : ℝ → ℝ) (hf : Continuous f) (ξ : ℝ) : ∀ (ls : List ℤ) (i : ℕ), i + ls.length = 64 →
-    losBound f 64 i ls → wsum ξ 64 i ls ≤ ∫ t in ((i : ℝ) / 64)..1, f t * (1 - Real.cos (ξ * t))
-  | [], i, hl, _ => by
-    simp only [List.length_nil, add_zero] at hl
-    subst hl
-    simp [wsum]
-  | l :: ls, i, hl, hb => by
-    obtain ⟨hb1, hb2⟩ := hb
-    simp only [List.length_cons] at hl
-    have ih := quad f hf ξ ls (i + 1) (by omega) hb2
-    simp only [wsum]
-    have hc : Continuous (fun t => f t * (1 - Real.cos (ξ * t))) := by fun_prop
-    rw [← intervalIntegral.integral_add_adjacent_intervals (hc.intervalIntegrable _ (((i : ℝ) + 1) / 64))
-      (hc.intervalIntegrable _ _)]
-    have e : ((i + 1 : ℕ) : ℝ) / 64 = ((i : ℝ) + 1) / 64 := by push_cast; ring
-    rw [e] at ih
-    have h01 : (i : ℝ) / 64 ≤ ((i : ℝ) + 1) / 64 := by linarith
-    have hp : vz l * (∫ t in ((i : ℝ) / 64)..(((i : ℝ) + 1) / 64), (1 - Real.cos (ξ * t))) ≤
-        ∫ t in ((i : ℝ) / 64)..(((i : ℝ) + 1) / 64), f t * (1 - Real.cos (ξ * t)) := by
-      rw [← intervalIntegral.integral_const_mul]
-      apply intervalIntegral.integral_mono_on h01 (by apply Continuous.intervalIntegrable; fun_prop)
-        (hc.intervalIntegrable _ _)
-      intro t ht
-      have h1 : 0 ≤ 1 - Real.cos (ξ * t) := by linarith [Real.cos_le_one (ξ * t)]
-      have h2 := hb1 t (by simpa using ht)
-      exact mul_le_mul_of_nonneg_right h2 h1
-    linarith
-
-/-! ## Closed forms of the sums in terms of the kernel accumulations -/
-
 lemma wsum_closed (x : ℝ) (hx : x ≠ 0) : ∀ (ls : List ℤ) (i : ℕ),
     wsum x 64 i ls = vz (sumL ls) / 64 - sumW (fun k => Real.sin (x * ((k : ℝ) / 64))) i ls / x
   | [], i => by simp [wsum, sumL, sumW, vz]
@@ -1142,35 +788,6 @@ lemma wsum_closed (x : ℝ) (hx : x ≠ 0) : ∀ (ls : List ℤ) (i : ℕ),
     push_cast
     field_simp
     ring
-
-lemma usum_closed (x : ℝ) (hx : x ≠ 0) : ∀ (ls : List ℤ) (i : ℕ),
-    usum x 64 i ls = -(sumW (fun k => (k : ℝ) / 64 * Real.cos (x * ((k : ℝ) / 64))) i ls) / x +
-      sumW (fun k => Real.sin (x * ((k : ℝ) / 64))) i ls / x ^ 2
-  | [], i => by simp [usum, sumW]
-  | l :: ls, i => by
-    simp only [usum, sumW]
-    rw [usum_closed x hx ls (i + 1), u_closed x _ _ hx]
-    push_cast
-    field_simp
-    ring
-
-lemma lsum_closed : ∀ (ls : List ℤ) (i : ℕ), lsum 64 i ls = (s3L i ls : ℝ) / (3 * 64 ^ 3 * D)
-  | [], i => by simp [lsum, s3L]
-  | l :: ls, i => by
-    simp only [lsum, s3L]
-    rw [lsum_closed ls (i + 1)]
-    unfold vz
-    push_cast
-    rw [abs_div, abs_of_pos D_pos]
-    field_simp
-    try ring
-
-/-! ## Per-centre soundness -/
-
-lemma diffs_length : ∀ ls : List ℤ, (diffs ls).length = ls.length
-  | [] => rfl
-  | [_] => rfl
-  | l :: l' :: ls => by simp only [diffs, List.length_cons, diffs_length (l' :: ls)]
 
 lemma abs_le_absUp {y : ℝ} {I : Iz} (h : I.mem y) : |y| ≤ vz I.absUp := by
   obtain ⟨h1, h2⟩ := h
@@ -1439,139 +1056,11 @@ def bandOK (N KS G : ℕ) (z0c z0s : Iz) (cells : List BCell) : Bool :=
 /-- `G₁'' = (1 − βt) g'' − 2β g'` for `g = ggf` -/
 noncomputable def G1f (a e b t : ℝ) : ℝ := (1 - b * t) * g2f a e t - 2 * (b * g1f a e t)
 
-theorem profIv_sound {T A E B g g1 g2 bt : Iz} {t a e b : ℝ} (ha0 : 0 < a)
-    (ht : T.mem t) (ha : A.mem a) (he : E.mem e) (hb : B.mem b) (h : profIv T A E B = some (g, g1, g2, bt)) :
-    g.mem (ggf a e t) ∧ g1.mem (g1f a e t) ∧ g2.mem (g2f a e t) ∧ bt.mem (1 - b * t) := by
-  unfold profIv at h
-  simp only [Option.bind_eq_bind, Option.bind_eq_some_iff, Option.pure_def, Option.some.injEq,
-    Prod.mk.injEq] at h
-  obtain ⟨R, hR, c, hc, icR, hicR, iRv, hiR, rfl, rfl, rfl, rfl⟩ := h
-  have ma2 := mem_mul ha ha
-  have mt2 := mem_mul ht ht
-  have mR : R.mem (Rr a t) := mem_sqrt (mem_add ma2 mt2) hR
-  have mc : c.mem (cc a) := mem_sqrt (mem_add mem_one ma2) hc
-  have micR : icR.mem (cc a + Rr a t)⁻¹ := mem_inv (mem_add mc mR) hicR
-  have mn : (((Iz.c 1).sub (T.mul T)).mul icR).mem (nnf a t) := by
-    rw [← nn_eq ha0 t]; exact mem_mul (mem_sub mem_one mt2) micR
-  have miR : iRv.mem (iR a t) := mem_inv mR hiR
-  have miR2 := mem_mul miR miR
-  have miR4 := mem_mul miR2 miR2
-  have mn1 : ((T.mul iRv).neg).mem (n1f a t) := mem_neg (mem_mul ht miR)
-  have mn2 : ((((A.mul A).mul (iRv.mul iRv)).mul iRv).neg).mem (n2f a t) :=
-    mem_neg (mem_mul (mem_mul ma2 miR2) miR)
-  have mea := mem_mul he ma2
-  have mq : ((Iz.c 1).add (((E.mul (A.mul A)).mul (iRv.mul iRv)).mul Iz.half)).mem (qf a e t) :=
-    mem_add mem_one (mem_mul (mem_mul mea miR2) mem_half)
-  have mq1 : ((((E.mul (A.mul A)).mul T).mul ((iRv.mul iRv).mul (iRv.mul iRv))).neg).mem (q1f a e t) :=
-    mem_neg (mem_mul (mem_mul mea ht) miR4)
-  have mq2 : ((((E.mul (A.mul A)).mul ((iRv.mul iRv).mul (iRv.mul iRv))).neg).add
-      ((((Iz.c 4).mul (E.mul (A.mul A))).mul (T.mul T)).mul
-        (((iRv.mul iRv).mul (iRv.mul iRv)).mul (iRv.mul iRv)))).mem (q2f a e t) :=
-    mem_add (mem_neg (mem_mul mea miR4)) (mem_mul (mem_mul (mem_mul mem_four mea) mt2) (mem_mul miR4 miR2))
-  exact ⟨mem_mul mn mq, mem_add (mem_mul mn1 mq) (mem_mul mn mq1),
-    mem_add (mem_add (mem_mul mn2 mq) (mem_mul mem_two (mem_mul mn1 mq1))) (mem_mul mn mq2),
-    mem_sub mem_one (mem_mul hb ht)⟩
-
-theorem G1iv_sound {T A E B J : Iz} {t a e b : ℝ} (ha0 : 0 < a)
-    (ht : T.mem t) (ha : A.mem a) (he : E.mem e) (hb : B.mem b) (h : G1iv T A E B = some J) :
-    J.mem (G1f a e b t) := by
-  unfold G1iv at h
-  rcases hp : profIv T A E B with _ | ⟨g, g1, g2, bt⟩
-  · rw [hp] at h; cases h
-  · rw [hp] at h
-    cases h
-    obtain ⟨_, m1, m2, mb⟩ := profIv_sound ha0 ht ha he hb hp
-    exact mem_sub (mem_mul mb m2) (mem_mul mem_two (mem_mul hb m1))
-
-theorem gIv_sound {T A E B J : Iz} {t a e b : ℝ} (ha0 : 0 < a)
-    (ht : T.mem t) (ha : A.mem a) (he : E.mem e) (hb : B.mem b) (h : gIv T A E B = some J) :
-    J.mem (ggf a e t) := by
-  unfold gIv at h
-  rcases hp : profIv T A E B with _ | ⟨g, g1, g2, bt⟩
-  · rw [hp] at h; cases h
-  · rw [hp] at h
-    cases h
-    exact (profIv_sound ha0 ht ha he hb hp).1
-
-theorem MIv_sound {T A E B J : Iz} {t a e b : ℝ} (ha0 : 0 < a)
-    (ht : T.mem t) (ha : A.mem a) (he : E.mem e) (hb : B.mem b) (h : MIv T A E B = some J) :
-    J.mem ((1 - b * t) * g2f a e t) := by
-  unfold MIv at h
-  rcases hp : profIv T A E B with _ | ⟨g, g1, g2, bt⟩
-  · rw [hp] at h; cases h
-  · rw [hp] at h
-    cases h
-    obtain ⟨_, _, m2, mb⟩ := profIv_sound ha0 ht ha he hb hp
-    exact mem_mul mb m2
-
-theorem los1OK_sound {A E B : Iz} {a e b : ℝ} (ha0 : 0 < a) (ha : A.mem a) (he : E.mem e) (hb : B.mem b) :
-    ∀ (ls : List ℤ) (i : ℕ), los1OK 64 A E B i ls = true → i + ls.length = 64 ∧ losBound (G1f a e b) 64 i ls := by
-  intro ls
-  induction ls with
-  | nil =>
-    intro i h
-    simp only [los1OK, beq_iff_eq] at h
-    exact ⟨by simpa using h, trivial⟩
-  | cons l ls ih =>
-    intro i h
-    simp only [los1OK, Bool.and_eq_true] at h
-    obtain ⟨h1, h2⟩ := h
-    obtain ⟨hl, hb'⟩ := ih (i + 1) h2
-    refine ⟨by simp only [List.length_cons]; omega, ?_, hb'⟩
-    intro t ht
-    cases hJ : G1iv (tpiece 64 i) A E B with
-    | none => simp [hJ] at h1
-    | some J =>
-      simp only [hJ, decide_eq_true_eq] at h1
-      have hm := G1iv_sound ha0 (mem_tpiece (by exact_mod_cast ht)) ha he hb hJ
-      exact le_trans (vz_le h1) hm.1
-
 /-- the `z`-enclosures hold piecewise: `0 ≤ zlo ≤ g ≤ zhi` on piece `i` -/
 def zsBound (f : ℝ → ℝ) (N : ℕ) : ℕ → List (ℤ × ℤ) → Prop
   | _, [] => True
   | i, (zl, zh) :: zs => (0 ≤ zl ∧ ∀ t ∈ Set.Icc ((i : ℝ) / N) (((i : ℝ) + 1) / N), vz zl ≤ f t ∧ f t ≤ vz zh) ∧
       zsBound f N (i + 1) zs
-
-theorem zsOK_sound {A E B : Iz} {a e b : ℝ} (ha0 : 0 < a) (ha : A.mem a) (he : E.mem e) (hb : B.mem b) :
-    ∀ (zs : List (ℤ × ℤ)) (i : ℕ), zsOK 64 A E B i zs = true → i + zs.length = 64 ∧ zsBound (ggf a e) 64 i zs := by
-  intro zs
-  induction zs with
-  | nil =>
-    intro i h
-    simp only [zsOK, beq_iff_eq] at h
-    exact ⟨by simpa using h, trivial⟩
-  | cons p zs ih =>
-    obtain ⟨zl, zh⟩ := p
-    intro i h
-    simp only [zsOK, Bool.and_eq_true] at h
-    obtain ⟨h1, h2⟩ := h
-    obtain ⟨hl, hb'⟩ := ih (i + 1) h2
-    refine ⟨by simp only [List.length_cons]; omega, ?_, hb'⟩
-    cases hJ : gIv (tpiece 64 i) A E B with
-    | none => simp [hJ] at h1
-    | some J =>
-      simp only [hJ, Bool.and_eq_true, decide_eq_true_eq] at h1
-      obtain ⟨⟨h0, hlo⟩, hhi⟩ := h1
-      refine ⟨h0, fun t ht => ?_⟩
-      have hm := gIv_sound ha0 (mem_tpiece (by exact_mod_cast ht)) ha he hb hJ
-      exact ⟨le_trans (vz_le hlo) hm.1, le_trans hm.2 (vz_le hhi)⟩
-
-theorem MOK_sound {A E B : Iz} {a e b : ℝ} (ha0 : 0 < a) (ha : A.mem a) (he : E.mem e) (hb : B.mem b)
-    (j : ℕ) (M : ℤ) (h : MOK 64 A E B j M = true) :
-    ∀ t ∈ Set.Icc ((j : ℝ) / 64) 1, |(1 - b * t) * g2f a e t| ≤ vz M := by
-  intro t ht
-  unfold MOK at h
-  split at h
-  · rename_i J hJ
-    simp only [decide_eq_true_eq] at h
-    have hm := MIv_sound (t := t) ha0 ?_ ha he hb hJ
-    · exact le_trans (abs_le_absUp hm) (vz_le h)
-    · unfold Iz.mem
-      try simp only [Nat.cast_ofNat]
-      rw [vz_piece j, vz_D]; exact ht
-  · simp at h
-
-/-! ## Soundness, part 2 (wDG run 12, DRAFT — not compiled yet): prefix quadrature and the `t_z`-split lower bound -/
 
 lemma w_nonneg (ξ s u : ℝ) (h : s ≤ u) : 0 ≤ ∫ t in s..u, (1 - Real.cos (ξ * t)) :=
   intervalIntegral.integral_nonneg h (fun t _ => by linarith [Real.cos_le_one (ξ * t)])
@@ -2164,58 +1653,6 @@ theorem master (G1 G2 : ℝ → ℝ) (h1c : Continuous G1) (h2c : Continuous G2)
 
 /-! ### profile facts on `[0, 1]` -/
 
-/-- `gprof = ggf` at `e = 1/m` -/
-lemma gprof_eq (m : ℕ) (hm : 0 < m) {a : ℝ} (ha : 0 < a) (t : ℝ) :
-    WDG234LC.gprof m a t = ggf a (1 / (m : ℝ)) t := by
-  have hmR : (0 : ℝ) < m := by exact_mod_cast hm
-  have hu : 0 < a * a + t * t := by nlinarith [mul_pos ha ha, mul_self_nonneg t]
-  have hii : (Real.sqrt (a * a + t * t))⁻¹ * (Real.sqrt (a * a + t * t))⁻¹ = (a * a + t * t)⁻¹ := by
-    rw [← mul_inv, Real.mul_self_sqrt hu.le]
-  unfold WDG234LC.gprof ggf nnf qf iR Rr cc
-  rw [hii]
-  simp only [sq]
-  field_simp
-  try ring
-
-lemma nnf_nonneg (a : ℝ) {t : ℝ} (ht0 : 0 ≤ t) (ht1 : t ≤ 1) : 0 ≤ nnf a t := by
-  unfold nnf cc Rr
-  exact sub_nonneg.2 (Real.sqrt_le_sqrt (by nlinarith))
-
-lemma qf_nonneg {a e : ℝ} (he : 0 ≤ e) (t : ℝ) : 0 ≤ qf a e t := by
-  unfold qf
-  have : 0 ≤ e * (a * a) * (iR a t * iR a t) * (1 / 2) :=
-    mul_nonneg (mul_nonneg (mul_nonneg he (mul_self_nonneg a)) (mul_self_nonneg _)) (by norm_num)
-  linarith
-
-lemma g1f_nonpos {a : ℝ} (ha : 0 < a) {e : ℝ} (he : 0 ≤ e) {t : ℝ} (ht0 : 0 ≤ t) (ht1 : t ≤ 1) : g1f a e t ≤ 0 := by
-  have hiR : 0 < iR a t := inv_pos.2 (Rr_pos ha t)
-  have hn := nnf_nonneg a ht0 ht1
-  have hq := qf_nonneg (a := a) he t
-  have hn1 : n1f a t ≤ 0 := by
-    unfold n1f; have := mul_nonneg ht0 hiR.le; linarith
-  have hq1 : q1f a e t ≤ 0 := by
-    unfold q1f
-    have : 0 ≤ (e * (a * a) * t) * ((iR a t * iR a t) * (iR a t * iR a t)) :=
-      mul_nonneg (mul_nonneg (mul_nonneg he (mul_self_nonneg a)) ht0)
-        (mul_nonneg (mul_self_nonneg _) (mul_self_nonneg _))
-    linarith
-  unfold g1f
-  nlinarith [mul_nonneg (neg_nonneg.2 hn1) hq, mul_nonneg hn (neg_nonneg.2 hq1)]
-
-lemma cont_gg {a : ℝ} (ha : 0 < a) (e : ℝ) : Continuous (fun t => ggf a e t) := by
-  have h1 := cont_iR ha
-  have h2 := cont_Rr ha
-  unfold ggf nnf qf
-  fun_prop
-
-lemma cont_g2 {a : ℝ} (ha : 0 < a) (e : ℝ) : Continuous (fun t => g2f a e t) := by
-  have h1 := cont_iR ha
-  have h2 := cont_Rr ha
-  unfold g2f nnf n1f n2f qf q1f q2f
-  fun_prop
-
-/-! ### per-piece readings of the enclosure lists -/
-
 lemma losBound_get (f : ℝ → ℝ) : ∀ (ls : List ℤ) (i k : ℕ), losBound f 64 i ls → k < ls.length →
     ∀ t ∈ Set.Icc (((i + k : ℕ) : ℝ) / 64) ((((i + k : ℕ) : ℝ) + 1) / 64), vz (ls.getD k 0) ≤ f t
   | [], _, k, _, hk => absurd hk (Nat.not_lt_zero k)
@@ -2597,87 +2034,6 @@ def HubCos (m : ℕ) (a z ξ : ℝ) : Prop :=
     (if WDG234LC.gprof m a t ≤ z then WDG234LC.gprof m a t ^ 2 / 2 else z * WDG234LC.gprof m a t - z ^ 2 / 2) *
       Real.cos (ξ * t)
 
-/-- `t_z = 0` slice: the Huber inequality at the top level `z = g(0)` IS Lemma C (`I_{g(0)} = ½ I_LemmaC`) -/
-theorem lemmaC_of_hub (m : ℕ) (hm : 0 < m) (a ξ : ℝ) (ha : 0 < a) (h : HubCos m a (WDG234LC.gprof m a 0) ξ) :
-    WDG234LC.LemmaCcos m a ξ := by
-  unfold HubCos at h
-  unfold WDG234LC.LemmaCcos
-  have e : ∫ t in (0 : ℝ)..1, (1 - (m : ℝ) / ((m : ℝ) + 1) * t) *
-      (if WDG234LC.gprof m a t ≤ WDG234LC.gprof m a 0 then WDG234LC.gprof m a t ^ 2 / 2
-        else WDG234LC.gprof m a 0 * WDG234LC.gprof m a t - WDG234LC.gprof m a 0 ^ 2 / 2) * Real.cos (ξ * t) =
-      ∫ t in (0 : ℝ)..1, (1 / 2) * (WDG234LC.Fprof m a t * Real.cos (ξ * t)) := by
-    apply intervalIntegral.integral_congr
-    intro t ht
-    rw [Set.uIcc_of_le zero_le_one] at ht
-    have hle := (WDG234LC.gprof_anti hm ha le_rfl ht.1 ht.2).2
-    simp only [if_pos hle, WDG234LC.Fprof]
-    ring
-  rw [e, intervalIntegral.integral_const_mul] at h
-  linarith
-
-/-- the `a`-form instance: per-subcell kernel checks ⇒ the Huber inequality on the subcell, every `ξ ≥ 3` -/
-theorem bcell2_sound (cl : BCell2) (hpre : bcell2Pre 64 2 cl = true)
-    (hcen : ∀ (v : List ℤ) (G : ℕ), (v, G) ∈ cl.vecs → ∀ g : ℕ, g < G → ∃ wu : List (Iz × Iz),
-      wuGood (((13 + 2 * g : ℕ) : ℝ) / 4) 0 wu ∧ wu.length = 64 ∧ vecOK 64 v wu = true)
-    (hA : 0 < vz cl.A.lo) :
-    ∀ m : ℕ, 30 ≤ m → ∀ a : ℝ, cl.A.mem a → ∀ z : ℝ, 0 < z → z ≤ WDG234LC.gprof m a 0 → ∀ ξ : ℝ, 3 ≤ ξ →
-      HubCos m a z ξ := by
-  intro m hm a ha z hz hzg ξ hξ
-  have ha0 : 0 < a := lt_of_lt_of_le hA ha.1
-  have hm0 : 0 < m := by omega
-  have hmR : (0 : ℝ) < m := by exact_mod_cast hm0
-  obtain ⟨e, he⟩ : ∃ e : ℝ, e = 1 / (m : ℝ) := ⟨_, rfl⟩
-  obtain ⟨b, hb⟩ : ∃ b : ℝ, b = (m : ℝ) / ((m : ℝ) + 1) := ⟨_, rfl⟩
-  have he0 : 0 ≤ e := by rw [he]; positivity
-  have hb0 : 0 ≤ b := by rw [hb]; positivity
-  have hb1 : b ≤ 1 := by rw [hb, div_le_one (by positivity)]; linarith
-  have hE : Ebox.mem e := by rw [he]; exact memE m hm
-  have hB : Bbox.mem b := by rw [hb]; exact memB m hm
-  unfold bcell2Pre at hpre
-  simp only [Bool.and_eq_true, decide_eq_true_eq] at hpre
-  obtain ⟨⟨⟨⟨⟨⟨h1, h2⟩, h3⟩, h4⟩, h5⟩, h6⟩, h7⟩ := hpre
-  obtain ⟨hl1, hb1'⟩ := los1OK_sound ha0 ha hE hB cl.lo1 0 h1
-  obtain ⟨hl2, hb2'⟩ := losOK_sound ha0 ha hE hB cl.lo2 0 h2
-  obtain ⟨hl3, hb3'⟩ := zsOK_sound ha0 ha hE hB cl.zs 0 h3
-  simp only [zero_add] at hl1 hl2 hl3
-  have hg_eq : ∀ t, WDG234LC.gprof m a t = ggf a e t := fun t => by rw [he]; exact gprof_eq m hm0 ha0 t
-  have hanti : ∀ s u : ℝ, 0 ≤ s → s ≤ u → u ≤ 1 → 0 ≤ ggf a e u ∧ ggf a e u ≤ ggf a e s := by
-    intro s u hs hsu hu
-    have := WDG234LC.gprof_anti hm0 ha0 hs hsu hu
-    rw [hg_eq, hg_eq] at this
-    exact this
-  have hg1 : ggf a e 1 = 0 := by simp [ggf, nnf, Rr_one]
-  have hA1 : ∀ i : ℕ, i < 64 → ∀ t ∈ Set.Icc ((i : ℝ) / 64) (((i : ℝ) + 1) / 64),
-      vz (cl.lo1.getD i 0) ≤ G1g (g1f a e) (g2f a e) b t := by
-    intro i hi t ht
-    exact losBound_get _ cl.lo1 0 i hb1' (by omega) t (by simpa using ht)
-  have hB2 : ∀ i : ℕ, i < 64 → ∀ t ∈ Set.Icc ((i : ℝ) / 64) (((i : ℝ) + 1) / 64),
-      vz (cl.lo2.getD i 0) / 2 ≤ G2g (ggf a e) (g1f a e) (g2f a e) b t := by
-    intro i hi t ht
-    have := losBound_get _ cl.lo2 0 i hb2' (by omega) t (by simpa using ht)
-    have hF : F2f a e b t = 2 * G2g (ggf a e) (g1f a e) (g2f a e) b t := by unfold F2f G2g; ring
-    rw [hF] at this; linarith
-  have hZ : ∀ k : ℕ, k < 64 → ∀ t ∈ Set.Icc ((k : ℝ) / 64) (((k : ℝ) + 1) / 64),
-      vz (cl.zs.getD k (0, 0)).1 ≤ ggf a e t ∧ ggf a e t ≤ vz (cl.zs.getD k (0, 0)).2 := by
-    intro k hk t ht
-    exact (zsBound_get _ cl.zs 0 k hb3' (by omega)).2 t (by simpa using ht)
-  have hM : ∀ r : ℕ, r < 2 → ∀ t ∈ Set.Icc (((64 - 2 + r : ℕ) : ℝ) / 64) 1,
-      |(1 - b * t) * g2f a e t| ≤ vz (cl.Ms.getD r 0) := by
-    intro r hr
-    exact MOK_sound ha0 ha hE hB (64 - 2 + r) (cl.Ms.getD r 0) (List.all_eq_true.1 h4 r (List.mem_range.2 hr))
-  have hcore := hub_core (ggf a e) (g1f a e) (g2f a e) (hd_g ha0 e) (hd_g1 ha0 e) (cont_g2 ha0 e) hanti hg1
-    (fun t ht => g1f_nonpos ha0 he0 ht.1 ht.2) b hb0 hb1 cl h5 h6 h7 hl1 hA1 hB2 hZ hM hcen z hz
-    (by rw [← hg_eq 0]; exact hzg) ξ hξ
-  have hgoal : (fun t => (1 - (m : ℝ) / ((m : ℝ) + 1) * t) *
-      (if WDG234LC.gprof m a t ≤ z then WDG234LC.gprof m a t ^ 2 / 2 else z * WDG234LC.gprof m a t - z ^ 2 / 2) *
-        Real.cos (ξ * t)) = (fun t => (1 - b * t) * WDG234S1.hub z (ggf a e t) * Real.cos (ξ * t)) := by
-    funext t; rw [hg_eq t, hb]; rfl
-  unfold HubCos
-  rw [hgoal]
-  exact hcore
-
-/-! ### g8: centre ranges, the cell list, the `a`-covering -/
-
 lemma ixIv_mem (g : ℕ) : (ixIv g).mem ((((13 + 2 * g : ℕ) : ℝ) / 4)⁻¹) := by
   have hq : (0 : ℤ) < 13 + 2 * (g : ℤ) := by positivity
   have hD0 : (D : ℝ) ≠ 0 := ne_of_gt D_pos
@@ -2792,24 +2148,6 @@ lemma coverOK2_sound : ∀ (cls : List BCell2) (p q : ℤ), coverOK2 p q cls = t
       · exact absurd (le_trans h2 (vz_le hq)) (not_le.2 ha)
       · obtain ⟨cl', hm, hmem⟩ := coverOK2_sound cls cl.A.hi q hc a ha.le h2
         exact ⟨cl', List.mem_cons_of_mem _ hm, hmem⟩
-
-/-- LEAF ASSEMBLY: per-cell checks + centre facts + covering ⇒ the Huber inequality on `[vz p, vz q]`, `ξ ≥ 3` -/
-theorem leaf_sound (cells : List BCell2) (hpre : ∀ cl ∈ cells, bcell2Pre 64 2 cl = true)
-    (hcen : ∀ cl ∈ cells, ∀ (v : List ℤ) (G : ℕ), (v, G) ∈ cl.vecs → ∀ g : ℕ, g < G → ∃ wu : List (Iz × Iz),
-      wuGood (((13 + 2 * g : ℕ) : ℝ) / 4) 0 wu ∧ wu.length = 64 ∧ vecOK 64 v wu = true)
-    (hA : ∀ cl ∈ cells, 0 < vz cl.A.lo) (p q : ℤ) (hcov : coverOK2 p q cells = true) :
-    ∀ m : ℕ, 30 ≤ m → ∀ a : ℝ, vz p ≤ a → a ≤ vz q → ∀ z : ℝ, 0 < z → z ≤ WDG234LC.gprof m a 0 →
-      ∀ ξ : ℝ, 3 ≤ ξ → HubCos m a z ξ := by
-  intro m hm a h1 h2 z hz hzg ξ hξ
-  obtain ⟨cl, hcl, hmem⟩ := coverOK2_sound cells p q hcov a h1 h2
-  exact bcell2_sound cl (hpre cl hcl) (hcen cl hcl) (hA cl hcl) m hm a hmem z hz hzg ξ hξ
-
-/-! ===== wDG run 14: HAT instance (v5 parametric checker + soundness part 6) ===== -/
-
-/-! ## v5 (wDG run 13; manager 21:06/21:15/21:31): ONE checker for both profiles — the per-subcell checks take the profile PROGRAM
-`prof : T A E B ↦ (g, g', g'', 1 − βt)` as a parameter. Instances: the a-form `profIv` (band, R1) and the HAT form `profIvB`
-(R2, `b = 1/a`, wDB r15/hub/hatform.py op sequence copied 1:1). `F2ivP profIv` has the same op sequence as wDJ's `F2iv`, so the
-a-form data of the band is unchanged. Everything after the per-piece enclosures (blocks, vectors, centres, tails) is shared (v3). -/
 
 def QUARTER : Iz := ⟨D / 4, D / 4⟩
 

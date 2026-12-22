@@ -27,50 +27,50 @@ def S4 (n : ℕ) (H : ℕ → ℕ → ℕ → ℕ → ℚ) : ℚ :=
 lemma rev3 (n : ℕ) (F : ℕ → ℕ → ℕ → ℚ) :
     ∑ x ∈ range n, ∑ y ∈ range n, ∑ z ∈ range n, F x y z
       = ∑ z ∈ range n, ∑ y ∈ range n, ∑ x ∈ range n, F x y z := by
-  rw [Finset.sum_comm]
-  rw [Finset.sum_congr rfl fun y _ => Finset.sum_comm]
-  rw [Finset.sum_comm]
+  rw [sum_comm]
+  rw [sum_congr rfl fun y _ => sum_comm]
+  rw [sum_comm]
 
 lemma swap24 (n : ℕ) (H : ℕ → ℕ → ℕ → ℕ → ℚ) : S4 n H = S4 n (fun a d c b => H a b c d) := by
   unfold S4
-  exact Finset.sum_congr rfl fun a _ => rev3 n (fun b c d => H a b c d)
+  exact sum_congr rfl fun a _ => rev3 n (fun b c d => H a b c d)
 
 lemma swapBlocks (n : ℕ) (H : ℕ → ℕ → ℕ → ℕ → ℚ) : S4 n H = S4 n (fun c d a b => H a b c d) := by
   unfold S4
-  rw [Finset.sum_congr rfl fun a _ => Finset.sum_comm]
-  rw [Finset.sum_comm]
-  rw [Finset.sum_congr rfl fun c _ => Finset.sum_congr rfl fun a _ => Finset.sum_comm]
-  rw [Finset.sum_congr rfl fun c _ => Finset.sum_comm]
+  rw [sum_congr rfl fun a _ => sum_comm]
+  rw [sum_comm]
+  rw [sum_congr rfl fun c _ => sum_congr rfl fun a _ => sum_comm]
+  rw [sum_congr rfl fun c _ => sum_comm]
 
 lemma toChain (n : ℕ) (H : ℕ → ℕ → ℕ → ℕ → ℚ) :
     S4 n H = ∑ b ∈ range n, ∑ d ∈ range n, ∑ c ∈ range n, ∑ a ∈ range n, H a b c d := by
   unfold S4
-  rw [Finset.sum_comm]
-  exact Finset.sum_congr rfl fun b _ => rev3 n (fun a c d => H a b c d)
+  rw [sum_comm]
+  exact sum_congr rfl fun b _ => rev3 n (fun a c d => H a b c d)
 
 lemma restrict (n y : ℕ) (hy : y ≤ n) (g : ℕ → ℚ) :
     ∑ x ∈ range n, (if x < y then g x else 0) = ∑ x ∈ range y, g x := by
-  rw [← Finset.sum_filter]
+  rw [← sum_filter]
   congr 1
   ext x
-  simp only [Finset.mem_filter, Finset.mem_range]
+  simp only [mem_filter, mem_range]
   omega
 
 lemma sum1 (m : ℕ) : ∑ x ∈ range m, (x : ℚ) = (m : ℚ) * (m - 1) / 2 := by
   induction m with
   | zero => simp
-  | succ m ih => rw [Finset.sum_range_succ, ih]; push_cast; ring
+  | succ m ih => rw [sum_range_succ, ih]; push_cast; ring
 
 lemma sum2 (m : ℕ) : ∑ x ∈ range m, ((x : ℚ) * (x - 1) / 2) = (m : ℚ) * (m - 1) * (m - 2) / 6 := by
   induction m with
   | zero => simp
-  | succ m ih => rw [Finset.sum_range_succ, ih]; push_cast; ring
+  | succ m ih => rw [sum_range_succ, ih]; push_cast; ring
 
 lemma sum3 (m : ℕ) :
     ∑ x ∈ range m, ((x : ℚ) * (x - 1) * (x - 2) / 6) = (m : ℚ) * (m - 1) * (m - 2) * (m - 3) / 24 := by
   induction m with
   | zero => simp
-  | succ m ih => rw [Finset.sum_range_succ, ih]; push_cast; ring
+  | succ m ih => rw [sum_range_succ, ih]; push_cast; ring
 
 /-- The number of chains a < c < d < b below n. -/
 lemma chain4 (n : ℕ) :
@@ -87,12 +87,12 @@ lemma chain4 (n : ℕ) :
         intro a
         by_cases ha : a < c <;> simp [ha, h.1, h.2]
       simp only [this]
-      rw [restrict n c (Finset.mem_range.mp hc).le]
+      rw [restrict n c (mem_range.mp hc).le]
       simp
     · have : ∀ a, (if a < c ∧ c < d ∧ d < b then (1 : ℚ) else 0) = 0 := by
         intro a
         rw [if_neg (fun hh => h hh.2)]
-      simp only [this, Finset.sum_const_zero]
+      simp only [this, sum_const_zero]
       by_cases h' : c < d
       · rw [if_pos h', if_neg (fun hh => h ⟨h', hh⟩)]
       · rw [if_neg h']
@@ -100,29 +100,29 @@ lemma chain4 (n : ℕ) :
       ∑ c ∈ range n, (if c < d then (if d < b then (c : ℚ) else 0) else 0)
         = if d < b then (d : ℚ) * (d - 1) / 2 else 0 := by
     intro b _ d hd
-    rw [restrict n d (Finset.mem_range.mp hd).le]
+    rw [restrict n d (mem_range.mp hd).le]
     by_cases h : d < b
     · simp only [if_pos h]
       exact sum1 d
-    · simp only [if_neg h, Finset.sum_const_zero]
+    · simp only [if_neg h, sum_const_zero]
   have h3 : ∀ b ∈ range n,
       ∑ d ∈ range n, (if d < b then (d : ℚ) * (d - 1) / 2 else 0)
         = (b : ℚ) * (b - 1) * (b - 2) / 6 := by
     intro b hb
-    rw [restrict n b (Finset.mem_range.mp hb).le]
+    rw [restrict n b (mem_range.mp hb).le]
     exact sum2 b
   rw [← sum3 n]
-  refine Finset.sum_congr rfl fun b hb => ?_
+  refine sum_congr rfl fun b hb => ?_
   rw [← h3 b hb]
-  refine Finset.sum_congr rfl fun d hd => ?_
+  refine sum_congr rfl fun d hd => ?_
   rw [← h2 b hb d hd]
-  exact Finset.sum_congr rfl fun c hc => h1 b hb d hd c hc
+  exact sum_congr rfl fun c hc => h1 b hb d hd c hc
 
 lemma pairs (n : ℕ) :
     ∑ a ∈ range n, ∑ b ∈ range n, (if a < b then (1 : ℚ) else 0) = (n : ℚ) * (n - 1) / 2 := by
-  rw [Finset.sum_comm, ← sum1 n]
-  refine Finset.sum_congr rfl fun b hb => ?_
-  rw [restrict n b (Finset.mem_range.mp hb).le]
+  rw [sum_comm, ← sum1 n]
+  refine sum_congr rfl fun b hb => ?_
+  rw [restrict n b (mem_range.mp hb).le]
   simp
 
 /-- The four chain patterns have the same count. -/
@@ -150,26 +150,26 @@ lemma pat0 (n : ℕ) :
     S4 n (fun a b c d => (if a < b then (1 : ℚ) else 0) * (if c < d then 1 else 0))
       = ((n : ℚ) * (n - 1) / 2) ^ 2 := by
   unfold S4
-  simp only [← Finset.mul_sum, ← Finset.sum_mul]
+  simp only [← mul_sum, ← sum_mul]
   rw [pairs]
   ring
 
 lemma S4_sub (n : ℕ) (H1 H2 : ℕ → ℕ → ℕ → ℕ → ℚ) :
     S4 n (fun a b c d => H1 a b c d - H2 a b c d) = S4 n H1 - S4 n H2 := by
   unfold S4
-  simp only [Finset.sum_sub_distrib]
+  simp only [sum_sub_distrib]
 
 lemma card_S4 (n : ℕ) (R : ℕ × ℕ × ℕ × ℕ → Prop) [DecidablePred R] :
     (((range n ×ˢ range n ×ˢ range n ×ˢ range n).filter R).card : ℚ)
       = S4 n (fun a b c d => if R (a, b, c, d) then 1 else 0) := by
   unfold S4
-  rw [Finset.card_filter]
+  rw [card_filter]
   push_cast
-  rw [Finset.sum_product]
-  refine Finset.sum_congr rfl fun a _ => ?_
-  rw [Finset.sum_product]
-  refine Finset.sum_congr rfl fun b _ => ?_
-  rw [Finset.sum_product]
+  rw [sum_product]
+  refine sum_congr rfl fun a _ => ?_
+  rw [sum_product]
+  refine sum_congr rfl fun b _ => ?_
+  rw [sum_product]
 
 lemma nesting_val (n : ℕ) :
     (notNesting n : ℚ) = ((n : ℚ) * (n - 1) / 2) ^ 2 - 2 * ((n : ℚ) * (n - 1) * (n - 2) * (n - 3) / 24) := by

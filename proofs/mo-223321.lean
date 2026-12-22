@@ -1,6 +1,5 @@
 import OMAStatements.S_mo_223321
 import Mathlib
-
 open Filter
 open scoped Topology
 
@@ -70,30 +69,6 @@ lemma T_hit (M p a : ℕ) (hp : p < M) (ha : T M p a = M) : ∀ r, T M p (a + r)
   induction r with
   | zero => rw [Nat.add_zero, ha, T_zero M p hp]
   | succ r ih => rw [← Nat.add_assoc, T_rec M p _ hp, ih, ← T_rec M p _ hp]
-
-/-- A function that starts at `top` and starts over whenever it hits `top` hits it exactly at the
-multiples of some `t ≥ 1`. -/
-lemma hit_set (F : ℕ → ℕ) (top : ℕ) (h0 : F 0 = top)
-    (hh : ∀ a, F a = top → ∀ r, F (a + r) = F r) (hex : ∃ a, 0 < a ∧ F a = top) :
-    ∃ t, 0 < t ∧ ∀ q, F q = top ↔ t ∣ q := by
-  classical
-  let t := Nat.find hex
-  have ht : 0 < t ∧ F t = top := Nat.find_spec hex
-  have hmin : ∀ s, s < t → ¬ (0 < s ∧ F s = top) := fun s hs => Nat.find_min hex hs
-  have hmul : ∀ k r, F (t * k + r) = F r := by
-    intro k
-    induction k with
-    | zero => intro r; simp
-    | succ k ih =>
-      intro r
-      rw [show t * (k + 1) + r = t + (t * k + r) by ring, hh t ht.2, ih]
-  refine ⟨t, ht.1, fun q => ⟨fun hq => ?_, fun ⟨k, hk⟩ => ?_⟩⟩
-  · have e := hmul (q / t) (q % t)
-    rw [Nat.div_add_mod] at e
-    by_contra hd
-    have : q % t ≠ 0 := fun h => hd (Nat.dvd_of_mod_eq_zero h)
-    exact hmin (q % t) (Nat.mod_lt _ ht.1) ⟨Nat.pos_of_ne_zero this, e ▸ hq⟩
-  · rw [hk, ← Nat.add_zero (t * k), hmul, h0]
 
 lemma T_zero' (M p : ℕ) (hM : 0 < M) : T M p 0 = M := by
   by_cases hp : p < M

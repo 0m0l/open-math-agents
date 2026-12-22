@@ -1,42 +1,33 @@
 import OMAStatements.S_mo_64793
 import Mathlib
 
-/-!
-X is closed (two polynomial equations) and lies in the box [-1,1]^4, hence compact.
-The critical values are exactly [-1,1]: any critical point has z^2 ≤ 1, and for r in [-1,1]
-the point (0, 0, sqrt (1 - r^2), r) is critical with z = r. An interval of positive length is infinite.
--/
-
+open OMA.S_mo_64793 in
 theorem OMA.solution : type_of% @OMA.S_mo_64793.main := by
-  have h1 : IsClosed {p : OMA.S_mo_64793.Ambient | p.1 * p.2.1 = 0} :=
-    isClosed_eq (by fun_prop) (by fun_prop)
-  have h2 : IsClosed {p : OMA.S_mo_64793.Ambient |
-      p.1 ^ 2 + p.2.1 ^ 2 + p.2.2.1 ^ 2 + p.2.2.2 ^ 2 = 1} :=
-    isClosed_eq (by fun_prop) (by fun_prop)
-  have hc : IsClosed OMA.S_mo_64793.X := h1.inter h2
-  have hsub : OMA.S_mo_64793.X ⊆
-      Set.Icc ((-1, -1, -1, -1) : OMA.S_mo_64793.Ambient) (1, 1, 1, 1) := by
-    rintro ⟨x, y, w, z⟩ hp
-    have h : x ^ 2 + y ^ 2 + w ^ 2 + z ^ 2 = 1 := hp.2
-    rw [Set.mem_Icc]
-    simp only [Prod.mk_le_mk]
-    refine ⟨⟨?_, ?_, ?_, ?_⟩, ⟨?_, ?_, ?_, ?_⟩⟩ <;>
-      nlinarith [sq_nonneg x, sq_nonneg y, sq_nonneg w, sq_nonneg z]
-  have hEq : OMA.S_mo_64793.CriticalValues = Set.Icc (-1 : ℝ) 1 := by
+  have hX : ∀ p ∈ X, p.2.2.2 ^ 2 ≤ 1 ∧ p.1 ^ 2 ≤ 1 ∧ p.2.1 ^ 2 ≤ 1 ∧ p.2.2.1 ^ 2 ≤ 1 := by
+    rintro p ⟨-, h⟩
+    refine ⟨?_, ?_, ?_, ?_⟩ <;> nlinarith [sq_nonneg p.1, sq_nonneg p.2.1, sq_nonneg p.2.2.1, sq_nonneg p.2.2.2]
+  have hCV : CriticalValues = Set.Icc (-1 : ℝ) 1 := by
     ext r
     constructor
-    · rintro ⟨⟨x, y, w, z⟩, hp, rfl, -⟩
-      have h : x ^ 2 + y ^ 2 + w ^ 2 + z ^ 2 = 1 := hp.2
-      show -1 ≤ z ∧ z ≤ 1
-      constructor <;> nlinarith [sq_nonneg x, sq_nonneg y, sq_nonneg w, sq_nonneg z]
-    · rintro ⟨hr1, hr2⟩
-      refine ⟨(0, 0, Real.sqrt (1 - r ^ 2), r), ?_, rfl, ?_⟩
-      · show (0 : ℝ) * 0 = 0 ∧ (0 : ℝ) ^ 2 + 0 ^ 2 + Real.sqrt (1 - r ^ 2) ^ 2 + r ^ 2 = 1
-        rw [Real.sq_sqrt (by nlinarith)]
-        constructor <;> ring
-      · show 2 * (0 : ℝ) ^ 2 - 2 * 0 ^ 2 = 0 ∧ 2 * (0 : ℝ) * Real.sqrt (1 - r ^ 2) = 0 ∧
-          2 * (0 : ℝ) * Real.sqrt (1 - r ^ 2) = 0
-        exact ⟨by ring, by ring, by ring⟩
-  refine ⟨isCompact_Icc.of_isClosed_subset hc hsub, hEq, ?_⟩
-  rw [hEq]
-  exact Set.Icc_infinite (by norm_num)
+    · rintro ⟨p, hp, rfl, -, -, -⟩
+      have := (sq_le_one_iff_abs_le_one _).mp (hX p hp).1
+      exact abs_le.mp this
+    · intro hr
+      have hr' : r ^ 2 ≤ 1 := (sq_le_one_iff_abs_le_one _).mpr (abs_le.mpr hr)
+      refine ⟨(0, 0, Real.sqrt (1 - r ^ 2), r), ⟨by simp, ?_⟩, rfl, by simp, by simp, by simp⟩
+      simp only
+      rw [Real.sq_sqrt (by linarith)]
+      ring
+  refine ⟨?_, hCV, ?_⟩
+  · apply Metric.isCompact_of_isClosed_isBounded
+    · apply IsClosed.inter
+      · exact isClosed_eq (by fun_prop) continuous_const
+      · exact isClosed_eq (by fun_prop) continuous_const
+    · rw [Metric.isBounded_iff_subset_closedBall 0]
+      refine ⟨1, fun p hp => ?_⟩
+      obtain ⟨h4, h1, h2, h3⟩ := hX p hp
+      rw [Metric.mem_closedBall, dist_zero_right]
+      simp only [Prod.norm_def, Real.norm_eq_abs]
+      rw [sq_le_one_iff_abs_le_one] at h1 h2 h3 h4
+      exact max_le h1 (max_le h2 (max_le h3 h4))
+  · rw [hCV]; exact Set.Icc_infinite (by norm_num)

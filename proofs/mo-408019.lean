@@ -8,12 +8,8 @@ theorem OMA.solution : type_of% @OMA.S_mo_408019.main := by
     simpa using this
   constructor
   · rintro ⟨lift, hl1, hl2⟩
-    have hl1' : ∀ w, lift (α w) = f w := fun w => by
-      have := DFunLike.congr_fun hl1 w
-      simpa using this
-    have hl2' : ∀ h, β (lift h) = b h := fun h => by
-      have := DFunLike.congr_fun hl2 h
-      simpa using this
+    have hl1' : ∀ w, lift (α w) = f w := fun w => by aesop
+    have hl2' : ∀ h, β (lift h) = b h := fun h => by aesop
     refine ⟨fun h => ⟨lift h, hl2' h⟩, fun w hw => ?_, fun t ht1 ht2 => ?_⟩
     · rw [← hl1' w, hw, map_one]
     · refine ⟨fun h => ⟨lift h * (t h)⁻¹, by simp [MonoidHom.mem_ker, hl2', ht1]⟩, fun w => ?_, fun u v => ?_⟩
@@ -34,13 +30,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_408019.main := by
       rw [map_mul, map_inv] at h2
       have := congrArg (fun z => f (Classical.choose hh) * z) h2
       simpa using this.symm
-    have ht1 : ∀ h, β (t h) = b h := by
-      intro h
-      by_cases hh : h ∈ α.range
-      · simp only [t, dif_pos hh]
-        rw [hc, Classical.choose_spec hh]
-      · simp only [t, dif_neg hh]
-        exact Classical.choose_spec (hsurj h)
+    have ht1 : ∀ h, β (t h) = b h := by grind
     obtain ⟨d, hd1, hd2⟩ := hd t ht1 ht2
     let lift : H →* X := MonoidHom.mk' (fun h => (d h : X) * t h) (by
       intro u v

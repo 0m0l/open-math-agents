@@ -1,5 +1,4 @@
 import OMAReductions.R_Erdos142_erdos_142_variants_lower_R2_H1_R1_H2_R2_H1_R2_H2_R2_H1_R1_H1_R1
-import Mathlib
 
 /-! The affine shell argument is adapted from the merged proof of
 `Erdos142.erdos_142.variants.lower.R2.H1.R1.H2.R2.H1.R4.H2`.
@@ -11,19 +10,8 @@ def midpointStepEquiv {ι F : Type*} [Field F] (x h : F) (hh : h ≠ 0) :
     ((ι → F) × (ι → F)) ≃ ((ι → F) × (ι → F)) where
   toFun ab := (fun i => ab.1 i * x + ab.2 i, fun i => ab.1 i * h)
   invFun yv := (fun i => yv.2 i / h, fun i => yv.1 i - yv.2 i / h * x)
-  left_inv ab := by
-    apply Prod.ext
-    · funext i
-      exact mul_div_cancel_right₀ (ab.1 i) hh
-    · funext i
-      simp [mul_div_cancel_right₀ _ hh]
-  right_inv yv := by
-    apply Prod.ext
-    · funext i
-      change yv.2 i / h * x + (yv.1 i - yv.2 i / h * x) = yv.1 i
-      ring
-    · funext i
-      exact div_mul_cancel₀ (yv.2 i) hh
+  left_inv ab := by aesop
+  right_inv yv := by aesop
 
 theorem card_affine_midpoint_step {ι F : Type*} [Field F] [Fintype F] [Fintype ι]
     [DecidableEq ι] [DecidableEq F] (x h : F) (hh : h ≠ 0) (S U : Finset (ι → F)) :
@@ -39,7 +27,7 @@ theorem card_affine_midpoint_step {ι F : Type*} [Field F] [Fintype F] [Fintype 
     rw [Finset.mem_map_equiv, Finset.mem_product]
     simp only [Good, Finset.mem_filter, Finset.mem_univ, true_and]
     change (e (e.symm z)).1 ∈ S ∧ (e (e.symm z)).2 ∈ U ↔ _
-    rw [Equiv.apply_symm_apply]
+    simp
   change Good.card = _
   rw [← Finset.card_product, ← hmap, Finset.card_map]
 
@@ -51,9 +39,7 @@ namespace PrescribedProgressionExtraction
 theorem half_box_midpoint {p : ℕ} [NeZero p] {a b c : ZMod p}
     (ha : 2 * a.val < p) (hb : 2 * b.val < p) (hc : 2 * c.val < p)
     (h : a + c = 2 * b) : a.val + c.val = 2 * b.val := by
-  have hcast : ((a.val + c.val : ℕ) : ZMod p) = ((2 * b.val : ℕ) : ZMod p) := by
-    push_cast
-    simpa only [ZMod.natCast_zmod_val] using h
+  have hcast : ((a.val + c.val : ℕ) : ZMod p) = ((2 * b.val : ℕ) : ZMod p) := by aesop
   have hl : a.val + c.val < p := by omega
   simpa only [ZMod.val_natCast_of_lt hl, ZMod.val_natCast_of_lt hb] using
     congrArg ZMod.val hcast
@@ -96,10 +82,6 @@ theorem delete_one_per_edge {α ι : Type*} [DecidableEq α]
     hne e.val (Finset.mem_filter.mp e.property).1
   let hit : ↥bad → α := fun e => Classical.choose (hsel e)
   let removed := bad.attach.image hit
-  have hremoved : removed ⊆ S := by
-    intro x hx
-    obtain ⟨e, _, rfl⟩ := Finset.mem_image.mp hx
-    exact (Finset.mem_filter.mp e.property).2 (Classical.choose_spec (hsel e))
   refine ⟨S \ removed, Finset.sdiff_subset, ?_, ?_⟩
   · intro e he h
     let witness : ↥bad := ⟨e, Finset.mem_filter.mpr ⟨he, h.trans Finset.sdiff_subset⟩⟩
@@ -107,11 +89,7 @@ theorem delete_one_per_edge {α ι : Type*} [DecidableEq α]
     have hw' : hit witness ∈ removed :=
       Finset.mem_image.mpr ⟨witness, Finset.mem_attach _ _, rfl⟩
     exact (Finset.mem_sdiff.mp (h hw)).2 hw'
-  · have hcard : removed.card ≤ bad.card := Finset.card_image_le.trans_eq Finset.card_attach
-    rw [Finset.card_sdiff_of_subset hremoved]
-    change S.card ≤ S.card - removed.card + bad.card
-    have hcard' := Finset.card_le_card hremoved
-    omega
+  · grind
 
 theorem exists_large_after_deletion {α ι ϕ : Type*} [DecidableEq α]
     (maps : Finset ϕ) (hmaps : maps.Nonempty) (kept : ϕ → Finset α)
@@ -172,8 +150,7 @@ theorem card_l1_le {d R : ℕ} (A : Finset (Fin d → ℤ))
     change decide (u.val i < 0) = decide (v.val i < 0) at hs
     change (absPack R u.val).count i.castSucc = (absPack R v.val).count i.castSucc at hc
     rw [absPack_count, absPack_count] at hc
-    by_cases hu : u.val i < 0 <;> by_cases hv : v.val i < 0 <;>
-      simp [hu, hv] at hs <;> omega
+    grind
   have h := Fintype.card_le_of_injective f hinj
   rw [Fintype.card_coe, Fintype.card_prod, Fintype.card_pi, Fintype.card_bool, Finset.prod_const,
     Finset.card_univ, Fintype.card_fin, Sym.card_sym_eq_choose, Fintype.card_fin] at h
@@ -199,8 +176,7 @@ theorem choose_exp_bound {d n : ℕ} (hd : 0 < d) :
       div_le_div_of_nonneg_left (by positivity) (by positivity) hf
     _ = _ := by
       rw [← div_pow]
-      congr 1
-      field_simp
+      grind
 
 theorem card_l2_le {d : ℕ} (hd : 0 < d) {p δ : ℝ} (hp : 0 < p) (hδ : 0 < δ)
     (hgrid : 1 ≤ p * Real.sqrt (δ / d)) (A : Finset (Fin d → ℤ))
@@ -225,14 +201,11 @@ theorem card_l2_le {d : ℕ} (hd : 0 < d) {p δ : ℝ} (hp : 0 < p) (hδ : 0 < �
     simpa only [Nat.cast_sum] using hl
   have hc : (A.card : ℝ) ≤ (2 : ℝ)^d * ((R+d).choose d : ℝ) := by
     exact_mod_cast card_l1_le A h1
-  have hmul : (d : ℝ) * δ = (d : ℝ)^2 * (δ / d) := by
-    field_simp
-  have hsqrt : Real.sqrt ((d : ℝ) * δ) = (d : ℝ) * Real.sqrt (δ / d) := by
-    rw [hmul, Real.sqrt_mul (by positivity), Real.sqrt_sq (by positivity)]
+  have hmul : (d : ℝ) * δ = (d : ℝ)^2 * (δ / d) := by grind
+  have hsqrt : Real.sqrt ((d : ℝ) * δ) = (d : ℝ) * Real.sqrt (δ / d) := by aesop
   have hR : (R : ℝ) + d ≤ 2 * (d : ℝ) * (p * Real.sqrt (δ / d)) := by
     have hr : (R : ℝ) ≤ p * Real.sqrt ((d : ℝ) * δ) := Nat.floor_le (by positivity)
-    rw [hsqrt] at hr
-    nlinarith [mul_le_mul_of_nonneg_left hgrid hd'.le]
+    nlinarith
   calc
     _ ≤ (2 : ℝ)^d * ((R+d).choose d : ℝ) := hc
     _ ≤ (2 : ℝ)^d * (Real.exp 1 * ((R+d : ℕ) : ℝ) / d)^d :=
@@ -244,7 +217,7 @@ theorem card_l2_le {d : ℕ} (hd : 0 < d) {p δ : ℝ} (hp : 0 < p) (hδ : 0 < �
       rw [← mul_div_assoc]
       apply (div_le_iff₀ hd').2
       have h := mul_le_mul_of_nonneg_left hR (show 0 ≤ 2 * Real.exp 1 by positivity)
-      linarith only [h]
+      grind
 
 end PrescribedProgressionExtraction
 
@@ -263,7 +236,7 @@ theorem exists_weight_shell {α : Type*} (S : Finset α) (weight : α → ℝ)
   let bins := Finset.range (⌊U / w⌋₊ + 1)
   have hmaps (a : α) (ha : a ∈ S) : level a ∈ bins := by
     have hm := Nat.floor_mono (div_le_div_of_nonneg_right (hweight a ha).2 hw.le)
-    exact mem_range.mpr (Nat.lt_succ_of_le hm)
+    grind
   let fiber (k : ℕ) := S.filter fun a => level a = k
   obtain ⟨k, _, hk⟩ := Finset.exists_max_image bins (fun k => (fiber k).card)
     ⟨0, by simp [bins]⟩
@@ -339,7 +312,7 @@ theorem extraction_parameters (L : ℝ) (hL : 1 ≤ L) :
         (δ / d) * (2 : ℝ) ^ (-(d : ℝ)) := by
   let R := sqrt (2 * L)
   let d := ⌈R⌉₊
-  have hR : 0 < R := by dsimp [R]; positivity
+  have hR : 0 < R := by positivity
   have hd : 0 < d := Nat.one_le_ceil_iff.mpr hR
   have hd' : (0 : ℝ) < d := by exact_mod_cast hd
   have hd1 : (1 : ℝ) ≤ d := by exact_mod_cast hd
@@ -348,22 +321,18 @@ theorem extraction_parameters (L : ℝ) (hL : 1 ≤ L) :
   let q := (2 : ℝ) ^ (-(L + 1) / d)
   let J := 4 * exp 1
   let δ := (d : ℝ) * (q / J)^2
-  have hJ : 0 < J := by dsimp [J]; positivity
-  have hq : 0 < q := by dsimp [q]; positivity
+  have hJ : 0 < J := by positivity
+  have hq : 0 < q := by positivity
   have hq1 : q ≤ 1 := by
     exact rpow_le_one_of_one_le_of_nonpos (by norm_num) (div_nonpos_of_nonpos_of_nonneg (by linarith) hd'.le)
-  have hδd : δ / d = (q / J)^2 := by
-    dsimp only [δ]
-    field_simp
+  have hδd : δ / d = (q / J)^2 := by grind
   have hqe : 0 ≤ q / J := by positivity
   have hqJ : q / J ≤ 1 / 2 := by
     apply (div_le_iff₀ hJ).2
     have h := Real.one_le_exp (by norm_num : (0 : ℝ) ≤ 1)
-    dsimp only [J]
-    linarith
+    grind
   refine ⟨d, hd, δ, by dsimp [δ]; positivity, ?_, ?_, ?_⟩
-  · rw [hδd]
-    nlinarith only [sq_nonneg (q / J - 1 / 2), mul_nonneg hqe (sub_nonneg.mpr hqJ), hqJ]
+  · nlinarith
   · change (J * sqrt (δ / d)) ^ d = _
     rw [hδd, Real.sqrt_sq hqe, mul_div_cancel₀ _ hJ.ne']
     change ((2 : ℝ) ^ (-(L + 1) / d)) ^ d = _
@@ -372,13 +341,11 @@ theorem extraction_parameters (L : ℝ) (hL : 1 ≤ L) :
   · have hsq : R^2 = 2 * L := Real.sq_sqrt (by positivity)
     have hlo : 2 * L / (d : ℝ) ≤ R := by
       apply (div_le_iff₀ hd').2
-      nlinarith only [hsq, mul_le_mul_of_nonneg_left hRd hR.le]
+      nlinarith
     have htwo : 2 / (d : ℝ) ≤ 2 := by
       apply (div_le_iff₀ hd').2
-      linarith
-    have hbudget : (d : ℝ) + 2 * (L+1) / d ≤ 2 * R + 3 := by
-      rw [show 2 * (L + 1) = 2 * L + 2 by ring, add_div]
-      linarith only [hlo, htwo, hdR]
+      grind
+    have hbudget : (d : ℝ) + 2 * (L+1) / d ≤ 2 * R + 3 := by grind
     have hbase : (2 : ℝ) ^ (-(2 * R + 3)) ≤
         (2 : ℝ) ^ (-((d : ℝ) + 2 * (L+1) / d)) :=
       rpow_le_rpow_of_exponent_le (by norm_num) (by linarith only [hbudget])
@@ -437,20 +404,11 @@ lemma half_boxes_no_wrap {p d : ℕ} [NeZero p] (S : Finset (Fin d → ZMod p))
   let step : Fin d → ℤ := fun i => ((c i).val : ℤ) - ((b i).val : ℤ)
   apply Finset.mem_image.mpr
   refine ⟨step, Finset.mem_filter.mpr ⟨?_, ?_⟩, ?_⟩
-  · apply Fintype.mem_piFinset.mpr
-    intro i
-    apply Finset.mem_Icc.mpr
-    have h1 := ZMod.val_lt (c i)
-    have h2 := ZMod.val_lt (b i)
-    dsimp [step]
-    omega
+  · grind
   · have hs := shell_step_squared a b c (hhalf a ha) (hhalf b hb) (hhalf c hc) hmid
       (hnorm a ha).2.le (hnorm b hb).1 (hnorm c hc).2.le
     simpa [step] using hs
-  · funext i
-    dsimp [step]
-    push_cast
-    simp
+  · aesop
 
 lemma extract_from_shell {p d : ℕ} [Fact p.Prime] (A : Finset ℕ)
     (G : Finset (ℕ × ℕ)) (hG : G ⊆ progressionEdges A)
@@ -466,14 +424,11 @@ lemma extract_from_shell {p d : ℕ} [Fact p.Prime] (A : Finset ℕ)
   let kept (f : F) := A.filter (fun x => image f x ∈ S)
   let q : ℝ := (p : ℝ)^d
   have hq : 0 < q := pow_pos (Nat.cast_pos.mpr (Fact.out : p.Prime).pos) _
-  have hcount : Fintype.card (Fin d → ZMod p) = p^d := by
-    rw [Fintype.card_pi]
-    simp [ZMod.card]
+  have hcount : Fintype.card (Fin d → ZMod p) = p^d := by simp
   have hF : (Fintype.card F : ℝ) = q^2 := by
     change (Fintype.card ((Fin d → ZMod p) × (Fin d → ZMod p)) : ℝ) = q^2
     rw [Fintype.card_prod, hcount, pow_two]
-    push_cast
-    rfl
+    grind
   have hkeep_single (x : ℕ) :
       ((univ : Finset F).filter (fun f => image f x ∈ S)).card = S.card * p^d := by
     simpa [image, hcount] using
@@ -493,7 +448,6 @@ lemma extract_from_shell {p d : ℕ} [Fact p.Prime] (A : Finset ℕ)
     have hlb : b < e.2 := by omega
     have hvp := hA e.2 hv
     have hstep : e.2 - b < p := by omega
-    have hspos : 0 < e.2 - b := by omega
     have hne : ((e.2 - b : ℕ) : ZMod p) ≠ 0 := by
       intro hz
       have hval := congrArg ZMod.val hz
@@ -512,8 +466,7 @@ lemma extract_from_shell {p d : ℕ} [Fact p.Prime] (A : Finset ℕ)
         have hm : (e.1 : ZMod p) + (e.2 : ZMod p) = 2 * (b : ZMod p) := by
           simpa only [Nat.cast_add, Nat.cast_mul, Nat.cast_ofNat] using
             congrArg (fun n : ℕ => (n : ZMod p)) hmid
-        dsimp [image]
-        linear_combination f.1 i * hm
+        grind
       have hvb := hshort _ _ _ hu' hb'' hv' hr
       have heq : (fun i => image f e.2 i - image f b i) =
           (fun i => f.1 i * ((e.2-b : ℕ) : ZMod p)) := by
@@ -548,8 +501,7 @@ lemma extract_from_shell {p d : ℕ} [Fact p.Prime] (A : Finset ℕ)
   have hmass : ((A.card : ℝ) * S.card / (2*q)) * (univ : Finset F).card ≤
       ∑ f : F, (((kept f).card : ℝ) - (G.filter (fun e => edgeTerms e ⊆ kept f)).card) := by
     rw [Finset.card_univ, hF, Finset.sum_sub_distrib, hkeep']
-    have hcalc : ((A.card : ℝ) * S.card / (2*q)) * q^2 = (A.card : ℝ) * (S.card * q) / 2 := by
-      field_simp
+    have hcalc : ((A.card : ℝ) * S.card / (2*q)) * q^2 = (A.card : ℝ) * (S.card * q) / 2 := by grind
     rw [hcalc]
     linarith only [hbad'.trans hbound]
   obtain ⟨f, _, B, hB, hfree, hsize⟩ :=
@@ -580,15 +532,12 @@ theorem finite_extraction (A : Finset ℕ) (hA : A.Nonempty)
   obtain ⟨d, hd, δ, hδ, hδsmall, hpowers, hgain⟩ := extraction_parameters L h1L
   have hd' : (0 : ℝ) < d := by exact_mod_cast hd
   let α := sqrt (δ / d)
-  have hα : 0 < α := by dsimp [α]; positivity
+  have hα : 0 < α := by positivity
   obtain ⟨p, hplarge, hprime⟩ :=
     Nat.exists_infinite_primes (max (A.sup id + 1) (⌈α⁻¹⌉₊ + 1))
   let _ : Fact p.Prime := ⟨hprime⟩
   have hp : (0 : ℝ) < p := by exact_mod_cast hprime.pos
-  have hall (a : ℕ) (ha : a ∈ A) : a < p := by
-    have h := Finset.le_sup (f := id) ha
-    have h' := (le_max_left (A.sup id + 1) (⌈α⁻¹⌉₊ + 1)).trans hplarge
-    exact lt_of_lt_of_le (Nat.lt_succ_of_le h) h'
+  have hall (a : ℕ) (ha : a ∈ A) : a < p := by aesop
   have hgrid : 1 ≤ (p : ℝ) * sqrt (δ / d) := by
     have hnat : ⌈α⁻¹⌉₊ ≤ p :=
       (Nat.le_succ _).trans ((le_max_right (A.sup id + 1) (⌈α⁻¹⌉₊ + 1)).trans hplarge)
@@ -596,13 +545,13 @@ theorem finite_extraction (A : Finset ℕ) (hA : A.Nonempty)
       (Nat.le_ceil α⁻¹).trans (by exact_mod_cast hnat)
     change 1 ≤ (p : ℝ) * α
     rw [← div_le_iff₀ hα, one_div]
-    exact hreal
+    omega
   obtain ⟨Box, hhalf, hbox⟩ := exists_half_box (p := p) (d := d)
   let weight (a : Fin d → ZMod p) : ℝ := ∑ i, ((a i).val : ℝ)^2
   let W := δ * (p : ℝ)^2
   let H := (d : ℝ) * ((p : ℝ)/2)^2
-  have hW : 0 < W := by dsimp [W]; positivity
-  have hH : 0 ≤ H := by dsimp [H]; positivity
+  have hW : 0 < W := by positivity
+  have hH : 0 ≤ H := by positivity
   have hweight (a : Fin d → ZMod p) (ha : a ∈ Box) : 0 ≤ weight a ∧ weight a ≤ H := by
     constructor
     · dsimp [weight]; positivity
@@ -616,18 +565,14 @@ theorem finite_extraction (A : Finset ℕ) (hA : A.Nonempty)
       simpa [weight, H, nsmul_eq_mul] using hsum
   obtain ⟨S, hSB, lo, hdensity, hnorm⟩ := exists_weight_shell Box weight hH hW hweight
   have hfactor : H/W + 1 ≤ (d : ℝ) / (2*δ) := by
-    have hratio : H / W = (d : ℝ) / (4*δ) := by
-      dsimp [H, W]
-      field_simp <;> ring
+    have hratio : H / W = (d : ℝ) / (4*δ) := by grind
     rw [hratio]
     have hs : 4*δ ≤ (d : ℝ) := by
       have h := (div_le_iff₀ hd').mp hδsmall
-      linarith
+      grind
     apply (le_div_iff₀ (by positivity : 0 < 2*δ)).2
-    have hr : ((d : ℝ) / (4*δ)+1) * (2*δ) = (d : ℝ)/2 + 2*δ := by
-      field_simp <;> ring
-    rw [hr]
-    linarith
+    have hr : ((d : ℝ) / (4*δ)+1) * (2*δ) = (d : ℝ)/2 + 2*δ := by grind
+    grind
   have hdensity' : ((p : ℝ)/2)^d ≤ (d : ℝ) / (2*δ) * S.card :=
     (hbox.trans hdensity).trans (mul_le_mul_of_nonneg_right hfactor (by positivity))
   obtain ⟨U, hshort, V, hUV, hV⟩ :=
@@ -636,16 +581,14 @@ theorem finite_extraction (A : Finset ℕ) (hA : A.Nonempty)
     have hcast : (U.card : ℝ) ≤ V.card := by exact_mod_cast hUV
     refine hcast.trans ((card_l2_le hd hp hδ hgrid V hV).trans_eq ?_)
     rw [← hpowers, ← mul_pow]
-    congr 1
     ring
   have hT : (G.card : ℝ) ≤ M * D := by
     have h := (div_le_iff₀ hM).mp (le_max_right 2 ((G.card : ℝ)/M))
-    simpa [mul_comm] using h
+    grind
   have hDexp : (2 : ℝ)^L = D := Real.rpow_logb (by norm_num) (by norm_num) hD
   have hDinv : D * (2 : ℝ)^(-(L+1)) = 1 / 2 := by
     rw [← hDexp, ← Real.rpow_add (by norm_num : (0 : ℝ) < 2)]
-    have he : L + -(L + 1) = -1 := by ring
-    rw [he, Real.rpow_neg_one, one_div]
+    norm_num
   have hsmall : (G.card : ℝ) * U.card ≤ M * (p : ℝ)^d / 2 := by
     calc
       _ ≤ (M*D) * ((p : ℝ)^d * (2 : ℝ)^(-(L+1))) :=
@@ -661,10 +604,8 @@ theorem finite_extraction (A : Finset ℕ) (hA : A.Nonempty)
     apply (le_div_iff₀ (by positivity)).2
     rw [hpow] at hdensity'
     have h := mul_le_mul_of_nonneg_left hdensity' (show 0 ≤ 2*δ/d by positivity)
-    have he : (2*δ/d) * ((d : ℝ)/(2*δ) * S.card) = S.card := by
-      field_simp <;> ring
-    rw [he, mul_div_assoc] at h
-    linarith only [h]
+    have he : (2*δ/d) * ((d : ℝ)/(2*δ) * S.card) = S.card := by grind
+    grind
   have hres := (mul_le_mul_of_nonneg_left (hgain.trans hS) hM.le).trans
     (show M * ((S.card : ℝ)/(2*(p : ℝ)^d)) ≤ B.card by simpa [mul_div_assoc, M] using hsize)
   change 1 / (128 * (exp 1)^2) * M / (2 : ℝ) ^ (2 * sqrt (2*L)) ≤ B.card
@@ -677,7 +618,7 @@ namespace PrescribedProgressionExtraction
 
 open Finset Real
 
-private theorem select_color (U : Finset ℕ) (hU : U.Nonempty) (c : ℕ → ℕ)
+theorem select_color (U : Finset ℕ) (hU : U.Nonempty) (c : ℕ → ℕ)
     (E : Finset (ℕ × ℕ)) (hEU : ∀ p ∈ E, p.1 ∈ U) {L : ℝ} (hL : 1 ≤ L)
     (hE : (E.card : ℝ) ≤ L ^ 2 * U.card) :
     ∃ z : ℕ,
@@ -689,7 +630,7 @@ private theorem select_color (U : Finset ℕ) (hU : U.Nonempty) (c : ℕ → ℕ
   let m (z : ℕ) : ℝ := (U.filter fun x => c x = z).card
   let e (z : ℕ) : ℝ := (E.filter fun p => c p.1 = z).card
   have hQ : Q.Nonempty := hU.image _
-  have hq : 0 < (Q.card : ℝ) := by exact_mod_cast hQ.card_pos
+  have hq : 0 < (Q.card : ℝ) := by positivity
   have hLp : 0 < L := by linarith
   have hL' : 0 < 2 * L ^ 2 := by positivity
   have hm : ∑ z ∈ Q, m z = U.card := by
@@ -705,20 +646,17 @@ private theorem select_color (U : Finset ℕ) (hU : U.Nonempty) (c : ℕ → ℕ
     have ht := Finset.sum_lt_sum_of_nonempty hQ h
     rw [Finset.sum_sub_distrib, ← Finset.sum_div, hm, he] at ht
     simp only [Finset.sum_const, nsmul_eq_mul] at ht
-    have hcancel : (Q.card : ℝ) * (U.card / (2 * Q.card)) = U.card / 2 := by
-      field_simp
+    have hcancel : (Q.card : ℝ) * (U.card / (2 * Q.card)) = U.card / 2 := by grind
     rw [hcancel] at ht
     have hhalf : (E.card : ℝ) / (2 * L ^ 2) ≤ U.card / 2 := by
       apply (div_le_iff₀ hL').2
       calc
         _ ≤ L ^ 2 * U.card := hE
         _ = _ := by ring
-    linarith
+    grind
   obtain ⟨z, _, hz⟩ := hav
   have hu : 0 ≤ (U.card : ℝ) / (2 * Q.card) := by positivity
-  have hez : 0 ≤ e z / (2 * L ^ 2) := by
-    dsimp [e]
-    positivity
+  have hez : 0 ≤ e z / (2 * L ^ 2) := by positivity
   refine ⟨z, ?_, ?_⟩
   · have hh : (U.card : ℝ) / (2 * Q.card) ≤ m z := by linarith
     have hh' := (div_le_iff₀ (by positivity : 0 < 2 * (Q.card : ℝ))).1 hh
@@ -726,13 +664,12 @@ private theorem select_color (U : Finset ℕ) (hU : U.Nonempty) (c : ℕ → ℕ
   · have hh : e z / (2 * L ^ 2) ≤ m z := by linarith
     simpa [e, m, mul_comm] using (div_le_iff₀ hL').1 hh
 
-private theorem extraction_loss {D L : ℝ} (hL : 1 ≤ L) (hD : 2 ≤ D)
+theorem extraction_loss {D L : ℝ} (hL : 1 ≤ L) (hD : 2 ≤ D)
     (hDL : D ≤ 2 * L ^ 2) :
     (128 * exp 1 ^ 2) * (2 : ℝ) ^ (2 * sqrt (2 * logb 2 D)) ≤ 2 ^ (21 : ℕ) * sqrt L := by
   have hLp : 0 < L := by linarith
   have hDp : 0 < D := by linarith
   let t := logb 2 L
-  have ht : 0 ≤ t := logb_nonneg (by norm_num) hL
   have hh : logb 2 D ≤ 1 + 2 * t := by
     have h := Real.logb_le_logb_of_le (by norm_num : (1 : ℝ) < 2) hDp hDL
     simpa only [Real.logb_mul (by norm_num : (2 : ℝ) ≠ 0) (pow_ne_zero _ hLp.ne'),
@@ -742,9 +679,7 @@ private theorem extraction_loss {D L : ℝ} (hL : 1 ≤ L) (hD : 2 ≤ D)
       exact mul_nonneg (by norm_num) (logb_nonneg (by norm_num) (by linarith)))
     have hpoly : 8 + 16 * t ≤ (10 + t / 2) ^ 2 := by
       nlinarith only [sq_nonneg (t - 12)]
-    have hsq' : (2 * sqrt (2 * logb 2 D)) ^ 2 ≤ (10 + t / 2) ^ 2 := by
-      nlinarith only [hsq, hh, hpoly]
-    exact le_of_sq_le_sq hsq' (by positivity)
+    nlinarith
   have hp : (2 : ℝ) ^ (2 * sqrt (2 * logb 2 D)) ≤ 2 ^ (10 : ℕ) * sqrt L := by
     calc
       _ ≤ (2 : ℝ) ^ (10 + t / 2) := rpow_le_rpow_of_exponent_le (by norm_num) hs
@@ -755,7 +690,7 @@ private theorem extraction_loss {D L : ℝ} (hL : 1 ≤ L) (hD : 2 ≤ D)
   have hc : 128 * exp 1 ^ 2 ≤ (2 : ℝ) ^ (11 : ℕ) := by
     have hz := Real.exp_pos 1
     have ht' := Real.exp_one_lt_three
-    nlinarith only [hz, ht', mul_nonneg hz.le (sub_nonneg.mpr ht'.le)]
+    nlinarith
   calc
     _ ≤ ((2 : ℝ) ^ (11 : ℕ)) * (2 ^ (10 : ℕ) * sqrt L) :=
       mul_le_mul hc hp (by positivity) (by positivity)
@@ -767,22 +702,16 @@ open Finset Real PrescribedProgressionExtraction in
 theorem OMA.solution : OMA.R_Erdos142_erdos_142_variants_lower_R2_H1_R1_H2_R2_H1_R2_H2_R2_H1_R1_H1_R1.H1 := by
   classical
   intro A U N c F hUA hUne q budget T E hqBudget hE
-  have hupos : 0 < U.card := hUne.card_pos
-  have hqpos : 0 < q := (hUne.image c).card_pos
   let b := budget / q ^ 2
   have hb : U.card ≤ b := (Nat.le_div_iff_mul_le (by positivity : 0 < q ^ 2)).2 (by
     simpa [mul_comm] using hqBudget)
   let L : ℝ := (b : ℝ) / U.card
-  have hu : 0 < (U.card : ℝ) := by exact_mod_cast hupos
-  have hq : 0 < (q : ℝ) := by exact_mod_cast hqpos
+  have hu : 0 < (U.card : ℝ) := by positivity
   have hL : 1 ≤ L := (le_div_iff₀ hu).2 (by simpa using (show (U.card : ℝ) ≤ b by exact_mod_cast hb))
-  have hL0 : 0 < L := by linarith
   have hEc : (E.card : ℝ) ≤ L^2 * U.card := by
     calc
       _ ≤ (b : ℝ)^2 / U.card := (le_div_iff₀ hu).2 (by exact_mod_cast hE)
-      _ = _ := by
-        dsimp [L]
-        field_simp
+      _ = _ := by grind
   have hTmem (p : ℕ × ℕ) (hp : p ∈ T) :
       p.1 ∈ U ∧ 1 ≤ p.2 ∧ p.2 ≤ N ∧ p.1 + p.2 ∈ U ∧ p.1 + 2 * p.2 ∈ U ∧ p ∈ F := by
     have h := Finset.mem_filter.mp hp
@@ -799,7 +728,7 @@ theorem OMA.solution : OMA.R_Erdos142_erdos_142_variants_lower_R2_H1_R1_H2_R2_H1
     by_contra! hn
     have hz : W.card = 0 := by omega
     rw [hz, Nat.cast_zero, mul_zero] at hzsize
-    exact (not_le_of_gt hu) hzsize
+    grind
   have hw : 0 < (W.card : ℝ) := by exact_mod_cast hw0
   have hG : G ⊆ progressionEdges W := by
     intro e he
@@ -809,9 +738,9 @@ theorem OMA.solution : OMA.R_Erdos142_erdos_142_variants_lower_R2_H1_R1_H2_R2_H1
     obtain ⟨h0, hd, _, h1, h2, _⟩ := hTmem p hpT
     refine Finset.mem_filter.mpr ⟨Finset.mem_product.mpr ⟨?_, ?_⟩, by omega,
       p.1 + p.2, ?_, by omega⟩
-    · exact Finset.mem_filter.mpr ⟨h0, hc⟩
-    · exact Finset.mem_filter.mpr ⟨h2, hlast.symm.trans hc⟩
-    · exact Finset.mem_filter.mpr ⟨h1, hmid.symm.trans hc⟩
+    · grind
+    · grind
+    · grind
   obtain ⟨V, hVW, hfree, hsize⟩ := finite_extraction W (Finset.card_pos.mp hw0) G hG
   have hC : 0 < 128 * exp 1 ^ 2 * (2 : ℝ) ^
       (2 * sqrt (2 * logb 2 (max 2 ((G.card : ℝ) / W.card)))) := by positivity
@@ -820,9 +749,7 @@ theorem OMA.solution : OMA.R_Erdos142_erdos_142_variants_lower_R2_H1_R1_H2_R2_H1
         (2 * sqrt (2 * logb 2 (max 2 ((G.card : ℝ) / W.card)))) * V.card := by
     rw [one_div, inv_mul_eq_div, div_div] at hsize
     simpa [mul_comm] using (div_le_iff₀ hC).1 hsize
-  have hV0 : 0 < (V.card : ℝ) := by
-    by_contra! hn
-    exact (not_le_of_gt hw) (hsize'.trans (mul_nonpos_of_nonneg_of_nonpos hC.le hn))
+  have hV0 : 0 < (V.card : ℝ) := by nlinarith
   have hV : V.Nonempty := Finset.card_pos.mp (by exact_mod_cast hV0)
   have hD : max 2 ((G.card : ℝ) / W.card) ≤ 2 * L^2 := by
     apply max_le
@@ -836,9 +763,7 @@ theorem OMA.solution : OMA.R_Erdos142_erdos_142_variants_lower_R2_H1_R1_H2_R2_H1
     have h := pow_le_pow_left₀ hu.le hqWt 2
     calc
       _ ≤ (2 * (q : ℝ) * ((2 : ℝ)^ (21 : ℕ) * sqrt L * V.card)) ^ 2 := h
-      _ = _ := by
-        simp only [mul_pow, Real.sq_sqrt hL0.le]
-        ring
+      _ = _ := by grind
   have hbudget : b * q^2 * A.card^3 ≤ N * U.card^3 :=
     (Nat.mul_le_mul_right _ (Nat.div_mul_le_self budget (q^2))).trans (Nat.div_mul_le_self _ _)
   have hbudget' : (A.card : ℝ)^3 * (q : ℝ)^2 * L ≤ (N : ℝ) * (U.card : ℝ)^2 := by
@@ -879,4 +804,4 @@ theorem OMA.solution : OMA.R_Erdos142_erdos_142_variants_lower_R2_H1_R1_H2_R2_H1
     · exact hp0
     · exact hp1
     · exact hp2
-  · exact hscale'.trans (Nat.mul_le_mul_right _ (Nat.mul_le_mul_right _ (by decide)))
+  · grind

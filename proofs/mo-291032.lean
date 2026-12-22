@@ -1,40 +1,39 @@
 import OMAStatements.S_mo_291032
+import Mathlib
 
-open Filter MeasureTheory
-open scoped Topology
+open MeasureTheory Filter Topology
 
+open OMA.S_mo_291032 in
 theorem OMA.solution : type_of% @OMA.S_mo_291032.main := by
   intro X _ μ H _ _ _ _ _ _ F
   let S : Submodule ℂ (Lp H 2 μ) :=
     { carrier := {f | ∀ᵐ x ∂μ, F.P x (f x) = f x}
-      zero_mem' := by
-        change ∀ᵐ x ∂μ, F.P x ((0 : Lp H 2 μ) x) = (0 : Lp H 2 μ) x
-        filter_upwards [Lp.coeFn_zero H 2 μ] with x hx
-        rw [hx, Pi.zero_apply, map_zero]
       add_mem' := by
         intro f g hf hg
-        change ∀ᵐ x ∂μ, F.P x (f x) = f x at hf
-        change ∀ᵐ x ∂μ, F.P x (g x) = g x at hg
-        change ∀ᵐ x ∂μ, F.P x ((f + g) x) = (f + g) x
-        filter_upwards [Lp.coeFn_add f g, hf, hg] with x hadd hfx hgx
-        rw [hadd, Pi.add_apply, map_add, hfx, hgx]
+        simp only [Set.mem_setOf_eq] at hf hg ⊢
+        filter_upwards [hf, hg, Lp.coeFn_add f g] with x h1 h2 h3
+        rw [h3]; simp [h1, h2]
+      zero_mem' := by
+        simp only [Set.mem_setOf_eq]
+        filter_upwards [Lp.coeFn_zero H 2 μ] with x h
+        rw [h]; simp
       smul_mem' := by
         intro c f hf
-        change ∀ᵐ x ∂μ, F.P x (f x) = f x at hf
-        change ∀ᵐ x ∂μ, F.P x ((c • f) x) = (c • f) x
-        filter_upwards [Lp.coeFn_smul c f, hf] with x hsmul hfx
-        rw [hsmul, Pi.smul_apply, map_smul, hfx] }
-  refine ⟨S, ?_, fun _ => Iff.rfl, ?_⟩
+        simp only [Set.mem_setOf_eq] at hf ⊢
+        filter_upwards [hf, Lp.coeFn_smul c f] with x h1 h3
+        rw [h3]; simp [h1] }
+  refine ⟨S, ?_, fun f => Iff.rfl, ?_⟩
   · apply IsSeqClosed.isClosed
-    intro u f hu hlim
-    obtain ⟨subseq, -, hsubseq⟩ :=
-      (tendstoInMeasure_of_tendsto_Lp hlim).exists_seq_tendsto_ae
-    have hfixed : ∀ᵐ x ∂μ, ∀ n : ℕ, F.P x (u (subseq n) x) = u (subseq n) x :=
-      ae_all_iff.mpr (fun n => hu (subseq n))
-    change ∀ᵐ x ∂μ, F.P x (f x) = f x
-    filter_upwards [hsubseq, hfixed] with x hlimx hfixedx
-    have hprojected : Tendsto (fun n => F.P x (u (subseq n) x)) atTop (𝓝 (F.P x (f x))) :=
-      ((F.P x).continuous.tendsto (f x)).comp hlimx
-    exact tendsto_nhds_unique (hprojected.congr hfixedx) hlimx
+    intro u f hu hf
+    have hm := tendstoInMeasure_of_tendsto_Lp hf
+    obtain ⟨ns, -, hns⟩ := hm.exists_seq_tendsto_ae
+    have hall : ∀ᵐ x ∂μ, ∀ n, F.P x (u n x) = u n x := ae_all_iff.2 (fun n => hu n)
+    show ∀ᵐ x ∂μ, F.P x (f x) = f x
+    filter_upwards [hns, hall] with x h1 h2
+    have h3 : Tendsto (fun i => F.P x (u (ns i) x)) atTop (𝓝 (F.P x (f x))) :=
+      ((F.P x).continuous.tendsto _).comp h1
+    simp only [h2] at h3
+    exact tendsto_nhds_unique h3 h1
   · intro f g
-    exact L2.inner_def (𝕜 := ℂ) (f : Lp H 2 μ) (g : Lp H 2 μ)
+    rw [Submodule.coe_inner]
+    exact L2.inner_def _ _

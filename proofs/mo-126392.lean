@@ -9,88 +9,88 @@ Changes: added attribution and adapted the presentation definitions and polarity
 import OMAStatements.S_mo_126392
 
 namespace OrbitConstruction
-def HasRecursivePresentation (G : Type*) [Group G] (A : Type) [Encodable A] : Prop :=
+def q0 (G : Type*) [Group G] (A : Type) [Encodable A] : Prop :=
   ∃ R : Set (List (A × Bool)),
     REPred (fun n : ℕ => n ∈ Set.image Encodable.encode R) ∧
       Nonempty (PresentedGroup (Set.image FreeGroup.mk R) ≃* G)
 
-abbrev OuterAut (G : Type*) [Group G] :=
+abbrev q1 (G : Type*) [Group G] :=
   MulAut G ⧸ Subgroup.normalClosure (Set.range (fun g : G => MulAut.conj g))
 
 open Encodable Nat.Partrec
-abbrev W (A : Type) := List (A × Bool)
-lemma exists_mk {B : Type} (x : FreeGroup B) : ∃ w, FreeGroup.mk w = x := Quot.inductionOn x fun w => ⟨w,rfl⟩
+abbrev q2 (A : Type) := List (A × Bool)
+lemma q3 {B : Type} (x : FreeGroup B) : ∃ w, FreeGroup.mk w = x := Quot.inductionOn x fun w => ⟨w,rfl⟩
 section
 variable {A B : Type} [Primcodable A] [Primcodable B]
-lemma stage {p : A → Prop} (h : REPred p) : ∃ v : ℕ → A → Prop, PrimrecRel v ∧ (∀ x, p x ↔ ∃ k, v k x) := by
+lemma q4 {p : A → Prop} (h : REPred p) : ∃ v : ℕ → A → Prop, PrimrecRel v ∧ (∀ x, p x ↔ ∃ k, v k x) := by
   obtain ⟨c, hc⟩ := Code.exists_code.1 h
   refine ⟨fun k x => (c.evaln k (encode x)).isSome, ?_, ?_⟩
   · exact Primrec.eq.comp (Primrec.option_isSome.comp (Code.primrec_evaln.comp ((Primrec.fst.pair (Primrec.const c)).pair (Primrec.encode.comp Primrec.snd)))) (Primrec.const true)
   · intro x
     have e : (c.eval (encode x)).Dom ↔ p x := by simp [hc, Part.dom_iff_mem]
     rw [← e, Part.dom_iff_mem]; simp_rw [Code.evaln_complete]; rw [exists_comm]; simp [Option.isSome_iff_exists, Option.mem_def]
-lemma projection_nat {v : ℕ → A → Prop} (hv : PrimrecRel v) : REPred (fun x => ∃ k, v k x) := by
+lemma q5 {v : ℕ → A → Prop} (hv : PrimrecRel v) : REPred (fun x => ∃ k, v k x) := by
   classical
   have f : Partrec (fun x : A => Nat.rfind fun k => Part.some (decide (v k x))) := Partrec.rfind hv.swap.decide.to_comp.partrec
   exact f.dom_re.of_eq fun x => (Nat.rfind_dom (p := fun k => Part.some (decide (v k x)))).trans (by simp)
-lemma projection {p : A × B → Prop} [Inhabited B] (hp : REPred p) : REPred (fun x => ∃ y, p (x,y)) := by
-  obtain ⟨v, hv, he⟩ := stage hp
+lemma q6 {p : A × B → Prop} [Inhabited B] (hp : REPred p) : REPred (fun x => ∃ y, p (x,y)) := by
+  obtain ⟨v, hv, he⟩ := q4 hp
   let b (k : ℕ) : B := (decode k).getD default
   have hb : Primrec b := Primrec.option_getD_default.comp Primrec.decode
   have hs : PrimrecRel (fun (k : ℕ) (x : A) => v k.unpair.1 (x, b k.unpair.2)) := (hv.comp (Primrec.fst.comp (Primrec.unpair.comp Primrec.fst)) (Primrec.snd.pair (hb.comp (Primrec.snd.comp (Primrec.unpair.comp Primrec.fst))))).primrecRel
-  apply (projection_nat hs).of_eq
+  apply (q5 hs).of_eq
   intro x
   constructor
   · rintro ⟨k,hk⟩; exact ⟨_, (he _).2 ⟨_,hk⟩⟩
   · rintro ⟨y,hy⟩; obtain ⟨k,hk⟩ := (he _).1 hy; exact ⟨Nat.pair k (encode y), by simpa [b] using hk⟩
-lemma inter {p q : A → Prop} (hp : REPred p) (hq : REPred q) : REPred (fun x => p x ∧ q x) := by
+lemma q7 {p q : A → Prop} (hp : REPred p) (hq : REPred q) : REPred (fun x => p x ∧ q x) := by
   have h := hp.bind (hq.comp Computable.fst).to₂
   exact h.dom_re.of_eq fun x => by simp [Part.dom_iff_mem]
-lemma pre {p : B → Prop} {f : A → B} (hp : REPred p) (hf : Primrec f) : REPred (fun x => p (f x)) := hp.comp hf.to_comp
-lemma sup {p q : A → Prop} (hp : REPred p) (hq : REPred q) : REPred (fun x => p x ∨ q x) := by
+lemma q8 {p : B → Prop} {f : A → B} (hp : REPred p) (hf : Primrec f) : REPred (fun x => p (f x)) := hp.comp hf.to_comp
+lemma q9 {p q : A → Prop} (hp : REPred p) (hq : REPred q) : REPred (fun x => p x ∨ q x) := by
   obtain ⟨g,hg,he⟩ := Partrec.merge' hp hq
   exact hg.dom_re.of_eq fun a => by simpa [Part.dom_iff_mem] using (he a).2
-lemma image [Inhabited A] {S : Set A} {f : A → B} (hS : REPred (· ∈ S)) (hf : Primrec f) : REPred (· ∈ f '' S) := by
-  have h := inter (pre hS (Primrec.snd (α := B))) (Primrec.eq.comp (hf.comp Primrec.snd) Primrec.fst).computablePred.to_re
-  exact projection h
-lemma finite_all {ι : Type*} [Fintype ι] {p : ι → A → Prop} (hp : ∀ i, REPred (p i)) : REPred (fun x => ∀ i, p i x) := by
+lemma q10 [Inhabited A] {S : Set A} {f : A → B} (hS : REPred (· ∈ S)) (hf : Primrec f) : REPred (· ∈ f '' S) := by
+  have h := q7 (q8 hS (Primrec.snd (α := B))) (Primrec.eq.comp (hf.comp Primrec.snd) Primrec.fst).computablePred.to_re
+  exact q6 h
+lemma q11 {ι : Type*} [Fintype ι] {p : ι → A → Prop} (hp : ∀ i, REPred (p i)) : REPred (fun x => ∀ i, p i x) := by
   classical
   have go (S : Finset ι) : REPred (fun x => ∀ i ∈ S, p i x) := by
     induction S using Finset.induction_on with
     | empty => apply (ComputablePred.to_re (p := fun (_ : A) => True) ⟨fun _ => isTrue trivial, Computable.const true⟩).of_eq; simp
-    | insert i s hi ih => apply (inter (hp i) ih).of_eq; simp
+    | insert i s hi ih => apply (q7 (hp i) ih).of_eq; simp
   simpa using go Finset.univ
-lemma prec_inv : Primrec (FreeGroup.invRev : W A → W A) := by
+lemma q12 : Primrec (FreeGroup.invRev : q2 A → q2 A) := by
   unfold FreeGroup.invRev
   first | exact Primrec.list_map Primrec.list_reverse ((Primrec.fst.comp Primrec.snd).pair (Primrec.not.comp (Primrec.snd.comp Primrec.snd))).to₂ | exact Primrec.list_reverse.comp (Primrec.list_map Primrec.id ((Primrec.fst.comp Primrec.snd).pair (Primrec.not.comp (Primrec.snd.comp Primrec.snd))).to₂)
-lemma prec_reduce [DecidableEq A] : Primrec (FreeGroup.reduce : W A → W A) := by
-  let add (p : (A × Bool) × W A) : W A := List.casesOn p.2 [p.1] fun b t => if p.1.1 = b.1 ∧ p.1.2 = !b.2 then t else p.1 :: b :: t
+lemma q13 [DecidableEq A] : Primrec (FreeGroup.reduce : q2 A → q2 A) := by
+  let add (p : (A × Bool) × q2 A) : q2 A := List.casesOn p.2 [p.1] fun b t => if p.1.1 = b.1 ∧ p.1.2 = !b.2 then t else p.1 :: b :: t
   have hadd : Primrec add := by
     unfold add
-    refine Primrec.list_casesOn (h := fun (p bt : (A × Bool) × W A) => if p.1.1 = bt.1.1 ∧ p.1.2 = !bt.1.2 then bt.2 else p.1 :: bt.1 :: bt.2) Primrec.snd (Primrec.list_cons.comp Primrec.fst (Primrec.const [])) ?_
+    refine Primrec.list_casesOn (h := fun (p bt : (A × Bool) × q2 A) => if p.1.1 = bt.1.1 ∧ p.1.2 = !bt.1.2 then bt.2 else p.1 :: bt.1 :: bt.2) Primrec.snd (Primrec.list_cons.comp Primrec.fst (Primrec.const [])) ?_
     unfold Primrec₂
     apply Primrec.ite
     · exact (Primrec.eq.comp (Primrec.fst.comp (Primrec.fst.comp Primrec.fst)) (Primrec.fst.comp (Primrec.fst.comp Primrec.snd))).and (Primrec.eq.comp (Primrec.snd.comp (Primrec.fst.comp Primrec.fst)) (Primrec.not.comp (Primrec.snd.comp (Primrec.fst.comp Primrec.snd))))
     · exact Primrec.snd.comp Primrec.snd
     · exact Primrec.list_cons.comp (Primrec.fst.comp Primrec.fst) (Primrec.list_cons.comp (Primrec.fst.comp Primrec.snd) (Primrec.snd.comp Primrec.snd))
-  have fold := @Primrec.list_foldr (W A) (A × Bool) (W A) _ _ _ id (fun _ => []) (fun _ => add) Primrec.id (Primrec.const []) (hadd.comp Primrec.snd).to₂
+  have fold := @Primrec.list_foldr (q2 A) (A × Bool) (q2 A) _ _ _ id (fun _ => []) (fun _ => add) Primrec.id (Primrec.const []) (hadd.comp Primrec.snd).to₂
   apply fold.of_eq
   intro w; induction w with
   | nil => rfl
   | cons x w ih => simpa [add, FreeGroup.reduce.cons] using congrArg (fun v => add (x, v)) ih
 end
-abbrev Factor (A : Type) := W A × W A × Bool × ℕ
-def piece {A : Type} (t : Factor A) : W A := t.1 ++ (if t.2.2.1 then t.2.1 else FreeGroup.invRev t.2.1) ++ FreeGroup.invRev t.1
-def word {A : Type} (l : List (Factor A)) := l.flatMap piece
-def Ok {A : Type} (v : ℕ → W A → Prop) (t : Factor A) := v t.2.2.2 t.2.1
-lemma word_append {A : Type} (l m : List (Factor A)) : FreeGroup.mk (word (l++m)) = FreeGroup.mk (word l) * FreeGroup.mk (word m) := by simp [word, FreeGroup.mul_mk]
-lemma mem_iff {A : Type} (R : Set (W A)) (v : ℕ → W A → Prop) (hv : ∀ r, r ∈ R ↔ ∃ k, v k r) (g : FreeGroup A) :
-    g ∈ Subgroup.normalClosure (FreeGroup.mk '' R) ↔ ∃ l : List (Factor A), (∀ t ∈ l, Ok v t) ∧ FreeGroup.mk (word l) = g := by
+abbrev q14 (A : Type) := q2 A × q2 A × Bool × ℕ
+def q15 {A : Type} (t : q14 A) : q2 A := t.1 ++ (if t.2.2.1 then t.2.1 else FreeGroup.invRev t.2.1) ++ FreeGroup.invRev t.1
+def q16 {A : Type} (l : List (q14 A)) := l.flatMap q15
+def q17 {A : Type} (v : ℕ → q2 A → Prop) (t : q14 A) := v t.2.2.2 t.2.1
+lemma q18 {A : Type} (l m : List (q14 A)) : FreeGroup.mk (q16 (l++m)) = FreeGroup.mk (q16 l) * FreeGroup.mk (q16 m) := by simp [q16, FreeGroup.mul_mk]
+lemma q19 {A : Type} (R : Set (q2 A)) (v : ℕ → q2 A → Prop) (hv : ∀ r, r ∈ R ↔ ∃ k, v k r) (g : FreeGroup A) :
+    g ∈ Subgroup.normalClosure (FreeGroup.mk '' R) ↔ ∃ l : List (q14 A), (∀ t ∈ l, q17 v t) ∧ FreeGroup.mk (q16 l) = g := by
   constructor
-  · let E (x : FreeGroup A) := ∃ l : List (Factor A), (∀ t ∈ l, Ok v t) ∧ FreeGroup.mk (word l) = x
+  · let E (x : FreeGroup A) := ∃ l : List (q14 A), (∀ t ∈ l, q17 v t) ∧ FreeGroup.mk (q16 l) = x
     have mul {x y} (hx : E x) (hy : E y) : E (x*y) := by
       obtain ⟨l,hl,rfl⟩ := hx; obtain ⟨m,hm,rfl⟩ := hy
-      exact ⟨l++m, fun t ht => (List.mem_append.mp ht).elim (hl t) (hm t), word_append _ _⟩
+      exact ⟨l++m, fun t ht => (List.mem_append.mp ht).elim (hl t) (hm t), q18 _ _⟩
     have one : E 1 := ⟨[], by simp, rfl⟩
     intro h
     refine (Subgroup.closure_induction (p := fun x _ => E x ∧ E x⁻¹) ?_ (by simpa using And.intro one one) ?_ ?_ h).1
@@ -98,78 +98,78 @@ lemma mem_iff {A : Type} (R : Set (W A)) (v : ℕ → W A → Prop) (hv : ∀ r,
       obtain ⟨_,⟨r,hr,rfl⟩,hh⟩ := Group.mem_conjugatesOfSet_iff.mp hx
       obtain ⟨k,hk⟩ := (hv r).mp hr
       obtain ⟨u,rfl⟩ := isConj_iff.mp hh
-      obtain ⟨w,rfl⟩ := exists_mk u
+      obtain ⟨w,rfl⟩ := q3 u
       constructor
-      · exact ⟨[(w,r,true,k)], by simpa [Ok] using hk, by simp [word, piece, ← FreeGroup.mul_mk, ← FreeGroup.inv_mk, mul_assoc]⟩
-      · exact ⟨[(w,r,false,k)], by simpa [Ok] using hk, by simp [word, piece, ← FreeGroup.mul_mk, ← FreeGroup.inv_mk, mul_assoc]⟩
+      · exact ⟨[(w,r,true,k)], by simpa [q17] using hk, by simp [q16, q15, ← FreeGroup.mul_mk, ← FreeGroup.inv_mk, mul_assoc]⟩
+      · exact ⟨[(w,r,false,k)], by simpa [q17] using hk, by simp [q16, q15, ← FreeGroup.mul_mk, ← FreeGroup.inv_mk, mul_assoc]⟩
     · rintro x y _ _ ⟨hx,ix⟩ ⟨hy,iy⟩; exact ⟨mul hx hy, by simpa using mul iy ix⟩
     · rintro x _ ⟨hx,ix⟩; exact ⟨ix, by simpa using hx⟩
   · rintro ⟨l, hl, rfl⟩
     induction l with
     | nil => exact Subgroup.one_mem _
     | cons t l ih =>
-      rw [show word (t::l) = piece t ++ word l from rfl, ← FreeGroup.mul_mk]
+      rw [show q16 (t::l) = q15 t ++ q16 l from rfl, ← FreeGroup.mul_mk]
       apply Subgroup.mul_mem _ _ (ih (fun u hu => hl u (by simp [hu])))
       let N := Subgroup.normalClosure (FreeGroup.mk '' R)
       have hr : FreeGroup.mk t.2.1 ∈ N := Subgroup.subset_normalClosure ⟨t.2.1, (hv _).2 ⟨_, hl t (by simp)⟩, rfl⟩
-      unfold piece
+      unfold q15
       simp only [← FreeGroup.mul_mk, ← FreeGroup.inv_mk]
       split
       · exact (inferInstance : N.Normal).conj_mem _ hr _
       · exact (inferInstance : N.Normal).conj_mem _ (N.inv_mem hr) _
-lemma prec_word {A : Type} [Primcodable A] : Primrec (word (A := A)) := by
-  have hp : Primrec (piece (A := A)) := by
-    apply Primrec.list_append.comp _ (prec_inv.comp Primrec.fst)
+lemma q20 {A : Type} [Primcodable A] : Primrec (q16 (A := A)) := by
+  have hp : Primrec (q15 (A := A)) := by
+    apply Primrec.list_append.comp _ (q12.comp Primrec.fst)
     apply Primrec.list_append.comp Primrec.fst
-    apply Primrec.ite (Primrec.eq.comp (Primrec.fst.comp (Primrec.snd.comp Primrec.snd)) (Primrec.const true)) (Primrec.fst.comp Primrec.snd) (prec_inv.comp (Primrec.fst.comp Primrec.snd))
+    apply Primrec.ite (Primrec.eq.comp (Primrec.fst.comp (Primrec.snd.comp Primrec.snd)) (Primrec.const true)) (Primrec.fst.comp Primrec.snd) (q12.comp (Primrec.fst.comp Primrec.snd))
   exact Primrec.list_flatMap Primrec.id (hp.comp Primrec.snd).to₂
-lemma word_problem {A : Type} [Primcodable A] (R : Set (W A)) (hR : REPred (· ∈ R)) : REPred (fun w => PresentedGroup.mk (FreeGroup.mk '' R) (FreeGroup.mk w) = 1) := by
+lemma q21 {A : Type} [Primcodable A] (R : Set (q2 A)) (hR : REPred (· ∈ R)) : REPred (fun w => PresentedGroup.mk (FreeGroup.mk '' R) (FreeGroup.mk w) = 1) := by
   classical
-  obtain ⟨v,hv,hm⟩ := stage hR
-  let test (p : W A × List (Factor A)) := (∀ t ∈ p.2, Ok v t) ∧ FreeGroup.reduce (word p.2) = FreeGroup.reduce p.1
+  obtain ⟨v,hv,hm⟩ := q4 hR
+  let test (p : q2 A × List (q14 A)) := (∀ t ∈ p.2, q17 v t) ∧ FreeGroup.reduce (q16 p.2) = FreeGroup.reduce p.1
   have pr : PrimrecPred test := by
-    refine PrimrecPred.and ?_ (Primrec.eq.comp (prec_reduce.comp (prec_word.comp Primrec.snd)) (prec_reduce.comp Primrec.fst))
-    have hr : PrimrecRel (fun (t : Factor A) (_ : Unit) => Ok v t) := hv.comp (Primrec.snd.comp (Primrec.snd.comp (Primrec.snd.comp Primrec.fst))) (Primrec.fst.comp (Primrec.snd.comp Primrec.fst))
+    refine PrimrecPred.and ?_ (Primrec.eq.comp (q13.comp (q20.comp Primrec.snd)) (q13.comp Primrec.fst))
+    have hr : PrimrecRel (fun (t : q14 A) (_ : Unit) => q17 v t) := hv.comp (Primrec.snd.comp (Primrec.snd.comp (Primrec.snd.comp Primrec.fst))) (Primrec.fst.comp (Primrec.snd.comp Primrec.fst))
     exact hr.forall_mem_list.comp Primrec.snd (Primrec.const ())
-  apply (projection pr.computablePred.to_re).of_eq
+  apply (q6 pr.computablePred.to_re).of_eq
   intro w
-  rw [PresentedGroup.mk_eq_one_iff, mem_iff R v hm]
+  rw [PresentedGroup.mk_eq_one_iff, q19 R v hm]
   simp only [test, ← FreeGroup.toWord_mk, FreeGroup.toWord_inj]
-lemma relEncode {A : Type} [Primcodable A] (R : Set (W A)) (h : REPred (· ∈ Encodable.encode '' R)) : REPred (· ∈ R) := (pre h Primrec.encode).of_eq (by simp)
-lemma prep {A : Type} [Primcodable A] {H : Type*} [Group H] (h : HasRecursivePresentation H A) : ∃ π : FreeGroup A →* H, Function.Surjective π ∧ REPred (fun w => π (FreeGroup.mk w) = 1) := by
+lemma q22 {A : Type} [Primcodable A] (R : Set (q2 A)) (h : REPred (· ∈ Encodable.encode '' R)) : REPred (· ∈ R) := (q8 h Primrec.encode).of_eq (by simp)
+lemma q23 {A : Type} [Primcodable A] {H : Type*} [Group H] (h : q0 H A) : ∃ π : FreeGroup A →* H, Function.Surjective π ∧ REPred (fun w => π (FreeGroup.mk w) = 1) := by
   obtain ⟨R,hr,⟨e⟩⟩ := h
   let π := e.toMonoidHom.comp (PresentedGroup.mk (FreeGroup.mk '' R))
-  exact ⟨π,e.surjective.comp (QuotientGroup.mk'_surjective _), (word_problem _ (relEncode R hr)).of_eq (by simp [π])⟩
+  exact ⟨π,e.surjective.comp (QuotientGroup.mk'_surjective _), (q21 _ (q22 R hr)).of_eq (by simp [π])⟩
 
-def shift {H : Type*} [Group H] (t x : H) (n : ℕ) := t^n*x*(t^n)⁻¹
-@[simp] lemma map_shift {H J : Type*} [Group H] [Group J] (p : H →* J) (t x : H) (n : ℕ) : p (shift t x n) = shift (p t) (p x) n := by simp [shift]
-def up {H : Type*} [Group H] (f : Fin 5 → H) (u : H) (j : Fin 5) := if j=3 then f j * u else f j
-def Occurs {H : Type*} [Group H] (f : Fin 5 → H) (n : ℕ) := ∃ c : H, ∀ j, MulAut.conj c (f j) = up f (shift (f 0) (f 1) n) j
-def wpow {A : Type} (w : W A) (n : ℕ) := (List.replicate n w).flatten
-def shifted {A : Type} (t x : W A) (n : ℕ) := wpow t n ++ x ++ FreeGroup.invRev (wpow t n)
-lemma shift_mk {A : Type} (t x : W A) (n : ℕ) : FreeGroup.mk (shifted t x n) = shift (FreeGroup.mk t) (FreeGroup.mk x) n := by simp [shifted,shift,wpow,FreeGroup.pow_mk,FreeGroup.mul_mk,FreeGroup.inv_mk]
-lemma prec_wp {A : Type} [Primcodable A] (w : W A) : Primrec (wpow w) := by
-  have hr := @Primrec.list_map ℕ ℕ (W A) _ _ _ List.range (fun _ _ => w) Primrec.list_range (Primrec₂.const w)
-  exact (Primrec.list_flatten.comp hr).of_eq (fun n => by simp [wpow])
-lemma prec_shifted {A : Type} [Primcodable A] (t x : W A) : Primrec (shifted t x) := Primrec.list_append.comp (Primrec.list_append.comp (prec_wp t) (Primrec.const x)) (prec_inv.comp (prec_wp t))
-lemma occurs_re {A : Type} [Primcodable A] {H : Type*} [Group H] (f : Fin 5 → H) (h : HasRecursivePresentation H A) : REPred (Occurs f) := by
-  obtain ⟨π,hπ,hr⟩ := prep h
-  have surj : Function.Surjective (fun w => π (FreeGroup.mk w)) := hπ.comp exists_mk
+def q24 {H : Type*} [Group H] (t x : H) (n : ℕ) := t^n*x*(t^n)⁻¹
+@[simp] lemma map_shift {H J : Type*} [Group H] [Group J] (p : H →* J) (t x : H) (n : ℕ) : p (q24 t x n) = q24 (p t) (p x) n := by simp [q24]
+def q25 {H : Type*} [Group H] (f : Fin 5 → H) (u : H) (j : Fin 5) := if j=3 then f j * u else f j
+def q26 {H : Type*} [Group H] (f : Fin 5 → H) (n : ℕ) := ∃ c : H, ∀ j, MulAut.conj c (f j) = q25 f (q24 (f 0) (f 1) n) j
+def q27 {A : Type} (w : q2 A) (n : ℕ) := (List.replicate n w).flatten
+def q28 {A : Type} (t x : q2 A) (n : ℕ) := q27 t n ++ x ++ FreeGroup.invRev (q27 t n)
+lemma q29 {A : Type} (t x : q2 A) (n : ℕ) : FreeGroup.mk (q28 t x n) = q24 (FreeGroup.mk t) (FreeGroup.mk x) n := by simp [q28,q24,q27,FreeGroup.pow_mk,FreeGroup.mul_mk,FreeGroup.inv_mk]
+lemma q30 {A : Type} [Primcodable A] (w : q2 A) : Primrec (q27 w) := by
+  have hr := @Primrec.list_map ℕ ℕ (q2 A) _ _ _ List.range (fun _ _ => w) Primrec.list_range (Primrec₂.const w)
+  exact (Primrec.list_flatten.comp hr).of_eq (fun n => by simp [q27])
+lemma q31 {A : Type} [Primcodable A] (t x : q2 A) : Primrec (q28 t x) := Primrec.list_append.comp (Primrec.list_append.comp (q30 t) (Primrec.const x)) (q12.comp (q30 t))
+lemma q32 {A : Type} [Primcodable A] {H : Type*} [Group H] (f : Fin 5 → H) (h : q0 H A) : REPred (q26 f) := by
+  obtain ⟨π,hπ,hr⟩ := q23 h
+  have surj : Function.Surjective (fun w => π (FreeGroup.mk w)) := hπ.comp q3
   choose u hu using fun j => surj (f j)
-  let v (j : Fin 5) (n : ℕ) := if j=3 then u j ++ shifted (u 0) (u 1) n else u j
+  let v (j : Fin 5) (n : ℕ) := if j=3 then u j ++ q28 (u 0) (u 1) n else u j
   have hv (j) : Primrec (v j) := by
     by_cases e : j=3
-    · simpa [v,e] using (Primrec.list_append.comp (Primrec.const (u j)) (prec_shifted (u 0) (u 1)))
+    · simpa [v,e] using (Primrec.list_append.comp (Primrec.const (u j)) (q31 (u 0) (u 1)))
     · simpa [v,e] using (Primrec.const (α := ℕ) (u j))
-  have he (j n) : π (FreeGroup.mk (v j n)) = up f (shift (f 0) (f 1) n) j := by
-    by_cases e : j=3 <;> simp only [v,up,e,if_true,if_false,← FreeGroup.mul_mk, shift_mk, map_shift, hu, map_mul]
-  have htest (j : Fin 5) : REPred fun t : ℕ × W A => π (FreeGroup.mk t.2) * f j = up f (shift (f 0) (f 1) t.1) j * π (FreeGroup.mk t.2) := by
-    let w (t : ℕ × W A) := (t.2 ++ u j) ++ FreeGroup.invRev (v j t.1 ++ t.2)
-    have hw : Primrec w := Primrec.list_append.comp (Primrec.list_append.comp Primrec.snd (Primrec.const _)) (prec_inv.comp (Primrec.list_append.comp ((hv j).comp Primrec.fst) Primrec.snd))
-    apply (pre hr hw).of_eq
+  have he (j n) : π (FreeGroup.mk (v j n)) = q25 f (q24 (f 0) (f 1) n) j := by
+    by_cases e : j=3 <;> simp only [v,q25,e,if_true,if_false,← FreeGroup.mul_mk, q29, map_shift, hu, map_mul]
+  have htest (j : Fin 5) : REPred fun t : ℕ × q2 A => π (FreeGroup.mk t.2) * f j = q25 f (q24 (f 0) (f 1) t.1) j * π (FreeGroup.mk t.2) := by
+    let w (t : ℕ × q2 A) := (t.2 ++ u j) ++ FreeGroup.invRev (v j t.1 ++ t.2)
+    have hw : Primrec w := Primrec.list_append.comp (Primrec.list_append.comp Primrec.snd (Primrec.const _)) (q12.comp (Primrec.list_append.comp ((hv j).comp Primrec.fst) Primrec.snd))
+    apply (q8 hr hw).of_eq
     intro t
     simp only [w, ← FreeGroup.mul_mk, ← FreeGroup.inv_mk, map_mul, map_inv, hu, he, mul_inv_eq_one]
-  apply (projection (finite_all htest)).of_eq
+  apply (q6 (q11 htest)).of_eq
   intro n
   constructor
   · rintro ⟨w,hw⟩; refine ⟨π (FreeGroup.mk w), fun j => ?_⟩
@@ -178,17 +178,17 @@ lemma occurs_re {A : Type} [Primcodable A] {H : Type*} [Group H] (f : Fin 5 → 
     refine ⟨w, fun j => ?_⟩
     simpa [MulAut.conj_apply, mul_assoc] using congrArg (fun a => a * π (FreeGroup.mk w)) (hc j)
 
-def K : Set ℕ := {n | ((Denumerable.ofNat Code n).eval 0).Dom}
-lemma hK : REPred (· ∈ K) := by exact pre (f := Denumerable.ofNat Code) (ComputablePred.halting_problem_re 0) (Primrec.ofNat _)
-lemma hK' : ¬ REPred (· ∉ K) := by intro h; exact ComputablePred.halting_problem_not_re 0 ((pre h Primrec.encode).of_eq (by simp [K]))
-def letter (i : Fin 5) : W (Fin 5) := [(i,true)]
-def comm {A : Type} (x y : W A) : W A := x ++ y ++ FreeGroup.invRev x ++ FreeGroup.invRev y
-def rel (s : Set ℕ) : Set (W (Fin 5)) := {w | (∃ n m : ℕ, n ≠ m ∧ w = comm (shifted (letter 0) (letter 1) n) (shifted (letter 0) (letter 2) m)) ∨ (∃ n ∈ s, w = comm (letter 3) (shifted (letter 0) (letter 2) n))}
-lemma rel_re : REPred (· ∈ rel K) := by
-  have pc : Primrec₂ (comm (A := Fin 5)) := Primrec.list_append.comp (Primrec.list_append.comp (Primrec.list_append.comp Primrec.fst Primrec.snd) (prec_inv.comp Primrec.fst)) (prec_inv.comp Primrec.snd)
-  have h1 := @image (ℕ × ℕ) (W (Fin 5)) _ _ _ {p | p.1 ≠ p.2} _ ((Primrec.eq.comp Primrec.fst Primrec.snd).not.computablePred.to_re) (pc.comp ((prec_shifted (letter 0) (letter 1)).comp Primrec.fst) ((prec_shifted (letter 0) (letter 2)).comp Primrec.snd))
-  have h2 := image hK (pc.comp (Primrec.const (letter 3)) (prec_shifted (letter 0) (letter 2)))
-  apply (sup h1 h2).of_eq
+def q33 : Set ℕ := {n | ((Denumerable.ofNat Code n).eval 0).Dom}
+lemma q34 : REPred (· ∈ q33) := by exact q8 (f := Denumerable.ofNat Code) (ComputablePred.halting_problem_re 0) (Primrec.ofNat _)
+lemma q35 : ¬ REPred (· ∉ q33) := by intro h; exact ComputablePred.halting_problem_not_re 0 ((q8 h Primrec.encode).of_eq (by simp [q33]))
+def q36 (i : Fin 5) : q2 (Fin 5) := [(i,true)]
+def q37 {A : Type} (x y : q2 A) : q2 A := x ++ y ++ FreeGroup.invRev x ++ FreeGroup.invRev y
+def q38 (s : Set ℕ) : Set (q2 (Fin 5)) := {w | (∃ n m : ℕ, n ≠ m ∧ w = q37 (q28 (q36 0) (q36 1) n) (q28 (q36 0) (q36 2) m)) ∨ (∃ n ∈ s, w = q37 (q36 3) (q28 (q36 0) (q36 2) n))}
+lemma q39 : REPred (· ∈ q38 q33) := by
+  have pc : Primrec₂ (q37 (A := Fin 5)) := Primrec.list_append.comp (Primrec.list_append.comp (Primrec.list_append.comp Primrec.fst Primrec.snd) (q12.comp Primrec.fst)) (q12.comp Primrec.snd)
+  have h1 := @q10 (ℕ × ℕ) (q2 (Fin 5)) _ _ _ {p | p.1 ≠ p.2} _ ((Primrec.eq.comp Primrec.fst Primrec.snd).not.computablePred.to_re) (pc.comp ((q31 (q36 0) (q36 1)).comp Primrec.fst) ((q31 (q36 0) (q36 2)).comp Primrec.snd))
+  have h2 := q10 q34 (pc.comp (Primrec.const (q36 3)) (q31 (q36 0) (q36 2)))
+  apply (q9 h1 h2).of_eq
   intro w
   constructor
   · rintro (⟨⟨i,j⟩,h,rfl⟩|⟨i,h,rfl⟩)
@@ -197,214 +197,214 @@ lemma rel_re : REPred (· ∈ rel K) := by
   · rintro (⟨i,j,h,rfl⟩|⟨i,h,rfl⟩)
     · exact Or.inl ⟨(i,j),h,rfl⟩
     · exact Or.inr ⟨i,h,rfl⟩
-abbrev P (s : Set ℕ) := PresentedGroup (FreeGroup.mk '' rel s)
-def X {s : Set ℕ} (i : Fin 5) : P s := PresentedGroup.of i
-def Valid {H : Type*} [Group H] (s : Set ℕ) (f : Fin 5 → H) := (∀ n m : ℕ, n ≠ m → Commute (shift (f 0) (f 1) n) (shift (f 0) (f 2) m)) ∧ (∀ n ∈ s, Commute (f 3) (shift (f 0) (f 2) n))
-lemma comm_mk {A : Type} (x y : W A) : FreeGroup.mk (comm x y) = FreeGroup.mk x * FreeGroup.mk y * (FreeGroup.mk x)⁻¹ * (FreeGroup.mk y)⁻¹ := by simp [comm, FreeGroup.inv_mk, FreeGroup.mul_mk]
-lemma comm_one {H : Type*} [Group H] (x y : H) : x * y * x⁻¹ * y⁻¹ = 1 ↔ Commute x y := by
+abbrev q40 (s : Set ℕ) := PresentedGroup (FreeGroup.mk '' q38 s)
+def q41 {s : Set ℕ} (i : Fin 5) : q40 s := PresentedGroup.of i
+def q42 {H : Type*} [Group H] (s : Set ℕ) (f : Fin 5 → H) := (∀ n m : ℕ, n ≠ m → Commute (q24 (f 0) (f 1) n) (q24 (f 0) (f 2) m)) ∧ (∀ n ∈ s, Commute (f 3) (q24 (f 0) (f 2) n))
+lemma q43 {A : Type} (x y : q2 A) : FreeGroup.mk (q37 x y) = FreeGroup.mk x * FreeGroup.mk y * (FreeGroup.mk x)⁻¹ * (FreeGroup.mk y)⁻¹ := by simp [q37, FreeGroup.inv_mk, FreeGroup.mul_mk]
+lemma q44 {H : Type*} [Group H] (x y : H) : x * y * x⁻¹ * y⁻¹ = 1 ↔ Commute x y := by
   change _ ↔ x*y=y*x
   rw [mul_inv_eq_one, mul_inv_eq_iff_eq_mul]
-lemma lift_valid {H : Type*} [Group H] (s : Set ℕ) (f : Fin 5 → H) : (∀ r ∈ FreeGroup.mk '' rel s, FreeGroup.lift f r = 1) ↔ Valid s f := by
-  have hgen (i : Fin 5) : FreeGroup.lift f (FreeGroup.mk (letter i)) = f i := FreeGroup.lift_apply_of
+lemma q45 {H : Type*} [Group H] (s : Set ℕ) (f : Fin 5 → H) : (∀ r ∈ FreeGroup.mk '' q38 s, FreeGroup.lift f r = 1) ↔ q42 s f := by
+  have hgen (i : Fin 5) : FreeGroup.lift f (FreeGroup.mk (q36 i)) = f i := FreeGroup.lift_apply_of
   constructor
   · intro h
     constructor
     · intro n m ne
       have := h _ ⟨_, Or.inl ⟨n,m,ne,rfl⟩,rfl⟩
-      simpa only [comm_mk, shift_mk, map_mul, map_inv, map_shift, hgen, comm_one] using this
+      simpa only [q43, q29, map_mul, map_inv, map_shift, hgen, q44] using this
     · intro n hn
       have := h _ ⟨_, Or.inr ⟨n,hn,rfl⟩,rfl⟩
-      simpa only [comm_mk, shift_mk, map_mul, map_inv, map_shift, hgen, comm_one] using this
-  · rintro h _ ⟨_, (⟨n,m,hn,rfl⟩ | ⟨n,hn,rfl⟩), rfl⟩ <;> simp only [comm_mk, shift_mk, map_mul, map_inv, map_shift, hgen, comm_one]
+      simpa only [q43, q29, map_mul, map_inv, map_shift, hgen, q44] using this
+  · rintro h _ ⟨_, (⟨n,m,hn,rfl⟩ | ⟨n,hn,rfl⟩), rfl⟩ <;> simp only [q43, q29, map_mul, map_inv, map_shift, hgen, q44]
     · apply h.1 _ _ hn
     · apply h.2 _ hn
-lemma X_valid (s : Set ℕ) : Valid s (@X s) := by
-  apply (lift_valid _ _).mp
+lemma q46 (s : Set ℕ) : q42 s (@q41 s) := by
+  apply (q45 _ _).mp
   intro r hr
-  have he : FreeGroup.lift (@X s) = PresentedGroup.mk _ := FreeGroup.ext_hom _ _ fun i => FreeGroup.lift_apply_of
+  have he : FreeGroup.lift (@q41 s) = PresentedGroup.mk _ := FreeGroup.ext_hom _ _ fun i => FreeGroup.lift_apply_of
   rw [he]; exact PresentedGroup.one_of_mem hr
-def lift {s : Set ℕ} {H : Type*} [Group H] {f : Fin 5 → H} (hf : Valid s f) : P s →* H := PresentedGroup.toGroup ((lift_valid s f).mpr hf)
-@[simp] lemma lift_X {s : Set ℕ} {H : Type*} [Group H] {f : Fin 5 → H} (hf : Valid s f) (i : Fin 5) : lift hf (X i) = f i := PresentedGroup.toGroup.of _
-abbrev Perm := Equiv.Perm ℤ
-def trans : Perm where
-  toFun z := z + 3
-  invFun z := z - 3
-  left_inv z := by dsimp; omega
-  right_inv z := by dsimp; omega
-lemma trans_apply (n : ℕ) (z : ℤ) : (trans ^ n) z = z + 3 * n := by
+def q47 {s : Set ℕ} {H : Type*} [Group H] {f : Fin 5 → H} (hf : q42 s f) : q40 s →* H := PresentedGroup.toGroup ((q45 s f).mpr hf)
+@[simp] lemma lift_X {s : Set ℕ} {H : Type*} [Group H] {f : Fin 5 → H} (hf : q42 s f) (i : Fin 5) : q47 hf (q41 i) = f i := PresentedGroup.toGroup.of _
+abbrev q48 := Equiv.Perm ℤ
+def q49 : q48 where
+  toFun q62 := q62 + 3
+  invFun q62 := q62 - 3
+  left_inv q62 := by dsimp; omega
+  right_inv q62 := by dsimp; omega
+lemma q50 (n : ℕ) (q62 : ℤ) : (q49 ^ n) q62 = q62 + 3 * n := by
   induction n with
   | zero => simp
   | succ n ih => rw [pow_succ', Equiv.Perm.mul_apply, ih]; change _ + (3:ℤ) = _; push_cast; ring
-def perms : Fin 5 → Perm := ![trans, Equiv.swap 0 1, Equiv.swap 1 2, 1, 1]
-lemma shA (n : ℕ) : shift (perms 0) (perms 1) n = Equiv.swap (3*(n:ℤ)) (3*n+1) := by
-  change trans ^ n * Equiv.swap (0:ℤ) 1 * (trans^n)⁻¹ = _
-  rw [← Equiv.swap_apply_apply, trans_apply, trans_apply]; congr 1 <;> ring
-lemma shB (n : ℕ) : shift (perms 0) (perms 2) n = Equiv.swap (3*(n:ℤ)+1) (3*n+2) := by
-  change trans ^ n * Equiv.swap (1:ℤ) 2 * (trans^n)⁻¹ = _
-  rw [← Equiv.swap_apply_apply, trans_apply, trans_apply]; congr 1 <;> ring
-lemma fvalid (s : Set ℕ) : Valid s perms := by
+def q51 : Fin 5 → q48 := ![q49, Equiv.swap 0 1, Equiv.swap 1 2, 1, 1]
+lemma q52 (n : ℕ) : q24 (q51 0) (q51 1) n = Equiv.swap (3*(n:ℤ)) (3*n+1) := by
+  change q49 ^ n * Equiv.swap (0:ℤ) 1 * (q49^n)⁻¹ = _
+  rw [← Equiv.swap_apply_apply, q50, q50]; congr 1 <;> ring
+lemma q53 (n : ℕ) : q24 (q51 0) (q51 2) n = Equiv.swap (3*(n:ℤ)+1) (3*n+2) := by
+  change q49 ^ n * Equiv.swap (1:ℤ) 2 * (q49^n)⁻¹ = _
+  rw [← Equiv.swap_apply_apply, q50, q50]; congr 1 <;> ring
+lemma q54 (s : Set ℕ) : q42 s q51 := by
   constructor
   · intro n m ne
-    rw [shA, shB]; apply Equiv.Perm.Disjoint.commute; intro z
-    by_cases h1 : z = 3 * (n:ℤ) <;> by_cases h2 : z = 3*n+1
+    rw [q52, q53]; apply Equiv.Perm.Disjoint.commute; intro q62
+    by_cases h1 : q62 = 3 * (n:ℤ) <;> by_cases h2 : q62 = 3*n+1
     all_goals first | left; exact Equiv.swap_apply_of_ne_of_ne h1 h2 | right; apply Equiv.swap_apply_of_ne_of_ne <;> omega
   · intro n _; exact Commute.one_left _
-lemma fbad (n : ℕ) : ¬ Commute (shift (perms 0) (perms 1) n) (shift (perms 0) (perms 2) n) := by
-  rw [shA, shB]; intro h
+lemma q55 (n : ℕ) : ¬ Commute (q24 (q51 0) (q51 1) n) (q24 (q51 0) (q51 2) n) := by
+  rw [q52, q53]; intro h
   let x : ℤ := 3*n
   have eq := DFunLike.congr_fun h.eq x
   have hfix : Equiv.swap (x+1) (x+2) x = x := Equiv.swap_apply_of_ne_of_ne (by omega) (by omega)
   change Equiv.swap x (x+1) (Equiv.swap (x+1) (x+2) x) = Equiv.swap (x+1) (x+2) (Equiv.swap x (x+1) x) at eq
   rw [hfix, Equiv.swap_apply_left, Equiv.swap_apply_left] at eq; omega
-lemma X_bad (s : Set ℕ) (n : ℕ) : ¬Commute (shift (@X s 0) (X 1) n) (shift (X 0) (X 2) n) := by
-  intro h; exact fbad n (by simpa only [map_shift, lift_X] using h.map (lift (fvalid s)))
-lemma upvalid {H : Type*} [Group H] {s : Set ℕ} {f : Fin 5 → H} (hf : Valid s f) (u : H) (hu : ∀ m ∈ s, Commute u (shift (f 0) (f 2) m)) : Valid s (up f u) := by
+lemma q56 (s : Set ℕ) (n : ℕ) : ¬Commute (q24 (@q41 s 0) (q41 1) n) (q24 (q41 0) (q41 2) n) := by
+  intro h; exact q55 n (by simpa only [map_shift, lift_X] using h.map (q47 (q54 s)))
+lemma q57 {H : Type*} [Group H] {s : Set ℕ} {f : Fin 5 → H} (hf : q42 s f) (u : H) (hu : ∀ m ∈ s, Commute u (q24 (f 0) (f 2) m)) : q42 s (q25 f u) := by
   constructor
   · exact hf.1
-  · intro m hm; simpa [up] using (hf.2 m hm).mul_left (hu m hm)
-lemma realizes (s : Set ℕ) {n : ℕ} (hn : n ∉ s) : ∃ a : MulAut (P s), ∀ j, a (X j) = up (@X s) (shift (X 0) (X 1) n) j := by
-  let f := @X s
-  have hf := X_valid s
-  let z := shift (f 0) (f 1) n
-  have hz (m) (hm : m ∈ s) : Commute z (shift (f 0) (f 2) m) := hf.1 n m (fun eq => hn (eq ▸ hm))
-  let a := lift (upvalid hf z hz)
-  let b := lift (upvalid hf z⁻¹ (fun m hm => (hz m hm).inv_left))
-  have ha (j) : a (f j) = up f z j := lift_X _ _
-  have hb (j) : b (f j) = up f z⁻¹ j := lift_X _ _
-  have haz : a z = z := by simp only [z,map_shift,ha]; rfl
-  have hbz : b z = z := by simp only [z,map_shift,hb]; rfl
+  · intro m hm; simpa [q25] using (hf.2 m hm).mul_left (hu m hm)
+lemma q58 (s : Set ℕ) {n : ℕ} (hn : n ∉ s) : ∃ a : MulAut (q40 s), ∀ j, a (q41 j) = q25 (@q41 s) (q24 (q41 0) (q41 1) n) j := by
+  let f := @q41 s
+  have hf := q46 s
+  let q62 := q24 (f 0) (f 1) n
+  have hz (m) (hm : m ∈ s) : Commute q62 (q24 (f 0) (f 2) m) := hf.1 n m (fun eq => hn (eq ▸ hm))
+  let a := q47 (q57 hf q62 hz)
+  let b := q47 (q57 hf q62⁻¹ (fun m hm => (hz m hm).inv_left))
+  have ha (j) : a (f j) = q25 f q62 j := lift_X _ _
+  have hb (j) : b (f j) = q25 f q62⁻¹ j := lift_X _ _
+  have haz : a q62 = q62 := by simp only [q62,map_shift,ha]; rfl
+  have hbz : b q62 = q62 := by simp only [q62,map_shift,hb]; rfl
   refine ⟨MonoidHom.toMulEquiv a b (PresentedGroup.ext ?_) (PresentedGroup.ext ?_), ha⟩
   · intro j; change b (a (f j)) = f j
-    by_cases e : j = 3 <;> simp [ha, hb, up, e, hbz, mul_assoc]
+    by_cases e : j = 3 <;> simp [ha, hb, q25, e, hbz, mul_assoc]
   · intro j; change a (b (f j)) = f j
-    by_cases e : j = 3 <;> simp [ha, hb, up, e, haz, mul_assoc]
-lemma occur_iff {Q : Type*} [Group Q] (s : Set ℕ) (p : P s →* Q) (hp : Function.Injective p) (hreal : ∀ a : MulAut (P s), ∃ c : Q, ∀ h : P s, c * p h = p (a h) * c) (n : ℕ) : Occurs (p ∘ @X s) n ↔ n ∉ s := by
-  let f := @X s
+    by_cases e : j = 3 <;> simp [ha, hb, q25, e, haz, mul_assoc]
+lemma q59 {Q : Type*} [Group Q] (s : Set ℕ) (p : q40 s →* Q) (hp : Function.Injective p) (hreal : ∀ a : MulAut (q40 s), ∃ c : Q, ∀ h : q40 s, c * p h = p (a h) * c) (n : ℕ) : q26 (p ∘ @q41 s) n ↔ n ∉ s := by
+  let f := @q41 s
   constructor
   · rintro ⟨c,hc⟩ hn
     let a := (MulAut.conj c).toMonoidHom.comp p
-    have ea (i : Fin 5) : a (f i) = up (p ∘ f) (shift (p (f 0)) (p (f 1)) n) i := hc i
-    let t := shift (f 0) (f 1) n
-    let b := shift (f 0) (f 2) n
-    have hb : a b = p b := by simp [b,ea,up]
-    have e3 : a (f 3) = p (f 3) * p t := by simp [ea, up, t]
-    have hf : Valid s f := X_valid s
+    have ea (i : Fin 5) : a (f i) = q25 (p ∘ f) (q24 (p (f 0)) (p (f 1)) n) i := hc i
+    let t := q24 (f 0) (f 1) n
+    let b := q24 (f 0) (f 2) n
+    have hb : a b = p b := by simp [b,ea,q25]
+    have e3 : a (f 3) = p (f 3) * p t := by simp [ea, q25, t]
+    have hf : q42 s f := q46 s
     have h : Commute (a (f 3)) (a b) := (hf.2 n hn).map a
     rw [hb,e3] at h
     have hh := ((hf.2 n hn).map p).inv_left.mul_left h
     have he : p (t*b) = p (b*t) := by simpa [b,mul_assoc] using hh.eq
-    exact X_bad s n (hp he)
+    exact q56 s n (hp he)
   · intro hn
-    obtain ⟨a, ha⟩ := realizes s hn
+    obtain ⟨a, ha⟩ := q58 s hn
     obtain ⟨c,hc⟩ := hreal a
     refine ⟨c, fun j => ?_⟩
-    have h := congrArg (fun x => x * c⁻¹) (hc (X j))
+    have h := congrArg (fun x => x * c⁻¹) (hc (q41 j))
     rw [ha] at h
-    by_cases e : j = 3 <;> simpa [Function.comp_def, MulAut.conj_apply, up, e, mul_assoc] using h
+    by_cases e : j = 3 <;> simpa [Function.comp_def, MulAut.conj_apply, q25, e, mul_assoc] using h
 
 section
 variable {H : Type*} [Group H]
-abbrev Plus (H : Type*) [Group H] := Monoid.Coprod H (FreeGroup Unit)
-def inc : H →* Plus H := Monoid.Coprod.inl
-def z : Plus H := Monoid.Coprod.inr (FreeGroup.of ())
-lemma plus_ext {J : Type*} [Group J] {f g : Plus H →* J} (h : ∀ x, f (inc x) = g (inc x)) (hz : f z = g z) : f = g := by
+abbrev q60 (H : Type*) [Group H] := Monoid.Coprod H (FreeGroup Unit)
+def q61 : H →* q60 H := Monoid.Coprod.inl
+def q62 : q60 H := Monoid.Coprod.inr (FreeGroup.of ())
+lemma q63 {J : Type*} [Group J] {f g : q60 H →* J} (h : ∀ x, f (q61 x) = g (q61 x)) (hz : f q62 = g q62) : f = g := by
   apply Monoid.Coprod.hom_ext
   · exact MonoidHom.ext h
   · apply FreeGroup.ext_hom; rintro ⟨⟩; exact hz
 
-def slide (h : H) : Plus H →* Plus H := Monoid.Coprod.lift inc (FreeGroup.lift fun _ => z * inc h)
-@[simp] lemma slide_inc (h x : H) : slide h (inc x) = inc x := by simp [slide, inc]
-@[simp] lemma slide_z (h : H) : slide h z = z * inc h := by simp [slide, z]
-lemma slide_comp (g h : H) : (slide g).comp (slide h) = slide (g*h) := by apply plus_ext <;> simp [mul_assoc]
-lemma slide_one : slide (1 : H) = MonoidHom.id _ := by apply plus_ext <;> simp
-def slideAut (h : H) : MulAut (Plus H) := MonoidHom.toMulEquiv (slide h) (slide h⁻¹) (by rw [slide_comp, inv_mul_cancel, slide_one]) (by rw [slide_comp, mul_inv_cancel, slide_one])
-def project : Plus H →* H := Monoid.Coprod.lift (MonoidHom.id _) 1
-lemma slide_not_inner (h : H) (k : Plus H) (e : slideAut h = MulAut.conj k) : h = 1 := by
-  have he := congrArg (fun a : MulAut (Plus H) => project (a z)) e
-  change project (slide h z) = project (k * z * k⁻¹) at he
-  rw [slide_z] at he; simpa [project, z, inc] using he
-def slides : H →* MulAut (Plus H) where
-  toFun := slideAut
-  map_one' := by ext x; exact DFunLike.congr_fun slide_one x
-  map_mul' g h := by ext x; exact (DFunLike.congr_fun (slide_comp g h) x).symm
-abbrev inn (P : Type*) [Group P] := Subgroup.normalClosure (Set.range (fun g : P => MulAut.conj g))
-lemma inn_eq (P : Type*) [Group P] : inn P = (MulAut.conj : P →* MulAut P).range := by
-  let J := (MulAut.conj : P →* MulAut P).range
+def q64 (h : H) : q60 H →* q60 H := Monoid.Coprod.lift q61 (FreeGroup.lift fun _ => q62 * q61 h)
+@[simp] lemma slide_inc (h x : H) : q64 h (q61 x) = q61 x := by simp [q64, q61]
+@[simp] lemma slide_z (h : H) : q64 h q62 = q62 * q61 h := by simp [q64, q62]
+lemma q65 (g h : H) : (q64 g).comp (q64 h) = q64 (g*h) := by apply q63 <;> simp [mul_assoc]
+lemma q66 : q64 (1 : H) = MonoidHom.id _ := by apply q63 <;> simp
+def q67 (h : H) : MulAut (q60 H) := MonoidHom.toMulEquiv (q64 h) (q64 h⁻¹) (by rw [q65, inv_mul_cancel, q66]) (by rw [q65, mul_inv_cancel, q66])
+def q68 : q60 H →* H := Monoid.Coprod.lift (MonoidHom.id _) 1
+lemma q69 (h : H) (k : q60 H) (e : q67 h = MulAut.conj k) : h = 1 := by
+  have he := congrArg (fun a : MulAut (q60 H) => q68 (a q62)) e
+  change q68 (q64 h q62) = q68 (k * q62 * k⁻¹) at he
+  rw [slide_z] at he; simpa [q68, q62, q61] using he
+def q70 : H →* MulAut (q60 H) where
+  toFun := q67
+  map_one' := by ext x; exact DFunLike.congr_fun q66 x
+  map_mul' g h := by ext x; exact (DFunLike.congr_fun (q65 g h) x).symm
+abbrev q71 (q40 : Type*) [Group q40] := Subgroup.normalClosure (Set.range (fun g : q40 => MulAut.conj g))
+lemma q72 (q40 : Type*) [Group q40] : q71 q40 = (MulAut.conj : q40 →* MulAut q40).range := by
+  let J := (MulAut.conj : q40 →* MulAut q40).range
   have h : J.Normal := by
     constructor; rintro _ ⟨y,rfl⟩ a; refine ⟨a y, ?_⟩; ext x; simp [MulAut.conj_apply, MulAut.mul_apply]
   exact Subgroup.normalClosure_eq_self J
-def outSlides : H →* OuterAut (Plus H) := (QuotientGroup.mk' _).comp slides
-lemma outSlides_inj : Function.Injective (outSlides : H → OuterAut (Plus H)) := by
+def q73 : H →* q1 (q60 H) := (QuotientGroup.mk' _).comp q70
+lemma q74 : Function.Injective (q73 : H → q1 (q60 H)) := by
   apply (MonoidHom.ker_eq_bot_iff _).mp
   apply le_antisymm _ bot_le
   intro x hx
-  change (QuotientGroup.mk' (inn (Plus H))) (slideAut x) = 1 at hx
+  change (QuotientGroup.mk' (q71 (q60 H))) (q67 x) = 1 at hx
   have hmem := (QuotientGroup.eq_one_iff _).mp hx
-  rw [inn_eq] at hmem
+  rw [q72] at hmem
   obtain ⟨k, hk⟩ := hmem
-  exact slide_not_inner x k hk.symm
-def extend (a : MulAut H) := a.coprodCongr (MulEquiv.refl (FreeGroup Unit))
-@[simp] lemma extend_inc (a : MulAut H) (h : H) : extend a (inc h) = inc (a h) := by simp [extend, inc]
-@[simp] lemma extend_z (a : MulAut H) : extend a z = (z : Plus H) := by simp [extend, z]
-lemma extend_slides (a : MulAut H) (h : H) : extend a * slides h = slides (a h) * extend a := by
-  have he : (extend a).toMonoidHom.comp (slide h) = (slide (a h)).comp (extend a).toMonoidHom := by apply plus_ext <;> simp
+  exact q69 x k hk.symm
+def q75 (a : MulAut H) := a.coprodCongr (MulEquiv.refl (FreeGroup Unit))
+@[simp] lemma extend_inc (a : MulAut H) (h : H) : q75 a (q61 h) = q61 (a h) := by simp [q75, q61]
+@[simp] lemma extend_z (a : MulAut H) : q75 a q62 = (q62 : q60 H) := by simp [q75, q62]
+lemma q76 (a : MulAut H) (h : H) : q75 a * q70 h = q70 (a h) * q75 a := by
+  have he : (q75 a).toMonoidHom.comp (q64 h) = (q64 (a h)).comp (q75 a).toMonoidHom := by apply q63 <;> simp
   ext x; exact DFunLike.congr_fun he x
-lemma conj_outSlides (a : MulAut H) : ∃ c : OuterAut (Plus H), ∀ h : H, c * outSlides h = outSlides (a h) * c := by
-  refine ⟨QuotientGroup.mk' _ (extend a), fun h => ?_⟩
-  exact congrArg (QuotientGroup.mk' (inn (Plus H))) (extend_slides a h)
+lemma q77 (a : MulAut H) : ∃ c : q1 (q60 H), ∀ h : H, c * q73 h = q73 (a h) * c := by
+  refine ⟨QuotientGroup.mk' _ (q75 a), fun h => ?_⟩
+  exact congrArg (QuotientGroup.mk' (q71 (q60 H))) (q76 a h)
 end
 
-def imb {n : ℕ} (w : W (Fin n)) := w.map (Prod.map Fin.succ id)
-lemma primImb (n : ℕ) : Primrec (@imb n) := Primrec.list_map Primrec.id (((Primrec.dom_finite (Prod.map Fin.succ id : Fin n × Bool → Fin (n+1) × Bool))).comp Primrec.snd).to₂
-lemma imbeq {n : ℕ} (w : W (Fin n)) : FreeGroup.mk (imb w) = FreeGroup.map Fin.succ (FreeGroup.mk w) := by simp [imb, FreeGroup.map.mk, Prod.map_def]
-lemma extra {n : ℕ} (R : Set (W (Fin n))) : Nonempty (PresentedGroup (FreeGroup.mk '' (imb '' R)) ≃* Plus (PresentedGroup (FreeGroup.mk '' R))) := by
+def q78 {n : ℕ} (w : q2 (Fin n)) := w.map (Prod.map Fin.succ id)
+lemma q79 (n : ℕ) : Primrec (@q78 n) := Primrec.list_map Primrec.id (((Primrec.dom_finite (Prod.map Fin.succ id : Fin n × Bool → Fin (n+1) × Bool))).comp Primrec.snd).to₂
+lemma q80 {n : ℕ} (w : q2 (Fin n)) : FreeGroup.mk (q78 w) = FreeGroup.map Fin.succ (FreeGroup.mk w) := by simp [q78, FreeGroup.map.mk, Prod.map_def]
+lemma q81 {n : ℕ} (R : Set (q2 (Fin n))) : Nonempty (PresentedGroup (FreeGroup.mk '' (q78 '' R)) ≃* q60 (PresentedGroup (FreeGroup.mk '' R))) := by
   let S := FreeGroup.mk '' R
-  let T := FreeGroup.mk '' (imb '' R)
+  let T := FreeGroup.mk '' (q78 '' R)
   let H := PresentedGroup S
   let G := PresentedGroup T
-  let f : Fin (n+1) → Plus H := Fin.cases z (fun i => inc (PresentedGroup.of i))
+  let f : Fin (n+1) → q60 H := Fin.cases q62 (fun i => q61 (PresentedGroup.of i))
   have good : ∀ r ∈ T, FreeGroup.lift f r = 1 := by
     rintro _ ⟨_, ⟨w, hw, rfl⟩,rfl⟩
-    have he : (FreeGroup.lift f).comp (FreeGroup.map Fin.succ) = inc.comp (PresentedGroup.mk S) := by
+    have he : (FreeGroup.lift f).comp (FreeGroup.map Fin.succ) = q61.comp (PresentedGroup.mk S) := by
       apply FreeGroup.ext_hom; intro i; simp [f, PresentedGroup.of]
-    rw [imbeq]
+    rw [q80]
     have h := DFunLike.congr_fun he (FreeGroup.mk w)
     simpa [PresentedGroup.one_of_mem (rels := S) (Set.mem_image_of_mem _ hw)] using h
-  let a : G →* Plus H := PresentedGroup.toGroup good
+  let a : G →* q60 H := PresentedGroup.toGroup good
   have ha (j) : a (PresentedGroup.of j) = f j := PresentedGroup.toGroup.of _
   have rel' : ∀ r ∈ S, FreeGroup.lift (fun i : Fin n => (PresentedGroup.of i.succ : G)) r = 1 := by
     rintro _ ⟨w,hw,rfl⟩
     have he : FreeGroup.lift (fun i : Fin n => (PresentedGroup.of i.succ : G)) = (PresentedGroup.mk T).comp (FreeGroup.map Fin.succ) := by
       apply FreeGroup.ext_hom; intro; simp [PresentedGroup.of]
-    rw [he, MonoidHom.comp_apply, ← imbeq]; exact PresentedGroup.one_of_mem ⟨_, ⟨w,hw,rfl⟩,rfl⟩
+    rw [he, MonoidHom.comp_apply, ← q80]; exact PresentedGroup.one_of_mem ⟨_, ⟨w,hw,rfl⟩,rfl⟩
   let d : H →* G := PresentedGroup.toGroup rel'
-  let b : Plus H →* G := Monoid.Coprod.lift d (FreeGroup.lift fun _ => PresentedGroup.of 0)
+  let b : q60 H →* G := Monoid.Coprod.lift d (FreeGroup.lift fun _ => PresentedGroup.of 0)
   have hd (i) : d (PresentedGroup.of i) = PresentedGroup.of i.succ := PresentedGroup.toGroup.of _
-  have hb (x : H) : b (inc x) = d x := by simp [b,inc]
-  have hz : b z = PresentedGroup.of 0 := by simp [b,z]
+  have hb (x : H) : b (q61 x) = d x := by simp [b,q61]
+  have hz : b q62 = PresentedGroup.of 0 := by simp [b,q62]
   refine ⟨MonoidHom.toMulEquiv a b ?_ ?_⟩
   · apply PresentedGroup.ext; intro j
     induction j using Fin.cases with
     | zero => exact (congrArg b (ha 0)).trans hz
     | succ i => exact (congrArg b (ha i.succ)).trans ((hb _).trans (hd _))
-  · apply plus_ext
-    · have he : a.comp d = inc := by apply PresentedGroup.ext; intro i; rw [MonoidHom.comp_apply, hd, ha]; rfl
+  · apply q63
+    · have he : a.comp d = q61 := by apply PresentedGroup.ext; intro i; rw [MonoidHom.comp_apply, hd, ha]; rfl
       exact fun x => (congrArg a (hb x)).trans (DFunLike.congr_fun he x)
     · exact (congrArg a hz).trans (ha 0)
-lemma outEq {H J : Type*} [Group H] [Group J] (e : H ≃* J) : Nonempty (OuterAut H ≃* OuterAut J) := by
-  refine ⟨QuotientGroup.congr (inn H) (inn J) (MulAut.congr e) ?_⟩
-  rw [inn_eq, inn_eq]
+lemma q82 {H J : Type*} [Group H] [Group J] (e : H ≃* J) : Nonempty (q1 H ≃* q1 J) := by
+  refine ⟨QuotientGroup.congr (q71 H) (q71 J) (MulAut.congr e) ?_⟩
+  rw [q72, q72]
   have step (h : H) : (MulAut.congr e) (MulAut.conj h) = MulAut.conj (e h) := by ext x; simp [MulAut.congr_apply, MulAut.conj_apply]
   ext a
   constructor
   · rintro ⟨_,⟨h,rfl⟩,rfl⟩; exact ⟨e h,(step h).symm⟩
   · rintro ⟨h,rfl⟩; obtain ⟨y,rfl⟩ := e.surjective h; exact ⟨MulAut.conj y,⟨y,rfl⟩,step y⟩
-lemma transfer {H J : Type*} [Group H] [Group J] {A : Type} [Encodable A] (e : H ≃* J) : HasRecursivePresentation H A → HasRecursivePresentation J A := by
+lemma q83 {H J : Type*} [Group H] [Group J] {A : Type} [Encodable A] (e : H ≃* J) : q0 H A → q0 J A := by
   rintro ⟨R,hr,⟨p⟩⟩; exact ⟨R,hr,⟨p.trans e⟩⟩
 end OrbitConstruction
 open OrbitConstruction
 
-private theorem wordValue_eq_mk {A : Type} (w : List (A × Bool)) :
+private theorem q84 {A : Type} (w : List (A × Bool)) :
     OMA.S_mo_126392.wordValue w = FreeGroup.mk w := by
   induction w with
   | nil => rfl
@@ -415,27 +415,27 @@ private theorem wordValue_eq_mk {A : Type} (w : List (A × Bool)) :
     rw [ih]
     cases b <;> rfl
 
-private theorem presentation_iff {A G : Type} [Primcodable A] [Group G] :
-    OrbitConstruction.HasRecursivePresentation G A ↔
+private theorem q85 {A G : Type} [Primcodable A] [Group G] :
+    OrbitConstruction.q0 G A ↔
       OMA.S_mo_126392.HasRecursivePresentation A G := by
-  have hw : (@OMA.S_mo_126392.wordValue A) = FreeGroup.mk := funext wordValue_eq_mk
+  have hw : (@OMA.S_mo_126392.wordValue A) = FreeGroup.mk := funext q84
   constructor
   · rintro ⟨R, hR, hP⟩
-    refine ⟨fun w => w ∈ R, relEncode R hR, ?_⟩
+    refine ⟨fun w => w ∈ R, q22 R hR, ?_⟩
     change Nonempty (PresentedGroup (OMA.S_mo_126392.wordValue '' R) ≃* G)
     rwa [hw]
   · rintro ⟨relators, hR, hP⟩
-    refine ⟨{w | relators w}, image hR Primrec.encode, ?_⟩
+    refine ⟨{w | relators w}, q10 hR Primrec.encode, ?_⟩
     rwa [hw] at hP
 
 theorem OMA.solution : type_of% @OMA.S_mo_126392.main := by
-  have pres : OrbitConstruction.HasRecursivePresentation (Plus (P K)) (Fin 6) :=
-    ⟨imb '' rel K, image (image rel_re (primImb 5)) Primrec.encode, extra (rel K)⟩
-  refine ⟨Plus (P K), inferInstance, ⟨6, presentation_iff.mp pres⟩, ?_⟩
+  have pres : OrbitConstruction.q0 (q60 (q40 q33)) (Fin 6) :=
+    ⟨q78 '' q38 q33, q10 (q10 q39 (q79 5)) Primrec.encode, q81 (q38 q33)⟩
+  refine ⟨q60 (q40 q33), inferInstance, ⟨6, q85.mp pres⟩, ?_⟩
   intro h
-  let p : P K →* OuterAut (Plus (P K)) := outSlides
-  have hr : REPred (Occurs (p ∘ @X K)) := by
+  let p : q40 q33 →* q1 (q60 (q40 q33)) := q73
+  have hr : REPred (q26 (p ∘ @q41 q33)) := by
     rcases h with ⟨m, hm⟩ | hm
-    · exact occurs_re _ (presentation_iff.mpr hm)
-    · exact occurs_re _ (presentation_iff.mpr hm)
-  exact hK' (hr.of_eq (occur_iff K p outSlides_inj conj_outSlides))
+    · exact q32 _ (q85.mpr hm)
+    · exact q32 _ (q85.mpr hm)
+  exact q35 (hr.of_eq (q59 q33 p q74 q77))

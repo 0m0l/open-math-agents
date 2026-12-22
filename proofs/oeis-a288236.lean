@@ -1,4 +1,5 @@
 import OMAStatements.S_oeis_a288236
+open OMA.S_oeis_a288236
 
 open PowerSeries
 
@@ -19,8 +20,8 @@ lemma r0_upper : r0 < (16495 / 10000 : ℝ) := by
 lemma weight_eq_of_bounds (k : ℕ) (z : ℤ)
     (h1 : (z : ℝ) ≤ ((k : ℝ) + 1) * (16494 / 10000))
     (h2 : ((k : ℝ) + 1) * (16495 / 10000) ≤ (z : ℝ) + 1) :
-    OMA.S_oeis_a288236.weight r0 k = (z : ℚ) := by
-  unfold OMA.S_oeis_a288236.weight
+    weight r0 k = (z : ℚ) := by
+  unfold weight
   have hk : (0 : ℝ) < (k : ℝ) + 1 := by positivity
   have hlow : (z : ℝ) ≤ ((k : ℝ) + 1) * r0 :=
     h1.trans (mul_le_mul_of_nonneg_left r0_lower.le hk.le)
@@ -28,67 +29,67 @@ lemma weight_eq_of_bounds (k : ℕ) (z : ℤ)
     (mul_lt_mul_of_pos_left r0_upper hk).trans_le h2
   rw [Int.floor_eq_iff.mpr ⟨hlow, hhigh⟩]
 
-lemma weight_0 : OMA.S_oeis_a288236.weight r0 0 = 1 := by
+lemma weight_0 : weight r0 0 = 1 := by
   apply weight_eq_of_bounds 0 1 <;> norm_num
 
-lemma weight_1 : OMA.S_oeis_a288236.weight r0 1 = 3 := by
+lemma weight_1 : weight r0 1 = 3 := by
   apply weight_eq_of_bounds 1 3 <;> norm_num
 
-lemma weight_2 : OMA.S_oeis_a288236.weight r0 2 = 4 := by
+lemma weight_2 : weight r0 2 = 4 := by
   apply weight_eq_of_bounds 2 4 <;> norm_num
 
-lemma weight_3 : OMA.S_oeis_a288236.weight r0 3 = 6 := by
+lemma weight_3 : weight r0 3 = 6 := by
   apply weight_eq_of_bounds 3 6 <;> norm_num
 
-lemma weight_4 : OMA.S_oeis_a288236.weight r0 4 = 8 := by
+lemma weight_4 : weight r0 4 = 8 := by
   apply weight_eq_of_bounds 4 8 <;> norm_num
 
-lemma weight_5 : OMA.S_oeis_a288236.weight r0 5 = 9 := by
+lemma weight_5 : weight r0 5 = 9 := by
   apply weight_eq_of_bounds 5 9 <;> norm_num
 
-lemma weight_6 : OMA.S_oeis_a288236.weight r0 6 = 11 := by
+lemma weight_6 : weight r0 6 = 11 := by
   apply weight_eq_of_bounds 6 11 <;> norm_num
 
-lemma weight_7 : OMA.S_oeis_a288236.weight r0 7 = 13 := by
+lemma weight_7 : weight r0 7 = 13 := by
   apply weight_eq_of_bounds 7 13 <;> norm_num
 
-lemma weight_8 : OMA.S_oeis_a288236.weight r0 8 = 14 := by
+lemma weight_8 : weight r0 8 = 14 := by
   apply weight_eq_of_bounds 8 14 <;> norm_num
 
-lemma weight_9 : OMA.S_oeis_a288236.weight r0 9 = 16 := by
+lemma weight_9 : weight r0 9 = 16 := by
   apply weight_eq_of_bounds 9 16 <;> norm_num
 
-lemma weight_10 : OMA.S_oeis_a288236.weight r0 10 = 18 := by
+lemma weight_10 : weight r0 10 = 18 := by
   apply weight_eq_of_bounds 10 18 <;> norm_num
 
-lemma weight_11 : OMA.S_oeis_a288236.weight r0 11 = 19 := by
+lemma weight_11 : weight r0 11 = 19 := by
   apply weight_eq_of_bounds 11 19 <;> norm_num
 
-lemma weight_12 : OMA.S_oeis_a288236.weight r0 12 = 21 := by
+lemma weight_12 : weight r0 12 = 21 := by
   apply weight_eq_of_bounds 12 21 <;> norm_num
 
-lemma weight_13 : OMA.S_oeis_a288236.weight r0 13 = 23 := by
+lemma weight_13 : weight r0 13 = 23 := by
   apply weight_eq_of_bounds 13 23 <;> norm_num
 
-lemma weight_14 : OMA.S_oeis_a288236.weight r0 14 = 24 := by
+lemma weight_14 : weight r0 14 = 24 := by
   apply weight_eq_of_bounds 14 24 <;> norm_num
 
-lemma weight_15 : OMA.S_oeis_a288236.weight r0 15 = 26 := by
+lemma weight_15 : weight r0 15 = 26 := by
   apply weight_eq_of_bounds 15 26 <;> norm_num
 
-lemma weight_16 : OMA.S_oeis_a288236.weight r0 16 = 28 := by
+lemma weight_16 : weight r0 16 = 28 := by
   apply weight_eq_of_bounds 16 28 <;> norm_num
 
-lemma weight_17 : OMA.S_oeis_a288236.weight r0 17 = 29 := by
+lemma weight_17 : weight r0 17 = 29 := by
   apply weight_eq_of_bounds 17 29 <;> norm_num
 
-lemma weight_18 : OMA.S_oeis_a288236.weight r0 18 = 31 := by
+lemma weight_18 : weight r0 18 = 31 := by
   apply weight_eq_of_bounds 18 31 <;> norm_num
 
 lemma weight_diff_bounds (k : ℕ) :
-    1 ≤ OMA.S_oeis_a288236.weight r0 (k + 1) - OMA.S_oeis_a288236.weight r0 k ∧
-    OMA.S_oeis_a288236.weight r0 (k + 1) - OMA.S_oeis_a288236.weight r0 k ≤ 2 := by
-  unfold OMA.S_oeis_a288236.weight
+    1 ≤ weight r0 (k + 1) - weight r0 k ∧
+    weight r0 (k + 1) - weight r0 k ≤ 2 := by
+  unfold weight
   have hr1 : (1 : ℝ) < r0 := by linarith [r0_lower]
   have hr2 : r0 < (2 : ℝ) := by linarith [r0_upper]
   set x : ℝ := ((k : ℝ) + 1) * r0
@@ -113,7 +114,7 @@ lemma weight_diff_bounds (k : ℕ) :
   · exact_mod_cast (by omega : (1 : ℤ) ≤ ⌊x + r0⌋ - ⌊x⌋)
   · exact_mod_cast (by omega : ⌊x + r0⌋ - ⌊x⌋ ≤ 2)
 
-noncomputable def D : PowerSeries ℚ := OMA.S_oeis_a288236.denominator r0
+noncomputable def D : PowerSeries ℚ := denominator r0
 noncomputable def P : PowerSeries ℚ := (1 + X) * (1 + X ^ 3)
 noncomputable def D1 : PowerSeries ℚ := (1 + X) * D
 noncomputable def H : PowerSeries ℚ := (1 + X ^ 3) * D1
@@ -124,8 +125,8 @@ lemma H_eq_P_mul_D : H = P * D := by
   rw [← mul_assoc, mul_comm (1 + X ^ 3) (1 + X)]
 
 lemma coeff_D (n : ℕ) :
-    coeff n D = (-1 : ℚ) ^ n * OMA.S_oeis_a288236.weight r0 n := by
-  unfold D OMA.S_oeis_a288236.denominator
+    coeff n D = (-1 : ℚ) ^ n * weight r0 n := by
+  unfold D denominator
   simp
 
 lemma coeff_D1_zero : coeff 0 D1 = 1 := by
@@ -135,7 +136,7 @@ lemma coeff_D1_zero : coeff 0 D1 = 1 := by
   simp [coeff_D, weight_0]
 
 lemma coeff_D1_succ (n : ℕ) :
-    coeff (n + 1) D1 = (-1 : ℚ) ^ (n + 1) * (OMA.S_oeis_a288236.weight r0 (n + 1) - OMA.S_oeis_a288236.weight r0 n) := by
+    coeff (n + 1) D1 = (-1 : ℚ) ^ (n + 1) * (weight r0 (n + 1) - weight r0 n) := by
   unfold D1
   rw [add_mul, one_mul, map_add, show (X : PowerSeries ℚ) * D = X ^ 1 * D by rw [pow_one]]
   rw [coeff_X_pow_mul']
@@ -212,10 +213,10 @@ lemma abs_coeff_H_le_one (k : ℕ) (hk : 4 ≤ k) : |coeff k H| ≤ 1 := by
     rw [show m + 3 + 1 = m + 1 + 3 by omega, pow_add]
     norm_num
   rw [hp]
-  have hlin : -((-1 : ℚ) ^ (m + 1)) * (OMA.S_oeis_a288236.weight r0 (m + 3 + 1) - OMA.S_oeis_a288236.weight r0 (m + 3)) +
-      (-1 : ℚ) ^ (m + 1) * (OMA.S_oeis_a288236.weight r0 (m + 1) - OMA.S_oeis_a288236.weight r0 m) =
-      (-1 : ℚ) ^ (m + 1) * ((OMA.S_oeis_a288236.weight r0 (m + 1) - OMA.S_oeis_a288236.weight r0 m) -
-        (OMA.S_oeis_a288236.weight r0 (m + 3 + 1) - OMA.S_oeis_a288236.weight r0 (m + 3))) := by
+  have hlin : -((-1 : ℚ) ^ (m + 1)) * (weight r0 (m + 3 + 1) - weight r0 (m + 3)) +
+      (-1 : ℚ) ^ (m + 1) * (weight r0 (m + 1) - weight r0 m) =
+      (-1 : ℚ) ^ (m + 1) * ((weight r0 (m + 1) - weight r0 m) -
+        (weight r0 (m + 3 + 1) - weight r0 (m + 3))) := by
     ring
   rw [hlin, abs_mul, abs_pow, abs_neg, abs_one, one_pow, one_mul, abs_le]
   constructor <;> linarith
@@ -459,10 +460,10 @@ lemma c_strictMono : StrictMono c := by
   linarith
 
 lemma a_eq_c_sum (n : ℕ) :
-    OMA.S_oeis_a288236.a r0 n =
+    a r0 n =
       c n + (if 1 ≤ n then c (n - 1) else 0) +
       (if 3 ≤ n then c (n - 3) else 0) + (if 4 ≤ n then c (n - 4) else 0) := by
-  unfold OMA.S_oeis_a288236.a
+  unfold a
   change coeff n D⁻¹ = _
   rw [D_inv_eq]
   have hP : P = 1 + X ^ 1 + X ^ 3 + X ^ 4 := by
@@ -477,8 +478,8 @@ lemma a_eq_c_sum (n : ℕ) :
 theorem OMA.solution : type_of% @OMA.S_oeis_a288236.main := by
   apply strictMono_nat_of_lt_succ
   intro n
-  change OMA.S_oeis_a288236.a r0 n <
-    OMA.S_oeis_a288236.a r0 (n + 1)
+  change a r0 n <
+    a r0 (n + 1)
   rw [a_eq_c_sum n, a_eq_c_sum (n + 1)]
   have h0 : c n < c (n + 1) :=
     c_strictMono (Nat.lt_succ_self n)

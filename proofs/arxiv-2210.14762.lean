@@ -175,6 +175,213 @@ private lemma getD_default_irrel {V : Type*} (l : List V) (i : ℕ) (d e : V)
 private lemma fin3_cases : ∀ i : Fin 3, i = 0 ∨ i = 1 ∨ i = 2 := by
   decide
 
+
+private lemma filter_two {V : Type*} [DecidableEq V] {L : List V} (hL : L.Nodup) (u v : V)
+    (h : ¬ (u ∈ L ∧ v ∈ L)) :
+    L.filter (fun z => decide (z = u ∨ z = v)) =
+      if u ∈ L then [u] else if v ∈ L then [v] else [] := by
+  classical
+  by_cases hu : u ∈ L <;> by_cases hv : v ∈ L
+  · exact absurd ⟨hu, hv⟩ h
+  · simp only [hu, hv, if_true, if_false]
+    exact filter_eq_singleton_of_nodup hL _ hu (by simp) (by
+      intro z hz hP
+      simp only [decide_eq_true_eq] at hP
+      rcases hP with rfl | rfl
+      · rfl
+      · exact absurd hz hv)
+  · simp only [hu, hv, if_true, if_false]
+    rw [filter_comm_eq]
+    exact filter_eq_singleton_of_nodup hL _ hv (by simp) (by
+      intro z hz hP
+      simp only [decide_eq_true_eq] at hP
+      rcases hP with h | h
+      · exact h
+      · exact absurd (h ▸ hz) hu)
+  · simp only [hu, hv, if_false]
+    rw [List.filter_eq_nil_iff]
+    intro z hz hP
+    simp only [decide_eq_true_eq] at hP
+    rcases hP with rfl | rfl <;> contradiction
+
+private def Qf {V : Type*} [DecidableEq V] (G : SimpleGraph V) [DecidableRel G.Adj]
+    (C0 C1 C2 : List V) (a : V) : List V :=
+  C2.filter (fun z => decide (G.Adj a z)) ++ [a] ++ C2.filter (fun z => decide (¬ G.Adj a z)) ++
+    C0.filter (fun z => decide (z ≠ a)) ++ C1
+
+private def Rf {V : Type*} [DecidableEq V] (G : SimpleGraph V) [DecidableRel G.Adj]
+    (C0 C1 C2 : List V) (a : V) : List V :=
+  C2 ++ C0.filter (fun z => decide (z ≠ a)) ++ C1.filter (fun z => decide (¬ G.Adj a z)) ++ [a] ++
+    C1.filter (fun z => decide (G.Adj a z))
+
+private def Wf {V : Type*} [DecidableEq V] (G : SimpleGraph V) [DecidableRel G.Adj]
+    (C0 C1 C2 : List V) (b : V) : List V :=
+  C2 ++ C0 ++ C1.filter (fun z => decide (z ≠ b)) ++ C2.filter (fun z => decide (¬ G.Adj b z)) ++ [b] ++
+    C2.filter (fun z => decide (G.Adj b z)) ++ C0 ++ C1
+
+private lemma evB {V : Type*} [DecidableEq V] {c : V → Fin 3} {C0 C1 C2 : List V}
+    (f : List V → List V) (hf : ∀ L : List V, L.Nodup → (f L).Nodup) (hm : ∀ L z, z ∈ f L ↔ z ∈ L)
+    (n0 : C0.Nodup) (n1 : C1.Nodup) (n2 : C2.Nodup)
+    (m0 : ∀ v, v ∈ C0 ↔ c v = 0) (m1 : ∀ v, v ∈ C1 ↔ c v = 1) (m2 : ∀ v, v ∈ C2 ↔ c v = 2)
+    {u v : V} (h : (c u = 2 ∧ c v = 0) ∨ (c u = 0 ∧ c v = 1) ∨ (c u = 2 ∧ c v = 1)) :
+    (f C2 ++ f C0 ++ f C1).filter (fun z => decide (z = u ∨ z = v)) = [u, v] := by
+  rcases h with ⟨hu, hv⟩ | ⟨hu, hv⟩ | ⟨hu, hv⟩ <;>
+  · have huv : u ≠ v := fun h => by subst h; omega
+    simp only [List.filter_append]
+    rw [filter_two (hf _ n2) u v (by simp [hm, m2, m0, m1, hu, hv, huv]),
+      filter_two (hf _ n0) u v (by simp [hm, m2, m0, m1, hu, hv, huv]),
+      filter_two (hf _ n1) u v (by simp [hm, m2, m0, m1, hu, hv, huv])]
+    simp [hm, m2, m0, m1, hu, hv, huv]
+
+section Eval
+variable {V : Type*} [DecidableEq V] (G : SimpleGraph V) [DecidableRel G.Adj] {c : V → Fin 3}
+  {C0 C1 C2 : List V} (n0 : C0.Nodup) (n1 : C1.Nodup) (n2 : C2.Nodup)
+  (m0 : ∀ v, v ∈ C0 ↔ c v = 0) (m1 : ∀ v, v ∈ C1 ↔ c v = 1) (m2 : ∀ v, v ∈ C2 ↔ c v = 2)
+include n0 n1 n2 m0 m1 m2
+
+set_option maxHeartbeats 1000000 in
+private lemma evQ20 : ∀ a u v, c a = 0 → c u = 2 → c v = 0 →
+    (Qf G C0 C1 C2 a).filter (fun z => decide (z = u ∨ z = v)) =
+      if a = v ∧ ¬ G.Adj v u then [v, u] else [u, v] := by
+  intro a u v ha hu hv
+  have huv : u ≠ v := fun h => by subst h; omega
+  simp only [Qf, List.filter_append]
+  rw [filter_two (n2.filter _) u v (by simp [m2, m0, m1, hu, hv, huv]),
+      filter_two (n2.filter _) u v (by simp [m2, m0, m1, hu, hv, huv]),
+      filter_two (n0.filter _) u v (by simp [m2, m0, m1, hu, hv, huv]),
+      filter_two n1 u v (by simp [m2, m0, m1, hu, hv, huv])]
+  by_cases h1 : a = u <;> by_cases h2 : a = v <;> by_cases h3 : G.Adj a u <;> by_cases h4 : G.Adj a v <;>
+    simp_all [List.mem_filter, List.filter_cons, m2, m0, m1, G.adj_comm] <;> (try split_ifs) <;> (try simp_all) <;>
+    (try exact fun h => h2 h.symm)
+
+set_option maxHeartbeats 1000000 in
+private lemma evQ01 : ∀ a u v, c a = 0 → c u = 0 → c v = 1 →
+    (Qf G C0 C1 C2 a).filter (fun z => decide (z = u ∨ z = v)) =
+      [u, v] := by
+  intro a u v ha hu hv
+  have huv : u ≠ v := fun h => by subst h; omega
+  simp only [Qf, List.filter_append]
+  rw [filter_two (n2.filter _) u v (by simp [m2, m0, m1, hu, hv, huv]),
+      filter_two (n2.filter _) u v (by simp [m2, m0, m1, hu, hv, huv]),
+      filter_two (n0.filter _) u v (by simp [m2, m0, m1, hu, hv, huv]),
+      filter_two n1 u v (by simp [m2, m0, m1, hu, hv, huv])]
+  by_cases h1 : a = u <;> by_cases h2 : a = v <;> by_cases h3 : G.Adj a u <;> by_cases h4 : G.Adj a v <;>
+    simp_all [List.mem_filter, List.filter_cons, m2, m0, m1, G.adj_comm] <;> (try split_ifs) <;> (try simp_all) <;>
+    (try exact fun h => h2 h.symm)
+
+set_option maxHeartbeats 1000000 in
+private lemma evQ21 : ∀ a u v, c a = 0 → c u = 2 → c v = 1 →
+    (Qf G C0 C1 C2 a).filter (fun z => decide (z = u ∨ z = v)) =
+      [u, v] := by
+  intro a u v ha hu hv
+  have huv : u ≠ v := fun h => by subst h; omega
+  simp only [Qf, List.filter_append]
+  rw [filter_two (n2.filter _) u v (by simp [m2, m0, m1, hu, hv, huv]),
+      filter_two (n2.filter _) u v (by simp [m2, m0, m1, hu, hv, huv]),
+      filter_two (n0.filter _) u v (by simp [m2, m0, m1, hu, hv, huv]),
+      filter_two n1 u v (by simp [m2, m0, m1, hu, hv, huv])]
+  by_cases h1 : a = u <;> by_cases h2 : a = v <;> by_cases h3 : G.Adj a u <;> by_cases h4 : G.Adj a v <;>
+    simp_all [List.mem_filter, List.filter_cons, m2, m0, m1, G.adj_comm] <;> (try split_ifs) <;> (try simp_all) <;>
+    (try exact fun h => h2 h.symm)
+
+set_option maxHeartbeats 1000000 in
+private lemma evR20 : ∀ a u v, c a = 0 → c u = 2 → c v = 0 →
+    (Rf G C0 C1 C2 a).filter (fun z => decide (z = u ∨ z = v)) =
+      [u, v] := by
+  intro a u v ha hu hv
+  have huv : u ≠ v := fun h => by subst h; omega
+  simp only [Rf, List.filter_append]
+  rw [filter_two n2 u v (by simp [m2, m0, m1, hu, hv, huv]),
+      filter_two (n0.filter _) u v (by simp [m2, m0, m1, hu, hv, huv]),
+      filter_two (n1.filter _) u v (by simp [m2, m0, m1, hu, hv, huv]),
+      filter_two (n1.filter _) u v (by simp [m2, m0, m1, hu, hv, huv])]
+  by_cases h1 : a = u <;> by_cases h2 : a = v <;> by_cases h3 : G.Adj a u <;> by_cases h4 : G.Adj a v <;>
+    simp_all [List.mem_filter, List.filter_cons, m2, m0, m1, G.adj_comm] <;> (try split_ifs) <;> (try simp_all) <;>
+    (try exact fun h => h2 h.symm)
+
+set_option maxHeartbeats 1000000 in
+private lemma evR01 : ∀ a u v, c a = 0 → c u = 0 → c v = 1 →
+    (Rf G C0 C1 C2 a).filter (fun z => decide (z = u ∨ z = v)) =
+      if a = u ∧ ¬ G.Adj u v then [v, u] else [u, v] := by
+  intro a u v ha hu hv
+  have huv : u ≠ v := fun h => by subst h; omega
+  simp only [Rf, List.filter_append]
+  rw [filter_two n2 u v (by simp [m2, m0, m1, hu, hv, huv]),
+      filter_two (n0.filter _) u v (by simp [m2, m0, m1, hu, hv, huv]),
+      filter_two (n1.filter _) u v (by simp [m2, m0, m1, hu, hv, huv]),
+      filter_two (n1.filter _) u v (by simp [m2, m0, m1, hu, hv, huv])]
+  by_cases h1 : a = u <;> by_cases h2 : a = v <;> by_cases h3 : G.Adj a u <;> by_cases h4 : G.Adj a v <;>
+    simp_all [List.mem_filter, List.filter_cons, m2, m0, m1, G.adj_comm] <;> (try split_ifs) <;> (try simp_all) <;>
+    (try exact fun h => h2 h.symm)
+
+set_option maxHeartbeats 1000000 in
+private lemma evR21 : ∀ a u v, c a = 0 → c u = 2 → c v = 1 →
+    (Rf G C0 C1 C2 a).filter (fun z => decide (z = u ∨ z = v)) =
+      [u, v] := by
+  intro a u v ha hu hv
+  have huv : u ≠ v := fun h => by subst h; omega
+  simp only [Rf, List.filter_append]
+  rw [filter_two n2 u v (by simp [m2, m0, m1, hu, hv, huv]),
+      filter_two (n0.filter _) u v (by simp [m2, m0, m1, hu, hv, huv]),
+      filter_two (n1.filter _) u v (by simp [m2, m0, m1, hu, hv, huv]),
+      filter_two (n1.filter _) u v (by simp [m2, m0, m1, hu, hv, huv])]
+  by_cases h1 : a = u <;> by_cases h2 : a = v <;> by_cases h3 : G.Adj a u <;> by_cases h4 : G.Adj a v <;>
+    simp_all [List.mem_filter, List.filter_cons, m2, m0, m1, G.adj_comm] <;> (try split_ifs) <;> (try simp_all) <;>
+    (try exact fun h => h2 h.symm)
+
+set_option maxHeartbeats 1000000 in
+private lemma evW20 : ∀ b u v, c b = 1 → c u = 2 → c v = 0 →
+    (Wf G C0 C1 C2 b).filter (fun z => decide (z = u ∨ z = v)) =
+      [u, v, u, v] := by
+  intro b u v hb hu hv
+  have huv : u ≠ v := fun h => by subst h; omega
+  simp only [Wf, List.filter_append]
+  rw [filter_two n2 u v (by simp [m2, m0, m1, hu, hv, huv]),
+      filter_two n0 u v (by simp [m2, m0, m1, hu, hv, huv]),
+      filter_two (n1.filter _) u v (by simp [m2, m0, m1, hu, hv, huv]),
+      filter_two (n2.filter _) u v (by simp [m2, m0, m1, hu, hv, huv]),
+      filter_two (n2.filter _) u v (by simp [m2, m0, m1, hu, hv, huv]),
+      filter_two n1 u v (by simp [m2, m0, m1, hu, hv, huv])]
+  by_cases h1 : b = u <;> by_cases h2 : b = v <;> by_cases h3 : G.Adj b u <;> by_cases h4 : G.Adj b v <;>
+    simp_all [List.mem_filter, List.filter_cons, m2, m0, m1, G.adj_comm] <;> (try split_ifs) <;> (try simp_all) <;>
+    (try exact fun h => h2 h.symm)
+
+set_option maxHeartbeats 1000000 in
+private lemma evW01 : ∀ b u v, c b = 1 → c u = 0 → c v = 1 →
+    (Wf G C0 C1 C2 b).filter (fun z => decide (z = u ∨ z = v)) =
+      [u, v, u, v] := by
+  intro b u v hb hu hv
+  have huv : u ≠ v := fun h => by subst h; omega
+  simp only [Wf, List.filter_append]
+  rw [filter_two n2 u v (by simp [m2, m0, m1, hu, hv, huv]),
+      filter_two n0 u v (by simp [m2, m0, m1, hu, hv, huv]),
+      filter_two (n1.filter _) u v (by simp [m2, m0, m1, hu, hv, huv]),
+      filter_two (n2.filter _) u v (by simp [m2, m0, m1, hu, hv, huv]),
+      filter_two (n2.filter _) u v (by simp [m2, m0, m1, hu, hv, huv]),
+      filter_two n1 u v (by simp [m2, m0, m1, hu, hv, huv])]
+  by_cases h1 : b = u <;> by_cases h2 : b = v <;> by_cases h3 : G.Adj b u <;> by_cases h4 : G.Adj b v <;>
+    simp_all [List.mem_filter, List.filter_cons, m2, m0, m1, G.adj_comm] <;> (try split_ifs) <;> (try simp_all) <;>
+    (try exact fun h => h2 h.symm)
+
+set_option maxHeartbeats 1000000 in
+private lemma evW21 : ∀ b u v, c b = 1 → c u = 2 → c v = 1 →
+    (Wf G C0 C1 C2 b).filter (fun z => decide (z = u ∨ z = v)) =
+      if b = v ∧ ¬ G.Adj v u then [u, u, v, v] else [u, v, u, v] := by
+  intro b u v hb hu hv
+  have huv : u ≠ v := fun h => by subst h; omega
+  simp only [Wf, List.filter_append]
+  rw [filter_two n2 u v (by simp [m2, m0, m1, hu, hv, huv]),
+      filter_two n0 u v (by simp [m2, m0, m1, hu, hv, huv]),
+      filter_two (n1.filter _) u v (by simp [m2, m0, m1, hu, hv, huv]),
+      filter_two (n2.filter _) u v (by simp [m2, m0, m1, hu, hv, huv]),
+      filter_two (n2.filter _) u v (by simp [m2, m0, m1, hu, hv, huv]),
+      filter_two n1 u v (by simp [m2, m0, m1, hu, hv, huv])]
+  by_cases h1 : b = u <;> by_cases h2 : b = v <;> by_cases h3 : G.Adj b u <;> by_cases h4 : G.Adj b v <;>
+    simp_all [List.mem_filter, List.filter_cons, m2, m0, m1, G.adj_comm] <;> (try split_ifs) <;> (try simp_all) <;>
+    (try exact fun h => h2 h.symm)
+
+end Eval
+
 private lemma wordRepresentable_of_three_coloring {V : Type*} [Fintype V] [DecidableEq V]
     (G : SimpleGraph V) [DecidableRel G.Adj]
     (c : V → Fin 3) (hc : ∀ u v, G.Adj u v → c u ≠ c v) :
@@ -193,18 +400,9 @@ private lemma wordRepresentable_of_three_coloring {V : Type*} [Fintype V] [Decid
   have hC2_mem : ∀ v, v ∈ C2 ↔ c v = 2 := fun v => by simp [C2, hallV_mem]
   let Binit : List V := C2 ++ C0 ++ C1
   let Brev : List V := C2.reverse ++ C0.reverse ++ C1.reverse
-  let Q : V → List V := fun a =>
-    C2.filter (fun z => decide (G.Adj a z)) ++ [a] ++
-      C2.filter (fun z => decide (¬ G.Adj a z)) ++
-      C0.filter (fun z => decide (z ≠ a)) ++ C1
-  let R : V → List V := fun a =>
-    C2 ++ C0.filter (fun z => decide (z ≠ a)) ++
-      C1.filter (fun z => decide (¬ G.Adj a z)) ++ [a] ++
-      C1.filter (fun z => decide (G.Adj a z))
-  let W : V → List V := fun b =>
-    C2 ++ C0 ++ C1.filter (fun z => decide (z ≠ b)) ++
-      C2.filter (fun z => decide (¬ G.Adj b z)) ++ [b] ++
-      C2.filter (fun z => decide (G.Adj b z)) ++ C0 ++ C1
+  let Q : V → List V := Qf G C0 C1 C2
+  let R : V → List V := Rf G C0 C1 C2
+  let W : V → List V := Wf G C0 C1 C2
   let Qlist : List (List V) := C0.map Q
   let Rlist : List (List V) := C0.map R
   let Wlist : List (List V) := C1.map W
@@ -241,542 +439,51 @@ private lemma wordRepresentable_of_three_coloring {V : Type*} [Fintype V] [Decid
     intro L hnd u v hu hv
     rw [filter_comm_eq]
     exact hfilt_one L hnd v u hv hu
-  -- Evaluate each block on cross-color pairs (u, v) in rank order C2 < C0 < C1
   have hBinit_20 : ∀ u v, c u = 2 → c v = 0 →
-      Binit.filter (fun z => decide (z = u ∨ z = v)) = [u, v] := by
-    intro u v hu hv
-    have h2 : C2.filter (fun z => decide (z = u ∨ z = v)) = [u] :=
-      hfilt_one C2 hC2_nd u v ((hC2_mem u).mpr hu) (by simp [hC2_mem, hv])
-    have h0 : C0.filter (fun z => decide (z = u ∨ z = v)) = [v] :=
-      hfilt_one_r C0 hC0_nd u v (by simp [hC0_mem, hu]) ((hC0_mem v).mpr hv)
-    have h1 : C1.filter (fun z => decide (z = u ∨ z = v)) = [] :=
-      hfilt_nil C1 u v (fun z hz => by
-        have hcz := (hC1_mem z).mp hz
-        exact ⟨fun h => by subst h; omega, fun h => by subst h; omega⟩)
-    simp only [Binit, List.filter_append, h2, h0, h1] <;> simp
-  have hBrev_20 : ∀ u v, c u = 2 → c v = 0 →
-      Brev.filter (fun z => decide (z = u ∨ z = v)) = [u, v] := by
-    intro u v hu hv
-    have h2 : C2.reverse.filter (fun z => decide (z = u ∨ z = v)) = [u] :=
-      hfilt_one C2.reverse (List.nodup_reverse.mpr hC2_nd) u v
-        (List.mem_reverse.mpr ((hC2_mem u).mpr hu)) (by simp [hC2_mem, hv])
-    have h0 : C0.reverse.filter (fun z => decide (z = u ∨ z = v)) = [v] :=
-      hfilt_one_r C0.reverse (List.nodup_reverse.mpr hC0_nd) u v
-        (by simp [hC0_mem, hu]) (List.mem_reverse.mpr ((hC0_mem v).mpr hv))
-    have h1 : C1.reverse.filter (fun z => decide (z = u ∨ z = v)) = [] :=
-      hfilt_nil C1.reverse u v (fun z hz => by
-        have hcz := (hC1_mem z).mp (List.mem_reverse.mp hz)
-        exact ⟨fun h => by subst h; omega, fun h => by subst h; omega⟩)
-    simp only [Brev, List.filter_append, h2, h0, h1] <;> simp
+      Binit.filter (fun z => decide (z = u ∨ z = v)) = [u, v] := fun u v hu hv =>
+    evB id (fun _ h => h) (fun _ _ => Iff.rfl) hC0_nd hC1_nd hC2_nd hC0_mem hC1_mem hC2_mem (Or.inl ⟨hu, hv⟩)
   have hBinit_01 : ∀ u v, c u = 0 → c v = 1 →
-      Binit.filter (fun z => decide (z = u ∨ z = v)) = [u, v] := by
-    intro u v hu hv
-    have h2 : C2.filter (fun z => decide (z = u ∨ z = v)) = [] :=
-      hfilt_nil C2 u v (fun z hz => by
-        have hcz := (hC2_mem z).mp hz
-        exact ⟨fun h => by subst h; omega, fun h => by subst h; omega⟩)
-    have h0 : C0.filter (fun z => decide (z = u ∨ z = v)) = [u] :=
-      hfilt_one C0 hC0_nd u v ((hC0_mem u).mpr hu) (by simp [hC0_mem, hv])
-    have h1 : C1.filter (fun z => decide (z = u ∨ z = v)) = [v] :=
-      hfilt_one_r C1 hC1_nd u v (by simp [hC1_mem, hu]) ((hC1_mem v).mpr hv)
-    simp only [Binit, List.filter_append, h2, h0, h1] <;> simp
-  have hBrev_01 : ∀ u v, c u = 0 → c v = 1 →
-      Brev.filter (fun z => decide (z = u ∨ z = v)) = [u, v] := by
-    intro u v hu hv
-    have h2 : C2.reverse.filter (fun z => decide (z = u ∨ z = v)) = [] :=
-      hfilt_nil C2.reverse u v (fun z hz => by
-        have hcz := (hC2_mem z).mp (List.mem_reverse.mp hz)
-        exact ⟨fun h => by subst h; omega, fun h => by subst h; omega⟩)
-    have h0 : C0.reverse.filter (fun z => decide (z = u ∨ z = v)) = [u] :=
-      hfilt_one C0.reverse (List.nodup_reverse.mpr hC0_nd) u v
-        (List.mem_reverse.mpr ((hC0_mem u).mpr hu)) (by simp [hC0_mem, hv])
-    have h1 : C1.reverse.filter (fun z => decide (z = u ∨ z = v)) = [v] :=
-      hfilt_one_r C1.reverse (List.nodup_reverse.mpr hC1_nd) u v
-        (by simp [hC1_mem, hu]) (List.mem_reverse.mpr ((hC1_mem v).mpr hv))
-    simp only [Brev, List.filter_append, h2, h0, h1] <;> simp
+      Binit.filter (fun z => decide (z = u ∨ z = v)) = [u, v] := fun u v hu hv =>
+    evB id (fun _ h => h) (fun _ _ => Iff.rfl) hC0_nd hC1_nd hC2_nd hC0_mem hC1_mem hC2_mem (Or.inr (Or.inl ⟨hu, hv⟩))
   have hBinit_21 : ∀ u v, c u = 2 → c v = 1 →
-      Binit.filter (fun z => decide (z = u ∨ z = v)) = [u, v] := by
-    intro u v hu hv
-    have h2 : C2.filter (fun z => decide (z = u ∨ z = v)) = [u] :=
-      hfilt_one C2 hC2_nd u v ((hC2_mem u).mpr hu) (by simp [hC2_mem, hv])
-    have h0 : C0.filter (fun z => decide (z = u ∨ z = v)) = [] :=
-      hfilt_nil C0 u v (fun z hz => by
-        have hcz := (hC0_mem z).mp hz
-        exact ⟨fun h => by subst h; omega, fun h => by subst h; omega⟩)
-    have h1 : C1.filter (fun z => decide (z = u ∨ z = v)) = [v] :=
-      hfilt_one_r C1 hC1_nd u v (by simp [hC1_mem, hu]) ((hC1_mem v).mpr hv)
-    simp only [Binit, List.filter_append, h2, h0, h1] <;> simp
+      Binit.filter (fun z => decide (z = u ∨ z = v)) = [u, v] := fun u v hu hv =>
+    evB id (fun _ h => h) (fun _ _ => Iff.rfl) hC0_nd hC1_nd hC2_nd hC0_mem hC1_mem hC2_mem (Or.inr (Or.inr ⟨hu, hv⟩))
+  have hBrev_20 : ∀ u v, c u = 2 → c v = 0 →
+      Brev.filter (fun z => decide (z = u ∨ z = v)) = [u, v] := fun u v hu hv =>
+    evB List.reverse (fun _ h => List.nodup_reverse.mpr h) (fun _ _ => List.mem_reverse) hC0_nd hC1_nd hC2_nd hC0_mem hC1_mem hC2_mem (Or.inl ⟨hu, hv⟩)
+  have hBrev_01 : ∀ u v, c u = 0 → c v = 1 →
+      Brev.filter (fun z => decide (z = u ∨ z = v)) = [u, v] := fun u v hu hv =>
+    evB List.reverse (fun _ h => List.nodup_reverse.mpr h) (fun _ _ => List.mem_reverse) hC0_nd hC1_nd hC2_nd hC0_mem hC1_mem hC2_mem (Or.inr (Or.inl ⟨hu, hv⟩))
   have hBrev_21 : ∀ u v, c u = 2 → c v = 1 →
-      Brev.filter (fun z => decide (z = u ∨ z = v)) = [u, v] := by
-    intro u v hu hv
-    have h2 : C2.reverse.filter (fun z => decide (z = u ∨ z = v)) = [u] :=
-      hfilt_one C2.reverse (List.nodup_reverse.mpr hC2_nd) u v
-        (List.mem_reverse.mpr ((hC2_mem u).mpr hu)) (by simp [hC2_mem, hv])
-    have h0 : C0.reverse.filter (fun z => decide (z = u ∨ z = v)) = [] :=
-      hfilt_nil C0.reverse u v (fun z hz => by
-        have hcz := (hC0_mem z).mp (List.mem_reverse.mp hz)
-        exact ⟨fun h => by subst h; omega, fun h => by subst h; omega⟩)
-    have h1 : C1.reverse.filter (fun z => decide (z = u ∨ z = v)) = [v] :=
-      hfilt_one_r C1.reverse (List.nodup_reverse.mpr hC1_nd) u v
-        (by simp [hC1_mem, hu]) (List.mem_reverse.mpr ((hC1_mem v).mpr hv))
-    simp only [Brev, List.filter_append, h2, h0, h1] <;> simp
-  -- Q(a) evaluations for a ∈ C0
+      Brev.filter (fun z => decide (z = u ∨ z = v)) = [u, v] := fun u v hu hv =>
+    evB List.reverse (fun _ h => List.nodup_reverse.mpr h) (fun _ _ => List.mem_reverse) hC0_nd hC1_nd hC2_nd hC0_mem hC1_mem hC2_mem (Or.inr (Or.inr ⟨hu, hv⟩))
   have hQ_20 : ∀ a u v, c a = 0 → c u = 2 → c v = 0 →
       (Q a).filter (fun z => decide (z = u ∨ z = v)) =
-        if a = v ∧ ¬ G.Adj v u then [v, u] else [u, v] := by
-    intro a u v ha hu hv
-    have hau : a ≠ u := fun h => by subst h; omega
-    have h1 : C1.filter (fun z => decide (z = u ∨ z = v)) = [] :=
-      hfilt_nil C1 u v (fun z hz => by
-        have hcz := (hC1_mem z).mp hz
-        exact ⟨fun h => by subst h; omega, fun h => by subst h; omega⟩)
-    by_cases hav : a = v
-    · subst hav
-      have hC0f : (C0.filter (fun z => decide (z ≠ a))).filter
-          (fun z => decide (z = u ∨ z = a)) = [] :=
-        hfilt_nil _ u a (fun z hz => by
-          simp only [List.mem_filter, decide_eq_true_eq] at hz
-          have hcz := (hC0_mem z).mp hz.1
-          exact ⟨fun h => by subst h; omega, hz.2⟩)
-      by_cases hadj : G.Adj a u
-      · have h2a : (C2.filter (fun z => decide (G.Adj a z))).filter
-            (fun z => decide (z = u ∨ z = a)) = [u] :=
-          hfilt_one _ (hC2_nd.filter _) u a
-            (List.mem_filter.mpr ⟨(hC2_mem u).mpr hu, decide_eq_true hadj⟩)
-            (by simp [hC2_mem, ha])
-        have h2b : (C2.filter (fun z => decide (¬ G.Adj a z))).filter
-            (fun z => decide (z = u ∨ z = a)) = [] :=
-          hfilt_nil _ u a (fun z hz => by
-            simp only [List.mem_filter, decide_eq_true_eq] at hz
-            have hcz := (hC2_mem z).mp hz.1
-            exact ⟨fun h => by subst h; exact hz.2 hadj, fun h => by subst h; omega⟩)
-        simp only [Q, List.filter_append, h2a, h2b, hC0f, h1] <;> simp [hadj]
-      · have h2a : (C2.filter (fun z => decide (G.Adj a z))).filter
-            (fun z => decide (z = u ∨ z = a)) = [] :=
-          hfilt_nil _ u a (fun z hz => by
-            simp only [List.mem_filter, decide_eq_true_eq] at hz
-            have hcz := (hC2_mem z).mp hz.1
-            exact ⟨fun h => by subst h; exact hadj hz.2, fun h => by subst h; omega⟩)
-        have h2b : (C2.filter (fun z => decide (¬ G.Adj a z))).filter
-            (fun z => decide (z = u ∨ z = a)) = [u] :=
-          hfilt_one _ (hC2_nd.filter _) u a
-            (List.mem_filter.mpr ⟨(hC2_mem u).mpr hu, decide_eq_true hadj⟩)
-            (by simp [hC2_mem, ha])
-        simp only [Q, List.filter_append, h2a, h2b, hC0f, h1] <;> simp [hadj]
-    · have hC0f : (C0.filter (fun z => decide (z ≠ a))).filter
-          (fun z => decide (z = u ∨ z = v)) = [v] :=
-        hfilt_one_r _ (hC0_nd.filter _) u v
-          (by simp [hC0_mem, hu])
-          (List.mem_filter.mpr ⟨(hC0_mem v).mpr hv, decide_eq_true (Ne.symm hav)⟩)
-      have hsing : ([a] : List V).filter (fun z => decide (z = u ∨ z = v)) = [] := by
-        simp [hau, hav]
-      by_cases hadj : G.Adj a u
-      · have h2a : (C2.filter (fun z => decide (G.Adj a z))).filter
-            (fun z => decide (z = u ∨ z = v)) = [u] :=
-          hfilt_one _ (hC2_nd.filter _) u v
-            (List.mem_filter.mpr ⟨(hC2_mem u).mpr hu, decide_eq_true hadj⟩)
-            (by simp [hC2_mem, hv])
-        have h2b : (C2.filter (fun z => decide (¬ G.Adj a z))).filter
-            (fun z => decide (z = u ∨ z = v)) = [] :=
-          hfilt_nil _ u v (fun z hz => by
-            simp only [List.mem_filter, decide_eq_true_eq] at hz
-            have hcz := (hC2_mem z).mp hz.1
-            exact ⟨fun h => by subst h; exact hz.2 hadj, fun h => by subst h; omega⟩)
-        simp only [Q, List.filter_append, h2a, h2b, hsing, hC0f, h1] <;> simp [hav]
-      · have h2a : (C2.filter (fun z => decide (G.Adj a z))).filter
-            (fun z => decide (z = u ∨ z = v)) = [] :=
-          hfilt_nil _ u v (fun z hz => by
-            simp only [List.mem_filter, decide_eq_true_eq] at hz
-            have hcz := (hC2_mem z).mp hz.1
-            exact ⟨fun h => by subst h; exact hadj hz.2, fun h => by subst h; omega⟩)
-        have h2b : (C2.filter (fun z => decide (¬ G.Adj a z))).filter
-            (fun z => decide (z = u ∨ z = v)) = [u] :=
-          hfilt_one _ (hC2_nd.filter _) u v
-            (List.mem_filter.mpr ⟨(hC2_mem u).mpr hu, decide_eq_true hadj⟩)
-            (by simp [hC2_mem, hv])
-        simp only [Q, List.filter_append, h2a, h2b, hsing, hC0f, h1] <;> simp [hav]
+        if a = v ∧ ¬ G.Adj v u then [v, u] else [u, v] := evQ20 G hC0_nd hC1_nd hC2_nd hC0_mem hC1_mem hC2_mem
   have hQ_01 : ∀ a u v, c a = 0 → c u = 0 → c v = 1 →
-      (Q a).filter (fun z => decide (z = u ∨ z = v)) = [u, v] := by
-    intro a u v ha hu hv
-    have hav : a ≠ v := fun h => by subst h; omega
-    have h2a : (C2.filter (fun z => decide (G.Adj a z))).filter
-        (fun z => decide (z = u ∨ z = v)) = [] :=
-      hfilt_nil _ u v (fun z hz => by
-        have hcz := (hC2_mem z).mp (List.mem_filter.mp hz).1
-        exact ⟨fun h => by subst h; omega, fun h => by subst h; omega⟩)
-    have h2b : (C2.filter (fun z => decide (¬ G.Adj a z))).filter
-        (fun z => decide (z = u ∨ z = v)) = [] :=
-      hfilt_nil _ u v (fun z hz => by
-        have hcz := (hC2_mem z).mp (List.mem_filter.mp hz).1
-        exact ⟨fun h => by subst h; omega, fun h => by subst h; omega⟩)
-    have h1 : C1.filter (fun z => decide (z = u ∨ z = v)) = [v] :=
-      hfilt_one_r C1 hC1_nd u v (by simp [hC1_mem, hu]) ((hC1_mem v).mpr hv)
-    by_cases hau : a = u
-    · subst hau
-      have hC0f : (C0.filter (fun z => decide (z ≠ a))).filter
-          (fun z => decide (z = a ∨ z = v)) = [] :=
-        hfilt_nil _ a v (fun z hz => by
-          simp only [List.mem_filter, decide_eq_true_eq] at hz
-          have hcz := (hC0_mem z).mp hz.1
-          exact ⟨hz.2, fun h => by subst h; omega⟩)
-      simp only [Q, List.filter_append, h2a, h2b, hC0f, h1] <;> simp
-    · have hsing : ([a] : List V).filter (fun z => decide (z = u ∨ z = v)) = [] := by
-        simp [hau, hav]
-      have hC0f : (C0.filter (fun z => decide (z ≠ a))).filter
-          (fun z => decide (z = u ∨ z = v)) = [u] :=
-        hfilt_one _ (hC0_nd.filter _) u v
-          (List.mem_filter.mpr ⟨(hC0_mem u).mpr hu, decide_eq_true (Ne.symm hau)⟩)
-          (by simp [hC0_mem, hv])
-      simp only [Q, List.filter_append, h2a, h2b, hsing, hC0f, h1] <;> simp
+      (Q a).filter (fun z => decide (z = u ∨ z = v)) =
+        [u, v] := evQ01 G hC0_nd hC1_nd hC2_nd hC0_mem hC1_mem hC2_mem
   have hQ_21 : ∀ a u v, c a = 0 → c u = 2 → c v = 1 →
-      (Q a).filter (fun z => decide (z = u ∨ z = v)) = [u, v] := by
-    intro a u v ha hu hv
-    have hau : a ≠ u := fun h => by subst h; omega
-    have hav : a ≠ v := fun h => by subst h; omega
-    have hsing : ([a] : List V).filter (fun z => decide (z = u ∨ z = v)) = [] := by
-      simp [hau, hav]
-    have hC0f : (C0.filter (fun z => decide (z ≠ a))).filter
-        (fun z => decide (z = u ∨ z = v)) = [] :=
-      hfilt_nil _ u v (fun z hz => by
-        have hcz := (hC0_mem z).mp (List.mem_filter.mp hz).1
-        exact ⟨fun h => by subst h; omega, fun h => by subst h; omega⟩)
-    have h1 : C1.filter (fun z => decide (z = u ∨ z = v)) = [v] :=
-      hfilt_one_r C1 hC1_nd u v (by simp [hC1_mem, hu]) ((hC1_mem v).mpr hv)
-    by_cases hadj : G.Adj a u
-    · have h2a : (C2.filter (fun z => decide (G.Adj a z))).filter
-          (fun z => decide (z = u ∨ z = v)) = [u] :=
-        hfilt_one _ (hC2_nd.filter _) u v
-          (List.mem_filter.mpr ⟨(hC2_mem u).mpr hu, decide_eq_true hadj⟩)
-          (by simp [hC2_mem, hv])
-      have h2b : (C2.filter (fun z => decide (¬ G.Adj a z))).filter
-          (fun z => decide (z = u ∨ z = v)) = [] :=
-        hfilt_nil _ u v (fun z hz => by
-          simp only [List.mem_filter, decide_eq_true_eq] at hz
-          have hcz := (hC2_mem z).mp hz.1
-          exact ⟨fun h => by subst h; exact hz.2 hadj, fun h => by subst h; omega⟩)
-      simp only [Q, List.filter_append, h2a, h2b, hsing, hC0f, h1] <;> simp
-    · have h2a : (C2.filter (fun z => decide (G.Adj a z))).filter
-          (fun z => decide (z = u ∨ z = v)) = [] :=
-        hfilt_nil _ u v (fun z hz => by
-          simp only [List.mem_filter, decide_eq_true_eq] at hz
-          have hcz := (hC2_mem z).mp hz.1
-          exact ⟨fun h => by subst h; exact hadj hz.2, fun h => by subst h; omega⟩)
-      have h2b : (C2.filter (fun z => decide (¬ G.Adj a z))).filter
-          (fun z => decide (z = u ∨ z = v)) = [u] :=
-        hfilt_one _ (hC2_nd.filter _) u v
-          (List.mem_filter.mpr ⟨(hC2_mem u).mpr hu, decide_eq_true hadj⟩)
-          (by simp [hC2_mem, hv])
-      simp only [Q, List.filter_append, h2a, h2b, hsing, hC0f, h1] <;> simp
-  -- R(a) evaluations for a ∈ C0
+      (Q a).filter (fun z => decide (z = u ∨ z = v)) =
+        [u, v] := evQ21 G hC0_nd hC1_nd hC2_nd hC0_mem hC1_mem hC2_mem
   have hR_20 : ∀ a u v, c a = 0 → c u = 2 → c v = 0 →
-      (R a).filter (fun z => decide (z = u ∨ z = v)) = [u, v] := by
-    intro a u v ha hu hv
-    have hau : a ≠ u := fun h => by subst h; omega
-    have h2 : C2.filter (fun z => decide (z = u ∨ z = v)) = [u] :=
-      hfilt_one C2 hC2_nd u v ((hC2_mem u).mpr hu) (by simp [hC2_mem, hv])
-    have h1a : (C1.filter (fun z => decide (¬ G.Adj a z))).filter
-        (fun z => decide (z = u ∨ z = v)) = [] :=
-      hfilt_nil _ u v (fun z hz => by
-        have hcz := (hC1_mem z).mp (List.mem_filter.mp hz).1
-        exact ⟨fun h => by subst h; omega, fun h => by subst h; omega⟩)
-    have h1b : (C1.filter (fun z => decide (G.Adj a z))).filter
-        (fun z => decide (z = u ∨ z = v)) = [] :=
-      hfilt_nil _ u v (fun z hz => by
-        have hcz := (hC1_mem z).mp (List.mem_filter.mp hz).1
-        exact ⟨fun h => by subst h; omega, fun h => by subst h; omega⟩)
-    by_cases hav : a = v
-    · subst hav
-      have hC0f : (C0.filter (fun z => decide (z ≠ a))).filter
-          (fun z => decide (z = u ∨ z = a)) = [] :=
-        hfilt_nil _ u a (fun z hz => by
-          simp only [List.mem_filter, decide_eq_true_eq] at hz
-          have hcz := (hC0_mem z).mp hz.1
-          exact ⟨fun h => by subst h; omega, hz.2⟩)
-      simp only [R, List.filter_append, h2, hC0f, h1a, h1b] <;> simp
-    · have hsing : ([a] : List V).filter (fun z => decide (z = u ∨ z = v)) = [] := by
-        simp [hau, hav]
-      have hC0f : (C0.filter (fun z => decide (z ≠ a))).filter
-          (fun z => decide (z = u ∨ z = v)) = [v] :=
-        hfilt_one_r _ (hC0_nd.filter _) u v
-          (by simp [hC0_mem, hu])
-          (List.mem_filter.mpr ⟨(hC0_mem v).mpr hv, decide_eq_true (Ne.symm hav)⟩)
-      simp only [R, List.filter_append, h2, hC0f, h1a, hsing, h1b] <;> simp
+      (R a).filter (fun z => decide (z = u ∨ z = v)) =
+        [u, v] := evR20 G hC0_nd hC1_nd hC2_nd hC0_mem hC1_mem hC2_mem
   have hR_01 : ∀ a u v, c a = 0 → c u = 0 → c v = 1 →
       (R a).filter (fun z => decide (z = u ∨ z = v)) =
-        if a = u ∧ ¬ G.Adj u v then [v, u] else [u, v] := by
-    intro a u v ha hu hv
-    have hav : a ≠ v := fun h => by subst h; omega
-    have h2 : C2.filter (fun z => decide (z = u ∨ z = v)) = [] :=
-      hfilt_nil C2 u v (fun z hz => by
-        have hcz := (hC2_mem z).mp hz
-        exact ⟨fun h => by subst h; omega, fun h => by subst h; omega⟩)
-    by_cases hau : a = u
-    · subst hau
-      have hC0f : (C0.filter (fun z => decide (z ≠ a))).filter
-          (fun z => decide (z = a ∨ z = v)) = [] :=
-        hfilt_nil _ a v (fun z hz => by
-          simp only [List.mem_filter, decide_eq_true_eq] at hz
-          have hcz := (hC0_mem z).mp hz.1
-          exact ⟨hz.2, fun h => by subst h; omega⟩)
-      by_cases hadj : G.Adj a v
-      · have h1a : (C1.filter (fun z => decide (¬ G.Adj a z))).filter
-            (fun z => decide (z = a ∨ z = v)) = [] :=
-          hfilt_nil _ a v (fun z hz => by
-            simp only [List.mem_filter, decide_eq_true_eq] at hz
-            have hcz := (hC1_mem z).mp hz.1
-            exact ⟨fun h => by subst h; omega, fun h => by subst h; exact hz.2 hadj⟩)
-        have h1b : (C1.filter (fun z => decide (G.Adj a z))).filter
-            (fun z => decide (z = a ∨ z = v)) = [v] :=
-          hfilt_one_r _ (hC1_nd.filter _) a v
-            (by simp [hC1_mem, ha])
-            (List.mem_filter.mpr ⟨(hC1_mem v).mpr hv, decide_eq_true hadj⟩)
-        simp only [R, List.filter_append, h2, hC0f, h1a, h1b] <;> simp [hadj]
-      · have h1a : (C1.filter (fun z => decide (¬ G.Adj a z))).filter
-            (fun z => decide (z = a ∨ z = v)) = [v] :=
-          hfilt_one_r _ (hC1_nd.filter _) a v
-            (by simp [hC1_mem, ha])
-            (List.mem_filter.mpr ⟨(hC1_mem v).mpr hv, decide_eq_true hadj⟩)
-        have h1b : (C1.filter (fun z => decide (G.Adj a z))).filter
-            (fun z => decide (z = a ∨ z = v)) = [] :=
-          hfilt_nil _ a v (fun z hz => by
-            simp only [List.mem_filter, decide_eq_true_eq] at hz
-            have hcz := (hC1_mem z).mp hz.1
-            exact ⟨fun h => by subst h; omega, fun h => by subst h; exact hadj hz.2⟩)
-        simp only [R, List.filter_append, h2, hC0f, h1a, h1b] <;> simp [hadj]
-    · have hsing : ([a] : List V).filter (fun z => decide (z = u ∨ z = v)) = [] := by
-        simp [hau, hav]
-      have hC0f : (C0.filter (fun z => decide (z ≠ a))).filter
-          (fun z => decide (z = u ∨ z = v)) = [u] :=
-        hfilt_one _ (hC0_nd.filter _) u v
-          (List.mem_filter.mpr ⟨(hC0_mem u).mpr hu, decide_eq_true (Ne.symm hau)⟩)
-          (by simp [hC0_mem, hv])
-      by_cases hadj : G.Adj a v
-      · have h1a : (C1.filter (fun z => decide (¬ G.Adj a z))).filter
-            (fun z => decide (z = u ∨ z = v)) = [] :=
-          hfilt_nil _ u v (fun z hz => by
-            simp only [List.mem_filter, decide_eq_true_eq] at hz
-            have hcz := (hC1_mem z).mp hz.1
-            exact ⟨fun h => by subst h; omega, fun h => by subst h; exact hz.2 hadj⟩)
-        have h1b : (C1.filter (fun z => decide (G.Adj a z))).filter
-            (fun z => decide (z = u ∨ z = v)) = [v] :=
-          hfilt_one_r _ (hC1_nd.filter _) u v
-            (by simp [hC1_mem, hu])
-            (List.mem_filter.mpr ⟨(hC1_mem v).mpr hv, decide_eq_true hadj⟩)
-        simp only [R, List.filter_append, h2, hC0f, h1a, hsing, h1b] <;> simp [hau]
-      · have h1a : (C1.filter (fun z => decide (¬ G.Adj a z))).filter
-            (fun z => decide (z = u ∨ z = v)) = [v] :=
-          hfilt_one_r _ (hC1_nd.filter _) u v
-            (by simp [hC1_mem, hu])
-            (List.mem_filter.mpr ⟨(hC1_mem v).mpr hv, decide_eq_true hadj⟩)
-        have h1b : (C1.filter (fun z => decide (G.Adj a z))).filter
-            (fun z => decide (z = u ∨ z = v)) = [] :=
-          hfilt_nil _ u v (fun z hz => by
-            simp only [List.mem_filter, decide_eq_true_eq] at hz
-            have hcz := (hC1_mem z).mp hz.1
-            exact ⟨fun h => by subst h; omega, fun h => by subst h; exact hadj hz.2⟩)
-        simp only [R, List.filter_append, h2, hC0f, h1a, hsing, h1b] <;> simp [hau]
+        if a = u ∧ ¬ G.Adj u v then [v, u] else [u, v] := evR01 G hC0_nd hC1_nd hC2_nd hC0_mem hC1_mem hC2_mem
   have hR_21 : ∀ a u v, c a = 0 → c u = 2 → c v = 1 →
-      (R a).filter (fun z => decide (z = u ∨ z = v)) = [u, v] := by
-    intro a u v ha hu hv
-    have hau : a ≠ u := fun h => by subst h; omega
-    have hav : a ≠ v := fun h => by subst h; omega
-    have h2 : C2.filter (fun z => decide (z = u ∨ z = v)) = [u] :=
-      hfilt_one C2 hC2_nd u v ((hC2_mem u).mpr hu) (by simp [hC2_mem, hv])
-    have hsing : ([a] : List V).filter (fun z => decide (z = u ∨ z = v)) = [] := by
-      simp [hau, hav]
-    have hC0f : (C0.filter (fun z => decide (z ≠ a))).filter
-        (fun z => decide (z = u ∨ z = v)) = [] :=
-      hfilt_nil _ u v (fun z hz => by
-        have hcz := (hC0_mem z).mp (List.mem_filter.mp hz).1
-        exact ⟨fun h => by subst h; omega, fun h => by subst h; omega⟩)
-    by_cases hadj : G.Adj a v
-    · have h1a : (C1.filter (fun z => decide (¬ G.Adj a z))).filter
-          (fun z => decide (z = u ∨ z = v)) = [] :=
-        hfilt_nil _ u v (fun z hz => by
-          simp only [List.mem_filter, decide_eq_true_eq] at hz
-          have hcz := (hC1_mem z).mp hz.1
-          exact ⟨fun h => by subst h; omega, fun h => by subst h; exact hz.2 hadj⟩)
-      have h1b : (C1.filter (fun z => decide (G.Adj a z))).filter
-          (fun z => decide (z = u ∨ z = v)) = [v] :=
-        hfilt_one_r _ (hC1_nd.filter _) u v
-          (by simp [hC1_mem, hu])
-          (List.mem_filter.mpr ⟨(hC1_mem v).mpr hv, decide_eq_true hadj⟩)
-      simp only [R, List.filter_append, h2, hC0f, h1a, hsing, h1b] <;> simp
-    · have h1a : (C1.filter (fun z => decide (¬ G.Adj a z))).filter
-          (fun z => decide (z = u ∨ z = v)) = [v] :=
-        hfilt_one_r _ (hC1_nd.filter _) u v
-          (by simp [hC1_mem, hu])
-          (List.mem_filter.mpr ⟨(hC1_mem v).mpr hv, decide_eq_true hadj⟩)
-      have h1b : (C1.filter (fun z => decide (G.Adj a z))).filter
-          (fun z => decide (z = u ∨ z = v)) = [] :=
-        hfilt_nil _ u v (fun z hz => by
-          simp only [List.mem_filter, decide_eq_true_eq] at hz
-          have hcz := (hC1_mem z).mp hz.1
-          exact ⟨fun h => by subst h; omega, fun h => by subst h; exact hadj hz.2⟩)
-      simp only [R, List.filter_append, h2, hC0f, h1a, hsing, h1b] <;> simp
-  -- W(b) evaluations for b ∈ C1
+      (R a).filter (fun z => decide (z = u ∨ z = v)) =
+        [u, v] := evR21 G hC0_nd hC1_nd hC2_nd hC0_mem hC1_mem hC2_mem
   have hW_20 : ∀ b u v, c b = 1 → c u = 2 → c v = 0 →
-      (W b).filter (fun z => decide (z = u ∨ z = v)) = [u, v, u, v] := by
-    intro b u v hb hu hv
-    have hbu : b ≠ u := fun h => by subst h; omega
-    have hbv : b ≠ v := fun h => by subst h; omega
-    have h2 : C2.filter (fun z => decide (z = u ∨ z = v)) = [u] :=
-      hfilt_one C2 hC2_nd u v ((hC2_mem u).mpr hu) (by simp [hC2_mem, hv])
-    have h0 : C0.filter (fun z => decide (z = u ∨ z = v)) = [v] :=
-      hfilt_one_r C0 hC0_nd u v (by simp [hC0_mem, hu]) ((hC0_mem v).mpr hv)
-    have h1 : C1.filter (fun z => decide (z = u ∨ z = v)) = [] :=
-      hfilt_nil C1 u v (fun z hz => by
-        have hcz := (hC1_mem z).mp hz
-        exact ⟨fun h => by subst h; omega, fun h => by subst h; omega⟩)
-    have h1f : (C1.filter (fun z => decide (z ≠ b))).filter
-        (fun z => decide (z = u ∨ z = v)) = [] :=
-      hfilt_nil _ u v (fun z hz => by
-        have hcz := (hC1_mem z).mp (List.mem_filter.mp hz).1
-        exact ⟨fun h => by subst h; omega, fun h => by subst h; omega⟩)
-    have hsing : ([b] : List V).filter (fun z => decide (z = u ∨ z = v)) = [] := by
-      simp [hbu, hbv]
-    by_cases hadj : G.Adj b u
-    · have h2a : (C2.filter (fun z => decide (¬ G.Adj b z))).filter
-          (fun z => decide (z = u ∨ z = v)) = [] :=
-        hfilt_nil _ u v (fun z hz => by
-          simp only [List.mem_filter, decide_eq_true_eq] at hz
-          have hcz := (hC2_mem z).mp hz.1
-          exact ⟨fun h => by subst h; exact hz.2 hadj, fun h => by subst h; omega⟩)
-      have h2b : (C2.filter (fun z => decide (G.Adj b z))).filter
-          (fun z => decide (z = u ∨ z = v)) = [u] :=
-        hfilt_one _ (hC2_nd.filter _) u v
-          (List.mem_filter.mpr ⟨(hC2_mem u).mpr hu, decide_eq_true hadj⟩)
-          (by simp [hC2_mem, hv])
-      simp only [W, List.filter_append, h2, h0, h1f, h2a, hsing, h2b, h1] <;> simp
-    · have h2a : (C2.filter (fun z => decide (¬ G.Adj b z))).filter
-          (fun z => decide (z = u ∨ z = v)) = [u] :=
-        hfilt_one _ (hC2_nd.filter _) u v
-          (List.mem_filter.mpr ⟨(hC2_mem u).mpr hu, decide_eq_true hadj⟩)
-          (by simp [hC2_mem, hv])
-      have h2b : (C2.filter (fun z => decide (G.Adj b z))).filter
-          (fun z => decide (z = u ∨ z = v)) = [] :=
-        hfilt_nil _ u v (fun z hz => by
-          simp only [List.mem_filter, decide_eq_true_eq] at hz
-          have hcz := (hC2_mem z).mp hz.1
-          exact ⟨fun h => by subst h; exact hadj hz.2, fun h => by subst h; omega⟩)
-      simp only [W, List.filter_append, h2, h0, h1f, h2a, hsing, h2b, h1] <;> simp
+      (W b).filter (fun z => decide (z = u ∨ z = v)) =
+        [u, v, u, v] := evW20 G hC0_nd hC1_nd hC2_nd hC0_mem hC1_mem hC2_mem
   have hW_01 : ∀ b u v, c b = 1 → c u = 0 → c v = 1 →
-      (W b).filter (fun z => decide (z = u ∨ z = v)) = [u, v, u, v] := by
-    intro b u v hb hu hv
-    have hbu : b ≠ u := fun h => by subst h; omega
-    have h2 : C2.filter (fun z => decide (z = u ∨ z = v)) = [] :=
-      hfilt_nil C2 u v (fun z hz => by
-        have hcz := (hC2_mem z).mp hz
-        exact ⟨fun h => by subst h; omega, fun h => by subst h; omega⟩)
-    have h2a : (C2.filter (fun z => decide (¬ G.Adj b z))).filter
-        (fun z => decide (z = u ∨ z = v)) = [] :=
-      hfilt_nil _ u v (fun z hz => by
-        have hcz := (hC2_mem z).mp (List.mem_filter.mp hz).1
-        exact ⟨fun h => by subst h; omega, fun h => by subst h; omega⟩)
-    have h2b : (C2.filter (fun z => decide (G.Adj b z))).filter
-        (fun z => decide (z = u ∨ z = v)) = [] :=
-      hfilt_nil _ u v (fun z hz => by
-        have hcz := (hC2_mem z).mp (List.mem_filter.mp hz).1
-        exact ⟨fun h => by subst h; omega, fun h => by subst h; omega⟩)
-    have h0 : C0.filter (fun z => decide (z = u ∨ z = v)) = [u] :=
-      hfilt_one C0 hC0_nd u v ((hC0_mem u).mpr hu) (by simp [hC0_mem, hv])
-    have h1 : C1.filter (fun z => decide (z = u ∨ z = v)) = [v] :=
-      hfilt_one_r C1 hC1_nd u v (by simp [hC1_mem, hu]) ((hC1_mem v).mpr hv)
-    by_cases hbv : b = v
-    · subst hbv
-      have h1f : (C1.filter (fun z => decide (z ≠ b))).filter
-          (fun z => decide (z = u ∨ z = b)) = [] :=
-        hfilt_nil _ u b (fun z hz => by
-          simp only [List.mem_filter, decide_eq_true_eq] at hz
-          have hcz := (hC1_mem z).mp hz.1
-          exact ⟨fun h => by subst h; omega, hz.2⟩)
-      simp only [W, List.filter_append, h2, h0, h1f, h2a, h2b, h1] <;> simp
-    · have hsing : ([b] : List V).filter (fun z => decide (z = u ∨ z = v)) = [] := by
-        simp [hbu, hbv]
-      have h1f : (C1.filter (fun z => decide (z ≠ b))).filter
-          (fun z => decide (z = u ∨ z = v)) = [v] :=
-        hfilt_one_r _ (hC1_nd.filter _) u v
-          (by simp [hC1_mem, hu])
-          (List.mem_filter.mpr ⟨(hC1_mem v).mpr hv, decide_eq_true (Ne.symm hbv)⟩)
-      simp only [W, List.filter_append, h2, h0, h1f, h2a, hsing, h2b, h1] <;> simp
+      (W b).filter (fun z => decide (z = u ∨ z = v)) =
+        [u, v, u, v] := evW01 G hC0_nd hC1_nd hC2_nd hC0_mem hC1_mem hC2_mem
   have hW_21 : ∀ b u v, c b = 1 → c u = 2 → c v = 1 →
       (W b).filter (fun z => decide (z = u ∨ z = v)) =
-        if b = v ∧ ¬ G.Adj v u then [u, u, v, v] else [u, v, u, v] := by
-    intro b u v hb hu hv
-    have hbu : b ≠ u := fun h => by subst h; omega
-    have h2 : C2.filter (fun z => decide (z = u ∨ z = v)) = [u] :=
-      hfilt_one C2 hC2_nd u v ((hC2_mem u).mpr hu) (by simp [hC2_mem, hv])
-    have h0 : C0.filter (fun z => decide (z = u ∨ z = v)) = [] :=
-      hfilt_nil C0 u v (fun z hz => by
-        have hcz := (hC0_mem z).mp hz
-        exact ⟨fun h => by subst h; omega, fun h => by subst h; omega⟩)
-    have h1 : C1.filter (fun z => decide (z = u ∨ z = v)) = [v] :=
-      hfilt_one_r C1 hC1_nd u v (by simp [hC1_mem, hu]) ((hC1_mem v).mpr hv)
-    by_cases hbv : b = v
-    · subst hbv
-      have h1f : (C1.filter (fun z => decide (z ≠ b))).filter
-          (fun z => decide (z = u ∨ z = b)) = [] :=
-        hfilt_nil _ u b (fun z hz => by
-          simp only [List.mem_filter, decide_eq_true_eq] at hz
-          have hcz := (hC1_mem z).mp hz.1
-          exact ⟨fun h => by subst h; omega, hz.2⟩)
-      by_cases hadj : G.Adj b u
-      · have h2a : (C2.filter (fun z => decide (¬ G.Adj b z))).filter
-            (fun z => decide (z = u ∨ z = b)) = [] :=
-          hfilt_nil _ u b (fun z hz => by
-            simp only [List.mem_filter, decide_eq_true_eq] at hz
-            have hcz := (hC2_mem z).mp hz.1
-            exact ⟨fun h => by subst h; exact hz.2 hadj, fun h => by subst h; omega⟩)
-        have h2b : (C2.filter (fun z => decide (G.Adj b z))).filter
-            (fun z => decide (z = u ∨ z = b)) = [u] :=
-          hfilt_one _ (hC2_nd.filter _) u b
-            (List.mem_filter.mpr ⟨(hC2_mem u).mpr hu, decide_eq_true hadj⟩)
-            (by simp [hC2_mem, hb])
-        simp only [W, List.filter_append, h2, h0, h1f, h2a, h2b, h1] <;> simp [hadj]
-      · have h2a : (C2.filter (fun z => decide (¬ G.Adj b z))).filter
-            (fun z => decide (z = u ∨ z = b)) = [u] :=
-          hfilt_one _ (hC2_nd.filter _) u b
-            (List.mem_filter.mpr ⟨(hC2_mem u).mpr hu, decide_eq_true hadj⟩)
-            (by simp [hC2_mem, hb])
-        have h2b : (C2.filter (fun z => decide (G.Adj b z))).filter
-            (fun z => decide (z = u ∨ z = b)) = [] :=
-          hfilt_nil _ u b (fun z hz => by
-            simp only [List.mem_filter, decide_eq_true_eq] at hz
-            have hcz := (hC2_mem z).mp hz.1
-            exact ⟨fun h => by subst h; exact hadj hz.2, fun h => by subst h; omega⟩)
-        simp only [W, List.filter_append, h2, h0, h1f, h2a, h2b, h1] <;> simp [hadj]
-    · have hsing : ([b] : List V).filter (fun z => decide (z = u ∨ z = v)) = [] := by
-        simp [hbu, hbv]
-      have h1f : (C1.filter (fun z => decide (z ≠ b))).filter
-          (fun z => decide (z = u ∨ z = v)) = [v] :=
-        hfilt_one_r _ (hC1_nd.filter _) u v
-          (by simp [hC1_mem, hu])
-          (List.mem_filter.mpr ⟨(hC1_mem v).mpr hv, decide_eq_true (Ne.symm hbv)⟩)
-      by_cases hadj : G.Adj b u
-      · have h2a : (C2.filter (fun z => decide (¬ G.Adj b z))).filter
-            (fun z => decide (z = u ∨ z = v)) = [] :=
-          hfilt_nil _ u v (fun z hz => by
-            simp only [List.mem_filter, decide_eq_true_eq] at hz
-            have hcz := (hC2_mem z).mp hz.1
-            exact ⟨fun h => by subst h; exact hz.2 hadj, fun h => by subst h; omega⟩)
-        have h2b : (C2.filter (fun z => decide (G.Adj b z))).filter
-            (fun z => decide (z = u ∨ z = v)) = [u] :=
-          hfilt_one _ (hC2_nd.filter _) u v
-            (List.mem_filter.mpr ⟨(hC2_mem u).mpr hu, decide_eq_true hadj⟩)
-            (by simp [hC2_mem, hv])
-        simp only [W, List.filter_append, h2, h0, h1f, h2a, hsing, h2b, h1] <;> simp [hbv]
-      · have h2a : (C2.filter (fun z => decide (¬ G.Adj b z))).filter
-            (fun z => decide (z = u ∨ z = v)) = [u] :=
-          hfilt_one _ (hC2_nd.filter _) u v
-            (List.mem_filter.mpr ⟨(hC2_mem u).mpr hu, decide_eq_true hadj⟩)
-            (by simp [hC2_mem, hv])
-        have h2b : (C2.filter (fun z => decide (G.Adj b z))).filter
-            (fun z => decide (z = u ∨ z = v)) = [] :=
-          hfilt_nil _ u v (fun z hz => by
-            simp only [List.mem_filter, decide_eq_true_eq] at hz
-            have hcz := (hC2_mem z).mp hz.1
-            exact ⟨fun h => by subst h; exact hadj hz.2, fun h => by subst h; omega⟩)
-        simp only [W, List.filter_append, h2, h0, h1f, h2a, hsing, h2b, h1] <;> simp [hbv]
+        if b = v ∧ ¬ G.Adj v u then [u, u, v, v] else [u, v, u, v] := evW21 G hC0_nd hC1_nd hC2_nd hC0_mem hC1_mem hC2_mem
   -- Assemble the main iff for ordered color pairs
   have hmain_ordered : ∀ u v : V, u ≠ v →
       ((c u = 2 ∧ c v = 0) ∨ (c u = 0 ∧ c v = 1) ∨ (c u = 2 ∧ c v = 1)) →

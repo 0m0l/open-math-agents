@@ -6,15 +6,9 @@ theorem OMA.solution : type_of% @OMA.S_mo_289690.main := by
   let p : ℝ → ℝ := fun x => 3 + x ^ 2
   let f : ℝ → ℝ := fun _ => 1
   let g : ℝ → ℝ := fun x => 1 - x ^ 2
-  have hp : deriv p = fun x => 2 * x := by
-    funext x
-    simpa [p] using (((hasDerivAt_id x).pow 2).const_add 3).deriv
-  have hg : deriv g = fun x => -(2 * x) := by
-    funext x
-    simpa [g] using ((hasDerivAt_const x (1 : ℝ)).sub ((hasDerivAt_id x).pow 2)).deriv
-  have hgg (x : ℝ) : deriv (deriv g) x = -2 := by
-    rw [hg]
-    simpa using (((hasDerivAt_id x).const_mul (2 : ℝ)).neg).deriv
+  have hp : deriv p = fun x => 2 * x := by aesop
+  have hg : deriv g = fun x => -(2 * x) := by aesop
+  have hgg (x : ℝ) : deriv (deriv g) x = -2 := by simp_all
   refine ⟨p, f, g, by dsimp [p]; fun_prop, fun x => by dsimp [p]; positivity,
     ?_, ?_, ?_, ?_⟩
   · refine ⟨by dsimp [f]; fun_prop, rfl, by simp [f], fun x => ?_⟩

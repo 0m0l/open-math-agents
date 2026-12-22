@@ -21,7 +21,7 @@ namespace OMA.P_arxiv_2502_05875_R1_H1
 open OMA.S_arxiv_2502_05875
 open OMA.R_arxiv_2502_05875_R1
 
-lemma simpleRoot_injective {I : Type*} :
+lemma q0 {I : Type*} :
     Function.Injective (simpleRoot : I → RootSpace I) := by
   intro i j hij
   have hval := congr_arg (fun f : RootSpace I => f i) hij
@@ -30,7 +30,7 @@ lemma simpleRoot_injective {I : Type*} :
   rw [Finsupp.single_eq_of_ne hne] at hval
   exact one_ne_zero hval
 
-lemma reflect_simpleRoot_of_abelian {I : Type*} (M : CoxeterMatrix I)
+lemma q1 {I : Type*} (M : CoxeterMatrix I)
     (hM : ∀ i j : I, i ≠ j → M i j = 2) (i j : I) :
     reflect M (simpleRoot i) j = simpleRoot i ∨ reflect M (simpleRoot i) j = - simpleRoot i := by
   unfold reflect
@@ -46,7 +46,7 @@ lemma reflect_simpleRoot_of_abelian {I : Type*} (M : CoxeterMatrix I)
   · left
     rw [cartan_eq_zero_of_eq_two M (hM i j hij), zero_smul, sub_zero]
 
-lemma reflect_neg_simpleRoot_of_abelian {I : Type*} (M : CoxeterMatrix I)
+lemma q2 {I : Type*} (M : CoxeterMatrix I)
     (hM : ∀ i j : I, i ≠ j → M i j = 2) (i j : I) :
     reflect M (- simpleRoot i) j = simpleRoot i ∨ reflect M (- simpleRoot i) j = - simpleRoot i := by
   unfold reflect
@@ -64,25 +64,25 @@ lemma reflect_neg_simpleRoot_of_abelian {I : Type*} (M : CoxeterMatrix I)
   · right
     rw [cartan_eq_zero_of_eq_two M (hM i j hij), neg_zero, zero_smul, sub_zero]
 
-lemma foldl_reflect_mem_pm_simpleRoot {I : Type*} (M : CoxeterMatrix I)
+lemma q3 {I : Type*} (M : CoxeterMatrix I)
     (hM : ∀ i j : I, i ≠ j → M i j = 2) (i : I) :
     ∀ (w : List I) (v : RootSpace I),
       (v = simpleRoot i ∨ v = - simpleRoot i) →
         w.foldl (reflect M) v = simpleRoot i ∨ w.foldl (reflect M) v = - simpleRoot i
   | [], _, hv => hv
   | j :: w, v, hv => by
-      refine foldl_reflect_mem_pm_simpleRoot M hM i w (reflect M v j) ?_
+      refine q3 M hM i w (reflect M v j) ?_
       rcases hv with rfl | rfl
-      · exact reflect_simpleRoot_of_abelian M hM i j
-      · exact reflect_neg_simpleRoot_of_abelian M hM i j
+      · exact q1 M hM i j
+      · exact q2 M hM i j
 
-lemma positiveRoots_eq_range_simpleRoot {I : Type*} (M : CoxeterMatrix I)
+lemma q4 {I : Type*} (M : CoxeterMatrix I)
     (hM : ∀ i j : I, i ≠ j → M i j = 2) :
     positiveRoots M = Set.range simpleRoot := by
   ext v
   constructor
   · rintro ⟨hpos, i, w, rfl⟩
-    rcases foldl_reflect_mem_pm_simpleRoot M hM i w (simpleRoot i) (Or.inl rfl) with h1 | h2
+    rcases q3 M hM i w (simpleRoot i) (Or.inl rfl) with h1 | h2
     · exact ⟨i, h1.symm⟩
     · exfalso
       have hi : 0 ≤ (w.foldl (reflect M) (simpleRoot i)) i := hpos i
@@ -96,11 +96,11 @@ lemma positiveRoots_eq_range_simpleRoot {I : Type*} (M : CoxeterMatrix I)
       simp
     · simp [Finsupp.single_eq_of_ne (Ne.symm h)]
 
-lemma closedInRoots_of_abelian {I : Type*} (M : CoxeterMatrix I)
+lemma q5 {I : Type*} (M : CoxeterMatrix I)
     (hM : ∀ i j : I, i ≠ j → M i j = 2)
     {S : Set (RootSpace I)} (hS : S ⊆ positiveRoots M) :
     ClosedInRoots (positiveRoots M) S := by
-  have hR : positiveRoots M = Set.range simpleRoot := positiveRoots_eq_range_simpleRoot M hM
+  have hR : positiveRoots M = Set.range simpleRoot := q4 M hM
   intro u v hu hv a b _ _ hw
   rw [hR] at hS hw
   rcases hS hu with ⟨i, rfl⟩
@@ -120,13 +120,13 @@ lemma closedInRoots_of_abelian {I : Type*} (M : CoxeterMatrix I)
         mul_zero, add_zero] at hval
       exact one_ne_zero hval
 
-lemma set_isSemidistributive (I : Type) :
+lemma q6 (I : Type) :
     @IsSemidistributive (Set I) inferInstance := by
   refine ⟨fun x y z h => ?_, fun x y z h => ?_⟩
   · rw [sup_inf_left, ← h, inf_idem]
   · rw [inf_sup_left, ← h, sup_idem]
 
-lemma set_hasSeparatingFiniteQuotients (I : Type) :
+lemma q7 (I : Type) :
     @HasSeparatingFiniteQuotients (Set I) inferInstance := by
   intro x y hxy
   have hex : ∃ i : I, (i ∈ x) ≠ (i ∈ y) := by
@@ -176,7 +176,7 @@ theorem OMA.solution : OMA.R_arxiv_2502_05875_R1.H1 := by
   intro I M hM
   have hR : OMA.S_arxiv_2502_05875.positiveRoots M =
       Set.range OMA.S_arxiv_2502_05875.simpleRoot :=
-    OMA.P_arxiv_2502_05875_R1_H1.positiveRoots_eq_range_simpleRoot M hM
+    OMA.P_arxiv_2502_05875_R1_H1.q4 M hM
   let e : OMA.S_arxiv_2502_05875.Biclosed M ≃ Set I :=
     { toFun := fun B => OMA.S_arxiv_2502_05875.simpleRoot ⁻¹' B.val
       invFun := fun S =>
@@ -184,10 +184,10 @@ theorem OMA.solution : OMA.R_arxiv_2502_05875_R1.H1 := by
           by
             rw [hR]
             exact Set.image_subset_range _ _,
-          OMA.P_arxiv_2502_05875_R1_H1.closedInRoots_of_abelian M hM (by
+          OMA.P_arxiv_2502_05875_R1_H1.q5 M hM (by
             rw [hR]
             exact Set.image_subset_range _ _),
-          OMA.P_arxiv_2502_05875_R1_H1.closedInRoots_of_abelian M hM Set.sdiff_subset⟩
+          OMA.P_arxiv_2502_05875_R1_H1.q5 M hM Set.sdiff_subset⟩
       left_inv := fun B => by
         ext v
         constructor
@@ -198,11 +198,11 @@ theorem OMA.solution : OMA.R_arxiv_2502_05875_R1.H1 := by
           rcases hv' with ⟨i, rfl⟩
           exact ⟨i, hv, rfl⟩
       right_inv := fun S =>
-        Set.preimage_image_eq S OMA.P_arxiv_2502_05875_R1_H1.simpleRoot_injective }
+        Set.preimage_image_eq S OMA.P_arxiv_2502_05875_R1_H1.q0 }
   obtain ⟨L, hL_le, hL_sd, hL_sep⟩ :=
     OMA.R_arxiv_2502_05875_R1.equiv_completeLattice_props e inferInstance
-      (OMA.P_arxiv_2502_05875_R1_H1.set_isSemidistributive I)
-      (OMA.P_arxiv_2502_05875_R1_H1.set_hasSeparatingFiniteQuotients I)
+      (OMA.P_arxiv_2502_05875_R1_H1.q6 I)
+      (OMA.P_arxiv_2502_05875_R1_H1.q7 I)
   refine ⟨L, ?_, hL_sd, hL_sep⟩
   intro a b
   rw [hL_le]

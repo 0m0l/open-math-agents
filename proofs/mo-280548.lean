@@ -1,42 +1,45 @@
 import OMAStatements.S_mo_280548
 import Mathlib
 
-open DualNumber TensorProduct Polynomial
+open scoped TensorProduct in
+noncomputable def HD : (DualNumber ℚ)ᵐᵒᵖ ⊗[ℚ] DualNumber ℚ →ₗ[ℚ] ℚ :=
+  TensorProduct.lift (LinearMap.mk₂ ℚ (fun (a : (DualNumber ℚ)ᵐᵒᵖ) (b : DualNumber ℚ) =>
+      (MulOpposite.unop a).fst * b.snd)
+    (fun a a' b => by simp [add_mul])
+    (fun c a b => by simp [mul_assoc])
+    (fun a b b' => by simp [mul_add])
+    (fun c a b => by simp [mul_left_comm]))
 
-noncomputable def OMA.Phi : (Polynomial ℚ)ᵐᵒᵖ ⊗[ℚ] Polynomial ℚ →ₐ[ℚ] DualNumber ℚ :=
-  Algebra.TensorProduct.lift ((Polynomial.aeval (0 : DualNumber ℚ)).comp (AlgEquiv.toOpposite ℚ (Polynomial ℚ)).symm.toAlgHom) (Polynomial.aeval DualNumber.eps) (fun _ _ => Commute.all _ _)
+open scoped TensorProduct in
+theorem HD_tmul (a : (DualNumber ℚ)ᵐᵒᵖ) (b : DualNumber ℚ) :
+    HD (a ⊗ₜ[ℚ] b) = (MulOpposite.unop a).fst * b.snd := by
+  simp [HD]
 
-theorem OMA.key (T : (Polynomial ℚ)ᵐᵒᵖ ⊗[ℚ] Polynomial ℚ) :
-    (OMA.Phi T).fst = (OMA.S_mo_280548.mult ℚ (Polynomial ℚ) T).eval 0 := by
-  induction T using TensorProduct.induction_on with
+open scoped TensorProduct in
+theorem HD_right (t : (DualNumber ℚ)ᵐᵒᵖ ⊗[ℚ] DualNumber ℚ) :
+    HD (t * (MulOpposite.op DualNumber.eps ⊗ₜ[ℚ] (1 : DualNumber ℚ))) = 0 := by
+  induction t using TensorProduct.induction_on with
   | zero => simp
-  | add x y hx hy => simp [map_add, hx, hy]
-  | tmul x q =>
-    obtain ⟨p, rfl⟩ := MulOpposite.op_surjective x
-    have h1 : (Polynomial.aeval (DualNumber.eps : DualNumber ℚ) q).fst = q.eval 0 := by
-      have := Polynomial.aeval_algHom_apply (TrivSqZeroExt.fstHom ℚ ℚ ℚ) (DualNumber.eps : DualNumber ℚ) q
-      simp only [TrivSqZeroExt.fstHom_apply] at this
-      rw [← this]
-      simp [Polynomial.coe_aeval_eq_eval]
-    have h0 : (Polynomial.aeval (0 : DualNumber ℚ) p) = algebraMap ℚ _ (p.eval 0) := by
-      rw [show (0:DualNumber ℚ) = algebraMap ℚ _ 0 from (map_zero _).symm, Polynomial.aeval_algebraMap_apply, Polynomial.coe_aeval_eq_eval]
-    simp [OMA.Phi, OMA.S_mo_280548.mult, Algebra.TensorProduct.lift_tmul, h0, h1, Polynomial.eval_mul]
-    left
-    simp [TrivSqZeroExt.algebraMap_eq_inl]
+  | tmul a b =>
+    rw [Algebra.TensorProduct.tmul_mul_tmul, HD_tmul]
+    simp
+  | add x y hx hy => rw [add_mul, map_add, hx, hy, add_zero]
 
+open scoped TensorProduct in
+theorem HD_left (t : (DualNumber ℚ)ᵐᵒᵖ ⊗[ℚ] DualNumber ℚ) :
+    HD (((1 : (DualNumber ℚ)ᵐᵒᵖ) ⊗ₜ[ℚ] DualNumber.eps) * t) =
+      (OMA.S_mo_280548.mult ℚ (DualNumber ℚ) t).fst := by
+  induction t using TensorProduct.induction_on with
+  | zero => simp
+  | tmul a b =>
+    rw [Algebra.TensorProduct.tmul_mul_tmul, HD_tmul]
+    simp [OMA.S_mo_280548.mult]
+  | add x y hx hy => rw [mul_add, map_add, hx, hy, map_add, TrivSqZeroExt.fst_add]
+
+open scoped TensorProduct in
 theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_280548.main) := by
   intro h
-  obtain ⟨T, hcomm, hmult, -⟩ := h ℚ (Polynomial ℚ)
-  have h2 := congrArg OMA.Phi (hcomm X)
-  rw [map_mul, map_mul] at h2
-  have e1 : OMA.Phi (MulOpposite.op X ⊗ₜ[ℚ] 1) = 0 := by
-    simp [OMA.Phi, Algebra.TensorProduct.lift_tmul]
-  have e2 : OMA.Phi (1 ⊗ₜ[ℚ] X) = DualNumber.eps := by
-    simp [OMA.Phi, Algebra.TensorProduct.lift_tmul]
-  rw [e1, e2, mul_zero] at h2
-  have h3 := congrArg TrivSqZeroExt.snd h2
-  simp at h3
-  have h4 := OMA.key T
-  rw [hmult] at h4
-  simp at h4
-  exact zero_ne_one (h3.trans h4)
+  obtain ⟨T, h1, h2, -⟩ := h ℚ (DualNumber ℚ)
+  have e1 := HD_right T
+  rw [h1 DualNumber.eps, HD_left, h2] at e1
+  simp at e1

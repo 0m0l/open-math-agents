@@ -17,13 +17,10 @@ theorem OMA.solution : OMA.R_OeisA38771_conjecture1_R1_H2_R1_H1_R1.H1 := by
   have hk1 : 1 ≤ k := by exact_mod_cast hk0
   have hkε : 1 ≤ (k : ℝ) * ε := by
     rw [div_lt_iff₀ hε] at hk
-    linarith
+    grind
   refine Filter.frequently_atTop.2 fun N => ?_
   obtain ⟨n, hn, q, r, hqr, hle⟩ := h k N hk1
   refine ⟨n, hn, q, r, hqr, ?_⟩
   have hle' : (k : ℝ) * ((q : ℝ) * r) ≤ ((k : ℝ) + 1) * (Nat.nth Nat.Prime n : ℝ) ^ 2 := by
     exact_mod_cast hle
-  have hP : (0 : ℝ) ≤ (Nat.nth Nat.Prime n : ℝ) ^ 2 := sq_nonneg _
-  have hmul : (k : ℝ) * ((q : ℝ) * r) ≤ (k : ℝ) * ((1 + ε) * (Nat.nth Nat.Prime n : ℝ) ^ 2) := by
-    nlinarith
-  exact le_of_mul_le_mul_left hmul hk0
+  nlinarith

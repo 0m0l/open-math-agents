@@ -42,13 +42,10 @@ theorem OMA.solution : type_of% @OMA.S_arxiv_1804_00202.main := by
         ≤ (∑ n ∈ Finset.range N, |coupling α β n * z n|) ^ 2 := by
           rw [← sq_abs]
           exact pow_le_pow_left₀ (abs_nonneg _) (Finset.abs_sum_le_sum_abs _ _) 2
-      _ = (∑ n ∈ Finset.range N, Real.sqrt (u n) * Real.sqrt (v n)) ^ 2 := by
-          rw [Finset.sum_congr rfl (fun n _ => habs n)]
+      _ = (∑ n ∈ Finset.range N, Real.sqrt (u n) * Real.sqrt (v n)) ^ 2 := by simp_all
       _ ≤ (∑ n ∈ Finset.range N, Real.sqrt (u n) ^ 2) * (∑ n ∈ Finset.range N, Real.sqrt (v n) ^ 2) :=
           Finset.sum_mul_sq_le_sq_mul_sq _ _ _
-      _ = (∑ n ∈ Finset.range N, u n) * (∑ n ∈ Finset.range N, v n) := by
-          rw [Finset.sum_congr rfl (fun n _ => Real.sq_sqrt (hu0 n)),
-            Finset.sum_congr rfl (fun n _ => Real.sq_sqrt (hv0 n))]
+      _ = (∑ n ∈ Finset.range N, u n) * (∑ n ∈ Finset.range N, v n) := by simp_all
       _ ≤ (∑' n, u n) * (∑' n, v n) :=
           mul_le_mul (hsum_p.sum_le_tsum _ (fun n _ => hu0 n)) (hz.sum_le_tsum _ (fun n _ => hv0 n))
             (Finset.sum_nonneg (fun n _ => hv0 n)) (tsum_nonneg hu0)

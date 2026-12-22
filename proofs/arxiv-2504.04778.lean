@@ -1,277 +1,256 @@
 import OMAStatements.S_arxiv_2504_04778
+import Mathlib
 
-namespace OMA.S_arxiv_2504_04778
+noncomputable section
 
-open Function Set Filter
+namespace XS2504
+
+open OMA.S_arxiv_2504_04778 Function Set Filter
 open scoped Topology
 
-private noncomputable def ω : ℂ := Complex.exp Complex.I
+def w : ℂ := Complex.exp Complex.I
 
-private lemma norm_ω : ‖ω‖ = 1 := by
-  simpa [ω] using Complex.norm_exp_ofReal_mul_I 1
+def R : Phase →ₗ[ℝ] Phase where
+  toFun p := (w * p.1, p.2 / 2)
+  map_add' p q := by ext <;> simp [mul_add, add_div]
+  map_smul' c p := by ext <;> simp [Complex.real_smul] <;> ring
 
-private lemma ω_pow_ne_one {k : ℕ} (hk : 0 < k) : ω ^ k ≠ 1 := by
+def H : Phase →ₗ[ℝ] Phase := (1 / 2 : ℝ) • LinearMap.id
+
+def T (p : Phase) : Phase := if ‖p‖ < 1 / 2 then H p else R p
+
+lemma w_pow_ne_one (k : ℕ) (hk : 0 < k) : w ^ k ≠ 1 := by
   intro h
-  rw [ω, ← Complex.exp_nat_mul, Complex.exp_eq_one_iff] at h
-  rcases h with ⟨n, hn⟩
-  have hI : (Complex.I : ℂ) ≠ 0 := Complex.I_ne_zero
-  have h1 : ((k : ℂ) - (n : ℂ) * (2 * Real.pi)) * Complex.I = 0 := by
-    linear_combination hn
-  have h2 : (k : ℂ) = (n : ℂ) * (2 * Real.pi) :=
-    sub_eq_zero.mp ((mul_eq_zero.mp h1).resolve_right hI)
-  have hre := congrArg Complex.re h2
-  simp only [Complex.natCast_re, Complex.mul_re, Complex.intCast_re, Complex.intCast_im,
-    Complex.ofReal_re, Complex.ofReal_im, Complex.re_ofNat, Complex.im_ofNat, mul_zero,
-    sub_zero, zero_mul] at hre
-  by_cases hn0 : n = 0
-  · subst hn0
-    simp only [Int.cast_zero, zero_mul, Nat.cast_eq_zero] at hre
+  rw [w, ← Complex.exp_nat_mul, Complex.exp_eq_one_iff] at h
+  obtain ⟨n, hn⟩ := h
+  have h2 : (k : ℂ) = n * (2 * Real.pi) := by
+    have : (k : ℂ) * Complex.I = (n * (2 * Real.pi)) * Complex.I := by rw [hn]; ring
+    exact mul_right_cancel₀ Complex.I_ne_zero this
+  have h3 : (k : ℝ) = n * (2 * Real.pi) := by exact_mod_cast h2
+  have hn0 : (n : ℝ) ≠ 0 := by
+    intro h0; rw [h0, zero_mul] at h3; have : k = 0 := by exact_mod_cast h3
     omega
-  · let q : ℚ := (k : ℚ) / (2 * (n : ℚ))
-    have hpi : (q : ℝ) = Real.pi := by
-      have hn_ne : (n : ℝ) ≠ 0 := Int.cast_ne_zero.mpr hn0
-      simp only [q, Rat.cast_div, Rat.cast_natCast, Rat.cast_mul, Rat.cast_ofNat, Rat.cast_intCast]
-      field_simp [hn_ne]
-      linarith
-    exact irrational_pi ⟨q, hpi⟩
+  apply irrational_pi
+  refine ⟨(k : ℚ) / (2 * n), ?_⟩
+  push_cast
+  field_simp
+  linarith
 
-private noncomputable def L0 : Phase →ₗ[ℝ] Phase := (1 / 2 : ℝ) • LinearMap.id
+lemma norm_w : ‖w‖ = 1 := by simp [w, Complex.norm_exp]
 
-private noncomputable def L1 : Phase →ₗ[ℝ] Phase where
-  toFun p := (ω * p.1, -p.2)
-  map_add' p q := by
-    ext
-    · simp [mul_add]
-    · dsimp only [Prod.snd_add]; ring
-  map_smul' r p := by
-    ext
-    · simp only [Prod.smul_fst, Complex.real_smul, RingHom.id_apply]
-      ring
-    · simp
+def C : Set Phase := {p | ‖p.1‖ = 1 ∧ p.2 = 0}
 
-private lemma L1_dist (p q : Phase) : dist (L1 p) (L1 q) = dist p q := by
-  rw [Prod.dist_eq, Prod.dist_eq]
-  congr 1
-  · rw [dist_eq_norm, dist_eq_norm]
-    change ‖ω * p.1 - ω * q.1‖ = ‖p.1 - q.1‖
-    rw [← mul_sub, norm_mul, norm_ω, one_mul]
-  · rw [dist_eq_norm, dist_eq_norm]
-    change ‖-p.2 - -q.2‖ = ‖p.2 - q.2‖
-    have : -p.2 - -q.2 = -(p.2 - q.2) := by ring
-    rw [this, norm_neg]
+lemma T_of_C {p : Phase} (hp : p ∈ C) : T p = R p := by
+  have : ¬ ‖p‖ < 1 / 2 := by
+    have : ‖p.1‖ ≤ ‖p‖ := norm_fst_le p
+    rw [hp.1] at this; linarith
+  rw [T, if_neg this]
 
-private noncomputable def Tmap (p : Phase) : Phase :=
-  if ‖p‖ < 1 / 2 then L0 p else L1 p
+lemma R_C {p : Phase} (hp : p ∈ C) : R p ∈ C := by
+  refine ⟨?_, ?_⟩
+  · show ‖w * p.1‖ = 1
+    rw [norm_mul, norm_w, hp.1, one_mul]
+  · show p.2 / 2 = 0
+    rw [hp.2]; simp
 
-private def Scirc : Set Phase := {p : Phase | ‖p.1‖ = 1 ∧ p.2 = 0}
-
-private lemma norm_of_mem_Scirc {p : Phase} (hp : p ∈ Scirc) : ‖p‖ = 1 := by
-  rw [Prod.norm_def, hp.1, hp.2, norm_zero]
-  norm_num
-
-private lemma Tmap_eq_L1_of_mem_Scirc {p : Phase} (hp : p ∈ Scirc) : Tmap p = L1 p := by
-  unfold Tmap
-  rw [norm_of_mem_Scirc hp]
-  norm_num
-
-private lemma Tmap_iter_Scirc {p : Phase} (hp : p ∈ Scirc) :
-    ∀ k : ℕ, (Tmap^[k]) p = (ω ^ k * p.1, 0) ∧ (Tmap^[k]) p ∈ Scirc := by
-  intro k
+lemma iter_C (k : ℕ) {p : Phase} (hp : p ∈ C) : T^[k] p = (w ^ k * p.1, 0) ∧ T^[k] p ∈ C := by
   induction k with
-  | zero =>
-    refine ⟨?_, hp⟩
-    ext
-    · simp
-    · simp [hp.2]
+  | zero => simp [hp.2.symm]; exact hp
   | succ k ih =>
-    rw [Function.iterate_succ_apply', Tmap_eq_L1_of_mem_Scirc ih.2, ih.1]
-    refine ⟨?_, ?_⟩
-    · simp only [L1, LinearMap.coe_mk, AddHom.coe_mk, neg_zero, pow_succ', mul_assoc]
-    · refine ⟨?_, ?_⟩
-      · simp only [L1, LinearMap.coe_mk, AddHom.coe_mk, norm_mul, norm_pow, norm_ω, one_pow,
-          one_mul, hp.1]
-      · simp [L1]
+    rw [iterate_succ_apply', T_of_C ih.2]
+    refine ⟨?_, R_C ih.2⟩
+    rw [ih.1]; ext <;> simp [R, pow_succ] ; ring
 
-private lemma w_main : ∃ (T : Phase → Phase) (a : Phase),
-    Admissible T ∧ HyperbolicSink T ∧
-    Bornology.IsBounded (Omega T a) ∧ (0 : Phase) ∉ Omega T a ∧
-    T '' Omega T a = Omega T a ∧ ¬ DenseCycles T (Omega T a) ∧
-    ¬ Sensitive T (Omega T a) := by
-  let a : Phase := (1, 0)
-  have ha : a ∈ Scirc := ⟨by simp [a], rfl⟩
-  have hsub : Omega Tmap a ⊆ Scirc := by
-    intro p hp
-    have hclosed : IsClosed Scirc :=
-      (isClosed_eq (continuous_norm.comp continuous_fst) continuous_const).inter
-        (isClosed_eq continuous_snd continuous_const)
-    rw [← hclosed.closure_eq, Metric.mem_closure_iff]
-    intro ε hε
-    obtain ⟨k, _, hk⟩ := hp ε hε 0
-    exact ⟨(Tmap^[k]) a, (Tmap_iter_Scirc ha k).2, by rwa [dist_comm]⟩
-  have hne : (Omega Tmap a).Nonempty := by
-    have hcomp : IsCompact Scirc := by
-      have hEq : Scirc = Metric.sphere (0 : ℂ) 1 ×ˢ ({(0 : ℝ)} : Set ℝ) := by
-        ext p; simp [Scirc]
-      rw [hEq]
-      exact (isCompact_sphere (0 : ℂ) 1).prod isCompact_singleton
-    obtain ⟨p, -, φ, hφ_mono, hφ_lim⟩ :=
-      hcomp.tendsto_subseq (fun k => (Tmap_iter_Scirc ha k).2)
-    refine ⟨p, ?_⟩
-    intro ε hε N
-    rw [Metric.tendsto_atTop] at hφ_lim
-    obtain ⟨M, hM⟩ := hφ_lim ε hε
-    refine ⟨φ (max M N), le_trans (le_max_right M N) (hφ_mono.id_le _),
-      hM (max M N) (le_max_left M N)⟩
-  refine ⟨Tmap, a, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-  · refine ⟨⟨2, ![L0, L1], ?_, ?_⟩, ?_⟩
-    · intro i p
-      fin_cases i
-      · change L0 p = p ↔ p = 0
-        constructor
-        · intro h
-          have h1 : ((1 / 2 : ℝ) - 1) • p = 0 := by
-            rw [sub_smul, one_smul]
-            change L0 p - p = 0
-            rw [h, sub_self]
-          exact (smul_eq_zero.mp h1).resolve_left (by norm_num)
-        · rintro rfl; simp [L0]
-      · change L1 p = p ↔ p = 0
-        constructor
-        · intro h
-          have h1 : ω * p.1 = p.1 := congrArg Prod.fst h
-          have h2 : -p.2 = p.2 := congrArg Prod.snd h
-          have hz : (ω - 1) * p.1 = 0 := by linear_combination h1
-          have hω1 : ω - 1 ≠ 0 := sub_ne_zero.mpr (by simpa using ω_pow_ne_one zero_lt_one)
-          ext
-          · exact (mul_eq_zero.mp hz).resolve_left hω1
-          · change p.2 = 0
-            linarith
-        · rintro rfl; simp [L1]
-    · intro p
-      unfold Tmap
-      split_ifs
-      · exact ⟨0, rfl⟩
-      · exact ⟨1, rfl⟩
-    · intro hcont
-      let u : ℕ → Phase := fun n => (((1 / 2 - 1 / (n + 3 : ℝ) : ℝ) : ℂ), (0 : ℝ))
-      let p₀ : Phase := (((1 / 2 : ℝ) : ℂ), (0 : ℝ))
-      have hu_lim : Tendsto u atTop (nhds p₀) := by
-        have h1 : Tendsto (fun n : ℕ => (1 / 2 : ℝ) - 1 / (n + 3 : ℝ)) atTop (nhds (1 / 2)) := by
-          have hinv : Tendsto (fun n : ℕ => (1 : ℝ) / ((n : ℝ) + 3)) atTop (nhds 0) :=
-            tendsto_const_nhds.div_atTop
-              (tendsto_natCast_atTop_atTop.atTop_add tendsto_const_nhds)
-          simpa using tendsto_const_nhds.sub hinv
-        have h2 : Tendsto (fun n : ℕ => (((1 / 2 - 1 / (n + 3 : ℝ) : ℝ) : ℂ)))
-            atTop (nhds (((1 / 2 : ℝ) : ℂ))) :=
-          (Complex.continuous_ofReal.tendsto (1 / 2)).comp h1
-        rw [nhds_prod_eq]
-        exact h2.prodMk tendsto_const_nhds
-      have hu_lt : ∀ n : ℕ, ‖u n‖ < 1 / 2 := by
-        intro n
-        have hn : (0 : ℝ) < (n : ℝ) + 3 := by positivity
-        have hpos : 0 ≤ (1 / 2 : ℝ) - 1 / ((n : ℝ) + 3) := by
-          have h3 : (3 : ℝ) ≤ (n : ℝ) + 3 := by linarith [Nat.cast_nonneg (α := ℝ) n]
-          have : 1 / ((n : ℝ) + 3) ≤ 1 / 3 := one_div_le_one_div_of_le (by norm_num) h3
-          linarith
-        have hlt : (1 / 2 : ℝ) - 1 / ((n : ℝ) + 3) < 1 / 2 := by
-          have : 0 < 1 / ((n : ℝ) + 3) := div_pos one_pos hn
-          linarith
-        rw [Prod.norm_def, Complex.norm_real, Real.norm_of_nonneg hpos, norm_zero,
-          max_eq_left hpos]
-        exact hlt
-      have hTu : ∀ n : ℕ, Tmap (u n) = L0 (u n) := fun n => if_pos (hu_lt n)
-      have hlim1 : Tendsto (fun n => Tmap (u n)) atTop (nhds (Tmap p₀)) :=
-        (hcont.tendsto p₀).comp hu_lim
-      have hlim2 : Tendsto (fun n => Tmap (u n)) atTop (nhds (L0 p₀)) := by
-        simp_rw [hTu]
-        exact ((continuous_const.smul continuous_id).tendsto p₀).comp hu_lim
-      have heq : Tmap p₀ = L0 p₀ := tendsto_nhds_unique hlim1 hlim2
-      have hp₀_norm : ‖p₀‖ = 1 / 2 := by
-        rw [Prod.norm_def, Complex.norm_real, Real.norm_of_nonneg (by norm_num), norm_zero]
-        norm_num
-      have hTp₀ : Tmap p₀ = L1 p₀ := by
-        unfold Tmap
-        rw [hp₀_norm]
-        norm_num
-      rw [hTp₀] at heq
-      have hfst := congrArg (fun p : Phase => ‖p.1‖) heq
-      simp only [L1, L0, LinearMap.coe_mk, AddHom.coe_mk, LinearMap.smul_apply,
-        LinearMap.id_apply, Prod.smul_fst, norm_mul, norm_ω, one_mul, p₀,
-        Complex.real_smul, Complex.norm_real] at hfst
-      norm_num at hfst
-  · refine ⟨1 / 2, by norm_num, 1 / 2, ⟨by norm_num, by norm_num⟩, ?_⟩
-    intro p hp
-    exact if_pos hp
-  · refine (Metric.isBounded_closedBall (x := (0 : Phase)) (r := 1)).subset ?_
-    intro p hp
-    rw [Metric.mem_closedBall, dist_zero_right, norm_of_mem_Scirc (hsub hp)]
-  · intro h0
-    obtain ⟨k, _, hk⟩ := h0 (1 / 2) (by norm_num) 0
-    rw [dist_zero_right, norm_of_mem_Scirc (Tmap_iter_Scirc ha k).2] at hk
+lemma dist_C {p q : Phase} (hp : p ∈ C) (hq : q ∈ C) : dist p q = ‖p.1 - q.1‖ := by
+  rw [Prod.dist_eq, hp.2, hq.2, dist_self, Complex.dist_eq]
+  exact max_eq_left (norm_nonneg _)
+
+def a : Phase := (1, 0)
+
+lemma a_C : a ∈ C := by simp [a, C]
+
+lemma isClosed_C : IsClosed C := by
+  apply IsClosed.inter
+  · exact isClosed_eq (by fun_prop) continuous_const
+  · exact isClosed_eq (by fun_prop) continuous_const
+
+lemma Omega_sub : Omega T a ⊆ C := by
+  intro p hp
+  rw [← isClosed_C.closure_eq, Metric.mem_closure_iff]
+  intro ε hε
+  obtain ⟨k, -, hk⟩ := hp ε hε 0
+  exact ⟨_, (iter_C k a_C).2, by rw [dist_comm]; exact hk⟩
+
+lemma Omega_ne : (Omega T a).Nonempty := by
+  have hc : IsCompact (Metric.closedBall (0 : Phase) 1) := isCompact_closedBall _ _
+  have hmem : ∀ n, T^[n] a ∈ Metric.closedBall (0 : Phase) 1 := by
+    intro n
+    have h := (iter_C n a_C).2
+    rw [Metric.mem_closedBall, dist_zero_right, Prod.norm_def, h.1, h.2]
+    simp
+  obtain ⟨p, -, φ, hφ, hlim⟩ := hc.tendsto_subseq hmem
+  refine ⟨p, fun ε hε N => ?_⟩
+  have := (Metric.tendsto_atTop.1 hlim) ε hε
+  obtain ⟨M, hM⟩ := this
+  refine ⟨φ (max M N), le_trans (le_max_right M N) (hφ.id_le _), hM _ (le_max_left _ _)⟩
+
+lemma dist_R (p q : Phase) : dist (R p) (R q) ≤ dist p q := by
+  rw [Prod.dist_eq, Prod.dist_eq]
+  apply max_le_max
+  · show dist (w * p.1) (w * q.1) ≤ _
+    rw [Complex.dist_eq, Complex.dist_eq, ← mul_sub, norm_mul, norm_w, one_mul]
+  · show dist (p.2 / 2) (q.2 / 2) ≤ _
+    rw [Real.dist_eq, Real.dist_eq, ← sub_div, abs_div]
+    have := abs_nonneg (p.2 - q.2)
+    norm_num
+
+lemma image_Omega : T '' Omega T a = Omega T a := by
+  apply Subset.antisymm
+  · rintro _ ⟨p, hp, rfl⟩ ε hε N
+    obtain ⟨k, hk, hd⟩ := hp ε hε N
+    refine ⟨k + 1, by omega, ?_⟩
+    rw [iterate_succ_apply', T_of_C (iter_C k a_C).2, T_of_C (Omega_sub hp)]
+    exact lt_of_le_of_lt (dist_R _ _) hd
+  · intro p hp
+    have hpC := Omega_sub hp
+    let p' : Phase := (Complex.exp (-Complex.I) * p.1, 0)
+    have hwinv : w * Complex.exp (-Complex.I) = 1 := by
+      rw [w, ← Complex.exp_add]; simp
+    have hp'C : p' ∈ C := by
+      refine ⟨?_, rfl⟩
+      show ‖Complex.exp (-Complex.I) * p.1‖ = 1
+      rw [norm_mul, hpC.1, mul_one, Complex.norm_exp]; simp
+    have hTp' : T p' = p := by
+      rw [T_of_C hp'C]
+      ext
+      · show w * (Complex.exp (-Complex.I) * p.1) = p.1
+        rw [← mul_assoc, hwinv, one_mul]
+      · show (0 : ℝ) / 2 = p.2
+        rw [hpC.2]; simp
+    refine ⟨p', fun ε hε N => ?_, hTp'⟩
+    obtain ⟨k, hk, hd⟩ := hp ε hε (N + 1)
+    refine ⟨k - 1, by omega, ?_⟩
+    have hk' : k = (k - 1) + 1 := by omega
+    rw [hk', iterate_succ_apply', T_of_C (iter_C _ a_C).2] at hd
+    have hC := (iter_C (k - 1) a_C).2
+    rw [dist_C hC hp'C]
+    rw [dist_C (R_C hC) hpC] at hd
+    have : (R (T^[k-1] a)).1 = w * (T^[k-1] a).1 := rfl
+    rw [this] at hd
+    have e : (T^[k-1] a).1 - p'.1 = Complex.exp (-Complex.I) * (w * (T^[k-1] a).1 - p.1) := by
+      show _ = Complex.exp (-Complex.I) * (w * (T^[k-1] a).1 - p.1)
+      rw [mul_sub, ← mul_assoc, mul_comm (Complex.exp _) w, hwinv, one_mul]
+    rw [e, norm_mul, Complex.norm_exp]; simpa using hd
+
+end XS2504
+
+namespace XS2504
+
+open OMA.S_arxiv_2504_04778 Function Set Filter
+open scoped Topology
+
+lemma not_cont : ¬ Continuous T := by
+  intro hT
+  have hU : IsOpen (T ⁻¹' {q : Phase | 3 / 8 < ‖q‖}) :=
+    (isOpen_lt continuous_const continuous_norm).preimage hT
+  let p0 : Phase := ((1 / 2 : ℝ), 0)
+  have hp0 : ‖p0‖ = 1 / 2 := by simp [p0, Prod.norm_def]
+  have hp0C : T p0 = R p0 := by rw [T, if_neg (by rw [hp0]; norm_num)]
+  have hmem : p0 ∈ T ⁻¹' {q : Phase | 3 / 8 < ‖q‖} := by
+    show 3 / 8 < ‖T p0‖
+    rw [hp0C]
+    simp [R, p0, Prod.norm_def, norm_mul, norm_w]
+    norm_num
+  obtain ⟨ε, hε, hball⟩ := Metric.isOpen_iff.1 hU p0 hmem
+  set e := min ε 1 with he
+  have he0 : 0 < e := lt_min hε one_pos
+  have he1 : e ≤ 1 := min_le_right _ _
+  have heε : e ≤ ε := min_le_left _ _
+  let q : Phase := (((1 - e) / 2 : ℝ), 0)
+  have hq : ‖q‖ = (1 - e) / 2 := by
+    show max ‖(((1 - e) / 2 : ℝ) : ℂ)‖ ‖(0:ℝ)‖ = _
+    rw [Complex.norm_real, norm_zero, Real.norm_eq_abs, abs_of_nonneg (by linarith)]
+    exact max_eq_left (by linarith)
+  have hqb : q ∈ Metric.ball p0 ε := by
+    rw [Metric.mem_ball, Prod.dist_eq]
+    show max (dist (((1 - e) / 2 : ℝ) : ℂ) (((1 / 2) : ℝ) : ℂ)) (dist (0:ℝ) 0) < ε
+    rw [Complex.dist_eq, ← Complex.ofReal_sub, Complex.norm_real, Real.norm_eq_abs, dist_self,
+      show (1 - e) / 2 - 1 / 2 = -(e / 2) by ring, abs_neg, abs_of_pos (by linarith)]
+    rw [max_eq_left (by linarith)]
     linarith
-  · ext p
-    constructor
-    · rintro ⟨q, hq, rfl⟩
-      rw [Tmap_eq_L1_of_mem_Scirc (hsub hq)]
-      intro ε hε N
-      obtain ⟨k, hkN, hk⟩ := hq ε hε N
-      refine ⟨k + 1, by omega, ?_⟩
-      rw [Function.iterate_succ_apply', Tmap_eq_L1_of_mem_Scirc (Tmap_iter_Scirc ha k).2, L1_dist]
-      exact hk
-    · intro hp
-      have hpS : p ∈ Scirc := hsub hp
-      let q : Phase := (ω⁻¹ * p.1, 0)
-      have hω_ne : ω ≠ 0 := Complex.exp_ne_zero _
-      have hqS : q ∈ Scirc := by
-        refine ⟨?_, rfl⟩
-        simp only [q, norm_mul, norm_inv, norm_ω, inv_one, one_mul, hpS.1]
-      have hTq : Tmap q = p := by
-        rw [Tmap_eq_L1_of_mem_Scirc hqS]
+  have h := hball hqb
+  have : ¬ (3 / 8 < ‖T q‖) := by
+    rw [T, if_pos (by rw [hq]; linarith)]
+    simp only [H, LinearMap.smul_apply, LinearMap.id_apply, norm_smul, hq]
+    norm_num
+    nlinarith
+  exact this h
+
+end XS2504
+
+open XS2504 in
+theorem OMA.solution : type_of% @OMA.S_arxiv_2504_04778.main := by
+  refine ⟨XS2504.T, XS2504.a, ⟨⟨2, ![H, R], ?_, ?_⟩, not_cont⟩, ?_, ?_, ?_, image_Omega, ?_, ?_⟩
+  · intro i p
+    fin_cases i
+    · simp only [Fin.zero_eta, Fin.isValue, Matrix.cons_val_zero]
+      simp only [H, LinearMap.smul_apply, LinearMap.id_apply]
+      constructor
+      · intro h
+        have : (1 / 2 : ℝ) • p - p = 0 := by rw [h, sub_self]
+        have h2 : (-(1 / 2 : ℝ)) • p = 0 := by
+          rw [← this, sub_eq_add_neg, neg_smul]; abel_nf; module
+        exact (smul_eq_zero.1 h2).resolve_left (by norm_num)
+      · rintro rfl; simp
+    · simp only [Fin.mk_one, Fin.isValue, Matrix.cons_val_one, Matrix.cons_val_fin_one]
+      constructor
+      · intro h
+        have h1 : w * p.1 = p.1 := congrArg Prod.fst h
+        have h2 : p.2 / 2 = p.2 := congrArg Prod.snd h
+        have hw : w ≠ 1 := by simpa using w_pow_ne_one 1 one_pos
+        have : p.1 = 0 := by
+          have : (w - 1) * p.1 = 0 := by rw [sub_mul, h1, one_mul, sub_self]
+          exact (mul_eq_zero.1 this).resolve_left (sub_ne_zero.2 hw)
         ext
-        · simp only [L1, LinearMap.coe_mk, AddHom.coe_mk, q, ← mul_assoc, mul_inv_cancel₀ hω_ne,
-            one_mul]
-        · simp [L1, q, hpS.2]
-      refine ⟨q, ?_, hTq⟩
-      intro ε hε N
-      obtain ⟨k, hkN, hk⟩ := hp ε hε (N + 1)
-      have hk1 : 1 ≤ k := by omega
-      obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_le' hk1
-      refine ⟨m, by omega, ?_⟩
-      have hdist : dist ((Tmap^[m]) a) q = dist ((Tmap^[m + 1]) a) p := by
-        rw [← L1_dist ((Tmap^[m]) a) q, ← Tmap_eq_L1_of_mem_Scirc (Tmap_iter_Scirc ha m).2,
-          ← Function.iterate_succ_apply' Tmap m a, ← Tmap_eq_L1_of_mem_Scirc hqS, hTq]
-      rwa [hdist]
-  · intro hdense
-    unfold DenseCycles at hdense
-    have hempty : {p ∈ Omega Tmap a | ∃ k > 0, (Tmap^[k]) p = p} = ∅ := by
-      ext p
-      simp only [Set.mem_ofPred_eq, Set.mem_empty_iff_false, iff_false, not_and, not_exists]
-      intro hp k hk heq
-      have hpS := hsub hp
-      rw [(Tmap_iter_Scirc hpS k).1] at heq
-      have hfst : ω ^ k * p.1 = p.1 := congrArg Prod.fst heq
-      have hp1_ne : p.1 ≠ 0 := by
-        intro h0
-        have := hpS.1
-        rw [h0, norm_zero] at this
-        norm_num at this
-      have h1 : (ω ^ k - 1) * p.1 = 0 := by linear_combination hfst
-      exact ω_pow_ne_one hk (sub_eq_zero.mp ((mul_eq_zero.mp h1).resolve_right hp1_ne))
-    rw [hempty, closure_empty] at hdense
-    rcases hne with ⟨p, hp⟩
-    exact hdense hp
-  · rintro ⟨δ, hδ, hsens⟩
-    rcases hne with ⟨p, hp⟩
-    obtain ⟨q, hq, hqp, k, hk⟩ := hsens p hp (δ / 2) (by linarith)
-    have hdist : dist ((Tmap^[k]) q) ((Tmap^[k]) p) = dist q p := by
-      have hpS := hsub hp
-      have hqS := hsub hq
-      rw [(Tmap_iter_Scirc hqS k).1, (Tmap_iter_Scirc hpS k).1, Prod.dist_eq, Prod.dist_eq,
-        hpS.2, hqS.2]
-      congr 1
-      rw [dist_eq_norm, dist_eq_norm, ← mul_sub, norm_mul, norm_pow, norm_ω, one_pow, one_mul]
+        · simpa using this
+        · simp; linarith
+      · rintro rfl; simp
+  · intro p
+    by_cases hp : ‖p‖ < 1 / 2
+    · exact ⟨0, by rw [XS2504.T, if_pos hp]; rfl⟩
+    · exact ⟨1, by rw [XS2504.T, if_neg hp]; rfl⟩
+  · refine ⟨1 / 2, by norm_num, 1 / 2, ⟨by norm_num, by norm_num⟩, fun p hp => ?_⟩
+    rw [XS2504.T, if_pos hp]; rfl
+  · refine (Metric.isBounded_closedBall (x := (0 : OMA.S_arxiv_2504_04778.Phase)) (r := 1)).subset ?_
+    intro p hp
+    have h := Omega_sub hp
+    rw [Metric.mem_closedBall, dist_zero_right, Prod.norm_def, h.1, h.2]
+    simp
+  · intro h
+    have := (Omega_sub h).1
+    simp at this
+  · intro hD
+    obtain ⟨p, hp⟩ := Omega_ne
+    have := hD hp
+    have hE : {p ∈ OMA.S_arxiv_2504_04778.Omega XS2504.T XS2504.a | ∃ k > 0, (XS2504.T^[k]) p = p} = ∅ := by
+      ext q
+      simp only [Set.mem_setOf_eq, Set.mem_empty_iff_false, iff_false, not_and, not_exists]
+      intro hq k hk hkq
+      have hqC := Omega_sub hq
+      rw [(iter_C k hqC).1] at hkq
+      have h1 : w ^ k * q.1 = q.1 := congrArg Prod.fst hkq
+      have hq0 : q.1 ≠ 0 := by intro h0; have := hqC.1; rw [h0] at this; simp at this
+      have : (w ^ k - 1) * q.1 = 0 := by rw [sub_mul, h1, one_mul, sub_self]
+      exact w_pow_ne_one k hk (sub_eq_zero.1 ((mul_eq_zero.1 this).resolve_right hq0))
+    rw [hE, closure_empty] at this
+    exact this
+  · rintro ⟨δ, hδ, hS⟩
+    obtain ⟨p, hp⟩ := Omega_ne
+    obtain ⟨q, hq, hd, k, hk⟩ := hS p hp δ hδ
+    have hpC := Omega_sub hp
+    have hqC := Omega_sub hq
+    rw [dist_C (iter_C k hqC).2 (iter_C k hpC).2, (iter_C k hqC).1, (iter_C k hpC).1] at hk
+    rw [dist_C hqC hpC] at hd
+    simp only at hk
+    rw [← mul_sub, norm_mul, norm_pow, norm_w, one_pow, one_mul] at hk
     linarith
-
-end OMA.S_arxiv_2504_04778
-
-theorem OMA.solution : type_of% @OMA.S_arxiv_2504_04778.main := OMA.S_arxiv_2504_04778.w_main

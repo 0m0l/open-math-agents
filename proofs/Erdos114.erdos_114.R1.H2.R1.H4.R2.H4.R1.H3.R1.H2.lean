@@ -17,12 +17,12 @@ noncomputable section
 
 -- Section 1: 1D Hausdorff measure lower bound for injective C^1 curves in C
 
-private lemma hausdorffMeasure_one_finite_eq_zero {s : Set ℂ} (hs : s.Finite) :
+private lemma q0 {s : Set ℂ} (hs : s.Finite) :
     (μH[1] : Measure ℂ) s = 0 := by
   have : NullSingletonClass (μH[1] : Measure ℂ) := Measure.nullSingletonClass_hausdorff ℂ one_pos
   exact hs.measure_zero _
 
-private lemma le_hausdorffMeasure_one_image_of_norm_ge {f : ℝ → ℂ} {s : Set ℝ} {c : ℝ}
+private lemma q1 {f : ℝ → ℂ} {s : Set ℝ} {c : ℝ}
     (hc : 0 ≤ c) (hf : ∀ x ∈ s, ∀ y ∈ s, c * ‖x - y‖ ≤ ‖f x - f y‖) :
     ENNReal.ofReal c * volume s ≤ (μH[1] : Measure ℂ) (f '' s) := by
   rcases eq_or_lt_of_le hc with rfl | hc_pos
@@ -72,54 +72,54 @@ private lemma le_hausdorffMeasure_one_image_of_norm_ge {f : ℝ → ℂ} {s : Se
         _ = (μH[1] : Measure ℂ) (f '' s) := by
             rw [ENNReal.mul_inv_cancel hne0 hnetop, one_mul]
 
-private def gridPt (a b : ℝ) (M : ℕ) (j : ℕ) : ℝ :=
+private def q2 (a b : ℝ) (M : ℕ) (j : ℕ) : ℝ :=
   a + (j : ℝ) * ((b - a) / (M : ℝ))
 
-private lemma gridPt_zero (a b : ℝ) (M : ℕ) : gridPt a b M 0 = a := by
-  simp [gridPt]
+private lemma q3 (a b : ℝ) (M : ℕ) : q2 a b M 0 = a := by
+  simp [q2]
 
-private lemma gridPt_end (a b : ℝ) {M : ℕ} (hM : 0 < M) : gridPt a b M M = b := by
-  unfold gridPt
+private lemma q4 (a b : ℝ) {M : ℕ} (hM : 0 < M) : q2 a b M M = b := by
+  unfold q2
   have hM0 : (M : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr (by omega)
   field_simp
   ring
 
-private lemma gridPt_sub_succ (a b : ℝ) (M j : ℕ) :
-    gridPt a b M (j + 1) - gridPt a b M j = (b - a) / (M : ℝ) := by
-  unfold gridPt
+private lemma q5 (a b : ℝ) (M j : ℕ) :
+    q2 a b M (j + 1) - q2 a b M j = (b - a) / (M : ℝ) := by
+  unfold q2
   push_cast
   ring
 
-private lemma gridPt_mono {a b : ℝ} (hab : a ≤ b) (M : ℕ) {i j : ℕ} (hij : i ≤ j) :
-    gridPt a b M i ≤ gridPt a b M j := by
-  unfold gridPt
+private lemma q6 {a b : ℝ} (hab : a ≤ b) (M : ℕ) {i j : ℕ} (hij : i ≤ j) :
+    q2 a b M i ≤ q2 a b M j := by
+  unfold q2
   have hstep : 0 ≤ (b - a) / (M : ℝ) := div_nonneg (sub_nonneg.mpr hab) (Nat.cast_nonneg M)
   have hijR : (i : ℝ) ≤ (j : ℝ) := Nat.cast_le.mpr hij
   nlinarith
 
-private lemma gridPt_Icc_subset {a b : ℝ} (hab : a ≤ b) {M : ℕ} (hM : 0 < M)
+private lemma q7 {a b : ℝ} (hab : a ≤ b) {M : ℕ} (hM : 0 < M)
     {j : ℕ} (hj : j < M) :
-    Icc (gridPt a b M j) (gridPt a b M (j + 1)) ⊆ Icc a b := by
+    Icc (q2 a b M j) (q2 a b M (j + 1)) ⊆ Icc a b := by
   intro x hx
-  have hlo : a ≤ gridPt a b M j :=
-    (gridPt_zero a b M).symm.trans_le (gridPt_mono hab M (Nat.zero_le j))
-  have hhi : gridPt a b M (j + 1) ≤ b :=
-    (gridPt_mono hab M (by omega : j + 1 ≤ M)).trans_eq (gridPt_end a b hM)
+  have hlo : a ≤ q2 a b M j :=
+    (q3 a b M).symm.trans_le (q6 hab M (Nat.zero_le j))
+  have hhi : q2 a b M (j + 1) ≤ b :=
+    (q6 hab M (by omega : j + 1 ≤ M)).trans_eq (q4 a b hM)
   exact ⟨hlo.trans hx.1, hx.2.trans hhi⟩
 
-private lemma Icc_eq_biUnion_grid {a b : ℝ} (hab : a ≤ b) {M : ℕ} (hM : 0 < M) :
-    Icc a b = ⋃ j ∈ Finset.range M, Icc (gridPt a b M j) (gridPt a b M (j + 1)) := by
+private lemma q8 {a b : ℝ} (hab : a ≤ b) {M : ℕ} (hM : 0 < M) :
+    Icc a b = ⋃ j ∈ Finset.range M, Icc (q2 a b M j) (q2 a b M (j + 1)) := by
   ext x
   simp only [mem_Icc, mem_iUnion, Finset.mem_range]
   constructor
   · rintro ⟨hax, hxb⟩
     rcases eq_or_lt_of_le hab with rfl | hlt
-    · refine ⟨0, hM, ?_, ?_⟩ <;> simp [gridPt, le_antisymm hxb hax]
+    · refine ⟨0, hM, ?_, ?_⟩ <;> simp [q2, le_antisymm hxb hax]
     · have hstep_pos : 0 < (b - a) / (M : ℝ) :=
         div_pos (sub_pos.mpr hlt) (Nat.cast_pos.mpr hM)
       let k := min (M - 1) (Nat.floor ((x - a) / ((b - a) / (M : ℝ))))
       refine ⟨k, by omega, ?_, ?_⟩
-      · unfold gridPt
+      · unfold q2
         have hk : (k : ℝ) ≤ (x - a) / ((b - a) / (M : ℝ)) := by
           have h1 : (k : ℝ) ≤ (Nat.floor ((x - a) / ((b - a) / (M : ℝ))) : ℝ) :=
             Nat.cast_le.mpr (min_le_right _ _)
@@ -128,11 +128,11 @@ private lemma Icc_eq_biUnion_grid {a b : ℝ} (hab : a ≤ b) {M : ℕ} (hM : 0 
         linarith
       · by_cases htop : M - 1 ≤ Nat.floor ((x - a) / ((b - a) / (M : ℝ)))
         · have hk : k = M - 1 := min_eq_left htop
-          rw [hk, show M - 1 + 1 = M by omega, gridPt_end a b hM]
+          rw [hk, show M - 1 + 1 = M by omega, q4 a b hM]
           exact hxb
         · have hk : k = Nat.floor ((x - a) / ((b - a) / (M : ℝ))) := min_eq_right (by omega)
           rw [hk]
-          unfold gridPt
+          unfold q2
           have hltf : (x - a) / ((b - a) / (M : ℝ)) <
               (Nat.floor ((x - a) / ((b - a) / (M : ℝ))) : ℝ) + 1 :=
             Nat.lt_floor_add_one _
@@ -140,59 +140,59 @@ private lemma Icc_eq_biUnion_grid {a b : ℝ} (hab : a ≤ b) {M : ℕ} (hM : 0 
           push_cast
           linarith
   · rintro ⟨j, hj, h1, h2⟩
-    exact gridPt_Icc_subset hab hM hj ⟨h1, h2⟩
+    exact q7 hab hM hj ⟨h1, h2⟩
 
-private lemma hausdorffMeasure_one_image_grid_sum {a b : ℝ} (hab : a ≤ b) {M : ℕ} (hM : 0 < M)
+private lemma q9 {a b : ℝ} (hab : a ≤ b) {M : ℕ} (hM : 0 < M)
     {γ : ℝ → ℂ} (hcont : ContinuousOn γ (Icc a b)) (hinj : InjOn γ (Icc a b)) :
     (μH[1] : Measure ℂ) (γ '' Icc a b) =
-      ∑ j ∈ Finset.range M, (μH[1] : Measure ℂ) (γ '' Icc (gridPt a b M j) (gridPt a b M (j + 1))) := by
-  let E : Set ℂ := γ '' ((Finset.range (M + 1)).image (gridPt a b M) : Set ℝ)
+      ∑ j ∈ Finset.range M, (μH[1] : Measure ℂ) (γ '' Icc (q2 a b M j) (q2 a b M (j + 1))) := by
+  let E : Set ℂ := γ '' ((Finset.range (M + 1)).image (q2 a b M) : Set ℝ)
   have hE_zero : (μH[1] : Measure ℂ) E = 0 :=
-    hausdorffMeasure_one_finite_eq_zero ((Finset.finite_toSet _).image γ)
+    q0 ((Finset.finite_toSet _).image γ)
   have hpiece_eq : ∀ j ∈ Finset.range M,
-      (μH[1] : Measure ℂ) (γ '' Icc (gridPt a b M j) (gridPt a b M (j + 1))) =
-        (μH[1] : Measure ℂ) (γ '' Ioo (gridPt a b M j) (gridPt a b M (j + 1))) := by
+      (μH[1] : Measure ℂ) (γ '' Icc (q2 a b M j) (q2 a b M (j + 1))) =
+        (μH[1] : Measure ℂ) (γ '' Ioo (q2 a b M j) (q2 a b M (j + 1))) := by
     intro j hj
     refine le_antisymm ?_ (measure_mono (image_mono Ioo_subset_Icc_self))
-    have hsub : γ '' Icc (gridPt a b M j) (gridPt a b M (j + 1)) ⊆
-        γ '' Ioo (gridPt a b M j) (gridPt a b M (j + 1)) ∪
-          {γ (gridPt a b M j), γ (gridPt a b M (j + 1))} := by
+    have hsub : γ '' Icc (q2 a b M j) (q2 a b M (j + 1)) ⊆
+        γ '' Ioo (q2 a b M j) (q2 a b M (j + 1)) ∪
+          {γ (q2 a b M j), γ (q2 a b M (j + 1))} := by
       rintro _ ⟨x, hx, rfl⟩
       rcases eq_or_lt_of_le hx.1 with rfl | h1
       · exact Or.inr (Or.inl rfl)
       · rcases eq_or_lt_of_le hx.2 with rfl | h2
         · exact Or.inr (Or.inr rfl)
         · exact Or.inl ⟨x, ⟨h1, h2⟩, rfl⟩
-    have hpair_zero : (μH[1] : Measure ℂ) {γ (gridPt a b M j), γ (gridPt a b M (j + 1))} = 0 :=
-      hausdorffMeasure_one_finite_eq_zero ((Set.finite_singleton _).insert _)
-    calc (μH[1] : Measure ℂ) (γ '' Icc (gridPt a b M j) (gridPt a b M (j + 1)))
-        ≤ (μH[1] : Measure ℂ) (γ '' Ioo (gridPt a b M j) (gridPt a b M (j + 1)) ∪
-            {γ (gridPt a b M j), γ (gridPt a b M (j + 1))}) := measure_mono hsub
-      _ ≤ (μH[1] : Measure ℂ) (γ '' Ioo (gridPt a b M j) (gridPt a b M (j + 1))) +
-            (μH[1] : Measure ℂ) {γ (gridPt a b M j), γ (gridPt a b M (j + 1))} :=
+    have hpair_zero : (μH[1] : Measure ℂ) {γ (q2 a b M j), γ (q2 a b M (j + 1))} = 0 :=
+      q0 ((Set.finite_singleton _).insert _)
+    calc (μH[1] : Measure ℂ) (γ '' Icc (q2 a b M j) (q2 a b M (j + 1)))
+        ≤ (μH[1] : Measure ℂ) (γ '' Ioo (q2 a b M j) (q2 a b M (j + 1)) ∪
+            {γ (q2 a b M j), γ (q2 a b M (j + 1))}) := measure_mono hsub
+      _ ≤ (μH[1] : Measure ℂ) (γ '' Ioo (q2 a b M j) (q2 a b M (j + 1))) +
+            (μH[1] : Measure ℂ) {γ (q2 a b M j), γ (q2 a b M (j + 1))} :=
           measure_union_le _ _
-      _ = (μH[1] : Measure ℂ) (γ '' Ioo (gridPt a b M j) (gridPt a b M (j + 1))) := by
+      _ = (μH[1] : Measure ℂ) (γ '' Ioo (q2 a b M j) (q2 a b M (j + 1))) := by
           rw [hpair_zero, add_zero]
   have hmeas : ∀ j ∈ Finset.range M,
-      MeasurableSet (γ '' Ioo (gridPt a b M j) (gridPt a b M (j + 1))) := by
+      MeasurableSet (γ '' Ioo (q2 a b M j) (q2 a b M (j + 1))) := by
     intro j hj
     have hj' : j < M := Finset.mem_range.mp hj
-    have hle : gridPt a b M j ≤ gridPt a b M (j + 1) := gridPt_mono hab M (Nat.le_succ j)
-    have hkc : IsCompact (γ '' Icc (gridPt a b M j) (gridPt a b M (j + 1))) :=
-      isCompact_Icc.image_of_continuousOn (hcont.mono (gridPt_Icc_subset hab hM hj'))
-    have hset : γ '' Ioo (gridPt a b M j) (gridPt a b M (j + 1)) =
-        (γ '' Icc (gridPt a b M j) (gridPt a b M (j + 1))) \
-          {γ (gridPt a b M j), γ (gridPt a b M (j + 1))} := by
+    have hle : q2 a b M j ≤ q2 a b M (j + 1) := q6 hab M (Nat.le_succ j)
+    have hkc : IsCompact (γ '' Icc (q2 a b M j) (q2 a b M (j + 1))) :=
+      isCompact_Icc.image_of_continuousOn (hcont.mono (q7 hab hM hj'))
+    have hset : γ '' Ioo (q2 a b M j) (q2 a b M (j + 1)) =
+        (γ '' Icc (q2 a b M j) (q2 a b M (j + 1))) \
+          {γ (q2 a b M j), γ (q2 a b M (j + 1))} := by
       ext z
       constructor
       · rintro ⟨x, hx, rfl⟩
         refine ⟨⟨x, Ioo_subset_Icc_self hx, rfl⟩, ?_⟩
         rintro (h1 | h2)
-        · have := hinj (gridPt_Icc_subset hab hM hj' (Ioo_subset_Icc_self hx))
-            (gridPt_Icc_subset hab hM hj' (left_mem_Icc.mpr hle)) h1
+        · have := hinj (q7 hab hM hj' (Ioo_subset_Icc_self hx))
+            (q7 hab hM hj' (left_mem_Icc.mpr hle)) h1
           linarith [hx.1]
-        · have := hinj (gridPt_Icc_subset hab hM hj' (Ioo_subset_Icc_self hx))
-            (gridPt_Icc_subset hab hM hj' (right_mem_Icc.mpr hle)) h2
+        · have := hinj (q7 hab hM hj' (Ioo_subset_Icc_self hx))
+            (q7 hab hM hj' (right_mem_Icc.mpr hle)) h2
           linarith [hx.2]
       · rintro ⟨⟨x, hx, rfl⟩, hne⟩
         refine ⟨x, ⟨?_, ?_⟩, rfl⟩
@@ -201,47 +201,47 @@ private lemma hausdorffMeasure_one_image_grid_sum {a b : ℝ} (hab : a ≤ b) {M
     rw [hset]
     exact hkc.measurableSet.diff ((Set.finite_singleton _).insert _).measurableSet
   have hdisj : PairwiseDisjoint (Finset.range M : Set ℕ)
-      (fun j => γ '' Ioo (gridPt a b M j) (gridPt a b M (j + 1))) := by
+      (fun j => γ '' Ioo (q2 a b M j) (q2 a b M (j + 1))) := by
     intro i hi j hj hij
     dsimp only [Function.onFun]
     rw [Set.disjoint_left]
     rintro z ⟨x, hx, rfl⟩ ⟨y, hy, hxy⟩
     have hi' : i < M := Finset.mem_range.mp hi
     have hj' : j < M := Finset.mem_range.mp hj
-    have hxe : x = y := hinj (gridPt_Icc_subset hab hM hi' (Ioo_subset_Icc_self hx))
-      (gridPt_Icc_subset hab hM hj' (Ioo_subset_Icc_self hy)) hxy.symm
+    have hxe : x = y := hinj (q7 hab hM hi' (Ioo_subset_Icc_self hx))
+      (q7 hab hM hj' (Ioo_subset_Icc_self hy)) hxy.symm
     subst hxe
     rcases lt_or_gt_of_ne hij with hlt | hgt
-    · have := gridPt_mono hab M (show i + 1 ≤ j by omega)
+    · have := q6 hab M (show i + 1 ≤ j by omega)
       linarith [hx.2, hy.1]
-    · have := gridPt_mono hab M (show j + 1 ≤ i by omega)
+    · have := q6 hab M (show j + 1 ≤ i by omega)
       linarith [hy.2, hx.1]
   have hunion : γ '' Icc a b ⊆
-      (⋃ j ∈ Finset.range M, γ '' Ioo (gridPt a b M j) (gridPt a b M (j + 1))) ∪ E := by
+      (⋃ j ∈ Finset.range M, γ '' Ioo (q2 a b M j) (q2 a b M (j + 1))) ∪ E := by
     rintro _ ⟨x, hx, rfl⟩
-    rw [Icc_eq_biUnion_grid hab hM] at hx
+    rw [q8 hab hM] at hx
     rcases mem_iUnion₂.mp hx with ⟨j, hj, hxj⟩
     rw [Finset.mem_range] at hj
     rcases eq_or_lt_of_le hxj.1 with rfl | h1
-    · exact Or.inr ⟨gridPt a b M j, Finset.mem_coe.mpr (Finset.mem_image.mpr ⟨j, Finset.mem_range.mpr (by omega), rfl⟩), rfl⟩
+    · exact Or.inr ⟨q2 a b M j, Finset.mem_coe.mpr (Finset.mem_image.mpr ⟨j, Finset.mem_range.mpr (by omega), rfl⟩), rfl⟩
     · rcases eq_or_lt_of_le hxj.2 with rfl | h2
-      · exact Or.inr ⟨gridPt a b M (j + 1), Finset.mem_coe.mpr (Finset.mem_image.mpr ⟨j + 1, Finset.mem_range.mpr (by omega), rfl⟩), rfl⟩
+      · exact Or.inr ⟨q2 a b M (j + 1), Finset.mem_coe.mpr (Finset.mem_image.mpr ⟨j + 1, Finset.mem_range.mpr (by omega), rfl⟩), rfl⟩
       · exact Or.inl (mem_iUnion₂.mpr ⟨j, Finset.mem_range.mpr hj, ⟨x, ⟨h1, h2⟩, rfl⟩⟩)
-  have hrev : (⋃ j ∈ Finset.range M, γ '' Ioo (gridPt a b M j) (gridPt a b M (j + 1))) ⊆ γ '' Icc a b :=
-    iUnion₂_subset fun j hj => image_mono (Ioo_subset_Icc_self.trans (gridPt_Icc_subset hab hM (Finset.mem_range.mp hj)))
+  have hrev : (⋃ j ∈ Finset.range M, γ '' Ioo (q2 a b M j) (q2 a b M (j + 1))) ⊆ γ '' Icc a b :=
+    iUnion₂_subset fun j hj => image_mono (Ioo_subset_Icc_self.trans (q7 hab hM (Finset.mem_range.mp hj)))
   have heq_open : (μH[1] : Measure ℂ) (γ '' Icc a b) =
-      (μH[1] : Measure ℂ) (⋃ j ∈ Finset.range M, γ '' Ioo (gridPt a b M j) (gridPt a b M (j + 1))) := by
+      (μH[1] : Measure ℂ) (⋃ j ∈ Finset.range M, γ '' Ioo (q2 a b M j) (q2 a b M (j + 1))) := by
     refine le_antisymm ?_ (measure_mono hrev)
     calc (μH[1] : Measure ℂ) (γ '' Icc a b)
-        ≤ (μH[1] : Measure ℂ) ((⋃ j ∈ Finset.range M, γ '' Ioo (gridPt a b M j) (gridPt a b M (j + 1))) ∪ E) :=
+        ≤ (μH[1] : Measure ℂ) ((⋃ j ∈ Finset.range M, γ '' Ioo (q2 a b M j) (q2 a b M (j + 1))) ∪ E) :=
           measure_mono hunion
-      _ ≤ (μH[1] : Measure ℂ) (⋃ j ∈ Finset.range M, γ '' Ioo (gridPt a b M j) (gridPt a b M (j + 1))) +
+      _ ≤ (μH[1] : Measure ℂ) (⋃ j ∈ Finset.range M, γ '' Ioo (q2 a b M j) (q2 a b M (j + 1))) +
             (μH[1] : Measure ℂ) E := measure_union_le _ _
       _ = _ := by rw [hE_zero, add_zero]
   rw [heq_open, measure_biUnion_finset hdisj hmeas]
   exact Finset.sum_congr rfl fun j hj => (hpiece_eq j hj).symm
 
-private lemma le_hausdorffMeasure_one_image_Icc {a b : ℝ} (hab : a ≤ b)
+private lemma q10 {a b : ℝ} (hab : a ≤ b)
     {γ γ' : ℝ → ℂ} (hinj : InjOn γ (Icc a b))
     (hderiv : ∀ t ∈ Icc a b, HasDerivAt γ (γ' t) t)
     (hcont' : ContinuousOn γ' (Icc a b)) :
@@ -266,14 +266,14 @@ private lemma le_hausdorffMeasure_one_image_Icc {a b : ℝ} (hab : a ≤ b)
       have := (div_lt_iff₀ hδ_pos).mp hM_gt
       linarith
     have hcell : ∀ j ∈ Finset.range M,
-        ENNReal.ofReal (max 0 (‖γ' (gridPt a b M j)‖ - ε) * ((b - a) / (M : ℝ))) ≤
-          (μH[1] : Measure ℂ) (γ '' Icc (gridPt a b M j) (gridPt a b M (j + 1))) := by
+        ENNReal.ofReal (max 0 (‖γ' (q2 a b M j)‖ - ε) * ((b - a) / (M : ℝ))) ≤
+          (μH[1] : Measure ℂ) (γ '' Icc (q2 a b M j) (q2 a b M (j + 1))) := by
       intro j hj
       have hj' : j < M := Finset.mem_range.mp hj
-      have hsub := gridPt_Icc_subset hab hM_pos hj'
-      set t₀ := gridPt a b M j
-      set t₁ := gridPt a b M (j + 1)
-      have hlen : t₁ - t₀ = (b - a) / (M : ℝ) := gridPt_sub_succ a b M j
+      have hsub := q7 hab hM_pos hj'
+      set t₀ := q2 a b M j
+      set t₁ := q2 a b M (j + 1)
+      have hlen : t₁ - t₀ = (b - a) / (M : ℝ) := q5 a b M j
       have ht0_mem : t₀ ∈ Icc a b := hsub (left_mem_Icc.mpr (by linarith))
       have hmvt : ∀ x ∈ Icc t₀ t₁, ∀ y ∈ Icc t₀ t₁,
           ‖(γ x - γ y) - ((x - y : ℝ) : ℂ) * γ' t₀‖ ≤ ε * ‖x - y‖ := by
@@ -300,7 +300,7 @@ private lemma le_hausdorffMeasure_one_image_Icc {a b : ℝ} (hab : a ≤ b)
         rwa [hgeq] at hconv
       have hvol : volume (Icc t₀ t₁) = ENNReal.ofReal ((b - a) / (M : ℝ)) := by
         rw [Real.volume_Icc, hlen]
-      have hlb := le_hausdorffMeasure_one_image_of_norm_ge (f := γ) (s := Icc t₀ t₁)
+      have hlb := q1 (f := γ) (s := Icc t₀ t₁)
         (c := max 0 (‖γ' t₀‖ - ε)) (le_max_left _ _) (fun x hx y hy => ?_)
       · rw [hvol, ← ENNReal.ofReal_mul (le_max_left _ _)] at hlb
         exact hlb
@@ -316,25 +316,25 @@ private lemma le_hausdorffMeasure_one_image_Icc {a b : ℝ} (hab : a ≤ b)
             rw [norm_mul, Complex.norm_real]
           nlinarith
     have hint_grid : ∫ t in a..b, ‖γ' t‖ =
-        ∑ j ∈ Finset.range M, ∫ t in (gridPt a b M j)..(gridPt a b M (j + 1)), ‖γ' t‖ := by
+        ∑ j ∈ Finset.range M, ∫ t in (q2 a b M j)..(q2 a b M (j + 1)), ‖γ' t‖ := by
       have h := intervalIntegral.sum_integral_adjacent_intervals (μ := volume) (f := fun t => ‖γ' t‖)
-        (a := gridPt a b M) (n := M) fun j hj => by
-          have hsub_u : uIcc (gridPt a b M j) (gridPt a b M (j + 1)) ⊆ Icc a b := by
-            rw [uIcc_of_le (gridPt_mono hab M (Nat.le_succ j))]
-            exact gridPt_Icc_subset hab hM_pos hj
+        (a := q2 a b M) (n := M) fun j hj => by
+          have hsub_u : uIcc (q2 a b M j) (q2 a b M (j + 1)) ⊆ Icc a b := by
+            rw [uIcc_of_le (q6 hab M (Nat.le_succ j))]
+            exact q7 hab hM_pos hj
           exact (hcont'.norm.mono hsub_u).intervalIntegrable
-      rw [gridPt_zero, gridPt_end a b hM_pos] at h
+      rw [q3, q4 a b hM_pos] at h
       exact h.symm
     have hriem : ∀ j ∈ Finset.range M,
-        ∫ t in (gridPt a b M j)..(gridPt a b M (j + 1)), ‖γ' t‖ ≤
-          (‖γ' (gridPt a b M j)‖ + ε) * ((b - a) / (M : ℝ)) := by
+        ∫ t in (q2 a b M j)..(q2 a b M (j + 1)), ‖γ' t‖ ≤
+          (‖γ' (q2 a b M j)‖ + ε) * ((b - a) / (M : ℝ)) := by
       intro j hj
       have hj' : j < M := Finset.mem_range.mp hj
-      have hsub := gridPt_Icc_subset hab hM_pos hj'
-      set t₀ := gridPt a b M j
-      set t₁ := gridPt a b M (j + 1)
-      have hle : t₀ ≤ t₁ := gridPt_mono hab M (Nat.le_succ j)
-      have hlen : t₁ - t₀ = (b - a) / (M : ℝ) := gridPt_sub_succ a b M j
+      have hsub := q7 hab hM_pos hj'
+      set t₀ := q2 a b M j
+      set t₁ := q2 a b M (j + 1)
+      have hle : t₀ ≤ t₁ := q6 hab M (Nat.le_succ j)
+      have hlen : t₁ - t₀ = (b - a) / (M : ℝ) := q5 a b M j
       have ht0_mem : t₀ ∈ Icc a b := hsub (left_mem_Icc.mpr hle)
       have hi1 : IntervalIntegrable (fun t => ‖γ' t‖) volume t₀ t₁ := by
         have hsub_u : uIcc t₀ t₁ ⊆ Icc a b := by rw [uIcc_of_le hle]; exact hsub
@@ -352,35 +352,35 @@ private lemma le_hausdorffMeasure_one_image_Icc {a b : ℝ} (hab : a ≤ b)
       have h := intervalIntegral.integral_mono_on hle hi1 intervalIntegrable_const hdiff_le
       rw [intervalIntegral.integral_const, smul_eq_mul, hlen] at h
       linarith
-    rw [hausdorffMeasure_one_image_grid_sum hab hM_pos hcont hinj]
+    rw [q9 hab hM_pos hcont hinj]
     have hsum_step : ∑ _j ∈ Finset.range M, ((b - a) / (M : ℝ)) = b - a := by
       simp only [Finset.sum_const, Finset.card_range, nsmul_eq_mul]
       have hM0 : (M : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr (by omega)
       field_simp
     calc ENNReal.ofReal ((∫ t in a..b, ‖γ' t‖) - 2 * ε * (b - a))
         ≤ ENNReal.ofReal (∑ j ∈ Finset.range M,
-            max 0 (‖γ' (gridPt a b M j)‖ - ε) * ((b - a) / (M : ℝ))) := by
+            max 0 (‖γ' (q2 a b M j)‖ - ε) * ((b - a) / (M : ℝ))) := by
           refine ENNReal.ofReal_le_ofReal ?_
           rw [hint_grid]
           have h1 : ∑ j ∈ Finset.range M,
-              (∫ t in (gridPt a b M j)..(gridPt a b M (j + 1)), ‖γ' t‖) -
+              (∫ t in (q2 a b M j)..(q2 a b M (j + 1)), ‖γ' t‖) -
               2 * ε * (b - a) =
               ∑ j ∈ Finset.range M,
-                ((∫ t in (gridPt a b M j)..(gridPt a b M (j + 1)), ‖γ' t‖) -
+                ((∫ t in (q2 a b M j)..(q2 a b M (j + 1)), ‖γ' t‖) -
                   2 * ε * ((b - a) / (M : ℝ))) := by
             rw [Finset.sum_sub_distrib, ← Finset.mul_sum, hsum_step]
           rw [h1]
           refine Finset.sum_le_sum fun j hj => ?_
           have hr := hriem j hj
-          have hm : ‖γ' (gridPt a b M j)‖ - ε ≤ max 0 (‖γ' (gridPt a b M j)‖ - ε) :=
+          have hm : ‖γ' (q2 a b M j)‖ - ε ≤ max 0 (‖γ' (q2 a b M j)‖ - ε) :=
             le_max_right _ _
           nlinarith
       _ = ∑ j ∈ Finset.range M,
-            ENNReal.ofReal (max 0 (‖γ' (gridPt a b M j)‖ - ε) * ((b - a) / (M : ℝ))) := by
+            ENNReal.ofReal (max 0 (‖γ' (q2 a b M j)‖ - ε) * ((b - a) / (M : ℝ))) := by
           rw [ENNReal.ofReal_sum_of_nonneg]
           intro j _; exact mul_nonneg (le_max_left _ _) (le_of_lt hstep_pos)
       _ ≤ ∑ j ∈ Finset.range M,
-            (μH[1] : Measure ℂ) (γ '' Icc (gridPt a b M j) (gridPt a b M (j + 1))) :=
+            (μH[1] : Measure ℂ) (γ '' Icc (q2 a b M j) (q2 a b M (j + 1))) :=
           Finset.sum_le_sum fun j hj => hcell j hj
   by_cases htop : (μH[1] : Measure ℂ) (γ '' Icc a b) = ⊤
   · rw [htop]; exact le_top
@@ -396,21 +396,21 @@ private lemma le_hausdorffMeasure_one_image_Icc {a b : ℝ} (hab : a ≤ b)
 
 -- Section 2: Model petal parameterization for z^n - 1
 
-private def petalRadius (n : ℕ) (t : ℝ) : ℝ :=
+private def q11 (n : ℕ) (t : ℝ) : ℝ :=
   (2 * Real.cos ((n : ℝ) * t)) ^ (1 / (n : ℝ))
 
-private def petalCurve (n : ℕ) (t : ℝ) : ℂ :=
-  (petalRadius n t : ℂ) * Complex.exp ((t : ℂ) * Complex.I)
+private def q12 (n : ℕ) (t : ℝ) : ℂ :=
+  (q11 n t : ℂ) * Complex.exp ((t : ℂ) * Complex.I)
 
-private def petalDeriv (n : ℕ) (t : ℝ) : ℂ :=
-  (petalRadius n t : ℂ) *
+private def q13 (n : ℕ) (t : ℝ) : ℂ :=
+  (q11 n t : ℂ) *
     ((-(Real.sin ((n : ℝ) * t) / Real.cos ((n : ℝ) * t)) : ℝ) + Complex.I) *
       Complex.exp ((t : ℂ) * Complex.I)
 
-private def rotFactor (n k : ℕ) : ℂ :=
+private def q14 (n k : ℕ) : ℂ :=
   Complex.exp ((2 * Real.pi * (k : ℝ) / (n : ℝ) : ℝ) * Complex.I)
 
-private lemma cos_mul_pos_of_mem {n : ℕ} (hn : 1 ≤ n) {t : ℝ}
+private lemma q15 {n : ℕ} (hn : 1 ≤ n) {t : ℝ}
     (ht : t ∈ Ioo (-(Real.pi / (2 * (n : ℝ)))) (Real.pi / (2 * (n : ℝ)))) :
     0 < Real.cos ((n : ℝ) * t) := by
   have hn_pos : (0 : ℝ) < (n : ℝ) := Nat.cast_pos.mpr (by omega)
@@ -425,21 +425,21 @@ private lemma cos_mul_pos_of_mem {n : ℕ} (hn : 1 ≤ n) {t : ℝ}
       field_simp
     linarith
 
-private lemma petalRadius_pos {n : ℕ} (hn : 1 ≤ n) {t : ℝ}
+private lemma q16 {n : ℕ} (hn : 1 ≤ n) {t : ℝ}
     (ht : t ∈ Ioo (-(Real.pi / (2 * (n : ℝ)))) (Real.pi / (2 * (n : ℝ)))) :
-    0 < petalRadius n t := by
-  unfold petalRadius
-  exact Real.rpow_pos_of_pos (mul_pos two_pos (cos_mul_pos_of_mem hn ht)) _
+    0 < q11 n t := by
+  unfold q11
+  exact Real.rpow_pos_of_pos (mul_pos two_pos (q15 hn ht)) _
 
-private lemma rotFactor_mul_petalCurve_mem_lemniscate {n : ℕ} (hn : 1 ≤ n) (k : ℕ) {t : ℝ}
+private lemma q17 {n : ℕ} (hn : 1 ≤ n) (k : ℕ) {t : ℝ}
     (ht : t ∈ Ioo (-(Real.pi / (2 * (n : ℝ)))) (Real.pi / (2 * (n : ℝ)))) :
-    rotFactor n k * petalCurve n t ∈ Erdos114.lemniscate (X ^ n - 1) := by
+    q14 n k * q12 n t ∈ Erdos114.lemniscate (X ^ n - 1) := by
   have hn_pos : (0 : ℝ) < (n : ℝ) := Nat.cast_pos.mpr (by omega)
-  have hcos_pos : 0 < Real.cos ((n : ℝ) * t) := cos_mul_pos_of_mem hn ht
+  have hcos_pos : 0 < Real.cos ((n : ℝ) * t) := q15 hn ht
   simp only [Erdos114.lemniscate, Set.mem_ofPred_eq, eval_sub, eval_pow, eval_X, eval_one]
   rw [mul_pow]
-  have hrot : (rotFactor n k) ^ n = 1 := by
-    unfold rotFactor
+  have hrot : (q14 n k) ^ n = 1 := by
+    unfold q14
     rw [← Complex.exp_nat_mul]
     have harg : (n : ℂ) * (((2 * Real.pi * (k : ℝ) / (n : ℝ) : ℝ) : ℂ) * Complex.I) =
         (k : ℂ) * (2 * Real.pi * Complex.I) := by
@@ -448,10 +448,10 @@ private lemma rotFactor_mul_petalCurve_mem_lemniscate {n : ℕ} (hn : 1 ≤ n) (
       field_simp [hn0]
     rw [harg, Complex.exp_nat_mul, Complex.exp_two_pi_mul_I, one_pow]
   rw [hrot, one_mul]
-  unfold petalCurve
+  unfold q12
   rw [mul_pow, ← Complex.ofReal_pow, ← Complex.exp_nat_mul]
-  have hrpow : (petalRadius n t) ^ n = 2 * Real.cos ((n : ℝ) * t) := by
-    unfold petalRadius
+  have hrpow : (q11 n t) ^ n = 2 * Real.cos ((n : ℝ) * t) := by
+    unfold q11
     rw [← Real.rpow_natCast, ← Real.rpow_mul (by positivity)]
     have h1 : 1 / (n : ℝ) * (n : ℝ) = 1 := by field_simp
     rw [h1, Real.rpow_one]
@@ -476,22 +476,22 @@ private lemma rotFactor_mul_petalCurve_mem_lemniscate {n : ℕ} (hn : 1 ≤ n) (
   rw [hexp_eq]
   exact Complex.norm_exp_ofReal_mul_I _
 
-private lemma rotFactor_petalCurve_injective {n : ℕ} (hn : 1 ≤ n)
+private lemma q18 {n : ℕ} (hn : 1 ≤ n)
     {k₁ k₂ : ℕ} (hk₁ : k₁ < n) (hk₂ : k₂ < n)
     {t₁ t₂ : ℝ}
     (ht₁ : t₁ ∈ Ioo (-(Real.pi / (2 * (n : ℝ)))) (Real.pi / (2 * (n : ℝ))))
     (ht₂ : t₂ ∈ Ioo (-(Real.pi / (2 * (n : ℝ)))) (Real.pi / (2 * (n : ℝ))))
-    (heq : rotFactor n k₁ * petalCurve n t₁ = rotFactor n k₂ * petalCurve n t₂) :
+    (heq : q14 n k₁ * q12 n t₁ = q14 n k₂ * q12 n t₂) :
     k₁ = k₂ ∧ t₁ = t₂ := by
   have hn_pos : (0 : ℝ) < (n : ℝ) := Nat.cast_pos.mpr (by omega)
-  have hr₁ : 0 < petalRadius n t₁ := petalRadius_pos hn ht₁
-  have hr₂ : 0 < petalRadius n t₂ := petalRadius_pos hn ht₂
+  have hr₁ : 0 < q11 n t₁ := q16 hn ht₁
+  have hr₂ : 0 < q11 n t₂ := q16 hn ht₂
   let θ₁ : ℝ := 2 * Real.pi * (k₁ : ℝ) / (n : ℝ) + t₁
   let θ₂ : ℝ := 2 * Real.pi * (k₂ : ℝ) / (n : ℝ) + t₂
-  have hrewrite : ∀ k t, rotFactor n k * petalCurve n t =
-      (petalRadius n t : ℂ) * Complex.exp (((2 * Real.pi * (k : ℝ) / (n : ℝ) + t : ℝ) : ℂ) * Complex.I) := by
+  have hrewrite : ∀ k t, q14 n k * q12 n t =
+      (q11 n t : ℂ) * Complex.exp (((2 * Real.pi * (k : ℝ) / (n : ℝ) + t : ℝ) : ℂ) * Complex.I) := by
     intro k t
-    unfold rotFactor petalCurve
+    unfold q14 q12
     rw [mul_left_comm, ← Complex.exp_add]
     congr 2
     push_cast
@@ -500,7 +500,7 @@ private lemma rotFactor_petalCurve_injective {n : ℕ} (hn : 1 ≤ n)
   have hnorm := congrArg norm heq
   simp only [norm_mul, Complex.norm_real, Real.norm_eq_abs, abs_of_pos hr₁, abs_of_pos hr₂,
     Complex.norm_exp_ofReal_mul_I, mul_one] at hnorm
-  have hrc : (petalRadius n t₁ : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr (ne_of_gt hr₁)
+  have hrc : (q11 n t₁ : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr (ne_of_gt hr₁)
   rw [← hnorm] at heq
   have hexp : Complex.exp ((θ₁ : ℂ) * Complex.I) = Complex.exp ((θ₂ : ℂ) * Complex.I) :=
     mul_left_cancel₀ hrc heq
@@ -588,11 +588,11 @@ private lemma rotFactor_petalCurve_injective {n : ℕ} (hn : 1 ≤ n)
   have : 2 * Real.pi * (k₁ : ℝ) / (n : ℝ) + t₁ = 2 * Real.pi * (k₁ : ℝ) / (n : ℝ) + t₂ := hm_real
   linarith
 
-private lemma hasDerivAt_petalCurve {n : ℕ} (hn : 1 ≤ n) {t : ℝ}
+private lemma q19 {n : ℕ} (hn : 1 ≤ n) {t : ℝ}
     (ht : t ∈ Ioo (-(Real.pi / (2 * (n : ℝ)))) (Real.pi / (2 * (n : ℝ)))) :
-    HasDerivAt (petalCurve n) (petalDeriv n t) t := by
+    HasDerivAt (q12 n) (q13 n t) t := by
   have hn_pos : (0 : ℝ) < (n : ℝ) := Nat.cast_pos.mpr (by omega)
-  have hcos_pos : 0 < Real.cos ((n : ℝ) * t) := cos_mul_pos_of_mem hn ht
+  have hcos_pos : 0 < Real.cos ((n : ℝ) * t) := q15 hn ht
   have hc2_pos : 0 < 2 * Real.cos ((n : ℝ) * t) := mul_pos two_pos hcos_pos
   have h1 : HasDerivAt (fun s : ℝ => 2 * Real.cos ((n : ℝ) * s))
       (-2 * (n : ℝ) * Real.sin ((n : ℝ) * t)) t := by
@@ -600,11 +600,11 @@ private lemma hasDerivAt_petalCurve {n : ℕ} (hn : 1 ≤ n) {t : ℝ}
       simpa using (hasDerivAt_id t).const_mul (n : ℝ)
     have hb := ((Real.hasDerivAt_cos ((n : ℝ) * t)).comp t ha).const_mul 2
     exact hb.congr_deriv (by ring)
-  have hr_deriv : HasDerivAt (petalRadius n)
-      (-(petalRadius n t * (Real.sin ((n : ℝ) * t) / Real.cos ((n : ℝ) * t)))) t := by
+  have hr_deriv : HasDerivAt (q11 n)
+      (-(q11 n t * (Real.sin ((n : ℝ) * t) / Real.cos ((n : ℝ) * t)))) t := by
     have h2 := h1.rpow_const (p := 1 / (n : ℝ)) (Or.inl (ne_of_gt hc2_pos))
     refine h2.congr_deriv ?_
-    unfold petalRadius
+    unfold q11
     have hrpow_split : (2 * Real.cos ((n : ℝ) * t)) ^ (1 / (n : ℝ) - 1) =
         (2 * Real.cos ((n : ℝ) * t)) ^ (1 / (n : ℝ)) / (2 * Real.cos ((n : ℝ) * t)) := by
       rw [Real.rpow_sub hc2_pos, Real.rpow_one]
@@ -612,8 +612,8 @@ private lemma hasDerivAt_petalCurve {n : ℕ} (hn : 1 ≤ n) {t : ℝ}
     have hn0 : (n : ℝ) ≠ 0 := ne_of_gt hn_pos
     have hcos0 : Real.cos ((n : ℝ) * t) ≠ 0 := ne_of_gt hcos_pos
     field_simp [hn0, hcos0]
-  have hr_c : HasDerivAt (fun s : ℝ => (petalRadius n s : ℂ))
-      ((-(petalRadius n t * (Real.sin ((n : ℝ) * t) / Real.cos ((n : ℝ) * t))) : ℝ) : ℂ) t :=
+  have hr_c : HasDerivAt (fun s : ℝ => (q11 n s : ℂ))
+      ((-(q11 n t * (Real.sin ((n : ℝ) * t) / Real.cos ((n : ℝ) * t))) : ℝ) : ℂ) t :=
     hr_deriv.ofReal_comp
   have hexp_c : HasDerivAt (fun s : ℝ => Complex.exp ((s : ℂ) * Complex.I))
       (Complex.exp ((t : ℂ) * Complex.I) * Complex.I) t := by
@@ -621,16 +621,16 @@ private lemma hasDerivAt_petalCurve {n : ℕ} (hn : 1 ≤ n) {t : ℝ}
       simpa using Complex.ofRealCLM.hasDerivAt.mul_const Complex.I
     simpa [mul_comm] using hlin.cexp
   refine (hr_c.mul hexp_c).congr_deriv ?_
-  unfold petalDeriv
+  unfold q13
   push_cast
   ring
 
-private lemma norm_petalDeriv {n : ℕ} (hn : 1 ≤ n) {t : ℝ}
+private lemma q20 {n : ℕ} (hn : 1 ≤ n) {t : ℝ}
     (ht : t ∈ Ioo (-(Real.pi / (2 * (n : ℝ)))) (Real.pi / (2 * (n : ℝ)))) :
-    ‖petalDeriv n t‖ = (2 : ℝ) ^ (1 / (n : ℝ)) * (Real.cos ((n : ℝ) * t)) ^ (1 / (n : ℝ) - 1) := by
-  have hcos_pos : 0 < Real.cos ((n : ℝ) * t) := cos_mul_pos_of_mem hn ht
-  have hr_pos : 0 < petalRadius n t := petalRadius_pos hn ht
-  unfold petalDeriv
+    ‖q13 n t‖ = (2 : ℝ) ^ (1 / (n : ℝ)) * (Real.cos ((n : ℝ) * t)) ^ (1 / (n : ℝ) - 1) := by
+  have hcos_pos : 0 < Real.cos ((n : ℝ) * t) := q15 hn ht
+  have hr_pos : 0 < q11 n t := q16 hn ht
+  unfold q13
   rw [norm_mul, norm_mul, Complex.norm_real, Real.norm_eq_abs, abs_of_pos hr_pos,
     Complex.norm_exp_ofReal_mul_I, mul_one]
   have hnorm_mid : ‖((-(Real.sin ((n : ℝ) * t) / Real.cos ((n : ℝ) * t)) : ℝ) : ℂ) + Complex.I‖ =
@@ -647,30 +647,30 @@ private lemma norm_petalDeriv {n : ℕ} (hn : 1 ≤ n) {t : ℝ}
       nlinarith
     rw [hsq, Real.sqrt_sq (by positivity)]
   rw [hnorm_mid]
-  unfold petalRadius
+  unfold q11
   rw [Real.mul_rpow (by norm_num : (0 : ℝ) ≤ 2) (le_of_lt hcos_pos)]
   rw [Real.rpow_sub hcos_pos, Real.rpow_one]
   ring
 
-private lemma continuousOn_petalDeriv {n : ℕ} (hn : 1 ≤ n) {a : ℝ}
+private lemma q21 {n : ℕ} (hn : 1 ≤ n) {a : ℝ}
     (ha : a < Real.pi / (2 * (n : ℝ))) :
-    ContinuousOn (petalDeriv n) (Icc (-a) a) := by
+    ContinuousOn (q13 n) (Icc (-a) a) := by
   have hsub : Icc (-a) a ⊆ Ioo (-(Real.pi / (2 * (n : ℝ)))) (Real.pi / (2 * (n : ℝ))) :=
     fun t ht => ⟨by linarith [ht.1], by linarith [ht.2]⟩
-  unfold petalDeriv petalRadius
+  unfold q13 q11
   refine ContinuousOn.mul ?_ (by fun_prop)
   refine ContinuousOn.mul ?_ ?_
   · refine Complex.continuous_ofReal.comp_continuousOn ?_
-    refine ContinuousOn.rpow_const ?_ fun t ht => Or.inl (ne_of_gt (mul_pos two_pos (cos_mul_pos_of_mem hn (hsub ht))))
+    refine ContinuousOn.rpow_const ?_ fun t ht => Or.inl (ne_of_gt (mul_pos two_pos (q15 hn (hsub ht))))
     fun_prop
   · refine ContinuousOn.add ?_ continuousOn_const
     refine Complex.continuous_ofReal.comp_continuousOn ?_
     refine ContinuousOn.neg ?_
-    exact ContinuousOn.div (by fun_prop) (by fun_prop) fun t ht => ne_of_gt (cos_mul_pos_of_mem hn (hsub ht))
+    exact ContinuousOn.div (by fun_prop) (by fun_prop) fun t ht => ne_of_gt (q15 hn (hsub ht))
 
 -- Section 3: Integral evaluation and limit to Beta / Gamma
 
-private lemma beta_integral_real_eq {n : ℕ} (hn : 1 ≤ n) :
+private lemma q22 {n : ℕ} (hn : 1 ≤ n) :
     ∫ x in (0 : ℝ)..1, x ^ (1 / (2 * (n : ℝ)) - 1) * (1 - x) ^ ((1 / 2 : ℝ) - 1) =
       Real.sqrt Real.pi * Real.Gamma (1 / (2 * (n : ℝ))) / Real.Gamma ((1 + 1 / (n : ℝ)) / 2) := by
   have hn_pos : (0 : ℝ) < (n : ℝ) := Nat.cast_pos.mpr (by omega)
@@ -702,7 +702,7 @@ private lemma beta_integral_real_eq {n : ℕ} (hn : 1 ≤ n) :
   field_simp
   ring
 
-private lemma intervalIntegrable_beta_real {n : ℕ} (hn : 1 ≤ n) :
+private lemma q23 {n : ℕ} (hn : 1 ≤ n) :
     IntervalIntegrable (fun x : ℝ => x ^ (1 / (2 * (n : ℝ)) - 1) * (1 - x) ^ ((1 / 2 : ℝ) - 1))
       volume 0 1 := by
   have hn_pos : (0 : ℝ) < (n : ℝ) := Nat.cast_pos.mpr (by omega)
@@ -729,7 +729,7 @@ private lemma intervalIntegrable_beta_real {n : ℕ} (hn : 1 ≤ n) :
       ← Complex.ofReal_mul, Complex.ofReal_re]
   exact hre.congr_ae ((ae_restrict_iff' measurableSet_uIoc).mpr hae)
 
-private lemma model_length_ge_subinterval {n : ℕ} (hn : 1 ≤ n) {c₁ c₂ : ℝ}
+private lemma q24 {n : ℕ} (hn : 1 ≤ n) {c₁ c₂ : ℝ}
     (hc₁ : 0 < c₁) (hc12 : c₁ < c₂) (hc₂ : c₂ < 1) :
     ENNReal.ofReal ((2 : ℝ) ^ (1 / (n : ℝ)) *
       ∫ x in c₁..c₂, x ^ (1 / (2 * (n : ℝ)) - 1) * (1 - x) ^ ((1 / 2 : ℝ) - 1)) ≤
@@ -766,34 +766,34 @@ private lemma model_length_ge_subinterval {n : ℕ} (hn : 1 ≤ n) {c₁ c₂ : 
   have hsub_open : Icc (-a) a ⊆ Ioo (-(Real.pi / (2 * (n : ℝ)))) (Real.pi / (2 * (n : ℝ))) :=
     fun t ht => ⟨by linarith [ht.1], by linarith [ht.2]⟩
   -- Step 1: n disjoint rotated copies of γ '' Icc (-a) a inside lemniscate (X^n - 1)
-  let S : Set ℂ := petalCurve n '' Icc (-a) a
-  have hcont_γ : ContinuousOn (petalCurve n) (Icc (-a) a) :=
-    fun t ht => (hasDerivAt_petalCurve hn (hsub_open ht)).continuousAt.continuousWithinAt
+  let S : Set ℂ := q12 n '' Icc (-a) a
+  have hcont_γ : ContinuousOn (q12 n) (Icc (-a) a) :=
+    fun t ht => (q19 hn (hsub_open ht)).continuousAt.continuousWithinAt
   have hS_compact : IsCompact S := isCompact_Icc.image_of_continuousOn hcont_γ
-  have hrot_meas : ∀ k ∈ Finset.range n, MeasurableSet ((fun z => rotFactor n k * z) '' S) := by
+  have hrot_meas : ∀ k ∈ Finset.range n, MeasurableSet ((fun z => q14 n k * z) '' S) := by
     intro k _
     exact (hS_compact.image (continuous_const.mul continuous_id)).measurableSet
   have hrot_disj : PairwiseDisjoint (Finset.range n : Set ℕ)
-      (fun k => (fun z => rotFactor n k * z) '' S) := by
+      (fun k => (fun z => q14 n k * z) '' S) := by
     intro i hi j hj hij
     dsimp only [Function.onFun]
     rw [Set.disjoint_left]
     rintro z ⟨_, ⟨t₁, ht₁, rfl⟩, rfl⟩ ⟨_, ⟨t₂, ht₂, rfl⟩, heq⟩
     have hi' : i < n := Finset.mem_range.mp hi
     have hj' : j < n := Finset.mem_range.mp hj
-    exact hij (rotFactor_petalCurve_injective hn hi' hj' (hsub_open ht₁) (hsub_open ht₂) heq.symm).1
-  have hrot_sub : (⋃ k ∈ Finset.range n, (fun z => rotFactor n k * z) '' S) ⊆
+    exact hij (q18 hn hi' hj' (hsub_open ht₁) (hsub_open ht₂) heq.symm).1
+  have hrot_sub : (⋃ k ∈ Finset.range n, (fun z => q14 n k * z) '' S) ⊆
       Erdos114.lemniscate (X ^ n - 1) := by
     refine iUnion₂_subset fun k _ => ?_
     rintro _ ⟨_, ⟨t, ht, rfl⟩, rfl⟩
-    exact rotFactor_mul_petalCurve_mem_lemniscate hn k (hsub_open ht)
-  have hrot_eq : ∀ k : ℕ, (μH[1] : Measure ℂ) ((fun z => rotFactor n k * z) '' S) =
+    exact q17 hn k (hsub_open ht)
+  have hrot_eq : ∀ k : ℕ, (μH[1] : Measure ℂ) ((fun z => q14 n k * z) '' S) =
       (μH[1] : Measure ℂ) S := by
     intro k
-    have hiso : Isometry (fun z : ℂ => rotFactor n k * z) := by
+    have hiso : Isometry (fun z : ℂ => q14 n k * z) := by
       intro x y
       rw [edist_dist, edist_dist, dist_eq_norm, dist_eq_norm, ← mul_sub, norm_mul]
-      have hnorm1 : ‖rotFactor n k‖ = 1 := Complex.norm_exp_ofReal_mul_I _
+      have hnorm1 : ‖q14 n k‖ = 1 := Complex.norm_exp_ofReal_mul_I _
       rw [hnorm1, one_mul]
     exact hiso.hausdorffMeasure_image (Or.inl zero_le_one) S
   have hlem_ge_nS : (n : ℝ≥0∞) * (μH[1] : Measure ℂ) S ≤ Erdos114.lemniscateLength (X ^ n - 1) := by
@@ -801,29 +801,29 @@ private lemma model_length_ge_subinterval {n : ℕ} (hn : 1 ≤ n) {c₁ c₂ : 
     calc (n : ℝ≥0∞) * (μH[1] : Measure ℂ) S
         = ∑ _k ∈ Finset.range n, (μH[1] : Measure ℂ) S := by
             rw [Finset.sum_const, Finset.card_range, nsmul_eq_mul]
-      _ = ∑ k ∈ Finset.range n, (μH[1] : Measure ℂ) ((fun z => rotFactor n k * z) '' S) :=
+      _ = ∑ k ∈ Finset.range n, (μH[1] : Measure ℂ) ((fun z => q14 n k * z) '' S) :=
             Finset.sum_congr rfl fun k _ => (hrot_eq k).symm
-      _ = (μH[1] : Measure ℂ) (⋃ k ∈ Finset.range n, (fun z => rotFactor n k * z) '' S) :=
+      _ = (μH[1] : Measure ℂ) (⋃ k ∈ Finset.range n, (fun z => q14 n k * z) '' S) :=
             (measure_biUnion_finset hrot_disj hrot_meas).symm
       _ ≤ (μH[1] : Measure ℂ) (Erdos114.lemniscate (X ^ n - 1)) := measure_mono hrot_sub
   -- Step 2: Lower bound μH[1] S by the curve integral over [-a, a]
-  have hinj_γ : InjOn (petalCurve n) (Icc (-a) a) := by
+  have hinj_γ : InjOn (q12 n) (Icc (-a) a) := by
     intro t₁ ht₁ t₂ ht₂ heq
-    have h0 : rotFactor n 0 * petalCurve n t₁ = rotFactor n 0 * petalCurve n t₂ := by
+    have h0 : q14 n 0 * q12 n t₁ = q14 n 0 * q12 n t₂ := by
       rw [heq]
-    exact (rotFactor_petalCurve_injective hn (by omega) (by omega)
+    exact (q18 hn (by omega) (by omega)
       (hsub_open ht₁) (hsub_open ht₂) h0).2
-  have hS_ge : ENNReal.ofReal (∫ t in (-a)..a, ‖petalDeriv n t‖) ≤ (μH[1] : Measure ℂ) S :=
-    le_hausdorffMeasure_one_image_Icc (by linarith) hinj_γ
-      (fun t ht => hasDerivAt_petalCurve hn (hsub_open ht))
-      (continuousOn_petalDeriv hn ha_lt)
+  have hS_ge : ENNReal.ofReal (∫ t in (-a)..a, ‖q13 n t‖) ≤ (μH[1] : Measure ℂ) S :=
+    q10 (by linarith) hinj_γ
+      (fun t ht => q19 hn (hsub_open ht))
+      (q21 hn ha_lt)
   -- Step 3: Evaluate the real integral and bound from below by the Beta integral on [c₁, c₂]
-  have hint_eq : ∫ t in (-a)..a, ‖petalDeriv n t‖ =
+  have hint_eq : ∫ t in (-a)..a, ‖q13 n t‖ =
       (2 : ℝ) ^ (1 / (n : ℝ)) * ∫ t in (-a)..a, (Real.cos ((n : ℝ) * t)) ^ (1 / (n : ℝ) - 1) := by
     rw [← intervalIntegral.integral_const_mul]
     refine intervalIntegral.integral_congr fun t ht => ?_
     rw [uIcc_of_le (by linarith)] at ht
-    exact norm_petalDeriv hn (hsub_open ht)
+    exact q20 hn (hsub_open ht)
   have hcont_cos_rpow : ContinuousOn (fun u : ℝ => (Real.cos u) ^ (1 / (n : ℝ) - 1)) (Icc (-θ) θ) := by
     refine ContinuousOn.rpow_const (by fun_prop) fun u hu => Or.inl (ne_of_gt ?_)
     exact Real.cos_pos_of_mem_Ioo ⟨by linarith [hu.1], by linarith [hu.2]⟩
@@ -942,7 +942,7 @@ private lemma model_length_ge_subinterval {n : ℕ} (hn : 1 ≤ n) {c₁ c₂ : 
   -- Step 5: Combine everything
   have hreal_le : (2 : ℝ) ^ (1 / (n : ℝ)) *
       ∫ x in c₁..c₂, x ^ (1 / (2 * (n : ℝ)) - 1) * (1 - x) ^ ((1 / 2 : ℝ) - 1) ≤
-      (n : ℝ) * ∫ t in (-a)..a, ‖petalDeriv n t‖ := by
+      (n : ℝ) * ∫ t in (-a)..a, ‖q13 n t‖ := by
     rw [hint_eq, hsplit, ← hsubst]
     have h2pos : (0 : ℝ) < (2 : ℝ) ^ (1 / (n : ℝ)) := by positivity
     have hl : (n : ℝ) * ((2 : ℝ) ^ (1 / (n : ℝ)) *
@@ -953,23 +953,23 @@ private lemma model_length_ge_subinterval {n : ℕ} (hn : 1 ≤ n) {c₁ c₂ : 
     nlinarith
   calc ENNReal.ofReal ((2 : ℝ) ^ (1 / (n : ℝ)) *
         ∫ x in c₁..c₂, x ^ (1 / (2 * (n : ℝ)) - 1) * (1 - x) ^ ((1 / 2 : ℝ) - 1))
-      ≤ ENNReal.ofReal ((n : ℝ) * ∫ t in (-a)..a, ‖petalDeriv n t‖) :=
+      ≤ ENNReal.ofReal ((n : ℝ) * ∫ t in (-a)..a, ‖q13 n t‖) :=
         ENNReal.ofReal_le_ofReal hreal_le
-    _ = ENNReal.ofReal (n : ℝ) * ENNReal.ofReal (∫ t in (-a)..a, ‖petalDeriv n t‖) :=
+    _ = ENNReal.ofReal (n : ℝ) * ENNReal.ofReal (∫ t in (-a)..a, ‖q13 n t‖) :=
         ENNReal.ofReal_mul (Nat.cast_nonneg n)
-    _ = (n : ℝ≥0∞) * ENNReal.ofReal (∫ t in (-a)..a, ‖petalDeriv n t‖) := by
+    _ = (n : ℝ≥0∞) * ENNReal.ofReal (∫ t in (-a)..a, ‖q13 n t‖) := by
         rw [ENNReal.ofReal_natCast]
     _ ≤ (n : ℝ≥0∞) * (μH[1] : Measure ℂ) S := by gcongr
     _ ≤ Erdos114.lemniscateLength (X ^ n - 1) := hlem_ge_nS
 
-theorem erdos114_model_length_lower_bound :
+theorem q25 :
     ∀ n : ℕ, 1 ≤ n →
       ENNReal.ofReal ((2 : ℝ) ^ (1 / (n : ℝ)) * Real.sqrt Real.pi *
         Real.Gamma (1 / (2 * (n : ℝ))) / Real.Gamma ((1 + 1 / (n : ℝ)) / 2)) ≤
         Erdos114.lemniscateLength (X ^ n - 1) := by
   intro n hn
   let f : ℝ → ℝ := fun x => x ^ (1 / (2 * (n : ℝ)) - 1) * (1 - x) ^ ((1 / 2 : ℝ) - 1)
-  have hf_int : IntervalIntegrable f volume 0 1 := intervalIntegrable_beta_real hn
+  have hf_int : IntervalIntegrable f volume 0 1 := q23 hn
   have hprim : ContinuousOn (fun t => ∫ x in (0 : ℝ)..t, f x) (Icc 0 1) := by
     have h := intervalIntegral.continuousOn_primitive_interval' hf_int (left_mem_uIcc)
     simpa [uIcc_of_le zero_le_one] using h
@@ -1043,11 +1043,11 @@ theorem erdos114_model_length_lower_bound :
       have h1 : 1 / ((m : ℝ) + 3) ≤ 1 / 3 := one_div_le_one_div_of_le (by norm_num) hm
       linarith
     have hc2_lt : c₂ m < 1 := by unfold c₂; linarith
-    exact model_length_ge_subinterval hn hc1_pos hc12 hc2_lt
+    exact q24 hn hc1_pos hc12 hc2_lt
   have hle_lim : ENNReal.ofReal ((2 : ℝ) ^ (1 / (n : ℝ)) * ∫ x in (0 : ℝ)..1, f x) ≤
       Erdos114.lemniscateLength (X ^ n - 1) :=
     le_of_tendsto hlim_enn (Eventually.of_forall hle_all)
-  have hbeta := beta_integral_real_eq hn
+  have hbeta := q22 hn
   change ∫ x in (0 : ℝ)..1, f x = _ at hbeta
   rw [hbeta] at hle_lim
   convert hle_lim using 2
@@ -1058,4 +1058,4 @@ end
 end OMA.Erdos114ModelLength
 
 theorem OMA.solution : OMA.R_Erdos114_erdos_114_R1_H2_R1_H4_R2_H4_R1_H3_R1.H2 :=
-  OMA.Erdos114ModelLength.erdos114_model_length_lower_bound
+  OMA.Erdos114ModelLength.q25

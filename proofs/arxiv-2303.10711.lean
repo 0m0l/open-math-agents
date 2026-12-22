@@ -29,14 +29,11 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_arxiv_2303_10711.main) := by
     have ne : T true ≠ T false := by
       intro hc
       have := congrFun (congrFun hc 0) Fin.elim0
-      exact Bool.noConfusion this
+      grind
     have ext : ∀ b, extent φ (T b) = if b = true then n else 0 := by
       intro b
       letI := interpretation (T b)
-      have hr : ∀ v : Unit → Fin n, φ.Realize v ↔ b = true := by
-        intro v
-        refine FirstOrder.Language.Formula.realize_rel.trans ?_
-        exact Iff.rfl
+      have hr : ∀ v : Unit → Fin n, φ.Realize v ↔ b = true := by tauto
       unfold extent
       cases b <;> simp [hr]
     unfold degree
@@ -47,4 +44,3 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_arxiv_2303_10711.main) := by
     tendsto_const_nhds.congr' (Filter.eventually_atTop.2 ⟨1, fun n hn => (key n hn).symm⟩)
   rcases h 1 a (fun _ => Nat.zero_ne_one) φ with h0 | h0 <;>
     have := tendsto_nhds_unique t h0 <;> norm_num at this
-

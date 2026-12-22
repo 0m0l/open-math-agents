@@ -1,7 +1,5 @@
 import OMAStatements.S_mo_468772
-import Mathlib
 
-open OMA.S_mo_468772
 
 theorem OMA.solution : type_of% @OMA.S_mo_468772.main := by
   refine ⟨⟨Homeomorph.unitBall⟩, inferInstance, (convex_ball _ _).contractibleSpace ?_, ?_⟩

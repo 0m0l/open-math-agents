@@ -14,7 +14,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_127229.main := by
   have h2 := cyc a d had ha hd
   have h3 := cyc b d hbd hb hd
   unfold OMA.S_mo_127229.CycAdj at h1 h2 h3
-  have va := a.isLt; have vb := b.isLt; have vd := d.isLt
+
   have hab' : (a : ℕ) ≠ b := fun h => hab (Fin.ext h)
   have had' : (a : ℕ) ≠ d := fun h => had (Fin.ext h)
   have hbd' : (b : ℕ) ≠ d := fun h => hbd (Fin.ext h)

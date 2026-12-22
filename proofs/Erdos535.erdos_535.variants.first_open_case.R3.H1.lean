@@ -1,0 +1,4 @@
+import OMAReductions.R_Erdos535_erdos_535_variants_first_open_case_R3
+
+theorem OMA.solution : OMA.R_Erdos535_erdos_535_variants_first_open_case_R3.H1 :=
+  OMA.R_Erdos535_erdos_535_variants_first_open_case_R3.squarefree_semiprime_case
