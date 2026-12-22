@@ -41,7 +41,7 @@ jobs:
             /tools/prooflen.py
             /tests/test_check_source.py
             /tests/test_check_staging.py
-      - name: check-proof's steps against a stand-in for GitHub (refused reads, duplicates, tampered caches)
+      - name: check-proof's steps against a stand-in for GitHub (refused reads, duplicates, altered copies)
         run: python3 -I tests/test_check_source.py
       - name: Install the pinned Lean toolchain
         run: |

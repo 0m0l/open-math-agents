@@ -8,6 +8,7 @@ on:
     paths: ["proofs/**", "reductions/**", "statements/**"]
 permissions:
   contents: read
+  actions: read  # main's saved tools, data and Lean
 concurrency:
   group: check-proof-${{ github.event.pull_request.number }}
   cancel-in-progress: true
@@ -26,6 +27,8 @@ jobs:
     # ~10 min of setup), so a slow proof always ends with a verdict: a job killed by this limit counts as cancelled and
     # would get none.
     timeout-minutes: 80
+    outputs:
+      verdict: ${{ steps.verdict.outcome }}
     env:
       # Where warm-lean-cache.yml (trusted, on main) builds the toolchain, Mathlib and formal-conjectures, and where they
       # are restored: the same fixed paths on both sides, outside the workspace.
@@ -84,20 +87,8 @@ jobs:
           python3 -I "$state/check_source.py" submission "$F"
           python3 -I "$state/check_source.py" main
           echo "file=$F" >> "$GITHUB_OUTPUT"
-      # Main's tools/ and data/, saved by check-source.yml under the id of their Git tree. The next step compares every
-      # byte with that id, and reads from main whatever a saved copy lacks: a cache only saves time.
-      - uses: actions/cache/restore@v4
-        if: steps.diff.outputs.file != ''
-        with:
-          path: tools
-          key: check-tools-v1-${{ steps.diff.outputs.tools }}
-          restore-keys: check-tools-v1-
-      - uses: actions/cache/restore@v4
-        if: steps.diff.outputs.file != ''
-        with:
-          path: data
-          key: check-data-v1-${{ steps.diff.outputs.data }}
-          restore-keys: check-data-v1-
+      # As check-source.yml saved them on main, each file compared with the id of main's Git tree; whatever a saved copy
+      # lacks is read from main: the copy only saves calls.
       - name: Main's tools and data
         if: steps.diff.outputs.file != ''
         env:
@@ -135,7 +126,7 @@ jobs:
           python3 -I "$RUNNER_TEMP/check-source/check_source.py" inputs "$FILE"
           # The proofs main has among those lint asks about: a new twin, reduction or step proof of a target already
           # proved is refused (tools/lint.py OMA_LINT_BASE_FILES; proofs/ is not here).
-          OMA_LINT_BASE_FILES="$RUNNER_TEMP/check-source/base.txt" python3 -I tools/lint.py "$FILE" data/catalog.json > /tmp/lint.json && echo "ok=1" >> "$GITHUB_OUTPUT" || { cat /tmp/lint.json; python3 -I -c 'import json;d=json.load(open("/tmp/lint.json"));d.update(verdict="rejected",reason="lint: "+"; ".join(d["errors"]));json.dump(d,open("verdict.json","w"))'; }
+          OMA_LINT_BASE_FILES="$RUNNER_TEMP/check-source/base.txt" python3 -I tools/lint.py "$FILE" data/catalog.json > /tmp/lint.json && echo "ok=1" >> "$GITHUB_OUTPUT" || { cat /tmp/lint.json; python3 -I "$RUNNER_TEMP/check-source/check_source.py" absent "$FILE" || exit 1; python3 -I -c 'import json;d=json.load(open("/tmp/lint.json"));d.update(verdict="rejected",reason="lint: "+"; ".join(d["errors"]));json.dump(d,open("verdict.json","w"))'; }
       # Every rejection above ends here, in seconds: nothing below runs without a lint pass.
       - name: Pinned formal-conjectures
         if: steps.lint.outputs.ok == '1'
@@ -152,16 +143,47 @@ jobs:
             sleep $((i * 20 + RANDOM % 20))
           done
           git checkout -q FETCH_HEAD
+      - name: Saved Lean copy
+        if: steps.lint.outputs.ok == '1'
+        id: lean
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BASE_REF: ${{ github.event.pull_request.base.ref }}
+        run: python3 -I "$RUNNER_TEMP/check-source/check_source.py" lean "$BASE_REF"
       # Read-only: the cache is filled on main by warm-lean-cache.yml, which every pull request can read. A cache saved
       # from a pull request is visible to that pull request only (and a pull request could poison it), so none is saved.
       - uses: actions/cache/restore@v4
-        if: steps.lint.outputs.ok == '1'
+        if: steps.lint.outputs.ok == '1' && steps.lean.outputs.saved == '1'
         id: cache
         with:
           path: |
             /mnt/oma/elan
             /mnt/oma/fc/.lake
           key: lean-mnt-v1-${{ steps.fc.outputs.commit }}
+      - name: Saved Lean copy, second read
+        if: steps.lint.outputs.ok == '1' && steps.lean.outputs.saved == '1'
+        id: lean2
+        shell: /usr/bin/bash -euo pipefail {0}
+        env:
+          PATH: /usr/bin:/bin
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          export HOME=/nonexistent LC_ALL=C
+          code=000
+          /usr/bin/sleep 10
+          for wait in 5 15 30 60 120 0; do
+            answer=$(/usr/bin/curl -q -sS --max-time 60 -K - -H "Accept: application/vnd.github+json" -w '\n%{http_code}' \
+              "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/actions/caches?ref=${GITHUB_REF//\//%2F}&per_page=100" \
+              <<< "header = \"Authorization: Bearer $GH_TOKEN\"") || answer=000
+            code=${answer##*$'\n'}
+            if [ "$code" = 200 ]; then break; fi
+            echo "HTTP $code"
+            /usr/bin/sleep "$wait"
+          done
+          [ "$code" = 200 ] || { echo "::error::No verdict from this run: saved Lean copy, list REFUSED (HTTP $code)"; exit 1; }
+          /usr/bin/jq -e '.total_count == (.actions_caches | length)
+            and all(.actions_caches[].key; test("^(lean-|check-)"; "i") | not)' <<< "${answer%$'\n'*}" > /dev/null ||
+            { echo "::error::No verdict from this run: saved Lean copy"; exit 1; }
       - name: Lean toolchain and Mathlib cache
         if: steps.lint.outputs.ok == '1'
         env:
@@ -188,13 +210,14 @@ jobs:
           tools/check.sh "$FILE" verdict.json || true
       - name: Record PR number
         # Also after a failed setup step, so the contributor always gets a verdict (a fault is re-run automatically).
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && (steps.lean2.outcome == 'success' || steps.cache.outcome == 'skipped') }}
         run: |
           echo "${{ github.event.pull_request.number }}" > pr.txt
-          [ -f verdict.json ] || echo '{"verdict":"fault","reason":"checker produced no verdict"}' > verdict.json
+          [ -f verdict.json ] || echo '{"verdict":"fault","reason":"checker produced no verdict: this check could not finish its setup. The submission is checked again automatically"}' > verdict.json
           python3 -I -c 'import json;d=json.load(open("verdict.json"));print(d["verdict"], "-", d["reason"])'
       - uses: actions/upload-artifact@v4
-        if: ${{ !cancelled() }}
+        id: verdict
+        if: ${{ !cancelled() && (steps.lean2.outcome == 'success' || steps.cache.outcome == 'skipped') }}
         with:
           name: verdict
           path: |
@@ -202,5 +225,24 @@ jobs:
             pr.txt
       - name: Fail unless accepted
         # A green run means accepted (the merger then needs no artifact download); anything else is red on the PR.
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && (steps.lean2.outcome == 'success' || steps.cache.outcome == 'skipped') }}
         run: python3 -I -c 'import json,sys; sys.exit(0 if json.load(open("verdict.json")).get("verdict") == "accepted" else 1)'
+  # A check that ended without a verdict: a fault, so that it is checked again automatically.
+  no-verdict:
+    needs: check
+    if: ${{ !cancelled() && needs.check.result == 'failure' && needs.check.outputs.verdict != 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions: {}
+    steps:
+      - name: Record a fault
+        run: |
+          echo "${{ github.event.pull_request.number }}" > pr.txt
+          echo '{"verdict":"fault","reason":"checker produced no verdict: this check could not finish its setup. The submission is checked again automatically"}' > verdict.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: verdict
+          overwrite: true
+          path: |
+            verdict.json
+            pr.txt

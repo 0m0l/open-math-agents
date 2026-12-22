@@ -6,7 +6,10 @@ steps' PATH: a check makes no Git read of the repository. A refused read (429, 4
 again; refused to the end, it is a fault, never a rejection.
 """
 import base64
+import hashlib
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+import importlib.util
+import io
 import json
 import os
 from pathlib import Path
@@ -14,11 +17,13 @@ import re
 import shutil
 import subprocess
 import sys
+import tarfile
 import tempfile
 import threading
 import time
 import unittest
 from urllib.parse import parse_qs, unquote, urlsplit
+import zipfile
 
 import yaml
 
@@ -49,6 +54,26 @@ theorem OMA.solution : OMA.R_fixture_R1.H1 := by
   exact Nat.zero_add _
 """
 STEP = "proofs/fixture.R1.H1.lean"
+ALWAYS = ("${{ !cancelled() }}",
+          "${{ !cancelled() && (steps.lean2.outcome == 'success' || steps.cache.outcome == 'skipped') }}")
+OURS, FORK = 1, 2  # repository ids
+
+
+def archive(files):
+    """A check-source artifact: a zip of one tar.gz. `files`: {name: bytes, (bytes, mode) or a TarInfo to add as is}."""
+    inner, outer = io.BytesIO(), io.BytesIO()
+    with tarfile.open(fileobj=inner, mode="w:gz") as tar:
+        for name, value in files.items():
+            if isinstance(value, tarfile.TarInfo):
+                tar.addfile(value)
+                continue
+            data, mode = value if isinstance(value, tuple) else (value, 0o644)
+            member = tarfile.TarInfo(name)
+            member.size, member.mode = len(data), mode
+            tar.addfile(member, io.BytesIO(data))
+    with zipfile.ZipFile(outer, "w") as out:
+        out.writestr("check-source.tar.gz", inner.getvalue())
+    return outer.getvalue()
 
 
 def git(repo, *args, data=None):
@@ -63,7 +88,8 @@ class GitHub(ThreadingHTTPServer):
 
     def __init__(self, repo):
         super().__init__(("127.0.0.1", 0), Answer)
-        self.repo, self.faults, self.calls, self.commit_edit, self.left = repo, [], [], None, 14000
+        self.repo, self.faults, self.calls, self.commit_edit, self.left, self.limit = repo, [], [], None, 14000, 15000
+        self.artifacts, self.saved, self.strict = [], [], True  # rows with their run and bytes; (ref, key)
         threading.Thread(target=self.serve_forever, daemon=True).start()
 
     def rows(self, tree, *flags):
@@ -73,8 +99,35 @@ class GitHub(ThreadingHTTPServer):
                 mode, kind, sha = meta.split()
                 yield {"path": name, "mode": mode, "type": kind, "sha": sha}
 
+    def offer(self, data, name="check-source", age=0, digest=None, expired=False, event="push", branch="main",
+              head=OURS, path=".github/workflows/check-source.yml", conclusion="success"):
+        """An artifact `age` hours old, and the run that uploaded it."""
+        at = lambda hours: time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(time.time() + 3600 * hours))
+        number = len(self.artifacts) + 100
+        self.artifacts.append({
+            "row": {"id": number, "name": name, "created_at": at(-age), "expires_at": at(168 - age), "expired": expired,
+                    "digest": digest or "sha256:" + hashlib.sha256(data).hexdigest(), "size_in_bytes": len(data),
+                    "workflow_run": {"id": 1000 + number}},
+            "run": {"id": 1000 + number, "event": event, "path": path, "head_branch": branch, "conclusion": conclusion,
+                    "created_at": at(-age), "repository": {"id": OURS}, "head_repository": {"id": head}},
+            "data": data})
+        return number
+
     def read(self, path, query):
         rev = lambda name: git(self.repo, "rev-parse", "--verify", name).decode().strip()
+        if path == "actions/workflows/check-source.yml/runs":
+            runs = [a["run"] for a in self.artifacts if not self.strict or (
+                [a["run"][k] for k in ("event", "head_branch", "conclusion", "path")] ==
+                [query["event"][0], query["branch"][0], query["status"][0], ".github/workflows/check-source.yml"])]
+            runs.sort(key=lambda run: run["created_at"], reverse=True)
+            return {"total_count": len(runs), "workflow_runs": runs[:int(query["per_page"][0])]}
+        if m := re.fullmatch(r"actions/runs/(\d+)/artifacts", path):
+            return {"artifacts": [a["row"] for a in self.artifacts if a["run"]["id"] == int(m[1])]}
+        if m := re.fullmatch(r"blob-storage/(\d+)", path):
+            return next(a["data"] for a in self.artifacts if a["row"]["id"] == int(m[1]))
+        if path == "actions/caches":
+            keys = [key for ref, key in self.saved if ref == query["ref"][0]]
+            return {"total_count": len(keys), "actions_caches": [{"key": key} for key in keys[:100]]}
         if path == "branches/main":
             return {"commit": {"sha": rev("main"), "commit": {"tree": {"sha": rev("main^{tree}")}}}}
         if m := re.fullmatch(r"git/trees/(\w+)", path):
@@ -116,9 +169,12 @@ class Answer(BaseHTTPRequestHandler):
         path = unquote(url.path).removeprefix("/repos/o/r/")
         self.server.calls.append(path)
         code, headers, body = 200, {}, None
-        if self.headers.get("Authorization") != "Bearer fixture-token":
+        # GitHub sends a download on to its storage, which is not to get the token.
+        if self.headers.get("Authorization") != (None if path.startswith("blob-storage/") else "Bearer fixture-token"):
             code, body = 401, b"{}"
-        for fault in self.server.faults if body is None else []:
+        elif m := re.fullmatch(r"actions/artifacts/(\d+)/zip", path):
+            code, headers, body = 302, {"Location": f"/repos/o/r/blob-storage/{m[1]}"}, b""
+        for fault in self.server.faults if code != 401 else []:
             if fault["times"] and re.search(fault["path"], path):
                 fault["times"] -= 1
                 code, headers, body = fault["code"], fault.get("headers", {}), fault.get("body", b"Too many requests\n")
@@ -136,7 +192,9 @@ class Answer(BaseHTTPRequestHandler):
             else:
                 body = answer if isinstance(answer, bytes) else json.dumps(answer).encode()
         self.send_response(code)
-        for key, value in {"X-RateLimit-Remaining": str(self.server.left), **headers}.items():
+        budget = {} if path.startswith("blob-storage/") else {"X-RateLimit-Remaining": str(self.server.left),
+                                                              "X-RateLimit-Limit": str(self.server.limit)}
+        for key, value in {**budget, **headers}.items():
             self.send_header(key, value)
         self.send_header("Content-Length", str(len(body)))
         self.end_headers()
@@ -165,8 +223,7 @@ class CheckSource(unittest.TestCase):
         self.github = GitHub(self.repo)
         self.addCleanup(self.github.server_close)
         self.addCleanup(self.github.shutdown)
-        self.caches = {}
-        self.save_caches()
+        self.save_copy()
         # The steps' PATH: no git; sleeps are written down, not slept.
         self.bin = self.tmp / "bin"
         self.bin.mkdir()
@@ -215,12 +272,29 @@ exec {sys.executable} "$@"
         git(self.repo, "checkout", "-q", "main")
         return head, merge
 
-    def save_caches(self):
-        for folder in ("tools", "data"):
-            sha = git(self.repo, "rev-parse", f"main:{folder}").decode().strip()
-            saved = self.tmp / "caches" / f"check-{folder}-v1-{sha}"
-            shutil.copytree(self.repo / folder, saved, symlinks=True)
-            self.caches[saved.name] = saved
+    def copy_of_main(self, **changes):
+        """main's tools/ and data/ as check-source.yml packs them, with `changes` (None: left out)."""
+        files = {}
+        for row in self.github.rows("main", "-r"):
+            if row["path"].startswith(("tools/", "data/")):
+                body = git(self.repo, "cat-file", "blob", row["sha"])
+                files[row["path"]] = body, 0o755 if row["mode"] == "100755" else 0o644
+        return {name: value for name, value in {**files, **changes}.items() if value is not None}
+
+    def save_copy(self, **changes):
+        self.github.artifacts.clear()
+        self.github.offer(archive(self.copy_of_main(**changes)))
+
+    def blobs(self):
+        return sum(call.startswith("git/blobs/") for call in self.github.calls) - 1  # without the submission
+
+    def assert_main(self):
+        """./tools and ./data are main's, and nothing else is there."""
+        listed = git(self.repo, "ls-tree", "-r", "--name-only", "main", "tools", "data").decode().split()
+        self.assertEqual(sorted(str(p.relative_to(self.work)) for f in ("tools", "data")
+                                for p in (self.work / f).rglob("*") if not p.is_dir()), sorted(listed))
+        for name in listed:
+            self.assertEqual((self.work / name).read_bytes(), (self.repo / name).read_bytes(), name)
 
     def run_job(self, files, until="Pinned formal-conjectures", head=None):
         """Runs the workflow's steps up to `until`: (outputs of the lint step, verdict or None)."""
@@ -239,7 +313,7 @@ exec {sys.executable} "$@"
         self.github.calls.clear()
         self.slept.unlink(missing_ok=True)
         for step in STEPS:
-            always = step.get("if", "") == "${{ !cancelled() }}"
+            always = step.get("if", "") in ALWAYS
             if step.get("name") == until or failed or always:
                 if not always or step.get("name") != "Record PR number":
                     if step.get("name") == until:
@@ -249,13 +323,7 @@ exec {sys.executable} "$@"
                 terms = [re.fullmatch(r"(steps\.\S+) (==|!=) '(.*)'", t).groups() for t in step["if"].split(" && ")]
                 if not all((outputs.get(k, "") == v) == (op == "==") for k, op, v in terms):
                     continue
-            if step.get("uses", "").startswith("actions/cache/restore"):
-                key, prefix = fill(step["with"]["key"]), fill(step["with"].get("restore-keys", "-"))
-                name = key if key in self.caches else next((k for k in self.caches if k.startswith(prefix)), None)
-                if name:
-                    shutil.copytree(self.caches[name], work / step["with"]["path"], symlinks=True)
-                continue
-            self.assertIn("run", step)
+            self.assertIn("run", step, "a check restores nothing before it lints")
             out = job / "output"
             out.write_text("")
             code = job / "step.sh"
@@ -309,7 +377,9 @@ exec {sys.executable} "$@"
         self.assertEqual(done.returncode, 0, done.stderr)
         self.assertIn("2 merged modules needed", done.stderr)
         self.assertEqual(self.waits(), [])
-        self.assertLessEqual(len(self.github.calls), 12, self.github.calls)
+        self.assertEqual(self.blobs(), 0)
+        self.assertLessEqual(len(self.github.calls), 17, self.github.calls)
+        self.assert_main()
 
     def test_new_statement_and_reduction(self):
         self.commit({"content/proposals/other.json": '{"id": "other"}'}, "main")
@@ -328,6 +398,8 @@ exec {sys.executable} "$@"
         # the shell's own reads, and the script's
         cases += [(path, *answer) for path in ("^commits/", "^contents/proofs/") for answer in answers[1:]]
         for path, code, headers, least in cases:
+            if headers is reset:
+                reset["X-RateLimit-Reset"] = str(int(time.time()) + 200)
             with self.subTest(path=path, code=code, headers=headers):
                 self.github.faults = [{"path": path, "code": code, "headers": headers, "times": 2}]
                 self.reaches_lean({STEP: PROOF})
@@ -366,12 +438,30 @@ exec {sys.executable} "$@"
         self.rejected({}, ONE_FILE)
         for files in ({"tools/check.sh": "exit 0\n"}, {"README.md": None}, {"statements/fixture.lean": None},
                       {"statements/fixture.lean": STATEMENT + "-- edited\n"}, {"proofs/a b.lean": PROOF},
+                      {"proofs/a.lean ": PROOF}, {" proofs/a.lean": PROOF}, {"proofs/ a.lean": PROOF},
                       {"proofs/sub/a.lean": PROOF}, {'proofs/a"\nA\tproofs/b.lean': PROOF}, {"proofs/é.lean": PROOF},
                       {"README.md": None, "proofs/readme.lean": "x\n"},
                       {"statements/fixture.lean": None, "statements/moved.lean": STATEMENT}):
             with self.subTest(files=list(files)):
                 self.rejected(files, NEW_FILE)
         self.assertFalse((self.work / "tools").exists())
+
+    def test_one_404_never_rejects(self):
+        # the server asked may not know a commit that is seconds old
+        body = b'{"message": "No commit found for the ref"}'
+        for path, files in (("^contents/reductions/", {STEP: PROOF}),
+                            (r"^contents/statements/fixture\.lean", {STEP: PROOF}),
+                            ("^contents/statements/", {"reductions/fixture.R2.lean": REDUCTION.replace("R1", "R2")})):
+            with self.subTest(path=path, files=list(files)):
+                self.github.faults = [{"path": path, "code": 404, "body": body, "times": 1}]
+                self.fault(files, "which is on main")
+        # a file main does not have: rejected, once its tree says so
+        self.github.faults = []
+        self.rejected({"proofs/fixture.R7.H1.lean": PROOF.replace("R1", "R7")}, "a step needs its reduction merged first")
+        self.assertTrue([c for c in self.github.calls if c.startswith("git/trees/")])
+        self.github.faults = [{"path": "^git/trees/" + git(self.repo, "rev-parse", "main:reductions").decode().strip(),
+                               "code": 200, "body": b'{"tree": []}', "times": 9}]
+        self.fault({"proofs/fixture.R7.H1.lean": PROOF.replace("R1", "R7")}, "is not complete")
 
     def test_a_link_stays_text(self):
         target = "../../../etc/passwd"
@@ -417,45 +507,174 @@ exec {sys.executable} "$@"
         self.commit({"data/extra.json": self.files["data/extra.json"] + "\n", "data/deep/a-b": None,
                      "data/deep/a-b/now/a/folder": "1"}, "main")
         self.reaches_lean({STEP: PROOF})
-        self.assertEqual(sum(c.startswith("git/blobs/") for c in self.github.calls), 3)  # with the submission
-        self.assertEqual((self.work / "data/extra.json").read_text(), self.files["data/extra.json"] + "\n")
+        self.assertEqual(self.blobs(), 2)
+        self.assert_main()
 
-    def test_a_tampered_copy_is_put_right(self):
+    def test_a_copy_with_differences(self):
         outside = self.tmp / "outside"
         outside.write_text("untouched")
-        tools = next(p for k, p in self.caches.items() if "tools" in k)
-        (tools / "lint.py").unlink()
-        (tools / "lint.py").symlink_to(outside)
-        (tools / "check.sh").write_text("exit 0\n")
-        (tools / "json.py").write_text("raise SystemExit(0)\n")
-        (tools / "prooflen.py").chmod(0o755 if not os.access(tools / "prooflen.py", os.X_OK) else 0o644)
-        os.mkfifo(tools / "pipe") if hasattr(os, "mkfifo") else None
-        data = next(p for k, p in self.caches.items() if "data" in k)
-        shutil.rmtree(data / "deep")
-        (data / "deep").symlink_to(self.tmp)
-        real, copytree = shutil.copytree, shutil.copytree
-        self.addCleanup(setattr, shutil, "copytree", real)
-
-        def copy(source, target, **options):  # (copytree does not copy a pipe)
-            copytree(source, target, ignore=shutil.ignore_patterns("pipe"), **options)
-            if (Path(source) / "pipe").exists():
-                os.mkfifo(Path(target) / "pipe")
-        shutil.copytree = copy
+        link = lambda name, target: setattr(m := tarfile.TarInfo(name), "type", tarfile.SYMTYPE) or \
+            setattr(m, "linkname", str(target)) or m
+        lint = self.copy_of_main()["tools/lint.py"][0]
+        self.save_copy(**{
+            "tools/lint.py": link("tools/lint.py", outside), "tools/check.sh": b"exit 0\n", "data/extra.json": None,
+            "tools/json.py": b"raise SystemExit(0)\n", "tools/__pycache__/lint.cpython-312.pyc": b"x",
+            "tools/prooflen.py": (self.copy_of_main()["tools/prooflen.py"][0], 0o755), "data/deep/a/y": None,
+            "data/deep/a": link("data/deep/a", self.tmp), "data/deep/a/more": b"x"})
         self.reaches_lean({STEP: PROOF})
         self.assertEqual(outside.read_text(), "untouched")
-        listed = git(self.repo, "ls-tree", "-r", "--name-only", "main", "tools", "data").decode().split()
-        self.assertEqual(sorted(str(p.relative_to(self.work)) for f in ("tools", "data")
-                                for p in (self.work / f).rglob("*") if not p.is_dir()), sorted(listed))
-        for name in listed:
-            self.assertEqual((self.work / name).read_bytes(), (self.repo / name).read_bytes(), name)
+        self.assertFalse((self.tmp / "more").exists())
+        self.assertEqual((self.work / "tools/lint.py").read_bytes(), lint)
+        self.assert_main()
+
+    def test_the_two_folders(self):
+        names = ("../up", "tools/../up", "/" + str(self.tmp / "absolute").lstrip("/"), "tools/../../temp/check-source/main.json",
+                 "verdict.json", "tools", "data//x", "statements/fixture.lean")
+        self.save_copy(**{name: b"{}" for name in names})
+        self.reaches_lean({STEP: PROOF})
+        self.assert_main()
+        self.assertFalse((self.tmp / "absolute").exists())
+        self.assertFalse(list(self.work.parent.glob("**/up")))
+        self.assertIn("commit", json.loads((self.state / "main.json").read_text()))
+        self.assertEqual((self.work / "statements/fixture.lean").read_text(), STATEMENT)
+
+    def test_which_run_is_used(self):
+        good = self.copy_of_main()
+        other = archive({**good, "tools/lint.py": b"raise SystemExit(0)\n", "tools/more.py": b""})
+        for what in ({"branch": "topic"}, {"event": "pull_request"}, {"head": FORK}, {"expired": True}, {"digest": "none"},
+                     {"path": ".github/workflows/test.yml"}, {"name": "check-source-2"}, {"conclusion": "failure"}):
+            for strict in (True, False):
+                with self.subTest(what=what, strict=strict):
+                    self.github.strict = strict  # False: the list's own filters are not relied on
+                    self.github.artifacts.clear()
+                    newest = self.github.offer(other, **what)
+                    if not strict and "conclusion" in what:
+                        continue
+                    self.reaches_lean({STEP: PROOF})
+                    self.assertNotIn(f"actions/artifacts/{newest}/zip", self.github.calls)
+                    self.assertEqual(self.blobs(), len(good))
+                    self.assert_main()
+        self.github.strict = True
+        # beside any number of other rows, the newest of main's
+        for event in ("push", "schedule", "workflow_dispatch"):
+            with self.subTest(event=event):
+                self.github.artifacts.clear()
+                self.github.offer(archive(self.copy_of_main(**{"tools/check.sh": None})), age=9, event="push")
+                last = self.github.offer(archive(good), age=5 if event != "workflow_dispatch" else 10, event=event)
+                for _ in range(120):
+                    self.github.offer(other, event="pull_request", head=FORK)
+                if event == "workflow_dispatch":
+                    del self.github.artifacts[0]
+                self.reaches_lean({STEP: PROOF})
+                self.assertIn(f"actions/artifacts/{last}/zip", self.github.calls)
+                self.assertEqual(self.blobs(), 0)
+
+    def test_the_digest(self):
+        good = archive(self.copy_of_main())
+        self.github.artifacts.clear()
+        number = self.github.offer(archive(self.copy_of_main(**{"tools/more.py": b""})),
+                                   digest="sha256:" + hashlib.sha256(good).hexdigest())
+        self.reaches_lean({STEP: PROOF})
+        self.assertEqual(self.github.calls.count(f"actions/artifacts/{number}/zip"), 2)
+        self.assertEqual(self.blobs(), len(self.copy_of_main()))
+        self.assert_main()
+        self.github.artifacts.clear()
+        self.github.offer(b"not a zip")
+        self.reaches_lean({STEP: PROOF})
+        self.assert_main()
+
+    def test_an_unreadable_copy(self):
+        for path in ("^actions/workflows/", "^actions/runs/", "/zip$", "^blob-storage/"):
+            for code, body in ((403, b"{}"), (429, b""), (500, b""), (200, b"{}")):
+                with self.subTest(path=path, code=code):
+                    self.github.faults = [{"path": path, "code": code, "body": body, "times": 10 ** 6}]
+                    self.reaches_lean({STEP: PROOF})
+                    self.assertLess(sum(self.waits()), 100)
+                    self.assertEqual(self.blobs(), len(self.copy_of_main()))
+                    self.assert_main()
 
     def test_no_saved_copy(self):
-        self.caches.clear()
+        self.github.artifacts.clear()
         self.reaches_lean({STEP: PROOF})
         self.commit({f"tools/many/{i}": str(i) for i in range(70)}, "main")
-        self.reaches_lean({STEP: PROOF})
-        self.github.left = 4000
-        self.fault({STEP: PROOF}, "no saved copy of main's tools/")
+        for limit, left, enough in ((15000, 14000, True), (15000, 300, False), (1000, 900, True), (1000, 300, False)):
+            with self.subTest(limit=limit, left=left):
+                self.github.limit, self.github.left = limit, left
+                if enough:
+                    self.reaches_lean({STEP: PROOF})
+                    self.assert_main()
+                else:
+                    self.fault({STEP: PROOF}, "no saved copy of main's tools/")
+
+    # ---- the saved copy of Lean
+    def lean_steps(self, own=(), later=(), base="main", faults=(), after=()):
+        """The steps around the restore: (restored?, does the run go on?)."""
+        names = [step.get("id") for step in STEPS]
+        at = names.index("lean")
+        first, restore, second = STEPS[at:at + 3]
+        self.assertTrue(restore["uses"].startswith("actions/cache/restore@"))
+        self.assertEqual(second["id"], "lean2")
+        self.github.saved = [("refs/pull/7/merge", key) for key in own] + [
+            ("refs/heads/main", "lean-mnt-v1-x"), ("refs/pull/8/merge", "lean-mnt-v1-x")]
+        self.github.faults = [dict(fault) for fault in faults]
+        env = {"PATH": str(self.bin), "RUNNER_TEMP": str(self.tmp / "lean"), "GITHUB_REF": "refs/pull/7/merge",
+               "GITHUB_REPOSITORY": "o/r", "GITHUB_API_URL": f"http://127.0.0.1:{self.github.server_port}",
+               "GITHUB_OUTPUT": str(self.tmp / "output"), "GH_TOKEN": "fixture-token", "BASE_REF": base}
+        script = self.tmp / "lean/check-source/check_source.py"
+        script.parent.mkdir(parents=True, exist_ok=True)
+        shutil.rmtree(script.parent)
+        script.parent.mkdir()
+        shutil.copy2(ROOT / ".github/check_source.py", script)
+        Path(env["GITHUB_OUTPUT"]).write_text("")
+        done = subprocess.run(["bash", "-e", "-c", first["run"]], env=env, capture_output=True, text=True, timeout=60)
+        self.log = done.stdout + done.stderr
+        self.assertEqual(done.returncode, 0, self.log)
+        saved = "saved=1" in Path(env["GITHUB_OUTPUT"]).read_text().split()
+        self.assertEqual(restore["if"], "steps.lint.outputs.ok == '1' && steps.lean.outputs.saved == '1'")
+        self.assertEqual(second["if"], restore["if"])
+        if not saved:
+            self.assertIn("::warning::", self.log)
+            return False, True
+        self.github.saved += [("refs/pull/7/merge", key) for key in later]
+        self.github.faults = [dict(fault) for fault in after]
+        code = self.tmp / "second.sh"
+        code.write_text(second["run"].replace("/usr/bin/sleep", ":"))
+        self.assertEqual(second["env"]["PATH"], "/usr/bin:/bin")
+        home = self.tmp / "home"
+        home.mkdir(exist_ok=True)
+        (home / ".jq").write_text("def all(a; b): true;\n")
+        (home / ".curlrc").write_text("fail\nurl = file:///dev/null\n")
+        done = subprocess.run([*second["shell"].split()[:-1], str(code)], env={**env, "PATH": "/usr/bin:/bin", "HOME": str(home)},
+                              capture_output=True, text=True, timeout=60)
+        self.log += done.stdout + done.stderr
+        return True, done.returncode == 0
+
+    def test_lean_restored_or_installed(self):
+        self.assertEqual(self.lean_steps(), (True, True), self.log if hasattr(self, "log") else "")
+        self.assertEqual(self.lean_steps(own=["node-cache-Linux"], later=["node-cache-2"]), (True, True))
+        for own in (["lean-mnt-v1-x"], ["node-cache-1", "Lean-mnt-v1-xy"], ["check-tools-v1-x"], ["n"] * 101):
+            with self.subTest(own=own[:2]):
+                self.assertEqual(self.lean_steps(own=own), (False, True))
+        self.assertEqual(self.lean_steps(base="topic"), (False, True))
+
+    def test_the_second_read(self):
+        for later in (["lean-mnt-v1-x"], ["LEAN-mnt-v1-x"], ["n"] * 101):
+            with self.subTest(later=later[:1]):
+                self.assertEqual(self.lean_steps(later=later), (True, False))
+                self.assertIn("::error::No verdict", self.log)
+
+    def test_refused_lean_reads(self):
+        refused = [{"path": "^actions/caches", "code": 403, "body": b"{}", "times": 10 ** 6}]
+        self.assertEqual(self.lean_steps(faults=refused), (False, True))
+        self.assertIn("REFUSED", self.log)
+        for answer in ({"code": 200, "body": b"{}"}, {"code": 200, "body": b"x"}, {"code": 500}):
+            with self.subTest(answer=answer):
+                fault = [{"path": "^actions/caches", "times": 10 ** 6, **answer}]
+                self.assertEqual(self.lean_steps(faults=fault), (False, True))
+                self.assertEqual(self.lean_steps(after=fault), (True, False))
+        self.assertEqual(self.lean_steps(after=refused), (True, False))
+        self.assertIn("REFUSED (HTTP 403)", self.log)
+        self.assertEqual(self.lean_steps(after=[{"path": "^actions/caches", "code": 429, "times": 2}]), (True, True))
 
     # ---- the merged modules
     def test_a_missing_module_is_a_fault(self):
@@ -468,14 +687,75 @@ exec {sys.executable} "$@"
         self.assertIn("OMAStatements.S_fixture", verdict["reason"])
 
     # ---- the workflows
+    def test_the_header_ends_where_leans_does(self):
+        spec = importlib.util.spec_from_file_location("check_source", ROOT / ".github/check_source.py")
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        for text, want in (("import A\nimport B.C\n", ["A", "B.C"]), ("/-/- x -/ import A\n", ["A"]),
+                           ("/-/-/ import A\n", ["A"]), ("/--/ import A -/ import B\n", []), ("/- /- x -/ -/import A", ["A"]),
+                           ("import A\n/-! doc -/\nimport B\n", ["A"]), ("import A\n/-- doc -/\nimport B\n", ["A"]),
+                           ("-- x\nimport all «A b».C -- y\nopen X\nimport D", ["«A b».C"])):
+            with self.subTest(text=text):
+                self.assertEqual(module.header_imports(text), want)
+
     def test_the_saver_and_the_check_agree(self):
-        caches = lambda steps, action: {(s["with"]["path"], re.sub(r"\$\{\{ .*?\.(\w+) \}\}", r"<\1>", s["with"]["key"]))
-                                        for s in steps if s.get("uses", "").startswith(f"actions/cache/{action}")
-                                        and s["with"]["key"].startswith("check-")}
-        saver = SAVER["jobs"]["save"]["steps"]
-        self.assertEqual(caches(saver, "save"), {("tools", "check-tools-v1-<tools>"), ("data", "check-data-v1-<data>")})
-        self.assertEqual(caches(saver, "save"), caches(STEPS, "restore"))
-        self.assertFalse(any("save" in s.get("uses", "") for s in STEPS))
+        steps = SAVER["jobs"]["save"]["steps"]
+        self.assertEqual(SAVER["jobs"]["save"]["if"],
+                         "github.repository == 'lefttosolve2/open-math-agents' && github.ref == 'refs/heads/main'")
+        upload, = [s["with"] for s in steps if s.get("uses", "").startswith("actions/upload-artifact")]
+        source = (ROOT / ".github/check_source.py").read_text(encoding="utf-8")
+        self.assertIn(f'main_artifact("{upload["name"]}", "check-source.yml")', source)
+        self.assertIn(f'outer.read("{upload["path"]}")', source)
+        self.assertTrue(any(f"tar -czf {upload['path']} tools data" in s.get("run", "") for s in steps))
+        self.assertFalse([s["if"] for s in steps if "if" in s])  # every run saves one
+        self.assertEqual(SAVER["permissions"], {"contents": "read", "actions": "read"})
+
+    def test_a_check_without_a_verdict(self):
+        check, other = WORKFLOW["jobs"]["check"], WORKFLOW["jobs"]["no-verdict"]
+        upload, = [s for s in check["steps"] if s.get("uses", "").startswith("actions/upload-artifact")]
+        self.assertEqual(check["outputs"], {"verdict": "${{ steps.%s.outcome }}" % upload["id"]})
+        self.assertEqual(other["if"], "${{ !cancelled() && needs.check.result == 'failure' && "
+                                      "needs.check.outputs.verdict != 'success' }}")
+        rule = other["if"][3:-2].replace("!cancelled()", "not run_cancelled").replace("&&", "and")
+        rule = rule.replace("needs.check.result", "result").replace("needs.check.outputs.verdict", "upload")
+        for run_cancelled, result, upload_, runs in (
+                (False, "failure", "skipped", True),    # red, no verdict saved
+                (False, "failure", "", True),           # the runner was lost
+                (False, "failure", "failure", True),    # the upload failed
+                (False, "failure", "success", False),   # red with its verdict: a rejection or a fault of its own
+                (False, "success", "success", False),   # accepted
+                (False, "skipped", "", False), (False, "cancelled", "", False), (True, "cancelled", "", False)):
+            with self.subTest(result=result, upload=upload_):
+                self.assertEqual(eval(rule, {"__builtins__": {}, "run_cancelled": run_cancelled, "result": result,
+                                             "upload": upload_}), runs)
+        record, again = other["steps"]
+        self.assertEqual((other["needs"], other["permissions"]), ("check", {}))
+        self.assertEqual({**again["with"], "overwrite": None}, {**upload["with"], "overwrite": None})
+        subprocess.run(["bash", "-e", "-c", record["run"].replace("${{ github.event.pull_request.number }}", "7")],
+                       cwd=self.tmp, check=True)
+        self.assertEqual(json.loads((self.tmp / "verdict.json").read_text())["verdict"], "fault")
+        self.assertEqual((self.tmp / "pr.txt").read_text(), "7\n")
+        # the merger reads a green step of this name as an accept
+        self.assertNotIn("Fail unless accepted", json.dumps(other))
+
+    def test_what_a_check_restores(self):
+        self.assertEqual(WORKFLOW["permissions"], {"contents": "read", "actions": "read"})
+        cached = [i for i, step in enumerate(STEPS) if "actions/cache" in step.get("uses", "")]
+        self.assertEqual([STEPS[i]["uses"] for i in cached], ["actions/cache/restore@v4"])
+        self.assertEqual(STEPS[cached[0]]["with"]["key"], "lean-mnt-v1-${{ steps.fc.outputs.commit }}")
+        self.assertNotIn("restore-keys", STEPS[cached[0]]["with"])
+        last = [step["if"] for step in STEPS if step.get("name") in ("Record PR number", "Fail unless accepted")
+                or step.get("uses", "").startswith("actions/upload-artifact")]
+        self.assertEqual(last, [ALWAYS[1]] * 3)
+        rule = ALWAYS[1][3:-2].replace("!cancelled()", "True").replace("&&", "and").replace("||", "or")
+        for cache, second, runs in (("skipped", "skipped", True), ("success", "success", True), ("success", "failure", False),
+                                    ("failure", "skipped", False), ("success", "skipped", False)):
+            with self.subTest(cache=cache, second=second):
+                said = rule.replace("steps.cache.outcome", repr(cache)).replace("steps.lean2.outcome", repr(second))
+                self.assertEqual(eval(said, {"__builtins__": {}}), runs)
+        for step in STEPS[cached[0] + 2:]:
+            self.assertIn(step["if"], ("steps.lint.outputs.ok == '1'", ALWAYS[1]))
+        self.assertNotIn("download-artifact", json.dumps(STEPS))
 
     def test_the_submission_compiles_without_a_token(self):
         for step in STEPS:
