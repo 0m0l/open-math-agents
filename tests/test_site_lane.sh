@@ -348,6 +348,12 @@ assert names[:7] == ["Rented runner, this repository's main only", "The job's st
 assert steps["The job's start"]["run"].strip() == 'date +%s > "$RUNNER_TEMP/job-start"' and "if" not in steps["The job's start"], steps["The job's start"]
 assert steps["Stagger the checkout"]["if"] == "${{ !inputs.pr && !inputs.dry_run && !inputs.credit_only && !inputs.site_release }}", steps["Stagger the checkout"]
 assert job["steps"][6]["env"] == {"GIT_HTTP_MAX_RETRIES": "4", "GIT_HTTP_RETRY_AFTER": "20", "GIT_HTTP_MAX_RETRY_TIME": "120"}, job["steps"][6]
+# (22 Dec) a refused checkout is done again after a pause, twice, the same way; only the third failure fails the job
+co = job["steps"][6:11]
+assert names[7:11] == ["Main could not be read, wait before try 2", "actions/checkout@v4", "Main could not be read, wait before try 3", "actions/checkout@v4"], names
+assert [c.get("id") for c in co] == ["co1", None, "co2", None, None] and [c.get("continue-on-error") for c in co] == [True, None, True, None, None], co
+assert "if" not in co[0] and [c["if"] for c in co[1:]] == ["${{ steps.co1.outcome == 'failure' }}"] * 2 + ["${{ steps.co2.outcome == 'failure' }}"] * 2, co
+assert co[0]["with"] == co[2]["with"] == co[4]["with"] and co[0]["env"] == co[2]["env"] == co[4]["env"], co
 # the rented runner's guard: first, only off GitHub-hosted runners (hosted runs unchanged)
 guard = steps["Rented runner, this repository's main only"]
 assert guard["if"] == "${{ runner.environment != 'github-hosted' }}", guard
