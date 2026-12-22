@@ -42,6 +42,7 @@ source "$T/fns.sh"
 REFRESH_RETRY_AT=0 REFRESH_SKIPPED=0 REFRESH_FAILS=0 REFRESH_YIELD=0 LAST_REFRESH=0
 MAIN_PREFETCH_PID="" MAIN_PREFETCH_DIR="" MAIN_PREFETCH_AT=0 MAIN_PREFETCHED="" MAIN_PREFETCHED_AT=0
 until_done() { for _ in $(seq 100); do NOW=$(date -u +%s); if dispatcher_refresh; then return 0; fi; [[ -n $MAIN_PREFETCH_PID$MAIN_PREFETCHED ]] || return 1; sleep 0.2; done; return 1; }
+export MERGER_MAIN_PREFETCH_PAUSE=0
 left() { find "$ROOT" -maxdepth 1 -name 'main-prefetch.*' | wc -l; }
 
 two=$(advance two); NOW=$(date -u +%s)
@@ -65,8 +66,9 @@ n=$(reads); NOW=$(date -u +%s); dispatcher_refresh || fail "unchanged main"
 [[ $(reads) == "$n" && -z $MAIN_PREFETCH_PID ]] || fail "read although main had not moved"
 echo "ok 3 unchanged main: no read"
 
-four=$(advance four); echo 0 > "$T/delay"; : > "$T/broken"; before=$LAST_REFRESH
+four=$(advance four); echo 0 > "$T/delay"; : > "$T/broken"; before=$LAST_REFRESH; n=$(reads)
 if until_done; then fail "a failed read counted as a refresh"; fi
+(( $(reads) - n == 5 )) || fail "a refused read was asked $(( $(reads) - n )) times, not 5"
 (( REFRESH_FAILS == 1 && REFRESH_RETRY_AT >= NOW + 30 && LAST_REFRESH == before )) || fail "backoff $REFRESH_FAILS"
 [[ $(left) == 0 && $(git -C "$ROOT/base" rev-parse HEAD) == "$three" ]] || fail "failed read left something"
 rm "$T/broken"; until_done || fail "no recovery"; (( REFRESH_FAILS == 0 )) || fail "failures not reset"

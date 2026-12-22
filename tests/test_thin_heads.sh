@@ -17,9 +17,24 @@ export GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1
 export GIT_AUTHOR_NAME=t GIT_AUTHOR_EMAIL=t@t GIT_COMMITTER_NAME=t GIT_COMMITTER_EMAIL=t@t
 
 cat > "$fixture/server.py" <<'PY'
-import gzip, http.server, os, subprocess, sys
+import gzip, http.server, os, subprocess, sys, threading
 root = sys.argv[1]
 backend = subprocess.check_output(['git', '--exec-path'], text=True).strip() + '/git-http-backend'
+
+lock = threading.Lock()
+
+def refused(kind):  # the file refuse.<kind>: how many more requests of this kind are answered 429
+    with lock:
+        try:
+            left = int(open(f'{root}/refuse.{kind}').read())
+        except (OSError, ValueError):
+            return False
+        if left > 0:
+            with open(f'{root}/refuse.{kind}', 'w') as rest:
+                rest.write(str(left - 1))
+            with open(root + '/server.log', 'a') as log:
+                log.write(f"refused-{kind} 0 0\n")
+        return left > 0
 
 class Handler(http.server.BaseHTTPRequestHandler):
     protocol_version = 'HTTP/1.1'
@@ -42,15 +57,20 @@ class Handler(http.server.BaseHTTPRequestHandler):
         path, _, query = self.path.partition('?')
         zipped = self.headers.get('Content-Encoding', '')
         plain = gzip.decompress(data) if zipped == 'gzip' else data
+        kind = path.rsplit('/', 1)[1]
+        if kind == 'git-upload-pack':
+            kind = ('question' if b'wait-for-done' in plain else 'refs' if b'command=ls-refs' in plain
+                    else 'thin' if b'filter blob:none' in plain else 'whole')
+        if refused(kind):
+            self.send_response(429)
+            self.send_header('Content-Length', '0')
+            self.end_headers()
+            return
         env = dict(os.environ, GIT_PROJECT_ROOT=root, GIT_HTTP_EXPORT_ALL='1', PATH_INFO=path, QUERY_STRING=query,
                    REQUEST_METHOD=self.command, CONTENT_TYPE=self.headers.get('Content-Type', ''),
                    CONTENT_LENGTH=str(len(data)), HTTP_CONTENT_ENCODING=zipped, REMOTE_USER='t',
                    REMOTE_ADDR='127.0.0.1', GIT_PROTOCOL=self.headers.get('Git-Protocol', ''))
         head, _, rest = subprocess.run([backend], input=data, env=env, stdout=subprocess.PIPE).stdout.partition(b'\r\n\r\n')
-        kind = path.rsplit('/', 1)[1]
-        if kind == 'git-upload-pack':
-            kind = ('question' if b'wait-for-done' in plain else 'refs' if b'command=ls-refs' in plain
-                    else 'thin' if b'filter blob:none' in plain else 'whole')
         with open(root + '/server.log', 'a') as log:
             log.write(f"{kind} {len(data)} {len(rest)}\n")
         fields = [line.partition(': ')[::2] for line in head.decode().split('\r\n')]
@@ -85,7 +105,7 @@ for i in $(seq 300); do echo "theorem f$i : True := trivial -- $RANDOM" > "$fixt
 printf 'theorem long : True := by\n  have h : True := trivial\n  have k : True := h\n  exact k\n' > "$fixture/seed/proofs/long.lean"
 data a; data b
 seed add -A && seed commit -qm old && seed push -q "file://$fixture/origin.git" main
-for n in 11 12 13 14 15 16 17 18; do
+for n in 11 12 13 14 15 16 17 18 21 22 23 24 25 26 27 28 29; do
   seed checkout -q -b "pr$n" main
   if (( n == 14 )); then echo 'theorem long : True := trivial' > "$fixture/seed/proofs/long.lean"
   else echo "theorem p$n : True := trivial -- $RANDOM" > "$fixture/seed/proofs/p$n.lean"; fi
@@ -179,6 +199,60 @@ git -C "$ws/base_6" fetch -q --no-tags --no-write-fetch-head --depth 1 origin re
 ordinary_kb=$(awk '$1 == "whole" {b += $3} END {print int(b / 1024)}' "$fixture/server.log")
 (( ordinary_kb > 1000 )) || die "the fixture does not show the difference ($ordinary_kb KB)"
 
+# Every head left to the leader (.github/merger-leader-heads; the checked file's blob id came from GitHub): the group's
+# heads come in a few reads whatever its size, a refused read and a refused push are asked again, and all five land.
+# Without the switch, or with a marker for this head, a review reads its head itself.
+printf 'on\n' > "$ws/base/.github/merger-leader-heads"; mkdir -p "$ws/intake"
+api() { seed show "pr$2:$3" | git -C "$ws/base_$1" hash-object -w --stdin; }
+: > "$fixture/server.log"; rm -f "$fixture"/ticks?
+echo 2 > "$fixture/refuse.thin"; echo 1 > "$fixture/refuse.whole"; echo 1 > "$fixture/refuse.git-receive-pack"
+echo $(( $(date +%s) - 166 )) > "$fixture/clock"
+pids=()
+for n in 1 2 3 4 5; do
+  worker "$n" "2$n" "proofs/p2$n.lean" new OMA_API_BLOB="$(api "$n" "2$n" "proofs/p2$n.lean")" OMA_THIN_PAUSE=1 MERGER_THROTTLE_PAUSE=1 & pids+=($!)
+done
+for p in "${pids[@]}"; do wait "$p" || die "a worker failed (heads left to the leader)"; done
+landed "$group" 21:proofs/p21.lean 22:proofs/p22.lean 23:proofs/p23.lean 24:proofs/p24.lean 25:proofs/p25.lean
+[[ $(cat "$fixture"/ticks? | grep -c '^#gmheadleft 1') == 5 ]] || die "not every head was left to the leader"
+! cat "$fixture"/ticks? | grep -q '^gmheadfetch' || die "a review read its own head"
+left_n=$(grep -c '^thin' "$fixture/server.log"); (( left_n <= 3 )) || die "$left_n thin reads for one group"
+for x in thin:2 whole:1 git-receive-pack:1; do [[ $(grep -c "^refused-${x%:*} " "$fixture/server.log") == "${x#*:}" ]] || die "refused reads: $x"; done
+grep -q 'group push: refused by GitHub (429), asked again (try 1)' "$ws/merger_out.txt" || die "the refused push was not sent again"
+group=$(git --git-dir="$fixture/origin.git" rev-parse main)
+for n in 1 2 3 4 5; do whole "$n" "$group" || die "slot $n: main has holes after the leader's read"; done
+# GitHub refuses every head read: the requests wait for the next turn, then go back to the queue; none goes alone.
+echo 999 > "$fixture/refuse.thin"; echo $(( $(date +%s) - 1000 )) > "$fixture/clock"; pids=()
+for n in 1 2; do
+  worker "$n" "2$(( n + 5 ))" "proofs/p2$(( n + 5 )).lean" new OMA_API_BLOB="$(api "$n" "2$(( n + 5 ))" "proofs/p2$(( n + 5 )).lean")" OMA_THIN_PAUSE=0 & pids+=($!)
+done
+for p in "${pids[@]}"; do rc=0; wait "$p" || rc=$?; [[ $rc == 3 ]] || die "heads refused: exit $rc"; done
+[[ $(git --git-dir="$fixture/origin.git" rev-parse main) == "$group" ]] || die "main moved with no head read"
+grep -q 'writer requeue: .* reason=live-refs-unavailable' "$ws/merger_out.txt" || die "a group without heads was not kept once"
+# One head of a group cannot be read: the others land, told to GitHub as known without asking it (refused here too), and
+# the light reads stay on. (22 Dec 13:01Z: they went off for the rest of the run.)
+rm -f "$fixture/refuse.thin" "$ws/thin-heads-off" "$fixture"/ticks?; : > "$fixture/server.log"
+: > "$ws/intake/28.$(seed rev-parse pr28).off"; echo $(( $(date +%s) - 150 )) > "$fixture/clock"
+worker 1 28 proofs/p28.lean new OMA_API_BLOB="$(api 1 28 proofs/p28.lean)" OMA_THIN_PAUSE=0 & first=$!
+until grep -q '^gmheadgot' "$fixture/ticks1" 2>/dev/null; do sleep 0.2; done; echo 999 | tee "$fixture/refuse.thin" > "$fixture/refuse.question"
+worker 2 29 proofs/p29.lean new OMA_API_BLOB="$(api 2 29 proofs/p29.lean)" OMA_THIN_PAUSE=0 & second=$!
+wait "$first" || die "the worker failed (a peer's head cannot be read)"
+landed "$group" 28:proofs/p28.lean
+[[ ! -e $ws/thin-heads-off ]] || die "one unread head turned the light reads off"
+if wait "$second"; then die "a request landed without its head"; fi
+grep -q "requests=2" "$ws/merger_out.txt" "$fixture"/gm[12].err || die "the two were not one group"
+group=$(git --git-dir="$fixture/origin.git" rev-parse main)
+rm -f "$fixture"/refuse.*; : > "$fixture/server.log"; rm -f "$fixture/ticks1"
+: > "$ws/intake/26.$(seed rev-parse pr26).off"; echo $(( $(date +%s) - 1000 )) > "$fixture/clock"
+worker 1 26 proofs/p26.lean new OMA_API_BLOB="$(api 1 26 proofs/p26.lean)" || die "the worker failed (marked head)"
+landed "$group" 26:proofs/p26.lean
+grep -q '^gmheadfetch' "$fixture/ticks1" || die "a marked head was left to the leader"
+rm -f "$ws/base/.github/merger-leader-heads" "$fixture/ticks2"; echo $(( $(date +%s) - 1000 )) > "$fixture/clock"
+group=$(git --git-dir="$fixture/origin.git" rev-parse main)
+worker 2 27 proofs/p27.lean new OMA_API_BLOB="$(api 2 27 proofs/p27.lean)" || die "the worker failed (no switch)"
+landed "$group" 27:proofs/p27.lean
+grep -q '^gmheadfetch' "$fixture/ticks2" || die "a head was left to the leader without the switch"
+group=$(git --git-dir="$fixture/origin.git" rev-parse main)
+
 # One worker alone.
 : > "$fixture/server.log"; echo $(( $(date +%s) - 1000 )) > "$fixture/clock"
 worker 6 16 proofs/p16.lean new OMA_MERGE_ALONE=1 || die "the merge alone failed"
@@ -206,7 +280,10 @@ for f in merger-writer-handoff merger-writer-receipts merger-filtered-groups; do
 done
 $G remote set-url origin "file://$fixture/origin.git"; ! thin_heads_on || die "on with a URL that is not http"; $G remote set-url origin "$url"
 ! thin_refused "HTTP 429" && thin_heads_on || die "off after a throttled push"
+! thin_refused "error: 429 fatal: unable to read 1234" && thin_heads_on || die "off after a throttled push that said more"
 thin_refused "fatal: unable to read 1234" && ! thin_heads_on && grep -q 'thin heads: off' "$ws/merger_out.txt" || die "still on after a push that lacked an object"
+touch -d '9 minutes ago' "$ws/thin-heads-off"; ! thin_heads_on || die "on again too early"
+touch -d '12 minutes ago' "$ws/thin-heads-off"; thin_heads_on || die "off for longer than ten minutes"
 rm -f "$ws/thin-heads-off"
 # A read GitHub refuses, and one that something here stops.
 rc=0; thin_fetch 20 refs/pull/999/head > "$fixture/none" 2> "$fixture/none.txt" || rc=$?; [[ $rc == 1 && ! -s $fixture/none ]] || die "a missing ref: rc=$rc"

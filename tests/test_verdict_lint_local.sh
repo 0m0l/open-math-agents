@@ -44,6 +44,10 @@ grep -q 'rc=2' "$T/lb" && grep -q 'elif (( lrc == 2 )); then tick lintmiss_lockb
 out=$(cd "$W"; lint_main_live=1; lint_base_ready=1; lint_live_retry; echo "rc=$?")
 [[ $out == *rc=1 ]] && ok "lint failure on live main: rejected, no second try" || bad "retry on live: $out"
 mkdir -p "$W/base"; git -C "$W/base" init -q 2>/dev/null; git -C "$W/base" remote add origin "$T/nowhere" 2>/dev/null
+export LINT_LIVE_PAUSE=0
+( cd "$W"; FPATH=statements/none.lean PR=12; lint_main_live=0; lint_base_ready=1; : > "$T/asked"
+  timeout() { echo x >> "$T/asked"; return 128; }; lint_live_retry ) > "$T/o" 2>&1; rc=$?
+[[ $rc == 1 && $(grep -c x "$T/asked") == 4 ]] && ok "a refused read of live main is asked four times" || bad "asked $(grep -c x "$T/asked") times, rc $rc"
 mkdir -p "$T/turns"
 ( cd "$W"; FPATH=statements/A.lean PR=12 OMA_WRITER_TURN=$T/turns/t1; lint_main_live=1; lint_base_ready=0  # live fetch whose checkout failed
   trusted_lint() { echo LINTED; return 0; }; lint_live_retry; echo "rc=$?" ) > "$T/o" 2>&1; rc=$?
