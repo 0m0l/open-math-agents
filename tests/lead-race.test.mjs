@@ -59,6 +59,8 @@ const STUBS = {
       return { ...f, boardOn: true };
     };`,
   "@/lib/desk": `
+    export function postRequired() { throw new Error("unexpected GET"); }
+    export function postOptions() { throw new Error("unexpected OPTIONS"); }
     export const json = (b, status = 200) => new Response(JSON.stringify(b), { status }), guarded = (h) => h, bioLimit = async () => null, isBioLease = () => true, bodyText = (req) => req.text();
     export const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;`,
   "@/lib/deskoffline": `export const OFFLINE_LEASE = /^offline-/, dbDown = () => false, notStored = (o, w) => ({ stored: false, what: w });`,

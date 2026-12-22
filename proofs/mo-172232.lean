@@ -1,6 +1,4 @@
 import OMAStatements.S_mo_172232
-import Mathlib
-open OMA.S_mo_172232
 
 theorem OMA.solution : type_of% @OMA.S_mo_172232.main := by
   refine ⟨fun t _ => -2 / t, fun t _ => t^3, fun _ _ => 0, ?_, ?_, 1, by norm_num, 0, by norm_num⟩

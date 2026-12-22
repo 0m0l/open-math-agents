@@ -1,594 +1,472 @@
 import OMAStatements.S_mo_260137
 
-/-!
-Let `D = 𝔽₂[[u]]` and adjoin a sequence of roots `xₙ` with `xₙ² = u xₙ`.
-The resulting ring is a filtered union of Noetherian rings with free transition maps,
-and its localization `R` at the common residue map to `𝔽₂` is coherent.
-The branch sending every `xₙ` to zero gives a prime localization `B` of `R`,
-generated over `R` by `1/u`. The kernel of `R[X] → B` contains the regular
-polynomial `uX - 1`. Every finite set of kernel elements vanishes on a branch
-with a sufficiently late `xₙ` sent to `u`, so the kernel is infinitely generated
-and cannot be projective.
--/
+namespace OMACounter
+open OMA.S_mo_260137
+open scoped TensorProduct
 
-noncomputable section
+lemma fpMap {D S : Type*} [CommRing D] [CommRing S] [Algebra D S] [Module.Flat D S]
+    (J : Ideal D) [Module.FinitePresentation D J] :
+    Module.FinitePresentation S (J.map (algebraMap D S)) := by
+  let K := J.map (algebraMap D S)
+  let g : S ⊗[D] J →ₗ[S] S := (TensorProduct.AlgebraTensorModule.rid D S S).toLinearMap ∘ₗ
+    J.subtype.baseChange S
+  have gt (s : S) (j : J) : g (s ⊗ₜ[D] j) = s * algebraMap D S j := by
+    simp [g, Algebra.smul_def, mul_comm]
+  have hg : Function.Injective g := by
+    have hi : Function.Injective (J.subtype.lTensor S) :=
+      Module.Flat.lTensor_preserves_injective_linearMap J.subtype Subtype.val_injective
+    exact (TensorProduct.AlgebraTensorModule.rid D S S).injective.comp hi
+  have hr : LinearMap.range g = K := by
+    apply le_antisymm
+    · rintro _ ⟨x,rfl⟩
+      induction x using TensorProduct.induction_on with
+      | zero => simpa using K.zero_mem
+      | tmul s j => rw [gt]; exact K.mul_mem_left _ (Ideal.mem_map_of_mem _ j.property)
+      | add x y hx hy => rw [map_add]; exact K.add_mem hx hy
+    · apply Ideal.map_le_iff_le_comap.mpr
+      intro j hj
+      exact ⟨1 ⊗ₜ[D] (⟨j,hj⟩ : J), by rw [gt, one_mul]⟩
+  let e : S ⊗[D] J ≃ₗ[S] K := (LinearEquiv.ofInjective g hg).trans
+    (LinearEquiv.ofEq _ _ hr)
+  let f : J →ₗ[D] K := e.toLinearMap.restrictScalars D ∘ₗ TensorProduct.mk D S J 1
+  exact FinitePresentation.of_isBaseChange f (IsBaseChange.of_equiv e (fun _ => rfl))
 
-open Polynomial TensorProduct
-open scoped nonZeroDivisors TensorProduct
-
-namespace OMA.Mo260137
-
-private theorem projective_ideal_fg {S : Type} [CommRing S] (I : Ideal S)
-    (s : S) (hs : s ∈ I) (hreg : s ∈ S⁰) (hp : Module.Projective S I) : I.FG := by
+lemma localCoherent {D S : Type} [CommRing D] [CommRing S] [Algebra D S]
+    (M : Submonoid D) [IsLocalization M S] (h : IsCoherentRing D) : IsCoherentRing S := by
+  intro J hJ
   classical
-  obtain ⟨i, hi⟩ := hp
-  let z : I := ⟨s, hs⟩
-  let T := (i z).support
-  let generators : Finset S := T.image fun (k : I) => k.val
-  refine ⟨generators, le_antisymm (Ideal.span_le.mpr ?_) ?_⟩
-  · intro a ha
-    have hm : a ∈ T.image (fun (k : I) => k.val) := by
-      exact Finset.mem_coe.mp (by simpa only [generators] using ha)
-    obtain ⟨k, _, hk⟩ := Finset.mem_image.mp hm
-    exact hk ▸ k.property
-  · intro a ha
-    let y : I := ⟨a, ha⟩
-    have hsupp : (i y).support ⊆ T := by
-      intro k hk
+  obtain ⟨t,rfl⟩ := hJ
+  have hrep (x : S) : ∃ a : D, ∃ s : M, x * algebraMap D S s = algebraMap D S a := by
+    obtain ⟨⟨a,s⟩, hs⟩ := IsLocalization.surj M x
+    exact ⟨a,s,hs⟩
+  choose a s hs using hrep
+  let K : Ideal D := Ideal.span (↑(t.image a) : Set D)
+  have hK : K.map (algebraMap D S) = Ideal.span (↑t : Set S) := by
+    rw [Ideal.map_span]
+    apply le_antisymm <;> apply Ideal.span_le.mpr
+    · rintro _ ⟨_,ht,rfl⟩
+      obtain ⟨x,hx,rfl⟩ := Finset.mem_image.mp ht
+      rw [← hs x, mul_comm]
+      exact Ideal.mul_mem_left _ _ (Ideal.subset_span hx)
+    · intro x hx
+      have hh : x * algebraMap D S (s x) ∈ Ideal.span ((algebraMap D S) '' (↑(t.image a) : Set D)) := by
+        rw [hs x]
+        exact Ideal.subset_span ⟨a x, Finset.mem_image.mpr ⟨x,hx,rfl⟩, rfl⟩
+      obtain ⟨v,hv⟩ := IsLocalization.map_units S (s x)
+      rw [← hv] at hh
+      simpa [mul_assoc] using Ideal.mul_mem_right (↑v⁻¹) _ hh
+  rw [← hK]
+  letI : Module.Flat D S := IsLocalization.flat S M
+  letI : Module.FinitePresentation D K := h K ⟨_,rfl⟩
+  exact fpMap K
+
+lemma projFg {S : Type*} [CommRing S] (I : Ideal S) [Module.Projective S I] (a : I)
+    (ha : ∀ x : S, (a : S) * x = 0 → x = 0) : I.FG := by
+  classical
+  obtain ⟨s,hs⟩ := Module.projective_def.mp (inferInstance : Module.Projective S I)
+  let T : Ideal S := Ideal.span (↑((s a).support.image Subtype.val) : Set S)
+  refine ⟨(s a).support.image Subtype.val, le_antisymm (Ideal.span_le.2 ?_) ?_⟩
+  · intro x hx; obtain ⟨y,hy,rfl⟩ := Finset.mem_image.mp hx; exact y.property
+  · intro x hx
+    let y : I := ⟨x,hx⟩
+    have hsm : (a : S) • s y = x • s a := by
+      rw [← map_smul, ← map_smul]
+      congr 1
+      exact Subtype.ext (mul_comm _ _)
+    have hsupport : (s y).support ⊆ (s a).support := by
+      intro z hz
       by_contra hn
-      have hz : i z k = 0 := Finsupp.notMem_support_iff.mp hn
-      have he : s • y = a • z := Subtype.ext (mul_comm s a)
-      have hh := congrArg (fun w : I => i w k) he
-      simp only [map_smul, Finsupp.smul_apply, smul_eq_mul, hz, mul_zero] at hh
-      exact (Finsupp.mem_support_iff.mp hk) ((mul_left_mem_nonZeroDivisors_eq_zero_iff hreg).mp hh)
-    have hmem : ∀ k ∈ (i y).support, (i y k) * (k : S) ∈ Ideal.span (↑generators : Set S) := by
-      intro k hk
-      apply Ideal.mul_mem_left
-      apply Ideal.subset_span
-      apply Finset.mem_coe.mpr
-      show k.val ∈ generators
-      exact (Finset.mem_image (s := T) (f := fun (k : I) => k.val)).mpr ⟨k, hsupp hk, rfl⟩
-    have hsum : a = ∑ k ∈ (i y).support, i y k * (k : S) := by
-      have e := congrArg (fun w : I => (w : S)) (hi y)
-      simpa [Finsupp.linearCombination_apply, Finsupp.sum, Submodule.coe_smul, smul_eq_mul] using e.symm
-    rw [hsum]
-    exact Submodule.sum_mem _ hmem
+      have hz0 := Finsupp.notMem_support_iff.mp hn
+      have h := congrFun (congrArg DFunLike.coe hsm) z
+      change (a : S) * (s y) z = x * (s a) z at h
+      rw [hz0, mul_zero] at h
+      exact (Finsupp.mem_support_iff.mp hz) (ha _ h)
+    have hy := congrArg Subtype.val (hs y)
+    change ((Finsupp.linearCombination S id (s y) : I) : S) = x at hy
+    change x ∈ T
+    rw [← hy, Finsupp.linearCombination_apply, Finsupp.sum]
+    change I.subtype (∑ z ∈ (s y).support, (s y) z • z) ∈ T
+    rw [map_sum]
+    exact Submodule.sum_mem _ fun z hz => Ideal.mul_mem_left _ _
+      (Ideal.subset_span (Finset.mem_image.mpr ⟨z, hsupport hz, rfl⟩))
 
-private theorem polynomial_regular {S : Type} [CommRing S] (t : S) :
-    C t * X - 1 ∈ S[X]⁰ := by
-  apply Polynomial.mem_nonzeroDivisors_of_coeff_mem (n := 0)
-  simpa only [coeff_sub, coeff_mul_X_zero, coeff_one_zero, zero_sub] using
-    (show -(1 : S) ∈ S⁰ from (isUnit_one.neg).mem_nonZeroDivisors)
+open AddMonoidAlgebra
+abbrev G := ℕ →₀ ZMod 2
+abbrev A := AddMonoidAlgebra ℤ G
 
-private abbrev D := PowerSeries (ZMod 2)
-private abbrev u : D := PowerSeries.X
+def piece (s : Set ℕ) : AddSubgroup G where
+  carrier := {g | ∀ i ∉ s, g i = 0}
+  zero_mem' := by simp
+  add_mem' := by intro a b ha hb i hi; simp [ha i hi, hb i hi]
+  neg_mem' := by intro a ha i hi; simp [ha i hi]
 
-private def quad {S : Type} [CommRing S] (t : S) : S[X] := X ^ 2 - C t * X
-
-private lemma quad_monic {S : Type} [CommRing S] (t : S) : (quad t).Monic := by
-  nontriviality S
-  apply Monic.sub_of_left (monic_X_pow 2)
-  calc
-    degree (C t * X) ≤ (1 : WithBot ℕ) := by
-      simpa using degree_C_mul_X_le (a := t)
-    _ < degree ((X : S[X]) ^ 2) := by simp
-
-private abbrev stages : ℕ → Σ S : CommRingCat, S
-  | 0 => ⟨CommRingCat.of D, u⟩
-  | n + 1 =>
-    let s := stages n
-    ⟨CommRingCat.of (AdjoinRoot (quad s.2)), AdjoinRoot.of (quad s.2) s.2⟩
-
-private abbrev A (n : ℕ) : Type := (stages n).1
-private abbrev t (n : ℕ) : A n := (stages n).2
-
-private def step (n : ℕ) : A n →+* A (n+1) :=
-  AdjoinRoot.of (quad (t n))
-
-private def x (n : ℕ) : A (n+1) := AdjoinRoot.root (quad (t n))
-
-private def trans (n m : ℕ) (h : n ≤ m) : A n →+* A m :=
-  Nat.leRecOn h (fun {k} f => (step k).comp f) (RingHom.id (A n))
-
-private lemma trans_succ {n m : ℕ} (h : n ≤ m) :
-    trans n (m+1) (h.trans (Nat.le_succ m)) = (step m).comp (trans n m h) :=
-  Nat.leRecOn_succ h _
-
-private lemma trans_self (n : ℕ) : trans n n le_rfl = RingHom.id (A n) :=
-  Nat.leRecOn_self _
-
-private lemma trans_comp {n m k : ℕ} (h : n ≤ m) (h' : m ≤ k) :
-    (trans m k h').comp (trans n m h) = trans n k (h.trans h') := by
-  induction h' with
-  | refl => rw [trans_self, RingHom.id_comp]
-  | step h' ih => rw [trans_succ h', trans_succ (h.trans h'), RingHom.comp_assoc, ih]
-
-private instance : DirectedSystem A (trans · · ·) where
-  map_self := fun {n} a => DFunLike.congr_fun (trans_self n) a
-  map_map := fun {_ _ _} h h' a => DFunLike.congr_fun (trans_comp h h') a
-
-private abbrev L := DirectLimit A trans
-private def inc (n : ℕ) : A n →+* L := DirectLimit.Ring.of A trans n
-
-private lemma inc_trans {n m : ℕ} (h : n ≤ m) (a : A n) :
-    inc m (trans n m h a) = inc n a :=
-  DirectLimit.Ring.of_f h a
-
-private lemma trans_param {n m : ℕ} (h : n ≤ m) : trans n m h (t n) = t m := by
-  induction h with
-  | refl => rw [trans_self]; rfl
-  | step h ih => rw [trans_succ h, RingHom.comp_apply, ih]; rfl
-
-private lemma inc_param (n : ℕ) : inc n (t n) = inc 0 u := by
-  rw [← trans_param (Nat.zero_le n), inc_trans]
-
-private lemma root_relation (n : ℕ) :
-    x n * x n = step n (t n) * x n := by
-  have h := AdjoinRoot.eval₂_root (quad (t n))
-  change (quad (t n)).eval₂ (step n) (x n) = 0 at h
-  simpa [quad, pow_two, sub_eq_zero] using h
-
-private def specialize (b : ℕ → Bool) : (n : ℕ) → A n →+* D
-  | 0 => RingHom.id D
-  | n + 1 => by
-    let f := specialize b n
-    let a := if b n then f (t n) else 0
-    exact AdjoinRoot.lift f a (by
-      change (quad (t n)).eval₂ f a = 0
-      cases hb : b n <;> simp [quad, a, hb, pow_two])
-
-private lemma specialize_step (b : ℕ → Bool) (n : ℕ) :
-    (specialize b (n+1)).comp (step n) = specialize b n := by
-  rw [specialize]
-  exact AdjoinRoot.lift_comp_of _
-
-private lemma specialize_trans (b : ℕ → Bool) {n m : ℕ} (h : n ≤ m) :
-    (specialize b m).comp (trans n m h) = specialize b n := by
-  induction h with
-  | refl => rw [trans_self, RingHom.comp_id]
-  | step h ih => rw [trans_succ h, ← RingHom.comp_assoc, specialize_step, ih]
-
-private lemma specialize_param (b : ℕ → Bool) (n : ℕ) : specialize b n (t n) = u := by
-  rw [← trans_param (Nat.zero_le n)]
-  exact DFunLike.congr_fun (specialize_trans b (Nat.zero_le n)) u
-
-private lemma specialize_root (b : ℕ → Bool) (n : ℕ) :
-    specialize b (n+1) (x n) = if b n then u else 0 := by
-  rw [specialize]
-  dsimp only [x]
-  rw [AdjoinRoot.lift_root, specialize_param]
-
-private def evalL (b : ℕ → Bool) : L →+* D :=
-  DirectLimit.Ring.lift A trans D (specialize b) fun _ _ h a =>
-    DFunLike.congr_fun (specialize_trans b h) a
-
-private lemma evalL_inc (b : ℕ → Bool) (n : ℕ) (a : A n) :
-    evalL b (inc n a) = specialize b n a := rfl
-
-private lemma step_injective (n : ℕ) : Function.Injective (step n) := by
-  let f : A (n+1) →+* A n :=
-    AdjoinRoot.lift (RingHom.id _) 0 (by simp [quad])
-  have hf : f.comp (step n) = RingHom.id _ := AdjoinRoot.lift_comp_of _
-  exact Function.LeftInverse.injective (g := f) (fun a => DFunLike.congr_fun hf a)
-
-private lemma trans_injective {n m : ℕ} (h : n ≤ m) : Function.Injective (trans n m h) := by
-  induction h with
-  | refl => rw [trans_self]; exact fun _ _ hab => hab
-  | step h ih => rw [trans_succ h]; exact (step_injective _).comp ih
-
-private lemma inc_injective (n : ℕ) : Function.Injective (inc n) := by
-  intro a b hab
-  obtain ⟨m, h, h', e⟩ := Quotient.exact hab
-  exact trans_injective h e
-
-private lemma stage_noetherian (n : ℕ) : IsNoetherianRing (A n) := by
-  induction n with
-  | zero => exact inferInstanceAs (IsNoetherianRing D)
-  | succ n ih =>
-    let : IsNoetherianRing (A n) := ih
-    change IsNoetherianRing ((A n)[X] ⧸ Ideal.span {quad (t n)})
-    infer_instance
-
-private lemma trans_flat {n m : ℕ} (h : n ≤ m) : (trans n m h).Flat := by
-  induction h with
-  | refl => rw [trans_self]; exact RingHom.Flat.id _
-  | @step m h ih =>
-    rw [trans_succ h]
-    apply ih.comp
-    change (algebraMap (A m) (AdjoinRoot (quad (t m)))).Flat
-    rw [RingHom.flat_algebraMap_iff]
-    have := (quad_monic (t m)).free_adjoinRoot
-    infer_instance
-
-private lemma exists_stage_finset (s : Finset L) (n : ℕ) :
-    ∃ m ≥ n, ∀ a ∈ s, ∃ b : A m, inc m b = a := by
+noncomputable def cut (s : Set ℕ) (g : G) : piece s := by
   classical
-  induction s using Finset.induction_on with
-  | empty => exact ⟨n, le_rfl, by simp⟩
-  | insert a s ha ih =>
-    obtain ⟨m, hm, hs⟩ := ih
-    obtain ⟨k, b, hb⟩ := DirectLimit.exists_eq_mk (f := trans) a
-    change a = inc k b at hb
-    refine ⟨max m k, hm.trans (le_max_left _ _), ?_⟩
-    intro z hz
-    rcases Finset.mem_insert.mp hz with rfl | hz
-    · exact ⟨trans k _ (le_max_right _ _) b, (inc_trans _ _).trans hb.symm⟩
-    · obtain ⟨c, hc⟩ := hs z hz
-      exact ⟨trans m _ (le_max_left _ _) c, (inc_trans _ _).trans hc⟩
+  exact ⟨g.filter (· ∈ s), by intro i hi; simp [hi]⟩
 
-set_option maxHeartbeats 1500000 in
-private lemma inc_flat (n : ℕ) : (inc n).Flat := by
+noncomputable def splitG (s : Set ℕ) : G ≃+ (piece sᶜ × piece s) := by
   classical
-  let : Algebra (A n) L := (inc n).toAlgebra
-  change Module.Flat (A n) L
-  apply Module.Flat.of_forall_isTrivialRelation
-  intro l f a ha
-  change ∑ i, inc n (f i) * a i = 0 at ha
-  obtain ⟨m, hm, h⟩ := exists_stage_finset (Finset.univ.image a) n
-  choose b hb using fun j => h (a j) (Finset.mem_image_of_mem a (Finset.mem_univ j))
-  let : Algebra (A n) (A m) := (trans n m hm).toAlgebra
-  have : Module.Flat (A n) (A m) := trans_flat hm
-  have hrel : ∑ i, f i • b i = 0 := by
-    change ∑ i, trans n m hm (f i) * b i = 0
-    apply inc_injective m
-    simpa only [map_sum, map_zero, map_mul, inc_trans, hb] using ha
-  obtain ⟨k, c, y, hy, hc⟩ := Module.Flat.isTrivialRelation_of_sum_smul_eq_zero (f := f) (x := b) hrel
-  refine ⟨k, c, fun j => inc m (y j), ?_, hc⟩
-  intro j
-  have e : b j = ∑ i, trans n m hm (c j i) * y i := hy j
-  change a j = ∑ i, inc n (c j i) * inc m (y i)
-  simpa only [map_sum, map_mul, inc_trans, hb] using congrArg (inc m) e
+  refine { toFun := fun g => (cut sᶜ g, cut s g), invFun := fun z => (z.1 : G) + z.2,
+           left_inv := ?_, right_inv := ?_, map_add' := ?_ }
+  · intro g; ext i; by_cases h : i ∈ s <;> simp [cut, h]
+  · rintro ⟨a,b⟩
+    apply Prod.ext
+    · apply Subtype.ext; ext i
+      by_cases h : i ∈ s
+      · have ha := a.property i (by simpa using h)
+        simp [cut, h, ha]
+      · have hb := b.property i h
+        simp [cut, h, hb]
+    · apply Subtype.ext; ext i
+      by_cases h : i ∈ s
+      · have ha := a.property i (by simpa using h)
+        simp [cut, h, ha]
+      · have hb := b.property i h
+        simp [cut, h, hb]
+  · intro a b; apply Prod.ext <;> apply Subtype.ext <;> ext i <;>
+      by_cases h : i ∈ s <;> simp [cut, h]
 
-private abbrev zeroChoice : ℕ → Bool := fun _ => false
-private def residueL (b : ℕ → Bool) : L →+* ZMod 2 :=
-  PowerSeries.constantCoeff.comp (evalL b)
+abbrev Stage (s : Finset ℕ) := AddMonoidAlgebra ℤ (piece (s : Set ℕ))
+noncomputable def incl (s : Finset ℕ) : Stage s →+* A :=
+  AddMonoidAlgebra.mapDomainRingHom ℤ (piece (s : Set ℕ)).subtype
 
-private def maximal : Ideal L := RingHom.ker (residueL zeroChoice)
-private instance : maximal.IsPrime := RingHom.ker_isPrime _
-private abbrev R := Localization.AtPrime maximal
+lemma stageNoeth (s : Finset ℕ) : IsNoetherianRing (Stage s) := by
+  letI : Finite (piece (s : Set ℕ)) := Finite.of_injective (fun g (i : s) => (g : G) i) (by
+    intro g h he; apply Subtype.ext; ext i
+    by_cases hi : i ∈ s
+    · exact congrFun he ⟨i,hi⟩
+    · rw [g.property i hi, h.property i hi])
+  letI : Module.Finite ℤ (Stage s) := Module.Finite.of_surjective
+    (AddMonoidAlgebra.coeffLinearEquiv ℤ (S := ℤ) (M := piece (s : Set ℕ))).symm.toLinearMap
+    (LinearEquiv.surjective _)
+  exact IsNoetherianRing.of_finite ℤ (Stage s)
 
-private def incl (n : ℕ) : A n →+* R := (algebraMap L R).comp (inc n)
-
-private lemma incl_flat (n : ℕ) : (incl n).Flat :=
-  (inc_flat n).comp (RingHom.flat_algebraMap_iff.mpr (IsLocalization.flat R maximal.primeCompl))
-
-private lemma exists_fraction_stage (f : Finset R) :
-    ∃ n, ∀ r ∈ f, ∃ a s : A n, inc n s ∈ maximal.primeCompl ∧ r * incl n s = incl n a := by
+lemma split_incl (s : Set ℕ) (g : piece s) : splitG s (g : G) = (0,g) := by
   classical
-  have h : ∀ r : R, ∃ (a : L) (s : maximal.primeCompl),
-      r * algebraMap L R s = algebraMap L R a := by
-    intro r
-    obtain ⟨⟨a, s⟩, h⟩ := IsLocalization.surj maximal.primeCompl r
-    exact ⟨a, s, h⟩
-  choose a s hs using h
-  obtain ⟨n, _, hn⟩ := exists_stage_finset
-    ((f.image a) ∪ (f.image fun r => (s r : L))) 0
-  refine ⟨n, fun r hr => ?_⟩
-  obtain ⟨a', ha'⟩ := hn (a r) (Finset.mem_union_left _ (Finset.mem_image_of_mem _ hr))
-  obtain ⟨s', hs'⟩ := hn (s r) (Finset.mem_union_right _ (Finset.mem_image_of_mem _ hr))
-  refine ⟨a', s', hs' ▸ ?_, ?_⟩
-  · exact (s r).property
-  · simpa only [incl, RingHom.comp_apply, ha', hs'] using hs r
+  apply Prod.ext <;> apply Subtype.ext <;> ext i
+  · change (cut sᶜ (g : G) : G) i = 0
+    by_cases h : i ∈ s
+    · simp [cut,h]
+    · simp [cut,h,g.property i h]
+  · change (cut s (g : G) : G) i = (g : G) i
+    by_cases h : i ∈ s
+    · simp [cut,h]
+    · simp [cut,h,g.property i h]
 
-private lemma finitePresentation_map {S T : Type} [CommRing S] [CommRing T]
-    [Algebra S T] [Module.Flat S T] [IsNoetherianRing S] (K : Ideal S) :
-    Module.FinitePresentation T (K.map (algebraMap S T)) := by
-  let e := AlgebraTensorModule.rid S T T
-  have he : (K.baseChange T).map e.toLinearMap = K.map (algebraMap S T) := by
-    rw [Submodule.baseChange_eq_span, Submodule.map_span, Ideal.map]
-    congr 1
-    ext x
-    constructor
-    · rintro ⟨_, ⟨y, hy, rfl⟩, rfl⟩
-      exact ⟨y, hy, by simp [e, Algebra.smul_def]⟩
-    · rintro ⟨y, hy, rfl⟩
-      exact ⟨1 ⊗ₜ[S] y, ⟨y, hy, rfl⟩, by simp [e, Algebra.smul_def]⟩
-  have := Module.finitePresentation_of_finite S K
-  exact Module.FinitePresentation.of_equiv
-    ((Submodule.toBaseChange.toLinearEquiv T K).trans (e.ofSubmodules _ _ he))
+lemma incl_single (s : Finset ℕ) (g : piece (s : Set ℕ)) (a : ℤ) :
+    incl s (single g a) = single (g : G) a := by simp [incl]
 
-set_option maxHeartbeats 1500000 in
-private lemma coherent : OMA.S_mo_260137.IsCoherentRing R := by
+lemma stageFlat (s : Finset ℕ) : letI := (incl s).toAlgebra; Module.Flat (Stage s) A := by
+  letI := (incl s).toAlgebra
+  let B := AddMonoidAlgebra (Stage s) (piece (s : Set ℕ)ᶜ)
+  let e : A ≃ₐ[ℤ] B := (AddMonoidAlgebra.domCongr ℤ ℤ (splitG (s : Set ℕ))).trans
+    (AddMonoidAlgebra.curryAlgEquiv ℤ)
+  have aux (g : piece (s : Set ℕ)) (a : ℤ) :
+      e (incl s (single g a)) = algebraMap (Stage s) B (single g a) := by
+    rw [incl_single]
+    simp [e, split_incl, B]
+  have he : e.toRingHom.comp (incl s) = algebraMap (Stage s) B := by
+    apply AddMonoidAlgebra.ringHom_ext
+    · exact aux 0
+    · intro g; exact aux g 1
+  let e' : A ≃ₐ[Stage s] B := { e.toRingEquiv with commutes' := RingHom.congr_fun he }
+  exact Module.Flat.of_linearEquiv e'.toLinearEquiv
+
+noncomputable def used (a : A) : Finset ℕ := a.coeff.support.biUnion Finsupp.support
+
+lemma liftStage (s : Finset ℕ) (a : A) (ha : used a ⊆ s) : ∃ z, incl s z = a := by
+  classical
+  have hh (g : a.coeff.support) : (g : G) ∈ piece (s : Set ℕ) := by
+    intro i hi
+    apply Finsupp.notMem_support_iff.mp
+    intro h
+    exact hi (ha (Finset.mem_biUnion.mpr ⟨g,g.property,h⟩))
+  refine ⟨∑ g ∈ a.coeff.support.attach, single ⟨g,hh g⟩ (a.coeff g), ?_⟩
+  rw [map_sum]
+  simp only [incl_single]
+  exact (Finset.sum_attach _ (fun g => single g (a.coeff g))).trans (AddMonoidAlgebra.sum_coeff_single a)
+
+lemma coherentA : IsCoherentRing A := by
   classical
   intro J hJ
-  obtain ⟨T, rfl⟩ := hJ
-  obtain ⟨n, hn⟩ := exists_fraction_stage T
-  choose a s hs ha using fun r : T => hn r r.property
-  let K : Ideal (A n) := Ideal.span (Set.range a)
-  have he : K.map (incl n) = Ideal.span (↑T : Set R) := by
+  obtain ⟨t,rfl⟩ := hJ
+  let s := t.biUnion used
+  have hl (a : t) : ∃ z, incl s z = (a : A) :=
+    liftStage s a (fun _ h => Finset.mem_biUnion.mpr ⟨a,a.property,h⟩)
+  choose z hz using hl
+  let K : Ideal (Stage s) := Ideal.span (↑(t.attach.image z) : Set (Stage s))
+  have he : K.map (incl s) = Ideal.span (↑t : Set A) := by
     rw [Ideal.map_span]
-    apply le_antisymm
-    · apply Ideal.span_le.mpr
-      rintro _ ⟨_, ⟨r, rfl⟩, rfl⟩
-      rw [← ha r]
-      exact Ideal.mul_mem_right _ _ (Ideal.subset_span r.property)
-    · apply Ideal.span_le.mpr
-      intro r hr
-      have hh : r * incl n (s ⟨r, hr⟩) ∈ Ideal.span (incl n '' Set.range a) := by
-        rw [ha ⟨r, hr⟩]
-        exact Ideal.subset_span ⟨_, ⟨⟨r, hr⟩, rfl⟩, rfl⟩
-      have hu : IsUnit (incl n (s ⟨r, hr⟩)) :=
-        IsLocalization.map_units R ⟨_, hs ⟨r, hr⟩⟩
-      obtain ⟨v, hv⟩ := hu
-      have hh' := Ideal.mul_mem_right (↑v⁻¹ : R) _ hh
-      change r ∈ Ideal.span (incl n '' Set.range a)
-      simpa only [← hv, mul_assoc, Units.mul_inv, mul_one] using hh'
+    congr 1
+    ext a
+    constructor
+    · rintro ⟨b,hb,rfl⟩
+      obtain ⟨x,_,rfl⟩ := Finset.mem_image.mp hb
+      rw [hz x]
+      exact x.property
+    · intro ha
+      exact ⟨z ⟨a,ha⟩, Finset.mem_image.mpr ⟨⟨a,ha⟩,Finset.mem_attach _ _,rfl⟩, hz _⟩
   rw [← he]
-  let : Algebra (A n) R := (incl n).toAlgebra
-  have : Module.Flat (A n) R := incl_flat n
-  have : IsNoetherianRing (A n) := stage_noetherian n
-  exact finitePresentation_map K
+  letI := (incl s).toAlgebra
+  letI : Module.Flat (Stage s) A := stageFlat s
+  letI : IsNoetherianRing (Stage s) := stageNoeth s
+  letI : Module.Finite (Stage s) K := Module.Finite.of_fg (show K.FG from ⟨_,rfl⟩)
+  letI : Module.FinitePresentation (Stage s) K := Module.finitePresentation_of_finite _ _
+  exact fpMap K
 
-private lemma specialize_agree {b c : ℕ → Bool} (n : ℕ) (h : ∀ i < n, b i = c i) :
-    specialize b n = specialize c n := by
-  induction n with
-  | zero => rfl
-  | succ n ih =>
-    apply AdjoinRoot.ringHom_ext
-    · change (specialize b (n+1)).comp (step n) =
-        (specialize c (n+1)).comp (step n)
-      rw [specialize_step, specialize_step, ih fun i hi => h i (by omega)]
-    · change specialize b (n+1) (x n) = specialize c (n+1) (x n)
-      rw [specialize_root, specialize_root, h n (Nat.lt_succ_self n)]
+def sign2 (a : ZMod 2) : ℤ := if a = 0 then 1 else -1
+lemma sign2_add (a b : ZMod 2) : sign2 (a + b) = sign2 a * sign2 b := by
+  fin_cases a <;> fin_cases b <;> decide
+lemma sign2_cast (a : ZMod 2) : (sign2 a : ZMod 2) = 1 := by
+  fin_cases a <;> decide
 
-private lemma residue_stage (b : ℕ → Bool) (n : ℕ) :
-    PowerSeries.constantCoeff.comp (specialize b n) =
-      PowerSeries.constantCoeff.comp (specialize zeroChoice n) := by
-  induction n with
-  | zero => rfl
-  | succ n ih =>
-    apply AdjoinRoot.ringHom_ext
-    · change (PowerSeries.constantCoeff.comp (specialize b (n+1))).comp (step n) =
-        (PowerSeries.constantCoeff.comp (specialize zeroChoice (n+1))).comp (step n)
-      rw [RingHom.comp_assoc, RingHom.comp_assoc, specialize_step, specialize_step, ih]
-    · change PowerSeries.constantCoeff (specialize b (n+1) (x n)) =
-        PowerSeries.constantCoeff (specialize zeroChoice (n+1) (x n))
-      rw [specialize_root, specialize_root]
-      cases b n <;> simp [zeroChoice, u]
+def coord (o : Option ℕ) (g : G) : ZMod 2 := o.elim 0 (fun j => g j)
+noncomputable def charG (o : Option ℕ) : Multiplicative G →* ℤ where
+  toFun g := sign2 (coord o g.toAdd)
+  map_one' := by cases o <;> simp [coord, sign2]
+  map_mul' x y := by
+    cases o with
+    | none => simp [coord, sign2]
+    | some j => exact sign2_add (x.toAdd j) (y.toAdd j)
 
-private lemma residue_eq (b : ℕ → Bool) : residueL b = residueL zeroChoice := by
-  apply DirectLimit.Ring.hom_ext
-  intro n
-  exact residue_stage b n
+noncomputable def evalA (o : Option ℕ) : A →+* ℤ :=
+  (AddMonoidAlgebra.lift ℤ ℤ G (charG o)).toRingHom
+lemma evalA_single (o : Option ℕ) (g : G) (c : ℤ) :
+    evalA o (single g c) = c * sign2 (coord o g) := by
+  change (AddMonoidAlgebra.lift ℤ ℤ G (charG o)) (single g c) = _
+  rw [AddMonoidAlgebra.lift_single]
+  simp [charG]
 
-private def evalR (b : ℕ → Bool) : R →+* D :=
-  IsLocalization.lift (M := maximal.primeCompl) (g := evalL b) fun d => by
-    apply PowerSeries.isUnit_iff_constantCoeff.mpr
-    apply isUnit_iff_ne_zero.mpr
-    change residueL b d ≠ 0
-    rw [residue_eq]
-    exact d.property
+noncomputable def redA : A →+* ZMod 2 := (Int.castRingHom _).comp (evalA none)
+lemma red_eval (o : Option ℕ) (a : A) : (evalA o a : ZMod 2) = redA a := by
+  change (Int.castRingHom (ZMod 2)).comp (evalA o) a = redA a
+  induction a using AddMonoidAlgebra.induction_linear with
+  | zero => simp
+  | add a b ha hb => simp only [map_add, ha, hb]
+  | single g c => simp [redA, evalA_single, sign2_cast]
 
-private lemma evalR_incl (b : ℕ → Bool) (n : ℕ) (a : A n) :
-    evalR b (incl n a) = specialize b n a := by
-  unfold evalR incl
-  rw [RingHom.comp_apply, IsLocalization.lift_eq]
-  rfl
+noncomputable def P : Ideal A := RingHom.ker redA
+instance pprime : P.IsPrime := RingHom.ker_isPrime redA
+abbrev R := Localization.AtPrime P
 
-private def prime : Ideal L := RingHom.ker (evalL zeroChoice)
-private instance : prime.IsPrime := RingHom.ker_isPrime _
-private abbrev B := Localization.AtPrime prime
+lemma coherentR : IsCoherentRing R := localCoherent P.primeCompl coherentA
 
-private lemma compl_le : maximal.primeCompl ≤ prime.primeCompl := by
-  intro a ha hp
-  apply ha
-  change PowerSeries.constantCoeff (evalL zeroChoice a) = 0
-  change evalL zeroChoice a = 0 at hp
-  rw [hp, map_zero]
+noncomputable def evaQ (o : Option ℕ) : A →+* ℚ := (Int.castRingHom _).comp (evalA o)
+lemma evaUnits (o : Option ℕ) (s : P.primeCompl) : IsUnit (evaQ o s) := by
+  apply isUnit_iff_ne_zero.mpr
+  intro h
+  change (evalA o (s : A) : ℚ) = 0 at h
+  have hz : evalA o (s : A) = 0 := by exact_mod_cast h
+  have hred := red_eval o (s : A)
+  rw [hz, Int.cast_zero] at hred
+  exact s.property hred.symm
 
-private instance : Algebra R B :=
-  IsLocalization.localizationAlgebraOfSubmonoidLe R B _ _ compl_le
+noncomputable def evalR (o : Option ℕ) : R →+* ℚ := IsLocalization.lift (evaUnits o)
+@[simp] lemma evalR_apply (o : Option ℕ) (a : A) :
+    evalR o (algebraMap A R a) = evaQ o a := IsLocalization.lift_eq _ _
 
-private instance : IsScalarTower L R B :=
-  IsLocalization.localization_isScalarTower_of_submonoid_le R B _ _ compl_le
-
-private lemma flat_B : Module.Flat R B := by
-  have := IsLocalization.isLocalization_of_submonoid_le R B _ _ compl_le
-  exact IsLocalization.flat B (prime.primeCompl.map (algebraMap L R))
-
-private def baseB : D →+* B := (algebraMap L B).comp (inc 0)
-private def tR : R := incl 0 u
-private def xnR (n : ℕ) : R := incl (n+1) (x n)
-
-private lemma baseB_u_isUnit : IsUnit (baseB u) := by
-  apply IsLocalization.map_units B (⟨inc 0 u, ?_⟩ : prime.primeCompl)
-  change evalL zeroChoice (inc 0 u) ≠ 0
-  exact PowerSeries.X_ne_zero
-
-private lemma B_root_zero (n : ℕ) : algebraMap L B (inc (n+1) (x n)) = 0 := by
-  let a := inc (n+1) (x n)
-  let d := inc 0 u - a
-  have hd : d ∈ prime.primeCompl := by
-    change evalL zeroChoice d ≠ 0
-    rw [show d = inc 0 u - inc (n+1) (x n) from rfl, map_sub, evalL_inc, evalL_inc,
-      specialize_root]
-    simp [specialize, zeroChoice, u]
-  have hz : d * a = 0 := by
-    have e := congrArg (inc (n+1)) (root_relation n)
-    have ht : inc (n+1) (step n (t n)) = inc 0 u := inc_param (n+1)
-    rw [map_mul, map_mul, ht] at e
-    change (inc 0 u - a) * a = 0
-    rw [sub_mul, ← e, sub_self]
-  have hu := IsLocalization.map_units B (⟨d, hd⟩ : prime.primeCompl)
-  apply (mul_left_mem_nonZeroDivisors_eq_zero_iff hu.mem_nonZeroDivisors).mp
-  rw [← map_mul, hz, map_zero]
-
-private lemma B_stage (n : ℕ) :
-    (algebraMap L B).comp (inc n) = baseB.comp (specialize zeroChoice n) := by
-  induction n with
-  | zero => rfl
-  | succ n ih =>
-    apply AdjoinRoot.ringHom_ext
-    · change ((algebraMap L B).comp (inc (n+1))).comp (step n) =
-        (baseB.comp (specialize zeroChoice (n+1))).comp (step n)
-      have hi : (inc (n+1)).comp (step n) = inc n := by
-        apply RingHom.ext
-        intro a
-        have e := inc_trans (Nat.le_succ n) a
-        rw [trans_succ (n := n) (m := n) le_rfl, trans_self, RingHom.comp_id] at e
-        exact e
-      rw [RingHom.comp_assoc, RingHom.comp_assoc, specialize_step, hi, ih]
-    · change algebraMap L B (inc (n+1) (x n)) =
-        baseB (specialize zeroChoice (n+1) (x n))
-      rw [B_root_zero, specialize_root]
-      simp [zeroChoice]
-
-private lemma B_evalL (a : L) : algebraMap L B a = baseB (evalL zeroChoice a) := by
-  induction a using DirectLimit.induction with
-  | _ n a => exact DFunLike.congr_fun (B_stage n) a
-
-private lemma alt_zero : baseB.comp (evalR zeroChoice) = algebraMap R B := by
-  apply IsLocalization.ringHom_ext maximal.primeCompl
-  apply RingHom.ext
-  intro a
-  change baseB (evalR zeroChoice (algebraMap L R a)) = algebraMap R B (algebraMap L R a)
-  rw [← IsScalarTower.algebraMap_apply L R B, B_evalL]
-  unfold evalR
-  rw [IsLocalization.lift_eq]
-
-private def v : B := ↑baseB_u_isUnit.unit⁻¹
-
-private lemma tR_mul_v : algebraMap R B tR * v = 1 := by
-  change algebraMap R B (algebraMap L R (inc 0 u)) * v = 1
-  rw [← IsScalarTower.algebraMap_apply L R B]
-  change baseB u * v = 1
-  rw [← baseB_u_isUnit.unit_spec]
-  exact Units.mul_inv _
-
-private def f : R[X] →ₐ[R] B := aeval v
-
-set_option maxHeartbeats 1500000 in
-private lemma f_surj : Function.Surjective f := by
-  intro z
-  obtain ⟨⟨a, d⟩, h⟩ := IsLocalization.surj prime.primeCompl z
-  let g := evalL zeroChoice (d : L)
-  have hg : g ≠ 0 := d.prop
-  obtain ⟨w, hw⟩ := PowerSeries.isUnit_divided_by_X_pow_order hg
-  let k := g.order.toNat
-  have hd : (u ^ k) * (w : D) = g := by
-    rw [hw]
-    exact PowerSeries.X_pow_order_mul_divXPowOrder
-  have hdB : algebraMap L B d = baseB u ^ k * baseB (w : D) := by
-    calc
-      algebraMap L B d = baseB g := B_evalL d
-      _ = baseB (u ^ k * (w : D)) := congrArg baseB hd.symm
-      _ = _ := by rw [map_mul, map_pow]
-  refine ⟨C (incl 0 (evalL zeroChoice a * (↑w⁻¹ : D))) * X ^ k, ?_⟩
-  have hunit := IsLocalization.map_units B d
-  apply (IsUnit.mul_left_inj hunit).mp
-  change z * algebraMap L B d = algebraMap L B a at h
-  rw [h]
-  rw [map_mul f, map_pow f]
-  simp only [f, aeval_C, aeval_X]
-  rw [show ∀ s : D, algebraMap R B (incl 0 s) = baseB s from
-    fun s => (IsScalarTower.algebraMap_apply L R B (inc 0 s)).symm]
-  rw [B_evalL a, hdB, map_mul baseB]
-  have huv : baseB u * v = 1 := by
-    rw [← show algebraMap R B tR = baseB u from
-      (IsScalarTower.algebraMap_apply L R B (inc 0 u)).symm]
-    exact tR_mul_v
-  have hpow : v ^ k * baseB u ^ k = 1 := by
-    rw [← mul_pow, mul_comm v, huv, one_pow]
-  have hinv : baseB (↑w⁻¹ : D) * baseB (w : D) = 1 := by rw [← map_mul, Units.inv_mul, map_one]
-  calc
-    baseB (evalL zeroChoice a) * baseB (↑w⁻¹ : D) * v ^ k *
-        (baseB u ^ k * baseB (w : D)) =
-      baseB (evalL zeroChoice a) * (baseB (↑w⁻¹ : D) * baseB (w : D)) *
-        (v ^ k * baseB u ^ k) := by ring
-    _ = _ := by rw [hinv, hpow, mul_one, mul_one]
-
-private def kernel : Ideal R[X] := RingHom.ker f.toRingHom
-
-private lemma flat_quotient_of_surj {S P Q : Type} [CommRing S] [CommRing P] [CommRing Q]
-    [Algebra S P] [Algebra S Q] (φ : P →ₐ[S] Q) (hφ : Function.Surjective φ)
-    (hQ : Module.Flat S Q) : Module.Flat S (P ⧸ RingHom.ker φ) :=
-  Module.Flat.of_linearEquiv (Ideal.quotientKerAlgEquivOfSurjective (f := φ) hφ).toLinearEquiv
-
-private def alt (b : ℕ → Bool) : R →+* B := baseB.comp (evalR b)
-
-private lemma alt_incl_agree (n : ℕ) {b : ℕ → Bool}
-    (h : ∀ i < n, b i = false) (a : A n) :
-    alt b (incl n a) = algebraMap R B (incl n a) := by
-  rw [← alt_zero]
-  change baseB (evalR b (incl n a)) = baseB (evalR zeroChoice (incl n a))
-  rw [evalR_incl, evalR_incl, specialize_agree n h]
-
-set_option maxHeartbeats 1500000 in
-private lemma kernel_not_fg : ¬ kernel.FG := by
+lemma evalA_same (a : A) (j : ℕ) (h : j ∉ used a) : evalA (some j) a = evalA none a := by
   classical
-  rintro ⟨T, hT⟩
-  let U : Finset R := T.biUnion fun p => p.support.image p.coeff
-  obtain ⟨n, hn⟩ := exists_fraction_stage U
-  let b : ℕ → Bool := fun i => decide (i = n)
-  have hb : ∀ i < n, b i = false := by
-    intro i hi
-    simp [b, Nat.ne_of_lt hi]
-  have hU (r : R) (hr : r ∈ U) : alt b r = algebraMap R B r := by
-    obtain ⟨a, s, hs, h⟩ := hn r hr
-    have hu : IsUnit (algebraMap R B (incl n s)) :=
-      (IsLocalization.map_units R (⟨inc n s, hs⟩ : maximal.primeCompl)).map (algebraMap R B)
-    apply hu.mul_left_injective
-    calc
-      alt b r * algebraMap R B (incl n s) = alt b (r * incl n s) := by
-        rw [map_mul, alt_incl_agree n hb]
-      _ = algebraMap R B (incl n a) := by rw [h, alt_incl_agree n hb]
-      _ = _ := by rw [← h, map_mul]
-  let g : R[X] →+* B := eval₂RingHom (alt b) v
-  have hle : kernel ≤ RingHom.ker g := by
-    rw [← hT]
+  change (AddMonoidAlgebra.lift ℤ ℤ G (charG (some j))) a =
+    (AddMonoidAlgebra.lift ℤ ℤ G (charG none)) a
+  simp only [AddMonoidAlgebra.lift_apply, Finsupp.sum]
+  apply Finset.sum_congr rfl
+  intro g hg
+  have hz : g j = 0 := Finsupp.notMem_support_iff.mp (fun hj => h (Finset.mem_biUnion.mpr ⟨g,hg,hj⟩))
+  simp [charG, coord, hz]
+
+lemma evalR_same_of (a b : A) (r : R) (he : r * algebraMap A R b = algebraMap A R a)
+    (s : b ∈ P.primeCompl) (j : ℕ) (ha : j ∉ used a) (hb : j ∉ used b) :
+    evalR (some j) r = evalR none r := by
+  have H (o : Option ℕ) : evalR o r * evaQ o b = evaQ o a := by
+    simpa only [map_mul, evalR_apply] using congrArg (evalR o) he
+  have hqa : evaQ (some j) a = evaQ none a := by simp [evaQ, evalA_same a j ha]
+  have hqb : evaQ (some j) b = evaQ none b := by simp [evaQ, evalA_same b j hb]
+  apply mul_right_cancel₀ (evaUnits none ⟨b,s⟩).ne_zero
+  rw [H none, ← hqa, ← hqb, H (some j)]
+
+lemma killA (a : A) (h : evalA none a = 0) : ∃ b : A, evalA none b ≠ 0 ∧ b * a = 0 := by
+  classical
+  let T := a.coeff.support
+  let f : G → A := fun g => 1 + single g 1
+  let b := ∏ g ∈ T, f g
+  refine ⟨b, ?_, ?_⟩
+  · simp [b, f, map_prod, evalA_single, coord, sign2]
+  have hinv (g : G) (hg : g ∈ T) : b * single g 1 = b := by
+    have hgg : g + g = 0 := by
+      ext i
+      change g i + g i = 0
+      exact (show ∀ x : ZMod 2, x + x = 0 from by intro x; fin_cases x <;> decide) (g i)
+    have hf : f g * single g 1 = f g := by
+      simp [f, add_mul, AddMonoidAlgebra.single_mul_single, hgg, ← AddMonoidAlgebra.one_def, add_comm]
+    obtain ⟨d, hd⟩ := Finset.dvd_prod_of_mem (f := f) hg
+    change b = f g * d at hd
+    rw [hd, mul_right_comm, hf]
+  have hterm (g : G) (hg : g ∈ T) (c : ℤ) : b * single g c = c • b := by
+    have eq : single g c = c • (single g 1 : A) := by simp
+    rw [eq, mul_smul_comm, hinv g hg]
+  have Ha : ∑ g ∈ T, single g (a.coeff g) = a := AddMonoidAlgebra.sum_coeff_single a
+  have hsum : ∑ g ∈ T, a.coeff g = 0 := by
+    have hh := congrArg (evalA none) Ha
+    simpa [map_sum, evalA_single, coord, sign2, h] using hh
+  rw [← Ha, Finset.mul_sum]
+  calc
+    _ = ∑ g ∈ T, (a.coeff g) • b := Finset.sum_congr rfl fun g hg => hterm g hg _
+    _ = 0 := by rw [← Finset.sum_smul, hsum, zero_smul]
+
+lemma killR (r : R) (hr : evalR none r = 0) :
+    ∃ b : R, evalR none b ≠ 0 ∧ b * r = 0 := by
+  obtain ⟨⟨a,s⟩,hs⟩ := IsLocalization.surj P.primeCompl r
+  have H := congrArg (evalR none) hs
+  have hz : evalA none a = 0 := by
+    simp only [map_mul, evalR_apply, hr, zero_mul] at H
+    have hh : (evalA none a : ℚ) = 0 := H.symm
+    exact_mod_cast hh
+  obtain ⟨b,hb,hba⟩ := killA a hz
+  refine ⟨algebraMap A R b, ?_, ?_⟩
+  · rw [evalR_apply]
+    change (evalA none b : ℚ) ≠ 0
+    exact_mod_cast hb
+  · obtain ⟨v,hv⟩ := IsLocalization.map_units R s
+    have hv0 : (algebraMap A R b * r) * (v : R) = 0 := by
+      rw [mul_assoc, hv, hs, ← map_mul, hba, map_zero]
+    exact (v.mul_left_inj.mp (hv0.trans (zero_mul _).symm))
+
+lemma flatQ : letI := (evalR none).toAlgebra; Module.Flat R ℚ := by
+  letI := (evalR none).toAlgebra
+  let M := (nonZeroDivisors ℚ).comap (evalR none).toMonoidHom
+  letI : IsLocalization M ℚ := by
+    refine ⟨⟨?_,?_,?_⟩⟩
+    · intro s; exact isUnit_iff_ne_zero.mpr (mem_nonZeroDivisors_iff_ne_zero.mp s.property)
+    · intro q
+      refine ⟨((q.num : R), ⟨(q.den : R), ?_⟩), ?_⟩
+      · change (evalR none) (q.den : R) ∈ nonZeroDivisors ℚ
+        simp [mem_nonZeroDivisors_iff_ne_zero]
+      · change q * evalR none (q.den : R) = evalR none (q.num : R)
+        simp only [map_natCast, map_intCast]
+        have hden : (q.den : ℚ) ≠ 0 := by exact_mod_cast q.den_ne_zero
+        exact ((div_eq_iff hden).mp (Rat.num_div_den q)).symm
+    · intro x y h
+      change evalR none x = evalR none y at h
+      obtain ⟨b,hb,he⟩ := killR (x-y) (by simp [h])
+      exact ⟨⟨b,mem_nonZeroDivisors_iff_ne_zero.mpr hb⟩, by rwa [mul_sub, sub_eq_zero] at he⟩
+  exact IsLocalization.flat ℚ M
+
+open Polynomial
+noncomputable def evPoly (o : Option ℕ) : Polynomial R →+* ℚ := eval₂RingHom (evalR o) (1/2)
+noncomputable def badI : Ideal (Polynomial R) := RingHom.ker (evPoly none)
+
+lemma evC (o : Option ℕ) (r : R) : evPoly o (C r) = evalR o r := by simp [evPoly]
+lemma evX (o : Option ℕ) : evPoly o X = 1/2 := by simp [evPoly]
+
+lemma evSurj : Function.Surjective (evPoly none) := by
+  have invN (n : ℕ) (hn : n ≠ 0) : ∃ p : Polynomial R, evPoly none p = (n : ℚ)⁻¹ := by
+    induction n using Nat.strong_induction_on with
+    | h n ih =>
+      by_cases hodd : n % 2 = 1
+      · let s : P.primeCompl := ⟨(n : A), by
+          change redA (n : A) ≠ 0
+          rw [map_natCast]
+          intro he
+          have hh := (ZMod.natCast_eq_zero_iff n 2).mp he
+          omega⟩
+        obtain ⟨v,hv⟩ := IsLocalization.map_units R s
+        have hv' : (v : R) = n := by simpa [s] using hv
+        refine ⟨C (↑v⁻¹), ?_⟩
+        rw [evC]
+        have hnq : (n : ℚ) ≠ 0 := by exact_mod_cast hn
+        have H := congrArg (evalR none) (show (↑v⁻¹ : R) * n = 1 by rw [← hv']; simp)
+        have he : evalR none (↑v⁻¹ : R) * (n : ℚ) = 1 := by simpa using H
+        simpa only [one_div] using (eq_div_iff hnq).mpr he
+      · let k := n / 2
+        have hk : k < n := by dsimp [k]; omega
+        have hk0 : k ≠ 0 := by dsimp [k]; omega
+        have hn' : n = 2*k := by dsimp [k]; omega
+        obtain ⟨p,hp⟩ := ih k hk hk0
+        refine ⟨p * X, ?_⟩
+        simp only [map_mul, hp, evX, one_div, hn', Nat.cast_mul, Nat.cast_ofNat, mul_inv_rev]
+  intro q
+  obtain ⟨p,hp⟩ := invN q.den q.den_ne_zero
+  refine ⟨C (q.num : R) * p, ?_⟩
+  rw [map_mul, evC, map_intCast, hp, ← div_eq_mul_inv, Rat.num_div_den]
+
+lemma flatG {S : Type*} [CommRing S] (f : S →+* ℚ) (x : ℚ)
+    (hf : Function.Surjective (Polynomial.eval₂RingHom f x))
+    (h : letI := f.toAlgebra; Module.Flat S ℚ) :
+    Module.Flat S (Polynomial S ⧸ RingHom.ker (Polynomial.eval₂RingHom f x)) := by
+  letI := f.toAlgebra
+  let F := Polynomial.eval₂RingHom f x
+  let e : (Polynomial S ⧸ RingHom.ker F) ≃+* ℚ := RingHom.quotientKerEquivOfSurjective hf
+  have he (r : S) : e (Ideal.Quotient.mk _ (Polynomial.C r)) = f r := by
+    change F (Polynomial.C r) = f r
+    simp [F]
+  let e' : (Polynomial S ⧸ RingHom.ker F) ≃ₐ[S] ℚ := { e with commutes' := he }
+  exact Module.Flat.of_linearEquiv e'.toLinearEquiv
+
+lemma polReg {S : Type*} [CommRing S] (p : Polynomial S) (h : (1 - C 2 * X) * p = 0) : p = 0 := by
+  ext n
+  simp only [Polynomial.coeff_zero]
+  have H (i : ℕ) := congrArg (fun q : Polynomial S => q.coeff i) h
+  simp only [sub_mul, one_mul, Polynomial.coeff_sub, mul_assoc, coeff_C_mul, Polynomial.coeff_zero, sub_eq_zero] at H
+  induction n with
+  | zero => simpa using H 0
+  | succ n ih => simpa [coeff_X_mul, ih] using H (n+1)
+
+lemma evDiff {S : Type*} [CommRing S] (f : S →+* ℚ) (x : ℚ) (r : S) :
+    eval₂RingHom f x (1 - C r) = 1 - f r := by
+  rw [map_sub, map_one]
+  simp
+
+lemma regMem {S : Type*} [CommRing S] (f : S →+* ℚ) :
+    eval₂RingHom f (1/2) (1 - C 2 * X) = 0 := by
+  rw [map_sub, map_one, map_mul]
+  change 1 - eval₂ f (1/2) (C 2) * eval₂ f (1/2) X = 0
+  rw [eval₂_C, eval₂_X, map_ofNat]
+  norm_num
+
+lemma badNotFG : ¬ badI.FG := by
+  classical
+  rintro ⟨t, ht⟩
+  let c := t.biUnion fun p => p.support.image p.coeff
+  have H (r : R) : ∃ a : A, ∃ b : P.primeCompl,
+      r * algebraMap A R (b : A) = algebraMap A R a := by
+    obtain ⟨⟨a,b⟩,h⟩ := IsLocalization.surj P.primeCompl r
+    exact ⟨a,b,h⟩
+  choose a b hab using H
+  let s := c.biUnion fun r => used (a r) ∪ used (b r : A)
+  obtain ⟨j,hj⟩ := Infinite.exists_notMem_finset s
+  have hr (r : R) (h : r ∈ c) : evalR (some j) r = evalR none r := by
+    apply evalR_same_of (a r) (b r) r (hab r) (b r).property j
+    · intro hja; exact hj (Finset.mem_biUnion.mpr ⟨r,h,Finset.mem_union_left _ hja⟩)
+    · intro hjb; exact hj (Finset.mem_biUnion.mpr ⟨r,h,Finset.mem_union_right _ hjb⟩)
+  have htj : badI ≤ RingHom.ker (evPoly (some j)) := by
+    rw [← ht]
     apply Ideal.span_le.mpr
     intro p hp
-    have hp' : p ∈ T := Finset.mem_coe.mp hp
-    have hmap : p.map (alt b) = p.map (algebraMap R B) := by
-      ext k
-      rw [coeff_map, coeff_map]
-      by_cases hk : k ∈ p.support
-      · apply hU
-        exact Finset.mem_biUnion.mpr ⟨p, hp', Finset.mem_image_of_mem _ hk⟩
-      · rw [notMem_support_iff.mp hk, map_zero, map_zero]
-    have hpk : f p = 0 := by
-      have hpk : p ∈ kernel := hT ▸ Ideal.subset_span hp
-      exact hpk
-    change p.eval₂ (alt b) v = 0
-    rw [eval₂_eq_eval_map, hmap, ← eval₂_eq_eval_map]
-    exact hpk
-  have hx : C (xnR n) ∈ kernel := by
-    change f (C (xnR n)) = 0
-    simp only [f, aeval_C]
-    change algebraMap R B (algebraMap L R (inc (n+1) (x n))) = 0
-    rw [← IsScalarTower.algebraMap_apply L R B, B_root_zero]
-  have hh : g (C (xnR n)) = 0 := hle hx
-  change (C (xnR n)).eval₂ (alt b) v = 0 at hh
-  rw [eval₂_C] at hh
-  change baseB (evalR b (incl (n+1) (x n))) = 0 at hh
-  rw [evalR_incl, specialize_root] at hh
-  simp only [b, decide_true, ite_true] at hh
-  exact baseB_u_isUnit.ne_zero hh
+    have hh : evPoly (some j) p = evPoly none p := by
+      change eval₂ (evalR (some j)) (1/2) p = eval₂ (evalR none) (1/2) p
+      simp only [Polynomial.eval₂_eq_sum, Polynomial.sum]
+      exact Finset.sum_congr rfl (fun i hi => by
+        rw [hr (p.coeff i) (Finset.mem_biUnion.mpr ⟨p,hp,Finset.mem_image.mpr ⟨i,hi,rfl⟩⟩)])
+    have hz : p ∈ badI := ht ▸ Ideal.subset_span hp
+    exact hh.trans hz
+  let g : G := Finsupp.single j 1
+  let z : A := single g 1
+  let q : Polynomial R := 1 - C (algebraMap A R z)
+  have hq : q ∈ badI := by
+    change eval₂RingHom (evalR none) (1/2) (1 - C (algebraMap A R z)) = 0
+    rw [evDiff, evalR_apply]
+    simp [evaQ, z, evalA_single, coord, sign2]
+  have hbad : eval₂RingHom (evalR (some j)) (1/2) (1 - C (algebraMap A R z)) = 0 := htj hq
+  rw [evDiff, evalR_apply] at hbad
+  norm_num [evaQ, z, evalA_single, coord, g, sign2] at hbad
 
-set_option maxHeartbeats 1500000 in
-private lemma kernel_not_projective : ¬ Module.Projective R[X] kernel := by
-  intro hp
-  apply kernel_not_fg
-  apply projective_ideal_fg kernel (C tR * X - 1) _ (polynomial_regular tR) hp
-  change f (C tR * X - 1) = 0
-  simp [f, tR_mul_v]
+end OMACounter
 
-set_option maxHeartbeats 1500000 in
-private lemma rejectCriterion {S P : Type} [CommRing S] [CommRing P] [Algebra S P]
-    (hloc : IsLocalRing S)
-    (hc : OMA.S_mo_260137.IsCoherentRing S)
-    (φ : S[X] →ₐ[S] P) (hφ : Function.Surjective φ) (hP : Module.Flat S P)
-    (hproj : ¬ Module.Projective S[X] (RingHom.ker φ)) :
-    ¬ (type_of% @OMA.S_mo_260137.main) := by
-  intro h
-  apply hproj
-  have hflat := flat_quotient_of_surj (S := S) (P := S[X]) (Q := P) φ hφ hP
-  exact ((@h S _ hloc hc (RingHom.ker φ)).mp hflat).1
+open OMACounter Polynomial
 
-end OMA.Mo260137
-
-set_option maxHeartbeats 1500000 in
 theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_260137.main) := by
-  open OMA.Mo260137 in
-  exact rejectCriterion (S := R) (P := B) (Localization.AtPrime.isLocalRing (P := maximal))
-    coherent f f_surj flat_B kernel_not_projective
+  intro h
+  letI := ((h R coherentR badI).mp (flatG (evalR none) (1/2) evSurj flatQ)).1
+  have ha : (1 - C 2 * X : Polynomial R) ∈ badI := regMem (evalR none)
+  exact badNotFG (projFg badI ⟨_,ha⟩ polReg)

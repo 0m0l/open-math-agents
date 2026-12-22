@@ -26,17 +26,6 @@ theorem semisimplePart_unique {n : ℕ} {M S T : Matrix (Fin n) (Fin n) ℂ}
   exact (Module.End.isNilpotent_isSemisimple_unique
     hS.2.1 hS.1 hT.2.1 hT.1 hS.2.2 hT.2.2 (by simp)).2
 
-theorem semisimplePart_exists {n : ℕ} (M : Matrix (Fin n) (Fin n) ℂ) :
-    ∃ S, IsSemisimplePart M S := by
-  obtain ⟨N, hN, S, hS, hnil, hsemi, hsum⟩ :=
-    Module.End.exists_isNilpotent_isSemisimple (f := Matrix.toLinAlgEquiv' M)
-  refine ⟨Matrix.toLinAlgEquiv'.symm S, ?_⟩
-  have hcomm : Commute N S :=
-    Algebra.commute_of_mem_adjoin_singleton_of_commute hS
-      (Algebra.commute_of_mem_adjoin_self hN).symm
-  simpa only [IsSemisimplePart, AlgEquiv.apply_symm_apply, hsum,
-    add_sub_cancel_right] using And.intro hsemi (And.intro hnil hcomm)
-
 def family (t : ℂ) : Matrix (Fin 2) (Fin 2) ℂ := !![t, 1; 0, 0]
 
 theorem family_sq (t : ℂ) : family t ^ 2 = t • family t := by

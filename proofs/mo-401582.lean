@@ -1,63 +1,63 @@
 import OMAStatements.S_mo_401582
 import Mathlib
 
-open scoped BigOperators
-open OMA.S_mo_401582
-
-private lemma uniq (s : Finset ℝ) (w : ℝ → ℝ)
-    (H : ∀ n < s.card, ∑ r ∈ s, w r * r^n = 0) : ∀ r ∈ s, w r = 0 := by
-  classical
-  induction s using Finset.induction_on generalizing w with
-  | empty => simp
-  | @insert x s hx ih =>
-    have aux (n : ℕ) (hn : n < s.card) : ∑ r ∈ s, (w r * (r-x)) * r^n = 0 := by
-      have h1 := H (n+1) (by simp [hx]; omega)
-      have h0 := H n (by simp [hx]; omega)
-      simp only [Finset.sum_insert hx, pow_succ] at h1
-      simp only [Finset.sum_insert hx] at h0
-      simp_rw [show ∀ r : ℝ, (w r * (r-x)) * r^n = w r * (r^n*r) - w r * r^n * x by intro r; ring]
-      rw [Finset.sum_sub_distrib, ← Finset.sum_mul]
-      linear_combination h1 - x*h0
-    have hs (r : ℝ) (hr : r ∈ s) : w r = 0 := by
-      have hz := ih _ aux r hr
-      exact (mul_eq_zero.mp hz).resolve_right (sub_ne_zero.mpr (fun e => hx (e ▸ hr)))
-    intro r hr
-    rcases Finset.mem_insert.mp hr with rfl | hr
-    · have hz := H 0 (by simp [hx])
-      simpa [hx, Finset.sum_eq_zero (fun r hr => hs r hr)] using hz
-    · exact hs r hr
-
-private lemma oddid (a : ℝ →₀ ℝ) (h : ℝ) (hh : h ≠ 0) (k : ℕ) :
-    moment a (2*k+1) = moment a (2*k) - quadraticValue a h k * h := by
-  unfold moment quadraticValue Finsupp.sum
-  rw [Finset.sum_mul, ← Finset.sum_sub_distrib]
-  apply Finset.sum_congr rfl
-  intro r hr
-  by_contra h_c; push_neg at h_c
-  grind
-
+open OMA.S_mo_401582 in
 theorem OMA.solution : type_of% @OMA.S_mo_401582.main := by
+  intro h d a b hh ha hb hk
   classical
-  intro h d a b hh ha hb H
-  let s := a.support ∪ b.support
-  have bound : s.card ≤ 2*d := by
-    have := Finset.card_union_le a.support b.support
-    dsimp [s]; omega
-  have rep (c : ℝ →₀ ℝ) (hc : c.support ⊆ s) (n : ℕ) : moment c n = ∑ r ∈ s, c r * r^n := by
-    apply Finset.sum_subset hc
-    intro r hr hn
-    simp [Finsupp.notMem_support_iff.mp hn]
-  have hz (n : ℕ) (hn : n < s.card) : ∑ r ∈ s, (a r - b r) * r^n = 0 := by
-    simp_rw [sub_mul]
-    rw [Finset.sum_sub_distrib, ← rep a Finset.subset_union_left, ← rep b Finset.subset_union_right, sub_eq_zero]
-    have he := H (n/2) (by omega)
-    rcases (show n = 2*(n/2) ∨ n = 2*(n/2)+1 by omega) with e | e
-    · simpa only [← e] using he.1
-    · have q := oddid a h hh (n/2)
-      rw [he.1, he.2, ← oddid b h hh, ← e] at q
-      simpa only [← e] using q
+  set s : Finset ℝ := a.support ∪ b.support with hsdef
+  have hs : s.card ≤ 2 * d := (Finset.card_union_le _ _).trans (by omega)
+  have hsa : a.support ⊆ s := Finset.subset_union_left
+  have hsb : b.support ⊆ s := Finset.subset_union_right
+  have hm : ∀ (c : ℝ →₀ ℝ), c.support ⊆ s → ∀ m, moment c m = ∑ r ∈ s, c r * r ^ m := by
+    intro c hc m
+    unfold moment
+    exact Finsupp.sum_of_support_subset c hc _ (by simp)
+  have hq : ∀ (c : ℝ →₀ ℝ), c.support ⊆ s → ∀ k, quadraticValue c h k =
+      (∑ r ∈ s, c r * r ^ (2 * k) - ∑ r ∈ s, c r * r ^ (2 * k + 1)) / h := by
+    intro c hc k
+    unfold quadraticValue
+    rw [Finsupp.sum_of_support_subset c hc _ (by simp), ← Finset.sum_sub_distrib, Finset.sum_div]
+    apply Finset.sum_congr rfl
+    intro r _
+    field_simp
+    ring
+  have hmom : ∀ m, m < 2 * d → ∑ r ∈ s, a r * r ^ m = ∑ r ∈ s, b r * r ^ m := by
+    intro m hmd
+    obtain ⟨k, hk2 | hk2⟩ := Nat.even_or_odd' m
+    · subst hk2
+      have := (hk k (by omega)).1
+      rwa [hm a hsa, hm b hsb] at this
+    · subst hk2
+      have h1 := hk k (by omega)
+      have e1 := h1.1
+      have e2 := h1.2
+      rw [hm a hsa, hm b hsb] at e1
+      rw [hq a hsa, hq b hsb] at e2
+      have e3 := e2
+      field_simp at e3
+      linarith
+  let e := s.equivFin.symm
+  have key := Matrix.eq_zero_of_forall_pow_sum_mul_pow_eq_zero
+    (f := fun j : Fin s.card => ((e j : s) : ℝ)) (v := fun j => a (e j) - b (e j))
+    (fun i j hij => e.injective (Subtype.ext hij))
+    (fun i => by
+      have hi : (i : ℕ) < 2 * d := lt_of_lt_of_le i.2 hs
+      have h1 : ∑ j : Fin s.card, (a (e j) - b (e j)) * ((e j : s) : ℝ) ^ (i : ℕ) =
+          ∑ x : s, (a x - b x) * (x : ℝ) ^ (i : ℕ) :=
+        Equiv.sum_comp e (fun x : s => (a x - b x) * (x : ℝ) ^ (i : ℕ))
+      rw [h1, Finset.sum_coe_sort s (fun r : ℝ => (a r - b r) * r ^ (i : ℕ))]
+      simp_rw [sub_mul]
+      rw [Finset.sum_sub_distrib, hmom i hi, sub_self])
   ext r
   by_cases hr : r ∈ s
-  · exact sub_eq_zero.mp (uniq s _ hz r hr)
-  · simp [s] at hr
-    simp [hr.1, hr.2]
+  · have := congrFun key (e.symm ⟨r, hr⟩)
+    simp at this
+    linarith
+  · have h1 : a r = 0 := by
+      by_contra hne
+      exact hr (hsa (Finsupp.mem_support_iff.2 hne))
+    have h2 : b r = 0 := by
+      by_contra hne
+      exact hr (hsb (Finsupp.mem_support_iff.2 hne))
+    rw [h1, h2]

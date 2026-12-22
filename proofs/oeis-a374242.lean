@@ -1,5 +1,16 @@
 import OMAStatements.S_oeis_a374242
 import Mathlib
+open Bool renaming or_eq_true → 𝓬,false_eq_true → 𝔗
+open Finset renaming sum_add_distrib → 𝒥,sum_sub_distrib → 𝒩,mem_range → 𝒱,sum_congr → 𝒲,mul_sum → 𝒵,sum_range_succ → 𝒾,sum_ite_eq' → 𝓆,sum_eq_zero → 𝓇,prod_congr → 𝓊,range → 𝓌,prod_ite_eq' → 𝓐,prod_range_add → 𝓙,sum_subset → 𝓥,sum_comm → 𝓧,induction_on → 𝓳,sum_mul → 𝓾,sum_range_add → 𝔅,sum_ite_irrel → 𝔇,sum_ite_eq → 𝔑,mem_univ → 𝔜,sum_neg_distrib → 𝔵,sum_insert → 𝔶,prod_eq_one → 𝔷,mem_insert_self → 𝔸,mem_insert_of_mem → 𝔹
+open Fintype renaming bijective_iff_injective_and_card → 𝒷,sum_sum_type → 𝓭,sum_unique → 𝔬
+open Function renaming Injective → 𝓲,iterate_succ_apply' → 𝓹,iterate_add_apply → 𝔪,Surjective → 𝔫
+open Int renaming emod_eq_of_lt → 𝒪,emod_eq_emod_iff_emod_sub_eq_zero → 𝒯,add_mul_emod_self_right → 𝒶,natCast_natAbs → 𝒿,emod_lt_of_pos → 𝓀,natAbs_dvd_natAbs → 𝓁,emod_add_mul_ediv → 𝓂,emod_nonneg → 𝓉,natAbs_pos → 𝓎,isUnit_iff_natAbs_eq → 𝓓,natAbs_neg → 𝓗,add_mul_ediv_right → 𝓘,cast_sub → 𝓣,cast_one → 𝓫,natCast_mod → 𝓮,castRingHom → 𝓯,natAbs_mul → 𝓴,cast_ofNat → 𝓵,natAbs_eq → 𝓸,cast_mul → 𝓻,cast_natCast → 𝓼,cast_zero → 𝔁,cast_ite → 𝔈,ediv_lt_iff_lt_mul → 𝔉,ediv_mul_add_emod → 𝔍,mul_ediv_cancel → 𝔔,natAbs_natCast → 𝔚,add_emod_right → 𝔛,ediv_nonneg → 𝔣,zero_emod → 𝔤,cast_neg → 𝔦,cast_det → 𝔧,cast_add → 𝔨
+open Int.ModEq renaming refl → 𝒬,sub → 𝓰,mul → 𝓱,add → 𝔖
+open List renaming all_eq_true → 𝒻,cons_append → 𝓛,nil_append → 𝓠,mem_permutations' → 𝓩,finRange → 𝓷,cons_perm_iff_perm_erase → 𝓽,ofFn → 𝔀,mem_map → 𝔂,map_permutations' → 𝔄,mem_finRange → 𝔘,append_assoc → 𝔙,any_eq_true → 𝔡,map → 𝔩,sum_eq_zero → 𝔾,getElem?_eq_getElem → 𝕀
+open Matrix renaming fromBlocks → 𝒜,det_mul → 𝒞,of → 𝒦,det_submatrix_equiv_self → 𝒰,mul_apply → 𝒳,det_of_isLowerTriangular → 𝒴,of_apply → 𝒸,transpose_apply → 𝒹,fromBlocks_multiply → 𝒽,det_transpose → 𝓋,one_apply → 𝓍,det_diagonal → 𝓏,det → 𝓚,diagonal → 𝓜,det_one → 𝓢,submatrix_apply → 𝓿,det_fin_two → 𝔊,det_unique → 𝔐,sub_apply → 𝔒,mul_assoc → 𝔓,one_mul → 𝔞,det_neg → 𝔟,zero_apply → 𝔭,transpose_transpose → 𝔮,transpose_nonsing_inv → 𝔯,transpose_mul → 𝔰,one_mulVec → 𝔱,mulVec_mulVec → 𝔲,exists_mulVec_eq_zero_iff → 𝔳,add_apply → 𝔴
+open Nat renaming dist → 𝒢,cast_one → 𝓃,cast_ofNat → 𝓅,cast_add → 𝓈,cast_mul → 𝓑,mod_eq_of_lt → 𝓒,cast_sub → 𝓖,cast_zero → 𝓦,strong_induction_on → 𝓨,mul_comm → 𝓪,not_odd_iff_even → 𝓶,mul_succ → 𝓺,le_mul_of_pos_right → 𝔃,add_mod → 𝔎,twoStepInduction → 𝔏,one_ne_zero → 𝔢,cast_inj → 𝔥
+open ZMod renaming intCast_zmod_eq_zero_iff_dvd → 𝓔
+
 
 /- Combined proof assembled from the merged child components. Credits to the original authors. -/
 
@@ -53,7 +64,7 @@ private theorem natural_determinants :
         (if r=0 then (if j=0 then 2 else -2) else 0) := by
     have hlen : 4*(h+1)+5=4*h+5+1+1+1+1 := by omega
     rw [hlen]
-    simp only [corner,Finset.sum_range_succ]
+    simp only [corner,𝒾                    ]
     -- Expanding all four new terms leaves a constant in each of the four cells.
     rcases (show r=0 ∨ r=1 by omega) with rfl|rfl <;>
       rcases (show j=0 ∨ j=1 by omega) with rfl|rfl <;>
@@ -63,7 +74,7 @@ private theorem natural_determinants :
         (if r=0 then (if j=0 then -2 else 2) else 0) := by
     have hlen : 4*(h+1)+3=4*h+3+1+1+1+1 := by omega
     rw [hlen]
-    simp only [corner,Finset.sum_range_succ]
+    simp only [corner,𝒾                    ]
     rcases (show r=0 ∨ r=1 by omega) with rfl|rfl <;>
       rcases (show j=0 ∨ j=1 by omega) with rfl|rfl <;>
       simp (disch := omega) [initial,kernel] <;> omega
@@ -75,7 +86,7 @@ private theorem natural_determinants :
       have a := corner_four h 0 0 (by decide) (by decide)
       have b := corner_four h 1 0 (by decide) (by decide)
       have c := corner_four h 1 1 (by decide) (by decide)
-      simp only [↓reduceIte, Nat.one_ne_zero] at a b c
+      simp only [↓reduceIte, 𝔢              ] at a b c
       exact ⟨by omega,by omega,by omega⟩
   have corners_three (h : ℕ) : corner (4*h+3) 0 1=2*(h:ℤ)+1 ∧
       corner (4*h+3) 1 0=1 ∧ corner (4*h+3) 1 1=0 := by
@@ -85,7 +96,7 @@ private theorem natural_determinants :
       have a := corner_three h 0 1 (by decide) (by decide)
       have b := corner_three h 1 0 (by decide) (by decide)
       have c := corner_three h 1 1 (by decide) (by decide)
-      simp only [↓reduceIte,Nat.one_ne_zero] at a b c
+      simp only [↓reduceIte,𝔢              ] at a b c
       exact ⟨by omega,by omega,by omega⟩
   let entry (i j : ℕ) : ℤ :=
     if i=j then 1 else if i<j then (j:ℤ)-i else (i:ℤ)-j
@@ -96,44 +107,44 @@ private theorem natural_determinants :
     unfold entry
     have hi := i.isLt
     have hj := j.isLt
-    have habs := Int.natCast_natAbs ((i.val:ℤ)-j.val)
+    have habs := 𝒿                  ((i.val:ℤ)-j.val)
     by_cases h : 0 ≤ (i.val:ℤ)-j.val
     · rw [abs_of_nonneg h] at habs
       split_ifs <;> try omega
-      rw [Nat.cast_sub (by omega : 1 ≤ ((i.val:ℤ)-j.val).natAbs), Nat.cast_one, habs]
+      rw [𝓖            (by omega : 1 ≤ ((i.val:ℤ)-j.val).natAbs), 𝓃           , habs]
       ring
     · rw [abs_of_neg (by omega : (i.val:ℤ)-j.val < 0)] at habs
       split_ifs <;> try omega
-      rw [Nat.cast_sub (by omega : 1 ≤ ((i.val:ℤ)-j.val).natAbs), Nat.cast_one, habs]
+      rw [𝓖            (by omega : 1 ≤ ((i.val:ℤ)-j.val).natAbs), 𝓃           , habs]
       ring
   let prev {n : ℕ} (h : ℕ) (i : Fin n) : Fin n := ⟨i.val-h,by have := i.isLt; omega⟩
-  let delta (n : ℕ) : Matrix (Fin n) (Fin n) ℤ := Matrix.of fun i j =>
+  let delta (n : ℕ) : Matrix (Fin n) (Fin n) ℤ := 𝒦         fun i j =>
     (if j=i then 1 else 0) -
     (if j=prev 1 i then (if i.val=0 then 0 else if i.val=1 then 1 else 2) else 0) +
     (if j=prev 2 i then (if 2 ≤ i.val then 1 else 0) else 0)
-  let green (n : ℕ) : Matrix (Fin n) (Fin n) ℤ := Matrix.of fun i j => kernel i.val j.val
+  let green (n : ℕ) : Matrix (Fin n) (Fin n) ℤ := 𝒦         fun i j => kernel i.val j.val
   have det_green (n : ℕ) : (green n).det=1 := by
-    rw [Matrix.det_of_isLowerTriangular]
+    rw [𝒴                              ]
     · simp [green,kernel_diag]
     · intro i j h
       change i.val < j.val at h
       exact if_pos h
   have det_delta (n : ℕ) : (delta n).det=1 := by
     have diag (i : Fin n) : delta n i i=1 := by
-      simp only [delta,Matrix.of_apply,↓reduceIte,Fin.ext_iff,prev]
+      simp only [delta,𝒸              ,↓reduceIte,Fin.ext_iff,prev]
       split_ifs <;> omega
-    rw [Matrix.det_of_isLowerTriangular]
+    rw [𝒴                              ]
     · simp [diag]
     · intro i j h
       change i.val < j.val at h
-      simp only [delta,Matrix.of_apply,Fin.ext_iff,prev]
+      simp only [delta,𝒸              ,Fin.ext_iff,prev]
       split_ifs <;> omega
   have delta_mul {n : ℕ} (M : Matrix (Fin n) (Fin n) ℤ) (i j : Fin n) :
       (delta n*M) i j = M i j -
         (if i.val=0 then 0 else if i.val=1 then 1 else 2) * M (prev 1 i) j +
         (if 2 ≤ i.val then 1 else 0) * M (prev 2 i) j := by
-    simp [Matrix.mul_apply,delta,sub_mul,add_mul,ite_mul,
-      Finset.sum_add_distrib,Finset.sum_sub_distrib]
+    simp [𝒳               ,delta,sub_mul,add_mul,ite_mul,
+      𝒥                     ,𝒩                     ]
   have rows {n : ℕ} (i j : Fin n) :
       (delta n*toep (n:=n) (Equiv.refl _)) i j =
         if i.val<2 then initial i.val j.val
@@ -153,14 +164,14 @@ private theorem natural_determinants :
       rwa [show i.val-2+2=i.val by omega,show i.val-2+1=i.val-1 by omega] at h
   have transformed_low {n : ℕ} (i j : Fin n) (hi : 2 ≤ i.val) :
       (delta n*toep (n:=n) (Equiv.refl _)*green n) i j = if i=j then 1 else 0 := by
-    rw [Matrix.mul_apply]
+    rw [𝒳               ]
     simp only [rows,if_neg (by omega : ¬i.val<2),add_mul,
-      ite_mul,one_mul,zero_mul,Finset.sum_add_distrib,Finset.sum_ite_eq',Finset.mem_univ,↓reduceIte]
-    simpa only [green,Matrix.of_apply,prev,Fin.ext_iff] using step_two i.val j.val hi
+      ite_mul,one_mul,zero_mul,𝒥                     ,𝓆                 ,𝔜              ,↓reduceIte]
+    simpa only [green,𝒸              ,prev,Fin.ext_iff] using step_two i.val j.val hi
   have transformed_high {n : ℕ} (i j : Fin n) (hi : i.val<2) :
       (delta n*toep (n:=n) (Equiv.refl _)*green n) i j=corner n i.val j.val := by
-    rw [Matrix.mul_apply]
-    simp only [rows,if_pos hi,green,Matrix.of_apply,corner]
+    rw [𝒳               ]
+    simp only [rows,if_pos hi,green,𝒸              ,corner]
     exact Fin.sum_univ_eq_sum_range (fun z => initial i.val z * kernel z j.val) n
   have determinant_corner (n : ℕ) (hn : 2 ≤ n) :
       (toep (n:=n) (Equiv.refl _)).det =
@@ -169,9 +180,9 @@ private theorem natural_determinants :
     let A := toep (n:=2+m) (Equiv.refl _)
     let M := delta (2+m)*A*green (2+m)
     let e : Fin 2 ⊕ Fin m ≃ Fin (2+m) := finSumFinEquiv
-    let X : Matrix (Fin 2) (Fin 2) ℤ := Matrix.of fun i j => corner (2+m) i.val j.val
-    let Y : Matrix (Fin 2) (Fin m) ℤ := Matrix.of fun i j => M (e (.inl i)) (e (.inr j))
-    have h : M.submatrix e e=Matrix.fromBlocks X Y 0 (1 : Matrix (Fin m) (Fin m) ℤ) := by
+    let X : Matrix (Fin 2) (Fin 2) ℤ := 𝒦         fun i j => corner (2+m) i.val j.val
+    let Y : Matrix (Fin 2) (Fin m) ℤ := 𝒦         fun i j => M (e (.inl i)) (e (.inr j))
+    have h : M.submatrix e e=𝒜                 X Y 0 (1 : Matrix (Fin m) (Fin m) ℤ) := by
       ext (i|i) (j|j)
       · exact transformed_high _ _ (by change i.val<2; exact i.isLt)
       · rfl
@@ -184,15 +195,15 @@ private theorem natural_determinants :
         · rfl
       · change M (Fin.natAdd 2 i) (Fin.natAdd 2 j)=(1 : Matrix (Fin m) (Fin m) ℤ) i j
         rw [show M (Fin.natAdd 2 i) (Fin.natAdd 2 j)=_ from transformed_low _ _ (by simp)]
-        simp [Fin.ext_iff,Matrix.one_apply]
-    have detM : M.det=A.det := by simp [M,Matrix.det_mul,det_delta,det_green]
-    rw [←detM,←Matrix.det_submatrix_equiv_self e M,h,Matrix.det_fromBlocks_zero₂₁,
-      Matrix.det_one,mul_one,Matrix.det_fin_two]
+        simp [Fin.ext_iff,𝓍               ]
+    have detM : M.det=A.det := by simp [M,𝒞             ,det_delta,det_green]
+    rw [←detM,←𝒰                               e M,h,Matrix.det_fromBlocks_zero₂₁,
+      𝓢             ,mul_one,𝔊                 ]
     rfl
   have natural_four_add_one (h : ℕ) :
       (toep (n:=4*h+1) (Equiv.refl _)).det=2*(h:ℤ)+1 := by
     cases h with
-    | zero => simp [Matrix.det_unique,toep]
+    | zero => simp [𝔐                ,toep]
     | succ h =>
       have he : 4*(h+1)+1=4*h+5 := by omega
       rw [he,determinant_corner _ (by omega)]
@@ -217,7 +228,7 @@ theorem identity_odd_formula (n : ℕ) (hn : Odd n) :
     change 2*h+1=_
     omega
   · rw [hh]
-    rw [natural_determinants.2,Int.natAbs_neg]
+    rw [natural_determinants.2,𝓗             ]
     rw [show 2*(h:ℤ)+1=((2*h+1:ℕ):ℤ) by simp]
     change 2*h+1=_
     omega
@@ -237,7 +248,7 @@ theorem evenBlocks {p : Type} [Fintype p] [DecidableEq p] (C D : Matrix p p ℤ)
     rw [show S=fromBlocks (1 : Matrix p p ℤ) 1 0 1 from rfl,
       show L=fromBlocks (C-D) 0 D (C+D) from rfl,fromBlocks_multiply,fromBlocks_multiply]
     simp [add_comm]
-  have hh := congrArg Matrix.det hm
+  have hh := congrArg 𝓚          hm
   rw [det_mul,det_mul,hs,mul_one,one_mul] at hh
   exact hh.trans (det_fromBlocks_zero₁₂ (C-D) D (C+D))
 
@@ -251,8 +262,8 @@ theorem six_lower (σ : Equiv.Perm (Fin 5)) (hn : (toep (n:=6) σ).det ≠ 0) :
         tri (1+e) (a+d) (b+c) (1+c) (a+b) (1+a)
     | _ => 0
   let value (i : Fin 5) : ℤ := (i.val : ℤ)+1
-  let digits : List ℤ := List.ofFn (value ∘ σ)
-  let standard : List ℤ := List.ofFn value
+  let digits : List ℤ := 𝔀         (value ∘ σ)
+  let standard : List ℤ := 𝔀         value
   have hd : (toep (n:=6) σ).det = sixValue digits := by
     let x (i : Fin 5) := ((σ i).val+1 : ℤ)
     let C : Matrix (Fin 3) (Fin 3) ℤ := !![1,x 0,x 1; x 0,1,x 0; x 1,x 0,1]
@@ -260,13 +271,13 @@ theorem six_lower (σ : Equiv.Perm (Fin 5)) (hn : (toep (n:=6) σ).det ≠ 0) :
     let e : Fin 3 ⊕ Fin 3 ≃ Fin 6 := (Equiv.sumCongr (Equiv.refl _) Fin.revPerm).trans finSumFinEquiv
     have hm : (toep (n:=6) σ).submatrix e e = fromBlocks C D D C := by
       ext (i|i) (j|j) <;> fin_cases i <;> fin_cases j <;> rfl
-    rw [← Matrix.det_submatrix_equiv_self e (toep (n:=6) σ),hm,evenBlocks,det_fin_three,det_fin_three]
+    rw [← 𝒰                               e (toep (n:=6) σ),hm,evenBlocks,det_fin_three,det_fin_three]
     rfl
   let lowerBound (v : ℤ) := v == 0 || decide (9 ≤ v.natAbs)
   have all : standard.permutations'.all (fun a => lowerBound (sixValue a)) = true := by
     decide +kernel
-  have hm : digits ∈ standard.permutations' := List.mem_permutations'.mpr (σ.ofFn_comp_perm value)
-  have hc := List.all_eq_true.mp all digits hm
+  have hm : digits ∈ standard.permutations' := 𝓩.mpr                      (σ.ofFn_comp_perm value)
+  have hc := 𝒻.mp                all digits hm
   rw [hd] at hn ⊢
   simpa [lowerBound,hn] using hc
 
@@ -291,12 +302,12 @@ theorem oddBlocks {p z : Type} [Fintype p] [DecidableEq p] [Fintype z] [Decidabl
     exact (Matrix.det_fromBlocks_zero₂₁ (1:Matrix p p ℤ) _ (1:Matrix (p ⊕ z) (p ⊕ z) ℤ)).trans (by simp)
   have eq : M*S = S*L := by
     ext (i|i|i) (j|j|j) <;>
-      simp [M,S,L,Q, Matrix.fromBlocks, Matrix.mul_apply, Fintype.sum_sum_type, Matrix.one_apply,
-        ite_mul, mul_ite, Finset.sum_ite_eq', Finset.sum_ite_eq]
+      simp [M,S,L,Q, 𝒜                , 𝒳               , 𝓭                   , 𝓍               ,
+        ite_mul, mul_ite, 𝓆                 , 𝔑                ]
     abel
   have prod : M.det=(C-D).det*Q.det := by
-    have h := congrArg Matrix.det eq
-    rw [Matrix.det_mul,Matrix.det_mul,idS,mul_one,one_mul] at h
+    have h := congrArg 𝓚          eq
+    rw [𝒞             ,𝒞             ,idS,mul_one,one_mul] at h
     exact h.trans (Matrix.det_fromBlocks_zero₁₂ (C-D) _ Q)
   simpa only [Q,det_fromBlocks_one₂₂] using prod
 
@@ -304,7 +315,7 @@ set_option maxRecDepth 16000 in
 set_option maxHeartbeats 0 in
 theorem nine_min : IsLeast {v : ℕ | ∃ σ : Equiv.Perm (Fin 8), (toep (n:=9) σ).det ≠ 0 ∧
     v = (toep (n:=9) σ).det.natAbs} 5 := by
-  let digits (σ : Equiv.Perm (Fin 8)) := List.ofFn fun i => ((σ i).val + 1 : ℤ)
+  let digits (σ : Equiv.Perm (Fin 8)) := 𝔀         fun i => ((σ i).val + 1 : ℤ)
   let sym4 (a b c d e f g h i j : ℤ) : Matrix (Fin 4) (Fin 4) ℤ :=
     !![a,b,c,d; b,e,f,g; c,f,h,i; d,g,i,j]
 
@@ -347,9 +358,9 @@ theorem nine_min : IsLeast {v : ℕ | ∃ σ : Equiv.Perm (Fin 8), (toep (n:=9) 
       ext i j; fin_cases i <;> fin_cases j <;> rfl
     have hm2 : C+D-V*(W+W) = sym4 (adj (1+(x 7)) (x 3) (x 3)) (adj ((x 0)+(x 6)) (x 3) (x 2)) (adj ((x 1)+(x 5)) (x 3) (x 1)) (adj ((x 2)+(x 4)) (x 3) (x 0)) (adj (1+(x 5)) (x 2) (x 2)) (adj ((x 0)+(x 4)) (x 2) (x 1)) (adj ((x 1)+(x 3)) (x 2) (x 0)) (adj (1+(x 3)) (x 1) (x 1)) (adj ((x 0)+(x 2)) (x 1) (x 0)) (adj (1+(x 1)) (x 0) (x 0)) := by
       ext i j
-      simp only [Matrix.sub_apply,Matrix.mul_apply,Fintype.sum_unique,Matrix.add_apply]
+      simp only [𝔒               ,𝒳               ,𝔬                 ,𝔴               ]
       fin_cases i <;> fin_cases j <;> first | rfl | exact adj_comm _ _ _
-    rw [← Matrix.det_submatrix_equiv_self E (toep (n:=9) σ), hm,oddBlocks,hm1,hm2,det4num_ok,det4num_ok]
+    rw [← 𝒰                               E (toep (n:=9) σ), hm,oddBlocks,hm1,hm2,det4num_ok,det4num_ok]
     rfl
 
   have modEq_det4num {modulus a b c d e f g h i j a' b' c' d' e' f' g' h' i' j' : ℤ}
@@ -365,7 +376,7 @@ theorem nine_min : IsLeast {v : ℕ | ∃ σ : Equiv.Perm (Fin 8), (toep (n:=9) 
       (hj : Int.ModEq modulus j j')
       : Int.ModEq modulus (det4num a b c d e f g h i j) (det4num a' b' c' d' e' f' g' h' i' j') := by
     unfold det4num
-    all_goals repeat' first | assumption | apply Int.ModEq.refl | apply Int.ModEq.mul | apply Int.ModEq.sub | apply Int.ModEq.add
+    all_goals repeat' first | assumption | apply 𝒬              | apply 𝓱             | apply 𝓰             | apply 𝔖            
 
   have modEq_nineMinus {modulus a b c d e f g h a' b' c' d' e' f' g' h' : ℤ}
       (ha : Int.ModEq modulus a a')
@@ -379,7 +390,7 @@ theorem nine_min : IsLeast {v : ℕ | ∃ σ : Equiv.Perm (Fin 8), (toep (n:=9) 
       : Int.ModEq modulus (nineMinus [a,b,c,d,e,f,g,h]) (nineMinus [a',b',c',d',e',f',g',h']) := by
     unfold nineMinus
     apply modEq_det4num
-    all_goals repeat' first | assumption | apply Int.ModEq.refl | apply Int.ModEq.mul | apply Int.ModEq.sub
+    all_goals repeat' first | assumption | apply 𝒬              | apply 𝓱             | apply 𝓰            
 
   let lowerPair (q : ℕ) (a b : ℤ) : Bool :=
     if q ≤ a.natAbs then true else if a=0 then true else b == 0 || decide (q ≤ a.natAbs*b.natAbs)
@@ -388,9 +399,9 @@ theorem nine_min : IsLeast {v : ℕ | ∃ σ : Equiv.Perm (Fin 8), (toep (n:=9) 
       q ≤ (a*b).natAbs := by
     have ha : a ≠ 0 := left_ne_zero_of_mul hn
     have hb : b ≠ 0 := right_ne_zero_of_mul hn
-    rw [Int.natAbs_mul]
+    rw [𝓴             ]
     by_cases hq : q ≤ a.natAbs
-    · exact hq.trans (Nat.le_mul_of_pos_right a.natAbs (Int.natAbs_pos.mpr hb))
+    · exact hq.trans (𝔃                       a.natAbs (𝓎.mpr              hb))
     · simpa [lowerPair,hq,ha,hb] using h
 
   let prime : Fin 24 → ℤ := ![65537,65539,65543,65551,65557,65563,65579,65581,65587,65599,65609,65617,65629,65633,65647,65651,65657,65677,65687,65699,65701,65707,65713,65717]
@@ -412,7 +423,7 @@ theorem nine_min : IsLeast {v : ℕ | ∃ σ : Equiv.Perm (Fin 8), (toep (n:=9) 
   let batch : List ℤ → List ℤ → Bool := fun
     | [a,b,c,d], [f,g,h,i] =>
       let value := nineMinus [a,b,c,d,encode 0 f g h i,encode 1 f g h i,encode 2 f g h i,encode 3 f g h i]
-      (List.finRange 24).all fun r => safe (prime r) value || small ([a,b,c,d] ++ suffix r f g h i)
+      (𝓷             24).all fun r => safe (prime r) value || small ([a,b,c,d] ++ suffix r f g h i)
     | _, _ => false
 
   let walk : ℕ → List ℤ → List ℤ → Bool := Nat.rec batch fun _ visit pre pool =>
@@ -424,60 +435,60 @@ theorem nine_min : IsLeast {v : ℕ | ∃ σ : Equiv.Perm (Fin 8), (toep (n:=9) 
 
   have decoded (r : Fin 24) (j : Fin 4) (f g h i : ℤ) :
       Int.ModEq (prime r) (encode j f g h i) (![f,g,h,i] (order r j)) := by
-    have eq := ((((coeff_ok r j 0).mul (Int.ModEq.refl f)).add ((coeff_ok r j 1).mul (Int.ModEq.refl g))).add
-      ((coeff_ok r j 2).mul (Int.ModEq.refl h))).add ((coeff_ok r j 3).mul (Int.ModEq.refl i))
+    have eq := ((((coeff_ok r j 0).mul (𝒬              f)).add ((coeff_ok r j 1).mul (𝒬              g))).add
+      ((coeff_ok r j 2).mul (𝒬              h))).add ((coeff_ok r j 3).mul (𝒬              i))
     generalize ht : order r j = t at eq ⊢
     fin_cases t <;> simpa [encode] using eq
 
   have safe_lower {p z a : ℤ} (hp : 18 ≤ p) (hs : safe p z = true) (hr : Int.ModEq p z a) :
       a = 0 ∨ 9 ≤ a.natAbs := by
     change z%p = a%p at hr
-    simp only [safe,Bool.or_eq_true,beq_iff_eq,decide_eq_true_eq] at hs
+    simp only [safe,𝓬              ,beq_iff_eq,decide_eq_true_eq] at hs
     rw [hr] at hs
     by_contra he
-    have lo : -9<a := by rcases Int.natAbs_eq a with q|q <;> omega
-    have hi : a<9 := by rcases Int.natAbs_eq a with q|q <;> omega
+    have lo : -9<a := by rcases 𝓸             a with q|q <;> omega
+    have hi : a<9 := by rcases 𝓸             a with q|q <;> omega
     by_cases hz : 0 ≤ a
-    · rw [Int.emod_eq_of_lt hz (by omega)] at hs
+    · rw [𝒪                 hz (by omega)] at hs
       omega
-    · have h : a%p = a+p := (Int.add_emod_right a p).symm.trans (Int.emod_eq_of_lt (by omega) (by omega))
+    · have h : a%p = a+p := (𝔛                  a p).symm.trans (𝒪                 (by omega) (by omega))
       rw [h] at hs
       omega
 
   let keys (r : Fin 24) : List (Fin 4) := [order r 0,order r 1,order r 2,order r 3]
 
   have allOrders : ([0,1,2,3] : List (Fin 4)).permutations'.all
-      (fun l => (List.finRange 24).any fun r => keys r == l) = true := by decide +kernel
+      (fun l => (𝓷             24).any fun r => keys r == l) = true := by decide +kernel
 
   have cover (f g h i : ℤ) {s : List ℤ} (hle : s.Perm [f,g,h,i]) : ∃ r : Fin 24, s = suffix r f g h i := by
     let pick : Fin 4 → ℤ := ![f,g,h,i]
-    have hm : s ∈ (([0,1,2,3] : List (Fin 4)).map pick).permutations' := List.mem_permutations'.mpr hle
-    rw [← List.map_permutations'] at hm
-    obtain ⟨l,hl,rfl⟩ := List.mem_map.mp hm
-    obtain ⟨r,_,he⟩ := List.any_eq_true.mp (List.all_eq_true.mp allOrders l hl)
+    have hm : s ∈ (([0,1,2,3] : List (Fin 4)).map pick).permutations' := 𝓩.mpr                      hle
+    rw [← 𝔄                     ] at hm
+    obtain ⟨l,hl,rfl⟩ := 𝔂.mp            hm
+    obtain ⟨r,_,he⟩ := 𝔡.mp                (𝒻.mp                allOrders l hl)
     have hh : keys r = l := beq_iff_eq.mp he
-    exact ⟨r,congrArg (List.map pick) hh.symm⟩
+    exact ⟨r,congrArg (𝔩        pick) hh.symm⟩
 
   have batch_sound (pre pool s : List ℤ) (hm : s.Perm pool) (hc : batch pre pool = true) : small (pre++s) = true := by
     unfold batch at hc
     split at hc
     next a b c d f g h i =>
       obtain ⟨r,rfl⟩ := cover f g h i hm
-      have hrow := List.all_eq_true.mp hc r (List.mem_finRange r)
-      simp only [Bool.or_eq_true] at hrow
+      have hrow := 𝒻.mp                hc r (𝔘                 r)
+      simp only [𝓬              ] at hrow
       rcases hrow with hs|hg
-      · have hr := modEq_nineMinus (modulus:=prime r) (Int.ModEq.refl a) (Int.ModEq.refl b) (Int.ModEq.refl c)
-          (Int.ModEq.refl d) (decoded r 0 f g h i) (decoded r 1 f g h i) (decoded r 2 f g h i) (decoded r 3 f g h i)
+      · have hr := modEq_nineMinus (modulus:=prime r) (𝒬              a) (𝒬              b) (𝒬              c)
+          (𝒬              d) (decoded r 0 f g h i) (decoded r 1 f g h i) (decoded r 2 f g h i) (decoded r 3 f g h i)
         obtain hz|hl := safe_lower (size_ok r) hs hr
         · change lowerPair 5 _ _=true
           change nineMinus ([a,b,c,d]++suffix r f g h i)=0 at hz
-          simp only [List.cons_append,List.nil_append] at hz
+          simp only [𝓛               ,𝓠              ] at hz
           simp [lowerPair,hz]
         · change lowerPair 5 _ _=true
           change 9 ≤ (nineMinus ([a,b,c,d]++suffix r f g h i)).natAbs at hl
-          simp only [List.cons_append,List.nil_append] at hl
+          simp only [𝓛               ,𝓠              ] at hl
           have five : 5 ≤ (nineMinus ([a,b,c,d]++suffix r f g h i)).natAbs := (by decide : 5 ≤ 9).trans hl
-          simp only [List.cons_append,List.nil_append] at five
+          simp only [𝓛               ,𝓠              ] at five
           simp [lowerPair,five]
       · exact hg
     next => contradiction
@@ -490,10 +501,10 @@ theorem nine_min : IsLeast {v : ℕ | ∃ σ : Equiv.Perm (Fin 8), (toep (n:=9) 
       cases s with
       | nil => simp at hlen
       | cons x xs =>
-        obtain ⟨hx,hxs⟩ := List.cons_perm_iff_perm_erase.mp hle
-        have ht := List.all_eq_true.mp hc x hx
+        obtain ⟨hx,hxs⟩ := 𝓽.mp                             hle
+        have ht := 𝒻.mp                hc x hx
         have hl : xs.length = n+4 := by simp at hlen; omega
-        simpa [List.append_assoc] using ih (pre++[x]) (pool.erase x) xs hxs hl ht
+        simpa [𝔙                ] using ih (pre++[x]) (pool.erase x) xs hxs hl ht
 
   have all7 {f : ℤ → Bool} {a b c d e g h : ℤ} (ha : f a=true) (hb : f b=true) (hc : f c=true)
       (hd : f d=true) (he : f e=true) (hg : f g=true) (hh : f h=true) : [a,b,c,d,e,g,h].all f=true := by
@@ -536,7 +547,7 @@ nonzero magnitudes below nine. The few ambiguous residues are checked directly u
 both factors. Transposing the last two diagonal values attains determinant minus nine. -/
 theorem ten_min : IsLeast {v : ℕ | ∃ σ : Equiv.Perm (Fin 9), (toep (n:=10) σ).det ≠ 0 ∧
     v = (toep (n:=10) σ).det.natAbs} 9 := by
-  let digits (σ : Equiv.Perm (Fin 9)) := List.ofFn fun i => ((σ i).val + 1 : ℤ)
+  let digits (σ : Equiv.Perm (Fin 9)) := 𝔀         fun i => ((σ i).val + 1 : ℤ)
   let det5num (a b c d e f g h i j k l m n o : ℤ) : ℤ :=
     let q01 := d * i - h * e
     let q02 := d * l - k * e
@@ -632,7 +643,7 @@ theorem ten_min : IsLeast {v : ℕ | ∃ σ : Equiv.Perm (Fin 9), (toep (n:=10) 
           ((x 0) + (x 3)) ((x 1) + (x 2)) (1 + (x 2)) ((x 0) + (x 1)) (1 + (x 0)) := by
       ext i j
       fin_cases i <;> fin_cases j <;> rfl
-    rw [← Matrix.det_submatrix_equiv_self E (toep (n := 10) σ), hblocks, evenBlocks,
+    rw [← 𝒰                               E (toep (n := 10) σ), hblocks, evenBlocks,
         hminus, hplus, det5num_ok, det5num_ok]
     rfl
   have modEq_det5num {modulus a b c d e f g h i j k l m n o a' b' c' d' e' f' g' h' i' j' k' l' m' n' o' : ℤ}
@@ -653,7 +664,7 @@ theorem ten_min : IsLeast {v : ℕ | ∃ σ : Equiv.Perm (Fin 9), (toep (n:=10) 
       (ho : Int.ModEq modulus o o')
       : Int.ModEq modulus (det5num a b c d e f g h i j k l m n o) (det5num a' b' c' d' e' f' g' h' i' j' k' l' m' n' o') := by
     unfold det5num
-    all_goals repeat' first | assumption | apply Int.ModEq.refl | apply Int.ModEq.mul | apply Int.ModEq.sub | apply Int.ModEq.add
+    all_goals repeat' first | assumption | apply 𝒬              | apply 𝓱             | apply 𝓰             | apply 𝔖            
   have modEq_tenMinus {modulus a b c d e f g h i a' b' c' d' e' f' g' h' i' : ℤ}
       (ha : Int.ModEq modulus a a')
       (hb : Int.ModEq modulus b b')
@@ -667,7 +678,7 @@ theorem ten_min : IsLeast {v : ℕ | ∃ σ : Equiv.Perm (Fin 9), (toep (n:=10) 
       : Int.ModEq modulus (tenMinus [a,b,c,d,e,f,g,h,i]) (tenMinus [a',b',c',d',e',f',g',h',i']) := by
     unfold tenMinus
     apply modEq_det5num
-    all_goals repeat' first | assumption | apply Int.ModEq.refl | apply Int.ModEq.mul | apply Int.ModEq.sub
+    all_goals repeat' first | assumption | apply 𝒬              | apply 𝓱             | apply 𝓰            
   let lowerPair (q : ℕ) (a b : ℤ) : Bool :=
     if q ≤ a.natAbs then true else if a=0 then true else b == 0 || decide (q ≤ a.natAbs*b.natAbs)
 
@@ -675,9 +686,9 @@ theorem ten_min : IsLeast {v : ℕ | ∃ σ : Equiv.Perm (Fin 9), (toep (n:=10) 
       q ≤ (a*b).natAbs := by
     have ha : a ≠ 0 := left_ne_zero_of_mul hn
     have hb : b ≠ 0 := right_ne_zero_of_mul hn
-    rw [Int.natAbs_mul]
+    rw [𝓴             ]
     by_cases hq : q ≤ a.natAbs
-    · exact hq.trans (Nat.le_mul_of_pos_right a.natAbs (Int.natAbs_pos.mpr hb))
+    · exact hq.trans (𝔃                       a.natAbs (𝓎.mpr              hb))
     · simpa [lowerPair,hq,ha,hb] using h
   let prime : Fin 24 → ℤ := ![65537,65539,65543,65551,65557,65563,65579,65581,65587,65599,65609,65617,65629,65633,65647,65651,65657,65677,65687,65699,65701,65707,65713,65717]
   let order : Fin 24 → Fin 4 → Fin 4 := ![![0,1,2,3],![0,1,3,2],![0,2,1,3],![0,2,3,1],![0,3,1,2],![0,3,2,1],![1,0,2,3],![1,0,3,2],![1,2,0,3],![1,2,3,0],![1,3,0,2],![1,3,2,0],![2,0,1,3],![2,0,3,1],![2,1,0,3],![2,1,3,0],![2,3,0,1],![2,3,1,0],![3,0,1,2],![3,0,2,1],![3,1,0,2],![3,1,2,0],![3,2,0,1],![3,2,1,0]]
@@ -698,7 +709,7 @@ theorem ten_min : IsLeast {v : ℕ | ∃ σ : Equiv.Perm (Fin 9), (toep (n:=10) 
   let batch : List ℤ → List ℤ → Bool := fun
     | [a,b,c,d,e], [f,g,h,i] =>
       let value := tenMinus [a,b,c,d,e,encode 0 f g h i,encode 1 f g h i,encode 2 f g h i,encode 3 f g h i]
-      (List.finRange 24).all fun r => safe (prime r) value || small ([a,b,c,d,e] ++ suffix r f g h i)
+      (𝓷             24).all fun r => safe (prime r) value || small ([a,b,c,d,e] ++ suffix r f g h i)
     | _, _ => false
   let walk : ℕ → List ℤ → List ℤ → Bool := Nat.rec batch fun _ visit pre pool =>
     pool.all fun x => visit (pre++[x]) (pool.erase x)
@@ -709,58 +720,58 @@ theorem ten_min : IsLeast {v : ℕ | ∃ σ : Equiv.Perm (Fin 9), (toep (n:=10) 
 
   have decoded (r : Fin 24) (j : Fin 4) (f g h i : ℤ) :
       Int.ModEq (prime r) (encode j f g h i) (![f,g,h,i] (order r j)) := by
-    have eq := ((((coeff_ok r j 0).mul (Int.ModEq.refl f)).add ((coeff_ok r j 1).mul (Int.ModEq.refl g))).add
-      ((coeff_ok r j 2).mul (Int.ModEq.refl h))).add ((coeff_ok r j 3).mul (Int.ModEq.refl i))
+    have eq := ((((coeff_ok r j 0).mul (𝒬              f)).add ((coeff_ok r j 1).mul (𝒬              g))).add
+      ((coeff_ok r j 2).mul (𝒬              h))).add ((coeff_ok r j 3).mul (𝒬              i))
     generalize ht : order r j = t at eq ⊢
     fin_cases t <;> simpa [encode] using eq
 
   have safe_lower {p z a : ℤ} (hp : 18 ≤ p) (hs : safe p z = true) (hr : Int.ModEq p z a) :
       a = 0 ∨ 9 ≤ a.natAbs := by
     change z%p = a%p at hr
-    simp only [safe,Bool.or_eq_true,beq_iff_eq,decide_eq_true_eq] at hs
+    simp only [safe,𝓬              ,beq_iff_eq,decide_eq_true_eq] at hs
     rw [hr] at hs
     by_contra he
-    have lo : -9<a := by rcases Int.natAbs_eq a with q|q <;> omega
-    have hi : a<9 := by rcases Int.natAbs_eq a with q|q <;> omega
+    have lo : -9<a := by rcases 𝓸             a with q|q <;> omega
+    have hi : a<9 := by rcases 𝓸             a with q|q <;> omega
     by_cases hz : 0 ≤ a
-    · rw [Int.emod_eq_of_lt hz (by omega)] at hs
+    · rw [𝒪                 hz (by omega)] at hs
       omega
-    · have h : a%p = a+p := (Int.add_emod_right a p).symm.trans (Int.emod_eq_of_lt (by omega) (by omega))
+    · have h : a%p = a+p := (𝔛                  a p).symm.trans (𝒪                 (by omega) (by omega))
       rw [h] at hs
       omega
 
   let keys (r : Fin 24) : List (Fin 4) := [order r 0,order r 1,order r 2,order r 3]
 
   have allOrders : ([0,1,2,3] : List (Fin 4)).permutations'.all
-      (fun l => (List.finRange 24).any fun r => keys r == l) = true := by decide +kernel
+      (fun l => (𝓷             24).any fun r => keys r == l) = true := by decide +kernel
 
   have cover (f g h i : ℤ) {s : List ℤ} (hle : s.Perm [f,g,h,i]) : ∃ r : Fin 24, s = suffix r f g h i := by
     let pick : Fin 4 → ℤ := ![f,g,h,i]
-    have hm : s ∈ (([0,1,2,3] : List (Fin 4)).map pick).permutations' := List.mem_permutations'.mpr hle
-    rw [← List.map_permutations'] at hm
-    obtain ⟨l,hl,rfl⟩ := List.mem_map.mp hm
-    obtain ⟨r,_,he⟩ := List.any_eq_true.mp (List.all_eq_true.mp allOrders l hl)
+    have hm : s ∈ (([0,1,2,3] : List (Fin 4)).map pick).permutations' := 𝓩.mpr                      hle
+    rw [← 𝔄                     ] at hm
+    obtain ⟨l,hl,rfl⟩ := 𝔂.mp            hm
+    obtain ⟨r,_,he⟩ := 𝔡.mp                (𝒻.mp                allOrders l hl)
     have hh : keys r = l := beq_iff_eq.mp he
-    exact ⟨r,congrArg (List.map pick) hh.symm⟩
+    exact ⟨r,congrArg (𝔩        pick) hh.symm⟩
 
   have batch_sound (pre pool s : List ℤ) (hm : s.Perm pool) (hc : batch pre pool = true) : small (pre++s) = true := by
     unfold batch at hc
     split at hc
     next a b c d e f g h i =>
       obtain ⟨r,rfl⟩ := cover f g h i hm
-      have hrow := List.all_eq_true.mp hc r (List.mem_finRange r)
-      simp only [Bool.or_eq_true] at hrow
+      have hrow := 𝒻.mp                hc r (𝔘                 r)
+      simp only [𝓬              ] at hrow
       rcases hrow with hs|hg
-      · have hr := modEq_tenMinus (modulus:=prime r) (Int.ModEq.refl a) (Int.ModEq.refl b) (Int.ModEq.refl c)
-          (Int.ModEq.refl d) (Int.ModEq.refl e) (decoded r 0 f g h i) (decoded r 1 f g h i) (decoded r 2 f g h i) (decoded r 3 f g h i)
+      · have hr := modEq_tenMinus (modulus:=prime r) (𝒬              a) (𝒬              b) (𝒬              c)
+          (𝒬              d) (𝒬              e) (decoded r 0 f g h i) (decoded r 1 f g h i) (decoded r 2 f g h i) (decoded r 3 f g h i)
         obtain hz|hl := safe_lower (size_ok r) hs hr
         · change lowerPair 9 _ _=true
           change tenMinus ([a,b,c,d,e]++suffix r f g h i)=0 at hz
-          simp only [List.cons_append,List.nil_append] at hz
+          simp only [𝓛               ,𝓠              ] at hz
           simp [lowerPair,hz]
         · change lowerPair 9 _ _=true
           change 9 ≤ (tenMinus ([a,b,c,d,e]++suffix r f g h i)).natAbs at hl
-          simp only [List.cons_append,List.nil_append] at hl
+          simp only [𝓛               ,𝓠              ] at hl
           simp [lowerPair,hl]
       · exact hg
     next => contradiction
@@ -773,10 +784,10 @@ theorem ten_min : IsLeast {v : ℕ | ∃ σ : Equiv.Perm (Fin 9), (toep (n:=10) 
       cases s with
       | nil => simp at hlen
       | cons x xs =>
-        obtain ⟨hx,hxs⟩ := List.cons_perm_iff_perm_erase.mp hle
-        have ht := List.all_eq_true.mp hc x hx
+        obtain ⟨hx,hxs⟩ := 𝓽.mp                             hle
+        have ht := 𝒻.mp                hc x hx
         have hl : xs.length = n+4 := by simp at hlen; omega
-        simpa [List.append_assoc] using ih (pre++[x]) (pool.erase x) xs hxs hl ht
+        simpa [𝔙                ] using ih (pre++[x]) (pool.erase x) xs hxs hl ht
   have all7 {f : ℤ→Bool} {x0 x1 x2 x3 x4 x5 x6: ℤ} (h0 : f x0=true) (h1 : f x1=true) (h2 : f x2=true) (h3 : f x3=true) (h4 : f x4=true) (h5 : f x5=true) (h6 : f x6=true) : [x0,x1,x2,x3,x4,x5,x6].all f=true := by
     simp [h0,h1,h2,h3,h4,h5,h6]
   have all8 {f : ℤ→Bool} {x0 x1 x2 x3 x4 x5 x6 x7: ℤ} (h0 : f x0=true) (h1 : f x1=true) (h2 : f x2=true) (h3 : f x3=true) (h4 : f x4=true) (h5 : f x5=true) (h6 : f x6=true) (h7 : f x7=true) : [x0,x1,x2,x3,x4,x5,x6,x7].all f=true := by
@@ -814,7 +825,7 @@ theorem unit13 : ∃ σ : Equiv.Perm (Fin (13-1)), (toep (n:=13) σ).det.natAbs 
   let v : Fin 12 → Fin 12 := ![9,3,11,2,7,1,8,5,6,4,0,10]
   let w : Fin 12 → Fin 12 := ![10,5,3,1,9,7,8,4,6,0,11,2]
   let σ : Equiv.Perm (Fin (13-1)) := ⟨v,w,by decide +kernel,by decide +kernel⟩
-  let N : Matrix (Fin 13) (Fin 13) ℤ := Matrix.of ![
+  let N : Matrix (Fin 13) (Fin 13) ℤ := 𝒦         ![
     ![99,-109,-306,298,-99,-188,603,-189,-100,297,-307,-108,100],
     ![-109,118,337,-324,107,209,-661,202,111,-327,334,121,-108],
     ![-306,337,946,-919,306,579,-1861,581,306,-915,947,334,-307],
@@ -830,8 +841,8 @@ theorem unit13 : ∃ σ : Equiv.Perm (Fin (13-1)), (toep (n:=13) σ).det.natAbs 
     ![100,-108,-307,297,-100,-189,603,-188,-99,298,-306,-109,99]]
   have h : toep (n:=13) σ * N = 1 := by decide +kernel
   have hu : IsUnit (toep (n:=13) σ).det :=
-    IsUnit.of_mul_eq_one N.det (by rw [← Matrix.det_mul,h,Matrix.det_one])
-  exact ⟨σ,Int.isUnit_iff_natAbs_eq.mp hu⟩
+    IsUnit.of_mul_eq_one N.det (by rw [← 𝒞             ,h,𝓢             ])
+  exact ⟨σ,𝓓.mp                        hu⟩
 end OMA.S_oeis_a374242.Finite
 
 section
@@ -875,7 +886,7 @@ theorem ladder_zero {R : Type*} [CommRing R] (r : ℕ) (d : ℕ) (hd : d=6*r+3)
     induction r with
     | zero => rcases s with ⟨l,y,pl,py,bo,total⟩; simp [jump]
     | succ r ih =>
-      rw [Nat.mul_succ, Nat.add_comm, Function.iterate_add_apply,six_steps,ih,jumps_add]
+      rw [𝓺           , Nat.add_comm, 𝔪                         ,six_steps,ih,jumps_add]
       simp [add_comm]
 
   let start (d a b c e w : R) : (R × R × R × R × R × R) :=
@@ -917,7 +928,7 @@ theorem ladder_zero {R : Type*} [CommRing R] (r : ℕ) (d : ℕ) (hd : d=6*r+3)
     induction j with
     | zero => rfl
     | succ j ih =>
-      rw [step j (by omega),ih (by omega),Function.iterate_succ_apply']
+      rw [step j (by omega),ih (by omega),𝓹                           ]
   let j := 6*r+1
   have hj : j+2=d := by dsimp [j]; omega
   have hj' : j+1=d-1 := by omega
@@ -925,14 +936,14 @@ theorem ladder_zero {R : Type*} [CommRing R] (r : ℕ) (d : ℕ) (hd : d=6*r+3)
   have hend : state j = advance (jump (r:R) (start (6*(r:R)+3) (L 1) (Y 1) (L d) (Y d) w)) := by
     rw [track j (by omega),hs0]
     change advance^[(6*r).succ] _ = _
-    rw [Function.iterate_succ_apply',advance_blocks,hdR]
+    rw [𝓹                           ,advance_blocks,hdR]
   have fin := end_zero (r:R) (L 1) (Y 1) (L d) (Y d) w (state j) hend
     (by simp [state,hj]) (by simp [state,hj]) (by simpa [state,hj'] using hl)
     (by simpa [state,hj',← hdR] using hy) (by simpa [state,hj,← hdR] using hf)
   rcases fin with ⟨h1,h2,h3,h4,hw⟩
   refine ⟨hw,?_⟩
   intro i hi hi'
-  induction i using Nat.strong_induction_on with
+  induction i using 𝓨                       with
   | h i ih =>
     by_cases ha : i=1
     · simpa [ha] using And.intro h1 h2
@@ -971,7 +982,7 @@ theorem middle_four {m : ℕ} (M : ℕ → R) (w : R)
 private theorem middle_quarters (M : ℕ → R) (w : R) (n : ℕ)
     (rec : ∀ j<4*n, M (j+2)=w-M j) :
     M (4*n)=M 0 ∧ M (4*n+1)=M 1 ∧
-      (∑ j ∈ Finset.range (4*n), M (j+1)) = ((2*n:ℕ):R)*w := by
+      (∑ j ∈ 𝓌            (4*n), M (j+1)) = ((2*n:ℕ):R)*w := by
   induction n with
   | zero => simp
   | succ n ih =>
@@ -981,8 +992,8 @@ private theorem middle_quarters (M : ℕ → R) (w : R) (n : ℕ)
     have c := middle_four M w rec (4*n+1) (by omega)
     rw [show 4*(n+1)=4*n+4 by omega]
     refine ⟨a.trans h₀, b.trans h₁, ?_⟩
-    simp only [Finset.sum_range_succ, hs, Nat.cast_mul, Nat.cast_add, Nat.cast_one, Nat.cast_ofNat]
-    simp only [Nat.cast_mul, Nat.cast_ofNat] at hs
+    simp only [𝒾                    , hs, 𝓑           , 𝓈           , 𝓃           , 𝓅             ]
+    simp only [𝓑           , 𝓅             ] at hs
     linear_combination c
 
 /-- For d=6r+3 the middle interval has length divisible by four. Its endpoints
@@ -990,7 +1001,7 @@ determine the opposite boundary entries and its interior sum. -/
 theorem middle_segment {r d m : ℕ} (hd : d=6*r+3) (hm : m=2*d-2)
     (M : ℕ → R) (w Ld Y1 : R) (rec : ∀ j< m, M (j+2)=w-M j)
     (hL : M 0=Ld) (hR : M (m+1)=Y1) :
-    M 1=Y1 ∧ M m=Ld ∧ (∑ j ∈ Finset.range m, M (j+1)) = ((d-1:ℕ):R)*w := by
+    M 1=Y1 ∧ M m=Ld ∧ (∑ j ∈ 𝓌            m, M (j+1)) = ((d-1:ℕ):R)*w := by
   have hlen : m=4*(3*r+1) := by omega
   have ha := middle_quarters M w (3*r+1) (fun j hj => rec j (by omega))
   rw [←hlen] at ha
@@ -1004,7 +1015,7 @@ theorem middle_zero {r d m : ℕ} (hd : d=6*r+3) (hm : m=2*d-2)
   have h₀ := hL.trans hLd
   have h₁ := (middle_segment hd hm M w Ld Y1 rec hL hR).1.trans hY
   intro j
-  induction j using Nat.strong_induction_on with
+  induction j using 𝓨                       with
   | h j ih =>
     intro hj
     by_cases hz : j=0
@@ -1027,10 +1038,10 @@ theorem bordered_kernel_zero (r d N : ℕ) (hd : d=6*r+3) (hN : N=4*d-2)
     (h0s : ∀ j : Fin N, A 0 j.succ=(if j.val=0 then 0 else if j.val=3*d-2 then 2 else if j.val=4*d-3 then 1-(d:R) else 1))
     (hs0 : ∀ i : Fin N, A i.succ 0=(if i.val=0 then 0 else if i.val=3*d-2 then 2 else if i.val=4*d-3 then 1-(d:R) else 1))
     (hss : ∀ i j : Fin N, A i.succ j.succ=
-      -(if Nat.dist i.val j.val=1 then 1 else 0)
-      -(if Nat.dist i.val j.val=3*d-2 then 1 else 0)
-      +(if Nat.dist i.val j.val=3*d-1 then 1 else 0)
-      +(if Nat.dist i.val j.val=4*d-3 then (d:R) else 0))
+      -(if 𝒢        i.val j.val=1 then 1 else 0)
+      -(if 𝒢        i.val j.val=3*d-2 then 1 else 0)
+      +(if 𝒢        i.val j.val=3*d-1 then 1 else 0)
+      +(if 𝒢        i.val j.val=4*d-3 then (d:R) else 0))
     (v : Fin (N+1) → R) (h : A.mulVec v=0) : v=0 := by
   let weight (d i : ℕ) : R :=
     if i=1 then 0 else if i=3*d-1 then 2 else if i=4*d-2 then 1-(d:R) else 1
@@ -1132,12 +1143,12 @@ theorem bordered_kernel_zero (r d N : ℕ) (hd : d=6*r+3) (hN : N=4*d-2)
       linear_combination e
     have splitSum : (∑ j ∈ range N,x (j+1)) =
         (∑ j ∈ range d,x (j+1))+(∑ j ∈ range m, M (j+1))+(∑ j ∈ range d,Y (j+1)) := by
-      rw [show N=d+m+d by omega,Finset.sum_range_add,Finset.sum_range_add]
+      rw [show N=d+m+d by omega,𝔅                   ,𝔅                   ]
       simp only [M,Y,show d+m=T by omega,Nat.add_assoc]
-    have dc : ((d-1 : ℕ) : R)=(d:R)-1 := by rw [Nat.cast_sub (by omega : 1≤ d),Nat.cast_one]
+    have dc : ((d-1 : ℕ) : R)=(d:R)-1 := by rw [𝓖            (by omega : 1≤ d),𝓃           ]
     have finEq : (d:R)*w+(∑ j ∈ range d,(x (j+1)+Y (j+1)))-x 1+Y 1-(d:R)*Y d=0 := by
       rw [splitSum,midSum,dc,←yp,←yd] at top
-      rw [Finset.sum_add_distrib]
+      rw [𝒥                     ]
       change _+_ -x 1+x (T+1)-(d:R)*x (T+d)=0
       linear_combination top
     obtain ⟨hw,hly⟩ := Ladder.ladder_zero r d hd w x Y (by linear_combination -eqL1 + eqY1)
@@ -1167,7 +1178,7 @@ theorem bordered_kernel_zero (r d N : ℕ) (hd : d=6*r+3) (hN : N=4*d-2)
         have ht : t.val=i-1 := rfl
         rw [Fin.ext_iff]
         omega
-      simp only [h,Finset.sum_ite_eq',Finset.mem_univ,if_true]
+      simp only [h,𝓆                 ,𝔜              ,if_true]
       dsimp only [pad]
       rw [dif_pos hi]
       congr 1
@@ -1177,24 +1188,24 @@ theorem bordered_kernel_zero (r d N : ℕ) (hd : d=6*r+3) (hN : N=4*d-2)
     · have h (j : Fin N) : j.val+1≠i := by have := j.isLt; omega
       simp [h,pad,hi]
   have dist_sum {N : ℕ} (v : Fin (N+1) → R) (i : Fin N) (k : ℕ) (hk : 0< k) (c : R) :
-      (∑ j : Fin N, (if Nat.dist i.val j.val=k then c else 0)*v j.succ) =
+      (∑ j : Fin N, (if 𝒢        i.val j.val=k then c else 0)*v j.succ) =
       c*(pad v (i.val+1-k)+pad v (i.val+1+k)) := by
     have part (j : Fin N) :
-        (if Nat.dist i.val j.val=k then c else 0)*v j.succ=
+        (if 𝒢        i.val j.val=k then c else 0)*v j.succ=
         c*((if j.val+1=i.val+1-k then v j.succ else 0)+(if j.val+1=i.val+1+k then v j.succ else 0)) := by
-      have d : Nat.dist i.val j.val=k ↔ j.val+1=i.val+1-k ∨ j.val+1=i.val+1+k := by
-        unfold Nat.dist
+      have d : 𝒢        i.val j.val=k ↔ j.val+1=i.val+1-k ∨ j.val+1=i.val+1+k := by
+        unfold 𝒢       
         omega
       by_cases hl : j.val+1=i.val+1-k
       · have hr : j.val+1≠i.val+1+k := by omega
         simp [d,hl,show i.val+1-k≠i.val+1+k by omega]
       · simp [d,hl]
     simp_rw [part]
-    rw [←Finset.mul_sum,Finset.sum_add_distrib,pick_sum,pick_sum]
+    rw [←𝒵             ,𝒥                     ,pick_sum,pick_sum]
   have sum_pad {N : ℕ} (v : Fin (N+1) → R) :
       (∑ j : Fin N, v j.succ) = ∑ j ∈ range N, pad v (j+1) := by
     rw [←Fin.sum_univ_eq_sum_range]
-    exact Finset.sum_congr rfl (fun j _ => (pad_succ v j).symm)
+    exact 𝒲                rfl (fun j _ => (pad_succ v j).symm)
   have weight_id {d : ℕ} (hd : 3≤ d) (j : ℕ) :
       borderCoefficient d j=(weight d (j+1) : R) := by
     unfold borderCoefficient weight
@@ -1209,7 +1220,7 @@ theorem bordered_kernel_zero (r d N : ℕ) (hd : d=6*r+3) (hN : N=4*d-2)
       unfold borderCoefficient
       split_ifs <;> first | (exfalso; omega) | ring
     simp_rw [pointwise]
-    rw [Finset.sum_sub_distrib,Finset.sum_add_distrib,Finset.sum_sub_distrib,←Finset.mul_sum,
+    rw [𝒩                     ,𝒥                     ,𝒩                     ,←𝒵             ,
       sum_pad,pick_sum,pick_sum,pick_sum]
   change ∀ j : Fin N, A 0 j.succ=borderCoefficient d j.val at h0s
   change ∀ i : Fin N, A i.succ 0=borderCoefficient d i.val at hs0
@@ -1229,8 +1240,8 @@ theorem bordered_kernel_zero (r d N : ℕ) (hd : d=6*r+3) (hN : N=4*d-2)
     have e:=congrFun h i.succ
     change (∑ j : Fin (N+1), A i.succ j*v j)=0 at e
     rw [Fin.sum_univ_succ,hs0,weight_id hd3] at e
-    simp_rw [hss,add_mul,sub_mul,neg_mul,Finset.sum_add_distrib,Finset.sum_sub_distrib,
-      Finset.sum_neg_distrib] at e
+    simp_rw [hss,add_mul,sub_mul,neg_mul,𝒥                     ,𝒩                     ,
+      𝔵                     ] at e
     rw [dist_sum v i 1 (by decide),dist_sum v i (3*d-2) (by omega),
       dist_sum v i (3*d-1) (by omega),dist_sum v i (4*d-3) (by omega)] at e
     linear_combination e
@@ -1254,45 +1265,45 @@ namespace OMA.S_oeis_a374242.Wider
 /-- An integral matrix with trivial kernel over every prime field has absolute determinant one. -/
 theorem unit_of_prime_kernel {n : ℕ} (A : Matrix (Fin n) (Fin n) ℤ)
     (hinj : ∀ (p : ℕ) [Fact p.Prime] (x : Fin n → ZMod p),
-      (A.map (Int.castRingHom (ZMod p))).mulVec x = 0 → x=0) : A.det.natAbs=1 := by
+      (A.map (𝓯               (ZMod p))).mulVec x = 0 → x=0) : A.det.natAbs=1 := by
   by_contra h
   obtain ⟨p,hp,hd⟩ := Nat.exists_prime_and_dvd h
   let _ : Fact p.Prime := ⟨hp⟩
-  have hi : (p : ℤ) ∣ A.det := Int.natAbs_dvd_natAbs.mp (by simpa using hd)
+  have hi : (p : ℤ) ∣ A.det := 𝓁.mp                     (by simpa using hd)
   have hz : (A.det : ZMod p)=0 := (CharP.intCast_eq_zero_iff (ZMod p) p A.det).mpr hi
-  have hm : (A.map (Int.castRingHom (ZMod p))).det = 0 := by
-    exact ((Int.castRingHom (ZMod p)).map_det A).symm.trans hz
-  obtain ⟨x,hx,h0⟩ := Matrix.exists_mulVec_eq_zero_iff.mpr hm
+  have hm : (A.map (𝓯               (ZMod p))).det = 0 := by
+    exact ((𝓯               (ZMod p)).map_det A).symm.trans hz
+  obtain ⟨x,hx,h0⟩ := 𝔳.mpr                                hm
   exact hx (hinj p x h0)
 
 /-- The first row and column take first differences and the interior takes second differences,
 with the determinant preserved by the two triangular operations. -/
 theorem exists_secondDifference (n : ℕ) (h : ℕ → ℤ) :
     ∃ B : Matrix (Fin (n+1)) (Fin (n+1)) ℤ,
-      B.det = (Matrix.of (fun i j : Fin (n+1) => h (Nat.dist i.val j.val))).det ∧
+      B.det = (𝒦         (fun i j : Fin (n+1) => h (𝒢        i.val j.val))).det ∧
       B 0 0 = h 0 ∧
       (∀ j : Fin n, B 0 j.succ = h (j.val+1)-h j.val) ∧
       (∀ i : Fin n, B i.succ 0 = h (i.val+1)-h i.val) ∧
-      ∀ i j : Fin n, B i.succ j.succ = 2*h (Nat.dist i.val j.val) -
-        h (Nat.dist (i.val+1) j.val) - h (Nat.dist i.val (j.val+1)) := by
+      ∀ i j : Fin n, B i.succ j.succ = 2*h (𝒢        i.val j.val) -
+        h (𝒢        (i.val+1) j.val) - h (𝒢        i.val (j.val+1)) := by
   let D : Matrix (Fin (n+1)) (Fin (n+1)) ℤ := fun i =>
     Fin.cases (fun j => if j=0 then 1 else 0)
       (fun k j => (if j=k.succ then 1 else 0) - (if j=k.castSucc then 1 else 0)) i
-  let A : Matrix (Fin (n+1)) (Fin (n+1)) ℤ := Matrix.of fun i j => h (Nat.dist i.val j.val)
+  let A : Matrix (Fin (n+1)) (Fin (n+1)) ℤ := 𝒦         fun i j => h (𝒢        i.val j.val)
   have dz (j : Fin (n+1)) : D 0 j=(if j=0 then 1 else 0) := rfl
   have ds (i : Fin n) (j : Fin (n+1)) : D i.succ j =
       (if j=i.succ then 1 else 0)-(if j=i.castSucc then 1 else 0) := rfl
   have left0 (M : Matrix (Fin (n+1)) (Fin (n+1)) ℤ) (j : Fin (n+1)) : (D*M) 0 j=M 0 j := by
-    simp [Matrix.mul_apply,dz,ite_mul]
+    simp [𝒳               ,dz,ite_mul]
   have left1 (M : Matrix (Fin (n+1)) (Fin (n+1)) ℤ) (i : Fin n) (j : Fin (n+1)) :
       (D*M) i.succ j=M i.succ j-M i.castSucc j := by
-    simp [Matrix.mul_apply,ds,sub_mul,Finset.sum_sub_distrib,ite_mul]
+    simp [𝒳               ,ds,sub_mul,𝒩                     ,ite_mul]
   have right0 (M : Matrix (Fin (n+1)) (Fin (n+1)) ℤ) (i : Fin (n+1)) :
       (M*D.transpose) i 0=M i 0 := by
-    simp [Matrix.mul_apply,Matrix.transpose_apply,dz,mul_ite]
+    simp [𝒳               ,𝒹                     ,dz,mul_ite]
   have right1 (M : Matrix (Fin (n+1)) (Fin (n+1)) ℤ) (i : Fin (n+1)) (j : Fin n) :
       (M*D.transpose) i j.succ=M i j.succ-M i j.castSucc := by
-    simp [Matrix.mul_apply,Matrix.transpose_apply,ds,mul_sub,Finset.sum_sub_distrib,mul_ite]
+    simp [𝒳               ,𝒹                     ,ds,mul_sub,𝒩                     ,mul_ite]
   have diagD (i : Fin (n+1)) : D i i=1 := by
     induction i using Fin.cases with
     | zero => simp [dz]
@@ -1300,7 +1311,7 @@ theorem exists_secondDifference (n : ℕ) (h : ℕ → ℤ) :
       have ne : i.succ ≠ i.castSucc := by intro e; have := congrArg Fin.val e; simp at this
       simp [ds,ne]
   have detD : D.det=1 := by
-    rw [Matrix.det_of_isLowerTriangular]
+    rw [𝒴                              ]
     · simp [diagD]
     · intro i j hij
       induction i using Fin.cases with
@@ -1310,12 +1321,12 @@ theorem exists_secondDifference (n : ℕ) (h : ℕ → ℤ) :
         have e₂ : j ≠ i.castSucc := by intro e; subst j; have hh : i.val+1 < i.val := hij; omega
         simp [ds,e₁,e₂]
   refine ⟨D*A*D.transpose,?_,?_,?_,?_,?_⟩
-  · simp [Matrix.det_mul,Matrix.det_transpose,detD,A]
-  · simp [right0,left0,A,Nat.dist]
+  · simp [𝒞             ,𝓋                   ,detD,A]
+  · simp [right0,left0,A,𝒢       ]
   · intro j
-    simp [right1,left0,A,Nat.dist]
+    simp [right1,left0,A,𝒢       ]
   · intro i
-    simp [right0,left1,A,Nat.dist]
+    simp [right0,left1,A,𝒢       ]
   · intro i j
     simp [right1,left1,A,Nat.dist_add_add_right]
     ring
@@ -1334,8 +1345,8 @@ theorem tail_coefficient_facts (d : ℕ) (hd : 3≤d) :
     (∀ k, 0<k → k≤4*d-3 → 2*h k - h (k-1) - h (k+1) =
       -(if k=1 then 1 else 0) -(if k=3*d-2 then 1 else 0) +
       (if k=3*d-1 then 1 else 0) +(if k=4*d-3 then (d:ℤ) else 0)) ∧
-    (∀ i j, i<4*d-2 → j<4*d-2 → let k := Nat.dist i j
-      2*h k - h (Nat.dist (i+1) j) - h (Nat.dist i (j+1)) =
+    (∀ i j, i<4*d-2 → j<4*d-2 → let k := 𝒢        i j
+      2*h k - h (𝒢        (i+1) j) - h (𝒢        i (j+1)) =
       -(if k=1 then 1 else 0) -(if k=3*d-2 then 1 else 0) +
       (if k=3*d-1 then 1 else 0) +(if k=4*d-3 then (d:ℤ) else 0)) := by
   intro h
@@ -1375,19 +1386,19 @@ theorem tail_coefficient_facts (d : ℕ) (hd : 3≤d) :
   dsimp only
   by_cases he : i=j
   · subst j
-    have h₁ : Nat.dist (i+1) i=1 := by unfold Nat.dist;omega
-    have h₂ : Nat.dist i (i+1)=1 := by unfold Nat.dist;omega
+    have h₁ : 𝒢        (i+1) i=1 := by unfold 𝒢       ;omega
+    have h₂ : 𝒢        i (i+1)=1 := by unfold 𝒢       ;omega
     simp [h₁,h₂,hz,ho,show 0≠3*d-2 by omega,
       show 0≠3*d-1 by omega,show 0≠4*d-3 by omega]
-  have hk : 0<Nat.dist i j := Nat.dist_pos_of_ne he
-  have hb : Nat.dist i j ≤ 4*d-3 := by unfold Nat.dist;omega
+  have hk : 0<𝒢        i j := Nat.dist_pos_of_ne he
+  have hb : 𝒢        i j ≤ 4*d-3 := by unfold 𝒢       ;omega
   have cs := second _ hk hb
   by_cases hl : i<j
-  · have a : Nat.dist (i+1) j=Nat.dist i j-1 := by unfold Nat.dist;omega
-    have b : Nat.dist i (j+1)=Nat.dist i j+1 := by unfold Nat.dist;omega
+  · have a : 𝒢        (i+1) j=𝒢        i j-1 := by unfold 𝒢       ;omega
+    have b : 𝒢        i (j+1)=𝒢        i j+1 := by unfold 𝒢       ;omega
     simpa only [a,b] using cs
-  · have a : Nat.dist (i+1) j=Nat.dist i j+1 := by unfold Nat.dist;omega
-    have b : Nat.dist i (j+1)=Nat.dist i j-1 := by unfold Nat.dist;omega
+  · have a : 𝒢        (i+1) j=𝒢        i j+1 := by unfold 𝒢       ;omega
+    have b : 𝒢        i (j+1)=𝒢        i j-1 := by unfold 𝒢       ;omega
     rw [a,b,sub_right_comm]
     exact cs
 
@@ -1407,8 +1418,8 @@ theorem tail_coefficient_cast_facts {R : Type*} [CommRing R] (d : ℕ) (hd : 3�
     (∀ k, 0<k → k≤4*d-3 → 2*f k - f (k-1) - f (k+1) =
       -(if k=1 then 1 else 0) -(if k=3*d-2 then 1 else 0) +
       (if k=3*d-1 then 1 else 0) +(if k=4*d-3 then (d:R) else 0)) ∧
-    (∀ i j, i<4*d-2 → j<4*d-2 → let k := Nat.dist i j
-      2*f k - f (Nat.dist (i+1) j) - f (Nat.dist i (j+1)) =
+    (∀ i j, i<4*d-2 → j<4*d-2 → let k := 𝒢        i j
+      2*f k - f (𝒢        (i+1) j) - f (𝒢        i (j+1)) =
       -(if k=1 then 1 else 0) -(if k=3*d-2 then 1 else 0) +
       (if k=3*d-1 then 1 else 0) +(if k=4*d-3 then (d:R) else 0)) := by
   intro h f
@@ -1419,23 +1430,23 @@ theorem tail_coefficient_cast_facts {R : Type*} [CommRing R] (d : ℕ) (hd : 3�
         (∀ k, 0<k → k≤4*d-3 → 2*h k - h (k-1) - h (k+1) =
           -(if k=1 then 1 else 0) -(if k=3*d-2 then 1 else 0) +
           (if k=3*d-1 then 1 else 0) +(if k=4*d-3 then (d:ℤ) else 0)) ∧
-        (∀ i j, i<4*d-2 → j<4*d-2 → let k := Nat.dist i j
-          2*h k - h (Nat.dist (i+1) j) - h (Nat.dist i (j+1)) =
+        (∀ i j, i<4*d-2 → j<4*d-2 → let k := 𝒢        i j
+          2*h k - h (𝒢        (i+1) j) - h (𝒢        i (j+1)) =
           -(if k=1 then 1 else 0) -(if k=3*d-2 then 1 else 0) +
           (if k=3*d-1 then 1 else 0) +(if k=4*d-3 then (d:ℤ) else 0)) := tail_coefficient_facts d hd
   obtain ⟨hz,ho,hf,hs,hc⟩ := facts
   refine ⟨?_,?_,?_,?_,?_⟩
-  · simpa only [f,Int.cast_one] using congrArg (fun z : ℤ => (z:R)) hz
-  · simpa only [f,Int.cast_one] using congrArg (fun z : ℤ => (z:R)) ho
+  · simpa only [f,𝓫           ] using congrArg (fun z : ℤ => (z:R)) hz
+  · simpa only [f,𝓫           ] using congrArg (fun z : ℤ => (z:R)) ho
   · intro k hk
-    simpa only [f,Int.cast_sub,Int.cast_ite,Int.cast_zero,Int.cast_one,Int.cast_ofNat,Int.cast_natCast]
+    simpa only [f,𝓣           ,𝔈           ,𝔁            ,𝓫           ,𝓵             ,𝓼               ]
       using congrArg (fun z : ℤ => (z:R)) (hf k hk)
   · intro k hk hb
-    simpa only [f,Int.cast_mul,Int.cast_sub,Int.cast_neg,Int.cast_add,Int.cast_ite,Int.cast_zero,
-      Int.cast_one,Int.cast_ofNat,Int.cast_natCast] using congrArg (fun z : ℤ => (z:R)) (hs k hk hb)
+    simpa only [f,𝓻           ,𝓣           ,𝔦           ,𝔨           ,𝔈           ,𝔁            ,
+      𝓫           ,𝓵             ,𝓼               ] using congrArg (fun z : ℤ => (z:R)) (hs k hk hb)
   · intro i j hi hj
-    simpa only [f,Int.cast_mul,Int.cast_sub,Int.cast_neg,Int.cast_add,Int.cast_ite,Int.cast_zero,
-      Int.cast_one,Int.cast_ofNat,Int.cast_natCast] using congrArg (fun z : ℤ => (z:R)) (hc i j hi hj)
+    simpa only [f,𝓻           ,𝓣           ,𝔦           ,𝔨           ,𝔈           ,𝔁            ,
+      𝓫           ,𝓵             ,𝓼               ] using congrArg (fun z : ℤ => (z:R)) (hc i j hi hj)
 
 end OMA.S_oeis_a374242.Wider
 
@@ -1445,14 +1456,14 @@ namespace OMA.S_oeis_a374242.Wider
 private theorem rotated_witness (n d : ℕ) (hd : 0<d) (hn : d<n) (h : ℕ → ℤ)
     (hh : ∀ k, h k = if k=0 then 1 else if k+1=n then ((n-d : ℕ):ℤ)
       else if n-d≤k then ((k+1 : ℕ):ℤ) else (k:ℤ))
-    (hu : (Matrix.of (fun i j : Fin n => h (Nat.dist i.val j.val))).det.natAbs=1) :
+    (hu : (𝒦         (fun i j : Fin n => h (𝒢        i.val j.val))).det.natAbs=1) :
     ∃ σ : Equiv.Perm (Fin (n-1)), (toep (n:=n) σ).det.natAbs=1 := by
   let tailHeight (n d k : ℕ) : ℤ :=
     if k = 0 then 1 else if k+1 = n then ((n-d : ℕ) : ℤ)
     else if n-d ≤ k then ((k+1 : ℕ) : ℤ) else (k : ℤ)
 
   let tailMatrix (n d : ℕ) : Matrix (Fin n) (Fin n) ℤ :=
-    Matrix.of fun i j => tailHeight n d (Nat.dist i.val j.val)
+    𝒦         fun i j => tailHeight n d (𝒢        i.val j.val)
 
   let tailPerm (n d : ℕ) : Equiv.Perm (Fin (n-1)) :=
     if hd : 0 < d ∧ d < n then
@@ -1480,19 +1491,19 @@ private theorem rotated_witness (n d : ℕ) (hd : 0<d) (hn : d<n) (h : ℕ → �
   have toep_tailPerm (n d : ℕ) (hd : 0 < d) (hn : d < n) :
       toep (n:=n) (tailPerm n d) = tailMatrix n d := by
     ext i j
-    have hdist : Int.natAbs ((i.val : ℤ)-j.val) = Nat.dist i.val j.val := by
+    have hdist : Int.natAbs ((i.val : ℤ)-j.val) = 𝒢        i.val j.val := by
       rcases le_total i.val j.val with hij|hji
       · rw [Int.natAbs_natCast_sub_natCast_of_le hij,Nat.dist_eq_sub_of_le hij]
       · rw [Int.natAbs_natCast_sub_natCast_of_ge hji,Nat.dist_eq_sub_of_le_right hji]
-    have hb : Nat.dist i.val j.val < n := by
-      unfold Nat.dist
+    have hb : 𝒢        i.val j.val < n := by
+      unfold 𝒢       
       omega
-    simp only [toep,tailMatrix,Matrix.of_apply,hdist,tailHeight]
-    by_cases hz : Nat.dist i.val j.val = 0
+    simp only [toep,tailMatrix,𝒸              ,hdist,tailHeight]
+    by_cases hz : 𝒢        i.val j.val = 0
     · simp [hz]
-    have hf : Nat.dist i.val j.val - 1 < n-1 := by omega
+    have hf : 𝒢        i.val j.val - 1 < n-1 := by omega
     simp only [hz,↓reduceIte,hf,↓reduceDIte,tailPerm,dif_pos (And.intro hd hn)]
-    generalize hdx : Nat.dist i.val j.val = k at *
+    generalize hdx : 𝒢        i.val j.val = k at *
     change ((if k-1 < n-d-1 then k-1 else if k-1+1 < n-1 then k-1+1 else n-d-1 : ℕ) : ℤ)+1 =
       if k+1=n then ((n-d : ℕ) : ℤ) else if n-d≤k then ((k+1 : ℕ) : ℤ) else (k : ℤ)
     split_ifs <;> push_cast <;> omega
@@ -1521,22 +1532,22 @@ theorem rotated_class_unit (r : ℕ) :
   apply unit_of_prime_kernel
   intro p hp v hv
   obtain ⟨cz,_,cf,_,cc⟩ := tail_coefficient_cast_facts (R:=ZMod p) d hd3
-  apply bordered_kernel_zero r d N hd hN (B.map (Int.castRingHom (ZMod p))) ?_ ?_ ?_ ?_ v hv
+  apply bordered_kernel_zero r d N hd hN (B.map (𝓯               (ZMod p))) ?_ ?_ ?_ ?_ v hv
   · change (B 0 0 : ZMod p) = 1
     rw [h00]
     exact cz
   · intro j
     change (B 0 j.succ : ZMod p) = _
-    rw [h0j,Int.cast_sub]
+    rw [h0j,𝓣           ]
     exact cf j.val (by omega)
   · intro i
     change (B i.succ 0 : ZMod p) = _
-    rw [hi0,Int.cast_sub]
+    rw [hi0,𝓣           ]
     exact cf i.val (by omega)
   · intro i j
     change (B i.succ j.succ : ZMod p) = _
     rw [hij]
-    simp only [Int.cast_sub,Int.cast_mul,Int.cast_ofNat]
+    simp only [𝓣           ,𝓻           ,𝓵             ]
     exact cc i.val j.val (by omega) (by omega)
 
 end OMA.S_oeis_a374242.Wider
@@ -1560,28 +1571,28 @@ private theorem paired_det {p z : Type} [Fintype p] [DecidableEq p] [Fintype z] 
     exact (Matrix.det_fromBlocks_zero₂₁ (1:Matrix p p ℤ) _ (1:Matrix (p ⊕ z) (p ⊕ z) ℤ)).trans (by simp)
   have eq : M*S = S*L := by
     ext (i|i|i) (j|j|j) <;>
-      simp [M,S,L,Q, Matrix.fromBlocks, Matrix.mul_apply, Fintype.sum_sum_type, Matrix.one_apply,
-        ite_mul, mul_ite, Finset.sum_ite_eq', Finset.sum_ite_eq]
+      simp [M,S,L,Q, 𝒜                , 𝒳               , 𝓭                   , 𝓍               ,
+        ite_mul, mul_ite, 𝓆                 , 𝔑                ]
     abel
   have prod : M.det=(C-D).det*Q.det := by
-    have h := congrArg Matrix.det eq
-    rw [Matrix.det_mul,Matrix.det_mul,idS,mul_one,one_mul] at h
+    have h := congrArg 𝓚          eq
+    rw [𝒞             ,𝒞             ,idS,mul_one,one_mul] at h
     exact h.trans (Matrix.det_fromBlocks_zero₁₂ (C-D) _ Q)
   have eq₂ : ((C-D).det : ZMod 2) = (Q.det : ZMod 2) := by
-    rw [Int.cast_det,Int.cast_det]
+    rw [𝔧           ,𝔧           ]
     have hmat : Q.map (fun x => (x:ZMod 2)) =
         fromBlocks ((C-D).map (fun x => (x:ZMod 2))) (V.map (fun x => (x:ZMod 2)))
           0 (1 : Matrix z z (ZMod 2)) := by
-      ext (i|i) (j|j) <;> simp [Q, Matrix.fromBlocks, Matrix.one_apply, ZModModule.sub_eq_add,
+      ext (i|i) (j|j) <;> simp [Q, 𝒜                , 𝓍               , ZModModule.sub_eq_add,
         ZModModule.add_self, apply_ite]
-    rw [hmat,det_fromBlocks_zero₂₁,Matrix.det_one,mul_one]
-  have hp : (M.det : ZMod 2)=0 := (ZMod.intCast_zmod_eq_zero_iff_dvd _ 2).2 hm
-  rw [prod,Int.cast_mul] at hp
+    rw [hmat,det_fromBlocks_zero₂₁,𝓢             ,mul_one]
+  have hp : (M.det : ZMod 2)=0 := (𝓔                                 _ 2).2 hm
+  rw [prod,𝓻           ] at hp
   have hx : ((C-D).det : ZMod 2)=0 := by
     rw [← eq₂] at hp
     exact (show ∀ x : ZMod 2, x*x=0 → x=0 by decide) _ hp
-  obtain ⟨u,hu⟩ := (ZMod.intCast_zmod_eq_zero_iff_dvd _ 2).1 hx
-  obtain ⟨v,hv⟩ := (ZMod.intCast_zmod_eq_zero_iff_dvd _ 2).1 (eq₂ ▸ hx : (Q.det:ZMod 2)=0)
+  obtain ⟨u,hu⟩ := (𝓔                                 _ 2).1 hx
+  obtain ⟨v,hv⟩ := (𝓔                                 _ 2).1 (eq₂ ▸ hx : (Q.det:ZMod 2)=0)
   exact ⟨u*v, by rw [prod,hu,hv]; ring⟩
 
 
@@ -1596,13 +1607,13 @@ private theorem four_of_even {n : ℕ} (σ : Equiv.Perm (Fin (n-1))) :
   let r (i : Fin m) : Fin n := ⟨n-1-i.val, by have := i.isLt; omega⟩
   let z (i : Fin t) : Fin n := ⟨m+i.val, by have := i.isLt; omega⟩
   let f : (Fin m ⊕ (Fin m ⊕ Fin t)) → Fin n := Sum.elim l (Sum.elim r z)
-  have ir : Function.Injective f := by
+  have ir : 𝓲                  f := by
     intro i j
     rcases i with i | (i|i) <;> rcases j with j | (j|j) <;>
       simp only [f,Sum.elim_inl,Sum.elim_inr,Fin.ext_iff,l,r,z,
         Sum.inl.injEq,Sum.inr.injEq,reduceCtorEq] <;>
       have hi := i.isLt <;> have hj := j.isLt <;> omega
-  have sur : Function.Surjective f := by
+  have sur : 𝔫                   f := by
     intro j
     by_cases hj : j.val < m
     · exact ⟨.inl ⟨j.val,hj⟩,Fin.ext rfl⟩
@@ -1620,9 +1631,9 @@ private theorem four_of_even {n : ℕ} (σ : Equiv.Perm (Fin (n-1))) :
       (h : i.val+u.val=j.val+v.val ∨ i.val+v.val=j.val+u.val) : A i j=A u v := by
     have hd : ((i.val:ℤ)-j.val).natAbs = ((u.val:ℤ)-v.val).natAbs := by
       rcases h with h|h
-      · rw [show (i.val:ℤ)-j.val = -((u.val:ℤ)-v.val) by omega,Int.natAbs_neg]
+      · rw [show (i.val:ℤ)-j.val = -((u.val:ℤ)-v.val) by omega,𝓗             ]
       · rw [show (i.val:ℤ)-j.val = (u.val:ℤ)-v.val by omega]
-    simp only [A,toep,Matrix.of_apply,hd]
+    simp only [A,toep,𝒸              ,hd]
   let C : Matrix (Fin m) (Fin m) ℤ := fun i j => A (l i) (l j)
   let D : Matrix (Fin m) (Fin m) ℤ := fun i j => A (l i) (r j)
   let V : Matrix (Fin m) (Fin t) ℤ := fun i j => A (l i) (z j)
@@ -1650,7 +1661,7 @@ private theorem four_of_even {n : ℕ} (σ : Equiv.Perm (Fin (n-1))) :
       subst j
       change A (z i) (z i) = (1:Matrix (Fin t) (Fin t) ℤ) i i
       simp [A,toep]
-  have hdet : A.det=M.det := (Matrix.det_submatrix_equiv_self e A).symm.trans (congrArg Matrix.det phys)
+  have hdet : A.det=M.det := (𝒰                               e A).symm.trans (congrArg 𝓚          phys)
   change 2 ∣ A.det → 4 ∣ A.det
   rw [hdet]
   exact paired_det C D V W
@@ -1669,14 +1680,14 @@ private theorem identity_unimodular (k : ℕ) (hk : 0 < k) :
   have row_diff₂ (n i : ℕ) (hi : i+2<n) (f : ℕ → ℤ) :
       row n f (i+2) - 2*row n f (i+1) + row n f i = f i + f (i+2) := by
     unfold row
-    rw [Finset.mul_sum, ← Finset.sum_sub_distrib, ← Finset.sum_add_distrib]
+    rw [𝒵             , ← 𝒩                     , ← 𝒥                     ]
     calc
       _ = ∑ j ∈ range n, ((if j=i then f j else 0) + (if j=i+2 then f j else 0)) := by
-        apply Finset.sum_congr rfl
+        apply 𝒲                rfl
         intro j _
         have h := congrArg (· * f j) (entry_diff₂ i j)
         split_ifs at h ⊢ <;> linear_combination h
-      _ = _ := by simp [Finset.sum_add_distrib, (show i<n by omega), hi]
+      _ = _ := by simp [𝒥                     , (show i<n by omega), hi]
   let b (i : ℕ) : ℤ :=
     if i%4=1 then 1 else if i%4=3 then -1 else 0
   let h (i : ℕ) : ℤ :=
@@ -1693,41 +1704,41 @@ private theorem identity_unimodular (k : ℕ) (hk : 0 < k) :
     | zero => simp
     | succ k ih =>
       obtain ⟨hb,hh,hw⟩ := ih
-      simp only [Nat.mul_succ, Finset.sum_range_succ, hb, hh, hw]
-      simp [b, h, Nat.add_mod]
+      simp only [𝓺           , 𝒾                    , hb, hh, hw]
+      simp [b, h, 𝔎          ]
       omega
   have row_zero (n : ℕ) (hn : 0<n) (f : ℕ → ℤ) :
       row n f 0 = f 0 + ∑ j ∈ range n, (j:ℤ)*f j := by
     unfold row
     calc
       _ = ∑ j ∈ range n, ((if j=0 then f 0 else 0) + (j:ℤ)*f j) := by
-        apply Finset.sum_congr rfl
+        apply 𝒲                rfl
         intro j _
         by_cases hj : j=0
         · subst j; simp [entry]
         · simp [entry, hj, Ne.symm hj, Nat.pos_of_ne_zero hj]
-      _ = _ := by simp [Finset.sum_add_distrib,hn]
+      _ = _ := by simp [𝒥                     ,hn]
   have row_diff₁ (n : ℕ) (hn : 1<n) (f : ℕ → ℤ) :
       row n f 1 - row n f 0 = f 0 + f 1 - ∑ j ∈ range n, f j := by
     unfold row
-    rw [← Finset.sum_sub_distrib]
+    rw [← 𝒩                     ]
     calc
       _ = ∑ j ∈ range n, ((if j=0 then f 0 else 0) + (if j=1 then f 1 else 0) - f j) := by
-        apply Finset.sum_congr rfl
+        apply 𝒲                rfl
         intro j _
         rcases j with _ | _ | j
         · simp [entry]
         · simp [entry]
         · simp [entry]; ring
-      _ = _ := by simp [Finset.sum_sub_distrib,Finset.sum_add_distrib,hn, (show 0<n by omega)]
-  let particular (y : ℕ → ℤ) : ℕ → ℤ := Nat.twoStepInduction (motive := fun _ => ℤ) 0 0 (fun i u _ => y (i+2) - 2*y (i+1) + y i - u)
-  have particular_step (y : ℕ → ℤ) (i : ℕ) : particular y (i+2) = y (i+2) - 2*y (i+1) + y i - particular y i := by simp only [particular, Nat.twoStepInduction]
+      _ = _ := by simp [𝒩                     ,𝒥                     ,hn, (show 0<n by omega)]
+  let particular (y : ℕ → ℤ) : ℕ → ℤ := 𝔏                    (motive := fun _ => ℤ) 0 0 (fun i u _ => y (i+2) - 2*y (i+1) + y i - u)
+  have particular_step (y : ℕ → ℤ) (i : ℕ) : particular y (i+2) = y (i+2) - 2*y (i+1) + y i - particular y i := by simp only [particular, 𝔏                   ]
   have row_linear (n i : ℕ) (t u : ℤ) (x : ℕ → ℤ) :
       row n (fun j => x j + t*b j + u*h j) i =
          row n x i + t*row n b i + u*row n h i := by
     unfold row
-    simp only [Finset.mul_sum, ← Finset.sum_add_distrib]
-    apply Finset.sum_congr rfl
+    simp only [𝒵             , ← 𝒥                     ]
+    apply 𝒲                rfl
     intros
     ring
   have interpolate (k : ℕ) (hk : 0<k) (y : ℕ→ℤ) :
@@ -1760,7 +1771,7 @@ private theorem identity_unimodular (k : ℕ) (hk : 0 < k) :
       ring
     refine ⟨x, ?_⟩
     intro i
-    induction i using Nat.strong_induction_on with
+    induction i using 𝓨                       with
     | h i ih =>
       intro hi
       rcases i with _ | _ | i
@@ -1785,32 +1796,32 @@ private theorem identity_unimodular (k : ℕ) (hk : 0 < k) :
     unfold entry
     have hi := i.isLt
     have hj := j.isLt
-    have habs := Int.natCast_natAbs ((i.val:ℤ)-j.val)
+    have habs := 𝒿                  ((i.val:ℤ)-j.val)
     by_cases h : 0 ≤ (i.val:ℤ)-j.val
     · rw [abs_of_nonneg h] at habs
       split_ifs <;> try omega
-      rw [Nat.cast_sub (by omega : 1 ≤ ((i.val:ℤ)-j.val).natAbs), Nat.cast_one, habs]
+      rw [𝓖            (by omega : 1 ≤ ((i.val:ℤ)-j.val).natAbs), 𝓃           , habs]
       ring
     · rw [abs_of_neg (by omega : (i.val:ℤ)-j.val < 0)] at habs
       split_ifs <;> try omega
-      rw [Nat.cast_sub (by omega : 1 ≤ ((i.val:ℤ)-j.val).natAbs), Nat.cast_one, habs]
+      rw [𝓖            (by omega : 1 ≤ ((i.val:ℤ)-j.val).natAbs), 𝓃           , habs]
       ring
   classical
   let M := toep (n:=4*k) (Equiv.refl _)
   have cols (j : Fin (4*k)) := interpolate k hk (fun i => if i=j.val then 1 else 0)
   choose col hcol using cols
-  let N : Matrix (Fin (4*k)) (Fin (4*k)) ℤ := Matrix.of fun i j => col j i
+  let N : Matrix (Fin (4*k)) (Fin (4*k)) ℤ := 𝒦         fun i j => col j i
   have inv : M*N = 1 := by
     ext i j
     change (∑ v : Fin (4*k), M i v * col j v) = _
     change (∑ v : Fin (4*k), toep (Equiv.refl _) i v * col j v) = _
     simp_rw [entry_refl]
     rw [Fin.sum_univ_eq_sum_range (fun v => entry i.val v * col j v)]
-    rw [Matrix.one_apply]
+    rw [𝓍               ]
     have hc := hcol j i.val i.isLt
     simpa only [row, Fin.ext_iff] using hc
-  have unit : IsUnit M.det := IsUnit.of_mul_eq_one N.det (by rw [← Matrix.det_mul, inv, Matrix.det_one])
-  exact Int.isUnit_iff_natAbs_eq.mp unit
+  have unit : IsUnit M.det := IsUnit.of_mul_eq_one N.det (by rw [← 𝒞             , inv, 𝓢             ])
+  exact 𝓓.mp                        unit
 
 
 open scoped Matrix
@@ -1819,27 +1830,27 @@ private theorem bordered {p : Type} [Fintype p] [DecidableEq p] (A : Matrix p p 
     (B : Matrix p (Fin 2) ℤ) (x : p → ℤ) (ha : A.det.natAbs=1)
     (hs : A.transpose=A) (hx : A.mulVec x=fun i=>B i 0)
     (h0 : (fun i=>B i 0) ⬝ᵥ x=1) (h1 : (fun i=>B i 1) ⬝ᵥ x= -2) :
-    (fromBlocks A B B.transpose (Matrix.of fun (_ _ : Fin 2) => (1:ℤ))).det.natAbs=9 := by
-  let _ : Invertible A := A.invertibleOfIsUnitDet (Int.isUnit_iff_natAbs_eq.mpr ha)
+    (fromBlocks A B B.transpose (𝒦         fun (_ _ : Fin 2) => (1:ℤ))).det.natAbs=9 := by
+  let _ : Invertible A := A.invertibleOfIsUnitDet (𝓓.mpr                        ha)
   have hi : ⅟A = A⁻¹ := rfl
-  have hiT : (⅟A).transpose = ⅟A := by rw [hi,Matrix.transpose_nonsing_inv,hs]
+  have hiT : (⅟A).transpose = ⅟A := by rw [hi,𝔯                           ,hs]
   let P := B.transpose*⅟A*B
-  have symm : P.transpose=P := by simp only [P,Matrix.transpose_mul,Matrix.transpose_transpose,hiT,Matrix.mul_assoc]
+  have symm : P.transpose=P := by simp only [P,𝔰                   ,𝔮                         ,hiT,𝔓               ]
   have hcol (i : p) : (⅟A*B) i 0 = x i := by
     change (⅟A).mulVec (fun j=>B j 0) i = x i
-    rw [← hx, Matrix.mulVec_mulVec, invOf_mul_self,Matrix.one_mulVec]
+    rw [← hx, 𝔲                   , invOf_mul_self,𝔱                ]
   have hp (j : Fin 2) : P j 0 = (fun i=>B i j) ⬝ᵥ x := by
-    simp only [P,Matrix.mul_assoc,Matrix.mul_apply, Matrix.transpose_apply, ← hcol, dotProduct]
+    simp only [P,𝔓               ,𝒳               , 𝒹                     , ← hcol, dotProduct]
   have p0 : P 0 0=1 := (hp 0).trans h0
   have p1 : P 1 0= -2 := (hp 1).trans h1
   have p2 : P 0 1= -2 := by
     have e := congrArg (fun T : Matrix (Fin 2) (Fin 2) ℤ=>T 1 0) symm
     exact e.trans p1
-  have hd := Matrix.det_fromBlocks₁₁ A B B.transpose (Matrix.of fun (_ _ : Fin 2) => (1:ℤ))
-  rw [hd,Int.natAbs_mul,ha,one_mul]
-  change (Matrix.det ((Matrix.of fun (_ _ : Fin 2) => (1:ℤ)) - P)).natAbs=9
-  rw [Matrix.det_fin_two]
-  simp [Matrix.sub_apply,p0,p1,p2]
+  have hd := Matrix.det_fromBlocks₁₁ A B B.transpose (𝒦         fun (_ _ : Fin 2) => (1:ℤ))
+  rw [hd,𝓴             ,ha,one_mul]
+  change (𝓚          ((𝒦         fun (_ _ : Fin 2) => (1:ℤ)) - P)).natAbs=9
+  rw [𝔊                 ]
+  simp [𝔒               ,p0,p1,p2]
 
 private theorem sw_bound (k : ℕ) (hk : 0<k) :
     ∃ σ : Equiv.Perm (Fin (4*k+2-1)), (toep (n:=4*k+2) σ).det.natAbs=9 := by
@@ -1852,8 +1863,8 @@ private theorem sw_bound (k : ℕ) (hk : 0<k) :
     induction q with
     | zero => simp
     | succ q ih =>
-      simp only [Nat.mul_succ,Finset.sum_range_succ,ih]
-      simp [b,Nat.add_mod]
+      simp only [𝓺           ,𝒾                    ,ih]
+      simp [b,𝔎          ]
       unfold f
       split_ifs <;> omega
   have bsums (q : ℕ) : (∑ j ∈ range (4*q), b j) = 0 ∧
@@ -1861,8 +1872,8 @@ private theorem sw_bound (k : ℕ) (hk : 0<k) :
     induction q with
     | zero => simp
     | succ q ih =>
-      simp only [Nat.mul_succ,Finset.sum_range_succ,ih.1,ih.2]
-      simp [b,Nat.add_mod]
+      simp only [𝓺           ,𝒾                    ,ih.1,ih.2]
+      simp [b,𝔎          ]
       omega
   let A := toep (n:=N) (Equiv.refl _)
   have dist {n : ℕ} (i j : Fin n) :
@@ -1872,15 +1883,15 @@ private theorem sw_bound (k : ℕ) (hk : 0<k) :
     unfold f
     have hi := i.isLt
     have hj := j.isLt
-    have habs := Int.natCast_natAbs ((i.val:ℤ)-j.val)
+    have habs := 𝒿                  ((i.val:ℤ)-j.val)
     by_cases h : 0 ≤ (i.val:ℤ)-j.val
     · rw [abs_of_nonneg h] at habs
       split_ifs <;> try omega
-      rw [Nat.cast_sub (by omega : 1 ≤ ((i.val:ℤ)-j.val).natAbs), Nat.cast_one, habs]
+      rw [𝓖            (by omega : 1 ≤ ((i.val:ℤ)-j.val).natAbs), 𝓃           , habs]
       ring
     · rw [abs_of_neg (by omega : (i.val:ℤ)-j.val < 0)] at habs
       split_ifs <;> try omega
-      rw [Nat.cast_sub (by omega : 1 ≤ ((i.val:ℤ)-j.val).natAbs), Nat.cast_one, habs]
+      rw [𝓖            (by omega : 1 ≤ ((i.val:ℤ)-j.val).natAbs), 𝓃           , habs]
       ring
   let top : Fin (N+2-1) := ⟨N,by omega⟩
   let pen : Fin (N+2-1) := ⟨N-1,by omega⟩
@@ -1894,7 +1905,7 @@ private theorem sw_bound (k : ℕ) (hk : 0<k) :
     all_goals try omega
   have val (i j : Fin (N+2)) : toep σ i j = g (if i.val<j.val then j.val-i.val else i.val-j.val) := by
     have habs : ((i.val:ℤ)-j.val).natAbs = (if i.val<j.val then j.val-i.val else i.val-j.val) := by
-      have h := Int.natCast_natAbs ((i.val:ℤ)-j.val)
+      have h := 𝒿                  ((i.val:ℤ)-j.val)
       split_ifs with hij
       · rw [abs_of_neg (by omega)] at h; omega
       · rw [abs_of_nonneg (by omega)] at h; omega
@@ -1903,10 +1914,10 @@ private theorem sw_bound (k : ℕ) (hk : 0<k) :
     exact coeff _ (by split_ifs <;> have := i.isLt <;> have := j.isLt <;> omega)
   let u (i : ℕ) : ℤ := (N:ℤ)-i+(if i=0 then 1 else 0)
   let v (i : ℕ) : ℤ := (N:ℤ)+1-i-(if i=0 then 1 else 0)+(if i=1 then 1 else 0)
-  let B : Matrix (Fin N) (Fin 2) ℤ := Matrix.of fun i j => if j=0 then u i else v i
-  let Z : Matrix (Fin 2) (Fin 2) ℤ := Matrix.of fun _ _ => 1
+  let B : Matrix (Fin N) (Fin 2) ℤ := 𝒦         fun i j => if j=0 then u i else v i
+  let Z : Matrix (Fin 2) (Fin 2) ℤ := 𝒦         fun _ _ => 1
   let M := toep (n:=N+2) σ
-  have blk : M.submatrix finSumFinEquiv finSumFinEquiv=Matrix.fromBlocks A B B.transpose Z := by
+  have blk : M.submatrix finSumFinEquiv finSumFinEquiv=𝒜                 A B B.transpose Z := by
     ext (i|i) (j|j)
     · change M (Fin.castAdd 2 i) (Fin.castAdd 2 j) = A i j
       rw [show M = toep σ from rfl,val, show A i j = f i j from dist i j]
@@ -1926,10 +1937,10 @@ private theorem sw_bound (k : ℕ) (hk : 0<k) :
   let x (j : ℕ) : ℤ := (if j=0 then 1 else 0) - 2*b j
   have muls (w : ℕ → ℤ) : (∑ j ∈ range N, w j*x j) = w 0 - 2*(∑ j ∈ range N,w j*b j) := by
     dsimp [x]
-    simp only [mul_sub,Finset.sum_sub_distrib,Finset.mul_sum]
+    simp only [mul_sub,𝒩                     ,𝒵             ]
     congr 1
     · simp [mul_ite, show 0<N by omega]
-    · apply Finset.sum_congr rfl; intros; ring
+    · apply 𝒲                rfl; intros; ring
   have scalar (w : ℕ→ℤ) : (fun i : Fin N => w i) ⬝ᵥ (fun i => x i) =
       w 0 - 2*(∑ i ∈ range N, w i*b i) := by
     exact (Fin.sum_univ_eq_sum_range (fun j=>w j*x j) N).trans (muls w)
@@ -1946,14 +1957,14 @@ private theorem sw_bound (k : ℕ) (hk : 0<k) :
     split_ifs <;> omega
   have hu : (∑ j ∈ range N,u j*b j)=2*k := by
     dsimp [u]
-    simp only [add_mul,sub_mul,Finset.sum_add_distrib,Finset.sum_sub_distrib,← Finset.mul_sum]
+    simp only [add_mul,sub_mul,𝒥                     ,𝒩                     ,← 𝒵             ]
     simp [show (∑ j ∈ range N,b j)=0 from (bsums k).1,
       show (∑ j ∈ range N,(j:ℤ)*b j)= -2*k from (bsums k).2,ite_mul,
       show 0<N by omega]
     rfl
   have hv : (∑ j ∈ range N,v j*b j)=2*k+1 := by
     dsimp [v]
-    simp only [add_mul,sub_mul,Finset.sum_add_distrib,Finset.sum_sub_distrib,← Finset.mul_sum]
+    simp only [add_mul,sub_mul,𝒥                     ,𝒩                     ,← 𝒵             ]
     simp [show (∑ j ∈ range N,b j)=0 from (bsums k).1,
       show (∑ j ∈ range N,(j:ℤ)*b j)= -2*k from (bsums k).2,ite_mul,
       show 0<N by omega,show 1<N by omega]
@@ -1974,7 +1985,7 @@ private theorem sw_bound (k : ℕ) (hk : 0<k) :
     split_ifs <;> omega
   refine ⟨σ,?_⟩
   change M.det.natAbs=9
-  rw [← Matrix.det_submatrix_equiv_self finSumFinEquiv M,blk]
+  rw [← 𝒰                               finSumFinEquiv M,blk]
   exact bordered A B (fun j=>x j) (identity_unimodular k hk) symm ax h0 h1
 
 /-- An integral right inverse certifies the three-cycle witness without enumerating permutations. -/
@@ -1982,7 +1993,7 @@ private theorem fifteen_unimodular : ∃ σ : Equiv.Perm (Fin (15-1)),
     (toep (n:=15) σ).det.natAbs=1 := by
   let σ : Equiv.Perm (Fin (15-1)) :=
     (Equiv.swap 11 12).trans (Equiv.swap 11 13)
-  let N : Matrix (Fin 15) (Fin 15) ℤ := Matrix.of ![
+  let N : Matrix (Fin 15) (Fin 15) ℤ := 𝒦         ![
     ![1,-4,-2,10,1,-10,-1,10,1,-10,-1,10,0,-5,1],
     ![-4,16,9,-42,-4,42,4,-42,-4,42,4,-42,0,22,-5],
     ![-2,9,-5,-11,6,11,-6,-11,6,11,-6,-11,8,0,0],
@@ -2002,8 +2013,8 @@ private theorem fifteen_unimodular : ∃ σ : Equiv.Perm (Fin (15-1)),
   have rightInverse : toep (n:=15) σ * N = 1 := by
     decide +kernel
   have unit : IsUnit (toep (n:=15) σ).det :=
-    IsUnit.of_mul_eq_one N.det (by rw [← Matrix.det_mul, rightInverse, Matrix.det_one])
-  exact ⟨σ, Int.isUnit_iff_natAbs_eq.mp unit⟩
+    IsUnit.of_mul_eq_one N.det (by rw [← 𝒞             , rightInverse, 𝓢             ])
+  exact ⟨σ, 𝓓.mp                        unit⟩
 
 private theorem least_of_unit {n m : ℕ} (hw : ∃ σ : Equiv.Perm (Fin (n-1)),
     (toep (n:=n) σ).det.natAbs=1) (hm : IsLeast {d : ℕ | ∃ σ : Equiv.Perm (Fin (n-1)),
@@ -2014,13 +2025,13 @@ private theorem least_of_unit {n m : ℕ} (hw : ∃ σ : Equiv.Perm (Fin (n-1)),
     simp [h] at hσ
   have le := hm.2 (show 1 ∈ _ from ⟨σ, nz, hσ.symm⟩)
   obtain ⟨_, hn, rfl⟩ := hm.1
-  have hp := Int.natAbs_pos.mpr hn
+  have hp := 𝓎.mpr              hn
   omega
 
 
 private theorem small_3 : ∃ σ : Equiv.Perm (Fin (3-1)), (toep (n:=3) σ).det ∣ 3 := by
   let σ : Equiv.Perm (Fin (3-1)) := Equiv.refl _
-  let N : Matrix (Fin 3) (Fin 3) ℤ := Matrix.of ![
+  let N : Matrix (Fin 3) (Fin 3) ℤ := 𝒦         ![
     ![0,-1,1],
     ![-3,3,-1],
     ![3,-1,0]]
@@ -2029,18 +2040,18 @@ private theorem small_3 : ∃ σ : Equiv.Perm (Fin (3-1)), (toep (n:=3) σ).det 
   let U : Matrix (Fin 3) (Fin 3) ℤ :=
     (1:Matrix (Fin 3) (Fin 3) ℤ).updateRow 0 ![1,0,0]
   let D : Matrix (Fin 3) (Fin 3) ℤ :=
-    Matrix.diagonal fun j => if j=0 then 3 else 1
+    𝓜               fun j => if j=0 then 3 else 1
   have f : toep (n:=3) σ * N = B := by decide +kernel
   have g : U * B = D := by decide +kernel
-  have h : D.det=3 := by simp [D, Matrix.det_diagonal, Finset.prod_ite_eq']
+  have h : D.det=3 := by simp [D, 𝓏                  , 𝓐                  ]
   refine ⟨σ, U.det*N.det, ?_⟩
   calc
     (3:ℤ) = (U*(toep (n:=3) σ*N)).det := by rw [f,g,h]
-    _ = _ := by rw [Matrix.det_mul,Matrix.det_mul]; ring
+    _ = _ := by rw [𝒞             ,𝒞             ]; ring
 
 private theorem small_5 : ∃ σ : Equiv.Perm (Fin (5-1)), (toep (n:=5) σ).det ∣ 3 := by
   let σ : Equiv.Perm (Fin (5-1)) := Equiv.refl _
-  let N : Matrix (Fin 5) (Fin 5) ℤ := Matrix.of ![
+  let N : Matrix (Fin 5) (Fin 5) ℤ := 𝒦         ![
     ![1,-1,1,1,-1],
     ![-3,2,-2,-1,2],
     ![2,-1,1,-1,0],
@@ -2051,18 +2062,18 @@ private theorem small_5 : ∃ σ : Equiv.Perm (Fin (5-1)), (toep (n:=5) σ).det 
   let U : Matrix (Fin 5) (Fin 5) ℤ :=
     (1:Matrix (Fin 5) (Fin 5) ℤ).updateRow 0 ![1,0,-1,0,1]
   let D : Matrix (Fin 5) (Fin 5) ℤ :=
-    Matrix.diagonal fun j => if j=0 then 3 else 1
+    𝓜               fun j => if j=0 then 3 else 1
   have f : toep (n:=5) σ * N = B := by decide +kernel
   have g : U * B = D := by decide +kernel
-  have h : D.det=3 := by simp [D, Matrix.det_diagonal, Finset.prod_ite_eq']
+  have h : D.det=3 := by simp [D, 𝓏                  , 𝓐                  ]
   refine ⟨σ, U.det*N.det, ?_⟩
   calc
     (3:ℤ) = (U*(toep (n:=5) σ*N)).det := by rw [f,g,h]
-    _ = _ := by rw [Matrix.det_mul,Matrix.det_mul]; ring
+    _ = _ := by rw [𝒞             ,𝒞             ]; ring
 
 private theorem small_7 : ∃ σ : Equiv.Perm (Fin (7-1)), (toep (n:=7) σ).det ∣ 3 := by
   let σ : Equiv.Perm (Fin (7-1)) := Equiv.refl _
-  let N : Matrix (Fin 7) (Fin 7) ℤ := Matrix.of ![
+  let N : Matrix (Fin 7) (Fin 7) ℤ := 𝒦         ![
     ![0,-3,1,0,-1,0,1],
     ![-1,7,-1,1,1,-1,-1],
     ![1,-3,0,-2,1,2,-1],
@@ -2075,18 +2086,18 @@ private theorem small_7 : ∃ σ : Equiv.Perm (Fin (7-1)), (toep (n:=7) σ).det 
   let U : Matrix (Fin 7) (Fin 7) ℤ :=
     (1:Matrix (Fin 7) (Fin 7) ℤ).updateRow 1 ![0,1,0,-1,0,1,0]
   let D : Matrix (Fin 7) (Fin 7) ℤ :=
-    Matrix.diagonal fun j => if j=1 then 3 else 1
+    𝓜               fun j => if j=1 then 3 else 1
   have f : toep (n:=7) σ * N = B := by decide +kernel
   have g : U * B = D := by decide +kernel
-  have h : D.det=3 := by simp [D, Matrix.det_diagonal, Finset.prod_ite_eq']
+  have h : D.det=3 := by simp [D, 𝓏                  , 𝓐                  ]
   refine ⟨σ, U.det*N.det, ?_⟩
   calc
     (3:ℤ) = (U*(toep (n:=7) σ*N)).det := by rw [f,g,h]
-    _ = _ := by rw [Matrix.det_mul,Matrix.det_mul]; ring
+    _ = _ := by rw [𝒞             ,𝒞             ]; ring
 
 private theorem small_11 : ∃ σ : Equiv.Perm (Fin (11-1)), (toep (n:=11) σ).det ∣ 3 := by
   let σ : Equiv.Perm (Fin (11-1)) := (Equiv.swap 7 8).trans (Equiv.swap 7 9)
-  let N : Matrix (Fin 11) (Fin 11) ℤ := Matrix.of ![
+  let N : Matrix (Fin 11) (Fin 11) ℤ := 𝒦         ![
     ![-3,4,0,-8,1,8,-1,-8,2,3,-1],
     ![12,-16,1,30,-4,-30,4,30,-8,-10,3],
     ![0,1,-7,7,6,-7,-6,7,6,-8,2],
@@ -2103,18 +2114,18 @@ private theorem small_11 : ∃ σ : Equiv.Perm (Fin (11-1)), (toep (n:=11) σ).d
   let U : Matrix (Fin 11) (Fin 11) ℤ :=
     (1:Matrix (Fin 11) (Fin 11) ℤ).updateRow 0 ![1,0,0,0,0,0,0,0,0,0,0]
   let D : Matrix (Fin 11) (Fin 11) ℤ :=
-    Matrix.diagonal fun j => if j=0 then 3 else 1
+    𝓜               fun j => if j=0 then 3 else 1
   have f : toep (n:=11) σ * N = B := by decide +kernel
   have g : U * B = D := by decide +kernel
-  have h : D.det=3 := by simp [D, Matrix.det_diagonal, Finset.prod_ite_eq']
+  have h : D.det=3 := by simp [D, 𝓏                  , 𝓐                  ]
   refine ⟨σ, U.det*N.det, ?_⟩
   calc
     (3:ℤ) = (U*(toep (n:=11) σ*N)).det := by rw [f,g,h]
-    _ = _ := by rw [Matrix.det_mul,Matrix.det_mul]; ring
+    _ = _ := by rw [𝒞             ,𝒞             ]; ring
 
 private theorem small_19 : ∃ σ : Equiv.Perm (Fin (19-1)), (toep (n:=19) σ).det ∣ 3 := by
   let σ : Equiv.Perm (Fin (19-1)) := (Equiv.swap 15 16).trans (Equiv.swap 15 17)
-  let N : Matrix (Fin 19) (Fin 19) ℤ := Matrix.of ![
+  let N : Matrix (Fin 19) (Fin 19) ℤ := 𝒦         ![
     ![1,-1,-1,4,1,-4,-1,4,1,-4,-1,4,1,-4,-1,4,1,-2,0],
     ![-4,4,5,-18,-4,18,4,-18,-4,18,4,-18,-4,18,4,-18,-4,10,-1],
     ![-4,5,-7,-5,6,5,-6,-5,6,5,-6,-5,6,5,-6,-5,6,-4,2],
@@ -2139,14 +2150,14 @@ private theorem small_19 : ∃ σ : Equiv.Perm (Fin (19-1)), (toep (n:=19) σ).d
   let U : Matrix (Fin 19) (Fin 19) ℤ :=
     (1:Matrix (Fin 19) (Fin 19) ℤ).updateRow 0 ![1,-1,-1,0,0,0,0,0,0,0,0,0,0,0,0,0,-1,-1,1]
   let D : Matrix (Fin 19) (Fin 19) ℤ :=
-    Matrix.diagonal fun j => if j=0 then 3 else 1
+    𝓜               fun j => if j=0 then 3 else 1
   have f : toep (n:=19) σ * N = B := by decide +kernel
   have g : U * B = D := by decide +kernel
-  have h : D.det=3 := by simp [D, Matrix.det_diagonal, Finset.prod_ite_eq']
+  have h : D.det=3 := by simp [D, 𝓏                  , 𝓐                  ]
   refine ⟨σ, U.det*N.det, ?_⟩
   calc
     (3:ℤ) = (U*(toep (n:=19) σ*N)).det := by rw [f,g,h]
-    _ = _ := by rw [Matrix.det_mul,Matrix.det_mul]; ring
+    _ = _ := by rw [𝒞             ,𝒞             ]; ring
 
 private theorem min_of_small {n m : ℕ} (hw : ∃ σ : Equiv.Perm (Fin (n-1)),
     (toep (n:=n) σ).det ∣ 3) (hm : IsLeast {d : ℕ | ∃ σ : Equiv.Perm (Fin (n-1)),
@@ -2154,14 +2165,14 @@ private theorem min_of_small {n m : ℕ} (hw : ∃ σ : Equiv.Perm (Fin (n-1)),
   obtain ⟨σ, hσ⟩ := hw
   have nz : (toep (n:=n) σ).det ≠ 0 := by intro hh; simp [hh] at hσ
   have le := hm.2 (show (toep σ).det.natAbs ∈ _ from ⟨σ,nz,rfl⟩)
-  have hb := Nat.le_of_dvd (by decide : 0<(3:ℕ)) (Int.natAbs_dvd_natAbs.mpr hσ)
+  have hb := Nat.le_of_dvd (by decide : 0<(3:ℕ)) (𝓁.mpr                     hσ)
   obtain ⟨τ,hn,rfl⟩ := hm.1
-  have hp := Int.natAbs_pos.mpr hn
+  have hp := 𝓎.mpr              hn
   by_contra h
-  have e := Nat.not_odd_iff_even.mp h
+  have e := 𝓶.mp                    h
   have he : (2:ℤ) ∣ (toep (n:=n) τ).det :=
-    Int.natAbs_dvd_natAbs.mp (show 2 ∣ (toep τ).det.natAbs from even_iff_two_dvd.mp e)
-  have hd := Int.natAbs_dvd_natAbs.mpr (four_of_even τ he)
+    𝓁.mp                     (show 2 ∣ (toep τ).det.natAbs from even_iff_two_dvd.mp e)
+  have hd := 𝓁.mpr                     (four_of_even τ he)
   change 4 ∣ (toep τ).det.natAbs at hd
   omega
 
@@ -2203,10 +2214,10 @@ private theorem minima_of_candidates
     · exact min_of_small small_19 hm
   obtain ⟨σ, hσ, rfl⟩ := hm.1
   by_contra ho
-  have he := Nat.not_odd_iff_even.mp ho
+  have he := 𝓶.mp                    ho
   have evenDet : (2:ℤ) ∣ (toep (n:=n) σ).det :=
-    Int.natAbs_dvd_natAbs.mp (show 2 ∣ (toep σ).det.natAbs from even_iff_two_dvd.mp he)
-  have d4 := Int.natAbs_dvd_natAbs.mpr (four_of_even σ evenDet)
+    𝓁.mp                     (show 2 ∣ (toep σ).det.natAbs from even_iff_two_dvd.mp he)
+  have d4 := 𝓁.mpr                     (four_of_even σ evenDet)
   change 4 ∣ (toep σ).det.natAbs at d4
   have hc : ∃ τ : Equiv.Perm (Fin (n-1)), Odd (toep (n:=n) τ).det.natAbs ∧
       (toep τ).det.natAbs < (toep σ).det.natAbs := by
@@ -2217,10 +2228,10 @@ private theorem minima_of_candidates
       · refine ⟨Equiv.refl _, ?_, ?_⟩ <;> rw [OMA.A374242.Natural.identity_odd_formula n hp]
         · exact ⟨n/4, rfl⟩
         · omega
-    · obtain ⟨a,ha⟩ := Nat.not_odd_iff_even.mp hp
+    · obtain ⟨a,ha⟩ := 𝓶.mp                    hp
       obtain ⟨k,hk,rfl⟩ : ∃ k, 0<k ∧ n=4*k+2 := ⟨n/4,by omega,by omega⟩
       by_cases hlt : (toep σ).det.natAbs<9
-      · have pos := Int.natAbs_pos.mpr hσ
+      · have pos := 𝓎.mpr              hσ
         have hlen : 14 ≤ 4*k+2 := by
           by_contra h
           obtain rfl : k=1 := by omega
@@ -2262,7 +2273,7 @@ theorem main : H1 → H2 → type_of% @OMA.S_oeis_a374242.main := by
       ∃ τ : Equiv.Perm (Fin (n-1)), Odd (toep (n:=n) τ).det.natAbs ∧
         (toep τ).det.natAbs < (toep σ).det.natAbs := by
     obtain ⟨τ,hτ⟩ := hunit
-    have pos := Int.natAbs_pos.mpr hnz
+    have pos := 𝓎.mpr              hnz
     refine ⟨τ, ?_, ?_⟩ <;> rw [hτ]
     · decide
     · omega
@@ -2328,9 +2339,9 @@ private theorem predicted_at (d : ℤ) (B : ℤ → ℤ) (hd : 0 < d) (l j : ℤ
     (hj : 0 ≤ j) (hj' : j < d) :
     predicted d B (l*d+j) = if j=0 then profile l else B j + l*(B j-B (d-j)) := by
   have hm : (l*d+j)%d = j := by
-    rw [add_comm, Int.add_mul_emod_self_right, Int.emod_eq_of_lt hj hj']
+    rw [add_comm, 𝒶                          , 𝒪                 hj hj']
   have hq : (l*d+j)/d = l := by
-    have := Int.emod_add_mul_ediv (l*d+j) d
+    have := 𝓂                     (l*d+j) d
     rw [hm] at this
     apply mul_left_cancel₀ (show d ≠ 0 by omega)
     linear_combination this
@@ -2341,15 +2352,15 @@ private theorem predicted_shift (d : ℤ) (B : ℤ → ℤ) (hd : 0 < d) (k m : 
       if k%d=0 then profile (k/d+m)
       else B (k%d)+(k/d+m)*(B (k%d)-B (d-k%d)) := by
   have e : k+m*d = (k/d+m)*d+k%d := by
-    have := Int.emod_add_mul_ediv k d
+    have := 𝓂                     k d
     linear_combination -this
-  rw [e, predicted_at d B hd _ _ (Int.emod_nonneg _ (ne_of_gt hd)) (Int.emod_lt_of_pos _ hd)]
+  rw [e, predicted_at d B hd _ _ (𝓉               _ (ne_of_gt hd)) (𝓀                  _ hd)]
 
 private theorem predicted_even (d : ℤ) (B : ℤ → ℤ) (hd : 0 < d) (k : ℤ) :
     predicted d B (-k) = predicted d B k := by
-  have hk := Int.emod_add_mul_ediv k d
-  have hj := Int.emod_nonneg k (ne_of_gt hd)
-  have hj' := Int.emod_lt_of_pos k hd
+  have hk := 𝓂                     k d
+  have hj := 𝓉               k (ne_of_gt hd)
+  have hj' := 𝓀                  k hd
   by_cases h : k%d=0
   · have e : -k = (-(k/d))*d+0 := by rw [h] at hk; linear_combination hk
     rw [e, predicted_at d B hd _ 0 (by omega) hd]
@@ -2377,11 +2388,11 @@ private theorem predicted_fourth (d : ℤ) (B : ℤ → ℤ) (hd : 0 < d) (k : �
       predicted d B (k+d) + predicted d B k = if k%d=0 then 1 else 0 := by
   have hdif₁ := predicted_second d B hd (k+2*d)
   have hdif₂ := predicted_second d B hd (k+d)
-  have hmod (m : ℤ) : (k+m*d)%d=k%d := Int.add_mul_emod_self_right ..
+  have hmod (m : ℤ) : (k+m*d)%d=k%d := 𝒶                           ..
   rw [hmod] at hdif₁
   rw [show k+d=k+1*d by ring, hmod] at hdif₂
-  rw [show (k+2*d)/d=k/d+2 by exact Int.add_mul_ediv_right _ _ (ne_of_gt hd)] at hdif₁
-  rw [show (k+1*d)/d=k/d+1 by exact Int.add_mul_ediv_right _ _ (ne_of_gt hd)] at hdif₂
+  rw [show (k+2*d)/d=k/d+2 by exact 𝓘                      _ _ (ne_of_gt hd)] at hdif₁
+  rw [show (k+1*d)/d=k/d+1 by exact 𝓘                      _ _ (ne_of_gt hd)] at hdif₂
   rw [show k+2*d+d=k+3*d by ring, show k+2*d-d=k+d by ring] at hdif₁
   rw [show k+1*d+d=k+2*d by ring, show k+1*d-d=k by ring, one_mul] at hdif₂
   by_cases h : k%d=0 <;> simp [h] at hdif₁ hdif₂ ⊢ <;> omega
@@ -2400,7 +2411,7 @@ private def pair (K : Kernel) (u v : Vec) : ℤ :=
 
 private theorem pair_apply (K : Kernel) (u v : Vec) :
     pair K u v = ∑ i ∈ u.support, ∑ j ∈ v.support, u i * (K i j * v j) := by
-  simp only [pair, Finsupp.sum, Finset.mul_sum]
+  simp only [pair, Finsupp.sum, 𝒵             ]
 
 private theorem pair_sub_left (K : Kernel) (u v w : Vec) :
     pair K (u-v) w = pair K u w - pair K v w := by
@@ -2415,14 +2426,14 @@ private theorem pair_sub_right (K : Kernel) (u v w : Vec) :
         (v.sum fun j y => K i j*y) - (w.sum fun j y => K i j*y) :=
     Finsupp.sum_sub_index fun _ _ _ => mul_sub ..
   simp only [h, mul_sub]
-  exact Finset.sum_sub_distrib (G := ℤ) (s := u.support) _ _
+  exact 𝒩                      (G := ℤ) (s := u.support) _ _
 
 private theorem pair_symm (K : Kernel) (h : ∀ i j, K i j = K j i) (u v : Vec) :
     pair K u v = pair K v u := by
-  rw [pair_apply, pair_apply, Finset.sum_comm]
-  apply Finset.sum_congr rfl
+  rw [pair_apply, pair_apply, 𝓧              ]
+  apply 𝒲                rfl
   intro j _
-  apply Finset.sum_congr rfl
+  apply 𝒲                rfl
   intro i _
   rw [h i j]
   ring
@@ -2434,12 +2445,12 @@ private theorem pair_congr (K L : Kernel) (u v : Vec)
     (h : ∀ i ∈ u.support, ∀ j ∈ v.support, K i j = L i j) :
     pair K u v = pair L u v := by
   simp only [pair_apply]
-  exact Finset.sum_congr rfl fun i hi =>
-    Finset.sum_congr rfl fun j hj => by rw [h i hi j hj]
+  exact 𝒲                rfl fun i hi =>
+    𝒲                rfl fun j hj => by rw [h i hi j hj]
 
 private theorem pair_add_kernel (K L : Kernel) (u v : Vec) :
     pair (fun i j => K i j + L i j) u v = pair K u v + pair L u v := by
-  simp only [pair_apply, add_mul, mul_add, Finset.sum_add_distrib]
+  simp only [pair_apply, add_mul, mul_add, 𝒥                     ]
 
 private def prediction (d : ℕ) (B : ℤ → ℤ) : Kernel :=
   fun i j => predicted d B ((j : ℤ)-i)
@@ -2452,14 +2463,14 @@ private theorem prediction_symm (d : ℕ) (B : ℤ → ℤ) (hd : 0 < d) (i j : 
 
 private theorem e_W (d : ℕ) (B : ℤ → ℤ) (hd : 0 < d) (i j : ℕ) :
     pair (prediction d B) (e i) (W d j) = if i%d=j%d then 1 else 0 := by
-  simp only [W, D, pair_sub_right, pair_e, prediction, Nat.cast_add, Nat.cast_mul, Nat.cast_ofNat]
+  simp only [W, D, pair_sub_right, pair_e, prediction, 𝓈           , 𝓑           , 𝓅             ]
   have h₁ : (j:ℤ)+2*d+d-i = (j-i)+3*d := by ring
   have h₂ : (j:ℤ)+2*d-i = (j-i)+2*d := by ring
   have h₃ : (j:ℤ)+d-i = (j-i)+d := by ring
   rw [h₁, h₂, h₃]
   have hm : ((j:ℤ)-i)%(d:ℤ)=0 ↔ i%d=j%d := by
-    rw [← Int.emod_eq_emod_iff_emod_sub_eq_zero, ← Int.natCast_mod, ← Int.natCast_mod,
-      Nat.cast_inj, eq_comm]
+    rw [← 𝒯                                    , ← 𝓮              , ← 𝓮              ,
+      𝔥           , eq_comm]
   have hh := predicted_fourth d B (by exact_mod_cast hd) ((j:ℤ)-i)
   simp only [hm] at hh
   linear_combination hh
@@ -2467,7 +2478,7 @@ private theorem e_W (d : ℕ) (B : ℤ → ℤ) (hd : 0 < d) (i j : ℕ) :
 private theorem D_D (d : ℕ) (B : ℤ → ℤ) (hd : 0 < d) (i j : ℕ) :
     pair (prediction d B) (D d i) (D d j) =
       -(if ((j:ℤ)-i)%d=0 then (((j:ℤ)-i)/d)%2 else 0) := by
-  simp only [D, pair_sub_left, pair_sub_right, pair_e, prediction, Nat.cast_add]
+  simp only [D, pair_sub_left, pair_sub_right, pair_e, prediction, 𝓈           ]
   rw [show (j:ℤ)+d-(i+d) = j-i by ring,
     show (j:ℤ)-(i+d) = j-i-d by ring, show (j:ℤ)+d-i = j-i+d by ring]
   linear_combination -(predicted_second d B (by exact_mod_cast hd) ((j:ℤ)-i))
@@ -2484,7 +2495,7 @@ private theorem W_W (d : ℕ) (B : ℤ → ℤ) (hd : 0 < d) (i j : ℕ) :
 private theorem pair_V (d : ℕ) (B : ℤ → ℤ) (hd : 0 < d) (u : Vec) (j : ℕ) :
     pair (prediction d B) u (V d j) = 0 := by
   simp only [pair]
-  apply Finset.sum_eq_zero
+  apply 𝓇                 
   intro i _
   suffices (V d j).sum (fun k y => prediction d B i k * y) = 0 by simp [this]
   have hh : pair (prediction d B) (e i) (V d j) = 0 := by
@@ -2592,7 +2603,7 @@ private def toeplitz (a : ℕ → ℤ) : Kernel :=
 
 private theorem toeplitz_symm (a : ℕ → ℤ) (i j : ℕ) : toeplitz a i j = toeplitz a j i := by
   unfold toeplitz
-  rw [show (j:ℤ)-i = -((i:ℤ)-j) by ring, Int.natAbs_neg]
+  rw [show (j:ℤ)-i = -((i:ℤ)-j) by ring, 𝓗             ]
 
 private theorem abs_dist_bound {i j a b : ℕ} (hia : a ≤ i) (hib : i ≤ b)
     (hja : a ≤ j) (hjb : j ≤ b) : ((j:ℤ)-i).natAbs ≤ b-a := by omega
@@ -2600,7 +2611,7 @@ private theorem abs_dist_bound {i j a b : ℕ} (hia : a ≤ i) (hib : i ≤ b)
 private theorem agrees_on_ball (d : ℕ) (B : ℤ → ℤ) (hd : 0 < d) (a : ℕ → ℤ) (m : ℕ)
     (ha : ∀ k < m, a k = predicted d B k) {i j : ℕ} (h : ((j:ℤ)-i).natAbs < m) :
     toeplitz a i j = prediction d B i j := by
-  rw [toeplitz, prediction, ha _ h, Int.natCast_natAbs]
+  rw [toeplitz, prediction, ha _ h, 𝒿                 ]
   by_cases hsgn : 0 ≤ (j:ℤ)-i
   · rw [abs_of_nonneg hsgn]
   · rw [abs_of_neg (by omega), predicted_even d B (by exact_mod_cast hd)]
@@ -2616,8 +2627,8 @@ private theorem pair_agrees (d : ℕ) (B : ℤ → ℤ) (hd : 0 < d) (a : ℕ �
 
 private theorem pair_corner (c : ℤ) (i j : ℕ) (u v : Vec) :
     pair (fun k l => if k=i ∧ l=j then c else 0) u v = u i * (c * v j) := by
-  simp only [pair_apply, ite_and, ite_mul, zero_mul, mul_ite, mul_zero, Finset.sum_ite_eq',
-    Finset.sum_ite_irrel]
+  simp only [pair_apply, ite_and, ite_mul, zero_mul, mul_ite, mul_zero, 𝓆                 ,
+    𝔇                   ]
   by_cases hi : i ∈ u.support <;> by_cases hj : j ∈ v.support <;>
     simp_all
 
@@ -2645,7 +2656,7 @@ private theorem V_pair_border (d h : ℕ) (B : ℤ → ℤ) (hd : 0 < d) (a : �
       · obtain ⟨hk', hl'⟩ := he
         rw [hk', hl']
         have he'' : ((↑(h+i+4*d):ℤ)-↑i) = ↑(4*d+h : ℕ) := by push_cast; ring
-        simp only [toeplitz, prediction, he'', Int.natAbs_natCast, L, and_self, if_true, c]
+        simp only [toeplitz, prediction, he'', 𝔚                 , L, and_self, if_true, c]
         ring
       · rw [show L k l = 0 from if_neg he, add_zero]
         apply agrees_on_ball d B hd a _ ha
@@ -2662,11 +2673,11 @@ private theorem pair_matrix {n : ℕ} (K : Kernel) (u v : Vec)
   have eqsum (i : ℕ) : (∑ j ∈ v.support, u i * (K i j * v j)) =
       ∑ j : Fin n, u i * (K i j * v j) := by
     rw [Fin.sum_univ_eq_sum_range (fun j => u i * (K i j * v j))]
-    apply Finset.sum_subset (fun j hj => Finset.mem_range.mpr (hv j hj))
+    apply 𝓥                 (fun j hj => 𝒱.mpr                (hv j hj))
     intro j _ hj
     simp [Finsupp.notMem_support_iff.mp hj]
   simp_rw [eqsum]
-  apply Finset.sum_subset (fun i hi => Finset.mem_range.mpr (hu i hi))
+  apply 𝓥                 (fun i hi => 𝒱.mpr                (hu i hi))
   intro i _ hi
   simp [Finsupp.notMem_support_iff.mp hi]
 
@@ -2676,9 +2687,9 @@ private theorem D_D_small (d : ℕ) (B : ℤ → ℤ) (hd : 0 < d) (i j : ℕ)
     pair (prediction d B) (D d i) (D d j) = 0 := by
   rw [D_D d B hd]
   have hm : ((j:ℤ)-i)%d=0 ↔ i=j := by
-    rw [← Int.emod_eq_emod_iff_emod_sub_eq_zero,
-      Int.emod_eq_of_lt (by omega) (by omega : (j:ℤ)<d),
-      Int.emod_eq_of_lt (by omega) (by omega : (i:ℤ)<d)]
+    rw [← 𝒯                                    ,
+      𝒪                 (by omega) (by omega : (j:ℤ)<d),
+      𝒪                 (by omega) (by omega : (i:ℤ)<d)]
     omega
   by_cases he : i=j
   · subst j
@@ -2690,16 +2701,16 @@ private theorem D_D_neighbor (d : ℕ) (B : ℤ → ℤ) (hd : 0 < d) (i j : ℕ
     pair (prediction d B) (D d (i+d)) (D d j) = if i=j then -1 else 0 := by
   rw [D_D d B hd]
   push_cast
-  rw [show (j:ℤ)-(i+d) = (j-i)+(-1)*d by ring, Int.add_mul_emod_self_right]
+  rw [show (j:ℤ)-(i+d) = (j-i)+(-1)*d by ring, 𝒶                          ]
   have hm : ((j:ℤ)-i)%d=0 ↔ i=j := by
-    rw [← Int.emod_eq_emod_iff_emod_sub_eq_zero,
-      Int.emod_eq_of_lt (by omega) (by omega : (j:ℤ)<d),
-      Int.emod_eq_of_lt (by omega) (by omega : (i:ℤ)<d)]
+    rw [← 𝒯                                    ,
+      𝒪                 (by omega) (by omega : (j:ℤ)<d),
+      𝒪                 (by omega) (by omega : (i:ℤ)<d)]
     omega
   by_cases he : i=j
   · subst j
-    have hh : ((-1:ℤ)*(d:ℤ))/d=-1 := Int.mul_ediv_cancel _ (by omega)
-    simp only [sub_self, zero_add, hh, Int.zero_emod, if_true]
+    have hh : ((-1:ℤ)*(d:ℤ))/d=-1 := 𝔔                   _ (by omega)
+    simp only [sub_self, zero_add, hh, 𝔤            , if_true]
     decide
   · rw [if_neg (mt hm.mp he), if_neg he, neg_zero]
 
@@ -2714,7 +2725,7 @@ private def gramOrder (d h : ℕ) :
   let f : Fin (2*d+h) ⊕ Fin (2*d+h) → Fin (4*d+2*h) :=
     Sum.elim (fun i => ⟨leftIndex d h i, by unfold leftIndex; split_ifs <;> omega⟩)
       (fun i => ⟨rightIndex d i, by unfold rightIndex; split_ifs <;> omega⟩)
-  refine Equiv.ofBijective f ((Fintype.bijective_iff_injective_and_card f).2 ⟨?_, ?_⟩)
+  refine Equiv.ofBijective f ((𝒷                                        f).2 ⟨?_, ?_⟩)
   · intro x y he
     have hv := congrArg Fin.val he
     rcases x with i|i <;> rcases y with j|j <;>
@@ -2731,7 +2742,7 @@ private theorem even_blocks (d h : ℕ) (B : ℤ → ℤ) (hd : 0 < d) (a : ℕ 
     (ha : ∀ k < 4*d+h, a k = predicted d B k) :
     let t := 2*d+h
     let g (i j : ℕ) := pair (toeplitz a) (basisVec d i) (basisVec d j)
-    let L : Matrix (Fin t) (Fin t) ℤ := Matrix.of fun i j => g (leftIndex d h i) (rightIndex d j)
+    let L : Matrix (Fin t) (Fin t) ℤ := 𝒦         fun i j => g (leftIndex d h i) (rightIndex d j)
     (∀ i j : Fin t, g (rightIndex d i) (rightIndex d j) = 0) ∧
     L.det = (-1)^d * (-(a (4*d+h)-predicted d B (4*d+h : ℕ)))^h := by
   classical
@@ -2785,7 +2796,7 @@ private theorem even_blocks (d h : ℕ) (B : ℤ → ℤ) (hd : 0 < d) (a : ℕ 
           have := nearly' i (by omega)
           omega
       exact hearly (rightIndex d i) (j.val-2*d) hi (nearly' j (by omega))
-  let L : Matrix (Fin t) (Fin t) ℤ := Matrix.of fun i j => g (leftIndex d h i) (rightIndex d j)
+  let L : Matrix (Fin t) (Fin t) ℤ := 𝒦         fun i j => g (leftIndex d h i) (rightIndex d j)
   let diag (k : ℕ) : ℤ :=
     if k < d then -1 else if k < 2*d then 1 else -(a (4*d+h)-predicted d B (4*d+h : ℕ))
   have hL (i j : Fin t) (hij : i.val ≤ j.val) :
@@ -2803,7 +2814,7 @@ private theorem even_blocks (d h : ℕ) (B : ℤ → ℤ) (hd : 0 < d) (a : ℕ 
       · omega
       · rw [leftIndex, if_neg hi', if_pos hi, rightIndex, if_neg hj', if_pos hj,
           basis_x d _ (by omega), basis_w d _ (by omega), e_W d B hd,
-          Nat.mod_eq_of_lt (by omega : i.val-d<d), Nat.mod_eq_of_lt (by omega : j.val-d<d)]
+          𝓒                (by omega : i.val-d<d), 𝓒                (by omega : j.val-d<d)]
         simp only [diag, if_neg hi', if_pos hi]
         have he : i.val-d=j.val-d ↔ i.val=j.val := by omega
         simp only [he]
@@ -2824,26 +2835,26 @@ private theorem even_blocks (d h : ℕ) (B : ℤ → ℤ) (hd : 0 < d) (a : ℕ 
     change i.val < j.val at hij
     rw [hL i j hij.le, if_neg (by omega)]
   have hdiag : L.det = (-1)^d * (-(a (4*d+h)-predicted d B (4*d+h : ℕ)))^h := by
-    rw [Matrix.det_of_isLowerTriangular L htri]
+    rw [𝒴                               L htri]
     simp_rw [hL _ _ le_rfl]
     simp only [ite_true]
     rw [Fin.prod_univ_eq_prod_range diag]
     dsimp only [t]
-    rw [show 2*d+h=d+(d+h) by omega, Finset.prod_range_add, Finset.prod_range_add]
-    have p₁ : ∀ i ∈ Finset.range d, diag i = -1 := by
+    rw [show 2*d+h=d+(d+h) by omega, 𝓙                    , 𝓙                    ]
+    have p₁ : ∀ i ∈ 𝓌            d, diag i = -1 := by
       intro i hi
-      simp [diag, Finset.mem_range.mp hi]
-    have p₂ : ∀ i ∈ Finset.range d, diag (d+i) = 1 := by
+      simp [diag, 𝒱.mp                hi]
+    have p₂ : ∀ i ∈ 𝓌            d, diag (d+i) = 1 := by
       intro i hi
-      have hi' := Finset.mem_range.mp hi
+      have hi' := 𝒱.mp                hi
       unfold diag
       rw [if_neg (by omega), if_pos (by omega)]
-    have p₃ : ∀ i ∈ Finset.range h, diag (d+(d+i)) =
+    have p₃ : ∀ i ∈ 𝓌            h, diag (d+(d+i)) =
         -(a (4*d+h)-predicted d B (4*d+h : ℕ)) := by
       intro i _
       unfold diag
       rw [if_neg (by omega), if_neg (by omega)]
-    rw [Finset.prod_congr rfl p₁, Finset.prod_congr rfl p₂, Finset.prod_congr rfl p₃]
+    rw [𝓊                 rfl p₁, 𝓊                 rfl p₂, 𝓊                 rfl p₃]
     simp
   exact ⟨hY, hdiag⟩
 
@@ -2853,7 +2864,7 @@ private theorem realize {n : ℕ} (a : ℕ → ℤ) (hzero : a 0 = 1)
     (hb : ∀ k, 0 < k → k < n → 1 ≤ a k ∧ a k < n)
     (hinj : ∀ k u, 0 < k → 0 < u → k < n → u < n → a k = a u → k = u) :
     ∃ σ : Equiv.Perm (Fin (n-1)),
-        toep σ = Matrix.of (fun i j : Fin n => toeplitz a i j) := by
+        toep σ = 𝒦         (fun i j : Fin n => toeplitz a i j) := by
   let f : Fin (n-1) → Fin (n-1) := fun k =>
     ⟨(a (k.val+1)-1).toNat, by
       have := k.isLt
@@ -2864,7 +2875,7 @@ private theorem realize {n : ℕ} (a : ℕ → ℤ) (hzero : a 0 = 1)
     have := k.isLt
     obtain ⟨ha, _⟩ := hb (k.val+1) (by omega) (by omega)
     omega
-  have f_inj : Function.Injective f := by
+  have f_inj : 𝓲                  f := by
     intro i j he
     have hi := i.isLt
     have hj := j.isLt
@@ -2872,7 +2883,7 @@ private theorem realize {n : ℕ} (a : ℕ → ℤ) (hzero : a 0 = 1)
     apply Fin.ext
     have := hinj (i.val+1) (j.val+1) (by omega) (by omega) (by omega) (by omega) he'
     omega
-  let σ := Equiv.ofBijective f ((Fintype.bijective_iff_injective_and_card f).2 ⟨f_inj, rfl⟩)
+  let σ := Equiv.ofBijective f ((𝒷                                        f).2 ⟨f_inj, rfl⟩)
   refine ⟨σ, ?_⟩
   ext i j
   have hi := i.isLt
@@ -2880,7 +2891,7 @@ private theorem realize {n : ℕ} (a : ℕ → ℤ) (hzero : a 0 = 1)
   let k := ((i.val:ℤ)-j.val).natAbs
   have hk : k < n := by dsimp [k]; omega
   have hd : ((j.val:ℤ)-i.val).natAbs = k := by
-    simp only [k, show (j.val:ℤ)-i.val = -((i.val:ℤ)-j.val) by ring, Int.natAbs_neg]
+    simp only [k, show (j.val:ℤ)-i.val = -((i.val:ℤ)-j.val) by ring, 𝓗             ]
   change (if k=0 then 1 else if h : k-1<n-1 then ((σ ⟨k-1,h⟩).val : ℤ)+1 else 0) =
     a (((j.val:ℤ)-i.val).natAbs)
   rw [hd]
@@ -2893,51 +2904,51 @@ private theorem realize {n : ℕ} (a : ℕ → ℤ) (hzero : a 0 = 1)
 
 private def joinRow {t : ℕ} (v : Matrix (Fin 1) (Fin t) ℤ) :
     Matrix (Fin 1) (Fin t ⊕ Fin t) ℤ :=
-  Matrix.of fun i j => j.elim (v i) (fun _ => 0)
+  𝒦         fun i j => j.elim (v i) (fun _ => 0)
 
 /-- The H2 column swap leaves a scalar and two diagonal blocks. -/
 private theorem det_odd_blocks {t : ℕ} (A L : Matrix (Fin t) (Fin t) ℤ)
     (v : Matrix (Fin 1) (Fin t) ℤ) (b : ℤ) :
-    (Matrix.fromBlocks (Matrix.of fun (_ _ : Fin 1) => b)
-      (joinRow v) (joinRow v).transpose (Matrix.fromBlocks A L L.transpose 0)).det =
+    (𝒜                 (𝒦         fun (_ _ : Fin 1) => b)
+      (joinRow v) (joinRow v).transpose (𝒜                 A L L.transpose 0)).det =
         (-1)^t * L.det^2 * b := by
-  let J : Matrix (Fin t ⊕ Fin t) (Fin t ⊕ Fin t) ℤ := Matrix.fromBlocks 0 1 1 0
-  let P : Matrix (Fin t ⊕ Fin t) (Fin t ⊕ Fin t) ℤ := Matrix.fromBlocks 1 0 1 1
+  let J : Matrix (Fin t ⊕ Fin t) (Fin t ⊕ Fin t) ℤ := 𝒜                 0 1 1 0
+  let P : Matrix (Fin t ⊕ Fin t) (Fin t ⊕ Fin t) ℤ := 𝒜                 1 0 1 1
   have hp : P.det = 1 := by simp [P]
-  have hjp : J * P = Matrix.fromBlocks (1 : Matrix (Fin t) (Fin t) ℤ) 1 1 0 := by
-    simp [J, P, Matrix.fromBlocks_multiply]
+  have hjp : J * P = 𝒜                 (1 : Matrix (Fin t) (Fin t) ℤ) 1 1 0 := by
+    simp [J, P, 𝒽                         ]
   have hj : J.det = (-1)^t := by
     calc
-      J.det = (J * P).det := by rw [Matrix.det_mul, hp, mul_one]
+      J.det = (J * P).det := by rw [𝒞             , hp, mul_one]
       _ = (-1)^t := by
-        rw [hjp, Matrix.det_fromBlocks_one₁₁, Matrix.one_mul, zero_sub, Matrix.det_neg]
+        rw [hjp, Matrix.det_fromBlocks_one₁₁, 𝔞             , zero_sub, 𝔟             ]
         simp
-  let S : Matrix (Fin 1) (Fin 1) ℤ := Matrix.of fun _ _ => b
-  let G := Matrix.fromBlocks S (joinRow v) (joinRow v).transpose
-    (Matrix.fromBlocks A L L.transpose 0)
-  let J' := Matrix.fromBlocks (1 : Matrix (Fin 1) (Fin 1) ℤ) 0 0 J
+  let S : Matrix (Fin 1) (Fin 1) ℤ := 𝒦         fun _ _ => b
+  let G := 𝒜                 S (joinRow v) (joinRow v).transpose
+    (𝒜                 A L L.transpose 0)
+  let J' := 𝒜                 (1 : Matrix (Fin 1) (Fin 1) ℤ) 0 0 J
   have hJ' : J'.det = (-1)^t := by simp [J', hj]
-  let B := Matrix.fromBlocks (Matrix.fromBlocks S 0 v.transpose L)
-    (Matrix.of fun i j => i.elim (fun k => v k j) (fun k => A k j))
+  let B := 𝒜                 (𝒜                 S 0 v.transpose L)
+    (𝒦         fun i j => i.elim (fun k => v k j) (fun k => A k j))
     0 L.transpose
   have hmul : (G * J').submatrix (Equiv.sumAssoc _ _ _) (Equiv.sumAssoc _ _ _) = B := by
     have hv (i : Fin 1) (j : Fin t) :
         (joinRow v * J) i (.inl j) = 0 ∧ (joinRow v * J) i (.inr j) = v i j := by
-      simp [Matrix.mul_apply, Fintype.sum_sum_type, J, joinRow, Matrix.one_apply]
-    have hA : Matrix.fromBlocks A L L.transpose 0 * J =
-        Matrix.fromBlocks L A 0 L.transpose := by simp [J, Matrix.fromBlocks_multiply]
+      simp [𝒳               , 𝓭                   , J, joinRow, 𝓍               ]
+    have hA : 𝒜                 A L L.transpose 0 * J =
+        𝒜                 L A 0 L.transpose := by simp [J, 𝒽                         ]
     ext i j : 1
     rcases i with (i|i)|i <;> rcases j with (j|j)|j <;>
-      simp [G, J', Matrix.fromBlocks_multiply, B, hA, hv] <;>
+      simp [G, J', 𝒽                         , B, hA, hv] <;>
       simp [joinRow]
   have hb : B.det = L.det^2 * b := by
-    rw [Matrix.det_fromBlocks_zero₂₁, Matrix.det_fromBlocks_zero₁₂, Matrix.det_transpose]
-    have hs : S.det = b := by simp [S, Matrix.det_unique]
+    rw [Matrix.det_fromBlocks_zero₂₁, Matrix.det_fromBlocks_zero₁₂, 𝓋                   ]
+    have hs : S.det = b := by simp [S, 𝔐                ]
     rw [hs]
     ring
-  have hg := congrArg Matrix.det hmul
-  rw [Matrix.det_submatrix_equiv_self, Matrix.det_mul, hJ', hb] at hg
-  have hpow : ((-1 : ℤ)^t)^2 = 1 := by rw [← pow_mul, Nat.mul_comm, pow_mul]; norm_num
+  have hg := congrArg 𝓚          hmul
+  rw [𝒰                              , 𝒞             , hJ', hb] at hg
+  have hpow : ((-1 : ℤ)^t)^2 = 1 := by rw [← pow_mul, 𝓪           , pow_mul]; norm_num
   change G.det = _
   calc
     G.det = (G.det * (-1)^t) * (-1)^t := by
@@ -2950,7 +2961,7 @@ private theorem odd_border (d h : ℕ) (B : ℤ → ℤ) (hd : 0 < d) (a : ℕ �
     (hδ : let δ := a (4*d+h)-predicted d B (4*d+h : ℕ); δ = 1 ∨ δ = -1)
     (y : Vec) (hy : supported y 0 (4*d+2*h)) (htop : y (4*d+2*h) = 1)
     (horth : ∀ j < 2*d+h, pair (toeplitz a) y (basisVec d (rightIndex d j)) = 0) :
-    (Matrix.of (fun i j : Fin (4*d+2*h+1) => toeplitz a i j)).det =
+    (𝒦         (fun i j : Fin (4*d+2*h+1) => toeplitz a i j)).det =
       (-1)^h * pair (toeplitz a) y y := by
   classical
   let n := 4*d+2*h
@@ -2962,11 +2973,11 @@ private theorem odd_border (d h : ℕ) (B : ℤ → ℤ) (hd : 0 < d) (a : ℕ �
     split_ifs with hi
     · exact basis_supported d i
     · exact hy.weaken le_rfl (by omega)
-  let T : Matrix (Fin (n+1)) (Fin (n+1)) ℤ := Matrix.of fun i j => toeplitz a i j
-  let U : Matrix (Fin (n+1)) (Fin (n+1)) ℤ := Matrix.of fun i j => v i j
+  let T : Matrix (Fin (n+1)) (Fin (n+1)) ℤ := 𝒦         fun i j => toeplitz a i j
+  let U : Matrix (Fin (n+1)) (Fin (n+1)) ℤ := 𝒦         fun i j => v i j
   have hU : U.det = 1 := by
-    rw [Matrix.det_of_isLowerTriangular U ?_]
-    · apply Finset.prod_eq_one
+    rw [𝒴                               U ?_]
+    · apply 𝔷                 
       intro i _
       have := i.isLt
       change v i i = 1
@@ -2983,8 +2994,8 @@ private theorem odd_border (d h : ℕ) (B : ℤ → ℤ) (hd : 0 < d) (a : ℕ �
     rw [pair_matrix _ _ _ (n := n+1)
       (fun k hk => ((hv i k hk).2).trans_lt i.isLt)
       (fun k hk => ((hv j k hk).2).trans_lt j.isLt)]
-    simp only [Matrix.mul_apply, Matrix.transpose_apply, U, T, Matrix.of_apply, Finset.sum_mul]
-    rw [Finset.sum_comm]
+    simp only [𝒳               , 𝒹                     , U, T, 𝒸              , 𝓾             ]
+    rw [𝓧              ]
     simp only [mul_assoc]
   let E : Fin 1 ⊕ (Fin t ⊕ Fin t) ≃ Fin (n+1) :=
     (Equiv.sumComm _ _).trans ((Equiv.sumCongr (gramOrder d h) (Equiv.refl _)).trans finSumFinEquiv)
@@ -3001,35 +3012,35 @@ private theorem odd_border (d h : ℕ) (B : ℤ → ℤ) (hd : 0 < d) (a : ℕ �
     change v (rightIndex d i) = _
     simp [v, hright i]
   let g (i j : ℕ) := pair (toeplitz a) (basisVec d i) (basisVec d j)
-  let A : Matrix (Fin t) (Fin t) ℤ := Matrix.of fun i j => g (leftIndex d h i) (leftIndex d h j)
-  let L : Matrix (Fin t) (Fin t) ℤ := Matrix.of fun i j => g (leftIndex d h i) (rightIndex d j)
+  let A : Matrix (Fin t) (Fin t) ℤ := 𝒦         fun i j => g (leftIndex d h i) (leftIndex d h j)
+  let L : Matrix (Fin t) (Fin t) ℤ := 𝒦         fun i j => g (leftIndex d h i) (rightIndex d j)
   let u : Matrix (Fin 1) (Fin t) ℤ :=
-    Matrix.of fun _ j => pair (toeplitz a) y (basisVec d (leftIndex d h j))
+    𝒦         fun _ j => pair (toeplitz a) y (basisVec d (leftIndex d h j))
   obtain ⟨hY, hL⟩ := even_blocks d h B hd a ha
   change L.det = _ at hL
   have hblock : (U*T*U.transpose).submatrix E E =
-      Matrix.fromBlocks (Matrix.of fun (_ _ : Fin 1) => pair (toeplitz a) y y)
-        (joinRow u) (joinRow u).transpose (Matrix.fromBlocks A L L.transpose 0) := by
+      𝒜                 (𝒦         fun (_ _ : Fin 1) => pair (toeplitz a) y y)
+        (joinRow u) (joinRow u).transpose (𝒜                 A L L.transpose 0) := by
     ext i j : 1
     rcases i with i|(i|i) <;> rcases j with j|(j|j) <;>
-      rw [Matrix.submatrix_apply, hmat]
+      rw [𝓿                     , hmat]
     all_goals simp only [hE0, hEX, hEY, Matrix.fromBlocks_apply₁₁,
       Matrix.fromBlocks_apply₁₂, Matrix.fromBlocks_apply₂₁, Matrix.fromBlocks_apply₂₂,
-      Matrix.transpose_apply, joinRow, Matrix.of_apply, Sum.elim_inl, Sum.elim_inr,
-      Matrix.zero_apply, A, L, u, g]
+      𝒹                     , joinRow, 𝒸              , Sum.elim_inl, Sum.elim_inr,
+      𝔭                , A, L, u, g]
     · exact horth _ j.isLt
     · exact pair_symm _ (toeplitz_symm a) _ _
     · rw [pair_symm _ (toeplitz_symm a)]
       exact horth _ i.isLt
     · exact pair_symm _ (toeplitz_symm a) _ _
     · exact hY i j
-  have hdet := congrArg Matrix.det hblock
-  rw [Matrix.det_submatrix_equiv_self, Matrix.det_mul, Matrix.det_mul,
-    Matrix.det_transpose, hU, one_mul, mul_one, det_odd_blocks, hL] at hdet
+  have hdet := congrArg 𝓚          hblock
+  rw [𝒰                              , 𝒞             , 𝒞             ,
+    𝓋                   , hU, one_mul, mul_one, det_odd_blocks, hL] at hdet
   change T.det = _
   rw [hdet]
   have hs (k : ℕ) : ((-1 : ℤ)^k)^2 = 1 := by
-    rw [← pow_mul, Nat.mul_comm, pow_mul]; norm_num
+    rw [← pow_mul, 𝓪           , pow_mul]; norm_num
   change a (4*d+h)-predicted d B (4*d+h : ℕ) = 1 ∨
     a (4*d+h)-predicted d B (4*d+h : ℕ) = -1 at hδ
   rcases hδ with hδ|hδ <;> rw [hδ] <;>
@@ -3047,7 +3058,7 @@ private theorem pair_add_right (K : Kernel) (u v w : Vec) :
         v.sum (fun j y => K i j*y) + w.sum (fun j y => K i j*y) :=
     Finsupp.sum_add_index' (by simp) (fun _ _ _ => mul_add ..)
   simp only [hh, mul_add]
-  exact Finset.sum_add_distrib
+  exact 𝒥                     
 
 private theorem pair_single_left (K : Kernel) (i : ℕ) (x : ℤ) (v : Vec) :
     pair K (Finsupp.single i x) v = x * pair K (e i) v := by
@@ -3056,7 +3067,7 @@ private theorem pair_single_left (K : Kernel) (i : ℕ) (x : ℤ) (v : Vec) :
 private theorem pair_single_right (K : Kernel) (u : Vec) (j : ℕ) (y : ℤ) :
     pair K u (Finsupp.single j y) = pair K u (e j) * y := by
   simp only [pair, e, Finsupp.sum_single_index, mul_zero, mul_one]
-  simp only [Finsupp.sum, Finset.sum_mul, mul_assoc]
+  simp only [Finsupp.sum, 𝓾             , mul_assoc]
 
 private def ofTerms : List (ℕ × ℤ) → Vec
   | [] => 0
@@ -3097,9 +3108,9 @@ private theorem ofTerms_support {l : List (ℕ × ℤ)} {n : ℕ}
   by_contra h
   have he : valueTerms l k = 0 := by
     unfold valueTerms
-    apply List.sum_eq_zero
+    apply 𝔾               
     intro z hz
-    obtain ⟨p, hp, rfl⟩ := List.mem_map.mp hz
+    obtain ⟨p, hp, rfl⟩ := 𝔂.mp            hz
     exact if_neg (by have := hl p hp; omega)
   exact (Finsupp.mem_support_iff.mp hk) ((ofTerms_apply l k).trans he)
 
@@ -3147,7 +3158,7 @@ private def smallWitness (n : ℕ) : Prop :=
     (toep (n:=n) σ).det.natAbs = 1 ∨ (toep (n:=n) σ).det.natAbs = 3
 
 private theorem abs_signed (h : ℕ) (b : ℤ) : (((-1:ℤ)^h)*b).natAbs = b.natAbs := by
-  rw [Int.natAbs_mul, Int.natAbs_pow]
+  rw [𝓴             , Int.natAbs_pow]
   simp
 
 /-- A finite border certificate consists of the coefficient permutation and a sparse
@@ -3168,10 +3179,10 @@ private theorem finite_border (d h : ℕ) (B : ℤ → ℤ) (hd : 0 < d)
   let a := listed cs
   have hv (k : ℕ) (hk : 0 < k) (hk' : k < 4*d+2*h+1) :
       a k = cs[k-1]'(by omega) := by simp [a, listed, if_neg (by omega : k ≠ 0),
-        List.getElem?_eq_getElem (by omega : k-1 < cs.length)]
+        𝕀                        (by omega : k-1 < cs.length)]
   obtain ⟨σ, hσ⟩ := realize (n := 4*d+2*h+1) a (by simp [a, listed])
     (fun k hk hk' => by rw [hv k hk hk']; exact_mod_cast (by
-      simpa only [hlen, Nat.cast_add, Nat.cast_one] using hb ⟨k-1, by omega⟩ :
+      simpa only [hlen, 𝓈           , 𝓃           ] using hb ⟨k-1, by omega⟩ :
       1 ≤ cs[k-1] ∧ cs[k-1] < ((4*d+2*h+1 : ℕ) : ℤ)))
     (fun k j hk hj hk' hj' he => by
       rw [hv k hk hk', hv j hj hj'] at he
@@ -3179,7 +3190,7 @@ private theorem finite_border (d h : ℕ) (B : ℤ → ℤ) (hd : 0 < d)
       omega)
   refine ⟨σ, ?_⟩
   have hd' := odd_border d h B hd a (fun k hk => ha ⟨k,hk⟩) hδ (ofTerms ys)
-    (ofTerms_support (fun p hp => of_decide_eq_true (List.all_eq_true.mp hys p hp)))
+    (ofTerms_support (fun p hp => of_decide_eq_true (𝒻.mp                hys p hp)))
     (by rw [ofTerms_apply, hyt]) (fun j hj => by
       rw [← isotropicTerms_eq, pair_ofTerms]
       exact hy ⟨j,hj⟩)
@@ -3196,7 +3207,7 @@ private theorem actual_error (d h : ℕ) (B : ℤ → ℤ) (hd : 0 < d) (J : ℤ
     (ha : ∀ k ≤ 4*d+2*h, a k = predicted d B k + borderError d h J k)
     (i j : ℕ) (hk : ((j:ℤ)-i).natAbs ≤ 4*d+2*h) :
     toeplitz a i j = prediction d B i j + borderError d h J ((j:ℤ)-i).natAbs := by
-  rw [toeplitz, ha _ hk, prediction, Int.natCast_natAbs]
+  rw [toeplitz, ha _ hk, prediction, 𝒿                 ]
   by_cases hs : 0 ≤ (j:ℤ)-i
   · rw [abs_of_nonneg hs]
   · rw [abs_of_neg (by omega), predicted_even d B (by exact_mod_cast hd)]
@@ -3281,13 +3292,13 @@ private theorem e_D_central (d : ℕ) (B : ℤ → ℤ) (hd : 0 < d) (x j : ℕ)
     (hx : x < d) (hj : j < d) (m : ℕ) (hm : m = 0 ∨ m = 1) :
     pair (prediction d B) (e x) (D d (j+m*d)) =
       if x=j then (m:ℤ) else rowSlope d B x j := by
-  simp only [D, pair_sub_right, pair_e, prediction, Nat.cast_add, Nat.cast_mul]
+  simp only [D, pair_sub_right, pair_e, prediction, 𝓈           , 𝓑           ]
   let k : ℤ := (j:ℤ)-x
   have hz : k % d = 0 ↔ x=j := by
     dsimp [k]
-    rw [← Int.emod_eq_emod_iff_emod_sub_eq_zero,
-      Int.emod_eq_of_lt (by omega) (by omega : (j:ℤ)<d),
-      Int.emod_eq_of_lt (by omega) (by omega : (x:ℤ)<d)]
+    rw [← 𝒯                                    ,
+      𝒪                 (by omega) (by omega : (j:ℤ)<d),
+      𝒪                 (by omega) (by omega : (x:ℤ)<d)]
     omega
   rw [show (j:ℤ)+m*d+d-x = k+((m:ℤ)+1)*d by dsimp [k]; ring,
     show (j:ℤ)+m*d-x = k+(m:ℤ)*d by dsimp [k]; ring]
@@ -3303,14 +3314,14 @@ private theorem e_D_central (d : ℕ) (B : ℤ → ℤ) (hd : 0 < d) (x j : ℕ)
 private theorem pair_sum_left {α : Type*} (K : Kernel) (s : Finset α)
     (u : α → Vec) (v : Vec) : pair K (∑ j ∈ s, u j) v = ∑ j ∈ s, pair K (u j) v := by
   classical
-  induction s using Finset.induction_on with
+  induction s using 𝓳                   with
   | empty => simp [pair]
   | insert j s hj ih => simp [hj, pair_add_left, ih]
 
 private theorem pair_sum_right {α : Type*} (K : Kernel) (s : Finset α)
     (u : Vec) (v : α → Vec) : pair K u (∑ j ∈ s, v j) = ∑ j ∈ s, pair K u (v j) := by
   classical
-  induction s using Finset.induction_on with
+  induction s using 𝓳                   with
   | empty => simp [pair]
   | insert j s hj ih => simp [hj, pair_add_right, ih]
 
@@ -3318,7 +3329,7 @@ private theorem pair_smul_left (K : Kernel) (c : ℤ) (u v : Vec) :
     pair K (c • u) v = c * pair K u v := by
   unfold pair
   rw [Finsupp.sum_smul_index]
-  · simp [Finsupp.sum, Finset.mul_sum, mul_assoc]
+  · simp [Finsupp.sum, 𝒵             , mul_assoc]
   · simp
 
 private theorem pair_smul_right (K : Kernel) (c : ℤ) (u v : Vec) :
@@ -3327,10 +3338,10 @@ private theorem pair_smul_right (K : Kernel) (c : ℤ) (u v : Vec) :
   have hm (i : ℕ) : (c • v).sum (fun j y => K i j*y) =
       c * v.sum (fun j y => K i j*y) := by
     rw [Finsupp.sum_smul_index]
-    · simp [Finsupp.sum, Finset.mul_sum, mul_left_comm]
+    · simp [Finsupp.sum, 𝒵             , mul_left_comm]
     · simp
   simp only [hm]
-  simp [Finsupp.sum, Finset.mul_sum, mul_left_comm]
+  simp [Finsupp.sum, 𝒵             , mul_left_comm]
 
 private theorem supported.add {u v : Vec} {a b : ℕ}
     (hu : supported u a b) (hv : supported v a b) : supported (u+v) a b := by
@@ -3352,12 +3363,12 @@ private theorem supported.smul {u : Vec} {a b : ℕ}
 private theorem supported.sum {α : Type*} (s : Finset α) (v : α → Vec) {a b : ℕ}
     (hv : ∀ j ∈ s, supported (v j) a b) : supported (∑ j ∈ s, v j) a b := by
   classical
-  induction s using Finset.induction_on with
+  induction s using 𝓳                   with
   | empty => simp [supported]
   | insert j s hj ih =>
-    rw [Finset.sum_insert hj]
-    exact (hv j (Finset.mem_insert_self _ _)).add
-      (ih fun x hx => hv x (Finset.mem_insert_of_mem hx))
+    rw [𝔶                 hj]
+    exact (hv j (𝔸                      _ _)).add
+      (ih fun x hx => hv x (𝔹                        hx))
 
 set_option maxHeartbeats 3000000 in
 /-- Two deviations in the predicted moments give the specialization of the
@@ -3366,7 +3377,7 @@ private theorem sparse_border (d h : ℕ) (B : ℤ → ℤ) (hh₀ : 0 < h) (hh 
     (J : ℤ) (a : ℕ → ℤ)
     (ha : ∀ k ≤ 4*d+2*h, a k = predicted d B k + borderError d h J k)
     (hunit : ∀ k : ℤ, 0 < k → k < d → (B k-B ((d:ℤ)-k))^2 = 1) :
-    (Matrix.of (fun i j : Fin (4*d+2*h+1) => toeplitz a i j)).det =
+    (𝒦         (fun i j : Fin (4*d+2*h+1) => toeplitz a i j)).det =
       (-1)^h * (2*(d:ℤ)-1-2*J) := by
   classical
   have hd : 0 < d := by omega
@@ -3400,7 +3411,7 @@ private theorem sparse_border (d h : ℕ) (B : ℤ → ℤ) (hh₀ : 0 < h) (hh 
     (W_supported d i).weaken (by omega) (by omega)
   have zs : supported z 0 (4*d-1) :=
     (es h (by omega)).add (supported.sum _ _ fun j hj =>
-      (qs j (Finset.mem_range.mp hj)).smul _)
+      (qs j (𝒱.mp                hj)).smul _)
   have y₀e (i : ℕ) (hi : i < 4*d) : pair K y₀ (e i) = if i=h then -1 else 0 := by
     rw [sym y₀, dy₀, pair_sub_right, pair_smul_right,
       e_V_error d h B hd hh J a ha i _ hi (by omega),
@@ -3436,18 +3447,18 @@ private theorem sparse_border (d h : ℕ) (B : ℤ → ℤ) (hh₀ : 0 < h) (hh 
   have zd (j : ℕ) (hj : j < d) : pair K z (D d j) = if j=h then -1 else 0 := by
     rw [dz, pair_add_left, central (es h (by omega)) (ps j hj)]
     have hx := e_D_central d B hd h j hh hj 0 (Or.inl rfl)
-    simp only [Nat.zero_mul, add_zero, Nat.cast_zero] at hx
+    simp only [Nat.zero_mul, add_zero, 𝓦            ] at hx
     change pair P (e h) (D d j) = _ at hx
     rw [hx, dQ, pair_sum_left]
     have hsum : (∑ i ∈ range d, pair K (c i • q i) (D d j)) = -c j := by
       simp only [pair_smul_left]
       calc
         _ = ∑ i ∈ range d, if i=j then -c j else 0 := by
-          apply Finset.sum_congr rfl
+          apply 𝒲                rfl
           intro i hi
-          rw [central (qs i (Finset.mem_range.mp hi)) (ps j hj)]
+          rw [central (qs i (𝒱.mp                hi)) (ps j hj)]
           change c i * pair P (D d (i+d)) (D d j) = _
-          rw [D_D_neighbor d B hd i j (Finset.mem_range.mp hi) hj]
+          rw [D_D_neighbor d B hd i j (𝒱.mp                hi) hj]
           split_ifs with he <;> simp [he]
         _ = _ := by simp [hj]
     rw [hsum]
@@ -3458,11 +3469,11 @@ private theorem sparse_border (d h : ℕ) (B : ℤ → ℤ) (hh₀ : 0 < h) (hh 
   have zw (j : ℕ) (hj : j < d) : pair K z (W d j) = if j=h then 1 else 0 := by
     rw [dz, pair_add_left, central (es h (by omega)) (ws j hj)]
     change pair (prediction d B) (e h) (W d j) + _ = _
-    rw [e_W d B hd, Nat.mod_eq_of_lt hh, Nat.mod_eq_of_lt hj, dQ, pair_sum_left]
+    rw [e_W d B hd, 𝓒                hh, 𝓒                hj, dQ, pair_sum_left]
     have hz : (∑ i ∈ range d, pair K (c i • q i) (W d j)) = 0 := by
-      apply Finset.sum_eq_zero
+      apply 𝓇                 
       intro i hi
-      rw [pair_smul_left, central (qs i (Finset.mem_range.mp hi)) (ws j hj)]
+      rw [pair_smul_left, central (qs i (𝒱.mp                hi)) (ws j hj)]
       change c i * pair (prediction d B) (D d (i+d)) (W d j) = _
       rw [D_W d B hd, mul_zero]
     simp [hz, eq_comm]
@@ -3493,39 +3504,39 @@ private theorem sparse_border (d h : ℕ) (B : ℤ → ℤ) (hh₀ : 0 < h) (hh 
     exact H
   have zcross : pair K y₀ z = -1 := by
     rw [dz, pair_add_right, y₀e h (by omega), if_pos rfl, dQ, pair_sum_right]
-    rw [Finset.sum_eq_zero (fun i hi => by
-      rw [pair_smul_right, yeq i (Finset.mem_range.mp hi), mul_zero]), add_zero]
+    rw [𝓇                  (fun i hi => by
+      rw [pair_smul_right, yeq i (𝒱.mp                hi), mul_zero]), add_zero]
   have c2 (j : ℕ) (hj : j < d) : c j^2 = 1 := by
     by_cases he : j=h
     · simp [c, he]
     · have hm : ((j:ℤ)-h)%d ≠ 0 := by
         intro hm
-        rw [← Int.emod_eq_emod_iff_emod_sub_eq_zero,
-          Int.emod_eq_of_lt (by omega) (by omega : (j:ℤ)<d),
-          Int.emod_eq_of_lt (by omega) (by omega : (h:ℤ)<d)] at hm
+        rw [← 𝒯                                    ,
+          𝒪                 (by omega) (by omega : (j:ℤ)<d),
+          𝒪                 (by omega) (by omega : (h:ℤ)<d)] at hm
         omega
       rw [dc, if_neg he, rowSlope]
-      exact hunit _ (by have := Int.emod_nonneg ((j:ℤ)-h) (by omega : (d:ℤ) ≠ 0); omega)
-        (Int.emod_lt_of_pos _ (by omega))
+      exact hunit _ (by have := 𝓉               ((j:ℤ)-h) (by omega : (d:ℤ) ≠ 0); omega)
+        (𝓀                  _ (by omega))
   have eqQ : pair K (e h) Q = d := by
     rw [dQ, pair_sum_right]
     calc
       _ = ∑ _ ∈ range d, (1:ℤ) := by
-        apply Finset.sum_congr rfl
+        apply 𝒲                rfl
         intro j hj
-        rw [pair_smul_right, cq j (Finset.mem_range.mp hj), ← pow_two, c2 j (Finset.mem_range.mp hj)]
+        rw [pair_smul_right, cq j (𝒱.mp                hj), ← pow_two, c2 j (𝒱.mp                hj)]
       _ = _ := by simp
   have qQ (i : ℕ) (hi : i < d) : pair K (q i) Q = 0 := by
     rw [dQ, pair_sum_right]
-    apply Finset.sum_eq_zero
+    apply 𝓇                 
     intro j hj
-    rw [pair_smul_right, qq i j hi (Finset.mem_range.mp hj), mul_zero]
+    rw [pair_smul_right, qq i j hi (𝒱.mp                hj), mul_zero]
   have QQ : pair K Q Q = 0 := by
     conv_lhs => arg 2; unfold Q
     rw [pair_sum_left]
-    apply Finset.sum_eq_zero
+    apply 𝓇                 
     intro i hi
-    rw [pair_smul_left, qQ i (Finset.mem_range.mp hi), mul_zero]
+    rw [pair_smul_left, qQ i (𝒱.mp                hi), mul_zero]
   have ee : pair K (e h) (e h) = 1 := by
     rw [pair_e]
     change a (((h:ℤ)-h).natAbs) = _
@@ -3616,11 +3627,11 @@ private theorem oriented_central (r : ℕ) (base : ℤ → ℤ) (turn : ℤ → 
   let l : ℤ := (k:ℤ)/d
   let s : ℤ := (k:ℤ)%d
   have hd : 0 < d := by dsimp [d, period]; omega
-  have hls : (k:ℤ) = l*d+s := by dsimp [l, s]; rw [Int.ediv_mul_add_emod]
-  have hll : 0 ≤ l := Int.ediv_nonneg (by omega) hd.le
-  have hlu : l < 4 := (Int.ediv_lt_iff_lt_mul hd).2 (by dsimp [d]; omega)
-  have hsl : 0 ≤ s := Int.emod_nonneg _ (ne_of_gt hd)
-  have hsu : s < d := Int.emod_lt_of_pos _ hd
+  have hls : (k:ℤ) = l*d+s := by dsimp [l, s]; rw [𝔍                    ]
+  have hll : 0 ≤ l := 𝔣               (by omega) hd.le
+  have hlu : l < 4 := (𝔉                      hd).2 (by dsimp [d]; omega)
+  have hsl : 0 ≤ s := 𝓉               _ (ne_of_gt hd)
+  have hsu : s < d := 𝓀                  _ hd
   dsimp only
   by_cases he : s=0
   · left
@@ -3680,8 +3691,8 @@ private theorem tile_bounds (r : ℕ) (h l p : ℤ) (hh : 1 ≤ h) (hr : 2*h ≤
     let S := tileStart r h l p j
     (j = h ∧ S = 6 ∨ j ≠ h ∧ 15 ≤ S) ∧
       S + tileWidth h j ≤ 4*(period r:ℤ)+2*h+1 := by
-  simp only [tileStart, tileWidth, isMatched, period, Nat.cast_add, Nat.cast_mul, Nat.cast_ofNat,
-    Nat.cast_one]
+  simp only [tileStart, tileWidth, isMatched, period, 𝓈           , 𝓑           , 𝓅             ,
+    𝓃           ]
   split_ifs <;> omega
 
 private theorem tile_disjoint (r : ℕ) (h l p : ℤ) (hh : 1 ≤ h)
@@ -3806,7 +3817,7 @@ private theorem tile_witness (r h l p : ℕ) (hh : 1 ≤ h) (hr : 2*h ≤ r)
     omega
   have ha₀ : a 0 = 1 := by
     have hz : (0:ℕ) < 4*d := by omega
-    simp only [a, if_pos hz, Nat.cast_zero]
+    simp only [a, if_pos hz, 𝓦            ]
     simp [predicted, profile]
   have hab (k : ℕ) (hk : 0 < k) (hkn : k < 4*d+2*h+1) :
       1 ≤ a k ∧ a k < (4*d+2*h+1 : ℕ) := by
@@ -3894,7 +3905,7 @@ private theorem tile_witness (r h l p : ℕ) (hh : 1 ≤ h) (hr : 2*h ≤ r)
           base j+(if turn j then 8 else -1) by
             simpa using oriented_low r base turn 4 j (by omega) (by omega)]
         have eeh : k=4*d+h ↔ j=(h:ℤ) := ee h
-        have ee2h : k=4*d+2*h ↔ j=2*(h:ℤ) := by simpa only [Nat.cast_mul, Nat.cast_ofNat] using ee (2*h)
+        have ee2h : k=4*d+2*h ↔ j=2*(h:ℤ) := by simpa only [𝓑           , 𝓅             ] using ee (2*h)
         unfold tail base turn
         by_cases hh₁ : j=(h:ℤ)
         · simp [tileTail, tileBase, tileStart, tileTurn, isMatched, h₀, hh₁,
@@ -3935,19 +3946,19 @@ private theorem infinite_coverage (n : ℕ) (hn : 121 ≤ n) (ho : Odd n) : smal
   have hmod : d%8=1 ∨ d%8=3 ∨ d%8=5 ∨ d%8=7 := by omega
   rcases hmod with hm₁|hm₃|hm₅|hm₇
   · apply finish ((d-1)/8) 0 false (by omega) (by omega)
-    simp only [Bool.false_eq_true, if_false, Nat.cast_zero, add_zero, mul_zero]
+    simp only [𝔗                 , if_false, 𝓦            , add_zero, mul_zero]
     left
     omega
   · apply finish ((d-11)/8) 0 true (by omega) (by omega)
-    simp only [if_true, Nat.cast_zero, zero_add]
+    simp only [if_true, 𝓦            , zero_add]
     right
     omega
   · apply finish ((d-29)/8) 2 true (by omega) (by omega)
-    simp only [if_true, Nat.cast_ofNat]
+    simp only [if_true, 𝓅             ]
     right
     omega
   · apply finish ((d+1)/8) 0 false (by omega) (by omega)
-    simp only [Bool.false_eq_true, if_false, Nat.cast_zero, add_zero, mul_zero]
+    simp only [𝔗                 , if_false, 𝓦            , add_zero, mul_zero]
     right
     omega
 
@@ -4375,7 +4386,7 @@ end A374242H1
 theorem oeis_a374242_case1Proof : OMA.R_oeis_a374242_R1.H1 := by
   intro n hn ho h₁ h₂ σ hne hfour _
   obtain ⟨τ,hτ⟩ := A374242H1.witness n hn ho h₁ h₂
-  have hpos := Int.natAbs_pos.mpr hne
+  have hpos := 𝓎.mpr              hne
   obtain ⟨k,hk⟩ := hfour
   refine ⟨τ, ?_, ?_⟩
   · rcases hτ with h|h <;> rw [h] <;> decide
@@ -4433,9 +4444,9 @@ private theorem predicted_at (d : ℤ) (B : ℤ → ℤ) (hd : 0 < d) (l j : ℤ
     (hj : 0 ≤ j) (hj' : j < d) :
     predicted d B (l*d+j) = if j=0 then profile l else B j + l*(B j-B (d-j)) := by
   have hm : (l*d+j)%d = j := by
-    rw [add_comm, Int.add_mul_emod_self_right, Int.emod_eq_of_lt hj hj']
+    rw [add_comm, 𝒶                          , 𝒪                 hj hj']
   have hq : (l*d+j)/d = l := by
-    have := Int.emod_add_mul_ediv (l*d+j) d
+    have := 𝓂                     (l*d+j) d
     rw [hm] at this
     apply mul_left_cancel₀ (show d ≠ 0 by omega)
     linear_combination this
@@ -4446,15 +4457,15 @@ private theorem predicted_shift (d : ℤ) (B : ℤ → ℤ) (hd : 0 < d) (k m : 
       if k%d=0 then profile (k/d+m)
       else B (k%d)+(k/d+m)*(B (k%d)-B (d-k%d)) := by
   have e : k+m*d = (k/d+m)*d+k%d := by
-    have := Int.emod_add_mul_ediv k d
+    have := 𝓂                     k d
     linear_combination -this
-  rw [e, predicted_at d B hd _ _ (Int.emod_nonneg _ (ne_of_gt hd)) (Int.emod_lt_of_pos _ hd)]
+  rw [e, predicted_at d B hd _ _ (𝓉               _ (ne_of_gt hd)) (𝓀                  _ hd)]
 
 private theorem predicted_even (d : ℤ) (B : ℤ → ℤ) (hd : 0 < d) (k : ℤ) :
     predicted d B (-k) = predicted d B k := by
-  have hk := Int.emod_add_mul_ediv k d
-  have hj := Int.emod_nonneg k (ne_of_gt hd)
-  have hj' := Int.emod_lt_of_pos k hd
+  have hk := 𝓂                     k d
+  have hj := 𝓉               k (ne_of_gt hd)
+  have hj' := 𝓀                  k hd
   by_cases h : k%d=0
   · have e : -k = (-(k/d))*d+0 := by rw [h] at hk; linear_combination hk
     rw [e, predicted_at d B hd _ 0 (by omega) hd]
@@ -4482,11 +4493,11 @@ private theorem predicted_fourth (d : ℤ) (B : ℤ → ℤ) (hd : 0 < d) (k : �
       predicted d B (k+d) + predicted d B k = if k%d=0 then 1 else 0 := by
   have hdif₁ := predicted_second d B hd (k+2*d)
   have hdif₂ := predicted_second d B hd (k+d)
-  have hmod (m : ℤ) : (k+m*d)%d=k%d := Int.add_mul_emod_self_right ..
+  have hmod (m : ℤ) : (k+m*d)%d=k%d := 𝒶                           ..
   rw [hmod] at hdif₁
   rw [show k+d=k+1*d by ring, hmod] at hdif₂
-  rw [show (k+2*d)/d=k/d+2 by exact Int.add_mul_ediv_right _ _ (ne_of_gt hd)] at hdif₁
-  rw [show (k+1*d)/d=k/d+1 by exact Int.add_mul_ediv_right _ _ (ne_of_gt hd)] at hdif₂
+  rw [show (k+2*d)/d=k/d+2 by exact 𝓘                      _ _ (ne_of_gt hd)] at hdif₁
+  rw [show (k+1*d)/d=k/d+1 by exact 𝓘                      _ _ (ne_of_gt hd)] at hdif₂
   rw [show k+2*d+d=k+3*d by ring, show k+2*d-d=k+d by ring] at hdif₁
   rw [show k+1*d+d=k+2*d by ring, show k+1*d-d=k by ring, one_mul] at hdif₂
   by_cases h : k%d=0 <;> simp [h] at hdif₁ hdif₂ ⊢ <;> omega
@@ -4505,7 +4516,7 @@ private def pair (K : Kernel) (u v : Vec) : ℤ :=
 
 private theorem pair_apply (K : Kernel) (u v : Vec) :
     pair K u v = ∑ i ∈ u.support, ∑ j ∈ v.support, u i * (K i j * v j) := by
-  simp only [pair, Finsupp.sum, Finset.mul_sum]
+  simp only [pair, Finsupp.sum, 𝒵             ]
 
 private theorem pair_sub_left (K : Kernel) (u v w : Vec) :
     pair K (u-v) w = pair K u w - pair K v w := by
@@ -4520,14 +4531,14 @@ private theorem pair_sub_right (K : Kernel) (u v w : Vec) :
         (v.sum fun j y => K i j*y) - (w.sum fun j y => K i j*y) :=
     Finsupp.sum_sub_index fun _ _ _ => mul_sub ..
   simp only [h, mul_sub]
-  exact Finset.sum_sub_distrib (G := ℤ) (s := u.support) _ _
+  exact 𝒩                      (G := ℤ) (s := u.support) _ _
 
 private theorem pair_symm (K : Kernel) (h : ∀ i j, K i j = K j i) (u v : Vec) :
     pair K u v = pair K v u := by
-  rw [pair_apply, pair_apply, Finset.sum_comm]
-  apply Finset.sum_congr rfl
+  rw [pair_apply, pair_apply, 𝓧              ]
+  apply 𝒲                rfl
   intro j _
-  apply Finset.sum_congr rfl
+  apply 𝒲                rfl
   intro i _
   rw [h i j]
   ring
@@ -4539,12 +4550,12 @@ private theorem pair_congr (K L : Kernel) (u v : Vec)
     (h : ∀ i ∈ u.support, ∀ j ∈ v.support, K i j = L i j) :
     pair K u v = pair L u v := by
   simp only [pair_apply]
-  exact Finset.sum_congr rfl fun i hi =>
-    Finset.sum_congr rfl fun j hj => by rw [h i hi j hj]
+  exact 𝒲                rfl fun i hi =>
+    𝒲                rfl fun j hj => by rw [h i hi j hj]
 
 private theorem pair_add_kernel (K L : Kernel) (u v : Vec) :
     pair (fun i j => K i j + L i j) u v = pair K u v + pair L u v := by
-  simp only [pair_apply, add_mul, mul_add, Finset.sum_add_distrib]
+  simp only [pair_apply, add_mul, mul_add, 𝒥                     ]
 
 private def prediction (d : ℕ) (B : ℤ → ℤ) : Kernel :=
   fun i j => predicted d B ((j : ℤ)-i)
@@ -4557,14 +4568,14 @@ private theorem prediction_symm (d : ℕ) (B : ℤ → ℤ) (hd : 0 < d) (i j : 
 
 private theorem e_W (d : ℕ) (B : ℤ → ℤ) (hd : 0 < d) (i j : ℕ) :
     pair (prediction d B) (e i) (W d j) = if i%d=j%d then 1 else 0 := by
-  simp only [W, D, pair_sub_right, pair_e, prediction, Nat.cast_add, Nat.cast_mul, Nat.cast_ofNat]
+  simp only [W, D, pair_sub_right, pair_e, prediction, 𝓈           , 𝓑           , 𝓅             ]
   have h₁ : (j:ℤ)+2*d+d-i = (j-i)+3*d := by ring
   have h₂ : (j:ℤ)+2*d-i = (j-i)+2*d := by ring
   have h₃ : (j:ℤ)+d-i = (j-i)+d := by ring
   rw [h₁, h₂, h₃]
   have hm : ((j:ℤ)-i)%(d:ℤ)=0 ↔ i%d=j%d := by
-    rw [← Int.emod_eq_emod_iff_emod_sub_eq_zero, ← Int.natCast_mod, ← Int.natCast_mod,
-      Nat.cast_inj, eq_comm]
+    rw [← 𝒯                                    , ← 𝓮              , ← 𝓮              ,
+      𝔥           , eq_comm]
   have hh := predicted_fourth d B (by exact_mod_cast hd) ((j:ℤ)-i)
   simp only [hm] at hh
   linear_combination hh
@@ -4572,7 +4583,7 @@ private theorem e_W (d : ℕ) (B : ℤ → ℤ) (hd : 0 < d) (i j : ℕ) :
 private theorem D_D (d : ℕ) (B : ℤ → ℤ) (hd : 0 < d) (i j : ℕ) :
     pair (prediction d B) (D d i) (D d j) =
       -(if ((j:ℤ)-i)%d=0 then (((j:ℤ)-i)/d)%2 else 0) := by
-  simp only [D, pair_sub_left, pair_sub_right, pair_e, prediction, Nat.cast_add]
+  simp only [D, pair_sub_left, pair_sub_right, pair_e, prediction, 𝓈           ]
   rw [show (j:ℤ)+d-(i+d) = j-i by ring,
     show (j:ℤ)-(i+d) = j-i-d by ring, show (j:ℤ)+d-i = j-i+d by ring]
   linear_combination -(predicted_second d B (by exact_mod_cast hd) ((j:ℤ)-i))
@@ -4589,7 +4600,7 @@ private theorem W_W (d : ℕ) (B : ℤ → ℤ) (hd : 0 < d) (i j : ℕ) :
 private theorem pair_V (d : ℕ) (B : ℤ → ℤ) (hd : 0 < d) (u : Vec) (j : ℕ) :
     pair (prediction d B) u (V d j) = 0 := by
   simp only [pair]
-  apply Finset.sum_eq_zero
+  apply 𝓇                 
   intro i _
   suffices (V d j).sum (fun k y => prediction d B i k * y) = 0 by simp [this]
   have hh : pair (prediction d B) (e i) (V d j) = 0 := by
@@ -4697,7 +4708,7 @@ private def toeplitz (a : ℕ → ℤ) : Kernel :=
 
 private theorem toeplitz_symm (a : ℕ → ℤ) (i j : ℕ) : toeplitz a i j = toeplitz a j i := by
   unfold toeplitz
-  rw [show (j:ℤ)-i = -((i:ℤ)-j) by ring, Int.natAbs_neg]
+  rw [show (j:ℤ)-i = -((i:ℤ)-j) by ring, 𝓗             ]
 
 private theorem abs_dist_bound {i j a b : ℕ} (hia : a ≤ i) (hib : i ≤ b)
     (hja : a ≤ j) (hjb : j ≤ b) : ((j:ℤ)-i).natAbs ≤ b-a := by omega
@@ -4705,7 +4716,7 @@ private theorem abs_dist_bound {i j a b : ℕ} (hia : a ≤ i) (hib : i ≤ b)
 private theorem agrees_on_ball (d : ℕ) (B : ℤ → ℤ) (hd : 0 < d) (a : ℕ → ℤ) (m : ℕ)
     (ha : ∀ k < m, a k = predicted d B k) {i j : ℕ} (h : ((j:ℤ)-i).natAbs < m) :
     toeplitz a i j = prediction d B i j := by
-  rw [toeplitz, prediction, ha _ h, Int.natCast_natAbs]
+  rw [toeplitz, prediction, ha _ h, 𝒿                 ]
   by_cases hsgn : 0 ≤ (j:ℤ)-i
   · rw [abs_of_nonneg hsgn]
   · rw [abs_of_neg (by omega), predicted_even d B (by exact_mod_cast hd)]
@@ -4721,8 +4732,8 @@ private theorem pair_agrees (d : ℕ) (B : ℤ → ℤ) (hd : 0 < d) (a : ℕ �
 
 private theorem pair_corner (c : ℤ) (i j : ℕ) (u v : Vec) :
     pair (fun k l => if k=i ∧ l=j then c else 0) u v = u i * (c * v j) := by
-  simp only [pair_apply, ite_and, ite_mul, zero_mul, mul_ite, mul_zero, Finset.sum_ite_eq',
-    Finset.sum_ite_irrel]
+  simp only [pair_apply, ite_and, ite_mul, zero_mul, mul_ite, mul_zero, 𝓆                 ,
+    𝔇                   ]
   by_cases hi : i ∈ u.support <;> by_cases hj : j ∈ v.support <;>
     simp_all
 
@@ -4750,7 +4761,7 @@ private theorem V_pair_border (d h : ℕ) (B : ℤ → ℤ) (hd : 0 < d) (a : �
       · obtain ⟨hk', hl'⟩ := he
         rw [hk', hl']
         have he'' : ((↑(h+i+4*d):ℤ)-↑i) = ↑(4*d+h : ℕ) := by push_cast; ring
-        simp only [toeplitz, prediction, he'', Int.natAbs_natCast, L, and_self, if_true, c]
+        simp only [toeplitz, prediction, he'', 𝔚                 , L, and_self, if_true, c]
         ring
       · rw [show L k l = 0 from if_neg he, add_zero]
         apply agrees_on_ball d B hd a _ ha
@@ -4767,11 +4778,11 @@ private theorem pair_matrix {n : ℕ} (K : Kernel) (u v : Vec)
   have eqsum (i : ℕ) : (∑ j ∈ v.support, u i * (K i j * v j)) =
       ∑ j : Fin n, u i * (K i j * v j) := by
     rw [Fin.sum_univ_eq_sum_range (fun j => u i * (K i j * v j))]
-    apply Finset.sum_subset (fun j hj => Finset.mem_range.mpr (hv j hj))
+    apply 𝓥                 (fun j hj => 𝒱.mpr                (hv j hj))
     intro j _ hj
     simp [Finsupp.notMem_support_iff.mp hj]
   simp_rw [eqsum]
-  apply Finset.sum_subset (fun i hi => Finset.mem_range.mpr (hu i hi))
+  apply 𝓥                 (fun i hi => 𝒱.mpr                (hu i hi))
   intro i _ hi
   simp [Finsupp.notMem_support_iff.mp hi]
 
@@ -4781,9 +4792,9 @@ private theorem D_D_small (d : ℕ) (B : ℤ → ℤ) (hd : 0 < d) (i j : ℕ)
     pair (prediction d B) (D d i) (D d j) = 0 := by
   rw [D_D d B hd]
   have hm : ((j:ℤ)-i)%d=0 ↔ i=j := by
-    rw [← Int.emod_eq_emod_iff_emod_sub_eq_zero,
-      Int.emod_eq_of_lt (by omega) (by omega : (j:ℤ)<d),
-      Int.emod_eq_of_lt (by omega) (by omega : (i:ℤ)<d)]
+    rw [← 𝒯                                    ,
+      𝒪                 (by omega) (by omega : (j:ℤ)<d),
+      𝒪                 (by omega) (by omega : (i:ℤ)<d)]
     omega
   by_cases he : i=j
   · subst j
@@ -4795,16 +4806,16 @@ private theorem D_D_neighbor (d : ℕ) (B : ℤ → ℤ) (hd : 0 < d) (i j : ℕ
     pair (prediction d B) (D d (i+d)) (D d j) = if i=j then -1 else 0 := by
   rw [D_D d B hd]
   push_cast
-  rw [show (j:ℤ)-(i+d) = (j-i)+(-1)*d by ring, Int.add_mul_emod_self_right]
+  rw [show (j:ℤ)-(i+d) = (j-i)+(-1)*d by ring, 𝒶                          ]
   have hm : ((j:ℤ)-i)%d=0 ↔ i=j := by
-    rw [← Int.emod_eq_emod_iff_emod_sub_eq_zero,
-      Int.emod_eq_of_lt (by omega) (by omega : (j:ℤ)<d),
-      Int.emod_eq_of_lt (by omega) (by omega : (i:ℤ)<d)]
+    rw [← 𝒯                                    ,
+      𝒪                 (by omega) (by omega : (j:ℤ)<d),
+      𝒪                 (by omega) (by omega : (i:ℤ)<d)]
     omega
   by_cases he : i=j
   · subst j
-    have hh : ((-1:ℤ)*(d:ℤ))/d=-1 := Int.mul_ediv_cancel _ (by omega)
-    simp only [sub_self, zero_add, hh, Int.zero_emod, if_true]
+    have hh : ((-1:ℤ)*(d:ℤ))/d=-1 := 𝔔                   _ (by omega)
+    simp only [sub_self, zero_add, hh, 𝔤            , if_true]
     decide
   · rw [if_neg (mt hm.mp he), if_neg he, neg_zero]
 
@@ -4819,7 +4830,7 @@ private def gramOrder (d h : ℕ) :
   let f : Fin (2*d+h) ⊕ Fin (2*d+h) → Fin (4*d+2*h) :=
     Sum.elim (fun i => ⟨leftIndex d h i, by unfold leftIndex; split_ifs <;> omega⟩)
       (fun i => ⟨rightIndex d i, by unfold rightIndex; split_ifs <;> omega⟩)
-  refine Equiv.ofBijective f ((Fintype.bijective_iff_injective_and_card f).2 ⟨?_, ?_⟩)
+  refine Equiv.ofBijective f ((𝒷                                        f).2 ⟨?_, ?_⟩)
   · intro x y he
     have hv := congrArg Fin.val he
     rcases x with i|i <;> rcases y with j|j <;>
@@ -4832,27 +4843,27 @@ private def gramOrder (d h : ℕ) :
     omega
 
 private theorem det_hyperbolic {t : ℕ} (B L : Matrix (Fin t) (Fin t) ℤ) :
-    (Matrix.fromBlocks B L L.transpose 0).det = (-1)^t * L.det^2 := by
-  let J : Matrix (Fin t ⊕ Fin t) (Fin t ⊕ Fin t) ℤ := Matrix.fromBlocks 0 1 1 0
-  let P : Matrix (Fin t ⊕ Fin t) (Fin t ⊕ Fin t) ℤ := Matrix.fromBlocks 1 0 1 1
+    (𝒜                 B L L.transpose 0).det = (-1)^t * L.det^2 := by
+  let J : Matrix (Fin t ⊕ Fin t) (Fin t ⊕ Fin t) ℤ := 𝒜                 0 1 1 0
+  let P : Matrix (Fin t ⊕ Fin t) (Fin t ⊕ Fin t) ℤ := 𝒜                 1 0 1 1
   have hp : P.det = 1 := by simp [P]
-  have hjp : J * P = Matrix.fromBlocks (1 : Matrix (Fin t) (Fin t) ℤ) 1 1 0 := by
-    simp [J, P, Matrix.fromBlocks_multiply]
+  have hjp : J * P = 𝒜                 (1 : Matrix (Fin t) (Fin t) ℤ) 1 1 0 := by
+    simp [J, P, 𝒽                         ]
   have hj : J.det = (-1)^t := by
     calc
-      J.det = (J * P).det := by rw [Matrix.det_mul, hp, mul_one]
+      J.det = (J * P).det := by rw [𝒞             , hp, mul_one]
       _ = (-1)^t := by
-        rw [hjp, Matrix.det_fromBlocks_one₁₁, Matrix.one_mul, zero_sub, Matrix.det_neg]
+        rw [hjp, Matrix.det_fromBlocks_one₁₁, 𝔞             , zero_sub, 𝔟             ]
         simp
-  have hmul : Matrix.fromBlocks B L L.transpose 0 * J =
-      Matrix.fromBlocks L B 0 L.transpose := by
-    simp [J, Matrix.fromBlocks_multiply]
-  have hdet := congrArg Matrix.det hmul
-  rw [Matrix.det_mul, hj, Matrix.det_fromBlocks_zero₂₁, Matrix.det_transpose] at hdet
-  have hpow : ((-1 : ℤ)^t)^2 = 1 := by rw [← pow_mul, Nat.mul_comm, pow_mul]; norm_num
+  have hmul : 𝒜                 B L L.transpose 0 * J =
+      𝒜                 L B 0 L.transpose := by
+    simp [J, 𝒽                         ]
+  have hdet := congrArg 𝓚          hmul
+  rw [𝒞             , hj, Matrix.det_fromBlocks_zero₂₁, 𝓋                   ] at hdet
+  have hpow : ((-1 : ℤ)^t)^2 = 1 := by rw [← pow_mul, 𝓪           , pow_mul]; norm_num
   calc
-    (Matrix.fromBlocks B L L.transpose 0).det =
-        ((Matrix.fromBlocks B L L.transpose 0).det * (-1)^t) * (-1)^t := by
+    (𝒜                 B L L.transpose 0).det =
+        ((𝒜                 B L L.transpose 0).det * (-1)^t) * (-1)^t := by
       rw [mul_assoc, ← pow_two, hpow, mul_one]
     _ = (-1)^t * L.det^2 := by rw [hdet]; ring
 
@@ -4861,15 +4872,15 @@ set_option maxHeartbeats 2000000 in
 central diagonal blocks contribute only units. -/
 private theorem determinant (d h : ℕ) (B : ℤ → ℤ) (hd : 0 < d) (a : ℕ → ℤ)
     (ha : ∀ k < 4*d+h, a k = predicted d B k) :
-    (Matrix.of (fun i j : Fin (4*d+2*h) => toeplitz a i j)).det =
+    (𝒦         (fun i j : Fin (4*d+2*h) => toeplitz a i j)).det =
       (-1)^h * (a (4*d+h)-predicted d B (4*d+h : ℕ))^(2*h) := by
   classical
   let n := 4*d+2*h
   let t := 2*d+h
-  let T : Matrix (Fin n) (Fin n) ℤ := Matrix.of fun i j => toeplitz a i j
-  let U : Matrix (Fin n) (Fin n) ℤ := Matrix.of fun i j => basisVec d i j
+  let T : Matrix (Fin n) (Fin n) ℤ := 𝒦         fun i j => toeplitz a i j
+  let U : Matrix (Fin n) (Fin n) ℤ := 𝒦         fun i j => basisVec d i j
   have hU : U.det = 1 := by
-    rw [Matrix.det_of_isLowerTriangular U ?_]
+    rw [𝒴                               U ?_]
     · simp [U, basis_top d _ hd]
     · intro i j hij
       change i.val < j.val at hij
@@ -4884,9 +4895,9 @@ private theorem determinant (d h : ℕ) (B : ℤ → ℤ) (hd : 0 < d) (a : ℕ 
     rw [pair_matrix _ _ _ (n := n)
       (fun k hk => ((basis_supported d i k hk).2).trans_lt i.isLt)
       (fun k hk => ((basis_supported d j k hk).2).trans_lt j.isLt)]
-    simp only [Matrix.mul_apply, Matrix.transpose_apply, U, T, Matrix.of_apply,
-      Finset.sum_mul]
-    rw [Finset.sum_comm]
+    simp only [𝒳               , 𝒹                     , U, T, 𝒸              ,
+      𝓾             ]
+    rw [𝓧              ]
     simp only [mul_assoc]
   have hcentral (i j : ℕ) (hi : i < 4*d) (hj : j < 4*d) :
       g i j = pair (prediction d B) (basisVec d i) (basisVec d j) :=
@@ -4935,7 +4946,7 @@ private theorem determinant (d h : ℕ) (B : ℤ → ℤ) (hd : 0 < d) (a : ℕ 
           have := nearly' i (by omega)
           omega
       exact hearly (rightIndex d i) (j.val-2*d) hi (nearly' j (by omega))
-  let L : Matrix (Fin t) (Fin t) ℤ := Matrix.of fun i j => g (leftIndex d h i) (rightIndex d j)
+  let L : Matrix (Fin t) (Fin t) ℤ := 𝒦         fun i j => g (leftIndex d h i) (rightIndex d j)
   let diag (k : ℕ) : ℤ :=
     if k < d then -1 else if k < 2*d then 1 else -(a (4*d+h)-predicted d B (4*d+h : ℕ))
   have hL (i j : Fin t) (hij : i.val ≤ j.val) :
@@ -4953,7 +4964,7 @@ private theorem determinant (d h : ℕ) (B : ℤ → ℤ) (hd : 0 < d) (a : ℕ 
       · omega
       · rw [leftIndex, if_neg hi', if_pos hi, rightIndex, if_neg hj', if_pos hj,
           basis_x d _ (by omega), basis_w d _ (by omega), e_W d B hd,
-          Nat.mod_eq_of_lt (by omega : i.val-d<d), Nat.mod_eq_of_lt (by omega : j.val-d<d)]
+          𝓒                (by omega : i.val-d<d), 𝓒                (by omega : j.val-d<d)]
         simp only [diag, if_neg hi', if_pos hi]
         have he : i.val-d=j.val-d ↔ i.val=j.val := by omega
         simp only [he]
@@ -4974,47 +4985,47 @@ private theorem determinant (d h : ℕ) (B : ℤ → ℤ) (hd : 0 < d) (a : ℕ 
     change i.val < j.val at hij
     rw [hL i j hij.le, if_neg (by omega)]
   have hdiag : L.det = (-1)^d * (-(a (4*d+h)-predicted d B (4*d+h : ℕ)))^h := by
-    rw [Matrix.det_of_isLowerTriangular L htri]
+    rw [𝒴                               L htri]
     simp_rw [hL _ _ le_rfl]
     simp only [ite_true]
     rw [Fin.prod_univ_eq_prod_range diag]
     dsimp only [t]
-    rw [show 2*d+h=d+(d+h) by omega, Finset.prod_range_add, Finset.prod_range_add]
-    have p₁ : ∀ i ∈ Finset.range d, diag i = -1 := by
+    rw [show 2*d+h=d+(d+h) by omega, 𝓙                    , 𝓙                    ]
+    have p₁ : ∀ i ∈ 𝓌            d, diag i = -1 := by
       intro i hi
-      simp [diag, Finset.mem_range.mp hi]
-    have p₂ : ∀ i ∈ Finset.range d, diag (d+i) = 1 := by
+      simp [diag, 𝒱.mp                hi]
+    have p₂ : ∀ i ∈ 𝓌            d, diag (d+i) = 1 := by
       intro i hi
-      have hi' := Finset.mem_range.mp hi
+      have hi' := 𝒱.mp                hi
       unfold diag
       rw [if_neg (by omega), if_pos (by omega)]
-    have p₃ : ∀ i ∈ Finset.range h, diag (d+(d+i)) =
+    have p₃ : ∀ i ∈ 𝓌            h, diag (d+(d+i)) =
         -(a (4*d+h)-predicted d B (4*d+h : ℕ)) := by
       intro i _
       unfold diag
       rw [if_neg (by omega), if_neg (by omega)]
-    rw [Finset.prod_congr rfl p₁, Finset.prod_congr rfl p₂, Finset.prod_congr rfl p₃]
+    rw [𝓊                 rfl p₁, 𝓊                 rfl p₂, 𝓊                 rfl p₃]
     simp
   let E := gramOrder d h
-  let C : Matrix (Fin t) (Fin t) ℤ := Matrix.of fun i j => g (leftIndex d h i) (leftIndex d h j)
-  have hblock : (U*T*U.transpose).submatrix E E = Matrix.fromBlocks C L L.transpose 0 := by
-    ext (i|i) (j|j) <;> rw [Matrix.submatrix_apply, hmat]
+  let C : Matrix (Fin t) (Fin t) ℤ := 𝒦         fun i j => g (leftIndex d h i) (leftIndex d h j)
+  have hblock : (U*T*U.transpose).submatrix E E = 𝒜                 C L L.transpose 0 := by
+    ext (i|i) (j|j) <;> rw [𝓿                     , hmat]
     · rfl
     · rfl
     · exact hsym _ _
     · exact hY _ _
-  have hdet : T.det = (Matrix.fromBlocks C L L.transpose 0).det := by
-    rw [← hblock, Matrix.det_submatrix_equiv_self, Matrix.det_mul, Matrix.det_mul,
-      Matrix.det_transpose, hU, one_mul, mul_one]
+  have hdet : T.det = (𝒜                 C L L.transpose 0).det := by
+    rw [← hblock, 𝒰                              , 𝒞             , 𝒞             ,
+      𝓋                   , hU, one_mul, mul_one]
   change T.det = _
   rw [hdet, det_hyperbolic, hdiag]
   dsimp only [t]
   let c := a (4*d+h)-predicted d B (4*d+h : ℕ)
   change (-1:ℤ)^(2*d+h) * ((-1)^d * (-c)^h)^2 = (-1)^h*c^(2*h)
   have one (k : ℕ) : ((-1:ℤ)^k)^2 = 1 := by
-    rw [← pow_mul, Nat.mul_comm, pow_mul]; norm_num
+    rw [← pow_mul, 𝓪           , pow_mul]; norm_num
   have hc : ((-c)^h)^2 = c^(2*h) := by
-    rw [← pow_mul, Nat.mul_comm h 2, pow_mul (-c) 2 h, neg_sq, ← pow_mul]
+    rw [← pow_mul, 𝓪            h 2, pow_mul (-c) 2 h, neg_sq, ← pow_mul]
   rw [pow_add, pow_mul (-1 : ℤ) 2 d, mul_pow, one, one_mul, hc]
   norm_num
 
@@ -5080,11 +5091,11 @@ private theorem central_values (r : ℕ) (base : ℤ → ℤ) {k : ℕ}
   have hd : 0 < d := by dsimp [d, period]; omega
   have hls : (k:ℤ) = l*d+s := by
     dsimp [l, s]
-    rw [Int.ediv_mul_add_emod]
-  have hll : 0 ≤ l := Int.ediv_nonneg (by omega) hd.le
-  have hlu : l < 4 := (Int.ediv_lt_iff_lt_mul hd).2 (by dsimp [d]; omega)
-  have hsl : 0 ≤ s := Int.emod_nonneg _ (ne_of_gt hd)
-  have hsu : s < d := Int.emod_lt_of_pos _ hd
+    rw [𝔍                    ]
+  have hll : 0 ≤ l := 𝔣               (by omega) hd.le
+  have hlu : l < 4 := (𝔉                      hd).2 (by dsimp [d]; omega)
+  have hsl : 0 ≤ s := 𝓉               _ (ne_of_gt hd)
+  have hsu : s < d := 𝓀                  _ hd
   dsimp only
   by_cases he : s=0
   · left
@@ -5164,7 +5175,7 @@ private theorem realize {n : ℕ} (a : ℕ → ℤ) (hzero : a 0 = 1)
     (hb : ∀ k, 0 < k → k < n → 1 ≤ a k ∧ a k < n)
     (hinj : ∀ k u, 0 < k → 0 < u → k < n → u < n → a k = a u → k = u) :
     ∃ σ : Equiv.Perm (Fin (n-1)),
-        toep σ = Matrix.of (fun i j : Fin n => toeplitz a i j) := by
+        toep σ = 𝒦         (fun i j : Fin n => toeplitz a i j) := by
   let f : Fin (n-1) → Fin (n-1) := fun k =>
     ⟨(a (k.val+1)-1).toNat, by
       have := k.isLt
@@ -5175,7 +5186,7 @@ private theorem realize {n : ℕ} (a : ℕ → ℤ) (hzero : a 0 = 1)
     have := k.isLt
     obtain ⟨ha, _⟩ := hb (k.val+1) (by omega) (by omega)
     omega
-  have f_inj : Function.Injective f := by
+  have f_inj : 𝓲                  f := by
     intro i j he
     have hi := i.isLt
     have hj := j.isLt
@@ -5183,7 +5194,7 @@ private theorem realize {n : ℕ} (a : ℕ → ℤ) (hzero : a 0 = 1)
     apply Fin.ext
     have := hinj (i.val+1) (j.val+1) (by omega) (by omega) (by omega) (by omega) he'
     omega
-  let σ := Equiv.ofBijective f ((Fintype.bijective_iff_injective_and_card f).2 ⟨f_inj, rfl⟩)
+  let σ := Equiv.ofBijective f ((𝒷                                        f).2 ⟨f_inj, rfl⟩)
   refine ⟨σ, ?_⟩
   ext i j
   have hi := i.isLt
@@ -5191,7 +5202,7 @@ private theorem realize {n : ℕ} (a : ℕ → ℤ) (hzero : a 0 = 1)
   let k := ((i.val:ℤ)-j.val).natAbs
   have hk : k < n := by dsimp [k]; omega
   have hd : ((j.val:ℤ)-i.val).natAbs = k := by
-    simp only [k, show (j.val:ℤ)-i.val = -((i.val:ℤ)-j.val) by ring, Int.natAbs_neg]
+    simp only [k, show (j.val:ℤ)-i.val = -((i.val:ℤ)-j.val) by ring, 𝓗             ]
   change (if k=0 then 1 else if h : k-1<n-1 then ((σ ⟨k-1,h⟩).val : ℤ)+1 else 0) =
     a (((j.val:ℤ)-i.val).natAbs)
   rw [hd]
@@ -5208,7 +5219,7 @@ private def tailA (i : ℕ) : ℤ := if i=0 then 5 else 4
 private def layoutA (r : ℕ) (hr : 1 ≤ r) : Layout r 2 where
   base := baseA
   tail := tailA
-  base_bounds := by intros; simp only [baseA, period, Nat.cast_add, Nat.cast_mul, Nat.cast_ofNat]; omega
+  base_bounds := by intros; simp only [baseA, period, 𝓈           , 𝓑           , 𝓅             ]; omega
   base_order := by intros; unfold baseA; omega
   tail_bounds := by intro i hi; unfold tailA period; split_ifs <;> omega
   tail_inj := by intro i j hi hj he; unfold tailA at he; split_ifs at he <;> omega

@@ -1,142 +1,111 @@
 import OMAStatements.S_mo_158546
+import Mathlib
 
-namespace OMA.P_mo_158546
+namespace OMA.S_mo_158546
 
-open OMA.S_mo_158546
-
-private lemma cocycle_one {G M : Type*} [Group G] [TopologicalSpace G]
-    [Group M] [TopologicalSpace M] {f : G →* MulAut M} {c : G → M}
-    (hc : IsCocycle f c) : c 1 = 1 := by
+theorem cocycle_one {Γ A : Type*} [Group Γ] [TopologicalSpace Γ] [Group A] [TopologicalSpace A]
+    (a : Γ →* MulAut A) (c : Γ → A) (hc : IsCocycle a c) : c 1 = 1 := by
   have h := hc.2 1 1
-  simp only [mul_one, map_one, MulAut.one_apply] at h
-  have h2 := congrArg (· * (c 1)⁻¹) h
-  simpa [mul_assoc] using h2.symm
+  rw [mul_one, map_one, MulAut.one_apply] at h
+  exact (mul_eq_left.mp h.symm)
 
-private lemma cocycle_continuous_twist {G M : Type*} [Group G] [TopologicalSpace G]
-    [Group M] [TopologicalSpace M] [DiscreteTopology M]
-    {f : G →* MulAut M} {c : G → M}
-    (hc : IsCocycle f c) (hf : ∀ t : M, Continuous (fun x : G => f x t)) (t : M) :
-    Continuous (fun x : G => t⁻¹ * c x * f x t) := by
-  have hpair : Continuous (fun x : G => (c x, f x t)) := hc.1.prodMk (hf t)
-  have hmul : Continuous (fun p : M × M => t⁻¹ * p.1 * p.2) := continuous_of_discreteTopology
-  exact hmul.comp hpair
+end OMA.S_mo_158546
 
-private lemma cocycle_twist {G M : Type*} [Group G] [TopologicalSpace G]
-    [Group M] [TopologicalSpace M] [DiscreteTopology M]
-    {f : G →* MulAut M} {c : G → M}
-    (hc : IsCocycle f c) (hf : ∀ t : M, Continuous (fun x : G => f x t)) (t : M) :
-    IsCocycle f (fun x : G => t⁻¹ * c x * f x t) := by
-  refine ⟨cocycle_continuous_twist hc hf t, ?_⟩
-  intro x y
-  dsimp only
-  rw [hc.2 x y]
-  simp only [map_mul, map_inv, MulAut.mul_apply, mul_assoc, mul_inv_cancel_left]
-
-end OMA.P_mo_158546
-
+open OMA.S_mo_158546 in
 theorem OMA.solution : type_of% @OMA.S_mo_158546.main := by
   intro Γ Q A B _ _ _ _ _ _ _ _ _ _ q hq a b ha ι hi fixed equiv V I hI
+  have hιc : Continuous ι := continuous_of_discreteTopology
   refine ⟨?_, ?_, ?_⟩
   · intro d hd
-    refine ⟨?_, ?_⟩
-    · refine ⟨continuous_of_discreteTopology.comp (hd.1.comp hq.continuous), ?_⟩
-      intro x y
-      dsimp only
-      rw [map_mul, hd.2 (q x) (q y), map_mul, equiv]
+    refine ⟨⟨hιc.comp (hd.1.comp hq.continuous), ?_⟩, ?_⟩
+    · intro x y
+      simp only [map_mul]
+      rw [hd.2, map_mul, equiv]
     · intro v
-      refine ⟨1, ?_⟩
-      intro n hn
-      have hqn : q n = 1 := (hI v) hn
-      dsimp only
-      rw [hqn, OMA.P_mo_158546.cocycle_one hd, map_one, map_one, inv_one, mul_one]
+      refine ⟨1, fun n hn => ?_⟩
+      have : q n = 1 := hI v hn
+      simp [this, cocycle_one b d hd]
   · intro d e hd he
     constructor
     · rintro ⟨t, ht⟩
-      have hfixed : ∀ n ∈ q.ker, a n t = t := by
+      have hfix : ∀ n ∈ q.ker, a n t = t := by
         intro n hn
-        have hqn : q n = 1 := hn
         have h1 := ht n
-        rw [hqn, OMA.P_mo_158546.cocycle_one hd, OMA.P_mo_158546.cocycle_one he,
-          map_one, mul_one] at h1
+        rw [MonoidHom.mem_ker.mp hn, cocycle_one b d hd, cocycle_one b e he] at h1
+        simp only [map_one, mul_one] at h1
+        have h2 : t⁻¹ * a n t = 1 := h1.symm
         calc a n t = t * (t⁻¹ * a n t) := by group
-          _ = t * 1 := by rw [← h1]
-          _ = t := mul_one t
-      obtain ⟨u, hu⟩ := (fixed t).mpr hfixed
-      refine ⟨u, ?_⟩
-      intro y
+          _ = t := by rw [h2, mul_one]
+      obtain ⟨u, hu⟩ := (fixed t).mpr hfix
+      refine ⟨u, fun y => ?_⟩
       obtain ⟨x, rfl⟩ := hq.surjective y
       apply hi
-      have h1 := ht x
-      rw [map_mul, map_mul, map_inv, ← equiv, hu]
-      exact h1
+      rw [map_mul, map_mul, map_inv, hu, ← equiv x u, hu]
+      exact ht x
     · rintro ⟨u, hu⟩
-      refine ⟨ι u, ?_⟩
-      intro x
+      refine ⟨ι u, fun x => ?_⟩
       rw [hu (q x), map_mul, map_mul, map_inv, equiv]
   · intro c hc
     constructor
     · rintro ⟨d, hd, t, ht⟩
-      refine ⟨t, ?_⟩
-      intro n hn
-      have hqn : q n = 1 := hn
+      refine ⟨t, fun n hn => ?_⟩
       have h1 := ht n
-      rw [hqn, OMA.P_mo_158546.cocycle_one hd, map_one] at h1
+      rw [MonoidHom.mem_ker.mp hn, cocycle_one b d hd, map_one] at h1
       calc c n = t * (t⁻¹ * c n * a n t) * (a n t)⁻¹ := by group
-        _ = t * 1 * (a n t)⁻¹ := by rw [← h1]
-        _ = t * (a n t)⁻¹ := by group
+        _ = t * (a n t)⁻¹ := by rw [← h1]; group
     · rintro ⟨t, ht⟩
-      let c' : Γ → A := fun x => t⁻¹ * c x * a x t
-      have hc' : OMA.S_mo_158546.IsCocycle a c' := OMA.P_mo_158546.cocycle_twist hc ha t
+      set c' : Γ → A := fun x => t⁻¹ * c x * a x t with hc'def
+      have hcoc : ∀ x y, c' (x * y) = c' x * a x (c' y) := by
+        intro x y
+        simp only [hc'def, hc.2, map_mul, MulAut.mul_apply, map_inv]
+        group
       have hker : ∀ n ∈ q.ker, c' n = 1 := by
         intro n hn
-        dsimp [c']
-        rw [ht n hn]
+        simp only [hc'def, ht n hn]
         group
-      have hdesc : ∀ x y : Γ, q x = q y → c' x = c' y := by
-        intro x y hxy
-        have hn : x⁻¹ * y ∈ q.ker := by
-          change q (x⁻¹ * y) = 1
-          rw [map_mul, map_inv, hxy, inv_mul_cancel]
-        have hy : y = x * (x⁻¹ * y) := (mul_inv_cancel_left x y).symm
-        rw [hy, hc'.2 x (x⁻¹ * y), hker _ hn, map_one, mul_one]
-      have hinv : ∀ x : Γ, ∀ n ∈ q.ker, a n (c' x) = c' x := by
+      have hright : ∀ x, ∀ n ∈ q.ker, c' (x * n) = c' x := by
         intro x n hn
-        have hm : x⁻¹ * n * x ∈ q.ker := by
-          change q (x⁻¹ * n * x) = 1
-          rw [map_mul, map_mul, map_inv, (show q n = 1 from hn), mul_one, inv_mul_cancel]
-        have hnx : n * x = x * (x⁻¹ * n * x) := by group
-        have h1 : c' (n * x) = a n (c' x) := by
-          rw [hc'.2 n x, hker n hn, one_mul]
-        have h2 : c' (n * x) = c' x := by
-          rw [hnx, hc'.2 x (x⁻¹ * n * x), hker _ hm, map_one, mul_one]
-        exact h1.symm.trans h2
-      have hex : ∀ y : Q, ∃ u : B, ∀ x : Γ, q x = y → ι u = c' x := by
-        intro y
-        obtain ⟨x₀, hx₀⟩ := hq.surjective y
-        obtain ⟨u, hu⟩ := (fixed (c' x₀)).mpr (hinv x₀)
-        refine ⟨u, ?_⟩
-        intro x hx
-        rw [hu, hdesc x₀ x (hx₀.trans hx.symm)]
-      choose d hd_eq using hex
-      refine ⟨d, ⟨?_, ?_⟩, t, ?_⟩
-      · rw [hq.continuous_iff, continuous_def]
-        intro s _
-        have hpre : (d ∘ q) ⁻¹' s = c' ⁻¹' (ι '' s) := by
+        rw [hcoc, hker n hn, map_one, mul_one]
+      have hq_eq : ∀ x x', q x = q x' → c' x = c' x' := by
+        intro x x' h
+        have hn : x⁻¹ * x' ∈ q.ker := by
+          rw [MonoidHom.mem_ker, map_mul, map_inv, h, inv_mul_cancel]
+        have := hright x (x⁻¹ * x') hn
+        rw [mul_inv_cancel_left] at this
+        exact this.symm
+      have hfixc : ∀ x, ∀ n ∈ q.ker, a n (c' x) = c' x := by
+        intro x n hn
+        have h1 := hcoc n x
+        rw [hker n hn, one_mul] at h1
+        rw [← h1]
+        apply hq_eq
+        rw [map_mul, MonoidHom.mem_ker.mp hn, one_mul]
+      have hc'cont : Continuous c' := by
+        have h1 : Continuous (fun x => (c x, a x t)) := hc.1.prodMk (ha t)
+        have h2 : Continuous (fun p : A × A => t⁻¹ * p.1 * p.2) := continuous_of_discreteTopology
+        exact h2.comp h1
+      let s := Function.surjInv hq.surjective
+      have hs : ∀ y, q (s y) = y := Function.surjInv_eq hq.surjective
+      let d : Q → B := fun y => Classical.choose ((fixed (c' (s y))).mpr (hfixc (s y)))
+      have hd : ∀ y, ι (d y) = c' (s y) := fun y =>
+        Classical.choose_spec ((fixed (c' (s y))).mpr (hfixc (s y)))
+      have key : ∀ x, ι (d (q x)) = c' x := by
+        intro x
+        rw [hd]
+        exact hq_eq _ _ (hs (q x))
+      refine ⟨d, ⟨?_, ?_⟩, t, fun x => key x⟩
+      · rw [hq.continuous_iff]
+        rw [continuous_discrete_rng]
+        intro u
+        have : (d ∘ q) ⁻¹' {u} = c' ⁻¹' {ι u} := by
           ext x
-          simp only [Set.mem_preimage, Function.comp_apply, Set.mem_image]
-          constructor
-          · intro h
-            exact ⟨d (q x), h, hd_eq (q x) x rfl⟩
-          · rintro ⟨u, hu, hu_eq⟩
-            have hdu : d (q x) = u := hi ((hd_eq (q x) x rfl).trans hu_eq.symm)
-            rwa [hdu]
-        rw [hpre]
-        exact hc'.1.isOpen_preimage _ (isOpen_discrete _)
+          simp only [Set.mem_preimage, Set.mem_singleton_iff, Function.comp]
+          rw [← key x]
+          exact ⟨fun h => by rw [h], fun h => hi h⟩
+        rw [this]
+        exact (isOpen_discrete _).preimage hc'cont
       · intro y z
         obtain ⟨x, rfl⟩ := hq.surjective y
         obtain ⟨w, rfl⟩ := hq.surjective z
         apply hi
-        rw [map_mul, ← equiv, hd_eq (q x * q w) (x * w) (map_mul q x w),
-          hd_eq (q x) x rfl, hd_eq (q w) w rfl, hc'.2 x w]
-      · intro x
-        exact hd_eq (q x) x rfl
+        rw [← map_mul, key, map_mul, key, ← equiv, key, hcoc]

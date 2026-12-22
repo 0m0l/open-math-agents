@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Tests for tools/lint.py: every kind of file, and the attacks it must stop. Run: python3 -I tests/test_lint.py
 Works on a temporary copy of the repository layout, so nothing in the working tree is touched."""
+import errno
 import gzip
 import json
 import os
@@ -38,7 +39,7 @@ def lint(rel, text, expect_ok, must_mention=None, name=""):
     global failures
     path = os.path.join(tmp, rel)
     os.makedirs(os.path.dirname(path), exist_ok=True)
-    open(path, "w").write(text)
+    Path(path).write_bytes(text if isinstance(text, bytes) else text.encode("utf-8"))
     r = subprocess.run([sys.executable, "-I", str(test_tools / "lint.py"), rel, "data/catalog.json"], cwd=tmp, capture_output=True, text=True)
     os.remove(path)
     try:
@@ -57,6 +58,15 @@ GOOD_PROOF = PROOF_HEAD + f"lemma helper : 1 = 1 := rfl\n\ntheorem OMA.solution 
 PF = f"proofs/{P['id']}.lean"
 
 # ---- proofs -----------------------------------------------------------------------------------
+# A known problem with a missing candidate must still give check.sh a JSON verdict.
+missing = subprocess.run([sys.executable, "-I", str(test_tools / "lint.py"), PF, "data/catalog.json"],
+                         cwd=tmp, capture_output=True, text=True)
+assert missing.returncode == 1, missing.stderr
+assert "Traceback" not in missing.stderr, missing.stderr
+verdict = json.loads(missing.stdout)
+assert verdict["ok"] is False and verdict["file"] == PF
+assert f"{PF}: unreadable ({os.strerror(errno.ENOENT)})" in verdict["errors"]
+
 lint(PF, GOOD_PROOF, True, name="proof: valid")
 lint(PF, PROOF_HEAD + f"theorem OMA.disproof : ¬ (type_of% @{P['decl']}) := by\n  intro h\n  exact?\n", True, name="proof: valid disproof")
 lint(PF, PROOF_HEAD + "lemma a : 1 = 1 := rfl\nimport Mathlib.Tactic\n" + f"theorem OMA.solution : type_of% @{P['decl']} := by\n  simp\n", False, "imports must come first", "proof: import after code")
@@ -214,11 +224,45 @@ lint(RF, GOOD_RED.replace("def H1 : Prop :=", "private def Small (k : ℕ) : Pro
 # a step of that reduction needs the reduction merged first
 SPF = f"proofs/{RED}.H2.lean"
 GOOD_STEP = f"import OMAReductions.R_{SAN(RED)}\n\ntheorem OMA.solution : {RNS}.H2 := by\n  intro n\n  rfl\n"
+
+
+# Check raw bytes before decoding. A valid prefix must never hide an extra byte.
+def check_size(rel, source, kib):
+    prefix = (source.replace("\n", "\r\n") + "-- ∀ ").encode("utf-8")
+    exact = prefix.ljust(kib * 1024)
+    lint(rel, exact, True, name=f"{rel}: exactly {kib} KiB")
+    lint(rel, exact + b"\xff", False, f"file larger than {kib} KiB", f"{rel}: one byte over {kib} KiB")
+
+
+check_size(PF, GOOD_PROOF, 512)
+
+# A pipe can return a valid prefix before the rest of an oversized proof arrives.
+if Path("/dev/stdin").exists():
+    proof = Path(tmp, PF)
+    proof.symlink_to("/dev/stdin")
+    payload = (GOOD_PROOF + "-- ").encode().ljust(512 * 1024 + 1)
+    result = subprocess.run([sys.executable, "-I", str(test_tools / "lint.py"), PF, "data/catalog.json"],
+                            cwd=tmp, input=payload, capture_output=True, timeout=30)
+    proof.unlink()
+    assert result.returncode == 1 and "file larger than 512 KiB" in json.loads(result.stdout)["errors"]
+
+check_size(SF, GOOD_ST, 512)
+check_size(RF, GOOD_RED, 512)
+limits = test_tools / "large_proofs.txt"
+limits.write_text(f"{P['id']} 1024\n{RED}.H2 1024\n")
+check_size(PF, GOOD_PROOF, 1024)
+# An oversized exception still stops at the existing 4 MiB ceiling.
+limits.write_text(f"{P['id']} 8192\n{RED}.H2 1024\n")
+check_size(PF, GOOD_PROOF, 4096)
+
 missing_step = lint(SPF, GOOD_STEP, False, "reduction merged first", "step: before its reduction is merged")
 assert missing_step["missingPrerequisite"] == RF
 open(os.path.join(tmp, RF), "w").write(GOOD_RED)
 ready_step = lint(SPF, GOOD_STEP, True, name="step: valid once the reduction is merged")
 assert ready_step["prerequisite"] == RF
+check_size(SPF, GOOD_STEP, 1024)
+limits.unlink()
+
 STEP_DISPROOF = f"import OMAReductions.R_{SAN(RED)}\n\ntheorem OMA.disproof : ¬ ({RNS}.H2) := by\n  exact?\n"
 lint(SPF, STEP_DISPROOF, False, "not enabled", "step: disproof disabled during rollout")
 (test_tools / "step-disproofs-enabled").touch()
@@ -236,6 +280,12 @@ NNS = f"OMA.R_{SAN(NESTED)}"
 nested = lint(f"reductions/{NESTED}.lean", f"import OMAReductions.R_{SAN(RED)}\n\nnamespace {NNS}\n\ndef H1 : Prop := ∀ m : ℕ, 2 ≤ m → 1 < m\n\ndef H2 : Prop := ∀ m : ℕ, m * 1 = m\n\n"
      f"theorem main : H1 → H2 → {RNS}.H1 := by\n  intro a b k hk\n  trivial\n\nend {NNS}\n", True, name="reduction of a step (nested)")
 assert nested["prerequisite"] == RF
+# a step whose root is no longer a problem (a catalogue entry removed, a physics contract no longer Lean): refused
+GONE = "zz-gone-root"
+open(os.path.join(tmp, f"reductions/{GONE}.R1.lean"), "w").write(GOOD_RED.replace(SAN(P["id"]), SAN(GONE)).replace(P["id"], GONE)
+                                                               .replace(SAN(RED), SAN(f"{GONE}.R1")))
+lint(f"proofs/{GONE}.R1.H2.lean", GOOD_STEP.replace(SAN(RED), SAN(f"{GONE}.R1")), False, name="step: its root is no longer a problem (fail closed)")
+os.remove(os.path.join(tmp, f"reductions/{GONE}.R1.lean"))
 
 # a proof of a problem first stated here, once the statement is merged
 open(os.path.join(tmp, SF), "w").write(GOOD_ST)
@@ -306,6 +356,28 @@ secondary = "from-secondary"
 extra2.write_text(json.dumps({"rows": [[secondary]]}))
 lint(f"statements/{secondary}.lean", GOOD_ST.replace(SNS, "OMA.S_" + SAN(secondary)),
      True, name="statement from the secondary catalog")
+
+# Physics problems with the Lean contract wait for a statement like extra problems; other physics contracts do not.
+phys = Path(tmp, "content/physics/problems")
+phys.mkdir(parents=True)
+(phys / "toy-physics-lean-problem.json").write_text(json.dumps({"id": "toy-physics-lean-problem", "verify": "lean"}))
+(phys / "toy-physics-certified-problem.json").write_text(json.dumps({"id": "toy-physics-certified-problem", "verify": "certified"}))
+(phys / "toy-physics-broken.json").write_text("{not json")
+for pid_, want in (("toy-physics-lean-problem", True), ("toy-physics-certified-problem", False)):
+    lint(f"statements/{pid_}.lean", GOOD_ST.replace(SNS, "OMA.S_" + SAN(pid_)), want, None if want else "not a problem waiting for a statement",
+         name=f"physics statement ({'lean' if want else 'certified'} contract)")
+lint("proofs/toy-physics-lean-problem.lean", "import Mathlib\n\ntheorem OMA.solution : True := trivial\n", False, "has no Lean statement yet",
+     name="physics proof before its statement")
+# on main: no physics Lean id collides with a catalogue problem or a data/extra.json problem
+_main_phys = Path(ROOT, "content/physics/problems")
+if _main_phys.is_dir():
+    _ids = {json.load(open(f, encoding="utf-8")).get("id") for f in _main_phys.glob("*.json")}
+    _cat = {p["id"] for p in CAT["problems"]}
+    _ex = Path(ROOT, "data/extra.json")
+    _extra = {p["id"] for p in json.load(open(_ex, encoding="utf-8"))["problems"]} if _ex.exists() else set()
+    _clash = sorted(_ids & (_cat | _extra))
+    print(("PASS" if not _clash else "FAIL"), "physics ids do not collide with mathematics ids", _clash or "")
+    failures += bool(_clash)
 
 # ---- --merged / --code: what a check compiles beside the submission on a contributor's machine ------------------------
 def lint_mode(args, expect_ok, must_mention=None, name="", checked=None):

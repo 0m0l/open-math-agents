@@ -65,7 +65,7 @@ variance. A common scalar rescaling gives any desired noise level. -/
 def goeEdge (i j : ι) : Matrix ι ι ℂ :=
   Matrix.single i j 1 + Matrix.single j i 1
 
-private theorem goe_sandwich_expansion (i j : ι) (S : Matrix ι ι ℂ) :
+private theorem az (i j : ι) (S : Matrix ι ι ℂ) :
     goeEdge i j * S * goeEdge i j =
       (Matrix.single i j (S j i) + Matrix.single i i (S j j)) +
       (Matrix.single j i (S i j) + Matrix.single j j (S i i)) := by
@@ -76,7 +76,7 @@ theorem goe_covariance_formula (S : Matrix ι ι ℂ) :
     (∑ i, ∑ j, goeEdge i j * S * goeEdge i j) =
       (2 : ℂ) • (S.transpose + Matrix.diagonal (fun _ : ι => S.trace)) := by
   classical
-  simp_rw [goe_sandwich_expansion]
+  simp_rw [az]
   ext a b
   by_cases e : a = b
   · subst b
@@ -100,7 +100,7 @@ open Matrix
 
 variable {ι : Type*} [Fintype ι]
 
-theorem skew_quadratic (J : Matrix ι ι ℝ) (hJ : J.transpose = -J)
+theorem ct (J : Matrix ι ι ℝ) (hJ : J.transpose = -J)
     (u : ι → ℝ) : u ⬝ᵥ J.mulVec u = 0 := by
   have h := Matrix.dotProduct_transpose_mulVec J u u
   rw [hJ, Matrix.neg_mulVec, dotProduct_neg] at h
@@ -108,15 +108,15 @@ theorem skew_quadratic (J : Matrix ι ι ℝ) (hJ : J.transpose = -J)
 
 /-- Any eigenvector of the spiked matrix with nonzero signal overlap is
 orthogonal to the phase direction Jv. No spectral gap is required. -/
-theorem phase_coordinate_zero (J W : Matrix ι ι ℝ) (hJ : J.transpose = -J)
+theorem a7 (J W : Matrix ι ι ℝ) (hJ : J.transpose = -J)
     (hW : W.transpose = W) (hJW : J * W = W * J)
     {θ eig : ℝ} (hθ : θ ≠ 0) (v w : ι → ℝ) (hov : v ⬝ᵥ w ≠ 0)
     (he : (θ • Matrix.vecMulVec v v + W).mulVec w = eig • w) :
     w ⬝ᵥ J.mulVec v = 0 := by
   have hJWskew : (J*W).transpose = -(J*W) := by
     rw [Matrix.transpose_mul, hJ, hW, Matrix.mul_neg, hJW]
-  have hq := skew_quadratic (J*W) hJWskew w
-  have hq' := skew_quadratic J hJ w
+  have hq := ct (J*W) hJWskew w
+  have hq' := ct J hJ w
   have hact : (Matrix.vecMulVec v v).mulVec w = (v ⬝ᵥ w) • v := by
     ext i
     simp [Matrix.vecMulVec, Matrix.mulVec, dotProduct, Finset.mul_sum,
@@ -133,35 +133,35 @@ variable [DecidableEq ι]
 noncomputable def phase : Matrix (ι ⊕ ι) (ι ⊕ ι) ℝ :=
   Matrix.fromBlocks 0 (-1) 1 0
 
-noncomputable def realBlock (A B : Matrix ι ι ℝ) : Matrix (ι ⊕ ι) (ι ⊕ ι) ℝ :=
+noncomputable def ee (A B : Matrix ι ι ℝ) : Matrix (ι ⊕ ι) (ι ⊕ ι) ℝ :=
   Matrix.fromBlocks A (-B) B A
 
 omit [Fintype ι] in
-theorem phase_skew : (phase (ι := ι)).transpose = -(phase (ι := ι)) := by
+theorem d0 : (phase (ι := ι)).transpose = -(phase (ι := ι)) := by
   ext i j
   cases i <;> cases j <;> simp [phase, Matrix.transpose_apply, Matrix.one_apply, eq_comm]
 
 omit [Fintype ι] [DecidableEq ι] in
-theorem block_symmetric (A B : Matrix ι ι ℝ) (hA : A.transpose = A)
-    (hB : B.transpose = -B) : (realBlock A B).transpose = realBlock A B := by
-  simp [realBlock, Matrix.fromBlocks_transpose, hA, hB]
+theorem ck (A B : Matrix ι ι ℝ) (hA : A.transpose = A)
+    (hB : B.transpose = -B) : (ee A B).transpose = ee A B := by
+  simp [ee, Matrix.fromBlocks_transpose, hA, hB]
 
-theorem block_commutes (A B : Matrix ι ι ℝ) :
-    phase * realBlock A B = realBlock A B * phase := by
-  simp [phase, realBlock, Matrix.fromBlocks_multiply]
+theorem cu (A B : Matrix ι ι ℝ) :
+    phase * ee A B = ee A B * phase := by
+  simp [phase, ee, Matrix.fromBlocks_multiply]
 
 theorem realBlock_phase_zero (A B : Matrix ι ι ℝ) (hA : A.transpose = A)
     (hB : B.transpose = -B) {θ eig : ℝ} (hθ : θ ≠ 0) (v w : ι ⊕ ι → ℝ)
     (hov : v ⬝ᵥ w ≠ 0)
-    (he : (θ • Matrix.vecMulVec v v + realBlock A B).mulVec w = eig • w) :
+    (he : (θ • Matrix.vecMulVec v v + ee A B).mulVec w = eig • w) :
     w ⬝ᵥ (phase.mulVec v) = 0 :=
-  phase_coordinate_zero phase (realBlock A B) phase_skew (block_symmetric A B hA hB)
-    (block_commutes A B) hθ v w hov he
+  a7 phase (ee A B) d0 (ck A B hA hB)
+    (cu A B) hθ v w hov he
 
 end SpikePhase
 
 /-!
-The variance transition matrix of the realification of normalized complex GUE
+The variance d1 matrix of the realification of normalized complex GUE
 has weights 2/d on the diagonal, zero on the paired phase coordinate and 1/d
 elsewhere. Two transitions spread mass to every direction.
 -/
@@ -169,57 +169,57 @@ namespace SpikePhase
 open Finset
 variable {ι : Type*} [Fintype ι]
 
-noncomputable def transition (e : ι ≃ ι) (s : ι → ℝ) (i : ι) : ℝ :=
+noncomputable def d1 (e : ι ≃ ι) (s : ι → ℝ) (i : ι) : ℝ :=
   ((∑ j, s j) + s i - s (e i)) / (Fintype.card ι : ℝ)
 
-theorem transition_nonneg (e : ι ≃ ι) {s : ι → ℝ} (hs : ∀ i, 0 ≤ s i) (i : ι) :
-    0 ≤ transition e s i := by
+theorem b5 (e : ι ≃ ι) {s : ι → ℝ} (hs : ∀ i, 0 ≤ s i) (i : ι) :
+    0 ≤ d1 e s i := by
   have h : s (e i) ≤ ∑ j, s j := single_le_sum (fun j _ => hs j) (mem_univ _)
   exact div_nonneg (by linarith [hs i]) (Nat.cast_nonneg _)
 
-theorem transition_mono (e : ι ≃ ι) {s t : ι → ℝ} (hst : ∀ i, s i ≤ t i) (i : ι) :
-    transition e s i ≤ transition e t i := by
-  have hh := transition_nonneg e (s := fun j => t j - s j) (fun j => sub_nonneg.mpr (hst j)) i
-  unfold transition at *
+theorem cl (e : ι ≃ ι) {s t : ι → ℝ} (hst : ∀ i, s i ≤ t i) (i : ι) :
+    d1 e s i ≤ d1 e t i := by
+  have hh := b5 e (s := fun j => t j - s j) (fun j => sub_nonneg.mpr (hst j)) i
+  unfold d1 at *
   rw [Finset.sum_sub_distrib] at hh
   linarith only [show 0 ≤
     (((∑ j, t j) + t i - t (e i)) / (Fintype.card ι : ℝ) -
     ((∑ j, s j) + s i - s (e i)) / (Fintype.card ι : ℝ)) by
       convert hh using 1; ring]
 
-theorem transition_smul (e : ι ≃ ι) (c : ℝ) (s : ι → ℝ) (i : ι) :
-    transition e (fun j => c*s j) i = c * transition e s i := by
-  simp only [transition, ← Finset.mul_sum]
+theorem cm (e : ι ≃ ι) (c : ℝ) (s : ι → ℝ) (i : ι) :
+    d1 e (fun j => c*s j) i = c * d1 e s i := by
+  simp only [d1, ← Finset.mul_sum]
   ring
 
-theorem transition_sum [Nonempty ι] (e : ι ≃ ι) (s : ι → ℝ) :
-    ∑ i, transition e s i = ∑ i, s i := by
-  simp only [transition, ← Finset.sum_div, Finset.sum_sub_distrib, Finset.sum_add_distrib,
+theorem cw [Nonempty ι] (e : ι ≃ ι) (s : ι → ℝ) :
+    ∑ i, d1 e s i = ∑ i, s i := by
+  simp only [d1, ← Finset.sum_div, Finset.sum_sub_distrib, Finset.sum_add_distrib,
     Finset.sum_const, Finset.card_univ, nsmul_eq_mul, e.sum_comp]
   field_simp
   ring
 
-theorem variance_lower [Nonempty ι] (e : ι ≃ ι) (he : ∀ i, e (e i) = i)
+theorem cx [Nonempty ι] (e : ι ≃ ι) (he : ∀ i, e (e i) = i)
     (hd : 4 ≤ Fintype.card ι) (s z : ι → ℝ) (hs : ∀ i, 0 ≤ s i)
     (hsum : ∑ i, s i = 1) (c : ℝ) (hc : 0 ≤ c) (hz : ∀ i, c ≤ z i)
-    (hfix : ∀ i, s i = (z i)^2 * transition e s i) (i : ι) :
+    (hfix : ∀ i, s i = (z i)^2 * d1 e s i) (i : ι) :
     c^4 / 2 ≤ (Fintype.card ι : ℝ) * s i := by
   let d : ℝ := Fintype.card ι
   have hd' : 4 ≤ d := by dsimp [d]; exact_mod_cast hd
   have hdpos : 0 < d := by linarith
-  have hstep j : c^2 * transition e s j ≤ s j := by
+  have hstep j : c^2 * d1 e s j ≤ s j := by
     rw [hfix j]
-    exact mul_le_mul_of_nonneg_right (pow_le_pow_left₀ hc (hz j) 2) (transition_nonneg e hs _)
-  have htwo : c^4 * transition e (transition e s) i ≤ s i := by
-    have hm := transition_mono e hstep i
-    rw [transition_smul] at hm
-    calc _ = c^2 * (c^2 * transition e (transition e s) i) := by ring
+    exact mul_le_mul_of_nonneg_right (pow_le_pow_left₀ hc (hz j) 2) (b5 e hs _)
+  have htwo : c^4 * d1 e (d1 e s) i ≤ s i := by
+    have hm := cl e hstep i
+    rw [cm] at hm
+    calc _ = c^2 * (c^2 * d1 e (d1 e s) i) := by ring
          _ ≤ _ := (mul_le_mul_of_nonneg_left hm (sq_nonneg c)).trans (hstep i)
   have hu : s (e i) ≤ 1 := hsum ▸ single_le_sum (fun j _ => hs j) (mem_univ (e i))
-  have h : 1 / (2*d) ≤ transition e (transition e s) i := by
-    unfold transition
+  have h : 1 / (2*d) ≤ d1 e (d1 e s) i := by
+    unfold d1
     rw [show (∑ j, ((∑ k, s k) + s j - s (e j)) / (Fintype.card ι : ℝ)) = ∑ j, s j
-      from transition_sum e s, hsum, he]
+      from cw e s, hsum, he]
     change 1 / (2*d) ≤ (1 + (1 + s i - s (e i))/d - (1 + s (e i)-s i)/d)/d
     field_simp
     nlinarith [hs i]
@@ -241,45 +241,45 @@ open scoped ComplexOrder
 variable {ι κ : Type*} [Fintype ι] [Fintype κ]
 
 omit [Fintype ι] in
-theorem gram_diagonal (M : Matrix κ κ ℂ) (G : Matrix κ ι ℂ) (i : ι) :
+theorem c7 (M : Matrix κ κ ℂ) (G : Matrix κ ι ℂ) (i : ι) :
     (G.conjTranspose * M * G) i i = star (G.col i) ⬝ᵥ M.mulVec (G.col i) := by
   rw [Matrix.mul_assoc]
   rfl
 
-theorem weighted_gram_nonneg (M : Matrix κ κ ℂ) (hM : M.PosSemidef)
+theorem bh (M : Matrix κ κ ℂ) (hM : M.PosSemidef)
     (G : Matrix κ ι ℂ) (z : ι → ℝ) (hz : ∀ i, 0 < z i) :
     0 ≤ ∑ i, ((G.conjTranspose * M * G) i i).re / z i := by
   apply Finset.sum_nonneg
   intro i _
-  rw [gram_diagonal]
+  rw [c7]
   exact div_nonneg (hM.re_dotProduct_nonneg _) (hz i).le
 
-theorem mul_eq_zero_of_weighted_gram_zero (M : Matrix κ κ ℂ) (hM : M.PosSemidef)
+theorem ab (M : Matrix κ κ ℂ) (hM : M.PosSemidef)
     (G : Matrix κ ι ℂ) (z : ι → ℝ) (hz : ∀ i, 0 < z i)
     (he : (∑ i, ((G.conjTranspose * M * G) i i).re / z i) = 0) : M*G = 0 := by
   have hn i : 0 ≤ ((G.conjTranspose * M * G) i i).re / z i := by
-    rw [gram_diagonal]
+    rw [c7]
     exact div_nonneg (hM.re_dotProduct_nonneg _) (hz i).le
   have hd := (Finset.sum_eq_zero_iff_of_nonneg (fun i _ => hn i)).mp he
   ext j i
   have hr := (div_eq_zero_iff.mp (hd i (Finset.mem_univ _))).resolve_right (hz i).ne'
-  rw [gram_diagonal] at hr
+  rw [c7] at hr
   have hi := (Complex.nonneg_iff.mp (hM.dotProduct_mulVec_nonneg (G.col i))).2
   have hk := (hM.dotProduct_mulVec_zero_iff (G.col i)).mp (Complex.ext hr hi.symm)
   exact congrFun hk j
 
 variable [DecidableEq ι]
 
-noncomputable def graphColumns (z : ι → ℝ) : Matrix (ι ⊕ ι) ι ℂ :=
+noncomputable def dd (z : ι → ℝ) : Matrix (ι ⊕ ι) ι ℂ :=
   fromRows 1 (diagonal (fun i => (z i : ℂ)))
 
-theorem graph_gram_diag (U T H : Matrix ι ι ℂ) (z : ι → ℝ) (i : ι) :
-    let G := graphColumns z
+theorem cn (U T H : Matrix ι ι ℂ) (z : ι → ℝ) (i : ι) :
+    let G := dd z
     let M := fromBlocks U (-T) (-T.conjTranspose) H
     ((G.conjTranspose * M * G) i i).re =
       (U i i).re - 2 * z i * (T i i).re + (z i)^2 * (H i i).re := by
   dsimp only
-  rw [Matrix.mul_assoc, graphColumns, Matrix.fromBlocks_mul_fromRows,
+  rw [Matrix.mul_assoc, dd, Matrix.fromBlocks_mul_fromRows,
     Matrix.conjTranspose_fromRows_eq_fromCols_conjTranspose, Matrix.fromCols_mul_fromRows]
   simp [Matrix.mul_diagonal, Matrix.diagonal_mul, Matrix.diagonal_conjTranspose,
     Matrix.conjTranspose_apply, Complex.mul_re]
@@ -289,11 +289,11 @@ theorem block_dual_inequality (U T H : Matrix ι ι ℂ)
     (hM : (fromBlocks U (-T) (-T.conjTranspose) H).PosSemidef)
     (z : ι → ℝ) (hz : ∀ i, 0 < z i) :
     2 * ∑ i, (T i i).re ≤ ∑ i, ((U i i).re / z i + z i * (H i i).re) := by
-  have h := weighted_gram_nonneg _ hM (graphColumns z) z hz
-  have ex i : (((graphColumns z).conjTranspose * fromBlocks U (-T) (-T.conjTranspose) H *
-        graphColumns z) i i).re / z i =
+  have h := bh _ hM (dd z) z hz
+  have ex i : (((dd z).conjTranspose * fromBlocks U (-T) (-T.conjTranspose) H *
+        dd z) i i).re / z i =
       (U i i).re / z i + z i * (H i i).re - 2 * (T i i).re := by
-    rw [graph_gram_diag]
+    rw [cn]
     field_simp [(hz i).ne']
     ring
   simp only [ex, Finset.sum_sub_distrib, ← Finset.mul_sum] at h
@@ -307,16 +307,16 @@ theorem fixed_of_block_dual_equality (U T H : Matrix ι ι ℂ)
     U = Z*H*Z := by
   let Z := diagonal (fun i => (z i : ℂ))
   let M := fromBlocks U (-T) (-T.conjTranspose) H
-  have ex i : (((graphColumns z).conjTranspose * M * graphColumns z) i i).re / z i =
+  have ex i : (((dd z).conjTranspose * M * dd z) i i).re / z i =
       (U i i).re / z i + z i * (H i i).re - 2*(T i i).re := by
     dsimp only [M]
-    rw [graph_gram_diag]
+    rw [cn]
     field_simp [(hz i).ne']
     ring
-  have hzsum : (∑ i, (((graphColumns z).conjTranspose * M * graphColumns z) i i).re / z i) = 0 := by
+  have hzsum : (∑ i, (((dd z).conjTranspose * M * dd z) i i).re / z i) = 0 := by
     simp only [ex, Finset.sum_sub_distrib, ← Finset.mul_sum]
     linarith
-  have h := mul_eq_zero_of_weighted_gram_zero M hM (graphColumns z) z hz hzsum
+  have h := ab M hM (dd z) z hz hzsum
   change fromBlocks U (-T) (-T.conjTranspose) H * fromRows 1 Z = 0 at h
   rw [fromBlocks_mul_fromRows, Matrix.mul_one, Matrix.mul_one, Matrix.neg_mul] at h
   have top : U = T*Z := by
@@ -346,7 +346,7 @@ open Matrix OMA.S_arxiv_2606_14687 MeasureTheory
 
 /-- Exactly the projected centered eigenvector appearing in the candidate
 statement, with the phase vector as the test direction. -/
-theorem centered_phase_eq_zero {d : ℕ} (J W : Mat d) (v w : Vec d)
+theorem a0 {d : ℕ} (J W : Mat d) (v w : Vec d)
     (hJ : J.transpose = -J) (hW : W.transpose = W) (hc : J*W = W*J)
     {θ : ℝ} (hθ : θ ≠ 0) (a : ℝ)
     (hw : isTopUnitVector (θ • projector v + W) w) (hov : 0 < realDot w v) :
@@ -356,10 +356,10 @@ theorem centered_phase_eq_zero {d : ℕ} (J W : Mat d) (v w : Vec d)
     rw [dotProduct_comm]
     exact hov.ne'
   have he' : (θ • Matrix.vecMulVec v v + W).mulVec w = eig • w := he
-  have hz := phase_coordinate_zero J W hJ hW hc hθ v w hp he'
+  have hz := a7 J W hJ hW hc hθ v w hp he'
   change (J.mulVec v) ⬝ᵥ (w - a • v) = 0
   rw [dotProduct_sub, dotProduct_smul, dotProduct_comm (J.mulVec v) w, hz,
-    dotProduct_comm (J.mulVec v) v, skew_quadratic J hJ v, smul_zero, sub_self]
+    dotProduct_comm (J.mulVec v) v, ct J hJ v, smul_zero, sub_self]
 
 /-- The characteristic function in this direction equals one for each
 dimension and each deterministic scaling of a phase-symmetric model. -/
@@ -376,7 +376,7 @@ theorem phase_characteristic_eq_one {d : ℕ} {Ω : Type*} [MeasurableSpace Ω]
       apply integral_congr_ae
       filter_upwards [hw] with g hg
       obtain ⟨hs, hc, he, ho⟩ := hg
-      rw [centered_phase_eq_zero J (W g) v (w g) hJ hs hc hθ a he ho]
+      rw [a0 J (W g) v (w g) hJ hs hc hθ a he ho]
       simp
     _ = _ := by simp
 
@@ -384,7 +384,7 @@ end SpikePhase
 
 
 /-! A scalar variational construction of the dual certificate, valid for every
-symmetric stochastic variance matrix whose two-step transition is positive. -/
+symmetric stochastic variance matrix whose two-step d1 is positive. -/
 namespace PhaseOptimizer
 open Finset Filter
 open scoped Topology
@@ -396,18 +396,18 @@ noncomputable def mix (P : ι → ι → ℝ) (x : ι → ℝ) (i : ι) : ℝ :=
 noncomputable def value (P : ι → ι → ℝ) (a : ι) (θ : ℝ) (x : ι → ℝ) : ℝ :=
   θ*x a + 2*∑ i, Real.sqrt (x i) * Real.sqrt (mix P x i)
 
-theorem mix_nonneg {P : ι → ι → ℝ} (hP : ∀ i j, 0 ≤ P i j) {x : ι → ℝ}
+theorem d2 {P : ι → ι → ℝ} (hP : ∀ i j, 0 ≤ P i j) {x : ι → ℝ}
     (hx : ∀ i, 0 ≤ x i) (i : ι) : 0 ≤ mix P x i :=
   sum_nonneg fun j _ => mul_nonneg (hP i j) (hx j)
 
-private theorem mix_scale (P : ι → ι → ℝ) (x : ι → ℝ) (t : ℝ) (i : ι) :
+private theorem ef (P : ι → ι → ℝ) (x : ι → ℝ) (t : ℝ) (i : ι) :
     mix P (fun j => t*x j) i = t * mix P x i := by
   simp only [mix, Finset.mul_sum, mul_left_comm]
 
-theorem value_scale (P : ι → ι → ℝ) (a : ι) (θ t : ℝ) (ht : 0 ≤ t) (x : ι → ℝ) :
+theorem dq (P : ι → ι → ℝ) (a : ι) (θ t : ℝ) (ht : 0 ≤ t) (x : ι → ℝ) :
     value P a θ (fun i => t*x i) = t * value P a θ x := by
   unfold value
-  simp only [mix_scale, Real.sqrt_mul ht, mul_assoc]
+  simp only [ef, Real.sqrt_mul ht, mul_assoc]
   have h (i : ι) : Real.sqrt t * (Real.sqrt (x i) * (Real.sqrt t * Real.sqrt (mix P x i))) =
       t*(Real.sqrt (x i)*Real.sqrt (mix P x i)) := by
     rw [← Real.mul_self_sqrt ht]; ring_nf
@@ -415,12 +415,12 @@ theorem value_scale (P : ι → ι → ℝ) (a : ι) (θ t : ℝ) (ht : 0 ≤ t)
   simp only [h, ← Finset.mul_sum]
   ring
 
-private theorem value_continuous (P : ι → ι → ℝ) (a : ι) (θ : ℝ) :
+private theorem cf (P : ι → ι → ℝ) (a : ι) (θ : ℝ) :
     Continuous (value P a θ) := by unfold value mix; fun_prop
 
 /-- An optimizing probability vector dominates the objective on the entire
 nonnegative cone after scaling by the mass. -/
-theorem cone_bound (P : ι → ι → ℝ) (a : ι) (θ : ℝ) (s : ι → ℝ)
+theorem d3 (P : ι → ι → ℝ) (a : ι) (θ : ℝ) (s : ι → ℝ)
     (hm : ∀ x ∈ stdSimplex ℝ ι, value P a θ x ≤ value P a θ s)
     (x : ι → ℝ) (hx : ∀ i, 0 ≤ x i) (hn : 0 < ∑ i, x i) :
     value P a θ x ≤ (∑ i, x i) * value P a θ s := by
@@ -431,31 +431,31 @@ theorem cone_bound (P : ι → ι → ℝ) (a : ι) (θ : ℝ) (s : ι → ℝ)
     rw [← mul_sum]
     exact inv_mul_cancel₀ ht.ne'
   have h := hm _ hs
-  rw [value_scale P a θ _ (inv_nonneg.mpr ht.le)] at h
+  rw [dq P a θ _ (inv_nonneg.mpr ht.le)] at h
   calc
     _ = t*(t⁻¹*value P a θ x) := by field_simp
     _ ≤ _ := mul_le_mul_of_nonneg_left h ht.le
 
 private def delta (i j : ι) : ℝ := if i=j then 1 else 0
 
-private theorem delta_nonneg (i j : ι) : 0 ≤ delta i j := by unfold delta; split <;> norm_num
+private theorem de (i j : ι) : 0 ≤ delta i j := by unfold delta; split <;> norm_num
 
-private theorem mix_add_atom (P : ι → ι → ℝ) (s : ι → ℝ) (i : ι) (t : ℝ) (j : ι) :
+private theorem df (P : ι → ι → ℝ) (s : ι → ℝ) (i : ι) (t : ℝ) (j : ι) :
     mix P (fun k => s k+t*delta i k) j = mix P s j+t*P j i := by
   classical
   simp only [mix, mul_add, sum_add_distrib, delta, mul_ite, mul_one, mul_zero,
     ← ite_and, sum_ite_eq, mem_univ, if_true]
   simp [mul_comm]
 
-private theorem total_add_atom (s : ι → ℝ) (hs : ∑ i, s i=1) (i : ι) (t : ℝ) :
+private theorem cy (s : ι → ℝ) (hs : ∑ i, s i=1) (i : ι) (t : ℝ) :
     (∑ k, (s k+t*delta i k))=1+t := by
   simp [delta, sum_add_distrib, mul_ite, hs]
 
-theorem zero_support_closed {P : ι → ι → ℝ} (hP : ∀ i j, 0 ≤ P i j)
+theorem bm {P : ι → ι → ℝ} (hP : ∀ i j, 0 ≤ P i j)
     (a : ι) {θ : ℝ} (hθ : 0 ≤ θ) {s : ι → ℝ} (hs : s ∈ stdSimplex ℝ ι)
     (hm : ∀ x ∈ stdSimplex ℝ ι, value P a θ x ≤ value P a θ s)
     (i : ι) (hi : s i = 0) : mix P s i = 0 := by
-  have ps := mix_nonneg hP hs.1
+  have ps := d2 hP hs.1
   by_contra hn
   have hp : 0 < mix P s i := lt_of_le_of_ne (ps i) (Ne.symm hn)
   let c := value P a θ s
@@ -465,13 +465,13 @@ theorem zero_support_closed {P : ι → ι → ℝ} (hP : ∀ i j, 0 ≤ P i j)
   have hcp : 0 < c+1 := by linarith
   have ht : 0 < t := div_pos hp (sq_pos_of_pos hcp)
   let x := fun k => s k+t*delta i k
-  have hx j : s j ≤ x j := by dsimp [x]; linarith [mul_nonneg ht.le (delta_nonneg i j)]
+  have hx j : s j ≤ x j := by dsimp [x]; linarith [mul_nonneg ht.le (de i j)]
   have hq j : mix P s j ≤ mix P x j := by
     change _ ≤ mix P (fun k => s k+t*delta i k) j
-    rw [mix_add_atom]
+    rw [df]
     linarith [mul_nonneg ht.le (hP j i)]
-  have hxsum : ∑ j, x j = 1+t := total_add_atom s hs.2 i t
-  have upper := cone_bound P a θ s hm x (fun j => (hs.1 j).trans (hx j))
+  have hxsum : ∑ j, x j = 1+t := cy s hs.2 i t
+  have upper := d3 P a θ s hm x (fun j => (hs.1 j).trans (hx j))
     (by rw [hxsum]; linarith)
   rw [hxsum] at upper
   let f := fun j => Real.sqrt (s j) * Real.sqrt (mix P s j)
@@ -503,13 +503,13 @@ theorem zero_support_closed {P : ι → ι → ℝ} (hP : ∀ i j, 0 ≤ P i j)
 
 /-- Positivity reaches every coordinate whenever two transitions connect any
 pair. The diagonal entries of P ensure the square roots are differentiable. -/
-theorem max_positive {P : ι → ι → ℝ} (hP : ∀ i j, 0 ≤ P i j)
+theorem dg {P : ι → ι → ℝ} (hP : ∀ i j, 0 ≤ P i j)
     (hTwo : ∀ i j, ∃ k, 0 < P i k ∧ 0 < P k j)
     (a : ι) {θ : ℝ} (hθ : 0 ≤ θ) {s : ι → ℝ} (hs : s ∈ stdSimplex ℝ ι)
     (hm : ∀ x ∈ stdSimplex ℝ ι, value P a θ x ≤ value P a θ s) :
     ∀ i, 0 < s i := by
   have next {i j : ι} (hsi : s i = 0) (hij : 0 < P i j) : s j=0 := by
-    have h := zero_support_closed hP a hθ hs hm i hsi
+    have h := bm hP a hθ hs hm i hsi
     exact (mul_eq_zero.mp ((sum_eq_zero_iff_of_nonneg (fun k _ => mul_nonneg (hP i k) (hs.1 k))).mp h j (mem_univ _))).resolve_left hij.ne'
   intro i
   by_contra hn
@@ -521,35 +521,35 @@ theorem max_positive {P : ι → ι → ℝ} (hP : ∀ i j, 0 ≤ P i j)
   simp [hall] at this
 
 
-noncomputable def weight (P : ι → ι → ℝ) (s : ι → ℝ) (i : ι) :=
+noncomputable def fa (P : ι → ι → ℝ) (s : ι → ℝ) (i : ι) :=
   Real.sqrt (s i) / Real.sqrt (mix P s i)
 
-private theorem affine_deriv (u v : ℝ) : HasDerivAt (fun t : ℝ => u+t*v) v 0 := by
+private theorem dh (u v : ℝ) : HasDerivAt (fun t : ℝ => u+t*v) v 0 := by
   simpa only [Pi.add_def, zero_add, one_mul, id_eq] using (hasDerivAt_const (0:ℝ) u).add ((hasDerivAt_id (0:ℝ)).mul_const v)
 
-theorem stationary_coordinate {P : ι → ι → ℝ} (hP : ∀ j k, 0 ≤ P j k)
+theorem a8 {P : ι → ι → ℝ} (hP : ∀ j k, 0 ≤ P j k)
     (hSym : ∀ j k, P j k = P k j) (a : ι) (θ : ℝ) {s : ι → ℝ}
     (hs : s ∈ stdSimplex ℝ ι) (hp : ∀ j, 0 < s j) (hp' : ∀ j, 0 < mix P s j)
     (hm : ∀ x ∈ stdSimplex ℝ ι, value P a θ x ≤ value P a θ s) (i : ι) :
-    value P a θ s = θ*delta i a+(weight P s i)⁻¹+mix P (weight P s) i := by
+    value P a θ s = θ*delta i a+(fa P s i)⁻¹+mix P (fa P s) i := by
   let c := value P a θ s
-  let z := weight P s
+  let z := fa P s
   let x := fun (t : ℝ) (j : ι) => s j+t*delta i j
   let g := fun (t : ℝ) j => Real.sqrt (s j+t*delta i j) * Real.sqrt (mix P s j+t*P j i)
   have val (t : ℝ) : value P a θ (x t) = θ*(s a+t*delta i a)+2*∑ j, g t j := by
-    simp only [value, x, mix_add_atom, g]
+    simp only [value, x, df, g]
   have hd j : HasDerivAt (fun t => g t j) ((delta i j / z j + z j*P j i)/2) 0 := by
-    have h1 := (affine_deriv (s j) (delta i j)).sqrt (by simpa using (hp j).ne')
-    have h2 := (affine_deriv (mix P s j) (P j i)).sqrt (by simpa using (hp' j).ne')
+    have h1 := (dh (s j) (delta i j)).sqrt (by simpa using (hp j).ne')
+    have h2 := (dh (mix P s j) (P j i)).sqrt (by simpa using (hp' j).ne')
     convert h1.mul h2 using 1
     all_goals try rfl
     change (delta i j/(Real.sqrt (s j)/Real.sqrt (mix P s j)) + Real.sqrt (s j)/Real.sqrt (mix P s j)*P j i)/2 = _
     simp only [zero_mul, add_zero]
     field_simp [(Real.sqrt_pos.mpr (hp j)).ne', (Real.sqrt_pos.mpr (hp' j)).ne']
     <;> ring
-  have hdv := ((affine_deriv (s a) (delta i a)).const_mul θ).add
+  have hdv := ((dh (s a) (delta i a)).const_mul θ).add
     ((HasDerivAt.fun_sum (u := Finset.univ) (fun j _ => hd j)).const_mul 2)
-  have hc := hdv.sub ((affine_deriv 1 1).mul_const c)
+  have hc := hdv.sub ((dh 1 1).mul_const c)
   let obj := fun t => value P a θ (x t) - (1+t)*c
   have hloc : IsLocalMax obj 0 := by
     filter_upwards [Ioi_mem_nhds (show -s i < 0 by linarith [hp i]),
@@ -558,8 +558,8 @@ theorem stationary_coordinate {P : ι → ι → ℝ} (hP : ∀ j k, 0 ≤ P j k
       by_cases e : i=j
       · subst j; simp [x,delta]; change -s i < t at ht; linarith
       · simpa [x,delta,e] using (hp j).le
-    have total : ∑ j, x t j = 1+t := total_add_atom s hs.2 i t
-    have h := cone_bound P a θ s hm _ hn (by rw [total]; change -1 < t at ht'; linarith)
+    have total : ∑ j, x t j = 1+t := cy s hs.2 i t
+    have h := d3 P a θ s hm _ hn (by rw [total]; change -1 < t at ht'; linarith)
     rw [total] at h
     change obj t ≤ obj 0
     simpa [obj, x, c] using sub_nonpos.mpr h
@@ -580,7 +580,7 @@ theorem stationary_coordinate {P : ι → ι → ℝ} (hP : ∀ j k, 0 ≤ P j k
 
 /-- An interior optimizer, positive diagonal scaling, stationarity,
 fixed-point identity, and a uniform bound on every diagonal scale. -/
-theorem exists_certificate (P : ι → ι → ℝ) (hP : ∀ i j, 0 ≤ P i j)
+theorem bt (P : ι → ι → ℝ) (hP : ∀ i j, 0 ≤ P i j)
     (hSym : ∀ i j, P i j=P j i) (hrow : ∀ i, ∑ j, P i j=1)
     (hTwo : ∀ i j, ∃ k, 0<P i k ∧ 0<P k j) (a : ι) {θ : ℝ} (hθ : 0 ≤ θ) :
     ∃ (s z : ι → ℝ) (c : ℝ), s ∈ stdSimplex ℝ ι ∧ (∀ i, 0<s i) ∧
@@ -588,16 +588,16 @@ theorem exists_certificate (P : ι → ι → ℝ) (hP : ∀ i j, 0 ≤ P i j)
       (∀ i, c=(if i=a then θ else 0)+(z i)⁻¹+mix P z i) ∧
       c≤θ+2 ∧ (∀ i, 1/(θ+2) ≤ z i) := by
   have hne : (stdSimplex ℝ ι).Nonempty := ⟨_, single_mem_stdSimplex ℝ a⟩
-  obtain ⟨s,hs,hm⟩ := (isCompact_stdSimplex ℝ ι).exists_isMaxOn hne (value_continuous P a θ).continuousOn
+  obtain ⟨s,hs,hm⟩ := (isCompact_stdSimplex ℝ ι).exists_isMaxOn hne (cf P a θ).continuousOn
   have H : ∀ x ∈ stdSimplex ℝ ι, value P a θ x ≤ value P a θ s := fun x hx => hm hx
-  have hp := max_positive hP hTwo a hθ hs H
+  have hp := dg hP hTwo a hθ hs H
   have hmix (i : ι) : 0 < mix P s i := by
     obtain ⟨j,hj,_⟩ := hTwo i i
     exact (mul_pos hj (hp j)).trans_le (single_le_sum (fun k _ => mul_nonneg (hP i k) (hs.1 k)) (mem_univ j))
-  let z := weight P s
+  let z := fa P s
   have hz i : 0<z i := div_pos (Real.sqrt_pos.mpr (hp i)) (Real.sqrt_pos.mpr (hmix i))
   have Hc i : value P a θ s = (if i=a then θ else 0)+(z i)⁻¹+mix P z i := by
-    simpa [delta, mul_ite, z] using stationary_coordinate hP hSym a θ hs hp hmix H i
+    simpa [delta, mul_ite, z] using a8 hP hSym a θ hs hp hmix H i
   have hc : value P a θ s ≤ θ+2 := by
     have total : ∑ i, mix P s i = 1 := by
       unfold mix
@@ -618,11 +618,11 @@ theorem exists_certificate (P : ι → ι → ℝ) (hP : ∀ i j, 0 ≤ P i j)
     linarith
   refine ⟨s,z,_,hs,hp,hz,?_,Hc,hc,?_⟩
   · intro i
-    dsimp [z,weight]
+    dsimp [z,fa]
     rw [div_pow, Real.sq_sqrt (hp i).le, Real.sq_sqrt (hmix i).le,
       div_mul_cancel₀ _ (hmix i).ne']
   · intro i
-    have hn := mix_nonneg hP (fun j => (hz j).le) i
+    have hn := d2 hP (fun j => (hz j).le) i
     have ha : (0:ℝ) ≤ (if i=a then θ else 0) := by split <;> positivity
     have h : 1/z i ≤ θ+2 := by rw [one_div]; linarith [Hc i]
     rw [div_le_iff₀ (hz i)] at h
@@ -639,17 +639,17 @@ variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 
 noncomputable def diagReal (s : ι → ℝ) : Matrix ι ι ℂ := diagonal (fun i => (s i : ℂ))
 
-private theorem diagReal_star (s : ι → ℝ) : (diagReal s).conjTranspose = diagReal s := by
+private theorem c8 (s : ι → ℝ) : (diagReal s).conjTranspose = diagReal s := by
   rw [diagReal, diagonal_conjTranspose]
   congr 1
   funext i
   simp
 
-private theorem diagReal_mul (s z : ι → ℝ) :
+private theorem di (s z : ι → ℝ) :
     diagReal s*diagReal z = diagReal (fun i => s i*z i) := by
   simp [diagReal, diagonal_mul_diagonal]
 
-private theorem weighted_mix (P : ι → ι → ℝ) (hSym : ∀ i j, P i j=P j i) (z u : ι → ℝ) :
+private theorem dj (P : ι → ι → ℝ) (hSym : ∀ i j, P i j=P j i) (z u : ι → ℝ) :
     (∑ i, z i*mix P u i) = ∑ i, u i*mix P z i := by
   simp only [mix, mul_sum]
   rw [sum_comm]
@@ -657,17 +657,17 @@ private theorem weighted_mix (P : ι → ι → ℝ) (hSym : ∀ i j, P i j=P j 
   apply sum_congr rfl; intro j _
   rw [hSym j i]; ring
 
-private theorem certificate_identity (P : ι → ι → ℝ) (hp : ∀ i j, P i j=P j i)
+private theorem bi (P : ι → ι → ℝ) (hp : ∀ i j, P i j=P j i)
     (z u : ι → ℝ) (hu : ∑ i, u i=1) (a : ι) (θ c : ℝ)
     (h : ∀ i, c = (if i=a then θ else 0)+(z i)⁻¹+mix P z i) :
     (∑ i, (u i / z i + z i * mix P u i)) = c - θ*u a := by
-  rw [sum_add_distrib, weighted_mix P hp]
+  rw [sum_add_distrib, dj P hp]
   have he := sum_congr (s₁ := (univ : Finset ι)) rfl fun i _ => congrArg (u i * ·) (h i)
   simp only [mul_add, sum_add_distrib, ← sum_mul, hu, one_mul, mul_ite, mul_zero, sum_ite_eq',
     mem_univ, if_true, ← div_eq_mul_inv] at he
   linarith only [he]
 
-private theorem diagonal_block_feasible (s z p : ι → ℝ) (hp : ∀ i, 0≤p i)
+private theorem ar (s z p : ι → ℝ) (hp : ∀ i, 0≤p i)
     (hs : ∀ i, s i=z i^2*p i) :
     (fromBlocks (diagReal s) (-(diagReal fun i => z i*p i))
       (-(diagReal fun i => z i*p i).conjTranspose) (diagReal p)).PosSemidef := by
@@ -679,7 +679,7 @@ private theorem diagonal_block_feasible (s z p : ι → ℝ) (hp : ∀ i, 0≤p 
       fromBlocks (diagReal s) (-(diagReal fun i => z i*p i))
       (-(diagReal fun i => z i*p i).conjTranspose) (diagReal p) := by
     simp only [B, conjTranspose_fromRows_eq_fromCols_conjTranspose, fromRows_mul_fromCols,
-      diagReal_star, diagReal_mul]
+      c8, di]
     have hneg (x : ι → ℝ) : -(diagReal x) = diagReal (fun i => -x i) := by
       simp [diagReal, diagonal_neg]
     rw [hneg]
@@ -693,7 +693,7 @@ private theorem diagonal_block_feasible (s z p : ι → ℝ) (hp : ∀ i, 0≤p 
     · nlinarith [Real.sq_sqrt (hp i)]
   exact b ▸ pB
 
-private theorem objective_eq {d : ℕ} (a : Fin d) (θ : ℝ) (U T : CMat d) :
+private theorem dk {d : ℕ} (a : Fin d) (θ : ℝ) (U T : CMat d) :
     dualObjective (θ • projector (Pi.single a 1)) U T = θ*(U a a).re + 2*∑ i, (T i i).re := by
   have he : complexMatrix (θ • projector (Pi.single a 1)) = Matrix.single a a (θ:ℂ) := by
     ext i j
@@ -705,7 +705,7 @@ private theorem objective_eq {d : ℕ} (a : Fin d) (θ : ℝ) (U T : CMat d) :
 
 /-- Construct a diagonal optimizer for the project's full complex SDP and
 characterize every optimizer by a single fixed-point equation. -/
-theorem actual_dual_certificate_with_multiplier {d k : ℕ} (A : Fin k → Mat d) (P : Fin d → Fin d → ℝ)
+theorem aa {d k : ℕ} (A : Fin k → Mat d) (P : Fin d → Fin d → ℝ)
     (hP : ∀ i j, 0≤P i j) (symm : ∀ i j, P i j=P j i) (row : ∀ i, ∑ j, P i j=1)
     (two : ∀ i j, ∃ l, 0<P i l ∧ 0<P l j)
     (preserve : ∀ s, covarianceMap A (diagReal s) = diagReal (mix P s))
@@ -718,7 +718,7 @@ theorem actual_dual_certificate_with_multiplier {d k : ℕ} (A : Fin k → Mat d
       (∀ U : CMat d, dualOptimizer (θ • projector (Pi.single a 1)) A U →
         U=diagReal z*covarianceMap A U*diagReal z) := by
   classical
-  obtain ⟨s,z,c,hs,hpos,hz,hfix,hc,_,hmin⟩ := exists_certificate P hP symm row two a hθ
+  obtain ⟨s,z,c,hs,hpos,hz,hfix,hc,_,hmin⟩ := bt P hP symm row two a hθ
   let T := diagReal (fun i => z i*mix P s i)
   let S := diagReal s
   let M := θ • projector (show Vec d from Pi.single a 1)
@@ -727,11 +727,11 @@ theorem actual_dual_certificate_with_multiplier {d k : ℕ} (A : Fin k → Mat d
     · simpa [S,diagReal,Matrix.trace_diagonal,← Complex.ofReal_sum] using congrArg Complex.ofReal hs.2
     · change (fromBlocks (diagReal s) (-T) (-T.conjTranspose) _).PosSemidef
       rw [preserve]
-      exact diagonal_block_feasible s z _ (mix_nonneg hP hs.1) hfix
+      exact ar s z _ (d2 hP hs.1) hfix
   have vmax : dualObjective M S T = c := by
-    rw [objective_eq]
+    rw [dk]
     simp only [S,T,diagReal,diagonal_apply_eq,Complex.ofReal_re]
-    have hid := certificate_identity P symm z s hs.2 a θ c hc
+    have hid := bi P symm z s hs.2 a θ c hc
     have hr i : s i/z i = z i*mix P s i := by
       rw [div_eq_iff (hz i).ne',hfix]; ring
     simp only [hr, ← two_mul, ← mul_sum] at hid
@@ -742,9 +742,9 @@ theorem actual_dual_certificate_with_multiplier {d k : ℕ} (A : Fin k → Mat d
     let u := fun i => (U i i).re
     have hsum : ∑ i, u i=1 := by
       simpa [u,Matrix.trace, Matrix.diag_apply] using congrArg Complex.re hu.1
-    have hid := certificate_identity P symm z u hsum a θ c hc
+    have hid := bi P symm z u hsum a θ c hc
     have hj := SpikePhase.block_dual_inequality U V (covarianceMap A U) hu.2 z hz
-    rw [objective_eq]
+    rw [dk]
     have he : (∑ i, ((U i i).re/z i+z i*((covarianceMap A U) i i).re))=c-θ*u a := by
       simpa only [readDiag,u] using hid
     constructor
@@ -774,7 +774,7 @@ theorem actual_dual_certificate {d k : ℕ} (A : Fin k → Mat d) (P : Fin d →
       (∀ U : CMat d, dualOptimizer (θ • projector (Pi.single a 1)) A U →
         U=diagReal z*covarianceMap A U*diagReal z) := by
   obtain ⟨s,z,hs,hp,hz,hfix,_,ho,hu⟩ :=
-    actual_dual_certificate_with_multiplier A P hP symm row two preserve readDiag a hθ
+    aa A P hP symm row two preserve readDiag a hθ
   exact ⟨s,z,hs,hp,hz,hfix,ho,hu⟩
 
 end PhaseOptimizer
@@ -786,30 +786,30 @@ namespace SpikePhase.Cov
 open Matrix Finset
 variable {ι : Type*} [DecidableEq ι] [Fintype ι]
 
-def skewEdge {R : Type*} [Ring R] (i j : ι) : Matrix ι ι R := single i j 1 - single j i 1
+def el {R : Type*} [Ring R] (i j : ι) : Matrix ι ι R := single i j 1 - single j i 1
 
-def symEdge {R : Type*} [Ring R] (i j : ι) : Matrix ι ι R := single i j 1 + single j i 1
+def e5 {R : Type*} [Ring R] (i j : ι) : Matrix ι ι R := single i j 1 + single j i 1
 
-def realEdge {R : Type*} [Ring R] (i j : ι) : Matrix (ι ⊕ ι) (ι ⊕ ι) R :=
-  fromBlocks (symEdge i j) 0 0 (symEdge i j)
+def em {R : Type*} [Ring R] (i j : ι) : Matrix (ι ⊕ ι) (ι ⊕ ι) R :=
+  fromBlocks (e5 i j) 0 0 (e5 i j)
 
-def imagEdge {R : Type*} [Ring R] (i j : ι) : Matrix (ι ⊕ ι) (ι ⊕ ι) R :=
-  fromBlocks 0 (-(skewEdge i j)) (skewEdge i j) 0
+def en {R : Type*} [Ring R] (i j : ι) : Matrix (ι ⊕ ι) (ι ⊕ ι) R :=
+  fromBlocks 0 (-(el i j)) (el i j) 0
 
 noncomputable def raw (U : Matrix (ι ⊕ ι) (ι ⊕ ι) ℂ) :=
-  (∑ i, ∑ j, realEdge i j*U*realEdge i j) + ∑ i, ∑ j, imagEdge i j*U*imagEdge i j
+  (∑ i, ∑ j, em i j*U*em i j) + ∑ i, ∑ j, en i j*U*en i j
 
-private theorem skew_sandwich (i j : ι) (S : Matrix ι ι ℂ) :
-    skewEdge i j*S*skewEdge i j =
+private theorem c9 (i j : ι) (S : Matrix ι ι ℂ) :
+    el i j*S*el i j =
       (single i j (S j i) - single i i (S j j)) -
       (single j j (S i i) - single j i (S i j)) := by
-  simp [skewEdge,sub_mul,mul_sub,Matrix.single_mul_mul_single]
+  simp [el,sub_mul,mul_sub,Matrix.single_mul_mul_single]
   <;> abel
 
-theorem skew_cov (S : Matrix ι ι ℂ) :
-    (∑ i, ∑ j, skewEdge i j*S*skewEdge i j) =
+theorem eo (S : Matrix ι ι ℂ) :
+    (∑ i, ∑ j, el i j*S*el i j) =
       (2:ℂ) • (S.transpose - diagonal (fun _ : ι => S.trace)) := by
-  simp_rw [skew_sandwich]
+  simp_rw [c9]
   ext a b
   by_cases e : a=b
   · subst b
@@ -823,16 +823,16 @@ theorem skew_cov (S : Matrix ι ι ℂ) :
     simp [sum_add_distrib]
     <;> ring
 
-private theorem block_sandwich (X Y V T : Matrix ι ι ℂ) (i j : ι) :
-    let E := symEdge (R := ℂ) i j
-    let K := skewEdge (R := ℂ) i j
-    realEdge i j * fromBlocks X Y V T * realEdge i j =
+private theorem cz (X Y V T : Matrix ι ι ℂ) (i j : ι) :
+    let E := e5 (R := ℂ) i j
+    let K := el (R := ℂ) i j
+    em i j * fromBlocks X Y V T * em i j =
       fromBlocks (E*X*E) (E*Y*E) (E*V*E) (E*T*E) ∧
-    imagEdge i j * fromBlocks X Y V T * imagEdge i j =
+    en i j * fromBlocks X Y V T * en i j =
       fromBlocks (-(K*T*K)) (K*V*K) (K*Y*K) (-(K*X*K)) := by
-  simp [realEdge,imagEdge,fromBlocks_multiply]
+  simp [em,en,fromBlocks_multiply]
 
-private theorem sum_blocks {τ : Type*} [Fintype τ] (X Y V T : τ → Matrix ι ι ℂ) :
+private theorem d4 {τ : Type*} [Fintype τ] (X Y V T : τ → Matrix ι ι ℂ) :
     (∑ j, fromBlocks (X j) (Y j) (V j) (T j)) =
     fromBlocks (∑ j, X j) (∑ j, Y j) (∑ j, V j) (∑ j, T j) := by
   ext (i|i) (j|j) <;> simp [Matrix.sum_apply]
@@ -840,31 +840,31 @@ private theorem sum_blocks {τ : Type*} [Fintype τ] (X Y V T : τ → Matrix ι
 noncomputable def plus (S : Matrix ι ι ℂ) := (2:ℂ) • (S.transpose + diagonal (fun _ : ι => S.trace))
 noncomputable def minus (S : Matrix ι ι ℂ) := (2:ℂ) • (S.transpose - diagonal (fun _ : ι => S.trace))
 
-theorem raw_blocks (X Y V T : Matrix ι ι ℂ) :
+theorem d5 (X Y V T : Matrix ι ι ℂ) :
     raw (fromBlocks X Y V T) =
       fromBlocks (plus X-minus T) (plus Y+minus V) (plus V+minus Y) (plus T-minus X) := by
   unfold raw
-  simp only [fun i j => (block_sandwich X Y V T i j).1,
-    fun i j => (block_sandwich X Y V T i j).2, sum_blocks, sum_neg_distrib]
+  simp only [fun i j => (cz X Y V T i j).1,
+    fun i j => (cz X Y V T i j).2, d4, sum_neg_distrib]
   have h (B : Matrix ι ι ℂ) :
-      (∑ i, ∑ j, symEdge i j*B*symEdge i j) = plus B := SpikeGOE.goe_covariance_formula B
-  simp only [h,skew_cov,minus,Matrix.fromBlocks_add,sub_eq_add_neg]
+      (∑ i, ∑ j, e5 i j*B*e5 i j) = plus B := SpikeGOE.goe_covariance_formula B
+  simp only [h,eo,minus,Matrix.fromBlocks_add,sub_eq_add_neg]
 
 private def swap : ι ⊕ ι → ι ⊕ ι := Sum.elim Sum.inr Sum.inl
 
-theorem raw_diagonal_entry (S : Matrix (ι ⊕ ι) (ι ⊕ ι) ℂ) (a : ι ⊕ ι) :
+theorem bu (S : Matrix (ι ⊕ ι) (ι ⊕ ι) ℂ) (a : ι ⊕ ι) :
     raw S a a = 2*(S.trace + S a a - S (swap a) (swap a)) := by
-  rw [← fromBlocks_toBlocks S,raw_blocks]
+  rw [← fromBlocks_toBlocks S,d5]
   cases a <;> simp [plus,minus,swap,Matrix.trace,Matrix.diag_apply,Fintype.sum_sum_type,Matrix.smul_apply]
   <;> ring
 
-theorem raw_diagonal (s : ι ⊕ ι → ℂ) :
+theorem dm (s : ι ⊕ ι → ℂ) :
     raw (diagonal s) = diagonal (fun a => 2*((∑ j,s j)+s a-s (swap a))) := by
   ext a b
   by_cases h : a=b
   · subst b
-    simpa using raw_diagonal_entry (diagonal s) a
-  · rw [← fromBlocks_toBlocks (diagonal s),raw_blocks]
+    simpa using bu (diagonal s) a
+  · rw [← fromBlocks_toBlocks (diagonal s),d5]
     cases a <;> cases b <;> simp_all [plus,minus, Matrix.smul_apply,
       Matrix.toBlocks₁₁,Matrix.toBlocks₁₂,Matrix.toBlocks₂₁,Matrix.toBlocks₂₂,
       Matrix.trace,Matrix.diag_apply,Matrix.diagonal,Matrix.submatrix_apply,eq_comm]
@@ -879,33 +879,33 @@ variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 
 /-- Variances of the entries of the real representation of normalized GUE.
 f interchanges the real and imaginary coordinates in each complex component. -/
-noncomputable def profile (f : ι ≃ ι) (i j : ι) : ℝ :=
+noncomputable def e6 (f : ι ≃ ι) (i j : ι) : ℝ :=
   (1+(if i=j then 1 else 0)-(if f i=j then 1 else 0))/(Fintype.card ι:ℝ)
 
-theorem profile_mix (f : ι ≃ ι) (u : ι → ℝ) :
-    PhaseOptimizer.mix (profile f) u = transition f u := by
+theorem ds (f : ι ≃ ι) (u : ι → ℝ) :
+    PhaseOptimizer.mix (e6 f) u = d1 f u := by
   funext i
-  simp only [PhaseOptimizer.mix,profile,transition,div_mul_eq_mul_div,← sum_div,sub_mul,add_mul,
+  simp only [PhaseOptimizer.mix,e6,d1,div_mul_eq_mul_div,← sum_div,sub_mul,add_mul,
     one_mul,ite_mul,zero_mul,sum_sub_distrib,sum_add_distrib,sum_ite_eq,mem_univ,if_true]
 
-theorem profile_stochastic [Nonempty ι] (f : ι ≃ ι) (i : ι) : ∑ j, profile f i j=1 := by
-  have h := congrFun (profile_mix f (fun _ => 1)) i
-  simpa [PhaseOptimizer.mix,transition, Nat.cast_ne_zero.mpr Fintype.card_ne_zero] using h
+theorem bv [Nonempty ι] (f : ι ≃ ι) (i : ι) : ∑ j, e6 f i j=1 := by
+  have h := congrFun (ds f (fun _ => 1)) i
+  simpa [PhaseOptimizer.mix,d1, Nat.cast_ne_zero.mpr Fintype.card_ne_zero] using h
 
-theorem profile_symmetric (f : ι ≃ ι) (hf : Function.Involutive f) (i j : ι) :
-    profile f i j=profile f j i := by
+theorem b6 (f : ι ≃ ι) (hf : Function.Involutive f) (i j : ι) :
+    e6 f i j=e6 f j i := by
   have he : f i=j ↔ f j=i := by
     constructor
     · intro h; rw [← h]; exact hf i
     · intro h; rw [← h]; exact hf j
-  simp only [profile,he,show (j=i)=(i=j) from propext eq_comm]
+  simp only [e6,he,show (j=i)=(i=j) from propext eq_comm]
 
-theorem profile_nonneg (f : ι ≃ ι) (i j : ι) : 0 ≤ profile f i j := by
-  unfold profile
+theorem c0 (f : ι ≃ ι) (i j : ι) : 0 ≤ e6 f i j := by
+  unfold e6
   split <;> split <;> positivity
 
-theorem profile_paths (f : ι ≃ ι) (hf : Function.Involutive f) (hd : 2<Fintype.card ι) (i j : ι) :
-    ∃ k, 0<profile f i k ∧ 0<profile f k j := by
+theorem da (f : ι ≃ ι) (hf : Function.Involutive f) (hd : 2<Fintype.card ι) (i j : ι) :
+    ∃ k, 0<e6 f i k ∧ 0<e6 f k j := by
   have hd' : 0 < (Fintype.card ι:ℝ) := by exact_mod_cast (by omega : 0<Fintype.card ι)
   have e : ({f i,f j} : Finset ι).card < (univ : Finset ι).card := by
     rw [card_univ]
@@ -914,107 +914,107 @@ theorem profile_paths (f : ι ≃ ι) (hf : Function.Involutive f) (hd : 2<Finty
   simp only [mem_insert,mem_singleton,not_or] at h
   have e₂ : f k ≠ j := by intro he; exact h.2 (by rw [← he, hf])
   refine ⟨k,?_,?_⟩
-  · unfold profile; rw [if_neg (Ne.symm h.1)]; split <;> positivity
-  · unfold profile; rw [if_neg e₂]; split <;> positivity
+  · unfold e6; rw [if_neg (Ne.symm h.1)]; split <;> positivity
+  · unfold e6; rw [if_neg e₂]; split <;> positivity
 
-theorem distinguished_weights_differ (f : ι ≃ ι) (hf : Function.Involutive f)
+theorem af (f : ι ≃ ι) (hf : Function.Involutive f)
     (a : ι) (ha : f a ≠ a) (θ c : ℝ) (hθ : θ ≠ 0) (z : ι → ℝ)
-    (h : ∀ i, c=(if i=a then θ else 0)+(z i)⁻¹+PhaseOptimizer.mix (profile f) z i) :
+    (h : ∀ i, c=(if i=a then θ else 0)+(z i)⁻¹+PhaseOptimizer.mix (e6 f) z i) :
     z a ≠ z (f a) := by
   intro e
-  have he : transition f z a = transition f z (f a) := by
-    simp only [transition, hf a]; rw [e]
+  have he : d1 f z a = d1 f z (f a) := by
+    simp only [d1, hf a]; rw [e]
   have h₁ := h a
   have h₂ := h (f a)
-  rw [if_pos rfl,profile_mix,e,he] at h₁
-  simp only [profile_mix,if_neg ha,zero_add] at h₂
+  rw [if_pos rfl,ds,e,he] at h₁
+  simp only [ds,if_neg ha,zero_add] at h₂
   exact hθ (by linarith)
 
 end SpikePhase
 
 
-/-! Normalize the Hermitian coefficient family and identify its exact variance
+/-! Normalize the Hermitian dt family and identify its exact variance
 operator on the diagonal, including diagonal entries of arbitrary test matrices. -/
 namespace SpikePhase.Cov
 open Matrix Finset
 variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 
-abbrev Directions (ι : Type*) := (ι × ι) ⊕ (ι × ι)
+abbrev d6 (ι : Type*) := (ι × ι) ⊕ (ι × ι)
 
-def coefficient {R : Type*} [Ring R] (u : Directions ι) : Matrix (ι ⊕ ι) (ι ⊕ ι) R :=
-  u.elim (fun q => realEdge q.1 q.2) (fun q => imagEdge q.1 q.2)
+def dt {R : Type*} [Ring R] (u : d6 ι) : Matrix (ι ⊕ ι) (ι ⊕ ι) R :=
+  u.elim (fun q => em q.1 q.2) (fun q => en q.1 q.2)
 
 noncomputable def scale (ι : Type*) [Fintype ι] : ℝ :=
   (Real.sqrt (2 * (Fintype.card (ι ⊕ ι) : ℝ)))⁻¹
 
-noncomputable def gaussianCoefficient (u : Directions ι) : Matrix (ι ⊕ ι) (ι ⊕ ι) ℝ :=
-  scale ι • coefficient u
+noncomputable def bn (u : d6 ι) : Matrix (ι ⊕ ι) (ι ⊕ ι) ℝ :=
+  scale ι • dt u
 
-noncomputable def noiseCov (U : Matrix (ι ⊕ ι) (ι ⊕ ι) ℂ) :=
-  ∑ j : Directions ι, (gaussianCoefficient j).map Complex.ofReal * U *
-    (gaussianCoefficient j).map Complex.ofReal
+noncomputable def er (U : Matrix (ι ⊕ ι) (ι ⊕ ι) ℂ) :=
+  ∑ j : d6 ι, (bn j).map Complex.ofReal * U *
+    (bn j).map Complex.ofReal
 
 omit [Fintype ι] in
-private theorem map_coeff (j : Directions ι) :
-    (coefficient (R := ℝ) j).map Complex.ofReal = coefficient (R := ℂ) j := by
+private theorem eg (j : d6 ι) :
+    (dt (R := ℝ) j).map Complex.ofReal = dt (R := ℂ) j := by
   cases j with
   | inl p =>
     ext (i|i) (k|k) <;>
-      simp [coefficient,realEdge,symEdge,Matrix.single_apply,apply_ite Complex.ofReal]
+      simp [dt,em,e5,Matrix.single_apply,apply_ite Complex.ofReal]
   | inr p =>
     ext (i|i) (k|k) <;>
-      simp [coefficient,imagEdge,skewEdge,Matrix.single_apply,apply_ite Complex.ofReal]
+      simp [dt,en,el,Matrix.single_apply,apply_ite Complex.ofReal]
 
-private theorem map_scaled (j : Directions ι) :
-    (gaussianCoefficient j).map Complex.ofReal = (scale ι : ℂ) • coefficient j := by
-  rw [← map_coeff]
+private theorem d7 (j : d6 ι) :
+    (bn j).map Complex.ofReal = (scale ι : ℂ) • dt j := by
+  rw [← eg]
   ext i k
-  simp [gaussianCoefficient,Matrix.smul_apply]
+  simp [bn,Matrix.smul_apply]
 
-theorem normalized_covariance (U : Matrix (ι ⊕ ι) (ι ⊕ ι) ℂ) :
-    noiseCov U = ((scale ι : ℂ)^2) • raw U := by
-  simp only [noiseCov,map_scaled,Matrix.smul_mul,Matrix.mul_smul,smul_smul,← pow_two]
+theorem a9 (U : Matrix (ι ⊕ ι) (ι ⊕ ι) ℂ) :
+    er U = ((scale ι : ℂ)^2) • raw U := by
+  simp only [er,d7,Matrix.smul_mul,Matrix.mul_smul,smul_smul,← pow_two]
   rw [← Finset.smul_sum, Fintype.sum_sum_type]
-  simp only [coefficient,Sum.elim_inl,Sum.elim_inr,Fintype.sum_prod_type,raw]
+  simp only [dt,Sum.elim_inl,Sum.elim_inr,Fintype.sum_prod_type,raw]
 
 omit [DecidableEq ι] in
-private theorem scale_identity [Nonempty ι] :
+private theorem c1 [Nonempty ι] :
     (scale ι)^2 * 2 = 1 / (Fintype.card (ι ⊕ ι) : ℝ) := by
   have hp : 0 < (Fintype.card (ι ⊕ ι) : ℝ) := by exact_mod_cast Fintype.card_pos
   rw [scale,inv_pow,Real.sq_sqrt (by positivity)]
   field_simp
 
-theorem coefficient_symmetric (u : Directions ι) : (gaussianCoefficient u).IsSymm := by
-  have hs (i j : ι) : (symEdge (R := ℝ) i j).transpose = symEdge i j := by
-    simp [symEdge,add_comm]
-  have hk (i j : ι) : (skewEdge (R := ℝ) i j).transpose = -skewEdge i j := by
-    simp [skewEdge,neg_sub]
-  cases u <;> simp [Matrix.IsSymm,gaussianCoefficient,coefficient,realEdge,imagEdge,
+theorem ba (u : d6 ι) : (bn u).IsSymm := by
+  have hs (i j : ι) : (e5 (R := ℝ) i j).transpose = e5 i j := by
+    simp [e5,add_comm]
+  have hk (i j : ι) : (el (R := ℝ) i j).transpose = -el i j := by
+    simp [el,neg_sub]
+  cases u <;> simp [Matrix.IsSymm,bn,dt,em,en,
     fromBlocks_transpose,hs,hk]
 
-theorem normalized_diagonal [Nonempty ι] (s : ι ⊕ ι → ℝ) :
-    noiseCov (diagonal (fun i => (s i : ℂ))) =
-      diagonal (fun i => (PhaseOptimizer.mix (profile (Equiv.sumComm ι ι)) s i : ℂ)) := by
-  rw [normalized_covariance,raw_diagonal,← Matrix.diagonal_smul,profile_mix]
+theorem bo [Nonempty ι] (s : ι ⊕ ι → ℝ) :
+    er (diagonal (fun i => (s i : ℂ))) =
+      diagonal (fun i => (PhaseOptimizer.mix (e6 (Equiv.sumComm ι ι)) s i : ℂ)) := by
+  rw [a9,dm,← Matrix.diagonal_smul,ds]
   congr 1
   funext i
-  have hc := congrArg Complex.ofReal (scale_identity (ι := ι))
+  have hc := congrArg Complex.ofReal (c1 (ι := ι))
   simp only [Complex.ofReal_mul,Complex.ofReal_pow,Complex.ofReal_div,Complex.ofReal_one,
     Complex.ofReal_ofNat,Complex.ofReal_natCast] at hc
   change (scale ι : ℂ)^2*(2*((∑ j, (s j : ℂ)) + (s i : ℂ) - _)) = _
   rw [← mul_assoc,hc]
-  simp [transition,Complex.ofReal_sum,div_eq_inv_mul]
+  simp [d1,Complex.ofReal_sum,div_eq_inv_mul]
   rfl
 
-theorem normalized_entry [Nonempty ι] (S : Matrix (ι ⊕ ι) (ι ⊕ ι) ℂ) (i : ι ⊕ ι) :
-    ((noiseCov S) i i).re =
-      PhaseOptimizer.mix (profile (Equiv.sumComm ι ι)) (fun j => (S j j).re) i := by
-  rw [normalized_covariance,Matrix.smul_apply,raw_diagonal_entry,profile_mix]
+theorem cg [Nonempty ι] (S : Matrix (ι ⊕ ι) (ι ⊕ ι) ℂ) (i : ι ⊕ ι) :
+    ((er S) i i).re =
+      PhaseOptimizer.mix (e6 (Equiv.sumComm ι ι)) (fun j => (S j j).re) i := by
+  rw [a9,Matrix.smul_apply,bu,ds]
   change (((scale ι : ℂ)^2)*(2*(S.trace+S i i-_))).re = _
   rw [← mul_assoc, ← Complex.ofReal_pow, ← Complex.ofReal_ofNat (n := 2),
-      ← Complex.ofReal_mul,scale_identity]
+      ← Complex.ofReal_mul,c1]
   rw [Complex.mul_re,Complex.ofReal_re,Complex.ofReal_im,zero_mul,sub_zero,Complex.sub_re,Complex.add_re]
-  simp only [transition,Complex.re_sum,Matrix.trace,Matrix.diag_apply,div_eq_inv_mul,mul_one]
+  simp only [d1,Complex.re_sum,Matrix.trace,Matrix.diag_apply,div_eq_inv_mul,mul_one]
   rfl
 
 end SpikePhase.Cov
@@ -1026,59 +1026,59 @@ namespace SpikePhase.Cov
 open Matrix Finset
 variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 
-noncomputable def pairing {j : Type*} [Fintype j] (A B : Matrix j j ℝ) :=
+noncomputable def e7 {j : Type*} [Fintype j] (A B : Matrix j j ℝ) :=
   ∑ i, ∑ k, A i k * B i k
 
-private theorem pairSingle (B : Matrix ι ι ℝ) (i j : ι) :
-    pairing (Matrix.single i j 1) B = B i j := by
-  simp [pairing,Matrix.single_apply,ite_and,ite_mul]
+private theorem d8 (B : Matrix ι ι ℝ) (i j : ι) :
+    e7 (Matrix.single i j 1) B = B i j := by
+  simp [e7,Matrix.single_apply,ite_and,ite_mul]
 
-private theorem pairSym (B : Matrix ι ι ℝ) (i j : ι) :
-    pairing (symEdge i j) B = B i j+B j i := by
-  simp only [symEdge,pairing,Matrix.add_apply,add_mul,sum_add_distrib]
-  rw [← pairing,← pairing,pairSingle,pairSingle]
+private theorem e8 (B : Matrix ι ι ℝ) (i j : ι) :
+    e7 (e5 i j) B = B i j+B j i := by
+  simp only [e5,e7,Matrix.add_apply,add_mul,sum_add_distrib]
+  rw [← e7,← e7,d8,d8]
 
-private theorem pairSkew (B : Matrix ι ι ℝ) (i j : ι) :
-    pairing (skewEdge i j) B = B i j-B j i := by
-  simp only [skewEdge,pairing,Matrix.sub_apply,sub_mul,sum_sub_distrib]
-  rw [← pairing,← pairing,pairSingle,pairSingle]
+private theorem es (B : Matrix ι ι ℝ) (i j : ι) :
+    e7 (el i j) B = B i j-B j i := by
+  simp only [el,e7,Matrix.sub_apply,sub_mul,sum_sub_distrib]
+  rw [← e7,← e7,d8,d8]
 
-private theorem pairReal (B : Matrix (ι ⊕ ι) (ι ⊕ ι) ℝ) (i j : ι) :
-    pairing (realEdge i j) B =
+private theorem e0 (B : Matrix (ι ⊕ ι) (ι ⊕ ι) ℝ) (i j : ι) :
+    e7 (em i j) B =
       B (.inl i) (.inl j)+B (.inl j) (.inl i)+(B (.inr i) (.inr j)+B (.inr j) (.inr i)) := by
-  simp only [pairing,Fintype.sum_sum_type,realEdge,fromBlocks_apply₁₁,fromBlocks_apply₁₂,
+  simp only [e7,Fintype.sum_sum_type,em,fromBlocks_apply₁₁,fromBlocks_apply₁₂,
     fromBlocks_apply₂₁,fromBlocks_apply₂₂,Matrix.zero_apply,zero_mul,sum_const_zero,zero_add,add_zero]
-  exact congrArg₂ (·+·) (pairSym (fun a b => B (.inl a) (.inl b)) i j)
-    (pairSym (fun a b => B (.inr a) (.inr b)) i j)
+  exact congrArg₂ (·+·) (e8 (fun a b => B (.inl a) (.inl b)) i j)
+    (e8 (fun a b => B (.inr a) (.inr b)) i j)
 
-private theorem pairImag (B : Matrix (ι ⊕ ι) (ι ⊕ ι) ℝ) (i j : ι) :
-    pairing (imagEdge i j) B =
+private theorem e1 (B : Matrix (ι ⊕ ι) (ι ⊕ ι) ℝ) (i j : ι) :
+    e7 (en i j) B =
       -(B (.inl i) (.inr j)-B (.inl j) (.inr i))+(B (.inr i) (.inl j)-B (.inr j) (.inl i)) := by
-  simp only [pairing,Fintype.sum_sum_type,imagEdge,fromBlocks_apply₁₁,fromBlocks_apply₁₂,
+  simp only [e7,Fintype.sum_sum_type,en,fromBlocks_apply₁₁,fromBlocks_apply₁₂,
     fromBlocks_apply₂₁,fromBlocks_apply₂₂,Matrix.zero_apply,zero_mul,sum_const_zero,zero_add,add_zero,
     Matrix.neg_apply,neg_mul,sum_neg_distrib]
-  exact congrArg₂ (·+·) (congrArg Neg.neg (pairSkew (fun a b => B (.inl a) (.inr b)) i j))
-    (pairSkew (fun a b => B (.inr a) (.inl b)) i j)
+  exact congrArg₂ (·+·) (congrArg Neg.neg (es (fun a b => B (.inl a) (.inr b)) i j))
+    (es (fun a b => B (.inr a) (.inl b)) i j)
 
-private theorem fourSq (a b c d : ℝ) : (a+b+(c+d))^2 ≤ 4*(a^2+b^2+(c^2+d^2)) := by
+private theorem fb (a b c d : ℝ) : (a+b+(c+d))^2 ≤ 4*(a^2+b^2+(c^2+d^2)) := by
   nlinarith [sq_nonneg (a-b),sq_nonneg (c-d),sq_nonneg ((a+b)-(c+d))]
 
-theorem frobenius_bound (B : Matrix (ι ⊕ ι) (ι ⊕ ι) ℝ) :
-    (∑ u : Directions ι, (pairing (gaussianCoefficient u) B)^2) ≤
+theorem co (B : Matrix (ι ⊕ ι) (ι ⊕ ι) ℝ) :
+    (∑ u : d6 ι, (e7 (bn u) B)^2) ≤
       8*(scale ι)^2*(∑ i, ∑ j, B i j ^ 2) := by
-  have h j : pairing (gaussianCoefficient j) B = scale ι*pairing (coefficient j) B := by
-    simp only [pairing,gaussianCoefficient,Matrix.smul_apply,smul_eq_mul,mul_assoc,mul_sum]
+  have h j : e7 (bn j) B = scale ι*e7 (dt j) B := by
+    simp only [e7,bn,Matrix.smul_apply,smul_eq_mul,mul_assoc,mul_sum]
   simp only [h,mul_pow,← mul_sum]
   rw [mul_comm 8, mul_assoc]
   apply mul_le_mul_of_nonneg_left _ (sq_nonneg _)
   rw [Fintype.sum_sum_type]
-  simp only [coefficient,Sum.elim_inl,Sum.elim_inr,Fintype.sum_prod_type,pairReal,pairImag]
+  simp only [dt,Sum.elim_inl,Sum.elim_inr,Fintype.sum_prod_type,e0,e1]
   have sR := sum_le_sum (s := (univ : Finset ι)) fun i _ =>
     sum_le_sum (s := (univ : Finset ι)) fun j _ =>
-      fourSq (B (.inl i) (.inl j)) (B (.inl j) (.inl i)) (B (.inr i) (.inr j)) (B (.inr j) (.inr i))
+      fb (B (.inl i) (.inl j)) (B (.inl j) (.inl i)) (B (.inr i) (.inr j)) (B (.inr j) (.inr i))
   have sI := sum_le_sum (s := (univ : Finset ι)) fun i _ =>
     sum_le_sum (s := (univ : Finset ι)) fun j _ =>
-      fourSq (-(B (.inl i) (.inr j))) (B (.inl j) (.inr i)) (B (.inr i) (.inl j)) (-(B (.inr j) (.inl i)))
+      fb (-(B (.inl i) (.inr j))) (B (.inl j) (.inr i)) (B (.inr i) (.inl j)) (-(B (.inr j) (.inl i)))
   simp only [neg_sq] at sI
   have sT (x y : ι → ι ⊕ ι) :
       (∑ i, ∑ j, (B (x j) (y i))^2) = ∑ i, ∑ j, (B (x i) (y j))^2 := sum_comm
@@ -1088,13 +1088,13 @@ theorem frobenius_bound (B : Matrix (ι ⊕ ι) (ι ⊕ ι) ℝ) :
   simp only [expand]
   linarith only [sR,sI]
 
-theorem coefficients_isotropic [Nonempty ι] :
-    (∑ u : Directions ι, gaussianCoefficient u * gaussianCoefficient u) = 1 := by
-  have h := normalized_diagonal (ι := ι) (fun _ => 1)
-  have hu : (fun i => PhaseOptimizer.mix (profile (Equiv.sumComm ι ι)) (fun _ => 1) i) = fun _ => 1 := by
-    funext i; simp only [PhaseOptimizer.mix,mul_one,profile_stochastic]
-  change noiseCov (diagonal (fun _ => ((1:ℝ):ℂ))) = diagonal (fun i => (PhaseOptimizer.mix _ _ i : ℂ)) at h
-  simp only [hu,Complex.ofReal_one,diagonal_one,noiseCov,mul_one] at h
+theorem a1 [Nonempty ι] :
+    (∑ u : d6 ι, bn u * bn u) = 1 := by
+  have h := bo (ι := ι) (fun _ => 1)
+  have hu : (fun i => PhaseOptimizer.mix (e6 (Equiv.sumComm ι ι)) (fun _ => 1) i) = fun _ => 1 := by
+    funext i; simp only [PhaseOptimizer.mix,mul_one,bv]
+  change er (diagonal (fun _ => ((1:ℝ):ℂ))) = diagonal (fun i => (PhaseOptimizer.mix _ _ i : ℂ)) at h
+  simp only [hu,Complex.ofReal_one,diagonal_one,er,mul_one] at h
   ext i j
   apply Complex.ofReal_injective
   simpa [Matrix.sum_apply,Matrix.mul_apply,Complex.ofReal_sum,Matrix.one_apply,apply_ite Complex.ofReal] using congrFun (congrFun h i) j
@@ -1106,14 +1106,14 @@ end SpikePhase.Cov
 namespace SpikePhase
 open Finset Matrix
 
-private theorem pair_gap {d x y z w : ℝ}
+private theorem e2 {d x y z w : ℝ}
     (ez : z^2*(1+x-y)=d*x) (ew : w^2*(1+y-x)=d*y) :
     ((d*(x+y))^2-(2*z*w)^2)*(1+x-y)*(1+y-x) =
       d^2*(x-y)^2*(1-(x+y)^2) := by
   have hp := congrArg₂ (·*·) ez ew
   linear_combination -4 * hp
 
-theorem paired_weights {d x y z w : ℝ} (hd : 0 < d) (hx : 0 < x)
+theorem c2 {d x y z w : ℝ} (hd : 0 < d) (hx : 0 < x)
     (hy : 0 < y) (hm : x+y < 1) (hz : 0 < z) (hw : 0 < w)
     (ez : z^2*(1+x-y)=d*x) (ew : w^2*(1+y-x)=d*y) :
     2*z^2 < d ∧ 2*w^2 < d ∧ 2*z*w ≤ d*(x+y) ∧ (x ≠ y → 2*z*w < d*(x+y)) := by
@@ -1126,7 +1126,7 @@ theorem paired_weights {d x y z w : ℝ} (hd : 0 < d) (hx : 0 < x)
   have h₂ : 0 < 1+y-x := by linarith
   have h₃ : 0 < 1-(x+y)^2 := by
     nlinarith only [mul_pos (sub_pos.mpr hm) (show 0 < 1+(x+y) by positivity)]
-  have pg := pair_gap ez ew
+  have pg := e2 ez ew
   rw [mul_assoc] at pg
   have lhs : 0 ≤ 2*z*w := by positivity
   have rhs : 0 ≤ d*(x+y) := by positivity
@@ -1143,9 +1143,9 @@ theorem paired_weights {d x y z w : ℝ} (hd : 0 < d) (hx : 0 < x)
 
 variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 
-theorem strict_phase_contraction [Nontrivial ι] (s z : ι ⊕ ι → ℝ)
+theorem al [Nontrivial ι] (s z : ι ⊕ ι → ℝ)
     (hs : ∀ i, 0 < s i) (hsum : ∑ i, s i=1) (hz : ∀ i, 0 < z i)
-    (hfix : ∀ i, s i = (z i)^2 * transition (Equiv.sumComm ι ι) s i)
+    (hfix : ∀ i, s i = (z i)^2 * d1 (Equiv.sumComm ι ι) s i)
     (a : ι) (ha : z (.inl a) ≠ z (.inr a)) :
     (∀ i, 2*(z i)^2 < (Fintype.card (ι ⊕ ι) : ℝ)) ∧
     (∑ i, 2*z (.inl i)*z (.inr i)) < (Fintype.card (ι ⊕ ι) : ℝ) := by
@@ -1154,7 +1154,7 @@ theorem strict_phase_contraction [Nontrivial ι] (s z : ι ⊕ ι → ℝ)
   have hd : 0 < d := by dsimp [d]; exact_mod_cast Fintype.card_pos
   have eq (i : ι ⊕ ι) : (z i)^2*(1+s i-s i.swap)=d*s i := by
     have h := hfix i
-    simp only [transition,hsum,Equiv.sumComm_apply] at h
+    simp only [d1,hsum,Equiv.sumComm_apply] at h
     change s i = _ * (_ / d) at h
     rw [← mul_div_assoc, eq_div_iff hd.ne'] at h
     linarith only [h]
@@ -1170,7 +1170,7 @@ theorem strict_phase_contraction [Nontrivial ι] (s z : ι ⊕ ι → ℝ)
         sum_pos' (fun k _ => (add_pos (hs _) (hs _)).le)
           ⟨j,mem_erase.mpr ⟨hj,mem_univ _⟩,add_pos (hs _) (hs _)⟩
       linarith
-    exact paired_weights hd (hs (.inl i)) (hs (.inr i)) hi (hz (.inl i)) (hz (.inr i))
+    exact c2 hd (hs (.inl i)) (hs (.inr i)) hi (hz (.inl i)) (hz (.inr i))
       (eq (.inl i)) (eq (.inr i))
   have hdiff : s (.inl a) ≠ s (.inr a) := by
     intro e
@@ -1196,7 +1196,7 @@ open Finset Matrix
 variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 
 omit [Fintype ι] [DecidableEq ι] in
-private theorem swap_zero (f : ι → ι → ℂ) (r : ι → ι → ℝ)
+private theorem eh (f : ι → ι → ℂ) (r : ι → ι → ℝ)
     (hr : ∀ i j, 0 ≤ r i j ∧ r i j < 1)
     (sym : ∀ i j, r i j=r j i) (h : ∀ i j, f i j=(r i j : ℂ)*f j i) (i j : ι) : f i j=0 := by
   have h₁ := h i j
@@ -1208,35 +1208,35 @@ private theorem swap_zero (f : ι → ι → ℂ) (r : ι → ι → ℝ)
   have eq : (1-(r i j : ℂ)^2)*f i j=0 := by linear_combination h₁ + (r i j : ℂ)*h₂
   exact (mul_eq_zero.mp eq).resolve_left hn
 
-noncomputable def edgeWeight {ι : Type*} (d : ℝ) (z : ι → ℝ) (i j : ι) := z i*z j/d
+noncomputable def d9 {ι : Type*} (d : ℝ) (z : ι → ℝ) (i j : ι) := z i*z j/d
 
-private theorem weight_sym {τ : Type*} (d : ℝ) (z : τ → ℝ) (i j : τ) :
-    edgeWeight d z i j=edgeWeight d z j i := by simp [edgeWeight,mul_comm]
+private theorem ea {τ : Type*} (d : ℝ) (z : τ → ℝ) (i j : τ) :
+    d9 d z i j=d9 d z j i := by simp [d9,mul_comm]
 
-private theorem weight_half {τ : Type*} (d : ℝ) (hd : 0 < d)
+private theorem du {τ : Type*} (d : ℝ) (hd : 0 < d)
     (z : τ → ℝ) (hz : ∀ i, 0 < z i) (hh : ∀ i, 2*(z i)^2 < d) (i j : τ) :
-    0 ≤ edgeWeight d z i j ∧ edgeWeight d z i j < 1/2 := by
-  unfold edgeWeight
+    0 ≤ d9 d z i j ∧ d9 d z i j < 1/2 := by
+  unfold d9
   exact ⟨(div_pos (mul_pos (hz _) (hz _)) hd).le,(div_lt_iff₀ hd).mpr (by nlinarith only [hh i,hh j,sq_nonneg (z i-z j)])⟩
 
 /-- The LL/RR and LR/RL matrix entries are coupled under transposition.
 Their two-step contractions eliminate all entries. The remaining trace in
 the phase block is eliminated by strict contraction averaged over pairs. -/
-theorem zero_of_block_relations (X Y V T : Matrix ι ι ℂ)
+theorem au (X Y V T : Matrix ι ι ℂ)
     (d : ℝ) (hd : 0 < d) (z : ι ⊕ ι → ℝ) (hz : ∀ i, 0 < z i)
     (hh : ∀ i, 2*(z i)^2 < d)
     (hs : (∑ i,2*z (.inl i)*z (.inr i)) < d)
-    (ex : ∀ i j, X i j=(edgeWeight d z (.inl i) (.inl j) : ℂ)*(X j i-T j i))
-    (et : ∀ i j, T i j=(edgeWeight d z (.inr i) (.inr j) : ℂ)*(T j i-X j i))
-    (ey : ∀ i j, Y i j=(edgeWeight d z (.inl i) (.inr j) : ℂ)*
+    (ex : ∀ i j, X i j=(d9 d z (.inl i) (.inl j) : ℂ)*(X j i-T j i))
+    (et : ∀ i j, T i j=(d9 d z (.inr i) (.inr j) : ℂ)*(T j i-X j i))
+    (ey : ∀ i j, Y i j=(d9 d z (.inl i) (.inr j) : ℂ)*
       (Y j i+V j i+(if i=j then Y.trace-V.trace else 0)))
-    (ev : ∀ i j, V i j=(edgeWeight d z (.inr i) (.inl j) : ℂ)*
+    (ev : ∀ i j, V i j=(d9 d z (.inr i) (.inl j) : ℂ)*
       (Y j i+V j i-(if i=j then Y.trace-V.trace else 0))) :
     X=0 ∧ Y=0 ∧ V=0 ∧ T=0 := by
-  let E := edgeWeight d z
+  let E := d9 d z
   let r := fun i j : ι => E (.inl i) (.inl j)+E (.inr i) (.inr j)
   let q := fun i j : ι => E (.inl i) (.inr j)+E (.inr i) (.inl j)
-  have hW := weight_half d hd z hz hh
+  have hW := du d hd z hz hh
   have hr i j : 0 ≤ r i j ∧ r i j < 1 := by
     dsimp [r,E]
     obtain ⟨h₁,h₂⟩ := hW (.inl i) (.inl j)
@@ -1248,21 +1248,21 @@ theorem zero_of_block_relations (X Y V T : Matrix ι ι ℂ)
     obtain ⟨h₃,h₄⟩ := hW (.inr i) (.inl j)
     exact ⟨add_nonneg h₁ h₃,by linarith⟩
   have dr i j : X i j-T i j=0 := by
-    apply swap_zero (fun i j => X i j-T i j) r hr (fun i j => by dsimp [r,E]; rw [weight_sym d z (.inl i) (.inl j),weight_sym d z (.inr i) (.inr j)])
+    apply eh (fun i j => X i j-T i j) r hr (fun i j => by dsimp [r,E]; rw [ea d z (.inl i) (.inl j),ea d z (.inr i) (.inr j)])
     intro k l
     dsimp [r,E]; push_cast
     linear_combination ex k l - et k l
   have sv i j : Y i j+V i j=0 := by
-    apply swap_zero (fun i j => Y i j+V i j) q hq (fun i j => by
-      dsimp [q,E]; rw [weight_sym d z (.inl i) (.inr j),weight_sym d z (.inr i) (.inl j),add_comm])
+    apply eh (fun i j => Y i j+V i j) q hq (fun i j => by
+      dsimp [q,E]; rw [ea d z (.inl i) (.inr j),ea d z (.inr i) (.inl j),add_comm])
     intro k l
     dsimp [q,E]; push_cast
     by_cases e : k=l
     · subst l
       have a := ey k k
       have b := ev k k
-      rw [weight_sym d z (.inr k) (.inl k)] at b
-      rw [weight_sym d z (.inr k) (.inl k)]
+      rw [ea d z (.inr k) (.inl k)] at b
+      rw [ea d z (.inr k) (.inl k)]
       simp only [ite_true] at a b
       linear_combination a+b
     · have a := ey k l
@@ -1273,7 +1273,7 @@ theorem zero_of_block_relations (X Y V T : Matrix ι ι ℂ)
       Y i i - V i i = (2 * E (.inl i) (.inr i) : ℝ) * (Y.trace-V.trace) := by
     have a := ey i i
     have b := ev i i
-    rw [weight_sym d z (.inr i) (.inl i)] at b
+    rw [ea d z (.inr i) (.inl i)] at b
     simp only [sv,ite_true,zero_add,zero_sub] at a b
     dsimp [E]; push_cast
     linear_combination a-b
@@ -1284,7 +1284,7 @@ theorem zero_of_block_relations (X Y V T : Matrix ι ι ℂ)
       _ = ∑ i, (Y i i-V i i) := by simp [Matrix.trace,Matrix.diag_apply,sum_sub_distrib]
       _ = _ := sum_congr rfl (fun i _ => coord i)
   have sum_lt : (∑ i, 2*E (.inl i) (.inr i)) < 1 := by
-    dsimp [E,edgeWeight]; simp only [← mul_div_assoc,← mul_assoc,← sum_div]
+    dsimp [E,d9]; simp only [← mul_div_assoc,← mul_assoc,← sum_div]
     exact (div_lt_one hd).mpr hs
   have hn : (1 - ((∑ i, 2*E (.inl i) (.inr i) : ℝ) : ℂ)) ≠ 0 := by
     exact_mod_cast (sub_pos.mpr sum_lt).ne'
@@ -1307,74 +1307,74 @@ open Finset Matrix
 variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 
 omit [DecidableEq ι] in
-private theorem weight_prefactor [Nonempty ι] (z : ι ⊕ ι → ℝ) (i j : ι ⊕ ι) :
+private theorem ch [Nonempty ι] (z : ι ⊕ ι → ℝ) (i j : ι ⊕ ι) :
     (z i : ℂ)*(scale ι : ℂ)^2*(2:ℂ)*(z j : ℂ)=
-      (edgeWeight (Fintype.card (ι ⊕ ι) : ℝ) z i j : ℂ) := by
+      (d9 (Fintype.card (ι ⊕ ι) : ℝ) z i j : ℂ) := by
   have hd : 0 < (Fintype.card (ι ⊕ ι) : ℝ) := by exact_mod_cast Fintype.card_pos
   have eq : (scale ι)^2*2=1/(Fintype.card (ι ⊕ ι) : ℝ) := by
     rw [scale,inv_pow,Real.sq_sqrt (by positivity)]; field_simp
   norm_cast
-  unfold edgeWeight
+  unfold d9
   rw [mul_assoc (z i) _ 2,eq]
   ring
 
 set_option maxHeartbeats 800000 in
-private theorem fixed_zero [Nonempty ι] (z : ι ⊕ ι → ℝ)
+private theorem eb [Nonempty ι] (z : ι ⊕ ι → ℝ)
     (hz : ∀ i, 0 < z i) (hh : ∀ i, 2*(z i)^2 < (Fintype.card (ι ⊕ ι):ℝ))
     (hs : (∑ i,2*z (.inl i)*z (.inr i)) < (Fintype.card (ι ⊕ ι):ℝ))
     (X Y V T : Matrix ι ι ℂ) (tr0 : X.trace+T.trace=0)
-    (fix : fromBlocks X Y V T = PhaseOptimizer.diagReal z * noiseCov (fromBlocks X Y V T) * PhaseOptimizer.diagReal z) :
+    (fix : fromBlocks X Y V T = PhaseOptimizer.diagReal z * er (fromBlocks X Y V T) * PhaseOptimizer.diagReal z) :
     fromBlocks X Y V T=0 := by
   let d : ℝ := Fintype.card (ι ⊕ ι)
   have hd : 0 < d := by dsimp [d]; exact_mod_cast Fintype.card_pos
-  rw [normalized_covariance,raw_blocks] at fix
+  rw [a9,d5] at fix
   have ent (i j : ι ⊕ ι) := congrFun (congrFun fix i) j
   simp only [PhaseOptimizer.diagReal,mul_diagonal,diagonal_mul,Matrix.smul_apply,smul_eq_mul] at ent
   have almost (L : Matrix ι ι ℂ) (i j : ι) :
       (plus L) i j=2*(L j i+(if i=j then L.trace else 0)) ∧
       (minus L) i j=2*(L j i-(if i=j then L.trace else 0)) := by
     simp [plus,minus,Matrix.smul_apply,Matrix.diagonal_apply]
-  obtain ⟨hX,hY,hV,hT⟩ := zero_of_block_relations X Y V T d hd z hz hh hs
+  obtain ⟨hX,hY,hV,hT⟩ := au X Y V T d hd z hz hh hs
     (fun i j => by
       have e := ent (.inl i) (.inl j)
       simp only [fromBlocks_apply₁₁,Matrix.sub_apply,(almost _ _ _).1,(almost _ _ _).2] at e
-      rw [← weight_prefactor]
+      rw [← ch]
       by_cases h : i=j <;> (first | simp only [if_pos h] at e | simp only [if_neg h] at e) <;>
         first | linear_combination e | linear_combination e + (z (.inl i) : ℂ)*(scale ι : ℂ)^2*2*(z (.inl j) : ℂ)*tr0)
     (fun i j => by
       have e := ent (.inr i) (.inr j)
       simp only [fromBlocks_apply₂₂,Matrix.sub_apply,(almost _ _ _).1,(almost _ _ _).2] at e
-      rw [← weight_prefactor]
+      rw [← ch]
       by_cases h : i=j <;> (first | simp only [if_pos h] at e | simp only [if_neg h] at e) <;>
         first | linear_combination e | linear_combination e + (z (.inr i) : ℂ)*(scale ι : ℂ)^2*2*(z (.inr j) : ℂ)*tr0)
     (fun i j => by
       have e := ent (.inl i) (.inr j)
       simp only [fromBlocks_apply₁₂,Matrix.add_apply,(almost _ _ _).1,(almost _ _ _).2] at e
-      rw [← weight_prefactor]
+      rw [← ch]
       by_cases h : i=j <;> (first | simp only [if_pos h] at e ⊢ | simp only [if_neg h] at e ⊢) <;> linear_combination e)
     (fun i j => by
       have e := ent (.inr i) (.inl j)
       simp only [fromBlocks_apply₂₁,Matrix.add_apply,(almost _ _ _).1,(almost _ _ _).2] at e
-      rw [← weight_prefactor]
+      rw [← ch]
       by_cases h : i=j <;> (first | simp only [if_pos h] at e ⊢ | simp only [if_neg h] at e ⊢) <;> linear_combination e)
   subst X; subst Y; subst V; subst T
   ext (i|i) (j|j) <;> rfl
 
 /-- Every complex fixed matrix is determined by its trace, including matrices
 that couple the real and imaginary coordinates. -/
-theorem normalized_fixed_trace_unique [Nontrivial ι] (s z : ι ⊕ ι → ℝ)
+theorem ad [Nontrivial ι] (s z : ι ⊕ ι → ℝ)
     (hs : ∀ i, 0 < s i) (hsum : ∑ i, s i=1) (hz : ∀ i, 0 < z i)
-    (hfix : ∀ i, s i=(z i)^2*transition (Equiv.sumComm ι ι) s i)
+    (hfix : ∀ i, s i=(z i)^2*d1 (Equiv.sumComm ι ι) s i)
     (a : ι) (ha : z (.inl a) ≠ z (.inr a)) (U V : Matrix (ι ⊕ ι) (ι ⊕ ι) ℂ)
-    (hu : U=PhaseOptimizer.diagReal z*noiseCov U*PhaseOptimizer.diagReal z)
-    (hv : V=PhaseOptimizer.diagReal z*noiseCov V*PhaseOptimizer.diagReal z)
+    (hu : U=PhaseOptimizer.diagReal z*er U*PhaseOptimizer.diagReal z)
+    (hv : V=PhaseOptimizer.diagReal z*er V*PhaseOptimizer.diagReal z)
     (ht : U.trace=V.trace) : U=V := by
-  obtain ⟨h₁,h₂⟩ := strict_phase_contraction s z hs hsum hz hfix a ha
+  obtain ⟨h₁,h₂⟩ := al s z hs hsum hz hfix a ha
   let W := U-V
-  have fw : W=PhaseOptimizer.diagReal z*noiseCov W*PhaseOptimizer.diagReal z := by
-    have e : noiseCov (U-V)=noiseCov U-noiseCov V := by
-      simp only [noiseCov,mul_sub,sub_mul,sum_sub_distrib]
-    change U-V = _*noiseCov (U-V)*_
+  have fw : W=PhaseOptimizer.diagReal z*er W*PhaseOptimizer.diagReal z := by
+    have e : er (U-V)=er U-er V := by
+      simp only [er,mul_sub,sub_mul,sum_sub_distrib]
+    change U-V = _*er (U-V)*_
     rw [e,mul_sub,sub_mul]
     exact congrArg₂ (·-·) hu hv
   have htW : W.trace=0 := by simp [W,Matrix.trace_sub,ht]
@@ -1384,114 +1384,114 @@ theorem normalized_fixed_trace_unique [Nontrivial ι] (s z : ι ⊕ ι → ℝ)
   apply sub_eq_zero.mp
   change W=0
   rw [← fromBlocks_toBlocks W]
-  exact fixed_zero z hz h₁ h₂ _ _ _ _ tr fw
+  exact eb z hz h₁ h₂ _ _ _ _ tr fw
 
 end SpikePhase.Cov
 
 
-/-! The even-dimensional coefficient family in the index conventions and
+/-! The even-dimensional dt family in the index conventions and
 complex semidefinite program of the submitted problem statement. -/
 namespace SpikePhase.Cov
 open Matrix Finset PhaseOptimizer OMA.S_arxiv_2606_14687
 variable {ι : Type*} [Fintype ι] [DecidableEq ι] {d k : ℕ}
 
-noncomputable def projectFamily (e : ι ⊕ ι ≃ Fin d) (r : Fin k ≃ Directions ι)
-    (j : Fin k) : Mat d := (gaussianCoefficient (r j)).submatrix e.symm e.symm
+noncomputable def db (e : ι ⊕ ι ≃ Fin d) (r : Fin k ≃ d6 ι)
+    (j : Fin k) : Mat d := (bn (r j)).submatrix e.symm e.symm
 
 omit [Fintype ι] in
-private theorem transport_diagonal (e : ι ⊕ ι ≃ Fin d) (s : Fin d → ℝ) :
+private theorem bx (e : ι ⊕ ι ≃ Fin d) (s : Fin d → ℝ) :
     (diagReal s).submatrix e e = diagReal (s ∘ e) := by
   simp [diagReal,submatrix_diagonal_equiv,Function.comp_def]
 
 omit [Fintype ι] [DecidableEq ι] in
-private theorem pull_inj {R : Type*} (e : ι ⊕ ι ≃ Fin d) :
+private theorem e3 {R : Type*} (e : ι ⊕ ι ≃ Fin d) :
     Function.Injective (fun U : Matrix (Fin d) (Fin d) R => U.submatrix e e) := by
   intro U V h; ext i j
   simpa using congrFun (congrFun h (e.symm i)) (e.symm j)
 
-theorem project_covariance (e : ι ⊕ ι ≃ Fin d) (r : Fin k ≃ Directions ι) (U : CMat d) :
-    (covarianceMap (projectFamily e r) U).submatrix e e = noiseCov (U.submatrix e e) := by
-  let A := projectFamily e r
+theorem bz (e : ι ⊕ ι ≃ Fin d) (r : Fin k ≃ d6 ι) (U : CMat d) :
+    (covarianceMap (db e r) U).submatrix e e = er (U.submatrix e e) := by
+  let A := db e r
   have coeff (j : Fin k) : (complexMatrix (A j)).submatrix e e =
-      (gaussianCoefficient (r j)).map Complex.ofReal := by
-    ext i l; simp [A,projectFamily,complexMatrix]
+      (bn (r j)).map Complex.ofReal := by
+    ext i l; simp [A,db,complexMatrix]
   have sum_pull (t : Fin k → CMat d) :
       (∑ j, t j).submatrix e e = ∑ j, (t j).submatrix e e := by
     ext i l; simp [Matrix.sum_apply]
-  rw [covarianceMap,sum_pull,noiseCov]
+  rw [covarianceMap,sum_pull,er]
   have term j : (complexMatrix (A j)*U*complexMatrix (A j)).submatrix e e =
-      (gaussianCoefficient (r j)).map Complex.ofReal * U.submatrix e e *
-        (gaussianCoefficient (r j)).map Complex.ofReal := by
+      (bn (r j)).map Complex.ofReal * U.submatrix e e *
+        (bn (r j)).map Complex.ofReal := by
     rw [← submatrix_mul_equiv _ _ e e e,← submatrix_mul_equiv _ _ e e e,coeff]
   exact (sum_congr rfl (fun j _ => term j)).trans
-    (r.sum_comp (fun u => (gaussianCoefficient u).map Complex.ofReal * U.submatrix e e *
-       (gaussianCoefficient u).map Complex.ofReal))
+    (r.sum_comp (fun u => (bn u).map Complex.ofReal * U.submatrix e e *
+       (bn u).map Complex.ofReal))
 
 /-- For any positive spike the upstream dual program has one optimizer on this
 even-dimensional noise. Every coordinate carries a quantitative amount of mass. -/
-theorem project_unique_optimizer [Nontrivial ι] (e : ι ⊕ ι ≃ Fin d)
-    (r : Fin k ≃ Directions ι) (a : ι) {θ : ℝ} (hθ : 0 < θ) :
+theorem am [Nontrivial ι] (e : ι ⊕ ι ≃ Fin d)
+    (r : Fin k ≃ d6 ι) (a : ι) {θ : ℝ} (hθ : 0 < θ) :
     ∃ s : Fin d → ℝ, s ∈ stdSimplex ℝ (Fin d) ∧
       (∀ j, (1/(θ+2))^4/2 ≤ (d:ℝ)*s j) ∧
-      dualOptimizer (θ • projector (Pi.single (e (.inl a)) 1)) (projectFamily e r) (diagReal s) ∧
-      ∀ U, dualOptimizer (θ • projector (Pi.single (e (.inl a)) 1)) (projectFamily e r) U →
+      dualOptimizer (θ • projector (Pi.single (e (.inl a)) 1)) (db e r) (diagReal s) ∧
+      ∀ U, dualOptimizer (θ • projector (Pi.single (e (.inl a)) 1)) (db e r) U →
         U=diagReal s := by
   classical
   let f := Equiv.sumComm ι ι
-  let P := fun i j : Fin d => profile f (e.symm i) (e.symm j)
+  let P := fun i j : Fin d => e6 f (e.symm i) (e.symm j)
   have invf : Function.Involutive f := by intro i; cases i <;> rfl
   have cd := Fintype.one_lt_card (α := ι)
   have size : 4 ≤ Fintype.card (ι ⊕ ι) := by rw [Fintype.card_sum]; omega
-  have sym i j : P i j=P j i := profile_symmetric f invf _ _
+  have sym i j : P i j=P j i := b6 f invf _ _
   have rwMix (s : Fin d → ℝ) (i : ι ⊕ ι) :
-      mix P s (e i) = mix (profile f) (s ∘ e) i := by
+      mix P s (e i) = mix (e6 f) (s ∘ e) i := by
     unfold mix
     simpa only [P,e.symm_apply_apply,Function.comp_apply] using
-      (e.sum_comp (fun j => profile f i (e.symm j)*s j)).symm
+      (e.sum_comp (fun j => e6 f i (e.symm j)*s j)).symm
   have row i : ∑ j, P i j=1 := by
-    exact (e.symm.sum_comp (profile f (e.symm i))).trans (profile_stochastic f (e.symm i))
+    exact (e.symm.sum_comp (e6 f (e.symm i))).trans (bv f (e.symm i))
   have two i j : ∃ l, 0 < P i l ∧ 0 < P l j := by
-    obtain ⟨l,hl,hl'⟩ := profile_paths f invf (by omega) (e.symm i) (e.symm j)
+    obtain ⟨l,hl,hl'⟩ := da f invf (by omega) (e.symm i) (e.symm j)
     exact ⟨e l,by simpa only [P,e.symm_apply_apply] using hl,
       by simpa only [P,e.symm_apply_apply] using hl'⟩
-  have preserve s : covarianceMap (projectFamily e r) (diagReal s) = diagReal (mix P s) := by
-    apply pull_inj e
+  have preserve s : covarianceMap (db e r) (diagReal s) = diagReal (mix P s) := by
+    apply e3 e
     dsimp only
-    rw [project_covariance,transport_diagonal,transport_diagonal]
-    change noiseCov (diagonal _) = diagonal _
-    rw [normalized_diagonal]
+    rw [bz,bx,bx]
+    change er (diagonal _) = diagonal _
+    rw [bo]
     congr 1; funext i
     exact congrArg Complex.ofReal (rwMix s i).symm
-  have readD (U : CMat d) i : ((covarianceMap (projectFamily e r) U) i i).re =
+  have readD (U : CMat d) i : ((covarianceMap (db e r) U) i i).re =
       mix P (fun j => (U j j).re) i := by
     obtain ⟨j,rfl⟩ := e.surjective i
     rw [rwMix]
-    have entr := congrFun (congrFun (project_covariance e r U) j) j
-    exact (congrArg Complex.re entr).trans (normalized_entry _ j)
-  obtain ⟨s,z,hs,hp,hz,hfix,⟨c,hc⟩,opt,fix⟩ := actual_dual_certificate_with_multiplier
-    (projectFamily e r) P (fun i j => profile_nonneg _ _ _) sym row two preserve readD (e (.inl a)) hθ.le
+    have entr := congrFun (congrFun (bz e r U) j) j
+    exact (congrArg Complex.re entr).trans (cg _ j)
+  obtain ⟨s,z,hs,hp,hz,hfix,⟨c,hc⟩,opt,fix⟩ := aa
+    (db e r) P (fun i j => c0 _ _ _) sym row two preserve readD (e (.inl a)) hθ.le
   have sum_s : ∑ i, (s ∘ e) i=1 := (e.sum_comp s).trans hs.2
-  have sf i : (s ∘ e) i=((z ∘ e) i)^2 * transition f (s ∘ e) i := by
-    simpa only [Function.comp_apply,rwMix,profile_mix] using hfix (e i)
+  have sf i : (s ∘ e) i=((z ∘ e) i)^2 * d1 f (s ∘ e) i := by
+    simpa only [Function.comp_apply,rwMix,ds] using hfix (e i)
   have different : (z ∘ e) (.inl a) ≠ (z ∘ e) (.inr a) := by
-    apply distinguished_weights_differ f invf (.inl a) (by simp [f]) θ c hθ.ne'
+    apply af f invf (.inl a) (by simp [f]) θ c hθ.ne'
     intro i
     simpa only [rwMix,e.injective.eq_iff,Function.comp_apply] using hc (e i)
   refine ⟨s,hs,?_,opt,?_⟩
   · intro j
     obtain ⟨i,rfl⟩ := e.surjective j
-    have v := variance_lower f invf size (s ∘ e) (z ∘ e) (fun j => (hp _).le) sum_s
+    have v := cx f invf size (s ∘ e) (z ∘ e) (fun j => (hp _).le) sum_s
       (1/(θ+2)) (by positivity) (fun j => (hz _).2) sf i
     have ce : Fintype.card (ι ⊕ ι)=d := (Fintype.card_congr e).trans (Fintype.card_fin d)
     simpa only [ce,Function.comp_apply] using v
   · intro U hU
-    apply pull_inj e
+    apply e3 e
     dsimp only
-    have translated V (hV : V=diagReal z*covarianceMap (projectFamily e r) V*diagReal z) :
-        V.submatrix e e=diagReal (z ∘ e)*noiseCov (V.submatrix e e)*diagReal (z ∘ e) := by
+    have translated V (hV : V=diagReal z*covarianceMap (db e r) V*diagReal z) :
+        V.submatrix e e=diagReal (z ∘ e)*er (V.submatrix e e)*diagReal (z ∘ e) := by
       have hv := congrArg (fun M : CMat d => M.submatrix e e) hV
-      simpa only [← submatrix_mul_equiv _ _ e e e,project_covariance,transport_diagonal] using hv
-    apply normalized_fixed_trace_unique (s ∘ e) (z ∘ e) (fun j => hp _) sum_s
+      simpa only [← submatrix_mul_equiv _ _ e e e,bz,bx] using hv
+    apply ad (s ∘ e) (z ∘ e) (fun j => hp _) sum_s
       (fun j => (hz _).1) sf a different _ _ (translated _ (fix U hU)) (translated _ (fix _ opt))
     have ht (V : CMat d) : (V.submatrix e e).trace=V.trace :=
       e.sum_comp (fun j => V j j)
@@ -1506,47 +1506,47 @@ namespace SpikePhase.Cov
 open Matrix Finset OMA.S_arxiv_2606_14687
 variable {ι : Type*} [Fintype ι] [DecidableEq ι] {d k : ℕ}
 
-theorem project_symmetric (e : ι ⊕ ι ≃ Fin d) (r : Fin k ≃ Directions ι) (j : Fin k) :
-    (projectFamily e r j).IsSymm := (coefficient_symmetric (r j)).submatrix e.symm
+theorem b7 (e : ι ⊕ ι ≃ Fin d) (r : Fin k ≃ d6 ι) (j : Fin k) :
+    (db e r j).IsSymm := (ba (r j)).submatrix e.symm
 
-theorem project_isotropic [Nonempty ι] (e : ι ⊕ ι ≃ Fin d) (r : Fin k ≃ Directions ι) :
-    (∑ j, projectFamily e r j * projectFamily e r j) = 1 := by
-  have h := coefficients_isotropic (ι := ι)
-  have eq j : projectFamily e r j * projectFamily e r j =
-      (gaussianCoefficient (r j)*gaussianCoefficient (r j)).submatrix e.symm e.symm := by
+theorem b8 [Nonempty ι] (e : ι ⊕ ι ≃ Fin d) (r : Fin k ≃ d6 ι) :
+    (∑ j, db e r j * db e r j) = 1 := by
+  have h := a1 (ι := ι)
+  have eq j : db e r j * db e r j =
+      (bn (r j)*bn (r j)).submatrix e.symm e.symm := by
     exact submatrix_mul_equiv _ _ _ e.symm _
   simp only [eq]
   ext i l
   have t := congrFun (congrFun h (e.symm i)) (e.symm l)
   simp only [Matrix.sum_apply] at t ⊢
   simp only [submatrix_apply]
-  rw [r.sum_comp (fun u => (gaussianCoefficient u*gaussianCoefficient u) (e.symm i) (e.symm l))]
+  rw [r.sum_comp (fun u => (bn u*bn u) (e.symm i) (e.symm l))]
   simpa only [Matrix.one_apply,e.symm.injective.eq_iff] using t
 
 omit [DecidableEq ι] in
-private theorem pull_sum {α : Type*} [AddCommMonoid α] (e : ι ⊕ ι ≃ Fin d)
+private theorem e4 {α : Type*} [AddCommMonoid α] (e : ι ⊕ ι ≃ Fin d)
     (F : Fin d → Fin d → α) :
     (∑ i, ∑ j, F (e i) (e j)) = ∑ i, ∑ j, F i j := by
   simp only [e.sum_comp]
   exact e.sum_comp (fun i => ∑ j, F i j)
 
-theorem project_covariance_bound [Nonempty ι] (e : ι ⊕ ι ≃ Fin d) (r : Fin k ≃ Directions ι) :
-    boundsCovariance (projectFamily e r) (2 / Real.sqrt d) := by
+theorem ao [Nonempty ι] (e : ι ⊕ ι ≃ Fin d) (r : Fin k ≃ d6 ι) :
+    boundsCovariance (db e r) (2 / Real.sqrt d) := by
   have c : Fintype.card (ι ⊕ ι)=d := (Fintype.card_congr e).trans (Fintype.card_fin d)
   have hp : 0 < (d:ℝ) := by rw [← c]; exact_mod_cast Fintype.card_pos
   have norm : (2/Real.sqrt (d:ℝ))^2=8*(scale ι)^2 := by
     rw [scale,c,div_pow,Real.sq_sqrt hp.le,inv_pow,Real.sq_sqrt (by positivity)]
     field_simp; ring
   refine ⟨by positivity,fun B => ?_⟩
-  have h := frobenius_bound (B.submatrix e e)
-  have pair (j : Fin k) : (∑ i, ∑ l, projectFamily e r j i l * B i l) =
-      pairing (gaussianCoefficient (r j)) (B.submatrix e e) := by
-    rw [← pull_sum e (fun i l => projectFamily e r j i l*B i l)]
-    simp [projectFamily,pairing,submatrix_apply]
+  have h := co (B.submatrix e e)
+  have pair (j : Fin k) : (∑ i, ∑ l, db e r j i l * B i l) =
+      e7 (bn (r j)) (B.submatrix e e) := by
+    rw [← e4 e (fun i l => db e r j i l*B i l)]
+    simp [db,e7,submatrix_apply]
   rw [norm]
   simp only [pair]
-  rw [r.sum_comp (fun u => (pairing (gaussianCoefficient u) (B.submatrix e e))^2)]
-  simpa only [submatrix_apply,pull_sum e (fun i j => B i j^2)] using h
+  rw [r.sum_comp (fun u => (e7 (bn u) (B.submatrix e e))^2)]
+  simpa only [submatrix_apply,e4 e (fun i j => B i j^2)] using h
 
 end SpikePhase.Cov
 
@@ -1556,7 +1556,7 @@ open MeasureTheory MvPolynomial ProbabilityTheory
 
 /-- One deterministic witness suffices to rule out a polynomial degeneracy
 almost surely for independent atomless coordinates. -/
-theorem polynomial_nonzero_ae (μ : Measure ℝ) [IsProbabilityMeasure μ] [NullSingletonClass μ]
+theorem bb (μ : Measure ℝ) [IsProbabilityMeasure μ] [NullSingletonClass μ]
     (n : ℕ) (P : MvPolynomial (Fin n) ℝ) (v : Fin n → ℝ) (hv : eval v P ≠ 0) :
     ∀ᵐ x ∂Measure.pi (fun _ : Fin n => μ), eval x P ≠ 0 := by
   classical
@@ -1605,19 +1605,19 @@ theorem polynomial_nonzero_ae (μ : Measure ℝ) [IsProbabilityMeasure μ] [Null
     rwa [Fin.cons_self_tail] at hx
 /-- A square polynomial matrix which is invertible at one noise value is
 nonsingular almost surely for the standard Gaussian coordinates. -/
-theorem gaussian_determinant_nonzero {ι : Type*} [Fintype ι] [DecidableEq ι] (n : ℕ)
+theorem ag {ι : Type*} [Fintype ι] [DecidableEq ι] (n : ℕ)
     (A : Matrix ι ι (MvPolynomial (Fin n) ℝ)) (v : Fin n → ℝ)
     (hv : (A.map (eval v)).det ≠ 0) :
     ∀ᵐ x ∂Measure.pi (fun _ : Fin n => gaussianReal 0 1), (A.map (eval x)).det ≠ 0 := by
   let : NullSingletonClass (gaussianReal 0 1) := nullSingletonClass_gaussianReal one_ne_zero
   have eq (x : Fin n → ℝ) : eval x A.det = (A.map (eval x)).det := (eval x).map_det A
-  simpa only [eq] using polynomial_nonzero_ae (gaussianReal 0 1) n A.det v ((eq v).symm ▸ hv)
+  simpa only [eq] using bb (gaussianReal 0 1) n A.det v ((eq v).symm ▸ hv)
 
 /-- For a linear Gaussian matrix family, arbitrary prescribed powers of
 the noise applied to deterministic seed columns generically span as soon
 as one set of coefficients gives a nonsingular matrix. Multiple seeds
 allow the real and imaginary coordinates of the Hermitian model. -/
-theorem gaussian_krylov_nonzero {ι : Type*} [Fintype ι] [DecidableEq ι]
+theorem av {ι : Type*} [Fintype ι] [DecidableEq ι]
     (n : ℕ) (A : Fin n → Matrix ι ι ℝ) (power : ι → ℕ) (seed : ι → ι → ℝ)
     (v : Fin n → ℝ)
     (hv : (Matrix.of fun i j => (((∑ h, v h • A h)^power j).mulVec (seed j)) i).det ≠ 0) :
@@ -1637,7 +1637,7 @@ theorem gaussian_krylov_nonzero {ι : Type*} [Fintype ι] [DecidableEq ι]
     ext i j
     change eval x (((G^power j).mulVec (fun a => C (seed j a))) i) = _
     simp only [RingHom.map_mulVec,Matrix.map_pow,g,Function.comp_def,eval_C,Matrix.of_apply]
-  simpa only [b] using gaussian_determinant_nonzero n B v (by rwa [b])
+  simpa only [b] using ag n B v (by rwa [b])
 
 end SpikePhase
 
@@ -1647,7 +1647,7 @@ open Matrix Finset
 
 /-- For an upper Hessenberg matrix with unit first subdiagonal, the Krylov
 matrix of the first coordinate is upper triangular with unit diagonal. -/
-theorem hessenberg_krylov_det {n : ℕ} (H : Matrix (Fin n) (Fin n) ℝ)
+theorem be {n : ℕ} (H : Matrix (Fin n) (Fin n) ℝ)
     (below : ∀ i j : Fin n, j.val+1 < i.val → H i j=0)
     (edge : ∀ i j : Fin n, j.val+1 = i.val → H i j=1) :
     (Matrix.of fun i j : Fin n => ((H^j.val).mulVec (fun a => if a.val=0 then 1 else 0)) i).det=1 := by
@@ -1685,10 +1685,10 @@ theorem hessenberg_krylov_det {n : ℕ} (H : Matrix (Fin n) (Fin n) ℝ)
   rw [front _ _ le_rfl,if_pos rfl]
 
 /-- The real symmetric adjacency matrix of a path gives an explicit witness. -/
-theorem path_krylov_det (n : ℕ) :
+theorem cq (n : ℕ) :
     let H : Matrix (Fin n) (Fin n) ℝ := fun i j => if i.val+1=j.val ∨ j.val+1=i.val then 1 else 0
     (Matrix.of fun i j : Fin n => ((H^j.val).mulVec (fun a => if a.val=0 then 1 else 0)) i).det=1 := by
-  apply hessenberg_krylov_det
+  apply be
   · intro i j h; exact if_neg (by omega)
   · intro i j h; exact if_pos (Or.inr h)
 end SpikePhase
@@ -1698,7 +1698,7 @@ namespace SpikePhase
 open Matrix
 variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 
-theorem eigenvector_hits_seed (H : Matrix ι ι ℝ) (sym : H.transpose=H)
+theorem bf (H : Matrix ι ι ℝ) (sym : H.transpose=H)
     (power : ι → ℕ) (seed : ι → ι → ℝ)
     (full : (Matrix.of fun i j => ((H^power j).mulVec (seed j)) i).det ≠ 0)
     (u : ι → ℝ) (nonzero : u ≠ 0) (ev : ℝ) (eig : H.mulVec u=ev • u) :
@@ -1718,7 +1718,7 @@ theorem eigenvector_hits_seed (H : Matrix ι ι ℝ) (sym : H.transpose=H)
   exact funext fun j => annihilate j _
 
 omit [DecidableEq ι] in
-theorem spiked_top_overlap (W : Matrix ι ι ℝ) (v z u : ι → ℝ) (θ a b : ℝ)
+theorem b0 (W : Matrix ι ι ℝ) (v z u : ι → ℝ) (θ a b : ℝ)
     (hθ : 0 < θ) (hz : z ⬝ᵥ z = 1) (hu : u ⬝ᵥ u = 1)
     (overlap : v ⬝ᵥ z ≠ 0) (ez : W.mulVec z = a • z)
     (eu : (θ • vecMulVec v v + W).mulVec u = b • u)
@@ -1748,39 +1748,39 @@ end SpikePhase
 namespace SpikePhase
 open Matrix MeasureTheory ProbabilityTheory
 
-noncomputable def pathMatrix (n : ℕ) : Matrix (Fin n) (Fin n) ℝ :=
+noncomputable def ec (n : ℕ) : Matrix (Fin n) (Fin n) ℝ :=
   fun i j => if i.val+1=j.val ∨ j.val+1=i.val then 1 else 0
 
-def pathPower {n : ℕ} : Fin n ⊕ Fin n → ℕ := Sum.elim Fin.val Fin.val
+def ek {n : ℕ} : Fin n ⊕ Fin n → ℕ := Sum.elim Fin.val Fin.val
 
-def pairedSeed {n : ℕ} (j : Fin n ⊕ Fin n) : Fin n ⊕ Fin n → ℝ :=
+def ed {n : ℕ} (j : Fin n ⊕ Fin n) : Fin n ⊕ Fin n → ℝ :=
   let v : Fin n → ℝ := fun i => if i.val=0 then 1 else 0
   j.elim (fun _ => Sum.elim v 0) (fun _ => Sum.elim 0 v)
 
 /-- The two seeds are the real and imaginary parts of the first complex
 coordinate. At the realified path their joint Krylov determinant is one. -/
-theorem paired_path_witness (n : ℕ) :
-    let W := fromBlocks (pathMatrix n) 0 0 (pathMatrix n)
-    (Matrix.of fun i j : Fin n ⊕ Fin n => ((W^pathPower j).mulVec (pairedSeed j)) i).det=1 := by
-  let H := pathMatrix n
+theorem bp (n : ℕ) :
+    let W := fromBlocks (ec n) 0 0 (ec n)
+    (Matrix.of fun i j : Fin n ⊕ Fin n => ((W^ek j).mulVec (ed j)) i).det=1 := by
+  let H := ec n
   let v : Fin n → ℝ := fun i => if i.val=0 then 1 else 0
   let B := Matrix.of fun i j : Fin n => ((H^j.val).mulVec v) i
-  have hb : B.det=1 := path_krylov_det n
+  have hb : B.det=1 := cq n
   have e : (Matrix.of fun i j : Fin n ⊕ Fin n =>
-      (((fromBlocks H 0 0 H)^pathPower j).mulVec (pairedSeed j)) i) = fromBlocks B 0 0 B := by
+      (((fromBlocks H 0 0 H)^ek j).mulVec (ed j)) i) = fromBlocks B 0 0 B := by
     ext (i|i) (j|j) <;>
-      simp [fromBlocks_diagonal_pow,fromBlocks_mulVec,pathPower,pairedSeed,B,v,
+      simp [fromBlocks_diagonal_pow,fromBlocks_mulVec,ek,ed,B,v,
         Function.comp_def] <;> change ((H^j.val).mulVec (0 : Fin n → ℝ)) i = 0 <;> simp
   change (Matrix.of _).det=1
   rw [e,det_fromBlocks_zero₂₁,hb,mul_one]
 
-theorem gaussian_paired_path_spans (n k : ℕ)
+theorem ai (n k : ℕ)
     (A : Fin k → Matrix (Fin n ⊕ Fin n) (Fin n ⊕ Fin n) ℝ) (g : Fin k → ℝ)
-    (witness : (∑ h, g h • A h) = fromBlocks (pathMatrix n) 0 0 (pathMatrix n)) :
+    (witness : (∑ h, g h • A h) = fromBlocks (ec n) 0 0 (ec n)) :
     ∀ᵐ x ∂Measure.pi (fun _ : Fin k => gaussianReal 0 1),
-      (Matrix.of fun i j => (((∑ h, x h • A h)^pathPower j).mulVec (pairedSeed j)) i).det ≠ 0 := by
-  apply gaussian_krylov_nonzero k A pathPower pairedSeed g
-  rw [witness,paired_path_witness]; exact one_ne_zero
+      (Matrix.of fun i j => (((∑ h, x h • A h)^ek j).mulVec (ed j)) i).det ≠ 0 := by
+  apply av k A ek ed g
+  rw [witness,bp]; exact one_ne_zero
 end SpikePhase
 
 
@@ -1788,39 +1788,39 @@ namespace SpikePhase.Cov
 open Matrix Finset MeasureTheory ProbabilityTheory
 variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 
-private theorem sum_sym (H : Matrix ι ι ℝ) (sym : H.transpose = H) :
-    ∑ i, ∑ j, (H i j / 2) • symEdge i j = H := by
+private theorem e9 (H : Matrix ι ι ℝ) (sym : H.transpose = H) :
+    ∑ i, ∑ j, (H i j / 2) • e5 i j = H := by
   ext a b
-  simp only [Matrix.sum_apply,Matrix.smul_apply,smul_eq_mul,symEdge,Matrix.add_apply,mul_add,sum_add_distrib]
+  simp only [Matrix.sum_apply,Matrix.smul_apply,smul_eq_mul,e5,Matrix.add_apply,mul_add,sum_add_distrib]
   simp [Matrix.single_apply,ite_and,mul_ite]
   have h : H b a=H a b := congrFun (congrFun sym a) b
   linarith
 
 /-- The normalized realified noise can realize the real representation of
 every real symmetric matrix. -/
-theorem realize_real_block [Nonempty ι] (H : Matrix ι ι ℝ) (sym : H.transpose=H) :
-    ∃ g : Directions ι → ℝ, (∑ j, g j • gaussianCoefficient j) = fromBlocks H 0 0 H := by
-  let g : Directions ι → ℝ := Sum.elim (fun p => H p.1 p.2/(2*scale ι)) (fun _ => 0)
+theorem b1 [Nonempty ι] (H : Matrix ι ι ℝ) (sym : H.transpose=H) :
+    ∃ g : d6 ι → ℝ, (∑ j, g j • bn j) = fromBlocks H 0 0 H := by
+  let g : d6 ι → ℝ := Sum.elim (fun p => H p.1 p.2/(2*scale ι)) (fun _ => 0)
   have hd : 0 < (Fintype.card (ι ⊕ ι) : ℝ) := by exact_mod_cast Fintype.card_pos
   have nz : scale ι ≠ 0 := by unfold scale; positivity
   have ss (a : ℝ) : a/(2*scale ι)*scale ι=a/2 := by field_simp
   refine ⟨g,?_⟩
   simp only [Fintype.sum_sum_type,Fintype.sum_prod_type,g,Sum.elim_inl,Sum.elim_inr,
-    zero_mul,zero_smul,sum_const_zero,add_zero,gaussianCoefficient,smul_smul,ss,coefficient]
-  have h := sum_sym H sym
+    zero_mul,zero_smul,sum_const_zero,add_zero,bn,smul_smul,ss,dt]
+  have h := e9 H sym
   ext (a|a) (b|b) <;>
-    simp only [Matrix.sum_apply,Matrix.smul_apply,realEdge,fromBlocks_apply₁₁,fromBlocks_apply₁₂,
+    simp only [Matrix.sum_apply,Matrix.smul_apply,em,fromBlocks_apply₁₁,fromBlocks_apply₁₂,
       fromBlocks_apply₂₁,fromBlocks_apply₂₂,Matrix.zero_apply,smul_eq_mul,mul_zero,sum_const_zero]
     <;> first | simpa only [Matrix.sum_apply,Matrix.smul_apply,smul_eq_mul] using congrFun (congrFun h a) b | rfl
 
-theorem hermitian_realification_cyclic (n k : ℕ) [Nonempty (Fin n)] (r : Fin k ≃ Directions (Fin n)) :
+theorem ac (n k : ℕ) [Nonempty (Fin n)] (r : Fin k ≃ d6 (Fin n)) :
     ∀ᵐ x ∂Measure.pi (fun _ : Fin k => gaussianReal 0 1),
-      (Matrix.of fun i j => (((∑ h, x h • gaussianCoefficient (r h))^pathPower j).mulVec (pairedSeed j)) i).det ≠ 0 := by
-  have sym : (pathMatrix n).transpose=pathMatrix n := by
-    ext i j; simp [pathMatrix,Matrix.transpose_apply,or_comm]
-  obtain ⟨g,hg⟩ := realize_real_block (pathMatrix n) sym
-  exact gaussian_paired_path_spans n k (fun h => gaussianCoefficient (r h)) (g ∘ r)
-    ((r.sum_comp (fun u => g u • gaussianCoefficient u)).trans hg)
+      (Matrix.of fun i j => (((∑ h, x h • bn (r h))^ek j).mulVec (ed j)) i).det ≠ 0 := by
+  have sym : (ec n).transpose=ec n := by
+    ext i j; simp [ec,Matrix.transpose_apply,or_comm]
+  obtain ⟨g,hg⟩ := b1 (ec n) sym
+  exact ai n k (fun h => bn (r h)) (g ∘ r)
+    ((r.sum_comp (fun u => g u • bn u)).trans hg)
 
 end SpikePhase.Cov
 
@@ -1830,7 +1830,7 @@ variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 
 /-- A commuting orthogonal complex structure converts overlap with either seed
 into overlap with v in the very same real eigenspace. -/
-theorem rotate_to_signal (W J : Matrix ι ι ℝ) (a : ℝ) (z v : ι → ℝ)
+theorem ci (W J : Matrix ι ι ℝ) (a : ℝ) (z v : ι → ℝ)
     (comm : J*W=W*J) (skew : J.transpose = -J) (orth : J.transpose*J=1)
     (eig : W.mulVec z=a • z) (unit : z ⬝ᵥ z=1)
     (hit : z ⬝ᵥ v ≠ 0 ∨ z ⬝ᵥ J.mulVec v ≠ 0) :
@@ -1853,7 +1853,7 @@ variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 
 /-- Joint cyclicity before the spike forces the phase coordinate of every
 leading unit eigenvector after the spike to vanish. -/
-theorem joint_cyclic_phase_zero (W J : Matrix ι ι ℝ) (a b θ : ℝ)
+theorem aw (W J : Matrix ι ι ℝ) (a b θ : ℝ)
     (z u v : ι → ℝ) (power : ι → ℕ) (seed : ι → ι → ℝ)
     (seeds : ∀ j, seed j = v ∨ seed j = J.mulVec v)
     (full : (Matrix.of fun i j => ((W^power j).mulVec (seed j)) i).det ≠ 0)
@@ -1865,32 +1865,32 @@ theorem joint_cyclic_phase_zero (W J : Matrix ι ι ℝ) (a b θ : ℝ)
     (maxu : ∀ x, x ⬝ᵥ (θ • vecMulVec v v + W).mulVec x ≤ b*(x ⬝ᵥ x)) :
     a < b ∧ v ⬝ᵥ u ≠ 0 ∧ u ⬝ᵥ J.mulVec v = 0 := by
   have nz : z ≠ 0 := by rintro rfl; simp at hz
-  obtain ⟨j,hj⟩ := eigenvector_hits_seed W sym power seed full z nz a ez
+  obtain ⟨j,hj⟩ := bf W sym power seed full z nz a ez
   have hits : z ⬝ᵥ v ≠ 0 ∨ z ⬝ᵥ J.mulVec v ≠ 0 := by
     rcases seeds j with h|h
     · exact Or.inl (h ▸ hj)
     · exact Or.inr (h ▸ hj)
-  obtain ⟨y,ey,hy,ov⟩ := rotate_to_signal W J a z v comm skew orth ez hz hits
-  obtain ⟨gap,overlap⟩ := spiked_top_overlap W v y u θ a b positive hy hu ov ey eu maxz maxu
-  exact ⟨gap,overlap,phase_coordinate_zero J W skew sym comm positive.ne' v u overlap eu⟩
+  obtain ⟨y,ey,hy,ov⟩ := ci W J a z v comm skew orth ez hz hits
+  obtain ⟨gap,overlap⟩ := b0 W v y u θ a b positive hy hu ov ey eu maxz maxu
+  exact ⟨gap,overlap,a7 J W skew sym comm positive.ne' v u overlap eu⟩
 
 end SpikePhase
 namespace SpikePhase.Cov
 open Matrix MeasureTheory ProbabilityTheory
 
-private theorem coefficient_commutes {ι : Type*} [Fintype ι] [DecidableEq ι]
-    (u : Directions ι) : phase * gaussianCoefficient u = gaussianCoefficient u * phase := by
+private theorem bj {ι : Type*} [Fintype ι] [DecidableEq ι]
+    (u : d6 ι) : phase * bn u = bn u * phase := by
   cases u with
-  | inl q => simp [gaussianCoefficient,coefficient,realEdge,phase,fromBlocks_multiply]
-  | inr q => simp [gaussianCoefficient,coefficient,imagEdge,phase,fromBlocks_multiply]
+  | inl q => simp [bn,dt,em,phase,fromBlocks_multiply]
+  | inr q => simp [bn,dt,en,phase,fromBlocks_multiply]
 
 /-- In the actual realified noise ensemble every leading unit spike eigenvector
 has zero phase coordinate almost surely, simultaneously for all positive spike strengths. -/
-theorem gaussian_phase_vanishes (n k : ℕ) [Nonempty (Fin n)] (r : Fin k ≃ Directions (Fin n)) :
+theorem ax (n k : ℕ) [Nonempty (Fin n)] (r : Fin k ≃ d6 (Fin n)) :
     let e : Fin n → ℝ := fun i => if i.val=0 then 1 else 0
     let v : Fin n ⊕ Fin n → ℝ := Sum.elim e 0
     ∀ᵐ x ∂Measure.pi (fun _ : Fin k => gaussianReal 0 1),
-      let W := ∑ j, x j • gaussianCoefficient (r j)
+      let W := ∑ j, x j • bn (r j)
       ∀ (a b θ : ℝ) (z u : Fin n ⊕ Fin n → ℝ), 0 < θ →
         W.mulVec z=a • z → z ⬝ᵥ z=1 → u ⬝ᵥ u=1 →
         (θ • vecMulVec v v + W).mulVec u=b • u →
@@ -1898,19 +1898,19 @@ theorem gaussian_phase_vanishes (n k : ℕ) [Nonempty (Fin n)] (r : Fin k ≃ Di
         (∀ y, y ⬝ᵥ (θ • vecMulVec v v + W).mulVec y ≤ b*(y ⬝ᵥ y)) →
         a < b ∧ v ⬝ᵥ u ≠ 0 ∧ u ⬝ᵥ phase.mulVec v=0 := by
   dsimp only
-  filter_upwards [hermitian_realification_cyclic n k r] with x full
+  filter_upwards [ac n k r] with x full
   intro a b θ z u pos ez hz hu eu maxz maxu
-  apply joint_cyclic_phase_zero _ _ _ _ _ z u _ pathPower pairedSeed _ full _ _ phase_skew _ pos ez hz hu eu maxz maxu
+  apply aw _ _ _ _ _ z u _ ek ed _ full _ _ d0 _ pos ez hz hu eu maxz maxu
   · intro j
     cases j with
     | inl j => exact Or.inl rfl
     | inr j =>
       right
-      ext (i|i) <;> simp [pairedSeed,phase,fromBlocks_mulVec,Function.comp_def]
+      ext (i|i) <;> simp [ed,phase,fromBlocks_mulVec,Function.comp_def]
       change 0 = ((-1 : Matrix (Fin n) (Fin n) ℝ).mulVec 0) i
       simp
-  · simp only [transpose_sum,transpose_smul,(coefficient_symmetric _).eq]
-  · simp only [Matrix.mul_sum,Matrix.sum_mul,Matrix.mul_smul,Matrix.smul_mul,coefficient_commutes]
+  · simp only [transpose_sum,transpose_smul,(ba _).eq]
+  · simp only [Matrix.mul_sum,Matrix.sum_mul,Matrix.mul_smul,Matrix.smul_mul,bj]
   · simp [phase,fromBlocks_transpose,fromBlocks_multiply,fromBlocks_one]
 end SpikePhase.Cov
 
@@ -1922,21 +1922,21 @@ scoped instance matMeasurable : MeasurableSpace (Matrix ι ι ℝ) := borel _
 scoped instance matBorel : BorelSpace (Matrix ι ι ℝ) := ⟨rfl⟩
 
 /-- Positive normalization of the unspiked resolvent at the post-spike eigenvalue. -/
-noncomputable def orientedResolvent (D : Matrix ι ι ℝ) (v : ι → ℝ) : ι → ℝ :=
+noncomputable def b9 (D : Matrix ι ι ℝ) (v : ι → ℝ) : ι → ℝ :=
   let y := D⁻¹.mulVec v
   (Real.sqrt (y ⬝ᵥ y))⁻¹ • y
 
-theorem measurable_orientedResolvent (v : ι → ℝ) :
-    Measurable (fun D : Matrix ι ι ℝ => orientedResolvent D v) := by
+theorem ah (v : ι → ℝ) :
+    Measurable (fun D : Matrix ι ι ℝ => b9 D v) := by
   have invM : Measurable (fun D : Matrix ι ι ℝ => D⁻¹) := by
     simp only [Matrix.inv_def,Ring.inverse_eq_inv]
     exact continuous_id.matrix_det.measurable.inv.smul continuous_id.matrix_adjugate.measurable
   have y : Measurable (fun D : Matrix ι ι ℝ => D⁻¹.mulVec v) := by
     exact (continuous_id.matrix_mulVec continuous_const).measurable.comp invM
-  unfold orientedResolvent dotProduct
+  unfold b9 dotProduct
   fun_prop (disch := assumption)
 
-theorem resolvent_above_spectrum (W : Matrix ι ι ℝ) {a b : ℝ} (gap : a < b)
+theorem ap (W : Matrix ι ι ℝ) {a b : ℝ} (gap : a < b)
     (bound : ∀ x, x ⬝ᵥ W.mulVec x ≤ a * (x ⬝ᵥ x)) :
     IsUnit (b • (1 : Matrix ι ι ℝ) - W).det := by
   apply isUnit_iff_ne_zero.mpr
@@ -1950,13 +1950,13 @@ theorem resolvent_above_spectrum (W : Matrix ι ι ℝ) {a b : ℝ} (gap : a < b
     simpa using h
   linarith [mul_lt_mul_of_pos_right gap pos]
 
-theorem orientedResolvent_eq_unit (D : Matrix ι ι ℝ) (v u : ι → ℝ) (c : ℝ)
+theorem ak (D : Matrix ι ι ℝ) (v u : ι → ℝ) (c : ℝ)
     (det : IsUnit D.det) (hc : 0 < c) (unit : u ⬝ᵥ u=1)
-    (equation : D.mulVec u=c • v) : orientedResolvent D v=u := by
+    (equation : D.mulVec u=c • v) : b9 D v=u := by
   have h := congrArg (fun y => D⁻¹.mulVec y) equation
   rw [mulVec_mulVec,D.nonsing_inv_mul det,one_mulVec,mulVec_smul] at h
   have y : D⁻¹.mulVec v=c⁻¹ • u := by rw [h,inv_smul_smul₀ hc.ne']
-  unfold orientedResolvent
+  unfold b9
   rw [y]
   dsimp only
   rw [smul_dotProduct,dotProduct_smul,unit]
@@ -1967,22 +1967,22 @@ namespace SpikePhase
 open Matrix
 variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 
-noncomputable def rayleighTop (W : Matrix ι ι ℝ) : ℝ :=
+noncomputable def dv (W : Matrix ι ι ℝ) : ℝ :=
   sSup ((fun z : EuclideanSpace ℝ ι => z.ofLp ⬝ᵥ W.mulVec z.ofLp) ''
     Metric.sphere (0 : EuclideanSpace ℝ ι) 1)
 
-private theorem continuous_rayleigh_form :
+private theorem aq :
     Continuous (fun q : Matrix ι ι ℝ × EuclideanSpace ℝ ι =>
       q.2.ofLp ⬝ᵥ q.1.mulVec q.2.ofLp) := by
   unfold Matrix.mulVec dotProduct
   fun_prop
 
-theorem continuous_rayleighTop : Continuous (rayleighTop (ι := ι)) :=
-  (isCompact_sphere _ _).continuous_sSup continuous_rayleigh_form
+theorem a2 : Continuous (dv (ι := ι)) :=
+  (isCompact_sphere _ _).continuous_sSup aq
 
-theorem rayleighTop_eq (W : Matrix ι ι ℝ) (u : ι → ℝ) (b : ℝ)
+theorem c3 (W : Matrix ι ι ℝ) (u : ι → ℝ) (b : ℝ)
     (unit : u ⬝ᵥ u = 1) (eig : W.mulVec u = b • u)
-    (bound : ∀ y, y ⬝ᵥ W.mulVec y ≤ b*(y ⬝ᵥ y)) : rayleighTop W=b := by
+    (bound : ∀ y, y ⬝ᵥ W.mulVec y ≤ b*(y ⬝ᵥ y)) : dv W=b := by
   let z : EuclideanSpace ℝ ι := WithLp.toLp 2 u
   have sq (t : EuclideanSpace ℝ ι) : ‖t‖^2=t.ofLp ⬝ᵥ t.ofLp := by
     rw [EuclideanSpace.real_norm_sq_eq]
@@ -2010,24 +2010,24 @@ open Matrix
 variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 
 /-- A Borel choice defined for every noise matrix, including exceptional inputs. -/
-noncomputable def selectSpike (θ : ℝ) (v : ι → ℝ) (W : Matrix ι ι ℝ) : ι → ℝ :=
-  orientedResolvent (rayleighTop (θ • vecMulVec v v + W) • (1 : Matrix ι ι ℝ) - W) v
+noncomputable def dw (θ : ℝ) (v : ι → ℝ) (W : Matrix ι ι ℝ) : ι → ℝ :=
+  b9 (dv (θ • vecMulVec v v + W) • (1 : Matrix ι ι ℝ) - W) v
 
-theorem measurable_selectSpike (θ : ℝ) (v : ι → ℝ) : Measurable (selectSpike θ v) := by
-  apply (measurable_orientedResolvent v).comp
-  exact (((continuous_rayleighTop.comp (continuous_const.add continuous_id)).smul continuous_const).sub continuous_id).measurable
+theorem a3 (θ : ℝ) (v : ι → ℝ) : Measurable (dw θ v) := by
+  apply (ah v).comp
+  exact (((a2.comp (continuous_const.add continuous_id)).smul continuous_const).sub continuous_id).measurable
 
 /-- Once the strict eigenvalue gap holds this Borel choice agrees with
 every positively oriented unit leading eigenvector. -/
-theorem selectSpike_eq (W : Matrix ι ι ℝ) (u v : ι → ℝ) (θ a b : ℝ)
+theorem c4 (W : Matrix ι ι ℝ) (u v : ι → ℝ) (θ a b : ℝ)
     (pos : 0 < θ) (overlap : 0 < v ⬝ᵥ u) (unit : u ⬝ᵥ u=1) (gap : a < b)
     (ew : (θ • vecMulVec v v + W).mulVec u=b • u)
     (bw : ∀ y, y ⬝ᵥ W.mulVec y ≤ a*(y ⬝ᵥ y))
     (bs : ∀ y, y ⬝ᵥ (θ • vecMulVec v v + W).mulVec y ≤ b*(y ⬝ᵥ y)) :
-    selectSpike θ v W=u := by
-  unfold selectSpike
-  rw [rayleighTop_eq _ u b unit ew bs]
-  apply orientedResolvent_eq_unit _ _ _ (θ*(v ⬝ᵥ u)) (resolvent_above_spectrum _ gap bw)
+    dw θ v W=u := by
+  unfold dw
+  rw [c3 _ u b unit ew bs]
+  apply ak _ _ _ (θ*(v ⬝ᵥ u)) (ap _ gap bw)
     (mul_pos pos overlap) unit
   have act : (vecMulVec v v).mulVec u=(v ⬝ᵥ u) • v := by
     ext i
@@ -2039,7 +2039,7 @@ namespace SpikePhase
 open Matrix
 variable {ι : Type*} [Fintype ι] [DecidableEq ι] [Nonempty ι]
 
-theorem exists_top_unit (W : Matrix ι ι ℝ) (sym : W.IsSymm) :
+theorem cr (W : Matrix ι ι ℝ) (sym : W.IsSymm) :
     ∃ (a : ℝ) (z : ι → ℝ), z ⬝ᵥ z=1 ∧ W.mulVec z=a • z ∧
       ∀ y, y ⬝ᵥ W.mulVec y ≤ a*(y ⬝ᵥ y) := by
   have h : W.IsHermitian := isHermitian_iff_isSymm.mpr sym
@@ -2070,12 +2070,12 @@ namespace SpikePhase
 open Matrix
 variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 
-private theorem exists_oriented_top [Nonempty ι] (M : Matrix ι ι ℝ) (sym : M.IsSymm)
+private theorem bq [Nonempty ι] (M : Matrix ι ι ℝ) (sym : M.IsSymm)
     (v : ι → ℝ) (hit : ∀ b u, u ⬝ᵥ u=1 → M.mulVec u=b • u →
       (∀ y, y ⬝ᵥ M.mulVec y ≤ b*(y ⬝ᵥ y)) → v ⬝ᵥ u ≠ 0) :
     ∃ b u, u ⬝ᵥ u=1 ∧ M.mulVec u=b • u ∧
       (∀ y, y ⬝ᵥ M.mulVec y ≤ b*(y ⬝ᵥ y)) ∧ 0 < v ⬝ᵥ u := by
-  obtain ⟨b,u,unit,eig,bound⟩ := exists_top_unit M sym
+  obtain ⟨b,u,unit,eig,bound⟩ := cr M sym
   rcases lt_or_gt_of_ne (hit b u unit eig bound) with neg|pos
   · refine ⟨b,-u,by simpa using unit,by rw [mulVec_neg,eig,smul_neg],bound,by simpa using neg⟩
   · exact ⟨b,u,unit,eig,bound,pos⟩
@@ -2084,32 +2084,32 @@ namespace Cov
 open MeasureTheory ProbabilityTheory
 /-- The canonical Borel selector is a positively oriented leading eigenvector
 with zero phase coordinate almost surely in the realified Hermitian ensemble. -/
-theorem gaussian_oriented_top (n k : ℕ) [Nonempty (Fin n)] (r : Fin k ≃ Directions (Fin n))
+theorem bg (n k : ℕ) [Nonempty (Fin n)] (r : Fin k ≃ d6 (Fin n))
     (θ : ℝ) (pos : 0 < θ) :
     let e : Fin n → ℝ := fun i => if i.val=0 then 1 else 0
     let v : Fin n ⊕ Fin n → ℝ := Sum.elim e 0
-    let W := fun x : Fin k → ℝ => ∑ j, x j • gaussianCoefficient (r j)
-    let u := fun x => selectSpike θ v (W x)
+    let W := fun x : Fin k → ℝ => ∑ j, x j • bn (r j)
+    let u := fun x => dw θ v (W x)
     Measurable u ∧ ∀ᵐ x ∂Measure.pi (fun _ : Fin k => gaussianReal 0 1),
       u x ⬝ᵥ u x=1 ∧ 0 < v ⬝ᵥ u x ∧ u x ⬝ᵥ phase.mulVec v=0 ∧
       ∃ b, (θ • vecMulVec v v + W x).mulVec (u x)=b • u x ∧
         ∀ y, y ⬝ᵥ (θ • vecMulVec v v + W x).mulVec y ≤ b*(y ⬝ᵥ y) := by
   intro e v W u
   constructor
-  · apply (measurable_selectSpike θ v).comp
+  · apply (a3 θ v).comp
     exact (show Continuous W by dsimp [W]; fun_prop).measurable
-  · filter_upwards [gaussian_phase_vanishes n k r] with x h
+  · filter_upwards [ax n k r] with x h
     have sym : (W x).IsSymm := by
       unfold Matrix.IsSymm W
-      simp only [transpose_sum,transpose_smul,(coefficient_symmetric _).eq]
+      simp only [transpose_sum,transpose_smul,(ba _).eq]
     have ss : (θ • vecMulVec v v + W x).IsSymm := by
       unfold Matrix.IsSymm
       rw [transpose_add,transpose_smul,transpose_vecMulVec,sym.eq]
-    obtain ⟨a,z,hz,ez,bw⟩ := exists_top_unit (W x) sym
-    obtain ⟨b,y,hy,ey,bs,ov⟩ := exists_oriented_top _ ss v (fun b y hy ey bs =>
+    obtain ⟨a,z,hz,ez,bw⟩ := cr (W x) sym
+    obtain ⟨b,y,hy,ey,bs,ov⟩ := bq _ ss v (fun b y hy ey bs =>
       (h a b θ z y pos ez hz hy ey bw bs).2.1)
     have facts := h a b θ z y pos ez hz hy ey bw bs
-    have eq : u x=y := selectSpike_eq (W x) y v θ a b pos ov hy facts.1 ey bw bs
+    have eq : u x=y := c4 (W x) y v θ a b pos ov hy facts.1 ey bw bs
     rw [eq]
     exact ⟨hy,ov,facts.2.2,b,ey,bs⟩
 end Cov
@@ -2119,58 +2119,58 @@ namespace SpikePhase.Cov
 open Matrix Finset MeasureTheory ProbabilityTheory
 variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 
-noncomputable def realNoiseScale (ι : Type*) [Fintype ι] : ℝ :=
+noncomputable def c5 (ι : Type*) [Fintype ι] : ℝ :=
   (Real.sqrt (2*((Fintype.card ι : ℝ)+1)))⁻¹
 
-noncomputable def realNoiseCoeff (j : ι × ι) : Matrix ι ι ℝ :=
-  realNoiseScale ι • symEdge j.1 j.2
+noncomputable def c6 (j : ι × ι) : Matrix ι ι ℝ :=
+  c5 ι • e5 j.1 j.2
 
-theorem realNoise_realizes (H : Matrix ι ι ℝ) (sym : H.transpose=H) :
-    ∃ g : ι × ι → ℝ, ∑ j, g j • realNoiseCoeff j=H := by
-  have pos : 0 < realNoiseScale ι := by unfold realNoiseScale; positivity
-  refine ⟨fun q => H q.1 q.2 / 2 / realNoiseScale ι,?_⟩
-  simp only [realNoiseCoeff,smul_smul,div_mul_cancel₀ _ pos.ne',Fintype.sum_prod_type]
-  exact sum_sym H sym
+theorem b2 (H : Matrix ι ι ℝ) (sym : H.transpose=H) :
+    ∃ g : ι × ι → ℝ, ∑ j, g j • c6 j=H := by
+  have pos : 0 < c5 ι := by unfold c5; positivity
+  refine ⟨fun q => H q.1 q.2 / 2 / c5 ι,?_⟩
+  simp only [c6,smul_smul,div_mul_cancel₀ _ pos.ne',Fintype.sum_prod_type]
+  exact e9 H sym
 
-theorem realNoise_cyclic (n k : ℕ) (r : Fin k ≃ Fin n × Fin n) :
+theorem cj (n k : ℕ) (r : Fin k ≃ Fin n × Fin n) :
     let v : Fin n → ℝ := fun a => if a.val=0 then 1 else 0
     ∀ᵐ x ∂Measure.pi (fun _ : Fin k => gaussianReal 0 1),
-      (Matrix.of fun i j : Fin n => (((∑ h, x h • realNoiseCoeff (r h))^j.val).mulVec v) i).det ≠ 0 := by
+      (Matrix.of fun i j : Fin n => (((∑ h, x h • c6 (r h))^j.val).mulVec v) i).det ≠ 0 := by
   intro v
-  have sym : (pathMatrix n).transpose=pathMatrix n := by
-    ext i j; simp [pathMatrix,Matrix.transpose_apply,or_comm]
-  obtain ⟨g,hg⟩ := realNoise_realizes (pathMatrix n) sym
-  apply gaussian_krylov_nonzero k (fun j => realNoiseCoeff (r j)) Fin.val (fun _ => v) (g ∘ r)
+  have sym : (ec n).transpose=ec n := by
+    ext i j; simp [ec,Matrix.transpose_apply,or_comm]
+  obtain ⟨g,hg⟩ := b2 (ec n) sym
+  apply av k (fun j => c6 (r j)) Fin.val (fun _ => v) (g ∘ r)
   simp only [Function.comp_apply]
-  rw [(r.sum_comp (fun j => g j • realNoiseCoeff j)).trans hg]
-  exact (path_krylov_det n).trans_ne one_ne_zero
+  rw [(r.sum_comp (fun j => g j • c6 j)).trans hg]
+  exact (cq n).trans_ne one_ne_zero
 
-theorem realNoise_oriented_top (n k : ℕ) [Nonempty (Fin n)] (r : Fin k ≃ Fin n × Fin n)
+theorem a4 (n k : ℕ) [Nonempty (Fin n)] (r : Fin k ≃ Fin n × Fin n)
     (θ : ℝ) (pos : 0 < θ) :
     let v : Fin n → ℝ := fun a => if a.val=0 then 1 else 0
-    let W := fun x : Fin k → ℝ => ∑ j, x j • realNoiseCoeff (r j)
-    let u := fun x => selectSpike θ v (W x)
+    let W := fun x : Fin k → ℝ => ∑ j, x j • c6 (r j)
+    let u := fun x => dw θ v (W x)
     Measurable u ∧ ∀ᵐ x ∂Measure.pi (fun _ : Fin k => gaussianReal 0 1),
       u x ⬝ᵥ u x=1 ∧ 0 < v ⬝ᵥ u x ∧ ∃ b,
         (θ • vecMulVec v v + W x).mulVec (u x)=b • u x ∧
         ∀ y, y ⬝ᵥ (θ • vecMulVec v v + W x).mulVec y ≤ b*(y ⬝ᵥ y) := by
   intro v W u
   constructor
-  · exact (measurable_selectSpike θ v).comp (show Continuous W by dsimp [W]; fun_prop).measurable
-  · filter_upwards [realNoise_cyclic n k r] with x full
+  · exact (a3 θ v).comp (show Continuous W by dsimp [W]; fun_prop).measurable
+  · filter_upwards [cj n k r] with x full
     have sym : (W x).IsSymm := by
-      unfold Matrix.IsSymm W realNoiseCoeff symEdge
+      unfold Matrix.IsSymm W c6 e5
       simp [transpose_sum,transpose_smul,transpose_add,transpose_single,add_comm]
     have ss : (θ • vecMulVec v v + W x).IsSymm := by
       unfold Matrix.IsSymm; rw [transpose_add,transpose_smul,transpose_vecMulVec,sym.eq]
-    obtain ⟨a,z,hz,ez,bw⟩ := exists_top_unit (W x) sym
+    obtain ⟨a,z,hz,ez,bw⟩ := cr (W x) sym
     have nz : z ≠ 0 := by rintro rfl; simp at hz
-    obtain ⟨_,ov⟩ := eigenvector_hits_seed (W x) sym Fin.val (fun _ => v) full z nz a ez
+    obtain ⟨_,ov⟩ := bf (W x) sym Fin.val (fun _ => v) full z nz a ez
     rw [dotProduct_comm] at ov
-    obtain ⟨b,y,hy,ey,bs,vy⟩ := exists_oriented_top _ ss v (fun b y hy ey bs =>
-      (spiked_top_overlap (W x) v z y θ a b pos hz hy ov ez ey bw bs).2)
-    have gap := (spiked_top_overlap (W x) v z y θ a b pos hz hy ov ez ey bw bs).1
-    have eq : u x=y := selectSpike_eq (W x) y v θ a b pos vy hy gap ey bw bs
+    obtain ⟨b,y,hy,ey,bs,vy⟩ := bq _ ss v (fun b y hy ey bs =>
+      (b0 (W x) v z y θ a b pos hz hy ov ez ey bw bs).2)
+    have gap := (b0 (W x) v z y θ a b pos hz hy ov ez ey bw bs).1
+    have eq : u x=y := c4 (W x) y v θ a b pos vy hy gap ey bw bs
     rw [eq]; exact ⟨hy,vy,b,ey,bs⟩
 end SpikePhase.Cov
 
@@ -2178,15 +2178,15 @@ namespace SpikePhase.Cov
 open Matrix Finset OMA.S_arxiv_2606_14687
 variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 
-theorem realNoise_covariance (U : Matrix ι ι ℂ) :
-    (∑ j : ι × ι, (realNoiseCoeff j).map Complex.ofReal * U * (realNoiseCoeff j).map Complex.ofReal) =
+theorem bk (U : Matrix ι ι ℂ) :
+    (∑ j : ι × ι, (c6 j).map Complex.ofReal * U * (c6 j).map Complex.ofReal) =
     ((Fintype.card ι : ℂ)+1)⁻¹ • (U.transpose + diagonal (fun _ : ι => U.trace)) := by
-  have mapj (j : ι × ι) : (realNoiseCoeff j).map Complex.ofReal =
-      ((realNoiseScale ι : ℝ) : ℂ) • SpikeGOE.goeEdge j.1 j.2 := by
-    ext a b; simp [realNoiseCoeff,symEdge,SpikeGOE.goeEdge,Matrix.smul_apply,
+  have mapj (j : ι × ι) : (c6 j).map Complex.ofReal =
+      ((c5 ι : ℝ) : ℂ) • SpikeGOE.goeEdge j.1 j.2 := by
+    ext a b; simp [c6,e5,SpikeGOE.goeEdge,Matrix.smul_apply,
       Matrix.single_apply,apply_ite Complex.ofReal,mul_add,mul_ite]
-  have scaleEq : (realNoiseScale ι)^2*2=((Fintype.card ι : ℝ)+1)⁻¹ := by
-    rw [realNoiseScale,inv_pow,Real.sq_sqrt (by positivity)]
+  have scaleEq : (c5 ι)^2*2=((Fintype.card ι : ℝ)+1)⁻¹ := by
+    rw [c5,inv_pow,Real.sq_sqrt (by positivity)]
     field_simp
   have e := congrArg Complex.ofReal scaleEq
   simp only [Complex.ofReal_mul,Complex.ofReal_pow,Complex.ofReal_ofNat,Complex.ofReal_inv,
@@ -2194,10 +2194,10 @@ theorem realNoise_covariance (U : Matrix ι ι ℂ) :
   simp only [mapj,Matrix.smul_mul,Matrix.mul_smul,smul_smul,← pow_two,← Finset.smul_sum,
     Fintype.sum_prod_type,SpikeGOE.goe_covariance_formula,e]
 
-theorem realNoise_isotropic {d k : ℕ} (r : Fin k ≃ Fin d × Fin d) :
-    ∑ j, realNoiseCoeff (r j)*realNoiseCoeff (r j)=1 := by
-  rw [r.sum_comp (fun q => realNoiseCoeff q * realNoiseCoeff q)]
-  have cov := realNoise_covariance (1 : Matrix (Fin d) (Fin d) ℂ)
+theorem br {d k : ℕ} (r : Fin k ≃ Fin d × Fin d) :
+    ∑ j, c6 (r j)*c6 (r j)=1 := by
+  rw [r.sum_comp (fun q => c6 q * c6 q)]
+  have cov := bk (1 : Matrix (Fin d) (Fin d) ℂ)
   ext i l
   have h := congrFun (congrFun cov i) l
   apply Complex.ofReal_injective
@@ -2207,15 +2207,15 @@ theorem realNoise_isotropic {d k : ℕ} (r : Fin k ≃ Fin d × Fin d) :
   rw [h]
   by_cases e : i=l <;> simp [Matrix.one_apply,e,add_comm] <;> field_simp
 
-theorem realNoise_covariance_bound {d k : ℕ} (r : Fin k ≃ Fin d × Fin d) :
-    boundsCovariance (fun j => realNoiseCoeff (r j)) (2*realNoiseScale (Fin d)) := by
-  have hn : 0 < realNoiseScale (Fin d) := by unfold realNoiseScale; positivity
+theorem aj {d k : ℕ} (r : Fin k ≃ Fin d × Fin d) :
+    boundsCovariance (fun j => c6 (r j)) (2*c5 (Fin d)) := by
+  have hn : 0 < c5 (Fin d) := by unfold c5; positivity
   refine ⟨by positivity,fun B => ?_⟩
-  change (∑ j, (pairing (realNoiseCoeff (r j)) B)^2) ≤ _
-  rw [r.sum_comp (fun q => (pairing (realNoiseCoeff q) B)^2),Fintype.sum_prod_type]
-  have pair i j : pairing (realNoiseCoeff (i,j)) B=realNoiseScale (Fin d)*(B i j+B j i) := by
-    rw [← pairSym]
-    simp [pairing,realNoiseCoeff,Matrix.smul_apply,Finset.mul_sum,mul_assoc]
+  change (∑ j, (e7 (c6 (r j)) B)^2) ≤ _
+  rw [r.sum_comp (fun q => (e7 (c6 q) B)^2),Fintype.sum_prod_type]
+  have pair i j : e7 (c6 (i,j)) B=c5 (Fin d)*(B i j+B j i) := by
+    rw [← e8]
+    simp [e7,c6,Matrix.smul_apply,Finset.mul_sum,mul_assoc]
   simp_rw [pair,mul_pow,← Finset.mul_sum]
   have e : (∑ i, ∑ j, (B i j+B j i)^2) ≤ 4*(∑ i, ∑ j, B i j^2) := calc
     _ ≤ ∑ i, ∑ j, (2*(B i j)^2+2*(B j i)^2) := by
@@ -2224,7 +2224,7 @@ theorem realNoise_covariance_bound {d k : ℕ} (r : Fin k ≃ Fin d × Fin d) :
       simp_rw [Finset.sum_add_distrib,← Finset.mul_sum]
       rw [Finset.sum_comm (f := fun i j => B j i ^ 2)]; ring
   calc
-    _ ≤ (realNoiseScale (Fin d))^2 * (4 * ∑ i, ∑ j, B i j^2) := by gcongr
+    _ ≤ (c5 (Fin d))^2 * (4 * ∑ i, ∑ j, B i j^2) := by gcongr
     _ = _ := by ring
 end SpikePhase.Cov
 
@@ -2234,26 +2234,26 @@ open Matrix Finset OMA.S_arxiv_2606_14687 PhaseOptimizer
 variable {d k : ℕ}
 
 /-- The true covariance of the real input family, in the problem's complex SDP. -/
-theorem real_project_covariance (r : Fin k ≃ Fin d × Fin d) (U : CMat d) :
-    covarianceMap (fun j => realNoiseCoeff (r j)) U =
+theorem ay (r : Fin k ≃ Fin d × Fin d) (U : CMat d) :
+    covarianceMap (fun j => c6 (r j)) U =
       ((d : ℂ)+1)⁻¹ • (U.transpose + diagonal (fun _ => U.trace)) := by
-  change (∑ j, (realNoiseCoeff (r j)).map Complex.ofReal * U *
-    (realNoiseCoeff (r j)).map Complex.ofReal) = _
-  rw [r.sum_comp (fun q => (realNoiseCoeff q).map Complex.ofReal * U * (realNoiseCoeff q).map Complex.ofReal)]
-  simpa using realNoise_covariance U
+  change (∑ j, (c6 (r j)).map Complex.ofReal * U *
+    (c6 (r j)).map Complex.ofReal) = _
+  rw [r.sum_comp (fun q => (c6 q).map Complex.ofReal * U * (c6 q).map Complex.ofReal)]
+  simpa using bk U
 
 /-- For trace-one fixed points the trace term cancels. Each difference
 entry then equals a strict contraction times its transposed entry. -/
-theorem real_fixed_unique (r : Fin k ≃ Fin d × Fin d) (z : Fin d → ℝ)
+theorem ca (r : Fin k ≃ Fin d × Fin d) (z : Fin d → ℝ)
     (hz : ∀ i, 0 < z i) (small : ∀ i, (z i)^2 < (d:ℝ)+1)
     (U V : CMat d) (tr : U.trace=V.trace)
-    (fu : U=diagReal z*covarianceMap (fun j => realNoiseCoeff (r j)) U*diagReal z)
-    (fv : V=diagReal z*covarianceMap (fun j => realNoiseCoeff (r j)) V*diagReal z) : U=V := by
+    (fu : U=diagReal z*covarianceMap (fun j => c6 (r j)) U*diagReal z)
+    (fv : V=diagReal z*covarianceMap (fun j => c6 (r j)) V*diagReal z) : U=V := by
   let c i j := z i*z j/((d:ℝ)+1)
   have delta (i j : Fin d) : U i j-V i j = (c i j : ℂ)*(U j i-V j i) := by
     have hu := congrFun (congrFun fu i) j
     have hv := congrFun (congrFun fv i) j
-    simp only [real_project_covariance,diagReal,diagonal_mul,mul_diagonal,Matrix.smul_apply,
+    simp only [ay,diagReal,diagonal_mul,mul_diagonal,Matrix.smul_apply,
       smul_eq_mul,Matrix.add_apply,Matrix.transpose_apply,tr] at hu hv
     dsimp [c]; push_cast; rw [div_eq_mul_inv]
     linear_combination hu - hv
@@ -2278,9 +2278,9 @@ variable {d k : ℕ}
 
 /-- Real GOE completion of the optimizer hypothesis in odd dimensions,
 including a uniform lower bound for every coordinate's predicted variance. -/
-theorem real_project_optimizer (r : Fin k ≃ Fin d × Fin d) (a : Fin d) {θ : ℝ}
+theorem a5 (r : Fin k ≃ Fin d × Fin d) (a : Fin d) {θ : ℝ}
     (hθ : 0 ≤ θ) :
-    let A := fun j => realNoiseCoeff (r j)
+    let A := fun j => c6 (r j)
     ∃ s : Fin d → ℝ, s ∈ stdSimplex ℝ (Fin d) ∧
       (∀ i, (1/(θ+2))^2 / ((d:ℝ)+1) ≤ s i) ∧
       dualOptimizer (θ • projector (Pi.single a 1)) A (diagReal s) ∧
@@ -2295,20 +2295,20 @@ theorem real_project_optimizer (r : Fin k ≃ Fin d × Fin d) (a : Fin d) {θ : 
   have mixeq (s : Fin d → ℝ) i : mix P s i=(s i+∑ j,s j)/((d:ℝ)+1) := by
     simp [mix,P,div_mul_eq_mul_div,add_mul,ite_mul,← sum_div,sum_add_distrib]
   have pres (s : Fin d → ℝ) : covarianceMap A (diagReal s)=diagReal (mix P s) := by
-    rw [show A=(fun j => realNoiseCoeff (r j)) from rfl,real_project_covariance]
+    rw [show A=(fun j => c6 (r j)) from rfl,ay]
     ext i j
     by_cases e : i=j
     · subst j; simp [diagReal,Matrix.smul_apply,mixeq,div_eq_inv_mul,Complex.ofReal_sum]
     · simp [diagReal,Matrix.smul_apply,e,Ne.symm e]
   have readD (U : CMat d) i : ((covarianceMap A U) i i).re=mix P (fun j => (U j j).re) i := by
-    rw [show A=(fun j => realNoiseCoeff (r j)) from rfl,real_project_covariance,mixeq]
+    rw [show A=(fun j => c6 (r j)) from rfl,ay,mixeq]
     have e : ((d:ℂ)+1)⁻¹ = (((d:ℝ)+1)⁻¹ : ℝ) := by push_cast; rfl
     rw [e]
     simp only [Matrix.smul_apply,smul_eq_mul,Matrix.add_apply,Matrix.transpose_apply,diagonal_apply_eq,
       Complex.mul_re,Complex.ofReal_re,Complex.ofReal_im,zero_mul,sub_zero,Complex.add_re,div_eq_inv_mul]
     congr 1
     simp [Matrix.trace,Matrix.diag_apply]
-  obtain ⟨s,z,hs,hp,hz,hf,_,opt,fix⟩ := actual_dual_certificate_with_multiplier A P
+  obtain ⟨s,z,hs,hp,hz,hf,_,opt,fix⟩ := aa A P
     (fun i j => (pos i j).le) sym row (fun i j => ⟨a,pos _ _,pos _ _⟩) pres readD a hθ
   have scalar i : s i*((d:ℝ)+1)=(z i)^2*(s i+1) := by
     have h := hf i
@@ -2322,7 +2322,7 @@ theorem real_project_optimizer (r : Fin k ≃ Fin d × Fin d) (a : Fin d) {θ : 
       _ ≤ (z i)^2 := by gcongr; exact (hz i).2
       _ ≤ _ := by nlinarith [mul_nonneg (sq_nonneg (z i)) (hp i).le]
   · intro U hU
-    apply real_fixed_unique r z (fun i => (hz i).1) _ U _ _ (fix U hU) (fix _ opt)
+    apply ca r z (fun i => (hz i).1) _ U _ _ (fix U hU) (fix _ opt)
     · intro i
       by_contra! bad
       have h := mul_le_mul_of_nonneg_left bad (hp i).le
@@ -2335,39 +2335,39 @@ namespace SpikePhase
 open Matrix OMA.S_arxiv_2606_14687 PhaseOptimizer Filter
 open scoped Topology
 
-noncomputable def varianceRow {d : ℕ} (b : Fin d) (s : Fin d → ℝ) : Matrix (Fin 1) (Fin d) ℝ :=
+noncomputable def dx {d : ℕ} (b : Fin d) (s : Fin d → ℝ) : Matrix (Fin 1) (Fin d) ℝ :=
   fun _ => Pi.single b (Real.sqrt ((d:ℝ)*s b))⁻¹
 
-theorem varianceRow_action {d : ℕ} (b : Fin d) (s x : Fin d → ℝ) (i : Fin 1) :
-    ((varianceRow b s).mulVec x) i = (Real.sqrt ((d:ℝ)*s b))⁻¹*x b := by
+theorem b3 {d : ℕ} (b : Fin d) (s x : Fin d → ℝ) (i : Fin 1) :
+    ((dx b s).mulVec x) i = (Real.sqrt ((d:ℝ)*s b))⁻¹*x b := by
   exact single_dotProduct (v := x) _ b
 
-theorem varianceRow_signal {d : ℕ} (a b : Fin d) (diff : b≠a) (s : Fin d → ℝ) :
-    (varianceRow b s).mulVec (Pi.single a 1)=0 := by
-  ext i; simp [varianceRow_action,Pi.single_apply,diff,Ne.symm diff]
+theorem b4 {d : ℕ} (a b : Fin d) (diff : b≠a) (s : Fin d → ℝ) :
+    (dx b s).mulVec (Pi.single a 1)=0 := by
+  ext i; simp [b3,Pi.single_apply,diff,Ne.symm diff]
 
-theorem varianceRow_covariance {d : ℕ} (a b : Fin d) (diff : b≠a) (s : Fin d → ℝ)
+theorem a6 {d : ℕ} (a b : Fin d) (diff : b≠a) (s : Fin d → ℝ)
     (pos : 0 < (d:ℝ)*s b) (θ : ℝ) (i j : Fin 1) :
-    (d:ℝ)*(varianceRow b s * predictedCov θ (Pi.single a 1) (diagReal s) *
-      (varianceRow b s).transpose) i j = 1 := by
+    (d:ℝ)*(dx b s * predictedCov θ (Pi.single a 1) (diagReal s) *
+      (dx b s).transpose) i j = 1 := by
   let C := predictedCov θ (Pi.single a 1) (diagReal s)
   have cb : C b b=s b := by
     change (diagReal s b b).re - (1-θ⁻¹^2)*((Pi.single a 1 : Vec d) b * (Pi.single a 1 : Vec d) b)=s b
     simp [diagReal,Pi.single_apply,diff]
   let q := (Real.sqrt ((d:ℝ)*s b))⁻¹
-  have e l : ((varianceRow b s)*C) i l = q*C b l :=
+  have e l : ((dx b s)*C) i l = q*C b l :=
     single_dotProduct (v := fun h => C h l) _ _
-  change (d:ℝ)*(((varianceRow b s)*C)*(varianceRow b s).transpose) i j = 1
-  have e' : (((varianceRow b s)*C)*(varianceRow b s).transpose) i j = (((varianceRow b s)*C) i) b*q :=
-    dotProduct_single (v := ((varianceRow b s)*C) i) _ _
+  change (d:ℝ)*(((dx b s)*C)*(dx b s).transpose) i j = 1
+  have e' : (((dx b s)*C)*(dx b s).transpose) i j = (((dx b s)*C) i) b*q :=
+    dotProduct_single (v := ((dx b s)*C) i) _ _
   rw [e',e,cb]
   dsimp [q]
   field_simp [ne_of_gt (Real.sqrt_pos.mpr pos)]
   nlinarith [Real.sq_sqrt pos.le]
 
-theorem varianceRow_bound {d : ℕ} (b : Fin d) (s x : Fin d → ℝ)
+theorem cc {d : ℕ} (b : Fin d) (s x : Fin d → ℝ)
     (lower : (1:ℝ)/512 ≤ (d:ℝ)*s b) :
-    realDot ((varianceRow b s).mulVec x) ((varianceRow b s).mulVec x) ≤ 32^2*realDot x x := by
+    realDot ((dx b s).mulVec x) ((dx b s).mulVec x) ≤ 32^2*realDot x x := by
   have pos : 0 < (d:ℝ)*s b := by linarith
   have sq := Real.sq_sqrt pos.le
   have hroot := Real.sqrt_pos.mpr pos
@@ -2377,7 +2377,7 @@ theorem varianceRow_bound {d : ℕ} (b : Fin d) (s x : Fin d → ℝ)
     norm_num at *; linarith
   have le : x b*x b ≤ ∑ j, x j*x j := Finset.single_le_sum (f := fun j => x j*x j)
     (fun j _ => mul_self_nonneg _) (Finset.mem_univ b)
-  simp only [realDot,varianceRow_action,Fin.sum_univ_one]
+  simp only [realDot,b3,Fin.sum_univ_one]
   nlinarith [mul_le_mul_of_nonneg_right q (sq_nonneg (x b)),mul_le_mul_of_nonneg_left le (by norm_num : (0:ℝ)≤32^2)]
 
 theorem covariance_log_decay :
@@ -2405,7 +2405,7 @@ end SpikePhase
 namespace SpikePhase.Cov
 open Matrix Filter MeasureTheory ProbabilityTheory OMA.S_arxiv_2606_14687
 
-theorem top_reindex {ι : Type*} [Fintype ι] {d : ℕ} (e : ι ≃ Fin d)
+theorem dy {ι : Type*} [Fintype ι] {d : ℕ} (e : ι ≃ Fin d)
     (M : Matrix ι ι ℝ) (u : ι → ℝ) (b : ℝ)
     (unit : u ⬝ᵥ u=1) (eig : M.mulVec u=b • u)
     (bound : ∀ x, x ⬝ᵥ M.mulVec x ≤ b*(x ⬝ᵥ x)) :
@@ -2420,19 +2420,19 @@ theorem top_reindex {ι : Type*} [Fintype ι] {d : ℕ} (e : ι ≃ Fin d)
     change (x ∘ e) ⬝ᵥ M.mulVec (x ∘ e) ≤ b*(x ⬝ᵥ x)
     simpa only [comp_equiv_dotProduct_comp_equiv] using bound (x ∘ e)
 
-theorem project_oriented_top {m d k : ℕ} [NeZero m] (e : Fin m ⊕ Fin m ≃ Fin d)
-    (r : Fin k ≃ Directions (Fin m)) {θ : ℝ} (hθ : 0 < θ) :
+theorem bl {m d k : ℕ} [NeZero m] (e : Fin m ⊕ Fin m ≃ Fin d)
+    (r : Fin k ≃ d6 (Fin m)) {θ : ℝ} (hθ : 0 < θ) :
     let a := e (.inl 0)
     let b := e (.inr 0)
     let v : Vec d := Pi.single a 1
     ∃ w : Vec k → Vec d, Measurable w ∧ ∀ᵐ x ∂standardInputs k,
-      isTopUnitVector (θ • projector v + ∑ j, x j • projectFamily e r j) (w x) ∧
+      isTopUnitVector (θ • projector v + ∑ j, x j • db e r j) (w x) ∧
       0 < realDot (w x) v ∧ w x b=0 := by
   intro a b v
   let f : Fin m → ℝ := fun i => if i.val=0 then 1 else 0
   let v₀ : Fin m ⊕ Fin m → ℝ := Sum.elim f 0
-  let W := fun x : Fin k → ℝ => ∑ j, x j • gaussianCoefficient (r j)
-  let u := fun x => selectSpike θ v₀ (W x)
+  let W := fun x : Fin k → ℝ => ∑ j, x j • bn (r j)
+  let u := fun x => dw θ v₀ (W x)
   have sig : v₀=Pi.single (.inl 0) 1 := by
     funext j
     cases j with
@@ -2453,20 +2453,20 @@ theorem project_oriented_top {m d k : ℕ} [NeZero m] (e : Fin m ⊕ Fin m ≃ F
     | inr i =>
       have h := congrFun sig (.inl i)
       simpa [phase,v₀,fromBlocks_mulVec,Pi.single_apply] using h
-  obtain ⟨meas,ae⟩ := gaussian_oriented_top m k r θ hθ
+  obtain ⟨meas,ae⟩ := bg m k r θ hθ
   refine ⟨fun x => u x ∘ e.symm,measurable_pi_lambda _ (fun j => (measurable_pi_apply (e.symm j)).comp meas),?_⟩
   filter_upwards [ae] with x hx
   obtain ⟨unit,overlap,zero,beta,eig,bound⟩ := hx
   have hmat : (θ • vecMulVec v₀ v₀ + W x).submatrix e.symm e.symm =
-      θ • projector v + ∑ j, x j • projectFamily e r j := by
+      θ • projector v + ∑ j, x j • db e r j := by
     ext i j
     have h i := congrFun sig' i
     simp only [Function.comp_apply] at h
-    simp [Matrix.submatrix_apply,projectFamily,projector,vecMulVec,Matrix.smul_apply,W,Matrix.sum_apply,h]
+    simp [Matrix.submatrix_apply,db,projector,vecMulVec,Matrix.smul_apply,W,Matrix.sum_apply,h]
   have coord : u x (.inr 0)=0 := by
     change u x ⬝ᵥ phase.mulVec v₀=0 at zero
     simpa [ph] using zero
-  refine ⟨hmat ▸ top_reindex e _ _ beta unit eig bound,?_,by simpa [b] using coord⟩
+  refine ⟨hmat ▸ dy e _ _ beta unit eig bound,?_,by simpa [b] using coord⟩
   change 0 < (u x ∘ e.symm) ⬝ᵥ v
   rw [← sig',comp_equiv_dotProduct_comp_equiv,dotProduct_comm]; exact overlap
 end SpikePhase.Cov
@@ -2498,66 +2498,66 @@ structure Witness (d : ℕ) (silent : Prop) where
   variance : 2≤d → ∀ i j, (d:ℝ)*(R*predictedCov 2 v S*R.transpose) i j=1
   vanish : silent → ∀ᵐ g ∂standardInputs k, R.mulVec (w g)=0
 
-private theorem signal_unit {d : ℕ} (a : Fin d) : realDot (Pi.single a 1) (Pi.single a 1)=1 := by
+private theorem dz {d : ℕ} (a : Fin d) : realDot (Pi.single a 1) (Pi.single a 1)=1 := by
   change Pi.single a (1:ℝ) ⬝ᵥ Pi.single a 1=1
   simp
 
-theorem phase_witness (m : ℕ) : Nonempty (Witness (2*m+4) True) := by
+theorem dc (m : ℕ) : Nonempty (Witness (2*m+4) True) := by
   classical
   let I := Fin (m+2)
   let e : I ⊕ I ≃ Fin (2*m+4) := Fintype.equivOfCardEq (by simp [I]; omega)
-  let k := Fintype.card (Directions I)
-  let r : Fin k ≃ Directions I := (Fintype.equivFin _).symm
+  let k := Fintype.card (d6 I)
+  let r : Fin k ≃ d6 I := (Fintype.equivFin _).symm
   let a := e (.inl 0)
   let b := e (.inr 0)
   have diff : b≠a := by intro h; have h' := e.injective h; cases h'
-  obtain ⟨s,_,low,opt,uniq⟩ := project_unique_optimizer e r (0:I) (θ:=2) (by norm_num)
+  obtain ⟨s,_,low,opt,uniq⟩ := am e r (0:I) (θ:=2) (by norm_num)
   have lo : (1:ℝ)/512 ≤ ((2*m+4:ℕ):ℝ)*s b := by
     calc
       _ = ((1:ℝ)/(2+2))^4/2 := by norm_num
       _ ≤ _ := low b
-  obtain ⟨w,meas,ht⟩ := project_oriented_top e r (θ:=2) (by norm_num)
-  refine ⟨⟨k,projectFamily e r,Pi.single a 1,w,diagReal s,varianceRow b s,
-    project_symmetric e r,project_isotropic e r,project_covariance_bound e r,
-    signal_unit a,meas,?_,opt,uniq,varianceRow_signal a b diff s,
-    fun x => varianceRow_bound b s x lo,fun _ => varianceRow_covariance a b diff s (by linarith) 2,?_⟩⟩
+  obtain ⟨w,meas,ht⟩ := bl e r (θ:=2) (by norm_num)
+  refine ⟨⟨k,db e r,Pi.single a 1,w,diagReal s,dx b s,
+    b7 e r,b8 e r,ao e r,
+    dz a,meas,?_,opt,uniq,b4 a b diff s,
+    fun x => cc b s x lo,fun _ => a6 a b diff s (by linarith) 2,?_⟩⟩
   · filter_upwards [ht] with g h using ⟨h.1,h.2.1⟩
   · intro _
     filter_upwards [ht] with g h
     ext i
-    simp only [varianceRow_action,Pi.zero_apply]
+    simp only [b3,Pi.zero_apply]
     rw [show w g b=0 from h.2.2,mul_zero]
 
-theorem real_witness (n : ℕ) : Nonempty (Witness (n+1) False) := by
+theorem dn (n : ℕ) : Nonempty (Witness (n+1) False) := by
   classical
   let d := n+1
   let k := Fintype.card (Fin d × Fin d)
   let r : Fin k ≃ Fin d × Fin d := (Fintype.equivFin _).symm
-  let A := fun j => realNoiseCoeff (r j)
+  let A := fun j => c6 (r j)
   let v : Vec d := Pi.single 0 1
   let W := fun x : Fin k → ℝ => ∑ j, x j • A j
-  let w := fun x => selectSpike 2 v (W x)
+  let w := fun x => dw 2 v (W x)
   have eqv : (fun i : Fin d => if i.val=0 then (1:ℝ) else 0)=v := by
     funext i
     by_cases hi : i=0
     · subst i; simp [v]
     · have hv : i.val≠0 := fun z => hi (Fin.ext z)
       simp [v,Pi.single_apply,hi,hv]
-  obtain ⟨hm,ht⟩ := realNoise_oriented_top d k r 2 (by norm_num)
+  obtain ⟨hm,ht⟩ := a4 d k r 2 (by norm_num)
   rw [eqv] at hm ht
-  obtain ⟨s,_,low,opt,uniq⟩ := real_project_optimizer r (0:Fin d) (θ:=2) (by norm_num)
+  obtain ⟨s,_,low,opt,uniq⟩ := a5 r (0:Fin d) (θ:=2) (by norm_num)
   have hp : 0<(d:ℝ) := by dsimp [d]; positivity
-  have hcov := realNoise_covariance_bound r
-  have major : 2*realNoiseScale (Fin d) ≤ 2/Real.sqrt d := by
-    simp only [realNoiseScale,Fintype.card_fin,div_eq_mul_inv]
+  have hcov := aj r
+  have major : 2*c5 (Fin d) ≤ 2/Real.sqrt d := by
+    simp only [c5,Fintype.card_fin,div_eq_mul_inv]
     gcongr
     linarith
   have bc : boundsCovariance A (2/Real.sqrt d) := by
     refine ⟨by positivity,fun B => (hcov.2 B).trans ?_⟩
     gcongr <;> first | exact hcov.1 | exact major | positivity
   have sym (j) : (A j).IsSymm := by
-    dsimp [A,realNoiseCoeff]; apply IsSymm.smul
-    ext i l; simp [symEdge,Matrix.transpose_apply,Matrix.single_apply,eq_comm,and_comm,add_comm]
+    dsimp [A,c6]; apply IsSymm.smul
+    ext i l; simp [e5,Matrix.transpose_apply,Matrix.single_apply,eq_comm,and_comm,add_comm]
   have top : ∀ᵐ x ∂standardInputs k, isTopUnitVector ((2:ℝ) • projector v+W x) (w x) ∧
       0<realDot (w x) v := by
     filter_upwards [ht] with x h
@@ -2575,10 +2575,10 @@ theorem real_witness (n : ℕ) : Nonempty (Witness (n+1) False) := by
       have dl : (2:ℝ) ≤ d := by exact_mod_cast hd
       apply le_trans _ (mul_le_mul_of_nonneg_left l hp.le)
       rw [← mul_div_assoc,le_div_iff₀ dp]; linarith
-    exact ⟨⟨k,A,v,w,diagReal s,varianceRow b s,sym,realNoise_isotropic r,bc,signal_unit _,hm,
-      top,opt,uniq,varianceRow_signal _ _ diff s,fun x => varianceRow_bound b s x lo,
-      fun _ => varianceRow_covariance _ _ diff s (by linarith) 2,False.elim⟩⟩
-  · refine ⟨⟨k,A,v,w,diagReal s,0,sym,realNoise_isotropic r,bc,signal_unit _,hm,
+    exact ⟨⟨k,A,v,w,diagReal s,dx b s,sym,br r,bc,dz _,hm,
+      top,opt,uniq,b4 _ _ diff s,fun x => cc b s x lo,
+      fun _ => a6 _ _ diff s (by linarith) 2,False.elim⟩⟩
+  · refine ⟨⟨k,A,v,w,diagReal s,0,sym,br r,bc,dz _,hm,
       top,opt,uniq,by simp,?_,fun h => (hd h).elim,False.elim⟩⟩
     intro x
     simp [realDot]
@@ -2597,8 +2597,8 @@ noncomputable def dimensionWitness (n : ℕ) : Witness (n+1) (∃ m, n=2*m+3) :=
   apply Nonempty.some
   by_cases h : ∃ m, n=2*m+3
   · obtain ⟨m,rfl⟩ := h
-    exact ⟨(phase_witness m).some.weaken (fun _ => trivial)⟩
-  · exact ⟨(real_witness n).some.weaken h⟩
+    exact ⟨(dc m).some.weaken (fun _ => trivial)⟩
+  · exact ⟨(dn n).some.weaken h⟩
 
 theorem characteristic_on_phase {d : ℕ} {P : Prop} (D : Witness d P) (hP : P) (c a : ℝ)
     (t : Vec 1) :

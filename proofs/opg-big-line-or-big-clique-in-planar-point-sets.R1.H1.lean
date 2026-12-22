@@ -1,4 +1,10 @@
 import OMAReductions.R_opg_big_line_or_big_clique_in_planar_point_sets_R1
+open Finset renaming mem_filter → 𝒜,mem_sdiff → 𝒥,mem_range → 𝒪,range → 𝒬,mem_image → 𝒰,mem_singleton → 𝒵,mem_insert → 𝒷,sdiff_subset → 𝒸,mem_image_of_mem → 𝒻,card_image_of_injOn → 𝒽,card_insert_of_notMem → 𝓀,card_le_card → 𝓋,exists_max_image → 𝓌,card_range → 𝓏,filter_subset → 𝓒,ssubset_iff_of_subset → 𝓖,mem_coe → 𝓗,image_subset_iff → 𝓚,exists_min_image → 𝓛,sum_range_sub → 𝓥,mem_powerset → 𝓧,card_lt_card → 𝓨,one_lt_card → 𝓪,card_sdiff_add_card_eq_card → 𝓫,mem_powersetCard → 𝓯,insert_subset → 𝓱,mem_attach → 𝓶,card_pair → 𝓹,mem_Icc → 𝓼,sum_sub_distrib → 𝔂,sum_pos' → 𝔃,sum_pos → 𝔄,sum_mul → 𝔅,sum_le_sum → 𝔇,singleton_subset_iff → 𝔈,not_nonempty_empty → 𝔉,nonempty_range_iff → 𝔊,mem_union → 𝔍,mem_product → 𝔎,mem_insert_self → 𝔏,mem_insert_of_mem → 𝔐,mem_biUnion → 𝔑,induction_on → 𝔒,exists_subset_card_eq → 𝔓,empty_subset → 𝔔,disjoint_left → 𝔖,coe_union → 𝔗,card_union_of_disjoint → 𝔘,card_singleton → 𝔙,card_powersetCard → 𝔚,card_pos → 𝔛,card_image_of_injective → 𝔜,card_eq_two → 𝔞,card_biUnion_le → 𝔟,card → 𝔡,attach_nonempty_iff → 𝔢,Icc → 𝔣
+open List renaming mem_toFinset → 𝒢,getElem_mem → 𝒦,getElem?_eq_getElem → 𝒲,length_map → 𝒳,getElem_map → 𝒴,getElem_append_left → 𝒶,getLast?_eq_getElem? → 𝓂,nodup_iff_injective_getElem → 𝓃,toFinset_card_of_nodup → 𝓈,mem_iff_getElem → 𝓉,length_cons → 𝓊,mem_map → 𝓐,getElem_cons_zero → 𝓑,mem_cons → 𝓓,getElem_append_right → 𝓘,not_mem_nil → 𝓠,length_dropLast → 𝓦,getElem_cons_succ → 𝓰,length_singleton → 𝓲,getElem_dropLast → 𝓳,dropLast_subset → 𝓴,mem_singleton → 𝓷,length_append → 𝓸,mem_append → 𝓽,mem_reverse → 𝔤,mem_of_getLast? → 𝔥,length_reverse → 𝔦,length_eq_one_iff → 𝔧,getLast?_singleton → 𝔨,getLast?_isSome → 𝔩,getElem_reverse → 𝔪,getElem?_cons_zero → 𝔫
+open Nat renaming lt_of_succ_lt → 𝒞,lt_of_lt_of_le → 𝒩,zero_lt_two → 𝒯,mod_lt → 𝒱,lt_trans → 𝒹,le_of_lt_succ → 𝒾,zero_lt_one → 𝓁,succ_le_of_lt → 𝓅,mul_le_mul_right → 𝓆,mod_eq_of_lt → 𝓇,sub_lt → 𝓍,add_mod → 𝓎,lt_succ_self → 𝓔,add_mul → 𝓙,find_spec → 𝓜,strong_induction_on → 𝓢,find_min → 𝓣,pow_le_pow_right → 𝓩,mod_self → 𝓬,find → 𝓮,zero_le → 𝓵,le_pred_of_lt → 𝓺,add_mod_right → 𝓻,mod_mod → 𝓾
+open Option.some renaming inj → 𝒿,injEq → 𝓿
+open Set renaming InjOn → 𝓭
+
 
 -- Adapted from the Apache-2.0 open batch PR #187476 by claudevsmith-coder.
 
@@ -288,9 +294,9 @@ private lemma weak5Hole_to_strong5Hole {S : Finset Pt} (hw : HasWeak5Hole S) :
       (S.filter (InCl5 p0 p1 p2 p3 p4)).card = n := by
     rcases hw with ⟨p0, p1, p2, p3, p4, h⟩
     exact ⟨_, p0, p1, p2, p3, p4, h, rfl⟩
-  let m : ℕ := Nat.find hhex
+  let m : ℕ := 𝓮        hhex
   have hm_spec : ∃ p0 p1 p2 p3 p4, IsWeak5Hole S p0 p1 p2 p3 p4 ∧
-      (S.filter (InCl5 p0 p1 p2 p3 p4)).card = m := Nat.find_spec hhex
+      (S.filter (InCl5 p0 p1 p2 p3 p4)).card = m := 𝓜             hhex
   rcases hm_spec with ⟨p0, p1, p2, p3, p4, hw0, hcard⟩
   refine ⟨p0, p1, p2, p3, p4, hw0, fun q hq hcl => ?_⟩
   by_contra hne
@@ -326,32 +332,32 @@ private lemma weak5Hole_to_strong5Hole {S : Finset Pt} (hw : HasWeak5Hole S) :
       ⟨hq, ha1, ha2, ha3, ha4, isConvex5_replace_edge hc ht0 ht1 hqt,
         fun u hu hi => hemp u hu (inInt5_mono_edge hc ht0 ht1 hqt hi)⟩
     have hsub : S.filter (InCl5 q a1 a2 a3 a4) ⊂ S.filter (InCl5 a0 a1 a2 a3 a4) := by
-      rw [Finset.ssubset_iff_of_subset]
+      rw [𝓖                           ]
       · refine ⟨a0, ?_, ?_⟩
-        · simp only [Finset.mem_filter]
+        · simp only [𝒜                ]
           refine ⟨ha0, ?_, ?_, ?_, ?_, ?_⟩
           · rw [orient_self13]
           · exact le_of_lt h120
           · rw [orient_cyclic']; exact le_of_lt hc.2.2.2.1
           · rw [orient_cyclic']; exact le_of_lt hc.2.2.2.2.2.1
           · rw [orient_self23]
-        · simp only [Finset.mem_filter, not_and]
+        · simp only [𝒜                , not_and]
           intro _ hcl'
           have h4q0 := hcl'.2.2.2.2
           rw [hqt, orient_affine2, orient_self23, orient_swap23] at h4q0
           nlinarith
       · intro u hu
-        simp only [Finset.mem_filter] at hu ⊢
+        simp only [𝒜                ] at hu ⊢
         exact ⟨hu.1, inCl5_mono_edge hc ht0 ht1 hqt hu.2⟩
     have hlt : (S.filter (InCl5 q a1 a2 a3 a4)).card < m := by
-      rw [← hca]; exact Finset.card_lt_card hsub
-    exact Nat.find_min hhex hlt ⟨q, a1, a2, a3, a4, hw', rfl⟩
+      rw [← hca]; exact 𝓨                   hsub
+    exact 𝓣            hhex hlt ⟨q, a1, a2, a3, a4, hw', rfl⟩
   have hnotint : ¬ InInt5 p0 p1 p2 p3 p4 q := hw0.2.2.2.2.2.2 q hq
   unfold InInt5 at hnotint
   have hcard_rot : ∀ a0 a1 a2 a3 a4,
       (S.filter (InCl5 a1 a2 a3 a4 a0)).card = (S.filter (InCl5 a0 a1 a2 a3 a4)).card := by
     intro a0 a1 a2 a3 a4
-    congr 1; ext u; simp only [Finset.mem_filter]; rw [← inCl5_rot]
+    congr 1; ext u; simp only [𝒜                ]; rw [← inCl5_rot]
   rcases eq_or_lt_of_le hcl.1 with h0 | h0
   · exact hstep p0 p1 p2 p3 p4 hw0 hcard hcl h0.symm hne.1 hne.2.1
   rcases eq_or_lt_of_le hcl.2.1 with h1 | h1
@@ -393,22 +399,22 @@ private lemma weak5Hole_to_clique {S : Finset Pt} {k : ℕ} (hk : k ≤ 5) (hw :
   let K5 : Finset Pt := {p0, p1, p2, p3, p4}
   have hK5_sub : K5 ⊆ S := by
     intro x hx
-    simp only [K5, Finset.mem_insert, Finset.mem_singleton] at hx
+    simp only [K5, 𝒷                , 𝒵                   ] at hx
     rcases hx with rfl | rfl | rfl | rfl | rfl <;> assumption
   have hK5_card : K5.card = 5 := by
     simp only [K5]
-    rw [Finset.card_insert_of_notMem, Finset.card_insert_of_notMem,
-        Finset.card_insert_of_notMem, Finset.card_insert_of_notMem, Finset.card_singleton]
-    · simp only [Finset.mem_singleton]; exact hne.2.2.2.2.2.2.2.2.2
-    · simp only [Finset.mem_insert, Finset.mem_singleton, not_or]
+    rw [𝓀                           , 𝓀                           ,
+        𝓀                           , 𝓀                           , 𝔙                    ]
+    · simp only [𝒵                   ]; exact hne.2.2.2.2.2.2.2.2.2
+    · simp only [𝒷                , 𝒵                   , not_or]
       exact ⟨hne.2.2.2.2.2.2.2.1, hne.2.2.2.2.2.2.2.2.1⟩
-    · simp only [Finset.mem_insert, Finset.mem_singleton, not_or]
+    · simp only [𝒷                , 𝒵                   , not_or]
       exact ⟨hne.2.2.2.2.1, hne.2.2.2.2.2.1, hne.2.2.2.2.2.2.1⟩
-    · simp only [Finset.mem_insert, Finset.mem_singleton, not_or]
+    · simp only [𝒷                , 𝒵                   , not_or]
       exact ⟨hne.1, hne.2.1, hne.2.2.1, hne.2.2.2.1⟩
   have hK5_inCl : ∀ v ∈ K5, InCl5 p0 p1 p2 p3 p4 v := by
     intro v hv
-    simp only [K5, Finset.mem_insert, Finset.mem_singleton] at hv
+    simp only [K5, 𝒷                , 𝒵                   ] at hv
     rcases hv with rfl | rfl | rfl | rfl | rfl
     · refine ⟨by rw [orient_self13], by rw [orient_cyclic']; linarith,
         by rw [orient_cyclic']; linarith, by rw [orient_cyclic']; linarith,
@@ -432,7 +438,7 @@ private lemma weak5Hole_to_clique {S : Finset Pt} {k : ℕ} (hk : k ≤ 5) (hw :
        by rw [← orient_cyclic']; exact ne_of_gt h,
        by intro h0'; unfold orient at h h0'; linarith⟩
     intro a ha b hb c hc' hab hbc hac
-    simp only [K5, Finset.mem_insert, Finset.mem_singleton] at ha hb hc'
+    simp only [K5, 𝒷                , 𝒵                   ] at ha hb hc'
     rcases ha with ha | ha | ha | ha | ha <;>
     rcases hb with hb | hb | hb | hb | hb <;>
     rcases hc' with hc' | hc' | hc' | hc' | hc' <;>
@@ -510,7 +516,7 @@ private lemma weak5Hole_to_clique {S : Finset Pt} {k : ℕ} (hk : k ≤ 5) (hw :
                    hwcl.1, hwcl.2.1, hwcl.2.2.1, hwcl.2.2.2.1, hwcl.2.2.2.2]
     have huK : (1 - t) • v + t • w ∈ K5 := by
       have hor := hstr _ hu hucl
-      simp only [K5, Finset.mem_insert, Finset.mem_singleton]
+      simp only [K5, 𝒷                , 𝒵                   ]
       exact hor
     have hne1 : (1 - t) • v + t • w ≠ v := by
       intro heq
@@ -537,7 +543,7 @@ private lemma weak5Hole_to_clique {S : Finset Pt} {k : ℕ} (hk : k ≤ 5) (hw :
     have ho0 : orient v w ((1 - t) • v + t • w) = 0 := by
       rw [orient_affine3, orient_self13, orient_self23]; ring
     exact hK5_no3 v hv w hw _ huK hvw hne2.symm hne1.symm ho0
-  obtain ⟨K, hKsub, hKcard⟩ := Finset.exists_subset_card_eq (by omega : k ≤ K5.card)
+  obtain ⟨K, hKsub, hKcard⟩ := 𝔓                            (by omega : k ≤ K5.card)
   exact ⟨K, hKsub.trans hK5_sub, hKcard.ge,
     fun v hv w hw hvw => hK5_vis v (hKsub hv) w (hKsub hw) hvw⟩
 
@@ -553,10 +559,10 @@ private lemma exists_genPos_or_collinear (ℓ M : ℕ) (hℓ : 3 ≤ ℓ) (S : F
   classical
   let GP := S.powerset.filter InGenPos
   have hGP_ne : GP.Nonempty := ⟨∅, by
-    simp only [GP, Finset.mem_filter, Finset.mem_powerset]
-    exact ⟨Finset.empty_subset _, fun _ ha => by simp at ha⟩⟩
-  obtain ⟨G, hGmem, hGmax⟩ := Finset.exists_max_image GP Finset.card hGP_ne
-  simp only [GP, Finset.mem_filter, Finset.mem_powerset] at hGmem
+    simp only [GP, 𝒜                , 𝓧                  ]
+    exact ⟨𝔔                   _, fun _ ha => by simp at ha⟩⟩
+  obtain ⟨G, hGmem, hGmax⟩ := 𝓌                       GP 𝔡           hGP_ne
+  simp only [GP, 𝒜                , 𝓧                  ] at hGmem
   rcases hGmem with ⟨hGsub, hGgp⟩
   refine ⟨G, hGsub, ?_, hGgp⟩
   by_contra hlt
@@ -565,19 +571,19 @@ private lemma exists_genPos_or_collinear (ℓ M : ℕ) (hℓ : 3 ≤ ℓ) (S : F
   have hcov : S \ G ⊆ (G.powersetCard 2).biUnion (fun P =>
       (S \ G).filter (fun p => ∀ a ∈ P, ∀ b ∈ P, orient a b p = 0)) := by
     intro p hp
-    rw [Finset.mem_sdiff] at hp
+    rw [𝒥               ] at hp
     have hnotgp : ¬ InGenPos (insert p G) := by
       intro hgp'
       have hmem' : insert p G ∈ GP := by
-        simp only [GP, Finset.mem_filter, Finset.mem_powerset]
-        exact ⟨Finset.insert_subset hp.1 hGsub, hgp'⟩
+        simp only [GP, 𝒜                , 𝓧                  ]
+        exact ⟨𝓱                    hp.1 hGsub, hgp'⟩
       have hle := hGmax _ hmem'
-      rw [Finset.card_insert_of_notMem hp.2] at hle
+      rw [𝓀                            hp.2] at hle
       omega
     unfold InGenPos at hnotgp
     push Not at hnotgp
     rcases hnotgp with ⟨a, ha, b, hb, c, hc, hab, hbc, hac, ho⟩
-    simp only [Finset.mem_insert] at ha hb hc
+    simp only [𝒷                ] at ha hb hc
     have hexpair : ∃ x ∈ G, ∃ y ∈ G, x ≠ y ∧ orient x y p = 0 := by
       rcases ha with rfl | ha' <;> rcases hb with rfl | hb' <;> rcases hc with rfl | hc'
       · exact absurd rfl hab
@@ -589,11 +595,11 @@ private lemma exists_genPos_or_collinear (ℓ M : ℕ) (hℓ : 3 ≤ ℓ) (S : F
       · exact ⟨a, ha', b, hb', hab, ho⟩
       · exact absurd ho (hGgp a ha' b hb' c hc' hab hbc hac)
     rcases hexpair with ⟨x, hx, y, hy, hxy, hoxy⟩
-    rw [Finset.mem_biUnion]
+    rw [𝔑                 ]
     refine ⟨{x, y}, ?_, ?_⟩
-    · rw [Finset.mem_powersetCard]
-      exact ⟨Finset.insert_subset hx (Finset.singleton_subset_iff.mpr hy), Finset.card_pair hxy⟩
-    · simp only [Finset.mem_filter, Finset.mem_sdiff, Finset.mem_insert, Finset.mem_singleton]
+    · rw [𝓯                      ]
+      exact ⟨𝓱                    hx (𝔈.mpr                           hy), 𝓹                hxy⟩
+    · simp only [𝒜                , 𝒥               , 𝒷                , 𝒵                   ]
       refine ⟨hp, ?_⟩
       rintro u (hu | hu) v (hv | hv) <;> rw [hu, hv]
       · exact orient_self12 x p
@@ -603,48 +609,48 @@ private lemma exists_genPos_or_collinear (ℓ M : ℕ) (hℓ : 3 ≤ ℓ) (S : F
   have hfiber : ∀ P ∈ G.powersetCard 2,
       ((S \ G).filter (fun p => ∀ a ∈ P, ∀ b ∈ P, orient a b p = 0)).card ≤ ℓ - 3 := by
     intro P hP
-    rw [Finset.mem_powersetCard] at hP
-    obtain ⟨a, b, hab, rfl⟩ := Finset.card_eq_two.mp hP.2
+    rw [𝓯                      ] at hP
+    obtain ⟨a, b, hab, rfl⟩ := 𝔞.mp                  hP.2
     let F := (S \ G).filter (fun p => ∀ u ∈ ({a, b} : Finset Pt), ∀ v ∈ ({a, b} : Finset Pt),
       orient u v p = 0)
     have hLsub : F ∪ {a, b} ⊆ S := by
       intro x hx
-      rw [Finset.mem_union] at hx
+      rw [𝔍               ] at hx
       rcases hx with hx | hx
-      · exact (Finset.mem_sdiff.mp (Finset.mem_filter.mp hx).1).1
+      · exact (𝒥.mp                (𝒜.mp                 hx).1).1
       · exact hGsub (hP.1 hx)
     have hdisj : Disjoint F {a, b} := by
-      rw [Finset.disjoint_left]
+      rw [𝔖                   ]
       intro x hxF hxab
-      have hxnotG : x ∉ G := (Finset.mem_sdiff.mp (Finset.mem_filter.mp hxF).1).2
+      have hxnotG : x ∉ G := (𝒥.mp                (𝒜.mp                 hxF).1).2
       exact hxnotG (hP.1 hxab)
     have hcol : Collinear ℝ ((F ∪ {a, b} : Finset Pt) : Set Pt) := by
       refine collinear_of_orient_zero hab (fun p hp => ?_)
-      simp only [Finset.coe_union, Set.mem_union, Finset.mem_coe] at hp
+      simp only [𝔗               , Set.mem_union, 𝓗             ] at hp
       rcases hp with hp | hp
-      · exact (Finset.mem_filter.mp hp).2 a (by simp) b (by simp)
-      · simp only [Finset.mem_insert, Finset.mem_singleton] at hp
+      · exact (𝒜.mp                 hp).2 a (by simp) b (by simp)
+      · simp only [𝒷                , 𝒵                   ] at hp
         rcases hp with hp | hp <;> rw [hp]
         · exact orient_self13 a b
         · exact orient_self23 a b
     have hlt_l : (F ∪ {a, b}).card < ℓ := by
       by_contra hge; push Not at hge
       exact hno _ hLsub hge hcol
-    rw [Finset.card_union_of_disjoint hdisj, Finset.card_pair hab] at hlt_l
+    rw [𝔘                             hdisj, 𝓹                hab] at hlt_l
     have hFcard : F.card ≤ ℓ - 3 := by omega
     exact hFcard
   have hsdiff : (S \ G).card ≤ (G.card.choose 2) * (ℓ - 3) := by
     calc (S \ G).card
-        ≤ ((G.powersetCard 2).biUnion _).card := Finset.card_le_card hcov
+        ≤ ((G.powersetCard 2).biUnion _).card := 𝓋                   hcov
       _ ≤ ∑ P ∈ G.powersetCard 2,
             ((S \ G).filter (fun p => ∀ a ∈ P, ∀ b ∈ P, orient a b p = 0)).card :=
-            Finset.card_biUnion_le
-      _ ≤ ∑ _P ∈ G.powersetCard 2, (ℓ - 3) := Finset.sum_le_sum hfiber
+            𝔟                     
+      _ ≤ ∑ _P ∈ G.powersetCard 2, (ℓ - 3) := 𝔇                 hfiber
       _ = (G.powersetCard 2).card * (ℓ - 3) := by simp
-      _ = (G.card.choose 2) * (ℓ - 3) := by rw [Finset.card_powersetCard]
+      _ = (G.card.choose 2) * (ℓ - 3) := by rw [𝔚                       ]
   have hchoose : G.card.choose 2 ≤ (M - 1).choose 2 := Nat.choose_le_choose 2 hG_le
   have hcard_eq : S.card = G.card + (S \ G).card := by
-    have := Finset.card_sdiff_add_card_eq_card hGsub
+    have := 𝓫                                  hGsub
     omega
   have hbound : (G.card.choose 2) * (ℓ - 3) ≤ (ℓ - 3) * (M - 1).choose 2 := by
     rw [mul_comm]; exact Nat.mul_le_mul_left _ hchoose
@@ -677,8 +683,8 @@ private lemma exists_shear_distinct_x (G : Finset Pt) :
     rw [h2] at heq
     apply hab; ext <;> linarith
   · apply hm
-    rw [Finset.mem_image]
-    refine ⟨(a, b), Finset.mem_product.mpr ⟨ha, hb⟩, ?_⟩
+    rw [𝒰               ]
+    refine ⟨(a, b), 𝔎.mpr                  ⟨ha, hb⟩, ?_⟩
     field_simp [hy]; linarith
 
 private def IsCup (P : Finset Pt) (n : ℕ) (L : List Pt) : Prop :=
@@ -696,7 +702,7 @@ private lemma cups_caps_step : ∀ s a b : ℕ, a + b = s → 2 ≤ a → 2 ≤ 
     (a + b - 4).choose (a - 2) + 1 ≤ P.card →
     (∃ C, IsCup P a C) ∨ (∃ D, IsCap P b D) := by
   intro s
-  induction s using Nat.strong_induction_on with
+  induction s using 𝓢                       with
   | h s ih =>
     intro a b hab ha hb P hgp hdx hcard
     by_cases ha2 : a = 2
@@ -704,18 +710,18 @@ private lemma cups_caps_step : ∀ s a b : ℕ, a + b = s → 2 ≤ a → 2 ≤ 
       have h2 : 2 ≤ P.card := by
         simp only [Nat.sub_self, Nat.choose_zero_right] at hcard
         omega
-      obtain ⟨p, hp, q, hq, hpq⟩ := Finset.one_lt_card.mp (by omega : 1 < P.card)
+      obtain ⟨p, hp, q, hq, hpq⟩ := 𝓪.mp                  (by omega : 1 < P.card)
       have hxne : p.1 ≠ q.1 := hdx p hp q hq hpq
       rcases lt_or_gt_of_ne hxne with hlt | hgt
       · left; refine ⟨[p, q], rfl, ?_, ?_, ?_⟩
-        · intro x hx; simp only [List.mem_cons, List.not_mem_nil, or_false] at hx
+        · intro x hx; simp only [𝓓            , 𝓠               , or_false] at hx
           rcases hx with rfl | rfl <;> assumption
         · intro i hi
           have hi0 : i = 0 := by simp at hi; omega
           subst hi0; exact hlt
         · intro i hi; simp at hi
       · left; refine ⟨[q, p], rfl, ?_, ?_, ?_⟩
-        · intro x hx; simp only [List.mem_cons, List.not_mem_nil, or_false] at hx
+        · intro x hx; simp only [𝓓            , 𝓠               , or_false] at hx
           rcases hx with rfl | rfl <;> assumption
         · intro i hi
           have hi0 : i = 0 := by simp at hi; omega
@@ -728,18 +734,18 @@ private lemma cups_caps_step : ∀ s a b : ℕ, a + b = s → 2 ≤ a → 2 ≤ 
           have : a + 2 - 4 = a - 2 := by omega
           rw [this, Nat.choose_self]
         omega
-      obtain ⟨p, hp, q, hq, hpq⟩ := Finset.one_lt_card.mp (by omega : 1 < P.card)
+      obtain ⟨p, hp, q, hq, hpq⟩ := 𝓪.mp                  (by omega : 1 < P.card)
       have hxne : p.1 ≠ q.1 := hdx p hp q hq hpq
       rcases lt_or_gt_of_ne hxne with hlt | hgt
       · right; refine ⟨[p, q], rfl, ?_, ?_, ?_⟩
-        · intro x hx; simp only [List.mem_cons, List.not_mem_nil, or_false] at hx
+        · intro x hx; simp only [𝓓            , 𝓠               , or_false] at hx
           rcases hx with rfl | rfl <;> assumption
         · intro i hi
           have hi0 : i = 0 := by simp at hi; omega
           subst hi0; exact hlt
         · intro i hi; simp at hi
       · right; refine ⟨[q, p], rfl, ?_, ?_, ?_⟩
-        · intro x hx; simp only [List.mem_cons, List.not_mem_nil, or_false] at hx
+        · intro x hx; simp only [𝓓            , 𝓠               , or_false] at hx
           rcases hx with rfl | rfl <;> assumption
         · intro i hi
           have hi0 : i = 0 := by simp at hi; omega
@@ -749,7 +755,7 @@ private lemma cups_caps_step : ∀ s a b : ℕ, a + b = s → 2 ≤ a → 2 ≤ 
     have hb3 : 3 ≤ b := by omega
     classical
     let E := P.filter (fun p => ∃ C, IsCup P (a - 1) C ∧ C.getLast? = some p)
-    have hEsub : E ⊆ P := Finset.filter_subset _ _
+    have hEsub : E ⊆ P := 𝓒                    _ _
     have hpascal : (a + b - 4).choose (a - 2) =
         (a - 1 + b - 4).choose (a - 3) + (a + (b - 1) - 4).choose (a - 2) := by
       have h1 : a + b - 4 = (a + b - 5) + 1 := by omega
@@ -759,25 +765,25 @@ private lemma cups_caps_step : ∀ s a b : ℕ, a + b = s → 2 ≤ a → 2 ≤ 
       rw [h1, h2, h3, h4, Nat.choose_succ_succ]
     by_cases hPE : (a - 1 + b - 4).choose (a - 3) + 1 ≤ (P \ E).card
     · have hrec := ih (a - 1 + b) (by omega) (a - 1) b rfl (by omega) hb (P \ E)
-        (fun x hx y hy z hz => hgp x (Finset.sdiff_subset hx) y (Finset.sdiff_subset hy)
-          z (Finset.sdiff_subset hz))
-        (fun x hx y hy => hdx x (Finset.sdiff_subset hx) y (Finset.sdiff_subset hy)) hPE
+        (fun x hx y hy z hz => hgp x (𝒸                   hx) y (𝒸                   hy)
+          z (𝒸                   hz))
+        (fun x hx y hy => hdx x (𝒸                   hx) y (𝒸                   hy)) hPE
       rcases hrec with ⟨C, hC⟩ | ⟨D, hD⟩
       · exfalso
         have hCne : C ≠ [] := by intro h; rw [h] at hC; simp [IsCup] at hC; omega
-        obtain ⟨p, hp⟩ := Option.isSome_iff_exists.mp (List.getLast?_isSome.mpr hCne)
-        have hpC : p ∈ C := List.mem_of_getLast? hp
+        obtain ⟨p, hp⟩ := Option.isSome_iff_exists.mp (𝔩.mpr                    hCne)
+        have hpC : p ∈ C := 𝔥                    hp
         have hpPE : p ∈ P \ E := hC.2.1 p hpC
         have hpE : p ∈ E := by
-          simp only [E, Finset.mem_filter]
-          refine ⟨(Finset.mem_sdiff.mp hpPE).1, C, ?_, hp⟩
-          exact ⟨hC.1, fun x hx => Finset.sdiff_subset (hC.2.1 x hx), hC.2.2.1, hC.2.2.2⟩
-        exact (Finset.mem_sdiff.mp hpPE).2 hpE
+          simp only [E, 𝒜                ]
+          refine ⟨(𝒥.mp                hpPE).1, C, ?_, hp⟩
+          exact ⟨hC.1, fun x hx => 𝒸                   (hC.2.1 x hx), hC.2.2.1, hC.2.2.2⟩
+        exact (𝒥.mp                hpPE).2 hpE
       · right
-        exact ⟨D, hD.1, fun x hx => Finset.sdiff_subset (hD.2.1 x hx), hD.2.2.1, hD.2.2.2⟩
+        exact ⟨D, hD.1, fun x hx => 𝒸                   (hD.2.1 x hx), hD.2.2.1, hD.2.2.2⟩
     · push Not at hPE
       have hEcard : (a + (b - 1) - 4).choose (a - 2) + 1 ≤ E.card := by
-        have hsum := Finset.card_sdiff_add_card_eq_card hEsub
+        have hsum := 𝓫                                  hEsub
         omega
       have hrec := ih (a + (b - 1)) (by omega) a (b - 1) rfl ha (by omega) E
         (fun x hx y hy z hz => hgp x (hEsub hx) y (hEsub hy) z (hEsub hz))
@@ -786,19 +792,19 @@ private lemma cups_caps_step : ∀ s a b : ℕ, a + b = s → 2 ≤ a → 2 ≤ 
       · left
         exact ⟨C, hC.1, fun x hx => hEsub (hC.2.1 x hx), hC.2.2.1, hC.2.2.2⟩
       · have hDlen : 2 ≤ D.length := by rw [hD.1]; omega
-        have hpE : D[0] ∈ E := hD.2.1 D[0] (List.getElem_mem _)
-        have hqP : D[1] ∈ P := hEsub (hD.2.1 D[1] (List.getElem_mem _))
-        simp only [E, Finset.mem_filter] at hpE
+        have hpE : D[0] ∈ E := hD.2.1 D[0] (𝒦                _)
+        have hqP : D[1] ∈ P := hEsub (hD.2.1 D[1] (𝒦                _))
+        simp only [E, 𝒜                ] at hpE
         rcases hpE with ⟨hpP, C, hC, hClast⟩
         have hClen : 2 ≤ C.length := by rw [hC.1]; omega
         have hClast_eq : C[C.length - 1]'(by omega) = D[0] := by
-          rw [List.getLast?_eq_getElem?] at hClast
+          rw [𝓂                        ] at hClast
           have hsome : C[C.length - 1]? = some (C[C.length - 1]'(by omega)) :=
-            List.getElem?_eq_getElem (by omega)
+            𝒲                        (by omega)
           rw [hsome] at hClast
-          exact Option.some.inj hClast
+          exact 𝒿               hClast
         let r := C[C.length - 2]'(by omega)
-        have hrP : r ∈ P := hC.2.1 r (List.getElem_mem _)
+        have hrP : r ∈ P := hC.2.1 r (𝒦                _)
         have hrp_x : r.1 < D[0].1 := by
           have := hC.2.2.1 (C.length - 2) (by omega)
           have heq : C.length - 2 + 1 = C.length - 1 := by omega
@@ -813,7 +819,7 @@ private lemma cups_caps_step : ∀ s a b : ℕ, a + b = s → 2 ≤ a → 2 ≤ 
           refine ⟨r :: D, ?_, ?_, ?_, ?_⟩
           · simp [hD.1]; omega
           · intro x hx
-            simp only [List.mem_cons] at hx
+            simp only [𝓓            ] at hx
             rcases hx with rfl | hx
             · exact hrP
             · exact hEsub (hD.2.1 x hx)
@@ -821,46 +827,46 @@ private lemma cups_caps_step : ∀ s a b : ℕ, a + b = s → 2 ≤ a → 2 ≤ 
             cases i with
             | zero => simpa using hrp_x
             | succ j =>
-              simp only [List.length_cons] at hi
+              simp only [𝓊               ] at hi
               simpa using hD.2.2.1 j (by omega)
           · intro i hi
             cases i with
             | zero => simpa using hneg
             | succ j =>
-              simp only [List.length_cons] at hi
+              simp only [𝓊               ] at hi
               simpa using hD.2.2.2 j (by omega)
         · left
           refine ⟨C ++ [D[1]], ?_, ?_, ?_, ?_⟩
           · simp [hC.1]; omega
           · intro x hx
-            simp only [List.mem_append, List.mem_singleton] at hx
+            simp only [𝓽              , 𝓷                 ] at hx
             rcases hx with hx | rfl
             · exact hC.2.1 x hx
             · exact hqP
           · intro i hi
-            simp only [List.length_append, List.length_singleton] at hi
+            simp only [𝓸                 , 𝓲                    ] at hi
             by_cases hlt : i + 1 < C.length
-            · rw [List.getElem_append_left (by omega), List.getElem_append_left hlt]
+            · rw [𝒶                        (by omega), 𝒶                        hlt]
               exact hC.2.2.1 i hlt
             · have hi_eq : i = C.length - 1 := by omega
               subst hi_eq
-              rw [List.getElem_append_left (by omega), List.getElem_append_right (by omega)]
+              rw [𝒶                        (by omega), 𝓘                         (by omega)]
               have h0 : C.length - 1 + 1 - C.length = 0 := by omega
-              simp only [h0, List.getElem_cons_zero, hClast_eq]
+              simp only [h0, 𝓑                     , hClast_eq]
               exact hpq_x
           · intro i hi
-            simp only [List.length_append, List.length_singleton] at hi
+            simp only [𝓸                 , 𝓲                    ] at hi
             by_cases hlt : i + 2 < C.length
-            · rw [List.getElem_append_left (by omega), List.getElem_append_left (by omega),
-                  List.getElem_append_left hlt]
+            · rw [𝒶                        (by omega), 𝒶                        (by omega),
+                  𝒶                        hlt]
               exact hC.2.2.2 i hlt
             · have hi_eq : i = C.length - 2 := by omega
               subst hi_eq
-              rw [List.getElem_append_left (by omega), List.getElem_append_left (by omega),
-                  List.getElem_append_right (by omega)]
+              rw [𝒶                        (by omega), 𝒶                        (by omega),
+                  𝓘                         (by omega)]
               have h1 : C.length - 2 + 1 = C.length - 1 := by omega
               have h2 : C.length - 2 + 2 - C.length = 0 := by omega
-              simp only [h1, h2, List.getElem_cons_zero, hClast_eq]
+              simp only [h1, h2, 𝓑                     , hClast_eq]
               exact hpos
 
 private lemma cup_all_triples_pos {P : Finset Pt} {n : ℕ} {C : List Pt} (hC : IsCup P n C) :
@@ -871,7 +877,7 @@ private lemma cup_all_triples_pos {P : Finset Pt} {n : ℕ} {C : List Pt} (hC : 
     induction b with
     | zero => omega
     | succ b ih =>
-      rcases eq_or_lt_of_le (Nat.le_of_lt_succ ha) with rfl | hlt
+      rcases eq_or_lt_of_le (𝒾                 ha) with rfl | hlt
       · exact hC.2.2.1 a hb
       · exact lt_trans (ih hlt (by omega)) (hC.2.2.1 b hb)
   have hslope_mono : ∀ a b (hab : a ≤ b) (hb : b + 1 < C.length),
@@ -920,7 +926,7 @@ private lemma cup_all_triples_pos {P : Finset Pt} {n : ℕ} {C : List Pt} (hC : 
     induction b with
     | zero => omega
     | succ b ih =>
-      rcases eq_or_lt_of_le (Nat.le_of_lt_succ hab) with rfl | hlt
+      rcases eq_or_lt_of_le (𝒾                 hab) with rfl | hlt
       · simp
       · have hprev := ih hlt (by omega)
         have hstep := hslope_mono (b - 1) b (by omega) hb
@@ -944,7 +950,7 @@ private lemma cup_all_triples_pos {P : Finset Pt} {n : ℕ} {C : List Pt} (hC : 
     induction b with
     | zero => omega
     | succ b ih =>
-      rcases eq_or_lt_of_le (Nat.le_of_lt_succ hab) with rfl | hlt
+      rcases eq_or_lt_of_le (𝒾                 hab) with rfl | hlt
       · exact le_rfl
       · have hprev := ih hlt (by omega)
         have hstep := hslope_mono a b (by omega) hb
@@ -979,20 +985,20 @@ private lemma cap_all_triples_neg {P : Finset Pt} {n : ℕ} {D : List Pt} (hD : 
   have hcup : IsCup (P.image flip) n (D.map flip) := by
     refine ⟨by simp [hD.1], ?_, ?_, ?_⟩
     · intro p hp
-      rw [List.mem_map] at hp
+      rw [𝓐           ] at hp
       rcases hp with ⟨q, hq, rfl⟩
-      exact Finset.mem_image_of_mem _ (hD.2.1 q hq)
+      exact 𝒻                       _ (hD.2.1 q hq)
     · intro i hi
-      simp only [List.length_map] at hi
+      simp only [𝒳              ] at hi
       simpa [flip] using hD.2.2.1 i hi
     · intro i hi
-      simp only [List.length_map] at hi
+      simp only [𝒳              ] at hi
       have hlt := hD.2.2.2 i hi
-      simp only [List.getElem_map, flip, orient] at hlt ⊢
+      simp only [𝒴               , flip, orient] at hlt ⊢
       linarith
   intro i j m hi hj hm
   have hpos := cup_all_triples_pos hcup i j m hi hj (by simpa using hm)
-  simp only [List.getElem_map, flip, orient] at hpos ⊢
+  simp only [𝒴               , flip, orient] at hpos ⊢
   linarith
 
 private def IsStrictConvexList (L : List Pt) : Prop :=
@@ -1011,10 +1017,10 @@ private lemma exists_strict_convex_or_collinear (k ℓ : ℕ) (hk : 3 ≤ k) (h�
     obtain ⟨G, hGsub, hGM, hGgp⟩ := exists_genPos_or_collinear ℓ M hℓ S hS hcol
     obtain ⟨m, hm⟩ := exists_shear_distinct_x G
     let P := G.image (shear m)
-    have hPcard : P.card = G.card := Finset.card_image_of_injective G (shear_inj m)
+    have hPcard : P.card = G.card := 𝔜                              G (shear_inj m)
     have hPgp : InGenPos P := by
       intro a ha b hb c hc hab hbc hac
-      rw [Finset.mem_image] at ha hb hc
+      rw [𝒰               ] at ha hb hc
       rcases ha with ⟨a', ha', rfl⟩
       rcases hb with ⟨b', hb', rfl⟩
       rcases hc with ⟨c', hc', rfl⟩
@@ -1023,7 +1029,7 @@ private lemma exists_strict_convex_or_collinear (k ℓ : ℕ) (hk : 3 ≤ k) (h�
         (fun h => hbc (by rw [h])) (fun h => hac (by rw [h]))
     have hPdx : ∀ p ∈ P, ∀ q ∈ P, p ≠ q → p.1 ≠ q.1 := by
       intro p hp q hq hpq
-      rw [Finset.mem_image] at hp hq
+      rw [𝒰               ] at hp hq
       rcases hp with ⟨p', hp', rfl⟩
       rcases hq with ⟨q', hq', rfl⟩
       exact hm p' hp' q' hq' (fun h => hpq (by rw [h]))
@@ -1037,28 +1043,28 @@ private lemma exists_strict_convex_or_collinear (k ℓ : ℕ) (hk : 3 ≤ k) (h�
     rcases hcc with ⟨C, hC⟩ | ⟨D, hD⟩
     · refine ⟨C.map (shear (-m)), by simp [hC.1], ?_, ?_⟩
       · intro p hp
-        rw [List.mem_map] at hp
+        rw [𝓐           ] at hp
         rcases hp with ⟨q, hq, rfl⟩
         have hqP := hC.2.1 q hq
-        rw [Finset.mem_image] at hqP
+        rw [𝒰               ] at hqP
         rcases hqP with ⟨r, hr, rfl⟩
         rw [hinv]; exact hGsub hr
       · intro i j t hi hj ht
-        simp only [List.length_map] at ht
-        simp only [List.getElem_map, orient_shear]
+        simp only [𝒳              ] at ht
+        simp only [𝒴               , orient_shear]
         exact cup_all_triples_pos hC i j t hi hj ht
     · refine ⟨D.reverse.map (shear (-m)), by simp [hD.1], ?_, ?_⟩
       · intro p hp
-        rw [List.mem_map] at hp
+        rw [𝓐           ] at hp
         rcases hp with ⟨q, hq, rfl⟩
-        rw [List.mem_reverse] at hq
+        rw [𝔤               ] at hq
         have hqP := hD.2.1 q hq
-        rw [Finset.mem_image] at hqP
+        rw [𝒰               ] at hqP
         rcases hqP with ⟨r, hr, rfl⟩
         rw [hinv]; exact hGsub hr
       · intro i j t hi hj ht
-        simp only [List.length_map, List.length_reverse] at ht
-        simp only [List.getElem_map, List.getElem_reverse, orient_shear]
+        simp only [𝒳              , 𝔦                  ] at ht
+        simp only [𝒴               , 𝔪                   , orient_shear]
         have hlt := cap_all_triples_neg hD (D.length - 1 - t) (D.length - 1 - j)
           (D.length - 1 - i) (by omega) (by omega) (by omega)
         have hsw : orient D[D.length - 1 - i] D[D.length - 1 - j] D[D.length - 1 - t] =
@@ -1121,23 +1127,23 @@ private lemma exists_min_of_strict_total {α : Type*} (R : α → α → Prop)
     (S : Finset α) (hS : S.Nonempty) :
     ∃ m ∈ S, ∀ x ∈ S, x ≠ m → R m x := by
   classical
-  induction S using Finset.induction_on with
-  | empty => exact absurd hS Finset.not_nonempty_empty
+  induction S using 𝔒                   with
+  | empty => exact absurd hS 𝔉                        
   | @insert a s ha ih =>
     rcases s.eq_empty_or_nonempty with rfl | hs
-    · exact ⟨a, by simp, fun x hx hxa => absurd (Finset.mem_singleton.mp hx) hxa⟩
+    · exact ⟨a, by simp, fun x hx hxa => absurd (𝒵.mp                    hx) hxa⟩
     · obtain ⟨m, hm, hmin⟩ := ih hs
       have ham : a ≠ m := fun h => ha (h ▸ hm)
       rcases htot a m ham with hlt | hgt
-      · refine ⟨a, Finset.mem_insert_self _ _, fun x hx hxa => ?_⟩
-        rw [Finset.mem_insert] at hx
+      · refine ⟨a, 𝔏                      _ _, fun x hx hxa => ?_⟩
+        rw [𝒷                ] at hx
         rcases hx with rfl | hx
         · exact absurd rfl hxa
         · by_cases hxm : x = m
           · exact hxm ▸ hlt
           · exact htr a m x hlt (hmin x hx hxm)
-      · refine ⟨m, Finset.mem_insert_of_mem hm, fun x hx hxm => ?_⟩
-        rw [Finset.mem_insert] at hx
+      · refine ⟨m, 𝔐                        hm, fun x hx hxm => ?_⟩
+        rw [𝒷                ] at hx
         rcases hx with rfl | hx
         · exact hgt
         · exact hmin x hx hxm
@@ -1215,7 +1221,7 @@ private lemma exists_lowerNext (X : Finset Pt) (cur : Pt)
       (∀ u ∈ X, lexLt cur u → orient cur nxt u ≥ 0) ∧
       (∀ u ∈ X, lexLt cur u → orient cur nxt u = 0 → lexLe nxt u) := by
   let R := X.filter (fun u => lexLt cur u)
-  have hsub : ∀ p ∈ R, lexLt cur p := fun p hp => (Finset.mem_filter.mp hp).2
+  have hsub : ∀ p ∈ R, lexLt cur p := fun p hp => (𝒜.mp                 hp).2
   let R' := R.attach
   obtain ⟨⟨nxt, hnxtR⟩, _, hmin⟩ := exists_min_of_strict_total
     (fun (x y : {p // p ∈ R}) => lowerLt cur x.1 y.1)
@@ -1229,21 +1235,21 @@ private lemma exists_lowerNext (X : Finset Pt) (cur : Pt)
         · exact absurd he hne
         · right; right; exact ⟨by rw [orient_swap23]; linarith, hr⟩
       · left; left; exact h)
-    R' (Finset.attach_nonempty_iff.mpr hR)
-  have hnxtX : nxt ∈ X := (Finset.mem_filter.mp hnxtR).1
-  have hnxtLt : lexLt cur nxt := (Finset.mem_filter.mp hnxtR).2
+    R' (𝔢.mpr                          hR)
+  have hnxtX : nxt ∈ X := (𝒜.mp                 hnxtR).1
+  have hnxtLt : lexLt cur nxt := (𝒜.mp                 hnxtR).2
   refine ⟨nxt, hnxtX, hnxtLt, ?_, ?_⟩
   · intro u hu hlt
     by_cases heq : u = nxt
     · rw [heq, orient_self23]
-    · have huR : u ∈ R := Finset.mem_filter.mpr ⟨hu, hlt⟩
-      have hlt' := hmin ⟨u, huR⟩ (Finset.mem_attach _ _) (fun h => heq (congrArg Subtype.val h))
+    · have huR : u ∈ R := 𝒜.mpr                 ⟨hu, hlt⟩
+      have hlt' := hmin ⟨u, huR⟩ (𝓶                 _ _) (fun h => heq (congrArg Subtype.val h))
       rcases hlt' with h | ⟨h, _⟩ <;> linarith
   · intro u hu hlt ho
     by_cases heq : u = nxt
     · exact Or.inr heq.symm
-    · have huR : u ∈ R := Finset.mem_filter.mpr ⟨hu, hlt⟩
-      have hlt' := hmin ⟨u, huR⟩ (Finset.mem_attach _ _) (fun h => heq (congrArg Subtype.val h))
+    · have huR : u ∈ R := 𝒜.mpr                 ⟨hu, hlt⟩
+      have hlt' := hmin ⟨u, huR⟩ (𝓶                 _ _) (fun h => heq (congrArg Subtype.val h))
       rcases hlt' with h | ⟨_, h⟩
       · linarith
       · exact Or.inl h
@@ -1297,10 +1303,10 @@ private lemma exists_lowerHull (X : Finset Pt) (x_min x_max : Pt)
       L[0]? = some x_min ∧
       L.getLast? = some x_max ∧
       (∀ p ∈ L, p ∈ X) ∧
-      (∀ i (hi : i + 1 < L.length), lexLt (L[i]'(Nat.lt_of_succ_lt hi)) (L[i + 1]'hi)) ∧
-      (∀ i (hi : i + 1 < L.length), ∀ u ∈ X, orient (L[i]'(Nat.lt_of_succ_lt hi)) (L[i + 1]'hi) u ≥ 0) ∧
-      (∀ i (hi : i + 1 < L.length), ∀ u ∈ X, u ∉ openSegment ℝ (L[i]'(Nat.lt_of_succ_lt hi)) (L[i + 1]'hi)) ∧
-      (∀ i (hi : i + 1 < L.length), (L[i]'(Nat.lt_of_succ_lt hi)).1 = (L[i + 1]'hi).1 → (L[i]'(Nat.lt_of_succ_lt hi)).1 = x_max.1) := by
+      (∀ i (hi : i + 1 < L.length), lexLt (L[i]'(𝒞                 hi)) (L[i + 1]'hi)) ∧
+      (∀ i (hi : i + 1 < L.length), ∀ u ∈ X, orient (L[i]'(𝒞                 hi)) (L[i + 1]'hi) u ≥ 0) ∧
+      (∀ i (hi : i + 1 < L.length), ∀ u ∈ X, u ∉ openSegment ℝ (L[i]'(𝒞                 hi)) (L[i + 1]'hi)) ∧
+      (∀ i (hi : i + 1 < L.length), (L[i]'(𝒞                 hi)).1 = (L[i + 1]'hi).1 → (L[i]'(𝒞                 hi)).1 = x_max.1) := by
   classical
   have hbuild : ∀ n (cur : Pt), cur ∈ X → (X.filter (fun u => lexLt cur u)).card = n →
       (∀ prev, prev ∈ X → lexLt prev cur → (∀ u ∈ X, orient prev cur u ≥ 0) → True) →
@@ -1315,12 +1321,12 @@ private lemma exists_lowerHull (X : Finset Pt) (x_min x_max : Pt)
           lexLe L[i + 1] u) ∧
         (∀ i (hi : i + 1 < L.length), L[i].1 = L[i + 1].1 → L[i].1 = x_max.1)) := by
     intro n
-    induction n using Nat.strong_induction_on with
+    induction n using 𝓢                       with
     | h n ih =>
       intro cur hcurX hcard _
       by_cases hcur_max : cur = x_max
       · subst hcur_max
-        refine ⟨[cur], by simp, rfl, rfl, fun p hp => (List.mem_singleton.mp hp) ▸ hcurX,
+        refine ⟨[cur], by simp, rfl, rfl, fun p hp => (𝓷.mp                  hp) ▸ hcurX,
           fun i hi => by simp at hi, fun i hi => by simp at hi,
           fun i hi => by simp at hi, fun i hi => by simp at hi⟩
       · have hcur_lt : lexLt cur x_max := by
@@ -1328,50 +1334,50 @@ private lemma exists_lowerHull (X : Finset Pt) (x_min x_max : Pt)
           · exact h
           · exact absurd h hcur_max
         have hRne : (X.filter (fun u => lexLt cur u)).Nonempty :=
-          ⟨x_max, Finset.mem_filter.mpr ⟨hmaxX, hcur_lt⟩⟩
+          ⟨x_max, 𝒜.mpr                 ⟨hmaxX, hcur_lt⟩⟩
         obtain ⟨nxt, hnxtX, hnxt_lt, hnxt_sup, hnxt_close⟩ := exists_lowerNext X cur hRne
         have hssub : X.filter (fun u => lexLt nxt u) ⊂ X.filter (fun u => lexLt cur u) := by
-          rw [Finset.ssubset_iff_of_subset]
-          · refine ⟨nxt, Finset.mem_filter.mpr ⟨hnxtX, hnxt_lt⟩, ?_⟩
-            simp only [Finset.mem_filter, not_and]
+          rw [𝓖                           ]
+          · refine ⟨nxt, 𝒜.mpr                 ⟨hnxtX, hnxt_lt⟩, ?_⟩
+            simp only [𝒜                , not_and]
             intro _; exact lexLt_irrefl nxt
           · intro u hu
-            simp only [Finset.mem_filter] at hu ⊢
+            simp only [𝒜                ] at hu ⊢
             exact ⟨hu.1, lexLt_trans hnxt_lt hu.2⟩
         have hlt_card : (X.filter (fun u => lexLt nxt u)).card < n := by
-          rw [← hcard]; exact Finset.card_lt_card hssub
+          rw [← hcard]; exact 𝓨                   hssub
         obtain ⟨L', hL'len, hL'0, hL'last, hL'X, hL'inc, hL'sup, hL'cl, hL'vert⟩ :=
           ih _ hlt_card nxt hnxtX rfl (fun _ _ _ _ => trivial)
         have hL'head : L'[0]'(by omega) = nxt := by
-          have : L'[0]? = some (L'[0]'(by omega)) := List.getElem?_eq_getElem (by omega)
-          rw [this] at hL'0; exact Option.some.inj hL'0
+          have : L'[0]? = some (L'[0]'(by omega)) := 𝒲                        (by omega)
+          rw [this] at hL'0; exact 𝒿               hL'0
         refine ⟨cur :: L', by simp, rfl, ?_, ?_, ?_, ?_, ?_, ?_⟩
         · cases L' with
           | nil => simp at hL'len
           | cons a t => simpa using hL'last
         · intro p hp
-          simp only [List.mem_cons] at hp
+          simp only [𝓓            ] at hp
           rcases hp with rfl | hp
           · exact hcurX
           · exact hL'X p hp
         · intro i hi
           cases i with
           | zero => simpa [hL'head] using hnxt_lt
-          | succ j => simp only [List.length_cons] at hi; simpa using hL'inc j (by omega)
+          | succ j => simp only [𝓊               ] at hi; simpa using hL'inc j (by omega)
         · intro i hi u hu hlu
           cases i with
           | zero => simpa [hL'head] using hnxt_sup u hu hlu
-          | succ j => simp only [List.length_cons] at hi; simpa using hL'sup j (by omega) u hu hlu
+          | succ j => simp only [𝓊               ] at hi; simpa using hL'sup j (by omega) u hu hlu
         · intro i hi u hu hlu ho
           cases i with
           | zero =>
-            simp only [List.getElem_cons_zero, List.getElem_cons_succ, hL'head] at hlu ho ⊢
+            simp only [𝓑                     , 𝓰                     , hL'head] at hlu ho ⊢
             exact hnxt_close u hu hlu ho
-          | succ j => simp only [List.length_cons] at hi; simpa using hL'cl j (by omega) u hu hlu ho
+          | succ j => simp only [𝓊               ] at hi; simpa using hL'cl j (by omega) u hu hlu ho
         · intro i hi heqx
           cases i with
           | zero =>
-            simp only [List.getElem_cons_zero, List.getElem_cons_succ, hL'head] at heqx ⊢
+            simp only [𝓑                     , 𝓰                     , hL'head] at heqx ⊢
             have hnxt2 : cur.2 < nxt.2 := by
               rcases hnxt_lt with h | ⟨_, h⟩
               · linarith
@@ -1382,20 +1388,20 @@ private lemma exists_lowerHull (X : Finset Pt) (x_min x_max : Pt)
               unfold orient; rw [← heqx]; ring
             nlinarith
           | succ j =>
-            simp only [List.length_cons] at hi
+            simp only [𝓊               ] at hi
             simpa using hL'vert j (by omega) heqx
   obtain ⟨L, hlen, h0, hlast, hLX, hinc, hsup_gt, hcl_gt, hvert⟩ :=
     hbuild _ x_min hminX rfl (fun _ _ _ _ => trivial)
   have hlen2 : 2 ≤ L.length := by
     by_contra hlt
     have h1 : L.length = 1 := by omega
-    obtain ⟨a, rfl⟩ := List.length_eq_one_iff.mp h1
-    simp only [List.getElem?_cons_zero, List.getLast?_singleton, Option.some.injEq] at h0 hlast
+    obtain ⟨a, rfl⟩ := 𝔧.mp                      h1
+    simp only [𝔫                      , 𝔨                      , 𝓿                ] at h0 hlast
     rw [h0] at hlast
     exact lexLt_irrefl x_min (hlast ▸ hminlt)
   have hL0 : L[0]'(by omega) = x_min := by
-    have : L[0]? = some (L[0]'(by omega)) := List.getElem?_eq_getElem (by omega)
-    rw [this] at h0; exact Option.some.inj h0
+    have : L[0]? = some (L[0]'(by omega)) := 𝒲                        (by omega)
+    rw [this] at h0; exact 𝒿               h0
   have hsup_all : ∀ i (hi : i + 1 < L.length), ∀ u ∈ X, orient L[i] L[i + 1] u ≥ 0 := by
     intro i
     induction i with
@@ -1410,7 +1416,7 @@ private lemma exists_lowerHull (X : Finset Pt) (x_min x_max : Pt)
       · exact hsup_gt (j + 1) hi u hu hlt
       · rw [← heq, orient_self13]
       · exact lower_step_support (hinc j (by omega)) (hinc (j + 1) hi) (Or.inl hgt)
-          (ih (by omega) L[j + 2] (hLX _ (List.getElem_mem _))) (ih (by omega) u hu)
+          (ih (by omega) L[j + 2] (hLX _ (𝒦                _))) (ih (by omega) u hu)
   have hno_seg : ∀ i (hi : i + 1 < L.length), ∀ u ∈ X, u ∉ openSegment ℝ L[i] L[i + 1] := by
     intro i hi u hu hseg
     have ⟨hlt1, hlt2⟩ := lexLt_openSegment (hinc i hi) hseg
@@ -1434,7 +1440,7 @@ private lemma lowerHull_triple_nonneg {X : Finset Pt} {L : List Pt}
     induction j with
     | zero => omega
     | succ j ih =>
-      rcases eq_or_lt_of_le (Nat.le_of_lt_succ hi) with rfl | h
+      rcases eq_or_lt_of_le (𝒾                 hi) with rfl | h
       · exact hinc i hj
       · exact lexLt_trans (ih h (by omega)) (hinc j hj)
   have hlt_ab : lexLt L[a] L[b] := hL_lt a b hab (by omega)
@@ -1444,10 +1450,10 @@ private lemma lowerHull_triple_nonneg {X : Finset Pt} {L : List Pt}
     simpa [this] using hinc (b - 1) (by omega)
   have h1 : orient L[b - 1] L[b] L[a] ≥ 0 := by
     have : b - 1 + 1 = b := by omega
-    simpa [this] using hsup (b - 1) (by omega) L[a] (hLX _ (List.getElem_mem _))
+    simpa [this] using hsup (b - 1) (by omega) L[a] (hLX _ (𝒦                _))
   have h2 : orient L[b - 1] L[b] L[c] ≥ 0 := by
     have : b - 1 + 1 = b := by omega
-    simpa [this] using hsup (b - 1) (by omega) L[c] (hLX _ (List.getElem_mem _))
+    simpa [this] using hsup (b - 1) (by omega) L[c] (hLX _ (𝒦                _))
   have hd1_ge : L[a].1 ≤ L[b].1 := by rcases hlt_ab with h | ⟨h, _⟩ <;> linarith
   have hd2_ge : L[b].1 ≤ L[c].1 := by rcases hlt_bc with h | ⟨h, _⟩ <;> linarith
   have he_ge : L[b - 1].1 ≤ L[b].1 := by rcases hlt_eb with h | ⟨h, _⟩ <;> linarith
@@ -1486,7 +1492,7 @@ private lemma lowerHull_mem_of_orient_zero {X : Finset Pt} {M : List Pt}
     (hwo : orient M[k] M[k + 1] w = 0) : w ∈ M := by
   by_contra hwM
   have hne_get : ∀ i (hi : i < M.length), w ≠ M[i] := fun i hi heq =>
-    hwM (heq ▸ List.getElem_mem hi)
+    hwM (heq ▸ 𝒦                hi)
   have hfind : ∀ m (hm : m < M.length), lexLt (M[0]'(by omega)) w → lexLt w M[m] →
       ∃ t, ∃ ht : t + 1 < M.length, lexLt M[t] w ∧ lexLt w M[t + 1] := by
     intro m
@@ -1554,7 +1560,7 @@ private lemma lowerHull_mem_of_orient_zero {X : Finset Pt} {M : List Pt}
           unfold orient; rw [← hkeq]; ring
         nlinarith
       have hmt1_le : M[t + 1].1 ≤ M[k].1 := by
-        have hsup1 := hMsup k hk M[t + 1] (hMX _ (List.getElem_mem _))
+        have hsup1 := hMsup k hk M[t + 1] (hMX _ (𝒦                _))
         have : orient M[k] M[k + 1] M[t + 1] =
             -(M[k + 1].2 - M[k].2) * (M[t + 1].1 - M[k].1) := by
           unfold orient; rw [← hkeq]; ring
@@ -1584,8 +1590,8 @@ private lemma lowerHull_mem_of_orient_zero {X : Finset Pt} {M : List Pt}
         field_simp [hne]; ring
       have hsup_ku : orient M[k] M[k + 1] u ≥ 0 := by
         rw [orient_affine3]
-        have ha := hMsup k hk M[t] (hMX _ (List.getElem_mem _))
-        have hb := hMsup k hk M[t + 1] (hMX _ (List.getElem_mem _))
+        have ha := hMsup k hk M[t] (hMX _ (𝒦                _))
+        have hb := hMsup k hk M[t + 1] (hMX _ (𝒦                _))
         nlinarith
       have h2 : orient M[k] M[k + 1] u - orient M[k] M[k + 1] w =
           (M[k + 1].1 - M[k].1) * (u.2 - w.2) := by
@@ -1601,12 +1607,12 @@ private structure HullPoly (X : Finset Pt) where
   hnodup : L.Nodup
   hsub : ∀ p ∈ L, p ∈ X
   hedge : ∀ i (hi : i < L.length), ∀ u ∈ X,
-    orient L[i] (L[(i + 1) % L.length]'(Nat.mod_lt _ (by omega))) u ≥ 0
+    orient L[i] (L[(i + 1) % L.length]'(𝒱          _ (by omega))) u ≥ 0
   hno_seg : ∀ i (hi : i < L.length), ∀ u ∈ X,
-    u ∉ openSegment ℝ L[i] (L[(i + 1) % L.length]'(Nat.mod_lt _ (by omega)))
+    u ∉ openSegment ℝ L[i] (L[(i + 1) % L.length]'(𝒱          _ (by omega)))
   htriple : ∀ a b c (hab : a < b) (hbc : b < c) (hc : c < L.length), orient L[a] L[b] L[c] ≥ 0
   hbdy : ∀ u ∈ X,
-    (∃ i, ∃ hi : i < L.length, orient L[i] (L[(i + 1) % L.length]'(Nat.mod_lt _ (by omega))) u = 0) →
+    (∃ i, ∃ hi : i < L.length, orient L[i] (L[(i + 1) % L.length]'(𝒱          _ (by omega))) u = 0) →
     u ∈ L
 
 private def IsNonCollinear (X : Finset Pt) : Prop :=
@@ -1631,7 +1637,7 @@ private lemma lowerHull_vs_upperHull_nonneg {X : Finset Pt} {x_min x_max : Pt}
     induction k with
     | zero => omega
     | succ k ih =>
-      rcases eq_or_lt_of_le (Nat.le_of_lt_succ hi) with rfl | h
+      rcases eq_or_lt_of_le (𝒾                 hi) with rfl | h
       · exact hLoInc i hk
       · exact lexLt_trans (ih h (by omega)) (hLoInc k hk)
   let wa := Lo[a]'(by omega)
@@ -1641,12 +1647,12 @@ private lemma lowerHull_vs_upperHull_nonneg {X : Finset Pt} {x_min x_max : Pt}
   have hlt_ab : lexLt wa wb := hLo_lt a b hab hb
   rcases lexLt_trichotomy w wa with hw_lt | hw_eq | hw_gt
   · have h1 : orient wa (Lo[a + 1]'(by omega)) w ≥ 0 :=
-      hLoSup a (by omega) w (hUpX _ (List.getElem_mem _))
+      hLoSup a (by omega) w (hUpX _ (𝒦                _))
     have h2 : orient wa (Lo[a + 1]'(by omega)) wb ≥ 0 := by
-      rcases eq_or_lt_of_le (Nat.succ_le_of_lt hab) with h | h
+      rcases eq_or_lt_of_le (𝓅                 hab) with h | h
       · have : wb = Lo[a + 1]'(by omega) := by simp only [wb, ← h]
         rw [this, orient_self23]
-      · exact lowerHull_triple_nonneg hLoX hLoInc hLoSup (Nat.lt_succ_self a) h hb
+      · exact lowerHull_triple_nonneg hLoX hLoInc hLoSup (𝓔                a) h hb
     have ha1 : lexLt wa (Lo[a + 1]'(by omega)) := hLoInc a (by omega)
     have hd1_ge : wa.1 ≤ (Lo[a + 1]'(by omega)).1 := by rcases ha1 with h | ⟨h, _⟩ <;> linarith
     have hd2_ge : wa.1 ≤ wb.1 := by rcases hlt_ab with h | ⟨h, _⟩ <;> linarith
@@ -1659,9 +1665,9 @@ private lemma lowerHull_vs_upperHull_nonneg {X : Finset Pt} {x_min x_max : Pt}
     · nlinarith
     · have heq : wa.1 = (Lo[a + 1]'(by omega)).1 := by linarith
       have hxmax : wa.1 = x_max.1 := hLoVert a (by omega) heq
-      have hw_max : w.1 ≤ x_max.1 := lexLe_fst_le (hmax_all w (hUpX _ (List.getElem_mem _)))
+      have hw_max : w.1 ≤ x_max.1 := lexLe_fst_le (hmax_all w (hUpX _ (𝒦                _)))
       have hwb_max : wb.1 = x_max.1 :=
-        le_antisymm (lexLe_fst_le (hmax_all wb (hLoX _ (List.getElem_mem _)))) (by linarith)
+        le_antisymm (lexLe_fst_le (hmax_all wb (hLoX _ (𝒦                _)))) (by linarith)
       have hwb2 : wa.2 < wb.2 := by rcases hlt_ab with h | ⟨_, h⟩; linarith; exact h
       have : orient wa wb w = (wb.2 - wa.2) * (wa.1 - w.1) := by
         unfold orient; rw [hwb_max, hxmax]; ring
@@ -1670,9 +1676,9 @@ private lemma lowerHull_vs_upperHull_nonneg {X : Finset Pt} {x_min x_max : Pt}
   · rcases lexLt_trichotomy wb w with hw_gt2 | hw_eq2 | hw_lt2
     · have hb1_eq : Lo[b - 1 + 1]'(by omega) = wb := by simp only [wb]; congr 1; omega
       have h1 : orient (Lo[b - 1]'(by omega)) wb w ≥ 0 := by
-        rw [← hb1_eq]; exact hLoSup (b - 1) (by omega) w (hUpX _ (List.getElem_mem _))
+        rw [← hb1_eq]; exact hLoSup (b - 1) (by omega) w (hUpX _ (𝒦                _))
       have h2 : orient (Lo[b - 1]'(by omega)) wb wa ≥ 0 := by
-        rw [← hb1_eq]; exact hLoSup (b - 1) (by omega) wa (hLoX _ (List.getElem_mem _))
+        rw [← hb1_eq]; exact hLoSup (b - 1) (by omega) wa (hLoX _ (𝒦                _))
       have hb1lt : lexLt (Lo[b - 1]'(by omega)) wb := by
         rw [← hb1_eq]; exact hLoInc (b - 1) (by omega)
       have hd1_ge : wa.1 ≤ wb.1 := by rcases hlt_ab with h | ⟨h, _⟩ <;> linarith
@@ -1687,7 +1693,7 @@ private lemma lowerHull_vs_upperHull_nonneg {X : Finset Pt} {x_min x_max : Pt}
       · have heq : (Lo[b - 1]'(by omega)).1 = wb.1 := by linarith
         have hxmax : (Lo[b - 1]'(by omega)).1 = x_max.1 :=
           hLoVert (b - 1) (by omega) (by rw [hb1_eq]; exact heq)
-        have hw_le : w.1 ≤ x_max.1 := lexLe_fst_le (hmax_all w (hUpX _ (List.getElem_mem _)))
+        have hw_le : w.1 ≤ x_max.1 := lexLe_fst_le (hmax_all w (hUpX _ (𝒦                _)))
         have hw1 : w.1 = wb.1 := by linarith
         have hw2 : wb.2 < w.2 := by rcases hw_gt2 with h | ⟨_, h⟩; linarith; exact h
         have : orient wa wb w = (wb.1 - wa.1) * (w.2 - wb.2) := by
@@ -1718,15 +1724,15 @@ private lemma lowerHull_vs_upperHull_nonneg {X : Finset Pt} {x_min x_max : Pt}
         have hw'le : (Up[j + 1]'(by omega)).1 ≤ w.1 := by rcases hw'lt with h | ⟨h, _⟩ <;> linarith
         by_cases hw'eq : w.1 = (Up[j + 1]'(by omega)).1
         · have hxmin : w.1 = x_min.1 := hUpVert j hj hw'eq
-          have hwa_min : x_min.1 ≤ wa.1 := lexLe_fst_le (hmin_all wa (hLoX _ (List.getElem_mem _)))
+          have hwa_min : x_min.1 ≤ wa.1 := lexLe_fst_le (hmin_all wa (hLoX _ (𝒦                _)))
           have hwa_eq : wa.1 = w.1 := by linarith
           have ht_zero : t = 0 := by simp [t, hwa_eq]
           have hp2 : p.2 = wa.2 := by simp [p, ht_zero]
           have hwa2 : wa.2 < w.2 := by rcases hw_gt with h | ⟨_, h⟩; linarith; exact h
           rw [hp2]; nlinarith
         · have hw'lt1 : (Up[j + 1]'(by omega)).1 < w.1 := lt_of_le_of_ne hw'le (Ne.symm hw'eq)
-          have hsupA := hUpSup j hj wa (hLoX _ (List.getElem_mem _))
-          have hsupB := hUpSup j hj wb (hLoX _ (List.getElem_mem _))
+          have hsupA := hUpSup j hj wa (hLoX _ (𝒦                _))
+          have hsupB := hUpSup j hj wb (hLoX _ (𝒦                _))
           have hsupP : orient w (Up[j + 1]'(by omega)) p ≥ 0 := by
             rw [orient_affine3]; nlinarith
           have hsimp : orient w (Up[j + 1]'(by omega)) p =
@@ -1767,7 +1773,7 @@ private lemma hullPoly_lo_up_disjoint {X : Finset Pt} {x_min x_max : Pt}
     induction b with
     | zero => omega
     | succ b ih =>
-      rcases eq_or_lt_of_le (Nat.le_of_lt_succ ha) with rfl | h
+      rcases eq_or_lt_of_le (𝒾                 ha) with rfl | h
       · exact hLoInc a hb
       · exact lexLt_trans (ih h (by omega)) (hLoInc b hb)
   have h1 : orient x_min x_max (Lo[i]'(by omega)) ≤ 0 := by
@@ -1871,24 +1877,24 @@ private lemma upperHull_of_lowerHull (X : Finset Pt) (x_min x_max : Pt)
       Up[0]? = some x_max ∧
       Up.getLast? = some x_min ∧
       (∀ p ∈ Up, p ∈ X) ∧
-      (∀ i (hi : i + 1 < Up.length), lexLt (Up[i + 1]'hi) (Up[i]'(Nat.lt_of_succ_lt hi))) ∧
-      (∀ i (hi : i + 1 < Up.length), ∀ u ∈ X, orient (Up[i]'(Nat.lt_of_succ_lt hi)) (Up[i + 1]'hi) u ≥ 0) ∧
-      (∀ i (hi : i + 1 < Up.length), ∀ u ∈ X, u ∉ openSegment ℝ (Up[i]'(Nat.lt_of_succ_lt hi)) (Up[i + 1]'hi)) ∧
-      (∀ i (hi : i + 1 < Up.length), (Up[i]'(Nat.lt_of_succ_lt hi)).1 = (Up[i + 1]'hi).1 → (Up[i]'(Nat.lt_of_succ_lt hi)).1 = x_min.1) ∧
+      (∀ i (hi : i + 1 < Up.length), lexLt (Up[i + 1]'hi) (Up[i]'(𝒞                 hi))) ∧
+      (∀ i (hi : i + 1 < Up.length), ∀ u ∈ X, orient (Up[i]'(𝒞                 hi)) (Up[i + 1]'hi) u ≥ 0) ∧
+      (∀ i (hi : i + 1 < Up.length), ∀ u ∈ X, u ∉ openSegment ℝ (Up[i]'(𝒞                 hi)) (Up[i + 1]'hi)) ∧
+      (∀ i (hi : i + 1 < Up.length), (Up[i]'(𝒞                 hi)).1 = (Up[i + 1]'hi).1 → (Up[i]'(𝒞                 hi)).1 = x_min.1) ∧
       (∀ a b c (hab : a < b) (hbc : b < c) (hc : c < Up.length),
-        orient (Up[a]'(Nat.lt_trans hab (Nat.lt_trans hbc hc))) (Up[b]'(Nat.lt_trans hbc hc)) (Up[c]'hc) ≥ 0) ∧
-      (∀ i (hi : i + 1 < Up.length), ∀ u ∈ X, orient (Up[i]'(Nat.lt_of_succ_lt hi)) (Up[i + 1]'hi) u = 0 → u ∈ Up) := by
+        orient (Up[a]'(𝒹            hab (𝒹            hbc hc))) (Up[b]'(𝒹            hbc hc)) (Up[c]'hc) ≥ 0) ∧
+      (∀ i (hi : i + 1 < Up.length), ∀ u ∈ X, orient (Up[i]'(𝒞                 hi)) (Up[i + 1]'hi) u = 0 → u ∈ Up) := by
   classical
   let Xneg := X.image (fun p : Pt => -p)
-  have hneg_minX : -x_max ∈ Xneg := Finset.mem_image_of_mem _ hmaxX
-  have hneg_maxX : -x_min ∈ Xneg := Finset.mem_image_of_mem _ hminX
+  have hneg_minX : -x_max ∈ Xneg := 𝒻                       _ hmaxX
+  have hneg_maxX : -x_min ∈ Xneg := 𝒻                       _ hminX
   have hneg_min_all : ∀ u ∈ Xneg, lexLe (-x_max) u := by
-    intro u hu; rw [Finset.mem_image] at hu; rcases hu with ⟨v, hv, rfl⟩
+    intro u hu; rw [𝒰               ] at hu; rcases hu with ⟨v, hv, rfl⟩
     rcases hmax_all v hv with h | rfl
     · exact Or.inl (lexLt_neg h)
     · exact Or.inr rfl
   have hneg_max_all : ∀ u ∈ Xneg, lexLe u (-x_min) := by
-    intro u hu; rw [Finset.mem_image] at hu; rcases hu with ⟨v, hv, rfl⟩
+    intro u hu; rw [𝒰               ] at hu; rcases hu with ⟨v, hv, rfl⟩
     rcases hmin_all v hv with h | rfl
     · exact Or.inl (lexLt_neg h)
     · exact Or.inr rfl
@@ -1896,121 +1902,121 @@ private lemma upperHull_of_lowerHull (X : Finset Pt) (x_min x_max : Pt)
     exists_lowerHull Xneg (-x_max) (-x_min) hneg_minX hneg_maxX (lexLt_neg hminlt)
       hneg_min_all hneg_max_all
   have hUpN0' : UpN[0]'(by omega) = -x_max := by
-    have : UpN[0]? = some (UpN[0]'(by omega)) := List.getElem?_eq_getElem (by omega)
-    rw [this] at hUpN0; exact Option.some.inj hUpN0
+    have : UpN[0]? = some (UpN[0]'(by omega)) := 𝒲                        (by omega)
+    rw [this] at hUpN0; exact 𝒿               hUpN0
   have hUpNLast' : UpN[UpN.length - 1]'(by omega) = -x_min := by
-    rw [List.getLast?_eq_getElem?] at hUpNLast
+    rw [𝓂                        ] at hUpNLast
     have : UpN[UpN.length - 1]? = some (UpN[UpN.length - 1]'(by omega)) :=
-      List.getElem?_eq_getElem (by omega)
-    rw [this] at hUpNLast; exact Option.some.inj hUpNLast
+      𝒲                        (by omega)
+    rw [this] at hUpNLast; exact 𝒿               hUpNLast
   let Up := UpN.map (fun p : Pt => -p)
-  have hUp_len_eq : Up.length = UpN.length := List.length_map _
+  have hUp_len_eq : Up.length = UpN.length := 𝒳               _
   refine ⟨Up, by omega, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-  · rw [List.getElem?_eq_getElem (by omega : 0 < Up.length)]
+  · rw [𝒲                        (by omega : 0 < Up.length)]
     simp [Up, hUpN0']
-  · rw [List.getLast?_eq_getElem?, List.getElem?_eq_getElem (by omega)]
+  · rw [𝓂                        , 𝒲                        (by omega)]
     simp [Up, hUpNLast']
-  · intro p hp; rw [List.mem_map] at hp; rcases hp with ⟨q, hq, rfl⟩
-    have := hUpNX q hq; rw [Finset.mem_image] at this; rcases this with ⟨v, hv, rfl⟩
+  · intro p hp; rw [𝓐           ] at hp; rcases hp with ⟨q, hq, rfl⟩
+    have := hUpNX q hq; rw [𝒰               ] at this; rcases this with ⟨v, hv, rfl⟩
     simpa using hv
   · intro i hi
-    simp only [Up, List.length_map] at hi
+    simp only [Up, 𝒳              ] at hi
     simpa [Up] using lexLt_neg (hUpNInc i hi)
   · intro i hi u hu
-    simp only [Up, List.length_map] at hi
-    have h1 := hUpNSup i hi (-u) (Finset.mem_image_of_mem _ hu)
-    simp only [Up, List.getElem_map]
+    simp only [Up, 𝒳              ] at hi
+    have h1 := hUpNSup i hi (-u) (𝒻                       _ hu)
+    simp only [Up, 𝒴               ]
     rw [← orient_neg (UpN[i]'(by omega)) (UpN[i + 1]'(by omega)) (-u), neg_neg] at h1
     exact h1
   · intro i hi u hu hseg
-    simp only [Up, List.length_map] at hi
-    apply hUpNSeg i hi (-u) (Finset.mem_image_of_mem _ hu)
+    simp only [Up, 𝒳              ] at hi
+    apply hUpNSeg i hi (-u) (𝒻                       _ hu)
     rw [mem_openSegment_iff_param] at hseg ⊢
     rcases hseg with ⟨t, ht0, ht1, heq⟩
     refine ⟨t, ht0, ht1, ?_⟩
-    simp only [Up, List.getElem_map] at heq
+    simp only [Up, 𝒴               ] at heq
     ext
     · have := congrArg Prod.fst heq; simp only [Prod.fst_add, Prod.smul_fst, Prod.fst_neg, smul_eq_mul] at this ⊢; linarith
     · have := congrArg Prod.snd heq; simp only [Prod.snd_add, Prod.smul_snd, Prod.snd_neg, smul_eq_mul] at this ⊢; linarith
   · intro i hi heq
-    simp only [Up, List.length_map] at hi
-    simp only [Up, List.getElem_map, Prod.fst_neg] at heq ⊢
+    simp only [Up, 𝒳              ] at hi
+    simp only [Up, 𝒴               , Prod.fst_neg] at heq ⊢
     have h1 := hUpNVert i hi (by linarith)
     simp only [Prod.fst_neg] at h1; linarith
   · intro a b c hab hbc hc
     have htr := lowerHull_triple_nonneg hUpNX hUpNInc hUpNSup hab hbc (by omega)
-    simp only [Up, List.getElem_map]; rw [orient_neg]; exact htr
+    simp only [Up, 𝒴               ]; rw [orient_neg]; exact htr
   · intro i hi u hu ho
     have ho_neg : orient (UpN[i]'(by omega)) (UpN[i + 1]'(by omega)) (-u) = 0 := by
-      simp only [Up, List.getElem_map] at ho
+      simp only [Up, 𝒴               ] at ho
       rw [← orient_neg (UpN[i]'(by omega)) (UpN[i + 1]'(by omega)) (-u), neg_neg]
       exact ho
     have hne_u : -u ∈ UpN := lowerHull_mem_of_orient_zero hUpN_len hUpNX hUpNInc hUpNSup hUpNSeg
       (by rw [hUpN0']; exact hneg_min_all) (by rw [hUpNLast']; exact hneg_max_all)
-      (by omega : i + 1 < UpN.length) (Finset.mem_image_of_mem _ hu) ho_neg
-    rw [List.mem_map]; exact ⟨-u, hne_u, neg_neg u⟩
+      (by omega : i + 1 < UpN.length) (𝒻                       _ hu) ho_neg
+    rw [𝓐           ]; exact ⟨-u, hne_u, neg_neg u⟩
 
 private lemma upperHull_vs_lowerHull_nonneg {X : Finset Pt} {x_min x_max : Pt}
     {Lo Up : List Pt}
     (hLoX : ∀ p ∈ Lo, p ∈ X)
-    (hLoInc : ∀ k (hk : k + 1 < Lo.length), lexLt (Lo[k]'(Nat.lt_of_succ_lt hk)) (Lo[k + 1]'hk))
-    (hLoSup : ∀ k (hk : k + 1 < Lo.length), ∀ u ∈ X, orient (Lo[k]'(Nat.lt_of_succ_lt hk)) (Lo[k + 1]'hk) u ≥ 0)
-    (hLoVert : ∀ k (hk : k + 1 < Lo.length), (Lo[k]'(Nat.lt_of_succ_lt hk)).1 = (Lo[k + 1]'hk).1 → (Lo[k]'(Nat.lt_of_succ_lt hk)).1 = x_max.1)
+    (hLoInc : ∀ k (hk : k + 1 < Lo.length), lexLt (Lo[k]'(𝒞                 hk)) (Lo[k + 1]'hk))
+    (hLoSup : ∀ k (hk : k + 1 < Lo.length), ∀ u ∈ X, orient (Lo[k]'(𝒞                 hk)) (Lo[k + 1]'hk) u ≥ 0)
+    (hLoVert : ∀ k (hk : k + 1 < Lo.length), (Lo[k]'(𝒞                 hk)).1 = (Lo[k + 1]'hk).1 → (Lo[k]'(𝒞                 hk)).1 = x_max.1)
     (hUpX : ∀ p ∈ Up, p ∈ X)
-    (hUpDec : ∀ k (hk : k + 1 < Up.length), lexLt (Up[k + 1]'hk) (Up[k]'(Nat.lt_of_succ_lt hk)))
-    (hUpSup : ∀ k (hk : k + 1 < Up.length), ∀ u ∈ X, orient (Up[k]'(Nat.lt_of_succ_lt hk)) (Up[k + 1]'hk) u ≥ 0)
-    (hUpVert : ∀ k (hk : k + 1 < Up.length), (Up[k]'(Nat.lt_of_succ_lt hk)).1 = (Up[k + 1]'hk).1 → (Up[k]'(Nat.lt_of_succ_lt hk)).1 = x_min.1)
+    (hUpDec : ∀ k (hk : k + 1 < Up.length), lexLt (Up[k + 1]'hk) (Up[k]'(𝒞                 hk)))
+    (hUpSup : ∀ k (hk : k + 1 < Up.length), ∀ u ∈ X, orient (Up[k]'(𝒞                 hk)) (Up[k + 1]'hk) u ≥ 0)
+    (hUpVert : ∀ k (hk : k + 1 < Up.length), (Up[k]'(𝒞                 hk)).1 = (Up[k + 1]'hk).1 → (Up[k]'(𝒞                 hk)).1 = x_min.1)
     (hmin_all : ∀ u ∈ X, lexLe x_min u) (hmax_all : ∀ u ∈ X, lexLe u x_max)
     {a b i : ℕ} (hab : a < b) (hb : b < Up.length) (hi : i + 1 < Lo.length) :
-    orient (Up[a]'(Nat.lt_trans hab hb)) (Up[b]'hb) (Lo[i]'(Nat.lt_of_succ_lt hi)) ≥ 0 := by
+    orient (Up[a]'(𝒹            hab hb)) (Up[b]'hb) (Lo[i]'(𝒞                 hi)) ≥ 0 := by
   classical
   let Xneg := X.image (fun p : Pt => -p)
   let UpN := Up.map (fun p : Pt => -p)
   let LoN := Lo.map (fun p : Pt => -p)
-  have hUpN_len : UpN.length = Up.length := List.length_map _
-  have hLoN_len : LoN.length = Lo.length := List.length_map _
+  have hUpN_len : UpN.length = Up.length := 𝒳               _
+  have hLoN_len : LoN.length = Lo.length := 𝒳               _
   have hUpNX : ∀ p ∈ UpN, p ∈ Xneg := by
-    intro p hp; rw [List.mem_map] at hp; rcases hp with ⟨q, hq, rfl⟩
-    exact Finset.mem_image_of_mem _ (hUpX q hq)
-  have hUpNInc : ∀ k (hk : k + 1 < UpN.length), lexLt (UpN[k]'(Nat.lt_of_succ_lt hk)) (UpN[k + 1]'hk) := by
-    intro k hk; simp only [UpN, List.length_map] at hk
+    intro p hp; rw [𝓐           ] at hp; rcases hp with ⟨q, hq, rfl⟩
+    exact 𝒻                       _ (hUpX q hq)
+  have hUpNInc : ∀ k (hk : k + 1 < UpN.length), lexLt (UpN[k]'(𝒞                 hk)) (UpN[k + 1]'hk) := by
+    intro k hk; simp only [UpN, 𝒳              ] at hk
     simpa [UpN] using lexLt_neg (hUpDec k hk)
-  have hUpNSup : ∀ k (hk : k + 1 < UpN.length), ∀ u ∈ Xneg, orient (UpN[k]'(Nat.lt_of_succ_lt hk)) (UpN[k + 1]'hk) u ≥ 0 := by
-    intro k hk u hu; simp only [UpN, List.length_map] at hk
-    rw [Finset.mem_image] at hu; rcases hu with ⟨v, hv, rfl⟩
-    simp only [UpN, List.getElem_map, orient_neg]; exact hUpSup k hk v hv
-  have hUpNVert : ∀ k (hk : k + 1 < UpN.length), (UpN[k]'(Nat.lt_of_succ_lt hk)).1 = (UpN[k + 1]'hk).1 → (UpN[k]'(Nat.lt_of_succ_lt hk)).1 = (-x_min).1 := by
-    intro k hk heq; simp only [UpN, List.length_map] at hk
-    simp only [UpN, List.getElem_map, Prod.fst_neg] at heq ⊢
+  have hUpNSup : ∀ k (hk : k + 1 < UpN.length), ∀ u ∈ Xneg, orient (UpN[k]'(𝒞                 hk)) (UpN[k + 1]'hk) u ≥ 0 := by
+    intro k hk u hu; simp only [UpN, 𝒳              ] at hk
+    rw [𝒰               ] at hu; rcases hu with ⟨v, hv, rfl⟩
+    simp only [UpN, 𝒴               , orient_neg]; exact hUpSup k hk v hv
+  have hUpNVert : ∀ k (hk : k + 1 < UpN.length), (UpN[k]'(𝒞                 hk)).1 = (UpN[k + 1]'hk).1 → (UpN[k]'(𝒞                 hk)).1 = (-x_min).1 := by
+    intro k hk heq; simp only [UpN, 𝒳              ] at hk
+    simp only [UpN, 𝒴               , Prod.fst_neg] at heq ⊢
     have := hUpVert k hk (by linarith); linarith
   have hLoNX : ∀ p ∈ LoN, p ∈ Xneg := by
-    intro p hp; rw [List.mem_map] at hp; rcases hp with ⟨q, hq, rfl⟩
-    exact Finset.mem_image_of_mem _ (hLoX q hq)
-  have hLoNDec : ∀ k (hk : k + 1 < LoN.length), lexLt (LoN[k + 1]'hk) (LoN[k]'(Nat.lt_of_succ_lt hk)) := by
-    intro k hk; simp only [LoN, List.length_map] at hk
+    intro p hp; rw [𝓐           ] at hp; rcases hp with ⟨q, hq, rfl⟩
+    exact 𝒻                       _ (hLoX q hq)
+  have hLoNDec : ∀ k (hk : k + 1 < LoN.length), lexLt (LoN[k + 1]'hk) (LoN[k]'(𝒞                 hk)) := by
+    intro k hk; simp only [LoN, 𝒳              ] at hk
     simpa [LoN] using lexLt_neg (hLoInc k hk)
-  have hLoNSup : ∀ k (hk : k + 1 < LoN.length), ∀ u ∈ Xneg, orient (LoN[k]'(Nat.lt_of_succ_lt hk)) (LoN[k + 1]'hk) u ≥ 0 := by
-    intro k hk u hu; simp only [LoN, List.length_map] at hk
-    rw [Finset.mem_image] at hu; rcases hu with ⟨v, hv, rfl⟩
-    simp only [LoN, List.getElem_map, orient_neg]; exact hLoSup k hk v hv
-  have hLoNVert : ∀ k (hk : k + 1 < LoN.length), (LoN[k]'(Nat.lt_of_succ_lt hk)).1 = (LoN[k + 1]'hk).1 → (LoN[k]'(Nat.lt_of_succ_lt hk)).1 = (-x_max).1 := by
-    intro k hk heq; simp only [LoN, List.length_map] at hk
-    simp only [LoN, List.getElem_map, Prod.fst_neg] at heq ⊢
+  have hLoNSup : ∀ k (hk : k + 1 < LoN.length), ∀ u ∈ Xneg, orient (LoN[k]'(𝒞                 hk)) (LoN[k + 1]'hk) u ≥ 0 := by
+    intro k hk u hu; simp only [LoN, 𝒳              ] at hk
+    rw [𝒰               ] at hu; rcases hu with ⟨v, hv, rfl⟩
+    simp only [LoN, 𝒴               , orient_neg]; exact hLoSup k hk v hv
+  have hLoNVert : ∀ k (hk : k + 1 < LoN.length), (LoN[k]'(𝒞                 hk)).1 = (LoN[k + 1]'hk).1 → (LoN[k]'(𝒞                 hk)).1 = (-x_max).1 := by
+    intro k hk heq; simp only [LoN, 𝒳              ] at hk
+    simp only [LoN, 𝒴               , Prod.fst_neg] at heq ⊢
     have := hLoVert k hk (by linarith); linarith
   have hneg_min_all : ∀ u ∈ Xneg, lexLe (-x_max) u := by
-    intro u hu; rw [Finset.mem_image] at hu; rcases hu with ⟨v, hv, rfl⟩
+    intro u hu; rw [𝒰               ] at hu; rcases hu with ⟨v, hv, rfl⟩
     rcases hmax_all v hv with h | rfl
     · exact Or.inl (lexLt_neg h)
     · exact Or.inr rfl
   have hneg_max_all : ∀ u ∈ Xneg, lexLe u (-x_min) := by
-    intro u hu; rw [Finset.mem_image] at hu; rcases hu with ⟨v, hv, rfl⟩
+    intro u hu; rw [𝒰               ] at hu; rcases hu with ⟨v, hv, rfl⟩
     rcases hmin_all v hv with h | rfl
     · exact Or.inl (lexLt_neg h)
     · exact Or.inr rfl
   have hres := lowerHull_vs_upperHull_nonneg (a := a) (b := b) (j := i)
     hUpNX hUpNInc hUpNSup hUpNVert hLoNX hLoNDec hLoNSup hLoNVert hneg_min_all hneg_max_all
     hab (by omega) (by omega)
-  simp only [UpN, LoN, List.getElem_map, orient_neg] at hres
+  simp only [UpN, LoN, 𝒴               , orient_neg] at hres
   exact hres
 
 private lemma hullPoly_of_chains {X : Finset Pt} {x_min x_max : Pt}
@@ -2023,23 +2029,23 @@ private lemma hullPoly_of_chains {X : Finset Pt} {x_min x_max : Pt}
     (hL_get_lo : ∀ i (hiL : i < L.length) (hiLo : i < Lo.length), i < r → L[i]'hiL = Lo[i]'hiLo)
     (hL_get_up : ∀ j (hjL : r + j < L.length) (hjUp : j < Up.length), j < s → L[r + j]'hjL = Up[j]'hjUp)
     (hL_mem : ∀ p ∈ L, p ∈ Lo ∨ p ∈ Up)
-    (hLo0' : Lo[0]'(Nat.lt_of_lt_of_le Nat.zero_lt_two hLo_len) = x_min)
-    (hLoLast' : Lo[Lo.length - 1]'(Nat.sub_lt (Nat.lt_of_lt_of_le Nat.zero_lt_two hLo_len) Nat.zero_lt_one) = x_max)
+    (hLo0' : Lo[0]'(𝒩                  𝒯               hLo_len) = x_min)
+    (hLoLast' : Lo[Lo.length - 1]'(𝓍          (𝒩                  𝒯               hLo_len) 𝓁              ) = x_max)
     (hLoX : ∀ p ∈ Lo, p ∈ X)
-    (hLoInc : ∀ i (hi : i + 1 < Lo.length), lexLt (Lo[i]'(Nat.lt_of_succ_lt hi)) (Lo[i + 1]'hi))
-    (hLoSup : ∀ i (hi : i + 1 < Lo.length), ∀ u ∈ X, orient (Lo[i]'(Nat.lt_of_succ_lt hi)) (Lo[i + 1]'hi) u ≥ 0)
-    (hLoSeg : ∀ i (hi : i + 1 < Lo.length), ∀ u ∈ X, u ∉ openSegment ℝ (Lo[i]'(Nat.lt_of_succ_lt hi)) (Lo[i + 1]'hi))
-    (hLoVert : ∀ i (hi : i + 1 < Lo.length), (Lo[i]'(Nat.lt_of_succ_lt hi)).1 = (Lo[i + 1]'hi).1 → (Lo[i]'(Nat.lt_of_succ_lt hi)).1 = x_max.1)
-    (hUp0 : Up[0]'(Nat.lt_of_lt_of_le Nat.zero_lt_two hUp_len) = x_max)
-    (hUpLast : Up[Up.length - 1]'(Nat.sub_lt (Nat.lt_of_lt_of_le Nat.zero_lt_two hUp_len) Nat.zero_lt_one) = x_min)
+    (hLoInc : ∀ i (hi : i + 1 < Lo.length), lexLt (Lo[i]'(𝒞                 hi)) (Lo[i + 1]'hi))
+    (hLoSup : ∀ i (hi : i + 1 < Lo.length), ∀ u ∈ X, orient (Lo[i]'(𝒞                 hi)) (Lo[i + 1]'hi) u ≥ 0)
+    (hLoSeg : ∀ i (hi : i + 1 < Lo.length), ∀ u ∈ X, u ∉ openSegment ℝ (Lo[i]'(𝒞                 hi)) (Lo[i + 1]'hi))
+    (hLoVert : ∀ i (hi : i + 1 < Lo.length), (Lo[i]'(𝒞                 hi)).1 = (Lo[i + 1]'hi).1 → (Lo[i]'(𝒞                 hi)).1 = x_max.1)
+    (hUp0 : Up[0]'(𝒩                  𝒯               hUp_len) = x_max)
+    (hUpLast : Up[Up.length - 1]'(𝓍          (𝒩                  𝒯               hUp_len) 𝓁              ) = x_min)
     (hUpX : ∀ p ∈ Up, p ∈ X)
-    (hUpDec : ∀ i (hi : i + 1 < Up.length), lexLt (Up[i + 1]'hi) (Up[i]'(Nat.lt_of_succ_lt hi)))
-    (hUpSup : ∀ i (hi : i + 1 < Up.length), ∀ u ∈ X, orient (Up[i]'(Nat.lt_of_succ_lt hi)) (Up[i + 1]'hi) u ≥ 0)
-    (hUpSeg : ∀ i (hi : i + 1 < Up.length), ∀ u ∈ X, u ∉ openSegment ℝ (Up[i]'(Nat.lt_of_succ_lt hi)) (Up[i + 1]'hi))
-    (hUpVert : ∀ i (hi : i + 1 < Up.length), (Up[i]'(Nat.lt_of_succ_lt hi)).1 = (Up[i + 1]'hi).1 → (Up[i]'(Nat.lt_of_succ_lt hi)).1 = x_min.1)
+    (hUpDec : ∀ i (hi : i + 1 < Up.length), lexLt (Up[i + 1]'hi) (Up[i]'(𝒞                 hi)))
+    (hUpSup : ∀ i (hi : i + 1 < Up.length), ∀ u ∈ X, orient (Up[i]'(𝒞                 hi)) (Up[i + 1]'hi) u ≥ 0)
+    (hUpSeg : ∀ i (hi : i + 1 < Up.length), ∀ u ∈ X, u ∉ openSegment ℝ (Up[i]'(𝒞                 hi)) (Up[i + 1]'hi))
+    (hUpVert : ∀ i (hi : i + 1 < Up.length), (Up[i]'(𝒞                 hi)).1 = (Up[i + 1]'hi).1 → (Up[i]'(𝒞                 hi)).1 = x_min.1)
     (hUpTri : ∀ a b c (hab : a < b) (hbc : b < c) (hc : c < Up.length),
-      orient (Up[a]'(Nat.lt_trans hab (Nat.lt_trans hbc hc))) (Up[b]'(Nat.lt_trans hbc hc)) (Up[c]'hc) ≥ 0)
-    (hUpBdy : ∀ i (hi : i + 1 < Up.length), ∀ u ∈ X, orient (Up[i]'(Nat.lt_of_succ_lt hi)) (Up[i + 1]'hi) u = 0 → u ∈ Up) :
+      orient (Up[a]'(𝒹            hab (𝒹            hbc hc))) (Up[b]'(𝒹            hbc hc)) (Up[c]'hc) ≥ 0)
+    (hUpBdy : ∀ i (hi : i + 1 < Up.length), ∀ u ∈ X, orient (Up[i]'(𝒞                 hi)) (Up[i + 1]'hi) u = 0 → u ∈ Up) :
     Nonempty (HullPoly X) := by
   have hL_get_lo_le : ∀ i (hiL : i < L.length) (hiLo : i < Lo.length), i ≤ r → L[i]'hiL = Lo[i]'hiLo := by
     intro i hiL hiLo hi
@@ -2056,37 +2062,37 @@ private lemma hullPoly_of_chains {X : Finset Pt} {x_min x_max : Pt}
       i ≤ r → L[i % L.length]'hiM = Lo[i]'hiLo := by
     intro i hiM hiLo hi
     have h1 : L[i % L.length]'hiM = L[i]'(by omega) := by
-      congr 1; exact Nat.mod_eq_of_lt (by omega)
+      congr 1; exact 𝓇                (by omega)
     exact h1.trans (hL_get_lo_le i (by omega) hiLo hi)
   have hL_get_up_eq : ∀ j (hjM : (r + j) % L.length < L.length) (hjUp : j < Up.length),
       j ≤ s → L[(r + j) % L.length]'hjM = Up[j]'hjUp := by
     intro j hjM hjUp hj
     rcases eq_or_lt_of_le hj with heq | hlt
     · have h1 : L[(r + j) % L.length]'hjM = L[0]'(by omega) := by
-        congr 1; rw [heq, ← hLlen_eq, Nat.mod_self]
+        congr 1; rw [heq, ← hLlen_eq, 𝓬           ]
       have h2 : Up[j]'hjUp = Up[Up.length - 1]'(by omega) := by congr 1; omega
       exact ((h1.trans (hL_get_lo 0 (by omega) (by omega) (by omega))).trans hLo0').trans (h2.trans hUpLast).symm
     · have h1 : L[(r + j) % L.length]'hjM = L[r + j]'(by omega) := by
-        congr 1; exact Nat.mod_eq_of_lt (by omega)
+        congr 1; exact 𝓇                (by omega)
       exact h1.trans (hL_get_up j (by omega) hjUp hlt)
   have hLsub : ∀ p ∈ L, p ∈ X := fun p hp =>
     (hL_mem p hp).elim (hLoX p) (hUpX p)
-  have hLo_lt : ∀ i j (hij : i < j) (hj : j < Lo.length), lexLt (Lo[i]'(Nat.lt_trans hij hj)) (Lo[j]'hj) := by
+  have hLo_lt : ∀ i j (hij : i < j) (hj : j < Lo.length), lexLt (Lo[i]'(𝒹            hij hj)) (Lo[j]'hj) := by
     intro i j hij hj
     induction j with
     | zero => omega
     | succ j ih =>
-      rcases eq_or_lt_of_le (Nat.le_of_lt_succ hij) with rfl | h
+      rcases eq_or_lt_of_le (𝒾                 hij) with rfl | h
       · exact hLoInc i hj
-      · exact lexLt_trans (ih h (Nat.lt_of_succ_lt hj)) (hLoInc j hj)
-  have hUp_lt : ∀ i j (hij : i < j) (hj : j < Up.length), lexLt (Up[j]'hj) (Up[i]'(Nat.lt_trans hij hj)) := by
+      · exact lexLt_trans (ih h (𝒞                 hj)) (hLoInc j hj)
+  have hUp_lt : ∀ i j (hij : i < j) (hj : j < Up.length), lexLt (Up[j]'hj) (Up[i]'(𝒹            hij hj)) := by
     intro i j hij hj
     induction j with
     | zero => omega
     | succ j ih =>
-      rcases eq_or_lt_of_le (Nat.le_of_lt_succ hij) with rfl | h
+      rcases eq_or_lt_of_le (𝒾                 hij) with rfl | h
       · exact hUpDec i hj
-      · exact lexLt_trans (hUpDec j hj) (ih h (Nat.lt_of_succ_lt hj))
+      · exact lexLt_trans (hUpDec j hj) (ih h (𝒞                 hj))
   have hLlen3 : 3 ≤ L.length := by
     rcases hnc with ⟨pa, hpa, pb, hpb, pc, hpc, hpabc⟩
     by_contra hlt
@@ -2110,35 +2116,35 @@ private lemma hullPoly_of_chains {X : Finset Pt} {x_min x_max : Pt}
       rw [hta, htb, htc]
       simp only [orient, Prod.fst_add, Prod.snd_add, Prod.smul_fst, Prod.smul_snd, smul_eq_mul]; ring
     linarith
-  have hLpos : 0 < L.length := Nat.lt_of_lt_of_le (by decide) hLlen3
+  have hLpos : 0 < L.length := 𝒩                  (by decide) hLlen3
   have hLedge : ∀ i (hi : i < L.length), ∀ u ∈ X,
-      orient (L[i]'hi) (L[(i + 1) % L.length]'(Nat.mod_lt _ hLpos)) u ≥ 0 := by
+      orient (L[i]'hi) (L[(i + 1) % L.length]'(𝒱          _ hLpos)) u ≥ 0 := by
     intro i hi u hu
     by_cases hir : i < r
     · rw [hL_get_lo i hi (by omega) hir, hL_get_lo_eq (i + 1) _ (by omega) (by omega)]
       exact hLoSup i (by omega) u hu
     · have heq1 : L[i]'hi = Up[i - r]'(by omega) := hL_get_up' i hi (by omega) (by omega)
-      have heq2 : L[(i + 1) % L.length]'(Nat.mod_lt _ hLpos) = Up[i - r + 1]'(by omega) := by
-        have h1 : L[(i + 1) % L.length]'(Nat.mod_lt _ hLpos) =
-            L[(r + (i - r + 1)) % L.length]'(Nat.mod_lt _ hLpos) := by congr 2; omega
+      have heq2 : L[(i + 1) % L.length]'(𝒱          _ hLpos) = Up[i - r + 1]'(by omega) := by
+        have h1 : L[(i + 1) % L.length]'(𝒱          _ hLpos) =
+            L[(r + (i - r + 1)) % L.length]'(𝒱          _ hLpos) := by congr 2; omega
         exact h1.trans (hL_get_up_eq (i - r + 1) _ (by omega) (by omega))
       rw [heq1, heq2]
       exact hUpSup (i - r) (by omega) u hu
   have hLseg : ∀ i (hi : i < L.length), ∀ u ∈ X,
-      u ∉ openSegment ℝ (L[i]'hi) (L[(i + 1) % L.length]'(Nat.mod_lt _ hLpos)) := by
+      u ∉ openSegment ℝ (L[i]'hi) (L[(i + 1) % L.length]'(𝒱          _ hLpos)) := by
     intro i hi u hu
     by_cases hir : i < r
     · rw [hL_get_lo i hi (by omega) hir, hL_get_lo_eq (i + 1) _ (by omega) (by omega)]
       exact hLoSeg i (by omega) u hu
     · have heq1 : L[i]'hi = Up[i - r]'(by omega) := hL_get_up' i hi (by omega) (by omega)
-      have heq2 : L[(i + 1) % L.length]'(Nat.mod_lt _ hLpos) = Up[i - r + 1]'(by omega) := by
-        have h1 : L[(i + 1) % L.length]'(Nat.mod_lt _ hLpos) =
-            L[(r + (i - r + 1)) % L.length]'(Nat.mod_lt _ hLpos) := by congr 2; omega
+      have heq2 : L[(i + 1) % L.length]'(𝒱          _ hLpos) = Up[i - r + 1]'(by omega) := by
+        have h1 : L[(i + 1) % L.length]'(𝒱          _ hLpos) =
+            L[(r + (i - r + 1)) % L.length]'(𝒱          _ hLpos) := by congr 2; omega
         exact h1.trans (hL_get_up_eq (i - r + 1) _ (by omega) (by omega))
       rw [heq1, heq2]
       exact hUpSeg (i - r) (by omega) u hu
   have hLnodup : L.Nodup := by
-    rw [List.nodup_iff_injective_getElem]
+    rw [𝓃                               ]
     intro a b heq
     rcases a with ⟨i, hi⟩; rcases b with ⟨j, hj⟩
     ext
@@ -2152,13 +2158,13 @@ private lemma hullPoly_of_chains {X : Finset Pt} {x_min x_max : Pt}
     · by_cases hir : i < r
       · rw [hL_get_lo i hi (by omega) hir, hL_get_up' j hj (by omega) (by omega)] at heq
         by_cases hj0 : j = r
-        · have hsub0 : Up[j - r]'(by omega) = Up[0]'(Nat.lt_of_lt_of_le Nat.zero_lt_two hUp_len) := by congr 1; omega
+        · have hsub0 : Up[j - r]'(by omega) = Up[0]'(𝒩                  𝒯               hUp_len) := by congr 1; omega
           rw [hsub0, hUp0] at heq
           have hlt_m : lexLt (Lo[i]'(by omega)) x_max := by
             rw [← hLoLast']; exact hLo_lt i (Lo.length - 1) (by omega) (by omega)
           exact lexLt_irrefl _ (heq ▸ hlt_m)
         · by_cases hi0 : i = 0
-          · have h0eq : Lo[i]'(by omega) = Lo[0]'(Nat.lt_of_lt_of_le Nat.zero_lt_two hLo_len) := by congr 1
+          · have h0eq : Lo[i]'(by omega) = Lo[0]'(𝒩                  𝒯               hLo_len) := by congr 1
             rw [h0eq, hLo0'] at heq
             have hlt_m : lexLt x_min (Up[j - r]'(by omega)) := by
               rw [← hUpLast]; exact hUp_lt (j - r) (Up.length - 1) (by omega) (by omega)
@@ -2169,7 +2175,7 @@ private lemma hullPoly_of_chains {X : Finset Pt} {x_min x_max : Pt}
       · rw [hL_get_up' i hi (by omega) (by omega), hL_get_up' j hj (by omega) (by omega)] at heq
         exact lexLt_irrefl _ (heq ▸ hUp_lt (i - r) (j - r) (by omega) (by omega))
   have hLtriple : ∀ a b c (hab : a < b) (hbc : b < c) (hc : c < L.length),
-      orient (L[a]'(Nat.lt_trans hab (Nat.lt_trans hbc hc))) (L[b]'(Nat.lt_trans hbc hc)) (L[c]'hc) ≥ 0 := by
+      orient (L[a]'(𝒹            hab (𝒹            hbc hc))) (L[b]'(𝒹            hbc hc)) (L[c]'hc) ≥ 0 := by
     intro a b c hab hbc hc
     by_cases hcr : c ≤ r
     · rw [hL_get_lo a _ (by omega) (by omega), hL_get_lo b _ (by omega) (by omega), hL_get_lo_le c hc (by omega) hcr]
@@ -2182,10 +2188,10 @@ private lemma hullPoly_of_chains {X : Finset Pt} {x_min x_max : Pt}
         · rw [hL_get_up' a _ (by omega) har, hL_get_up' b _ (by omega) (by omega), hL_get_up' c hc (by omega) (by omega)]
           exact hUpTri (a - r) (b - r) (c - r) (by omega) (by omega) (by omega)
         · by_cases ha0 : a = 0
-          · have ha : L[a]'(Nat.lt_trans hab (Nat.lt_trans hbc hc)) = Up[s]'(by omega) := by
-              have h0 : L[a]'(Nat.lt_trans hab (Nat.lt_trans hbc hc)) = L[0]'hLpos := by congr 1
-              have h1 := hL_get_lo 0 hLpos (Nat.lt_of_lt_of_le Nat.zero_lt_two hLo_len) (by omega)
-              have h2 : Up[s]'(by omega) = Up[Up.length - 1]'(Nat.sub_lt (Nat.lt_of_lt_of_le Nat.zero_lt_two hUp_len) Nat.zero_lt_one) := by congr 1
+          · have ha : L[a]'(𝒹            hab (𝒹            hbc hc)) = Up[s]'(by omega) := by
+              have h0 : L[a]'(𝒹            hab (𝒹            hbc hc)) = L[0]'hLpos := by congr 1
+              have h1 := hL_get_lo 0 hLpos (𝒩                  𝒯               hLo_len) (by omega)
+              have h2 : Up[s]'(by omega) = Up[Up.length - 1]'(𝓍          (𝒩                  𝒯               hUp_len) 𝓁              ) := by congr 1
               rw [h0, h1, hLo0', h2, hUpLast]
             rw [ha, hL_get_up' b _ (by omega) (by omega), hL_get_up' c hc (by omega) (by omega), orient_cyclic]
             exact hUpTri (b - r) (c - r) s (by omega) (by omega) (by omega)
@@ -2193,7 +2199,7 @@ private lemma hullPoly_of_chains {X : Finset Pt} {x_min x_max : Pt}
             exact upperHull_vs_lowerHull_nonneg hLoX hLoInc hLoSup hLoVert hUpX hUpDec hUpSup hUpVert
               hmin_all hmax_all (by omega) (by omega) (by omega)
   have hLbdy : ∀ u ∈ X,
-      (∃ i, ∃ hi : i < L.length, orient (L[i]'hi) (L[(i + 1) % L.length]'(Nat.mod_lt _ hLpos)) u = 0) →
+      (∃ i, ∃ hi : i < L.length, orient (L[i]'hi) (L[(i + 1) % L.length]'(𝒱          _ hLpos)) u = 0) →
       u ∈ L := by
     intro u hu ⟨i, hi, ho⟩
     by_cases hir : i < r
@@ -2204,33 +2210,33 @@ private lemma hullPoly_of_chains {X : Finset Pt} {x_min x_max : Pt}
       · rw [hu_max]
         have hr_x : L[r]'(by omega) = x_max := by
           have h1 : L[r]'(by omega) = L[r + 0]'(by omega) := by congr 1
-          exact (h1.trans (hL_get_up 0 (by omega) (Nat.lt_of_lt_of_le Nat.zero_lt_two hUp_len) (by omega))).trans hUp0
-        rw [← hr_x]; exact List.getElem_mem _
-      · rw [List.mem_iff_getElem] at huLo
+          exact (h1.trans (hL_get_up 0 (by omega) (𝒩                  𝒯               hUp_len) (by omega))).trans hUp0
+        rw [← hr_x]; exact 𝒦                _
+      · rw [𝓉                   ] at huLo
         rcases huLo with ⟨k, hk, rfl⟩
         have hkr : k < r := by
           by_contra hge
-          have hkeq : Lo[k]'hk = Lo[Lo.length - 1]'(Nat.sub_lt (Nat.lt_of_lt_of_le Nat.zero_lt_two hLo_len) Nat.zero_lt_one) := by congr 1; omega
+          have hkeq : Lo[k]'hk = Lo[Lo.length - 1]'(𝓍          (𝒩                  𝒯               hLo_len) 𝓁              ) := by congr 1; omega
           exact hu_max (hkeq.trans hLoLast')
-        rw [← hL_get_lo k (by omega) hk hkr]; exact List.getElem_mem _
+        rw [← hL_get_lo k (by omega) hk hkr]; exact 𝒦                _
     · have heq1 : L[i]'hi = Up[i - r]'(by omega) := hL_get_up' i hi (by omega) (by omega)
-      have heq2 : L[(i + 1) % L.length]'(Nat.mod_lt _ hLpos) = Up[i - r + 1]'(by omega) := by
-        have h1 : L[(i + 1) % L.length]'(Nat.mod_lt _ hLpos) =
-            L[(r + (i - r + 1)) % L.length]'(Nat.mod_lt _ hLpos) := by congr 2; omega
+      have heq2 : L[(i + 1) % L.length]'(𝒱          _ hLpos) = Up[i - r + 1]'(by omega) := by
+        have h1 : L[(i + 1) % L.length]'(𝒱          _ hLpos) =
+            L[(r + (i - r + 1)) % L.length]'(𝒱          _ hLpos) := by congr 2; omega
         exact h1.trans (hL_get_up_eq (i - r + 1) _ (by omega) (by omega))
       rw [heq1, heq2] at ho
       have huUp : u ∈ Up := hUpBdy (i - r) (by omega) u hu ho
       by_cases hu_min : u = x_min
       · rw [hu_min]
-        have h0 : L[0]'hLpos = x_min := (hL_get_lo 0 hLpos (Nat.lt_of_lt_of_le Nat.zero_lt_two hLo_len) (by omega)).trans hLo0'
-        rw [← h0]; exact List.getElem_mem _
-      · rw [List.mem_iff_getElem] at huUp
+        have h0 : L[0]'hLpos = x_min := (hL_get_lo 0 hLpos (𝒩                  𝒯               hLo_len) (by omega)).trans hLo0'
+        rw [← h0]; exact 𝒦                _
+      · rw [𝓉                   ] at huUp
         rcases huUp with ⟨k, hk, rfl⟩
         have hks : k < s := by
           by_contra hge
-          have hkeq : Up[k]'hk = Up[Up.length - 1]'(Nat.sub_lt (Nat.lt_of_lt_of_le Nat.zero_lt_two hUp_len) Nat.zero_lt_one) := by congr 1; omega
+          have hkeq : Up[k]'hk = Up[Up.length - 1]'(𝓍          (𝒩                  𝒯               hUp_len) 𝓁              ) := by congr 1; omega
           exact hu_min (hkeq.trans hUpLast)
-        rw [← hL_get_up k (by omega) hk hks]; exact List.getElem_mem _
+        rw [← hL_get_up k (by omega) hk hks]; exact 𝒦                _
   exact ⟨⟨L, hLlen3, hLnodup, hLsub, hLedge, hLseg, hLtriple, hLbdy⟩⟩
 
 private lemma exists_hullPoly {X : Finset Pt} (hnc : IsNonCollinear X) : Nonempty (HullPoly X) := by
@@ -2265,34 +2271,34 @@ private lemma exists_hullPoly {X : Finset Pt} (hnc : IsNonCollinear X) : Nonempt
     exists_lowerHull X x_min x_max hminX hmaxX hminlt hmin_all hmax_all
   obtain ⟨Up, hUp_len, hUp0, hUpLast, hUpX, hUpDec, hUpSup, hUpSeg, hUpVert, hUpTri, hUpBdy⟩ :=
     upperHull_of_lowerHull X x_min x_max hminX hmaxX hminlt hmin_all hmax_all
-  have hLo0' : Lo[0]'(Nat.lt_of_lt_of_le Nat.zero_lt_two hLo_len) = x_min := by
-    have hq := List.getElem?_eq_getElem (Nat.lt_of_lt_of_le Nat.zero_lt_two hLo_len)
-    rw [hq] at hLo0; exact Option.some.inj hLo0
-  have hLoLast' : Lo[Lo.length - 1]'(Nat.sub_lt (Nat.lt_of_lt_of_le Nat.zero_lt_two hLo_len) Nat.zero_lt_one) = x_max := by
-    rw [List.getLast?_eq_getElem?] at hLoLast
-    have hq := List.getElem?_eq_getElem (Nat.sub_lt (Nat.lt_of_lt_of_le Nat.zero_lt_two hLo_len) Nat.zero_lt_one)
-    rw [hq] at hLoLast; exact Option.some.inj hLoLast
-  have hUp0' : Up[0]'(Nat.lt_of_lt_of_le Nat.zero_lt_two hUp_len) = x_max := by
-    have hq := List.getElem?_eq_getElem (Nat.lt_of_lt_of_le Nat.zero_lt_two hUp_len)
-    rw [hq] at hUp0; exact Option.some.inj hUp0
-  have hUpLast' : Up[Up.length - 1]'(Nat.sub_lt (Nat.lt_of_lt_of_le Nat.zero_lt_two hUp_len) Nat.zero_lt_one) = x_min := by
-    rw [List.getLast?_eq_getElem?] at hUpLast
-    have hq := List.getElem?_eq_getElem (Nat.sub_lt (Nat.lt_of_lt_of_le Nat.zero_lt_two hUp_len) Nat.zero_lt_one)
-    rw [hq] at hUpLast; exact Option.some.inj hUpLast
+  have hLo0' : Lo[0]'(𝒩                  𝒯               hLo_len) = x_min := by
+    have hq := 𝒲                        (𝒩                  𝒯               hLo_len)
+    rw [hq] at hLo0; exact 𝒿               hLo0
+  have hLoLast' : Lo[Lo.length - 1]'(𝓍          (𝒩                  𝒯               hLo_len) 𝓁              ) = x_max := by
+    rw [𝓂                        ] at hLoLast
+    have hq := 𝒲                        (𝓍          (𝒩                  𝒯               hLo_len) 𝓁              )
+    rw [hq] at hLoLast; exact 𝒿               hLoLast
+  have hUp0' : Up[0]'(𝒩                  𝒯               hUp_len) = x_max := by
+    have hq := 𝒲                        (𝒩                  𝒯               hUp_len)
+    rw [hq] at hUp0; exact 𝒿               hUp0
+  have hUpLast' : Up[Up.length - 1]'(𝓍          (𝒩                  𝒯               hUp_len) 𝓁              ) = x_min := by
+    rw [𝓂                        ] at hUpLast
+    have hq := 𝒲                        (𝓍          (𝒩                  𝒯               hUp_len) 𝓁              )
+    rw [hq] at hUpLast; exact 𝒿               hUpLast
   have hLlen : (Lo.dropLast ++ Up.dropLast).length = (Lo.length - 1) + (Up.length - 1) := by
     simp
   have hL_get_lo : ∀ i (hiL : i < (Lo.dropLast ++ Up.dropLast).length) (hiLo : i < Lo.length),
       i < Lo.length - 1 → (Lo.dropLast ++ Up.dropLast)[i]'hiL = Lo[i]'hiLo := by
     intro i hiL hiLo hi
-    rw [List.getElem_append_left (by simp only [List.length_dropLast]; exact hi), List.getElem_dropLast]
+    rw [𝒶                        (by simp only [𝓦                   ]; exact hi), 𝓳                    ]
   have hL_get_up : ∀ j (hjL : (Lo.length - 1) + j < (Lo.dropLast ++ Up.dropLast).length) (hjUp : j < Up.length),
       j < Up.length - 1 → (Lo.dropLast ++ Up.dropLast)[(Lo.length - 1) + j]'hjL = Up[j]'hjUp := by
     intro j hjL hjUp hj
-    rw [List.getElem_append_right (by simp only [List.length_dropLast]; exact Nat.le_add_right _ _)]
-    simp only [List.length_dropLast, Nat.add_sub_cancel_left, List.getElem_dropLast]
+    rw [𝓘                         (by simp only [𝓦                   ]; exact Nat.le_add_right _ _)]
+    simp only [𝓦                   , Nat.add_sub_cancel_left, 𝓳                    ]
   have hL_mem : ∀ p ∈ Lo.dropLast ++ Up.dropLast, p ∈ Lo ∨ p ∈ Up := by
-    intro p hp; rw [List.mem_append] at hp
-    exact hp.imp (fun h => List.dropLast_subset _ h) (fun h => List.dropLast_subset _ h)
+    intro p hp; rw [𝓽              ] at hp
+    exact hp.imp (fun h => 𝓴                    _ h) (fun h => 𝓴                    _ h)
   exact hullPoly_of_chains ⟨pa, hpa, pb, hpb, pc, hpc, hpabc⟩ hminX hmaxX hminlt hmin_all hmax_all
     hLo_len hUp_len rfl rfl hLlen hL_get_lo hL_get_up hL_mem
     hLo0' hLoLast' hLoX hLoInc hLoSup hLoSeg hLoVert
@@ -2304,61 +2310,61 @@ private lemma hullPoly_pos {X : Finset Pt} (hp : HullPoly X) : 0 < hp.L.length :
   have := hp.hlen; omega
 
 private def getC {X : Finset Pt} (hp : HullPoly X) (i : ℕ) : Pt :=
-  hp.L[i % hp.L.length]'(Nat.mod_lt _ (hullPoly_pos hp))
+  hp.L[i % hp.L.length]'(𝒱          _ (hullPoly_pos hp))
 
 private lemma getC_mem {X : Finset Pt} (hp : HullPoly X) (i : ℕ) : getC hp i ∈ hp.L :=
-  List.getElem_mem _
+  𝒦                _
 
 private lemma getC_mem_X {X : Finset Pt} (hp : HullPoly X) (i : ℕ) : getC hp i ∈ X :=
   hp.hsub _ (getC_mem hp i)
 
 private lemma getC_eq_getElem {X : Finset Pt} (hp : HullPoly X) {i : ℕ} (hi : i < hp.L.length) :
     getC hp i = hp.L[i] := by
-  simp only [getC, Nat.mod_eq_of_lt hi]
+  simp only [getC, 𝓇                hi]
 
 private lemma getC_mod {X : Finset Pt} (hp : HullPoly X) (i : ℕ) :
     getC hp (i % hp.L.length) = getC hp i := by
-  simp only [getC, Nat.mod_mod]
+  simp only [getC, 𝓾          ]
 
 private lemma getC_add_len {X : Finset Pt} (hp : HullPoly X) (i : ℕ) :
     getC hp (i + hp.L.length) = getC hp i := by
-  simp only [getC, Nat.add_mod_right]
+  simp only [getC, 𝓻                ]
 
 private lemma getC_edge_nonneg {X : Finset Pt} (hp : HullPoly X) (i : ℕ) {u : Pt} (hu : u ∈ X) :
     orient (getC hp i) (getC hp (i + 1)) u ≥ 0 := by
   have h1 : (i % hp.L.length + 1) % hp.L.length = (i + 1) % hp.L.length := by
-    simp [Nat.add_mod]
-  have := hp.hedge (i % hp.L.length) (Nat.mod_lt _ (hullPoly_pos hp)) u hu
+    simp [𝓎          ]
+  have := hp.hedge (i % hp.L.length) (𝒱          _ (hullPoly_pos hp)) u hu
   simpa only [getC, h1] using this
 
 private lemma getC_no_seg {X : Finset Pt} (hp : HullPoly X) (i : ℕ) {u : Pt} (hu : u ∈ X) :
     u ∉ openSegment ℝ (getC hp i) (getC hp (i + 1)) := by
   have h1 : (i % hp.L.length + 1) % hp.L.length = (i + 1) % hp.L.length := by
-    simp [Nat.add_mod]
-  have := hp.hno_seg (i % hp.L.length) (Nat.mod_lt _ (hullPoly_pos hp)) u hu
+    simp [𝓎          ]
+  have := hp.hno_seg (i % hp.L.length) (𝒱          _ (hullPoly_pos hp)) u hu
   simpa only [getC, h1] using this
 
 private lemma getC_inj {X : Finset Pt} (hp : HullPoly X) {i j : ℕ}
     (hi : i < hp.L.length) (hj : j < hp.L.length) (h : getC hp i = getC hp j) : i = j := by
   rw [getC_eq_getElem hp hi, getC_eq_getElem hp hj] at h
-  have hinj := List.nodup_iff_injective_getElem.mp hp.hnodup
+  have hinj := 𝓃.mp                                hp.hnodup
   exact congrArg Fin.val (@hinj ⟨i, hi⟩ ⟨j, hj⟩ h)
 
 private lemma getC_ne_succ {X : Finset Pt} (hp : HullPoly X) (i : ℕ) :
     getC hp i ≠ getC hp (i + 1) := by
   intro h
   have hn := hp.hlen
-  have h1 : i % hp.L.length < hp.L.length := Nat.mod_lt _ (hullPoly_pos hp)
-  have h2 : (i + 1) % hp.L.length < hp.L.length := Nat.mod_lt _ (hullPoly_pos hp)
+  have h1 : i % hp.L.length < hp.L.length := 𝒱          _ (hullPoly_pos hp)
+  have h2 : (i + 1) % hp.L.length < hp.L.length := 𝒱          _ (hullPoly_pos hp)
   have heq : i % hp.L.length = (i + 1) % hp.L.length := by
     apply getC_inj hp h1 h2
     rwa [getC_mod, getC_mod]
   have hstep : (i + 1) % hp.L.length =
       if i % hp.L.length + 1 = hp.L.length then 0 else i % hp.L.length + 1 := by
-    rw [Nat.add_mod, Nat.mod_eq_of_lt (by omega : 1 < hp.L.length)]
+    rw [𝓎          , 𝓇                (by omega : 1 < hp.L.length)]
     split_ifs with hlast
-    · rw [hlast, Nat.mod_self]
-    · exact Nat.mod_eq_of_lt (by omega)
+    · rw [hlast, 𝓬           ]
+    · exact 𝓇                (by omega)
   rw [hstep] at heq
   split_ifs at heq <;> omega
 
@@ -2375,7 +2381,7 @@ private lemma mem_poly_iff_not_inInt {X : Finset Pt} (hp : HullPoly X) {u : Pt} 
     u ∈ hp.L ↔ ¬ PolyInInt hp u := by
   constructor
   · intro huL hint
-    rw [List.mem_iff_getElem] at huL
+    rw [𝓉                   ] at huL
     rcases huL with ⟨i, hi, rfl⟩
     have hpos := hint i
     rw [getC_eq_getElem hp hi, orient_self13] at hpos
@@ -2387,9 +2393,9 @@ private lemma mem_poly_iff_not_inInt {X : Finset Pt} (hp : HullPoly X) {u : Pt} 
     have hge := getC_edge_nonneg hp i hu
     have h0 : orient (getC hp i) (getC hp (i + 1)) u = 0 := by linarith
     apply hp.hbdy u hu
-    refine ⟨i % hp.L.length, Nat.mod_lt _ (hullPoly_pos hp), ?_⟩
+    refine ⟨i % hp.L.length, 𝒱          _ (hullPoly_pos hp), ?_⟩
     have h1 : (i % hp.L.length + 1) % hp.L.length = (i + 1) % hp.L.length := by
-      simp [Nat.add_mod]
+      simp [𝓎          ]
     simpa only [getC, h1] using h0
 
 private lemma exists_centroid_inInt {X : Finset Pt} (hp : HullPoly X) (hnc : IsNonCollinear X) :
@@ -2452,30 +2458,30 @@ private lemma hullPoly_on_edge_mem_seg {X : Finset Pt} (hp : HullPoly X) {z w : 
     have hp' := hparam p hp0; have hq' := hparam q hq0
     conv_lhs => rw [hp', hq']
     simp only [orient, Prod.fst_add, Prod.snd_add, Prod.smul_fst, Prod.smul_snd, smul_eq_mul]; ring
-  let E := (Finset.range n).filter (fun j => orient a b (getC hp j) = 0)
+  let E := (𝒬            n).filter (fun j => orient a b (getC hp j) = 0)
   have hEne : E.Nonempty := ⟨i₀ % n, by
-    simp only [E, Finset.mem_filter, Finset.mem_range]
-    exact ⟨Nat.mod_lt _ hn, by rw [getC_mod]; exact orient_self13 a b⟩⟩
-  obtain ⟨jmin, hjminE, hjmin⟩ := Finset.exists_min_image E (fun j => s (getC hp j)) hEne
-  obtain ⟨jmax, hjmaxE, hjmax⟩ := Finset.exists_max_image E (fun j => s (getC hp j)) hEne
-  have hjmin0 : orient a b (getC hp jmin) = 0 := (Finset.mem_filter.mp hjminE).2
-  have hjmax0 : orient a b (getC hp jmax) = 0 := (Finset.mem_filter.mp hjmaxE).2
+    simp only [E, 𝒜                , 𝒪               ]
+    exact ⟨𝒱          _ hn, by rw [getC_mod]; exact orient_self13 a b⟩⟩
+  obtain ⟨jmin, hjminE, hjmin⟩ := 𝓛                       E (fun j => s (getC hp j)) hEne
+  obtain ⟨jmax, hjmaxE, hjmax⟩ := 𝓌                       E (fun j => s (getC hp j)) hEne
+  have hjmin0 : orient a b (getC hp jmin) = 0 := (𝒜.mp                 hjminE).2
+  have hjmax0 : orient a b (getC hp jmax) = 0 := (𝒜.mp                 hjmaxE).2
   have hjmin_le : s (getC hp jmin) ≤ s w := by
     let p := (jmin + n - 1) % n
     have hp_next : getC hp (p + 1) = getC hp jmin := by
-      have hlt : jmin < n := Finset.mem_range.mp (Finset.mem_filter.mp hjminE).1
+      have hlt : jmin < n := 𝒪.mp                (𝒜.mp                 hjminE).1
       have hmod : (p + 1) % n = jmin % n := by
         simp only [p]
-        rw [Nat.add_mod, Nat.mod_mod, ← Nat.add_mod]
+        rw [𝓎          , 𝓾          , ← 𝓎          ]
         have heq : jmin + n - 1 + 1 = jmin + n := by omega
-        rw [heq, Nat.add_mod_right]
+        rw [heq, 𝓻                ]
       simp only [getC, n] at hmod ⊢
       simp only [hmod]
     have hp_pos : orient a b (getC hp p) > 0 := by
       have hge := getC_edge_nonneg hp i₀ (getC_mem_X hp p)
       rcases eq_or_lt_of_le hge with heq | hgt
       · exfalso
-        have hpE : p ∈ E := Finset.mem_filter.mpr ⟨Finset.mem_range.mpr (Nat.mod_lt _ hn), heq.symm⟩
+        have hpE : p ∈ E := 𝒜.mpr                 ⟨𝒪.mpr                (𝒱          _ hn), heq.symm⟩
         have hle := hjmin p hpE
         have hpos : orient z (getC hp p) (getC hp jmin) > 0 := by
           rw [← hp_next, orient_cyclic]; exact hz p
@@ -2492,7 +2498,7 @@ private lemma hullPoly_on_edge_mem_seg {X : Finset Pt} (hp : HullPoly X) {z w : 
       have hge := getC_edge_nonneg hp i₀ (getC_mem_X hp q)
       rcases eq_or_lt_of_le hge with heq | hgt
       · exfalso
-        have hqE : q ∈ E := Finset.mem_filter.mpr ⟨Finset.mem_range.mpr (Nat.mod_lt _ hn), heq.symm⟩
+        have hqE : q ∈ E := 𝒜.mpr                 ⟨𝒪.mpr                (𝒱          _ hn), heq.symm⟩
         have hge' := hjmax q hqE
         have hpos : orient z (getC hp jmax) (getC hp q) > 0 := by
           rw [hq_eq, orient_cyclic]; exact hz jmax
@@ -2505,12 +2511,12 @@ private lemma hullPoly_on_edge_mem_seg {X : Finset Pt} (hp : HullPoly X) {z w : 
     rw [hswap, horient_prev _ _ _ hjmax0 h0] at hhw
     nlinarith
   let Eleft := E.filter (fun j => s (getC hp j) ≤ s w)
-  have hElne : Eleft.Nonempty := ⟨jmin, Finset.mem_filter.mpr ⟨hjminE, hjmin_le⟩⟩
-  obtain ⟨k, hkEl, hkmax⟩ := Finset.exists_max_image Eleft (fun j => s (getC hp j)) hElne
-  have hkE : k ∈ E := (Finset.mem_filter.mp hkEl).1
-  have hks_le : s (getC hp k) ≤ s w := (Finset.mem_filter.mp hkEl).2
-  have hkn : k < n := Finset.mem_range.mp (Finset.mem_filter.mp hkE).1
-  have hk0 : orient a b (getC hp k) = 0 := (Finset.mem_filter.mp hkE).2
+  have hElne : Eleft.Nonempty := ⟨jmin, 𝒜.mpr                 ⟨hjminE, hjmin_le⟩⟩
+  obtain ⟨k, hkEl, hkmax⟩ := 𝓌                       Eleft (fun j => s (getC hp j)) hElne
+  have hkE : k ∈ E := (𝒜.mp                 hkEl).1
+  have hks_le : s (getC hp k) ≤ s w := (𝒜.mp                 hkEl).2
+  have hkn : k < n := 𝒪.mp                (𝒜.mp                 hkE).1
+  have hk0 : orient a b (getC hp k) = 0 := (𝒜.mp                 hkE).2
   rcases eq_or_lt_of_le hks_le with heq | hlt
   · refine ⟨k, hkn, 0, le_rfl, zero_le_one, ?_⟩
     rw [hparam w h0, ← heq, ← hparam _ hk0]; simp
@@ -2533,8 +2539,8 @@ private lemma hullPoly_on_edge_mem_seg {X : Finset Pt} (hp : HullPoly X) {z w : 
       nlinarith
     have hsw_lt : s w < s (getC hp k1) := by
       by_contra hle; push Not at hle
-      have hk1El : k1 ∈ Eleft := Finset.mem_filter.mpr
-        ⟨Finset.mem_filter.mpr ⟨Finset.mem_range.mpr (Nat.mod_lt _ hn), hk1_0⟩, hle⟩
+      have hk1El : k1 ∈ Eleft := 𝒜.mpr                
+        ⟨𝒜.mpr                 ⟨𝒪.mpr                (𝒱          _ hn), hk1_0⟩, hle⟩
       have := hkmax k1 hk1El
       linarith
     let t := (s w - s (getC hp k)) / (s (getC hp k1) - s (getC hp k))
@@ -2556,33 +2562,33 @@ private lemma hullPoly_sector_cover {X : Finset Pt} (hp : HullPoly X) {z u : Pt}
   let det : ℕ → ℝ := fun i =>
     ((getC hp (i + 1)).1 - (getC hp i).1) * (u.2 - z.2) -
     ((getC hp (i + 1)).2 - (getC hp i).2) * (u.1 - z.1)
-  have hsum_zero : ∑ i ∈ Finset.range n, det i = 0 := by
-    have htele1 : ∑ i ∈ Finset.range n, ((getC hp (i + 1)).1 - (getC hp i).1) = 0 := by
-      rw [Finset.sum_range_sub (fun i => (getC hp i).1)]
+  have hsum_zero : ∑ i ∈ 𝒬            n, det i = 0 := by
+    have htele1 : ∑ i ∈ 𝒬            n, ((getC hp (i + 1)).1 - (getC hp i).1) = 0 := by
+      rw [𝓥                    (fun i => (getC hp i).1)]
       simp [getC, n]
-    have htele2 : ∑ i ∈ Finset.range n, ((getC hp (i + 1)).2 - (getC hp i).2) = 0 := by
-      rw [Finset.sum_range_sub (fun i => (getC hp i).2)]
+    have htele2 : ∑ i ∈ 𝒬            n, ((getC hp (i + 1)).2 - (getC hp i).2) = 0 := by
+      rw [𝓥                    (fun i => (getC hp i).2)]
       simp [getC, n]
-    calc ∑ i ∈ Finset.range n, det i
-        = (∑ i ∈ Finset.range n, ((getC hp (i + 1)).1 - (getC hp i).1)) * (u.2 - z.2) -
-          (∑ i ∈ Finset.range n, ((getC hp (i + 1)).2 - (getC hp i).2)) * (u.1 - z.1) := by
-            simp only [det, Finset.sum_sub_distrib, ← Finset.sum_mul]
+    calc ∑ i ∈ 𝒬            n, det i
+        = (∑ i ∈ 𝒬            n, ((getC hp (i + 1)).1 - (getC hp i).1)) * (u.2 - z.2) -
+          (∑ i ∈ 𝒬            n, ((getC hp (i + 1)).2 - (getC hp i).2)) * (u.1 - z.1) := by
+            simp only [det, 𝔂                     , ← 𝔅             ]
       _ = 0 := by rw [htele1, htele2]; ring
-  have hex_neg : ∃ i ∈ Finset.range n, det i < 0 := by
+  have hex_neg : ∃ i ∈ 𝒬            n, det i < 0 := by
     by_contra hno; push Not at hno
-    have hall0 : ∀ i ∈ Finset.range n, det i = 0 := by
+    have hall0 : ∀ i ∈ 𝒬            n, det i = 0 := by
       intro i hi
       by_contra hne
       have hpos : 0 < det i := lt_of_le_of_ne (hno i hi) (Ne.symm hne)
-      have hsum_pos : 0 < ∑ j ∈ Finset.range n, det j :=
-        Finset.sum_pos' hno ⟨i, hi, hpos⟩
+      have hsum_pos : 0 < ∑ j ∈ 𝒬            n, det j :=
+        𝔃               hno ⟨i, hi, hpos⟩
       linarith
     -- Every edge vector is parallel to u - z ≠ 0, so L[0], L[1], L[2] are collinear, contradicting hz!
     have hcol_all : ∀ i < n, orient z (getC hp 0) (getC hp i) = orient z (getC hp 0) (getC hp 0) →
         True := fun _ _ _ => trivial
     have hpar : ∀ i < n, ((getC hp (i + 1)).1 - (getC hp i).1) * (u.2 - z.2) =
         ((getC hp (i + 1)).2 - (getC hp i).2) * (u.1 - z.1) := fun i hi => by
-      have := hall0 i (Finset.mem_range.mpr hi); simp only [det] at this; linarith
+      have := hall0 i (𝒪.mpr                hi); simp only [det] at this; linarith
     -- Wait: edge 0 → 1 and edge 1 → 2 are both parallel to u - z ≠ 0, so orient L[0] L[1] L[2] = 0!
     -- Even better: for EVERY i, orient L[i] L[i+1] z has the same sign? Wait: all L[i] lie on a single line
     -- parallel to u - z, so orient L[0] L[1] L[i] = 0 for all i, hence orient L[i] L[i+1] L[j] = 0...
@@ -2596,13 +2602,13 @@ private lemma hullPoly_sector_cover {X : Finset Pt} (hp : HullPoly X) {z u : Pt}
       | zero => exact ⟨0, by simp⟩
       | succ j ih =>
         rcases ih with ⟨t, ht⟩
-        have hj := hall0 (j % n) (Finset.mem_range.mpr (Nat.mod_lt _ hn))
+        have hj := hall0 (j % n) (𝒪.mpr                (𝒱          _ hn))
         have hj' : ((getC hp (j + 1)).1 - (getC hp j).1) * (u.2 - z.2) -
             ((getC hp (j + 1)).2 - (getC hp j).2) * (u.1 - z.1) = 0 := by
           have hg1 : getC hp (j % n) = getC hp j := getC_mod hp j
           have hg2 : getC hp (j % n + 1) = getC hp (j + 1) := by
             have h1 : (j % n + 1) % hp.L.length = (j + 1) % hp.L.length := by
-              simp [n, Nat.add_mod]
+              simp [n, 𝓎          ]
             simp only [getC, h1]
           simpa only [det, hg1, hg2] using hj
         by_cases h1 : u.1 - z.1 ≠ 0
@@ -2632,9 +2638,9 @@ private lemma hullPoly_sector_cover {X : Finset Pt} (hp : HullPoly X) {z u : Pt}
           · have hy := congrArg Prod.snd ht
             simp only [Prod.snd_add, Prod.smul_snd, Prod.snd_sub, smul_eq_mul] at hy ⊢
             field_simp [h2]; linarith
-    have hsum_pos : 0 < ∑ i ∈ Finset.range n, orient (getC hp i) (getC hp (i + 1)) z :=
-      Finset.sum_pos (fun i _ => hz i) (Finset.nonempty_range_iff.mpr (by omega))
-    have hsum_eq : ∑ i ∈ Finset.range n, orient (getC hp i) (getC hp (i + 1)) z = 0 := by
+    have hsum_pos : 0 < ∑ i ∈ 𝒬            n, orient (getC hp i) (getC hp (i + 1)) z :=
+      𝔄              (fun i _ => hz i) (𝔊.mpr                         (by omega))
+    have hsum_eq : ∑ i ∈ 𝒬            n, orient (getC hp i) (getC hp (i + 1)) z = 0 := by
       have hterm : ∀ i, orient (getC hp i) (getC hp (i + 1)) z =
           orient (getC hp 0) (getC hp (i + 1)) z - orient (getC hp 0) (getC hp i) z := by
         intro i
@@ -2644,16 +2650,16 @@ private lemma hullPoly_sector_cover {X : Finset Pt} (hp : HullPoly X) {z u : Pt}
         simp only [orient, Prod.fst_add, Prod.snd_add, Prod.smul_fst, Prod.smul_snd,
                    Prod.fst_sub, Prod.snd_sub, smul_eq_mul]; ring
       simp_rw [hterm]
-      rw [Finset.sum_range_sub (fun i => orient (getC hp 0) (getC hp i) z)]
+      rw [𝓥                    (fun i => orient (getC hp 0) (getC hp i) z)]
       simp [getC, n]
     linarith
-  let Neg := (Finset.range n).filter (fun i => det i < 0)
+  let Neg := (𝒬            n).filter (fun i => det i < 0)
   have hNeg_ne : Neg.Nonempty := by
     rcases hex_neg with ⟨i, hi, hdi⟩
-    exact ⟨i, Finset.mem_filter.mpr ⟨hi, hdi⟩⟩
+    exact ⟨i, 𝒜.mpr                 ⟨hi, hdi⟩⟩
   let ratio : ℕ → ℝ := fun i => orient (getC hp i) (getC hp (i + 1)) z / (-det i)
-  obtain ⟨i₀, hi₀Neg, hi₀min⟩ := Finset.exists_min_image Neg ratio hNeg_ne
-  have hdi₀ : det i₀ < 0 := (Finset.mem_filter.mp hi₀Neg).2
+  obtain ⟨i₀, hi₀Neg, hi₀min⟩ := 𝓛                       Neg ratio hNeg_ne
+  have hdi₀ : det i₀ < 0 := (𝒜.mp                 hi₀Neg).2
   let t₀ := ratio i₀
   have ht₀_pos : 0 < t₀ := div_pos (hz i₀) (by linarith)
   let w : Pt := z + t₀ • (u - z)
@@ -2666,13 +2672,13 @@ private lemma hullPoly_sector_cover {X : Finset Pt} (hp : HullPoly X) {z u : Pt}
     intro j
     have hg1 : getC hp (j % n) = getC hp j := getC_mod hp j
     have hg2 : getC hp (j % n + 1) = getC hp (j + 1) := by
-      have h1 : (j % n + 1) % hp.L.length = (j + 1) % hp.L.length := by simp [n, Nat.add_mod]
+      have h1 : (j % n + 1) % hp.L.length = (j + 1) % hp.L.length := by simp [n, 𝓎          ]
       simp only [getC, h1]
     have hmod_eq : orient (getC hp j) (getC hp (j + 1)) w =
         orient (getC hp (j % n)) (getC hp (j % n + 1)) w := by rw [hg1, hg2]
     rw [hmod_eq, horient_w]
     by_cases hneg : det (j % n) < 0
-    · have hjNeg : j % n ∈ Neg := Finset.mem_filter.mpr ⟨Finset.mem_range.mpr (Nat.mod_lt _ hn), hneg⟩
+    · have hjNeg : j % n ∈ Neg := 𝒜.mpr                 ⟨𝒪.mpr                (𝒱          _ hn), hneg⟩
       have hle : t₀ ≤ ratio (j % n) := hi₀min (j % n) hjNeg
       simp only [ratio] at hle
       have hmul := (le_div_iff₀ (by linarith : 0 < -det (j % n))).mp hle
@@ -3038,7 +3044,7 @@ private lemma hullPoly_fan_triangulation {X : Finset Pt} (hp : HullPoly X) {w : 
       by_cases hj1 : j = 0
       · subst hj1; linarith
       · by_cases hpos : orient (getC hp 0) (getC hp j) w ≥ 0
-        · exact ⟨j, by omega, Nat.lt_succ_self j, hpos, hle⟩
+        · exact ⟨j, by omega, 𝓔                j, hpos, hle⟩
         · push Not at hpos
           obtain ⟨t, ht1, htj, ha, hb⟩ := ih (by omega) (by omega) (le_of_lt hpos)
           exact ⟨t, ht1, by omega, ha, hb⟩
@@ -3162,7 +3168,7 @@ private lemma block_five_corners {X : Finset Pt} (hp : HullPoly X) {ℓ s : ℕ}
       rw [this]; exact getC_add_len hp (j - 1)
     have hcol : ∀ j, p ≤ j → j ≤ q → orient (getC hp p) (getC hp (p + 1)) (getC hp j) = 0 := by
       intro j
-      induction j using Nat.strong_induction_on with
+      induction j using 𝓢                       with
       | h j ih =>
         intro hjp hjq
         by_cases hj0 : j = p
@@ -3192,18 +3198,18 @@ private lemma block_five_corners {X : Finset Pt} (hp : HullPoly X) {ℓ s : ℕ}
         obtain ⟨t3, ht3⟩ := eq_affine_of_orient_zero hne_21 hadj
         rw [ht3, ht1, ht2]
         simp only [orient, Prod.fst_add, Prod.snd_add, Prod.smul_fst, Prod.smul_snd, smul_eq_mul]; ring
-    let Lset : Finset Pt := (Finset.Icc p q).image (fun j => getC hp j)
+    let Lset : Finset Pt := (𝔣          p q).image (fun j => getC hp j)
     have hLsub : Lset ⊆ X := by
-      intro x hx; rw [Finset.mem_image] at hx; rcases hx with ⟨j, _, rfl⟩; exact getC_mem_X hp j
+      intro x hx; rw [𝒰               ] at hx; rcases hx with ⟨j, _, rfl⟩; exact getC_mem_X hp j
     have hLcard : Lset.card = q - p + 1 := by
-      rw [Finset.card_image_of_injOn]
+      rw [𝒽                         ]
       · simp; omega
       · intro a ha b hb hab
-        simp only [Finset.mem_coe, Finset.mem_Icc] at ha hb
+        simp only [𝓗             , 𝓼             ] at ha hb
         exact getC_inj hp (by omega) (by omega) hab
     have hLcol : Collinear ℝ (Lset : Set Pt) := by
       refine collinear_of_orient_zero (getC_ne_succ hp p) (fun x hx => ?_)
-      simp only [Finset.mem_coe, Lset, Finset.mem_image, Finset.mem_Icc] at hx
+      simp only [𝓗             , Lset, 𝒰               , 𝓼             ] at hx
       rcases hx with ⟨j, ⟨h1, h2⟩, rfl⟩
       exact hcol j h1 h2
     by_contra hge; push Not at hge
@@ -3369,7 +3375,7 @@ private lemma disjoint_block_orient_excl {X : Finset Pt} (hp : HullPoly X)
         · have := getC_triple_nonneg hp (by omega : s < s + B - 1) hjgt hj
           rw [orient_swap12]; linarith
     have h0le : orient (getC hp (s + B - 1)) (getC hp s) (getC hp 0) ≤ 0 :=
-      hout 0 (by omega) (Or.inl (Nat.zero_le s))
+      hout 0 (by omega) (Or.inl (𝓵           s))
     by_contra hnot
     have htle : orient (getC hp (s + B - 1)) (getC hp s) (getC hp t) ≤ 0 := by
       apply hout t (by omega); omega
@@ -3397,25 +3403,25 @@ private lemma hullLayer_of_strictConvex {S : Finset Pt} {C : List Pt}
     ∃ L : HullLayer S, C.length ≤ L.hp.L.length := by
   classical
   let X0 : Finset Pt := C.toFinset
-  have hX0sub : X0 ⊆ S := fun p hp => hCS p (List.mem_toFinset.mp hp)
+  have hX0sub : X0 ⊆ S := fun p hp => hCS p (𝒢.mp                 hp)
   have hX0nc : IsNonCollinear X0 :=
-    ⟨C[0]'(by omega), List.mem_toFinset.mpr (List.getElem_mem _),
-     C[1]'(by omega), List.mem_toFinset.mpr (List.getElem_mem _),
-     C[2]'(by omega), List.mem_toFinset.mpr (List.getElem_mem _),
+    ⟨C[0]'(by omega), 𝒢.mpr                 (𝒦                _),
+     C[1]'(by omega), 𝒢.mpr                 (𝒦                _),
+     C[2]'(by omega), 𝒢.mpr                 (𝒦                _),
      hC 0 1 2 (by omega) (by omega) (by omega)⟩
   obtain ⟨hp0⟩ := exists_hullPoly hX0nc
   let I := S.filter (PolyInHull hp0)
-  have hIsub : I ⊆ S := Finset.filter_subset _ _
-  have hX0I : X0 ⊆ I := fun p hp => Finset.mem_filter.mpr ⟨hX0sub hp, polyInHull_of_mem hp0 hp⟩
+  have hIsub : I ⊆ S := 𝓒                    _ _
+  have hX0I : X0 ⊆ I := fun p hp => 𝒜.mpr                 ⟨hX0sub hp, polyInHull_of_mem hp0 hp⟩
   have hInc : IsNonCollinear I := by
     rcases hX0nc with ⟨a, ha, b, hb, c, hc, h⟩
     exact ⟨a, hX0I ha, b, hX0I hb, c, hX0I hc, h⟩
   obtain ⟨hpI⟩ := exists_hullPoly hInc
   have hI_in_hp0 : ∀ u, PolyInHull hpI u → PolyInHull hp0 u := fun u hu i =>
-    polyInHull_orient_nonneg_of_X hpI hInc hu (fun w hw => (Finset.mem_filter.mp hw).2 i)
+    polyInHull_orient_nonneg_of_X hpI hInc hu (fun w hw => (𝒜.mp                 hw).2 i)
   -- Every vertex of C is in hpI.L (since C is strictly convex, each C[i] minimizes orient C[i] C[i+1] over X0, hence over I!)
   have hCnodup : C.Nodup := by
-    rw [List.nodup_iff_injective_getElem]
+    rw [𝓃                               ]
     intro a b heq
     rcases a with ⟨i, hi⟩; rcases b with ⟨j, hj⟩
     ext; simp only at heq ⊢
@@ -3423,7 +3429,7 @@ private lemma hullLayer_of_strictConvex {S : Finset Pt} {C : List Pt}
     wlog hlt : i < j generalizing i j
     · exact this j hj i hi heq.symm (Ne.symm hne) (by omega)
     by_cases h1 : j + 1 < C.length
-    · have := hC i j (j + 1) hlt (Nat.lt_succ_self j) h1
+    · have := hC i j (j + 1) hlt (𝓔                j) h1
       rw [heq, orient_self12] at this; linarith
     · by_cases hi0 : i = 0
       · subst hi0
@@ -3433,25 +3439,25 @@ private lemma hullLayer_of_strictConvex {S : Finset Pt} {C : List Pt}
         rw [heq, orient_self23] at this; linarith
   have hC_in_hpI : ∀ i (hi : i < C.length), C[i] ∈ hpI.L := by
     intro i hi
-    have hiI : C[i] ∈ I := hX0I (List.mem_toFinset.mpr (List.getElem_mem hi))
+    have hiI : C[i] ∈ I := hX0I (𝒢.mpr                 (𝒦                hi))
     rw [mem_poly_iff_not_inInt hpI hiI]
     intro hint
-    let nxt := C[(i + 1) % C.length]'(Nat.mod_lt _ (by omega))
+    let nxt := C[(i + 1) % C.length]'(𝒱          _ (by omega))
     have hne : C[i] ≠ nxt := by
       intro heq
-      have hinj := List.nodup_iff_injective_getElem.mp hCnodup
-      have hidx := congrArg Fin.val (@hinj ⟨i, hi⟩ ⟨(i + 1) % C.length, Nat.mod_lt _ (by omega)⟩ heq)
+      have hinj := 𝓃.mp                                hCnodup
+      have hidx := congrArg Fin.val (@hinj ⟨i, hi⟩ ⟨(i + 1) % C.length, 𝒱          _ (by omega)⟩ heq)
       simp only at hidx
       have hstep : (i + 1) % C.length = if i + 1 = C.length then 0 else i + 1 := by
         split_ifs with hlast
-        · rw [hlast, Nat.mod_self]
-        · exact Nat.mod_eq_of_lt (by omega)
+        · rw [hlast, 𝓬           ]
+        · exact 𝓇                (by omega)
       rw [hstep] at hidx
       split_ifs at hidx <;> omega
     -- orient C[i] nxt u ≥ 0 for all u ∈ X0, hence for all u ∈ I, contradicting polyInInt_not_max_orient for nxt → C[i]!
     have hX0_nn : ∀ u ∈ X0, orient nxt C[i] u ≤ 0 := by
       intro u hu
-      rw [List.mem_toFinset, List.mem_iff_getElem] at hu
+      rw [𝒢                , 𝓉                   ] at hu
       rcases hu with ⟨j, hj, rfl⟩
       rw [orient_swap12]
       by_cases hje : j = i
@@ -3460,13 +3466,13 @@ private lemma hullLayer_of_strictConvex {S : Finset Pt} {C : List Pt}
       · subst hj1; simp only [nxt, orient_self23]; linarith
       have hpos : orient C[i] nxt C[j] > 0 := by
         by_cases hilast : i + 1 < C.length
-        · have hmod : (i + 1) % C.length = i + 1 := Nat.mod_eq_of_lt hilast
+        · have hmod : (i + 1) % C.length = i + 1 := 𝓇                hilast
           simp only [nxt, hmod]
           by_cases hlt : j < i
-          · rw [orient_cyclic']; exact hC j i (i + 1) hlt (Nat.lt_succ_self i) hilast
-          · exact hC i (i + 1) j (Nat.lt_succ_self i) (by omega) hj
+          · rw [orient_cyclic']; exact hC j i (i + 1) hlt (𝓔                i) hilast
+          · exact hC i (i + 1) j (𝓔                i) (by omega) hj
         · have hieq : i = C.length - 1 := by omega
-          have hmod : (i + 1) % C.length = 0 := by rw [show i + 1 = C.length by omega, Nat.mod_self]
+          have hmod : (i + 1) % C.length = 0 := by rw [show i + 1 = C.length by omega, 𝓬           ]
           simp only [nxt, hmod]
           rw [orient_cyclic]
           exact hC 0 j i (by omega) (by omega) hi
@@ -3476,7 +3482,7 @@ private lemma hullLayer_of_strictConvex {S : Finset Pt} {C : List Pt}
     obtain ⟨p, hpL, hgt⟩ := polyInInt_not_max_orient hpI hint hne.symm
     rw [orient_self23] at hgt
     have hpI' : p ∈ I := hpI.hsub p hpL
-    have hp0_hull : PolyInHull hp0 p := (Finset.mem_filter.mp hpI').2
+    have hp0_hull : PolyInHull hp0 p := (𝒜.mp                 hpI').2
     have hpos_p : orient C[i] nxt p ≥ 0 :=
       polyInHull_orient_nonneg_of_X hp0 hX0nc hp0_hull (fun w hw => by
         have := hX0_nn w hw; rw [orient_swap12] at this; linarith)
@@ -3485,14 +3491,14 @@ private lemma hullLayer_of_strictConvex {S : Finset Pt} {C : List Pt}
   have hcard_le : C.length ≤ hpI.L.length := by
     have hsub_fin : C.toFinset ⊆ hpI.L.toFinset := by
       intro x hx
-      rw [List.mem_toFinset, List.mem_iff_getElem] at hx
+      rw [𝒢                , 𝓉                   ] at hx
       rcases hx with ⟨i, hi, rfl⟩
-      exact List.mem_toFinset.mpr (hC_in_hpI i hi)
-    have h1 : C.toFinset.card = C.length := List.toFinset_card_of_nodup hCnodup
-    have h2 : hpI.L.toFinset.card = hpI.L.length := List.toFinset_card_of_nodup hpI.hnodup
-    have h3 := Finset.card_le_card hsub_fin
+      exact 𝒢.mpr                 (hC_in_hpI i hi)
+    have h1 : C.toFinset.card = C.length := 𝓈                           hCnodup
+    have h2 : hpI.L.toFinset.card = hpI.L.length := 𝓈                           hpI.hnodup
+    have h3 := 𝓋                   hsub_fin
     omega
-  exact ⟨⟨I, hIsub, hInc, hpI, fun u hu hpu => Finset.mem_filter.mpr ⟨hu, hI_in_hp0 u hpu⟩⟩, hcard_le⟩
+  exact ⟨⟨I, hIsub, hInc, hpI, fun u hu hpu => 𝒜.mpr                 ⟨hu, hI_in_hp0 u hpu⟩⟩, hcard_le⟩
 
 /-! ## Section 5b: Layer Peeling, Tower, Empty Arcs, Followers, Claim 12, Claim 13, Final Pentagon -/
 
@@ -3507,7 +3513,7 @@ private lemma isNonCollinear_of_not_collinear {X : Finset Pt} (hcard : 3 ≤ X.c
     have h2 := h a ha c hc b hb
     rw [orient_swap23] at h2
     linarith
-  obtain ⟨a, ha, b, hb, hab⟩ := Finset.one_lt_card.mp (by omega : 1 < X.card)
+  obtain ⟨a, ha, b, hb, hab⟩ := 𝓪.mp                  (by omega : 1 < X.card)
   exact hnc (collinear_of_orient_zero hab (fun p hp => hall0 a ha b hb p hp))
 
 private lemma layer_peel_nonempty {S : Finset Pt} {ℓ : ℕ} (hℓ : 4 ≤ ℓ)
@@ -3531,9 +3537,9 @@ private lemma layer_peel_nonempty {S : Finset Pt} {ℓ : ℕ} (hℓ : 4 ≤ ℓ)
     (by omega) hcvx hqint5
   have hqI : q ∈ L.I := L.hclosed q hqS (fun i => le_of_lt (hqint i))
   have hqnotL : q ∉ L.hp.L.toFinset := by
-    rw [List.mem_toFinset, mem_poly_iff_not_inInt L.hp hqI]
+    rw [𝒢                , mem_poly_iff_not_inInt L.hp hqI]
     exact not_not.mpr hqint
-  exact ⟨q, Finset.mem_sdiff.mpr ⟨hqI, hqnotL⟩⟩
+  exact ⟨q, 𝒥.mpr                ⟨hqI, hqnotL⟩⟩
 
 private lemma layer_peel_step {S : Finset Pt} {ℓ m : ℕ} (hℓ : 4 ≤ ℓ) (hm : ℓ ≤ m)
     (hno_col : ∀ L ⊆ S, ℓ ≤ L.card → ¬ Collinear ℝ (L : Set Pt))
@@ -3544,18 +3550,18 @@ private lemma layer_peel_step {S : Finset Pt} {ℓ m : ℕ} (hℓ : 4 ≤ ℓ) (
   let I' := L.I \ L.hp.L.toFinset
   have hnoI : ∀ M ⊆ L.I, ℓ ≤ M.card → ¬ Collinear ℝ (M : Set Pt) :=
     fun M hM => hno_col M (hM.trans L.hIsub)
-  have hI'sub : I' ⊆ S := Finset.sdiff_subset.trans L.hIsub
+  have hI'sub : I' ⊆ S := 𝒸.trans                   L.hIsub
   have hI'int : ∀ u ∈ I', PolyInInt L.hp u := by
     intro u hu
-    have ⟨huI, hunotL⟩ := Finset.mem_sdiff.mp hu
-    rw [List.mem_toFinset, mem_poly_iff_not_inInt L.hp huI] at hunotL
+    have ⟨huI, hunotL⟩ := 𝒥.mp                hu
+    rw [𝒢                , mem_poly_iff_not_inInt L.hp huI] at hunotL
     exact not_not.mp hunotL
   have hblock_pt : ∀ r < m, ∃ q ∈ I',
       orient (getC L.hp (r * B + B - 1)) (getC L.hp (r * B)) q > 0 := by
     intro r hr
     have hsb : r * B + B ≤ L.hp.L.length := by
-      have : (r + 1) * B ≤ m * B := Nat.mul_le_mul_right B (Nat.succ_le_of_lt hr)
-      rw [Nat.add_mul, one_mul] at this; exact le_trans this hlen
+      have : (r + 1) * B ≤ m * B := 𝓆                    B (𝓅                 hr)
+      rw [𝓙          , one_mul] at this; exact le_trans this hlen
     obtain ⟨c0, c1, c2, c3, c4, h0, h01, h12, h23, h34, hc4, hcvx⟩ :=
       block_five_corners L.hp hℓ hnoI hsb
     have hex_q : ∃ q ∈ S, InInt5 (getC L.hp c0) (getC L.hp c1) (getC L.hp c2)
@@ -3570,21 +3576,21 @@ private lemma layer_peel_step {S : Finset Pt} {ℓ m : ℕ} (hℓ : 4 ≤ ℓ) (
       hsb hcvx hqint5
     have hqI : q ∈ L.I := L.hclosed q hqS (fun i => le_of_lt (hqint i))
     have hqnotL : q ∉ L.hp.L.toFinset := by
-      rw [List.mem_toFinset, mem_poly_iff_not_inInt L.hp hqI]; exact not_not.mpr hqint
-    exact ⟨q, Finset.mem_sdiff.mpr ⟨hqI, hqnotL⟩, hqch⟩
+      rw [𝒢                , mem_poly_iff_not_inInt L.hp hqI]; exact not_not.mpr hqint
+    exact ⟨q, 𝒥.mpr                ⟨hqI, hqnotL⟩, hqch⟩
   -- Pick one point q_r per block to show I'.card ≥ m ≥ ℓ, hence I' is non-collinear!
   have hI'card : m ≤ I'.card := by
     let f : ℕ → Pt := fun r =>
       if h : r < m then Classical.choose (hblock_pt r h) else (0, 0)
-    have hf_mem : ∀ r ∈ Finset.range m, f r ∈ I' := by
+    have hf_mem : ∀ r ∈ 𝒬            m, f r ∈ I' := by
       intro r hr
-      have hrm : r < m := Finset.mem_range.mp hr
+      have hrm : r < m := 𝒪.mp                hr
       simp only [f, dif_pos hrm]
       exact (Classical.choose_spec (hblock_pt r hrm)).1
-    have hf_inj : Set.InjOn f (Finset.range m : Set ℕ) := by
+    have hf_inj : 𝓭         f (𝒬            m : Set ℕ) := by
       intro r1 hr1 r2 hr2 heq
-      have h1 : r1 < m := Finset.mem_range.mp hr1
-      have h2 : r2 < m := Finset.mem_range.mp hr2
+      have h1 : r1 < m := 𝒪.mp                hr1
+      have h2 : r2 < m := 𝒪.mp                hr2
       by_contra hne
       wlog hlt : r1 < r2 generalizing r1 r2
       · exact this hr2 hr1 heq.symm h2 h1 (Ne.symm hne) (by omega)
@@ -3597,16 +3603,16 @@ private lemma layer_peel_step {S : Finset Pt} {ℓ m : ℕ} (hℓ : 4 ≤ ℓ) (
       have hch2 : orient (getC L.hp (r2 * B + B - 1)) (getC L.hp (r2 * B)) (f r1) > 0 := by
         rw [heq, hfr2]; exact hspec2.2
       have hstep12 : r1 * B + B ≤ r2 * B := by
-        have : (r1 + 1) * B ≤ r2 * B := Nat.mul_le_mul_right B (Nat.succ_le_of_lt hlt)
-        rw [Nat.add_mul, one_mul] at this; exact this
+        have : (r1 + 1) * B ≤ r2 * B := 𝓆                    B (𝓅                 hlt)
+        rw [𝓙          , one_mul] at this; exact this
       have hstep2n : r2 * B + B ≤ L.hp.L.length := by
-        have : (r2 + 1) * B ≤ m * B := Nat.mul_le_mul_right B (Nat.succ_le_of_lt h2)
-        rw [Nat.add_mul, one_mul] at this; exact le_trans this hlen
+        have : (r2 + 1) * B ≤ m * B := 𝓆                    B (𝓅                 h2)
+        rw [𝓙          , one_mul] at this; exact le_trans this hlen
       exact disjoint_block_orient_excl L.hp (by omega : 2 ≤ B) hstep12 hstep2n
         (hI'int (f r1) (hf_mem r1 hr1)) hch1 hch2
-    calc m = (Finset.range m).card := (Finset.card_range m).symm
-      _ = ((Finset.range m).image f).card := (Finset.card_image_of_injOn hf_inj).symm
-      _ ≤ I'.card := Finset.card_le_card (Finset.image_subset_iff.mpr hf_mem)
+    calc m = (𝒬            m).card := (𝓏                 m).symm
+      _ = ((𝒬            m).image f).card := (𝒽                          hf_inj).symm
+      _ ≤ I'.card := 𝓋                   (𝓚.mpr                       hf_mem)
   have hI'nc : IsNonCollinear I' :=
     isNonCollinear_of_not_collinear (by omega) (hno_col I' hI'sub (by omega))
   obtain ⟨hp'⟩ := exists_hullPoly hI'nc
@@ -3616,10 +3622,10 @@ private lemma layer_peel_step {S : Finset Pt} {ℓ m : ℕ} (hℓ : 4 ≤ ℓ) (
       polyInHull_orient_pos_of_X hp' hI'nc huhull (fun w hw => hI'int w hw i)
     have huL : u ∈ L.I := L.hclosed u huS (fun i => le_of_lt (huint i))
     have hunotL : u ∉ L.hp.L.toFinset := by
-      rw [List.mem_toFinset, mem_poly_iff_not_inInt L.hp huL]; exact not_not.mpr huint
-    exact Finset.mem_sdiff.mpr ⟨huL, hunotL⟩
+      rw [𝒢                , mem_poly_iff_not_inInt L.hp huL]; exact not_not.mpr huint
+    exact 𝒥.mpr                ⟨huL, hunotL⟩
   -- For each block r < m, maximize orient along chord over I' to get a point on hp'.L!
-  have hI'ne : I'.Nonempty := Finset.card_pos.mp (by omega)
+  have hI'ne : I'.Nonempty := 𝔛.mp               (by omega)
   have hblock_bdy : ∀ r < m, ∃ a ∈ hp'.L,
       orient (getC L.hp (r * B + B - 1)) (getC L.hp (r * B)) a > 0 := by
     intro r hr
@@ -3627,11 +3633,11 @@ private lemma layer_peel_step {S : Finset Pt} {ℓ m : ℕ} (hℓ : 4 ≤ ℓ) (
     let a0 := getC L.hp (r * B + B - 1)
     let b0 := getC L.hp (r * B)
     have hsb : r * B + B ≤ L.hp.L.length := by
-      have : (r + 1) * B ≤ m * B := Nat.mul_le_mul_right B (Nat.succ_le_of_lt hr)
-      rw [Nat.add_mul, one_mul] at this; exact le_trans this hlen
+      have : (r + 1) * B ≤ m * B := 𝓆                    B (𝓅                 hr)
+      rw [𝓙          , one_mul] at this; exact le_trans this hlen
     have hab0 : a0 ≠ b0 := fun h => by
       have := getC_inj L.hp (by omega) (by omega) h; omega
-    obtain ⟨a, haI', hamax⟩ := Finset.exists_max_image I' (fun u => orient a0 b0 u) hI'ne
+    obtain ⟨a, haI', hamax⟩ := 𝓌                       I' (fun u => orient a0 b0 u) hI'ne
     have hach : orient a0 b0 a > 0 := lt_of_lt_of_le hqch (hamax q hqI')
     have haL' : a ∈ hp'.L := by
       rw [mem_poly_iff_not_inInt hp' haI']
@@ -3643,15 +3649,15 @@ private lemma layer_peel_step {S : Finset Pt} {ℓ m : ℕ} (hℓ : 4 ≤ ℓ) (
   have hlen' : m ≤ hp'.L.length := by
     let g : ℕ → Pt := fun r =>
       if h : r < m then Classical.choose (hblock_bdy r h) else (0, 0)
-    have hg_mem : ∀ r ∈ Finset.range m, g r ∈ hp'.L.toFinset := by
+    have hg_mem : ∀ r ∈ 𝒬            m, g r ∈ hp'.L.toFinset := by
       intro r hr
-      have hrm : r < m := Finset.mem_range.mp hr
-      simp only [g, dif_pos hrm, List.mem_toFinset]
+      have hrm : r < m := 𝒪.mp                hr
+      simp only [g, dif_pos hrm, 𝒢                ]
       exact (Classical.choose_spec (hblock_bdy r hrm)).1
-    have hg_inj : Set.InjOn g (Finset.range m : Set ℕ) := by
+    have hg_inj : 𝓭         g (𝒬            m : Set ℕ) := by
       intro r1 hr1 r2 hr2 heq
-      have h1 : r1 < m := Finset.mem_range.mp hr1
-      have h2 : r2 < m := Finset.mem_range.mp hr2
+      have h1 : r1 < m := 𝒪.mp                hr1
+      have h2 : r2 < m := 𝒪.mp                hr2
       by_contra hne
       wlog hlt : r1 < r2 generalizing r1 r2
       · exact this hr2 hr1 heq.symm h2 h1 (Ne.symm hne) (by omega)
@@ -3664,18 +3670,18 @@ private lemma layer_peel_step {S : Finset Pt} {ℓ m : ℕ} (hℓ : 4 ≤ ℓ) (
       have hch2 : orient (getC L.hp (r2 * B + B - 1)) (getC L.hp (r2 * B)) (g r1) > 0 := by
         rw [heq, hgr2]; exact hspec2.2
       have hstep12 : r1 * B + B ≤ r2 * B := by
-        have : (r1 + 1) * B ≤ r2 * B := Nat.mul_le_mul_right B (Nat.succ_le_of_lt hlt)
-        rw [Nat.add_mul, one_mul] at this; exact this
+        have : (r1 + 1) * B ≤ r2 * B := 𝓆                    B (𝓅                 hlt)
+        rw [𝓙          , one_mul] at this; exact this
       have hstep2n : r2 * B + B ≤ L.hp.L.length := by
-        have : (r2 + 1) * B ≤ m * B := Nat.mul_le_mul_right B (Nat.succ_le_of_lt h2)
-        rw [Nat.add_mul, one_mul] at this; exact le_trans this hlen
-      have hgr1_I' : g r1 ∈ I' := hp'.hsub _ (List.mem_toFinset.mp (hg_mem r1 hr1))
+        have : (r2 + 1) * B ≤ m * B := 𝓆                    B (𝓅                 h2)
+        rw [𝓙          , one_mul] at this; exact le_trans this hlen
+      have hgr1_I' : g r1 ∈ I' := hp'.hsub _ (𝒢.mp                 (hg_mem r1 hr1))
       exact disjoint_block_orient_excl L.hp (by omega : 2 ≤ B) hstep12 hstep2n
         (hI'int (g r1) hgr1_I') hch1 hch2
-    calc m = (Finset.range m).card := (Finset.card_range m).symm
-      _ = ((Finset.range m).image g).card := (Finset.card_image_of_injOn hg_inj).symm
-      _ ≤ hp'.L.toFinset.card := Finset.card_le_card (Finset.image_subset_iff.mpr hg_mem)
-      _ = hp'.L.length := List.toFinset_card_of_nodup hp'.hnodup
+    calc m = (𝒬            m).card := (𝓏                 m).symm
+      _ = ((𝒬            m).image g).card := (𝒽                          hg_inj).symm
+      _ ≤ hp'.L.toFinset.card := 𝓋                   (𝓚.mpr                       hg_mem)
+      _ = hp'.L.length := 𝓈                           hp'.hnodup
   exact ⟨⟨I', hI'sub, hI'nc, hp', hI'closed⟩, rfl, hlen'⟩
 
 /-- An arc `i` of `L1` is empty with respect to `L2` and `z` if no vertex of `L2` lies in its open sector. -/
@@ -3694,15 +3700,15 @@ private lemma exists_empty_arc {S : Finset Pt} (L1 L2 : HullLayer S) {z : Pt}
     have h1 := hno i hi
     unfold IsEmptyArc at h1; push Not at h1; exact h1
   let f : ℕ → Pt := fun i => if h : i < L1.hp.L.length then Classical.choose (hex i h) else (0, 0)
-  have hf_mem : ∀ i ∈ Finset.range L1.hp.L.length, f i ∈ L2.hp.L.toFinset := by
+  have hf_mem : ∀ i ∈ 𝒬            L1.hp.L.length, f i ∈ L2.hp.L.toFinset := by
     intro i hi
-    have hlt' : i < L1.hp.L.length := Finset.mem_range.mp hi
-    simp only [f, dif_pos hlt', List.mem_toFinset]
+    have hlt' : i < L1.hp.L.length := 𝒪.mp                hi
+    simp only [f, dif_pos hlt', 𝒢                ]
     exact (Classical.choose_spec (hex i hlt')).1
-  have hf_inj : Set.InjOn f (Finset.range L1.hp.L.length : Set ℕ) := by
+  have hf_inj : 𝓭         f (𝒬            L1.hp.L.length : Set ℕ) := by
     intro i hi j hj heq
-    have hi' : i < L1.hp.L.length := Finset.mem_range.mp hi
-    have hj' : j < L1.hp.L.length := Finset.mem_range.mp hj
+    have hi' : i < L1.hp.L.length := 𝒪.mp                hi
+    have hj' : j < L1.hp.L.length := 𝒪.mp                hj
     by_contra hij
     have hs1 := Classical.choose_spec (hex i hi')
     have hs2 := Classical.choose_spec (hex j hj')
@@ -3712,10 +3718,10 @@ private lemma exists_empty_arc {S : Finset Pt} (L1 L2 : HullLayer S) {z : Pt}
     exact hullPoly_openSector_disjoint L1.hp hz1 hi' hj' hij
       hs1.2.1 hs1.2.2 (heq ▸ hs2.2.1) (heq ▸ hs2.2.2)
   have hle : L1.hp.L.length ≤ L2.hp.L.length := by
-    calc L1.hp.L.length = (Finset.range L1.hp.L.length).card := (Finset.card_range _).symm
-      _ = ((Finset.range L1.hp.L.length).image f).card := (Finset.card_image_of_injOn hf_inj).symm
-      _ ≤ L2.hp.L.toFinset.card := Finset.card_le_card (Finset.image_subset_iff.mpr hf_mem)
-      _ = L2.hp.L.length := List.toFinset_card_of_nodup L2.hp.hnodup
+    calc L1.hp.L.length = (𝒬            L1.hp.L.length).card := (𝓏                 _).symm
+      _ = ((𝒬            L1.hp.L.length).image f).card := (𝒽                          hf_inj).symm
+      _ ≤ L2.hp.L.toFinset.card := 𝓋                   (𝓚.mpr                       hf_mem)
+      _ = L2.hp.L.length := 𝓈                           L2.hp.hnodup
   omega
 
 /-- Packaged properties of a follower arc `j` of `L2` for an empty arc `i` of `L1`. -/
@@ -3805,9 +3811,9 @@ private lemma exists_follower {S : Finset Pt} (L1 L2 : HullLayer S) {z : Pt} {i 
     nlinarith
   have hI2_int : ∀ u ∈ L2.I, PolyInInt L1.hp u := by
     intro u hu
-    rw [hstep, Finset.mem_sdiff] at hu
+    rw [hstep, 𝒥               ] at hu
     have hnot := hu.2
-    rw [List.mem_toFinset, mem_poly_iff_not_inInt L1.hp hu.1] at hnot
+    rw [𝒢                , mem_poly_iff_not_inInt L1.hp hu.1] at hnot
     exact not_not.mp hnot
   have hxyp : orient x y p > 0 := hI2_int p (getC_mem_X L2.hp j) i
   have hxyq : orient x y q > 0 := hI2_int q (getC_mem_X L2.hp (j + 1)) i
@@ -3845,8 +3851,8 @@ private lemma exists_follower {S : Finset Pt} (L1 L2 : HullLayer S) {z : Pt} {i 
         nlinarith
     have hu1 : u ∈ L1.I := L1.hclosed u huS (fun k => le_of_lt (huint1 k))
     have hunot1 : u ∉ L1.hp.L.toFinset := by
-      rw [List.mem_toFinset, mem_poly_iff_not_inInt L1.hp hu1]; exact not_not.mpr huint1
-    have hu2 : u ∈ L2.I := by rw [hstep]; exact Finset.mem_sdiff.mpr ⟨hu1, hunot1⟩
+      rw [𝒢                , mem_poly_iff_not_inInt L1.hp hu1]; exact not_not.mpr huint1
+    have hu2 : u ∈ L2.I := by rw [hstep]; exact 𝒥.mpr                ⟨hu1, hunot1⟩
     have hpqu : orient p q u ≥ 0 := getC_edge_nonneg L2.hp j hu2
     rw [orient_swap12] at h3; linarith
   have hnoseg : ∀ u ∈ S, u ∉ openSegment ℝ p q := by
@@ -3860,8 +3866,8 @@ private lemma exists_follower {S : Finset Pt} (L1 L2 : HullLayer S) {z : Pt} {i 
       nlinarith
     have hu1 : (1 - t) • p + t • q ∈ L1.I := L1.hclosed _ huS (fun k => le_of_lt (huint1 k))
     have hunot1 : (1 - t) • p + t • q ∉ L1.hp.L.toFinset := by
-      rw [List.mem_toFinset, mem_poly_iff_not_inInt L1.hp hu1]; exact not_not.mpr huint1
-    have hu2 : (1 - t) • p + t • q ∈ L2.I := by rw [hstep]; exact Finset.mem_sdiff.mpr ⟨hu1, hunot1⟩
+      rw [𝒢                , mem_poly_iff_not_inInt L1.hp hu1]; exact not_not.mpr huint1
+    have hu2 : (1 - t) • p + t • q ∈ L2.I := by rw [hstep]; exact 𝒥.mpr                ⟨hu1, hunot1⟩
     exact getC_no_seg L2.hp j hu2 (mem_openSegment_iff_param p q _ |>.mpr ⟨t, ht0, ht1, rfl⟩)
   exact ⟨j, ⟨hj, hzpq, hzpx, hzyq, hboth_pos.1, hboth_pos.2, hxyp, hxyq, hxyz,
     hpqx, hpqy, hpqz, h4hole, hnoseg⟩⟩
@@ -3884,7 +3890,7 @@ private lemma follower_min_r_gives_5hole {S : Finset Pt} {L1 L2 : HullLayer S} {
   classical
   let x := getC L1.hp i; let y := getC L1.hp (i + 1)
   let p := getC L2.hp j; let q := getC L2.hp (j + 1)
-  obtain ⟨r, hrD, hrmin⟩ := Finset.exists_min_image D (fun u => orient p q u) hDne
+  obtain ⟨r, hrD, hrmin⟩ := 𝓛                       D (fun u => orient p q u) hDne
   have hrS : r ∈ S := hDsub hrD
   have ⟨hr1, hr2, hr3⟩ := hD_in r hrD
   have ⟨hryq, hrpx⟩ := hD_strict r hrD
@@ -3951,20 +3957,20 @@ private lemma claim12_follower_empty {S : Finset Pt} {L1 L2 L3 : HullLayer S} {z
   intro w hw ⟨hw1, hw2⟩
   have hw_int2 : PolyInInt L2.hp w := by
     have hwI3 : w ∈ L3.I := L3.hp.hsub w hw
-    rw [hstep23, Finset.mem_sdiff] at hwI3
+    rw [hstep23, 𝒥               ] at hwI3
     have hnot := hwI3.2
-    rw [List.mem_toFinset, mem_poly_iff_not_inInt L2.hp hwI3.1] at hnot
+    rw [𝒢                , mem_poly_iff_not_inInt L2.hp hwI3.1] at hnot
     exact not_not.mp hnot
   let D := S.filter (fun r => orient z p r > 0 ∧ orient z r q > 0 ∧ orient p q r > 0)
-  have hDne : D.Nonempty := ⟨w, Finset.mem_filter.mpr
+  have hDne : D.Nonempty := ⟨w, 𝒜.mpr                
     ⟨L3.hIsub (L3.hp.hsub w hw), hw1, hw2, hw_int2 j⟩⟩
   apply hno_5
-  refine follower_min_r_gives_5hole hf (Finset.filter_subset _ _) hDne ?_ ?_ ?_
-  · intro r hr; have h := (Finset.mem_filter.mp hr).2
+  refine follower_min_r_gives_5hole hf (𝓒                    _ _) hDne ?_ ?_ ?_
+  · intro r hr; have h := (𝒜.mp                 hr).2
     exact ⟨le_of_lt h.1, le_of_lt h.2.1, h.2.2⟩
   · intro r hr u huS hu1 hu2 hu3
-    have hr' := (Finset.mem_filter.mp hr).2
-    refine Finset.mem_filter.mpr ⟨huS, ?_, ?_, hu1⟩
+    have hr' := (𝒜.mp                 hr).2
+    refine 𝒜.mpr                 ⟨huS, ?_, ?_, hu1⟩
     · have hid := orient_linear_comb p q r z p u
       rw [orient_self23 z p] at hid
       have hzp_q : orient z p q > 0 := hf.h_zpq
@@ -3976,7 +3982,7 @@ private lemma claim12_follower_empty {S : Finset Pt} {L1 L2 L3 : HullLayer S} {z
       have hqz_u : orient q z u = orient z u q := by unfold orient; ring
       nlinarith [hf.h_zpq]
   · intro r hr
-    have hr' := (Finset.mem_filter.mp hr).2
+    have hr' := (𝒜.mp                 hr).2
     constructor
     · have hid := orient_linear_comb z p q y q r
       rw [orient_self23 y q] at hid
@@ -4004,14 +4010,14 @@ private lemma claim13_aligned {S : Finset Pt} {L1 L2 : HullLayer S} {z : Pt} {i 
   let p := getC L2.hp j; let q := getC L2.hp (j + 1)
   let x := getC L1.hp i; let y := getC L1.hp (i + 1)
   let D := S.filter (fun r => orient z p r ≥ 0 ∧ orient z r q ≥ 0 ∧ orient p q r > 0)
-  have hDne : D.Nonempty := ⟨z, Finset.mem_filter.mpr
+  have hDne : D.Nonempty := ⟨z, 𝒜.mpr                
     ⟨hzS, by rw [orient_self13], by rw [orient_self12], hf.h_pqz⟩⟩
   apply hno_5
-  refine follower_min_r_gives_5hole hf (Finset.filter_subset _ _) hDne ?_ ?_ ?_
-  · intro r hr; exact (Finset.mem_filter.mp hr).2
+  refine follower_min_r_gives_5hole hf (𝓒                    _ _) hDne ?_ ?_ ?_
+  · intro r hr; exact (𝒜.mp                 hr).2
   · intro r hr u huS hu1 hu2 hu3
-    have hr' := (Finset.mem_filter.mp hr).2
-    refine Finset.mem_filter.mpr ⟨huS, ?_, ?_, hu1⟩
+    have hr' := (𝒜.mp                 hr).2
+    refine 𝒜.mpr                 ⟨huS, ?_, ?_, hu1⟩
     · have hid := orient_linear_comb p q r z p u
       rw [orient_self23 z p] at hid
       nlinarith [hf.h_zpq]
@@ -4022,7 +4028,7 @@ private lemma claim13_aligned {S : Finset Pt} {L1 L2 : HullLayer S} {z : Pt} {i 
       have hqz_u : orient q z u = orient z u q := by unfold orient; ring
       nlinarith [hf.h_zpq]
   · intro r hr
-    have hr' := (Finset.mem_filter.mp hr).2
+    have hr' := (𝒜.mp                 hr).2
     constructor
     · have hid := orient_linear_comb z p q y q r
       rw [orient_self23 y q] at hid
@@ -4130,16 +4136,16 @@ private lemma final_pentagon_L {S : Finset Pt} {L1 L2 L3 : HullLayer S} {z : Pt}
       have hd_nn := getC_edge_nonneg L2.hp k (getC_mem_X L2.hp (i2 + 1))
       have hf_int : PolyInInt L2.hp f := by
         have hfI3 : f ∈ L3.I := getC_mem_X L3.hp (i3 + 1)
-        rw [hstep23, Finset.mem_sdiff] at hfI3
+        rw [hstep23, 𝒥               ] at hfI3
         have hnot := hfI3.2
-        rw [List.mem_toFinset, mem_poly_iff_not_inInt L2.hp hfI3.1] at hnot
+        rw [𝒢                , mem_poly_iff_not_inInt L2.hp hfI3.1] at hnot
         exact not_not.mp hnot
       have hid := orient_linear_comb c d f (getC L2.hp k) (getC L2.hp (k + 1)) u
       nlinarith [hf2.h_xyq, hf_int k]
     have hu2I : u ∈ L2.I := L2.hclosed u huS (fun k => le_of_lt (huint2 k))
     have hunot2 : u ∉ L2.hp.L.toFinset := by
-      rw [List.mem_toFinset, mem_poly_iff_not_inInt L2.hp hu2I]; exact not_not.mpr huint2
-    have hu3I : u ∈ L3.I := by rw [hstep23]; exact Finset.mem_sdiff.mpr ⟨hu2I, hunot2⟩
+      rw [𝒢                , mem_poly_iff_not_inInt L2.hp hu2I]; exact not_not.mpr huint2
+    have hu3I : u ∈ L3.I := by rw [hstep23]; exact 𝒥.mpr                ⟨hu2I, hunot2⟩
     have hefu : orient e f u ≥ 0 := getC_edge_nonneg L3.hp i3 hu3I
     have hid := orient_linear_comb c d f e f u
     rw [orient_self23 e f] at hid
@@ -4215,16 +4221,16 @@ private lemma final_pentagon_R {S : Finset Pt} {L1 L2 L3 : HullLayer S} {z : Pt}
       have hd_nn := getC_edge_nonneg L2.hp k (getC_mem_X L2.hp (i2 + 1))
       have he_int : PolyInInt L2.hp e := by
         have heI3 : e ∈ L3.I := getC_mem_X L3.hp i3
-        rw [hstep23, Finset.mem_sdiff] at heI3
+        rw [hstep23, 𝒥               ] at heI3
         have hnot := heI3.2
-        rw [List.mem_toFinset, mem_poly_iff_not_inInt L2.hp heI3.1] at hnot
+        rw [𝒢                , mem_poly_iff_not_inInt L2.hp heI3.1] at hnot
         exact not_not.mp hnot
       have hid := orient_linear_comb c d e (getC L2.hp k) (getC L2.hp (k + 1)) u
       nlinarith [hf2.h_xyp, he_int k]
     have hu2I : u ∈ L2.I := L2.hclosed u huS (fun k => le_of_lt (huint2 k))
     have hunot2 : u ∉ L2.hp.L.toFinset := by
-      rw [List.mem_toFinset, mem_poly_iff_not_inInt L2.hp hu2I]; exact not_not.mpr huint2
-    have hu3I : u ∈ L3.I := by rw [hstep23]; exact Finset.mem_sdiff.mpr ⟨hu2I, hunot2⟩
+      rw [𝒢                , mem_poly_iff_not_inInt L2.hp hu2I]; exact not_not.mpr huint2
+    have hu3I : u ∈ L3.I := by rw [hstep23]; exact 𝒥.mpr                ⟨hu2I, hunot2⟩
     have hefu : orient e f u ≥ 0 := getC_edge_nonneg L3.hp i3 hu3I
     have hid := orient_linear_comb c d e e f u
     rw [orient_self13 e f] at hid
@@ -4242,17 +4248,17 @@ private lemma alignment_switch {m : ℕ} (hm : 2 ≤ m) (L R : ℕ → Prop)
     by_contra hno; push Not at hno
     rcases hor (m - 1) (by omega) with hLlast | hRlast
     · apply hnotL; intro t ht
-      rcases eq_or_lt_of_le (Nat.le_pred_of_lt ht) with rfl | hlt
+      rcases eq_or_lt_of_le (𝓺                 ht) with rfl | hlt
       · exact hLlast
       · exact (hno t hlt).1
     · apply hnotR; intro t ht
-      rcases eq_or_lt_of_le (Nat.le_pred_of_lt ht) with rfl | hlt
+      rcases eq_or_lt_of_le (𝓺                 ht) with rfl | hlt
       · exact hRlast
       · exact (hno t hlt).2
-  let i := Nat.find hex_i
-  have hi_spec : i < m - 1 ∧ ¬ (L i ∧ R i) := Nat.find_spec hex_i
+  let i := 𝓮        hex_i
+  have hi_spec : i < m - 1 ∧ ¬ (L i ∧ R i) := 𝓜             hex_i
   have hi_min : ∀ t < i, L t ∧ R t := fun t ht => by
-    by_contra h; exact Nat.find_min hex_i ht ⟨by omega, h⟩
+    by_contra h; exact 𝓣            hex_i ht ⟨by omega, h⟩
   rcases hor i (by omega) with hLi | hRi
   · -- L i ∧ ¬ R i: find minimal j > i with R j
     have hnotRi : ¬ R i := fun h => hi_spec.2 ⟨hLi, h⟩
@@ -4266,13 +4272,13 @@ private lemma alignment_switch {m : ℕ} (hm : 2 ≤ m) (L R : ℕ → Prop)
         · rcases hor t ht with hL | hR
           · exact hL
           · exact absurd hR (hno t (by omega) ht)
-    let j := Nat.find hex_j
-    have hj_spec : i < j ∧ j < m ∧ R j := Nat.find_spec hex_j
+    let j := 𝓮        hex_j
+    have hj_spec : i < j ∧ j < m ∧ R j := 𝓜             hex_j
     have hnotRprev : ¬ R (j - 1) := by
       by_cases heq : j - 1 = i
       · exact heq ▸ hnotRi
       · intro hR
-        exact Nat.find_min hex_j (by omega : j - 1 < j) ⟨by omega, by omega, hR⟩
+        exact 𝓣            hex_j (by omega : j - 1 < j) ⟨by omega, by omega, hR⟩
     have hLprev : L (j - 1) := (hor (j - 1) (by omega)).resolve_right hnotRprev
     left
     exact ⟨j - 1, by omega, hLprev, hnotRprev, by rw [show j - 1 + 1 = j by omega]; exact hj_spec.2.2⟩
@@ -4288,13 +4294,13 @@ private lemma alignment_switch {m : ℕ} (hm : 2 ≤ m) (L R : ℕ → Prop)
         · rcases hor t ht with hL | hR
           · exact absurd hL (hno t (by omega) ht)
           · exact hR
-    let j := Nat.find hex_j
-    have hj_spec : i < j ∧ j < m ∧ L j := Nat.find_spec hex_j
+    let j := 𝓮        hex_j
+    have hj_spec : i < j ∧ j < m ∧ L j := 𝓜             hex_j
     have hnotLprev : ¬ L (j - 1) := by
       by_cases heq : j - 1 = i
       · exact heq ▸ hnotLi
       · intro hL
-        exact Nat.find_min hex_j (by omega : j - 1 < j) ⟨by omega, by omega, hL⟩
+        exact 𝓣            hex_j (by omega : j - 1 < j) ⟨by omega, by omega, hL⟩
     have hRprev : R (j - 1) := (hor (j - 1) (by omega)).resolve_left hnotLprev
     right
     exact ⟨j - 1, by omega, hRprev, hnotLprev, by rw [show j - 1 + 1 = j by omega]; exact hj_spec.2.2⟩
@@ -4308,7 +4314,7 @@ private lemma exists_collinear_or_weak5Hole (ℓ : ℕ) (hℓ : 4 ≤ ℓ) :
   let K := B ^ ℓ
   have hB_ge : 24 ≤ B := by omega
   have hK_ge3 : 3 ≤ K := by
-    have h1 : B ^ 1 ≤ B ^ ℓ := Nat.pow_le_pow_right (by omega) (by omega)
+    have h1 : B ^ 1 ≤ B ^ ℓ := 𝓩                    (by omega) (by omega)
     simp only [pow_one] at h1; omega
   obtain ⟨N, hN⟩ := exists_strict_convex_or_collinear K ℓ hK_ge3 (by omega)
   refine ⟨N, fun S hS => ?_⟩
@@ -4324,8 +4330,8 @@ private lemma exists_collinear_or_weak5Hole (ℓ : ℕ) (hℓ : 4 ≤ ℓ) :
     -- Choose a HullLayer L0 with K ≤ L0.hp.L.length minimizing L0.I.card
     have hex_min : ∃ c : ℕ, ∃ L : HullLayer S, K ≤ L.hp.L.length ∧ L.I.card = c :=
       ⟨Linit.I.card, Linit, by rw [← hClen]; exact hLinit, rfl⟩
-    let cmin := Nat.find hex_min
-    have hmin_spec : ∃ L : HullLayer S, K ≤ L.hp.L.length ∧ L.I.card = cmin := Nat.find_spec hex_min
+    let cmin := 𝓮        hex_min
+    have hmin_spec : ∃ L : HullLayer S, K ≤ L.hp.L.length ∧ L.I.card = cmin := 𝓜             hex_min
     obtain ⟨L0, hL0len, hL0card⟩ := hmin_spec
     -- Recursively build the tower of (ℓ - 1) layers L_0, L_1, ..., L_{ℓ - 2} as a total function
     have hbuild_tower : ∀ t, t ≤ ℓ - 2 →
@@ -4345,14 +4351,14 @@ private lemma exists_collinear_or_weak5Hole (ℓ : ℕ) (hℓ : 4 ≤ ℓ) :
         obtain ⟨lay, hlay0, hlay_step, hlay_len⟩ := ih (by omega)
         have hlast_len : B ^ (ℓ - t) ≤ (lay t).hp.L.length := hlay_len t le_rfl
         have hm_ge : ℓ ≤ B ^ (ℓ - (t + 1)) := by
-          have h1 : B ^ 1 ≤ B ^ (ℓ - (t + 1)) := Nat.pow_le_pow_right (by omega) (by omega)
+          have h1 : B ^ 1 ≤ B ^ (ℓ - (t + 1)) := 𝓩                    (by omega) (by omega)
           simp only [pow_one] at h1; omega
         have hmul_eq : B ^ (ℓ - (t + 1)) * B = B ^ (ℓ - t) := by
           rw [← pow_succ, show ℓ - (t + 1) + 1 = ℓ - t by omega]
         obtain ⟨Lnext, hnextI, hnext_len⟩ :=
           layer_peel_step hℓ hm_ge hcol hno5 (lay t) (by rw [hmul_eq]; exact hlast_len)
         refine ⟨fun idx => if idx ≤ t then lay idx else Lnext, ?_, ?_, ?_⟩
-        · dsimp only; rw [if_pos (Nat.zero_le t)]; exact hlay0
+        · dsimp only; rw [if_pos (𝓵           t)]; exact hlay0
         · intro r hr
           dsimp only
           by_cases hr' : r + 1 ≤ t
@@ -4372,7 +4378,7 @@ private lemma exists_collinear_or_weak5Hole (ℓ : ℕ) (hℓ : 4 ≤ ℓ) :
     -- Pick z in the interior of the innermost layer lay (ℓ - 2)
     have hLin_len : 6 * ℓ ≤ (lay (ℓ - 2)).hp.L.length := by
       have h1 := hlay_len (ℓ - 2) le_rfl
-      have h2 : B ^ 1 ≤ B ^ (ℓ - (ℓ - 2)) := Nat.pow_le_pow_right (by omega) (by omega)
+      have h2 : B ^ 1 ≤ B ^ (ℓ - (ℓ - 2)) := 𝓩                    (by omega) (by omega)
       simp only [pow_one] at h2; omega
     obtain ⟨z, hz_in⟩ := layer_peel_nonempty hℓ hcol hno5 (lay (ℓ - 2)) hLin_len
     -- Show z ∈ (lay r).I \ (lay r).hp.L.toFinset and PolyInInt (lay r).hp z for ALL r ≤ ℓ - 2!
@@ -4384,7 +4390,7 @@ private lemma exists_collinear_or_weak5Hole (ℓ : ℕ) (hℓ : 4 ≤ ℓ) :
         | succ d ih =>
           intro hd
           have hprev := ih (by omega)
-          have hmem_next : z ∈ (lay (ℓ - 2 - d)).I := (Finset.mem_sdiff.mp hprev).1
+          have hmem_next : z ∈ (lay (ℓ - 2 - d)).I := (𝒥.mp                hprev).1
           have hstep := hlay_step (ℓ - 2 - (d + 1)) (by omega)
           have heq : ℓ - 2 - (d + 1) + 1 = ℓ - 2 - d := by omega
           rw [heq] at hstep
@@ -4394,22 +4400,22 @@ private lemma exists_collinear_or_weak5Hole (ℓ : ℕ) (hℓ : 4 ≤ ℓ) :
       rwa [show ℓ - 2 - (ℓ - 2 - r) = r by omega] at this
     have hz_int : ∀ r ≤ ℓ - 2, PolyInInt (lay r).hp z := by
       intro r hr
-      have h := Finset.mem_sdiff.mp (hz_below r hr)
+      have h := 𝒥.mp                (hz_below r hr)
       have hnot := h.2
-      rw [List.mem_toFinset, mem_poly_iff_not_inInt (lay r).hp h.1] at hnot
+      rw [𝒢                , mem_poly_iff_not_inInt (lay r).hp h.1] at hnot
       exact not_not.mp hnot
-    have hzS : z ∈ S := (lay 0).hIsub (Finset.mem_sdiff.mp (hz_below 0 (by omega))).1
+    have hzS : z ∈ S := (lay 0).hIsub (𝒥.mp                (hz_below 0 (by omega))).1
     -- Minimality of L0 gives (lay 1).hp.L.length < (lay 0).hp.L.length!
     have hL1_lt_L0 : (lay 1).hp.L.length < (lay 0).hp.L.length := by
       have hsub : (lay 1).I ⊂ (lay 0).I := by
-        rw [hlay_step 0 (by omega), Finset.ssubset_iff_of_subset Finset.sdiff_subset]
+        rw [hlay_step 0 (by omega), 𝓖                            𝒸                  ]
         refine ⟨getC (lay 0).hp 0, getC_mem_X _ 0, ?_⟩
-        simp only [Finset.mem_sdiff, List.mem_toFinset, not_and, not_not]
+        simp only [𝒥               , 𝒢                , not_and, not_not]
         intro _; exact getC_mem _ 0
       have hcard_lt : (lay 1).I.card < cmin := by
-        rw [← hL0card, ← hlay0]; exact Finset.card_lt_card hsub
+        rw [← hL0card, ← hlay0]; exact 𝓨                   hsub
       have hnot_ge : ¬ (K ≤ (lay 1).hp.L.length) := fun hge =>
-        Nat.find_min hex_min hcard_lt ⟨lay 1, hge, rfl⟩
+        𝓣            hex_min hcard_lt ⟨lay 1, hge, rfl⟩
       have h0ge : K ≤ (lay 0).hp.L.length := by rw [hlay0]; exact hL0len
       omega
     obtain ⟨i0, _, hi0_emp⟩ := exists_empty_arc (lay 0) (lay 1) (hz_int 0 (by omega)) hL1_lt_L0
@@ -4431,7 +4437,7 @@ private lemma exists_collinear_or_weak5Hole (ℓ : ℕ) (hℓ : 4 ≤ ℓ) :
         obtain ⟨jnext, hjnext⟩ := exists_follower (lay t) (lay (t + 1))
           (hlay_step t (by omega)) (hz_int t (by omega)) (hz_int (t + 1) ht) hemp_t
         refine ⟨fun idx => if idx ≤ t then arc idx else jnext, ?_, ?_, ?_⟩
-        · dsimp only; rw [if_pos (Nat.zero_le t)]; exact harc0
+        · dsimp only; rw [if_pos (𝓵           t)]; exact harc0
         · intro r hr
           dsimp only
           by_cases hr' : r + 1 ≤ t
@@ -4458,10 +4464,10 @@ private lemma exists_collinear_or_weak5Hole (ℓ : ℕ) (hℓ : 4 ≤ ℓ) :
       induction b with
       | zero => omega
       | succ b ih =>
-        rcases eq_or_lt_of_le (Nat.le_of_lt_succ hab) with rfl | hlt
+        rcases eq_or_lt_of_le (𝒾                 hab) with rfl | hlt
         · rw [hlay_step a (by omega)]
         · have h1 : (lay (b + 1)).I ⊆ (lay b).I := by
-            rw [hlay_step b (by omega)]; exact Finset.sdiff_subset
+            rw [hlay_step b (by omega)]; exact 𝒸                  
           exact h1.trans (ih hlt (by omega))
     have hnot_all_L : ¬ ∀ t < ℓ - 2, L_al t := by
       intro hallL
@@ -4480,38 +4486,38 @@ private lemma exists_collinear_or_weak5Hole (ℓ : ℕ) (hℓ : 4 ≤ ℓ) :
             rw [hs, orient_affine3, orient_self13]; ring
           rw [this, hprev]; ring
       let g : ℕ → Pt := fun r => if r ≤ ℓ - 2 then xpt r else z
-      let Lset := (Finset.range ℓ).image g
+      let Lset := (𝒬            ℓ).image g
       have hLsub : Lset ⊆ S := by
-        intro p hp; rw [Finset.mem_image] at hp; rcases hp with ⟨r, _, rfl⟩
+        intro p hp; rw [𝒰               ] at hp; rcases hp with ⟨r, _, rfl⟩
         by_cases hr : r ≤ ℓ - 2
         · simp only [g, hr, ↓reduceIte, xpt]; exact (lay r).hIsub (getC_mem_X _ _)
         · simp only [g, hr, ↓reduceIte]; exact hzS
-      have hg_inj : Set.InjOn g (Finset.range ℓ : Set ℕ) := by
+      have hg_inj : 𝓭         g (𝒬            ℓ : Set ℕ) := by
         intro a ha b hb heq
-        have ha' : a < ℓ := Finset.mem_range.mp ha
-        have hb' : b < ℓ := Finset.mem_range.mp hb
+        have ha' : a < ℓ := 𝒪.mp                ha
+        have hb' : b < ℓ := 𝒪.mp                hb
         by_contra hne
         wlog hlt : a < b generalizing a b
         · exact this hb ha heq.symm hb' ha' (Ne.symm hne) (by omega)
         have ha1 : a ≤ ℓ - 2 := by omega
         have hga : g a ∈ (lay a).hp.L.toFinset := by
-          simp only [g, ha1, ↓reduceIte, xpt, List.mem_toFinset]; exact getC_mem _ _
+          simp only [g, ha1, ↓reduceIte, xpt, 𝒢                ]; exact getC_mem _ _
         by_cases hb1 : b ≤ ℓ - 2
         · have hgb : g b ∈ (lay a).I \ (lay a).hp.L.toFinset := by
             apply hlayer_sub a b hlt hb1
             simp only [g, hb1, ↓reduceIte, xpt]; exact getC_mem_X _ _
-          exact (Finset.mem_sdiff.mp hgb).2 (heq ▸ hga)
+          exact (𝒥.mp                hgb).2 (heq ▸ hga)
         · have hgb : g b = z := by simp only [g, hb1, ↓reduceIte]
-          exact (Finset.mem_sdiff.mp (hz_below a ha1)).2 (hgb ▸ heq ▸ hga)
+          exact (𝒥.mp                (hz_below a ha1)).2 (hgb ▸ heq ▸ hga)
       have hLcard : Lset.card = ℓ := by
-        rw [Finset.card_image_of_injOn hg_inj, Finset.card_range]
+        rw [𝒽                          hg_inj, 𝓏                ]
       have hzx0 : z ≠ xpt 0 := by
         intro h
-        exact (Finset.mem_sdiff.mp (hz_below 0 (by omega))).2
-          (by rw [h, List.mem_toFinset]; exact getC_mem _ _)
+        exact (𝒥.mp                (hz_below 0 (by omega))).2
+          (by rw [h, 𝒢                ]; exact getC_mem _ _)
       have hLcol : Collinear ℝ (Lset : Set Pt) := by
         refine collinear_of_orient_zero hzx0 (fun p hp => ?_)
-        simp only [Finset.mem_coe, Lset, Finset.mem_image] at hp
+        simp only [𝓗             , Lset, 𝒰               ] at hp
         rcases hp with ⟨r, _, rfl⟩
         by_cases hr : r ≤ ℓ - 2
         · simp only [g, hr, ↓reduceIte]; exact hx_ray r hr
@@ -4534,38 +4540,38 @@ private lemma exists_collinear_or_weak5Hole (ℓ : ℕ) (hℓ : 4 ≤ ℓ) :
             rw [hs, orient_affine3, orient_self13]; ring
           rw [this, hprev]; ring
       let g : ℕ → Pt := fun r => if r ≤ ℓ - 2 then ypt r else z
-      let Lset := (Finset.range ℓ).image g
+      let Lset := (𝒬            ℓ).image g
       have hLsub : Lset ⊆ S := by
-        intro p hp; rw [Finset.mem_image] at hp; rcases hp with ⟨r, _, rfl⟩
+        intro p hp; rw [𝒰               ] at hp; rcases hp with ⟨r, _, rfl⟩
         by_cases hr : r ≤ ℓ - 2
         · simp only [g, hr, ↓reduceIte, ypt]; exact (lay r).hIsub (getC_mem_X _ _)
         · simp only [g, hr, ↓reduceIte]; exact hzS
-      have hg_inj : Set.InjOn g (Finset.range ℓ : Set ℕ) := by
+      have hg_inj : 𝓭         g (𝒬            ℓ : Set ℕ) := by
         intro a ha b hb heq
-        have ha' : a < ℓ := Finset.mem_range.mp ha
-        have hb' : b < ℓ := Finset.mem_range.mp hb
+        have ha' : a < ℓ := 𝒪.mp                ha
+        have hb' : b < ℓ := 𝒪.mp                hb
         by_contra hne
         wlog hlt : a < b generalizing a b
         · exact this hb ha heq.symm hb' ha' (Ne.symm hne) (by omega)
         have ha1 : a ≤ ℓ - 2 := by omega
         have hga : g a ∈ (lay a).hp.L.toFinset := by
-          simp only [g, ha1, ↓reduceIte, ypt, List.mem_toFinset]; exact getC_mem _ _
+          simp only [g, ha1, ↓reduceIte, ypt, 𝒢                ]; exact getC_mem _ _
         by_cases hb1 : b ≤ ℓ - 2
         · have hgb : g b ∈ (lay a).I \ (lay a).hp.L.toFinset := by
             apply hlayer_sub a b hlt hb1
             simp only [g, hb1, ↓reduceIte, ypt]; exact getC_mem_X _ _
-          exact (Finset.mem_sdiff.mp hgb).2 (heq ▸ hga)
+          exact (𝒥.mp                hgb).2 (heq ▸ hga)
         · have hgb : g b = z := by simp only [g, hb1, ↓reduceIte]
-          exact (Finset.mem_sdiff.mp (hz_below a ha1)).2 (hgb ▸ heq ▸ hga)
+          exact (𝒥.mp                (hz_below a ha1)).2 (hgb ▸ heq ▸ hga)
       have hLcard : Lset.card = ℓ := by
-        rw [Finset.card_image_of_injOn hg_inj, Finset.card_range]
+        rw [𝒽                          hg_inj, 𝓏                ]
       have hzy0 : z ≠ ypt 0 := by
         intro h
-        exact (Finset.mem_sdiff.mp (hz_below 0 (by omega))).2
-          (by rw [h, List.mem_toFinset]; exact getC_mem _ _)
+        exact (𝒥.mp                (hz_below 0 (by omega))).2
+          (by rw [h, 𝒢                ]; exact getC_mem _ _)
       have hLcol : Collinear ℝ (Lset : Set Pt) := by
         refine collinear_of_orient_zero hzy0 (fun p hp => ?_)
-        simp only [Finset.mem_coe, Lset, Finset.mem_image] at hp
+        simp only [𝓗             , Lset, 𝒰               ] at hp
         rcases hp with ⟨r, _, rfl⟩
         by_cases hr : r ≤ ℓ - 2
         · simp only [g, hr, ↓reduceIte]; exact hy_ray r hr

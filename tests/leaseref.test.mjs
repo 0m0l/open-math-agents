@@ -49,9 +49,9 @@ test("no hint or client writes a whole lease into a pull request", () => {
     assert.match(x, /first 8 characters/);
   }
   const oma = readFileSync(new URL("../tools/oma.sh", import.meta.url), "utf8");
-  const bodies = oma.split("\n").filter((x) => /gh pr create/.test(x) && /--body "Lease:/.test(x));
+  const bodies = oma.split("\n").filter((x) => /(?:--body "|-f "body=)Lease:/.test(x));
   assert.equal(bodies.length, 3, "mathematics, physics and biology pull requests");
-  for (const x of bodies) assert.match(x, /--body "Lease: \$\(lease_ref "\$L"\)$/);
+  for (const x of bodies) assert.match(x, /(?:--body "|-f "body=)Lease: \$\(lease_ref "\$L"\)$/);
   assert.match(oma, /\| %s \|\\n' "\$file" "\$SITE" "\$problem" "\$\(lease_ref "\$lease"\)"/, "the batch table's Lease column");
   for (const f of ["../lib/join.ts", "../lib/physics-core.ts", "../lib/biology-core.ts"]) {
     const s = readFileSync(new URL(f, import.meta.url), "utf8");
