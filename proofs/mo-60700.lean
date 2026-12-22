@@ -87,13 +87,7 @@ lemma psiEq (n : ℕ) : ∀ a1 a2 a3 a4 : Nat,
           ((n : Int) - 1) * countOnes a1 a2 a3 a4 := by
   intro a b c d ha hb hc hd h
   unfold fCurveInt
-  rw [psiCoeff n (a + b) (by omega) (by omega) ]
-  rw [psiCoeff n (a + c) (by omega) (by omega) ]
-  rw [psiCoeff n (a + d) (by omega) (by omega) ]
-  rw [psiCoeff n (a) (by omega) (by omega) ]
-  rw [psiCoeff n (b) (by omega) (by omega) ]
-  rw [psiCoeff n (c) (by omega) (by omega) ]
-  rw [psiCoeff n (d) (by omega) (by omega) ]
+  repeat rw [psiCoeff n _ (by omega) (by omega)]
   rw [if_neg (show a + b ≠ 1 by omega), if_neg (show a + c ≠ 1 by omega), if_neg (show a + d ≠ 1 by omega)]
   unfold countOnes
 
@@ -113,13 +107,7 @@ lemma chowEq (n : ℕ) : ∀ a1 a2 a3 a4 : Nat,
           12 * (a1 : Int) * (a2 : Int) * (a3 : Int) * (a4 : Int) := by
   intro a b c d ha hb hc hd h
   unfold fCurveInt
-  rw [chowCoeff n (a + b) (by omega) (by omega) ]
-  rw [chowCoeff n (a + c) (by omega) (by omega) ]
-  rw [chowCoeff n (a + d) (by omega) (by omega) ]
-  rw [chowCoeff n (a) (by omega) (by omega) ]
-  rw [chowCoeff n (b) (by omega) (by omega) ]
-  rw [chowCoeff n (c) (by omega) (by omega) ]
-  rw [chowCoeff n (d) (by omega) (by omega) ]
+  repeat rw [chowCoeff n _ (by omega) (by omega)]
 
   subst n
   push_cast
@@ -208,7 +196,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_60700.main := by
   · intro n _
     refine ⟨chowEq n, ?_, chowA n⟩
     intro k hk g
-    rw [chowCoeff n k (by omega) (by omega)]
+    repeat rw [chowCoeff n _ (by omega) (by omega)]
     exact mul_pos (mul_pos (by omega) (by omega)) (mul_pos (by omega) (by omega))
   · intro n hn x y z hx hy hz a b c d ha hb hc hd h
     have H := add_pos_of_pos_of_nonneg
@@ -224,3 +212,4 @@ theorem OMA.solution : type_of% @OMA.S_mo_60700.main := by
       ring
     rw [E]
     exact H
+-- refresh: shorter proof of the same statement (comment only)

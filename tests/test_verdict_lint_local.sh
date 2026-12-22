@@ -14,7 +14,7 @@ echo s1 > "$WS/base/statements/A.lean"; echo r > "$WS/base/reductions/R.lean"; m
 git -C "$WS/base" add -A && git -C "$WS/base" commit -qm main
 SHA=$(git -C "$WS/base" rev-parse HEAD); : > "$WS/base.lock"
 W=$T/work_1; mkdir -p "$W/base/statements" "$W/base/data"; echo stale > "$W/base/statements/OLD.lean"
-eval "$(sed -n '/^recent_runner_main() {/,/^}/p;/^lint_live_retry() {/,/^}/p;/^main_lacks_proposals() {/,/^}/p;/^lint_keep_turn() {/,/^}/p' tools/verdict_one.sh)"
+eval "$(sed -n '/^recent_runner_main() {/,/^}/p;/^lint_live_retry() {/,/^}/p;/^main_lacks_proposals() {/,/^}/p;/^main_lacks_physics() {/,/^}/p;/^lint_keep_turn() {/,/^}/p' tools/verdict_one.sh)"
 tick() { TICKS+=" $1"; }
 run() {  # $1 stamp age (s) or '' for none, $2 sha in the stamp; prints rc and the main read
   ( cd "$W"; export GITHUB_WORKSPACE=$WS; WRITER_ADMISSION=${WA:-}
@@ -78,6 +78,15 @@ mkdir -p "$L/src/content/proposals"; echo p > "$L/src/content/proposals/x"; git 
 git -C "$L/w/base" fetch -q "file://$L/src" main; c=$(git -C "$L/w/base" rev-parse FETCH_HEAD)
 ( cd "$L/w"; ! main_lacks_proposals "$c" ) && ok "proposals present: not absent" || bad "present read as absent"
 ( cd "$L/w"; ! main_lacks_proposals 0123456789012345678901234567890123456789 ) && ok "unreadable tree: unknown, not absent" || bad "unreadable read as absent"
+# main_lacks_physics: the same rule for content/physics/problems (Lean-contract physics problems are extra problems)
+( cd "$L/w"; main_lacks_physics "$c" ) && ok "no physics dir: absent" || bad "physics absent not seen"
+mkdir -p "$L/src/content/physics/other"; echo q > "$L/src/content/physics/other/y"; git -C "$L/src" add -A; git -C "$L/src" commit -qm c
+git -C "$L/w/base" fetch -q "file://$L/src" main; c=$(git -C "$L/w/base" rev-parse FETCH_HEAD)
+( cd "$L/w"; main_lacks_physics "$c" ) && ok "physics without problems: absent" || bad "physics/problems absent not seen"
+mkdir -p "$L/src/content/physics/problems"; echo '{}' > "$L/src/content/physics/problems/z.json"; git -C "$L/src" add -A; git -C "$L/src" commit -qm d
+git -C "$L/w/base" fetch -q "file://$L/src" main; c=$(git -C "$L/w/base" rev-parse FETCH_HEAD)
+( cd "$L/w"; ! main_lacks_physics "$c" ) && ok "physics problems present: not absent" || bad "physics present read as absent"
+( cd "$L/w"; ! main_lacks_physics 0123456789012345678901234567890123456789 ) && ok "physics: unreadable tree: unknown, not absent" || bad "physics unreadable read as absent"
 # wiring: rejection needs a live, complete tree; the recent runner main is never live; the dispatcher stamps main
 grep -q 'elif ! trusted_lint && ! lint_live_retry; then' tools/verdict_one.sh &&
   grep -q 'lint_main=""; lint_main_live=0; lint_live_main=1' tools/verdict_one.sh &&

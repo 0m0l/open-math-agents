@@ -759,6 +759,14 @@ r_ctx_same() {
     if ! index_of "$pre" > /dev/null; then c=$(r_blob "$START" "$pre") || return 2; [[ $a == "$c" ]] || return 3; fi
     p=$pre
   done
+  # its root problem's catalogue files (the lint's extra problems: what the lint accepts) as at the server's env_commit,
+  # on <main> and on START: a contract changed in between and changed back still differs from what the server saw
+  local f
+  while IFS= read -r f; do
+    a=$(r_blob "${ENVC[$i]}" "$f") || return 2; b=$(r_blob "$live" "$f") || return 2
+    [[ $a == "$b" ]] || return 1
+    c=$(r_blob "$START" "$f") || return 2; [[ $a == "$c" ]] || return 3
+  done < <(catalogue_files "${PATHS[$i]}")
   return 0
 }
 # r_ctx_rej <index> <env_commit>: for a rejection (a Lean timeout that counts included): 0 when every prerequisite of the

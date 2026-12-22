@@ -288,6 +288,12 @@ def decide(pr, problem, run, artifact, files, texts, results, main_keys, main_di
         return "wait", "unreadable author or head", None
     if problem is None:
         return "wait", f"{pid} is not a physics problem of the catalogue", None
+    if problem["verify"] == "lean":
+        # a Lean-contract problem is a mathematics extra problem (tools/lint.py): statements/<id>.lean, then
+        # proofs/<id>.lean, checked and merged by the mathematics lanes, never through a physics result
+        ns = "OMA.S_" + re.sub(r"[^A-Za-z0-9]", "_", pid)
+        return "hold", (f"the lean contract takes the mathematics path: statements/{pid}.lean (namespace {ns}), "
+                        f"then proofs/{pid}.lean, in a new pull request"), None
     if problem["verify"] not in CHECKED:
         return "hold", f"the {problem['verify']} contract has no automatic check yet", None
     if run is None:
