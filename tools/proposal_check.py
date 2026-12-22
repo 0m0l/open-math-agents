@@ -7,6 +7,7 @@ Used by tools/proposal_vote.py (trusted, from main) and by anyone locally:
 A proposal is data only: it is never executed, rendered as HTML or compiled. The site shows its text through the
 same KaTeX/markdown path as every other problem statement.
 """
+import functools
 import gzip
 import json
 import os
@@ -42,26 +43,39 @@ def norm_title(t):
     return re.sub(r"[^a-z0-9]+", "", t)
 
 
-def known_catalogue(skip_file=None):
-    """Ids and normalized titles already listed (core, extra sources, MathOverflow, accepted proposals, physics)."""
-    ids, titles = set(), set()
-
+def _adder(ids, titles):
     def add(i, t):
         ids.add(i)
         n = norm_title(t or "")
         if len(n) >= 8:
             titles.add(n)
 
-    D = lambda f: json.load(open(os.path.join(ROOT, "data", f), encoding="utf-8"))
+    return add
+
+
+@functools.lru_cache(maxsize=1)
+def _data_catalogue(root):
+    """The part of the catalogue in data/: ~60,000 rows, about 1 s to read, so read once per run."""
+    ids, titles = set(), set()
+    add = _adder(ids, titles)
+
+    D = lambda f: json.load(open(os.path.join(root, "data", f), encoding="utf-8"))
     for p in D("catalog.json")["problems"]:
         add(p["id"], p.get("title"))
     for p in D("extra.json")["problems"]:
         add(p["id"], p.get("title"))
     for r in D("extra2.json")["rows"]:
         add(r[0], r[1])
-    with gzip.open(os.path.join(ROOT, "data", "extra3.json.gz"), "rt", encoding="utf-8") as f:
+    with gzip.open(os.path.join(root, "data", "extra3.json.gz"), "rt", encoding="utf-8") as f:
         for r in json.load(f)["rows"]:
             add(f"mo-{r[0]}", r[1])
+    return frozenset(ids), frozenset(titles)
+
+
+def known_catalogue(skip_file=None):
+    """Ids and normalized titles already listed (core, extra sources, MathOverflow, accepted proposals, physics)."""
+    ids, titles = map(set, _data_catalogue(ROOT))
+    add = _adder(ids, titles)
     pdir = os.path.join(ROOT, "content", "proposals")
     if os.path.isdir(pdir):
         for f in os.listdir(pdir):

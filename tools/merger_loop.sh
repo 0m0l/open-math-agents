@@ -1998,7 +1998,7 @@ slow_poll() {
       ( GH_TOKEN="$GH_TOKEN_BASE" REPO="$REPO" PYTHONUNBUFFERED=1 RV_RUN=$RV_RUN RV_MAX=$RV_MAX timeout 1560 flock -n "$ROOT/proposals.lock" sh -c '
           [ "$RV_RUN" = 1 ] && [ -f "$0/base/tools/review_vote.py" ] && REVIEW_VOTE_STATE="$0/review_vote_state.json" MAX_SECONDS=$RV_MAX timeout $(( RV_MAX + 60 )) python3 -I -u "$0/base/tools/review_vote.py" 2>&1 | sed -u "s/^/reviews: /"
           timeout 300 sh -c '"'"'
-            python3 -I -u "$0/base/tools/proposal_vote.py" 2>&1 | sed -u "s/^/proposals: /"'"'"' "$0"' "$ROOT" ) &
+            PROPOSAL_VOTE_STATE="$0/proposal_vote_state.json" MAX_SECONDS=270 python3 -I -u "$0/base/tools/proposal_vote.py" 2>&1 | sed -u "s/^/proposals: /"'"'"' "$0"' "$ROOT" ) &
     fi
     # backlog: only when no pass is running and with budget to spare for the verdicts; every 15 minutes while the
     # verdict queue is empty, and at least once an hour otherwise (29 Nov: the queue never empties at ~14,000 pull

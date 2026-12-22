@@ -77,7 +77,8 @@ class OpenPrs(unittest.TestCase):
             "physics proposal": [pr(n, f"Physics proposal: q{n}") for n in range(600, 660)],  # no longer voted on
         })
         done = []
-        with mock.patch.object(pv, "api", fake), mock.patch.object(pv, "process", lambda n, kind: done.append((n, kind))):
+        with mock.patch.object(pv, "api", fake), mock.patch.object(pv, "read_pr", lambda n: {}), \
+                mock.patch.object(pv, "process", lambda n, kind, *_: done.append((n, kind))):
             pv.main()
         kinds = {}
         for n, kind in done:
@@ -86,6 +87,168 @@ class OpenPrs(unittest.TestCase):
         self.assertNotIn(999, kinds["proposal"])
         self.assertEqual(kinds["writeup"], [500])
         self.assertNotIn("physics", kinds)  # the physics catalogue is curated by the maintainers, no vote
+
+
+class Order(unittest.TestCase):
+    def item(self, n, age_days=5, updated="u1", labels=("problem-proposal",)):
+        return ({"number": n, "created_at": day(age_days), "updated_at": updated,
+                 "labels": [{"name": x} for x in labels]}, "proposal")
+
+    def state(self, hours=1, u="u1", a=0, **kw):
+        t = (pv.NOW - dt.timedelta(hours=hours)).strftime("%Y-%m-%dT%H:%M:%SZ")
+        return {"t": t, "u": u, "a": a, "o": False, **kw}
+
+    def numbers(self, items, state):
+        return [it["number"] for it, _ in pv.order(items, state)]
+
+    def test_ready_then_changed_then_new_then_stale_then_refused(self):
+        items = [self.item(1, labels=()), self.item(2), self.item(3, updated="u2"), self.item(4),
+                 self.item(5), self.item(6)]
+        state = {"3": self.state(), "4": self.state(a=3), "5": self.state(hours=7), "6": self.state(a=3, f=True, hours=7)}
+        self.assertEqual(self.numbers(items, state), [4, 3, 2, 1, 5, 6])
+
+    def test_recent_unchanged_is_skipped(self):
+        self.assertEqual(self.numbers([self.item(1), self.item(2)], {"1": self.state(), "2": self.state(a=3, o=True)}), [])
+
+    def test_read_again_once_the_open_time_ends(self):
+        it, kind = self.item(1)
+        it["created_at"] = (pv.NOW - dt.timedelta(hours=49)).strftime("%Y-%m-%dT%H:%M:%SZ")  # read when 47 h old
+        self.assertEqual(self.numbers([(it, kind)], {"1": self.state(hours=2)}), [1])
+
+    def test_failed_read_goes_behind_new_ones(self):
+        self.assertEqual(self.numbers([self.item(1), self.item(2)], {"1": self.state(u=None)}), [2, 1])
+
+
+class Merge(unittest.TestCase):
+    """A merge is only ever made on reads made just before it."""
+
+    def test_objection_filed_after_the_read_ahead_blocks(self):
+        head = {"sha": "h"}
+        pr_ = {"state": "open", "user": {"login": "a"}, "head": head, "labels": [{"name": "writeup"}],
+               "created_at": day(5), "comments": 0}
+        approve = [{"state": "APPROVED", "commit_id": "h", "user": {"login": x}} for x in "bcd"]
+        data = {"pr": pr_, "files": [], "reviews": approve, "comments": []}
+        fresh = dict(data, reviews=approve + [{"state": "CHANGES_REQUESTED", "user": {"login": "e"}}])
+        writes = []
+        with mock.patch.object(pv, "read_pr", lambda n: fresh), \
+                mock.patch.object(pv, "qualifies", lambda login, strict=True: (True, "contributor")), \
+                mock.patch.object(pv, "write", lambda *a: writes.append(a)), \
+                mock.patch.object(pv.writeup_check, "check", lambda *a: []), \
+                mock.patch.object(pv, "api", side_effect=AssertionError("no merge")):
+            self.assertIsNone(pv.process(1, "writeup", data))
+
+
+class Safety(unittest.TestCase):
+    """Failed lookups, the write cap, merge fallbacks and bad state."""
+    PR = {"state": "open", "user": {"login": "a"}, "head": {"sha": "h"}, "labels": [{"name": "writeup"}],
+          "draft": False, "comments": 0}
+
+    def setUp(self):
+        for d in (pv._qual, pv._hist):
+            d.clear()
+            self.addCleanup(d.clear)
+        for p in (mock.patch.object(pv.time, "sleep"), mock.patch.object(pv, "WRITE_GAP", 0),
+                  mock.patch.dict(pv._writes, {"n": 0, "last": 0.0}),
+                  mock.patch.object(pv.writeup_check, "check", lambda *a: [])):
+            p.start()
+            self.addCleanup(p.stop)
+
+    def data(self, objector=None):
+        rs = [{"state": "APPROVED", "commit_id": "h", "user": {"login": x}} for x in "bcd"]
+        if objector:
+            rs.append({"state": "CHANGES_REQUESTED", "user": {"login": objector}})
+        files = [{"filename": "content/papers/x.md", "status": "added", "sha": "s"}]
+        return {"pr": dict(self.PR, created_at=day(5)), "files": files, "reviews": rs, "comments": []}
+
+    def test_objection_with_a_failed_lookup_blocks_the_merge(self):
+        for where in ("users/e", "collaborators/e/"):
+            with self.subTest(where=where):
+                pv._qual.clear()
+
+                def api(path, method="GET", fields=None, paginate=False):
+                    if where in path:
+                        raise RuntimeError(f"GET {path}: HTTP 502")
+                    if path.startswith("users/"):
+                        return {"type": "User", "created_at": day(400)}
+                    if "/collaborators/" in path:
+                        return {"permission": "write"}
+                    if "/git/blobs/" in path:
+                        return {"size": 1, "content": "eA=="}
+                    raise AssertionError(f"{method} {path}")   # no merge, no tally
+                data = self.data("e")
+                with mock.patch.object(pv, "api", api), mock.patch.object(pv, "read_pr", lambda n: data):
+                    with self.assertRaisesRegex(RuntimeError, "lookup failed"):
+                        pv.process(1, "writeup", data)
+                self.assertNotIn(("e", False), pv._qual)   # asked again next time
+
+    def test_base_branch_race_is_retried(self):
+        answers = [RuntimeError("HTTP 405: Base branch was modified. Review and try the merge again."), {"merged": True}]
+        with mock.patch.object(pv, "api", side_effect=answers) as api:
+            pv.merge(1, "h", "t")
+        self.assertEqual(api.call_count, 2)
+
+    def test_integration_refusal_falls_back_to_the_same_head(self):
+        done = mock.Mock(returncode=0, stderr="")
+        with mock.patch.object(pv, "api", side_effect=RuntimeError("HTTP 403: Resource not accessible by integration")), \
+                mock.patch.object(pv.subprocess, "run", return_value=done) as run:
+            pv.merge(1, "h", "t")
+        cmd = run.call_args[0][0]
+        self.assertEqual(cmd[cmd.index("--match-head-commit") + 1], "h")
+
+    def test_other_refusals_are_not_retried(self):
+        with mock.patch.object(pv, "api", side_effect=RuntimeError("HTTP 409: Head branch was modified")) as api:
+            with self.assertRaises(RuntimeError):
+                pv.merge(1, "h", "t")
+        self.assertEqual(api.call_count, 1)
+
+    def run_main(self, items, process, state):
+        with tempfile.TemporaryDirectory() as d:
+            path = os.path.join(d, "s.json")
+            Path(path).write_text(state)
+            with mock.patch.object(pv, "STATE_PATH", path), mock.patch.object(pv, "read_pr", lambda n: {}), \
+                    mock.patch.object(pv, "api", FakeSearch({"problem proposal": items})), \
+                    mock.patch.object(pv, "process", process):
+                pv.main()
+            return pv.json.loads(Path(path).read_text())
+
+    def items(self, count):
+        return [dict(pr(n, f"Problem proposal: {n}"), created_at=day(5), updated_at="u", labels=[])
+                for n in range(1, count + 1)]
+
+    def test_bad_state_costs_only_reads(self):
+        for state in ("[]", "{", '{"1": 3, "2": {"t": 5}, "3": {}}'):
+            seen = []
+            self.run_main(self.items(3), lambda n, *_: seen.append(n), state)
+            self.assertEqual(seen, [1, 2, 3])
+
+    def test_one_throttled_pull_request_does_not_stop_the_pass(self):
+        seen = []
+
+        def process(n, *_):
+            seen.append(n)
+            if n == 1:
+                raise RuntimeError("HTTP 429")
+        state = self.run_main(self.items(4), process, "{}")
+        self.assertEqual(seen, [1, 2, 3, 4])
+        self.assertIsNone(state["1"]["u"])
+
+    def test_general_throttling_stops_the_pass(self):
+        seen = []
+
+        def process(n, *_):
+            seen.append(n)
+            raise RuntimeError("HTTP 429")
+        self.run_main(self.items(10), process, "{}")
+        self.assertEqual(len(seen), 3)
+
+    def test_write_cap_does_not_stop_the_reading(self):
+        data = self.data()
+        data["reviews"] = []
+        info = {}
+        with mock.patch.dict(pv._writes, {"n": pv.MAX_WRITES}), \
+                mock.patch.object(pv, "api", return_value={"size": 1, "content": "eA=="}):
+            pv.process(1, "writeup", data, info)
+        self.assertTrue(info["w"])
 
 
 def day(n, hour=12):
