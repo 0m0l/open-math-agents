@@ -1,56 +1,44 @@
 import OMAStatements.S_mo_355622
-import Mathlib
+import Mathlib.Tactic.NormNum
 
-private def Wmat : Matrix (Fin 2) (Fin 2 × Fin 2) ℝ :=
-  fun i p => if i = p.1 ∧ p.2 = 0 then 1 else 0
-
-private def Hmat : Matrix (Fin 2 × Fin 2) (Fin 2) ℝ :=
-  fun p j => if p.1 = j ∧ p.2 = 1 then 1 else 0
-
-private lemma Wmat_mul_transpose : Wmat * Wmat.transpose = (1 : Matrix (Fin 2) (Fin 2) ℝ) := by
-  ext i j
-  fin_cases i <;> fin_cases j <;>
-    simp [Matrix.mul_apply, Matrix.transpose_apply, Wmat, Fintype.sum_prod_type]
-
-private lemma Hmat_transpose_mul : Hmat.transpose * Hmat = (1 : Matrix (Fin 2) (Fin 2) ℝ) := by
-  ext i j
-  fin_cases i <;> fin_cases j <;>
-    simp [Matrix.mul_apply, Matrix.transpose_apply, Hmat, Fintype.sum_prod_type]
-
-private lemma Wmat_mul_Hmat : Wmat * Hmat = 0 := by
-  ext i j
-  fin_cases i <;> fin_cases j <;>
-    simp [Matrix.mul_apply, Wmat, Hmat, Fintype.sum_prod_type]
-
-private lemma rank_one_fin2 : (1 : Matrix (Fin 2) (Fin 2) ℝ).rank = 2 := by
-  rw [Matrix.rank_one]
-  exact Fintype.card_fin 2
-
+/-- Each block of `H` has a zero first row and a standard basis vector as its second
+row, while `W` selects the first row of each block. -/
 theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_355622.main) := by
   intro h
-  have hW_rank : Wmat.rank = 2 := by
-    have hle : Wmat.rank ≤ 2 := by
-      have := Matrix.rank_le_card_height Wmat
-      rwa [Fintype.card_fin] at this
-    have hge : 2 ≤ Wmat.rank := by
-      calc 2 = (1 : Matrix (Fin 2) (Fin 2) ℝ).rank := rank_one_fin2.symm
-        _ = (Wmat * Wmat.transpose).rank := by rw [Wmat_mul_transpose]
-        _ ≤ Wmat.rank := Matrix.rank_mul_le_left Wmat Wmat.transpose
-    exact le_antisymm hle hge
-  have hH_rank : Hmat.rank = min (2 * 2) 2 := by
-    have hle : Hmat.rank ≤ 2 := by
-      have := Matrix.rank_le_card_width Hmat
-      rwa [Fintype.card_fin] at this
-    have hge : 2 ≤ Hmat.rank := by
-      calc 2 = (1 : Matrix (Fin 2) (Fin 2) ℝ).rank := rank_one_fin2.symm
-        _ = (Hmat.transpose * Hmat).rank := by rw [Hmat_transpose_mul]
-        _ ≤ Hmat.rank := Matrix.rank_mul_le_right Hmat.transpose Hmat
-    have h2 : Hmat.rank = 2 := le_antisymm hle hge
-    rw [h2]
-    norm_num
-  have hW_block : ∀ i j : Fin 2, ∀ u : Fin 2, i ≠ j → Wmat i (j, u) = 0 := by
+  let H : Matrix (Fin 3 × Fin 2) (Fin 3) ℝ :=
+    fun p j => if p.2 = 1 ∧ p.1 = j then 1 else 0
+  let W : Matrix (Fin 3) (Fin 3 × Fin 2) ℝ :=
+    fun i p => if p.2 = 0 ∧ i = p.1 then 1 else 0
+  have hH : H.rank = min (3 * 2) 3 := by
+    have hI : H.submatrix (fun i : Fin 3 => (i, 1)) id = 1 := by
+      ext i j
+      change H (i, 1) j = (1 : Matrix (Fin 3) (Fin 3) ℝ) i j
+      simp [H, Matrix.one_apply]
+    have hlo := H.rank_submatrix_le (fun i : Fin 3 => (i, 1)) id
+    rw [hI, Matrix.rank_one, Fintype.card_fin] at hlo
+    have hhi : H.rank ≤ 3 := by simpa using H.rank_le_card_width
+    exact le_antisymm hhi hlo
+  have hW : W.rank = 3 := by
+    have hI : W.submatrix id (fun j : Fin 3 => (j, 0)) = 1 := by
+      ext i j
+      change W i (j, 0) = (1 : Matrix (Fin 3) (Fin 3) ℝ) i j
+      simp [W, Matrix.one_apply]
+    have hlo := W.rank_submatrix_le id (fun j : Fin 3 => (j, 0))
+    rw [hI, Matrix.rank_one, Fintype.card_fin] at hlo
+    have hhi : W.rank ≤ 3 := by simpa using W.rank_le_card_height
+    exact le_antisymm hhi hlo
+  have hblock : ∀ i j : Fin 3, ∀ u : Fin 2, i ≠ j → W i (j, u) = 0 := by
     intro i j u hij
-    simp [Wmat, hij]
-  have hlt := h 2 2 2 (by norm_num) (by norm_num) (by norm_num) Hmat hH_rank Wmat hW_rank hW_block
-  rw [Wmat_mul_Hmat, Matrix.rank_zero] at hlt
+    simp [W, hij]
+  have hzero : W * H = 0 := by
+    ext i j
+    rw [Matrix.mul_apply, Matrix.zero_apply]
+    apply Finset.sum_eq_zero
+    intro p _
+    by_cases hp : p.2 = 0
+    · have hp' : p.2 ≠ 1 := by simp [hp]
+      simp [H, hp']
+    · simp [W, hp]
+  have hlt := h 3 2 3 (by decide) (by decide) (by decide) H hH W hW hblock
+  rw [hzero, Matrix.rank_zero] at hlt
   norm_num at hlt

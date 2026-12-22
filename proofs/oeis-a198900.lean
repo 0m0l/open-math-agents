@@ -41,21 +41,16 @@ theorem gg_closed : ∀ n : ℕ,
   | succ n ih =>
     obtain ⟨h0, h1, h2, h3⟩ := ih
     simp only [one_pow] at h0
-    refine ⟨?_, ?_, ?_, ?_⟩ <;> simp [gg, pow_succ, one_pow] <;> linarith
+    refine ⟨?_, ?_, ?_, ?_⟩ <;> simp [gg, pow_succ] <;> linarith
 
-
-theorem seq_eq (m : ℕ) : 6 * OMA.S_oeis_a198900.sequence (m+1) = 2 + 3 * 3^m + 13^m := by
-  have : OMA.S_oeis_a198900.sequence (m+1) = gg 5 m 0 := by
-    show extensions 5 m 0 0 1 = _
-    exact ext_eq 5 m 0 0 1 (by omega) (by omega) (by omega)
-  rw [this]
-  have := (gg_closed m).1
-  simpa using this
 
 theorem OMA.solution : type_of% @OMA.S_oeis_a198900.main := by
   have hs : ∀ m : ℕ, 78 * OMA.S_oeis_a198900.sequence (m+1) = 26 + 13*3^(m+1) + 13^(m+1) := by
     intro m
-    have := seq_eq m
+    have h : OMA.S_oeis_a198900.sequence (m+1) = gg 5 m 0 :=
+      ext_eq 5 m 0 0 1 (by omega) (by omega) (by omega)
+    have : 6 * OMA.S_oeis_a198900.sequence (m+1) = 2 + 3 * 3^m + 13^m := by
+      rw [h]; simpa using (gg_closed m).1
     rw [pow_succ, pow_succ]
     linarith
   refine ⟨hs, ?_⟩
@@ -64,16 +59,12 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a198900.main := by
   have s2 : OMA.S_oeis_a198900.sequence 2 = 4 := by have := hs 1; norm_num at this; omega
   have s3 : OMA.S_oeis_a198900.sequence 3 = 33 := by have := hs 2; norm_num at this; omega
   intro n
-  rcases n with _ | _ | _ | _ | n
-  · simp [delayed, numerator, s0]
-  · simp [delayed, numerator, s0, s1]
-  · simp [delayed, numerator, s0, s1, s2]
-  · simp [delayed, numerator, s0, s1, s2, s3]
-  · simp only [delayed, numerator, if_pos (by omega : 0 ≤ n + 4), if_pos (by omega : 1 ≤ n + 4),
+  rcases n with _ | _ | _ | _ | n <;> try (simp [delayed, numerator, s0, s1, s2, s3]; done)
+  simp only [delayed, numerator, if_pos (by omega : 0 ≤ n + 4), if_pos (by omega : 1 ≤ n + 4),
       if_pos (by omega : 2 ≤ n + 4), if_pos (by omega : 3 ≤ n + 4), if_neg (by omega : n + 4 ≠ 1),
       if_neg (by omega : n + 4 ≠ 2), if_neg (by omega : n + 4 ≠ 3), show n + 4 - 0 = n + 3 + 1 by omega,
       show n + 4 - 1 = n + 2 + 1 by omega, show n + 4 - 2 = n + 1 + 1 by omega,
       show n + 4 - 3 = n + 1 by omega]
-    have := hs (n+3); have := hs (n+2); have := hs (n+1); have := hs n
-    simp only [pow_succ] at *
-    linarith
+  have := hs (n+3); have := hs (n+2); have := hs (n+1); have := hs n
+  simp only [pow_succ] at *
+  linarith

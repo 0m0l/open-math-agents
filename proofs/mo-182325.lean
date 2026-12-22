@@ -1,563 +1,494 @@
 import OMAStatements.S_mo_182325
 import Mathlib
 
-namespace OMA.S_mo_182325
+namespace OMA.P_mo_182325
 
-open Filter Topology MeasureTheory Polynomial
+open Filter Topology MeasureTheory Polynomial Set
+open scoped BoundedContinuousFunction NNReal
 
-section Proof182325
+/-! Construction: `F` is the fixed point of `F x = ∫ (F (4 t + 2) - F (4 t - 2))` (Banach fixed point on
+bounded continuous functions that are 0 left of -2/3 and 1 right of 2/3); `f = F'` is a smooth bump with
+`f' x = 4 (f (4 x + 2) - f (4 x - 2))`, so the n-th derivative lives on 2^n intervals of total length
+(4/3) 2^(-n), and off the resulting null Cantor set all high derivatives vanish. -/
 
-open scoped BoundedContinuousFunction NNReal ENNReal
+section bump
 
-/-- Closed subset of bounded continuous functions supported in `[-1/2, 1/2]` with integral `1`. -/
-private def X : Set (ℝ →ᵇ ℝ) :=
-  {f | (∀ x : ℝ, 1 / 2 ≤ |x| → f x = 0) ∧ (∫ s in (-1 / 2 : ℝ)..(1 / 2 : ℝ), f s) = 1}
+lemma int_zero {D : ℝ → ℝ} (p q : ℝ) (h : ∀ u ∈ uIcc p q, D u = 0) : ∫ u in p..q, D u = 0 := by
+  have h' : EqOn D (fun _ => (0 : ℝ)) (uIcc p q) := h
+  rw [intervalIntegral.integral_congr h']
+  simp
 
-private lemma isClosed_X : IsClosed X := by
-  have h1 : IsClosed {f : ℝ →ᵇ ℝ | ∀ x : ℝ, 1 / 2 ≤ |x| → f x = 0} := by
-    have heq : {f : ℝ →ᵇ ℝ | ∀ x : ℝ, 1 / 2 ≤ |x| → f x = 0} =
-        ⋂ x : ℝ, ⋂ _ : 1 / 2 ≤ |x|, {f : ℝ →ᵇ ℝ | f x = 0} := by
-      ext f; simp
-    rw [heq]
-    refine isClosed_iInter fun x => isClosed_iInter fun _ => ?_
-    have heval : Continuous (fun f : ℝ →ᵇ ℝ => f x) :=
-      Metric.continuous_iff.mpr fun f ε hε =>
-        ⟨ε, hε, fun g hfg => lt_of_le_of_lt (BoundedContinuousFunction.dist_coe_le_dist x) hfg⟩
-    exact isClosed_eq heval continuous_const
-  have h2 : IsClosed {f : ℝ →ᵇ ℝ | (∫ s in (-1 / 2 : ℝ)..(1 / 2 : ℝ), f s) = 1} := by
-    have hcont : Continuous (fun f : ℝ →ᵇ ℝ => ∫ s in (-1 / 2 : ℝ)..(1 / 2 : ℝ), f s) := by
-      rw [Metric.continuous_iff]
-      intro f ε hε
-      refine ⟨ε, hε, fun g hfg => ?_⟩
-      rw [Real.dist_eq]
-      have hint_f : IntervalIntegrable f volume (-1 / 2) (1 / 2) :=
-        f.continuous.intervalIntegrable _ _
-      have hint_g : IntervalIntegrable g volume (-1 / 2) (1 / 2) :=
-        g.continuous.intervalIntegrable _ _
-      rw [← intervalIntegral.integral_sub hint_g hint_f]
-      have hbd : ∀ s ∈ Set.uIoc (-1 / 2 : ℝ) (1 / 2), ‖g s - f s‖ ≤ dist g f := fun s _ => by
-        rw [Real.norm_eq_abs, ← Real.dist_eq]
-        exact BoundedContinuousFunction.dist_coe_le_dist s
-      have hle := intervalIntegral.norm_integral_le_of_norm_le_const hbd
-      have hlen : |(1 / 2 : ℝ) - (-1 / 2)| = 1 := by norm_num
-      rw [hlen, mul_one] at hle
-      exact lt_of_le_of_lt hle hfg
-    exact isClosed_eq hcont continuous_const
-  exact h1.inter h2
+lemma int_bound {D : ℝ → ℝ} (hD : Continuous D) {δ : ℝ} (hδ : ∀ u, |D u| ≤ δ)
+    (h0 : ∀ u, u ≤ -(2 / 3) → D u = 0) (h1 : ∀ u, 2 / 3 ≤ u → D u = 0) (a y : ℝ)
+    (ha : a ≤ -(2 / 3)) : |∫ u in a..y, D u| ≤ 4 / 3 * δ := by
+  have hi : ∀ p q, IntervalIntegrable D volume p q := fun p q => hD.intervalIntegrable p q
+  have hδ0 : 0 ≤ δ := (abs_nonneg _).trans (hδ 0)
+  have z1 : ∫ u in a..(-(2 / 3)), D u = 0 := by
+    apply int_zero
+    intro u hu
+    rw [uIcc_of_le ha] at hu
+    exact h0 u hu.2
+  have bI : ∀ y : ℝ, -(2 / 3) ≤ y → y ≤ 2 / 3 → |∫ u in (-(2 / 3))..y, D u| ≤ 4 / 3 * δ := by
+    intro y hy1 hy2
+    have := intervalIntegral.norm_integral_le_of_norm_le_const (a := -(2 / 3)) (b := y) (f := D)
+      (C := δ) (fun u _ => by simpa using hδ u)
+    have hab : |y - -(2 / 3)| = y + 2 / 3 := by
+      rw [abs_of_nonneg (by linarith)]
+      ring
+    rw [Real.norm_eq_abs, hab] at this
+    nlinarith
+  have key : |∫ u in (-(2 / 3))..y, D u| ≤ 4 / 3 * δ := by
+    rcases le_total y (2 / 3) with h | h
+    · rcases le_total (-(2 / 3)) y with h' | h'
+      · exact bI y h' h
+      · rw [int_zero]
+        · simpa using by positivity
+        · intro u hu
+          rw [uIcc_of_ge h'] at hu
+          exact h0 u hu.2
+    · rw [← intervalIntegral.integral_add_adjacent_intervals (hi _ (2 / 3)) (hi _ _),
+        int_zero (2 / 3) y, add_zero]
+      · exact bI _ (by norm_num) le_rfl
+      · intro u hu
+        rw [uIcc_of_le h] at hu
+        exact h1 u hu.1
+  rw [← intervalIntegral.integral_add_adjacent_intervals (hi _ (-(2 / 3))) (hi _ _), z1, zero_add]
+  exact key
 
-private lemma isComplete_X : IsComplete X := isClosed_X.isComplete
+/-- the integrand -/
+def phi (F : ℝ → ℝ) (t : ℝ) : ℝ := F (4 * t + 2) - F (4 * t - 2)
 
-private noncomputable def tent : ℝ →ᵇ ℝ :=
-  BoundedContinuousFunction.ofNormedAddCommGroup
-    (fun x => max 0 (2 - 4 * |x|))
-    (continuous_const.max (continuous_const.sub (continuous_const.mul continuous_abs)))
-    2 (fun x => by
-      rw [Real.norm_eq_abs, abs_of_nonneg (le_max_left _ _)]
-      exact max_le (by norm_num) (by linarith [abs_nonneg x]))
+lemma phi_cont {F : ℝ → ℝ} (hF : Continuous F) : Continuous (phi F) := by
+  unfold phi
+  fun_prop
 
-private lemma tent_mem_X : tent ∈ X := by
-  refine ⟨?_, ?_⟩
-  · intro x hx
-    change max 0 (2 - 4 * |x|) = 0
-    exact max_eq_left (by linarith)
-  · have hsplit := intervalIntegral.integral_add_adjacent_intervals
-      (tent.continuous.intervalIntegrable (μ := volume) (-1 / 2) 0)
-      (tent.continuous.intervalIntegrable (μ := volume) 0 (1 / 2))
-    rw [← hsplit]
-    have hL : (∫ s in (-1 / 2 : ℝ)..0, tent s) = ∫ s in (-1 / 2 : ℝ)..0, (2 + 4 * s) := by
-      refine intervalIntegral.integral_congr fun s hs => ?_
-      rw [Set.uIcc_of_le (by norm_num : (-1 / 2 : ℝ) ≤ 0)] at hs
-      change max 0 (2 - 4 * |s|) = 2 + 4 * s
-      rw [abs_of_nonpos hs.2]
-      have h24 : 2 - 4 * -s = 2 + 4 * s := by ring
-      rw [h24]
-      exact max_eq_right (by linarith [hs.1])
-    have hR : (∫ s in (0 : ℝ)..(1 / 2), tent s) = ∫ s in (0 : ℝ)..(1 / 2), (2 - 4 * s) := by
-      refine intervalIntegral.integral_congr fun s hs => ?_
-      rw [Set.uIcc_of_le (by norm_num : (0 : ℝ) ≤ 1 / 2)] at hs
-      change max 0 (2 - 4 * |s|) = 2 - 4 * s
-      rw [abs_of_nonneg hs.1]
-      exact max_eq_right (by linarith [hs.2])
-    rw [hL, hR]
-    have h1 : (∫ s in (-1 / 2 : ℝ)..0, (2 + 4 * s)) = 1 / 2 := by
-      have hd : ∀ s ∈ Set.uIcc (-1 / 2 : ℝ) 0, HasDerivAt (fun t : ℝ => 2 * t + 2 * t ^ 2) (2 + 4 * s) s := by
-        intro s _
-        have h := ((hasDerivAt_id s).const_mul 2).add ((hasDerivAt_pow 2 s).const_mul 2)
-        have hval : 2 * (1 : ℝ) + 2 * ((2 : ℕ) * s ^ (2 - 1)) = 2 + 4 * s := by norm_num; ring
-        rwa [hval] at h
-      rw [intervalIntegral.integral_eq_sub_of_hasDerivAt hd
-        ((continuous_const.add (continuous_const.mul continuous_id)).intervalIntegrable (μ := volume) _ _)]
-      norm_num
-    have h2 : (∫ s in (0 : ℝ)..(1 / 2), (2 - 4 * s)) = 1 / 2 := by
-      have hd : ∀ s ∈ Set.uIcc (0 : ℝ) (1 / 2), HasDerivAt (fun t : ℝ => 2 * t - 2 * t ^ 2) (2 - 4 * s) s := by
-        intro s _
-        have h := ((hasDerivAt_id s).const_mul 2).sub ((hasDerivAt_pow 2 s).const_mul 2)
-        have hval : 2 * (1 : ℝ) - 2 * ((2 : ℕ) * s ^ (2 - 1)) = 2 - 4 * s := by norm_num; ring
-        rwa [hval] at h
-      rw [intervalIntegral.integral_eq_sub_of_hasDerivAt hd
-        ((continuous_const.sub (continuous_const.mul continuous_id)).intervalIntegrable (μ := volume) _ _)]
-      norm_num
-    rw [h1, h2]; norm_num
+lemma phi_split {F : ℝ → ℝ} (hF : Continuous F) (c : ℝ) :
+    ∫ t in (-(2 / 3))..c, phi F t =
+      (4 : ℝ)⁻¹ * (∫ u in (4 * (-(2 / 3)) + 2)..(4 * c + 2), F u)
+        - (4 : ℝ)⁻¹ * ∫ u in (4 * (-(2 / 3)) - 2)..(4 * c - 2), F u := by
+  unfold phi
+  rw [intervalIntegral.integral_sub, intervalIntegral.integral_comp_mul_add (f := F) (by norm_num),
+    intervalIntegral.integral_comp_mul_sub (f := F) (by norm_num)]
+  · simp only [smul_eq_mul]
+  · exact (by fun_prop : Continuous fun t : ℝ => F (4 * t + 2)).intervalIntegrable _ _
+  · exact (by fun_prop : Continuous fun t : ℝ => F (4 * t - 2)).intervalIntegrable _ _
 
-private noncomputable def Tfun (f : ℝ → ℝ) (x : ℝ) : ℝ :=
-  (3 / 2 : ℝ) * ∫ s in (3 * x - 1)..(3 * x + 1), f s
-
-private lemma hasDerivAt_Tfun {f : ℝ → ℝ} (hf : Continuous f) (x : ℝ) :
-    HasDerivAt (Tfun f) ((9 / 2 : ℝ) * (f (3 * x + 1) - f (3 * x - 1))) x := by
-  let F : ℝ → ℝ := fun t => ∫ s in (0 : ℝ)..t, f s
-  have hF : ∀ t : ℝ, HasDerivAt F (f t) t := fun t =>
-    intervalIntegral.integral_hasDerivAt_right (hf.intervalIntegrable (μ := volume) 0 t)
-      (hf.stronglyMeasurableAtFilter volume (𝓝 t)) hf.continuousAt
-  have hEq : Tfun f = fun y => (3 / 2 : ℝ) * (F (3 * y + 1) - F (3 * y - 1)) := by
-    ext y
-    unfold Tfun F
-    congr 1
-    have h := intervalIntegral.integral_add_adjacent_intervals
-      (hf.intervalIntegrable (μ := volume) 0 (3 * y - 1))
-      (hf.intervalIntegrable (μ := volume) (3 * y - 1) (3 * y + 1))
-    linarith
-  rw [hEq]
-  have h1 : HasDerivAt (fun y : ℝ => 3 * y + 1) 3 x := by
-    have := ((hasDerivAt_id x).const_mul 3).add_const (1 : ℝ)
-    simpa using this
-  have h2 : HasDerivAt (fun y : ℝ => 3 * y - 1) 3 x := by
-    have := ((hasDerivAt_id x).const_mul 3).sub_const (1 : ℝ)
-    simpa using this
-  have hc1 := (hF (3 * x + 1)).comp x h1
-  have hc2 := (hF (3 * x - 1)).comp x h2
-  have hsub := (hc1.sub hc2).const_mul (3 / 2 : ℝ)
-  have hval : (3 / 2 : ℝ) * (f (3 * x + 1) * 3 - f (3 * x - 1) * 3) =
-      (9 / 2 : ℝ) * (f (3 * x + 1) - f (3 * x - 1)) := by ring
-  rwa [hval] at hsub
-
-private noncomputable def T (f : ℝ →ᵇ ℝ) : ℝ →ᵇ ℝ :=
-  BoundedContinuousFunction.ofNormedAddCommGroup
-    (Tfun f)
-    (continuous_iff_continuousAt.mpr fun x => (hasDerivAt_Tfun f.continuous x).continuousAt)
-    (3 * ‖f‖)
-    (fun x => by
-      unfold Tfun
-      rw [norm_mul, Real.norm_of_nonneg (by norm_num : (0 : ℝ) ≤ 3 / 2)]
-      have hbd : ∀ s ∈ Set.uIoc (3 * x - 1) (3 * x + 1), ‖f s‖ ≤ ‖f‖ := fun s _ =>
-        BoundedContinuousFunction.norm_coe_le_norm f s
-      have hle := intervalIntegral.norm_integral_le_of_norm_le_const hbd
-      have hlen : |(3 * x + 1) - (3 * x - 1)| = 2 := by
-        have : (3 * x + 1) - (3 * x - 1) = 2 := by ring
-        rw [this]; norm_num
-      rw [hlen] at hle
-      linarith)
-
-private lemma T_apply (f : ℝ →ᵇ ℝ) (x : ℝ) :
-    T f x = (3 / 2 : ℝ) * ∫ s in (3 * x - 1)..(3 * x + 1), f s := rfl
-
-private lemma T_mapsTo_X : Set.MapsTo T X X := by
-  intro f hf
-  obtain ⟨hsupp, hint⟩ := hf
-  refine ⟨?_, ?_⟩
-  · intro x hx
-    rw [T_apply]
-    have hzero : ∫ s in (3 * x - 1)..(3 * x + 1), f s = 0 := by
-      have h0 : ∀ s ∈ Set.uIcc (3 * x - 1) (3 * x + 1), f s = 0 := by
-        intro s hs
-        rw [Set.uIcc_of_le (by linarith : 3 * x - 1 ≤ 3 * x + 1)] at hs
-        apply hsupp
-        rcases le_or_gt 0 x with hxp | hxn
-        · rw [abs_of_nonneg hxp] at hx
-          have : 1 / 2 ≤ s := by linarith [hs.1]
-          rw [abs_of_nonneg (by linarith)]; exact this
-        · rw [abs_of_neg hxn] at hx
-          have : s ≤ -1 / 2 := by linarith [hs.2]
-          rw [abs_of_neg (by linarith)]; linarith
-      rw [intervalIntegral.integral_congr h0, intervalIntegral.integral_zero]
-    rw [hzero, mul_zero]
-  · let F : ℝ → ℝ := fun t => ∫ s in (-1 / 2 : ℝ)..t, f s
-    have hF_cont : Continuous F :=
-      intervalIntegral.continuous_primitive (fun a b => f.continuous.intervalIntegrable (μ := volume) a b) (-1 / 2)
-    have hF_le : ∀ t : ℝ, t ≤ -1 / 2 → F t = 0 := fun t ht => by
-      dsimp only [F]
-      have h0 : ∀ s ∈ Set.uIcc (-1 / 2 : ℝ) t, f s = 0 := fun s hs => by
-        rw [Set.uIcc_of_ge ht] at hs
-        apply hsupp
-        rw [abs_of_neg (by linarith [hs.2])]; linarith [hs.2]
-      rw [intervalIntegral.integral_congr h0, intervalIntegral.integral_zero]
-    have hF_ge : ∀ t : ℝ, 1 / 2 ≤ t → F t = 1 := fun t ht => by
-      dsimp only [F]
-      have hadd := intervalIntegral.integral_add_adjacent_intervals
-        (f.continuous.intervalIntegrable (μ := volume) (-1 / 2) (1 / 2))
-        (f.continuous.intervalIntegrable (μ := volume) (1 / 2) t)
-      have h0 : ∀ s ∈ Set.uIcc (1 / 2 : ℝ) t, f s = 0 := fun s hs => by
-        rw [Set.uIcc_of_le ht] at hs
-        apply hsupp
-        rw [abs_of_nonneg (by linarith [hs.1])]; linarith [hs.1]
-      rw [← hadd, hint, intervalIntegral.integral_congr h0, intervalIntegral.integral_zero, add_zero]
-    have hT_eq : ∀ x : ℝ, T f x = (3 / 2 : ℝ) * (F (3 * x + 1) - F (3 * x - 1)) := fun x => by
-      rw [T_apply]; congr 1
-      dsimp only [F]
-      have hadd := intervalIntegral.integral_add_adjacent_intervals
-        (f.continuous.intervalIntegrable (μ := volume) (-1 / 2) (3 * x - 1))
-        (f.continuous.intervalIntegrable (μ := volume) (3 * x - 1) (3 * x + 1))
-      linarith
-    simp_rw [hT_eq]
-    have hc1 : Continuous (fun x : ℝ => F (3 * x + 1)) := by fun_prop
-    have hc2 : Continuous (fun x : ℝ => F (3 * x - 1)) := by fun_prop
-    rw [intervalIntegral.integral_const_mul,
-      intervalIntegral.integral_sub
-        (hc1.intervalIntegrable (μ := volume) _ _)
-        (hc2.intervalIntegrable (μ := volume) _ _)]
-    have hI1 : (∫ x in (-1 / 2 : ℝ)..(1 / 2), F (3 * x + 1)) =
-        (1 / 3 : ℝ) * ∫ u in (-1 / 2 : ℝ)..(5 / 2), F u := by
-      rw [intervalIntegral.integral_comp_mul_add F (by norm_num : (3 : ℝ) ≠ 0) (1 : ℝ)]
-      have ha : (3 : ℝ) * (-1 / 2) + 1 = -1 / 2 := by norm_num
-      have hb : (3 : ℝ) * (1 / 2) + 1 = 5 / 2 := by norm_num
-      rw [ha, hb, smul_eq_mul, one_div (3 : ℝ)]
-    have hI2 : (∫ x in (-1 / 2 : ℝ)..(1 / 2), F (3 * x - 1)) =
-        (1 / 3 : ℝ) * ∫ u in (-5 / 2 : ℝ)..(1 / 2), F u := by
-      have hsub : (fun x : ℝ => F (3 * x - 1)) = (fun x : ℝ => F (3 * x + (-1))) := by
-        ext x; ring_nf
-      rw [hsub, intervalIntegral.integral_comp_mul_add F (by norm_num : (3 : ℝ) ≠ 0) (-1 : ℝ)]
-      have ha : (3 : ℝ) * (-1 / 2) + (-1) = -5 / 2 := by norm_num
-      have hb : (3 : ℝ) * (1 / 2) + (-1) = 1 / 2 := by norm_num
-      rw [ha, hb, smul_eq_mul, one_div (3 : ℝ)]
-    have hsplit1 : (∫ u in (-1 / 2 : ℝ)..(5 / 2), F u) =
-        (∫ u in (-1 / 2 : ℝ)..(1 / 2), F u) + 2 := by
-      rw [← intervalIntegral.integral_add_adjacent_intervals
-        (hF_cont.intervalIntegrable (μ := volume) (-1 / 2) (1 / 2))
-        (hF_cont.intervalIntegrable (μ := volume) (1 / 2) (5 / 2))]
-      congr 1
-      have hcongr : ∀ u ∈ Set.uIcc (1 / 2 : ℝ) (5 / 2), F u = 1 := fun u hu => by
-        rw [Set.uIcc_of_le (by norm_num : (1 / 2 : ℝ) ≤ 5 / 2)] at hu
-        exact hF_ge u hu.1
-      rw [intervalIntegral.integral_congr hcongr, intervalIntegral.integral_const]
-      norm_num
-    have hsplit2 : (∫ u in (-5 / 2 : ℝ)..(1 / 2), F u) =
-        ∫ u in (-1 / 2 : ℝ)..(1 / 2), F u := by
-      rw [← intervalIntegral.integral_add_adjacent_intervals
-        (hF_cont.intervalIntegrable (μ := volume) (-5 / 2) (-1 / 2))
-        (hF_cont.intervalIntegrable (μ := volume) (-1 / 2) (1 / 2))]
-      have hcongr : ∀ u ∈ Set.uIcc (-5 / 2 : ℝ) (-1 / 2), F u = 0 := fun u hu => by
-        rw [Set.uIcc_of_le (by norm_num : (-5 / 2 : ℝ) ≤ -1 / 2)] at hu
-        exact hF_le u hu.2
-      rw [intervalIntegral.integral_congr hcongr, intervalIntegral.integral_zero, zero_add]
-    rw [hI1, hI2, hsplit1, hsplit2]
+lemma S_sub {F G : ℝ → ℝ} (hF : Continuous F) (hG : Continuous G) {δ : ℝ}
+    (hδ : ∀ u, |F u - G u| ≤ δ)
+    (h0 : ∀ u, u ≤ -(2 / 3) → F u - G u = 0) (h1 : ∀ u, 2 / 3 ≤ u → F u - G u = 0) (c : ℝ) :
+    |(∫ t in (-(2 / 3))..c, phi F t) - ∫ t in (-(2 / 3))..c, phi G t| ≤ 2 / 3 * δ := by
+  have hD : Continuous (fun u => F u - G u) := hF.sub hG
+  have e : (∫ t in (-(2 / 3))..c, phi F t) - ∫ t in (-(2 / 3))..c, phi G t
+      = ∫ t in (-(2 / 3))..c, phi (fun u => F u - G u) t := by
+    rw [← intervalIntegral.integral_sub ((phi_cont hF).intervalIntegrable _ _)
+      ((phi_cont hG).intervalIntegrable _ _)]
+    apply intervalIntegral.integral_congr
+    intro t _
+    simp only [phi]
     ring
+  rw [e, phi_split hD]
+  have b1 := int_bound hD hδ h0 h1 (4 * (-(2 / 3)) + 2) (4 * c + 2) (by norm_num)
+  have b2 := int_bound hD hδ h0 h1 (4 * (-(2 / 3)) - 2) (4 * c - 2) (by norm_num)
+  rw [abs_le] at *
+  constructor <;> linarith
 
-private lemma T_contracting : ContractingWith (3 / 4 : ℝ≥0) (T_mapsTo_X.restrict T X X) := by
-  refine ⟨by norm_num, ?_⟩
-  rw [lipschitzWith_iff_dist_le_mul]
-  intro ⟨f, hf⟩ ⟨g, hg⟩
-  change dist (T f) (T g) ≤ (3 / 4 : ℝ) * dist f g
+lemma S_one {F : ℝ → ℝ} (hF : Continuous F)
+    (h0 : ∀ u, u ≤ -(2 / 3) → F u = 0) (h1 : ∀ u, 2 / 3 ≤ u → F u = 1) :
+    ∫ t in (-(2 / 3))..(2 / 3), phi F t = 1 := by
+  have hi : ∀ p q, IntervalIntegrable F volume p q := fun p q => hF.intervalIntegrable p q
+  rw [phi_split hF]
+  have e1 : (4 * (-(2 / 3)) + 2 : ℝ) = -(2 / 3) := by norm_num
+  have e2 : (4 * (2 / 3) + 2 : ℝ) = 14 / 3 := by norm_num
+  have e3 : (4 * (-(2 / 3)) - 2 : ℝ) = -(14 / 3) := by norm_num
+  have e4 : (4 * (2 / 3) - 2 : ℝ) = 2 / 3 := by norm_num
+  rw [e1, e2, e3, e4]
+  have a1 : ∫ u in (2 / 3 : ℝ)..(14 / 3), F u = 4 := by
+    have h' : EqOn F (fun _ => (1 : ℝ)) (uIcc (2 / 3) (14 / 3)) := by
+      intro u hu
+      rw [uIcc_of_le (by norm_num)] at hu
+      exact h1 u hu.1
+    rw [intervalIntegral.integral_congr h']
+    simp
+    norm_num
+  have a2 : ∫ u in (-(14 / 3) : ℝ)..(-(2 / 3)), F u = 0 := by
+    apply int_zero
+    intro u hu
+    rw [uIcc_of_le (by norm_num)] at hu
+    exact h0 u hu.2
+  rw [← intervalIntegral.integral_add_adjacent_intervals (hi (-(2 / 3)) (2 / 3)) (hi _ (14 / 3)),
+    ← intervalIntegral.integral_add_adjacent_intervals (hi (-(14 / 3)) (-(2 / 3))) (hi _ (2 / 3)),
+    a1, a2]
+  ring
+
+/-- clamp to the interval -/
+noncomputable def clamp (x : ℝ) : ℝ := max (-(2 / 3)) (min x (2 / 3))
+
+lemma clamp_cont : Continuous clamp := by
+  unfold clamp
+  fun_prop
+
+lemma clamp_mem (x : ℝ) : -(2 / 3) ≤ clamp x ∧ clamp x ≤ 2 / 3 := by
+  unfold clamp
+  constructor
+  · exact le_max_left _ _
+  · exact max_le (by norm_num) (min_le_right _ _)
+
+lemma prim_cont {F : ℝ → ℝ} (hF : Continuous F) :
+    Continuous (fun x => ∫ t in (-(2 / 3))..x, phi F t) :=
+  continuous_iff_continuousAt.2 fun x =>
+    ((phi_cont hF).integral_hasStrictDerivAt (-(2 / 3)) x).hasDerivAt.continuousAt
+
+/-- the operator -/
+noncomputable def S (F : ℝ →ᵇ ℝ) : ℝ →ᵇ ℝ :=
+  BoundedContinuousFunction.ofNormedAddCommGroup
+    (fun x => ∫ t in (-(2 / 3))..(clamp x), phi F t)
+    ((prim_cont F.continuous).comp clamp_cont) ((‖F‖ + ‖F‖) * (4 / 3)) (by
+      intro x
+      have := intervalIntegral.norm_integral_le_of_norm_le_const (a := -(2 / 3)) (b := clamp x)
+        (f := phi F) (C := ‖F‖ + ‖F‖) (fun u _ => by
+          unfold phi
+          exact (norm_sub_le _ _).trans (add_le_add (F.norm_coe_le_norm _) (F.norm_coe_le_norm _)))
+      have hc := clamp_mem x
+      rw [abs_of_nonneg (by linarith)] at this
+      have hn : 0 ≤ ‖F‖ := norm_nonneg _
+      nlinarith)
+
+lemma S_apply (F : ℝ →ᵇ ℝ) (x : ℝ) : S F x = ∫ t in (-(2 / 3))..(clamp x), phi F t := rfl
+
+/-- the constraint set -/
+def A : Set (ℝ →ᵇ ℝ) := {F | (∀ u, u ≤ -(2 / 3) → F u = 0) ∧ (∀ u, 2 / 3 ≤ u → F u = 1)}
+
+lemma A_closed : IsClosed A := by
+  have : A = (⋂ u ∈ Iic (-(2 / 3) : ℝ), {F : ℝ →ᵇ ℝ | F u = 0}) ∩
+      (⋂ u ∈ Ici (2 / 3 : ℝ), {F : ℝ →ᵇ ℝ | F u = 1}) := by
+    ext F
+    simp [A]
+  rw [this]
+  apply IsClosed.inter
+  · exact isClosed_biInter fun u _ =>
+      isClosed_eq ((continuous_apply u).comp BoundedContinuousFunction.continuous_coe) continuous_const
+  · exact isClosed_biInter fun u _ =>
+      isClosed_eq ((continuous_apply u).comp BoundedContinuousFunction.continuous_coe) continuous_const
+
+lemma S_maps : MapsTo S A A := by
+  intro F hF
+  refine ⟨fun u hu => ?_, fun u hu => ?_⟩
+  · rw [S_apply]
+    have : clamp u = -(2 / 3) := by
+      unfold clamp
+      rw [min_eq_left (by linarith), max_eq_left hu]
+    rw [this]
+    simp
+  · rw [S_apply]
+    have : clamp u = 2 / 3 := by
+      unfold clamp
+      rw [min_eq_right hu, max_eq_right (by norm_num)]
+    rw [this]
+    exact S_one F.continuous hF.1 hF.2
+
+lemma S_contr : ContractingWith (2 / 3 : ℝ≥0) (S_maps.restrict S A A) := by
+  refine ⟨by
+    rw [← NNReal.coe_lt_coe]
+    push_cast
+    norm_num, LipschitzWith.of_dist_le_mul fun F G => ?_⟩
+  rw [Subtype.dist_eq, Subtype.dist_eq]
+  simp only [MapsTo.val_restrict_apply]
+  have hF := F.2
+  have hG := G.2
   rw [BoundedContinuousFunction.dist_le (by positivity)]
   intro x
-  rw [Real.dist_eq, T_apply, T_apply, ← mul_sub,
-    ← intervalIntegral.integral_sub
-      (f.continuous.intervalIntegrable (μ := volume) _ _)
-      (g.continuous.intervalIntegrable (μ := volume) _ _)]
-  set h : ℝ → ℝ := fun s => f s - g s
-  have hh_cont : Continuous h := f.continuous.sub g.continuous
-  have hh_supp : ∀ s : ℝ, 1 / 2 ≤ |s| → h s = 0 := fun s hs => by
-    simp only [h, hf.1 s hs, hg.1 s hs, sub_self]
-  have hh_int : (∫ s in (-1 / 2 : ℝ)..(1 / 2 : ℝ), h s) = 0 := by
-    rw [intervalIntegral.integral_sub
-      (f.continuous.intervalIntegrable (μ := volume) _ _)
-      (g.continuous.intervalIntegrable (μ := volume) _ _), hf.2, hg.2, sub_self]
-  have hh_bd : ∀ s : ℝ, ‖h s‖ ≤ dist f g := fun s => by
-    change |f s - g s| ≤ dist f g
-    rw [← Real.dist_eq]
-    exact BoundedContinuousFunction.dist_coe_le_dist s
-  have hint_zero_left : ∀ a b : ℝ, a ≤ -1 / 2 → b ≤ -1 / 2 → (∫ s in a..b, h s) = 0 := fun a b ha hb => by
-    have h0 : ∀ s ∈ Set.uIcc a b, h s = 0 := fun s hs => by
-      apply hh_supp
-      have hs2 : s ≤ -1 / 2 := le_trans hs.2 (max_le ha hb)
-      rw [abs_of_neg (by linarith)]; linarith
-    rw [intervalIntegral.integral_congr h0, intervalIntegral.integral_zero]
-  have hint_zero_right : ∀ a b : ℝ, 1 / 2 ≤ a → 1 / 2 ≤ b → (∫ s in a..b, h s) = 0 := fun a b ha hb => by
-    have h0 : ∀ s ∈ Set.uIcc a b, h s = 0 := fun s hs => by
-      apply hh_supp
-      have hs1 : 1 / 2 ≤ s := le_trans (le_min ha hb) hs.1
-      rw [abs_of_nonneg (by linarith)]; exact hs1
-    rw [intervalIntegral.integral_congr h0, intervalIntegral.integral_zero]
-  have hmain_int : |∫ s in (3 * x - 1)..(3 * x + 1), h s| ≤ (1 / 2 : ℝ) * dist f g := by
-    have htail : ∀ t : ℝ, -1 / 2 ≤ t → t ≤ 1 / 2 →
-        |∫ s in t..(1 / 2 : ℝ), h s| ≤ (1 / 2 : ℝ) * dist f g := fun t ht1 ht2 => by
-      rcases le_or_gt 0 t with ht0 | ht0
-      · have hle := intervalIntegral.norm_integral_le_of_norm_le_const (a := t) (b := 1 / 2)
-          (f := h) (C := dist f g) (fun s _ => hh_bd s)
-        rw [Real.norm_eq_abs, abs_of_nonneg (by linarith : (0 : ℝ) ≤ 1 / 2 - t)] at hle
-        have h1 : 1 / 2 - t ≤ 1 / 2 := by linarith
-        nlinarith [dist_nonneg (x := f) (y := g)]
-      · have hadd := intervalIntegral.integral_add_adjacent_intervals
-          (hh_cont.intervalIntegrable (μ := volume) (-1 / 2) t)
-          (hh_cont.intervalIntegrable (μ := volume) t (1 / 2))
-        rw [hh_int] at hadd
-        have heq : (∫ s in t..(1 / 2 : ℝ), h s) = -(∫ s in (-1 / 2 : ℝ)..t, h s) := by linarith
-        rw [heq, abs_neg]
-        have hle := intervalIntegral.norm_integral_le_of_norm_le_const (a := -1 / 2) (b := t)
-          (f := h) (C := dist f g) (fun s _ => hh_bd s)
-        rw [Real.norm_eq_abs, abs_of_nonneg (by linarith : (0 : ℝ) ≤ t - (-1 / 2))] at hle
-        have h1 : t - (-1 / 2) ≤ 1 / 2 := by linarith
-        nlinarith [dist_nonneg (x := f) (y := g)]
-    have hhead : ∀ t : ℝ, -1 / 2 ≤ t → t ≤ 1 / 2 →
-        |∫ s in (-1 / 2 : ℝ)..t, h s| ≤ (1 / 2 : ℝ) * dist f g := fun t ht1 ht2 => by
-      have hadd := intervalIntegral.integral_add_adjacent_intervals
-        (hh_cont.intervalIntegrable (μ := volume) (-1 / 2) t)
-        (hh_cont.intervalIntegrable (μ := volume) t (1 / 2))
-      rw [hh_int] at hadd
-      have heq : (∫ s in (-1 / 2 : ℝ)..t, h s) = -(∫ s in t..(1 / 2 : ℝ), h s) := by linarith
-      rw [heq, abs_neg]
-      exact htail t ht1 ht2
-    by_cases hx1 : 1 / 2 ≤ x
-    · rw [hint_zero_right _ _ (by linarith) (by linarith), abs_zero]; positivity
-    · by_cases hx2 : x ≤ -1 / 2
-      · rw [hint_zero_left _ _ (by linarith) (by linarith), abs_zero]; positivity
-      · by_cases hx3 : 1 / 6 ≤ x
-        · have hadd := intervalIntegral.integral_add_adjacent_intervals
-            (hh_cont.intervalIntegrable (μ := volume) (3 * x - 1) (1 / 2))
-            (hh_cont.intervalIntegrable (μ := volume) (1 / 2) (3 * x + 1))
-          rw [← hadd, hint_zero_right (1 / 2) (3 * x + 1) le_rfl (by linarith), add_zero]
-          exact htail (3 * x - 1) (by linarith) (by linarith)
-        · by_cases hx4 : x ≤ -1 / 6
-          · have hadd := intervalIntegral.integral_add_adjacent_intervals
-              (hh_cont.intervalIntegrable (μ := volume) (3 * x - 1) (-1 / 2))
-              (hh_cont.intervalIntegrable (μ := volume) (-1 / 2) (3 * x + 1))
-            rw [← hadd, hint_zero_left (3 * x - 1) (-1 / 2) (by linarith) le_rfl, zero_add]
-            exact hhead (3 * x + 1) (by linarith) (by linarith)
-          · have hadd1 := intervalIntegral.integral_add_adjacent_intervals
-              (hh_cont.intervalIntegrable (μ := volume) (3 * x - 1) (-1 / 2))
-              (hh_cont.intervalIntegrable (μ := volume) (-1 / 2) (3 * x + 1))
-            have hadd2 := intervalIntegral.integral_add_adjacent_intervals
-              (hh_cont.intervalIntegrable (μ := volume) (-1 / 2) (1 / 2))
-              (hh_cont.intervalIntegrable (μ := volume) (1 / 2) (3 * x + 1))
-            rw [← hadd1, ← hadd2, hint_zero_left (3 * x - 1) (-1 / 2) (by linarith) le_rfl,
-              hh_int, hint_zero_right (1 / 2) (3 * x + 1) le_rfl (by linarith),
-              zero_add, zero_add, abs_zero]
-            positivity
-  rw [abs_mul, abs_of_nonneg (by norm_num : (0 : ℝ) ≤ 3 / 2)]
-  linarith
+  rw [S_apply, S_apply, Real.dist_eq]
+  have := S_sub (F := F.1) (G := G.1) F.1.continuous G.1.continuous (δ := dist F.1 G.1)
+    (fun u => by
+      rw [← Real.dist_eq]
+      exact BoundedContinuousFunction.dist_coe_le_dist u)
+    (fun u hu => by rw [hF.1 u hu, hG.1 u hu, sub_zero])
+    (fun u hu => by rw [hF.2 u hu, hG.2 u hu, sub_self]) (clamp x)
+  push_cast
+  exact this
 
-private lemma iteratedDeriv_comp_affine (n : ℕ) (f : ℝ → ℝ) (a b : ℝ) :
-    ∀ x : ℝ, iteratedDeriv n (fun t => f (a * t + b)) x = a ^ n * iteratedDeriv n f (a * x + b) := by
-  induction n with
-  | zero => intro x; simp
-  | succ n ih =>
-    intro x
-    rw [iteratedDeriv_succ, iteratedDeriv_succ]
-    have hfun : iteratedDeriv n (fun t => f (a * t + b)) =
-        fun t => a ^ n * iteratedDeriv n f (a * t + b) := funext ih
-    rw [hfun, deriv_const_mul_field']
-    dsimp only
-    have hcomp : deriv (fun t => iteratedDeriv n f (a * t + b)) x =
-        a * deriv (iteratedDeriv n f) (a * x + b) := by
-      have h2 := deriv_comp_mul_left a (f := fun y => iteratedDeriv n f (y + b)) x
-      have h3 := deriv_comp_add_const (iteratedDeriv n f) b (a * x)
-      rw [h2, h3, smul_eq_mul]
-    rw [hcomp]
+/-- a member of the constraint set -/
+noncomputable def ramp : ℝ →ᵇ ℝ :=
+  BoundedContinuousFunction.ofNormedAddCommGroup (fun x => (clamp x + 2 / 3) * (3 / 4))
+    (by have := clamp_cont; fun_prop) 1 (by
+      intro x
+      have hc := clamp_mem x
+      rw [Real.norm_eq_abs, abs_of_nonneg (by nlinarith)]
+      nlinarith)
+
+lemma ramp_mem : ramp ∈ A := by
+  refine ⟨fun u hu => ?_, fun u hu => ?_⟩
+  · show (clamp u + 2 / 3) * (3 / 4) = 0
+    have : clamp u = -(2 / 3) := by
+      unfold clamp
+      rw [min_eq_left (by linarith), max_eq_left hu]
+    rw [this]
+    norm_num
+  · show (clamp u + 2 / 3) * (3 / 4) = 1
+    have : clamp u = 2 / 3 := by
+      unfold clamp
+      rw [min_eq_right hu, max_eq_right (by norm_num)]
+    rw [this]
+    norm_num
+
+lemma exists_F : ∃ F : ℝ → ℝ, Continuous F ∧ (∀ u, u ≤ -(2 / 3) → F u = 0) ∧
+    (∀ u, 2 / 3 ≤ u → F u = 1) ∧ ∀ x, HasDerivAt F (phi F x) x := by
+  obtain ⟨F, hFA, hfix, -⟩ := S_contr.exists_fixedPoint' A_closed.isComplete S_maps ramp_mem
+    (edist_ne_top _ _)
+  refine ⟨F, F.continuous, hFA.1, hFA.2, ?_⟩
+  have hfix' : ∀ x, F x = ∫ t in (-(2 / 3))..(clamp x), phi F t := fun x => by
+    conv_lhs => rw [← hfix.eq]
+    rfl
+  have hphi0 : ∀ t, t ≤ -(2 / 3) → phi F t = 0 := by
+    intro t ht
+    unfold phi
+    rw [hFA.1 _ (by linarith), hFA.1 _ (by linarith), sub_zero]
+  have hphi1 : ∀ t, 2 / 3 ≤ t → phi F t = 0 := by
+    intro t ht
+    unfold phi
+    rw [hFA.2 _ (by linarith), hFA.2 _ (by linarith), sub_self]
+  have hi : ∀ p q, IntervalIntegrable (phi F) volume p q :=
+    fun p q => (phi_cont F.continuous).intervalIntegrable p q
+  have hF : (F : ℝ → ℝ) = fun x => ∫ t in (-(2 / 3))..x, phi F t := by
+    funext x
+    rcases le_total x (-(2 / 3)) with h | h
+    · rw [hFA.1 x h, int_zero]
+      intro u hu
+      rw [uIcc_of_ge h] at hu
+      exact hphi0 u hu.2
+    · rcases le_total x (2 / 3) with h' | h'
+      · rw [hfix' x]
+        have : clamp x = x := by
+          unfold clamp
+          rw [min_eq_left h', max_eq_right h]
+        rw [this]
+      · rw [← intervalIntegral.integral_add_adjacent_intervals (hi _ (2 / 3)) (hi _ _),
+          int_zero (2 / 3) x, add_zero, hFA.2 x h']
+        · have h2 := hfix' (2 / 3)
+          have : clamp (2 / 3) = 2 / 3 := by
+            unfold clamp
+            rw [min_self, max_eq_right (by norm_num)]
+          rw [this, hFA.2 _ le_rfl] at h2
+          exact h2
+        · intro u hu
+          rw [uIcc_of_le h'] at hu
+          exact hphi1 u hu.1
+  intro x
+  have := ((phi_cont F.continuous).integral_hasStrictDerivAt (-(2 / 3)) x).hasDerivAt
+  rw [← hF] at this
+  exact this
+
+lemma exists_bump : ∃ f : ℝ → ℝ, ContDiff ℝ ((⊤ : ℕ∞) : WithTop ℕ∞) f ∧
+    (∀ x, 2 / 3 < |x| → f x = 0) ∧ f 0 = 1 ∧
+    ∀ x, deriv f x = 4 * (f (4 * x + 2) - f (4 * x - 2)) := by
+  obtain ⟨F, hFc, hF0, hF1, hFd⟩ := exists_F
+  have hderiv : deriv F = phi F := funext fun x => (hFd x).deriv
+  have hdiff : Differentiable ℝ F := fun x => (hFd x).differentiableAt
+  have hn : ∀ n : ℕ, ContDiff ℝ n F := by
+    intro n
+    induction n with
+    | zero => exact contDiff_zero.2 hFc
+    | succ n ih =>
+      have : ((n + 1 : ℕ) : WithTop ℕ∞) = (n : WithTop ℕ∞) + 1 := by push_cast; rfl
+      rw [this, contDiff_succ_iff_deriv]
+      refine ⟨hdiff, fun h => by simp at h, ?_⟩
+      rw [hderiv]
+      unfold phi
+      exact (ih.comp (by fun_prop)).sub (ih.comp (by fun_prop))
+  have hF : ContDiff ℝ ((⊤ : ℕ∞) : WithTop ℕ∞) F := contDiff_infty.2 hn
+  refine ⟨phi F, ?_, ?_, ?_, ?_⟩
+  · unfold phi
+    exact (hF.comp (by fun_prop)).sub (hF.comp (by fun_prop))
+  · intro x hx
+    unfold phi
+    rcases lt_or_ge x 0 with h | h
+    · rw [abs_of_neg h] at hx
+      rw [hF0 _ (by linarith), hF0 _ (by linarith), sub_zero]
+    · rw [abs_of_nonneg h] at hx
+      rw [hF1 _ (by linarith), hF1 _ (by linarith), sub_self]
+  · unfold phi
+    rw [hF1 _ (by norm_num), hF0 _ (by norm_num), sub_zero]
+  · intro x
+    have h1 : HasDerivAt (fun x : ℝ => F (4 * x + 2)) (phi F (4 * x + 2) * 4) x := by
+      have := (hFd (4 * x + 2)).comp x (((hasDerivAt_id x).const_mul 4).add_const 2)
+      simpa [Function.comp_def] using this
+    have h2 : HasDerivAt (fun x : ℝ => F (4 * x - 2)) (phi F (4 * x - 2) * 4) x := by
+      have := (hFd (4 * x - 2)).comp x (((hasDerivAt_id x).const_mul 4).sub_const 2)
+      simpa [Function.comp_def] using this
+    have h3 : deriv (phi F) x = phi F (4 * x + 2) * 4 - phi F (4 * x - 2) * 4 := (h1.sub h2).deriv
+    rw [h3]
     ring
 
-private def Kset : ℕ → Set ℝ
-  | 0 => Set.Icc (-1 / 2 : ℝ) (1 / 2)
-  | n + 1 => {x : ℝ | 3 * x + 1 ∈ Kset n ∨ 3 * x - 1 ∈ Kset n}
+end bump
 
-private lemma Kset_anti (n : ℕ) : Kset (n + 1) ⊆ Kset n := by
-  induction n with
-  | zero =>
-    intro x hx
-    simp only [Kset, Set.mem_ofPred_eq, Set.mem_Icc] at hx ⊢
-    rcases hx with ⟨h1, h2⟩ | ⟨h1, h2⟩ <;> constructor <;> linarith
-  | succ n ih =>
-    intro x hx
-    simp only [Kset, Set.mem_ofPred_eq] at hx ⊢
-    rcases hx with h | h
-    · exact Or.inl (ih h)
-    · exact Or.inr (ih h)
+/-- the nested closed sets carrying the n-th derivative -/
+def K : ℕ → Set ℝ
+  | 0 => Icc (-(2 / 3)) (2 / 3)
+  | n + 1 => (fun x : ℝ => 4 * x + 2) ⁻¹' K n ∪ (fun x : ℝ => 4 * x - 2) ⁻¹' K n
 
-private lemma Kset_antitone : Antitone Kset :=
-  antitone_nat_of_succ_le Kset_anti
+lemma K_closed : ∀ n, IsClosed (K n)
+  | 0 => isClosed_Icc
+  | n + 1 => by
+    have h := K_closed n
+    exact (h.preimage (by fun_prop)).union (h.preimage (by fun_prop))
 
-private lemma isClosed_Kset (n : ℕ) : IsClosed (Kset n) := by
-  induction n with
-  | zero => exact isClosed_Icc
-  | succ n ih =>
-    have heq : Kset (n + 1) =
-        ((fun x : ℝ => 3 * x + 1) ⁻¹' Kset n) ∪ ((fun x : ℝ => 3 * x - 1) ⁻¹' Kset n) := rfl
-    rw [heq]
-    exact (ih.preimage (by fun_prop)).union (ih.preimage (by fun_prop))
+lemma vol_pre (s : Set ℝ) (c : ℝ) :
+    volume ((fun x : ℝ => 4 * x + c) ⁻¹' s) = ENNReal.ofReal (1 / 4) * volume s := by
+  have h1 : (fun x : ℝ => 4 * x + c) ⁻¹' s = (fun x : ℝ => 4 * x) ⁻¹' ((fun y : ℝ => y + c) ⁻¹' s) := rfl
+  rw [h1, Real.volume_preimage_mul_left (by norm_num), measure_preimage_add_right]
+  congr 2
+  rw [abs_of_pos (by norm_num)]
+  norm_num
 
-private lemma volume_preimage_three_mul_add (c : ℝ) (S : Set ℝ) :
-    volume ((fun x : ℝ => 3 * x + c) ⁻¹' S) = (1 / 3 : ℝ≥0∞) * volume S := by
-  have hcomp : (fun x : ℝ => 3 * x + c) ⁻¹' S = (fun x : ℝ => 3 * x) ⁻¹' ((fun y : ℝ => y + c) ⁻¹' S) := rfl
-  rw [hcomp, Real.volume_preimage_mul_left (by norm_num : (3 : ℝ) ≠ 0),
-    measure_preimage_add_right]
-  have h3 : ENNReal.ofReal |(3 : ℝ)⁻¹| = (1 / 3 : ℝ≥0∞) := by
-    rw [abs_of_pos (by norm_num : (0 : ℝ) < 3⁻¹), one_div, ENNReal.ofReal_inv_of_pos (by norm_num)]
+lemma K_vol : ∀ n, volume (K n) ≤ ENNReal.ofReal ((4 / 3) * (1 / 2) ^ n)
+  | 0 => by
+    simp only [K, Real.volume_Icc]
+    apply ENNReal.ofReal_le_ofReal
     norm_num
-  rw [h3]
+  | n + 1 => by
+    have h := K_vol n
+    have e : (fun x : ℝ => 4 * x - 2) = (fun x : ℝ => 4 * x + (-2)) := by
+      funext x; ring
+    calc volume (K (n + 1)) ≤ volume ((fun x : ℝ => 4 * x + 2) ⁻¹' K n)
+          + volume ((fun x : ℝ => 4 * x - 2) ⁻¹' K n) := measure_union_le _ _
+      _ = ENNReal.ofReal (1 / 4) * volume (K n) + ENNReal.ofReal (1 / 4) * volume (K n) := by
+          rw [e, vol_pre, vol_pre]
+      _ ≤ ENNReal.ofReal (1 / 4) * ENNReal.ofReal ((4 / 3) * (1 / 2) ^ n)
+          + ENNReal.ofReal (1 / 4) * ENNReal.ofReal ((4 / 3) * (1 / 2) ^ n) := by gcongr
+      _ = ENNReal.ofReal ((4 / 3) * (1 / 2) ^ (n + 1)) := by
+          rw [← ENNReal.ofReal_mul (by norm_num), ← ENNReal.ofReal_add (by positivity) (by positivity)]
+          congr 1
+          ring
 
-private lemma volume_Kset_le (n : ℕ) : volume (Kset n) ≤ (2 / 3 : ℝ≥0∞) ^ n := by
+/-- the exceptional Cantor set -/
+def C : Set ℝ := ⋂ n, K n
+
+lemma C_closed : IsClosed C := isClosed_iInter K_closed
+
+lemma C_null : volume C = 0 := by
+  have h : ∀ n, volume C ≤ ENNReal.ofReal ((4 / 3) * (1 / 2) ^ n) := fun n =>
+    (measure_mono (iInter_subset _ n)).trans (K_vol n)
+  have ht : Tendsto (fun n : ℕ => ENNReal.ofReal ((4 / 3) * (1 / 2 : ℝ) ^ n)) atTop (𝓝 0) := by
+    have : Tendsto (fun n : ℕ => (4 / 3 : ℝ) * (1 / 2 : ℝ) ^ n) atTop (𝓝 0) := by
+      simpa using (tendsto_pow_atTop_nhds_zero_of_lt_one (r := (1 / 2 : ℝ))
+        (by norm_num) (by norm_num)).const_mul (4 / 3 : ℝ)
+    simpa using ENNReal.tendsto_ofReal this
+  exact le_antisymm (ge_of_tendsto' ht h) bot_le
+
+lemma C_compl_residual : Cᶜ ∈ residual ℝ := by
+  apply residual_of_dense_open C_closed.isOpen_compl
+  rw [← interior_eq_empty_iff_dense_compl]
+  by_contra hne
+  have hpos := (isOpen_interior (s := C)).measure_pos volume (nonempty_iff_ne_empty.2 hne)
+  have := measure_mono (μ := volume) (interior_subset (s := C))
+  rw [C_null] at this
+  exact absurd hpos (not_lt.2 this)
+
+variable {f : ℝ → ℝ}
+
+lemma deriv_formula (hf : ContDiff ℝ ((⊤ : ℕ∞) : WithTop ℕ∞) f)
+    (hd : ∀ x, deriv f x = 4 * (f (4 * x + 2) - f (4 * x - 2))) :
+    ∀ n : ℕ, ∃ c : ℝ, ∀ x, iteratedDeriv (n + 1) f x =
+      c * (iteratedDeriv n f (4 * x + 2) - iteratedDeriv n f (4 * x - 2)) := by
+  intro n
+  induction n with
+  | zero => exact ⟨4, fun x => by simpa [iteratedDeriv_succ] using hd x⟩
+  | succ n ih =>
+    obtain ⟨c, hc⟩ := ih
+    refine ⟨c * 4, fun x => ?_⟩
+    have hg : Differentiable ℝ (iteratedDeriv n f) :=
+      hf.differentiable_iteratedDeriv n (by exact_mod_cast WithTop.coe_lt_coe.2 (WithTop.coe_lt_top _))
+    have e : iteratedDeriv (n + 1) f = fun x =>
+        c * (iteratedDeriv n f (4 * x + 2) - iteratedDeriv n f (4 * x - 2)) := funext hc
+    have h1 : HasDerivAt (fun x : ℝ => iteratedDeriv n f (4 * x + 2))
+        (deriv (iteratedDeriv n f) (4 * x + 2) * 4) x := by
+      have := (hg (4 * x + 2)).hasDerivAt.comp x (((hasDerivAt_id x).const_mul 4).add_const 2)
+      simpa [Function.comp_def] using this
+    have h2 : HasDerivAt (fun x : ℝ => iteratedDeriv n f (4 * x - 2))
+        (deriv (iteratedDeriv n f) (4 * x - 2) * 4) x := by
+      have := (hg (4 * x - 2)).hasDerivAt.comp x (((hasDerivAt_id x).const_mul 4).sub_const 2)
+      simpa [Function.comp_def] using this
+    have h3 : deriv (fun x => c * (iteratedDeriv n f (4 * x + 2) - iteratedDeriv n f (4 * x - 2))) x
+        = c * (deriv (iteratedDeriv n f) (4 * x + 2) * 4 - deriv (iteratedDeriv n f) (4 * x - 2) * 4) :=
+      ((h1.sub h2).const_mul c).deriv
+    calc iteratedDeriv (n + 1 + 1) f x = deriv (iteratedDeriv (n + 1) f) x := by
+          rw [iteratedDeriv_succ]
+      _ = deriv (fun x => c * (iteratedDeriv n f (4 * x + 2) - iteratedDeriv n f (4 * x - 2))) x := by
+          rw [e]
+      _ = c * (deriv (iteratedDeriv n f) (4 * x + 2) * 4
+            - deriv (iteratedDeriv n f) (4 * x - 2) * 4) := h3
+      _ = _ := by
+          rw [iteratedDeriv_succ]
+          ring
+
+lemma zero_far (h0 : ∀ x, 2 / 3 < |x| → f x = 0) :
+    ∀ m : ℕ, ∀ x, 2 / 3 < |x| → iteratedDeriv m f x = 0 := by
+  intro m
+  induction m with
+  | zero => simpa using h0
+  | succ m ih =>
+    intro x hx
+    rw [iteratedDeriv_succ]
+    have ho : IsOpen {y : ℝ | 2 / 3 < |y|} := isOpen_lt continuous_const continuous_abs
+    have : iteratedDeriv m f =ᶠ[𝓝 x] fun _ => (0 : ℝ) :=
+      Filter.eventually_of_mem (ho.mem_nhds hx) (fun y hy => ih y hy)
+    rw [this.deriv_eq]
+    simp
+
+lemma zero_off_K (hf : ContDiff ℝ ((⊤ : ℕ∞) : WithTop ℕ∞) f)
+    (h0 : ∀ x, 2 / 3 < |x| → f x = 0)
+    (hd : ∀ x, deriv f x = 4 * (f (4 * x + 2) - f (4 * x - 2))) :
+    ∀ n : ℕ, ∀ x, x ∉ K n → ∀ m, n ≤ m → iteratedDeriv m f x = 0 := by
+  intro n
   induction n with
   | zero =>
-    simp only [Kset, Real.volume_Icc, pow_zero]
-    have h1 : (1 / 2 : ℝ) - (-1 / 2) = 1 := by norm_num
-    rw [h1, ENNReal.ofReal_one]
+    intro x hx m _
+    apply zero_far h0 m x
+    simp only [K, mem_Icc, not_and_or, not_le] at hx
+    rcases hx with hx | hx
+    · rw [abs_of_neg (by linarith)]; linarith
+    · rw [abs_of_pos (by linarith)]; linarith
   | succ n ih =>
-    have heq : Kset (n + 1) =
-        ((fun x : ℝ => 3 * x + 1) ⁻¹' Kset n) ∪ ((fun x : ℝ => 3 * x + (-1)) ⁻¹' Kset n) := by
-      ext x; simp [Kset, sub_eq_add_neg]
-    rw [heq]
-    calc volume (((fun x : ℝ => 3 * x + 1) ⁻¹' Kset n) ∪ ((fun x : ℝ => 3 * x + (-1)) ⁻¹' Kset n))
-      _ ≤ volume ((fun x : ℝ => 3 * x + 1) ⁻¹' Kset n) +
-            volume ((fun x : ℝ => 3 * x + (-1)) ⁻¹' Kset n) := measure_union_le _ _
-      _ = (1 / 3 : ℝ≥0∞) * volume (Kset n) + (1 / 3 : ℝ≥0∞) * volume (Kset n) := by
-        rw [volume_preimage_three_mul_add, volume_preimage_three_mul_add]
-      _ = (2 / 3 : ℝ≥0∞) * volume (Kset n) := by
-        rw [← add_mul]
-        congr 1
-        rw [← ENNReal.add_div, one_add_one_eq_two]
-      _ ≤ (2 / 3 : ℝ≥0∞) * (2 / 3 : ℝ≥0∞) ^ n := mul_le_mul' le_rfl ih
-      _ = (2 / 3 : ℝ≥0∞) ^ (n + 1) := by rw [pow_succ']
+    intro x hx m hm
+    simp only [K, mem_union, mem_preimage, not_or] at hx
+    obtain ⟨k, rfl⟩ : ∃ k, m = k + 1 := ⟨m - 1, by omega⟩
+    obtain ⟨c, hc⟩ := deriv_formula hf hd k
+    rw [hc, ih _ hx.1 k (by omega), ih _ hx.2 k (by omega)]
+    simp
 
-private lemma exists_supersmooth_nonpoly :
-    ∃ f : ℝ → ℝ, ContDiff ℝ ((⊤ : ℕ∞) : WithTop ℕ∞) f ∧
-      LebesgueSupersmooth f ∧ BaireSupersmooth f ∧ ¬ IsPolynomialFun f := by
-  obtain ⟨u, huX, hfix, -, -⟩ :=
-    T_contracting.exists_fixedPoint' isComplete_X T_mapsTo_X tent_mem_X (edist_ne_top _ _)
-  have hu_eq : ∀ x : ℝ, u x = Tfun u x := fun x => by
-    have := congrArg (fun g : ℝ →ᵇ ℝ => g x) hfix.symm
-    exact this
-  have hderiv : ∀ x : ℝ, HasDerivAt (u : ℝ → ℝ) ((9 / 2 : ℝ) * (u (3 * x + 1) - u (3 * x - 1))) x := by
-    intro x
-    have h := hasDerivAt_Tfun u.continuous x
-    have hfun : Tfun (u : ℝ → ℝ) = (u : ℝ → ℝ) := funext fun y => (hu_eq y).symm
-    rwa [hfun] at h
-  have hderiv_eq : deriv (u : ℝ → ℝ) = fun x => (9 / 2 : ℝ) * (u (3 * x + 1) - u (3 * x - 1)) :=
-    funext fun x => (hderiv x).deriv
-  have hdiff : Differentiable ℝ (u : ℝ → ℝ) := fun x => (hderiv x).differentiableAt
-  have hsmooth_nat : ∀ n : ℕ, ContDiff ℝ n (u : ℝ → ℝ) := by
-    intro n
-    induction n with
-    | zero => exact contDiff_zero.mpr u.continuous
-    | succ n ih =>
-      rw [show ((n + 1 : ℕ) : WithTop ℕ∞) = (n : WithTop ℕ∞) + 1 by push_cast; rfl,
-        contDiff_succ_iff_deriv]
-      refine ⟨hdiff, fun h => absurd h (by simp), ?_⟩
-      rw [hderiv_eq]
-      have h1 : ContDiff ℝ n (fun x : ℝ => u (3 * x + 1)) :=
-        ih.comp ((contDiff_const.mul contDiff_id).add contDiff_const)
-      have h2 : ContDiff ℝ n (fun x : ℝ => u (3 * x - 1)) :=
-        ih.comp ((contDiff_const.mul contDiff_id).sub contDiff_const)
-      exact contDiff_const.mul (h1.sub h2)
-  have hsmooth : ContDiff ℝ ((⊤ : ℕ∞) : WithTop ℕ∞) (u : ℝ → ℝ) :=
-    contDiff_infty.mpr hsmooth_nat
-  have hiter_rec : ∀ (n : ℕ) (x : ℝ),
-      iteratedDeriv (n + 1) (u : ℝ → ℝ) x =
-        (9 / 2 : ℝ) * (3 : ℝ) ^ n *
-          (iteratedDeriv n (u : ℝ → ℝ) (3 * x + 1) - iteratedDeriv n (u : ℝ → ℝ) (3 * x - 1)) := by
-    intro n x
-    rw [iteratedDeriv_succ', hderiv_eq]
-    have h1 : ContDiff ℝ n (fun t : ℝ => u (3 * t + 1)) :=
-      (hsmooth_nat n).comp ((contDiff_const.mul contDiff_id).add contDiff_const)
-    have h2 : ContDiff ℝ n (fun t : ℝ => u (3 * t - 1)) :=
-      (hsmooth_nat n).comp ((contDiff_const.mul contDiff_id).sub contDiff_const)
-    rw [iteratedDeriv_const_mul_field (9 / 2)]
-    have hsub_iter : iteratedDeriv n (fun t : ℝ => u (3 * t + 1) - u (3 * t - 1)) x =
-        iteratedDeriv n (fun t : ℝ => u (3 * t + 1)) x -
-          iteratedDeriv n (fun t : ℝ => u (3 * t - 1)) x :=
-      iteratedDeriv_sub h1.contDiffAt h2.contDiffAt
-    rw [hsub_iter]
-    have ha := iteratedDeriv_comp_affine n (u : ℝ → ℝ) 3 1 x
-    have hb := iteratedDeriv_comp_affine n (u : ℝ → ℝ) 3 (-1) x
-    have hsub_fn : (fun t : ℝ => u (3 * t - 1)) = (fun t : ℝ => u (3 * t + (-1))) := by
-      ext t; ring_nf
-    rw [hsub_fn, ha, hb]
-    have : 3 * x + -1 = 3 * x - 1 := by ring
-    rw [this]; ring
-  have hvanish : ∀ (n : ℕ) (x : ℝ), x ∉ Kset n → iteratedDeriv n (u : ℝ → ℝ) x = 0 := by
-    intro n
-    induction n with
-    | zero =>
-      intro x hx
-      rw [iteratedDeriv_zero]
-      apply huX.1
-      simp only [Kset, Set.mem_Icc, not_and_or, not_le] at hx
-      rcases hx with h1 | h2
-      · rw [abs_of_neg (by linarith)]; linarith
-      · rw [abs_of_nonneg (by linarith)]; linarith
-    | succ n ih =>
-      intro x hx
-      rw [hiter_rec]
-      simp only [Kset, Set.mem_ofPred_eq, not_or] at hx
-      rw [ih (3 * x + 1) hx.1, ih (3 * x - 1) hx.2, sub_self, mul_zero]
-  set K : Set ℝ := ⋂ n : ℕ, Kset n
-  have hK_vol : volume K = 0 := by
-    have hle : ∀ n : ℕ, volume K ≤ (2 / 3 : ℝ≥0∞) ^ n := fun n =>
-      le_trans (measure_mono (Set.iInter_subset Kset n)) (volume_Kset_le n)
-    have htend : Tendsto (fun n : ℕ => (2 / 3 : ℝ≥0∞) ^ n) atTop (𝓝 0) :=
-      ENNReal.tendsto_pow_atTop_nhds_zero_of_lt_one (by
-        rw [show (2 / 3 : ℝ≥0∞) = ENNReal.ofReal (2 / 3) by
-          rw [ENNReal.ofReal_div_of_pos (by norm_num)]; norm_num]
-        rw [← ENNReal.ofReal_one]
-        exact (ENNReal.ofReal_lt_ofReal_iff (by norm_num)).mpr (by norm_num))
-    exact le_antisymm (ge_of_tendsto' htend hle) zero_le
-  have hK_closed : IsClosed K := isClosed_iInter isClosed_Kset
-  have hK_int : interior K = ∅ := by
-    by_contra hne
-    obtain ⟨x, hx⟩ := Set.nonempty_iff_ne_empty.mpr hne
-    obtain ⟨r, hr, hball⟩ := Metric.isOpen_iff.mp isOpen_interior x hx
-    have hpos : 0 < volume (Metric.ball x r) := Metric.measure_ball_pos volume x hr
-    have hle : volume (Metric.ball x r) ≤ volume K :=
-      measure_mono (hball.trans interior_subset)
-    rw [hK_vol] at hle
-    exact not_lt_of_ge hle hpos
-  have hK_nwd : IsNowhereDense K := by
-    rw [IsNowhereDense, hK_closed.closure_eq, hK_int]
-  have hK_meagre : IsMeagre K := hK_nwd.isMeagre
-  have hpointwise : ∀ (a : ℕ → ℝ) (x : ℝ), x ∈ Kᶜ →
-      Tendsto (fun n => a n * iteratedDeriv n (u : ℝ → ℝ) x) atTop (𝓝 0) := by
-    intro a x hx
-    simp only [K, Set.mem_compl_iff, Set.mem_iInter, not_forall] at hx
-    obtain ⟨N, hN⟩ := hx
-    refine tendsto_const_nhds.congr' ?_
-    refine Filter.eventually_atTop.mpr ⟨N, fun n hn => ?_⟩
-    have hnot : x ∉ Kset n := fun hmem => hN (Kset_antitone hn hmem)
-    dsimp only
-    rw [hvanish n x hnot, mul_zero]
-  refine ⟨(u : ℝ → ℝ), hsmooth, ?_, ?_, ?_⟩
-  · intro a
-    have hae : ∀ᵐ x : ℝ, x ∈ Kᶜ := by
-      rw [ae_iff]
-      simpa using hK_vol
-    exact hae.mono fun x hx => hpointwise a x hx
-  · intro a
-    exact Filter.mem_of_superset hK_meagre fun x hx => hpointwise a x hx
-  · rintro ⟨p, hp⟩
-    have hp0 : p = 0 := by
-      apply Polynomial.eq_zero_of_infinite_isRoot
-      have hsub : Set.range (fun n : ℕ => (n : ℝ) + 1) ⊆ {x : ℝ | p.IsRoot x} := by
-        rintro _ ⟨n, rfl⟩
-        show p.eval ((n : ℝ) + 1) = 0
-        rw [← hp ((n : ℝ) + 1)]
-        apply huX.1
-        rw [abs_of_nonneg (by positivity)]
-        have : (0 : ℝ) ≤ n := Nat.cast_nonneg n
-        linarith
-      exact Set.Infinite.mono hsub (Set.infinite_range_of_injective (fun m n h => by
-        have : (m : ℝ) = n := by linarith
-        exact Nat.cast_injective this))
-    have hu0 : ∀ x : ℝ, u x = 0 := fun x => by rw [hp x, hp0, Polynomial.eval_zero]
-    have hint0 : (∫ s in (-1 / 2 : ℝ)..(1 / 2 : ℝ), u s) = 0 := by
-      simp_rw [hu0]; exact intervalIntegral.integral_zero
-    linarith [huX.2]
+lemma tendsto_off_C (hf : ContDiff ℝ ((⊤ : ℕ∞) : WithTop ℕ∞) f)
+    (h0 : ∀ x, 2 / 3 < |x| → f x = 0)
+    (hd : ∀ x, deriv f x = 4 * (f (4 * x + 2) - f (4 * x - 2)))
+    (a : ℕ → ℝ) {x : ℝ} (hx : x ∈ Cᶜ) :
+    Tendsto (fun n => a n * iteratedDeriv n f x) atTop (𝓝 0) := by
+  simp only [C, mem_compl_iff, mem_iInter, not_forall] at hx
+  obtain ⟨n, hn⟩ := hx
+  apply tendsto_const_nhds.congr'
+  filter_upwards [eventually_ge_atTop n] with m hm
+  rw [zero_off_K hf h0 hd n x hn m hm, mul_zero]
 
-theorem w_main :
-    (∃ f : ℝ → ℝ, ContDiff ℝ ((⊤ : ℕ∞) : WithTop ℕ∞) f ∧ LebesgueSupersmooth f ∧
-      ¬ IsPolynomialFun f) ∧
-    (∃ f : ℝ → ℝ, ContDiff ℝ ((⊤ : ℕ∞) : WithTop ℕ∞) f ∧ BaireSupersmooth f ∧
-      ¬ IsPolynomialFun f) := by
-  obtain ⟨f, hs, hl, hb, hnp⟩ := exists_supersmooth_nonpoly
-  exact ⟨⟨f, hs, hl, hnp⟩, ⟨f, hs, hb, hnp⟩⟩
+lemma not_poly (h0 : ∀ x, 2 / 3 < |x| → f x = 0) (h1 : f 0 = 1) :
+    ¬ OMA.S_mo_182325.IsPolynomialFun f := by
+  rintro ⟨p, hp⟩
+  have hz : p = 0 := by
+    apply Polynomial.eq_zero_of_infinite_isRoot
+    apply (Ioi_infinite (1 : ℝ)).mono
+    intro x hx
+    have hx' : (1 : ℝ) < x := hx
+    show p.eval x = 0
+    rw [← hp, h0]
+    rw [abs_of_pos (by linarith)]
+    linarith
+  have := hp 0
+  rw [h1, hz] at this
+  simp at this
 
-end Proof182325
+end OMA.P_mo_182325
 
-end OMA.S_mo_182325
-
-theorem OMA.solution : type_of% @OMA.S_mo_182325.main := OMA.S_mo_182325.w_main
-
+open OMA.P_mo_182325 MeasureTheory in
+theorem OMA.solution : type_of% @OMA.S_mo_182325.main := by
+  obtain ⟨f, hf, h0, h1, hd⟩ := exists_bump
+  refine ⟨⟨f, hf, fun a => ?_, not_poly h0 h1⟩, ⟨f, hf, fun a => ?_, not_poly h0 h1⟩⟩
+  · have : Cᶜ ∈ ae (volume : Measure ℝ) := compl_mem_ae_iff.2 C_null
+    exact Filter.eventually_of_mem this (fun x hx => tendsto_off_C hf h0 hd a hx)
+  · exact Filter.eventually_of_mem C_compl_residual (fun x hx => tendsto_off_C hf h0 hd a hx)

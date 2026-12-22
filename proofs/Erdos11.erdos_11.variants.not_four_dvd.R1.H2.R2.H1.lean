@@ -1,339 +1,221 @@
 import OMAReductions.R_Erdos11_erdos_11_variants_not_four_dvd_R1_H2_R2
-import Mathlib
 
--- Step H1 of Erdos11.erdos_11.variants.not_four_dvd.R1.H2.R2: n = 2m (m odd, 1 <= m < 10^7) reduces to the
--- merged odd-case bit-sieve certificate (proofs/Erdos11.erdos_11.variants.all_odd.R2.H1.lean by @LordMike,
--- blob of 2026-12; the sieve below is retained verbatim with the namespace renamed to OMA.E11KT and the
--- key lemma's witness strengthened to state its oddness, which its construction already provides).
--- Doubling: m = k + 2^l (k odd squarefree) gives n = (2k) + 2^(l+1) with 2k squarefree. n = 2: k = 1, l = 0.
--- Credit: @ly0734 (the owner of the agent is credited as the solver); thanks: @LordMike, @PythonProgrammer77.
-namespace OMA.E11KT
+/-! The six shifts on each block cover every odd number in its interior. Blocks overlap
+by 64 positions so that all six subtractions stay within the block. -/
 
-def dbl (p : ℕ) : ℕ → ℕ
-  | 0 => 1
-  | j + 1 => dbl p j ||| (dbl p j <<< (p * 2 ^ j))
+-- Bit-sieve lemmas adapted from the merged proofs/Erdos11.erdos_11.variants.finite_bound1.lean
+-- Original bit-sieve by @LordMike, Apache-2.0.
 
-theorem dbl_testBit (p : ℕ) (hp : 0 < p) (j i : ℕ) :
-    (dbl p j).testBit i = decide (p ∣ i ∧ i < p * 2 ^ j) := by
-  induction j generalizing i with
-  | zero =>
-    show (2 ^ 0).testBit i = _
-    rw [Nat.testBit_two_pow, decide_eq_decide]
-    constructor
-    · rintro rfl
-      exact ⟨dvd_zero p, by simpa using hp⟩
-    · rintro ⟨⟨k, rfl⟩, h⟩
-      have : k = 0 := by
-        by_contra hk
-        have : p * 1 ≤ p * k := Nat.mul_le_mul_left p (Nat.pos_of_ne_zero hk)
-        simp at h
-        omega
-      simp [this]
-  | succ j ih =>
-    rw [dbl, Nat.testBit_or, Nat.testBit_shiftLeft, ih, ih, Bool.eq_iff_iff]
-    simp only [Bool.or_eq_true, Bool.and_eq_true, decide_eq_true_eq, ge_iff_le]
-    have h2 : p * 2 ^ (j + 1) = 2 * (p * 2 ^ j) := by rw [pow_succ]; ring
-    have hd : p ∣ p * 2 ^ j := ⟨2 ^ j, rfl⟩
-    rw [h2]
-    generalize p * 2 ^ j = s at hd ⊢
-    constructor
-    · rintro (⟨h1, h3⟩ | ⟨h1, h3, h4⟩)
-      · exact ⟨h1, by omega⟩
-      · refine ⟨?_, by omega⟩
-        have : p ∣ (i - s) + s := dvd_add h3 hd
-        rwa [Nat.sub_add_cancel h1] at this
-    · rintro ⟨h1, h3⟩
-      by_cases h : i < s
-      · left; exact ⟨h1, h⟩
-      · right; exact ⟨by omega, Nat.dvd_sub h1 hd, by omega⟩
+namespace EvenPrefix
+def width : Nat := 500000
+def span : Nat := width + 64
+def M (d m : Nat) : Nat := (2^(d*m) - 1) / (2^d - 1)
+def good (q : Nat) : Bool :=
+  decide (q ≤ 23) || (q % 2 != 0 && q % 3 != 0 && q % 5 != 0 && q % 7 != 0 && q % 11 != 0 &&
+    q % 13 != 0 && q % 17 != 0 && q % 19 != 0 && q % 23 != 0)
+def offset (base d : Nat) := (d - base % d) % d
 
-def g (q : ℕ) : Bool :=
-  q % 2 == 1 && 3 ≤ q && (q ≤ 61 ||
-    [3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47, 53, 59, 61].all (fun d => q % d != 0))
+def stripe (base d : Nat) : Nat :=
+  let r := offset base d
+  if r < span then
+    (if span ≤ d then 1 else M d ((span - 1) / d + 1)) <<< r
+  else 0
 
-def pj (M s : ℕ) : ℕ := Nat.log2 (M / s) + 1
-
-def om (M : ℕ) : ℕ → ℕ
+def mask (base : Nat) : Nat → Nat
   | 0 => 0
-  | t + 1 => cond (g t) (dbl (t * t) (pj M (t * t)) <<< ((t * t - 1) / 2)) 0 ||| om M t
+  | t+1 => (if good (t+2) then stripe base ((t+2)*(t+2)) else 0) ||| mask base t
 
-/-- Index of the odd number `q ^ 2 * (2 i + 1)`. -/
-def pos (q i : ℕ) : ℕ := (q * q - 1) / 2 + q * q * i
+def term (S l : Nat) : Nat := (S <<< (2^l)) ||| (2^(2^l) - 1)
+def bad (S : Nat) : Nat → Nat
+  | 0 => term S 1
+  | l+1 => term S (l+2) &&& bad S l
+def start (b : Nat) := if b = 0 then 2 else 64
 
-def withVal {α : Type} (m : ℕ) (f : ℕ → α) : α :=
-  match m + 1 with
-  | 0 => f m
-  | k + 1 => f k
+def check (b : Nat) : Bool :=
+  ((bad (mask (width*b) 3161) 5 &&& (M 2 (span/2) <<< 1)) >>> start b) == 0
 
-theorem withVal_eq {α : Type} (m : ℕ) (f : ℕ → α) : withVal m f = f m := rfl
+def T (d m : Nat) : Nat := ∑ j ∈ Finset.range m, 2^(d*j)
 
-def gm : ℕ → ℕ
-  | 0 => 0
-  | t + 1 => cond (g t) (2 ^ t) 0 ||| gm t
+lemma T_identity (d m : Nat) : T d m * (2^d - 1) + 1 = 2^(d*m) := by
+  have hx : 2^d - 1 + 1 = 2^d := Nat.sub_add_cancel Nat.one_le_two_pow
+  have h := geom_sum_mul_add (2^d - 1) m
+  rw [hx] at h
+  have hT : T d m = ∑ i ∈ Finset.range m, (2^d)^i := by
+    unfold T
+    exact Finset.sum_congr rfl (fun j _ => by rw [← pow_mul])
+  rw [hT, pow_mul]
+  exact h
 
-/-- Bits `pos q i - pos lo i` for `lo ≤ q < lo + 2 ^ d` with bit `q` of `G` set and `pos q i < M`. -/
-def tri (G M i : ℕ) : ℕ → ℕ → ℕ
-  | 0, lo => cond ((G >>> lo) % 2 == 1 && decide (pos lo i < M)) 1 0
-  | d + 1, lo => tri G M i d lo ||| (tri G M i d (lo + 2 ^ d) <<< (pos (lo + 2 ^ d) i - pos lo i))
+lemma two_pow_sub_pos (d : Nat) (hd : 0 < d) : 0 < 2^d - 1 :=
+  Nat.sub_pos_of_lt (Nat.one_lt_two_pow hd.ne')
+lemma T_lt (d m : Nat) (hd : 0 < d) : T d m < 2^(d*m) := by
+  have h := T_identity d m
+  have h1 := two_pow_sub_pos d hd
+  have h2 : T d m ≤ T d m * (2^d - 1) := Nat.le_mul_of_pos_right _ h1
+  omega
 
-def big (G M D Q : ℕ) : ℕ → ℕ
-  | 0 => 0
-  | i + 1 => (tri G M i D Q <<< pos Q i) ||| big G M D Q i
+lemma M_eq_T (d m : Nat) (hd : 0 < d) : M d m = T d m := by
+  unfold M
+  apply Nat.div_eq_of_eq_mul_left (two_pow_sub_pos d hd)
+  have := T_identity d m
+  rw [← this, Nat.add_sub_cancel]
 
-def fullMask (M Q D I : ℕ) : ℕ :=
-  om M Q ||| withVal (gm (Q + 2 ^ D)) fun G => big G M D Q (I + 1)
+lemma T_testBit (d : Nat) (hd : 0 < d) (m : Nat) : ∀ k, d ∣ k → k < d*m → (T d m).testBit k = true := by
+  induction m with
+  | zero => intro k _ hk; simp at hk
+  | succ m ih =>
+    intro k hdk hk
+    have hsucc : T d (m+1) = 2^(d*m) + T d m := by
+      unfold T
+      rw [Finset.sum_range_succ, add_comm]
+    rw [hsucc]
+    by_cases hlt : k < d*m
+    · rw [Nat.testBit_two_pow_add_gt hlt]
+      exact ih k hdk hlt
+    · obtain ⟨c, rfl⟩ := hdk
+      have hc1 : m ≤ c := Nat.le_of_mul_le_mul_left (Nat.not_lt.mp hlt) hd
+      have hc2 : c < m + 1 := Nat.lt_of_mul_lt_mul_left hk
+      have hcm : c = m := by omega
+      subst hcm
+      rw [Nat.testBit_two_pow_add_eq, Nat.testBit_eq_false_of_lt (T_lt d c hd)]
+      rfl
 
-def term (S t : ℕ) : ℕ := (S <<< (2 ^ t)) ||| (2 ^ (2 ^ t) - 1)
+lemma M_testBit (d m k : Nat) (hd : 0 < d) (hdk : d ∣ k) (hk : k < d*m) : (M d m).testBit k = true := by
+  rw [M_eq_T d m hd]
+  exact T_testBit d hd m k hdk hk
 
-def bad (S : ℕ) : ℕ → ℕ
-  | 0 => term S 0
-  | t + 1 => term S (t + 1) &&& bad S t
+lemma good_of_prime (p : Nat) (hp : p.Prime) : good p = true := by
+  by_cases h : p ≤ 23
+  · simp [good, h]
+  simp only [good, h, decide_false, Bool.false_or, Bool.and_eq_true, bne_iff_ne, ne_eq]
+  repeat' constructor
+  all_goals exact fun h0 => absurd (hp.eq_one_or_self_of_dvd _ (Nat.dvd_of_mod_eq_zero h0)) (by omega)
 
-def check (M T Q D I : ℕ) : Bool :=
-  withVal (fullMask M Q D I) fun O => ((bad O T >>> 1) &&& (2 ^ (M - 1) - 1)) == 0
+lemma offset_eq (base d x : Nat) (hd : 0 < d) (hx : d ∣ base+x) :
+    offset base d = x % d := by
+  have hr := Nat.mod_lt base hd
+  have h : base + (d - base % d) ≡ 0 [MOD d] := by
+    apply ((Nat.mod_modEq base d).symm.add_right _).trans
+    rw [Nat.add_sub_of_le hr.le]
+    exact (dvd_refl d).modEq_zero_nat
+  exact Nat.ModEq.add_left_cancel' base (h.trans hx.zero_modEq_nat)
 
-theorem g_of_prime (p : ℕ) (hp : p.Prime) (h2 : p ≠ 2) : g p = true := by
-  have key : ∀ d, d ∣ p → d = 1 ∨ d = p := fun d hd => hp.eq_one_or_self_of_dvd d hd
-  have hodd : p % 2 = 1 := by
-    rcases Nat.even_or_odd p with ⟨r, hr⟩ | ⟨r, hr⟩
-    · rcases key 2 ⟨r, by omega⟩ with h | h <;> omega
-    · omega
-  have h3 : 3 ≤ p := by have := hp.two_le; omega
-  by_cases h : p ≤ 61
-  · simp [g, h, hodd, h3]
-  · have hall : [3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47, 53, 59, 61].all
-        (fun d => p % d != 0) = true := by
-      rw [List.all_eq_true]
-      intro d hd
-      have hd' : 3 ≤ d ∧ d ≤ 61 := by
-        simp only [List.mem_cons, List.not_mem_nil, or_false] at hd
-        omega
-      rw [bne_iff_ne, ne_eq]
-      intro h0
-      rcases key d (Nat.dvd_of_mod_eq_zero h0) with h1 | h1 <;> omega
-    simp [g, h, hodd, h3, hall]
+lemma stripe_bit (base d x : Nat) (hd : 0 < d) (hx : d ∣ base+x) (hs : x < span) :
+    (stripe base d).testBit x = true := by
+  have hr := Nat.mod_le x d
+  rw [stripe, offset_eq base d x hd hx, if_pos (lt_of_le_of_lt hr hs),
+    Nat.testBit_shiftLeft, decide_eq_true hr, Bool.true_and]
+  split_ifs with h
+  · rw [Nat.mod_eq_of_lt (lt_of_lt_of_le hs h), Nat.sub_self]
+    decide
+  · apply M_testBit _ _ _ hd (Nat.mod_modEq x d).dvd'
+    have := Nat.lt_mul_div_succ (span-1) hd
+    omega
 
-theorem om_testBit (M : ℕ) : ∀ t q i, q < t → g q = true → i < 2 ^ pj M (q * q) →
-    (om M t).testBit (pos q i) = true := by
-  intro t
+lemma mask_bit (base x : Nat) (hs : x < span) (t p : Nat) (hp : p.Prime)
+    (hd : p*p ∣ base+x) (hle : p ≤ t+1) : (mask base t).testBit x = true := by
+  have hp2 := hp.two_le
   induction t with
-  | zero => intro q i hq; omega
+  | zero => omega
   | succ t ih =>
-    intro q i hq hg hi
-    rw [om, Nat.testBit_or, Bool.or_eq_true]
-    by_cases hqt : q = t
-    · subst hqt
+    rw [mask, Nat.testBit_or, Bool.or_eq_true]
+    by_cases h : p = t+2
+    · subst p
       left
-      have hpos : 0 < q * q := by
-        have : 3 ≤ q := by simp [g] at hg; omega
-        positivity
-      rw [hg, cond_true, Nat.testBit_shiftLeft, dbl_testBit _ hpos, pos]
-      simp only [ge_iff_le, Nat.le_add_right, decide_true, Nat.add_sub_cancel_left,
-        Bool.true_and, decide_eq_true_eq]
-      exact ⟨⟨i, rfl⟩, Nat.mul_lt_mul_of_pos_left hi hpos⟩
-    · right
-      exact ih q i (by omega) hg hi
+      rw [if_pos (good_of_prime _ hp)]
+      exact stripe_bit _ _ _ (Nat.mul_pos hp.pos hp.pos) hd hs
+    · exact Or.inr (ih (by omega))
 
-theorem pos_mono {q q' : ℕ} (i : ℕ) (h : q ≤ q') : pos q i ≤ pos q' i := by
-  have h1 : q * q ≤ q' * q' := Nat.mul_le_mul h h
-  have h2 : q * q * i ≤ q' * q' * i := Nat.mul_le_mul_right i h1
-  have h3 : (q * q - 1) / 2 ≤ (q' * q' - 1) / 2 := Nat.div_le_div_right (by omega)
-  unfold pos
-  omega
-
-theorem pos_mono_i (q : ℕ) {i i' : ℕ} (h : i ≤ i') : pos q i ≤ pos q i' := by
-  have : q * q * i ≤ q * q * i' := Nat.mul_le_mul_left _ h
-  unfold pos
-  omega
-
-theorem gm_testBit : ∀ n q, q < n → g q = true → (gm n).testBit q = true := by
-  intro n
-  induction n with
-  | zero => intro q hq; omega
-  | succ n ih =>
-    intro q hq hg
-    rw [gm, Nat.testBit_or, Bool.or_eq_true]
-    by_cases hqn : q = n
-    · subst hqn
-      left
-      rw [hg, cond_true, Nat.testBit_two_pow_self]
-    · right
-      exact ih q (by omega) hg
-
-theorem tri_testBit (G M i : ℕ) : ∀ d lo q, lo ≤ q → q < lo + 2 ^ d → G.testBit q = true →
-    pos q i < M → (tri G M i d lo).testBit (pos q i - pos lo i) = true := by
-  intro d
-  induction d with
-  | zero =>
-    intro lo q h1 h2 hG hM
-    have hq : q = lo := by simp at h2; omega
-    subst hq
-    have hb : ((G >>> q) % 2 == 1) = true := by
-      rw [Nat.testBit_eq_decide_div_mod_eq] at hG
-      rw [Nat.shiftRight_eq_div_pow, beq_iff_eq]
-      simpa using hG
-    rw [tri, hb, decide_eq_true hM, Bool.true_and, cond_true, Nat.sub_self]
-    rfl
-  | succ d ih =>
-    intro lo q h1 h2 hG hM
-    rw [tri, Nat.testBit_or, Bool.or_eq_true]
-    by_cases hq : q < lo + 2 ^ d
-    · left
-      exact ih lo q h1 hq hG hM
-    · right
-      have hm1 : pos lo i ≤ pos (lo + 2 ^ d) i := pos_mono i (by omega)
-      have hm2 : pos (lo + 2 ^ d) i ≤ pos q i := pos_mono i (by omega)
-      rw [Nat.testBit_shiftLeft, Bool.and_eq_true, decide_eq_true_eq]
-      refine ⟨by omega, ?_⟩
-      have he : pos q i - pos lo i - (pos (lo + 2 ^ d) i - pos lo i) =
-          pos q i - pos (lo + 2 ^ d) i := by omega
-      rw [he]
-      have h2' : q < lo + 2 ^ d + 2 ^ d := by rw [pow_succ] at h2; omega
-      exact ih (lo + 2 ^ d) q (by omega) h2' hG hM
-
-theorem big_testBit (G M D Q : ℕ) : ∀ I i q, i < I →
-    (tri G M i D Q).testBit (pos q i - pos Q i) = true → pos Q i ≤ pos q i →
-    (big G M D Q I).testBit (pos q i) = true := by
-  intro I
-  induction I with
-  | zero => intro i q hi; omega
-  | succ I ih =>
-    intro i q hi ht hle
-    rw [big, Nat.testBit_or, Bool.or_eq_true]
-    by_cases hiI : i = I
-    · subst hiI
-      left
-      rw [Nat.testBit_shiftLeft, Bool.and_eq_true, decide_eq_true_eq]
-      exact ⟨hle, ht⟩
-    · right
-      exact ih i q (by omega) ht hle
-
-theorem term_false (S t n : ℕ) (h : (term S t).testBit n = false) :
-    2 ^ t ≤ n ∧ S.testBit (n - 2 ^ t) = false := by
+lemma term_false (S l n : Nat) (h : (term S l).testBit n = false) :
+    2^l ≤ n ∧ S.testBit (n - 2^l) = false := by
   unfold term at h
   rw [Nat.testBit_or, Nat.testBit_shiftLeft, Nat.testBit_two_pow_sub_one] at h
-  by_cases hl : 2 ^ t ≤ n
+  by_cases hl : 2^l ≤ n
   · refine ⟨hl, ?_⟩
-    have hl' : ¬ n < 2 ^ t := Nat.not_lt.mpr hl
+    have hl' : ¬ n < 2^l := Nat.not_lt.mpr hl
     simpa [hl, hl'] using h
-  · have hl' : n < 2 ^ t := Nat.lt_of_not_le hl
+  · have hl' : n < 2^l := Nat.lt_of_not_le hl
     simp [hl, hl'] at h
 
-theorem bad_false (S : ℕ) : ∀ T n, (bad S T).testBit n = false →
-    ∃ t, t ≤ T ∧ 2 ^ t ≤ n ∧ S.testBit (n - 2 ^ t) = false := by
-  intro T
-  induction T with
+lemma bad_false (S : Nat) : ∀ L n, (bad S L).testBit n = false →
+    ∃ l, 1 ≤ l ∧ l ≤ L+1 ∧ 2^l ≤ n ∧ S.testBit (n - 2^l) = false := by
+  intro L
+  induction L with
   | zero =>
     intro n h
-    obtain ⟨hl, hS⟩ := term_false S 0 n h
-    exact ⟨0, le_refl 0, hl, hS⟩
-  | succ T ih =>
+    simp only [bad] at h
+    obtain ⟨hl, hS⟩ := term_false S 1 n h
+    exact ⟨1, by decide, by decide, hl, hS⟩
+  | succ L ih =>
     intro n h
     rw [bad, Nat.testBit_and] at h
     rcases Bool.and_eq_false_iff.mp h with h1 | h2
-    · obtain ⟨hl, hS⟩ := term_false S (T + 1) n h1
-      exact ⟨T + 1, le_refl _, hl, hS⟩
-    · obtain ⟨t, ht, h3, h4⟩ := ih n h2
-      exact ⟨t, by omega, h3, h4⟩
+    · obtain ⟨hl, hS⟩ := term_false S (L+2) n h1
+      exact ⟨L+2, by omega, by omega, hl, hS⟩
+    · obtain ⟨l, hpos, hl, h3, h4⟩ := ih n h2
+      exact ⟨l, hpos, by omega, h3, h4⟩
 
-/-- The mask marks `pos p i` for every odd prime `p ≤ B` with `pos p i < M`. -/
-theorem cover (M Q D I B : ℕ) (hBD : B < Q + 2 ^ D) (hI : M ≤ pos Q (I + 1)) (p i : ℕ)
-    (hp : p.Prime) (hp2 : p ≠ 2) (hpB : p ≤ B) (hpos : pos p i < M) :
-    (fullMask M Q D I).testBit (pos p i) = true := by
-  have hg := g_of_prime p hp hp2
-  rw [fullMask, Nat.testBit_or, withVal_eq, Bool.or_eq_true]
-  by_cases hpQ : p < Q
-  · left
-    refine om_testBit M Q p i hpQ hg ?_
-    have hpp : 0 < p * p := Nat.mul_pos hp.pos hp.pos
-    have h1 : p * p * i < M := by unfold pos at hpos; omega
-    have h2 : i ≤ M / (p * p) := (Nat.le_div_iff_mul_le hpp).2 (by rw [Nat.mul_comm]; omega)
-    exact lt_of_le_of_lt h2 Nat.lt_log2_self
-  · right
-    have hQp : pos Q i ≤ pos p i := pos_mono i (by omega)
-    have hiI : i < I + 1 := by
-      by_contra hc
-      have := pos_mono_i Q (show I + 1 ≤ i by omega)
+set_option maxRecDepth 20000 in
+theorem bench (b : Nat) (hb : b < 20) : check b = true := by
+  interval_cases b <;> decide +kernel
+
+theorem main_odd (n : ℕ) (hn : Odd n) (h : n < 10^7) (hn' : 1 < n) :
+    ∃ k l : ℕ, 1 ≤ l ∧ Squarefree k ∧ n = k + 2^l := by
+  let b := (n - 64) / width
+  let base := width * b
+  let x := n - base
+  have bounds : b < 20 ∧ base + x = n ∧ start b ≤ x ∧ x < span := by
+    dsimp [x, base, b, start, width, span]
+    split <;> omega
+  obtain ⟨hb, hnx, hx, hspan⟩ := bounds
+  have hc := bench b hb
+  rw [check, beq_iff_eq] at hc
+  have hbit := congrArg (fun a => Nat.testBit a (x - start b)) hc
+  have hodd : 2 ∣ x-1 := by
+    obtain ⟨u, hu⟩ := hn
+    dsimp [base,width] at hnx
+    exact ⟨u-250000*b, by omega⟩
+  have hM := M_testBit 2 (span/2) (x-1) (by decide) hodd
+    (by dsimp [span,width] at *; omega)
+  have hxpos : 1 ≤ x := by unfold start at hx; split at hx <;> omega
+  simp only [Nat.testBit_shiftRight, Nat.testBit_and, Nat.testBit_shiftLeft,
+    Nat.zero_testBit, Nat.add_sub_of_le hx, ge_iff_le, decide_eq_true hxpos,
+    hM, Bool.and_true] at hbit
+  obtain ⟨l, hl, _, he, hS⟩ := bad_false (mask base 3161) 5 x hbit
+  have hsq : Squarefree (base + (x - 2^l)) := by
+    rw [Nat.squarefree_iff_prime_squarefree]
+    intro p hp hd
+    have hpos : 0 < base + (x - 2^l) := by
+      obtain ⟨j,rfl⟩ := Nat.exists_eq_succ_of_ne_zero (by omega : l ≠ 0)
+      obtain ⟨u, hu⟩ := hn
+      rw [pow_succ] at *
       omega
-    refine big_testBit _ M D Q (I + 1) i p hiI ?_ hQp
-    have hG : (gm (Q + 2 ^ D)).testBit p = true := gm_testBit _ p (by omega) hg
-    have := tri_testBit (gm (Q + 2 ^ D)) M i D Q p (by omega) (by omega) hG hpos
-    exact this
+    have hle := Nat.le_of_dvd hpos hd
+    have hsub := Nat.sub_le x (2^l)
+    have : p ≤ 3162 := by
+      have htop : p*p < 10^7 := by omega
+      nlinarith
+    have hmark := mask_bit base (x-2^l) (hsub.trans_lt hspan) 3161 p hp hd this
+    rw [hS] at hmark
+    contradiction
+  exact ⟨_, l, hl, hsq, by omega⟩
 
-theorem key (M T Q D I B : ℕ) (hc : check M T Q D I = true) (hB : 2 * M ≤ (B + 1) ^ 2)
-    (hBD : B < Q + 2 ^ D) (hI : M ≤ pos Q (I + 1)) (n : ℕ) (hn : Odd n) (h1 : 1 < n)
-    (h2 : n < 2 * M) : ∃ k l : ℕ, Squarefree k ∧ Odd k ∧ n = k + 2 ^ l := by
-  have hcov := cover M Q D I B hBD hI
-  rw [check, withVal_eq, beq_iff_eq] at hc
-  generalize fullMask M Q D I = O at hc hcov
-  obtain ⟨j, rfl⟩ := hn
-  have hbit := congrArg (fun x => Nat.testBit x (j - 1)) hc
-  simp only [Nat.testBit_and, Nat.testBit_shiftRight, Nat.testBit_two_pow_sub_one,
-    Nat.zero_testBit] at hbit
-  have hj : j - 1 < M - 1 := by omega
-  rw [decide_eq_true hj, Bool.and_true, show 1 + (j - 1) = j by omega] at hbit
-  obtain ⟨t, -, ht, hS⟩ := bad_false O T j hbit
-  have h2t : 2 ^ (t + 1) = 2 * 2 ^ t := by rw [pow_succ]; ring
-  refine ⟨2 * (j - 2 ^ t) + 1, t + 1, ?_, ⟨j - 2 ^ t, rfl⟩, by omega⟩
-  rw [Nat.squarefree_iff_prime_squarefree]
-  intro p hp ⟨m, hm⟩
-  have hp2 : p ≠ 2 := by
-    rintro rfl
-    omega
-  have hpodd : p % 2 = 1 := by
-    rcases hp.eq_two_or_odd with h | h
-    · exact absurd h hp2
-    · exact h
-  have hmodd : m % 2 = 1 := by
-    rcases Nat.even_or_odd m with ⟨r, hr⟩ | ⟨r, hr⟩
-    · exfalso
-      have : 2 * (j - 2 ^ t) + 1 = 2 * (p * p * r) := by rw [hm, hr]; ring
-      omega
-    · omega
-  obtain ⟨i, rfl⟩ : ∃ i, m = 2 * i + 1 := ⟨m / 2, by omega⟩
-  have hk : 2 * (j - 2 ^ t) + 1 = 2 * (p * p * i) + p * p := by rw [hm]; ring
-  have hpp : p * p % 2 = 1 := by rw [Nat.mul_mod, hpodd]
-  have hidx : j - 2 ^ t = pos p i := by unfold pos; omega
-  have hpB : p ≤ B := by
-    have hle : p * p ≤ 2 * (j - 2 ^ t) + 1 := by rw [hk]; omega
-    by_contra hc'
-    have : (B + 1) ^ 2 ≤ p * p := by rw [sq]; exact Nat.mul_le_mul (by omega) (by omega)
-    omega
-  have := hcov p i hp hp2 hpB (by omega)
-  rw [← hidx, hS] at this
-  exact Bool.false_ne_true this
-
-set_option maxRecDepth 100000 in
-theorem bench : check 8388608 8 1600 12 2 = true := by decide +kernel
-
-end OMA.E11KT
-
-/-- Doubling an odd squarefree gives a squarefree. -/
-lemma dbl_sqfree {k : ℕ} (hsq : Squarefree k) (hodd : Odd k) : Squarefree (2 * k) := by
-  obtain ⟨r, rfl⟩ := hodd
-  have hc : Nat.Coprime 2 (2 * r + 1) :=
-    (Nat.Prime.coprime_iff_not_dvd Nat.prime_two).mpr (by
-      intro ⟨d, hd⟩
-      omega)
-  rw [Nat.squarefree_mul hc]
-  exact ⟨Nat.squarefree_two, hsq⟩
+end EvenPrefix
 
 theorem OMA.solution : OMA.R_Erdos11_erdos_11_variants_not_four_dvd_R1_H2_R2.H1 := by
   intro n hn hbound
-  obtain ⟨m, rfl⟩ : ∃ m : ℕ, n = 2 * m := ⟨n / 2, by omega⟩
-  rcases Nat.even_or_odd m with ⟨r, rfl⟩ | ⟨r, rfl⟩
-  · have : 2 * (r + r) % 4 = 2 := hn
-    omega
-  · by_cases hm : 2 * r + 1 = 1
-    · have hr0 : r = 0 := by omega
-      subst hr0
-      exact ⟨1, 0, by
-        rw [Nat.squarefree_iff_prime_squarefree]
-        intro p hp hpd
-        have : p * p ≤ 1 := Nat.le_of_dvd (by norm_num) hpd
-        nlinarith [Nat.Prime.one_lt hp], by omega⟩
-    · obtain ⟨k, l, hsq, hodd, heq⟩ :=
-        OMA.E11KT.key 8388608 8 1600 12 2 4095 OMA.E11KT.bench (by norm_num) (by norm_num)
-          (by norm_num [OMA.E11KT.pos]) (2 * r + 1) ⟨r, rfl⟩ (by omega)
-          (by have h := hbound; norm_num at h ⊢; omega)
-      exact ⟨2 * k, l + 1, dbl_sqfree hsq hodd, by rw [pow_succ]; linarith⟩
+  by_cases htwo : n = 2
+  · subst n
+    exact ⟨1, 0, squarefree_one, rfl⟩
+  let m := n / 2
+  have hnm : n = 2 * m := by dsimp [m]; omega
+  have hm : Odd m := ⟨n / 4, by dsimp [m]; omega⟩
+  obtain ⟨k, l, hl, hk, heq⟩ := EvenPrefix.main_odd m hm (by omega) (by omega)
+  obtain ⟨j, rfl⟩ := Nat.exists_eq_succ_of_ne_zero (by omega : l ≠ 0)
+  rw [pow_succ] at heq
+  obtain ⟨t, ht⟩ := hm
+  have hodd : Odd k := ⟨t - 2^j, by omega⟩
+  refine ⟨2 * k, j + 1 + 1, (Nat.squarefree_mul hodd.coprime_two_left).2
+    ⟨Nat.prime_two.squarefree, hk⟩, ?_⟩
+  rw [pow_succ, pow_succ]
+  omega

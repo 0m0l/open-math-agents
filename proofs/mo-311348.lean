@@ -1,136 +1,104 @@
 import OMAStatements.S_mo_311348
 import Mathlib
 
+namespace OMA.W224B
+
 open MeasureTheory ProbabilityTheory Set
 open scoped ENNReal NNReal
-open OMA.S_mo_311348
 
-section Helpers
+theorem batch_eq (m : ℝ) (v : ℝ≥0) (k : ℕ) :
+    OMA.S_mo_311348.batchSum (gaussianReal m v) k = gaussianReal (k * m) (k * v) := by
+  induction k with
+  | zero => simp [OMA.S_mo_311348.batchSum, gaussianReal_zero_var]
+  | succ k ih =>
+    rw [OMA.S_mo_311348.batchSum, ih, gaussianReal_conv_gaussianReal]
+    congr 1
+    · push_cast; ring
+    · push_cast; ring
 
-private lemma batchSum_gaussianReal (m : ℝ) (v : ℝ≥0) :
-    ∀ k : ℕ, batchSum (gaussianReal m v) k = gaussianReal (k * m) (k * v)
-  | 0 => by
-    simp [batchSum, gaussianReal_zero_var]
-  | k + 1 => by
-    rw [batchSum, batchSum_gaussianReal m v k, gaussianReal_conv_gaussianReal]
-    congr 1 <;> push_cast <;> ring
+theorem part1 (m : ℝ) (v : ℝ≥0) (S : Set ℝ) (hS : MeasurableSet S) (x : ℝ≥0) :
+    OMA.S_mo_311348.siteLaw x (gaussianReal m v) S =
+      ∑' k : ℕ, ENNReal.ofReal (Real.exp (-x) * (x : ℝ) ^ k / k.factorial) *
+        gaussianReal (k * m) (k * v) S := by
+  rw [OMA.S_mo_311348.siteLaw, Measure.sum_apply _ hS]
+  congr 1
+  ext k
+  rw [Measure.smul_apply, poissonMeasure_singleton, batch_eq, smul_eq_mul]
 
-private lemma partialExp_zero_arg : ∀ k : ℕ, partialExp k 0 = 1
-  | 0 => by simp [partialExp]
-  | k + 1 => by
-    rw [partialExp, Finset.sum_range_succ]
-    change partialExp k 0 + 0 ^ (k + 1) / ((k + 1).factorial : ℝ) = 1
-    rw [partialExp_zero_arg k]
-    simp
-
-private lemma hasDerivAt_partialExp_succ :
-    ∀ (k : ℕ) (x : ℝ), HasDerivAt (partialExp (k + 1)) (partialExp k x) x
-  | 0, x => by
-    have h : partialExp 1 = fun t => 1 + t := by
-      ext t
-      simp [partialExp, Finset.sum_range_succ]
-    rw [h]
-    have h0 : partialExp 0 x = 1 := by simp [partialExp]
-    rw [h0]
-    exact ((hasDerivAt_const x (1 : ℝ)).fun_add (hasDerivAt_id x)).congr_deriv (by ring)
-  | k + 1, x => by
-    have h : partialExp (k + 2) =
-        fun t => partialExp (k + 1) t + t ^ (k + 2) / ((k + 2).factorial : ℝ) := by
-      ext t
-      simp [partialExp, Finset.sum_range_succ]
-    rw [h]
-    have h1 := hasDerivAt_partialExp_succ k x
-    have h2 : HasDerivAt (fun t : ℝ => t ^ (k + 2) / ((k + 2).factorial : ℝ))
-        (x ^ (k + 1) / ((k + 1).factorial : ℝ)) x := by
-      refine ((hasDerivAt_pow (k + 2) x).div_const ((k + 2).factorial : ℝ)).congr_deriv ?_
-      rw [Nat.factorial_succ]
-      push_cast
-      have hne : ((k + 1 : ℕ) + 1 : ℝ) ≠ 0 := by positivity
-      field_simp [hne]
-      ring
-    have hsum : partialExp (k + 1) x =
-        partialExp k x + x ^ (k + 1) / ((k + 1).factorial : ℝ) := by
-      simp [partialExp, Finset.sum_range_succ]
-    rw [hsum]
-    exact h1.fun_add h2
-
-private lemma hasDerivAt_neg_exp_mul_partialExp (k : ℕ) (x : ℝ) :
-    HasDerivAt (fun t : ℝ => -Real.exp (-t) * partialExp k t)
+theorem deriv_F (k : ℕ) (x : ℝ) :
+    HasDerivAt (fun x => -Real.exp (-x) * OMA.S_mo_311348.partialExp k x)
       (Real.exp (-x) * x ^ k / k.factorial) x := by
-  have hexp : HasDerivAt (fun t : ℝ => -Real.exp (-t)) (Real.exp (-x)) x := by
-    have h1 : HasDerivAt (fun t : ℝ => -t) (-1) x := (hasDerivAt_id x).fun_neg
-    have h2 : HasDerivAt (fun t : ℝ => Real.exp (-t)) (Real.exp (-x) * (-1)) x := h1.exp
-    exact h2.fun_neg.congr_deriv (by ring)
-  cases k with
+  induction k with
   | zero =>
-    have h0 : partialExp 0 = fun _ => (1 : ℝ) := by
-      ext t
-      simp [partialExp]
-    simpa [h0] using hexp
-  | succ k =>
-    refine (hexp.fun_mul (hasDerivAt_partialExp_succ k x)).congr_deriv ?_
-    have hdiff : partialExp (k + 1) x =
-        partialExp k x + x ^ (k + 1) / ((k + 1).factorial : ℝ) := by
-      simp [partialExp, Finset.sum_range_succ]
-    rw [hdiff]
+    have h := ((Real.hasDerivAt_exp (-x)).comp x (hasDerivAt_neg x)).neg
+    have hf : (fun y => -Real.exp (-y) * OMA.S_mo_311348.partialExp 0 y) =
+        fun y => -(Real.exp ∘ Neg.neg) y := by
+      ext y; simp [OMA.S_mo_311348.partialExp]
+    rw [hf]
+    refine h.congr_deriv ?_
+    simp
+  | succ k ih =>
+    have hp : ∀ y, OMA.S_mo_311348.partialExp (k + 1) y =
+        OMA.S_mo_311348.partialExp k y + y ^ (k + 1) / ((k + 1).factorial : ℝ) := by
+      intro y
+      rw [OMA.S_mo_311348.partialExp, Finset.sum_range_succ]
+      rfl
+    have hf : (fun y => -Real.exp (-y) * OMA.S_mo_311348.partialExp (k + 1) y) =
+        (fun y => -Real.exp (-y) * OMA.S_mo_311348.partialExp k y) +
+          fun y => -Real.exp (-y) * (y ^ (k + 1) / ((k + 1).factorial : ℝ)) := by
+      ext y; simp only [Pi.add_apply, hp]; ring
+    rw [hf]
+    have h2 : HasDerivAt (fun y : ℝ => -Real.exp (-y) * (y ^ (k + 1) / ((k + 1).factorial : ℝ)))
+        (Real.exp (-x) * (x ^ (k + 1) / ((k + 1).factorial : ℝ)) -
+          Real.exp (-x) * ((k + 1 : ℕ) * x ^ k / ((k + 1).factorial : ℝ))) x := by
+      have he := ((Real.hasDerivAt_exp (-x)).comp x (hasDerivAt_neg x)).neg
+      have hq := (hasDerivAt_pow (k + 1) x).div_const ((k + 1).factorial : ℝ)
+      refine (he.mul hq).congr_deriv ?_
+      simp only [Pi.neg_apply, Function.comp_apply, Nat.add_sub_cancel]
+      push_cast
+      ring
+    refine (ih.add h2).congr_deriv ?_
+    rw [Nat.factorial_succ]
+    have : (k.factorial : ℝ) ≠ 0 := by positivity
+    push_cast
+    field_simp
     ring
 
-private lemma integral_poisson_weight (k : ℕ) {r : ℝ} (hr : 0 < r) :
-    ∫ x in Ioc (0 : ℝ) r, Real.exp (-x) * x ^ k / (k.factorial : ℝ) =
-      1 - Real.exp (-r) * partialExp k r := by
+theorem integral_g (k : ℕ) (r : ℝ) (hr : 0 < r) :
+    ∫ x in Ioc 0 r, Real.exp (-x) * x ^ k / k.factorial =
+      1 - Real.exp (-r) * OMA.S_mo_311348.partialExp k r := by
   rw [← intervalIntegral.integral_of_le hr.le]
-  have hderiv : ∀ x ∈ uIcc (0 : ℝ) r,
-      HasDerivAt (fun t : ℝ => -Real.exp (-t) * partialExp k t)
-        (Real.exp (-x) * x ^ k / (k.factorial : ℝ)) x :=
-    fun x _ => hasDerivAt_neg_exp_mul_partialExp k x
-  have hint : IntervalIntegrable (fun x : ℝ => Real.exp (-x) * x ^ k / (k.factorial : ℝ))
-      volume 0 r :=
-    (by fun_prop : Continuous fun x : ℝ => Real.exp (-x) * x ^ k / (k.factorial : ℝ)).intervalIntegrable 0 r
-  rw [intervalIntegral.integral_eq_sub_of_hasDerivAt hderiv hint]
-  simp [partialExp_zero_arg]
-  ring
-
-private lemma lintegral_poisson_weight (k : ℕ) {r : ℝ} (hr : 0 < r) :
-    ∫⁻ x in Ioc (0 : ℝ) r, ENNReal.ofReal (Real.exp (-x) * x ^ k / (k.factorial : ℝ)) =
-      ENNReal.ofReal (1 - Real.exp (-r) * partialExp k r) := by
-  have hcont : Continuous (fun x : ℝ => Real.exp (-x) * x ^ k / (k.factorial : ℝ)) := by
+  rw [intervalIntegral.integral_eq_sub_of_hasDerivAt (fun x _ => deriv_F k x)]
+  · have : OMA.S_mo_311348.partialExp k 0 = 1 := by
+      simp [OMA.S_mo_311348.partialExp, Finset.sum_range_succ', zero_pow_eq]
+    simp [this]
+    ring
+  · apply Continuous.intervalIntegrable
     fun_prop
-  have hint : IntegrableOn (fun x : ℝ => Real.exp (-x) * x ^ k / (k.factorial : ℝ))
-      (Ioc 0 r) volume :=
-    hcont.integrableOn_Ioc
-  have hnn : 0 ≤ᵐ[volume.restrict (Ioc (0 : ℝ) r)]
-      fun x : ℝ => Real.exp (-x) * x ^ k / (k.factorial : ℝ) := by
-    filter_upwards [ae_restrict_mem measurableSet_Ioc] with x hx
-    have hx0 : 0 ≤ x := hx.1.le
-    positivity
-  rw [← ofReal_integral_eq_lintegral_ofReal hint hnn, integral_poisson_weight k hr]
 
-end Helpers
-
-theorem OMA.solution : type_of% @OMA.S_mo_311348.main := by
+theorem OMA_main : type_of% @OMA.S_mo_311348.main := by
   intro m v S hS
-  have hpart1 : ∀ x : ℝ≥0, siteLaw x (gaussianReal m v) S =
-      ∑' k : ℕ, ENNReal.ofReal (Real.exp (-(x : ℝ)) * (x : ℝ) ^ k / k.factorial) *
-        gaussianReal (k * m) (k * v) S := by
-    intro x
-    rw [siteLaw, Measure.sum_apply _ hS]
-    refine tsum_congr fun k => ?_
-    rw [Measure.smul_apply, smul_eq_mul, poissonMeasure_singleton, batchSum_gaussianReal]
-  refine ⟨hpart1, ?_⟩
+  refine ⟨part1 m v S hS, ?_⟩
   intro r hr
-  have hcongr : ∫⁻ x in Ioc (0 : ℝ) r, siteLaw x.toNNReal (gaussianReal m v) S =
-      ∫⁻ x in Ioc (0 : ℝ) r,
-        ∑' k : ℕ, ENNReal.ofReal (Real.exp (-x) * x ^ k / k.factorial) *
-          gaussianReal (k * m) (k * v) S := by
-    refine setLIntegral_congr_fun measurableSet_Ioc fun x hx => ?_
-    rw [hpart1 x.toNNReal, Real.coe_toNNReal x hx.1.le]
-  rw [hcongr, lintegral_tsum]
-  · rw [← ENNReal.tsum_mul_left]
-    refine tsum_congr fun k => ?_
-    have hmeas : Measurable (fun x : ℝ => ENNReal.ofReal (Real.exp (-x) * x ^ k / k.factorial)) := by
-      fun_prop
-    rw [lintegral_mul_const _ hmeas, lintegral_poisson_weight k hr, ← mul_assoc]
-    congr 1
-    rw [mul_comm, ← div_eq_mul_inv, ENNReal.ofReal_div_of_pos hr]
-  · intro k
-    fun_prop
+  have hcongr : ∫⁻ x in Ioc 0 r, OMA.S_mo_311348.siteLaw x.toNNReal (gaussianReal m v) S =
+      ∫⁻ x in Ioc 0 r, ∑' k : ℕ, ENNReal.ofReal (Real.exp (-x) * x ^ k / k.factorial) *
+        gaussianReal (k * m) (k * v) S := by
+    apply setLIntegral_congr_fun measurableSet_Ioc
+    intro x hx
+    dsimp only
+    rw [part1 m v S hS, Real.coe_toNNReal _ hx.1.le]
+  rw [hcongr, lintegral_tsum (fun k => by fun_prop), ← ENNReal.tsum_mul_left]
+  congr 1
+  ext k
+  rw [lintegral_mul_const _ (by fun_prop), ← mul_assoc]
+  congr 1
+  rw [← ofReal_integral_eq_lintegral_ofReal, integral_g k r hr,
+    ENNReal.ofReal_div_of_pos hr, div_eq_mul_inv, mul_comm]
+  · exact (Continuous.integrableOn_Icc (by fun_prop)).mono_set Ioc_subset_Icc_self
+  · filter_upwards [ae_restrict_mem measurableSet_Ioc] with x hx
+    have := hx.1.le
+    positivity
+
+end OMA.W224B
+
+theorem OMA.solution : type_of% @OMA.S_mo_311348.main := OMA.W224B.OMA_main

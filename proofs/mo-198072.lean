@@ -2,40 +2,16 @@ import OMAStatements.S_mo_198072
 import Mathlib
 
 theorem OMA.solution : type_of% @OMA.S_mo_198072.main := by
-  intro G _ _ hex P Q hd hu
-  have hprime (p : ℕ) (hp : p ∈ P ∪ Q) : p.Prime := by
-    rw [hu] at hp
-    exact hp.1
-  have hpq (p q : ℕ) (hp : p ∈ P) (hq : q ∈ Q) : p.Coprime q := by
-    have hpp := hprime p (Or.inl hp)
-    have hqq := hprime q (Or.inr hq)
-    have hn : p ≠ q := fun e => Set.disjoint_left.mp hd hp (e ▸ hq)
-    exact (Nat.coprime_primes hpp hqq).2 hn
-  have hpow (x : G) (p q : ℕ) (hp : p.Prime) (hx : orderOf x = p*q) : orderOf (x^p) = q := by
-    rw [orderOf_pow, hx, Nat.gcd_eq_right (dvd_mul_right p q), Nat.mul_div_cancel_left _ hp.pos]
-  have hcentral (a : G) (p q : ℕ) (ha : orderOf a = p) (hc : p.Coprime q)
-      (h : a^q ∈ Subgroup.center G) : a ∈ Subgroup.center G := by
-    let H := Subgroup.center G
-    have hh : ((QuotientGroup.mk' H) a)^q = 1 := by
-      rw [← map_pow, QuotientGroup.mk'_apply, QuotientGroup.eq_one_iff]
-      exact h
-    have hd₁ : orderOf ((QuotientGroup.mk' H) a) ∣ p := by
-      rw [← ha]
-      exact orderOf_map_dvd _ _
-    have hd₂ := orderOf_dvd_of_pow_eq_one hh
-    have ho : orderOf ((QuotientGroup.mk' H) a) = 1 := Nat.dvd_one.mp (hc.gcd_eq_one ▸ Nat.dvd_gcd hd₁ hd₂)
-    exact (QuotientGroup.eq_one_iff a).mp (orderOf_eq_one_iff.mp ho)
-  constructor
-  · intro h x p q hp hq hx
-    by_contra! hn
-    have op := hpow x p q (hprime p (Or.inl hp)) hx
-    have oq := hpow x q p (hprime q (Or.inr hq)) (by simpa [Nat.mul_comm] using hx)
-    exact h (x^q) (x^p) hn.2 hn.1 (oq ▸ hp) (op ▸ hq) ((Commute.refl x).pow_pow q p)
-  · intro h a b ha hb hp hq hab
-    have hc := hpq _ _ hp hq
-    have ho : orderOf (a*b) = orderOf a * orderOf b := hab.orderOf_mul_eq_mul_orderOf_of_coprime hc
-    rcases h (a*b) _ _ hp hq ho with h₁ | h₂
-    · rw [hab.mul_pow, pow_orderOf_eq_one, one_mul] at h₁
-      exact hb (hcentral b _ _ rfl hc.symm h₁)
-    · rw [hab.mul_pow, pow_orderOf_eq_one, mul_one] at h₂
-      exact ha (hcentral a _ _ rfl hc h₂)
+  intro G _ _ _ P Q hd hu
+  have pr : ∀ p ∈ P ∪ Q, p.Prime := by rw [hu]; exact fun p h => h.1
+  have hc (a : G) q (hc : (orderOf a).Coprime q) (h : a ^ q ∈ Subgroup.center G) : a ∈ Subgroup.center G := by
+    rw [← zpow_one a, ← Nat.cast_one, ← hc.gcd_eq_one, Nat.gcd_eq_gcd_ab, zpow_add, zpow_mul, zpow_mul]
+    simpa using zpow_mem h _
+  refine ⟨fun h x p q hp hq hx => ?_, fun h a b ha hb hp hq hab => ?_⟩
+  · by_contra! hn
+    have := (pr p (.inl hp)).pos; have := (pr q (.inr hq)).pos
+    refine h _ _ hn.2 hn.1 ?_ ?_ ((Commute.refl x).pow_pow q p) <;> simp [orderOf_pow, *]
+  · have := (Nat.coprime_primes (pr _ (.inl hp)) (pr _ (.inr hq))).2 (hd.ne_of_mem hp hq)
+    rcases h _ _ _ hp hq (hab.orderOf_mul_eq_mul_orderOf_of_coprime this) with h | h <;>
+      simp [hab.mul_pow, pow_orderOf_eq_one] at h
+    exacts [hb (hc b _ this.symm h), ha (hc a _ this h)]

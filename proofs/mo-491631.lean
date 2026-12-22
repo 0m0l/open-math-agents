@@ -1,165 +1,153 @@
 import OMAStatements.S_mo_491631
-
-namespace OMA.P_mo_491631
+import Mathlib.Order.Monotone.Basic
 
 open OMA.S_mo_491631
 
-private theorem le_empty {I V : Type} (p : Condition I V) : p ≤ empty := by
-  intro i v h
-  cases h
+namespace OMA.P_mo_491631
 
-private theorem sequence_generic {P : Type} [Preorder P] (E : ℕ → Set P)
-    (hE : ∀ n, Dense (E n)) (t : P) :
-    ∃ H, Generic (Set.range E) H ∧ t ∈ H := by
+lemma empty_le_all {I V : Type} (p : Condition I V) : p ≤ empty := by
+  intro i v h
+  simp [empty] at h
+
+lemma chainGeneric {P : Type} [Preorder P] (t : P) (E : ℕ → Set P)
+    (hE : ∀ n, Dense (E n)) : ∃ H, Generic (Set.range E) H ∧ t ∈ H := by
   classical
-  choose step hstepMem hstepLe using hE
-  let chain : ℕ → P := Nat.rec t (fun n p ↦ step n p)
-  have hchain : Antitone chain := antitone_nat_of_succ_le (fun n ↦ hstepLe n (chain n))
-  let H : Set P := {p | ∃ n, chain n ≤ p}
+  let f : ℕ → P := fun n => Nat.rec t (fun k p => (hE k p).choose) n
+  have hs (n : ℕ) : f (n+1) ∈ E n ∧ f (n+1) ≤ f n := (hE n (f n)).choose_spec
+  have hm : Antitone f := antitone_nat_of_succ_le fun n => (hs n).2
+  let H : Set P := {p | ∃ n, f n ≤ p}
   have ht : t ∈ H := ⟨0, le_rfl⟩
   refine ⟨H, ⟨⟨t, ht⟩, ?_, ?_, ?_⟩, ht⟩
   · rintro p q ⟨n, hn⟩ hpq
     exact ⟨n, hn.trans hpq⟩
-  · rintro p q ⟨m, hm⟩ ⟨n, hn⟩
-    refine ⟨chain (max m n), ⟨max m n, le_rfl⟩, ?_, ?_⟩
-    · exact (hchain (le_max_left m n)).trans hm
-    · exact (hchain (le_max_right m n)).trans hn
+  · rintro p q ⟨n, hn⟩ ⟨m, hmq⟩
+    exact ⟨f (max n m), ⟨max n m, le_rfl⟩,
+      (hm (le_max_left n m)).trans hn, (hm (le_max_right n m)).trans hmq⟩
   · rintro D ⟨n, rfl⟩
-    exact ⟨chain (n + 1), hstepMem n (chain n), ⟨n + 1, le_rfl⟩⟩
+    exact ⟨f (n+1), (hs n).1, ⟨n+1, le_rfl⟩⟩
 
-private theorem collapse : CollapseClaim := by
-  intro A B _ ι b hb Γ hΓ hDecide
-  let t : Condition ℕ B :=
-    ⟨fun i ↦ if i = 0 then some b else none, (Set.finite_singleton 0).subset (by
-      intro i hi
-      by_contra hh
-      exact hi (if_neg (by simpa using hh)))⟩
-  have ht0 : t.value 0 = some b := by simp [t]
-  have hbad (p : Condition ℕ A) (hp : p ∈ Decides 0) :
+lemma collapse : CollapseClaim := by
+  classical
+  intro A B _ ι b hb Γ hΓ h0
+  let t : Condition ℕ B := ⟨fun i => if i = 0 then some b else none, by simp⟩
+  have ht : t.value 0 = some b := by simp [t]
+  have incompatible (p : Condition ℕ A) (hp : p ∈ Decides 0) :
       ¬ Compatible t (includeValues ι p) := by
-    intro ⟨r, hrt, hrp⟩
-    have hp' : p.value 0 ≠ none := hp
+    rintro ⟨r, hrt, hrp⟩
     cases hv : p.value 0 with
-    | none => exact hp' hv
+    | none => exact hp hv
     | some a =>
-      have ha : (includeValues ι p).value 0 = some (ι a) := by
-        simp [includeValues, hv]
-      exact hb a (Option.some.inj ((hrp 0 (ι a) ha).symm.trans (hrt 0 b ht0)))
-  refine ⟨t, ht0, le_empty t, ?_, ?_, ?_, ?_⟩
+      have h1 := hrt 0 b ht
+      have h2 := hrp 0 (ι a) (by simp [includeValues, hv])
+      rw [h1] at h2
+      exact hb a (Option.some.inj h2).symm
+  have noWeak : ¬ WeakMaster (includeValues ι) Γ t := by
+    intro hw
+    obtain ⟨p, hp, hc⟩ := hw _ h0
+    exact incompatible p hp hc
+  refine ⟨t, ht, empty_le_all t, ?_, noWeak, ?_, chainGeneric t⟩
   · intro D hD
     obtain ⟨p, hp, _⟩ := hΓ D hD empty
-    exact ⟨p, hp, includeValues ι p, le_empty _, le_rfl⟩
-  · intro h
-    obtain ⟨p, hp, hc⟩ := h (Decides 0) hDecide
-    exact hbad p hp hc
-  · intro Δ H hH ht
-    have impossible : ¬ ∃ G, Generic Γ G ∧ Set.MapsTo (includeValues ι) G H := by
-      rintro ⟨G, hG, hMap⟩
-      obtain ⟨p, hp, hpG⟩ := hG.2.2.2 (Decides 0) hDecide
-      obtain ⟨r, _, hr₁, hr₂⟩ := hH.2.2.1 ht (hMap hpG)
-      exact hbad p hp ⟨r, hr₁, hr₂⟩
-    exact ⟨fun hG ↦ impossible ⟨_, hG, fun _ hp ↦ hp⟩, impossible⟩
-  · exact fun E hE ↦ sequence_generic E hE t
+    exact ⟨p, hp, includeValues ι p, empty_le_all _, le_rfl⟩
+  · intro Δ H hH htH
+    have noMap : ¬ ∃ G, Generic Γ G ∧ Set.MapsTo (includeValues ι) G H := by
+      rintro ⟨G, hG, hmap⟩
+      obtain ⟨p, hp, hpG⟩ := hG.2.2.2 _ h0
+      obtain ⟨r, _, hr, hr'⟩ := hH.2.2.1 htH (hmap hpG)
+      exact incompatible p hp ⟨r, hr, hr'⟩
+    exact ⟨fun hg => noMap ⟨_, hg, fun _ h => h⟩, noMap⟩
 
-private theorem repaired : RepairedClaim := by
-  classical
-  intro P Q _ _ hP j Γ Δ q H hjMono hjCompat hDirected hMaster hTransfer hH hq
-  have hDense (D : Set P) (hD : D ∈ Γ) : Dense (TransferTest j q D) := by
-    intro r
-    by_cases hc : Compatible r q
-    · obtain ⟨s, hsr, hsq⟩ := hc
-      obtain ⟨p, hp, u, hus, hup⟩ := hMaster s hsq D hD
-      exact ⟨u, Or.inr ⟨p, hp, hup⟩, hus.trans hsr⟩
-    · exact ⟨r, Or.inl hc, le_rfl⟩
-  have hMeet (D : Set P) (hD : D ∈ Γ) : (D ∩ j ⁻¹' H).Nonempty := by
-    obtain ⟨r, hr, hrH⟩ := hH.2.2.2 (TransferTest j q D) (hTransfer D hD)
-    obtain ⟨s, _, hsr, hsq⟩ := hH.2.2.1 hrH hq
-    change (¬ Compatible r q ∨ ∃ p ∈ D, r ≤ j p) at hr
-    rcases hr with hIncompat | ⟨p, hp, hrp⟩
-    · exact (hIncompat ⟨s, hsr, hsq⟩).elim
+lemma repaired : RepairedClaim := by
+  intro P Q _ _ hP j Γ Δ q H hj href htest hmaster htransfer hH hq
+  have meetD (D : Set P) (hD : D ∈ Γ) : (D ∩ j ⁻¹' H).Nonempty := by
+    obtain ⟨r, hrD, hrH⟩ := hH.2.2.2 _ (htransfer D hD)
+    obtain ⟨s, _, hs, hs'⟩ := hH.2.2.1 hrH hq
+    rcases hrD with hn | ⟨p, hp, hrp⟩
+    · exact (hn ⟨s, hs, hs'⟩).elim
     · exact ⟨p, hp, hH.2.1 hrH hrp⟩
-  refine ⟨hDense, ?_, ?_, ?_, hMeet⟩
-  · let p := Classical.choice hP
-    obtain ⟨r, hr⟩ := hMeet (DirectednessTest p p) (hDirected p p)
-    exact ⟨r, hr.2⟩
-  · intro p q hp hpq
-    exact hH.2.1 hp (hjMono hpq)
-  · intro a b ha hb
-    obtain ⟨p, hp, hpH⟩ := hMeet (DirectednessTest a b) (hDirected a b)
-    obtain ⟨r, _, hrp, hra⟩ := hH.2.2.1 hpH ha
-    obtain ⟨s, _, hsp, hsb⟩ := hH.2.2.1 hpH hb
-    change (¬ Compatible p a ∨ ¬ Compatible p b ∨ (p ≤ a ∧ p ≤ b)) at hp
-    rcases hp with hpa | hpb | ⟨hpa, hpb⟩
-    · exact (hpa (hjCompat p a ⟨r, hrp, hra⟩)).elim
-    · exact (hpb (hjCompat p b ⟨s, hsp, hsb⟩)).elim
-    · exact ⟨p, hpH, hpa, hpb⟩
+  constructor
+  · intro D hD r
+    by_cases h : Compatible r q
+    · obtain ⟨s, hs, hs'⟩ := h
+      obtain ⟨p, hp, u, hu, hu'⟩ := hmaster s hs' D hD
+      exact ⟨u, Or.inr ⟨p, hp, hu'⟩, hu.trans hs⟩
+    · exact ⟨r, Or.inl h, le_rfl⟩
+  · refine ⟨?_, ?_, ?_, meetD⟩
+    · obtain ⟨a⟩ := hP
+      obtain ⟨p, _, hp⟩ := meetD _ (htest a a)
+      exact ⟨p, hp⟩
+    · intro a b ha hab
+      exact hH.2.1 ha (hj hab)
+    · intro a b ha hb
+      obtain ⟨p, hp, hpH⟩ := meetD _ (htest a b)
+      rcases hp with hn | hn | hab
+      · obtain ⟨r, _, hr, hr'⟩ := hH.2.2.1 hpH ha
+        exact (hn (href p a ⟨r, hr, hr'⟩)).elim
+      · obtain ⟨r, _, hr, hr'⟩ := hH.2.2.1 hpH hb
+        exact (hn (href p b ⟨r, hr, hr'⟩)).elim
+      · exact ⟨p, hpH, hab.1, hab.2⟩
 
-private theorem cohen : CohenClaim := by
-  classical
-  intro I J _ _ Γ Δ hΓ hDecides hTransfer
+lemma cohen : CohenClaim := by
+  intro I J _ _ Γ Δ hΓ hdec hΔ
   constructor
   · intro q
-    constructor
+    refine ⟨?_, ?_⟩
     · intro r _ D hD
       obtain ⟨p, hp, hpr⟩ := hΓ D hD r.1
-      exact ⟨p, hp, (p, r.2), ⟨hpr, le_rfl⟩, ⟨le_rfl, le_empty _⟩⟩
-    · intro hStrong
-      obtain ⟨i, hi⟩ := q.1.finite.infinite_compl.nonempty
-      obtain ⟨p, hp, hpq⟩ := hStrong (Decides i) (hDecides i)
-      have hnot : p.value i ≠ none := hp
-      have hnone : q.1.value i = none := by
-        by_contra hn
-        exact hi hn
+      exact ⟨p, hp, (p, r.2), ⟨hpr, le_rfl⟩, ⟨le_rfl, empty_le_all _⟩⟩
+    · intro hs
+      obtain ⟨i, _, hi⟩ := Set.infinite_univ.exists_notMem_finite q.1.finite
+      obtain ⟨p, hp, hqp⟩ := hs _ (hdec i)
       cases hv : p.value i with
-      | none => exact hnot hv
-      | some v =>
-        have h : (none : Option Bool) = some v := hnone.symm.trans (hpq.1 i v hv)
-        cases h
+      | none => exact hp hv
+      | some v => exact hi (by simp [hqp.1 i v hv])
   · intro H hH
-    have hproj (r : Condition I Bool × Condition J Bool) (hr : r ∈ H) :
-        cohenMap (J := J) r.1 ∈ H :=
-      hH.2.1 hr ⟨le_rfl, le_empty _⟩
-    refine ⟨⟨?_, ?_, ?_, ?_⟩, fun _ hp ↦ hp⟩
+    have proj (r : Condition I Bool × Condition J Bool) (hr : r ∈ H) :
+        cohenMap (J := J) r.1 ∈ H := hH.2.1 hr ⟨le_rfl, empty_le_all _⟩
+    refine ⟨⟨?_, ?_, ?_, ?_⟩, fun _ h => h⟩
     · obtain ⟨r, hr⟩ := hH.1
-      exact ⟨r.1, hproj r hr⟩
-    · intro p q hp hpq
-      exact hH.2.1 hp ⟨hpq, le_rfl⟩
-    · intro p q hp hq
-      obtain ⟨r, hr, hrp, hrq⟩ := hH.2.2.1 hp hq
-      exact ⟨r.1, hproj r hr, hrp.1, hrq.1⟩
+      exact ⟨r.1, proj r hr⟩
+    · intro a b ha hab
+      exact hH.2.1 ha ⟨hab, le_rfl⟩
+    · intro a b ha hb
+      obtain ⟨r, hr, hra, hrb⟩ := hH.2.2.1 ha hb
+      exact ⟨r.1, proj r hr, hra.1, hrb.1⟩
     · intro D hD
-      obtain ⟨r, hr, hrH⟩ := hH.2.2.2 (Prod.fst ⁻¹' D) (hTransfer D hD)
-      exact ⟨r.1, hr, hproj r hrH⟩
+      obtain ⟨r, hrD, hrH⟩ := hH.2.2.2 _ (hΔ D hD)
+      exact ⟨r.1, hrD, proj r hrH⟩
 
-private theorem lifting : LiftingClaim := by
+lemma lifting : LiftingClaim := by
   classical
-  intro P Q NameM NameN Mext Next Formula M N j jName G H eqFormula negFormula
-    genericM genericN hEqM hEqN hNegM hNegN hTruthM hTruthN hForces hMap hGeneric
-  have hForward n (φ : Formula n) (v : Fin n → NameM)
-      (hv : M.holds n φ (M.eval ∘ v)) : N.holds n φ (N.eval ∘ (jName ∘ v)) := by
-    obtain ⟨p, hp, hφ⟩ := (hTruthM n φ v).mp hv
-    exact (hTruthN n φ (jName ∘ v)).mpr ⟨j p, hMap hp, (hForces n φ v p).mp hφ⟩
-  have hWell (s t : NameM) (h : M.eval s = M.eval t) :
-      N.eval (jName s) = N.eval (jName t) := by
-    let v : Fin 2 → NameM := ![s, t]
-    have h0 : M.holds 2 eqFormula (M.eval ∘ v) := (hEqM _).mpr h
-    exact (hEqN _).mp (hForward 2 eqFormula v h0)
-  let names : Mext → NameM := fun x ↦ Classical.choose (M.onto x)
-  have hNames (x : Mext) : M.eval (names x) = x := Classical.choose_spec (M.onto x)
-  let k : Mext → Next := N.eval ∘ jName ∘ names
-  have hk (s : NameM) : k (M.eval s) = N.eval (jName s) :=
-    hWell (names (M.eval s)) s (hNames (M.eval s))
-  refine ⟨k, hk, (hk genericM).trans (congrArg N.eval hGeneric), ?_⟩
+  intro P Q NameM NameN Mext Next Formula M N j jName G H eqF negF gM gN
+    heM heN hnM hnN htM htN hf hmap hg
+  have preserve n φ v : M.holds n φ (M.eval ∘ v) ↔
+      N.holds n φ (N.eval ∘ (jName ∘ v)) := by
+    have forward (ψ : Formula n) : M.holds n ψ (M.eval ∘ v) →
+        N.holds n ψ (N.eval ∘ (jName ∘ v)) := by
+      intro h
+      obtain ⟨p, hp, hfp⟩ := (htM n ψ v).mp h
+      exact (htN n ψ _).mpr ⟨j p, hmap hp, (hf n ψ v p).mp hfp⟩
+    refine ⟨forward φ, ?_⟩
+    intro h
+    by_contra hm
+    exact ((hnN n φ _).mp (forward _ ((hnM n φ _).mpr hm))) h
+  have well (a b : NameM) (h : M.eval a = M.eval b) : N.eval (jName a) = N.eval (jName b) := by
+    let v : Fin 2 → NameM := ![a,b]
+    have h' := (heM (M.eval ∘ v)).mpr (by simpa [v, Function.comp_def] using h)
+    have := (heN _).mp ((preserve 2 eqF v).mp h')
+    simpa [v, Function.comp_def] using this
+  let s : Mext → NameM := fun x => (M.onto x).choose
+  have hs (x : Mext) : M.eval (s x) = x := (M.onto x).choose_spec
+  let k : Mext → Next := fun x => N.eval (jName (s x))
+  have hk (a : NameM) : k (M.eval a) = N.eval (jName a) := well _ _ (hs _)
+  refine ⟨k, hk, by rw [hk, hg], ?_⟩
   intro n φ v
-  let nv : Fin n → NameM := names ∘ v
-  have hM : M.eval ∘ nv = v := funext (fun i ↦ hNames (v i))
-  have hN : N.eval ∘ (jName ∘ nv) = k ∘ v := rfl
-  have forward (ψ : Formula n) (h : M.holds n ψ v) : N.holds n ψ (k ∘ v) := by
-    rw [← hN]
-    exact hForward n ψ nv (by rwa [hM])
-  refine ⟨forward φ, fun h ↦ ?_⟩
-  by_contra hn
-  exact (hNegN n φ _).mp (forward (negFormula n φ) ((hNegM n φ _).mpr hn)) h
+  have hv : M.eval ∘ (s ∘ v) = v := funext fun i => hs _
+  have hv' : N.eval ∘ (jName ∘ (s ∘ v)) = k ∘ v := rfl
+  calc
+    M.holds n φ v ↔ M.holds n φ (M.eval ∘ (s ∘ v)) := by rw [hv]
+    _ ↔ N.holds n φ (N.eval ∘ (jName ∘ (s ∘ v))) := preserve _ _ _
+    _ ↔ N.holds n φ (k ∘ v) := by rw [hv']
 
 end OMA.P_mo_491631
 

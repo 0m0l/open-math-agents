@@ -1,1623 +1,1313 @@
 import OMAStatements.S_mo_427199
 
-open Finset
+open Set TopologicalSpace OMA.S_mo_427199
+
+private abbrev Cube := ℕ → unitInterval
+
+private structure OpenPair where
+  left : Opens Cube
+  right : Opens Cube
+  disjoint : Disjoint (left : Set Cube) right
+
+private def OpenPair.covers (p : OpenPair) (S : Set Cube) : Prop :=
+  S ⊆ (p.left : Set Cube) ∪ p.right
+
+private def OpenPair.separates (p : OpenPair) (x y : Cube) : Prop :=
+  x ∈ p.left ∧ y ∈ p.right
+
+private def OpenPair.wall (p : OpenPair) : Set Cube :=
+  ((p.left : Set Cube) ∪ p.right)ᶜ
+
+private lemma OpenPair.closedWall (p : OpenPair) : IsClosed p.wall :=
+  (p.left.isOpen.union p.right.isOpen).isClosed_compl
+
+private def OpenPair.admits (p : OpenPair) (A B : Set Cube) : Prop :=
+  A ⊆ (p.left : Set Cube) ∧ B ⊆ (p.right : Set Cube)
+
+private lemma opensOfSeparation {A B : Set Cube} (h : SeparatedNhds A B) :
+    ∃ p : OpenPair, p.admits A B := by
+  obtain ⟨L, R, hL, hR, hLA, hRB, hd⟩ := h
+  exact ⟨⟨⟨L, hL⟩, ⟨R, hR⟩, hd⟩, hLA, hRB⟩
+
+private lemma separatesClosed {A B : Set Cube}
+    (hA : IsClosed A) (hB : IsClosed B) (hd : Disjoint A B) :
+    SeparatedNhds A B :=
+  separatedNhds_iff_disjoint.mpr
+    (completely_normal (hA.closure_eq.symm ▸ hd) (hB.closure_eq.symm ▸ hd))
+
+private lemma extendPair {A B K : Set Cube} (hA : IsClosed A) (hB : IsClosed B)
+    (hK : IsClosed K) (hAB : Disjoint A B)
+    (p : OpenPair) (hp : p.admits (K ∩ A) (K ∩ B)) :
+    ∃ q : OpenPair, q.admits A B ∧ K ∩ q.wall ⊆ p.wall := by
+  let L := K ∩ (p.left : Set Cube)
+  let R := K ∩ (p.right : Set Cube)
+  have side {E U V : Set Cube} (hE : IsClosed E) (hU : IsOpen U)
+      (hUV : Disjoint U V) (hEU : K ∩ E ⊆ U) :
+      SeparatedNhds E (K ∩ V) := by
+    have hd : Disjoint E (closure (K ∩ V)) := by
+      rw [disjoint_left]
+      intro x hxE hxcl
+      have hxK : x ∈ K := (closure_minimal inter_subset_left hK) hxcl
+      have hxV : x ∈ closure V := closure_mono inter_subset_right hxcl
+      exact disjoint_left.mp (hUV.closure_right hU) (hEU ⟨hxK, hxE⟩) hxV
+    exact separatedNhds_iff_disjoint.mpr
+      (completely_normal (hE.closure_eq.symm ▸ hd.mono_right subset_closure) hd)
+  have hAR : SeparatedNhds A R := side hA p.left.isOpen p.disjoint hp.1
+  have hBL : SeparatedNhds B L := side hB p.right.isOpen p.disjoint.symm hp.2
+  have hLR : SeparatedNhds L R :=
+    ⟨p.left, p.right, p.left.isOpen, p.right.isOpen, inter_subset_right,
+      inter_subset_right, p.disjoint⟩
+  obtain ⟨q, hq⟩ := opensOfSeparation
+    (((separatesClosed hA hB hAB).union_right hAR).union_left (hBL.symm.union_right hLR))
+  refine ⟨q, ⟨fun x hx => hq.1 (Or.inl hx), fun x hx => hq.2 (Or.inl hx)⟩, ?_⟩
+  rintro x ⟨hxK, hxq⟩ (hxL | hxR)
+  · exact hxq (Or.inl (hq.1 (Or.inr ⟨hxK, hxL⟩)))
+  · exact hxq (Or.inr (hq.2 (Or.inr ⟨hxK, hxR⟩)))
+
+private def Records (p : ℕ → OpenPair) (S : Set Cube) : Prop :=
+  (∀ i, (p i).covers S) ∧ S.Pairwise (fun x y => ∃ i, (p i).separates x y)
+
+private def Essential (K : Set Cube) (A B : ℕ → Set Cube) : Prop :=
+  ∀ p : ℕ → OpenPair,
+    (∀ i, (p i).admits (K ∩ A i) (K ∩ B i)) →
+    (K ∩ ⋂ i, (p i).wall).Nonempty
+
+private def Strong (K : Set Cube) : Prop :=
+  ∃ A B : ℕ → Set Cube,
+    (∀ i, IsClosed (A i)) ∧ (∀ i, IsClosed (B i)) ∧
+    (∀ i, Disjoint (A i) (B i)) ∧ Essential K A B
+
+-- Use disjoint blocks of the partition family for the closed sets to be
+-- avoided. The block with first index zero stays essential on the remainder.
+private lemma essentialAfterPartitions {K : Set Cube} {A B : ℕ → Set Cube}
+    (hK : IsClosed K) (hA : ∀ i, IsClosed (A i)) (hB : ∀ i, IsClosed (B i))
+    (hAB : ∀ i, Disjoint (A i) (B i)) (hE : Essential K A B)
+    (p : ℕ → ℕ → OpenPair)
+    (hp : ∀ n i, (p n i).admits (K ∩ A (Nat.pair (n + 1) i))
+      (K ∩ B (Nat.pair (n + 1) i))) :
+    Essential (K ∩ ⋂ n, ⋂ i, (p n i).wall)
+      (fun i => A (Nat.pair 0 i)) (fun i => B (Nat.pair 0 i)) := by
+  classical
+  let K' := K ∩ ⋂ n, ⋂ i, (p n i).wall
+  have hK' : IsClosed K' := hK.inter (isClosed_iInter fun _ => isClosed_iInter fun _ =>
+    OpenPair.closedWall _)
+  intro q hq
+  have hQ (i : ℕ) :
+      ∃ r : OpenPair, r.admits (K ∩ A (Nat.pair 0 i)) (K ∩ B (Nat.pair 0 i)) ∧
+        K' ∩ r.wall ⊆ (q i).wall := by
+    apply extendPair (hK.inter (hA _)) (hK.inter (hB _)) hK'
+      ((hAB _).mono inter_subset_right inter_subset_right) (q i)
+    exact ⟨fun _ hx => (hq i).1 ⟨hx.1, hx.2.2⟩,
+      fun _ hx => (hq i).2 ⟨hx.1, hx.2.2⟩⟩
+  choose r hr hrWall using hQ
+  let combined (n : ℕ) : OpenPair :=
+    match Nat.unpair n with
+    | (0, i) => r i
+    | (m + 1, i) => p m i
+  have hCombined (n i : ℕ) :
+      (combined (Nat.pair n i)).admits (K ∩ A (Nat.pair n i)) (K ∩ B (Nat.pair n i)) := by
+    cases n with
+    | zero => simpa [combined] using hr i
+    | succ m => simpa [combined] using hp m i
+  have hAll (i : ℕ) : (combined i).admits (K ∩ A i) (K ∩ B i) := by
+    simpa using hCombined (Nat.unpair i).1 (Nat.unpair i).2
+  obtain ⟨x, hxK, hx⟩ := hE combined hAll
+  have hxK' : x ∈ K' := ⟨hxK, mem_iInter.mpr fun n => mem_iInter.mpr fun i => by
+    simpa [combined] using (mem_iInter.mp hx) (Nat.pair (n + 1) i)⟩
+  exact ⟨x, hxK', mem_iInter.mpr fun i =>
+    hrWall i ⟨hxK', by simpa [combined] using (mem_iInter.mp hx) (Nat.pair 0 i)⟩⟩
+
+private lemma strongAvoidClosed {K : Set Cube} (hK : IsClosed K) (hStrong : Strong K)
+    (W : ℕ → Set Cube) (hW : ∀ n, IsClosed (W n))
+    (hWeak : ∀ n, ¬ Strong (W n)) :
+    ∃ K' : Set Cube, IsClosed K' ∧ Strong K' ∧ K' ⊆ K ∧ ∀ n, Disjoint K' (W n) := by
+  classical
+  obtain ⟨A, B, hA, hB, hAB, hE⟩ := hStrong
+  have hFail (n : ℕ) :
+      ∃ q : ℕ → OpenPair,
+        (∀ i, (q i).admits (W n ∩ A (Nat.pair (n + 1) i))
+          (W n ∩ B (Nat.pair (n + 1) i))) ∧
+        ¬ (W n ∩ ⋂ i, (q i).wall).Nonempty := by
+    by_contra hn
+    apply hWeak n
+    refine ⟨_, _, fun i => hA (Nat.pair (n + 1) i), fun i => hB (Nat.pair (n + 1) i),
+      fun i => hAB (Nat.pair (n + 1) i), ?_⟩
+    intro q hq
+    by_contra hw
+    exact hn ⟨q, hq, hw⟩
+  choose q hq hw using hFail
+  have hLift (n i : ℕ) :
+      ∃ p : OpenPair, p.admits (K ∩ A (Nat.pair (n + 1) i))
+        (K ∩ B (Nat.pair (n + 1) i)) ∧ W n ∩ p.wall ⊆ (q n i).wall := by
+    apply extendPair (hK.inter (hA _)) (hK.inter (hB _)) (hW n)
+      ((hAB _).mono inter_subset_right inter_subset_right) (q n i)
+    exact ⟨fun _ hx => (hq n i).1 ⟨hx.1, hx.2.2⟩,
+      fun _ hx => (hq n i).2 ⟨hx.1, hx.2.2⟩⟩
+  choose p hp hpWall using hLift
+  let K' := K ∩ ⋂ n, ⋂ i, (p n i).wall
+  refine ⟨K', hK.inter (isClosed_iInter fun _ => isClosed_iInter fun _ =>
+    OpenPair.closedWall _), ?_, inter_subset_left, ?_⟩
+  · exact ⟨_, _, fun _ => hA _, fun _ => hB _, fun _ => hAB _,
+      essentialAfterPartitions hK hA hB hAB hE p hp⟩
+  · intro n
+    rw [disjoint_left]
+    intro x hx hxn
+    apply hw n
+    exact ⟨x, hxn, mem_iInter.mpr fun i =>
+      hpWall n i ⟨hxn, (mem_iInter.mp ((mem_iInter.mp hx.2) n)) i⟩⟩
+
+private lemma essentialOfClopenSplit {L R : Set Cube} {A B : ℕ → Set Cube}
+    (hL : IsClosed L) (hR : IsClosed R) (hd : Disjoint L R)
+    (hE : Essential (L ∪ R) A B) : Essential L A B ∨ Essential R A B := by
+  classical
+  by_contra h
+  push Not at h
+  obtain ⟨p, hp⟩ := not_forall.mp h.1
+  obtain ⟨q, hq⟩ := not_forall.mp h.2
+  obtain ⟨hpAdmits, hpMiss⟩ := Classical.not_imp.mp hp
+  obtain ⟨hqAdmits, hqMiss⟩ := Classical.not_imp.mp hq
+  obtain ⟨c, hc⟩ := opensOfSeparation (separatesClosed hL hR hd)
+  let combined (i : ℕ) : OpenPair :=
+    ⟨(c.left ⊓ (p i).left) ⊔ (c.right ⊓ (q i).left),
+      (c.left ⊓ (p i).right) ⊔ (c.right ⊓ (q i).right), by
+        rw [disjoint_left]
+        intro x hx hy
+        change (x ∈ c.left ∧ x ∈ (p i).left) ∨ (x ∈ c.right ∧ x ∈ (q i).left) at hx
+        change (x ∈ c.left ∧ x ∈ (p i).right) ∨ (x ∈ c.right ∧ x ∈ (q i).right) at hy
+        rcases hx with hx | hx <;> rcases hy with hy | hy
+        · exact disjoint_left.mp (p i).disjoint hx.2 hy.2
+        · exact disjoint_left.mp c.disjoint hx.1 hy.1
+        · exact disjoint_left.mp c.disjoint hy.1 hx.1
+        · exact disjoint_left.mp (q i).disjoint hx.2 hy.2⟩
+  have hAdmits (i : ℕ) : (combined i).admits ((L ∪ R) ∩ A i) ((L ∪ R) ∩ B i) := by
+    constructor
+    · rintro x ⟨hx | hx, hA⟩
+      · exact Or.inl ⟨hc.1 hx, (hpAdmits i).1 ⟨hx, hA⟩⟩
+      · exact Or.inr ⟨hc.2 hx, (hqAdmits i).1 ⟨hx, hA⟩⟩
+    · rintro x ⟨hx | hx, hB⟩
+      · exact Or.inl ⟨hc.1 hx, (hpAdmits i).2 ⟨hx, hB⟩⟩
+      · exact Or.inr ⟨hc.2 hx, (hqAdmits i).2 ⟨hx, hB⟩⟩
+  obtain ⟨x, hx | hx, hw⟩ := hE combined hAdmits
+  · apply hpMiss
+    refine ⟨x, hx, mem_iInter.mpr fun i => ?_⟩
+    rintro (hu | hv)
+    · exact (mem_iInter.mp hw i) (Or.inl (Or.inl ⟨hc.1 hx, hu⟩))
+    · exact (mem_iInter.mp hw i) (Or.inr (Or.inl ⟨hc.1 hx, hv⟩))
+  · apply hqMiss
+    refine ⟨x, hx, mem_iInter.mpr fun i => ?_⟩
+    rintro (hu | hv)
+    · exact (mem_iInter.mp hw i) (Or.inl (Or.inr ⟨hc.2 hx, hu⟩))
+    · exact (mem_iInter.mp hw i) (Or.inr (Or.inr ⟨hc.2 hx, hv⟩))
+
+private lemma essentialSide {K : Set Cube} {A B : ℕ → Set Cube} (hK : IsClosed K)
+    (hE : Essential K A B) (p : OpenPair) (hp : p.covers K) :
+    ∃ K' : Set Cube, IsClosed K' ∧ Essential K' A B ∧ K' ⊆ K ∧
+      (K' ⊆ (p.left : Set Cube) ∨ K' ⊆ (p.right : Set Cube)) := by
+  let L := K ∩ (p.left : Set Cube)
+  let R := K ∩ (p.right : Set Cube)
+  have hL : IsClosed L := by
+    have heq : L = K ∩ (p.right : Set Cube)ᶜ := by
+      ext x
+      exact ⟨fun hx => ⟨hx.1, disjoint_left.mp p.disjoint hx.2⟩, fun hx =>
+        ⟨hx.1, (hp hx.1).resolve_right hx.2⟩⟩
+    exact heq.symm ▸ hK.inter p.right.isOpen.isClosed_compl
+  have hR : IsClosed R := by
+    have heq : R = K ∩ (p.left : Set Cube)ᶜ := by
+      ext x
+      exact ⟨fun hx => ⟨hx.1, disjoint_left.mp p.disjoint.symm hx.2⟩, fun hx =>
+        ⟨hx.1, (hp hx.1).resolve_left hx.2⟩⟩
+    exact heq.symm ▸ hK.inter p.left.isOpen.isClosed_compl
+  have heq : L ∪ R = K := by
+    ext x
+    exact ⟨fun hx => hx.elim And.left And.left, fun hx =>
+      (hp hx).elim (fun h => Or.inl ⟨hx, h⟩) (fun h => Or.inr ⟨hx, h⟩)⟩
+  rcases essentialOfClopenSplit hL hR (p.disjoint.mono inter_subset_right inter_subset_right)
+      (heq.symm ▸ hE) with h | h
+  · exact ⟨L, hL, h, inter_subset_left, Or.inl inter_subset_right⟩
+  · exact ⟨R, hR, h, inter_subset_left, Or.inr inter_subset_right⟩
+
+private lemma essentialInter {K : ℕ → Set Cube} {A B : ℕ → Set Cube}
+    (hK : ∀ i, IsClosed (K i)) (hAnti : Antitone K)
+    (hA : ∀ i, IsClosed (A i)) (hB : ∀ i, IsClosed (B i))
+    (hAB : ∀ i, Disjoint (A i) (B i)) (hE : ∀ i, Essential (K i) A B) :
+    Essential (⋂ i, K i) A B := by
+  classical
+  intro p hp
+  have eventuallySubset {C U : Set Cube} (hC : IsClosed C) (hU : IsOpen U)
+      (hCU : (⋂ i, K i) ∩ C ⊆ U) : ∃ n, K n ∩ C ⊆ U := by
+    by_contra hn
+    push Not at hn
+    let Z n := (K n ∩ C) ∩ Uᶜ
+    have hZ (n : ℕ) : IsClosed (Z n) := ((hK n).inter hC).inter hU.isClosed_compl
+    have hne (n : ℕ) : (Z n).Nonempty := by
+      obtain ⟨x, hx, hxu⟩ := not_subset.mp (hn n)
+      exact ⟨x, hx, hxu⟩
+    obtain ⟨x, hx⟩ := IsCompact.nonempty_iInter_of_sequence_nonempty_isCompact_isClosed Z
+      (fun n => fun _ h => ⟨⟨hAnti (Nat.le_succ n) h.1.1, h.1.2⟩, h.2⟩)
+      hne (hZ 0).isCompact hZ
+    have hxZ (n : ℕ) : x ∈ Z n := mem_iInter.mp hx n
+    exact (hxZ 0).2 (hCU ⟨mem_iInter.mpr fun n => (hxZ n).1.1, (hxZ 0).1.2⟩)
+  have hFinite (n : ℕ) :
+      ∃ N, n ≤ N ∧ ∀ i < n, (p i).admits (K N ∩ A i) (K N ∩ B i) := by
+    induction n with
+    | zero => exact ⟨0, le_rfl, fun i hi => (Nat.not_lt_zero i hi).elim⟩
+    | succ n ih =>
+      obtain ⟨N, hN, hP⟩ := ih
+      obtain ⟨M₁, h₁⟩ := eventuallySubset (hA n) (p n).left.isOpen (hp n).1
+      obtain ⟨M₂, h₂⟩ := eventuallySubset (hB n) (p n).right.isOpen (hp n).2
+      let M := max (n + 1) (max N (max M₁ M₂))
+      refine ⟨M, le_max_left _ _, ?_⟩
+      intro i hi
+      have hNM : N ≤ M := le_trans (le_max_left _ _) (le_max_right _ _)
+      by_cases hin : i < n
+      · exact ⟨fun _ hx => (hP i hin).1 ⟨hAnti hNM hx.1, hx.2⟩,
+          fun _ hx => (hP i hin).2 ⟨hAnti hNM hx.1, hx.2⟩⟩
+      · have hie : i = n := by omega
+        subst i
+        have hM₁ : M₁ ≤ M := le_trans (le_max_left _ _)
+          (le_trans (le_max_right _ _) (le_max_right _ _))
+        have hM₂ : M₂ ≤ M := le_trans (le_max_right _ _)
+          (le_trans (le_max_right _ _) (le_max_right _ _))
+        exact ⟨fun _ hx => h₁ ⟨hAnti hM₁ hx.1, hx.2⟩,
+          fun _ hx => h₂ ⟨hAnti hM₂ hx.1, hx.2⟩⟩
+  choose default hDefault using
+    fun i => opensOfSeparation (separatesClosed (hA i) (hB i) (hAB i))
+  let Z n := K n ∩ ⋂ i < n, (p i).wall
+  have hClosed (n : ℕ) : IsClosed (Z n) :=
+    (hK n).inter (isClosed_iInter fun i => isClosed_iInter fun _ => (p i).closedWall)
+  have hNe (n : ℕ) : (Z n).Nonempty := by
+    obtain ⟨N, hN, hP⟩ := hFinite n
+    let q (i : ℕ) := if i < n then p i else default i
+    have hQ (i : ℕ) : (q i).admits (K N ∩ A i) (K N ∩ B i) := by
+      by_cases hi : i < n
+      · simpa [q, hi] using hP i hi
+      · simpa [q, hi] using (show (default i).admits (K N ∩ A i) (K N ∩ B i) from
+          ⟨fun _ hx => (hDefault i).1 hx.2, fun _ hx => (hDefault i).2 hx.2⟩)
+    obtain ⟨x, hx, hw⟩ := hE N q hQ
+    exact ⟨x, hAnti hN hx, mem_iInter.mpr fun i => mem_iInter.mpr fun hi =>
+      by simpa [q, hi] using mem_iInter.mp hw i⟩
+  obtain ⟨x, hx⟩ := IsCompact.nonempty_iInter_of_sequence_nonempty_isCompact_isClosed Z
+    (fun n => fun _ h => ⟨hAnti (Nat.le_succ n) h.1, mem_iInter.mpr fun i =>
+      mem_iInter.mpr fun hi => mem_iInter.mp (mem_iInter.mp h.2 i) (Nat.lt_succ_of_lt hi)⟩)
+    hNe (hClosed 0).isCompact hClosed
+  have hxZ (n : ℕ) : x ∈ Z n := mem_iInter.mp hx n
+  exact ⟨x, mem_iInter.mpr fun n => (hxZ n).1, mem_iInter.mpr fun i =>
+    mem_iInter.mp (mem_iInter.mp (hxZ (i + 1)).2 i) (Nat.lt_succ_self i)⟩
+
+private lemma strongNonempty {K : Set Cube} (h : Strong K) : K.Nonempty := by
+  classical
+  obtain ⟨A, B, hA, hB, hd, hE⟩ := h
+  choose p hp using fun i => opensOfSeparation (separatesClosed (hA i) (hB i) (hd i))
+  exact (hE p fun i => ⟨fun _ hx => (hp i).1 hx.2, fun _ hx => (hp i).2 hx.2⟩).mono
+    inter_subset_left
+
+private lemma strongSplit {K : Set Cube} (hK : IsClosed K) (h : Strong K) :
+    ∃ L R : Set Cube, IsClosed L ∧ IsClosed R ∧ Strong L ∧ Strong R ∧
+      L ⊆ K ∧ R ⊆ K ∧ Disjoint L R := by
+  classical
+  obtain ⟨A, B, hA, hB, hd, hE⟩ := h
+  let i₀ := Nat.pair 1 0
+  obtain ⟨f, h0, h1, _⟩ :=
+    exists_continuous_zero_one_of_isClosed (hA i₀) (hB i₀) (hd i₀)
+  choose p hp using fun i => opensOfSeparation (separatesClosed (hA i) (hB i) (hd i))
+  have cut (a : ℝ) (ha : 0 < a) (ha' : a < 1) :
+      ∃ J : Set Cube, IsClosed J ∧ Strong J ∧ J ⊆ K ∧ J ⊆ {x | f x = a} := by
+    let d : OpenPair := ⟨⟨f ⁻¹' Iio a, isOpen_Iio.preimage f.continuous⟩,
+      ⟨f ⁻¹' Ioi a, isOpen_Ioi.preimage f.continuous⟩, by
+        rw [disjoint_left]
+        intro x hx hy
+        exact (not_lt_of_ge (le_of_lt (show a < f x from hy))) (show f x < a from hx)⟩
+    let q (n i : ℕ) := if n = 0 ∧ i = 0 then d else p (Nat.pair (n + 1) i)
+    have hq (n i : ℕ) : (q n i).admits (K ∩ A (Nat.pair (n + 1) i))
+        (K ∩ B (Nat.pair (n + 1) i)) := by
+      by_cases hni : n = 0 ∧ i = 0
+      · obtain ⟨rfl, rfl⟩ := hni
+        simp only [q, and_self, ↓reduceIte]
+        constructor
+        · intro x hx
+          change f x < a
+          simpa only [h0 hx.2, Pi.zero_apply] using ha
+        · intro x hx
+          change a < f x
+          simpa only [h1 hx.2, Pi.one_apply] using ha'
+      · simp only [q, hni, ↓reduceIte]
+        exact ⟨fun _ hx => (hp _).1 hx.2, fun _ hx => (hp _).2 hx.2⟩
+    refine ⟨K ∩ ⋂ n, ⋂ i, (q n i).wall, hK.inter (isClosed_iInter fun _ =>
+      isClosed_iInter fun _ => OpenPair.closedWall _), ?_, inter_subset_left, ?_⟩
+    · exact ⟨_, _, fun _ => hA _, fun _ => hB _, fun _ => hd _,
+        essentialAfterPartitions hK hA hB hd hE q hq⟩
+    · intro x hx
+      have hxd : x ∈ d.wall := by
+        simpa only [q, and_self, ↓reduceIte] using mem_iInter.mp (mem_iInter.mp hx.2 0) 0
+      exact le_antisymm (le_of_not_gt fun hn => hxd (Or.inr hn))
+        (le_of_not_gt fun hn => hxd (Or.inl hn))
+  obtain ⟨L, hL, hLs, hLK, hLf⟩ := cut (1 / 3) (by norm_num) (by norm_num)
+  obtain ⟨R, hR, hRs, hRK, hRf⟩ := cut (2 / 3) (by norm_num) (by norm_num)
+  refine ⟨L, R, hL, hR, hLs, hRs, hLK, hRK, disjoint_left.mpr ?_⟩
+  intro x hx hy
+  have hEq : (1 / 3 : ℝ) = 2 / 3 := (hLf hx).symm.trans (hRf hy)
+  norm_num at hEq
+
+private def Incompatible (p : ℕ → OpenPair) (K : Set Cube) : Prop :=
+  ∀ T, Records p T → (K ∩ T).Subsingleton
+
+private lemma strongAgainstRecords {K : Set Cube} (hK : IsClosed K) (hS : Strong K)
+    (p : ℕ → OpenPair) :
+    ∃ L : Set Cube, IsClosed L ∧ Strong L ∧ L ⊆ K ∧ Incompatible p L := by
+  classical
+  by_cases hWall : ∃ i, Strong (K ∩ (p i).wall)
+  · obtain ⟨i, hi⟩ := hWall
+    refine ⟨K ∩ (p i).wall, hK.inter (p i).closedWall, hi, inter_subset_left, ?_⟩
+    intro T hT x hx y hy
+    exact (hx.1.2 (hT.1 i hx.2)).elim
+  · obtain ⟨J, hJ, hJs, hJK, hJW⟩ :=
+      strongAvoidClosed hK hS (fun i => K ∩ (p i).wall)
+        (fun i => hK.inter (p i).closedWall) (not_exists.mp hWall)
+    have hCov (i : ℕ) : (p i).covers J := by
+      intro x hx
+      by_contra h
+      exact disjoint_left.mp (hJW i) hx ⟨hJK hx, h⟩
+    obtain ⟨A, B, hA, hB, hAB, hE⟩ := hJs
+    let State := {Q : Set Cube // IsClosed Q ∧ Essential Q A B ∧ Q ⊆ J}
+    have advance (n : ℕ) (Q : State) :
+        ∃ R : State, R.1 ⊆ Q.1 ∧ (R.1 ⊆ (p n).left ∨ R.1 ⊆ (p n).right) := by
+      obtain ⟨R, hR, hRe, hRq, hSide⟩ := essentialSide Q.2.1 Q.2.2.1 (p n)
+        (Q.2.2.2.trans (hCov n))
+      exact ⟨⟨R, hR, hRe, hRq.trans Q.2.2.2⟩, hRq, hSide⟩
+    let C : ℕ → State := fun n => Nat.rec ⟨J, hJ, hE, Subset.rfl⟩
+      (fun i Q => (advance i Q).choose) n
+    have hAnti : Antitone (fun n => (C n).1) :=
+      antitone_nat_of_succ_le fun n => (advance n (C n)).choose_spec.1
+    let R := ⋂ n, (C n).1
+    refine ⟨R, isClosed_iInter fun n => (C n).2.1, ?_, ?_, ?_⟩
+    · exact ⟨A, B, hA, hB, hAB,
+        essentialInter (fun n => (C n).2.1) hAnti hA hB hAB (fun n => (C n).2.2.1)⟩
+    · exact (iInter_subset _ 0).trans ((C 0).2.2.2.trans hJK)
+    · intro T hT x hx y hy
+      by_contra hxy
+      obtain ⟨i, hxi, hyi⟩ := hT.2 hx.2 hy.2 hxy
+      rcases (advance i (C i)).choose_spec.2 with h | h
+      · exact disjoint_left.mp (p i).disjoint (h (mem_iInter.mp hy.1 (i + 1))) hyi
+      · exact disjoint_left.mp (p i).disjoint hxi (h (mem_iInter.mp hx.1 (i + 1)))
+
+private def CanOmit (K : Set Cube) (i : ℕ) (a : unitInterval) : Prop :=
+  ∃ L : Set Cube, IsClosed L ∧ Strong L ∧ L ⊆ K ∧ ∀ x ∈ L, x i ≠ a
+
+private lemma badValuesSubsingleton {K : Set Cube} (hK : IsClosed K) (hS : Strong K)
+    (i : ℕ) : {a | ¬ CanOmit K i a}.Subsingleton := by
+  have impossible {a b : unitInterval} (hab : a < b)
+      (ha : ¬ CanOmit K i a) (hb : ¬ CanOmit K i b) : False := by
+    obtain ⟨c, hac, hcb⟩ := exists_between hab
+    let L := K ∩ (fun x : Cube => x i) ⁻¹' Iic c
+    let R := K ∩ (fun x : Cube => x i) ⁻¹' Ici c
+    have hL : IsClosed L := hK.inter (isClosed_Iic.preimage (continuous_apply i))
+    have hR : IsClosed R := hK.inter (isClosed_Ici.preimage (continuous_apply i))
+    have hwL : ¬ Strong L := fun hs =>
+      hb ⟨L, hL, hs, inter_subset_left, fun x hx hxb =>
+        not_le_of_gt hcb (hxb ▸ hx.2 : b ≤ c)⟩
+    have hwR : ¬ Strong R := fun hs =>
+      ha ⟨R, hR, hs, inter_subset_left, fun x hx hxa =>
+        not_le_of_gt hac (hxa ▸ hx.2 : c ≤ a)⟩
+    let W : ℕ → Set Cube := fun n => if n = 0 then L else R
+    obtain ⟨J, _, hJs, hJ, hw⟩ := strongAvoidClosed hK hS W
+      (fun n => by by_cases h : n = 0 <;> simp [W, h, hL, hR])
+      (fun n => by by_cases h : n = 0 <;> simp [W, h, hwL, hwR])
+    obtain ⟨x, hx⟩ := strongNonempty hJs
+    rcases le_total (x i) c with h | h
+    · exact disjoint_left.mp (hw 0) hx (by simpa only [W, ↓reduceIte] using
+        (show x ∈ L from ⟨hJ hx, h⟩))
+    · exact disjoint_left.mp (hw 1) hx (by simpa only [W, Nat.one_ne_zero, ↓reduceIte] using
+        (show x ∈ R from ⟨hJ hx, h⟩))
+  intro a ha b hb
+  rcases lt_trichotomy a b with h | h | h
+  · exact (impossible h ha hb).elim
+  · exact h
+  · exact (impossible h hb ha).elim
+
+private lemma chooseOmission {ι : Type} [Finite ι] (K : ι → Set Cube)
+    (hK : ∀ s, IsClosed (K s)) (hS : ∀ s, Strong (K s)) (i : ℕ)
+    {U : Set unitInterval} (hU : IsOpen U) (hUne : U.Nonempty) :
+    ∃ a ∈ U, ∀ s, CanOmit (K s) i a := by
+  classical
+  let Bad : Set unitInterval := ⋃ s, {a | ¬ CanOmit (K s) i a}
+  have hBad : Bad.Finite :=
+    finite_iUnion fun s => (badValuesSubsingleton (hK s) (hS s) i).finite
+  have hOutside : (U \ Bad).Nonempty := by
+    by_contra hNo
+    have hUB : U ⊆ Bad := by
+      intro x hx
+      by_contra hxb
+      exact hNo ⟨x, hx, hxb⟩
+    obtain ⟨x, hx⟩ := hUne
+    let V := U \ (Bad \ {x})
+    have hV : IsOpen V := hU.sdiff (hBad.sdiff.isClosed)
+    have hxV : x ∈ V := ⟨hx, fun hx => hx.2 (mem_singleton x)⟩
+    obtain ⟨y, hy, hne⟩ := preperfect_iff_nhds.mp hU.preperfect x hx V (hV.mem_nhds hxV)
+    exact hy.1.2 ⟨hUB hy.2, hne⟩
+  obtain ⟨a, haU, ha⟩ := hOutside
+  exact ⟨a, haU, fun s => by
+    by_contra h
+    exact ha (mem_iUnion.mpr ⟨s, h⟩)⟩
+
+private abbrev Prefix (n : ℕ) := Fin n → Bool
+
+private structure Level (n : ℕ) where
+  region : Prefix n → Set Cube
+  closedRegion : ∀ s, IsClosed (region s)
+  strongRegion : ∀ s, Strong (region s)
+
+private structure NextLevel {n : ℕ} (C : Level n)
+    (p : ℕ → OpenPair) (i : ℕ) (U : Set unitInterval) where
+  next : Level (n + 1)
+  subsetParent : ∀ s, next.region s ⊆ C.region (Fin.init s)
+  disjointChildren : ∀ s, Disjoint (next.region (Fin.snoc s false)) (next.region (Fin.snoc s true))
+  incompatible : ∀ s, Incompatible p
+    (next.region (Fin.snoc s false) ∪ next.region (Fin.snoc s true))
+  omitted : unitInterval
+  omittedMem : omitted ∈ U
+  omits : ∀ s x, x ∈ next.region s → x i ≠ omitted
+
+private lemma nextLevel {n : ℕ} (C : Level n) (p : ℕ → OpenPair) (i : ℕ)
+    {U : Set unitInterval} (hU : IsOpen U) (hUne : U.Nonempty) :
+    Nonempty (NextLevel C p i U) := by
+  classical
+  choose J hJ hJs hJC hInc using
+    fun s => strongAgainstRecords (C.closedRegion s) (C.strongRegion s) p
+  obtain ⟨a, ha, hCan⟩ := chooseOmission J hJ hJs i hU hUne
+  choose M hM hMs hMJ hOmit using hCan
+  choose L R hL hR hLs hRs hLM hRM hd using fun s => strongSplit (hM s) (hMs s)
+  let F (s : Prefix (n + 1)) := if s (Fin.last n) then R (Fin.init s) else L (Fin.init s)
+  have hF (s : Prefix (n + 1)) : IsClosed (F s) ∧ Strong (F s) ∧ F s ⊆ M (Fin.init s) := by
+    cases hs : s (Fin.last n)
+    · simp only [F, hs, Bool.false_eq_true, ↓reduceIte]
+      exact ⟨hL _, hLs _, hLM _⟩
+    · simp only [F, hs, ↓reduceIte]
+      exact ⟨hR _, hRs _, hRM _⟩
+  refine ⟨⟨⟨F, fun s => (hF s).1, fun s => (hF s).2.1⟩,
+    fun s => (hF s).2.2.trans ((hMJ _).trans (hJC _)), ?_, ?_, a, ha,
+    fun s x hx => hOmit _ x ((hF s).2.2 hx)⟩⟩
+  · intro s
+    simpa [F] using hd s
+  · intro s T hT
+    have hSub : F (Fin.snoc s false) ∪ F (Fin.snoc s true) ⊆ J s := by
+      simpa [F] using union_subset (hLM s |>.trans (hMJ s)) (hRM s |>.trans (hMJ s))
+    intro x hx y hy
+    exact hInc s T hT ⟨hSub hx.1, hx.2⟩ ⟨hSub hy.1, hy.2⟩
+
+private def binaryPrefix (r : ℕ → Bool) (n : ℕ) : Prefix n := fun i => r i
+
+private lemma binaryPrefix_succ (r : ℕ → Bool) (n : ℕ) :
+    binaryPrefix r (n + 1) = Fin.snoc (binaryPrefix r n) (r n) := by
+  exact (Fin.snoc_init_self (fun i : Fin (n + 1) => r i)).symm
+
+private lemma witnessInCube (hCube : Strong (univ : Set Cube)) (p : ℕ → ℕ → OpenPair) :
+    ∃ P : Set Cube,
+      (∀ i : ℕ, Dense ((fun x : Cube => x i) '' P)ᶜ) ∧
+      ∀ T : ℕ → Set Cube, (∀ n, Records (p n) (T n)) → ¬ P ⊆ ⋃ n, T n := by
+  classical
+  obtain ⟨B, hB, hB₀, hBasis⟩ := exists_countable_basis unitInterval
+  have hBne : B.Nonempty := by
+    obtain ⟨s, hs, _, _⟩ := hBasis.exists_subset_of_mem_open
+      (mem_univ (0 : unitInterval)) isOpen_univ
+    exact ⟨s, hs⟩
+  obtain ⟨U, hU⟩ := hB.exists_surjective hBne
+  let pick (n : ℕ) (C : Level n) : NextLevel C (p n) (Nat.unpair n).1 (U (Nat.unpair n).2).1 :=
+    (nextLevel C (p n) (Nat.unpair n).1 (hBasis.isOpen (U _).2)
+      (nonempty_iff_ne_empty.mpr fun h => hB₀ (h ▸ (U _).2))).some
+  let tree : (n : ℕ) → Level n := fun n =>
+    Nat.rec ⟨fun _ => univ, fun _ => isClosed_univ, fun _ => hCube⟩
+      (fun i C => (pick i C).next) n
+  let reg (r : ℕ → Bool) (n : ℕ) := (tree n).region (binaryPrefix r n)
+  have hParent (r : ℕ → Bool) (n : ℕ) : reg r (n + 1) ⊆ reg r n := by
+    simpa only [reg, binaryPrefix_succ r n, Fin.init_snoc] using
+      (pick n (tree n)).subsetParent (Fin.snoc (binaryPrefix r n) (r n))
+  have branch (r : ℕ → Bool) : ∃ x : Cube, ∀ n, x ∈ reg r n := by
+    have hc (n : ℕ) : IsClosed (reg r n) := (tree n).closedRegion _
+    obtain ⟨x, hx⟩ := IsCompact.nonempty_iInter_of_sequence_nonempty_isCompact_isClosed
+      (reg r) (hParent r) (fun n => strongNonempty ((tree n).strongRegion _))
+      (hc 0).isCompact hc
+    exact ⟨x, mem_iInter.mp hx⟩
+  choose g hg using branch
+  have hDistinct (r t : ℕ → Bool) (n : ℕ) (hprefix : binaryPrefix r n = binaryPrefix t n)
+      (hne : r n ≠ t n) : g r ≠ g t := by
+    have hr := hg r (n + 1)
+    have ht := hg t (n + 1)
+    change g r ∈ (pick n (tree n)).next.region (binaryPrefix r (n + 1)) at hr
+    change g t ∈ (pick n (tree n)).next.region (binaryPrefix t (n + 1)) at ht
+    rw [binaryPrefix_succ] at hr
+    rw [binaryPrefix_succ, ← hprefix] at ht
+    intro heq
+    have hd := (pick n (tree n)).disjointChildren (binaryPrefix r n)
+    cases hrv : r n <;> cases htv : t n
+    · exact hne (hrv.trans htv.symm)
+    · rw [hrv] at hr
+      rw [htv] at ht
+      exact disjoint_left.mp hd (heq ▸ hr) ht
+    · rw [hrv] at hr
+      rw [htv] at ht
+      exact disjoint_left.mp hd ht (heq ▸ hr)
+    · exact hne (hrv.trans htv.symm)
+  have hInj : Function.Injective g := by
+    intro r t heq
+    by_contra hrt
+    have hex : ∃ n, r n ≠ t n := by
+      by_contra! h
+      exact hrt (funext h)
+    let n := Nat.find hex
+    have hs : binaryPrefix r n = binaryPrefix t n := by
+      funext i
+      exact not_not.mp (Nat.find_min hex i.isLt)
+    exact hDistinct r t n hs (Nat.find_spec hex) heq
+  refine ⟨range g, ?_, ?_⟩
+  · intro i
+    rw [dense_iff_inter_open]
+    intro O hO hOne
+    obtain ⟨x, hx⟩ := hOne
+    obtain ⟨u, huB, _, huO⟩ := hBasis.exists_subset_of_mem_open hx hO
+    obtain ⟨k, hk⟩ := hU ⟨u, huB⟩
+    let n := Nat.pair i k
+    let d := pick n (tree n)
+    have hIndex : Nat.unpair n = (i, k) := Nat.unpair_pair i k
+    have hIn : d.omitted ∈ O := huO (by simpa only [hk, hIndex] using d.omittedMem)
+    refine ⟨d.omitted, hIn, ?_⟩
+    rintro ⟨z, ⟨r, rfl⟩, hr⟩
+    have hOmit := d.omits (binaryPrefix r (n + 1)) (g r) (hg r (n + 1))
+    exact (by simpa only [hIndex] using hOmit : g r i ≠ d.omitted) hr
+  · intro T hT hCov
+    have hCount (n : ℕ) : (range g ∩ T n).Countable := by
+      let Pn (s : Prefix n) := {x | ∃ r, binaryPrefix r n = s ∧ g r = x ∧ x ∈ T n}
+      have hPn (s : Prefix n) : (Pn s).Subsingleton := by
+        rintro x ⟨r, hr, rfl, hrT⟩ y ⟨t, ht, rfl, htT⟩
+        let d := pick n (tree n)
+        have hmem (a : ℕ → Bool) (ha : binaryPrefix a n = s) :
+            g a ∈ d.next.region (Fin.snoc s false) ∪ d.next.region (Fin.snoc s true) := by
+          have hGa : g a ∈ d.next.region (Fin.snoc s (a n)) := by
+            have hGa := hg a (n + 1)
+            change g a ∈ d.next.region (binaryPrefix a (n + 1)) at hGa
+            rwa [binaryPrefix_succ, ha] at hGa
+          cases hb : a n
+          · exact Or.inl (by simpa only [hb] using hGa)
+          · exact Or.inr (by simpa only [hb] using hGa)
+        exact d.incompatible s (T n) (hT n) ⟨hmem r hr, hrT⟩ ⟨hmem t ht, htT⟩
+      refine (countable_iUnion fun s => (hPn s).countable).mono ?_
+      rintro x ⟨⟨r, rfl⟩, hx⟩
+      exact mem_iUnion.mpr ⟨binaryPrefix r n, r, rfl, rfl, hx⟩
+    have hAll : (range g).Countable := (countable_iUnion hCount).mono (by
+      intro x hx
+      obtain ⟨n, hxn⟩ := mem_iUnion.mp (hCov hx)
+      exact mem_iUnion.mpr ⟨n, ⟨hx, hxn⟩⟩)
+    obtain ⟨f, hf⟩ := hAll.exists_surjective (range_nonempty g)
+    choose r hr using fun n => (f n).2
+    let t (n : ℕ) : Bool := !(r n n)
+    obtain ⟨n, hn⟩ := hf ⟨g t, mem_range_self t⟩
+    have ht : r n = t := hInj ((hr n).trans (congrArg Subtype.val hn))
+    have hb := congrFun ht n
+    cases h : r n n <;> simp [t, h] at hb
+
+private def prepend (a : unitInterval) (x : Cube) : Cube
+  | 0 => a
+  | n + 1 => x n
+
+private lemma continuous_prepend (a : unitInterval) : Continuous (prepend a) := by
+  apply continuous_pi
+  intro n
+  cases n with
+  | zero => exact continuous_const
+  | succ n => exact continuous_apply n
+
+private def pullbackPair (a : unitInterval) (p : OpenPair) : OpenPair :=
+  ⟨⟨prepend a ⁻¹' p.left, p.left.isOpen.preimage (continuous_prepend a)⟩,
+    ⟨prepend a ⁻¹' p.right, p.right.isOpen.preimage (continuous_prepend a)⟩,
+    p.disjoint.preimage _⟩
+
+private lemma pullbackRecords (a : unitInterval) (p : ℕ → OpenPair) {S : Set Cube}
+    (h : Records p S) : Records (fun i => pullbackPair a (p i)) (prepend a ⁻¹' S) := by
+  refine ⟨fun i => fun _ hx => h.1 i hx, ?_⟩
+  intro x hx y hy hxy
+  exact h.2 hx hy (fun heq => hxy (funext fun n => congrFun heq (n + 1)))
+
+private abbrev CoverCode := ℕ → ℕ → OpenPair
+
+private lemma encodesOpens : ∃ encode : Opens Cube → ℕ → Bool, Function.Injective encode := by
+  classical
+  obtain ⟨B, hB, _, hBasis⟩ := exists_countable_basis Cube
+  obtain ⟨u, hu⟩ := countable_iff_exists_subset_range.mp hB
+  let encode (U : Opens Cube) (n : ℕ) := decide (u n ⊆ (U : Set Cube))
+  refine ⟨encode, ?_⟩
+  intro U V hUV
+  have sub (U V : Opens Cube) (he : encode U = encode V) : (U : Set Cube) ⊆ V := by
+    intro x hx
+    obtain ⟨b, hb, hxb, hbU⟩ := hBasis.exists_subset_of_mem_open hx U.isOpen
+    obtain ⟨n, hn⟩ := hu hb
+    have hnU : u n ⊆ (U : Set Cube) := hn.symm ▸ hbU
+    have hnV : u n ⊆ (V : Set Cube) := by
+      have hnEq := congrFun he n
+      simpa [encode, hnU] using hnEq.symm
+    exact hnV (hn.symm ▸ hxb)
+  exact le_antisymm (sub U V hUV) (sub V U hUV.symm)
+
+private lemma encodesCoverCodes : ∃ encode : CoverCode → ℕ → Bool, Function.Injective encode := by
+  classical
+  obtain ⟨encodeOpen, hOpen⟩ := encodesOpens
+  let branch (p : CoverCode) (i j b : ℕ) : Opens Cube :=
+    if b = 0 then (p i j).left else (p i j).right
+  let encode (p : CoverCode) (m : ℕ) :=
+    let (i, r) := Nat.unpair m
+    let (j, s) := Nat.unpair r
+    let (b, k) := Nat.unpair s
+    encodeOpen (branch p i j b) k
+  refine ⟨encode, ?_⟩
+  intro p q hpq
+  have he (i j b : ℕ) : branch p i j b = branch q i j b := by
+    apply hOpen
+    funext k
+    simpa only [encode, Nat.unpair_pair] using
+      congrFun hpq (Nat.pair i (Nat.pair j (Nat.pair b k)))
+  have hx (i j : ℕ) : (p i j).left = (q i j).left :=
+    by simpa only [branch, ↓reduceIte] using he i j 0
+  have hy (i j : ℕ) : (p i j).right = (q i j).right :=
+    by simpa only [branch, Nat.one_ne_zero, ↓reduceIte] using he i j 1
+  funext i j
+  have extPair (a b : OpenPair) (h₁ : a.left = b.left) (h₂ : a.right = b.right) : a = b := by
+    cases a
+    cases b
+    congr
+  exact extPair _ _ (hx i j) (hy i j)
+
+private lemma codePoints :
+    ∃ key : CoverCode → unitInterval, Function.Injective key ∧ Dense (range key)ᶜ := by
+  classical
+  obtain ⟨encode, he⟩ := encodesCoverCodes
+  let f (p : CoverCode) : cantorSet := cantorSetHomeomorphNatToBool.symm (encode p)
+  let key (p : CoverCode) : unitInterval := ⟨f p, cantorSet_subset_unitInterval (f p).2⟩
+  refine ⟨key, ?_, ?_⟩
+  · intro p q h
+    exact he (cantorSetHomeomorphNatToBool.symm.injective
+      (Subtype.ext (congrArg (fun x : unitInterval => (x : ℝ)) h)))
+  · rw [dense_iff_inter_open]
+    intro U hU hUe
+    by_contra hNo
+    have hUsub : U ⊆ range key := by
+      intro x hx
+      by_contra h
+      exact hNo ⟨x, hx, h⟩
+    obtain ⟨x, hx⟩ := hUe
+    obtain ⟨V, hV, rfl⟩ := isOpen_induced_iff.mp hU
+    obtain ⟨ε, hε, hb⟩ := Metric.isOpen_iff.mp hV (x : ℝ) hx
+    let L := Metric.ball (x : ℝ) ε ∩ (Icc 0 1 : Set ℝ)
+    have hPre : IsPreconnected L :=
+      ((convex_ball (x : ℝ) ε).inter (convex_Icc (0 : ℝ) 1)).isPreconnected
+    have hSub : L ⊆ cantorSet := by
+      intro y hy
+      obtain ⟨p, hp⟩ := hUsub (show (⟨y, hy.2⟩ : unitInterval) ∈
+        Subtype.val ⁻¹' V from hb hy.1)
+      rw [← show (key p : ℝ) = y from congrArg Subtype.val hp]
+      exact (f p).2
+    let W : Set unitInterval := Subtype.val ⁻¹' Metric.ball (x : ℝ) ε
+    have hW : IsOpen W := Metric.isOpen_ball.preimage continuous_subtype_val
+    have hxW : x ∈ W := Metric.mem_ball_self hε
+    obtain ⟨y, hy, hne⟩ := preperfect_iff_nhds.mp hW.preperfect x hxW W (hW.mem_nhds hxW)
+    let Z : Set cantorSet := Subtype.val ⁻¹' L
+    have hZ : IsPreconnected Z := Topology.IsInducing.subtypeVal.isPreconnected_image.mp (by
+      simpa only [Z, Subtype.image_preimage_coe, inter_eq_right.mpr hSub] using hPre)
+    have hSingle : (cantorSetHomeomorphNatToBool '' Z).Subsingleton :=
+      (hZ.image _ cantorSetHomeomorphNatToBool.continuous.continuousOn).subsingleton
+    let cx : cantorSet := ⟨x, hSub ⟨hxW, x.2⟩⟩
+    let cy : cantorSet := ⟨y, hSub ⟨hy.2, y.2⟩⟩
+    exact hne (Subtype.ext (congrArg (fun x : cantorSet => (x : ℝ)) (cantorSetHomeomorphNatToBool.injective
+      (hSingle ⟨cy, ⟨hy.2, y.2⟩, rfl⟩ ⟨cx, ⟨hxW, x.2⟩, rfl⟩))))
+
+private def sectionValues (S : Set Cube) (s : List unitInterval) : Set unitInterval :=
+  {a | ∃ x ∈ S, List.ofFn (fun i : Fin s.length => x i) = s ∧ x s.length = a}
+
+private lemma hasDenseSections_of_coordinateRanges (S : Set Cube)
+    (h : ∀ n : ℕ, Dense ((fun x : Cube => x n) '' S)ᶜ) :
+    ∀ s, Dense (sectionValues S s)ᶜ := by
+  intro s
+  apply (h s.length).mono
+  intro a ha hmem
+  obtain ⟨x, hx, _, hxa⟩ := hmem
+  exact ha ⟨x, hx, hxa⟩
+
+private lemma subset_HD_sections (S : Set Cube) : S ⊆ HD (fun s => (sectionValues S s)ᶜ) := by
+  classical
+  intro x hx n
+  simp only [mem_compl_iff, not_not]
+  have hlen : (List.ofFn (fun i : Fin n => x i)).length = n := List.length_ofFn
+  refine ⟨x, hx, ?_, ?_⟩
+  · apply List.ext_getElem
+    · simp
+    · intro i hi₁ hi₂
+      simp
+  · simp
+
+private lemma existsRecords (S : Set Cube) (hS : TotallySeparatedSpace S) :
+    ∃ p : ℕ → OpenPair, Records p S := by
+  classical
+  have hpair : S.Pairwise (fun x y => ∃ p : OpenPair, p.covers S ∧ p.separates x y) := by
+    intro x hx y hy hxy
+    have hne : (⟨x, hx⟩ : S) ≠ ⟨y, hy⟩ := fun h => hxy (congrArg Subtype.val h)
+    obtain ⟨u, v, hu, hv, hxu, hyv, hcov, hd⟩ :=
+      hS.isTotallySeparated_univ (mem_univ (⟨x, hx⟩ : S)) (mem_univ (⟨y, hy⟩ : S)) hne
+    obtain ⟨U, hU, rfl⟩ := isOpen_induced_iff.mp hu
+    obtain ⟨V, hV, rfl⟩ := isOpen_induced_iff.mp hv
+    have hdU : Disjoint U (S ∩ V) := by
+      rw [disjoint_left]
+      intro z hzU hz
+      exact (disjoint_left.mp hd) (a := (⟨z, hz.1⟩ : S)) hzU hz.2
+    have hdV : Disjoint (S ∩ U) V := by
+      rw [disjoint_left]
+      intro z hz hzV
+      exact (disjoint_left.mp hd) (a := (⟨z, hz.1⟩ : S)) hz.2 hzV
+    obtain ⟨L, R, hL, hR, hSL, hSR, hLR⟩ :=
+      separatedNhds_iff_disjoint.mpr
+        (completely_normal ((hdV.closure_left hV).mono_right inter_subset_right)
+          ((hdU.closure_right hU).mono_left inter_subset_right))
+    refine ⟨⟨⟨L, hL⟩, ⟨R, hR⟩, hLR⟩, ?_, hSL ⟨hx, hxu⟩, hSR ⟨hy, hyv⟩⟩
+    intro z hz
+    rcases hcov (mem_univ (⟨z, hz⟩ : S)) with h | h
+    · exact Or.inl (hSL ⟨hz, h⟩)
+    · exact Or.inr (hSR ⟨hz, h⟩)
+  let I := {p : OpenPair // p.covers S}
+  let rectangle (p : I) : Set (Cube × Cube) := (p.1.left : Set Cube) ×ˢ (p.1.right : Set Cube)
+  obtain ⟨J, hJ, hEq⟩ := isOpen_iUnion_countable rectangle
+    (fun p => p.1.left.isOpen.prod p.1.right.isOpen)
+  have : Nonempty I := ⟨⟨⟨⟨univ, isOpen_univ⟩, ⟨∅, isOpen_empty⟩, disjoint_empty _⟩,
+    by intro z _; exact Or.inl (mem_univ z)⟩⟩
+  obtain ⟨f, hf⟩ := countable_iff_exists_subset_range.mp hJ
+  refine ⟨fun i => (f i).1, fun i => (f i).2, ?_⟩
+  intro x hx y hy hxy
+  obtain ⟨q, hq, hxyq⟩ := hpair hx hy hxy
+  have hxyUnion : (x, y) ∈ ⋃ p, rectangle p := mem_iUnion.mpr ⟨⟨q, hq⟩, hxyq⟩
+  rw [← hEq] at hxyUnion
+  obtain ⟨p, hp⟩ := mem_iUnion.mp hxyUnion
+  obtain ⟨hpJ, hp⟩ := mem_iUnion.mp hp
+  obtain ⟨i, rfl⟩ := hf hpJ
+  exact ⟨i, hp⟩
+
 open scoped BigOperators
 
-namespace OMA.X_mo_427199
+-- The cubical calculation uses parity, so each interior face cancels with
+-- its second occurrence. This gives the finite cube partition lemma.
+namespace CubeGrid
 
-noncomputable section
+variable {ι : Type} [DecidableEq ι]
 
-/-- Augmented simplicial chains with coefficients modulo two. -/
-abbrev Chain (A : Type*) := Finset A →₀ ZMod 2
+abbrev Vertex (ι : Type) := ι → ℕ
+abbrev Form (ι : Type) := Finset ι → Vertex ι → ZMod 2
 
-private theorem add_self_binary (a : ZMod 2) : a + a = 0 := by
-  have h : (2 : ZMod 2) = 0 := by decide
-  rw [← two_mul, h, zero_mul]
+def advance (x : Vertex ι) (i : ι) : Vertex ι := x + Pi.single i 1
 
-def simplex {A : Type*} (s : Finset A) : Chain A :=
-  Finsupp.single s 1
+theorem add_self_zero (x : ZMod 2) : x + x = 0 := by
+  rw [← two_mul, (show (2 : ZMod 2) = 0 by decide), zero_mul]
 
-def dSimplex {A : Type*} (s : Finset A) : Chain A := by
+theorem symmetric_pairs_zero [LinearOrder ι] (s : Finset ι) (f : ι → ι → ZMod 2)
+    (h : ∀ i j, f i j = f j i) :
+    (∑ i ∈ s, ∑ j ∈ s.erase i, f i j) = 0 := by
   classical
-  exact ∑ x ∈ s, simplex (s.erase x)
+  have hErase (i : ι) : s.erase i = s.filter (· ≠ i) := by
+    ext j
+    simp [and_comm]
+  have hTerm (i : ι) :
+      (∑ j ∈ s.erase i, f i j) =
+        ∑ j ∈ s, ((if i < j then f i j else 0) + (if j < i then f i j else 0)) := by
+    rw [hErase, Finset.sum_filter]
+    apply Finset.sum_congr rfl
+    intro j _
+    rcases lt_trichotomy i j with hij | rfl | hji
+    · simp [hij, hij.ne', not_lt_of_ge hij.le]
+    · simp
+    · simp [hji, hji.ne, not_lt_of_ge hji.le]
+  simp_rw [hTerm, Finset.sum_add_distrib]
+  have hSwap :
+      (∑ i ∈ s, ∑ j ∈ s, if j < i then f i j else 0) =
+        ∑ i ∈ s, ∑ j ∈ s, if i < j then f i j else 0 := by
+    rw [Finset.sum_comm]
+    simp_rw [h]
+  rw [hSwap, add_self_zero]
 
-def boundary {A : Type*} : Chain A →ₗ[ZMod 2] Chain A :=
-  Finsupp.lsum ℕ (fun s => LinearMap.smulRight (LinearMap.id) (dSimplex s))
+def differential (F : Form ι) (s : Finset ι) (x : Vertex ι) : ZMod 2 :=
+  ∑ i ∈ s, (F (s.erase i) (advance x i) + F (s.erase i) x)
 
-@[simp] theorem boundary_simplex {A : Type*} (s : Finset A) :
-    boundary (simplex s) = dSimplex s := by
-  simp [boundary, simplex]
+theorem differential_squared [LinearOrder ι] (F : Form ι) :
+    differential (differential F) = 0 := by
+  funext s x
+  let f (i j : ι) :=
+    (F ((s.erase i).erase j) (advance (advance x i) j) +
+      F ((s.erase i).erase j) (advance x i)) +
+    (F ((s.erase i).erase j) (advance x j) +
+      F ((s.erase i).erase j) x)
+  change differential (differential F) s x = 0
+  have hEq : differential (differential F) s x = ∑ i ∈ s, ∑ j ∈ s.erase i, f i j := by
+    unfold differential
+    simp_rw [f, Finset.sum_add_distrib]
+  rw [hEq]
+  apply symmetric_pairs_zero
+  intro i j
+  have hShift : advance (advance x i) j = advance (advance x j) i := by
+    exact add_right_comm x (Pi.single i 1) (Pi.single j 1)
+  dsimp only [f]
+  have he : (s.erase i).erase j = (s.erase j).erase i := by
+    ext k
+    simp [Finset.mem_erase, and_left_comm]
+  rw [he, hShift]
+  abel
 
-private def coneSimplex {A : Type*} (v : A) (s : Finset A) : Chain A := by
-  classical
-  exact if v ∈ s then 0 else simplex (insert v s)
+def volume : List (Vertex ι → ZMod 2) → Form ι
+  | [] => fun s _ => if s = ∅ then 1 else 0
+  | f :: fs => differential (fun s x => f x * volume fs s x)
 
-def cone {A : Type*} (v : A) : Chain A →ₗ[ZMod 2] Chain A :=
-  Finsupp.lsum ℕ (fun s => LinearMap.smulRight (LinearMap.id) (coneSimplex v s))
+theorem differential_volume [LinearOrder ι] (fs : List (Vertex ι → ZMod 2)) :
+    differential (volume fs) = 0 := by
+  funext s x
+  cases fs with
+  | nil =>
+    change (∑ i ∈ s, ((if s.erase i = ∅ then (1 : ZMod 2) else 0) +
+      (if s.erase i = ∅ then 1 else 0))) = 0
+    simp only [add_self_zero, Finset.sum_const_zero]
+  | cons f fs =>
+    exact congrFun (congrFun (differential_squared _) s) x
 
-@[simp] theorem cone_simplex {A : Type*} (v : A) (s : Finset A) :
-    cone v (simplex s) = coneSimplex v s := by
-  simp [cone, simplex]
+def inCell (s : Finset ι) (x y : Vertex ι) : Prop :=
+  ∀ i, y i = x i ∨ i ∈ s ∧ y i = x i + 1
 
-theorem boundary_cone_simplex {A : Type*} (v : A) (s : Finset A) :
-    boundary (cone v (simplex s)) + cone v (boundary (simplex s)) = simplex s := by
-  classical
-  simp only [boundary_simplex, cone_simplex]
-  by_cases h : v ∈ s
-  · rw [show coneSimplex v s = 0 by simp [coneSimplex, h], map_zero, zero_add]
-    simp only [dSimplex, map_sum, cone_simplex]
-    rw [Finset.sum_eq_single v]
-    · simp [coneSimplex, insert_erase h]
-    · intro x hx hxv
-      simp [coneSimplex, mem_erase.mpr ⟨Ne.symm hxv, h⟩]
-    · simp [h]
-  · simp only [coneSimplex, h, if_false, boundary_simplex, dSimplex, map_sum, cone_simplex]
-    rw [Finset.sum_insert h]
-    simp only [erase_insert h]
-    rw [add_assoc]
-    have hzero : (∑ x ∈ s, simplex ((insert v s).erase x)) +
-        (∑ x ∈ s, if v ∈ s.erase x then 0 else simplex (insert v (s.erase x))) = 0 := by
-      rw [← Finset.sum_add_distrib]
-      apply Finset.sum_eq_zero
-      intro x hx
-      rw [if_neg (fun h' => h (mem_of_mem_erase h'))]
-      have hvx : v ≠ x := fun e => h (e ▸ hx)
-      rw [Finset.erase_insert_of_ne hvx]
-      ext t
-      exact add_self_binary _
-    rw [hzero, add_zero]
+theorem inFace {s : Finset ι} {x y : Vertex ι} {i : ι} (hi : i ∈ s)
+    (hy : inCell (s.erase i) (advance x i) y) : inCell s x y := by
+  intro j
+  by_cases hji : j = i
+  · subst j
+    rcases hy i with h | ⟨h, _⟩
+    · exact Or.inr ⟨hi, by simpa [advance] using h⟩
+    · exact (Finset.notMem_erase i s h).elim
+  · rcases hy j with h | ⟨hj, h⟩
+    · exact Or.inl (by simpa [advance, Pi.single_eq_of_ne hji] using h)
+    · exact Or.inr ⟨Finset.mem_of_mem_erase hj, by
+        simpa [advance, Pi.single_eq_of_ne hji] using h⟩
 
-theorem boundary_cone {A : Type*} (v : A) (c : Chain A) :
-    boundary (cone v c) + cone v (boundary c) = c := by
-  have h : boundary.comp (cone v) + (cone v).comp boundary = LinearMap.id := by
-    apply Finsupp.lhom_ext'
-    intro s
-    apply LinearMap.ext_ring
-    exact boundary_cone_simplex v s
-  exact DFunLike.congr_fun h c
+theorem inLowerFace {s : Finset ι} {x y : Vertex ι} {i : ι}
+    (hy : inCell (s.erase i) x y) : inCell s x y := by
+  intro j
+  rcases hy j with h | ⟨hj, h⟩
+  · exact Or.inl h
+  · exact Or.inr ⟨Finset.mem_of_mem_erase hj, h⟩
 
-theorem add_self_chain {A : Type*} (c : Chain A) : c + c = 0 := by
-  ext s
-  exact add_self_binary _
-
-private theorem add_cancel_binary {A : Type*} {a b c : Chain A}
-    (h : a + b = c) : a = c + b := by
-  rw [← h, add_assoc, add_self_chain, add_zero]
-
-theorem boundary_cone_eq {A : Type*} (v : A) (c : Chain A) :
-    boundary (cone v c) = c + cone v (boundary c) :=
-  add_cancel_binary (boundary_cone v c)
-
-theorem boundary_squared_simplex {A : Type*} (s : Finset A) :
-    boundary (boundary (simplex s)) = 0 := by
-  classical
-  induction s using Finset.induction_on with
-  | empty => simp [dSimplex]
-  | @insert v s hv ih =>
-    rw [show simplex (insert v s) = cone v (simplex s) by simp [coneSimplex, hv]]
-    rw [boundary_cone_eq, map_add, boundary_cone_eq, ih, map_zero, add_zero, add_self_chain]
-
-theorem boundary_squared {A : Type*} (c : Chain A) :
-    boundary (boundary c) = 0 := by
-  have h : (boundary : Chain A →ₗ[ZMod 2] Chain A).comp boundary = 0 := by
-    apply Finsupp.lhom_ext'
-    intro s
-    apply LinearMap.ext_ring
-    exact boundary_squared_simplex s
-  exact DFunLike.congr_fun h c
-
-def subdivisionSimplex {A : Type*} (center : Finset A → A) (s : Finset A) : Chain A := by
-  classical
-  exact if s.Nonempty then
-    cone (center s) (∑ x ∈ s.attach, subdivisionSimplex center (s.erase x.val))
-  else simplex s
-termination_by s.card
-decreasing_by
-  classical
-  exact Finset.card_erase_lt_of_mem x.property
-
-theorem subdivisionSimplex_empty {A : Type*} (center : Finset A → A) :
-    subdivisionSimplex center ∅ = simplex ∅ := by
-  rw [subdivisionSimplex]
-  simp
-
-theorem subdivisionSimplex_nonempty {A : Type*} (center : Finset A → A) (s : Finset A)
-    (hs : s.Nonempty) :
-    subdivisionSimplex center s =
-      (by
-        classical
-        exact cone (center s) (∑ x ∈ s, subdivisionSimplex center (s.erase x))) := by
-  classical
-  rw [subdivisionSimplex]
-  simp only [hs, if_true]
-  congr 1
-  exact Finset.sum_attach s (fun x : A => subdivisionSimplex center (s.erase x))
-
-def subdivision {A : Type*} (center : Finset A → A) : Chain A →ₗ[ZMod 2] Chain A :=
-  Finsupp.lsum ℕ (fun s => LinearMap.smulRight (LinearMap.id) (subdivisionSimplex center s))
-
-@[simp] theorem subdivision_simplex {A : Type*} (center : Finset A → A) (s : Finset A) :
-    subdivision center (simplex s) = subdivisionSimplex center s := by
-  simp [subdivision, simplex]
-
-theorem subdivision_cone_boundary {A : Type*} (center : Finset A → A) {s : Finset A}
-    (hs : s.Nonempty) :
-    subdivision center (simplex s) = cone (center s) (subdivision center (boundary (simplex s))) := by
-  classical
-  rw [boundary_simplex, dSimplex, map_sum, subdivision_simplex, subdivisionSimplex_nonempty center s hs]
-  simp only [subdivision_simplex]
-
-theorem boundary_subdivision_simplex {A : Type*} (center : Finset A → A) (s : Finset A) :
-    boundary (subdivision center (simplex s)) = subdivision center (boundary (simplex s)) := by
-  classical
-  induction s using Finset.strongInductionOn with
-  | _ s ih =>
-    rcases s.eq_empty_or_nonempty with rfl | hs
-    · simp [subdivisionSimplex_empty, dSimplex, map_zero]
-    rw [subdivision_cone_boundary center hs, boundary_cone_eq]
-    have h : boundary (subdivision center (boundary (simplex s))) = 0 := by
+theorem volume_zero_of_constant [LinearOrder ι] (fs : List (Vertex ι → ZMod 2))
+    (s : Finset ι) (x : Vertex ι) (f : Vertex ι → ZMod 2) (hf : f ∈ fs)
+    (c : ZMod 2) (hc : ∀ y, inCell s x y → f y = c) : volume fs s x = 0 := by
+  induction fs generalizing s x with
+  | nil => simp at hf
+  | cons g gs ih =>
+    change (∑ i ∈ s, (g (advance x i) * volume gs (s.erase i) (advance x i) +
+      g x * volume gs (s.erase i) x)) = 0
+    rcases List.mem_cons.mp hf with rfl | h
+    · have hBase : f x = c := hc x (fun i => Or.inl rfl)
+      have hUp (i : ι) (hi : i ∈ s) : f (advance x i) = c :=
+        hc _ (inFace hi (fun j => Or.inl rfl))
       calc
-        _ = subdivision center (boundary (boundary (simplex s))) := by
-          simp only [boundary_simplex, dSimplex, map_sum]
-          exact Finset.sum_congr rfl fun x hx => by
-            simpa only [boundary_simplex, dSimplex, map_sum] using
-              ih (s.erase x) (Finset.erase_ssubset hx)
-        _ = 0 := by rw [boundary_squared, map_zero]
-    rw [h, map_zero, add_zero]
+        _ = c * differential (volume gs) s x := by
+          unfold differential
+          rw [Finset.mul_sum]
+          apply Finset.sum_congr rfl
+          intro i hi
+          rw [hUp i hi, hBase, mul_add]
+        _ = 0 := by rw [differential_volume]; rfl
+    · apply Finset.sum_eq_zero
+      intro i hi
+      rw [ih (s.erase i) (advance x i) h (fun y hy => hc y (inFace hi hy)),
+        ih (s.erase i) x h (fun y hy => hc y (inLowerFace hy)), mul_zero, mul_zero, add_zero]
 
-theorem boundary_subdivision {A : Type*} (center : Finset A → A) (c : Chain A) :
-    boundary (subdivision center c) = subdivision center (boundary c) := by
-  have h : boundary.comp (subdivision center) = (subdivision center).comp boundary := by
-    apply Finsupp.lhom_ext'
-    intro s
-    apply LinearMap.ext_ring
-    exact boundary_subdivision_simplex center s
-  exact DFunLike.congr_fun h c
+end CubeGrid
 
-def labelSimplex {A B : Type*} (f : A → B) (s : Finset A) : Chain B := by
-  classical
-  exact if Set.InjOn f (s : Set A) then simplex (s.image f) else 0
+namespace CubeGrid
+variable {ι : Type} [Fintype ι] [DecidableEq ι]
 
-def label {A B : Type*} (f : A → B) : Chain A →ₗ[ZMod 2] Chain B :=
-  Finsupp.lsum ℕ (fun s => LinearMap.smulRight (LinearMap.id) (labelSimplex f s))
+def shift (x : Vertex ι) (i : ι) (k : ℕ) : Vertex ι := x + Pi.single i k
 
-@[simp] theorem label_simplex {A B : Type*} (f : A → B) (s : Finset A) :
-    label f (simplex s) = labelSimplex f s := by
-  simp [label, simplex]
+def node {m : ℕ} (s : Finset ι) (x : Vertex ι) (z : ι → Fin m) : Vertex ι :=
+  fun j => if j ∈ s then x j + z j else x j
 
-theorem label_cone_simplex {A B : Type*} (f : A → B) (v : A) (s : Finset A) :
-    label f (cone v (simplex s)) = cone (f v) (label f (simplex s)) := by
-  classical
-  simp only [label_simplex, cone_simplex, coneSimplex]
-  by_cases hv : v ∈ s
-  · by_cases hj : Set.InjOn f (s : Set A)
-    · simp [hv, labelSimplex, hj, coneSimplex, Finset.mem_image_of_mem f hv]
-    · simp [hv, labelSimplex, hj]
-  · by_cases hj : Set.InjOn f (s : Set A)
-    · by_cases hm : f v ∈ s.image f
-      · obtain ⟨x, hx, he⟩ := Finset.mem_image.mp hm
-        have hni : ¬ Set.InjOn f (↑(insert v s) : Set A) := by
-          intro h
-          exact hv ((h (by simp) (by simpa using Or.inr hx) he.symm) ▸ hx)
-        rw [Finset.coe_insert] at hni
-        simp [hv, labelSimplex, hj, hm, coneSimplex, hni]
-      · have hi : Set.InjOn f (↑(insert v s) : Set A) := by
-          rw [Finset.coe_insert]
-          intro x hx y hy he
-          rcases hx with (rfl | hx) <;> rcases hy with (rfl | hy)
-          · rfl
-          · exact (hm (Finset.mem_image.mpr ⟨y, hy, he.symm⟩)).elim
-          · exact (hm (Finset.mem_image.mpr ⟨x, hx, he⟩)).elim
-          · exact hj hx hy he
-        rw [Finset.coe_insert] at hi
-        simp [hv, labelSimplex, hj, hm, coneSimplex, hi]
-    · have hni : ¬ Set.InjOn f (↑(insert v s) : Set A) :=
-        fun h => hj (h.mono (by simp))
-      rw [Finset.coe_insert] at hni
-      simp [hv, labelSimplex, hj, hni]
+def gridSum (m : ℕ) (F : Form ι) (s : Finset ι) (x : Vertex ι) : ZMod 2 :=
+  ∑ z : ι → Fin m, F s (node s x z)
 
-theorem label_cone {A B : Type*} (f : A → B) (v : A) (c : Chain A) :
-    label f (cone v c) = cone (f v) (label f c) := by
-  have h : (label f).comp (cone v) = (cone (f v)).comp (label f) := by
-    apply Finsupp.lhom_ext'
-    intro s
-    apply LinearMap.ext_ring
-    exact label_cone_simplex f v s
-  exact DFunLike.congr_fun h c
+def splitArray {m : ℕ} (i : ι) :
+    (({j : ι // j ≠ i} → Fin m) × Fin m) ≃ (ι → Fin m) where
+  toFun := fun z j => if h : j = i then z.2 else z.1 ⟨j, h⟩
+  invFun := fun z => (fun j => z j, z i)
+  left_inv := by
+    rintro ⟨r, k⟩
+    apply Prod.ext
+    · funext j
+      exact dif_neg j.2
+    · exact dif_pos rfl
+  right_inv := by
+    intro z
+    funext j
+    by_cases h : j = i
+    · subst j
+      exact dif_pos rfl
+    · exact dif_neg h
 
-theorem boundary_label_simplex {A B : Type*} (f : A → B) (s : Finset A) :
-    boundary (label f (simplex s)) = label f (boundary (simplex s)) := by
-  classical
-  induction s using Finset.induction_on with
-  | empty => simp [labelSimplex, dSimplex]
-  | @insert v s hv ih =>
-    rw [show simplex (insert v s) = cone v (simplex s) by simp [coneSimplex, hv]]
-    rw [label_cone, boundary_cone_eq, boundary_cone_eq, map_add, label_cone, ih]
+theorem split_sum {m : ℕ} (i : ι) (f : (ι → Fin m) → ZMod 2) :
+    (∑ z : ι → Fin m, f z) = ∑ r : {j : ι // j ≠ i} → Fin m, ∑ k : Fin m,
+      f (splitArray i (r, k)) := by
+  calc
+    _ = ∑ z : ({j : ι // j ≠ i} → Fin m) × Fin m, f (splitArray i z) :=
+      ((splitArray i).sum_comp f).symm
+    _ = _ := Fintype.sum_prod_type _
 
-theorem boundary_label {A B : Type*} (f : A → B) (c : Chain A) :
-    boundary (label f c) = label f (boundary c) := by
-  have h : boundary.comp (label f) = (label f).comp boundary := by
-    apply Finsupp.lhom_ext'
-    intro s
-    apply LinearMap.ext_ring
-    exact boundary_label_simplex f s
-  exact DFunLike.congr_fun h c
+theorem telescope (f : ℕ → ZMod 2) (m : ℕ) :
+    (∑ k : Fin m, (f (k.val + 1) + f k.val)) = f m + f 0 := by
+  induction m with
+  | zero => simp [add_self_zero]
+  | succ m ih =>
+    rw [Fin.sum_univ_castSucc]
+    change (∑ k : Fin m, (f (k.val + 1) + f k.val)) +
+      (f (m + 1) + f m) = f (m + 1) + f 0
+    rw [ih]
+    calc
+      _ = (f (m + 1) + f 0) + (f m + f m) := by abel
+      _ = _ := by rw [add_self_zero, add_zero]
 
-theorem mem_support_simplex {A : Type*} {s t : Finset A} :
-    t ∈ (simplex s).support ↔ t = s := by
-  simp [simplex]
+theorem grid_face_sum {m : ℕ} (hm : (m : ZMod 2) = 1) (F : Form ι)
+    (s : Finset ι) (x : Vertex ι) (i : ι) (hi : i ∈ s) :
+    (∑ z : ι → Fin m, (F (s.erase i) (advance (node s x z) i) +
+      F (s.erase i) (node s x z))) =
+    gridSum m F (s.erase i) (shift x i m) + gridSum m F (s.erase i) x := by
+  unfold gridSum
+  rw [← Finset.sum_add_distrib, split_sum i, split_sum i]
+  apply Finset.sum_congr rfl
+  intro r _
+  let line (k : ℕ) (j : ι) : ℕ :=
+    if hj : j = i then x j + k else
+      if j ∈ s then x j + (r ⟨j, hj⟩).val else x j
+  have hNode (k : Fin m) : node s x (splitArray i (r, k)) = line k := by
+    funext j
+    by_cases hj : j = i
+    · subst j
+      simp [node, splitArray, line, hi]
+    · simp [node, splitArray, line, hj]
+  have hAdvance (k : ℕ) : advance (line k) i = line (k + 1) := by
+    funext j
+    by_cases hj : j = i
+    · subst j
+      simp [advance, line, Nat.add_assoc]
+    · simp [advance, line, hj]
+  have hLow (k : Fin m) : node (s.erase i) x (splitArray i (r, k)) = line 0 := by
+    funext j
+    by_cases hj : j = i
+    · subst j
+      simp [node, line]
+    · simp [node, splitArray, line, hj, Finset.mem_erase]
+  have hHigh (k : Fin m) :
+      node (s.erase i) (shift x i m) (splitArray i (r, k)) = line m := by
+    funext j
+    by_cases hj : j = i
+    · subst j
+      simp [node, line, shift]
+    · simp [node, splitArray, line, hj, Finset.mem_erase, shift]
+  simp_rw [hNode, hAdvance, hLow, hHigh]
+  rw [telescope (fun k => F (s.erase i) (line k)), Finset.sum_const]
+  simp [nsmul_eq_mul, hm]
 
-theorem linear_support {A B : Type*} (F : Chain A →ₗ[ZMod 2] Chain B)
-    {c : Chain A} {t : Finset B} (ht : t ∈ (F c).support) :
-    ∃ s ∈ c.support, t ∈ (F (simplex s)).support := by
-  classical
-  by_contra! h
-  have hf : F c = ∑ s ∈ c.support, c s • F (simplex s) := by
-    conv_lhs => rw [← Finsupp.sum_single c]
-    simp [Finsupp.sum, simplex, ← map_smul]
-  apply (Finsupp.mem_support_iff.mp ht)
-  rw [hf, Finsupp.finsetSum_apply]
-  apply Finset.sum_eq_zero
-  intro s hs
-  have hz : F (simplex s) t = 0 :=
-    Finsupp.notMem_support_iff.mp (h s hs)
-  simp [Finsupp.smul_apply, hz]
-
-theorem linear_support_sum {I A : Type*} (s : Finset I) (f : I → Chain A)
-    {t : Finset A} (ht : t ∈ (∑ i ∈ s, f i).support) :
-    ∃ i ∈ s, t ∈ (f i).support := by
-  classical
-  by_contra! h
-  apply Finsupp.mem_support_iff.mp ht
-  rw [Finsupp.finsetSum_apply]
-  apply Finset.sum_eq_zero
+theorem gridStokes {m : ℕ} (hm : (m : ZMod 2) = 1) (F : Form ι)
+    (s : Finset ι) (x : Vertex ι) :
+    gridSum m (differential F) s x =
+      ∑ i ∈ s, (gridSum m F (s.erase i) (shift x i m) + gridSum m F (s.erase i) x) := by
+  unfold gridSum at ⊢
+  unfold differential
+  rw [Finset.sum_comm]
+  apply Finset.sum_congr rfl
   intro i hi
-  exact Finsupp.notMem_support_iff.mp (h i hi)
+  exact grid_face_sum hm F s x i hi
 
-theorem mem_subdivision_of_nonempty {A : Type*} (center : Finset A → A)
-    {s t : Finset A} (hs : s.Nonempty) (ht : t ∈ (subdivisionSimplex center s).support) :
-    ∃ x ∈ s, ∃ u ∈ (subdivisionSimplex center (by classical exact s.erase x)).support,
-      center s ∉ u ∧ t = (by classical exact insert (center s) u) := by
+end CubeGrid
+
+namespace CubeGrid
+variable {ι : Type} [DecidableEq ι]
+
+def ValidBase (m : ℕ) (s : Finset ι) (x : Vertex ι) : Prop :=
+  (∀ i ∈ s, x i = 0) ∧ (∀ i, x i ≤ m)
+
+omit [DecidableEq ι] in
+theorem ValidBase.mono {m : ℕ} {s t : Finset ι} {x : Vertex ι} (h : ValidBase m s x) (hst : t ⊆ s) :
+    ValidBase m t x := ⟨fun i hi => h.1 i (hst hi), h.2⟩
+
+theorem ValidBase.shift {m : ℕ} {s : Finset ι} {x : Vertex ι} (h : ValidBase m s x) {i : ι} (hi : i ∈ s) :
+    ValidBase m (s.erase i) (shift x i m) := by
+  refine ⟨?_, ?_⟩
+  · intro j hj
+    have hn := (Finset.mem_erase.mp hj).1
+    simpa [CubeGrid.shift, hn] using h.1 j (Finset.mem_of_mem_erase hj)
+  · intro j
+    by_cases hn : j = i
+    · subst j
+      simp [CubeGrid.shift, h.1 i hi]
+    · simpa [CubeGrid.shift, hn] using h.2 j
+
+theorem atNode {m : ℕ} {s : Finset ι} {x : Vertex ι} (h : ValidBase m s x) (z : ι → Fin m) {y : Vertex ι}
+    (hy : inCell s (node s x z) y) : ∀ j, y j ≤ m := by
+  intro j
+  by_cases hs : j ∈ s
+  · have hxj := h.1 j hs
+    rcases hy j with he | ⟨_, he⟩ <;> rw [he] <;> simp [node, hs, hxj]
+  · rcases hy j with he | ⟨he, _⟩
+    · rw [he]
+      simpa [node, hs] using h.2 j
+    · exact (hs he).elim
+
+theorem outsideNode {m : ℕ} {s : Finset ι} {x : Vertex ι} {z : ι → Fin m} {y : Vertex ι}
+    (hy : inCell s (node s x z) y) {i : ι} (hi : i ∉ s) : y i = x i := by
+  rcases hy i with h | ⟨h, _⟩
+  · simpa [node, hi] using h
+  · exact (hi h).elim
+
+theorem gridVolume [Fintype ι] [LinearOrder ι] (m : ℕ) (hm : (m : ZMod 2) = 1)
+    (f : ι → Vertex ι → ZMod 2)
+    (hBoundary : ∀ i x, (∀ j, x j ≤ m) →
+      (x i = 0 → f i x = 0) ∧ (x i = m → f i x = 1))
+    (axes : List ι) (hAxes : axes.Nodup) (x : Vertex ι)
+    (hx : ValidBase m axes.toFinset x) :
+    gridSum m (volume (axes.map f)) axes.toFinset x = 1 := by
   classical
-  rw [subdivisionSimplex_nonempty center s hs] at ht
-  obtain ⟨u, hu, hut⟩ := linear_support (cone (center s)) ht
-  obtain ⟨x, hx, hxu⟩ := linear_support_sum _ _ hu
-  by_cases hcu : center s ∈ u
-  · simp [coneSimplex, hcu] at hut
-  · exact ⟨x, hx, u, hxu, hcu, mem_support_simplex.mp (by simpa [coneSimplex, hcu] using hut)⟩
-
-theorem subdivision_support_card {A : Type*} (center : Finset A → A)
-    {s t : Finset A} (ht : t ∈ (subdivisionSimplex center s).support) :
-    t.card = s.card := by
-  classical
-  induction s using Finset.strongInductionOn generalizing t with
-  | _ s ih =>
-    rcases s.eq_empty_or_nonempty with rfl | hs
-    · rw [subdivisionSimplex_empty, mem_support_simplex] at ht
-      simp [ht]
-    obtain ⟨x, hx, u, hu, hcu, rfl⟩ := mem_subdivision_of_nonempty center hs ht
-    rw [Finset.card_insert_of_notMem hcu, ih _ (Finset.erase_ssubset hx) hu,
-      Finset.card_erase_of_mem hx]
-    have := Finset.card_pos.mpr hs
-    omega
-
-theorem subdivision_support_mem {A : Type*} (center : Finset A → A)
-    {s t : Finset A} (ht : t ∈ (subdivisionSimplex center s).support) :
-    ∀ p ∈ t, ∃ u ⊆ s, u.Nonempty ∧ p = center u := by
-  classical
-  induction s using Finset.strongInductionOn generalizing t with
-  | _ s ih =>
-    rcases s.eq_empty_or_nonempty with rfl | hs
-    · rw [subdivisionSimplex_empty, mem_support_simplex] at ht
-      simp [ht]
-    obtain ⟨x, hx, u, hu, hcu, rfl⟩ := mem_subdivision_of_nonempty center hs ht
-    intro p hp
-    rcases Finset.mem_insert.mp hp with rfl | hp
-    · exact ⟨s, Finset.Subset.rfl, hs, rfl⟩
-    · obtain ⟨w, hw, hne, he⟩ := ih _ (Finset.erase_ssubset hx) hu p hp
-      exact ⟨w, hw.trans (Finset.erase_subset _ _), hne, he⟩
-
-def refine {A : Type*} (center : Finset A → A) : ℕ → Chain A →ₗ[ZMod 2] Chain A
-  | 0 => LinearMap.id
-  | k + 1 => (subdivision center).comp (refine center k)
-
-theorem boundary_refine {A : Type*} (center : Finset A → A) (k : ℕ) (c : Chain A) :
-    boundary (refine center k c) = refine center k (boundary c) := by
-  induction k with
-  | zero => rfl
-  | succ k ih =>
-    change boundary (subdivision center (refine center k c)) =
-      subdivision center (refine center k (boundary c))
-    rw [boundary_subdivision, ih]
-
-theorem refine_support {A : Type*} (center : Finset A → A) (k : ℕ) (s : Finset A)
-    (P : Set A) (hs : (s : Set A) ⊆ P)
-    (hcenter : ∀ u : Finset A, u.Nonempty → (u : Set A) ⊆ P → center u ∈ P)
-    {t : Finset A} (ht : t ∈ (refine center k (simplex s)).support) :
-    t.card = s.card ∧ (t : Set A) ⊆ P := by
-  induction k generalizing t with
-  | zero =>
-    change t ∈ (simplex s).support at ht
-    rwa [mem_support_simplex.mp ht, eq_self, true_and]
-  | succ k ih =>
-    change t ∈ (subdivision center (refine center k (simplex s))).support at ht
-    obtain ⟨u, hu, hut⟩ := linear_support (subdivision center) ht
-    rw [subdivision_simplex] at hut
-    obtain ⟨huc, hup⟩ := ih hu
-    refine ⟨(subdivision_support_card center hut).trans huc, ?_⟩
-    intro a ha
-    obtain ⟨w, hw, hne, rfl⟩ := subdivision_support_mem center hut a ha
-    exact hcenter w hne (fun _ hx => hup (hw hx))
-
-theorem mem_label_support {A B : Type*} (f : A → B) {s : Finset A} {t : Finset B}
-    (ht : t ∈ (label f (simplex s)).support) :
-    Set.InjOn f (s : Set A) ∧ t = (by classical exact s.image f) := by
-  classical
-  rw [label_simplex, labelSimplex] at ht
-  split at ht
-  · exact ⟨‹_›, mem_support_simplex.mp ht⟩
-  · simp at ht
-
-theorem boundary_simplex_ne_zero {A : Type*} {s : Finset A} (hs : s.Nonempty) :
-    boundary (simplex s) ≠ 0 := by
-  classical
-  obtain ⟨x, hx⟩ := hs
-  intro h
-  have hv := congrArg (fun c : Chain A => c (s.erase x)) h
-  simp only [boundary_simplex, dSimplex, Finsupp.finsetSum_apply, Finsupp.zero_apply] at hv
-  rw [Finset.sum_eq_single x] at hv
-  · simp [simplex] at hv
-  · intro y hy hyx
-    have hne : s.erase x ≠ s.erase y := by
-      intro he
-      exact (Finset.notMem_erase y s) (he ▸ (Finset.mem_erase.mpr ⟨hyx, hy⟩))
-    simp [simplex, hne]
-  · exact fun h => (h hx).elim
-
-theorem support_single_smul {A : Type*} (c : Chain A) (s : Finset A)
-    (h : ∀ t ∈ c.support, t = s) : c = c s • simplex s := by
-  classical
-  ext t
-  by_cases ht : t = s
-  · simp [simplex, ht]
-  · have hzero : c t = 0 := Finsupp.notMem_support_iff.mp (fun hc => ht (h t hc))
-    simp [simplex, hzero, Ne.symm ht]
-
-/-- A labeling that respects every face has odd degree modulo two. -/
-theorem label_refine_face {A B : Type*} (center : Finset A → A) (k : ℕ)
-    (g : B ↪ A) (carrier : Finset B → Set A) (f : A → B)
-    (hvertex : ∀ s, (↑(s.map g) : Set A) ⊆ carrier s)
-    (hcenter : ∀ s (u : Finset A), u.Nonempty → (u : Set A) ⊆ carrier s → center u ∈ carrier s)
-    (hlabel : ∀ s p, p ∈ carrier s → f p ∈ s)
-    (s : Finset B) :
-    label f (refine center k (simplex (s.map g))) = simplex s := by
-  classical
-  have he (j : ℕ) : refine center j (simplex ∅) = simplex ∅ := by
-    induction j with
-    | zero => rfl
-    | succ j ih => simp [refine, ih, subdivisionSimplex_empty]
-  induction s using Finset.strongInductionOn with
-  | _ s ih =>
-    rcases s.eq_empty_or_nonempty with rfl | hs
-    · simp [he, labelSimplex]
-    let c := label f (refine center k (simplex (s.map g)))
-    have hsupport : ∀ t ∈ c.support, t = s := by
-      intro t ht
-      obtain ⟨u, hu, hut⟩ := linear_support (label f) ht
-      obtain ⟨hinj, rfl⟩ := mem_label_support f hut
-      obtain ⟨hcard, hmem⟩ := refine_support center k (s.map g) (carrier s)
-        (hvertex s) (hcenter s) hu
-      apply Finset.eq_of_subset_of_card_le
-      · intro b hb
-        obtain ⟨p, hp, rfl⟩ := Finset.mem_image.mp hb
-        exact hlabel s p (hmem hp)
-      · rw [Finset.card_image_iff.mpr hinj, hcard, Finset.card_map]
-    have hb : boundary c = boundary (simplex s) := by
-      dsimp only [c]
-      rw [boundary_label, boundary_refine, boundary_simplex, dSimplex, Finset.sum_map]
-      simp only [map_sum, boundary_simplex, dSimplex]
+  induction axes generalizing x with
+  | nil => simp [gridSum, volume, nsmul_eq_mul, hm]
+  | cons a axes ih =>
+    let S := (a :: axes).toFinset
+    let tail := volume (axes.map f)
+    let F : Form ι := fun s y => f a y * tail s y
+    have ha : a ∈ S := by simp [S]
+    have ha' : a ∉ axes.toFinset := by simpa using (List.nodup_cons.mp hAxes).1
+    have hErase : S.erase a = axes.toFinset := by
+      simp [S, ha']
+    have hX (i : ι) (hi : i ∈ S) : ValidBase m (S.erase i) x :=
+      ValidBase.mono hx (Finset.erase_subset _ _)
+    have hShift (i : ι) (hi : i ∈ S) : ValidBase m (S.erase i) (shift x i m) :=
+      ValidBase.shift hx hi
+    have hShiftAt (i : ι) (hi : i ∈ S) : shift x i m i = m := by
+      simp [shift, hx.1 i hi]
+    have hSide {i : ι} (hi : i ∈ S) (hn : i ≠ a) {v : Vertex ι}
+        (hv : ValidBase m (S.erase i) v) (c : ZMod 2)
+        (hc : ∀ y, (∀ j, y j ≤ m) → y i = v i → f i y = c) :
+        gridSum m F (S.erase i) v = 0 := by
+      have hiTail : i ∈ axes := by
+        have hiList : i ∈ a :: axes := List.mem_toFinset.mp hi
+        exact (List.mem_cons.mp hiList).resolve_left hn
+      unfold gridSum
+      apply Finset.sum_eq_zero
+      intro z _
+      have hZ := volume_zero_of_constant (axes.map f) (S.erase i) (node (S.erase i) v z)
+        (f i) (List.mem_map_of_mem hiTail) c
+        (fun y hy => hc y (atNode hv z hy) (outsideNode hy (Finset.notMem_erase _ _)))
+      simp [F, tail, hZ]
+    have hFace {v : Vertex ι} (hv : ValidBase m (S.erase a) v) (c : ZMod 2)
+        (hc : ∀ y, (∀ j, y j ≤ m) → y a = v a → f a y = c) :
+        gridSum m F (S.erase a) v = c * gridSum m tail (S.erase a) v := by
+      unfold gridSum
+      rw [Finset.mul_sum]
       apply Finset.sum_congr rfl
-      intro x hx
-      rw [← Finset.map_erase]
-      exact ih _ (Finset.erase_ssubset hx)
-    change c = simplex s
-    by_cases hcs : c s = 0
-    · have hc : c = 0 := by rw [support_single_smul c s hsupport, hcs, zero_smul]
-      exact (boundary_simplex_ne_zero hs (hb.symm.trans (by simp [hc]))).elim
-    · have hcs' : c s = 1 := by
-        have hf : ∀ a : ZMod 2, a = 0 ∨ a = 1 := by decide
-        exact (hf _).resolve_left hcs
-      rw [support_single_smul c s hsupport, hcs', one_smul]
+      intro z _
+      have hy : inCell (S.erase a) (node (S.erase a) v z) (node (S.erase a) v z) :=
+        fun i => Or.inl rfl
+      simp only [F, hc _ (atNode hv z hy) (outsideNode hy (Finset.notMem_erase _ _))]
+    change gridSum m (differential F) S x = 1
+    rw [gridStokes hm, Finset.sum_eq_single a]
+    · rw [hFace (hShift a ha) 1 (fun y hy hc => (hBoundary a y hy).2 (hc.trans (hShiftAt a ha))),
+        hFace (hX a ha) 0 (fun y hy hc => (hBoundary a y hy).1 (hc.trans (hx.1 a ha))),
+        one_mul, zero_mul, add_zero]
+      simpa only [hErase, tail] using ih (List.nodup_cons.mp hAxes).2 _ (hErase ▸ hShift a ha)
+    · intro i hi hn
+      rw [hSide hi hn (hShift i hi) 1 (fun y hy hc => (hBoundary i y hy).2 (hc.trans (hShiftAt i hi))),
+        hSide hi hn (hX i hi) 0 (fun y hy hc => (hBoundary i y hy).1 (hc.trans (hx.1 i hi))), add_zero]
+    · exact fun h => (h ha).elim
 
-section Geometry
+end CubeGrid
 
-variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-
-def mean (s : Finset E) : E :=
-  (s.card : ℝ)⁻¹ • ∑ x ∈ s, x
-
-theorem mean_mem_convex {K : Set E} (hK : Convex ℝ K) {s : Finset E}
-    (hs : s.Nonempty) (h : (s : Set E) ⊆ K) : mean s ∈ K := by
-  have hp : (0 : ℝ) < s.card := by exact_mod_cast Finset.card_pos.mpr hs
-  have hm := hK.centerMass_mem (t := s) (w := fun _ => (1 : ℝ)) (z := id)
-    (fun _ _ => zero_le_one) (by simpa using hp) (fun x hx => h hx)
-  simpa [Finset.centerMass, mean] using hm
-
-theorem scaled_sum_sub (s : Finset E) (hs : s.Nonempty) (x : E) :
-    (s.card : ℝ)⁻¹ • (∑ y ∈ s, (y - x)) = mean s - x := by
-  have hn : (s.card : ℝ) ≠ 0 := by exact_mod_cast (Finset.card_pos.mpr hs).ne'
-  rw [Finset.sum_sub_distrib, smul_sub, Finset.sum_const, ← Nat.cast_smul_eq_nsmul ℝ,
-    smul_smul, inv_mul_cancel₀ hn, one_smul, mean]
-
-theorem norm_mean_sub_le {s : Finset E} (hs : s.Nonempty) {x : E} {D : ℝ}
-    (h : ∀ y ∈ s, ‖y - x‖ ≤ D) : ‖mean s - x‖ ≤ D := by
-  rw [← scaled_sum_sub s hs x, norm_smul, Real.norm_eq_abs,
-    abs_of_nonneg (by positivity)]
-  have hn : (s.card : ℝ) ≠ 0 := by exact_mod_cast (Finset.card_pos.mpr hs).ne'
-  calc
-    _ ≤ (s.card : ℝ)⁻¹ * ∑ y ∈ s, ‖y - x‖ :=
-      mul_le_mul_of_nonneg_left (norm_sum_le _ _) (by positivity)
-    _ ≤ (s.card : ℝ)⁻¹ * ∑ _y ∈ s, D :=
-      mul_le_mul_of_nonneg_left (Finset.sum_le_sum h) (by positivity)
-    _ = D := by rw [Finset.sum_const, nsmul_eq_mul, ← mul_assoc, inv_mul_cancel₀ hn, one_mul]
-
-theorem mean_nested_dist {s t : Finset E} (ht : t.Nonempty)
-    (hst : t ⊆ s) {D : ℝ} (h : ∀ x ∈ s, ∀ y ∈ s, dist x y ≤ D) :
-    dist (mean s) (mean t) ≤ ((s.card : ℝ) - t.card) / s.card * D := by
+open CubeGrid in
+private lemma finiteCubeWalls (n : ℕ)
+    (U V : Fin n → Set (Fin n → unitInterval))
+    (hU : ∀ i, IsOpen (U i)) (hV : ∀ i, IsOpen (V i))
+    (hDisj : ∀ i, Disjoint (U i) (V i))
+    (h0 : ∀ i, {x | x i = 0} ⊆ U i) (h1 : ∀ i, {x | x i = 1} ⊆ V i) :
+    (⋂ i, (U i ∪ V i)ᶜ).Nonempty := by
   classical
-  have hs : s.Nonempty := ht.mono hst
-  rw [dist_eq_norm, ← scaled_sum_sub s hs]
-  have hz : ∑ y ∈ t, (y - mean t) = 0 := by
-    rw [Finset.sum_sub_distrib, Finset.sum_const, ← Nat.cast_smul_eq_nsmul ℝ, mean, smul_smul]
-    have hn : (t.card : ℝ) ≠ 0 := by exact_mod_cast (Finset.card_pos.mpr ht).ne'
-    rw [mul_inv_cancel₀ hn, one_smul, sub_self]
-  rw [← Finset.sum_sdiff hst, hz, add_zero, norm_smul, Real.norm_eq_abs,
-    abs_of_nonneg (by positivity)]
-  calc
-    _ ≤ (s.card : ℝ)⁻¹ * ∑ y ∈ s \ t, ‖y - mean t‖ :=
-      mul_le_mul_of_nonneg_left (norm_sum_le _ _) (by positivity)
-    _ ≤ (s.card : ℝ)⁻¹ * ∑ _y ∈ s \ t, D := by
-      apply mul_le_mul_of_nonneg_left (Finset.sum_le_sum ?_) (by positivity)
-      intro y hy
-      rw [norm_sub_rev]
-      exact norm_mean_sub_le ht (fun x hx => by
-        rw [← dist_eq_norm]
-        exact h x (hst hx) y (Finset.mem_sdiff.mp hy).1)
-    _ = _ := by
-      rw [Finset.sum_const, nsmul_eq_mul, Finset.card_sdiff_of_subset hst,
-        Nat.cast_sub (Finset.card_le_card hst)]
-      ring
-
-theorem subdivision_mesh (N : ℕ) (hN : 0 < N) {s t : Finset E} (hs : s.card ≤ N)
-    (ht : t ∈ (subdivisionSimplex mean s).support) {D : ℝ} (hD : 0 ≤ D)
-    (hd : ∀ x ∈ s, ∀ y ∈ s, dist x y ≤ D) :
-    ∀ x ∈ t, ∀ y ∈ t, dist x y ≤ (1 - (N : ℝ)⁻¹) * D := by
-  classical
-  induction s using Finset.strongInductionOn generalizing t with
-  | _ s ih =>
-    rcases s.eq_empty_or_nonempty with rfl | hne
-    · rw [subdivisionSimplex_empty, mem_support_simplex] at ht
-      simp [ht]
-    obtain ⟨i, hi, u, hu, hmu, rfl⟩ := mem_subdivision_of_nonempty mean hne ht
-    have hr : 0 ≤ 1 - (N : ℝ)⁻¹ := by
-      have hpos : (0 : ℝ) < N := by exact_mod_cast hN
-      have hone : (1 : ℝ) ≤ N := by exact_mod_cast hN
-      have hinv := inv_le_one_of_one_le₀ hone
-      linarith
-    have hhead : ∀ z ∈ u, dist (mean s) z ≤ (1 - (N : ℝ)⁻¹) * D := by
-      intro z hz
-      obtain ⟨v, hv, hvn, rfl⟩ := subdivision_support_mem mean hu z hz
-      have hvs := hv.trans (Finset.erase_subset i s)
-      apply (mean_nested_dist hvn hvs hd).trans
-      apply mul_le_mul_of_nonneg_right _ hD
-      have hsc : (0 : ℝ) < s.card := by exact_mod_cast Finset.card_pos.mpr hne
-      have hvc : (1 : ℝ) ≤ v.card := by exact_mod_cast Finset.card_pos.mpr hvn
-      have hscN : (s.card : ℝ) ≤ N := by exact_mod_cast hs
-      rw [sub_div, div_self hsc.ne', sub_le_sub_iff_left]
-      exact (inv_anti₀ hsc hscN).trans
-        (by simpa [one_div] using div_le_div_of_nonneg_right hvc hsc.le)
-    intro x hx y hy
-    rcases Finset.mem_insert.mp hx with rfl | hx <;> rcases Finset.mem_insert.mp hy with rfl | hy
-    · simpa only [dist_self] using mul_nonneg hr hD
-    · exact hhead y hy
-    · rw [dist_comm]
-      exact hhead x hx
-    · exact ih _ (Finset.erase_ssubset hi)
-        ((Finset.card_le_card (Finset.erase_subset i s)).trans hs) hu
-        (fun a ha b hb => hd a (Finset.mem_of_mem_erase ha) b (Finset.mem_of_mem_erase hb)) x hx y hy
-
-end Geometry
-
-theorem refine_mesh {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-    (N : ℕ) (hN : 0 < N) (k : ℕ) {s t : Finset E} (hs : s.card ≤ N)
-    (ht : t ∈ (refine mean k (simplex s)).support)
-    {D : ℝ} (hD : 0 ≤ D) (hd : ∀ x ∈ s, ∀ y ∈ s, dist x y ≤ D) :
-    ∀ x ∈ t, ∀ y ∈ t, dist x y ≤ (1 - (N : ℝ)⁻¹) ^ k * D := by
-  induction k generalizing t with
-  | zero =>
-    change t ∈ (simplex s).support at ht
-    simpa [mem_support_simplex.mp ht] using hd
-  | succ k ih =>
-    change t ∈ (subdivision mean (refine mean k (simplex s))).support at ht
-    obtain ⟨u, hu, hut⟩ := linear_support (subdivision mean) ht
-    rw [subdivision_simplex] at hut
-    have hc := (refine_support mean k s Set.univ (by simp) (by simp) hu).1
-    have hq : 0 ≤ 1 - (N : ℝ)⁻¹ :=
-      sub_nonneg.mpr (inv_le_one_of_one_le₀ (by exact_mod_cast hN))
-    have hm := subdivision_mesh N hN (hc ▸ hs) hut (mul_nonneg (pow_nonneg hq _) hD) (ih hu)
-    simpa [pow_succ', mul_assoc] using hm
-
-section FixedPoint
-
-variable {I : Type*} [Fintype I]
-
-private theorem simplex_coord_choice (x y : stdSimplex ℝ I) :
-    ∃ i, 0 < x i ∧ y i ≤ x i := by
-  classical
-  by_contra! h
-  have hle (i : I) : x i ≤ y i := by
-    rcases (x.property.1 i).eq_or_lt with hi | hi
-    · exact (show x i = 0 from hi.symm).le.trans (y.property.1 i)
-    · exact (h i hi).le
-  obtain ⟨i, hi⟩ : ∃ i, 0 < x i := by
-    by_contra! hzero
-    have hz (i : I) : x i = 0 := le_antisymm (hzero i) (x.property.1 i)
-    have he : ∑ i, x i = 1 := x.property.2
-    simp [hz] at he
-  have hsum := Finset.sum_lt_sum (fun i (_ : i ∈ Finset.univ) => hle i)
-    ⟨i, Finset.mem_univ i, h i hi⟩
-  have hx : ∑ i, x i = 1 := x.property.2
-  have hy : ∑ i, y i = 1 := y.property.2
-  rw [hx, hy] at hsum
-  exact (lt_irrefl _ hsum)
-
-theorem simplex_fixed_point [Nonempty I] (F : stdSimplex ℝ I → stdSimplex ℝ I) (hF : Continuous F) :
-    ∃ x, F x = x := by
-  classical
-  by_contra! hfixed
-  let U (i : I) : Set (stdSimplex ℝ I) := {x | x i < F x i}
-  have hU (i : I) : IsOpen (U i) :=
-    isOpen_lt ((continuous_apply i).comp continuous_subtype_val)
-      ((continuous_apply i).comp (continuous_subtype_val.comp hF))
-  have hcover : (Set.univ : Set (stdSimplex ℝ I)) ⊆ ⋃ i, U i := by
+  by_contra hNo
+  let cover (ib : Fin n × Bool) := if ib.2 then V ib.1 else U ib.1
+  have hOpen (ib : Fin n × Bool) : IsOpen (cover ib) := by
+    rcases ib with ⟨i, b⟩
+    cases b <;> simp [cover, hU, hV]
+  have hCov : (univ : Set (Fin n → unitInterval)) ⊆ ⋃ ib, cover ib := by
     intro x _
     by_contra hx
-    have hle (i : I) : F x i ≤ x i :=
-      le_of_not_gt (fun hi => hx (Set.mem_iUnion.mpr ⟨i, hi⟩))
-    have he : ∑ i, F x i = ∑ i, x i := (F x).property.2.trans x.property.2.symm
-    have hcoord := (Finset.sum_eq_sum_iff_of_le (fun i (_ : i ∈ Finset.univ) => hle i)).mp he
-    apply hfixed x
-    apply Subtype.ext
-    funext i
-    exact hcoord i (Finset.mem_univ i)
-  obtain ⟨δ, hδ, hball⟩ := lebesgue_number_lemma_of_metric isCompact_univ hU hcover
-  let e : I ↪ (I → ℝ) := ⟨fun i => Pi.single i 1, by
-    intro i j hij
-    by_contra hne
-    have h := congrFun hij i
-    change (Pi.single i (1 : ℝ) : I → ℝ) i = (Pi.single j (1 : ℝ) : I → ℝ) i at h
-    rw [Pi.single_eq_same, Pi.single_eq_of_ne hne] at h
-    norm_num at h⟩
-  let carrier (v : Finset I) : Set (I → ℝ) :=
-    {x ∈ stdSimplex ℝ I | ∀ i ∉ v, x i = 0}
-  have hC (v : Finset I) : Convex ℝ (carrier v) := by
-    intro x hx y hy a b ha hb hab
-    exact ⟨convex_stdSimplex ℝ I hx.1 hy.1 ha hb hab, fun i hi => by
-      simp [hx.2 i hi, hy.2 i hi]⟩
-  have hv (v : Finset I) : (↑(v.map e) : Set (I → ℝ)) ⊆ carrier v := by
-    intro x hx
-    obtain ⟨i, hi, rfl⟩ := Finset.mem_map.mp hx
-    refine ⟨single_mem_stdSimplex ℝ i, ?_⟩
-    intro j hj
-    have hji : j ≠ i := fun h => hj (h ▸ hi)
-    change (Pi.single i (1 : ℝ) : I → ℝ) j = 0
-    exact Pi.single_eq_of_ne hji _
-  let f (x : I → ℝ) : I :=
-    if hx : x ∈ stdSimplex ℝ I then (simplex_coord_choice ⟨x, hx⟩ (F ⟨x,hx⟩)).choose
-    else Classical.choice ‹Nonempty I›
-  have hf {x : I → ℝ} (hx : x ∈ stdSimplex ℝ I) :
-      0 < x (f x) ∧ F ⟨x, hx⟩ (f x) ≤ x (f x) := by
-    simp only [f, dif_pos hx]
-    exact (simplex_coord_choice ⟨x,hx⟩ (F ⟨x,hx⟩)).choose_spec
-  have hlabel (v : Finset I) (x : I → ℝ) (hx : x ∈ carrier v) : f x ∈ v := by
-    by_contra h
-    exact (ne_of_gt (hf hx.1).1) (hx.2 (f x) h)
-  let n := Fintype.card I
-  have hn : 0 < n := Fintype.card_pos
-  have hq : 1 - (n : ℝ)⁻¹ < 1 := by
-    have : (0 : ℝ) < (n : ℝ)⁻¹ := inv_pos.mpr (by exact_mod_cast hn)
-    linarith
-  obtain ⟨k, hk⟩ := exists_pow_lt_of_lt_one (show 0 < δ / 2 by positivity) hq
-  let s := (Finset.univ : Finset I).map e
-  have hparity : label f (refine mean k (simplex s)) = simplex (Finset.univ : Finset I) :=
-    label_refine_face mean k e carrier f hv
-      (fun v _ hu hmem => mean_mem_convex (hC v) hu hmem) hlabel Finset.univ
-  have hfull : Finset.univ ∈ (label f (refine mean k (simplex s))).support := by
-    rw [hparity, mem_support_simplex]
-  obtain ⟨t, ht, htf⟩ := linear_support (label f) hfull
-  obtain ⟨_, himage⟩ := mem_label_support f htf
-  have hmem : (t : Set (I → ℝ)) ⊆ stdSimplex ℝ I :=
-    (refine_support mean k s _ (fun x hx => (hv Finset.univ hx).1)
-      (fun _ hne hsub => mean_mem_convex (convex_stdSimplex ℝ I) hne hsub) ht).2
-  have hd : ∀ x ∈ s, ∀ y ∈ s, dist x y ≤ 2 := by
-    intro x hx y hy
-    have hx' := stdSimplex_subset_closedBall (hv Finset.univ hx).1
-    have hy' := stdSimplex_subset_closedBall (hv Finset.univ hy).1
-    have ht := dist_triangle x 0 y
-    rw [dist_comm 0 y] at ht
-    have hxl := Metric.mem_closedBall.mp hx'
-    have hyl := Metric.mem_closedBall.mp hy'
-    linarith
-  have hmesh := refine_mesh n hn k (by simp [s, n]) ht (by norm_num : (0 : ℝ) ≤ 2) hd
-  have htne : t.Nonempty := by
-    obtain ⟨x, hx, _⟩ := Finset.mem_image.mp
-      (himage ▸ Finset.mem_univ (Classical.choice ‹Nonempty I›))
-    exact ⟨x, hx⟩
-  obtain ⟨a, ha⟩ := htne
-  obtain ⟨i, hi⟩ := hball ⟨a, hmem ha⟩ trivial
-  obtain ⟨b, hb, hfb⟩ := Finset.mem_image.mp (himage ▸ Finset.mem_univ i)
-  have hdist : dist b a < δ := by
-    have hba := hmesh b hb a ha
-    linarith
-  have hic := hi (Metric.mem_ball.mpr (show dist (⟨b, hmem hb⟩ : stdSimplex ℝ I)
-    ⟨a, hmem ha⟩ < δ from hdist))
-  have hfc := (hf (hmem hb)).2
-  rw [hfb] at hfc
-  exact (not_lt_of_ge hfc) hic
-
-end FixedPoint
-
-theorem miranda {I : Type*} [Fintype I] (F : (I → unitInterval) → I → ℝ)
-    (hF : Continuous F)
-    (hl : ∀ x i, x i = 0 → F x i < 0)
-    (hr : ∀ x i, x i = 1 → 0 < F x i) :
-    ∃ x, ∀ i, F x i = 0 := by
-  classical
-  let N : ℝ := Fintype.card I + 1
-  have hN : 0 < N := by dsimp [N]; positivity
-  let lift (x : I → unitInterval) : stdSimplex ℝ (Option I) :=
-    ⟨fun i => match i with
-      | none => 1 - ∑ j, ((x j : ℝ) / N)
-      | some j => (x j : ℝ) / N, by
-      constructor
-      · intro i
-        cases i with
-        | none =>
-          dsimp
-          rw [← Finset.sum_div]
-          have hsum : ∑ j, (x j : ℝ) ≤ N := by
-            calc
-              _ ≤ ∑ _j : I, (1 : ℝ) := Finset.sum_le_sum fun j _ => (x j).property.2
-              _ ≤ N := by simp [N]
-          exact sub_nonneg.mpr ((div_le_iff₀ hN).mpr (by simpa using hsum))
-        | some j => exact div_nonneg (x j).property.1 hN.le
-      · rw [Fintype.sum_option]
-        dsimp
-        ring⟩
-  have hLift : Continuous lift := by
-    apply Continuous.subtype_mk
-    apply continuous_pi
+    apply hNo
+    refine ⟨x, mem_iInter.mpr fun i => ?_⟩
+    rintro (hu | hv)
+    · exact hx (mem_iUnion.mpr ⟨(i, false), by simpa [cover] using hu⟩)
+    · exact hx (mem_iUnion.mpr ⟨(i, true), by simpa [cover] using hv⟩)
+  obtain ⟨δ, hδ, hLeb⟩ := lebesgue_number_lemma_of_metric isCompact_univ hOpen hCov
+  obtain ⟨k, hk⟩ := exists_nat_gt (1 / δ)
+  let m := 2 * k + 1
+  have hm : (m : ZMod 2) = 1 := by
+    simp [m, (show (2 : ZMod 2) = 0 by decide)]
+  have hmR : (0 : ℝ) < m := by
+    exact_mod_cast (show 0 < m by omega)
+  have hmδ : 1 / (m : ℝ) < δ := by
+    apply (div_lt_iff₀ hmR).mpr
+    have hk' := (div_lt_iff₀ hδ).mp hk
+    have hkm : (k : ℝ) ≤ m := by exact_mod_cast (show k ≤ m by omega)
+    nlinarith
+  let point (x : Vertex (Fin n)) (i : Fin n) : unitInterval :=
+    ⟨(min (x i) m : ℕ) / (m : ℝ),
+      div_nonneg (Nat.cast_nonneg _) hmR.le,
+      (div_le_iff₀ hmR).mpr (by
+        simpa only [one_mul, Nat.cast_le] using (min_le_right (x i) m))⟩
+  have hPoint (x : Vertex (Fin n)) (i : Fin n) (hx : x i ≤ m) :
+      (point x i : ℝ) = (x i : ℝ) / m := by
+    change (min (x i) m : ℕ) / (m : ℝ) = _
+    rw [min_eq_left hx]
+  let label (i : Fin n) (x : Vertex (Fin n)) : ZMod 2 :=
+    if point x ∈ V i then 1 else 0
+  have hBoundary (i : Fin n) (x : Vertex (Fin n)) (hx : ∀ j, x j ≤ m) :
+      (x i = 0 → label i x = 0) ∧ (x i = m → label i x = 1) := by
+    constructor
+    · intro h
+      have hp : point x i = 0 := Subtype.ext (by rw [hPoint x i (hx i), h]; simp)
+      exact if_neg (disjoint_left.mp (hDisj i) (h0 i hp))
+    · intro h
+      have hp : point x i = 1 := Subtype.ext (by rw [hPoint x i (hx i), h]; simp [ne_of_gt hmR])
+      exact if_pos (h1 i hp)
+  let axes := (Finset.univ : Finset (Fin n)).toList
+  have hAxes : axes.Nodup := Finset.nodup_toList _
+  have hS : axes.toFinset = Finset.univ := Finset.toList_toFinset _
+  have hBase : ValidBase m axes.toFinset (0 : Vertex (Fin n)) :=
+    ⟨fun _ _ => rfl, fun _ => Nat.zero_le m⟩
+  have hDist (z : Fin n → Fin m) (y : Vertex (Fin n))
+      (hy : inCell axes.toFinset (node axes.toFinset 0 z) y) :
+      dist (point y) (point (node axes.toFinset 0 z)) < δ := by
+    let x := node axes.toFinset 0 z
+    have hxSelf : inCell axes.toFinset x x := fun _ => Or.inl rfl
+    have hxB := atNode hBase z hxSelf
+    have hyB := atNode hBase z hy
+    apply lt_of_le_of_lt _ hmδ
+    apply (dist_pi_le_iff (by positivity : (0 : ℝ) ≤ 1 / (m : ℝ))).mpr
     intro i
-    cases i with
-    | none =>
-      change Continuous (fun x : I → unitInterval => 1 - ∑ j, (x j : ℝ) / N)
-      exact continuous_const.sub (continuous_finsetSum _ fun j _ =>
-        (continuous_subtype_val.comp (continuous_apply j)).div_const _)
-    | some j =>
-      exact (continuous_subtype_val.comp (continuous_apply j)).div_const _
-  let clamp (r : ℝ) : unitInterval := ⟨min 1 (max 0 r), by constructor <;> simp⟩
-  have hClamp : Continuous clamp := by
-    apply Continuous.subtype_mk
-    exact continuous_const.min (continuous_const.max continuous_id)
-  let lower (s : stdSimplex ℝ (Option I)) (i : I) : unitInterval :=
-    clamp (N * s (some i))
-  have hLower : Continuous lower := by
-    apply continuous_pi
-    intro i
-    exact hClamp.comp (continuous_const.mul ((continuous_apply (some i)).comp continuous_subtype_val))
-  have hret (x : I → unitInterval) : lower (lift x) = x := by
-    funext i
-    apply Subtype.ext
-    change min 1 (max 0 (N * ((x i : ℝ) / N))) = (x i : ℝ)
-    rw [mul_div_cancel₀ _ hN.ne', max_eq_right (x i).property.1,
-      min_eq_right (x i).property.2]
-  let step (x : I → unitInterval) (i : I) : unitInterval := clamp ((x i : ℝ) - F x i)
-  have hStep : Continuous step := by
-    apply continuous_pi
-    intro i
-    exact hClamp.comp ((continuous_subtype_val.comp (continuous_apply i)).sub
-      ((continuous_apply i).comp hF))
-  obtain ⟨s, hs⟩ := simplex_fixed_point (lift ∘ step ∘ lower) (hLift.comp (hStep.comp hLower))
-  let x := lower s
-  have hfix : step x = x := by
-    simpa only [Function.comp_apply, hret] using congrArg lower hs
-  refine ⟨x, fun i => ?_⟩
-  have he := congrArg Subtype.val (congrFun hfix i)
-  change min 1 (max 0 ((x i : ℝ) - F x i)) = (x i : ℝ) at he
-  have hx0 : 0 < (x i : ℝ) := by
-    by_contra! h
-    have hzero := le_antisymm h (x i).property.1
-    have hh := hl x i (Subtype.ext hzero)
-    rw [hzero] at he
-    have hpos : (0 : ℝ) < min 1 (max 0 (0 - F x i)) :=
-      lt_min one_pos ((by linarith : 0 < 0 - F x i).trans_le (le_max_right _ _))
-    exact hpos.ne' he
-  have hx1 : (x i : ℝ) < 1 := by
-    by_contra! h
-    have hone := le_antisymm (x i).property.2 h
-    have hh := hr x i (Subtype.ext hone)
-    rw [hone] at he
-    have hlt : min 1 (max 0 (1 - F x i)) < (1 : ℝ) :=
-      (min_le_right _ _).trans_lt (max_lt one_pos (by linarith))
-    exact hlt.ne he
-  have hmax : max 0 ((x i : ℝ) - F x i) ≤ 1 := by
-    by_contra! h
-    rw [min_eq_left h.le] at he
-    linarith
-  rw [min_eq_right hmax] at he
-  have harg : 0 ≤ (x i : ℝ) - F x i := by
-    by_contra! h
-    rw [max_eq_left h.le] at he
-    linarith
-  rw [max_eq_right harg] at he
-  linarith
+    change dist (point y i : ℝ) (point x i : ℝ) ≤ 1 / (m : ℝ)
+    rw [hPoint y i (hyB i), hPoint x i (hxB i)]
+    rcases hy i with hi | ⟨_, hi⟩
+    · rw [hi, dist_self]
+      positivity
+    · change y i = x i + 1 at hi
+      rw [hi, Nat.cast_add, Nat.cast_one, Real.dist_eq, add_div, add_sub_cancel_left,
+        abs_of_nonneg (by positivity : (0 : ℝ) ≤ 1 / (m : ℝ))]
+  have hZero : gridSum m (volume (axes.map label)) axes.toFinset 0 = 0 := by
+    unfold gridSum
+    apply Finset.sum_eq_zero
+    intro z _
+    let x := node axes.toFinset 0 z
+    obtain ⟨⟨i,b⟩, hb⟩ := hLeb (point x) (mem_univ _)
+    have hi : label i ∈ axes.map label := List.mem_map_of_mem (List.mem_toFinset.mp
+      (hS.symm ▸ Finset.mem_univ i))
+    cases b
+    · apply volume_zero_of_constant _ _ _ _ hi 0
+      intro y hy
+      have hby : point y ∈ U i := by
+        simpa [cover] using hb (hDist z y hy)
+      exact if_neg (disjoint_left.mp (hDisj i) hby)
+    · apply volume_zero_of_constant _ _ _ _ hi 1
+      intro y hy
+      have hby : point y ∈ V i := by
+        simpa [cover] using hb (hDist z y hy)
+      exact if_pos hby
+  rw [gridVolume m hm label hBoundary axes hAxes 0 hBase] at hZero
+  exact one_ne_zero hZero
 
-end
-end OMA.X_mo_427199
-
-namespace OMA.X_mo_427199
-
-open Set Function TopologicalSpace
-open scoped BigOperators Topology
-
-noncomputable section
-
-abbrev Q := ℕ → unitInterval
-
-structure Separator (i : ℕ) where
-  funMap : C(Q, ℝ)
-  lower : ∀ x, x i = 0 → funMap x < 0
-  upper : ∀ x, x i = 1 → 0 < funMap x
-
-def coordSep (i : ℕ) {t : ℝ} (ht : 0 < t) (ht' : t < 1) : Separator i where
-  funMap := ⟨fun x => (x i : ℝ) - t, (continuous_subtype_val.comp (continuous_apply i)).sub
-    continuous_const⟩
-  lower := by intro x h; simpa [h] using neg_neg_of_pos ht
-  upper := by intro x h; simpa [h] using sub_pos.mpr ht'
-
-def defaultSep (i : ℕ) : Separator i := coordSep i (t := 1 / 2) (by norm_num) (by norm_num)
-
-def Common (J : Set ℕ) (f : ∀ i, Separator i) : Set Q :=
-  {x | ∀ i ∈ J, (f i).funMap x = 0}
-
-/-- Every finite family of prescribed face separators has a common zero in K. -/
-def Essential (K : Set Q) (A : Set ℕ) : Prop :=
-  ∀ J : Finset ℕ, (J : Set ℕ) ⊆ A → ∀ f : ∀ i, Separator i,
-    (K ∩ Common (J : Set ℕ) f).Nonempty
-
-theorem common_closed (J : Set ℕ) (f : ∀ i, Separator i) :
-    IsClosed (Common J f) := by
-  simpa [Common, Set.ofPred_forall] using
-    isClosed_biInter (s := J) (fun i _ => isClosed_eq (f i).funMap.continuous continuous_const)
-
-theorem Essential.nonempty {K : Set Q} {A : Set ℕ} (h : Essential K A) : K.Nonempty := by
-  obtain ⟨x, hx, _⟩ := h ∅ (by simp) defaultSep
-  exact ⟨x, hx⟩
-
-theorem Essential.on_subset {K : Set Q} {A B : Set ℕ} (h : Essential K A) (hBA : B ⊆ A) :
-    Essential K B := fun J hJ f => h J (hJ.trans hBA) f
-
-theorem Essential.on_superset {K L : Set Q} {A : Set ℕ} (h : Essential K A) (hKL : K ⊆ L) :
-    Essential L A := fun J hJ f => (h J hJ f).mono (inter_subset_inter_left _ hKL)
-
-theorem Essential.all {K : Set Q} {A : Set ℕ} (h : Essential K A) (hK : IsCompact K)
-    (B : Set ℕ) (hB : B ⊆ A) (f : ∀ i, Separator i) :
-    (K ∩ Common B f).Nonempty := by
+private lemma cubeStrong : Strong (Set.univ : Set Cube) := by
   classical
-  let z (i : B) : Set Q := {x | (f i).funMap x = 0}
-  have hclosed (i : B) : IsClosed (z i) :=
-    isClosed_eq (f i).funMap.continuous continuous_const
-  have hne := hK.inter_iInter_nonempty z hclosed (fun t => by
-    let T := t.image Subtype.val
-    have hT : (T : Set ℕ) ⊆ A := by
-      intro i hi
-      obtain ⟨j, _, rfl⟩ := Finset.mem_image.mp hi
-      exact hB j.property
-    obtain ⟨x, hx, hzero⟩ := h T hT f
-    refine ⟨x, hx, ?_⟩
-    exact mem_iInter₂.mpr fun i hi => hzero i (Finset.mem_image_of_mem _ hi))
-  obtain ⟨x, hx, hz⟩ := hne
-  exact ⟨x, hx, fun i hi => mem_iInter.mp hz ⟨i, hi⟩⟩
+  let A (i : ℕ) : Set Cube := (fun x => x i) ⁻¹' {0}
+  let B (i : ℕ) : Set Cube := (fun x => x i) ⁻¹' {1}
+  refine ⟨A, B, fun i => isClosed_singleton.preimage (continuous_apply i),
+    fun i => isClosed_singleton.preimage (continuous_apply i), ?_, ?_⟩
+  · intro i
+    exact (disjoint_singleton.mpr (show (0 : unitInterval) ≠ 1 from zero_ne_one)).preimage _
+  · intro p hp
+    let C (n : ℕ) := ⋂ i : Fin n, (p i).wall
+    have hC (n : ℕ) : IsClosed (C n) := isClosed_iInter fun _ => OpenPair.closedWall _
+    have hFin (n : ℕ) : (C n).Nonempty := by
+      let pad (x : Fin n → unitInterval) (i : ℕ) := if hi : i < n then x ⟨i, hi⟩ else 0
+      have hPad : Continuous pad := by
+        apply continuous_pi
+        intro i
+        by_cases hi : i < n
+        · simpa only [pad, dif_pos hi] using continuous_apply (⟨i, hi⟩ : Fin n)
+        · simpa only [pad, dif_neg hi] using
+            (continuous_const : Continuous (fun _ : Fin n → unitInterval => (0 : unitInterval)))
+      let U (i : Fin n) := pad ⁻¹' (p i).left
+      let V (i : Fin n) := pad ⁻¹' (p i).right
+      obtain ⟨x, hx⟩ :=
+        finiteCubeWalls n U V (fun i => (p i).left.isOpen.preimage hPad)
+          (fun i => (p i).right.isOpen.preimage hPad) (fun i => (p i).disjoint.preimage pad)
+          (fun i y hy => (hp i).1 ⟨mem_univ _, by change pad y i = 0; simpa [pad, i.isLt] using hy⟩)
+          (fun i y hy => (hp i).2 ⟨mem_univ _, by change pad y i = 1; simpa [pad, i.isLt] using hy⟩)
+      exact ⟨pad x, mem_iInter.mpr fun i => mem_iInter.mp hx i⟩
+    obtain ⟨x, hx⟩ := IsCompact.nonempty_iInter_of_sequence_nonempty_isCompact_isClosed C
+      (fun n x hx => mem_iInter.mpr fun i => mem_iInter.mp hx i.castSucc)
+      hFin (hC 0).isCompact hC
+    exact ⟨x, mem_univ _, mem_iInter.mpr fun i =>
+      mem_iInter.mp (mem_iInter.mp hx (i + 1)) (Fin.last i)⟩
 
-theorem root_essential (r : unitInterval) :
-    Essential {x : Q | x 0 = r} {i | i ≠ 0} := by
+-- Each countable array of open pairs has a sparse uncountable set in a
+-- dedicated first-coordinate slice. No countable cover can realize the
+-- same array of separations on that set.
+private lemma sparseWitness :
+    ∃ S : Set Cube,
+      (∀ s, Dense (sectionValues S s)ᶜ) ∧
+      ∀ p : ℕ → ℕ → OpenPair,
+        ¬ ∃ T : ℕ → Set Cube, S ⊆ ⋃ n, T n ∧ ∀ n, Records (p n) (T n) := by
   classical
-  intro J hJ f
-  let put (z : J → unitInterval) (i : ℕ) : unitInterval :=
-    if hi : i ∈ J then z ⟨i, hi⟩ else r
-  have hput : Continuous put := by
-    apply continuous_pi
-    intro i
-    by_cases hi : i ∈ J
-    · simpa only [put, dif_pos hi] using (continuous_apply (⟨i, hi⟩ : J))
-    · simpa only [put, dif_neg hi] using (continuous_const : Continuous fun _ : J → unitInterval => r)
-  let F (z : J → unitInterval) (i : J) : ℝ := (f i).funMap (put z)
-  obtain ⟨z, hz⟩ := miranda F
-    (continuous_pi fun i => (f i).funMap.continuous.comp hput)
-    (fun z i h => (f i).lower _ (by simpa [put, i.property] using h))
-    (fun z i h => (f i).upper _ (by simpa [put, i.property] using h))
-  have h0 : 0 ∉ J := fun h => hJ h rfl
-  exact ⟨put z, by simp [put, h0], fun i hi => hz ⟨i, hi⟩⟩
-
-theorem level_closed (i : ℕ) (t : unitInterval) :
-    IsClosed {x : Q | x i = t} := isClosed_eq (continuous_apply i) continuous_const
-
-theorem Essential.level {K : Set Q} {A : Set ℕ} (h : Essential K A) {i : ℕ}
-    (hi : i ∈ A) (t : unitInterval) (ht : 0 < (t : ℝ)) (ht' : (t : ℝ) < 1) :
-    Essential (K ∩ {x | x i = t}) (A \ {i}) := by
-  classical
-  intro J hJ f
-  let g : ∀ j, Separator j := fun j => if hj : j = i then hj ▸ coordSep i ht ht' else f j
-  have hsub : (↑(insert i J) : Set ℕ) ⊆ A := by
-    intro j hj
-    rcases Finset.mem_insert.mp hj with rfl | hj
-    · exact hi
-    · exact (hJ hj).1
-  obtain ⟨x, hx, hg⟩ := h (insert i J) hsub g
-  have hxi := hg i (Finset.mem_insert_self i J)
-  change ((g i).funMap x) = 0 at hxi
-  simp only [g, dif_pos rfl, coordSep, ContinuousMap.coe_mk] at hxi
-  refine ⟨x, ⟨hx, Subtype.ext (sub_eq_zero.mp hxi)⟩, ?_⟩
-  intro j hj
-  have hne : j ≠ i := (hJ hj).2
-  have hh := hg j (Finset.mem_insert_of_mem hj)
-  simpa [g, hne] using hh
-
-theorem essential_failure {K : Set Q} {A : Set ℕ} (h : ¬Essential K A) :
-    ∃ J : Finset ℕ, (J : Set ℕ) ⊆ A ∧ ∃ f : ∀ i, Separator i,
-      ¬ (K ∩ Common (J : Set ℕ) f).Nonempty := by
-  rw [Essential] at h
-  push Not at h
-  simpa [Set.not_nonempty_iff_eq_empty] using h
-
-theorem Essential.union_cases {K L : Set Q} {A A₀ A₁ : Set ℕ}
-    (h : Essential (K ∪ L) A) (h₀ : A₀ ⊆ A) (h₁ : A₁ ⊆ A) (hd : Disjoint A₀ A₁) :
-    Essential K A₀ ∨ Essential L A₁ := by
-  classical
-  by_contra! he
-  obtain ⟨J₀, hJ₀, f₀, hno₀⟩ := essential_failure he.1
-  obtain ⟨J₁, hJ₁, f₁, hno₁⟩ := essential_failure he.2
-  let g (i : ℕ) := if i ∈ J₀ then f₀ i else f₁ i
-  have hsub : (↑(J₀ ∪ J₁) : Set ℕ) ⊆ A := by
-    intro i hi
-    exact (Finset.mem_union.mp hi).elim (fun hj => h₀ (hJ₀ hj)) (fun hj => h₁ (hJ₁ hj))
-  obtain ⟨x, hx, hg⟩ := h (J₀ ∪ J₁) hsub g
-  rcases hx with hx | hx
-  · exact hno₀ ⟨x, hx, fun i hi => by
-      simpa only [g, if_pos (show i ∈ J₀ from hi)] using hg i (Finset.mem_union_left _ hi)⟩
-  · exact hno₁ ⟨x, hx, fun i hi => by
-      have hn : i ∉ J₀ := fun hj => Set.disjoint_left.mp hd (hJ₀ hj) (hJ₁ hi)
-      simpa [g, hn] using hg i (Finset.mem_union_right _ hi)⟩
-
-theorem split_axes {A : Set ℕ} (hA : A.Infinite) :
-    ∃ R : ℕ → Set ℕ, (∀ j, (R j).Infinite ∧ R j ⊆ A) ∧ Pairwise (Disjoint on R) := by
-  let : Infinite A := hA.to_subtype
-  let e := Infinite.natEmbedding A
-  let R (j : ℕ) : Set ℕ := range fun k => (e (Nat.pair j k)).val
-  refine ⟨R, fun j => ⟨?_, ?_⟩, ?_⟩
-  · apply Set.infinite_range_of_injective
-    intro x y h
-    have hp : Nat.pairEquiv (j,x) = Nat.pairEquiv (j,y) := e.injective (Subtype.ext h)
-    exact congrArg Prod.snd (Nat.pairEquiv.injective hp)
-  · rintro _ ⟨k, rfl⟩
-    exact (e _).property
-  · intro i j hij
-    apply Set.disjoint_left.mpr
-    rintro _ ⟨a, rfl⟩ ⟨b, hb⟩
-    have hp : Nat.pairEquiv (i,a) = Nat.pairEquiv (j,b) := e.injective (Subtype.ext hb.symm)
-    exact hij (congrArg Prod.fst (Nat.pairEquiv.injective hp))
-
-structure Piece where
-  points : Set Q
-  closed : IsClosed points
-  axes : Set ℕ
-  infinite : axes.Infinite
-  essential : Essential points axes
-
-def Piece.Below (p q : Piece) : Prop := p.points ⊆ q.points
-
-theorem Piece.nonempty (p : Piece) : p.points.Nonempty := p.essential.nonempty
-
-def start (r : unitInterval) : Piece where
-  points := {x | x 0 = r}
-  closed := level_closed 0 r
-  axes := {i | i ≠ 0}
-  infinite := by
-    have h : Infinite ℕ := inferInstance
-    simpa [Set.compl_singleton_eq] using (Set.finite_singleton (0 : ℕ)).infinite_compl
-  essential := root_essential r
-
-theorem sum_weights_pos {I : Type*} [Fintype I] (w r : I → ℝ)
-    (hw : ∀ i, 0 ≤ w i) (hW : 0 < ∑ i, w i) (hr : ∀ i, 0 < r i) :
-    0 < ∑ i, w i * r i := by
-  classical
-  obtain ⟨j, hj⟩ : ∃ j, 0 < w j := by
-    by_contra! h
-    have hz (i : I) : w i = 0 := le_antisymm (h i) (hw i)
-    simp [hz] at hW
-  exact Finset.sum_pos' (fun i _ => mul_nonneg (hw i) (hr i).le)
-    ⟨j, Finset.mem_univ j, mul_pos hj (hr j)⟩
-
-theorem essential_closed_partition {K : Set Q} {A : Set ℕ} {N : ℕ}
-    (e : Essential K A) (L : Fin N → Set Q) (hL : ∀ j, IsClosed (L j))
-    (hd : Pairwise (Disjoint on L)) (hcover : K ⊆ ⋃ j, L j) :
-    ∃ j, Essential (L j) A := by
-  classical
-  by_contra! hno
-  choose J hJ f hf using fun j => essential_failure (hno j)
-  have hc (j : Fin N) : IsClosed (⋃ k : {k : Fin N // k ≠ j}, L k) :=
-    isClosed_iUnion_of_finite (fun k => hL k)
-  have hdis (j : Fin N) : Disjoint (⋃ k : {k : Fin N // k ≠ j}, L k) (L j) := by
-    apply Set.disjoint_left.mpr
-    intro x hx hxj
-    obtain ⟨k, hk⟩ := mem_iUnion.mp hx
-    exact Set.disjoint_left.mp (hd k.property) hk hxj
-  choose θ θzero θone θunit using fun j =>
-    exists_continuous_zero_one_of_isClosed (hc j) (hL j) (hdis j)
-  let W (j : Option (Fin N)) (x : Q) : ℝ := match j with
-    | none => max 0 (1 - ∑ k, θ k x)
-    | some k => θ k x
-  have hW (j : Option (Fin N)) : Continuous (W j) := by
-    cases j with
-    | none => exact continuous_const.max (continuous_const.sub
-        (continuous_finsetSum _ fun k _ => (θ k).continuous))
-    | some k => exact (θ k).continuous
-  have hW0 (x : Q) (j : Option (Fin N)) : 0 ≤ W j x := by
-    cases j with
-    | none => exact le_max_left _ _
-    | some k => exact (θunit k x).1
-  have hWt (x : Q) : 0 < ∑ j, W j x := by
-    rw [Fintype.sum_option]
-    change 0 < max 0 (1 - ∑ j, θ j x) + ∑ j, θ j x
-    linarith [le_max_right (0 : ℝ) (1 - ∑ j, θ j x)]
-  let F (j : Option (Fin N)) (i : ℕ) := match j with
-    | none => defaultSep i
-    | some k => f k i
-  let g (i : ℕ) : Separator i :=
-    ⟨⟨fun x => ∑ j, W j x * (F j i).funMap x,
-      continuous_finsetSum _ fun j _ => (hW j).mul (F j i).funMap.continuous⟩,
-     fun x hx => by
-      have hp := sum_weights_pos (fun j => W j x) (fun j => -(F j i).funMap x)
-        (hW0 x) (hWt x) (fun j => neg_pos.mpr ((F j i).lower x hx))
-      change (∑ j, W j x * (F j i).funMap x) < 0
-      apply neg_pos.mp
-      simpa only [mul_neg, Finset.sum_neg_distrib] using hp,
-     fun x hx => sum_weights_pos (fun j => W j x) (fun j => (F j i).funMap x)
-        (hW0 x) (hWt x) (fun j => (F j i).upper x hx)⟩
-  let B := Finset.univ.biUnion J
-  have hB : (B : Set ℕ) ⊆ A := by
-    intro i hi
-    obtain ⟨j, _, hj⟩ := Finset.mem_biUnion.mp hi
-    exact hJ j hj
-  obtain ⟨x, hx, hg⟩ := e B hB g
-  obtain ⟨j, hxj⟩ := mem_iUnion.mp (hcover hx)
-  have hθ (k : Fin N) (hk : k ≠ j) : θ k x = 0 := θzero k
-    (mem_iUnion.mpr ⟨⟨j, hk.symm⟩, hxj⟩)
-  have hWeight : ∑ k, θ k x = 1 := by
-    rw [Finset.sum_eq_single j (fun k _ hk => hθ k hk) (by simp)]
-    exact θone j hxj
-  have heq (i : ℕ) : (g i).funMap x = (f j i).funMap x := by
-    change (∑ k, W k x * (F k i).funMap x) = _
-    rw [Fintype.sum_option]
-    change max 0 (1 - ∑ k, θ k x) * (defaultSep i).funMap x +
-      ∑ k, θ k x * (f k i).funMap x = _
-    rw [hWeight, sub_self, max_self, zero_mul, zero_add, Finset.sum_eq_single j]
-    · rw [show θ j x = 1 from θone j hxj, one_mul]
-    · intro k _ hk
-      rw [hθ k hk, zero_mul]
-    · simp
-  exact hf j ⟨x, hxj, fun i hi => (heq i).symm.trans
-    (hg i (Finset.mem_biUnion.mpr ⟨j, Finset.mem_univ j, hi⟩))⟩
-
-theorem essential_fiber {K : Set Q} {A : Set ℕ} (e : Essential K A) (hK : IsClosed K)
-    (code : K → ℕ → Bool) (hcode : Continuous code) :
-    ∃ c : ℕ → Bool, Essential (Subtype.val '' (code ⁻¹' {c})) A := by
-  classical
-  let : CompactSpace K := isCompact_iff_compactSpace.mp hK.isCompact
-  by_contra! h
-  choose J hJ f hf using fun c => essential_failure (h c)
-  let bad (c : ℕ → Bool) : Set (ℕ → Bool) :=
-    code '' (Subtype.val ⁻¹' Common (J c : Set ℕ) (f c))
-  have hbad (c : ℕ → Bool) : IsClosed (bad c) :=
-    ((common_closed _ _).preimage continuous_subtype_val).isCompact.image hcode |>.isClosed
-  let U (c : ℕ → Bool) : Opens (ℕ → Bool) := ⟨(bad c)ᶜ, (hbad c).isOpen_compl⟩
-  have hU : IsOpenCover U := IsOpenCover.of_sets _ (Set.eq_univ_of_forall (fun c => mem_iUnion.mpr ⟨c, by
-    rintro ⟨x, hx, hx'⟩
-    exact hf c ⟨x, ⟨x, by simpa using hx', rfl⟩, hx⟩⟩))
-  obtain ⟨n, V, hVle, hVcov, hVd⟩ := hU.exists_finite_nonempty_disjoint_clopen_cover
-  let L (j : Fin n) : Set Q := Subtype.val '' (code ⁻¹' (V j : Set (ℕ → Bool)))
-  have hL (j : Fin n) : IsClosed (L j) :=
-    (((V j).isClopen.isClosed.preimage hcode).isCompact.image continuous_subtype_val).isClosed
-  have hd : Pairwise (Disjoint on L) := by
-    intro i j hij
-    apply Set.disjoint_left.mpr
-    rintro _ ⟨x, hx, rfl⟩ ⟨y, hy, hyx⟩
-    have he : y = x := Subtype.ext hyx
-    subst y
-    have hsets : Disjoint (V i : Set (ℕ → Bool)) (V j : Set (ℕ → Bool)) := Clopens.coe_disjoint.mpr (hVd hij)
-    exact Set.disjoint_left.mp hsets hx hy
-  have hcov : K ⊆ ⋃ j, L j := by
-    intro x hx
-    obtain ⟨j, hj⟩ := mem_iUnion.mp (hVcov (mem_univ (code ⟨x,hx⟩)))
-    exact mem_iUnion.mpr ⟨j, ⟨⟨x,hx⟩, hj, rfl⟩⟩
-  obtain ⟨j, hj⟩ := essential_closed_partition e L hL hd hcov
-  obtain ⟨c, hc⟩ := (hVle j).2
-  obtain ⟨x, ⟨u, hu, rfl⟩, hzero⟩ := hj (J c) (hJ c) (f c)
-  exact hc hu ⟨u, hzero, rfl⟩
-
-structure Test where
-  left : Opens Q
-  right : Opens Q
-  disjoint : Disjoint (left : Set Q) (right : Set Q)
-
-def Test.cover (t : Test) : Set Q := (t.left : Set Q) ∪ t.right
-
-theorem Test.isOpen_cover (t : Test) : IsOpen t.cover := t.left.isOpen.union t.right.isOpen
-
-def Outcome (tests : ℕ → Test) (K : Set Q) : Prop :=
-  (∃ j, Disjoint K (tests j).cover) ∨
-    ∀ j, K ⊆ (tests j).left ∨ K ⊆ (tests j).right
-
-theorem Outcome.mono {tests : ℕ → Test} {K L : Set Q} (h : Outcome tests K)
-    (hLK : L ⊆ K) : Outcome tests L := by
-  rcases h with ⟨j, hj⟩ | h
-  · exact Or.inl ⟨j, hj.mono_left hLK⟩
-  · exact Or.inr (fun j => (h j).imp (hLK.trans) (hLK.trans))
-
-/-- Either the piece misses one test cover or every test makes a constant choice on it. -/
-theorem retain_tests (p : Piece) (tests : ℕ → Test) :
-    ∃ q : Piece, q.Below p ∧ Outcome tests q.points := by
-  classical
-  obtain ⟨R, hR, hRd⟩ := split_axes p.infinite
-  let B (j : ℕ) := p.points ∩ (tests j).coverᶜ
-  have hB (j : ℕ) : IsClosed (B j) := p.closed.inter (tests j).isOpen_cover.isClosed_compl
-  by_cases h : ∃ j, Essential (B j) (R (j + 1))
-  · obtain ⟨j, hj⟩ := h
-    exact ⟨⟨B j, hB j, R (j+1), (hR _).1, hj⟩, inter_subset_left,
-      Or.inl ⟨j, Set.disjoint_left.mpr fun _ hx ht => hx.2 ht⟩⟩
-  push Not at h
-  choose J hJ f hf using fun j => essential_failure (h j)
-  let S : Set ℕ := ⋃ j, (J j : Set ℕ)
-  have hSA : S ⊆ p.axes := by
-    intro i hi
-    obtain ⟨j, hj⟩ := mem_iUnion.mp hi
-    exact (hR _).2 (hJ j hj)
-  have hdis : Disjoint S (R 0) := by
-    apply Set.disjoint_left.mpr
-    intro i hi hir
-    obtain ⟨j, hj⟩ := mem_iUnion.mp hi
-    exact Set.disjoint_left.mp (hRd (show j+1 ≠ 0 by omega)) (hJ j hj) hir
-  let owner (i : ℕ) (hi : i ∈ S) := (mem_iUnion.mp hi).choose
-  have howner (i j : ℕ) (hi : i ∈ S) (hij : i ∈ J j) : owner i hi = j := by
-    by_contra hn
-    have hm : i ∈ J (owner i hi) := (mem_iUnion.mp hi).choose_spec
-    have hne : owner i hi + 1 ≠ j + 1 := fun he => hn (Nat.add_right_cancel he)
-    exact Set.disjoint_left.mp (hRd hne) (hJ _ hm) (hJ _ hij)
-  let K := p.points ∩ ⋂ j, Common (J j : Set ℕ) (f j)
-  have hK : IsClosed K := p.closed.inter (isClosed_iInter fun _ => common_closed _ _)
-  have he : Essential K (R 0) := by
-    intro T hT g
-    let gg (i : ℕ) := if hi : i ∈ S then f (owner i hi) i else g i
-    have hsub : S ∪ (T : Set ℕ) ⊆ p.axes :=
-      union_subset hSA (hT.trans (hR 0).2)
-    obtain ⟨x, hx, hh⟩ := p.essential.all p.closed.isCompact _ hsub gg
-    refine ⟨x, ⟨hx, mem_iInter.mpr (fun j i hi => ?_)⟩, fun i hi => ?_⟩
-    · have hS : i ∈ S := mem_iUnion.mpr ⟨j, hi⟩
-      simpa only [gg, dif_pos hS, howner _ _ hS hi] using hh i (Or.inl hS)
-    · have hS : i ∉ S := fun his => Set.disjoint_left.mp hdis his (hT hi)
-      simpa only [gg, dif_neg hS] using hh i (Or.inr hi)
-  have hgood (x : K) (j : ℕ) : x.val ∈ (tests j).cover := by
-    by_contra h'
-    exact hf j ⟨x, ⟨x.property.1, h'⟩, mem_iInter.mp x.property.2 j⟩
-  let code (x : K) (j : ℕ) : Bool := decide (x.val ∈ (tests j).left)
-  have hcode : Continuous code := by
-    apply continuous_pi
-    intro j
-    rw [continuous_iff_continuousAt]
-    intro x
-    rcases hgood x j with hleft | hright
-    · apply (continuousAt_const (y := true)).congr
-      filter_upwards [((tests j).left.isOpen.preimage continuous_subtype_val).mem_nhds hleft] with y hy
-      exact (decide_eq_true hy).symm
-    · apply (continuousAt_const (y := false)).congr
-      filter_upwards [((tests j).right.isOpen.preimage continuous_subtype_val).mem_nhds hright] with y hy
-      exact (decide_eq_false (fun hl => Set.disjoint_left.mp (tests j).disjoint hl hy)).symm
-  obtain ⟨c, hc⟩ := essential_fiber he hK code hcode
-  let L : Set Q := Subtype.val '' (code ⁻¹' {c})
-  have hL : IsClosed L := by
-    let : CompactSpace K := isCompact_iff_compactSpace.mp hK.isCompact
-    exact ((isClosed_singleton.preimage hcode).isCompact.image continuous_subtype_val).isClosed
-  have hLP : L ⊆ p.points := by rintro _ ⟨x, _, rfl⟩; exact x.property.1
-  refine ⟨⟨L, hL, R 0, (hR 0).1, hc⟩, hLP, Or.inr (fun j => ?_)⟩
-  by_cases hbit : c j = true
-  · left
-    rintro _ ⟨x, hx, rfl⟩
-    have hcodeval := congrFun (show code x = c from hx) j
-    exact of_decide_eq_true (hcodeval.trans hbit)
-  · right
-    rintro _ ⟨x, hx, rfl⟩
-    have hcodeval := congrFun (show code x = c from hx) j
-    exact (hgood x j).resolve_left (fun hl => hbit (hcodeval.symm.trans (decide_eq_true hl)))
-
-theorem open_has_two {O : Set unitInterval} (ho : IsOpen O) (hne : O.Nonempty) :
-    ∃ a ∈ O, ∃ b ∈ O, a < b := by
-  obtain ⟨x, hx⟩ := hne
-  have h : ∃ y ∈ O, y ≠ x := by
-    by_contra! hn
-    have hs : O = {x} := Set.Subset.antisymm (fun y hy => hn y hy)
-      (Set.singleton_subset_iff.mpr hx)
-    have hcl : IsClopen ({x} : Set unitInterval) := ⟨isClosed_singleton, hs ▸ ho⟩
-    have hUniv := (isClopen_iff.mp hcl).resolve_left (Set.singleton_nonempty x).ne_empty
-    have h0 : (0 : unitInterval) = x := mem_singleton_iff.mp (hUniv ▸ mem_univ _)
-    have h1 : (1 : unitInterval) = x := mem_singleton_iff.mp (hUniv ▸ mem_univ _)
-    exact zero_ne_one (h0.trans h1.symm)
-  obtain ⟨y, hy, hyx⟩ := h
-  exact (lt_or_gt_of_ne hyx).elim (fun h => ⟨y,hy,x,hx,h⟩) (fun h => ⟨x,hx,y,hy,h⟩)
-
-theorem retain_gap (p : Piece) (i : ℕ) (O : Set unitInterval)
-    (hO : IsOpen O) (hno : O.Nonempty) :
-    ∃ (q : Piece) (V : Set unitInterval), q.Below p ∧ V ⊆ O ∧ IsOpen V ∧ V.Nonempty ∧
-      ∀ x ∈ q.points, x i ∉ V := by
-  obtain ⟨a, ha, b, hb, hab⟩ := open_has_two hO hno
-  obtain ⟨c, hac, hcb⟩ := exists_between hab
-  obtain ⟨R, hR, hRd⟩ := split_axes p.infinite
-  let L := p.points ∩ {x : Q | x i ≤ c}
-  let H := p.points ∩ {x : Q | c ≤ x i}
-  have he : Essential (L ∪ H) p.axes := p.essential.on_superset (fun x hx => by
-    exact (le_total (x i) c).elim (fun h => Or.inl ⟨hx,h⟩) (fun h => Or.inr ⟨hx,h⟩))
-  rcases he.union_cases (hR 0).2 (hR 1).2 (hRd zero_ne_one) with h | h
-  · refine ⟨⟨L, p.closed.inter (isClosed_le (continuous_apply i) continuous_const),
-      R 0, (hR 0).1, h⟩, O ∩ Ioi c, inter_subset_left, inter_subset_left,
-      hO.inter isOpen_Ioi, ⟨b, hb, hcb⟩, ?_⟩
-    exact fun x hx hV => (not_lt_of_ge (show x i ≤ c from hx.2)) (show c < x i from hV.2)
-  · refine ⟨⟨H, p.closed.inter (isClosed_le continuous_const (continuous_apply i)),
-      R 1, (hR 1).1, h⟩, O ∩ Iio c, inter_subset_left, inter_subset_left,
-      hO.inter isOpen_Iio, ⟨a, ha, hac⟩, ?_⟩
-    exact fun x hx hV => (not_lt_of_ge (show c ≤ x i from hx.2)) (show x i < c from hV.2)
-
-theorem retain_gap_finite {I : Type*} (s : Finset I) (p : I → Piece) (i : ℕ)
-    (O : Set unitInterval) (hO : IsOpen O) (hno : O.Nonempty) :
-    ∃ (qs : I → Piece) (V : Set unitInterval), (∀ j, (qs j).Below (p j)) ∧ V ⊆ O ∧
-      IsOpen V ∧ V.Nonempty ∧ ∀ j ∈ s, ∀ x ∈ (qs j).points, x i ∉ V := by
-  classical
-  induction s using Finset.induction_on with
-  | empty => exact ⟨p, O, fun _ => subset_rfl, subset_rfl, hO, hno, by simp⟩
-  | @insert j s hj ih =>
-    obtain ⟨qs, V, hqs, hVsub, hV, hVne, hav⟩ := ih
-    obtain ⟨q, W, hq, hWV, hW, hWne, haw⟩ := retain_gap (qs j) i V hV hVne
-    let qs' := Function.update qs j q
-    refine ⟨qs', W, fun k => ?_, hWV.trans hVsub, hW, hWne, ?_⟩
-    · by_cases h : k = j
-      · subst k
-        simpa [qs', Piece.Below] using hq.trans (hqs j)
-      · simpa [qs', h] using hqs k
-    · intro k hk
-      rcases Finset.mem_insert.mp hk with rfl | hk
-      · simpa [qs'] using haw
-      · have hne : k ≠ j := fun e => hj (e ▸ hk)
-        intro x hx hhit
-        exact hav k hk x (by simpa [qs', hne] using hx) (hWV hhit)
-
-def branchAxis (p : Piece) : ℕ := p.infinite.nonempty.choose
-
-def branchLevel (b : Bool) : unitInterval :=
-  ⟨if b then 2 / 3 else 1 / 3, by cases b <;> norm_num⟩
-
-def branch (p : Piece) (b : Bool) : Piece where
-  points := p.points ∩ {x | x (branchAxis p) = branchLevel b}
-  closed := p.closed.inter (level_closed _ _)
-  axes := p.axes \ {branchAxis p}
-  infinite := p.infinite.sdiff (finite_singleton _)
-  essential := p.essential.level p.infinite.nonempty.choose_spec (branchLevel b)
-    (by cases b <;> norm_num [branchLevel]) (by cases b <;> norm_num [branchLevel])
-
-theorem branch_below (p : Piece) (b : Bool) : (branch p b).Below p := inter_subset_left
-
-theorem branch_disjoint (p : Piece) {b c : Bool} (h : b ≠ c) :
-    Disjoint (branch p b).points (branch p c).points := by
-  apply Set.disjoint_left.mpr
-  intro x hxb hxc
-  have hbc : branchLevel b = branchLevel c := hxb.2.symm.trans hxc.2
-  have hneq : branchLevel false ≠ branchLevel true := by
-    intro he
-    have hr := congrArg (fun t : unitInterval => (t : ℝ)) he
-    norm_num [branchLevel] at hr
-  cases b <;> cases c
-  · exact h rfl
-  · exact hneq hbc
-  · exact hneq hbc.symm
-  · exact h rfl
-
-end
-end OMA.X_mo_427199
-
-namespace OMA.X_mo_427199
-
-open Set Function TopologicalSpace
-open scoped Topology
-
-noncomputable section
-
-abbrev Tests := ℕ → ℕ → Test
-abbrev GapRequest := ℕ × countableBasis unitInterval
-
-def TestCompat (T : Set Q) (f : ℕ → Test) : Prop :=
-  (∀ j, T ⊆ (f j).cover) ∧
-    T.Pairwise (fun x y => ∃ j, x ∈ (f j).left ∧ y ∈ (f j).right)
-
-theorem Outcome.at_most_one {f : ℕ → Test} {T K : Set Q} (h : Outcome f K)
-    (hc : TestCompat T f) : (K ∩ T).Subsingleton := by
-  intro x hx y hy
-  by_contra hxy
-  rcases h with ⟨j, hj⟩ | h
-  · exact Set.disjoint_left.mp hj hx.1 (hc.1 j hx.2)
-  · obtain ⟨j, hl, hr⟩ := hc.2 hx.2 hy.2 hxy
-    rcases h j with hL | hR
-    · exact Set.disjoint_left.mp (f j).disjoint (hL hy.1) hr
-    · exact Set.disjoint_left.mp (f j).disjoint hl (hR hx.1)
-
-def prepare {I : Type*} (p : I → Piece) (tests : ℕ → Test) (j : I) : Piece :=
-  (retain_tests (p j) tests).choose
-
-def narrow {I : Type*} [Fintype I] (p : I → Piece) (req : GapRequest) : I → Piece :=
-  (retain_gap_finite Finset.univ p req.1 req.2 (isOpen_of_mem_countableBasis req.2.property)
-    (nonempty_of_mem_countableBasis req.2.property)).choose
-
-theorem narrow_spec {I : Type*} [Fintype I] (p : I → Piece) (req : GapRequest) :
-    ∃ V ⊆ req.2.val, IsOpen V ∧ V.Nonempty ∧ (∀ j, (narrow p req j).Below (p j)) ∧
-      ∀ j x, x ∈ (narrow p req j).points → x req.1 ∉ V := by
-  obtain ⟨V, hbelow, hsub, hopen, hne, hgap⟩ :=
-    (retain_gap_finite Finset.univ p req.1 req.2 (isOpen_of_mem_countableBasis req.2.property)
-      (nonempty_of_mem_countableBasis req.2.property)).choose_spec
-  exact ⟨V, hsub, hopen, hne, hbelow, fun j => hgap j (Finset.mem_univ _)⟩
-
-abbrev Bits (n : ℕ) := Fin n → Bool
-
-/-- At level n preserve the nth tests and make a gap in the requested coordinate before branching. -/
-def tree (tests : Tests) (req : ℕ → GapRequest) (r : unitInterval) :
-    (n : ℕ) → Bits n → Piece
-  | 0 => fun _ => start r
-  | n + 1 => fun b =>
-    branch (narrow (prepare (tree tests req r n) (tests n)) (req n)
-      (fun i => b i.castSucc)) (b (Fin.last n))
-
-def initialBits (b : ℕ → Bool) (n : ℕ) : Bits n := fun i => b i
-
-theorem path_decreasing (tests : Tests) (req : ℕ → GapRequest) (r : unitInterval) (b : ℕ → Bool) (n : ℕ) :
-    (tree tests req r (n+1) (initialBits b (n+1))).Below
-      (tree tests req r n (initialBits b n)) := by
-  let p := tree tests req r n
-  let k := initialBits b n
-  let prep := prepare p (tests n)
-  have h₁ := branch_below (narrow prep (req n) k) (b n)
-  have h₂ := (narrow_spec prep (req n)).choose_spec.2.2.2.1 k
-  have h₃ := (retain_tests (p k) (tests n)).choose_spec.1
-  exact h₁.trans (h₂.trans h₃)
-
-def path (tests : Tests) (req : ℕ → GapRequest) (r : unitInterval) (b : ℕ → Bool) : Q :=
-  (IsCompact.nonempty_iInter_of_sequence_nonempty_isCompact_isClosed
-    (fun n => (tree tests req r n (initialBits b n)).points)
-    (path_decreasing tests req r b) (fun n => (tree tests req r n _).nonempty)
-    (start r).closed.isCompact (fun n => (tree tests req r n _).closed)).choose
-
-theorem path_mem (tests : Tests) (req : ℕ → GapRequest) (r : unitInterval) (b : ℕ → Bool) (n : ℕ) :
-    path tests req r b ∈ (tree tests req r n (initialBits b n)).points := by
-  exact Set.mem_iInter.mp (IsCompact.nonempty_iInter_of_sequence_nonempty_isCompact_isClosed
-    (fun n => (tree tests req r n (initialBits b n)).points)
-    (path_decreasing tests req r b) (fun n => (tree tests req r n _).nonempty)
-    (start r).closed.isCompact (fun n => (tree tests req r n _).closed)).choose_spec n
-
-theorem path_root (tests : Tests) (req : ℕ → GapRequest) (r : unitInterval) (b : ℕ → Bool) :
-    path tests req r b 0 = r := path_mem tests req r b 0
-
-theorem path_injective (tests : Tests) (req : ℕ → GapRequest) (r : unitInterval) :
-    Injective (path tests req r) := by
-  classical
-  intro b c h
-  by_contra hne
-  have hn : ∃ n, b n ≠ c n := by
-    by_contra! h
-    exact hne (funext h)
-  let n := Nat.find hn
-  have he : initialBits b n = initialBits c n := by
-    funext i
-    apply not_not.mp
-    exact Nat.find_min hn i.isLt
-  have hb := path_mem tests req r b (n+1)
-  have hc := path_mem tests req r c (n+1)
-  let prep := prepare (tree tests req r n) (tests n)
-  let p := narrow prep (req n) (initialBits b n)
-  change path tests req r b ∈ (branch p (b n)).points at hb
-  change path tests req r c ∈
-    (branch (narrow prep (req n) (initialBits c n)) (c n)).points at hc
-  rw [← h, ← he] at hc
-  exact Set.disjoint_left.mp (branch_disjoint p (Nat.find_spec hn)) hb hc
-
-theorem path_gaps (tests : Tests) (req : ℕ → GapRequest) (r : unitInterval)
-    (hreq : Surjective req) (i : ℕ) :
-    Dense {t : unitInterval | ∀ b, path tests req r b i ≠ t} := by
-  apply (isBasis_countableBasis unitInterval).dense_iff.mpr
-  intro O hO hOne
-  obtain ⟨n, hn⟩ := hreq (i, ⟨O,hO⟩)
-  let prep := prepare (tree tests req r n) (tests n)
-  obtain ⟨V, hVsub, hVo, ⟨t, ht⟩, hbel, hgap⟩ := narrow_spec prep (req n)
-  have hcoord : (req n).1 = i := congrArg Prod.fst hn
-  have hset : (req n).2.val = O := congrArg (fun r : GapRequest => r.2.val) hn
-  refine ⟨t, hset ▸ hVsub ht, fun b he => ?_⟩
-  have hb := path_mem tests req r b (n+1)
-  have hbb : path tests req r b ∈ (narrow prep (req n) (initialBits b n)).points := hb.1
-  exact hgap _ _ hbb (by simpa only [hcoord, he] using ht)
-
-theorem path_cover_countable (tests : Tests) (req : ℕ → GapRequest) (r : unitInterval)
-    (T : ℕ → Set Q) (hc : ∀ n, TestCompat (T n) (tests n)) :
-    (⋃ n, {b : ℕ → Bool | path tests req r b ∈ T n}).Countable := by
-  apply Set.countable_iUnion
-  intro n
-  let p := tree tests req r n
-  let prep := prepare p (tests n)
-  let E (w : Bits n) := {b : ℕ → Bool | path tests req r b ∈ T n ∧ initialBits b n = w}
-  have hE (w : Bits n) : (E w).Subsingleton := by
-    intro b hb c hc'
-    apply path_injective tests req r
-    apply ((retain_tests (p w) (tests n)).choose_spec.2).at_most_one (hc n)
-    · exact ⟨hb.2 ▸ ((narrow_spec prep (req n)).choose_spec.2.2.2.1 _
-          ((path_mem tests req r b (n+1)).1)), hb.1⟩
-    · exact ⟨hc'.2 ▸ ((narrow_spec prep (req n)).choose_spec.2.2.2.1 _
-          ((path_mem tests req r c (n+1)).1)), hc'.1⟩
-  apply (Set.countable_iUnion (fun w => (hE w).countable)).mono
-  intro b hb
-  exact mem_iUnion.mpr ⟨initialBits b n, hb, rfl⟩
-
-end
-end OMA.X_mo_427199
-
-namespace OMA.X_mo_427199
-
-open Set Function TopologicalSpace
-open scoped Topology
-
-noncomputable section
-
-theorem separated_test {T : Set Q} (hT : TotallySeparatedSpace T)
-    {x y : Q} (hx : x ∈ T) (hy : y ∈ T) (hne : x ≠ y) :
-    ∃ t : Test, T ⊆ t.cover ∧ x ∈ t.left ∧ y ∈ t.right := by
-  let a : T := ⟨x, hx⟩
-  let b : T := ⟨y, hy⟩
-  obtain ⟨U, hU, ha, hb⟩ := totallySeparatedSpace_iff_exists_isClopen.mp hT
-    (show a ≠ b from fun h => hne (congrArg Subtype.val h))
-  let L : Set Q := Subtype.val '' U
-  let R : Set Q := Subtype.val '' Uᶜ
-  have h₁ : Disjoint (closure L) R := by
-    apply Set.disjoint_left.mpr
-    rintro _ hh ⟨z, hz, rfl⟩
-    exact hz ((Topology.IsEmbedding.subtypeVal.isInducing.isClosed_iff'.mp hU.isClosed) z hh)
-  have h₂ : Disjoint L (closure R) := by
-    apply Set.disjoint_left.mpr
-    rintro _ ⟨z, hz, rfl⟩ hh
-    exact (Topology.IsEmbedding.subtypeVal.isInducing.isClosed_iff'.mp hU.compl.isClosed) z hh hz
-  obtain ⟨l, r, hlo, hro, hLl, hRr, hdr⟩ :=
-    separatedNhds_iff_disjoint.mpr (completely_normal h₁ h₂)
-  refine ⟨⟨⟨l,hlo⟩,⟨r,hro⟩,hdr⟩, fun z hz => ?_, hLl ⟨a,ha,rfl⟩, hRr ⟨b,hb,rfl⟩⟩
-  by_cases hu : (⟨z,hz⟩ : T) ∈ U
-  · exact Or.inl (hLl ⟨⟨z,hz⟩,hu,rfl⟩)
-  · exact Or.inr (hRr ⟨⟨z,hz⟩,hu,rfl⟩)
-
-def trivialTest : Test := ⟨⊤, ⊥, by simp⟩
-
-theorem countable_tests (T : Set Q) (hT : TotallySeparatedSpace T) :
-    ∃ tests : ℕ → Test, TestCompat T tests := by
-  classical
-  let admissible := {t : Test | T ⊆ t.cover}
-  let box (u : admissible) : Set (Q × Q) := (u.val.left : Set Q) ×ˢ (u.val.right : Set Q)
-  obtain ⟨W, hW, hU⟩ := isOpen_iUnion_countable box
-    (fun u => u.val.left.isOpen.prod u.val.right.isOpen)
-  let : Countable W := hW.to_subtype
-  obtain ⟨enum, henum⟩ := exists_surjective_nat (Option W)
-  let tests (j : ℕ) : Test := match enum j with
-    | none => trivialTest
-    | some w => w.val.val
-  refine ⟨tests, ⟨fun j => ?_, ?_⟩⟩
-  · obtain h | ⟨w,h⟩ := Option.eq_none_or_eq_some (enum j)
-    · simp [tests, h, trivialTest, Test.cover]
-    · simp only [tests, h]
-      exact w.val.property
-  · intro x hx y hy hne
-    obtain ⟨t, ht, hxt, hyt⟩ := separated_test hT hx hy hne
-    have hxy : (x,y) ∈ ⋃ u, box u := mem_iUnion.mpr ⟨⟨t,ht⟩, hxt, hyt⟩
-    rw [← hU] at hxy
-    obtain ⟨u, hu, hprod⟩ := mem_iUnion₂.mp hxy
-    obtain ⟨j, hj⟩ := henum (some ⟨u,hu⟩)
-    exact ⟨j, by simpa [tests, hj] using hprod.1, by simpa [tests, hj] using hprod.2⟩
-
-abbrev CodeIndex := ℕ × ℕ × Bool × countableBasis Q
-
-def Test.side (t : Test) (b : Bool) : Opens Q := if b then t.right else t.left
-
-def bitsForCode (c : Tests) (i : CodeIndex) : Bool := by
-  classical
-  exact decide (i.2.2.2.val ⊆ ((c i.1 i.2.1).side i.2.2.1 : Set Q))
-
-theorem bitsForCode_injective : Injective bitsForCode := by
-  classical
-  intro c d h
-  have hside (n j : ℕ) (b : Bool) :
-      (c n j).side b = (d n j).side b := by
-    apply SetLike.coe_injective
-    ext x
-    constructor <;> intro hx
-    · obtain ⟨U, hU, hxU, hsub⟩ :=
-        (isBasis_countableBasis Q).exists_subset_of_mem_open hx ((c n j).side b).isOpen
-      have he := congrFun h (n,j,b,⟨U,hU⟩)
-      have hsub' : U ⊆ ((d n j).side b : Set Q) :=
-        of_decide_eq_true (he.symm.trans (decide_eq_true hsub))
-      exact hsub' hxU
-    · obtain ⟨U, hU, hxU, hsub⟩ :=
-        (isBasis_countableBasis Q).exists_subset_of_mem_open hx ((d n j).side b).isOpen
-      have he := congrFun h (n,j,b,⟨U,hU⟩)
-      have hsub' : U ⊆ ((c n j).side b : Set Q) :=
-        of_decide_eq_true (he.trans (decide_eq_true hsub))
-      exact hsub' hxU
-  funext n j
-  have hl : (c n j).left = (d n j).left := hside n j false
-  have hr : (c n j).right = (d n j).right := hside n j true
-  generalize c n j = t at hl hr ⊢
-  generalize d n j = u at hl hr ⊢
-  cases t
-  cases u
-  cases hl
-  cases hr
-  rfl
-
-def packedBits (c : Tests) : ℕ → Bool :=
-  Function.extend (Encodable.encode : CodeIndex → ℕ) (bitsForCode c) fun _ => false
-
-/-- A separate first-coordinate Cantor fiber for each sequence of tests. -/
-def rootOf (c : Tests) : unitInterval :=
-  let z : cantorSet := cantorSetHomeomorphNatToBool.symm (packedBits c)
-  ⟨z, cantorSet_subset_unitInterval z.property⟩
-
-theorem rootOf_mem (c : Tests) : (rootOf c : ℝ) ∈ cantorSet :=
-  (cantorSetHomeomorphNatToBool.symm _).property
-
-theorem rootOf_injective : Injective rootOf := by
-  intro c d h
-  have hv : ((cantorSetHomeomorphNatToBool.symm (packedBits c) : cantorSet) : ℝ) =
-      ((cantorSetHomeomorphNatToBool.symm (packedBits d) : cantorSet) : ℝ) :=
-    congrArg (fun u : unitInterval => (u : ℝ)) h
-  have h' := cantorSetHomeomorphNatToBool.symm.injective (Subtype.ext hv)
-  apply bitsForCode_injective
-  funext i
-  have he := congrFun h' (Encodable.encode i)
-  simpa only [packedBits, Encodable.encode_injective.extend_apply] using he
-
-theorem dense_cantor_complement : Dense {x : unitInterval | (x : ℝ) ∉ cantorSet} := by
-  apply dense_iff_inter_open.mpr
-  intro U hU hUne
-  by_contra hno
-  have hUsub (y : unitInterval) (hy : y ∈ U) : (y : ℝ) ∈ cantorSet :=
-    by_contra (fun h => hno ⟨y, hy, h⟩)
-  obtain ⟨x,hx⟩ := hUne
-  obtain ⟨ε,hε,hball⟩ := Metric.isOpen_iff.mp hU x hx
-  let B := Metric.ball x ε
-  have hOrd : B.OrdConnected := by
-    refine ⟨fun a ha b hb z hz => ?_⟩
-    change dist a x < ε at ha
-    change dist b x < ε at hb
-    change dist z x < ε
-    change |(a : ℝ) - (x : ℝ)| < ε at ha
-    change |(b : ℝ) - (x : ℝ)| < ε at hb
-    change |(z : ℝ) - (x : ℝ)| < ε
-    exact abs_lt.mpr ⟨(abs_lt.mp ha).1.trans_le (sub_le_sub_right (show (a : ℝ) ≤ (z : ℝ) from hz.1) _),
-      (sub_le_sub_right (show (z : ℝ) ≤ (b : ℝ) from hz.2) _).trans_lt (abs_lt.mp hb).2⟩
-  have hB : IsPreconnected B := hOrd.isPreconnected
-  obtain ⟨a,ha,b,hb,hab⟩ := open_has_two Metric.isOpen_ball ⟨x, Metric.mem_ball_self hε⟩
-  have hCant : IsTotallyDisconnected cantorSet := totallyDisconnectedSpace_subtype_iff.mp
-    (cantorSetHomeomorphNatToBool.symm.totallyDisconnectedSpace)
-  have hs : (Subtype.val '' B : Set ℝ) ⊆ cantorSet := by
-    rintro _ ⟨y,hy,rfl⟩
-    exact hUsub _ (hball hy)
-  have hpre := hB.image Subtype.val continuous_subtype_val.continuousOn
-  have hval := hCant _ hs hpre (mem_image_of_mem Subtype.val ha) (mem_image_of_mem Subtype.val hb)
-  exact hab.ne (Subtype.ext hval)
-
-def prefixOf (n : ℕ) (x : Q) : List unitInterval := List.ofFn fun i : Fin n => x i
-
-theorem prefix_head {s : List unitInterval} (hs : s ≠ []) {x : Q}
-    (hp : prefixOf s.length x = s) : some (x 0) = s[0]? := by
-  have hl : 0 < s.length := List.length_pos_iff.mpr hs
-  have hidx : 0 < (prefixOf s.length x).length := by simpa [prefixOf] using hl
-  calc
-    some (x 0) = (prefixOf s.length x)[0]? := by
-      rw [List.getElem?_eq_getElem hidx]
-      simp [prefixOf]
-    _ = s[0]? := congrArg (fun l : List unitInterval => l[0]?) hp
-
-def deletions (family : Tests → Set Q) (s : List unitInterval) : Set unitInterval :=
-  {t | ¬ ∃ c x, x ∈ family c ∧ prefixOf s.length x = s ∧ x s.length = t}
-
-theorem dense_deletions (family : Tests → Set Q)
-    (hfirst : ∀ c x, x ∈ family c → x 0 = rootOf c)
-    (hgap : ∀ c i, Dense {t : unitInterval | ∀ x ∈ family c, x i ≠ t})
-    (s : List unitInterval) : Dense (deletions family s) := by
-  classical
-  by_cases hs : s = []
-  · subst s
-    apply dense_cantor_complement.mono
-    intro t ht
-    rintro ⟨c,x,hx,_,rfl⟩
-    exact ht (hfirst c x hx ▸ rootOf_mem c)
-  · by_cases h : ∃ c, some (rootOf c) = s[0]?
-    · obtain ⟨c, hc⟩ := h
-      apply (hgap c s.length).mono
-      intro t ht
-      rintro ⟨d,x,hx,hp,he⟩
-      have hd : some (rootOf d) = s[0]? := (hfirst d x hx) ▸ prefix_head hs hp
-      have hdc := rootOf_injective (Option.some.inj (hd.trans hc.symm))
-      exact ht x (hdc ▸ hx) he
-    · apply dense_univ.mono
-      intro t _
-      rintro ⟨c,x,hx,hp,he⟩
-      exact h ⟨c,(hfirst c x hx) ▸ prefix_head hs hp⟩
-
-theorem binary_sequences_not_countable : ¬ Countable (ℕ → Bool) := by
-  intro h
-  obtain ⟨enum, henum⟩ := exists_surjective_nat (ℕ → Bool)
-  obtain ⟨n, hn⟩ := henum (fun i => !(enum i i))
-  have he := congrFun hn n
-  generalize hval : enum n n = b at he
-  cases b <;> cases he
-
-end
-end OMA.X_mo_427199
-
-open Set Function TopologicalSpace OMA.X_mo_427199
-
-theorem OMA.X_mo_427199.result :
-    ∃ D : List unitInterval → Set unitInterval, (∀ s, Dense (D s)) ∧
-    ¬ ∃ T : ℕ → Set (ℕ → unitInterval),
-      (⋃ n, T n) = {x | ∀ n, x n ∉ D (List.ofFn fun i : Fin n => x i)} ∧
-      ∀ n, TotallySeparatedSpace (T n) := by
-  classical
-  have : Nonempty GapRequest := by
-    obtain ⟨U, hb, _, _⟩ := (isBasis_countableBasis unitInterval).exists_subset_of_mem_open
-      (mem_univ (0 : unitInterval)) isOpen_univ
-    exact ⟨(0, ⟨U,hb⟩)⟩
-  obtain ⟨req, hreq⟩ := exists_surjective_nat GapRequest
-  let family (c : Tests) : Set Q := range (path c req (rootOf c))
-  have hfirst (c : Tests) (x : Q) (hx : x ∈ family c) : x 0 = rootOf c := by
-    obtain ⟨b, rfl⟩ := hx
-    exact path_root c req (rootOf c) b
-  have hgaps (c : Tests) (i : ℕ) : Dense {t : unitInterval | ∀ x ∈ family c, x i ≠ t} := by
-    apply (path_gaps c req (rootOf c) hreq i).mono
-    rintro t ht x ⟨b,rfl⟩
-    exact ht b
-  refine ⟨deletions family, dense_deletions family hfirst hgaps, ?_⟩
-  rintro ⟨T, hT, hSep⟩
-  choose tests htests using fun n => countable_tests (T n) (hSep n)
-  have hHD (c : Tests) (x : Q) (hx : x ∈ family c) :
-      x ∈ {x | ∀ n, x n ∉ deletions family (List.ofFn fun i : Fin n => x i)} := by
-    intro n hn
-    apply hn
-    exact ⟨c, x, hx, by simp [prefixOf], by simp⟩
-  have hcnt := path_cover_countable tests req (rootOf tests) T htests
-  apply binary_sequences_not_countable
-  apply Set.countable_univ_iff.mp (hcnt.mono ?_)
-  intro b _
-  have hx := hHD tests (path tests req (rootOf tests) b) (mem_range_self b)
-  rw [← hT] at hx
-  obtain ⟨n, hn⟩ := mem_iUnion.mp hx
-  exact mem_iUnion.mpr ⟨n, hn⟩
-
+  obtain ⟨key, hKey, hDense⟩ := codePoints
+  let q (p : CoverCode) (n i : ℕ) := pullbackPair (key p) (p n i)
+  choose P hP hAgainst using fun p : CoverCode => witnessInCube cubeStrong (q p)
+  let S : Set Cube := ⋃ p, prepend (key p) '' P p
+  refine ⟨S, ?_, ?_⟩
+  · intro s
+    cases s with
+    | nil =>
+      apply hDense.mono
+      rintro a ha ⟨z, hz, _, hza⟩
+      obtain ⟨p, y, _, rfl⟩ := mem_iUnion.mp hz
+      exact ha ⟨p, hza⟩
+    | cons b s =>
+      have locate {a : unitInterval} (ha : a ∈ sectionValues S (b :: s)) :
+          ∃ p : CoverCode, key p = b ∧ a ∈ (fun x : Cube => x s.length) '' P p := by
+        obtain ⟨z, hz, hzs, hza⟩ := ha
+        obtain ⟨p, y, hy, rfl⟩ := mem_iUnion.mp hz
+        have hk : key p = b := by
+          have hh := congrArg List.head? hzs
+          simpa [prepend] using hh
+        exact ⟨p, hk, y, hy, hza⟩
+      by_cases hb : ∃ p : CoverCode, key p = b
+      · obtain ⟨p, hp⟩ := hb
+        apply (hP p s.length).mono
+        intro a ha hSection
+        obtain ⟨r, hr, h⟩ := locate hSection
+        have heq := hKey (hr.trans hp.symm)
+        exact ha (heq ▸ h)
+      · have hEmpty : sectionValues S (b :: s) = ∅ := by
+          exact eq_empty_iff_forall_notMem.mpr fun a ha =>
+            let ⟨p, hp, _⟩ := locate ha
+            hb ⟨p, hp⟩
+        simp [hEmpty]
+  · rintro p ⟨T, hT, hRec⟩
+    let R (n : ℕ) := prepend (key p) ⁻¹' T n
+    apply hAgainst p R (fun n => pullbackRecords (key p) (p n) (hRec n))
+    intro y hy
+    have hz : prepend (key p) y ∈ S := mem_iUnion.mpr ⟨p, y, hy, rfl⟩
+    obtain ⟨n, hn⟩ := mem_iUnion.mp (hT hz)
+    exact mem_iUnion.mpr ⟨n, hn⟩
 
 theorem OMA.solution : type_of% @OMA.S_mo_427199.main := by
-  simpa only [OMA.S_mo_427199.HD] using OMA.X_mo_427199.result
+  classical
+  obtain ⟨S, hDense, hS⟩ := sparseWitness
+  refine ⟨fun s => (sectionValues S s)ᶜ, hDense, ?_⟩
+  rintro ⟨T, hUnion, hTotal⟩
+  choose p hp using fun n => existsRecords (T n) (hTotal n)
+  exact hS p ⟨T, hUnion.symm ▸ subset_HD_sections S, hp⟩

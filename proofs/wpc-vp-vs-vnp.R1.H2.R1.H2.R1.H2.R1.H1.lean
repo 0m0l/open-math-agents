@@ -9,11 +9,6 @@ theorem OMA.solution : OMA.R_wpc_vp_vs_vnp_R1_H2_R1_H2_R1_H2_R1.H1 := by
     simp_rw [← map_sum]
     congr
     rw [← primed]
-    apply Finset.sum_congr rfl
-    intro x _
-    rw [Fintype.prod_sum]
-    apply Finset.sum_congr rfl
-    intro h _
-    rw [← Fintype.prod_sum (fun i z => l (h i) * g x i (h i) z)]
-    simp [← Finset.mul_sum, sim]
+    refine Finset.sum_congr rfl fun x _ => ?_
+    simp [← sim, Finset.mul_sum, Fintype.prod_sum]
   grind

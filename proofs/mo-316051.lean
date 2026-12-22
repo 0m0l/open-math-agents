@@ -1,39 +1,42 @@
 import OMAStatements.S_mo_316051
 
-open NumberField OMA.S_mo_316051
-
-theorem act_mul_aux (K : Type) [Field K] [NumberField K] (σ τ : K ≃ₐ[ℚ] K) (x : (𝓞 K)ˣ) :
-    act K σ (act K τ x) = act K (σ * τ) x := by
-  ext
-  simp [act, mul_smul]
+open OMA.S_mo_316051 NumberField
 
 theorem OMA.solution : type_of% @OMA.S_mo_316051.main := by
-  intro K _ _ _ _ _ p _ χ _ d _ k η hη σ n hn
-  obtain ⟨ν, c, hc, u, rfl⟩ := hη
-  have key : ∀ τ, ∃ e : ℤ, c (τ * σ) = c τ * n + e * ((p ^ k : ℕ) : ℤ) := by
-    intro τ
-    have h1 : ((c (τ * σ) : ℤ) : ZMod (p ^ k)) = ((c τ * n : ℤ) : ZMod (p ^ k)) := by
-      rw [hc, map_mul χ, Units.val_mul, ← mul_assoc, map_mul, ← hc, ← hn]
-      push_cast
-      ring
-    rw [ZMod.intCast_eq_intCast_iff_dvd_sub] at h1
-    obtain ⟨e, he⟩ := h1
-    exact ⟨-e, by rw [← sub_eq_zero]; rw [← sub_eq_zero] at he; linear_combination -he⟩
-  choose e he using key
-  set N : ℕ := p ^ k with hN
-  set P := ∏ τ : K ≃ₐ[ℚ] K, act K τ⁻¹ ν ^ c τ with hP
-  set Q := ∏ τ : K ≃ₐ[ℚ] K, act K τ⁻¹ ν ^ e τ with hQ
-  refine ⟨Q * act K σ u * u ^ (-n), ?_⟩
-  have hprod : act K σ P = ∏ τ : K ≃ₐ[ℚ] K, act K τ⁻¹ ν ^ c (τ * σ) := by
-    rw [hP, map_prod]
-    simp_rw [map_zpow, act_mul_aux]
-    exact Fintype.prod_equiv (Equiv.mulRight σ⁻¹) _ _ (fun τ => by simp [mul_inv_rev])
-  have hPQ : act K σ P = P ^ n * Q ^ N := by
-    rw [hprod, hP, hQ, ← Finset.prod_zpow, ← Finset.prod_pow, ← Finset.prod_mul_distrib]
-    refine Finset.prod_congr rfl (fun τ _ => ?_)
-    rw [he, zpow_add, zpow_mul, zpow_mul, zpow_natCast]
-  rw [map_mul, map_pow, hPQ, mul_zpow, mul_pow, mul_pow, ← zpow_natCast (u ^ (-n)), ← zpow_mul,
-    ← zpow_natCast u, ← zpow_mul, show -n * (N : ℤ) = -((N : ℤ) * n) by ring, zpow_neg]
-  generalize u ^ ((N : ℤ) * n) = W
-  rw [mul_comm (Q ^ N * act K σ u ^ N) W⁻¹, ← mul_assoc, mul_assoc (P ^ n) W W⁻¹, mul_inv_cancel,
-    mul_one, mul_assoc]
+  classical
+  intro K _ _ _ _ hc p _ χ hχ d hd k η hη σ n hn
+  obtain ⟨ν,c,hc',v,rfl⟩ := hη
+  have ha (a b : K ≃ₐ[ℚ] K) (x : (𝓞 K)ˣ) :
+      act K a (act K b x) = act K (a*b) x := by
+    apply Units.ext
+    change a • (b • (x : 𝓞 K)) = (a*b) • (x : 𝓞 K)
+    exact (mul_smul a b _).symm
+  have hdvd (t : K ≃ₐ[ℚ] K) : (↑(p^k) : ℤ) ∣ c (t*σ) - c t * n := by
+    apply (ZMod.intCast_zmod_eq_zero_iff_dvd _ _).mp
+    push_cast
+    simp only [hc', hn, map_mul, Units.val_mul]
+    ring
+  choose z hz using hdvd
+  have he (t : K ≃ₐ[ℚ] K) : c (t*σ) = c t * n + z t * (↑(p^k) : ℤ) := by
+    linarith [hz t]
+  have hp : act K σ (∏ t : K ≃ₐ[ℚ] K, act K t⁻¹ ν ^ c t) =
+      ∏ t : K ≃ₐ[ℚ] K, act K t⁻¹ ν ^ c (t*σ) := by
+    rw [map_prod]
+    simp_rw [map_zpow, ha]
+    rw [← Equiv.prod_comp (Equiv.mulRight σ) (fun t => act K (σ*t⁻¹) ν ^ c t)]
+    simp
+  rw [map_mul, map_pow, hp, mul_zpow]
+  simp_rw [he, zpow_add, zpow_mul, zpow_natCast]
+  rw [Finset.prod_mul_distrib, Finset.prod_zpow]
+  rw [Finset.prod_pow]
+  refine ⟨(∏ t : K ≃ₐ[ℚ] K, act K t⁻¹ ν ^ z t) * act K σ v * (v^n)⁻¹, ?_⟩
+  simp only [mul_pow, inv_pow]
+  have hv : (v ^ (p^k)) ^ n = (v ^ n) ^ (p^k) := by
+    simp only [← zpow_natCast, ← zpow_mul]
+    rw [mul_comm]
+  rw [hv]
+  generalize (∏ t : K ≃ₐ[ℚ] K, act K t⁻¹ ν ^ c t) ^ n = A
+  generalize (v ^ n) ^ (p^k) = D
+  calc
+    _ = (A * (∏ t : K ≃ₐ[ℚ] K, act K t⁻¹ ν ^ z t) ^ (p^k) * act K σ v ^ (p^k)) * (D * D⁻¹) := by simp
+    _ = _ := by ac_rfl

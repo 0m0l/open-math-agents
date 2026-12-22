@@ -1,6 +1,12 @@
 import OMAStatements.S_mo_414812
 import Mathlib
 
+-- Credit: @xor2k, original Lean proof in #76086.
+-- Source: https://mathoverflow.net/questions/414812
+-- See Serre's Proposition A.1, https://doi.org/10.1007/978-3-031-12244-6_32
+-- cited in https://mathoverflow.net/questions/414812#comment1271264_414812.
+-- See also Abdesselam's answer https://mathoverflow.net/a/487617.
+
 namespace OMA.P414812
 
 open Matrix
@@ -17,45 +23,22 @@ theorem mdl_field {K : Type*} [Field K] {n : ℕ} (N : Matrix (Fin n) (Fin n) K)
   simp_rw [← mul_assoc, mul_inv_cancel₀ h, one_mul, Finset.sum_mul]
   rw [Finset.sum_comm]
 
-theorem transfer {R S : Type*} [CommRing R] [CommRing S] (φ : R →+* S) {n : ℕ}
-    (A : Matrix (Fin n) (Fin n) R) (u : Fin n → R) :
-    φ ((A + vecMulVec u u).det) = (φ.mapMatrix A + vecMulVec (φ ∘ u) (φ ∘ u)).det ∧
-    φ (A.det + u ⬝ᵥ (A.adjugate *ᵥ u)) =
-      (φ.mapMatrix A).det + (φ ∘ u) ⬝ᵥ ((φ.mapMatrix A).adjugate *ᵥ (φ ∘ u)) := by
-  constructor
-  · rw [RingHom.map_det, map_add]
-    congr 2
-    ext i j
-    simp [vecMulVec_apply]
-  · rw [map_add, RingHom.map_det, RingHom.map_dotProduct, ← RingHom.map_adjugate]
-    congr 2
-    funext i
-    simp [RingHom.map_mulVec]
-
 theorem mdl {n : ℕ} (M : Matrix (Fin n) (Fin n) ℝ) (x : Fin n → ℝ) :
     (M + vecMulVec x x).det = M.det + x ⬝ᵥ (M.adjugate *ᵥ x) := by
-  let R := MvPolynomial (Fin n × Fin n) ℝ
-  let A : Matrix (Fin n) (Fin n) R := mvPolynomialX (Fin n) (Fin n) ℝ
-  let u : Fin n → R := fun i => MvPolynomial.C (x i)
-  let f := algebraMap R (FractionRing R)
-  have hf : Function.Injective f := IsFractionRing.injective R (FractionRing R)
-  have hA : (A + vecMulVec u u).det = A.det + u ⬝ᵥ (A.adjugate *ᵥ u) := by
-    apply hf
-    have h0 : (f.mapMatrix A).det ≠ 0 := by
-      rw [← RingHom.map_det]
-      exact (map_ne_zero_iff f hf).mpr (det_mvPolynomialX_ne_zero _ _)
-    rw [(transfer f A u).1, (transfer f A u).2]
-    exact mdl_field _ _ h0
-  let e : R →+* ℝ := MvPolynomial.eval (fun p : Fin n × Fin n => M p.1 p.2)
-  have h := congrArg e hA
-  rw [(transfer e A u).1, (transfer e A u).2] at h
-  have he : e.mapMatrix A = M := mvPolynomialX_mapMatrix_eval M
-  have hu : e ∘ u = x := by
-    funext i
-    exact MvPolynomial.eval_C _
-  rw [he, hu] at h
-  exact h
-
+  -- The rank-one update formula holds for M + tI away from finitely many t.
+  -- Both sides are continuous even if M itself is singular.
+  let N (t : ℝ) := algebraMap ℝ (Matrix (Fin n) (Fin n) ℝ) t - (-M)
+  have hN : Continuous N := (continuous_algebraMap ℝ _).sub continuous_const
+  have h : Set.EqOn (fun t => (N t + vecMulVec x x).det)
+      (fun t => (N t).det + x ⬝ᵥ ((N t).adjugate *ᵥ x)) (spectrum ℝ (-M))ᶜ := by
+    intro t ht
+    have hU : IsUnit (N t) := spectrum.notMem_iff.mp (show t ∉ spectrum ℝ (-M) from ht)
+    exact mdl_field (N t) x ((N t).isUnit_iff_isUnit_det.mp hU).ne_zero
+  have hd := (-M).finite_spectrum.countable.dense_compl ℝ
+  have h0 := h.closure (hN.add continuous_const).matrix_det
+    (hN.matrix_det.add (continuous_const.dotProduct
+      (hN.matrix_adjugate.matrix_mulVec continuous_const))) (hd 0)
+  simpa [N] using h0
 
 theorem ie {ι : Type*} [Fintype ι] [DecidableEq ι] (s : Finset ι) :
     ∑ T : Finset ι, (-1 : ℝ) ^ (Fintype.card ι - T.card) * (if s ⊆ T then 1 else 0)
@@ -190,30 +173,9 @@ theorem key {n : ℕ} {L : Type*} [Fintype L] [DecidableEq L]
 theorem sum_powerset_map_succ {m : ℕ} (f : Finset (Fin (m + 1)) → ℝ) :
     ∑ t ∈ (Finset.univ.map (Fin.succEmb m)).powerset, f t
       = ∑ S : Finset (Fin m), f (S.map (Fin.succEmb m)) := by
-  symm
-  refine Finset.sum_nbij' (fun S => S.map (Fin.succEmb m))
-    (fun t => Finset.univ.filter (fun k : Fin m => k.succ ∈ t)) ?_ ?_ ?_ ?_ ?_
-  · intro S _
-    simp only [Finset.mem_powerset]
-    exact Finset.map_subset_map.mpr (Finset.subset_univ S)
-  · intro t _
-    simp
-  · intro S _
-    ext k; simp
-  · intro t ht
-    simp only [Finset.mem_powerset] at ht
-    ext x
-    cases x using Fin.cases with
-    | zero =>
-      simp only [Finset.mem_map, Finset.mem_filter, Finset.mem_univ, true_and, Fin.coe_succEmb]
-      constructor
-      · rintro ⟨k, -, hk⟩; exact absurd hk (Fin.succ_ne_zero k)
-      · intro h0
-        have := ht h0
-        simp at this
-    | succ k =>
-      simp
-  · intro S _; rfl
+  simp only [Finset.map_eq_image, Finset.powerset_image]
+  rw [Finset.sum_image (Finset.image_injOn_powerset_of_injOn
+    (s := Finset.univ) (Fin.succEmb m).injective.injOn), Finset.powerset_univ]
 
 theorem split {m : ℕ} (A : Fin m → Matrix (Fin (m + 1)) (Fin (m + 1)) ℝ)
     (X : Matrix (Fin (m + 1)) (Fin (m + 1)) ℝ) :

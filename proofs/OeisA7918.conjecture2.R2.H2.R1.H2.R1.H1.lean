@@ -1,5 +1,10 @@
 import OMAReductions.R_OeisA7918_conjecture2_R2_H2_R1_H2_R1
 import Mathlib
+set_option maxRecDepth 8192 in
+section
+set_option maxHeartbeats 0 in
+section
+
 open scoped BigOperators
 namespace A7918Finite
 private def rep (q a : ℕ) : ℕ → ℕ
@@ -489,11 +494,7 @@ private def divRows : SieveRows := [
   (9219, [3, 0, 23, 3, 0, 11, 3, 7, 5, 3, 0, 0, 3, 5, 7, 3, 11, 19, 3, 0, 47, 3, 59, 5, 3, 13, 73, 3, 5, 0, 3, 0, 0, 3, 37, 7, 3, 0, 5, 3, 17, 71, 3, 5, 41, 3, 0, 67, 3, 7, 0, 3, 0, 5, 3, 19, 7, 3, 5, 0, 3, 0, 0, 3, 13, 0, 3, 47, 5, 3, 7, 11, 3, 5, 17, 3, 0, 7, 3, 0, 83, 3, 11, 5, 3, 41, 0, 3, 5, 0, 3, 7, 0, 3, 23, 97, 3, 0, 5, 3, 0, 0, 3, 5, 11, 3, 0, 0, 3, 0, 0, 3, 7, 5, 3, 11, 13, 3, 5, 7, 3, 0, 0, 3, 0, 17, 3, 0]),
   (9475, [5, 3, 0, 19, 3, 5, 53])
 ]
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private theorem divRowsOk : covers 3 9489 divRows := by decide +kernel
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private theorem divRowsEq : divRows.flatMap (fun x => Scan x.1 x.2) = ps := by decide +kernel
 private theorem ps_cover (p : ℕ) (hp : p.Prime) (h3 : 3≤p) (hB : p≤9487) : p∈ps := by
   rw [← divRowsEq]
@@ -508,1663 +509,1051 @@ private theorem extend {p0 p1 lo w k b q z : ℕ}
     (hp.trans (Nat.monotone_primeCounting h0)) (k := k)
   rw [hd] at h
   exact h.trans (Nat.monotone_primeCounting h1)
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private theorem rank0 : 7 ≤ Nat.primeCounting 17 := by decide +kernel
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private theorem bound0 (n : ℕ) (h0 : 17≤n) (h1 : n<20) :
     (n : ℝ)/Real.log n ≤ (Nat.primeCounting n : ℝ) :=
   interval_sound (k := 4) (l := 283321334) (by decide) (by decide)
     (by decide +kernel) rank0 (by decide) h0 h1
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private theorem rank1 : 8 ≤ Nat.primeCounting 20 := by decide +kernel
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private theorem bound1 (n : ℕ) (h0 : 20≤n) (h1 : n<24) :
     (n : ℝ)/Real.log n ≤ (Nat.primeCounting n : ℝ) :=
   interval_sound (k := 4) (l := 299573227) (by decide) (by decide)
     (by decide +kernel) rank1 (by decide) h0 h1
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private theorem rank2 : 9 ≤ Nat.primeCounting 24 := by decide +kernel
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private theorem bound2 (n : ℕ) (h0 : 24≤n) (h1 : n<29) :
     (n : ℝ)/Real.log n ≤ (Nat.primeCounting n : ℝ) :=
   interval_sound (k := 4) (l := 317805382) (by decide) (by decide)
     (by decide +kernel) rank2 (by decide) h0 h1
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private theorem rank3 : 10 ≤ Nat.primeCounting 29 := by decide +kernel
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private theorem bound3 (n : ℕ) (h0 : 29≤n) (h1 : n<34) :
     (n : ℝ)/Real.log n ≤ (Nat.primeCounting n : ℝ) :=
   interval_sound (k := 4) (l := 336729582) (by decide) (by decide)
     (by decide +kernel) rank3 (by decide) h0 h1
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private theorem rank4 : 11 ≤ Nat.primeCounting 34 := by decide +kernel
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private theorem bound4 (n : ℕ) (h0 : 34≤n) (h1 : n<39) :
     (n : ℝ)/Real.log n ≤ (Nat.primeCounting n : ℝ) :=
   interval_sound (k := 5) (l := 352636052) (by decide) (by decide)
     (by decide +kernel) rank4 (by decide) h0 h1
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private theorem rank5 : 12 ≤ Nat.primeCounting 39 := by decide +kernel
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private theorem bound5 (n : ℕ) (h0 : 39≤n) (h1 : n<44) :
     (n : ℝ)/Real.log n ≤ (Nat.primeCounting n : ℝ) :=
   interval_sound (k := 5) (l := 366356164) (by decide) (by decide)
     (by decide +kernel) rank5 (by decide) h0 h1
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private theorem rank6 : 14 ≤ Nat.primeCounting 44 := by decide +kernel
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private theorem bound6 (n : ℕ) (h0 : 44≤n) (h1 : n<53) :
     (n : ℝ)/Real.log n ≤ (Nat.primeCounting n : ℝ) :=
   interval_sound (k := 5) (l := 378418963) (by decide) (by decide)
     (by decide +kernel) rank6 (by decide) h0 h1
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private theorem rank7 : 16 ≤ Nat.primeCounting 53 := by decide +kernel
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private theorem bound7 (n : ℕ) (h0 : 53≤n) (h1 : n<64) :
     (n : ℝ)/Real.log n ≤ (Nat.primeCounting n : ℝ) :=
   interval_sound (k := 5) (l := 397029191) (by decide) (by decide)
     (by decide +kernel) rank7 (by decide) h0 h1
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private theorem rank8 : 18 ≤ Nat.primeCounting 64 := by decide +kernel
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private theorem bound8 (n : ℕ) (h0 : 64≤n) (h1 : n<75) :
     (n : ℝ)/Real.log n ≤ (Nat.primeCounting n : ℝ) :=
   interval_sound (k := 6) (l := 415888308) (by decide) (by decide)
     (by decide +kernel) rank8 (by decide) h0 h1
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private theorem rank9 : 21 ≤ Nat.primeCounting 75 := by decide +kernel
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private theorem bound9 (n : ℕ) (h0 : 75≤n) (h1 : n<91) :
     (n : ℝ)/Real.log n ≤ (Nat.primeCounting n : ℝ) :=
   interval_sound (k := 6) (l := 431748811) (by decide) (by decide)
     (by decide +kernel) rank9 (by decide) h0 h1
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private theorem rank10 : 24 ≤ Nat.primeCounting 91 := by decide +kernel
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private theorem bound10 (n : ℕ) (h0 : 91≤n) (h1 : n<109) :
     (n : ℝ)/Real.log n ≤ (Nat.primeCounting n : ℝ) :=
   interval_sound (k := 6) (l := 451085950) (by decide) (by decide)
     (by decide +kernel) rank10 (by decide) h0 h1
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private def delta11 : pop 4 (sieveBits 93 9 (upto ps 10)) = 5 := by decide +kernel
 private theorem rank11 : 29 ≤ Nat.primeCounting 109 :=
   extend (p0 := 91) (p1 := 109) (lo := 93) (w := 9) (k := 4) (b := 10) (q := 24) (z := 5) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) rank10 delta11
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private theorem bound11 (n : ℕ) (h0 : 109≤n) (h1 : n<137) :
     (n : ℝ)/Real.log n ≤ (Nat.primeCounting n : ℝ) :=
   interval_sound (k := 6) (l := 469134787) (by decide) (by decide)
     (by decide +kernel) rank11 (by decide) h0 h1
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private def delta12 : pop 4 (sieveBits 111 14 (upto ps 11)) = 4 := by decide +kernel
 private theorem rank12 : 33 ≤ Nat.primeCounting 137 :=
   extend (p0 := 109) (p1 := 137) (lo := 111) (w := 14) (k := 4) (b := 11) (q := 29) (z := 4) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) rank11 delta12
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private theorem bound12 (n : ℕ) (h0 : 137≤n) (h1 : n<163) :
     (n : ℝ)/Real.log n ≤ (Nat.primeCounting n : ℝ) :=
   interval_sound (k := 7) (l := 491998092) (by decide) (by decide)
     (by decide +kernel) rank12 (by decide) h0 h1
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private def delta13 : pop 4 (sieveBits 139 13 (upto ps 12)) = 5 := by decide +kernel
 private theorem rank13 : 38 ≤ Nat.primeCounting 163 :=
   extend (p0 := 137) (p1 := 163) (lo := 139) (w := 13) (k := 4) (b := 12) (q := 33) (z := 5) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) rank12 delta13
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private theorem bound13 (n : ℕ) (h0 : 163≤n) (h1 : n<194) :
     (n : ℝ)/Real.log n ≤ (Nat.primeCounting n : ℝ) :=
   interval_sound (k := 7) (l := 509375019) (by decide) (by decide)
     (by decide +kernel) rank13 (by decide) h0 h1
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private def delta14 : pop 4 (sieveBits 165 15 (upto ps 13)) = 6 := by decide +kernel
 private theorem rank14 : 44 ≤ Nat.primeCounting 194 :=
   extend (p0 := 163) (p1 := 194) (lo := 165) (w := 15) (k := 4) (b := 13) (q := 38) (z := 6) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) rank13 delta14
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private theorem bound14 (n : ℕ) (h0 : 194≤n) (h1 : n<232) :
     (n : ℝ)/Real.log n ≤ (Nat.primeCounting n : ℝ) :=
   interval_sound (k := 7) (l := 526785815) (by decide) (by decide)
     (by decide +kernel) rank14 (by decide) h0 h1
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private def delta15 : pop 5 (sieveBits 195 19 (upto ps 15)) = 6 := by decide +kernel
 private theorem rank15 : 50 ≤ Nat.primeCounting 232 :=
   extend (p0 := 194) (p1 := 232) (lo := 195) (w := 19) (k := 5) (b := 15) (q := 44) (z := 6) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) rank14 delta15
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private theorem bound15 (n : ℕ) (h0 : 232≤n) (h1 : n<273) :
     (n : ℝ)/Real.log n ≤ (Nat.primeCounting n : ℝ) :=
   interval_sound (k := 7) (l := 544673736) (by decide) (by decide)
     (by decide +kernel) rank15 (by decide) h0 h1
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private def delta16 : pop 5 (sieveBits 233 21 (upto ps 16)) = 8 := by decide +kernel
 private theorem rank16 : 58 ≤ Nat.primeCounting 273 :=
   extend (p0 := 232) (p1 := 273) (lo := 233) (w := 21) (k := 5) (b := 16) (q := 50) (z := 8) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) rank15 delta16
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private theorem bound16 (n : ℕ) (h0 : 273≤n) (h1 : n<326) :
     (n : ℝ)/Real.log n ≤ (Nat.primeCounting n : ℝ) :=
   interval_sound (k := 8) (l := 560947179) (by decide) (by decide)
     (by decide +kernel) rank16 (by decide) h0 h1
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private def delta17 : pop 5 (sieveBits 275 26 (upto ps 18)) = 8 := by decide +kernel
 private theorem rank17 : 66 ≤ Nat.primeCounting 326 :=
   extend (p0 := 273) (p1 := 326) (lo := 275) (w := 26) (k := 5) (b := 18) (q := 58) (z := 8) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) rank16 delta17
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private theorem bound17 (n : ℕ) (h0 : 326≤n) (h1 : n<382) :
     (n : ℝ)/Real.log n ≤ (Nat.primeCounting n : ℝ) :=
   interval_sound (k := 8) (l := 578689737) (by decide) (by decide)
     (by decide +kernel) rank17 (by decide) h0 h1
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private def delta18 : pop 5 (sieveBits 327 28 (upto ps 19)) = 9 := by decide +kernel
 private theorem rank18 : 75 ≤ Nat.primeCounting 382 :=
   extend (p0 := 326) (p1 := 382) (lo := 327) (w := 28) (k := 5) (b := 19) (q := 66) (z := 9) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) rank17 delta18
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private theorem bound18 (n : ℕ) (h0 : 382≤n) (h1 : n<446) :
     (n : ℝ)/Real.log n ≤ (Nat.primeCounting n : ℝ) :=
   interval_sound (k := 8) (l := 594542060) (by decide) (by decide)
     (by decide +kernel) rank18 (by decide) h0 h1
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private def delta19 : pop 5 (sieveBits 383 32 (upto ps 21)) = 11 := by decide +kernel
 private theorem rank19 : 86 ≤ Nat.primeCounting 446 :=
   extend (p0 := 382) (p1 := 446) (lo := 383) (w := 32) (k := 5) (b := 21) (q := 75) (z := 11) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) rank18 delta19
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private theorem bound19 (n : ℕ) (h0 : 446≤n) (h1 : n<525) :
     (n : ℝ)/Real.log n ≤ (Nat.primeCounting n : ℝ) :=
   interval_sound (k := 8) (l := 610031894) (by decide) (by decide)
     (by decide +kernel) rank19 (by decide) h0 h1
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private def delta20 : pop 6 (sieveBits 447 40 (upto ps 22)) = 13 := by decide +kernel
 private theorem rank20 : 99 ≤ Nat.primeCounting 525 :=
   extend (p0 := 446) (p1 := 525) (lo := 447) (w := 40) (k := 6) (b := 22) (q := 86) (z := 13) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) rank19 delta20
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private theorem bound20 (n : ℕ) (h0 : 525≤n) (h1 : n<621) :
     (n : ℝ)/Real.log n ≤ (Nat.primeCounting n : ℝ) :=
   interval_sound (k := 9) (l := 626339825) (by decide) (by decide)
     (by decide +kernel) rank20 (by decide) h0 h1
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private def delta21 : pop 6 (sieveBits 527 48 (upto ps 24)) = 15 := by decide +kernel
 private theorem rank21 : 114 ≤ Nat.primeCounting 621 :=
   extend (p0 := 525) (p1 := 621) (lo := 527) (w := 48) (k := 6) (b := 24) (q := 99) (z := 15) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) rank20 delta21
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private theorem bound21 (n : ℕ) (h0 : 621≤n) (h1 : n<734) :
     (n : ℝ)/Real.log n ≤ (Nat.primeCounting n : ℝ) :=
   interval_sound (k := 9) (l := 643133107) (by decide) (by decide)
     (by decide +kernel) rank21 (by decide) h0 h1
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private def delta22 : pop 6 (sieveBits 623 56 (upto ps 27)) = 16 := by decide +kernel
 private theorem rank22 : 130 ≤ Nat.primeCounting 734 :=
   extend (p0 := 621) (p1 := 734) (lo := 623) (w := 56) (k := 6) (b := 27) (q := 114) (z := 16) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) rank21 delta22
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private theorem bound22 (n : ℕ) (h0 : 734≤n) (h1 : n<858) :
     (n : ℝ)/Real.log n ≤ (Nat.primeCounting n : ℝ) :=
   interval_sound (k := 9) (l := 659850902) (by decide) (by decide)
     (by decide +kernel) rank22 (by decide) h0 h1
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private def delta23 : pop 6 (sieveBits 735 62 (upto ps 29)) = 18 := by decide +kernel
 private theorem rank23 : 148 ≤ Nat.primeCounting 858 :=
   extend (p0 := 734) (p1 := 858) (lo := 735) (w := 62) (k := 6) (b := 29) (q := 130) (z := 18) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) rank22 delta23
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private theorem bound23 (n : ℕ) (h0 : 858≤n) (h1 : n<1000) :
     (n : ℝ)/Real.log n ≤ (Nat.primeCounting n : ℝ) :=
   interval_sound (k := 9) (l := 675460409) (by decide) (by decide)
     (by decide +kernel) rank23 (by decide) h0 h1
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private def delta24 : pop 7 (sieveBits 859 71 (upto ps 31)) = 20 := by decide +kernel
 private theorem rank24 : 168 ≤ Nat.primeCounting 1000 :=
   extend (p0 := 858) (p1 := 1000) (lo := 859) (w := 71) (k := 7) (b := 31) (q := 148) (z := 20) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) rank23 delta24
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private theorem bound24 (n : ℕ) (h0 : 1000≤n) (h1 : n<1161) :
     (n : ℝ)/Real.log n ≤ (Nat.primeCounting n : ℝ) :=
   interval_sound (k := 9) (l := 690775527) (by decide) (by decide)
     (by decide +kernel) rank24 (by decide) h0 h1
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private def delta25 : pop 7 (sieveBits 1001 81 (upto ps 34)) = 23 := by decide +kernel
 private theorem rank25 : 191 ≤ Nat.primeCounting 1161 :=
   extend (p0 := 1000) (p1 := 1161) (lo := 1001) (w := 81) (k := 7) (b := 34) (q := 168) (z := 23) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) rank24 delta25
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private theorem bound25 (n : ℕ) (h0 : 1161≤n) (h1 : n<1348) :
     (n : ℝ)/Real.log n ≤ (Nat.primeCounting n : ℝ) :=
   interval_sound (k := 10) (l := 705703697) (by decide) (by decide)
     (by decide +kernel) rank25 (by decide) h0 h1
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private def delta26 : pop 7 (sieveBits 1163 93 (upto ps 36)) = 26 := by decide +kernel
 private theorem rank26 : 217 ≤ Nat.primeCounting 1348 :=
   extend (p0 := 1161) (p1 := 1348) (lo := 1163) (w := 93) (k := 7) (b := 36) (q := 191) (z := 26) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) rank25 delta26
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private theorem bound26 (n : ℕ) (h0 : 1348≤n) (h1 : n<1564) :
     (n : ℝ)/Real.log n ≤ (Nat.primeCounting n : ℝ) :=
   interval_sound (k := 10) (l := 720637728) (by decide) (by decide)
     (by decide +kernel) rank26 (by decide) h0 h1
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private def delta27 : pop 7 (sieveBits 1349 108 (upto ps 39)) = 29 := by decide +kernel
 private theorem rank27 : 246 ≤ Nat.primeCounting 1564 :=
   extend (p0 := 1348) (p1 := 1564) (lo := 1349) (w := 108) (k := 7) (b := 39) (q := 217) (z := 29) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) rank26 delta27
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private theorem bound27 (n : ℕ) (h0 : 1564≤n) (h1 : n<1810) :
     (n : ℝ)/Real.log n ≤ (Nat.primeCounting n : ℝ) :=
   interval_sound (k := 10) (l := 735500191) (by decide) (by decide)
     (by decide +kernel) rank27 (by decide) h0 h1
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private def delta28 : pop 7 (sieveBits 1565 123 (upto ps 42)) = 33 := by decide +kernel
 private theorem rank28 : 279 ≤ Nat.primeCounting 1810 :=
   extend (p0 := 1564) (p1 := 1810) (lo := 1565) (w := 123) (k := 7) (b := 42) (q := 246) (z := 33) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) rank27 delta28
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private theorem bound28 (n : ℕ) (h0 : 1810≤n) (h1 : n<2093) :
     (n : ℝ)/Real.log n ≤ (Nat.primeCounting n : ℝ) :=
   interval_sound (k := 10) (l := 750108211) (by decide) (by decide)
     (by decide +kernel) rank28 (by decide) h0 h1
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private def delta29 : pop 8 (sieveBits 1811 142 (upto ps 45)) = 37 := by decide +kernel
 private theorem rank29 : 316 ≤ Nat.primeCounting 2093 :=
   extend (p0 := 1810) (p1 := 2093) (lo := 1811) (w := 142) (k := 8) (b := 45) (q := 279) (z := 37) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) rank28 delta29
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private theorem bound29 (n : ℕ) (h0 : 2093≤n) (h1 : n<2417) :
     (n : ℝ)/Real.log n ≤ (Nat.primeCounting n : ℝ) :=
   interval_sound (k := 11) (l := 764635371) (by decide) (by decide)
     (by decide +kernel) rank29 (by decide) h0 h1
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private def delta30 : pop 8 (sieveBits 2095 162 (upto ps 49)) = 43 := by decide +kernel
 private theorem rank30 : 359 ≤ Nat.primeCounting 2417 :=
   extend (p0 := 2093) (p1 := 2417) (lo := 2095) (w := 162) (k := 8) (b := 49) (q := 316) (z := 43) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) rank29 delta30
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private theorem bound30 (n : ℕ) (h0 : 2417≤n) (h1 : n<2797) :
     (n : ℝ)/Real.log n ≤ (Nat.primeCounting n : ℝ) :=
   interval_sound (k := 11) (l := 779028237) (by decide) (by decide)
     (by decide +kernel) rank30 (by decide) h0 h1
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private def delta31 : pop 8 (sieveBits 2419 190 (upto ps 52)) = 48 := by decide +kernel
 private theorem rank31 : 407 ≤ Nat.primeCounting 2797 :=
   extend (p0 := 2417) (p1 := 2797) (lo := 2419) (w := 190) (k := 8) (b := 52) (q := 359) (z := 48) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) rank30 delta31
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private theorem bound31 (n : ℕ) (h0 : 2797≤n) (h1 : n<3231) :
     (n : ℝ)/Real.log n ≤ (Nat.primeCounting n : ℝ) :=
   interval_sound (k := 11) (l := 793630268) (by decide) (by decide)
     (by decide +kernel) rank31 (by decide) h0 h1
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private def delta32 : pop 8 (sieveBits 2799 217 (upto ps 56)) = 50 := by decide +kernel
 private theorem rank32 : 457 ≤ Nat.primeCounting 3231 :=
   extend (p0 := 2797) (p1 := 3231) (lo := 2799) (w := 217) (k := 8) (b := 56) (q := 407) (z := 50) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) rank31 delta32
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private theorem bound32 (n : ℕ) (h0 : 3231≤n) (h1 : n<3693) :
     (n : ℝ)/Real.log n ≤ (Nat.primeCounting n : ℝ) :=
   interval_sound (k := 11) (l := 808054695) (by decide) (by decide)
     (by decide +kernel) rank32 (by decide) h0 h1
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private def delta33 : pop 8 (sieveBits 3233 231 (upto ps 60)) = 58 := by decide +kernel
 private theorem rank33 : 515 ≤ Nat.primeCounting 3693 :=
   extend (p0 := 3231) (p1 := 3693) (lo := 3233) (w := 231) (k := 8) (b := 60) (q := 457) (z := 58) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) rank32 delta33
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private theorem bound33 (n : ℕ) (h0 : 3693≤n) (h1 : n<4231) :
     (n : ℝ)/Real.log n ≤ (Nat.primeCounting n : ℝ) :=
   interval_sound (k := 11) (l := 821419440) (by decide) (by decide)
     (by decide +kernel) rank33 (by decide) h0 h1
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private def delta34 : pop 9 (sieveBits 3695 269 (upto ps 65)) = 65 := by decide +kernel
 private theorem rank34 : 580 ≤ Nat.primeCounting 4231 :=
   extend (p0 := 3693) (p1 := 4231) (lo := 3695) (w := 269) (k := 9) (b := 65) (q := 515) (z := 65) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) rank33 delta34
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private theorem bound34 (n : ℕ) (h0 : 4231≤n) (h1 : n<4844) :
     (n : ℝ)/Real.log n ≤ (Nat.primeCounting n : ℝ) :=
   interval_sound (k := 12) (l := 835019364) (by decide) (by decide)
     (by decide +kernel) rank34 (by decide) h0 h1
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private def delta35 : pop 9 (sieveBits 4233 306 (upto ps 69)) = 70 := by decide +kernel
 private theorem rank35 : 650 ≤ Nat.primeCounting 4844 :=
   extend (p0 := 4231) (p1 := 4844) (lo := 4233) (w := 306) (k := 9) (b := 69) (q := 580) (z := 70) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) rank34 delta35
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private theorem bound35 (n : ℕ) (h0 : 4844≤n) (h1 : n<5516) :
     (n : ℝ)/Real.log n ≤ (Nat.primeCounting n : ℝ) :=
   interval_sound (k := 12) (l := 848549609) (by decide) (by decide)
     (by decide +kernel) rank35 (by decide) h0 h1
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private def delta36 : pop 9 (sieveBits 4845 336 (upto ps 74)) = 78 := by decide +kernel
 private theorem rank36 : 728 ≤ Nat.primeCounting 5516 :=
   extend (p0 := 4844) (p1 := 5516) (lo := 4845) (w := 336) (k := 9) (b := 74) (q := 650) (z := 78) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) rank35 delta36
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private theorem bound36 (n : ℕ) (h0 : 5516≤n) (h1 : n<6273) :
     (n : ℝ)/Real.log n ≤ (Nat.primeCounting n : ℝ) :=
   interval_sound (k := 12) (l := 861540823) (by decide) (by decide)
     (by decide +kernel) rank36 (by decide) h0 h1
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private def delta37 : pop 9 (sieveBits 5517 379 (upto ps 79)) = 88 := by decide +kernel
 private theorem rank37 : 816 ≤ Nat.primeCounting 6273 :=
   extend (p0 := 5516) (p1 := 6273) (lo := 5517) (w := 379) (k := 9) (b := 79) (q := 728) (z := 88) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) rank36 delta37
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private theorem bound37 (n : ℕ) (h0 : 6273≤n) (h1 : n<7136) :
     (n : ℝ)/Real.log n ≤ (Nat.primeCounting n : ℝ) :=
   interval_sound (k := 12) (l := 874400998) (by decide) (by decide)
     (by decide +kernel) rank37 (by decide) h0 h1
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private def delta38 : pop 9 (sieveBits 6275 431 (upto ps 84)) = 98 := by decide +kernel
 private theorem rank38 : 914 ≤ Nat.primeCounting 7136 :=
   extend (p0 := 6273) (p1 := 7136) (lo := 6275) (w := 431) (k := 9) (b := 84) (q := 816) (z := 98) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) rank37 delta38
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private theorem bound38 (n : ℕ) (h0 : 7136≤n) (h1 : n<8110) :
     (n : ℝ)/Real.log n ≤ (Nat.primeCounting n : ℝ) :=
   interval_sound (k := 12) (l := 887290766) (by decide) (by decide)
     (by decide +kernel) rank38 (by decide) h0 h1
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private def delta39 : pop 9 (sieveBits 7137 487 (upto ps 90)) = 105 := by decide +kernel
 private theorem rank39 : 1019 ≤ Nat.primeCounting 8110 :=
   extend (p0 := 7136) (p1 := 8110) (lo := 7137) (w := 487) (k := 9) (b := 90) (q := 914) (z := 105) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) rank38 delta39
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private theorem bound39 (n : ℕ) (h0 : 8110≤n) (h1 : n<9172) :
     (n : ℝ)/Real.log n ≤ (Nat.primeCounting n : ℝ) :=
   interval_sound (k := 12) (l := 900085313) (by decide) (by decide)
     (by decide +kernel) rank39 (by decide) h0 h1
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private def delta40 : pop 10 (sieveBits 8111 531 (upto ps 95)) = 117 := by decide +kernel
 private theorem rank40 : 1136 ≤ Nat.primeCounting 9172 :=
   extend (p0 := 8110) (p1 := 9172) (lo := 8111) (w := 531) (k := 10) (b := 95) (q := 1019) (z := 117) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) rank39 delta40
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private theorem bound40 (n : ℕ) (h0 : 9172≤n) (h1 : n<10365) :
     (n : ℝ)/Real.log n ≤ (Nat.primeCounting n : ℝ) :=
   interval_sound (k := 13) (l := 912391063) (by decide) (by decide)
     (by decide +kernel) rank40 (by decide) h0 h1
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private def delta41 : pop 10 (sieveBits 9173 597 (upto ps 101)) = 135 := by decide +kernel
 private theorem rank41 : 1271 ≤ Nat.primeCounting 10365 :=
   extend (p0 := 9172) (p1 := 10365) (lo := 9173) (w := 597) (k := 10) (b := 101) (q := 1136) (z := 135) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) rank40 delta41
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private theorem bound41 (n : ℕ) (h0 : 10365≤n) (h1 : n<11752) :
     (n : ℝ)/Real.log n ≤ (Nat.primeCounting n : ℝ) :=
   interval_sound (k := 13) (l := 924619001) (by decide) (by decide)
     (by decide +kernel) rank41 (by decide) h0 h1
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private def delta42 : pop 10 (sieveBits 10367 693 (upto ps 108)) = 138 := by decide +kernel
 private theorem rank42 : 1409 ≤ Nat.primeCounting 11752 :=
   extend (p0 := 10365) (p1 := 11752) (lo := 10367) (w := 693) (k := 10) (b := 108) (q := 1271) (z := 138) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) rank41 delta42
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private theorem bound42 (n : ℕ) (h0 : 11752≤n) (h1 : n<13205) :
     (n : ℝ)/Real.log n ≤ (Nat.primeCounting n : ℝ) :=
   interval_sound (k := 13) (l := 937177871) (by decide) (by decide)
     (by decide +kernel) rank42 (by decide) h0 h1
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private def delta43 : pop 10 (sieveBits 11753 727 (upto ps 114)) = 161 := by decide +kernel
 private theorem rank43 : 1570 ≤ Nat.primeCounting 13205 :=
   extend (p0 := 11752) (p1 := 13205) (lo := 11753) (w := 727) (k := 10) (b := 114) (q := 1409) (z := 161) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) rank42 delta43
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private theorem bound43 (n : ℕ) (h0 : 13205≤n) (h1 : n<14897) :
     (n : ℝ)/Real.log n ≤ (Nat.primeCounting n : ℝ) :=
   interval_sound (k := 13) (l := 948835081) (by decide) (by decide)
     (by decide +kernel) rank43 (by decide) h0 h1
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private def delta44 : pop 10 (sieveBits 13207 846 (upto ps 122)) = 176 := by decide +kernel
 private theorem rank44 : 1746 ≤ Nat.primeCounting 14897 :=
   extend (p0 := 13205) (p1 := 14897) (lo := 13207) (w := 846) (k := 10) (b := 122) (q := 1570) (z := 176) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) rank43 delta44
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private theorem bound44 (n : ℕ) (h0 : 14897≤n) (h1 : n<16778) :
     (n : ℝ)/Real.log n ≤ (Nat.primeCounting n : ℝ) :=
   interval_sound (k := 13) (l := 960891512) (by decide) (by decide)
     (by decide +kernel) rank44 (by decide) h0 h1
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private def delta45 : pop 10 (sieveBits 14899 940 (upto ps 129)) = 192 := by decide +kernel
 private theorem rank45 : 1938 ≤ Nat.primeCounting 16778 :=
   extend (p0 := 14897) (p1 := 16778) (lo := 14899) (w := 940) (k := 10) (b := 129) (q := 1746) (z := 192) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) rank44 delta45
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private theorem bound45 (n : ℕ) (h0 : 16778≤n) (h1 : n<18853) :
     (n : ℝ)/Real.log n ≤ (Nat.primeCounting n : ℝ) :=
   interval_sound (k := 14) (l := 972782377) (by decide) (by decide)
     (by decide +kernel) rank45 (by decide) h0 h1
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private def delta46 : pop 11 (sieveBits 16779 1038 (upto ps 137)) = 209 := by decide +kernel
 private theorem rank46 : 2147 ≤ Nat.primeCounting 18853 :=
   extend (p0 := 16778) (p1 := 18853) (lo := 16779) (w := 1038) (k := 11) (b := 137) (q := 1938) (z := 209) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) rank45 delta46
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private theorem bound46 (n : ℕ) (h0 : 18853≤n) (h1 : n<21136) :
     (n : ℝ)/Real.log n ≤ (Nat.primeCounting n : ℝ) :=
   interval_sound (k := 14) (l := 984442732) (by decide) (by decide)
     (by decide +kernel) rank46 (by decide) h0 h1
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private def delta47 : pop 11 (sieveBits 18855 1141 (upto ps 145)) = 227 := by decide +kernel
 private theorem rank47 : 2374 ≤ Nat.primeCounting 21136 :=
   extend (p0 := 18853) (p1 := 21136) (lo := 18855) (w := 1141) (k := 11) (b := 145) (q := 2147) (z := 227) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) rank46 delta47
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private theorem bound47 (n : ℕ) (h0 : 21136≤n) (h1 : n<23643) :
     (n : ℝ)/Real.log n ≤ (Nat.primeCounting n : ℝ) :=
   interval_sound (k := 14) (l := 995873301) (by decide) (by decide)
     (by decide +kernel) rank47 (by decide) h0 h1
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private def delta48 : pop 11 (sieveBits 21137 1254 (upto ps 153)) = 257 := by decide +kernel
 private theorem rank48 : 2631 ≤ Nat.primeCounting 23643 :=
   extend (p0 := 21136) (p1 := 23643) (lo := 21137) (w := 1254) (k := 11) (b := 153) (q := 2374) (z := 257) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) rank47 delta48
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private theorem bound48 (n : ℕ) (h0 : 23643≤n) (h1 : n<26497) :
     (n : ℝ)/Real.log n ≤ (Nat.primeCounting n : ℝ) :=
   interval_sound (k := 14) (l := 1007082235) (by decide) (by decide)
     (by decide +kernel) rank48 (by decide) h0 h1
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private def delta49 : pop 11 (sieveBits 23645 1427 (upto ps 162)) = 279 := by decide +kernel
 private theorem rank49 : 2910 ≤ Nat.primeCounting 26497 :=
   extend (p0 := 23643) (p1 := 26497) (lo := 23645) (w := 1427) (k := 11) (b := 162) (q := 2631) (z := 279) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) rank48 delta49
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private theorem bound49 (n : ℕ) (h0 : 26497≤n) (h1 : n<29638) :
     (n : ℝ)/Real.log n ≤ (Nat.primeCounting n : ℝ) :=
   interval_sound (k := 14) (l := 1018478679) (by decide) (by decide)
     (by decide +kernel) rank49 (by decide) h0 h1
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private def delta50 : pop 11 (sieveBits 26499 1570 (upto ps 172)) = 306 := by decide +kernel
 private theorem rank50 : 3216 ≤ Nat.primeCounting 29638 :=
   extend (p0 := 26497) (p1 := 29638) (lo := 26499) (w := 1570) (k := 11) (b := 172) (q := 2910) (z := 306) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) rank49 delta50
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private theorem bound50 (n : ℕ) (h0 : 29638≤n) (h1 : n<33115) :
     (n : ℝ)/Real.log n ≤ (Nat.primeCounting n : ℝ) :=
   interval_sound (k := 14) (l := 1029681259) (by decide) (by decide)
     (by decide +kernel) rank50 (by decide) h0 h1
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private def delta51 : pop 11 (sieveBits 29639 1739 (upto ps 181)) = 334 := by decide +kernel
 private theorem rank51 : 3550 ≤ Nat.primeCounting 33115 :=
   extend (p0 := 29638) (p1 := 33115) (lo := 29639) (w := 1739) (k := 11) (b := 181) (q := 3216) (z := 334) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) rank50 delta51
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private theorem bound51 (n : ℕ) (h0 : 33115≤n) (h1 : n<36948) :
     (n : ℝ)/Real.log n ≤ (Nat.primeCounting n : ℝ) :=
   interval_sound (k := 15) (l := 1040774162) (by decide) (by decide)
     (by decide +kernel) rank51 (by decide) h0 h1
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private def delta52 : pop 11 (sieveBits 33117 1916 (upto ps 192)) = 370 := by decide +kernel
 private theorem rank52 : 3920 ≤ Nat.primeCounting 36948 :=
   extend (p0 := 33115) (p1 := 36948) (lo := 33117) (w := 1916) (k := 11) (b := 192) (q := 3550) (z := 370) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) rank51 delta52
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private theorem bound52 (n : ℕ) (h0 : 36948≤n) (h1 : n<41228) :
     (n : ℝ)/Real.log n ≤ (Nat.primeCounting n : ℝ) :=
   interval_sound (k := 15) (l := 1051726678) (by decide) (by decide)
     (by decide +kernel) rank52 (by decide) h0 h1
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private def delta53 : pop 12 (sieveBits 36949 2140 (upto ps 203)) = 396 := by decide +kernel
 private theorem rank53 : 4316 ≤ Nat.primeCounting 41228 :=
   extend (p0 := 36948) (p1 := 41228) (lo := 36949) (w := 2140) (k := 12) (b := 203) (q := 3920) (z := 396) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) rank52 delta53
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private theorem bound53 (n : ℕ) (h0 : 41228≤n) (h1 : n<45866) :
     (n : ℝ)/Real.log n ≤ (Nat.primeCounting n : ℝ) :=
   interval_sound (k := 15) (l := 1062687290) (by decide) (by decide)
     (by decide +kernel) rank53 (by decide) h0 h1
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private def delta54 : pop 12 (sieveBits 41229 2319 (upto ps 214)) = 435 := by decide +kernel
 private theorem rank54 : 4751 ≤ Nat.primeCounting 45866 :=
   extend (p0 := 41228) (p1 := 45866) (lo := 41229) (w := 2319) (k := 12) (b := 214) (q := 4316) (z := 435) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) rank53 delta54
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private theorem bound54 (n : ℕ) (h0 : 45866≤n) (h1 : n<50995) :
     (n : ℝ)/Real.log n ≤ (Nat.primeCounting n : ℝ) :=
   interval_sound (k := 15) (l := 1073347937) (by decide) (by decide)
     (by decide +kernel) rank54 (by decide) h0 h1
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private def delta55 : pop 12 (sieveBits 45867 2565 (upto ps 225)) = 471 := by decide +kernel
 private theorem rank55 : 5222 ≤ Nat.primeCounting 50995 :=
   extend (p0 := 45866) (p1 := 50995) (lo := 45867) (w := 2565) (k := 12) (b := 225) (q := 4751) (z := 471) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) rank54 delta55
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private theorem bound55 (n : ℕ) (h0 : 50995≤n) (h1 : n<56604) :
     (n : ℝ)/Real.log n ≤ (Nat.primeCounting n : ℝ) :=
   interval_sound (k := 15) (l := 1083948285) (by decide) (by decide)
     (by decide +kernel) rank55 (by decide) h0 h1
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private def delta56 : pop 12 (sieveBits 50997 2804 (upto ps 237)) = 518 := by decide +kernel
 private theorem rank56 : 5740 ≤ Nat.primeCounting 56604 :=
   extend (p0 := 50995) (p1 := 56604) (lo := 50997) (w := 2804) (k := 12) (b := 237) (q := 5222) (z := 518) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) rank55 delta56
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private theorem bound56 (n : ℕ) (h0 : 56604≤n) (h1 : n<62818) :
     (n : ℝ)/Real.log n ≤ (Nat.primeCounting n : ℝ) :=
   interval_sound (k := 15) (l := 1094383492) (by decide) (by decide)
     (by decide +kernel) rank56 (by decide) h0 h1
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private def delta57 : pop 12 (sieveBits 56605 3107 (upto ps 250)) = 562 := by decide +kernel
 private theorem rank57 : 6302 ≤ Nat.primeCounting 62818 :=
   extend (p0 := 56604) (p1 := 62818) (lo := 56605) (w := 3107) (k := 12) (b := 250) (q := 5740) (z := 562) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) rank56 delta57
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private theorem bound57 (n : ℕ) (h0 : 62818≤n) (h1 : n<69625) :
     (n : ℝ)/Real.log n ≤ (Nat.primeCounting n : ℝ) :=
   interval_sound (k := 15) (l := 1104799692) (by decide) (by decide)
     (by decide +kernel) rank57 (by decide) h0 h1
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private def delta58 : pop 12 (sieveBits 62819 3404 (upto ps 263)) = 604 := by decide +kernel
 private theorem rank58 : 6906 ≤ Nat.primeCounting 69625 :=
   extend (p0 := 62818) (p1 := 69625) (lo := 62819) (w := 3404) (k := 12) (b := 263) (q := 6302) (z := 604) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) rank57 delta58
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private theorem bound58 (n : ℕ) (h0 : 69625≤n) (h1 : n<77008) :
     (n : ℝ)/Real.log n ≤ (Nat.primeCounting n : ℝ) :=
   interval_sound (k := 16) (l := 1115087896) (by decide) (by decide)
     (by decide +kernel) rank58 (by decide) h0 h1
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private def delta59 : pop 12 (sieveBits 69627 3691 (upto ps 277)) = 662 := by decide +kernel
 private theorem rank59 : 7568 ≤ Nat.primeCounting 77008 :=
   extend (p0 := 69625) (p1 := 77008) (lo := 69627) (w := 3691) (k := 12) (b := 277) (q := 6906) (z := 662) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) rank58 delta59
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private theorem bound59 (n : ℕ) (h0 : 77008≤n) (h1 : n<85153) :
     (n : ℝ)/Real.log n ≤ (Nat.primeCounting n : ℝ) :=
   interval_sound (k := 16) (l := 1125166458) (by decide) (by decide)
     (by decide +kernel) rank59 (by decide) h0 h1
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private def delta60 : pop 12 (sieveBits 77009 4073 (upto ps 291)) = 724 := by decide +kernel
 private theorem rank60 : 8292 ≤ Nat.primeCounting 85153 :=
   extend (p0 := 77008) (p1 := 85153) (lo := 77009) (w := 4073) (k := 12) (b := 291) (q := 7568) (z := 724) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) rank59 delta60
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private theorem bound60 (n : ℕ) (h0 : 85153≤n) (h1 : n<94133) :
     (n : ℝ)/Real.log n ≤ (Nat.primeCounting n : ℝ) :=
   interval_sound (k := 16) (l := 1135220490) (by decide) (by decide)
     (by decide +kernel) rank60 (by decide) h0 h1
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private def delta61 : pop 13 (sieveBits 85155 4490 (upto ps 306)) = 790 := by decide +kernel
 private theorem rank61 : 9082 ≤ Nat.primeCounting 94133 :=
   extend (p0 := 85153) (p1 := 94133) (lo := 85155) (w := 4490) (k := 13) (b := 306) (q := 8292) (z := 790) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) rank60 delta61
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private theorem bound61 (n : ℕ) (h0 : 94133≤n) (h1 : n<104012) :
     (n : ℝ)/Real.log n ≤ (Nat.primeCounting n : ℝ) :=
   interval_sound (k := 16) (l := 1145246394) (by decide) (by decide)
     (by decide +kernel) rank61 (by decide) h0 h1
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private def delta62 : pop 13 (sieveBits 94135 4939 (upto ps 322)) = 853 := by decide +kernel
 private theorem rank62 : 9935 ≤ Nat.primeCounting 104012 :=
   extend (p0 := 94133) (p1 := 104012) (lo := 94135) (w := 4939) (k := 13) (b := 322) (q := 9082) (z := 853) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) rank61 delta62
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private theorem bound62 (n : ℕ) (h0 : 104012≤n) (h1 : n<114772) :
     (n : ℝ)/Real.log n ≤ (Nat.primeCounting n : ℝ) :=
   interval_sound (k := 16) (l := 1155226154) (by decide) (by decide)
     (by decide +kernel) rank62 (by decide) h0 h1
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private def delta63 : pop 13 (sieveBits 104013 5380 (upto ps 338)) = 919 := by decide +kernel
 private theorem rank63 : 10854 ≤ Nat.primeCounting 114772 :=
   extend (p0 := 104012) (p1 := 114772) (lo := 104013) (w := 5380) (k := 13) (b := 338) (q := 9935) (z := 919) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) rank62 delta63
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private theorem bound63 (n : ℕ) (h0 : 114772≤n) (h1 : n<126457) :
     (n : ℝ)/Real.log n ≤ (Nat.primeCounting n : ℝ) :=
   interval_sound (k := 16) (l := 1165070282) (by decide) (by decide)
     (by decide +kernel) rank63 (by decide) h0 h1
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private def delta64 : pop 13 (sieveBits 114773 5843 (upto ps 355)) = 1004 := by decide +kernel
 private theorem rank64 : 11858 ≤ Nat.primeCounting 126457 :=
   extend (p0 := 114772) (p1 := 126457) (lo := 114773) (w := 5843) (k := 13) (b := 355) (q := 10854) (z := 1004) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) rank63 delta64
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private theorem bound64 (n : ℕ) (h0 : 126457≤n) (h1 : n<139304) :
     (n : ℝ)/Real.log n ≤ (Nat.primeCounting n : ℝ) :=
   interval_sound (k := 16) (l := 1174765759) (by decide) (by decide)
     (by decide +kernel) rank64 (by decide) h0 h1
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private def delta65 : pop 13 (sieveBits 126459 6423 (upto ps 373)) = 1089 := by decide +kernel
 private theorem rank65 : 12947 ≤ Nat.primeCounting 139304 :=
   extend (p0 := 126457) (p1 := 139304) (lo := 126459) (w := 6423) (k := 13) (b := 373) (q := 11858) (z := 1089) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) rank64 delta65
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private theorem bound65 (n : ℕ) (h0 : 139304≤n) (h1 : n<153350) :
     (n : ℝ)/Real.log n ≤ (Nat.primeCounting n : ℝ) :=
   interval_sound (k := 17) (l := 1184441386) (by decide) (by decide)
     (by decide +kernel) rank65 (by decide) h0 h1
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private def delta66 : pop 13 (sieveBits 139305 7023 (upto ps 391)) = 1188 := by decide +kernel
 private theorem rank66 : 14135 ≤ Nat.primeCounting 153350 :=
   extend (p0 := 139304) (p1 := 153350) (lo := 139305) (w := 7023) (k := 13) (b := 391) (q := 12947) (z := 1188) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) rank65 delta66
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private theorem bound66 (n : ℕ) (h0 : 153350≤n) (h1 : n<168779) :
     (n : ℝ)/Real.log n ≤ (Nat.primeCounting n : ℝ) :=
   interval_sound (k := 17) (l := 1194047816) (by decide) (by decide)
     (by decide +kernel) rank66 (by decide) h0 h1
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private def delta67 : pop 13 (sieveBits 153351 7715 (upto ps 410)) = 1261 := by decide +kernel
 private theorem rank67 : 15396 ≤ Nat.primeCounting 168779 :=
   extend (p0 := 153350) (p1 := 168779) (lo := 153351) (w := 7715) (k := 13) (b := 410) (q := 14135) (z := 1261) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) rank66 delta67
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private theorem bound67 (n : ℕ) (h0 : 168779≤n) (h1 : n<185312) :
     (n : ℝ)/Real.log n ≤ (Nat.primeCounting n : ℝ) :=
   interval_sound (k := 17) (l := 1203634543) (by decide) (by decide)
     (by decide +kernel) rank67 (by decide) h0 h1
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private def delta68 : pop 14 (sieveBits 168781 8266 (upto ps 430)) = 1377 := by decide +kernel
 private theorem rank68 : 16773 ≤ Nat.primeCounting 185312 :=
   extend (p0 := 168779) (p1 := 185312) (lo := 168781) (w := 8266) (k := 14) (b := 430) (q := 15396) (z := 1377) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) rank67 delta68
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private theorem bound68 (n : ℕ) (h0 : 185312≤n) (h1 : n<203454) :
     (n : ℝ)/Real.log n ≤ (Nat.primeCounting n : ℝ) :=
   interval_sound (k := 17) (l := 1212979616) (by decide) (by decide)
     (by decide +kernel) rank68 (by decide) h0 h1
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private def delta69 : pop 14 (sieveBits 185313 9071 (upto ps 451)) = 1491 := by decide +kernel
 private theorem rank69 : 18264 ≤ Nat.primeCounting 203454 :=
   extend (p0 := 185312) (p1 := 203454) (lo := 185313) (w := 9071) (k := 14) (b := 451) (q := 16773) (z := 1491) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) rank68 delta69
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private theorem bound69 (n : ℕ) (h0 : 203454≤n) (h1 : n<223245) :
     (n : ℝ)/Real.log n ≤ (Nat.primeCounting n : ℝ) :=
   interval_sound (k := 17) (l := 1222319520) (by decide) (by decide)
     (by decide +kernel) rank69 (by decide) h0 h1
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private def delta70 : pop 14 (sieveBits 203455 9896 (upto ps 472)) = 1614 := by decide +kernel
 private theorem rank70 : 19878 ≤ Nat.primeCounting 223245 :=
   extend (p0 := 203454) (p1 := 223245) (lo := 203455) (w := 9896) (k := 14) (b := 472) (q := 18264) (z := 1614) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) rank69 delta70
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private theorem bound70 (n : ℕ) (h0 : 223245≤n) (h1 : n<244818) :
     (n : ℝ)/Real.log n ≤ (Nat.primeCounting n : ℝ) :=
   interval_sound (k := 17) (l := 1231602509) (by decide) (by decide)
     (by decide +kernel) rank70 (by decide) h0 h1
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private def delta71 : pop 14 (sieveBits 223247 10786 (upto ps 494)) = 1741 := by decide +kernel
 private theorem rank71 : 21619 ≤ Nat.primeCounting 244818 :=
   extend (p0 := 223245) (p1 := 244818) (lo := 223247) (w := 10786) (k := 14) (b := 494) (q := 19878) (z := 1741) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) rank70 delta71
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private theorem bound71 (n : ℕ) (h0 : 244818≤n) (h1 : n<268255) :
     (n : ℝ)/Real.log n ≤ (Nat.primeCounting n : ℝ) :=
   interval_sound (k := 17) (l := 1240827034) (by decide) (by decide)
     (by decide +kernel) rank71 (by decide) h0 h1
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private def delta72 : pop 14 (sieveBits 244819 11719 (upto ps 517)) = 1887 := by decide +kernel
 private theorem rank72 : 23506 ≤ Nat.primeCounting 268255 :=
   extend (p0 := 244818) (p1 := 268255) (lo := 244819) (w := 11719) (k := 14) (b := 517) (q := 21619) (z := 1887) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) rank71 delta72
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private theorem bound72 (n : ℕ) (h0 : 268255≤n) (h1 : n<293818) :
     (n : ℝ)/Real.log n ≤ (Nat.primeCounting n : ℝ) :=
   interval_sound (k := 18) (l := 1249969328) (by decide) (by decide)
     (by decide +kernel) rank72 (by decide) h0 h1
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private def delta73 : pop 14 (sieveBits 268257 12781 (upto ps 542)) = 2014 := by decide +kernel
 private theorem rank73 : 25520 ≤ Nat.primeCounting 293818 :=
   extend (p0 := 268255) (p1 := 293818) (lo := 268257) (w := 12781) (k := 14) (b := 542) (q := 23506) (z := 2014) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) rank72 delta73
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private theorem bound73 (n : ℕ) (h0 : 293818≤n) (h1 : n<321316) :
     (n : ℝ)/Real.log n ≤ (Nat.primeCounting n : ℝ) :=
   interval_sound (k := 18) (l := 1259071579) (by decide) (by decide)
     (by decide +kernel) rank73 (by decide) h0 h1
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private def delta74 : pop 14 (sieveBits 293819 13749 (upto ps 566)) = 2192 := by decide +kernel
 private theorem rank74 : 27712 ≤ Nat.primeCounting 321316 :=
   extend (p0 := 293818) (p1 := 321316) (lo := 293819) (w := 13749) (k := 14) (b := 566) (q := 25520) (z := 2192) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) rank73 delta74
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private theorem bound74 (n : ℕ) (h0 : 321316≤n) (h1 : n<351394) :
     (n : ℝ)/Real.log n ≤ (Nat.primeCounting n : ℝ) :=
   interval_sound (k := 18) (l := 1268018033) (by decide) (by decide)
     (by decide +kernel) rank74 (by decide) h0 h1
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private def delta75 : pop 14 (sieveBits 321317 15039 (upto ps 592)) = 2374 := by decide +kernel
 private theorem rank75 : 30086 ≤ Nat.primeCounting 351394 :=
   extend (p0 := 321316) (p1 := 351394) (lo := 321317) (w := 15039) (k := 14) (b := 592) (q := 27712) (z := 2374) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) rank74 delta75
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private theorem bound75 (n : ℕ) (h0 : 351394≤n) (h1 : n<384189) :
     (n : ℝ)/Real.log n ≤ (Nat.primeCounting n : ℝ) :=
   interval_sound (k := 18) (l := 1276966336) (by decide) (by decide)
     (by decide +kernel) rank75 (by decide) h0 h1
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private def delta76 : pop 15 (sieveBits 351395 16398 (upto ps 619)) = 2533 := by decide +kernel
 private theorem rank76 : 32619 ≤ Nat.primeCounting 384189 :=
   extend (p0 := 351394) (p1 := 384189) (lo := 351395) (w := 16398) (k := 15) (b := 619) (q := 30086) (z := 2533) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) rank75 delta76
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private theorem bound76 (n : ℕ) (h0 : 384189≤n) (h1 : n<419445) :
     (n : ℝ)/Real.log n ≤ (Nat.primeCounting n : ℝ) :=
   interval_sound (k := 18) (l := 1285888988) (by decide) (by decide)
     (by decide +kernel) rank76 (by decide) h0 h1
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private def delta77 : pop 15 (sieveBits 384191 17628 (upto ps 647)) = 2726 := by decide +kernel
 private theorem rank77 : 35345 ≤ Nat.primeCounting 419445 :=
   extend (p0 := 384189) (p1 := 419445) (lo := 384191) (w := 17628) (k := 15) (b := 647) (q := 32619) (z := 2726) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) rank76 delta77
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private theorem bound77 (n : ℕ) (h0 : 419445≤n) (h1 : n<457601) :
     (n : ℝ)/Real.log n ≤ (Nat.primeCounting n : ℝ) :=
   interval_sound (k := 18) (l := 1294668767) (by decide) (by decide)
     (by decide +kernel) rank77 (by decide) h0 h1
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private def delta78 : pop 15 (sieveBits 419447 19078 (upto ps 676)) = 2942 := by decide +kernel
 private theorem rank78 : 38287 ≤ Nat.primeCounting 457601 :=
   extend (p0 := 419445) (p1 := 457601) (lo := 419447) (w := 19078) (k := 15) (b := 676) (q := 35345) (z := 2942) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) rank77 delta78
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private theorem bound78 (n : ℕ) (h0 : 457601≤n) (h1 : n<499024) :
     (n : ℝ)/Real.log n ≤ (Nat.primeCounting n : ℝ) :=
   interval_sound (k := 18) (l := 1303375289) (by decide) (by decide)
     (by decide +kernel) rank78 (by decide) h0 h1
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private def delta79 : pop 15 (sieveBits 457603 20711 (upto ps 706)) = 3171 := by decide +kernel
 private theorem rank79 : 41458 ≤ Nat.primeCounting 499024 :=
   extend (p0 := 457601) (p1 := 499024) (lo := 457603) (w := 20711) (k := 15) (b := 706) (q := 38287) (z := 3171) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) rank78 delta79
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private theorem bound79 (n : ℕ) (h0 : 499024≤n) (h1 : n<543946) :
     (n : ℝ)/Real.log n ≤ (Nat.primeCounting n : ℝ) :=
   interval_sound (k := 18) (l := 1312040945) (by decide) (by decide)
     (by decide +kernel) rank79 (by decide) h0 h1
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private def delta80 : pop 15 (sieveBits 499025 22461 (upto ps 737)) = 3420 := by decide +kernel
 private theorem rank80 : 44878 ≤ Nat.primeCounting 543946 :=
   extend (p0 := 499024) (p1 := 543946) (lo := 499025) (w := 22461) (k := 15) (b := 737) (q := 41458) (z := 3420) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) rank79 delta80
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private theorem bound80 (n : ℕ) (h0 : 543946≤n) (h1 : n<592687) :
     (n : ℝ)/Real.log n ≤ (Nat.primeCounting n : ℝ) :=
   interval_sound (k := 19) (l := 1320660524) (by decide) (by decide)
     (by decide +kernel) rank80 (by decide) h0 h1
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private def delta81 : pop 15 (sieveBits 543947 24371 (upto ps 769)) = 3668 := by decide +kernel
 private theorem rank81 : 48546 ≤ Nat.primeCounting 592687 :=
   extend (p0 := 543946) (p1 := 592687) (lo := 543947) (w := 24371) (k := 15) (b := 769) (q := 44878) (z := 3668) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) rank80 delta81
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private theorem bound81 (n : ℕ) (h0 : 592687≤n) (h1 : n<645294) :
     (n : ℝ)/Real.log n ≤ (Nat.primeCounting n : ℝ) :=
   interval_sound (k := 19) (l := 1329242170) (by decide) (by decide)
     (by decide +kernel) rank81 (by decide) h0 h1
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private def delta82 : pop 15 (sieveBits 592689 26303 (upto ps 803)) = 3919 := by decide +kernel
 private theorem rank82 : 52465 ≤ Nat.primeCounting 645294 :=
   extend (p0 := 592687) (p1 := 645294) (lo := 592689) (w := 26303) (k := 15) (b := 803) (q := 48546) (z := 3919) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) rank81 delta82
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private theorem bound82 (n : ℕ) (h0 : 645294≤n) (h1 : n<701849) :
     (n : ℝ)/Real.log n ≤ (Nat.primeCounting n : ℝ) :=
   interval_sound (k := 19) (l := 1337746129) (by decide) (by decide)
     (by decide +kernel) rank82 (by decide) h0 h1
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private def delta83 : pop 15 (sieveBits 645295 28278 (upto ps 837)) = 4217 := by decide +kernel
 private theorem rank83 : 56682 ≤ Nat.primeCounting 701849 :=
   extend (p0 := 645294) (p1 := 701849) (lo := 645295) (w := 28278) (k := 15) (b := 837) (q := 52465) (z := 4217) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) rank82 delta83
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private theorem bound83 (n : ℕ) (h0 : 701849≤n) (h1 : n<763024) :
     (n : ℝ)/Real.log n ≤ (Nat.primeCounting n : ℝ) :=
   interval_sound (k := 19) (l := 1346147354) (by decide) (by decide)
     (by decide +kernel) rank83 (by decide) h0 h1
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private def delta84 : pop 15 (sieveBits 701851 30587 (upto ps 873)) = 4523 := by decide +kernel
 private theorem rank84 : 61205 ≤ Nat.primeCounting 763024 :=
   extend (p0 := 701849) (p1 := 763024) (lo := 701851) (w := 30587) (k := 15) (b := 873) (q := 56682) (z := 4523) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) rank83 delta84
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private theorem bound84 (n : ℕ) (h0 : 763024≤n) (h1 : n<829025) :
     (n : ℝ)/Real.log n ≤ (Nat.primeCounting n : ℝ) :=
   interval_sound (k := 19) (l := 1354504475) (by decide) (by decide)
     (by decide +kernel) rank84 (by decide) h0 h1
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private def delta85 : pop 16 (sieveBits 763025 33001 (upto ps 910)) = 4890 := by decide +kernel
 private theorem rank85 : 66095 ≤ Nat.primeCounting 829025 :=
   extend (p0 := 763024) (p1 := 829025) (lo := 763025) (w := 33001) (k := 16) (b := 910) (q := 61205) (z := 4890) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) rank84 delta85
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private theorem bound85 (n : ℕ) (h0 : 829025≤n) (h1 : n<900744) :
     (n : ℝ)/Real.log n ≤ (Nat.primeCounting n : ℝ) :=
   interval_sound (k := 19) (l := 1362800557) (by decide) (by decide)
     (by decide +kernel) rank85 (by decide) h0 h1
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private def delta86 : pop 16 (sieveBits 829027 35859 (upto ps 949)) = 5235 := by decide +kernel
 private theorem rank86 : 71330 ≤ Nat.primeCounting 900744 :=
   extend (p0 := 829025) (p1 := 900744) (lo := 829027) (w := 35859) (k := 16) (b := 949) (q := 66095) (z := 5235) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) rank85 delta86
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private theorem bound86 (n : ℕ) (h0 : 900744≤n) (h1 : n<978004) :
     (n : ℝ)/Real.log n ≤ (Nat.primeCounting n : ℝ) :=
   interval_sound (k := 19) (l := 1371097635) (by decide) (by decide)
     (by decide +kernel) rank86 (by decide) h0 h1
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private def delta87 : pop 16 (sieveBits 900745 38630 (upto ps 988)) = 5593 := by decide +kernel
 private theorem rank87 : 76923 ≤ Nat.primeCounting 978004 :=
   extend (p0 := 900744) (p1 := 978004) (lo := 900745) (w := 38630) (k := 16) (b := 988) (q := 71330) (z := 5593) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) rank86 delta87
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private theorem bound87 (n : ℕ) (h0 : 978004≤n) (h1 : n<1061020) :
     (n : ℝ)/Real.log n ≤ (Nat.primeCounting n : ℝ) :=
   interval_sound (k := 19) (l := 1379326902) (by decide) (by decide)
     (by decide +kernel) rank87 (by decide) h0 h1
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private def delta88 : pop 16 (sieveBits 978005 41508 (upto ps 1030)) = 5979 := by decide +kernel
 private theorem rank88 : 82902 ≤ Nat.primeCounting 1061020 :=
   extend (p0 := 978004) (p1 := 1061020) (lo := 978005) (w := 41508) (k := 16) (b := 1030) (q := 76923) (z := 5979) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) rank87 delta88
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private theorem bound88 (n : ℕ) (h0 : 1061020≤n) (h1 : n<1150244) :
     (n : ℝ)/Real.log n ≤ (Nat.primeCounting n : ℝ) :=
   interval_sound (k := 20) (l := 1387474125) (by decide) (by decide)
     (by decide +kernel) rank88 (by decide) h0 h1
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private def delta89 : pop 16 (sieveBits 1061021 44612 (upto ps 1072)) = 6420 := by decide +kernel
 private theorem rank89 : 89322 ≤ Nat.primeCounting 1150244 :=
   extend (p0 := 1061020) (p1 := 1150244) (lo := 1061021) (w := 44612) (k := 16) (b := 1072) (q := 82902) (z := 6420) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) rank88 delta89
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private theorem bound89 (n : ℕ) (h0 : 1150244≤n) (h1 : n<1246532) :
     (n : ℝ)/Real.log n ≤ (Nat.primeCounting n : ℝ) :=
   interval_sound (k := 20) (l := 1395548464) (by decide) (by decide)
     (by decide +kernel) rank89 (by decide) h0 h1
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private def delta90 : pop 16 (sieveBits 1150245 48144 (upto ps 1116)) = 6891 := by decide +kernel
 private theorem rank90 : 96213 ≤ Nat.primeCounting 1246532 :=
   extend (p0 := 1150244) (p1 := 1246532) (lo := 1150245) (w := 48144) (k := 16) (b := 1116) (q := 89322) (z := 6891) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) rank89 delta90
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private theorem bound90 (n : ℕ) (h0 : 1246532≤n) (h1 : n<1350434) :
     (n : ℝ)/Real.log n ≤ (Nat.primeCounting n : ℝ) :=
   interval_sound (k := 20) (l := 1403587584) (by decide) (by decide)
     (by decide +kernel) rank90 (by decide) h0 h1
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private def delta91 : pop 16 (sieveBits 1246533 51951 (upto ps 1162)) = 7363 := by decide +kernel
 private theorem rank91 : 103576 ≤ Nat.primeCounting 1350434 :=
   extend (p0 := 1246532) (p1 := 1350434) (lo := 1246533) (w := 51951) (k := 16) (b := 1162) (q := 96213) (z := 7363) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) rank90 delta91
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private theorem bound91 (n : ℕ) (h0 : 1350434≤n) (h1 : n<1462073) :
     (n : ℝ)/Real.log n ≤ (Nat.primeCounting n : ℝ) :=
   interval_sound (k := 20) (l := 1411593656) (by decide) (by decide)
     (by decide +kernel) rank91 (by decide) h0 h1
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private def delta92 : pop 16 (sieveBits 1350435 55820 (upto ps 1209)) = 7916 := by decide +kernel
 private theorem rank92 : 111492 ≤ Nat.primeCounting 1462073 :=
   extend (p0 := 1350434) (p1 := 1462073) (lo := 1350435) (w := 55820) (k := 16) (b := 1209) (q := 103576) (z := 7916) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) rank91 delta92
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private theorem bound92 (n : ℕ) (h0 : 1462073≤n) (h1 : n<1582670) :
     (n : ℝ)/Real.log n ≤ (Nat.primeCounting n : ℝ) :=
   interval_sound (k := 20) (l := 1419536583) (by decide) (by decide)
     (by decide +kernel) rank92 (by decide) h0 h1
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private def delta93 : pop 16 (sieveBits 1462075 60298 (upto ps 1258)) = 8447 := by decide +kernel
 private theorem rank93 : 119939 ≤ Nat.primeCounting 1582670 :=
   extend (p0 := 1462073) (p1 := 1582670) (lo := 1462075) (w := 60298) (k := 16) (b := 1258) (q := 111492) (z := 8447) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) rank92 delta93
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private theorem bound93 (n : ℕ) (h0 : 1582670≤n) (h1 : n<1712085) :
     (n : ℝ)/Real.log n ≤ (Nat.primeCounting n : ℝ) :=
   interval_sound (k := 20) (l := 1427462384) (by decide) (by decide)
     (by decide +kernel) rank93 (by decide) h0 h1
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private def delta94 : pop 16 (sieveBits 1582671 64708 (upto ps 1308)) = 9042 := by decide +kernel
 private theorem rank94 : 128981 ≤ Nat.primeCounting 1712085 :=
   extend (p0 := 1582670) (p1 := 1712085) (lo := 1582671) (w := 64708) (k := 16) (b := 1308) (q := 119939) (z := 9042) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) rank93 delta94
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private theorem bound94 (n : ℕ) (h0 : 1712085≤n) (h1 : n<1851293) :
     (n : ℝ)/Real.log n ≤ (Nat.primeCounting n : ℝ) :=
   interval_sound (k := 20) (l := 1435322247) (by decide) (by decide)
     (by decide +kernel) rank94 (by decide) h0 h1
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private def delta95 : pop 17 (sieveBits 1712087 69604 (upto ps 1360)) = 9638 := by decide +kernel
 private theorem rank95 : 138619 ≤ Nat.primeCounting 1851293 :=
   extend (p0 := 1712085) (p1 := 1851293) (lo := 1712087) (w := 69604) (k := 17) (b := 1360) (q := 128981) (z := 9638) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) rank94 delta95
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private theorem bound95 (n : ℕ) (h0 : 1851293≤n) (h1 : n<2000466) :
     (n : ℝ)/Real.log n ≤ (Nat.primeCounting n : ℝ) :=
   interval_sound (k := 20) (l := 1443139486) (by decide) (by decide)
     (by decide +kernel) rank95 (by decide) h0 h1
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private def delta96 : pop 17 (sieveBits 1851295 74586 (upto ps 1414)) = 10351 := by decide +kernel
 private theorem rank96 : 148970 ≤ Nat.primeCounting 2000466 :=
   extend (p0 := 1851293) (p1 := 2000466) (lo := 1851295) (w := 74586) (k := 17) (b := 1414) (q := 138619) (z := 10351) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) rank95 delta96
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private theorem bound96 (n : ℕ) (h0 : 2000466≤n) (h1 : n<2161390) :
     (n : ℝ)/Real.log n ≤ (Nat.primeCounting n : ℝ) :=
   interval_sound (k := 20) (l := 1450889069) (by decide) (by decide)
     (by decide +kernel) rank96 (by decide) h0 h1
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private def delta97 : pop 17 (sieveBits 2000467 80462 (upto ps 1470)) = 11082 := by decide +kernel
 private theorem rank97 : 160052 ≤ Nat.primeCounting 2161390 :=
   extend (p0 := 2000466) (p1 := 2161390) (lo := 2000467) (w := 80462) (k := 17) (b := 1470) (q := 148970) (z := 11082) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) rank96 delta97
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private theorem bound97 (n : ℕ) (h0 : 2161390≤n) (h1 : n<2334561) :
     (n : ℝ)/Real.log n ≤ (Nat.primeCounting n : ℝ) :=
   interval_sound (k := 21) (l := 1458626207) (by decide) (by decide)
     (by decide +kernel) rank97 (by decide) h0 h1
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private def delta98 : pop 17 (sieveBits 2161391 86586 (upto ps 1527)) = 11795 := by decide +kernel
 private theorem rank98 : 171847 ≤ Nat.primeCounting 2334561 :=
   extend (p0 := 2161390) (p1 := 2334561) (lo := 2161391) (w := 86586) (k := 17) (b := 1527) (q := 160052) (z := 11795) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) rank97 delta98
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private theorem bound98 (n : ℕ) (h0 : 2334561≤n) (h1 : n<2519851) :
     (n : ℝ)/Real.log n ≤ (Nat.primeCounting n : ℝ) :=
   interval_sound (k := 21) (l := 1466333441) (by decide) (by decide)
     (by decide +kernel) rank98 (by decide) h0 h1
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private def delta99 : pop 17 (sieveBits 2334563 92645 (upto ps 1587)) = 12564 := by decide +kernel
 private theorem rank99 : 184411 ≤ Nat.primeCounting 2519851 :=
   extend (p0 := 2334561) (p1 := 2519851) (lo := 2334563) (w := 92645) (k := 17) (b := 1587) (q := 171847) (z := 12564) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) rank98 delta99
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private theorem bound99 (n : ℕ) (h0 : 2519851≤n) (h1 : n<2718165) :
     (n : ℝ)/Real.log n ≤ (Nat.primeCounting n : ℝ) :=
   interval_sound (k := 21) (l := 1473971031) (by decide) (by decide)
     (by decide +kernel) rank99 (by decide) h0 h1
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private def delta100 : pop 17 (sieveBits 2519853 99157 (upto ps 1648)) = 13470 := by decide +kernel
 private theorem rank100 : 197881 ≤ Nat.primeCounting 2718165 :=
   extend (p0 := 2519851) (p1 := 2718165) (lo := 2519853) (w := 99157) (k := 17) (b := 1648) (q := 184411) (z := 13470) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) rank99 delta100
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private theorem bound100 (n : ℕ) (h0 : 2718165≤n) (h1 : n<2931700) :
     (n : ℝ)/Real.log n ≤ (Nat.primeCounting n : ℝ) :=
   interval_sound (k := 21) (l := 1481546756) (by decide) (by decide)
     (by decide +kernel) rank100 (by decide) h0 h1
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private def delta101 : pop 17 (sieveBits 2718167 106767 (upto ps 1712)) = 14357 := by decide +kernel
 private theorem rank101 : 212238 ≤ Nat.primeCounting 2931700 :=
   extend (p0 := 2718165) (p1 := 2931700) (lo := 2718167) (w := 106767) (k := 17) (b := 1712) (q := 197881) (z := 14357) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) rank100 delta101
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private theorem bound101 (n : ℕ) (h0 : 2931700≤n) (h1 : n<3160456) :
     (n : ℝ)/Real.log n ≤ (Nat.primeCounting n : ℝ) :=
   interval_sound (k := 21) (l := 1489109300) (by decide) (by decide)
     (by decide +kernel) rank101 (by decide) h0 h1
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private def delta102 : pop 17 (sieveBits 2931701 114378 (upto ps 1777)) = 15306 := by decide +kernel
 private theorem rank102 : 227544 ≤ Nat.primeCounting 3160456 :=
   extend (p0 := 2931700) (p1 := 3160456) (lo := 2931701) (w := 114378) (k := 17) (b := 1777) (q := 212238) (z := 15306) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) rank101 delta102
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private theorem bound102 (n : ℕ) (h0 : 3160456≤n) (h1 : n<3405476) :
     (n : ℝ)/Real.log n ≤ (Nat.primeCounting n : ℝ) :=
   interval_sound (k := 21) (l := 1496622686) (by decide) (by decide)
     (by decide +kernel) rank102 (by decide) h0 h1
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private def delta103 : pop 17 (sieveBits 3160457 122510 (upto ps 1845)) = 16373 := by decide +kernel
 private theorem rank103 : 243917 ≤ Nat.primeCounting 3405476 :=
   extend (p0 := 3160456) (p1 := 3405476) (lo := 3160457) (w := 122510) (k := 17) (b := 1845) (q := 227544) (z := 16373) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) rank102 delta103
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private theorem bound103 (n : ℕ) (h0 : 3405476≤n) (h1 : n<3668731) :
     (n : ℝ)/Real.log n ≤ (Nat.primeCounting n : ℝ) :=
   interval_sound (k := 21) (l := 1504089527) (by decide) (by decide)
     (by decide +kernel) rank103 (by decide) h0 h1
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private def delta104 : pop 18 (sieveBits 3405477 131628 (upto ps 1915)) = 17365 := by decide +kernel
 private theorem rank104 : 261282 ≤ Nat.primeCounting 3668731 :=
   extend (p0 := 3405476) (p1 := 3668731) (lo := 3405477) (w := 131628) (k := 18) (b := 1915) (q := 243917) (z := 17365) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) rank103 delta104
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private theorem bound104 (n : ℕ) (h0 : 3668731≤n) (h1 : n<3949371) :
     (n : ℝ)/Real.log n ≤ (Nat.primeCounting n : ℝ) :=
   interval_sound (k := 21) (l := 1511535637) (by decide) (by decide)
     (by decide +kernel) rank104 (by decide) h0 h1
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private def delta105 : pop 18 (sieveBits 3668733 140320 (upto ps 1987)) = 18604 := by decide +kernel
 private theorem rank105 : 279886 ≤ Nat.primeCounting 3949371 :=
   extend (p0 := 3668731) (p1 := 3949371) (lo := 3668733) (w := 140320) (k := 18) (b := 1987) (q := 261282) (z := 18604) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) rank104 delta105
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private theorem bound105 (n : ℕ) (h0 : 3949371≤n) (h1 : n<4251208) :
     (n : ℝ)/Real.log n ≤ (Nat.primeCounting n : ℝ) :=
   interval_sound (k := 21) (l := 1518906687) (by decide) (by decide)
     (by decide +kernel) rank105 (by decide) h0 h1
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private def delta106 : pop 18 (sieveBits 3949373 150918 (upto ps 2061)) = 19778 := by decide +kernel
 private theorem rank106 : 299664 ≤ Nat.primeCounting 4251208 :=
   extend (p0 := 3949371) (p1 := 4251208) (lo := 3949373) (w := 150918) (k := 18) (b := 2061) (q := 279886) (z := 19778) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) rank105 delta106
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private theorem bound106 (n : ℕ) (h0 : 4251208≤n) (h1 : n<4573686) :
     (n : ℝ)/Real.log n ≤ (Nat.primeCounting n : ℝ) :=
   interval_sound (k := 22) (l := 1526271372) (by decide) (by decide)
     (by decide +kernel) rank106 (by decide) h0 h1
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private def delta107 : pop 18 (sieveBits 4251209 161239 (upto ps 2138)) = 21049 := by decide +kernel
 private theorem rank107 : 320713 ≤ Nat.primeCounting 4573686 :=
   extend (p0 := 4251208) (p1 := 4573686) (lo := 4251209) (w := 161239) (k := 18) (b := 2138) (q := 299664) (z := 21049) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) rank106 delta107
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private theorem bound107 (n : ℕ) (h0 : 4573686≤n) (h1 : n<4918401) :
     (n : ℝ)/Real.log n ≤ (Nat.primeCounting n : ℝ) :=
   interval_sound (k := 22) (l := 1533582999) (by decide) (by decide)
     (by decide +kernel) rank107 (by decide) h0 h1
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private def delta108 : pop 18 (sieveBits 4573687 172358 (upto ps 2217)) = 22451 := by decide +kernel
 private theorem rank108 : 343164 ≤ Nat.primeCounting 4918401 :=
   extend (p0 := 4573686) (p1 := 4918401) (lo := 4573687) (w := 172358) (k := 18) (b := 2217) (q := 320713) (z := 22451) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) rank107 delta108
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private theorem bound108 (n : ℕ) (h0 : 4918401≤n) (h1 : n<5287641) :
     (n : ℝ)/Real.log n ≤ (Nat.primeCounting n : ℝ) :=
   interval_sound (k := 22) (l := 1540849402) (by decide) (by decide)
     (by decide +kernel) rank108 (by decide) h0 h1
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private def delta109 : pop 18 (sieveBits 4918403 184620 (upto ps 2299)) = 23919 := by decide +kernel
 private theorem rank109 : 367083 ≤ Nat.primeCounting 5287641 :=
   extend (p0 := 4918401) (p1 := 5287641) (lo := 4918403) (w := 184620) (k := 18) (b := 2299) (q := 343164) (z := 23919) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) rank108 delta109
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private theorem bound109 (n : ℕ) (h0 : 5287641≤n) (h1 : n<5682769) :
     (n : ℝ)/Real.log n ≤ (Nat.primeCounting n : ℝ) :=
   interval_sound (k := 22) (l := 1548088275) (by decide) (by decide)
     (by decide +kernel) rank109 (by decide) h0 h1
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private def delta110 : pop 18 (sieveBits 5287643 197564 (upto ps 2383)) = 25379 := by decide +kernel
 private theorem rank110 : 392462 ≤ Nat.primeCounting 5682769 :=
   extend (p0 := 5287641) (p1 := 5682769) (lo := 5287643) (w := 197564) (k := 18) (b := 2383) (q := 367083) (z := 25379) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) rank109 delta110
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private theorem bound110 (n : ℕ) (h0 : 5682769≤n) (h1 : n<6103942) :
     (n : ℝ)/Real.log n ≤ (Nat.primeCounting n : ℝ) :=
   interval_sound (k := 22) (l := 1555294915) (by decide) (by decide)
     (by decide +kernel) rank110 (by decide) h0 h1
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private def delta111 : pop 18 (sieveBits 5682771 210586 (upto ps 2470)) = 27047 := by decide +kernel
 private theorem rank111 : 419509 ≤ Nat.primeCounting 6103942 :=
   extend (p0 := 5682769) (p1 := 6103942) (lo := 5682771) (w := 210586) (k := 18) (b := 2470) (q := 392462) (z := 27047) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) rank110 delta111
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private theorem bound111 (n : ℕ) (h0 : 6103942≤n) (h1 : n<6554596) :
     (n : ℝ)/Real.log n ≤ (Nat.primeCounting n : ℝ) :=
   interval_sound (k := 22) (l := 1562444533) (by decide) (by decide)
     (by decide +kernel) rank111 (by decide) h0 h1
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private def delta112 : pop 18 (sieveBits 6103943 225327 (upto ps 2560)) = 28728 := by decide +kernel
 private theorem rank112 : 448237 ≤ Nat.primeCounting 6554596 :=
   extend (p0 := 6103942) (p1 := 6554596) (lo := 6103943) (w := 225327) (k := 18) (b := 2560) (q := 419509) (z := 28728) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) rank111 delta112
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private theorem bound112 (n : ℕ) (h0 : 6554596≤n) (h1 : n<7035384) :
     (n : ℝ)/Real.log n ≤ (Nat.primeCounting n : ℝ) :=
   interval_sound (k := 22) (l := 1569567702) (by decide) (by decide)
     (by decide +kernel) rank112 (by decide) h0 h1
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private def delta113 : pop 18 (sieveBits 6554597 240394 (upto ps 2652)) = 30670 := by decide +kernel
 private theorem rank113 : 478907 ≤ Nat.primeCounting 7035384 :=
   extend (p0 := 6554596) (p1 := 7035384) (lo := 6554597) (w := 240394) (k := 18) (b := 2652) (q := 448237) (z := 30670) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) rank112 delta113
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private theorem bound113 (n : ℕ) (h0 : 7035384≤n) (h1 : n<7550670) :
     (n : ℝ)/Real.log n ≤ (Nat.primeCounting n : ℝ) :=
   interval_sound (k := 22) (l := 1576646281) (by decide) (by decide)
     (by decide +kernel) rank113 (by decide) h0 h1
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private def delta114 : pop 18 (sieveBits 7035385 257643 (upto ps 2747)) = 32547 := by decide +kernel
 private theorem rank114 : 511454 ≤ Nat.primeCounting 7550670 :=
   extend (p0 := 7035384) (p1 := 7550670) (lo := 7035385) (w := 257643) (k := 18) (b := 2747) (q := 478907) (z := 32547) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) rank113 delta114
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private theorem bound114 (n : ℕ) (h0 : 7550670≤n) (h1 : n<8099973) :
     (n : ℝ)/Real.log n ≤ (Nat.primeCounting n : ℝ) :=
   interval_sound (k := 22) (l := 1583714684) (by decide) (by decide)
     (by decide +kernel) rank114 (by decide) h0 h1
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private def delta115 : pop 19 (sieveBits 7550671 274652 (upto ps 2846)) = 34567 := by decide +kernel
 private theorem rank115 : 546021 ≤ Nat.primeCounting 8099973 :=
   extend (p0 := 7550670) (p1 := 8099973) (lo := 7550671) (w := 274652) (k := 19) (b := 2846) (q := 511454) (z := 34567) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) rank114 delta115
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private theorem bound115 (n : ℕ) (h0 : 8099973≤n) (h1 : n<8685759) :
     (n : ℝ)/Real.log n ≤ (Nat.primeCounting n : ℝ) :=
   interval_sound (k := 22) (l := 1590737127) (by decide) (by decide)
     (by decide +kernel) rank115 (by decide) h0 h1
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private def delta116 : pop 19 (sieveBits 8099975 292893 (upto ps 2947)) = 36798 := by decide +kernel
 private theorem rank116 : 582819 ≤ Nat.primeCounting 8685759 :=
   extend (p0 := 8099973) (p1 := 8685759) (lo := 8099975) (w := 292893) (k := 19) (b := 2947) (q := 546021) (z := 36798) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) rank115 delta116
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private theorem bound116 (n : ℕ) (h0 : 8685759≤n) (h1 : n<9311814) :
     (n : ℝ)/Real.log n ≤ (Nat.primeCounting n : ℝ) :=
   interval_sound (k := 23) (l := 1597719533) (by decide) (by decide)
     (by decide +kernel) rank116 (by decide) h0 h1
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private def delta117 : pop 19 (sieveBits 8685761 313027 (upto ps 3051)) = 39096 := by decide +kernel
 private theorem rank117 : 621915 ≤ Nat.primeCounting 9311814 :=
   extend (p0 := 8685759) (p1 := 9311814) (lo := 8685761) (w := 313027) (k := 19) (b := 3051) (q := 582819) (z := 39096) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) rank116 delta117
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private theorem bound117 (n : ℕ) (h0 : 9311814≤n) (h1 : n<9979743) :
     (n : ℝ)/Real.log n ≤ (Nat.primeCounting n : ℝ) :=
   interval_sound (k := 23) (l := 1604679446) (by decide) (by decide)
     (by decide +kernel) rank117 (by decide) h0 h1
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private def delta118 : pop 19 (sieveBits 9311815 333965 (upto ps 3159)) = 41435 := by decide +kernel
 private theorem rank118 : 663350 ≤ Nat.primeCounting 9979743 :=
   extend (p0 := 9311814) (p1 := 9979743) (lo := 9311815) (w := 333965) (k := 19) (b := 3159) (q := 621915) (z := 41435) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) rank117 delta118
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private theorem bound118 (n : ℕ) (h0 : 9979743≤n) (h1 : n<10690594) :
     (n : ℝ)/Real.log n ≤ (Nat.primeCounting n : ℝ) :=
   interval_sound (k := 23) (l := 1611606788) (by decide) (by decide)
     (by decide +kernel) rank118 (by decide) h0 h1
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private def delta119 : pop 19 (sieveBits 9979745 355425 (upto ps 3269)) = 44081 := by decide +kernel
 private theorem rank119 : 707431 ≤ Nat.primeCounting 10690594 :=
   extend (p0 := 9979743) (p1 := 10690594) (lo := 9979745) (w := 355425) (k := 19) (b := 3269) (q := 663350) (z := 44081) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) rank118 delta119
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private theorem bound119 (n : ℕ) (h0 : 10690594≤n) (h1 : n<11449683) :
     (n : ℝ)/Real.log n ≤ (Nat.primeCounting n : ℝ) :=
   interval_sound (k := 23) (l := 1618487483) (by decide) (by decide)
     (by decide +kernel) rank119 (by decide) h0 h1
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private def delta120 : pop 19 (sieveBits 10690595 379545 (upto ps 3383)) = 46741 := by decide +kernel
 private theorem rank120 : 754172 ≤ Nat.primeCounting 11449683 :=
   extend (p0 := 10690594) (p1 := 11449683) (lo := 10690595) (w := 379545) (k := 19) (b := 3383) (q := 707431) (z := 46741) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) rank119 delta120
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private theorem bound120 (n : ℕ) (h0 : 11449683≤n) (h1 : n<12257914) :
     (n : ℝ)/Real.log n ≤ (Nat.primeCounting n : ℝ) :=
   interval_sound (k := 23) (l := 1625347258) (by decide) (by decide)
     (by decide +kernel) rank120 (by decide) h0 h1
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private def delta121 : pop 19 (sieveBits 11449685 404115 (upto ps 3501)) = 49665 := by decide +kernel
 private theorem rank121 : 803837 ≤ Nat.primeCounting 12257914 :=
   extend (p0 := 11449683) (p1 := 12257914) (lo := 11449685) (w := 404115) (k := 19) (b := 3501) (q := 754172) (z := 49665) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) rank120 delta121
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private theorem bound121 (n : ℕ) (h0 : 12257914≤n) (h1 : n<13119973) :
     (n : ℝ)/Real.log n ≤ (Nat.primeCounting n : ℝ) :=
   interval_sound (k := 23) (l := 1632168231) (by decide) (by decide)
     (by decide +kernel) rank121 (by decide) h0 h1
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private def delta122 : pop 19 (sieveBits 12257915 431030 (upto ps 3622)) = 52648 := by decide +kernel
 private theorem rank122 : 856485 ≤ Nat.primeCounting 13119973 :=
   extend (p0 := 12257914) (p1 := 13119973) (lo := 12257915) (w := 431030) (k := 19) (b := 3622) (q := 803837) (z := 52648) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) rank121 delta122
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private theorem bound122 (n : ℕ) (h0 : 13119973≤n) (h1 : n<14037487) :
     (n : ℝ)/Real.log n ≤ (Nat.primeCounting n : ℝ) :=
   interval_sound (k := 23) (l := 1638964627) (by decide) (by decide)
     (by decide +kernel) rank122 (by decide) h0 h1
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private def delta123 : pop 19 (sieveBits 13119975 458757 (upto ps 3746)) = 55876 := by decide +kernel
 private theorem rank123 : 912361 ≤ Nat.primeCounting 14037487 :=
   extend (p0 := 13119973) (p1 := 14037487) (lo := 13119975) (w := 458757) (k := 19) (b := 3746) (q := 856485) (z := 55876) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) rank122 delta123
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private theorem bound123 (n : ℕ) (h0 : 14037487≤n) (h1 : n<15014946) :
     (n : ℝ)/Real.log n ≤ (Nat.primeCounting n : ℝ) :=
   interval_sound (k := 23) (l := 1645724193) (by decide) (by decide)
     (by decide +kernel) rank123 (by decide) h0 h1
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private def delta124 : pop 19 (sieveBits 14037489 488729 (upto ps 3874)) = 59236 := by decide +kernel
 private theorem rank124 : 971597 ≤ Nat.primeCounting 15014946 :=
   extend (p0 := 14037487) (p1 := 15014946) (lo := 14037489) (w := 488729) (k := 19) (b := 3874) (q := 912361) (z := 59236) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) rank123 delta124
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private theorem bound124 (n : ℕ) (h0 : 15014946≤n) (h1 : n<16055210) :
     (n : ℝ)/Real.log n ≤ (Nat.primeCounting n : ℝ) :=
   interval_sound (k := 23) (l := 1652455665) (by decide) (by decide)
     (by decide +kernel) rank124 (by decide) h0 h1
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private def delta125 : pop 19 (sieveBits 15014947 520132 (upto ps 4006)) = 62820 := by decide +kernel
 private theorem rank125 : 1034417 ≤ Nat.primeCounting 16055210 :=
   extend (p0 := 15014946) (p1 := 16055210) (lo := 15014947) (w := 520132) (k := 19) (b := 4006) (q := 971597) (z := 62820) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) rank124 delta125
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private theorem bound125 (n : ℕ) (h0 : 16055210≤n) (h1 : n<17162576) :
     (n : ℝ)/Real.log n ≤ (Nat.primeCounting n : ℝ) :=
   interval_sound (k := 23) (l := 1659154395) (by decide) (by decide)
     (by decide +kernel) rank125 (by decide) h0 h1
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private def delta126 : pop 20 (sieveBits 16055211 553683 (upto ps 4142)) = 66657 := by decide +kernel
 private theorem rank126 : 1101074 ≤ Nat.primeCounting 17162576 :=
   extend (p0 := 16055210) (p1 := 17162576) (lo := 16055211) (w := 553683) (k := 20) (b := 4142) (q := 1034417) (z := 66657) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) rank125 delta126
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private theorem bound126 (n : ℕ) (h0 : 17162576≤n) (h1 : n<18341957) :
     (n : ℝ)/Real.log n ≤ (Nat.primeCounting n : ℝ) :=
   interval_sound (k := 24) (l := 1665824174) (by decide) (by decide)
     (by decide +kernel) rank126 (by decide) h0 h1
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private def delta127 : pop 20 (sieveBits 17162577 589691 (upto ps 4282)) = 70722 := by decide +kernel
 private theorem rank127 : 1171796 ≤ Nat.primeCounting 18341957 :=
   extend (p0 := 17162576) (p1 := 18341957) (lo := 17162577) (w := 589691) (k := 20) (b := 4282) (q := 1101074) (z := 70722) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) rank126 delta127
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private theorem bound127 (n : ℕ) (h0 : 18341957≤n) (h1 : n<19597939) :
     (n : ℝ)/Real.log n ≤ (Nat.primeCounting n : ℝ) :=
   interval_sound (k := 24) (l := 1672470171) (by decide) (by decide)
     (by decide +kernel) rank127 (by decide) h0 h1
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private def delta128 : pop 20 (sieveBits 18341959 627991 (upto ps 4426)) = 74807 := by decide +kernel
 private theorem rank128 : 1246603 ≤ Nat.primeCounting 19597939 :=
   extend (p0 := 18341957) (p1 := 19597939) (lo := 18341959) (w := 627991) (k := 20) (b := 4426) (q := 1171796) (z := 74807) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) rank127 delta128
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private theorem bound128 (n : ℕ) (h0 : 19597939≤n) (h1 : n<20931630) :
     (n : ℝ)/Real.log n ≤ (Nat.primeCounting n : ℝ) :=
   interval_sound (k := 24) (l := 1679093495) (by decide) (by decide)
     (by decide +kernel) rank128 (by decide) h0 h1
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private def delta129 : pop 20 (sieveBits 19597941 666845 (upto ps 4575)) = 79313 := by decide +kernel
 private theorem rank129 : 1325916 ≤ Nat.primeCounting 20931630 :=
   extend (p0 := 19597939) (p1 := 20931630) (lo := 19597941) (w := 666845) (k := 20) (b := 4575) (q := 1246603) (z := 79313) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) rank128 delta129
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private theorem bound129 (n : ℕ) (h0 : 20931630≤n) (h1 : n<22350664) :
     (n : ℝ)/Real.log n ≤ (Nat.primeCounting n : ℝ) :=
   interval_sound (k := 24) (l := 1685677195) (by decide) (by decide)
     (by decide +kernel) rank129 (by decide) h0 h1
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private def delta130 : pop 20 (sieveBits 20931631 709517 (upto ps 4727)) = 83944 := by decide +kernel
 private theorem rank130 : 1409860 ≤ Nat.primeCounting 22350664 :=
   extend (p0 := 20931630) (p1 := 22350664) (lo := 20931631) (w := 709517) (k := 20) (b := 4727) (q := 1325916) (z := 83944) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) rank129 delta130
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private theorem bound130 (n : ℕ) (h0 : 22350664≤n) (h1 : n<23858168) :
     (n : ℝ)/Real.log n ≤ (Nat.primeCounting n : ℝ) :=
   interval_sound (k := 24) (l := 1692236657) (by decide) (by decide)
     (by decide +kernel) rank130 (by decide) h0 h1
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private def delta131 : pop 20 (sieveBits 22350665 753752 (upto ps 4884)) = 88875 := by decide +kernel
 private theorem rank131 : 1498735 ≤ Nat.primeCounting 23858168 :=
   extend (p0 := 22350664) (p1 := 23858168) (lo := 22350665) (w := 753752) (k := 20) (b := 4884) (q := 1409860) (z := 88875) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) rank130 delta131
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private theorem bound131 (n : ℕ) (h0 : 23858168≤n) (h1 : n<25459967) :
     (n : ℝ)/Real.log n ≤ (Nat.primeCounting n : ℝ) :=
   interval_sound (k := 24) (l := 1698763717) (by decide) (by decide)
     (by decide +kernel) rank131 (by decide) h0 h1
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private def delta132 : pop 20 (sieveBits 23858169 800900 (upto ps 5045)) = 94087 := by decide +kernel
 private theorem rank132 : 1592822 ≤ Nat.primeCounting 25459967 :=
   extend (p0 := 23858168) (p1 := 25459967) (lo := 23858169) (w := 800900) (k := 20) (b := 5045) (q := 1498735) (z := 94087) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) rank131 delta132
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private theorem bound132 (n : ℕ) (h0 : 25459967≤n) (h1 : n<27161785) :
     (n : ℝ)/Real.log n ≤ (Nat.primeCounting n : ℝ) :=
   interval_sound (k := 24) (l := 1705261784) (by decide) (by decide)
     (by decide +kernel) rank132 (by decide) h0 h1
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private def delta133 : pop 20 (sieveBits 25459969 850909 (upto ps 5211)) = 99751 := by decide +kernel
 private theorem rank133 : 1692573 ≤ Nat.primeCounting 27161785 :=
   extend (p0 := 25459967) (p1 := 27161785) (lo := 25459969) (w := 850909) (k := 20) (b := 5211) (q := 1592822) (z := 99751) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) rank132 delta133
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private theorem bound133 (n : ℕ) (h0 : 27161785≤n) (h1 : n<28972317) :
     (n : ℝ)/Real.log n ≤ (Nat.primeCounting n : ℝ) :=
   interval_sound (k := 24) (l := 1711732156) (by decide) (by decide)
     (by decide +kernel) rank133 (by decide) h0 h1
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private def delta134 : pop 20 (sieveBits 27161787 905266 (upto ps 5382)) = 105473 := by decide +kernel
 private theorem rank134 : 1798046 ≤ Nat.primeCounting 28972317 :=
   extend (p0 := 27161785) (p1 := 28972317) (lo := 27161787) (w := 905266) (k := 20) (b := 5382) (q := 1692573) (z := 105473) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) rank133 delta134
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private theorem bound134 (n : ℕ) (h0 : 28972317≤n) (h1 : n<30893760) :
     (n : ℝ)/Real.log n ≤ (Nat.primeCounting n : ℝ) :=
   interval_sound (k := 24) (l := 1718185133) (by decide) (by decide)
     (by decide +kernel) rank134 (by decide) h0 h1
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private def delta135 : pop 20 (sieveBits 28972319 960721 (upto ps 5558)) = 111835 := by decide +kernel
 private theorem rank135 : 1909881 ≤ Nat.primeCounting 30893760 :=
   extend (p0 := 28972317) (p1 := 30893760) (lo := 28972319) (w := 960721) (k := 20) (b := 5558) (q := 1798046) (z := 111835) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) rank134 delta135
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private theorem bound135 (n : ℕ) (h0 : 30893760≤n) (h1 : n<32937932) :
     (n : ℝ)/Real.log n ≤ (Nat.primeCounting n : ℝ) :=
   interval_sound (k := 24) (l := 1724606476) (by decide) (by decide)
     (by decide +kernel) rank135 (by decide) h0 h1
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private def delta136 : pop 20 (sieveBits 30893761 1022086 (upto ps 5739)) = 118169 := by decide +kernel
 private theorem rank136 : 2028050 ≤ Nat.primeCounting 32937932 :=
   extend (p0 := 30893760) (p1 := 32937932) (lo := 30893761) (w := 1022086) (k := 20) (b := 5739) (q := 1909881) (z := 118169) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) rank135 delta136
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private theorem bound136 (n : ℕ) (h0 : 32937932≤n) (h1 : n<35105821) :
     (n : ℝ)/Real.log n ≤ (Nat.primeCounting n : ℝ) :=
   interval_sound (k := 24) (l := 1731013548) (by decide) (by decide)
     (by decide +kernel) rank136 (by decide) h0 h1
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private def delta137 : pop 21 (sieveBits 32937933 1083945 (upto ps 5925)) = 124778 := by decide +kernel
 private theorem rank137 : 2152828 ≤ Nat.primeCounting 35105821 :=
   extend (p0 := 32937932) (p1 := 35105821) (lo := 32937933) (w := 1083945) (k := 21) (b := 5925) (q := 2028050) (z := 124778) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) rank136 delta137
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private theorem bound137 (n : ℕ) (h0 : 35105821≤n) (h1 : n<37402970) :
     (n : ℝ)/Real.log n ≤ (Nat.primeCounting n : ℝ) :=
   interval_sound (k := 25) (l := 1737387750) (by decide) (by decide)
     (by decide +kernel) rank137 (by decide) h0 h1
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private def delta138 : pop 21 (sieveBits 35105823 1148574 (upto ps 6115)) = 131991 := by decide +kernel
 private theorem rank138 : 2284819 ≤ Nat.primeCounting 37402970 :=
   extend (p0 := 35105821) (p1 := 37402970) (lo := 35105823) (w := 1148574) (k := 21) (b := 6115) (q := 2152828) (z := 131991) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) rank137 delta138
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private theorem bound138 (n : ℕ) (h0 : 37402970≤n) (h1 : n<39840985) :
     (n : ℝ)/Real.log n ≤ (Nat.primeCounting n : ℝ) :=
   interval_sound (k := 25) (l := 1743726065) (by decide) (by decide)
     (by decide +kernel) rank138 (by decide) h0 h1
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private def delta139 : pop 21 (sieveBits 37402971 1219008 (upto ps 6311)) = 139804 := by decide +kernel
 private theorem rank139 : 2424623 ≤ Nat.primeCounting 39840985 :=
   extend (p0 := 37402970) (p1 := 39840985) (lo := 37402971) (w := 1219008) (k := 21) (b := 6311) (q := 2284819) (z := 139804) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) rank138 delta139
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private theorem bound139 (n : ℕ) (h0 : 39840985≤n) (h1 : n<42431889) :
     (n : ℝ)/Real.log n ≤ (Nat.primeCounting n : ℝ) :=
   interval_sound (k := 25) (l := 1750040670) (by decide) (by decide)
     (by decide +kernel) rank139 (by decide) h0 h1
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private def delta140 : pop 21 (sieveBits 39840987 1295452 (upto ps 6513)) = 147649 := by decide +kernel
 private theorem rank140 : 2572272 ≤ Nat.primeCounting 42431889 :=
   extend (p0 := 39840985) (p1 := 42431889) (lo := 39840987) (w := 1295452) (k := 21) (b := 6513) (q := 2424623) (z := 147649) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) rank139 delta140
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private theorem bound140 (n : ℕ) (h0 : 42431889≤n) (h1 : n<45177870) :
     (n : ℝ)/Real.log n ≤ (Nat.primeCounting n : ℝ) :=
   interval_sound (k := 25) (l := 1756341072) (by decide) (by decide)
     (by decide +kernel) rank140 (by decide) h0 h1
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private def delta141 : pop 21 (sieveBits 42431891 1372990 (upto ps 6721)) = 155994 := by decide +kernel
 private theorem rank141 : 2728266 ≤ Nat.primeCounting 45177870 :=
   extend (p0 := 42431889) (p1 := 45177870) (lo := 42431891) (w := 1372990) (k := 21) (b := 6721) (q := 2572272) (z := 155994) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) rank140 delta141
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private theorem bound141 (n : ℕ) (h0 : 45177870≤n) (h1 : n<48088739) :
     (n : ℝ)/Real.log n ≤ (Nat.primeCounting n : ℝ) :=
   interval_sound (k := 25) (l := 1762611790) (by decide) (by decide)
     (by decide +kernel) rank141 (by decide) h0 h1
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private def delta142 : pop 21 (sieveBits 45177871 1455435 (upto ps 6934)) = 164844 := by decide +kernel
 private theorem rank142 : 2893110 ≤ Nat.primeCounting 48088739 :=
   extend (p0 := 45177870) (p1 := 48088739) (lo := 45177871) (w := 1455435) (k := 21) (b := 6934) (q := 2728266) (z := 164844) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) rank141 delta142
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private theorem bound142 (n : ℕ) (h0 : 48088739≤n) (h1 : n<51174946) :
     (n : ℝ)/Real.log n ≤ (Nat.primeCounting n : ℝ) :=
   interval_sound (k := 25) (l := 1768855857) (by decide) (by decide)
     (by decide +kernel) rank142 (by decide) h0 h1
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private def delta143 : pop 21 (sieveBits 48088741 1543103 (upto ps 7153)) = 174172 := by decide +kernel
 private theorem rank143 : 3067282 ≤ Nat.primeCounting 51174946 :=
   extend (p0 := 48088739) (p1 := 51174946) (lo := 48088741) (w := 1543103) (k := 21) (b := 7153) (q := 2893110) (z := 174172) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) rank142 delta143
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private theorem bound143 (n : ℕ) (h0 : 51174946≤n) (h1 : n<54446589) :
     (n : ℝ)/Real.log n ≤ (Nat.primeCounting n : ℝ) :=
   interval_sound (k := 25) (l := 1775076062) (by decide) (by decide)
     (by decide +kernel) rank143 (by decide) h0 h1
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private def delta144 : pop 21 (sieveBits 51174947 1635822 (upto ps 7378)) = 183875 := by decide +kernel
 private theorem rank144 : 3251157 ≤ Nat.primeCounting 54446589 :=
   extend (p0 := 51174946) (p1 := 54446589) (lo := 51174947) (w := 1635822) (k := 21) (b := 7378) (q := 3067282) (z := 183875) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) rank143 delta144
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private theorem bound144 (n : ℕ) (h0 : 54446589≤n) (h1 : n<57911985) :
     (n : ℝ)/Real.log n ≤ (Nat.primeCounting n : ℝ) :=
   interval_sound (k := 25) (l := 1781273074) (by decide) (by decide)
     (by decide +kernel) rank144 (by decide) h0 h1
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private def delta145 : pop 21 (sieveBits 54446591 1732698 (upto ps 7609)) = 194292 := by decide +kernel
 private theorem rank145 : 3445449 ≤ Nat.primeCounting 57911985 :=
   extend (p0 := 54446589) (p1 := 57911985) (lo := 54446591) (w := 1732698) (k := 21) (b := 7609) (q := 3251157) (z := 194292) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) rank144 delta145
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private theorem bound145 (n : ℕ) (h0 : 57911985≤n) (h1 : n<61585454) :
     (n : ℝ)/Real.log n ≤ (Nat.primeCounting n : ℝ) :=
   interval_sound (k := 25) (l := 1787443490) (by decide) (by decide)
     (by decide +kernel) rank145 (by decide) h0 h1
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private def delta146 : pop 21 (sieveBits 57911987 1836734 (upto ps 7847)) = 205074 := by decide +kernel
 private theorem rank146 : 3650523 ≤ Nat.primeCounting 61585454 :=
   extend (p0 := 57911985) (p1 := 61585454) (lo := 57911987) (w := 1836734) (k := 21) (b := 7847) (q := 3445449) (z := 205074) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) rank145 delta146
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private theorem bound146 (n : ℕ) (h0 : 61585454≤n) (h1 : n<65475548) :
     (n : ℝ)/Real.log n ≤ (Nat.primeCounting n : ℝ) :=
   interval_sound (k := 25) (l := 1793593625) (by decide) (by decide)
     (by decide +kernel) rank146 (by decide) h0 h1
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private def delta147 : pop 21 (sieveBits 61585455 1945047 (upto ps 8091)) = 216502 := by decide +kernel
 private theorem rank147 : 3867025 ≤ Nat.primeCounting 65475548 :=
   extend (p0 := 61585454) (p1 := 65475548) (lo := 61585455) (w := 1945047) (k := 21) (b := 8091) (q := 3650523) (z := 216502) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) rank146 delta147
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private theorem bound147 (n : ℕ) (h0 : 65475548≤n) (h1 : n<69595574) :
     (n : ℝ)/Real.log n ≤ (Nat.primeCounting n : ℝ) :=
   interval_sound (k := 25) (l := 1799718730) (by decide) (by decide)
     (by decide +kernel) rank147 (by decide) h0 h1
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private def delta148 : pop 21 (sieveBits 65475549 2060013 (upto ps 8342)) = 228685 := by decide +kernel
 private theorem rank148 : 4095710 ≤ Nat.primeCounting 69595574 :=
   extend (p0 := 65475548) (p1 := 69595574) (lo := 65475549) (w := 2060013) (k := 21) (b := 8342) (q := 3867025) (z := 228685) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) rank147 delta148
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private theorem bound148 (n : ℕ) (h0 : 69595574≤n) (h1 : n<73961198) :
     (n : ℝ)/Real.log n ≤ (Nat.primeCounting n : ℝ) :=
   interval_sound (k := 26) (l := 1805821151) (by decide) (by decide)
     (by decide +kernel) rank148 (by decide) h0 h1
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private def delta149 : pop 22 (sieveBits 69595575 2182812 (upto ps 8600)) = 241435 := by decide +kernel
 private theorem rank149 : 4337145 ≤ Nat.primeCounting 73961198 :=
   extend (p0 := 69595574) (p1 := 73961198) (lo := 69595575) (w := 2182812) (k := 22) (b := 8600) (q := 4095710) (z := 241435) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) rank148 delta149
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private theorem bound149 (n : ℕ) (h0 : 73961198≤n) (h1 : n<78584953) :
     (n : ℝ)/Real.log n ≤ (Nat.primeCounting n : ℝ) :=
   interval_sound (k := 26) (l := 1811905114) (by decide) (by decide)
     (by decide +kernel) rank149 (by decide) h0 h1
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private def delta150 : pop 22 (sieveBits 73961199 2311878 (upto ps 8864)) = 254531 := by decide +kernel
 private theorem rank150 : 4591676 ≤ Nat.primeCounting 78584953 :=
   extend (p0 := 73961198) (p1 := 78584953) (lo := 73961199) (w := 2311878) (k := 22) (b := 8864) (q := 4337145) (z := 254531) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) rank149 delta150
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private theorem bound150 (n : ℕ) (h0 : 78584953≤n) (h1 : n<83475250) :
     (n : ℝ)/Real.log n ≤ (Nat.primeCounting n : ℝ) :=
   interval_sound (k := 26) (l := 1817969078) (by decide) (by decide)
     (by decide +kernel) rank150 (by decide) h0 h1
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private def delta151 : pop 22 (sieveBits 78584955 2445148 (upto ps 9136)) = 268556 := by decide +kernel
 private theorem rank151 : 4860232 ≤ Nat.primeCounting 83475250 :=
   extend (p0 := 78584953) (p1 := 83475250) (lo := 78584955) (w := 2445148) (k := 22) (b := 9136) (q := 4591676) (z := 268556) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) rank150 delta151
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private theorem bound151 (n : ℕ) (h0 : 83475250≤n) (h1 : n<88650927) :
     (n : ℝ)/Real.log n ≤ (Nat.primeCounting n : ℝ) :=
   interval_sound (k := 26) (l := 1824006072) (by decide) (by decide)
     (by decide +kernel) rank151 (by decide) h0 h1
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private def delta152 : pop 22 (sieveBits 83475251 2587839 (upto ps 9415)) = 283215 := by decide +kernel
 private theorem rank152 : 5143447 ≤ Nat.primeCounting 88650927 :=
   extend (p0 := 83475250) (p1 := 88650927) (lo := 83475251) (w := 2587839) (k := 22) (b := 9415) (q := 4860232) (z := 283215) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) rank151 delta152
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private theorem bound152 (n : ℕ) (h0 : 88650927≤n) (h1 : n<90000000) :
     (n : ℝ)/Real.log n ≤ (Nat.primeCounting n : ℝ) :=
   interval_sound (k := 26) (l := 1830021703) (by decide) (by decide)
@@ -2185,3 +1574,6 @@ end A7918Finite
 theorem OMA.solution : OMA.R_OeisA7918_conjecture2_R2_H2_R1_H2_R1.H1 := by
   intro n _ h0 h1
   exact A7918Finite.allBounds n h0 h1
+
+end
+end

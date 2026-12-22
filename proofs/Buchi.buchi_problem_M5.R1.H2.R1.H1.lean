@@ -1,236 +1,234 @@
 import OMAReductions.R_Buchi_buchi_problem_M5_R1_H2_R1
-import Mathlib.Analysis.Calculus.MeanValue
-import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
+import Mathlib
+
+-- Proof of step Buchi.buchi_problem_M5.R1.H2.R1.H1
+-- Credit: @Oceanswave
 
 /-!
-Proof of `Buchi.buchi_problem_M5.R1.H2.R1.H1` by applying the fourth-order forward-difference
-mean value theorem to `f(t) = sqrt(t^2 - D)` on `[x, x + 4]`.
+# Proof of `Buchi.buchi_problem_M5.R1.H2.R1.H1`
+
+For positive integers `x, D` and nonnegative integers `y0, …, y4` with `y_k ^ 2 = (x + k) ^ 2 - D`
+(`0 ≤ k ≤ 4`), we prove `y0 ^ 7 ≤ 15 * (x + 4) ^ 4`. The case `y0 = 0` is immediate. When
+`1 ≤ y0`, the smooth function `f₀(t) = √((x + t) ^ 2 - D)` on `[0, ∞)` has fourth derivative
+`f₄(t) = -3 * D * (4 * (x + t) ^ 2 + D) / f₀(t) ^ 7 < 0`. Four applications of Lagrange's mean
+value theorem equate the fourth forward difference `y4 - 4 * y3 + 6 * y2 - 4 * y1 + y0` to
+`f₄(t₄)` for some `t₄ ∈ (0, 4)`. Since the fourth difference is a strictly negative integer, it is
+at most `-1`, yielding `y0 ^ 7 ≤ f₀(t₄) ^ 7 ≤ 3 * D * (4 * (x + t₄) ^ 2 + D) ≤ 15 * (x + 4) ^ 4`.
 -/
 
--- Step Buchi.buchi_problem_M5.R1.H2.R1.H1: hypothesis H1 of reduction Buchi.buchi_problem_M5.R1.H2.R1
--- Credit: @dicksonsam
--- H1 := ∀ x D y0 y1 y2 y3 y4 : ℤ, 0<x → 0<D →   0≤y0 → 0≤y1 → 0≤y2 → 0≤y3 → 0≤y4 →   y0^2=x^2-D → y1^2=(x+1)^2-D → y2^2=(x+2)^2-D →   y3^2=(x+3)^2-D → y4^2=(x+4)^2-D → y0^7≤15*(x+4)^4
+namespace BuchiR1H2R1H1
 
-private lemma mvt_unit {g g' : ℝ → ℝ} {u : ℝ}
-    (hg : ∀ t ∈ Set.Icc u (u + 1), HasDerivAt g (g' t) t) :
-    ∃ c ∈ Set.Ioo u (u + 1), g' c = g (u + 1) - g u := by
-  have hcont : ContinuousOn g (Set.Icc u (u + 1)) :=
-    fun t ht => (hg t ht).continuousAt.continuousWithinAt
-  have hderiv : ∀ t ∈ Set.Ioo u (u + 1), HasDerivAt g (g' t) t :=
-    fun t ht => hg t (Set.Ioo_subset_Icc_self ht)
-  obtain ⟨c, hc, heq⟩ := exists_hasDerivAt_eq_slope g g' (by linarith) hcont hderiv
+private lemma mvt_unit {f f' : ℝ → ℝ} {a : ℝ}
+    (hd : ∀ t ∈ Set.Icc a (a + 1), HasDerivAt f (f' t) t) :
+    ∃ c ∈ Set.Ioo a (a + 1), f (a + 1) - f a = f' c := by
+  have hcont : ContinuousOn f (Set.Icc a (a + 1)) := fun t ht =>
+    (hd t ht).continuousAt.continuousWithinAt
+  obtain ⟨c, hc, hslope⟩ := exists_hasDerivAt_eq_slope f f' (by linarith : a < a + 1) hcont
+    (fun t ht => hd t ⟨ht.1.le, ht.2.le⟩)
   refine ⟨c, hc, ?_⟩
-  simpa using heq
+  have hden : (a + 1) - a = 1 := by ring
+  rw [hden, div_one] at hslope
+  exact hslope.symm
 
-private lemma hasDerivAt_shift {f f' : ℝ → ℝ} {a t c : ℝ}
-    (hf : ∀ u ∈ Set.Icc a (a + 4), HasDerivAt f (f' u) u)
-    (htc : t + c ∈ Set.Icc a (a + 4)) :
-    HasDerivAt (fun u => f (u + c)) (f' (t + c)) t :=
-  ((hf (t + c) htc).comp t ((hasDerivAt_id t).add_const c)).congr_deriv (mul_one _)
+private lemma hasDerivAt_delta {g g' : ℝ → ℝ}
+    (hd : ∀ t : ℝ, 0 ≤ t → HasDerivAt g (g' t) t) :
+    ∀ t : ℝ, 0 ≤ t → HasDerivAt (fun s => g (s + 1) - g s) (g' (t + 1) - g' t) t := by
+  intro t ht
+  have hshift : HasDerivAt (fun s : ℝ => s + 1) 1 t := by
+    simpa using (hasDerivAt_id t).add_const (1 : ℝ)
+  have h1 : HasDerivAt (fun s => g (s + 1)) (g' (t + 1)) t := by
+    simpa only [Function.comp_def, mul_one] using (hd (t + 1) (by linarith)).comp t hshift
+  exact h1.sub (hd t ht)
 
-private lemma exists_fourth_diff_eq_deriv {f0 f1 f2 f3 f4 : ℝ → ℝ} {a : ℝ}
-    (h01 : ∀ t ∈ Set.Icc a (a + 4), HasDerivAt f0 (f1 t) t)
-    (h12 : ∀ t ∈ Set.Icc a (a + 4), HasDerivAt f1 (f2 t) t)
-    (h23 : ∀ t ∈ Set.Icc a (a + 4), HasDerivAt f2 (f3 t) t)
-    (h34 : ∀ t ∈ Set.Icc a (a + 4), HasDerivAt f3 (f4 t) t) :
-    ∃ ξ ∈ Set.Ioo a (a + 4),
-      f0 (a + 4) - 4 * f0 (a + 3) + 6 * f0 (a + 2) - 4 * f0 (a + 1) + f0 a = f4 ξ := by
-  let g3 : ℝ → ℝ := fun t => f0 (t + 3) - 3 * f0 (t + 2) + 3 * f0 (t + 1) - f0 t
-  let g3' : ℝ → ℝ := fun t => f1 (t + 3) - 3 * f1 (t + 2) + 3 * f1 (t + 1) - f1 t
-  have hg3 : ∀ t ∈ Set.Icc a (a + 1), HasDerivAt g3 (g3' t) t := by
+private lemma buchi_diff4 (xr Dr : ℝ) (hxr : 0 < xr) (_hDr : 0 < Dr) (h0 : 0 < xr ^ 2 - Dr) :
+    ∃ t4 : ℝ, 0 < t4 ∧ t4 < 4 ∧
+      Real.sqrt ((xr + 4) ^ 2 - Dr) - 4 * Real.sqrt ((xr + 3) ^ 2 - Dr) +
+        6 * Real.sqrt ((xr + 2) ^ 2 - Dr) - 4 * Real.sqrt ((xr + 1) ^ 2 - Dr) +
+        Real.sqrt (xr ^ 2 - Dr) =
+        -3 * Dr * (4 * (xr + t4) ^ 2 + Dr) / Real.sqrt ((xr + t4) ^ 2 - Dr) ^ 7 := by
+  let f₀ : ℝ → ℝ := fun t => Real.sqrt ((xr + t) ^ 2 - Dr)
+  let f₁ : ℝ → ℝ := fun t => (xr + t) / f₀ t
+  let f₂ : ℝ → ℝ := fun t => -Dr / f₀ t ^ 3
+  let f₃ : ℝ → ℝ := fun t => 3 * Dr * (xr + t) / f₀ t ^ 5
+  let f₄ : ℝ → ℝ := fun t => -3 * Dr * (4 * (xr + t) ^ 2 + Dr) / f₀ t ^ 7
+  have hsq_pos : ∀ t : ℝ, 0 ≤ t → 0 < (xr + t) ^ 2 - Dr := by
     intro t ht
-    have d3 := hasDerivAt_shift h01 (by constructor <;> linarith [ht.1, ht.2] : t + 3 ∈ Set.Icc a (a + 4))
-    have d2 := (hasDerivAt_shift h01 (by constructor <;> linarith [ht.1, ht.2] : t + 2 ∈ Set.Icc a (a + 4))).const_mul 3
-    have d1 := (hasDerivAt_shift h01 (by constructor <;> linarith [ht.1, ht.2] : t + 1 ∈ Set.Icc a (a + 4))).const_mul 3
-    have d0 := h01 t (by constructor <;> linarith [ht.1, ht.2])
-    exact ((d3.sub d2).add d1).sub d0
-  obtain ⟨c1, hc1, e1⟩ := mvt_unit hg3
-  let g2 : ℝ → ℝ := fun t => f1 (t + 2) - 2 * f1 (t + 1) + f1 t
-  let g2' : ℝ → ℝ := fun t => f2 (t + 2) - 2 * f2 (t + 1) + f2 t
-  have hg2 : ∀ t ∈ Set.Icc c1 (c1 + 1), HasDerivAt g2 (g2' t) t := by
+    nlinarith
+  have hf₀_pos : ∀ t : ℝ, 0 ≤ t → 0 < f₀ t := fun t ht => Real.sqrt_pos.mpr (hsq_pos t ht)
+  have hf₀_sq : ∀ t : ℝ, 0 ≤ t → f₀ t ^ 2 = (xr + t) ^ 2 - Dr :=
+    fun t ht => Real.sq_sqrt (hsq_pos t ht).le
+  have hdu : ∀ t : ℝ, HasDerivAt (fun s : ℝ => xr + s) 1 t := fun t => by
+    simpa using (hasDerivAt_id t).const_add xr
+  have hd0 : ∀ t : ℝ, 0 ≤ t → HasDerivAt f₀ (f₁ t) t := by
     intro t ht
-    have d2 := hasDerivAt_shift h12 (by constructor <;> linarith [ht.1, ht.2, hc1.1, hc1.2] : t + 2 ∈ Set.Icc a (a + 4))
-    have d1 := (hasDerivAt_shift h12 (by constructor <;> linarith [ht.1, ht.2, hc1.1, hc1.2] : t + 1 ∈ Set.Icc a (a + 4))).const_mul 2
-    have d0 := h12 t (by constructor <;> linarith [ht.1, ht.2, hc1.1, hc1.2])
-    exact (d2.sub d1).add d0
-  obtain ⟨c2, hc2, e2⟩ := mvt_unit hg2
-  let g1 : ℝ → ℝ := fun t => f2 (t + 1) - f2 t
-  let g1' : ℝ → ℝ := fun t => f3 (t + 1) - f3 t
-  have hg1 : ∀ t ∈ Set.Icc c2 (c2 + 1), HasDerivAt g1 (g1' t) t := by
+    have h1' : HasDerivAt (fun s : ℝ => (xr + s) ^ 2 - Dr) (2 * (xr + t)) t := by
+      have hp := ((hdu t).fun_pow 2).sub (hasDerivAt_const t Dr)
+      refine hp.congr_deriv ?_
+      norm_num
+    have hsqrt := h1'.sqrt (hsq_pos t ht).ne'
+    refine hsqrt.congr_deriv ?_
+    symm
+    dsimp only [f₁, f₀]
+    have hne : Real.sqrt ((xr + t) ^ 2 - Dr) ≠ 0 := (hf₀_pos t ht).ne'
+    rw [div_eq_div_iff hne (mul_ne_zero (by norm_num) hne)]
+    ring
+  have hd1 : ∀ t : ℝ, 0 ≤ t → HasDerivAt f₁ (f₂ t) t := by
     intro t ht
-    have d1 := hasDerivAt_shift h23 (by constructor <;> linarith [ht.1, ht.2, hc1.1, hc1.2, hc2.1, hc2.2] : t + 1 ∈ Set.Icc a (a + 4))
-    have d0 := h23 t (by constructor <;> linarith [ht.1, ht.2, hc1.1, hc1.2, hc2.1, hc2.2])
-    exact d1.sub d0
-  obtain ⟨c3, hc3, e3⟩ := mvt_unit hg1
-  have hg0 : ∀ t ∈ Set.Icc c3 (c3 + 1), HasDerivAt f3 (f4 t) t := by
+    have hne : f₀ t ≠ 0 := (hf₀_pos t ht).ne'
+    have hdiv := (hdu t).fun_div (hd0 t ht) hne
+    refine hdiv.congr_deriv ?_
+    symm
+    dsimp only [f₁, f₂]
+    rw [div_eq_div_iff (pow_ne_zero 3 hne) (pow_ne_zero 2 hne)]
+    apply mul_right_cancel₀ hne
+    have hc : (xr + t) / f₀ t * f₀ t = xr + t := div_mul_cancel₀ _ hne
+    have hfsq := hf₀_sq t ht
+    linear_combination -(f₀ t ^ 3) * hfsq + ((xr + t) * f₀ t ^ 3) * hc
+  have hd2 : ∀ t : ℝ, 0 ≤ t → HasDerivAt f₂ (f₃ t) t := by
     intro t ht
-    exact h34 t (by constructor <;> linarith [ht.1, ht.2, hc1.1, hc1.2, hc2.1, hc2.2, hc3.1, hc3.2])
-  obtain ⟨c4, hc4, e4⟩ := mvt_unit hg0
-  refine ⟨c4, ⟨by linarith [hc1.1, hc2.1, hc3.1, hc4.1], by linarith [hc1.2, hc2.2, hc3.2, hc4.2]⟩, ?_⟩
-  have hlink1 : f0 (a + 4) - 4 * f0 (a + 3) + 6 * f0 (a + 2) - 4 * f0 (a + 1) + f0 a =
-      g3 (a + 1) - g3 a := by
-    dsimp only [g3]
-    have h4 : a + 1 + 3 = a + 4 := by ring
-    have h3 : a + 1 + 2 = a + 3 := by ring
-    have h2 : a + 1 + 1 = a + 2 := by ring
-    rw [h4, h3, h2]
-    ring
-  have hlink2 : g3' c1 = g2 (c1 + 1) - g2 c1 := by
-    dsimp only [g3', g2]
-    have h3 : c1 + 1 + 2 = c1 + 3 := by ring
-    have h2 : c1 + 1 + 1 = c1 + 2 := by ring
-    rw [h3, h2]
-    ring
-  have hlink3 : g2' c2 = g1 (c2 + 1) - g1 c2 := by
-    dsimp only [g2', g1]
-    have h2 : c2 + 1 + 1 = c2 + 2 := by ring
-    rw [h2]
-    ring
-  have hlink4 : g1' c3 = f3 (c3 + 1) - f3 c3 := rfl
-  linarith only [hlink1, e1, hlink2, e2, hlink3, e3, hlink4, e4]
+    have hne : f₀ t ≠ 0 := (hf₀_pos t ht).ne'
+    have hpow3 : HasDerivAt (fun s => f₀ s ^ 3) ((3 : ℕ) * f₀ t ^ (3 - 1) * f₁ t) t :=
+      (hd0 t ht).fun_pow 3
+    have hdiv := (hasDerivAt_const t (-Dr)).fun_div hpow3 (pow_ne_zero 3 hne)
+    refine hdiv.congr_deriv ?_
+    symm
+    dsimp only [f₃, f₁]
+    rw [div_eq_div_iff (pow_ne_zero 5 hne) (pow_ne_zero 2 (pow_ne_zero 3 hne))]
+    apply mul_right_cancel₀ hne
+    have hc : (xr + t) / f₀ t * f₀ t = xr + t := div_mul_cancel₀ _ hne
+    have hnum : (3 - 1 : ℕ) = 2 := rfl
+    rw [hnum]
+    push_cast
+    linear_combination -(3 * Dr * f₀ t ^ 7) * hc
+  have hd3 : ∀ t : ℝ, 0 ≤ t → HasDerivAt f₃ (f₄ t) t := by
+    intro t ht
+    have hne : f₀ t ≠ 0 := (hf₀_pos t ht).ne'
+    have hnum3 : HasDerivAt (fun s => 3 * Dr * (xr + s)) (3 * Dr * 1) t :=
+      (hdu t).const_mul (3 * Dr)
+    have hpow5 : HasDerivAt (fun s => f₀ s ^ 5) ((5 : ℕ) * f₀ t ^ (5 - 1) * f₁ t) t :=
+      (hd0 t ht).fun_pow 5
+    have hdiv := hnum3.fun_div hpow5 (pow_ne_zero 5 hne)
+    refine hdiv.congr_deriv ?_
+    symm
+    dsimp only [f₄, f₁]
+    rw [div_eq_div_iff (pow_ne_zero 7 hne) (pow_ne_zero 2 (pow_ne_zero 5 hne))]
+    apply mul_right_cancel₀ hne
+    have hc : (xr + t) / f₀ t * f₀ t = xr + t := div_mul_cancel₀ _ hne
+    have hfsq := hf₀_sq t ht
+    have hnum : (5 - 1 : ℕ) = 4 := rfl
+    rw [hnum]
+    push_cast
+    linear_combination -(3 * Dr * f₀ t ^ 11) * hfsq + (15 * Dr * (xr + t) * f₀ t ^ 11) * hc
+  have hΔ3_d0 := hasDerivAt_delta (hasDerivAt_delta (hasDerivAt_delta hd0))
+  obtain ⟨t1, ht1, e1⟩ := mvt_unit (a := 0) (fun t ht => hΔ3_d0 t ht.1)
+  have hΔ2_d1 := hasDerivAt_delta (hasDerivAt_delta hd1)
+  obtain ⟨t2, ht2, e2⟩ := mvt_unit (a := t1) (fun t ht => hΔ2_d1 t (by linarith [ht1.1, ht.1]))
+  have hΔ1_d2 := hasDerivAt_delta hd2
+  obtain ⟨t3, ht3, e3⟩ := mvt_unit (a := t2)
+    (fun t ht => hΔ1_d2 t (by linarith [ht1.1, ht2.1, ht.1]))
+  obtain ⟨t4, ht4, e4⟩ := mvt_unit (a := t3)
+    (fun t ht => hd3 t (by linarith [ht1.1, ht2.1, ht3.1, ht.1]))
+  refine ⟨t4, by linarith [ht1.1, ht2.1, ht3.1, ht4.1], by linarith [ht1.2, ht2.2, ht3.2, ht4.2], ?_⟩
+  have hcomb : f₀ (0 + 1 + 1 + 1 + 1) - 4 * f₀ (0 + 1 + 1 + 1) + 6 * f₀ (0 + 1 + 1) -
+      4 * f₀ (0 + 1) + f₀ 0 = f₄ t4 := by
+    linarith [e1, e2, e3, e4]
+  norm_num at hcomb
+  simpa only [f₀, f₄, add_zero] using hcomb
 
-private lemma hasDerivAt_f0 (D t : ℝ) (hpos : 0 < t ^ 2 - D) :
-    HasDerivAt (fun u => Real.sqrt (u ^ 2 - D)) (t / Real.sqrt (t ^ 2 - D)) t := by
-  have hinner : HasDerivAt (fun u => u ^ 2 - D) (2 * t) t :=
-    ((hasDerivAt_pow 2 t).sub_const D).congr_deriv (by norm_num)
-  have hcomp : HasDerivAt (fun u => Real.sqrt (u ^ 2 - D))
-      (1 / (2 * Real.sqrt (t ^ 2 - D)) * (2 * t)) t :=
-    (Real.hasDerivAt_sqrt hpos.ne').comp t hinner
-  refine hcomp.congr_deriv ?_
-  have hs : Real.sqrt (t ^ 2 - D) ≠ 0 := (Real.sqrt_pos.mpr hpos).ne'
-  field_simp
-
-private lemma hasDerivAt_f1 (D t : ℝ) (hpos : 0 < t ^ 2 - D) :
-    HasDerivAt (fun u => u / Real.sqrt (u ^ 2 - D)) (-D / Real.sqrt (t ^ 2 - D) ^ 3) t := by
-  have hs : Real.sqrt (t ^ 2 - D) ≠ 0 := (Real.sqrt_pos.mpr hpos).ne'
-  have hs2 : Real.sqrt (t ^ 2 - D) ^ 2 = t ^ 2 - D := Real.sq_sqrt hpos.le
-  have hdiv := (hasDerivAt_id t).div (hasDerivAt_f0 D t hpos) hs
-  refine hdiv.congr_deriv ?_
-  set s := Real.sqrt (t ^ 2 - D)
-  dsimp only [id]
-  have hnum : 1 * s - t * (t / s) = -D / s := by
-    rw [eq_div_iff hs]
-    field_simp
-    linarith only [hs2]
-  rw [hnum]
-  field_simp
-
-private lemma hasDerivAt_f2 (D t : ℝ) (hpos : 0 < t ^ 2 - D) :
-    HasDerivAt (fun u => -D / Real.sqrt (u ^ 2 - D) ^ 3)
-      (3 * D * t / Real.sqrt (t ^ 2 - D) ^ 5) t := by
-  have hs : Real.sqrt (t ^ 2 - D) ≠ 0 := (Real.sqrt_pos.mpr hpos).ne'
-  have hpow0 := (hasDerivAt_pow 3 (Real.sqrt (t ^ 2 - D))).comp t (hasDerivAt_f0 D t hpos)
-  have hpow : HasDerivAt (fun u => Real.sqrt (u ^ 2 - D) ^ 3)
-      (3 * Real.sqrt (t ^ 2 - D) ^ 2 * (t / Real.sqrt (t ^ 2 - D))) t :=
-    hpow0.congr_deriv (by norm_num)
-  have hdiv := (hasDerivAt_const t (-D)).div hpow (pow_ne_zero 3 hs)
-  refine hdiv.congr_deriv ?_
-  field_simp
-  ring
-
-private lemma hasDerivAt_f3 (D t : ℝ) (hpos : 0 < t ^ 2 - D) :
-    HasDerivAt (fun u => 3 * D * u / Real.sqrt (u ^ 2 - D) ^ 5)
-      (-3 * D * (4 * t ^ 2 + D) / Real.sqrt (t ^ 2 - D) ^ 7) t := by
-  have hs : Real.sqrt (t ^ 2 - D) ≠ 0 := (Real.sqrt_pos.mpr hpos).ne'
-  have hs2 : Real.sqrt (t ^ 2 - D) ^ 2 = t ^ 2 - D := Real.sq_sqrt hpos.le
-  have htop : HasDerivAt (fun u => 3 * D * u) (3 * D) t :=
-    ((hasDerivAt_id t).const_mul (3 * D)).congr_deriv (mul_one _)
-  have hpow0 := (hasDerivAt_pow 5 (Real.sqrt (t ^ 2 - D))).comp t (hasDerivAt_f0 D t hpos)
-  have hpow : HasDerivAt (fun u => Real.sqrt (u ^ 2 - D) ^ 5)
-      (5 * Real.sqrt (t ^ 2 - D) ^ 4 * (t / Real.sqrt (t ^ 2 - D))) t :=
-    hpow0.congr_deriv (by norm_num)
-  have hdiv := htop.div hpow (pow_ne_zero 5 hs)
-  refine hdiv.congr_deriv ?_
-  set s := Real.sqrt (t ^ 2 - D)
-  have h4 : 5 * s ^ 4 * (t / s) = 5 * s ^ 3 * t := by
-    field_simp
-  have hnum : 3 * D * s ^ 5 - 3 * D * t * (5 * s ^ 4 * (t / s)) =
-      -3 * D * (4 * t ^ 2 + D) * s ^ 3 := by
-    rw [h4, show s ^ 5 = s ^ 3 * s ^ 2 by ring, hs2]
-    ring
-  rw [hnum]
-  field_simp
+end BuchiR1H2R1H1
 
 theorem OMA.solution : OMA.R_Buchi_buchi_problem_M5_R1_H2_R1.H1 := by
-  intro x D y0 y1 y2 y3 y4 hx hD hy0 hy1 hy2 hy3 hy4 e0 e1 e2 e3 e4
-  by_cases h0 : y0 = 0
-  · subst h0
-    have hx4 : (0 : ℤ) ≤ (x + 4) ^ 4 := by positivity
-    linarith only [hx4]
-  have hy0_pos : (0 : ℤ) < y0 := lt_of_le_of_ne hy0 (Ne.symm h0)
-  have hxR : (0 : ℝ) < (x : ℝ) := by exact_mod_cast hx
-  have hDR : (0 : ℝ) < (D : ℝ) := by exact_mod_cast hD
-  have hy0R : (0 : ℝ) < (y0 : ℝ) := by exact_mod_cast hy0_pos
-  have he0R : (y0 : ℝ) ^ 2 = (x : ℝ) ^ 2 - (D : ℝ) := by exact_mod_cast e0
-  have he1R : (y1 : ℝ) ^ 2 = ((x : ℝ) + 1) ^ 2 - (D : ℝ) := by exact_mod_cast e1
-  have he2R : (y2 : ℝ) ^ 2 = ((x : ℝ) + 2) ^ 2 - (D : ℝ) := by exact_mod_cast e2
-  have he3R : (y3 : ℝ) ^ 2 = ((x : ℝ) + 3) ^ 2 - (D : ℝ) := by exact_mod_cast e3
-  have he4R : (y4 : ℝ) ^ 2 = ((x : ℝ) + 4) ^ 2 - (D : ℝ) := by exact_mod_cast e4
-  have hpos_on : ∀ t ∈ Set.Icc (x : ℝ) ((x : ℝ) + 4), 0 < t ^ 2 - (D : ℝ) := by
-    intro t ht
-    have hxt : (x : ℝ) ≤ t := ht.1
-    nlinarith only [he0R, hy0R, hxR, hxt]
-  obtain ⟨ξ, hξ, hdiff⟩ := exists_fourth_diff_eq_deriv
-    (f0 := fun u => Real.sqrt (u ^ 2 - (D : ℝ)))
-    (f1 := fun u => u / Real.sqrt (u ^ 2 - (D : ℝ)))
-    (f2 := fun u => -(D : ℝ) / Real.sqrt (u ^ 2 - (D : ℝ)) ^ 3)
-    (f3 := fun u => 3 * (D : ℝ) * u / Real.sqrt (u ^ 2 - (D : ℝ)) ^ 5)
-    (f4 := fun u => -3 * (D : ℝ) * (4 * u ^ 2 + (D : ℝ)) / Real.sqrt (u ^ 2 - (D : ℝ)) ^ 7)
-    (a := (x : ℝ))
-    (fun t ht => hasDerivAt_f0 (D : ℝ) t (hpos_on t ht))
-    (fun t ht => hasDerivAt_f1 (D : ℝ) t (hpos_on t ht))
-    (fun t ht => hasDerivAt_f2 (D : ℝ) t (hpos_on t ht))
-    (fun t ht => hasDerivAt_f3 (D : ℝ) t (hpos_on t ht))
-  have hf0 : Real.sqrt ((x : ℝ) ^ 2 - (D : ℝ)) = (y0 : ℝ) := by
-    rw [← he0R, Real.sqrt_sq (by exact_mod_cast hy0)]
-  have hf1 : Real.sqrt (((x : ℝ) + 1) ^ 2 - (D : ℝ)) = (y1 : ℝ) := by
-    rw [← he1R, Real.sqrt_sq (by exact_mod_cast hy1)]
-  have hf2 : Real.sqrt (((x : ℝ) + 2) ^ 2 - (D : ℝ)) = (y2 : ℝ) := by
-    rw [← he2R, Real.sqrt_sq (by exact_mod_cast hy2)]
-  have hf3 : Real.sqrt (((x : ℝ) + 3) ^ 2 - (D : ℝ)) = (y3 : ℝ) := by
-    rw [← he3R, Real.sqrt_sq (by exact_mod_cast hy3)]
-  have hf4 : Real.sqrt (((x : ℝ) + 4) ^ 2 - (D : ℝ)) = (y4 : ℝ) := by
-    rw [← he4R, Real.sqrt_sq (by exact_mod_cast hy4)]
-  rw [hf0, hf1, hf2, hf3, hf4] at hdiff
-  have hξ_pos : 0 < ξ ^ 2 - (D : ℝ) := hpos_on ξ (Set.Ioo_subset_Icc_self hξ)
-  have hsξ_pos : 0 < Real.sqrt (ξ ^ 2 - (D : ℝ)) := Real.sqrt_pos.mpr hξ_pos
-  have hf4_neg : -3 * (D : ℝ) * (4 * ξ ^ 2 + (D : ℝ)) / Real.sqrt (ξ ^ 2 - (D : ℝ)) ^ 7 < 0 := by
-    apply div_neg_of_neg_of_pos
-    · nlinarith only [sq_nonneg ξ, hDR]
-    · positivity
-  have hz_neg : ((y4 - 4 * y3 + 6 * y2 - 4 * y1 + y0 : ℤ) : ℝ) < 0 := by
+  intro x D y0 y1 y2 y3 y4 hx hD hy0 hy1 hy2 hy3 hy4 h0 h1 h2 h3 h4
+  rcases eq_or_lt_of_le hy0 with rfl | hy0_pos
+  · have hnn : (0 : ℤ) ≤ (x + 4) ^ 4 := by positivity
+    nlinarith
+  have hy0_ge1 : (1 : ℤ) ≤ y0 := by omega
+  let xr : ℝ := (x : ℝ)
+  let Dr : ℝ := (D : ℝ)
+  have hxr : 0 < xr := by dsimp only [xr]; exact_mod_cast hx
+  have hDr : 0 < Dr := by dsimp only [Dr]; exact_mod_cast hD
+  have hy0r_ge1 : (1 : ℝ) ≤ (y0 : ℝ) := by exact_mod_cast hy0_ge1
+  have h0r : (y0 : ℝ) ^ 2 = xr ^ 2 - Dr := by dsimp only [xr, Dr]; exact_mod_cast h0
+  have h1r : (y1 : ℝ) ^ 2 = (xr + 1) ^ 2 - Dr := by dsimp only [xr, Dr]; exact_mod_cast h1
+  have h2r : (y2 : ℝ) ^ 2 = (xr + 2) ^ 2 - Dr := by dsimp only [xr, Dr]; exact_mod_cast h2
+  have h3r : (y3 : ℝ) ^ 2 = (xr + 3) ^ 2 - Dr := by dsimp only [xr, Dr]; exact_mod_cast h3
+  have h4r : (y4 : ℝ) ^ 2 = (xr + 4) ^ 2 - Dr := by dsimp only [xr, Dr]; exact_mod_cast h4
+  let f₀ : ℝ → ℝ := fun t => Real.sqrt ((xr + t) ^ 2 - Dr)
+  let f₄ : ℝ → ℝ := fun t => -3 * Dr * (4 * (xr + t) ^ 2 + Dr) / f₀ t ^ 7
+  have hsq0_pos : 0 < xr ^ 2 - Dr := by nlinarith [h0r, hy0r_ge1]
+  have hsq_pos : ∀ t : ℝ, 0 ≤ t → 0 < (xr + t) ^ 2 - Dr := fun t ht => by nlinarith
+  have hf₀_pos : ∀ t : ℝ, 0 ≤ t → 0 < f₀ t := fun t ht => Real.sqrt_pos.mpr (hsq_pos t ht)
+  have hf₀_sq : ∀ t : ℝ, 0 ≤ t → f₀ t ^ 2 = (xr + t) ^ 2 - Dr :=
+    fun t ht => Real.sq_sqrt (hsq_pos t ht).le
+  obtain ⟨t4, ht4_pos, ht4_lt, hΔ4_raw⟩ := BuchiR1H2R1H1.buchi_diff4 xr Dr hxr hDr hsq0_pos
+  have hΔ4_eq : f₀ 4 - 4 * f₀ 3 + 6 * f₀ 2 - 4 * f₀ 1 + f₀ 0 = f₄ t4 := by
+    simpa only [f₀, f₄, add_zero] using hΔ4_raw
+  have hf0_0 : f₀ 0 = (y0 : ℝ) := by
+    dsimp only [f₀]
+    rw [add_zero, ← h0r, Real.sqrt_sq (by exact_mod_cast hy0)]
+  have hf0_1 : f₀ 1 = (y1 : ℝ) := by
+    dsimp only [f₀]
+    rw [← h1r, Real.sqrt_sq (by exact_mod_cast hy1)]
+  have hf0_2 : f₀ 2 = (y2 : ℝ) := by
+    dsimp only [f₀]
+    rw [← h2r, Real.sqrt_sq (by exact_mod_cast hy2)]
+  have hf0_3 : f₀ 3 = (y3 : ℝ) := by
+    dsimp only [f₀]
+    rw [← h3r, Real.sqrt_sq (by exact_mod_cast hy3)]
+  have hf0_4 : f₀ 4 = (y4 : ℝ) := by
+    dsimp only [f₀]
+    rw [← h4r, Real.sqrt_sq (by exact_mod_cast hy4)]
+  set z : ℤ := y4 - 4 * y3 + 6 * y2 - 4 * y1 + y0
+  have hz_eq : (z : ℝ) = f₄ t4 := by
+    have hcast : (z : ℝ) = (y4 : ℝ) - 4 * (y3 : ℝ) + 6 * (y2 : ℝ) - 4 * (y1 : ℝ) + (y0 : ℝ) := by
+      dsimp only [z]
+      push_cast
+      ring
+    rw [hcast, ← hf0_0, ← hf0_1, ← hf0_2, ← hf0_3, ← hf0_4, hΔ4_eq]
+  have hf₀_t4_pos : 0 < f₀ t4 := hf₀_pos t4 ht4_pos.le
+  have hf₄_neg : f₄ t4 < 0 := by
+    dsimp only [f₄]
+    have hpos : 0 < 3 * Dr * (4 * (xr + t4) ^ 2 + Dr) := by positivity
+    have hnum_neg : -3 * Dr * (4 * (xr + t4) ^ 2 + Dr) < 0 := by linarith
+    exact div_neg_of_neg_of_pos hnum_neg (pow_pos hf₀_t4_pos 7)
+  have hz_neg : z < 0 := by
+    have : (z : ℝ) < 0 := hz_eq ▸ hf₄_neg
+    exact_mod_cast this
+  have hz_le : (z : ℝ) ≤ -1 := by
+    have : z ≤ -1 := by omega
+    exact_mod_cast this
+  have hone_le : (1 : ℝ) ≤ 3 * Dr * (4 * (xr + t4) ^ 2 + Dr) / f₀ t4 ^ 7 := by
+    have hneg_eq : -f₄ t4 = 3 * Dr * (4 * (xr + t4) ^ 2 + Dr) / f₀ t4 ^ 7 := by
+      dsimp only [f₄]
+      ring
+    linarith [hz_eq, hz_le, hneg_eq]
+  have hf₀_pow7_le : f₀ t4 ^ 7 ≤ 3 * Dr * (4 * (xr + t4) ^ 2 + Dr) := by
+    have h := (le_div_iff₀ (pow_pos hf₀_t4_pos 7)).mp hone_le
+    linarith
+  have hy0_le_f₀ : (y0 : ℝ) ≤ f₀ t4 := by
+    have hsq_le : (y0 : ℝ) ^ 2 ≤ f₀ t4 ^ 2 := by
+      rw [h0r, hf₀_sq t4 ht4_pos.le]
+      have h1 : xr ^ 2 ≤ (xr + t4) ^ 2 := pow_le_pow_left₀ hxr.le (by linarith) 2
+      linarith
+    have hfac : 0 ≤ (f₀ t4 - (y0 : ℝ)) * (f₀ t4 + (y0 : ℝ)) := by
+      linarith [show (f₀ t4 - (y0 : ℝ)) * (f₀ t4 + (y0 : ℝ)) = f₀ t4 ^ 2 - (y0 : ℝ) ^ 2 by ring]
+    have hsum_pos : 0 < f₀ t4 + (y0 : ℝ) := by linarith [hf₀_t4_pos, hy0r_ge1]
+    have hsub_nn : 0 ≤ f₀ t4 - (y0 : ℝ) := nonneg_of_mul_nonneg_left hfac hsum_pos
+    linarith
+  have hy0_pow7_le : (y0 : ℝ) ^ 7 ≤ f₀ t4 ^ 7 :=
+    pow_le_pow_left₀ (by exact_mod_cast hy0) hy0_le_f₀ 7
+  have hDr_le : Dr ≤ (xr + 4) ^ 2 := by
+    have h1 : xr ^ 2 ≤ (xr + 4) ^ 2 := pow_le_pow_left₀ hxr.le (by linarith) 2
+    linarith [h0r, sq_nonneg (y0 : ℝ)]
+  have hu_le : (xr + t4) ^ 2 ≤ (xr + 4) ^ 2 :=
+    pow_le_pow_left₀ (by linarith) (by linarith) 2
+  have hrhs_le : 3 * Dr * (4 * (xr + t4) ^ 2 + Dr) ≤ 15 * (xr + 4) ^ 4 := by
+    have h1 : 4 * (xr + t4) ^ 2 + Dr ≤ 5 * (xr + 4) ^ 2 := by linarith
+    have h2 : 3 * Dr * (4 * (xr + t4) ^ 2 + Dr) ≤ 3 * (xr + 4) ^ 2 * (5 * (xr + 4) ^ 2) :=
+      mul_le_mul (by linarith) h1 (by positivity) (by positivity)
+    linarith
+  have hfinal_r : ((y0 ^ 7 : ℤ) : ℝ) ≤ ((15 * (x + 4) ^ 4 : ℤ) : ℝ) := by
     push_cast
-    linarith only [hdiff, hf4_neg]
-  have hz_int_neg : y4 - 4 * y3 + 6 * y2 - 4 * y1 + y0 < 0 := by exact_mod_cast hz_neg
-  have hz_int_le : y4 - 4 * y3 + 6 * y2 - 4 * y1 + y0 ≤ -1 := by omega
-  have hz_real_le : ((y4 - 4 * y3 + 6 * y2 - 4 * y1 + y0 : ℤ) : ℝ) ≤ -1 := by
-    exact_mod_cast hz_int_le
-  have hf4_le : -3 * (D : ℝ) * (4 * ξ ^ 2 + (D : ℝ)) / Real.sqrt (ξ ^ 2 - (D : ℝ)) ^ 7 ≤ -1 := by
-    push_cast at hz_real_le
-    linarith only [hdiff, hz_real_le]
-  have hs7_le : Real.sqrt (ξ ^ 2 - (D : ℝ)) ^ 7 ≤ 3 * (D : ℝ) * (4 * ξ ^ 2 + (D : ℝ)) := by
-    have hpow_pos : 0 < Real.sqrt (ξ ^ 2 - (D : ℝ)) ^ 7 := by positivity
-    have hmul := (div_le_iff₀ hpow_pos).mp hf4_le
-    linarith only [hmul]
-  have hy0_le_s : (y0 : ℝ) ≤ Real.sqrt (ξ ^ 2 - (D : ℝ)) := by
-    rw [← hf0]
-    apply Real.sqrt_le_sqrt
-    nlinarith only [hξ.1, hxR]
-  have hy07_le : (y0 : ℝ) ^ 7 ≤ Real.sqrt (ξ ^ 2 - (D : ℝ)) ^ 7 :=
-    pow_le_pow_left₀ hy0R.le hy0_le_s 7
-  have hD_le : (D : ℝ) ≤ ((x : ℝ) + 4) ^ 2 := by
-    nlinarith only [he0R, hxR, sq_nonneg (y0 : ℝ)]
-  have hξ2_le : ξ ^ 2 ≤ ((x : ℝ) + 4) ^ 2 := by
-    nlinarith only [hξ.1, hξ.2, hxR]
-  have hrhs_le : 3 * (D : ℝ) * (4 * ξ ^ 2 + (D : ℝ)) ≤ 15 * ((x : ℝ) + 4) ^ 4 := by
-    have h1 : 4 * ξ ^ 2 + (D : ℝ) ≤ 5 * ((x : ℝ) + 4) ^ 2 := by linarith only [hξ2_le, hD_le]
-    have h2 : 0 ≤ 4 * ξ ^ 2 + (D : ℝ) := by positivity
-    have h3 : 3 * (D : ℝ) * (4 * ξ ^ 2 + (D : ℝ)) ≤
-        3 * ((x : ℝ) + 4) ^ 2 * (5 * ((x : ℝ) + 4) ^ 2) :=
-      mul_le_mul (by linarith only [hD_le]) h1 h2 (by positivity)
-    have h4 : 3 * ((x : ℝ) + 4) ^ 2 * (5 * ((x : ℝ) + 4) ^ 2) = 15 * ((x : ℝ) + 4) ^ 4 := by ring
-    linarith only [h3, h4]
-  have hfinalR : ((y0 ^ 7 : ℤ) : ℝ) ≤ ((15 * (x + 4) ^ 4 : ℤ) : ℝ) := by
-    push_cast
-    exact (hy07_le.trans hs7_le).trans hrhs_le
-  exact_mod_cast hfinalR
+    change (y0 : ℝ) ^ 7 ≤ 15 * (xr + 4) ^ 4
+    linarith [hy0_pow7_le, hf₀_pow7_le, hrhs_le]
+  exact_mod_cast hfinal_r

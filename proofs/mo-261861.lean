@@ -18,7 +18,5 @@ theorem OMA.solution : type_of% @OMA.S_mo_261861.main := by
     change dist x.val 0 = 1 at hx
     have hz : x.val = 0 := by linear_combination (norm := module) (- (1/2 : ℝ)) • he
     simp [hz] at hx
-  have h := isCoveringMapOn_quotientMk_of_properlyDiscontinuousSMul (G := ℤˣ) (E := S n)
-  have hu : IsCoveringMapOn (Quotient.mk (MulAction.orbitRel ℤˣ (S n))) Set.univ := by
-    simpa [hf] using h
-  exact isCoveringMap_iff_isCoveringMapOn_univ.mpr hu
+  exact isCoveringMap_iff_isCoveringMapOn_univ.mpr (by simpa [hf] using isCoveringMapOn_quotientMk_of_properlyDiscontinuousSMul (G := ℤˣ) (E := S n))
+

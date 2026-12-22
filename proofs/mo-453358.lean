@@ -1,6 +1,10 @@
 import OMAStatements.S_mo_453358
 
+/- Based on #35717 and #67810. Keep the maximal separated set construction.
+Count one cover at a time, using subadditivity to handle overlaps. -/
+
 open OMA.S_mo_453358 Set Metric
+open scoped ENat
 
 private theorem half_cover_of_packing {X : Type} [MetricSpace X] {N : ℕ}
     (h : doublingByPacking X N) : coversByHalfBalls X N := by
@@ -30,70 +34,45 @@ private theorem half_cover_of_packing {X : Type} [MetricSpace X] {N : ℕ}
   rw [Finset.card_insert_of_notMem hyC, ← hC] at hmax
   omega
 
-private theorem iterated_cover {X : Type} [MetricSpace X] {M : ℕ}
-    (h : coversByHalfBalls X M) (k : ℕ) (x : X) (r : ℝ) (hr : 0 < r) :
-    ∃ C : Finset X, C.card ≤ M ^ k ∧
-      ∀ y ∈ ball x r, ∃ c ∈ C, y ∈ ball c (r / (2 : ℝ) ^ k) := by
-  classical
-  induction k generalizing x r with
-  | zero =>
-    exact ⟨{x}, by simp, fun y hy => ⟨x, by simp, by simpa using hy⟩⟩
-  | succ k ih =>
-    obtain ⟨C, hC, hcov⟩ := h x r hr
-    choose D hD hd using fun c => ih c (r / 2) (by positivity)
-    refine ⟨C.biUnion D, ?_, ?_⟩
-    · calc
-        _ ≤ C.card * M ^ k := Finset.card_biUnion_le_card_mul _ _ _ fun c _ => hD c
-        _ ≤ M ^ (k + 1) := by rw [pow_succ']; exact Nat.mul_le_mul_right _ hC
-    · intro y hy
-      have hyCover := hcov hy
-      simp only [Set.mem_iUnion] at hyCover
-      obtain ⟨c, hc, hyc⟩ := hyCover
-      obtain ⟨d, hdC, hyd⟩ := hd c y hyc
-      exact ⟨d, Finset.mem_biUnion.mpr ⟨c, hc, hdC⟩, by simpa [pow_succ', div_div] using hyd⟩
+private theorem count_cover {X : Type} [MetricSpace X] {M K : ℕ}
+    (h : coversByHalfBalls X M) {x : X} {r : ℝ} (hr : 0 < r) {S : Set X}
+    (hs : S ⊆ ball x r) (bound : ∀ c, (S ∩ ball c (r / 2)).encard ≤ K) :
+    S.encard ≤ (M * K : ℕ) := by
+  obtain ⟨C, hC, hc⟩ := h x r hr
+  let B (c : X) := S ∩ ball c (r / 2)
+  have sub : S ⊆ ⋃ c ∈ C, B c := by
+    intro y hy
+    obtain ⟨c, hc, hcy⟩ := mem_iUnion₂.mp (hc (hs hy))
+    exact mem_iUnion₂.mpr ⟨c, hc, hy, hcy⟩
+  calc
+    S.encard ≤ _ := (encard_le_encard sub).trans (C.set_encard_biUnion_le B)
+    _ ≤ ∑ _c ∈ C, (K : ℕ∞) := Finset.sum_le_sum fun c _ => bound c
+    _ = (↑(C.card * K) : ℕ∞) := by simp [nsmul_eq_mul]
+    _ ≤ _ := Nat.cast_le.mpr (Nat.mul_le_mul_right _ hC)
 
 theorem OMA.solution : type_of% @OMA.S_mo_453358.main := by
-  classical
   intro X _
   constructor
   · intro M hM h
-    refine ⟨Nat.pow_pos (by omega), ?_⟩
+    refine ⟨Nat.pow_pos hM, ?_⟩
     intro x r hr S hS hsep
-    obtain ⟨C, hC, hc⟩ := iterated_cover h 2 x r hr
-    have he (y : X) (hy : y ∈ S) : ∃ c ∈ C, y ∈ ball c (r / 4) := by
-      simpa only [show (2 : ℝ) ^ 2 = 4 by norm_num] using hc y (hS hy)
-    choose! f hfC hfBall using he
-    have hfInj : Set.InjOn f S := by
-      intro y hy z hz heq
-      by_contra hne
-      have hy' : dist y (f y) < r / 4 := hfBall y hy
-      have hz' : dist z (f y) < r / 4 := heq ▸ hfBall z hz
-      linarith [hsep hy hz hne, dist_triangle_right y z (f y)]
-    apply (Set.encard_le_encard_of_injOn (fun y hy => hfC y hy) hfInj).trans
-    rw [Set.encard_coe_eq_coe_finsetCard]
-    exact_mod_cast hC
-  · intro N hN k hk x r hr S hS hsep
-    obtain ⟨l, rfl⟩ := Nat.exists_eq_succ_of_ne_zero (by omega : k ≠ 0)
-    obtain ⟨C, hC, hcov⟩ := iterated_cover (half_cover_of_packing hN) l x r hr
-    let T (c : X) := S ∩ ball c (r / (2 : ℝ) ^ l)
-    have bound (c : X) : (T c).encard ≤ N := by
-      apply hN.2 c _ (by positivity) (T c) Set.inter_subset_right
+    rw [pow_two]
+    refine count_cover h hr hS fun c => ?_
+    suffices h₁ : (S ∩ ball c (r / 2)).encard ≤ (M * 1 : ℕ) by simpa using h₁
+    refine count_cover h (half_pos hr) inter_subset_right fun d => ?_
+    rw [Nat.cast_one, encard_le_one_iff]
+    intro u v hu hv
+    by_contra hne
+    have hu' := mem_ball.mp hu.2
+    have hv' := mem_ball.mp hv.2
+    linarith [hsep hu.1.1 hv.1.1 hne, dist_triangle_right u v d]
+  · intro N hN k hk
+    induction k, hk using Nat.le_induction with
+    | base => simpa using hN.2
+    | succ k hk ih =>
+      intro x r hr S hS hsep
+      rw [pow_succ']
+      refine count_cover (half_cover_of_packing hN) hr hS fun c =>
+        ih c _ (half_pos hr) _ inter_subset_right ?_
       intro u hu v hv huv
-      simpa [pow_succ, div_div] using hsep hu.1 hv.1 huv
-    have hfin (c : X) : (T c).Finite := (Set.encard_le_coe_iff.mp (bound c)).1
-    let D (c : X) := (hfin c).toFinset
-    have hD (c : X) : (D c : Set X) = T c := (hfin c).coe_toFinset
-    have hDc (c : X) : (D c).card ≤ N := by
-      have hb := bound c
-      rw [← hD c, Set.encard_coe_eq_coe_finsetCard] at hb
-      exact_mod_cast hb
-    have hT : S ⊆ (C.biUnion D : Set X) := fun y hy => by
-      obtain ⟨c, hc, hyc⟩ := hcov y (hS hy)
-      exact Finset.mem_biUnion.mpr ⟨c, hc, by rw [← Finset.mem_coe, hD]; exact ⟨hy, hyc⟩⟩
-    have hcc : (C.biUnion D).card ≤ N ^ (l + 1) := by
-      calc
-        _ ≤ C.card * N := Finset.card_biUnion_le_card_mul _ _ _ fun c _ => hDc c
-        _ ≤ N ^ (l + 1) := by rw [pow_succ]; exact Nat.mul_le_mul_right _ hC
-    apply (Set.encard_le_encard hT).trans
-    rw [Set.encard_coe_eq_coe_finsetCard]
-    exact_mod_cast hcc
+      simpa only [pow_succ', div_div] using hsep hu.1 hv.1 huv

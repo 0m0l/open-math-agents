@@ -5,7 +5,6 @@ import Mathlib
 -- bounded by |delta|^3/6. On (0, pi) the iteration increases and stays below pi, so it converges
 -- to a fixed point of x + sin x, which must be pi; the general case reduces to this by 2 pi-periodicity.
 
-namespace OMA.Proof_arxiv_1912_05319
 
 open Filter Topology Real
 
@@ -115,15 +114,5 @@ theorem conv (a : ℕ → ℝ) (ha : ∀ k, a (k + 1) = a k + sin (a k))
     rw [hab]
     exact h
 
-theorem main_proof :
-    (∀ α ε : ℝ, |Real.pi - α| < ε → ε < 1 →
-      |Real.pi - (α + Real.sin α)| < ε ^ 3 / 6) ∧
-    (∀ a : ℕ → ℝ, (∀ k, a (k + 1) = a k + Real.sin (a k)) →
-      (∀ n : ℤ, a 0 ≠ 2 * Real.pi * n) →
-      ∃ n : ℤ, Tendsto a atTop (𝓝 (Real.pi + 2 * Real.pi * n))) :=
+theorem OMA.solution : type_of% @OMA.S_arxiv_1912_05319.main :=
   ⟨cubic, conv⟩
-
-end OMA.Proof_arxiv_1912_05319
-
-open OMA.Proof_arxiv_1912_05319 in
-theorem OMA.solution : type_of% @OMA.S_arxiv_1912_05319.main := main_proof

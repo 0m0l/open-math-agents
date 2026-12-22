@@ -15,14 +15,14 @@ def cc : ℕ → ℤ
 def fc (k i : ℕ) : ℤ :=
   ∑ a ∈ range 3, ∑ b ∈ range 3, if i = (a + 11 * b) * k then cc a * cc b else 0
 
-lemma F_eq (k : ℕ) : ((1 : PowerSeries ℤ) - X ^ k) ^ 2 * (1 - X ^ (11 * k)) ^ 2 =
+lemma F_eq (k : ℕ) : (1 - X ^ k) ^ 2 * (1 - X ^ (11 * k)) ^ 2 =
     ∑ a ∈ range 3, ∑ b ∈ range 3, C (cc a * cc b) * X ^ ((a + 11 * b) * k) := by
-  simp only [Finset.sum_range_succ, Finset.sum_range_zero, cc]
+  simp only [sum_range_succ, sum_range_zero, cc]
   simp only [map_mul, map_one, map_neg, map_ofNat, zero_add]
   ring
 
 lemma coeff_F (k i : ℕ) :
-    coeff i (((1 : PowerSeries ℤ) - X ^ k) ^ 2 * (1 - X ^ (11 * k)) ^ 2) = fc k i := by
+    coeff i ((1 - X ^ k) ^ 2 * (1 - X ^ (11 * k)) ^ 2) = fc k i := by
   rw [F_eq, fc]
   simp only [map_sum, coeff_C_mul, coeff_X_pow, mul_ite, mul_one, mul_zero]
 
@@ -41,7 +41,7 @@ lemma getD_map_range (n m : ℕ) (g : ℕ → ℤ) (hm : m ≤ n) :
   rfl
 
 lemma rows_spec (n : ℕ) : ∀ j m, m ≤ n →
-    coeff m (∏ k ∈ Icc 1 j, (((1 : PowerSeries ℤ) - X ^ k) ^ 2 * (1 - X ^ (11 * k)) ^ 2)) =
+    coeff m (∏ k ∈ Icc 1 j, ((1 - X ^ k) ^ 2 * (1 - X ^ (11 * k)) ^ 2)) =
       (rows n j).getD m 0 := by
   intro j
   induction j with
@@ -51,11 +51,11 @@ lemma rows_spec (n : ℕ) : ∀ j m, m ≤ n →
     simp [coeff_one]
   | succ j ih =>
     intro m hm
-    rw [Finset.prod_Icc_succ_top (by omega), coeff_mul,
+    rw [prod_Icc_succ_top (by omega), coeff_mul,
       Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk, rows, conv, getD_map_range n m _ hm]
-    apply Finset.sum_congr rfl
+    apply sum_congr rfl
     intro i hi
-    have hi' : i ≤ m := by simp at hi; omega
+    simp at hi
     rw [ih i (by omega), coeff_F, getD_map_range n (m - i) _ (by omega)]
 
 lemma N_eq (p : ℕ) (hp : 1 ≤ p) : N p = (rows p p).getD (p - 1) 0 := by
@@ -63,7 +63,7 @@ lemma N_eq (p : ℕ) (hp : 1 ≤ p) : N p = (rows p p).getD (p - 1) 0 := by
   rw [N, coeff_succ_X_mul, Nat.add_sub_cancel]
   exact rows_spec (q + 1) (q + 1) q (by omega)
 
-lemma M_eq (p : ℕ) [NeZero p] : M p = (Finset.univ.filter
+lemma M_eq (p : ℕ) [NeZero p] : M p = (univ.filter
     (fun z : ZMod p × ZMod p => z.2 ^ 2 = z.1 ^ 3 - 4 * z.1 ^ 2 + 16)).card := by
   rw [M, Nat.card_eq_fintype_card, Fintype.card_subtype]
 
@@ -78,3 +78,4 @@ theorem solution : type_of% @OMA.S_mo_456507.main := by
 end MO456507
 
 theorem OMA.solution : type_of% @OMA.S_mo_456507.main := MO456507.solution
+

@@ -8,8 +8,6 @@ member of `S` gives an even factor `1 + p`, and the `L` distinct chain primes `f
 divisible by `32`. So `2 ^ (c.primeFactors.card + 4 * L + S.card)` divides `2 ^ (a + 1)` times an odd number.
 -/
 
-namespace OMA.P_Erdos1052_R2_H2_R3_H2_R3_H2_R2_H2_R1_H1
-
 /-- Steps that strictly decrease give a strictly decreasing chain. -/
 theorem chain_lt (L : ℕ) (f : ℕ → ℕ) (hdec : ∀ i < L, f (i + 1) < f i) :
     ∀ i j, i < j → j ≤ L → f j < f i := by
@@ -83,7 +81,7 @@ theorem pow_dvd_B (L : ℕ) (S : Finset ℕ) (f : ℕ → ℕ) (hS : ∀ p ∈ S
   rw [e]
   exact hprod
 
-theorem budget : OMA.R_Erdos1052_erdos_1052_R2_H2_R3_H2_R3_H2_R2_H2_R1.H1 := by
+theorem OMA.solution : OMA.R_Erdos1052_erdos_1052_R2_H2_R3_H2_R3_H2_R2_H2_R1.H1 := by
   intro c a L S f hc ha hS hbal hf h32 hdec
   have hdvd := mul_dvd_mul (pow_dvd_A a c hc) (pow_dvd_B L S f hS hf h32 hdec)
   rw [hbal, ← pow_add,
@@ -97,8 +95,3 @@ theorem budget : OMA.R_Erdos1052_erdos_1052_R2_H2_R3_H2_R3_H2_R2_H2_R1.H1 := by
   have h2 := hcop.dvd_of_dvd_mul_right hdvd
   rw [Nat.pow_dvd_pow_iff_le_right (by norm_num)] at h2
   omega
-
-end OMA.P_Erdos1052_R2_H2_R3_H2_R3_H2_R2_H2_R1_H1
-
-theorem OMA.solution : OMA.R_Erdos1052_erdos_1052_R2_H2_R3_H2_R3_H2_R2_H2_R1.H1 :=
-  OMA.P_Erdos1052_R2_H2_R3_H2_R3_H2_R2_H2_R1_H1.budget

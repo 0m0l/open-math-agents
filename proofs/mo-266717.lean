@@ -1,524 +1,423 @@
 import OMAStatements.S_mo_266717
-import Mathlib
 
-namespace OMA.P_mo_266717
+open OMA.S_mo_266717
+open Filter
 
-noncomputable section
+namespace ClarkeInverseExample
 
-open OMA.S_mo_266717 Filter Topology
+abbrev Plane := Fin 2 → ℝ
+abbrev PlaneMap := Plane →L[ℝ] Plane
 
-private def f₀ (p : Fin 2 → ℝ) : Fin 2 → ℝ :=
-  ![p 0 + min (p 0) 0, p 1 + min (min (p 0) 0 + p 1) 0]
+def pairVec (a b : ℝ) : Plane := fun i => if i = 0 then a else b
 
-private def g₀ (q : Fin 2 → ℝ) : Fin 2 → ℝ :=
-  ![q 0 - min (q 0) 0 / 2, q 1 - min (min (q 0) 0 / 2 + q 1) 0 / 2]
+lemma pair_zero (a b : ℝ) : pairVec a b 0 = a := rfl
 
-private def mkCLM (a b c d : ℝ) : (Fin 2 → ℝ) →L[ℝ] (Fin 2 → ℝ) :=
-  LinearMap.toContinuousLinearMap
-    { toFun := fun p => ![a * p 0 + b * p 1, c * p 0 + d * p 1]
-      map_add' := fun p q => by
-        ext i; fin_cases i <;> simp <;> ring
-      map_smul' := fun r p => by
-        ext i; fin_cases i <;> simp <;> ring }
+lemma pair_one (a b : ℝ) : pairVec a b 1 = b := rfl
 
-private lemma mkCLM_apply (a b c d : ℝ) (p : Fin 2 → ℝ) :
-    mkCLM a b c d p = ![a * p 0 + b * p 1, c * p 0 + d * p 1] := rfl
-
-private lemma mkCLM_mul (a₁ b₁ c₁ d₁ a₂ b₂ c₂ d₂ : ℝ) :
-    mkCLM a₁ b₁ c₁ d₁ * mkCLM a₂ b₂ c₂ d₂ =
-      mkCLM (a₁ * a₂ + b₁ * c₂) (a₁ * b₂ + b₁ * d₂)
-            (c₁ * a₂ + d₁ * c₂) (c₁ * b₂ + d₁ * d₂) := by
-  ext p i
-  fin_cases i <;> simp [mkCLM_apply] <;> ring
-
-private lemma mkCLM_id : mkCLM 1 0 0 1 = 1 := by
-  ext p i
-  fin_cases i <;> simp [mkCLM_apply]
-
-private lemma f₀_zero : f₀ 0 = 0 := by
-  ext i; fin_cases i <;> simp [f₀]
-
-private lemma g₀_leftInverse : Function.LeftInverse g₀ f₀ := by
-  intro p
-  ext i
+lemma plane_ext {u v : Plane} (h0 : u 0 = v 0) (h1 : u 1 = v 1) : u = v := by
+  funext i
   fin_cases i
-  · change p 0 + min (p 0) 0 - min (p 0 + min (p 0) 0) 0 / 2 = p 0
-    rcases le_total (p 0) 0 with h | h
-    · rw [min_eq_left h, min_eq_left (by linarith)]; ring
-    · rw [min_eq_right h, min_eq_right (by linarith)]; ring
-  · change p 1 + min (min (p 0) 0 + p 1) 0 -
-        min (min (p 0 + min (p 0) 0) 0 / 2 + (p 1 + min (min (p 0) 0 + p 1) 0)) 0 / 2 = p 1
-    rcases le_total (p 0) 0 with h0 | h0
-    · rw [min_eq_left h0, min_eq_left (by linarith : p 0 + p 0 ≤ 0)]
-      rcases le_total (p 0 + p 1) 0 with h1 | h1
-      · rw [min_eq_left h1, min_eq_left (by linarith)]; ring
-      · rw [min_eq_right h1, min_eq_right (by linarith)]; ring
-    · rw [min_eq_right h0, min_eq_right (by linarith : 0 ≤ p 0 + 0)]
-      rcases le_total (p 1) 0 with h1 | h1
-      · rw [min_eq_left (by linarith), min_eq_left (by linarith)]; ring
-      · rw [min_eq_right (by linarith), min_eq_right (by linarith)]; ring
+  · exact h0
+  · exact h1
 
-private lemma g₀_rightInverse : Function.RightInverse g₀ f₀ := by
-  intro q
-  ext i
-  fin_cases i
-  · change q 0 - min (q 0) 0 / 2 + min (q 0 - min (q 0) 0 / 2) 0 = q 0
-    rcases le_total (q 0) 0 with h | h
-    · rw [min_eq_left h, min_eq_left (by linarith)]; ring
-    · rw [min_eq_right h, min_eq_right (by linarith)]; ring
-  · change q 1 - min (min (q 0) 0 / 2 + q 1) 0 / 2 +
-        min (min (q 0 - min (q 0) 0 / 2) 0 + (q 1 - min (min (q 0) 0 / 2 + q 1) 0 / 2)) 0 = q 1
-    rcases le_total (q 0) 0 with h0 | h0
-    · rw [min_eq_left h0, min_eq_left (by linarith : q 0 - q 0 / 2 ≤ 0)]
-      rcases le_total (q 0 / 2 + q 1) 0 with h1 | h1
-      · rw [min_eq_left h1, min_eq_left (by linarith)]; ring
-      · rw [min_eq_right h1, min_eq_right (by linarith)]; ring
-    · rw [min_eq_right h0, min_eq_right (by linarith : 0 ≤ q 0 - 0 / 2)]
-      rcases le_total (q 1) 0 with h1 | h1
-      · rw [min_eq_left (by linarith), min_eq_left (by linarith)]; ring
-      · rw [min_eq_right (by linarith), min_eq_right (by linarith)]; ring
+lemma vector_add (u v : Plane) (i : Fin 2) : (u + v) i = u i + v i := rfl
 
-private lemma abs_min_zero_sub (a b : ℝ) : |min a 0 - min b 0| ≤ |a - b| := by
-  rcases le_total a 0 with ha | ha <;> rcases le_total b 0 with hb | hb
-  · rw [min_eq_left ha, min_eq_left hb]
-  · rw [min_eq_left ha, min_eq_right hb, sub_zero, abs_of_nonpos ha, abs_of_nonpos (by linarith)]
-    linarith
-  · rw [min_eq_right ha, min_eq_left hb, zero_sub, abs_neg, abs_of_nonpos hb,
-        abs_of_nonneg (by linarith)]
-    linarith
-  · rw [min_eq_right ha, min_eq_right hb, sub_self, abs_zero]
-    exact abs_nonneg _
+lemma vector_smul (a : ℝ) (v : Plane) (i : Fin 2) : (a • v) i = a * v i := rfl
 
-private lemma lipschitz_f₀ : LipschitzWith 3 f₀ := by
-  rw [lipschitzWith_iff_dist_le_mul]
-  intro p q
-  rw [dist_eq_norm, dist_eq_norm, NNReal.coe_ofNat]
-  rw [pi_norm_le_iff_of_nonneg (by positivity)]
-  have hnn : 0 ≤ ‖p - q‖ := norm_nonneg _
-  have h0 : |p 0 - q 0| ≤ ‖p - q‖ := by
-    simpa [Real.norm_eq_abs] using norm_le_pi_norm (p - q) 0
-  have h1 : |p 1 - q 1| ≤ ‖p - q‖ := by
-    simpa [Real.norm_eq_abs] using norm_le_pi_norm (p - q) 1
+noncomputable def axis0 : Plane := pairVec 1 0
+
+noncomputable def axis1 : Plane := pairVec 0 1
+
+noncomputable def direction : Plane := pairVec (-2) 1
+
+noncomputable def coordinate (i : Fin 2) : Plane →L[ℝ] ℝ :=
+  ContinuousLinearMap.proj i
+
+noncomputable def triangle (a b c : ℝ) : PlaneMap :=
+  ContinuousLinearMap.pi fun i : Fin 2 =>
+    if i = 0 then a • coordinate 0 else b • coordinate 0 + c • coordinate 1
+
+lemma triangle_zero (a b c : ℝ) (v : Plane) :
+    triangle a b c v 0 = a * v 0 := rfl
+
+lemma triangle_one (a b c : ℝ) (v : Plane) :
+    triangle a b c v 1 = b * v 0 + c * v 1 := rfl
+
+lemma combination_apply (a b : ℝ) (A B : PlaneMap) (v : Plane) (i : Fin 2) :
+    (a • A + b • B) v i = a * A v i + b * B v i := rfl
+
+lemma triangle_inverse (a b c : ℝ) (ha : a ≠ 0) (hc : c ≠ 0) :
+    triangle a b c * triangle (1 / a) (-b / (a * c)) (1 / c) = 1 ∧
+    triangle (1 / a) (-b / (a * c)) (1 / c) * triangle a b c = 1 := by
+  constructor
+  · apply ContinuousLinearMap.ext
+    intro v
+    change triangle a b c (triangle (1 / a) (-b / (a * c)) (1 / c) v) = v
+    apply plane_ext <;> simp only [triangle_zero, triangle_one] <;>
+      field_simp [ha, hc, mul_ne_zero ha hc] <;> ring
+  · apply ContinuousLinearMap.ext
+    intro v
+    change triangle (1 / a) (-b / (a * c)) (1 / c) (triangle a b c v) = v
+    apply plane_ext <;> simp only [triangle_zero, triangle_one] <;>
+      field_simp [ha, hc, mul_ne_zero ha hc] <;> ring
+
+lemma triangle_from_columns (L : PlaneMap) (hz : L axis1 0 = 0) :
+    L = triangle (L axis0 0) (L axis0 1) (L axis1 1) := by
+  apply ContinuousLinearMap.ext
+  intro v
+  have hv : v = v 0 • axis0 + v 1 • axis1 := by
+    apply plane_ext <;> simp [axis0, axis1, pair_zero, pair_one]
+  calc
+    L v = L (v 0 • axis0 + v 1 • axis1) := congrArg (fun w : Plane => L w) hv
+    _ = triangle (L axis0 0) (L axis0 1) (L axis1 1) v := by
+      rw [map_add, map_smul, map_smul]
+      apply plane_ext
+      · simp only [vector_add, vector_smul, triangle_zero, hz, mul_zero, add_zero] <;> ring
+      · simp only [vector_add, vector_smul, triangle_one] <;> ring
+
+noncomputable def ramp (t : ℝ) : ℝ := max t 0
+
+noncomputable def grow (t : ℝ) : ℝ := t + ramp t
+
+noncomputable def shrink (t : ℝ) : ℝ := t - ramp t / 2
+
+lemma ramp_mono : Monotone ramp := by
+  intro s t h
+  exact max_le_max h le_rfl
+
+lemma shrink_grow (t : ℝ) : shrink (grow t) = t := by
+  by_cases ht : 0 ≤ t
+  · have hsum : 0 ≤ t + t := add_nonneg ht ht
+    simp only [shrink, grow, ramp, max_eq_left ht, max_eq_left hsum] <;> ring
+  · have hn : t ≤ 0 := le_of_not_ge ht
+    simp [shrink, grow, ramp, max_eq_right hn]
+
+lemma grow_shrink (t : ℝ) : grow (shrink t) = t := by
+  by_cases ht : 0 ≤ t
+  · have hhalf : 0 ≤ t - t / 2 := by linarith
+    simp only [grow, shrink, ramp, max_eq_left ht, max_eq_left hhalf] <;> ring
+  · have hn : t ≤ 0 := le_of_not_ge ht
+    simp [grow, shrink, ramp, max_eq_right hn]
+
+lemma ramp_shrink (t : ℝ) : ramp (shrink t) = ramp t / 2 := by
+  by_cases ht : 0 ≤ t
+  · have hhalf : 0 ≤ t - t / 2 := by linarith
+    simp only [shrink, ramp, max_eq_left ht, max_eq_left hhalf] <;> ring
+  · have hn : t ≤ 0 := le_of_not_ge ht
+    simp [shrink, ramp, max_eq_right hn]
+
+noncomputable def forwardMap (x : Plane) : Plane :=
+  pairVec (grow (x 0)) (grow (x 1 + ramp (x 0)) - ramp (x 0))
+
+noncomputable def inverseMap (x : Plane) : Plane :=
+  pairVec (shrink (x 0))
+    (shrink (x 1 + ramp (shrink (x 0))) - ramp (shrink (x 0)))
+
+lemma forward_zero (x : Plane) : forwardMap x 0 = x 0 + ramp (x 0) := rfl
+
+lemma forward_one (x : Plane) :
+    forwardMap x 1 = x 1 + ramp (x 1 + ramp (x 0)) := by
+  simp only [forwardMap, pair_one, grow] <;> ring
+
+lemma inverse_one (x : Plane) :
+    inverseMap x 1 = x 1 - ramp (x 1 + ramp (x 0) / 2) / 2 := by
+  simp only [inverseMap, pair_one, ramp_shrink]
+  unfold shrink
+  ring
+
+lemma inverse_left : Function.LeftInverse inverseMap forwardMap := by
+  intro x
+  apply plane_ext <;> simp [forwardMap, inverseMap, pair_zero, pair_one, shrink_grow]
+
+lemma inverse_right : Function.RightInverse inverseMap forwardMap := by
+  intro x
+  apply plane_ext <;> simp [forwardMap, inverseMap, pair_zero, pair_one, grow_shrink]
+
+lemma ramp_lipschitz : LipschitzWith 1 ramp :=
+  (LipschitzWith.id : LipschitzWith 1 (fun t : ℝ => t)).max_const 0
+
+lemma half_ramp_lipschitz : LipschitzWith 1 (fun t : ℝ => ramp t / 2) := by
+  apply LipschitzWith.of_dist_le_mul
+  intro s t
+  have h := ramp_lipschitz.dist_le_mul s t
+  simp only [NNReal.coe_one, one_mul, Real.dist_eq] at h ⊢
+  rw [← sub_div, abs_div, abs_of_nonneg (by norm_num : (0 : ℝ) ≤ 2)]
+  have hn := abs_nonneg (ramp s - ramp t)
+  linarith
+
+lemma grow_lipschitz : LipschitzWith (1 + 1) grow :=
+  (LipschitzWith.id : LipschitzWith 1 (fun t : ℝ => t)).add ramp_lipschitz
+
+lemma shrink_lipschitz : LipschitzWith (1 + 1) shrink :=
+  (LipschitzWith.id : LipschitzWith 1 (fun t : ℝ => t)).sub half_ramp_lipschitz
+
+lemma pair_lipschitz {a b : Plane → ℝ} {K J : NNReal}
+    (ha : LipschitzWith K a) (hb : LipschitzWith J b) :
+    LipschitzWith (max K J) (fun x => pairVec (a x) (b x)) := by
+  apply LipschitzWith.of_dist_le_mul
+  intro x y
+  have hn : 0 ≤ (↑(max K J) : ℝ) * dist x y := by positivity
+  refine (dist_pi_le_iff hn).2 ?_
   intro i
   fin_cases i
-  · change |p 0 + min (p 0) 0 - (q 0 + min (q 0) 0)| ≤ 3 * ‖p - q‖
-    have ha : |p 0 + min (p 0) 0 - (q 0 + min (q 0) 0)|
-        ≤ |p 0 - q 0| + |min (p 0) 0 - min (q 0) 0| := by
-      rw [show p 0 + min (p 0) 0 - (q 0 + min (q 0) 0) =
-        (p 0 - q 0) + (min (p 0) 0 - min (q 0) 0) by ring]
-      exact abs_add_le _ _
-    linarith [abs_min_zero_sub (p 0) (q 0)]
-  · change |p 1 + min (min (p 0) 0 + p 1) 0 - (q 1 + min (min (q 0) 0 + q 1) 0)| ≤ 3 * ‖p - q‖
-    have ha : |p 1 + min (min (p 0) 0 + p 1) 0 - (q 1 + min (min (q 0) 0 + q 1) 0)|
-        ≤ |p 1 - q 1| + |min (min (p 0) 0 + p 1) 0 - min (min (q 0) 0 + q 1) 0| := by
-      rw [show p 1 + min (min (p 0) 0 + p 1) 0 - (q 1 + min (min (q 0) 0 + q 1) 0) =
-        (p 1 - q 1) + (min (min (p 0) 0 + p 1) 0 - min (min (q 0) 0 + q 1) 0) by ring]
-      exact abs_add_le _ _
-    have hb : |min (min (p 0) 0 + p 1) 0 - min (min (q 0) 0 + q 1) 0|
-        ≤ |(min (p 0) 0 + p 1) - (min (q 0) 0 + q 1)| :=
-      abs_min_zero_sub _ _
-    have hc : |(min (p 0) 0 + p 1) - (min (q 0) 0 + q 1)|
-        ≤ |min (p 0) 0 - min (q 0) 0| + |p 1 - q 1| := by
-      rw [show (min (p 0) 0 + p 1) - (min (q 0) 0 + q 1) =
-        (min (p 0) 0 - min (q 0) 0) + (p 1 - q 1) by ring]
-      exact abs_add_le _ _
-    linarith [abs_min_zero_sub (p 0) (q 0)]
+  · exact (ha.weaken (le_max_left K J)).dist_le_mul x y
+  · exact (hb.weaken (le_max_right K J)).dist_le_mul x y
 
-private lemma lipschitz_g₀ : LipschitzWith 3 g₀ := by
-  rw [lipschitzWith_iff_dist_le_mul]
-  intro p q
-  rw [dist_eq_norm, dist_eq_norm, NNReal.coe_ofNat]
-  rw [pi_norm_le_iff_of_nonneg (by positivity)]
-  have hnn : 0 ≤ ‖p - q‖ := norm_nonneg _
-  have h0 : |p 0 - q 0| ≤ ‖p - q‖ := by
-    simpa [Real.norm_eq_abs] using norm_le_pi_norm (p - q) 0
-  have h1 : |p 1 - q 1| ≤ ‖p - q‖ := by
-    simpa [Real.norm_eq_abs] using norm_le_pi_norm (p - q) 1
-  intro i
-  fin_cases i
-  · change |p 0 - min (p 0) 0 / 2 - (q 0 - min (q 0) 0 / 2)| ≤ 3 * ‖p - q‖
-    have ha : |p 0 - min (p 0) 0 / 2 - (q 0 - min (q 0) 0 / 2)|
-        ≤ |p 0 - q 0| + |(min (q 0) 0 - min (p 0) 0) / 2| := by
-      rw [show p 0 - min (p 0) 0 / 2 - (q 0 - min (q 0) 0 / 2) =
-        (p 0 - q 0) + (min (q 0) 0 - min (p 0) 0) / 2 by ring]
-      exact abs_add_le _ _
-    have hdiv : |(min (q 0) 0 - min (p 0) 0) / 2| = |min (p 0) 0 - min (q 0) 0| / 2 := by
-      rw [abs_div, abs_of_pos (by norm_num : (0 : ℝ) < 2), abs_sub_comm]
-    linarith [abs_min_zero_sub (p 0) (q 0)]
-  · change |p 1 - min (min (p 0) 0 / 2 + p 1) 0 / 2 -
-        (q 1 - min (min (q 0) 0 / 2 + q 1) 0 / 2)| ≤ 3 * ‖p - q‖
-    have ha : |p 1 - min (min (p 0) 0 / 2 + p 1) 0 / 2 -
-          (q 1 - min (min (q 0) 0 / 2 + q 1) 0 / 2)|
-        ≤ |p 1 - q 1| + |(min (min (q 0) 0 / 2 + q 1) 0 -
-            min (min (p 0) 0 / 2 + p 1) 0) / 2| := by
-      rw [show p 1 - min (min (p 0) 0 / 2 + p 1) 0 / 2 -
-          (q 1 - min (min (q 0) 0 / 2 + q 1) 0 / 2) =
-        (p 1 - q 1) + (min (min (q 0) 0 / 2 + q 1) 0 -
-          min (min (p 0) 0 / 2 + p 1) 0) / 2 by ring]
-      exact abs_add_le _ _
-    have hdiv : |(min (min (q 0) 0 / 2 + q 1) 0 - min (min (p 0) 0 / 2 + p 1) 0) / 2|
-        = |min (min (p 0) 0 / 2 + p 1) 0 - min (min (q 0) 0 / 2 + q 1) 0| / 2 := by
-      rw [abs_div, abs_of_pos (by norm_num : (0 : ℝ) < 2), abs_sub_comm]
-    have hb : |min (min (p 0) 0 / 2 + p 1) 0 - min (min (q 0) 0 / 2 + q 1) 0|
-        ≤ |(min (p 0) 0 / 2 + p 1) - (min (q 0) 0 / 2 + q 1)| :=
-      abs_min_zero_sub _ _
-    have hc : |(min (p 0) 0 / 2 + p 1) - (min (q 0) 0 / 2 + q 1)|
-        ≤ |(min (p 0) 0 - min (q 0) 0) / 2| + |p 1 - q 1| := by
-      rw [show (min (p 0) 0 / 2 + p 1) - (min (q 0) 0 / 2 + q 1) =
-        (min (p 0) 0 - min (q 0) 0) / 2 + (p 1 - q 1) by ring]
-      exact abs_add_le _ _
-    have hd : |(min (p 0) 0 - min (q 0) 0) / 2| = |min (p 0) 0 - min (q 0) 0| / 2 := by
-      rw [abs_div, abs_of_pos (by norm_num : (0 : ℝ) < 2)]
-    linarith [abs_min_zero_sub (p 0) (q 0)]
+lemma forward_lipschitz : ∃ K, LipschitzWith K forwardMap := by
+  have h0 : LipschitzWith 1 (fun x : Plane => x 0) := LipschitzWith.eval 0
+  have h1 : LipschitzWith 1 (fun x : Plane => x 1) := LipschitzWith.eval 1
+  have hr := ramp_lipschitz.comp h0
+  exact ⟨_, pair_lipschitz (grow_lipschitz.comp h0)
+    ((grow_lipschitz.comp (h1.add hr)).sub hr)⟩
 
-private lemma not_differentiableAt_kink (a b c : ℝ) (hb : b ≠ 0) :
-    ¬ DifferentiableAt ℝ (fun t : ℝ => c + a * t + b * min t 0) 0 := by
-  intro h
-  have hL := h.hasDerivAt
-  have hpos : HasDerivWithinAt (fun t : ℝ => c + a * t + b * min t 0) a (Set.Ioi 0) 0 := by
-    have h1 : HasDerivWithinAt (fun t : ℝ => c + a * t) a (Set.Ioi 0) 0 := by
-      have := ((hasDerivAt_id (0 : ℝ)).const_mul a).const_add c
-      simpa using this.hasDerivWithinAt
-    refine h1.congr (fun t ht => ?_) (by simp)
-    rw [min_eq_right (le_of_lt ht)]; ring
-  have hneg : HasDerivWithinAt (fun t : ℝ => c + a * t + b * min t 0) (a + b) (Set.Iio 0) 0 := by
-    have h1 : HasDerivWithinAt (fun t : ℝ => c + (a + b) * t) (a + b) (Set.Iio 0) 0 := by
-      have := ((hasDerivAt_id (0 : ℝ)).const_mul (a + b)).const_add c
-      simpa using this.hasDerivWithinAt
-    refine h1.congr (fun t ht => ?_) (by simp)
-    rw [min_eq_left (le_of_lt ht)]; ring
-  have e1 : a = deriv (fun t : ℝ => c + a * t + b * min t 0) 0 :=
-    (hpos.derivWithin (uniqueDiffWithinAt_Ioi 0)).symm.trans
-      (hL.hasDerivWithinAt.derivWithin (uniqueDiffWithinAt_Ioi 0))
-  have e2 : a + b = deriv (fun t : ℝ => c + a * t + b * min t 0) 0 :=
-    (hneg.derivWithin (uniqueDiffWithinAt_Iio 0)).symm.trans
-      (hL.hasDerivWithinAt.derivWithin (uniqueDiffWithinAt_Iio 0))
-  exact hb (by linarith)
+lemma inverse_lipschitz : ∃ K, LipschitzWith K inverseMap := by
+  have h0 : LipschitzWith 1 (fun x : Plane => x 0) := LipschitzWith.eval 0
+  have h1 : LipschitzWith 1 (fun x : Plane => x 1) := LipschitzWith.eval 1
+  have hs := shrink_lipschitz.comp h0
+  have hr := ramp_lipschitz.comp hs
+  exact ⟨_, pair_lipschitz hs ((shrink_lipschitz.comp (h1.add hr)).sub hr)⟩
 
-private def M₀ : (Fin 2 → ℝ) →L[ℝ] (Fin 2 → ℝ) := mkCLM 1 0 0 1
-private def M₁ : (Fin 2 → ℝ) →L[ℝ] (Fin 2 → ℝ) := mkCLM 2 0 0 1
-private def M₂ : (Fin 2 → ℝ) →L[ℝ] (Fin 2 → ℝ) := mkCLM 2 0 1 2
-private def M₃ : (Fin 2 → ℝ) →L[ℝ] (Fin 2 → ℝ) := mkCLM 1 0 0 2
+lemma line_derivative {F : Plane → Plane} {x : Plane} (h : DifferentiableAt ℝ F x)
+    (v : Plane) (i : Fin 2) :
+    HasDerivAt (fun t : ℝ => F (x + t • v) i) (fderiv ℝ F x v i) 0 := by
+  have hspan : HasFDerivAt (fun t : ℝ => t • v)
+      (ContinuousLinearMap.toSpanSingleton ℝ v) 0 :=
+    (ContinuousLinearMap.toSpanSingleton ℝ v).hasFDerivAt
+  have ht : HasDerivAt (fun t : ℝ => x + t • v) v 0 := by
+    simpa only [ContinuousLinearMap.toSpanSingleton_apply, one_smul] using
+      hspan.hasDerivAt.const_add x
+  have hF : HasFDerivAt F (fderiv ℝ F x) (x + (0 : ℝ) • v) := by
+    simpa only [zero_smul, add_zero] using h.hasFDerivAt
+  have hi : HasFDerivAt (coordinate i) (coordinate i) (F (x + (0 : ℝ) • v)) :=
+    (coordinate i).hasFDerivAt
+  exact hi.comp_hasDerivAt 0 (hF.comp_hasDerivAt 0 ht)
 
-private def N₀ : (Fin 2 → ℝ) →L[ℝ] (Fin 2 → ℝ) := mkCLM 1 0 0 1
-private def N₁ : (Fin 2 → ℝ) →L[ℝ] (Fin 2 → ℝ) := mkCLM (1/2) 0 0 1
-private def N₂ : (Fin 2 → ℝ) →L[ℝ] (Fin 2 → ℝ) := mkCLM (1/2) 0 (-1/4) (1/2)
-private def N₃ : (Fin 2 → ℝ) →L[ℝ] (Fin 2 → ℝ) := mkCLM 1 0 0 (1/2)
+lemma monotone_derivative_nonneg {u : ℝ → ℝ} {d : ℝ}
+    (h : HasDerivAt u d 0) (hu : Monotone u) : 0 ≤ d := by
+  apply ge_of_tendsto h.tendsto_slope_zero_right
+  have hs : ∀ᶠ t in nhdsWithin (0 : ℝ) (Set.Ioi 0), t ∈ Set.Ioi (0 : ℝ) :=
+    self_mem_nhdsWithin
+  filter_upwards [hs] with t ht
+  have ht' : 0 < t := ht
+  have hd : 0 ≤ u t - u 0 := sub_nonneg.mpr (hu ht'.le)
+  simpa only [zero_add, smul_eq_mul] using mul_nonneg (inv_nonneg.mpr ht'.le) hd
 
-private lemma hasFDerivAt_f₀_M₀ {p : Fin 2 → ℝ} (h0 : 0 < p 0) (h1 : 0 < p 1) :
-    HasFDerivAt f₀ M₀ p := by
-  have hev : f₀ =ᶠ[nhds p] M₀ := by
-    have hU : IsOpen {q : Fin 2 → ℝ | 0 < q 0 ∧ 0 < q 1} :=
-      (isOpen_lt continuous_const (continuous_apply 0)).inter
-      (isOpen_lt continuous_const (continuous_apply 1))
-    filter_upwards [hU.mem_nhds ⟨h0, h1⟩] with q ⟨hq0, hq1⟩
-    ext i; fin_cases i
-    · simp [f₀, M₀, mkCLM_apply, min_eq_right (le_of_lt hq0)]
-    · simp [f₀, M₀, mkCLM_apply, min_eq_right (le_of_lt hq0), min_eq_right (le_of_lt hq1)]
-  exact M₀.hasFDerivAt.congr_of_eventuallyEq hev
+lemma forward_diag_zero (x : Plane) (hx : DifferentiableAt ℝ forwardMap x) :
+    1 ≤ fderiv ℝ forwardMap x axis0 0 := by
+  have hm : Monotone (fun t : ℝ => forwardMap (x + t • axis0) 0 - t) := by
+    intro s t hst
+    simp only [forward_zero, vector_add, vector_smul, axis0, pair_zero, mul_one]
+    have hr : ramp (x 0 + s) ≤ ramp (x 0 + t) := ramp_mono (by linarith)
+    linarith
+  have hd := monotone_derivative_nonneg
+    ((line_derivative hx axis0 0).sub (hasDerivAt_id' (0 : ℝ))) hm
+  linarith
 
-private lemma hasFDerivAt_f₀_M₁ {p : Fin 2 → ℝ} (h0 : p 0 < 0) (h1 : 0 < p 0 + p 1) :
-    HasFDerivAt f₀ M₁ p := by
-  have hev : f₀ =ᶠ[nhds p] M₁ := by
-    have hU : IsOpen {q : Fin 2 → ℝ | q 0 < 0 ∧ 0 < q 0 + q 1} :=
-      (isOpen_lt (continuous_apply 0) continuous_const).inter
-      (isOpen_lt continuous_const ((continuous_apply 0).add (continuous_apply 1)))
-    filter_upwards [hU.mem_nhds ⟨h0, h1⟩] with q ⟨hq0, hq1⟩
-    ext i; fin_cases i
-    · simp [f₀, M₁, mkCLM_apply, min_eq_left (le_of_lt hq0)]; ring
-    · simp [f₀, M₁, mkCLM_apply, min_eq_left (le_of_lt hq0), min_eq_right (le_of_lt hq1)]
-  exact M₁.hasFDerivAt.congr_of_eventuallyEq hev
+lemma forward_diag_one (x : Plane) (hx : DifferentiableAt ℝ forwardMap x) :
+    1 ≤ fderiv ℝ forwardMap x axis1 1 := by
+  have hm : Monotone (fun t : ℝ => forwardMap (x + t • axis1) 1 - t) := by
+    intro s t hst
+    simp only [forward_one, vector_add, vector_smul, axis1, pair_zero, pair_one,
+      mul_zero, mul_one, add_zero]
+    have hr : ramp (x 1 + s + ramp (x 0)) ≤ ramp (x 1 + t + ramp (x 0)) :=
+      ramp_mono (by linarith)
+    linarith
+  have hd := monotone_derivative_nonneg
+    ((line_derivative hx axis1 1).sub (hasDerivAt_id' (0 : ℝ))) hm
+  linarith
 
-private lemma hasFDerivAt_f₀_M₂ {p : Fin 2 → ℝ} (h0 : p 0 < 0) (h1 : p 0 + p 1 < 0) :
-    HasFDerivAt f₀ M₂ p := by
-  have hev : f₀ =ᶠ[nhds p] M₂ := by
-    have hU : IsOpen {q : Fin 2 → ℝ | q 0 < 0 ∧ q 0 + q 1 < 0} :=
-      (isOpen_lt (continuous_apply 0) continuous_const).inter
-      (isOpen_lt ((continuous_apply 0).add (continuous_apply 1)) continuous_const)
-    filter_upwards [hU.mem_nhds ⟨h0, h1⟩] with q ⟨hq0, hq1⟩
-    ext i; fin_cases i
-    · simp [f₀, M₂, mkCLM_apply, min_eq_left (le_of_lt hq0)]; ring
-    · simp [f₀, M₂, mkCLM_apply, min_eq_left (le_of_lt hq0), min_eq_left (le_of_lt hq1)]; ring
-  exact M₂.hasFDerivAt.congr_of_eventuallyEq hev
+lemma forward_off_diag (x : Plane) (hx : DifferentiableAt ℝ forwardMap x) :
+    fderiv ℝ forwardMap x axis1 0 = 0 := by
+  have heq : (fun t : ℝ => forwardMap (x + t • axis1) 0) = fun _ => forwardMap x 0 := by
+    funext t
+    simp only [forward_zero, vector_add, vector_smul, axis1, pair_zero, mul_zero, add_zero]
+  have hd := line_derivative hx axis1 0
+  rw [heq] at hd
+  exact hd.unique (hasDerivAt_const (0 : ℝ) (forwardMap x 0))
 
-private lemma hasFDerivAt_f₀_M₃ {p : Fin 2 → ℝ} (h0 : 0 < p 0) (h1 : p 1 < 0) :
-    HasFDerivAt f₀ M₃ p := by
-  have hev : f₀ =ᶠ[nhds p] M₃ := by
-    have hU : IsOpen {q : Fin 2 → ℝ | 0 < q 0 ∧ q 1 < 0} :=
-      (isOpen_lt continuous_const (continuous_apply 0)).inter
-      (isOpen_lt (continuous_apply 1) continuous_const)
-    filter_upwards [hU.mem_nhds ⟨h0, h1⟩] with q ⟨hq0, hq1⟩
-    ext i; fin_cases i
-    · simp [f₀, M₃, mkCLM_apply, min_eq_right (le_of_lt hq0)]
-    · simp [f₀, M₃, mkCLM_apply, min_eq_right (le_of_lt hq0), min_eq_left (le_of_lt hq1)]; ring
-  exact M₃.hasFDerivAt.congr_of_eventuallyEq hev
+lemma ramp_affine (a b t : ℝ) :
+    b + t + ramp (a - 2 * t) / 2 = max (b + t) (b + a / 2) := by
+  by_cases ht : 0 ≤ a - 2 * t
+  · have hmax : b + t ≤ b + a / 2 := by linarith
+    rw [ramp, max_eq_left ht, max_eq_right hmax] <;> ring
+  · have hn : a - 2 * t ≤ 0 := le_of_not_ge ht
+    have hmax : b + a / 2 ≤ b + t := by linarith
+    rw [ramp, max_eq_right hn, max_eq_left hmax] <;> ring
 
-private lemma diff_slice {F : (Fin 2 → ℝ) → (Fin 2 → ℝ)} {p : Fin 2 → ℝ}
-    (hF : DifferentiableAt ℝ F p) (j k : Fin 2) :
-    DifferentiableAt ℝ (fun t : ℝ => F (p + t • Pi.single j 1) k) 0 := by
-  have hpath : DifferentiableAt ℝ (fun t : ℝ => p + t • Pi.single j (1 : ℝ)) 0 :=
-    (differentiableAt_const p).add (differentiableAt_id.smul_const _)
-  have h1 : DifferentiableAt ℝ (F ∘ fun t : ℝ => p + t • Pi.single j (1 : ℝ)) 0 :=
-    (by simpa using hF : DifferentiableAt ℝ F (p + (0 : ℝ) • Pi.single j (1 : ℝ))).comp 0 hpath
-  exact (ContinuousLinearMap.proj (R := ℝ) k).differentiableAt.comp 0 h1
+lemma inverse_deviation (x : Plane) (t : ℝ) :
+    t - inverseMap (x + t • direction) 1 =
+      ramp (max (x 1 + t) (x 1 + x 0 / 2)) / 2 - x 1 := by
+  have h0 : (x + t • direction) 0 = x 0 - 2 * t := by
+    simp only [vector_add, vector_smul, direction, pair_zero] <;> ring
+  have h1 : (x + t • direction) 1 = x 1 + t := by
+    simp only [vector_add, vector_smul, direction, pair_one, mul_one]
+  rw [inverse_one, h0, h1, ramp_affine]
+  ring
 
-private lemma fderiv_f₀_mem {p : Fin 2 → ℝ} (hp : DifferentiableAt ℝ f₀ p) :
-    fderiv ℝ f₀ p ∈ ({M₀, M₁, M₂, M₃} : Set _) := by
-  rcases lt_trichotomy (p 0) 0 with h0 | h0 | h0
-  · rcases lt_trichotomy (p 0 + p 1) 0 with h1 | h1 | h1
-    · simp [(hasFDerivAt_f₀_M₂ h0 h1).fderiv]
-    · exfalso
-      have hcomp := diff_slice hp 1 1
-      have heq : (fun t : ℝ => f₀ (p + t • Pi.single 1 1) 1) =
-          (fun t : ℝ => p 1 + 1 * t + 1 * min t 0) := by
-        ext t
-        simp [f₀, min_eq_left (le_of_lt h0), show p 0 + (p 1 + t) = t by linarith]
-      rw [heq] at hcomp
-      exact not_differentiableAt_kink 1 1 (p 1) one_ne_zero hcomp
-    · simp [(hasFDerivAt_f₀_M₁ h0 h1).fderiv]
-  · exfalso
-    have hcomp := diff_slice hp 0 0
-    have heq : (fun t : ℝ => f₀ (p + t • Pi.single 0 1) 0) =
-        (fun t : ℝ => 0 + 1 * t + 1 * min t 0) := by
-      ext t; simp [f₀, h0]
-    rw [heq] at hcomp
-    exact not_differentiableAt_kink 1 1 0 one_ne_zero hcomp
-  · rcases lt_trichotomy (p 1) 0 with h1 | h1 | h1
-    · simp [(hasFDerivAt_f₀_M₃ h0 h1).fderiv]
-    · exfalso
-      have hcomp := diff_slice hp 1 1
-      have heq : (fun t : ℝ => f₀ (p + t • Pi.single 1 1) 1) =
-          (fun t : ℝ => 0 + 1 * t + 1 * min t 0) := by
-        ext t; simp [f₀, h1, min_eq_right (le_of_lt h0)]
-      rw [heq] at hcomp
-      exact not_differentiableAt_kink 1 1 0 one_ne_zero hcomp
-    · simp [(hasFDerivAt_f₀_M₀ h0 h1).fderiv]
+lemma inverse_derivative_bound (x : Plane) (hx : DifferentiableAt ℝ inverseMap x) :
+    fderiv ℝ inverseMap x direction 1 ≤ 1 := by
+  have hm : Monotone (fun t : ℝ => t - inverseMap (x + t • direction) 1) := by
+    intro s t hst
+    simp only [inverse_deviation]
+    have hadd : x 1 + s ≤ x 1 + t := by linarith
+    have hmax : max (x 1 + s) (x 1 + x 0 / 2) ≤ max (x 1 + t) (x 1 + x 0 / 2) :=
+      max_le_max hadd le_rfl
+    have hr := ramp_mono hmax
+    linarith
+  have hd := monotone_derivative_nonneg
+    ((hasDerivAt_id' (0 : ℝ)).sub (line_derivative hx direction 1)) hm
+  linarith
 
-private lemma hasFDerivAt_g₀_N₀ {q : Fin 2 → ℝ} (h0 : 0 < q 0) (h1 : 0 < q 1) :
-    HasFDerivAt g₀ N₀ q := by
-  have hev : g₀ =ᶠ[nhds q] N₀ := by
-    have hU : IsOpen {r : Fin 2 → ℝ | 0 < r 0 ∧ 0 < r 1} :=
-      (isOpen_lt continuous_const (continuous_apply 0)).inter
-      (isOpen_lt continuous_const (continuous_apply 1))
-    filter_upwards [hU.mem_nhds ⟨h0, h1⟩] with r ⟨hr0, hr1⟩
-    ext i; fin_cases i
-    · simp [g₀, N₀, mkCLM_apply, min_eq_right (le_of_lt hr0)]
-    · simp [g₀, N₀, mkCLM_apply, min_eq_right (le_of_lt hr0), min_eq_right (le_of_lt hr1)]
-  exact N₀.hasFDerivAt.congr_of_eventuallyEq hev
+noncomputable def entry (v : Plane) (i : Fin 2) : PlaneMap →L[ℝ] ℝ :=
+  (coordinate i).comp (ContinuousLinearMap.apply ℝ Plane v)
 
-private lemma hasFDerivAt_g₀_N₁ {q : Fin 2 → ℝ} (h0 : q 0 < 0) (h1 : 0 < q 0 / 2 + q 1) :
-    HasFDerivAt g₀ N₁ q := by
-  have hev : g₀ =ᶠ[nhds q] N₁ := by
-    have hU : IsOpen {r : Fin 2 → ℝ | r 0 < 0 ∧ 0 < r 0 / 2 + r 1} :=
-      (isOpen_lt (continuous_apply 0) continuous_const).inter
-      (isOpen_lt continuous_const (((continuous_apply 0).div_const 2).add (continuous_apply 1)))
-    filter_upwards [hU.mem_nhds ⟨h0, h1⟩] with r ⟨hr0, hr1⟩
-    ext i; fin_cases i
-    · simp [g₀, N₁, mkCLM_apply, min_eq_left (le_of_lt hr0)]; ring
-    · simp [g₀, N₁, mkCLM_apply, min_eq_left (le_of_lt hr0), min_eq_right (le_of_lt hr1)]
-  exact N₁.hasFDerivAt.congr_of_eventuallyEq hev
+lemma jacobian_le (F : Plane → Plane) (x : Plane) (ell : PlaneMap →L[ℝ] ℝ) (c : ℝ)
+    (h : ∀ y, DifferentiableAt ℝ F y → ell (fderiv ℝ F y) ≤ c)
+    {L : PlaneMap} (hL : L ∈ clarkeJacobian F x) : ell L ≤ c := by
+  have hcomb (A B : PlaneMap) (hA : ell A ≤ c) (hB : ell B ≤ c)
+      (a b : ℝ) (ha : 0 ≤ a) (hb : 0 ≤ b) (hab : a + b = 1) :
+      ell (a • A + b • B) ≤ c := by
+    rw [map_add, map_smul, map_smul]
+    change a * ell A + b * ell B ≤ c
+    calc
+      _ ≤ a * c + b * c :=
+        add_le_add (mul_le_mul_of_nonneg_left hA ha) (mul_le_mul_of_nonneg_left hB hb)
+      _ = c := by rw [← add_mul, hab, one_mul]
+  have hc : Convex ℝ {M : PlaneMap | ell M ≤ c} := by
+    apply convex_iff_add_mem.mpr
+    intros
+    apply hcomb <;> assumption
+  have hs : clarkeJacobian F x ⊆ {M : PlaneMap | ell M ≤ c} := by
+    unfold clarkeJacobian
+    refine convexHull_min ?_ hc
+    rintro M ⟨u, hu, hd, hlim⟩
+    change ell M ≤ c
+    exact le_of_tendsto ((ell.continuous.tendsto M).comp hlim)
+      (Eventually.of_forall fun j => h (u j) (hd j))
+  exact hs hL
 
-private lemma hasFDerivAt_g₀_N₂ {q : Fin 2 → ℝ} (h0 : q 0 < 0) (h1 : q 0 / 2 + q 1 < 0) :
-    HasFDerivAt g₀ N₂ q := by
-  have hev : g₀ =ᶠ[nhds q] N₂ := by
-    have hU : IsOpen {r : Fin 2 → ℝ | r 0 < 0 ∧ r 0 / 2 + r 1 < 0} :=
-      (isOpen_lt (continuous_apply 0) continuous_const).inter
-      (isOpen_lt (((continuous_apply 0).div_const 2).add (continuous_apply 1)) continuous_const)
-    filter_upwards [hU.mem_nhds ⟨h0, h1⟩] with r ⟨hr0, hr1⟩
-    ext i; fin_cases i
-    · simp [g₀, N₂, mkCLM_apply, min_eq_left (le_of_lt hr0)]; ring
-    · simp [g₀, N₂, mkCLM_apply, min_eq_left (le_of_lt hr0), min_eq_left (le_of_lt hr1)]; ring
-  exact N₂.hasFDerivAt.congr_of_eventuallyEq hev
+lemma jacobian_ge (F : Plane → Plane) (x : Plane) (ell : PlaneMap →L[ℝ] ℝ) (c : ℝ)
+    (h : ∀ y, DifferentiableAt ℝ F y → c ≤ ell (fderiv ℝ F y))
+    {L : PlaneMap} (hL : L ∈ clarkeJacobian F x) : c ≤ ell L := by
+  have hh := jacobian_le F x (-ell) (-c) (fun y hy => by
+    change -(ell (fderiv ℝ F y)) ≤ -c
+    exact neg_le_neg (h y hy)) hL
+  change -(ell L) ≤ -c at hh
+  linarith
 
-private lemma hasFDerivAt_g₀_N₃ {q : Fin 2 → ℝ} (h0 : 0 < q 0) (h1 : q 1 < 0) :
-    HasFDerivAt g₀ N₃ q := by
-  have hev : g₀ =ᶠ[nhds q] N₃ := by
-    have hU : IsOpen {r : Fin 2 → ℝ | 0 < r 0 ∧ r 1 < 0} :=
-      (isOpen_lt continuous_const (continuous_apply 0)).inter
-      (isOpen_lt (continuous_apply 1) continuous_const)
-    filter_upwards [hU.mem_nhds ⟨h0, h1⟩] with r ⟨hr0, hr1⟩
-    ext i; fin_cases i
-    · simp [g₀, N₃, mkCLM_apply, min_eq_right (le_of_lt hr0)]
-    · simp [g₀, N₃, mkCLM_apply, min_eq_right (le_of_lt hr0), min_eq_left (le_of_lt hr1)]; ring
-  exact N₃.hasFDerivAt.congr_of_eventuallyEq hev
+lemma forward_units (L : PlaneMap) (hL : L ∈ clarkeJacobian forwardMap (0 : Plane)) :
+    IsUnit L := by
+  have ha := jacobian_ge forwardMap 0 (entry axis0 0) 1
+    (fun y hy => forward_diag_zero y hy) hL
+  have hc := jacobian_ge forwardMap 0 (entry axis1 1) 1
+    (fun y hy => forward_diag_one y hy) hL
+  have hzu := jacobian_le forwardMap 0 (entry axis1 0) 0
+    (fun y hy => (forward_off_diag y hy).le) hL
+  have hzl := jacobian_ge forwardMap 0 (entry axis1 0) 0
+    (fun y hy => (forward_off_diag y hy).ge) hL
+  change 1 ≤ L axis0 0 at ha
+  change 1 ≤ L axis1 1 at hc
+  have hz : L axis1 0 = 0 := le_antisymm hzu hzl
+  have ha' : L axis0 0 ≠ 0 := ne_of_gt (lt_of_lt_of_le zero_lt_one ha)
+  have hc' : L axis1 1 ≠ 0 := ne_of_gt (lt_of_lt_of_le zero_lt_one hc)
+  rw [triangle_from_columns L hz]
+  obtain ⟨hab, hba⟩ := triangle_inverse (L axis0 0) (L axis0 1) (L axis1 1) ha' hc'
+  exact ⟨⟨_, _, hab, hba⟩, rfl⟩
 
-private lemma fderiv_g₀_mem {q : Fin 2 → ℝ} (hq : DifferentiableAt ℝ g₀ q) :
-    fderiv ℝ g₀ q ∈ ({N₀, N₁, N₂, N₃} : Set _) := by
-  rcases lt_trichotomy (q 0) 0 with h0 | h0 | h0
-  · rcases lt_trichotomy (q 0 / 2 + q 1) 0 with h1 | h1 | h1
-    · simp [(hasFDerivAt_g₀_N₂ h0 h1).fderiv]
-    · exfalso
-      have hcomp := diff_slice hq 1 1
-      have heq : (fun t : ℝ => g₀ (q + t • Pi.single 1 1) 1) =
-          (fun t : ℝ => q 1 + 1 * t + (-1 / 2) * min t 0) := by
-        ext t
-        simp [g₀, min_eq_left (le_of_lt h0), show q 0 / 2 + (q 1 + t) = t by linarith]
-        ring
-      rw [heq] at hcomp
-      exact not_differentiableAt_kink 1 (-1 / 2) (q 1) (by norm_num) hcomp
-    · simp [(hasFDerivAt_g₀_N₁ h0 h1).fderiv]
-  · exfalso
-    have hcomp := diff_slice hq 0 0
-    have heq : (fun t : ℝ => g₀ (q + t • Pi.single 0 1) 0) =
-        (fun t : ℝ => 0 + 1 * t + (-1 / 2) * min t 0) := by
-      ext t; simp [g₀, h0]; ring
-    rw [heq] at hcomp
-    exact not_differentiableAt_kink 1 (-1 / 2) 0 (by norm_num) hcomp
-  · rcases lt_trichotomy (q 1) 0 with h1 | h1 | h1
-    · simp [(hasFDerivAt_g₀_N₃ h0 h1).fderiv]
-    · exfalso
-      have hcomp := diff_slice hq 1 1
-      have heq : (fun t : ℝ => g₀ (q + t • Pi.single 1 1) 1) =
-          (fun t : ℝ => 0 + 1 * t + (-1 / 2) * min t 0) := by
-        ext t
-        simp [g₀, h1, min_eq_right (le_of_lt h0)]
-        ring
-      rw [heq] at hcomp
-      exact not_differentiableAt_kink 1 (-1 / 2) 0 (by norm_num) hcomp
-    · simp [(hasFDerivAt_g₀_N₀ h0 h1).fderiv]
+lemma inverse_jacobian_bound (x : Plane) (L : PlaneMap)
+    (hL : L ∈ clarkeJacobian inverseMap x) : L direction 1 ≤ 1 :=
+  jacobian_le inverseMap x (entry direction 1) 1
+    (fun y hy => inverse_derivative_bound y hy) hL
 
-private lemma clarke_f₀_isUnit : ∀ M ∈ clarkeJacobian f₀ 0, IsUnit M := by
-  let S : Set ((Fin 2 → ℝ) →L[ℝ] (Fin 2 → ℝ)) :=
-    {M | M (Pi.single 1 1) 0 = 0 ∧ 1 ≤ M (Pi.single 0 1) 0 ∧ 1 ≤ M (Pi.single 1 1) 1}
-  have hS_closed : IsClosed S := by
-    have c1 : Continuous (fun M : (Fin 2 → ℝ) →L[ℝ] (Fin 2 → ℝ) => M (Pi.single 1 1) 0) :=
-      (continuous_apply 0).comp (ContinuousLinearMap.apply ℝ (Fin 2 → ℝ) (Pi.single 1 1)).continuous
-    have c2 : Continuous (fun M : (Fin 2 → ℝ) →L[ℝ] (Fin 2 → ℝ) => M (Pi.single 0 1) 0) :=
-      (continuous_apply 0).comp (ContinuousLinearMap.apply ℝ (Fin 2 → ℝ) (Pi.single 0 1)).continuous
-    have c3 : Continuous (fun M : (Fin 2 → ℝ) →L[ℝ] (Fin 2 → ℝ) => M (Pi.single 1 1) 1) :=
-      (continuous_apply 1).comp (ContinuousLinearMap.apply ℝ (Fin 2 → ℝ) (Pi.single 1 1)).continuous
-    exact (isClosed_eq c1 continuous_const).inter
-      ((isClosed_le continuous_const c2).inter (isClosed_le continuous_const c3))
-  have hS_conv : Convex ℝ S := by
-    intro A hA B hB a b ha hb hab
-    refine ⟨?_, ?_, ?_⟩
-    · simp [hA.1, hB.1]
-    · simp only [add_apply, smul_apply, Pi.add_apply, Pi.smul_apply, smul_eq_mul]
-      nlinarith [hA.2.1, hB.2.1]
-    · simp only [add_apply, smul_apply, Pi.add_apply, Pi.smul_apply, smul_eq_mul]
-      nlinarith [hA.2.2, hB.2.2]
-  have hsub : clarkeJacobian f₀ 0 ⊆ S := by
-    apply convexHull_min _ hS_conv
-    rintro L ⟨u, -, hdiff, htend⟩
-    refine hS_closed.mem_of_tendsto htend (Eventually.of_forall fun i => ?_)
-    have hmem := fderiv_f₀_mem (hdiff i)
-    simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at hmem
-    rcases hmem with h | h | h | h <;> rw [h] <;>
-      refine ⟨?_, ?_, ?_⟩ <;> simp [M₀, M₁, M₂, M₃, mkCLM_apply]
-  intro M hM
-  obtain ⟨hb, ha, hd⟩ := hsub hM
-  set a := M (Pi.single 0 1) 0
-  set c := M (Pi.single 0 1) 1
-  set d := M (Pi.single 1 1) 1
-  have hM_eq : M = mkCLM a 0 c d := by
-    ext p i
-    have hp : p = p 0 • Pi.single 0 1 + p 1 • Pi.single 1 1 := by
-      ext j; fin_cases j <;> simp
-    conv_lhs => rw [hp]
-    fin_cases i
-    · simp [map_add, map_smul, mkCLM_apply, a, hb]; ring
-    · simp [map_add, map_smul, mkCLM_apply, c, d]; ring
-  have ha0 : a ≠ 0 := by linarith
-  have hd0 : d ≠ 0 := by linarith
-  refine ⟨⟨M, mkCLM (1 / a) 0 (-c / (a * d)) (1 / d), ?_, ?_⟩, rfl⟩
-  · rw [hM_eq, mkCLM_mul, ← mkCLM_id]
-    congr 1 <;> field_simp <;> ring
-  · rw [hM_eq, mkCLM_mul, ← mkCLM_id]
-    congr 1 <;> field_simp <;> ring
+lemma derivative_negative {x : Plane} (hx0 : x 0 < 0) (hx1 : x 1 < 0) :
+    HasFDerivAt forwardMap (triangle 1 0 1) x := by
+  have hc : ContinuousAt (fun _ : Plane => (0 : ℝ)) x := continuousAt_const
+  have h0 : ∀ᶠ y in nhds x, y 0 < 0 :=
+    (coordinate 0).continuous.continuousAt.eventually_lt hc hx0
+  have h1 : ∀ᶠ y in nhds x, y 1 < 0 :=
+    (coordinate 1).continuous.continuousAt.eventually_lt hc hx1
+  have heq : forwardMap =ᶠ[nhds x] (fun y : Plane => triangle 1 0 1 y) := by
+    filter_upwards [h0, h1] with y hy0 hy1
+    apply plane_ext
+    · simp only [forward_zero, triangle_zero, ramp, max_eq_right hy0.le, add_zero, one_mul]
+    · simp only [forward_one, triangle_one, ramp, max_eq_right hy0.le, max_eq_right hy1.le,
+        add_zero, zero_mul, one_mul, zero_add]
+  exact (triangle 1 0 1).hasFDerivAt.congr_of_eventuallyEq heq
 
-private def phi (N : (Fin 2 → ℝ) →L[ℝ] (Fin 2 → ℝ)) : ℝ :=
-  N (Pi.single 1 1) 1 - 2 * N (Pi.single 0 1) 1
+lemma derivative_positive {x : Plane} (hx0 : 0 < x 0) (hx1 : 0 < x 1 + x 0) :
+    HasFDerivAt forwardMap (triangle 2 1 2) x := by
+  have hc : ContinuousAt (fun _ : Plane => (0 : ℝ)) x := continuousAt_const
+  have hsum : Continuous (fun y : Plane => y 1 + y 0) :=
+    (coordinate 1).continuous.add (coordinate 0).continuous
+  have h0 : ∀ᶠ y in nhds x, 0 < y 0 :=
+    hc.eventually_lt (coordinate 0).continuous.continuousAt hx0
+  have h1 : ∀ᶠ y in nhds x, 0 < y 1 + y 0 :=
+    hc.eventually_lt hsum.continuousAt hx1
+  have heq : forwardMap =ᶠ[nhds x] (fun y : Plane => triangle 2 1 2 y) := by
+    filter_upwards [h0, h1] with y hy0 hy1
+    apply plane_ext
+    · simp only [forward_zero, triangle_zero, ramp, max_eq_left hy0.le] <;> ring
+    · simp only [forward_one, triangle_one, ramp, max_eq_left hy0.le, max_eq_left hy1.le] <;> ring
+  exact (triangle 2 1 2).hasFDerivAt.congr_of_eventuallyEq heq
 
-private lemma clarke_g₀_phi_le : ∀ N ∈ clarkeJacobian g₀ 0, phi N ≤ 1 := by
-  let T : Set ((Fin 2 → ℝ) →L[ℝ] (Fin 2 → ℝ)) := {N | phi N ≤ 1}
-  have hT_closed : IsClosed T := by
-    have c1 : Continuous (fun N : (Fin 2 → ℝ) →L[ℝ] (Fin 2 → ℝ) => N (Pi.single 1 1) 1) :=
-      (continuous_apply 1).comp (ContinuousLinearMap.apply ℝ (Fin 2 → ℝ) (Pi.single 1 1)).continuous
-    have c2 : Continuous (fun N : (Fin 2 → ℝ) →L[ℝ] (Fin 2 → ℝ) => N (Pi.single 0 1) 1) :=
-      (continuous_apply 1).comp (ContinuousLinearMap.apply ℝ (Fin 2 → ℝ) (Pi.single 0 1)).continuous
-    exact isClosed_le (c1.sub (continuous_const.mul c2)) continuous_const
-  have hT_conv : Convex ℝ T := by
-    intro A hA B hB a b ha hb hab
-    change phi A ≤ 1 at hA
-    change phi B ≤ 1 at hB
-    show phi (a • A + b • B) ≤ 1
-    have hlin : phi (a • A + b • B) = a * phi A + b * phi B := by
-      simp [phi]; ring
-    rw [hlin]
-    nlinarith
-  have hsub : clarkeJacobian g₀ 0 ⊆ T := by
-    apply convexHull_min _ hT_conv
-    rintro L ⟨u, -, hdiff, htend⟩
-    refine hT_closed.mem_of_tendsto htend (Eventually.of_forall fun i => ?_)
-    have hmem := fderiv_g₀_mem (hdiff i)
-    simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at hmem
-    rcases hmem with h | h | h | h <;> rw [h] <;>
-      show phi _ ≤ 1 <;>
-      simp [phi, N₀, N₁, N₂, N₃, mkCLM_apply] <;> norm_num
-  exact fun N hN => hsub hN
-
-private lemma M₀_mem_clarke : M₀ ∈ clarkeJacobian f₀ 0 := by
+lemma ray_jacobian (L : PlaneMap) (v : Plane)
+    (h : ∀ t : ℝ, 0 < t → HasFDerivAt forwardMap L (t • v)) :
+    L ∈ clarkeJacobian forwardMap (0 : Plane) := by
+  unfold clarkeJacobian
   apply subset_convexHull ℝ
-  refine ⟨fun i => ![1 / (i + 1 : ℝ), 1 / (i + 1 : ℝ)], ?_, ?_, ?_⟩
-  · rw [tendsto_pi_nhds]
-    intro j
-    have h : Tendsto (fun i : ℕ => 1 / ((i : ℝ) + 1)) atTop (nhds 0) :=
-      tendsto_one_div_add_atTop_nhds_zero_nat
-    fin_cases j
-    · exact h
-    · exact h
-  · intro i
-    have hpos : (0 : ℝ) < 1 / (i + 1 : ℝ) := by positivity
-    exact (hasFDerivAt_f₀_M₀ (by simpa using hpos) (by simpa using hpos)).differentiableAt
-  · refine tendsto_const_nhds.congr fun i => ?_
-    have hpos : (0 : ℝ) < 1 / (i + 1 : ℝ) := by positivity
-    exact (hasFDerivAt_f₀_M₀ (by simpa using hpos) (by simpa using hpos)).fderiv.symm
+  let t : ℕ → ℝ := fun j => 1 / ((j : ℝ) + 1)
+  have ht : Tendsto t atTop (nhds (0 : ℝ)) := tendsto_one_div_add_atTop_nhds_zero_nat
+  have hv : Tendsto (fun _ : ℕ => v) atTop (nhds v) := tendsto_const_nhds
+  have hd (j : ℕ) : HasFDerivAt forwardMap L (t j • v) :=
+    h (t j) (by
+      dsimp [t]
+      positivity)
+  refine ⟨fun j => t j • v, ?_, fun j => (hd j).differentiableAt, ?_⟩
+  · simpa only [zero_smul] using ht.smul hv
+  · have heq : (fun j => fderiv ℝ forwardMap (t j • v)) = fun _ => L :=
+      funext fun j => (hd j).fderiv
+    rw [heq]
+    exact tendsto_const_nhds
 
-private lemma M₂_mem_clarke : M₂ ∈ clarkeJacobian f₀ 0 := by
-  apply subset_convexHull ℝ
-  refine ⟨fun i => ![-1 / (i + 1 : ℝ), -1 / (i + 1 : ℝ)], ?_, ?_, ?_⟩
-  · rw [tendsto_pi_nhds]
-    intro j
-    have h : Tendsto (fun i : ℕ => -1 / ((i : ℝ) + 1)) atTop (nhds 0) := by
-      simpa [neg_div] using (tendsto_one_div_add_atTop_nhds_zero_nat (𝕜 := ℝ)).neg
-    fin_cases j
-    · exact h
-    · exact h
-  · intro i
-    have hneg : -1 / (i + 1 : ℝ) < 0 := by
-      rw [neg_div]; exact neg_lt_zero.mpr (by positivity)
-    have hsum : -1 / (i + 1 : ℝ) + -1 / (i + 1 : ℝ) < 0 := by linarith
-    exact (hasFDerivAt_f₀_M₂ hneg hsum).differentiableAt
-  · refine tendsto_const_nhds.congr fun i => ?_
-    have hneg : -1 / (i + 1 : ℝ) < 0 := by
-      rw [neg_div]; exact neg_lt_zero.mpr (by positivity)
-    have hsum : -1 / (i + 1 : ℝ) + -1 / (i + 1 : ℝ) < 0 := by linarith
-    exact (hasFDerivAt_f₀_M₂ hneg hsum).fderiv.symm
+lemma negative_piece_mem : triangle 1 0 1 ∈ clarkeJacobian forwardMap (0 : Plane) := by
+  apply ray_jacobian _ (pairVec (-1) (-1))
+  intro t ht
+  apply derivative_negative <;> simp only [vector_smul, pair_zero, pair_one] <;> linarith
 
-end
+lemma positive_piece_mem : triangle 2 1 2 ∈ clarkeJacobian forwardMap (0 : Plane) := by
+  apply ray_jacobian _ axis0
+  intro t ht
+  apply derivative_positive <;> simpa only [vector_smul, axis0, pair_zero, pair_one,
+    mul_zero, mul_one, zero_add] using ht
 
-end OMA.P_mo_266717
+lemma midpoint_mem : triangle (3 / 2) (1 / 2) (3 / 2) ∈ clarkeJacobian forwardMap (0 : Plane) := by
+  have hm : (1 / 2 : ℝ) • triangle 1 0 1 + (1 / 2 : ℝ) • triangle 2 1 2
+      ∈ clarkeJacobian forwardMap (0 : Plane) := by
+    apply (convex_iff_add_mem.mp (convex_convexHull ℝ _))
+      negative_piece_mem positive_piece_mem <;> norm_num
+  have heq : (1 / 2 : ℝ) • triangle 1 0 1 + (1 / 2 : ℝ) • triangle 2 1 2 =
+      triangle (3 / 2) (1 / 2) (3 / 2) := by
+    apply ContinuousLinearMap.ext
+    intro v
+    apply plane_ext <;> simp only [combination_apply, triangle_zero, triangle_one] <;> ring
+  rwa [heq] at hm
+
+end ClarkeInverseExample
+
+open ClarkeInverseExample
 
 theorem OMA.solution : type_of% @OMA.S_mo_266717.main := by
-  open OMA.S_mo_266717 OMA.P_mo_266717 in
-  intro hall
-  have heq := hall 2 f₀ g₀ 0 ⟨3, lipschitz_f₀⟩ ⟨3, lipschitz_g₀⟩
-    g₀_leftInverse g₀_rightInverse clarke_f₀_isUnit
-  rw [f₀_zero] at heq
-  have hM_mid : (1 / 2 : ℝ) • M₀ + (1 / 2 : ℝ) • M₂ ∈ clarkeJacobian f₀ 0 :=
-    convex_convexHull ℝ _ M₀_mem_clarke M₂_mem_clarke (by norm_num) (by norm_num) (by norm_num)
-  have hM_eq : (1 / 2 : ℝ) • M₀ + (1 / 2 : ℝ) • M₂ = mkCLM (3 / 2) 0 (1 / 2) (3 / 2) := by
-    ext p i; fin_cases i <;> simp [M₀, M₂, mkCLM_apply] <;> ring
-  let N_mid := mkCLM (2 / 3) 0 (-2 / 9) (2 / 3)
-  have hN_mem : N_mid ∈ convexHull ℝ
-      {N | ∃ M ∈ clarkeJacobian f₀ 0, M * N = 1 ∧ N * M = 1} := by
+  intro claimed
+  have heq := claimed 2 forwardMap inverseMap (0 : Plane)
+    forward_lipschitz inverse_lipschitz inverse_left inverse_right forward_units
+  let N : PlaneMap := triangle (1 / (3 / 2)) (-(1 / 2) / ((3 / 2) * (3 / 2))) (1 / (3 / 2))
+  have hproducts : triangle (3 / 2) (1 / 2) (3 / 2) * N = 1 ∧
+      N * triangle (3 / 2) (1 / 2) (3 / 2) = 1 :=
+    triangle_inverse (3 / 2) (1 / 2) (3 / 2) (by norm_num) (by norm_num)
+  have hN : N ∈ convexHull ℝ {T : PlaneMap | ∃ M ∈ clarkeJacobian forwardMap (0 : Plane),
+      M * T = 1 ∧ T * M = 1} := by
     apply subset_convexHull ℝ
-    refine ⟨(1 / 2 : ℝ) • M₀ + (1 / 2 : ℝ) • M₂, hM_mid, ?_, ?_⟩
-    · rw [hM_eq, mkCLM_mul, ← mkCLM_id]; congr 1 <;> norm_num
-    · rw [hM_eq, mkCLM_mul, ← mkCLM_id]; congr 1 <;> norm_num
-  rw [← heq] at hN_mem
-  have hle : phi N_mid ≤ 1 := clarke_g₀_phi_le N_mid hN_mem
-  have hgt : (1 : ℝ) < phi N_mid := by
-    simp [phi, N_mid, mkCLM_apply]
-    norm_num
-  linarith
+    exact ⟨triangle (3 / 2) (1 / 2) (3 / 2), midpoint_mem, hproducts⟩
+  rw [← heq] at hN
+  have hb := inverse_jacobian_bound (forwardMap 0) N hN
+  norm_num [N, triangle_one, direction, pair_zero, pair_one] at hb

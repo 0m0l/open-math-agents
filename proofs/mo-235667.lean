@@ -1,460 +1,309 @@
 import OMAStatements.S_mo_235667
-import Mathlib.Analysis.Calculus.ContDiff.Operations
-import Mathlib.Analysis.Calculus.Deriv.Mul
-import Mathlib.Analysis.Calculus.Deriv.Pow
-import Mathlib.Analysis.SpecialFunctions.ExpDeriv
-import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
-import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
+import Mathlib
 
-/-!
-Disproof of `OMA.S_mo_235667.main` (MathOverflow 235667 — Getting an a priori energy estimate
-from PDE weak formulation).
-
-Take `T = 1`, `c₁ = 1`, `c₂ = 1`, and FIXED smooth initial data
-  `u₀(x) = (1/2) cos(π x)`, `v₀(x) = cos(π x)` on `Ω = (0, 1)`.
-For any integer frequency `k ≥ 2`, set `α = π² k² / 192`,
-  `b(t) = exp(α t³ - (π² / 2) t)`,
-  `v(t, x) = b(t) cos(π x)`,
-  `u(t, x) = (1/2) b(t) cos(π x) + (t / 4) b(t) cos(k π x)`.
-1. `u, v` are `C^∞`, have fixed initial data `u(0, x) = u₀(x)` and `v(0, x) = v₀(x)`, and
-   `∫_0^1 v(t, x) dx = 0` for all `t`.
-2. For every `t ∈ [0, 1]`, the second inequality holds identically:
-     `(d/dt) ∫ v² + ∫ v_x² = 3 α t² b(t)² = (k² π² t² / 64) b(t)² ≤ (1/2) ∫ u_x²`.
-3. For every `t ∈ [0, 1]`, `∫ u v - ∫ u² = ((4 - t²) / 32) b(t)² ≥ (3/32) b(t)²`, while
-   `(d/dt) ∫ u² + ∫ u_x² ≤ C(k) b(t)²`, so choosing `n ∈ ℕ` sufficiently large makes the first
-   inequality hold for all `t ∈ [0, 1]`.
-4. Yet on `[1/2, 1]`, `b(t)² = exp(2 α t³ - π² t) ≥ exp(α/4 - π²) ≥ α/4 - π²`, so both
-   `∫_0^1 ∫_0^1 u² dx dt` and `∫_0^1 ∫_0^1 v² dx dt` are at least `π² k² / 12288 - π² / 16`,
-   which exceeds any proposed uniform bound `M` for sufficiently large `k`.
--/
-
-namespace OMA.P_mo_235667
-
+namespace OMA.W262e
 open OMA.S_mo_235667
-open scoped ContDiff
 
-private noncomputable def u₀Fun (x : ℝ) : ℝ := (1 / 2 : ℝ) * Real.cos (Real.pi * x)
-
-private noncomputable def v₀Fun (x : ℝ) : ℝ := Real.cos (Real.pi * x)
-
-private noncomputable def αVal (k : ℕ) : ℝ := Real.pi ^ 2 * (k : ℝ) ^ 2 / 192
-
-private noncomputable def bFun (k : ℕ) (t : ℝ) : ℝ :=
-  Real.exp (αVal k * t ^ 3 - Real.pi ^ 2 / 2 * t)
-
-private noncomputable def vFun (k : ℕ) (t x : ℝ) : ℝ :=
-  bFun k t * Real.cos (Real.pi * x)
-
-private noncomputable def uFun (k : ℕ) (t x : ℝ) : ℝ :=
-  (1 / 2 : ℝ) * bFun k t * Real.cos (Real.pi * x) +
-  (t / 4) * bFun k t * Real.cos ((k : ℝ) * Real.pi * x)
-
-private lemma int_cos_nat {m : ℕ} (hm : 0 < m) :
-    ∫ x in (0 : ℝ)..1, Real.cos ((m : ℝ) * Real.pi * x) = 0 := by
-  have hm_ne : ((m : ℝ) * Real.pi) ≠ 0 := mul_ne_zero (Nat.cast_ne_zero.2 hm.ne') Real.pi_ne_zero
-  let F : ℝ → ℝ := fun x => Real.sin ((m : ℝ) * Real.pi * x) / ((m : ℝ) * Real.pi)
-  have hF : ∀ x ∈ Set.uIcc (0 : ℝ) 1, HasDerivAt F (Real.cos ((m : ℝ) * Real.pi * x)) x := by
-    intro x _
-    have h1 : HasDerivAt (fun s : ℝ => (m : ℝ) * Real.pi * s) ((m : ℝ) * Real.pi) x := by
-      simpa using (hasDerivAt_id x).const_mul ((m : ℝ) * Real.pi)
-    have h2 := (h1.sin).div_const ((m : ℝ) * Real.pi)
-    refine h2.congr_deriv ?_
-    field_simp [hm_ne]
-  have hcont : Continuous (fun x : ℝ => Real.cos ((m : ℝ) * Real.pi * x)) :=
-    Real.continuous_cos.comp (continuous_const.mul continuous_id)
-  rw [intervalIntegral.integral_eq_sub_of_hasDerivAt hF (hcont.intervalIntegrable 0 1)]
-  simp [F, Real.sin_nat_mul_pi]
-
-private lemma int_cos_sq_nat {m : ℕ} (hm : 0 < m) :
-    ∫ x in (0 : ℝ)..1, (Real.cos ((m : ℝ) * Real.pi * x)) ^ 2 = 1 / 2 := by
-  have hcongr : ∫ x in (0 : ℝ)..1, (Real.cos ((m : ℝ) * Real.pi * x)) ^ 2 =
-      ∫ x in (0 : ℝ)..1, ((1 / 2 : ℝ) + (1 / 2 : ℝ) * Real.cos (((2 * m : ℕ) : ℝ) * Real.pi * x)) := by
-    apply intervalIntegral.integral_congr
-    intro x _
-    dsimp only
-    have h2 : ((2 * m : ℕ) : ℝ) * Real.pi * x = 2 * ((m : ℝ) * Real.pi * x) := by
-      push_cast; ring
-    rw [h2, Real.cos_two_mul]
-    ring
-  rw [hcongr, intervalIntegral.integral_add intervalIntegrable_const
-    (Continuous.intervalIntegrable (by fun_prop) 0 1),
-    intervalIntegral.integral_const_mul, int_cos_nat (by omega)]
-  simp
-
-private lemma int_sin_sq_nat {m : ℕ} (hm : 0 < m) :
-    ∫ x in (0 : ℝ)..1, (Real.sin ((m : ℝ) * Real.pi * x)) ^ 2 = 1 / 2 := by
-  have hcongr : ∫ x in (0 : ℝ)..1, (Real.sin ((m : ℝ) * Real.pi * x)) ^ 2 =
-      ∫ x in (0 : ℝ)..1, (1 - (Real.cos ((m : ℝ) * Real.pi * x)) ^ 2) := by
-    apply intervalIntegral.integral_congr
-    intro x _
-    dsimp only
-    linarith [Real.sin_sq_add_cos_sq ((m : ℝ) * Real.pi * x)]
-  rw [hcongr, intervalIntegral.integral_sub intervalIntegrable_const
-    (Continuous.intervalIntegrable (by fun_prop) 0 1),
-    int_cos_sq_nat hm]
-  simp
-  norm_num
-
-private lemma int_cos_mul_cos {k : ℕ} (hk : 2 ≤ k) :
-    ∫ x in (0 : ℝ)..1, Real.cos (Real.pi * x) * Real.cos ((k : ℝ) * Real.pi * x) = 0 := by
-  have hcongr : ∫ x in (0 : ℝ)..1, Real.cos (Real.pi * x) * Real.cos ((k : ℝ) * Real.pi * x) =
-      ∫ x in (0 : ℝ)..1,
-        ((1 / 2 : ℝ) * Real.cos (((k + 1 : ℕ) : ℝ) * Real.pi * x) +
-         (1 / 2 : ℝ) * Real.cos (((k - 1 : ℕ) : ℝ) * Real.pi * x)) := by
-    apply intervalIntegral.integral_congr
-    intro x _
-    dsimp only
-    have hp : ((k + 1 : ℕ) : ℝ) * Real.pi * x = (k : ℝ) * Real.pi * x + Real.pi * x := by
-      push_cast; ring
-    have hm : ((k - 1 : ℕ) : ℝ) * Real.pi * x = (k : ℝ) * Real.pi * x - Real.pi * x := by
-      rw [Nat.cast_sub (by omega : 1 ≤ k)]; push_cast; ring
-    rw [hp, hm, Real.cos_add, Real.cos_sub]
-    ring
-  rw [hcongr, intervalIntegral.integral_add
-    (Continuous.intervalIntegrable (by fun_prop) 0 1)
-    (Continuous.intervalIntegrable (by fun_prop) 0 1),
-    intervalIntegral.integral_const_mul, intervalIntegral.integral_const_mul,
-    int_cos_nat (by omega), int_cos_nat (by omega)]
-  ring
-
-private lemma int_sin_mul_sin {k : ℕ} (hk : 2 ≤ k) :
-    ∫ x in (0 : ℝ)..1, Real.sin (Real.pi * x) * Real.sin ((k : ℝ) * Real.pi * x) = 0 := by
-  have hcongr : ∫ x in (0 : ℝ)..1, Real.sin (Real.pi * x) * Real.sin ((k : ℝ) * Real.pi * x) =
-      ∫ x in (0 : ℝ)..1,
-        ((1 / 2 : ℝ) * Real.cos (((k - 1 : ℕ) : ℝ) * Real.pi * x) -
-         (1 / 2 : ℝ) * Real.cos (((k + 1 : ℕ) : ℝ) * Real.pi * x)) := by
-    apply intervalIntegral.integral_congr
-    intro x _
-    dsimp only
-    have hp : ((k + 1 : ℕ) : ℝ) * Real.pi * x = (k : ℝ) * Real.pi * x + Real.pi * x := by
-      push_cast; ring
-    have hm : ((k - 1 : ℕ) : ℝ) * Real.pi * x = (k : ℝ) * Real.pi * x - Real.pi * x := by
-      rw [Nat.cast_sub (by omega : 1 ≤ k)]; push_cast; ring
-    rw [hp, hm, Real.cos_add, Real.cos_sub]
-    ring
-  rw [hcongr, intervalIntegral.integral_sub
-    (Continuous.intervalIntegrable (by fun_prop) 0 1)
-    (Continuous.intervalIntegrable (by fun_prop) 0 1),
-    intervalIntegral.integral_const_mul, intervalIntegral.integral_const_mul,
-    int_cos_nat (by omega), int_cos_nat (by omega)]
-  ring
-
-private lemma int_v_eq_zero (k : ℕ) (t : ℝ) :
-    ∫ x in (0 : ℝ)..1, vFun k t x = 0 := by
-  unfold vFun
-  rw [intervalIntegral.integral_const_mul]
-  have h1 := int_cos_nat (m := 1) Nat.zero_lt_one
-  simp only [Nat.cast_one, one_mul] at h1
-  rw [h1, mul_zero]
-
-private lemma int_v_sq (k : ℕ) (t : ℝ) :
-    ∫ x in (0 : ℝ)..1, (vFun k t x) ^ 2 = (1 / 2 : ℝ) * (bFun k t) ^ 2 := by
-  have hcongr : ∫ x in (0 : ℝ)..1, (vFun k t x) ^ 2 =
-      ∫ x in (0 : ℝ)..1, (bFun k t) ^ 2 * (Real.cos (Real.pi * x)) ^ 2 := by
-    apply intervalIntegral.integral_congr
-    intro x _; unfold vFun; ring
-  rw [hcongr, intervalIntegral.integral_const_mul]
-  have h1 := int_cos_sq_nat (m := 1) Nat.zero_lt_one
-  simp only [Nat.cast_one, one_mul] at h1
-  rw [h1]
-  ring
-
-private lemma int_u_sq {k : ℕ} (hk : 2 ≤ k) (t : ℝ) :
-    ∫ x in (0 : ℝ)..1, (uFun k t x) ^ 2 = ((4 + t ^ 2) / 32) * (bFun k t) ^ 2 := by
-  have hcongr : ∫ x in (0 : ℝ)..1, (uFun k t x) ^ 2 =
-      ∫ x in (0 : ℝ)..1,
-        (((1 / 4 : ℝ) * (bFun k t) ^ 2) * (Real.cos (Real.pi * x)) ^ 2 +
-         ((t / 4) * (bFun k t) ^ 2) * (Real.cos (Real.pi * x) * Real.cos ((k : ℝ) * Real.pi * x)) +
-         ((t ^ 2 / 16) * (bFun k t) ^ 2) * (Real.cos ((k : ℝ) * Real.pi * x)) ^ 2) := by
-    apply intervalIntegral.integral_congr
-    intro x _; unfold uFun; ring
-  rw [hcongr,
-    intervalIntegral.integral_add
-      (Continuous.intervalIntegrable (by fun_prop) 0 1)
-      (Continuous.intervalIntegrable (by fun_prop) 0 1),
-    intervalIntegral.integral_add
-      (Continuous.intervalIntegrable (by fun_prop) 0 1)
-      (Continuous.intervalIntegrable (by fun_prop) 0 1),
-    intervalIntegral.integral_const_mul, intervalIntegral.integral_const_mul,
-    intervalIntegral.integral_const_mul]
-  have h1 := int_cos_sq_nat (m := 1) Nat.zero_lt_one
-  simp only [Nat.cast_one, one_mul] at h1
-  rw [h1, int_cos_mul_cos hk, int_cos_sq_nat (by omega)]
-  ring
-
-private lemma int_u_mul_v {k : ℕ} (hk : 2 ≤ k) (t : ℝ) :
-    ∫ x in (0 : ℝ)..1, uFun k t x * vFun k t x = (1 / 4 : ℝ) * (bFun k t) ^ 2 := by
-  have hcongr : ∫ x in (0 : ℝ)..1, uFun k t x * vFun k t x =
-      ∫ x in (0 : ℝ)..1,
-        (((1 / 2 : ℝ) * (bFun k t) ^ 2) * (Real.cos (Real.pi * x)) ^ 2 +
-         ((t / 4) * (bFun k t) ^ 2) * (Real.cos (Real.pi * x) * Real.cos ((k : ℝ) * Real.pi * x))) := by
-    apply intervalIntegral.integral_congr
-    intro x _; unfold uFun vFun; ring
-  rw [hcongr,
-    intervalIntegral.integral_add
-      (Continuous.intervalIntegrable (by fun_prop) 0 1)
-      (Continuous.intervalIntegrable (by fun_prop) 0 1),
-    intervalIntegral.integral_const_mul, intervalIntegral.integral_const_mul]
-  have h1 := int_cos_sq_nat (m := 1) Nat.zero_lt_one
-  simp only [Nat.cast_one, one_mul] at h1
-  rw [h1, int_cos_mul_cos hk]
-  ring
-
-private lemma deriv_vFun (k : ℕ) (t x : ℝ) :
-    deriv (vFun k t) x = -(Real.pi * bFun k t * Real.sin (Real.pi * x)) := by
-  have h1 : HasDerivAt (fun s : ℝ => Real.pi * s) Real.pi x := by
-    simpa using (hasDerivAt_id x).const_mul Real.pi
-  have h2 := (h1.cos).const_mul (bFun k t)
-  have h3 : HasDerivAt (vFun k t) (-(Real.pi * bFun k t * Real.sin (Real.pi * x))) x := by
-    refine h2.congr_deriv ?_
-    ring
-  exact h3.deriv
-
-private lemma deriv_uFun (k : ℕ) (t x : ℝ) :
-    deriv (uFun k t) x =
-      -((Real.pi / 2) * bFun k t * Real.sin (Real.pi * x)) -
-       (((k : ℝ) * Real.pi * t / 4) * bFun k t * Real.sin ((k : ℝ) * Real.pi * x)) := by
-  have h1 : HasDerivAt (fun s : ℝ => Real.pi * s) Real.pi x := by
-    simpa using (hasDerivAt_id x).const_mul Real.pi
-  have hk1 : HasDerivAt (fun s : ℝ => (k : ℝ) * Real.pi * s) ((k : ℝ) * Real.pi) x := by
-    simpa using (hasDerivAt_id x).const_mul ((k : ℝ) * Real.pi)
-  have ha := (h1.cos).const_mul ((1 / 2 : ℝ) * bFun k t)
-  have hb := (hk1.cos).const_mul ((t / 4) * bFun k t)
-  have hsum := ha.add hb
-  have h3 : HasDerivAt (uFun k t)
-      (-((Real.pi / 2) * bFun k t * Real.sin (Real.pi * x)) -
-       (((k : ℝ) * Real.pi * t / 4) * bFun k t * Real.sin ((k : ℝ) * Real.pi * x))) x := by
-    refine hsum.congr_deriv ?_
-    ring
-  exact h3.deriv
-
-private lemma int_dv_sq (k : ℕ) (t : ℝ) :
-    ∫ x in (0 : ℝ)..1, (deriv (vFun k t) x) ^ 2 = (Real.pi ^ 2 / 2) * (bFun k t) ^ 2 := by
-  have hcongr : ∫ x in (0 : ℝ)..1, (deriv (vFun k t) x) ^ 2 =
-      ∫ x in (0 : ℝ)..1, (Real.pi ^ 2 * (bFun k t) ^ 2) * (Real.sin (Real.pi * x)) ^ 2 := by
-    apply intervalIntegral.integral_congr
-    intro x _; dsimp only; rw [deriv_vFun]; ring
-  rw [hcongr, intervalIntegral.integral_const_mul]
-  have h1 := int_sin_sq_nat (m := 1) Nat.zero_lt_one
-  simp only [Nat.cast_one, one_mul] at h1
-  rw [h1]
-  ring
-
-private lemma int_du_sq {k : ℕ} (hk : 2 ≤ k) (t : ℝ) :
-    ∫ x in (0 : ℝ)..1, (deriv (uFun k t) x) ^ 2 =
-      (Real.pi ^ 2 / 8 + (k : ℝ) ^ 2 * Real.pi ^ 2 * t ^ 2 / 32) * (bFun k t) ^ 2 := by
-  have hcongr : ∫ x in (0 : ℝ)..1, (deriv (uFun k t) x) ^ 2 =
-      ∫ x in (0 : ℝ)..1,
-        (((Real.pi ^ 2 / 4) * (bFun k t) ^ 2) * (Real.sin (Real.pi * x)) ^ 2 +
-         (((k : ℝ) * Real.pi ^ 2 * t / 4) * (bFun k t) ^ 2) *
-           (Real.sin (Real.pi * x) * Real.sin ((k : ℝ) * Real.pi * x)) +
-         (((k : ℝ) ^ 2 * Real.pi ^ 2 * t ^ 2 / 16) * (bFun k t) ^ 2) *
-           (Real.sin ((k : ℝ) * Real.pi * x)) ^ 2) := by
-    apply intervalIntegral.integral_congr
-    intro x _; dsimp only; rw [deriv_uFun]; ring
-  rw [hcongr,
-    intervalIntegral.integral_add
-      (Continuous.intervalIntegrable (by fun_prop) 0 1)
-      (Continuous.intervalIntegrable (by fun_prop) 0 1),
-    intervalIntegral.integral_add
-      (Continuous.intervalIntegrable (by fun_prop) 0 1)
-      (Continuous.intervalIntegrable (by fun_prop) 0 1),
-    intervalIntegral.integral_const_mul, intervalIntegral.integral_const_mul,
-    intervalIntegral.integral_const_mul]
-  have h1 := int_sin_sq_nat (m := 1) Nat.zero_lt_one
-  simp only [Nat.cast_one, one_mul] at h1
-  rw [h1, int_sin_mul_sin hk, int_sin_sq_nat (by omega)]
-  ring
-
-private lemma hasDerivAt_bFun_sq (k : ℕ) (t : ℝ) :
-    HasDerivAt (fun s => (bFun k s) ^ 2)
-      ((6 * αVal k * t ^ 2 - Real.pi ^ 2) * (bFun k t) ^ 2) t := by
-  have heq : (fun s => (bFun k s) ^ 2) = fun s => Real.exp (2 * αVal k * s ^ 3 - Real.pi ^ 2 * s) := by
-    ext s
-    unfold bFun
-    rw [sq, ← Real.exp_add]
-    congr 1
-    ring
-  rw [heq]
-  have hexp_d : HasDerivAt (fun s : ℝ => 2 * αVal k * s ^ 3 - Real.pi ^ 2 * s)
-      (6 * αVal k * t ^ 2 - Real.pi ^ 2) t := by
-    have h1 := ((hasDerivAt_pow 3 t).const_mul (2 * αVal k)).sub
-      ((hasDerivAt_id t).const_mul (Real.pi ^ 2))
-    refine h1.congr_deriv ?_
+lemma int6 (a0 a1 a2 a3 a4 a5 : ℝ) (k : ℕ) :
+    ∫ x in (0:ℝ)..1, (a0 + a1 * x + a2 * x ^ 2 + a3 * x ^ k + a4 * x ^ (k + 1)
+      + a5 * x ^ (2 * k)) =
+      a0 + a1 / 2 + a2 / 3 + a3 / (k + 1) + a4 / (k + 2) + a5 / (2 * k + 1) := by
+  have hc : ∀ (c : ℝ) (m : ℕ),
+      IntervalIntegrable (fun x : ℝ => c * x ^ m) MeasureTheory.volume 0 1 := fun c m =>
+    (by fun_prop : Continuous fun x : ℝ => c * x ^ m).intervalIntegrable _ _
+  have hp : ∀ (c : ℝ) (m : ℕ), ∫ x in (0:ℝ)..1, c * x ^ m = c / (m + 1) := by
+    intro c m
+    rw [intervalIntegral.integral_const_mul, integral_pow]
     simp
     ring
-  have h := hexp_d.exp
-  refine h.congr_deriv ?_
-  rw [← congrFun heq t]
+  have h1 := hc a1 1
+  simp only [pow_one] at h1
+  have e1 := hp a1 1
+  simp only [pow_one] at e1
+  rw [intervalIntegral.integral_add
+      ((((intervalIntegrable_const.add h1).add (hc a2 2)).add (hc a3 k)).add (hc a4 (k + 1)))
+      (hc a5 (2 * k)),
+    intervalIntegral.integral_add
+      (((intervalIntegrable_const.add h1).add (hc a2 2)).add (hc a3 k)) (hc a4 (k + 1)),
+    intervalIntegral.integral_add
+      ((intervalIntegrable_const.add h1).add (hc a2 2)) (hc a3 k),
+    intervalIntegral.integral_add (intervalIntegrable_const.add h1) (hc a2 2),
+    intervalIntegral.integral_add intervalIntegrable_const h1,
+    hp, hp, hp, hp, e1, intervalIntegral.integral_const]
+  push_cast
+  simp only [smul_eq_mul]
   ring
 
-private lemma contDiff_bFun (k : ℕ) : ContDiff ℝ ∞ (bFun k) :=
-  Real.contDiff_exp.comp
-    ((contDiff_const.mul (contDiff_id.pow 3)).sub (contDiff_const.mul contDiff_id))
+noncomputable def E (μ s : ℝ) : ℝ := Real.exp (μ * s ^ 2)
+noncomputable def uu (μ : ℝ) (K : ℕ) (t x : ℝ) : ℝ := E μ t * ((x - 1 / 2) + t * x ^ (K + 1))
+noncomputable def vv (μ : ℝ) (t x : ℝ) : ℝ := E μ t * (2 * x - 1)
+noncomputable def Bc (K : ℕ) : ℝ := 2 / ((K:ℝ) + 3) - 1 / ((K:ℝ) + 2)
+noncomputable def Cc (K : ℕ) : ℝ := 1 / (2 * (K:ℝ) + 3)
+noncomputable def Cp (K : ℕ) : ℝ := ((K:ℝ) + 1) ^ 2 / (2 * (K:ℝ) + 1)
 
-private lemma contDiff_uFun (k : ℕ) : ContDiff ℝ ∞ (Function.uncurry (uFun k)) := by
-  have hb : ContDiff ℝ ∞ (fun p : ℝ × ℝ => bFun k p.1) := (contDiff_bFun k).comp contDiff_fst
-  have hc1 : ContDiff ℝ ∞ (fun p : ℝ × ℝ => Real.cos (Real.pi * p.2)) :=
-    Real.contDiff_cos.comp (contDiff_const.mul contDiff_snd)
-  have hck : ContDiff ℝ ∞ (fun p : ℝ × ℝ => Real.cos ((k : ℝ) * Real.pi * p.2)) :=
-    Real.contDiff_cos.comp (contDiff_const.mul contDiff_snd)
-  exact ((contDiff_const.mul hb).mul hc1).add (((contDiff_fst.div_const 4).mul hb).mul hck)
+lemma L_u2 (μ : ℝ) (K : ℕ) (s : ℝ) : ∫ x in (0:ℝ)..1, (uu μ K s x) ^ 2 =
+    E μ s ^ 2 * (1 / 12 + Bc K * s + Cc K * s ^ 2) := by
+  have h : ∀ x : ℝ, (uu μ K s x) ^ 2 = E μ s ^ 2 / 4 + (-(E μ s ^ 2)) * x + E μ s ^ 2 * x ^ 2
+      + (-(E μ s ^ 2 * s)) * x ^ (K + 1) + (2 * E μ s ^ 2 * s) * x ^ (K + 1 + 1)
+      + (E μ s ^ 2 * s ^ 2) * x ^ (2 * (K + 1)) := by
+    intro x; unfold uu; ring
+  simp only [h]
+  rw [int6]
+  unfold Bc Cc
+  have h2 : (K:ℝ) + 2 ≠ 0 := by positivity
+  have h3 : (K:ℝ) + 3 ≠ 0 := by positivity
+  have h4 : 2 * (K:ℝ) + 3 ≠ 0 := by positivity
+  have h5 : (K:ℝ) + 1 + 1 ≠ 0 := by positivity
+  have h6 : (K:ℝ) + 1 + 2 ≠ 0 := by positivity
+  have h7 : 2 * ((K:ℝ) + 1) + 1 ≠ 0 := by positivity
+  push_cast
+  field_simp
+  ring
 
-private lemma contDiff_vFun (k : ℕ) : ContDiff ℝ ∞ (Function.uncurry (vFun k)) :=
-  ((contDiff_bFun k).comp contDiff_fst).mul
-    (Real.contDiff_cos.comp (contDiff_const.mul contDiff_snd))
+lemma d_u (μ : ℝ) (K : ℕ) (s x : ℝ) :
+    deriv (uu μ K s) x = E μ s * (1 + s * (((K:ℝ) + 1) * x ^ K)) := by
+  have h : HasDerivAt (fun x : ℝ => E μ s * ((x - 1 / 2) + s * x ^ (K + 1)))
+      (E μ s * (1 + s * (((K + 1 : ℕ) : ℝ) * x ^ (K + 1 - 1)))) x :=
+    (((hasDerivAt_id' x).sub_const (1 / 2)).add ((hasDerivAt_pow (K + 1) x).const_mul s)).const_mul
+      (E μ s)
+  have h' : deriv (uu μ K s) x = _ := h.deriv
+  rw [h']; push_cast; simp
 
-private lemma int_bFun_sq_lower {k : ℕ} :
-    αVal k / 8 - Real.pi ^ 2 / 2 ≤ ∫ t in (0 : ℝ)..1, (bFun k t) ^ 2 := by
-  have hcont : Continuous (fun t => (bFun k t) ^ 2) := (contDiff_bFun k).continuous.pow 2
-  rw [← intervalIntegral.integral_add_adjacent_intervals
-    (hcont.intervalIntegrable 0 (1 / 2)) (hcont.intervalIntegrable (1 / 2) 1)]
-  have hnonneg : 0 ≤ ∫ t in (0 : ℝ)..(1 / 2 : ℝ), (bFun k t) ^ 2 :=
-    intervalIntegral.integral_nonneg (by norm_num) (fun t _ => sq_nonneg _)
-  have hmono : ∫ t in (1 / 2 : ℝ)..1, (αVal k / 4 - Real.pi ^ 2) ≤
-      ∫ t in (1 / 2 : ℝ)..1, (bFun k t) ^ 2 := by
-    apply intervalIntegral.integral_mono_on (by norm_num) intervalIntegrable_const
-      (hcont.intervalIntegrable (1 / 2) 1)
-    intro t ht
-    have hsq_eq : (bFun k t) ^ 2 = Real.exp (2 * αVal k * t ^ 3 - Real.pi ^ 2 * t) := by
-      unfold bFun; rw [sq, ← Real.exp_add]; congr 1; ring
-    rw [hsq_eq]
-    have hα_nn : 0 ≤ αVal k := by unfold αVal; positivity
-    have hcube : (1 / 8 : ℝ) ≤ t ^ 3 := by nlinarith [ht.1, sq_nonneg t]
-    have hexp_ge : αVal k / 4 - Real.pi ^ 2 ≤ 2 * αVal k * t ^ 3 - Real.pi ^ 2 * t := by
-      nlinarith [ht.1, ht.2, sq_nonneg Real.pi]
-    linarith [Real.add_one_le_exp (2 * αVal k * t ^ 3 - Real.pi ^ 2 * t)]
-  have hconst_int : ∫ _ in (1 / 2 : ℝ)..1, (αVal k / 4 - Real.pi ^ 2) =
-      αVal k / 8 - Real.pi ^ 2 / 2 := by
-    rw [intervalIntegral.integral_const, smul_eq_mul]
-    ring
-  linarith
+lemma L_ux2 (μ : ℝ) (K : ℕ) (s : ℝ) : ∫ x in (0:ℝ)..1, (deriv (uu μ K s) x) ^ 2 =
+    E μ s ^ 2 * (1 + 2 * s + Cp K * s ^ 2) := by
+  have h : ∀ x : ℝ, (deriv (uu μ K s) x) ^ 2 = E μ s ^ 2 + 0 * x + 0 * x ^ 2
+      + (2 * E μ s ^ 2 * s * ((K:ℝ) + 1)) * x ^ K + 0 * x ^ (K + 1)
+      + (E μ s ^ 2 * s ^ 2 * ((K:ℝ) + 1) ^ 2) * x ^ (2 * K) := by
+    intro x; rw [d_u]; ring
+  simp only [h]
+  rw [int6]
+  unfold Cp
+  have h1 : (K:ℝ) + 1 ≠ 0 := by positivity
+  have h2 : 2 * (K:ℝ) + 1 ≠ 0 := by positivity
+  field_simp
+  ring
 
-end OMA.P_mo_235667
+lemma L_uv (μ : ℝ) (K : ℕ) (s : ℝ) : ∫ x in (0:ℝ)..1, uu μ K s x * vv μ s x =
+    E μ s ^ 2 * (1 / 6 + Bc K * s) := by
+  have h : ∀ x : ℝ, uu μ K s x * vv μ s x = E μ s ^ 2 / 2 + (-(2 * E μ s ^ 2)) * x
+      + (2 * E μ s ^ 2) * x ^ 2
+      + (-(E μ s ^ 2 * s)) * x ^ (K + 1) + (2 * E μ s ^ 2 * s) * x ^ (K + 1 + 1)
+      + 0 * x ^ (2 * (K + 1)) := by
+    intro x; unfold uu vv; ring
+  simp only [h]
+  rw [int6]
+  unfold Bc
+  have h2 : (K:ℝ) + 2 ≠ 0 := by positivity
+  have h3 : (K:ℝ) + 3 ≠ 0 := by positivity
+  have h5 : (K:ℝ) + 1 + 1 ≠ 0 := by positivity
+  have h6 : (K:ℝ) + 1 + 2 ≠ 0 := by positivity
+  have h7 : 2 * ((K:ℝ) + 1) + 1 ≠ 0 := by positivity
+  push_cast
+  field_simp
+  ring
 
-open scoped ContDiff in
-theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_235667.main) := by
-  open OMA.S_mo_235667 OMA.P_mo_235667 in
-  intro hmain
-  have hu₀ : ContDiff ℝ ∞ u₀Fun :=
-    contDiff_const.mul (Real.contDiff_cos.comp (contDiff_const.mul contDiff_id))
-  have hv₀ : ContDiff ℝ ∞ v₀Fun :=
-    Real.contDiff_cos.comp (contDiff_const.mul contDiff_id)
-  obtain ⟨M, hM⟩ := hmain 1 1 1 zero_lt_one zero_lt_one zero_lt_one u₀Fun v₀Fun hu₀ hv₀
-  obtain ⟨k0, hk0⟩ := exists_nat_gt (12288 * (max M 0 + Real.pi ^ 2 / 16) / Real.pi ^ 2)
-  let k : ℕ := max k0 2
-  have hk2 : 2 ≤ k := le_max_right _ _
-  have hk_ge : (k0 : ℝ) ≤ (k : ℝ) := Nat.cast_le.2 (le_max_left _ _)
-  have hk_sq : (k : ℝ) ≤ (k : ℝ) ^ 2 := by
-    have : (1 : ℝ) ≤ (k : ℝ) := by exact_mod_cast (by omega : 1 ≤ k)
-    nlinarith
-  have hpi_sq_pos : 0 < Real.pi ^ 2 := sq_pos_of_pos Real.pi_pos
-  have hM_lt : M < (1 / 8 : ℝ) * (αVal k / 8 - Real.pi ^ 2 / 2) := by
-    have h1 : 12288 * (max M 0 + Real.pi ^ 2 / 16) < (k0 : ℝ) * Real.pi ^ 2 :=
-      (div_lt_iff₀ hpi_sq_pos).1 hk0
-    have h2 : (k0 : ℝ) * Real.pi ^ 2 ≤ (k : ℝ) ^ 2 * Real.pi ^ 2 :=
-      mul_le_mul_of_nonneg_right (le_trans hk_ge hk_sq) (le_of_lt hpi_sq_pos)
-    have h3 : max M 0 + Real.pi ^ 2 / 16 < (1 / 8 : ℝ) * (αVal k / 8) := by
-      unfold αVal
+lemma L_v2 (μ : ℝ) (s : ℝ) : ∫ x in (0:ℝ)..1, (vv μ s x) ^ 2 =
+    E μ s ^ 2 * (1 / 3 + 0 * s + 0 * s ^ 2) := by
+  have h : ∀ x : ℝ, (vv μ s x) ^ 2 = E μ s ^ 2 + (-(4 * E μ s ^ 2)) * x
+      + (4 * E μ s ^ 2) * x ^ 2 + 0 * x ^ 0 + 0 * x ^ (0 + 1) + 0 * x ^ (2 * 0) := by
+    intro x; unfold vv; ring
+  simp only [h]
+  rw [int6]
+  push_cast
+  ring
+
+lemma L_v (μ : ℝ) (s : ℝ) : ∫ x in (0:ℝ)..1, vv μ s x = 0 := by
+  have h : ∀ x : ℝ, vv μ s x = (-(E μ s)) + (2 * E μ s) * x
+      + 0 * x ^ 2 + 0 * x ^ 0 + 0 * x ^ (0 + 1) + 0 * x ^ (2 * 0) := by
+    intro x; unfold vv; ring
+  simp only [h]
+  rw [int6]
+  push_cast
+  ring
+
+lemma d_v (μ : ℝ) (s x : ℝ) : deriv (vv μ s) x = E μ s * 2 := by
+  have h : HasDerivAt (fun x : ℝ => E μ s * (2 * x - 1)) (E μ s * (2 * 1)) x :=
+    (((hasDerivAt_id' x).const_mul 2).sub_const 1).const_mul (E μ s)
+  have h' : deriv (vv μ s) x = _ := h.deriv
+  rw [h']; ring
+
+lemma L_vx2 (μ : ℝ) (s : ℝ) : ∫ x in (0:ℝ)..1, (deriv (vv μ s) x) ^ 2 = E μ s ^ 2 * 4 := by
+  simp only [d_v]
+  rw [intervalIntegral.integral_const, smul_eq_mul]
+  ring
+
+lemma hdE (μ t : ℝ) : HasDerivAt (E μ) (E μ t * (μ * (2 * t))) t := by
+  have h1 : HasDerivAt (fun s : ℝ => μ * s ^ 2) (μ * (2 * t)) t := by
+    have := (hasDerivAt_pow 2 t).const_mul μ
+    simpa using this
+  exact h1.exp
+
+lemma hdW (μ c0 c1 c2 t : ℝ) :
+    HasDerivAt (fun s : ℝ => E μ s ^ 2 * (c0 + c1 * s + c2 * s ^ 2))
+      (E μ t ^ 2 * (4 * μ * t * (c0 + c1 * t + c2 * t ^ 2) + c1 + 2 * c2 * t)) t := by
+  have h1 : HasDerivAt (fun s : ℝ => E μ s ^ 2) (2 * E μ t * (E μ t * (μ * (2 * t)))) t := by
+    have := (hdE μ t).pow 2
+    refine HasDerivAt.congr_deriv (f := fun s : ℝ => E μ s ^ 2) this ?_
+    norm_num
+  have h2 : HasDerivAt (fun s : ℝ => c0 + c1 * s + c2 * s ^ 2) (c1 + c2 * (2 * t)) t := by
+    have := (((hasDerivAt_id' t).const_mul c1).const_add c0).add
+      ((hasDerivAt_pow 2 t).const_mul c2)
+    refine HasDerivAt.congr_deriv (f := fun s : ℝ => c0 + c1 * s + c2 * s ^ 2) this ?_
+    norm_num
+  refine (h1.mul h2).congr_deriv ?_
+  ring
+
+lemma Bc_bd (K : ℕ) : 0 ≤ Bc K ∧ Bc K ≤ 1 := by
+  unfold Bc
+  have h2 : (0:ℝ) < (K:ℝ) + 2 := by positivity
+  have h3 : (0:ℝ) < (K:ℝ) + 3 := by positivity
+  have e : 2 / ((K:ℝ) + 3) - 1 / ((K:ℝ) + 2) = ((K:ℝ) + 1) / (((K:ℝ) + 3) * ((K:ℝ) + 2)) := by
+    field_simp; ring
+  rw [e]
+  constructor
+  · positivity
+  · rw [div_le_one (by positivity)]
+    nlinarith [Nat.cast_nonneg (α := ℝ) K]
+
+lemma Cc_bd (K : ℕ) (hK : 11 ≤ K) : 0 ≤ Cc K ∧ Cc K ≤ 1 / 24 := by
+  unfold Cc
+  have hK' : (11:ℝ) ≤ K := by exact_mod_cast hK
+  constructor
+  · positivity
+  · rw [div_le_div_iff₀ (by positivity) (by norm_num)]
+    linarith
+
+lemma Cp_bd (μ : ℝ) (K : ℕ) (hK2 : 2 * μ ^ 2 ≤ (K:ℝ) + 1) : μ ^ 2 ≤ Cp K := by
+  unfold Cp
+  have hK0 : (0:ℝ) ≤ K := Nat.cast_nonneg K
+  rw [le_div_iff₀ (by positivity)]
+  nlinarith [sq_nonneg μ]
+
+lemma E_pos (μ t : ℝ) : 0 < E μ t := Real.exp_pos _
+
+lemma E_sq_ge (μ t : ℝ) (hμ : 0 ≤ μ) : 1 + 2 * μ * t ^ 2 ≤ E μ t ^ 2 := by
+  have h1 : μ * t ^ 2 + 1 ≤ E μ t := Real.add_one_le_exp _
+  have h0 : 0 ≤ μ * t ^ 2 := by positivity
+  nlinarith
+
+lemma sat (μ : ℝ) (hμ : 0 ≤ μ) (K n : ℕ) (hK : 11 ≤ K) (hK2 : 2 * μ ^ 2 ≤ (K:ℝ) + 1)
+    (hn : 120 * μ + 1200 + 384 * Cp K ≤ (n:ℝ)) :
+    SatisfiesEnergySystem 1 16 1 n (fun x => x - 1 / 2) (fun x => 2 * x - 1) (uu μ K) (vv μ) := by
+  obtain ⟨hB0, hB1⟩ := Bc_bd K
+  obtain ⟨hC0, hC1⟩ := Cc_bd K hK
+  have hCp := Cp_bd μ K hK2
+  have hCp0 : 0 ≤ Cp K := le_trans (sq_nonneg μ) hCp
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩
+  · show ContDiff ℝ _ (fun p : ℝ × ℝ => Real.exp (μ * p.1 ^ 2) *
+      ((p.2 - 1 / 2) + p.1 * p.2 ^ (K + 1)))
+    fun_prop
+  · show ContDiff ℝ _ (fun p : ℝ × ℝ => Real.exp (μ * p.1 ^ 2) * (2 * p.2 - 1))
+    fun_prop
+  · intro x _
+    simp [uu, vv, E]
+  · intro t _
+    rw [L_v, L_v]
+  · intro t ht
+    obtain ⟨ht0, ht1⟩ := ht
+    simp only [L_u2, L_ux2, L_uv]
+    rw [(hdW μ (1 / 12) (Bc K) (Cc K) t).deriv]
+    have he : 0 ≤ E μ t ^ 2 := sq_nonneg _
+    have hn0 : (0:ℝ) ≤ n := Nat.cast_nonneg n
+    have ht2 : t ^ 2 ≤ 1 := by nlinarith
+    have ht20 : 0 ≤ t ^ 2 := sq_nonneg t
+    have hBt : Bc K * t ≤ 1 := by nlinarith
+    have hBt0 : 0 ≤ Bc K * t := mul_nonneg hB0 ht0
+    have hCt2 : Cc K * t ^ 2 ≤ 1 / 24 := by nlinarith
+    have hCt20 : 0 ≤ Cc K * t ^ 2 := mul_nonneg hC0 ht20
+    have hCt : Cc K * t ≤ 1 / 24 := by nlinarith
+    have hP0 : 0 ≤ 1 / 12 + Bc K * t + Cc K * t ^ 2 := by linarith
+    have hP1 : 1 / 12 + Bc K * t + Cc K * t ^ 2 ≤ 9 / 8 := by linarith
+    have htP : t * (1 / 12 + Bc K * t + Cc K * t ^ 2) ≤ 9 / 8 := by nlinarith
+    have htP0 : 0 ≤ t * (1 / 12 + Bc K * t + Cc K * t ^ 2) := mul_nonneg ht0 hP0
+    have h4 : 4 * μ * t * (1 / 12 + Bc K * t + Cc K * t ^ 2) ≤ 4 * μ * (9 / 8) := by
+      have := mul_le_mul_of_nonneg_left htP (by positivity : (0:ℝ) ≤ 4 * μ)
       linarith
-    linarith [le_max_left M 0]
-  obtain ⟨n, hn⟩ := exists_nat_gt
-    ((32 / 3 : ℝ) * (1 / 16 + (15 / 16 : ℝ) * αVal k + Real.pi ^ 2 / 8 +
-      (k : ℝ) ^ 2 * Real.pi ^ 2 / 32))
-  have hsat : SatisfiesEnergySystem 1 1 1 n u₀Fun v₀Fun (uFun k) (vFun k) := by
-    refine ⟨contDiff_uFun k, contDiff_vFun k, ?_, ?_, ?_, ?_⟩
-    · intro x _
-      simp [uFun, vFun, bFun, u₀Fun, v₀Fun]
-    · intro t _
-      rw [int_v_eq_zero, int_v_eq_zero]
-    · intro t ht
-      have heq_u : (fun s => ∫ x in (0 : ℝ)..1, (uFun k s x) ^ 2) =
-          fun s => ((4 + s ^ 2) / 32) * (bFun k s) ^ 2 := funext (int_u_sq hk2)
-      rw [heq_u, int_du_sq hk2 t, int_u_sq hk2 t, int_u_mul_v hk2 t]
-      have hdu : HasDerivAt (fun s => ((4 + s ^ 2) / 32) * (bFun k s) ^ 2)
-          (((2 * t / 32) + ((4 + t ^ 2) / 32) * (6 * αVal k * t ^ 2 - Real.pi ^ 2)) *
-            (bFun k t) ^ 2) t := by
-        have hp : HasDerivAt (fun s : ℝ => (4 + s ^ 2) / 32) (2 * t / 32) t := by
-          have h := ((hasDerivAt_const t (4 : ℝ)).add (hasDerivAt_pow 2 t)).div_const 32
-          refine h.congr_deriv ?_
-          simp
-        have hm := hp.mul (hasDerivAt_bFun_sq k t)
-        refine hm.congr_deriv ?_
-        ring
-      rw [hdu.deriv]
-      have hb_nn : 0 ≤ (bFun k t) ^ 2 := sq_nonneg _
-      have hα_nn : 0 ≤ αVal k := by unfold αVal; positivity
-      have ht0 : 0 ≤ t := ht.1
-      have ht1 : t ≤ 1 := ht.2
-      have ht_sq_le : t ^ 2 ≤ 1 := by nlinarith
-      have ht_sq_nn : 0 ≤ t ^ 2 := sq_nonneg t
-      have hcoeff :
-          (2 * t / 32 + (4 + t ^ 2) / 32 * (6 * αVal k * t ^ 2 - Real.pi ^ 2)) +
-          1 * (Real.pi ^ 2 / 8 + (k : ℝ) ^ 2 * Real.pi ^ 2 * t ^ 2 / 32) +
-          (n : ℝ) * ((4 + t ^ 2) / 32) ≤ (n : ℝ) * (1 / 4) := by
-        have hpart1 : 2 * t / 32 + (4 + t ^ 2) / 32 * (6 * αVal k * t ^ 2 - Real.pi ^ 2) ≤
-            1 / 16 + (15 / 16 : ℝ) * αVal k := by
-          have h1 : 6 * αVal k * t ^ 2 - Real.pi ^ 2 ≤ 6 * αVal k := by
-            nlinarith [sq_nonneg Real.pi]
-          have h2 : (4 + t ^ 2) / 32 * (6 * αVal k * t ^ 2 - Real.pi ^ 2) ≤
-              (5 / 32 : ℝ) * (6 * αVal k) := by
-            have h4t : 0 ≤ (4 + t ^ 2) / 32 := by positivity
-            have h5 : (4 + t ^ 2) / 32 ≤ 5 / 32 := by linarith
-            calc
-              (4 + t ^ 2) / 32 * (6 * αVal k * t ^ 2 - Real.pi ^ 2)
-                  ≤ (4 + t ^ 2) / 32 * (6 * αVal k) :=
-                    mul_le_mul_of_nonneg_left h1 h4t
-              _ ≤ (5 / 32 : ℝ) * (6 * αVal k) :=
-                    mul_le_mul_of_nonneg_right h5 (by positivity)
-          linarith
-        have hpart2 : Real.pi ^ 2 / 8 + (k : ℝ) ^ 2 * Real.pi ^ 2 * t ^ 2 / 32 ≤
-            Real.pi ^ 2 / 8 + (k : ℝ) ^ 2 * Real.pi ^ 2 / 32 := by
-          have hm : (k : ℝ) ^ 2 * Real.pi ^ 2 * t ^ 2 ≤ (k : ℝ) ^ 2 * Real.pi ^ 2 * 1 :=
-            mul_le_mul_of_nonneg_left ht_sq_le (by positivity)
-          linarith
-        have hpart3 : (3 / 32 : ℝ) * (n : ℝ) ≤ (n : ℝ) * (1 / 4 - (4 + t ^ 2) / 32) := by
-          have hn_nn : (0 : ℝ) ≤ (n : ℝ) := Nat.cast_nonneg n
-          nlinarith
-        linarith
+    have hCpt : Cp K * t ^ 2 ≤ Cp K := by nlinarith
+    have hnC : (n:ℝ) * (Cc K * t ^ 2) ≤ (n:ℝ) * (1 / 24) :=
+      mul_le_mul_of_nonneg_left hCt2 hn0
+    have key : 4 * μ * t * (1 / 12 + Bc K * t + Cc K * t ^ 2) + Bc K + 2 * Cc K * t
+        + 16 * (1 + 2 * t + Cp K * t ^ 2) + (n:ℝ) * (1 / 12 + Bc K * t + Cc K * t ^ 2)
+        ≤ (n:ℝ) * (1 / 6 + Bc K * t) := by
       nlinarith
-    · intro t _
-      have heq_v : (fun s => ∫ x in (0 : ℝ)..1, (vFun k s x) ^ 2) =
-          fun s => (1 / 2 : ℝ) * (bFun k s) ^ 2 := funext (int_v_sq k)
-      rw [heq_v, int_dv_sq k t, int_du_sq hk2 t]
-      have hdv : HasDerivAt (fun s => (1 / 2 : ℝ) * (bFun k s) ^ 2)
-          ((3 * αVal k * t ^ 2 - Real.pi ^ 2 / 2) * (bFun k t) ^ 2) t := by
-        have h := (hasDerivAt_bFun_sq k t).const_mul (1 / 2 : ℝ)
-        refine h.congr_deriv ?_
-        ring
-      rw [hdv.deriv]
-      have hα_def : 3 * αVal k = (k : ℝ) ^ 2 * Real.pi ^ 2 / 64 := by
-        unfold αVal; ring
-      have hnonneg_extra : 0 ≤ (Real.pi ^ 2 / 16) * (bFun k t) ^ 2 := by positivity
-      have hlhs : (3 * αVal k * t ^ 2 - Real.pi ^ 2 / 2) * (bFun k t) ^ 2 +
-          1 * (Real.pi ^ 2 / 2 * (bFun k t) ^ 2) =
-          ((k : ℝ) ^ 2 * Real.pi ^ 2 * t ^ 2 / 64) * (bFun k t) ^ 2 := by
-        linear_combination (t ^ 2 * (bFun k t) ^ 2) * hα_def
-      rw [hlhs]
-      linarith
-  have hbound := hM n (uFun k) (vFun k) hsat
-  have hcont_b : Continuous (fun t => (bFun k t) ^ 2) := (contDiff_bFun k).continuous.pow 2
-  have hu_ge : (1 / 8 : ℝ) * (αVal k / 8 - Real.pi ^ 2 / 2) ≤
-      ∫ t in (0 : ℝ)..1, ∫ x in (0 : ℝ)..1, (uFun k t x) ^ 2 := by
-    simp_rw [int_u_sq hk2]
-    have hmono : ∫ t in (0 : ℝ)..1, (1 / 8 : ℝ) * (bFun k t) ^ 2 ≤
-        ∫ t in (0 : ℝ)..1, ((4 + t ^ 2) / 32) * (bFun k t) ^ 2 := by
-      apply intervalIntegral.integral_mono_on zero_le_one
-        (Continuous.intervalIntegrable (by fun_prop) 0 1)
-        (Continuous.intervalIntegrable (by fun_prop) 0 1)
-      intro t _
-      nlinarith [sq_nonneg t, sq_nonneg (bFun k t)]
-    rw [intervalIntegral.integral_const_mul] at hmono
-    linarith [int_bFun_sq_lower (k := k)]
-  have hv_ge : (1 / 8 : ℝ) * (αVal k / 8 - Real.pi ^ 2 / 2) ≤
-      ∫ t in (0 : ℝ)..1, ∫ x in (0 : ℝ)..1, (vFun k t x) ^ 2 := by
-    simp_rw [int_v_sq k]
-    rw [intervalIntegral.integral_const_mul]
-    have hb_nn : 0 ≤ ∫ t in (0 : ℝ)..1, (bFun k t) ^ 2 :=
-      intervalIntegral.integral_nonneg zero_le_one (fun t _ => sq_nonneg _)
-    linarith [int_bFun_sq_lower (k := k)]
-  rcases hbound with hu_le | hv_le <;> linarith
+    have := mul_le_mul_of_nonneg_left key he
+    nlinarith
+  · intro t ht
+    obtain ⟨ht0, ht1⟩ := ht
+    simp only [L_v2, L_vx2, L_ux2]
+    rw [(hdW μ (1 / 3) 0 0 t).deriv]
+    have he : 0 ≤ E μ t ^ 2 := sq_nonneg _
+    have hCpt : μ ^ 2 * t ^ 2 ≤ Cp K * t ^ 2 := mul_le_mul_of_nonneg_right hCp (sq_nonneg t)
+    have key : 4 * μ * t * (1 / 3 + 0 * t + 0 * t ^ 2) + 0 + 2 * 0 * t + 1 * 4
+        ≤ 16 / 2 * (1 + 2 * t + Cp K * t ^ 2) := by
+      nlinarith [sq_nonneg (μ * t - 1 / 12)]
+    have := mul_le_mul_of_nonneg_left key he
+    nlinarith
+
+lemma E_cont (μ : ℝ) : Continuous (E μ) := by
+  unfold E; fun_prop
+
+lemma low_int (μ : ℝ) : ∫ t in (0:ℝ)..1, (1 / 12 + 0 * t + (μ / 6) * t ^ 2 + 0 * t ^ 0
+    + 0 * t ^ (0 + 1) + 0 * t ^ (2 * 0)) = 1 / 12 + μ / 18 := by
+  rw [int6]; push_cast; ring
+
+lemma big_u (μ : ℝ) (hμ : 0 ≤ μ) (K : ℕ) :
+    1 / 12 + μ / 18 ≤ ∫ t in (0:ℝ)..1, ∫ x in (0:ℝ)..1, (uu μ K t x) ^ 2 := by
+  obtain ⟨hB0, hB1⟩ := Bc_bd K
+  have hC0 : 0 ≤ Cc K := by unfold Cc; positivity
+  simp only [L_u2]
+  rw [← low_int μ]
+  have hE := E_cont μ
+  apply intervalIntegral.integral_mono_on (by norm_num)
+    ((by fun_prop : Continuous fun t : ℝ => 1 / 12 + 0 * t + (μ / 6) * t ^ 2 + 0 * t ^ 0
+      + 0 * t ^ (0 + 1) + 0 * t ^ (2 * 0)).intervalIntegrable _ _)
+    ((by fun_prop : Continuous fun t : ℝ =>
+      E μ t ^ 2 * (1 / 12 + Bc K * t + Cc K * t ^ 2)).intervalIntegrable _ _)
+  intro t ht
+  have h1 := E_sq_ge μ t hμ
+  have h2 : (1:ℝ) / 12 ≤ 1 / 12 + Bc K * t + Cc K * t ^ 2 := by
+    have := mul_nonneg hB0 ht.1
+    have := mul_nonneg hC0 (sq_nonneg t)
+    linarith
+  have h3 : 0 ≤ 1 + 2 * μ * t ^ 2 := by positivity
+  have := mul_le_mul h1 h2 (by norm_num) (sq_nonneg (E μ t))
+  nlinarith
+
+lemma big_v (μ : ℝ) (hμ : 0 ≤ μ) :
+    1 / 12 + μ / 18 ≤ ∫ t in (0:ℝ)..1, ∫ x in (0:ℝ)..1, (vv μ t x) ^ 2 := by
+  simp only [L_v2]
+  rw [← low_int μ]
+  have hE := E_cont μ
+  apply intervalIntegral.integral_mono_on (by norm_num)
+    ((by fun_prop : Continuous fun t : ℝ => 1 / 12 + 0 * t + (μ / 6) * t ^ 2 + 0 * t ^ 0
+      + 0 * t ^ (0 + 1) + 0 * t ^ (2 * 0)).intervalIntegrable _ _)
+    ((by fun_prop : Continuous fun t : ℝ =>
+      E μ t ^ 2 * (1 / 3 + 0 * t + 0 * t ^ 2)).intervalIntegrable _ _)
+  intro t ht
+  have h1 := E_sq_ge μ t hμ
+  have h3 : 0 ≤ μ * t ^ 2 := by positivity
+  nlinarith
+
+end OMA.W262e
+
+open OMA.W262e in
+theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_235667.main) := by
+  intro h
+  obtain ⟨M, hM⟩ := h 1 16 1 one_pos (by norm_num) one_pos (fun x => x - 1 / 2)
+    (fun x => 2 * x - 1) (by fun_prop) (by fun_prop)
+  have hμ : (0:ℝ) ≤ 18 * |M| + 18 := by positivity
+  obtain ⟨K, hK⟩ := exists_nat_ge (2 * (18 * |M| + 18) ^ 2 + 11)
+  obtain ⟨n, hn⟩ := exists_nat_ge (120 * (18 * |M| + 18) + 1200 + 384 * Cp K)
+  have hK11 : 11 ≤ K := by
+    have : (11:ℝ) ≤ K := by nlinarith [sq_nonneg (18 * |M| + 18)]
+    exact_mod_cast this
+  have hs := hM n (uu (18 * |M| + 18) K) (vv (18 * |M| + 18))
+    (sat _ hμ K n hK11 (by linarith) hn)
+  have hu := big_u (18 * |M| + 18) hμ K
+  have hv := big_v (18 * |M| + 18) hμ
+  have hM' := le_abs_self M
+  rcases hs with h1 | h1 <;> linarith

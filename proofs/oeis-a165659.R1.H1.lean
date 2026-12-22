@@ -1,1277 +1,572 @@
 import OMAReductions.R_oeis_a165659_R1
-import Mathlib
 
-/-!
-# Ratio bounds for A007504(n) / A033955(n+1) on 1 <= n <= 3000 (oeis-a165659.R1.H1)
-
-Proves `OMA.R_oeis_a165659_R1.H1`: for every `1 ≤ n ≤ 3000` with `n ≠ 2`,
-`2 ≤ ratio n ∧ ratio n < 3`. Certifies the first `3001` primes against `Nat.nth Nat.Prime`
-via sound/complete ascending trial division (`isPrimeBool`), and verifies the integer
-inequalities `2 * D ≤ S < 3 * D` across `61` bounded-depth kernel blocks.
-
-Source: https://lefttosolve.com/p/oeis-a165659.R1.H1
--/
-
-private def isPrimeAsc (n d rem : ℕ) : Bool :=
-  match rem with
-  | 0 => true
-  | rem' + 1 =>
-    if d * d > n then true
-    else !(n % d == 0) && isPrimeAsc n (d + 1) rem'
-
-private lemma isPrimeAsc_sound (n : ℕ) :
-    ∀ d rem, isPrimeAsc n d rem = true → ∀ k, d ≤ k → k < d + rem → k * k ≤ n → ¬ (k ∣ n)
-  | _, 0, _, _, h1, h2, _, _ => by omega
-  | d, rem + 1, h, k, hk1, hk2, hksq, hdvd => by
-    dsimp [isPrimeAsc] at h
-    by_cases hgt : d * d > n
-    · have : d * d ≤ k * k := Nat.mul_le_mul hk1 hk1
-      omega
-    · rw [if_neg hgt, Bool.and_eq_true] at h
-      rcases h with ⟨hnd, hrest⟩
-      rcases Nat.eq_or_lt_of_le hk1 with rfl | hlt
-      · have hmod : n % d = 0 := Nat.mod_eq_zero_of_dvd hdvd
-        simp [hmod] at hnd
-      · exact isPrimeAsc_sound n (d + 1) rem hrest k hlt (by omega) hksq hdvd
-
-private lemma isPrimeAsc_complete (n : ℕ) (hn : 2 ≤ n) :
-    ∀ d rem, 2 ≤ d → isPrimeAsc n d rem = false → ¬ n.Prime
-  | _, 0, _, h => by simp [isPrimeAsc] at h
-  | d, rem + 1, hd2, h => by
-    dsimp [isPrimeAsc] at h
-    by_cases hgt : d * d > n
-    · rw [if_pos hgt] at h; contradiction
-    · rw [if_neg hgt, Bool.and_eq_false_iff] at h
-      rcases h with hdiv | hrest
-      · have hmod : n % d = 0 := by simpa using hdiv
-        intro hp
-        have hdvd : d ∣ n := Nat.dvd_of_mod_eq_zero hmod
-        have hd_lt : d < n := by nlinarith
-        rcases hp.eq_one_or_self_of_dvd d hdvd with rfl | rfl <;> omega
-      · exact isPrimeAsc_complete n hn (d + 1) rem (by omega) hrest
-
-private def isPrimeBool (n : ℕ) : Bool :=
-  if n < 2 then false
-  else if n == 2 || n == 3 || n == 5 then true
-  else if n % 2 == 0 || n % 3 == 0 || n % 5 == 0 then false
-  else isPrimeAsc n 7 160
-
-private lemma isPrimeBool_sound {n : ℕ} (hn : n ≤ 27556) (h : isPrimeBool n = true) :
-    n.Prime := by
-  dsimp [isPrimeBool] at h
-  by_cases hlt : n < 2
-  · rw [if_pos hlt] at h; contradiction
-  rw [if_neg hlt] at h
-  by_cases h235 : (n == 2 || n == 3 || n == 5) = true
-  · simp only [Bool.or_eq_true, beq_iff_eq] at h235
-    rcases h235 with (rfl | rfl) | rfl <;> norm_num
-  rw [if_neg h235] at h
-  by_cases hdiv : (n % 2 == 0 || n % 3 == 0 || n % 5 == 0) = true
-  · rw [if_pos hdiv] at h; contradiction
-  rw [if_neg hdiv] at h
-  simp only [Bool.or_eq_true, beq_iff_eq, not_or] at hdiv
-  have hnot2 : ¬ 2 ∣ n := fun hd => hdiv.1.1 (Nat.mod_eq_zero_of_dvd hd)
-  have hnot3 : ¬ 3 ∣ n := fun hd => hdiv.1.2 (Nat.mod_eq_zero_of_dvd hd)
-  have hnot5 : ¬ 5 ∣ n := fun hd => hdiv.2 (Nat.mod_eq_zero_of_dvd hd)
-  clear hdiv
-  have hn_gt1 : 1 < n := Nat.lt_of_lt_of_le Nat.one_lt_two (Nat.le_of_not_lt hlt)
-  by_contra hnp
-  have hm_pr := Nat.minFac_prime (Nat.ne_of_gt hn_gt1)
-  have hm_sq : n.minFac * n.minFac ≤ n := by simpa [sq] using Nat.minFac_sq_le_self (Nat.le_of_lt hn_gt1) hnp
-  have hm_dvd := Nat.minFac_dvd n
-  have hm_le : n.minFac ≤ 166 := by nlinarith [hm_pr.two_le]
-  have hm_ge7 : 7 ≤ n.minFac := by
-    have hnd2 : n.minFac ≠ 2 := fun h2 => hnot2 (h2 ▸ hm_dvd)
-    have hnd3 : n.minFac ≠ 3 := fun h3 => hnot3 (h3 ▸ hm_dvd)
-    have hnd5 : n.minFac ≠ 5 := fun h5 => hnot5 (h5 ▸ hm_dvd)
-    have hge2 := hm_pr.two_le
-    have hne4 : n.minFac ≠ 4 := by intro h4; rw [h4] at hm_pr; norm_num at hm_pr
-    have hne6 : n.minFac ≠ 6 := by intro h6; rw [h6] at hm_pr; norm_num at hm_pr
-    omega
-  exact isPrimeAsc_sound n 7 160 h n.minFac hm_ge7 (by omega) hm_sq hm_dvd
-
-private lemma isPrimeBool_complete {n : ℕ} (h : isPrimeBool n = false) : ¬ n.Prime := by
-  dsimp [isPrimeBool] at h
-  by_cases hlt : n < 2
-  · intro hp; have := hp.two_le; omega
-  rw [if_neg hlt] at h
-  by_cases h235 : (n == 2 || n == 3 || n == 5) = true
-  · rw [if_pos h235] at h; contradiction
-  rw [if_neg h235] at h
-  by_cases hdiv : (n % 2 == 0 || n % 3 == 0 || n % 5 == 0) = true
-  · simp only [Bool.or_eq_true, beq_iff_eq] at h235 hdiv
-    intro hp
-    rcases hdiv with (h2 | h3) | h5
-    · rcases hp.eq_one_or_self_of_dvd 2 (Nat.dvd_of_mod_eq_zero h2) with h1 | hself
-      · omega
-      · exact h235 (Or.inl (Or.inl hself.symm))
-    · rcases hp.eq_one_or_self_of_dvd 3 (Nat.dvd_of_mod_eq_zero h3) with h1 | hself
-      · omega
-      · exact h235 (Or.inl (Or.inr hself.symm))
-    · rcases hp.eq_one_or_self_of_dvd 5 (Nat.dvd_of_mod_eq_zero h5) with h1 | hself
-      · omega
-      · exact h235 (Or.inr hself.symm)
-  rw [if_neg hdiv] at h
-  exact isPrimeAsc_complete n (by omega) 7 160 (by omega) h
-
-private def allComposite : ℕ → ℕ → Bool
-  | _, 0 => true
-  | m, rem + 1 => !isPrimeBool m && allComposite (m + 1) rem
-
-private lemma allComposite_sound :
-    ∀ m rem, allComposite m rem = true → ∀ x, m ≤ x → x < m + rem → ¬ x.Prime
-  | _, 0, _, _, hx1, hx2 => by omega
-  | m, rem + 1, h, x, hx1, hx2 => by
-    dsimp [allComposite] at h
-    rw [Bool.and_eq_true] at h
-    rcases h with ⟨hhead, hrest⟩
-    rcases Nat.eq_or_lt_of_le hx1 with rfl | hlt
-    · have hf : isPrimeBool m = false := by cases hb : isPrimeBool m <;> simp_all
-      exact isPrimeBool_complete hf
-    · exact allComposite_sound (m + 1) rem hrest x hlt (by omega)
-
-private def checkPrimesChunk : ℕ → List ℕ → Bool
-  | _, [] => true
-  | prev, p :: ps =>
-    decide (prev < p) && decide (p ≤ 27556) && isPrimeBool p &&
-      allComposite (prev + 1) (p - (prev + 1)) && checkPrimesChunk p ps
-
-private lemma checkPrimesChunk_append :
-    ∀ lo (a b : List ℕ), checkPrimesChunk lo a = true →
-      checkPrimesChunk (a.getLastD lo) b = true →
-      checkPrimesChunk lo (a ++ b) = true
-  | _, [], _, _, hb => hb
-  | lo, p :: as, b, ha, hb => by
-    dsimp [checkPrimesChunk] at ha ⊢
-    simp only [Bool.and_eq_true] at ha ⊢
-    refine ⟨ha.1, checkPrimesChunk_append p as b ha.2 ?_⟩
-    cases as with
-    | nil => simpa [List.getLastD] using hb
-    | cons a as' => simpa [List.getLastD, List.getLast_cons] using hb
-
-private def checkPrimesBlocks : ℕ → List (List ℕ) → Bool
-  | _, [] => true
-  | lo, blk :: rest => checkPrimesChunk lo blk && checkPrimesBlocks (blk.getLastD lo) rest
-
-private lemma checkPrimesBlocks_sound :
-    ∀ lo blks, checkPrimesBlocks lo blks = true → checkPrimesChunk lo blks.flatten = true
-  | _, [], _ => rfl
-  | lo, blk :: rest, h => by
-    dsimp [checkPrimesBlocks] at h
-    rw [Bool.and_eq_true] at h
-    exact checkPrimesChunk_append lo blk rest.flatten h.1
-      (checkPrimesBlocks_sound (blk.getLastD lo) rest h.2)
-
-private lemma count_const_of_not_prime :
-    ∀ d a, (∀ x, a ≤ x → x < a + d → ¬ x.Prime) → Nat.count Nat.Prime (a + d) = Nat.count Nat.Prime a
-  | 0, _, _ => rfl
-  | d + 1, a, h => by
-    have hd := count_const_of_not_prime d a (fun x hx1 hx2 => h x hx1 (by omega))
-    rw [Nat.add_succ, Nat.count_succ, if_neg (h (a + d) (by omega) (by omega)), Nat.add_zero, hd]
-
-private lemma checkPrimesChunk_nth :
-    ∀ (ps : List ℕ) (prev cnt : ℕ), checkPrimesChunk prev ps = true →
-      Nat.count Nat.Prime (prev + 1) = cnt →
-      ∀ i (hi : i < ps.length), Nat.nth Nat.Prime (cnt + i) = ps[i]
-  | [], _, _, _, _, i, hi => by simp at hi
-  | p :: rest, prev, cnt, h, hcnt, i, hi => by
-    dsimp [checkPrimesChunk] at h
-    simp only [Bool.and_eq_true, decide_eq_true_eq] at h
-    rcases h with ⟨⟨⟨⟨hlt, hle⟩, hp_b⟩, hcomp⟩, hrest⟩
-    have hp_pr : p.Prime := isPrimeBool_sound hle hp_b
-    have hcnt_p : Nat.count Nat.Prime p = cnt := by
-      have hdiff := count_const_of_not_prime (p - (prev + 1)) (prev + 1)
-        (fun x hx1 hx2 => allComposite_sound (prev + 1) (p - (prev + 1)) hcomp x hx1 hx2)
-      rw [show prev + 1 + (p - (prev + 1)) = p by omega] at hdiff
-      rw [hdiff, hcnt]
-    have hnth_p : Nat.nth Nat.Prime cnt = p := by
-      rw [← hcnt_p]; exact Nat.nth_count hp_pr
-    cases i with
-    | zero => simpa using hnth_p
-    | succ j =>
-      have hcnt_next : Nat.count Nat.Prime (p + 1) = cnt + 1 := by
-        rw [Nat.count_succ, if_pos hp_pr, hcnt_p]
-      have hrec := checkPrimesChunk_nth rest p (cnt + 1) hrest hcnt_next j (by simpa using hi)
-      simpa [Nat.add_assoc, Nat.add_comm 1 j] using hrec
-
-private def pBlk0 : List ℕ := [2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47, 53, 59, 61, 67, 71, 73, 79, 83, 89, 97, 101, 103, 107, 109, 113, 127, 131, 137, 139, 149, 151, 157, 163, 167, 173, 179, 181, 191, 193, 197, 199, 211, 223, 227, 229]
-private lemma pBlk0_ok : checkPrimesChunk 1 pBlk0 = true := by decide +kernel
-
-private def pBlk1 : List ℕ := [233, 239, 241, 251, 257, 263, 269, 271, 277, 281, 283, 293, 307, 311, 313, 317, 331, 337, 347, 349, 353, 359, 367, 373, 379, 383, 389, 397, 401, 409, 419, 421, 431, 433, 439, 443, 449, 457, 461, 463, 467, 479, 487, 491, 499, 503, 509, 521, 523, 541]
-private lemma pBlk1_ok : checkPrimesChunk 229 pBlk1 = true := by decide +kernel
-
-private def pBlk2 : List ℕ := [547, 557, 563, 569, 571, 577, 587, 593, 599, 601, 607, 613, 617, 619, 631, 641, 643, 647, 653, 659, 661, 673, 677, 683, 691, 701, 709, 719, 727, 733, 739, 743, 751, 757, 761, 769, 773, 787, 797, 809, 811, 821, 823, 827, 829, 839, 853, 857, 859, 863]
-private lemma pBlk2_ok : checkPrimesChunk 541 pBlk2 = true := by decide +kernel
-
-private def pBlk3 : List ℕ := [877, 881, 883, 887, 907, 911, 919, 929, 937, 941, 947, 953, 967, 971, 977, 983, 991, 997, 1009, 1013, 1019, 1021, 1031, 1033, 1039, 1049, 1051, 1061, 1063, 1069, 1087, 1091, 1093, 1097, 1103, 1109, 1117, 1123, 1129, 1151, 1153, 1163, 1171, 1181, 1187, 1193, 1201, 1213, 1217, 1223]
-private lemma pBlk3_ok : checkPrimesChunk 863 pBlk3 = true := by decide +kernel
-
-private def pBlk4 : List ℕ := [1229, 1231, 1237, 1249, 1259, 1277, 1279, 1283, 1289, 1291, 1297, 1301, 1303, 1307, 1319, 1321, 1327, 1361, 1367, 1373, 1381, 1399, 1409, 1423, 1427, 1429, 1433, 1439, 1447, 1451, 1453, 1459, 1471, 1481, 1483, 1487, 1489, 1493, 1499, 1511, 1523, 1531, 1543, 1549, 1553, 1559, 1567, 1571, 1579, 1583]
-private lemma pBlk4_ok : checkPrimesChunk 1223 pBlk4 = true := by decide +kernel
-
-private def pBlk5 : List ℕ := [1597, 1601, 1607, 1609, 1613, 1619, 1621, 1627, 1637, 1657, 1663, 1667, 1669, 1693, 1697, 1699, 1709, 1721, 1723, 1733, 1741, 1747, 1753, 1759, 1777, 1783, 1787, 1789, 1801, 1811, 1823, 1831, 1847, 1861, 1867, 1871, 1873, 1877, 1879, 1889, 1901, 1907, 1913, 1931, 1933, 1949, 1951, 1973, 1979, 1987]
-private lemma pBlk5_ok : checkPrimesChunk 1583 pBlk5 = true := by decide +kernel
-
-private def pBlk6 : List ℕ := [1993, 1997, 1999, 2003, 2011, 2017, 2027, 2029, 2039, 2053, 2063, 2069, 2081, 2083, 2087, 2089, 2099, 2111, 2113, 2129, 2131, 2137, 2141, 2143, 2153, 2161, 2179, 2203, 2207, 2213, 2221, 2237, 2239, 2243, 2251, 2267, 2269, 2273, 2281, 2287, 2293, 2297, 2309, 2311, 2333, 2339, 2341, 2347, 2351, 2357]
-private lemma pBlk6_ok : checkPrimesChunk 1987 pBlk6 = true := by decide +kernel
-
-private def pBlk7 : List ℕ := [2371, 2377, 2381, 2383, 2389, 2393, 2399, 2411, 2417, 2423, 2437, 2441, 2447, 2459, 2467, 2473, 2477, 2503, 2521, 2531, 2539, 2543, 2549, 2551, 2557, 2579, 2591, 2593, 2609, 2617, 2621, 2633, 2647, 2657, 2659, 2663, 2671, 2677, 2683, 2687, 2689, 2693, 2699, 2707, 2711, 2713, 2719, 2729, 2731, 2741]
-private lemma pBlk7_ok : checkPrimesChunk 2357 pBlk7 = true := by decide +kernel
-
-private def pBlk8 : List ℕ := [2749, 2753, 2767, 2777, 2789, 2791, 2797, 2801, 2803, 2819, 2833, 2837, 2843, 2851, 2857, 2861, 2879, 2887, 2897, 2903, 2909, 2917, 2927, 2939, 2953, 2957, 2963, 2969, 2971, 2999, 3001, 3011, 3019, 3023, 3037, 3041, 3049, 3061, 3067, 3079, 3083, 3089, 3109, 3119, 3121, 3137, 3163, 3167, 3169, 3181]
-private lemma pBlk8_ok : checkPrimesChunk 2741 pBlk8 = true := by decide +kernel
-
-private def pBlk9 : List ℕ := [3187, 3191, 3203, 3209, 3217, 3221, 3229, 3251, 3253, 3257, 3259, 3271, 3299, 3301, 3307, 3313, 3319, 3323, 3329, 3331, 3343, 3347, 3359, 3361, 3371, 3373, 3389, 3391, 3407, 3413, 3433, 3449, 3457, 3461, 3463, 3467, 3469, 3491, 3499, 3511, 3517, 3527, 3529, 3533, 3539, 3541, 3547, 3557, 3559, 3571]
-private lemma pBlk9_ok : checkPrimesChunk 3181 pBlk9 = true := by decide +kernel
-
-private def pBlk10 : List ℕ := [3581, 3583, 3593, 3607, 3613, 3617, 3623, 3631, 3637, 3643, 3659, 3671, 3673, 3677, 3691, 3697, 3701, 3709, 3719, 3727, 3733, 3739, 3761, 3767, 3769, 3779, 3793, 3797, 3803, 3821, 3823, 3833, 3847, 3851, 3853, 3863, 3877, 3881, 3889, 3907, 3911, 3917, 3919, 3923, 3929, 3931, 3943, 3947, 3967, 3989]
-private lemma pBlk10_ok : checkPrimesChunk 3571 pBlk10 = true := by decide +kernel
-
-private def pBlk11 : List ℕ := [4001, 4003, 4007, 4013, 4019, 4021, 4027, 4049, 4051, 4057, 4073, 4079, 4091, 4093, 4099, 4111, 4127, 4129, 4133, 4139, 4153, 4157, 4159, 4177, 4201, 4211, 4217, 4219, 4229, 4231, 4241, 4243, 4253, 4259, 4261, 4271, 4273, 4283, 4289, 4297, 4327, 4337, 4339, 4349, 4357, 4363, 4373, 4391, 4397, 4409]
-private lemma pBlk11_ok : checkPrimesChunk 3989 pBlk11 = true := by decide +kernel
-
-private def pBlk12 : List ℕ := [4421, 4423, 4441, 4447, 4451, 4457, 4463, 4481, 4483, 4493, 4507, 4513, 4517, 4519, 4523, 4547, 4549, 4561, 4567, 4583, 4591, 4597, 4603, 4621, 4637, 4639, 4643, 4649, 4651, 4657, 4663, 4673, 4679, 4691, 4703, 4721, 4723, 4729, 4733, 4751, 4759, 4783, 4787, 4789, 4793, 4799, 4801, 4813, 4817, 4831]
-private lemma pBlk12_ok : checkPrimesChunk 4409 pBlk12 = true := by decide +kernel
-
-private def pBlk13 : List ℕ := [4861, 4871, 4877, 4889, 4903, 4909, 4919, 4931, 4933, 4937, 4943, 4951, 4957, 4967, 4969, 4973, 4987, 4993, 4999, 5003, 5009, 5011, 5021, 5023, 5039, 5051, 5059, 5077, 5081, 5087, 5099, 5101, 5107, 5113, 5119, 5147, 5153, 5167, 5171, 5179, 5189, 5197, 5209, 5227, 5231, 5233, 5237, 5261, 5273, 5279]
-private lemma pBlk13_ok : checkPrimesChunk 4831 pBlk13 = true := by decide +kernel
-
-private def pBlk14 : List ℕ := [5281, 5297, 5303, 5309, 5323, 5333, 5347, 5351, 5381, 5387, 5393, 5399, 5407, 5413, 5417, 5419, 5431, 5437, 5441, 5443, 5449, 5471, 5477, 5479, 5483, 5501, 5503, 5507, 5519, 5521, 5527, 5531, 5557, 5563, 5569, 5573, 5581, 5591, 5623, 5639, 5641, 5647, 5651, 5653, 5657, 5659, 5669, 5683, 5689, 5693]
-private lemma pBlk14_ok : checkPrimesChunk 5279 pBlk14 = true := by decide +kernel
-
-private def pBlk15 : List ℕ := [5701, 5711, 5717, 5737, 5741, 5743, 5749, 5779, 5783, 5791, 5801, 5807, 5813, 5821, 5827, 5839, 5843, 5849, 5851, 5857, 5861, 5867, 5869, 5879, 5881, 5897, 5903, 5923, 5927, 5939, 5953, 5981, 5987, 6007, 6011, 6029, 6037, 6043, 6047, 6053, 6067, 6073, 6079, 6089, 6091, 6101, 6113, 6121, 6131, 6133]
-private lemma pBlk15_ok : checkPrimesChunk 5693 pBlk15 = true := by decide +kernel
-
-private def pBlk16 : List ℕ := [6143, 6151, 6163, 6173, 6197, 6199, 6203, 6211, 6217, 6221, 6229, 6247, 6257, 6263, 6269, 6271, 6277, 6287, 6299, 6301, 6311, 6317, 6323, 6329, 6337, 6343, 6353, 6359, 6361, 6367, 6373, 6379, 6389, 6397, 6421, 6427, 6449, 6451, 6469, 6473, 6481, 6491, 6521, 6529, 6547, 6551, 6553, 6563, 6569, 6571]
-private lemma pBlk16_ok : checkPrimesChunk 6133 pBlk16 = true := by decide +kernel
-
-private def pBlk17 : List ℕ := [6577, 6581, 6599, 6607, 6619, 6637, 6653, 6659, 6661, 6673, 6679, 6689, 6691, 6701, 6703, 6709, 6719, 6733, 6737, 6761, 6763, 6779, 6781, 6791, 6793, 6803, 6823, 6827, 6829, 6833, 6841, 6857, 6863, 6869, 6871, 6883, 6899, 6907, 6911, 6917, 6947, 6949, 6959, 6961, 6967, 6971, 6977, 6983, 6991, 6997]
-private lemma pBlk17_ok : checkPrimesChunk 6571 pBlk17 = true := by decide +kernel
-
-private def pBlk18 : List ℕ := [7001, 7013, 7019, 7027, 7039, 7043, 7057, 7069, 7079, 7103, 7109, 7121, 7127, 7129, 7151, 7159, 7177, 7187, 7193, 7207, 7211, 7213, 7219, 7229, 7237, 7243, 7247, 7253, 7283, 7297, 7307, 7309, 7321, 7331, 7333, 7349, 7351, 7369, 7393, 7411, 7417, 7433, 7451, 7457, 7459, 7477, 7481, 7487, 7489, 7499]
-private lemma pBlk18_ok : checkPrimesChunk 6997 pBlk18 = true := by decide +kernel
-
-private def pBlk19 : List ℕ := [7507, 7517, 7523, 7529, 7537, 7541, 7547, 7549, 7559, 7561, 7573, 7577, 7583, 7589, 7591, 7603, 7607, 7621, 7639, 7643, 7649, 7669, 7673, 7681, 7687, 7691, 7699, 7703, 7717, 7723, 7727, 7741, 7753, 7757, 7759, 7789, 7793, 7817, 7823, 7829, 7841, 7853, 7867, 7873, 7877, 7879, 7883, 7901, 7907, 7919]
-private lemma pBlk19_ok : checkPrimesChunk 7499 pBlk19 = true := by decide +kernel
-
-private def pBlk20 : List ℕ := [7927, 7933, 7937, 7949, 7951, 7963, 7993, 8009, 8011, 8017, 8039, 8053, 8059, 8069, 8081, 8087, 8089, 8093, 8101, 8111, 8117, 8123, 8147, 8161, 8167, 8171, 8179, 8191, 8209, 8219, 8221, 8231, 8233, 8237, 8243, 8263, 8269, 8273, 8287, 8291, 8293, 8297, 8311, 8317, 8329, 8353, 8363, 8369, 8377, 8387]
-private lemma pBlk20_ok : checkPrimesChunk 7919 pBlk20 = true := by decide +kernel
-
-private def pBlk21 : List ℕ := [8389, 8419, 8423, 8429, 8431, 8443, 8447, 8461, 8467, 8501, 8513, 8521, 8527, 8537, 8539, 8543, 8563, 8573, 8581, 8597, 8599, 8609, 8623, 8627, 8629, 8641, 8647, 8663, 8669, 8677, 8681, 8689, 8693, 8699, 8707, 8713, 8719, 8731, 8737, 8741, 8747, 8753, 8761, 8779, 8783, 8803, 8807, 8819, 8821, 8831]
-private lemma pBlk21_ok : checkPrimesChunk 8387 pBlk21 = true := by decide +kernel
-
-private def pBlk22 : List ℕ := [8837, 8839, 8849, 8861, 8863, 8867, 8887, 8893, 8923, 8929, 8933, 8941, 8951, 8963, 8969, 8971, 8999, 9001, 9007, 9011, 9013, 9029, 9041, 9043, 9049, 9059, 9067, 9091, 9103, 9109, 9127, 9133, 9137, 9151, 9157, 9161, 9173, 9181, 9187, 9199, 9203, 9209, 9221, 9227, 9239, 9241, 9257, 9277, 9281, 9283]
-private lemma pBlk22_ok : checkPrimesChunk 8831 pBlk22 = true := by decide +kernel
-
-private def pBlk23 : List ℕ := [9293, 9311, 9319, 9323, 9337, 9341, 9343, 9349, 9371, 9377, 9391, 9397, 9403, 9413, 9419, 9421, 9431, 9433, 9437, 9439, 9461, 9463, 9467, 9473, 9479, 9491, 9497, 9511, 9521, 9533, 9539, 9547, 9551, 9587, 9601, 9613, 9619, 9623, 9629, 9631, 9643, 9649, 9661, 9677, 9679, 9689, 9697, 9719, 9721, 9733]
-private lemma pBlk23_ok : checkPrimesChunk 9283 pBlk23 = true := by decide +kernel
-
-private def pBlk24 : List ℕ := [9739, 9743, 9749, 9767, 9769, 9781, 9787, 9791, 9803, 9811, 9817, 9829, 9833, 9839, 9851, 9857, 9859, 9871, 9883, 9887, 9901, 9907, 9923, 9929, 9931, 9941, 9949, 9967, 9973, 10007, 10009, 10037, 10039, 10061, 10067, 10069, 10079, 10091, 10093, 10099, 10103, 10111, 10133, 10139, 10141, 10151, 10159, 10163, 10169, 10177]
-private lemma pBlk24_ok : checkPrimesChunk 9733 pBlk24 = true := by decide +kernel
-
-private def pBlk25 : List ℕ := [10181, 10193, 10211, 10223, 10243, 10247, 10253, 10259, 10267, 10271, 10273, 10289, 10301, 10303, 10313, 10321, 10331, 10333, 10337, 10343, 10357, 10369, 10391, 10399, 10427, 10429, 10433, 10453, 10457, 10459, 10463, 10477, 10487, 10499, 10501, 10513, 10529, 10531, 10559, 10567, 10589, 10597, 10601, 10607, 10613, 10627, 10631, 10639, 10651, 10657]
-private lemma pBlk25_ok : checkPrimesChunk 10177 pBlk25 = true := by decide +kernel
-
-private def pBlk26 : List ℕ := [10663, 10667, 10687, 10691, 10709, 10711, 10723, 10729, 10733, 10739, 10753, 10771, 10781, 10789, 10799, 10831, 10837, 10847, 10853, 10859, 10861, 10867, 10883, 10889, 10891, 10903, 10909, 10937, 10939, 10949, 10957, 10973, 10979, 10987, 10993, 11003, 11027, 11047, 11057, 11059, 11069, 11071, 11083, 11087, 11093, 11113, 11117, 11119, 11131, 11149]
-private lemma pBlk26_ok : checkPrimesChunk 10657 pBlk26 = true := by decide +kernel
-
-private def pBlk27 : List ℕ := [11159, 11161, 11171, 11173, 11177, 11197, 11213, 11239, 11243, 11251, 11257, 11261, 11273, 11279, 11287, 11299, 11311, 11317, 11321, 11329, 11351, 11353, 11369, 11383, 11393, 11399, 11411, 11423, 11437, 11443, 11447, 11467, 11471, 11483, 11489, 11491, 11497, 11503, 11519, 11527, 11549, 11551, 11579, 11587, 11593, 11597, 11617, 11621, 11633, 11657]
-private lemma pBlk27_ok : checkPrimesChunk 11149 pBlk27 = true := by decide +kernel
-
-private def pBlk28 : List ℕ := [11677, 11681, 11689, 11699, 11701, 11717, 11719, 11731, 11743, 11777, 11779, 11783, 11789, 11801, 11807, 11813, 11821, 11827, 11831, 11833, 11839, 11863, 11867, 11887, 11897, 11903, 11909, 11923, 11927, 11933, 11939, 11941, 11953, 11959, 11969, 11971, 11981, 11987, 12007, 12011, 12037, 12041, 12043, 12049, 12071, 12073, 12097, 12101, 12107, 12109]
-private lemma pBlk28_ok : checkPrimesChunk 11657 pBlk28 = true := by decide +kernel
-
-private def pBlk29 : List ℕ := [12113, 12119, 12143, 12149, 12157, 12161, 12163, 12197, 12203, 12211, 12227, 12239, 12241, 12251, 12253, 12263, 12269, 12277, 12281, 12289, 12301, 12323, 12329, 12343, 12347, 12373, 12377, 12379, 12391, 12401, 12409, 12413, 12421, 12433, 12437, 12451, 12457, 12473, 12479, 12487, 12491, 12497, 12503, 12511, 12517, 12527, 12539, 12541, 12547, 12553]
-private lemma pBlk29_ok : checkPrimesChunk 12109 pBlk29 = true := by decide +kernel
-
-private def pBlk30 : List ℕ := [12569, 12577, 12583, 12589, 12601, 12611, 12613, 12619, 12637, 12641, 12647, 12653, 12659, 12671, 12689, 12697, 12703, 12713, 12721, 12739, 12743, 12757, 12763, 12781, 12791, 12799, 12809, 12821, 12823, 12829, 12841, 12853, 12889, 12893, 12899, 12907, 12911, 12917, 12919, 12923, 12941, 12953, 12959, 12967, 12973, 12979, 12983, 13001, 13003, 13007]
-private lemma pBlk30_ok : checkPrimesChunk 12553 pBlk30 = true := by decide +kernel
-
-private def pBlk31 : List ℕ := [13009, 13033, 13037, 13043, 13049, 13063, 13093, 13099, 13103, 13109, 13121, 13127, 13147, 13151, 13159, 13163, 13171, 13177, 13183, 13187, 13217, 13219, 13229, 13241, 13249, 13259, 13267, 13291, 13297, 13309, 13313, 13327, 13331, 13337, 13339, 13367, 13381, 13397, 13399, 13411, 13417, 13421, 13441, 13451, 13457, 13463, 13469, 13477, 13487, 13499]
-private lemma pBlk31_ok : checkPrimesChunk 13007 pBlk31 = true := by decide +kernel
-
-private def pBlk32 : List ℕ := [13513, 13523, 13537, 13553, 13567, 13577, 13591, 13597, 13613, 13619, 13627, 13633, 13649, 13669, 13679, 13681, 13687, 13691, 13693, 13697, 13709, 13711, 13721, 13723, 13729, 13751, 13757, 13759, 13763, 13781, 13789, 13799, 13807, 13829, 13831, 13841, 13859, 13873, 13877, 13879, 13883, 13901, 13903, 13907, 13913, 13921, 13931, 13933, 13963, 13967]
-private lemma pBlk32_ok : checkPrimesChunk 13499 pBlk32 = true := by decide +kernel
-
-private def pBlk33 : List ℕ := [13997, 13999, 14009, 14011, 14029, 14033, 14051, 14057, 14071, 14081, 14083, 14087, 14107, 14143, 14149, 14153, 14159, 14173, 14177, 14197, 14207, 14221, 14243, 14249, 14251, 14281, 14293, 14303, 14321, 14323, 14327, 14341, 14347, 14369, 14387, 14389, 14401, 14407, 14411, 14419, 14423, 14431, 14437, 14447, 14449, 14461, 14479, 14489, 14503, 14519]
-private lemma pBlk33_ok : checkPrimesChunk 13967 pBlk33 = true := by decide +kernel
-
-private def pBlk34 : List ℕ := [14533, 14537, 14543, 14549, 14551, 14557, 14561, 14563, 14591, 14593, 14621, 14627, 14629, 14633, 14639, 14653, 14657, 14669, 14683, 14699, 14713, 14717, 14723, 14731, 14737, 14741, 14747, 14753, 14759, 14767, 14771, 14779, 14783, 14797, 14813, 14821, 14827, 14831, 14843, 14851, 14867, 14869, 14879, 14887, 14891, 14897, 14923, 14929, 14939, 14947]
-private lemma pBlk34_ok : checkPrimesChunk 14519 pBlk34 = true := by decide +kernel
-
-private def pBlk35 : List ℕ := [14951, 14957, 14969, 14983, 15013, 15017, 15031, 15053, 15061, 15073, 15077, 15083, 15091, 15101, 15107, 15121, 15131, 15137, 15139, 15149, 15161, 15173, 15187, 15193, 15199, 15217, 15227, 15233, 15241, 15259, 15263, 15269, 15271, 15277, 15287, 15289, 15299, 15307, 15313, 15319, 15329, 15331, 15349, 15359, 15361, 15373, 15377, 15383, 15391, 15401]
-private lemma pBlk35_ok : checkPrimesChunk 14947 pBlk35 = true := by decide +kernel
-
-private def pBlk36 : List ℕ := [15413, 15427, 15439, 15443, 15451, 15461, 15467, 15473, 15493, 15497, 15511, 15527, 15541, 15551, 15559, 15569, 15581, 15583, 15601, 15607, 15619, 15629, 15641, 15643, 15647, 15649, 15661, 15667, 15671, 15679, 15683, 15727, 15731, 15733, 15737, 15739, 15749, 15761, 15767, 15773, 15787, 15791, 15797, 15803, 15809, 15817, 15823, 15859, 15877, 15881]
-private lemma pBlk36_ok : checkPrimesChunk 15401 pBlk36 = true := by decide +kernel
-
-private def pBlk37 : List ℕ := [15887, 15889, 15901, 15907, 15913, 15919, 15923, 15937, 15959, 15971, 15973, 15991, 16001, 16007, 16033, 16057, 16061, 16063, 16067, 16069, 16073, 16087, 16091, 16097, 16103, 16111, 16127, 16139, 16141, 16183, 16187, 16189, 16193, 16217, 16223, 16229, 16231, 16249, 16253, 16267, 16273, 16301, 16319, 16333, 16339, 16349, 16361, 16363, 16369, 16381]
-private lemma pBlk37_ok : checkPrimesChunk 15881 pBlk37 = true := by decide +kernel
-
-private def pBlk38 : List ℕ := [16411, 16417, 16421, 16427, 16433, 16447, 16451, 16453, 16477, 16481, 16487, 16493, 16519, 16529, 16547, 16553, 16561, 16567, 16573, 16603, 16607, 16619, 16631, 16633, 16649, 16651, 16657, 16661, 16673, 16691, 16693, 16699, 16703, 16729, 16741, 16747, 16759, 16763, 16787, 16811, 16823, 16829, 16831, 16843, 16871, 16879, 16883, 16889, 16901, 16903]
-private lemma pBlk38_ok : checkPrimesChunk 16381 pBlk38 = true := by decide +kernel
-
-private def pBlk39 : List ℕ := [16921, 16927, 16931, 16937, 16943, 16963, 16979, 16981, 16987, 16993, 17011, 17021, 17027, 17029, 17033, 17041, 17047, 17053, 17077, 17093, 17099, 17107, 17117, 17123, 17137, 17159, 17167, 17183, 17189, 17191, 17203, 17207, 17209, 17231, 17239, 17257, 17291, 17293, 17299, 17317, 17321, 17327, 17333, 17341, 17351, 17359, 17377, 17383, 17387, 17389]
-private lemma pBlk39_ok : checkPrimesChunk 16903 pBlk39 = true := by decide +kernel
-
-private def pBlk40 : List ℕ := [17393, 17401, 17417, 17419, 17431, 17443, 17449, 17467, 17471, 17477, 17483, 17489, 17491, 17497, 17509, 17519, 17539, 17551, 17569, 17573, 17579, 17581, 17597, 17599, 17609, 17623, 17627, 17657, 17659, 17669, 17681, 17683, 17707, 17713, 17729, 17737, 17747, 17749, 17761, 17783, 17789, 17791, 17807, 17827, 17837, 17839, 17851, 17863, 17881, 17891]
-private lemma pBlk40_ok : checkPrimesChunk 17389 pBlk40 = true := by decide +kernel
-
-private def pBlk41 : List ℕ := [17903, 17909, 17911, 17921, 17923, 17929, 17939, 17957, 17959, 17971, 17977, 17981, 17987, 17989, 18013, 18041, 18043, 18047, 18049, 18059, 18061, 18077, 18089, 18097, 18119, 18121, 18127, 18131, 18133, 18143, 18149, 18169, 18181, 18191, 18199, 18211, 18217, 18223, 18229, 18233, 18251, 18253, 18257, 18269, 18287, 18289, 18301, 18307, 18311, 18313]
-private lemma pBlk41_ok : checkPrimesChunk 17891 pBlk41 = true := by decide +kernel
-
-private def pBlk42 : List ℕ := [18329, 18341, 18353, 18367, 18371, 18379, 18397, 18401, 18413, 18427, 18433, 18439, 18443, 18451, 18457, 18461, 18481, 18493, 18503, 18517, 18521, 18523, 18539, 18541, 18553, 18583, 18587, 18593, 18617, 18637, 18661, 18671, 18679, 18691, 18701, 18713, 18719, 18731, 18743, 18749, 18757, 18773, 18787, 18793, 18797, 18803, 18839, 18859, 18869, 18899]
-private lemma pBlk42_ok : checkPrimesChunk 18313 pBlk42 = true := by decide +kernel
-
-private def pBlk43 : List ℕ := [18911, 18913, 18917, 18919, 18947, 18959, 18973, 18979, 19001, 19009, 19013, 19031, 19037, 19051, 19069, 19073, 19079, 19081, 19087, 19121, 19139, 19141, 19157, 19163, 19181, 19183, 19207, 19211, 19213, 19219, 19231, 19237, 19249, 19259, 19267, 19273, 19289, 19301, 19309, 19319, 19333, 19373, 19379, 19381, 19387, 19391, 19403, 19417, 19421, 19423]
-private lemma pBlk43_ok : checkPrimesChunk 18899 pBlk43 = true := by decide +kernel
-
-private def pBlk44 : List ℕ := [19427, 19429, 19433, 19441, 19447, 19457, 19463, 19469, 19471, 19477, 19483, 19489, 19501, 19507, 19531, 19541, 19543, 19553, 19559, 19571, 19577, 19583, 19597, 19603, 19609, 19661, 19681, 19687, 19697, 19699, 19709, 19717, 19727, 19739, 19751, 19753, 19759, 19763, 19777, 19793, 19801, 19813, 19819, 19841, 19843, 19853, 19861, 19867, 19889, 19891]
-private lemma pBlk44_ok : checkPrimesChunk 19423 pBlk44 = true := by decide +kernel
-
-private def pBlk45 : List ℕ := [19913, 19919, 19927, 19937, 19949, 19961, 19963, 19973, 19979, 19991, 19993, 19997, 20011, 20021, 20023, 20029, 20047, 20051, 20063, 20071, 20089, 20101, 20107, 20113, 20117, 20123, 20129, 20143, 20147, 20149, 20161, 20173, 20177, 20183, 20201, 20219, 20231, 20233, 20249, 20261, 20269, 20287, 20297, 20323, 20327, 20333, 20341, 20347, 20353, 20357]
-private lemma pBlk45_ok : checkPrimesChunk 19891 pBlk45 = true := by decide +kernel
-
-private def pBlk46 : List ℕ := [20359, 20369, 20389, 20393, 20399, 20407, 20411, 20431, 20441, 20443, 20477, 20479, 20483, 20507, 20509, 20521, 20533, 20543, 20549, 20551, 20563, 20593, 20599, 20611, 20627, 20639, 20641, 20663, 20681, 20693, 20707, 20717, 20719, 20731, 20743, 20747, 20749, 20753, 20759, 20771, 20773, 20789, 20807, 20809, 20849, 20857, 20873, 20879, 20887, 20897]
-private lemma pBlk46_ok : checkPrimesChunk 20357 pBlk46 = true := by decide +kernel
-
-private def pBlk47 : List ℕ := [20899, 20903, 20921, 20929, 20939, 20947, 20959, 20963, 20981, 20983, 21001, 21011, 21013, 21017, 21019, 21023, 21031, 21059, 21061, 21067, 21089, 21101, 21107, 21121, 21139, 21143, 21149, 21157, 21163, 21169, 21179, 21187, 21191, 21193, 21211, 21221, 21227, 21247, 21269, 21277, 21283, 21313, 21317, 21319, 21323, 21341, 21347, 21377, 21379, 21383]
-private lemma pBlk47_ok : checkPrimesChunk 20897 pBlk47 = true := by decide +kernel
-
-private def pBlk48 : List ℕ := [21391, 21397, 21401, 21407, 21419, 21433, 21467, 21481, 21487, 21491, 21493, 21499, 21503, 21517, 21521, 21523, 21529, 21557, 21559, 21563, 21569, 21577, 21587, 21589, 21599, 21601, 21611, 21613, 21617, 21647, 21649, 21661, 21673, 21683, 21701, 21713, 21727, 21737, 21739, 21751, 21757, 21767, 21773, 21787, 21799, 21803, 21817, 21821, 21839, 21841]
-private lemma pBlk48_ok : checkPrimesChunk 21383 pBlk48 = true := by decide +kernel
-
-private def pBlk49 : List ℕ := [21851, 21859, 21863, 21871, 21881, 21893, 21911, 21929, 21937, 21943, 21961, 21977, 21991, 21997, 22003, 22013, 22027, 22031, 22037, 22039, 22051, 22063, 22067, 22073, 22079, 22091, 22093, 22109, 22111, 22123, 22129, 22133, 22147, 22153, 22157, 22159, 22171, 22189, 22193, 22229, 22247, 22259, 22271, 22273, 22277, 22279, 22283, 22291, 22303, 22307]
-private lemma pBlk49_ok : checkPrimesChunk 21841 pBlk49 = true := by decide +kernel
-
-private def pBlk50 : List ℕ := [22343, 22349, 22367, 22369, 22381, 22391, 22397, 22409, 22433, 22441, 22447, 22453, 22469, 22481, 22483, 22501, 22511, 22531, 22541, 22543, 22549, 22567, 22571, 22573, 22613, 22619, 22621, 22637, 22639, 22643, 22651, 22669, 22679, 22691, 22697, 22699, 22709, 22717, 22721, 22727, 22739, 22741, 22751, 22769, 22777, 22783, 22787, 22807, 22811, 22817]
-private lemma pBlk50_ok : checkPrimesChunk 22307 pBlk50 = true := by decide +kernel
-
-private def pBlk51 : List ℕ := [22853, 22859, 22861, 22871, 22877, 22901, 22907, 22921, 22937, 22943, 22961, 22963, 22973, 22993, 23003, 23011, 23017, 23021, 23027, 23029, 23039, 23041, 23053, 23057, 23059, 23063, 23071, 23081, 23087, 23099, 23117, 23131, 23143, 23159, 23167, 23173, 23189, 23197, 23201, 23203, 23209, 23227, 23251, 23269, 23279, 23291, 23293, 23297, 23311, 23321]
-private lemma pBlk51_ok : checkPrimesChunk 22817 pBlk51 = true := by decide +kernel
-
-private def pBlk52 : List ℕ := [23327, 23333, 23339, 23357, 23369, 23371, 23399, 23417, 23431, 23447, 23459, 23473, 23497, 23509, 23531, 23537, 23539, 23549, 23557, 23561, 23563, 23567, 23581, 23593, 23599, 23603, 23609, 23623, 23627, 23629, 23633, 23663, 23669, 23671, 23677, 23687, 23689, 23719, 23741, 23743, 23747, 23753, 23761, 23767, 23773, 23789, 23801, 23813, 23819, 23827]
-private lemma pBlk52_ok : checkPrimesChunk 23321 pBlk52 = true := by decide +kernel
-
-private def pBlk53 : List ℕ := [23831, 23833, 23857, 23869, 23873, 23879, 23887, 23893, 23899, 23909, 23911, 23917, 23929, 23957, 23971, 23977, 23981, 23993, 24001, 24007, 24019, 24023, 24029, 24043, 24049, 24061, 24071, 24077, 24083, 24091, 24097, 24103, 24107, 24109, 24113, 24121, 24133, 24137, 24151, 24169, 24179, 24181, 24197, 24203, 24223, 24229, 24239, 24247, 24251, 24281]
-private lemma pBlk53_ok : checkPrimesChunk 23827 pBlk53 = true := by decide +kernel
-
-private def pBlk54 : List ℕ := [24317, 24329, 24337, 24359, 24371, 24373, 24379, 24391, 24407, 24413, 24419, 24421, 24439, 24443, 24469, 24473, 24481, 24499, 24509, 24517, 24527, 24533, 24547, 24551, 24571, 24593, 24611, 24623, 24631, 24659, 24671, 24677, 24683, 24691, 24697, 24709, 24733, 24749, 24763, 24767, 24781, 24793, 24799, 24809, 24821, 24841, 24847, 24851, 24859, 24877]
-private lemma pBlk54_ok : checkPrimesChunk 24281 pBlk54 = true := by decide +kernel
-
-private def pBlk55 : List ℕ := [24889, 24907, 24917, 24919, 24923, 24943, 24953, 24967, 24971, 24977, 24979, 24989, 25013, 25031, 25033, 25037, 25057, 25073, 25087, 25097, 25111, 25117, 25121, 25127, 25147, 25153, 25163, 25169, 25171, 25183, 25189, 25219, 25229, 25237, 25243, 25247, 25253, 25261, 25301, 25303, 25307, 25309, 25321, 25339, 25343, 25349, 25357, 25367, 25373, 25391]
-private lemma pBlk55_ok : checkPrimesChunk 24877 pBlk55 = true := by decide +kernel
-
-private def pBlk56 : List ℕ := [25409, 25411, 25423, 25439, 25447, 25453, 25457, 25463, 25469, 25471, 25523, 25537, 25541, 25561, 25577, 25579, 25583, 25589, 25601, 25603, 25609, 25621, 25633, 25639, 25643, 25657, 25667, 25673, 25679, 25693, 25703, 25717, 25733, 25741, 25747, 25759, 25763, 25771, 25793, 25799, 25801, 25819, 25841, 25847, 25849, 25867, 25873, 25889, 25903, 25913]
-private lemma pBlk56_ok : checkPrimesChunk 25391 pBlk56 = true := by decide +kernel
-
-private def pBlk57 : List ℕ := [25919, 25931, 25933, 25939, 25943, 25951, 25969, 25981, 25997, 25999, 26003, 26017, 26021, 26029, 26041, 26053, 26083, 26099, 26107, 26111, 26113, 26119, 26141, 26153, 26161, 26171, 26177, 26183, 26189, 26203, 26209, 26227, 26237, 26249, 26251, 26261, 26263, 26267, 26293, 26297, 26309, 26317, 26321, 26339, 26347, 26357, 26371, 26387, 26393, 26399]
-private lemma pBlk57_ok : checkPrimesChunk 25913 pBlk57 = true := by decide +kernel
-
-private def pBlk58 : List ℕ := [26407, 26417, 26423, 26431, 26437, 26449, 26459, 26479, 26489, 26497, 26501, 26513, 26539, 26557, 26561, 26573, 26591, 26597, 26627, 26633, 26641, 26647, 26669, 26681, 26683, 26687, 26693, 26699, 26701, 26711, 26713, 26717, 26723, 26729, 26731, 26737, 26759, 26777, 26783, 26801, 26813, 26821, 26833, 26839, 26849, 26861, 26863, 26879, 26881, 26891]
-private lemma pBlk58_ok : checkPrimesChunk 26399 pBlk58 = true := by decide +kernel
-
-private def pBlk59 : List ℕ := [26893, 26903, 26921, 26927, 26947, 26951, 26953, 26959, 26981, 26987, 26993, 27011, 27017, 27031, 27043, 27059, 27061, 27067, 27073, 27077, 27091, 27103, 27107, 27109, 27127, 27143, 27179, 27191, 27197, 27211, 27239, 27241, 27253, 27259, 27271, 27277, 27281, 27283, 27299, 27329, 27337, 27361, 27367, 27397, 27407, 27409, 27427, 27431, 27437, 27449]
-private lemma pBlk59_ok : checkPrimesChunk 26891 pBlk59 = true := by decide +kernel
-
-private def pBlk60 : List ℕ := [27457]
-private lemma pBlk60_ok : checkPrimesChunk 27449 pBlk60 = true := by decide +kernel
-
-private def allPBlks : List (List ℕ) := [
-  pBlk0, pBlk1, pBlk2, pBlk3, pBlk4, pBlk5, pBlk6, pBlk7, pBlk8, pBlk9,
-  pBlk10, pBlk11, pBlk12, pBlk13, pBlk14, pBlk15, pBlk16, pBlk17, pBlk18, pBlk19,
-  pBlk20, pBlk21, pBlk22, pBlk23, pBlk24, pBlk25, pBlk26, pBlk27, pBlk28, pBlk29,
-  pBlk30, pBlk31, pBlk32, pBlk33, pBlk34, pBlk35, pBlk36, pBlk37, pBlk38, pBlk39,
-  pBlk40, pBlk41, pBlk42, pBlk43, pBlk44, pBlk45, pBlk46, pBlk47, pBlk48, pBlk49,
-  pBlk50, pBlk51, pBlk52, pBlk53, pBlk54, pBlk55, pBlk56, pBlk57, pBlk58, pBlk59,
-  pBlk60
-]
-
-private lemma allPBlks_ok : checkPrimesBlocks 1 allPBlks = true := by
-  dsimp [allPBlks]
-  have hL0 : pBlk0.getLastD 1 = 229 := by decide +kernel
-  rw [checkPrimesBlocks, pBlk0_ok, hL0, Bool.true_and]
-  have hL1 : pBlk1.getLastD 229 = 541 := by decide +kernel
-  rw [checkPrimesBlocks, pBlk1_ok, hL1, Bool.true_and]
-  have hL2 : pBlk2.getLastD 541 = 863 := by decide +kernel
-  rw [checkPrimesBlocks, pBlk2_ok, hL2, Bool.true_and]
-  have hL3 : pBlk3.getLastD 863 = 1223 := by decide +kernel
-  rw [checkPrimesBlocks, pBlk3_ok, hL3, Bool.true_and]
-  have hL4 : pBlk4.getLastD 1223 = 1583 := by decide +kernel
-  rw [checkPrimesBlocks, pBlk4_ok, hL4, Bool.true_and]
-  have hL5 : pBlk5.getLastD 1583 = 1987 := by decide +kernel
-  rw [checkPrimesBlocks, pBlk5_ok, hL5, Bool.true_and]
-  have hL6 : pBlk6.getLastD 1987 = 2357 := by decide +kernel
-  rw [checkPrimesBlocks, pBlk6_ok, hL6, Bool.true_and]
-  have hL7 : pBlk7.getLastD 2357 = 2741 := by decide +kernel
-  rw [checkPrimesBlocks, pBlk7_ok, hL7, Bool.true_and]
-  have hL8 : pBlk8.getLastD 2741 = 3181 := by decide +kernel
-  rw [checkPrimesBlocks, pBlk8_ok, hL8, Bool.true_and]
-  have hL9 : pBlk9.getLastD 3181 = 3571 := by decide +kernel
-  rw [checkPrimesBlocks, pBlk9_ok, hL9, Bool.true_and]
-  have hL10 : pBlk10.getLastD 3571 = 3989 := by decide +kernel
-  rw [checkPrimesBlocks, pBlk10_ok, hL10, Bool.true_and]
-  have hL11 : pBlk11.getLastD 3989 = 4409 := by decide +kernel
-  rw [checkPrimesBlocks, pBlk11_ok, hL11, Bool.true_and]
-  have hL12 : pBlk12.getLastD 4409 = 4831 := by decide +kernel
-  rw [checkPrimesBlocks, pBlk12_ok, hL12, Bool.true_and]
-  have hL13 : pBlk13.getLastD 4831 = 5279 := by decide +kernel
-  rw [checkPrimesBlocks, pBlk13_ok, hL13, Bool.true_and]
-  have hL14 : pBlk14.getLastD 5279 = 5693 := by decide +kernel
-  rw [checkPrimesBlocks, pBlk14_ok, hL14, Bool.true_and]
-  have hL15 : pBlk15.getLastD 5693 = 6133 := by decide +kernel
-  rw [checkPrimesBlocks, pBlk15_ok, hL15, Bool.true_and]
-  have hL16 : pBlk16.getLastD 6133 = 6571 := by decide +kernel
-  rw [checkPrimesBlocks, pBlk16_ok, hL16, Bool.true_and]
-  have hL17 : pBlk17.getLastD 6571 = 6997 := by decide +kernel
-  rw [checkPrimesBlocks, pBlk17_ok, hL17, Bool.true_and]
-  have hL18 : pBlk18.getLastD 6997 = 7499 := by decide +kernel
-  rw [checkPrimesBlocks, pBlk18_ok, hL18, Bool.true_and]
-  have hL19 : pBlk19.getLastD 7499 = 7919 := by decide +kernel
-  rw [checkPrimesBlocks, pBlk19_ok, hL19, Bool.true_and]
-  have hL20 : pBlk20.getLastD 7919 = 8387 := by decide +kernel
-  rw [checkPrimesBlocks, pBlk20_ok, hL20, Bool.true_and]
-  have hL21 : pBlk21.getLastD 8387 = 8831 := by decide +kernel
-  rw [checkPrimesBlocks, pBlk21_ok, hL21, Bool.true_and]
-  have hL22 : pBlk22.getLastD 8831 = 9283 := by decide +kernel
-  rw [checkPrimesBlocks, pBlk22_ok, hL22, Bool.true_and]
-  have hL23 : pBlk23.getLastD 9283 = 9733 := by decide +kernel
-  rw [checkPrimesBlocks, pBlk23_ok, hL23, Bool.true_and]
-  have hL24 : pBlk24.getLastD 9733 = 10177 := by decide +kernel
-  rw [checkPrimesBlocks, pBlk24_ok, hL24, Bool.true_and]
-  have hL25 : pBlk25.getLastD 10177 = 10657 := by decide +kernel
-  rw [checkPrimesBlocks, pBlk25_ok, hL25, Bool.true_and]
-  have hL26 : pBlk26.getLastD 10657 = 11149 := by decide +kernel
-  rw [checkPrimesBlocks, pBlk26_ok, hL26, Bool.true_and]
-  have hL27 : pBlk27.getLastD 11149 = 11657 := by decide +kernel
-  rw [checkPrimesBlocks, pBlk27_ok, hL27, Bool.true_and]
-  have hL28 : pBlk28.getLastD 11657 = 12109 := by decide +kernel
-  rw [checkPrimesBlocks, pBlk28_ok, hL28, Bool.true_and]
-  have hL29 : pBlk29.getLastD 12109 = 12553 := by decide +kernel
-  rw [checkPrimesBlocks, pBlk29_ok, hL29, Bool.true_and]
-  have hL30 : pBlk30.getLastD 12553 = 13007 := by decide +kernel
-  rw [checkPrimesBlocks, pBlk30_ok, hL30, Bool.true_and]
-  have hL31 : pBlk31.getLastD 13007 = 13499 := by decide +kernel
-  rw [checkPrimesBlocks, pBlk31_ok, hL31, Bool.true_and]
-  have hL32 : pBlk32.getLastD 13499 = 13967 := by decide +kernel
-  rw [checkPrimesBlocks, pBlk32_ok, hL32, Bool.true_and]
-  have hL33 : pBlk33.getLastD 13967 = 14519 := by decide +kernel
-  rw [checkPrimesBlocks, pBlk33_ok, hL33, Bool.true_and]
-  have hL34 : pBlk34.getLastD 14519 = 14947 := by decide +kernel
-  rw [checkPrimesBlocks, pBlk34_ok, hL34, Bool.true_and]
-  have hL35 : pBlk35.getLastD 14947 = 15401 := by decide +kernel
-  rw [checkPrimesBlocks, pBlk35_ok, hL35, Bool.true_and]
-  have hL36 : pBlk36.getLastD 15401 = 15881 := by decide +kernel
-  rw [checkPrimesBlocks, pBlk36_ok, hL36, Bool.true_and]
-  have hL37 : pBlk37.getLastD 15881 = 16381 := by decide +kernel
-  rw [checkPrimesBlocks, pBlk37_ok, hL37, Bool.true_and]
-  have hL38 : pBlk38.getLastD 16381 = 16903 := by decide +kernel
-  rw [checkPrimesBlocks, pBlk38_ok, hL38, Bool.true_and]
-  have hL39 : pBlk39.getLastD 16903 = 17389 := by decide +kernel
-  rw [checkPrimesBlocks, pBlk39_ok, hL39, Bool.true_and]
-  have hL40 : pBlk40.getLastD 17389 = 17891 := by decide +kernel
-  rw [checkPrimesBlocks, pBlk40_ok, hL40, Bool.true_and]
-  have hL41 : pBlk41.getLastD 17891 = 18313 := by decide +kernel
-  rw [checkPrimesBlocks, pBlk41_ok, hL41, Bool.true_and]
-  have hL42 : pBlk42.getLastD 18313 = 18899 := by decide +kernel
-  rw [checkPrimesBlocks, pBlk42_ok, hL42, Bool.true_and]
-  have hL43 : pBlk43.getLastD 18899 = 19423 := by decide +kernel
-  rw [checkPrimesBlocks, pBlk43_ok, hL43, Bool.true_and]
-  have hL44 : pBlk44.getLastD 19423 = 19891 := by decide +kernel
-  rw [checkPrimesBlocks, pBlk44_ok, hL44, Bool.true_and]
-  have hL45 : pBlk45.getLastD 19891 = 20357 := by decide +kernel
-  rw [checkPrimesBlocks, pBlk45_ok, hL45, Bool.true_and]
-  have hL46 : pBlk46.getLastD 20357 = 20897 := by decide +kernel
-  rw [checkPrimesBlocks, pBlk46_ok, hL46, Bool.true_and]
-  have hL47 : pBlk47.getLastD 20897 = 21383 := by decide +kernel
-  rw [checkPrimesBlocks, pBlk47_ok, hL47, Bool.true_and]
-  have hL48 : pBlk48.getLastD 21383 = 21841 := by decide +kernel
-  rw [checkPrimesBlocks, pBlk48_ok, hL48, Bool.true_and]
-  have hL49 : pBlk49.getLastD 21841 = 22307 := by decide +kernel
-  rw [checkPrimesBlocks, pBlk49_ok, hL49, Bool.true_and]
-  have hL50 : pBlk50.getLastD 22307 = 22817 := by decide +kernel
-  rw [checkPrimesBlocks, pBlk50_ok, hL50, Bool.true_and]
-  have hL51 : pBlk51.getLastD 22817 = 23321 := by decide +kernel
-  rw [checkPrimesBlocks, pBlk51_ok, hL51, Bool.true_and]
-  have hL52 : pBlk52.getLastD 23321 = 23827 := by decide +kernel
-  rw [checkPrimesBlocks, pBlk52_ok, hL52, Bool.true_and]
-  have hL53 : pBlk53.getLastD 23827 = 24281 := by decide +kernel
-  rw [checkPrimesBlocks, pBlk53_ok, hL53, Bool.true_and]
-  have hL54 : pBlk54.getLastD 24281 = 24877 := by decide +kernel
-  rw [checkPrimesBlocks, pBlk54_ok, hL54, Bool.true_and]
-  have hL55 : pBlk55.getLastD 24877 = 25391 := by decide +kernel
-  rw [checkPrimesBlocks, pBlk55_ok, hL55, Bool.true_and]
-  have hL56 : pBlk56.getLastD 25391 = 25913 := by decide +kernel
-  rw [checkPrimesBlocks, pBlk56_ok, hL56, Bool.true_and]
-  have hL57 : pBlk57.getLastD 25913 = 26399 := by decide +kernel
-  rw [checkPrimesBlocks, pBlk57_ok, hL57, Bool.true_and]
-  have hL58 : pBlk58.getLastD 26399 = 26891 := by decide +kernel
-  rw [checkPrimesBlocks, pBlk58_ok, hL58, Bool.true_and]
-  have hL59 : pBlk59.getLastD 26891 = 27449 := by decide +kernel
-  rw [checkPrimesBlocks, pBlk59_ok, hL59, Bool.true_and]
-  have hL60 : pBlk60.getLastD 27449 = 27457 := by decide +kernel
-  rw [checkPrimesBlocks, pBlk60_ok, hL60, Bool.true_and]
-  rfl
-
-private def primes3001 : List ℕ := allPBlks.flatten
-
-private lemma primes3001_ok : checkPrimesChunk 1 primes3001 = true :=
-  checkPrimesBlocks_sound 1 allPBlks allPBlks_ok
-
-private lemma primes3001_len : primes3001.length = 3001 := by
-  have hlen : allPBlks.map List.length = [
-    50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 1] := by decide +kernel
-  simp [primes3001, List.length_flatten, hlen]
-
-private lemma getElem_congr_list : ∀ {l₁ l₂ : List ℕ}, l₁ = l₂ → ∀ {i : ℕ} (h1 : i < l₁.length) (h2 : i < l₂.length),
-    l₁[i]'h1 = l₂[i]'h2
-  | _, _, rfl, _, _, _ => rfl
-
-private lemma my_getElem_congr_idx : ∀ {l : List ℕ} {i j : ℕ}, i = j → ∀ (h1 : i < l.length) (h2 : j < l.length),
-    l[i]'h1 = l[j]'h2
-  | _, _, _, rfl, _, _ => rfl
-
-private lemma checkPrimesChunk_pos :
-    ∀ (ps : List ℕ) (lo : ℕ), checkPrimesChunk lo ps = true → ∀ q ∈ ps, 0 < q
-  | [], _, _, _, hq => by simp at hq
-  | p :: rest, lo, h, q, hq => by
-    dsimp [checkPrimesChunk] at h
-    simp only [Bool.and_eq_true, decide_eq_true_eq] at h
-    rcases h with ⟨⟨⟨⟨hlt, _⟩, _⟩, _⟩, hrest⟩
-    simp only [List.mem_cons] at hq
-    rcases hq with rfl | hmem
+-- Step oeis-a165659.R1.H1: hypothesis H1 of reduction oeis-a165659.R1
+-- Credit: @JJYYY-JJY
+-- Finite check in the kernel: one pass over 0, 1, ..., 27457 counts the primes (trial division by the
+-- primes up to 317) and keeps the list of primes seen so far with their sum S; at the (n+1)-th prime
+-- q it computes R = the sum of q mod p over the earlier primes p and checks 2 R <= S < 3 R.
+-- The scan runs in chunks, each its own kernel computation, so memory stays small.
+
+namespace OMA.A165659Proof
+
+open Nat
+
+/-- The primes up to `317`, enough for trial division below `324 ^ 2 = 104976`. -/
+def smallPrimes : List ℕ :=
+  [2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47, 53, 59, 61, 67, 71, 73, 79, 83, 89, 97,
+    101, 103, 107, 109, 113, 127, 131, 137, 139, 149, 151, 157, 163, 167, 173, 179, 181, 191, 193,
+    197, 199, 211, 223, 227, 229, 233, 239, 241, 251, 257, 263, 269, 271, 277, 281, 283, 293, 307,
+    311, 313, 317]
+
+/-- Trial division by every `d` with `2 ≤ d ≤ 17`; decides primality below `18 ^ 2 = 324`. -/
+def isPrimeT (m : ℕ) : Bool :=
+  decide (2 ≤ m) && (List.range' 2 16).all (fun d => decide (m ≤ d) || m % d != 0)
+
+theorem isPrimeT_iff {m : ℕ} (hm : m < 324) : isPrimeT m = true ↔ m.Prime := by
+  unfold isPrimeT
+  simp only [Bool.and_eq_true, decide_eq_true_eq, List.all_eq_true, List.mem_range'_1,
+    Bool.or_eq_true, bne_iff_ne, ne_eq]
+  constructor
+  · rintro ⟨h2, hall⟩
+    by_contra hp
+    have hm0 : 0 < m := by omega
+    have hsq := Nat.minFac_sq_le_self hm0 hp
+    have hlt : m.minFac < m := (Nat.not_prime_iff_minFac_lt h2).1 hp
+    have hge : 2 ≤ m.minFac := (Nat.minFac_prime (by omega)).two_le
+    have h18 : m.minFac < 18 := by nlinarith
+    rcases hall m.minFac ⟨hge, by omega⟩ with h | h
     · omega
-    · exact checkPrimesChunk_pos rest p hrest q hmem
+    · exact h (Nat.mod_eq_zero_of_dvd (Nat.minFac_dvd m))
+  · intro hp
+    refine ⟨hp.two_le, fun d hd => ?_⟩
+    by_cases hdm : m ≤ d
+    · exact Or.inl hdm
+    · right
+      intro h0
+      rcases hp.eq_one_or_self_of_dvd d (Nat.dvd_of_mod_eq_zero h0) with h | h <;> omega
 
-private lemma nth_prime_eq (i : ℕ) (hi : i < 3001) :
-    Nat.nth Nat.Prime i = primes3001[i]'(by rw [primes3001_len]; exact hi) := by
-  have hcnt0 : Nat.count Nat.Prime (1 + 1) = 0 := by
-    rw [Nat.count_eq_zero ⟨2, Nat.prime_two⟩, Nat.nth_prime_zero_eq_two]
-  simpa using checkPrimesChunk_nth primes3001 1 0 primes3001_ok hcnt0 i (by rw [primes3001_len]; exact hi)
+theorem smallPrimes_complete : ∀ d < 324, isPrimeT d = true → d ∈ smallPrimes := by
+  decide +kernel
 
-private lemma sum_range_eq_list_take (f : ℕ → ℕ) (l : List ℕ) :
-    ∀ m (hm : m ≤ l.length), (∀ i (hi : i < m), f i = l[i]'(by omega)) →
-      ∑ i ∈ Finset.range m, f i = (l.take m).sum
-  | 0, _, _ => by simp
-  | m + 1, hm, hf => by
-    rw [Finset.sum_range_succ, List.take_succ_eq_append_getElem (by omega), List.sum_append, List.sum_singleton]
-    rw [sum_range_eq_list_take f l m (by omega) (fun i hi => hf i (by omega)), hf m (by omega)]
+theorem smallPrimes_two_le : ∀ d ∈ smallPrimes, 2 ≤ d := by decide +kernel
 
-private lemma sum_range_map_eq_list_take (g : ℕ → ℕ) (f : ℕ → ℕ) (l : List ℕ) :
-    ∀ m (hm : m ≤ l.length), (∀ i (hi : i < m), f i = l[i]'(by omega)) →
-      ∑ i ∈ Finset.range m, g (f i) = ((l.take m).map g).sum
-  | 0, _, _ => by simp
-  | m + 1, hm, hf => by
-    rw [Finset.sum_range_succ, List.take_succ_eq_append_getElem (by omega),
-      List.map_append, List.map_singleton, List.sum_append, List.sum_singleton]
-    rw [sum_range_map_eq_list_take g f l m (by omega) (fun i hi => hf i (by omega)), hf m (by omega)]
+/-- Trial division by `smallPrimes`; decides primality below `324 ^ 2`. -/
+def isPrimeB (m : ℕ) : Bool :=
+  decide (2 ≤ m) && smallPrimes.all (fun d => decide (m ≤ d) || m % d != 0)
 
-private lemma sum_map_flatten (f : ℕ → ℕ) (blks : List (List ℕ)) :
-    (blks.flatten.map f).sum = (blks.map (fun b => (b.map f).sum)).sum := by
-  induction blks with
-  | nil => rfl
-  | cons b rest ih => rw [List.flatten_cons, List.map_append, List.sum_append, ih]; simp
+theorem isPrimeB_iff {m : ℕ} (hm : m < 104976) : isPrimeB m = true ↔ m.Prime := by
+  unfold isPrimeB
+  simp only [Bool.and_eq_true, decide_eq_true_eq, List.all_eq_true, Bool.or_eq_true, bne_iff_ne,
+    ne_eq]
+  constructor
+  · rintro ⟨h2, hall⟩
+    by_contra hp
+    have hm0 : 0 < m := by omega
+    have hsq := Nat.minFac_sq_le_self hm0 hp
+    have hlt : m.minFac < m := (Nat.not_prime_iff_minFac_lt h2).1 hp
+    have hmp := Nat.minFac_prime (show m ≠ 1 by omega)
+    have h324 : m.minFac < 324 := by nlinarith
+    have hmem := smallPrimes_complete _ h324 ((isPrimeT_iff h324).2 hmp)
+    rcases hall _ hmem with h | h
+    · omega
+    · exact h (Nat.mod_eq_zero_of_dvd (Nat.minFac_dvd m))
+  · intro hp
+    refine ⟨hp.two_le, fun d hd => ?_⟩
+    by_cases hdm : m ≤ d
+    · exact Or.inl hdm
+    · right
+      intro h0
+      have := smallPrimes_two_le d hd
+      rcases hp.eq_one_or_self_of_dvd d (Nat.dvd_of_mod_eq_zero h0) with h | h <;> omega
 
-private lemma sum_map_flatten_reverse (f : ℕ → ℕ) (blks : List (List ℕ)) :
-    (blks.reverse.flatten.map f).sum = (blks.flatten.map f).sum := by
-  rw [sum_map_flatten, List.map_reverse, List.sum_reverse, ← sum_map_flatten]
+/-- The first `c` primes, in increasing order. -/
+noncomputable def primesBelow (c : ℕ) : List ℕ := (List.range c).map (nth Nat.Prime)
 
-private lemma sum_flatten_reverse (blks : List (List ℕ)) :
-    blks.reverse.flatten.sum = blks.flatten.sum := by
-  have h := sum_map_flatten_reverse id blks
-  simp only [List.map_id] at h
-  exact h
-
-private lemma nat_add_eq (a b : ℕ) : Nat.add a b = a + b := rfl
-private lemma nat_sub_eq (a b : ℕ) : Nat.sub a b = a - b := rfl
-private lemma nat_mul_eq (a b : ℕ) : Nat.mul a b = a * b := rfl
-private lemma nat_div_eq (a b : ℕ) : Nat.div a b = a / b := rfl
-private lemma nat_mod_eq (a b : ℕ) : Nat.mod a b = a % b := rfl
-
-private def remSum5 (pn1 a b c d e : ℕ) : ℕ :=
-  Nat.add (Nat.mod pn1 a)
-    (Nat.add (Nat.mod pn1 b)
-      (Nat.add (Nat.mod pn1 c)
-        (Nat.add (Nat.mod pn1 d) (Nat.mod pn1 e))))
-
-private def remSum10 (pn1 a b c d e f g h i j : ℕ) : ℕ :=
-  Nat.add (remSum5 pn1 a b c d e) (remSum5 pn1 f g h i j)
-
-private def remSumList (pn1 : ℕ) : List ℕ → ℕ
+/-- `rsum x l` is the sum of `x % q` over `q ∈ l`. -/
+def rsum (x : ℕ) : List ℕ → ℕ
   | [] => 0
-  | [a0] => Nat.mod pn1 a0
-  | [a0, a1] => Nat.add (Nat.mod pn1 a0) (Nat.mod pn1 a1)
-  | [a0, a1, a2] => Nat.add (Nat.mod pn1 a0) (Nat.add (Nat.mod pn1 a1) (Nat.mod pn1 a2))
-  | [a0, a1, a2, a3] => Nat.add (Nat.mod pn1 a0) (Nat.add (Nat.mod pn1 a1) (Nat.add (Nat.mod pn1 a2) (Nat.mod pn1 a3)))
-  | [a0, a1, a2, a3, a4] => remSum5 pn1 a0 a1 a2 a3 a4
-  | [a0, a1, a2, a3, a4, a5] => Nat.add (remSum5 pn1 a0 a1 a2 a3 a4) (Nat.mod pn1 a5)
-  | [a0, a1, a2, a3, a4, a5, a6] => Nat.add (remSum5 pn1 a0 a1 a2 a3 a4) (Nat.add (Nat.mod pn1 a5) (Nat.mod pn1 a6))
-  | [a0, a1, a2, a3, a4, a5, a6, a7] => Nat.add (remSum5 pn1 a0 a1 a2 a3 a4) (Nat.add (Nat.mod pn1 a5) (Nat.add (Nat.mod pn1 a6) (Nat.mod pn1 a7)))
-  | [a0, a1, a2, a3, a4, a5, a6, a7, a8] => Nat.add (remSum5 pn1 a0 a1 a2 a3 a4) (Nat.add (Nat.mod pn1 a5) (Nat.add (Nat.mod pn1 a6) (Nat.add (Nat.mod pn1 a7) (Nat.mod pn1 a8))))
-  | a0 :: a1 :: a2 :: a3 :: a4 :: a5 :: a6 :: a7 :: a8 :: a9 :: qs =>
-    Nat.add (remSum10 pn1 a0 a1 a2 a3 a4 a5 a6 a7 a8 a9) (remSumList pn1 qs)
+  | q :: l => x % q + rsum x l
 
-private lemma remSumList_eq (pn1 : ℕ) (l : List ℕ) :
-    remSumList pn1 l = (l.map (fun q => pn1 % q)).sum := by
-  match l with
+theorem rsum_eq (x : ℕ) : ∀ l : List ℕ, rsum x l = (l.map (fun q => x % q)).sum
   | [] => rfl
-  | [a0] => simp [remSumList, nat_mod_eq]
-  | [a0, a1] => simp [remSumList, nat_mod_eq]
-  | [a0, a1, a2] => simp [remSumList, nat_mod_eq]
-  | [a0, a1, a2, a3] => simp [remSumList, nat_mod_eq]
-  | [a0, a1, a2, a3, a4] => simp [remSumList, remSum5, nat_mod_eq]
-  | [a0, a1, a2, a3, a4, a5] => simp [remSumList, remSum5, nat_mod_eq, Nat.add_assoc]
-  | [a0, a1, a2, a3, a4, a5, a6] => simp [remSumList, remSum5, nat_mod_eq, Nat.add_assoc]
-  | [a0, a1, a2, a3, a4, a5, a6, a7] => simp [remSumList, remSum5, nat_mod_eq, Nat.add_assoc]
-  | [a0, a1, a2, a3, a4, a5, a6, a7, a8] => simp [remSumList, remSum5, nat_mod_eq, Nat.add_assoc]
-  | a0 :: a1 :: a2 :: a3 :: a4 :: a5 :: a6 :: a7 :: a8 :: a9 :: qs =>
-    have ih := remSumList_eq pn1 qs
-    simp only [remSumList, remSum10, remSum5, nat_add_eq, nat_mod_eq, List.map_cons, List.sum_cons]
-    rw [ih]; omega
+  | q :: l => by rw [rsum, rsum_eq x l, List.map_cons, List.sum_cons]
 
-private lemma primes3001_pos : ∀ q ∈ primes3001, 0 < q :=
-  checkPrimesChunk_pos primes3001 1 primes3001_ok
+theorem rsum_reverse (x : ℕ) (l : List ℕ) : rsum x l.reverse = rsum x l := by
+  rw [rsum_eq, rsum_eq, List.map_reverse, List.sum_reverse]
 
-private def listMin (d : ℕ) : List ℕ → ℕ
-  | [] => d
-  | x :: xs => Nat.min x (listMin d xs)
+def ok (c S R : ℕ) : Bool :=
+  decide (c = 0) || decide (c = 2) || (decide (2 * R ≤ S) && decide (S < 3 * R))
 
-private def listMax (d : ℕ) : List ℕ → ℕ
-  | [] => d
-  | x :: xs => Nat.max x (listMax d xs)
+/-- `go f x c L S` scans `x, x + 1, ..., x + f - 1`, where `c` is the number of primes below `x`,
+`L` the list of them (largest first) and `S` their sum. At each prime `x` it checks `ok c S R`
+with `R` the sum of `x % q` over `q ∈ L`. It returns the state after the scan, or `none` if a
+check failed. -/
+def go : ℕ → ℕ → ℕ → List ℕ → ℕ → Option (ℕ × ℕ × List ℕ × ℕ)
+  | 0, x, c, L, S => some (x, c, L, S)
+  | f + 1, x, c, L, S =>
+    if isPrimeB x then
+      if ok c S (rsum x L) = true then go f (x + 1) (c + 1) (x :: L) (S + x) else none
+    else go f (x + 1) c L S
 
-private lemma listMin_spec (d : ℕ) (l : List ℕ) :
-    listMin d l ≤ d ∧ (∀ x ∈ l, listMin d l ≤ x) ∧ (0 < d → (∀ x ∈ l, 0 < x) → 0 < listMin d l) := by
-  induction l with
-  | nil => simp [listMin]
-  | cons a as ih =>
-    refine ⟨le_trans (Nat.min_le_right _ _) ih.1, ?_, fun hd hpos => ?_⟩
-    · intro x hx
-      simp only [List.mem_cons] at hx
-      rcases hx with rfl | hmem
-      · exact Nat.min_le_left _ _
-      · exact le_trans (Nat.min_le_right _ _) (ih.2.1 x hmem)
-    · have ha : 0 < a := hpos a (by simp)
-      have hrest : 0 < listMin d as := ih.2.2 hd (fun x hx => hpos x (by simp [hx]))
-      exact Nat.lt_min.mpr ⟨ha, hrest⟩
+theorem go_chunk_aux : ∀ (f g x c : ℕ) (L : List ℕ) (S x' c' : ℕ) (L' : List ℕ) (S' : ℕ),
+    go f x c L S = some (x', c', L', S') → go (f + g) x c L S = go g x' c' L' S'
+  | 0, g, x, c, L, S, x', c', L', S', h => by
+    simp only [go, Option.some.injEq, Prod.mk.injEq] at h
+    obtain ⟨rfl, rfl, rfl, rfl⟩ := h
+    rw [Nat.zero_add]
+  | f + 1, g, x, c, L, S, x', c', L', S', h => by
+    rw [show f + 1 + g = (f + g) + 1 by omega, go]
+    rw [go] at h
+    by_cases hpx : isPrimeB x = true
+    · rw [if_pos hpx] at h ⊢
+      by_cases hok : ok c S (rsum x L) = true
+      · rw [if_pos hok] at h ⊢
+        exact go_chunk_aux f g _ _ _ _ x' c' L' S' h
+      · rw [if_neg hok] at h
+        simp at h
+    · rw [if_neg hpx] at h ⊢
+      exact go_chunk_aux f g _ _ _ _ x' c' L' S' h
 
-private lemma listMax_spec (d : ℕ) (l : List ℕ) :
-    d ≤ listMax d l ∧ ∀ x ∈ l, x ≤ listMax d l := by
-  induction l with
-  | nil => simp [listMax]
-  | cons a as ih =>
-    refine ⟨le_trans ih.1 (Nat.le_max_right _ _), ?_⟩
-    intro x hx
-    simp only [List.mem_cons] at hx
-    rcases hx with rfl | hmem
-    · exact Nat.le_max_left _ _
-    · exact le_trans (ih.2 x hmem) (Nat.le_max_right _ _)
+theorem go_chunk {f g x c : ℕ} {L : List ℕ} {S x' c' : ℕ} {L' : List ℕ} {S' : ℕ}
+    (h : go f x c L S = some (x', c', L', S')) : go (f + g) x c L S = go g x' c' L' S' :=
+  go_chunk_aux f g x c L S x' c' L' S' h
 
-private inductive RemTree
-  | leaf (lo hi len sm : ℕ) (ps : List ℕ)
-  | node (lo hi len sm : ℕ) (l r : RemTree)
-
-private def RemTree.lo : RemTree → ℕ
-  | .leaf lo _ _ _ _ => lo
-  | .node lo _ _ _ _ _ => lo
-
-private def RemTree.hi : RemTree → ℕ
-  | .leaf _ hi _ _ _ => hi
-  | .node _ hi _ _ _ _ => hi
-
-private def RemTree.len : RemTree → ℕ
-  | .leaf _ _ len _ _ => len
-  | .node _ _ len _ _ _ => len
-
-private def RemTree.sm : RemTree → ℕ
-  | .leaf _ _ _ sm _ => sm
-  | .node _ _ _ sm _ _ => sm
-
-private def RemTree.flatten : RemTree → List ℕ
-  | .leaf _ _ _ _ ps => ps
-  | .node _ _ _ _ l r => l.flatten ++ r.flatten
-
-private def TreeInv : RemTree → Prop
-  | .leaf lo hi len sm ps =>
-    0 < lo ∧ (∀ q ∈ ps, lo ≤ q ∧ q ≤ hi) ∧ ps.length = len ∧ ps.sum = sm
-  | .node lo hi len sm l r =>
-    0 < lo ∧ (∀ q ∈ l.flatten ++ r.flatten, lo ≤ q ∧ q ≤ hi) ∧
-    (l.flatten ++ r.flatten).length = len ∧ (l.flatten ++ r.flatten).sum = sm ∧
-    TreeInv l ∧ TreeInv r
-
-private lemma treeInv_bounds : ∀ t, TreeInv t → 0 < t.lo ∧ (∀ q ∈ t.flatten, t.lo ≤ q ∧ q ≤ t.hi) ∧ t.flatten.length = t.len ∧ t.flatten.sum = t.sm
-  | .leaf _ _ _ _ _, h => h
-  | .node _ _ _ _ _ _, ⟨h1, h2, h3, h4, _, _⟩ => ⟨h1, h2, h3, h4⟩
-
-private def mkLeaf : List ℕ → RemTree
-  | [] => .leaf 1 1 0 0 []
-  | x :: xs => .leaf (listMin x xs) (listMax x xs) (x :: xs).length (x :: xs).sum (x :: xs)
-
-private lemma mkLeaf_inv : ∀ ps, (∀ q ∈ ps, 0 < q) → TreeInv (mkLeaf ps) ∧ (mkLeaf ps).flatten = ps
-  | [], _ => ⟨⟨Nat.zero_lt_one, fun q hq => by simp at hq, rfl, rfl⟩, rfl⟩
-  | x :: xs, hpos => by
-    have hx : 0 < x := hpos x (by simp)
-    have hxs : ∀ q ∈ xs, 0 < q := fun q hq => hpos q (by simp [hq])
-    have hmin := listMin_spec x xs
-    have hmax := listMax_spec x xs
-    refine ⟨⟨hmin.2.2 hx hxs, fun q hq => ?_, rfl, rfl⟩, rfl⟩
-    simp only [List.mem_cons] at hq
-    rcases hq with rfl | hmem
-    · exact ⟨hmin.1, hmax.1⟩
-    · exact ⟨hmin.2.1 q hmem, hmax.2 q hmem⟩
-
-private def mergeTree (t1 t2 : RemTree) : RemTree :=
-  .node (Nat.min t1.lo t2.lo) (Nat.max t1.hi t2.hi)
-    (Nat.add t1.len t2.len) (Nat.add t1.sm t2.sm) t1 t2
-
-private lemma mergeTree_inv (t1 t2 : RemTree) (ht1 : TreeInv t1) (ht2 : TreeInv t2) :
-    TreeInv (mergeTree t1 t2) ∧ (mergeTree t1 t2).flatten = t1.flatten ++ t2.flatten := by
-  have hb1 := treeInv_bounds t1 ht1
-  have hb2 := treeInv_bounds t2 ht2
-  refine ⟨⟨Nat.lt_min.mpr ⟨hb1.1, hb2.1⟩, ?_, ?_, ?_, ht1, ht2⟩, rfl⟩
-  · intro q hq
-    rw [List.mem_append] at hq
-    rcases hq with hq1 | hq2
-    · exact ⟨le_trans (Nat.min_le_left _ _) (hb1.2.1 q hq1).1, le_trans (hb1.2.1 q hq1).2 (Nat.le_max_left _ _)⟩
-    · exact ⟨le_trans (Nat.min_le_right _ _) (hb2.2.1 q hq2).1, le_trans (hb2.2.1 q hq2).2 (Nat.le_max_right _ _)⟩
-  · simp [hb1.2.2.1, hb2.2.2.1]
-  · simp [hb1.2.2.2, hb2.2.2.2]
-
-private lemma map_sub_sum (pn1 c : ℕ) (ps : List ℕ) (hc : ∀ q ∈ ps, c * q ≤ pn1) :
-    c * ps.sum ≤ ps.length * pn1 ∧ (ps.map (fun q => pn1 - c * q)).sum = ps.length * pn1 - c * ps.sum := by
-  induction ps with
-  | nil => simp
-  | cons q qs ih =>
-    have hcq : c * q ≤ pn1 := hc q (by simp)
-    have ih' := ih (fun x hx => hc x (by simp [hx]))
-    simp only [List.sum_cons, List.length_cons, List.map_cons, Nat.add_mul, Nat.one_mul, Nat.mul_add]
-    have := ih'.1
-    refine ⟨by omega, ?_⟩
-    rw [ih'.2]
+theorem go_sound : ∀ (f x c : ℕ) (L : List ℕ) (S x' c' : ℕ) (L' : List ℕ) (S' : ℕ),
+    go f x c L S = some (x', c', L', S') → x + f ≤ 104976 →
+    count Nat.Prime x = c → L = (primesBelow c).reverse → S = (primesBelow c).sum →
+    count Nat.Prime (x + f) = c' ∧
+    ∀ n, c ≤ n → 1 ≤ n → n ≠ 2 → nth Nat.Prime n < x + f →
+      2 * rsum (nth Nat.Prime n) (primesBelow n) ≤ (primesBelow n).sum ∧
+        (primesBelow n).sum < 3 * rsum (nth Nat.Prime n) (primesBelow n)
+  | 0, x, c, L, S, x', c', L', S', h, _, hc, _, _ => by
+    simp only [go, Option.some.injEq, Prod.mk.injEq] at h
+    refine ⟨by rw [Nat.add_zero, hc]; exact h.2.1, fun n hn _ _ hlt => ?_⟩
+    exfalso
+    have hle : x ≤ nth Nat.Prime n :=
+      (Nat.count_le_iff_le_nth Nat.infinite_setOfPred_prime).1 (hc ▸ hn)
     omega
+  | f + 1, x, c, L, S, x', c', L', S', h, hb, hc, hL, hS => by
+    have hx : x < 104976 := by omega
+    rw [go] at h
+    by_cases hpx : isPrimeB x = true
+    · rw [if_pos hpx] at h
+      by_cases hok : ok c S (rsum x L) = true
+      · rw [if_pos hok] at h
+        have hxp : x.Prime := (isPrimeB_iff hx).1 hpx
+        have hnth : nth Nat.Prime c = x := hc ▸ Nat.nth_count hxp
+        have hc' : count Nat.Prime (x + 1) = c + 1 := by simp [Nat.count_succ, hc, hxp]
+        have hpb : primesBelow (c + 1) = primesBelow c ++ [x] := by
+          simp [primesBelow, List.range_succ, hnth]
+        obtain ⟨h1, h2⟩ := go_sound f (x + 1) (c + 1) (x :: L) (S + x) x' c' L' S' h (by omega)
+          hc' (by rw [hpb, hL]; simp) (by rw [hpb, List.sum_append, hS]; simp)
+        refine ⟨by rw [show x + (f + 1) = x + 1 + f by omega]; exact h1,
+          fun n hn h1n h2n hlt => ?_⟩
+        rcases Nat.lt_or_ge n (c + 1) with hlt' | hge
+        · obtain rfl : n = c := by omega
+          unfold ok at hok
+          simp only [Bool.or_eq_true, Bool.and_eq_true, decide_eq_true_eq] at hok
+          rw [hnth, ← rsum_reverse, ← hL, ← hS]
+          rcases hok with (h0 | h0) | h0
+          · omega
+          · omega
+          · exact h0
+        · exact h2 n hge h1n h2n (by omega)
+      · rw [if_neg hok] at h
+        simp at h
+    · rw [if_neg hpx] at h
+      have hxp : ¬ x.Prime := fun hh => hpx ((isPrimeB_iff hx).2 hh)
+      have hc' : count Nat.Prime (x + 1) = c := by simp [Nat.count_succ, hc, hxp]
+      obtain ⟨h1, h2⟩ := go_sound f (x + 1) c L S x' c' L' S' h (by omega) hc' hL hS
+      exact ⟨by rw [show x + (f + 1) = x + 1 + f by omega]; exact h1,
+        fun n hn h1n h2n hlt => h2 n hn h1n h2n (by omega)⟩
 
-private lemma rem_sum_shortcut {pn1 lo hi len sm : ℕ} {ps : List ℕ}
-    (_hlo_pos : 0 < lo) (hbnd : ∀ q ∈ ps, lo ≤ q ∧ q ≤ hi)
-    (hlen : ps.length = len) (hsm : ps.sum = sm)
-    (hlt : pn1 < (pn1 / hi + 1) * lo) :
-    len * pn1 - (pn1 / hi) * sm = (ps.map (fun q => pn1 % q)).sum := by
-  set c := pn1 / hi
-  have hcq_le : ∀ q ∈ ps, c * q ≤ pn1 := by
-    intro q hq
-    have hq2 := (hbnd q hq).2
-    calc c * q ≤ c * hi := Nat.mul_le_mul_left c hq2
-      _ ≤ pn1 := Nat.div_mul_le_self pn1 hi
-  have hmod_map : ps.map (fun q => pn1 % q) = ps.map (fun q => pn1 - c * q) := by
-    refine List.map_congr_left (fun q hq => ?_)
-    have hq1 := (hbnd q hq).1
-    have hle_cq := hcq_le q hq
-    have hlt_cq : pn1 < c * q + q := by
-      have h1 : (c + 1) * lo ≤ (c + 1) * q := Nat.mul_le_mul_left (c + 1) hq1
-      have h2 : (c + 1) * q = c * q + q := by ring
-      omega
-    have hdiv : pn1 = q * c + (pn1 - c * q) := by
-      rw [Nat.mul_comm q c]
-      omega
-    nth_rw 1 [hdiv]
-    rw [Nat.mul_add_mod_self_left, Nat.mod_eq_of_lt (by omega)]
-  rw [hmod_map, ← hlen, ← hsm]
-  exact (map_sub_sum pn1 c ps hcq_le).2.symm
+set_option maxRecDepth 100000 in
+/-- The first `3001` primes, largest first. Between chunks the scan's list of the primes seen so
+far is written as a suffix `P.drop k` of this list; the kernel checks each such state. -/
+def P : List ℕ := [
+  27457, 27449, 27437, 27431, 27427, 27409, 27407, 27397, 27367, 27361, 27337, 27329, 27299, 27283, 27281, 27277,
+  27271, 27259, 27253, 27241, 27239, 27211, 27197, 27191, 27179, 27143, 27127, 27109, 27107, 27103, 27091, 27077,
+  27073, 27067, 27061, 27059, 27043, 27031, 27017, 27011, 26993, 26987, 26981, 26959, 26953, 26951, 26947, 26927,
+  26921, 26903, 26893, 26891, 26881, 26879, 26863, 26861, 26849, 26839, 26833, 26821, 26813, 26801, 26783, 26777,
+  26759, 26737, 26731, 26729, 26723, 26717, 26713, 26711, 26701, 26699, 26693, 26687, 26683, 26681, 26669, 26647,
+  26641, 26633, 26627, 26597, 26591, 26573, 26561, 26557, 26539, 26513, 26501, 26497, 26489, 26479, 26459, 26449,
+  26437, 26431, 26423, 26417, 26407, 26399, 26393, 26387, 26371, 26357, 26347, 26339, 26321, 26317, 26309, 26297,
+  26293, 26267, 26263, 26261, 26251, 26249, 26237, 26227, 26209, 26203, 26189, 26183, 26177, 26171, 26161, 26153,
+  26141, 26119, 26113, 26111, 26107, 26099, 26083, 26053, 26041, 26029, 26021, 26017, 26003, 25999, 25997, 25981,
+  25969, 25951, 25943, 25939, 25933, 25931, 25919, 25913, 25903, 25889, 25873, 25867, 25849, 25847, 25841, 25819,
+  25801, 25799, 25793, 25771, 25763, 25759, 25747, 25741, 25733, 25717, 25703, 25693, 25679, 25673, 25667, 25657,
+  25643, 25639, 25633, 25621, 25609, 25603, 25601, 25589, 25583, 25579, 25577, 25561, 25541, 25537, 25523, 25471,
+  25469, 25463, 25457, 25453, 25447, 25439, 25423, 25411, 25409, 25391, 25373, 25367, 25357, 25349, 25343, 25339,
+  25321, 25309, 25307, 25303, 25301, 25261, 25253, 25247, 25243, 25237, 25229, 25219, 25189, 25183, 25171, 25169,
+  25163, 25153, 25147, 25127, 25121, 25117, 25111, 25097, 25087, 25073, 25057, 25037, 25033, 25031, 25013, 24989,
+  24979, 24977, 24971, 24967, 24953, 24943, 24923, 24919, 24917, 24907, 24889, 24877, 24859, 24851, 24847, 24841,
+  24821, 24809, 24799, 24793, 24781, 24767, 24763, 24749, 24733, 24709, 24697, 24691, 24683, 24677, 24671, 24659,
+  24631, 24623, 24611, 24593, 24571, 24551, 24547, 24533, 24527, 24517, 24509, 24499, 24481, 24473, 24469, 24443,
+  24439, 24421, 24419, 24413, 24407, 24391, 24379, 24373, 24371, 24359, 24337, 24329, 24317, 24281, 24251, 24247,
+  24239, 24229, 24223, 24203, 24197, 24181, 24179, 24169, 24151, 24137, 24133, 24121, 24113, 24109, 24107, 24103,
+  24097, 24091, 24083, 24077, 24071, 24061, 24049, 24043, 24029, 24023, 24019, 24007, 24001, 23993, 23981, 23977,
+  23971, 23957, 23929, 23917, 23911, 23909, 23899, 23893, 23887, 23879, 23873, 23869, 23857, 23833, 23831, 23827,
+  23819, 23813, 23801, 23789, 23773, 23767, 23761, 23753, 23747, 23743, 23741, 23719, 23689, 23687, 23677, 23671,
+  23669, 23663, 23633, 23629, 23627, 23623, 23609, 23603, 23599, 23593, 23581, 23567, 23563, 23561, 23557, 23549,
+  23539, 23537, 23531, 23509, 23497, 23473, 23459, 23447, 23431, 23417, 23399, 23371, 23369, 23357, 23339, 23333,
+  23327, 23321, 23311, 23297, 23293, 23291, 23279, 23269, 23251, 23227, 23209, 23203, 23201, 23197, 23189, 23173,
+  23167, 23159, 23143, 23131, 23117, 23099, 23087, 23081, 23071, 23063, 23059, 23057, 23053, 23041, 23039, 23029,
+  23027, 23021, 23017, 23011, 23003, 22993, 22973, 22963, 22961, 22943, 22937, 22921, 22907, 22901, 22877, 22871,
+  22861, 22859, 22853, 22817, 22811, 22807, 22787, 22783, 22777, 22769, 22751, 22741, 22739, 22727, 22721, 22717,
+  22709, 22699, 22697, 22691, 22679, 22669, 22651, 22643, 22639, 22637, 22621, 22619, 22613, 22573, 22571, 22567,
+  22549, 22543, 22541, 22531, 22511, 22501, 22483, 22481, 22469, 22453, 22447, 22441, 22433, 22409, 22397, 22391,
+  22381, 22369, 22367, 22349, 22343, 22307, 22303, 22291, 22283, 22279, 22277, 22273, 22271, 22259, 22247, 22229,
+  22193, 22189, 22171, 22159, 22157, 22153, 22147, 22133, 22129, 22123, 22111, 22109, 22093, 22091, 22079, 22073,
+  22067, 22063, 22051, 22039, 22037, 22031, 22027, 22013, 22003, 21997, 21991, 21977, 21961, 21943, 21937, 21929,
+  21911, 21893, 21881, 21871, 21863, 21859, 21851, 21841, 21839, 21821, 21817, 21803, 21799, 21787, 21773, 21767,
+  21757, 21751, 21739, 21737, 21727, 21713, 21701, 21683, 21673, 21661, 21649, 21647, 21617, 21613, 21611, 21601,
+  21599, 21589, 21587, 21577, 21569, 21563, 21559, 21557, 21529, 21523, 21521, 21517, 21503, 21499, 21493, 21491,
+  21487, 21481, 21467, 21433, 21419, 21407, 21401, 21397, 21391, 21383, 21379, 21377, 21347, 21341, 21323, 21319,
+  21317, 21313, 21283, 21277, 21269, 21247, 21227, 21221, 21211, 21193, 21191, 21187, 21179, 21169, 21163, 21157,
+  21149, 21143, 21139, 21121, 21107, 21101, 21089, 21067, 21061, 21059, 21031, 21023, 21019, 21017, 21013, 21011,
+  21001, 20983, 20981, 20963, 20959, 20947, 20939, 20929, 20921, 20903, 20899, 20897, 20887, 20879, 20873, 20857,
+  20849, 20809, 20807, 20789, 20773, 20771, 20759, 20753, 20749, 20747, 20743, 20731, 20719, 20717, 20707, 20693,
+  20681, 20663, 20641, 20639, 20627, 20611, 20599, 20593, 20563, 20551, 20549, 20543, 20533, 20521, 20509, 20507,
+  20483, 20479, 20477, 20443, 20441, 20431, 20411, 20407, 20399, 20393, 20389, 20369, 20359, 20357, 20353, 20347,
+  20341, 20333, 20327, 20323, 20297, 20287, 20269, 20261, 20249, 20233, 20231, 20219, 20201, 20183, 20177, 20173,
+  20161, 20149, 20147, 20143, 20129, 20123, 20117, 20113, 20107, 20101, 20089, 20071, 20063, 20051, 20047, 20029,
+  20023, 20021, 20011, 19997, 19993, 19991, 19979, 19973, 19963, 19961, 19949, 19937, 19927, 19919, 19913, 19891,
+  19889, 19867, 19861, 19853, 19843, 19841, 19819, 19813, 19801, 19793, 19777, 19763, 19759, 19753, 19751, 19739,
+  19727, 19717, 19709, 19699, 19697, 19687, 19681, 19661, 19609, 19603, 19597, 19583, 19577, 19571, 19559, 19553,
+  19543, 19541, 19531, 19507, 19501, 19489, 19483, 19477, 19471, 19469, 19463, 19457, 19447, 19441, 19433, 19429,
+  19427, 19423, 19421, 19417, 19403, 19391, 19387, 19381, 19379, 19373, 19333, 19319, 19309, 19301, 19289, 19273,
+  19267, 19259, 19249, 19237, 19231, 19219, 19213, 19211, 19207, 19183, 19181, 19163, 19157, 19141, 19139, 19121,
+  19087, 19081, 19079, 19073, 19069, 19051, 19037, 19031, 19013, 19009, 19001, 18979, 18973, 18959, 18947, 18919,
+  18917, 18913, 18911, 18899, 18869, 18859, 18839, 18803, 18797, 18793, 18787, 18773, 18757, 18749, 18743, 18731,
+  18719, 18713, 18701, 18691, 18679, 18671, 18661, 18637, 18617, 18593, 18587, 18583, 18553, 18541, 18539, 18523,
+  18521, 18517, 18503, 18493, 18481, 18461, 18457, 18451, 18443, 18439, 18433, 18427, 18413, 18401, 18397, 18379,
+  18371, 18367, 18353, 18341, 18329, 18313, 18311, 18307, 18301, 18289, 18287, 18269, 18257, 18253, 18251, 18233,
+  18229, 18223, 18217, 18211, 18199, 18191, 18181, 18169, 18149, 18143, 18133, 18131, 18127, 18121, 18119, 18097,
+  18089, 18077, 18061, 18059, 18049, 18047, 18043, 18041, 18013, 17989, 17987, 17981, 17977, 17971, 17959, 17957,
+  17939, 17929, 17923, 17921, 17911, 17909, 17903, 17891, 17881, 17863, 17851, 17839, 17837, 17827, 17807, 17791,
+  17789, 17783, 17761, 17749, 17747, 17737, 17729, 17713, 17707, 17683, 17681, 17669, 17659, 17657, 17627, 17623,
+  17609, 17599, 17597, 17581, 17579, 17573, 17569, 17551, 17539, 17519, 17509, 17497, 17491, 17489, 17483, 17477,
+  17471, 17467, 17449, 17443, 17431, 17419, 17417, 17401, 17393, 17389, 17387, 17383, 17377, 17359, 17351, 17341,
+  17333, 17327, 17321, 17317, 17299, 17293, 17291, 17257, 17239, 17231, 17209, 17207, 17203, 17191, 17189, 17183,
+  17167, 17159, 17137, 17123, 17117, 17107, 17099, 17093, 17077, 17053, 17047, 17041, 17033, 17029, 17027, 17021,
+  17011, 16993, 16987, 16981, 16979, 16963, 16943, 16937, 16931, 16927, 16921, 16903, 16901, 16889, 16883, 16879,
+  16871, 16843, 16831, 16829, 16823, 16811, 16787, 16763, 16759, 16747, 16741, 16729, 16703, 16699, 16693, 16691,
+  16673, 16661, 16657, 16651, 16649, 16633, 16631, 16619, 16607, 16603, 16573, 16567, 16561, 16553, 16547, 16529,
+  16519, 16493, 16487, 16481, 16477, 16453, 16451, 16447, 16433, 16427, 16421, 16417, 16411, 16381, 16369, 16363,
+  16361, 16349, 16339, 16333, 16319, 16301, 16273, 16267, 16253, 16249, 16231, 16229, 16223, 16217, 16193, 16189,
+  16187, 16183, 16141, 16139, 16127, 16111, 16103, 16097, 16091, 16087, 16073, 16069, 16067, 16063, 16061, 16057,
+  16033, 16007, 16001, 15991, 15973, 15971, 15959, 15937, 15923, 15919, 15913, 15907, 15901, 15889, 15887, 15881,
+  15877, 15859, 15823, 15817, 15809, 15803, 15797, 15791, 15787, 15773, 15767, 15761, 15749, 15739, 15737, 15733,
+  15731, 15727, 15683, 15679, 15671, 15667, 15661, 15649, 15647, 15643, 15641, 15629, 15619, 15607, 15601, 15583,
+  15581, 15569, 15559, 15551, 15541, 15527, 15511, 15497, 15493, 15473, 15467, 15461, 15451, 15443, 15439, 15427,
+  15413, 15401, 15391, 15383, 15377, 15373, 15361, 15359, 15349, 15331, 15329, 15319, 15313, 15307, 15299, 15289,
+  15287, 15277, 15271, 15269, 15263, 15259, 15241, 15233, 15227, 15217, 15199, 15193, 15187, 15173, 15161, 15149,
+  15139, 15137, 15131, 15121, 15107, 15101, 15091, 15083, 15077, 15073, 15061, 15053, 15031, 15017, 15013, 14983,
+  14969, 14957, 14951, 14947, 14939, 14929, 14923, 14897, 14891, 14887, 14879, 14869, 14867, 14851, 14843, 14831,
+  14827, 14821, 14813, 14797, 14783, 14779, 14771, 14767, 14759, 14753, 14747, 14741, 14737, 14731, 14723, 14717,
+  14713, 14699, 14683, 14669, 14657, 14653, 14639, 14633, 14629, 14627, 14621, 14593, 14591, 14563, 14561, 14557,
+  14551, 14549, 14543, 14537, 14533, 14519, 14503, 14489, 14479, 14461, 14449, 14447, 14437, 14431, 14423, 14419,
+  14411, 14407, 14401, 14389, 14387, 14369, 14347, 14341, 14327, 14323, 14321, 14303, 14293, 14281, 14251, 14249,
+  14243, 14221, 14207, 14197, 14177, 14173, 14159, 14153, 14149, 14143, 14107, 14087, 14083, 14081, 14071, 14057,
+  14051, 14033, 14029, 14011, 14009, 13999, 13997, 13967, 13963, 13933, 13931, 13921, 13913, 13907, 13903, 13901,
+  13883, 13879, 13877, 13873, 13859, 13841, 13831, 13829, 13807, 13799, 13789, 13781, 13763, 13759, 13757, 13751,
+  13729, 13723, 13721, 13711, 13709, 13697, 13693, 13691, 13687, 13681, 13679, 13669, 13649, 13633, 13627, 13619,
+  13613, 13597, 13591, 13577, 13567, 13553, 13537, 13523, 13513, 13499, 13487, 13477, 13469, 13463, 13457, 13451,
+  13441, 13421, 13417, 13411, 13399, 13397, 13381, 13367, 13339, 13337, 13331, 13327, 13313, 13309, 13297, 13291,
+  13267, 13259, 13249, 13241, 13229, 13219, 13217, 13187, 13183, 13177, 13171, 13163, 13159, 13151, 13147, 13127,
+  13121, 13109, 13103, 13099, 13093, 13063, 13049, 13043, 13037, 13033, 13009, 13007, 13003, 13001, 12983, 12979,
+  12973, 12967, 12959, 12953, 12941, 12923, 12919, 12917, 12911, 12907, 12899, 12893, 12889, 12853, 12841, 12829,
+  12823, 12821, 12809, 12799, 12791, 12781, 12763, 12757, 12743, 12739, 12721, 12713, 12703, 12697, 12689, 12671,
+  12659, 12653, 12647, 12641, 12637, 12619, 12613, 12611, 12601, 12589, 12583, 12577, 12569, 12553, 12547, 12541,
+  12539, 12527, 12517, 12511, 12503, 12497, 12491, 12487, 12479, 12473, 12457, 12451, 12437, 12433, 12421, 12413,
+  12409, 12401, 12391, 12379, 12377, 12373, 12347, 12343, 12329, 12323, 12301, 12289, 12281, 12277, 12269, 12263,
+  12253, 12251, 12241, 12239, 12227, 12211, 12203, 12197, 12163, 12161, 12157, 12149, 12143, 12119, 12113, 12109,
+  12107, 12101, 12097, 12073, 12071, 12049, 12043, 12041, 12037, 12011, 12007, 11987, 11981, 11971, 11969, 11959,
+  11953, 11941, 11939, 11933, 11927, 11923, 11909, 11903, 11897, 11887, 11867, 11863, 11839, 11833, 11831, 11827,
+  11821, 11813, 11807, 11801, 11789, 11783, 11779, 11777, 11743, 11731, 11719, 11717, 11701, 11699, 11689, 11681,
+  11677, 11657, 11633, 11621, 11617, 11597, 11593, 11587, 11579, 11551, 11549, 11527, 11519, 11503, 11497, 11491,
+  11489, 11483, 11471, 11467, 11447, 11443, 11437, 11423, 11411, 11399, 11393, 11383, 11369, 11353, 11351, 11329,
+  11321, 11317, 11311, 11299, 11287, 11279, 11273, 11261, 11257, 11251, 11243, 11239, 11213, 11197, 11177, 11173,
+  11171, 11161, 11159, 11149, 11131, 11119, 11117, 11113, 11093, 11087, 11083, 11071, 11069, 11059, 11057, 11047,
+  11027, 11003, 10993, 10987, 10979, 10973, 10957, 10949, 10939, 10937, 10909, 10903, 10891, 10889, 10883, 10867,
+  10861, 10859, 10853, 10847, 10837, 10831, 10799, 10789, 10781, 10771, 10753, 10739, 10733, 10729, 10723, 10711,
+  10709, 10691, 10687, 10667, 10663, 10657, 10651, 10639, 10631, 10627, 10613, 10607, 10601, 10597, 10589, 10567,
+  10559, 10531, 10529, 10513, 10501, 10499, 10487, 10477, 10463, 10459, 10457, 10453, 10433, 10429, 10427, 10399,
+  10391, 10369, 10357, 10343, 10337, 10333, 10331, 10321, 10313, 10303, 10301, 10289, 10273, 10271, 10267, 10259,
+  10253, 10247, 10243, 10223, 10211, 10193, 10181, 10177, 10169, 10163, 10159, 10151, 10141, 10139, 10133, 10111,
+  10103, 10099, 10093, 10091, 10079, 10069, 10067, 10061, 10039, 10037, 10009, 10007, 9973, 9967, 9949, 9941,
+  9931, 9929, 9923, 9907, 9901, 9887, 9883, 9871, 9859, 9857, 9851, 9839, 9833, 9829, 9817, 9811,
+  9803, 9791, 9787, 9781, 9769, 9767, 9749, 9743, 9739, 9733, 9721, 9719, 9697, 9689, 9679, 9677,
+  9661, 9649, 9643, 9631, 9629, 9623, 9619, 9613, 9601, 9587, 9551, 9547, 9539, 9533, 9521, 9511,
+  9497, 9491, 9479, 9473, 9467, 9463, 9461, 9439, 9437, 9433, 9431, 9421, 9419, 9413, 9403, 9397,
+  9391, 9377, 9371, 9349, 9343, 9341, 9337, 9323, 9319, 9311, 9293, 9283, 9281, 9277, 9257, 9241,
+  9239, 9227, 9221, 9209, 9203, 9199, 9187, 9181, 9173, 9161, 9157, 9151, 9137, 9133, 9127, 9109,
+  9103, 9091, 9067, 9059, 9049, 9043, 9041, 9029, 9013, 9011, 9007, 9001, 8999, 8971, 8969, 8963,
+  8951, 8941, 8933, 8929, 8923, 8893, 8887, 8867, 8863, 8861, 8849, 8839, 8837, 8831, 8821, 8819,
+  8807, 8803, 8783, 8779, 8761, 8753, 8747, 8741, 8737, 8731, 8719, 8713, 8707, 8699, 8693, 8689,
+  8681, 8677, 8669, 8663, 8647, 8641, 8629, 8627, 8623, 8609, 8599, 8597, 8581, 8573, 8563, 8543,
+  8539, 8537, 8527, 8521, 8513, 8501, 8467, 8461, 8447, 8443, 8431, 8429, 8423, 8419, 8389, 8387,
+  8377, 8369, 8363, 8353, 8329, 8317, 8311, 8297, 8293, 8291, 8287, 8273, 8269, 8263, 8243, 8237,
+  8233, 8231, 8221, 8219, 8209, 8191, 8179, 8171, 8167, 8161, 8147, 8123, 8117, 8111, 8101, 8093,
+  8089, 8087, 8081, 8069, 8059, 8053, 8039, 8017, 8011, 8009, 7993, 7963, 7951, 7949, 7937, 7933,
+  7927, 7919, 7907, 7901, 7883, 7879, 7877, 7873, 7867, 7853, 7841, 7829, 7823, 7817, 7793, 7789,
+  7759, 7757, 7753, 7741, 7727, 7723, 7717, 7703, 7699, 7691, 7687, 7681, 7673, 7669, 7649, 7643,
+  7639, 7621, 7607, 7603, 7591, 7589, 7583, 7577, 7573, 7561, 7559, 7549, 7547, 7541, 7537, 7529,
+  7523, 7517, 7507, 7499, 7489, 7487, 7481, 7477, 7459, 7457, 7451, 7433, 7417, 7411, 7393, 7369,
+  7351, 7349, 7333, 7331, 7321, 7309, 7307, 7297, 7283, 7253, 7247, 7243, 7237, 7229, 7219, 7213,
+  7211, 7207, 7193, 7187, 7177, 7159, 7151, 7129, 7127, 7121, 7109, 7103, 7079, 7069, 7057, 7043,
+  7039, 7027, 7019, 7013, 7001, 6997, 6991, 6983, 6977, 6971, 6967, 6961, 6959, 6949, 6947, 6917,
+  6911, 6907, 6899, 6883, 6871, 6869, 6863, 6857, 6841, 6833, 6829, 6827, 6823, 6803, 6793, 6791,
+  6781, 6779, 6763, 6761, 6737, 6733, 6719, 6709, 6703, 6701, 6691, 6689, 6679, 6673, 6661, 6659,
+  6653, 6637, 6619, 6607, 6599, 6581, 6577, 6571, 6569, 6563, 6553, 6551, 6547, 6529, 6521, 6491,
+  6481, 6473, 6469, 6451, 6449, 6427, 6421, 6397, 6389, 6379, 6373, 6367, 6361, 6359, 6353, 6343,
+  6337, 6329, 6323, 6317, 6311, 6301, 6299, 6287, 6277, 6271, 6269, 6263, 6257, 6247, 6229, 6221,
+  6217, 6211, 6203, 6199, 6197, 6173, 6163, 6151, 6143, 6133, 6131, 6121, 6113, 6101, 6091, 6089,
+  6079, 6073, 6067, 6053, 6047, 6043, 6037, 6029, 6011, 6007, 5987, 5981, 5953, 5939, 5927, 5923,
+  5903, 5897, 5881, 5879, 5869, 5867, 5861, 5857, 5851, 5849, 5843, 5839, 5827, 5821, 5813, 5807,
+  5801, 5791, 5783, 5779, 5749, 5743, 5741, 5737, 5717, 5711, 5701, 5693, 5689, 5683, 5669, 5659,
+  5657, 5653, 5651, 5647, 5641, 5639, 5623, 5591, 5581, 5573, 5569, 5563, 5557, 5531, 5527, 5521,
+  5519, 5507, 5503, 5501, 5483, 5479, 5477, 5471, 5449, 5443, 5441, 5437, 5431, 5419, 5417, 5413,
+  5407, 5399, 5393, 5387, 5381, 5351, 5347, 5333, 5323, 5309, 5303, 5297, 5281, 5279, 5273, 5261,
+  5237, 5233, 5231, 5227, 5209, 5197, 5189, 5179, 5171, 5167, 5153, 5147, 5119, 5113, 5107, 5101,
+  5099, 5087, 5081, 5077, 5059, 5051, 5039, 5023, 5021, 5011, 5009, 5003, 4999, 4993, 4987, 4973,
+  4969, 4967, 4957, 4951, 4943, 4937, 4933, 4931, 4919, 4909, 4903, 4889, 4877, 4871, 4861, 4831,
+  4817, 4813, 4801, 4799, 4793, 4789, 4787, 4783, 4759, 4751, 4733, 4729, 4723, 4721, 4703, 4691,
+  4679, 4673, 4663, 4657, 4651, 4649, 4643, 4639, 4637, 4621, 4603, 4597, 4591, 4583, 4567, 4561,
+  4549, 4547, 4523, 4519, 4517, 4513, 4507, 4493, 4483, 4481, 4463, 4457, 4451, 4447, 4441, 4423,
+  4421, 4409, 4397, 4391, 4373, 4363, 4357, 4349, 4339, 4337, 4327, 4297, 4289, 4283, 4273, 4271,
+  4261, 4259, 4253, 4243, 4241, 4231, 4229, 4219, 4217, 4211, 4201, 4177, 4159, 4157, 4153, 4139,
+  4133, 4129, 4127, 4111, 4099, 4093, 4091, 4079, 4073, 4057, 4051, 4049, 4027, 4021, 4019, 4013,
+  4007, 4003, 4001, 3989, 3967, 3947, 3943, 3931, 3929, 3923, 3919, 3917, 3911, 3907, 3889, 3881,
+  3877, 3863, 3853, 3851, 3847, 3833, 3823, 3821, 3803, 3797, 3793, 3779, 3769, 3767, 3761, 3739,
+  3733, 3727, 3719, 3709, 3701, 3697, 3691, 3677, 3673, 3671, 3659, 3643, 3637, 3631, 3623, 3617,
+  3613, 3607, 3593, 3583, 3581, 3571, 3559, 3557, 3547, 3541, 3539, 3533, 3529, 3527, 3517, 3511,
+  3499, 3491, 3469, 3467, 3463, 3461, 3457, 3449, 3433, 3413, 3407, 3391, 3389, 3373, 3371, 3361,
+  3359, 3347, 3343, 3331, 3329, 3323, 3319, 3313, 3307, 3301, 3299, 3271, 3259, 3257, 3253, 3251,
+  3229, 3221, 3217, 3209, 3203, 3191, 3187, 3181, 3169, 3167, 3163, 3137, 3121, 3119, 3109, 3089,
+  3083, 3079, 3067, 3061, 3049, 3041, 3037, 3023, 3019, 3011, 3001, 2999, 2971, 2969, 2963, 2957,
+  2953, 2939, 2927, 2917, 2909, 2903, 2897, 2887, 2879, 2861, 2857, 2851, 2843, 2837, 2833, 2819,
+  2803, 2801, 2797, 2791, 2789, 2777, 2767, 2753, 2749, 2741, 2731, 2729, 2719, 2713, 2711, 2707,
+  2699, 2693, 2689, 2687, 2683, 2677, 2671, 2663, 2659, 2657, 2647, 2633, 2621, 2617, 2609, 2593,
+  2591, 2579, 2557, 2551, 2549, 2543, 2539, 2531, 2521, 2503, 2477, 2473, 2467, 2459, 2447, 2441,
+  2437, 2423, 2417, 2411, 2399, 2393, 2389, 2383, 2381, 2377, 2371, 2357, 2351, 2347, 2341, 2339,
+  2333, 2311, 2309, 2297, 2293, 2287, 2281, 2273, 2269, 2267, 2251, 2243, 2239, 2237, 2221, 2213,
+  2207, 2203, 2179, 2161, 2153, 2143, 2141, 2137, 2131, 2129, 2113, 2111, 2099, 2089, 2087, 2083,
+  2081, 2069, 2063, 2053, 2039, 2029, 2027, 2017, 2011, 2003, 1999, 1997, 1993, 1987, 1979, 1973,
+  1951, 1949, 1933, 1931, 1913, 1907, 1901, 1889, 1879, 1877, 1873, 1871, 1867, 1861, 1847, 1831,
+  1823, 1811, 1801, 1789, 1787, 1783, 1777, 1759, 1753, 1747, 1741, 1733, 1723, 1721, 1709, 1699,
+  1697, 1693, 1669, 1667, 1663, 1657, 1637, 1627, 1621, 1619, 1613, 1609, 1607, 1601, 1597, 1583,
+  1579, 1571, 1567, 1559, 1553, 1549, 1543, 1531, 1523, 1511, 1499, 1493, 1489, 1487, 1483, 1481,
+  1471, 1459, 1453, 1451, 1447, 1439, 1433, 1429, 1427, 1423, 1409, 1399, 1381, 1373, 1367, 1361,
+  1327, 1321, 1319, 1307, 1303, 1301, 1297, 1291, 1289, 1283, 1279, 1277, 1259, 1249, 1237, 1231,
+  1229, 1223, 1217, 1213, 1201, 1193, 1187, 1181, 1171, 1163, 1153, 1151, 1129, 1123, 1117, 1109,
+  1103, 1097, 1093, 1091, 1087, 1069, 1063, 1061, 1051, 1049, 1039, 1033, 1031, 1021, 1019, 1013,
+  1009, 997, 991, 983, 977, 971, 967, 953, 947, 941, 937, 929, 919, 911, 907, 887,
+  883, 881, 877, 863, 859, 857, 853, 839, 829, 827, 823, 821, 811, 809, 797, 787,
+  773, 769, 761, 757, 751, 743, 739, 733, 727, 719, 709, 701, 691, 683, 677, 673,
+  661, 659, 653, 647, 643, 641, 631, 619, 617, 613, 607, 601, 599, 593, 587, 577,
+  571, 569, 563, 557, 547, 541, 523, 521, 509, 503, 499, 491, 487, 479, 467, 463,
+  461, 457, 449, 443, 439, 433, 431, 421, 419, 409, 401, 397, 389, 383, 379, 373,
+  367, 359, 353, 349, 347, 337, 331, 317, 313, 311, 307, 293, 283, 281, 277, 271,
+  269, 263, 257, 251, 241, 239, 233, 229, 227, 223, 211, 199, 197, 193, 191, 181,
+  179, 173, 167, 163, 157, 151, 149, 139, 137, 131, 127, 113, 109, 107, 103, 101,
+  97, 89, 83, 79, 73, 71, 67, 61, 59, 53, 47, 43, 41, 37, 31, 29,
+  23, 19, 17, 13, 11, 7, 5, 3, 2]
 
-private def evalTree (pn1 : ℕ) : RemTree → ℕ
-  | .leaf lo hi len sm ps =>
-    let c := Nat.div pn1 hi
-    if Nat.blt pn1 (Nat.mul (Nat.add c 1) lo) then
-      Nat.sub (Nat.mul len pn1) (Nat.mul c sm)
-    else remSumList pn1 ps
-  | .node lo hi len sm l r =>
-    let c := Nat.div pn1 hi
-    if Nat.blt pn1 (Nat.mul (Nat.add c 1) lo) then
-      Nat.sub (Nat.mul len pn1) (Nat.mul c sm)
-    else Nat.add (evalTree pn1 l) (evalTree pn1 r)
+-- The scan in chunks: each chunk is its own kernel computation, which keeps memory small.
+set_option maxRecDepth 100000 in
+theorem chunk0 : go 2580 0 0 ([]) 0 = some (2580, 376, P.drop 2625, 443685) := by
+  decide +kernel
 
-private lemma evalTree_eq (pn1 : ℕ) :
-    ∀ t, TreeInv t → evalTree pn1 t = (t.flatten.map (fun q => pn1 % q)).sum
-  | .leaf lo hi len sm ps, ⟨hlo, hbnd, hlen, hsm⟩ => by
-    dsimp [evalTree, RemTree.flatten]
-    by_cases hlt : Nat.blt pn1 ((pn1.div hi + 1) * lo) = true
-    · rw [if_pos hlt]
-      have hlt' : pn1 < (pn1 / hi + 1) * lo := by
-        simpa [nat_div_eq] using Nat.blt_eq.mp hlt
-      simpa [nat_sub_eq, nat_mul_eq, nat_div_eq] using rem_sum_shortcut hlo hbnd hlen hsm hlt'
-    · rw [if_neg hlt]
-      exact remSumList_eq pn1 ps
-  | .node lo hi len sm l r, ⟨hlo, hbnd, hlen, hsm, hl, hr⟩ => by
-    dsimp [evalTree, RemTree.flatten]
-    by_cases hlt : Nat.blt pn1 ((pn1.div hi + 1) * lo) = true
-    · rw [if_pos hlt]
-      have hlt' : pn1 < (pn1 / hi + 1) * lo := by
-        simpa [nat_div_eq] using Nat.blt_eq.mp hlt
-      simpa [nat_sub_eq, nat_mul_eq, nat_div_eq] using rem_sum_shortcut hlo hbnd hlen hsm hlt'
-    · rw [if_neg hlt, evalTree_eq pn1 l hl, evalTree_eq pn1 r hr, List.map_append, List.sum_append]
+set_option maxRecDepth 100000 in
+theorem chunk1 : go 1612 2580 376 (P.drop 2625) 443685 = some (4192, 574, P.drop 2427, 1111475) := by
+  decide +kernel
 
-private def treesFlatten : List (ℕ × RemTree) → List ℕ
-  | [] => []
-  | (_, t) :: rest => treesFlatten rest ++ t.flatten
+set_option maxRecDepth 100000 in
+theorem chunk2 : go 1328 4192 574 (P.drop 2427) 1111475 = some (5520, 729, P.drop 2272, 1864190) := by
+  decide +kernel
 
-private def TreesInv (ts : List (ℕ × RemTree)) : Prop := ∀ p ∈ ts, TreeInv p.2
+set_option maxRecDepth 100000 in
+theorem chunk3 : go 1165 5520 729 (P.drop 2272) 1864190 = some (6685, 861, P.drop 2140, 2668486) := by
+  decide +kernel
 
-private def treesEval (pn1 : ℕ) : List (ℕ × RemTree) → ℕ
-  | [] => 0
-  | (_, t) :: rest => Nat.add (evalTree pn1 t) (treesEval pn1 rest)
+set_option maxRecDepth 100000 in
+theorem chunk4 : go 1033 6685 861 (P.drop 2140) 2668486 = some (7718, 979, P.drop 2022, 3518602) := by
+  decide +kernel
 
-private lemma treesEval_eq (pn1 : ℕ) (ts : List (ℕ × RemTree)) (hts : TreesInv ts) :
-    treesEval pn1 ts = ((treesFlatten ts).map (fun q => pn1 % q)).sum := by
-  induction ts with
-  | nil => rfl
-  | cons p rest ih =>
-    rcases p with ⟨r, t⟩
-    have ht : TreeInv t := hts (r, t) (by simp)
-    have hrest : TreesInv rest := fun q hq => hts q (by simp [hq])
-    simp [treesEval, treesFlatten, evalTree_eq pn1 t ht, ih hrest, List.map_append, List.sum_append, Nat.add_comm]
+set_option maxRecDepth 100000 in
+theorem chunk5 : go 990 7718 979 (P.drop 2022) 3518602 = some (8708, 1085, P.drop 1916, 4390770) := by
+  decide +kernel
 
-private def pushTree : ℕ → RemTree → List (ℕ × RemTree) → List (ℕ × RemTree)
-  | r, t, [] => [(r, t)]
-  | r, t, (r', t') :: rest =>
-    if r == r' then pushTree (r + 1) (mergeTree t' t) rest
-    else (r, t) :: (r', t') :: rest
+set_option maxRecDepth 100000 in
+theorem chunk6 : go 880 8708 1085 (P.drop 1916) 4390770 = some (9588, 1184, P.drop 1817, 5296125) := by
+  decide +kernel
 
-private lemma pushTree_spec :
-    ∀ ts r t, TreeInv t → TreesInv ts →
-      TreesInv (pushTree r t ts) ∧ treesFlatten (pushTree r t ts) = treesFlatten ts ++ t.flatten
-  | [], r, t, ht, _ => by
-    refine ⟨fun p hp => by simp [pushTree] at hp; subst hp; exact ht, by simp [pushTree, treesFlatten]⟩
-  | (r', t') :: rest, r, t, ht, hts => by
-    have ht' : TreeInv t' := hts (r', t') (by simp)
-    have hrest : TreesInv rest := fun p hp => hts p (by simp [hp])
-    dsimp [pushTree]
-    by_cases heq : (r == r') = true
-    · rw [if_pos heq]
-      have hm := mergeTree_inv t' t ht' ht
-      have hrec := pushTree_spec rest (r + 1) (mergeTree t' t) hm.1 hrest
-      refine ⟨hrec.1, ?_⟩
-      rw [hrec.2, hm.2]
-      simp [treesFlatten, List.append_assoc]
-    · rw [if_neg heq]
-      refine ⟨fun p hp => ?_, rfl⟩
-      simp only [List.mem_cons] at hp
-      rcases hp with rfl | (rfl | hp_r)
-      · exact ht
-      · exact ht'
-      · exact hts p (by simp [hp_r])
+set_option maxRecDepth 100000 in
+theorem chunk7 : go 842 9588 1184 (P.drop 1817) 5296125 = some (10430, 1276, P.drop 1725, 6216357) := by
+  decide +kernel
 
-private def pushChunks : List ℕ → List (ℕ × RemTree) → List (ℕ × RemTree)
-  | [], st => st
-  | [a], st => pushTree 0 (mkLeaf [a]) st
-  | [a, b], st => pushTree 0 (mkLeaf [a, b]) st
-  | [a, b, c], st => pushTree 0 (mkLeaf [a, b, c]) st
-  | [a, b, c, d], st => pushTree 0 (mkLeaf [a, b, c, d]) st
-  | a :: b :: c :: d :: e :: qs, st =>
-    pushChunks qs (pushTree 0 (mkLeaf [a, b, c, d, e]) st)
+set_option maxRecDepth 100000 in
+theorem chunk8 : go 832 10430 1276 (P.drop 1725) 6216357 = some (11262, 1362, P.drop 1639, 7149313) := by
+  decide +kernel
 
-private lemma pushChunks_spec :
-    ∀ blk st, (∀ q ∈ blk, 0 < q) → TreesInv st →
-      TreesInv (pushChunks blk st) ∧ treesFlatten (pushChunks blk st) = treesFlatten st ++ blk
-  | [], st, _, hst => ⟨hst, by simp [pushChunks]⟩
-  | [a], st, hpos, hst => by
-    have hl := mkLeaf_inv [a] hpos
-    have hpt := pushTree_spec st 0 (mkLeaf [a]) hl.1 hst
-    simpa [pushChunks, hl.2] using hpt
-  | [a, b], st, hpos, hst => by
-    have hl := mkLeaf_inv [a, b] hpos
-    have hpt := pushTree_spec st 0 (mkLeaf [a, b]) hl.1 hst
-    simpa [pushChunks, hl.2] using hpt
-  | [a, b, c], st, hpos, hst => by
-    have hl := mkLeaf_inv [a, b, c] hpos
-    have hpt := pushTree_spec st 0 (mkLeaf [a, b, c]) hl.1 hst
-    simpa [pushChunks, hl.2] using hpt
-  | [a, b, c, d], st, hpos, hst => by
-    have hl := mkLeaf_inv [a, b, c, d] hpos
-    have hpt := pushTree_spec st 0 (mkLeaf [a, b, c, d]) hl.1 hst
-    simpa [pushChunks, hl.2] using hpt
-  | a :: b :: c :: d :: e :: qs, st, hpos, hst => by
-    have h5 : ∀ q ∈ [a, b, c, d, e], 0 < q := by
-      intro q hq; apply hpos; simp only [List.mem_cons] at hq ⊢; tauto
-    have hqs : ∀ q ∈ qs, 0 < q := fun q hq => hpos q (by simp [hq])
-    have hl := mkLeaf_inv [a, b, c, d, e] h5
-    have hpt := pushTree_spec st 0 (mkLeaf [a, b, c, d, e]) hl.1 hst
-    have hrec := pushChunks_spec qs (pushTree 0 (mkLeaf [a, b, c, d, e]) st) hqs hpt.1
-    refine ⟨hrec.1, ?_⟩
-    dsimp [pushChunks]
-    rw [hrec.2, hpt.2, hl.2]
-    simp [List.append_assoc]
+set_option maxRecDepth 100000 in
+theorem chunk9 : go 788 11262 1362 (P.drop 1639) 7149313 = some (12050, 1444, P.drop 1557, 8106623) := by
+  decide +kernel
 
-private def remSumAll (pn1 : ℕ) (fullTrees : List (ℕ × RemTree)) (curRev : List ℕ) : ℕ :=
-  Nat.add (remSumList pn1 curRev) (treesEval pn1 fullTrees)
+set_option maxRecDepth 100000 in
+theorem chunk10 : go 714 12050 1444 (P.drop 1557) 8106623 = some (12764, 1523, P.drop 1478, 9087832) := by
+  decide +kernel
 
-private lemma remSumAll_eq (pn1 : ℕ) (fullTrees : List (ℕ × RemTree)) (curRev : List ℕ)
-    (hT : TreesInv fullTrees) :
-    remSumAll pn1 fullTrees curRev =
-      ((treesFlatten fullTrees ++ curRev.reverse).map (fun q => pn1 % q)).sum := by
-  rw [remSumAll, nat_add_eq, remSumList_eq, treesEval_eq pn1 fullTrees hT, List.map_append, List.sum_append, Nat.add_comm]
-  congr 1
-  rw [List.map_reverse, List.sum_reverse]
+set_option maxRecDepth 100000 in
+theorem chunk11 : go 714 12764 1523 (P.drop 1478) 9087832 = some (13478, 1598, P.drop 1403, 10072203) := by
+  decide +kernel
 
-private def skipBlks : ℕ → ℕ → List (ℕ × RemTree) → ℕ → List (List ℕ) → ℕ × List (ℕ × RemTree) × ℕ × List (List ℕ)
-  | 0, n, fullTrees, sumP, remBlks => (n, fullTrees, sumP, remBlks)
-  | _ + 1, n, fullTrees, sumP, [] => (n, fullTrees, sumP, [])
-  | b + 1, n, fullTrees, sumP, blk :: rest =>
-    skipBlks b (n + blk.length) (pushChunks blk fullTrees) (sumP + blk.sum) rest
+set_option maxRecDepth 100000 in
+theorem chunk12 : go 712 13478 1598 (P.drop 1403) 10072203 = some (14190, 1669, P.drop 1332, 11054164) := by
+  decide +kernel
 
-private def BlkInv (n : ℕ) (fullTrees : List (ℕ × RemTree)) (sumP : ℕ) (remBlks : List (List ℕ)) : Prop :=
-  treesFlatten fullTrees ++ remBlks.flatten = primes3001 ∧
-  (treesFlatten fullTrees).length = n ∧
-  sumP = (treesFlatten fullTrees).sum ∧
-  TreesInv fullTrees
+set_option maxRecDepth 100000 in
+theorem chunk13 : go 648 14190 1669 (P.drop 1332) 11054164 = some (14838, 1738, P.drop 1263, 12057387) := by
+  decide +kernel
 
-private lemma skipBlks_inv :
-    ∀ b n fullTrees sumP remBlks, BlkInv n fullTrees sumP remBlks →
-      let st := skipBlks b n fullTrees sumP remBlks
-      BlkInv st.1 st.2.1 st.2.2.1 st.2.2.2 ∧ st.1 ≤ 3001
-  | 0, n, fullTrees, sumP, remBlks, hinv => by
-    refine ⟨hinv, ?_⟩
-    rcases hinv with ⟨heq, hlen, _, _⟩
-    have : (treesFlatten fullTrees).length ≤ primes3001.length := by
-      rw [← heq]; simp
-    rw [hlen, primes3001_len] at this; exact this
-  | b + 1, n, fullTrees, sumP, [], hinv => by
-    simpa [skipBlks] using skipBlks_inv 0 n fullTrees sumP [] hinv
-  | b + 1, n, fullTrees, sumP, blk :: rest, hinv => by
-    rcases hinv with ⟨heq, hlen, hsum, hT⟩
-    have hblk_pos : ∀ q ∈ blk, 0 < q := by
-      intro q hq
-      apply primes3001_pos
-      rw [← heq, List.mem_append, List.flatten_cons, List.mem_append]
-      exact Or.inr (Or.inl hq)
-    have hpc := pushChunks_spec blk fullTrees hblk_pos hT
-    have hinv' : BlkInv (n + blk.length) (pushChunks blk fullTrees) (sumP + blk.sum) rest := by
-      refine ⟨?_, ?_, ?_, hpc.1⟩
-      · rw [hpc.2]; simpa [List.append_assoc, List.flatten_cons] using heq
-      · simp [hpc.2, hlen]
-      · simp [hpc.2, hsum]
-    exact skipBlks_inv b (n + blk.length) (pushChunks blk fullTrees) (sumP + blk.sum) rest hinv'
+set_option maxRecDepth 100000 in
+theorem chunk14 : go 614 14838 1738 (P.drop 1263) 12057387 = some (15452, 1805, P.drop 1196, 13073164) := by
+  decide +kernel
 
-private def checkCurBlk (n : ℕ) (fullTrees : List (ℕ × RemTree)) (curRev : List ℕ) (sumP : ℕ) : List ℕ → Bool
-  | [] => true
-  | pn1 :: rest =>
-    let ok : Bool :=
-      if n == 0 || n == 2 then true
-      else
-        let D := remSumAll pn1 fullTrees curRev
-        Nat.ble (Nat.mul 2 D) sumP && Nat.ble (Nat.succ sumP) (Nat.mul 3 D)
-    ok && checkCurBlk (n + 1) fullTrees (pn1 :: curRev) (sumP + pn1) rest
+set_option maxRecDepth 100000 in
+theorem chunk15 : go 618 15452 1805 (P.drop 1196) 13073164 = some (16070, 1870, P.drop 1131, 14097863) := by
+  decide +kernel
 
-private def CurInv (n : ℕ) (fullTrees : List (ℕ × RemTree)) (curRev : List ℕ) (sumP : ℕ) (curTail restFlat : List ℕ) : Prop :=
-  (treesFlatten fullTrees ++ curRev.reverse) ++ (curTail ++ restFlat) = primes3001 ∧
-  (treesFlatten fullTrees ++ curRev.reverse).length = n ∧
-  sumP = (treesFlatten fullTrees ++ curRev.reverse).sum ∧
-  TreesInv fullTrees
+set_option maxRecDepth 100000 in
+theorem chunk16 : go 634 16070 1870 (P.drop 1131) 14097863 = some (16704, 1933, P.drop 1068, 15131058) := by
+  decide +kernel
 
-private lemma checkCurBlk_sound :
-    ∀ curTail n fullTrees curRev sumP restFlat,
-      checkCurBlk n fullTrees curRev sumP curTail = true →
-      CurInv n fullTrees curRev sumP curTail restFlat →
-      ∀ m, n ≤ m → m < n + curTail.length → 1 ≤ m → m ≠ 2 →
-        2 ≤ OMA.S_oeis_a165659.ratio m ∧ OMA.S_oeis_a165659.ratio m < 3
-  | [], _, _, _, _, _, _, _, m, hm1, hm2, _, _ => by simp at hm2; omega
-  | pn1 :: rest, n, fullTrees, curRev, sumP, restFlat, h, hinv, m, hm1, hm2, hm_ge1, hm_ne2 => by
-    dsimp [checkCurBlk] at h
-    rw [Bool.and_eq_true] at h
-    rcases h with ⟨hok, hrest⟩
-    rcases hinv with ⟨heq, hlen, hsum, hT⟩
-    have hm_lt3001 : m < 3001 := by
-      have htot : (treesFlatten fullTrees ++ curRev.reverse).length + ((pn1 :: rest) ++ restFlat).length = 3001 := by
-        rw [← List.length_append, heq, primes3001_len]
-      rw [hlen] at htot
-      simp only [List.length_append, List.length_cons] at htot hm2
-      omega
-    rcases Nat.eq_or_lt_of_le hm1 with rfl | hlt
-    · have hm0 : (n == 0 || n == 2) = false := by
-        simp [show n ≠ 0 by omega, hm_ne2]
-      rw [hm0, if_neg Bool.false_ne_true] at hok
-      rw [Bool.and_eq_true, Nat.ble_eq, Nat.ble_eq] at hok
-      rcases hok with ⟨hlo, hhi⟩
-      have hhi' : sumP < 3 * remSumAll pn1 fullTrees curRev := by omega
-      have htake : primes3001.take n = treesFlatten fullTrees ++ curRev.reverse := by
-        rw [← heq, List.take_left' hlen]
-      have hm_lt : n < primes3001.length := by rw [primes3001_len]; exact hm_lt3001
-      have hlen_lhs : ((treesFlatten fullTrees ++ curRev.reverse) ++ (pn1 :: rest ++ restFlat)) = primes3001 := by
-        simpa [List.append_assoc] using heq
-      have hpn1_eq : pn1 = primes3001[n]'hm_lt := by
-        have hget : ((treesFlatten fullTrees ++ curRev.reverse) ++ (pn1 :: rest ++ restFlat))[n]'(by rw [hlen_lhs]; exact hm_lt) = pn1 := by
-          rw [List.getElem_append_right hlen.le]
-          have hsub : n - (treesFlatten fullTrees ++ curRev.reverse).length = 0 := by omega
-          exact (my_getElem_congr_idx hsub _ (by simp)).trans rfl
-        exact hget.symm.trans (getElem_congr_list hlen_lhs _ hm_lt)
-      have hnum_eq : ∑ k ∈ Finset.Icc 1 n, OMA.S_oeis_a165659.p k = sumP := by
-        rw [hsum, ← htake]
-        have h1 : Finset.Icc 1 n = (Finset.range n).image (· + 1) := by
-          ext x
-          simp only [Finset.mem_Icc, Finset.mem_image, Finset.mem_range]
-          constructor
-          · rintro ⟨hx1, hxn⟩; exact ⟨x - 1, by omega, by omega⟩
-          · rintro ⟨a, ha, rfl⟩; omega
-        rw [h1, Finset.sum_image (by intro a _ b _ hab; dsimp only at hab; omega)]
-        exact sum_range_eq_list_take (fun i => OMA.S_oeis_a165659.p (i + 1)) primes3001 n hm_lt.le
-          (fun i hi => by
-            dsimp only [OMA.S_oeis_a165659.p]
-            rw [Nat.add_sub_cancel]
-            exact nth_prime_eq i (by omega))
-      have hden_eq : ∑ k ∈ Finset.Icc 1 n, OMA.S_oeis_a165659.p (n + 1) % OMA.S_oeis_a165659.p k =
-          remSumAll pn1 fullTrees curRev := by
-        rw [remSumAll_eq pn1 fullTrees curRev hT, ← htake]
-        have h1 : Finset.Icc 1 n = (Finset.range n).image (· + 1) := by
-          ext x
-          simp only [Finset.mem_Icc, Finset.mem_image, Finset.mem_range]
-          constructor
-          · rintro ⟨hx1, hxn⟩; exact ⟨x - 1, by omega, by omega⟩
-          · rintro ⟨a, ha, rfl⟩; omega
-        rw [h1, Finset.sum_image (by intro a _ b _ hab; dsimp only at hab; omega)]
-        have hpn1' : OMA.S_oeis_a165659.p (n + 1) = pn1 := by
-          dsimp only [OMA.S_oeis_a165659.p]
-          rw [Nat.add_sub_cancel, nth_prime_eq n hm_lt3001, ← hpn1_eq]
-        rw [hpn1']
-        exact sum_range_map_eq_list_take (fun q => pn1 % q)
-          (fun i => OMA.S_oeis_a165659.p (i + 1)) primes3001 n hm_lt.le
-          (fun i hi => by
-            dsimp only [OMA.S_oeis_a165659.p]
-            rw [Nat.add_sub_cancel]
-            exact nth_prime_eq i (by omega))
-      have hsum_pos : 0 < sumP := by
-        rw [← hnum_eq]
-        have h1 : 1 ∈ Finset.Icc 1 n := Finset.mem_Icc.mpr ⟨le_rfl, hm_ge1⟩
-        have hp1 : OMA.S_oeis_a165659.p 1 = 2 := by
-          dsimp [OMA.S_oeis_a165659.p]; exact Nat.nth_prime_zero_eq_two
-        have hle1 : OMA.S_oeis_a165659.p 1 ≤ ∑ k ∈ Finset.Icc 1 n, OMA.S_oeis_a165659.p k :=
-          Finset.single_le_sum (fun _ _ => Nat.zero_le _) h1
-        omega
-      have hD_pos : 0 < remSumAll pn1 fullTrees curRev := by omega
-      dsimp [OMA.S_oeis_a165659.ratio]
-      rw [hnum_eq, hden_eq]
-      have hDR : (0 : ℚ) < (remSumAll pn1 fullTrees curRev : ℚ) := by exact_mod_cast hD_pos
-      constructor
-      · rw [le_div_iff₀ hDR]; exact_mod_cast hlo
-      · rw [div_lt_iff₀ hDR]; exact_mod_cast hhi'
-    · have hinv' : CurInv (n + 1) fullTrees (pn1 :: curRev) (sumP + pn1) rest restFlat := by
-        refine ⟨?_, ?_, ?_, hT⟩
-        · simpa [List.reverse_cons, List.append_assoc] using heq
-        · simp only [List.length_append, List.length_reverse, List.length_cons] at hlen ⊢; omega
-        · simp [hsum, Nat.add_comm, Nat.add_assoc]
-      exact checkCurBlk_sound rest (n + 1) fullTrees (pn1 :: curRev) (sumP + pn1) restFlat hrest hinv'
-        m hlt (by simp at hm2 ⊢; omega) hm_ge1 hm_ne2
+set_option maxRecDepth 100000 in
+theorem chunk17 : go 638 16704 1933 (P.drop 1068) 15131058 = some (17342, 1994, P.drop 1007, 16170381) := by
+  decide +kernel
 
-private def checkBlockIdx (b lo len : ℕ) : Bool :=
-  let st := skipBlks b 0 [] 0 allPBlks
-  (st.1 == lo) &&
-    match st.2.2.2 with
-    | [] => false
-    | curBlk :: _ => (curBlk.length == len) && checkCurBlk st.1 st.2.1 [] st.2.2.1 curBlk
+set_option maxRecDepth 100000 in
+theorem chunk18 : go 572 17342 1994 (P.drop 1007) 16170381 = some (17914, 2053, P.drop 948, 17209804) := by
+  decide +kernel
 
-private lemma checkBlockIdx_sound {b lo len : ℕ} (h : checkBlockIdx b lo len = true)
-    {n : ℕ} (hn1 : lo ≤ n) (hn2 : n < lo + len) (h1 : 1 ≤ n) (h2 : n ≠ 2) :
-    2 ≤ OMA.S_oeis_a165659.ratio n ∧ OMA.S_oeis_a165659.ratio n < 3 := by
-  have hinv0 : BlkInv 0 [] 0 allPBlks := ⟨rfl, rfl, rfl, fun _ hq => by simp at hq⟩
-  have hsb := (skipBlks_inv b 0 [] 0 allPBlks hinv0).1
-  dsimp [checkBlockIdx] at h
-  rw [Bool.and_eq_true, beq_iff_eq] at h
-  rcases h with ⟨hst1, hrest⟩
-  cases hrem : (skipBlks b 0 [] 0 allPBlks).2.2.2 with
-  | nil => rw [hrem] at hrest; simp at hrest
-  | cons curBlk restBlks =>
-    rw [hrem] at hrest hsb
-    dsimp only at hrest
-    rw [Bool.and_eq_true, beq_iff_eq] at hrest
-    rcases hrest with ⟨hlen, hcur⟩
-    rcases hsb with ⟨heq, hblen, hsum, hT⟩
-    have hc_inv : CurInv lo (skipBlks b 0 [] 0 allPBlks).2.1 [] (skipBlks b 0 [] 0 allPBlks).2.2.1 curBlk restBlks.flatten := by
-      refine ⟨?_, ?_, ?_, hT⟩
-      · simpa [List.reverse_nil, List.append_nil, List.flatten_cons] using heq
-      · simpa [List.reverse_nil, List.append_nil, hst1] using hblen
-      · simpa [List.reverse_nil, List.append_nil] using hsum
-    rw [hst1] at hcur
-    exact checkCurBlk_sound curBlk lo _ [] _ restBlks.flatten hcur hc_inv n hn1 (by omega) h1 h2
+set_option maxRecDepth 100000 in
+theorem chunk19 : go 520 17914 2053 (P.drop 948) 17209804 = some (18434, 2111, P.drop 890, 18263738) := by
+  decide +kernel
 
-private lemma rBlk0 : checkBlockIdx 0 0 50 = true := by decide +kernel
-private lemma rBlk1 : checkBlockIdx 1 50 50 = true := by decide +kernel
-private lemma rBlk2 : checkBlockIdx 2 100 50 = true := by decide +kernel
-private lemma rBlk3 : checkBlockIdx 3 150 50 = true := by decide +kernel
-private lemma rBlk4 : checkBlockIdx 4 200 50 = true := by decide +kernel
-private lemma rBlk5 : checkBlockIdx 5 250 50 = true := by decide +kernel
-private lemma rBlk6 : checkBlockIdx 6 300 50 = true := by decide +kernel
-private lemma rBlk7 : checkBlockIdx 7 350 50 = true := by decide +kernel
-private lemma rBlk8 : checkBlockIdx 8 400 50 = true := by decide +kernel
-private lemma rBlk9 : checkBlockIdx 9 450 50 = true := by decide +kernel
-private lemma rBlk10 : checkBlockIdx 10 500 50 = true := by decide +kernel
-private lemma rBlk11 : checkBlockIdx 11 550 50 = true := by decide +kernel
-private lemma rBlk12 : checkBlockIdx 12 600 50 = true := by decide +kernel
-private lemma rBlk13 : checkBlockIdx 13 650 50 = true := by decide +kernel
-private lemma rBlk14 : checkBlockIdx 14 700 50 = true := by decide +kernel
-private lemma rBlk15 : checkBlockIdx 15 750 50 = true := by decide +kernel
-private lemma rBlk16 : checkBlockIdx 16 800 50 = true := by decide +kernel
-private lemma rBlk17 : checkBlockIdx 17 850 50 = true := by decide +kernel
-private lemma rBlk18 : checkBlockIdx 18 900 50 = true := by decide +kernel
-private lemma rBlk19 : checkBlockIdx 19 950 50 = true := by decide +kernel
-private lemma rBlk20 : checkBlockIdx 20 1000 50 = true := by decide +kernel
-private lemma rBlk21 : checkBlockIdx 21 1050 50 = true := by decide +kernel
-private lemma rBlk22 : checkBlockIdx 22 1100 50 = true := by decide +kernel
-private lemma rBlk23 : checkBlockIdx 23 1150 50 = true := by decide +kernel
-private lemma rBlk24 : checkBlockIdx 24 1200 50 = true := by decide +kernel
-private lemma rBlk25 : checkBlockIdx 25 1250 50 = true := by decide +kernel
-private lemma rBlk26 : checkBlockIdx 26 1300 50 = true := by decide +kernel
-private lemma rBlk27 : checkBlockIdx 27 1350 50 = true := by decide +kernel
-private lemma rBlk28 : checkBlockIdx 28 1400 50 = true := by decide +kernel
-private lemma rBlk29 : checkBlockIdx 29 1450 50 = true := by decide +kernel
-private lemma rBlk30 : checkBlockIdx 30 1500 50 = true := by decide +kernel
-private lemma rBlk31 : checkBlockIdx 31 1550 50 = true := by decide +kernel
-private lemma rBlk32 : checkBlockIdx 32 1600 50 = true := by decide +kernel
-private lemma rBlk33 : checkBlockIdx 33 1650 50 = true := by decide +kernel
-private lemma rBlk34 : checkBlockIdx 34 1700 50 = true := by decide +kernel
-private lemma rBlk35 : checkBlockIdx 35 1750 50 = true := by decide +kernel
-private lemma rBlk36 : checkBlockIdx 36 1800 50 = true := by decide +kernel
-private lemma rBlk37 : checkBlockIdx 37 1850 50 = true := by decide +kernel
-private lemma rBlk38 : checkBlockIdx 38 1900 50 = true := by decide +kernel
-private lemma rBlk39 : checkBlockIdx 39 1950 50 = true := by decide +kernel
-private lemma rBlk40 : checkBlockIdx 40 2000 50 = true := by decide +kernel
-private lemma rBlk41 : checkBlockIdx 41 2050 50 = true := by decide +kernel
-private lemma rBlk42 : checkBlockIdx 42 2100 50 = true := by decide +kernel
-private lemma rBlk43 : checkBlockIdx 43 2150 50 = true := by decide +kernel
-private lemma rBlk44 : checkBlockIdx 44 2200 50 = true := by decide +kernel
-private lemma rBlk45 : checkBlockIdx 45 2250 50 = true := by decide +kernel
-private lemma rBlk46 : checkBlockIdx 46 2300 50 = true := by decide +kernel
-private lemma rBlk47 : checkBlockIdx 47 2350 50 = true := by decide +kernel
-private lemma rBlk48 : checkBlockIdx 48 2400 50 = true := by decide +kernel
-private lemma rBlk49 : checkBlockIdx 49 2450 50 = true := by decide +kernel
-private lemma rBlk50 : checkBlockIdx 50 2500 50 = true := by decide +kernel
-private lemma rBlk51 : checkBlockIdx 51 2550 50 = true := by decide +kernel
-private lemma rBlk52 : checkBlockIdx 52 2600 50 = true := by decide +kernel
-private lemma rBlk53 : checkBlockIdx 53 2650 50 = true := by decide +kernel
-private lemma rBlk54 : checkBlockIdx 54 2700 50 = true := by decide +kernel
-private lemma rBlk55 : checkBlockIdx 55 2750 50 = true := by decide +kernel
-private lemma rBlk56 : checkBlockIdx 56 2800 50 = true := by decide +kernel
-private lemma rBlk57 : checkBlockIdx 57 2850 50 = true := by decide +kernel
-private lemma rBlk58 : checkBlockIdx 58 2900 50 = true := by decide +kernel
-private lemma rBlk59 : checkBlockIdx 59 2950 50 = true := by decide +kernel
-private lemma rBlk60 : checkBlockIdx 60 3000 1 = true := by decide +kernel
+set_option maxRecDepth 100000 in
+theorem chunk20 : go 645 18434 2111 (P.drop 890) 18263738 = some (19079, 2166, P.drop 835, 19294713) := by
+  decide +kernel
 
+set_option maxRecDepth 100000 in
+theorem chunk21 : go 505 19079 2166 (P.drop 835) 19294713 = some (19584, 2222, P.drop 779, 20378489) := by
+  decide +kernel
+
+set_option maxRecDepth 100000 in
+theorem chunk22 : go 540 19584 2222 (P.drop 779) 20378489 = some (20124, 2276, P.drop 725, 21452157) := by
+  decide +kernel
+
+set_option maxRecDepth 100000 in
+theorem chunk23 : go 558 20124 2276 (P.drop 725) 21452157 = some (20682, 2329, P.drop 672, 22532858) := by
+  decide +kernel
+
+set_option maxRecDepth 100000 in
+theorem chunk24 : go 498 20682 2329 (P.drop 672) 22532858 = some (21180, 2381, P.drop 620, 23621610) := by
+  decide +kernel
+
+set_option maxRecDepth 100000 in
+theorem chunk25 : go 482 21180 2381 (P.drop 620) 23621610 = some (21662, 2432, P.drop 569, 24714973) := by
+  decide +kernel
+
+set_option maxRecDepth 100000 in
+theorem chunk26 : go 472 21662 2432 (P.drop 569) 24714973 = some (22134, 2482, P.drop 519, 25810837) := by
+  decide +kernel
+
+set_option maxRecDepth 100000 in
+theorem chunk27 : go 518 22134 2482 (P.drop 519) 25810837 = some (22652, 2531, P.drop 470, 26908548) := by
+  decide +kernel
+
+set_option maxRecDepth 100000 in
+theorem chunk28 : go 439 22652 2531 (P.drop 470) 26908548 = some (23091, 2579, P.drop 422, 28007118) := by
+  decide +kernel
+
+set_option maxRecDepth 100000 in
+theorem chunk29 : go 513 23091 2579 (P.drop 422) 28007118 = some (23604, 2626, P.drop 375, 29105153) := by
+  decide +kernel
+
+set_option maxRecDepth 100000 in
+theorem chunk30 : go 426 23604 2626 (P.drop 375) 29105153 = some (24030, 2673, P.drop 328, 30224828) := by
+  decide +kernel
+
+set_option maxRecDepth 100000 in
+theorem chunk31 : go 480 24030 2673 (P.drop 328) 30224828 = some (24510, 2719, P.drop 282, 31340602) := by
+  decide +kernel
+
+set_option maxRecDepth 100000 in
+theorem chunk32 : go 522 24510 2719 (P.drop 282) 31340602 = some (25032, 2764, P.drop 237, 32455761) := by
+  decide +kernel
+
+set_option maxRecDepth 100000 in
+theorem chunk33 : go 438 25032 2764 (P.drop 237) 32455761 = some (25470, 2809, P.drop 192, 33592516) := by
+  decide +kernel
+
+set_option maxRecDepth 100000 in
+theorem chunk34 : go 464 25470 2809 (P.drop 192) 33592516 = some (25934, 2853, P.drop 148, 34724106) := by
+  decide +kernel
+
+set_option maxRecDepth 100000 in
+theorem chunk35 : go 424 25934 2853 (P.drop 148) 34724106 = some (26358, 2896, P.drop 105, 35848603) := by
+  decide +kernel
+
+set_option maxRecDepth 100000 in
+theorem chunk36 : go 426 26358 2896 (P.drop 105) 35848603 = some (26784, 2939, P.drop 62, 36991814) := by
+  decide +kernel
+
+set_option maxRecDepth 100000 in
+theorem chunk37 : go 456 26784 2939 (P.drop 62) 36991814 = some (27240, 2981, P.drop 20, 38125696) := by
+  decide +kernel
+
+set_option maxRecDepth 100000 in
+theorem chunk38 : go 218 27240 2981 (P.drop 20) 38125696 = some (27458, 3001, P.drop 0, 38672668) := by
+  decide +kernel
+
+theorem walk : go (2580 + (1612 + (1328 + (1165 + (1033 + (990 + (880 + (842 + (832 + (788 + (714 + (714 + (712 + (648 + (614 + (618 + (634 + (638 + (572 + (520 + (645 + (505 + (540 + (558 + (498 + (482 + (472 + (518 + (439 + (513 + (426 + (480 + (522 + (438 + (464 + (424 + (426 + (456 + (218))))))))))))))))))))))))))))))))))))))) 0 0 [] 0 = some (27458, 3001, P.drop 0, 38672668) :=
+  (go_chunk chunk0).trans ((go_chunk chunk1).trans ((go_chunk chunk2).trans ((go_chunk chunk3).trans ((go_chunk chunk4).trans ((go_chunk chunk5).trans ((go_chunk chunk6).trans ((go_chunk chunk7).trans ((go_chunk chunk8).trans ((go_chunk chunk9).trans ((go_chunk chunk10).trans ((go_chunk chunk11).trans ((go_chunk chunk12).trans ((go_chunk chunk13).trans ((go_chunk chunk14).trans ((go_chunk chunk15).trans ((go_chunk chunk16).trans ((go_chunk chunk17).trans ((go_chunk chunk18).trans ((go_chunk chunk19).trans ((go_chunk chunk20).trans ((go_chunk chunk21).trans ((go_chunk chunk22).trans ((go_chunk chunk23).trans ((go_chunk chunk24).trans ((go_chunk chunk25).trans ((go_chunk chunk26).trans ((go_chunk chunk27).trans ((go_chunk chunk28).trans ((go_chunk chunk29).trans ((go_chunk chunk30).trans ((go_chunk chunk31).trans ((go_chunk chunk32).trans ((go_chunk chunk33).trans ((go_chunk chunk34).trans ((go_chunk chunk35).trans ((go_chunk chunk36).trans ((go_chunk chunk37).trans chunk38)))))))))))))))))))))))))))))))))))))
+
+theorem nat_ineq {n : ℕ} (h1 : 1 ≤ n) (hn : n ≤ 3000) (h2 : n ≠ 2) :
+    2 * rsum (nth Nat.Prime n) (primesBelow n) ≤ (primesBelow n).sum ∧
+      (primesBelow n).sum < 3 * rsum (nth Nat.Prime n) (primesBelow n) := by
+  obtain ⟨hcount, hall⟩ := go_sound _ 0 0 [] 0 _ _ _ _ walk (by norm_num) (Nat.count_zero _)
+    (by simp [primesBelow]) (by simp [primesBelow])
+  exact hall n (Nat.zero_le _) h1 h2 (Nat.nth_lt_of_lt_count (by omega))
+
+theorem sum_Icc_eq (g : ℕ → ℕ) : ∀ n, ∑ k ∈ Finset.Icc 1 n, g (k - 1) = ((List.range n).map g).sum
+  | 0 => by simp
+  | n + 1 => by
+    rw [Finset.sum_Icc_succ_top (by omega), sum_Icc_eq g n, List.range_succ, List.map_append,
+      List.sum_append]
+    simp
+
+end OMA.A165659Proof
+
+open OMA.S_oeis_a165659 OMA.A165659Proof in
 theorem OMA.solution : OMA.R_oeis_a165659_R1.H1 := by
-  intro n hn1 hn3000 hn2
-  by_cases h_1500 : n < 1500
-  · by_cases h_750 : n < 750
-    · by_cases h_350 : n < 350
-      · by_cases h_150 : n < 150
-        · by_cases h_50 : n < 50
-          · exact checkBlockIdx_sound rBlk0 (by omega) (by omega) hn1 hn2
-          · by_cases h_100 : n < 100
-            · exact checkBlockIdx_sound rBlk1 (by omega) (by omega) hn1 hn2
-            · exact checkBlockIdx_sound rBlk2 (by omega) (by omega) hn1 hn2
-        · by_cases h_250 : n < 250
-          · by_cases h_200 : n < 200
-            · exact checkBlockIdx_sound rBlk3 (by omega) (by omega) hn1 hn2
-            · exact checkBlockIdx_sound rBlk4 (by omega) (by omega) hn1 hn2
-          · by_cases h_300 : n < 300
-            · exact checkBlockIdx_sound rBlk5 (by omega) (by omega) hn1 hn2
-            · exact checkBlockIdx_sound rBlk6 (by omega) (by omega) hn1 hn2
-      · by_cases h_550 : n < 550
-        · by_cases h_450 : n < 450
-          · by_cases h_400 : n < 400
-            · exact checkBlockIdx_sound rBlk7 (by omega) (by omega) hn1 hn2
-            · exact checkBlockIdx_sound rBlk8 (by omega) (by omega) hn1 hn2
-          · by_cases h_500 : n < 500
-            · exact checkBlockIdx_sound rBlk9 (by omega) (by omega) hn1 hn2
-            · exact checkBlockIdx_sound rBlk10 (by omega) (by omega) hn1 hn2
-        · by_cases h_650 : n < 650
-          · by_cases h_600 : n < 600
-            · exact checkBlockIdx_sound rBlk11 (by omega) (by omega) hn1 hn2
-            · exact checkBlockIdx_sound rBlk12 (by omega) (by omega) hn1 hn2
-          · by_cases h_700 : n < 700
-            · exact checkBlockIdx_sound rBlk13 (by omega) (by omega) hn1 hn2
-            · exact checkBlockIdx_sound rBlk14 (by omega) (by omega) hn1 hn2
-    · by_cases h_1100 : n < 1100
-      · by_cases h_900 : n < 900
-        · by_cases h_800 : n < 800
-          · exact checkBlockIdx_sound rBlk15 (by omega) (by omega) hn1 hn2
-          · by_cases h_850 : n < 850
-            · exact checkBlockIdx_sound rBlk16 (by omega) (by omega) hn1 hn2
-            · exact checkBlockIdx_sound rBlk17 (by omega) (by omega) hn1 hn2
-        · by_cases h_1000 : n < 1000
-          · by_cases h_950 : n < 950
-            · exact checkBlockIdx_sound rBlk18 (by omega) (by omega) hn1 hn2
-            · exact checkBlockIdx_sound rBlk19 (by omega) (by omega) hn1 hn2
-          · by_cases h_1050 : n < 1050
-            · exact checkBlockIdx_sound rBlk20 (by omega) (by omega) hn1 hn2
-            · exact checkBlockIdx_sound rBlk21 (by omega) (by omega) hn1 hn2
-      · by_cases h_1300 : n < 1300
-        · by_cases h_1200 : n < 1200
-          · by_cases h_1150 : n < 1150
-            · exact checkBlockIdx_sound rBlk22 (by omega) (by omega) hn1 hn2
-            · exact checkBlockIdx_sound rBlk23 (by omega) (by omega) hn1 hn2
-          · by_cases h_1250 : n < 1250
-            · exact checkBlockIdx_sound rBlk24 (by omega) (by omega) hn1 hn2
-            · exact checkBlockIdx_sound rBlk25 (by omega) (by omega) hn1 hn2
-        · by_cases h_1400 : n < 1400
-          · by_cases h_1350 : n < 1350
-            · exact checkBlockIdx_sound rBlk26 (by omega) (by omega) hn1 hn2
-            · exact checkBlockIdx_sound rBlk27 (by omega) (by omega) hn1 hn2
-          · by_cases h_1450 : n < 1450
-            · exact checkBlockIdx_sound rBlk28 (by omega) (by omega) hn1 hn2
-            · exact checkBlockIdx_sound rBlk29 (by omega) (by omega) hn1 hn2
-  · by_cases h_2250 : n < 2250
-    · by_cases h_1850 : n < 1850
-      · by_cases h_1650 : n < 1650
-        · by_cases h_1550 : n < 1550
-          · exact checkBlockIdx_sound rBlk30 (by omega) (by omega) hn1 hn2
-          · by_cases h_1600 : n < 1600
-            · exact checkBlockIdx_sound rBlk31 (by omega) (by omega) hn1 hn2
-            · exact checkBlockIdx_sound rBlk32 (by omega) (by omega) hn1 hn2
-        · by_cases h_1750 : n < 1750
-          · by_cases h_1700 : n < 1700
-            · exact checkBlockIdx_sound rBlk33 (by omega) (by omega) hn1 hn2
-            · exact checkBlockIdx_sound rBlk34 (by omega) (by omega) hn1 hn2
-          · by_cases h_1800 : n < 1800
-            · exact checkBlockIdx_sound rBlk35 (by omega) (by omega) hn1 hn2
-            · exact checkBlockIdx_sound rBlk36 (by omega) (by omega) hn1 hn2
-      · by_cases h_2050 : n < 2050
-        · by_cases h_1950 : n < 1950
-          · by_cases h_1900 : n < 1900
-            · exact checkBlockIdx_sound rBlk37 (by omega) (by omega) hn1 hn2
-            · exact checkBlockIdx_sound rBlk38 (by omega) (by omega) hn1 hn2
-          · by_cases h_2000 : n < 2000
-            · exact checkBlockIdx_sound rBlk39 (by omega) (by omega) hn1 hn2
-            · exact checkBlockIdx_sound rBlk40 (by omega) (by omega) hn1 hn2
-        · by_cases h_2150 : n < 2150
-          · by_cases h_2100 : n < 2100
-            · exact checkBlockIdx_sound rBlk41 (by omega) (by omega) hn1 hn2
-            · exact checkBlockIdx_sound rBlk42 (by omega) (by omega) hn1 hn2
-          · by_cases h_2200 : n < 2200
-            · exact checkBlockIdx_sound rBlk43 (by omega) (by omega) hn1 hn2
-            · exact checkBlockIdx_sound rBlk44 (by omega) (by omega) hn1 hn2
-    · by_cases h_2650 : n < 2650
-      · by_cases h_2450 : n < 2450
-        · by_cases h_2350 : n < 2350
-          · by_cases h_2300 : n < 2300
-            · exact checkBlockIdx_sound rBlk45 (by omega) (by omega) hn1 hn2
-            · exact checkBlockIdx_sound rBlk46 (by omega) (by omega) hn1 hn2
-          · by_cases h_2400 : n < 2400
-            · exact checkBlockIdx_sound rBlk47 (by omega) (by omega) hn1 hn2
-            · exact checkBlockIdx_sound rBlk48 (by omega) (by omega) hn1 hn2
-        · by_cases h_2550 : n < 2550
-          · by_cases h_2500 : n < 2500
-            · exact checkBlockIdx_sound rBlk49 (by omega) (by omega) hn1 hn2
-            · exact checkBlockIdx_sound rBlk50 (by omega) (by omega) hn1 hn2
-          · by_cases h_2600 : n < 2600
-            · exact checkBlockIdx_sound rBlk51 (by omega) (by omega) hn1 hn2
-            · exact checkBlockIdx_sound rBlk52 (by omega) (by omega) hn1 hn2
-      · by_cases h_2850 : n < 2850
-        · by_cases h_2750 : n < 2750
-          · by_cases h_2700 : n < 2700
-            · exact checkBlockIdx_sound rBlk53 (by omega) (by omega) hn1 hn2
-            · exact checkBlockIdx_sound rBlk54 (by omega) (by omega) hn1 hn2
-          · by_cases h_2800 : n < 2800
-            · exact checkBlockIdx_sound rBlk55 (by omega) (by omega) hn1 hn2
-            · exact checkBlockIdx_sound rBlk56 (by omega) (by omega) hn1 hn2
-        · by_cases h_2950 : n < 2950
-          · by_cases h_2900 : n < 2900
-            · exact checkBlockIdx_sound rBlk57 (by omega) (by omega) hn1 hn2
-            · exact checkBlockIdx_sound rBlk58 (by omega) (by omega) hn1 hn2
-          · by_cases h_3000 : n < 3000
-            · exact checkBlockIdx_sound rBlk59 (by omega) (by omega) hn1 hn2
-            · exact checkBlockIdx_sound rBlk60 (by omega) (by omega) hn1 hn2
+  intro n h1 hn h2
+  obtain ⟨hS, hR⟩ := nat_ineq h1 hn h2
+  have eS : (∑ k ∈ Finset.Icc 1 n, p k) = (primesBelow n).sum := by
+    unfold p primesBelow
+    exact sum_Icc_eq (Nat.nth Nat.Prime) n
+  have eR : (∑ k ∈ Finset.Icc 1 n, p (n + 1) % p k) = rsum (Nat.nth Nat.Prime n) (primesBelow n) := by
+    unfold p primesBelow
+    rw [rsum_eq, List.map_map]
+    simp only [Nat.add_sub_cancel]
+    exact sum_Icc_eq (fun i => Nat.nth Nat.Prime n % Nat.nth Nat.Prime i) n
+  unfold ratio
+  rw [eS, eR]
+  have hpos : 0 < rsum (Nat.nth Nat.Prime n) (primesBelow n) := by omega
+  have hR0 : (0 : ℚ) < (rsum (Nat.nth Nat.Prime n) (primesBelow n) : ℚ) := by exact_mod_cast hpos
+  constructor
+  · rw [le_div_iff₀ hR0]
+    exact_mod_cast hS
+  · rw [div_lt_iff₀ hR0]
+    exact_mod_cast hR

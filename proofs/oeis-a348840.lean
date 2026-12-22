@@ -25,26 +25,18 @@ lemma l00 (h : ℕ) : walks (h+1) 0 0 = 1 := by
 
 lemma l1_1 (h : ℕ) : walks h 1 1 = 1 := by
   rw [w_up h 0 0]
-  cases h with
-  | zero => simp [w_00]
-  | succ h => rw [l00, w_k0, w_k0]
+  cases h <;> simp [w_00, w_k0, l00]
 
 lemma l1_2 (h : ℕ) : walks h 1 2 = if h = 0 then 1 else 0 := by
   rw [w_up h 0 1]
-  cases h with
-  | zero => simp [w_00]
-  | succ h => rw [w_k0, w_k0, w_k0]; simp
+  cases h <;> simp [w_00, w_k0]
 
 lemma l1_3 (h : ℕ) : walks h 1 3 = 0 := by
   rw [w_up h 0 2]
-  cases h with
-  | zero => simp [w_00]
-  | succ h => rw [w_k0, w_k0, w_k0]
+  cases h <;> simp [w_00, w_k0]
 
 lemma l1_0 (h : ℕ) : walks h 1 0 = h := by
-  induction h with
-  | zero => exact w_0k0 0
-  | succ h ih => rw [w_succ0, ih, l1_1]
+  induction h <;> simp_all [w_succ0, w_0k0, l1_1]
 
 lemma l2_1 (h : ℕ) : walks h 2 1 = h + 1 + (if h = 0 then 1 else 0) := by
   rw [w_up h 1 0, l1_0, l1_1, l1_2]
@@ -68,9 +60,7 @@ lemma l3_1 (h : ℕ) : 2 * walks (h+1) 3 1 = (h+1)^2 + 3 * (h+1) + 6 := by
 lemma l3_0 (h : ℕ) : 6 * walks (h+1) 3 0 = (h+1)^3 + 3 * (h+1)^2 + 14 * (h+1) + 6 := by
   induction h with
   | zero =>
-    have : walks 0 3 1 = 4 := by
-      rw [w_up 0 2 0, w_0k0, l2_1, l2_2]; simp
-    rw [w_succ0, w_0k0, this]
+    rw [w_succ0, w_0k0, w_up 0 2 0, w_0k0, l2_1, l2_2]
     norm_num
   | succ h ih =>
     rw [w_succ0 (h+1)]
@@ -88,8 +78,7 @@ theorem main_aux : type_of% @main := by
     unfold T
     rw [if_pos (by omega), show m + 4 - 1 - (m + 4 - 3) = 2 by omega,
       show m + 4 - 3 = m + 1 by omega]
-    have h2 := l2_0 m
-    have h3 : 2 * walks (m+1) 2 0 = (m+1) * ((m+1)+1) + 2 := by rw [h2]; ring
+    have h3 : 2 * walks (m+1) 2 0 = (m+1) * ((m+1)+1) + 2 := by rw [l2_0]; ring
     generalize (m+1) * ((m+1)+1) = x at h3 ⊢
     omega
   · intro n hn
@@ -97,9 +86,8 @@ theorem main_aux : type_of% @main := by
     unfold T
     rw [if_pos (by omega), show m + 5 - 1 - (m + 5 - 4) = 3 by omega,
       show m + 5 - 4 = m + 1 by omega]
-    have h := l3_0 m
     have hq : (6 : ℚ) * (walks (m+1) 3 0 : ℚ) = ((m:ℚ)+1)^3 + 3 * ((m:ℚ)+1)^2 + 14 * ((m:ℚ)+1) + 6 := by
-      exact_mod_cast h
+      exact_mod_cast l3_0 m
     push_cast
     linear_combination (1/6 : ℚ) * hq
 

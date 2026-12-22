@@ -131,23 +131,13 @@ lemma a_succ (n : ℕ) : a (n + 1) = ∑ r : R, f true true n r := by
 
 lemma aux (b : Bool) (x y : Fin 2) (C : Prop) :
     (b = true → (x < y ∨ (x = y ∧ C))) ↔ (b = true → x ≤ y) ∧ ((b && decide (x = y)) = true → C) := by
-  cases b
-  · simp
-  · simp only [true_imp_iff, Bool.true_and, decide_eq_true_eq]
-    constructor
-    · rintro (h | ⟨h, hc⟩)
-      · exact ⟨h.le, fun he => absurd he h.ne⟩
-      · exact ⟨h.le, fun _ => hc⟩
-    · rintro ⟨h, hc⟩
-      rcases lt_or_eq_of_le h with h' | h'
-      · exact Or.inl h'
-      · exact Or.inr ⟨h', hc h'⟩
+  have h : x < y → x ≠ y := fun h => h.ne
+  cases b <;> simp [le_iff_lt_or_eq] <;> tauto
 
 lemma aux1 (b : Bool) (x y : Fin 2) (C : Prop) (hC : C) :
     (b = true → (x < y ∨ (x = y ∧ C))) ↔ (b = true → x ≤ y) := by
-  rw [aux]; constructor
-  · exact fun h => h.1
-  · exact fun h => ⟨h, fun _ => hC⟩
+  rw [aux]
+  simp [hC]
 
 lemma q_single (b0 b1 : Bool) (r : R) : Q b0 b1 [r] ↔ okT b0 b1 r := by
   unfold Q okT
@@ -187,29 +177,27 @@ private def choosePoly (x : ℚ) : ℕ → ℚ
 def T00 (i j k : Fin 2) (x : ℚ) : ℚ :=
   choosePoly x (7 - (4 * i.val + 2 * j.val + k.val))
 
+-- Coefficients are listed from constant term to highest degree.
+private def horner (coefficients : List ℚ) (x : ℚ) : ℚ :=
+  coefficients.foldr (fun coefficient value => coefficient + x * value) 0
+
+private def P : ℚ → ℚ := horner [1, 131/84, 107/120, 73/180, 5/48, 5/144, 1/240, 1/5040]
+
 def T01 : Fin 2 → Fin 2 → Fin 2 → ℚ → ℚ :=
-  ![![![(fun x : ℚ => ((1 : ℚ) / 5040) * x ^ 7 + ((1 : ℚ) / 240) * x ^ 6 + ((31 : ℚ) / 720) * x ^ 5 + ((11 : ℚ) / 48) * x ^ 4 + ((281 : ℚ) / 360) * x ^ 3 + ((53 : ℚ) / 30) * x ^ 2 + ((457 : ℚ) / 210) * x ^ 1 + (1 : ℚ) * x ^ 0),
-     T00 0 0 1], ![(fun x : ℚ => 0),
-     (fun x : ℚ => ((1 : ℚ) / 24) * x ^ 4 + ((1 : ℚ) / 4) * x ^ 3 + ((23 : ℚ) / 24) * x ^ 2 + ((7 : ℚ) / 4) * x ^ 1 + (1 : ℚ) * x ^ 0)]],
-    ![![(fun x : ℚ => ((1 : ℚ) / 6) * x ^ 3 + ((1 : ℚ) / 2) * x ^ 2 + ((4 : ℚ) / 3) * x ^ 1 + (1 : ℚ) * x ^ 0),
-     T00 1 0 1], ![(fun x : ℚ => 0),
-     T00 1 1 1]]]
+  ![![![horner [1, 457/210, 53/30, 281/360, 11/48, 31/720, 1/240, 1/5040], T00 0 0 1],
+      ![fun _ => 0, horner [1, 7/4, 23/24, 1/4, 1/24]]],
+    ![![horner [1, 4/3, 1/2, 1/6], T00 1 0 1],
+      ![fun _ => 0, T00 1 1 1]]]
 
 def T10 : Fin 2 → Fin 2 → Fin 2 → ℚ → ℚ :=
-  ![![![(fun x : ℚ => ((1 : ℚ) / 5040) * x ^ 7 + ((1 : ℚ) / 180) * x ^ 6 + ((1 : ℚ) / 18) * x ^ 5 + ((19 : ℚ) / 72) * x ^ 4 + ((577 : ℚ) / 720) * x ^ 3 + ((623 : ℚ) / 360) * x ^ 2 + ((15 : ℚ) / 7) * x ^ 1 + (1 : ℚ) * x ^ 0),
-     (fun x : ℚ => ((1 : ℚ) / 720) * x ^ 6 + ((7 : ℚ) / 240) * x ^ 5 + ((29 : ℚ) / 144) * x ^ 4 + ((29 : ℚ) / 48) * x ^ 3 + ((467 : ℚ) / 360) * x ^ 2 + ((28 : ℚ) / 15) * x ^ 1 + (1 : ℚ) * x ^ 0)], ![T00 0 1 0,
-     T00 0 1 1]],
-    ![![(fun x : ℚ => 0),
-     (fun x : ℚ => 0)], ![T00 1 1 0,
-     T00 1 1 1]]]
+  ![![![horner [1, 15/7, 623/360, 577/720, 19/72, 1/18, 1/180, 1/5040],
+        horner [1, 28/15, 467/360, 29/48, 29/144, 7/240, 1/720]],
+      ![T00 0 1 0, T00 0 1 1]],
+    ![![fun _ => 0, fun _ => 0], ![T00 1 1 0, T00 1 1 1]]]
 
 def T11 : Fin 2 → Fin 2 → Fin 2 → ℚ → ℚ :=
-  ![![![(fun x : ℚ => ((1 : ℚ) / 5040) * x ^ 7 + ((1 : ℚ) / 240) * x ^ 6 + ((5 : ℚ) / 144) * x ^ 5 + ((5 : ℚ) / 48) * x ^ 4 + ((73 : ℚ) / 180) * x ^ 3 + ((107 : ℚ) / 120) * x ^ 2 + ((131 : ℚ) / 84) * x ^ 1 + (1 : ℚ) * x ^ 0),
-     T10 0 0 1], ![(fun x : ℚ => 0),
-     T01 0 1 1]],
-    ![![(fun x : ℚ => 0),
-     (fun x : ℚ => 0)], ![(fun x : ℚ => 0),
-     T00 1 1 1]]]
+  ![![![P, T10 0 0 1], ![fun _ => 0, T01 0 1 1]],
+    ![![fun _ => 0, fun _ => 0], ![fun _ => 0, T00 1 1 1]]]
 
 def PCv (b0 b1 : Bool) (i0 i1 i2 : Fin 2) (t : ℚ) : ℚ :=
   (if b0 then (if b1 then T11 else T10) else (if b1 then T01 else T00)) i0 i1 i2 t
@@ -221,7 +209,7 @@ theorem f_closed (n : ℕ) : ∀ b0 b1 (i0 i1 i2 : Fin 2),
   | zero =>
     intro b0 b1 i0 i1 i2; rw [f_zero]
     cases b0 <;> cases b1 <;> fin_cases i0 <;> fin_cases i1 <;> fin_cases i2 <;>
-      simp +decide [PCv, T00, T01, T10, T11, choosePoly, okT, rowOK] <;> norm_num
+      simp +decide [PCv, T00, T01, T10, T11, choosePoly, P, horner, okT, rowOK] <;> norm_num
   | succ n ih =>
     intro b0 b1 i0 i1 i2; rw [f_succ]; push_cast
     rw [sumk]
@@ -230,11 +218,7 @@ theorem f_closed (n : ℕ) : ∀ b0 b1 (i0 i1 i2 : Fin 2),
       simp +decide only [okT, rowOK, adjE, if_true, if_false, Bool.false_and, Bool.true_and,
         Bool.and_true, Bool.and_false, add_zero, zero_add] <;>
       (try simp only [ih]) <;>
-      simp [PCv, T00, T01, T10, T11, choosePoly] <;> ring
-
-private def P (x : ℚ) : ℚ :=
-  (1 / 5040) * x ^ 7 + (1 / 240) * x ^ 6 + (5 / 144) * x ^ 5 + (5 / 48) * x ^ 4 +
-    (73 / 180) * x ^ 3 + (107 / 120) * x ^ 2 + (131 / 84) * x + 1
+      simp [PCv, T00, T01, T10, T11, choosePoly, P, horner] <;> ring
 
 set_option maxHeartbeats 4000000 in
 theorem a_closed (n : ℕ) (hn : 1 ≤ n) : (a n : ℚ) = P n := by
@@ -242,7 +226,7 @@ theorem a_closed (n : ℕ) (hn : 1 ≤ n) : (a n : ℚ) = P n := by
   rw [a_succ]; push_cast
   rw [sumk]
   simp only [Fin.sum_univ_two, f_closed]
-  simp [PCv, T00, T01, T10, T11, choosePoly, P]
+  simp [PCv, T00, T01, T10, T11, choosePoly, P, horner]
   ring
 
 private lemma av (k : ℕ) : (a (k + 1) : ℚ) = P ((k : ℚ) + 1) := by
@@ -274,19 +258,22 @@ private lemma coeff_product (n : ℕ) :
 -- The same vanishing coefficients give the generating function and recurrence.
 private lemma vanish (n : ℕ) (hn : 8 ≤ n) : coeff n (series * (1 - X) ^ 8) = 0 := by
   simp (disch := omega) only [coeff_product, if_pos, av, Nat.cast_sub]
-  unfold P
+  simp only [P, horner, List.foldr_cons, List.foldr_nil]
   ring
 
 private lemma gf : series * (1 - X) ^ 8 = numerator := by
   ext n
   rcases Nat.lt_or_ge n 8 with h | h
   · rw [coeff_product]
-    interval_cases n <;> norm_num [numerator, coeff_C, coeff_C_mul_X_pow, av, P]
+    interval_cases n <;> norm_num [numerator, coeff_C, coeff_C_mul_X_pow, av, P, horner]
   · rw [vanish n h]
     simp (disch := omega) only [numerator, map_add, coeff_C, coeff_C_mul_X_pow, if_neg, add_zero]
 
 theorem full : type_of% @OMA.S_oeis_a184138.main := by
-  refine ⟨a_closed, ?_, ?_⟩
+  refine ⟨?_, ?_, ?_⟩
+  · intro n hn
+    rw [a_closed n hn]
+    simp [P, horner] <;> ring
   · simpa only [series, numerator, pow_one, map_neg, map_ofNat, map_one, neg_mul, one_mul,
       sub_eq_add_neg] using gf
   · intro n hn
