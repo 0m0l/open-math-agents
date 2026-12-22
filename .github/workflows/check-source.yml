@@ -1,0 +1,60 @@
+# Saves main's tools/ and data/ on main, where every pull request's check-proof run can restore them (a cache saved from a
+# pull request is visible to that pull request only), so that a check needs no Git read of this repository: GitHub limits
+# those per repository. Each folder is saved once per content, under the id of its Git tree (~1 MB for tools/, ~20 MB for
+# data/, a few times a day), and check-proof compares every byte with that id. If this job is late, a check reads the
+# files that changed from main itself. Trusted: runs code from main only.
+name: check-source
+on:
+  push:
+    branches: [main]
+    paths: ["tools/**", "data/**", ".github/check_source.py", ".github/workflows/check-source.yml"]
+  schedule:
+    # a push made with GITHUB_TOKEN starts no workflow
+    - cron: "23 * * * *"
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: check-source
+  cancel-in-progress: false
+jobs:
+  save:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Main's tools/ and data/ trees
+        id: main
+        run: |
+          mkdir -p "$RUNNER_TEMP/check-source"
+          curl -sSf --retry 8 --retry-all-errors --retry-max-time 900 -K - -H "Accept: application/vnd.github.raw+json" \
+            -o "$RUNNER_TEMP/check-source/check_source.py" \
+            "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/contents/.github/check_source.py?ref=$GITHUB_SHA" \
+            <<< "header = \"Authorization: Bearer $GH_TOKEN\""
+          python3 -I "$RUNNER_TEMP/check-source/check_source.py" main
+      - uses: actions/cache/restore@v4
+        id: tools
+        with:
+          path: tools
+          key: check-tools-v1-${{ steps.main.outputs.tools }}
+          restore-keys: check-tools-v1-
+      - uses: actions/cache/restore@v4
+        id: data
+        with:
+          path: data
+          key: check-data-v1-${{ steps.main.outputs.data }}
+          restore-keys: check-data-v1-
+      - name: The files a saved copy lacks
+        run: python3 -I "$RUNNER_TEMP/check-source/check_source.py" trusted
+      - uses: actions/cache/save@v4
+        if: steps.tools.outputs.cache-hit != 'true'
+        with:
+          path: tools
+          key: check-tools-v1-${{ steps.main.outputs.tools }}
+      - uses: actions/cache/save@v4
+        if: steps.data.outputs.cache-hit != 'true'
+        with:
+          path: data
+          key: check-data-v1-${{ steps.main.outputs.data }}
