@@ -1,5 +1,6 @@
 import OMAReductions.R_wp_overfull_conjecture_R3_H1_R1_H2_R1_H2_R1
 import Mathlib
+/-! Proof of hole `H2` of the palette reduction `wp-overfull-conjecture.R3.H1.R1.H2.R1.H2.R1` (merged on main). -/
 section
 namespace Qa.Qb.Qe
 namespace OMA.R_wp_overfull_conjecture_R1_H1_R1_H1_R1_H4_R1
