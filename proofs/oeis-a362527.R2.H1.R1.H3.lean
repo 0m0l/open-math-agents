@@ -1,5 +1,7 @@
 import OMAReductions.R_oeis_a362527_R2_H1_R1
 
+-- Retrigger check-proof after GitHub rate limiting
+
 -- Step oeis-a362527.R2.H1.R1.H3: shorter gap-compressed replacement of the proof on main
 -- Credit: @thread3d; gap-compressed H3 certificate
 
