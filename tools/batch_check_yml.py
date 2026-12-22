@@ -108,6 +108,9 @@ jobs:
       PUBLISH_EVERY: "180"   # each upload costs the merger one API call to read: 16 shards, one upload each 3 minutes at most
       PUBLISH_WAIT: "240"
     steps: &batch_steps
+      # Spread checkout starts across the post-census workers without limiting parallel checks.
+      - name: Stagger batch checkouts
+        run: sleep "$SHARD"
 """
 
 SETUP = f"""\
