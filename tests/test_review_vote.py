@@ -62,6 +62,7 @@ class Base(unittest.TestCase):
             self.addCleanup(p.stop)
         rv._writes.update(n=0, last=0.0, reserve=0)
         rv.PENDING.clear()
+        rv._throttled.clear()
 
     def tearDown(self):
         self.tmp.cleanup()
@@ -733,6 +734,14 @@ class ProofAuthors(unittest.TestCase):
     def bot(self, message):
         return {"author": {"login": "github-actions[bot]"}, "commit": {"message": message}}
 
+    def test_original_author_on_a_later_page_is_also_excluded(self):
+        def commits(path, paginate=False):
+            recent = [{"author": {"login": "Carol"}}] * 100
+            return recent + [{"author": {"login": "Alice"}}] if paginate else recent
+
+        with mock.patch.object(rv, "api", commits):
+            self.assertEqual(rv.proof_authors("mo-1.R1"), {"alice", "carol"})
+
     def test_site_landing_names_the_submitter(self):
         text = ("[site] 2 files (claim c1)\n\nReceipt: 1 proofs/mo-1xR1.lean mallory aa\n"
                 "Receipt: 2 proofs/mo-1.R1.lean Alice bb\nReceipt: 3 statements/mo-1.R1.lean bob cc")
@@ -1054,6 +1063,89 @@ class LiveReadsInBatches(GroupedCommits):
         self.assertEqual(len(gh.closed()), 2)
         self.assertFalse([p for p in gh.closed() if p.endswith("/11")])
         self.assertNotIn("u", self.saved()["11"], "read again next pass")
+
+    def test_recovery_rechecks_comments_before_closing(self):
+        # The finding landed in a previous pass. Its report is still open, and the vote changed.
+        saved = {"flagged": {"p-11": {"issue": 11}}}
+        gh = GitHub(self.ready, self.votes)
+        real = rv.fetch_comments
+        seen = set()
+
+        def read(num):
+            comments = real(num)
+            if num == 11 and num in seen:
+                comments[-1]["body"] = "/object wrong source"
+            seen.add(num)
+            return comments
+
+        with mock.patch.object(rv, "records", return_value=saved), mock.patch.object(rv, "fetch_comments", read):
+            self.run_with(2, gh)
+        self.assertEqual(len(gh.closed()), 2)
+        self.assertNotIn(f"repos/{rv.REPO}/issues/11", gh.closed())
+        self.assertNotIn("u", self.saved()["11"])
+
+    def test_main_race_rechecks_holds_and_withdrawals_before_retry(self):
+        def changed(files):
+            self.ready[0]["labels"].append({"name": rv.HOLD})
+            self.votes[12].pop()
+
+        gh = GitHub(self.ready, self.votes, race=1, mover=changed)
+        with mock.patch.object(rv, "api", gh):
+            rv.main()
+        self.assertEqual(gh.closed(), [f"repos/{rv.REPO}/issues/13"])
+        self.assertEqual(list(gh.files[rv.CR_PATH]["flagged"]), ["p-13"])
+        for n in ("11", "12"):
+            self.assertNotIn("u", self.saved()[n])
+
+    def test_throttled_recheck_stops_even_a_mid_pass_flush(self):
+        gh = GitHub(self.ready, self.votes)
+        checks = []
+
+        def api(path, method="GET", fields=None, paginate=False):
+            if method == "GET" and re.search(r"/issues/\d+$", path):
+                checks.append(path)
+                raise RuntimeError("HTTP 429")
+            return gh(path, method, fields, paginate)
+
+        with mock.patch.object(rv, "api", api), mock.patch.object(rv, "FLUSH_EVERY", 1):
+            rv.main()
+        self.assertEqual(len(checks), 1)
+        self.assertEqual((gh.closed(), gh.commits), ([], []))
+
+    def test_mid_pass_flush_shares_the_live_read_limit(self):
+        class SlowLast(GitHub):
+            def __call__(self, path, *args, **kwargs):
+                if "/issues/11/comments?" in path:
+                    threading.Event().wait(0.2)   # still in flight when the first two are ready
+                return super().__call__(path, *args, **kwargs)
+
+        gh = SlowLast(self.ready, self.votes)
+        with mock.patch.object(rv, "FLUSH_EVERY", 2):
+            self.run_with(2, gh)
+        self.assertEqual((self.peak, len(gh.closed())), (2, 3))
+
+    def test_after_a_throttled_close_leave_remaining_reports_for_recovery(self):
+        gh = GitHub(self.ready, self.votes)
+        attempts = []
+
+        def api(path, method="GET", fields=None, paginate=False):
+            if method == "PATCH" and "/issues/" in path:
+                attempts.append(path)
+                raise RuntimeError("HTTP 429")
+            return gh(path, method, fields, paginate)
+
+        with mock.patch.object(rv, "api", api):
+            rv.main()
+        self.assertEqual((len(gh.commits), len(attempts)), (1, 1))
+        self.assertTrue(all("u" not in entry for entry in self.saved().values()))
+
+    def test_voter_rate_limit_stops_further_lookups(self):
+        gh = GitHub(self.ready, self.votes)
+        with mock.patch.object(rv, "api", gh), mock.patch.object(
+                rv.pv, "qualifies", return_value=(False, "lookup failed (HTTP 429)")) as lookup:
+            rv.main()
+        self.assertEqual(lookup.call_count, 1)
+        self.assertEqual((gh.closed(), gh.commits), ([], []))
 
     def test_a_throttled_live_read_stops_the_pass(self):
         gh, asked = GitHub(self.ready, self.votes), []

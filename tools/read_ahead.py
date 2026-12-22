@@ -1,10 +1,10 @@
-"""Read-ahead for tools that walk a long list and make one GitHub read per item (tools/review_vote.py).
+"""Read-ahead for tools that walk a long list and read GitHub for each item (review_vote and proposal_vote).
 
 The caller still takes the items one at a time and writes one at a time; only the reads of the next few items run
 meanwhile. Use it for reads GitHub serves from its database (issues, comments, reviews), not for those served by the
 git backend (contents, commits?path=), which is what GitHub throttles on this repository.
 """
-from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import ThreadPoolExecutor, wait
 
 
 class ReadAhead:
@@ -18,8 +18,9 @@ class ReadAhead:
         self.futures, self.started = {}, 0
         self.pool = ThreadPoolExecutor(depth) if depth > 1 else None
 
-    def prefetched(self, key):
-        return key in self.futures
+    def drain(self):
+        """Finish outstanding reads without consuming their results or errors."""
+        wait(self.futures.values())
 
     def get(self, key):
         i = self.at.get(key)
@@ -33,6 +34,6 @@ class ReadAhead:
         f = self.futures.pop(key, None)
         return f.result() if f else self.fetch(key)
 
-    def close(self):
+    def close(self, wait=False):
         if self.pool:
-            self.pool.shutdown(wait=False, cancel_futures=True)
+            self.pool.shutdown(wait=wait, cancel_futures=True)
