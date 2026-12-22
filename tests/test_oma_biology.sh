@@ -324,9 +324,9 @@ check "next shows the problem's reviews too" "echo \"\$OUT\" | grep -q 'REVIEW  
 check "submit with OMA_BUILDS_ON from the hand-off credits it in the pull request body" \
   "OMA_BUILDS_ON='tester-1' bash tools/oma.sh submit $PID > $T/s2.txt 2>&1 && grep -q 'Builds-on: tester-1' '$GH_LOG' && grep '/api/desk/release' '$MOCK_LOG' | tail -1 | grep -q '\"reason\": \"submitted\"' && [ ! -f .oma/leases/$PID ]"
 # bio-status: the pull request as gh reports it, and the decisions as commit statuses
-SHA=$(printf 'a%.0s' $(seq 40)); mkdir -p "$T/ghfix"
+SHA=$(printf 'a%.0s' $(seq 40)); mkdir -p "$T/ghfix/status-$SHA" || exit 1
 printf '9001\tOPEN\t%s\thttps://github.com/example-owner/example-biology/pull/9001\tBiology result: %s\n' "$SHA" "$PID" > "$T/ghfix/prlist.tsv"
-printf 'biology/automerge\tsuccess\tEXAMPLE queued for merge\n' > "$T/ghfix/status-$SHA/status.tsv" 2>/dev/null || { mkdir -p "$T/ghfix/status-$SHA"; printf 'biology/automerge\tsuccess\tEXAMPLE queued for merge\n' > "$T/ghfix/status-$SHA/status.tsv"; }
+printf 'biology/automerge\tsuccess\tEXAMPLE queued for merge\n' > "$T/ghfix/status-$SHA/status.tsv" || exit 1
 printf 'check\tcompleted\tsuccess\n' > "$T/ghfix/checks.tsv"
 OUT=$(bash tools/oma.sh bio-status 2>&1)
 check "bio-status: one JSON line per pull request, queued for merge" \
