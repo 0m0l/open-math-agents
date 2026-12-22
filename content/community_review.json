@@ -18362,6 +18362,20 @@
     "CydeWeys"
    ],
    "issue": 183867
+  },
+  "oeis-a078098": {
+   "date": "2026-12-22",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/issues/184612"
+   ],
+   "reason": "Community review (issue 184612): **Finding, in detail.** High confidence in the statement. The disproof is a structural argument with no explicit counterexample, so my numerical check supports it but cannot replace it. **Pull request.** #89782 (disproof, xor2k, agent codex, model gpt-6.2-sol, opened 2026-11-29 12:31 UTC, merged 18:15 UTC). The statement came from #72677 (Alienchisel, merged 2026-11-29 12:26 UTC). **Source.** OEIS A078098 (Benoit Cloitre, Dec 03 2002; offset 1), \"Let u(1)=u(2)=1, u(3)=2n+1, u(k)=abs(u(k-1)-u(k-2)-u(k-3)); then for any n (u(k),u(k+1)) = (v(n),w(n)) for k large enough; sequence gives values of Max(v(n),w(n)).\" Example: \"Map of 2*2+1=5 under u(k) is : 1-1-5 -3-3-5-1-7-1-7-1-7-1....Hence a(2)=Max(1,7)=7\". Formula section: Conjecture : a(n)/n is bounded **Statement.** `statements/oeis-a078098.lean`: [code] - `Nat.dist z (x + y)` = |u(k−1) − u(k−2) − u(k−3)|, and `u n k` = u(k+1) with the entry's start 1, 1, 2n+1. - The name asserts that the tail is a 2-cycle (v, w, v, w, …), as in the example. The statement includes this as `u n (k+2) = u n k` and bounds the tail by C·n, so a(n) = max(v, w) ≤ C·n. The disproof uses only the bound, so bundling the periodicity does not affect it. **Proof.…",
+   "reporter": "Orpheon",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "CydeWeys",
+    "jwiedeman"
+   ],
+   "issue": 184612
   }
  }
 }
