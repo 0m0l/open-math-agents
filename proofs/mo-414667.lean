@@ -1,228 +1,170 @@
 import OMAStatements.S_mo_414667
+import Mathlib
 
-namespace OMA.S_mo_414667
+namespace OMA.W251
 
-open MeasureTheory Set
-open scoped ContDiff ENNReal Function
+open MeasureTheory
 
-private theorem integrableDerivative {g : Plane → ℝ} (hg : ContDiff ℝ 1 g)
-    (hgC : HasCompactSupport g) (v : Plane) :
-    Integrable (fun x => fderiv ℝ g x v) :=
-  (hg.continuous_fderiv (by norm_num)).clm_apply continuous_const
-    |>.integrable_of_hasCompactSupport (hgC.fderiv_apply ℝ v)
+noncomputable def bmp : ContDiffBump (0 : ℝ × ℝ) := ⟨1/2, 1, by norm_num, by norm_num⟩
 
-private theorem smoothW11Component {g : Plane → ℝ} (hg : ContDiff ℝ 1 g)
-    (hgC : HasCompactSupport g) :
-    Integrable g ∧ ∀ j, ∃ h : Plane → ℝ, Integrable h ∧ HasWeakPartial g h j := by
-  refine ⟨hg.continuous.integrable_of_hasCompactSupport hgC, fun j => ?_⟩
-  refine ⟨_, integrableDerivative hg hgC (axis j), ?_⟩
-  intro φ hφ hφC
-  have hφ₁ : ContDiff ℝ 1 φ := hφ.of_le (by simp)
-  have hg' := hg.continuous_fderiv (by norm_num)
-  have hφ' := hφ₁.continuous_fderiv (by norm_num)
-  apply integral_mul_fderiv_eq_neg_fderiv_mul_of_integrable
-  · exact ((hg'.clm_apply continuous_const).mul hφ.continuous)
-      |>.integrable_of_hasCompactSupport (hgC.fderiv_apply ℝ _).mul_right
-  · exact (hg.continuous.mul (hφ'.clm_apply continuous_const))
-      |>.integrable_of_hasCompactSupport hgC.mul_right
-  · exact (hg.continuous.mul hφ.continuous).integrable_of_hasCompactSupport hgC.mul_right
-  · exact fun x _ => hg.differentiable (by simp) x
-  · exact fun x _ => hφ₁.differentiable (by simp) x
+noncomputable def b (y : ℝ × ℝ) : ℝ := bmp y
 
-private noncomputable def intervalBump : ContDiffBump (0 : ℝ) :=
-  ⟨1 / 2, 1, by norm_num, by norm_num⟩
+noncomputable def F (y : ℝ × ℝ) (j : Fin 2) : ℝ := if j = 0 then b y else 0
 
-private noncomputable def bump (x : Plane) : ℝ :=
-  intervalBump x.1 * intervalBump x.2
+lemma b_smooth : ContDiff ℝ ((⊤ : ℕ∞) : WithTop ℕ∞) b := bmp.contDiff
 
-private noncomputable def force (x : Plane) (j : Fin 2) : ℝ :=
-  if j = 0 then bump x else 0
+lemma b_supp : HasCompactSupport b := bmp.hasCompactSupport
 
-private def supportBox : Set Plane := Icc (-1 : ℝ) 1 ×ˢ Icc (-1 : ℝ) 1
+lemma b_nonneg (y : ℝ × ℝ) : 0 ≤ b y := bmp.nonneg
 
-private theorem supportBox_compact : IsCompact supportBox :=
-  isCompact_Icc.prod isCompact_Icc
+lemma b_int : Integrable b := bmp.integrable
 
-private theorem bump_nonneg (x : Plane) : 0 ≤ bump x :=
-  mul_nonneg intervalBump.nonneg intervalBump.nonneg
+lemma b_int_pos : 0 < ∫ y, b y := bmp.integral_pos
 
-private theorem intervalBump_zero {t : ℝ} (ht : t ∉ Icc (-1 : ℝ) 1) :
-    intervalBump t = 0 := by
-  apply intervalBump.zero_of_le_dist
-  change 1 ≤ dist t 0
-  rw [Real.dist_eq, sub_zero]
-  by_contra! habs
-  exact ht ⟨(abs_lt.mp habs).1.le, (abs_lt.mp habs).2.le⟩
+lemma b_small (y : ℝ × ℝ) (hy : b y ≠ 0) : |y.1| < 1 ∧ |y.2| < 1 := by
+  have : y ∈ Function.support bmp := hy
+  rw [bmp.support_eq] at this
+  rw [Metric.mem_ball, dist_zero_right, Prod.norm_def] at this
+  have h := max_lt_iff.mp this
+  simp only [Real.norm_eq_abs] at h
+  have : bmp.rOut = 1 := rfl
+  rw [this] at h
+  exact h
 
-private theorem bump_zero {y : Plane} (hy : y ∉ supportBox) : bump y = 0 := by
-  by_cases h₁ : y.1 ∈ Icc (-1 : ℝ) 1
-  · have h₂ : y.2 ∉ Icc (-1 : ℝ) 1 := fun h₂ => hy ⟨h₁, h₂⟩
-    simp [bump, intervalBump_zero h₂]
-  · simp [bump, intervalBump_zero h₁]
+lemma b_weak (j : Fin 2) : OMA.S_mo_414667.HasWeakPartial b
+    (fun x => fderiv ℝ b x (OMA.S_mo_414667.axis j)) j := by
+  intro φ hφ hφc
+  have hb1 : ContDiff ℝ 1 b := b_smooth.of_le (by exact_mod_cast le_top)
+  have hφ1 : ContDiff ℝ 1 φ := hφ.of_le (by exact_mod_cast le_top)
+  have h1 := integral_mul_fderiv_eq_neg_fderiv_mul_of_integrable (μ := volume)
+    (f := b) (g := φ) (v := OMA.S_mo_414667.axis j) ?_ ?_ ?_ ?_ ?_
+  · exact h1
+  · apply Continuous.integrable_of_hasCompactSupport
+    · exact ((hb1.continuous_fderiv (by norm_num)).clm_apply continuous_const).mul hφ.continuous
+    · exact (b_supp.fderiv_apply (𝕜 := ℝ) _).mul_right
+  · apply Continuous.integrable_of_hasCompactSupport
+    · exact hb1.continuous.mul ((hφ1.continuous_fderiv (by norm_num)).clm_apply continuous_const)
+    · exact b_supp.mul_right
+  · apply Continuous.integrable_of_hasCompactSupport
+    · exact hb1.continuous.mul hφ.continuous
+    · exact b_supp.mul_right
+  · intro x _; exact hb1.differentiable (by norm_num) x
+  · intro x _; exact hφ1.differentiable (by norm_num) x
 
-private theorem bump_smooth : ContDiff ℝ 1 bump :=
-  (intervalBump.contDiff.comp contDiff_fst).mul
-    (intervalBump.contDiff.comp contDiff_snd)
+lemma F_W11 : OMA.S_mo_414667.InW11 F := by
+  intro i
+  fin_cases i
+  · refine ⟨by simpa [F] using b_int, fun j => ⟨fun x => fderiv ℝ b x (OMA.S_mo_414667.axis j), ?_, ?_⟩⟩
+    · have hb1 : ContDiff ℝ 1 b := b_smooth.of_le (by exact_mod_cast le_top)
+      apply Continuous.integrable_of_hasCompactSupport
+      · exact (hb1.continuous_fderiv (by norm_num)).clm_apply continuous_const
+      · exact b_supp.fderiv_apply (𝕜 := ℝ) _
+    · simpa [F] using b_weak j
+  · refine ⟨by simp [F], fun j => ⟨fun _ => 0, integrable_zero _ _ _, ?_⟩⟩
+    intro φ _ _
+    simp [F]
 
-private theorem bump_compact : HasCompactSupport bump := by
-  refine HasCompactSupport.of_support_subset_isCompact supportBox_compact ?_
-  intro x hx
-  by_contra he
-  exact hx (bump_zero he)
+lemma sum_eq (x y : ℝ × ℝ) :
+    (∑ j : Fin 2, (OMA.S_mo_414667.coord j (x - y) / OMA.S_mo_414667.radiusSq (x - y)) * F y j)
+      = (x.1 - y.1) / ((x.1 - y.1) ^ 2 + (x.2 - y.2) ^ 2) * b y := by
+  simp [OMA.S_mo_414667.coord, OMA.S_mo_414667.radiusSq, F]
 
-private theorem force_W11 : InW11 force := by
-  intro j
-  by_cases hj : j = 0
-  · simpa [force, hj] using smoothW11Component bump_smooth bump_compact
-  · simpa [force, hj] using
-      smoothW11Component (g := fun _ : Plane => (0 : ℝ)) contDiff_const
-        HasCompactSupport.zero
+lemma bounds (x y : ℝ × ℝ) (h1 : 2 ≤ x.1) (h2 : 0 ≤ x.2) (h3 : x.2 ≤ x.1) :
+    b y / (10 * x.1) ≤ (x.1 - y.1) / ((x.1 - y.1) ^ 2 + (x.2 - y.2) ^ 2) * b y ∧
+    (x.1 - y.1) / ((x.1 - y.1) ^ 2 + (x.2 - y.2) ^ 2) * b y ≤ b y * (2 / x.1) := by
+  by_cases hb : b y = 0
+  · simp [hb]
+  obtain ⟨hy1, hy2⟩ := b_small y hb
+  rw [abs_lt] at hy1 hy2
+  have hbp := b_nonneg y
+  have hu : x.1 / 2 ≤ x.1 - y.1 := by linarith
+  have hu0 : 0 < x.1 - y.1 := by linarith
+  have hD : 0 < (x.1 - y.1) ^ 2 + (x.2 - y.2) ^ 2 := by positivity
+  have hx : 0 < x.1 := by linarith
+  constructor
+  · rw [div_mul_eq_mul_div, div_le_div_iff₀ (by positivity) hD]
+    have hk : (x.1 - y.1) ^ 2 + (x.2 - y.2) ^ 2 ≤ 10 * x.1 * (x.1 - y.1) := by
+      nlinarith
+    nlinarith [mul_le_mul_of_nonneg_left hk hbp]
+  · rw [mul_comm]
+    apply mul_le_mul_of_nonneg_left _ hbp
+    rw [div_le_div_iff₀ hD hx]
+    nlinarith
 
-private theorem bump_mass_pos : 0 < ∫ y, bump y := by
-  apply Continuous.integral_pos_of_hasCompactSupport_nonneg_nonzero
-    (x := (0 : Plane)) bump_smooth.continuous bump_compact bump_nonneg
-  have hone : intervalBump 0 = 1 :=
-    intervalBump.one_of_mem_closedBall (Metric.mem_closedBall_self (by norm_num [intervalBump]))
-  simp [bump, hone]
+end OMA.W251
 
-private theorem pressure_force (x : Plane) :
-    pressure force x =
-      (∫ y, ((x.1 - y.1) / ((x.1 - y.1)^2 + (x.2 - y.2)^2)) * bump y) /
-        (2 * Real.pi) := by
-  simp [pressure, coord, radiusSq, force]
-
-private theorem pressure_integrand_integrable {x : Plane} (hx : 1 < x.1) :
-    Integrable
-      (fun y : Plane => ((x.1 - y.1) / ((x.1 - y.1)^2 + (x.2 - y.2)^2)) * bump y) := by
-  rw [← integrableOn_iff_integrable_of_support_subset (s := supportBox) (by
-    intro y hy
-    by_contra he
-    exact hy (by simp [bump_zero he]))]
-  apply ContinuousOn.integrableOn_compact supportBox_compact
-  refine (ContinuousOn.div (by fun_prop) (by fun_prop) ?_).mul
-    bump_smooth.continuous.continuousOn
-  intro y hy
-  have hy₁ := hy.1.2
-  have hpos : 0 < x.1 - y.1 := by linarith
-  exact ne_of_gt (add_pos_of_pos_of_nonneg (pow_pos hpos 2) (sq_nonneg _))
-
-private theorem kernel_lower_bound {R : ℝ} (hR : 2 ≤ R) {x y : Plane}
-    (hx₁ : R ≤ x.1) (hx₂ : x.1 ≤ 2 * R) (hx₃ : 0 ≤ x.2)
-    (hx₄ : x.2 ≤ R) (hy : y ∈ supportBox) :
-    1 / (32 * R) ≤ (x.1 - y.1) / ((x.1 - y.1)^2 + (x.2 - y.2)^2) := by
-  obtain ⟨⟨hy₁, hy₂⟩, ⟨hy₃, hy₄⟩⟩ := hy
-  have hdxlo : R / 2 ≤ x.1 - y.1 := by linarith
-  have hdxpos : 0 < x.1 - y.1 := by linarith
-  have hdxhi : x.1 - y.1 ≤ 3 * R := by linarith
-  have hdyabs : |x.2 - y.2| ≤ 2 * R := abs_le.mpr ⟨by linarith, by linarith⟩
-  have hdpos : 0 < (x.1 - y.1)^2 + (x.2 - y.2)^2 := by positivity
-  have hxsq : (x.1 - y.1)^2 ≤ (3 * R)^2 :=
-    pow_le_pow_left₀ hdxpos.le hdxhi _
-  have hysq : (x.2 - y.2)^2 ≤ (2 * R)^2 := by
-    rw [← sq_abs (x.2 - y.2)]
-    exact pow_le_pow_left₀ (abs_nonneg _) hdyabs _
-  apply (div_le_div_iff₀ (by positivity) hdpos).2
-  nlinarith [mul_le_mul_of_nonneg_right hdxlo (show 0 ≤ 32 * R by positivity),
-    sq_nonneg R]
-
-private noncomputable def tailConstant : ℝ :=
-  (∫ y, bump y) / (64 * Real.pi)
-
-private theorem tailConstant_pos : 0 < tailConstant :=
-  div_pos bump_mass_pos (by positivity)
-
-private theorem pressure_lower_bound {R : ℝ} (hR : 2 ≤ R) {x : Plane}
-    (hx₁ : R ≤ x.1) (hx₂ : x.1 ≤ 2 * R) (hx₃ : 0 ≤ x.2) (hx₄ : x.2 ≤ R) :
-    tailConstant / R ≤ pressure force x := by
-  have h := integral_mono
-    ((bump_smooth.continuous.integrable_of_hasCompactSupport bump_compact).const_mul
-      (1 / (32 * R)))
-    (pressure_integrand_integrable (x := x) (by linarith))
-    (fun y => by
-      by_cases hy : y ∈ supportBox
-      · exact mul_le_mul_of_nonneg_right
-          (kernel_lower_bound hR hx₁ hx₂ hx₃ hx₄ hy) (bump_nonneg y)
-      · simp [bump_zero hy])
-  rw [integral_const_mul] at h
-  have he : tailConstant / R = (1 / (32 * R) * (∫ y, bump y)) / (2 * Real.pi) := by
-    unfold tailConstant
-    have hRn : R ≠ 0 := by linarith
-    field_simp
-    ring
-  rw [pressure_force, he]
-  exact div_le_div_of_nonneg_right h (by positivity)
-
-private def scale (n : ℕ) : ℝ := 2 ^ (n + 1)
-
-private theorem scale_ge_two (n : ℕ) : 2 ≤ scale n := by
-  simpa only [scale, pow_one] using
-    (pow_le_pow_right₀ (show (1 : ℝ) ≤ 2 by norm_num) (Nat.le_add_left 1 n))
-
-private theorem scale_mono : Monotone scale :=
-  fun _ _ h => pow_le_pow_right₀ (by norm_num) (Nat.add_le_add_right h 1)
-
-private theorem scale_succ (n : ℕ) : scale (n + 1) = 2 * scale n := by
-  simp [scale, pow_succ, mul_comm]
-
-private def tailBox (n : ℕ) : Set Plane :=
-  Ico (scale n) (2 * scale n) ×ˢ Ico 0 (scale n)
-
-private theorem tailBox_measurable (n : ℕ) : MeasurableSet (tailBox n) :=
-  measurableSet_Ico.prod measurableSet_Ico
-
-private theorem tailBox_disjoint : Pairwise (Disjoint on tailBox) := by
-  refine Pairwise.of_lt ?_
-  intro i j hij
-  refine Set.disjoint_left.2 ?_
-  intro x hi hj
-  have h₁ := hi.1.2
-  have h₂ := hj.1.1
-  have hh := scale_mono (show i + 1 ≤ j by omega)
-  rw [scale_succ] at hh
-  exact (not_lt_of_ge (hh.trans h₂)) h₁
-
-private theorem tailBox_volume (n : ℕ) :
-    volume (tailBox n) = ENNReal.ofReal (scale n) * ENNReal.ofReal (scale n) := by
-  change (volume.prod volume) (tailBox n) = _
-  rw [tailBox, Measure.prod_prod, Real.volume_Ico, Real.volume_Ico, sub_zero]
-  congr 2
-  ring
-
-private theorem tailBox_square_integral (n : ℕ) :
-    ENNReal.ofReal (tailConstant ^ 2) ≤ ∫⁻ x in tailBox n,
-      ENNReal.ofReal (pressure force x ^ 2) := by
-  have hR : 0 < scale n := by linarith [scale_ge_two n]
-  calc
-    _ = ∫⁻ _ in tailBox n, ENNReal.ofReal ((tailConstant / scale n)^2) := by
-      rw [setLIntegral_const, tailBox_volume,
-        ← ENNReal.ofReal_mul hR.le, ← ENNReal.ofReal_mul (sq_nonneg _)]
-      congr 1
-      field_simp
-    _ ≤ _ := by
-      refine setLIntegral_mono' (tailBox_measurable n) ?_
-      intro x hx
-      have hlo := pressure_lower_bound (scale_ge_two n) hx.1.1 hx.1.2.le hx.2.1 hx.2.2.le
-      exact ENNReal.ofReal_le_ofReal (pow_le_pow_left₀ (div_nonneg tailConstant_pos.le hR.le) hlo _)
-
-private theorem pressure_not_L2 : ¬ MemLp (pressure force) 2 volume := by
-  intro hp
-  have hfinite := (hasFiniteIntegral_iff_ofReal (μ := (volume : Measure Plane))
-    (ae_of_all _ (fun x : Plane => sq_nonneg (pressure force x)))).1 hp.integrable_sq.hasFiniteIntegral
-  have hinf : (∞ : ℝ≥0∞) ≤ ∫⁻ x : Plane, ENNReal.ofReal (pressure force x ^ 2) := calc
-    _ = ∑' _ : ℕ, ENNReal.ofReal (tailConstant ^ 2) :=
-      (ENNReal.tsum_const_eq_top_of_ne_zero
-        (ne_of_gt (ENNReal.ofReal_pos.mpr (pow_pos tailConstant_pos _)))).symm
-    _ ≤ ∑' n, ∫⁻ x in tailBox n, ENNReal.ofReal (pressure force x ^ 2) :=
-      ENNReal.tsum_le_tsum tailBox_square_integral
-    _ = ∫⁻ x in ⋃ n, tailBox n, ENNReal.ofReal (pressure force x ^ 2) :=
-      (lintegral_iUnion tailBox_measurable tailBox_disjoint _).symm
-    _ ≤ _ := setLIntegral_le_lintegral _ _
-  exact (not_lt_of_ge hinf) hfinite
-
-end OMA.S_mo_414667
-
-open OMA.S_mo_414667
-
+open MeasureTheory in
 theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_414667.main) := by
   intro h
-  exact pressure_not_L2 (h force force_W11).1
+  have hp := (h OMA.W251.F OMA.W251.F_W11).1
+  have hsq := hp.integrable_sq
+  set c : ℝ := (∫ y, OMA.W251.b y) / (20 * Real.pi) with hc
+  have hcpos : 0 < c := div_pos OMA.W251.b_int_pos (by positivity)
+  have hlow : ∀ x : ℝ × ℝ, 2 ≤ x.1 → 0 ≤ x.2 → x.2 ≤ x.1 →
+      c / x.1 ≤ OMA.S_mo_414667.pressure OMA.W251.F x := by
+    intro x h1 h2 h3
+    unfold OMA.S_mo_414667.pressure
+    simp_rw [OMA.W251.sum_eq]
+    have hx : 0 < x.1 := by linarith
+    have hI : Integrable (fun y => (x.1 - y.1) / ((x.1 - y.1) ^ 2 + (x.2 - y.2) ^ 2) *
+        OMA.W251.b y) := by
+      refine Integrable.mono' (OMA.W251.b_int.mul_const (2 / x.1)) ?_ (ae_of_all _ fun y => ?_)
+      · have : Continuous OMA.W251.b := OMA.W251.b_smooth.continuous
+        exact (by fun_prop : Measurable fun y : ℝ × ℝ =>
+          (x.1 - y.1) / ((x.1 - y.1) ^ 2 + (x.2 - y.2) ^ 2) * OMA.W251.b y).aestronglyMeasurable
+      · obtain ⟨l, u⟩ := OMA.W251.bounds x y h1 h2 h3
+        have : 0 ≤ OMA.W251.b y / (10 * x.1) := div_nonneg (OMA.W251.b_nonneg y) (by positivity)
+        rw [Real.norm_eq_abs, abs_of_nonneg (by linarith)]
+        exact u
+    have hm := integral_mono (OMA.W251.b_int.div_const (10 * x.1)) hI
+      (fun y => (OMA.W251.bounds x y h1 h2 h3).1)
+    rw [integral_div] at hm
+    rw [le_div_iff₀ (by positivity), hc]
+    calc (∫ y, OMA.W251.b y) / (20 * Real.pi) / x.1 * (2 * Real.pi)
+        = (∫ y, OMA.W251.b y) / (10 * x.1) := by field_simp; ring
+      _ ≤ _ := hm
+  set S : Set (ℝ × ℝ) := {x | 2 ≤ x.1 ∧ 0 ≤ x.2 ∧ x.2 ≤ x.1} with hS
+  have hSm : MeasurableSet S := by
+    refine (measurableSet_le measurable_const measurable_fst).inter
+      ((measurableSet_le measurable_const measurable_snd).inter
+        (measurableSet_le measurable_snd measurable_fst))
+  set H : ℝ × ℝ → ℝ := S.indicator (fun x => (c / x.1) ^ 2) with hH
+  have hHi : Integrable H := by
+    refine Integrable.mono' hsq ?_ (ae_of_all _ fun x => ?_)
+    · exact ((by fun_prop : Measurable fun x : ℝ × ℝ => (c / x.1) ^ 2).indicator hSm).aestronglyMeasurable
+    · rw [hH]
+      by_cases hx : x ∈ S
+      · rw [Set.indicator_of_mem hx, Real.norm_eq_abs, abs_of_nonneg (by positivity)]
+        obtain ⟨h1, h2, h3⟩ := hx
+        have := hlow x h1 h2 h3
+        have : 0 ≤ c / x.1 := div_nonneg hcpos.le (by linarith)
+        nlinarith
+      · rw [Set.indicator_of_notMem hx]; simp; positivity
+  have hmarg := hHi.integral_prod_left
+  have hcomp : ∀ t : ℝ, 2 < t → (∫ s : ℝ, H (t, s)) = c ^ 2 * t⁻¹ := by
+    intro t ht
+    have : (fun s : ℝ => H (t, s)) = (Set.Icc 0 t).indicator (fun _ => (c / t) ^ 2) := by
+      funext s
+      rw [hH]
+      by_cases hs : s ∈ Set.Icc 0 t
+      · rw [Set.indicator_of_mem hs, Set.indicator_of_mem]
+        exact ⟨ht.le, hs.1, hs.2⟩
+      · rw [Set.indicator_of_notMem hs, Set.indicator_of_notMem]
+        rintro ⟨_, h2, h3⟩
+        exact hs ⟨h2, h3⟩
+    rw [this, integral_indicator_const _ measurableSet_Icc]
+    rw [measureReal_def, Real.volume_Icc, ENNReal.toReal_ofReal (by linarith)]
+    have : t ≠ 0 := by linarith
+    simp only [smul_eq_mul]
+    field_simp
+    ring
+  have hon : IntegrableOn (fun t : ℝ => c ^ 2 * t⁻¹) (Set.Ioi 2) := by
+    have := hmarg.integrableOn (s := Set.Ioi 2)
+    refine this.congr_fun (fun t ht => hcomp t ht) measurableSet_Ioi
+  have hinv : IntegrableOn (fun t : ℝ => t⁻¹) (Set.Ioi 2) := by
+    have : IntegrableOn (fun t : ℝ => (c ^ 2)⁻¹ * (c ^ 2 * t⁻¹)) (Set.Ioi 2) :=
+      Integrable.const_mul hon (c ^ 2)⁻¹
+    refine this.congr_fun (fun t _ => ?_) measurableSet_Ioi
+    have : c ^ 2 ≠ 0 := by positivity
+    field_simp
+  exact not_integrableOn_Ioi_inv hinv
