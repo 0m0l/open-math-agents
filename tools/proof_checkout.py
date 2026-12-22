@@ -44,17 +44,55 @@ def lint_prerequisites(submission):
     return paths
 
 
+def prefetch(*sources):
+    # A sparse restore can fetch each missing blob separately. Keep the index
+    # and sparse patterns intact and skip any blobs already staged for lint.
+    if subprocess.run(["git", "config", "--bool", "remote.origin.promisor"],
+                      stdout=subprocess.PIPE).stdout.strip() != b"true":
+        return
+    objects = set()
+    for rev, names in sources:
+        if not names:
+            continue
+        entries = subprocess.check_output([
+            "git", "--literal-pathspecs", "ls-tree", "-r", "--format=%(objecttype) %(objectname)",
+            rev, "--", *names
+        ])
+        objects.update(line[5:] for line in entries.splitlines() if line.startswith(b"blob "))
+    if len(objects) < 2:
+        return  # A single lazy read already takes just one fetch.
+    local = subprocess.check_output(
+        ["git", "--no-lazy-fetch", "cat-file", "--batch-check=%(objectname)"],
+        input=b"\n".join(objects) + b"\n"
+    )
+    objects.difference_update(local.splitlines())  # Missing entries have a " missing" suffix.
+    if len(objects) < 2:
+        return
+    # Match Git's own lazy fetch. Negotiating commits can omit blobs we lack.
+    subprocess.run([
+        os.environ.get("OMA_PREFETCH_GIT") or "git", "-c", "fetch.negotiationAlgorithm=noop",
+        "fetch", "origin",
+        "--no-tags", "--no-write-fetch-head", "--recurse-submodules=no",
+        "--filter=blob:none", "--stdin"
+    ], input=b"\n".join(objects) + b"\n", check=True)
+
+
 if __name__ == "__main__":
     if sys.argv[1] == "--prerequisites":
         _, submission = sys.argv[1:]
         print("\n".join(lint_prerequisites(submission)))
+    elif sys.argv[1] == "--prefetch":
+        _, submission = sys.argv[1:]
+        prefetch(("HEAD", [submission]), ("HEAD^1", lint_prerequisites(submission)))
     elif sys.argv[1] == "--full":
         _, submission = sys.argv[1:]
         # The caller may be in the Formal Conjectures project.
         os.chdir(Path(__file__).resolve().parents[1])
         submitted = Path(submission)
         blob = submitted.read_bytes()
-        restore(["reductions", "statements"], "HEAD")
+        libraries = ["reductions", "statements"]
+        prefetch(("HEAD", libraries))
+        restore(libraries, "HEAD")
         submitted.unlink()
         submitted.write_bytes(blob)
     else:

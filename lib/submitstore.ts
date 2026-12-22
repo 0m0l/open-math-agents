@@ -411,6 +411,18 @@ const KEEP_COLUMNS: [string, string][] = [["kept", "INTEGER NOT NULL DEFAULT 0"]
 /** sub_blobs' later columns (init: ALTER TABLE ... ADD COLUMN, a constant default, so SQLite rewrites no row). */
 const BLOB_COLUMNS: [string, string][] = [["store", "TEXT NOT NULL DEFAULT 'd1'"]];
 /**
+ * What init() makes, by name, and one query that says whether all of it is there (tables, indexes, later columns, and a
+ * row in every table BACKFILLS fills): init() then ends after ONE round trip. As a statement each, the checks were 8 round
+ * trips on every isolate start (24,000 starts in 6 hours, 22 Dec); from a data centre far from the database they spent
+ * the desk's 2 s for the index of main (app/api/desk/next ON_MAIN_READ_MS): 503 main_index_unavailable.
+ */
+export const INIT_NAMES = [...SCHEMA.map((q) => /^\s*CREATE (?:TABLE|INDEX) IF NOT EXISTS (\w+)/.exec(q)?.[1] ?? "?"), "sub_keeps_lone"];
+const inList = (cols: [string, string][]) => cols.map(([c]) => `'${c}'`).join(", ");
+const INIT_DONE = `SELECT (SELECT COUNT(DISTINCT name) FROM sqlite_master WHERE type IN ('table', 'index') AND name IN (SELECT value FROM json_each(?1))) = ?2
+  AND (SELECT COUNT(*) FROM pragma_table_info('sub_keeps') WHERE name IN (${inList(KEEP_COLUMNS)})) = ${KEEP_COLUMNS.length}
+  AND (SELECT COUNT(*) FROM pragma_table_info('sub_blobs') WHERE name IN (${inList(BLOB_COLUMNS)})) = ${BLOB_COLUMNS.length}
+  ${BACKFILLS.map(([t]) => `AND EXISTS (SELECT 1 FROM ${t})`).join(" ")} AS done`;
+/**
  * Bodies kept in the bucket (sub_blobs.store = 'hf'): fetched at most BLOB_FETCH_CONCURRENCY at a time when a claim, a
  * credit or the purge reads them. A claimed submission with a body that cannot be served (the bucket fails, has no such
  * key, or answers other bytes than its hash) is given back to the queue, claimable again BLOB_RETRY_MINUTES later.
@@ -724,6 +736,9 @@ export class D1SubmitStore implements SubmitStore, QueueStore, MainIndexStore {
   }
   init() {
     this.ready ??= (async () => {
+      // (a table missing, or any error: not done, everything below runs, as before)
+      const made = await this.db.prepare(INIT_DONE).bind(JSON.stringify(INIT_NAMES), new Set(INIT_NAMES).size).first<{ done: number }>().catch(() => null);
+      if (Number(made?.done) === 1) return;
       await this.db.batch(SCHEMA.map((s) => this.db.prepare(s)));
       for (const [table, fill] of BACKFILLS) {
         if (await this.db.prepare(`SELECT 1 FROM ${table} LIMIT 1`).first()) continue;
@@ -1860,21 +1875,27 @@ export class D1SubmitStore implements SubmitStore, QueueStore, MainIndexStore {
   }
   /**
    * The first receipt number received at or after `since` (receipt times never go back along the chain: lib/submitcore.ts
-   * commit), by a binary search on the primary key (about 20 one-row reads); one past the last receipt when none.
+   * commit), by a binary search on the primary key; one past the last receipt when none. The search runs inside ONE
+   * query (about 65 rows read, under 1 ms): as one query per step (19 for 125,000 receipts, 22 Dec) it cost 19 round
+   * trips to the database, more than the desk's whole budget (lib/deskholds.ts QUEUE_BUDGET_MS) from a data centre 80 ms
+   * away or more, so the desk there answered 503 queue_holds_unavailable each time and never had the value to cache.
    */
   async receiptSeqAtOrAfter(since: string) {
     await this.init();
-    const top = await this.db.prepare("SELECT MAX(seq) AS hi FROM sub_receipts").first<{ hi: number | null }>();
-    let lo = 1, hi = Number(top?.hi ?? 0) + 1;
-    while (lo < hi) {
-      const mid = Math.floor((lo + hi) / 2);
-      const r = await this.db.prepare("SELECT seq, received_at FROM sub_receipts WHERE seq >= ? ORDER BY seq LIMIT 1").bind(mid)
-        .first<{ seq: number; received_at: string }>();
-      if (!r) { hi = mid; continue; }
-      if (r.received_at >= since) hi = mid; else lo = Number(r.seq) + 1;   // (every receipt from mid on is in the window, or none is before r)
-    }
-    const first = await this.db.prepare("SELECT seq FROM sub_receipts WHERE seq >= ? ORDER BY seq LIMIT 1").bind(lo).first<{ seq: number }>();
-    return first ? Number(first.seq) : lo;
+    const at = "(SELECT received_at FROM sub_receipts WHERE seq >= (s.lo + s.hi) / 2 ORDER BY seq LIMIT 1)";
+    const inWindow = `COALESCE(${at}, ?1) >= ?1`;   // (no receipt from the middle on: look before it)
+    const r = await this.db.prepare(
+      `WITH RECURSIVE s(lo, hi, n) AS (
+         SELECT 1, COALESCE((SELECT MAX(seq) FROM sub_receipts), 0) + 1, 0
+         UNION ALL
+         SELECT CASE WHEN ${inWindow} THEN s.lo
+                     ELSE (SELECT seq FROM sub_receipts WHERE seq >= (s.lo + s.hi) / 2 ORDER BY seq LIMIT 1) + 1 END,
+                CASE WHEN ${inWindow} THEN (s.lo + s.hi) / 2 ELSE s.hi END, s.n + 1
+         FROM s WHERE s.lo < s.hi AND s.n < 64)
+       SELECT COALESCE((SELECT seq FROM sub_receipts WHERE seq >= s.lo ORDER BY seq LIMIT 1), s.lo) AS seq FROM s WHERE s.lo >= s.hi LIMIT 1`,
+    ).bind(since).first<{ seq: number }>();
+    if (!r) throw new Error("receiptSeqAtOrAfter: no answer");
+    return Number(r.seq);
   }
   /**
    * The desk's WINDOW holds (lib/deskholds.ts, B(2)): per path and per handle (any case), the earliest receipt still

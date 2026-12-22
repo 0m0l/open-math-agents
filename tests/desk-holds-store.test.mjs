@@ -5,7 +5,7 @@
 import assert from "node:assert/strict";
 import { DatabaseSync } from "node:sqlite";
 import test from "node:test";
-import { D1SubmitStore } from "../lib/submitstore.ts";
+import { D1SubmitStore, INIT_NAMES } from "../lib/submitstore.ts";
 import { ACCEPT_SCHEMA } from "../lib/acceptshadow.ts";
 
 function d1(db) {
@@ -67,6 +67,53 @@ test("receiptSeqAtOrAfter: the first receipt of the window by binary search, wit
   assert.equal(await store.receiptSeqAtOrAfter(ago(0)), 26);              // after the last (25)
   const empty = await setup();
   assert.equal(await empty.store.receiptSeqAtOrAfter(ago(24)), 1);
+});
+
+test("receiptSeqAtOrAfter: one query whatever the number of receipts (22 Dec: 19 round trips spent the desk's budget far from the database, a 503 each time)", async () => {
+  const { db, store, add } = await setup();
+  let seq = 0, h = 400;
+  for (let i = 0; i < 700; i++) { seq += 1 + (i * 7919) % 3; h -= ((i * 31) % 5) / 10; add(seq, `proofs/y${i}.lean`, "h", h); }   // (gaps, equal times)
+  let queries = 0;
+  const base = d1(db);
+  const counted = new D1SubmitStore({ ...base, prepare: (sql) => { queries++; return base.prepare(sql); } });
+  await counted.init();
+  for (let t = -20; t <= 420; t += 3.7) {
+    const want = db.prepare("SELECT MIN(seq) AS s FROM sub_receipts WHERE received_at >= ?").get(ago(t)).s ?? seq + 1;
+    queries = 0;
+    assert.equal(await counted.receiptSeqAtOrAfter(ago(t)), want, `${t} h`);
+    assert.equal(queries, 1);
+  }
+  assert.equal(await store.receiptSeqAtOrAfter(ago(1000)), 1);
+});
+
+test("init: one round trip once everything is there (22 Dec: 8 on every isolate start); anything missing is made as before", async () => {
+  assert.ok(INIT_NAMES.length > 40 && !INIT_NAMES.includes("?"), "every statement of the schema is named");
+  const { db } = await setup(false);
+  const start = async () => {
+    const base = d1(db);
+    let trips = 0;
+    const count = (s) => ({ bind: (...a) => count(s.bind(...a)), first: async () => { trips++; return s.first(); }, all: async () => { trips++; return s.all(); }, run: async () => { trips++; return s.run(); }, raw: s });
+    const store = new D1SubmitStore({ prepare: (q) => count(base.prepare(q)), batch: async (l) => { trips++; return base.batch(l.map((x) => x.raw)); } });
+    await store.init();
+    return trips;
+  };
+  assert.ok(await start() > 1, "sub_taken and sub_claim_files are empty: the fills are looked at, as before");
+  db.exec("INSERT INTO sub_taken (sha256, path, seq, handle) VALUES ('s', 'proofs/a.lean', 1, 'x'); INSERT INTO sub_claim_files (claim, seq) VALUES ('c', 1)");
+  assert.equal(await start(), 1);
+  const has = (n) => db.prepare("SELECT COUNT(*) AS n FROM sqlite_master WHERE name = ?").get(n).n;
+  for (const n of ["sub_keeps_lone", "sub_receipts_path"]) {
+    db.exec(`DROP INDEX ${n}`);
+    assert.ok(await start() > 1, n);
+    assert.equal(has(n), 1, `${n} is made again`);
+    assert.equal(await start(), 1);
+  }
+  db.exec("DROP INDEX sub_keeps_lone; ALTER TABLE sub_keeps DROP COLUMN lone_at");
+  assert.ok(await start() > 1);
+  assert.equal(db.prepare("SELECT COUNT(*) AS n FROM pragma_table_info('sub_keeps') WHERE name = 'lone_at'").get().n, 1);
+  assert.equal(await start(), 1);
+  db.exec("DROP TABLE main_sync");
+  assert.ok(await start() > 1);
+  assert.equal(has("main_sync"), 1);
 });
 
 test("deskFinalHolds checked: an open production-key acceptance of an outstanding receipt, any age or author; not test keys, bad signatures, refused verdicts, decided rows", async () => {
