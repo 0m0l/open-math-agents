@@ -61,3 +61,15 @@ test("display observation times in UTC and never invent a missing clock", async 
   assert.equal(utc("2026-12-12T03:10:29.174+01:00"), "2026-12-12 02:10:29 UTC");
   assert.equal(utc("bad"), "Time unavailable");
 });
+
+test("a receipt link opens the tracking page in a browser and stays JSON for scripts", async () => {
+  const { receiptPage } = await import("../lib/track.ts");
+  const ask = (accept, seq = "124300", query = "") =>
+    receiptPage(new Request("https://lefttosolve.com/r/" + seq + query, { headers: accept ? { accept } : {} }), seq);
+  const browser = "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8";
+  assert.equal(ask(browser), "/track?q=r/124300");
+  assert.deepEqual(lookup(new URL(ask(browser), "https://lefttosolve.com").searchParams.get("q")), { seq: 124300 });
+  for (const accept of ["*/*", "application/json", null]) assert.equal(ask(accept), null);   // curl, fetch, no header
+  assert.equal(ask(browser, "124300", "?format=json"), null);
+  for (const seq of ["0", "abc", "1/../x", "99999999999999999999"]) assert.equal(receiptPage(new Request("https://lefttosolve.com/r/1", { headers: { accept: browser } }), seq), null);
+});

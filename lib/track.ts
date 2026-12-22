@@ -11,6 +11,13 @@ export function lookup(input: string) {
   return /^@?[a-z0-9][a-z0-9-]{0,38}$/i.test(q) ? { handle: q.replace(/^@/, "") } : null;
 }
 
+/** Where a person's browser reads receipt <seq>; null for a script (no text/html in Accept), ?format=json or a bad number. */
+export function receiptPage(req: Request, seq: string) {
+  if (!/^[1-9]\d*$/.test(seq) || !Number.isSafeInteger(+seq)) return null;
+  if (!/\btext\/html\b/i.test(req.headers.get("accept") ?? "")) return null;
+  return new URL(req.url).searchParams.get("format") === "json" ? null : `/track?q=r/${seq}`;
+}
+
 const labels: Record<SubmissionState, string> = {
   sent: "Recorded", queued: "Waiting for a check", checking: "Checking", verdict: "Awaiting verdict",
   review: "Manual review", rejected: "Rejected", fault: "Checker fault", checked: "Check complete", accepted: "Merged",

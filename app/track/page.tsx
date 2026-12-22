@@ -79,7 +79,7 @@ async function result(q: string) {
     <h2>Direct submission</h2>
     {!sub.receipts.length && <p>No files received a receipt. Review intake exclusions below.</p>}
     <ol>{sub.receipts.filter(x => !r || r.seq === x.seq).map(x => <li key={x.seq}>
-      <a href={`/r/${x.seq}`}>Receipt {x.seq}</a> · {x.path} by @{x.handle}
+      <a href={`/r/${x.seq}?format=json`}>Receipt {x.seq}</a> · {x.path} by @{x.handle}
       <p>Received {utc(x.receivedAt)} · {x.state ?? "received"} {x.reason}</p>
       {x.landed && <a href={`${REPO_URL}/commit/${x.landed}`}>View landing commit</a>}
       {x.state === "queued" && <p>Filed {pendingFor(x.receivedAt, Date.now())} ago. Wait for processing. No verdict time is available.</p>}
