@@ -1124,5 +1124,48 @@ check "held behind held: an unrelated submit still waits in the batch (not sent 
 rm -f .oma/batch/sending.tsv .oma/batch/queue.tsv .oma/batch/branch .oma/batch/commit .oma/batch/dropped.tsv
 rm -f statements/sv.lean reductions/sv.R1.lean reductions/sv.R1.H1.R1.lean proofs/sv.R1.H1.R1.H1.lean proofs/p-un.lean .oma/leases/p-un
 
+# GitHub refuses git reads of a busy repository (HTTP 429, no Retry-After). A git that refuses the first $BUSY_N calls of
+# the kind $BUSY_OP (fetch: of upstream main only), as GitHub's answer reads, then the real one; every such call is logged.
+REAL_GIT=$(command -v git)
+cat > "$T/bin/git" <<EOF
+#!/usr/bin/env bash
+if [[ -n \${BUSY_OP:-} && " \$* " == *" \$BUSY_OP "* ]] && { [[ \$BUSY_OP != fetch ]] || [[ " \$* " == *"upstream-main"* ]]; }; then
+  echo x >> "\$BUSY_LOG"
+  if (( \$(grep -c . "\$BUSY_LOG") <= BUSY_N )); then
+    echo "fatal: unable to access 'https://github.com/x/y.git/': \${BUSY_SAYS:-The requested URL returned error: 429}" >&2; exit 128
+  fi
+fi
+exec "$REAL_GIT" "\$@"
+EOF
+chmod +x "$T/bin/git"; hash -r
+export BUSY_LOG="$T/busy.log" OMA_GIT_WAIT=0
+calls() { grep -c . "$BUSY_LOG" || true; }
+busy_file() { echo "theorem $1 : True := trivial" > "proofs/p-$1.lean"; lease "p-$1"; tools/oma.sh submit "p-$1" > /dev/null 2>&1; : > "$GH_LOG"; : > "$BUSY_LOG"; }
+busy_file ba
+OUT="$(BUSY_OP=fetch BUSY_N=2 PR_NUMBER=161 tools/oma.sh send 2>&1)"; RC=$?
+check "busy: two refused reads of main, then the batch is sent" '[ $RC -eq 0 ] && [[ "$OUT" == *"/pull/161"* ]] && [ "$(calls)" = 3 ]'
+check "busy: a plain line in place of git's error" \
+  '[[ "$OUT" == *"GitHub is busy (HTTP 429)"* ]] && [[ "$OUT" != *"returned error"* && "$OUT" != *"fatal:"* ]]'
+busy_file bb
+OUT="$(BUSY_OP=fetch BUSY_N=99 PR_NUMBER=162 tools/oma.sh send 2>&1)"; RC=$?
+check "busy: every read refused, the main of the last send is used" \
+  '[ $RC -eq 0 ] && [[ "$OUT" == *"/pull/162"* && "$OUT" == *"using upstream main as fetched"* ]] && [ "$(calls)" = 4 ]'
+busy_file bc
+echo $(( $(date +%s) - 30000 )) > .oma/upstream-main.at
+OUT="$(BUSY_OP=fetch BUSY_N=99 tools/oma.sh send 2>&1)"; RC=$?
+check "busy: a main over six hours old is not used, the batch is kept" \
+  '[ $RC -ne 0 ] && [[ "$OUT" == *"could not fetch upstream main"*"your batch is kept"* ]] && [ ! -s "$GH_LOG" ] && cat .oma/batch/*.tsv | grep -q proofs/p-bc.lean'
+: > "$BUSY_LOG"; rm -f .oma/upstream-main.at
+OUT="$(BUSY_OP=fetch BUSY_N=99 BUSY_SAYS="Could not resolve host: github.com" tools/oma.sh send 2>&1)"; RC=$?
+check "busy: any other failure is git's own, at once" '[ $RC -ne 0 ] && [ "$(calls)" = 1 ] && [[ "$OUT" == *"Could not resolve host"* && "$OUT" != *"GitHub is busy"* ]]'
+: > "$BUSY_LOG"
+OUT="$(BUSY_OP=push BUSY_N=99 BUSY_SAYS="The requested URL returned error: 502" tools/oma.sh send 2>&1)"; RC=$?
+check "busy: a push answered 502 is not repeated (it may have been taken)" '[ $RC -ne 0 ] && [ "$(calls)" = 1 ] && [[ "$OUT" == *"502"* ]]'
+: > "$BUSY_LOG"
+OUT="$(BUSY_OP=push BUSY_N=1 PR_NUMBER=163 tools/oma.sh send 2>&1)"; RC=$?
+check "busy: a push refused with 429 is repeated, and the kept batch goes" '[ $RC -eq 0 ] && [[ "$OUT" == *"/pull/163"* ]] && [ "$(calls)" = 2 ]'
+rm -f "$T/bin/git"; hash -r; unset OMA_GIT_WAIT
+rm -f proofs/p-ba.lean proofs/p-bb.lean proofs/p-bc.lean
+
 echo
 if [ "$FAILS" -eq 0 ]; then echo "oma batch: all checks passed"; else echo "oma batch: $FAILS FAILED"; exit 1; fi

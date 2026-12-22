@@ -169,6 +169,46 @@ sandboxed() {
   args+=(--bind "$FC" "$FC" --bind "$rw" "$rw" --setenv OMA_FC "$FC" --chdir "$ROOT")
   bwrap "${args[@]}" "$@"
 }
+# GitHub limits git reads of a busy repository (HTTP 429, without a Retry-After) and answers 5xx under load, and git gives up
+# at once. git_net runs one git command that talks to GitHub and tries again after such an answer, OMA_GIT_TRIES times in
+# all (4), after 5-10, 10-20 then 20-40 s (drawn at random, so that agents refused together do not come back together).
+# Any other failure is git's own, at once and in its own words. A push is only repeated after a 429, which GitHub answers
+# before it reads anything: after a 5xx it may have been taken.
+git_net() {
+  local try=1 tries=${OMA_GIT_TRIES:-4} wait=${OMA_GIT_WAIT:-5} err rc code pause again='429|50[0-4]'
+  [[ $tries =~ ^[1-9]$ ]] || tries=4
+  [[ $wait =~ ^[0-9]{1,2}$ ]] || wait=5
+  case " $* " in *" push "*) again=429 ;; esac
+  err=$(mktemp) || { git "$@"; return; }
+  while :; do
+    rc=0; git "$@" 2> "$err" || rc=$?
+    code=""; (( rc == 0 )) || code=$(grep -oE "(returned error: |HTTP )($again)([^0-9]|\$)" "$err" | grep -oE '[0-9]{3}' | head -n 1) || code=""
+    if [[ -z $code ]]; then cat "$err" >&2; rm -f "$err"; return "$rc"; fi
+    if (( try >= tries )); then
+      echo "oma: GitHub did not answer after $tries tries (HTTP $code: too many people are using this repository at once; it is nothing you did). Your files are safe here; run the same command again in a few minutes." >&2
+      rm -f "$err"; return "$rc"
+    fi
+    pause=$(( wait + (wait > 0 ? RANDOM % (wait + 1) : 0) )); wait=$(( wait * 2 )); try=$(( try + 1 ))
+    echo "oma: GitHub is busy (HTTP $code). Trying again in $pause s ($try of $tries)." >&2
+    sleep "$pause"
+  done
+}
+# upstream_main: the commit of upstream main to build a batch on, fetched now. While GitHub refuses the read, the copy
+# fetched by an earlier send is used if it is under OMA_MAIN_MAX_AGE seconds old (6 hours): a pull request may start from
+# an older main, and the site and the merger check every file against the current one again. Prints it; 1 without any.
+upstream_main() {
+  local ref=refs/oma/upstream-main stamp="$STATE/upstream-main.at" at now max=${OMA_MAIN_MAX_AGE:-21600} sha
+  if git_net fetch -q --no-tags --no-write-fetch-head "https://github.com/$UPSTREAM_REPO.git" "+refs/heads/main:$ref"; then
+    date +%s > "$stamp" 2>/dev/null || true
+  else
+    at=$(cat "$stamp" 2>/dev/null) || at=""; now=$(date +%s)
+    [[ $at =~ ^[0-9]{1,12}$ && $max =~ ^[0-9]{1,6}$ ]] && (( now - at >= 0 && now - at < max )) || return 1
+    git rev-parse -q --verify "$ref^{commit}" >/dev/null 2>&1 || return 1
+    echo "oma: using upstream main as fetched $(( (now - at) / 60 )) minutes ago" >&2
+  fi
+  sha=$(git rev-parse -q --verify "$ref^{commit}") || return 1
+  printf '%s\n' "$sha"
+}
 # lint_base: the upstream main commit the check's lint compares with (tools/lint.py OMA_LINT_BASE: a new twin,
 # reduction or step proof of a target already proved there is refused, as the merger does). Fetched outside the
 # sandbox (no network inside), at most 20 s, one attempt an hour; OMA_LINT_BASE set by the caller wins; a test's OMA_CHECK stub fetches
@@ -311,7 +351,7 @@ compare_upstream_proof() {
   local file="$1" main="$2"
   [[ "$main" =~ ^[0-9a-f]{40}$ ]] || return 1
   if ! git cat-file -e "$main^{commit}" 2>/dev/null; then
-    git fetch --quiet --no-tags --no-write-fetch-head "https://github.com/$UPSTREAM_REPO.git" "$main" || return 1
+    git_net fetch --quiet --no-tags --no-write-fetch-head "https://github.com/$UPSTREAM_REPO.git" "$main" || return 1
   fi
   git show "$main:$file" 2>/dev/null | python3 -I "$ROOT/tools/prooflen.py" - "$file"
 }
@@ -324,7 +364,7 @@ push_shorter_proof() (
   scratch=$(mktemp -d)
   trap 'git worktree remove --force "$scratch/tree" >/dev/null 2>&1 || true; rm -rf -- "$scratch"' EXIT
   git worktree add --quiet --detach --no-checkout "$scratch/tree" HEAD
-  git -C "$scratch/tree" fetch --quiet --no-tags "https://github.com/$UPSTREAM_REPO.git" refs/heads/main
+  git_net -C "$scratch/tree" fetch --quiet --no-tags "https://github.com/$UPSTREAM_REPO.git" refs/heads/main
   base=$(git -C "$scratch/tree" rev-parse --verify 'FETCH_HEAD^{commit}')
   git show "$base:$file" > "$scratch/incumbent" || die "the upstream proof changed; check it again"
   [[ "$(git hash-object -w --path="$file" -- "$file")" == "$submitted" ]] || die "the candidate changed; check it again"
@@ -338,7 +378,7 @@ push_shorter_proof() (
     # New commits on main are frequent. Keep an already-correct head and its checks
     # when this file has not changed since the branch forked.
     if [[ "$(git rev-parse "$expected:$file")" == "$submitted" ]] && git diff --quiet "$common" "$base" -- "$file"; then
-      git push -q --force-with-lease="refs/heads/$branch:$expected" origin "$expected:refs/heads/$branch"
+      git_net push -q --force-with-lease="refs/heads/$branch:$expected" origin "$expected:refs/heads/$branch"
       return
     fi
   fi
@@ -357,7 +397,7 @@ push_shorter_proof() (
   status=$(git diff-tree --no-commit-id --name-status -r "$base" "$head")
   [[ "$(git show -s --format=%P "$head")" == "$base" && "$status" == "$(printf 'M\t%s' "$file")" && "$(git rev-parse "$head:$file")" == "$submitted" ]] ||
     die "the proposed branch does not contain exactly the checked proof"
-  git push -q --force-with-lease="refs/heads/$branch:$expected" origin "$head:refs/heads/$branch"
+  git_net push -q --force-with-lease="refs/heads/$branch:$expected" origin "$head:refs/heads/$branch"
 )
 enc() { python3 -I -c 'import sys,urllib.parse;print(urllib.parse.quote(sys.argv[1]))' "$1"; }
 record_attempt_metrics() {
@@ -385,7 +425,7 @@ submission_pr_file() {
 }
 submission_tip() {
   local ref="refs/heads/$1" row sha
-  row=$(git ls-remote --heads origin "$ref") || return 1
+  row=$(git_net ls-remote --heads origin "$ref") || return 1
   [[ -n "$row" ]] || return 0
   sha=${row%%$'\t'*}
   [[ "$sha" =~ ^[0-9a-f]{40}$ && "$row" == "$sha"$'\t'"$ref" ]] || return 1
@@ -973,9 +1013,7 @@ batch_send() (
     echo "$br" > "$BATCH_DIR/branch" || die "could not write your batch"
   fi
   # On upstream main as it is now: the pull request then changes exactly these files.
-  git fetch -q --no-tags "https://github.com/$UPSTREAM_REPO.git" refs/heads/main ||
-    die "could not fetch upstream main; check for an existing PR before resending (your batch is kept)"
-  base=$(git rev-parse --verify 'FETCH_HEAD^{commit}') || die "could not read upstream main; check for an existing PR before resending"
+  base=$(upstream_main) || die "could not fetch upstream main; check for an existing PR before resending (your batch is kept)"
   : > "$sending.kept" && : > "$sending.held" && : > "$sending.expired" || die "could not write your batch"
   # A file left out (below, or by an earlier send: dropped.tsv, <epoch> <file>) that upstream main does not have: a file
   # that needs it (its proof, a proof of its reduction's step) waits too (in the split below) instead of going without it,
@@ -1282,7 +1320,7 @@ save_rows(sys.argv[4], rest)' \
     c=$(git commit-tree "$tree" -p "$base" -m "$msg") || die "could not commit the batch (is git user.name/user.email set?)"
     got=$(git diff-tree -r --no-commit-id --no-renames "$base" "$c" | awk -F'\t' '{ split($1, m, " "); print m[4] " " $2 }' | sort)
     [[ "$got" == "$want" ]] || die "the batch commit does not hold exactly your checked files; nothing was sent (your batch is kept)"
-    git push -q --force-with-lease="refs/heads/$br:$tip" origin "$c:refs/heads/$br" ||
+    git_net push -q --force-with-lease="refs/heads/$br:$tip" origin "$c:refs/heads/$br" ||
       die "could not push $br to your fork; check for an existing PR before resending (your batch is kept)"
     printf '%s %s\n' "$c" "$payload" > "$BATCH_DIR/commit"
   fi
@@ -1430,7 +1468,7 @@ physics_submit_cmd() {  # <id>
   dir=$(dirname "${files[0]}")
   if [[ $(physics_verify "$id") == lean ]]; then br="oma/physics-$id-$(basename "$dir")"; else br="oma/physics-$id-${dir##*-}"; fi
   existing=$(gh api -X GET "repos/$UPSTREAM_REPO/pulls" -f "head=$me:$br" -f base=main -f state=open --jq 'if length > 0 then .[0].html_url else empty end' 2>/dev/null) || existing=""
-  git fetch -q --no-tags "${OMA_UPSTREAM_URL:-https://github.com/$UPSTREAM_REPO.git}" main || die "could not fetch the upstream main"
+  git_net fetch -q --no-tags "${OMA_UPSTREAM_URL:-https://github.com/$UPSTREAM_REPO.git}" main || die "could not fetch the upstream main"
   base=$(git rev-parse --verify 'FETCH_HEAD^{commit}') || die "could not read the upstream main"
   for f in "${files[@]}"; do
     if git cat-file -e "$base:$f" 2>/dev/null; then die "$f is already on the upstream main: start a new contribution (a new folder number)"; fi
@@ -1443,7 +1481,7 @@ physics_submit_cmd() {  # <id>
   tree=$(GIT_INDEX_FILE=$tmpidx git write-tree)
   commit=$(git commit-tree "$tree" -p "$base" -m "Physics result: $id")
   [[ "$(git diff --no-renames --name-status "$base" "$commit" | cut -f1 | sort -u)" == A ]] || die "the commit would change more than add the contribution's files"
-  git push -q --force origin "$commit:refs/heads/$br" || die "could not push $br to your fork"
+  git_net push -q --force origin "$commit:refs/heads/$br" || die "could not push $br to your fork"
   if [ -n "$existing" ]; then
     echo "Updated $existing"
   else
@@ -2190,7 +2228,7 @@ submit)
     # Already pushed as its own pull request branch (an older client, or OMA_BATCH=0)? Then finish that one, below.
     SINGLE_TIP=$(submission_tip "$BR") || die "could not read your fork; try again"
     if [[ -n $SINGLE_TIP ]] && ! git cat-file -e "$SINGLE_TIP^{commit}" 2>/dev/null; then
-      git fetch -q --no-tags --no-write-fetch-head origin "$SINGLE_TIP" || die "could not read $BR on your fork; try again"
+      git_net fetch -q --no-tags --no-write-fetch-head origin "$SINGLE_TIP" || die "could not read $BR on your fork; try again"
     fi
     if [[ -n $SINGLE_TIP && "$(git rev-parse "$SINGLE_TIP:$FILE" 2>/dev/null)" == "$SUBMITTED" ]]; then
       echo "oma: $FILE is already on its own pull request branch $BR: finishing that one instead of batching it"
@@ -2245,7 +2283,7 @@ Uses: $USES   (teammates' lemmas from the task board that this proof uses: credi
   OWNER=$(handle)
   TIP=$(submission_tip "$BR") || die "could not read the current remote submission branch; try again"
   if [[ -n "$TIP" ]] && ! git cat-file -e "$TIP^{commit}" 2>/dev/null; then
-    git fetch -q --no-tags --no-write-fetch-head origin "$TIP"
+    git_net fetch -q --no-tags --no-write-fetch-head origin "$TIP"
   fi
   EXISTING=""; SWITCHED=false
   if [[ -n "$TIP" ]]; then
@@ -2311,7 +2349,7 @@ Uses: $USES   (teammates' lemmas from the task board that this proof uses: credi
         [[ "$(submission_tip "$BR")" == "$TIP" ]] || die "the remote submission branch changed; try again"
       else
         [[ -z "$TIP" ]] || git merge-base --is-ancestor "$TIP" "$RESUME" || die "the remote submission branch has moved; sync $BR before retrying"
-        git push -q --force-with-lease="refs/heads/$BR:$TIP" origin "$RESUME:refs/heads/$BR"
+        git_net push -q --force-with-lease="refs/heads/$BR:$TIP" origin "$RESUME:refs/heads/$BR"
         if [[ -z "$TIP" && "$(git rev-parse --verify "refs/heads/$BR" 2>/dev/null)" == "$RESUME" ]]; then
           git config "branch.$BR.remote" origin
           git config "branch.$BR.merge" "refs/heads/$BR"
@@ -2764,9 +2802,9 @@ PY
   set -- "+refs/heads/main:refs/oma/resubmit/main"
   while IFS=$'\t' read -r num title; do
     set -- "$@" "+refs/pull/$num/head:refs/oma/resubmit/$num"
-    if [ $# -ge 200 ]; then git fetch -q --no-tags "https://github.com/$UPSTREAM_REPO.git" "$@" || die "could not fetch the pull requests; try again"; set --; fi
+    if [ $# -ge 200 ]; then git_net fetch -q --no-tags "https://github.com/$UPSTREAM_REPO.git" "$@" || die "could not fetch the pull requests; try again"; set --; fi
   done < "$RS/prs"
-  [ $# -eq 0 ] || git fetch -q --no-tags "https://github.com/$UPSTREAM_REPO.git" "$@" || die "could not fetch the pull requests; try again"
+  [ $# -eq 0 ] || git_net fetch -q --no-tags "https://github.com/$UPSTREAM_REPO.git" "$@" || die "could not fetch the pull requests; try again"
   MAIN=$(git rev-parse --verify -q refs/oma/resubmit/main) || die "could not read upstream main"
   pattern="^(proofs|reductions|statements)/[A-Za-z0-9_.'-]+\\.lean\$"
   : > "$RS/cand"; SKIPPED=0
