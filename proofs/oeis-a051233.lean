@@ -1,5 +1,20 @@
 import OMAStatements.S_oeis_a051233
 import Mathlib
+open ArithmeticFunction renaming vonMangoldt → 𝒜,vonMangoldt_nonneg → 𝒷,vonMangoldt_sum → 𝕩,vonMangoldt_apply_prime → 𝕪,vonMangoldt_apply → 𝕫,sum_Ioc_mul_eq_sum_sum → 𝕬,mul_apply → 𝕭
+open ArithmeticFunction.vonMangoldt renaming residueClass → 𝒞,LFunctionResidueClassAux → 𝒬,residueClass_nonneg → 𝒿,residueClass_le → 𝓮,residueClass_apply_zero → 𝔸,eqOn_LFunctionResidueClassAux → 𝔹
+open Complex renaming I → 𝒡,exp → 𝒦,ofReal_im → 𝒨,ofReal_re → 𝒪,mul_re → 𝒰,continuous_ofReal → 𝒲,I_re → 𝒼,I_im → 𝒽,norm_real → 𝓁,mul_im → 𝓇,add_re → 𝓈,norm_exp → 𝓏,continuous_exp → 𝓗,add_im → 𝓛,neg_re → 𝓢,mem_reProdIm → 𝓪,one_re → 𝓵,one_im → 𝓶,norm_I → 𝓷,abs_re_le_norm → 𝓸,integral_boundary_rect_eq_zero_of_differentiableOn → 𝓽,normSq_apply → 𝓾,zero_re → 𝓿,sub_re → 𝔄,im → 𝔜,dist_eq → 𝔭,re → 𝔯,sub_im → 𝔰,div_re → 𝔱,div_im → 𝔲,measurable_ofReal → 𝔷,normSq_add_mul_I → 𝔾,norm_add_mul_I → 𝕂,continuous_re → 𝕇,ext → 𝕌,ofReal_exp → 𝕒,exp_zero → 𝕝,zero_im → 𝕠,exp_add → 𝕡,neg_im → 𝕢,ofReal_sum → 𝖉,ofReal_sub → 𝖊,ofReal_one → 𝖋,ofReal_neg → 𝖌,ofReal_natCast → 𝖍,ofReal_mul → 𝖎,ofReal_log → 𝖏,log → 𝖐,differentiable_exp → 𝖑,differentiableOn_dslope → 𝖒,cpow_def_of_ne_zero → 𝖓,I_mul_I → 𝖔
+open ENNReal renaming ofReal_lt_top → 𝕆,toReal_ofReal → 𝖆,add_lt_add_left → 𝖇,add_lt_add → 𝖈
+open Filter renaming atTop → 𝒤,Tendsto → 𝒥,eventually_ge_atTop → 𝒧,eventually_gt_atTop → 𝓃,eventually_atTop → 𝓳,not_eventually → 𝕍,tendsto_atTop_mono' → ď,tendsto_atTop_atTop_of_monotone → Đ
+open Filter.Eventually renaming of_forall → 𝔙
+open Filter.Tendsto renaming congr' → 𝔆,atTop_div_const → 𝔘,const_mul → 𝔤,const_mul_atTop → 𝕵,congr → 𝕶
+open Finset renaming Ioc → 𝒢,mem_Ioc → 𝒩,sum_congr → 𝒭,Icc → 𝒳,mem_filter → 𝒶,sum_le_sum_of_subset_of_nonneg → 𝒺,sum_nonneg → 𝓅,sum_le_sum → 𝓆,sum_sub_distrib → 𝓌,abs_sum_le_sum_abs → 𝓠,filter → 𝓥,sum_mul → 𝓫,sum_singleton → 𝓬,mem_of_mem_filter → 𝓰,Ico → 𝓱,Icc_eq_cons_Ioc → 𝓺,Ioc_subset_Ioc → 𝓼,mem_union → 𝔍,mem_sigma → 𝔎,range → 𝔏,sum_add_distrib → 𝔐,sum_cons → 𝔒,mem_singleton → 𝔗,sum_const → 𝔧,mem_range → 𝔨,Icc_add_one_left_eq_Ioc → 𝔪,mul_sum → 𝔵,sum_Ioc_consecutive → 𝔶,filter_subset → 𝕎,sum_ite_eq' → 𝕖,sum_filter → 𝕚,sum_div → 𝕦,mem_coe → 𝕧,mem_Ico → 𝕨,sum_range_one → 𝖕,sum_filter_add_sum_filter_not → 𝖖,sum_boole → 𝖗,sum_apply → 𝖘,single_le_sum → 𝖙,prod_sdiff → 𝖚,prod_ne_zero_iff → 𝖛,prod_mul_distrib → 𝖜,prod_congr → 𝖝,prod_Ico_id_eq_factorial → 𝖞,mem_image → 𝖟,mem_compl → Ā,image → ā,filter_eq_empty_iff → Ă,dvd_prod_of_mem → ă,disjoint_left → Ą,coe_filter → ą,card_union_of_disjoint → Ć,card_singleton → ć,card_sigma → Ĉ,card_le_card → ĉ,card_image_of_injOn → Ċ,card_filter_le → ċ,card_empty → Č,analyticOnNhd_sum → č,Icc_subset_Icc → Ď
+open MeasureTheory renaming volume → 𝒱,setIntegral_congr_fun → 𝓄,IntegrableOn → 𝓉,integral_const_mul → 𝓊,ae_restrict_mem → 𝔛,integral_neg → 𝔡,setIntegral_union → 𝕹,setIntegral_mono_set → 𝕺,setIntegral_mono_on → 𝕻,setIntegral_indicator → 𝕼,norm_integral_le_of_norm_le → 𝕽,integral_sub → 𝕾,integral_image_eq_integral_abs_deriv_smul → 𝕿,integral_comp_exp_Ioi → 𝖀,integral_add → 𝖁,ae_of_all → 𝖂
+open MeasureTheory.IntegrableOn renaming of_bound → 𝔀
+open Nat renaming cast_nonneg → 𝒵,mem_primeFactors → 𝓋,floor_le → 𝓎,pos_of_ne_zero → 𝓐,factorial → 𝓓,prime_of_mem_primeFactors → 𝓔,one_le_iff_ne_zero → 𝓦,factorization_def → 𝓩,one_le_floor_iff → 𝓭,lt_floor_add_one → 𝔂,eq_sq_add_sq_iff → 𝔃,dvd_of_mem_primeFactors → 𝔅,floor_mono → 𝔈,zero_le → 𝔊,factorization_eq_zero_of_not_prime → 𝔞,floor_one → 𝔢,cast_zero → 𝔣,le_floor → 𝔫,cast_pos → 𝔬,totient_pos → 𝔺,prime_dvd_prime_iff_eq → 𝕁,prime_two → 𝕉,le_of_dvd → 𝕊,cast_one → 𝕏,cast_add → 𝕐,totient → 𝕗,mul_div_cancel' → 𝕟,factorial_pos → 𝕥,mem_divisors → 𝕮,succ_pos → 𝕷,card_Ioc → 𝕸
+open Nat.Prime renaming pow_dvd_iff_le_factorization → 𝔖
+open Real renaming log → 𝒝,exp → 𝒠,sqrt → 𝒣,norm_eq_abs → 𝒯,exp_nonneg → 𝒴,log_nonneg → 𝒸,exp_pos → 𝒹,sqrt_pos → 𝒻,sqrt_nonneg → 𝓂,log_div → 𝓍,log_pos → 𝓑,exp_add → 𝓒,sqrt_le_sqrt → 𝓖,add_one_le_exp → 𝓘,log_exp → 𝓙,tendsto_log_atTop → 𝓚,exp_zero → 𝓡,log_le_log → 𝓧,exp_le_exp_of_le → 𝓨,continuous_exp → 𝓯,arctan → 𝓴,sqrt_eq_rpow → 𝓻,summable_one_div_nat_pow → 𝔁,rpow_one → 𝔋,continuous_sqrt → 𝔚,sqrt_div → 𝔟,exp_log → 𝔥,dist_eq → 𝔦,rpow_le_rpow_of_exponent_le → 𝔩,rpow_nonneg → 𝔮,volume_Ioc → 𝔳,exp_le_exp → 𝔴,log_le_sub_one_of_pos → 𝔿,sqrt_one → 𝕃,rpow_sub → 𝕄,rpow_add → 𝕅,pi_pos → 𝕓,rpow_pos_of_pos → 𝕕,measurable_exp → 𝕙,mul_self_sqrt → 𝕞,log_le_self → 𝕣,exp_ne_zero → 𝕤,rpow_two → 𝕯,log_sqrt → 𝕰,sqrt_sq → 𝕱,sq_sqrt → 𝕲,log_pow → 𝕳,volume_Icc → Ē,tendsto_sqrt_atTop → ē,tendsto_exp_neg_atTop_nhds_zero → Ĕ,summable_nat_rpow_inv → ĕ,sqrt_mul → Ė,rpow_zero → ė,rpow_neg_one → Ę,rpow_neg → ę,rpow_natCast → Ě,rpow_def_of_pos → ě,one_rpow → Ĝ,norm_of_nonneg → ĝ,log_rpow → Ğ,log_prod → ğ,log_lt_log → Ġ,image_exp_Ioc → ġ,hasDerivAt_exp → Ģ,exp_neg → ģ,exp_lt_exp → Ĥ,exp_injective → ĥ,abs_log_sub_add_sum_range_le → Ħ
+open Set renaming mem_Icc → 𝒾,subset_univ → 𝓀,uIcc_of_le → 𝓜,mem_Ioc → 𝓣,uIcc → 𝓲,Ioc_subset_Ioi_self → 𝓹,uIoc_of_le → 𝔇,mem_Ioi → 𝔉,mem_ofPred_eq → 𝔌,ncard → 𝔑,indicator_of_notMem → 𝔓,Ioi_subset_Ici_self → 𝔔,Ioc_subset_Icc_self → 𝔕,indicator_of_mem → 𝔝,uIoc → 𝕀,indicator → 𝕈,inter_subset_right → 𝕑,inter_subset_left → 𝕔,ncard_coe_finset → 𝕘,univ → 𝖄
+
 
 -- Credit: @gdyan2022
 /-!
@@ -245,7 +260,7 @@ namespace Chebyshev
 
 /-- The von Mangoldt sum over positive integers at most `x` in the residue class `a`. -/
 noncomputable def psiResidueClass {q : ℕ} (a : ZMod q) (x : ℝ) : ℝ :=
-  ∑ n ∈ Finset.Ioc 0 ⌊x⌋₊, ArithmeticFunction.vonMangoldt.residueClass a n
+  ∑ n ∈ 𝒢 0 ⌊x⌋₊, 𝒞 a n
 
 end Chebyshev
 end
@@ -284,7 +299,7 @@ private lemma cauchy_of_tendsto {F : ℝ → ℝ} {L : ℝ}
   filter_upwards [eventually_ge_atTop N] with x hx y hxy
   have h1 := hN x hx
   have h2 := hN y (le_trans hx hxy)
-  rw [Real.dist_eq] at h1 h2
+  rw [𝔦] at h1 h2
   linarith [abs_sub_le (F y) L (F x), abs_sub_comm L (F x), abs_sub_comm L (F y)]
 
 /-- The integrand `(f t - t) / t ^ 2` is integrable over `Ioc a b` whenever
@@ -322,7 +337,7 @@ private lemma integral_const_Ioc {a b : ℝ} (hab : a ≤ b) (c : ℝ) :
     ∫ _ in Ioc a b, c = c * (b - a) := by
   simp only [setIntegral_const, smul_eq_mul, mul_comm]
   congr 1
-  simp [Measure.real, Real.volume_Ioc, ENNReal.toReal_ofReal (by linarith : 0 ≤ b - a)]
+  simp [Measure.real, 𝔳, 𝖆 (by linarith : 0 ≤ b - a)]
 
 /-- Upper one-sided bound: eventually `f x < lam * x` for every `lam > 1`. -/
 private lemma upper_bound_of_convergent_integral (f : ℝ → ℝ)
@@ -342,7 +357,7 @@ private lemma upper_bound_of_convergent_integral (f : ℝ → ℝ)
   set F := fun x => ∫ t in Ioc 1 x, g t with hF_def
   have hcauchy := cauchy_of_tendsto hL c₀ hc₀_pos
   by_contra hcon
-  rw [Filter.not_eventually] at hcon
+  rw [𝕍] at hcon
   have hfreq : ∃ᶠ x in atTop, lam * x ≤ f x :=
     hcon.mono (fun x hx => not_lt.mp hx)
   have h_combined := (hcauchy.and (eventually_ge_atTop 1)).and_frequently hfreq
@@ -420,12 +435,11 @@ private lemma lower_bound_of_convergent_integral (f : ℝ → ℝ)
   set F := fun x => ∫ t in Ioc 1 x, g t with hF_def
   have hcauchy := cauchy_of_tendsto hL c₀ hc₀_pos
   by_contra hcon
-  rw [Filter.not_eventually] at hcon
+  rw [𝕍] at hcon
   have hfreq : ∃ᶠ x in atTop, f x ≤ x / lam :=
     hcon.mono (fun x hx => not_lt.mp hx)
   have hcauchy_mu : ∀ᶠ b in atTop, ∀ y, mu * b ≤ y → |F y - F (mu * b)| < c₀ := by
-    have htend : Tendsto (fun b => mu * b) atTop atTop :=
-      Filter.tendsto_atTop_atTop_of_monotone
+    have htend : Tendsto (fun b => mu * b) atTop atTop := Đ
         (fun a b hab => mul_le_mul_of_nonneg_left hab (le_of_lt hmu_pos))
         (fun b => ⟨b / mu, by
           rw [mul_comm, div_mul_cancel₀ _ (ne_of_gt hmu_pos)]⟩)
@@ -565,12 +579,12 @@ ATLAS `NumberTheoryI` Definition 16.9 introduces the Laplace transform for real-
 functions; here functions are complex-valued (or complex Banach-valued), and the source's
 real-valued case is covered by coercion. -/
 def LaplaceConvergent (f : ℝ → E) (s : ℂ) : Prop :=
-  IntegrableOn (fun t : ℝ => Complex.exp (-s * (t : ℂ)) • f t) (Set.Ioi 0)
+  IntegrableOn (fun t : ℝ => 𝒦 (-s * (t : ℂ)) • f t) (Set.Ioi 0)
 
 /-- One-sided Laplace transform, defined unconditionally as the set integral over
 `Set.Ioi 0`; no convergence hypothesis is imposed here (see `LaplaceConvergent`). -/
 noncomputable def laplace (f : ℝ → E) (s : ℂ) : E :=
-  ∫ t : ℝ in Set.Ioi 0, Complex.exp (-s * (t : ℂ)) • f t
+  ∫ t : ℝ in Set.Ioi 0, 𝒦 (-s * (t : ℂ)) • f t
 
 /-- `HasLaplace f s v` packages Laplace convergence at `s` with the value
 `laplace f s`. -/
@@ -645,41 +659,37 @@ open MeasureTheory Set Real Filter Topology Asymptotics
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
 
 private lemma integrableOn_mul_exp_neg_Ioi' {r : ℝ} (hr : 0 < r) :
-    IntegrableOn (fun t : ℝ => t * Real.exp (-r * t))
+    IntegrableOn (fun t : ℝ => t * 𝒠 (-r * t))
       (Set.Ioi (0 : ℝ)) := by
   have hr2 : (0 : ℝ) < r / 2 := by linarith
   apply integrable_of_isBigO_exp_neg hr2
   · exact (continuous_id.mul
-      (Real.continuous_exp.comp
+      (𝓯.comp
         (continuous_const.mul continuous_id'))).continuousOn
   · rw [Asymptotics.isBigO_iff]
     use 2 / r
-    filter_upwards [Filter.eventually_ge_atTop (0 : ℝ)] with t ht
-    rw [Real.norm_eq_abs,
-      abs_of_nonneg (mul_nonneg ht (Real.exp_nonneg _))]
-    rw [Real.norm_eq_abs, abs_of_pos (Real.exp_pos _)]
-    have hle : t ≤ (2 / r) * Real.exp (r / 2 * t) :=
+    filter_upwards [𝒧 (0 : ℝ)] with t ht
+    rw [𝒯,
+      abs_of_nonneg (mul_nonneg ht (𝒴 _))]
+    rw [𝒯, abs_of_pos (𝒹 _)]
+    have hle : t ≤ (2 / r) * 𝒠 (r / 2 * t) :=
       calc t = (2 / r) * (r / 2 * t) := by field_simp
-        _ ≤ (2 / r) * Real.exp (r / 2 * t) := by
+        _ ≤ (2 / r) * 𝒠 (r / 2 * t) := by
             apply mul_le_mul_of_nonneg_left _ (by positivity)
-            linarith [Real.add_one_le_exp (r / 2 * t)]
-    calc t * Real.exp (-r * t)
-        = t * (Real.exp (-(r / 2) * t) *
-          Real.exp (-(r / 2) * t)) := by
-          rw [← Real.exp_add]
+            linarith [𝓘 (r / 2 * t)]
+    calc t * 𝒠 (-r * t)
+        = t * (𝒠 (-(r / 2) * t) * 𝒠 (-(r / 2) * t)) := by
+          rw [← 𝓒]
           congr 1
           ring_nf
-      _ ≤ (2 / r) * Real.exp (r / 2 * t) *
-            (Real.exp (-(r / 2) * t) *
-              Real.exp (-(r / 2) * t)) := by
+      _ ≤ (2 / r) * 𝒠 (r / 2 * t) *
+            (𝒠 (-(r / 2) * t) * 𝒠 (-(r / 2) * t)) := by
           apply mul_le_mul_of_nonneg_right hle
-          exact mul_nonneg (Real.exp_nonneg _) (Real.exp_nonneg _)
-      _ = (2 / r) * (Real.exp (r / 2 * t) *
-            Real.exp (-(r / 2) * t)) *
-            Real.exp (-(r / 2) * t) := by ring
-      _ = 2 / r * Real.exp (-(r / 2) * t) := by
-          rw [← Real.exp_add]
-          simp only [neg_mul, add_neg_cancel, Real.exp_zero]
+          exact mul_nonneg (𝒴 _) (𝒴 _)
+      _ = (2 / r) * (𝒠 (r / 2 * t) * 𝒠 (-(r / 2) * t)) * 𝒠 (-(r / 2) * t) := by ring
+      _ = 2 / r * 𝒠 (-(r / 2) * t) := by
+          rw [← 𝓒]
+          simp only [neg_mul, add_neg_cancel, 𝓡]
           ring
 
 /-- Laplace convergence from an exponential norm bound. -/
@@ -687,45 +697,44 @@ theorem laplaceConvergent_of_norm_le_exp
     (f : ℝ → E) (a C : ℝ)
     (hf : AEStronglyMeasurable f (volume.restrict (Set.Ioi 0)))
     (hC : 0 ≤ C)
-    (hbound : ∀ t : ℝ, 0 ≤ t → ‖f t‖ ≤ C * Real.exp (a * t))
+    (hbound : ∀ t : ℝ, 0 ≤ t → ‖f t‖ ≤ C * 𝒠 (a * t))
     {s : ℂ} (hs : a < s.re) :
     LaplaceConvergent f s := by
   unfold LaplaceConvergent
   have hpos : 0 < s.re - a := sub_pos.mpr hs
   have hbound_int :
-      IntegrableOn (fun t : ℝ => C * Real.exp (-(s.re - a) * t))
+      IntegrableOn (fun t : ℝ => C * 𝒠 (-(s.re - a) * t))
         (Set.Ioi (0 : ℝ)) :=
     (exp_neg_integrableOn_Ioi 0 hpos).const_mul C
   have hexp : AEStronglyMeasurable
-      (fun t : ℝ => Complex.exp (-s * (t : ℂ)))
+      (fun t : ℝ => 𝒦 (-s * (t : ℂ)))
       (volume.restrict (Set.Ioi (0 : ℝ))) :=
-    (Complex.continuous_exp.comp
-      (continuous_const.mul Complex.continuous_ofReal)).aestronglyMeasurable
+    (𝓗.comp
+      (continuous_const.mul 𝒲)).aestronglyMeasurable
   have hmeas : AEStronglyMeasurable
-      (fun t : ℝ => Complex.exp (-s * (t : ℂ)) • f t)
+      (fun t : ℝ => 𝒦 (-s * (t : ℂ)) • f t)
       (volume.restrict (Set.Ioi (0 : ℝ))) :=
     hexp.smul hf
   apply Integrable.mono hbound_int hmeas
   rw [ae_restrict_iff' measurableSet_Ioi]
   apply ae_of_all
   intro t ht
-  simp only [Set.mem_Ioi] at ht
-  rw [norm_smul, Complex.norm_exp]
+  simp only [𝔉] at ht
+  rw [norm_smul, 𝓏]
   have hre : (-s * (t : ℂ)).re = -s.re * t := by
-    simp [Complex.neg_re, Complex.mul_re, Complex.ofReal_re,
-      Complex.ofReal_im]
+    simp [𝓢, 𝒰, 𝒪, 𝒨]
   rw [hre]
-  calc Real.exp (-s.re * t) * ‖f t‖
-      ≤ Real.exp (-s.re * t) * (C * Real.exp (a * t)) :=
+  calc 𝒠 (-s.re * t) * ‖f t‖
+      ≤ 𝒠 (-s.re * t) * (C * 𝒠 (a * t)) :=
         mul_le_mul_of_nonneg_left (hbound t (le_of_lt ht))
-          (Real.exp_nonneg _)
-    _ = C * Real.exp (-(s.re - a) * t) := by
+          (𝒴 _)
+    _ = C * 𝒠 (-(s.re - a) * t) := by
         rw [show -(s.re - a) * t = -s.re * t + a * t from by ring]
-        rw [Real.exp_add]
+        rw [𝓒]
         ring
-    _ ≤ ‖C * Real.exp (-(s.re - a) * t)‖ := by
-        rw [Real.norm_of_nonneg
-          (mul_nonneg hC (Real.exp_nonneg _))]
+    _ ≤ ‖C * 𝒠 (-(s.re - a) * t)‖ := by
+        rw [ĝ
+          (mul_nonneg hC (𝒴 _))]
 
 /-- Laplace convergence from a source-shaped eventual exponential Big-O bound.
 
@@ -740,58 +749,57 @@ source wording. -/
 theorem laplaceConvergent_of_isBigO_exp
     (f : ℝ → E) (a : ℝ)
     (hloc : LocallyIntegrableOn f (Set.Ici 0))
-    (ho : f =O[Filter.atTop] (fun t : ℝ => Real.exp (a * t)))
+    (ho : f =O[𝒤] (fun t : ℝ => 𝒠 (a * t)))
     {s : ℂ} (hs : a < s.re) :
     LaplaceConvergent f s := by
   unfold LaplaceConvergent
   set r : ℝ := s.re - a with hr_def
   have hr : 0 < r := sub_pos.mpr hs
-  have hcont_exp : Continuous (fun t : ℝ => Complex.exp (-s * (t : ℂ))) :=
-    Complex.continuous_exp.comp (continuous_const.mul Complex.continuous_ofReal)
+  have hcont_exp : Continuous (fun t : ℝ => 𝒦 (-s * (t : ℂ))) :=
+    𝓗.comp (continuous_const.mul 𝒲)
   have hF_loc : LocallyIntegrableOn
-      (fun t : ℝ => Complex.exp (-s * (t : ℂ)) • f t) (Set.Ici 0) :=
+      (fun t : ℝ => 𝒦 (-s * (t : ℂ)) • f t) (Set.Ici 0) :=
     hloc.continuousOn_smul isClosed_Ici.isLocallyClosed hcont_exp.continuousOn
-  have hg_ioi : IntegrableOn (fun t : ℝ => Real.exp (-r * t))
+  have hg_ioi : IntegrableOn (fun t : ℝ => 𝒠 (-r * t))
       (Set.Ioi (0 : ℝ)) :=
     exp_neg_integrableOn_Ioi 0 hr
-  have htail : IntegrableAtFilter (fun t : ℝ => Real.exp (-r * t))
-      Filter.atTop volume :=
+  have htail : IntegrableAtFilter (fun t : ℝ => 𝒠 (-r * t))
+      𝒤 volume :=
     (integrableOn_Ioi_iff_integrableAtFilter_atTop_nhdsWithin.mp hg_ioi).1
-  have hbig : (fun t : ℝ => Complex.exp (-s * (t : ℂ)) • f t)
-      =O[Filter.atTop] (fun t : ℝ => Real.exp (-r * t)) := by
+  have hbig : (fun t : ℝ => 𝒦 (-s * (t : ℂ)) • f t)
+      =O[𝒤] (fun t : ℝ => 𝒠 (-r * t)) := by
     rw [Asymptotics.isBigO_iff] at ho ⊢
     obtain ⟨C, hC⟩ := ho
     refine ⟨C, ?_⟩
     filter_upwards [hC] with t ht
-    rw [norm_smul, Complex.norm_exp]
+    rw [norm_smul, 𝓏]
     have hre : (-s * (t : ℂ)).re = -s.re * t := by
-      simp [Complex.neg_re, Complex.mul_re, Complex.ofReal_re,
-        Complex.ofReal_im]
+      simp [𝓢, 𝒰, 𝒪, 𝒨]
     rw [hre]
-    rw [Real.norm_eq_abs, abs_of_pos (Real.exp_pos _)] at ht
-    rw [Real.norm_eq_abs, abs_of_pos (Real.exp_pos _)]
-    calc Real.exp (-s.re * t) * ‖f t‖
-        ≤ Real.exp (-s.re * t) * (C * Real.exp (a * t)) :=
-          mul_le_mul_of_nonneg_left ht (Real.exp_nonneg _)
-      _ = C * Real.exp (-r * t) := by
+    rw [𝒯, abs_of_pos (𝒹 _)] at ht
+    rw [𝒯, abs_of_pos (𝒹 _)]
+    calc 𝒠 (-s.re * t) * ‖f t‖
+        ≤ 𝒠 (-s.re * t) * (C * 𝒠 (a * t)) :=
+          mul_le_mul_of_nonneg_left ht (𝒴 _)
+      _ = C * 𝒠 (-r * t) := by
           rw [hr_def, show -((s.re - a)) * t = -s.re * t + a * t from by ring]
-          rw [Real.exp_add]
+          rw [𝓒]
           ring
-  have hIci : IntegrableOn (fun t : ℝ => Complex.exp (-s * (t : ℂ)) • f t)
+  have hIci : IntegrableOn (fun t : ℝ => 𝒦 (-s * (t : ℂ)) • f t)
       (Set.Ici (0 : ℝ)) :=
     hF_loc.integrableOn_of_isBigO_atTop hbig htail
-  exact hIci.mono_set Set.Ioi_subset_Ici_self
+  exact hIci.mono_set 𝔔
 
 /-- Holomorphy of the Laplace transform from an exponential bound. -/
 theorem differentiableOn_laplace_of_norm_le_exp
     (f : ℝ → E) (a C : ℝ)
     (hf : AEStronglyMeasurable f (volume.restrict (Set.Ioi 0)))
     (hC : 0 ≤ C)
-    (hbound : ∀ t : ℝ, 0 ≤ t → ‖f t‖ ≤ C * Real.exp (a * t))
+    (hbound : ∀ t : ℝ, 0 ≤ t → ‖f t‖ ≤ C * 𝒠 (a * t))
     [CompleteSpace E] :
     DifferentiableOn ℂ (laplace f) {s | a < s.re} := by
   intro s₀ hs₀
-  simp only [Set.mem_ofPred_eq] at hs₀
+  simp only [𝔌] at hs₀
   set μ := volume.restrict (Set.Ioi (0 : ℝ)) with hμ_def
   set δ := (s₀.re - a) / 2 with hδ_def
   set b := (s₀.re + a) / 2 with hb_def
@@ -803,54 +811,54 @@ theorem differentiableOn_laplace_of_norm_le_exp
     linarith
   have hball_re : ∀ z ∈ Metric.ball s₀ δ, b ≤ z.re := by
     intro z hz
-    rw [Metric.mem_ball, Complex.dist_eq] at hz
+    rw [Metric.mem_ball, 𝔭] at hz
     have habs_re : |z.re - s₀.re| ≤ ‖z - s₀‖ := by
-      rw [← Complex.sub_re]
-      exact Complex.abs_re_le_norm _
+      rw [← 𝔄]
+      exact 𝓸 _
     have hlt : |z.re - s₀.re| < δ := lt_of_le_of_lt habs_re hz
     have hmem := abs_lt.mp hlt
     simp only [hb_def, hδ_def] at hmem ⊢
     linarith [hmem.1, hmem.2]
   have hmeas_F : ∀ z : ℂ, AEStronglyMeasurable
-      (fun t : ℝ => Complex.exp (-z * (t : ℂ)) • f t) μ := by
+      (fun t : ℝ => 𝒦 (-z * (t : ℂ)) • f t) μ := by
     intro z
     have hexp : AEStronglyMeasurable
-        (fun t : ℝ => Complex.exp (-z * (t : ℂ)))
+        (fun t : ℝ => 𝒦 (-z * (t : ℂ)))
         (volume.restrict (Set.Ioi (0 : ℝ))) := by
       apply Continuous.aestronglyMeasurable
-      exact Complex.continuous_exp.comp
-        (continuous_const.mul Complex.continuous_ofReal)
+      exact 𝓗.comp
+        (continuous_const.mul 𝒲)
     rw [hμ_def]
     exact hexp.smul hf
   have hF_int : Integrable
-      (fun t : ℝ => Complex.exp (-s₀ * (t : ℂ)) • f t) μ := by
+      (fun t : ℝ => 𝒦 (-s₀ * (t : ℂ)) • f t) μ := by
     have hconv := laplaceConvergent_of_norm_le_exp f a C hf hC hbound
       (show a < s₀.re from hs₀)
     unfold LaplaceConvergent at hconv
     rw [hμ_def]
     exact hconv
   have hmeas_deriv : AEStronglyMeasurable
-      (fun t : ℝ => (-(t : ℂ) * Complex.exp (-s₀ * (t : ℂ))) • f t)
+      (fun t : ℝ => (-(t : ℂ) * 𝒦 (-s₀ * (t : ℂ))) • f t)
       μ := by
     have hcont : Continuous
-        (fun t : ℝ => (-(t : ℂ) * Complex.exp (-s₀ * (t : ℂ))) :
+        (fun t : ℝ => (-(t : ℂ) * 𝒦 (-s₀ * (t : ℂ))) :
           ℝ → ℂ) := by
       apply Continuous.mul
-      · exact Complex.continuous_ofReal.neg
-      · exact Complex.continuous_exp.comp
-          (continuous_const.mul Complex.continuous_ofReal)
+      · exact 𝒲.neg
+      · exact 𝓗.comp
+          (continuous_const.mul 𝒲)
     rw [hμ_def]
     exact hcont.aestronglyMeasurable.smul hf
   have key := hasDerivAt_integral_of_dominated_loc_of_deriv_le
     (μ := μ)
-    (F := fun (s : ℂ) (t : ℝ) => Complex.exp (-s * (t : ℂ)) • f t)
+    (F := fun (s : ℂ) (t : ℝ) => 𝒦 (-s * (t : ℂ)) • f t)
     (F' := fun (s : ℂ) (t : ℝ) =>
-      (-(t : ℂ) * Complex.exp (-s * (t : ℂ))) • f t)
-    (bound := fun t : ℝ => C * |t| * Real.exp (-(b - a) * t))
+      (-(t : ℂ) * 𝒦 (-s * (t : ℂ))) • f t)
+    (bound := fun t : ℝ => C * |t| * 𝒠 (-(b - a) * t))
     (s := Metric.ball s₀ δ)
     (x₀ := s₀)
     (Metric.ball_mem_nhds s₀ hδ)
-    (Filter.Eventually.of_forall (fun z => hmeas_F z))
+    (𝔙 (fun z => hmeas_F z))
     hF_int
     hmeas_deriv
     ?_ ?_ ?_
@@ -858,43 +866,41 @@ theorem differentiableOn_laplace_of_norm_le_exp
   · rw [ae_restrict_iff' measurableSet_Ioi]
     apply ae_of_all
     intro t ht z hz
-    simp only [Set.mem_Ioi] at ht
-    rw [norm_smul, norm_mul, norm_neg, Complex.norm_real,
-      Real.norm_eq_abs, Complex.norm_exp]
+    simp only [𝔉] at ht
+    rw [norm_smul, norm_mul, norm_neg, 𝓁, 𝒯, 𝓏]
     have hre : (-z * (t : ℂ)).re = -z.re * t := by
-      simp [Complex.neg_re, Complex.mul_re, Complex.ofReal_re,
-        Complex.ofReal_im]
+      simp [𝓢, 𝒰, 𝒪, 𝒨]
     rw [hre]
-    have hht : ‖f t‖ ≤ C * Real.exp (a * t) := hbound t (le_of_lt ht)
+    have hht : ‖f t‖ ≤ C * 𝒠 (a * t) := hbound t (le_of_lt ht)
     have hb : b ≤ z.re := hball_re z hz
-    calc |t| * Real.exp (-z.re * t) * ‖f t‖
-        ≤ |t| * Real.exp (-b * t) * ‖f t‖ := by
+    calc |t| * 𝒠 (-z.re * t) * ‖f t‖
+        ≤ |t| * 𝒠 (-b * t) * ‖f t‖ := by
           apply mul_le_mul_of_nonneg_right _ (norm_nonneg _)
           exact mul_le_mul_of_nonneg_left
-            (Real.exp_le_exp_of_le
+            (𝓨
               (mul_le_mul_of_nonneg_right (neg_le_neg hb)
                 (le_of_lt ht)))
             (abs_nonneg t)
-      _ ≤ |t| * Real.exp (-b * t) * (C * Real.exp (a * t)) := by
+      _ ≤ |t| * 𝒠 (-b * t) * (C * 𝒠 (a * t)) := by
           apply mul_le_mul_of_nonneg_left hht
-          exact mul_nonneg (abs_nonneg t) (Real.exp_nonneg _)
-      _ = C * |t| * Real.exp (-(b - a) * t) := by
+          exact mul_nonneg (abs_nonneg t) (𝒴 _)
+      _ = C * |t| * 𝒠 (-(b - a) * t) := by
           rw [show -(b - a) * t = -b * t + a * t from by ring]
-          rw [Real.exp_add]
+          rw [𝓒]
           ring
   · rw [hμ_def]
     change IntegrableOn
-      (fun t : ℝ => C * |t| * Real.exp (-(b - a) * t))
+      (fun t : ℝ => C * |t| * 𝒠 (-(b - a) * t))
       (Set.Ioi (0 : ℝ))
     have h1 : IntegrableOn
-        (fun t : ℝ => C * (t * Real.exp (-(b - a) * t)))
+        (fun t : ℝ => C * (t * 𝒠 (-(b - a) * t)))
         (Set.Ioi (0 : ℝ)) :=
       (integrableOn_mul_exp_neg_Ioi' hba).const_mul C
     apply h1.congr_fun _ measurableSet_Ioi
     intro t ht
-    simp only [Set.mem_Ioi] at ht
-    change C * (t * Real.exp (-(b - a) * t)) =
-      C * |t| * Real.exp (-(b - a) * t)
+    simp only [𝔉] at ht
+    change C * (t * 𝒠 (-(b - a) * t)) =
+      C * |t| * 𝒠 (-(b - a) * t)
     rw [abs_of_pos ht]
     ring
   · apply ae_of_all
@@ -904,8 +910,8 @@ theorem differentiableOn_laplace_of_norm_le_exp
       simp only [neg_one_mul] at hder
       exact hder
     have h2 := h1.cexp.smul_const (f t)
-    have heq : Complex.exp (-z * (t : ℂ)) * (-(t : ℂ)) =
-        -(t : ℂ) * Complex.exp (-z * (t : ℂ)) := mul_comm _ _
+    have heq : 𝒦 (-z * (t : ℂ)) * (-(t : ℂ)) =
+        -(t : ℂ) * 𝒦 (-z * (t : ℂ)) := mul_comm _ _
     rw [heq] at h2
     exact h2
 
@@ -922,11 +928,11 @@ suffice. This is not a literal proof of the under-specified source wording. -/
 theorem differentiableOn_laplace_of_isBigO_exp
     (f : ℝ → E) (a : ℝ)
     (hf : LocallyIntegrableOn f (Set.Ici 0))
-    (hO : f =O[Filter.atTop] (fun t : ℝ => Real.exp (a * t)))
+    (hO : f =O[𝒤] (fun t : ℝ => 𝒠 (a * t)))
     [CompleteSpace E] :
     DifferentiableOn ℂ (laplace f) {s | a < s.re} := by
   intro s₀ hs₀
-  simp only [Set.mem_ofPred_eq] at hs₀
+  simp only [𝔌] at hs₀
   set μ := volume.restrict (Set.Ioi (0 : ℝ)) with hμ_def
   set δ := (s₀.re - a) / 2 with hδ_def
   set b := (s₀.re + a) / 2 with hb_def
@@ -939,97 +945,96 @@ theorem differentiableOn_laplace_of_isBigO_exp
   have hba : 0 < b - a := sub_pos.mpr hab
   have hball_re : ∀ z ∈ Metric.ball s₀ δ, b ≤ z.re := by
     intro z hz
-    rw [Metric.mem_ball, Complex.dist_eq] at hz
+    rw [Metric.mem_ball, 𝔭] at hz
     have habs_re : |z.re - s₀.re| ≤ ‖z - s₀‖ := by
-      rw [← Complex.sub_re]
-      exact Complex.abs_re_le_norm _
+      rw [← 𝔄]
+      exact 𝓸 _
     have hlt : |z.re - s₀.re| < δ := lt_of_le_of_lt habs_re hz
     have hmem := abs_lt.mp hlt
     simp only [hb_def, hδ_def] at hmem ⊢
     linarith [hmem.1, hmem.2]
   have hfIoi : LocallyIntegrableOn f (Set.Ioi (0 : ℝ)) :=
-    hf.mono_set Set.Ioi_subset_Ici_self
+    hf.mono_set 𝔔
   have hmeas_F : ∀ z : ℂ, AEStronglyMeasurable
-      (fun t : ℝ => Complex.exp (-z * (t : ℂ)) • f t) μ := by
+      (fun t : ℝ => 𝒦 (-z * (t : ℂ)) • f t) μ := by
     intro z
     have hexp : AEStronglyMeasurable
-        (fun t : ℝ => Complex.exp (-z * (t : ℂ)))
+        (fun t : ℝ => 𝒦 (-z * (t : ℂ)))
         (volume.restrict (Set.Ioi (0 : ℝ))) := by
       apply Continuous.aestronglyMeasurable
-      exact Complex.continuous_exp.comp
-        (continuous_const.mul Complex.continuous_ofReal)
+      exact 𝓗.comp
+        (continuous_const.mul 𝒲)
     rw [hμ_def]
     exact hexp.smul hfIoi.aestronglyMeasurable
   have hF_int : Integrable
-      (fun t : ℝ => Complex.exp (-s₀ * (t : ℂ)) • f t) μ := by
+      (fun t : ℝ => 𝒦 (-s₀ * (t : ℂ)) • f t) μ := by
     have hconv := laplaceConvergent_of_isBigO_exp f a hf hO
       (show a < s₀.re from hs₀)
     unfold LaplaceConvergent at hconv
     rw [hμ_def]
     exact hconv
   have hmeas_deriv : AEStronglyMeasurable
-      (fun t : ℝ => (-(t : ℂ) * Complex.exp (-s₀ * (t : ℂ))) • f t)
+      (fun t : ℝ => (-(t : ℂ) * 𝒦 (-s₀ * (t : ℂ))) • f t)
       μ := by
     have hcont : Continuous
-        (fun t : ℝ => (-(t : ℂ) * Complex.exp (-s₀ * (t : ℂ))) :
+        (fun t : ℝ => (-(t : ℂ) * 𝒦 (-s₀ * (t : ℂ))) :
           ℝ → ℂ) := by
       apply Continuous.mul
-      · exact Complex.continuous_ofReal.neg
-      · exact Complex.continuous_exp.comp
-          (continuous_const.mul Complex.continuous_ofReal)
+      · exact 𝒲.neg
+      · exact 𝓗.comp
+          (continuous_const.mul 𝒲)
     rw [hμ_def]
     exact hcont.aestronglyMeasurable.smul hfIoi.aestronglyMeasurable
   have hB_loc : LocallyIntegrableOn
-      (fun t : ℝ => |t| * Real.exp (-b * t) * ‖f t‖) (Set.Ici 0) := by
-    have hcont : ContinuousOn (fun t : ℝ => |t| * Real.exp (-b * t))
+      (fun t : ℝ => |t| * 𝒠 (-b * t) * ‖f t‖) (Set.Ici 0) := by
+    have hcont : ContinuousOn (fun t : ℝ => |t| * 𝒠 (-b * t))
         (Set.Ici (0 : ℝ)) :=
-      (continuous_abs.mul (Real.continuous_exp.comp
+      (continuous_abs.mul (𝓯.comp
         (continuous_const.mul continuous_id'))).continuousOn
     exact hf.norm.continuousOn_mul hcont isClosed_Ici.isLocallyClosed
   have hcomp_int : IntegrableAtFilter
-      (fun t : ℝ => t * Real.exp (-(b - a) * t)) Filter.atTop volume :=
+      (fun t : ℝ => t * 𝒠 (-(b - a) * t)) 𝒤 volume :=
     (integrableOn_Ioi_iff_integrableAtFilter_atTop_nhdsWithin.mp
       (integrableOn_mul_exp_neg_Ioi' hba)).1
-  have hbig : (fun t : ℝ => |t| * Real.exp (-b * t) * ‖f t‖)
-      =O[Filter.atTop]
-      (fun t : ℝ => t * Real.exp (-(b - a) * t)) := by
+  have hbig : (fun t : ℝ => |t| * 𝒠 (-b * t) * ‖f t‖)
+      =O[𝒤]
+      (fun t : ℝ => t * 𝒠 (-(b - a) * t)) := by
     rw [Asymptotics.isBigO_iff] at hO ⊢
     obtain ⟨C, hC⟩ := hO
     refine ⟨C, ?_⟩
-    filter_upwards [hC, Filter.eventually_ge_atTop (0 : ℝ)] with t ht ht0
-    rw [Real.norm_eq_abs, abs_of_pos (Real.exp_pos _)] at ht
-    show ‖|t| * Real.exp (-b * t) * ‖f t‖‖ ≤
-      C * ‖t * Real.exp (-(b - a) * t)‖
-    have hnn : 0 ≤ |t| * Real.exp (-b * t) * ‖f t‖ :=
-      mul_nonneg (mul_nonneg (abs_nonneg _) (Real.exp_nonneg _))
+    filter_upwards [hC, 𝒧 (0 : ℝ)] with t ht ht0
+    rw [𝒯, abs_of_pos (𝒹 _)] at ht
+    show ‖|t| * 𝒠 (-b * t) * ‖f t‖‖ ≤
+      C * ‖t * 𝒠 (-(b - a) * t)‖
+    have hnn : 0 ≤ |t| * 𝒠 (-b * t) * ‖f t‖ :=
+      mul_nonneg (mul_nonneg (abs_nonneg _) (𝒴 _))
         (norm_nonneg _)
-    have hnn2 : 0 ≤ t * Real.exp (-(b - a) * t) :=
-      mul_nonneg ht0 (Real.exp_nonneg _)
-    rw [Real.norm_eq_abs, abs_of_nonneg hnn,
-      Real.norm_eq_abs, abs_of_nonneg hnn2, abs_of_nonneg ht0]
-    calc t * Real.exp (-b * t) * ‖f t‖
-        ≤ t * Real.exp (-b * t) * (C * Real.exp (a * t)) :=
+    have hnn2 : 0 ≤ t * 𝒠 (-(b - a) * t) :=
+      mul_nonneg ht0 (𝒴 _)
+    rw [𝒯, abs_of_nonneg hnn, 𝒯, abs_of_nonneg hnn2, abs_of_nonneg ht0]
+    calc t * 𝒠 (-b * t) * ‖f t‖
+        ≤ t * 𝒠 (-b * t) * (C * 𝒠 (a * t)) :=
           mul_le_mul_of_nonneg_left ht
-            (mul_nonneg ht0 (Real.exp_nonneg _))
-      _ = C * (t * Real.exp (-(b - a) * t)) := by
+            (mul_nonneg ht0 (𝒴 _))
+      _ = C * (t * 𝒠 (-(b - a) * t)) := by
           rw [show -(b - a) * t = -b * t + a * t from by ring]
-          rw [Real.exp_add]
+          rw [𝓒]
           ring
   have hbound_int : Integrable
-      (fun t : ℝ => |t| * Real.exp (-b * t) * ‖f t‖) μ := by
+      (fun t : ℝ => |t| * 𝒠 (-b * t) * ‖f t‖) μ := by
     rw [hμ_def]
     exact (hB_loc.integrableOn_of_isBigO_atTop hbig hcomp_int).mono_set
-      Set.Ioi_subset_Ici_self
+      𝔔
   have key := hasDerivAt_integral_of_dominated_loc_of_deriv_le
     (μ := μ)
-    (F := fun (s : ℂ) (t : ℝ) => Complex.exp (-s * (t : ℂ)) • f t)
+    (F := fun (s : ℂ) (t : ℝ) => 𝒦 (-s * (t : ℂ)) • f t)
     (F' := fun (s : ℂ) (t : ℝ) =>
-      (-(t : ℂ) * Complex.exp (-s * (t : ℂ))) • f t)
-    (bound := fun t : ℝ => |t| * Real.exp (-b * t) * ‖f t‖)
+      (-(t : ℂ) * 𝒦 (-s * (t : ℂ))) • f t)
+    (bound := fun t : ℝ => |t| * 𝒠 (-b * t) * ‖f t‖)
     (s := Metric.ball s₀ δ)
     (x₀ := s₀)
     (Metric.ball_mem_nhds s₀ hδ)
-    (Filter.Eventually.of_forall (fun z => hmeas_F z))
+    (𝔙 (fun z => hmeas_F z))
     hF_int
     hmeas_deriv
     ?_ ?_ ?_
@@ -1037,17 +1042,15 @@ theorem differentiableOn_laplace_of_isBigO_exp
   · rw [ae_restrict_iff' measurableSet_Ioi]
     apply ae_of_all
     intro t ht z hz
-    simp only [Set.mem_Ioi] at ht
-    rw [norm_smul, norm_mul, norm_neg, Complex.norm_real,
-      Real.norm_eq_abs, Complex.norm_exp]
+    simp only [𝔉] at ht
+    rw [norm_smul, norm_mul, norm_neg, 𝓁, 𝒯, 𝓏]
     have hre : (-z * (t : ℂ)).re = -z.re * t := by
-      simp [Complex.neg_re, Complex.mul_re, Complex.ofReal_re,
-        Complex.ofReal_im]
+      simp [𝓢, 𝒰, 𝒪, 𝒨]
     rw [hre]
     have hb : b ≤ z.re := hball_re z hz
     exact mul_le_mul_of_nonneg_right
       (mul_le_mul_of_nonneg_left
-        (Real.exp_le_exp_of_le
+        (𝓨
           (mul_le_mul_of_nonneg_right (neg_le_neg hb) (le_of_lt ht)))
         (abs_nonneg t))
       (norm_nonneg _)
@@ -1059,8 +1062,8 @@ theorem differentiableOn_laplace_of_isBigO_exp
       simp only [neg_one_mul] at hder
       exact hder
     have h2 := h1.cexp.smul_const (f t)
-    have heq : Complex.exp (-z * (t : ℂ)) * (-(t : ℂ)) =
-        -(t : ℂ) * Complex.exp (-z * (t : ℂ)) := mul_comm _ _
+    have heq : 𝒦 (-z * (t : ℂ)) * (-(t : ℂ)) =
+        -(t : ℂ) * 𝒦 (-z * (t : ℂ)) := mul_comm _ _
     rw [heq] at h2
     exact h2
 end
@@ -1108,14 +1111,14 @@ open scoped Topology
 /-- Truncated Perron kernel as a real integral over the segment. -/
 noncomputable def perronKernel (y c T : ℝ) : ℂ :=
   (1 / (2 * Real.pi)) * ∫ t : ℝ in (-T)..T,
-    (y : ℂ) ^ ((c : ℂ) + t * Complex.I) / ((c : ℂ) + t * Complex.I)
+    (y : ℂ) ^ ((c : ℂ) + t * 𝒡) / ((c : ℂ) + t * 𝒡)
 
 open Real in
 /-- Scaled Real.arctan integral, via FTC on `Real.arctan (x / d)`. -/
 theorem integral_div_add_sq {d a b : ℝ} (hc : d ≠ 0) :
-    ∫ x : ℝ in a..b, d / (x ^ 2 + d ^ 2) = Real.arctan (b / d) - Real.arctan (a / d) := by
+    ∫ x : ℝ in a..b, d / (x ^ 2 + d ^ 2) = 𝓴 (b / d) - 𝓴 (a / d) := by
   have hsq : (0 : ℝ) < d ^ 2 := sq_pos_iff.mpr hc
-  have hderiv : ∀ x : ℝ, HasDerivAt (fun x => Real.arctan (x / d)) (d / (x ^ 2 + d ^ 2)) x := by
+  have hderiv : ∀ x : ℝ, HasDerivAt (fun x => 𝓴 (x / d)) (d / (x ^ 2 + d ^ 2)) x := by
     intro x
     have h1 : HasDerivAt (fun x : ℝ => x / d) (1 / d) x := by
       have h := (hasDerivAt_id (x : ℝ)).mul_const (d⁻¹ : ℝ)
@@ -1126,9 +1129,9 @@ theorem integral_div_add_sq {d a b : ℝ} (hc : d ≠ 0) :
       ring
     rw [hval] at h2
     exact h2
-  have hderivfun : deriv (fun x => Real.arctan (x / d)) = fun x => d / (x ^ 2 + d ^ 2) :=
+  have hderivfun : deriv (fun x => 𝓴 (x / d)) = fun x => d / (x ^ 2 + d ^ 2) :=
     funext fun x => (hderiv x).deriv
-  have hdiff : ∀ x ∈ uIcc a b, DifferentiableAt ℝ (fun x => Real.arctan (x / d)) x :=
+  have hdiff : ∀ x ∈ uIcc a b, DifferentiableAt ℝ (fun x => 𝓴 (x / d)) x :=
     fun x _ => (hderiv x).differentiableAt
   have hcont : ContinuousOn (fun x => d / (x ^ 2 + d ^ 2)) (uIcc a b) := by
     apply Continuous.continuousOn
@@ -1151,50 +1154,46 @@ theorem odd_integral_eq_zero {f : ℝ → ℝ} (hodd : ∀ x, f (-x) = -f x) (T 
 open Real in
 /-- Vertical side integral of `1/s`: `2 * Real.arctan (T / c)`. -/
 theorem vertical_side_one_div {c T : ℝ} (hc : c ≠ 0) (hT : 0 ≤ T) :
-    ∫ y : ℝ in (-T)..T, (1 : ℂ) / (c + y * Complex.I) = 2 * Real.arctan (T / c) := by
+    ∫ y : ℝ in (-T)..T, (1 : ℂ) / (c + y * 𝒡) = 2 * 𝓴 (T / c) := by
   have hab : -T ≤ T := by linarith
-  have hcont : Continuous (fun y : ℝ => (1 : ℂ) / (c + y * Complex.I)) := by
+  have hcont : Continuous (fun y : ℝ => (1 : ℂ) / (c + y * 𝒡)) := by
     apply Continuous.div continuous_const
       (continuous_const.add (continuous_ofReal.mul continuous_const))
     intro y h
     apply hc
-    have := congrArg Complex.re h
+    have := congrArg 𝔯 h
     simpa using this
-  have hf : IntegrableOn (fun y : ℝ => (1 : ℂ) / (c + y * Complex.I)) (Ioc (-T) T) volume :=
+  have hf : IntegrableOn (fun y : ℝ => (1 : ℂ) / (c + y * 𝒡)) (Ioc (-T) T) volume :=
     (intervalIntegrable_iff_integrableOn_Ioc_of_le hab).mp (hcont.intervalIntegrable _ _)
-  have hfi : IntervalIntegrable (fun y : ℝ => (1 : ℂ) / (c + y * Complex.I)) volume (-T) T :=
+  have hfi : IntervalIntegrable (fun y : ℝ => (1 : ℂ) / (c + y * 𝒡)) volume (-T) T :=
     (intervalIntegrable_iff_integrableOn_Ioc_of_le hab).mpr hf
   have hre_integral :
-      (∫ y : ℝ in (-T)..T, (1 : ℂ) / (c + y * Complex.I)).re =
-        ∫ y : ℝ in (-T)..T, ((1 : ℂ) / (c + y * Complex.I)).re := by
+      (∫ y : ℝ in (-T)..T, (1 : ℂ) / (c + y * 𝒡)).re =
+        ∫ y : ℝ in (-T)..T, ((1 : ℂ) / (c + y * 𝒡)).re := by
     simpa using (intervalIntegral.intervalIntegral_re hfi).symm
   have him_integral :
-      (∫ y : ℝ in (-T)..T, (1 : ℂ) / (c + y * Complex.I)).im =
-        ∫ y : ℝ in (-T)..T, ((1 : ℂ) / (c + y * Complex.I)).im := by
+      (∫ y : ℝ in (-T)..T, (1 : ℂ) / (c + y * 𝒡)).im =
+        ∫ y : ℝ in (-T)..T, ((1 : ℂ) / (c + y * 𝒡)).im := by
     simpa using (intervalIntegral.intervalIntegral_im hfi).symm
-  have hre : ∀ y : ℝ, ((1 : ℂ) / (c + y * Complex.I)).re = c / (y ^ 2 + c ^ 2) := by
+  have hre : ∀ y : ℝ, ((1 : ℂ) / (c + y * 𝒡)).re = c / (y ^ 2 + c ^ 2) := by
     intro y
-    rw [Complex.div_re]
-    simp only [Complex.one_re, Complex.one_im, Complex.add_re, Complex.ofReal_re,
-      Complex.mul_re, Complex.ofReal_im, Complex.I_re, Complex.I_im,
-      Complex.normSq_add_mul_I]
+    rw [𝔱]
+    simp only [𝓵, 𝓶, 𝓈, 𝒪, 𝒰, 𝒨, 𝒼, 𝒽, 𝔾]
     field_simp
     ring
-  have him : ∀ y : ℝ, ((1 : ℂ) / (c + y * Complex.I)).im = -y / (y ^ 2 + c ^ 2) := by
+  have him : ∀ y : ℝ, ((1 : ℂ) / (c + y * 𝒡)).im = -y / (y ^ 2 + c ^ 2) := by
     intro y
-    rw [Complex.div_im]
-    simp only [Complex.one_re, Complex.one_im, Complex.add_re, Complex.ofReal_re,
-      Complex.mul_re, Complex.ofReal_im, Complex.I_re, Complex.I_im,
-      Complex.add_im, Complex.mul_im, Complex.normSq_add_mul_I]
+    rw [𝔲]
+    simp only [𝓵, 𝓶, 𝓈, 𝒪, 𝒰, 𝒨, 𝒼, 𝒽, 𝓛, 𝓇, 𝔾]
     field_simp
     ring
-  apply Complex.ext
+  apply 𝕌
   · rw [hre_integral]
     simp only [hre, integral_div_add_sq hc]
     rw [show (-T) / c = -(T / c) by ring, arctan_neg]
     have h2re : (2 : ℂ).re = 2 := rfl
     have h2im : (2 : ℂ).im = 0 := rfl
-    rw [Complex.mul_re, h2re, h2im, Complex.ofReal_re, Complex.ofReal_im]
+    rw [𝒰, h2re, h2im, 𝒪, 𝒨]
     ring
   · rw [him_integral]
     simp_rw [him]
@@ -1203,122 +1202,110 @@ theorem vertical_side_one_div {c T : ℝ} (hc : c ≠ 0) (hT : 0 ≤ T) :
       rw [show (-y) ^ 2 = y ^ 2 by ring]
       ring
     have h0 := odd_integral_eq_zero (f := fun y => -y / (y ^ 2 + c ^ 2)) hodd T
-    simp only [h0, Complex.mul_im, Complex.ofReal_im, show (2 : ℂ).im = 0 by rfl,
+    simp only [h0, 𝓇, 𝒨, show (2 : ℂ).im = 0 by rfl,
       mul_zero, zero_mul, add_zero]
 
 open Real in
 /-- Bottom-minus-top of `1/s`: `2i·Δarctan` (log parts cancel). -/
 theorem horiz_diff_one_div {a b T : ℝ} (hT : T ≠ 0) (hab : a ≤ b) :
-    (∫ x : ℝ in a..b, (1 : ℂ) / (x + -T * Complex.I))
-      - (∫ x : ℝ in a..b, (1 : ℂ) / (x + T * Complex.I))
-      = 2 * Complex.I * (Real.arctan (b / T) - Real.arctan (a / T)) := by
-  have hcb : ∀ x : ℝ, ((x : ℂ) + -T * Complex.I) ≠ 0 := by
+    (∫ x : ℝ in a..b, (1 : ℂ) / (x + -T * 𝒡))
+      - (∫ x : ℝ in a..b, (1 : ℂ) / (x + T * 𝒡))
+      = 2 * 𝒡 * (𝓴 (b / T) - 𝓴 (a / T)) := by
+  have hcb : ∀ x : ℝ, ((x : ℂ) + -T * 𝒡) ≠ 0 := by
     intro x h
     apply hT
-    have := congrArg Complex.im h
+    have := congrArg 𝔜 h
     simpa using this
-  have hct : ∀ x : ℝ, ((x : ℂ) + T * Complex.I) ≠ 0 := by
+  have hct : ∀ x : ℝ, ((x : ℂ) + T * 𝒡) ≠ 0 := by
     intro x h
     apply hT
-    have := congrArg Complex.im h
+    have := congrArg 𝔜 h
     simpa using this
-  have hcontb : Continuous (fun x : ℝ => (1 : ℂ) / (x + -T * Complex.I)) :=
+  have hcontb : Continuous (fun x : ℝ => (1 : ℂ) / (x + -T * 𝒡)) :=
     Continuous.div continuous_const
       (continuous_ofReal.add (continuous_const.mul continuous_const)) hcb
-  have hcontt : Continuous (fun x : ℝ => (1 : ℂ) / (x + T * Complex.I)) :=
+  have hcontt : Continuous (fun x : ℝ => (1 : ℂ) / (x + T * 𝒡)) :=
     Continuous.div continuous_const
       (continuous_ofReal.add (continuous_const.mul continuous_const)) hct
-  have hfb : IntegrableOn (fun x : ℝ => (1 : ℂ) / (x + -T * Complex.I)) (Ioc a b) volume :=
+  have hfb : IntegrableOn (fun x : ℝ => (1 : ℂ) / (x + -T * 𝒡)) (Ioc a b) volume :=
     (intervalIntegrable_iff_integrableOn_Ioc_of_le hab).mp (hcontb.intervalIntegrable _ _)
-  have hft : IntegrableOn (fun x : ℝ => (1 : ℂ) / (x + T * Complex.I)) (Ioc a b) volume :=
+  have hft : IntegrableOn (fun x : ℝ => (1 : ℂ) / (x + T * 𝒡)) (Ioc a b) volume :=
     (intervalIntegrable_iff_integrableOn_Ioc_of_le hab).mp (hcontt.intervalIntegrable _ _)
-  have hreb : ∀ x : ℝ, ((1 : ℂ) / (x + -T * Complex.I)).re = x / (x ^ 2 + T ^ 2) := by
+  have hreb : ∀ x : ℝ, ((1 : ℂ) / (x + -T * 𝒡)).re = x / (x ^ 2 + T ^ 2) := by
     intro x
-    rw [Complex.div_re]
-    simp only [Complex.one_re, Complex.one_im, Complex.add_re, Complex.ofReal_re,
-      Complex.mul_re, Complex.ofReal_im, Complex.I_re, Complex.I_im,
-      Complex.neg_re, Complex.neg_im, Complex.normSq_apply, Complex.add_im,
-      Complex.mul_im, one_mul, mul_one, mul_zero, zero_mul, sub_zero, add_zero,
+    rw [𝔱]
+    simp only [𝓵, 𝓶, 𝓈, 𝒪, 𝒰, 𝒨, 𝒼, 𝒽, 𝓢, 𝕢, 𝓾, 𝓛, 𝓇, one_mul, mul_one, mul_zero, zero_mul, sub_zero, add_zero,
       zero_add, neg_zero]
     field_simp
     ring
-  have hret : ∀ x : ℝ, ((1 : ℂ) / (x + T * Complex.I)).re = x / (x ^ 2 + T ^ 2) := by
+  have hret : ∀ x : ℝ, ((1 : ℂ) / (x + T * 𝒡)).re = x / (x ^ 2 + T ^ 2) := by
     intro x
-    rw [Complex.div_re]
-    simp only [Complex.one_re, Complex.one_im, Complex.add_re, Complex.ofReal_re,
-      Complex.mul_re, Complex.ofReal_im, Complex.I_re, Complex.I_im,
-      Complex.normSq_apply, Complex.add_im, Complex.mul_im, one_mul, mul_one,
+    rw [𝔱]
+    simp only [𝓵, 𝓶, 𝓈, 𝒪, 𝒰, 𝒨, 𝒼, 𝒽, 𝓾, 𝓛, 𝓇, one_mul, mul_one,
       mul_zero, zero_mul, sub_zero, add_zero, zero_add]
     field_simp
     ring
-  have himb : ∀ x : ℝ, ((1 : ℂ) / (x + -T * Complex.I)).im = T / (x ^ 2 + T ^ 2) := by
+  have himb : ∀ x : ℝ, ((1 : ℂ) / (x + -T * 𝒡)).im = T / (x ^ 2 + T ^ 2) := by
     intro x
-    rw [Complex.div_im]
-    simp only [Complex.one_re, Complex.one_im, Complex.add_re, Complex.ofReal_re,
-      Complex.mul_re, Complex.ofReal_im, Complex.I_re, Complex.I_im,
-      Complex.add_im, Complex.mul_im, Complex.neg_re, Complex.neg_im,
-      Complex.normSq_apply, one_mul, mul_one, mul_zero, zero_mul,
+    rw [𝔲]
+    simp only [𝓵, 𝓶, 𝓈, 𝒪, 𝒰, 𝒨, 𝒼, 𝒽, 𝓛, 𝓇, 𝓢, 𝕢, 𝓾, one_mul, mul_one, mul_zero, zero_mul,
       add_zero, zero_add]
     field_simp
     ring
-  have himt : ∀ x : ℝ, ((1 : ℂ) / (x + T * Complex.I)).im = -T / (x ^ 2 + T ^ 2) := by
+  have himt : ∀ x : ℝ, ((1 : ℂ) / (x + T * 𝒡)).im = -T / (x ^ 2 + T ^ 2) := by
     intro x
-    rw [Complex.div_im]
-    simp only [Complex.one_re, Complex.one_im, Complex.add_re, Complex.ofReal_re,
-      Complex.mul_re, Complex.ofReal_im, Complex.I_re, Complex.I_im,
-      Complex.add_im, Complex.mul_im, Complex.normSq_apply, one_mul, mul_one,
+    rw [𝔲]
+    simp only [𝓵, 𝓶, 𝓈, 𝒪, 𝒰, 𝒨, 𝒼, 𝒽, 𝓛, 𝓇, 𝓾, one_mul, mul_one,
       mul_zero, zero_mul, sub_zero, add_zero, zero_add]
     field_simp
     ring
   have h2re : (2 : ℂ).re = 2 := rfl
   have h2im : (2 : ℂ).im = 0 := rfl
-  have hifb : IntervalIntegrable (fun x : ℝ => (1 : ℂ) / (x + -T * Complex.I))
+  have hifb : IntervalIntegrable (fun x : ℝ => (1 : ℂ) / (x + -T * 𝒡))
       volume a b := (intervalIntegrable_iff_integrableOn_Ioc_of_le hab).mpr hfb
-  have hift : IntervalIntegrable (fun x : ℝ => (1 : ℂ) / (x + T * Complex.I))
+  have hift : IntervalIntegrable (fun x : ℝ => (1 : ℂ) / (x + T * 𝒡))
       volume a b := (intervalIntegrable_iff_integrableOn_Ioc_of_le hab).mpr hft
   have hreb_integral :
-      (∫ x : ℝ in a..b, (1 : ℂ) / (x + -T * Complex.I)).re =
-        ∫ x : ℝ in a..b, ((1 : ℂ) / (x + -T * Complex.I)).re := by
+      (∫ x : ℝ in a..b, (1 : ℂ) / (x + -T * 𝒡)).re =
+        ∫ x : ℝ in a..b, ((1 : ℂ) / (x + -T * 𝒡)).re := by
     simpa using (intervalIntegral.intervalIntegral_re hifb).symm
   have hret_integral :
-      (∫ x : ℝ in a..b, (1 : ℂ) / (x + T * Complex.I)).re =
-        ∫ x : ℝ in a..b, ((1 : ℂ) / (x + T * Complex.I)).re := by
+      (∫ x : ℝ in a..b, (1 : ℂ) / (x + T * 𝒡)).re =
+        ∫ x : ℝ in a..b, ((1 : ℂ) / (x + T * 𝒡)).re := by
     simpa using (intervalIntegral.intervalIntegral_re hift).symm
   have himb_integral :
-      (∫ x : ℝ in a..b, (1 : ℂ) / (x + -T * Complex.I)).im =
-        ∫ x : ℝ in a..b, ((1 : ℂ) / (x + -T * Complex.I)).im := by
+      (∫ x : ℝ in a..b, (1 : ℂ) / (x + -T * 𝒡)).im =
+        ∫ x : ℝ in a..b, ((1 : ℂ) / (x + -T * 𝒡)).im := by
     simpa using (intervalIntegral.intervalIntegral_im hifb).symm
   have himt_integral :
-      (∫ x : ℝ in a..b, (1 : ℂ) / (x + T * Complex.I)).im =
-        ∫ x : ℝ in a..b, ((1 : ℂ) / (x + T * Complex.I)).im := by
+      (∫ x : ℝ in a..b, (1 : ℂ) / (x + T * 𝒡)).im =
+        ∫ x : ℝ in a..b, ((1 : ℂ) / (x + T * 𝒡)).im := by
     simpa using (intervalIntegral.intervalIntegral_im hift).symm
-  apply Complex.ext
-  · simp only [Complex.sub_re]
+  apply 𝕌
+  · simp only [𝔄]
     rw [hreb_integral, hret_integral]
     simp_rw [hreb, hret, sub_self]
-    simp only [Complex.mul_re, Complex.mul_im, Complex.I_re, Complex.I_im,
-      h2re, h2im, Complex.ofReal_re, Complex.ofReal_im,
-      Complex.sub_re, Complex.sub_im, mul_zero, zero_mul, sub_self]
-  · simp only [Complex.sub_im]
+    simp only [𝒰, 𝓇, 𝒼, 𝒽,
+      h2re, h2im, 𝒪, 𝒨, 𝔄, 𝔰, mul_zero, zero_mul, sub_self]
+  · simp only [𝔰]
     rw [himb_integral, himt_integral]
     simp_rw [himb, himt]
     have hneg : ∀ x : ℝ, -T / (x ^ 2 + T ^ 2) = -(T / (x ^ 2 + T ^ 2)) := by
       intro x
       ring
     simp_rw [hneg, intervalIntegral.integral_neg, integral_div_add_sq hT]
-    simp only [Complex.mul_re, Complex.mul_im, Complex.I_re, Complex.I_im,
-      h2re, h2im, Complex.ofReal_re, Complex.ofReal_im,
-      Complex.sub_re, Complex.sub_im, mul_zero, sub_self, mul_one]
+    simp only [𝒰, 𝓇, 𝒼, 𝒽,
+      h2re, h2im, 𝒪, 𝒨, 𝔄, 𝔰, mul_zero, sub_self, mul_one]
     ring
 
 open Real in
 /-- Boundary integral of `1/s` over a rectangle containing `0`: `2πi`. -/
 theorem boundary_rect_one_div {a b T : ℝ} (ha : a < 0) (hb : 0 < b) (hT : 0 < T) :
-    (∫ x : ℝ in a..b, (1 : ℂ) / (x + -T * Complex.I))
-      - (∫ x : ℝ in a..b, (1 : ℂ) / (x + T * Complex.I))
-      + Complex.I * ((∫ y : ℝ in (-T)..T, (1 : ℂ) / (b + y * Complex.I))
-        - (∫ y : ℝ in (-T)..T, (1 : ℂ) / (a + y * Complex.I)))
-      = 2 * Real.pi * Complex.I := by
+    (∫ x : ℝ in a..b, (1 : ℂ) / (x + -T * 𝒡))
+      - (∫ x : ℝ in a..b, (1 : ℂ) / (x + T * 𝒡))
+      + 𝒡 * ((∫ y : ℝ in (-T)..T, (1 : ℂ) / (b + y * 𝒡))
+        - (∫ y : ℝ in (-T)..T, (1 : ℂ) / (a + y * 𝒡)))
+      = 2 * Real.pi * 𝒡 := by
   have hab : a ≤ b := le_of_lt (lt_trans ha hb)
   have hbt : 0 < b / T := div_pos hb hT
   have hat : a / T < 0 := div_neg_of_neg_of_pos ha hT
@@ -1332,7 +1319,7 @@ theorem boundary_rect_one_div {a b T : ℝ} (ha : a < 0) (hb : 0 < b) (hT : 0 < 
   ring
 
 /-- Averaging operator: `E1 u = ∫_0^1 exp (t * u)`. -/
-noncomputable def E1 (u : ℂ) : ℂ := ∫ t : ℝ in (0:ℝ)..1, Complex.exp (t * u)
+noncomputable def E1 (u : ℂ) : ℂ := ∫ t : ℝ in (0:ℝ)..1, 𝒦 (t * u)
 
 end PerronKernel
 end
@@ -1363,37 +1350,37 @@ private noncomputable def newman_kernel (R : ℝ) (z : ℂ) : ℂ :=
 
 /-- Partial Laplace transform `g_T(z) = ∫ t in 0..T, exp(-z t) * f t`. -/
 private noncomputable def newman_partial (f : ℝ → ℂ) (T : ℝ) (z : ℂ) : ℂ :=
-  ∫ t : ℝ in (0 : ℝ)..T, Complex.exp (-z * (t : ℂ)) * f t
+  ∫ t : ℝ in (0 : ℝ)..T, 𝒦 (-z * (t : ℂ)) * f t
 
 /-- Rectangle boundary expression in Mathlib Cauchy-Goursat shape. -/
 private noncomputable def newman_rect (Φ : ℂ → ℂ) (a b R : ℝ) : ℂ :=
-  (∫ x : ℝ in a..b, Φ ((x : ℂ) + ((-R : ℝ) : ℂ) * Complex.I))
-    - (∫ x : ℝ in a..b, Φ ((x : ℂ) + ((R : ℝ) : ℂ) * Complex.I))
-    + Complex.I • (∫ y : ℝ in (-R)..R, Φ ((b : ℂ) + (y : ℂ) * Complex.I))
-    - Complex.I • (∫ y : ℝ in (-R)..R, Φ ((a : ℂ) + (y : ℂ) * Complex.I))
+  (∫ x : ℝ in a..b, Φ ((x : ℂ) + ((-R : ℝ) : ℂ) * 𝒡))
+    - (∫ x : ℝ in a..b, Φ ((x : ℂ) + ((R : ℝ) : ℂ) * 𝒡))
+    + 𝒡 • (∫ y : ℝ in (-R)..R, Φ ((b : ℂ) + (y : ℂ) * 𝒡))
+    - 𝒡 • (∫ y : ℝ in (-R)..R, Φ ((a : ℂ) + (y : ℂ) * 𝒡))
 
 /-- Right part of the split rectangle. -/
 private noncomputable def newman_JR (Φ : ℂ → ℂ) (R : ℝ) : ℂ :=
-  (∫ x : ℝ in (0 : ℝ)..R, Φ ((x : ℂ) + ((-R : ℝ) : ℂ) * Complex.I))
-    - (∫ x : ℝ in (0 : ℝ)..R, Φ ((x : ℂ) + ((R : ℝ) : ℂ) * Complex.I))
-    + Complex.I • (∫ y : ℝ in (-R)..R, Φ ((R : ℂ) + (y : ℂ) * Complex.I))
+  (∫ x : ℝ in (0 : ℝ)..R, Φ ((x : ℂ) + ((-R : ℝ) : ℂ) * 𝒡))
+    - (∫ x : ℝ in (0 : ℝ)..R, Φ ((x : ℂ) + ((R : ℝ) : ℂ) * 𝒡))
+    + 𝒡 • (∫ y : ℝ in (-R)..R, Φ ((R : ℂ) + (y : ℂ) * 𝒡))
 
 /-- Left part of the split rectangle (at `Re z = -δ`). -/
 private noncomputable def newman_JL (Φ : ℂ → ℂ) (δ R : ℝ) : ℂ :=
-  (∫ x : ℝ in (-δ)..(0 : ℝ), Φ ((x : ℂ) + ((-R : ℝ) : ℂ) * Complex.I))
-    - (∫ x : ℝ in (-δ)..(0 : ℝ), Φ ((x : ℂ) + ((R : ℝ) : ℂ) * Complex.I))
-    - Complex.I • (∫ y : ℝ in (-R)..R, Φ (((-δ : ℝ) : ℂ) + (y : ℂ) * Complex.I))
+  (∫ x : ℝ in (-δ)..(0 : ℝ), Φ ((x : ℂ) + ((-R : ℝ) : ℂ) * 𝒡))
+    - (∫ x : ℝ in (-δ)..(0 : ℝ), Φ ((x : ℂ) + ((R : ℝ) : ℂ) * 𝒡))
+    - 𝒡 • (∫ y : ℝ in (-R)..R, Φ (((-δ : ℝ) : ℂ) + (y : ℂ) * 𝒡))
 
 /-- Far-left part (at `Re z = -R`). -/
 private noncomputable def newman_JF (Φ : ℂ → ℂ) (R : ℝ) : ℂ :=
-  (∫ x : ℝ in (-R)..(0 : ℝ), Φ ((x : ℂ) + ((-R : ℝ) : ℂ) * Complex.I))
-    - (∫ x : ℝ in (-R)..(0 : ℝ), Φ ((x : ℂ) + ((R : ℝ) : ℂ) * Complex.I))
-    - Complex.I • (∫ y : ℝ in (-R)..R, Φ (((-R : ℝ) : ℂ) + (y : ℂ) * Complex.I))
+  (∫ x : ℝ in (-R)..(0 : ℝ), Φ ((x : ℂ) + ((-R : ℝ) : ℂ) * 𝒡))
+    - (∫ x : ℝ in (-R)..(0 : ℝ), Φ ((x : ℂ) + ((R : ℝ) : ℂ) * 𝒡))
+    - 𝒡 • (∫ y : ℝ in (-R)..R, Φ (((-R : ℝ) : ℂ) + (y : ℂ) * 𝒡))
 
 /-- Kernel bound on horizontal sides. -/
 private lemma newman_kernel_norm_horizontal (R x : ℝ) (hR : 0 < R) (s : ℝ)
     (hs : s = R ∨ s = -R) :
-    ‖newman_kernel R ((x : ℂ) + (s : ℂ) * Complex.I)‖ ≤ 2 * |x| / R ^ 2 := by
+    ‖newman_kernel R ((x : ℂ) + (s : ℂ) * 𝒡)‖ ≤ 2 * |x| / R ^ 2 := by
   have hss : s ^ 2 = R ^ 2 := by
     rcases hs with rfl | rfl
     · ring
@@ -1403,12 +1390,12 @@ private lemma newman_kernel_norm_horizontal (R x : ℝ) (hR : 0 < R) (s : ℝ)
     rcases hs with rfl | rfl
     · exact ne_of_gt hR
     · exact ne_of_lt (by linarith)
-  set z : ℂ := (x : ℂ) + (s : ℂ) * Complex.I with hz
+  set z : ℂ := (x : ℂ) + (s : ℂ) * 𝒡 with hz
   have hsim : z.im = s := by simp [hz]
   have hz0 : z ≠ 0 := by
     intro h0
     apply hs0
-    have hcon := congrArg Complex.im h0
+    have hcon := congrArg 𝔜 h0
     simpa [hsim] using hcon
   have hnormz : 0 < ‖z‖ := norm_pos_iff.mpr hz0
   -- Key identity: `R^2 + z^2 = x * (x + 2 * s * I)`, since `s^2 = R^2`.
@@ -1417,41 +1404,41 @@ private lemma newman_kernel_norm_horizontal (R x : ℝ) (hR : 0 < R) (s : ℝ)
     push_cast at h
     exact h
   have h2 : ((R : ℝ) : ℂ) ^ 2 + z ^ 2
-      = (x : ℂ) * ((x : ℂ) + 2 * (s : ℂ) * Complex.I) := by
+      = (x : ℂ) * ((x : ℂ) + 2 * (s : ℂ) * 𝒡) := by
     simp only [hz]
-    linear_combination ((R : ℝ) : ℂ) ^ 2 * Complex.I_mul_I
-      + (Complex.I * Complex.I) * hcast2
+    linear_combination ((R : ℝ) : ℂ) ^ 2 * 𝖔
+      + (𝒡 * 𝒡) * hcast2
   have key : 1 + z ^ 2 / ((R : ℝ) : ℂ) ^ 2
-      = (x : ℂ) * ((x : ℂ) + 2 * (s : ℂ) * Complex.I) / ((R : ℝ) : ℂ) ^ 2 := by
+      = (x : ℂ) * ((x : ℂ) + 2 * (s : ℂ) * 𝒡) / ((R : ℝ) : ℂ) ^ 2 := by
     have hR2 : ((R : ℝ) : ℂ) ^ 2 ≠ 0 := pow_ne_zero 2 hRc
     field_simp
     linear_combination h2
   -- `‖x + 2 s I‖ ≤ 2 ‖z‖`, by comparing squares.
-  have hsq : ‖(x : ℂ) + 2 * (s : ℂ) * Complex.I‖ ^ 2 ≤ (2 * ‖z‖) ^ 2 := by
-    have e1 : ‖(x : ℂ) + 2 * (s : ℂ) * Complex.I‖ ^ 2 = x ^ 2 + (2 * s) ^ 2 := by
-      have hshape : (x : ℂ) + 2 * (s : ℂ) * Complex.I
-          = (x : ℂ) + ((2 * s : ℝ) : ℂ) * Complex.I := by push_cast; ring
-      rw [hshape, Complex.norm_add_mul_I, Real.sq_sqrt (by positivity)]
+  have hsq : ‖(x : ℂ) + 2 * (s : ℂ) * 𝒡‖ ^ 2 ≤ (2 * ‖z‖) ^ 2 := by
+    have e1 : ‖(x : ℂ) + 2 * (s : ℂ) * 𝒡‖ ^ 2 = x ^ 2 + (2 * s) ^ 2 := by
+      have hshape : (x : ℂ) + 2 * (s : ℂ) * 𝒡
+          = (x : ℂ) + ((2 * s : ℝ) : ℂ) * 𝒡 := by push_cast; ring
+      rw [hshape, 𝕂, 𝕲 (by positivity)]
     have e2 : (2 * ‖z‖) ^ 2 = 4 * (x ^ 2 + s ^ 2) := by
-      have hzshape : z = (x : ℂ) + ((s : ℝ) : ℂ) * Complex.I := rfl
-      rw [hzshape, Complex.norm_add_mul_I]
-      rw [mul_pow, Real.sq_sqrt (by positivity)]
+      have hzshape : z = (x : ℂ) + ((s : ℝ) : ℂ) * 𝒡 := rfl
+      rw [hzshape, 𝕂]
+      rw [mul_pow, 𝕲 (by positivity)]
       ring
     rw [e1, e2, hss]
     nlinarith [sq_nonneg x]
-  have hle : ‖(x : ℂ) + 2 * (s : ℂ) * Complex.I‖ ≤ 2 * ‖z‖ := by
+  have hle : ‖(x : ℂ) + 2 * (s : ℂ) * 𝒡‖ ≤ 2 * ‖z‖ := by
     have hnn : 0 ≤ (2 : ℝ) * ‖z‖ := by positivity
-    have habs : |‖(x : ℂ) + 2 * (s : ℂ) * Complex.I‖| ≤ 2 * ‖z‖ := by
-      rw [← Real.norm_eq_abs]
+    have habs : |‖(x : ℂ) + 2 * (s : ℂ) * 𝒡‖| ≤ 2 * ‖z‖ := by
+      rw [← 𝒯]
       exact abs_le_of_sq_le_sq hsq hnn
     rwa [abs_of_nonneg (norm_nonneg _)] at habs
   -- Divide through by `‖z‖`.
   have hR2pos : (0 : ℝ) < R ^ 2 := by positivity
   have hnormR2 : ‖((R : ℝ) : ℂ) ^ 2‖ = R ^ 2 := by
     rw [norm_pow]
-    simp [Complex.norm_real, abs_of_pos hR]
+    simp [𝓁, abs_of_pos hR]
   unfold newman_kernel
-  rw [key, norm_div, norm_div, hnormR2, norm_mul, Complex.norm_real,
+  rw [key, norm_div, norm_div, hnormR2, norm_mul, 𝓁,
     div_div, div_le_iff₀ (mul_pos hR2pos hnormz)]
   have hrw : 2 * |x| / R ^ 2 * (R ^ 2 * ‖z‖) = |x| * (2 * ‖z‖) := by
     field_simp
@@ -1472,7 +1459,7 @@ private lemma newman_kernel_norm_vertical (R : ℝ) (hR : 0 < R) (z : ℂ)
   have hR2 : ((R : ℝ) : ℂ) ^ 2 ≠ 0 := pow_ne_zero 2 hRc
   have hnormR2 : ‖((R : ℝ) : ℂ) ^ 2‖ = R ^ 2 := by
     rw [norm_pow]
-    simp [Complex.norm_real, abs_of_pos hR]
+    simp [𝓁, abs_of_pos hR]
   have hsplit : newman_kernel R z = 1 / z + z / ((R : ℝ) : ℂ) ^ 2 := by
     unfold newman_kernel
     field_simp
@@ -1494,16 +1481,16 @@ private lemma newman_kernel_norm_vertical (R : ℝ) (hR : 0 < R) (z : ℂ)
 
 /-- The partial transform is entire. -/
 private lemma newman_partial_differentiable (f : ℝ → ℂ) (B : ℝ)
-    (hfmeas : AEStronglyMeasurable f (MeasureTheory.volume.restrict (Set.Ioi 0)))
+    (hfmeas : AEStronglyMeasurable f (𝒱.restrict (Set.Ioi 0)))
     (hB : 0 ≤ B) (hbound : ∀ t : ℝ, 0 ≤ t → ‖f t‖ ≤ B)
     (T : ℝ) (hT : 0 ≤ T) :
     Differentiable ℂ (newman_partial f T) := by
-  set fT : ℝ → ℂ := Set.indicator (Set.Ioc 0 T) f with hfT
+  set fT : ℝ → ℂ := 𝕈 (Set.Ioc 0 T) f with hfT
   have hfTmeas : AEStronglyMeasurable fT (volume.restrict (Set.Ioi 0)) :=
     hfmeas.indicator measurableSet_Ioc
   -- Exponential bound for the truncated function, for every half-plane.
   have hbnd : ∀ a : ℝ, ∀ t : ℝ, 0 ≤ t →
-      ‖fT t‖ ≤ (B * Real.exp (|a| * T)) * Real.exp (a * t) := by
+      ‖fT t‖ ≤ (B * 𝒠 (|a| * T)) * 𝒠 (a * t) := by
     intro a t ht
     by_cases hmem : t ∈ Set.Ioc (0 : ℝ) T
     · have hft : ‖f t‖ ≤ B := hbound t ht
@@ -1513,51 +1500,50 @@ private lemma newman_partial_differentiable (f : ℝ → ℂ) (B : ℝ)
       have hge : (0 : ℝ) ≤ |a| * T + a * t := by
         have hneg := neg_le_of_abs_le habs
         linarith
-      have hexp_ge : (1 : ℝ) ≤ Real.exp (|a| * T + a * t) := by
-        rw [← Real.exp_zero]
-        exact Real.exp_le_exp.mpr hge
+      have hexp_ge : (1 : ℝ) ≤ 𝒠 (|a| * T + a * t) := by
+        rw [← 𝓡]
+        exact 𝔴.mpr hge
       have hrewrite : fT t = f t := by
         simp only [hfT]
-        exact Set.indicator_of_mem hmem f
+        exact 𝔝 hmem f
       rw [hrewrite]
       calc ‖f t‖ ≤ B := hft
         _ = B * 1 := (mul_one B).symm
-        _ ≤ B * Real.exp (|a| * T + a * t) :=
+        _ ≤ B * 𝒠 (|a| * T + a * t) :=
             mul_le_mul_of_nonneg_left hexp_ge hB
-        _ = (B * Real.exp (|a| * T)) * Real.exp (a * t) := by
-            rw [Real.exp_add]
+        _ = (B * 𝒠 (|a| * T)) * 𝒠 (a * t) := by
+            rw [𝓒]
             ring
     · have hzero : fT t = 0 := by
         simp only [hfT]
-        exact Set.indicator_of_notMem hmem f
+        exact 𝔓 hmem f
       rw [hzero, norm_zero]
-      exact mul_nonneg (mul_nonneg hB (Real.exp_nonneg _)) (Real.exp_nonneg _)
+      exact mul_nonneg (mul_nonneg hB (𝒴 _)) (𝒴 _)
   -- The Laplace transform of the truncation is the partial transform.
   have heq : laplace fT = newman_partial f T := by
     funext z
     unfold laplace newman_partial
-    have hpt : ∀ t : ℝ, Complex.exp (-z * (t : ℂ)) • fT t
-        = Set.indicator (Set.Ioc 0 T)
-          (fun t => Complex.exp (-z * (t : ℂ)) • f t) t := by
+    have hpt : ∀ t : ℝ, 𝒦 (-z * (t : ℂ)) • fT t
+        = 𝕈 (Set.Ioc 0 T)
+          (fun t => 𝒦 (-z * (t : ℂ)) • f t) t := by
       intro t
       by_cases hmem : t ∈ Set.Ioc (0 : ℝ) T
-      · simp only [hfT, Set.indicator_of_mem hmem]
-      · simp only [hfT, Set.indicator_of_notMem hmem, smul_zero]
-    rw [show (∫ t : ℝ in Set.Ioi 0, Complex.exp (-z * (t : ℂ)) • fT t)
-          = ∫ t : ℝ in Set.Ioi (0 : ℝ) ∩ Set.Ioc 0 T,
-            Complex.exp (-z * (t : ℂ)) • f t from by
+      · simp only [hfT, 𝔝 hmem]
+      · simp only [hfT, 𝔓 hmem, smul_zero]
+    rw [show (∫ t : ℝ in Set.Ioi 0, 𝒦 (-z * (t : ℂ)) • fT t)
+          = ∫ t : ℝ in Set.Ioi (0 : ℝ) ∩ Set.Ioc 0 T, 𝒦 (-z * (t : ℂ)) • f t from by
           simp_rw [hpt]
-          exact MeasureTheory.setIntegral_indicator measurableSet_Ioc,
-      Set.inter_eq_right.mpr Set.Ioc_subset_Ioi_self,
+          exact 𝕼 measurableSet_Ioc,
+      Set.inter_eq_right.mpr 𝓹,
       ← intervalIntegral.integral_of_le hT]
     simp_rw [smul_eq_mul]
   rw [← heq]
   intro z
   have hkey := differentiableOn_laplace_of_norm_le_exp fT (z.re - 1)
-    (B * Real.exp (|z.re - 1| * T)) hfTmeas
-    (mul_nonneg hB (Real.exp_nonneg _)) (hbnd (z.re - 1))
+    (B * 𝒠 (|z.re - 1| * T)) hfTmeas
+    (mul_nonneg hB (𝒴 _)) (hbnd (z.re - 1))
   have hopen : IsOpen {s : ℂ | z.re - 1 < s.re} :=
-    isOpen_lt continuous_const Complex.continuous_re
+    isOpen_lt continuous_const 𝕇
   have hmem : z ∈ {s : ℂ | z.re - 1 < s.re} := by
     change z.re - 1 < z.re
     linarith
@@ -1569,29 +1555,27 @@ private lemma newman_laplace_sub_partial_eq_tail (f : ℝ → ℂ)
     (hG : ∀ s : ℂ, 0 < s.re → HasLaplace f s (G s))
     (T : ℝ) (hT : 0 ≤ T) (z : ℂ) (hz : 0 < z.re) :
     G z - newman_partial f T z
-      = ∫ t : ℝ in Set.Ioi T, Complex.exp (-z * (t : ℂ)) * f t ∧
-    IntegrableOn (fun t : ℝ => Complex.exp (-z * (t : ℂ)) * f t) (Set.Ioi T) := by
+      = ∫ t : ℝ in Set.Ioi T, 𝒦 (-z * (t : ℂ)) * f t ∧
+    IntegrableOn (fun t : ℝ => 𝒦 (-z * (t : ℂ)) * f t) (Set.Ioi T) := by
   obtain ⟨hconv, hval⟩ := hG z hz
-  have hIoc : IntegrableOn (fun t : ℝ => Complex.exp (-z * (t : ℂ)) • f t)
+  have hIoc : IntegrableOn (fun t : ℝ => 𝒦 (-z * (t : ℂ)) • f t)
       (Set.Ioc 0 T) :=
-    hconv.mono_set Set.Ioc_subset_Ioi_self
-  have hIoi : IntegrableOn (fun t : ℝ => Complex.exp (-z * (t : ℂ)) • f t)
+    hconv.mono_set 𝓹
+  have hIoi : IntegrableOn (fun t : ℝ => 𝒦 (-z * (t : ℂ)) • f t)
       (Set.Ioi T) :=
     hconv.mono_set (Set.Ioi_subset_Ioi hT)
-  have hsplit : (∫ t : ℝ in Set.Ioc 0 T ∪ Set.Ioi T,
-        Complex.exp (-z * (t : ℂ)) • f t)
-      = (∫ t : ℝ in Set.Ioc 0 T, Complex.exp (-z * (t : ℂ)) • f t)
-        + (∫ t : ℝ in Set.Ioi T, Complex.exp (-z * (t : ℂ)) • f t) :=
-    MeasureTheory.setIntegral_union Set.Ioc_disjoint_Ioi_same measurableSet_Ioi
+  have hsplit : (∫ t : ℝ in Set.Ioc 0 T ∪ Set.Ioi T, 𝒦 (-z * (t : ℂ)) • f t)
+      = (∫ t : ℝ in Set.Ioc 0 T, 𝒦 (-z * (t : ℂ)) • f t)
+        + (∫ t : ℝ in Set.Ioi T, 𝒦 (-z * (t : ℂ)) • f t) := 𝕹 Set.Ioc_disjoint_Ioi_same measurableSet_Ioi
       hIoc hIoi
   have hlap : laplace f z
-      = ∫ t : ℝ in Set.Ioi 0, Complex.exp (-z * (t : ℂ)) • f t := rfl
+      = ∫ t : ℝ in Set.Ioi 0, 𝒦 (-z * (t : ℂ)) • f t := rfl
   have hGval : G z
-      = (∫ t : ℝ in Set.Ioc 0 T, Complex.exp (-z * (t : ℂ)) • f t)
-        + (∫ t : ℝ in Set.Ioi T, Complex.exp (-z * (t : ℂ)) • f t) := by
+      = (∫ t : ℝ in Set.Ioc 0 T, 𝒦 (-z * (t : ℂ)) • f t)
+        + (∫ t : ℝ in Set.Ioi T, 𝒦 (-z * (t : ℂ)) • f t) := by
     rw [← hval, hlap, ← Set.Ioc_union_Ioi_eq_Ioi hT]
     exact hsplit
-  have hpart : (∫ t : ℝ in Set.Ioc 0 T, Complex.exp (-z * (t : ℂ)) • f t)
+  have hpart : (∫ t : ℝ in Set.Ioc 0 T, 𝒦 (-z * (t : ℂ)) • f t)
       = newman_partial f T z := by
     unfold newman_partial
     rw [intervalIntegral.integral_of_le hT]
@@ -1607,54 +1591,53 @@ private lemma newman_tail_bound (f : ℝ → ℂ) (B : ℝ)
     (G : ℂ → ℂ)
     (hG : ∀ s : ℂ, 0 < s.re → HasLaplace f s (G s))
     (T : ℝ) (hT : 0 ≤ T) (z : ℂ) (hz : 0 < z.re) :
-    ‖(G z - newman_partial f T z) * Complex.exp (z * (T : ℂ))‖ ≤ B / z.re := by
+    ‖(G z - newman_partial f T z) * 𝒦 (z * (T : ℂ))‖ ≤ B / z.re := by
   obtain ⟨htail_eq, _⟩ := newman_laplace_sub_partial_eq_tail f G hG T hT z hz
   have hneg : -z.re < 0 := by linarith
-  have hg_int : IntegrableOn (fun t : ℝ => B * Real.exp (-z.re * t)) (Set.Ioi T) :=
+  have hg_int : IntegrableOn (fun t : ℝ => B * 𝒠 (-z.re * t)) (Set.Ioi T) :=
     (integrableOn_exp_mul_Ioi hneg T).const_mul B
   -- Pointwise bound on the tail integrand.
   have hpt : ∀ t : ℝ, t ∈ Set.Ioi T →
-      ‖Complex.exp (-z * (t : ℂ)) * f t‖ ≤ B * Real.exp (-z.re * t) := by
+      ‖𝒦 (-z * (t : ℂ)) * f t‖ ≤ B * 𝒠 (-z.re * t) := by
     intro t ht
     have ht0 : (0 : ℝ) ≤ t := le_trans hT (le_of_lt ht)
-    have h1 : ‖Complex.exp (-z * (t : ℂ))‖ = Real.exp (-z.re * t) := by
-      rw [Complex.norm_exp]
+    have h1 : ‖𝒦 (-z * (t : ℂ))‖ = 𝒠 (-z.re * t) := by
+      rw [𝓏]
       congr 1
-      simp [Complex.neg_re, Complex.mul_re, Complex.ofReal_re,
-        Complex.ofReal_im]
+      simp [𝓢, 𝒰, 𝒪, 𝒨]
     rw [norm_mul, h1]
-    calc Real.exp (-z.re * t) * ‖f t‖
-        ≤ Real.exp (-z.re * t) * B :=
-          mul_le_mul_of_nonneg_left (hbound t ht0) (Real.exp_nonneg _)
-      _ = B * Real.exp (-z.re * t) := mul_comm _ _
-  have hnorm_tail : ‖∫ t : ℝ in Set.Ioi T, Complex.exp (-z * (t : ℂ)) * f t‖
-      ≤ B * Real.exp (-z.re * T) / z.re := by
-    have hle := MeasureTheory.norm_integral_le_of_norm_le (μ := volume.restrict (Set.Ioi T))
-      (f := fun t : ℝ => Complex.exp (-z * (t : ℂ)) * f t)
-      (g := fun t : ℝ => B * Real.exp (-z.re * t))
+    calc 𝒠 (-z.re * t) * ‖f t‖
+        ≤ 𝒠 (-z.re * t) * B :=
+          mul_le_mul_of_nonneg_left (hbound t ht0) (𝒴 _)
+      _ = B * 𝒠 (-z.re * t) := mul_comm _ _
+  have hnorm_tail : ‖∫ t : ℝ in Set.Ioi T, 𝒦 (-z * (t : ℂ)) * f t‖
+      ≤ B * 𝒠 (-z.re * T) / z.re := by
+    have hle := 𝕽 (μ := volume.restrict (Set.Ioi T))
+      (f := fun t : ℝ => 𝒦 (-z * (t : ℂ)) * f t)
+      (g := fun t : ℝ => B * 𝒠 (-z.re * t))
       hg_int ((ae_restrict_iff' measurableSet_Ioi).mpr
         (ae_of_all _ (fun t ht => hpt t ht)))
-    have hval : (∫ t : ℝ in Set.Ioi T, B * Real.exp (-z.re * t))
-        = B * Real.exp (-z.re * T) / z.re := by
-      rw [MeasureTheory.integral_const_mul, integral_exp_mul_Ioi hneg T]
+    have hval : (∫ t : ℝ in Set.Ioi T, B * 𝒠 (-z.re * t))
+        = B * 𝒠 (-z.re * T) / z.re := by
+      rw [𝓊, integral_exp_mul_Ioi hneg T]
       field_simp
     rw [hval] at hle
     exact hle
   -- Multiply by `‖exp (z * T)‖ = exp (z.re * T)`; the exponentials cancel.
-  have hexpT : ‖Complex.exp (z * (T : ℂ))‖ = Real.exp (z.re * T) := by
-    rw [Complex.norm_exp]
+  have hexpT : ‖𝒦 (z * (T : ℂ))‖ = 𝒠 (z.re * T) := by
+    rw [𝓏]
     congr 1
-    simp [Complex.mul_re, Complex.ofReal_re, Complex.ofReal_im]
+    simp [𝒰, 𝒪, 𝒨]
   rw [htail_eq, norm_mul, hexpT]
-  calc ‖∫ t : ℝ in Set.Ioi T, Complex.exp (-z * (t : ℂ)) * f t‖ * Real.exp (z.re * T)
-      ≤ (B * Real.exp (-z.re * T) / z.re) * Real.exp (z.re * T) :=
-        mul_le_mul_of_nonneg_right hnorm_tail (Real.exp_nonneg _)
+  calc ‖∫ t : ℝ in Set.Ioi T, 𝒦 (-z * (t : ℂ)) * f t‖ * 𝒠 (z.re * T)
+      ≤ (B * 𝒠 (-z.re * T) / z.re) * 𝒠 (z.re * T) :=
+        mul_le_mul_of_nonneg_right hnorm_tail (𝒴 _)
     _ = B / z.re := by
-        have hcancel : Real.exp (-z.re * T) * Real.exp (z.re * T) = 1 := by
-          rw [← Real.exp_add]
+        have hcancel : 𝒠 (-z.re * T) * 𝒠 (z.re * T) = 1 := by
+          rw [← 𝓒]
           simp [add_comm]
-        have hrw : (B * Real.exp (-z.re * T) / z.re) * Real.exp (z.re * T)
-            = (B / z.re) * (Real.exp (-z.re * T) * Real.exp (z.re * T)) := by
+        have hrw : (B * 𝒠 (-z.re * T) / z.re) * 𝒠 (z.re * T)
+            = (B / z.re) * (𝒠 (-z.re * T) * 𝒠 (z.re * T)) := by
           ring
         rw [hrw, hcancel, mul_one]
 
@@ -1662,63 +1645,62 @@ private lemma newman_tail_bound (f : ℝ → ℂ) (B : ℝ)
 private lemma newman_partial_bound_left (f : ℝ → ℂ) (B : ℝ)
     (hB : 0 ≤ B) (hbound : ∀ t : ℝ, 0 ≤ t → ‖f t‖ ≤ B)
     (T : ℝ) (hT : 0 ≤ T) (z : ℂ) (hz : z.re < 0) :
-    ‖newman_partial f T z * Complex.exp (z * (T : ℂ))‖ ≤ B / (-z.re) := by
+    ‖newman_partial f T z * 𝒦 (z * (T : ℂ))‖ ≤ B / (-z.re) := by
   have hneg : (0 : ℝ) < -z.re := neg_pos.mpr hz
-  have hcont : Continuous (fun t : ℝ => B * Real.exp (-z.re * t)) :=
+  have hcont : Continuous (fun t : ℝ => B * 𝒠 (-z.re * t)) :=
     continuous_const.mul
-      (Real.continuous_exp.comp (continuous_const.mul continuous_id'))
-  have hbound_int : IntervalIntegrable (fun t : ℝ => B * Real.exp (-z.re * t))
+      (𝓯.comp (continuous_const.mul continuous_id'))
+  have hbound_int : IntervalIntegrable (fun t : ℝ => B * 𝒠 (-z.re * t))
       volume 0 T :=
     hcont.intervalIntegrable 0 T
   -- Pointwise bound on the partial integrand.
   have hpt : ∀ᵐ t : ℝ ∂volume, t ∈ Set.Ioc 0 T →
-      ‖Complex.exp (-z * (t : ℂ)) * f t‖ ≤ B * Real.exp (-z.re * t) := by
+      ‖𝒦 (-z * (t : ℂ)) * f t‖ ≤ B * 𝒠 (-z.re * t) := by
     apply ae_of_all
     intro t ht
     have ht0 : (0 : ℝ) ≤ t := le_of_lt ht.1
-    have h1 : ‖Complex.exp (-z * (t : ℂ))‖ = Real.exp (-z.re * t) := by
-      rw [Complex.norm_exp]
+    have h1 : ‖𝒦 (-z * (t : ℂ))‖ = 𝒠 (-z.re * t) := by
+      rw [𝓏]
       congr 1
-      simp [Complex.neg_re, Complex.mul_re, Complex.ofReal_re,
-        Complex.ofReal_im]
+      simp [𝓢, 𝒰, 𝒪, 𝒨]
     rw [norm_mul, h1]
-    calc Real.exp (-z.re * t) * ‖f t‖
-        ≤ Real.exp (-z.re * t) * B :=
-          mul_le_mul_of_nonneg_left (hbound t ht0) (Real.exp_nonneg _)
-      _ = B * Real.exp (-z.re * t) := mul_comm _ _
+    calc 𝒠 (-z.re * t) * ‖f t‖
+        ≤ 𝒠 (-z.re * t) * B :=
+          mul_le_mul_of_nonneg_left (hbound t ht0) (𝒴 _)
+      _ = B * 𝒠 (-z.re * t) := mul_comm _ _
   have h1 : ‖newman_partial f T z‖
-      ≤ ∫ t : ℝ in (0 : ℝ)..T, B * Real.exp (-z.re * t) := by
+      ≤ ∫ t : ℝ in (0 : ℝ)..T, B * 𝒠 (-z.re * t) := by
     unfold newman_partial
     exact intervalIntegral.norm_integral_le_of_norm_le hT hpt hbound_int
   -- Evaluate the exponential integral by substitution.
-  have hval : (∫ t : ℝ in (0 : ℝ)..T, B * Real.exp (-z.re * t))
-      = B * (Real.exp (-z.re * T) - 1) / (-z.re) := by
+  have hval : (∫ t : ℝ in (0 : ℝ)..T, B * 𝒠 (-z.re * t))
+      = B * (𝒠 (-z.re * T) - 1) / (-z.re) := by
     rw [intervalIntegral.integral_const_mul,
       intervalIntegral.integral_comp_mul_left _ (ne_of_gt hneg)]
     simp only [mul_zero, integral_exp, smul_eq_mul]
-    rw [Real.exp_zero]
+    rw [𝓡]
     ring
   rw [hval] at h1
   -- Multiply by `‖exp (z * T)‖ = exp (z.re * T)` and simplify.
-  have hexpT : ‖Complex.exp (z * (T : ℂ))‖ = Real.exp (z.re * T) := by
-    rw [Complex.norm_exp]
+  have hexpT : ‖𝒦 (z * (T : ℂ))‖ = 𝒠 (z.re * T) := by
+    rw [𝓏]
     congr 1
-    simp [Complex.mul_re, Complex.ofReal_re, Complex.ofReal_im]
-  have hcancel : Real.exp (-z.re * T) * Real.exp (z.re * T) = 1 := by
-    rw [← Real.exp_add]
+    simp [𝒰, 𝒪, 𝒨]
+  have hcancel : 𝒠 (-z.re * T) * 𝒠 (z.re * T) = 1 := by
+    rw [← 𝓒]
     simp [add_comm]
   rw [norm_mul, hexpT]
-  calc ‖newman_partial f T z‖ * Real.exp (z.re * T)
-      ≤ (B * (Real.exp (-z.re * T) - 1) / (-z.re)) * Real.exp (z.re * T) :=
-        mul_le_mul_of_nonneg_right h1 (Real.exp_nonneg _)
-    _ = B * (1 - Real.exp (z.re * T)) / (-z.re) := by
+  calc ‖newman_partial f T z‖ * 𝒠 (z.re * T)
+      ≤ (B * (𝒠 (-z.re * T) - 1) / (-z.re)) * 𝒠 (z.re * T) :=
+        mul_le_mul_of_nonneg_right h1 (𝒴 _)
+    _ = B * (1 - 𝒠 (z.re * T)) / (-z.re) := by
         linear_combination B * hcancel / (-z.re)
     _ ≤ B / (-z.re) := by
         apply div_le_div_of_nonneg_right _ (le_of_lt hneg)
-        calc B * (1 - Real.exp (z.re * T))
+        calc B * (1 - 𝒠 (z.re * T))
             ≤ B * 1 :=
               mul_le_mul_of_nonneg_left
-                (sub_le_self 1 (le_of_lt (Real.exp_pos _))) hB
+                (sub_le_self 1 (le_of_lt (𝒹 _))) hB
           _ = B := mul_one B
 
 /-- A good `δ` from compactness. -/
@@ -1731,36 +1713,36 @@ private lemma newman_exists_delta (G : ℂ → ℂ)
   have hK0c : IsCompact K0 := isCompact_Icc.reProdIm isCompact_Icc
   have hK0U : K0 ⊆ {z | AnalyticAt ℂ G z} := by
     intro z hz
-    rw [hK0, Complex.mem_reProdIm] at hz
+    rw [hK0, 𝓪] at hz
     obtain ⟨hre, -⟩ := hz
     apply hG
     change (0 : ℝ) ≤ z.re
-    exact (Set.mem_Icc.mp hre).1
+    exact (𝒾.mp hre).1
   obtain ⟨δ0, hδ0, hsub⟩ := hK0c.exists_thickening_subset_open hU hK0U
   have hK0ne : K0.Nonempty := by
     refine ⟨0, ?_⟩
-    rw [hK0, Complex.mem_reProdIm]
-    refine ⟨Set.mem_Icc.mpr ⟨le_rfl, hR.le⟩,
-      Set.mem_Icc.mpr ⟨neg_nonpos.mpr hR.le, hR.le⟩⟩
+    rw [hK0, 𝓪]
+    refine ⟨𝒾.mpr ⟨le_rfl, hR.le⟩,
+      𝒾.mpr ⟨neg_nonpos.mpr hR.le, hR.le⟩⟩
   refine ⟨min (δ0 / 2) (R / 2), lt_min (by linarith) (by linarith),
     lt_of_le_of_lt (min_le_right _ _) (by linarith), ?_⟩
   intro z hz1 hz2 hz3
   apply hsub
   rw [Metric.mem_thickening_iff_infDist_lt hK0ne]
   -- The witness in `K0` closest in real part.
-  set w : ℂ := ((max z.re 0 : ℝ) : ℂ) + ((z.im : ℝ) : ℂ) * Complex.I with hw
+  set w : ℂ := ((max z.re 0 : ℝ) : ℂ) + ((z.im : ℝ) : ℂ) * 𝒡 with hw
   have hwK : w ∈ K0 := by
-    rw [hK0, Complex.mem_reProdIm]
+    rw [hK0, 𝓪]
     constructor
     · have hre_w : w.re = max z.re 0 := by simp [hw]
       rw [hre_w]
-      exact Set.mem_Icc.mpr ⟨le_max_right _ _,
+      exact 𝒾.mpr ⟨le_max_right _ _,
         max_le hz2 hR.le⟩
     · have him_w : w.im = z.im := by simp [hw]
       rw [him_w]
-      exact Set.mem_Icc.mpr ⟨by linarith [abs_le.mp hz3], by linarith [abs_le.mp hz3]⟩
+      exact 𝒾.mpr ⟨by linarith [abs_le.mp hz3], by linarith [abs_le.mp hz3]⟩
   have hsub_eq : z - w = ((z.re - max z.re 0 : ℝ) : ℂ) := by
-    apply Complex.ext
+    apply 𝕌
     · simp [hw]
     · simp [hw]
   have hmax : |z.re - max z.re 0| ≤ min (δ0 / 2) (R / 2) := by
@@ -1770,7 +1752,7 @@ private lemma newman_exists_delta (G : ℂ → ℂ)
     · rw [max_eq_right h, sub_zero, abs_of_nonpos h]
       linarith
   have hdist : dist z w < δ0 := by
-    rw [Complex.dist_eq, hsub_eq, Complex.norm_real]
+    rw [𝔭, hsub_eq, 𝓁]
     calc |z.re - max z.re 0| ≤ min (δ0 / 2) (R / 2) := hmax
       _ ≤ δ0 / 2 := min_le_left _ _
       _ < δ0 := by linarith
@@ -1781,9 +1763,9 @@ private lemma newman_exists_delta (G : ℂ → ℂ)
 along a segment landing in that set. -/
 private lemma newman_comp_line_integrable (Ψ : ℂ → ℂ) (U : Set ℂ)
     (hΨ : ContinuousOn Ψ U) (L : ℝ → ℂ) (hL : Continuous L)
-    (p q : ℝ) (hLU : ∀ t ∈ Set.uIcc p q, L t ∈ U) :
+    (p q : ℝ) (hLU : ∀ t ∈ 𝓲 p q, L t ∈ U) :
     IntervalIntegrable (fun t => Ψ (L t)) volume p q :=
-  (hΨ.comp (hL.continuousOn.mono (Set.subset_univ _))
+  (hΨ.comp (hL.continuousOn.mono (𝓀 _))
     (fun t ht => hLU t ht)).intervalIntegrable
 
 /-- Helper: `c * (1 / L t)` is interval-integrable along a never-vanishing line. -/
@@ -1797,7 +1779,7 @@ private lemma newman_rect_cauchy_zero (Φ : ℂ → ℂ) (a b R : ℝ)
     (ha : a < 0) (hb : 0 < b) (hR : 0 < R)
     (U : Set ℂ) (hU : IsOpen U) (hΦ : DifferentiableOn ℂ Φ U)
     (hmem : ∀ z : ℂ, a ≤ z.re → z.re ≤ b → |z.im| ≤ R → z ∈ U) :
-    newman_rect (fun z => Φ z / z) a b R = 2 * Real.pi * Complex.I * Φ 0 := by
+    newman_rect (fun z => Φ z / z) a b R = 2 * Real.pi * 𝒡 * Φ 0 := by
   have hab : a ≤ b := le_of_lt (lt_trans ha hb)
   have hRle : -R ≤ R := by linarith
   -- The origin lies in `U`.
@@ -1805,14 +1787,14 @@ private lemma newman_rect_cauchy_zero (Φ : ℂ → ℂ) (a b R : ℝ)
     hmem 0 (le_of_lt ha) (le_of_lt hb) (by simp [hR.le])
   have h0n : U ∈ 𝓝 (0 : ℂ) := hU.mem_nhds h0U
   have hΨ : DifferentiableOn ℂ (dslope Φ 0) U :=
-    (Complex.differentiableOn_dslope h0n).mpr hΦ
+    (𝖒 h0n).mpr hΦ
   have hΨcont : ContinuousOn (dslope Φ 0) U := hΨ.continuousOn
   -- Cauchy-Goursat for `dslope Φ 0` on the closed rectangle.
   have hsub : (Set.Icc a b ×ℂ Set.Icc (-R) R) ⊆ U := by
     intro z hz
-    rw [Complex.mem_reProdIm] at hz
+    rw [𝓪] at hz
     obtain ⟨hre, him⟩ := hz
-    rw [Set.mem_Icc] at hre him
+    rw [𝒾] at hre him
     exact hmem z hre.1 hre.2 (abs_le.mpr ⟨him.1, him.2⟩)
   have hH : DifferentiableOn ℂ (dslope Φ 0) (Set.Icc a b ×ℂ Set.Icc (-R) R) :=
     hΨ.mono hsub
@@ -1823,11 +1805,10 @@ private lemma newman_rect_cauchy_zero (Φ : ℂ → ℂ) (a b R : ℝ)
   have hre_wc : wc.re = b := rfl
   have him_wc : wc.im = R := rfl
   have H' : DifferentiableOn ℂ (dslope Φ 0)
-      (Set.uIcc zc.re wc.re ×ℂ Set.uIcc zc.im wc.im) := by
-    rw [hre_zc, hre_wc, him_zc, him_wc,
-      Set.uIcc_of_le hab, Set.uIcc_of_le hRle]
+      (𝓲 zc.re wc.re ×ℂ 𝓲 zc.im wc.im) := by
+    rw [hre_zc, hre_wc, him_zc, him_wc, 𝓜 hab, 𝓜 hRle]
     exact hH
-  have hCG := Complex.integral_boundary_rect_eq_zero_of_differentiableOn
+  have hCG := 𝓽
     (dslope Φ 0) zc wc H'
   rw [hre_zc, hre_wc, him_zc, him_wc] at hCG
   have hrect0 : newman_rect (dslope Φ 0) a b R = 0 := by
@@ -1843,72 +1824,63 @@ private lemma newman_rect_cauchy_zero (Φ : ℂ → ℂ) (a b R : ℝ)
     ring
   -- The four paths: continuity, nonvanishing, landing in `U`.
   have hhor_cont : ∀ s : ℝ,
-      Continuous (fun t : ℝ => (t : ℂ) + ((s : ℝ) : ℂ) * Complex.I) := by
+      Continuous (fun t : ℝ => (t : ℂ) + ((s : ℝ) : ℂ) * 𝒡) := by
     intro s
-    apply Continuous.add Complex.continuous_ofReal
+    apply Continuous.add 𝒲
     exact continuous_const.mul continuous_const
   have hver_cont : ∀ c : ℝ,
-      Continuous (fun t : ℝ => (c : ℂ) + ((t : ℝ) : ℂ) * Complex.I) := by
+      Continuous (fun t : ℝ => (c : ℂ) + ((t : ℝ) : ℂ) * 𝒡) := by
     intro c
     apply Continuous.add continuous_const
-    exact Complex.continuous_ofReal.mul continuous_const
+    exact 𝒲.mul continuous_const
   have hhor0 : ∀ s : ℝ, s ≠ 0 → ∀ t : ℝ,
-      (t : ℂ) + ((s : ℝ) : ℂ) * Complex.I ≠ 0 := by
+      (t : ℂ) + ((s : ℝ) : ℂ) * 𝒡 ≠ 0 := by
     intro s hs t ht
     apply hs
-    have hcon := congrArg Complex.im ht
-    simp only [Complex.add_im, Complex.ofReal_im, Complex.mul_im,
-      Complex.I_re, Complex.I_im, mul_one, mul_zero, add_zero, zero_add,
-      Complex.zero_im] at hcon
+    have hcon := congrArg 𝔜 ht
+    simp only [𝓛, 𝒨, 𝓇, 𝒼, 𝒽, mul_one, mul_zero, add_zero, zero_add, 𝕠] at hcon
     exact hcon
   have hver0 : ∀ c : ℝ, c ≠ 0 → ∀ t : ℝ,
-      (c : ℂ) + ((t : ℝ) : ℂ) * Complex.I ≠ 0 := by
+      (c : ℂ) + ((t : ℝ) : ℂ) * 𝒡 ≠ 0 := by
     intro c hc t ht
     apply hc
-    have hcon := congrArg Complex.re ht
-    simp only [Complex.add_re, Complex.ofReal_re, Complex.mul_re,
-      Complex.ofReal_im, Complex.I_re, Complex.I_im, mul_one, mul_zero,
-      sub_self, add_zero, Complex.zero_re] at hcon
+    have hcon := congrArg 𝔯 ht
+    simp only [𝓈, 𝒪, 𝒰, 𝒨, 𝒼, 𝒽, mul_one, mul_zero,
+      sub_self, add_zero, 𝓿] at hcon
     exact hcon
-  have hhorU : ∀ s : ℝ, |s| ≤ R → ∀ t ∈ Set.uIcc a b,
-      ((t : ℂ) + ((s : ℝ) : ℂ) * Complex.I) ∈ U := by
+  have hhorU : ∀ s : ℝ, |s| ≤ R → ∀ t ∈ 𝓲 a b,
+      ((t : ℂ) + ((s : ℝ) : ℂ) * 𝒡) ∈ U := by
     intro s hs t ht
     apply hmem
-    · simp only [Complex.add_re, Complex.ofReal_re, Complex.mul_re,
-        Complex.ofReal_im, Complex.I_re, Complex.I_im, mul_one, mul_zero,
+    · simp only [𝓈, 𝒪, 𝒰, 𝒨, 𝒼, 𝒽, mul_one, mul_zero,
         sub_self, add_zero]
       have htI : t ∈ Set.Icc a b := by
-        rw [← Set.uIcc_of_le hab]
+        rw [← 𝓜 hab]
         exact ht
-      exact (Set.mem_Icc.mp htI).1
-    · simp only [Complex.add_re, Complex.ofReal_re, Complex.mul_re,
-        Complex.ofReal_im, Complex.I_re, Complex.I_im, mul_one, mul_zero,
+      exact (𝒾.mp htI).1
+    · simp only [𝓈, 𝒪, 𝒰, 𝒨, 𝒼, 𝒽, mul_one, mul_zero,
         sub_self, add_zero]
       have htI : t ∈ Set.Icc a b := by
-        rw [← Set.uIcc_of_le hab]
+        rw [← 𝓜 hab]
         exact ht
-      exact (Set.mem_Icc.mp htI).2
-    · simp only [Complex.add_im, Complex.ofReal_im, Complex.mul_im,
-        Complex.I_re, Complex.I_im, mul_one, mul_zero, add_zero, zero_add]
+      exact (𝒾.mp htI).2
+    · simp only [𝓛, 𝒨, 𝓇, 𝒼, 𝒽, mul_one, mul_zero, add_zero, zero_add]
       exact hs
-  have hverU : ∀ c : ℝ, a ≤ c → c ≤ b → ∀ t ∈ Set.uIcc (-R) R,
-      ((c : ℂ) + ((t : ℝ) : ℂ) * Complex.I) ∈ U := by
+  have hverU : ∀ c : ℝ, a ≤ c → c ≤ b → ∀ t ∈ 𝓲 (-R) R,
+      ((c : ℂ) + ((t : ℝ) : ℂ) * 𝒡) ∈ U := by
     intro c hc1 hc2 t ht
     apply hmem
-    · simp only [Complex.add_re, Complex.ofReal_re, Complex.mul_re,
-        Complex.ofReal_im, Complex.I_re, Complex.I_im, mul_one, mul_zero,
+    · simp only [𝓈, 𝒪, 𝒰, 𝒨, 𝒼, 𝒽, mul_one, mul_zero,
         sub_self, add_zero]
       exact hc1
-    · simp only [Complex.add_re, Complex.ofReal_re, Complex.mul_re,
-        Complex.ofReal_im, Complex.I_re, Complex.I_im, mul_one, mul_zero,
+    · simp only [𝓈, 𝒪, 𝒰, 𝒨, 𝒼, 𝒽, mul_one, mul_zero,
         sub_self, add_zero]
       exact hc2
-    · simp only [Complex.add_im, Complex.ofReal_im, Complex.mul_im,
-        Complex.I_re, Complex.I_im, mul_one, mul_zero, add_zero, zero_add]
+    · simp only [𝓛, 𝒨, 𝓇, 𝒼, 𝒽, mul_one, mul_zero, add_zero, zero_add]
       have htI : t ∈ Set.Icc (-R) R := by
-        rw [← Set.uIcc_of_le hRle]
+        rw [← 𝓜 hRle]
         exact ht
-      have hmem' := Set.mem_Icc.mp htI
+      have hmem' := 𝒾.mp htI
       exact abs_le.mpr ⟨hmem'.1, hmem'.2⟩
   -- The four split integral equations.
   have hRne : (-R : ℝ) ≠ 0 := neg_ne_zero.mpr hR.ne'
@@ -1918,76 +1890,76 @@ private lemma newman_rect_cauchy_zero (Φ : ℂ → ℂ) (a b R : ℝ)
   have habsR : |(-R : ℝ)| ≤ R := by rw [abs_neg, abs_of_pos hR]
   have habsR' : |(R : ℝ)| ≤ R := by rw [abs_of_pos hR]
   have hintΨlo : IntervalIntegrable
-      (fun x : ℝ => dslope Φ 0 ((x : ℂ) + ((-R : ℝ) : ℂ) * Complex.I))
+      (fun x : ℝ => dslope Φ 0 ((x : ℂ) + ((-R : ℝ) : ℂ) * 𝒡))
       volume a b :=
     newman_comp_line_integrable _ _ hΨcont _ (hhor_cont (-R)) a b
       (hhorU (-R) habsR)
   have hintklo : IntervalIntegrable
-      (fun x : ℝ => Φ 0 * ((1 : ℂ) / ((x : ℂ) + ((-R : ℝ) : ℂ) * Complex.I)))
+      (fun x : ℝ => Φ 0 * ((1 : ℂ) / ((x : ℂ) + ((-R : ℝ) : ℂ) * 𝒡)))
       volume a b :=
     newman_const_mul_line_integrable _ _ (hhor_cont (-R)) (hhor0 (-R) hRne) a b
   have eLo : (∫ x : ℝ in a..b,
-        (fun z => Φ z / z) ((x : ℂ) + ((-R : ℝ) : ℂ) * Complex.I))
-      = (∫ x : ℝ in a..b, dslope Φ 0 ((x : ℂ) + ((-R : ℝ) : ℂ) * Complex.I))
+        (fun z => Φ z / z) ((x : ℂ) + ((-R : ℝ) : ℂ) * 𝒡))
+      = (∫ x : ℝ in a..b, dslope Φ 0 ((x : ℂ) + ((-R : ℝ) : ℂ) * 𝒡))
         + Φ 0 * (∫ x : ℝ in a..b,
-          (1 : ℂ) / ((x : ℂ) + ((-R : ℝ) : ℂ) * Complex.I)) := by
+          (1 : ℂ) / ((x : ℂ) + ((-R : ℝ) : ℂ) * 𝒡)) := by
     rw [← intervalIntegral.integral_const_mul,
       ← intervalIntegral.integral_add hintΨlo hintklo]
     apply intervalIntegral.integral_congr_ae
     filter_upwards with x _
     exact hdecomp _ (hhor0 (-R) hRne x)
   have hintΨhi : IntervalIntegrable
-      (fun x : ℝ => dslope Φ 0 ((x : ℂ) + ((R : ℝ) : ℂ) * Complex.I))
+      (fun x : ℝ => dslope Φ 0 ((x : ℂ) + ((R : ℝ) : ℂ) * 𝒡))
       volume a b :=
     newman_comp_line_integrable _ _ hΨcont _ (hhor_cont R) a b
       (hhorU R habsR')
   have hintkhi : IntervalIntegrable
-      (fun x : ℝ => Φ 0 * ((1 : ℂ) / ((x : ℂ) + ((R : ℝ) : ℂ) * Complex.I)))
+      (fun x : ℝ => Φ 0 * ((1 : ℂ) / ((x : ℂ) + ((R : ℝ) : ℂ) * 𝒡)))
       volume a b :=
     newman_const_mul_line_integrable _ _ (hhor_cont R) (hhor0 R hRne') a b
   have eHi : (∫ x : ℝ in a..b,
-        (fun z => Φ z / z) ((x : ℂ) + ((R : ℝ) : ℂ) * Complex.I))
-      = (∫ x : ℝ in a..b, dslope Φ 0 ((x : ℂ) + ((R : ℝ) : ℂ) * Complex.I))
+        (fun z => Φ z / z) ((x : ℂ) + ((R : ℝ) : ℂ) * 𝒡))
+      = (∫ x : ℝ in a..b, dslope Φ 0 ((x : ℂ) + ((R : ℝ) : ℂ) * 𝒡))
         + Φ 0 * (∫ x : ℝ in a..b,
-          (1 : ℂ) / ((x : ℂ) + ((R : ℝ) : ℂ) * Complex.I)) := by
+          (1 : ℂ) / ((x : ℂ) + ((R : ℝ) : ℂ) * 𝒡)) := by
     rw [← intervalIntegral.integral_const_mul,
       ← intervalIntegral.integral_add hintΨhi hintkhi]
     apply intervalIntegral.integral_congr_ae
     filter_upwards with x _
     exact hdecomp _ (hhor0 R hRne' x)
   have hintΨrt : IntervalIntegrable
-      (fun y : ℝ => dslope Φ 0 ((b : ℂ) + ((y : ℝ) : ℂ) * Complex.I))
+      (fun y : ℝ => dslope Φ 0 ((b : ℂ) + ((y : ℝ) : ℂ) * 𝒡))
       volume (-R) R :=
     newman_comp_line_integrable _ _ hΨcont _ (hver_cont b) (-R) R
       (hverU b hab le_rfl)
   have hintkrt : IntervalIntegrable
-      (fun y : ℝ => Φ 0 * ((1 : ℂ) / ((b : ℂ) + ((y : ℝ) : ℂ) * Complex.I)))
+      (fun y : ℝ => Φ 0 * ((1 : ℂ) / ((b : ℂ) + ((y : ℝ) : ℂ) * 𝒡)))
       volume (-R) R :=
     newman_const_mul_line_integrable _ _ (hver_cont b) (hver0 b hbne) (-R) R
   have eRt : (∫ y : ℝ in (-R)..R,
-        (fun z => Φ z / z) ((b : ℂ) + ((y : ℝ) : ℂ) * Complex.I))
-      = (∫ y : ℝ in (-R)..R, dslope Φ 0 ((b : ℂ) + ((y : ℝ) : ℂ) * Complex.I))
+        (fun z => Φ z / z) ((b : ℂ) + ((y : ℝ) : ℂ) * 𝒡))
+      = (∫ y : ℝ in (-R)..R, dslope Φ 0 ((b : ℂ) + ((y : ℝ) : ℂ) * 𝒡))
         + Φ 0 * (∫ y : ℝ in (-R)..R,
-          (1 : ℂ) / ((b : ℂ) + ((y : ℝ) : ℂ) * Complex.I)) := by
+          (1 : ℂ) / ((b : ℂ) + ((y : ℝ) : ℂ) * 𝒡)) := by
     rw [← intervalIntegral.integral_const_mul,
       ← intervalIntegral.integral_add hintΨrt hintkrt]
     apply intervalIntegral.integral_congr_ae
     filter_upwards with y _
     exact hdecomp _ (hver0 b hbne y)
   have hintΨlf : IntervalIntegrable
-      (fun y : ℝ => dslope Φ 0 ((a : ℂ) + ((y : ℝ) : ℂ) * Complex.I))
+      (fun y : ℝ => dslope Φ 0 ((a : ℂ) + ((y : ℝ) : ℂ) * 𝒡))
       volume (-R) R :=
     newman_comp_line_integrable _ _ hΨcont _ (hver_cont a) (-R) R
       (hverU a le_rfl hab)
   have hintklf : IntervalIntegrable
-      (fun y : ℝ => Φ 0 * ((1 : ℂ) / ((a : ℂ) + ((y : ℝ) : ℂ) * Complex.I)))
+      (fun y : ℝ => Φ 0 * ((1 : ℂ) / ((a : ℂ) + ((y : ℝ) : ℂ) * 𝒡)))
       volume (-R) R :=
     newman_const_mul_line_integrable _ _ (hver_cont a) (hver0 a hane) (-R) R
   have eLf : (∫ y : ℝ in (-R)..R,
-        (fun z => Φ z / z) ((a : ℂ) + ((y : ℝ) : ℂ) * Complex.I))
-      = (∫ y : ℝ in (-R)..R, dslope Φ 0 ((a : ℂ) + ((y : ℝ) : ℂ) * Complex.I))
+        (fun z => Φ z / z) ((a : ℂ) + ((y : ℝ) : ℂ) * 𝒡))
+      = (∫ y : ℝ in (-R)..R, dslope Φ 0 ((a : ℂ) + ((y : ℝ) : ℂ) * 𝒡))
         + Φ 0 * (∫ y : ℝ in (-R)..R,
-          (1 : ℂ) / ((a : ℂ) + ((y : ℝ) : ℂ) * Complex.I)) := by
+          (1 : ℂ) / ((a : ℂ) + ((y : ℝ) : ℂ) * 𝒡)) := by
     rw [← intervalIntegral.integral_const_mul,
       ← intervalIntegral.integral_add hintΨlf hintklf]
     apply intervalIntegral.integral_congr_ae
@@ -1997,25 +1969,25 @@ private lemma newman_rect_cauchy_zero (Φ : ℂ → ℂ) (a b R : ℝ)
   have hperron := PerronKernel.boundary_rect_one_div ha hb hR
   rw [mul_sub] at hperron
   have hE : (∫ x : ℝ in a..b,
-          (1 : ℂ) / ((x : ℂ) + ((-R : ℝ) : ℂ) * Complex.I))
+          (1 : ℂ) / ((x : ℂ) + ((-R : ℝ) : ℂ) * 𝒡))
         - (∫ x : ℝ in a..b,
-          (1 : ℂ) / ((x : ℂ) + ((R : ℝ) : ℂ) * Complex.I))
-        + Complex.I * (∫ y : ℝ in (-R)..R,
-          (1 : ℂ) / ((b : ℂ) + ((y : ℝ) : ℂ) * Complex.I))
-        - Complex.I * (∫ y : ℝ in (-R)..R,
-          (1 : ℂ) / ((a : ℂ) + ((y : ℝ) : ℂ) * Complex.I))
-        = 2 * Real.pi * Complex.I := by
-    simp only [Complex.ofReal_neg]
+          (1 : ℂ) / ((x : ℂ) + ((R : ℝ) : ℂ) * 𝒡))
+        + 𝒡 * (∫ y : ℝ in (-R)..R,
+          (1 : ℂ) / ((b : ℂ) + ((y : ℝ) : ℂ) * 𝒡))
+        - 𝒡 * (∫ y : ℝ in (-R)..R,
+          (1 : ℂ) / ((a : ℂ) + ((y : ℝ) : ℂ) * 𝒡))
+        = 2 * Real.pi * 𝒡 := by
+    simp only [𝖌]
     linear_combination hperron
   -- Assembly.
   have hΨeq : (∫ x : ℝ in a..b,
-          dslope Φ 0 ((x : ℂ) + ((-R : ℝ) : ℂ) * Complex.I))
+          dslope Φ 0 ((x : ℂ) + ((-R : ℝ) : ℂ) * 𝒡))
         - (∫ x : ℝ in a..b,
-          dslope Φ 0 ((x : ℂ) + ((R : ℝ) : ℂ) * Complex.I))
-        + Complex.I * (∫ y : ℝ in (-R)..R,
-          dslope Φ 0 ((b : ℂ) + ((y : ℝ) : ℂ) * Complex.I))
-        - Complex.I * (∫ y : ℝ in (-R)..R,
-          dslope Φ 0 ((a : ℂ) + ((y : ℝ) : ℂ) * Complex.I))
+          dslope Φ 0 ((x : ℂ) + ((R : ℝ) : ℂ) * 𝒡))
+        + 𝒡 * (∫ y : ℝ in (-R)..R,
+          dslope Φ 0 ((b : ℂ) + ((y : ℝ) : ℂ) * 𝒡))
+        - 𝒡 * (∫ y : ℝ in (-R)..R,
+          dslope Φ 0 ((a : ℂ) + ((y : ℝ) : ℂ) * 𝒡))
         = 0 := by
     unfold newman_rect at hrect0
     simpa only [smul_eq_mul] using hrect0
@@ -2026,48 +1998,45 @@ private lemma newman_rect_cauchy_zero (Φ : ℂ → ℂ) (a b R : ℝ)
 
 /-- Helper: continuity of horizontal lines. -/
 private lemma newman_hor_cont (s : ℝ) :
-    Continuous (fun t : ℝ => (t : ℂ) + ((s : ℝ) : ℂ) * Complex.I) := by
-  apply Continuous.add Complex.continuous_ofReal
+    Continuous (fun t : ℝ => (t : ℂ) + ((s : ℝ) : ℂ) * 𝒡) := by
+  apply Continuous.add 𝒲
   exact continuous_const.mul continuous_const
 
 /-- Helper: continuity of vertical lines. -/
 private lemma newman_ver_cont (c : ℝ) :
-    Continuous (fun t : ℝ => (c : ℂ) + ((t : ℝ) : ℂ) * Complex.I) := by
+    Continuous (fun t : ℝ => (c : ℂ) + ((t : ℝ) : ℂ) * 𝒡) := by
   apply Continuous.add continuous_const
-  exact Complex.continuous_ofReal.mul continuous_const
+  exact 𝒲.mul continuous_const
 
 /-- Helper: horizontal lines with nonzero imaginary part avoid `0`. -/
 private lemma newman_hor_ne (s : ℝ) (hs : s ≠ 0) (t : ℝ) :
-    (t : ℂ) + ((s : ℝ) : ℂ) * Complex.I ≠ 0 := by
+    (t : ℂ) + ((s : ℝ) : ℂ) * 𝒡 ≠ 0 := by
   intro ht
   apply hs
-  have hcon := congrArg Complex.im ht
-  simp only [Complex.add_im, Complex.ofReal_im, Complex.mul_im,
-    Complex.I_re, Complex.I_im, mul_one, mul_zero, add_zero, zero_add,
-    Complex.zero_im] at hcon
+  have hcon := congrArg 𝔜 ht
+  simp only [𝓛, 𝒨, 𝓇, 𝒼, 𝒽, mul_one, mul_zero, add_zero, zero_add, 𝕠] at hcon
   exact hcon
 
 /-- Helper: vertical lines with nonzero real part avoid `0`. -/
 private lemma newman_ver_ne (c : ℝ) (hc : c ≠ 0) (t : ℝ) :
-    (c : ℂ) + ((t : ℝ) : ℂ) * Complex.I ≠ 0 := by
+    (c : ℂ) + ((t : ℝ) : ℂ) * 𝒡 ≠ 0 := by
   intro ht
   apply hc
-  have hcon := congrArg Complex.re ht
-  simp only [Complex.add_re, Complex.ofReal_re, Complex.mul_re,
-    Complex.ofReal_im, Complex.I_re, Complex.I_im, mul_one, mul_zero,
-    sub_self, add_zero, Complex.zero_re] at hcon
+  have hcon := congrArg 𝔯 ht
+  simp only [𝓈, 𝒪, 𝒰, 𝒨, 𝒼, 𝒽, mul_one, mul_zero,
+    sub_self, add_zero, 𝓿] at hcon
   exact hcon
 
 /-- Splitting the rectangle at `Re z = 0`. -/
 private lemma newman_rect_split (Φ : ℂ → ℂ) (δ R : ℝ)
-    (hlo : IntervalIntegrable (fun x : ℝ => Φ ((x : ℂ) + ((-R : ℝ) : ℂ) * Complex.I))
-      MeasureTheory.volume (-δ) 0)
-    (hhi : IntervalIntegrable (fun x : ℝ => Φ ((x : ℂ) + ((R : ℝ) : ℂ) * Complex.I))
-      MeasureTheory.volume (-δ) 0)
-    (rlo : IntervalIntegrable (fun x : ℝ => Φ ((x : ℂ) + ((-R : ℝ) : ℂ) * Complex.I))
-      MeasureTheory.volume 0 R)
-    (rhi : IntervalIntegrable (fun x : ℝ => Φ ((x : ℂ) + ((R : ℝ) : ℂ) * Complex.I))
-      MeasureTheory.volume 0 R) :
+    (hlo : IntervalIntegrable (fun x : ℝ => Φ ((x : ℂ) + ((-R : ℝ) : ℂ) * 𝒡))
+      𝒱 (-δ) 0)
+    (hhi : IntervalIntegrable (fun x : ℝ => Φ ((x : ℂ) + ((R : ℝ) : ℂ) * 𝒡))
+      𝒱 (-δ) 0)
+    (rlo : IntervalIntegrable (fun x : ℝ => Φ ((x : ℂ) + ((-R : ℝ) : ℂ) * 𝒡))
+      𝒱 0 R)
+    (rhi : IntervalIntegrable (fun x : ℝ => Φ ((x : ℂ) + ((R : ℝ) : ℂ) * 𝒡))
+      𝒱 0 R) :
     newman_rect Φ (-δ) R R = newman_JR Φ R + newman_JL Φ δ R := by
   unfold newman_rect newman_JR newman_JL
   rw [← intervalIntegral.integral_add_adjacent_intervals hlo rlo,
@@ -2076,15 +2045,15 @@ private lemma newman_rect_split (Φ : ℂ → ℂ) (δ R : ℝ)
 
 /-- Newman's integrand `F(z) = (G z - g_T z) * exp (z * T) * k_R z`. -/
 private noncomputable def newman_F (f : ℝ → ℂ) (G : ℂ → ℂ) (T R : ℝ) (z : ℂ) : ℂ :=
-  (G z - newman_partial f T z) * Complex.exp (z * (T : ℂ)) * newman_kernel R z
+  (G z - newman_partial f T z) * 𝒦 (z * (T : ℂ)) * newman_kernel R z
 
 /-- The `G`-part `F_G(z) = G z * exp (z * T) * k_R z`. -/
 private noncomputable def newman_FG (G : ℂ → ℂ) (T R : ℝ) (z : ℂ) : ℂ :=
-  G z * Complex.exp (z * (T : ℂ)) * newman_kernel R z
+  G z * 𝒦 (z * (T : ℂ)) * newman_kernel R z
 
 /-- The `g_T`-part `F_T(z) = g_T z * exp (z * T) * k_R z`. -/
 private noncomputable def newman_FT (f : ℝ → ℂ) (T R : ℝ) (z : ℂ) : ℂ :=
-  newman_partial f T z * Complex.exp (z * (T : ℂ)) * newman_kernel R z
+  newman_partial f T z * 𝒦 (z * (T : ℂ)) * newman_kernel R z
 
 /-- Shifting the left side out to `-R`. -/
 private lemma newman_left_shift (Ψ : ℂ → ℂ) (δ R : ℝ)
@@ -2096,37 +2065,37 @@ private lemma newman_left_shift (Ψ : ℂ → ℂ) (δ R : ℝ)
   have hRne' : (R : ℝ) ≠ 0 := hR.ne'
   have hΨcont : ContinuousOn Ψ {z | z ≠ 0} := hΨ.continuousOn
   -- Cauchy-Goursat on `[-R, -δ] × [-R, R]`, which avoids `0`.
-  have hsub : (Set.uIcc (-R) (-δ) ×ℂ Set.uIcc (-R) R) ⊆ {z | z ≠ 0} := by
+  have hsub : (𝓲 (-R) (-δ) ×ℂ 𝓲 (-R) R) ⊆ {z | z ≠ 0} := by
     intro z hz
-    rw [Complex.mem_reProdIm] at hz
+    rw [𝓪] at hz
     obtain ⟨hre, -⟩ := hz
-    rw [Set.uIcc_of_le (show -R ≤ -δ by linarith)] at hre
-    have hle : z.re ≤ -δ := (Set.mem_Icc.mp hre).2
+    rw [𝓜 (show -R ≤ -δ by linarith)] at hre
+    have hle : z.re ≤ -δ := (𝒾.mp hre).2
     intro h0
-    rw [h0, Complex.zero_re] at hle
+    rw [h0, 𝓿] at hle
     linarith
-  have H : DifferentiableOn ℂ Ψ (Set.uIcc (-R) (-δ) ×ℂ Set.uIcc (-R) R) :=
+  have H : DifferentiableOn ℂ Ψ (𝓲 (-R) (-δ) ×ℂ 𝓲 (-R) R) :=
     hΨ.mono hsub
-  have hCG := Complex.integral_boundary_rect_eq_zero_of_differentiableOn Ψ
+  have hCG := 𝓽 Ψ
     ((⟨-R, -R⟩ : ℂ)) ((⟨-δ, R⟩ : ℂ)) H
   -- Integrability for splitting the far-left horizontals at `-δ`.
   have i1 : IntervalIntegrable
-      (fun x : ℝ => Ψ ((x : ℂ) + ((-R : ℝ) : ℂ) * Complex.I))
+      (fun x : ℝ => Ψ ((x : ℂ) + ((-R : ℝ) : ℂ) * 𝒡))
       volume (-R) (-δ) :=
     newman_comp_line_integrable _ _ hΨcont _ (newman_hor_cont _)
       (-R) (-δ) (fun t _ => newman_hor_ne _ hRne t)
   have i2 : IntervalIntegrable
-      (fun x : ℝ => Ψ ((x : ℂ) + ((-R : ℝ) : ℂ) * Complex.I))
+      (fun x : ℝ => Ψ ((x : ℂ) + ((-R : ℝ) : ℂ) * 𝒡))
       volume (-δ) 0 :=
     newman_comp_line_integrable _ _ hΨcont _ (newman_hor_cont _)
       (-δ) 0 (fun t _ => newman_hor_ne _ hRne t)
   have j1 : IntervalIntegrable
-      (fun x : ℝ => Ψ ((x : ℂ) + ((R : ℝ) : ℂ) * Complex.I))
+      (fun x : ℝ => Ψ ((x : ℂ) + ((R : ℝ) : ℂ) * 𝒡))
       volume (-R) (-δ) :=
     newman_comp_line_integrable _ _ hΨcont _ (newman_hor_cont _)
       (-R) (-δ) (fun t _ => newman_hor_ne _ hRne' t)
   have j2 : IntervalIntegrable
-      (fun x : ℝ => Ψ ((x : ℂ) + ((R : ℝ) : ℂ) * Complex.I))
+      (fun x : ℝ => Ψ ((x : ℂ) + ((R : ℝ) : ℂ) * 𝒡))
       volume (-δ) 0 :=
     newman_comp_line_integrable _ _ hΨcont _ (newman_hor_cont _)
       (-δ) 0 (fun t _ => newman_hor_ne _ hRne' t)
@@ -2139,12 +2108,12 @@ private lemma newman_left_shift (Ψ : ℂ → ℂ) (δ R : ℝ)
 
 /-- The contour identity. -/
 private lemma newman_contour_identity (f : ℝ → ℂ) (B : ℝ)
-    (hfmeas : AEStronglyMeasurable f (MeasureTheory.volume.restrict (Set.Ioi 0)))
+    (hfmeas : AEStronglyMeasurable f (𝒱.restrict (Set.Ioi 0)))
     (hB : 0 ≤ B) (hbound : ∀ t : ℝ, 0 ≤ t → ‖f t‖ ≤ B)
     (G : ℂ → ℂ)
     (R δ T : ℝ) (hδ : 0 < δ) (hδR : δ < R) (hT : 0 ≤ T)
     (hmem : ∀ z : ℂ, -δ ≤ z.re → z.re ≤ R → |z.im| ≤ R → AnalyticAt ℂ G z) :
-    2 * Real.pi * Complex.I * (G 0 - newman_partial f T 0)
+    2 * Real.pi * 𝒡 * (G 0 - newman_partial f T 0)
       = newman_JR (newman_F f G T R) R + newman_JL (newman_FG G T R) δ R
         - newman_JF (newman_FT f T R) R := by
   have hR0 : (0 : ℝ) < R := lt_trans hδ hδR
@@ -2159,8 +2128,8 @@ private lemma newman_contour_identity (f : ℝ → ℂ) (B : ℝ)
   -- Differentiability of the pieces.
   have hgT : Differentiable ℂ (newman_partial f T) :=
     newman_partial_differentiable f B hfmeas hB hbound T hT
-  have hexp : Differentiable ℂ (fun z : ℂ => Complex.exp (z * (T : ℂ))) :=
-    Complex.differentiable_exp.comp (differentiable_id.mul_const _)
+  have hexp : Differentiable ℂ (fun z : ℂ => 𝒦 (z * (T : ℂ))) :=
+    𝖑.comp (differentiable_id.mul_const _)
   have hpoly : Differentiable ℂ (fun z : ℂ => 1 + z ^ 2 / ((R : ℝ) : ℂ) ^ 2) :=
     Differentiable.add (differentiable_const _)
       ((differentiable_id.pow 2).div (differentiable_const _) (fun _ => hR2ne))
@@ -2181,162 +2150,162 @@ private lemma newman_contour_identity (f : ℝ → ℂ) (B : ℝ)
   -- Continuity of the three integrands.
   have hFcont : ContinuousOn (newman_F f G T R) (U ∩ {z | z ≠ 0}) := by
     unfold newman_F
-    exact (((hGdiff.continuousOn.mono Set.inter_subset_left).sub
-      (hgT.continuous.continuousOn.mono (Set.subset_univ _))).mul
-      (hexp.continuous.continuousOn.mono (Set.subset_univ _))).mul
-      (hk_cont.mono Set.inter_subset_right)
+    exact (((hGdiff.continuousOn.mono 𝕔).sub
+      (hgT.continuous.continuousOn.mono (𝓀 _))).mul
+      (hexp.continuous.continuousOn.mono (𝓀 _))).mul
+      (hk_cont.mono 𝕑)
   have hFGcont : ContinuousOn (newman_FG G T R) (U ∩ {z | z ≠ 0}) := by
     unfold newman_FG
-    exact ((hGdiff.continuousOn.mono Set.inter_subset_left).mul
-      (hexp.continuous.continuousOn.mono (Set.subset_univ _))).mul
-      (hk_cont.mono Set.inter_subset_right)
+    exact ((hGdiff.continuousOn.mono 𝕔).mul
+      (hexp.continuous.continuousOn.mono (𝓀 _))).mul
+      (hk_cont.mono 𝕑)
   have hFTcont : ContinuousOn (newman_FT f T R) {z | z ≠ 0} := by
     unfold newman_FT
     exact ((hgT.continuous.continuousOn).mul hexp.continuous.continuousOn).mul
       hk_cont
   -- `Φ` is differentiable on `U`; identify `Φ z / z` with `F z`.
   have hΦdiff : DifferentiableOn ℂ
-      (fun z => (G z - newman_partial f T z) * Complex.exp (z * (T : ℂ)) *
+      (fun z => (G z - newman_partial f T z) * 𝒦 (z * (T : ℂ)) *
         (1 + z ^ 2 / ((R : ℝ) : ℂ) ^ 2)) U :=
     ((hGdiff.sub hgT.differentiableOn).mul hexp.differentiableOn).mul
       hpoly.differentiableOn
-  have hΦF : (fun z => (G z - newman_partial f T z) * Complex.exp (z * (T : ℂ)) *
+  have hΦF : (fun z => (G z - newman_partial f T z) * 𝒦 (z * (T : ℂ)) *
         (1 + z ^ 2 / ((R : ℝ) : ℂ) ^ 2) / z)
       = newman_F f G T R := by
     funext z
     unfold newman_F newman_kernel
     rw [mul_div_assoc]
-  have hΦ0 : (G 0 - newman_partial f T 0) * Complex.exp ((0 : ℂ) * (T : ℂ)) *
+  have hΦ0 : (G 0 - newman_partial f T 0) * 𝒦 ((0 : ℂ) * (T : ℂ)) *
         (1 + (0 : ℂ) ^ 2 / ((R : ℝ) : ℂ) ^ 2)
       = G 0 - newman_partial f T 0 := by
-    rw [zero_mul, Complex.exp_zero]
+    rw [zero_mul, 𝕝]
     simp
   have hN8 := newman_rect_cauchy_zero
-    (fun z => (G z - newman_partial f T z) * Complex.exp (z * (T : ℂ)) *
+    (fun z => (G z - newman_partial f T z) * 𝒦 (z * (T : ℂ)) *
       (1 + z ^ 2 / ((R : ℝ) : ℂ) ^ 2)) (-δ) R R
     (by linarith) hR0 hR0 U hUopen hΦdiff hmemU
   rw [hΦF, hΦ0] at hN8
   -- Segment membership.
   have hhor_seg : ∀ x s : ℝ, -δ ≤ x → x ≤ R → |s| = R →
-      ((x : ℂ) + (s : ℂ) * Complex.I) ∈ U ∩ {z | z ≠ 0} := by
+      ((x : ℂ) + (s : ℂ) * 𝒡) ∈ U ∩ {z | z ≠ 0} := by
     intro x s h1 h2 hs
-    have hre : ((x : ℂ) + (s : ℂ) * Complex.I).re = x := by simp
-    have him : ((x : ℂ) + (s : ℂ) * Complex.I).im = s := by simp
+    have hre : ((x : ℂ) + (s : ℂ) * 𝒡).re = x := by simp
+    have him : ((x : ℂ) + (s : ℂ) * 𝒡).im = s := by simp
     have hs0 : s ≠ 0 := by
       intro h0
       rw [h0, abs_zero] at hs
       linarith
     constructor
-    · have e1 : -δ ≤ ((x : ℂ) + (s : ℂ) * Complex.I).re := by
+    · have e1 : -δ ≤ ((x : ℂ) + (s : ℂ) * 𝒡).re := by
         rw [hre]
         exact h1
-      have e2 : ((x : ℂ) + (s : ℂ) * Complex.I).re ≤ R := by
+      have e2 : ((x : ℂ) + (s : ℂ) * 𝒡).re ≤ R := by
         rw [hre]
         exact h2
-      have e3 : |((x : ℂ) + (s : ℂ) * Complex.I).im| ≤ R := by
+      have e3 : |((x : ℂ) + (s : ℂ) * 𝒡).im| ≤ R := by
         rw [him, hs]
       exact hmemU _ e1 e2 e3
-    · change ((x : ℂ) + (s : ℂ) * Complex.I) ≠ 0
+    · change ((x : ℂ) + (s : ℂ) * 𝒡) ≠ 0
       exact newman_hor_ne s hs0 x
   have hver_seg : ∀ y : ℝ, |y| ≤ R →
-      (((-δ : ℝ) : ℂ) + (y : ℂ) * Complex.I) ∈ U ∩ {z | z ≠ 0} := by
+      (((-δ : ℝ) : ℂ) + (y : ℂ) * 𝒡) ∈ U ∩ {z | z ≠ 0} := by
     intro y hy
-    have hre : (((-δ : ℝ) : ℂ) + (y : ℂ) * Complex.I).re = -δ := by simp
-    have him : (((-δ : ℝ) : ℂ) + (y : ℂ) * Complex.I).im = y := by simp
+    have hre : (((-δ : ℝ) : ℂ) + (y : ℂ) * 𝒡).re = -δ := by simp
+    have him : (((-δ : ℝ) : ℂ) + (y : ℂ) * 𝒡).im = y := by simp
     have hδ0 : (-δ : ℝ) ≠ 0 := ne_of_lt (by linarith)
     constructor
-    · have e1 : -δ ≤ (((-δ : ℝ) : ℂ) + (y : ℂ) * Complex.I).re := by
+    · have e1 : -δ ≤ (((-δ : ℝ) : ℂ) + (y : ℂ) * 𝒡).re := by
         rw [hre]
-      have e2 : (((-δ : ℝ) : ℂ) + (y : ℂ) * Complex.I).re ≤ R := by
+      have e2 : (((-δ : ℝ) : ℂ) + (y : ℂ) * 𝒡).re ≤ R := by
         rw [hre]
         linarith
-      have e3 : |(((-δ : ℝ) : ℂ) + (y : ℂ) * Complex.I).im| ≤ R := by
+      have e3 : |(((-δ : ℝ) : ℂ) + (y : ℂ) * 𝒡).im| ≤ R := by
         rw [him]
         exact hy
       exact hmemU _ e1 e2 e3
-    · change (((-δ : ℝ) : ℂ) + (y : ℂ) * Complex.I) ≠ 0
+    · change (((-δ : ℝ) : ℂ) + (y : ℂ) * 𝒡) ≠ 0
       exact newman_ver_ne (-δ) hδ0 y
-  have hu_lo1 : ∀ t ∈ Set.uIcc (-δ) (0 : ℝ), -δ ≤ t ∧ t ≤ R := by
+  have hu_lo1 : ∀ t ∈ 𝓲 (-δ) (0 : ℝ), -δ ≤ t ∧ t ≤ R := by
     intro t ht
-    rw [Set.uIcc_of_le hnegδ] at ht
-    obtain ⟨h1, h2⟩ := Set.mem_Icc.mp ht
+    rw [𝓜 hnegδ] at ht
+    obtain ⟨h1, h2⟩ := 𝒾.mp ht
     exact ⟨h1, le_trans h2 hR0.le⟩
-  have hu_lo2 : ∀ t ∈ Set.uIcc (0 : ℝ) R, -δ ≤ t ∧ t ≤ R := by
+  have hu_lo2 : ∀ t ∈ 𝓲 (0 : ℝ) R, -δ ≤ t ∧ t ≤ R := by
     intro t ht
-    rw [Set.uIcc_of_le hR0.le] at ht
-    obtain ⟨h1, h2⟩ := Set.mem_Icc.mp ht
+    rw [𝓜 hR0.le] at ht
+    obtain ⟨h1, h2⟩ := 𝒾.mp ht
     exact ⟨le_trans hnegδ h1, h2⟩
-  have hu_v : ∀ t ∈ Set.uIcc (-R) R, |t| ≤ R := by
+  have hu_v : ∀ t ∈ 𝓲 (-R) R, |t| ≤ R := by
     intro t ht
-    rw [Set.uIcc_of_le (by linarith : -R ≤ R)] at ht
-    obtain ⟨h1, h2⟩ := Set.mem_Icc.mp ht
+    rw [𝓜 (by linarith : -R ≤ R)] at ht
+    obtain ⟨h1, h2⟩ := 𝒾.mp ht
     exact abs_le.mpr ⟨h1, h2⟩
   have habsRm : |(-R : ℝ)| = R := by rw [abs_neg, abs_of_pos hR0]
   have habsRp : |(R : ℝ)| = R := by rw [abs_of_pos hR0]
   -- Integrability battery.
   have intFlo1 : IntervalIntegrable
-      (fun x => newman_F f G T R ((x : ℂ) + ((-R : ℝ) : ℂ) * Complex.I))
+      (fun x => newman_F f G T R ((x : ℂ) + ((-R : ℝ) : ℂ) * 𝒡))
       volume (-δ) 0 :=
     newman_comp_line_integrable _ _ hFcont _ (newman_hor_cont _)
       (-δ) 0 (fun t ht => by
         obtain ⟨h1, h2⟩ := hu_lo1 t ht
         exact hhor_seg t (-R) h1 h2 habsRm)
   have intFlo2 : IntervalIntegrable
-      (fun x => newman_F f G T R ((x : ℂ) + ((-R : ℝ) : ℂ) * Complex.I))
+      (fun x => newman_F f G T R ((x : ℂ) + ((-R : ℝ) : ℂ) * 𝒡))
       volume 0 R :=
     newman_comp_line_integrable _ _ hFcont _ (newman_hor_cont _)
       0 R (fun t ht => by
         obtain ⟨h1, h2⟩ := hu_lo2 t ht
         exact hhor_seg t (-R) h1 h2 habsRm)
   have intFhi1 : IntervalIntegrable
-      (fun x => newman_F f G T R ((x : ℂ) + ((R : ℝ) : ℂ) * Complex.I))
+      (fun x => newman_F f G T R ((x : ℂ) + ((R : ℝ) : ℂ) * 𝒡))
       volume (-δ) 0 :=
     newman_comp_line_integrable _ _ hFcont _ (newman_hor_cont _)
       (-δ) 0 (fun t ht => by
         obtain ⟨h1, h2⟩ := hu_lo1 t ht
         exact hhor_seg t R h1 h2 habsRp)
   have intFhi2 : IntervalIntegrable
-      (fun x => newman_F f G T R ((x : ℂ) + ((R : ℝ) : ℂ) * Complex.I))
+      (fun x => newman_F f G T R ((x : ℂ) + ((R : ℝ) : ℂ) * 𝒡))
       volume 0 R :=
     newman_comp_line_integrable _ _ hFcont _ (newman_hor_cont _)
       0 R (fun t ht => by
         obtain ⟨h1, h2⟩ := hu_lo2 t ht
         exact hhor_seg t R h1 h2 habsRp)
   have intFGlo : IntervalIntegrable
-      (fun x => newman_FG G T R ((x : ℂ) + ((-R : ℝ) : ℂ) * Complex.I))
+      (fun x => newman_FG G T R ((x : ℂ) + ((-R : ℝ) : ℂ) * 𝒡))
       volume (-δ) 0 :=
     newman_comp_line_integrable _ _ hFGcont _ (newman_hor_cont _)
       (-δ) 0 (fun t ht => by
         obtain ⟨h1, h2⟩ := hu_lo1 t ht
         exact hhor_seg t (-R) h1 h2 habsRm)
   have intFGhi : IntervalIntegrable
-      (fun x => newman_FG G T R ((x : ℂ) + ((R : ℝ) : ℂ) * Complex.I))
+      (fun x => newman_FG G T R ((x : ℂ) + ((R : ℝ) : ℂ) * 𝒡))
       volume (-δ) 0 :=
     newman_comp_line_integrable _ _ hFGcont _ (newman_hor_cont _)
       (-δ) 0 (fun t ht => by
         obtain ⟨h1, h2⟩ := hu_lo1 t ht
         exact hhor_seg t R h1 h2 habsRp)
   have intFGv : IntervalIntegrable
-      (fun y => newman_FG G T R (((-δ : ℝ) : ℂ) + ((y : ℝ) : ℂ) * Complex.I))
+      (fun y => newman_FG G T R (((-δ : ℝ) : ℂ) + ((y : ℝ) : ℂ) * 𝒡))
       volume (-R) R :=
     newman_comp_line_integrable _ _ hFGcont _ (newman_ver_cont _)
       (-R) R (fun t ht => hver_seg t (hu_v t ht))
   have intFTlo : IntervalIntegrable
-      (fun x => newman_FT f T R ((x : ℂ) + ((-R : ℝ) : ℂ) * Complex.I))
+      (fun x => newman_FT f T R ((x : ℂ) + ((-R : ℝ) : ℂ) * 𝒡))
       volume (-δ) 0 :=
     newman_comp_line_integrable _ _ hFTcont _ (newman_hor_cont _)
       (-δ) 0 (fun t ht => by
         obtain ⟨h1, h2⟩ := hu_lo1 t ht
         exact (hhor_seg t (-R) h1 h2 habsRm).2)
   have intFThi : IntervalIntegrable
-      (fun x => newman_FT f T R ((x : ℂ) + ((R : ℝ) : ℂ) * Complex.I))
+      (fun x => newman_FT f T R ((x : ℂ) + ((R : ℝ) : ℂ) * 𝒡))
       volume (-δ) 0 :=
     newman_comp_line_integrable _ _ hFTcont _ (newman_hor_cont _)
       (-δ) 0 (fun t ht => by
         obtain ⟨h1, h2⟩ := hu_lo1 t ht
         exact (hhor_seg t R h1 h2 habsRp).2)
   have intFTv : IntervalIntegrable
-      (fun y => newman_FT f T R (((-δ : ℝ) : ℂ) + ((y : ℝ) : ℂ) * Complex.I))
+      (fun y => newman_FT f T R (((-δ : ℝ) : ℂ) + ((y : ℝ) : ℂ) * 𝒡))
       volume (-R) R :=
     newman_comp_line_integrable _ _ hFTcont _ (newman_ver_cont _)
       (-R) R (fun t ht => (hver_seg t (hu_v t ht)).2)
@@ -2346,9 +2315,9 @@ private lemma newman_contour_identity (f : ℝ → ℂ) (B : ℝ)
   rw [hN9] at hN8
   have hFsub : newman_F f G T R = newman_FG G T R - newman_FT f T R := by
     funext z
-    change (G z - newman_partial f T z) * Complex.exp (z * ((T : ℝ) : ℂ)) * newman_kernel R z
-      = (G z * Complex.exp (z * ((T : ℝ) : ℂ)) * newman_kernel R z
-        - newman_partial f T z * Complex.exp (z * ((T : ℝ) : ℂ)) * newman_kernel R z)
+    change (G z - newman_partial f T z) * 𝒦 (z * ((T : ℝ) : ℂ)) * newman_kernel R z
+      = (G z * 𝒦 (z * ((T : ℝ) : ℂ)) * newman_kernel R z
+        - newman_partial f T z * 𝒦 (z * ((T : ℝ) : ℂ)) * newman_kernel R z)
     ring
   have hJL : newman_JL (newman_F f G T R) δ R
       = newman_JL (newman_FG G T R) δ R - newman_JL (newman_FT f T R) δ R := by
@@ -2377,13 +2346,13 @@ private lemma newman_right_part_bound (f : ℝ → ℂ) (B : ℝ)
     ‖newman_JR (newman_F f G T R) R‖ ≤ 10 * B / R := by
   have hR0 : R ≠ 0 := ne_of_gt hR
   -- Pointwise bound on the horizontal sides.
-  have hhor : ∀ s : ℝ, s = R ∨ s = -R → ∀ x ∈ Set.uIoc (0 : ℝ) R,
-      ‖newman_F f G T R ((x : ℂ) + ((s : ℝ) : ℂ) * Complex.I)‖ ≤ 2 * B / R ^ 2 := by
+  have hhor : ∀ s : ℝ, s = R ∨ s = -R → ∀ x ∈ 𝕀 (0 : ℝ) R,
+      ‖newman_F f G T R ((x : ℂ) + ((s : ℝ) : ℂ) * 𝒡)‖ ≤ 2 * B / R ^ 2 := by
     intro s hs x hx
-    rw [Set.uIoc_of_le hR.le] at hx
-    have hx0 : (0 : ℝ) < x := (Set.mem_Ioc.mp hx).1
+    rw [𝔇 hR.le] at hx
+    have hx0 : (0 : ℝ) < x := (𝓣.mp hx).1
     have hx0' : x ≠ 0 := ne_of_gt hx0
-    set z : ℂ := (x : ℂ) + ((s : ℝ) : ℂ) * Complex.I with hz
+    set z : ℂ := (x : ℂ) + ((s : ℝ) : ℂ) * 𝒡 with hz
     have hre : z.re = x := by simp [hz]
     have hN5 := newman_tail_bound f B hbound G hG T hT z (by rw [hre]; exact hx0)
     rw [hre] at hN5
@@ -2393,35 +2362,35 @@ private lemma newman_right_part_bound (f : ℝ → ℂ) (B : ℝ)
       rw [hxabs]
       field_simp
     have hF : ‖newman_F f G T R z‖
-        = ‖(G z - newman_partial f T z) * Complex.exp (z * (T : ℂ))‖
+        = ‖(G z - newman_partial f T z) * 𝒦 (z * (T : ℂ))‖
           * ‖newman_kernel R z‖ := by
       unfold newman_F
       rw [norm_mul]
     rw [hF]
-    calc ‖(G z - newman_partial f T z) * Complex.exp (z * (T : ℂ))‖ * ‖newman_kernel R z‖
+    calc ‖(G z - newman_partial f T z) * 𝒦 (z * (T : ℂ))‖ * ‖newman_kernel R z‖
         ≤ (B / x) * (2 * |x| / R ^ 2) :=
           mul_le_mul hN5 hN1 (norm_nonneg _) (div_nonneg hB hx0.le)
       _ = 2 * B / R ^ 2 := hprod
   -- Pointwise bound on the right side.
-  have hver : ∀ y ∈ Set.uIoc (-R) R,
-      ‖newman_F f G T R (((R : ℝ) : ℂ) + ((y : ℝ) : ℂ) * Complex.I)‖
+  have hver : ∀ y ∈ 𝕀 (-R) R,
+      ‖newman_F f G T R (((R : ℝ) : ℂ) + ((y : ℝ) : ℂ) * 𝒡)‖
         ≤ 3 * B / R ^ 2 := by
     intro y hy
-    rw [Set.uIoc_of_le (by linarith : -R ≤ R)] at hy
-    have hyR : |y| ≤ R := abs_le.mpr ⟨(Set.mem_Ioc.mp hy).1.le, (Set.mem_Ioc.mp hy).2⟩
-    set z : ℂ := ((R : ℝ) : ℂ) + ((y : ℝ) : ℂ) * Complex.I with hz
+    rw [𝔇 (by linarith : -R ≤ R)] at hy
+    have hyR : |y| ≤ R := abs_le.mpr ⟨(𝓣.mp hy).1.le, (𝓣.mp hy).2⟩
+    set z : ℂ := ((R : ℝ) : ℂ) + ((y : ℝ) : ℂ) * 𝒡 with hz
     have hre : z.re = R := by simp [hz]
     have hN5 := newman_tail_bound f B hbound G hG T hT z (by rw [hre]; exact hR)
     rw [hre] at hN5
     have hlo : R ≤ ‖z‖ := by
       calc R = |R| := (abs_of_pos hR).symm
         _ = |z.re| := by rw [hre]
-        _ ≤ ‖z‖ := Complex.abs_re_le_norm z
+        _ ≤ ‖z‖ := 𝓸 z
     have hhi : ‖z‖ ≤ 2 * R := by
-      calc ‖z‖ ≤ ‖((R : ℝ) : ℂ)‖ + ‖((y : ℝ) : ℂ) * Complex.I‖ :=
+      calc ‖z‖ ≤ ‖((R : ℝ) : ℂ)‖ + ‖((y : ℝ) : ℂ) * 𝒡‖ :=
             norm_add_le _ _
         _ = |R| + |y| := by
-            simp only [norm_mul, Complex.norm_real, Real.norm_eq_abs, Complex.norm_I,
+            simp only [norm_mul, 𝓁, 𝒯, 𝓷,
               mul_one]
         _ ≤ R + R := by
             rw [abs_of_pos hR]
@@ -2431,18 +2400,18 @@ private lemma newman_right_part_bound (f : ℝ → ℂ) (B : ℝ)
     have hprod : B / R * (3 / R) = 3 * B / R ^ 2 := by
       field_simp
     have hF : ‖newman_F f G T R z‖
-        = ‖(G z - newman_partial f T z) * Complex.exp (z * (T : ℂ))‖
+        = ‖(G z - newman_partial f T z) * 𝒦 (z * (T : ℂ))‖
           * ‖newman_kernel R z‖ := by
       unfold newman_F
       rw [norm_mul]
     rw [hF]
-    calc ‖(G z - newman_partial f T z) * Complex.exp (z * (T : ℂ))‖ * ‖newman_kernel R z‖
+    calc ‖(G z - newman_partial f T z) * 𝒦 (z * (T : ℂ))‖ * ‖newman_kernel R z‖
         ≤ (B / R) * (3 / R) :=
           mul_le_mul hN5 hN2 (norm_nonneg _) (div_nonneg hB hR.le)
       _ = 3 * B / R ^ 2 := hprod
   -- The three integral bounds.
   have hlo_int : ‖∫ x : ℝ in (0 : ℝ)..R,
-        newman_F f G T R ((x : ℂ) + (((-R : ℝ)) : ℂ) * Complex.I)‖ ≤ 2 * B / R := by
+        newman_F f G T R ((x : ℂ) + (((-R : ℝ)) : ℂ) * 𝒡)‖ ≤ 2 * B / R := by
     have h := intervalIntegral.norm_integral_le_of_norm_le_const
       (hhor (-R) (Or.inr rfl))
     rw [sub_zero, abs_of_pos hR] at h
@@ -2450,7 +2419,7 @@ private lemma newman_right_part_bound (f : ℝ → ℂ) (B : ℝ)
       field_simp
     rwa [hfin] at h
   have hhi_int : ‖∫ x : ℝ in (0 : ℝ)..R,
-        newman_F f G T R ((x : ℂ) + (((R : ℝ)) : ℂ) * Complex.I)‖ ≤ 2 * B / R := by
+        newman_F f G T R ((x : ℂ) + (((R : ℝ)) : ℂ) * 𝒡)‖ ≤ 2 * B / R := by
     have h := intervalIntegral.norm_integral_le_of_norm_le_const
       (hhor R (Or.inl rfl))
     rw [sub_zero, abs_of_pos hR] at h
@@ -2458,7 +2427,7 @@ private lemma newman_right_part_bound (f : ℝ → ℂ) (B : ℝ)
       field_simp
     rwa [hfin] at h
   have hv_int : ‖∫ y : ℝ in (-R)..R,
-        newman_F f G T R ((((R : ℝ)) : ℂ) + ((y : ℝ) : ℂ) * Complex.I)‖
+        newman_F f G T R ((((R : ℝ)) : ℂ) + ((y : ℝ) : ℂ) * 𝒡)‖
         ≤ 6 * B / R := by
     have h := intervalIntegral.norm_integral_le_of_norm_le_const hver
     have hlen : |R - -R| = 2 * R := by
@@ -2472,26 +2441,26 @@ private lemma newman_right_part_bound (f : ℝ → ℂ) (B : ℝ)
   -- Assembly.
   have hJR : newman_JR (newman_F f G T R) R
       = (∫ x : ℝ in (0 : ℝ)..R,
-          newman_F f G T R ((x : ℂ) + (((-R : ℝ)) : ℂ) * Complex.I))
+          newman_F f G T R ((x : ℂ) + (((-R : ℝ)) : ℂ) * 𝒡))
         - (∫ x : ℝ in (0 : ℝ)..R,
-          newman_F f G T R ((x : ℂ) + (((R : ℝ)) : ℂ) * Complex.I))
-        + Complex.I • (∫ y : ℝ in (-R)..R,
-          newman_F f G T R ((((R : ℝ)) : ℂ) + ((y : ℝ) : ℂ) * Complex.I)) := rfl
-  have hsmul : ∀ X : ℂ, ‖Complex.I • X‖ = ‖X‖ := fun X => by
-    rw [norm_smul, Complex.norm_I, one_mul]
+          newman_F f G T R ((x : ℂ) + (((R : ℝ)) : ℂ) * 𝒡))
+        + 𝒡 • (∫ y : ℝ in (-R)..R,
+          newman_F f G T R ((((R : ℝ)) : ℂ) + ((y : ℝ) : ℂ) * 𝒡)) := rfl
+  have hsmul : ∀ X : ℂ, ‖𝒡 • X‖ = ‖X‖ := fun X => by
+    rw [norm_smul, 𝓷, one_mul]
   rw [hJR]
   calc ‖(∫ x : ℝ in (0 : ℝ)..R,
-            newman_F f G T R ((x : ℂ) + (((-R : ℝ)) : ℂ) * Complex.I))
+            newman_F f G T R ((x : ℂ) + (((-R : ℝ)) : ℂ) * 𝒡))
           - (∫ x : ℝ in (0 : ℝ)..R,
-            newman_F f G T R ((x : ℂ) + (((R : ℝ)) : ℂ) * Complex.I))
-          + Complex.I • (∫ y : ℝ in (-R)..R,
-            newman_F f G T R ((((R : ℝ)) : ℂ) + ((y : ℝ) : ℂ) * Complex.I))‖
+            newman_F f G T R ((x : ℂ) + (((R : ℝ)) : ℂ) * 𝒡))
+          + 𝒡 • (∫ y : ℝ in (-R)..R,
+            newman_F f G T R ((((R : ℝ)) : ℂ) + ((y : ℝ) : ℂ) * 𝒡))‖
         ≤ ‖(∫ x : ℝ in (0 : ℝ)..R,
-            newman_F f G T R ((x : ℂ) + (((-R : ℝ)) : ℂ) * Complex.I))
+            newman_F f G T R ((x : ℂ) + (((-R : ℝ)) : ℂ) * 𝒡))
           - (∫ x : ℝ in (0 : ℝ)..R,
-            newman_F f G T R ((x : ℂ) + (((R : ℝ)) : ℂ) * Complex.I))‖
-          + ‖Complex.I • (∫ y : ℝ in (-R)..R,
-            newman_F f G T R ((((R : ℝ)) : ℂ) + ((y : ℝ) : ℂ) * Complex.I))‖ :=
+            newman_F f G T R ((x : ℂ) + (((R : ℝ)) : ℂ) * 𝒡))‖
+          + ‖𝒡 • (∫ y : ℝ in (-R)..R,
+            newman_F f G T R ((((R : ℝ)) : ℂ) + ((y : ℝ) : ℂ) * 𝒡))‖ :=
           norm_add_le _ _
       _ ≤ ((2 * B / R) + (2 * B / R)) + (6 * B / R) := by
           rw [hsmul]
@@ -2509,15 +2478,15 @@ private lemma newman_far_left_bound (f : ℝ → ℂ) (B : ℝ)
     div_nonneg (mul_nonneg (by norm_num) hB) (sq_nonneg R)
   -- Pointwise bound on the horizontal sides; the endpoint `x = 0` uses
   -- `k_R(±R·I) = 0` since it is not covered by N6.
-  have hhor : ∀ s : ℝ, s = R ∨ s = -R → ∀ x ∈ Set.uIoc (-R) 0,
-      ‖newman_FT f T R ((x : ℂ) + ((s : ℝ) : ℂ) * Complex.I)‖ ≤ 2 * B / R ^ 2 := by
+  have hhor : ∀ s : ℝ, s = R ∨ s = -R → ∀ x ∈ 𝕀 (-R) 0,
+      ‖newman_FT f T R ((x : ℂ) + ((s : ℝ) : ℂ) * 𝒡)‖ ≤ 2 * B / R ^ 2 := by
     intro s hs x hx
-    rw [Set.uIoc_of_le (by linarith : -R ≤ (0 : ℝ))] at hx
-    obtain ⟨hxlo, hxhi⟩ := Set.mem_Ioc.mp hx
-    set z : ℂ := (x : ℂ) + ((s : ℝ) : ℂ) * Complex.I with hz
+    rw [𝔇 (by linarith : -R ≤ (0 : ℝ))] at hx
+    obtain ⟨hxlo, hxhi⟩ := 𝓣.mp hx
+    set z : ℂ := (x : ℂ) + ((s : ℝ) : ℂ) * 𝒡 with hz
     have hre : z.re = x := by simp [hz]
     have hF : ‖newman_FT f T R z‖
-        = ‖newman_partial f T z * Complex.exp (z * (T : ℂ))‖
+        = ‖newman_partial f T z * 𝒦 (z * (T           : ℂ))‖
           * ‖newman_kernel R z‖ := by
       unfold newman_FT
       rw [norm_mul]
@@ -2541,18 +2510,18 @@ private lemma newman_far_left_bound (f : ℝ → ℂ) (B : ℝ)
         rw [hxabs]
         field_simp
       rw [hF]
-      calc ‖newman_partial f T z * Complex.exp (z * (T : ℂ))‖ * ‖newman_kernel R z‖
+      calc ‖newman_partial f T z * 𝒦 (z * (T : ℂ))‖ * ‖newman_kernel R z‖
           ≤ (B / -x) * (2 * |x| / R ^ 2) :=
             mul_le_mul hN6 hN1 (norm_nonneg _) (div_nonneg hB (neg_nonneg.mpr hxneg.le))
         _ = 2 * B / R ^ 2 := hprod
   -- Pointwise bound on the left side.
-  have hver : ∀ y ∈ Set.uIoc (-R) R,
-      ‖newman_FT f T R ((((-R : ℝ)) : ℂ) + ((y : ℝ) : ℂ) * Complex.I)‖
+  have hver : ∀ y ∈ 𝕀 (-R) R,
+      ‖newman_FT f T R ((((-R : ℝ)) : ℂ) + ((y : ℝ) : ℂ) * 𝒡)‖
         ≤ 3 * B / R ^ 2 := by
     intro y hy
-    rw [Set.uIoc_of_le (by linarith : -R ≤ R)] at hy
-    have hyR : |y| ≤ R := abs_le.mpr ⟨(Set.mem_Ioc.mp hy).1.le, (Set.mem_Ioc.mp hy).2⟩
-    set z : ℂ := (((-R : ℝ)) : ℂ) + ((y : ℝ) : ℂ) * Complex.I with hz
+    rw [𝔇 (by linarith : -R ≤ R)] at hy
+    have hyR : |y| ≤ R := abs_le.mpr ⟨(𝓣.mp hy).1.le, (𝓣.mp hy).2⟩
+    set z : ℂ := (((-R : ℝ)) : ℂ) + ((y : ℝ) : ℂ) * 𝒡 with hz
     have hre : z.re = -R := by simp [hz]
     have hnegR : z.re < 0 := by rw [hre]; linarith
     have hN6 := newman_partial_bound_left f B hB hbound T hT z hnegR
@@ -2562,12 +2531,12 @@ private lemma newman_far_left_bound (f : ℝ → ℂ) (B : ℝ)
       calc R = |R| := (abs_of_pos hR).symm
         _ = |(-R : ℝ)| := by rw [abs_neg, abs_of_pos hR]
         _ = |z.re| := by rw [hre]
-        _ ≤ ‖z‖ := Complex.abs_re_le_norm z
+        _ ≤ ‖z‖ := 𝓸 z
     have hhi : ‖z‖ ≤ 2 * R := by
-      calc ‖z‖ ≤ ‖(((-R : ℝ)) : ℂ)‖ + ‖((y : ℝ) : ℂ) * Complex.I‖ :=
+      calc ‖z‖ ≤ ‖(((-R : ℝ)) : ℂ)‖ + ‖((y : ℝ) : ℂ) * 𝒡‖ :=
             norm_add_le _ _
         _ = |(-R : ℝ)| + |y| := by
-            simp only [norm_mul, Complex.norm_real, Real.norm_eq_abs, Complex.norm_I,
+            simp only [norm_mul, 𝓁, 𝒯, 𝓷,
               mul_one]
         _ ≤ R + R := by
             rw [abs_neg, abs_of_pos hR]
@@ -2577,18 +2546,18 @@ private lemma newman_far_left_bound (f : ℝ → ℂ) (B : ℝ)
     have hprod : B / R * (3 / R) = 3 * B / R ^ 2 := by
       field_simp
     have hF : ‖newman_FT f T R z‖
-        = ‖newman_partial f T z * Complex.exp (z * (T : ℂ))‖
+        = ‖newman_partial f T z * 𝒦 (z * (T : ℂ))‖
           * ‖newman_kernel R z‖ := by
       unfold newman_FT
       rw [norm_mul]
     rw [hF]
-    calc ‖newman_partial f T z * Complex.exp (z * (T : ℂ))‖ * ‖newman_kernel R z‖
+    calc ‖newman_partial f T z * 𝒦 (z * (T : ℂ))‖ * ‖newman_kernel R z‖
         ≤ (B / R) * (3 / R) :=
           mul_le_mul hN6 hN2 (norm_nonneg _) (div_nonneg hB hR.le)
       _ = 3 * B / R ^ 2 := hprod
   -- The three integral bounds.
   have hlo_int : ‖∫ x : ℝ in (-R)..(0 : ℝ),
-        newman_FT f T R ((x : ℂ) + (((-R : ℝ)) : ℂ) * Complex.I)‖ ≤ 2 * B / R := by
+        newman_FT f T R ((x : ℂ) + (((-R : ℝ)) : ℂ) * 𝒡)‖ ≤ 2 * B / R := by
     have h := intervalIntegral.norm_integral_le_of_norm_le_const
       (hhor (-R) (Or.inr rfl))
     have hlen : |(0 : ℝ) - -R| = R := by
@@ -2600,7 +2569,7 @@ private lemma newman_far_left_bound (f : ℝ → ℂ) (B : ℝ)
       field_simp
     rwa [hfin] at h
   have hhi_int : ‖∫ x : ℝ in (-R)..(0 : ℝ),
-        newman_FT f T R ((x : ℂ) + (((R : ℝ)) : ℂ) * Complex.I)‖ ≤ 2 * B / R := by
+        newman_FT f T R ((x : ℂ) + (((R : ℝ)) : ℂ) * 𝒡)‖ ≤ 2 * B / R := by
     have h := intervalIntegral.norm_integral_le_of_norm_le_const
       (hhor R (Or.inl rfl))
     have hlen : |(0 : ℝ) - -R| = R := by
@@ -2612,7 +2581,7 @@ private lemma newman_far_left_bound (f : ℝ → ℂ) (B : ℝ)
       field_simp
     rwa [hfin] at h
   have hv_int : ‖∫ y : ℝ in (-R)..R,
-        newman_FT f T R ((((-R : ℝ)) : ℂ) + ((y : ℝ) : ℂ) * Complex.I)‖
+        newman_FT f T R ((((-R : ℝ)) : ℂ) + ((y : ℝ) : ℂ) * 𝒡)‖
         ≤ 6 * B / R := by
     have h := intervalIntegral.norm_integral_le_of_norm_le_const hver
     have hlen : |R - -R| = 2 * R := by
@@ -2626,26 +2595,26 @@ private lemma newman_far_left_bound (f : ℝ → ℂ) (B : ℝ)
   -- Assembly.
   have hJF : newman_JF (newman_FT f T R) R
       = (∫ x : ℝ in (-R)..(0 : ℝ),
-          newman_FT f T R ((x : ℂ) + (((-R : ℝ)) : ℂ) * Complex.I))
+          newman_FT f T R ((x : ℂ) + (((-R : ℝ)) : ℂ) * 𝒡))
         - (∫ x : ℝ in (-R)..(0 : ℝ),
-          newman_FT f T R ((x : ℂ) + (((R : ℝ)) : ℂ) * Complex.I))
-        - Complex.I • (∫ y : ℝ in (-R)..R,
-          newman_FT f T R ((((-R : ℝ)) : ℂ) + ((y : ℝ) : ℂ) * Complex.I)) := rfl
-  have hsmul : ∀ X : ℂ, ‖Complex.I • X‖ = ‖X‖ := fun X => by
-    rw [norm_smul, Complex.norm_I, one_mul]
+          newman_FT f T R ((x : ℂ) + (((R : ℝ)) : ℂ) * 𝒡))
+        - 𝒡 • (∫ y : ℝ in (-R)..R,
+          newman_FT f T R ((((-R : ℝ)) : ℂ) + ((y : ℝ) : ℂ) * 𝒡)) := rfl
+  have hsmul : ∀ X : ℂ, ‖𝒡 • X‖ = ‖X‖ := fun X => by
+    rw [norm_smul, 𝓷, one_mul]
   rw [hJF]
   calc ‖(∫ x : ℝ in (-R)..(0 : ℝ),
-            newman_FT f T R ((x : ℂ) + (((-R : ℝ)) : ℂ) * Complex.I))
+            newman_FT f T R ((x : ℂ) + (((-R : ℝ)) : ℂ) * 𝒡))
           - (∫ x : ℝ in (-R)..(0 : ℝ),
-            newman_FT f T R ((x : ℂ) + (((R : ℝ)) : ℂ) * Complex.I))
-          - Complex.I • (∫ y : ℝ in (-R)..R,
-            newman_FT f T R ((((-R : ℝ)) : ℂ) + ((y : ℝ) : ℂ) * Complex.I))‖
+            newman_FT f T R ((x : ℂ) + (((R : ℝ)) : ℂ) * 𝒡))
+          - 𝒡 • (∫ y : ℝ in (-R)..R,
+            newman_FT f T R ((((-R : ℝ)) : ℂ) + ((y : ℝ) : ℂ) * 𝒡))‖
         ≤ ‖(∫ x : ℝ in (-R)..(0 : ℝ),
-            newman_FT f T R ((x : ℂ) + (((-R : ℝ)) : ℂ) * Complex.I))
+            newman_FT f T R ((x : ℂ) + (((-R : ℝ)) : ℂ) * 𝒡))
           - (∫ x : ℝ in (-R)..(0 : ℝ),
-            newman_FT f T R ((x : ℂ) + (((R : ℝ)) : ℂ) * Complex.I))‖
-          + ‖Complex.I • (∫ y : ℝ in (-R)..R,
-            newman_FT f T R ((((-R : ℝ)) : ℂ) + ((y : ℝ) : ℂ) * Complex.I))‖ :=
+            newman_FT f T R ((x : ℂ) + (((R : ℝ)) : ℂ) * 𝒡))‖
+          + ‖𝒡 • (∫ y : ℝ in (-R)..R,
+            newman_FT f T R ((((-R : ℝ)) : ℂ) + ((y : ℝ) : ℂ) * 𝒡))‖ :=
           norm_sub_le _ _
       _ ≤ ((2 * B / R) + (2 * B / R)) + (6 * B / R) := by
           rw [hsmul]
@@ -2658,46 +2627,46 @@ bound `M` for `‖G * k_R‖` on the three short segments. -/
 private lemma newman_JL_FG_bound_aux (G : ℂ → ℂ) (R δ M T : ℝ)
     (hδ : 0 < δ) (hδR : δ < R) (hT : 0 < T) (hM0 : 0 ≤ M)
     (hseg1 : ∀ x ∈ Set.Icc (-δ) 0,
-      ‖G (((x : ℝ) : ℂ) + (((-R : ℝ)) : ℂ) * Complex.I)
-        * newman_kernel R (((x : ℝ) : ℂ) + (((-R : ℝ)) : ℂ) * Complex.I)‖ ≤ M)
+      ‖G (((x : ℝ) : ℂ) + (((-R : ℝ)) : ℂ) * 𝒡)
+        * newman_kernel R (((x : ℝ) : ℂ) + (((-R : ℝ)) : ℂ) * 𝒡)‖ ≤ M)
     (hseg2 : ∀ x ∈ Set.Icc (-δ) 0,
-      ‖G (((x : ℝ) : ℂ) + (((R : ℝ)) : ℂ) * Complex.I)
-        * newman_kernel R (((x : ℝ) : ℂ) + (((R : ℝ)) : ℂ) * Complex.I)‖ ≤ M)
+      ‖G (((x : ℝ) : ℂ) + (((R : ℝ)) : ℂ) * 𝒡)
+        * newman_kernel R (((x : ℝ) : ℂ) + (((R : ℝ)) : ℂ) * 𝒡)‖ ≤ M)
     (hseg3 : ∀ y ∈ Set.Icc (-R) R,
-      ‖G ((((-δ : ℝ)) : ℂ) + ((y : ℝ) : ℂ) * Complex.I)
-        * newman_kernel R ((((-δ : ℝ)) : ℂ) + ((y : ℝ) : ℂ) * Complex.I)‖ ≤ M) :
+      ‖G ((((-δ : ℝ)) : ℂ) + ((y : ℝ) : ℂ) * 𝒡)
+        * newman_kernel R ((((-δ : ℝ)) : ℂ) + ((y : ℝ) : ℂ) * 𝒡)‖ ≤ M) :
     ‖newman_JL (newman_FG G T R) δ R‖
-      ≤ 2 * M / T + 2 * R * M * Real.exp (-δ * T) := by
+      ≤ 2 * M / T + 2 * R * M * 𝒠 (-δ * T) := by
   have hR : (0 : ℝ) < R := lt_trans hδ hδR
   have hnegδ : -δ ≤ (0 : ℝ) := neg_nonpos.mpr hδ.le
   have hRle : -R ≤ R := by linarith
   -- Norm of `F_G` in terms of `‖G * k_R‖`.
   have hFGnorm : ∀ z : ℂ, ‖newman_FG G T R z‖
-      = ‖G z * newman_kernel R z‖ * Real.exp (z.re * T) := by
+      = ‖G z * newman_kernel R z‖ * 𝒠 (z.re * T) := by
     intro z
-    have e1 : ‖Complex.exp (z * ((T : ℝ) : ℂ))‖ = Real.exp (z.re * T) := by
-      rw [Complex.norm_exp]
+    have e1 : ‖𝒦 (z * ((T : ℝ) : ℂ))‖ = 𝒠 (z.re * T) := by
+      rw [𝓏]
       congr 1
-      simp [Complex.mul_re, Complex.ofReal_re, Complex.ofReal_im]
+      simp [𝒰, 𝒪, 𝒨]
     simp only [newman_FG, norm_mul, e1]
     ring
   -- The exponential majorant is interval-integrable.
-  have hg_cont : Continuous (fun x : ℝ => M * Real.exp (T * x)) :=
+  have hg_cont : Continuous (fun x : ℝ => M * 𝒠 (T * x)) :=
     continuous_const.mul
-      (Real.continuous_exp.comp (continuous_const.mul continuous_id'))
-  have hg_int : IntervalIntegrable (fun x : ℝ => M * Real.exp (T * x))
+      (𝓯.comp (continuous_const.mul continuous_id'))
+  have hg_int : IntervalIntegrable (fun x : ℝ => M * 𝒠 (T * x))
       volume (-δ) 0 :=
     hg_cont.intervalIntegrable _ _
   -- Exact value of the majorant integral.
-  have hval : (∫ x : ℝ in (-δ)..(0 : ℝ), M * Real.exp (T * x))
-      = M * (T⁻¹ * (1 - Real.exp (T * -δ))) := by
+  have hval : (∫ x : ℝ in (-δ)..(0 : ℝ), M * 𝒠 (T * x))
+      = M * (T⁻¹ * (1 - 𝒠 (T * -δ))) := by
     rw [intervalIntegral.integral_const_mul,
       intervalIntegral.integral_comp_mul_left _ hT.ne', smul_eq_mul]
-    simp only [mul_zero, integral_exp, Real.exp_zero]
+    simp only [mul_zero, integral_exp, 𝓡]
   have hTδ : T * -δ = -δ * T := by ring
-  have hfin : M * (T⁻¹ * (1 - Real.exp (-δ * T))) ≤ M / T := by
-    have h1 : T⁻¹ * (1 - Real.exp (-δ * T)) ≤ T⁻¹ * 1 :=
-      mul_le_mul_of_nonneg_left (sub_le_self 1 (Real.exp_nonneg _))
+  have hfin : M * (T⁻¹ * (1 - 𝒠 (-δ * T))) ≤ M / T := by
+    have h1 : T⁻¹ * (1 - 𝒠 (-δ * T)) ≤ T⁻¹ * 1 :=
+      mul_le_mul_of_nonneg_left (sub_le_self 1 (𝒴 _))
         (inv_nonneg.mpr hT.le)
     rw [mul_one] at h1
     rw [div_eq_mul_inv]
@@ -2705,91 +2674,91 @@ private lemma newman_JL_FG_bound_aux (G : ℂ → ℂ) (R δ M T : ℝ)
   -- Estimate on one horizontal side.
   have hside : ∀ s : ℝ, s = R ∨ s = -R →
       (∀ x ∈ Set.Icc (-δ) 0,
-        ‖G (((x : ℝ) : ℂ) + ((s : ℝ) : ℂ) * Complex.I)
-          * newman_kernel R (((x : ℝ) : ℂ) + ((s : ℝ) : ℂ) * Complex.I)‖ ≤ M) →
+        ‖G (((x : ℝ) : ℂ) + ((s : ℝ) : ℂ) * 𝒡)
+          * newman_kernel R (((x : ℝ) : ℂ) + ((s : ℝ) : ℂ) * 𝒡)‖ ≤ M) →
       ‖∫ x : ℝ in (-δ)..(0 : ℝ),
-        newman_FG G T R (((x : ℝ) : ℂ) + ((s : ℝ) : ℂ) * Complex.I)‖ ≤ M / T := by
+        newman_FG G T R (((x : ℝ) : ℂ) + ((s : ℝ) : ℂ) * 𝒡)‖ ≤ M / T := by
     intro s hs hseg
     have hpt : ∀ᵐ x : ℝ ∂volume, x ∈ Set.Ioc (-δ) 0 →
-        ‖newman_FG G T R (((x : ℝ) : ℂ) + ((s : ℝ) : ℂ) * Complex.I)‖
-          ≤ M * Real.exp (T * x) := by
+        ‖newman_FG G T R (((x : ℝ) : ℂ) + ((s : ℝ) : ℂ) * 𝒡)‖
+          ≤ M * 𝒠 (T * x) := by
       apply ae_of_all
       intro x hx
-      have hxI : x ∈ Set.Icc (-δ) 0 := Set.Ioc_subset_Icc_self hx
-      have hre : ((((x : ℝ) : ℂ) + ((s : ℝ) : ℂ) * Complex.I)).re = x := by simp
-      have h1 : ‖G (((x : ℝ) : ℂ) + ((s : ℝ) : ℂ) * Complex.I)
-          * newman_kernel R (((x : ℝ) : ℂ) + ((s : ℝ) : ℂ) * Complex.I)‖ ≤ M :=
+      have hxI : x ∈ Set.Icc (-δ) 0 := 𝔕 hx
+      have hre : ((((x : ℝ) : ℂ) + ((s : ℝ) : ℂ) * 𝒡)).re = x := by simp
+      have h1 : ‖G (((x : ℝ) : ℂ) + ((s : ℝ) : ℂ) * 𝒡)
+          * newman_kernel R (((x : ℝ) : ℂ) + ((s : ℝ) : ℂ) * 𝒡)‖ ≤ M :=
         hseg x hxI
       rw [hFGnorm, hre, mul_comm x T]
-      exact mul_le_mul_of_nonneg_right h1 (Real.exp_nonneg _)
+      exact mul_le_mul_of_nonneg_right h1 (𝒴 _)
     have h := intervalIntegral.norm_integral_le_of_norm_le hnegδ hpt hg_int
     rw [hval, hTδ] at h
     exact le_trans h hfin
   -- Estimate on the left side.
   have hleft : ‖∫ y : ℝ in (-R)..R,
-        newman_FG G T R ((((-δ : ℝ)) : ℂ) + ((y : ℝ) : ℂ) * Complex.I)‖
-        ≤ 2 * R * M * Real.exp (-δ * T) := by
-    have hpt : ∀ y ∈ Set.uIoc (-R) R,
-        ‖newman_FG G T R ((((-δ : ℝ)) : ℂ) + ((y : ℝ) : ℂ) * Complex.I)‖
-          ≤ M * Real.exp (-δ * T) := by
+        newman_FG G T R ((((-δ : ℝ)) : ℂ) + ((y : ℝ) : ℂ) * 𝒡)‖
+        ≤ 2 * R * M * 𝒠 (-δ * T) := by
+    have hpt : ∀ y ∈ 𝕀 (-R) R,
+        ‖newman_FG G T R ((((-δ : ℝ)) : ℂ) + ((y : ℝ) : ℂ) * 𝒡)‖
+          ≤ M * 𝒠 (-δ * T) := by
       intro y hy
-      rw [Set.uIoc_of_le hRle] at hy
-      have hyI : y ∈ Set.Icc (-R) R := Set.Ioc_subset_Icc_self hy
-      have hre : (((((-δ : ℝ)) : ℂ) + ((y : ℝ) : ℂ) * Complex.I)).re = -δ := by
+      rw [𝔇 hRle] at hy
+      have hyI : y ∈ Set.Icc (-R) R := 𝔕 hy
+      have hre : (((((-δ : ℝ)) : ℂ) + ((y : ℝ) : ℂ) * 𝒡)).re = -δ := by
         simp
-      have h1 : ‖G ((((-δ : ℝ)) : ℂ) + ((y : ℝ) : ℂ) * Complex.I)
-          * newman_kernel R ((((-δ : ℝ)) : ℂ) + ((y : ℝ) : ℂ) * Complex.I)‖ ≤ M :=
+      have h1 : ‖G ((((-δ : ℝ)) : ℂ) + ((y : ℝ) : ℂ) * 𝒡)
+          * newman_kernel R ((((-δ : ℝ)) : ℂ) + ((y : ℝ) : ℂ) * 𝒡)‖ ≤ M :=
         hseg3 y hyI
       rw [hFGnorm, hre]
-      exact mul_le_mul_of_nonneg_right h1 (Real.exp_nonneg _)
+      exact mul_le_mul_of_nonneg_right h1 (𝒴 _)
     have h := intervalIntegral.norm_integral_le_of_norm_le_const hpt
     have hlen : |R - -R| = 2 * R := by
       rw [show (R - -R : ℝ) = 2 * R from by ring]
       exact abs_of_pos (by positivity)
     rw [hlen] at h
     calc ‖∫ y : ℝ in (-R)..R,
-            newman_FG G T R ((((-δ : ℝ)) : ℂ) + ((y : ℝ) : ℂ) * Complex.I)‖
-          ≤ M * Real.exp (-δ * T) * (2 * R) := h
-        _ = 2 * R * M * Real.exp (-δ * T) := by ring
+            newman_FG G T R ((((-δ : ℝ)) : ℂ) + ((y : ℝ) : ℂ) * 𝒡)‖
+          ≤ M * 𝒠 (-δ * T) * (2 * R) := h
+        _ = 2 * R * M * 𝒠 (-δ * T) := by ring
   -- Assembly.
   have hJL : newman_JL (newman_FG G T R) δ R
       = (∫ x : ℝ in (-δ)..(0 : ℝ),
-          newman_FG G T R (((x : ℝ) : ℂ) + (((-R : ℝ)) : ℂ) * Complex.I))
+          newman_FG G T R (((x : ℝ) : ℂ) + (((-R : ℝ)) : ℂ) * 𝒡))
         - (∫ x : ℝ in (-δ)..(0 : ℝ),
-          newman_FG G T R (((x : ℝ) : ℂ) + (((R : ℝ)) : ℂ) * Complex.I))
-        - Complex.I • (∫ y : ℝ in (-R)..R,
-          newman_FG G T R ((((-δ : ℝ)) : ℂ) + ((y : ℝ) : ℂ) * Complex.I)) := rfl
-  have hsmul : ∀ X : ℂ, ‖Complex.I • X‖ = ‖X‖ := fun X => by
-    rw [norm_smul, Complex.norm_I, one_mul]
+          newman_FG G T R (((x : ℝ) : ℂ) + (((R : ℝ)) : ℂ) * 𝒡))
+        - 𝒡 • (∫ y : ℝ in (-R)..R,
+          newman_FG G T R ((((-δ : ℝ)) : ℂ) + ((y : ℝ) : ℂ) * 𝒡)) := rfl
+  have hsmul : ∀ X : ℂ, ‖𝒡 • X‖ = ‖X‖ := fun X => by
+    rw [norm_smul, 𝓷, one_mul]
   rw [hJL]
   calc ‖(∫ x : ℝ in (-δ)..(0 : ℝ),
-            newman_FG G T R (((x : ℝ) : ℂ) + (((-R : ℝ)) : ℂ) * Complex.I))
+            newman_FG G T R (((x : ℝ) : ℂ) + (((-R : ℝ)) : ℂ) * 𝒡))
           - (∫ x : ℝ in (-δ)..(0 : ℝ),
-            newman_FG G T R (((x : ℝ) : ℂ) + (((R : ℝ)) : ℂ) * Complex.I))
-          - Complex.I • (∫ y : ℝ in (-R)..R,
-            newman_FG G T R ((((-δ : ℝ)) : ℂ) + ((y : ℝ) : ℂ) * Complex.I))‖
+            newman_FG G T R (((x : ℝ) : ℂ) + (((R : ℝ)) : ℂ) * 𝒡))
+          - 𝒡 • (∫ y : ℝ in (-R)..R,
+            newman_FG G T R ((((-δ : ℝ)) : ℂ) + ((y : ℝ) : ℂ) * 𝒡))‖
         ≤ ‖(∫ x : ℝ in (-δ)..(0 : ℝ),
-            newman_FG G T R (((x : ℝ) : ℂ) + (((-R : ℝ)) : ℂ) * Complex.I))
+            newman_FG G T R (((x : ℝ) : ℂ) + (((-R : ℝ)) : ℂ) * 𝒡))
           - (∫ x : ℝ in (-δ)..(0 : ℝ),
-            newman_FG G T R (((x : ℝ) : ℂ) + (((R : ℝ)) : ℂ) * Complex.I))‖
-          + ‖Complex.I • (∫ y : ℝ in (-R)..R,
-            newman_FG G T R ((((-δ : ℝ)) : ℂ) + ((y : ℝ) : ℂ) * Complex.I))‖ :=
+            newman_FG G T R (((x : ℝ) : ℂ) + (((R : ℝ)) : ℂ) * 𝒡))‖
+          + ‖𝒡 • (∫ y : ℝ in (-R)..R,
+            newman_FG G T R ((((-δ : ℝ)) : ℂ) + ((y : ℝ) : ℂ) * 𝒡))‖ :=
           norm_sub_le _ _
-      _ ≤ (M / T + M / T) + (2 * R * M * Real.exp (-δ * T)) := by
+      _ ≤ (M / T + M / T) + (2 * R * M * 𝒠 (-δ * T)) := by
           rw [hsmul]
           exact (add_le_add (norm_sub_le _ _) le_rfl).trans
             (add_le_add
               (add_le_add (hside (-R) (Or.inr rfl) hseg1)
                 (hside R (Or.inl rfl) hseg2))
               hleft)
-      _ = 2 * M / T + 2 * R * M * Real.exp (-δ * T) := by ring
+      _ = 2 * M / T + 2 * R * M * 𝒠 (-δ * T) := by ring
 
 /-- The uniform bound `M` for the left part, from compactness. -/
 private lemma newman_left_part_bound (G : ℂ → ℂ) (R δ : ℝ) (hδ : 0 < δ) (hδR : δ < R)
     (hmem : ∀ z : ℂ, -δ ≤ z.re → z.re ≤ R → |z.im| ≤ R → AnalyticAt ℂ G z) :
     ∃ M : ℝ, 0 ≤ M ∧ ∀ T : ℝ, 0 < T →
       ‖newman_JL (newman_FG G T R) δ R‖
-        ≤ 2 * M / T + 2 * R * M * Real.exp (-δ * T) := by
+        ≤ 2 * M / T + 2 * R * M * 𝒠 (-δ * T) := by
   have hR : (0 : ℝ) < R := lt_trans hδ hδR
   have hRne : (-R : ℝ) ≠ 0 := neg_ne_zero.mpr hR.ne'
   have hδne : (-δ : ℝ) ≠ 0 := ne_of_lt (by linarith : -δ < 0)
@@ -2813,56 +2782,56 @@ private lemma newman_left_part_bound (G : ℂ → ℂ) (R δ : ℝ) (hδ : 0 < �
   have hk_cont : ContinuousOn (newman_kernel R) {z | z ≠ 0} := hk.continuousOn
   -- The three segments land in the analyticity set.
   have hsegU : ∀ x ∈ Set.Icc (-δ) 0, ∀ s : ℝ, |s| = R →
-      (((x : ℝ) : ℂ) + ((s : ℝ) : ℂ) * Complex.I) ∈ {z | AnalyticAt ℂ G z} := by
+      (((x : ℝ) : ℂ) + ((s : ℝ) : ℂ) * 𝒡) ∈ {z | AnalyticAt ℂ G z} := by
     intro x hx s hs
-    obtain ⟨hx1, hx2⟩ := Set.mem_Icc.mp hx
-    have hre : ((((x : ℝ) : ℂ) + ((s : ℝ) : ℂ) * Complex.I)).re = x := by simp
-    have him : ((((x : ℝ) : ℂ) + ((s : ℝ) : ℂ) * Complex.I)).im = s := by simp
-    have e1 : -δ ≤ ((((x : ℝ) : ℂ) + ((s : ℝ) : ℂ) * Complex.I)).re := by
+    obtain ⟨hx1, hx2⟩ := 𝒾.mp hx
+    have hre : ((((x : ℝ) : ℂ) + ((s : ℝ) : ℂ) * 𝒡)).re = x := by simp
+    have him : ((((x : ℝ) : ℂ) + ((s : ℝ) : ℂ) * 𝒡)).im = s := by simp
+    have e1 : -δ ≤ ((((x : ℝ) : ℂ) + ((s : ℝ) : ℂ) * 𝒡)).re := by
       rw [hre]; exact hx1
-    have e2 : ((((x : ℝ) : ℂ) + ((s : ℝ) : ℂ) * Complex.I)).re ≤ R := by
+    have e2 : ((((x : ℝ) : ℂ) + ((s : ℝ) : ℂ) * 𝒡)).re ≤ R := by
       rw [hre]; exact le_trans hx2 hR.le
-    have e3 : |((((x : ℝ) : ℂ) + ((s : ℝ) : ℂ) * Complex.I)).im| ≤ R := by
+    have e3 : |((((x : ℝ) : ℂ) + ((s : ℝ) : ℂ) * 𝒡)).im| ≤ R := by
       rw [him, hs]
     exact hmem _ e1 e2 e3
   have hvsegU : ∀ y ∈ Set.Icc (-R) R,
-      ((((-δ : ℝ)) : ℂ) + ((y : ℝ) : ℂ) * Complex.I)
+      ((((-δ : ℝ)) : ℂ) + ((y : ℝ) : ℂ) * 𝒡)
         ∈ {z | AnalyticAt ℂ G z} := by
     intro y hy
-    obtain ⟨hy1, hy2⟩ := Set.mem_Icc.mp hy
-    have hre : (((((-δ : ℝ)) : ℂ) + ((y : ℝ) : ℂ) * Complex.I)).re = -δ := by simp
-    have him : (((((-δ : ℝ)) : ℂ) + ((y : ℝ) : ℂ) * Complex.I)).im = y := by simp
-    have e1 : -δ ≤ (((((-δ : ℝ)) : ℂ) + ((y : ℝ) : ℂ) * Complex.I)).re := by
+    obtain ⟨hy1, hy2⟩ := 𝒾.mp hy
+    have hre : (((((-δ : ℝ)) : ℂ) + ((y : ℝ) : ℂ) * 𝒡)).re = -δ := by simp
+    have him : (((((-δ : ℝ)) : ℂ) + ((y : ℝ) : ℂ) * 𝒡)).im = y := by simp
+    have e1 : -δ ≤ (((((-δ : ℝ)) : ℂ) + ((y : ℝ) : ℂ) * 𝒡)).re := by
       rw [hre]
-    have e2 : (((((-δ : ℝ)) : ℂ) + ((y : ℝ) : ℂ) * Complex.I)).re ≤ R := by
+    have e2 : (((((-δ : ℝ)) : ℂ) + ((y : ℝ) : ℂ) * 𝒡)).re ≤ R := by
       rw [hre]; linarith
-    have e3 : |(((((-δ : ℝ)) : ℂ) + ((y : ℝ) : ℂ) * Complex.I)).im| ≤ R := by
+    have e3 : |(((((-δ : ℝ)) : ℂ) + ((y : ℝ) : ℂ) * 𝒡)).im| ≤ R := by
       rw [him]; exact abs_le.mpr ⟨hy1, hy2⟩
     exact hmem _ e1 e2 e3
   -- Continuity of `G * k_R` along the three segments.
   have hc1 : ContinuousOn (fun x : ℝ =>
-      G (((x : ℝ) : ℂ) + (((-R : ℝ)) : ℂ) * Complex.I)
-        * newman_kernel R (((x : ℝ) : ℂ) + (((-R : ℝ)) : ℂ) * Complex.I))
+      G (((x : ℝ) : ℂ) + (((-R : ℝ)) : ℂ) * 𝒡)
+        * newman_kernel R (((x : ℝ) : ℂ) + (((-R : ℝ)) : ℂ) * 𝒡))
       (Set.Icc (-δ) 0) := by
-    exact ((hGcont.comp ((newman_hor_cont (-R)).continuousOn.mono (Set.subset_univ _))
+    exact ((hGcont.comp ((newman_hor_cont (-R)).continuousOn.mono (𝓀 _))
       (fun x hx => hsegU x hx (-R) habsRm)).mul
-      (hk_cont.comp ((newman_hor_cont (-R)).continuousOn.mono (Set.subset_univ _))
+      (hk_cont.comp ((newman_hor_cont (-R)).continuousOn.mono (𝓀 _))
         (fun x _ => newman_hor_ne (-R) hRne x)))
   have hc2 : ContinuousOn (fun x : ℝ =>
-      G (((x : ℝ) : ℂ) + (((R : ℝ)) : ℂ) * Complex.I)
-        * newman_kernel R (((x : ℝ) : ℂ) + (((R : ℝ)) : ℂ) * Complex.I))
+      G (((x : ℝ) : ℂ) + (((R : ℝ)) : ℂ) * 𝒡)
+        * newman_kernel R (((x : ℝ) : ℂ) + (((R : ℝ)) : ℂ) * 𝒡))
       (Set.Icc (-δ) 0) := by
-    exact ((hGcont.comp ((newman_hor_cont R).continuousOn.mono (Set.subset_univ _))
+    exact ((hGcont.comp ((newman_hor_cont R).continuousOn.mono (𝓀 _))
       (fun x hx => hsegU x hx R habsRp)).mul
-      (hk_cont.comp ((newman_hor_cont R).continuousOn.mono (Set.subset_univ _))
+      (hk_cont.comp ((newman_hor_cont R).continuousOn.mono (𝓀 _))
         (fun x _ => newman_hor_ne R hR.ne' x)))
   have hc3 : ContinuousOn (fun y : ℝ =>
-      G ((((-δ : ℝ)) : ℂ) + ((y : ℝ) : ℂ) * Complex.I)
-        * newman_kernel R ((((-δ : ℝ)) : ℂ) + ((y : ℝ) : ℂ) * Complex.I))
+      G ((((-δ : ℝ)) : ℂ) + ((y : ℝ) : ℂ) * 𝒡)
+        * newman_kernel R ((((-δ : ℝ)) : ℂ) + ((y : ℝ) : ℂ) * 𝒡))
       (Set.Icc (-R) R) := by
-    exact ((hGcont.comp ((newman_ver_cont (-δ)).continuousOn.mono (Set.subset_univ _))
+    exact ((hGcont.comp ((newman_ver_cont (-δ)).continuousOn.mono (𝓀 _))
       (fun y hy => hvsegU y hy)).mul
-      (hk_cont.comp ((newman_ver_cont (-δ)).continuousOn.mono (Set.subset_univ _))
+      (hk_cont.comp ((newman_ver_cont (-δ)).continuousOn.mono (𝓀 _))
         (fun y _ => newman_ver_ne (-δ) hδne y)))
   obtain ⟨C₁, hC₁⟩ := isCompact_Icc.exists_bound_of_continuousOn hc1
   obtain ⟨C₂, hC₂⟩ := isCompact_Icc.exists_bound_of_continuousOn hc2
@@ -2886,7 +2855,7 @@ private lemma newman_left_part_bound (G : ℂ → ℂ) (R δ : ℝ) (hδ : 0 < �
 
 /-- The Newman estimate. -/
 private lemma newman_newman_estimate (f : ℝ → ℂ) (B : ℝ)
-    (hfmeas : AEStronglyMeasurable f (MeasureTheory.volume.restrict (Set.Ioi 0)))
+    (hfmeas : AEStronglyMeasurable f (𝒱.restrict (Set.Ioi 0)))
     (hB : 0 ≤ B) (hbound : ∀ t : ℝ, 0 ≤ t → ‖f t‖ ≤ B)
     (G : ℂ → ℂ)
     (hG_analytic : AnalyticOnNhd ℂ G {s | 0 ≤ s.re})
@@ -2894,7 +2863,7 @@ private lemma newman_newman_estimate (f : ℝ → ℂ) (B : ℝ)
     (R : ℝ) (hR : 0 < R) :
     ∃ δ M : ℝ, 0 < δ ∧ δ < R ∧ 0 ≤ M ∧ ∀ T : ℝ, 0 < T →
       2 * Real.pi * ‖G 0 - newman_partial f T 0‖
-        ≤ 20 * B / R + 2 * M / T + 2 * R * M * Real.exp (-δ * T) := by
+        ≤ 20 * B / R + 2 * M / T + 2 * R * M * 𝒠 (-δ * T) := by
   obtain ⟨δ, hδ, hδR, hmem⟩ := newman_exists_delta G hG_analytic R hR
   obtain ⟨M, hM0, hM⟩ := newman_left_part_bound G R δ hδ hδR hmem
   refine ⟨δ, M, hδ, hδR, hM0, fun T hT => ?_⟩
@@ -2904,46 +2873,45 @@ private lemma newman_newman_estimate (f : ℝ → ℂ) (B : ℝ)
   have h13 := newman_far_left_bound f B hB hbound R T hR hT0
   have h14 := hM T hT
   have h2 : ‖(2 : ℂ)‖ = 2 := RCLike.norm_two
-  have hnorm : ‖2 * Real.pi * Complex.I * (G 0 - newman_partial f T 0)‖
+  have hnorm : ‖2 * Real.pi * 𝒡 * (G 0 - newman_partial f T 0)‖
       = 2 * Real.pi * ‖G 0 - newman_partial f T 0‖ := by
-    rw [norm_mul, norm_mul, norm_mul, h2, Complex.norm_I, mul_one,
-      Complex.norm_real, Real.norm_eq_abs, abs_of_pos Real.pi_pos]
+    rw [norm_mul, norm_mul, norm_mul, h2, 𝓷, mul_one, 𝓁, 𝒯, abs_of_pos 𝕓]
   rw [← hnorm, hN11]
   calc ‖newman_JR (newman_F f G T R) R + newman_JL (newman_FG G T R) δ R
           - newman_JF (newman_FT f T R) R‖
         ≤ ‖newman_JR (newman_F f G T R) R‖ + ‖newman_JL (newman_FG G T R) δ R‖
           + ‖newman_JF (newman_FT f T R) R‖ := by
           exact (norm_sub_le _ _).trans (add_le_add (norm_add_le _ _) le_rfl)
-      _ ≤ (10 * B / R) + (2 * M / T + 2 * R * M * Real.exp (-δ * T))
+      _ ≤ (10 * B / R) + (2 * M / T + 2 * R * M * 𝒠 (-δ * T))
           + (10 * B / R) :=
           add_le_add (add_le_add h12 h14) h13
-      _ = 20 * B / R + 2 * M / T + 2 * R * M * Real.exp (-δ * T) := by ring
+      _ = 20 * B / R + 2 * M / T + 2 * R * M * 𝒠 (-δ * T) := by ring
 
 /-- Newman's Tauberian theorem: a bounded measurable function on the positive ray
 whose Laplace transform extends analytically to the closed right half-plane has
 convergent partial integrals tending to the value at zero. -/
 theorem newman_tauberian (f : ℝ → ℂ) (B : ℝ)
-    (hfmeas : AEStronglyMeasurable f (MeasureTheory.volume.restrict (Set.Ioi 0)))
+    (hfmeas : AEStronglyMeasurable f (𝒱.restrict (Set.Ioi 0)))
     (hB : 0 ≤ B) (hbound : ∀ t : ℝ, 0 ≤ t → ‖f t‖ ≤ B)
     (G : ℂ → ℂ)
     (hG_analytic : AnalyticOnNhd ℂ G {s | 0 ≤ s.re})
     (hG : ∀ s : ℂ, 0 < s.re → HasLaplace f s (G s)) :
-    Filter.Tendsto (fun T : ℝ => ∫ t : ℝ in (0 : ℝ)..T, f t)
-      Filter.atTop (𝓝 (G 0)) := by
+    𝒥 (fun T : ℝ => ∫ t : ℝ in (0 : ℝ)..T, f t)
+      𝒤 (𝓝 (G 0)) := by
   -- The partial transform at `0` is the ordinary integral.
   have hpart0 : ∀ T : ℝ, newman_partial f T 0 = ∫ t : ℝ in (0 : ℝ)..T, f t := by
     intro T
-    have heq : (fun t : ℝ => Complex.exp (-(0 : ℂ) * (t : ℂ)) * f t) = f := by
+    have heq : (fun t : ℝ => 𝒦 (-(0 : ℂ) * (t : ℂ)) * f t) = f := by
       funext t
-      simp only [neg_zero, zero_mul, Complex.exp_zero, one_mul]
+      simp only [neg_zero, zero_mul, 𝕝, one_mul]
     unfold newman_partial
     rw [heq]
-  suffices hsuff : Filter.Tendsto (fun T : ℝ => newman_partial f T 0)
-      Filter.atTop (𝓝 (G 0)) by
-    exact Filter.Tendsto.congr hpart0 hsuff
+  suffices hsuff : 𝒥 (fun T : ℝ => newman_partial f T 0)
+      𝒤 (𝓝 (G 0)) by
+    exact 𝕶 hpart0 hsuff
   rw [Metric.tendsto_atTop]
   intro ε hε
-  have hπε : (0 : ℝ) < Real.pi * ε := mul_pos Real.pi_pos hε
+  have hπε : (0 : ℝ) < Real.pi * ε := mul_pos 𝕓 hε
   -- Choice of `R` making `20 * B / R < π * ε`.
   set R : ℝ := max 1 (20 * B / (Real.pi * ε) + 1) with hR
   have hR0 : (0 : ℝ) < R := lt_of_lt_of_le zero_lt_one (le_max_left _ _)
@@ -2959,8 +2927,8 @@ theorem newman_tauberian (f : ℝ → ℂ) (B : ℝ)
   obtain ⟨δ, M, hδ, hδR, hM0, hest⟩ :=
     newman_newman_estimate f B hfmeas hB hbound G hG_analytic hG R hR0
   -- The `M`-terms tend to `0`.
-  have hlim1 : Filter.Tendsto (fun T : ℝ => 2 * M / T) Filter.atTop (𝓝 0) := by
-    have h : Filter.Tendsto (fun T : ℝ => (2 * M) * T⁻¹) Filter.atTop
+  have hlim1 : 𝒥 (fun T : ℝ => 2 * M / T) 𝒤 (𝓝 0) := by
+    have h : 𝒥 (fun T : ℝ => (2 * M) * T⁻¹) 𝒤
         (𝓝 ((2 * M) * 0)) :=
       tendsto_const_nhds.mul tendsto_inv_atTop_zero
     rw [mul_zero] at h
@@ -2968,32 +2936,31 @@ theorem newman_tauberian (f : ℝ → ℂ) (B : ℝ)
       funext fun T => div_eq_mul_inv _ _
     rw [e]
     exact h
-  have hδT : Filter.Tendsto (fun T : ℝ => δ * T) Filter.atTop Filter.atTop :=
-    Filter.Tendsto.const_mul_atTop hδ tendsto_id
-  have hexp0 : Filter.Tendsto (fun T : ℝ => Real.exp (-(δ * T))) Filter.atTop
+  have hδT : 𝒥 (fun T : ℝ => δ * T) 𝒤 𝒤 := 𝕵 hδ tendsto_id
+  have hexp0 : 𝒥 (fun T : ℝ => 𝒠 (-(δ * T))) 𝒤
       (𝓝 0) :=
-    Real.tendsto_exp_neg_atTop_nhds_zero.comp hδT
-  have hlim2 : Filter.Tendsto (fun T : ℝ => 2 * R * M * Real.exp (-δ * T))
-      Filter.atTop (𝓝 0) := by
-    have h : Filter.Tendsto (fun T : ℝ => (2 * R * M) * Real.exp (-(δ * T)))
-        Filter.atTop (𝓝 ((2 * R * M) * 0)) :=
+    Ĕ.comp hδT
+  have hlim2 : 𝒥 (fun T : ℝ => 2 * R * M * 𝒠 (-δ * T))
+      𝒤 (𝓝 0) := by
+    have h : 𝒥 (fun T : ℝ => (2 * R * M) * 𝒠 (-(δ * T)))
+        𝒤 (𝓝 ((2 * R * M) * 0)) :=
       tendsto_const_nhds.mul hexp0
     rw [mul_zero] at h
-    have e : (fun T : ℝ => 2 * R * M * Real.exp (-δ * T))
-        = fun T => (2 * R * M) * Real.exp (-(δ * T)) := by
+    have e : (fun T : ℝ => 2 * R * M * 𝒠 (-δ * T))
+        = fun T => (2 * R * M) * 𝒠 (-(δ * T)) := by
       funext T
       rw [neg_mul]
     rw [e]
     exact h
-  have hlim : Filter.Tendsto
-      (fun T : ℝ => 2 * M / T + 2 * R * M * Real.exp (-δ * T))
-      Filter.atTop (𝓝 (0 + 0)) :=
+  have hlim : 𝒥
+      (fun T : ℝ => 2 * M / T + 2 * R * M * 𝒠 (-δ * T))
+      𝒤 (𝓝 (0 + 0)) :=
     hlim1.add hlim2
   rw [add_zero] at hlim
   have hev := hlim.eventually_lt_const hπε
-  have hev0 : ∀ᶠ T : ℝ in Filter.atTop, 0 < T := Filter.eventually_gt_atTop 0
+  have hev0 : ∀ᶠ T : ℝ in 𝒤, 0 < T := 𝓃 0
   have hev2 := hev.and hev0
-  rw [Filter.eventually_atTop] at hev2
+  rw [𝓳] at hev2
   obtain ⟨N', hN'⟩ := hev2
   refine ⟨max N' 1, fun T hT => ?_⟩
   have hTN : T ≥ N' := le_trans (le_max_left _ _) hT
@@ -3002,7 +2969,7 @@ theorem newman_tauberian (f : ℝ → ℂ) (B : ℝ)
   obtain ⟨hlt, -⟩ := hN' T hTN
   have hestT := hest T hTpos
   have h3 : 2 * Real.pi * ‖G 0 - newman_partial f T 0‖ < 2 * (Real.pi * ε) := by
-    have h2 : 20 * B / R + (2 * M / T + 2 * R * M * Real.exp (-δ * T))
+    have h2 : 20 * B / R + (2 * M / T + 2 * R * M * 𝒠 (-δ * T))
         < 2 * (Real.pi * ε) := by
       linarith [hBR, hlt]
     linarith [hestT, h2]
@@ -3010,7 +2977,7 @@ theorem newman_tauberian (f : ℝ → ℂ) (B : ℝ)
     by_contra hcon
     push Not at hcon
     have hle : 2 * Real.pi * ε ≤ 2 * Real.pi * ‖G 0 - newman_partial f T 0‖ :=
-      mul_le_mul_of_nonneg_left hcon (by linarith [Real.pi_pos])
+      mul_le_mul_of_nonneg_left hcon (by linarith [𝕓])
     linarith [h3, hle]
   rw [dist_eq_norm, norm_sub_rev]
   exact h4
@@ -3032,39 +2999,36 @@ namespace Chebyshev
 private lemma wpa_psiResidueClass_nonneg {q : ℕ} (b : ZMod q) (x : ℝ) :
     0 ≤ psiResidueClass b x := by
   unfold psiResidueClass
-  exact Finset.sum_nonneg fun n _ =>
-    ArithmeticFunction.vonMangoldt.residueClass_nonneg b n
+  exact 𝓅 fun n _ => 𝒿 b n
 
 /-- The residue-class psi function is bounded by the full psi function. -/
 private lemma wpa_psiResidueClass_le_psi {q : ℕ} (b : ZMod q) (x : ℝ) :
     psiResidueClass b x ≤ psi x := by
   simp only [psiResidueClass, psi]
-  exact Finset.sum_le_sum fun n _ =>
-    ArithmeticFunction.vonMangoldt.residueClass_le b n
+  exact 𝓆 fun n _ => 𝓮 b n
 
 /-- Monotonicity of the residue-class psi function. -/
 private lemma wpa_psiResidueClass_mono {q : ℕ} (b : ZMod q) :
     Monotone (psiResidueClass b) := by
   intro x y hxy
   simp only [psiResidueClass]
-  apply Finset.sum_le_sum_of_subset_of_nonneg
-  · exact Finset.Ioc_subset_Ioc (by rfl) (by gcongr)
+  apply 𝒺
+  · exact 𝓼 (by rfl) (by gcongr)
   · intro n _ _
-    exact ArithmeticFunction.vonMangoldt.residueClass_nonneg b n
+    exact 𝒿 b n
 
 /-- Linear upper bound for the residue-class psi function. -/
 private lemma wpa_psiResidueClass_le_mul_self {q : ℕ} (b : ZMod q) {x : ℝ}
     (hx : 0 ≤ x) :
-    psiResidueClass b x ≤ (Real.log 4 + 4) * x :=
+    psiResidueClass b x ≤ (𝒝 4 + 4) * x :=
   le_trans (wpa_psiResidueClass_le_psi b x) (psi_le_const_mul_self hx)
 
 /-- The residue-class psi function at a natural number is a sum over `Icc 1 n`. -/
 private lemma wpa_psiResidueClass_natCast_eq {q : ℕ} (b : ZMod q) (n : ℕ) :
     psiResidueClass b (n : ℝ)
-      = ∑ k ∈ Finset.Icc 1 n,
-        ArithmeticFunction.vonMangoldt.residueClass b k := by
+      = ∑ k ∈ 𝒳 1 n, 𝒞 b k := by
   simp only [psiResidueClass, Nat.floor_natCast,
-    ← Finset.Icc_add_one_left_eq_Ioc]
+    ← 𝔪]
   rfl
 
 /-- `LFunctionTrivChar₁` does not vanish on `re s ≥ 1`. -/
@@ -3081,92 +3045,89 @@ private lemma wpa_LFunctionTrivChar₁_ne_zero {q : ℕ} [NeZero q] {s : ℂ}
 /-- Laplace transform of a partial-sum function in exponential time. -/
 private lemma wpa_hasLaplace_partialSum_exp (f : ℕ → ℝ) (hf : ∀ n, 0 ≤ f n)
     (C : ℝ) (hC : 0 ≤ C)
-    (hbound : ∀ n : ℕ, ∑ k ∈ Finset.Icc 1 n, f k ≤ C * (n : ℝ))
+    (hbound : ∀ n : ℕ, ∑ k ∈ 𝒳 1 n, f k ≤ C * (n : ℝ))
     (s : ℂ) (hs : 1 < s.re) :
-    HasLaplace (fun t : ℝ => ((∑ k ∈ Finset.Icc 1 ⌊Real.exp t⌋₊, f k : ℝ) : ℂ))
+    HasLaplace (fun t : ℝ => ((∑ k ∈ 𝒳 1 ⌊𝒠 t⌋₊, f k : ℝ) : ℂ))
       s (LSeries (fun n => (f n : ℂ)) s / s) := by
   have hs0 : s ≠ 0 := by
     intro h0
-    rw [h0, Complex.zero_re] at hs
+    rw [h0, 𝓿] at hs
     norm_num at hs
-  have hmono : Monotone (fun t : ℝ => ∑ k ∈ Finset.Icc 1 ⌊Real.exp t⌋₊, f k) := by
+  have hmono : Monotone (fun t : ℝ => ∑ k ∈ 𝒳 1 ⌊𝒠 t⌋₊, f k) := by
     intro t₁ t₂ h
-    apply Finset.sum_le_sum_of_subset_of_nonneg
-    · exact Finset.Icc_subset_Icc le_rfl
-        (Nat.floor_mono (Real.exp_le_exp.mpr h))
+    apply 𝒺
+    · exact Ď le_rfl
+        (𝔈 (𝔴.mpr h))
     · intro k _ _
       exact hf k
   have hb : ∀ t : ℝ, 0 ≤ t →
-      ‖(((∑ k ∈ Finset.Icc 1 ⌊Real.exp t⌋₊, f k : ℝ)) : ℂ)‖
-        ≤ C * Real.exp (1 * t) := by
+      ‖(((∑ k ∈ 𝒳 1 ⌊𝒠 t⌋₊, f k : ℝ)) : ℂ)‖
+        ≤ C * 𝒠 (1 * t) := by
     intro t _
-    rw [Complex.norm_real, Real.norm_eq_abs,
-      abs_of_nonneg (Finset.sum_nonneg fun k _ => hf k)]
-    calc (∑ k ∈ Finset.Icc 1 ⌊Real.exp t⌋₊, f k)
-        ≤ C * (⌊Real.exp t⌋₊ : ℝ) := hbound _
-      _ ≤ C * Real.exp t := by
+    rw [𝓁, 𝒯,
+      abs_of_nonneg (𝓅 fun k _ => hf k)]
+    calc (∑ k ∈ 𝒳 1 ⌊𝒠 t⌋₊, f k)
+        ≤ C * (⌊𝒠 t⌋₊ : ℝ) := hbound _
+      _ ≤ C * 𝒠 t := by
           apply mul_le_mul_of_nonneg_left _ hC
-          exact Nat.floor_le (le_of_lt (Real.exp_pos t))
-      _ = C * Real.exp (1 * t) := by rw [one_mul]
+          exact 𝓎 (le_of_lt (𝒹 t))
+      _ = C * 𝒠 (1 * t) := by rw [one_mul]
   have hmeas : AEStronglyMeasurable
-      (fun t : ℝ => ((∑ k ∈ Finset.Icc 1 ⌊Real.exp t⌋₊, f k : ℝ) : ℂ))
-      (MeasureTheory.volume.restrict (Set.Ioi 0)) :=
-    (Complex.continuous_ofReal.measurable.comp
+      (fun t : ℝ => ((∑ k ∈ 𝒳 1 ⌊𝒠 t⌋₊, f k : ℝ) : ℂ))
+      (𝒱.restrict (Set.Ioi 0)) :=
+    (𝒲.measurable.comp
       hmono.measurable).aestronglyMeasurable
   have hconv : LaplaceConvergent
-      (fun t : ℝ => ((∑ k ∈ Finset.Icc 1 ⌊Real.exp t⌋₊, f k : ℝ) : ℂ)) s :=
+      (fun t : ℝ => ((∑ k ∈ 𝒳 1 ⌊𝒠 t⌋₊, f k : ℝ) : ℂ)) s :=
     laplaceConvergent_of_norm_le_exp _ 1 C hmeas hC hb hs
-  have hO : (fun n => ∑ k ∈ Finset.Icc 1 n, f k) =O[atTop]
+  have hO : (fun n => ∑ k ∈ 𝒳 1 n, f k) =O[atTop]
       fun n => (n : ℝ) ^ (1 : ℝ) := by
     apply Asymptotics.IsBigO.of_bound C
     filter_upwards with n
-    rw [Real.norm_eq_abs,
-      abs_of_nonneg (Finset.sum_nonneg fun k _ => hf k),
-      Real.norm_eq_abs,
-      abs_of_nonneg (Real.rpow_nonneg (Nat.cast_nonneg n) _),
-      Real.rpow_one]
+    rw [𝒯,
+      abs_of_nonneg (𝓅 fun k _ => hf k), 𝒯,
+      abs_of_nonneg (𝔮 (𝒵 n) _), 𝔋]
     exact hbound n
   have hL := LSeries_eq_mul_integral_of_nonneg f zero_le_one hs hO hf
-  have hchange := MeasureTheory.integral_comp_exp_Ioi
-    (fun y : ℝ => (∑ k ∈ Finset.Icc 1 ⌊y⌋₊, (f k : ℂ)) *
+  have hchange := 𝖀
+    (fun y : ℝ => (∑ k ∈ 𝒳 1 ⌊y⌋₊, (f k : ℂ)) *
       ((y : ℝ) : ℂ) ^ (-(s + 1))) 0
-  rw [Real.exp_zero] at hchange
-  have hpt : ∀ u : ℝ, Complex.exp (-s * (u : ℂ))
-        • ((((∑ k ∈ Finset.Icc 1 ⌊Real.exp u⌋₊, f k : ℝ))) : ℂ)
-      = Real.exp u •
-        ((∑ k ∈ Finset.Icc 1 ⌊Real.exp u⌋₊, (f k : ℂ)) *
-          (((Real.exp u : ℝ)) : ℂ) ^ (-(s + 1))) := by
+  rw [𝓡] at hchange
+  have hpt : ∀ u : ℝ, 𝒦 (-s * (u : ℂ))
+        • ((((∑ k ∈ 𝒳 1 ⌊𝒠 u⌋₊, f k : ℝ))) : ℂ)
+      = 𝒠 u •
+        ((∑ k ∈ 𝒳 1 ⌊𝒠 u⌋₊, (f k : ℂ)) *
+          (((𝒠 u : ℝ)) : ℂ) ^ (-(s + 1))) := by
     intro u
-    have he : ((((Real.exp u : ℝ))) : ℂ) ≠ 0 := by
-      exact_mod_cast Real.exp_ne_zero u
-    have hlog : Complex.log ((((Real.exp u : ℝ))) : ℂ) = (u : ℂ) := by
-      rw [← Complex.ofReal_log (le_of_lt (Real.exp_pos u)), Real.log_exp]
-    have hcpow : ((((Real.exp u : ℝ))) : ℂ) ^ (-(s + 1))
-        = Complex.exp (-(s + 1) * (u : ℂ)) := by
-      rw [Complex.cpow_def_of_ne_zero he, hlog]
+    have he : ((((𝒠 u : ℝ))) : ℂ) ≠ 0 := by
+      exact_mod_cast 𝕤 u
+    have hlog : 𝖐 ((((𝒠 u : ℝ))) : ℂ) = (u : ℂ) := by
+      rw [← 𝖏 (le_of_lt (𝒹 u)), 𝓙]
+    have hcpow : ((((𝒠 u : ℝ))) : ℂ) ^ (-(s + 1))
+        = 𝒦 (-(s + 1) * (u : ℂ)) := by
+      rw [𝖓 he, hlog]
       congr 1
       ring
-    have hexp : ((((Real.exp u : ℝ))) : ℂ) = Complex.exp (u : ℂ) :=
-      Complex.ofReal_exp u
-    have e : Complex.exp (u : ℂ) * Complex.exp (-(s + 1) * (u : ℂ))
-        = Complex.exp (-s * (u : ℂ)) := by
-      rw [← Complex.exp_add]
+    have hexp : ((((𝒠 u : ℝ))) : ℂ) = 𝒦 (u : ℂ) := 𝕒 u
+    have e : 𝒦 (u : ℂ) * 𝒦 (-(s + 1) * (u : ℂ))
+        = 𝒦 (-s * (u : ℂ)) := by
+      rw [← 𝕡]
       congr 1
       ring
-    rw [Complex.ofReal_sum, RCLike.real_smul_eq_coe_mul, smul_eq_mul, hcpow,
+    rw [𝖉, RCLike.real_smul_eq_coe_mul, smul_eq_mul, hcpow,
       RCLike.ofReal_eq_complex_ofReal, hexp]
     linear_combination
-      -(∑ k ∈ Finset.Icc 1 ⌊Real.exp u⌋₊, (f k : ℂ)) * e
+      -(∑ k ∈ 𝒳 1 ⌊𝒠 u⌋₊, (f k : ℂ)) * e
   have hval : laplace
-      (fun t : ℝ => ((∑ k ∈ Finset.Icc 1 ⌊Real.exp t⌋₊, f k : ℝ) : ℂ)) s
+      (fun t : ℝ => ((∑ k ∈ 𝒳 1 ⌊𝒠 t⌋₊, f k : ℝ) : ℂ)) s
       = LSeries (fun n => (f n : ℂ)) s / s := by
     have hlap : laplace
-          (fun t : ℝ => ((∑ k ∈ Finset.Icc 1 ⌊Real.exp t⌋₊, f k : ℝ) : ℂ)) s
-        = ∫ u : ℝ in Set.Ioi 0, Real.exp u •
-          ((∑ k ∈ Finset.Icc 1 ⌊Real.exp u⌋₊, (f k : ℂ)) *
-            (((Real.exp u : ℝ)) : ℂ) ^ (-(s + 1))) := by
+          (fun t : ℝ => ((∑ k ∈ 𝒳 1 ⌊𝒠 t⌋₊, f k : ℝ) : ℂ)) s
+        = ∫ u : ℝ in Set.Ioi 0, 𝒠 u •
+          ((∑ k ∈ 𝒳 1 ⌊𝒠 u⌋₊, (f k : ℂ)) *
+            (((𝒠 u : ℝ)) : ℂ) ^ (-(s + 1))) := by
       unfold laplace
-      exact MeasureTheory.setIntegral_congr_fun measurableSet_Ioi
+      exact 𝓄 measurableSet_Ioi
         (fun u _ => hpt u)
     rw [hlap, hchange, hL, mul_div_cancel_left₀ _ hs0]
   exact ⟨hconv, hval⟩
@@ -3174,18 +3135,18 @@ private lemma wpa_hasLaplace_partialSum_exp (f : ℕ → ℝ) (hf : ∀ n, 0 ≤
 /-- The residue-class auxiliary function is analytic on `re s ≥ 1`. -/
 private lemma wpa_analyticOnNhd_LFunctionResidueClassAux {q : ℕ} [NeZero q]
     (b : ZMod q) :
-    AnalyticOnNhd ℂ (ArithmeticFunction.vonMangoldt.LFunctionResidueClassAux b)
+    AnalyticOnNhd ℂ (𝒬 b)
       {s | 1 ≤ s.re} := by
   classical
   have hT : AnalyticOnNhd ℂ (DirichletCharacter.LFunctionTrivChar₁ q)
-      Set.univ :=
+      𝖄 :=
     (DirichletCharacter.differentiable_LFunctionTrivChar₁ q).differentiableOn.analyticOnNhd
       isOpen_univ
   have hT' : AnalyticOnNhd ℂ (DirichletCharacter.LFunctionTrivChar₁ q)
-      {s | 1 ≤ s.re} := hT.mono (Set.subset_univ _)
+      {s | 1 ≤ s.re} := hT.mono (𝓀 _)
   have hTd : AnalyticOnNhd ℂ
       (deriv (DirichletCharacter.LFunctionTrivChar₁ q)) {s | 1 ≤ s.re} :=
-    hT.deriv.mono (Set.subset_univ _)
+    hT.deriv.mono (𝓀 _)
   have hdivT : AnalyticOnNhd ℂ
       (fun s => deriv (DirichletCharacter.LFunctionTrivChar₁ q) s /
         DirichletCharacter.LFunctionTrivChar₁ q s) {s | 1 ≤ s.re} :=
@@ -3200,18 +3161,18 @@ private lemma wpa_analyticOnNhd_LFunctionResidueClassAux {q : ℕ} [NeZero q]
           deriv (DirichletCharacter.LFunction χ) s /
           DirichletCharacter.LFunction χ s))
       {s | 1 ≤ s.re} := by
-    apply Finset.analyticOnNhd_sum _ _
+    apply č _ _
     intro χ hχ
     have hne : χ ≠ 1 := by
-      simpa only [Finset.mem_compl, Finset.mem_singleton] using hχ
-    have hL : AnalyticOnNhd ℂ (DirichletCharacter.LFunction χ) Set.univ :=
+      simpa only [Ā, 𝔗] using hχ
+    have hL : AnalyticOnNhd ℂ (DirichletCharacter.LFunction χ) 𝖄 :=
       (DirichletCharacter.differentiable_LFunction hne).differentiableOn.analyticOnNhd
         isOpen_univ
     have hL' : AnalyticOnNhd ℂ (DirichletCharacter.LFunction χ)
-        {s | 1 ≤ s.re} := hL.mono (Set.subset_univ _)
+        {s | 1 ≤ s.re} := hL.mono (𝓀 _)
     have hLd : AnalyticOnNhd ℂ
         (deriv (DirichletCharacter.LFunction χ)) {s | 1 ≤ s.re} :=
-      hL.deriv.mono (Set.subset_univ _)
+      hL.deriv.mono (𝓀 _)
     have hdiv : AnalyticOnNhd ℂ
         (fun s => deriv (DirichletCharacter.LFunction χ) s /
           DirichletCharacter.LFunction χ s) {s | 1 ≤ s.re} :=
@@ -3234,7 +3195,7 @@ private lemma wpa_analyticOnNhd_LFunctionResidueClassAux {q : ℕ} [NeZero q]
             DirichletCharacter.LFunction χ s)))
       {s | 1 ≤ s.re} :=
     analyticOnNhd_const.mul (hnegT.sub hsum)
-  have hEq : ArithmeticFunction.vonMangoldt.LFunctionResidueClassAux b =
+  have hEq : 𝒬 b =
       ((fun _ => (q.totient : ℂ)⁻¹) *
         ((-(fun s => deriv (DirichletCharacter.LFunctionTrivChar₁ q) s /
           DirichletCharacter.LFunctionTrivChar₁ q s)) -
@@ -3242,9 +3203,9 @@ private lemma wpa_analyticOnNhd_LFunctionResidueClassAux {q : ℕ} [NeZero q]
           fun s => ((χ b⁻¹ : ℂ) *
             deriv (DirichletCharacter.LFunction χ) s /
             DirichletCharacter.LFunction χ s))) := by
-    unfold ArithmeticFunction.vonMangoldt.LFunctionResidueClassAux
+    unfold 𝒬
     funext s
-    simp only [Pi.mul_apply, Pi.sub_apply, Pi.neg_apply, Finset.sum_apply,
+    simp only [Pi.mul_apply, Pi.sub_apply, Pi.neg_apply, 𝖘,
       neg_div, mul_div_assoc]
     congr 3 <;> ext <;> simp
   rw [hEq]
@@ -3253,8 +3214,7 @@ private lemma wpa_analyticOnNhd_LFunctionResidueClassAux {q : ℕ} [NeZero q]
 /-- The continuation of the Laplace transform of the error function. -/
 private noncomputable def wpaPsiErrorCont {q : ℕ} [NeZero q] (b : ZMod q)
     (s : ℂ) : ℂ :=
-  ((q.totient : ℂ) *
-      ArithmeticFunction.vonMangoldt.LFunctionResidueClassAux b (s + 1) - 1) /
+  ((q.totient : ℂ) * 𝒬 b (s + 1) - 1) /
     (s + 1)
 
 /-- Analyticity of the error continuation on `re s ≥ 0`. -/
@@ -3271,18 +3231,16 @@ private lemma wpa_analyticOnNhd_psiErrorCont {q : ℕ} [NeZero q] (b : ZMod q) :
     have hAdd : ((fun s : ℂ => s + 1) x).re = x.re + 1 := by simp
     linarith
   have hComp : AnalyticOnNhd ℂ
-      (fun s : ℂ => (q.totient : ℂ) *
-        ArithmeticFunction.vonMangoldt.LFunctionResidueClassAux b (s + 1))
+      (fun s : ℂ => (q.totient : ℂ) * 𝒬 b (s + 1))
       {s | 0 ≤ s.re} :=
     analyticOnNhd_const.mul (hbase.comp hAnalytic hMaps)
   have hSub : AnalyticOnNhd ℂ
-      (fun s : ℂ => (q.totient : ℂ) *
-        ArithmeticFunction.vonMangoldt.LFunctionResidueClassAux b (s + 1) - 1)
+      (fun s : ℂ => (q.totient : ℂ) * 𝒬 b (s + 1) - 1)
       {s | 0 ≤ s.re} :=
     hComp.sub analyticOnNhd_const
   have hNe : ∀ s ∈ {s : ℂ | 0 ≤ s.re}, (s + 1 : ℂ) ≠ 0 := by
     intro s hs h0
-    simp only [Set.mem_ofPred_eq] at hs
+    simp only [𝔌] at hs
     have hZero : (s + 1).re = 0 := by simp [h0]
     have hAdd : (s + 1).re = s.re + 1 := by simp
     linarith
@@ -3291,44 +3249,42 @@ private lemma wpa_analyticOnNhd_psiErrorCont {q : ℕ} [NeZero q] (b : ZMod q) :
 
 /-- The normalized residue-class psi error function. -/
 private noncomputable def wpaPsiError {q : ℕ} (b : ZMod q) (t : ℝ) : ℝ :=
-  (q.totient : ℝ) * psiResidueClass b (Real.exp t) * Real.exp (-t) - 1
+  (q.totient : ℝ) * psiResidueClass b (𝒠 t) * 𝒠 (-t) - 1
 
 /-- Measurability of the normalized error function. -/
 private lemma wpa_measurable_psiError {q : ℕ} (b : ZMod q) :
     Measurable (wpaPsiError b) := by
   unfold wpaPsiError
   exact ((measurable_const.mul ((wpa_psiResidueClass_mono b).measurable.comp
-    Real.measurable_exp)).mul
-    (Real.measurable_exp.comp measurable_neg)).sub_const 1
+    𝕙)).mul
+    (𝕙.comp measurable_neg)).sub_const 1
 
 /-- Uniform bound for the normalized error function. -/
 private lemma wpa_abs_psiError_le {q : ℕ} (b : ZMod q) (t : ℝ) :
-    |wpaPsiError b t| ≤ (q.totient : ℝ) * (Real.log 4 + 4) + 1 := by
-  have hnn : (0 : ℝ) ≤ psiResidueClass b (Real.exp t) :=
+    |wpaPsiError b t| ≤ (q.totient : ℝ) * (𝒝 4 + 4) + 1 := by
+  have hnn : (0 : ℝ) ≤ psiResidueClass b (𝒠 t) :=
     wpa_psiResidueClass_nonneg b _
-  have hle : psiResidueClass b (Real.exp t)
-      ≤ (Real.log 4 + 4) * Real.exp t :=
-    wpa_psiResidueClass_le_mul_self b (le_of_lt (Real.exp_pos t))
-  have hphi_nn : (0 : ℝ) ≤ (q.totient : ℝ) := Nat.cast_nonneg _
-  have hexp : Real.exp t * Real.exp (-t) = 1 := by
-    rw [← Real.exp_add, add_neg_cancel, Real.exp_zero]
-  have hexp_pos : (0 : ℝ) < Real.exp (-t) := Real.exp_pos _
+  have hle : psiResidueClass b (𝒠 t)
+      ≤ (𝒝 4 + 4) * 𝒠 t :=
+    wpa_psiResidueClass_le_mul_self b (le_of_lt (𝒹 t))
+  have hphi_nn : (0 : ℝ) ≤ (q.totient : ℝ) := 𝒵 _
+  have hexp : 𝒠 t * 𝒠 (-t) = 1 := by
+    rw [← 𝓒, add_neg_cancel, 𝓡]
+  have hexp_pos : (0 : ℝ) < 𝒠 (-t) := 𝒹 _
   have hprod_nn : (0 : ℝ) ≤ (q.totient : ℝ) *
-      psiResidueClass b (Real.exp t) * Real.exp (-t) :=
+      psiResidueClass b (𝒠 t) * 𝒠 (-t) :=
     mul_nonneg (mul_nonneg hphi_nn hnn) (le_of_lt hexp_pos)
-  have hprod_le : (q.totient : ℝ) * psiResidueClass b (Real.exp t) *
-      Real.exp (-t) ≤ (q.totient : ℝ) * (Real.log 4 + 4) := by
-    calc (q.totient : ℝ) * psiResidueClass b (Real.exp t) * Real.exp (-t)
-        ≤ ((q.totient : ℝ) * ((Real.log 4 + 4) * Real.exp t)) *
-          Real.exp (-t) := by
+  have hprod_le : (q.totient : ℝ) * psiResidueClass b (𝒠 t) * 𝒠 (-t) ≤ (q.totient : ℝ) * (𝒝 4 + 4) := by
+    calc (q.totient : ℝ) * psiResidueClass b (𝒠 t) * 𝒠 (-t)
+        ≤ ((q.totient : ℝ) * ((𝒝 4 + 4) * 𝒠 t)) * 𝒠 (-t) := by
           apply mul_le_mul_of_nonneg_right _ (le_of_lt hexp_pos)
           exact mul_le_mul_of_nonneg_left hle hphi_nn
-      _ = (q.totient : ℝ) * (Real.log 4 + 4) *
-          (Real.exp t * Real.exp (-t)) := by ring
-      _ = (q.totient : ℝ) * (Real.log 4 + 4) := by rw [hexp, mul_one]
-  have hB_nn : (0 : ℝ) ≤ (q.totient : ℝ) * (Real.log 4 + 4) :=
+      _ = (q.totient : ℝ) * (𝒝 4 + 4) *
+          (𝒠 t * 𝒠 (-t)) := by ring
+      _ = (q.totient : ℝ) * (𝒝 4 + 4) := by rw [hexp, mul_one]
+  have hB_nn : (0 : ℝ) ≤ (q.totient : ℝ) * (𝒝 4 + 4) :=
     mul_nonneg hphi_nn (by
-      have hlog := Real.log_nonneg (show (1 : ℝ) ≤ 4 by norm_num)
+      have hlog := 𝒸 (show (1 : ℝ) ≤ 4 by norm_num)
       linarith)
   rw [abs_le]
   unfold wpaPsiError
@@ -3342,22 +3298,21 @@ private lemma wpa_hasLaplace_psiError {q : ℕ} [NeZero q] (b : ZMod q)
   have hs1 : (1 : ℝ) < (s + 1).re := by
     have hAdd : (s + 1).re = s.re + 1 := by simp
     linarith
-  have hlog_nn : (0 : ℝ) ≤ Real.log 4 :=
-    Real.log_nonneg (show (1 : ℝ) ≤ 4 by norm_num)
+  have hlog_nn : (0 : ℝ) ≤ 𝒝 4 := 𝒸 (show (1 : ℝ) ≤ 4 by norm_num)
   have hS := wpa_hasLaplace_partialSum_exp
-    (ArithmeticFunction.vonMangoldt.residueClass b)
-    (fun n => ArithmeticFunction.vonMangoldt.residueClass_nonneg b n)
-    (Real.log 4 + 4) (by
-      have hlog := Real.log_nonneg (show (1 : ℝ) ≤ 4 by norm_num)
+    (𝒞 b)
+    (fun n => 𝒿 b n)
+    (𝒝 4 + 4) (by
+      have hlog := 𝒸 (show (1 : ℝ) ≤ 4 by norm_num)
       linarith)
     (fun n => by
       rw [← wpa_psiResidueClass_natCast_eq b n]
-      exact wpa_psiResidueClass_le_mul_self b (Nat.cast_nonneg n))
+      exact wpa_psiResidueClass_le_mul_self b (𝒵 n))
     (s + 1) hs1
   obtain ⟨hSconv, hSval⟩ := hS
   have hs0 : s ≠ 0 := by
     intro h0
-    rw [h0, Complex.zero_re] at hs
+    rw [h0, 𝓿] at hs
     norm_num at hs
   have hs1ne : s + 1 ≠ 0 := by
     intro h0
@@ -3366,160 +3321,139 @@ private lemma wpa_hasLaplace_psiError {q : ℕ} [NeZero q] (b : ZMod q)
     linarith
   have hphi : (q.totient : ℂ) ≠ 0 := by
     have hpos : 0 < q.totient :=
-      Nat.totient_pos.mpr (Nat.pos_of_ne_zero (NeZero.ne q))
+      𝔺.mpr (𝓐 (NeZero.ne q))
     exact_mod_cast hpos.ne'
   have hNeg : (-s).re < 0 := by
     have hEq : (-s).re = -s.re := by simp
     linarith
   have hBaseInt := integrableOn_exp_mul_complex_Ioi hNeg 0
-  have hEqFun2 : (fun t : ℝ => Complex.exp (-s * (t : ℂ)) • (1 : ℂ))
-      = (fun t : ℝ => Complex.exp ((-s) * (t : ℂ))) := by
+  have hEqFun2 : (fun t : ℝ => 𝒦 (-s * (t : ℂ)) • (1 : ℂ))
+      = (fun t : ℝ => 𝒦 ((-s) * (t : ℂ))) := by
     funext t
     simp only [smul_eq_mul, mul_one, neg_mul]
   have h2 : IntegrableOn
-      (fun t : ℝ => Complex.exp (-s * (t : ℂ)) • (1 : ℂ))
+      (fun t : ℝ => 𝒦 (-s * (t : ℂ)) • (1 : ℂ))
       (Set.Ioi 0) := by
     rw [hEqFun2]
     exact hBaseInt
-  have hExpEq : ∀ t : ℝ, Complex.exp (-s * (t : ℂ)) *
-      ((Real.exp (-t) : ℝ) : ℂ)
-      = Complex.exp (-(s + 1) * (t : ℂ)) := by
+  have hExpEq : ∀ t : ℝ, 𝒦 (-s * (t : ℂ)) *
+      ((𝒠 (-t) : ℝ) : ℂ)
+      = 𝒦 (-(s + 1) * (t : ℂ)) := by
     intro t
-    rw [Complex.ofReal_exp, ← Complex.exp_add]
+    rw [𝕒, ← 𝕡]
     congr 1
     push_cast
     ring
-  have hpsi : ∀ t : ℝ, psiResidueClass b (Real.exp t)
-      = ∑ k ∈ Finset.Icc 1 ⌊Real.exp t⌋₊,
-        ArithmeticFunction.vonMangoldt.residueClass b k := by
+  have hpsi : ∀ t : ℝ, psiResidueClass b (𝒠 t)
+      = ∑ k ∈ 𝒳 1 ⌊𝒠 t⌋₊, 𝒞 b k := by
     intro t
-    have e : Finset.Icc 1 ⌊Real.exp t⌋₊
-        = Finset.Ioc 0 ⌊Real.exp t⌋₊ := by
-      rw [← Finset.Icc_add_one_left_eq_Ioc]
+    have e : 𝒳 1 ⌊𝒠 t⌋₊
+        = 𝒢 0 ⌊𝒠 t⌋₊ := by
+      rw [← 𝔪]
       rfl
     rw [e, psiResidueClass]
-  have hpsiC : ∀ t : ℝ, ((psiResidueClass b (Real.exp t) : ℝ) : ℂ)
-      = ((∑ k ∈ Finset.Icc 1 ⌊Real.exp t⌋₊,
-        ArithmeticFunction.vonMangoldt.residueClass b k : ℝ) : ℂ) :=
+  have hpsiC : ∀ t : ℝ, ((psiResidueClass b (𝒠 t) : ℝ) : ℂ)
+      = ((∑ k ∈ 𝒳 1 ⌊𝒠 t⌋₊, 𝒞 b k : ℝ) : ℂ) :=
     fun t => congrArg _ (hpsi t)
-  have hPoint : ∀ t : ℝ, Complex.exp (-s * (t : ℂ)) •
+  have hPoint : ∀ t : ℝ, 𝒦 (-s * (t : ℂ)) •
         ((wpaPsiError b t : ℝ) : ℂ)
-      = (Complex.exp (-(s + 1) * (t : ℂ)) •
+      = (𝒦 (-(s + 1) * (t : ℂ)) •
         ((q.totient : ℂ) *
-          ((∑ k ∈ Finset.Icc 1 ⌊Real.exp t⌋₊,
-            ArithmeticFunction.vonMangoldt.residueClass b k : ℝ) : ℂ)))
-        - (Complex.exp (-s * (t : ℂ)) • (1 : ℂ)) := by
+          ((∑ k ∈ 𝒳 1 ⌊𝒠 t⌋₊, 𝒞 b k : ℝ) : ℂ)))
+        - (𝒦 (-s * (t : ℂ)) • (1 : ℂ)) := by
     intro t
     have hE := hExpEq t
-    simp only [wpaPsiError, smul_eq_mul, Complex.ofReal_sub,
-      Complex.ofReal_mul, Complex.ofReal_one, Complex.ofReal_natCast, hpsiC]
+    simp only [wpaPsiError, smul_eq_mul, 𝖊, 𝖎, 𝖋, 𝖍, hpsiC]
     linear_combination
       ((q.totient : ℂ) *
-        ((∑ k ∈ Finset.Icc 1 ⌊Real.exp t⌋₊,
-          ArithmeticFunction.vonMangoldt.residueClass b k : ℝ) : ℂ)) * hE
-  have hEqFun : (fun t : ℝ => Complex.exp (-s * (t : ℂ)) •
+        ((∑ k ∈ 𝒳 1 ⌊𝒠 t⌋₊, 𝒞 b k : ℝ) : ℂ)) * hE
+  have hEqFun : (fun t : ℝ => 𝒦 (-s * (t : ℂ)) •
         ((wpaPsiError b t : ℝ) : ℂ))
-      = (fun t : ℝ => (Complex.exp (-(s + 1) * (t : ℂ)) •
+      = (fun t : ℝ => (𝒦 (-(s + 1) * (t : ℂ)) •
         ((q.totient : ℂ) *
-          ((∑ k ∈ Finset.Icc 1 ⌊Real.exp t⌋₊,
-            ArithmeticFunction.vonMangoldt.residueClass b k : ℝ) : ℂ)))
-        - (Complex.exp (-s * (t : ℂ)) • (1 : ℂ))) := by
+          ((∑ k ∈ 𝒳 1 ⌊𝒠 t⌋₊, 𝒞 b k : ℝ) : ℂ)))
+        - (𝒦 (-s * (t : ℂ)) • (1 : ℂ))) := by
     funext t
     exact hPoint t
-  have h1e : (fun t : ℝ => Complex.exp (-(s + 1) * (t : ℂ)) •
+  have h1e : (fun t : ℝ => 𝒦 (-(s + 1) * (t : ℂ)) •
         ((q.totient : ℂ) *
-          ((∑ k ∈ Finset.Icc 1 ⌊Real.exp t⌋₊,
-            ArithmeticFunction.vonMangoldt.residueClass b k : ℝ) : ℂ)))
+          ((∑ k ∈ 𝒳 1 ⌊𝒠 t⌋₊, 𝒞 b k : ℝ) : ℂ)))
       = (fun t : ℝ => (q.totient : ℂ) *
-        (Complex.exp (-(s + 1) * (t : ℂ)) •
-          ((∑ k ∈ Finset.Icc 1 ⌊Real.exp t⌋₊,
-            ArithmeticFunction.vonMangoldt.residueClass b k : ℝ) : ℂ))) := by
+        (𝒦 (-(s + 1) * (t : ℂ)) •
+          ((∑ k ∈ 𝒳 1 ⌊𝒠 t⌋₊, 𝒞 b k : ℝ) : ℂ))) := by
     funext t
     rw [smul_eq_mul, smul_eq_mul]
     ring
-  have h1 : IntegrableOn (fun t : ℝ =>
-      Complex.exp (-(s + 1) * (t : ℂ)) •
+  have h1 : IntegrableOn (fun t : ℝ => 𝒦 (-(s + 1) * (t : ℂ)) •
         ((q.totient : ℂ) *
-          ((∑ k ∈ Finset.Icc 1 ⌊Real.exp t⌋₊,
-            ArithmeticFunction.vonMangoldt.residueClass b k : ℝ) : ℂ)))
+          ((∑ k ∈ 𝒳 1 ⌊𝒠 t⌋₊, 𝒞 b k : ℝ) : ℂ)))
       (Set.Ioi 0) := by
     rw [h1e]
     exact hSconv.const_mul _
-  have hB : (0 : ℝ) ≤ (q.totient : ℝ) * (Real.log 4 + 4) + 1 := by
-    have hphi_nn : (0 : ℝ) ≤ (q.totient : ℝ) := Nat.cast_nonneg _
-    have hle : (0 : ℝ) ≤ Real.log 4 + 4 := by linarith
+  have hB : (0 : ℝ) ≤ (q.totient : ℝ) * (𝒝 4 + 4) + 1 := by
+    have hphi_nn : (0 : ℝ) ≤ (q.totient : ℝ) := 𝒵 _
+    have hle : (0 : ℝ) ≤ 𝒝 4 + 4 := by linarith
     have := mul_nonneg hphi_nn hle
     linarith
   have hbound : ∀ t : ℝ, 0 ≤ t →
       ‖(((wpaPsiError b t : ℝ)) : ℂ)‖
-        ≤ ((q.totient : ℝ) * (Real.log 4 + 4) + 1) * Real.exp (0 * t) := by
+        ≤ ((q.totient : ℝ) * (𝒝 4 + 4) + 1) * 𝒠 (0 * t) := by
     intro t _
-    rw [Complex.norm_real, Real.norm_eq_abs, zero_mul, Real.exp_zero, mul_one]
+    rw [𝓁, 𝒯, zero_mul, 𝓡, mul_one]
     exact wpa_abs_psiError_le b t
   have hmeasC : AEStronglyMeasurable
       (fun t : ℝ => ((wpaPsiError b t : ℝ) : ℂ))
-      (MeasureTheory.volume.restrict (Set.Ioi 0)) :=
-    (Complex.measurable_ofReal.comp
+      (𝒱.restrict (Set.Ioi 0)) :=
+    (𝔷.comp
       (wpa_measurable_psiError b)).aestronglyMeasurable
   have hconv0 : LaplaceConvergent
       (fun t : ℝ => ((wpaPsiError b t : ℝ) : ℂ)) s :=
     laplaceConvergent_of_norm_le_exp _ 0 _ hmeasC hB hbound hs
-  have hIntEq : (∫ t : ℝ in Set.Ioi 0,
-        Complex.exp (-s * (t : ℂ)) • ((wpaPsiError b t : ℝ) : ℂ))
-      = (∫ t : ℝ in Set.Ioi 0,
-          Complex.exp (-(s + 1) * (t : ℂ)) •
+  have hIntEq : (∫ t : ℝ in Set.Ioi 0, 𝒦 (-s * (t : ℂ)) • ((wpaPsiError b t : ℝ) : ℂ))
+      = (∫ t : ℝ in Set.Ioi 0, 𝒦 (-(s + 1) * (t : ℂ)) •
             ((q.totient : ℂ) *
-              ((∑ k ∈ Finset.Icc 1 ⌊Real.exp t⌋₊,
-                ArithmeticFunction.vonMangoldt.residueClass b k : ℝ) : ℂ)))
-        - (∫ t : ℝ in Set.Ioi 0,
-          Complex.exp (-s * (t : ℂ)) • (1 : ℂ)) := by
+              ((∑ k ∈ 𝒳 1 ⌊𝒠 t⌋₊, 𝒞 b k : ℝ) : ℂ)))
+        - (∫ t : ℝ in Set.Ioi 0, 𝒦 (-s * (t : ℂ)) • (1 : ℂ)) := by
     rw [hEqFun]
-    exact MeasureTheory.integral_sub h1 h2
+    exact 𝕾 h1 h2
   have hLap : laplace (fun t : ℝ => ((wpaPsiError b t : ℝ) : ℂ)) s
-      = (∫ t : ℝ in Set.Ioi 0,
-        Complex.exp (-s * (t : ℂ)) • ((wpaPsiError b t : ℝ) : ℂ)) := rfl
-  have hThetaInt : (∫ t : ℝ in Set.Ioi 0,
-        Complex.exp (-(s + 1) * (t : ℂ)) •
+      = (∫ t : ℝ in Set.Ioi 0, 𝒦 (-s * (t : ℂ)) • ((wpaPsiError b t : ℝ) : ℂ)) := rfl
+  have hThetaInt : (∫ t : ℝ in Set.Ioi 0, 𝒦 (-(s + 1) * (t : ℂ)) •
           ((q.totient : ℂ) *
-            ((∑ k ∈ Finset.Icc 1 ⌊Real.exp t⌋₊,
-              ArithmeticFunction.vonMangoldt.residueClass b k : ℝ) : ℂ)))
+            ((∑ k ∈ 𝒳 1 ⌊𝒠 t⌋₊, 𝒞 b k : ℝ) : ℂ)))
       = (q.totient : ℂ) *
         (LSeries (fun n =>
-          (ArithmeticFunction.vonMangoldt.residueClass b n : ℂ))
+          (𝒞 b n : ℂ))
           (s + 1) / (s + 1)) := by
-    have hSint : (∫ t : ℝ in Set.Ioi 0,
-          Complex.exp (-(s + 1) * (t : ℂ)) •
-            ((∑ k ∈ Finset.Icc 1 ⌊Real.exp t⌋₊,
-              ArithmeticFunction.vonMangoldt.residueClass b k : ℝ) : ℂ))
+    have hSint : (∫ t : ℝ in Set.Ioi 0, 𝒦 (-(s + 1) * (t : ℂ)) •
+            ((∑ k ∈ 𝒳 1 ⌊𝒠 t⌋₊, 𝒞 b k : ℝ) : ℂ))
         = LSeries (fun n =>
-          (ArithmeticFunction.vonMangoldt.residueClass b n : ℂ)) (s + 1) /
+          (𝒞 b n : ℂ)) (s + 1) /
           (s + 1) := hSval
-    rw [h1e, MeasureTheory.integral_const_mul, hSint]
-  have hRw : (∫ t : ℝ in Set.Ioi 0,
-      Complex.exp (-s * (t : ℂ)) • (1 : ℂ)) = 1 / s := by
-    have hEqInt : (∫ t : ℝ in Set.Ioi 0,
-        Complex.exp (-s * (t : ℂ)) • (1 : ℂ))
-        = (∫ t : ℝ in Set.Ioi 0, Complex.exp ((-s) * (t : ℂ))) := by
+    rw [h1e, 𝓊, hSint]
+  have hRw : (∫ t : ℝ in Set.Ioi 0, 𝒦 (-s * (t : ℂ)) • (1 : ℂ)) = 1 / s := by
+    have hEqInt : (∫ t : ℝ in Set.Ioi 0, 𝒦 (-s * (t : ℂ)) • (1 : ℂ))
+        = (∫ t : ℝ in Set.Ioi 0, 𝒦 ((-s) * (t : ℂ))) := by
       congr 1
     have hConstBase := integral_exp_mul_complex_Ioi hNeg 0
     have hField : (-1 : ℂ) / (-s) = 1 / s := by field_simp
-    have hRw0 : (∫ t : ℝ in Set.Ioi 0, Complex.exp ((-s) * (t : ℂ)))
+    have hRw0 : (∫ t : ℝ in Set.Ioi 0, 𝒦 ((-s) * (t : ℂ)))
         = (-1 : ℂ) / (-s) := by
       simpa using hConstBase
     rw [hEqInt, hRw0, hField]
   have hVal : laplace (fun t : ℝ => ((wpaPsiError b t : ℝ) : ℂ)) s
       = (q.totient : ℂ) *
         (LSeries (fun n =>
-          (ArithmeticFunction.vonMangoldt.residueClass b n : ℂ))
+          (𝒞 b n : ℂ))
           (s + 1) / (s + 1)) - 1 / s := by
     rw [hLap, hIntEq, hThetaInt, hRw]
   have hmem : s + 1 ∈ {s : ℂ | 1 < s.re} := hs1
-  have hAuxEq := ArithmeticFunction.vonMangoldt.eqOn_LFunctionResidueClassAux
+  have hAuxEq := 𝔹
     (a := b) hb hmem
-  have hAuxEq' : ArithmeticFunction.vonMangoldt.LFunctionResidueClassAux b
+  have hAuxEq' : 𝒬 b
         (s + 1)
       = LSeries (fun n =>
-        (ArithmeticFunction.vonMangoldt.residueClass b n : ℂ)) (s + 1)
+        (𝒞 b n : ℂ)) (s + 1)
         - (q.totient : ℂ)⁻¹ / ((s + 1) - 1) := hAuxEq
   have hFinal : laplace (fun t : ℝ => ((wpaPsiError b t : ℝ) : ℂ)) s
       = wpaPsiErrorCont b s := by
@@ -3535,30 +3469,30 @@ private lemma wpa_hasLaplace_psiError {q : ℕ} [NeZero q] (b : ZMod q)
 /-- Convergence of the integral of the error function. -/
 private lemma wpa_tendsto_integral_psiError {q : ℕ} [NeZero q] (b : ZMod q)
     (hb : IsUnit b) :
-    ∃ L : ℝ, Filter.Tendsto
+    ∃ L : ℝ, 𝒥
       (fun U : ℝ => ∫ u : ℝ in (0 : ℝ)..U, wpaPsiError b u)
-      Filter.atTop (nhds L) := by
+      𝒤 (nhds L) := by
   have hmeas : Measurable (fun t : ℝ => ((wpaPsiError b t : ℝ) : ℂ)) :=
-    Complex.measurable_ofReal.comp (wpa_measurable_psiError b)
+    𝔷.comp (wpa_measurable_psiError b)
   have hfmeas : AEStronglyMeasurable
       (fun t : ℝ => ((wpaPsiError b t : ℝ) : ℂ))
-      (MeasureTheory.volume.restrict (Set.Ioi 0)) :=
+      (𝒱.restrict (Set.Ioi 0)) :=
     hmeas.aestronglyMeasurable
-  have hB : (0 : ℝ) ≤ (q.totient : ℝ) * (Real.log 4 + 4) + 1 := by
-    have hphi_nn : (0 : ℝ) ≤ (q.totient : ℝ) := Nat.cast_nonneg _
-    have hle : (0 : ℝ) ≤ Real.log 4 + 4 := by
-      have hlog := Real.log_nonneg (show (1 : ℝ) ≤ 4 by norm_num)
+  have hB : (0 : ℝ) ≤ (q.totient : ℝ) * (𝒝 4 + 4) + 1 := by
+    have hphi_nn : (0 : ℝ) ≤ (q.totient : ℝ) := 𝒵 _
+    have hle : (0 : ℝ) ≤ 𝒝 4 + 4 := by
+      have hlog := 𝒸 (show (1 : ℝ) ≤ 4 by norm_num)
       linarith
     have := mul_nonneg hphi_nn hle
     linarith
   have hbound : ∀ t : ℝ, 0 ≤ t →
       ‖(((wpaPsiError b t : ℝ)) : ℂ)‖
-        ≤ (q.totient : ℝ) * (Real.log 4 + 4) + 1 := by
+        ≤ (q.totient : ℝ) * (𝒝 4 + 4) + 1 := by
     intro t _
-    rw [Complex.norm_real, Real.norm_eq_abs]
+    rw [𝓁, 𝒯]
     exact wpa_abs_psiError_le b t
   have hmain := newman_tauberian (fun t : ℝ => ((wpaPsiError b t : ℝ) : ℂ))
-    ((q.totient : ℝ) * (Real.log 4 + 4) + 1) hfmeas hB hbound
+    ((q.totient : ℝ) * (𝒝 4 + 4) + 1) hfmeas hB hbound
     (wpaPsiErrorCont b)
     (wpa_analyticOnNhd_psiErrorCont b)
     (fun s hs => wpa_hasLaplace_psiError b hb s hs)
@@ -3567,11 +3501,11 @@ private lemma wpa_tendsto_integral_psiError {q : ℕ} [NeZero q] (b : ZMod q)
       ((∫ u : ℝ in (0 : ℝ)..U, ((wpaPsiError b u : ℝ) : ℂ)).re)
         = ∫ u : ℝ in (0 : ℝ)..U, wpaPsiError b u := by
     intro U
-    rw [intervalIntegral.integral_ofReal, Complex.ofReal_re]
-  have h2 := (Complex.continuous_re.tendsto
+    rw [intervalIntegral.integral_ofReal, 𝒪]
+  have h2 := (𝕇.tendsto
     (wpaPsiErrorCont b 0)).comp hmain
   have e : (fun U : ℝ => ∫ u : ℝ in (0 : ℝ)..U, wpaPsiError b u)
-      = Complex.re ∘ (fun T : ℝ => ∫ u : ℝ in (0 : ℝ)..T,
+      = 𝔯 ∘ (fun T : ℝ => ∫ u : ℝ in (0 : ℝ)..T,
         ((wpaPsiError b u : ℝ) : ℂ)) :=
     funext fun U => (hcast U).symm
   rw [e]
@@ -3584,43 +3518,38 @@ private lemma wpa_integral_psi_sub_div_sq_eq {q : ℕ} (b : ZMod q) (x : ℝ)
         ((q.totient : ℝ) * psiResidueClass b t - t) / t ^ 2
       = ∫ u : ℝ in (0 : ℝ)..Real.log x, wpaPsiError b u := by
   have hx0 : (0 : ℝ) < x := lt_of_lt_of_le zero_lt_one hx
-  have hlog : (0 : ℝ) ≤ Real.log x := Real.log_nonneg hx
-  have himg : Set.Ioc 1 x = Real.exp '' Set.Ioc 0 (Real.log x) := by
-    rw [Real.image_exp_Ioc, Real.exp_zero, Real.exp_log hx0]
-  have hpt : ∀ u : ℝ, |Real.exp u| • (((q.totient : ℝ) *
-      psiResidueClass b (Real.exp u) - Real.exp u) / (Real.exp u) ^ 2)
+  have hlog : (0 : ℝ) ≤ 𝒝 x := 𝒸 hx
+  have himg : Set.Ioc 1 x = 𝒠 '' Set.Ioc 0 (𝒝 x) := by
+    rw [ġ, 𝓡, 𝔥 hx0]
+  have hpt : ∀ u : ℝ, |𝒠 u| • (((q.totient : ℝ) *
+      psiResidueClass b (𝒠 u) - 𝒠 u) / (𝒠 u) ^ 2)
       = wpaPsiError b u := by
     intro u
-    have hne : Real.exp u ≠ 0 := Real.exp_ne_zero u
-    have hexp : Real.exp u * Real.exp (-u) = 1 := by
-      rw [← Real.exp_add, add_neg_cancel, Real.exp_zero]
-    rw [abs_of_pos (Real.exp_pos u), smul_eq_mul]
+    have hne : 𝒠 u ≠ 0 := 𝕤 u
+    have hexp : 𝒠 u * 𝒠 (-u) = 1 := by
+      rw [← 𝓒, add_neg_cancel, 𝓡]
+    rw [abs_of_pos (𝒹 u), smul_eq_mul]
     unfold wpaPsiError
     field_simp
     linear_combination
-      (-((q.totient : ℝ) * psiResidueClass b (Real.exp u))) * hexp
-  have hchange : (∫ t : ℝ in Real.exp '' Set.Ioc 0 (Real.log x),
+      (-((q.totient : ℝ) * psiResidueClass b (𝒠 u))) * hexp
+  have hchange : (∫ t : ℝ in 𝒠 '' Set.Ioc 0 (𝒝 x),
         ((q.totient : ℝ) * psiResidueClass b t - t) / t ^ 2)
-      = ∫ u : ℝ in Set.Ioc 0 (Real.log x),
-        |Real.exp u| • (((q.totient : ℝ) * psiResidueClass b (Real.exp u) -
-          Real.exp u) / (Real.exp u) ^ 2) :=
-    MeasureTheory.integral_image_eq_integral_abs_deriv_smul
+      = ∫ u : ℝ in Set.Ioc 0 (𝒝 x),
+        |𝒠 u| • (((q.totient : ℝ) * psiResidueClass b (𝒠 u) - 𝒠 u) / (𝒠 u) ^ 2) := 𝕿
       measurableSet_Ioc
-      (fun u _ => (Real.hasDerivAt_exp u).hasDerivWithinAt)
-      (Real.exp_injective.injOn) _
+      (fun u _ => (Ģ u).hasDerivWithinAt)
+      (ĥ.injOn) _
   have step1 : (∫ t : ℝ in Set.Ioc 1 x,
         ((q.totient : ℝ) * psiResidueClass b t - t) / t ^ 2)
-      = ∫ u : ℝ in Set.Ioc 0 (Real.log x),
-        |Real.exp u| • (((q.totient : ℝ) * psiResidueClass b (Real.exp u) -
-          Real.exp u) / (Real.exp u) ^ 2) := by
+      = ∫ u : ℝ in Set.Ioc 0 (𝒝 x),
+        |𝒠 u| • (((q.totient : ℝ) * psiResidueClass b (𝒠 u) - 𝒠 u) / (𝒠 u) ^ 2) := by
     rw [himg]
     exact hchange
-  have step2 : (∫ u : ℝ in Set.Ioc 0 (Real.log x),
-        |Real.exp u| • (((q.totient : ℝ) * psiResidueClass b (Real.exp u) -
-          Real.exp u) / (Real.exp u) ^ 2))
-      = ∫ u : ℝ in Set.Ioc 0 (Real.log x), wpaPsiError b u :=
-    MeasureTheory.setIntegral_congr_fun measurableSet_Ioc (fun u _ => hpt u)
-  have step3 : (∫ u : ℝ in Set.Ioc 0 (Real.log x), wpaPsiError b u)
+  have step2 : (∫ u : ℝ in Set.Ioc 0 (𝒝 x),
+        |𝒠 u| • (((q.totient : ℝ) * psiResidueClass b (𝒠 u) - 𝒠 u) / (𝒠 u) ^ 2))
+      = ∫ u : ℝ in Set.Ioc 0 (𝒝 x), wpaPsiError b u := 𝓄 measurableSet_Ioc (fun u _ => hpt u)
+  have step3 : (∫ u : ℝ in Set.Ioc 0 (𝒝 x), wpaPsiError b u)
       = ∫ u : ℝ in (0 : ℝ)..Real.log x, wpaPsiError b u :=
     (intervalIntegral.integral_of_le hlog).symm
   exact step1.trans (step2.trans step3)
@@ -3628,29 +3557,29 @@ private lemma wpa_integral_psi_sub_div_sq_eq {q : ℕ} (b : ZMod q) (x : ℝ)
 /-- Convergence of the Chebyshev-style integral. -/
 private lemma wpa_tendsto_integral_psi_sub_div_sq {q : ℕ} [NeZero q]
     (b : ZMod q) (hb : IsUnit b) :
-    ∃ L : ℝ, Filter.Tendsto
+    ∃ L : ℝ, 𝒥
       (fun x => ∫ t : ℝ in Set.Ioc 1 x,
         ((q.totient : ℝ) * psiResidueClass b t - t) / t ^ 2)
-      Filter.atTop (𝓝 L) := by
+      𝒤 (𝓝 L) := by
   obtain ⟨L, hL⟩ := wpa_tendsto_integral_psiError b hb
   refine ⟨L, ?_⟩
-  have hcomp : Filter.Tendsto
+  have hcomp : 𝒥
       (fun x : ℝ => ∫ u : ℝ in (0 : ℝ)..Real.log x, wpaPsiError b u)
-      Filter.atTop (𝓝 L) :=
-    hL.comp Real.tendsto_log_atTop
-  have h1 : ∀ᶠ x : ℝ in Filter.atTop, 1 ≤ x := Filter.eventually_ge_atTop 1
+      𝒤 (𝓝 L) :=
+    hL.comp 𝓚
+  have h1 : ∀ᶠ x : ℝ in 𝒤, 1 ≤ x := 𝒧 1
   have hev := h1.mono
     (fun x hx => (wpa_integral_psi_sub_div_sq_eq b x hx).symm)
-  exact Filter.Tendsto.congr' hev hcomp
+  exact 𝔆 hev hcomp
 
 /-- The real-variable prime number theorem in a residue class for `ψ`. -/
 lemma tendsto_psiResidueClass_div_self {q : ℕ} [NeZero q]
     (b : ZMod q) (hb : IsUnit b) :
-    Filter.Tendsto (fun x : ℝ => psiResidueClass b x / x) Filter.atTop
+    𝒥 (fun x : ℝ => psiResidueClass b x / x) 𝒤
       (nhds ((q.totient : ℝ)⁻¹)) := by
   have hphi_pos : (0 : ℝ) < (q.totient : ℝ) :=
-    Nat.cast_pos.mpr
-      (Nat.totient_pos.mpr (Nat.pos_of_ne_zero (NeZero.ne q)))
+    𝔬.mpr
+      (𝔺.mpr (𝓐 (NeZero.ne q)))
   have hphi_ne : (q.totient : ℝ) ≠ 0 := ne_of_gt hphi_pos
   obtain ⟨L, hL⟩ := wpa_tendsto_integral_psi_sub_div_sq b hb
   have hmono : MonotoneOn (fun x : ℝ => (q.totient : ℝ) * psiResidueClass b x)
@@ -3659,14 +3588,14 @@ lemma tendsto_psiResidueClass_div_self {q : ℕ} [NeZero q]
     exact mul_le_mul_of_nonneg_left
       (wpa_psiResidueClass_mono b hxy) (le_of_lt hphi_pos)
   have hisEq : (fun x : ℝ => (q.totient : ℝ) * psiResidueClass b x)
-      ~[Filter.atTop] (fun x : ℝ => x) :=
+      ~[𝒤] (fun x : ℝ => x) :=
     Asymptotics.isEquivalent_id_of_monotoneOn_of_tendsto_integral_sub_div_sq _
       hmono ⟨L, hL⟩
-  have hlim1 : Filter.Tendsto
+  have hlim1 : 𝒥
       (fun x : ℝ => ((q.totient : ℝ) * psiResidueClass b x) / x)
-      Filter.atTop (nhds 1) := by
-    have hz : ∀ᶠ x : ℝ in Filter.atTop, (fun x : ℝ => x) x ≠ 0 := by
-      filter_upwards [Filter.eventually_gt_atTop 0] with x hx
+      𝒤 (nhds 1) := by
+    have hz : ∀ᶠ x : ℝ in 𝒤, (fun x : ℝ => x) x ≠ 0 := by
+      filter_upwards [𝓃 0] with x hx
       exact ne_of_gt hx
     exact (Asymptotics.isEquivalent_iff_tendsto_one hz).mp hisEq
   have e : (fun x : ℝ => psiResidueClass b x / x)
@@ -3684,22 +3613,17 @@ a bounded error. -/
 lemma exists_abs_sum_residueClass_div_sub_log_le {q : ℕ} [NeZero q]
     (b : ZMod q) (hb : IsUnit b) :
     ∃ C : ℝ, ∀ x : ℝ, 1 ≤ x →
-      |(∑ n ∈ Finset.Ioc 0 ⌊x⌋₊,
-        ArithmeticFunction.vonMangoldt.residueClass b n / (n : ℝ)) -
-        Real.log x / (q.totient : ℝ)| ≤ C := by
-  have hc0 : ArithmeticFunction.vonMangoldt.residueClass b 0 = 0 :=
-    ArithmeticFunction.vonMangoldt.residueClass_apply_zero b
+      |(∑ n ∈ 𝒢 0 ⌊x⌋₊, 𝒞 b n / (n : ℝ)) - 𝒝 x / (q.totient : ℝ)| ≤ C := by
+  have hc0 : 𝒞 b 0 = 0 := 𝔸 b
   have hφ : (0 : ℝ) < (q.totient : ℝ) :=
-    Nat.cast_pos.mpr (Nat.totient_pos.mpr (Nat.pos_of_ne_zero (NeZero.ne q)))
-  have hS : ∀ t : ℝ, ∑ k ∈ Finset.Icc 0 ⌊t⌋₊,
-      ArithmeticFunction.vonMangoldt.residueClass b k = psiResidueClass b t := by
+    𝔬.mpr (𝔺.mpr (𝓐 (NeZero.ne q)))
+  have hS : ∀ t : ℝ, ∑ k ∈ 𝒳 0 ⌊t⌋₊, 𝒞 b k = psiResidueClass b t := by
     intro t
-    rw [psiResidueClass, Finset.Icc_eq_cons_Ioc (Nat.zero_le _),
-      Finset.sum_cons, hc0, zero_add]
+    rw [psiResidueClass, 𝓺 (𝔊 _), 𝔒, hc0, zero_add]
   have hdiff : ∀ x : ℝ, ∀ t ∈ Set.Icc 1 x,
       DifferentiableAt ℝ (fun t : ℝ => t⁻¹) t := by
     intro x t ht
-    rw [Set.mem_Icc] at ht
+    rw [𝒾] at ht
     have ht0 : t ≠ 0 := ne_of_gt (lt_of_lt_of_le zero_lt_one ht.1)
     exact (hasDerivAt_inv ht0).differentiableAt
   have hint : ∀ x : ℝ,
@@ -3710,16 +3634,14 @@ lemma exists_abs_sum_residueClass_div_sub_log_le {q : ℕ} [NeZero q]
     apply ContinuousOn.neg
     apply ContinuousOn.inv₀ (continuous_pow 2).continuousOn
     intro t ht
-    rw [Set.mem_Icc] at ht
+    rw [𝒾] at ht
     exact pow_ne_zero 2 (ne_of_gt (lt_of_lt_of_le zero_lt_one ht.1))
-  have hLHS : ∀ N : ℕ, ∑ k ∈ Finset.Icc 0 N, ((k : ℝ))⁻¹ *
-      ArithmeticFunction.vonMangoldt.residueClass b k
-      = ∑ n ∈ Finset.Ioc 0 N,
-        ArithmeticFunction.vonMangoldt.residueClass b n / (n : ℝ) := by
+  have hLHS : ∀ N : ℕ, ∑ k ∈ 𝒳 0 N, ((k : ℝ))⁻¹ * 𝒞 b k
+      = ∑ n ∈ 𝒢 0 N, 𝒞 b n / (n : ℝ) := by
     intro N
-    rw [Finset.Icc_eq_cons_Ioc (Nat.zero_le N), Finset.sum_cons, hc0]
-    simp only [Nat.cast_zero, inv_zero, zero_mul, zero_add]
-    apply Finset.sum_congr rfl
+    rw [𝓺 (𝔊 N), 𝔒, hc0]
+    simp only [𝔣, inv_zero, zero_mul, zero_add]
+    apply 𝒭 rfl
     intro k _
     exact inv_mul_eq_div _ _
   have hmain : ∀ x : ℝ, x⁻¹ * psiResidueClass b x = psiResidueClass b x / x := by
@@ -3729,20 +3651,19 @@ lemma exists_abs_sum_residueClass_div_sub_log_le {q : ℕ} [NeZero q]
       deriv (fun t : ℝ => t⁻¹) t * psiResidueClass b t)
       = - ∫ t in Set.Ioc 1 x, psiResidueClass b t / t ^ 2 := by
     intro x
-    rw [← MeasureTheory.integral_neg]
-    apply MeasureTheory.setIntegral_congr_fun measurableSet_Ioc
+    rw [← 𝔡]
+    apply 𝓄 measurableSet_Ioc
     intro t _
     change deriv (fun t : ℝ => t⁻¹) t * psiResidueClass b t =
       -(psiResidueClass b t / t ^ 2)
     rw [deriv_inv, neg_mul, inv_mul_eq_div]
   have habel : ∀ x : ℝ, 1 ≤ x →
-      (∑ n ∈ Finset.Ioc 0 ⌊x⌋₊,
-        ArithmeticFunction.vonMangoldt.residueClass b n / (n : ℝ))
+      (∑ n ∈ 𝒢 0 ⌊x⌋₊, 𝒞 b n / (n : ℝ))
       = psiResidueClass b x / x
         + ∫ t in Set.Ioc 1 x, psiResidueClass b t / t ^ 2 := by
     intro x hx
     have hA := sum_mul_eq_sub_integral_mul₀ (f := fun t : ℝ => t⁻¹)
-      (ArithmeticFunction.vonMangoldt.residueClass b) hc0 x (hdiff x) (hint x)
+      (𝒞 b) hc0 x (hdiff x) (hint x)
     simp only [hS] at hA
     rw [hLHS, hmain, hint2, sub_neg_eq_add] at hA
     exact hA
@@ -3751,37 +3672,37 @@ lemma exists_abs_sum_residueClass_div_sub_log_le {q : ℕ} [NeZero q]
       (Set.Ioc 1 x) volume := by
     intro x
     have hfin : volume (Set.Ioc (1 : ℝ) x) < ⊤ := by
-      rw [Real.volume_Ioc]
-      exact ENNReal.ofReal_lt_top
-    refine MeasureTheory.IntegrableOn.of_bound hfin ?_
-      ((q.totient : ℝ) * (Real.log 4 + 4) + 1) ?_
+      rw [𝔳]
+      exact 𝕆
+    refine 𝔀 hfin ?_
+      ((q.totient : ℝ) * (𝒝 4 + 4) + 1) ?_
     · have hψ : Measurable (fun t : ℝ => psiResidueClass b t) :=
         (wpa_psiResidueClass_mono b).measurable
       exact (((measurable_const.mul hψ).sub measurable_id).div
         (measurable_id.pow_const 2)).aestronglyMeasurable
     · filter_upwards [ae_restrict_mem measurableSet_Ioc] with t ht
-      rw [Set.mem_Ioc] at ht
+      rw [𝓣] at ht
       have ht1 : (1 : ℝ) ≤ t := le_of_lt ht.1
       have ht0 : t ≠ 0 := ne_of_gt (lt_of_lt_of_le zero_lt_one ht1)
       have htnn : (0 : ℝ) ≤ t := le_trans zero_le_one ht1
       have hψnn : 0 ≤ psiResidueClass b t := wpa_psiResidueClass_nonneg b t
-      have hψle : psiResidueClass b t ≤ (Real.log 4 + 4) * t :=
+      have hψle : psiResidueClass b t ≤ (𝒝 4 + 4) * t :=
         wpa_psiResidueClass_le_mul_self b htnn
-      have hKnn : (0 : ℝ) ≤ Real.log 4 + 4 := by
-        have hlog := Real.log_nonneg (show (1 : ℝ) ≤ 4 by norm_num)
+      have hKnn : (0 : ℝ) ≤ 𝒝 4 + 4 := by
+        have hlog := 𝒸 (show (1 : ℝ) ≤ 4 by norm_num)
         linarith
       have hφnn : (0 : ℝ) ≤ (q.totient : ℝ) := le_of_lt hφ
-      have hCnn : (0 : ℝ) ≤ (q.totient : ℝ) * (Real.log 4 + 4) + 1 :=
+      have hCnn : (0 : ℝ) ≤ (q.totient : ℝ) * (𝒝 4 + 4) + 1 :=
         add_nonneg (mul_nonneg hφnn hKnn) zero_le_one
-      have h2 : ((q.totient : ℝ) * (Real.log 4 + 4)) * t
+      have h2 : ((q.totient : ℝ) * (𝒝 4 + 4)) * t
           ≥ (q.totient : ℝ) * psiResidueClass b t := by
         have h := mul_le_mul_of_nonneg_left hψle hφnn
         rwa [mul_assoc]
-      have h3 : (0 : ℝ) ≤ ((q.totient : ℝ) * (Real.log 4 + 4)) * t :=
+      have h3 : (0 : ℝ) ≤ ((q.totient : ℝ) * (𝒝 4 + 4)) * t :=
         mul_nonneg (mul_nonneg hφnn hKnn) htnn
       have hnum : ‖(q.totient : ℝ) * psiResidueClass b t - t‖
-          ≤ ((q.totient : ℝ) * (Real.log 4 + 4) + 1) * t := by
-        rw [Real.norm_eq_abs, abs_le]
+          ≤ ((q.totient : ℝ) * (𝒝 4 + 4) + 1) * t := by
+        rw [𝒯, abs_le]
         constructor <;> nlinarith [h2, h3, mul_nonneg hφnn hψnn, htnn]
       have ht2nn : (0 : ℝ) ≤ t ^ 2 := pow_nonneg htnn 2
       have ht2pos : (0 : ℝ) < t ^ 2 := pow_pos (lt_of_lt_of_le zero_lt_one ht1) 2
@@ -3791,10 +3712,10 @@ lemma exists_abs_sum_residueClass_div_sub_log_le {q : ℕ} [NeZero q]
           _ = t ^ 2 := (sq t).symm
       calc ‖((q.totient : ℝ) * psiResidueClass b t - t) / t ^ 2‖
           = ‖(q.totient : ℝ) * psiResidueClass b t - t‖ / t ^ 2 := by
-            simp only [norm_div, Real.norm_eq_abs, abs_of_nonneg ht2nn]
-        _ ≤ (((q.totient : ℝ) * (Real.log 4 + 4) + 1) * t) / t ^ 2 :=
+            simp only [norm_div, 𝒯, abs_of_nonneg ht2nn]
+        _ ≤ (((q.totient : ℝ) * (𝒝 4 + 4) + 1) * t) / t ^ 2 :=
             div_le_div_of_nonneg_right hnum ht2nn
-        _ ≤ (q.totient : ℝ) * (Real.log 4 + 4) + 1 := by
+        _ ≤ (q.totient : ℝ) * (𝒝 4 + 4) + 1 := by
             rw [div_le_iff₀ ht2pos]
             exact mul_le_mul_of_nonneg_left ht2le hCnn
   have hg_int : ∀ x : ℝ, IntegrableOn (fun t : ℝ => t⁻¹) (Set.Ioc 1 x) volume := by
@@ -3803,27 +3724,27 @@ lemma exists_abs_sum_residueClass_div_sub_log_le {q : ℕ} [NeZero q]
       apply ContinuousOn.integrableOn_Icc
       apply ContinuousOn.inv₀ continuous_id.continuousOn
       intro t ht
-      rw [Set.mem_Icc] at ht
+      rw [𝒾] at ht
       exact ne_of_gt (lt_of_lt_of_le zero_lt_one ht.1)
-    exact hIcc.mono_set Set.Ioc_subset_Icc_self
+    exact hIcc.mono_set 𝔕
   have hlog : ∀ x : ℝ, 1 ≤ x →
       (∫ t in Set.Ioc 1 x, ((q.totient : ℝ))⁻¹ * t⁻¹)
-        = ((q.totient : ℝ))⁻¹ * Real.log x := by
+        = ((q.totient : ℝ))⁻¹ * 𝒝 x := by
     intro x hx
-    have hbase : (∫ t in Set.Ioc 1 x, t⁻¹) = Real.log x := by
+    have hbase : (∫ t in Set.Ioc 1 x, t⁻¹) = 𝒝 x := by
       rw [(intervalIntegral.integral_of_le hx).symm,
         integral_inv_of_pos zero_lt_one (lt_of_lt_of_le zero_lt_one hx), div_one]
     calc (∫ t in Set.Ioc 1 x, ((q.totient : ℝ))⁻¹ * t⁻¹)
         = ((q.totient : ℝ))⁻¹ * ∫ t in Set.Ioc 1 x, t⁻¹ := by
           simp only [← smul_eq_mul]
-          exact MeasureTheory.integral_const_mul _ _
-      _ = ((q.totient : ℝ))⁻¹ * Real.log x := by rw [hbase]
+          exact 𝓊 _ _
+      _ = ((q.totient : ℝ))⁻¹ * 𝒝 x := by rw [hbase]
   have hsplit : ∀ x : ℝ, 1 ≤ x →
       (∫ t in Set.Ioc 1 x, psiResidueClass b t / t ^ 2)
       = ((q.totient : ℝ))⁻¹ *
           (∫ t in Set.Ioc 1 x,
             ((q.totient : ℝ) * psiResidueClass b t - t) / t ^ 2)
-        + ((q.totient : ℝ))⁻¹ * Real.log x := by
+        + ((q.totient : ℝ))⁻¹ * 𝒝 x := by
     intro x hx
     have hφne : (q.totient : ℝ) ≠ 0 := ne_of_gt hφ
     have hpt : ∀ t : ℝ, psiResidueClass b t / t ^ 2
@@ -3846,101 +3767,84 @@ lemma exists_abs_sum_residueClass_div_sub_log_le {q : ℕ} [NeZero q]
         = ((q.totient : ℝ))⁻¹ * ∫ t in Set.Ioc 1 x,
           (((q.totient : ℝ) * psiResidueClass b t - t) / t ^ 2) := by
       simp only [← smul_eq_mul]
-      exact MeasureTheory.integral_const_mul _ _
+      exact 𝓊 _ _
     calc (∫ t in Set.Ioc 1 x, psiResidueClass b t / t ^ 2)
         = ∫ t in Set.Ioc 1 x, (((q.totient : ℝ))⁻¹ *
             (((q.totient : ℝ) * psiResidueClass b t - t) / t ^ 2)
-            + ((q.totient : ℝ))⁻¹ * t⁻¹) :=
-          MeasureTheory.setIntegral_congr_fun measurableSet_Ioc (fun t _ => hpt t)
+            + ((q.totient : ℝ))⁻¹ * t⁻¹) := 𝓄 measurableSet_Ioc (fun t _ => hpt t)
       _ = (∫ t in Set.Ioc 1 x, ((q.totient : ℝ))⁻¹ *
             (((q.totient : ℝ) * psiResidueClass b t - t) / t ^ 2))
-          + ∫ t in Set.Ioc 1 x, ((q.totient : ℝ))⁻¹ * t⁻¹ :=
-          MeasureTheory.integral_add h1 h2
+          + ∫ t in Set.Ioc 1 x, ((q.totient : ℝ))⁻¹ * t⁻¹ := 𝖁 h1 h2
       _ = ((q.totient : ℝ))⁻¹ *
             (∫ t in Set.Ioc 1 x,
               ((q.totient : ℝ) * psiResidueClass b t - t) / t ^ 2)
-          + ((q.totient : ℝ))⁻¹ * Real.log x := by
+          + ((q.totient : ℝ))⁻¹ * 𝒝 x := by
           rw [hval, hlog x hx]
   obtain ⟨L, hL⟩ := wpa_tendsto_integral_psi_sub_div_sq b hb
   have hPNT := tendsto_psiResidueClass_div_self b hb
-  have hI : Filter.Tendsto
+  have hI : 𝒥
       (fun x => ((q.totient : ℝ))⁻¹ * ∫ t in Set.Ioc 1 x,
         ((q.totient : ℝ) * psiResidueClass b t - t) / t ^ 2)
-      Filter.atTop (nhds (((q.totient : ℝ))⁻¹ * L)) :=
+      𝒤 (nhds (((q.totient : ℝ))⁻¹ * L)) :=
     hL.const_mul _
-  have hE : Filter.Tendsto
-      (fun x => (∑ n ∈ Finset.Ioc 0 ⌊x⌋₊,
-        ArithmeticFunction.vonMangoldt.residueClass b n / (n : ℝ))
-        - Real.log x / (q.totient : ℝ))
-      Filter.atTop
+  have hE : 𝒥
+      (fun x => (∑ n ∈ 𝒢 0 ⌊x⌋₊, 𝒞 b n / (n : ℝ))
+        - 𝒝 x / (q.totient : ℝ))
+      𝒤
       (nhds (((q.totient : ℝ))⁻¹ + ((q.totient : ℝ))⁻¹ * L)) := by
-    have hev : (fun x => (∑ n ∈ Finset.Ioc 0 ⌊x⌋₊,
-        ArithmeticFunction.vonMangoldt.residueClass b n / (n : ℝ))
-        - Real.log x / (q.totient : ℝ))
-        =ᶠ[Filter.atTop] (fun x => psiResidueClass b x / x
+    have hev : (fun x => (∑ n ∈ 𝒢 0 ⌊x⌋₊, 𝒞 b n / (n : ℝ))
+        - 𝒝 x / (q.totient : ℝ))
+        =ᶠ[𝒤] (fun x => psiResidueClass b x / x
           + ((q.totient : ℝ))⁻¹ * ∫ t in Set.Ioc 1 x,
             ((q.totient : ℝ) * psiResidueClass b t - t) / t ^ 2) := by
       filter_upwards [eventually_ge_atTop 1] with x hx
       rw [habel x hx, hsplit x hx]
       ring
-    exact Filter.Tendsto.congr' hev.symm (hPNT.add hI)
+    exact 𝔆 hev.symm (hPNT.add hI)
   -- Uniform bound extraction: the error is convergent, hence bounded at infinity;
   -- on the compact head it is a finite sum plus a bounded log term.
   set M : ℝ := ((q.totient : ℝ))⁻¹ + ((q.totient : ℝ))⁻¹ * L with hM
   obtain ⟨X₀, hX₀⟩ := (Metric.tendsto_atTop.mp hE) 1 one_pos
   set X₁ : ℝ := max X₀ 1 with hX₁
   have hX₁ge : 1 ≤ X₁ := le_max_right _ _
-  set S : ℝ := ∑ n ∈ Finset.Ioc 0 ⌊X₁⌋₊,
-    |ArithmeticFunction.vonMangoldt.residueClass b n / (n : ℝ)| with hS
-  have hlogX₁ : 0 ≤ Real.log X₁ := Real.log_nonneg hX₁ge
-  refine ⟨max (|M| + 1) (S + Real.log X₁ / (q.totient : ℝ)), fun x hx => ?_⟩
+  set S : ℝ := ∑ n ∈ 𝒢 0 ⌊X₁⌋₊,
+    |𝒞 b n / (n : ℝ)| with hS
+  have hlogX₁ : 0 ≤ 𝒝 X₁ := 𝒸 hX₁ge
+  refine ⟨max (|M| + 1) (S + 𝒝 X₁ / (q.totient : ℝ)), fun x hx => ?_⟩
   have hφnn : 0 ≤ (q.totient : ℝ) := le_of_lt hφ
   by_cases hle : x ≤ X₁
   · -- Compact head: the finite sum grows monotonically and log is monotone.
-    have hsub : Finset.Ioc 0 ⌊x⌋₊ ⊆ Finset.Ioc 0 ⌊X₁⌋₊ :=
-      Finset.Ioc_subset_Ioc le_rfl (Nat.floor_mono hle)
-    have hsum : |(∑ n ∈ Finset.Ioc 0 ⌊x⌋₊,
-        ArithmeticFunction.vonMangoldt.residueClass b n / (n : ℝ))| ≤ S :=
-      calc |(∑ n ∈ Finset.Ioc 0 ⌊x⌋₊,
-            ArithmeticFunction.vonMangoldt.residueClass b n / (n : ℝ))|
-          ≤ ∑ n ∈ Finset.Ioc 0 ⌊x⌋₊,
-            |ArithmeticFunction.vonMangoldt.residueClass b n / (n : ℝ)| :=
-            Finset.abs_sum_le_sum_abs _ _
-        _ ≤ S := Finset.sum_le_sum_of_subset_of_nonneg hsub
+    have hsub : 𝒢 0 ⌊x⌋₊ ⊆ 𝒢 0 ⌊X₁⌋₊ := 𝓼 le_rfl (𝔈 hle)
+    have hsum : |(∑ n ∈ 𝒢 0 ⌊x⌋₊, 𝒞 b n / (n : ℝ))| ≤ S :=
+      calc |(∑ n ∈ 𝒢 0 ⌊x⌋₊, 𝒞 b n / (n : ℝ))|
+          ≤ ∑ n ∈ 𝒢 0 ⌊x⌋₊,
+            |𝒞 b n / (n : ℝ)| := 𝓠 _ _
+        _ ≤ S := 𝒺 hsub
             (fun n _ _ => abs_nonneg _)
     have hxpos : (0 : ℝ) < x := lt_of_lt_of_le zero_lt_one hx
-    have hlog : |Real.log x| ≤ Real.log X₁ := by
-      rw [abs_of_nonneg (Real.log_nonneg hx)]
-      exact Real.log_le_log hxpos hle
-    have hdiv : |Real.log x / (q.totient : ℝ)| ≤ Real.log X₁ / (q.totient : ℝ) := by
+    have hlog : |𝒝 x| ≤ 𝒝 X₁ := by
+      rw [abs_of_nonneg (𝒸 hx)]
+      exact 𝓧 hxpos hle
+    have hdiv : |𝒝 x / (q.totient : ℝ)| ≤ 𝒝 X₁ / (q.totient : ℝ) := by
       rw [abs_div, abs_of_nonneg hφnn]
       exact div_le_div_of_nonneg_right hlog hφnn
-    calc |(∑ n ∈ Finset.Ioc 0 ⌊x⌋₊,
-            ArithmeticFunction.vonMangoldt.residueClass b n / (n : ℝ)) -
-            Real.log x / (q.totient : ℝ)|
-        ≤ |(∑ n ∈ Finset.Ioc 0 ⌊x⌋₊,
-            ArithmeticFunction.vonMangoldt.residueClass b n / (n : ℝ))| +
-          |Real.log x / (q.totient : ℝ)| := abs_sub _ _
-      _ ≤ S + Real.log X₁ / (q.totient : ℝ) := add_le_add hsum hdiv
-      _ ≤ max (|M| + 1) (S + Real.log X₁ / (q.totient : ℝ)) := le_max_right _ _
+    calc |(∑ n ∈ 𝒢 0 ⌊x⌋₊, 𝒞 b n / (n : ℝ)) - 𝒝 x / (q.totient : ℝ)|
+        ≤ |(∑ n ∈ 𝒢 0 ⌊x⌋₊, 𝒞 b n / (n : ℝ))| +
+          |𝒝 x / (q.totient : ℝ)| := abs_sub _ _
+      _ ≤ S + 𝒝 X₁ / (q.totient : ℝ) := add_le_add hsum hdiv
+      _ ≤ max (|M| + 1) (S + 𝒝 X₁ / (q.totient : ℝ)) := le_max_right _ _
   · -- Tail: within distance 1 of the limit.
     have hlt : X₁ < x := lt_of_not_ge hle
     have hx₀ : x ≥ X₀ := le_trans (le_max_left _ _) (le_of_lt hlt)
     have h := hX₀ x hx₀
-    rw [Real.dist_eq] at h
-    calc |(∑ n ∈ Finset.Ioc 0 ⌊x⌋₊,
-            ArithmeticFunction.vonMangoldt.residueClass b n / (n : ℝ)) -
-            Real.log x / (q.totient : ℝ)|
+    rw [𝔦] at h
+    calc |(∑ n ∈ 𝒢 0 ⌊x⌋₊, 𝒞 b n / (n : ℝ)) - 𝒝 x / (q.totient : ℝ)|
         ≤ |M| + 1 := by
-          have htri : |(∑ n ∈ Finset.Ioc 0 ⌊x⌋₊,
-              ArithmeticFunction.vonMangoldt.residueClass b n / (n : ℝ)) -
-              Real.log x / (q.totient : ℝ)| - |M|
-              ≤ |((∑ n ∈ Finset.Ioc 0 ⌊x⌋₊,
-                ArithmeticFunction.vonMangoldt.residueClass b n / (n : ℝ)) -
-                Real.log x / (q.totient : ℝ)) - M| :=
+          have htri : |(∑ n ∈ 𝒢 0 ⌊x⌋₊, 𝒞 b n / (n : ℝ)) - 𝒝 x / (q.totient : ℝ)| - |M|
+              ≤ |((∑ n ∈ 𝒢 0 ⌊x⌋₊, 𝒞 b n / (n : ℝ)) - 𝒝 x / (q.totient : ℝ)) - M| :=
             abs_sub_abs_le_abs_sub _ _
           linarith [h]
-      _ ≤ max (|M| + 1) (S + Real.log X₁ / (q.totient : ℝ)) := le_max_left _ _
+      _ ≤ max (|M| + 1) (S + 𝒝 X₁ / (q.totient : ℝ)) := le_max_left _ _
 
 end Chebyshev
 
@@ -4011,66 +3915,64 @@ private lemma lrH_mul (m n : ℕ) : lrH (m * n) = lrH m * lrH n := by
         rw [hU]
         constructor
         · rintro ⟨_, hH⟩
-          exact ⟨⟨hm, fun p hp => hH p (Finset.mem_union.mpr (Or.inl hp))⟩,
-            ⟨hn, fun p hp => hH p (Finset.mem_union.mpr (Or.inr hp))⟩⟩
+          exact ⟨⟨hm, fun p hp => hH p (𝔍.mpr (Or.inl hp))⟩,
+            ⟨hn, fun p hp => hH p (𝔍.mpr (Or.inr hp))⟩⟩
         · rintro ⟨⟨hm', hHm⟩, ⟨hn', hHn⟩⟩
           refine ⟨mul_ne_zero hm' hn', fun p hp => ?_⟩
-          rcases Finset.mem_union.mp hp with h | h
+          rcases 𝔍.mp hp with h | h
           · exact hHm p h
           · exact hHn p h
       simp only [lrH, hIff]
       split_ifs with h1 h2 h3 <;> simp_all
 
 private lemma lrH_log_eq {n : ℕ} (hn : 1 ≤ n) :
-    lrH n * Real.log n
-      = ∑ d ∈ n.divisors, ArithmeticFunction.vonMangoldt d * lrH d * lrH (n / d) := by
+    lrH n * 𝒝 n
+      = ∑ d ∈ n.divisors, 𝒜 d * lrH d * lrH (n / d) := by
   have hn0 : n ≠ 0 := by omega
-  have hterm : ∀ d ∈ n.divisors,
-      ArithmeticFunction.vonMangoldt d * lrH d * lrH (n / d)
-        = ArithmeticFunction.vonMangoldt d * lrH n := by
+  have hterm : ∀ d ∈ n.divisors, 𝒜 d * lrH d * lrH (n / d)
+        = 𝒜 d * lrH n := by
     intro d hd
-    have hdiv : d ∣ n := (Nat.mem_divisors.mp hd).1
-    have hdeq : d * (n / d) = n := Nat.mul_div_cancel' hdiv
+    have hdiv : d ∣ n := (𝕮.mp hd).1
+    have hdeq : d * (n / d) = n := 𝕟 hdiv
     have hmul : lrH d * lrH (n / d) = lrH n := by
       rw [← lrH_mul, hdeq]
-    calc ArithmeticFunction.vonMangoldt d * lrH d * lrH (n / d)
-        = ArithmeticFunction.vonMangoldt d * (lrH d * lrH (n / d)) := by ring
-      _ = ArithmeticFunction.vonMangoldt d * lrH n := by rw [hmul]
-  rw [Finset.sum_congr rfl hterm, ← Finset.sum_mul,
-    ArithmeticFunction.vonMangoldt_sum, mul_comm]
+    calc 𝒜 d * lrH d * lrH (n / d)
+        = 𝒜 d * (lrH d * lrH (n / d)) := by ring
+      _ = 𝒜 d * lrH n := by rw [hmul]
+  rw [𝒭 rfl hterm, ← 𝓫, 𝕩, mul_comm]
 
 private lemma lrH_log_div_eq {n : ℕ} (hn : 1 ≤ n) :
-    lrH n * Real.log n / (n : ℝ)
-      = ∑ d ∈ n.divisors, (ArithmeticFunction.vonMangoldt d * lrH d / (d : ℝ)) *
+    lrH n * 𝒝 n / (n : ℝ)
+      = ∑ d ∈ n.divisors, (𝒜 d * lrH d / (d : ℝ)) *
         (lrH (n / d) / ((n / d : ℕ) : ℝ)) := by
   have hn0 : n ≠ 0 := by omega
-  rw [lrH_log_eq hn, Finset.sum_div]
-  apply Finset.sum_congr rfl
+  rw [lrH_log_eq hn, 𝕦]
+  apply 𝒭 rfl
   intro d hd
-  have hdiv : d ∣ n := (Nat.mem_divisors.mp hd).1
-  have hdeq : d * (n / d) = n := Nat.mul_div_cancel' hdiv
+  have hdiv : d ∣ n := (𝕮.mp hd).1
+  have hdeq : d * (n / d) = n := 𝕟 hdiv
   have hcast : (d : ℝ) * (((n / d : ℕ)) : ℝ) = (n : ℝ) := by
     have h := congrArg (Nat.cast (R := ℝ)) hdeq
     rwa [Nat.cast_mul] at h
-  have e : (ArithmeticFunction.vonMangoldt d * lrH d / (d : ℝ)) *
+  have e : (𝒜 d * lrH d / (d : ℝ)) *
       (lrH (n / d) / (((n / d : ℕ)) : ℝ))
-      = (ArithmeticFunction.vonMangoldt d * lrH d * lrH (n / d)) /
+      = (𝒜 d * lrH d * lrH (n / d)) /
         ((d : ℝ) * (((n / d : ℕ)) : ℝ)) := by
     ring
   rw [e, hcast]
 
 private lemma lr_sum_swap (F G : ℕ → ℝ) (hF : F 0 = 0) (hG : G 0 = 0)
     (x : ℝ) :
-    ∑ n ∈ Finset.Ioc 0 ⌊x⌋₊, ∑ d ∈ n.divisors, F d * G (n / d)
-    = ∑ m ∈ Finset.Ioc 0 ⌊x⌋₊, G m * ∑ d ∈ Finset.Ioc 0 ⌊x / (m : ℝ)⌋₊, F d := by
+    ∑ n ∈ 𝒢 0 ⌊x⌋₊, ∑ d ∈ n.divisors, F d * G (n / d)
+    = ∑ m ∈ 𝒢 0 ⌊x⌋₊, G m * ∑ d ∈ 𝒢 0 ⌊x / (m : ℝ)⌋₊, F d := by
   classical
   let F' : ArithmeticFunction ℝ := ⟨F, hF⟩
   let G' : ArithmeticFunction ℝ := ⟨G, hG⟩
   have hFG : ∀ n : ℕ, (F' * G') n = ∑ d ∈ n.divisors, F d * G (n / d) := by
     intro n
     calc (F' * G') n = ∑ x ∈ n.divisorsAntidiagonal, F x.1 * G x.2 := by
-          rw [ArithmeticFunction.mul_apply]
-          apply Finset.sum_congr rfl
+          rw [𝕭]
+          apply 𝒭 rfl
           intro x _
           rfl
       _ = ∑ d ∈ n.divisors, F d * G (n / d) :=
@@ -4080,141 +3982,135 @@ private lemma lr_sum_swap (F G : ℕ → ℝ) (hF : F 0 = 0) (hG : G 0 = 0)
     have hcomm : G' * F' = F' * G' := mul_comm _ _
     rw [hcomm]
     exact hFG n
-  calc ∑ n ∈ Finset.Ioc 0 ⌊x⌋₊, ∑ d ∈ n.divisors, F d * G (n / d)
-      = ∑ n ∈ Finset.Ioc 0 ⌊x⌋₊, (G' * F') n := by
-        apply Finset.sum_congr rfl
+  calc ∑ n ∈ 𝒢 0 ⌊x⌋₊, ∑ d ∈ n.divisors, F d * G (n / d)
+      = ∑ n ∈ 𝒢 0 ⌊x⌋₊, (G' * F') n := by
+        apply 𝒭 rfl
         intro n _
         exact (hGF n).symm
-    _ = ∑ n ∈ Finset.Ioc 0 ⌊x⌋₊, G' n * ∑ m ∈ Finset.Ioc 0 (⌊x⌋₊ / n), F' m :=
-        ArithmeticFunction.sum_Ioc_mul_eq_sum_sum G' F' ⌊x⌋₊
-    _ = ∑ m ∈ Finset.Ioc 0 ⌊x⌋₊, G m * ∑ d ∈ Finset.Ioc 0 ⌊x / (m : ℝ)⌋₊, F d := by
-        apply Finset.sum_congr rfl
+    _ = ∑ n ∈ 𝒢 0 ⌊x⌋₊, G' n * ∑ m ∈ 𝒢 0 (⌊x⌋₊ / n), F' m := 𝕬 G' F' ⌊x⌋₊
+    _ = ∑ m ∈ 𝒢 0 ⌊x⌋₊, G m * ∑ d ∈ 𝒢 0 ⌊x / (m : ℝ)⌋₊, F d := by
+        apply 𝒭 rfl
         intro m _
         rw [← Nat.floor_div_natCast]
         rfl
 
 /-- `H(x)`: count of `n ≤ x` with `lrH n = 1`. -/
 private noncomputable def lrCount (x : ℝ) : ℝ :=
-  ∑ n ∈ Finset.Ioc 0 ⌊x⌋₊, lrH n
+  ∑ n ∈ 𝒢 0 ⌊x⌋₊, lrH n
 
 /-- `A(x)`: reciprocal sum of `lrH` over `n ≤ x`. -/
 private noncomputable def lrA (x : ℝ) : ℝ :=
-  ∑ n ∈ Finset.Ioc 0 ⌊x⌋₊, lrH n / (n : ℝ)
+  ∑ n ∈ 𝒢 0 ⌊x⌋₊, lrH n / (n : ℝ)
 
 /-- `ψ_h(y)`: von Mangoldt sum restricted by `lrH`. -/
 private noncomputable def lrPsi (y : ℝ) : ℝ :=
-  ∑ d ∈ Finset.Ioc 0 ⌊y⌋₊, ArithmeticFunction.vonMangoldt d * lrH d
+  ∑ d ∈ 𝒢 0 ⌊y⌋₊, 𝒜 d * lrH d
 
 /-- `M(y)`: reciprocal Mertens sum restricted by `lrH`. -/
 private noncomputable def lrMert (y : ℝ) : ℝ :=
-  ∑ d ∈ Finset.Ioc 0 ⌊y⌋₊, ArithmeticFunction.vonMangoldt d * lrH d / (d : ℝ)
+  ∑ d ∈ 𝒢 0 ⌊y⌋₊, 𝒜 d * lrH d / (d : ℝ)
 
 /-- `J(x)`: log-weighted reciprocal sum. -/
 private noncomputable def lrJ (x : ℝ) : ℝ :=
-  ∑ n ∈ Finset.Ioc 0 ⌊x⌋₊, (lrH n / (n : ℝ)) * Real.log (x / (n : ℝ))
+  ∑ n ∈ 𝒢 0 ⌊x⌋₊, (lrH n / (n : ℝ)) * 𝒝 (x / (n : ℝ))
 
 private lemma lr_L_eq (x : ℝ) :
-    ∑ n ∈ Finset.Ioc 0 ⌊x⌋₊, lrH n * Real.log (n : ℝ)
-    = ∑ m ∈ Finset.Ioc 0 ⌊x⌋₊, lrH m * lrPsi (x / (m : ℝ)) := by
-  have hF : (fun d : ℕ => ArithmeticFunction.vonMangoldt d * lrH d) 0 = 0 := by
+    ∑ n ∈ 𝒢 0 ⌊x⌋₊, lrH n * 𝒝 (n : ℝ)
+    = ∑ m ∈ 𝒢 0 ⌊x⌋₊, lrH m * lrPsi (x / (m : ℝ)) := by
+  have hF : (fun d : ℕ => 𝒜 d * lrH d) 0 = 0 := by
     simp [lrH_zero]
-  have hterm : ∀ n ∈ Finset.Ioc 0 ⌊x⌋₊, lrH n * Real.log (n : ℝ)
-      = ∑ d ∈ n.divisors, (ArithmeticFunction.vonMangoldt d * lrH d) * lrH (n / d) := by
+  have hterm : ∀ n ∈ 𝒢 0 ⌊x⌋₊, lrH n * 𝒝 (n : ℝ)
+      = ∑ d ∈ n.divisors, (𝒜 d * lrH d) * lrH (n / d) := by
     intro n _
     rcases eq_or_ne n 0 with rfl | hn0
     · simp [lrH_zero]
-    · have hn1 : 1 ≤ n := Nat.one_le_iff_ne_zero.mpr hn0
+    · have hn1 : 1 ≤ n := 𝓦.mpr hn0
       exact lrH_log_eq hn1
-  calc ∑ n ∈ Finset.Ioc 0 ⌊x⌋₊, lrH n * Real.log (n : ℝ)
-      = ∑ n ∈ Finset.Ioc 0 ⌊x⌋₊,
-        ∑ d ∈ n.divisors, (ArithmeticFunction.vonMangoldt d * lrH d) * lrH (n / d) :=
-        Finset.sum_congr rfl hterm
-    _ = ∑ m ∈ Finset.Ioc 0 ⌊x⌋₊, lrH m *
-        ∑ d ∈ Finset.Ioc 0 ⌊x / (m : ℝ)⌋₊, ArithmeticFunction.vonMangoldt d * lrH d :=
+  calc ∑ n ∈ 𝒢 0 ⌊x⌋₊, lrH n * 𝒝 (n : ℝ)
+      = ∑ n ∈ 𝒢 0 ⌊x⌋₊,
+        ∑ d ∈ n.divisors, (𝒜 d * lrH d) * lrH (n / d) := 𝒭 rfl hterm
+    _ = ∑ m ∈ 𝒢 0 ⌊x⌋₊, lrH m *
+        ∑ d ∈ 𝒢 0 ⌊x / (m : ℝ)⌋₊, 𝒜 d * lrH d :=
         lr_sum_swap _ _ hF lrH_zero x
-    _ = ∑ m ∈ Finset.Ioc 0 ⌊x⌋₊, lrH m * lrPsi (x / (m : ℝ)) := by
-        apply Finset.sum_congr rfl
+    _ = ∑ m ∈ 𝒢 0 ⌊x⌋₊, lrH m * lrPsi (x / (m : ℝ)) := by
+        apply 𝒭 rfl
         intro m _
         rw [lrPsi]
 
 private lemma lr_logA_eq (x : ℝ) :
-    ∑ n ∈ Finset.Ioc 0 ⌊x⌋₊, lrH n * Real.log (n : ℝ) / (n : ℝ)
-    = ∑ m ∈ Finset.Ioc 0 ⌊x⌋₊, (lrH m / (m : ℝ)) * lrMert (x / (m : ℝ)) := by
-  have hF : (fun d : ℕ => ArithmeticFunction.vonMangoldt d * lrH d / (d : ℝ)) 0 = 0 := by
+    ∑ n ∈ 𝒢 0 ⌊x⌋₊, lrH n * 𝒝 (n : ℝ) / (n : ℝ)
+    = ∑ m ∈ 𝒢 0 ⌊x⌋₊, (lrH m / (m : ℝ)) * lrMert (x / (m : ℝ)) := by
+  have hF : (fun d : ℕ => 𝒜 d * lrH d / (d : ℝ)) 0 = 0 := by
     simp [lrH_zero]
   have hG : (fun m : ℕ => lrH m / (m : ℝ)) 0 = 0 := by
     simp [lrH_zero]
-  have hterm : ∀ n ∈ Finset.Ioc 0 ⌊x⌋₊, lrH n * Real.log (n : ℝ) / (n : ℝ)
-      = ∑ d ∈ n.divisors, (ArithmeticFunction.vonMangoldt d * lrH d / (d : ℝ)) *
+  have hterm : ∀ n ∈ 𝒢 0 ⌊x⌋₊, lrH n * 𝒝 (n : ℝ) / (n : ℝ)
+      = ∑ d ∈ n.divisors, (𝒜 d * lrH d / (d : ℝ)) *
         (lrH (n / d) / (((n / d : ℕ)) : ℝ)) := by
     intro n _
     rcases eq_or_ne n 0 with rfl | hn0
     · simp [lrH_zero]
-    · have hn1 : 1 ≤ n := Nat.one_le_iff_ne_zero.mpr hn0
+    · have hn1 : 1 ≤ n := 𝓦.mpr hn0
       exact lrH_log_div_eq hn1
-  calc ∑ n ∈ Finset.Ioc 0 ⌊x⌋₊, lrH n * Real.log (n : ℝ) / (n : ℝ)
-      = ∑ n ∈ Finset.Ioc 0 ⌊x⌋₊, ∑ d ∈ n.divisors,
-        (ArithmeticFunction.vonMangoldt d * lrH d / (d : ℝ)) *
-        (lrH (n / d) / (((n / d : ℕ)) : ℝ)) :=
-        Finset.sum_congr rfl hterm
-    _ = ∑ m ∈ Finset.Ioc 0 ⌊x⌋₊, (lrH m / (m : ℝ)) *
-        ∑ d ∈ Finset.Ioc 0 ⌊x / (m : ℝ)⌋₊,
-          ArithmeticFunction.vonMangoldt d * lrH d / (d : ℝ) :=
-        lr_sum_swap (fun d : ℕ => ArithmeticFunction.vonMangoldt d * lrH d / (d : ℝ))
+  calc ∑ n ∈ 𝒢 0 ⌊x⌋₊, lrH n * 𝒝 (n : ℝ) / (n : ℝ)
+      = ∑ n ∈ 𝒢 0 ⌊x⌋₊, ∑ d ∈ n.divisors,
+        (𝒜 d * lrH d / (d : ℝ)) *
+        (lrH (n / d) / (((n / d : ℕ)) : ℝ)) := 𝒭 rfl hterm
+    _ = ∑ m ∈ 𝒢 0 ⌊x⌋₊, (lrH m / (m : ℝ)) *
+        ∑ d ∈ 𝒢 0 ⌊x / (m : ℝ)⌋₊, 𝒜 d * lrH d / (d : ℝ) :=
+        lr_sum_swap (fun d : ℕ => 𝒜 d * lrH d / (d : ℝ))
           (fun m : ℕ => lrH m / (m : ℝ)) hF hG x
-    _ = ∑ m ∈ Finset.Ioc 0 ⌊x⌋₊, (lrH m / (m : ℝ)) * lrMert (x / (m : ℝ)) := by
-        apply Finset.sum_congr rfl
+    _ = ∑ m ∈ 𝒢 0 ⌊x⌋₊, (lrH m / (m : ℝ)) * lrMert (x / (m : ℝ)) := by
+        apply 𝒭 rfl
         intro m _
         rw [lrMert]
 
-private lemma lrCount_nonneg (x : ℝ) : 0 ≤ lrCount x :=
-  Finset.sum_nonneg fun n _ => lrH_nonneg n
+private lemma lrCount_nonneg (x : ℝ) : 0 ≤ lrCount x := 𝓅 fun n _ => lrH_nonneg n
 
 private lemma lrA_nonneg (x : ℝ) : 0 ≤ lrA x := by
-  apply Finset.sum_nonneg
+  apply 𝓅
   intro n _
-  exact div_nonneg (lrH_nonneg n) (Nat.cast_nonneg n)
+  exact div_nonneg (lrH_nonneg n) (𝒵 n)
 
 private lemma lrPsi_nonneg (y : ℝ) : 0 ≤ lrPsi y := by
-  apply Finset.sum_nonneg
+  apply 𝓅
   intro d _
-  exact mul_nonneg ArithmeticFunction.vonMangoldt_nonneg (lrH_nonneg d)
+  exact mul_nonneg 𝒷 (lrH_nonneg d)
 
 private lemma lrA_mono : Monotone lrA := by
   intro x y hxy
   simp only [lrA]
-  apply Finset.sum_le_sum_of_subset_of_nonneg
-  · exact Finset.Ioc_subset_Ioc le_rfl (Nat.floor_mono hxy)
+  apply 𝒺
+  · exact 𝓼 le_rfl (𝔈 hxy)
   · intro n _ _
-    exact div_nonneg (lrH_nonneg n) (Nat.cast_nonneg n)
+    exact div_nonneg (lrH_nonneg n) (𝒵 n)
 
 private lemma lrA_ge_one {x : ℝ} (hx : 1 ≤ x) : 1 ≤ lrA x := by
-  have h1 : 1 ∈ Finset.Ioc 0 ⌊x⌋₊ := by
-    rw [Finset.mem_Ioc]
-    exact ⟨by omega, (Nat.one_le_floor_iff x).mpr hx⟩
-  have h := Finset.single_le_sum
-    (fun n _ => div_nonneg (lrH_nonneg n) (Nat.cast_nonneg n)) h1
+  have h1 : 1 ∈ 𝒢 0 ⌊x⌋₊ := by
+    rw [𝒩]
+    exact ⟨by omega, (𝓭 x).mpr hx⟩
+  have h := 𝖙
+    (fun n _ => div_nonneg (lrH_nonneg n) (𝒵 n)) h1
   simpa [lrH_one, lrA] using h
 
 private lemma lrCount_le {y : ℝ} (hy : 0 ≤ y) : lrCount y ≤ y := by
-  calc lrCount y = ∑ n ∈ Finset.Ioc 0 ⌊y⌋₊, lrH n := rfl
-    _ ≤ ∑ _n ∈ Finset.Ioc 0 ⌊y⌋₊, (1 : ℝ) :=
-        Finset.sum_le_sum fun n _ => lrH_le_one n
-    _ = (⌊y⌋₊ : ℝ) := by simp [Finset.sum_const, Nat.card_Ioc]
-    _ ≤ y := Nat.floor_le hy
+  calc lrCount y = ∑ n ∈ 𝒢 0 ⌊y⌋₊, lrH n := rfl
+    _ ≤ ∑ _n ∈ 𝒢 0 ⌊y⌋₊, (1 : ℝ) := 𝓆 fun n _ => lrH_le_one n
+    _ = (⌊y⌋₊ : ℝ) := by simp [𝔧, 𝕸]
+    _ ≤ y := 𝓎 hy
 
 private lemma lrPsi_le_psi (y : ℝ) : lrPsi y ≤ Chebyshev.psi y := by
   simp only [lrPsi, Chebyshev.psi]
-  apply Finset.sum_le_sum
+  apply 𝓆
   intro d _
-  calc ArithmeticFunction.vonMangoldt d * lrH d
-      ≤ ArithmeticFunction.vonMangoldt d * 1 :=
+  calc 𝒜 d * lrH d
+      ≤ 𝒜 d * 1 :=
         mul_le_mul_of_nonneg_left (lrH_le_one d)
-          ArithmeticFunction.vonMangoldt_nonneg
-    _ = ArithmeticFunction.vonMangoldt d := mul_one _
+          𝒷
+    _ = 𝒜 d := mul_one _
 
 private lemma lrPsi_le_mul_self {y : ℝ} (hy : 0 ≤ y) :
-    lrPsi y ≤ (Real.log 4 + 4) * y :=
+    lrPsi y ≤ (𝒝 4 + 4) * y :=
   le_trans (lrPsi_le_psi y) (Chebyshev.psi_le_const_mul_self hy)
 
 /-- `lrH` on a prime is determined by the residue of the prime mod 4. -/
@@ -4224,9 +4120,9 @@ private lemma lrH_prime_eq {p : ℕ} (hp : p.Prime) :
     intro q
     constructor
     · intro hq
-      have hqP := Nat.prime_of_mem_primeFactors hq
-      have hqdvd := Nat.dvd_of_mem_primeFactors hq
-      exact (Nat.prime_dvd_prime_iff_eq hqP hp).mp hqdvd
+      have hqP := 𝓔 hq
+      have hqdvd := 𝔅 hq
+      exact (𝕁 hqP hp).mp hqdvd
     · intro hq
       rw [hq]
       exact hp.mem_primeFactors_self
@@ -4240,31 +4136,29 @@ private lemma lrH_prime_eq {p : ℕ} (hp : p.Prime) :
 
 /-- The residue-class von Mangoldt function as an `if`. -/
 private lemma lr_residueClass_eq (d : ℕ) :
-    ArithmeticFunction.vonMangoldt.residueClass (1 : ZMod 4) d
-      = if (d : ZMod 4) = 1 then ArithmeticFunction.vonMangoldt d else 0 := by
-  change Set.indicator {n : ℕ | (n : ZMod 4) = (1 : ZMod 4)} _ _ = _
+    𝒞 (1 : ZMod 4) d
+      = if (d : ZMod 4) = 1 then 𝒜 d else 0 := by
+  change 𝕈 {n : ℕ | (n : ZMod 4) = (1 : ZMod 4)} _ _ = _
   split_ifs with h
   · have hm : d ∈ {n : ℕ | (n : ZMod 4) = (1 : ZMod 4)} := h
-    exact Set.indicator_of_mem hm _
+    exact 𝔝 hm _
   · have hm : d ∉ {n : ℕ | (n : ZMod 4) = (1 : ZMod 4)} := h
-    exact Set.indicator_of_notMem hm _
+    exact 𝔓 hm _
 
 /-- Pointwise comparison of `Λ · lrH ·` with the residue class of `1 mod 4`. -/
 private lemma lr_resid_diff_le (d : ℕ) :
-    |ArithmeticFunction.vonMangoldt d * lrH d -
-      ArithmeticFunction.vonMangoldt.residueClass (1 : ZMod 4) d|
-      ≤ (if d = 2 then Real.log 2 else 0) +
-        (if d.Prime then (0 : ℝ) else ArithmeticFunction.vonMangoldt d) := by
+    |𝒜 d * lrH d - 𝒞 (1 : ZMod 4) d|
+      ≤ (if d = 2 then 𝒝 2 else 0) +
+        (if d.Prime then (0 : ℝ) else 𝒜 d) := by
   by_cases h2 : d = 2
   · subst h2
-    have hΛ : ArithmeticFunction.vonMangoldt 2 = Real.log 2 :=
-      ArithmeticFunction.vonMangoldt_apply_prime Nat.prime_two
+    have hΛ : 𝒜 2 = 𝒝 2 := 𝕪 𝕉
     have hH : lrH 2 = 1 := by
-      rw [lrH_prime_eq Nat.prime_two, if_neg (by decide)]
-    have hr : ArithmeticFunction.vonMangoldt.residueClass (1 : ZMod 4) 2 = 0 := by
+      rw [lrH_prime_eq 𝕉, if_neg (by decide)]
+    have hr : 𝒞 (1 : ZMod 4) 2 = 0 := by
       rw [lr_residueClass_eq, if_neg (by decide)]
-    rw [hΛ, hH, hr, if_pos rfl, if_pos Nat.prime_two, mul_one, sub_zero,
-      abs_of_nonneg (Real.log_nonneg (by norm_num))]
+    rw [hΛ, hH, hr, if_pos rfl, if_pos 𝕉, mul_one, sub_zero,
+      abs_of_nonneg (𝒸 (by norm_num))]
     exact le_add_of_nonneg_right le_rfl
   · by_cases hp : d.Prime
     · -- `d` is an odd prime: both sides agree.
@@ -4276,8 +4170,8 @@ private lemma lr_resid_diff_le (d : ℕ) :
           omega
         have hcast : (d : ZMod 4) = ((d % 4 : ℕ) : ZMod 4) :=
           (ZMod.natCast_mod d 4).symm
-        have hΛr : ArithmeticFunction.vonMangoldt d * lrH d
-            = ArithmeticFunction.vonMangoldt.residueClass (1 : ZMod 4) d := by
+        have hΛr : 𝒜 d * lrH d
+            = 𝒞 (1 : ZMod 4) d := by
           rw [lr_residueClass_eq, lrH_prime_eq hp]
           rcases hmod with h1 | h3
           · have hc : (d : ZMod 4) = 1 := by
@@ -4292,49 +4186,47 @@ private lemma lr_resid_diff_le (d : ℕ) :
         norm_num
     · -- `d` is not prime: both terms lie in `[0, Λ d]`.
       rw [if_neg h2, if_neg hp]
-      have ha0 : 0 ≤ ArithmeticFunction.vonMangoldt d * lrH d :=
-        mul_nonneg ArithmeticFunction.vonMangoldt_nonneg (lrH_nonneg d)
-      have ha1 : ArithmeticFunction.vonMangoldt d * lrH d
-          ≤ ArithmeticFunction.vonMangoldt d := by
-        calc ArithmeticFunction.vonMangoldt d * lrH d
-            ≤ ArithmeticFunction.vonMangoldt d * 1 :=
+      have ha0 : 0 ≤ 𝒜 d * lrH d :=
+        mul_nonneg 𝒷 (lrH_nonneg d)
+      have ha1 : 𝒜 d * lrH d
+          ≤ 𝒜 d := by
+        calc 𝒜 d * lrH d
+            ≤ 𝒜 d * 1 :=
               mul_le_mul_of_nonneg_left (lrH_le_one d)
-                ArithmeticFunction.vonMangoldt_nonneg
-          _ = ArithmeticFunction.vonMangoldt d := mul_one _
-      have hb0 : 0 ≤ ArithmeticFunction.vonMangoldt.residueClass (1 : ZMod 4) d :=
-        ArithmeticFunction.vonMangoldt.residueClass_nonneg _ _
-      have hb1 : ArithmeticFunction.vonMangoldt.residueClass (1 : ZMod 4) d
-          ≤ ArithmeticFunction.vonMangoldt d :=
-        ArithmeticFunction.vonMangoldt.residueClass_le _ _
+                𝒷
+          _ = 𝒜 d := mul_one _
+      have hb0 : 0 ≤ 𝒞 (1 : ZMod 4) d := 𝒿 _ _
+      have hb1 : 𝒞 (1 : ZMod 4) d
+          ≤ 𝒜 d := 𝓮 _ _
       rw [abs_le]
       constructor <;> linarith
 
 /-- For `t ≥ 1`, `log t` is at most four times `t ^ (1/4 : ℝ)`. -/
 private lemma lr_log_le_four_rpow (t : ℝ) (ht : 1 ≤ t) :
-    Real.log t ≤ 4 * t ^ (1/4 : ℝ) := by
+    𝒝 t ≤ 4 * t ^ (1/4 : ℝ) := by
   have htpos : (0 : ℝ) < t := lt_of_lt_of_le zero_lt_one ht
-  have h1 : Real.log (t ^ (1/4 : ℝ)) ≤ t ^ (1/4 : ℝ) := by
-    have h := Real.log_le_sub_one_of_pos (Real.rpow_pos_of_pos htpos (1/4 : ℝ))
+  have h1 : 𝒝 (t ^ (1/4 : ℝ)) ≤ t ^ (1/4 : ℝ) := by
+    have h := 𝔿 (𝕕 htpos (1/4 : ℝ))
     linarith
-  have h2 : Real.log t = 4 * Real.log (t ^ (1/4 : ℝ)) := by
-    have hlog := Real.log_rpow htpos (1/4 : ℝ)
+  have h2 : 𝒝 t = 4 * 𝒝 (t ^ (1/4 : ℝ)) := by
+    have hlog := Ğ htpos (1/4 : ℝ)
     linarith
   linarith
 
 /-- For `t ≥ 1`, `2 * √t * log t` is at most `8 * t ^ (3/4 : ℝ)`. -/
 private lemma lr_two_sqrt_mul_log_le (t : ℝ) (ht : 1 ≤ t) :
-    2 * Real.sqrt t * Real.log t ≤ 8 * t ^ (3/4 : ℝ) := by
+    2 * 𝒣 t * 𝒝 t ≤ 8 * t ^ (3/4 : ℝ) := by
   have htpos : (0 : ℝ) < t := lt_of_lt_of_le zero_lt_one ht
   have hlog := lr_log_le_four_rpow t ht
   have h2nn : (0 : ℝ) ≤ 2 * t ^ (1/2 : ℝ) :=
-    mul_nonneg (by norm_num) (Real.rpow_nonneg htpos.le _)
+    mul_nonneg (by norm_num) (𝔮 htpos.le _)
   have hmul := mul_le_mul_of_nonneg_left hlog h2nn
   have e_add : t ^ (1/2 : ℝ) * t ^ (1/4 : ℝ) = t ^ (3/4 : ℝ) := by
-    rw [← Real.rpow_add htpos]
+    rw [← 𝕅 htpos]
     congr 1
     norm_num
-  rw [Real.sqrt_eq_rpow]
-  calc 2 * t ^ (1/2 : ℝ) * Real.log t
+  rw [𝓻]
+  calc 2 * t ^ (1/2 : ℝ) * 𝒝 t
       ≤ 2 * t ^ (1/2 : ℝ) * (4 * t ^ (1/4 : ℝ)) := hmul
     _ = 8 * t ^ (3/4 : ℝ) := by rw [← e_add]; ring
 
@@ -4343,15 +4235,15 @@ private lemma lr_psi_sub_theta_div_le (t : ℝ) (ht : 1 ≤ t) :
     (Chebyshev.psi t - Chebyshev.theta t) / t ^ 2 ≤ 8 * t ^ (-5/4 : ℝ) := by
   have hnn : 0 ≤ Chebyshev.psi t - Chebyshev.theta t := by
     rw [Chebyshev.psi_sub_theta_eq_sum_not_prime]
-    exact Finset.sum_nonneg fun n _ => ArithmeticFunction.vonMangoldt_nonneg
+    exact 𝓅 fun n _ => 𝒷
   have hle := Chebyshev.psi_sub_theta_le ht
   have hnum := lr_two_sqrt_mul_log_le t ht
   calc (Chebyshev.psi t - Chebyshev.theta t) / t ^ 2
       ≤ (8 * t ^ (3/4 : ℝ)) / t ^ 2 :=
         div_le_div_of_nonneg_right (le_trans hle hnum) (sq_nonneg t)
     _ = 8 * t ^ (-5/4 : ℝ) := by
-      rw [← Real.rpow_natCast t 2, mul_div_assoc,
-        ← Real.rpow_sub (lt_of_lt_of_le zero_lt_one ht)]
+      rw [← Ě t 2, mul_div_assoc,
+        ← 𝕄 (lt_of_lt_of_le zero_lt_one ht)]
       congr 1
       norm_num
 
@@ -4362,34 +4254,33 @@ private lemma lr_psi_sub_theta_mono :
   dsimp only
   rw [Chebyshev.psi_sub_theta_eq_sum_not_prime,
     Chebyshev.psi_sub_theta_eq_sum_not_prime]
-  apply Finset.sum_le_sum_of_subset_of_nonneg
+  apply 𝒺
   · intro n hn
-    rw [Finset.mem_filter] at hn ⊢
-    exact ⟨Finset.Ioc_subset_Ioc le_rfl (Nat.floor_mono hab) hn.1, hn.2⟩
+    rw [𝒶] at hn ⊢
+    exact ⟨𝓼 le_rfl (𝔈 hab) hn.1, hn.2⟩
   · intro n _ _
-    exact ArithmeticFunction.vonMangoldt_nonneg
+    exact 𝒷
 
 /-- The reciprocal sum of `Λ` over non-primes is uniformly bounded. -/
 private lemma lr_sum_not_prime_le :
     ∃ C : ℝ, ∀ y : ℝ, 1 ≤ y →
-      ∑ n ∈ Finset.Ioc 0 ⌊y⌋₊,
-        (if n.Prime then (0 : ℝ) else ArithmeticFunction.vonMangoldt n / (n : ℝ))
+      ∑ n ∈ 𝒢 0 ⌊y⌋₊,
+        (if n.Prime then (0 : ℝ) else 𝒜 n / (n : ℝ))
         ≤ C := by
   refine ⟨40, fun y hy => ?_⟩
   set c : ℕ → ℝ := fun n =>
-    if n.Prime then (0 : ℝ) else ArithmeticFunction.vonMangoldt n with hc
+    if n.Prime then (0 : ℝ) else 𝒜 n with hc
   have hcn : ∀ n : ℕ, c n =
-      (if n.Prime then (0 : ℝ) else ArithmeticFunction.vonMangoldt n) :=
+      (if n.Prime then (0 : ℝ) else 𝒜 n) :=
     fun n => rfl
   have hc0 : c 0 = 0 := by
-    rw [hcn, if_neg Nat.not_prime_zero,
-      ArithmeticFunction.vonMangoldt_apply, if_neg not_isPrimePow_zero]
-  have hpart : ∀ t : ℝ, ∑ k ∈ Finset.Icc 0 ⌊t⌋₊, c k
+    rw [hcn, if_neg Nat.not_prime_zero, 𝕫, if_neg not_isPrimePow_zero]
+  have hpart : ∀ t : ℝ, ∑ k ∈ 𝒳 0 ⌊t⌋₊, c k
       = Chebyshev.psi t - Chebyshev.theta t := by
     intro t
-    rw [Finset.Icc_eq_cons_Ioc (Nat.zero_le _), Finset.sum_cons, hc0, zero_add,
-      Chebyshev.psi_sub_theta_eq_sum_not_prime, Finset.sum_filter]
-    refine Finset.sum_congr rfl fun n _ => ?_
+    rw [𝓺 (𝔊 _), 𝔒, hc0, zero_add,
+      Chebyshev.psi_sub_theta_eq_sum_not_prime, 𝕚]
+    refine 𝒭 rfl fun n _ => ?_
     rw [hcn]
     by_cases h : n.Prime
     · rw [if_pos h, if_neg (show ¬¬n.Prime from fun hn => hn h)]
@@ -4397,27 +4288,27 @@ private lemma lr_sum_not_prime_le :
   have hdiff : ∀ t ∈ Set.Icc (1 : ℝ) y,
       DifferentiableAt ℝ (fun t : ℝ => t⁻¹) t := by
     intro t ht
-    rw [Set.mem_Icc] at ht
+    rw [𝒾] at ht
     exact (hasDerivAt_inv
       (ne_of_gt (lt_of_lt_of_le zero_lt_one ht.1))).differentiableAt
-  have hint : MeasureTheory.IntegrableOn (deriv fun t : ℝ => t⁻¹)
-      (Set.Icc 1 y) MeasureTheory.volume := by
+  have hint : 𝓉 (deriv fun t : ℝ => t⁻¹)
+      (Set.Icc 1 y) 𝒱 := by
     rw [deriv_inv']
     apply ContinuousOn.integrableOn_Icc
     apply ContinuousOn.neg
     apply ContinuousOn.inv₀ (continuous_pow 2).continuousOn
     intro t ht
-    rw [Set.mem_Icc] at ht
+    rw [𝒾] at ht
     exact pow_ne_zero 2 (ne_of_gt (lt_of_lt_of_le zero_lt_one ht.1))
   have hA := sum_mul_eq_sub_integral_mul₀ (f := fun t : ℝ => t⁻¹) c hc0 y hdiff hint
   beta_reduce at hA
   simp only [hpart] at hA
-  have hLHS : (∑ k ∈ Finset.Icc 0 ⌊y⌋₊, (k : ℝ)⁻¹ * c k)
-      = ∑ n ∈ Finset.Ioc 0 ⌊y⌋₊,
-        (if n.Prime then (0 : ℝ) else ArithmeticFunction.vonMangoldt n / (n : ℝ)) := by
-    rw [Finset.Icc_eq_cons_Ioc (Nat.zero_le _), Finset.sum_cons]
-    simp only [Nat.cast_zero, inv_zero, zero_mul, zero_add]
-    refine Finset.sum_congr rfl fun n _ => ?_
+  have hLHS : (∑ k ∈ 𝒳 0 ⌊y⌋₊, (k : ℝ)⁻¹ * c k)
+      = ∑ n ∈ 𝒢 0 ⌊y⌋₊,
+        (if n.Prime then (0 : ℝ) else 𝒜 n / (n : ℝ)) := by
+    rw [𝓺 (𝔊 _), 𝔒]
+    simp only [𝔣, inv_zero, zero_mul, zero_add]
+    refine 𝒭 rfl fun n _ => ?_
     rw [hcn, div_eq_mul_inv]
     by_cases h : n.Prime
     · rw [if_pos h, if_pos h, mul_zero]
@@ -4431,10 +4322,10 @@ private lemma lr_sum_not_prime_le :
       deriv (fun t : ℝ => t⁻¹) t * (Chebyshev.psi t - Chebyshev.theta t))
       = - ∫ t in Set.Ioc (1 : ℝ) y,
         (Chebyshev.psi t - Chebyshev.theta t) / t ^ 2 := by
-    rw [← MeasureTheory.integral_neg]
-    apply MeasureTheory.setIntegral_congr_fun measurableSet_Ioc
+    rw [← 𝔡]
+    apply 𝓄 measurableSet_Ioc
     intro t ht
-    rw [Set.mem_Ioc] at ht
+    rw [𝓣] at ht
     exact hderiv t ht
   rw [hLHS, hint2, sub_neg_eq_add] at hA
   have hB : y⁻¹ * (Chebyshev.psi y - Chebyshev.theta y) ≤ 8 := by
@@ -4442,9 +4333,8 @@ private lemma lr_sum_not_prime_le :
     have hnum := lr_two_sqrt_mul_log_le y hy
     have hypos : (0 : ℝ) < y := lt_of_lt_of_le zero_lt_one hy
     have hle1 : y ^ (3/4 : ℝ) ≤ y := by
-      calc y ^ (3/4 : ℝ) ≤ y ^ (1 : ℝ) :=
-            Real.rpow_le_rpow_of_exponent_le hy (by norm_num)
-        _ = y := Real.rpow_one y
+      calc y ^ (3/4 : ℝ) ≤ y ^ (1 : ℝ) := 𝔩 hy (by norm_num)
+        _ = y := 𝔋 y
     have hle2 : y ^ (3/4 : ℝ) / y ≤ 1 := (div_le_one hypos).mpr hle1
     calc y⁻¹ * (Chebyshev.psi y - Chebyshev.theta y)
         ≤ y⁻¹ * (8 * y ^ (3/4 : ℝ)) :=
@@ -4453,70 +4343,67 @@ private lemma lr_sum_not_prime_le :
       _ ≤ 8 * 1 :=
           mul_le_mul_of_nonneg_left hle2 (by norm_num)
       _ = 8 := mul_one 8
-  have h_int : MeasureTheory.IntegrableOn
+  have h_int : 𝓉
       (fun t => (Chebyshev.psi t - Chebyshev.theta t) / t ^ 2)
-      (Set.Ioc 1 y) MeasureTheory.volume := by
-    have hfin : MeasureTheory.volume (Set.Ioc (1 : ℝ) y) < ⊤ := by
-      rw [Real.volume_Ioc]
-      exact ENNReal.ofReal_lt_top
-    refine MeasureTheory.IntegrableOn.of_bound hfin ?_ 8 ?_
+      (Set.Ioc 1 y) 𝒱 := by
+    have hfin : 𝒱 (Set.Ioc (1 : ℝ) y) < ⊤ := by
+      rw [𝔳]
+      exact 𝕆
+    refine 𝔀 hfin ?_ 8 ?_
     · exact ((lr_psi_sub_theta_mono.measurable.div
         (measurable_id.pow_const 2)).aestronglyMeasurable)
-    · filter_upwards [MeasureTheory.ae_restrict_mem measurableSet_Ioc] with t ht
-      rw [Set.mem_Ioc] at ht
+    · filter_upwards [𝔛 measurableSet_Ioc] with t ht
+      rw [𝓣] at ht
       have ht1 : 1 ≤ t := le_of_lt ht.1
       have hnn : 0 ≤ (Chebyshev.psi t - Chebyshev.theta t) / t ^ 2 := by
         apply div_nonneg _ (sq_nonneg t)
         rw [Chebyshev.psi_sub_theta_eq_sum_not_prime]
-        exact Finset.sum_nonneg fun n _ => ArithmeticFunction.vonMangoldt_nonneg
+        exact 𝓅 fun n _ => 𝒷
       have hle := lr_psi_sub_theta_div_le t ht1
       have h54 : t ^ (-5/4 : ℝ) ≤ 1 := by
-        calc t ^ (-5/4 : ℝ) ≤ t ^ (0 : ℝ) :=
-              Real.rpow_le_rpow_of_exponent_le ht1 (by norm_num)
-          _ = 1 := Real.rpow_zero t
+        calc t ^ (-5/4 : ℝ) ≤ t ^ (0 : ℝ) := 𝔩 ht1 (by norm_num)
+          _ = 1 := ė t
       calc ‖(Chebyshev.psi t - Chebyshev.theta t) / t ^ 2‖
           = (Chebyshev.psi t - Chebyshev.theta t) / t ^ 2 := by
-            rw [Real.norm_eq_abs, abs_of_nonneg hnn]
+            rw [𝒯, abs_of_nonneg hnn]
         _ ≤ 8 * t ^ (-5/4 : ℝ) := hle
         _ ≤ 8 := by
             calc 8 * t ^ (-5/4 : ℝ) ≤ 8 * 1 :=
                   mul_le_mul_of_nonneg_left h54 (by norm_num)
               _ = 8 := mul_one 8
-  have h_major : MeasureTheory.IntegrableOn (fun t => 8 * t ^ (-5/4 : ℝ))
-      (Set.Ioc 1 y) MeasureTheory.volume :=
+  have h_major : 𝓉 (fun t => 8 * t ^ (-5/4 : ℝ))
+      (Set.Ioc 1 y) 𝒱 :=
     ((integrableOn_Ioi_rpow_of_lt (by norm_num) zero_lt_one).mono_set
-      Set.Ioc_subset_Ioi_self).const_mul 8
+      𝓹).const_mul 8
   have hIval : (∫ t in Set.Ioc (1 : ℝ) y,
       (Chebyshev.psi t - Chebyshev.theta t) / t ^ 2)
-      ≤ ∫ t in Set.Ioc (1 : ℝ) y, 8 * t ^ (-5/4 : ℝ) :=
-    MeasureTheory.setIntegral_mono_on h_int h_major measurableSet_Ioc
-      (fun t ht => lr_psi_sub_theta_div_le t (le_of_lt (Set.mem_Ioc.mp ht).1))
+      ≤ ∫ t in Set.Ioc (1 : ℝ) y, 8 * t ^ (-5/4 : ℝ) := 𝕻 h_int h_major measurableSet_Ioc
+      (fun t ht => lr_psi_sub_theta_div_le t (le_of_lt (𝓣.mp ht).1))
   have hIoi_val : (∫ t in Set.Ioi (1 : ℝ), 8 * t ^ (-5/4 : ℝ)) = 32 := by
     have e : (-5/4 : ℝ) + 1 = -1/4 := by norm_num
     have hval : (∫ t in Set.Ioi (1 : ℝ), t ^ (-5/4 : ℝ)) = 4 := by
       rw [integral_Ioi_rpow_of_lt (by norm_num) zero_lt_one, e]
-      simp only [Real.one_rpow]
+      simp only [Ĝ]
       norm_num
     calc (∫ t in Set.Ioi (1 : ℝ), 8 * t ^ (-5/4 : ℝ))
         = 8 * ∫ t in Set.Ioi (1 : ℝ), t ^ (-5/4 : ℝ) := by
           simp only [← smul_eq_mul]
-          exact MeasureTheory.integral_const_mul _ _
+          exact 𝓊 _ _
       _ = 32 := by rw [hval]; norm_num
   have hImono : (∫ t in Set.Ioc (1 : ℝ) y, 8 * t ^ (-5/4 : ℝ)) ≤ 32 := by
     calc (∫ t in Set.Ioc (1 : ℝ) y, 8 * t ^ (-5/4 : ℝ))
         ≤ ∫ t in Set.Ioi (1 : ℝ), 8 * t ^ (-5/4 : ℝ) := by
-          have hIoi_int : MeasureTheory.IntegrableOn
+          have hIoi_int : 𝓉
               (fun t : ℝ => 8 * t ^ (-5/4 : ℝ))
-              (Set.Ioi (1 : ℝ)) MeasureTheory.volume :=
+              (Set.Ioi (1 : ℝ)) 𝒱 :=
             (integrableOn_Ioi_rpow_of_lt (by norm_num) zero_lt_one).const_mul 8
-          apply MeasureTheory.setIntegral_mono_set hIoi_int _ _
-          · filter_upwards [MeasureTheory.ae_restrict_mem measurableSet_Ioi]
+          apply 𝕺 hIoi_int _ _
+          · filter_upwards [𝔛 measurableSet_Ioi]
               with t ht
             exact mul_nonneg (by norm_num)
-              (Real.rpow_nonneg
-                (le_trans zero_le_one (le_of_lt (Set.mem_Ioi.mp ht))) _)
-          · exact MeasureTheory.ae_of_all _ fun t ht =>
-              Set.Ioc_subset_Ioi_self ht
+              (𝔮
+                (le_trans zero_le_one (le_of_lt (𝔉.mp ht))) _)
+          · exact 𝖂 _ fun t ht => 𝓹 ht
       _ = 32 := hIoi_val
   have hfinal : y⁻¹ * (Chebyshev.psi y - Chebyshev.theta y) +
       (∫ t in Set.Ioc (1 : ℝ) y, (Chebyshev.psi t - Chebyshev.theta t) / t ^ 2)
@@ -4530,32 +4417,29 @@ private lemma lr_sum_not_prime_le :
 
 /-- Mertens bound for the `lrH`-restricted reciprocal sum. -/
 private lemma lr_mertens :
-    ∃ C : ℝ, ∀ y : ℝ, 1 ≤ y → |lrMert y - 1 / 2 * Real.log y| ≤ C := by
+    ∃ C : ℝ, ∀ y : ℝ, 1 ≤ y → |lrMert y - 1 / 2 * 𝒝 y| ≤ C := by
   have hne : NeZero 4 := ⟨by norm_num⟩
   obtain ⟨C₁, hC₁⟩ := Chebyshev.exists_abs_sum_residueClass_div_sub_log_le
     (q := 4) (1 : ZMod 4) isUnit_one
   obtain ⟨C₂, hC₂⟩ := lr_sum_not_prime_le
-  have hφ : Nat.totient 4 = 2 := by decide
-  refine ⟨C₁ + (Real.log 2 / 2 + C₂), fun y hy => ?_⟩
-  have hmain : ∀ d ∈ Finset.Ioc 0 ⌊y⌋₊,
-      |(ArithmeticFunction.vonMangoldt d * lrH d -
-        ArithmeticFunction.vonMangoldt.residueClass (1 : ZMod 4) d) / (d : ℝ)|
-      ≤ (if d = 2 then Real.log 2 / 2 else 0) +
+  have hφ : 𝕗 4 = 2 := by decide
+  refine ⟨C₁ + (𝒝 2 / 2 + C₂), fun y hy => ?_⟩
+  have hmain : ∀ d ∈ 𝒢 0 ⌊y⌋₊,
+      |(𝒜 d * lrH d - 𝒞 (1 : ZMod 4) d) / (d : ℝ)|
+      ≤ (if d = 2 then 𝒝 2 / 2 else 0) +
         (if d.Prime then (0 : ℝ)
-          else ArithmeticFunction.vonMangoldt d / (d : ℝ)) := by
+          else 𝒜 d / (d : ℝ)) := by
     intro d hd
-    have hd1 : 1 ≤ d := (Finset.mem_Ioc.mp hd).1
+    have hd1 : 1 ≤ d := (𝒩.mp hd).1
     have hdpos : (0 : ℝ) < (d : ℝ) := by exact_mod_cast hd1
     have h := lr_resid_diff_le d
-    have hdiv : |(ArithmeticFunction.vonMangoldt d * lrH d -
-          ArithmeticFunction.vonMangoldt.residueClass (1 : ZMod 4) d) / (d : ℝ)|
-        = |ArithmeticFunction.vonMangoldt d * lrH d -
-          ArithmeticFunction.vonMangoldt.residueClass (1 : ZMod 4) d| / (d : ℝ) := by
+    have hdiv : |(𝒜 d * lrH d - 𝒞 (1 : ZMod 4) d) / (d : ℝ)|
+        = |𝒜 d * lrH d - 𝒞 (1 : ZMod 4) d| / (d : ℝ) := by
       rw [abs_div, abs_of_nonneg hdpos.le]
-    have e : ((if d = 2 then Real.log 2 else 0) +
-          (if d.Prime then (0 : ℝ) else ArithmeticFunction.vonMangoldt d)) / (d : ℝ)
-        = (if d = 2 then Real.log 2 / 2 else 0) +
-          (if d.Prime then (0 : ℝ) else ArithmeticFunction.vonMangoldt d / (d : ℝ)) := by
+    have e : ((if d = 2 then 𝒝 2 else 0) +
+          (if d.Prime then (0 : ℝ) else 𝒜 d)) / (d : ℝ)
+        = (if d = 2 then 𝒝 2 / 2 else 0) +
+          (if d.Prime then (0 : ℝ) else 𝒜 d / (d : ℝ)) := by
       by_cases h : d.Prime
       · rw [if_pos h, if_pos h]
         by_cases h2 : d = 2
@@ -4571,138 +4455,119 @@ private lemma lr_mertens :
         · rw [if_neg h2, if_neg h2, zero_add, zero_add]
     rw [hdiv]
     exact le_trans (div_le_div_of_nonneg_right h hdpos.le) (le_of_eq e)
-  have hsum : ∑ d ∈ Finset.Ioc 0 ⌊y⌋₊,
-      |(ArithmeticFunction.vonMangoldt d * lrH d -
-        ArithmeticFunction.vonMangoldt.residueClass (1 : ZMod 4) d) / (d : ℝ)|
-      ≤ Real.log 2 / 2 + C₂ := by
-    calc _ ≤ ∑ d ∈ Finset.Ioc 0 ⌊y⌋₊,
-          ((if d = 2 then Real.log 2 / 2 else 0) +
+  have hsum : ∑ d ∈ 𝒢 0 ⌊y⌋₊,
+      |(𝒜 d * lrH d - 𝒞 (1 : ZMod 4) d) / (d : ℝ)|
+      ≤ 𝒝 2 / 2 + C₂ := by
+    calc _ ≤ ∑ d ∈ 𝒢 0 ⌊y⌋₊,
+          ((if d = 2 then 𝒝 2 / 2 else 0) +
            (if d.Prime then (0 : ℝ)
-             else ArithmeticFunction.vonMangoldt d / (d : ℝ))) :=
-          Finset.sum_le_sum fun d hd => hmain d hd
-      _ = (∑ d ∈ Finset.Ioc 0 ⌊y⌋₊, (if d = 2 then Real.log 2 / 2 else 0)) +
-          (∑ d ∈ Finset.Ioc 0 ⌊y⌋₊,
+             else 𝒜 d / (d : ℝ))) := 𝓆 fun d hd => hmain d hd
+      _ = (∑ d ∈ 𝒢 0 ⌊y⌋₊, (if d = 2 then 𝒝 2 / 2 else 0)) +
+          (∑ d ∈ 𝒢 0 ⌊y⌋₊,
             (if d.Prime then (0 : ℝ)
-              else ArithmeticFunction.vonMangoldt d / (d : ℝ))) :=
-          Finset.sum_add_distrib
-      _ ≤ Real.log 2 / 2 + C₂ := by
+              else 𝒜 d / (d : ℝ))) := 𝔐
+      _ ≤ 𝒝 2 / 2 + C₂ := by
           apply add_le_add _ (hC₂ y hy)
-          simp only [Finset.sum_ite_eq']
+          simp only [𝕖]
           split_ifs with hmem
           · exact le_refl _
-          · exact div_nonneg (Real.log_nonneg (by norm_num)) (by norm_num)
+          · exact div_nonneg (𝒸 (by norm_num)) (by norm_num)
   have hrfl : lrMert y =
-      ∑ d ∈ Finset.Ioc 0 ⌊y⌋₊,
-        ArithmeticFunction.vonMangoldt d * lrH d / (d : ℝ) := rfl
-  have hdiff_sum : (∑ d ∈ Finset.Ioc 0 ⌊y⌋₊,
-        ArithmeticFunction.vonMangoldt d * lrH d / (d : ℝ)) -
-      (∑ n ∈ Finset.Ioc 0 ⌊y⌋₊,
-        ArithmeticFunction.vonMangoldt.residueClass (1 : ZMod 4) n / (n : ℝ))
-      = ∑ d ∈ Finset.Ioc 0 ⌊y⌋₊,
-        (ArithmeticFunction.vonMangoldt d * lrH d -
-          ArithmeticFunction.vonMangoldt.residueClass (1 : ZMod 4) d) / (d : ℝ) := by
-    rw [← Finset.sum_sub_distrib]
-    apply Finset.sum_congr rfl
+      ∑ d ∈ 𝒢 0 ⌊y⌋₊, 𝒜 d * lrH d / (d : ℝ) := rfl
+  have hdiff_sum : (∑ d ∈ 𝒢 0 ⌊y⌋₊, 𝒜 d * lrH d / (d : ℝ)) -
+      (∑ n ∈ 𝒢 0 ⌊y⌋₊, 𝒞 (1 : ZMod 4) n / (n : ℝ))
+      = ∑ d ∈ 𝒢 0 ⌊y⌋₊,
+        (𝒜 d * lrH d - 𝒞 (1 : ZMod 4) d) / (d : ℝ) := by
+    rw [← 𝓌]
+    apply 𝒭 rfl
     intro d _
     rw [sub_div]
-  have hM : |lrMert y - (∑ n ∈ Finset.Ioc 0 ⌊y⌋₊,
-      ArithmeticFunction.vonMangoldt.residueClass (1 : ZMod 4) n / (n : ℝ))|
-      ≤ Real.log 2 / 2 + C₂ := by
+  have hM : |lrMert y - (∑ n ∈ 𝒢 0 ⌊y⌋₊, 𝒞 (1 : ZMod 4) n / (n : ℝ))|
+      ≤ 𝒝 2 / 2 + C₂ := by
     rw [hrfl, hdiff_sum]
-    exact le_trans (Finset.abs_sum_le_sum_abs _ _) hsum
-  have hN5a : |(∑ n ∈ Finset.Ioc 0 ⌊y⌋₊,
-      ArithmeticFunction.vonMangoldt.residueClass (1 : ZMod 4) n / (n : ℝ)) -
-      1 / 2 * Real.log y| ≤ C₁ := by
+    exact le_trans (𝓠 _ _) hsum
+  have hN5a : |(∑ n ∈ 𝒢 0 ⌊y⌋₊, 𝒞 (1 : ZMod 4) n / (n : ℝ)) -
+      1 / 2 * 𝒝 y| ≤ C₁ := by
     have h := hC₁ y hy
     rw [hφ, Nat.cast_two] at h
-    rwa [show Real.log y / 2 = 1 / 2 * Real.log y from by ring] at h
-  calc |lrMert y - 1 / 2 * Real.log y|
-      = |(lrMert y - (∑ n ∈ Finset.Ioc 0 ⌊y⌋₊,
-          ArithmeticFunction.vonMangoldt.residueClass (1 : ZMod 4) n / (n : ℝ))) +
-        ((∑ n ∈ Finset.Ioc 0 ⌊y⌋₊,
-          ArithmeticFunction.vonMangoldt.residueClass (1 : ZMod 4) n / (n : ℝ)) -
-          1 / 2 * Real.log y)| := by
+    rwa [show 𝒝 y / 2 = 1 / 2 * 𝒝 y from by ring] at h
+  calc |lrMert y - 1 / 2 * 𝒝 y|
+      = |(lrMert y - (∑ n ∈ 𝒢 0 ⌊y⌋₊, 𝒞 (1                                                    : ZMod 4) n / (n : ℝ))) +
+        ((∑ n ∈ 𝒢 0 ⌊y⌋₊, 𝒞 (1 : ZMod 4) n / (n : ℝ)) -
+          1 / 2 * 𝒝 y)| := by
         congr 1
         ring
-    _ ≤ |lrMert y - (∑ n ∈ Finset.Ioc 0 ⌊y⌋₊,
-          ArithmeticFunction.vonMangoldt.residueClass (1 : ZMod 4) n / (n : ℝ))| +
-        |(∑ n ∈ Finset.Ioc 0 ⌊y⌋₊,
-          ArithmeticFunction.vonMangoldt.residueClass (1 : ZMod 4) n / (n : ℝ)) -
-          1 / 2 * Real.log y| := abs_add_le _ _
-    _ ≤ (Real.log 2 / 2 + C₂) + C₁ := add_le_add hM hN5a
-    _ = C₁ + (Real.log 2 / 2 + C₂) := by ring
+    _ ≤ |lrMert y - (∑ n ∈ 𝒢 0 ⌊y⌋₊, 𝒞 (1 : ZMod 4) n / (n : ℝ))| +
+        |(∑ n ∈ 𝒢 0 ⌊y⌋₊, 𝒞 (1 : ZMod 4) n / (n : ℝ)) -
+          1 / 2 * 𝒝 y| := abs_add_le _ _
+    _ ≤ (𝒝 2 / 2 + C₂) + C₁ := add_le_add hM hN5a
+    _ = C₁ + (𝒝 2 / 2 + C₂) := by ring
 
 /-- The difference between `lrPsi` and the residue-class psi is at most
 `log 2 + (ψ - θ)`. -/
 private lemma lr_psi_diff_le (y : ℝ) :
     |lrPsi y - Chebyshev.psiResidueClass (1 : ZMod 4) y|
-      ≤ Real.log 2 + (Chebyshev.psi y - Chebyshev.theta y) := by
+      ≤ 𝒝 2 + (Chebyshev.psi y - Chebyshev.theta y) := by
   have e : lrPsi y - Chebyshev.psiResidueClass (1 : ZMod 4) y
-      = ∑ d ∈ Finset.Ioc 0 ⌊y⌋₊, (ArithmeticFunction.vonMangoldt d * lrH d -
-        ArithmeticFunction.vonMangoldt.residueClass (1 : ZMod 4) d) := by
+      = ∑ d ∈ 𝒢 0 ⌊y⌋₊, (𝒜 d * lrH d - 𝒞 (1 : ZMod 4) d) := by
     unfold lrPsi Chebyshev.psiResidueClass
-    rw [← Finset.sum_sub_distrib]
-  have hnp : ∀ z : ℝ, ∑ d ∈ Finset.Ioc 0 ⌊z⌋₊,
-        (if d.Prime then (0 : ℝ) else ArithmeticFunction.vonMangoldt d)
+    rw [← 𝓌]
+  have hnp : ∀ z : ℝ, ∑ d ∈ 𝒢 0 ⌊z⌋₊,
+        (if d.Prime then (0 : ℝ) else 𝒜 d)
       = Chebyshev.psi z - Chebyshev.theta z := by
     intro z
-    rw [Chebyshev.psi_sub_theta_eq_sum_not_prime, Finset.sum_filter]
-    refine Finset.sum_congr rfl fun d _ => ?_
+    rw [Chebyshev.psi_sub_theta_eq_sum_not_prime, 𝕚]
+    refine 𝒭 rfl fun d _ => ?_
     by_cases h : d.Prime
     · rw [if_pos h, if_neg (show ¬¬d.Prime from fun hn => hn h)]
     · rw [if_neg h, if_pos h]
-  have h2part : ∑ d ∈ Finset.Ioc 0 ⌊y⌋₊, (if d = 2 then Real.log 2 else 0)
-      ≤ Real.log 2 := by
-    simp only [Finset.sum_ite_eq']
+  have h2part : ∑ d ∈ 𝒢 0 ⌊y⌋₊, (if d = 2 then 𝒝 2 else 0)
+      ≤ 𝒝 2 := by
+    simp only [𝕖]
     split_ifs with hmem
     · exact le_refl _
-    · exact Real.log_nonneg (by norm_num)
+    · exact 𝒸 (by norm_num)
   rw [e]
-  calc |∑ d ∈ Finset.Ioc 0 ⌊y⌋₊, (ArithmeticFunction.vonMangoldt d * lrH d -
-        ArithmeticFunction.vonMangoldt.residueClass (1 : ZMod 4) d)|
-      ≤ ∑ d ∈ Finset.Ioc 0 ⌊y⌋₊, |ArithmeticFunction.vonMangoldt d * lrH d -
-        ArithmeticFunction.vonMangoldt.residueClass (1 : ZMod 4) d| :=
-        Finset.abs_sum_le_sum_abs _ _
-    _ ≤ ∑ d ∈ Finset.Ioc 0 ⌊y⌋₊, ((if d = 2 then Real.log 2 else 0) +
-        (if d.Prime then (0 : ℝ) else ArithmeticFunction.vonMangoldt d)) :=
-        Finset.sum_le_sum fun d _ => lr_resid_diff_le d
-    _ = (∑ d ∈ Finset.Ioc 0 ⌊y⌋₊, (if d = 2 then Real.log 2 else 0)) +
-        (∑ d ∈ Finset.Ioc 0 ⌊y⌋₊,
-          (if d.Prime then (0 : ℝ) else ArithmeticFunction.vonMangoldt d)) :=
-        Finset.sum_add_distrib
-    _ ≤ Real.log 2 + (Chebyshev.psi y - Chebyshev.theta y) :=
+  calc |∑ d ∈ 𝒢 0 ⌊y⌋₊, (𝒜 d * lrH d - 𝒞 (1 : ZMod 4) d)|
+      ≤ ∑ d ∈ 𝒢 0 ⌊y⌋₊, |𝒜 d * lrH d - 𝒞 (1 : ZMod 4) d| := 𝓠 _ _
+    _ ≤ ∑ d ∈ 𝒢 0 ⌊y⌋₊, ((if d = 2 then 𝒝 2 else 0) +
+        (if d.Prime then (0 : ℝ) else 𝒜 d)) := 𝓆 fun d _ => lr_resid_diff_le d
+    _ = (∑ d ∈ 𝒢 0 ⌊y⌋₊, (if d = 2 then 𝒝 2 else 0)) +
+        (∑ d ∈ 𝒢 0 ⌊y⌋₊,
+          (if d.Prime then (0 : ℝ) else 𝒜 d)) := 𝔐
+    _ ≤ 𝒝 2 + (Chebyshev.psi y - Chebyshev.theta y) :=
         add_le_add h2part (le_of_eq (hnp y))
 
 /-- The normalized error between `lrPsi` and the residue-class psi tends to zero. -/
 private lemma lr_psi_err_tendsto :
-    Filter.Tendsto (fun y => (lrPsi y -
+    𝒥 (fun y => (lrPsi y -
       Chebyshev.psiResidueClass (1 : ZMod 4) y) / y)
-      Filter.atTop (nhds 0) := by
-  have hbound : ∀ᶠ y in Filter.atTop,
+      𝒤 (nhds 0) := by
+  have hbound : ∀ᶠ y in 𝒤,
       ‖(lrPsi y - Chebyshev.psiResidueClass (1 : ZMod 4) y) / y‖
-        ≤ Real.log 2 / y + 8 * y ^ (-1/4 : ℝ) := by
-    filter_upwards [Filter.eventually_ge_atTop 1] with y hy
+        ≤ 𝒝 2 / y + 8 * y ^ (-1/4 : ℝ) := by
+    filter_upwards [𝒧 1] with y hy
     have hypos : (0 : ℝ) < y := lt_of_lt_of_le zero_lt_one hy
     have h1 := lr_psi_diff_le y
     have h2 := Chebyshev.psi_sub_theta_le hy
     have h3 := lr_two_sqrt_mul_log_le y hy
     have e1 : y ^ (3/4 : ℝ) / y = y ^ (-1/4 : ℝ) := by
       have h3 : (3/4 : ℝ) - 1 = -1/4 := by norm_num
-      rw [← h3, Real.rpow_sub hypos, Real.rpow_one]
-    rw [Real.norm_eq_abs, abs_div, abs_of_nonneg hypos.le]
+      rw [← h3, 𝕄 hypos, 𝔋]
+    rw [𝒯, abs_div, abs_of_nonneg hypos.le]
     calc |lrPsi y - Chebyshev.psiResidueClass (1 : ZMod 4) y| / y
-        ≤ (Real.log 2 + 8 * y ^ (3/4 : ℝ)) / y := by
+        ≤ (𝒝 2 + 8 * y ^ (3/4 : ℝ)) / y := by
           apply div_le_div_of_nonneg_right _ hypos.le
           linarith [h1, h2, h3]
-      _ = Real.log 2 / y + 8 * y ^ (-1/4 : ℝ) := by
+      _ = 𝒝 2 / y + 8 * y ^ (-1/4 : ℝ) := by
           rw [add_div, mul_div_assoc, e1]
-  have hg : Filter.Tendsto (fun y : ℝ => Real.log 2 / y + 8 * y ^ (-1/4 : ℝ))
-      Filter.atTop (nhds 0) := by
-    have h1 : Filter.Tendsto (fun y : ℝ => Real.log 2 / y) Filter.atTop (nhds 0) := by
+  have hg : 𝒥 (fun y : ℝ => 𝒝 2 / y + 8 * y ^ (-1/4 : ℝ))
+      𝒤 (nhds 0) := by
+    have h1 : 𝒥 (fun y : ℝ => 𝒝 2 / y) 𝒤 (nhds 0) := by
       simpa [div_eq_mul_inv, mul_zero] using
-        (tendsto_inv_atTop_zero.const_mul (Real.log 2))
-    have h2 : Filter.Tendsto (fun y : ℝ => 8 * y ^ (-1/4 : ℝ))
-        Filter.atTop (nhds 0) := by
+        (tendsto_inv_atTop_zero.const_mul (𝒝 2))
+    have h2 : 𝒥 (fun y : ℝ => 8 * y ^ (-1/4 : ℝ))
+        𝒤 (nhds 0) := by
       have h := (tendsto_rpow_neg_atTop
         (show (0 : ℝ) < 1 / 4 by norm_num)).const_mul 8
       have e : ((-1/4 : ℝ)) = -((1/4 : ℝ)) := by norm_num
@@ -4713,15 +4578,15 @@ private lemma lr_psi_err_tendsto :
 
 /-- `lrPsi y / y` tends to `1 / 2`. -/
 private lemma lr_psi_tendsto :
-    Filter.Tendsto (fun y => lrPsi y / y) Filter.atTop (nhds (1 / 2 : ℝ)) := by
+    𝒥 (fun y => lrPsi y / y) 𝒤 (nhds (1 / 2 : ℝ)) := by
   have hne : NeZero 4 := ⟨by norm_num⟩
   have hPNT := Chebyshev.tendsto_psiResidueClass_div_self (1 : ZMod 4) isUnit_one
-  have hφ : Nat.totient 4 = 2 := by decide
-  have eφ : ((Nat.totient 4 : ℝ))⁻¹ = 1 / 2 := by
+  have hφ : 𝕗 4 = 2 := by decide
+  have eφ : ((𝕗 4 : ℝ))⁻¹ = 1 / 2 := by
     rw [hφ]
     norm_num
   rw [eφ] at hPNT
-  have heq : (fun y => lrPsi y / y) =ᶠ[Filter.atTop]
+  have heq : (fun y => lrPsi y / y) =ᶠ[𝒤]
       (fun y => (lrPsi y - Chebyshev.psiResidueClass (1 : ZMod 4) y) / y +
         Chebyshev.psiResidueClass (1 : ZMod 4) y / y) := by
     filter_upwards with y
@@ -4729,235 +4594,228 @@ private lemma lr_psi_tendsto :
     ring
   have hlim := lr_psi_err_tendsto.add hPNT
   rw [show (0 : ℝ) + 1 / 2 = 1 / 2 from by ring] at hlim
-  exact Filter.Tendsto.congr' heq.symm hlim
+  exact 𝔆 heq.symm hlim
 
 /-- `J` is close to `(2/3) A log`: the Mertens error propagates. -/
 private lemma lr_J_near :
     ∃ C : ℝ, ∀ x : ℝ, 1 ≤ x →
-      |lrJ x - 2 / 3 * lrA x * Real.log x| ≤ 2 / 3 * C * lrA x := by
+      |lrJ x - 2 / 3 * lrA x * 𝒝 x| ≤ 2 / 3 * C * lrA x := by
   obtain ⟨C, hC⟩ := lr_mertens
   refine ⟨C, fun x hx => ?_⟩
   have hxpos : (0 : ℝ) < x := lt_of_lt_of_le zero_lt_one hx
-  have hm : ∀ m ∈ Finset.Ioc 0 ⌊x⌋₊,
-      |lrMert (x / (m : ℝ)) - 1 / 2 * Real.log (x / (m : ℝ))| ≤ C := by
+  have hm : ∀ m ∈ 𝒢 0 ⌊x⌋₊,
+      |lrMert (x / (m : ℝ)) - 1 / 2 * 𝒝 (x / (m : ℝ))| ≤ C := by
     intro m hmem
-    have hm1 : 1 ≤ m := (Finset.mem_Ioc.mp hmem).1
+    have hm1 : 1 ≤ m := (𝒩.mp hmem).1
     have hmx : (m : ℝ) ≤ x := by
-      have h1 : m ≤ ⌊x⌋₊ := (Finset.mem_Ioc.mp hmem).2
-      exact le_trans (by exact_mod_cast h1) (Nat.floor_le (by linarith : (0 : ℝ) ≤ x))
+      have h1 : m ≤ ⌊x⌋₊ := (𝒩.mp hmem).2
+      exact le_trans (by exact_mod_cast h1) (𝓎 (by linarith : (0 : ℝ) ≤ x))
     have hpos : (0 : ℝ) < (m : ℝ) := by exact_mod_cast hm1
     have hge : 1 ≤ x / (m : ℝ) := by
       rw [le_div_iff₀ hpos]
       simpa using hmx
     exact hC _ hge
-  have hR : |∑ m ∈ Finset.Ioc 0 ⌊x⌋₊, (lrH m / (m : ℝ)) *
-      (lrMert (x / (m : ℝ)) - 1 / 2 * Real.log (x / (m : ℝ)))| ≤ C * lrA x := by
-    calc _ ≤ ∑ m ∈ Finset.Ioc 0 ⌊x⌋₊,
+  have hR : |∑ m ∈ 𝒢 0 ⌊x⌋₊, (lrH m / (m : ℝ)) *
+      (lrMert (x / (m : ℝ)) - 1 / 2 * 𝒝 (x / (m : ℝ)))| ≤ C * lrA x := by
+    calc _ ≤ ∑ m ∈ 𝒢 0 ⌊x⌋₊,
           |(lrH m / (m : ℝ)) *
-            (lrMert (x / (m : ℝ)) - 1 / 2 * Real.log (x / (m : ℝ)))| :=
-          Finset.abs_sum_le_sum_abs _ _
-      _ ≤ ∑ m ∈ Finset.Ioc 0 ⌊x⌋₊,
+            (lrMert (x / (m : ℝ)) - 1 / 2 * 𝒝 (x / (m : ℝ)))| := 𝓠 _ _
+      _ ≤ ∑ m ∈ 𝒢 0 ⌊x⌋₊,
           (lrH m / (m : ℝ)) * C := by
-          apply Finset.sum_le_sum
+          apply 𝓆
           intro m hmem
           calc |(lrH m / (m : ℝ)) *
-              (lrMert (x / (m : ℝ)) - 1 / 2 * Real.log (x / (m : ℝ)))|
+              (lrMert (x / (m : ℝ)) - 1 / 2 * 𝒝 (x / (m : ℝ)))|
               = (lrH m / (m : ℝ)) *
-                |lrMert (x / (m : ℝ)) - 1 / 2 * Real.log (x / (m : ℝ))| := by
+                |lrMert (x / (m : ℝ)) - 1 / 2 * 𝒝 (x / (m : ℝ))| := by
                 rw [abs_mul, abs_of_nonneg
-                  (div_nonneg (lrH_nonneg m) (Nat.cast_nonneg m))]
+                  (div_nonneg (lrH_nonneg m) (𝒵 m))]
             _ ≤ (lrH m / (m : ℝ)) * C :=
                 mul_le_mul_of_nonneg_left (hm m hmem)
-                  (div_nonneg (lrH_nonneg m) (Nat.cast_nonneg m))
+                  (div_nonneg (lrH_nonneg m) (𝒵 m))
       _ = C * lrA x := by
-          have hrfl : lrA x = ∑ m ∈ Finset.Ioc 0 ⌊x⌋₊, lrH m / (m : ℝ) := rfl
-          rw [← Finset.sum_mul, ← hrfl]
+          have hrfl : lrA x = ∑ m ∈ 𝒢 0 ⌊x⌋₊, lrH m / (m : ℝ) := rfl
+          rw [← 𝓫, ← hrfl]
           ring
-  have hsplit : (∑ m ∈ Finset.Ioc 0 ⌊x⌋₊,
+  have hsplit : (∑ m ∈ 𝒢 0 ⌊x⌋₊,
       (lrH m / (m : ℝ)) * lrMert (x / (m : ℝ)))
-      = 1 / 2 * lrJ x + ∑ m ∈ Finset.Ioc 0 ⌊x⌋₊, (lrH m / (m : ℝ)) *
-        (lrMert (x / (m : ℝ)) - 1 / 2 * Real.log (x / (m : ℝ))) := by
-    have hJ2 : (∑ m ∈ Finset.Ioc 0 ⌊x⌋₊,
-        (lrH m / (m : ℝ)) * (1 / 2 * Real.log (x / (m : ℝ)))) = 1 / 2 * lrJ x := by
+      = 1 / 2 * lrJ x + ∑ m ∈ 𝒢 0 ⌊x⌋₊, (lrH m / (m : ℝ)) *
+        (lrMert (x / (m : ℝ)) - 1 / 2 * 𝒝 (x / (m : ℝ))) := by
+    have hJ2 : (∑ m ∈ 𝒢 0 ⌊x⌋₊,
+        (lrH m / (m : ℝ)) * (1 / 2 * 𝒝 (x / (m : ℝ)))) = 1 / 2 * lrJ x := by
       have hJ : lrJ x =
-          ∑ m ∈ Finset.Ioc 0 ⌊x⌋₊, (lrH m / (m : ℝ)) * Real.log (x / (m : ℝ)) := rfl
-      rw [hJ, Finset.mul_sum]
-      apply Finset.sum_congr rfl
+          ∑ m ∈ 𝒢 0 ⌊x⌋₊, (lrH m / (m : ℝ)) * 𝒝 (x / (m : ℝ)) := rfl
+      rw [hJ, 𝔵]
+      apply 𝒭 rfl
       intro m _
       ring
-    calc (∑ m ∈ Finset.Ioc 0 ⌊x⌋₊, (lrH m / (m : ℝ)) * lrMert (x / (m : ℝ)))
-        = ∑ m ∈ Finset.Ioc 0 ⌊x⌋₊, ((lrH m / (m : ℝ)) *
-          (1 / 2 * Real.log (x / (m : ℝ))) + (lrH m / (m : ℝ)) *
-          (lrMert (x / (m : ℝ)) - 1 / 2 * Real.log (x / (m : ℝ)))) :=
-          Finset.sum_congr rfl fun m _ => by ring
-      _ = (∑ m ∈ Finset.Ioc 0 ⌊x⌋₊, (lrH m / (m : ℝ)) *
-          (1 / 2 * Real.log (x / (m : ℝ)))) +
-          ∑ m ∈ Finset.Ioc 0 ⌊x⌋₊, (lrH m / (m : ℝ)) *
-          (lrMert (x / (m : ℝ)) - 1 / 2 * Real.log (x / (m : ℝ))) :=
-          Finset.sum_add_distrib
-      _ = 1 / 2 * lrJ x + ∑ m ∈ Finset.Ioc 0 ⌊x⌋₊, (lrH m / (m : ℝ)) *
-          (lrMert (x / (m : ℝ)) - 1 / 2 * Real.log (x / (m : ℝ))) := by
+    calc (∑ m ∈ 𝒢 0 ⌊x⌋₊, (lrH m / (m : ℝ)) * lrMert (x / (m : ℝ)))
+        = ∑ m ∈ 𝒢 0 ⌊x⌋₊, ((lrH m / (m : ℝ)) *
+          (1 / 2 * 𝒝 (x / (m : ℝ))) + (lrH m / (m : ℝ)) *
+          (lrMert (x / (m : ℝ)) - 1 / 2 * 𝒝 (x / (m : ℝ)))) := 𝒭 rfl fun m _ => by ring
+      _ = (∑ m ∈ 𝒢 0 ⌊x⌋₊, (lrH m / (m          : ℝ)) *
+          (1 / 2 * 𝒝 (x / (m        : ℝ)))) +
+          ∑ m ∈ 𝒢 0 ⌊x⌋₊, (lrH m / (m : ℝ)) *
+          (lrMert (x / (m : ℝ)) - 1 / 2 * 𝒝 (x / (m : ℝ))) := 𝔐
+      _ = 1 / 2 * lrJ x + ∑ m ∈ 𝒢 0 ⌊x⌋₊, (lrH m / (m : ℝ)) *
+          (lrMert (x / (m : ℝ)) - 1 / 2 * 𝒝 (x / (m : ℝ))) := by
           rw [hJ2]
-  have hAJ : (∑ n ∈ Finset.Ioc 0 ⌊x⌋₊, lrH n * Real.log (n : ℝ) / (n : ℝ))
-      = lrA x * Real.log x - lrJ x := by
-    have hJ : lrJ x = ∑ n ∈ Finset.Ioc 0 ⌊x⌋₊,
-        (lrH n / (n : ℝ)) * Real.log (x / (n : ℝ)) := rfl
-    have hA : lrA x = ∑ n ∈ Finset.Ioc 0 ⌊x⌋₊, lrH n / (n : ℝ) := rfl
-    rw [hJ, hA, Finset.sum_mul, ← Finset.sum_sub_distrib]
-    apply Finset.sum_congr rfl
+  have hAJ : (∑ n ∈ 𝒢 0 ⌊x⌋₊, lrH n * 𝒝 (n : ℝ) / (n : ℝ))
+      = lrA x * 𝒝 x - lrJ x := by
+    have hJ : lrJ x = ∑ n ∈ 𝒢 0 ⌊x⌋₊,
+        (lrH n / (n : ℝ)) * 𝒝 (x / (n : ℝ)) := rfl
+    have hA : lrA x = ∑ n ∈ 𝒢 0 ⌊x⌋₊, lrH n / (n : ℝ) := rfl
+    rw [hJ, hA, 𝓫, ← 𝓌]
+    apply 𝒭 rfl
     intro n hmem
     by_cases hn : n = 0
     · subst hn
       simp [lrH_zero]
     · have hnpos : (0 : ℝ) < (n : ℝ) := by
-        exact_mod_cast Nat.pos_of_ne_zero hn
-      rw [Real.log_div (ne_of_gt hxpos) (ne_of_gt hnpos)]
+        exact_mod_cast 𝓐 hn
+      rw [𝓍 (ne_of_gt hxpos) (ne_of_gt hnpos)]
       ring
-  have hRe : (lrA x * Real.log x - lrJ x) - 1 / 2 * lrJ x
-      = ∑ m ∈ Finset.Ioc 0 ⌊x⌋₊, (lrH m / (m : ℝ)) *
-        (lrMert (x / (m : ℝ)) - 1 / 2 * Real.log (x / (m : ℝ))) := by
+  have hRe : (lrA x * 𝒝 x - lrJ x) - 1 / 2 * lrJ x
+      = ∑ m ∈ 𝒢 0 ⌊x⌋₊, (lrH m / (m : ℝ)) *
+        (lrMert (x / (m : ℝ)) - 1 / 2 * 𝒝 (x / (m : ℝ))) := by
     have h1 := lr_logA_eq x
     rw [hAJ] at h1
     rw [h1, hsplit]
     ring
   rw [← hRe] at hR
-  have hRw : lrJ x - 2 / 3 * lrA x * Real.log x
-      = -((2 / 3) * ((lrA x * Real.log x - lrJ x) - 1 / 2 * lrJ x)) := by
+  have hRw : lrJ x - 2 / 3 * lrA x * 𝒝 x
+      = -((2 / 3) * ((lrA x * 𝒝 x - lrJ x) - 1 / 2 * lrJ x)) := by
     ring
   rw [hRw, abs_neg, abs_mul, abs_of_nonneg (by norm_num : (0 : ℝ) ≤ 2 / 3)]
-  calc 2 / 3 * |(lrA x * Real.log x - lrJ x) - 1 / 2 * lrJ x|
+  calc 2 / 3 * |(lrA x * 𝒝 x - lrJ x) - 1 / 2 * lrJ x|
       ≤ 2 / 3 * (C * lrA x) :=
         mul_le_mul_of_nonneg_left hR (by norm_num)
     _ = 2 / 3 * C * lrA x := by ring
 
 /-- Increment bounds for `J`: splitting the sum at `⌊x⌋₊`. -/
 private lemma lr_J_increment {x y : ℝ} (hx : 1 ≤ x) (hxy : x ≤ y) :
-    lrA x * Real.log (y / x) ≤ lrJ y - lrJ x ∧
-      lrJ y - lrJ x ≤ lrA y * Real.log (y / x) := by
+    lrA x * 𝒝 (y / x) ≤ lrJ y - lrJ x ∧
+      lrJ y - lrJ x ≤ lrA y * 𝒝 (y / x) := by
   have hy : 1 ≤ y := le_trans hx hxy
   have hxpos : (0 : ℝ) < x := lt_of_lt_of_le zero_lt_one hx
   have hypos : (0 : ℝ) < y := lt_of_lt_of_le zero_lt_one hy
-  have hle : ⌊x⌋₊ ≤ ⌊y⌋₊ := Nat.floor_mono hxy
-  have hJx : lrJ x = ∑ n ∈ Finset.Ioc 0 ⌊x⌋₊,
-      (lrH n / (n : ℝ)) * Real.log (x / (n : ℝ)) := rfl
-  have hJy : lrJ y = ∑ n ∈ Finset.Ioc 0 ⌊y⌋₊,
-      (lrH n / (n : ℝ)) * Real.log (y / (n : ℝ)) := rfl
-  have hAx : lrA x = ∑ n ∈ Finset.Ioc 0 ⌊x⌋₊, lrH n / (n : ℝ) := rfl
-  have hAy : lrA y = ∑ n ∈ Finset.Ioc 0 ⌊y⌋₊, lrH n / (n : ℝ) := rfl
-  have hsplitJ : (∑ n ∈ Finset.Ioc 0 ⌊y⌋₊,
-      (lrH n / (n : ℝ)) * Real.log (y / (n : ℝ)))
-      = (∑ n ∈ Finset.Ioc 0 ⌊x⌋₊, (lrH n / (n : ℝ)) * Real.log (y / (n : ℝ))) +
-        ∑ n ∈ Finset.Ioc ⌊x⌋₊ ⌊y⌋₊,
-          (lrH n / (n : ℝ)) * Real.log (y / (n : ℝ)) :=
-    (Finset.sum_Ioc_consecutive _ (Nat.zero_le _) hle).symm
-  have hsplitA : (∑ n ∈ Finset.Ioc 0 ⌊y⌋₊, lrH n / (n : ℝ))
-      = (∑ n ∈ Finset.Ioc 0 ⌊x⌋₊, lrH n / (n : ℝ)) +
-        ∑ n ∈ Finset.Ioc ⌊x⌋₊ ⌊y⌋₊, lrH n / (n : ℝ) :=
-    (Finset.sum_Ioc_consecutive _ (Nat.zero_le _) hle).symm
-  have hlogyx : Real.log (y / x) = Real.log y - Real.log x :=
-    Real.log_div (ne_of_gt hypos) (ne_of_gt hxpos)
-  have hmain : ∀ n ∈ Finset.Ioc 0 ⌊x⌋₊,
-      (lrH n / (n : ℝ)) * Real.log (y / (n : ℝ)) -
-        (lrH n / (n : ℝ)) * Real.log (x / (n : ℝ))
-      = (lrH n / (n : ℝ)) * Real.log (y / x) := by
+  have hle : ⌊x⌋₊ ≤ ⌊y⌋₊ := 𝔈 hxy
+  have hJx : lrJ x = ∑ n ∈ 𝒢 0 ⌊x⌋₊,
+      (lrH n / (n : ℝ)) * 𝒝 (x / (n : ℝ)) := rfl
+  have hJy : lrJ y = ∑ n ∈ 𝒢 0 ⌊y⌋₊,
+      (lrH n / (n : ℝ)) * 𝒝 (y / (n : ℝ)) := rfl
+  have hAx : lrA x = ∑ n ∈ 𝒢 0 ⌊x⌋₊, lrH n / (n : ℝ) := rfl
+  have hAy : lrA y = ∑ n ∈ 𝒢 0 ⌊y⌋₊, lrH n / (n : ℝ) := rfl
+  have hsplitJ : (∑ n ∈ 𝒢 0 ⌊y⌋₊,
+      (lrH n / (n : ℝ)) * 𝒝 (y / (n : ℝ)))
+      = (∑ n ∈ 𝒢 0 ⌊x⌋₊, (lrH n / (n : ℝ)) * 𝒝 (y / (n : ℝ))) +
+        ∑ n ∈ 𝒢 ⌊x⌋₊ ⌊y⌋₊,
+          (lrH n / (n : ℝ)) * 𝒝 (y / (n : ℝ)) :=
+    (𝔶 _ (𝔊 _) hle).symm
+  have hsplitA : (∑ n ∈ 𝒢 0 ⌊y⌋₊, lrH n / (n : ℝ))
+      = (∑ n ∈ 𝒢 0 ⌊x⌋₊, lrH n / (n : ℝ)) +
+        ∑ n ∈ 𝒢 ⌊x⌋₊ ⌊y⌋₊, lrH n / (n : ℝ) :=
+    (𝔶 _ (𝔊 _) hle).symm
+  have hlogyx : 𝒝 (y / x) = 𝒝 y - 𝒝 x := 𝓍 (ne_of_gt hypos) (ne_of_gt hxpos)
+  have hmain : ∀ n ∈ 𝒢 0 ⌊x⌋₊,
+      (lrH n / (n : ℝ)) * 𝒝 (y / (n : ℝ)) -
+        (lrH n / (n : ℝ)) * 𝒝 (x / (n : ℝ))
+      = (lrH n / (n : ℝ)) * 𝒝 (y / x) := by
     intro n hmem
-    have hn1 : 1 ≤ n := (Finset.mem_Ioc.mp hmem).1
+    have hn1 : 1 ≤ n := (𝒩.mp hmem).1
     have hnpos : (0 : ℝ) < (n : ℝ) := by exact_mod_cast hn1
-    rw [Real.log_div (ne_of_gt hypos) (ne_of_gt hnpos),
-      Real.log_div (ne_of_gt hxpos) (ne_of_gt hnpos), hlogyx]
+    rw [𝓍 (ne_of_gt hypos) (ne_of_gt hnpos), 𝓍 (ne_of_gt hxpos) (ne_of_gt hnpos), hlogyx]
     ring
-  have hRnn : 0 ≤ ∑ n ∈ Finset.Ioc ⌊x⌋₊ ⌊y⌋₊,
-      (lrH n / (n : ℝ)) * Real.log (y / (n : ℝ)) := by
-    apply Finset.sum_nonneg
+  have hRnn : 0 ≤ ∑ n ∈ 𝒢 ⌊x⌋₊ ⌊y⌋₊,
+      (lrH n / (n : ℝ)) * 𝒝 (y / (n : ℝ)) := by
+    apply 𝓅
     intro n hmem
     have hn1 : 1 ≤ n := by
-      have h1 : ⌊x⌋₊ < n := (Finset.mem_Ioc.mp hmem).1
-      have h2 : 1 ≤ ⌊x⌋₊ := (Nat.one_le_floor_iff x).mpr hx
+      have h1 : ⌊x⌋₊ < n := (𝒩.mp hmem).1
+      have h2 : 1 ≤ ⌊x⌋₊ := (𝓭 x).mpr hx
       omega
     have hnpos : (0 : ℝ) < (n : ℝ) := by exact_mod_cast hn1
     have hny : (n : ℝ) ≤ y := by
-      have h1 : n ≤ ⌊y⌋₊ := (Finset.mem_Ioc.mp hmem).2
-      exact le_trans (by exact_mod_cast h1) (Nat.floor_le (by linarith : (0 : ℝ) ≤ y))
-    have hlog : 0 ≤ Real.log (y / (n : ℝ)) := by
-      apply Real.log_nonneg
+      have h1 : n ≤ ⌊y⌋₊ := (𝒩.mp hmem).2
+      exact le_trans (by exact_mod_cast h1) (𝓎 (by linarith : (0 : ℝ) ≤ y))
+    have hlog : 0 ≤ 𝒝 (y / (n : ℝ)) := by
+      apply 𝒸
       rw [le_div_iff₀ hnpos]
       simpa using hny
-    exact mul_nonneg (div_nonneg (lrH_nonneg n) (Nat.cast_nonneg n)) hlog
-  have hRle : (∑ n ∈ Finset.Ioc ⌊x⌋₊ ⌊y⌋₊,
-      (lrH n / (n : ℝ)) * Real.log (y / (n : ℝ)))
-      ≤ (∑ n ∈ Finset.Ioc ⌊x⌋₊ ⌊y⌋₊, lrH n / (n : ℝ)) * Real.log (y / x) := by
-    rw [Finset.sum_mul]
-    apply Finset.sum_le_sum
+    exact mul_nonneg (div_nonneg (lrH_nonneg n) (𝒵 n)) hlog
+  have hRle : (∑ n ∈ 𝒢 ⌊x⌋₊ ⌊y⌋₊,
+      (lrH n / (n : ℝ)) * 𝒝 (y / (n : ℝ)))
+      ≤ (∑ n ∈ 𝒢 ⌊x⌋₊ ⌊y⌋₊, lrH n / (n : ℝ)) * 𝒝 (y / x) := by
+    rw [𝓫]
+    apply 𝓆
     intro n hmem
     have hn1 : 1 ≤ n := by
-      have h1 : ⌊x⌋₊ < n := (Finset.mem_Ioc.mp hmem).1
-      have h2 : 1 ≤ ⌊x⌋₊ := (Nat.one_le_floor_iff x).mpr hx
+      have h1 : ⌊x⌋₊ < n := (𝒩.mp hmem).1
+      have h2 : 1 ≤ ⌊x⌋₊ := (𝓭 x).mpr hx
       omega
     have hnpos : (0 : ℝ) < (n : ℝ) := by exact_mod_cast hn1
     have hnx : x < (n : ℝ) := by
-      have h1 : ⌊x⌋₊ < n := (Finset.mem_Ioc.mp hmem).1
+      have h1 : ⌊x⌋₊ < n := (𝒩.mp hmem).1
       have hN : ⌊x⌋₊ + 1 ≤ n := h1
       have h2 : (⌊x⌋₊ : ℝ) + 1 ≤ (n : ℝ) := by exact_mod_cast hN
-      have h3 : x < (⌊x⌋₊ : ℝ) + 1 := Nat.lt_floor_add_one x
+      have h3 : x < (⌊x⌋₊ : ℝ) + 1 := 𝔂 x
       linarith
     have hny : (n : ℝ) ≤ y := by
-      have h1 : n ≤ ⌊y⌋₊ := (Finset.mem_Ioc.mp hmem).2
-      exact le_trans (by exact_mod_cast h1) (Nat.floor_le (by linarith : (0 : ℝ) ≤ y))
+      have h1 : n ≤ ⌊y⌋₊ := (𝒩.mp hmem).2
+      exact le_trans (by exact_mod_cast h1) (𝓎 (by linarith : (0 : ℝ) ≤ y))
     have hfrac : y / (n : ℝ) ≤ y / x :=
       (div_le_div_iff_of_pos_left hypos hnpos hxpos).mpr hnx.le
-    have hlog : Real.log (y / (n : ℝ)) ≤ Real.log (y / x) :=
-      Real.log_le_log (div_pos hypos hnpos) hfrac
+    have hlog : 𝒝 (y / (n : ℝ)) ≤ 𝒝 (y / x) := 𝓧 (div_pos hypos hnpos) hfrac
     exact mul_le_mul_of_nonneg_left hlog
-      (div_nonneg (lrH_nonneg n) (Nat.cast_nonneg n))
-  have hdiff : (∑ n ∈ Finset.Ioc 0 ⌊x⌋₊,
-      (lrH n / (n : ℝ)) * Real.log (y / (n : ℝ))) -
-      (∑ n ∈ Finset.Ioc 0 ⌊x⌋₊, (lrH n / (n : ℝ)) * Real.log (x / (n : ℝ)))
-      = lrA x * Real.log (y / x) := by
-    rw [← Finset.sum_sub_distrib]
-    have hcongr : (∑ n ∈ Finset.Ioc 0 ⌊x⌋₊,
-        ((lrH n / (n : ℝ)) * Real.log (y / (n : ℝ)) -
-          (lrH n / (n : ℝ)) * Real.log (x / (n : ℝ))))
-        = ∑ n ∈ Finset.Ioc 0 ⌊x⌋₊, (lrH n / (n : ℝ)) * Real.log (y / x) :=
-      Finset.sum_congr rfl fun n hmem => hmain n hmem
-    rw [hcongr, ← Finset.sum_mul, hAx]
+      (div_nonneg (lrH_nonneg n) (𝒵 n))
+  have hdiff : (∑ n ∈ 𝒢 0 ⌊x⌋₊,
+      (lrH n / (n : ℝ)) * 𝒝 (y / (n : ℝ))) -
+      (∑ n ∈ 𝒢 0 ⌊x⌋₊, (lrH n / (n : ℝ)) * 𝒝 (x / (n : ℝ)))
+      = lrA x * 𝒝 (y / x) := by
+    rw [← 𝓌]
+    have hcongr : (∑ n ∈ 𝒢 0 ⌊x⌋₊,
+        ((lrH n / (n : ℝ)) * 𝒝 (y / (n : ℝ)) -
+          (lrH n / (n : ℝ)) * 𝒝 (x / (n : ℝ))))
+        = ∑ n ∈ 𝒢 0 ⌊x⌋₊, (lrH n / (n : ℝ)) * 𝒝 (y / x) := 𝒭 rfl fun n hmem => hmain n hmem
+    rw [hcongr, ← 𝓫, hAx]
   have hR_eq : lrA y - lrA x
-      = ∑ n ∈ Finset.Ioc ⌊x⌋₊ ⌊y⌋₊, lrH n / (n : ℝ) := by
+      = ∑ n ∈ 𝒢 ⌊x⌋₊ ⌊y⌋₊, lrH n / (n : ℝ) := by
     rw [hAy, hAx, hsplitA, add_sub_cancel_left]
-  have hJyJx : lrJ y - lrJ x = lrA x * Real.log (y / x) +
-      ∑ n ∈ Finset.Ioc ⌊x⌋₊ ⌊y⌋₊,
-        (lrH n / (n : ℝ)) * Real.log (y / (n : ℝ)) := by
+  have hJyJx : lrJ y - lrJ x = lrA x * 𝒝 (y / x) +
+      ∑ n ∈ 𝒢 ⌊x⌋₊ ⌊y⌋₊,
+        (lrH n / (n : ℝ)) * 𝒝 (y / (n : ℝ)) := by
     rw [hJy, hJx, hsplitJ]
     linear_combination hdiff
   rw [hJyJx]
   constructor
   · exact le_add_of_nonneg_right hRnn
-  · have hRR : (∑ n ∈ Finset.Ioc ⌊x⌋₊ ⌊y⌋₊,
-        (lrH n / (n : ℝ)) * Real.log (y / (n : ℝ)))
-        ≤ (lrA y - lrA x) * Real.log (y / x) := by
+  · have hRR : (∑ n ∈ 𝒢 ⌊x⌋₊ ⌊y⌋₊,
+        (lrH n / (n : ℝ)) * 𝒝 (y / (n : ℝ)))
+        ≤ (lrA y - lrA x) * 𝒝 (y / x) := by
       rw [hR_eq]
-      calc (∑ n ∈ Finset.Ioc ⌊x⌋₊ ⌊y⌋₊,
-            (lrH n / (n : ℝ)) * Real.log (y / (n : ℝ)))
-          ≤ (∑ n ∈ Finset.Ioc ⌊x⌋₊ ⌊y⌋₊, lrH n / (n : ℝ)) * Real.log (y / x) :=
+      calc (∑ n ∈ 𝒢 ⌊x⌋₊ ⌊y⌋₊,
+            (lrH n / (n : ℝ)) * 𝒝 (y / (n : ℝ)))
+          ≤ (∑ n ∈ 𝒢 ⌊x⌋₊ ⌊y⌋₊, lrH n / (n : ℝ)) * 𝒝 (y / x) :=
             hRle
-        _ = (∑ n ∈ Finset.Ioc ⌊x⌋₊ ⌊y⌋₊, lrH n / (n : ℝ)) * Real.log (y / x) :=
+        _ = (∑ n ∈ 𝒢 ⌊x⌋₊ ⌊y⌋₊, lrH n / (n : ℝ)) * 𝒝 (y / x) :=
             rfl
-    calc lrA x * Real.log (y / x) +
-        (∑ n ∈ Finset.Ioc ⌊x⌋₊ ⌊y⌋₊,
-          (lrH n / (n : ℝ)) * Real.log (y / (n : ℝ)))
-        ≤ lrA x * Real.log (y / x) + (lrA y - lrA x) * Real.log (y / x) :=
+    calc lrA x * 𝒝 (y / x) +
+        (∑ n ∈ 𝒢 ⌊x⌋₊ ⌊y⌋₊,
+          (lrH n / (n : ℝ)) * 𝒝 (y / (n : ℝ)))
+        ≤ lrA x * 𝒝 (y / x) + (lrA y - lrA x) * 𝒝 (y / x) :=
           add_le_add (le_refl _) hRR
-      _ = lrA y * Real.log (y / x) := by ring
+      _ = lrA y * 𝒝 (y / x) := by ring
 
 /-- For `|t| ≤ 1/2`, `|log (1 + t) - t| ≤ 2 t²`. -/
 private lemma lr_log_one_add_le (t : ℝ) (ht : |t| ≤ 1 / 2) :
-    |Real.log (1 + t) - t| ≤ 2 * t ^ 2 := by
+    |𝒝 (1 + t) - t| ≤ 2 * t ^ 2 := by
   have h1 : |(-t)| < 1 := by
     rw [abs_neg]
     linarith
-  have h := Real.abs_log_sub_add_sum_range_le h1 1
-  simp only [Finset.sum_range_one, Nat.cast_zero, zero_add, div_one, pow_one,
+  have h := Ħ h1 1
+  simp only [𝖕, 𝔣, zero_add, div_one, pow_one,
     sub_neg_eq_add] at h
-  have h2 : |-t + Real.log (1 + t)| = |Real.log (1 + t) - t| := by
+  have h2 : |-t + 𝒝 (1 + t)| = |𝒝 (1 + t) - t| := by
     congr 1
     ring
   rw [h2] at h
@@ -4973,7 +4831,7 @@ private lemma lr_log_one_add_le (t : ℝ) (ht : |t| ≤ 1 / 2) :
     simpa using one_div_le_one_div_of_le (by norm_num) hden
   have hexp : |-t| ^ (1 + 1) = t ^ 2 := ht2
   rw [hexp] at h
-  calc |Real.log (1 + t) - t| ≤ t ^ 2 / (1 - |-t|) := h
+  calc |𝒝 (1 + t) - t| ≤ t ^ 2 / (1 - |-t|) := h
     _ ≤ t ^ 2 / (1 / 2) := hle
     _ = 2 * t ^ 2 := by ring
 
@@ -4982,18 +4840,18 @@ private lemma lr_log_one_add_le (t : ℝ) (ht : |t| ≤ 1 / 2) :
 private lemma lr_growth_limit (u : ℕ → ℝ) (hpos : ∀ k : ℕ, 1 ≤ k → 0 < u k)
     (K : ℝ) (hK : 0 ≤ K) (k₂ : ℕ)
     (hincr : ∀ k : ℕ, k₂ ≤ k →
-      |Real.log (u (k + 1)) - Real.log (u k)
-        - 3 / 2 * (Real.log (((k + 1 : ℕ)) : ℝ) - Real.log (k : ℝ))|
+      |𝒝 (u (k + 1)) - 𝒝 (u k)
+        - 3 / 2 * (𝒝 (((k + 1 : ℕ)) : ℝ) - 𝒝 (k : ℝ))|
       ≤ (4 * K ^ 2 + K + 12) / (k : ℝ) ^ 2) :
     ∃ L : ℝ, 0 < L ∧
-      Filter.Tendsto (fun k : ℕ => u k / (k : ℝ) ^ (3 / 2 : ℝ))
-        Filter.atTop (nhds L) := by
+      𝒥 (fun k : ℕ => u k / (k : ℝ) ^ (3 / 2 : ℝ))
+        𝒤 (nhds L) := by
   -- The log-scale sequence `v` is Cauchy via summable increments.
-  set v : ℕ → ℝ := fun k => Real.log (u k) - 3 / 2 * Real.log (k : ℝ) with hvdef
+  set v : ℕ → ℝ := fun k => 𝒝 (u k) - 3 / 2 * 𝒝 (k : ℝ) with hvdef
   have hK' : (0 : ℝ) ≤ 4 * K ^ 2 + K + 12 := by nlinarith [sq_nonneg K, hK]
   have hF : Summable (fun n : ℕ => (4 * K ^ 2 + K + 12 : ℝ) / (n : ℝ) ^ 2) := by
     have hS : Summable (fun n : ℕ => 1 / (n : ℝ) ^ 2) :=
-      Real.summable_one_div_nat_pow.mpr (by norm_num)
+      𝔁.mpr (by norm_num)
     have hM := hS.mul_left (4 * K ^ 2 + K + 12)
     refine hM.congr fun n => ?_
     rw [mul_one_div]
@@ -5003,11 +4861,11 @@ private lemma lr_growth_limit (u : ℕ → ℝ) (hpos : ∀ k : ℕ, 1 ≤ k →
     refine hG.of_nonneg_of_le (fun j => dist_nonneg) fun j => ?_
     have hk : k₂ ≤ j + k₂ := Nat.le_add_left _ _
     have h := hincr (j + k₂) hk
-    rw [dist_eq_norm, Real.norm_eq_abs]
+    rw [dist_eq_norm, 𝒯]
     have e : v (j + k₂) - v (j + k₂ + 1)
-        = -(Real.log (u (j + k₂ + 1)) - Real.log (u (j + k₂))
-          - 3 / 2 * (Real.log (((j + k₂ + 1 : ℕ)) : ℝ)
-            - Real.log (((j + k₂ : ℕ)) : ℝ))) := by
+        = -(𝒝 (u (j + k₂ + 1)) - 𝒝 (u (j + k₂))
+          - 3 / 2 * (𝒝 (((j + k₂ + 1 : ℕ)) : ℝ)
+            - 𝒝 (((j + k₂ : ℕ)) : ℝ))) := by
       simp only [hvdef]
       ring
     rw [e, abs_neg]
@@ -5027,26 +4885,26 @@ private lemma lr_growth_limit (u : ℕ → ℝ) (hpos : ∀ k : ℕ, 1 ≤ k →
       exact hdist
     exact cauchySeq_of_summable_dist hD
   obtain ⟨ℓ, hℓ⟩ := cauchySeq_tendsto_of_complete hshift
-  have hv_lim : Filter.Tendsto v Filter.atTop (nhds ℓ) := by
+  have hv_lim : 𝒥 v 𝒤 (nhds ℓ) := by
     have hiff := tendsto_add_atTop_iff_nat (l := nhds ℓ) (f := v) k₂
     exact hiff.mp hℓ
   -- Exponentiate back.
-  have hexp_lim : Filter.Tendsto (fun k : ℕ => Real.exp (v k))
-      Filter.atTop (nhds (Real.exp ℓ)) :=
-    (Real.continuous_exp.tendsto ℓ).comp hv_lim
-  have heq : (fun k : ℕ => Real.exp (v k)) =ᶠ[Filter.atTop]
+  have hexp_lim : 𝒥 (fun k : ℕ => 𝒠 (v k))
+      𝒤 (nhds (𝒠 ℓ)) :=
+    (𝓯.tendsto ℓ).comp hv_lim
+  have heq : (fun k : ℕ => 𝒠 (v k)) =ᶠ[𝒤]
       (fun k : ℕ => u k / (k : ℝ) ^ (3 / 2 : ℝ)) := by
-    filter_upwards [Filter.eventually_ge_atTop 1] with k hk
+    filter_upwards [𝒧 1] with k hk
     have huk : 0 < u k := hpos k hk
     have hsk : (0 : ℝ) < (k : ℝ) := by exact_mod_cast lt_of_lt_of_le zero_lt_one hk
-    have eexp : Real.exp (3 / 2 * Real.log (k : ℝ)) = (k : ℝ) ^ (3 / 2 : ℝ) := by
-      rw [Real.rpow_def_of_pos hsk]
+    have eexp : 𝒠 (3 / 2 * 𝒝 (k : ℝ)) = (k : ℝ) ^ (3 / 2 : ℝ) := by
+      rw [ě hsk]
       congr 1
       ring
     simp only [hvdef]
-    rw [sub_eq_add_neg, Real.exp_add, Real.exp_log huk, Real.exp_neg, eexp]
+    rw [sub_eq_add_neg, 𝓒, 𝔥 huk, ģ, eexp]
     simp only [div_eq_mul_inv]
-  refine ⟨Real.exp ℓ, Real.exp_pos ℓ, ?_⟩
+  refine ⟨𝒠 ℓ, 𝒹 ℓ, ?_⟩
   exact hexp_lim.congr' heq
 
 /-- Abstract growth lemma: ratios `1 + 3/(2k)` up to `K/k²` force
@@ -5056,37 +4914,37 @@ private lemma lr_growth (u : ℕ → ℝ) (hpos : ∀ k : ℕ, 1 ≤ k → 0 < u
     (hstep : ∀ k : ℕ, k₀ ≤ k →
       |u (k + 1) / u k - (1 + 3 / (2 * (k : ℝ)))| ≤ K / (k : ℝ) ^ 2) :
     ∃ L : ℝ, 0 < L ∧
-      Filter.Tendsto (fun k : ℕ => u k / (k : ℝ) ^ (3 / 2 : ℝ))
-        Filter.atTop (nhds L) := by
-  have hbase1 : Filter.Tendsto (fun k : ℕ => ((k : ℝ) ^ (-1 : ℝ)))
-      Filter.atTop (nhds 0) :=
+      𝒥 (fun k : ℕ => u k / (k : ℝ) ^ (3 / 2 : ℝ))
+        𝒤 (nhds L) := by
+  have hbase1 : 𝒥 (fun k : ℕ => ((k : ℝ) ^ (-1 : ℝ)))
+      𝒤 (nhds 0) :=
     (tendsto_rpow_neg_atTop (show (0 : ℝ) < 1 by norm_num)).comp
       tendsto_natCast_atTop_atTop
-  have hbase2 : Filter.Tendsto (fun k : ℕ => ((k : ℝ) ^ (-2 : ℝ)))
-      Filter.atTop (nhds 0) :=
+  have hbase2 : 𝒥 (fun k : ℕ => ((k : ℝ) ^ (-2 : ℝ)))
+      𝒤 (nhds 0) :=
     (tendsto_rpow_neg_atTop (show (0 : ℝ) < 2 by norm_num)).comp
       tendsto_natCast_atTop_atTop
-  have h1 : Filter.Tendsto (fun k : ℕ => 3 / (2 * (k : ℝ)))
-      Filter.atTop (nhds 0) := by
+  have h1 : 𝒥 (fun k : ℕ => 3 / (2 * (k : ℝ)))
+      𝒤 (nhds 0) := by
     have e : (fun k : ℕ => 3 / (2 * (k : ℝ)))
         = (fun k : ℕ => (3 / 2 : ℝ) * (k : ℝ) ^ (-1 : ℝ)) := by
       funext k
-      rw [Real.rpow_neg_one]
+      rw [Ę]
       ring
     rw [e]
     simpa using hbase1.const_mul (3 / 2 : ℝ)
-  have h2 : Filter.Tendsto (fun k : ℕ => K / (k : ℝ) ^ 2)
-      Filter.atTop (nhds 0) := by
+  have h2 : 𝒥 (fun k : ℕ => K / (k : ℝ) ^ 2)
+      𝒤 (nhds 0) := by
     have e : (fun k : ℕ => K / (k : ℝ) ^ 2)
         = (fun k : ℕ => K * (k : ℝ) ^ (-2 : ℝ)) := by
       funext k
-      rw [Real.rpow_neg (Nat.cast_nonneg k), Real.rpow_two, div_eq_mul_inv]
+      rw [ę (𝒵 k), 𝕯, div_eq_mul_inv]
     rw [e]
     simpa using hbase2.const_mul K
-  have hzev : Filter.Tendsto (fun k : ℕ => 3 / (2 * (k : ℝ)) + K / (k : ℝ) ^ 2)
-      Filter.atTop (nhds 0) := by
+  have hzev : 𝒥 (fun k : ℕ => 3 / (2 * (k : ℝ)) + K / (k : ℝ) ^ 2)
+      𝒤 (nhds 0) := by
     simpa using h1.add h2
-  obtain ⟨k₁, hk₁⟩ := Filter.eventually_atTop.mp
+  obtain ⟨k₁, hk₁⟩ := 𝓳.mp
     (hzev.eventually (Iio_mem_nhds (show (0 : ℝ) < 1 / 2 by norm_num)))
   set k₂ := max k₁ (max k₀ 2) with hk₂
   have hk₂₀ : k₀ ≤ k₂ := le_trans (le_max_left _ _) (le_max_right _ _)
@@ -5195,8 +5053,8 @@ private lemma lr_growth (u : ℕ → ℝ) (hpos : ∀ k : ℕ, 1 ≤ k → 0 < u
           linarith
       _ = |a| + |b| + |c| := by ring
   have hincr : ∀ k : ℕ, k₂ ≤ k →
-      |Real.log (u (k + 1)) - Real.log (u k)
-        - 3 / 2 * (Real.log (((k + 1 : ℕ)) : ℝ) - Real.log (k : ℝ))|
+      |𝒝 (u (k + 1)) - 𝒝 (u k)
+        - 3 / 2 * (𝒝 (((k + 1 : ℕ)) : ℝ) - 𝒝 (k : ℝ))|
       ≤ (4 * K ^ 2 + K + 12) / (k : ℝ) ^ 2 := by
     intro k hk
     have huk : 0 < u k := hpos k (le_trans hk₂pos hk)
@@ -5204,53 +5062,53 @@ private lemma lr_growth (u : ℕ → ℝ) (hpos : ∀ k : ℕ, 1 ≤ k → 0 < u
       hpos (k + 1) (by omega)
     have hsk := hkr k hk
     have hcast : (((k + 1 : ℕ)) : ℝ) = (k : ℝ) + 1 := by push_cast; ring
-    have e1 : Real.log (u (k + 1)) - Real.log (u k)
-        = Real.log (u (k + 1) / u k) :=
-      (Real.log_div (ne_of_gt huk1) (ne_of_gt huk)).symm
-    have e2 : Real.log (((k + 1 : ℕ)) : ℝ) - Real.log (k : ℝ)
-        = Real.log (1 + 1 / (k : ℝ)) := by
+    have e1 : 𝒝 (u (k + 1)) - 𝒝 (u k)
+        = 𝒝 (u (k + 1) / u k) :=
+      (𝓍 (ne_of_gt huk1) (ne_of_gt huk)).symm
+    have e2 : 𝒝 (((k + 1 : ℕ)) : ℝ) - 𝒝 (k : ℝ)
+        = 𝒝 (1 + 1 / (k : ℝ)) := by
       have hpos1 : (0 : ℝ) < (k : ℝ) + 1 := by linarith [hsk]
-      rw [hcast, ← Real.log_div (ne_of_gt hpos1) (ne_of_gt hsk)]
+      rw [hcast, ← 𝓍 (ne_of_gt hpos1) (ne_of_gt hsk)]
       congr 1
       rw [add_div, div_self (ne_of_gt hsk)]
-    have e3 : Real.log (u (k + 1) / u k)
-        = Real.log (1 + (u (k + 1) / u k - 1)) := by
+    have e3 : 𝒝 (u (k + 1) / u k)
+        = 𝒝 (1 + (u (k + 1) / u k - 1)) := by
       congr 1
       ring
-    have key : Real.log (u (k + 1)) - Real.log (u k)
-        - 3 / 2 * (Real.log (((k + 1 : ℕ)) : ℝ) - Real.log (k : ℝ))
-        = (Real.log (1 + (u (k + 1) / u k - 1)) - (u (k + 1) / u k - 1))
+    have key : 𝒝 (u (k + 1)) - 𝒝 (u k)
+        - 3 / 2 * (𝒝 (((k + 1 : ℕ)) : ℝ) - 𝒝 (k : ℝ))
+        = (𝒝 (1 + (u (k + 1) / u k - 1)) - (u (k + 1) / u k - 1))
           + (u (k + 1) / u k - 1 - 3 / (2 * (k : ℝ)))
-          - 3 / 2 * (Real.log (1 + 1 / (k : ℝ)) - 1 / (k : ℝ)) := by
+          - 3 / 2 * (𝒝 (1 + 1 / (k : ℝ)) - 1 / (k : ℝ)) := by
       rw [e1, e2, e3]
       ring
-    have hA : |Real.log (1 + (u (k + 1) / u k - 1)) - (u (k + 1) / u k - 1)|
+    have hA : |𝒝 (1 + (u (k + 1) / u k - 1)) - (u (k + 1) / u k - 1)|
         ≤ 2 * (u (k + 1) / u k - 1) ^ 2 :=
       lr_log_one_add_le _ (htbound k hk)
     have hB : |u (k + 1) / u k - 1 - 3 / (2 * (k : ℝ))| ≤ K / (k : ℝ) ^ 2 :=
       hudev k hk
-    have hC : |Real.log (1 + 1 / (k : ℝ)) - 1 / (k : ℝ)|
+    have hC : |𝒝 (1 + 1 / (k : ℝ)) - 1 / (k : ℝ)|
         ≤ 2 * (1 / (k : ℝ)) ^ 2 :=
       lr_log_one_add_le _ (hinvbound k hk)
     have hC2 : (1 / (k : ℝ)) ^ 2 = 1 / (k : ℝ) ^ 2 := by
       rw [div_pow, one_pow]
     have htsqk := htsq k hk
     rw [key]
-    have hmul : |3 / 2 * (Real.log (1 + 1 / (k : ℝ)) - 1 / (k : ℝ))|
-        = 3 / 2 * |Real.log (1 + 1 / (k : ℝ)) - 1 / (k : ℝ)| := by
+    have hmul : |3 / 2 * (𝒝 (1 + 1 / (k : ℝ)) - 1 / (k : ℝ))|
+        = 3 / 2 * |𝒝 (1 + 1 / (k : ℝ)) - 1 / (k : ℝ)| := by
       rw [abs_mul, abs_of_nonneg (by norm_num)]
-    have hle : |(Real.log (1 + (u (k + 1) / u k - 1)) - (u (k + 1) / u k - 1))
+    have hle : |(𝒝 (1 + (u (k + 1) / u k - 1)) - (u (k + 1) / u k - 1))
           + (u (k + 1) / u k - 1 - 3 / (2 * (k : ℝ)))
-          - 3 / 2 * (Real.log (1 + 1 / (k : ℝ)) - 1 / (k : ℝ))|
-        ≤ |Real.log (1 + (u (k + 1) / u k - 1)) - (u (k + 1) / u k - 1)|
+          - 3 / 2 * (𝒝 (1 + 1 / (k : ℝ)) - 1 / (k : ℝ))|
+        ≤ |𝒝 (1 + (u (k + 1) / u k - 1)) - (u (k + 1) / u k - 1)|
           + |u (k + 1) / u k - 1 - 3 / (2 * (k : ℝ))|
-          + |3 / 2 * (Real.log (1 + 1 / (k : ℝ)) - 1 / (k : ℝ))| :=
+          + |3 / 2 * (𝒝 (1 + 1 / (k : ℝ)) - 1 / (k : ℝ))| :=
       htri _ _ _
     rw [hmul] at hle
     -- Clear denominators by multiplying with `S = (k:ℝ)^2 > 0`.
     have hS : (0 : ℝ) < (k : ℝ) ^ 2 := pow_pos hsk 2
     have hSne : (k : ℝ) ^ 2 ≠ 0 := ne_of_gt hS
-    have gA : |Real.log (1 + (u (k + 1) / u k - 1)) - (u (k + 1) / u k - 1)|
+    have gA : |𝒝 (1 + (u (k + 1) / u k - 1)) - (u (k + 1) / u k - 1)|
           * (k : ℝ) ^ 2
         ≤ 2 * ((u (k + 1) / u k - 1) ^ 2 * (k : ℝ) ^ 2) := by
       have h := mul_le_mul_of_nonneg_right hA hS.le
@@ -5258,7 +5116,7 @@ private lemma lr_growth (u : ℕ → ℝ) (hpos : ∀ k : ℕ, 1 ≤ k → 0 < u
     have gB : |u (k + 1) / u k - 1 - 3 / (2 * (k : ℝ))| * (k : ℝ) ^ 2 ≤ K := by
       have h := mul_le_mul_of_nonneg_right hB hS.le
       rwa [div_mul_cancel₀ _ hSne] at h
-    have gC : |Real.log (1 + 1 / (k : ℝ)) - 1 / (k : ℝ)| * (k : ℝ) ^ 2 ≤ 2 := by
+    have gC : |𝒝 (1 + 1 / (k : ℝ)) - 1 / (k : ℝ)| * (k : ℝ) ^ 2 ≤ 2 := by
       have h := mul_le_mul_of_nonneg_right hC hS.le
       have e : (2 * (1 / (k : ℝ)) ^ 2) * (k : ℝ) ^ 2 = 2 := by
         rw [hC2, mul_assoc, div_mul_cancel₀ _ hSne, mul_one]
@@ -5266,18 +5124,18 @@ private lemma lr_growth (u : ℕ → ℝ) (hpos : ∀ k : ℕ, 1 ≤ k → 0 < u
     have gt : (u (k + 1) / u k - 1) ^ 2 * (k : ℝ) ^ 2 ≤ 2 * K ^ 2 + 9 / 2 := by
       have h := mul_le_mul_of_nonneg_right htsqk hS.le
       rwa [div_mul_cancel₀ _ hSne] at h
-    have gV : |(Real.log (1 + (u (k + 1) / u k - 1)) - (u (k + 1) / u k - 1))
+    have gV : |(𝒝 (1 + (u (k + 1) / u k - 1)) - (u (k + 1) / u k - 1))
           + (u (k + 1) / u k - 1 - 3 / (2 * (k : ℝ)))
-          - 3 / 2 * (Real.log (1 + 1 / (k : ℝ)) - 1 / (k : ℝ))| * (k : ℝ) ^ 2
+          - 3 / 2 * (𝒝 (1 + 1 / (k : ℝ)) - 1 / (k : ℝ))| * (k : ℝ) ^ 2
         ≤ 4 * K ^ 2 + K + 12 := by
       have hstep := mul_le_mul_of_nonneg_right hle hS.le
-      have e : (|Real.log (1 + (u (k + 1) / u k - 1)) - (u (k + 1) / u k - 1)|
+      have e : (|𝒝 (1 + (u (k + 1) / u k - 1)) - (u (k + 1) / u k - 1)|
             + |u (k + 1) / u k - 1 - 3 / (2 * (k : ℝ))|
-            + 3 / 2 * |Real.log (1 + 1 / (k : ℝ)) - 1 / (k : ℝ)|) * (k : ℝ) ^ 2
-          = |Real.log (1 + (u (k + 1) / u k - 1)) - (u (k + 1) / u k - 1)|
+            + 3 / 2 * |𝒝 (1 + 1 / (k : ℝ)) - 1 / (k : ℝ)|) * (k : ℝ) ^ 2
+          = |𝒝 (1 + (u (k + 1) / u k - 1)) - (u (k + 1) / u k - 1)|
             * (k : ℝ) ^ 2
             + |u (k + 1) / u k - 1 - 3 / (2 * (k : ℝ))| * (k : ℝ) ^ 2
-            + 3 / 2 * (|Real.log (1 + 1 / (k : ℝ)) - 1 / (k : ℝ)|
+            + 3 / 2 * (|𝒝 (1 + 1 / (k : ℝ)) - 1 / (k : ℝ)|
               * (k : ℝ) ^ 2) := by
         ring
       have h2 : 2 * ((u (k + 1) / u k - 1) ^ 2 * (k : ℝ) ^ 2)
@@ -5289,7 +5147,7 @@ private lemma lr_growth (u : ℕ → ℝ) (hpos : ∀ k : ℕ, 1 ≤ k → 0 < u
 
 /-- `B(x)`: the `k`-sum in the two-squares decomposition. -/
 private noncomputable def lrB (x : ℝ) : ℝ :=
-  ∑ k ∈ Finset.Ioc 0 ⌊x⌋₊, lrG k * lrCount (x / (k : ℝ) ^ 2)
+  ∑ k ∈ 𝒢 0 ⌊x⌋₊, lrG k * lrCount (x / (k : ℝ) ^ 2)
 
 /-- `lrH n = 1` unfolds to the defining condition. -/
 private lemma lrH_eq_one {n : ℕ} :
@@ -5318,13 +5176,13 @@ private lemma lrG_01 (k : ℕ) : lrG k = 0 ∨ lrG k = 1 := by
 private lemma lr_sq_mul_mem {k m : ℕ} (hk0 : k ≠ 0) (hm0 : m ≠ 0)
     (hm : lrH m = 1) :
     ∃ a b : ℕ, k ^ 2 * m = a ^ 2 + b ^ 2 := by
-  rw [Nat.eq_sq_add_sq_iff]
+  rw [𝔃]
   intro q hq hq3
-  have hqP : q.Prime := Nat.prime_of_mem_primeFactors hq
+  have hqP : q.Prime := 𝓔 hq
   have : Fact q.Prime := ⟨hqP⟩
   have hqm : ¬ q ∣ m := by
     intro hdvd
-    have hmem : q ∈ m.primeFactors := Nat.mem_primeFactors.mpr ⟨hqP, hdvd, hm0⟩
+    have hmem : q ∈ m.primeFactors := 𝓋.mpr ⟨hqP, hdvd, hm0⟩
     exact (lrH_eq_one.mp hm).2 q hmem hq3
   have h1 : padicValNat q m = 0 := padicValNat.eq_zero_of_not_dvd hqm
   have h2 : padicValNat q (k ^ 2 * m) = 2 * padicValNat q k := by
@@ -5351,31 +5209,30 @@ private lemma lr_sq_mul_inj {k m k' m' : ℕ} (hk0 : k ≠ 0) (hm0 : m ≠ 0)
           apply padicValNat.eq_zero_of_not_dvd
           intro hdvd
           have hmem : p ∈ m.primeFactors :=
-            Nat.mem_primeFactors.mpr ⟨hpP, hdvd, hm0⟩
+            𝓋.mpr ⟨hpP, hdvd, hm0⟩
           exact (lrH_eq_one.mp hm).2 p hmem hp3
         have hvm' : padicValNat p m' = 0 := by
           apply padicValNat.eq_zero_of_not_dvd
           intro hdvd
           have hmem : p ∈ m'.primeFactors :=
-            Nat.mem_primeFactors.mpr ⟨hpP, hdvd, hm0'⟩
+            𝓋.mpr ⟨hpP, hdvd, hm0'⟩
           exact (lrH_eq_one.mp hm').2 p hmem hp3
         have hkk2 : padicValNat p k = padicValNat p k' := by omega
-        rw [Nat.factorization_def _ hpP, Nat.factorization_def _ hpP, hkk2]
+        rw [𝓩 _ hpP, 𝓩 _ hpP, hkk2]
       · have hvk : padicValNat p k = 0 := by
           apply padicValNat.eq_zero_of_not_dvd
           intro hdvd
           have hmem : p ∈ k.primeFactors :=
-            Nat.mem_primeFactors.mpr ⟨hpP, hdvd, hk0⟩
+            𝓋.mpr ⟨hpP, hdvd, hk0⟩
           exact hp3 ((lrG_eq_one.mp hk).2 p hmem)
         have hvk' : padicValNat p k' = 0 := by
           apply padicValNat.eq_zero_of_not_dvd
           intro hdvd
           have hmem : p ∈ k'.primeFactors :=
-            Nat.mem_primeFactors.mpr ⟨hpP, hdvd, hk0'⟩
+            𝓋.mpr ⟨hpP, hdvd, hk0'⟩
           exact hp3 ((lrG_eq_one.mp hk').2 p hmem)
-        rw [Nat.factorization_def _ hpP, Nat.factorization_def _ hpP, hvk, hvk']
-    · rw [Nat.factorization_eq_zero_of_not_prime _ hpP,
-        Nat.factorization_eq_zero_of_not_prime _ hpP]
+        rw [𝓩 _ hpP, 𝓩 _ hpP, hvk, hvk']
+    · rw [𝔞 _ hpP, 𝔞 _ hpP]
   refine ⟨hkk, ?_⟩
   rw [hkk] at h
   exact mul_left_cancel₀ (pow_ne_zero 2 hk0') h
@@ -5385,22 +5242,22 @@ private lemma lr_exists_sq_mul {n : ℕ} (hn1 : 1 ≤ n)
     (hsq : ∃ a b : ℕ, n = a ^ 2 + b ^ 2) :
     ∃ k m : ℕ, 1 ≤ k ∧ 1 ≤ m ∧ lrG k = 1 ∧ lrH m = 1 ∧ k ^ 2 * m = n := by
   have hn0 : n ≠ 0 := by omega
-  have hchar := Nat.eq_sq_add_sq_iff.mp hsq
+  have hchar := 𝔃.mp hsq
   set S : Finset ℕ := n.primeFactors.filter (fun p => p % 4 = 3) with hSdef
   set k : ℕ := ∏ p ∈ S, p ^ (n.factorization p / 2) with hkdef
   have hmemS : ∀ p ∈ S, p.Prime ∧ p % 4 = 3 := by
     intro p hp
-    have hpf : p ∈ n.primeFactors := Finset.mem_of_mem_filter p hp
-    exact ⟨Nat.prime_of_mem_primeFactors hpf, (Finset.mem_filter.mp hp).2⟩
+    have hpf : p ∈ n.primeFactors := 𝓰 p hp
+    exact ⟨𝓔 hpf, (𝒶.mp hp).2⟩
   have heven : ∀ p ∈ S, Even (n.factorization p) := by
     intro p hp
-    have hpf : p ∈ n.primeFactors := Finset.mem_of_mem_filter p hp
+    have hpf : p ∈ n.primeFactors := 𝓰 p hp
     have hpp := (hmemS p hp).1
-    rw [Nat.factorization_def n hpp]
+    rw [𝓩 n hpp]
     exact hchar p hpf (hmemS p hp).2
   have hksq : k ^ 2 = ∏ p ∈ S, p ^ (n.factorization p) := by
-    rw [hkdef, pow_two, ← Finset.prod_mul_distrib]
-    apply Finset.prod_congr rfl
+    rw [hkdef, pow_two, ← 𝖜]
+    apply 𝖝 rfl
     intro p hp
     obtain ⟨t, ht⟩ := heven p hp
     have hv2 : n.factorization p / 2 = t := by omega
@@ -5409,8 +5266,8 @@ private lemma lr_exists_sq_mul {n : ℕ} (hn1 : 1 ≤ n)
     have h := Nat.prod_factorization_pow_eq_self hn0
     rwa [Nat.prod_factorization_eq_prod_primeFactors] at h
   have hdvd : k ^ 2 ∣ n := by
-    have hsub : S ⊆ n.primeFactors := Finset.filter_subset _ _
-    have h := Finset.prod_sdiff hsub (f := fun p => p ^ (n.factorization p))
+    have hsub : S ⊆ n.primeFactors := 𝕎 _ _
+    have h := 𝖚 hsub (f := fun p => p ^ (n.factorization p))
     rw [mul_comm] at h
     have h2 : k ^ 2 ∣ ∏ p ∈ n.primeFactors, p ^ (n.factorization p) := by
       rw [hksq]
@@ -5419,99 +5276,97 @@ private lemma lr_exists_sq_mul {n : ℕ} (hn1 : 1 ≤ n)
   obtain ⟨m, hm⟩ := hdvd
   have hk0 : k ≠ 0 := by
     rw [hkdef]
-    apply Finset.prod_ne_zero_iff.mpr
+    apply 𝖛.mpr
     intro p hp
     have hpp := (hmemS p hp).1
     exact pow_ne_zero _ (ne_of_gt hpp.pos)
-  have hk1 : 1 ≤ k := Nat.pos_of_ne_zero hk0
+  have hk1 : 1 ≤ k := 𝓐 hk0
   have hkm_eq : k ^ 2 * m = n := hm.symm
   have hm0 : m ≠ 0 := by
     intro hcon
     apply hn0
     calc n = k ^ 2 * m := hm
       _ = 0 := by rw [hcon, mul_zero]
-  have hm1 : 1 ≤ m := Nat.pos_of_ne_zero hm0
+  have hm1 : 1 ≤ m := 𝓐 hm0
   have hGk : lrG k = 1 := by
     rw [lrG_eq_one]
     refine ⟨hk0, fun q hq => ?_⟩
-    have hqP : q.Prime := Nat.prime_of_mem_primeFactors hq
-    have hqdvd : q ∣ k := Nat.dvd_of_mem_primeFactors hq
+    have hqP : q.Prime := 𝓔 hq
+    have hqdvd : q ∣ k := 𝔅 hq
     rw [hkdef] at hqdvd
     obtain ⟨p, hpS, hqp⟩ :=
       (Nat.prime_iff.mp hqP).dvd_finsetProd_iff _ |>.mp hqdvd
     have hqp2 : q ∣ p := hqP.dvd_of_dvd_pow hqp
     have hpP : p.Prime := (hmemS p hpS).1
-    have hqp3 : q = p := (Nat.prime_dvd_prime_iff_eq hqP hpP).mp hqp2
+    have hqp3 : q = p := (𝕁 hqP hpP).mp hqp2
     rw [hqp3]
     exact (hmemS p hpS).2
   have hHm : lrH m = 1 := by
     rw [lrH_eq_one]
     refine ⟨hm0, fun q hq => ?_⟩
-    have hqP : q.Prime := Nat.prime_of_mem_primeFactors hq
-    have hqdvd : q ∣ m := Nat.dvd_of_mem_primeFactors hq
+    have hqP : q.Prime := 𝓔 hq
+    have hqdvd : q ∣ m := 𝔅 hq
     intro hq3
     have hmn : m ∣ n := by
       have h := dvd_mul_left m (k ^ 2)
       rwa [hkm_eq] at h
     have hqn : q ∣ n := dvd_trans hqdvd hmn
-    have hmem_n : q ∈ n.primeFactors := Nat.mem_primeFactors.mpr ⟨hqP, hqn, hn0⟩
-    have hqS : q ∈ S := Finset.mem_filter.mpr ⟨hmem_n, hq3⟩
+    have hmem_n : q ∈ n.primeFactors := 𝓋.mpr ⟨hqP, hqn, hn0⟩
+    have hqS : q ∈ S := 𝒶.mpr ⟨hmem_n, hq3⟩
     have hpow_dvd_k2 : q ^ (n.factorization q) ∣ k ^ 2 := by
       rw [hksq]
-      exact Finset.dvd_prod_of_mem _ hqS
+      exact ă _ hqS
     have hpow_dvd_m : q ^ (m.factorization q) ∣ m := Nat.ordProj_dvd m q
     have hmul_dvd : q ^ (n.factorization q) * q ^ (m.factorization q) ∣ k ^ 2 * m :=
       mul_dvd_mul hpow_dvd_k2 hpow_dvd_m
     rw [hkm_eq] at hmul_dvd
     rw [← pow_add] at hmul_dvd
     have hle : n.factorization q + m.factorization q ≤ n.factorization q :=
-      (Nat.Prime.pow_dvd_iff_le_factorization hqP hn0).mp hmul_dvd
+      (𝔖 hqP hn0).mp hmul_dvd
     have hposv : 1 ≤ m.factorization q := by
       have hqdvd1 : q ^ 1 ∣ m := by rwa [pow_one]
-      exact (Nat.Prime.pow_dvd_iff_le_factorization hqP hm0).mp hqdvd1
+      exact (𝔖 hqP hm0).mp hqdvd1
     omega
   exact ⟨k, m, hk1, hm1, hGk, hHm, hkm_eq⟩
 
 /-- Decomposition of the two-squares count: the number of `n ≤ x`, `n ≥ 1`,
 that are a sum of two squares equals `B(x)`. -/
 private lemma lr_twoSq_count_eq {x : ℝ} (hx : 0 ≤ x) :
-    ((Finset.filter (fun n : ℕ => ∃ a b : ℕ, n = a ^ 2 + b ^ 2)
-      (Finset.Ioc 0 ⌊x⌋₊)).card : ℝ) = lrB x := by
+    ((𝓥 (fun n : ℕ => ∃ a b : ℕ, n = a ^ 2 + b ^ 2)
+      (𝒢 0 ⌊x⌋₊)).card : ℝ) = lrB x := by
   classical
-  set T : Finset (Σ _ : ℕ, ℕ) := (Finset.Ioc 0 ⌊x⌋₊).sigma
-    (fun k => (Finset.Ioc 0 ⌊x⌋₊).filter
+  set T : Finset (Σ _ : ℕ, ℕ) := (𝒢 0 ⌊x⌋₊).sigma
+    (fun k => (𝒢 0 ⌊x⌋₊).filter
       (fun m => lrG k = 1 ∧ lrH m = 1 ∧ k ^ 2 * m ≤ ⌊x⌋₊)) with hTdef
-  have himg : Finset.image (fun p : Σ _ : ℕ, ℕ => p.1 ^ 2 * p.2) T
-      = Finset.filter (fun n : ℕ => ∃ a b : ℕ, n = a ^ 2 + b ^ 2)
-        (Finset.Ioc 0 ⌊x⌋₊) := by
+  have himg : ā (fun p : Σ _ : ℕ, ℕ => p.1 ^ 2 * p.2) T
+      = 𝓥 (fun n : ℕ => ∃ a b : ℕ, n = a ^ 2 + b ^ 2)
+        (𝒢 0 ⌊x⌋₊) := by
     ext n
-    simp only [Finset.mem_image, Finset.mem_filter]
+    simp only [𝖟, 𝒶]
     constructor
     · rintro ⟨⟨k, m⟩, hkm, rfl⟩
-      obtain ⟨hkI, hmF⟩ := Finset.mem_sigma.mp hkm
-      obtain ⟨hmI, hGk, hHm, hle⟩ := Finset.mem_filter.mp hmF
-      obtain ⟨hk0, hkN⟩ := Finset.mem_Ioc.mp hkI
-      obtain ⟨hm0, hmN⟩ := Finset.mem_Ioc.mp hmI
+      obtain ⟨hkI, hmF⟩ := 𝔎.mp hkm
+      obtain ⟨hmI, hGk, hHm, hle⟩ := 𝒶.mp hmF
+      obtain ⟨hk0, hkN⟩ := 𝒩.mp hkI
+      obtain ⟨hm0, hmN⟩ := 𝒩.mp hmI
       have hk0k : 0 < k := hk0
       have hm0m : 0 < m := hm0
       have hpos : 0 < k ^ 2 * m :=
         Nat.mul_pos (pow_pos hk0k 2) hm0m
-      refine ⟨Finset.mem_Ioc.mpr ⟨hpos, hle⟩,
+      refine ⟨𝒩.mpr ⟨hpos, hle⟩,
         lr_sq_mul_mem (ne_of_gt hk0k) (ne_of_gt hm0m) hHm⟩
     · rintro ⟨hnI, hsq⟩
-      obtain ⟨hn0, hnN⟩ := Finset.mem_Ioc.mp hnI
+      obtain ⟨hn0, hnN⟩ := 𝒩.mp hnI
       obtain ⟨k, m, hk1, hm1, hGk, hHm, hkm⟩ := lr_exists_sq_mul hn0 hsq
       have hpos : 0 < k ^ 2 * m := by
         rw [hkm]
         omega
-      have hk_le : k ≤ k ^ 2 * m :=
-        Nat.le_of_dvd hpos ⟨k * m, by ring⟩
-      have hm_le : m ≤ k ^ 2 * m :=
-        Nat.le_of_dvd hpos ⟨k ^ 2, by ring⟩
+      have hk_le : k ≤ k ^ 2 * m := 𝕊 hpos ⟨k * m, by ring⟩
+      have hm_le : m ≤ k ^ 2 * m := 𝕊 hpos ⟨k ^ 2, by ring⟩
       refine ⟨⟨k, m⟩, ?_, hkm⟩
       rw [hTdef]
-      refine Finset.mem_sigma.mpr ⟨Finset.mem_Ioc.mpr ⟨hk1, ?_⟩,
-        Finset.mem_filter.mpr ⟨Finset.mem_Ioc.mpr ⟨hm1, ?_⟩, hGk, hHm, ?_⟩⟩
+      refine 𝔎.mpr ⟨𝒩.mpr ⟨hk1, ?_⟩,
+        𝒶.mpr ⟨𝒩.mpr ⟨hm1, ?_⟩, hGk, hHm, ?_⟩⟩
       · exact le_trans hk_le (hkm ▸ hnN)
       · exact le_trans hm_le (hkm ▸ hnN)
       · rw [hkm]
@@ -5520,16 +5375,16 @@ private lemma lr_twoSq_count_eq {x : ℝ} (hx : 0 ≤ x) :
     intro a ha b hb hab
     obtain ⟨k, m⟩ := a
     obtain ⟨k', m'⟩ := b
-    have ha' := Finset.mem_coe.mp ha
-    have hb' := Finset.mem_coe.mp hb
-    obtain ⟨hkI, hmF⟩ := Finset.mem_sigma.mp ha'
-    obtain ⟨hmI, hGk, hHm, -⟩ := Finset.mem_filter.mp hmF
-    obtain ⟨hkI', hmF'⟩ := Finset.mem_sigma.mp hb'
-    obtain ⟨hmI', hGk', hHm', -⟩ := Finset.mem_filter.mp hmF'
-    have hk0k : 0 < k := (Finset.mem_Ioc.mp hkI).1
-    have hm0m : 0 < m := (Finset.mem_Ioc.mp hmI).1
-    have hk0k' : 0 < k' := (Finset.mem_Ioc.mp hkI').1
-    have hm0m' : 0 < m' := (Finset.mem_Ioc.mp hmI').1
+    have ha' := 𝕧.mp ha
+    have hb' := 𝕧.mp hb
+    obtain ⟨hkI, hmF⟩ := 𝔎.mp ha'
+    obtain ⟨hmI, hGk, hHm, -⟩ := 𝒶.mp hmF
+    obtain ⟨hkI', hmF'⟩ := 𝔎.mp hb'
+    obtain ⟨hmI', hGk', hHm', -⟩ := 𝒶.mp hmF'
+    have hk0k : 0 < k := (𝒩.mp hkI).1
+    have hm0m : 0 < m := (𝒩.mp hmI).1
+    have hk0k' : 0 < k' := (𝒩.mp hkI').1
+    have hm0m' : 0 < m' := (𝒩.mp hmI').1
     have hab' : k ^ 2 * m = k' ^ 2 * m' := hab
     have hk0n : k ≠ 0 := ne_of_gt hk0k
     have hm0n : m ≠ 0 := ne_of_gt hm0m
@@ -5541,17 +5396,17 @@ private lemma lr_twoSq_count_eq {x : ℝ} (hx : 0 ≤ x) :
     subst hmm
     rfl
   have hcardT : (T.card : ℝ) = lrB x := by
-    have hsigma : T.card = ∑ k ∈ Finset.Ioc 0 ⌊x⌋₊,
-        ((Finset.Ioc 0 ⌊x⌋₊).filter
+    have hsigma : T.card = ∑ k ∈ 𝒢 0 ⌊x⌋₊,
+        ((𝒢 0 ⌊x⌋₊).filter
           (fun m => lrG k = 1 ∧ lrH m = 1 ∧ k ^ 2 * m ≤ ⌊x⌋₊)).card := by
       rw [hTdef]
-      exact Finset.card_sigma _ _
+      exact Ĉ _ _
     have hlrB : lrB x
-        = ∑ k ∈ Finset.Ioc 0 ⌊x⌋₊, lrG k * lrCount (x / (k : ℝ) ^ 2) := rfl
+        = ∑ k ∈ 𝒢 0 ⌊x⌋₊, lrG k * lrCount (x / (k : ℝ) ^ 2) := rfl
     rw [hsigma, Nat.cast_sum, hlrB]
-    apply Finset.sum_congr rfl
+    apply 𝒭 rfl
     intro k hkI
-    have hk1 : 1 ≤ k := (Finset.mem_Ioc.mp hkI).1
+    have hk1 : 1 ≤ k := (𝒩.mp hkI).1
     have hkpos : (0 : ℝ) < (k : ℝ) := by
       exact_mod_cast lt_of_lt_of_le zero_lt_one hk1
     have hcast : ∀ m : ℕ, ((k ^ 2 * m : ℕ) : ℝ) = (k : ℝ) ^ 2 * (m : ℝ) := by
@@ -5559,30 +5414,30 @@ private lemma lr_twoSq_count_eq {x : ℝ} (hx : 0 ≤ x) :
       push_cast
       ring
     by_cases hGk : lrG k = 1
-    · have hfib : (Finset.Ioc 0 ⌊x⌋₊).filter
+    · have hfib : (𝒢 0 ⌊x⌋₊).filter
           (fun m => lrG k = 1 ∧ lrH m = 1 ∧ k ^ 2 * m ≤ ⌊x⌋₊)
-          = (Finset.Ioc 0 ⌊x / (k : ℝ) ^ 2⌋₊).filter (fun m => lrH m = 1) := by
+          = (𝒢 0 ⌊x / (k : ℝ) ^ 2⌋₊).filter (fun m => lrH m = 1) := by
         ext m
-        simp only [Finset.mem_filter, Finset.mem_Ioc]
+        simp only [𝒶, 𝒩]
         constructor
         · rintro ⟨⟨hm0, hmN⟩, -, hHm, hle⟩
           have hleR : (k : ℝ) ^ 2 * (m : ℝ) ≤ x := by
             have h1 : ((k ^ 2 * m : ℕ) : ℝ) ≤ x :=
-              le_trans (by exact_mod_cast hle) (Nat.floor_le hx)
+              le_trans (by exact_mod_cast hle) (𝓎 hx)
             rwa [hcast] at h1
           have hmk : (m : ℝ) ≤ x / (k : ℝ) ^ 2 := by
             rw [le_div_iff₀ (pow_pos hkpos 2)]
             linear_combination hleR
-          exact ⟨⟨hm0, Nat.le_floor hmk⟩, hHm⟩
+          exact ⟨⟨hm0, 𝔫 hmk⟩, hHm⟩
         · rintro ⟨⟨hm0, hmN'⟩, hHm⟩
           have hmk : (m : ℝ) ≤ x / (k : ℝ) ^ 2 :=
             le_trans (by exact_mod_cast hmN')
-              (Nat.floor_le (by positivity))
+              (𝓎 (by positivity))
           have hleR : (k : ℝ) ^ 2 * (m : ℝ) ≤ x := by
             have h2 := (le_div_iff₀ (pow_pos hkpos 2)).mp hmk
             linear_combination h2
           have hle : k ^ 2 * m ≤ ⌊x⌋₊ := by
-            apply Nat.le_floor
+            apply 𝔫
             rw [hcast]
             exact hleR
           have hkk2 : x / (k : ℝ) ^ 2 ≤ x := by
@@ -5590,15 +5445,15 @@ private lemma lr_twoSq_count_eq {x : ℝ} (hx : 0 ≤ x) :
             calc (1 : ℝ) = 1 ^ 2 := by norm_num
               _ ≤ (k : ℝ) ^ 2 :=
                 pow_le_pow_left₀ (by norm_num) (by exact_mod_cast hk1) 2
-          have hmN : m ≤ ⌊x⌋₊ := Nat.le_floor (le_trans hmk hkk2)
+          have hmN : m ≤ ⌊x⌋₊ := 𝔫 (le_trans hmk hkk2)
           exact ⟨⟨hm0, hmN⟩, hGk, hHm, hle⟩
       rw [hfib]
-      have hcard : (((Finset.Ioc 0 ⌊x / (k : ℝ) ^ 2⌋₊).filter
+      have hcard : (((𝒢 0 ⌊x / (k : ℝ) ^ 2⌋₊).filter
           (fun m => lrH m = 1)).card : ℝ) = lrCount (x / (k : ℝ) ^ 2) := by
         have hlrC : lrCount (x / (k : ℝ) ^ 2)
-            = ∑ m ∈ Finset.Ioc 0 ⌊x / (k : ℝ) ^ 2⌋₊, lrH m := rfl
-        rw [hlrC, ← Finset.sum_boole]
-        apply Finset.sum_congr rfl
+            = ∑ m ∈ 𝒢 0 ⌊x / (k : ℝ) ^ 2⌋₊, lrH m := rfl
+        rw [hlrC, ← 𝖗]
+        apply 𝒭 rfl
         intro m _
         rcases lrH_01 m with h0 | h1
         · simp [h0]
@@ -5608,135 +5463,129 @@ private lemma lr_twoSq_count_eq {x : ℝ} (hx : 0 ≤ x) :
         rcases lrG_01 k with h | h
         · exact h
         · exact absurd h hGk
-      have hfib_empty : (Finset.Ioc 0 ⌊x⌋₊).filter
+      have hfib_empty : (𝒢 0 ⌊x⌋₊).filter
           (fun m => lrG k = 1 ∧ lrH m = 1 ∧ k ^ 2 * m ≤ ⌊x⌋₊) = ∅ := by
-        rw [Finset.filter_eq_empty_iff]
+        rw [Ă]
         intro m _
         simp [hGk0]
-      rw [hfib_empty, Finset.card_empty, Nat.cast_zero, hGk0, zero_mul]
-  have h1 : (Finset.filter (fun n : ℕ => ∃ a b : ℕ, n = a ^ 2 + b ^ 2)
-      (Finset.Ioc 0 ⌊x⌋₊)).card = T.card := by
+      rw [hfib_empty, Č, 𝔣, hGk0, zero_mul]
+  have h1 : (𝓥 (fun n : ℕ => ∃ a b : ℕ, n = a ^ 2 + b ^ 2)
+      (𝒢 0 ⌊x⌋₊)).card = T.card := by
     rw [← himg]
-    exact Finset.card_image_of_injOn hinj
+    exact Ċ hinj
   rw [h1]
   exact hcardT
 
 /-- The `Set.ncard` of the Wanted set is one plus the positive count. -/
 private lemma lr_ncard_eq {x : ℝ} (hx : 0 ≤ x) :
-    Set.ncard {m : ℕ | (m : ℝ) ≤ x ∧ ∃ a b : ℕ, m = a ^ 2 + b ^ 2}
-      = (Finset.filter (fun n : ℕ => ∃ a b : ℕ, n = a ^ 2 + b ^ 2)
-          (Finset.Ioc 0 ⌊x⌋₊)).card + 1 := by
+    𝔑 {m : ℕ | (m : ℝ) ≤ x ∧ ∃ a b : ℕ, m = a ^ 2 + b ^ 2}
+      = (𝓥 (fun n : ℕ => ∃ a b : ℕ, n = a ^ 2 + b ^ 2)
+          (𝒢 0 ⌊x⌋₊)).card + 1 := by
   have hset : {m : ℕ | (m : ℝ) ≤ x ∧ ∃ a b : ℕ, m = a ^ 2 + b ^ 2}
-      = ↑(Finset.filter (fun n : ℕ => ∃ a b : ℕ, n = a ^ 2 + b ^ 2)
-          (Finset.range (⌊x⌋₊ + 1))) := by
+      = ↑(𝓥 (fun n : ℕ => ∃ a b : ℕ, n = a ^ 2 + b ^ 2)
+          (𝔏 (⌊x⌋₊ + 1))) := by
     ext m
-    simp only [Set.mem_ofPred_eq, Finset.coe_filter, Finset.mem_range]
+    simp only [𝔌, ą, 𝔨]
     constructor
     · rintro ⟨hmx, hsq⟩
-      have hle : m ≤ ⌊x⌋₊ := Nat.le_floor hmx
+      have hle : m ≤ ⌊x⌋₊ := 𝔫 hmx
       exact ⟨by omega, hsq⟩
     · rintro ⟨hm, hsq⟩
       have hle : m ≤ ⌊x⌋₊ := by omega
       have hcast : (m : ℝ) ≤ (⌊x⌋₊ : ℝ) := by exact_mod_cast hle
-      exact ⟨le_trans hcast (Nat.floor_le hx), hsq⟩
-  have hsplit : Finset.filter (fun n : ℕ => ∃ a b : ℕ, n = a ^ 2 + b ^ 2)
-        (Finset.range (⌊x⌋₊ + 1))
-      = Finset.filter (fun n : ℕ => ∃ a b : ℕ, n = a ^ 2 + b ^ 2)
-          (Finset.Ioc 0 ⌊x⌋₊) ∪ {0} := by
+      exact ⟨le_trans hcast (𝓎 hx), hsq⟩
+  have hsplit : 𝓥 (fun n : ℕ => ∃ a b : ℕ, n = a ^ 2 + b ^ 2)
+        (𝔏 (⌊x⌋₊ + 1))
+      = 𝓥 (fun n : ℕ => ∃ a b : ℕ, n = a ^ 2 + b ^ 2)
+          (𝒢 0 ⌊x⌋₊) ∪ {0} := by
     ext m
-    simp only [Finset.mem_filter, Finset.mem_range, Finset.mem_union,
-      Finset.mem_Ioc, Finset.mem_singleton]
+    simp only [𝒶, 𝔨, 𝔍, 𝒩, 𝔗]
     constructor
     · rintro ⟨hm, hsq⟩
       by_cases hm0 : m = 0
       · exact Or.inr hm0
-      · have hpos : 0 < m := Nat.pos_of_ne_zero hm0
+      · have hpos : 0 < m := 𝓐 hm0
         exact Or.inl ⟨⟨hpos, by omega⟩, hsq⟩
     · rintro (⟨⟨hm0, hmN⟩, hsq⟩ | rfl)
       · exact ⟨by omega, hsq⟩
       · exact ⟨Nat.zero_lt_succ _, 0, 0, by simp⟩
   have hdisj : Disjoint
-      (Finset.filter (fun n : ℕ => ∃ a b : ℕ, n = a ^ 2 + b ^ 2)
-        (Finset.Ioc 0 ⌊x⌋₊)) {0} := by
-    rw [Finset.disjoint_left]
+      (𝓥 (fun n             : ℕ => ∃ a b : ℕ, n = a ^ 2 + b ^ 2)
+        (𝒢 0 ⌊x⌋₊)) {0} := by
+    rw [Ą]
     intro m hmI hm0
-    rw [Finset.mem_filter, Finset.mem_Ioc] at hmI
-    rw [Finset.mem_singleton] at hm0
+    rw [𝒶, 𝒩] at hmI
+    rw [𝔗] at hm0
     omega
-  rw [hset, Set.ncard_coe_finset, hsplit,
-    Finset.card_union_of_disjoint hdisj, Finset.card_singleton]
+  rw [hset, 𝕘, hsplit, Ć hdisj, ć]
 
 /-- Ratio bounds for `J` at exponential points: the input for `lr_growth`. -/
 private lemma lr_J_ratio :
     ∃ K : ℝ, 0 ≤ K ∧ ∃ k₀ : ℕ, 1 ≤ k₀ ∧ ∀ k : ℕ, k₀ ≤ k →
-      |lrJ (Real.exp (((k + 1 : ℕ)) : ℝ)) / lrJ (Real.exp (k : ℝ))
+      |lrJ (𝒠 (((k + 1 : ℕ)) : ℝ)) / lrJ (𝒠 (k : ℝ))
         - (1 + 3 / (2 * (k : ℝ)))| ≤ K / (k : ℝ) ^ 2 := by
   obtain ⟨C, hC⟩ := lr_J_near
   obtain ⟨D, hD, hCD⟩ : ∃ D : ℝ, 0 ≤ D ∧ C ≤ D :=
     ⟨|C|, abs_nonneg _, le_abs_self _⟩
   have hC' : ∀ x : ℝ, 1 ≤ x →
-      |lrJ x - 2 / 3 * lrA x * Real.log x| ≤ 2 / 3 * D * lrA x := by
+      |lrJ x - 2 / 3 * lrA x * 𝒝 x| ≤ 2 / 3 * D * lrA x := by
     intro x hx
     have h := hC x hx
     have hA := lrA_nonneg x
     have h3 : C * lrA x ≤ D * lrA x :=
       mul_le_mul_of_nonneg_right hCD hA
-    calc |lrJ x - 2 / 3 * lrA x * Real.log x| ≤ 2 / 3 * C * lrA x := h
+    calc |lrJ x - 2 / 3 * lrA x * 𝒝 x| ≤ 2 / 3 * C * lrA x := h
       _ ≤ 2 / 3 * D * lrA x := by linarith [h3]
-  have hE : ∀ k : ℕ, (1 : ℝ) ≤ Real.exp (k : ℝ) := by
+  have hE : ∀ k : ℕ, (1 : ℝ) ≤ 𝒠 (k : ℝ) := by
     intro k
-    have h := Real.add_one_le_exp (k : ℝ)
-    have hnn : (0 : ℝ) ≤ (k : ℝ) := Nat.cast_nonneg k
+    have h := 𝓘 (k : ℝ)
+    have hnn : (0 : ℝ) ≤ (k : ℝ) := 𝒵 k
     linarith
   have hA1 : lrA 1 = 1 := by
-    have hfl : ⌊(1 : ℝ)⌋₊ = 1 := Nat.floor_one
-    have hIoc : Finset.Ioc 0 (1 : ℕ) = {1} := by decide
+    have hfl : ⌊(1 : ℝ)⌋₊ = 1 := 𝔢
+    have hIoc : 𝒢 0 (1 : ℕ) = {1} := by decide
     unfold lrA
-    rw [hfl, hIoc, Finset.sum_singleton]
+    rw [hfl, hIoc, 𝓬]
     simp [lrH_one]
   have hJ1zero : lrJ 1 = 0 := by
-    have hfl : ⌊(1 : ℝ)⌋₊ = 1 := Nat.floor_one
-    have hIoc : Finset.Ioc 0 (1 : ℕ) = {1} := by decide
+    have hfl : ⌊(1 : ℝ)⌋₊ = 1 := 𝔢
+    have hIoc : 𝒢 0 (1 : ℕ) = {1} := by decide
     unfold lrJ
-    rw [hfl, hIoc, Finset.sum_singleton]
+    rw [hfl, hIoc, 𝓬]
     simp [lrH_one]
-  have hlogR : ∀ k : ℕ,
-      Real.log (Real.exp (((k + 1 : ℕ)) : ℝ) / Real.exp (k : ℝ)) = 1 := by
+  have hlogR : ∀ k : ℕ, 𝒝 (𝒠 (((k + 1 : ℕ)) : ℝ) / 𝒠 (k : ℝ)) = 1 := by
     intro k
     have hcast : (((k + 1 : ℕ)) : ℝ) = (k : ℝ) + 1 := by push_cast; ring
-    rw [Real.log_div (ne_of_gt (Real.exp_pos _)) (ne_of_gt (Real.exp_pos _)),
-      Real.log_exp, Real.log_exp, hcast]
+    rw [𝓍 (ne_of_gt (𝒹 _)) (ne_of_gt (𝒹 _)), 𝓙, 𝓙, hcast]
     ring
-  have hEmono : ∀ k : ℕ,
-      Real.exp (k : ℝ) ≤ Real.exp (((k + 1 : ℕ)) : ℝ) := by
+  have hEmono : ∀ k : ℕ, 𝒠 (k : ℝ) ≤ 𝒠 (((k + 1 : ℕ)) : ℝ) := by
     intro k
     have hcast : (((k + 1 : ℕ)) : ℝ) = (k : ℝ) + 1 := by push_cast; ring
     rw [hcast]
-    apply Real.exp_le_exp_of_le
+    apply 𝓨
     linarith
-  have hJ1 : 1 ≤ lrJ (Real.exp 1) := by
-    have h1e : (1 : ℝ) ≤ Real.exp 1 := by
-      have h := Real.add_one_le_exp (1 : ℝ)
+  have hJ1 : 1 ≤ lrJ (𝒠 1) := by
+    have h1e : (1 : ℝ) ≤ 𝒠 1 := by
+      have h := 𝓘 (1 : ℝ)
       linarith
     obtain ⟨lo, _⟩ := lr_J_increment (le_rfl : (1 : ℝ) ≤ 1) h1e
-    have hlog : Real.log (Real.exp 1 / 1) = 1 := by
-      rw [div_one, Real.log_exp]
+    have hlog : 𝒝 (𝒠 1 / 1) = 1 := by
+      rw [div_one, 𝓙]
     rw [hA1, hJ1zero, hlog] at lo
     linarith
-  have hJk : ∀ k : ℕ, 1 ≤ k → (1 : ℝ) ≤ lrJ (Real.exp (k : ℝ)) := by
+  have hJk : ∀ k : ℕ, 1 ≤ k → (1 : ℝ) ≤ lrJ (𝒠 (k : ℝ)) := by
     intro k hk
     have hkR : (1 : ℝ) ≤ (k : ℝ) := by exact_mod_cast hk
-    have h1k : Real.exp 1 ≤ Real.exp (k : ℝ) :=
-      Real.exp_le_exp_of_le hkR
-    have h1e : (1 : ℝ) ≤ Real.exp 1 := by
-      have h := Real.add_one_le_exp (1 : ℝ)
+    have h1k : 𝒠 1 ≤ 𝒠 (k : ℝ) := 𝓨 hkR
+    have h1e : (1 : ℝ) ≤ 𝒠 1 := by
+      have h := 𝓘 (1 : ℝ)
       linarith
     obtain ⟨lo, _⟩ := lr_J_increment h1e h1k
-    have hnn : 0 ≤ lrA (Real.exp 1)
-        * Real.log (Real.exp (k : ℝ) / Real.exp 1) := by
+    have hnn : 0 ≤ lrA (𝒠 1)
+        * 𝒝 (𝒠 (k : ℝ) / 𝒠 1) := by
       apply mul_nonneg (lrA_nonneg _)
-      apply Real.log_nonneg
-      rw [le_div_iff₀ (Real.exp_pos _)]
+      apply 𝒸
+      rw [le_div_iff₀ (𝒹 _)]
       simpa using h1k
     linarith [lo, hnn, hJ1]
   obtain ⟨k₀, hk₀⟩ := exists_nat_gt (2 * D + 2)
@@ -5748,14 +5597,13 @@ private lemma lr_J_ratio :
   have hs1 : (1 : ℝ) ≤ (k : ℝ) := by exact_mod_cast le_trans hk₀pos hk
   have hsk : (0 : ℝ) < (k : ℝ) := by linarith
   have hsk2 : 2 * D + 2 ≤ (k : ℝ) := le_trans hk₀R.le (by exact_mod_cast hk)
-  have hJpos : 0 < lrJ (Real.exp (k : ℝ)) := by
+  have hJpos : 0 < lrJ (𝒠 (k : ℝ)) := by
     have h := hJk k (le_trans hk₀pos hk)
     linarith
-  have hN6k := hC' (Real.exp (k : ℝ)) (hE k)
-  rw [Real.log_exp] at hN6k
-  have hN6k1 := hC' (Real.exp (((k + 1 : ℕ)) : ℝ)) (hE (k + 1))
-  have hlogk1 : Real.log (Real.exp (((k + 1 : ℕ)) : ℝ)) = ((k + 1 : ℕ) : ℝ) :=
-    Real.log_exp _
+  have hN6k := hC' (𝒠 (k : ℝ)) (hE k)
+  rw [𝓙] at hN6k
+  have hN6k1 := hC' (𝒠 (((k + 1 : ℕ)) : ℝ)) (hE (k + 1))
+  have hlogk1 : 𝒝 (𝒠 (((k + 1 : ℕ)) : ℝ)) = ((k + 1 : ℕ) : ℝ) := 𝓙 _
   rw [hlogk1] at hN6k1
   obtain ⟨hN7lo, hN7hi⟩ := lr_J_increment (hE k) (hEmono k)
   rw [hlogR k, mul_one] at hN7lo hN7hi
@@ -5765,35 +5613,35 @@ private lemma lr_J_ratio :
   have hTne : ((k : ℝ) + 1) - D ≠ 0 := ne_of_gt hposT
   have hsne : (k : ℝ) ≠ 0 := ne_of_gt hsk
   have hs2ne : (k : ℝ) ^ 2 ≠ 0 := pow_ne_zero 2 hsne
-  have hAlo : (3 / 2) * lrJ (Real.exp (k : ℝ)) / ((k : ℝ) + D)
-      ≤ lrA (Real.exp (k : ℝ)) := by
+  have hAlo : (3 / 2) * lrJ (𝒠 (k : ℝ)) / ((k : ℝ) + D)
+      ≤ lrA (𝒠 (k : ℝ)) := by
     have hhi := (abs_le.mp hN6k).2
-    have hle : lrJ (Real.exp (k : ℝ))
-        ≤ (2 / 3) * ((k : ℝ) + D) * lrA (Real.exp (k : ℝ)) := by
+    have hle : lrJ (𝒠 (k : ℝ))
+        ≤ (2 / 3) * ((k : ℝ) + D) * lrA (𝒠 (k : ℝ)) := by
       linarith [hhi]
     have hpos : (0 : ℝ) ≤ (3 / 2) / ((k : ℝ) + D) :=
       div_nonneg (by norm_num) hposSD.le
     have h := mul_le_mul_of_nonneg_right hle hpos
-    have e1 : ((2 / 3) * ((k : ℝ) + D) * lrA (Real.exp (k : ℝ)))
+    have e1 : ((2 / 3) * ((k : ℝ) + D) * lrA (𝒠 (k : ℝ)))
           * ((3 / 2) / ((k : ℝ) + D))
-        = lrA (Real.exp (k : ℝ)) := by
+        = lrA (𝒠 (k : ℝ)) := by
       field_simp
-    have e0 : lrJ (Real.exp (k : ℝ)) * ((3 / 2) / ((k : ℝ) + D))
-        = (3 / 2) * lrJ (Real.exp (k : ℝ)) / ((k : ℝ) + D) := by ring
+    have e0 : lrJ (𝒠 (k : ℝ)) * ((3 / 2) / ((k : ℝ) + D))
+        = (3 / 2) * lrJ (𝒠 (k : ℝ)) / ((k : ℝ) + D) := by ring
     rw [e0, e1] at h
     exact h
-  have hA'hi : lrA (Real.exp (((k + 1 : ℕ)) : ℝ))
-      ≤ lrJ (Real.exp (((k + 1 : ℕ)) : ℝ))
+  have hA'hi : lrA (𝒠 (((k + 1 : ℕ)) : ℝ))
+      ≤ lrJ (𝒠 (((k + 1 : ℕ)) : ℝ))
         * (3 / (2 * (((k : ℝ) + 1) - D))) := by
     have hlo := (abs_le.mp hN6k1).1
     have hcast : (((k + 1 : ℕ)) : ℝ) = (k : ℝ) + 1 := by push_cast; ring
     have hle' : (2 / 3) * (((k : ℝ) + 1) - D)
-          * lrA (Real.exp (((k + 1 : ℕ)) : ℝ))
-        ≤ lrJ (Real.exp (((k + 1 : ℕ)) : ℝ)) := by
+          * lrA (𝒠 (((k + 1        : ℕ)) : ℝ))
+        ≤ lrJ (𝒠 (((k + 1 : ℕ)) : ℝ)) := by
       have e : (2 / 3) * (((k : ℝ) + 1) - D)
-            * lrA (Real.exp (((k + 1 : ℕ)) : ℝ))
-          = (2 / 3) * lrA (Real.exp (((k + 1 : ℕ)) : ℝ)) * (((k + 1 : ℕ)) : ℝ)
-            - (2 / 3) * D * lrA (Real.exp (((k + 1 : ℕ)) : ℝ)) := by
+            * lrA (𝒠 (((k + 1 : ℕ)) : ℝ))
+          = (2 / 3) * lrA (𝒠 (((k + 1 : ℕ)) : ℝ)) * (((k + 1 : ℕ)) : ℝ)
+            - (2 / 3) * D * lrA (𝒠 (((k + 1 : ℕ)) : ℝ)) := by
         rw [hcast]
         ring
       rw [e]
@@ -5802,29 +5650,29 @@ private lemma lr_J_ratio :
       div_nonneg (by norm_num) (mul_nonneg (by norm_num) hposT.le)
     have h := mul_le_mul_of_nonneg_right hle' hpos
     have e1 : ((2 / 3) * (((k : ℝ) + 1) - D)
-          * lrA (Real.exp (((k + 1 : ℕ)) : ℝ)))
+          * lrA (𝒠 (((k + 1 : ℕ)) : ℝ)))
           * (3 / (2 * (((k : ℝ) + 1) - D)))
-        = lrA (Real.exp (((k + 1 : ℕ)) : ℝ)) := by
+        = lrA (𝒠 (((k + 1 : ℕ)) : ℝ)) := by
       field_simp
     rw [e1] at h
     exact h
-  have h1 : (3 / 2) * lrJ (Real.exp (k : ℝ)) / ((k : ℝ) + D)
-      ≤ lrJ (Real.exp (((k + 1 : ℕ)) : ℝ)) - lrJ (Real.exp (k : ℝ)) :=
+  have h1 : (3 / 2) * lrJ (𝒠 (k : ℝ)) / ((k : ℝ) + D)
+      ≤ lrJ (𝒠 (((k + 1 : ℕ)) : ℝ)) - lrJ (𝒠 (k : ℝ)) :=
     le_trans hAlo hN7lo
   have h2 : (3 / 2) / ((k : ℝ) + D)
-      ≤ (lrJ (Real.exp (((k + 1 : ℕ)) : ℝ)) - lrJ (Real.exp (k : ℝ)))
-        / lrJ (Real.exp (k : ℝ)) := by
+      ≤ (lrJ (𝒠 (((k + 1 : ℕ)) : ℝ)) - lrJ (𝒠 (k : ℝ)))
+        / lrJ (𝒠 (k : ℝ)) := by
     rw [le_div_iff₀ hJpos]
-    have e : ((3 / 2) / ((k : ℝ) + D)) * lrJ (Real.exp (k : ℝ))
-        = (3 / 2) * lrJ (Real.exp (k : ℝ)) / ((k : ℝ) + D) := by ring
+    have e : ((3 / 2) / ((k : ℝ) + D)) * lrJ (𝒠 (k : ℝ))
+        = (3 / 2) * lrJ (𝒠 (k : ℝ)) / ((k : ℝ) + D) := by ring
     rw [e]
     exact h1
-  have eJJ : lrJ (Real.exp (((k + 1 : ℕ)) : ℝ)) / lrJ (Real.exp (k : ℝ)) - 1
-      = (lrJ (Real.exp (((k + 1 : ℕ)) : ℝ)) - lrJ (Real.exp (k : ℝ)))
-        / lrJ (Real.exp (k : ℝ)) := by
+  have eJJ : lrJ (𝒠 (((k + 1 : ℕ)) : ℝ)) / lrJ (𝒠 (k : ℝ)) - 1
+      = (lrJ (𝒠 (((k + 1 : ℕ)) : ℝ)) - lrJ (𝒠 (k : ℝ)))
+        / lrJ (𝒠 (k : ℝ)) := by
     rw [← div_self (ne_of_gt hJpos), ← sub_div]
   have h3 : 1 + (3 / 2) / ((k : ℝ) + D)
-      ≤ lrJ (Real.exp (((k + 1 : ℕ)) : ℝ)) / lrJ (Real.exp (k : ℝ)) := by
+      ≤ lrJ (𝒠 (((k + 1 : ℕ)) : ℝ)) / lrJ (𝒠 (k : ℝ)) := by
     linarith [h2, eJJ]
   have e' : (3 / 2) / ((k : ℝ) + D) - 3 / (2 * (k : ℝ))
       = 3 * D ^ 2 / (2 * (k : ℝ) ^ 2 * ((k : ℝ) + D))
@@ -5840,16 +5688,16 @@ private lemma lr_J_ratio :
     rw [e']
     linarith [hnn]
   have hlow : -((3 * D / 2) / (k : ℝ) ^ 2)
-      ≤ lrJ (Real.exp (((k + 1 : ℕ)) : ℝ)) / lrJ (Real.exp (k : ℝ))
+      ≤ lrJ (𝒠 (((k + 1 : ℕ)) : ℝ)) / lrJ (𝒠 (k : ℝ))
         - (1 + 3 / (2 * (k : ℝ))) := by
     linarith [h3, h4]
-  have h5 : lrJ (Real.exp (((k + 1 : ℕ)) : ℝ)) - lrJ (Real.exp (k : ℝ))
-      ≤ lrJ (Real.exp (((k + 1 : ℕ)) : ℝ))
+  have h5 : lrJ (𝒠 (((k + 1 : ℕ)) : ℝ)) - lrJ (𝒠 (k : ℝ))
+      ≤ lrJ (𝒠 (((k + 1 : ℕ)) : ℝ))
         * (3 / (2 * (((k : ℝ) + 1) - D))) :=
     le_trans hN7hi hA'hi
-  have h6 : lrJ (Real.exp (((k + 1 : ℕ)) : ℝ))
+  have h6 : lrJ (𝒠 (((k + 1 : ℕ)) : ℝ))
         * (1 - 3 / (2 * (((k : ℝ) + 1) - D)))
-      ≤ lrJ (Real.exp (k : ℝ)) := by
+      ≤ lrJ (𝒠 (k : ℝ)) := by
     linarith [h5]
   have hTs : (k : ℝ) ≤ 2 * (((k : ℝ) + 1) - D) - 3 := by linarith [hsk2]
   have h2T3pos : (0 : ℝ) < 2 * (((k : ℝ) + 1) - D) - 3 := by
@@ -5864,13 +5712,13 @@ private lemma lr_J_ratio :
     linarith [hT32]
   have h1δ : (0 : ℝ) < 1 - 3 / (2 * (((k : ℝ) + 1) - D)) := by linarith [hδ]
   have h1δne : (1 - 3 / (2 * (((k : ℝ) + 1) - D))) ≠ 0 := ne_of_gt h1δ
-  have h7 : lrJ (Real.exp (((k + 1 : ℕ)) : ℝ)) / lrJ (Real.exp (k : ℝ))
+  have h7 : lrJ (𝒠 (((k + 1 : ℕ)) : ℝ)) / lrJ (𝒠 (k : ℝ))
       ≤ 1 / (1 - 3 / (2 * (((k : ℝ) + 1) - D))) := by
     rw [le_div_iff₀ h1δ]
-    have e : (lrJ (Real.exp (((k + 1 : ℕ)) : ℝ)) / lrJ (Real.exp (k : ℝ)))
+    have e : (lrJ (𝒠 (((k + 1 : ℕ)) : ℝ)) / lrJ (𝒠 (k : ℝ)))
           * (1 - 3 / (2 * (((k : ℝ) + 1) - D)))
-        = (lrJ (Real.exp (((k + 1 : ℕ)) : ℝ))
-            * (1 - 3 / (2 * (((k : ℝ) + 1) - D)))) / lrJ (Real.exp (k : ℝ)) := by
+        = (lrJ (𝒠 (((k + 1 : ℕ)) : ℝ))
+            * (1 - 3 / (2 * (((k : ℝ) + 1) - D)))) / lrJ (𝒠 (k : ℝ)) := by
       ring
     rw [e, div_le_one hJpos]
     exact h6
@@ -5909,17 +5757,17 @@ private lemma lr_J_ratio :
       rw [div_eq_mul_inv, inv_eq_one_div]
     rw [e1, e2]
     exact mul_le_mul_of_nonneg_left h1 hnum_nn
-  have h8 : lrJ (Real.exp (((k + 1 : ℕ)) : ℝ)) / lrJ (Real.exp (k : ℝ)) - 1
+  have h8 : lrJ (𝒠 (((k + 1 : ℕ)) : ℝ)) / lrJ (𝒠 (k : ℝ)) - 1
       ≤ (3 / (2 * (((k : ℝ) + 1) - D)))
         / (1 - 3 / (2 * (((k : ℝ) + 1) - D))) := by
     linarith [h7, hfrac]
-  have hup : lrJ (Real.exp (((k + 1 : ℕ)) : ℝ)) / lrJ (Real.exp (k : ℝ))
+  have hup : lrJ (𝒠 (((k + 1 : ℕ)) : ℝ)) / lrJ (𝒠 (k : ℝ))
         - (1 + 3 / (2 * (k : ℝ)))
       ≤ (3 * (2 * D + 1) / 2) / (k : ℝ) ^ 2 := by
     have efin : (3 * (2 * D + 1) / 2) / (k : ℝ) ^ 2
         = 3 * (2 * D + 1) / (2 * (k : ℝ) ^ 2) := by ring
     linarith [h8, hfrac2, h10, h11, efin]
-  have hfin : |lrJ (Real.exp (((k + 1 : ℕ)) : ℝ)) / lrJ (Real.exp (k : ℝ))
+  have hfin : |lrJ (𝒠 (((k + 1 : ℕ)) : ℝ)) / lrJ (𝒠 (k : ℝ))
         - (1 + 3 / (2 * (k : ℝ)))| ≤ (3 * (2 * D + 1) / 2) / (k : ℝ) ^ 2 := by
     rw [abs_le]
     constructor
@@ -5938,62 +5786,61 @@ private lemma lr_J_ratio :
   exact hfin
 
 /-- `J` at exponential points is positive. -/
-private lemma lr_J_exp_pos : ∀ k : ℕ, 1 ≤ k → 0 < lrJ (Real.exp (k : ℝ)) := by
+private lemma lr_J_exp_pos : ∀ k : ℕ, 1 ≤ k → 0 < lrJ (𝒠 (k : ℝ)) := by
   have hA1 : lrA 1 = 1 := by
-    have hfl : ⌊(1 : ℝ)⌋₊ = 1 := Nat.floor_one
-    have hIoc : Finset.Ioc 0 (1 : ℕ) = {1} := by decide
+    have hfl : ⌊(1 : ℝ)⌋₊ = 1 := 𝔢
+    have hIoc : 𝒢 0 (1 : ℕ) = {1} := by decide
     unfold lrA
-    rw [hfl, hIoc, Finset.sum_singleton]
+    rw [hfl, hIoc, 𝓬]
     simp [lrH_one]
   have hJ1zero : lrJ 1 = 0 := by
-    have hfl : ⌊(1 : ℝ)⌋₊ = 1 := Nat.floor_one
-    have hIoc : Finset.Ioc 0 (1 : ℕ) = {1} := by decide
+    have hfl : ⌊(1 : ℝ)⌋₊ = 1 := 𝔢
+    have hIoc : 𝒢 0 (1 : ℕ) = {1} := by decide
     unfold lrJ
-    rw [hfl, hIoc, Finset.sum_singleton]
+    rw [hfl, hIoc, 𝓬]
     simp [lrH_one]
-  have h1e : (1 : ℝ) ≤ Real.exp 1 := by
-    have h := Real.add_one_le_exp (1 : ℝ)
+  have h1e : (1 : ℝ) ≤ 𝒠 1 := by
+    have h := 𝓘 (1 : ℝ)
     linarith
-  have hJ1 : 1 ≤ lrJ (Real.exp 1) := by
+  have hJ1 : 1 ≤ lrJ (𝒠 1) := by
     obtain ⟨lo, _⟩ := lr_J_increment (le_rfl : (1 : ℝ) ≤ 1) h1e
-    have hlog : Real.log (Real.exp 1 / 1) = 1 := by
-      rw [div_one, Real.log_exp]
+    have hlog : 𝒝 (𝒠 1 / 1) = 1 := by
+      rw [div_one, 𝓙]
     rw [hA1, hJ1zero, hlog] at lo
     linarith
   intro k hk
   have hkR : (1 : ℝ) ≤ (k : ℝ) := by exact_mod_cast hk
-  have h1k : Real.exp 1 ≤ Real.exp (k : ℝ) :=
-    Real.exp_le_exp_of_le hkR
-  have hEk : (1 : ℝ) ≤ Real.exp (k : ℝ) := by
-    have h := Real.add_one_le_exp (k : ℝ)
-    have hnn : (0 : ℝ) ≤ (k : ℝ) := Nat.cast_nonneg k
+  have h1k : 𝒠 1 ≤ 𝒠 (k : ℝ) := 𝓨 hkR
+  have hEk : (1 : ℝ) ≤ 𝒠 (k : ℝ) := by
+    have h := 𝓘 (k : ℝ)
+    have hnn : (0 : ℝ) ≤ (k : ℝ) := 𝒵 k
     linarith
   obtain ⟨lo, _⟩ := lr_J_increment h1e h1k
-  have hnn : 0 ≤ lrA (Real.exp 1)
-      * Real.log (Real.exp (k : ℝ) / Real.exp 1) := by
+  have hnn : 0 ≤ lrA (𝒠 1)
+      * 𝒝 (𝒠 (k : ℝ) / 𝒠 1) := by
     apply mul_nonneg (lrA_nonneg _)
-    apply Real.log_nonneg
-    rw [le_div_iff₀ (Real.exp_pos _)]
+    apply 𝒸
+    rw [le_div_iff₀ (𝒹 _)]
     simpa using h1k
   linarith [lo, hnn, hJ1]
 
 /-- `k / (k + c) → 1` along naturals. -/
 private lemma lr_nat_div_add_tendsto (c : ℝ) :
-    Filter.Tendsto (fun k : ℕ => (k : ℝ) / ((k : ℝ) + c))
-      Filter.atTop (nhds 1) := by
-  have h0 : Filter.Tendsto (fun k : ℕ => c / (k : ℝ))
-      Filter.atTop (nhds 0) :=
+    𝒥 (fun k : ℕ => (k : ℝ) / ((k : ℝ) + c))
+      𝒤 (nhds 1) := by
+  have h0 : 𝒥 (fun k : ℕ => c / (k : ℝ))
+      𝒤 (nhds 0) :=
     tendsto_const_div_atTop_nhds_zero_nat c
-  have h1 : Filter.Tendsto (fun k : ℕ => 1 + c / (k : ℝ))
-      Filter.atTop (nhds (1 + 0)) :=
+  have h1 : 𝒥 (fun k : ℕ => 1 + c / (k : ℝ))
+      𝒤 (nhds (1 + 0)) :=
     tendsto_const_nhds.add h0
   rw [add_zero] at h1
-  have h2 : Filter.Tendsto (fun k : ℕ => 1 / (1 + c / (k : ℝ)))
-      Filter.atTop (nhds (1 / 1)) :=
+  have h2 : 𝒥 (fun k : ℕ => 1 / (1 + c / (k : ℝ)))
+      𝒤 (nhds (1 / 1)) :=
     tendsto_const_nhds.div h1 one_ne_zero
   rw [div_one] at h2
   refine h2.congr' ?_
-  filter_upwards [Filter.eventually_ge_atTop 1] with k hk
+  filter_upwards [𝒧 1] with k hk
   have hsk : (k : ℝ) ≠ 0 := by
     have : k ≠ 0 := by omega
     exact_mod_cast this
@@ -6004,33 +5851,33 @@ private lemma lr_nat_div_add_tendsto (c : ℝ) :
 /-- Sequential version: `A(e^k) / √k → α` for some `α > 0`. -/
 private lemma lr_A_seq_tendsto :
     ∃ α : ℝ, 0 < α ∧
-      Filter.Tendsto (fun k : ℕ => lrA (Real.exp (k : ℝ)) / Real.sqrt (k : ℝ))
-        Filter.atTop (nhds α) := by
+      𝒥 (fun k : ℕ => lrA (𝒠 (k : ℝ)) / 𝒣 (k : ℝ))
+        𝒤 (nhds α) := by
   obtain ⟨K, hK, k₀, hk₀, hstep⟩ := lr_J_ratio
   obtain ⟨C, hC⟩ := lr_J_near
-  have hpos : ∀ k : ℕ, 1 ≤ k → 0 < (fun k => lrJ (Real.exp (k : ℝ))) k :=
+  have hpos : ∀ k : ℕ, 1 ≤ k → 0 < (fun k => lrJ (𝒠 (k : ℝ))) k :=
     fun k hk => lr_J_exp_pos k hk
   obtain ⟨L, hLpos, hL⟩ := lr_growth _ hpos K hK k₀ hk₀ hstep
   have hrpow : ∀ k : ℕ, 1 ≤ k → (k : ℝ) ^ (3 / 2 : ℝ)
-      = (k : ℝ) * Real.sqrt (k : ℝ) := by
+      = (k : ℝ) * 𝒣 (k : ℝ) := by
     intro k hk
     have hsk : (0 : ℝ) < (k : ℝ) := by
       exact_mod_cast lt_of_lt_of_le zero_lt_one hk
     have e : (3 / 2 : ℝ) = 1 + 1 / 2 := by norm_num
-    rw [e, Real.rpow_add hsk, Real.rpow_one, ← Real.sqrt_eq_rpow]
+    rw [e, 𝕅 hsk, 𝔋, ← 𝓻]
   have hconv : ∀ k : ℕ, 1 ≤ k → |C| < (k : ℝ) →
-      (3 / 2) * lrJ (Real.exp (k : ℝ)) / ((k : ℝ) + C)
-        ≤ lrA (Real.exp (k : ℝ)) ∧
-      lrA (Real.exp (k : ℝ))
-        ≤ (3 / 2) * lrJ (Real.exp (k : ℝ)) / ((k : ℝ) - C) := by
+      (3 / 2) * lrJ (𝒠 (k : ℝ)) / ((k : ℝ) + C)
+        ≤ lrA (𝒠 (k : ℝ)) ∧
+      lrA (𝒠 (k : ℝ))
+        ≤ (3 / 2) * lrJ (𝒠 (k : ℝ)) / ((k : ℝ) - C) := by
     intro k hk hCk
-    have hEk : (1 : ℝ) ≤ Real.exp (k : ℝ) := by
-      have h := Real.add_one_le_exp (k : ℝ)
-      have hnn : (0 : ℝ) ≤ (k : ℝ) := Nat.cast_nonneg k
+    have hEk : (1 : ℝ) ≤ 𝒠 (k : ℝ) := by
+      have h := 𝓘 (k : ℝ)
+      have hnn : (0 : ℝ) ≤ (k : ℝ) := 𝒵 k
       have h1 : (1 : ℝ) ≤ (k : ℝ) := by exact_mod_cast hk
       linarith
-    have hN6 := hC (Real.exp (k : ℝ)) hEk
-    rw [Real.log_exp] at hN6
+    have hN6 := hC (𝒠 (k        : ℝ)) hEk
+    rw [𝓙] at hN6
     have hsk : (0 : ℝ) < (k : ℝ) := by
       exact_mod_cast lt_of_lt_of_le zero_lt_one hk
     have hCab : -(k : ℝ) < C ∧ C < (k : ℝ) := abs_lt.mp hCk
@@ -6041,58 +5888,58 @@ private lemma lr_A_seq_tendsto :
     have hhi := (abs_le.mp hN6).2
     have hlo := (abs_le.mp hN6).1
     constructor
-    · have hle : lrJ (Real.exp (k : ℝ))
-          ≤ (2 / 3) * ((k : ℝ) + C) * lrA (Real.exp (k : ℝ)) := by
+    · have hle : lrJ (𝒠 (k : ℝ))
+          ≤ (2 / 3) * ((k : ℝ) + C) * lrA (𝒠 (k : ℝ)) := by
         linarith [hhi]
       have hpos : (0 : ℝ) ≤ (3 / 2) / ((k : ℝ) + C) :=
         div_nonneg (by norm_num) hposPC.le
       have h := mul_le_mul_of_nonneg_right hle hpos
-      have e1 : ((2 / 3) * ((k : ℝ) + C) * lrA (Real.exp (k : ℝ)))
+      have e1 : ((2 / 3) * ((k : ℝ) + C) * lrA (𝒠 (k : ℝ)))
             * ((3 / 2) / ((k : ℝ) + C))
-          = lrA (Real.exp (k : ℝ)) := by
+          = lrA (𝒠 (k : ℝ)) := by
         field_simp
-      have e0 : lrJ (Real.exp (k : ℝ)) * ((3 / 2) / ((k : ℝ) + C))
-          = (3 / 2) * lrJ (Real.exp (k : ℝ)) / ((k : ℝ) + C) := by ring
+      have e0 : lrJ (𝒠 (k : ℝ)) * ((3 / 2) / ((k : ℝ) + C))
+          = (3 / 2) * lrJ (𝒠 (k : ℝ)) / ((k : ℝ) + C) := by ring
       rw [e0, e1] at h
       exact h
-    · have hle : (2 / 3) * ((k : ℝ) - C) * lrA (Real.exp (k : ℝ))
-          ≤ lrJ (Real.exp (k : ℝ)) := by
+    · have hle : (2 / 3) * ((k : ℝ) - C) * lrA (𝒠 (k : ℝ))
+          ≤ lrJ (𝒠 (k : ℝ)) := by
         linarith [hlo]
       have hpos : (0 : ℝ) ≤ (3 / 2) / ((k : ℝ) - C) :=
         div_nonneg (by norm_num) hposMC.le
       have h := mul_le_mul_of_nonneg_right hle hpos
-      have e1 : ((2 / 3) * ((k : ℝ) - C) * lrA (Real.exp (k : ℝ)))
+      have e1 : ((2 / 3) * ((k : ℝ) - C) * lrA (𝒠 (k : ℝ)))
             * ((3 / 2) / ((k : ℝ) - C))
-          = lrA (Real.exp (k : ℝ)) := by
+          = lrA (𝒠 (k : ℝ)) := by
         field_simp
-      have e0 : lrJ (Real.exp (k : ℝ)) * ((3 / 2) / ((k : ℝ) - C))
-          = (3 / 2) * lrJ (Real.exp (k : ℝ)) / ((k : ℝ) - C) := by ring
+      have e0 : lrJ (𝒠 (k : ℝ)) * ((3 / 2) / ((k : ℝ) - C))
+          = (3 / 2) * lrJ (𝒠 (k : ℝ)) / ((k : ℝ) - C) := by ring
       rw [e0, e1] at h
       exact h
-  have hLo : Filter.Tendsto
-      (fun k : ℕ => (3 / 2) * ((lrJ (Real.exp (k : ℝ)) / (k : ℝ) ^ (3 / 2 : ℝ))
+  have hLo : 𝒥
+      (fun k : ℕ => (3 / 2) * ((lrJ (𝒠 (k : ℝ)) / (k : ℝ) ^ (3 / 2 : ℝ))
         * ((k : ℝ) / ((k : ℝ) + C))))
-      Filter.atTop (nhds ((3 / 2) * L)) := by
+      𝒤 (nhds ((3 / 2) * L)) := by
     have hmul := hL.mul (lr_nat_div_add_tendsto C)
-    have hmul2 : Filter.Tendsto
-        (fun k : ℕ => (3 / 2) * ((lrJ (Real.exp (k : ℝ)) / (k : ℝ) ^ (3 / 2 : ℝ))
+    have hmul2 : 𝒥
+        (fun k : ℕ => (3 / 2) * ((lrJ (𝒠 (k : ℝ)) / (k : ℝ) ^ (3 / 2 : ℝ))
           * ((k : ℝ) / ((k : ℝ) + C))))
-        Filter.atTop (nhds ((3 / 2) * (L * 1))) :=
+        𝒤 (nhds ((3 / 2) * (L * 1))) :=
       tendsto_const_nhds.mul hmul
     simpa [mul_one] using hmul2
-  have hHi : Filter.Tendsto
-      (fun k : ℕ => (3 / 2) * ((lrJ (Real.exp (k : ℝ)) / (k : ℝ) ^ (3 / 2 : ℝ))
+  have hHi : 𝒥
+      (fun k : ℕ => (3 / 2) * ((lrJ (𝒠 (k : ℝ)) / (k : ℝ) ^ (3 / 2 : ℝ))
         * ((k : ℝ) / ((k : ℝ) - C))))
-      Filter.atTop (nhds ((3 / 2) * L)) := by
+      𝒤 (nhds ((3 / 2) * L)) := by
     have hmul := hL.mul (lr_nat_div_add_tendsto (-C))
-    have hmul2 : Filter.Tendsto
-        (fun k : ℕ => (3 / 2) * ((lrJ (Real.exp (k : ℝ)) / (k : ℝ) ^ (3 / 2 : ℝ))
+    have hmul2 : 𝒥
+        (fun k : ℕ => (3 / 2) * ((lrJ (𝒠 (k : ℝ)) / (k : ℝ) ^ (3 / 2 : ℝ))
           * ((k : ℝ) / ((k : ℝ) + (-C)))))
-        Filter.atTop (nhds ((3 / 2) * (L * 1))) :=
+        𝒤 (nhds ((3 / 2) * (L * 1))) :=
       tendsto_const_nhds.mul hmul
-    have heq : (fun k : ℕ => (3 / 2) * ((lrJ (Real.exp (k : ℝ)) / (k : ℝ) ^ (3 / 2 : ℝ))
+    have heq : (fun k : ℕ => (3 / 2) * ((lrJ (𝒠 (k : ℝ)) / (k : ℝ) ^ (3 / 2 : ℝ))
           * ((k : ℝ) / ((k : ℝ) + (-C)))))
-        = (fun k : ℕ => (3 / 2) * ((lrJ (Real.exp (k : ℝ)) / (k : ℝ) ^ (3 / 2 : ℝ))
+        = (fun k : ℕ => (3 / 2) * ((lrJ (𝒠 (k : ℝ)) / (k : ℝ) ^ (3 / 2 : ℝ))
           * ((k : ℝ) / ((k : ℝ) - C)))) := by
       funext k
       have hsub : ((k : ℝ) - C) = ((k : ℝ) + (-C)) := by ring
@@ -6108,7 +5955,7 @@ private lemma lr_A_seq_tendsto :
     exact_mod_cast hle
   refine ⟨(3 / 2) * L, by linarith [hLpos], ?_⟩
   apply tendsto_of_tendsto_of_tendsto_of_le_of_le' hLo hHi ?_ ?_
-  · filter_upwards [Filter.eventually_ge_atTop k₁] with k hk
+  · filter_upwards [𝒧 k₁] with k hk
     have hk1 : 1 ≤ k := le_trans hk₁pos hk
     have hCk : |C| < (k : ℝ) := by
       have hle : (k₁ : ℝ) ≤ (k : ℝ) := by exact_mod_cast hk
@@ -6116,21 +5963,21 @@ private lemma lr_A_seq_tendsto :
     have hconvk := hconv k hk1 hCk
     have hsk : (0 : ℝ) < (k : ℝ) := by
       exact_mod_cast lt_of_lt_of_le zero_lt_one hk1
-    have hsqrt : (0 : ℝ) < Real.sqrt (k : ℝ) := Real.sqrt_pos.mpr hsk
-    have hsqne : Real.sqrt (k : ℝ) ≠ 0 := ne_of_gt hsqrt
+    have hsqrt : (0 : ℝ) < 𝒣 (k : ℝ) := 𝒻.mpr hsk
+    have hsqne : 𝒣 (k : ℝ) ≠ 0 := ne_of_gt hsqrt
     have hkne : (k : ℝ) ≠ 0 := ne_of_gt hsk
     have hPCne : (k : ℝ) + C ≠ 0 := ne_of_gt (by
       have hCab : -(k : ℝ) < C := (abs_lt.mp hCk).1
       linarith)
-    have e : ((3 / 2) * lrJ (Real.exp (k : ℝ)) / ((k : ℝ) + C))
-          / Real.sqrt (k : ℝ)
-        = (3 / 2) * ((lrJ (Real.exp (k : ℝ)) / (k : ℝ) ^ (3 / 2 : ℝ))
+    have e : ((3 / 2) * lrJ (𝒠 (k : ℝ)) / ((k : ℝ) + C))
+          / 𝒣 (k : ℝ)
+        = (3 / 2) * ((lrJ (𝒠 (k : ℝ)) / (k : ℝ) ^ (3 / 2 : ℝ))
           * ((k : ℝ) / ((k : ℝ) + C))) := by
       rw [hrpow k hk1]
       field_simp
     rw [← e]
-    exact div_le_div_of_nonneg_right hconvk.1 (Real.sqrt_nonneg _)
-  · filter_upwards [Filter.eventually_ge_atTop k₁] with k hk
+    exact div_le_div_of_nonneg_right hconvk.1 (𝓂 _)
+  · filter_upwards [𝒧 k₁] with k hk
     have hk1 : 1 ≤ k := le_trans hk₁pos hk
     have hCk : |C| < (k : ℝ) := by
       have hle : (k₁ : ℝ) ≤ (k : ℝ) := by exact_mod_cast hk
@@ -6138,19 +5985,19 @@ private lemma lr_A_seq_tendsto :
     have hconvk := hconv k hk1 hCk
     have hsk : (0 : ℝ) < (k : ℝ) := by
       exact_mod_cast lt_of_lt_of_le zero_lt_one hk1
-    have hsqrt : (0 : ℝ) < Real.sqrt (k : ℝ) := Real.sqrt_pos.mpr hsk
-    have hsqne : Real.sqrt (k : ℝ) ≠ 0 := ne_of_gt hsqrt
+    have hsqrt : (0 : ℝ) < 𝒣 (k : ℝ) := 𝒻.mpr hsk
+    have hsqne : 𝒣 (k : ℝ) ≠ 0 := ne_of_gt hsqrt
     have hkne : (k : ℝ) ≠ 0 := ne_of_gt hsk
     have hMCne : (k : ℝ) - C ≠ 0 := ne_of_gt (by
       have hCab : C < (k : ℝ) := (abs_lt.mp hCk).2
       linarith)
-    have e : lrA (Real.exp (k : ℝ)) / Real.sqrt (k : ℝ)
-        ≤ ((3 / 2) * lrJ (Real.exp (k : ℝ)) / ((k : ℝ) - C))
-          / Real.sqrt (k : ℝ) :=
-      div_le_div_of_nonneg_right hconvk.2 (Real.sqrt_nonneg _)
-    have e2 : ((3 / 2) * lrJ (Real.exp (k : ℝ)) / ((k : ℝ) - C))
-          / Real.sqrt (k : ℝ)
-        = (3 / 2) * ((lrJ (Real.exp (k : ℝ)) / (k : ℝ) ^ (3 / 2 : ℝ))
+    have e : lrA (𝒠 (k : ℝ)) / 𝒣 (k : ℝ)
+        ≤ ((3 / 2) * lrJ (𝒠 (k : ℝ)) / ((k : ℝ) - C))
+          / 𝒣 (k : ℝ) :=
+      div_le_div_of_nonneg_right hconvk.2 (𝓂 _)
+    have e2 : ((3 / 2) * lrJ (𝒠 (k : ℝ)) / ((k : ℝ) - C))
+          / 𝒣 (k : ℝ)
+        = (3 / 2) * ((lrJ (𝒠 (k : ℝ)) / (k : ℝ) ^ (3 / 2 : ℝ))
           * ((k : ℝ) / ((k : ℝ) - C))) := by
       rw [hrpow k hk1]
       field_simp
@@ -6159,90 +6006,90 @@ private lemma lr_A_seq_tendsto :
 
 /-- Shifted end: `A(e^k) / √(k+1) → α`. -/
 private lemma lr_A_seq_low (α : ℝ)
-    (hAseq : Filter.Tendsto
-      (fun k : ℕ => lrA (Real.exp (k : ℝ)) / Real.sqrt (k : ℝ))
-      Filter.atTop (nhds α)) :
-    Filter.Tendsto
-      (fun k : ℕ => lrA (Real.exp (k : ℝ)) / Real.sqrt (((k + 1 : ℕ)) : ℝ))
-      Filter.atTop (nhds α) := by
-  have hratio : Filter.Tendsto
-      (fun k : ℕ => Real.sqrt (k : ℝ) / Real.sqrt (((k + 1 : ℕ)) : ℝ))
-      Filter.atTop (nhds 1) := by
-    have hbase : Filter.Tendsto (fun k : ℕ => (k : ℝ) / (((k + 1 : ℕ)) : ℝ))
-        Filter.atTop (nhds 1) := by
+    (hAseq : 𝒥
+      (fun k : ℕ => lrA (𝒠 (k : ℝ)) / 𝒣 (k : ℝ))
+      𝒤 (nhds α)) :
+    𝒥
+      (fun k : ℕ => lrA (𝒠 (k : ℝ)) / 𝒣 (((k + 1 : ℕ)) : ℝ))
+      𝒤 (nhds α) := by
+  have hratio : 𝒥
+      (fun k : ℕ => 𝒣 (k : ℝ) / 𝒣 (((k + 1 : ℕ)) : ℝ))
+      𝒤 (nhds 1) := by
+    have hbase : 𝒥 (fun k : ℕ => (k : ℝ) / (((k + 1 : ℕ)) : ℝ))
+        𝒤 (nhds 1) := by
       have h := lr_nat_div_add_tendsto (1 : ℝ)
       refine h.congr' ?_
       filter_upwards with k
       have hcast : (((k + 1 : ℕ)) : ℝ) = (k : ℝ) + 1 := by push_cast; ring
       rw [hcast]
-    have h2 := (Real.continuous_sqrt.tendsto 1).comp hbase
-    rw [Real.sqrt_one] at h2
+    have h2 := (𝔚.tendsto 1).comp hbase
+    rw [𝕃] at h2
     refine h2.congr' ?_
     filter_upwards with k
-    exact Real.sqrt_div (Nat.cast_nonneg k) _
+    exact 𝔟 (𝒵 k) _
   have hmul := hAseq.mul hratio
-  have heq : (fun k : ℕ => (lrA (Real.exp (k : ℝ)) / Real.sqrt (k : ℝ))
-          * (Real.sqrt (k : ℝ) / Real.sqrt (((k + 1 : ℕ)) : ℝ)))
-        =ᶠ[Filter.atTop]
-        (fun k : ℕ => lrA (Real.exp (k : ℝ)) / Real.sqrt (((k + 1 : ℕ)) : ℝ)) := by
-    filter_upwards [Filter.eventually_ge_atTop 1] with k hk
+  have heq : (fun k : ℕ => (lrA (𝒠 (k : ℝ)) / 𝒣 (k : ℝ))
+          * (𝒣 (k : ℝ) / 𝒣 (((k + 1 : ℕ)) : ℝ)))
+        =ᶠ[𝒤]
+        (fun k : ℕ => lrA (𝒠 (k : ℝ)) / 𝒣 (((k + 1 : ℕ)) : ℝ)) := by
+    filter_upwards [𝒧 1] with k hk
     have hsk : (0 : ℝ) < (k : ℝ) := by
       exact_mod_cast lt_of_lt_of_le zero_lt_one hk
-    have hsq : Real.sqrt (k : ℝ) ≠ 0 := ne_of_gt (Real.sqrt_pos.mpr hsk)
-    have hsq1 : Real.sqrt (((k + 1 : ℕ)) : ℝ) ≠ 0 := ne_of_gt (Real.sqrt_pos.mpr
-      (by exact_mod_cast Nat.succ_pos k))
+    have hsq : 𝒣 (k : ℝ) ≠ 0 := ne_of_gt (𝒻.mpr hsk)
+    have hsq1 : 𝒣 (((k + 1 : ℕ)) : ℝ) ≠ 0 := ne_of_gt (𝒻.mpr
+      (by exact_mod_cast 𝕷 k))
     field_simp
   have h2 := hmul.congr' heq
   simpa [mul_one] using h2
 
 /-- Shifted end: `A(e^{k+1}) / √k → α`. -/
 private lemma lr_A_seq_high (α : ℝ)
-    (hAseq : Filter.Tendsto
-      (fun k : ℕ => lrA (Real.exp (k : ℝ)) / Real.sqrt (k : ℝ))
-      Filter.atTop (nhds α)) :
-    Filter.Tendsto
-      (fun k : ℕ => lrA (Real.exp (((k + 1 : ℕ)) : ℝ)) / Real.sqrt (k : ℝ))
-      Filter.atTop (nhds α) := by
-  have hshift : Filter.Tendsto
-      (fun k : ℕ => lrA (Real.exp (((k + 1 : ℕ)) : ℝ))
-        / Real.sqrt (((k + 1 : ℕ)) : ℝ))
-      Filter.atTop (nhds α) := by
+    (hAseq : 𝒥
+      (fun k : ℕ => lrA (𝒠 (k : ℝ)) / 𝒣 (k : ℝ))
+      𝒤 (nhds α)) :
+    𝒥
+      (fun k : ℕ => lrA (𝒠 (((k + 1 : ℕ)) : ℝ)) / 𝒣 (k : ℝ))
+      𝒤 (nhds α) := by
+  have hshift : 𝒥
+      (fun k : ℕ => lrA (𝒠 (((k + 1 : ℕ)) : ℝ))
+        / 𝒣 (((k + 1 : ℕ)) : ℝ))
+      𝒤 (nhds α) := by
     have hiff := tendsto_add_atTop_iff_nat (l := nhds α)
-      (f := fun k : ℕ => lrA (Real.exp (k : ℝ)) / Real.sqrt (k : ℝ)) 1
+      (f := fun k : ℕ => lrA (𝒠 (k : ℝ)) / 𝒣 (k : ℝ)) 1
     exact hiff.mpr hAseq
-  have hratio : Filter.Tendsto
-      (fun k : ℕ => Real.sqrt (((k + 1 : ℕ)) : ℝ) / Real.sqrt (k : ℝ))
-      Filter.atTop (nhds 1) := by
-    have hbase : Filter.Tendsto (fun k : ℕ => (((k + 1 : ℕ)) : ℝ) / (k : ℝ))
-        Filter.atTop (nhds 1) := by
-      have h0 : Filter.Tendsto (fun k : ℕ => (1 : ℝ) / (k : ℝ))
-          Filter.atTop (nhds 0) :=
+  have hratio : 𝒥
+      (fun k : ℕ => 𝒣 (((k + 1 : ℕ)) : ℝ) / 𝒣 (k : ℝ))
+      𝒤 (nhds 1) := by
+    have hbase : 𝒥 (fun k : ℕ => (((k + 1 : ℕ)) : ℝ) / (k : ℝ))
+        𝒤 (nhds 1) := by
+      have h0 : 𝒥 (fun k : ℕ => (1 : ℝ) / (k : ℝ))
+          𝒤 (nhds 0) :=
         tendsto_const_div_atTop_nhds_zero_nat 1
-      have h1 : Filter.Tendsto (fun k : ℕ => 1 + (1 : ℝ) / (k : ℝ))
-          Filter.atTop (nhds (1 + 0)) :=
+      have h1 : 𝒥 (fun k : ℕ => 1 + (1 : ℝ) / (k : ℝ))
+          𝒤 (nhds (1 + 0)) :=
         tendsto_const_nhds.add h0
       rw [add_zero] at h1
       refine h1.congr' ?_
-      filter_upwards [Filter.eventually_ge_atTop 1] with k hk
+      filter_upwards [𝒧 1] with k hk
       have hsk : (k : ℝ) ≠ 0 := by
         have : k ≠ 0 := by omega
         exact_mod_cast this
       have hcast : (((k + 1 : ℕ)) : ℝ) = (k : ℝ) + 1 := by push_cast; ring
       rw [hcast, add_div, div_self hsk]
-    have h2 := (Real.continuous_sqrt.tendsto 1).comp hbase
-    rw [Real.sqrt_one] at h2
+    have h2 := (𝔚.tendsto 1).comp hbase
+    rw [𝕃] at h2
     refine h2.congr' ?_
     filter_upwards with k
-    exact Real.sqrt_div (Nat.cast_nonneg _) _
+    exact 𝔟 (𝒵 _) _
   have hmul := hshift.mul hratio
-  have heq : (fun k : ℕ => (lrA (Real.exp (((k + 1 : ℕ)) : ℝ))
-          / Real.sqrt (((k + 1 : ℕ)) : ℝ))
-          * (Real.sqrt (((k + 1 : ℕ)) : ℝ) / Real.sqrt (k : ℝ)))
-        =ᶠ[Filter.atTop]
-        (fun k : ℕ => lrA (Real.exp (((k + 1 : ℕ)) : ℝ)) / Real.sqrt (k : ℝ)) := by
+  have heq : (fun k : ℕ => (lrA (𝒠 (((k + 1 : ℕ)) : ℝ))
+          / 𝒣 (((k + 1 : ℕ)) : ℝ))
+          * (𝒣 (((k + 1 : ℕ)) : ℝ) / 𝒣 (k : ℝ)))
+        =ᶠ[𝒤]
+        (fun k : ℕ => lrA (𝒠 (((k + 1 : ℕ)) : ℝ)) / 𝒣 (k : ℝ)) := by
     filter_upwards with k
-    have hS : Real.sqrt (((k + 1 : ℕ)) : ℝ) ≠ 0 := ne_of_gt (Real.sqrt_pos.mpr
-      (by exact_mod_cast Nat.succ_pos k))
+    have hS : 𝒣 (((k + 1 : ℕ)) : ℝ) ≠ 0 := ne_of_gt (𝒻.mpr
+      (by exact_mod_cast 𝕷 k))
     field_simp
   have h2 := hmul.congr' heq
   simpa [mul_one] using h2
@@ -6250,155 +6097,144 @@ private lemma lr_A_seq_high (α : ℝ)
 /-- `A(x) / √(log x)` converges to a positive limit. -/
 private lemma lr_A_tendsto :
     ∃ α : ℝ, 0 < α ∧
-      Filter.Tendsto (fun x => lrA x / Real.sqrt (Real.log x))
-        Filter.atTop (nhds α) := by
+      𝒥 (fun x => lrA x / 𝒣 (𝒝 x))
+        𝒤 (nhds α) := by
   obtain ⟨α, hαpos, hAseq⟩ := lr_A_seq_tendsto
   have hlow := lr_A_seq_low α hAseq
   have hhigh := lr_A_seq_high α hAseq
-  have hk_tend : Filter.Tendsto (fun x : ℝ => ⌊Real.log x⌋₊)
-      Filter.atTop Filter.atTop :=
-    tendsto_nat_floor_atTop.comp Real.tendsto_log_atTop
-  have hlowx : Filter.Tendsto
-      (fun x : ℝ => lrA (Real.exp (⌊Real.log x⌋₊ : ℝ)) /
-        Real.sqrt (((⌊Real.log x⌋₊ + 1 : ℕ)) : ℝ))
-      Filter.atTop (nhds α) := hlow.comp hk_tend
-  have hhighx : Filter.Tendsto
-      (fun x : ℝ => lrA (Real.exp (((⌊Real.log x⌋₊ + 1 : ℕ)) : ℝ)) /
-        Real.sqrt ((⌊Real.log x⌋₊ : ℕ) : ℝ))
-      Filter.atTop (nhds α) := hhigh.comp hk_tend
+  have hk_tend : 𝒥 (fun x : ℝ => ⌊𝒝 x⌋₊)
+      𝒤 𝒤 :=
+    tendsto_nat_floor_atTop.comp 𝓚
+  have hlowx : 𝒥
+      (fun x : ℝ => lrA (𝒠 (⌊𝒝 x⌋₊ : ℝ)) / 𝒣 (((⌊𝒝 x⌋₊ + 1 : ℕ)) : ℝ))
+      𝒤 (nhds α) := hlow.comp hk_tend
+  have hhighx : 𝒥
+      (fun x : ℝ => lrA (𝒠 (((⌊𝒝 x⌋₊ + 1 : ℕ)) : ℝ)) / 𝒣 ((⌊𝒝 x⌋₊ : ℕ) : ℝ))
+      𝒤 (nhds α) := hhigh.comp hk_tend
   refine ⟨α, hαpos, ?_⟩
-  have key_lo : ∀ᶠ x : ℝ in Filter.atTop,
-      lrA (Real.exp (⌊Real.log x⌋₊ : ℝ)) /
-          Real.sqrt (((⌊Real.log x⌋₊ + 1 : ℕ)) : ℝ)
-        ≤ lrA x / Real.sqrt (Real.log x) := by
-    filter_upwards [Filter.eventually_ge_atTop (Real.exp 1)] with x hxe
-    have hxpos : (0 : ℝ) < x := lt_of_lt_of_le (Real.exp_pos 1) hxe
-    have hlog1 : (1 : ℝ) ≤ Real.log x := by
-      have h := Real.log_le_log (Real.exp_pos 1) hxe
-      rwa [Real.log_exp] at h
-    have hlognn : (0 : ℝ) ≤ Real.log x := by linarith
-    have hkd : ((⌊Real.log x⌋₊ : ℕ) : ℝ) ≤ Real.log x := Nat.floor_le hlognn
-    have hku : Real.log x < ((⌊Real.log x⌋₊ : ℕ) : ℝ) + 1 :=
-      Nat.lt_floor_add_one _
-    have hexpk : Real.exp ((⌊Real.log x⌋₊ : ℕ) : ℝ) ≤ x := by
-      have h := Real.exp_le_exp.mpr hkd
-      rwa [Real.exp_log hxpos] at h
-    have hcast1 : ((((⌊Real.log x⌋₊ + 1 : ℕ))) : ℝ)
-        = ((⌊Real.log x⌋₊ : ℕ) : ℝ) + 1 := by push_cast; ring
-    have hAle1 : lrA (Real.exp ((⌊Real.log x⌋₊ : ℕ) : ℝ)) ≤ lrA x :=
+  have key_lo : ∀ᶠ x : ℝ in 𝒤,
+      lrA (𝒠 (⌊𝒝 x⌋₊ : ℝ)) / 𝒣 (((⌊𝒝 x⌋₊ + 1 : ℕ)) : ℝ)
+        ≤ lrA x / 𝒣 (𝒝 x) := by
+    filter_upwards [𝒧 (𝒠 1)] with x hxe
+    have hxpos : (0 : ℝ) < x := lt_of_lt_of_le (𝒹 1) hxe
+    have hlog1 : (1 : ℝ) ≤ 𝒝 x := by
+      have h := 𝓧 (𝒹 1) hxe
+      rwa [𝓙] at h
+    have hlognn : (0 : ℝ) ≤ 𝒝 x := by linarith
+    have hkd : ((⌊𝒝 x⌋₊ : ℕ) : ℝ) ≤ 𝒝 x := 𝓎 hlognn
+    have hku : 𝒝 x < ((⌊𝒝 x⌋₊ : ℕ) : ℝ) + 1 := 𝔂 _
+    have hexpk : 𝒠 ((⌊𝒝 x⌋₊ : ℕ) : ℝ) ≤ x := by
+      have h := 𝔴.mpr hkd
+      rwa [𝔥 hxpos] at h
+    have hcast1 : ((((⌊𝒝 x⌋₊ + 1 : ℕ))) : ℝ)
+        = ((⌊𝒝 x⌋₊ : ℕ) : ℝ) + 1 := by push_cast; ring
+    have hAle1 : lrA (𝒠 ((⌊𝒝 x⌋₊ : ℕ) : ℝ)) ≤ lrA x :=
       lrA_mono hexpk
-    have hsq2 : Real.sqrt (Real.log x)
-        ≤ Real.sqrt ((((⌊Real.log x⌋₊ + 1 : ℕ))) : ℝ) := by
+    have hsq2 : 𝒣 (𝒝 x)
+        ≤ 𝒣 ((((⌊𝒝 x⌋₊ + 1 : ℕ))) : ℝ) := by
       rw [hcast1]
-      exact Real.sqrt_le_sqrt hku.le
-    have hsqrt_log : (0 : ℝ) < Real.sqrt (Real.log x) :=
-      Real.sqrt_pos.mpr (by linarith)
-    calc lrA (Real.exp ((⌊Real.log x⌋₊ : ℕ) : ℝ)) /
-            Real.sqrt ((((⌊Real.log x⌋₊ + 1 : ℕ))) : ℝ)
-        ≤ lrA (Real.exp ((⌊Real.log x⌋₊ : ℕ) : ℝ)) / Real.sqrt (Real.log x) :=
+      exact 𝓖 hku.le
+    have hsqrt_log : (0 : ℝ) < 𝒣 (𝒝 x) :=
+      𝒻.mpr (by linarith)
+    calc lrA (𝒠 ((⌊𝒝 x⌋₊ : ℕ) : ℝ)) / 𝒣 ((((⌊𝒝 x⌋₊ + 1 : ℕ))) : ℝ)
+        ≤ lrA (𝒠 ((⌊𝒝 x⌋₊ : ℕ) : ℝ)) / 𝒣 (𝒝 x) :=
           div_le_div_of_nonneg_left (lrA_nonneg _) hsqrt_log hsq2
-      _ ≤ lrA x / Real.sqrt (Real.log x) :=
+      _ ≤ lrA x / 𝒣 (𝒝 x) :=
           div_le_div_of_nonneg_right hAle1 hsqrt_log.le
-  have key_hi : ∀ᶠ x : ℝ in Filter.atTop,
-      lrA x / Real.sqrt (Real.log x)
-        ≤ lrA (Real.exp ((((⌊Real.log x⌋₊ + 1 : ℕ))) : ℝ)) /
-          Real.sqrt (((⌊Real.log x⌋₊ : ℕ)) : ℝ) := by
-    filter_upwards [Filter.eventually_ge_atTop (Real.exp 1)] with x hxe
-    have hxpos : (0 : ℝ) < x := lt_of_lt_of_le (Real.exp_pos 1) hxe
-    have hlog1 : (1 : ℝ) ≤ Real.log x := by
-      have h := Real.log_le_log (Real.exp_pos 1) hxe
-      rwa [Real.log_exp] at h
-    have hlognn : (0 : ℝ) ≤ Real.log x := by linarith
-    have hk1 : 1 ≤ ⌊Real.log x⌋₊ := (Nat.one_le_floor_iff _).mpr hlog1
-    have hkd : ((⌊Real.log x⌋₊ : ℕ) : ℝ) ≤ Real.log x := Nat.floor_le hlognn
-    have hku : Real.log x < ((⌊Real.log x⌋₊ : ℕ) : ℝ) + 1 :=
-      Nat.lt_floor_add_one _
-    have hsk : (0 : ℝ) < ((⌊Real.log x⌋₊ : ℕ) : ℝ) := by
+  have key_hi : ∀ᶠ x : ℝ in 𝒤,
+      lrA x / 𝒣 (𝒝 x)
+        ≤ lrA (𝒠 ((((⌊𝒝 x⌋₊ + 1 : ℕ))) : ℝ)) / 𝒣 (((⌊𝒝 x⌋₊ : ℕ)) : ℝ) := by
+    filter_upwards [𝒧 (𝒠 1)] with x hxe
+    have hxpos : (0 : ℝ) < x := lt_of_lt_of_le (𝒹 1) hxe
+    have hlog1 : (1 : ℝ) ≤ 𝒝 x := by
+      have h := 𝓧 (𝒹 1) hxe
+      rwa [𝓙] at h
+    have hlognn : (0 : ℝ) ≤ 𝒝 x := by linarith
+    have hk1 : 1 ≤ ⌊𝒝 x⌋₊ := (𝓭 _).mpr hlog1
+    have hkd : ((⌊𝒝 x⌋₊ : ℕ) : ℝ) ≤ 𝒝 x := 𝓎 hlognn
+    have hku : 𝒝 x < ((⌊𝒝 x⌋₊ : ℕ) : ℝ) + 1 := 𝔂 _
+    have hsk : (0 : ℝ) < ((⌊𝒝 x⌋₊ : ℕ) : ℝ) := by
       exact_mod_cast lt_of_lt_of_le zero_lt_one hk1
-    have hcast1 : ((((⌊Real.log x⌋₊ + 1 : ℕ))) : ℝ)
-        = ((⌊Real.log x⌋₊ : ℕ) : ℝ) + 1 := by push_cast; ring
-    have hxexp : x < Real.exp ((((⌊Real.log x⌋₊ + 1 : ℕ))) : ℝ) := by
-      have h := Real.exp_lt_exp.mpr hku
-      rw [Real.exp_log hxpos, ← hcast1] at h
+    have hcast1 : ((((⌊𝒝 x⌋₊ + 1 : ℕ))) : ℝ)
+        = ((⌊𝒝 x⌋₊ : ℕ) : ℝ) + 1 := by push_cast; ring
+    have hxexp : x < 𝒠 ((((⌊𝒝 x⌋₊ + 1 : ℕ))) : ℝ) := by
+      have h := Ĥ.mpr hku
+      rw [𝔥 hxpos, ← hcast1] at h
       exact h
-    have hAle2 : lrA x ≤ lrA (Real.exp ((((⌊Real.log x⌋₊ + 1 : ℕ))) : ℝ)) :=
+    have hAle2 : lrA x ≤ lrA (𝒠 ((((⌊𝒝 x⌋₊ + 1 : ℕ))) : ℝ)) :=
       lrA_mono hxexp.le
-    have hsq1 : Real.sqrt (((⌊Real.log x⌋₊ : ℕ)) : ℝ)
-        ≤ Real.sqrt (Real.log x) :=
-      Real.sqrt_le_sqrt hkd
-    have hsqrt_log : (0 : ℝ) < Real.sqrt (Real.log x) :=
-      Real.sqrt_pos.mpr (by linarith)
-    calc lrA x / Real.sqrt (Real.log x)
-        ≤ lrA (Real.exp ((((⌊Real.log x⌋₊ + 1 : ℕ))) : ℝ)) /
-          Real.sqrt (Real.log x) :=
+    have hsq1 : 𝒣 (((⌊𝒝 x⌋₊ : ℕ)) : ℝ)
+        ≤ 𝒣 (𝒝 x) := 𝓖 hkd
+    have hsqrt_log : (0 : ℝ) < 𝒣 (𝒝 x) :=
+      𝒻.mpr (by linarith)
+    calc lrA x / 𝒣 (𝒝 x)
+        ≤ lrA (𝒠 ((((⌊𝒝 x⌋₊ + 1 : ℕ))) : ℝ)) / 𝒣 (𝒝 x) :=
           div_le_div_of_nonneg_right hAle2 hsqrt_log.le
-      _ ≤ lrA (Real.exp ((((⌊Real.log x⌋₊ + 1 : ℕ))) : ℝ)) /
-          Real.sqrt (((⌊Real.log x⌋₊ : ℕ)) : ℝ) :=
+      _ ≤ lrA (𝒠 ((((⌊𝒝 x⌋₊ + 1 : ℕ))) : ℝ)) / 𝒣 (((⌊𝒝 x⌋₊ : ℕ)) : ℝ) :=
           div_le_div_of_nonneg_left (lrA_nonneg _)
-            (Real.sqrt_pos.mpr hsk) hsq1
+            (𝒻.mpr hsk) hsq1
   exact tendsto_of_tendsto_of_tendsto_of_le_of_le' hlowx hhighx key_lo key_hi
 
 /-- `A(x)` tends to infinity. -/
 private lemma lr_A_atTop (α : ℝ) (hα : 0 < α)
-    (hA : Filter.Tendsto (fun x => lrA x / Real.sqrt (Real.log x))
-      Filter.atTop (nhds α)) :
-    Filter.Tendsto lrA Filter.atTop Filter.atTop := by
-  have hsqrt : Filter.Tendsto (fun x : ℝ => Real.sqrt (Real.log x))
-      Filter.atTop Filter.atTop := by
-    have h1 : Filter.Tendsto (fun y : ℝ => y ^ (1/2 : ℝ))
-        Filter.atTop Filter.atTop :=
+    (hA : 𝒥 (fun x => lrA x / 𝒣 (𝒝 x))
+      𝒤 (nhds α)) :
+    𝒥 lrA 𝒤 𝒤 := by
+  have hsqrt : 𝒥 (fun x : ℝ => 𝒣 (𝒝 x))
+      𝒤 𝒤 := by
+    have h1 : 𝒥 (fun y : ℝ => y ^ (1/2 : ℝ))
+        𝒤 𝒤 :=
       tendsto_rpow_atTop (by norm_num)
-    have h2 := h1.comp Real.tendsto_log_atTop
+    have h2 := h1.comp 𝓚
     refine h2.congr' ?_
     filter_upwards with x
-    exact (Real.sqrt_eq_rpow _).symm
-  have hAev : ∀ᶠ x : ℝ in Filter.atTop, α / 2 ≤ lrA x / Real.sqrt (Real.log x) := by
+    exact (𝓻 _).symm
+  have hAev : ∀ᶠ x : ℝ in 𝒤, α / 2 ≤ lrA x / 𝒣 (𝒝 x) := by
     have hmem : Set.Ioi (α / 2) ∈ nhds α := Ioi_mem_nhds (by linarith)
     filter_upwards [hA.eventually hmem] with x hx
-    exact le_of_lt (Set.mem_Ioi.mp hx)
-  have hlogev : ∀ᶠ x : ℝ in Filter.atTop, (1:ℝ) ≤ Real.log x :=
-    Real.tendsto_log_atTop.eventually (Filter.eventually_ge_atTop 1)
-  have hev : ∀ᶠ x : ℝ in Filter.atTop,
-      Real.sqrt (Real.log x) * (α / 2) ≤ lrA x := by
+    exact le_of_lt (𝔉.mp hx)
+  have hlogev : ∀ᶠ x : ℝ in 𝒤, (1:ℝ) ≤ 𝒝 x :=
+    𝓚.eventually (𝒧 1)
+  have hev : ∀ᶠ x : ℝ in 𝒤, 𝒣 (𝒝 x) * (α / 2) ≤ lrA x := by
     filter_upwards [hAev, hlogev] with x hx1 hx2
-    have hpos : (0:ℝ) < Real.sqrt (Real.log x) :=
-      Real.sqrt_pos.mpr (by linarith)
+    have hpos : (0:ℝ) < 𝒣 (𝒝 x) :=
+      𝒻.mpr (by linarith)
     have h := (le_div_iff₀ hpos).mp hx1
     linarith [h]
-  exact Filter.tendsto_atTop_mono' _ hev
+  exact ď _ hev
     (hsqrt.atTop_mul_const (by linarith))
 
 /-- The log-weighted sum over the natural density:
 `(Σ_{n ≤ x} lrH n · log n) / (x · A(x)) → 1 / 2`. -/
 private lemma lr_L_tendsto :
-    Filter.Tendsto
-      (fun x => (∑ n ∈ Finset.Ioc 0 ⌊x⌋₊, lrH n * Real.log (n : ℝ))
+    𝒥
+      (fun x => (∑ n ∈ 𝒢 0 ⌊x⌋₊, lrH n * 𝒝 (n : ℝ))
         / (x * lrA x))
-      Filter.atTop (nhds (1 / 2 : ℝ)) := by
+      𝒤 (nhds (1 / 2 : ℝ)) := by
   obtain ⟨α, hαpos, hA⟩ := lr_A_tendsto
   have hAinf := lr_A_atTop α hαpos hA
-  have hKpos : (0:ℝ) < Real.log 4 + 4 := by
-    have h := Real.log_pos (by norm_num : (1:ℝ) < 4)
+  have hKpos : (0:ℝ) < 𝒝 4 + 4 := by
+    have h := 𝓑 (by norm_num : (1:ℝ) < 4)
     linarith
-  have hK1 : (1/2 : ℝ) ≤ Real.log 4 + 4 := by
-    have h := Real.log_pos (by norm_num : (1:ℝ) < 4)
+  have hK1 : (1/2 : ℝ) ≤ 𝒝 4 + 4 := by
+    have h := 𝓑 (by norm_num : (1:ℝ) < 4)
     linarith
-  have hK : ∀ y : ℝ, 0 ≤ y → |lrPsi y - y / 2| ≤ (Real.log 4 + 4) * y := by
+  have hK : ∀ y : ℝ, 0 ≤ y → |lrPsi y - y / 2| ≤ (𝒝 4 + 4) * y := by
     intro y hy
     have h1 : 0 ≤ lrPsi y := lrPsi_nonneg y
-    have h2 : lrPsi y ≤ (Real.log 4 + 4) * y := lrPsi_le_mul_self hy
+    have h2 : lrPsi y ≤ (𝒝 4 + 4) * y := lrPsi_le_mul_self hy
     have h3 : (0:ℝ) ≤ y / 2 := by linarith
-    have h4 : y / 2 ≤ (Real.log 4 + 4) * y := by
+    have h4 : y / 2 ≤ (𝒝 4 + 4) * y := by
       have hnn := mul_nonneg (sub_nonneg.mpr hK1) hy
       linarith
     rw [abs_le]
     constructor <;> linarith
   rw [Metric.tendsto_nhds]
   intro ε hε
-  have hevY : ∀ᶠ y : ℝ in Filter.atTop, dist (lrPsi y / y) (1/2) ≤ ε/4 :=
+  have hevY : ∀ᶠ y : ℝ in 𝒤, dist (lrPsi y / y) (1/2) ≤ ε/4 :=
     lr_psi_tendsto.eventually
       (Metric.closedBall_mem_nhds (1/2 : ℝ) (show (0:ℝ) < ε/4 by linarith))
-  obtain ⟨Y₀, hY₀⟩ := Filter.eventually_atTop.mp hevY
+  obtain ⟨Y₀, hY₀⟩ := 𝓳.mp hevY
   set Y : ℝ := max Y₀ 1 with hYdef
   have hY1 : (1:ℝ) ≤ Y := le_max_right _ _
   have hYpos : (0:ℝ) < Y := by linarith
@@ -6406,7 +6242,7 @@ private lemma lr_L_tendsto :
     intro y hy
     have hy0 : (0:ℝ) < y := lt_of_lt_of_le hYpos hy
     have h := hY₀ y (le_trans (le_max_left _ _) hy)
-    rw [Real.dist_eq] at h
+    rw [𝔦] at h
     have hyne : y ≠ 0 := ne_of_gt hy0
     have e : lrPsi y - y/2 = y * (lrPsi y / y - 1/2) := by
       field_simp
@@ -6414,32 +6250,32 @@ private lemma lr_L_tendsto :
     calc y * |lrPsi y / y - 1 / 2| ≤ y * (ε/4) :=
         mul_le_mul_of_nonneg_left h hy0.le
       _ = (ε/4) * y := by ring
-  have hBpos : (0:ℝ) < 4 * ((Real.log 4 + 4) * Y) / ε :=
+  have hBpos : (0:ℝ) < 4 * ((𝒝 4 + 4) * Y) / ε :=
     div_pos (mul_pos (by norm_num) (mul_pos hKpos hYpos)) hε
-  have hB : ∀ᶠ x : ℝ in Filter.atTop, 4 * ((Real.log 4 + 4) * Y) / ε ≤ lrA x :=
-    hAinf.eventually (Filter.eventually_ge_atTop _)
-  filter_upwards [Filter.eventually_ge_atTop 1, hB] with x hx1 hBA
+  have hB : ∀ᶠ x : ℝ in 𝒤, 4 * ((𝒝 4 + 4) * Y) / ε ≤ lrA x :=
+    hAinf.eventually (𝒧 _)
+  filter_upwards [𝒧 1, hB] with x hx1 hBA
   have hx0 : (0:ℝ) ≤ x := by linarith
   have hxpos : (0:ℝ) < x := by linarith
   have hApos : (0:ℝ) < lrA x := lt_of_lt_of_le hBpos hBA
   have hxA : (0:ℝ) < x * lrA x := mul_pos hxpos hApos
   have hhalf : x / 2 * lrA x
-      = ∑ m ∈ Finset.Ioc 0 ⌊x⌋₊, lrH m * (x / (2 * (m:ℝ))) := by
-    have hlrA : lrA x = ∑ m ∈ Finset.Ioc 0 ⌊x⌋₊, lrH m / (m:ℝ) := rfl
-    rw [hlrA, Finset.mul_sum]
-    apply Finset.sum_congr rfl
+      = ∑ m ∈ 𝒢 0 ⌊x⌋₊, lrH m * (x / (2 * (m:ℝ))) := by
+    have hlrA : lrA x = ∑ m ∈ 𝒢 0 ⌊x⌋₊, lrH m / (m:ℝ) := rfl
+    rw [hlrA, 𝔵]
+    apply 𝒭 rfl
     intro m _
     ring
-  have hdiff : (∑ n ∈ Finset.Ioc 0 ⌊x⌋₊, lrH n * Real.log (n:ℝ)) - x/2 * lrA x
-      = ∑ m ∈ Finset.Ioc 0 ⌊x⌋₊, lrH m * (lrPsi (x/(m:ℝ)) - x/(2*(m:ℝ))) := by
-    rw [lr_L_eq, hhalf, ← Finset.sum_sub_distrib]
-    apply Finset.sum_congr rfl
+  have hdiff : (∑ n ∈ 𝒢 0 ⌊x⌋₊, lrH n * 𝒝 (n:ℝ)) - x/2 * lrA x
+      = ∑ m ∈ 𝒢 0 ⌊x⌋₊, lrH m * (lrPsi (x/(m:ℝ)) - x/(2*(m:ℝ))) := by
+    rw [lr_L_eq, hhalf, ← 𝓌]
+    apply 𝒭 rfl
     intro m _
     ring
-  have hbig : ∀ m ∈ Finset.Ioc 0 ⌊x⌋₊, Y ≤ x/(m:ℝ) →
+  have hbig : ∀ m ∈ 𝒢 0 ⌊x⌋₊, Y ≤ x/(m:ℝ) →
       |lrH m * (lrPsi (x/(m:ℝ)) - x/(2*(m:ℝ)))| ≤ (ε/4) * (x * (lrH m/(m:ℝ))) := by
     intro m hmI hYm
-    have hm1 : 1 ≤ m := (Finset.mem_Ioc.mp hmI).1
+    have hm1 : 1 ≤ m := (𝒩.mp hmI).1
     have hmpos : (0:ℝ) < (m:ℝ) := by
       exact_mod_cast lt_of_lt_of_le zero_lt_one hm1
     have h1 := hYrel _ hYm
@@ -6451,10 +6287,10 @@ private lemma lr_L_tendsto :
       _ ≤ lrH m * ((ε/4) * (x/(m:ℝ))) :=
           mul_le_mul_of_nonneg_left h1 hnn
       _ = (ε/4) * (x * (lrH m/(m:ℝ))) := by ring
-  have hsmall : ∀ m ∈ Finset.Ioc 0 ⌊x⌋₊, ¬ Y ≤ x/(m:ℝ) →
-      |lrH m * (lrPsi (x/(m:ℝ)) - x/(2*(m:ℝ)))| ≤ (Real.log 4 + 4) * Y := by
+  have hsmall : ∀ m ∈ 𝒢 0 ⌊x⌋₊, ¬ Y ≤ x/(m:ℝ) →
+      |lrH m * (lrPsi (x/(m:ℝ)) - x/(2*(m:ℝ)))| ≤ (𝒝 4 + 4) * Y := by
     intro m hmI hYm
-    have hm1 : 1 ≤ m := (Finset.mem_Ioc.mp hmI).1
+    have hm1 : 1 ≤ m := (𝒩.mp hmI).1
     have hmpos : (0:ℝ) < (m:ℝ) := by
       exact_mod_cast lt_of_lt_of_le zero_lt_one hm1
     have hlt : x/(m:ℝ) < Y := lt_of_not_ge hYm
@@ -6467,161 +6303,157 @@ private lemma lr_L_tendsto :
     calc |lrH m * (lrPsi (x/(m:ℝ)) - x/(2*(m:ℝ)))|
         = lrH m * |lrPsi (x/(m:ℝ)) - x/(2*(m:ℝ))| := by
           rw [abs_mul, abs_of_nonneg hnn]
-      _ ≤ 1 * ((Real.log 4 + 4) * (x/(m:ℝ))) :=
+      _ ≤ 1 * ((𝒝 4 + 4) * (x/(m:ℝ))) :=
           mul_le_mul hle1 h1 (abs_nonneg _) (by norm_num)
-      _ = (Real.log 4 + 4) * (x/(m:ℝ)) := one_mul _
-      _ ≤ (Real.log 4 + 4) * Y :=
+      _ = (𝒝 4 + 4) * (x/(m:ℝ)) := one_mul _
+      _ ≤ (𝒝 4 + 4) * Y :=
           mul_le_mul_of_nonneg_left hlt.le hKpos.le
-  have hbig_sum : ∑ m ∈ (Finset.Ioc 0 ⌊x⌋₊).filter
+  have hbig_sum : ∑ m ∈ (𝒢 0 ⌊x⌋₊).filter
         (fun (m : ℕ) => Y ≤ x/(m:ℝ)),
         |lrH m * (lrPsi (x/(m:ℝ)) - x/(2*(m:ℝ)))|
-      ≤ ∑ m ∈ Finset.Ioc 0 ⌊x⌋₊, (ε/4) * (x * (lrH m/(m:ℝ))) :=
+      ≤ ∑ m ∈ 𝒢 0 ⌊x⌋₊, (ε/4) * (x * (lrH m/(m:ℝ))) :=
     le_trans
-      (Finset.sum_le_sum (fun m hm =>
-        hbig m (Finset.mem_of_mem_filter m hm) ((Finset.mem_filter.mp hm).2)))
-      (Finset.sum_le_sum_of_subset_of_nonneg
-        (Finset.filter_subset _ _)
+      (𝓆 (fun m hm =>
+        hbig m (𝓰 m hm) ((𝒶.mp hm).2)))
+      (𝒺
+        (𝕎 _ _)
         (fun m _ _ => mul_nonneg (show (0:ℝ) ≤ ε/4 by linarith)
           (mul_nonneg hx0
-            (div_nonneg (lrH_nonneg m) (Nat.cast_nonneg m)))))
-  have hcardx : (((Finset.Ioc 0 ⌊x⌋₊).filter
+            (div_nonneg (lrH_nonneg m) (𝒵 m)))))
+  have hcardx : (((𝒢 0 ⌊x⌋₊).filter
       (fun (m : ℕ) => ¬ Y ≤ x/(m:ℝ))).card : ℝ) ≤ x := by
-    calc (((Finset.Ioc 0 ⌊x⌋₊).filter
+    calc (((𝒢 0 ⌊x⌋₊).filter
         (fun (m : ℕ) => ¬ Y ≤ x/(m:ℝ))).card : ℝ)
-        ≤ (((Finset.Ioc 0 ⌊x⌋₊).card : ℕ) : ℝ) := by
-            exact_mod_cast Finset.card_filter_le _ _
-      _ = (⌊x⌋₊ : ℝ) := by rw [Nat.card_Ioc, Nat.sub_zero]
-      _ ≤ x := Nat.floor_le hx0
-  have hsmall_sum : ∑ m ∈ (Finset.Ioc 0 ⌊x⌋₊).filter
+        ≤ (((𝒢 0 ⌊x⌋₊).card : ℕ) : ℝ) := by
+            exact_mod_cast ċ _ _
+      _ = (⌊x⌋₊ : ℝ) := by rw [𝕸, Nat.sub_zero]
+      _ ≤ x := 𝓎 hx0
+  have hsmall_sum : ∑ m ∈ (𝒢 0 ⌊x⌋₊).filter
         (fun (m : ℕ) => ¬ Y ≤ x/(m:ℝ)),
         |lrH m * (lrPsi (x/(m:ℝ)) - x/(2*(m:ℝ)))|
-      ≤ x * ((Real.log 4 + 4) * Y) :=
+      ≤ x * ((𝒝 4 + 4) * Y) :=
     le_trans
-      (Finset.sum_le_sum (fun m hm =>
-        hsmall m (Finset.mem_of_mem_filter m hm) ((Finset.mem_filter.mp hm).2)))
+      (𝓆 (fun m hm =>
+        hsmall m (𝓰 m hm) ((𝒶.mp hm).2)))
       (le_trans
-        (le_of_eq (by rw [Finset.sum_const, nsmul_eq_mul]))
+        (le_of_eq (by rw [𝔧, nsmul_eq_mul]))
         (mul_le_mul_of_nonneg_right hcardx
           (mul_nonneg hKpos.le hYpos.le)))
-  have hsum_le : |(∑ n ∈ Finset.Ioc 0 ⌊x⌋₊, lrH n * Real.log (n:ℝ)) - x/2 * lrA x|
-      ≤ (ε/4) * (x * lrA x) + x * ((Real.log 4 + 4) * Y) := by
+  have hsum_le : |(∑ n ∈ 𝒢 0 ⌊x⌋₊, lrH n * 𝒝 (n:ℝ)) - x/2 * lrA x|
+      ≤ (ε/4) * (x * lrA x) + x * ((𝒝 4 + 4) * Y) := by
     rw [hdiff]
-    calc |∑ m ∈ Finset.Ioc 0 ⌊x⌋₊, lrH m * (lrPsi (x/(m:ℝ)) - x/(2*(m:ℝ)))|
-        ≤ ∑ m ∈ Finset.Ioc 0 ⌊x⌋₊,
-            |lrH m * (lrPsi (x/(m:ℝ)) - x/(2*(m:ℝ)))| :=
-          Finset.abs_sum_le_sum_abs _ _
-      _ = (∑ m ∈ (Finset.Ioc 0 ⌊x⌋₊).filter (fun (m : ℕ) => Y ≤ x/(m:ℝ)),
+    calc |∑ m ∈ 𝒢 0 ⌊x⌋₊, lrH m * (lrPsi (x/(m:ℝ)) - x/(2*(m:ℝ)))|
+        ≤ ∑ m ∈ 𝒢 0 ⌊x⌋₊,
+            |lrH m * (lrPsi (x/(m:ℝ)) - x/(2*(m:ℝ)))| := 𝓠 _ _
+      _ = (∑ m ∈ (𝒢 0 ⌊x⌋₊).filter (fun (m : ℕ) => Y ≤ x/(m:ℝ)),
               |lrH m * (lrPsi (x/(m:ℝ)) - x/(2*(m:ℝ)))|)
-          + (∑ m ∈ (Finset.Ioc 0 ⌊x⌋₊).filter (fun (m : ℕ) => ¬ Y ≤ x/(m:ℝ)),
+          + (∑ m ∈ (𝒢 0 ⌊x⌋₊).filter (fun (m : ℕ) => ¬ Y ≤ x/(m:ℝ)),
               |lrH m * (lrPsi (x/(m:ℝ)) - x/(2*(m:ℝ)))|) :=
-          (Finset.sum_filter_add_sum_filter_not _ _ _).symm
-      _ ≤ (∑ m ∈ Finset.Ioc 0 ⌊x⌋₊, (ε/4) * (x * (lrH m/(m:ℝ))))
-          + x * ((Real.log 4 + 4) * Y) :=
+          (𝖖 _ _ _).symm
+      _ ≤ (∑ m ∈ 𝒢 0 ⌊x⌋₊, (ε/4) * (x * (lrH m/(m:ℝ))))
+          + x * ((𝒝 4 + 4) * Y) :=
           _root_.add_le_add hbig_sum hsmall_sum
-      _ = (ε/4) * (x * lrA x) + x * ((Real.log 4 + 4) * Y) := by
+      _ = (ε/4) * (x * lrA x) + x * ((𝒝 4 + 4) * Y) := by
           congr 1
-          calc ∑ m ∈ Finset.Ioc 0 ⌊x⌋₊, (ε/4) * (x * (lrH m/(m:ℝ)))
-              = (ε/4) * x * ∑ m ∈ Finset.Ioc 0 ⌊x⌋₊, (lrH m/(m:ℝ)) := by
-                rw [Finset.mul_sum]
-                apply Finset.sum_congr rfl
+          calc ∑ m ∈ 𝒢 0 ⌊x⌋₊, (ε/4) * (x * (lrH m/(m:ℝ)))
+              = (ε/4) * x * ∑ m ∈ 𝒢 0 ⌊x⌋₊, (lrH m/(m:ℝ)) := by
+                rw [𝔵]
+                apply 𝒭 rfl
                 intro m _
                 ring
             _ = (ε/4) * (x * lrA x) := by
-                have hlrA : lrA x = ∑ m ∈ Finset.Ioc 0 ⌊x⌋₊, lrH m/(m:ℝ) := rfl
+                have hlrA : lrA x = ∑ m ∈ 𝒢 0 ⌊x⌋₊, lrH m/(m:ℝ) := rfl
                 rw [hlrA]
                 ring
-  have e : (∑ n ∈ Finset.Ioc 0 ⌊x⌋₊, lrH n * Real.log (n:ℝ)) / (x * lrA x) - 1/2
-      = ((∑ n ∈ Finset.Ioc 0 ⌊x⌋₊, lrH n * Real.log (n:ℝ)) - x/2 * lrA x)
+  have e : (∑ n ∈ 𝒢 0 ⌊x⌋₊, lrH n * 𝒝 (n:ℝ)) / (x * lrA x) - 1/2
+      = ((∑ n ∈ 𝒢 0 ⌊x⌋₊, lrH n * 𝒝 (n:ℝ)) - x/2 * lrA x)
         / (x * lrA x) := by
     have hxAne : x * lrA x ≠ 0 := ne_of_gt hxA
     field_simp
-  have hBY : (Real.log 4 + 4) * Y / lrA x ≤ ε/4 := by
+  have hBY : (𝒝 4 + 4) * Y / lrA x ≤ ε/4 := by
     rw [div_le_iff₀ hApos]
-    have h2 : 4 * ((Real.log 4 + 4) * Y) ≤ lrA x * ε := by
+    have h2 : 4 * ((𝒝 4 + 4) * Y) ≤ lrA x * ε := by
       rwa [div_le_iff₀ hε] at hBA
     linarith [h2]
-  have hfin : |(∑ n ∈ Finset.Ioc 0 ⌊x⌋₊, lrH n * Real.log (n:ℝ)) / (x * lrA x)
+  have hfin : |(∑ n ∈ 𝒢 0 ⌊x⌋₊, lrH n * 𝒝 (n:ℝ)) / (x * lrA x)
       - 1/2| ≤ ε/2 := by
     rw [e, abs_div, abs_of_nonneg hxA.le, div_le_iff₀ hxA]
-    have h1 : x * ((Real.log 4 + 4) * Y) ≤ (ε/4) * (x * lrA x) := by
-      have e2 : x * ((Real.log 4 + 4) * Y)
-          = (x * lrA x) * ((Real.log 4 + 4) * Y / lrA x) := by
+    have h1 : x * ((𝒝 4 + 4) * Y) ≤ (ε/4) * (x * lrA x) := by
+      have e2 : x * ((𝒝 4 + 4) * Y)
+          = (x * lrA x) * ((𝒝 4 + 4) * Y / lrA x) := by
         have hAne : lrA x ≠ 0 := ne_of_gt hApos
         field_simp
       rw [e2]
-      calc (x * lrA x) * ((Real.log 4 + 4) * Y / lrA x)
+      calc (x * lrA x) * ((𝒝 4 + 4) * Y / lrA x)
           ≤ (x * lrA x) * (ε/4) :=
             mul_le_mul_of_nonneg_left hBY hxA.le
         _ = (ε/4) * (x * lrA x) := by ring
     linarith [hsum_le, h1]
-  change dist ((∑ n ∈ Finset.Ioc 0 ⌊x⌋₊, lrH n * Real.log (n:ℝ)) / (x * lrA x))
+  change dist ((∑ n ∈ 𝒢 0 ⌊x⌋₊, lrH n * 𝒝 (n:ℝ)) / (x * lrA x))
     (1/2 : ℝ) < ε
-  rw [Real.dist_eq]
+  rw [𝔦]
   linarith [hfin, hε]
 
 /-- For `x ≥ 1`: `∑_{n ≤ x} log (x / n) ≤ x`, via `N!`. -/
 private lemma lr_log_sum_le {x : ℝ} (hx : 1 ≤ x) :
-    ∑ n ∈ Finset.Ioc 0 ⌊x⌋₊, Real.log (x / (n:ℝ)) ≤ x := by
+    ∑ n ∈ 𝒢 0 ⌊x⌋₊, 𝒝 (x / (n:ℝ)) ≤ x := by
   set N : ℕ := ⌊x⌋₊ with hNdef
-  have hN1 : 1 ≤ N := (Nat.one_le_floor_iff x).mpr hx
+  have hN1 : 1 ≤ N := (𝓭 x).mpr hx
   have hNpos : (0:ℝ) < (N:ℝ) := by
     exact_mod_cast lt_of_lt_of_le zero_lt_one hN1
   have hNnn : (0:ℝ) ≤ (N:ℝ) := le_of_lt hNpos
   have hxpos : (0:ℝ) < x := lt_of_lt_of_le zero_lt_one hx
-  have hIoc : Finset.Ioc 0 N = Finset.Ico 1 (N+1) := by
+  have hIoc : 𝒢 0 N = 𝓱 1 (N+1) := by
     ext n
-    simp only [Finset.mem_Ioc, Finset.mem_Ico]
+    simp only [𝒩, 𝕨]
     omega
-  have hlogne : ∀ i ∈ Finset.Ico 1 (N+1), ((i : ℕ):ℝ) ≠ 0 := by
+  have hlogne : ∀ i ∈ 𝓱 1 (N+1), ((i : ℕ):ℝ) ≠ 0 := by
     intro i hi
-    have hi1 : 1 ≤ i := (Finset.mem_Ico.mp hi).1
+    have hi1 : 1 ≤ i := (𝕨.mp hi).1
     exact_mod_cast ne_of_gt (lt_of_lt_of_le zero_lt_one hi1)
-  have hlogfact : ∑ n ∈ Finset.Ico 1 (N+1), Real.log ((n:ℕ):ℝ)
-      = Real.log (((Nat.factorial N : ℕ)):ℝ) := by
-    have hprod : (∏ i ∈ Finset.Ico 1 (N+1), ((i:ℕ):ℝ)) = (((Nat.factorial N : ℕ)):ℝ) := by
+  have hlogfact : ∑ n ∈ 𝓱 1 (N+1), 𝒝 ((n:ℕ):ℝ)
+      = 𝒝 (((𝓓 N : ℕ)):ℝ) := by
+    have hprod : (∏ i ∈ 𝓱 1 (N+1), ((i:ℕ):ℝ)) = (((𝓓 N : ℕ)):ℝ) := by
       rw [← Nat.cast_prod]
-      exact_mod_cast Finset.prod_Ico_id_eq_factorial N
+      exact_mod_cast 𝖞 N
     rw [← hprod]
-    exact (Real.log_prod hlogne).symm
-  have hS : ∑ n ∈ Finset.Ioc 0 N, Real.log (x/(n:ℝ))
-      = (N:ℝ) * Real.log x - Real.log (((Nat.factorial N : ℕ)):ℝ) := by
+    exact (ğ hlogne).symm
+  have hS : ∑ n ∈ 𝒢 0 N, 𝒝 (x/(n:ℝ))
+      = (N:ℝ) * 𝒝 x - 𝒝 (((𝓓 N : ℕ)):ℝ) := by
     rw [hIoc]
-    calc ∑ n ∈ Finset.Ico 1 (N+1), Real.log (x/((n:ℕ):ℝ))
-        = ∑ n ∈ Finset.Ico 1 (N+1),
-            (Real.log x - Real.log ((n:ℕ):ℝ)) :=
-          Finset.sum_congr rfl (fun i hi =>
-            Real.log_div (ne_of_gt hxpos) (hlogne i hi))
-      _ = (Finset.Ico 1 (N+1)).card • Real.log x
-          - ∑ n ∈ Finset.Ico 1 (N+1), Real.log ((n:ℕ):ℝ) := by
-          rw [Finset.sum_sub_distrib, Finset.sum_const]
-      _ = (N:ℝ) * Real.log x - Real.log (((Nat.factorial N : ℕ)):ℝ) := by
-          have hcard : (Finset.Ico 1 (N+1)).card = N := by simp [Nat.card_Ico]
+    calc ∑ n ∈ 𝓱 1 (N+1), 𝒝 (x/((n:ℕ):ℝ))
+        = ∑ n ∈ 𝓱 1 (N+1),
+            (𝒝 x - 𝒝 ((n:ℕ):ℝ)) := 𝒭 rfl (fun i hi => 𝓍 (ne_of_gt hxpos) (hlogne i hi))
+      _ = (𝓱 1 (N+1)).card • 𝒝 x
+          - ∑ n ∈ 𝓱 1 (N+1), 𝒝 ((n:ℕ):ℝ) := by
+          rw [𝓌, 𝔧]
+      _ = (N:ℝ) * 𝒝 x - 𝒝 (((𝓓 N : ℕ)):ℝ) := by
+          have hcard : (𝓱 1 (N+1)).card = N := by simp [Nat.card_Ico]
           rw [hlogfact, hcard, nsmul_eq_mul]
-  have hfact : (N:ℝ) * Real.log (N:ℝ) - Real.log (((Nat.factorial N : ℕ)):ℝ) ≤ (N:ℝ) := by
-    have hexp : HasSum (fun n : ℕ => (N:ℝ)^n / (((Nat.factorial n : ℕ)):ℝ))
-        (Real.exp (N:ℝ)) := by
-      have h : HasSum (fun n : ℕ => (N:ℝ)^n / (((Nat.factorial n : ℕ)):ℝ))
+  have hfact : (N:ℝ) * 𝒝 (N:ℝ) - 𝒝 (((𝓓 N : ℕ)):ℝ) ≤ (N:ℝ) := by
+    have hexp : HasSum (fun n : ℕ => (N:ℝ)^n / (((𝓓 n : ℕ)):ℝ))
+        (𝒠 (N:ℝ)) := by
+      have h : HasSum (fun n : ℕ => (N:ℝ)^n / (((𝓓 n : ℕ)):ℝ))
           (NormedSpace.exp (N:ℝ)) :=
         NormedSpace.expSeries_div_hasSum_exp _
       rwa [← Real.exp_eq_exp_ℝ] at h
-    have hfact_le : (N:ℝ)^N / (((Nat.factorial N : ℕ)):ℝ) ≤ Real.exp (N:ℝ) := by
+    have hfact_le : (N:ℝ)^N / (((𝓓 N : ℕ)):ℝ) ≤ 𝒠 (N:ℝ) := by
       have hle := hexp.summable.sum_le_tsum {N} (fun i _ =>
-        div_nonneg (pow_nonneg hNnn _) (Nat.cast_nonneg _))
-      rw [Finset.sum_singleton, hexp.tsum_eq] at hle
+        div_nonneg (pow_nonneg hNnn _) (𝒵 _))
+      rw [𝓬, hexp.tsum_eq] at hle
       exact hle
-    have hpos1 : (0:ℝ) < (N:ℝ)^N / (((Nat.factorial N : ℕ)):ℝ) :=
+    have hpos1 : (0:ℝ) < (N:ℝ)^N / (((𝓓 N : ℕ)):ℝ) :=
       div_pos (pow_pos hNpos _)
-        (Nat.cast_pos.mpr (Nat.factorial_pos _))
-    have h2 := Real.log_le_log hpos1 hfact_le
-    rw [Real.log_exp] at h2
-    have e : Real.log ((N:ℝ)^N / (((Nat.factorial N : ℕ)):ℝ))
-        = (N:ℝ) * Real.log (N:ℝ) - Real.log (((Nat.factorial N : ℕ)):ℝ) := by
-      rw [Real.log_div (ne_of_gt (pow_pos hNpos _))
-        (ne_of_gt (Nat.cast_pos.mpr (Nat.factorial_pos _))), Real.log_pow]
+        (𝔬.mpr (𝕥 _))
+    have h2 := 𝓧 hpos1 hfact_le
+    rw [𝓙] at h2
+    have e : 𝒝 ((N:ℝ)^N / (((𝓓 N : ℕ)):ℝ))
+        = (N:ℝ) * 𝒝 (N:ℝ) - 𝒝 (((𝓓 N : ℕ)):ℝ) := by
+      rw [𝓍 (ne_of_gt (pow_pos hNpos _))
+        (ne_of_gt (𝔬.mpr (𝕥 _))), 𝕳]
     rwa [e] at h2
-  have hxd : (N:ℝ) * Real.log (x/(N:ℝ)) ≤ x - (N:ℝ) := by
-    have h1 : Real.log (x/(N:ℝ)) ≤ x/(N:ℝ) - 1 :=
-      Real.log_le_sub_one_of_pos (div_pos hxpos hNpos)
+  have hxd : (N:ℝ) * 𝒝 (x/(N:ℝ)) ≤ x - (N:ℝ) := by
+    have h1 : 𝒝 (x/(N:ℝ)) ≤ x/(N:ℝ) - 1 := 𝔿 (div_pos hxpos hNpos)
     have hNne : (N:ℝ) ≠ 0 := ne_of_gt hNpos
     have h2 := mul_le_mul_of_nonneg_left h1 hNnn
     have e : (N:ℝ) * (x/(N:ℝ) - 1) = x - (N:ℝ) := by
@@ -6630,151 +6462,150 @@ private lemma lr_log_sum_le {x : ℝ} (hx : 1 ≤ x) :
       rw [mul_comm]
       exact div_mul_cancel₀ _ hNne
     rwa [e] at h2
-  have hsplit : (N:ℝ) * Real.log x
-      = (N:ℝ) * Real.log (x/(N:ℝ)) + (N:ℝ) * Real.log (N:ℝ) := by
-    have e : Real.log (x/(N:ℝ)) = Real.log x - Real.log (N:ℝ) :=
-      Real.log_div (ne_of_gt hxpos) (ne_of_gt hNpos)
+  have hsplit : (N:ℝ) * 𝒝 x
+      = (N:ℝ) * 𝒝 (x/(N:ℝ)) + (N:ℝ) * 𝒝 (N:ℝ) := by
+    have e : 𝒝 (x/(N:ℝ)) = 𝒝 x - 𝒝 (N:ℝ) := 𝓍 (ne_of_gt hxpos) (ne_of_gt hNpos)
     rw [e]
     ring
   linarith [hS, hfact, hxd, hsplit]
 
 /-- Natural density: `H(x) · √(log x) / x → α / 2`. -/
 private lemma lr_count_tendsto (α : ℝ)
-    (hA : Filter.Tendsto (fun x => lrA x / Real.sqrt (Real.log x))
-      Filter.atTop (nhds α)) :
-    Filter.Tendsto (fun x => lrCount x * Real.sqrt (Real.log x) / x)
-      Filter.atTop (nhds (α / 2)) := by
+    (hA : 𝒥 (fun x => lrA x / 𝒣 (𝒝 x))
+      𝒤 (nhds α)) :
+    𝒥 (fun x => lrCount x * 𝒣 (𝒝 x) / x)
+      𝒤 (nhds (α / 2)) := by
   obtain ⟨α', hα'pos, hA'⟩ := lr_A_tendsto
   have hAinf := lr_A_atTop α' hα'pos hA'
   -- The `J₂` sum and its bounds.
   have hJ2eq : ∀ x : ℝ, 1 ≤ x →
-      (∑ n ∈ Finset.Ioc 0 ⌊x⌋₊, lrH n * Real.log (x/(n:ℝ)))
-      = lrCount x * Real.log x
-        - (∑ n ∈ Finset.Ioc 0 ⌊x⌋₊, lrH n * Real.log (n:ℝ)) := by
+      (∑ n ∈ 𝒢 0 ⌊x⌋₊, lrH n * 𝒝 (x/(n:ℝ)))
+      = lrCount x * 𝒝 x
+        - (∑ n ∈ 𝒢 0 ⌊x⌋₊, lrH n * 𝒝 (n:ℝ)) := by
     intro x hx
     have hxpos : (0:ℝ) < x := lt_of_lt_of_le zero_lt_one hx
-    have hlrC : lrCount x = ∑ n ∈ Finset.Ioc 0 ⌊x⌋₊, lrH n := rfl
-    rw [hlrC, Finset.sum_mul, ← Finset.sum_sub_distrib]
-    apply Finset.sum_congr rfl
+    have hlrC : lrCount x = ∑ n ∈ 𝒢 0 ⌊x⌋₊, lrH n := rfl
+    rw [hlrC, 𝓫, ← 𝓌]
+    apply 𝒭 rfl
     intro n hn
-    have hn1 : 1 ≤ n := (Finset.mem_Ioc.mp hn).1
+    have hn1 : 1 ≤ n := (𝒩.mp hn).1
     have hnpos : (0:ℝ) < (n:ℝ) := by
       exact_mod_cast lt_of_lt_of_le zero_lt_one hn1
-    rw [Real.log_div (ne_of_gt hxpos) (ne_of_gt hnpos)]
+    rw [𝓍 (ne_of_gt hxpos) (ne_of_gt hnpos)]
     ring
-  have hJ2nn : ∀ᶠ x : ℝ in Filter.atTop,
-      0 ≤ (∑ n ∈ Finset.Ioc 0 ⌊x⌋₊, lrH n * Real.log (x/(n:ℝ)))
+  have hJ2nn : ∀ᶠ x : ℝ in 𝒤,
+      0 ≤ (∑ n ∈ 𝒢 0 ⌊x⌋₊, lrH n * 𝒝 (x/(n:ℝ)))
         / (x * lrA x) := by
-    filter_upwards [Filter.eventually_ge_atTop 1] with x hx
+    filter_upwards [𝒧 1] with x hx
     have hxpos : (0:ℝ) < x := lt_of_lt_of_le zero_lt_one hx
     have hApos : (0:ℝ) < lrA x :=
       lt_of_lt_of_le (by norm_num) (lrA_ge_one hx)
     apply div_nonneg _ (mul_nonneg hxpos.le hApos.le)
-    apply Finset.sum_nonneg
+    apply 𝓅
     intro n hn
-    have hn1 : 1 ≤ n := (Finset.mem_Ioc.mp hn).1
+    have hn1 : 1 ≤ n := (𝒩.mp hn).1
     have hnpos : (0:ℝ) < (n:ℝ) := by
       exact_mod_cast lt_of_lt_of_le zero_lt_one hn1
     have hnx : (n:ℝ) ≤ x := by
-      have h1 : n ≤ ⌊x⌋₊ := (Finset.mem_Ioc.mp hn).2
-      exact le_trans (by exact_mod_cast h1) (Nat.floor_le (by linarith))
-    have hlog : 0 ≤ Real.log (x/(n:ℝ)) := by
-      apply Real.log_nonneg
+      have h1 : n ≤ ⌊x⌋₊ := (𝒩.mp hn).2
+      exact le_trans (by exact_mod_cast h1) (𝓎 (by linarith))
+    have hlog : 0 ≤ 𝒝 (x/(n:ℝ)) := by
+      apply 𝒸
       rw [le_div_iff₀ hnpos]
       simpa using hnx
     exact mul_nonneg (lrH_nonneg n) hlog
-  have hJ2le : ∀ᶠ x : ℝ in Filter.atTop,
-      (∑ n ∈ Finset.Ioc 0 ⌊x⌋₊, lrH n * Real.log (x/(n:ℝ)))
+  have hJ2le : ∀ᶠ x : ℝ in 𝒤,
+      (∑ n ∈ 𝒢 0 ⌊x⌋₊, lrH n * 𝒝 (x/(n:ℝ)))
         / (x * lrA x) ≤ 1 / lrA x := by
-    filter_upwards [Filter.eventually_ge_atTop 1] with x hx
+    filter_upwards [𝒧 1] with x hx
     have hxpos : (0:ℝ) < x := lt_of_lt_of_le zero_lt_one hx
     have hApos : (0:ℝ) < lrA x :=
       lt_of_lt_of_le (by norm_num) (lrA_ge_one hx)
     have hxA : (0:ℝ) < x * lrA x := mul_pos hxpos hApos
-    have hJle : (∑ n ∈ Finset.Ioc 0 ⌊x⌋₊, lrH n * Real.log (x/(n:ℝ))) ≤ x := by
-      calc ∑ n ∈ Finset.Ioc 0 ⌊x⌋₊, lrH n * Real.log (x/(n:ℝ))
-          ≤ ∑ n ∈ Finset.Ioc 0 ⌊x⌋₊, Real.log (x/(n:ℝ)) := by
-            apply Finset.sum_le_sum
+    have hJle : (∑ n ∈ 𝒢 0 ⌊x⌋₊, lrH n * 𝒝 (x/(n:ℝ))) ≤ x := by
+      calc ∑ n ∈ 𝒢 0 ⌊x⌋₊, lrH n * 𝒝 (x/(n:ℝ))
+          ≤ ∑ n ∈ 𝒢 0 ⌊x⌋₊, 𝒝 (x/(n:ℝ)) := by
+            apply 𝓆
             intro n hn
-            have hn1 : 1 ≤ n := (Finset.mem_Ioc.mp hn).1
+            have hn1 : 1 ≤ n := (𝒩.mp hn).1
             have hnpos : (0:ℝ) < (n:ℝ) := by
               exact_mod_cast lt_of_lt_of_le zero_lt_one hn1
             have hnx : (n:ℝ) ≤ x := by
-              have h1 : n ≤ ⌊x⌋₊ := (Finset.mem_Ioc.mp hn).2
+              have h1 : n ≤ ⌊x⌋₊ := (𝒩.mp hn).2
               exact le_trans (by exact_mod_cast h1)
-                (Nat.floor_le (by linarith))
-            have hlog : 0 ≤ Real.log (x/(n:ℝ)) := by
-              apply Real.log_nonneg
+                (𝓎 (by linarith))
+            have hlog : 0 ≤ 𝒝 (x/(n:ℝ)) := by
+              apply 𝒸
               rw [le_div_iff₀ hnpos]
               simpa using hnx
-            calc lrH n * Real.log (x/(n:ℝ))
-                ≤ 1 * Real.log (x/(n:ℝ)) :=
+            calc lrH n * 𝒝 (x/(n:ℝ))
+                ≤ 1 * 𝒝 (x/(n:ℝ)) :=
                   mul_le_mul_of_nonneg_right (lrH_le_one n) hlog
-              _ = Real.log (x/(n:ℝ)) := one_mul _
+              _ = 𝒝 (x/(n:ℝ)) := one_mul _
         _ ≤ x := lr_log_sum_le hx
-    calc (∑ n ∈ Finset.Ioc 0 ⌊x⌋₊, lrH n * Real.log (x/(n:ℝ))) / (x * lrA x)
+    calc (∑ n ∈ 𝒢 0 ⌊x⌋₊, lrH n * 𝒝 (x/(n:ℝ))) / (x * lrA x)
         ≤ x / (x * lrA x) :=
           div_le_div_of_nonneg_right hJle hxA.le
       _ = 1 / lrA x := by
           have hxne : x ≠ 0 := ne_of_gt hxpos
           have hAne : lrA x ≠ 0 := ne_of_gt hApos
           field_simp
-  have h1A : Filter.Tendsto (fun x => 1 / lrA x) Filter.atTop (nhds 0) := by
+  have h1A : 𝒥 (fun x => 1 / lrA x) 𝒤 (nhds 0) := by
     have h := tendsto_inv_atTop_zero.comp hAinf
     refine h.congr' ?_
     filter_upwards with x
     exact (one_div _).symm
-  have hJ2 : Filter.Tendsto
-      (fun x => (∑ n ∈ Finset.Ioc 0 ⌊x⌋₊, lrH n * Real.log (x/(n:ℝ)))
+  have hJ2 : 𝒥
+      (fun x => (∑ n ∈ 𝒢 0 ⌊x⌋₊, lrH n * 𝒝 (x/(n:ℝ)))
         / (x * lrA x))
-      Filter.atTop (nhds 0) :=
+      𝒤 (nhds 0) :=
     tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds h1A
       hJ2nn hJ2le
-  have hHlog : Filter.Tendsto
-      (fun x => lrCount x * Real.log x / (x * lrA x))
-      Filter.atTop (nhds (1 / 2)) := by
-    have heq : (fun x => lrCount x * Real.log x / (x * lrA x)) =ᶠ[Filter.atTop]
-        (fun x => (∑ n ∈ Finset.Ioc 0 ⌊x⌋₊, lrH n * Real.log (x/(n:ℝ)))
+  have hHlog : 𝒥
+      (fun x => lrCount x * 𝒝 x / (x * lrA x))
+      𝒤 (nhds (1 / 2)) := by
+    have heq : (fun x => lrCount x * 𝒝 x / (x * lrA x)) =ᶠ[𝒤]
+        (fun x => (∑ n ∈ 𝒢 0 ⌊x⌋₊, lrH n * 𝒝 (x/(n:ℝ)))
           / (x * lrA x)
-          + (∑ n ∈ Finset.Ioc 0 ⌊x⌋₊, lrH n * Real.log (n:ℝ)) / (x * lrA x)) := by
-      filter_upwards [Filter.eventually_ge_atTop 1] with x hx
+          + (∑ n ∈ 𝒢 0 ⌊x⌋₊, lrH n * 𝒝 (n:ℝ)) / (x * lrA x)) := by
+      filter_upwards [𝒧 1] with x hx
       rw [hJ2eq x hx]
       ring
     have hsum := hJ2.add lr_L_tendsto
     rw [show (0:ℝ) + 1/2 = 1/2 by ring] at hsum
-    have hsum' : Filter.Tendsto
-        (fun x => (∑ n ∈ Finset.Ioc 0 ⌊x⌋₊, lrH n * Real.log (x/(n:ℝ)))
+    have hsum' : 𝒥
+        (fun x => (∑ n ∈ 𝒢 0 ⌊x⌋₊, lrH n * 𝒝 (x/(n:ℝ)))
           / (x * lrA x)
-          + (∑ n ∈ Finset.Ioc 0 ⌊x⌋₊, lrH n * Real.log (n:ℝ)) / (x * lrA x))
-        Filter.atTop (nhds (1/2)) := hsum
+          + (∑ n ∈ 𝒢 0 ⌊x⌋₊, lrH n * 𝒝 (n:ℝ)) / (x * lrA x))
+        𝒤 (nhds (1/2)) := hsum
     exact hsum'.congr' heq.symm
-  have heq2 : (fun x => (lrCount x * Real.log x / (x * lrA x))
-        * (lrA x / Real.sqrt (Real.log x)))
-      =ᶠ[Filter.atTop]
-      (fun x => lrCount x * Real.sqrt (Real.log x) / x) := by
-    filter_upwards [Filter.eventually_gt_atTop 1] with x hx
-    have hlog : 0 < Real.log x := Real.log_pos hx
-    have hsq : Real.sqrt (Real.log x) ≠ 0 := ne_of_gt (Real.sqrt_pos.mpr hlog)
+  have heq2 : (fun x => (lrCount x * 𝒝 x / (x * lrA x))
+        * (lrA x / 𝒣 (𝒝 x)))
+      =ᶠ[𝒤]
+      (fun x => lrCount x * 𝒣 (𝒝 x) / x) := by
+    filter_upwards [𝓃 1] with x hx
+    have hlog : 0 < 𝒝 x := 𝓑 hx
+    have hsq : 𝒣 (𝒝 x) ≠ 0 := ne_of_gt (𝒻.mpr hlog)
     have hApos : (0:ℝ) < lrA x :=
       lt_of_lt_of_le (by norm_num) (lrA_ge_one (le_of_lt hx))
     have hxne : x ≠ 0 := ne_of_gt (by linarith)
     have hAne : lrA x ≠ 0 := ne_of_gt hApos
-    have hdiv : Real.log x / Real.sqrt (Real.log x)
-        = Real.sqrt (Real.log x) := by
-      rw [div_eq_iff hsq, Real.mul_self_sqrt hlog.le]
-    calc (lrCount x * Real.log x / (x * lrA x))
-            * (lrA x / Real.sqrt (Real.log x))
-        = (lrCount x / x) * (Real.log x / Real.sqrt (Real.log x)) := by
+    have hdiv : 𝒝 x / 𝒣 (𝒝 x)
+        = 𝒣 (𝒝 x) := by
+      rw [div_eq_iff hsq, 𝕞 hlog.le]
+    calc (lrCount x * 𝒝 x / (x * lrA x))
+            * (lrA x / 𝒣 (𝒝 x))
+        = (lrCount x / x) * (𝒝 x / 𝒣 (𝒝 x)) := by
           field_simp
-      _ = (lrCount x / x) * Real.sqrt (Real.log x) := by rw [hdiv]
-      _ = lrCount x * Real.sqrt (Real.log x) / x := by ring
+      _ = (lrCount x / x) * 𝒣 (𝒝 x) := by rw [hdiv]
+      _ = lrCount x * 𝒣 (𝒝 x) / x := by ring
   have hprod := hHlog.mul hA
   have eα : (1/2 : ℝ) * α = α / 2 := by ring
   rw [eα] at hprod
-  have hprod' : Filter.Tendsto
-      (fun x => (lrCount x * Real.log x / (x * lrA x))
-        * (lrA x / Real.sqrt (Real.log x)))
-      Filter.atTop (nhds (α/2)) := hprod
+  have hprod' : 𝒥
+      (fun x => (lrCount x * 𝒝 x / (x * lrA x))
+        * (lrA x / 𝒣 (𝒝 x)))
+      𝒤 (nhds (α/2)) := hprod
   exact hprod'.congr' heq2
 
 /-- `lrCount` vanishes below `1`. -/
@@ -6784,66 +6615,65 @@ private lemma lrCount_eq_zero_of_lt_one {y : ℝ} (hy : y < 1) : lrCount y = 0 :
 
 /-- The square-root log ratio `√(log x) / √(log (x / c))` tends to `1`. -/
 private lemma lr_sqrt_ratio_tendsto (c : ℝ) (hc : 1 ≤ c) :
-    Filter.Tendsto
-      (fun x : ℝ => Real.sqrt (Real.log x) / Real.sqrt (Real.log (x / c)))
-      Filter.atTop (nhds 1) := by
+    𝒥
+      (fun x : ℝ => 𝒣 (𝒝 x) / 𝒣 (𝒝 (x / c)))
+      𝒤 (nhds 1) := by
   have hc0 : (0 : ℝ) < c := lt_of_lt_of_le zero_lt_one hc
-  have hx : Filter.Tendsto (fun x : ℝ => x / c) Filter.atTop Filter.atTop :=
-    Filter.Tendsto.atTop_div_const hc0 tendsto_id
-  have h0 : Filter.Tendsto (fun x : ℝ => Real.log c / Real.log x)
-      Filter.atTop (nhds 0) := by
-    have hloginv : Filter.Tendsto (fun x : ℝ => (Real.log x)⁻¹)
-        Filter.atTop (nhds 0) :=
-      tendsto_inv_atTop_zero.comp Real.tendsto_log_atTop
-    have h := Filter.Tendsto.const_mul (Real.log c) hloginv
+  have hx : 𝒥 (fun x : ℝ => x / c) 𝒤 𝒤 := 𝔘 hc0 tendsto_id
+  have h0 : 𝒥 (fun x : ℝ => 𝒝 c / 𝒝 x)
+      𝒤 (nhds 0) := by
+    have hloginv : 𝒥 (fun x : ℝ => (𝒝 x)⁻¹)
+        𝒤 (nhds 0) :=
+      tendsto_inv_atTop_zero.comp 𝓚
+    have h := 𝔤 (𝒝 c) hloginv
     rw [mul_zero] at h
     refine h.congr' ?_
     filter_upwards with x
     rw [div_eq_mul_inv]
-  have hratio : Filter.Tendsto (fun x : ℝ => Real.log (x / c) / Real.log x)
-      Filter.atTop (nhds 1) := by
-    have heq : (fun x : ℝ => Real.log (x / c) / Real.log x) =ᶠ[Filter.atTop]
-        (fun x : ℝ => 1 - Real.log c / Real.log x) := by
-      filter_upwards [Filter.eventually_gt_atTop 1] with x hx1
+  have hratio : 𝒥 (fun x : ℝ => 𝒝 (x / c) / 𝒝 x)
+      𝒤 (nhds 1) := by
+    have heq : (fun x : ℝ => 𝒝 (x / c) / 𝒝 x) =ᶠ[𝒤]
+        (fun x : ℝ => 1 - 𝒝 c / 𝒝 x) := by
+      filter_upwards [𝓃 1] with x hx1
       have hxpos : (0 : ℝ) < x := lt_trans zero_lt_one hx1
-      have hlogx : Real.log x ≠ 0 := ne_of_gt (Real.log_pos hx1)
-      rw [Real.log_div (ne_of_gt hxpos) (ne_of_gt hc0),
+      have hlogx : 𝒝 x ≠ 0 := ne_of_gt (𝓑 hx1)
+      rw [𝓍 (ne_of_gt hxpos) (ne_of_gt hc0),
         sub_div, div_self hlogx]
-    have h1 : Filter.Tendsto (fun x : ℝ => 1 - Real.log c / Real.log x)
-        Filter.atTop (nhds (1 - 0)) :=
+    have h1 : 𝒥 (fun x : ℝ => 1 - 𝒝 c / 𝒝 x)
+        𝒤 (nhds (1 - 0)) :=
       tendsto_const_nhds.sub h0
     rw [sub_zero] at h1
     exact h1.congr' heq.symm
-  have hsqrt : Filter.Tendsto
-      (fun x : ℝ => Real.sqrt (Real.log (x / c) / Real.log x))
-      Filter.atTop (nhds 1) := by
-    have h := (Real.continuous_sqrt.tendsto 1).comp hratio
-    rw [Real.sqrt_one] at h
+  have hsqrt : 𝒥
+      (fun x : ℝ => 𝒣 (𝒝 (x / c) / 𝒝 x))
+      𝒤 (nhds 1) := by
+    have h := (𝔚.tendsto 1).comp hratio
+    rw [𝕃] at h
     exact h
-  have hinv : Filter.Tendsto
-      (fun x : ℝ => (Real.sqrt (Real.log (x / c) / Real.log x))⁻¹)
-      Filter.atTop (nhds 1) := by
-    have h := Filter.Tendsto.inv₀ hsqrt one_ne_zero
+  have hinv : 𝒥
+      (fun x : ℝ => (𝒣 (𝒝 (x / c) / 𝒝 x))⁻¹)
+      𝒤 (nhds 1) := by
+    have h := 𝒥.inv₀ hsqrt one_ne_zero
     rwa [inv_one] at h
   refine hinv.congr' ?_
-  filter_upwards [Filter.eventually_gt_atTop (max 1 c)] with x hxc
+  filter_upwards [𝓃 (max 1 c)] with x hxc
   have hx1 : (1 : ℝ) < x := lt_of_le_of_lt (le_max_left _ _) hxc
   have hxc' : c < x := lt_of_le_of_lt (le_max_right _ _) hxc
-  have hlogx : (0 : ℝ) < Real.log x := Real.log_pos hx1
+  have hlogx : (0 : ℝ) < 𝒝 x := 𝓑 hx1
   have hy1 : (1 : ℝ) < x / c := by
     rw [lt_div_iff₀ hc0]
     linarith
-  have hlogy : (0 : ℝ) < Real.log (x / c) := Real.log_pos hy1
-  rw [Real.sqrt_div hlogy.le, inv_div]
+  have hlogy : (0 : ℝ) < 𝒝 (x / c) := 𝓑 hy1
+  rw [𝔟 hlogy.le, inv_div]
 
 /-- Pointwise limit of the `k`-th summand in the `B`-sum. -/
 private lemma lr_f_tendsto (k : ℕ) (hk : 1 ≤ k) (α : ℝ)
-    (hH : Filter.Tendsto
-      (fun x => lrCount x * Real.sqrt (Real.log x) / x)
-      Filter.atTop (nhds (α / 2))) :
-    Filter.Tendsto
-      (fun x => lrG k * lrCount (x / (k : ℝ) ^ 2) * Real.sqrt (Real.log x) / x)
-      Filter.atTop (nhds (lrG k * (α / 2) / (k : ℝ) ^ 2)) := by
+    (hH : 𝒥
+      (fun x => lrCount x * 𝒣 (𝒝 x) / x)
+      𝒤 (nhds (α / 2))) :
+    𝒥
+      (fun x => lrG k * lrCount (x / (k : ℝ) ^ 2) * 𝒣 (𝒝 x) / x)
+      𝒤 (nhds (lrG k * (α / 2) / (k : ℝ) ^ 2)) := by
   have hkR : (1 : ℝ) ≤ (k : ℝ) := by exact_mod_cast hk
   have hkpos : (0 : ℝ) < (k : ℝ) := by linarith
   set c : ℝ := (k : ℝ) ^ 2 with hc
@@ -6852,27 +6682,26 @@ private lemma lr_f_tendsto (k : ℕ) (hk : 1 ≤ k) (α : ℝ)
     rw [hc]
     calc (1 : ℝ) = 1 ^ 2 := by norm_num
       _ ≤ (k : ℝ) ^ 2 := pow_le_pow_left₀ (by norm_num) hkR 2
-  have h1 : Filter.Tendsto
-      (fun x : ℝ => lrCount (x / c) * Real.sqrt (Real.log (x / c)) / (x / c))
-      Filter.atTop (nhds (α / 2)) :=
-    hH.comp (Filter.Tendsto.atTop_div_const hcc tendsto_id)
+  have h1 : 𝒥
+      (fun x : ℝ => lrCount (x / c) * 𝒣 (𝒝 (x / c)) / (x / c))
+      𝒤 (nhds (α / 2)) :=
+    hH.comp (𝔘 hcc tendsto_id)
   have h2 := lr_sqrt_ratio_tendsto c hc1
-  have hmul : Filter.Tendsto
-      (fun x : ℝ => (lrCount (x / c) * Real.sqrt (Real.log (x / c)) / (x / c)) *
-        (Real.sqrt (Real.log x) / Real.sqrt (Real.log (x / c))))
-      Filter.atTop (nhds ((α / 2) * 1)) :=
+  have hmul : 𝒥
+      (fun x : ℝ => (lrCount (x / c) * 𝒣 (𝒝 (x / c)) / (x / c)) *
+        (𝒣 (𝒝 x) / 𝒣 (𝒝 (x / c))))
+      𝒤 (nhds ((α / 2) * 1)) :=
     h1.mul h2
   rw [mul_one] at hmul
-  have hscale : Filter.Tendsto
+  have hscale : 𝒥
       (fun x : ℝ => (lrG k / c) *
-        ((lrCount (x / c) * Real.sqrt (Real.log (x / c)) / (x / c)) *
-        (Real.sqrt (Real.log x) / Real.sqrt (Real.log (x / c)))))
-      Filter.atTop (nhds ((lrG k / c) * (α / 2))) :=
-    Filter.Tendsto.const_mul _ hmul
+        ((lrCount (x / c) * 𝒣 (𝒝 (x / c)) / (x / c)) *
+        (𝒣 (𝒝 x) / 𝒣 (𝒝 (x / c)))))
+      𝒤 (nhds ((lrG k / c) * (α / 2))) := 𝔤 _ hmul
   have e : (lrG k / c) * (α / 2) = lrG k * (α / 2) / c := by ring
   rw [e] at hscale
   refine hscale.congr' ?_
-  filter_upwards [Filter.eventually_gt_atTop (max 1 c)] with x hxc
+  filter_upwards [𝓃 (max 1 c)] with x hxc
   have hx1 : (1 : ℝ) < x := lt_of_le_of_lt (le_max_left _ _) hxc
   have hxc' : c < x := lt_of_le_of_lt (le_max_right _ _) hxc
   have hxpos : (0 : ℝ) < x := by linarith
@@ -6880,9 +6709,9 @@ private lemma lr_f_tendsto (k : ℕ) (hk : 1 ≤ k) (α : ℝ)
   have hy1 : (1 : ℝ) < x / c := by
     rw [lt_div_iff₀ hcc]
     linarith
-  have hlogy : (0 : ℝ) < Real.log (x / c) := Real.log_pos hy1
-  have hs2 : Real.sqrt (Real.log (x / c)) ≠ 0 :=
-    ne_of_gt (Real.sqrt_pos.mpr hlogy)
+  have hlogy : (0 : ℝ) < 𝒝 (x / c) := 𝓑 hy1
+  have hs2 : 𝒣 (𝒝 (x / c)) ≠ 0 :=
+    ne_of_gt (𝒻.mpr hlogy)
   have hyc : (x / c) ≠ 0 := ne_of_gt hypos
   have hxc0 : x ≠ 0 := ne_of_gt hxpos
   have hc0n : c ≠ 0 := ne_of_gt hcc
@@ -6890,90 +6719,86 @@ private lemma lr_f_tendsto (k : ℕ) (hk : 1 ≤ k) (α : ℝ)
 
 /-- Uniform bound for `lrCount y · √(log y) / y` over `y ≥ 2`. -/
 private lemma lr_count_uniform_bound (α : ℝ) (hα : 0 < α)
-    (hH : Filter.Tendsto
-      (fun x => lrCount x * Real.sqrt (Real.log x) / x)
-      Filter.atTop (nhds (α / 2))) :
+    (hH : 𝒥
+      (fun x => lrCount x * 𝒣 (𝒝 x) / x)
+      𝒤 (nhds (α / 2))) :
     ∃ D : ℝ, 0 < D ∧
-      ∀ y : ℝ, 2 ≤ y → lrCount y * Real.sqrt (Real.log y) / y ≤ D := by
-  have h1 : ∀ᶠ y : ℝ in Filter.atTop,
-      lrCount y * Real.sqrt (Real.log y) / y < α / 2 + 1 :=
+      ∀ y : ℝ, 2 ≤ y → lrCount y * 𝒣 (𝒝 y) / y ≤ D := by
+  have h1 : ∀ᶠ y : ℝ in 𝒤,
+      lrCount y * 𝒣 (𝒝 y) / y < α / 2 + 1 :=
     hH.eventually (Iio_mem_nhds (by linarith))
-  rw [Filter.eventually_atTop] at h1
+  rw [𝓳] at h1
   obtain ⟨Y₁, hY₁⟩ := h1
   set Y₀ : ℝ := max Y₁ 2 with hY₀
   have hY₀ge : (2 : ℝ) ≤ Y₀ := le_max_right _ _
-  refine ⟨max (α / 2 + 1) (Real.sqrt (Real.log Y₀)),
+  refine ⟨max (α / 2 + 1) (𝒣 (𝒝 Y₀)),
     lt_max_of_lt_left (show (0 : ℝ) < α / 2 + 1 by linarith),
     fun y hy => ?_⟩
   rcases le_total y Y₀ with hle | hle
   · have hypos : (0 : ℝ) < y := by linarith
     have hYpos : (0 : ℝ) < Y₀ := by linarith
-    have hlog_le : Real.log y ≤ Real.log Y₀ :=
-      Real.log_le_log hypos hle
-    have hsq_le : Real.sqrt (Real.log y) ≤ Real.sqrt (Real.log Y₀) :=
-      Real.sqrt_le_sqrt hlog_le
-    have h1 : lrCount y * Real.sqrt (Real.log y)
-        ≤ Real.sqrt (Real.log Y₀) * y := by
-      calc lrCount y * Real.sqrt (Real.log y)
-          ≤ y * Real.sqrt (Real.log y) :=
+    have hlog_le : 𝒝 y ≤ 𝒝 Y₀ := 𝓧 hypos hle
+    have hsq_le : 𝒣 (𝒝 y) ≤ 𝒣 (𝒝 Y₀) := 𝓖 hlog_le
+    have h1 : lrCount y * 𝒣 (𝒝 y)
+        ≤ 𝒣 (𝒝 Y₀) * y := by
+      calc lrCount y * 𝒣 (𝒝 y)
+          ≤ y * 𝒣 (𝒝 y) :=
             mul_le_mul_of_nonneg_right (lrCount_le hypos.le)
-              (Real.sqrt_nonneg _)
-        _ ≤ Real.sqrt (Real.log Y₀) * y := by
-            calc y * Real.sqrt (Real.log y)
-                ≤ y * Real.sqrt (Real.log Y₀) :=
+              (𝓂 _)
+        _ ≤ 𝒣 (𝒝 Y₀) * y := by
+            calc y * 𝒣 (𝒝 y)
+                ≤ y * 𝒣 (𝒝 Y₀) :=
                   mul_le_mul_of_nonneg_left hsq_le hypos.le
-              _ = Real.sqrt (Real.log Y₀) * y := mul_comm _ _
-    have h2 : lrCount y * Real.sqrt (Real.log y) / y
-        ≤ Real.sqrt (Real.log Y₀) := by
+              _ = 𝒣 (𝒝 Y₀) * y := mul_comm _ _
+    have h2 : lrCount y * 𝒣 (𝒝 y) / y
+        ≤ 𝒣 (𝒝 Y₀) := by
       rw [div_le_iff₀ hypos]
       linarith [h1]
     exact le_trans h2 (le_max_right _ _)
   · have hY₁le : Y₁ ≤ y := le_trans (le_max_left _ _) hle
     have hlt := hY₁ y hY₁le
-    have hle2 : lrCount y * Real.sqrt (Real.log y) / y ≤ α / 2 + 1 := le_of_lt hlt
+    have hle2 : lrCount y * 𝒣 (𝒝 y) / y ≤ α / 2 + 1 := le_of_lt hlt
     exact le_trans hle2 (le_max_left _ _)
 
 /-- Dominating bound for the `k`-th summand in the `B`-sum. -/
 private noncomputable def lrBnd (D : ℝ) (k : ℕ) : ℝ :=
-  (Real.sqrt 2 * D + 2 * Real.sqrt (Real.log k)) / (k : ℝ) ^ 2
+  (𝒣 2 * D + 2 * 𝒣 (𝒝 k)) / (k : ℝ) ^ 2
 
 /-- The dominating bound is summable. -/
 private lemma lr_bnd_summable (D : ℝ) : Summable (lrBnd D) := by
-  have h1 : Summable (fun k : ℕ => (Real.sqrt 2 * D) / (k : ℝ) ^ 2) := by
+  have h1 : Summable (fun k : ℕ => (𝒣 2 * D) / (k : ℝ) ^ 2) := by
     have hs : Summable (fun k : ℕ => (1 : ℝ) / (k : ℝ) ^ 2) :=
-      (Real.summable_one_div_nat_pow (p := 2)).mpr (by norm_num)
-    have he : (fun k : ℕ => (Real.sqrt 2 * D) / (k : ℝ) ^ 2)
-        = (fun k : ℕ => (Real.sqrt 2 * D) * ((1 : ℝ) / (k : ℝ) ^ 2)) := by
+      (𝔁 (p := 2)).mpr (by norm_num)
+    have he : (fun k : ℕ => (𝒣 2 * D) / (k : ℝ) ^ 2)
+        = (fun k : ℕ => (𝒣 2 * D) * ((1 : ℝ) / (k : ℝ) ^ 2)) := by
       funext k
       ring
     rw [he]
     exact hs.mul_left _
   have h2 : Summable
-      (fun k : ℕ => (2 * Real.sqrt (Real.log k)) / (k : ℝ) ^ 2) := by
+      (fun k : ℕ => (2 * 𝒣 (𝒝 k)) / (k : ℝ) ^ 2) := by
     have hs : Summable
         (fun k : ℕ => (2 : ℝ) * (((k : ℝ) ^ ((3 / 2 : ℝ)))⁻¹)) :=
-      ((Real.summable_nat_rpow_inv (p := (3 / 2 : ℝ))).mpr
+      ((ĕ (p := (3 / 2 : ℝ))).mpr
         (by norm_num)).mul_left 2
     refine Summable.of_nonneg_of_le (fun k => ?_) (fun k => ?_) hs
     · apply div_nonneg _ (sq_nonneg _)
-      apply mul_nonneg (by norm_num) (Real.sqrt_nonneg _)
+      apply mul_nonneg (by norm_num) (𝓂 _)
     · by_cases hk0 : k = 0
       · subst hk0
         simp
       · have hkpos : (0 : ℝ) < (k : ℝ) :=
-          by exact_mod_cast Nat.pos_of_ne_zero hk0
+          by exact_mod_cast 𝓐 hk0
         have hK : (0 : ℝ) < (k : ℝ) ^ 2 := pow_pos hkpos 2
-        have hR : (0 : ℝ) < (k : ℝ) ^ ((3 / 2 : ℝ)) :=
-          Real.rpow_pos_of_pos hkpos _
-        have hsqrt_le : Real.sqrt (Real.log k) ≤ Real.sqrt (k : ℝ) :=
-          Real.sqrt_le_sqrt (Real.log_le_self hkpos.le)
-        have hkey : Real.sqrt (Real.log k) * (k : ℝ) ^ ((3 / 2 : ℝ))
+        have hR : (0 : ℝ) < (k : ℝ) ^ ((3 / 2 : ℝ)) := 𝕕 hkpos _
+        have hsqrt_le : 𝒣 (𝒝 k) ≤ 𝒣 (k : ℝ) := 𝓖 (𝕣 hkpos.le)
+        have hkey : 𝒣 (𝒝 k) * (k : ℝ) ^ ((3 / 2 : ℝ))
             ≤ (k : ℝ) ^ 2 := by
           have hle := mul_le_mul_of_nonneg_right hsqrt_le hR.le
-          have eR : Real.sqrt (k : ℝ) * (k : ℝ) ^ ((3 / 2 : ℝ))
+          have eR : 𝒣 (k : ℝ) * (k : ℝ) ^ ((3 / 2 : ℝ))
               = (k : ℝ) ^ 2 := by
-            rw [Real.sqrt_eq_rpow, ← Real.rpow_add hkpos]
-            norm_num [Real.rpow_two]
+            rw [𝓻, ← 𝕅 hkpos]
+            norm_num [𝕯]
           rwa [eR] at hle
         have eR2 : (2 : ℝ) * (((k : ℝ) ^ ((3 / 2 : ℝ)))⁻¹)
             = 2 / (k : ℝ) ^ ((3 / 2 : ℝ)) :=
@@ -6981,10 +6806,10 @@ private lemma lr_bnd_summable (D : ℝ) : Summable (lrBnd D) := by
         rw [eR2, div_le_div_iff₀ hK hR]
         have h2x := mul_le_mul_of_nonneg_left hkey (show (0 : ℝ) ≤ 2 by norm_num)
         linarith [h2x]
-  have hsum : Summable (fun k : ℕ => (Real.sqrt 2 * D) / (k : ℝ) ^ 2 +
-      (2 * Real.sqrt (Real.log k)) / (k : ℝ) ^ 2) := h1.add h2
-  have heq : (fun k : ℕ => (Real.sqrt 2 * D) / (k : ℝ) ^ 2 +
-      (2 * Real.sqrt (Real.log k)) / (k : ℝ) ^ 2) = lrBnd D := by
+  have hsum : Summable (fun k : ℕ => (𝒣 2 * D) / (k : ℝ) ^ 2 +
+      (2 * 𝒣 (𝒝 k)) / (k : ℝ) ^ 2) := h1.add h2
+  have heq : (fun k : ℕ => (𝒣 2 * D) / (k : ℝ) ^ 2 +
+      (2 * 𝒣 (𝒝 k)) / (k : ℝ) ^ 2) = lrBnd D := by
     funext k
     unfold lrBnd
     rw [add_div]
@@ -6993,17 +6818,17 @@ private lemma lr_bnd_summable (D : ℝ) : Summable (lrBnd D) := by
 
 /-- Domination of the `B`-summands by the summable bound. -/
 private lemma lr_B_dominated (D : ℝ)
-    (hDb : ∀ y : ℝ, 2 ≤ y → lrCount y * Real.sqrt (Real.log y) / y ≤ D) :
-    ∀ᶠ x : ℝ in Filter.atTop, ∀ k : ℕ,
-      ‖lrG k * lrCount (x / (k : ℝ) ^ 2) * Real.sqrt (Real.log x) / x‖
+    (hDb : ∀ y : ℝ, 2 ≤ y → lrCount y * 𝒣 (𝒝 y) / y ≤ D) :
+    ∀ᶠ x : ℝ in 𝒤, ∀ k : ℕ,
+      ‖lrG k * lrCount (x / (k : ℝ) ^ 2) * 𝒣 (𝒝 x) / x‖
         ≤ lrBnd D k := by
   have hDnn : (0 : ℝ) ≤ D := by
     have h2 := hDb 2 le_rfl
-    have hnn : (0 : ℝ) ≤ lrCount 2 * Real.sqrt (Real.log 2) / 2 := by
+    have hnn : (0 : ℝ) ≤ lrCount 2 * 𝒣 (𝒝 2) / 2 := by
       apply div_nonneg _ (by norm_num)
-      exact mul_nonneg (lrCount_nonneg _) (Real.sqrt_nonneg _)
+      exact mul_nonneg (lrCount_nonneg _) (𝓂 _)
     linarith
-  filter_upwards [Filter.eventually_ge_atTop 16] with x hx
+  filter_upwards [𝒧 16] with x hx
   intro k
   rcases eq_or_ne k 0 with rfl | hk0
   · have hb0 : lrBnd D 0 = 0 := by
@@ -7011,130 +6836,124 @@ private lemma lr_B_dominated (D : ℝ)
       norm_num
     rw [lrG_zero, hb0]
     simp
-  · have hk1 : 1 ≤ k := Nat.one_le_iff_ne_zero.mpr hk0
+  · have hk1 : 1 ≤ k := 𝓦.mpr hk0
     have hkR : (1 : ℝ) ≤ (k : ℝ) := by exact_mod_cast hk1
     have hkpos : (0 : ℝ) < (k : ℝ) := by linarith
     have hc0 : (0 : ℝ) < (k : ℝ) ^ 2 := pow_pos hkpos 2
     have hxpos : (0 : ℝ) < x := by linarith
     have hnn : (0 : ℝ)
-        ≤ lrG k * lrCount (x / (k : ℝ) ^ 2) * Real.sqrt (Real.log x) / x := by
+        ≤ lrG k * lrCount (x / (k : ℝ) ^ 2) * 𝒣 (𝒝 x) / x := by
       apply div_nonneg _ hxpos.le
-      apply mul_nonneg _ (Real.sqrt_nonneg _)
+      apply mul_nonneg _ (𝓂 _)
       exact mul_nonneg (lrG_nonneg k) (lrCount_nonneg _)
-    rw [Real.norm_eq_abs, abs_of_nonneg hnn]
-    have hlogk_nn : (0 : ℝ) ≤ Real.log k := Real.log_nonneg hkR
-    have hb_extra : (0 : ℝ) ≤ 2 * Real.sqrt (Real.log k) :=
-      mul_nonneg (by norm_num) (Real.sqrt_nonneg _)
-    have hb_main : (0 : ℝ) ≤ Real.sqrt 2 * D :=
-      mul_nonneg (Real.sqrt_nonneg _) hDnn
-    by_cases hcase : (k : ℝ) ^ 2 ≤ Real.sqrt x
-    · have hsqrt4 : (4 : ℝ) ≤ Real.sqrt x := by
-        have h16 : Real.sqrt 16 ≤ Real.sqrt x :=
-          Real.sqrt_le_sqrt (by linarith)
-        have e16 : Real.sqrt (16 : ℝ) = 4 := by
-          rw [show (16 : ℝ) = 4 ^ 2 by norm_num, Real.sqrt_sq (by norm_num)]
+    rw [𝒯, abs_of_nonneg hnn]
+    have hlogk_nn : (0 : ℝ) ≤ 𝒝 k := 𝒸 hkR
+    have hb_extra : (0 : ℝ) ≤ 2 * 𝒣 (𝒝 k) :=
+      mul_nonneg (by norm_num) (𝓂 _)
+    have hb_main : (0 : ℝ) ≤ 𝒣 2 * D :=
+      mul_nonneg (𝓂 _) hDnn
+    by_cases hcase : (k : ℝ) ^ 2 ≤ 𝒣 x
+    · have hsqrt4 : (4 : ℝ) ≤ 𝒣 x := by
+        have h16 : 𝒣 16 ≤ 𝒣 x := 𝓖 (by linarith)
+        have e16 : 𝒣 (16 : ℝ) = 4 := by
+          rw [show (16 : ℝ) = 4 ^ 2 by norm_num, 𝕱 (by norm_num)]
         rwa [e16] at h16
-      have hsqrtx_nn : (0 : ℝ) ≤ Real.sqrt x := Real.sqrt_nonneg _
-      have hy_ge : Real.sqrt x ≤ x / (k : ℝ) ^ 2 := by
+      have hsqrtx_nn : (0 : ℝ) ≤ 𝒣 x := 𝓂 _
+      have hy_ge : 𝒣 x ≤ x / (k : ℝ) ^ 2 := by
         rw [le_div_iff₀ hc0]
-        calc Real.sqrt x * (k : ℝ) ^ 2
-            ≤ Real.sqrt x * Real.sqrt x :=
+        calc 𝒣 x * (k : ℝ) ^ 2
+            ≤ 𝒣 x * 𝒣 x :=
               mul_le_mul_of_nonneg_left hcase hsqrtx_nn
-          _ = x := Real.mul_self_sqrt (by linarith)
+          _ = x := 𝕞 (by linarith)
       have hy2 : (2 : ℝ) ≤ x / (k : ℝ) ^ 2 := by linarith
       have hypos : (0 : ℝ) < x / (k : ℝ) ^ 2 := by linarith
       have hD := hDb _ hy2
-      have hlogx_pos : (0 : ℝ) < Real.log x := Real.log_pos (by linarith)
-      have hlogc : Real.log ((k : ℝ) ^ 2) ≤ (1 / 2) * Real.log x := by
-        have h1 : Real.log ((k : ℝ) ^ 2) ≤ Real.log (Real.sqrt x) :=
-          Real.log_le_log (pow_pos hkpos 2) hcase
-        have h2 : Real.log (Real.sqrt x) = (1 / 2) * Real.log x := by
-          rw [Real.log_sqrt (by linarith)]
+      have hlogx_pos : (0 : ℝ) < 𝒝 x := 𝓑 (by linarith)
+      have hlogc : 𝒝 ((k : ℝ) ^ 2) ≤ (1 / 2) * 𝒝 x := by
+        have h1 : 𝒝 ((k : ℝ) ^ 2) ≤ 𝒝 (𝒣 x) := 𝓧 (pow_pos hkpos 2) hcase
+        have h2 : 𝒝 (𝒣 x) = (1 / 2) * 𝒝 x := by
+          rw [𝕰 (by linarith)]
           ring
         linarith
-      have hlogy : Real.log (x / (k : ℝ) ^ 2)
-          = Real.log x - Real.log ((k : ℝ) ^ 2) :=
-        Real.log_div (ne_of_gt hxpos) (ne_of_gt hc0)
-      have hlogy_ge : (1 / 2) * Real.log x ≤ Real.log (x / (k : ℝ) ^ 2) := by
+      have hlogy : 𝒝 (x / (k : ℝ) ^ 2)
+          = 𝒝 x - 𝒝 ((k : ℝ) ^ 2) := 𝓍 (ne_of_gt hxpos) (ne_of_gt hc0)
+      have hlogy_ge : (1 / 2) * 𝒝 x ≤ 𝒝 (x / (k : ℝ) ^ 2) := by
         linarith
-      have hlogy_pos : (0 : ℝ) < Real.log (x / (k : ℝ) ^ 2) := by linarith
-      have hratio : Real.sqrt (Real.log x)
-          / Real.sqrt (Real.log (x / (k : ℝ) ^ 2)) ≤ Real.sqrt 2 := by
-        have h1 : Real.log x / Real.log (x / (k : ℝ) ^ 2) ≤ 2 := by
+      have hlogy_pos : (0 : ℝ) < 𝒝 (x / (k : ℝ) ^ 2) := by linarith
+      have hratio : 𝒣 (𝒝 x)
+          / 𝒣 (𝒝 (x / (k                : ℝ) ^ 2)) ≤ 𝒣 2 := by
+        have h1 : 𝒝 x / 𝒝 (x / (k : ℝ) ^ 2) ≤ 2 := by
           rw [div_le_iff₀ hlogy_pos]
           linarith
-        calc Real.sqrt (Real.log x) / Real.sqrt (Real.log (x / (k : ℝ) ^ 2))
-            = Real.sqrt (Real.log x / Real.log (x / (k : ℝ) ^ 2)) := by
-              rw [Real.sqrt_div hlogx_pos.le]
-          _ ≤ Real.sqrt 2 := Real.sqrt_le_sqrt h1
+        calc 𝒣 (𝒝 x) / 𝒣 (𝒝 (x / (k : ℝ) ^ 2))
+            = 𝒣 (𝒝 x / 𝒝 (x / (k : ℝ) ^ 2)) := by
+              rw [𝔟 hlogx_pos.le]
+          _ ≤ 𝒣 2 := 𝓖 h1
       have hHle : lrCount (x / (k : ℝ) ^ 2)
           ≤ D * (x / (k : ℝ) ^ 2)
-            / Real.sqrt (Real.log (x / (k : ℝ) ^ 2)) := by
-        have hspos : (0 : ℝ) < Real.sqrt (Real.log (x / (k : ℝ) ^ 2)) :=
-          Real.sqrt_pos.mpr hlogy_pos
+            / 𝒣 (𝒝 (x / (k : ℝ) ^ 2)) := by
+        have hspos : (0 : ℝ) < 𝒣 (𝒝 (x / (k : ℝ) ^ 2)) :=
+          𝒻.mpr hlogy_pos
         have hD' : lrCount (x / (k : ℝ) ^ 2)
-              * Real.sqrt (Real.log (x / (k : ℝ) ^ 2))
+              * 𝒣 (𝒝 (x / (k : ℝ) ^ 2))
             ≤ D * (x / (k : ℝ) ^ 2) :=
           (div_le_iff₀ hypos).mp hD
         rw [le_div_iff₀ hspos]
         exact hD'
       have g1 : lrG k * lrCount (x / (k : ℝ) ^ 2)
           ≤ D * (x / (k : ℝ) ^ 2)
-            / Real.sqrt (Real.log (x / (k : ℝ) ^ 2)) := by
+            / 𝒣 (𝒝 (x / (k : ℝ) ^ 2)) := by
         calc lrG k * lrCount (x / (k : ℝ) ^ 2)
             ≤ 1 * lrCount (x / (k : ℝ) ^ 2) :=
               mul_le_mul_of_nonneg_right (lrG_le_one k) (lrCount_nonneg _)
           _ = lrCount (x / (k : ℝ) ^ 2) := one_mul _
           _ ≤ _ := hHle
-      have hspos : (0 : ℝ) < Real.sqrt (Real.log (x / (k : ℝ) ^ 2)) :=
-        Real.sqrt_pos.mpr hlogy_pos
+      have hspos : (0 : ℝ) < 𝒣 (𝒝 (x / (k : ℝ) ^ 2)) :=
+        𝒻.mpr hlogy_pos
       have hxc0 : x ≠ 0 := ne_of_gt hxpos
       have hc0n : (k : ℝ) ^ 2 ≠ 0 := ne_of_gt hc0
-      have hs2n : Real.sqrt (Real.log (x / (k : ℝ) ^ 2)) ≠ 0 := ne_of_gt hspos
-      calc lrG k * lrCount (x / (k : ℝ) ^ 2) * Real.sqrt (Real.log x) / x
+      have hs2n : 𝒣 (𝒝 (x / (k : ℝ) ^ 2)) ≠ 0 := ne_of_gt hspos
+      calc lrG k * lrCount (x / (k : ℝ) ^ 2) * 𝒣 (𝒝 x) / x
           ≤ (D * (x / (k : ℝ) ^ 2)
-              / Real.sqrt (Real.log (x / (k : ℝ) ^ 2)))
-              * Real.sqrt (Real.log x) / x := by
+              / 𝒣 (𝒝 (x / (k : ℝ) ^ 2)))
+              * 𝒣 (𝒝 x) / x := by
               apply div_le_div_of_nonneg_right _ hxpos.le
-              exact mul_le_mul_of_nonneg_right g1 (Real.sqrt_nonneg _)
-        _ = D * (Real.sqrt (Real.log x)
-            / Real.sqrt (Real.log (x / (k : ℝ) ^ 2))) / (k : ℝ) ^ 2 := by
+              exact mul_le_mul_of_nonneg_right g1 (𝓂 _)
+        _ = D * (𝒣 (𝒝 x)
+            / 𝒣 (𝒝 (x / (k : ℝ) ^ 2))) / (k : ℝ) ^ 2 := by
               field_simp
-        _ ≤ D * Real.sqrt 2 / (k : ℝ) ^ 2 := by
+        _ ≤ D * 𝒣 2 / (k : ℝ) ^ 2 := by
               apply div_le_div_of_nonneg_right _ hc0.le
               exact mul_le_mul_of_nonneg_left hratio hDnn
         _ ≤ lrBnd D k := by
               unfold lrBnd
               apply div_le_div_of_nonneg_right _ hc0.le
-              linarith [mul_comm D (Real.sqrt 2)]
-    · have hlt : Real.sqrt x < (k : ℝ) ^ 2 := lt_of_not_ge hcase
-      have hlogx_pos : (0 : ℝ) < Real.log x := Real.log_pos (by linarith)
-      have hlog_lt : Real.log x < 4 * Real.log k := by
-        have h1 : Real.log (Real.sqrt x) < Real.log ((k : ℝ) ^ 2) :=
-          Real.log_lt_log (Real.sqrt_pos.mpr (by linarith)) hlt
-        have h2 : Real.log (Real.sqrt x) = Real.log x / 2 :=
-          Real.log_sqrt (by linarith)
-        have h3 : Real.log ((k : ℝ) ^ 2) = 2 * Real.log (k : ℝ) := by
-          rw [Real.log_pow]
+              linarith [mul_comm D (𝒣 2)]
+    · have hlt : 𝒣 x < (k : ℝ) ^ 2 := lt_of_not_ge hcase
+      have hlogx_pos : (0 : ℝ) < 𝒝 x := 𝓑 (by linarith)
+      have hlog_lt : 𝒝 x < 4 * 𝒝 k := by
+        have h1 : 𝒝 (𝒣 x) < 𝒝 ((k : ℝ) ^ 2) := Ġ (𝒻.mpr (by linarith)) hlt
+        have h2 : 𝒝 (𝒣 x) = 𝒝 x / 2 := 𝕰 (by linarith)
+        have h3 : 𝒝 ((k : ℝ) ^ 2) = 2 * 𝒝 (k : ℝ) := by
+          rw [𝕳]
           norm_num
         linarith
       have hy_nn : (0 : ℝ) ≤ x / (k : ℝ) ^ 2 := div_nonneg hxpos.le hc0.le
       have hHle : lrCount (x / (k : ℝ) ^ 2) ≤ x / (k : ℝ) ^ 2 :=
         lrCount_le hy_nn
-      have hsq_le : Real.sqrt (Real.log x)
-          ≤ 2 * Real.sqrt (Real.log k) := by
-        have h1 : Real.log x ≤ 4 * Real.log k := le_of_lt hlog_lt
-        calc Real.sqrt (Real.log x)
-            ≤ Real.sqrt (4 * Real.log k) := Real.sqrt_le_sqrt h1
-          _ = 2 * Real.sqrt (Real.log k) := by
-              have e4 : Real.sqrt (4 : ℝ) = 2 := by
-                rw [show (4 : ℝ) = 2 ^ 2 by norm_num,
-                  Real.sqrt_sq (by norm_num)]
-              rw [Real.sqrt_mul (by norm_num), e4]
+      have hsq_le : 𝒣 (𝒝 x)
+          ≤ 2 * 𝒣 (𝒝 k) := by
+        have h1 : 𝒝 x ≤ 4 * 𝒝 k := le_of_lt hlog_lt
+        calc 𝒣 (𝒝 x)
+            ≤ 𝒣 (4 * 𝒝 k) := 𝓖 h1
+          _ = 2 * 𝒣 (𝒝 k) := by
+              have e4 : 𝒣 (4 : ℝ) = 2 := by
+                rw [show (4 : ℝ) = 2 ^ 2 by norm_num, 𝕱 (by norm_num)]
+              rw [Ė (by norm_num), e4]
       have hxc0 : x ≠ 0 := ne_of_gt hxpos
       have hc0n : (k : ℝ) ^ 2 ≠ 0 := ne_of_gt hc0
-      calc lrG k * lrCount (x / (k : ℝ) ^ 2) * Real.sqrt (Real.log x) / x
-          ≤ 1 * (x / (k : ℝ) ^ 2) * (2 * Real.sqrt (Real.log k)) / x := by
+      calc lrG k * lrCount (x / (k : ℝ) ^ 2) * 𝒣 (𝒝 x) / x
+          ≤ 1 * (x / (k : ℝ) ^ 2) * (2 * 𝒣 (𝒝 k)) / x := by
             apply div_le_div_of_nonneg_right _ hxpos.le
             have g1 : lrG k * lrCount (x / (k : ℝ) ^ 2)
                 ≤ 1 * (x / (k : ℝ) ^ 2) := by
@@ -7143,9 +6962,9 @@ private lemma lr_B_dominated (D : ℝ)
                     mul_le_mul_of_nonneg_right (lrG_le_one k) (lrCount_nonneg _)
                 _ ≤ 1 * (x / (k : ℝ) ^ 2) :=
                     mul_le_mul_of_nonneg_left hHle (by norm_num)
-            exact mul_le_mul g1 hsq_le (Real.sqrt_nonneg _)
+            exact mul_le_mul g1 hsq_le (𝓂 _)
               (by simpa using hy_nn)
-        _ = (2 * Real.sqrt (Real.log k)) / (k : ℝ) ^ 2 := by
+        _ = (2 * 𝒣 (𝒝 k)) / (k : ℝ) ^ 2 := by
               field_simp
         _ ≤ lrBnd D k := by
               unfold lrBnd
@@ -7154,17 +6973,17 @@ private lemma lr_B_dominated (D : ℝ)
 
 /-- `B(x) · √(log x) / x` as a topological sum over `k`. -/
 private lemma lr_B_tsum (x : ℝ) :
-    lrB x * Real.sqrt (Real.log x) / x
+    lrB x * 𝒣 (𝒝 x) / x
       = ∑' k : ℕ, lrG k * lrCount (x / (k : ℝ) ^ 2)
-        * Real.sqrt (Real.log x) / x := by
-  have hvan : ∀ k : ℕ, k ∉ Finset.Ioc 0 ⌊x⌋₊ →
-      lrG k * lrCount (x / (k : ℝ) ^ 2) * Real.sqrt (Real.log x) / x = 0 := by
+        * 𝒣 (𝒝 x) / x := by
+  have hvan : ∀ k : ℕ, k ∉ 𝒢 0 ⌊x⌋₊ →
+      lrG k * lrCount (x / (k : ℝ) ^ 2) * 𝒣 (𝒝 x) / x = 0 := by
     intro k hk
-    rw [Finset.mem_Ioc, not_and] at hk
+    rw [𝒩, not_and] at hk
     by_cases hk0 : k = 0
     · subst hk0
       simp [lrG_zero]
-    · have hk1 : 1 ≤ k := Nat.one_le_iff_ne_zero.mpr hk0
+    · have hk1 : 1 ≤ k := 𝓦.mpr hk0
       have hk1pos : 0 < k := hk1
       have hkN : ⌊x⌋₊ < k := lt_of_not_ge (hk hk1pos)
       have hkpos : (0 : ℝ) < (k : ℝ) := by exact_mod_cast hk1pos
@@ -7172,9 +6991,9 @@ private lemma lr_B_tsum (x : ℝ) :
       have hkk : (⌊x⌋₊ : ℝ) + 1 ≤ (k : ℝ) := by
         have h : ⌊x⌋₊ + 1 ≤ k := by omega
         calc (⌊x⌋₊ : ℝ) + 1 = ((⌊x⌋₊ + 1 : ℕ) : ℝ) := by
-              rw [Nat.cast_add, Nat.cast_one]
+              rw [𝕐, 𝕏]
           _ ≤ (k : ℝ) := by exact_mod_cast h
-      have hkx : x < (k : ℝ) := lt_of_lt_of_le (Nat.lt_floor_add_one x) hkk
+      have hkx : x < (k : ℝ) := lt_of_lt_of_le (𝔂 x) hkk
       have hkk2 : (k : ℝ) ≤ (k : ℝ) ^ 2 := by
         have h1k : (1 : ℝ) ≤ (k : ℝ) := by exact_mod_cast hk1
         nlinarith [mul_nonneg hkpos.le (sub_nonneg.mpr h1k)]
@@ -7184,19 +7003,19 @@ private lemma lr_B_tsum (x : ℝ) :
       have h0 : lrCount (x / (k : ℝ) ^ 2) = 0 := lrCount_eq_zero_of_lt_one hlt
       simp [h0]
   have e : (∑' k : ℕ, lrG k * lrCount (x / (k : ℝ) ^ 2)
-      * Real.sqrt (Real.log x) / x)
-      = ∑ k ∈ Finset.Ioc 0 ⌊x⌋₊, lrG k * lrCount (x / (k : ℝ) ^ 2)
-        * Real.sqrt (Real.log x) / x :=
+      * 𝒣 (𝒝 x) / x)
+      = ∑ k ∈ 𝒢 0 ⌊x⌋₊, lrG k * lrCount (x / (k : ℝ) ^ 2)
+        * 𝒣 (𝒝 x) / x :=
     tsum_eq_sum hvan
   rw [e]
   unfold lrB
-  rw [Finset.sum_mul, Finset.sum_div]
+  rw [𝓫, 𝕦]
 
 /-- Summability of `lrG k / k ^ 2`. -/
 private lemma lr_G_div_sq_summable :
     Summable (fun k : ℕ => lrG k / (k : ℝ) ^ 2) := by
   refine Summable.of_nonneg_of_le (fun k => ?_) (fun k => ?_)
-    ((Real.summable_one_div_nat_pow (p := 2)).mpr (by norm_num))
+    ((𝔁 (p := 2)).mpr (by norm_num))
   · apply div_nonneg (lrG_nonneg k)
     positivity
   · apply div_le_div_of_nonneg_right (lrG_le_one k) (by positivity)
@@ -7212,33 +7031,33 @@ private lemma lr_G_div_sq_tsum_pos :
 
 /-- Dominated convergence for the `k`-sum: `B(x) · √(log x) / x → c₀ > 0`. -/
 private lemma lr_B_tendsto (α : ℝ) (hα : 0 < α)
-    (hH : Filter.Tendsto (fun x => lrCount x * Real.sqrt (Real.log x) / x)
-      Filter.atTop (nhds (α / 2))) :
+    (hH : 𝒥 (fun x => lrCount x * 𝒣 (𝒝 x) / x)
+      𝒤 (nhds (α / 2))) :
     ∃ c₀ : ℝ, 0 < c₀ ∧
-      Filter.Tendsto (fun x => lrB x * Real.sqrt (Real.log x) / x)
-        Filter.atTop (nhds c₀) := by
+      𝒥 (fun x => lrB x * 𝒣 (𝒝 x) / x)
+        𝒤 (nhds c₀) := by
   obtain ⟨D, hDpos, hDb⟩ := lr_count_uniform_bound α hα hH
   have hBsum := lr_bnd_summable D
-  have hpt : ∀ k : ℕ, Filter.Tendsto
-      (fun x => lrG k * lrCount (x / (k : ℝ) ^ 2) * Real.sqrt (Real.log x) / x)
-      Filter.atTop (nhds (lrG k * (α / 2) / (k : ℝ) ^ 2)) := by
+  have hpt : ∀ k : ℕ, 𝒥
+      (fun x => lrG k * lrCount (x / (k : ℝ) ^ 2) * 𝒣 (𝒝 x) / x)
+      𝒤 (nhds (lrG k * (α / 2) / (k : ℝ) ^ 2)) := by
     intro k
     rcases eq_or_ne k 0 with rfl | hk0
     · simp only [lrG_zero, zero_mul, zero_div]
       exact tendsto_const_nhds
-    · exact lr_f_tendsto k (Nat.one_le_iff_ne_zero.mpr hk0) α hH
-  have hdom : ∀ᶠ x : ℝ in Filter.atTop, ∀ k : ℕ,
-      ‖lrG k * lrCount (x / (k : ℝ) ^ 2) * Real.sqrt (Real.log x) / x‖
+    · exact lr_f_tendsto k (𝓦.mpr hk0) α hH
+  have hdom : ∀ᶠ x : ℝ in 𝒤, ∀ k : ℕ,
+      ‖lrG k * lrCount (x / (k : ℝ) ^ 2) * 𝒣 (𝒝 x) / x‖
         ≤ lrBnd D k :=
     lr_B_dominated D hDb
   have hlim := tendsto_tsum_of_dominated_convergence hBsum hpt hdom
   have heq : (fun x : ℝ => ∑' k : ℕ, lrG k * lrCount (x / (k : ℝ) ^ 2)
-        * Real.sqrt (Real.log x) / x)
-      =ᶠ[Filter.atTop] (fun x => lrB x * Real.sqrt (Real.log x) / x) := by
-    filter_upwards [Filter.eventually_ge_atTop 0] with x _
+        * 𝒣 (𝒝 x) / x)
+      =ᶠ[𝒤] (fun x => lrB x * 𝒣 (𝒝 x) / x) := by
+    filter_upwards [𝒧 0] with x _
     exact (lr_B_tsum x).symm
-  have hlimB : Filter.Tendsto (fun x => lrB x * Real.sqrt (Real.log x) / x)
-      Filter.atTop (nhds (∑' k : ℕ, lrG k * (α / 2) / (k : ℝ) ^ 2)) :=
+  have hlimB : 𝒥 (fun x => lrB x * 𝒣 (𝒝 x) / x)
+      𝒤 (nhds (∑' k : ℕ, lrG k * (α / 2) / (k : ℝ) ^ 2)) :=
     hlim.congr' heq
   have hS := lr_G_div_sq_tsum_pos
   have htsum_eq : (∑' k : ℕ, lrG k * (α / 2) / (k : ℝ) ^ 2)
@@ -7254,24 +7073,23 @@ private lemma lr_B_tendsto (α : ℝ) (hα : 0 < α)
 
 /-- `√(log x) / x` tends to `0`. -/
 private lemma lr_sqrt_log_div_tendsto :
-    Filter.Tendsto (fun x : ℝ => Real.sqrt (Real.log x) / x)
-      Filter.atTop (nhds 0) := by
-  have hbound : ∀ᶠ x : ℝ in Filter.atTop,
-      ‖Real.sqrt (Real.log x) / x‖ ≤ x ^ ((-1 / 2 : ℝ)) := by
-    filter_upwards [Filter.eventually_ge_atTop 1] with x hx
+    𝒥 (fun x : ℝ => 𝒣 (𝒝 x) / x)
+      𝒤 (nhds 0) := by
+  have hbound : ∀ᶠ x : ℝ in 𝒤,
+      ‖𝒣 (𝒝 x) / x‖ ≤ x ^ ((-1 / 2 : ℝ)) := by
+    filter_upwards [𝒧 1] with x hx
     have hxpos : (0 : ℝ) < x := lt_of_lt_of_le zero_lt_one hx
-    have hle : Real.sqrt (Real.log x) ≤ Real.sqrt x :=
-      Real.sqrt_le_sqrt (Real.log_le_self hxpos.le)
-    have e : Real.sqrt x / x = x ^ ((-1 / 2 : ℝ)) := by
+    have hle : 𝒣 (𝒝 x) ≤ 𝒣 x := 𝓖 (𝕣 hxpos.le)
+    have e : 𝒣 x / x = x ^ ((-1 / 2 : ℝ)) := by
       have esub : ((1 / 2 : ℝ) - 1) = -1 / 2 := by norm_num
-      rw [Real.sqrt_eq_rpow, ← esub, Real.rpow_sub hxpos, Real.rpow_one]
-    rw [Real.norm_eq_abs,
-      abs_of_nonneg (div_nonneg (Real.sqrt_nonneg _) hxpos.le)]
-    calc Real.sqrt (Real.log x) / x ≤ Real.sqrt x / x :=
+      rw [𝓻, ← esub, 𝕄 hxpos, 𝔋]
+    rw [𝒯,
+      abs_of_nonneg (div_nonneg (𝓂 _) hxpos.le)]
+    calc 𝒣 (𝒝 x) / x ≤ 𝒣 x / x :=
           div_le_div_of_nonneg_right hle hxpos.le
       _ = x ^ ((-1 / 2 : ℝ)) := e
-  have hg : Filter.Tendsto (fun x : ℝ => x ^ ((-1 / 2 : ℝ)))
-      Filter.atTop (nhds 0) := by
+  have hg : 𝒥 (fun x : ℝ => x ^ ((-1 / 2 : ℝ)))
+      𝒤 (nhds 0) := by
     have h := tendsto_rpow_neg_atTop (show (0 : ℝ) < 1 / 2 by norm_num)
     have e : ((-1 / 2 : ℝ)) = -((1 / 2 : ℝ)) := by norm_num
     rw [e]
@@ -7307,49 +7125,49 @@ section
 Proves `Wanted` entry `landau_ramanujan_asymptotic`. -/
 theorem landau_ramanujan_asymptotic :
     ∃ c₀ : ℝ, 0 < c₀ ∧
-      Asymptotics.IsEquivalent (Filter.atTop : Filter ℝ)
+      Asymptotics.IsEquivalent (𝒤 : Filter ℝ)
         (fun x : ℝ =>
-          ((Set.ncard {m : ℕ | (m : ℝ) ≤ x ∧ ∃ a b : ℕ, m = a ^ 2 + b ^ 2} : ℕ) : ℝ))
-        (fun x : ℝ => c₀ * x / Real.sqrt (Real.log x)) := by
+          ((𝔑 {m : ℕ | (m : ℝ) ≤ x ∧ ∃ a b : ℕ, m = a ^ 2 + b ^ 2} : ℕ) : ℝ))
+        (fun x : ℝ => c₀ * x / 𝒣 (𝒝 x)) := by
   obtain ⟨α, hαpos, hA⟩ := lr_A_tendsto
   have hH := lr_count_tendsto α hA
   obtain ⟨c₀, hc₀pos, hB⟩ := lr_B_tendsto α hαpos hH
-  have hcount : ∀ᶠ x : ℝ in Filter.atTop,
-      ((Set.ncard {m : ℕ | (m : ℝ) ≤ x ∧ ∃ a b : ℕ, m = a ^ 2 + b ^ 2} : ℕ) : ℝ)
+  have hcount : ∀ᶠ x : ℝ in 𝒤,
+      ((𝔑 {m : ℕ | (m : ℝ) ≤ x ∧ ∃ a b : ℕ, m = a ^ 2 + b ^ 2} : ℕ) : ℝ)
         = lrB x + 1 := by
-    filter_upwards [Filter.eventually_ge_atTop 0] with x hx
+    filter_upwards [𝒧 0] with x hx
     have h1 := lr_ncard_eq hx
     have h2 := lr_twoSq_count_eq hx
-    rw [h1, Nat.cast_add, Nat.cast_one, h2]
-  have hratio : Filter.Tendsto
-      (fun x : ℝ => ((Set.ncard {m : ℕ | (m : ℝ) ≤ x ∧
+    rw [h1, 𝕐, 𝕏, h2]
+  have hratio : 𝒥
+      (fun x : ℝ => ((𝔑 {m : ℕ | (m : ℝ) ≤ x ∧
         ∃ a b : ℕ, m = a ^ 2 + b ^ 2} : ℕ) : ℝ)
-        / (c₀ * x / Real.sqrt (Real.log x)))
-      Filter.atTop (nhds 1) := by
-    have heq : (fun x : ℝ => ((Set.ncard {m : ℕ | (m : ℝ) ≤ x ∧
+        / (c₀ * x / 𝒣 (𝒝 x)))
+      𝒤 (nhds 1) := by
+    have heq : (fun x : ℝ => ((𝔑 {m : ℕ | (m : ℝ) ≤ x ∧
           ∃ a b : ℕ, m = a ^ 2 + b ^ 2} : ℕ) : ℝ)
-          / (c₀ * x / Real.sqrt (Real.log x)))
-        =ᶠ[Filter.atTop]
-        (fun x : ℝ => (lrB x * Real.sqrt (Real.log x) / x
-          + Real.sqrt (Real.log x) / x) / c₀) := by
-      filter_upwards [Filter.eventually_gt_atTop 1, hcount] with x hx1 hcx
-      have hlog : (0 : ℝ) < Real.log x := Real.log_pos hx1
-      have hsq : Real.sqrt (Real.log x) ≠ 0 :=
-        ne_of_gt (Real.sqrt_pos.mpr hlog)
+          / (c₀ * x / 𝒣 (𝒝 x)))
+        =ᶠ[𝒤]
+        (fun x : ℝ => (lrB x * 𝒣 (𝒝 x) / x
+          + 𝒣 (𝒝 x) / x) / c₀) := by
+      filter_upwards [𝓃 1, hcount] with x hx1 hcx
+      have hlog : (0 : ℝ) < 𝒝 x := 𝓑 hx1
+      have hsq : 𝒣 (𝒝 x) ≠ 0 :=
+        ne_of_gt (𝒻.mpr hlog)
       have hxx : x ≠ 0 := ne_of_gt (lt_trans zero_lt_one hx1)
       have hc : c₀ ≠ 0 := ne_of_gt hc₀pos
       rw [hcx]
       field_simp
-    have hB' : Filter.Tendsto
-        (fun x : ℝ => lrB x * Real.sqrt (Real.log x) / x
-          + Real.sqrt (Real.log x) / x)
-        Filter.atTop (nhds (c₀ + 0)) :=
+    have hB' : 𝒥
+        (fun x : ℝ => lrB x * 𝒣 (𝒝 x) / x
+          + 𝒣 (𝒝 x) / x)
+        𝒤 (nhds (c₀ + 0)) :=
       hB.add lr_sqrt_log_div_tendsto
     rw [add_zero] at hB'
-    have hdiv : Filter.Tendsto
-        (fun x : ℝ => (lrB x * Real.sqrt (Real.log x) / x
-          + Real.sqrt (Real.log x) / x) / c₀)
-        Filter.atTop (nhds (c₀ / c₀)) :=
+    have hdiv : 𝒥
+        (fun x : ℝ => (lrB x * 𝒣 (𝒝 x) / x
+          + 𝒣 (𝒝 x) / x) / c₀)
+        𝒤 (nhds (c₀ / c₀)) :=
       hB'.div_const c₀
     have hc0 : c₀ ≠ 0 := ne_of_gt hc₀pos
     rw [div_self hc0] at hdiv
@@ -7372,7 +7190,7 @@ private lemma qneg (p : ℝ × ℝ) (h : p ∈ Q) : -p ∈ Q := by
   exact ⟨⟨by dsimp; linarith, by dsimp; linarith⟩, ⟨by dsimp; linarith, by dsimp; linarith⟩⟩
 
 private lemma volumeQ : volume Q = 4 := by
-  rw [Measure.volume_eq_prod ℝ ℝ, Measure.prod_prod, Real.volume_Icc]
+  rw [Measure.volume_eq_prod ℝ ℝ, Measure.prod_prod, Ē]
   norm_num
 
 private lemma closedC (r a b : ℝ) : IsClosed (covered r a b) :=
@@ -7400,7 +7218,7 @@ theorem inside (r a b : ℝ) (h : a ^ 2 + b ^ 2 + 2 ≤ r ^ 2) :
   have m := (measure_mono (μ := volume) split).trans (measure_union_le C D)
   rw [volumeQ, show volume D = volume C from flipVolume r a b] at m
   by_contra! bad
-  exact (not_lt_of_ge m) (by simpa only [show (4 : ENNReal) = 2+2 by norm_num] using ENNReal.add_lt_add bad bad)
+  exact (not_lt_of_ge m) (by simpa only [show (4 : ENNReal) = 2+2 by norm_num] using 𝖈 bad bad)
 
 theorem outside (r a b : ℝ) (h : r ^ 2 < a ^ 2 + b ^ 2) :
     volume (covered r a b) < 2 := by
@@ -7444,7 +7262,7 @@ theorem outside (r a b : ℝ) (h : r ^ 2 < a ^ 2 + b ^ 2) :
   have four : (4 : ENNReal) ≤ volume C + volume C := by
     simpa only [show (4 : ENNReal) = 2+2 by norm_num] using add_le_add bad bad
   have big : (4 : ENNReal) + volume O ≤ 4 := (add_le_add_left four _).trans m
-  have hr := ENNReal.add_lt_add_left (by norm_num : (4 : ENNReal) ≠ ⊤) opos
+  have hr := 𝖇 (by norm_num                       : (4 : ENNReal) ≠ ⊤) opos
   exact (not_lt_of_ge big) (by simpa only [add_zero] using hr)
 
 end PixelDisk
@@ -7475,10 +7293,10 @@ private lemma outsideFilter (n i j : ℕ)
 
 theorem count_le (n : ℕ) : halfCount n ≤ centerCount n := by
   classical
-  apply Finset.card_le_card
+  apply ĉ
   intro ij hij
-  obtain ⟨hr, hv⟩ := Finset.mem_filter.mp hij
-  exact Finset.mem_filter.mpr ⟨hr, outsideFilter n ij.1 ij.2 hv⟩
+  obtain ⟨hr, hv⟩ := 𝒶.mp hij
+  exact 𝒶.mpr ⟨hr, outsideFilter n ij.1 ij.2 hv⟩
 
 theorem shell (n : ℕ) (h : halfCount n ≠ centerCount n) :
     ∃ i j : ℕ, offset n i ^ 2 + offset n j ^ 2 + 1 = (n : ℤ) ^ 2 := by
@@ -7488,7 +7306,7 @@ theorem shell (n : ℕ) (h : halfCount n ≠ centerCount n) :
   unfold halfCount centerCount
   congr 1
   ext ij
-  simp only [Finset.mem_filter]
+  simp only [𝒶]
   refine and_congr_right (fun _ => ⟨outsideFilter n ij.1 ij.2, ?_⟩)
   intro hcenter
   have hgap : offset n ij.1 ^ 2 + offset n ij.2 ^ 2 + 2 ≤ (n : ℤ)^2 := by
@@ -7507,17 +7325,17 @@ theorem shell_rep {k : ℕ} {a b : ℤ} (h : a^2+b^2+1=((k:ℤ)+1)^2) :
     zify
     simp only [Int.natCast_natAbs, sq_abs]
     nlinarith
-  apply Nat.eq_sq_add_sq_iff.mpr
+  apply 𝔃.mpr
   intro q hq hmod
-  obtain ⟨hprime, hdiv, hk⟩ := Nat.mem_primeFactors.mp hq
+  obtain ⟨hprime, hdiv, hk⟩ := 𝓋.mp hq
   letI : Fact q.Prime := ⟨hprime⟩
   have hnodiv : ¬q ∣ k+2 := by
     intro hd
     have h2 : q ∣ 2 := by simpa using Nat.dvd_sub hd hdiv
-    have := Nat.le_of_dvd (by decide : 0 < 2) h2
+    have := 𝕊 (by decide             : 0 < 2) h2
     omega
-  have hv := Nat.eq_sq_add_sq_iff.mp hp q
-    (Nat.mem_primeFactors.mpr ⟨hprime, dvd_mul_of_dvd_left hdiv _, mul_ne_zero hk (by omega)⟩) hmod
+  have hv := 𝔃.mp hp q
+    (𝓋.mpr ⟨hprime, dvd_mul_of_dvd_left hdiv _, mul_ne_zero hk (by omega)⟩) hmod
   simpa [padicValNat.mul hk (by omega : k+2≠0),padicValNat.eq_zero_of_not_dvd hnodiv] using hv
 end PixelDisk
 
@@ -7527,35 +7345,35 @@ open Filter Topology Set
 theorem density_shell (E : ℕ → Prop) [DecidablePred E]
     (exception : ∀ k, E k → ∃ u v : ℕ, k = u ^ 2 + v ^ 2)
     (landau : ∃ c : ℝ, 0 < c ∧ Asymptotics.IsEquivalent (atTop : Filter ℝ)
-      (fun x : ℝ => ((Set.ncard {m : ℕ | (m : ℝ) ≤ x ∧ ∃ a b : ℕ, m = a ^ 2 + b ^ 2} : ℕ) : ℝ))
-      (fun x : ℝ => c * x / Real.sqrt (Real.log x))) :
-    Tendsto (fun n : ℕ => (((Finset.range n).filter E).card : ℝ) / n) atTop (𝓝 0) := by
+      (fun x : ℝ => ((𝔑 {m : ℕ | (m : ℝ) ≤ x ∧ ∃ a b : ℕ, m = a ^ 2 + b ^ 2} : ℕ) : ℝ))
+      (fun x : ℝ => c * x / 𝒣 (𝒝 x))) :
+    Tendsto (fun n : ℕ => (((𝔏 n).filter E).card : ℝ) / n) atTop (𝓝 0) := by
   obtain ⟨c, hc, equiv⟩ := landau
-  let B (x : ℝ) := Set.ncard {m : ℕ | (m : ℝ) ≤ x ∧ ∃ a b : ℕ, m = a ^ 2 + b ^ 2}
-  have nonzero : ∀ᶠ x : ℝ in atTop, c * x / Real.sqrt (Real.log x) ≠ 0 := by
+  let B (x : ℝ) := 𝔑 {m : ℕ | (m : ℝ) ≤ x ∧ ∃ a b : ℕ, m = a ^ 2 + b ^ 2}
+  have nonzero : ∀ᶠ x : ℝ in atTop, c * x / 𝒣 (𝒝 x) ≠ 0 := by
     filter_upwards [eventually_gt_atTop (1 : ℝ)] with x hx
-    exact (div_pos (mul_pos hc (by linarith)) (Real.sqrt_pos.mpr (Real.log_pos hx))).ne'
-  have ratio : Tendsto (fun x : ℝ => (B x : ℝ) / (c * x / Real.sqrt (Real.log x))) atTop (𝓝 1) :=
+    exact (div_pos (mul_pos hc (by linarith)) (𝒻.mpr (𝓑 hx))).ne'
+  have ratio : Tendsto (fun x : ℝ => (B x : ℝ) / (c * x / 𝒣 (𝒝 x))) atTop (𝓝 1) :=
     (Asymptotics.isEquivalent_iff_tendsto_one nonzero).mp equiv
-  have root := Real.tendsto_sqrt_atTop.comp Real.tendsto_log_atTop
-  have scale : Tendsto (fun x : ℝ => c / Real.sqrt (Real.log x)) atTop (𝓝 0) :=
+  have root := ē.comp 𝓚
+  have scale : Tendsto (fun x : ℝ => c / 𝒣 (𝒝 x)) atTop (𝓝 0) :=
     tendsto_const_nhds.div_atTop root
   have dens : Tendsto (fun x : ℝ => (B x : ℝ)/x) atTop (𝓝 0) := by
     have prod := ratio.mul scale
     rw [one_mul] at prod
     refine prod.congr' ?_
     filter_upwards [eventually_gt_atTop (1 : ℝ)] with x hx
-    have hs := (Real.sqrt_pos.mpr (Real.log_pos hx)).ne'
+    have hs := (𝒻.mpr (𝓑 hx)).ne'
     field_simp
-  have bound (n : ℕ) : ((Finset.range n).filter E).card ≤ B n := by
-    rw [← Set.ncard_coe_finset]
+  have bound (n : ℕ) : ((𝔏 n).filter E).card ≤ B n := by
+    rw [← 𝕘]
     apply Set.ncard_le_ncard
     · intro m hm
-      obtain ⟨hmn, hme⟩ := Finset.mem_filter.mp hm
-      exact ⟨by exact_mod_cast (Finset.mem_range.mp hmn).le, exception m hme⟩
+      obtain ⟨hmn, hme⟩ := 𝒶.mp hm
+      exact ⟨by exact_mod_cast (𝔨.mp hmn).le, exception m hme⟩
     · apply (Set.finite_Iic n).subset
       exact fun m h => by exact_mod_cast h.1
-  have castbound (n : ℕ) : (((Finset.range n).filter E).card : ℝ) ≤ (B n : ℝ) := by exact_mod_cast bound n
+  have castbound (n : ℕ) : (((𝔏 n).filter E).card : ℝ) ≤ (B n : ℝ) := by exact_mod_cast bound n
   exact squeeze_zero (fun _ => by positivity)
     (fun n => div_le_div_of_nonneg_right (castbound n) (by positivity))
     (dens.comp tendsto_natCast_atTop_atTop)
@@ -7571,4 +7389,4 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a051233.main := by
   intro k hk
   obtain ⟨i, j, h⟩ := PixelDisk.shell (k+1) hk
   apply PixelDisk.shell_rep
-  simpa only [Nat.cast_add, Nat.cast_one] using h
+  simpa only [𝕐, 𝕏] using h

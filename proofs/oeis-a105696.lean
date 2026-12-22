@@ -14,14 +14,10 @@ open PowerSeries
 
 theorem c_succ (f : ℚ⟦X⟧) (c : ℚ) (m : ℕ) :
     coeff (m + 1) (f * (1 - C c * X)) = coeff (m + 1) f - c * coeff m f := by
-  rw [mul_sub, mul_one, map_sub, mul_comm (C c) X, ← mul_assoc, PowerSeries.coeff_mul_C,
-    PowerSeries.coeff_succ_mul_X]
-  ring
+  simp [mul_sub, mul_comm (C c) X, ← mul_assoc, PowerSeries.coeff_succ_mul_X, mul_comm]
 
 theorem c_zero (f : ℚ⟦X⟧) (c : ℚ) : coeff 0 (f * (1 - C c * X)) = coeff 0 f := by
-  rw [mul_sub, mul_one, map_sub, mul_comm (C c) X, ← mul_assoc, PowerSeries.coeff_mul_C,
-    PowerSeries.coeff_zero_mul_X]
-  ring
+  simp [mul_sub, mul_comm (C c) X, ← mul_assoc]
 
 theorem ode (F : ℚ⟦X⟧) (hF : F ^ 2 * (1 - 3 * X) = (1 - X) ^ 2 * (1 + X)) :
     derivative ℚ F * (1 - C 1 * X) * (1 - C (-1) * X) * (1 - C 3 * X) =
@@ -69,10 +65,6 @@ end A105696Aux
 theorem OMA.solution : type_of% @OMA.S_oeis_a105696.main := by
   intro F hF _ n hn
   obtain ⟨j, rfl⟩ : ∃ j, n = j + 1 + 1 + 1 := ⟨n - 3, by omega⟩
-  have e1 : j + 1 + 1 + 1 - 1 = j + 1 + 1 := rfl
-  have e2 : j + 1 + 1 + 1 - 2 = j + 1 := rfl
-  have e3 : j + 1 + 1 + 1 - 3 = j := rfl
-  rw [e1, e2, e3]
   cases j with
   | zero =>
     push_cast

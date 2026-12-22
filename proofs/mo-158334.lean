@@ -9,47 +9,47 @@ open OMA.S_mo_158334
 
 variable {V : Type*} {G : SimpleGraph V}
 
-private def trace {x : V} {n : ℕ} (p : Paths G x n) : List V := p.walk.support
+private def q0 {x : V} {n : ℕ} (p : Paths G x n) : List V := p.walk.support
 
-private theorem trace_injective {x : V} {n : ℕ} :
-    Function.Injective (trace (G := G) (x := x) (n := n)) := by
+private theorem q1 {x : V} {n : ℕ} :
+    Function.Injective (q0 (G := G) (x := x) (n := n)) := by
   rintro ⟨v, p, hp, hl⟩ ⟨w, q, hq, hm⟩ he
   have huv : v = w := by
     apply Option.some.inj
-    simpa only [trace, List.getLast?_eq_some_getLast (Walk.support_ne_nil _),
+    simpa only [q0, List.getLast?_eq_some_getLast (Walk.support_ne_nil _),
       Walk.getLast_support] using congrArg List.getLast? he
   subst w
   have hpq : p = q := Walk.support_injective he
   subst q
   rfl
 
-private def peel {x : V} {n : ℕ} (p : Paths G x (n + 1)) :
+private def q2 {x : V} {n : ℕ} (p : Paths G x (n + 1)) :
     Σ y : G.neighborSet x, Paths G y n := by
   rcases p with ⟨v, p, hp, hl⟩
   cases p with
   | nil => simp at hl
   | cons h q => exact ⟨⟨_, h⟩, _, q, hp.of_cons, Nat.succ.inj hl⟩
 
-private theorem peel_injective {x : V} {n : ℕ} :
-    Function.Injective (peel (G := G) (x := x) (n := n)) := by
+private theorem q3 {x : V} {n : ℕ} :
+    Function.Injective (q2 (G := G) (x := x) (n := n)) := by
   let restore (p : Σ y : G.neighborSet x, Paths G y n) : List V :=
-    x :: trace p.2
-  have h (p : Paths G x (n + 1)) : restore (peel p) = trace p := by
+    x :: q0 p.2
+  have h (p : Paths G x (n + 1)) : restore (q2 p) = q0 p := by
     rcases p with ⟨v, p, hp, hl⟩
     cases p with
     | nil => simp at hl
     | cons h q => rfl
   intro p q he
-  apply trace_injective
+  apply q1
   rw [← h p, ← h q, he]
 
-private theorem finitePaths [G.LocallyFinite] (n : ℕ) (x : V) : Finite (Paths G x n) := by
+private theorem q4 [G.LocallyFinite] (n : ℕ) (x : V) : Finite (Paths G x n) := by
   induction n generalizing x with
   | zero =>
     apply Finite.of_injective (fun _ : Paths G x 0 => ())
     intro p q _
-    apply trace_injective
-    have h (r : Paths G x 0) : trace r = [x] := by
+    apply q1
+    have h (r : Paths G x 0) : q0 r = [x] := by
       rcases r with ⟨v, p, _, hl⟩
       cases p with
       | nil => rfl
@@ -57,84 +57,84 @@ private theorem finitePaths [G.LocallyFinite] (n : ℕ) (x : V) : Finite (Paths 
     rw [h p, h q]
   | succ n ih =>
     letI (y : G.neighborSet x) : Finite (Paths G y n) := ih y
-    exact Finite.of_injective peel peel_injective
+    exact Finite.of_injective q2 q3
 
-private def splitPath {x : V} {n m : ℕ} (p : Paths G x (n + m)) :
+private def q5 {x : V} {n m : ℕ} (p : Paths G x (n + m)) :
     Σ q : Paths G x n, Paths G q.endpoint m :=
   let q : Paths G x n := ⟨p.walk.getVert n, p.walk.take n, p.path.take n,
     by rw [Walk.take_length, p.length, min_eq_left (Nat.le_add_right n m)]⟩
   ⟨q, p.endpoint, p.walk.drop n, p.path.drop n, by rw [Walk.drop_length, p.length]; omega⟩
 
-private theorem splitPath_injective {x : V} {n m : ℕ} :
-    Function.Injective (splitPath (G := G) (x := x) (n := n) (m := m)) := by
+private theorem q6 {x : V} {n m : ℕ} :
+    Function.Injective (q5 (G := G) (x := x) (n := n) (m := m)) := by
   let restore (q : Σ q : Paths G x n, Paths G q.endpoint m) : List V :=
     (q.1.walk.append q.2.walk).support
-  have he (p : Paths G x (n + m)) : restore (splitPath p) = trace p := by
+  have he (p : Paths G x (n + m)) : restore (q5 p) = q0 p := by
     change ((p.walk.take n).append (p.walk.drop n)).support = p.walk.support
     rw [Walk.append_take_drop_eq]
   intro p q h
-  apply trace_injective
+  apply q1
   rw [← he p, ← he q, h]
 
-private def mapPath {x : V} {n : ℕ} (e : G ≃g G) (p : Paths G x n) :
+private def q7 {x : V} {n : ℕ} (e : G ≃g G) (p : Paths G x n) :
     Paths G (e x) n :=
   ⟨e p.endpoint, p.walk.map e.toHom, p.path.map e.injective, by simpa using p.length⟩
 
-private theorem walkCount_map (e : G ≃g G) (x : V) (n : ℕ) :
+private theorem q8 (e : G ≃g G) (x : V) (n : ℕ) :
     walkCount G (e x) n = walkCount G x n := by
-  let back (p : Paths G (e x) n) : Paths G x n := e.symm_apply_apply x ▸ mapPath e.symm p
-  have hmap (e : G ≃g G) {v : V} (p : Paths G v n) : trace (mapPath e p) = (trace p).map e := by
-    simp [trace, mapPath, Walk.support_map]
-  have hback (p : Paths G (e x) n) : trace (back p) = (trace p).map e.symm := by
+  let back (p : Paths G (e x) n) : Paths G x n := e.symm_apply_apply x ▸ q7 e.symm p
+  have hmap (e : G ≃g G) {v : V} (p : Paths G v n) : q0 (q7 e p) = (q0 p).map e := by
+    simp [q0, q7, Walk.support_map]
+  have hback (p : Paths G (e x) n) : q0 (back p) = (q0 p).map e.symm := by
     unfold back
-    have hs {v w : V} (h : v = w) (p : Paths G v n) : trace (h ▸ p : Paths G w n) = trace p := by
+    have hs {v w : V} (h : v = w) (p : Paths G v n) : q0 (h ▸ p : Paths G w n) = q0 p := by
       subst w
       rfl
     rw [hs, hmap]
   symm
   exact Nat.card_congr
-    ⟨mapPath e, back, fun p => trace_injective (by rw [hback, hmap, List.map_map]; simp [Function.comp_def]),
-      fun p => trace_injective (by rw [hmap, hback, List.map_map]; simp [Function.comp_def])⟩
+    ⟨q7 e, back, fun p => q1 (by rw [hback, hmap, List.map_map]; simp [Function.comp_def]),
+      fun p => q1 (by rw [hmap, hback, List.map_map]; simp [Function.comp_def])⟩
 
-private noncomputable def maximum (G : SimpleGraph V) (s : Finset V) (n : ℕ) : ℕ :=
+private noncomputable def q9 (G : SimpleGraph V) (s : Finset V) (n : ℕ) : ℕ :=
   s.sup fun x => walkCount G x n
 
-private theorem count_le_maximum {s : Finset V}
+private theorem q10 {s : Finset V}
     (hs : ∀ x : V, ∃ y ∈ s, ∃ e : G ≃g G, e y = x) (x : V) (n : ℕ) :
-    walkCount G x n ≤ maximum G s n := by
+    walkCount G x n ≤ q9 G s n := by
   obtain ⟨y, hy, e, rfl⟩ := hs x
-  rw [walkCount_map]
+  rw [q8]
   exact Finset.le_sup (f := fun v : V => walkCount G v n) hy
 
-private theorem count_split [G.LocallyFinite] (x : V) (n m : ℕ) {B : ℕ}
+private theorem q11 [G.LocallyFinite] (x : V) (n m : ℕ) {B : ℕ}
     (hB : ∀ y, walkCount G y m ≤ B) :
     walkCount G x (n + m) ≤ walkCount G x n * B := by
   classical
-  letI : Finite (Paths G x n) := finitePaths n x
+  letI : Finite (Paths G x n) := q4 n x
   letI : Fintype (Paths G x n) := Fintype.ofFinite _
-  letI (p : Paths G x n) : Finite (Paths G p.endpoint m) := finitePaths m _
+  letI (p : Paths G x n) : Finite (Paths G p.endpoint m) := q4 m _
   calc
     _ ≤ Nat.card (Σ q : Paths G x n, Paths G q.endpoint m) :=
-      Nat.card_le_card_of_injective splitPath splitPath_injective
+      Nat.card_le_card_of_injective q5 q6
     _ = ∑ q : Paths G x n, walkCount G q.endpoint m := Nat.card_sigma
     _ ≤ ∑ _ : Paths G x n, B := Finset.sum_le_sum (fun _ _ => hB _)
     _ = _ := by simp [walkCount, Nat.card_eq_fintype_card]
 
-private theorem maximum_submul [G.LocallyFinite] {s : Finset V}
+private theorem q12 [G.LocallyFinite] {s : Finset V}
     (hs : ∀ x : V, ∃ y ∈ s, ∃ e : G ≃g G, e y = x) (n m : ℕ) :
-    maximum G s (n + m) ≤ maximum G s n * maximum G s m := by
+    q9 G s (n + m) ≤ q9 G s n * q9 G s m := by
   apply Finset.sup_le
   intro x _
-  exact (count_split x n m (fun y => count_le_maximum hs y m)).trans
-    (Nat.mul_le_mul_right _ (count_le_maximum hs x n))
+  exact (q11 x n m (fun y => q10 hs y m)).trans
+    (Nat.mul_le_mul_right _ (q10 hs x n))
 
-private theorem count_positive [G.LocallyFinite] [Infinite V] (hG : G.Connected)
+private theorem q13 [G.LocallyFinite] [Infinite V] (hG : G.Connected)
     (x : V) (n : ℕ) : 0 < walkCount G x n := by
   let F : Set V := ⋃ m : Fin (n + 1), Set.range (fun p : Paths G x m => p.endpoint)
   have hF : F.Finite := by
     apply Set.finite_iUnion
     intro m
-    letI : Finite (Paths G x m) := finitePaths _ _
+    letI : Finite (Paths G x m) := q4 _ _
     exact Set.finite_range _
   have hFn : ∃ y, y ∉ F := hF.exists_notMem
   obtain ⟨y, hy⟩ := hFn
@@ -146,10 +146,10 @@ private theorem count_positive [G.LocallyFinite] [Infinite V] (hG : G.Connected)
     exact hy hy'
   letI : Nonempty (Paths G x n) :=
     ⟨⟨p.getVert n, p.take n, hp.take n, by rw [Walk.take_length, min_eq_left hlen]⟩⟩
-  letI : Finite (Paths G x n) := finitePaths _ _
+  letI : Finite (Paths G x n) := q4 _ _
   exact Nat.card_pos
 
-private theorem append_path {x z y : V} {p : G.Walk x z} {q : G.Walk z y}
+private theorem q14 {x z y : V} {p : G.Walk x z} {q : G.Walk z y}
     (hp : p.IsPath) (hq : q.IsPath)
     (h : ∀ v ∈ p.support, v ∈ q.support → v = z) :
     (p.append q).IsPath := by
@@ -161,19 +161,19 @@ private theorem append_path {x z y : V} {p : G.Walk x z} {q : G.Walk z y}
   have hvz := h v hv (List.mem_of_mem_tail hw)
   exact hq'.1 (hvz ▸ hw)
 
-private abbrev JunctionCode {x y : V} (p : G.Walk x y) (N : ℕ) :=
+private abbrev q15 {x y : V} (p : G.Walk x y) (N : ℕ) :=
   Σ i : Fin (p.length + 1), Σ j : Fin (N + 1),
     Paths G x ((i : ℕ) + (j : ℕ)) × Paths G x ((i : ℕ) + (N - (j : ℕ)))
 
-private theorem peel_support {x z y : V} (p : G.Walk x z) (q : G.Walk z y) :
+private theorem q16 {x z y : V} (p : G.Walk x z) (q : G.Walk z y) :
     (p.append q).support.drop p.length = q.support := by
   rw [Walk.support_append_eq_support_dropLast_append]
   have h : p.support.dropLast.length = p.length := by simp
   nth_rw 1 [← h]
   exact List.drop_left
 
-private noncomputable def encodeJunction {x y : V} (p : G.Walk x y) (hp : p.IsPath)
-    {N : ℕ} (q : Paths G y N) : JunctionCode p N := by
+private noncomputable def q17 {x y : V} (p : G.Walk x y) (hp : p.IsPath)
+    {N : ℕ} (q : Paths G y N) : q15 p N := by
   classical
   have hex : ∃ i, p.getVert i ∈ q.walk.support :=
     ⟨p.length, by simpa using q.walk.start_mem_support⟩
@@ -197,8 +197,8 @@ private noncomputable def encodeJunction {x y : V} (p : G.Walk x y) (hp : p.IsPa
     have hik : i ≤ k := Nat.find_min' hex (hk.symm ▸ hq)
     exact hk.symm.trans (congrArg p.getVert (hki.antisymm hik))
   refine ⟨⟨i, by omega⟩, ⟨j, by omega⟩,
-    ⟨y, (p.take i).append left, append_path (hp.take i) ?_ ?_, ?_⟩,
-    ⟨q.endpoint, (p.take i).append right, append_path (hp.take i) ?_ ?_, ?_⟩⟩
+    ⟨y, (p.take i).append left, q14 (hp.take i) ?_ ?_, ?_⟩,
+    ⟨q.endpoint, (p.take i).append right, q14 (hp.take i) ?_ ?_, ?_⟩⟩
   · exact (Walk.isPath_reverse_iff _).2 (q.path.takeUntil hjoint)
   · intro v hv hleft
     apply hprefix v hv
@@ -210,12 +210,12 @@ private noncomputable def encodeJunction {x y : V} (p : G.Walk x y) (hp : p.IsPa
     exact hprefix v hv (q.walk.support_dropUntil_subset_support hjoint hright)
   · simp [Walk.take_length, min_eq_left hi, hright]
 
-private theorem encodeJunction_injective {x y : V} (p : G.Walk x y) (hp : p.IsPath)
-    (N : ℕ) : Function.Injective (encodeJunction p hp (N := N)) := by
+private theorem q18 {x y : V} (p : G.Walk x y) (hp : p.IsPath)
+    (N : ℕ) : Function.Injective (q17 p hp (N := N)) := by
   classical
-  let restore (r : JunctionCode p N) : List V :=
-    ((trace r.2.2.1).drop r.1).reverse ++ ((trace r.2.2.2).drop r.1).tail
-  have h (q : Paths G y N) : restore (encodeJunction p hp q) = trace q := by
+  let restore (r : q15 p N) : List V :=
+    ((q0 r.2.2.1).drop r.1).reverse ++ ((q0 r.2.2.2).drop r.1).tail
+  have h (q : Paths G y N) : restore (q17 p hp q) = q0 q := by
     have hex : ∃ i, p.getVert i ∈ q.walk.support :=
       ⟨p.length, by simpa using q.walk.start_mem_support⟩
     let i := Nat.find hex
@@ -224,31 +224,31 @@ private theorem encodeJunction_injective {x y : V} (p : G.Walk x y) (hp : p.IsPa
     have hlen : (p.take i).length = i := by rw [Walk.take_length, min_eq_left hi]
     change (((p.take i).append (q.walk.takeUntil _ hjoint).reverse).support.drop i).reverse ++
       (((p.take i).append (q.walk.dropUntil _ hjoint)).support.drop i).tail = q.walk.support
-    have hL := peel_support (p.take i) (q.walk.takeUntil (p.getVert i) hjoint).reverse
-    have hR := peel_support (p.take i) (q.walk.dropUntil (p.getVert i) hjoint)
+    have hL := q16 (p.take i) (q.walk.takeUntil (p.getVert i) hjoint).reverse
+    have hR := q16 (p.take i) (q.walk.dropUntil (p.getVert i) hjoint)
     rw [hlen] at hL hR
     rw [hL, hR, Walk.support_reverse, List.reverse_reverse, ← Walk.support_append, Walk.take_spec]
   intro q r hqr
-  apply trace_injective
+  apply q1
   rw [← h q, ← h r, hqr]
 
-private theorem connection_bound [G.LocallyFinite] {s : Finset V}
+private theorem q19 [G.LocallyFinite] {s : Finset V}
     (hs : ∀ x : V, ∃ y ∈ s, ∃ e : G ≃g G, e y = x)
     {A C : ℝ} (hA : 1 ≤ A) (hC : 1 ≤ C)
-    (hM : ∀ k, (maximum G s k : ℝ) ≤ C * A ^ k)
+    (hM : ∀ k, (q9 G s k : ℝ) ≤ C * A ^ k)
     {x y : V} (p : G.Walk x y) (hp : p.IsPath) (n : ℕ) :
     (walkCount G y (2 * n) : ℝ) ≤ (p.length + 1 : ℕ) * (2 * n + 1 : ℕ) *
       (C ^ 2 * A ^ (n + 2 * p.length) * (walkCount G x n : ℝ)) := by
   classical
-  letI (k : ℕ) : Finite (Paths G x k) := finitePaths _ _
+  letI (k : ℕ) : Finite (Paths G x k) := q4 _ _
   have hcap (k : ℕ) : (walkCount G x k : ℝ) ≤ C * A ^ k :=
-    (Nat.cast_le.mpr (count_le_maximum hs x k)).trans (hM _)
+    (Nat.cast_le.mpr (q10 hs x k)).trans (hM _)
   have hsplit (k : ℕ) (hk : n ≤ k) :
       (walkCount G x k : ℝ) ≤ (walkCount G x n : ℝ) * (C * A ^ (k - n)) := by
-    have hS := count_split x n (k - n) (fun y => count_le_maximum hs y (k - n))
+    have hS := q11 x n (k - n) (fun y => q10 hs y (k - n))
     rw [Nat.add_sub_of_le hk] at hS
     calc
-      _ ≤ (walkCount G x n : ℝ) * maximum G s (k - n) := by exact_mod_cast hS
+      _ ≤ (walkCount G x n : ℝ) * q9 G s (k - n) := by exact_mod_cast hS
       _ ≤ _ := by gcongr; exact hM _
   have hprod (i : Fin (p.length + 1)) (j : Fin (2 * n + 1)) :
       (walkCount G x ((i : ℕ) + (j : ℕ)) : ℝ) * walkCount G x ((i : ℕ) + (2 * n - (j : ℕ))) ≤
@@ -277,19 +277,19 @@ private theorem connection_bound [G.LocallyFinite] {s : Finset V}
     · rw [mul_comm]
       exact hb l k (Nat.add_comm _ _) (by omega)
   calc
-    _ ≤ (Nat.card (JunctionCode p (2 * n)) : ℝ) := by
-      exact_mod_cast Nat.card_le_card_of_injective (encodeJunction p hp)
-        (encodeJunction_injective p hp (2 * n))
+    _ ≤ (Nat.card (q15 p (2 * n)) : ℝ) := by
+      exact_mod_cast Nat.card_le_card_of_injective (q17 p hp)
+        (q18 p hp (2 * n))
     _ = ∑ i : Fin (p.length + 1), ∑ j : Fin (2 * n + 1),
         (walkCount G x ((i : ℕ) + (j : ℕ)) : ℝ) *
           walkCount G x ((i : ℕ) + (2 * n - (j : ℕ))) := by
-      simp [JunctionCode, Nat.card_sigma, Nat.card_prod, walkCount]
+      simp [q15, Nat.card_sigma, Nat.card_prod, walkCount]
     _ ≤ ∑ _ : Fin (p.length + 1), ∑ _ : Fin (2 * n + 1),
         C ^ 2 * A ^ (n + 2 * p.length) * (walkCount G x n : ℝ) :=
       Finset.sum_le_sum (fun i _ => Finset.sum_le_sum (fun j _ => hprod i j))
     _ = _ := by simp [mul_assoc]
 
-private theorem cap_from_limit {M : ℕ → ℕ} {a ε : ℝ} (ha : 0 ≤ a) (hε : 0 < ε)
+private theorem q20 {M : ℕ → ℕ} {a ε : ℝ} (ha : 0 ≤ a) (hε : 0 < ε)
     (hpos : ∀ n, 0 < M n)
     (hT : Tendsto (fun n : ℕ => Real.log (M n) / n) atTop (𝓝 a)) :
     ∃ C : ℝ, 1 ≤ C ∧ ∀ n, (M n : ℝ) ≤ C * Real.exp (a + ε) ^ n := by
@@ -315,7 +315,7 @@ private theorem cap_from_limit {M : ℕ → ℕ} {a ε : ℝ} (ha : 0 ≤ a) (h�
       one_le_pow₀ (Real.one_le_exp_iff.mpr (by linarith))
     exact hC'.trans (le_mul_of_one_le_right (zero_le_one.trans hC) hpow)
 
-private theorem log_correction (K : ℝ) :
+private theorem q21 (K : ℝ) :
     Tendsto (fun n : ℕ => (Real.log K + Real.log 3 + Real.log n) / (n : ℝ)) atTop (𝓝 0) := by
   have h1 : Tendsto (fun n : ℕ => (Real.log K + Real.log 3) / (n : ℝ)) atTop (𝓝 0) :=
     tendsto_const_nhds.div_atTop tendsto_natCast_atTop_atTop
@@ -325,21 +325,21 @@ private theorem log_correction (K : ℝ) :
         tendsto_natCast_atTop_atTop
   simpa only [← add_div, add_zero] using h1.add h2
 
-private theorem limit_all_roots [G.LocallyFinite] [Infinite V] (hG : G.Connected)
+private theorem q22 [G.LocallyFinite] [Infinite V] (hG : G.Connected)
     (s : Finset V) (hs : ∀ x : V, ∃ y ∈ s, ∃ e : G ≃g G, e y = x) :
     ∃ a : ℝ, ∀ x : V, Tendsto (fun n : ℕ => Real.log (walkCount G x n) / n) atTop (𝓝 a) := by
   classical
-  let M := maximum G s
+  let M := q9 G s
   have hpos (n : ℕ) : 0 < M n := by
     obtain ⟨x⟩ := hG.nonempty
-    exact (count_positive hG x n).trans_le (count_le_maximum hs x n)
+    exact (q13 hG x n).trans_le (q10 hs x n)
   have hposR (n : ℕ) : 0 < (M n : ℝ) := Nat.cast_pos.mpr (hpos n)
   let u : ℕ → ℝ := fun n => Real.log (M n)
   have hadd : Subadditive u := by
     intro n m
     rw [← Real.log_mul (hposR n).ne' (hposR m).ne']
     apply Real.log_le_log (hposR _)
-    exact_mod_cast maximum_submul hs n m
+    exact_mod_cast q12 hs n m
   have hnonneg (n : ℕ) : 0 ≤ u n / (n : ℝ) := by
     apply div_nonneg _ (Nat.cast_nonneg _)
     exact Real.log_nonneg (by exact_mod_cast Nat.succ_le_of_lt (hpos n))
@@ -350,13 +350,13 @@ private theorem limit_all_roots [G.LocallyFinite] [Infinite V] (hG : G.Connected
   have hU : Tendsto (fun n => u n / (n : ℝ)) atTop (𝓝 a) := hadd.tendsto_lim hbelow
   have ha : 0 ≤ a := ge_of_tendsto hU (Filter.Eventually.of_forall hnonneg)
   refine ⟨a, fun x => ?_⟩
-  have hxpos (n : ℕ) : 0 < (walkCount G x n : ℝ) := Nat.cast_pos.mpr (count_positive hG x n)
+  have hxpos (n : ℕ) : 0 < (walkCount G x n : ℝ) := Nat.cast_pos.mpr (q13 hG x n)
   apply tendsto_order.2
   constructor
   · intro b hb
     let ε := (a - b) / 2
     have hε : 0 < ε := by dsimp [ε]; linarith
-    obtain ⟨C, hC, hM⟩ := cap_from_limit ha hε hpos hU
+    obtain ⟨C, hC, hM⟩ := q20 ha hε hpos hU
     let A := Real.exp (a + ε)
     have hA : 1 ≤ A := Real.one_le_exp_iff.mpr (add_nonneg ha hε.le)
     let path (y : V) := (hG.exists_isPath x y).choose
@@ -378,14 +378,14 @@ private theorem limit_all_roots [G.LocallyFinite] [Infinite V] (hG : G.Connected
       have hterm : term y ≤ ∑ v ∈ s, term v :=
         Finset.single_le_sum (fun v _ => show 0 ≤ term v by dsimp [term]; positivity) hy
       have hk : term y ≤ K := hterm.trans (by change _ ≤ 1 + ∑ v ∈ s, term v; linarith)
-      refine (connection_bound hs hA hC hM (path y) (hpath y) n).trans ?_
+      refine (q19 hs hA hC hM (path y) (hpath y) n).trans ?_
       push_cast
       rw [pow_add]
       calc
         _ = ((((path y).length + 1 : ℕ) : ℝ) * (C ^ 2 * A ^ (2 * (path y).length))) *
             (2 * (n : ℝ) + 1) * A ^ n * (walkCount G x n : ℝ) := by push_cast; ring
         _ ≤ _ := by gcongr
-    have hError := (log_correction K).eventually_lt_const (sub_pos.mpr (show b < a - ε by
+    have hError := (q21 K).eventually_lt_const (sub_pos.mpr (show b < a - ε by
       dsimp [ε]
       linarith))
     filter_upwards [eventually_gt_atTop (0 : ℕ), hError] with n hn herr
@@ -409,7 +409,7 @@ private theorem limit_all_roots [G.LocallyFinite] [Infinite V] (hG : G.Connected
   · intro b hb
     filter_upwards [hU.eventually_lt_const hb] with n hn
     refine lt_of_le_of_lt (div_le_div_of_nonneg_right ?_ (Nat.cast_nonneg _)) hn
-    exact Real.log_le_log (hxpos n) (Nat.cast_le.mpr (count_le_maximum hs x n))
+    exact Real.log_le_log (hxpos n) (Nat.cast_le.mpr (q10 hs x n))
 
 end OMA.X_mo_158334
 
@@ -417,10 +417,10 @@ open OMA.S_mo_158334 OMA.X_mo_158334 in
 theorem OMA.solution : type_of% @OMA.S_mo_158334.main := by
   intro V _ G _ hG hs
   obtain ⟨s, hs⟩ := hs
-  obtain ⟨a, ha⟩ := limit_all_roots hG s hs
+  obtain ⟨a, ha⟩ := q22 hG s hs
   refine ⟨Real.exp a, fun x => ?_⟩
   apply (Real.continuous_exp.continuousAt.tendsto.comp (ha x)).congr'
   exact Filter.Eventually.of_forall fun n => by
-    have hp : 0 < (walkCount G x n : ℝ) := Nat.cast_pos.mpr (count_positive hG x n)
+    have hp : 0 < (walkCount G x n : ℝ) := Nat.cast_pos.mpr (q13 hG x n)
     change Real.exp (Real.log (walkCount G x n) / n) = (walkCount G x n : ℝ) ^ (n : ℝ)⁻¹
     rw [Real.rpow_def_of_pos hp, div_eq_mul_inv]

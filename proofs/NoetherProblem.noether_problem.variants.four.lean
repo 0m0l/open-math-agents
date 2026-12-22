@@ -1,4 +1,16 @@
 import FormalConjectures.Wikipedia.NoetherProblem
+open Algebra renaming linearMap → 𝓑,subset_adjoin → 𝓥,adjoin → 𝓬,adjoin_le_iff → 𝓼
+open Algebra.IsAlgebraic renaming trans → 𝓭,of_finite → 𝓮
+open Finset renaming mem_univ → 𝒥,univ → 𝒦,mem_image → 𝒯,mem_singleton → 𝒱,mem_filter → 𝒲,card_insert_of_notMem → 𝒴,mem_insert → 𝒵,card_univ → 𝒾,card_le_univ → 𝓀,card_le_card → 𝓁,card_union_of_disjoint → 𝓈,mem_image_of_mem → 𝓌,eq_univ_of_card → 𝓍,card_singleton → 𝓎,card_eq_sum_card_fiberwise → 𝓓,card_image_of_injective → 𝓘,card_bij → 𝓙,eq_univ_iff_forall → 𝓠,disjoint_left → 𝓨,sum_const → 𝓩,sum_congr → 𝓪,card_pair → 𝓫,prod_ne_zero_iff → 𝓽,mul_prod_erase → 𝓾,mem_union → 𝓿,injOn_of_card_image_eq → 𝔀,eq_of_subset_of_card_le → 𝔁,disjoint_filter → 𝔂,card_le_two → 𝔃,card_image_le → 𝔄,card_eq_three → 𝔅
+open Fintype renaming card → 𝒪,card_of_bijective → 𝒳,ofEquiv → 𝒸,card_le_one_iff_subsingleton → 𝒻,ofFinite → 𝓔,card_pos_iff → 𝓦,prod_equiv → 𝓶,equivFinOfCardEq → 𝓷,card_subtype → 𝓸,card_perm → 𝓹,card_fin → 𝓺,card_coe → 𝓻
+open Function renaming Injective → 𝓂,Bijective → 𝓧
+open Int renaming units_eq_one_or → 𝓐
+open Matrix renaming cons_val_zero → 𝓃,cons_val_one → 𝓅,cons_val → 𝓉
+open MvPolynomial renaming aeval → 𝒬,renameEquiv → 𝒷,induction_on → 𝓖,aeval_X → 𝓛,eval → 𝓣,rename_X → 𝓱,algHom_ext → 𝓲
+open Nat renaming card_eq_fintype_card → 𝒩,card → 𝓋,mul_le_mul → 𝓰
+open Polynomial renaming X → 𝒜,C → 𝒞,aeval → 𝒢,coeff → 𝒶,natDegree_add_le → 𝒹,aeval_C → 𝒽,coeff_C_mul_X → 𝒿,coeff_X_pow → 𝓆,coeff_sub → 𝓇,aeval_X → 𝓊,coeff_C → 𝓏,natDegree_C_mul_le → 𝓒,coeff_ofNat_mul → 𝓗,coeff_zero → 𝓜,coeff_add → 𝓢,natDegree_le_of_dvd → 𝓳,coeff_X → 𝓴,coeff_C_mul → 𝓵
+open Set renaming range → 𝒰,mem_toFinset → 𝓚,toFinset_card → 𝓯
+
 
 /-!
 Proof of NoetherProblem.noether_problem.variants.four:
@@ -18,7 +30,7 @@ private abbrev FR4 (K : Type) [Field K] := FractionRing (A4 K)
 
 private noncomputable def permAut (K : Type) [Field K] (σ : Perm (Fin 4)) :
     FR4 K ≃ₐ[K] FR4 K :=
-  IsFractionRing.algEquivOfAlgEquiv (MvPolynomial.renameEquiv K σ)
+  IsFractionRing.algEquivOfAlgEquiv (𝒷                        K σ)
 
 private lemma permAut_algebraMap {K : Type} [Field K] (σ : Perm (Fin 4)) (a : A4 K) :
     permAut K σ (algebraMap (A4 K) (FR4 K) a) = algebraMap (A4 K) (FR4 K) (rename σ a) := by
@@ -50,7 +62,7 @@ private noncomputable def permAutHom (K : Type) [Field K] :
   map_mul' := permAut_mul
 
 private lemma permAutHom_injective (K : Type) [Field K] :
-    Function.Injective (permAutHom K) := by
+    𝓂                  (permAutHom K) := by
   intro σ τ h
   ext i
   have h1 : permAut K σ (algebraMap (A4 K) (FR4 K) (X i)) =
@@ -58,7 +70,7 @@ private lemma permAutHom_injective (K : Type) [Field K] :
     congrArg (fun f : FR4 K ≃ₐ[K] FR4 K => f (algebraMap (A4 K) (FR4 K) (X i))) h
   rw [permAut_X, permAut_X] at h1
   have h2 : (X (σ i) : A4 K) = X (τ i) := IsFractionRing.injective (A4 K) (FR4 K) h1
-  have h3 := congrArg (MvPolynomial.eval (Pi.single (σ i) (1 : K))) h2
+  have h3 := congrArg (𝓣                 (Pi.single (σ i) (1 : K))) h2
   simp only [eval_X, Pi.single_eq_same] at h3
   by_contra hne
   have hne' : σ i ≠ τ i := fun he => hne (congrArg Fin.val he)
@@ -74,7 +86,7 @@ private lemma mem_intermediateField_of_mem_X {K : Type} [Field K]
   obtain ⟨a, b, -, rfl⟩ := IsFractionRing.div_surjective (A := A4 K) y
   have hpoly : ∀ p : A4 K, algebraMap (A4 K) (FR4 K) p ∈ E := by
     intro p
-    induction p using MvPolynomial.induction_on with
+    induction p using 𝓖                         with
     | C k =>
       change algebraMap (A4 K) (FR4 K) (algebraMap K (A4 K) k) ∈ E
       rw [← IsScalarTower.algebraMap_apply K (A4 K) (FR4 K)]
@@ -88,7 +100,7 @@ private lemma xFun_isTranscendenceBasis (K : Type) [Field K] :
   set xFun : Fin 4 → FR4 K := fun i => algebraMap (A4 K) (FR4 K) (X i)
   have hind : AlgebraicIndependent K xFun := by
     rw [algebraicIndependent_iff_injective_aeval]
-    have hcomp : MvPolynomial.aeval xFun = IsScalarTower.toAlgHom K (A4 K) (FR4 K) := by
+    have hcomp : 𝒬                  xFun = IsScalarTower.toAlgHom K (A4 K) (FR4 K) := by
       ext i; simp [xFun]
     rw [hcomp]
     exact IsFractionRing.injective (A4 K) (FR4 K)
@@ -96,40 +108,40 @@ private lemma xFun_isTranscendenceBasis (K : Type) [Field K] :
   constructor
   intro y
   obtain ⟨a, b, hb, rfl⟩ := IsFractionRing.div_surjective (A := A4 K) y
-  have hmem : ∀ p : A4 K, algebraMap (A4 K) (FR4 K) p ∈ Algebra.adjoin K (Set.range xFun) := by
+  have hmem : ∀ p : A4 K, algebraMap (A4 K) (FR4 K) p ∈ 𝓬              K (𝒰         xFun) := by
     intro p
-    induction p using MvPolynomial.induction_on with
+    induction p using 𝓖                         with
     | C k =>
       change algebraMap (A4 K) (FR4 K) (algebraMap K (A4 K) k) ∈ _
       rw [← IsScalarTower.algebraMap_apply K (A4 K) (FR4 K)]
       exact Subalgebra.algebraMap_mem _ k
     | add p q hp hq => rw [map_add]; exact Subalgebra.add_mem _ hp hq
-    | mul_X p i hp => rw [map_mul]; exact Subalgebra.mul_mem _ hp (Algebra.subset_adjoin ⟨i, rfl⟩)
+    | mul_X p i hp => rw [map_mul]; exact Subalgebra.mul_mem _ hp (𝓥                     ⟨i, rfl⟩)
   have hb0 : algebraMap (A4 K) (FR4 K) b ≠ 0 := by
     intro h
     exact nonZeroDivisors.ne_zero hb (IsFractionRing.injective (A4 K) (FR4 K) (h.trans (map_zero _).symm))
-  refine ⟨Polynomial.C ⟨algebraMap (A4 K) (FR4 K) b, hmem b⟩ * Polynomial.X -
-    Polynomial.C ⟨algebraMap (A4 K) (FR4 K) a, hmem a⟩, ?_, ?_⟩
+  refine ⟨𝒞            ⟨algebraMap (A4 K) (FR4 K) b, hmem b⟩ * 𝒜            -
+    𝒞            ⟨algebraMap (A4 K) (FR4 K) a, hmem a⟩, ?_, ?_⟩
   · intro h0
-    have hc := congrArg (fun q => Polynomial.coeff q 1) h0
-    simp only [Polynomial.coeff_sub, Polynomial.coeff_C_mul_X, Polynomial.coeff_C,
-      one_ne_zero, ↓reduceIte, sub_zero, Polynomial.coeff_zero] at hc
+    have hc := congrArg (fun q => 𝒶                q 1) h0
+    simp only [𝓇                   , 𝒿                       , 𝓏                 ,
+      one_ne_zero, ↓reduceIte, sub_zero, 𝓜                    ] at hc
     exact hb0 (congrArg Subtype.val hc)
-  · simp only [map_sub, map_mul, Polynomial.aeval_C, Polynomial.aeval_X]
+  · simp only [map_sub, map_mul, 𝒽                 , 𝓊                 ]
     change algebraMap (A4 K) (FR4 K) b * (algebraMap (A4 K) (FR4 K) a / algebraMap (A4 K) (FR4 K) b) -
       algebraMap (A4 K) (FR4 K) a = 0
     rw [mul_div_cancel₀ _ hb0, sub_self]
 
 private lemma algebraicIndependent_of_isAlgebraic_adjoin {K : Type} [Field K]
     (f : Fin 4 → FR4 K)
-    (halg : Algebra.IsAlgebraic (IntermediateField.adjoin K (Set.range f)) (FR4 K)) :
+    (halg : Algebra.IsAlgebraic (IntermediateField.adjoin K (𝒰         f)) (FR4 K)) :
     AlgebraicIndependent K f := by
   classical
-  set S := Algebra.adjoin K (Set.range f)
-  set E := IntermediateField.adjoin K (Set.range f)
+  set S := 𝓬              K (𝒰         f)
+  set E := IntermediateField.adjoin K (𝒰         f)
   have hS_le_E : S ≤ E.toSubalgebra := by
-    rw [Algebra.adjoin_le_iff]
-    exact IntermediateField.subset_adjoin K (Set.range f)
+    rw [𝓼                    ]
+    exact IntermediateField.subset_adjoin K (𝒰         f)
   have hE_sub : ∀ y ∈ E, ∃ a ∈ S, ∃ b ∈ S, b ≠ 0 ∧ y = a / b := by
     let E' : IntermediateField K (FR4 K) :=
       { carrier := {y : FR4 K | ∃ a ∈ S, ∃ b ∈ S, b ≠ 0 ∧ y = a / b}
@@ -153,7 +165,7 @@ private lemma algebraicIndependent_of_isAlgebraic_adjoin {K : Type} [Field K]
     have hle : E ≤ E' := by
       rw [IntermediateField.adjoin_le_iff]
       rintro y ⟨i, rfl⟩
-      exact ⟨f i, Algebra.subset_adjoin ⟨i, rfl⟩, 1, S.one_mem, one_ne_zero, by simp⟩
+      exact ⟨f i, 𝓥                     ⟨i, rfl⟩, 1, S.one_mem, one_ne_zero, by simp⟩
     exact fun y hy => hle hy
   letI : Algebra S E := (Subalgebra.inclusion hS_le_E).toRingHom.toAlgebra
   haveI : IsScalarTower S E (FR4 K) := IsScalarTower.of_algebraMap_eq (fun _ => rfl)
@@ -161,66 +173,66 @@ private lemma algebraicIndependent_of_isAlgebraic_adjoin {K : Type} [Field K]
     constructor
     intro y
     obtain ⟨a, ha, b, hb, hb0, hy⟩ := hE_sub y.1 y.2
-    refine ⟨Polynomial.C ⟨b, hb⟩ * Polynomial.X - Polynomial.C ⟨a, ha⟩, ?_, ?_⟩
+    refine ⟨𝒞            ⟨b, hb⟩ * 𝒜            - 𝒞            ⟨a, ha⟩, ?_, ?_⟩
     · intro h0
-      have hc := congrArg (fun q => Polynomial.coeff q 1) h0
-      simp only [Polynomial.coeff_sub, Polynomial.coeff_C_mul_X, Polynomial.coeff_C,
-        one_ne_zero, ↓reduceIte, sub_zero, Polynomial.coeff_zero] at hc
+      have hc := congrArg (fun q => 𝒶                q 1) h0
+      simp only [𝓇                   , 𝒿                       , 𝓏                 ,
+        one_ne_zero, ↓reduceIte, sub_zero, 𝓜                    ] at hc
       exact hb0 (congrArg Subtype.val hc)
     · apply Subtype.ext
-      simp only [map_sub, map_mul, Polynomial.aeval_C, Polynomial.aeval_X]
+      simp only [map_sub, map_mul, 𝒽                 , 𝓊                 ]
       change b * y.1 - a = 0
       rw [hy, mul_div_cancel₀ _ hb0, sub_self]
-  have hSE : Algebra.IsAlgebraic S (FR4 K) := Algebra.IsAlgebraic.trans S E (FR4 K)
-  obtain ⟨t, ht_sub, ht_basis⟩ := exists_isTranscendenceBasis_subset (R := K) (Set.range f)
+  have hSE : Algebra.IsAlgebraic S (FR4 K) := 𝓭                         S E (FR4 K)
+  obtain ⟨t, ht_sub, ht_basis⟩ := exists_isTranscendenceBasis_subset (R := K) (𝒰         f)
   have hcard_t : Cardinal.mk t = 4 := by
     have h1 := ht_basis.lift_cardinalMk_eq_trdeg
     have h2 := (xFun_isTranscendenceBasis K).lift_cardinalMk_eq_trdeg
     simp only [Cardinal.lift_id] at h1 h2
     rw [h1, ← h2]
     simp
-  have hfin_range : (Set.range f).Finite := Set.finite_range f
+  have hfin_range : (𝒰         f).Finite := Set.finite_range f
   have hfin_t : t.Finite := hfin_range.subset ht_sub
   letI : Fintype t := hfin_t.fintype
-  have ht_card_nat : Fintype.card t = 4 := by
-    have : (Fintype.card t : Cardinal) = 4 := by
+  have ht_card_nat : 𝒪            t = 4 := by
+    have : (𝒪            t : Cardinal) = 4 := by
       rw [← Cardinal.mk_fintype]; exact hcard_t
     exact_mod_cast this
-  have hcard_le : Fintype.card t ≤ (Finset.univ.image f).card := by
-    have : t.toFinset ⊆ Finset.univ.image f := by
+  have hcard_le : 𝒪            t ≤ (𝒦.image           f).card := by
+    have : t.toFinset ⊆ 𝒦.image           f := by
       intro x hx
-      rw [Set.mem_toFinset] at hx
+      rw [𝓚               ] at hx
       obtain ⟨i, rfl⟩ := ht_sub hx
-      exact Finset.mem_image_of_mem f (Finset.mem_univ i)
-    calc Fintype.card t = t.toFinset.card := (Set.toFinset_card t).symm
-      _ ≤ (Finset.univ.image f).card := Finset.card_le_card this
-  have himg_card : (Finset.univ.image f).card = 4 := by
-    have hle4 : (Finset.univ.image f).card ≤ 4 := by
-      calc (Finset.univ.image f).card ≤ (Finset.univ : Finset (Fin 4)).card := Finset.card_image_le
+      exact 𝓌                       f (𝒥               i)
+    calc 𝒪            t = t.toFinset.card := (𝓯                 t).symm
+      _ ≤ (𝒦.image           f).card := 𝓁                   this
+  have himg_card : (𝒦.image           f).card = 4 := by
+    have hle4 : (𝒦.image           f).card ≤ 4 := by
+      calc (𝒦.image           f).card ≤ (𝒦           : Finset (Fin 4)).card := 𝔄                   
         _ = 4 := by simp
     omega
-  have hfinj : Function.Injective f := by
-    have : (Finset.univ.image f).card = (Finset.univ : Finset (Fin 4)).card := by
+  have hfinj : 𝓂                  f := by
+    have : (𝒦.image           f).card = (𝒦           : Finset (Fin 4)).card := by
       rw [himg_card]; simp
-    have hinjOn := Finset.injOn_of_card_image_eq this
+    have hinjOn := 𝔀                             this
     intro i j hij
-    exact hinjOn (Finset.mem_univ i) (Finset.mem_univ j) hij
-  have ht_eq : t = Set.range f := by
-    have hsub_fin : t.toFinset ⊆ Finset.univ.image f := by
+    exact hinjOn (𝒥               i) (𝒥               j) hij
+  have ht_eq : t = 𝒰         f := by
+    have hsub_fin : t.toFinset ⊆ 𝒦.image           f := by
       intro x hx
-      rw [Set.mem_toFinset] at hx
+      rw [𝓚               ] at hx
       obtain ⟨i, rfl⟩ := ht_sub hx
-      exact Finset.mem_image_of_mem f (Finset.mem_univ i)
-    have hcard_eq : t.toFinset.card = (Finset.univ.image f).card := by
-      rw [Set.toFinset_card, ht_card_nat, himg_card]
-    have heq_fin := Finset.eq_of_subset_of_card_le hsub_fin (le_of_eq hcard_eq.symm)
+      exact 𝓌                       f (𝒥               i)
+    have hcard_eq : t.toFinset.card = (𝒦.image           f).card := by
+      rw [𝓯                , ht_card_nat, himg_card]
+    have heq_fin := 𝔁                              hsub_fin (le_of_eq hcard_eq.symm)
     ext x
     constructor
     · exact fun hx => ht_sub hx
     · intro hx
-      have : x ∈ Finset.univ.image f := by
-        obtain ⟨i, rfl⟩ := hx; exact Finset.mem_image_of_mem f (Finset.mem_univ i)
-      rw [← heq_fin, Set.mem_toFinset] at this
+      have : x ∈ 𝒦.image           f := by
+        obtain ⟨i, rfl⟩ := hx; exact 𝓌                       f (𝒥               i)
+      rw [← heq_fin, 𝓚               ] at this
       exact this
   let e_t : Fin 4 ≃ t :=
     Equiv.ofBijective (fun i => ⟨f i, ht_eq ▸ ⟨i, rfl⟩⟩)
@@ -230,31 +242,31 @@ private lemma algebraicIndependent_of_isAlgebraic_adjoin {K : Type} [Field K]
          obtain ⟨i, rfl⟩ := hx
          exact ⟨i, rfl⟩⟩
   rw [algebraicIndependent_iff_injective_aeval]
-  have hcomp : MvPolynomial.aeval f =
-      (MvPolynomial.aeval ((↑) : t → FR4 K)).comp (MvPolynomial.renameEquiv K e_t).toAlgHom := by
-    apply MvPolynomial.algHom_ext
+  have hcomp : 𝒬                  f =
+      (𝒬                  ((↑) : t → FR4 K)).comp (𝒷                        K e_t).toAlgHom := by
+    apply 𝓲                      
     intro i
-    change MvPolynomial.aeval f (X i) = MvPolynomial.aeval ((↑) : t → FR4 K) (rename e_t (X i))
-    rw [MvPolynomial.aeval_X, MvPolynomial.rename_X, MvPolynomial.aeval_X]
+    change 𝒬                  f (X i) = 𝒬                  ((↑) : t → FR4 K) (rename e_t (X i))
+    rw [𝓛                   , 𝓱                    , 𝓛                   ]
     rfl
   rw [hcomp]
   intro p q hpq
-  exact (MvPolynomial.renameEquiv K e_t).injective (ht_basis.1 (by simpa [AlgHom.comp_apply] using hpq))
+  exact (𝒷                        K e_t).injective (ht_basis.1 (by simpa [AlgHom.comp_apply] using hpq))
 
 private lemma isRational_of_adjoin_fin4 {K : Type} [Field K]
     (f : Fin 4 → FR4 K)
-    (halg : Algebra.IsAlgebraic (IntermediateField.adjoin K (Set.range f)) (FR4 K)) :
-    IsRationalExtension K (IntermediateField.adjoin K (Set.range f)) (Fin 4) := by
+    (halg : Algebra.IsAlgebraic (IntermediateField.adjoin K (𝒰         f)) (FR4 K)) :
+    IsRationalExtension K (IntermediateField.adjoin K (𝒰         f)) (Fin 4) := by
   classical
-  set E := IntermediateField.adjoin K (Set.range f)
+  set E := IntermediateField.adjoin K (𝒰         f)
   have hind : AlgebraicIndependent K f := algebraicIndependent_of_isAlgebraic_adjoin f halg
-  have hind_inj : Function.Injective (MvPolynomial.aeval f) := hind
-  let g : A4 K →ₐ[K] E := MvPolynomial.aeval (fun i => (⟨f i, IntermediateField.subset_adjoin K _ ⟨i, rfl⟩⟩ : E))
-  have hg_comp : E.val.comp g = MvPolynomial.aeval f := by
+  have hind_inj : 𝓂                  (𝒬                  f) := hind
+  let g : A4 K →ₐ[K] E := 𝒬                  (fun i => (⟨f i, IntermediateField.subset_adjoin K _ ⟨i, rfl⟩⟩ : E))
+  have hg_comp : E.val.comp g = 𝒬                  f := by
     ext i; simp [g]
-  have hg_val : ∀ p : A4 K, (g p : FR4 K) = MvPolynomial.aeval f p := fun p =>
+  have hg_val : ∀ p : A4 K, (g p : FR4 K) = 𝒬                  f p := fun p =>
     congrArg (fun h : A4 K →ₐ[K] FR4 K => h p) hg_comp
-  have ginj : Function.Injective g := by
+  have ginj : 𝓂                  g := by
     intro p q hpq
     have h1 : (g p : FR4 K) = g q := congrArg Subtype.val hpq
     rw [hg_val, hg_val] at h1
@@ -264,16 +276,16 @@ private lemma isRational_of_adjoin_fin4 {K : Type} [Field K]
   have : FaithfulSMul (A4 K) E := (faithfulSMul_iff_algebraMap_injective (A4 K) E).mpr ginj
   have hsurj : ∀ z : E, ∃ x y : A4 K, z = algebraMap (A4 K) E x / algebraMap (A4 K) E y := by
     let E' : IntermediateField K (FR4 K) :=
-      { carrier := {y : FR4 K | ∃ p q : A4 K, q ≠ 0 ∧ y = MvPolynomial.aeval f p / MvPolynomial.aeval f q}
+      { carrier := {y : FR4 K | ∃ p q : A4 K, q ≠ 0 ∧ y = 𝒬                  f p / 𝒬                  f q}
         mul_mem' := by
           rintro _ _ ⟨p1, q1, hq1, rfl⟩ ⟨p2, q2, hq2, rfl⟩
           exact ⟨p1 * p2, q1 * q2, mul_ne_zero hq1 hq2, by simp [map_mul]; ring⟩
         one_mem' := ⟨1, 1, one_ne_zero, by simp⟩
         add_mem' := by
           rintro _ _ ⟨p1, q1, hq1, rfl⟩ ⟨p2, q2, hq2, rfl⟩
-          have hq1' : MvPolynomial.aeval f q1 ≠ 0 := by
+          have hq1' : 𝒬                  f q1 ≠ 0 := by
             intro h; exact hq1 (hind_inj (h.trans (map_zero _).symm))
-          have hq2' : MvPolynomial.aeval f q2 ≠ 0 := by
+          have hq2' : 𝒬                  f q2 ≠ 0 := by
             intro h; exact hq2 (hind_inj (h.trans (map_zero _).symm))
           exact ⟨p1 * q2 + p2 * q1, q1 * q2, mul_ne_zero hq1 hq2, by
             simp only [map_add, map_mul]; field_simp⟩
@@ -317,12 +329,12 @@ private lemma intermediateField_eq_of_finrank_le {K L : Type*} [Field K] [Field 
   have hfin_EF_eq_one : Module.finrank E F = 1 := by nlinarith
   apply le_antisymm hEF
   intro y hy
-  have hrange : LinearMap.range (Algebra.linearMap E F) = ⊤ := by
+  have hrange : LinearMap.range (𝓑                 E F) = ⊤ := by
     apply Submodule.eq_top_of_finrank_eq
-    have hinj : Function.Injective (Algebra.linearMap E F) :=
+    have hinj : 𝓂                  (𝓑                 E F) :=
       RingHom.injective (algebraMap E F)
     rw [LinearMap.finrank_range_of_inj hinj, Module.finrank_self, hfin_EF_eq_one]
-  have hmem : (⟨y, hy⟩ : F) ∈ LinearMap.range (Algebra.linearMap E F) := by
+  have hmem : (⟨y, hy⟩ : F) ∈ LinearMap.range (𝓑                 E F) := by
     rw [hrange]; trivial
   obtain ⟨z, hz⟩ := hmem
   have : (z : L) = y := congrArg Subtype.val hz
@@ -335,20 +347,20 @@ private lemma fixedField_isRational_of_finrank_le {K : Type} [Field K]
     (H : Subgroup (FR4 K ≃ₐ[K] FR4 K)) [Fintype H]
     (f : Fin 4 → FR4 K)
     (hf : ∀ i, f i ∈ IntermediateField.fixedField H)
-    [FiniteDimensional (IntermediateField.adjoin K (Set.range f)) (FR4 K)]
-    (hfin : Module.finrank (IntermediateField.adjoin K (Set.range f)) (FR4 K) ≤ Fintype.card H) :
+    [FiniteDimensional (IntermediateField.adjoin K (𝒰         f)) (FR4 K)]
+    (hfin : Module.finrank (IntermediateField.adjoin K (𝒰         f)) (FR4 K) ≤ 𝒪            H) :
     IsRationalExtension K (IntermediateField.fixedField H) (Fin 4) := by
-  let E := IntermediateField.adjoin K (Set.range f)
+  let E := IntermediateField.adjoin K (𝒰         f)
   let F := IntermediateField.fixedField H
   have hEF : E ≤ F := by
     rw [IntermediateField.adjoin_le_iff]
     rintro y ⟨i, rfl⟩
     exact hf i
-  have hfin_F : Module.finrank F (FR4 K) = Fintype.card H :=
+  have hfin_F : Module.finrank F (FR4 K) = 𝒪            H :=
     FixedPoints.finrank_eq_card H (FR4 K)
   have hEF_eq : E = F :=
-    intermediateField_eq_of_finrank_le hEF (Fintype.card_pos_iff.mpr ⟨1⟩) hfin hfin_F
-  have halg_E : Algebra.IsAlgebraic E (FR4 K) := Algebra.IsAlgebraic.of_finite E (FR4 K)
+    intermediateField_eq_of_finrank_le hEF (𝓦.mpr                    ⟨1⟩) hfin hfin_F
+  have halg_E : Algebra.IsAlgebraic E (FR4 K) := 𝓮                             E (FR4 K)
   have hrat_E : IsRationalExtension K E (Fin 4) := isRational_of_adjoin_fin4 f halg_E
   obtain ⟨eE⟩ := hrat_E.pure_transcendental
   exact ⟨⟨(IntermediateField.equivOfEq hEF_eq.symm).trans eE⟩⟩
@@ -357,18 +369,18 @@ private lemma fixedField_isRational_of_finrank_le {K : Type} [Field K]
 degree ≤ d gives FiniteDimensional E E(α) and finrank E E(α) ≤ d. -/
 private lemma adjoin_finrank_le_of_poly {K L : Type*} [Field K] [Field L] [Algebra K L]
     (E : IntermediateField K L) (α : L) {d : ℕ}
-    (P : Polynomial E) (hP0 : P ≠ 0) (hPdeg : P.natDegree ≤ d) (hPα : Polynomial.aeval α P = 0) :
+    (P : Polynomial E) (hP0 : P ≠ 0) (hPdeg : P.natDegree ≤ d) (hPα : 𝒢                α P = 0) :
     FiniteDimensional E (IntermediateField.adjoin E ({α} : Set L)) ∧
       Module.finrank E (IntermediateField.adjoin E ({α} : Set L)) ≤ d := by
   have hint : IsIntegral E α := isAlgebraic_iff_isIntegral.mp ⟨P, hP0, hPα⟩
   refine ⟨IntermediateField.adjoin.finiteDimensional hint, ?_⟩
   rw [IntermediateField.adjoin.finrank hint]
-  exact (Polynomial.natDegree_le_of_dvd (minpoly.dvd E α hPα) hP0).trans hPdeg
+  exact (𝓳                              (minpoly.dvd E α hPα) hP0).trans hPdeg
 
 /-- Helper for 1-step tower E(α) = ⊤. -/
 private lemma finrank_le_of_single_gen {K : Type} [Field K]
     (E : IntermediateField K (FR4 K)) (α : FR4 K) {d : ℕ}
-    (P : Polynomial E) (hP0 : P ≠ 0) (hPdeg : P.natDegree ≤ d) (hPα : Polynomial.aeval α P = 0)
+    (P : Polynomial E) (hP0 : P ≠ 0) (hPdeg : P.natDegree ≤ d) (hPα : 𝒢                α P = 0)
     (hgen : ∀ i : Fin 4, algebraMap (A4 K) (FR4 K) (X i) ∈
       IntermediateField.adjoin E ({α} : Set (FR4 K))) :
     FiniteDimensional E (FR4 K) ∧ Module.finrank E (FR4 K) ≤ d := by
@@ -388,9 +400,9 @@ private lemma finrank_le_of_single_gen {K : Type} [Field K]
 /-- Helper for 2-step tower E(α)(β) = ⊤. -/
 private lemma finrank_le_of_two_gen {K : Type} [Field K]
     (E : IntermediateField K (FR4 K)) (α β : FR4 K) {d1 d2 : ℕ}
-    (P1 : Polynomial E) (hP10 : P1 ≠ 0) (hP1deg : P1.natDegree ≤ d1) (hP1α : Polynomial.aeval α P1 = 0)
+    (P1 : Polynomial E) (hP10 : P1 ≠ 0) (hP1deg : P1.natDegree ≤ d1) (hP1α : 𝒢                α P1 = 0)
     (P2 : Polynomial ((IntermediateField.adjoin E ({α} : Set (FR4 K))).restrictScalars K))
-    (hP20 : P2 ≠ 0) (hP2deg : P2.natDegree ≤ d2) (hP2β : Polynomial.aeval β P2 = 0)
+    (hP20 : P2 ≠ 0) (hP2deg : P2.natDegree ≤ d2) (hP2β : 𝒢                β P2 = 0)
     (hgen : ∀ i : Fin 4, algebraMap (A4 K) (FR4 K) (X i) ∈
       IntermediateField.adjoin ((IntermediateField.adjoin E ({α} : Set (FR4 K))).restrictScalars K)
         ({β} : Set (FR4 K))) :
@@ -414,18 +426,18 @@ private lemma finrank_le_of_two_gen {K : Type} [Field K]
   haveI : Module.Free M1 (FR4 K) := Module.Free.of_divisionRing M1 (FR4 K)
   refine ⟨FiniteDimensional.trans E M1 (FR4 K), ?_⟩
   rw [← Module.finrank_mul_finrank E M1 (FR4 K)]
-  exact Nat.mul_le_mul hle1' hle2
+  exact 𝓰              hle1' hle2
 
 /-- Helper for 3-step tower E(α)(β)(γ) = ⊤. -/
 private lemma finrank_le_of_three_gen {K : Type} [Field K]
     (E : IntermediateField K (FR4 K)) (α β γ : FR4 K) {d1 d2 d3 : ℕ}
-    (P1 : Polynomial E) (hP10 : P1 ≠ 0) (hP1deg : P1.natDegree ≤ d1) (hP1α : Polynomial.aeval α P1 = 0)
+    (P1 : Polynomial E) (hP10 : P1 ≠ 0) (hP1deg : P1.natDegree ≤ d1) (hP1α : 𝒢                α P1 = 0)
     (P2 : Polynomial ((IntermediateField.adjoin E ({α} : Set (FR4 K))).restrictScalars K))
-    (hP20 : P2 ≠ 0) (hP2deg : P2.natDegree ≤ d2) (hP2β : Polynomial.aeval β P2 = 0)
+    (hP20 : P2 ≠ 0) (hP2deg : P2.natDegree ≤ d2) (hP2β : 𝒢                β P2 = 0)
     (P3 : Polynomial ((IntermediateField.adjoin
       ((IntermediateField.adjoin E ({α} : Set (FR4 K))).restrictScalars K)
       ({β} : Set (FR4 K))).restrictScalars K))
-    (hP30 : P3 ≠ 0) (hP3deg : P3.natDegree ≤ d3) (hP3γ : Polynomial.aeval γ P3 = 0)
+    (hP30 : P3 ≠ 0) (hP3deg : P3.natDegree ≤ d3) (hP3γ : 𝒢                γ P3 = 0)
     (hgen : ∀ i : Fin 4, algebraMap (A4 K) (FR4 K) (X i) ∈
       IntermediateField.adjoin ((IntermediateField.adjoin
         ((IntermediateField.adjoin E ({α} : Set (FR4 K))).restrictScalars K)
@@ -450,80 +462,80 @@ private lemma finrank_le_of_three_gen {K : Type} [Field K]
   haveI : Module.Free M1 (FR4 K) := Module.Free.of_divisionRing M1 (FR4 K)
   refine ⟨FiniteDimensional.trans E M1 (FR4 K), ?_⟩
   rw [← Module.finrank_mul_finrank E M1 (FR4 K)]
-  exact Nat.mul_le_mul hle1' hle23
+  exact 𝓰              hle1' hle23
 
 /-- Polynomial evaluation and degree helpers (abstract over IntermediateField to avoid unfolding). -/
 private lemma natDegree_C_mul_X_le' {E : Type*} [Field E] (a : E) :
-    (Polynomial.C a * Polynomial.X : Polynomial E).natDegree ≤ 1 :=
-  (Polynomial.natDegree_C_mul_le a Polynomial.X).trans (by simp)
+    (𝒞            a * 𝒜            : Polynomial E).natDegree ≤ 1 :=
+  (𝓒                             a 𝒜           ).trans (by simp)
 
 private lemma natDegree_quad_le {E : Type*} [Field E] (a b : E) :
-    (Polynomial.X ^ 2 + Polynomial.C a * Polynomial.X + Polynomial.C b : Polynomial E).natDegree ≤ 2 := by
-  calc (Polynomial.X ^ 2 + Polynomial.C a * Polynomial.X + Polynomial.C b).natDegree
-      ≤ max (Polynomial.X ^ 2 + Polynomial.C a * Polynomial.X).natDegree (Polynomial.C b).natDegree :=
-        Polynomial.natDegree_add_le _ _
+    (𝒜            ^ 2 + 𝒞            a * 𝒜            + 𝒞            b : Polynomial E).natDegree ≤ 2 := by
+  calc (𝒜            ^ 2 + 𝒞            a * 𝒜            + 𝒞            b).natDegree
+      ≤ max (𝒜            ^ 2 + 𝒞            a * 𝒜           ).natDegree (𝒞            b).natDegree :=
+        𝒹                           _ _
     _ ≤ 2 := by
       rw [max_le_iff]; refine ⟨?_, by simp⟩
-      calc (Polynomial.X ^ 2 + Polynomial.C a * Polynomial.X).natDegree
-          ≤ max (Polynomial.X ^ 2 : Polynomial E).natDegree (Polynomial.C a * Polynomial.X).natDegree :=
-            Polynomial.natDegree_add_le _ _
+      calc (𝒜            ^ 2 + 𝒞            a * 𝒜           ).natDegree
+          ≤ max (𝒜            ^ 2 : Polynomial E).natDegree (𝒞            a * 𝒜           ).natDegree :=
+            𝒹                           _ _
         _ ≤ 2 := by
           rw [max_le_iff]; exact ⟨by simp, (natDegree_C_mul_X_le' a).trans (by norm_num)⟩
 
 private lemma quad_ne_zero {E : Type*} [Field E] (a b : E) :
-    (Polynomial.X ^ 2 + Polynomial.C a * Polynomial.X + Polynomial.C b : Polynomial E) ≠ 0 := by
+    (𝒜            ^ 2 + 𝒞            a * 𝒜            + 𝒞            b : Polynomial E) ≠ 0 := by
   intro h
-  have hc := congrArg (fun q => Polynomial.coeff q 2) h
-  simp [Polynomial.coeff_X_pow] at hc
+  have hc := congrArg (fun q => 𝒶                q 2) h
+  simp [𝓆                     ] at hc
 
 private lemma aeval_quad_apply {K L : Type*} [Field K] [Field L] [Algebra K L]
     {E : IntermediateField K L} (a b : E) (z : L) :
-    Polynomial.aeval z (Polynomial.X ^ 2 + Polynomial.C a * Polynomial.X + Polynomial.C b) =
+    𝒢                z (𝒜            ^ 2 + 𝒞            a * 𝒜            + 𝒞            b) =
       z ^ 2 + (a : L) * z + (b : L) := by
-  rw [map_add, map_add, map_mul, map_pow, Polynomial.aeval_X, Polynomial.aeval_C, Polynomial.aeval_C]
+  rw [map_add, map_add, map_mul, map_pow, 𝓊                 , 𝒽                 , 𝒽                 ]
   rfl
 
 private lemma natDegree_cubic_le {E : Type*} [Field E] (a b c : E) :
-    (Polynomial.X ^ 3 + Polynomial.C a * Polynomial.X ^ 2 + Polynomial.C b * Polynomial.X +
-      Polynomial.C c : Polynomial E).natDegree ≤ 3 := by
-  calc (Polynomial.X ^ 3 + Polynomial.C a * Polynomial.X ^ 2 + Polynomial.C b * Polynomial.X +
-        Polynomial.C c).natDegree
-      ≤ max (Polynomial.X ^ 3 + Polynomial.C a * Polynomial.X ^ 2 + Polynomial.C b * Polynomial.X).natDegree
-          (Polynomial.C c).natDegree := Polynomial.natDegree_add_le _ _
+    (𝒜            ^ 3 + 𝒞            a * 𝒜            ^ 2 + 𝒞            b * 𝒜            +
+      𝒞            c : Polynomial E).natDegree ≤ 3 := by
+  calc (𝒜            ^ 3 + 𝒞            a * 𝒜            ^ 2 + 𝒞            b * 𝒜            +
+        𝒞            c).natDegree
+      ≤ max (𝒜            ^ 3 + 𝒞            a * 𝒜            ^ 2 + 𝒞            b * 𝒜           ).natDegree
+          (𝒞            c).natDegree := 𝒹                           _ _
     _ ≤ 3 := by
       rw [max_le_iff]; refine ⟨?_, by simp⟩
-      calc (Polynomial.X ^ 3 + Polynomial.C a * Polynomial.X ^ 2 + Polynomial.C b * Polynomial.X).natDegree
-          ≤ max (Polynomial.X ^ 3 + Polynomial.C a * Polynomial.X ^ 2).natDegree
-              (Polynomial.C b * Polynomial.X).natDegree := Polynomial.natDegree_add_le _ _
+      calc (𝒜            ^ 3 + 𝒞            a * 𝒜            ^ 2 + 𝒞            b * 𝒜           ).natDegree
+          ≤ max (𝒜            ^ 3 + 𝒞            a * 𝒜            ^ 2).natDegree
+              (𝒞            b * 𝒜           ).natDegree := 𝒹                           _ _
         _ ≤ 3 := by
           rw [max_le_iff]; refine ⟨?_, (natDegree_C_mul_X_le' b).trans (by norm_num)⟩
-          calc (Polynomial.X ^ 3 + Polynomial.C a * Polynomial.X ^ 2).natDegree
-              ≤ max (Polynomial.X ^ 3 : Polynomial E).natDegree (Polynomial.C a * Polynomial.X ^ 2).natDegree :=
-                Polynomial.natDegree_add_le _ _
+          calc (𝒜            ^ 3 + 𝒞            a * 𝒜            ^ 2).natDegree
+              ≤ max (𝒜            ^ 3 : Polynomial E).natDegree (𝒞            a * 𝒜            ^ 2).natDegree :=
+                𝒹                           _ _
             _ ≤ 3 := by
               rw [max_le_iff]; refine ⟨by simp, ?_⟩
-              exact (Polynomial.natDegree_C_mul_le _ _).trans (by simp)
+              exact (𝓒                             _ _).trans (by simp)
 
 private lemma cubic_ne_zero {E : Type*} [Field E] (a b c : E) :
-    (Polynomial.X ^ 3 + Polynomial.C a * Polynomial.X ^ 2 + Polynomial.C b * Polynomial.X +
-      Polynomial.C c : Polynomial E) ≠ 0 := by
+    (𝒜            ^ 3 + 𝒞            a * 𝒜            ^ 2 + 𝒞            b * 𝒜            +
+      𝒞            c : Polynomial E) ≠ 0 := by
   intro h
-  have hc := congrArg (fun q => Polynomial.coeff q 3) h
-  simp [Polynomial.coeff_C_mul, Polynomial.coeff_X_pow] at hc
+  have hc := congrArg (fun q => 𝒶                q 3) h
+  simp [𝓵                     , 𝓆                     ] at hc
 
 private lemma aeval_cubic_apply {K L : Type*} [Field K] [Field L] [Algebra K L]
     {E : IntermediateField K L} (a b c : E) (z : L) :
-    Polynomial.aeval z (Polynomial.X ^ 3 + Polynomial.C a * Polynomial.X ^ 2 +
-      Polynomial.C b * Polynomial.X + Polynomial.C c) =
+    𝒢                z (𝒜            ^ 3 + 𝒞            a * 𝒜            ^ 2 +
+      𝒞            b * 𝒜            + 𝒞            c) =
       z ^ 3 + (a : L) * z ^ 2 + (b : L) * z + (c : L) := by
   rw [map_add, map_add, map_add, map_mul, map_mul, map_pow, map_pow,
-    Polynomial.aeval_X, Polynomial.aeval_C, Polynomial.aeval_C, Polynomial.aeval_C]
+    𝓊                 , 𝒽                 , 𝒽                 , 𝒽                 ]
   rfl
 
 /-- Non-vanishing helper: if a polynomial p : A4 K evaluates to a nonzero value at some v : Fin 4 → K,
 then algebraMap (A4 K) (FR4 K) p ≠ 0. -/
 private lemma algebraMap_ne_zero_of_eval {K : Type} [Field K] (p : A4 K) (v : Fin 4 → K)
-    (hv : MvPolynomial.eval v p ≠ 0) :
+    (hv : 𝓣                 v p ≠ 0) :
     algebraMap (A4 K) (FR4 K) p ≠ 0 := by
   intro h
   have hp0 : p = 0 := IsFractionRing.injective (A4 K) (FR4 K) (h.trans (map_zero _).symm)
@@ -535,7 +547,7 @@ private lemma prod_rename_symm {K : Type} [Field K] (q : A4 K) (τ : Perm (Fin 4
     rename τ (∏ σ : Perm (Fin 4), rename σ q) = ∏ σ : Perm (Fin 4), rename σ q := by
   rw [map_prod]
   simp_rw [rename_rename]
-  exact Fintype.prod_equiv (Equiv.mulLeft τ) (fun σ => rename (⇑τ ∘ ⇑σ) q)
+  exact 𝓶                  (Equiv.mulLeft τ) (fun σ => rename (⇑τ ∘ ⇑σ) q)
     (fun σ => rename ⇑σ q) (fun σ => by simp [Perm.coe_mul])
 
 private lemma fixedField_full_symm {K : Type} [Field K]
@@ -545,7 +557,7 @@ private lemma fixedField_full_symm {K : Type} [Field K]
     IsRationalExtension K (IntermediateField.fixedField H) (Fin 4) := by
   classical
   set E := IntermediateField.fixedField H
-  let s := esymmAlgEquiv (Fin 4) K (Fintype.card_fin 4)
+  let s := esymmAlgEquiv (Fin 4) K (𝓺                4)
   let f : A4 K →+* FR4 K := (algebraMap (A4 K) (FR4 K)).comp
     ((symmetricSubalgebra (Fin 4) K).val.toRingHom.comp (s : A4 K →+* symmetricSubalgebra (Fin 4) K))
   have hf : ∀ p, f p = algebraMap (A4 K) (FR4 K) (s p : A4 K) := fun _ => rfl
@@ -557,7 +569,7 @@ private lemma fixedField_full_symm {K : Type} [Field K]
     rw [hf, permAut_algebraMap, (s p).2 σ]
   let g : A4 K →+* E := f.codRestrict E fmem
   have hg : ∀ p, (g p : FR4 K) = algebraMap (A4 K) (FR4 K) (s p : A4 K) := fun _ => rfl
-  have ginj : Function.Injective g := by
+  have ginj : 𝓂                  g := by
     intro p q hpq
     have h1 : (g p : FR4 K) = g q := congrArg Subtype.val hpq
     rw [hg, hg] at h1
@@ -573,15 +585,15 @@ private lemma fixedField_full_symm {K : Type} [Field K]
     have hq0 : q ≠ 0 := nonZeroDivisors.ne_zero hq
     have haq : algebraMap (A4 K) (FR4 K) q ≠ 0 := by
       intro h; exact hq0 (IsFractionRing.injective (A4 K) (FR4 K) (h.trans (map_zero _).symm))
-    set R := ∏ σ ∈ Finset.univ.erase (1 : Perm (Fin 4)), rename σ q with hRd
+    set R := ∏ σ ∈ 𝒦.erase           (1 : Perm (Fin 4)), rename σ q with hRd
     set Q := ∏ σ : Perm (Fin 4), rename σ q with hQd
     have hQ : Q = q * R := by
-      rw [hQd, hRd, ← Finset.mul_prod_erase Finset.univ (fun σ : Perm (Fin 4) => rename σ q)
-        (Finset.mem_univ 1)]
+      rw [hQd, hRd, ← 𝓾                     𝒦           (fun σ : Perm (Fin 4) => rename σ q)
+        (𝒥               1)]
       simp [Perm.coe_one, rename_id]
     have hQsym : Q.IsSymmetric := fun τ => prod_rename_symm q τ
     have hQ0 : Q ≠ 0 := by
-      rw [Finset.prod_ne_zero_iff]
+      rw [𝓽                      ]
       intro σ _
       exact (rename_injective _ σ.injective).ne_iff' (map_zero _) |>.mpr hq0
     have hkey : algebraMap (A4 K) (FR4 K) (p * R) = (z : FR4 K) * algebraMap (A4 K) (FR4 K) Q := by
@@ -619,7 +631,7 @@ private lemma fixedField_full_symm {K : Type} [Field K]
 /-- Case 1 (|G| = 2): G = ⟨swap 0 1⟩. -/
 private lemma fixedField_swap01 {K : Type} [Field K]
     (H : Subgroup (FR4 K ≃ₐ[K] FR4 K)) [Fintype H]
-    (hcard : Fintype.card H = 2)
+    (hcard : 𝒪            H = 2)
     (hHsub : ∀ h ∈ H, h = 1 ∨ h = permAut K (Equiv.swap 0 1)) :
     IsRationalExtension K (IntermediateField.fixedField H) (Fin 4) := by
   classical
@@ -651,13 +663,13 @@ private lemma fixedField_swap01 {K : Type} [Field K]
       · change permAut K (Equiv.swap 0 1) (x0 * x1) = x0 * x1; rw [map_mul, hτ0, hτ1]; ring
       · change permAut K (Equiv.swap 0 1) x2 = x2; exact hτ2
       · change permAut K (Equiv.swap 0 1) x3 = x3; exact hτ3
-  set E := IntermediateField.adjoin K (Set.range f)
+  set E := IntermediateField.adjoin K (𝒰         f)
   let e0 : E := ⟨f 0, IntermediateField.subset_adjoin K _ ⟨0, rfl⟩⟩
   let e1 : E := ⟨f 1, IntermediateField.subset_adjoin K _ ⟨1, rfl⟩⟩
   let e2 : E := ⟨f 2, IntermediateField.subset_adjoin K _ ⟨2, rfl⟩⟩
   let e3 : E := ⟨f 3, IntermediateField.subset_adjoin K _ ⟨3, rfl⟩⟩
-  let P : Polynomial E := Polynomial.X ^ 2 + Polynomial.C (-e0) * Polynomial.X + Polynomial.C e1
-  have hPα : Polynomial.aeval x0 P = 0 := by
+  let P : Polynomial E := 𝒜            ^ 2 + 𝒞            (-e0) * 𝒜            + 𝒞            e1
+  have hPα : 𝒢                x0 P = 0 := by
     rw [show P = _ from rfl, aeval_quad_apply]
     change x0 ^ 2 + -(x0 + x1) * x0 + x0 * x1 = 0; ring
   have hgen : ∀ i : Fin 4, algebraMap (A4 K) (FR4 K) (X i) ∈
@@ -677,7 +689,7 @@ private lemma fixedField_swap01 {K : Type} [Field K]
 /-- Case 2 (|G| = 2): G = ⟨(0 1)(2 3)⟩. -/
 private lemma fixedField_swap01_23 {K : Type} [Field K]
     (H : Subgroup (FR4 K ≃ₐ[K] FR4 K)) [Fintype H]
-    (hcard : Fintype.card H = 2)
+    (hcard : 𝒪            H = 2)
     (hHsub : ∀ h ∈ H, h = 1 ∨ h = permAut K (Equiv.swap 0 1 * Equiv.swap 2 3)) :
     IsRationalExtension K (IntermediateField.fixedField H) (Fin 4) := by
   classical
@@ -727,13 +739,13 @@ private lemma fixedField_swap01_23 {K : Type} [Field K]
         rw [map_add, map_div₀, map_div₀, hσ0, hσ2, hσu, hσv]
         field_simp [hu_ne, hv_ne]; simp only [u, v]
         linear_combination (x1 * x3 - x0 * x2) * hchar2
-    set E := IntermediateField.adjoin K (Set.range f)
+    set E := IntermediateField.adjoin K (𝒰         f)
     let g0 : E := ⟨f 0, IntermediateField.subset_adjoin K _ ⟨0, rfl⟩⟩
     let g1 : E := ⟨f 1, IntermediateField.subset_adjoin K _ ⟨1, rfl⟩⟩
     let g2 : E := ⟨f 2, IntermediateField.subset_adjoin K _ ⟨2, rfl⟩⟩
     let g3 : E := ⟨f 3, IntermediateField.subset_adjoin K _ ⟨3, rfl⟩⟩
-    let P : Polynomial E := Polynomial.X ^ 2 + Polynomial.C (-g0) * Polynomial.X + Polynomial.C g2
-    have hPα : Polynomial.aeval x0 P = 0 := by
+    let P : Polynomial E := 𝒜            ^ 2 + 𝒞            (-g0) * 𝒜            + 𝒞            g2
+    have hPα : 𝒢                x0 P = 0 := by
       rw [show P = _ from rfl, aeval_quad_apply]
       change x0 ^ 2 + -(x0 + x1) * x0 + x0 * x1 = 0; ring
     have hgen : ∀ i : Fin 4, algebraMap (A4 K) (FR4 K) (X i) ∈
@@ -773,13 +785,13 @@ private lemma fixedField_swap01_23 {K : Type} [Field K]
       · exact hσv
       · change permAut K σ (w ^ 2) = w ^ 2; rw [map_pow, hσw]; ring
       · change permAut K σ (z / w) = z / w; rw [map_div₀, hσz, hσw, neg_div_neg_eq]
-    set E := IntermediateField.adjoin K (Set.range f)
+    set E := IntermediateField.adjoin K (𝒰         f)
     let g0 : E := ⟨f 0, IntermediateField.subset_adjoin K _ ⟨0, rfl⟩⟩
     let g1 : E := ⟨f 1, IntermediateField.subset_adjoin K _ ⟨1, rfl⟩⟩
     let g2 : E := ⟨f 2, IntermediateField.subset_adjoin K _ ⟨2, rfl⟩⟩
     let g3 : E := ⟨f 3, IntermediateField.subset_adjoin K _ ⟨3, rfl⟩⟩
-    let P : Polynomial E := Polynomial.X ^ 2 + Polynomial.C 0 * Polynomial.X + Polynomial.C (-g2)
-    have hPα : Polynomial.aeval w P = 0 := by
+    let P : Polynomial E := 𝒜            ^ 2 + 𝒞            0 * 𝒜            + 𝒞            (-g2)
+    have hPα : 𝒢                w P = 0 := by
       rw [show P = _ from rfl, aeval_quad_apply]
       change w ^ 2 + 0 * w + -(w ^ 2) = 0; ring
     have hgen : ∀ i : Fin 4, algebraMap (A4 K) (FR4 K) (X i) ∈
@@ -814,7 +826,7 @@ set_option maxHeartbeats 800000 in
 /-- Case 3 (|G| = 3): G = ⟨(0 1 2)⟩. Same generators as Noether3 plus x3. -/
 private lemma fixedField_A3 {K : Type} [Field K]
     (H : Subgroup (FR4 K ≃ₐ[K] FR4 K)) [Fintype H]
-    (hcard : Fintype.card H = 3)
+    (hcard : 𝒪            H = 3)
     (hHsub : ∀ h ∈ H, h = 1 ∨ h = permAut K (Equiv.swap 0 1 * Equiv.swap 1 2) ∨
       h = permAut K ((Equiv.swap 0 1 * Equiv.swap 1 2) * (Equiv.swap 0 1 * Equiv.swap 1 2))) :
     IsRationalExtension K (IntermediateField.fixedField H) (Fin 4) := by
@@ -858,14 +870,14 @@ private lemma fixedField_A3 {K : Type} [Field K]
           simp only [U]; field_simp [he1_ne]; simp only [e1]; linear_combination x2 * hchar3
         linear_combination hdiff
       · exact hσ3
-    set E := IntermediateField.adjoin K (Set.range f)
+    set E := IntermediateField.adjoin K (𝒰         f)
     let g0 : E := ⟨f 0, IntermediateField.subset_adjoin K _ ⟨0, rfl⟩⟩
     let g1 : E := ⟨f 1, IntermediateField.subset_adjoin K _ ⟨1, rfl⟩⟩
     let g2 : E := ⟨f 2, IntermediateField.subset_adjoin K _ ⟨2, rfl⟩⟩
     let g3 : E := ⟨f 3, IntermediateField.subset_adjoin K _ ⟨3, rfl⟩⟩
     let P : Polynomial E :=
-      Polynomial.X ^ 3 + Polynomial.C 0 * Polynomial.X ^ 2 + Polynomial.C (-1) * Polynomial.X + Polynomial.C (-g1)
-    have hPα : Polynomial.aeval U P = 0 := by
+      𝒜            ^ 3 + 𝒞            0 * 𝒜            ^ 2 + 𝒞            (-1) * 𝒜            + 𝒞            (-g1)
+    have hPα : 𝒢                U P = 0 := by
       rw [show P = _ from rfl, aeval_cubic_apply]
       change U ^ 3 + 0 * U ^ 2 + -1 * U + -(U ^ 3 - U) = 0; ring
     have hgen : ∀ i : Fin 4, algebraMap (A4 K) (FR4 K) (X i) ∈
@@ -935,15 +947,15 @@ private lemma fixedField_A3 {K : Type} [Field K]
         simp only [map_div₀, map_mul, map_pow, map_add, map_one, hσw, hσZ]
         field_simp [hZ_ne, hZ1_ne]; ring
       · exact hσ3
-    set E := IntermediateField.adjoin K (Set.range f)
+    set E := IntermediateField.adjoin K (𝒰         f)
     let g0 : E := ⟨f 0, IntermediateField.subset_adjoin K _ ⟨0, rfl⟩⟩
     let g1 : E := ⟨f 1, IntermediateField.subset_adjoin K _ ⟨1, rfl⟩⟩
     let g2 : E := ⟨f 2, IntermediateField.subset_adjoin K _ ⟨2, rfl⟩⟩
     let g3 : E := ⟨f 3, IntermediateField.subset_adjoin K _ ⟨3, rfl⟩⟩
     let P : Polynomial E :=
-      Polynomial.X ^ 3 + Polynomial.C (-g1) * Polynomial.X ^ 2 +
-        Polynomial.C (-(g1 + 3)) * Polynomial.X + Polynomial.C (-1)
-    have hPα : Polynomial.aeval Z P = 0 := by
+      𝒜            ^ 3 + 𝒞            (-g1) * 𝒜            ^ 2 +
+        𝒞            (-(g1 + 3)) * 𝒜            + 𝒞            (-1)
+    have hPα : 𝒢                Z P = 0 := by
       rw [show P = _ from rfl, aeval_cubic_apply]
       change Z ^ 3 + -((Z ^ 3 - 3 * Z - 1) / (Z * (Z + 1))) * Z ^ 2 +
         -(((Z ^ 3 - 3 * Z - 1) / (Z * (Z + 1))) + 3) * Z + -1 = 0
@@ -985,7 +997,7 @@ private lemma fixedField_A3 {K : Type} [Field K]
 /-- Case 4 (|G| = 4): non-normal Klein 4-group ⟨(0 1), (2 3)⟩. -/
 private lemma fixedField_K4_nonnormal {K : Type} [Field K]
     (H : Subgroup (FR4 K ≃ₐ[K] FR4 K)) [Fintype H]
-    (hcard : Fintype.card H = 4)
+    (hcard : 𝒪            H = 4)
     (hHsub : ∀ h ∈ H, h = 1 ∨ h = permAut K (Equiv.swap 0 1) ∨
       h = permAut K (Equiv.swap 2 3) ∨ h = permAut K (Equiv.swap 0 1 * Equiv.swap 2 3)) :
     IsRationalExtension K (IntermediateField.fixedField H) (Fin 4) := by
@@ -1026,20 +1038,20 @@ private lemma fixedField_K4_nonnormal {K : Type} [Field K]
     · exact hfix_s01 i
     · exact hfix_s23 i
     · rw [permAut_mul, AlgEquiv.mul_apply, hfix_s23 i, hfix_s01 i]
-  set E := IntermediateField.adjoin K (Set.range f)
+  set E := IntermediateField.adjoin K (𝒰         f)
   let g0 : E := ⟨f 0, IntermediateField.subset_adjoin K _ ⟨0, rfl⟩⟩
   let g1 : E := ⟨f 1, IntermediateField.subset_adjoin K _ ⟨1, rfl⟩⟩
   let g2 : E := ⟨f 2, IntermediateField.subset_adjoin K _ ⟨2, rfl⟩⟩
   let g3 : E := ⟨f 3, IntermediateField.subset_adjoin K _ ⟨3, rfl⟩⟩
-  let P1 : Polynomial E := Polynomial.X ^ 2 + Polynomial.C (-g0) * Polynomial.X + Polynomial.C g1
-  have hP1 : Polynomial.aeval x0 P1 = 0 := by
+  let P1 : Polynomial E := 𝒜            ^ 2 + 𝒞            (-g0) * 𝒜            + 𝒞            g1
+  have hP1 : 𝒢                x0 P1 = 0 := by
     rw [show P1 = _ from rfl, aeval_quad_apply]
     change x0 ^ 2 + -(x0 + x1) * x0 + x0 * x1 = 0; ring
   set M1 : IntermediateField K (FR4 K) := (IntermediateField.adjoin E ({x0} : Set (FR4 K))).restrictScalars K
   let g2' : M1 := ⟨f 2, (IntermediateField.adjoin E ({x0} : Set (FR4 K))).algebraMap_mem g2⟩
   let g3' : M1 := ⟨f 3, (IntermediateField.adjoin E ({x0} : Set (FR4 K))).algebraMap_mem g3⟩
-  let P2 : Polynomial M1 := Polynomial.X ^ 2 + Polynomial.C (-g2') * Polynomial.X + Polynomial.C g3'
-  have hP2 : Polynomial.aeval x2 P2 = 0 := by
+  let P2 : Polynomial M1 := 𝒜            ^ 2 + 𝒞            (-g2') * 𝒜            + 𝒞            g3'
+  have hP2 : 𝒢                x2 P2 = 0 := by
     rw [show P2 = _ from rfl, aeval_quad_apply]
     change x2 ^ 2 + -(x2 + x3) * x2 + x2 * x3 = 0; ring
   have hgen : ∀ i : Fin 4, algebraMap (A4 K) (FR4 K) (X i) ∈
@@ -1063,7 +1075,7 @@ set_option maxHeartbeats 600000 in
 /-- Case 5 (|G| = 4): normal Klein 4-group V_4 = {1, (0 1)(2 3), (0 2)(1 3), (0 3)(1 2)}. -/
 private lemma fixedField_V4 {K : Type} [Field K]
     (H : Subgroup (FR4 K ≃ₐ[K] FR4 K)) [Fintype H]
-    (hcard : Fintype.card H = 4)
+    (hcard : 𝒪            H = 4)
     (hHsub : ∀ h ∈ H, h = 1 ∨ h = permAut K (Equiv.swap 0 1 * Equiv.swap 2 3) ∨
       h = permAut K (Equiv.swap 0 2 * Equiv.swap 1 3) ∨
       h = permAut K (Equiv.swap 0 3 * Equiv.swap 1 2)) :
@@ -1135,19 +1147,19 @@ private lemma fixedField_V4 {K : Type} [Field K]
         linear_combination hx02 + hy_sum + (y2 + 1) * hchar2
       · change permAut K σ2 (y1 ^ 2 + y1) = y1 ^ 2 + y1; rw [map_add, map_pow, h2y1]; linear_combination (y1 + 1) * hchar2
       · change permAut K σ2 (y2 ^ 2 + y2) = y2 ^ 2 + y2; rw [map_add, map_pow, h2y2]
-    set E := IntermediateField.adjoin K (Set.range f)
+    set E := IntermediateField.adjoin K (𝒰         f)
     let g0 : E := ⟨f 0, IntermediateField.subset_adjoin K _ ⟨0, rfl⟩⟩
     let g1 : E := ⟨f 1, IntermediateField.subset_adjoin K _ ⟨1, rfl⟩⟩
     let g2 : E := ⟨f 2, IntermediateField.subset_adjoin K _ ⟨2, rfl⟩⟩
     let g3 : E := ⟨f 3, IntermediateField.subset_adjoin K _ ⟨3, rfl⟩⟩
-    let P1 : Polynomial E := Polynomial.X ^ 2 + Polynomial.C 1 * Polynomial.X + Polynomial.C (-g2)
-    have hP1 : Polynomial.aeval y1 P1 = 0 := by
+    let P1 : Polynomial E := 𝒜            ^ 2 + 𝒞            1 * 𝒜            + 𝒞            (-g2)
+    have hP1 : 𝒢                y1 P1 = 0 := by
       rw [show P1 = _ from rfl, aeval_quad_apply]
       change y1 ^ 2 + 1 * y1 + -(y1 ^ 2 + y1) = 0; ring
     set M1 : IntermediateField K (FR4 K) := (IntermediateField.adjoin E ({y1} : Set (FR4 K))).restrictScalars K
     let g3' : M1 := ⟨f 3, (IntermediateField.adjoin E ({y1} : Set (FR4 K))).algebraMap_mem g3⟩
-    let P2 : Polynomial M1 := Polynomial.X ^ 2 + Polynomial.C 1 * Polynomial.X + Polynomial.C (-g3')
-    have hP2 : Polynomial.aeval y2 P2 = 0 := by
+    let P2 : Polynomial M1 := 𝒜            ^ 2 + 𝒞            1 * 𝒜            + 𝒞            (-g3')
+    have hP2 : 𝒢                y2 P2 = 0 := by
       rw [show P2 = _ from rfl, aeval_quad_apply]
       change y2 ^ 2 + 1 * y2 + -(y2 ^ 2 + y2) = 0; ring
     have hgen : ∀ i : Fin 4, algebraMap (A4 K) (FR4 K) (X i) ∈
@@ -1212,19 +1224,19 @@ private lemma fixedField_V4 {K : Type} [Field K]
       · change permAut K σ2 (y1 ^ 2) = y1 ^ 2; rw [map_pow, h2y1]; ring
       · change permAut K σ2 (y2 ^ 2) = y2 ^ 2; rw [map_pow, h2y2]
       · change permAut K σ2 (y1 * y2 * y3) = y1 * y2 * y3; rw [map_mul, map_mul, h2y1, h2y2, h2y3]; ring
-    set E := IntermediateField.adjoin K (Set.range f)
+    set E := IntermediateField.adjoin K (𝒰         f)
     let g0 : E := ⟨f 0, IntermediateField.subset_adjoin K _ ⟨0, rfl⟩⟩
     let g1 : E := ⟨f 1, IntermediateField.subset_adjoin K _ ⟨1, rfl⟩⟩
     let g2 : E := ⟨f 2, IntermediateField.subset_adjoin K _ ⟨2, rfl⟩⟩
     let g3 : E := ⟨f 3, IntermediateField.subset_adjoin K _ ⟨3, rfl⟩⟩
-    let P1 : Polynomial E := Polynomial.X ^ 2 + Polynomial.C 0 * Polynomial.X + Polynomial.C (-g1)
-    have hP1 : Polynomial.aeval y1 P1 = 0 := by
+    let P1 : Polynomial E := 𝒜            ^ 2 + 𝒞            0 * 𝒜            + 𝒞            (-g1)
+    have hP1 : 𝒢                y1 P1 = 0 := by
       rw [show P1 = _ from rfl, aeval_quad_apply]
       change y1 ^ 2 + 0 * y1 + -(y1 ^ 2) = 0; ring
     set M1 : IntermediateField K (FR4 K) := (IntermediateField.adjoin E ({y1} : Set (FR4 K))).restrictScalars K
     let g2' : M1 := ⟨f 2, (IntermediateField.adjoin E ({y1} : Set (FR4 K))).algebraMap_mem g2⟩
-    let P2 : Polynomial M1 := Polynomial.X ^ 2 + Polynomial.C 0 * Polynomial.X + Polynomial.C (-g2')
-    have hP2 : Polynomial.aeval y2 P2 = 0 := by
+    let P2 : Polynomial M1 := 𝒜            ^ 2 + 𝒞            0 * 𝒜            + 𝒞            (-g2')
+    have hP2 : 𝒢                y2 P2 = 0 := by
       rw [show P2 = _ from rfl, aeval_quad_apply]
       change y2 ^ 2 + 0 * y2 + -(y2 ^ 2) = 0; ring
     have hgen : ∀ i : Fin 4, algebraMap (A4 K) (FR4 K) (X i) ∈
@@ -1260,7 +1272,7 @@ set_option maxHeartbeats 600000 in
 /-- Case 6 (|G| = 4): cyclic C_4 = ⟨(0 1 2 3)⟩. -/
 private lemma fixedField_C4 {K : Type} [Field K]
     (H : Subgroup (FR4 K ≃ₐ[K] FR4 K)) [Fintype H]
-    (hcard : Fintype.card H = 4)
+    (hcard : 𝒪            H = 4)
     (hHsub : ∀ h ∈ H, h = 1 ∨
       h = permAut K (Equiv.swap 0 1 * Equiv.swap 1 2 * Equiv.swap 2 3) ∨
       h = permAut K ((Equiv.swap 0 1 * Equiv.swap 1 2 * Equiv.swap 2 3) ^ 2) ∨
@@ -1312,21 +1324,21 @@ private lemma fixedField_C4 {K : Type} [Field K]
         simp only [map_add, map_div₀, map_mul, map_pow, hσ0, hσs, hσt, hσv]
         have hx01 : x1 / s - x0 / s = v := by simp only [v]; field_simp [hs_ne]; linear_combination (-x0) * hchar2
         linear_combination hx01 + (v + 2 * t ^ 2 + 3 * t + 1) * hchar2
-    set E := IntermediateField.adjoin K (Set.range f)
+    set E := IntermediateField.adjoin K (𝒰         f)
     let g0 : E := ⟨f 0, IntermediateField.subset_adjoin K _ ⟨0, rfl⟩⟩
     let g1 : E := ⟨f 1, IntermediateField.subset_adjoin K _ ⟨1, rfl⟩⟩
     let g2 : E := ⟨f 2, IntermediateField.subset_adjoin K _ ⟨2, rfl⟩⟩
     let g3 : E := ⟨f 3, IntermediateField.subset_adjoin K _ ⟨3, rfl⟩⟩
-    let P1 : Polynomial E := Polynomial.X ^ 2 + Polynomial.C 1 * Polynomial.X + Polynomial.C (-g1)
-    have hP1 : Polynomial.aeval t P1 = 0 := by
+    let P1 : Polynomial E := 𝒜            ^ 2 + 𝒞            1 * 𝒜            + 𝒞            (-g1)
+    have hP1 : 𝒢                t P1 = 0 := by
       rw [show P1 = _ from rfl, aeval_quad_apply]
       change t ^ 2 + 1 * t + -(t ^ 2 + t) = 0; ring
     set M1 : IntermediateField K (FR4 K) := (IntermediateField.adjoin E ({t} : Set (FR4 K))).restrictScalars K
     let tM1 : M1 := ⟨t, IntermediateField.subset_adjoin E _ rfl⟩
     let g1' : M1 := ⟨f 1, (IntermediateField.adjoin E ({t} : Set (FR4 K))).algebraMap_mem g1⟩
     let g2' : M1 := ⟨f 2, (IntermediateField.adjoin E ({t} : Set (FR4 K))).algebraMap_mem g2⟩
-    let P2 : Polynomial M1 := Polynomial.X ^ 2 + Polynomial.C 1 * Polynomial.X + Polynomial.C (tM1 * g1' - g2')
-    have hP2 : Polynomial.aeval v P2 = 0 := by
+    let P2 : Polynomial M1 := 𝒜            ^ 2 + 𝒞            1 * 𝒜            + 𝒞            (tM1 * g1' - g2')
+    have hP2 : 𝒢                v P2 = 0 := by
       rw [show P2 = _ from rfl, aeval_quad_apply]
       change v ^ 2 + 1 * v + (t * (t ^ 2 + t) - (v ^ 2 + v + t * (t ^ 2 + t))) = 0; ring
     have hgen : ∀ i : Fin 4, algebraMap (A4 K) (FR4 K) (X i) ∈
@@ -1399,20 +1411,20 @@ private lemma fixedField_C4 {K : Type} [Field K]
         simp only [map_mul, map_add, map_div₀, map_one, hσa, hσt]; field_simp [ht_ne]; ring
       · change permAut K σ (u ^ 2 + v ^ 2) = u ^ 2 + v ^ 2
         rw [map_add, map_pow, map_pow, hσu, hσv]; ring
-    set E := IntermediateField.adjoin K (Set.range f)
+    set E := IntermediateField.adjoin K (𝒰         f)
     let g0 : E := ⟨f 0, IntermediateField.subset_adjoin K _ ⟨0, rfl⟩⟩
     let g1 : E := ⟨f 1, IntermediateField.subset_adjoin K _ ⟨1, rfl⟩⟩
     let g2 : E := ⟨f 2, IntermediateField.subset_adjoin K _ ⟨2, rfl⟩⟩
     let g3 : E := ⟨f 3, IntermediateField.subset_adjoin K _ ⟨3, rfl⟩⟩
-    let P1 : Polynomial E := Polynomial.X ^ 2 + Polynomial.C (-g1) * Polynomial.X + Polynomial.C (-1)
-    have hP1 : Polynomial.aeval t P1 = 0 := by
+    let P1 : Polynomial E := 𝒜            ^ 2 + 𝒞            (-g1) * 𝒜            + 𝒞            (-1)
+    have hP1 : 𝒢                t P1 = 0 := by
       rw [show P1 = _ from rfl, aeval_quad_apply]
       change t ^ 2 + -(t - 1 / t) * t + -1 = 0; field_simp [ht_ne]; ring
     set M1 : IntermediateField K (FR4 K) := (IntermediateField.adjoin E ({t} : Set (FR4 K))).restrictScalars K
     let tM1 : M1 := ⟨t, IntermediateField.subset_adjoin E _ rfl⟩
     let g3' : M1 := ⟨f 3, (IntermediateField.adjoin E ({t} : Set (FR4 K))).algebraMap_mem g3⟩
-    let P2 : Polynomial M1 := Polynomial.X ^ 2 + Polynomial.C 0 * Polynomial.X + Polynomial.C (-(g3' / (tM1 ^ 2 + 1)))
-    have hP2 : Polynomial.aeval v P2 = 0 := by
+    let P2 : Polynomial M1 := 𝒜            ^ 2 + 𝒞            0 * 𝒜            + 𝒞            (-(g3' / (tM1 ^ 2 + 1)))
+    have hP2 : 𝒢                v P2 = 0 := by
       rw [show P2 = _ from rfl, aeval_quad_apply]
       change v ^ 2 + 0 * v + -((u ^ 2 + v ^ 2) / (t ^ 2 + 1)) = 0
       have huv : u = t * v := (div_mul_cancel₀ u hv_ne).symm
@@ -1454,7 +1466,7 @@ private lemma fixedField_C4 {K : Type} [Field K]
 /-- Case 7 (|G| = 6): S_3 on {0, 1, 2} fixing 3. -/
 private lemma fixedField_S3_012 {K : Type} [Field K]
     (H : Subgroup (FR4 K ≃ₐ[K] FR4 K)) [Fintype H]
-    (hcard : Fintype.card H = 6)
+    (hcard : 𝒪            H = 6)
     (hHsub : ∀ h ∈ H, ∃ σ : Perm (Fin 4), σ 3 = 3 ∧ h = permAut K σ) :
     IsRationalExtension K (IntermediateField.fixedField H) (Fin 4) := by
   classical
@@ -1505,14 +1517,14 @@ private lemma fixedField_S3_012 {K : Type} [Field K]
     · rw [permAut_mul, AlgEquiv.mul_apply, hfix_s12 i, hfix_s01 i]
     · rw [permAut_mul, AlgEquiv.mul_apply, hfix_s01 i, hfix_s12 i]
     · rw [permAut_mul, permAut_mul, AlgEquiv.mul_apply, AlgEquiv.mul_apply, hfix_s01 i, hfix_s12 i, hfix_s01 i]
-  set E := IntermediateField.adjoin K (Set.range f)
+  set E := IntermediateField.adjoin K (𝒰         f)
   let g0 : E := ⟨f 0, IntermediateField.subset_adjoin K _ ⟨0, rfl⟩⟩
   let g1 : E := ⟨f 1, IntermediateField.subset_adjoin K _ ⟨1, rfl⟩⟩
   let g2 : E := ⟨f 2, IntermediateField.subset_adjoin K _ ⟨2, rfl⟩⟩
   let g3 : E := ⟨f 3, IntermediateField.subset_adjoin K _ ⟨3, rfl⟩⟩
   let P1 : Polynomial E :=
-    Polynomial.X ^ 3 + Polynomial.C (-g0) * Polynomial.X ^ 2 + Polynomial.C g1 * Polynomial.X + Polynomial.C (-g2)
-  have hP1 : Polynomial.aeval x0 P1 = 0 := by
+    𝒜            ^ 3 + 𝒞            (-g0) * 𝒜            ^ 2 + 𝒞            g1 * 𝒜            + 𝒞            (-g2)
+  have hP1 : 𝒢                x0 P1 = 0 := by
     rw [show P1 = _ from rfl, aeval_cubic_apply]
     change x0 ^ 3 + -(x0 + x1 + x2) * x0 ^ 2 + (x0 * x1 + x1 * x2 + x2 * x0) * x0 + -(x0 * x1 * x2) = 0; ring
   set M1 : IntermediateField K (FR4 K) := (IntermediateField.adjoin E ({x0} : Set (FR4 K))).restrictScalars K
@@ -1520,8 +1532,8 @@ private lemma fixedField_S3_012 {K : Type} [Field K]
   let g0' : M1 := ⟨f 0, (IntermediateField.adjoin E ({x0} : Set (FR4 K))).algebraMap_mem g0⟩
   let g1' : M1 := ⟨f 1, (IntermediateField.adjoin E ({x0} : Set (FR4 K))).algebraMap_mem g1⟩
   let P2 : Polynomial M1 :=
-    Polynomial.X ^ 2 + Polynomial.C (x0M1 - g0') * Polynomial.X + Polynomial.C (g1' - x0M1 * (g0' - x0M1))
-  have hP2 : Polynomial.aeval x1 P2 = 0 := by
+    𝒜            ^ 2 + 𝒞            (x0M1 - g0') * 𝒜            + 𝒞            (g1' - x0M1 * (g0' - x0M1))
+  have hP2 : 𝒢                x1 P2 = 0 := by
     rw [show P2 = _ from rfl, aeval_quad_apply]
     change x1 ^ 2 + (x0 - (x0 + x1 + x2)) * x1 + ((x0 * x1 + x1 * x2 + x2 * x0) - x0 * ((x0 + x1 + x2) - x0)) = 0
     ring
@@ -1545,7 +1557,7 @@ set_option maxHeartbeats 800000 in
 /-- Case 8 (|G| = 8): D_4 = ⟨(0 2), (1 3), (0 1)(2 3)⟩ (stabilizer of {{0,2},{1,3}}). -/
 private lemma fixedField_D4 {K : Type} [Field K]
     (H : Subgroup (FR4 K ≃ₐ[K] FR4 K)) [Fintype H]
-    (hcard : Fintype.card H = 8)
+    (hcard : 𝒪            H = 8)
     (hHsub : ∀ h ∈ H, ∃ σ : Perm (Fin 4),
       ((σ 0 = 0 ∨ σ 0 = 2) ∧ (σ 2 = 0 ∨ σ 2 = 2) ∨ (σ 0 = 1 ∨ σ 0 = 3) ∧ (σ 2 = 1 ∨ σ 2 = 3)) ∧
       h = permAut K σ) :
@@ -1623,13 +1635,13 @@ private lemma fixedField_D4 {K : Type} [Field K]
         rw [show v + u = u + v from add_comm v u]
         field_simp [huv_ne]
         linear_combination (v * q - u * p) * hchar2
-    set E := IntermediateField.adjoin K (Set.range f)
+    set E := IntermediateField.adjoin K (𝒰         f)
     let g0 : E := ⟨f 0, IntermediateField.subset_adjoin K _ ⟨0, rfl⟩⟩
     let g1 : E := ⟨f 1, IntermediateField.subset_adjoin K _ ⟨1, rfl⟩⟩
     let g2 : E := ⟨f 2, IntermediateField.subset_adjoin K _ ⟨2, rfl⟩⟩
     let g3 : E := ⟨f 3, IntermediateField.subset_adjoin K _ ⟨3, rfl⟩⟩
-    let P1 : Polynomial E := Polynomial.X ^ 2 + Polynomial.C (-g0) * Polynomial.X + Polynomial.C g1
-    have hP1 : Polynomial.aeval u P1 = 0 := by
+    let P1 : Polynomial E := 𝒜            ^ 2 + 𝒞            (-g0) * 𝒜            + 𝒞            g1
+    have hP1 : 𝒢                u P1 = 0 := by
       rw [show P1 = _ from rfl, aeval_quad_apply]; change u ^ 2 + -(u + v) * u + u * v = 0; ring
     set M1 : IntermediateField K (FR4 K) := (IntermediateField.adjoin E ({u} : Set (FR4 K))).restrictScalars K
     have huM1 : u ∈ M1 := IntermediateField.subset_adjoin E _ rfl
@@ -1641,14 +1653,14 @@ private lemma fixedField_D4 {K : Type} [Field K]
       rw [show p = (u / (u + v) * (p + q) + p) - u / (u + v) * (p + q) from by ring]
       exact sub_mem hg3M1 (mul_mem (div_mem huM1 hg0M1) hg2M1)
     have hqM1 : q ∈ M1 := by rw [show q = (p + q) - p from by ring]; exact sub_mem hg2M1 hpM1
-    let P2 : Polynomial M1 := Polynomial.X ^ 2 + Polynomial.C (-⟨u, huM1⟩) * Polynomial.X + Polynomial.C ⟨p, hpM1⟩
-    have hP2 : Polynomial.aeval x0 P2 = 0 := by
+    let P2 : Polynomial M1 := 𝒜            ^ 2 + 𝒞            (-⟨u, huM1⟩) * 𝒜            + 𝒞            ⟨p, hpM1⟩
+    have hP2 : 𝒢                x0 P2 = 0 := by
       rw [show P2 = _ from rfl, aeval_quad_apply]; change x0 ^ 2 + -(x0 + x2) * x0 + x0 * x2 = 0; ring
     set M2 : IntermediateField K (FR4 K) := (IntermediateField.adjoin M1 ({x0} : Set (FR4 K))).restrictScalars K
     have hvM2 : v ∈ M2 := (IntermediateField.adjoin M1 ({x0} : Set (FR4 K))).algebraMap_mem ⟨v, hvM1⟩
     have hqM2 : q ∈ M2 := (IntermediateField.adjoin M1 ({x0} : Set (FR4 K))).algebraMap_mem ⟨q, hqM1⟩
-    let P3 : Polynomial M2 := Polynomial.X ^ 2 + Polynomial.C (-⟨v, hvM2⟩) * Polynomial.X + Polynomial.C ⟨q, hqM2⟩
-    have hP3 : Polynomial.aeval x1 P3 = 0 := by
+    let P3 : Polynomial M2 := 𝒜            ^ 2 + 𝒞            (-⟨v, hvM2⟩) * 𝒜            + 𝒞            ⟨q, hqM2⟩
+    have hP3 : 𝒢                x1 P3 = 0 := by
       rw [show P3 = _ from rfl, aeval_quad_apply]; change x1 ^ 2 + -(x1 + x3) * x1 + x1 * x3 = 0; ring
     have hgen : ∀ i : Fin 4, algebraMap (A4 K) (FR4 K) (X i) ∈
         IntermediateField.adjoin M2 ({x1} : Set (FR4 K)) := by
@@ -1688,13 +1700,13 @@ private lemma fixedField_D4 {K : Type} [Field K]
         rw [map_div₀, map_sub, map_sub, hu, hv, hp, hq]
         have hvu : v - u ≠ 0 := by intro h; apply huv_ne; linear_combination -h
         field_simp [huv_ne, hvu]; ring
-    set E := IntermediateField.adjoin K (Set.range f)
+    set E := IntermediateField.adjoin K (𝒰         f)
     let g0 : E := ⟨f 0, IntermediateField.subset_adjoin K _ ⟨0, rfl⟩⟩
     let g1 : E := ⟨f 1, IntermediateField.subset_adjoin K _ ⟨1, rfl⟩⟩
     let g2 : E := ⟨f 2, IntermediateField.subset_adjoin K _ ⟨2, rfl⟩⟩
     let g3 : E := ⟨f 3, IntermediateField.subset_adjoin K _ ⟨3, rfl⟩⟩
-    let P1 : Polynomial E := Polynomial.X ^ 2 + Polynomial.C 0 * Polynomial.X + Polynomial.C (-g1)
-    have hP1 : Polynomial.aeval (u - v) P1 = 0 := by
+    let P1 : Polynomial E := 𝒜            ^ 2 + 𝒞            0 * 𝒜            + 𝒞            (-g1)
+    have hP1 : 𝒢                (u - v) P1 = 0 := by
       rw [show P1 = _ from rfl, aeval_quad_apply]; change (u - v) ^ 2 + 0 * (u - v) + -((u - v) ^ 2) = 0; ring
     set M1 : IntermediateField K (FR4 K) := (IntermediateField.adjoin E ({u - v} : Set (FR4 K))).restrictScalars K
     have huvM1 : u - v ∈ M1 := IntermediateField.subset_adjoin E _ rfl
@@ -1717,14 +1729,14 @@ private lemma fixedField_D4 {K : Type} [Field K]
     have hqM1 : q ∈ M1 := by
       rw [show q = ((p + q) - (p - q)) / 2 from by rw [eq_div_iff hchar2]; ring]
       exact div_mem (sub_mem hg2M1 hpqM1) h2M1
-    let P2 : Polynomial M1 := Polynomial.X ^ 2 + Polynomial.C (-⟨u, huM1⟩) * Polynomial.X + Polynomial.C ⟨p, hpM1⟩
-    have hP2 : Polynomial.aeval x0 P2 = 0 := by
+    let P2 : Polynomial M1 := 𝒜            ^ 2 + 𝒞            (-⟨u, huM1⟩) * 𝒜            + 𝒞            ⟨p, hpM1⟩
+    have hP2 : 𝒢                x0 P2 = 0 := by
       rw [show P2 = _ from rfl, aeval_quad_apply]; change x0 ^ 2 + -(x0 + x2) * x0 + x0 * x2 = 0; ring
     set M2 : IntermediateField K (FR4 K) := (IntermediateField.adjoin M1 ({x0} : Set (FR4 K))).restrictScalars K
     have hvM2 : v ∈ M2 := (IntermediateField.adjoin M1 ({x0} : Set (FR4 K))).algebraMap_mem ⟨v, hvM1⟩
     have hqM2 : q ∈ M2 := (IntermediateField.adjoin M1 ({x0} : Set (FR4 K))).algebraMap_mem ⟨q, hqM1⟩
-    let P3 : Polynomial M2 := Polynomial.X ^ 2 + Polynomial.C (-⟨v, hvM2⟩) * Polynomial.X + Polynomial.C ⟨q, hqM2⟩
-    have hP3 : Polynomial.aeval x1 P3 = 0 := by
+    let P3 : Polynomial M2 := 𝒜            ^ 2 + 𝒞            (-⟨v, hvM2⟩) * 𝒜            + 𝒞            ⟨q, hqM2⟩
+    have hP3 : 𝒢                x1 P3 = 0 := by
       rw [show P3 = _ from rfl, aeval_quad_apply]; change x1 ^ 2 + -(x1 + x3) * x1 + x1 * x3 = 0; ring
     have hgen : ∀ i : Fin 4, algebraMap (A4 K) (FR4 K) (X i) ∈
         IntermediateField.adjoin M2 ({x1} : Set (FR4 K)) := by
@@ -1747,7 +1759,7 @@ set_option maxHeartbeats 2400000 in
 /-- Case 9 (|G| = 12): A_4 = V_4 ⋊ ⟨(1 2 3)⟩. -/
 private lemma fixedField_A4 {K : Type} [Field K]
     (H : Subgroup (FR4 K ≃ₐ[K] FR4 K)) [Fintype H]
-    (hcard : Fintype.card H = 12)
+    (hcard : 𝒪            H = 12)
     (hHsub : ∀ h ∈ H, ∃ σ : Perm (Fin 4), Equiv.Perm.sign σ = 1 ∧ h = permAut K σ) :
     IsRationalExtension K (IntermediateField.fixedField H) (Fin 4) := by
   classical
@@ -1923,14 +1935,14 @@ private lemma fixedField_A4 {K : Type} [Field K]
           have hu12 : u1 + u2 = (Z + 1) * u2 := by simp only [Z]; field_simp [hu2_ne]
           rw [hnum2, hZ1'_eq, hu12]
           field_simp [hZ_ne, hZ1_ne]
-    set E := IntermediateField.adjoin K (Set.range f)
+    set E := IntermediateField.adjoin K (𝒰         f)
     let g0 : E := ⟨f 0, IntermediateField.subset_adjoin K _ ⟨0, rfl⟩⟩
     let g1 : E := ⟨f 1, IntermediateField.subset_adjoin K _ ⟨1, rfl⟩⟩
     let g2 : E := ⟨f 2, IntermediateField.subset_adjoin K _ ⟨2, rfl⟩⟩
     let g3 : E := ⟨f 3, IntermediateField.subset_adjoin K _ ⟨3, rfl⟩⟩
     let P1 : Polynomial E :=
-      Polynomial.X ^ 3 + Polynomial.C (-g2) * Polynomial.X ^ 2 + Polynomial.C (1 - g2) * Polynomial.X + Polynomial.C 1
-    have hP1 : Polynomial.aeval Z P1 = 0 := by
+      𝒜            ^ 3 + 𝒞            (-g2) * 𝒜            ^ 2 + 𝒞            (1 - g2) * 𝒜            + 𝒞            1
+    have hP1 : 𝒢                Z P1 = 0 := by
       rw [show P1 = _ from rfl, aeval_cubic_apply]
       change Z ^ 3 + -((Z ^ 3 + Z + 1) / (Z * (Z + 1))) * Z ^ 2 +
         (1 - (Z ^ 3 + Z + 1) / (Z * (Z + 1))) * Z + 1 = 0
@@ -1949,13 +1961,13 @@ private lemma fixedField_A4 {K : Type} [Field K]
     have hu1M1 : u1 ∈ M1 := by
       rw [show u1 = Z * u2 from (div_mul_cancel₀ u1 hu2_ne).symm]
       exact mul_mem hZM1 hu2M1
-    let P2 : Polynomial M1 := Polynomial.X ^ 2 + Polynomial.C 1 * Polynomial.X + Polynomial.C (-⟨u1, hu1M1⟩)
-    have hP2 : Polynomial.aeval y1 P2 = 0 := by
+    let P2 : Polynomial M1 := 𝒜            ^ 2 + 𝒞            1 * 𝒜            + 𝒞            (-⟨u1, hu1M1⟩)
+    have hP2 : 𝒢                y1 P2 = 0 := by
       rw [show P2 = _ from rfl, aeval_quad_apply]; change y1 ^ 2 + 1 * y1 + -(y1 ^ 2 + y1) = 0; ring
     set M2 : IntermediateField K (FR4 K) := (IntermediateField.adjoin M1 ({y1} : Set (FR4 K))).restrictScalars K
     have hu2M2 : u2 ∈ M2 := (IntermediateField.adjoin M1 ({y1} : Set (FR4 K))).algebraMap_mem ⟨u2, hu2M1⟩
-    let P3 : Polynomial M2 := Polynomial.X ^ 2 + Polynomial.C 1 * Polynomial.X + Polynomial.C (-⟨u2, hu2M2⟩)
-    have hP3 : Polynomial.aeval y2 P3 = 0 := by
+    let P3 : Polynomial M2 := 𝒜            ^ 2 + 𝒞            1 * 𝒜            + 𝒞            (-⟨u2, hu2M2⟩)
+    have hP3 : 𝒢                y2 P3 = 0 := by
       rw [show P3 = _ from rfl, aeval_quad_apply]; change y2 ^ 2 + 1 * y2 + -(y2 ^ 2 + y2) = 0; ring
     have hgen : ∀ i : Fin 4, algebraMap (A4 K) (FR4 K) (X i) ∈
         IntermediateField.adjoin M2 ({y2} : Set (FR4 K)) := by
@@ -2028,15 +2040,15 @@ private lemma fixedField_A4 {K : Type} [Field K]
     have htz3 : permAut K τ z3 = z1 := by simp only [z3, z1, map_div₀, map_mul, hty1, hty2, hty3]
     -- Shared helper: given E and α such that z1, z2, z3, s ∈ M1 = E(α), finish with y1, y2 of degree 2
     have hfinish : ∀ (f : Fin 4 → FR4 K) (hf : ∀ i, f i ∈ IntermediateField.fixedField H)
-        (α : FR4 K) (P1 : Polynomial (IntermediateField.adjoin K (Set.range f)))
-        (hP10 : P1 ≠ 0) (hP1deg : P1.natDegree ≤ 3) (hP1α : Polynomial.aeval α P1 = 0)
-        (hsM : s ∈ (IntermediateField.adjoin (IntermediateField.adjoin K (Set.range f)) ({α} : Set (FR4 K))).restrictScalars K)
-        (hz1M : z1 ∈ (IntermediateField.adjoin (IntermediateField.adjoin K (Set.range f)) ({α} : Set (FR4 K))).restrictScalars K)
-        (hz2M : z2 ∈ (IntermediateField.adjoin (IntermediateField.adjoin K (Set.range f)) ({α} : Set (FR4 K))).restrictScalars K)
-        (hz3M : z3 ∈ (IntermediateField.adjoin (IntermediateField.adjoin K (Set.range f)) ({α} : Set (FR4 K))).restrictScalars K),
+        (α : FR4 K) (P1 : Polynomial (IntermediateField.adjoin K (𝒰         f)))
+        (hP10 : P1 ≠ 0) (hP1deg : P1.natDegree ≤ 3) (hP1α : 𝒢                α P1 = 0)
+        (hsM : s ∈ (IntermediateField.adjoin (IntermediateField.adjoin K (𝒰         f)) ({α} : Set (FR4 K))).restrictScalars K)
+        (hz1M : z1 ∈ (IntermediateField.adjoin (IntermediateField.adjoin K (𝒰         f)) ({α} : Set (FR4 K))).restrictScalars K)
+        (hz2M : z2 ∈ (IntermediateField.adjoin (IntermediateField.adjoin K (𝒰         f)) ({α} : Set (FR4 K))).restrictScalars K)
+        (hz3M : z3 ∈ (IntermediateField.adjoin (IntermediateField.adjoin K (𝒰         f)) ({α} : Set (FR4 K))).restrictScalars K),
         IsRationalExtension K (IntermediateField.fixedField H) (Fin 4) := by
       intro f hf α P1 hP10 hP1deg hP1α hsM hz1M hz2M hz3M
-      let E := IntermediateField.adjoin K (Set.range f)
+      let E := IntermediateField.adjoin K (𝒰         f)
       let M1 : IntermediateField K (FR4 K) := (IntermediateField.adjoin E ({α} : Set (FR4 K))).restrictScalars K
       have hy1sqM1 : y1 ^ 2 ∈ M1 := by
         rw [show y1 ^ 2 = z2 * z3 from by simp only [z2, z3]; field_simp [hy2_ne, hy3_ne]]
@@ -2047,13 +2059,13 @@ private lemma fixedField_A4 {K : Type} [Field K]
       have hyprodM1 : y1 * y2 * y3 ∈ M1 := by
         rw [show y1 * y2 * y3 = z1 * z2 * z3 from by simp only [z1, z2, z3]; field_simp [hy1_ne, hy2_ne, hy3_ne]]
         exact mul_mem (mul_mem hz1M hz2M) hz3M
-      let P2 : Polynomial M1 := Polynomial.X ^ 2 + Polynomial.C 0 * Polynomial.X + Polynomial.C (-⟨y1 ^ 2, hy1sqM1⟩)
-      have hP2 : Polynomial.aeval y1 P2 = 0 := by
+      let P2 : Polynomial M1 := 𝒜            ^ 2 + 𝒞            0 * 𝒜            + 𝒞            (-⟨y1 ^ 2, hy1sqM1⟩)
+      have hP2 : 𝒢                y1 P2 = 0 := by
         rw [show P2 = _ from rfl, aeval_quad_apply]; change y1 ^ 2 + 0 * y1 + -(y1 ^ 2) = 0; ring
       set M2 : IntermediateField K (FR4 K) := (IntermediateField.adjoin M1 ({y1} : Set (FR4 K))).restrictScalars K
       have hy2sqM2 : y2 ^ 2 ∈ M2 := (IntermediateField.adjoin M1 ({y1} : Set (FR4 K))).algebraMap_mem ⟨y2 ^ 2, hy2sqM1⟩
-      let P3 : Polynomial M2 := Polynomial.X ^ 2 + Polynomial.C 0 * Polynomial.X + Polynomial.C (-⟨y2 ^ 2, hy2sqM2⟩)
-      have hP3 : Polynomial.aeval y2 P3 = 0 := by
+      let P3 : Polynomial M2 := 𝒜            ^ 2 + 𝒞            0 * 𝒜            + 𝒞            (-⟨y2 ^ 2, hy2sqM2⟩)
+      have hP3 : 𝒢                y2 P3 = 0 := by
         rw [show P3 = _ from rfl, aeval_quad_apply]; change y2 ^ 2 + 0 * y2 + -(y2 ^ 2) = 0; ring
       have hgen : ∀ i : Fin 4, algebraMap (A4 K) (FR4 K) (X i) ∈
           IntermediateField.adjoin M2 ({y2} : Set (FR4 K)) := by
@@ -2093,24 +2105,24 @@ private lemma fixedField_A4 {K : Type} [Field K]
           have h2 : y2 * y3 / y1 + y3 * y1 / y2 + y1 * y2 / y3 = 0 := h
           field_simp [hy1_ne, hy2_ne, hy3_ne] at h2; linear_combination h2
         -- Check polynomial is nonzero by mapping X_2 -> 0, X_3 -> 0 into K[T] (X_0 -> T, X_1 -> 1)
-        let ev : A4 K →ₐ[K] Polynomial K := MvPolynomial.aeval ![Polynomial.X, 1, 0, 0]
+        let ev : A4 K →ₐ[K] Polynomial K := 𝒬                  ![𝒜           , 1, 0, 0]
         have hpA : algebraMap (A4 K) (FR4 K)
             ((X 0 - X 1 + X 2 - X 3) ^ 2 * (X 0 - X 1 - X 2 + X 3) ^ 2 +
              (X 0 - X 1 - X 2 + X 3) ^ 2 * (X 0 + X 1 - X 2 - X 3) ^ 2 +
              (X 0 + X 1 - X 2 - X 3) ^ 2 * (X 0 - X 1 + X 2 - X 3) ^ 2) = 0 := by
           simpa [y1, y2, y3, x0, x1, x2, x3, map_add, map_sub, map_mul, map_pow] using h1
         have hp0 := IsFractionRing.injective (A4 K) (FR4 K) (hpA.trans (map_zero _).symm)
-        have hev0 := congrArg (fun q => Polynomial.coeff (ev q) 3) hp0
-        simp only [ev, map_add, map_sub, map_mul, map_pow, map_zero, aeval_X, Matrix.cons_val_zero,
-          Matrix.cons_val_one, Matrix.cons_val, sub_zero, add_zero] at hev0
-        have heq : (Polynomial.X - 1 : Polynomial K) ^ 2 * (Polynomial.X - 1) ^ 2 +
-            (Polynomial.X - 1) ^ 2 * (Polynomial.X + 1) ^ 2 +
-            (Polynomial.X + 1) ^ 2 * (Polynomial.X - 1) ^ 2 =
-            3 * Polynomial.X ^ 4 - 4 * Polynomial.X ^ 3 + 2 * Polynomial.X ^ 2 - 4 * Polynomial.X + Polynomial.C 3 := by
+        have hev0 := congrArg (fun q => 𝒶                (ev q) 3) hp0
+        simp only [ev, map_add, map_sub, map_mul, map_pow, map_zero, aeval_X, 𝓃                   ,
+          𝓅                  , 𝓉              , sub_zero, add_zero] at hev0
+        have heq : (𝒜            - 1 : Polynomial K) ^ 2 * (𝒜            - 1) ^ 2 +
+            (𝒜            - 1) ^ 2 * (𝒜            + 1) ^ 2 +
+            (𝒜            + 1) ^ 2 * (𝒜            - 1) ^ 2 =
+            3 * 𝒜            ^ 4 - 4 * 𝒜            ^ 3 + 2 * 𝒜            ^ 2 - 4 * 𝒜            + 𝒞            3 := by
           simp only [map_ofNat]; ring
         rw [heq] at hev0
-        simp only [Polynomial.coeff_add, Polynomial.coeff_sub, Polynomial.coeff_ofNat_mul,
-          Polynomial.coeff_X_pow, Polynomial.coeff_X, Polynomial.coeff_C] at hev0
+        simp only [𝓢                   , 𝓇                   , 𝓗                         ,
+          𝓆                     , 𝓴                 , 𝓏                 ] at hev0
         norm_num at hev0
         exact h4K_ne hev0
       set U : FR4 K := (z2 - z3) / e1
@@ -2145,14 +2157,14 @@ private lemma fixedField_A4 {K : Type} [Field K]
             have hdiff : z2 - z1 + e1 * (1 - 2 * U) = 0 := by
               simp only [U]; field_simp [he1_ne]; simp only [e1]; linear_combination z3 * hchar3
             linear_combination hdiff
-      set E := IntermediateField.adjoin K (Set.range f)
+      set E := IntermediateField.adjoin K (𝒰         f)
       let g0 : E := ⟨f 0, IntermediateField.subset_adjoin K _ ⟨0, rfl⟩⟩
       let g1 : E := ⟨f 1, IntermediateField.subset_adjoin K _ ⟨1, rfl⟩⟩
       let g2 : E := ⟨f 2, IntermediateField.subset_adjoin K _ ⟨2, rfl⟩⟩
       let g3 : E := ⟨f 3, IntermediateField.subset_adjoin K _ ⟨3, rfl⟩⟩
       let P1 : Polynomial E :=
-        Polynomial.X ^ 3 + Polynomial.C 0 * Polynomial.X ^ 2 + Polynomial.C (-1) * Polynomial.X + Polynomial.C (-g2)
-      have hP1 : Polynomial.aeval U P1 = 0 := by
+        𝒜            ^ 3 + 𝒞            0 * 𝒜            ^ 2 + 𝒞            (-1) * 𝒜            + 𝒞            (-g2)
+      have hP1 : 𝒢                U P1 = 0 := by
         rw [show P1 = _ from rfl, aeval_cubic_apply]; change U ^ 3 + 0 * U ^ 2 + -1 * U + -(U ^ 3 - U) = 0; ring
       set M1 : IntermediateField K (FR4 K) := (IntermediateField.adjoin E ({U} : Set (FR4 K))).restrictScalars K
       have hUM1 : U ∈ M1 := IntermediateField.subset_adjoin E _ rfl
@@ -2178,15 +2190,15 @@ private lemma fixedField_A4 {K : Type} [Field K]
           have h2 : y3 * y1 / y2 - y1 * y2 / y3 = 0 := h
           field_simp [hy2_ne, hy3_ne] at h2
           exact (mul_eq_zero.mp (by linear_combination h2 : y1 * (y3 ^ 2 - y2 ^ 2) = 0)).resolve_left hy1_ne
-        let ev : A4 K →ₐ[K] Polynomial K := MvPolynomial.aeval ![Polynomial.X, 0, 1, 0]
+        let ev : A4 K →ₐ[K] Polynomial K := 𝒬                  ![𝒜           , 0, 1, 0]
         have hpA : algebraMap (A4 K) (FR4 K) ((X 0 - X 1 - X 2 + X 3) ^ 2 - (X 0 - X 1 + X 2 - X 3) ^ 2) = 0 := by
           simpa [y2, y3, x0, x1, x2, x3, map_add, map_sub, map_pow] using h1
         have hp0 := IsFractionRing.injective (A4 K) (FR4 K) (hpA.trans (map_zero _).symm)
-        have hev0 := congrArg (fun q => Polynomial.coeff (ev q) 1) hp0
-        simp only [ev, map_add, map_sub, map_pow, map_zero, aeval_X, Matrix.cons_val_zero,
-          Matrix.cons_val_one, Matrix.cons_val, sub_zero, add_zero] at hev0
-        rw [show (Polynomial.X - 1 : Polynomial K) ^ 2 - (Polynomial.X + 1) ^ 2 = Polynomial.C (-4 : K) * Polynomial.X from by simp only [map_neg, map_ofNat]; ring] at hev0
-        rw [Polynomial.coeff_C_mul_X] at hev0
+        have hev0 := congrArg (fun q => 𝒶                (ev q) 1) hp0
+        simp only [ev, map_add, map_sub, map_pow, map_zero, aeval_X, 𝓃                   ,
+          𝓅                  , 𝓉              , sub_zero, add_zero] at hev0
+        rw [show (𝒜            - 1 : Polynomial K) ^ 2 - (𝒜            + 1) ^ 2 = 𝒞            (-4 : K) * 𝒜            from by simp only [map_neg, map_ofNat]; ring] at hev0
+        rw [𝒿                       ] at hev0
         exact h4K_ne (neg_eq_zero.mp hev0)
       have hz12_ne : z1 - z2 ≠ 0 := by
         intro h
@@ -2194,15 +2206,15 @@ private lemma fixedField_A4 {K : Type} [Field K]
           have h2 : y2 * y3 / y1 - y3 * y1 / y2 = 0 := h
           field_simp [hy1_ne, hy2_ne] at h2
           exact (mul_eq_zero.mp (by linear_combination h2 : y3 * (y2 ^ 2 - y1 ^ 2) = 0)).resolve_left hy3_ne
-        let ev : A4 K →ₐ[K] Polynomial K := MvPolynomial.aeval ![Polynomial.X, 1, 0, 0]
+        let ev : A4 K →ₐ[K] Polynomial K := 𝒬                  ![𝒜           , 1, 0, 0]
         have hpA : algebraMap (A4 K) (FR4 K) ((X 0 - X 1 + X 2 - X 3) ^ 2 - (X 0 + X 1 - X 2 - X 3) ^ 2) = 0 := by
           simpa [y1, y2, x0, x1, x2, x3, map_add, map_sub, map_pow] using h1
         have hp0 := IsFractionRing.injective (A4 K) (FR4 K) (hpA.trans (map_zero _).symm)
-        have hev0 := congrArg (fun q => Polynomial.coeff (ev q) 1) hp0
-        simp only [ev, map_add, map_sub, map_pow, map_zero, aeval_X, Matrix.cons_val_zero,
-          Matrix.cons_val_one, Matrix.cons_val, sub_zero, add_zero] at hev0
-        rw [show (Polynomial.X - 1 : Polynomial K) ^ 2 - (Polynomial.X + 1) ^ 2 = Polynomial.C (-4 : K) * Polynomial.X from by simp only [map_neg, map_ofNat]; ring] at hev0
-        rw [Polynomial.coeff_C_mul_X] at hev0
+        have hev0 := congrArg (fun q => 𝒶                (ev q) 1) hp0
+        simp only [ev, map_add, map_sub, map_pow, map_zero, aeval_X, 𝓃                   ,
+          𝓅                  , 𝓉              , sub_zero, add_zero] at hev0
+        rw [show (𝒜            - 1 : Polynomial K) ^ 2 - (𝒜            + 1) ^ 2 = 𝒞            (-4 : K) * 𝒜            from by simp only [map_neg, map_ofNat]; ring] at hev0
+        rw [𝒿                       ] at hev0
         exact h4K_ne (neg_eq_zero.mp hev0)
       have hz13_ne : z1 - z3 ≠ 0 := by
         intro h
@@ -2210,15 +2222,15 @@ private lemma fixedField_A4 {K : Type} [Field K]
           have h2 : y2 * y3 / y1 - y1 * y2 / y3 = 0 := h
           field_simp [hy1_ne, hy3_ne] at h2
           exact (mul_eq_zero.mp (by linear_combination h2 : y2 * (y3 ^ 2 - y1 ^ 2) = 0)).resolve_left hy2_ne
-        let ev : A4 K →ₐ[K] Polynomial K := MvPolynomial.aeval ![Polynomial.X, 1, 0, 0]
+        let ev : A4 K →ₐ[K] Polynomial K := 𝒬                  ![𝒜           , 1, 0, 0]
         have hpA : algebraMap (A4 K) (FR4 K) ((X 0 - X 1 - X 2 + X 3) ^ 2 - (X 0 + X 1 - X 2 - X 3) ^ 2) = 0 := by
           simpa [y1, y3, x0, x1, x2, x3, map_add, map_sub, map_pow] using h1
         have hp0 := IsFractionRing.injective (A4 K) (FR4 K) (hpA.trans (map_zero _).symm)
-        have hev0 := congrArg (fun q => Polynomial.coeff (ev q) 1) hp0
-        simp only [ev, map_add, map_sub, map_pow, map_zero, aeval_X, Matrix.cons_val_zero,
-          Matrix.cons_val_one, Matrix.cons_val, sub_zero, add_zero] at hev0
-        rw [show (Polynomial.X - 1 : Polynomial K) ^ 2 - (Polynomial.X + 1) ^ 2 = Polynomial.C (-4 : K) * Polynomial.X from by simp only [map_neg, map_ofNat]; ring] at hev0
-        rw [Polynomial.coeff_C_mul_X] at hev0
+        have hev0 := congrArg (fun q => 𝒶                (ev q) 1) hp0
+        simp only [ev, map_add, map_sub, map_pow, map_zero, aeval_X, 𝓃                   ,
+          𝓅                  , 𝓉              , sub_zero, add_zero] at hev0
+        rw [show (𝒜            - 1 : Polynomial K) ^ 2 - (𝒜            + 1) ^ 2 = 𝒞            (-4 : K) * 𝒜            from by simp only [map_neg, map_ofNat]; ring] at hev0
+        rw [𝒿                       ] at hev0
         exact h4K_ne (neg_eq_zero.mp hev0)
       set Z : FR4 K := (z1 - z2) / w
       have hZ_ne : Z ≠ 0 := div_ne_zero hz12_ne hw_ne
@@ -2236,7 +2248,7 @@ private lemma fixedField_A4 {K : Type} [Field K]
         have h4 : y2 ^ 4 * y3 ^ 4 + y3 ^ 4 * y1 ^ 4 + y1 ^ 4 * y2 ^ 4 -
             y1 ^ 2 * y2 ^ 2 * y3 ^ 2 * (y1 ^ 2 + y2 ^ 2 + y3 ^ 2) = 0 := by
           simp only [z1, z2, z3] at h3; field_simp [hy1_ne, hy2_ne, hy3_ne] at h3; linear_combination h3
-        let ev : A4 K →ₐ[K] Polynomial K := MvPolynomial.aeval ![Polynomial.X, 1, 0, 0]
+        let ev : A4 K →ₐ[K] Polynomial K := 𝒬                  ![𝒜           , 1, 0, 0]
         let pY1 : A4 K := X 0 + X 1 - X 2 - X 3
         let pY2 : A4 K := X 0 - X 1 + X 2 - X 3
         let pY3 : A4 K := X 0 - X 1 - X 2 + X 3
@@ -2244,19 +2256,19 @@ private lemma fixedField_A4 {K : Type} [Field K]
             pY1 ^ 2 * pY2 ^ 2 * pY3 ^ 2 * (pY1 ^ 2 + pY2 ^ 2 + pY3 ^ 2)) = 0 := by
           simpa [pY1, pY2, pY3, y1, y2, y3, x0, x1, x2, x3, map_add, map_sub, map_mul, map_pow] using h4
         have hp0 := IsFractionRing.injective (A4 K) (FR4 K) (hpA.trans (map_zero _).symm)
-        have hev0 := congrArg (fun q => Polynomial.coeff (ev q) 6) hp0
+        have hev0 := congrArg (fun q => 𝒶                (ev q) 6) hp0
         simp only [ev, pY1, pY2, pY3, map_add, map_sub, map_mul, map_pow, map_zero, aeval_X,
-          Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val, sub_zero, add_zero] at hev0
-        have heq : (Polynomial.X - 1 : Polynomial K) ^ 4 * (Polynomial.X - 1) ^ 4 +
-            (Polynomial.X - 1) ^ 4 * (Polynomial.X + 1) ^ 4 +
-            (Polynomial.X + 1) ^ 4 * (Polynomial.X - 1) ^ 4 -
-            (Polynomial.X + 1) ^ 2 * (Polynomial.X - 1) ^ 2 * (Polynomial.X - 1) ^ 2 *
-              ((Polynomial.X + 1) ^ 2 + (Polynomial.X - 1) ^ 2 + (Polynomial.X - 1) ^ 2) =
-            16 * Polynomial.X ^ 6 - 64 * Polynomial.X ^ 5 + 96 * Polynomial.X ^ 4 -
-              64 * Polynomial.X ^ 3 + 16 * Polynomial.X ^ 2 := by ring
+          𝓃                   , 𝓅                  , 𝓉              , sub_zero, add_zero] at hev0
+        have heq : (𝒜            - 1 : Polynomial K) ^ 4 * (𝒜            - 1) ^ 4 +
+            (𝒜            - 1) ^ 4 * (𝒜            + 1) ^ 4 +
+            (𝒜            + 1) ^ 4 * (𝒜            - 1) ^ 4 -
+            (𝒜            + 1) ^ 2 * (𝒜            - 1) ^ 2 * (𝒜            - 1) ^ 2 *
+              ((𝒜            + 1) ^ 2 + (𝒜            - 1) ^ 2 + (𝒜            - 1) ^ 2) =
+            16 * 𝒜            ^ 6 - 64 * 𝒜            ^ 5 + 96 * 𝒜            ^ 4 -
+              64 * 𝒜            ^ 3 + 16 * 𝒜            ^ 2 := by ring
         rw [heq] at hev0
-        simp only [Polynomial.coeff_add, Polynomial.coeff_sub, Polynomial.coeff_ofNat_mul,
-          Polynomial.coeff_X_pow] at hev0
+        simp only [𝓢                   , 𝓇                   , 𝓗                         ,
+          𝓆                     ] at hev0
         norm_num at hev0
         have : (16 : K) = 4 * 4 := by norm_num
         rw [this] at hev0
@@ -2303,15 +2315,15 @@ private lemma fixedField_A4 {K : Type} [Field K]
             have hZ1'_eq : -1 / (Z + 1) + 1 = Z / (Z + 1) := by field_simp [hZ1_ne]; ring
             rw [hZ1'_eq]
             field_simp [hZ_ne, hZ1_ne]; ring
-      set E := IntermediateField.adjoin K (Set.range f)
+      set E := IntermediateField.adjoin K (𝒰         f)
       let g0 : E := ⟨f 0, IntermediateField.subset_adjoin K _ ⟨0, rfl⟩⟩
       let g1 : E := ⟨f 1, IntermediateField.subset_adjoin K _ ⟨1, rfl⟩⟩
       let g2 : E := ⟨f 2, IntermediateField.subset_adjoin K _ ⟨2, rfl⟩⟩
       let g3 : E := ⟨f 3, IntermediateField.subset_adjoin K _ ⟨3, rfl⟩⟩
       let P1 : Polynomial E :=
-        Polynomial.X ^ 3 + Polynomial.C (-g2) * Polynomial.X ^ 2 +
-          Polynomial.C (-(g2 + 3)) * Polynomial.X + Polynomial.C (-1)
-      have hP1 : Polynomial.aeval Z P1 = 0 := by
+        𝒜            ^ 3 + 𝒞            (-g2) * 𝒜            ^ 2 +
+          𝒞            (-(g2 + 3)) * 𝒜            + 𝒞            (-1)
+      have hP1 : 𝒢                Z P1 = 0 := by
         rw [show P1 = _ from rfl, aeval_cubic_apply]
         change Z ^ 3 + -((Z ^ 3 - 3 * Z - 1) / (Z * (Z + 1))) * Z ^ 2 +
           -(((Z ^ 3 - 3 * Z - 1) / (Z * (Z + 1))) + 3) * Z + -1 = 0
@@ -2349,52 +2361,52 @@ private lemma fixedField_A4 {K : Type} [Field K]
 
 /-- Helper: every subgroup of Perm (Fin 4) of order 6 fixes a point of Fin 4. -/
 private lemma exists_fixed_of_card_six (G : Subgroup (Perm (Fin 4))) [Fintype G]
-    (h6 : Fintype.card G = 6) : ∃ k : Fin 4, ∀ σ ∈ G, σ k = k := by
+    (h6 : 𝒪            G = 6) : ∃ k : Fin 4, ∀ σ ∈ G, σ k = k := by
   classical
   -- Every orbit of G on Fin 4 has size dividing 6 and ≤ 4, so size ∈ {1, 2, 3}.
   by_contra hnofix
   push Not at hnofix
   -- For each i : Fin 4, let orb i = Finset.univ.image (fun g : G => g.1 i)
-  let orb (i : Fin 4) : Finset (Fin 4) := Finset.univ.image (fun g : G => g.1 i)
+  let orb (i : Fin 4) : Finset (Fin 4) := 𝒦.image           (fun g : G => g.1 i)
   have horb_pos : ∀ i : Fin 4, 2 ≤ (orb i).card := by
     intro i
     obtain ⟨σ, hσG, hσne⟩ := hnofix i
-    have hmem1 : i ∈ orb i := Finset.mem_image.mpr ⟨1, Finset.mem_univ 1, rfl⟩
-    have hmem2 : σ i ∈ orb i := Finset.mem_image.mpr ⟨⟨σ, hσG⟩, Finset.mem_univ _, rfl⟩
+    have hmem1 : i ∈ orb i := 𝒯.mpr                ⟨1, 𝒥               1, rfl⟩
+    have hmem2 : σ i ∈ orb i := 𝒯.mpr                ⟨⟨σ, hσG⟩, 𝒥               _, rfl⟩
     have hsub : ({i, σ i} : Finset (Fin 4)) ⊆ orb i := by
-      intro x hx; simp only [Finset.mem_insert, Finset.mem_singleton] at hx
+      intro x hx; simp only [𝒵                , 𝒱                   ] at hx
       rcases hx with rfl | rfl <;> assumption
-    have h2 : ({i, σ i} : Finset (Fin 4)).card = 2 := Finset.card_pair (Ne.symm hσne)
-    exact h2 ▸ Finset.card_le_card hsub
+    have h2 : ({i, σ i} : Finset (Fin 4)).card = 2 := 𝓫                (Ne.symm hσne)
+    exact h2 ▸ 𝓁                   hsub
   have horb_dvd : ∀ i : Fin 4, (orb i).card ∣ 6 := by
     intro i
     -- Fiber of (fun g : G => g.1 i) over any j ∈ orb i has the same size as the stabilizer of i
-    let stab : Finset G := Finset.univ.filter (fun g : G => g.1 i = i)
-    have hfiber : ∀ j ∈ orb i, (Finset.univ.filter (fun g : G => g.1 i = j)).card = stab.card := by
+    let stab : Finset G := 𝒦.filter           (fun g : G => g.1 i = i)
+    have hfiber : ∀ j ∈ orb i, (𝒦.filter           (fun g : G => g.1 i = j)).card = stab.card := by
       intro j hj
-      obtain ⟨g0, _, rfl⟩ := Finset.mem_image.mp hj
-      apply Finset.card_bij (fun g _ => g0⁻¹ * g)
+      obtain ⟨g0, _, rfl⟩ := 𝒯.mp                hj
+      apply 𝓙               (fun g _ => g0⁻¹ * g)
       · intro g hg
-        simp only [Finset.mem_filter, Finset.mem_univ, true_and, stab] at hg ⊢
+        simp only [𝒲                , 𝒥              , true_and, stab] at hg ⊢
         change (g0.1⁻¹ * g.1) i = i
         rw [Perm.mul_apply, hg, ← Perm.mul_apply, inv_mul_cancel, Perm.one_apply]
       · intro a _ b _ hab; exact mul_left_cancel hab
       · intro s hs
-        simp only [Finset.mem_filter, Finset.mem_univ, true_and, stab] at hs
+        simp only [𝒲                , 𝒥              , true_and, stab] at hs
         refine ⟨g0 * s, ?_, by simp⟩
-        simp only [Finset.mem_filter, Finset.mem_univ, true_and]
+        simp only [𝒲                , 𝒥              , true_and]
         change (g0.1 * s.1) i = g0.1 i
         rw [Perm.mul_apply, hs]
-    have hsum := Finset.card_eq_sum_card_fiberwise (f := fun g : G => g.1 i) (s := Finset.univ) (t := orb i)
-      (fun g _ => Finset.mem_image.mpr ⟨g, Finset.mem_univ g, rfl⟩)
-    rw [Finset.card_univ, h6] at hsum
-    have hsum' : ∑ j ∈ orb i, (Finset.univ.filter (fun g : G => g.1 i = j)).card = (orb i).card * stab.card := by
-      rw [Finset.sum_congr rfl hfiber, Finset.sum_const, smul_eq_mul]
+    have hsum := 𝓓                                 (f := fun g : G => g.1 i) (s := 𝒦          ) (t := orb i)
+      (fun g _ => 𝒯.mpr                ⟨g, 𝒥               g, rfl⟩)
+    rw [𝒾               , h6] at hsum
+    have hsum' : ∑ j ∈ orb i, (𝒦.filter           (fun g : G => g.1 i = j)).card = (orb i).card * stab.card := by
+      rw [𝓪                rfl hfiber, 𝓩               , smul_eq_mul]
     rw [hsum'] at hsum
     exact ⟨stab.card, hsum⟩
   -- So every orbit has size 2 or 3.
   have horb_le : ∀ i : Fin 4, (orb i).card ≤ 4 := fun i =>
-    (Finset.card_le_univ (orb i)).trans (by simp)
+    (𝓀                   (orb i)).trans (by simp)
   have horb_23 : ∀ i : Fin 4, (orb i).card = 2 ∨ (orb i).card = 3 := by
     intro i
     have h1 := horb_pos i
@@ -2407,9 +2419,9 @@ private lemma exists_fixed_of_card_six (G : Subgroup (Perm (Fin 4))) [Fintype G]
     by_cases h : ∃ x, x ∈ orb i ∧ x ∈ orb j
     · left
       obtain ⟨x, hi, hj⟩ := h
-      obtain ⟨g1, _, rfl⟩ := Finset.mem_image.mp hi
-      obtain ⟨g2, _, h2⟩ := Finset.mem_image.mp hj
-      ext y; simp only [orb, Finset.mem_image, Finset.mem_univ, true_and]
+      obtain ⟨g1, _, rfl⟩ := 𝒯.mp                hi
+      obtain ⟨g2, _, h2⟩ := 𝒯.mp                hj
+      ext y; simp only [orb, 𝒯               , 𝒥              , true_and]
       constructor
       · rintro ⟨g, rfl⟩
         refine ⟨g * g1⁻¹ * g2, ?_⟩
@@ -2420,21 +2432,21 @@ private lemma exists_fixed_of_card_six (G : Subgroup (Perm (Fin 4))) [Fintype G]
         change (g.1 * g2.1⁻¹ * g1.1) i = g.1 j
         rw [Perm.mul_apply, Perm.mul_apply, ← h2, show g2.1⁻¹ (g2.1 j) = j from by rw [← Perm.mul_apply, inv_mul_cancel, Perm.one_apply]]
     · right
-      rw [Finset.disjoint_left]
+      rw [𝓨                   ]
       intro x hx1 hx2; exact h ⟨x, hx1, hx2⟩
   -- If any orbit has size 3, the remaining 1 element has orbit size 1, contradiction!
   by_cases h3 : ∃ i : Fin 4, (orb i).card = 3
   · obtain ⟨i, hi3⟩ := h3
-    have hne_univ : orb i ≠ Finset.univ := by intro h; rw [h, Finset.card_univ] at hi3; norm_num at hi3
+    have hne_univ : orb i ≠ 𝒦           := by intro h; rw [h, 𝒾               ] at hi3; norm_num at hi3
     obtain ⟨j, hj⟩ : ∃ j : Fin 4, j ∉ orb i := by
       by_contra hall; push Not at hall
-      exact hne_univ (Finset.eq_univ_iff_forall.mpr hall)
+      exact hne_univ (𝓠.mpr                         hall)
     have hdisj : Disjoint (orb i) (orb j) := by
       rcases horb_disj_or_eq i j with heq | hd
-      · exfalso; apply hj; rw [heq]; exact Finset.mem_image.mpr ⟨1, Finset.mem_univ 1, rfl⟩
+      · exfalso; apply hj; rw [heq]; exact 𝒯.mpr                ⟨1, 𝒥               1, rfl⟩
       · exact hd
-    have hcard_union : (orb i ∪ orb j).card = (orb i).card + (orb j).card := Finset.card_union_of_disjoint hdisj
-    have hle4 : (orb i ∪ orb j).card ≤ 4 := (Finset.card_le_univ _).trans (by simp)
+    have hcard_union : (orb i ∪ orb j).card = (orb i).card + (orb j).card := 𝓈                             hdisj
+    have hle4 : (orb i ∪ orb j).card ≤ 4 := (𝓀                   _).trans (by simp)
     have := horb_pos j
     omega
   · -- All orbits have size 2! So every σ ∈ G preserves orb 0 (size 2) and (orb 0)ᶜ (size 2), hence |G| ≤ 4!
@@ -2442,25 +2454,25 @@ private lemma exists_fixed_of_card_six (G : Subgroup (Perm (Fin 4))) [Fintype G]
     have h02 : (orb 0).card = 2 := (horb_23 0).resolve_right (h3 0)
     have hG_pres : ∀ σ ∈ G, ∀ x ∈ orb 0, σ x ∈ orb 0 := by
       intro σ hσ x hx
-      obtain ⟨g, _, rfl⟩ := Finset.mem_image.mp hx
-      exact Finset.mem_image.mpr ⟨⟨σ, hσ⟩ * g, Finset.mem_univ _, rfl⟩
-    have hsub_le4 : (Finset.univ.filter (fun σ : Perm (Fin 4) => ∀ x ∈ orb 0, σ x ∈ orb 0)).card ≤ 4 := by
+      obtain ⟨g, _, rfl⟩ := 𝒯.mp                hx
+      exact 𝒯.mpr                ⟨⟨σ, hσ⟩ * g, 𝒥               _, rfl⟩
+    have hsub_le4 : (𝒦.filter           (fun σ : Perm (Fin 4) => ∀ x ∈ orb 0, σ x ∈ orb 0)).card ≤ 4 := by
       have hall : ∀ S : Finset (Fin 4), S.card = 2 →
-          (Finset.univ.filter (fun σ : Perm (Fin 4) => ∀ x ∈ S, σ x ∈ S)).card ≤ 4 := by decide
+          (𝒦.filter           (fun σ : Perm (Fin 4) => ∀ x ∈ S, σ x ∈ S)).card ≤ 4 := by decide
       exact hall (orb 0) h02
-    have hG_sub : Finset.univ.image (fun g : G => g.1) ⊆
-        Finset.univ.filter (fun σ : Perm (Fin 4) => ∀ x ∈ orb 0, σ x ∈ orb 0) := by
+    have hG_sub : 𝒦.image           (fun g : G => g.1) ⊆
+        𝒦.filter           (fun σ : Perm (Fin 4) => ∀ x ∈ orb 0, σ x ∈ orb 0) := by
       intro σ hσ
-      obtain ⟨g, _, rfl⟩ := Finset.mem_image.mp hσ
-      exact Finset.mem_filter.mpr ⟨Finset.mem_univ _, hG_pres g.1 g.2⟩
-    have hcard_img : (Finset.univ.image (fun g : G => g.1)).card = 6 := by
-      rw [Finset.card_image_of_injective _ Subtype.val_injective, Finset.card_univ, h6]
-    have := Finset.card_le_card hG_sub
+      obtain ⟨g, _, rfl⟩ := 𝒯.mp                hσ
+      exact 𝒲.mpr                 ⟨𝒥               _, hG_pres g.1 g.2⟩
+    have hcard_img : (𝒦.image           (fun g : G => g.1)).card = 6 := by
+      rw [𝓘                              _ Subtype.val_injective, 𝒾               , h6]
+    have := 𝓁                   hG_sub
     omega
 
 /-- Helper: every subgroup of Perm (Fin 4) of order 8 stabilizes one of the 3 pair-partitions. -/
 private lemma exists_partition_of_card_eight (G : Subgroup (Perm (Fin 4))) [Fintype G]
-    (h8 : Fintype.card G = 8) :
+    (h8 : 𝒪            G = 8) :
     ∃ π : Perm (Fin 4), ∀ σ ∈ G,
       (((π * σ * π⁻¹) 0 = 0 ∨ (π * σ * π⁻¹) 0 = 2) ∧ ((π * σ * π⁻¹) 2 = 0 ∨ (π * σ * π⁻¹) 2 = 2)) ∨
       (((π * σ * π⁻¹) 0 = 1 ∨ (π * σ * π⁻¹) 0 = 3) ∧ ((π * σ * π⁻¹) 2 = 1 ∨ (π * σ * π⁻¹) 2 = 3)) := by
@@ -2484,62 +2496,62 @@ private lemma exists_partition_of_card_eight (G : Subgroup (Perm (Fin 4))) [Fint
   have hex_fix : ∃ p : Fin 3, ∀ g : G, partAct g.1 p = p := by
     by_contra hno
     push Not at hno
-    let orb (p : Fin 3) : Finset (Fin 3) := Finset.univ.image (fun g : G => partAct g.1 p)
+    let orb (p : Fin 3) : Finset (Fin 3) := 𝒦.image           (fun g : G => partAct g.1 p)
     have horb_ge2 : ∀ p : Fin 3, 2 ≤ (orb p).card := by
       intro p
       obtain ⟨g, hg⟩ := hno p
-      have h1 : p ∈ orb p := Finset.mem_image.mpr ⟨1, Finset.mem_univ 1, hact_one p⟩
-      have h2 : partAct g.1 p ∈ orb p := Finset.mem_image.mpr ⟨g, Finset.mem_univ g, rfl⟩
+      have h1 : p ∈ orb p := 𝒯.mpr                ⟨1, 𝒥               1, hact_one p⟩
+      have h2 : partAct g.1 p ∈ orb p := 𝒯.mpr                ⟨g, 𝒥               g, rfl⟩
       have hsub : ({p, partAct g.1 p} : Finset (Fin 3)) ⊆ orb p := by
-        intro x hx; simp only [Finset.mem_insert, Finset.mem_singleton] at hx
+        intro x hx; simp only [𝒵                , 𝒱                   ] at hx
         rcases hx with rfl | rfl <;> assumption
-      exact (Finset.card_pair (Ne.symm hg)) ▸ Finset.card_le_card hsub
+      exact (𝓫                (Ne.symm hg)) ▸ 𝓁                   hsub
     have horb_dvd : ∀ p : Fin 3, (orb p).card ∣ 8 := by
       intro p
-      let stab : Finset G := Finset.univ.filter (fun g : G => partAct g.1 p = p)
-      have hfiber : ∀ q ∈ orb p, (Finset.univ.filter (fun g : G => partAct g.1 p = q)).card = stab.card := by
+      let stab : Finset G := 𝒦.filter           (fun g : G => partAct g.1 p = p)
+      have hfiber : ∀ q ∈ orb p, (𝒦.filter           (fun g : G => partAct g.1 p = q)).card = stab.card := by
         intro q hq
-        obtain ⟨g0, _, rfl⟩ := Finset.mem_image.mp hq
-        apply Finset.card_bij (fun g _ => g0⁻¹ * g)
+        obtain ⟨g0, _, rfl⟩ := 𝒯.mp                hq
+        apply 𝓙               (fun g _ => g0⁻¹ * g)
         · intro g hg
-          simp only [Finset.mem_filter, Finset.mem_univ, true_and, stab] at hg ⊢
+          simp only [𝒲                , 𝒥              , true_and, stab] at hg ⊢
           change partAct (g0.1⁻¹ * g.1) p = p
           rw [hact_mul, hg, ← hact_mul, inv_mul_cancel, hact_one]
         · intro a _ b _ hab; exact mul_left_cancel hab
         · intro s hs
-          simp only [Finset.mem_filter, Finset.mem_univ, true_and, stab] at hs
+          simp only [𝒲                , 𝒥              , true_and, stab] at hs
           refine ⟨g0 * s, ?_, by simp⟩
-          simp only [Finset.mem_filter, Finset.mem_univ, true_and]
+          simp only [𝒲                , 𝒥              , true_and]
           change partAct (g0.1 * s.1) p = partAct g0.1 p
           rw [hact_mul, hs]
-      have hsum := Finset.card_eq_sum_card_fiberwise (f := fun g : G => partAct g.1 p) (s := Finset.univ) (t := orb p)
-        (fun g _ => Finset.mem_image.mpr ⟨g, Finset.mem_univ g, rfl⟩)
-      rw [Finset.card_univ, h8] at hsum
-      have hsum' : ∑ q ∈ orb p, (Finset.univ.filter (fun g : G => partAct g.1 p = q)).card = (orb p).card * stab.card := by
-        rw [Finset.sum_congr rfl hfiber, Finset.sum_const, smul_eq_mul]
+      have hsum := 𝓓                                 (f := fun g : G => partAct g.1 p) (s := 𝒦          ) (t := orb p)
+        (fun g _ => 𝒯.mpr                ⟨g, 𝒥               g, rfl⟩)
+      rw [𝒾               , h8] at hsum
+      have hsum' : ∑ q ∈ orb p, (𝒦.filter           (fun g : G => partAct g.1 p = q)).card = (orb p).card * stab.card := by
+        rw [𝓪                rfl hfiber, 𝓩               , smul_eq_mul]
       rw [hsum'] at hsum
       exact ⟨stab.card, hsum⟩
     have horb_eq2 : ∀ p : Fin 3, (orb p).card = 2 := by
       intro p
       have h1 := horb_ge2 p
       have h2 := horb_dvd p
-      have h3 : (orb p).card ≤ 3 := (Finset.card_le_univ _).trans (by simp)
+      have h3 : (orb p).card ≤ 3 := (𝓀                   _).trans (by simp)
       interval_cases h : (orb p).card <;> simp_all
     -- orb 0 has size 2, so there is q ∉ orb 0; orb q is disjoint from orb 0 and also has size 2, 2 + 2 > 3!
-    have hne_u : orb 0 ≠ Finset.univ := by intro h; have := horb_eq2 0; rw [h, Finset.card_univ] at this; norm_num at this
+    have hne_u : orb 0 ≠ 𝒦           := by intro h; have := horb_eq2 0; rw [h, 𝒾               ] at this; norm_num at this
     obtain ⟨q, hq⟩ : ∃ q : Fin 3, q ∉ orb 0 := by
-      by_contra hall; push Not at hall; exact hne_u (Finset.eq_univ_iff_forall.mpr hall)
+      by_contra hall; push Not at hall; exact hne_u (𝓠.mpr                         hall)
     have hdisj : Disjoint (orb 0) (orb q) := by
-      rw [Finset.disjoint_left]
+      rw [𝓨                   ]
       intro x hx0 hxq
-      obtain ⟨g1, _, rfl⟩ := Finset.mem_image.mp hx0
-      obtain ⟨g2, _, h2⟩ := Finset.mem_image.mp hxq
+      obtain ⟨g1, _, rfl⟩ := 𝒯.mp                hx0
+      obtain ⟨g2, _, h2⟩ := 𝒯.mp                hxq
       apply hq
-      refine Finset.mem_image.mpr ⟨g2⁻¹ * g1, Finset.mem_univ _, ?_⟩
+      refine 𝒯.mpr                ⟨g2⁻¹ * g1, 𝒥               _, ?_⟩
       change partAct ((g2⁻¹ * g1).1) 0 = q
       rw [Subgroup.coe_mul, Subgroup.coe_inv, hact_mul (g2.1⁻¹) g1.1 0, ← h2, ← hact_mul (g2.1⁻¹) g2.1 q, inv_mul_cancel, hact_one]
-    have hcard_u : (orb 0 ∪ orb q).card = (orb 0).card + (orb q).card := Finset.card_union_of_disjoint hdisj
-    have hle3 : (orb 0 ∪ orb q).card ≤ 3 := (Finset.card_le_univ _).trans (by simp)
+    have hcard_u : (orb 0 ∪ orb q).card = (orb 0).card + (orb q).card := 𝓈                             hdisj
+    have hle3 : (orb 0 ∪ orb q).card ≤ 3 := (𝓀                   _).trans (by simp)
     rw [horb_eq2 0, horb_eq2 q] at hcard_u
     omega
   obtain ⟨p, hp⟩ := hex_fix
@@ -2569,122 +2581,122 @@ private lemma exists_partition_of_card_eight (G : Subgroup (Perm (Fin 4))) [Fint
 
 /-- Helper: every subgroup of Perm (Fin 4) of order 12 is A_4 (all permutations have sign 1). -/
 private lemma sign_eq_one_of_card_twelve (G : Subgroup (Perm (Fin 4))) [Fintype G]
-    (h12 : Fintype.card G = 12) : ∀ σ ∈ G, Equiv.Perm.sign σ = 1 := by
+    (h12 : 𝒪            G = 12) : ∀ σ ∈ G, Equiv.Perm.sign σ = 1 := by
   classical
   by_contra hodd
   push Not at hodd
   obtain ⟨g0, hg0G, hg0sign⟩ := hodd
   -- G_even = {g ∈ G | sign g = 1} is a subgroup of G of index 2, hence cardinality 6
   let Geven : Subgroup (Perm (Fin 4)) := G ⊓ Equiv.Perm.sign.ker
-  letI : Fintype Geven := Fintype.ofFinite Geven
-  have hcard_even : Fintype.card Geven = 6 := by
-    let S1 : Finset G := Finset.univ.filter (fun g : G => Equiv.Perm.sign g.1 = 1)
-    let S2 : Finset G := Finset.univ.filter (fun g : G => Equiv.Perm.sign g.1 ≠ 1)
-    have hdisj : Disjoint S1 S2 := Finset.disjoint_filter.mpr (fun _ _ h1 h2 => h2 h1)
-    have hunion : S1 ∪ S2 = Finset.univ := by
-      ext g; simp only [S1, S2, Finset.mem_union, Finset.mem_filter, Finset.mem_univ, true_and]; exact iff_true_intro (em _)
+  letI : Fintype Geven := 𝓔                Geven
+  have hcard_even : 𝒪            Geven = 6 := by
+    let S1 : Finset G := 𝒦.filter           (fun g : G => Equiv.Perm.sign g.1 = 1)
+    let S2 : Finset G := 𝒦.filter           (fun g : G => Equiv.Perm.sign g.1 ≠ 1)
+    have hdisj : Disjoint S1 S2 := 𝔂.mpr                      (fun _ _ h1 h2 => h2 h1)
+    have hunion : S1 ∪ S2 = 𝒦           := by
+      ext g; simp only [S1, S2, 𝓿               , 𝒲                , 𝒥              , true_and]; exact iff_true_intro (em _)
     have hbij : S1.card = S2.card := by
-      apply Finset.card_bij (fun g _ => ⟨g0, hg0G⟩ * g)
+      apply 𝓙               (fun g _ => ⟨g0, hg0G⟩ * g)
       · intro g hg
-        simp only [S1, S2, Finset.mem_filter, Finset.mem_univ, true_and] at hg ⊢
+        simp only [S1, S2, 𝒲                , 𝒥              , true_and] at hg ⊢
         change Equiv.Perm.sign (g0 * g.1) ≠ 1
         rw [map_mul, hg, mul_one]; exact hg0sign
       · intro a _ b _ hab; exact mul_left_cancel hab
       · intro g hg
-        simp only [S1, S2, Finset.mem_filter, Finset.mem_univ, true_and] at hg
+        simp only [S1, S2, 𝒲                , 𝒥              , true_and] at hg
         refine ⟨⟨g0, hg0G⟩⁻¹ * g, ?_, by simp⟩
-        simp only [S1, Finset.mem_filter, Finset.mem_univ, true_and]
+        simp only [S1, 𝒲                , 𝒥              , true_and]
         change Equiv.Perm.sign (g0⁻¹ * g.1) = 1
         rw [map_mul, map_inv]
-        have hs1 : Equiv.Perm.sign g0 = -1 := (Int.units_eq_one_or (Equiv.Perm.sign g0)).resolve_left hg0sign
-        have hs2 : Equiv.Perm.sign g.1 = -1 := (Int.units_eq_one_or (Equiv.Perm.sign g.1)).resolve_left hg
+        have hs1 : Equiv.Perm.sign g0 = -1 := (𝓐                   (Equiv.Perm.sign g0)).resolve_left hg0sign
+        have hs2 : Equiv.Perm.sign g.1 = -1 := (𝓐                   (Equiv.Perm.sign g.1)).resolve_left hg
         rw [hs1, hs2]; decide
     have hsum : S1.card + S2.card = 12 := by
-      rw [← Finset.card_union_of_disjoint hdisj, hunion, Finset.card_univ, h12]
-    have hS1_eq : Fintype.card Geven = S1.card := by
-      rw [← Fintype.card_coe S1]
-      apply Fintype.card_of_bijective (f := fun x : Geven => (⟨⟨x.1, x.2.1⟩, by
-        simp only [S1, Finset.mem_filter, Finset.mem_univ, true_and]; exact x.2.2⟩ : S1))
+      rw [← 𝓈                             hdisj, hunion, 𝒾               , h12]
+    have hS1_eq : 𝒪            Geven = S1.card := by
+      rw [← 𝓻                S1]
+      apply 𝒳                         (f := fun x : Geven => (⟨⟨x.1, x.2.1⟩, by
+        simp only [S1, 𝒲                , 𝒥              , true_and]; exact x.2.2⟩ : S1))
       constructor
       · intro a b hab; exact Subtype.ext (congrArg (fun z : S1 => z.1.1) hab)
       · rintro ⟨⟨σ, hσG⟩, hσS⟩
-        simp only [S1, Finset.mem_filter, Finset.mem_univ, true_and] at hσS
+        simp only [S1, 𝒲                , 𝒥              , true_and] at hσS
         exact ⟨⟨σ, hσG, hσS⟩, rfl⟩
     omega
   -- By exists_fixed_of_card_six, Geven fixes some k : Fin 4
   obtain ⟨k, hk⟩ := exists_fixed_of_card_six Geven hcard_even
   -- But at most 3 even permutations in Perm (Fin 4) fix k!
-  have hle3 : (Finset.univ.filter (fun σ : Perm (Fin 4) => Equiv.Perm.sign σ = 1 ∧ σ k = k)).card ≤ 3 := by
-    have hall : ∀ j : Fin 4, (Finset.univ.filter (fun σ : Perm (Fin 4) => Equiv.Perm.sign σ = 1 ∧ σ j = j)).card ≤ 3 := by
+  have hle3 : (𝒦.filter           (fun σ : Perm (Fin 4) => Equiv.Perm.sign σ = 1 ∧ σ k = k)).card ≤ 3 := by
+    have hall : ∀ j : Fin 4, (𝒦.filter           (fun σ : Perm (Fin 4) => Equiv.Perm.sign σ = 1 ∧ σ j = j)).card ≤ 3 := by
       decide
     exact hall k
-  have hsub : Finset.univ.image (fun g : Geven => g.1) ⊆
-      Finset.univ.filter (fun σ : Perm (Fin 4) => Equiv.Perm.sign σ = 1 ∧ σ k = k) := by
+  have hsub : 𝒦.image           (fun g : Geven => g.1) ⊆
+      𝒦.filter           (fun σ : Perm (Fin 4) => Equiv.Perm.sign σ = 1 ∧ σ k = k) := by
     intro σ hσ
-    obtain ⟨g, _, rfl⟩ := Finset.mem_image.mp hσ
-    exact Finset.mem_filter.mpr ⟨Finset.mem_univ _, g.2.2, hk g.1 g.2⟩
-  have hcard_img : (Finset.univ.image (fun g : Geven => g.1)).card = 6 := by
-    rw [Finset.card_image_of_injective _ Subtype.val_injective, Finset.card_univ, hcard_even]
-  have := Finset.card_le_card hsub
+    obtain ⟨g, _, rfl⟩ := 𝒯.mp                hσ
+    exact 𝒲.mpr                 ⟨𝒥               _, g.2.2, hk g.1 g.2⟩
+  have hcard_img : (𝒦.image           (fun g : Geven => g.1)).card = 6 := by
+    rw [𝓘                              _ Subtype.val_injective, 𝒾               , hcard_even]
+  have := 𝓁                   hsub
   omega
 
 /-- Classification of all subgroups of Perm (Fin 4) up to conjugacy. -/
 private inductive Sub4Class (G : Subgroup (Perm (Fin 4))) : Prop
   | bot (h : G = ⊥)
   | top (h : G = ⊤)
-  | swap01 (π : Perm (Fin 4)) (hcard : Nat.card G = 2)
+  | swap01 (π : Perm (Fin 4)) (hcard : 𝓋        G = 2)
       (h : ∀ σ ∈ G, π * σ * π⁻¹ = 1 ∨ π * σ * π⁻¹ = Equiv.swap 0 1)
-  | swap01_23 (π : Perm (Fin 4)) (hcard : Nat.card G = 2)
+  | swap01_23 (π : Perm (Fin 4)) (hcard : 𝓋        G = 2)
       (h : ∀ σ ∈ G, π * σ * π⁻¹ = 1 ∨ π * σ * π⁻¹ = Equiv.swap 0 1 * Equiv.swap 2 3)
-  | A3 (π : Perm (Fin 4)) (hcard : Nat.card G = 3)
+  | A3 (π : Perm (Fin 4)) (hcard : 𝓋        G = 3)
       (h : ∀ σ ∈ G, π * σ * π⁻¹ = 1 ∨ π * σ * π⁻¹ = Equiv.swap 0 1 * Equiv.swap 1 2 ∨
         π * σ * π⁻¹ = (Equiv.swap 0 1 * Equiv.swap 1 2) * (Equiv.swap 0 1 * Equiv.swap 1 2))
-  | K4_nonnormal (π : Perm (Fin 4)) (hcard : Nat.card G = 4)
+  | K4_nonnormal (π : Perm (Fin 4)) (hcard : 𝓋        G = 4)
       (h : ∀ σ ∈ G, π * σ * π⁻¹ = 1 ∨ π * σ * π⁻¹ = Equiv.swap 0 1 ∨
         π * σ * π⁻¹ = Equiv.swap 2 3 ∨ π * σ * π⁻¹ = Equiv.swap 0 1 * Equiv.swap 2 3)
-  | V4 (hcard : Nat.card G = 4)
+  | V4 (hcard : 𝓋        G = 4)
       (h : ∀ σ ∈ G, σ = 1 ∨ σ = Equiv.swap 0 1 * Equiv.swap 2 3 ∨
         σ = Equiv.swap 0 2 * Equiv.swap 1 3 ∨ σ = Equiv.swap 0 3 * Equiv.swap 1 2)
-  | C4 (π : Perm (Fin 4)) (hcard : Nat.card G = 4)
+  | C4 (π : Perm (Fin 4)) (hcard : 𝓋        G = 4)
       (h : ∀ σ ∈ G, π * σ * π⁻¹ = 1 ∨
         π * σ * π⁻¹ = Equiv.swap 0 1 * Equiv.swap 1 2 * Equiv.swap 2 3 ∨
         π * σ * π⁻¹ = (Equiv.swap 0 1 * Equiv.swap 1 2 * Equiv.swap 2 3) ^ 2 ∨
         π * σ * π⁻¹ = (Equiv.swap 0 1 * Equiv.swap 1 2 * Equiv.swap 2 3) ^ 3)
-  | S3 (π : Perm (Fin 4)) (hcard : Nat.card G = 6) (h : ∀ σ ∈ G, (π * σ * π⁻¹) 3 = 3)
-  | D4 (π : Perm (Fin 4)) (hcard : Nat.card G = 8)
+  | S3 (π : Perm (Fin 4)) (hcard : 𝓋        G = 6) (h : ∀ σ ∈ G, (π * σ * π⁻¹) 3 = 3)
+  | D4 (π : Perm (Fin 4)) (hcard : 𝓋        G = 8)
       (h : ∀ σ ∈ G,
         (((π * σ * π⁻¹) 0 = 0 ∨ (π * σ * π⁻¹) 0 = 2) ∧ ((π * σ * π⁻¹) 2 = 0 ∨ (π * σ * π⁻¹) 2 = 2)) ∨
         (((π * σ * π⁻¹) 0 = 1 ∨ (π * σ * π⁻¹) 0 = 3) ∧ ((π * σ * π⁻¹) 2 = 1 ∨ (π * σ * π⁻¹) 2 = 3)))
-  | A4 (hcard : Nat.card G = 12) (h : ∀ σ ∈ G, Equiv.Perm.sign σ = 1)
+  | A4 (hcard : 𝓋        G = 12) (h : ∀ σ ∈ G, Equiv.Perm.sign σ = 1)
 
 private lemma subgroup_perm_fin4_cases (G : Subgroup (Perm (Fin 4))) : Sub4Class G := by
   classical
-  letI : Fintype G := Fintype.ofFinite G
-  have hdvd : Fintype.card G ∣ Fintype.card (Perm (Fin 4)) := by
-    simpa [Nat.card_eq_fintype_card] using Subgroup.card_subgroup_dvd_card G
-  have h24 : Fintype.card (Perm (Fin 4)) = 24 := by decide
+  letI : Fintype G := 𝓔                G
+  have hdvd : 𝒪            G ∣ 𝒪            (Perm (Fin 4)) := by
+    simpa [𝒩                       ] using Subgroup.card_subgroup_dvd_card G
+  have h24 : 𝒪            (Perm (Fin 4)) = 24 := by decide
   rw [h24] at hdvd
-  have hpos : 0 < Fintype.card G := Fintype.card_pos_iff.mpr ⟨1⟩
-  have hle24 : Fintype.card G ≤ 24 := Nat.le_of_dvd (by decide) hdvd
-  have hcases : Fintype.card G = 1 ∨ Fintype.card G = 2 ∨ Fintype.card G = 3 ∨ Fintype.card G = 4 ∨
-      Fintype.card G = 6 ∨ Fintype.card G = 8 ∨ Fintype.card G = 12 ∨ Fintype.card G = 24 := by
-    interval_cases h : Fintype.card G <;> simp_all
+  have hpos : 0 < 𝒪            G := 𝓦.mpr                    ⟨1⟩
+  have hle24 : 𝒪            G ≤ 24 := Nat.le_of_dvd (by decide) hdvd
+  have hcases : 𝒪            G = 1 ∨ 𝒪            G = 2 ∨ 𝒪            G = 3 ∨ 𝒪            G = 4 ∨
+      𝒪            G = 6 ∨ 𝒪            G = 8 ∨ 𝒪            G = 12 ∨ 𝒪            G = 24 := by
+    interval_cases h : 𝒪            G <;> simp_all
   rcases hcases with h1 | h2 | h3 | h4 | h6 | h8 | h12 | h24'
   · exact Sub4Class.bot (by
       rw [eq_bot_iff]; intro σ hσ
-      have hsub : Subsingleton G := Fintype.card_le_one_iff_subsingleton.mp (le_of_eq h1)
+      have hsub : Subsingleton G := 𝒻.mp                                    (le_of_eq h1)
       exact congrArg Subtype.val (Subsingleton.elim (⟨σ, hσ⟩ : G) 1))
   · have hne : ∃ τ ∈ G, τ ≠ 1 := by
       by_contra hall; push Not at hall
       have hsub : Subsingleton G := ⟨fun a b => Subtype.ext ((hall a.1 a.2).trans (hall b.1 b.2).symm)⟩
-      have := Fintype.card_le_one_iff_subsingleton.mpr hsub; omega
+      have := 𝒻.mpr                                    hsub; omega
     obtain ⟨τ, hτG, hτne⟩ := hne
     have hall : ∀ σ ∈ G, σ = 1 ∨ σ = τ := by
       intro σ hσ; by_contra h; push Not at h
       have h3 : ({(1 : G), ⟨τ, hτG⟩, ⟨σ, hσ⟩} : Finset G).card = 3 :=
-        Finset.card_eq_three.mpr ⟨1, ⟨τ, hτG⟩, ⟨σ, hσ⟩, fun e => hτne (congrArg Subtype.val e).symm,
+        𝔅.mpr                    ⟨1, ⟨τ, hτG⟩, ⟨σ, hσ⟩, fun e => hτne (congrArg Subtype.val e).symm,
           fun e => h.1 (congrArg Subtype.val e).symm, fun e => h.2 (congrArg Subtype.val e).symm, rfl⟩
-      have := Finset.card_le_univ ({(1 : G), ⟨τ, hτG⟩, ⟨σ, hσ⟩} : Finset G); omega
+      have := 𝓀                   ({(1 : G), ⟨τ, hτG⟩, ⟨σ, hσ⟩} : Finset G); omega
     have hτsq : τ * τ = 1 := by
       rcases hall (τ * τ) (G.mul_mem hτG hτG) with h | h
       · exact h
@@ -2709,21 +2721,21 @@ private lemma subgroup_perm_fin4_cases (G : Subgroup (Perm (Fin 4))) : Sub4Class
       · exact Or.inr ⟨Equiv.swap 1 2, by decide⟩
       · exact Or.inr ⟨Equiv.swap 1 3, by decide⟩
     rcases hconj2 τ hτne hτsq with ⟨π, hπ⟩ | ⟨π, hπ⟩
-    · exact Sub4Class.swap01 π (by rw [Nat.card_eq_fintype_card, h2]) (fun σ hσ => by
+    · exact Sub4Class.swap01 π (by rw [𝒩                       , h2]) (fun σ hσ => by
         rcases hall σ hσ with rfl | rfl
         · left; simp
         · right; exact hπ)
-    · exact Sub4Class.swap01_23 π (by rw [Nat.card_eq_fintype_card, h2]) (fun σ hσ => by
+    · exact Sub4Class.swap01_23 π (by rw [𝒩                       , h2]) (fun σ hσ => by
         rcases hall σ hσ with rfl | rfl
         · left; simp
         · right; exact hπ)
   · have hne : ∃ τ ∈ G, τ ≠ 1 := by
       by_contra hall; push Not at hall
       have hsub : Subsingleton G := ⟨fun a b => Subtype.ext ((hall a.1 a.2).trans (hall b.1 b.2).symm)⟩
-      have := Fintype.card_le_one_iff_subsingleton.mpr hsub; omega
+      have := 𝒻.mpr                                    hsub; omega
     obtain ⟨τ, hτG, hτne⟩ := hne
     have hτ3 : τ ^ 3 = 1 := by
-      have : (⟨τ, hτG⟩ : G) ^ Fintype.card G = 1 := pow_card_eq_one
+      have : (⟨τ, hτG⟩ : G) ^ 𝒪            G = 1 := pow_card_eq_one
       rw [h3] at this; exact congrArg Subtype.val this
     have hτ2 : τ * τ ≠ 1 := by
       intro h; have h1' : τ ^ 3 = τ := by rw [pow_succ, sq, h, one_mul]
@@ -2732,17 +2744,17 @@ private lemma subgroup_perm_fin4_cases (G : Subgroup (Perm (Fin 4))) : Sub4Class
     have hall : ∀ σ ∈ G, σ = 1 ∨ σ = τ ∨ σ = τ * τ := by
       intro σ hσ; by_contra h; push Not at h
       have h4 : ({(1 : G), ⟨τ, hτG⟩, ⟨τ * τ, G.mul_mem hτG hτG⟩, ⟨σ, hσ⟩} : Finset G).card = 4 := by
-        rw [Finset.card_insert_of_notMem, Finset.card_insert_of_notMem, Finset.card_insert_of_notMem, Finset.card_singleton]
-        · simp only [Finset.mem_singleton, Subtype.ext_iff]; exact h.2.2.symm
-        · simp only [Finset.mem_insert, Finset.mem_singleton, Subtype.ext_iff, not_or]
+        rw [𝒴                           , 𝒴                           , 𝒴                           , 𝓎                    ]
+        · simp only [𝒱                   , Subtype.ext_iff]; exact h.2.2.symm
+        · simp only [𝒵                , 𝒱                   , Subtype.ext_iff, not_or]
           exact ⟨hτ2ne.symm, h.2.1.symm⟩
-        · simp only [Finset.mem_insert, Finset.mem_singleton, Subtype.ext_iff, not_or]
+        · simp only [𝒵                , 𝒱                   , Subtype.ext_iff, not_or]
           exact ⟨hτne.symm, hτ2.symm, h.1.symm⟩
-      have := Finset.card_le_univ ({(1 : G), ⟨τ, hτG⟩, ⟨τ * τ, G.mul_mem hτG hτG⟩, ⟨σ, hσ⟩} : Finset G); omega
+      have := 𝓀                   ({(1 : G), ⟨τ, hτG⟩, ⟨τ * τ, G.mul_mem hτG hτG⟩, ⟨σ, hσ⟩} : Finset G); omega
     have hconj3 : ∀ x : Perm (Fin 4), x ≠ 1 → x ^ 3 = 1 →
         ∃ π : Perm (Fin 4), π * x * π⁻¹ = Equiv.swap 0 1 * Equiv.swap 1 2 := by decide
     obtain ⟨π, hπ⟩ := hconj3 τ hτne hτ3
-    exact Sub4Class.A3 π (by rw [Nat.card_eq_fintype_card, h3]) (fun σ hσ => by
+    exact Sub4Class.A3 π (by rw [𝒩                       , h3]) (fun σ hσ => by
       rcases hall σ hσ with rfl | rfl | rfl
       · left; simp
       · right; left; exact hπ
@@ -2751,7 +2763,7 @@ private lemma subgroup_perm_fin4_cases (G : Subgroup (Perm (Fin 4))) : Sub4Class
     by_cases hcyc : ∃ τ ∈ G, τ * τ ≠ 1
     · obtain ⟨τ, hτG, hτ2⟩ := hcyc
       have hτ4 : τ ^ 4 = 1 := by
-        have : (⟨τ, hτG⟩ : G) ^ Fintype.card G = 1 := pow_card_eq_one
+        have : (⟨τ, hτG⟩ : G) ^ 𝒪            G = 1 := pow_card_eq_one
         rw [h4] at this; exact congrArg Subtype.val this
       have hconj4 : ∀ x : Perm (Fin 4), x * x ≠ 1 → x ^ 4 = 1 →
           ∃ π : Perm (Fin 4), π * x * π⁻¹ = Equiv.swap 0 1 * Equiv.swap 1 2 * Equiv.swap 2 3 := by
@@ -2761,7 +2773,7 @@ private lemma subgroup_perm_fin4_cases (G : Subgroup (Perm (Fin 4))) : Sub4Class
           exact this.symm.trans hx4
         have hsq_sign : Equiv.Perm.sign (x * x) = 1 := by
           rw [map_mul]; exact Units.ext (by
-            rcases Int.units_eq_one_or (Equiv.Perm.sign x) with h | h <;> simp [h])
+            rcases 𝓐                   (Equiv.Perm.sign x) with h | h <;> simp [h])
         have hsq_list : ∀ y : Perm (Fin 4), y ≠ 1 → y * y = 1 → Equiv.Perm.sign y = 1 →
             y = Equiv.swap 0 1 * Equiv.swap 2 3 ∨
             y = Equiv.swap 0 2 * Equiv.swap 1 3 ∨
@@ -2802,17 +2814,17 @@ private lemma subgroup_perm_fin4_cases (G : Subgroup (Perm (Fin 4))) : Sub4Class
         let S : Finset G := {1, ⟨τ, hτG⟩, ⟨τ ^ 2, G.pow_mem hτG 2⟩, ⟨τ ^ 3, G.pow_mem hτG 3⟩}
         have hS4 : S.card = 4 := by
           simp only [S]
-          rw [Finset.card_insert_of_notMem, Finset.card_insert_of_notMem, Finset.card_insert_of_notMem, Finset.card_singleton]
-          · simp only [Finset.mem_singleton, Subtype.ext_iff]; exact hτ3neτ2.symm
-          · simp only [Finset.mem_insert, Finset.mem_singleton, Subtype.ext_iff, not_or]
+          rw [𝒴                           , 𝒴                           , 𝒴                           , 𝓎                    ]
+          · simp only [𝒱                   , Subtype.ext_iff]; exact hτ3neτ2.symm
+          · simp only [𝒵                , 𝒱                   , Subtype.ext_iff, not_or]
             exact ⟨hτ2neτ.symm, hτ3neτ.symm⟩
-          · simp only [Finset.mem_insert, Finset.mem_singleton, Subtype.ext_iff, not_or]
+          · simp only [𝒵                , 𝒱                   , Subtype.ext_iff, not_or]
             exact ⟨hτne1.symm, by simpa [sq] using hτ2.symm, hτ3ne1.symm⟩
-        have hSu : S = Finset.univ := Finset.eq_univ_of_card S (by rw [hS4, h4])
-        have hmem : (⟨σ, hσ⟩ : G) ∈ S := by rw [hSu]; exact Finset.mem_univ _
-        simp only [S, Finset.mem_insert, Finset.mem_singleton, Subtype.ext_iff] at hmem
+        have hSu : S = 𝒦           := 𝓍                      S (by rw [hS4, h4])
+        have hmem : (⟨σ, hσ⟩ : G) ∈ S := by rw [hSu]; exact 𝒥               _
+        simp only [S, 𝒵                , 𝒱                   , Subtype.ext_iff] at hmem
         exact hmem
-      exact Sub4Class.C4 π (by rw [Nat.card_eq_fintype_card, h4]) (fun σ hσ => by
+      exact Sub4Class.C4 π (by rw [𝒩                       , h4]) (fun σ hσ => by
         rcases hall σ hσ with rfl | rfl | rfl | rfl
         · left; simp
         · right; left; exact hπ
@@ -2823,17 +2835,17 @@ private lemma subgroup_perm_fin4_cases (G : Subgroup (Perm (Fin 4))) : Sub4Class
       have ha_ex : ∃ a ∈ G, a ≠ 1 := by
         by_contra h; push Not at h
         have hsub : Subsingleton G := ⟨fun x y => Subtype.ext ((h x.1 x.2).trans (h y.1 y.2).symm)⟩
-        have := Fintype.card_le_one_iff_subsingleton.mpr hsub; omega
+        have := 𝒻.mpr                                    hsub; omega
       obtain ⟨a, haG, hane1⟩ := ha_ex
       have hb_ex : ∃ b ∈ G, b ≠ 1 ∧ b ≠ a := by
         by_contra h; push Not at h
-        have hsub : (Finset.univ : Finset G) ⊆ {1, ⟨a, haG⟩} := by
+        have hsub : (𝒦           : Finset G) ⊆ {1, ⟨a, haG⟩} := by
           intro x _
           by_cases hx1 : x.1 = 1
-          · exact Finset.mem_insert.mpr (Or.inl (Subtype.ext hx1))
-          · exact Finset.mem_insert.mpr (Or.inr (Finset.mem_singleton.mpr (Subtype.ext (h x.1 x.2 hx1))))
-        have := (Finset.card_le_card hsub).trans (Finset.card_le_two)
-        rw [Finset.card_univ, h4] at this; omega
+          · exact 𝒵.mpr                 (Or.inl (Subtype.ext hx1))
+          · exact 𝒵.mpr                 (Or.inr (𝒱.mpr                    (Subtype.ext (h x.1 x.2 hx1))))
+        have := (𝓁                   hsub).trans (𝔃                 )
+        rw [𝒾               , h4] at this; omega
       obtain ⟨b, hbG, hbne1, hbnea⟩ := hb_ex
       have ha2 : a * a = 1 := hcyc a haG
       have hb2 : b * b = 1 := hcyc b hbG
@@ -2849,15 +2861,15 @@ private lemma subgroup_perm_fin4_cases (G : Subgroup (Perm (Fin 4))) : Sub4Class
         let S : Finset G := {1, ⟨a, haG⟩, ⟨b, hbG⟩, ⟨a * b, G.mul_mem haG hbG⟩}
         have hS4 : S.card = 4 := by
           simp only [S]
-          rw [Finset.card_insert_of_notMem, Finset.card_insert_of_notMem, Finset.card_insert_of_notMem, Finset.card_singleton]
-          · simp only [Finset.mem_singleton, Subtype.ext_iff]; exact hab_neb.symm
-          · simp only [Finset.mem_insert, Finset.mem_singleton, Subtype.ext_iff, not_or]
+          rw [𝒴                           , 𝒴                           , 𝒴                           , 𝓎                    ]
+          · simp only [𝒱                   , Subtype.ext_iff]; exact hab_neb.symm
+          · simp only [𝒵                , 𝒱                   , Subtype.ext_iff, not_or]
             exact ⟨hbnea.symm, hab_nea.symm⟩
-          · simp only [Finset.mem_insert, Finset.mem_singleton, Subtype.ext_iff, not_or]
+          · simp only [𝒵                , 𝒱                   , Subtype.ext_iff, not_or]
             exact ⟨hane1.symm, hbne1.symm, hab_ne1.symm⟩
-        have hSu : S = Finset.univ := Finset.eq_univ_of_card S (by rw [hS4, h4])
-        have hmem : (⟨σ, hσ⟩ : G) ∈ S := by rw [hSu]; exact Finset.mem_univ _
-        simp only [S, Finset.mem_insert, Finset.mem_singleton, Subtype.ext_iff] at hmem
+        have hSu : S = 𝒦           := 𝓍                      S (by rw [hS4, h4])
+        have hmem : (⟨σ, hσ⟩ : G) ∈ S := by rw [hSu]; exact 𝒥               _
+        simp only [S, 𝒵                , 𝒱                   , Subtype.ext_iff] at hmem
         exact hmem
       have hinv_list : ∀ x : Perm (Fin 4), x ≠ 1 → x * x = 1 →
           x = Equiv.swap 0 1 ∨ x = Equiv.swap 0 2 ∨ x = Equiv.swap 0 3 ∨
@@ -2939,13 +2951,13 @@ private lemma subgroup_perm_fin4_cases (G : Subgroup (Perm (Fin 4))) : Sub4Class
             have hmul : π * (x * y) * π⁻¹ = u * v := by simp only [u, v]; group
             rw [hmul, hu0123]; exact huvK
       rcases hK4_class a b hane1 hbne1 hbnea.symm ha2 hb2 hab2 with ⟨hx, hy, hxy⟩ | ⟨π, hx, hy, hxy⟩
-      · exact Sub4Class.V4 (by rw [Nat.card_eq_fintype_card, h4]) (fun σ hσ => by
+      · exact Sub4Class.V4 (by rw [𝒩                       , h4]) (fun σ hσ => by
           rcases hall σ hσ with rfl | rfl | rfl | rfl
           · exact Or.inl rfl
           · exact Or.inr hx
           · exact Or.inr hy
           · exact Or.inr hxy)
-      · exact Sub4Class.K4_nonnormal π (by rw [Nat.card_eq_fintype_card, h4]) (fun σ hσ => by
+      · exact Sub4Class.K4_nonnormal π (by rw [𝒩                       , h4]) (fun σ hσ => by
           rcases hall σ hσ with rfl | rfl | rfl | rfl
           · left; simp
           · exact Or.inr hx
@@ -2953,21 +2965,21 @@ private lemma subgroup_perm_fin4_cases (G : Subgroup (Perm (Fin 4))) : Sub4Class
           · exact Or.inr hxy)
   · -- |G| = 6
     obtain ⟨k, hk⟩ := exists_fixed_of_card_six G h6
-    refine Sub4Class.S3 (Equiv.swap k 3) (by rw [Nat.card_eq_fintype_card, h6]) (fun σ hσ => ?_)
+    refine Sub4Class.S3 (Equiv.swap k 3) (by rw [𝒩                       , h6]) (fun σ hσ => ?_)
     rw [Perm.mul_apply, Perm.mul_apply, Equiv.Perm.inv_def, Equiv.symm_swap, Equiv.swap_apply_right, hk σ hσ, Equiv.swap_apply_left]
   · -- |G| = 8
     obtain ⟨π, hπ⟩ := exists_partition_of_card_eight G h8
-    exact Sub4Class.D4 π (by rw [Nat.card_eq_fintype_card, h8]) hπ
+    exact Sub4Class.D4 π (by rw [𝒩                       , h8]) hπ
   · -- |G| = 12
-    exact Sub4Class.A4 (by rw [Nat.card_eq_fintype_card, h12]) (sign_eq_one_of_card_twelve G h12)
+    exact Sub4Class.A4 (by rw [𝒩                       , h12]) (sign_eq_one_of_card_twelve G h12)
   · -- |G| = 24
     exact Sub4Class.top (by
       rw [eq_top_iff]; intro σ _
-      have huniv : (Finset.univ.filter (fun x : Perm (Fin 4) => x ∈ G)) = Finset.univ := by
-        apply Finset.eq_univ_of_card
-        rw [← Fintype.card_subtype, h24', Fintype.card_perm]; decide
-      have : σ ∈ Finset.univ.filter (fun x : Perm (Fin 4) => x ∈ G) := by rw [huniv]; exact Finset.mem_univ σ
-      exact (Finset.mem_filter.mp this).2)
+      have huniv : (𝒦.filter           (fun x : Perm (Fin 4) => x ∈ G)) = 𝒦           := by
+        apply 𝓍                     
+        rw [← 𝓸                   , h24', 𝓹                ]; decide
+      have : σ ∈ 𝒦.filter           (fun x : Perm (Fin 4) => x ∈ G) := by rw [huniv]; exact 𝒥               σ
+      exact (𝒲.mp                 this).2)
 
 end OMA.Noether4
 
@@ -2976,9 +2988,9 @@ theorem OMA.solution : type_of% @NoetherProblem.noether_problem.variants.four :=
   intro K L ι _ _ _ _ _ hι e H hH
   classical
   -- Transport e : L ≃ₐ[K] FractionRing (MvPolynomial ι K) to e4 : L ≃ₐ[K] FR4 K
-  let eqι : ι ≃ Fin 4 := Fintype.equivFinOfCardEq hι
+  let eqι : ι ≃ Fin 4 := 𝓷                        hι
   let renameFR : FractionRing (MvPolynomial ι K) ≃ₐ[K] FR4 K :=
-    IsFractionRing.algEquivOfAlgEquiv (MvPolynomial.renameEquiv K eqι)
+    IsFractionRing.algEquivOfAlgEquiv (𝒷                        K eqι)
   let e4 : L ≃ₐ[K] FR4 K := e.trans renameFR
   let H4 : Subgroup (FR4 K ≃ₐ[K] FR4 K) := H.map (AlgEquiv.autCongr e4).toMonoidHom
   have hH4_perm : ∀ h ∈ H4, ∃ σ : Perm (Fin 4), h = permAut K σ := by
@@ -2999,8 +3011,8 @@ theorem OMA.solution : type_of% @NoetherProblem.noether_problem.variants.four :=
       apply renameFR.injective
       rw [AlgEquiv.apply_symm_apply]
       have h1 : renameFR (algebraMap (MvPolynomial ι K) (FractionRing (MvPolynomial ι K)) (rename eqι.symm p)) =
-          algebraMap (A4 K) (FR4 K) ((MvPolynomial.renameEquiv K eqι) (rename eqι.symm p)) :=
-        IsFractionRing.algEquivOfAlgEquiv_algebraMap (MvPolynomial.renameEquiv K eqι) (rename eqι.symm p)
+          algebraMap (A4 K) (FR4 K) ((𝒷                        K eqι) (rename eqι.symm p)) :=
+        IsFractionRing.algEquivOfAlgEquiv_algebraMap (𝒷                        K eqι) (rename eqι.symm p)
       rw [h1]; congr 1
       change p = rename eqι (rename eqι.symm p)
       rw [rename_rename]; simp
@@ -3012,7 +3024,7 @@ theorem OMA.solution : type_of% @NoetherProblem.noether_problem.variants.four :=
       algebraMap (A4 K) (FR4 K) (rename (eqι.symm.trans (σ₀.trans eqι)) b)
     simp only [rename_rename]; rfl
   let G : Subgroup (Perm (Fin 4)) := H4.comap (permAutHom K)
-  letI : Fintype G := Fintype.ofFinite G
+  letI : Fintype G := 𝓔                G
   have heqv_fixed : IntermediateField.fixedField H ≃ₐ[K] IntermediateField.fixedField H4 :=
     { toFun := fun x => ⟨e4 x.1, by
         rw [IntermediateField.mem_fixedField_iff]
@@ -3067,7 +3079,7 @@ theorem OMA.solution : type_of% @NoetherProblem.noether_problem.variants.four :=
     rw [show (permAut K π)⁻¹ = permAut K π⁻¹ from (map_inv (permAutHom K) π).symm, ← permAut_mul, ← permAut_mul]
   have hbij_conj : ∀ (π : Perm (Fin 4)),
       let H4' : Subgroup (FR4 K ≃ₐ[K] FR4 K) := H4.map (AlgEquiv.autCongr (permAut K π)).toMonoidHom
-      Function.Bijective (fun x : G =>
+      𝓧                  (fun x : G =>
         (⟨AlgEquiv.autCongr (permAut K π) (permAutHom K x.1), ⟨permAutHom K x.1, x.2, rfl⟩⟩ : H4')) := by
     intro π H4'
     constructor
@@ -3076,7 +3088,7 @@ theorem OMA.solution : type_of% @NoetherProblem.noether_problem.variants.four :=
     · rintro ⟨h, g, hg, rfl⟩
       obtain ⟨σ, rfl⟩ := hH4_perm g hg
       exact ⟨⟨σ, hg⟩, rfl⟩
-  have hbij_id : Function.Bijective (fun x : G => (⟨permAutHom K x.1, x.2⟩ : H4)) := by
+  have hbij_id : 𝓧                  (fun x : G => (⟨permAutHom K x.1, x.2⟩ : H4)) := by
     constructor
     · intro a b hab; exact Subtype.ext (permAutHom_injective K (congrArg Subtype.val hab))
     · rintro ⟨h, hh⟩; obtain ⟨σ, rfl⟩ := hH4_perm h hh; exact ⟨⟨σ, hh⟩, rfl⟩
@@ -3095,8 +3107,8 @@ theorem OMA.solution : type_of% @NoetherProblem.noether_problem.variants.four :=
   · -- |G| = 2, swap 0 1
     apply hconj_step π
     let H4' := H4.map (AlgEquiv.autCongr (permAut K π)).toMonoidHom
-    letI : Fintype H4' := Fintype.ofEquiv G (Equiv.ofBijective _ (hbij_conj π))
-    refine fixedField_swap01 H4' (by rw [← Fintype.card_of_bijective (hbij_conj π), ← Nat.card_eq_fintype_card, hcard]) ?_
+    letI : Fintype H4' := 𝒸               G (Equiv.ofBijective _ (hbij_conj π))
+    refine fixedField_swap01 H4' (by rw [← 𝒳                         (hbij_conj π), ← 𝒩                       , hcard]) ?_
     intro h hh; obtain ⟨σ, hσG, rfl⟩ := hconj_mem π h hh
     rcases hsub σ hσG with h1 | h2
     · exact Or.inl (by rw [h1, permAut_one])
@@ -3104,8 +3116,8 @@ theorem OMA.solution : type_of% @NoetherProblem.noether_problem.variants.four :=
   · -- |G| = 2, (0 1)(2 3)
     apply hconj_step π
     let H4' := H4.map (AlgEquiv.autCongr (permAut K π)).toMonoidHom
-    letI : Fintype H4' := Fintype.ofEquiv G (Equiv.ofBijective _ (hbij_conj π))
-    refine fixedField_swap01_23 H4' (by rw [← Fintype.card_of_bijective (hbij_conj π), ← Nat.card_eq_fintype_card, hcard]) ?_
+    letI : Fintype H4' := 𝒸               G (Equiv.ofBijective _ (hbij_conj π))
+    refine fixedField_swap01_23 H4' (by rw [← 𝒳                         (hbij_conj π), ← 𝒩                       , hcard]) ?_
     intro h hh; obtain ⟨σ, hσG, rfl⟩ := hconj_mem π h hh
     rcases hsub σ hσG with h1 | h2
     · exact Or.inl (by rw [h1, permAut_one])
@@ -3113,8 +3125,8 @@ theorem OMA.solution : type_of% @NoetherProblem.noether_problem.variants.four :=
   · -- |G| = 3, A_3
     apply hconj_step π
     let H4' := H4.map (AlgEquiv.autCongr (permAut K π)).toMonoidHom
-    letI : Fintype H4' := Fintype.ofEquiv G (Equiv.ofBijective _ (hbij_conj π))
-    refine fixedField_A3 H4' (by rw [← Fintype.card_of_bijective (hbij_conj π), ← Nat.card_eq_fintype_card, hcard]) ?_
+    letI : Fintype H4' := 𝒸               G (Equiv.ofBijective _ (hbij_conj π))
+    refine fixedField_A3 H4' (by rw [← 𝒳                         (hbij_conj π), ← 𝒩                       , hcard]) ?_
     intro h hh; obtain ⟨σ, hσG, rfl⟩ := hconj_mem π h hh
     rcases hsub σ hσG with h1 | h2 | h3
     · exact Or.inl (by rw [h1, permAut_one])
@@ -3123,8 +3135,8 @@ theorem OMA.solution : type_of% @NoetherProblem.noether_problem.variants.four :=
   · -- |G| = 4, K4 non-normal
     apply hconj_step π
     let H4' := H4.map (AlgEquiv.autCongr (permAut K π)).toMonoidHom
-    letI : Fintype H4' := Fintype.ofEquiv G (Equiv.ofBijective _ (hbij_conj π))
-    refine fixedField_K4_nonnormal H4' (by rw [← Fintype.card_of_bijective (hbij_conj π), ← Nat.card_eq_fintype_card, hcard]) ?_
+    letI : Fintype H4' := 𝒸               G (Equiv.ofBijective _ (hbij_conj π))
+    refine fixedField_K4_nonnormal H4' (by rw [← 𝒳                         (hbij_conj π), ← 𝒩                       , hcard]) ?_
     intro h hh; obtain ⟨σ, hσG, rfl⟩ := hconj_mem π h hh
     rcases hsub σ hσG with h1 | h2 | h3 | h4
     · exact Or.inl (by rw [h1, permAut_one])
@@ -3132,8 +3144,8 @@ theorem OMA.solution : type_of% @NoetherProblem.noether_problem.variants.four :=
     · exact Or.inr (Or.inr (Or.inl (by rw [h3])))
     · exact Or.inr (Or.inr (Or.inr (by rw [h4])))
   · -- |G| = 4, V_4
-    letI : Fintype H4 := Fintype.ofEquiv G (Equiv.ofBijective _ hbij_id)
-    refine fixedField_V4 H4 (by rw [← Fintype.card_of_bijective hbij_id, ← Nat.card_eq_fintype_card, hcard]) ?_
+    letI : Fintype H4 := 𝒸               G (Equiv.ofBijective _ hbij_id)
+    refine fixedField_V4 H4 (by rw [← 𝒳                         hbij_id, ← 𝒩                       , hcard]) ?_
     intro h hh; obtain ⟨σ, rfl⟩ := hH4_perm h hh
     rcases hsub σ hh with rfl | rfl | rfl | rfl
     · exact Or.inl permAut_one
@@ -3143,8 +3155,8 @@ theorem OMA.solution : type_of% @NoetherProblem.noether_problem.variants.four :=
   · -- |G| = 4, C_4
     apply hconj_step π
     let H4' := H4.map (AlgEquiv.autCongr (permAut K π)).toMonoidHom
-    letI : Fintype H4' := Fintype.ofEquiv G (Equiv.ofBijective _ (hbij_conj π))
-    refine fixedField_C4 H4' (by rw [← Fintype.card_of_bijective (hbij_conj π), ← Nat.card_eq_fintype_card, hcard]) ?_
+    letI : Fintype H4' := 𝒸               G (Equiv.ofBijective _ (hbij_conj π))
+    refine fixedField_C4 H4' (by rw [← 𝒳                         (hbij_conj π), ← 𝒩                       , hcard]) ?_
     intro h hh; obtain ⟨σ, hσG, rfl⟩ := hconj_mem π h hh
     rcases hsub σ hσG with h1 | h2 | h3 | h4
     · exact Or.inl (by rw [h1, permAut_one])
@@ -3154,20 +3166,20 @@ theorem OMA.solution : type_of% @NoetherProblem.noether_problem.variants.four :=
   · -- |G| = 6, S_3
     apply hconj_step π
     let H4' := H4.map (AlgEquiv.autCongr (permAut K π)).toMonoidHom
-    letI : Fintype H4' := Fintype.ofEquiv G (Equiv.ofBijective _ (hbij_conj π))
-    refine fixedField_S3_012 H4' (by rw [← Fintype.card_of_bijective (hbij_conj π), ← Nat.card_eq_fintype_card, hcard]) ?_
+    letI : Fintype H4' := 𝒸               G (Equiv.ofBijective _ (hbij_conj π))
+    refine fixedField_S3_012 H4' (by rw [← 𝒳                         (hbij_conj π), ← 𝒩                       , hcard]) ?_
     intro h hh; obtain ⟨σ, hσG, rfl⟩ := hconj_mem π h hh
     exact ⟨π * σ * π⁻¹, hsub σ hσG, rfl⟩
   · -- |G| = 8, D_4
     apply hconj_step π
     let H4' := H4.map (AlgEquiv.autCongr (permAut K π)).toMonoidHom
-    letI : Fintype H4' := Fintype.ofEquiv G (Equiv.ofBijective _ (hbij_conj π))
-    refine fixedField_D4 H4' (by rw [← Fintype.card_of_bijective (hbij_conj π), ← Nat.card_eq_fintype_card, hcard]) ?_
+    letI : Fintype H4' := 𝒸               G (Equiv.ofBijective _ (hbij_conj π))
+    refine fixedField_D4 H4' (by rw [← 𝒳                         (hbij_conj π), ← 𝒩                       , hcard]) ?_
     intro h hh; obtain ⟨σ, hσG, rfl⟩ := hconj_mem π h hh
     exact ⟨π * σ * π⁻¹, hsub σ hσG, rfl⟩
   · -- |G| = 12, A_4
-    letI : Fintype H4 := Fintype.ofEquiv G (Equiv.ofBijective _ hbij_id)
-    refine fixedField_A4 H4 (by rw [← Fintype.card_of_bijective hbij_id, ← Nat.card_eq_fintype_card, hcard]) ?_
+    letI : Fintype H4 := 𝒸               G (Equiv.ofBijective _ hbij_id)
+    refine fixedField_A4 H4 (by rw [← 𝒳                         hbij_id, ← 𝒩                       , hcard]) ?_
     intro h hh; obtain ⟨σ, rfl⟩ := hH4_perm h hh
     exact ⟨σ, hsub σ hh, rfl⟩
 

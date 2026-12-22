@@ -9,7 +9,7 @@ open CategoryTheory CategoryTheory.Limits OMA.S_mo_370731
 
 universe u v w
 
-private def locallyConstantFunctor (X : Type) [TopologicalSpace X] :
+private def q0 (X : Type) [TopologicalSpace X] :
     Type w ⥤ Type w where
   obj Y := LocallyConstant X Y
   map f := ↾(LocallyConstant.map f)
@@ -20,7 +20,7 @@ private def locallyConstantFunctor (X : Type) [TopologicalSpace X] :
     ext f x
     rfl
 
-private lemma finite_eventually {J : Type u} [Category.{v} J] [IsFiltered J]
+private lemma q1 {J : Type u} [Category.{v} J] [IsFiltered J]
     {i : J} {A : Type w} {s : Finset A}
     {p : ∀ {j : J}, (i ⟶ j) → A → Prop}
     (stable : ∀ {j k : J} (f : i ⟶ j) (g : j ⟶ k) (a : A), p f a → p (f ≫ g) a)
@@ -42,10 +42,10 @@ private lemma finite_eventually {J : Type u} [Category.{v} J] [IsFiltered J]
       exact stable _ e _ (stable g gk _ hg)
     · exact stable _ e _ (stable f fj _ (hf b hb))
 
-private noncomputable def locallyConstantIsColimit (X : Type) [TopologicalSpace X]
+private noncomputable def q2 (X : Type) [TopologicalSpace X]
     [CompactSpace X] {J : Type u} [Category.{v} J] [IsFiltered J]
     {F : J ⥤ Type w} {c : Cocone F} (hc : IsColimit c) :
-    IsColimit ((locallyConstantFunctor X).mapCocone c) := by
+    IsColimit ((q0 X).mapCocone c) := by
   classical
   apply Types.FilteredColimit.isColimitOf'
   · intro f
@@ -78,7 +78,7 @@ private noncomputable def locallyConstantIsColimit (X : Type) [TopologicalSpace 
       obtain ⟨x, rfl⟩ := hmem
       apply (Types.FilteredColimit.isColimit_eq_iff' hc (f x) (g x)).mp
       exact congrArg (fun z : LocallyConstant X c.pt => z x) h
-    obtain ⟨j, k, hk⟩ := finite_eventually (s := s)
+    obtain ⟨j, k, hk⟩ := q1 (s := s)
       (p := fun {_} k a => F.map k a.1 = F.map k a.2)
       (fun f g a h => by
         rw [F.map_comp]
@@ -86,17 +86,17 @@ private noncomputable def locallyConstantIsColimit (X : Type) [TopologicalSpace 
     exact ⟨j, k, LocallyConstant.ext fun x =>
       hk (pair x) ((Set.Finite.mem_toFinset _).mpr (Set.mem_range_self x))⟩
 
-private abbrev repTypes (P : Type) [Group P] : Rep.{0} ℤ P ⥤ Type :=
+private abbrev q3 (P : Type) [Group P] : Rep.{0} ℤ P ⥤ Type :=
   Rep.RepToAction ℤ P ⋙ Action.forget (ModuleCat ℤ) P ⋙ forget (ModuleCat ℤ)
 
-private lemma discreteAction_preserves (P : Type) [Group P] [TopologicalSpace P]
+private lemma q4 (P : Type) [Group P] [TopologicalSpace P]
     (J : Type) [SmallCategory J] [IsFiltered J] :
     PreservesColimitsOfShape J (discreteAction.{0} P).ι where
   preservesColimit {K} := by
     let I := (discreteAction.{0} P).ι
     let c := colimit.cocone (K ⋙ I)
     have hc : IsColimit c := colimit.isColimit _
-    let U := repTypes P
+    let U := q3 P
     have hcU : IsColimit (U.mapCocone c) := isColimitOfPreserves U hc
     have hp : discreteAction.{0} P c.pt := by
       intro a
@@ -119,7 +119,7 @@ private lemma discreteAction_preserves (P : Type) [Group P] [TopologicalSpace P]
     have hcd : IsColimit (I.mapCocone d) := hc
     exact preservesColimit_of_preserves_colimit_cocone (isColimitOfReflects I hcd) hcd
 
-private noncomputable def continuousComplexFunctor (P : Type) [Group P]
+private noncomputable def q5 (P : Type) [Group P]
     [TopologicalSpace P] [ContinuousMul P] :
     (discreteAction.{0} P).FullSubcategory ⥤ CochainComplex (ModuleCat.{0} ℤ) ℕ where
   obj := continuousComplex
@@ -137,22 +137,22 @@ private noncomputable def continuousComplexFunctor (P : Type) [Group P]
     intro c
     exact LocallyConstant.ext fun _ => rfl
 
-private lemma continuousEval_preserves (P : Type) [Group P] [TopologicalSpace P]
+private lemma q6 (P : Type) [Group P] [TopologicalSpace P]
     [ContinuousMul P] [CompactSpace P] (q : ℕ)
     (J : Type) [SmallCategory J] [IsFiltered J] :
     PreservesColimitsOfShape J
-      (continuousComplexFunctor P ⋙ HomologicalComplex.eval _ (.up ℕ) q) where
+      (q5 P ⋙ HomologicalComplex.eval _ (.up ℕ) q) where
   preservesColimit {K} := ⟨fun {c} hc => ⟨by
-    let E := continuousComplexFunctor P ⋙ HomologicalComplex.eval _ (.up ℕ) q
-    let U := (discreteAction.{0} P).ι ⋙ repTypes P
-    letI := discreteAction_preserves P J
+    let E := q5 P ⋙ HomologicalComplex.eval _ (.up ℕ) q
+    let U := (discreteAction.{0} P).ι ⋙ q3 P
+    letI := q4 P J
     have hcU : IsColimit (U.mapCocone c) := isColimitOfPreserves U hc
     let V := forget (ModuleCat ℤ)
     letI : ReflectsColimit (K ⋙ E) V := reflectsColimit_of_reflectsIsomorphisms _ _
     apply isColimitOfReflects V
-    exact locallyConstantIsColimit (Fin q → P) hcU⟩⟩
+    exact q2 (Fin q → P) hcU⟩⟩
 
-private lemma shortHomology_preserves (J : Type) [SmallCategory J] [IsFiltered J] :
+private lemma q7 (J : Type) [SmallCategory J] [IsFiltered J] :
     PreservesColimitsOfShape J (ShortComplex.homologyFunctor (ModuleCat.{0} ℤ)) where
   preservesColimit {F} := by
     let M := ModuleCat.{0} ℤ
@@ -177,28 +177,28 @@ private lemma shortHomology_preserves (J : Type) [SmallCategory J] [IsFiltered J
       (S.mapHomologyIso colim).inv = ShortComplex.homologyMap (S.mapNatTrans (colim.ι j))
     rw [S.homologyMap_mapNatTrans, Category.assoc]
 
-private lemma continuousCohomology_preserves (P : Type) [Group P] [TopologicalSpace P]
+private lemma q8 (P : Type) [Group P] [TopologicalSpace P]
     [ContinuousMul P] [CompactSpace P] (q : ℕ) :
     PreservesFilteredColimits (OMA.S_mo_370731.continuousCohomology P q) where
   preserves_filtered_colimits J _ _ := by
-    let C := continuousComplexFunctor P
+    let C := q5 P
     let M := ModuleCat.{0} ℤ
     let Q := HomologicalComplex.shortComplexFunctor M (.up ℕ) q
     letI : PreservesColimitsOfShape J (C ⋙ Q) := ⟨fun {K} => ⟨fun {c} hc => ⟨by
       apply ShortComplex.isColimitOfIsColimitπ
       · let p := (ComplexShape.up ℕ).prev q
-        letI := continuousEval_preserves P p J
+        letI := q6 P p J
         exact isColimitOfPreserves (C ⋙ HomologicalComplex.eval M (.up ℕ) p) hc
-      · letI := continuousEval_preserves P q J
+      · letI := q6 P q J
         exact isColimitOfPreserves (C ⋙ HomologicalComplex.eval M (.up ℕ) q) hc
       · let r := (ComplexShape.up ℕ).next q
-        letI := continuousEval_preserves P r J
+        letI := q6 P r J
         exact isColimitOfPreserves (C ⋙ HomologicalComplex.eval M (.up ℕ) r) hc⟩⟩⟩
-    letI := shortHomology_preserves J
+    letI := q7 J
     change PreservesColimitsOfShape J ((C ⋙ Q) ⋙ ShortComplex.homologyFunctor M)
     infer_instance
 
 theorem OMA.solution : type_of% @OMA.S_mo_370731.main := by
   intro n G hG Γ hin hindex htorsion q
-  exact continuousCohomology_preserves
+  exact q8
     (ProfiniteGrp.ProfiniteCompletion.completion (GrpCat.of Γ)) q

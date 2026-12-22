@@ -328,84 +328,6 @@ private theorem block_ranks {n start size k : ℕ} (hs : 0 < size) (hfit : start
 -- The first, eighth and eighteenth removals leave just four residues.
 set_option maxRecDepth 12000 in
 set_option maxHeartbeats 1000000 in
-private theorem table :
-    ∀ u : Fin 2856, 1 ≤ u.val % 119 → u.val % 119 ≤ 18 →
-    (u.val % 102 = 0 ∨ u.val % 102 = 101) →
-    (u.val % 56 ≤ 10 ∨ 45 ≤ u.val % 56) →
-    u.val = 611 ∨ u.val = 612 ∨ u.val = 2753 ∨ u.val = 2754 := by
-  decide
-
-private theorem arithmetic_obstruction (k r6 r7 r13 r14 r15 r16 r17 : ℕ)
-    (hk₁ : 1 ≤ k%119) (hk₂ : k%119 ≤ 18)
-    (h6 : r6 < 12) (h7 : r7 < 11) (h13 : r13 < 5)
-    (h14 : r14 < 4) (h15 : r15 < 3) (h16 : r16 < 2) (h17 : r17 < 1)
-    (e7 : (k+r6)%56 = r7%56) (e14 : (k+r13)%21 = r14%21)
-    (e15 : (k+r14)%8 = r15%8) (e17 : (k+r16)%102 = r17%102) : False := by
-  rw [← Nat.mod_add_mod k 102 r16] at e17
-  rw [← Nat.mod_add_mod k 56 r6] at e7
-  rw [← Nat.mod_add_mod k 21 r13] at e14
-  rw [← Nat.mod_add_mod k 8 r14] at e15
-  have hg17 : k%102=0 ∨ k%102=101 := by
-    clear hk₁ hk₂ h6 h7 h13 h14 h15 e7 e14 e15
-    omega
-  have hg7 : k%56 ≤ 10 ∨ 45 ≤ k%56 := by
-    clear hk₁ hk₂ h13 h14 h15 h16 h17 e14 e15 e17 hg17
-    have hkt : k%56 < 56 := Nat.mod_lt _ (by decide)
-    rw [Nat.mod_eq_of_lt (by omega : r7 < 56)] at e7
-    by_cases hsmall : k%56+r6 < 56
-    · rw [Nat.mod_eq_of_lt hsmall] at e7
-      omega
-    · rw [Nat.mod_eq_sub_mod (by omega : 56 ≤ k%56+r6),
-        Nat.mod_eq_of_lt (by omega : k%56+r6-56 < 56)] at e7
-      omega
-  let u : Fin 2856 := ⟨k%2856, Nat.mod_lt k (by decide)⟩
-  have m119 : u.val % 119 = k % 119 := Nat.mod_mod_of_dvd _ (by decide)
-  have m102 : u.val % 102 = k % 102 := Nat.mod_mod_of_dvd _ (by decide)
-  have m56 : u.val % 56 = k % 56 := Nat.mod_mod_of_dvd _ (by decide)
-  have m21 : u.val % 21 = k % 21 := Nat.mod_mod_of_dvd _ (by decide)
-  have m8 : u.val % 8 = k % 8 := Nat.mod_mod_of_dvd _ (by decide)
-  have cases := table u (by simpa only [m119] using hk₁)
-    (by simpa only [m119] using hk₂) (by simpa only [m102] using hg17)
-    (by simpa only [m56] using hg7)
-  clear hk₁ hk₂ h6 h7 h16 h17 e7 e17 hg7 hg17 m119 m102 m56
-  rcases cases with hu | hu | hu | hu <;>
-    rw [hu] at m21 m8 <;> norm_num at m21 m8 <;> rw [← m21] at e14 <;> rw [← m8] at e15 <;> omega
-
-theorem block_obstruction (n : ℕ) (hn : n % 2856 = 119) :
-    ¬ Generated n (Finset.Icc 2 19) := by
-  intro h
-  obtain ⟨k, hk, heq⟩ := h
-  have hsize : (Finset.Icc (2 : ℕ) 19).card = 18 := by decide
-  rw [hsize] at heq
-  have hlarge : 19 ≤ n := by omega
-  obtain ⟨R, hi, hi', _, hr, hstep⟩ := block_ranks (start := 1) (size := 18)
-    (by decide) hlarge heq
-  let a := (k-1)%n
-  have h119 : 119 ∣ n := by omega
-  have hfirst : (k-1)%119 = a := by
-    rw [← Nat.mod_mod_of_dvd (k-1) h119]
-    exact Nat.mod_eq_of_lt (by omega)
-  have step (i d : ℕ) (hd : d ∣ n-(i+1)) :
-      (k-1+R i)%d = R (i+1)%d := by
-    rw [hstep, Nat.mod_mod_of_dvd _ hd]
-  exact arithmetic_obstruction (k-1) (R 6) (R 7) (R 13) (R 14) (R 15) (R 16) (R 17)
-    (by rw [hfirst]; exact hi) (by rw [hfirst]; omega)
-    (hr 6 (by decide)) (hr 7 (by decide)) (hr 13 (by decide))
-    (hr 14 (by decide)) (hr 15 (by decide)) (hr 16 (by decide)) (hr 17 (by decide))
-    (step 6 56 (by omega)) (step 13 21 (by omega))
-    (step 14 8 (by omega)) (step 16 102 (by omega))
-
-theorem counting_out_family (n : ℕ) (hn : n % 2856 = 119) : InA119486 n := by
-  refine ⟨by omega, Finset.Icc 2 19, ?_, block_obstruction n hn⟩
-  intro k hk
-  rw [Finset.mem_Icc] at hk ⊢
-  omega
-
-theorem counting_out_119 : InA119486 119 :=
-  counting_out_family 119 (by decide)
-
--- The first removal is in a block of q+1 consecutive offsets.
--- If its residue is 0 or -1 modulo q, there are only two choices.
 private theorem two_offsets {q B i : ℕ} (hq : 2 < q) (hB : q ∣ B) (hBlarge : q ≤ B)
     (hlo : B-q+1 ≤ i) (hhi : i ≤ B+1)
     (hi : i%q = 0 ∨ i%q = q-1) : i=B-1 ∨ i=B := by
@@ -581,16 +503,6 @@ private theorem close_factor_obstruction {n p q m j : ℕ} (hn : 0 < n) (hm : 0 
     hBlarge hBn (hres.symm ▸ hBp) hBq hpn hqn hpStep hqStep
     (fun u hu hm' => lift u (hres ▸ hu) hm')
 
-theorem counting_out_close_factors {n p q : ℕ} (hn : 0 < n)
-    (hpq : p < q) (hclose : 2*(q-p)+4 ≤ p) (hcop : p.Coprime q)
-    (hpn : p ∣ n) (hqn : q ∣ n) : InA119486 n := by
-  apply close_factor_obstruction (m := 1) (j := p) hn (by decide) hpq (by omega)
-    hpq (by omega) (by simpa using hclose) hcop hpn hqn
-  · simpa using Nat.dvd_sub hpn dvd_rfl
-  · simpa using Nat.dvd_sub hqn dvd_rfl
-  · intro u hu _
-    simpa using hu
-
 private theorem doubled_divisor {n p : ℕ} (hn : Odd n) (hp : Odd p) (hpn : p ∣ n) :
     2*p ∣ n-p := by
   apply hp.coprime_two_left.mul_dvd_of_dvd_of_dvd _ (Nat.dvd_sub hpn dvd_rfl)
@@ -613,19 +525,6 @@ private theorem even_lift {u p x : ℕ} (hp : Odd p) (hx : 2 ∣ x) (hxp : x < p
     obtain ⟨a, ha⟩ := hp
     omega
 
-theorem counting_out_odd_close_factors {n p q : ℕ} (hn : Odd n)
-    (hp : Odd p) (hq : Odd q) (hpq : p < q) (hgap : q-p+2 < p) (hcop : p.Coprime q)
-    (hpn : p ∣ n) (hqn : q ∣ n) : InA119486 n := by
-  have hnpos : 0 < n := by obtain ⟨a, ha⟩ := hn; omega
-  have he : 2 ∣ q-p+2 := by
-    obtain ⟨a, ha⟩ := hp
-    obtain ⟨b, hb⟩ := hq
-    omega
-  exact close_factor_obstruction hnpos (m := 2) (j := p) (by decide) hpq (by omega)
-    hpq hgap (by omega) hcop hpn hqn (doubled_divisor hn hp hpn) (doubled_divisor hn hq hqn)
-    (fun _ hu hev => even_lift hp he hgap hu hev)
-
--- The final removal can instead be just after the critical removal q.
 private theorem reverse_rank_obstruction {n p q d m B c : ℕ} (hn : 0 < n)
     (hcLo : d+2 ≤ c) (hcHi : c+d+1 < m*p) (hwidth : 3*d+2 < q)
     (hBlarge : q ≤ B) (hBn : B+q ≤ n) (hBp : B%p = c%p) (hBq : q ∣ B)
@@ -843,33 +742,6 @@ theorem counting_out_odd_two_primes {n p q : ℕ} (hn : Odd n)
     ((Nat.coprime_primes hp hq).2 (Nat.ne_of_lt hpq)) hpn hqn
 
 -- With the small-prime cases set aside, a failed odd case would be a prime power.
-theorem counting_out_odd_or_prime_power {n p : ℕ} (hn : Odd n)
-    (hp : p.Prime) (hpn : p ∣ n) (h3 : ¬ 3 ∣ n) (h5 : ¬ 5 ∣ n) :
-    InA119486 n ∨ IsPrimePow n := by
-  by_cases h : InA119486 n
-  · exact Or.inl h
-  · right
-    rw [isPrimePow_iff_unique_prime_dvd]
-    refine ⟨p, ⟨hp,hpn⟩, ?_⟩
-    have large (q : ℕ) (hq : q.Prime) (hqn : q ∣ n) : 7 ≤ q := by
-      by_contra! hsmall
-      have ht := hq.two_le
-      have hs : q=2 ∨ q=3 ∨ q=4 ∨ q=5 ∨ q=6 := by omega
-      rcases hs with rfl | rfl | rfl | rfl | rfl
-      · obtain ⟨a, ha⟩ := hn
-        omega
-      · exact h3 hqn
-      · exact (by decide : ¬ Nat.Prime 4) hq
-      · exact h5 hqn
-      · exact (by decide : ¬ Nat.Prime 6) hq
-    intro q hq
-    rcases lt_trichotomy p q with hlt | heq | hgt
-    · exact False.elim (h (counting_out_odd_two_primes hn hp hq.1 (large p hp hpn)
-        hlt hpn hq.2))
-    · exact heq.symm
-    · exact False.elim (h (counting_out_odd_two_primes hn hq.1 hp (large q hq.1 hq.2)
-        hgt hq.2 hpn))
-
 theorem counting_out_two_primes {n p q : ℕ} (hn : 0 < n)
     (hp : p.Prime) (hq : q.Prime) (hmin : 7 ≤ p) (hpq : p < q)
     (hpn : p ∣ n) (hqn : q ∣ n) : InA119486 n := by
@@ -921,14 +793,6 @@ theorem counting_out_two_primes {n p q : ℕ} (hn : 0 < n)
         omega
   · exact counting_out_odd_two_primes ho hp hq hmin hpq hpn hqn
 
-theorem counting_out_266 : InA119486 266 :=
-  counting_out_two_primes (p := 7) (q := 19)
-    (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-
-theorem counting_out_374 : InA119486 374 :=
-  counting_out_two_primes (p := 11) (q := 17)
-    (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-
 theorem counting_out_dvd_eight {n p : ℕ} (hn : 0 < n)
     (hp : Odd p) (hmin : 7 ≤ p) (h8 : 8 ∣ n) (hpn : p ∣ n)
     (hrem : p%8 = 1 ∨ p%8 = 7) : InA119486 n := by
@@ -942,120 +806,6 @@ theorem counting_out_dvd_eight {n p : ℕ} (hn : 0 < n)
 
 set_option maxRecDepth 12000 in
 set_option maxHeartbeats 1000000 in
-private theorem table_176 :
-    ∀ u : Fin 1540, 1 ≤ u.val % 44 → u.val % 44 ≤ 12 →
-    (u.val % 28 ≤ 3 ∨ 24 ≤ u.val % 28) →
-    (u.val % 55 = 0 ∨ u.val % 55 = 54) →
-    10 < (u.val % 35 + (u.val % 44 - 1)) % 35 := by
-  decide
-
-theorem block_obstruction_176 (n : ℕ) (hn : n % 1540 = 176) :
-    ¬ Generated n (Finset.Icc 2 13) := by
-  rintro ⟨k, _, heq⟩
-  have hsize : (Finset.Icc (2 : ℕ) 13).card = 12 := by decide
-  rw [hsize] at heq
-  have hlarge : 13 ≤ n := by omega
-  obtain ⟨R, hi, hf, hR0, hr, hstep⟩ := block_ranks (start := 1) (size := 12)
-    (by decide) hlarge heq
-  have h44 : 44 ∣ n := by omega
-  have hfirst : (k-1)%44 = (k-1)%n := by
-    rw [← Nat.mod_mod_of_dvd (k-1) h44]
-    exact Nat.mod_eq_of_lt (by omega)
-  have step (i d : ℕ) (hd : d ∣ n-(i+1)) :
-      (k-1+R i)%d = R (i+1)%d := by
-    rw [hstep, Nat.mod_mod_of_dvd _ hd]
-  have h7 := hr 7 (by decide)
-  have h8 := hr 8 (by decide)
-  have h10 := hr 10 (by decide)
-  have h11 := hr 11 (by decide)
-  have e8 := step 7 28 (by omega)
-  have e11 := step 10 55 (by omega)
-  change (k-1+R 7)%28 = R 8%28 at e8
-  change (k-1+R 10)%55 = R 11%55 at e11
-  have r28 : (k-1)%28 ≤ 3 ∨ 24 ≤ (k-1)%28 := by
-    rw [← Nat.mod_add_mod (k-1) 28 (R 7), Nat.mod_eq_of_lt (by omega : R 8 < 28)] at e8
-    by_cases hw : (k-1)%28+R 7 < 28
-    · rw [Nat.mod_eq_of_lt hw] at e8
-      omega
-    · omega
-  have r55 : (k-1)%55 = 0 ∨ (k-1)%55 = 54 := by
-    have hzero : R 11 = 0 := by omega
-    rw [← Nat.mod_add_mod (k-1) 55 (R 10), hzero, Nat.zero_mod] at e11
-    have hmod : (k-1)%55 < 55 := Nat.mod_lt _ (by decide)
-    omega
-  let u : Fin 1540 := ⟨(k-1)%1540, Nat.mod_lt _ (by decide)⟩
-  have m44 : u.val % 44 = (k-1)%44 := Nat.mod_mod_of_dvd _ (by decide)
-  have m28 : u.val % 28 = (k-1)%28 := Nat.mod_mod_of_dvd _ (by decide)
-  have m55 : u.val % 55 = (k-1)%55 := Nat.mod_mod_of_dvd _ (by decide)
-  have m35 : u.val % 35 = (k-1)%35 := Nat.mod_mod_of_dvd _ (by decide)
-  have bad := table_176 u (by rw [m44, hfirst]; exact hi)
-    (by rw [m44, hfirst]; omega) (by rwa [m28]) (by rwa [m55])
-  have h1 := hr 1 (by decide)
-  have e1 := step 0 35 (by omega)
-  change (k-1+R 0)%35 = R 1%35 at e1
-  rw [m35, m44, hfirst, ← hR0, Nat.mod_add_mod (k-1) 35 (R 0), e1,
-    Nat.mod_eq_of_lt (by omega : R 1 < 35)] at bad
-  omega
-
-theorem counting_out_176_family (n : ℕ) (hn : n % 1540 = 176) : InA119486 n := by
-  refine ⟨by omega, Finset.Icc 2 13, ?_, block_obstruction_176 n hn⟩
-  intro i hi
-  rw [Finset.mem_Icc] at hi ⊢
-  omega
-
-theorem counting_out_176 : InA119486 176 := counting_out_176_family 176 (by decide)
-
-theorem counting_out_dvd_sixteen {n p : ℕ} (hn : 0 < n)
-    (hp : p.Prime) (hmin : 7 ≤ p) (hp11 : p ≠ 11)
-    (h16 : 16 ∣ n) (hpn : p ∣ n) : InA119486 n := by
-  have hpmod := hp.eq_two_or_odd.resolve_left (by omega)
-  have hpodd : Odd p := ⟨p/2, by omega⟩
-  have h8 : 8 ∣ n := (by decide : 8 ∣ 16).trans h16
-  have hc8 : (8 : ℕ).Coprime p := hpodd.coprime_two_left.pow_left 3
-  have hc16 : (16 : ℕ).Coprime p := hpodd.coprime_two_left.pow_left 4
-  by_cases hp7 : p = 7
-  · subst p
-    exact counting_out_factor_remainder hn (by decide) (by decide) hc8.symm hpn h8
-      (by decide)
-  by_cases hp13 : p = 13
-  · subst p
-    exact counting_out_factor_remainder hn (by decide) (by decide) hc16.symm hpn h16
-      (by decide)
-  have hp9 : p ≠ 9 := by
-    rintro rfl
-    exact (by decide : ¬ Nat.Prime 9) hp
-  have hp15 : p ≠ 15 := by
-    rintro rfl
-    exact (by decide : ¬ Nat.Prime 15) hp
-  have hlarge : 16 < p := by omega
-  by_cases hr : 2*(p%16)+4 ≤ 16 ∨ 2*(16-p%16)+4 ≤ 16
-  · exact counting_out_factor_remainder hn (by decide) hlarge hc16 h16 hpn hr
-  · have hmod := Nat.mod_mod_of_dvd p (by decide : 8 ∣ 16)
-    exact counting_out_dvd_eight hn hpodd hmin h8 hpn (by omega)
-
-theorem counting_out_dvd_thirty_two {n p : ℕ} (hn : 0 < n)
-    (hp : p.Prime) (hmin : 7 ≤ p) (h32 : 32 ∣ n) (hpn : p ∣ n) : InA119486 n := by
-  by_cases hp11 : p = 11
-  · subst p
-    exact counting_out_factor_remainder hn (by decide) (by decide) (by decide)
-      hpn h32 (by decide)
-  · exact counting_out_dvd_sixteen hn hp hmin hp11 ((by decide : 16 ∣ 32).trans h32) hpn
-
-theorem counting_out_dvd_eight_and_odd_square {n p : ℕ} (hn : 0 < n)
-    (hp : Odd p) (hmin : 3 ≤ p) (h8 : 8 ∣ n) (hpn : p^2 ∣ n) : InA119486 n := by
-  have hc : (8 : ℕ).Coprime (p^2) := (hp.coprime_two_left.pow_left 3).pow_right 2
-  have hh : 8 < p^2 := calc
-    8 < 3^2 := by decide
-    _ ≤ p^2 := Nat.pow_le_pow_left hmin 2
-  have hrem : (p^2)%8 = 1 := by
-    have hr : p%8 = 1 ∨ p%8 = 3 ∨ p%8 = 5 ∨ p%8 = 7 := by
-      obtain ⟨a, ha⟩ := hp
-      omega
-    rw [pow_two, Nat.mul_mod]
-    rcases hr with hr | hr | hr | hr <;> rw [hr]
-  exact counting_out_factor_remainder hn (by decide) hh hc h8 hpn (by rw [hrem]; decide)
-
--- The moduli may share factors when an explicit block offset has the desired residue.
 private theorem rank_obstruction_of_adjacent_multiple {n p q d B c : ℕ} (hn : 0 < n)
     (hd : 0 < d) (hcLo : d+2 ≤ c) (hcHi : c+d+1 < p) (hwidth : 3*d+2 < q)
     (hBlarge : q ≤ B) (hBn : B+q ≤ n) (hBp : B%p = c) (hBq : q ∣ B)
@@ -1113,15 +863,6 @@ theorem counting_out_dvd_four_and_odd_square {n p : ℕ} (hn : 0 < n)
     (by omega) (by omega) (by omega) (by have := Nat.le_of_dvd hn h4square; omega)
     hB (dvd_mul_left _ _) h4p hpn hsides
 
-theorem counting_out_88 : InA119486 88 :=
-  counting_out_dvd_eight_odd_factor (p := 11)
-    (by decide) (by decide) (by decide) (by decide) (by decide)
-
-theorem counting_out_196 : InA119486 196 :=
-  counting_out_dvd_four_and_odd_square (p := 7)
-    (by decide) (by decide) (by decide) (by decide) (by decide)
-
--- Every circle whose size is 4p modulo 12p has the same rank obstruction.
 theorem counting_out_four_odd_progression {n p : ℕ} (hp : Odd p) (hmin : 7 ≤ p)
     (hp9 : p ≠ 9)
     (hge : 4*p ≤ n) (hperiod : 12*p ∣ n-4*p) : InA119486 n := by
@@ -1158,42 +899,6 @@ theorem counting_out_four_times_prime {p : ℕ} (hp : p.Prime) (hmin : 7 ≤ p) 
     exact (by decide : ¬ Nat.Prime 9) hp
   exact counting_out_four_odd_progression hpodd hmin hp9 le_rfl (by simp)
 
-theorem counting_out_four_mod_eight {n : ℕ} (hn : 44 ≤ n) (h : n%8 = 4) :
-    InA119486 n := by
-  let q := n/4
-  have he : n = 4*q := by dsimp [q]; omega
-  have hq : Odd q := ⟨q/2, by dsimp [q]; omega⟩
-  rw [he]
-  exact counting_out_four_odd_progression hq (by dsimp [q]; omega) (by dsimp [q]; omega)
-    le_rfl (by simp)
-
-theorem counting_out_dvd_four_with_prime {n p : ℕ} (hn : 0 < n)
-    (hp : p.Prime) (hmin : 7 ≤ p) (h4 : 4 ∣ n) (hpn : p ∣ n) : InA119486 n := by
-  have hpmod := hp.eq_two_or_odd.resolve_left (by omega)
-  have hpodd : Odd p := ⟨p/2, by omega⟩
-  by_cases h8 : 8 ∣ n
-  · exact counting_out_dvd_eight_odd_factor hn hpodd (by omega) h8 hpn
-  · have hmod : n%8 = 4 := by omega
-    by_cases hlarge : 44 ≤ n
-    · exact counting_out_four_mod_eight hlarge hmod
-    · have hcop : (4 : ℕ).Coprime p := hpodd.coprime_two_left.pow_left 2
-      have hprod := Nat.le_of_dvd hn (hcop.mul_dvd_of_dvd_of_dvd h4 hpn)
-      have hs : n=28 ∨ n=36 := by omega
-      rcases hs with rfl | rfl
-      · exact counting_out_four_times_prime (p := 7) (by decide) (by decide)
-      · have hs : p=7 ∨ p=9 := by omega
-        rcases hs with rfl | rfl
-        · exact False.elim ((by decide : ¬ (7 : ℕ) ∣ 36) hpn)
-        · exact False.elim ((by decide : ¬ Nat.Prime 9) hp)
-
-theorem counting_out_44 : InA119486 44 :=
-  counting_out_four_times_prime (p := 11) (by decide) (by decide)
-
-theorem counting_out_68 : InA119486 68 :=
-  counting_out_four_times_prime (p := 17) (by decide) (by decide)
-
--- Outside the small-prime families, the remaining sizes have one odd prime
--- factor and at most two powers of two. If four divides the size, it is 4p.
 theorem counting_out_or_two_pow_mul_prime_pow {n p : ℕ} (hn : 0 < n)
     (hp : p.Prime) (hmin : 7 ≤ p) (hpn : p ∣ n) (h3 : ¬ 3 ∣ n) (h5 : ¬ 5 ∣ n) :
     InA119486 n ∨ ∃ a b : ℕ, n = 2^a * p^b ∧ 0 < b ∧ a ≤ 2 ∧
@@ -1275,40 +980,6 @@ theorem counting_out_or_prime_power_or_double {n p : ℕ}
         rcases hf with hf | hf <;> omega
       exact Or.inr ⟨b, hb2, hf⟩
 
-theorem counting_out_close_primes {n p q : ℕ} (hn : 0 < n)
-    (hp : p.Prime) (hq : q.Prime) (hpq : p < q) (hclose : 2*(q-p)+4 ≤ p)
-    (hpn : p ∣ n) (hqn : q ∣ n) : InA119486 n :=
-  counting_out_close_factors hn hpq hclose
-    ((Nat.coprime_primes hp hq).2 (Nat.ne_of_lt hpq)) hpn hqn
-
-theorem counting_out_multiples_143 {n : ℕ} (hn : 0 < n) (h : 143 ∣ n) :
-    InA119486 n :=
-  counting_out_close_primes hn (p := 11) (q := 13)
-    (by decide) (by decide) (by decide) (by decide)
-    ((by decide : 11 ∣ 143).trans h) ((by decide : 13 ∣ 143).trans h)
-
-theorem counting_out_odd_multiples_187 {n : ℕ} (hn : Odd n) (h : 187 ∣ n) :
-    InA119486 n :=
-  counting_out_odd_close_factors hn (p := 11) (q := 17)
-    (by decide) (by decide) (by decide) (by decide) (by decide)
-    ((by decide : 11 ∣ 187).trans h) ((by decide : 17 ∣ 187).trans h)
-
-theorem counting_out_odd_multiples_209 {n : ℕ} (hn : Odd n) (h : 209 ∣ n) :
-    InA119486 n :=
-  counting_out_odd_close_factors hn (p := 11) (q := 19)
-    (by decide) (by decide) (by decide) (by decide) (by decide)
-    ((by decide : 11 ∣ 209).trans h) ((by decide : 19 ∣ 209).trans h)
-
-theorem counting_out_161 : InA119486 161 :=
-  counting_out_odd_two_primes (p := 7) (q := 23)
-    (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-
-theorem counting_out_341 : InA119486 341 :=
-  counting_out_odd_two_primes (p := 11) (q := 31)
-    (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-
-
--- A token is one selected player or a run of unselected players.
 private def expandGaps (w : List (Option ℕ)) : List Bool :=
   w.flatMap fun t => t.elim [true] (fun g => List.replicate g false)
 
@@ -1846,9 +1517,6 @@ theorem counting_out_powers {p b : ℕ} (hp : 8 ≤ p) (hb : 2 ≤ b) :
     rw [pow_succ, Nat.mul_comm (p^e), Nat.mul_sub, Nat.mul_one]]
   exact Nat.mul_dvd_mul_left p hdiff
 
-theorem counting_out_121 : InA119486 121 :=
-  counting_out_powers (p := 11) (b := 2) (by decide) (by decide)
-
 theorem counting_out_double_pow_progression {p b : ℕ} (hp : 4 ≤ p) (hb : 2 ≤ b)
     (hperiod : 2*p-1 ∣ p^(b-1)-1) : InA119486 (2*p^b) := by
   have hpow : p^2 ≤ p^b := Nat.pow_le_pow_right (by omega) hb
@@ -1859,17 +1527,6 @@ theorem counting_out_double_pow_progression {p b : ℕ} (hp : 4 ≤ p) (hb : 2 �
   rw [show 2*p^(e+1)-2*p = (2*p)*(p^e-1) by
     rw [pow_succ, Nat.mul_comm (p^e), ← Nat.mul_assoc, Nat.mul_sub, Nat.mul_one]]
   exact Nat.mul_dvd_mul_left (2*p) hperiod
-
-theorem counting_out_or_double_prime_power {n p : ℕ}
-    (hp : p.Prime) (hmin : 11 ≤ p) (hpn : p ∣ n) (hsize : 2*p < n)
-    (h3 : ¬ 3 ∣ n) (h5 : ¬ 5 ∣ n) :
-    InA119486 n ∨ ∃ b : ℕ, 2 ≤ b ∧ n = 2*p^b := by
-  rcases counting_out_or_prime_power_or_double hp (by omega) hpn hsize h3 h5 with
-    good | ⟨b, hb, odd | even⟩
-  · exact Or.inl good
-  · exact Or.inl (odd ▸ counting_out_powers (by omega) hb)
-  · exact Or.inr ⟨b, hb, even⟩
-
 
 private def flagAtLabel (L : List Bool) (x : ℕ) : Bool :=
   if x = 0 then false else L.getD (x-1) false
@@ -2537,9 +2194,6 @@ theorem counting_out_double_powers {p b : ℕ} (hp : Odd p) (hmin : 11 ≤ p)
   · rw [hq,hd,he, Nat.mul_assoc]
     exact Nat.mul_dvd_mul_left 2 (dvd_mul_of_dvd_right hdv p)
 
-theorem counting_out_242 : InA119486 242 :=
-  counting_out_double_powers (p := 11) (b := 2) (by decide) (by decide) (by decide)
-
 theorem counting_out_double_seven_product_exponent {a b : ℕ} (ha : 2 ≤ a) (hb : 2 ≤ b) :
     InA119486 (2*7^(a*b)) := by
   have hmin : 11 ≤ (7 : ℕ)^a :=
@@ -2921,11 +2575,6 @@ theorem counting_out_double_seven_three_mod_68 {b : ℕ} (hb : 3 < b)
     by simpa only [one_pow] using (hp.pow (b/68)).symm
   exact (Nat.modEq_iff_dvd' (Nat.one_le_pow (b/68) _ (by decide))).mp hm
 
-theorem counting_out_double_seven_71 : InA119486 (2*7^71) :=
-  counting_out_double_seven_three_mod_68 (by decide) (by decide)
-
--- Only these seven-power cases remain after incorporating the checked
--- small-prime certificates and the results for the other factors.
 theorem counting_out_conjecture_or_seven_residual {n p : ℕ} (hp : p.Prime) (ho : Odd p)
     (hpn : p ∣ n) (hn : 2*p < n) :
     InA119486 n ∨ (p=7 ∧ ∃ b : ℕ, n=2*7^b ∧ b.Prime ∧

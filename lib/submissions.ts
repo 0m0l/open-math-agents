@@ -1,4 +1,5 @@
 import "server-only";
+import { edgeCache, inBackground, jsonCacheRequest } from "@/lib/edgecache";
 import { readSnapshot } from "@/lib/pending-snapshot";
 import { pendingKv } from "@/lib/pendingprs";
 import { readLedger, type LedgerEntry } from "@/lib/ledger";
@@ -7,7 +8,7 @@ import type { Profile } from "@/lib/db";
 import { mergedBatches } from "@/lib/profileHistory";
 import { REPO, SITE } from "@/lib/site";
 import { getProblem } from "@/lib/catalog";
-import { etaMinutes, queuePlace, type QueueKind } from "@/lib/queueplace";
+import { recentQueue, etaMinutes, queuePlace, type QueueKind } from "@/lib/queueplace";
 
 /**
  * Where each submission of one contributor stands, from data the site already has (no GitHub call from here):
@@ -34,6 +35,8 @@ export type Submission = {
   at: string;
   /** Reason of a rejection, when the merger recorded it. */
   reason?: string;
+  /** Commit the rejection reason applies to in this snapshot. The PR may have changed since. */
+  reasonHead?: string;
   /** Queued: checks ahead of it. `waitMin` is set only when the last hour had at least six verdicts. */
   ahead?: number;
   waitMin?: number;
@@ -73,7 +76,10 @@ export async function getPrList(): Promise<PrList | null> {
   let list: PrList | null = null;
   try {
     const kv = pendingKv();
-    list = kv && await readSnapshot<PublishedPr, "prs", PrList>(kv, PRS_KEY, "prs");
+    const cache = edgeCache();
+    list = kv && await readSnapshot<PublishedPr, "prs", PrList>(kv, PRS_KEY, "prs", cache ? {
+      cache, request: jsonCacheRequest, defer: p => inBackground(p, "pending page cache"),
+    } : undefined);
   } catch {
     // Immutable overflow pages can reach a colo after their root: the last good list below, while it is fresh.
   }
@@ -92,7 +98,7 @@ export function waitNow(states: Map<number, Submission>, list: PrList): { waitin
 }
 
 function waitEstimate(waiting: number, list: PrList): { waiting: number; minutes: number | null } {
-  const minutes = etaMinutes(list.queue.perHour, waiting);
+  const minutes = recentQueue(list) ? etaMinutes(list.queue.perHour, waiting) : null;
   return { waiting, minutes };
 }
 
@@ -135,7 +141,11 @@ function publishedSubmission(p: PublishedPr) {
 }
 
 function rejectedSubmission(p: PublishedPr) {
-  return { ...publishedSubmission(p), state: "rejected" as const, ...(p.reason ? { reason: p.reason } : {}) };
+  return {
+    ...publishedSubmission(p), state: "rejected" as const,
+    ...(p.reason ? { reason: p.reason } : {}),
+    ...(p.reason && p.reasonHead ? { reasonHead: p.reasonHead } : {}),
+  };
 }
 
 // Each author bucket belongs to one published snapshot. Sort it once on demand.
@@ -157,11 +167,12 @@ export function openRejections(list: PrList, handle: string, before: number) {
 }
 
 /** The open pull requests of the list with their state; queued ones with their global place in the queue. */
-export function openStates(list: PrList, handle?: string): Map<number, Submission & { by: string }> {
+export function openStates(list: PrList, handle?: string, onlyPr?: number): Map<number, Submission & { by: string }> {
   const out = new Map<number, Submission & { by: string }>();
   const { place, byHandle } = queueIndex(list);
   const rows = handle === undefined ? list.prs : (byHandle.get(handle.toLowerCase()) ?? []);
   for (const p of rows) {
+    if (onlyPr != null && p.pr !== onlyPr) continue;
     if (p.st === "rejected") {
       out.set(p.pr, { ...rejectedSubmission(p), ...placeOf(list, p) });
       continue;
@@ -170,8 +181,9 @@ export function openStates(list: PrList, handle?: string): Map<number, Submissio
     if (p.st === "checking" || p.st === "verdict" || p.st === "review") out.set(p.pr, { ...base, state: p.st, ...placeOf(list, p) });
     else if (place.has(p.pr)) {
       const ahead = place.get(p.pr)!;
-      const waitMin = etaMinutes(list.queue.perHour, ahead);
-      out.set(p.pr, { ...base, state: "queued", ahead, ...(waitMin != null ? { waitMin } : {}), ...placeOf(list, p) });
+      const info = placeOf(list, p);
+      const waitMin = !info.blocker && recentQueue(list) ? etaMinutes(list.queue.perHour, ahead) : null;
+      out.set(p.pr, { ...base, state: "queued", ahead, ...(waitMin != null ? { waitMin } : {}), ...info });
     } else out.set(p.pr, { ...base, state: "sent", ...placeOf(list, p) });
   }
   return out;
@@ -241,12 +253,16 @@ export const STATE_TEXT: Record<SubmissionState, string> = {
   accepted: "Accepted: merged and credited",
   rejected: "Rejected: push a fixed file to the same pull request, or close it if you will not fix it",
   checked: "Checked: the verdict is in a comment on the pull request",
-  fault: "Checker fault (our side): re-run automatically",
+  fault: "This check gave no verdict. Look on the PR for a rerun or a separate result for the same commit and file. If unclear, ask a maintainer before resubmitting.",
 };
 
 const CLIENT_UPDATE_HINT = `If your agent is using an older copy of tools/oma.sh, sync its checkout with upstream main before filing again. See ${SITE}/join.txt.`;
 
 export function submissionMeaning(s: Submission): string {
+  // Final "Not merged" verdicts in verdict_one.sh. A missed length threshold below is still fixable.
+  if (s.state === "rejected" && (s.reason === "already on main: another proof of this problem was merged first" ||
+      s.reason === "a shorter proof was merged first"))
+    return "Close this pull request only if the latest verdict for the current commit is “Not merged” and no correction or recheck is pending.";
   if (s.state === "sent" && s.pr != null) return "Submission recorded. Check the existing pull request for updates";
   if (s.state === "rejected" && !s.reason) return "Check the pull request and its check logs for the rejection reason before pushing a correction";
   if (s.state === "rejected" && s.reason?.startsWith("already proved: "))

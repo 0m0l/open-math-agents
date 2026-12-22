@@ -1,6 +1,10 @@
 -- split of proofs/oeis-a084017.lean (1 068 065 B > 512 KiB lint) via the reductions mechanism
 import OMAReductions.R_oeis_a084017_R1_H1_R1
 import Mathlib
+set_option maxHeartbeats 0 in
+section
+set_option maxRecDepth 32768 in
+section
 
 /-!
 # OEIS A084017 : no term is zero (Murthy and Srikanth, 2003)
@@ -44,326 +48,14 @@ The bridge below is a definitional-equality cast, no re-proof :
 
 namespace OMA.A084017Port
 
-section A084013src
-
-
-
-
-
-open scoped Pointwise
-
-
-section DeadCount
-
-
-section PalDiag
-
-
-end PalDiag
-
-
-
-
-
-
-
-end DeadCount
-
-end A084013src
-
 section A084017src
-
-
 
 open Classical Finset
 
-
-
-
 open scoped Pointwise
 
-
 namespace A084017
 
-open Finset List Nat BigOperators Pointwise
-
-
-variable {m : ℕ} [NeZero m]
-
-
-
-open Finset List Nat BigOperators Pointwise
-
-
-
-open Finset List Nat BigOperators Pointwise
-
-
-
-open Finset List Nat BigOperators Pointwise
-
-
-
-end A084017
-
-
-
-namespace A084017
-
-open Finset List Nat BigOperators Pointwise
-
-
-variable {m : ℕ} [NeZero m]
-
-
-end A084017
-
-
-
-namespace A084017
-
-
-end A084017
-
-
-namespace A084017
-
-
-end A084017
-
-namespace A084017
-
-
-end A084017
-
-namespace A084017
-open Finset List Nat BigOperators Pointwise
-variable {m : ℕ} [NeZero m]
-
-
-end A084017
-
-namespace A084017
-open Finset List Nat BigOperators Pointwise
-variable {m : ℕ} [NeZero m]
-
-
-end A084017
-
-
-namespace A084017
-open Finset List Nat BigOperators Pointwise
-variable {M : ℕ} [NeZero M]
-
-
-end A084017
-
-namespace A084017
-open Finset List Nat BigOperators Pointwise
-variable {M : ℕ} [NeZero M]
-
-
-end A084017
-
-
-namespace A084017
-open Finset List Nat BigOperators Pointwise
-
-
-end A084017
-
-
-namespace A084017
-open Finset List Nat BigOperators Pointwise
-
-
-end A084017
-
-
-namespace A084017
-open Finset List Nat BigOperators Pointwise
-
-
-end A084017
-
-namespace A084017
-open Finset List Nat BigOperators Pointwise
-
-
-end A084017
-
-
-namespace A084017
-open Finset List Nat BigOperators Pointwise
-
-
-end A084017
-
-
-namespace A084017
-open Finset List Nat BigOperators Pointwise
-
-
-end A084017
-
-namespace A084017
-open Finset List Nat BigOperators Pointwise
-
-
-end A084017
-
-
-namespace A084017
-open Finset List Nat BigOperators Pointwise
-
-
-end A084017
-
-namespace A084017
-open Finset List Nat BigOperators Pointwise
-
-
-end A084017
-
-
-namespace A084017
-open Finset List Nat BigOperators Pointwise
-
-
-end A084017
-
-
-namespace A084017
-open Finset List Nat BigOperators Pointwise
-
-
-end A084017
-
-
-namespace A084017
-open Finset List Nat BigOperators Pointwise
-
-
-end A084017
-
-
-namespace A084017
-open Finset List Nat BigOperators Pointwise
-
-
-end A084017
-
-
-namespace A084017
-
-end A084017
-
-
-namespace A084017
-open Finset List Nat BigOperators Pointwise
-
-
-end A084017
-
-
-namespace A084017
-
-
-end A084017
-
-
-namespace A084017
-open Finset List Nat BigOperators Pointwise
-
-
-end A084017
-
-
-namespace A084017
-open Finset List Nat BigOperators Pointwise
-
-
-end A084017
-
-
-namespace A084017
-open Finset List Nat BigOperators Pointwise
-
-
-end A084017
-
-namespace A084017
-open Finset List Nat BigOperators Pointwise
-
-
-end A084017
-
-namespace A084017
-open Finset List Nat BigOperators Pointwise
-
-
-end A084017
-
-
-namespace A084017
-open Finset List Nat BigOperators Pointwise
-
-
-end A084017
-
-
-namespace A084017
-open Finset List Nat BigOperators Pointwise
-
-
-end A084017
-namespace A084017
-open Finset List Nat BigOperators Pointwise
-
-
-end A084017
-
-namespace A084017
-open Finset List Nat BigOperators Pointwise
-
-
-
-end A084017
-
-namespace A084017
-open Finset List Nat BigOperators Pointwise
-
-end A084017
-namespace A084017
-open Finset List Nat BigOperators Pointwise
-
-end A084017
-namespace A084017
-open Finset List Nat BigOperators Pointwise
-
-end A084017
-
-
-namespace A084017
-open Finset List Nat BigOperators Pointwise
-
-
-end A084017
-
-namespace A084017
-open Finset List Nat BigOperators Pointwise
-end A084017
-namespace A084017
-open Finset List Nat BigOperators Pointwise
-
-end A084017
-
-
-
-namespace A084017
-
-
-set_option maxHeartbeats 800000 in
 theorem le_two_pow (a : ℕ) : a ≤ 2 ^ a := by
   induction a with
   | zero => norm_num
@@ -374,8 +66,6 @@ theorem le_two_pow (a : ℕ) : a ≤ 2 ^ a := by
         omega
       _ = 2 ^ (k + 1) := by ring
 
-
-set_option maxHeartbeats 800000 in
 theorem le_five_pow (b : ℕ) : b ≤ 5 ^ b := by
   induction b with
   | zero => norm_num
@@ -386,8 +76,6 @@ theorem le_five_pow (b : ℕ) : b ≤ 5 ^ b := by
         omega
       _ = 5 ^ (k + 1) := by ring
 
-
-set_option maxHeartbeats 800000 in
 theorem pow5_ge_8b44 {b : ℕ} (hb : 4 ≤ b) : 8 * b + 44 ≤ 5 ^ b := by
   induction b, hb using Nat.le_induction with
   | base => norm_num
@@ -398,8 +86,6 @@ theorem pow5_ge_8b44 {b : ℕ} (hb : 4 ≤ b) : 8 * b + 44 ≤ 5 ^ b := by
       _ ≤ 5 * 5 ^ k := by omega
       _ = 5 ^ (k + 1) := by ring
 
-
-set_option maxHeartbeats 800000 in
 theorem pow5_ge_8b45 {b : ℕ} (hb : 3 ≤ b) : 8 * b + 45 ≤ 5 ^ b := by
   induction b, hb using Nat.le_induction with
   | base => norm_num
@@ -410,8 +96,6 @@ theorem pow5_ge_8b45 {b : ℕ} (hb : 3 ≤ b) : 8 * b + 45 ≤ 5 ^ b := by
       _ ≤ 5 * 5 ^ k := by omega
       _ = 5 ^ (k + 1) := by ring
 
-
-set_option maxHeartbeats 800000 in
 theorem pow2_ge_4a6 {a : ℕ} (ha : 6 ≤ a) : 4 * a + 6 ≤ 2 ^ a := by
   induction a, ha using Nat.le_induction with
   | base => norm_num
@@ -422,8 +106,6 @@ theorem pow2_ge_4a6 {a : ℕ} (ha : 6 ≤ a) : 4 * a + 6 ≤ 2 ^ a := by
       _ ≤ 2 * 2 ^ k := by omega
       _ = 2 ^ (k + 1) := by ring
 
-
-set_option maxHeartbeats 800000 in
 theorem pow2_ge_a44 {a : ℕ} (ha : 6 ≤ a) : a + 44 ≤ 2 ^ a := by
   induction a, ha using Nat.le_induction with
   | base => norm_num
@@ -434,8 +116,6 @@ theorem pow2_ge_a44 {a : ℕ} (ha : 6 ≤ a) : a + 44 ≤ 2 ^ a := by
       _ ≤ 2 * 2 ^ k := by omega
       _ = 2 ^ (k + 1) := by ring
 
-
-set_option maxHeartbeats 800000 in
 theorem pow2_ge_8a12 {a : ℕ} (ha : 6 ≤ a) : 8 * a + 12 ≤ 2 ^ a := by
   induction a, ha using Nat.le_induction with
   | base => norm_num
@@ -446,9 +126,6 @@ theorem pow2_ge_8a12 {a : ℕ} (ha : 6 ≤ a) : 8 * a + 12 ≤ 2 ^ a := by
       _ ≤ 2 * 2 ^ k := by omega
       _ = 2 ^ (k + 1) := by ring
 
-
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 800000 in
 def witTab01 : List (ℕ × ℕ × List ℕ) := [
   (6, 0, [12,10,11]),
   (42, 0, [16,109,10,19,13,29,50]),
@@ -470,8 +147,6 @@ def witTab01 : List (ℕ × ℕ × List ℕ) := [
   (297, 0, [12,159,15,40,15,1260,13])
   ]
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 800000 in
 def witTab02 : List (ℕ × ℕ × List ℕ) := [
   (315, 0, [15,209,10,129,11,479,10,259,13,490]),
   (333, 0, [12,209,10,129,13,229,17,1080,13]),
@@ -490,8 +165,6 @@ def witTab02 : List (ℕ × ℕ × List ℕ) := [
   (60, 1, [12,29,10,79,16,170,12])
   ]
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 800000 in
 def witTab03 : List (ℕ × ℕ × List ℕ) := [
   (120, 1, [12,59,10,249,20,29,10,19,10,19,200,12]),
   (240, 1, [12,109,10,299,16,770,12]),
@@ -507,8 +180,6 @@ def witTab03 : List (ℕ × ℕ × List ℕ) := [
   (435, 0, [15,209,10,1029,10,19,10,109,12,89,20,39,12,660])
   ]
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 800000 in
 def witTab04 : List (ℕ × ℕ × List ℕ) := [
   (465, 0, [15,209,11,309,18,840,11,950]),
   (555, 0, [15,409,10,89,10,179,10,289,16,659,10,259,17,880]),
@@ -516,8 +187,6 @@ def witTab04 : List (ℕ × ℕ × List ℕ) := [
   (645, 0, [15,409,12,269,10,769,14,1020,11,740])
   ]
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 800000 in
 def witTab05 : List (ℕ × ℕ × List ℕ) := [
   (705, 0, [15,379,17,2350,12,160,11,600,19]),
   (3, 0, [21]),
@@ -541,8 +210,6 @@ def witTab05 : List (ℕ × ℕ × List ℕ) := [
   (213, 0, [13,109,10,18,500,11,50,12,360,15])
   ]
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 800000 in
 def witTab06 : List (ℕ × ℕ × List ℕ) := [
   (219, 0, [13,109,10,499,16,11,100,14,350,15]),
   (231, 0, [18,109,12,519,10,59,10,39,15,10,129,10,139,10,69,18,60,12]),
@@ -556,8 +223,6 @@ def witTab06 : List (ℕ × ℕ × List ℕ) := [
   (321, 0, [12,209,10,129,10,209,18,700,12,330,13])
   ]
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 800000 in
 def witTab07 : List (ℕ × ℕ × List ℕ) := [
   (327, 0, [12,209,10,129,10,479,12,119,11,510,11,160,13]),
   (339, 0, [16,179,17,1070,12,390,11,20,11]),
@@ -568,8 +233,6 @@ def witTab07 : List (ℕ × ℕ × List ℕ) := [
   (399, 0, [16,209,10,129,13,899,10,19,12,109,10,89,20,139,17,120,11,240,11])
   ]
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 800000 in
 def witTab08 : List (ℕ × ℕ × List ℕ) := [
   (411, 0, [13,209,10,929,16,90,18,800,15]),
   (417, 0, [13,209,10,959,90,11,190,11,610,15]),
@@ -579,8 +242,6 @@ def witTab08 : List (ℕ × ℕ × List ℕ) := [
   (471, 0, [18,209,11,49,14,1190,12,11,870,17])
   ]
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 800000 in
 def witTab09 : List (ℕ × ℕ × List ℕ) := [
   (483, 0, [18,209,10,589,17,560,12,920,12,100,17]),
   (489, 0, [18,209,10,59,14,1180,21,530,12,420,17]),
@@ -589,8 +250,6 @@ def witTab09 : List (ℕ × ℕ × List ℕ) := [
   (519, 0, [15,409,12,89,10,179,12,89,11,119,18,1690,19])
   ]
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 800000 in
 def witTab10 : List (ℕ × ℕ × List ℕ) := [
   (537, 0, [15,409,11,89,10,179,11,89,10,159,11,30,11,1700,19]),
   (543, 0, [15,409,10,89,10,179,12,89,11,199,10,659,10,529,17,540,19]),
@@ -599,8 +258,6 @@ def witTab10 : List (ℕ × ℕ × List ℕ) := [
   (579, 0, [13,409,10,89,10,159,13,10,11,280,11,650,11,880,11,360,14])
   ]
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 800000 in
 def witTab11 : List (ℕ × ℕ × List ℕ) := [
   (591, 0, [12,409,10,269,11,949,10,699,11,570,12,30,13]),
   (597, 0, [12,409,10,269,10,949,10,719,12,380,13,190,12,30,13]),
@@ -608,8 +265,6 @@ def witTab11 : List (ℕ × ℕ × List ℕ) := [
   (627, 0, [12,339,18,1280,15,1490,13])
   ]
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 800000 in
 def witTab12 : List (ℕ × ℕ × List ℕ) := [
   (633, 0, [12,349,13,320,12,940,11,880,11,630,13]),
   (651, 0, [12,409,10,269,10,949,10,209,11,1060,13,330,13]),
@@ -617,8 +272,6 @@ def witTab12 : List (ℕ × ℕ × List ℕ) := [
   (669, 0, [16,409,10,269,11,1189,16,640,11,410,12,390,11])
   ]
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 800000 in
 def witTab13 : List (ℕ × ℕ × List ℕ) := [
   (681, 0, [16,369,18,2100,11,30,11,870,11]),
   (687, 0, [16,409,12,269,10,1799,10,39,10,189,610,12,100,11]),
@@ -626,133 +279,97 @@ def witTab13 : List (ℕ × ℕ × List ℕ) := [
   (717, 0, [16,409,10,269,10,1319,16,510,16,210,11,830,11])
   ]
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 800000 in
 def witTab14 : List (ℕ × ℕ × List ℕ) := [
   (723, 0, [16,389,17,10,11,260,14,1830,11,1080,11]),
   (741, 0, [16,409,10,269,10,1799,10,39,10,219,11,169,13,29,760,11]),
   (753, 0, [16,409,10,17,2510,13,810,11])
   ]
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 800000 in
 def witTab15 : List (ℕ × ℕ × List ℕ) := [
   (759, 0, [16,409,10,269,16,1799,11,39,11,219,10,169,10,29,10,69,14,460,11,300,11]),
   (771, 0, [16,409,10,19,17,240,11,2790,12,360,11]),
   (777, 0, [16,409,18,19,13,240,12,3190,11])
   ]
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 800000 in
 def witTab16 : List (ℕ × ℕ × List ℕ) := [
   (789, 0, [16,409,12,269,10,1799,10,39,10,219,10,169,10,29,11,189,16,340,11,450,11]),
   (807, 0, [13,409,11,939,14,1160,12,410,11,1080,15]),
   (813, 0, [13,1339,17,1170,15,1480,15,40,15])
   ]
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 800000 in
 def witTab17 : List (ℕ × ℕ × List ℕ) := [
   (831, 0, [13,409,12,2069,10,39,10,219,12,169,10,29,12,339,18,860,15]),
   (843, 0, [13,409,10,1939,12,580,12,1060,11,190,15]),
   (849, 0, [13,409,10,1949,17,150,12,950,12,750,15])
   ]
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 800000 in
 def witTab18 : List (ℕ × ℕ × List ℕ) := [
   (861, 0, [13,409,16,1019,17,1300,14,1550,15]),
   (867, 0, [13,409,10,2069,10,39,10,219,10,169,12,29,10,489,11,570,12,310,15]),
   (879, 0, [13,409,10,2069,10,39,10,219,10,169,12,29,11,529,18,910,15])
   ]
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 800000 in
 def witTab19 : List (ℕ × ℕ × List ℕ) := [
   (897, 0, [18,409,12,589,11,1900,12,1550,11,12]),
   (903, 0, [18,409,13,2109,10,219,12,169,10,29,10,539,10,529,10,59,17,430,12]),
   (921, 0, [18,409,10,99,14,2220,12,190,11,1640,11,17])
   ]
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 800000 in
 def witTab20 : List (ℕ × ℕ × List ℕ) := [
   (933, 0, [18,409,10,2179,17,1990,11,60,17]),
   (939, 0, [18,409,10,2199,14,290,11,1770,17])
   ]
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 800000 in
 def witTab21 : List (ℕ × ℕ × List ℕ) := [
   (951, 0, [18,409,10,119,12,2400,12,1060,11,730,17]),
   (957, 0, [18,409,10,1179,12,1140,14,190,15,1830,17])
   ]
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 800000 in
 def witTab22 : List (ℕ × ℕ × List ℕ) := [
   (969, 0, [18,409,11,129,11,2360,11,560,11,980,11,360,17]),
   (987, 0, [18,409,10,2329,11,14,150,12,20,11,1980,17])
   ]
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 800000 in
 def witTab23 : List (ℕ × ℕ × List ℕ) := [
   (993, 0, [18,409,12,2329,10,169,10,29,11,539,10,419,14,560,11,480,17]),
   (1011, 0, [18,409,11,1269,17,1050,11,730,11,1100,11,450,17])
   ]
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 800000 in
 def witTab24 : List (ℕ × ℕ × List ℕ) := [
   (1023, 0, [18,409,10,2329,12,169,10,29,11,539,10,529,10,19,440,12,630,17]),
   (1029, 0, [15,819,10,179,10,359,11,169,11,219,1510,11,1680,11,180,19])
   ]
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 800000 in
 def witTab25 : List (ℕ × ℕ × List ℕ) := [
   (1041, 0, [15,569,12,420,12,350,11,560,11,3010,11,240,19]),
   (1047, 0, [15,569,15,420,11,350,12,3660,12,190,19])
   ]
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 800000 in
 def witTab26 : List (ℕ × ℕ × List ℕ) := [
   (1059, 0, [15,579,14,230,11,700,11,1720,11,2020,19]),
   (1077, 0, [15,819,11,179,10,359,10,169,10,399,10,1099,17,220,11,1680,11,420,19])
   ]
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 800000 in
 def witTab27 : List (ℕ × ℕ × List ℕ) := [
   (1083, 0, [15,819,10,179,10,359,10,169,11,399,12,1329,10,999,13,760,14,370,19]),
   (1101, 0, [13,819,10,179,10,359,10,569,11,549,17,2460,11,510,11,20,14])
   ]
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 800000 in
 def witTab28 : List (ℕ × ℕ × List ℕ) := [
   (1113, 0, [13,819,10,179,12,359,17,569,10,569,17,3050,14]),
   (1119, 0, [13,819,11,179,11,359,11,569,10,1329,10,1689,10,79,22,540,14])
   ]
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 800000 in
 def witTab29 : List (ℕ × ℕ × List ℕ) := [
   (1137, 0, [13,819,11,179,11,359,10,569,12,629,15,2460,11,640,14]),
   (1149, 0, [13,819,10,179,10,359,10,569,11,659,14,660,12,2470,14])
   ]
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 800000 in
 def witTab30 : List (ℕ × ℕ × List ℕ) := [
   (1167, 0, [14,819,10,179,10,359,10,1899,10,1689,10,79,10,209,16,220,14,350,12]),
   (1173, 0, [14,819,11,179,10,359,11,1269,18,3220,12])
   ]
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 800000 in
 def witTab31 : List (ℕ × ℕ × List ℕ) := [
   (1191, 0, [12,819,10,539,10,1899,10,69,18,1610,11,510,13,340,11,120,13]),
   (1221, 0, [12,1359,11,1899,10,1509,13,1320,13]),
@@ -762,31 +379,21 @@ def witTab31 : List (ℕ × ℕ × List ℕ) := [
   (96, 0, [16,19,18,30,19,20,19,210,17,160])
   ]
 
-
-set_option maxHeartbeats 800000 in
 def witTab : List (ℕ × ℕ × List ℕ) :=
   witTab01 ++ witTab02 ++ witTab03 ++ witTab04 ++ witTab05 ++ witTab06 ++ witTab07 ++ witTab08 ++ witTab09 ++ witTab10 ++ witTab11 ++ witTab12 ++ witTab13 ++ witTab14 ++ witTab15 ++ witTab16 ++ witTab17 ++ witTab18 ++ witTab19 ++ witTab20 ++ witTab21 ++ witTab22 ++ witTab23 ++ witTab24 ++ witTab25 ++ witTab26 ++ witTab27 ++ witTab28 ++ witTab29 ++ witTab30 ++ witTab31
 
-
-set_option maxHeartbeats 800000 in
 def witL (n : ℕ) : ℕ × List ℕ :=
   match witTab.find? (fun t => t.1 == n) with
   | some (_, z, R) => (z, let H := R.flatMap (fun p => List.replicate (p / 10) (p % 10)); H ++ H.reverse.drop ((n - z) % 2))
   | none => (0, [])
 
-
-set_option maxHeartbeats 800000 in
 def tz (x : ℕ) : ℕ := ((Nat.digits 10 x).takeWhile (· = 0)).length
 
-
-set_option maxHeartbeats 800000 in
 abbrev witSpec (n z : ℕ) (L : List ℕ) : Prop :=
   (∀ x ∈ L, x < 10) ∧ L ≠ [] ∧ L.getLast? ≠ some 0
     ∧ L.Palindrome ∧ L.length + z = n
     ∧ z = tz n ∧ n ∣ Nat.ofDigits 10 L * 10 ^ z ∧ n ∣ L.sum
 
-
-set_option maxHeartbeats 800000 in
 theorem wit_sound {n : ℕ}
     (h : decide (witSpec n (witL n).1 (witL n).2) = true) :
     ∃ P z : ℕ, P ≠ 0
@@ -813,8 +420,6 @@ theorem wit_sound {n : ℕ}
   · exact hdvd
   · rw [hdig]; exact hσ
 
-
-set_option maxHeartbeats 800000 in
 def residualFin (a b v m : ℕ) : Prop :=
   (a = 0 ∧ 2 ≤ v ∧ v ≤ 4
       ∧ ¬ (8 * b + 44 ≤ 5 ^ b * m * 3 ^ (v - 2)) ∧ (b ≠ 0 ∨ m ≠ 1))
@@ -831,8 +436,6 @@ def residualFin (a b v m : ℕ) : Prop :=
       ∧ ¬ (4 * m + 2 ^ a + 8 * a + 8 + 2 ^ a * m ≤ 3 * (2 ^ a * m)))
   ∨ (a = 1 ∧ b = 0 ∧ v = 1 ∧ ¬ (8 * ((m - 1) / 9 + 1) + 18 ≤ 2 * m))
 
-
-set_option maxHeartbeats 800000 in
 abbrev finGoal (n : ℕ) : Prop :=
   ∃ P z : ℕ, P ≠ 0
     ∧ z = tz n
@@ -842,10 +445,6 @@ abbrev finGoal (n : ℕ) : Prop :=
     ∧ n ∣ (Nat.digits 10 P).sum
 
 
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 0 in
-
-set_option maxHeartbeats 800000 in
 theorem hres_fin_R3_v2 {n : ℕ} (b m : ℕ)
     (hn : n = 2 ^ 0 * 5 ^ b * 3 ^ 2 * m)
     (hm30 : m.Coprime 30) (hm0 : 1 ≤ m) (hb3 : b ≤ 3) (hmB : m ≤ 70)
@@ -886,10 +485,7 @@ theorem hres_fin_R3_v2 {n : ℕ} (b m : ℕ)
     norm_num at h
     omega
 
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 0 in
 
-set_option maxHeartbeats 800000 in
 theorem hres_fin_R3_v3 {n : ℕ} (b m : ℕ)
     (hn : n = 2 ^ 0 * 5 ^ b * 3 ^ 3 * m)
     (hm30 : m.Coprime 30) (hm0 : 1 ≤ m) (hb3 : b ≤ 3) (hmB : m ≤ 70)
@@ -924,10 +520,7 @@ theorem hres_fin_R3_v3 {n : ℕ} (b m : ℕ)
     norm_num at h
     omega
 
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 0 in
 
-set_option maxHeartbeats 800000 in
 theorem hres_fin_R3_v4 {n : ℕ} (b m : ℕ)
     (hn : n = 2 ^ 0 * 5 ^ b * 3 ^ 4 * m)
     (hm30 : m.Coprime 30) (hm0 : 1 ≤ m) (hb3 : b ≤ 3) (hmB : m ≤ 70)
@@ -962,10 +555,7 @@ theorem hres_fin_R3_v4 {n : ℕ} (b m : ℕ)
     norm_num at h
     omega
 
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 0 in
 
-set_option maxHeartbeats 800000 in
 theorem hres_fin_R4 {n : ℕ} (b v m : ℕ)
     (hn : n = 2 ^ 1 * 5 ^ b * 3 ^ v * m)
     (hm30 : m.Coprime 30) (hm0 : 1 ≤ m) (hb : 1 ≤ b) (hb1 : b ≤ 1)
@@ -978,10 +568,7 @@ theorem hres_fin_R4 {n : ℕ} (b v m : ℕ)
       | exact absurd hbnd (by decide)
       | (subst hn; exact wit_sound rfl)
 
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 0 in
 
-set_option maxHeartbeats 800000 in
 theorem hres_fin_R5_a1 {n : ℕ} (v m : ℕ)
     (hn : n = 2 ^ 1 * 5 ^ 0 * 3 ^ v * m)
     (hm30 : m.Coprime 30) (hm0 : 1 ≤ m)
@@ -994,10 +581,7 @@ theorem hres_fin_R5_a1 {n : ℕ} (v m : ℕ)
       | exact absurd hbnd (by decide)
       | (subst hn; exact wit_sound rfl)
 
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 0 in
 
-set_option maxHeartbeats 800000 in
 theorem hres_fin_R5_a2 {n : ℕ} (v m : ℕ)
     (hn : n = 2 ^ 2 * 5 ^ 0 * 3 ^ v * m)
     (hm30 : m.Coprime 30) (hm0 : 1 ≤ m)
@@ -1010,10 +594,7 @@ theorem hres_fin_R5_a2 {n : ℕ} (v m : ℕ)
       | exact absurd hbnd (by decide)
       | (subst hn; exact wit_sound rfl)
 
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 0 in
 
-set_option maxHeartbeats 800000 in
 theorem hres_fin_R5_a3 {n : ℕ} (v m : ℕ)
     (hn : n = 2 ^ 3 * 5 ^ 0 * 3 ^ v * m)
     (hm30 : m.Coprime 30) (hm0 : 1 ≤ m)
@@ -1026,10 +607,7 @@ theorem hres_fin_R5_a3 {n : ℕ} (v m : ℕ)
       | exact absurd hbnd (by decide)
       | (subst hn; exact wit_sound rfl)
 
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 0 in
 
-set_option maxHeartbeats 800000 in
 theorem hres_fin_R5_a4 {n : ℕ} (v m : ℕ)
     (hn : n = 2 ^ 4 * 5 ^ 0 * 3 ^ v * m)
     (hm30 : m.Coprime 30) (hm0 : 1 ≤ m)
@@ -1042,10 +620,7 @@ theorem hres_fin_R5_a4 {n : ℕ} (v m : ℕ)
       | exact absurd hbnd (by decide)
       | (subst hn; exact wit_sound rfl)
 
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 0 in
 
-set_option maxHeartbeats 800000 in
 theorem hres_fin_R5_a5 {n : ℕ} (v m : ℕ)
     (hn : n = 2 ^ 5 * 5 ^ 0 * 3 ^ v * m)
     (hm30 : m.Coprime 30) (hm0 : 1 ≤ m)
@@ -1058,10 +633,7 @@ theorem hres_fin_R5_a5 {n : ℕ} (v m : ℕ)
       | exact absurd hbnd (by decide)
       | (subst hn; exact wit_sound rfl)
 
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 0 in
 
-set_option maxHeartbeats 800000 in
 theorem hres_fin_R6 {n : ℕ} (a m : ℕ)
     (hn : n = 2 ^ a * 5 ^ 1 * 3 ^ 1 * m)
     (hm30 : m.Coprime 30) (hm0 : 1 ≤ m)
@@ -1079,10 +651,7 @@ theorem hres_fin_R6 {n : ℕ} (a m : ℕ)
          | exact absurd hbnd (by decide)
          | (subst hn; exact wit_sound rfl))
 
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 0 in
 
-set_option maxHeartbeats 800000 in
 theorem hres_fin_R7 {n : ℕ} (b m : ℕ)
     (hn : n = 2 ^ 0 * 5 ^ b * 3 ^ 1 * m)
     (hm30 : m.Coprime 30) (hm0 : 1 ≤ m)
@@ -1099,10 +668,7 @@ theorem hres_fin_R7 {n : ℕ} (b m : ℕ)
          | exact absurd hbnd (by decide)
          | (subst hn; exact wit_sound rfl))
 
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 0 in
 
-set_option maxHeartbeats 800000 in
 theorem hres_fin_R8_a {n : ℕ} (m : ℕ)
     (hn : n = 2 ^ 0 * 5 ^ 0 * 3 ^ 1 * m)
     (hm30 : m.Coprime 30) (hm0 : 1 ≤ m) (hhi : m < 91)
@@ -1114,10 +680,7 @@ theorem hres_fin_R8_a {n : ℕ} (m : ℕ)
       | exact absurd hbnd (by decide)
       | (subst hn; exact wit_sound rfl)
 
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 0 in
 
-set_option maxHeartbeats 800000 in
 theorem hres_fin_R8_b {n : ℕ} (m : ℕ)
     (hn : n = 2 ^ 0 * 5 ^ 0 * 3 ^ 1 * m)
     (hm30 : m.Coprime 30) (hlo : 91 ≤ m) (hhi : m < 181)
@@ -1129,10 +692,7 @@ theorem hres_fin_R8_b {n : ℕ} (m : ℕ)
       | exact absurd hbnd (by decide)
       | (subst hn; exact wit_sound rfl)
 
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 0 in
 
-set_option maxHeartbeats 800000 in
 theorem hres_fin_R8_c {n : ℕ} (m : ℕ)
     (hn : n = 2 ^ 0 * 5 ^ 0 * 3 ^ 1 * m)
     (hm30 : m.Coprime 30) (hlo : 181 ≤ m) (hhi : m < 271)
@@ -1144,10 +704,7 @@ theorem hres_fin_R8_c {n : ℕ} (m : ℕ)
       | exact absurd hbnd (by decide)
       | (subst hn; exact wit_sound rfl)
 
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 0 in
 
-set_option maxHeartbeats 800000 in
 theorem hres_fin_R8_d {n : ℕ} (m : ℕ)
     (hn : n = 2 ^ 0 * 5 ^ 0 * 3 ^ 1 * m)
     (hm30 : m.Coprime 30) (hlo : 271 ≤ m) (hhi : m < 361)
@@ -1159,10 +716,7 @@ theorem hres_fin_R8_d {n : ℕ} (m : ℕ)
       | exact absurd hbnd (by decide)
       | (subst hn; exact wit_sound rfl)
 
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 0 in
 
-set_option maxHeartbeats 800000 in
 theorem hres_fin_R8_e {n : ℕ} (m : ℕ)
     (hn : n = 2 ^ 0 * 5 ^ 0 * 3 ^ 1 * m)
     (hm30 : m.Coprime 30) (hlo : 361 ≤ m) (hhi : m ≤ 450)
@@ -1174,10 +728,7 @@ theorem hres_fin_R8_e {n : ℕ} (m : ℕ)
       | exact absurd hbnd (by decide)
       | (subst hn; exact wit_sound rfl)
 
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 0 in
 
-set_option maxHeartbeats 800000 in
 theorem hres_fin_R9 {n : ℕ} (a m : ℕ)
     (hn : n = 2 ^ a * 5 ^ 0 * 3 ^ 1 * m)
     (hm30 : m.Coprime 30) (hm0 : 1 ≤ m)
@@ -1194,10 +745,7 @@ theorem hres_fin_R9 {n : ℕ} (a m : ℕ)
          | exact absurd hbnd (by decide)
          | (subst hn; exact wit_sound rfl))
 
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 0 in
 
-set_option maxHeartbeats 800000 in
 theorem hres_fin_R10 {n : ℕ} (m : ℕ)
     (hn : n = 2 ^ 1 * 5 ^ 0 * 3 ^ 1 * m)
     (hm30 : m.Coprime 30) (hm0 : 1 ≤ m) (hmB : m ≤ 27)
@@ -1209,10 +757,7 @@ theorem hres_fin_R10 {n : ℕ} (m : ℕ)
       | exact absurd hbnd (by decide)
       | (subst hn; exact wit_sound rfl)
 
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 0 in
 
-set_option maxHeartbeats 800000 in
 theorem hres_fin {n : ℕ} (a b v m : ℕ)
     (hn : n = 2 ^ a * 5 ^ b * 3 ^ v * m)
     (hm30 : m.Coprime 30) (hres : residualFin a b v m) :
@@ -1566,82 +1111,12 @@ theorem hres_fin {n : ℕ} (a b v m : ℕ)
     have hmB : m ≤ 27 := by omega
     exact hres_fin_R10 m hn hm30 hm0 hmB hbnd
 
-
 variable {m : ℕ} [NeZero m]
 variable {M : ℕ} [NeZero M]
 
-
-
-
-
-
 end A084017
-
 
 end A084017src
-
-section A084017R2src
-
-
-
-
-
-namespace A084017
-open Finset List Nat BigOperators Pointwise
-
-
-end A084017
-
-
-namespace A084017
-open Finset List Nat BigOperators Pointwise
-
-
-end A084017
-
-
-namespace A084017
-open Finset List Nat BigOperators Pointwise
-variable {M : ℕ} [NeZero M]
-
-
-end A084017
-
-
-namespace A084017
-open Finset List Nat BigOperators Pointwise
-
-
-end A084017
-
-end A084017R2src
-
-section SpecA084017src
-
-
-
-
-end SpecA084017src
-
-section PinnedTensrc
-
-
-
-
-
-namespace PinnedTen
-open Finset List Nat BigOperators Pointwise
-open A084017
-
-
-
-
-
-
-end PinnedTen
-
-end PinnedTensrc
-
 
 end OMA.A084017Port
 

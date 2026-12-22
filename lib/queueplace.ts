@@ -57,7 +57,7 @@ export function formatDuration(minutes: number): string {
   return `${days} d`;
 }
 
-function pendingFor(since: string, now: number): string | null {
+export function pendingFor(since: string, now: number): string | null {
   const t = Date.parse(since);
   if (!Number.isFinite(t)) return null;
   const ms = Math.max(0, now - t);
@@ -71,11 +71,22 @@ function pendingFor(since: string, now: number): string | null {
 
 /** Minutes until this position is reached, or null when the last hour is too quiet to estimate. */
 export function etaMinutes(perHour: number | null | undefined, ahead: number): number | null {
-  if ((perHour ?? 0) < MIN_VERDICTS) return null;
-  return Math.max(CHECK_MINUTES, Math.round((ahead + 1) / ((perHour as number) / 60)));
+  if (perHour == null || !Number.isFinite(perHour) || perHour < MIN_VERDICTS) return null;
+  return Math.max(CHECK_MINUTES, Math.round((ahead + 1) / (perHour / 60)));
+}
+
+/** Remaining time before a published snapshot stops supporting advice. */
+export function snapshotRemaining(at: string, now = Date.now()) {
+  const age = now - Date.parse(at);
+  return age >= 0 && age < 30 * 60_000 ? 30 * 60_000 - age : 0;
+}
+
+export function recentQueue(list: Pick<QueueList, "at">, now = Date.now()) {
+  return snapshotRemaining(list.at, now) > 0;
 }
 
 function etaClause(perHour: number | null | undefined, ahead: number): string {
+  if (perHour == null) return "no time estimate (recent pace unavailable)";
   const min = etaMinutes(perHour, ahead);
   if (min == null) return "no time estimate (fewer than 6 verdicts in the last hour, so a wait would be a guess)";
   return `est. ~${formatDuration(min)} until a verdict, from ${perHour} verdicts in the last hour (merges and rejections; approximate)`;
@@ -151,11 +162,10 @@ function needsFile(pre: Parent, statementRequired: (id: string) => boolean) {
   return statementRequired(pre.id);
 }
 
-const PREREQ_REASON = /has no Lean statement yet: send statements\/|a step needs its reduction merged first|filed before its prerequisite|needs its reduction merged first/;
+const PREREQ_REASON = /has no Lean statement yet: send statements\/|a step needs its reduction merged first|needs its reduction merged first/;
 
-function findParent(list: QueueList, p: QueuePr, statementRequired: (id: string) => boolean): QueuePr | null {
+function findParent(list: QueueList, p: QueuePr, named: boolean, statementRequired: (id: string) => boolean): QueuePr | null {
   const pre = prerequisite(p);
-  const named = p.reason && PREREQ_REASON.test(p.reason);
   if (!pre || (!named && !needsFile(pre, statementRequired))) return null;
   if (!named && !kindOf(p)) return null;
   const rows = indexQueue(list).openById.get(pre.id.toLowerCase()) ?? [];
@@ -164,9 +174,9 @@ function findParent(list: QueueList, p: QueuePr, statementRequired: (id: string)
   return hits[0] ?? null;
 }
 
-function where(list: QueueList, p: QueuePr): string {
+function where(list: QueueList, p: QueuePr, now: number): string {
   const idx = indexQueue(list);
-  const per = list.queue.perHour;
+  const per = recentQueue(list, now) ? list.queue.perHour : null;
   if (p.st === "review") return "awaiting manual review (needs-human-review), with no automatic time estimate";
   if (p.st === "checking") return "being checked by Lean now";
   const merge = idx.merge.get(p.pr);
@@ -188,15 +198,19 @@ export function queuePlace(
   now = Date.now(),
   statementRequired: (id: string) => boolean = () => true,
 ): QueuePlace {
+  if (!Number.isFinite(Date.parse(list.at))) return {};
   const idx = indexQueue(list);
-  const named = !!(p.reason && PREREQ_REASON.test(p.reason));
-  const filedEarly = !!(p.reason && /filed before its prerequisite/.test(p.reason));
-  const parent = p.st === "rejected" && !named ? null : findParent(list, p, statementRequired);
+  const namedEarly = p.reason?.startsWith("filed before its prerequisite `");
+  const named = namedEarly || !!(p.reason && PREREQ_REASON.test(p.reason));
+  const filedEarly = namedEarly || p.reason?.startsWith("filed before its statement/reduction was merged");
+  const parent = p.st === "rejected" && !named ? null : findParent(list, p, named, statementRequired);
   if (filedEarly && p.st === "rejected") {
     const age = parent ? pendingFor(parent.since, now) : null;
     const open = parent ? ` Open prerequisite: PR #${parent.pr}${age ? `, pending merge for ${age}` : ""}.` : "";
     return {
-      blocker: `Rejected: this pull request was filed before its prerequisite merged. It will not be merged. Open a new pull request once the prerequisite is on main.${open}`,
+      blocker: `Rejected: this pull request was filed before its prerequisite merged. Check GitHub. ` +
+        `If this PR was reopened, follow its latest check. Open a new PR only if this one is still closed and unmerged, ` +
+        `the prerequisite is on main, and no replacement is pending.${open}`,
     };
   }
   if (parent || (named && p.st === "rejected")) {
@@ -205,7 +219,7 @@ export function queuePlace(
       const age = pendingFor(parent.since, now);
       const waited = age ? `, pending merge for ${age}` : "";
       return {
-        blocker: `Blocked: ${label} PR #${parent.pr}${waited} (${where(list, parent)}). This submission is not merged until that pull request is on main.`,
+        blocker: `Blocked: ${label} PR #${parent.pr}${waited} (${where(list, parent, now)}). This submission is not merged until that pull request is on main.`,
       };
     }
     return {
@@ -230,7 +244,7 @@ export function queuePlace(
       lane: "verdict",
       place: slot.place,
       queueSize: slot.size,
-      line: `Verdict queue approx. #${slot.place} of ${slot.size} · ${etaClause(list.queue.perHour, slot.place - 1)}. Position is approximate: rejections and faults go first, then tools/merger_priority.txt, across parallel slots. This queue includes failed checks waiting to be rejected.`,
+      line: `Verdict queue approx. #${slot.place} of ${slot.size} · ${etaClause(recentQueue(list, now) ? list.queue.perHour : null, slot.place - 1)}. Position is approximate: rejections and faults go first, then tools/merger_priority.txt, across parallel slots. This queue includes failed checks waiting to be rejected.`,
     };
   }
   if (!p.st && idx.check.has(p.pr)) {
@@ -240,7 +254,7 @@ export function queuePlace(
       lane: "check",
       place,
       queueSize: idx.checkSize,
-      line: `Check queue approx. #${place} of ${idx.checkSize} · ${etaClause(list.queue.perHour, ahead)}. GitHub runs checks in parallel, then the result still waits for a verdict.`,
+      line: `Check queue approx. #${place} of ${idx.checkSize} · ${etaClause(recentQueue(list, now) ? list.queue.perHour : null, ahead)}. GitHub runs checks in parallel, then the result still waits for a verdict.`,
     };
   }
   return {};

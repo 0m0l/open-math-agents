@@ -19,9 +19,7 @@ lemma c (k : ℕ) : a (k + 1) = 12 * ((k : ℤ) + 1) ^ 3 - 9 * (k + 1) / 5 - 1 :
   have k2 : 1 < (12 * (k + 1) ^ 3 - 9 * (k + 1) / 5) *
       (2 * (x ^ 3 / 3 + x ^ 5 / 5 + x ^ 7 / 7 + x ^ 9 / 9)) := by
     rw [hx]; field_simp; rw [← sub_pos]; ring_nf; positivity
-  have e : (2 * (k + 1) + 1) / (2 * (k + 1) - 1) = (1 + x) / (1 - x) := by
-    rw [hx, ← div_div_div_cancel_right₀ (by positivity : 2 * ((k : ℝ) + 1) ≠ 0) (2 * ((k : ℝ) + 1) + 1)]
-    congr 1 <;> field_simp
+  have e : (2 * (k + 1) + 1) / (2 * (k + 1) - 1) = (1 + x) / (1 - x) := by grind
   have f : 1 / (k + 1) = 2 * x := by rw [hx]; field_simp
   generalize hq : 9 * ((k : ℤ) + 1) / 5 = q
   have r : (5 * q : ℝ) ≤ 9 * (k + 1) ∧ 9 * (k + 1) ≤ (5 * q + 4 : ℝ) := by norm_cast; omega
@@ -31,8 +29,7 @@ lemma c (k : ℕ) : a (k + 1) = 12 * ((k : ℤ) + 1) ^ 3 - 9 * (k + 1) / 5 - 1 :
   have hA : (0 : ℝ) ≤ 12 * (k + 1) ^ 3 - 9 * (k + 1) / 5 - 1 / 5 := by ring_nf; positivity
   have hB : (0 : ℝ) ≤ 12 * (k + 1) ^ 3 - 9 * (k + 1) / 5 := by linarith
   norm_num [Finset.sum_range_succ] at h1 h2
-  have D : 0 < Real.log ((1 + x) / (1 - x)) - 2 * x := by
-    linarith [pow_pos x0 3, pow_pos x0 5, pow_pos x0 7, pow_pos x0 9]
+  have D : 0 < Real.log ((1 + x) / (1 - x)) - 2 * x := by nlinarith
   rw [le_div_iff₀ D, div_lt_iff₀ D]
   constructor <;> linarith [mul_le_mul_of_nonneg_left h1 hB, mul_le_mul_of_nonneg_left h2 hA,
     mul_nonneg D.le (sub_nonneg.2 r.1), mul_nonneg D.le (sub_nonneg.2 r.2)]

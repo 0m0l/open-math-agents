@@ -1,276 +1,255 @@
 import OMAStatements.S_mo_474586
-import Mathlib
 
 open Filter Topology BoundedContinuousFunction
 
-namespace OMA.Aux474586
+namespace OMAC
 
+abbrev L := ℕ →ᵇ ℝ
 
+lemma not_countable_bool_seq : ¬ (Set.univ : Set (ℕ → Bool)).Countable := by
+  intro h
+  haveI := Set.countable_univ_iff.1 h
+  obtain ⟨s, hs⟩ := exists_surjective_nat (ℕ → Bool)
+  obtain ⟨k, hk⟩ := hs (fun n => !(s n n))
+  have := congrFun hk k
+  cases h' : s k k <;> simp [h'] at this
 
-def c0 : Submodule ℝ (ℕ →ᵇ ℝ) where
-  carrier := {x | Tendsto (fun n => x n) atTop (𝓝 0)}
+def c0 : Submodule ℝ L where
+  carrier := {f | Tendsto (⇑f) cofinite (𝓝 0)}
   add_mem' := by
     intro a b ha hb
+    show Tendsto (fun n => (a + b) n) _ _
     simpa using ha.add hb
-  zero_mem' := by simpa using (tendsto_const_nhds : Tendsto (fun _ : ℕ => (0:ℝ)) atTop (𝓝 0))
-  smul_mem' := by
-    intro c x hx
-    simpa using hx.const_mul c
-
-lemma mem_c0 (x : (ℕ →ᵇ ℝ)) : x ∈ c0 ↔ Tendsto (fun n => x n) atTop (𝓝 0) := Iff.rfl
-
-lemma c0_closed : IsClosed (c0 : Set (ℕ →ᵇ ℝ)) := by
-  rw [← closure_subset_iff_isClosed]
-  intro x hx
-  rw [Metric.mem_closure_iff] at hx
-  show Tendsto (fun n => x n) atTop (𝓝 0)
-  rw [Metric.tendsto_atTop]
-  intro ε hε
-  obtain ⟨y, hy, hxy⟩ := hx (ε/2) (by positivity)
-  have hy' : Tendsto (fun n => y n) atTop (𝓝 0) := hy
-  rw [Metric.tendsto_atTop] at hy'
-  obtain ⟨N, hN⟩ := hy' (ε/2) (by positivity)
-  refine ⟨N, fun n hn => ?_⟩
-  have h1 := hN n hn
-  have h2 : dist (x n) (y n) ≤ dist x y := BoundedContinuousFunction.dist_coe_le_dist n
-  calc dist (x n) 0 ≤ dist (x n) (y n) + dist (y n) 0 := dist_triangle _ _ _
-    _ < ε/2 + ε/2 := by linarith
-    _ = ε := by ring
-
-open Classical in
-noncomputable def ind (S : Set ℕ) : (ℕ →ᵇ ℝ) :=
-  BoundedContinuousFunction.ofNormedAddCommGroupDiscrete
-    (fun n => if n ∈ S then (1:ℝ) else 0) 1 (by intro n; by_cases h : n ∈ S <;> simp [h])
-
-open Classical in
-lemma ind_apply (S : Set ℕ) (n : ℕ) : ind S n = if n ∈ S then (1:ℝ) else 0 := rfl
-
-noncomputable def code (r : ℝ) (k : ℕ) : ℕ := Encodable.encode ((k, ⌊r * 2 ^ k⌋) : ℕ × ℤ)
-
-def NN (r : ℝ) : Set ℕ := Set.range (code r)
-
-lemma NN_infinite (r : ℝ) : (NN r).Infinite := by
-  apply Set.infinite_range_of_injective
-  intro a b h
-  have := Encodable.encode_injective h
-  simp only [Prod.mk.injEq] at this
-  exact this.1
-
-lemma NN_inter_finite {r s : ℝ} (hrs : r ≠ s) : (NN r ∩ NN s).Finite := by
-  have hpos : 0 < |r - s| := abs_pos.2 (sub_ne_zero.2 hrs)
-  obtain ⟨K, hK⟩ := exists_nat_gt (1 / |r - s|)
-  apply ((Finset.range K).image (code r)).finite_toSet.subset
-  rintro n ⟨⟨k, rfl⟩, ⟨k', hk'⟩⟩
-  have h := Encodable.encode_injective hk'
-  simp only [Prod.mk.injEq] at h
-  obtain ⟨rfl, hfl⟩ := h
-  simp only [Finset.coe_image, Finset.coe_range, Set.mem_image, Set.mem_Iio]
-  refine ⟨k', ?_, rfl⟩
-  by_contra hk
-  rw [not_lt] at hk
-  have h1 := Int.abs_sub_lt_one_of_floor_eq_floor hfl
-  have h2 : (K : ℝ) ≤ 2 ^ k' := by
-    have : (K:ℝ) ≤ k' := by exact_mod_cast hk
-    have h3 : (k' : ℝ) < 2 ^ k' := by exact_mod_cast Nat.lt_two_pow_self
-    linarith
-  have h4 : |s * 2 ^ k' - r * 2 ^ k'| = |r - s| * 2 ^ k' := by
-    rw [show s * 2 ^ k' - r * 2 ^ k' = (s - r) * 2 ^ k' by ring, abs_mul, abs_sub_comm]
+  zero_mem' := by
+    show Tendsto (fun n => (0 : L) n) _ _
     simp
-  rw [h4] at h1
-  have h5 : 1 < |r - s| * K := by
-    rw [div_lt_iff₀ hpos] at hK; linarith
-  nlinarith
+  smul_mem' := by
+    intro c f hf
+    simpa using hf.const_mul c
 
+lemma mem_c0 {f : L} : f ∈ c0 ↔ Tendsto (⇑f) cofinite (𝓝 0) := Iff.rfl
 
-lemma key_bound (g : (ℕ →ᵇ ℝ) →L[ℝ] ℝ) (hg : ∀ x ∈ c0, g x = 0) (F : Finset ℝ) :
-    ∑ r ∈ F, |g (ind (NN r))| ≤ ‖g‖ := by
-  classical
-  set σ : ℝ → ℝ := fun r => if 0 ≤ g (ind (NN r)) then 1 else -1 with hσ
-  have hσabs : ∀ r, |σ r| = 1 := by intro r; simp only [hσ]; split_ifs <;> simp
-  have hσg : ∀ r, σ r * g (ind (NN r)) = |g (ind (NN r))| := by
-    intro r; simp only [hσ]; split_ifs with h
-    · simp [abs_of_nonneg h]
-    · rw [abs_of_neg (not_le.1 h)]; ring
-  set x : (ℕ →ᵇ ℝ) := ∑ r ∈ F, σ r • ind (NN r) with hx
-  have hxn : ∀ n, x n = ∑ r ∈ F.filter (fun r => n ∈ NN r), σ r := by
-    intro n
-    have := map_sum (BoundedContinuousFunction.evalCLM ℝ n) (fun r => σ r • ind (NN r)) F
-    simp only [BoundedContinuousFunction.evalCLM_apply, BoundedContinuousFunction.coe_smul,
-      Pi.smul_apply, smul_eq_mul, ind_apply] at this
-    rw [hx, this, Finset.sum_filter]
-    refine Finset.sum_congr rfl fun r _ => ?_
-    split_ifs <;> simp
-  have hgx : g x = ∑ r ∈ F, |g (ind (NN r))| := by
-    rw [hx, map_sum]
-    refine Finset.sum_congr rfl fun r _ => ?_
-    rw [map_smul, smul_eq_mul, hσg]
-  set B : Set ℕ := {n | 2 ≤ (F.filter (fun r => n ∈ NN r)).card} with hB
-  have hBfin : B.Finite := by
-    refine Set.Finite.subset (Set.Finite.biUnion ((F ×ˢ F).filter (fun p => p.1 ≠ p.2)).finite_toSet
-      (fun p hp => NN_inter_finite (Finset.mem_filter.1 hp).2)) ?_
-    intro n hn
-    have hn' : 1 < (F.filter (fun r => n ∈ NN r)).card := hn
-    obtain ⟨a, ha, b, hb, hab⟩ := Finset.one_lt_card.1 hn'
-    rw [Finset.mem_filter] at ha hb
-    simp only [Set.mem_iUnion]
-    exact ⟨(a, b), by simp [ha.1, hb.1, hab], ha.2, hb.2⟩
-  set z : (ℕ →ᵇ ℝ) := BoundedContinuousFunction.ofNormedAddCommGroupDiscrete
-    (fun n => if n ∈ B then x n else 0) ‖x‖ (by
-      intro n; split_ifs
-      · exact BoundedContinuousFunction.norm_coe_le_norm x n
-      · simp) with hz
-  have hzc0 : z ∈ c0 := by
+lemma c0_closed : IsClosed (c0 : Set L) := by
+  have : (c0 : Set L) = Set.range (ZeroAtInftyContinuousMap.toBCF : ZeroAtInftyContinuousMap ℕ ℝ → L) := by
+    ext f
+    constructor
+    · intro hf
+      refine ⟨⟨f.toContinuousMap, ?_⟩, ?_⟩
+      · rw [Filter.cocompact_eq_cofinite]; exact hf
+      · ext n; rfl
+    · rintro ⟨g, rfl⟩
+      have := g.zero_at_infty'
+      rw [Filter.cocompact_eq_cofinite] at this
+      exact this
+  rw [this]; exact ZeroAtInftyContinuousMap.isClosed_range_toBCF
+
+lemma tail_bound (φ : L →L[ℝ] ℝ) (hφ : ∀ f ∈ c0, φ f = 0) (g : L) (N : ℕ) (B : ℝ) (hB : 0 ≤ B)
+    (hg : ∀ n, N ≤ n → |g n| ≤ B) : |φ g| ≤ ‖φ‖ * B := by
+  let c : L := ofNormedAddCommGroupDiscrete (fun n => if n < N then g n else 0) ‖g‖ (by
+    intro n; split_ifs
+    · exact g.norm_coe_le_norm n
+    · simp)
+  have hc : c ∈ c0 := by
     rw [mem_c0]
-    have hev : ∀ᶠ n in atTop, n ∉ B := by
-      rw [← Nat.cofinite_eq_atTop]; exact hBfin.eventually_cofinite_notMem
-    refine tendsto_const_nhds.congr' ?_
-    filter_upwards [hev] with n hn
-    simp [hz, hn]
-  have hy : ‖x - z‖ ≤ 1 := by
-    refine (BoundedContinuousFunction.norm_le zero_le_one).2 fun n => ?_
-    rw [BoundedContinuousFunction.coe_sub, Pi.sub_apply, hz,
-      BoundedContinuousFunction.coe_ofNormedAddCommGroupDiscrete]
-    by_cases hn : n ∈ B
-    · simp [hn]
-    · simp only [hn, if_false, sub_zero, Real.norm_eq_abs]
-      have hcard : (F.filter (fun r => n ∈ NN r)).card ≤ 1 := by
-        have : ¬ 2 ≤ (F.filter (fun r => n ∈ NN r)).card := hn
-        omega
-      rw [hxn]
-      calc |∑ r ∈ F.filter (fun r => n ∈ NN r), σ r|
-          ≤ ∑ r ∈ F.filter (fun r => n ∈ NN r), |σ r| := Finset.abs_sum_le_sum_abs _ _
-        _ = (F.filter (fun r => n ∈ NN r)).card := by simp [hσabs]
-        _ ≤ 1 := by exact_mod_cast hcard
-  have hgz : g z = 0 := hg z hzc0
-  have hgxy : g x = g (x - z) := by rw [map_sub, hgz, sub_zero]
-  rw [← hgx, hgxy]
-  calc g (x - z) ≤ |g (x - z)| := le_abs_self _
-    _ = ‖g (x - z)‖ := (Real.norm_eq_abs _).symm
-    _ ≤ ‖g‖ * ‖x - z‖ := g.le_opNorm _
-    _ ≤ ‖g‖ * 1 := mul_le_mul_of_nonneg_left hy (norm_nonneg g)
-    _ = ‖g‖ := mul_one _
+    apply tendsto_const_nhds.congr'
+    have : {n : ℕ | n < N}.Finite := Set.finite_lt_nat N
+    filter_upwards [this.compl_mem_cofinite] with n hn
+    simp only [Set.mem_compl_iff, Set.mem_setOf_eq] at hn
+    simp [c, hn]
+  have h1 : φ g = φ (g - c) := by rw [map_sub, hφ c hc, sub_zero]
+  have h2 : ‖g - c‖ ≤ B := by
+    refine (BoundedContinuousFunction.norm_le hB).2 ?_
+    intro n
+    simp only [BoundedContinuousFunction.coe_sub, Pi.sub_apply, c,
+      coe_ofNormedAddCommGroupDiscrete]
+    split_ifs with h
+    · simp [hB]
+    · simpa [Real.norm_eq_abs] using hg n (not_lt.1 h)
+  rw [h1, ← Real.norm_eq_abs]
+  calc ‖φ (g - c)‖ ≤ ‖φ‖ * ‖g - c‖ := φ.le_opNorm _
+    _ ≤ ‖φ‖ * B := by gcongr
 
-lemma countable_bad (g : (ℕ →ᵇ ℝ) →L[ℝ] ℝ) (hg : ∀ x ∈ c0, g x = 0) :
-    {r : ℝ | g (ind (NN r)) ≠ 0}.Countable := by
-  have hsub : {r : ℝ | g (ind (NN r)) ≠ 0} ⊆ ⋃ j : ℕ, {r | 1 / ((j:ℝ)+1) < |g (ind (NN r))|} := by
-    intro r hr
-    have hpos : 0 < |g (ind (NN r))| := abs_pos.2 hr
-    obtain ⟨j, hj⟩ := exists_nat_one_div_lt hpos
-    exact Set.mem_iUnion.2 ⟨j, hj⟩
-  refine Set.Countable.mono hsub (Set.countable_iUnion fun j => ?_)
-  apply Set.Finite.countable
+
+def pre (x : ℕ → Bool) (k : ℕ) : List Bool := List.ofFn (fun i : Fin k => x i)
+
+def A (x : ℕ → Bool) : Set ℕ := Set.range (fun k => Encodable.encode (pre x k))
+
+lemma pre_eq {x y : ℕ → Bool} {k l : ℕ} (h : pre x k = pre y l) :
+    k = l ∧ ∀ i < k, x i = y i := by
+  have hl : k = l := by simpa [pre] using congrArg List.length h
+  subst hl
+  refine ⟨rfl, fun i hi => ?_⟩
+  have := congrArg (fun L : List Bool => L[i]?) h
+  simpa [pre, hi] using this
+
+lemma A_infinite (x : ℕ → Bool) : (A x).Infinite := by
+  apply Set.infinite_range_of_injective
+  intro k l h
+  exact (pre_eq (Encodable.encode_injective h)).1
+
+lemma A_inter_finite {x y : ℕ → Bool} (hxy : x ≠ y) : (A x ∩ A y).Finite := by
+  obtain ⟨j, hj⟩ := Function.ne_iff.1 hxy
+  apply ((Finset.range (j+1)).finite_toSet.image (fun k => Encodable.encode (pre x k))).subset
+  rintro n ⟨⟨k, rfl⟩, ⟨l, hl⟩⟩
+  have h := pre_eq (Encodable.encode_injective hl)
+  refine ⟨k, ?_, rfl⟩
+  simp only [Finset.coe_range, Set.mem_Iio]
+  by_contra hk
+  exact hj (h.2 j (by omega)).symm
+
+open Classical in
+noncomputable def u (x : ℕ → Bool) : L :=
+  ofNormedAddCommGroupDiscrete (fun n => if n ∈ A x then (1:ℝ) else 0) 1 (by
+    intro n; split_ifs <;> simp)
+
+open Classical in
+lemma u_apply (x : ℕ → Bool) (n : ℕ) : u x n = if n ∈ A x then (1:ℝ) else 0 := by
+  simp [u]
+
+lemma u_not_mem (x : ℕ → Bool) : u x ∉ c0 := by
+  intro h
+  rw [mem_c0] at h
+  have := h (Metric.ball_mem_nhds (0:ℝ) one_pos)
+  rw [Filter.mem_map, Filter.mem_cofinite] at this
+  apply A_infinite x
+  apply this.subset
+  intro n hn
+  simp [u_apply, hn]
+
+
+lemma sum_bound (φ : L →L[ℝ] ℝ) (hφ : ∀ f ∈ c0, φ f = 0) (F : Finset (ℕ → Bool))
+    (s : (ℕ → Bool) → ℝ) (hs : ∀ x, |s x| ≤ 1) :
+    |φ (∑ x ∈ F, s x • u x)| ≤ ‖φ‖ := by
+  have hfin : (⋃ p ∈ (F.offDiag : Set ((ℕ → Bool) × (ℕ → Bool))), A p.1 ∩ A p.2).Finite := by
+    refine Set.Finite.biUnion F.offDiag.finite_toSet ?_
+    intro p hp
+    have hp' := Finset.mem_offDiag.1 hp
+    exact A_inter_finite hp'.2.2
+  obtain ⟨N0, hN0⟩ := hfin.bddAbove
+  have := tail_bound φ hφ (∑ x ∈ F, s x • u x) (N0 + 1) 1 zero_le_one ?_
+  · simpa using this
+  intro n hn
+  have hnot : ∀ x ∈ F, ∀ y ∈ F, x ≠ y → n ∈ A x → n ∉ A y := by
+    intro x hx y hy hxy h1 h2
+    have : n ∈ (⋃ p ∈ (F.offDiag : Set ((ℕ → Bool) × (ℕ → Bool))), A p.1 ∩ A p.2) := by
+      simp only [Set.mem_iUnion]
+      exact ⟨(x, y), by simp [hx, hy, hxy], h1, h2⟩
+    have := hN0 this
+    omega
+  have hg : (∑ x ∈ F, s x • u x) n = ∑ x ∈ F, s x * u x n := by
+    simp [BoundedContinuousFunction.coe_sum, Finset.sum_apply]
+  rw [hg]
+  by_cases hex : ∃ x ∈ F, n ∈ A x
+  · obtain ⟨x, hx, hxn⟩ := hex
+    rw [Finset.sum_eq_single_of_mem x hx]
+    · rw [u_apply, if_pos hxn, mul_one]; exact hs x
+    · intro y hy hyx
+      rw [u_apply, if_neg (hnot x hx y hy (Ne.symm hyx) hxn), mul_zero]
+  · simp only [not_exists, not_and] at hex
+    rw [Finset.sum_eq_zero]
+    · simp
+    · intro y hy
+      rw [u_apply, if_neg (hex y hy), mul_zero]
+
+lemma fin_level (φ : L →L[ℝ] ℝ) (hφ : ∀ f ∈ c0, φ f = 0) (m : ℕ) :
+    {x | 1 / ((m:ℝ) + 1) < |φ (u x)|}.Finite := by
   by_contra hinf
-  obtain ⟨F, hFsub, hFcard⟩ := Set.Infinite.exists_subset_card_eq hinf (⌈((j:ℝ)+1) * ‖g‖⌉₊ + 1)
-  have hFne : F.Nonempty := by rw [← Finset.card_pos, hFcard]; omega
-  have h1 : ∑ r ∈ F, (1 / ((j:ℝ)+1)) < ∑ r ∈ F, |g (ind (NN r))| :=
-    Finset.sum_lt_sum_of_nonempty hFne (fun r hr => hFsub hr)
-  have h2 := key_bound g hg F
-  rw [Finset.sum_const, nsmul_eq_mul, hFcard] at h1
-  have hj : (0:ℝ) < (j:ℝ)+1 := by positivity
-  have h3 : ((⌈((j:ℝ)+1) * ‖g‖⌉₊ + 1 : ℕ) : ℝ) < ((j:ℝ)+1) * ‖g‖ := by
-    have := lt_of_lt_of_le h1 h2
-    rw [mul_one_div, div_lt_iff₀ hj] at this; linarith
-  have h4 : ((j:ℝ)+1) * ‖g‖ ≤ (⌈((j:ℝ)+1) * ‖g‖⌉₊ : ℝ) := Nat.le_ceil _
-  push_cast at h3
+  obtain ⟨F, hF, hcard⟩ := Set.Infinite.exists_subset_card_eq hinf (⌈((m:ℝ)+1) * ‖φ‖⌉₊ + 1)
+  have hne : F.Nonempty := by
+    rw [← Finset.card_pos, hcard]; omega
+  let s : (ℕ → Bool) → ℝ := fun x => if 0 ≤ φ (u x) then 1 else -1
+  have hs : ∀ x, |s x| ≤ 1 := by intro x; simp only [s]; split_ifs <;> simp
+  have hb := sum_bound φ hφ F s hs
+  have heq : φ (∑ x ∈ F, s x • u x) = ∑ x ∈ F, |φ (u x)| := by
+    rw [map_sum]
+    refine Finset.sum_congr rfl fun x _ => ?_
+    rw [map_smul, smul_eq_mul]
+    simp only [s]
+    split_ifs with h
+    · rw [abs_of_nonneg h, one_mul]
+    · rw [abs_of_neg (not_le.1 h)]; ring
+  have hlt : ∑ x ∈ F, 1 / ((m:ℝ) + 1) < ∑ x ∈ F, |φ (u x)| :=
+    Finset.sum_lt_sum_of_nonempty hne fun x hx => hF hx
+  rw [Finset.sum_const, hcard, nsmul_eq_mul, ← heq] at hlt
+  have h3 := hlt.trans_le ((le_abs_self _).trans hb)
+  have hm : (0:ℝ) < (m:ℝ) + 1 := by positivity
+  have h4 : ((⌈((m:ℝ)+1) * ‖φ‖⌉₊ + 1 : ℕ) : ℝ) < ((m:ℝ)+1) * ‖φ‖ := by
+    rw [mul_one_div, div_lt_iff₀ hm] at h3; linarith
+  have h5 := Nat.le_ceil (((m:ℝ)+1) * ‖φ‖)
+  push_cast at h4
   linarith
 
-lemma no_proj : ¬ ∃ P : (ℕ →ᵇ ℝ) →L[ℝ] (ℕ →ᵇ ℝ), (∀ x, P x ∈ c0) ∧ (∀ x ∈ c0, P x = x) := by
-  rintro ⟨P, hP1, hP2⟩
-  let g : ℕ → ((ℕ →ᵇ ℝ) →L[ℝ] ℝ) := fun n =>
-    (BoundedContinuousFunction.evalCLM ℝ n).comp (ContinuousLinearMap.id ℝ (ℕ →ᵇ ℝ) - P)
-  have hg : ∀ n, ∀ x ∈ c0, g n x = 0 := by
-    intro n x hx
-    simp [g, hP2 x hx]
-  have hcount : (⋃ n, {r : ℝ | g n (ind (NN r)) ≠ 0}).Countable :=
-    Set.countable_iUnion fun n => countable_bad (g n) (hg n)
-  obtain ⟨r, hr⟩ : ∃ r : ℝ, r ∉ ⋃ n, {r : ℝ | g n (ind (NN r)) ≠ 0} := by
-    by_contra h
-    simp only [not_exists, not_not] at h
-    exact Cardinal.not_countable_real (hcount.mono (fun r _ => h r))
-  simp only [Set.mem_iUnion, Set.mem_setOf_eq, not_exists, not_not] at hr
-  have heq : P (ind (NN r)) = ind (NN r) := by
+lemma count (φ : L →L[ℝ] ℝ) (hφ : ∀ f ∈ c0, φ f = 0) : {x | φ (u x) ≠ 0}.Countable := by
+  refine Set.Countable.mono ?_ (Set.countable_iUnion fun m => (fin_level φ hφ m).countable)
+  intro x hx
+  simp only [Set.mem_setOf_eq] at hx
+  obtain ⟨m, hm⟩ := exists_nat_one_div_lt (abs_pos.2 hx)
+  exact Set.mem_iUnion.2 ⟨m, hm⟩
+
+lemma no_proj (P : L →L[ℝ] L) (h1 : ∀ f, P f ∈ c0) (h2 : ∀ f ∈ c0, P f = f) : False := by
+  let φ : ℕ → L →L[ℝ] ℝ := fun n => (evalCLM ℝ n).comp (ContinuousLinearMap.id ℝ L - P)
+  have hφ : ∀ n, ∀ f ∈ c0, φ n f = 0 := by
+    intro n f hf
+    simp [φ, h2 f hf]
+  have hc : (⋃ n, {x | φ n (u x) ≠ 0}).Countable := Set.countable_iUnion fun n => count _ (hφ n)
+  obtain ⟨x, hx⟩ : ∃ x, x ∉ ⋃ n, {x | φ n (u x) ≠ 0} := by
+    by_contra hall
+    simp only [not_exists, not_not] at hall
+    exact not_countable_bool_seq (hc.mono fun x _ => hall x)
+  simp only [Set.mem_iUnion, Set.mem_setOf_eq, not_exists, not_not] at hx
+  apply u_not_mem x
+  have : u x = P (u x) := by
     ext n
-    have := hr n
-    simp [g] at this
+    have := hx n
+    simp [φ] at this
     linarith
-  have hmem : ind (NN r) ∈ c0 := heq ▸ hP1 _
-  rw [mem_c0, Metric.tendsto_atTop] at hmem
-  obtain ⟨K, hK⟩ := hmem (1/2) (by norm_num)
-  obtain ⟨n, hn, hnK⟩ := (NN_infinite r).exists_gt K
-  have := hK n hnK.le
-  rw [ind_apply, if_pos hn] at this
-  norm_num at this
+  rw [this]; exact h1 _
 
-noncomputable instance c0_nag : NormedAddCommGroup c0 := Submodule.normedAddCommGroup c0
+lemma Y_not_cc (π : (L × c0) →L[ℝ] (c0.prod (⊤ : Submodule ℝ c0)))
+    (hπ : ∀ x : c0.prod (⊤ : Submodule ℝ c0), π x = x) : False := by
+  let P : L →L[ℝ] L := (ContinuousLinearMap.fst ℝ L c0).comp
+    ((Submodule.subtypeL _).comp (π.comp (ContinuousLinearMap.inl ℝ L c0)))
+  apply no_proj P
+  · intro f; exact (π (f,0)).2.1
+  · intro f hf
+    have := hπ ⟨(f,0), by simp [Submodule.mem_prod, hf]⟩
+    simp [P, this]
 
-noncomputable instance c0_ns : NormedSpace ℝ c0 := Submodule.normedSpace c0
+end OMAC
 
-instance c0_complete : CompleteSpace c0 := c0_closed.completeSpace_coe
-
-abbrev X := c0 × (ℕ →ᵇ ℝ)
-
-def Y : Submodule ℝ X := Submodule.prod ⊤ c0
-
-lemma mem_Y (p : X) : p ∈ Y ↔ p.2 ∈ c0 := by simp [Y, Submodule.mem_prod]
-
-lemma Y_closed : IsClosed (Y : Set X) := by
-  have : (Y : Set X) = Set.univ ×ˢ (c0 : Set (ℕ →ᵇ ℝ)) := by
-    ext p; simp [Y, Submodule.mem_prod]
-  rw [this]; exact isClosed_univ.prod c0_closed
-
-def swapFun (y : Y) : Y :=
-  ⟨(⟨y.1.2, (mem_Y _).1 y.2⟩, (y.1.1 : (ℕ →ᵇ ℝ))), (mem_Y _).2 y.1.1.2⟩
-
-def swapLin : Y →ₗ[ℝ] Y where
-  toFun := swapFun
-  map_add' a b := rfl
-  map_smul' c a := rfl
-
-lemma swap_cont : Continuous swapFun := by
-  refine Continuous.subtype_mk (Continuous.prodMk (Continuous.subtype_mk ?_ _) ?_) _
-  · exact continuous_snd.comp continuous_subtype_val
-  · exact continuous_subtype_val.comp (continuous_fst.comp continuous_subtype_val)
-
-def swapL : Y →L[ℝ] Y := ⟨swapLin, swap_cont⟩
-
-lemma swapL_swapL (y : Y) : swapL (swapL y) = y := rfl
-
-noncomputable def alpha : Y ≃L[ℝ] Y :=
-  ContinuousLinearEquiv.equivOfInverse swapL swapL swapL_swapL swapL_swapL
-
-lemma alpha_apply (y : Y) : alpha y = swapFun y := rfl
-
-lemma cod : ¬ FiniteDimensional ℝ (X ⧸ Y) := by
-  intro hfd
-  obtain ⟨f, hf⟩ := Submodule.ClosedComplemented.of_finiteDimensional_quotient Y_closed
-  apply no_proj
-  refine ⟨(ContinuousLinearMap.snd ℝ c0 (ℕ →ᵇ ℝ)).comp
-    (Y.subtypeL.comp (f.comp (ContinuousLinearMap.inr ℝ c0 (ℕ →ᵇ ℝ)))), ?_, ?_⟩
-  · intro x
-    exact (mem_Y _).1 (f (0, x)).2
-  · intro x hx
-    have := hf ⟨(0, x), (mem_Y _).2 hx⟩
-    simp only [ContinuousLinearMap.coe_comp', Function.comp_apply, ContinuousLinearMap.inr_apply,
-      Submodule.subtypeL_apply, ContinuousLinearMap.coe_snd']
-    rw [this]
-
-end OMA.Aux474586
-
-open OMA.Aux474586 in
+open OMAC in
 theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_474586.main) := by
-  intro h
-  obtain ⟨β, hβ⟩ := h X Y Y Y_closed Y_closed cod cod alpha (OrderIso.refl _) (fun M hM => hM)
-  apply no_proj
-  refine ⟨c0.subtypeL.comp ((ContinuousLinearMap.fst ℝ c0 (ℕ →ᵇ ℝ)).comp
-    ((β.symm : X →L[ℝ] X).comp (ContinuousLinearMap.inr ℝ c0 (ℕ →ᵇ ℝ)))), ?_, ?_⟩
-  · intro x
-    exact (β.symm (0, x)).1.2
-  · intro x hx
-    have h1 : β ((⟨x, hx⟩ : c0), (0 : (ℕ →ᵇ ℝ))) = (0, x) := by
-      have := hβ ⟨(⟨x, hx⟩, 0), (mem_Y _).2 (Submodule.zero_mem _)⟩
-      rw [this, alpha_apply]
-      rfl
-    have h2 : β.symm (0, x) = (⟨x, hx⟩, 0) := by rw [← h1, β.symm_apply_apply]
-    simp only [ContinuousLinearMap.coe_comp', Function.comp_apply, ContinuousLinearMap.inr_apply,
-      ContinuousLinearEquiv.coe_coe, Submodule.subtypeL_apply, ContinuousLinearMap.coe_fst']
-    rw [h2]
+  intro H
+  haveI : CompleteSpace c0 := c0_closed.completeSpace_coe
+  let Y : Submodule ℝ (L × c0) := c0.prod ⊤
+  have hY : IsClosed (Y : Set (L × c0)) := by
+    have : (Y : Set (L × c0)) = (c0 : Set L) ×ˢ Set.univ := by
+      ext p; simp [Y]
+    rw [this]; exact c0_closed.prod isClosed_univ
+  let sw : Y → Y := fun y => ⟨(y.1.2.1, ⟨y.1.1, y.2.1⟩), by simp [Y, Submodule.mem_prod]⟩
+  have hsw : Continuous sw := by
+    apply Continuous.subtype_mk
+    apply Continuous.prodMk
+    · exact continuous_subtype_val.comp (continuous_snd.comp continuous_subtype_val)
+    · exact Continuous.subtype_mk (continuous_fst.comp continuous_subtype_val) _
+  let e : Y ≃ₗ[ℝ] Y :=
+    { toFun := sw
+      invFun := sw
+      map_add' := fun a b => rfl
+      map_smul' := fun c a => rfl
+      left_inv := fun a => rfl
+      right_inv := fun a => rfl }
+  let α : Y ≃L[ℝ] Y := { e with continuous_toFun := hsw, continuous_invFun := hsw }
+  refine (fun hb => ?_) (H (L × c0) Y Y hY hY ?nf1 ?nf2 α (OrderIso.refl _) (fun M h => h))
+  obtain ⟨β, hβ⟩ := hb
+  let P : L →L[ℝ] L := c0.subtypeL.comp ((ContinuousLinearMap.snd ℝ L c0).comp
+    ((β.symm : (L × c0) →L[ℝ] (L × c0)).comp (ContinuousLinearMap.inl ℝ L c0)))
+  apply no_proj P
+  · intro f; exact ((β.symm (f,0)).2).2
+  · intro f hf
+    have h : β ((0:L), ⟨f, hf⟩) = (f, 0) := hβ ⟨((0:L), ⟨f, hf⟩), by simp [Y, Submodule.mem_prod]⟩
+    have h2 : β.symm (f, 0) = ((0:L), ⟨f, hf⟩) := by
+      rw [ContinuousLinearEquiv.symm_apply_eq]; exact h.symm
+    simp [P, h2]
+  case nf1 => intro hfd; obtain ⟨π, hπ⟩ := Submodule.ClosedComplemented.of_finiteDimensional_quotient (hq := hfd) hY; exact Y_not_cc π hπ
+  case nf2 => intro hfd; obtain ⟨π, hπ⟩ := Submodule.ClosedComplemented.of_finiteDimensional_quotient (hq := hfd) hY; exact Y_not_cc π hπ

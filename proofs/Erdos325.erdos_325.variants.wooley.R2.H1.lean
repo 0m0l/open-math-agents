@@ -11,13 +11,11 @@ theorem OMA.solution :
     Real.norm_of_nonneg (Nat.cast_nonneg _)]
   have h1 : (x : ℝ) ^ ((91709477 : ℕ) : ℝ) ≤
       (C : ℝ) * (Erdos325.cardIsSumThreePowerBelow 3 x : ℝ) ^ ((100000000 : ℕ) : ℝ) := by
-    rw [Real.rpow_natCast, Real.rpow_natCast]
     exact_mod_cast hN₀ x hx
   have hpow := Real.rpow_le_rpow (Real.rpow_nonneg (Nat.cast_nonneg x) _) h1
     (by norm_num : (0 : ℝ) ≤ 1 / 100000000)
   rw [← Real.rpow_mul (Nat.cast_nonneg x),
     Real.mul_rpow (Nat.cast_nonneg C) (Real.rpow_nonneg (Nat.cast_nonneg _) _),
     ← Real.rpow_mul (Nat.cast_nonneg _)] at hpow
-  norm_num at hpow
-  convert hpow using 3
-  norm_num
+  norm_num at hpow ⊢
+  exact hpow

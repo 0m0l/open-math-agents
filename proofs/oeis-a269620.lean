@@ -22,13 +22,6 @@ private def tuple {α : Type*} (a b c d : α) (i : Fin 4) : α :=
   | 2 => c
   | _ => d
 
-@[simp] private theorem cast0 : (0 : Fin 3).castSucc = (0 : Fin 4) := rfl
-@[simp] private theorem cast1 : (1 : Fin 3).castSucc = (1 : Fin 4) := rfl
-@[simp] private theorem cast2 : (2 : Fin 3).castSucc = (2 : Fin 4) := rfl
-@[simp] private theorem succ0 : (0 : Fin 3).succ = (1 : Fin 4) := rfl
-@[simp] private theorem succ1 : (1 : Fin 3).succ = (2 : Fin 4) := rfl
-@[simp] private theorem succ2 : (2 : Fin 3).succ = (3 : Fin 4) := rfl
-
 private theorem valid_iff {n : ℕ} (w : Word n) :
     valid w ↔ (pair w 0 → pair w 1 → allowed w 0 1) ∧
       (pair w 1 → pair w 2 → allowed w 1 2) ∧

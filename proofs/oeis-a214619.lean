@@ -202,12 +202,12 @@ lemma nat_log_ten_le_two (N : ℕ) : log 10 N ≤ log 2 N := by
     ((Nat.pow_le_pow_left (by decide : 2 ≤ 10) _).trans
       (pow_log_le_self 10 hN))
 
-lemma sum_primeCounting_div_le (N L : ℕ) (hN64 : 64 ≤ N) (hL_pos : 1 ≤ L)
-    (h_log4_lt : Real.log 4 < 2) (hlog3 : (3 : ℝ) ≤ Real.log (N : ℝ))
-    (hL_le_sqrt : (L : ℝ) ≤ sqrt (N : ℝ) / 30)
-    (hlogL_le : 1 + log (L : ℝ) ≤ (1 / 1000 : ℝ) * log (N : ℝ)) :
+lemma sum_primeCounting_div_le (N L : ℕ) (hN64 : 64 ≤ N)
+    (hq : Real.log 4 < 2) (hlog3 : (3 : ℝ) ≤ Real.log (N : ℝ))
+    (hs : (L : ℝ) ≤ sqrt (N : ℝ) / 30)
+    (hg : 1 + log (L : ℝ) ≤ (1 / 1000 : ℝ) * log (N : ℝ)) :
     ∑ k ∈ Finset.Ico 1 L, primeCounting (N / k) ≤ N / 12 := by
-  have hN_pos : (0 : ℝ) < (N : ℝ) := by exact_mod_cast (by omega : 0 < N)
+  have h0 : (0 : ℝ) < (N : ℝ) := by exact_mod_cast (by omega : 0 < N)
   have h_sum_real :
       (∑ k ∈ Finset.Ico 1 L, (primeCounting (N / k) : ℝ)) ≤ (N : ℝ) / 12 := by
     have hterm : ∀ k ∈ Finset.Ico 1 L,
@@ -226,8 +226,8 @@ lemma sum_primeCounting_div_le (N L : ℕ) (hN64 : 64 ≤ N) (hL_pos : 1 ≤ L)
           linarith
         have hN_ge_kL : (L : ℝ) * sqrt (N : ℝ) ≤ (N : ℝ) / 30 := by
           have hsq : (L : ℝ) * sqrt (N : ℝ) ≤ (sqrt (N : ℝ) / 30) * sqrt (N : ℝ) :=
-            mul_le_mul_of_nonneg_right hL_le_sqrt (sqrt_nonneg _)
-          rwa [div_mul_eq_mul_div, ← sq, sq_sqrt hN_pos.le] at hsq
+            mul_le_mul_of_nonneg_right hs (sqrt_nonneg _)
+          rwa [div_mul_eq_mul_div, ← sq, sq_sqrt h0.le] at hsq
         have hk_lt_L_real : (k : ℝ) < (L : ℝ) := by exact_mod_cast hkL
         have hsqrt_le : sqrt (N : ℝ) ≤ (N : ℝ) / (k : ℝ) := by
           rw [le_div_iff₀ hk_pos]
@@ -251,11 +251,11 @@ lemma sum_primeCounting_div_le (N L : ℕ) (hN64 : 64 ≤ N) (hL_pos : 1 ≤ L)
         have hN_pow_third : (N : ℝ) ^ (1 / 3 : ℝ) ≤ sqrt (N : ℝ) / 2 := by
           have hcub : ((N : ℝ) ^ (1 / 3 : ℝ)) ^ 6 ≤ (sqrt (N : ℝ) / 2) ^ 6 := by
             have h6a : ((N : ℝ) ^ (1 / 3 : ℝ)) ^ 6 = (N : ℝ) ^ 2 := by
-              rw [← rpow_natCast, ← rpow_mul hN_pos.le]
+              rw [← rpow_natCast, ← rpow_mul h0.le]
               norm_num
             have h6b : (sqrt (N : ℝ) / 2) ^ 6 = (N : ℝ) ^ 3 / 64 := by
               rw [div_pow, show (sqrt (N : ℝ)) ^ 6 = ((sqrt (N : ℝ)) ^ 2) ^ 3 by ring,
-                sq_sqrt hN_pos.le]
+                sq_sqrt h0.le]
               norm_num
             rw [h6a, h6b]
             have h64r : (64 : ℝ) ≤ (N : ℝ) := by exact_mod_cast hN64
@@ -266,8 +266,8 @@ lemma sum_primeCounting_div_le (N L : ℕ) (hN64 : 64 ≤ N) (hL_pos : 1 ≤ L)
             linarith
           exact le_of_pow_le_pow_left₀ (by norm_num) (by positivity) hcub
         have h1 : log ((N : ℝ) ^ (1 / 3 : ℝ)) ≤ log ((N / k : ℕ) : ℝ) :=
-          log_le_log (rpow_pos_of_pos hN_pos _) (hN_pow_third.trans hNk_ge_half_sqrt)
-        rw [log_rpow hN_pos] at h1
+          log_le_log (rpow_pos_of_pos h0 _) (hN_pow_third.trans hNk_ge_half_sqrt)
+        rw [log_rpow h0] at h1
         linarith
       have hlog_sqrt_ge : log (N : ℝ) / 6 ≤ log (sqrt ((N / k : ℕ) : ℝ)) := by
         rw [log_sqrt (by linarith)]
@@ -279,7 +279,7 @@ lemma sum_primeCounting_div_le (N L : ℕ) (hN64 : 64 ≤ N) (hL_pos : 1 ≤ L)
           exact_mod_cast div_mul_le_self N k
         have hnum : Real.log 4 * ((N / k : ℕ) : ℝ) ≤ 2 * ((N : ℝ) / (k : ℝ)) := by
           calc Real.log 4 * ((N / k : ℕ) : ℝ)
-              ≤ 2 * ((N / k : ℕ) : ℝ) := mul_le_mul_of_nonneg_right h_log4_lt.le (by positivity)
+              ≤ 2 * ((N / k : ℕ) : ℝ) := mul_le_mul_of_nonneg_right hq.le (by positivity)
             _ ≤ 2 * ((N : ℝ) / (k : ℝ)) := mul_le_mul_of_nonneg_left hNk_le_div (by norm_num)
         have hlogN_pos : 0 < log (N : ℝ) := by linarith
         calc Real.log 4 * ((N / k : ℕ) : ℝ) / Real.log (Real.sqrt ((N / k : ℕ) : ℝ))
@@ -303,7 +303,7 @@ lemma sum_primeCounting_div_le (N L : ℕ) (hN64 : 64 ≤ N) (hL_pos : 1 ≤ L)
       have hlogN_pos : 0 < log (N : ℝ) := by linarith
       calc (12 * (N : ℝ) / log (N : ℝ)) * (∑ k ∈ Finset.Ico 1 L, (k : ℝ)⁻¹)
           ≤ (12 * (N : ℝ) / log (N : ℝ)) * ((1 / 1000 : ℝ) * log (N : ℝ)) := by
-            exact mul_le_mul_of_nonneg_left (hharm.trans hlogL_le) (by positivity)
+            exact mul_le_mul_of_nonneg_left (hharm.trans hg) (by positivity)
         _ = (12 / 1000 : ℝ) * (N : ℝ) := by field_simp
     have hterm2 : ∑ _k ∈ Finset.Ico 1 L, sqrt (N : ℝ) ≤ (N : ℝ) / 30 := by
       rw [sum_const, card_Ico, nsmul_eq_mul]
@@ -311,8 +311,8 @@ lemma sum_primeCounting_div_le (N L : ℕ) (hN64 : 64 ≤ N) (hL_pos : 1 ≤ L)
       calc ((L - 1 : ℕ) : ℝ) * sqrt (N : ℝ)
           ≤ (L : ℝ) * sqrt (N : ℝ) := mul_le_mul_of_nonneg_right h1 (sqrt_nonneg _)
         _ ≤ (sqrt (N : ℝ) / 30) * sqrt (N : ℝ) :=
-            mul_le_mul_of_nonneg_right hL_le_sqrt (sqrt_nonneg _)
-        _ = (N : ℝ) / 30 := by rw [div_mul_eq_mul_div, ← sq, sq_sqrt hN_pos.le]
+            mul_le_mul_of_nonneg_right hs (sqrt_nonneg _)
+        _ = (N : ℝ) / 30 := by rw [div_mul_eq_mul_div, ← sq, sq_sqrt h0.le]
     rw [sum_add_distrib, ← mul_sum] at hsum1
     linarith
   have h_mul12 : (∑ k ∈ Finset.Ico 1 L, primeCounting (N / k)) * 12 ≤ N := by
@@ -322,36 +322,34 @@ lemma sum_primeCounting_div_le (N L : ℕ) (hN64 : 64 ≤ N) (hL_pos : 1 ≤ L)
     exact_mod_cast hreal
   exact (le_div_iff_mul_le (by decide : 0 < 12)).mpr h_mul12
 
+lemma eventually_pow_log_le (n : ℕ) (c : ℝ) (hc : 0 < c) :
+    ∀ᶠ x : ℝ in Filter.atTop, (log x) ^ n ≤ c * x := by
+  have h := (isLittleO_pow_log_id_atTop (n := n)).bound hc
+  filter_upwards [h, Filter.eventually_ge_atTop (1 : ℝ)] with x hx hx1
+  have hnonneg : 0 ≤ (log x) ^ n := pow_nonneg (log_nonneg hx1) _
+  simp only [id_eq, norm_eq_abs, abs_of_nonneg hnonneg,
+    abs_of_nonneg (by linarith : (0 : ℝ) ≤ x)] at hx
+  exact hx
+
+lemma natlog_two_le_two_log {N : ℕ} (hN : N ≠ 0) :
+    (log 2 N : ℝ) ≤ 2 * log (N : ℝ) := by
+  have hp : (2 : ℝ) ^ (log 2 N) ≤ (N : ℝ) := by
+    exact_mod_cast pow_log_le_self 2 hN
+  have h1 : (Nat.log 2 N : ℝ) * Real.log 2 ≤ Real.log (N : ℝ) := by
+    rw [← Real.log_pow]
+    exact log_le_log (by positivity) hp
+  have h2 : (Nat.log 2 N : ℝ) * (1 / 2) ≤ (Nat.log 2 N : ℝ) * Real.log 2 :=
+    mul_le_mul_of_nonneg_left (by linarith [Real.log_two_gt_d9]) (by positivity)
+  linarith
+
 lemma eventually_sum_primeCounting_le :
     ∃ N₀ : ℕ, ∀ N ≥ N₀,
       ∑ k ∈ Finset.Ico 1 ((log 2 N + 1) ^ 12), primeCounting (N / k) ≤ N / 12 := by
-  have h_log2_gt : (1 / 2 : ℝ) < Real.log 2 := by
-    have hexp : exp 1 < 4 := by linarith [exp_one_lt_d9]
-    have hlog4 : 1 < Real.log 4 := by
-      rw [← log_exp 1]
-      exact log_lt_log (exp_pos 1) hexp
+  have hq : Real.log 4 < 2 := by
     have h4 : Real.log (4 : ℝ) = 2 * Real.log 2 := by
-      rw [show (4 : ℝ) = 2 ^ 2 by norm_num, Real.log_pow]
-      norm_num
-    linarith
-  have h_log4_lt : Real.log 4 < 2 := by
-    have hexp : (2 : ℝ) < exp 1 := by linarith [add_one_lt_exp (one_ne_zero)]
-    have hlog2 : Real.log 2 < 1 := by
-      rw [← log_exp 1]
-      exact log_lt_log (by norm_num) hexp
-    have h4 : Real.log (4 : ℝ) = 2 * Real.log 2 := by
-      rw [show (4 : ℝ) = 2 ^ 2 by norm_num, Real.log_pow]
-      norm_num
-    linarith
-  have h_pow_log : ∀ᶠ x : ℝ in Filter.atTop,
-      (log x) ^ 24 ≤ (1 / (1000 * 3 ^ 24 : ℝ)) * x := by
-    have h := (isLittleO_pow_log_id_atTop (n := 24)).bound
-      (show (0 : ℝ) < 1 / (1000 * 3 ^ 24 : ℝ) by positivity)
-    filter_upwards [h, Filter.eventually_ge_atTop (1 : ℝ)] with x hx hx1
-    have hnonneg : 0 ≤ (log x) ^ 24 := pow_nonneg (log_nonneg hx1) _
-    simp only [id_eq, norm_eq_abs, abs_of_nonneg hnonneg,
-      abs_of_nonneg (by linarith : (0 : ℝ) ≤ x)] at hx
-    exact hx
+      rw [show (4 : ℝ) = 2 ^ 2 by norm_num, Real.log_pow]; norm_num
+    linarith [Real.log_two_lt_d9]
+  have h_pow_log := eventually_pow_log_le 24 (1 / (1000 * 3 ^ 24)) (by positivity)
   have h_log_log : ∀ᶠ x : ℝ in Filter.atTop,
       1 + 12 * log (3 * log x) ≤ (1 / 1000 : ℝ) * log x := by
     have h1 := (isLittleO_log_id_atTop.comp_tendsto tendsto_log_atTop).bound
@@ -382,16 +380,10 @@ lemma eventually_sum_primeCounting_le :
   rcases h_all with ⟨N₀, hN₀⟩
   refine ⟨N₀, fun N hN => ?_⟩
   rcases hN₀ N hN with ⟨hN64, hpow24, hllog, hlog3⟩
-  have hN_pos : (0 : ℝ) < (N : ℝ) := by exact_mod_cast (by omega : 0 < N)
-  have hnatlog_le : (log 2 N : ℝ) ≤ 2 * log (N : ℝ) := by
-    have hp : (2 : ℝ) ^ (log 2 N) ≤ (N : ℝ) := by
-      exact_mod_cast pow_log_le_self 2 (by omega)
-    have h1 : (Nat.log 2 N : ℝ) * Real.log 2 ≤ Real.log (N : ℝ) := by
-      rw [← Real.log_pow]
-      exact log_le_log (by positivity) hp
-    nlinarith
+  have h0 : (0 : ℝ) < (N : ℝ) := by exact_mod_cast (by omega : 0 < N)
   have hL_real_le : (((log 2 N + 1) ^ 12 : ℕ) : ℝ) ≤ (3 * log (N : ℝ)) ^ 12 := by
-    have hbase : (log 2 N + 1 : ℝ) ≤ 3 * log (N : ℝ) := by linarith
+    have hbase : (log 2 N + 1 : ℝ) ≤ 3 * log (N : ℝ) := by
+      have := natlog_two_le_two_log (N := N) (by omega); linarith
     push_cast
     exact pow_le_pow_left₀ (by positivity) hbase 12
   have hL_sq_le : (((log 2 N + 1) ^ 12 : ℕ) : ℝ) ^ 2 ≤ (N : ℝ) / 1000 := by
@@ -401,9 +393,9 @@ lemma eventually_sum_primeCounting_le :
       _ ≤ (3 : ℝ) ^ 24 * ((1 / (1000 * 3 ^ 24 : ℝ)) * (N : ℝ)) :=
           mul_le_mul_of_nonneg_left hpow24 (by positivity)
       _ = (N : ℝ) / 1000 := by ring
-  have hL_le_sqrt : (((log 2 N + 1) ^ 12 : ℕ) : ℝ) ≤ sqrt (N : ℝ) / 30 := by
+  have hs : (((log 2 N + 1) ^ 12 : ℕ) : ℝ) ≤ sqrt (N : ℝ) / 30 := by
     have hsq : (30 * (((log 2 N + 1) ^ 12 : ℕ) : ℝ)) ^ 2 ≤ (sqrt (N : ℝ)) ^ 2 := by
-      rw [sq_sqrt hN_pos.le, mul_pow]
+      rw [sq_sqrt h0.le, mul_pow]
       calc (30 : ℝ) ^ 2 * (((log 2 N + 1) ^ 12 : ℕ) : ℝ) ^ 2
           = 900 * (((log 2 N + 1) ^ 12 : ℕ) : ℝ) ^ 2 := by norm_num
         _ ≤ 900 * ((N : ℝ) / 1000) := mul_le_mul_of_nonneg_left hL_sq_le (by norm_num)
@@ -412,36 +404,19 @@ lemma eventually_sum_primeCounting_le :
       le_of_pow_le_pow_left₀ (by norm_num) (sqrt_nonneg _) hsq
     linarith
   have hL_pos : 1 ≤ (log 2 N + 1) ^ 12 := one_le_pow _ _ (by omega)
-  have hlogL_le : 1 + log (((log 2 N + 1) ^ 12 : ℕ) : ℝ) ≤
+  have hg : 1 + log (((log 2 N + 1) ^ 12 : ℕ) : ℝ) ≤
       (1 / 1000 : ℝ) * log (N : ℝ) := by
     have h1 : log (((log 2 N + 1) ^ 12 : ℕ) : ℝ) ≤ 12 * log (3 * log (N : ℝ)) := by
       calc Real.log (((Nat.log 2 N + 1) ^ 12 : ℕ) : ℝ) ≤ Real.log ((3 * Real.log (N : ℝ)) ^ 12) :=
             log_le_log (by exact_mod_cast hL_pos) hL_real_le
         _ = 12 * Real.log (3 * Real.log (N : ℝ)) := by rw [Real.log_pow]; norm_num
     linarith
-  exact sum_primeCounting_div_le N ((log 2 N + 1) ^ 12) hN64 hL_pos h_log4_lt hlog3 hL_le_sqrt hlogL_le
+  exact sum_primeCounting_div_le N ((log 2 N + 1) ^ 12) hN64 hq hlog3 hs hg
 
 lemma eventually_unmatched_bound_le :
     ∃ N₀ : ℕ, ∀ N ≥ N₀,
       2 * (log 10 N + 2) ^ 10 * (N / ((log 2 N + 1) ^ 12) + 1) ≤ N / 24 := by
-  have h_log2_gt : (1 / 2 : ℝ) < Real.log 2 := by
-    have hexp : exp 1 < 4 := by linarith [exp_one_lt_d9]
-    have hlog4 : 1 < Real.log 4 := by
-      rw [← log_exp 1]
-      exact log_lt_log (exp_pos 1) hexp
-    have h4 : Real.log (4 : ℝ) = 2 * Real.log 2 := by
-      rw [show (4 : ℝ) = 2 ^ 2 by norm_num, Real.log_pow]
-      norm_num
-    linarith
-  have h_pow_log10 : ∀ᶠ x : ℝ in Filter.atTop,
-      (log x) ^ 10 ≤ (1 / (200 * 2048 * 3 ^ 10 : ℝ)) * x := by
-    have h := (isLittleO_pow_log_id_atTop (n := 10)).bound
-      (show (0 : ℝ) < 1 / (200 * 2048 * 3 ^ 10 : ℝ) by positivity)
-    filter_upwards [h, Filter.eventually_ge_atTop (1 : ℝ)] with x hx hx1
-    have hnonneg : 0 ≤ (log x) ^ 10 := pow_nonneg (log_nonneg hx1) _
-    simp only [id_eq, norm_eq_abs, abs_of_nonneg hnonneg,
-      abs_of_nonneg (by linarith : (0 : ℝ) ≤ x)] at hx
-    exact hx
+  have h_pow_log10 := eventually_pow_log_le 10 (1 / (200 * 2048 * 3 ^ 10)) (by positivity)
   have h_all : ∀ᶠ N : ℕ in Filter.atTop,
       2 ^ 255 ≤ N ∧
       (log (N : ℝ)) ^ 10 ≤ (1 / (200 * 2048 * 3 ^ 10 : ℝ)) * (N : ℝ) ∧
@@ -483,16 +458,8 @@ lemma eventually_unmatched_bound_le :
       _ ≤ 2048 * (N / m ^ 2) := mul_le_mul_left 2048 h1
       _ ≤ N / 32 := h4
   have hterm2 : 2048 * m ^ 10 ≤ N / 200 := by
-    have hnatlog_le : (log 2 N : ℝ) ≤ 2 * log (N : ℝ) := by
-      have hp : (2 : ℝ) ^ (log 2 N) ≤ (N : ℝ) := by
-        exact_mod_cast pow_log_le_self 2 (by omega)
-      have h1 : (Nat.log 2 N : ℝ) * Real.log 2 ≤ Real.log (N : ℝ) := by
-        rw [← Real.log_pow]
-        exact log_le_log (by positivity) hp
-      have h2 : (Nat.log 2 N : ℝ) * (1 / 2) ≤ (Nat.log 2 N : ℝ) * Real.log 2 :=
-        mul_le_mul_of_nonneg_left h_log2_gt.le (cast_nonneg _)
-      linarith
     have hm_real : (m : ℝ) ≤ 3 * log (N : ℝ) := by
+      have := natlog_two_le_two_log (N := N) (by omega)
       have : (m : ℝ) = (log 2 N : ℝ) + 1 := by push_cast [m]; rfl
       linarith
     have hm10 : (2048 * (m : ℝ) ^ 10 * 200 : ℝ) ≤ (N : ℝ) := by

@@ -1,74 +1,71 @@
-
 import OMAReductions.R_opg_switching_reconstruction_conjecture_R1_H2_R1
+import Mathlib
 
-open scoped BigOperators Matrix
-open Polynomial
+/-!
+If the characteristic polynomial of A is irreducible, every nonzero q is a
+cyclic vector. A linear dependence among its first n iterates would give a
+polynomial P of degree less than n annihilating q. Bézout and Cayley–Hamilton
+then imply q = 0. A nonzero linear functional cannot vanish on that basis.
+In parent-board note #928219, @bobjones523 reported a kernel-checked proof of
+the rational matrix result by Bézout and Cayley–Hamilton. Their reduction
+(PR #179843) makes it hypothesis H1. This independent implementation gives
+the same argument over an arbitrary field.
+-/
+-- uses note #928219
 
-theorem OMA.solution :
-    OMA.R_opg_switching_reconstruction_conjecture_R1_H2_R1.H1 := by
-  intro V _ _ A p q hA hp hq
+open Polynomial Matrix
+
+namespace SwitchingKrylov
+
+private theorem krylov_independent {K V : Type*} [Field K] [Fintype V] [DecidableEq V]
+    (A : Matrix V V K) (q : V → K) (hA : Irreducible A.charpoly) (hq : q ≠ 0) :
+    LinearIndependent K (fun i : Fin (Fintype.card V) => (A ^ i.val) *ᵥ q) := by
   classical
-  let d := Fintype.card V
-  have hd : 0 < d := by
-    by_contra! h
-    have : IsEmpty V := Fintype.card_eq_zero_iff.mp (Nat.eq_zero_of_le_zero h)
-    exact hq (Subsingleton.elim _ _)
-  have : Nonempty (Fin d) := ⟨⟨0, hd⟩⟩
-  let v (i : Fin d) := (A ^ (i : ℕ)).mulVec q
-  have independent : LinearIndependent ℚ v := by
-    rw [Fintype.linearIndependent_iff]
-    intro c relation i
-    let f : ℚ[X] := ∑ j : Fin d, monomial (j : ℕ) (c j)
-    have hcoeff : f.coeff (i : ℕ) = c i := by
-      simp only [f, finsetSum_coeff, coeff_monomial]
-      rw [Finset.sum_eq_single i]
-      · simp
-      · intro j _ hji
-        simp [show (j : ℕ) ≠ (i : ℕ) from fun h => hji (Fin.ext h)]
-      · simp
-    by_contra hc
-    have hf : f ≠ 0 := by
-      intro h
-      exact hc (by simpa [h] using hcoeff.symm)
-    have hdeg : f.natDegree < A.charpoly.natDegree := by
-      rw [Matrix.charpoly_natDegree_eq_dim]
-      change f.natDegree < d
-      calc
-        f.natDegree ≤ d - 1 :=
-          natDegree_sum_le_of_forall_le _ _ fun j _ =>
-            (natDegree_monomial_le (c j)).trans (by have := j.isLt; omega)
-        _ < d := by have := i.isLt; omega
-    have hann : (aeval A f).mulVec q = 0 := by
-      simpa only [f, v, map_sum, aeval_monomial, ← Algebra.smul_def,
-        Matrix.sum_mulVec, Matrix.smul_mulVec] using relation
-    have hcop : IsCoprime A.charpoly f :=
-      (hA.isCoprime_or_dvd f).resolve_right
-        (fun hdvd => (not_le_of_gt hdeg) (natDegree_le_of_dvd hdvd hf))
-    obtain ⟨a, b, hab⟩ := hcop
-    have hmat : aeval A a * aeval A A.charpoly + aeval A b * aeval A f = 1 := by
-      simpa only [map_add, map_mul, map_one] using congrArg (aeval A) hab
-    apply hq
-    simpa only [Matrix.add_mulVec, ← Matrix.mulVec_mulVec, Matrix.aeval_self_charpoly,
-      Matrix.zero_mulVec, hann, Matrix.mulVec_zero, add_zero, Matrix.one_mulVec]
-      using (congrArg (fun M : Matrix V V ℚ => M.mulVec q) hmat).symm
-  have spans : Submodule.span ℚ (Set.range v) = ⊤ :=
-    independent.span_eq_top_of_card_eq_finrank (by simp [d])
-  let L : (V → ℚ) →ₗ[ℚ] ℚ :=
-    { toFun := fun w => p ⬝ᵥ w
-      map_add' := fun x y => dotProduct_add p x y
-      map_smul' := fun c w => dotProduct_smul c p w }
-  by_contra h
-  push Not at h
-  have hspan : Submodule.span ℚ (Set.range v) ≤ LinearMap.ker L := by
-    apply Submodule.span_le.mpr
-    rintro _ ⟨i, rfl⟩
-    apply LinearMap.mem_ker.mpr
-    change p ⬝ᵥ (A ^ (i : ℕ)).mulVec q = 0
-    simpa only [dotProduct, Matrix.mulVec, Finset.mul_sum, mul_assoc] using h i i.isLt
-  rw [spans] at hspan
-  apply hp
-  funext x
-  have hx : Pi.single x (1 : ℚ) ∈ LinearMap.ker L := hspan Submodule.mem_top
-  have hx' := LinearMap.mem_ker.mp hx
-  change p ⬝ᵥ Pi.single x (1 : ℚ) = 0 at hx'
-  simpa [dotProduct_single] using hx'
+  apply Fintype.linearIndependent_iff.mpr
+  intro c hc i
+  let P : K[X] := ∑ j, monomial j.val (c j)
+  have coeffP : P.coeff i.val = c i := by
+    simp [P, coeff_monomial, Fin.val_inj]
+  suffices hP : P = 0 by simpa [hP] using coeffP.symm
+  by_contra hP
+  have bound : P.natDegree ≤ Fintype.card V - 1 := by
+    apply natDegree_sum_le_of_forall_le
+    intro j _
+    exact (natDegree_monomial_le _).trans (by have := j.isLt; omega)
+  have cop : IsCoprime A.charpoly P := (hA.isCoprime_or_dvd P).resolve_right (by
+    intro h
+    have hle := natDegree_le_of_dvd h hP
+    rw [A.charpoly_natDegree_eq_dim] at hle
+    have := i.isLt
+    omega)
+  have ann : (aeval A P) *ᵥ q = 0 := by
+    simpa only [P, map_sum, aeval_monomial, ← Algebra.smul_def, Matrix.sum_mulVec,
+      Matrix.smul_mulVec] using hc
+  obtain ⟨U, W, bezout⟩ := cop
+  have eq := congrArg (fun f : K[X] => (aeval A f) *ᵥ q) bezout
+  simp only [map_add, map_mul, map_one, Matrix.aeval_self_charpoly, mul_zero, zero_add,
+    ← Matrix.mulVec_mulVec, ann, Matrix.mulVec_zero, Matrix.one_mulVec] at eq
+  exact hq eq.symm
+
+theorem moment_exists {K V : Type*} [Field K] [Fintype V] [DecidableEq V]
+    (A : Matrix V V K) (p q : V → K) (hA : Irreducible A.charpoly) (hp : p ≠ 0) (hq : q ≠ 0) :
+    ∃ r < Fintype.card V, (∑ x, ∑ y, p x * (A^r) x y * q y) ≠ 0 := by
+  classical
+  by_contra! h
+  let L := dotProductEquiv K V p
+  have ht : Submodule.span K (Set.range (fun i : Fin (Fintype.card V) => (A ^ i.val) *ᵥ q)) = ⊤ :=
+    (krylov_independent A q hA hq).span_eq_top_of_card_eq_finrank' (by simp)
+  have hk : ⊤ ≤ LinearMap.ker L := by
+    rw [← ht, Submodule.span_le]
+    rintro _ ⟨i,rfl⟩
+    change p ⬝ᵥ ((A ^ i.val) *ᵥ q) = 0
+    rw [Matrix.dot_mulVec_eq_sum_sum, Finset.sum_comm]
+    exact h i.val i.isLt
+  have hz : L = 0 := LinearMap.ker_eq_top.mp (top_unique hk)
+  exact hp ((dotProductEquiv K V).injective (by simpa [L] using hz))
+
+end SwitchingKrylov
+
+theorem OMA.solution : OMA.R_opg_switching_reconstruction_conjecture_R1_H2_R1.H1 := by
+  intro V _ _ A p q hA hp hq
+  exact SwitchingKrylov.moment_exists A p q hA hp hq

@@ -1,109 +1,65 @@
 import OMAStatements.S_mo_412654
 
--- Problem: convexity of the truncated Frobenius norm (MathOverflow 412654)
--- If min m n ≤ k every matrix has rank ≤ k, so the tail of the singular values vanishes.
--- Otherwise two partial diagonals of rank ≤ k have a midpoint of rank k + 1.
-
-namespace OMA.P412654
-
 open OMA.S_mo_412654 Matrix
 
-theorem rk {m n : ℕ} (A : Matrix (Fin m) (Fin n) ℝ) :
-    Module.finrank ℝ (LinearMap.range (Matrix.toEuclideanLin A)) = A.rank := by
-  change Module.finrank ℝ (LinearMap.range (Matrix.toLpLin 2 2 A)) = _
-  rw [Matrix.toLpLin_eq_toLin]
-  exact (Matrix.rank_eq_finrank_range_toLin A _ _).symm
-
-theorem tail_zero {m n k : ℕ} (A : Matrix (Fin m) (Fin n) ℝ) (h : A.rank ≤ k) :
-    tailNorm k A = 0 := by
-  unfold tailNorm
-  rw [Finset.sum_eq_zero, Real.sqrt_zero]
-  intro i hi
-  have : (Matrix.toEuclideanLin A).singularValues i = 0 := by
-    rw [LinearMap.singularValues_eq_zero_iff_le_finrank_range, rk]
-    exact h.trans (Finset.mem_Ico.mp hi).1
-  rw [this]; norm_num
-
-def D (m n k s : ℕ) : Matrix (Fin m) (Fin n) ℝ :=
-  Matrix.of fun i j => if i.val = j.val ∧ s ≤ i.val ∧ i.val < s + k then 1 else 0
-
-theorem D_rank (m n k s : ℕ) : (D m n k s).rank ≤ k := by
-  have h : D m n k s =
-      (Matrix.of fun (i : Fin m) (a : Fin k) => if i.val = a.val + s then (1 : ℝ) else 0) *
-      (Matrix.of fun (a : Fin k) (j : Fin n) => if j.val = a.val + s then (1 : ℝ) else 0) := by
-    ext i j
-    rw [Matrix.mul_apply]
-    simp only [D, Matrix.of_apply]
-    split_ifs with hc
-    · rw [Finset.sum_eq_single (⟨i.val - s, by omega⟩ : Fin k)]
-      · rw [if_pos (by simp; omega), if_pos (by simp; omega), mul_one]
-      · intro b _ hb
-        rw [if_neg, zero_mul]
-        intro hh
-        exact hb (Fin.ext (by simp; omega))
-      · intro hh; exact absurd (Finset.mem_univ _) hh
-    · symm
-      refine Finset.sum_eq_zero fun a _ => ?_
-      by_cases h1 : i.val = a.val + s
-      · rw [if_pos h1, if_neg, mul_zero]
-        intro h2
-        exact hc ⟨by omega, by omega, by have := a.isLt; omega⟩
-      · rw [if_neg h1, zero_mul]
-  rw [h]
-  exact (Matrix.rank_mul_le_left _ _).trans (Matrix.rank_le_width _)
-
-theorem mid_rank {m n k : ℕ} (hk : 0 < k) (hm : k < m) (hn : k < n) :
-    k + 1 ≤ ((1 / 2 : ℝ) • D m n k 0 + (1 / 2 : ℝ) • D m n k 1).rank := by
-  have hsub : ((1 / 2 : ℝ) • D m n k 0 + (1 / 2 : ℝ) • D m n k 1).submatrix
-      (Fin.castLE (show k + 1 ≤ m by omega)) (Fin.castLE (show k + 1 ≤ n by omega)) =
-      Matrix.diagonal fun a : Fin (k + 1) =>
-        (if a.val < k then (1 / 2 : ℝ) else 0) + (if 1 ≤ a.val then (1 / 2 : ℝ) else 0) := by
-    ext a b
-    by_cases hab : a = b
-    · subst hab
-      simp [D, add_comm 1 k, Nat.lt_succ_iff.mp a.isLt]
-    · have : a.val ≠ b.val := fun h => hab (Fin.ext h)
-      simp [D, hab, this]
-  have hle := Matrix.rank_submatrix_le ((1 / 2 : ℝ) • D m n k 0 + (1 / 2 : ℝ) • D m n k 1)
-    (Fin.castLE (show k + 1 ≤ m by omega)) (Fin.castLE (show k + 1 ≤ n by omega))
-  rw [hsub, Matrix.rank_diagonal] at hle
-  have hall : ∀ a : Fin (k + 1),
-      (if a.val < k then (1 / 2 : ℝ) else 0) + (if 1 ≤ a.val then (1 / 2 : ℝ) else 0) ≠ 0 := by
-    intro a
-    by_cases h1 : a.val < k <;> by_cases h2 : 1 ≤ a.val <;> simp [h1, h2]
-    omega
-  rw [Fintype.card_subtype, Finset.filter_true_of_mem (fun a _ => hall a), Finset.card_univ,
-    Fintype.card_fin] at hle
-  exact hle
-
-end OMA.P412654
-
-open OMA.S_mo_412654 OMA.P412654 in
-theorem OMA.solution : type_of% @OMA.S_mo_412654.main := by
-  intro m n k hk
-  constructor
-  · intro hconv
-    by_contra hlt
-    rw [not_le, lt_min_iff] at hlt
-    have h := hconv.2 (Set.mem_univ (D m n k 0)) (Set.mem_univ (D m n k 1))
+theorem OMA.solution : type_of% @OMA.S_mo_412654.main := fun m n k hk => by
+  have rk (M : Matrix (Fin m) (Fin n) ℝ) :
+      Module.finrank ℝ (LinearMap.range (Matrix.toEuclideanLin M)) = M.rank := by
+    change Module.finrank ℝ (LinearMap.range (Matrix.toLpLin 2 2 M)) = _
+    rw [Matrix.toLpLin_eq_toLin]
+    exact (Matrix.rank_eq_finrank_range_toLin M _ _).symm
+  have tz (M : Matrix (Fin m) (Fin n) ℝ) (h : M.rank ≤ k) : tailNorm k M = 0 := by
+    rw [tailNorm, Finset.sum_eq_zero fun i hi => by
+      rw [show (Matrix.toEuclideanLin M).singularValues i = 0 by
+        rw [LinearMap.singularValues_eq_zero_iff_le_finrank_range, rk]
+        exact h.trans (Finset.mem_Ico.mp hi).1, zero_pow two_ne_zero], Real.sqrt_zero]
+  refine ⟨fun hc => by_contra fun hlt => ?_, fun hmin => ?_⟩
+  · rw [not_le, lt_min_iff] at hlt
+    let A : Matrix (Fin m) (Fin n) ℝ :=
+      Matrix.of (fun (i : Fin m) (t : Fin k) => if i.1 = t.1 then (1 : ℝ) else 0) *
+      Matrix.of (fun (t : Fin k) (j : Fin n) => if j.1 = t.1 then (1 : ℝ) else 0)
+    let B : Matrix (Fin m) (Fin n) ℝ :=
+      Matrix.of (fun (i : Fin m) (_ : Fin 1) => if i.1 = k then (1 : ℝ) else 0) *
+      Matrix.of (fun (_ : Fin 1) (j : Fin n) => if j.1 = k then (1 : ℝ) else 0)
+    have hA : A.rank ≤ k := (Matrix.rank_mul_le_left _ _).trans (Matrix.rank_le_width _)
+    have hB : B.rank ≤ k := ((Matrix.rank_mul_le_left _ _).trans (Matrix.rank_le_width _)).trans hk
+    let M : Matrix (Fin m) (Fin n) ℝ := (1 / 2 : ℝ) • A + (1 / 2 : ℝ) • B
+    have hle := hc.2 (Set.mem_univ A) (Set.mem_univ B)
       (show (0 : ℝ) ≤ 1 / 2 by norm_num) (show (0 : ℝ) ≤ 1 / 2 by norm_num) (by norm_num)
-    rw [tail_zero _ (D_rank m n k 0), tail_zero _ (D_rank m n k 1), smul_zero,
-      add_zero] at h
-    have hpos : 0 < (Matrix.toEuclideanLin
-        ((1 / 2 : ℝ) • D m n k 0 + (1 / 2 : ℝ) • D m n k 1)).singularValues k := by
-      rw [LinearMap.singularValues_pos_iff_lt_finrank_range, rk]
-      exact mid_rank hk hlt.1 hlt.2
-    have : 0 < tailNorm k ((1 / 2 : ℝ) • D m n k 0 + (1 / 2 : ℝ) • D m n k 1) := by
-      unfold tailNorm
-      refine Real.sqrt_pos.mpr (lt_of_lt_of_le (pow_pos hpos 2) ?_)
-      exact Finset.single_le_sum (f := fun i => ((Matrix.toEuclideanLin
-        ((1 / 2 : ℝ) • D m n k 0 + (1 / 2 : ℝ) • D m n k 1)).singularValues i) ^ 2)
-        (fun i _ => sq_nonneg _) (Finset.mem_Ico.mpr ⟨le_rfl, hlt.1⟩)
+    rw [tz A hA, tz B hB, smul_zero, add_zero] at hle
+    have hsub : M.submatrix (Fin.castLE hlt.1) (Fin.castLE hlt.2) =
+        Matrix.diagonal fun _ : Fin (k + 1) => (1 / 2 : ℝ) := by
+      ext a b
+      rw [Matrix.submatrix_apply]
+      change ((1 / 2 : ℝ) • A + (1 / 2 : ℝ) • B) (Fin.castLE hlt.1 a) (Fin.castLE hlt.2 b) = _
+      rw [Matrix.add_apply, Matrix.smul_apply, Matrix.smul_apply]
+      simp only [A, B, Matrix.mul_apply, Matrix.of_apply, Fin.val_castLE, Finset.univ_unique,
+        Fin.default_eq_zero, Finset.sum_singleton, Matrix.diagonal_apply, smul_eq_mul]
+      by_cases ha : a.1 < k
+      · rw [Finset.sum_eq_single (⟨a.1, ha⟩ : Fin k)
+          (fun t _ ht => by simp [show a.1 ≠ t.1 from fun e => ht (Fin.ext e.symm)])
+          (fun h => absurd (Finset.mem_univ _) h)]
+        rcases eq_or_ne a b with rfl | hab
+        · simp [ha.ne]
+        · have hne := Fin.val_ne_of_ne hab
+          simp [hab, ha.ne, hne.symm]
+      · have hak : a.1 = k := by omega
+        rw [Finset.sum_eq_zero fun t _ => by simp [show a.1 ≠ t.1 by omega]]
+        rcases eq_or_ne a b with rfl | hab
+        · simp [hak]
+        · have hne := Fin.val_ne_of_ne hab
+          rw [hak] at hne
+          simp [hab, hak, hne.symm]
+    have hrk : k + 1 ≤ M.rank := by
+      have h := Matrix.rank_submatrix_le M (Fin.castLE hlt.1) (Fin.castLE hlt.2)
+      rwa [hsub, Matrix.rank_diagonal, Fintype.card_subtype,
+        Finset.filter_true_of_mem (fun _ _ => by norm_num), Finset.card_univ, Fintype.card_fin] at h
+    have hpos : 0 < (Matrix.toEuclideanLin M).singularValues k := by
+      rw [LinearMap.singularValues_pos_iff_lt_finrank_range, rk]; omega
+    have hgt : 0 < tailNorm k M := Real.sqrt_pos.mpr <|
+      (pow_pos hpos 2).trans_le <| Finset.single_le_sum (fun _ _ => sq_nonneg _)
+        (Finset.mem_Ico.mpr ⟨le_rfl, hlt.1⟩)
     linarith
-  · intro hmin
-    have hz : tailNorm (m := m) (n := n) k = fun _ => 0 := by
-      funext A
-      refine tail_zero A (le_trans ?_ hmin)
-      exact le_min (Matrix.rank_le_height A) (Matrix.rank_le_width A)
-    rw [hz]
-    exact convexOn_const 0 convex_univ
+  · have : tailNorm (m := m) (n := n) k = fun _ => 0 :=
+      funext fun M => tz M ((le_min M.rank_le_height M.rank_le_width).trans hmin)
+    rw [this]; exact convexOn_const 0 convex_univ

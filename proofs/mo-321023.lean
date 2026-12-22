@@ -1,7 +1,5 @@
 import OMAStatements.S_mo_321023
-import Mathlib
 
-open OMA.S_mo_321023
 
 theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_321023.main) := by
   intro h

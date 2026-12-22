@@ -7,8 +7,6 @@ import Mathlib
 Shortened from the previously accepted proof by removing declarations it does not use.
 -/
 
-namespace E142Cov
-
 open Finset
 
 section Cyclic
@@ -45,9 +43,7 @@ lemma pigeon (A U : Finset (ZMod N)) :
 end Cyclic
 
 /-- One translate: some `t` leaves at most the share `1 - |E| / p` of `U` outside `E - t`. -/
-theorem pig : ∀ p : ℕ, 0 < p → ∀ E U : Finset (ZMod p), ∃ t : ZMod p,
-    ((U.filter (fun x => x + t ∉ E)).card : ℝ) ≤
-      (U.card : ℝ) * (1 - (E.card : ℝ) / p) := by
+theorem OMA.solution : OMA.R_Erdos142_erdos_142_variants_lower_R1_H2_R4_H1_R1_H1_R1.H1 := by
   intro p hp E U
   have : NeZero p := ⟨by omega⟩
   obtain ⟨s, hs⟩ := pigeon E U
@@ -68,8 +64,3 @@ theorem pig : ∀ p : ℕ, 0 < p → ∀ E U : Finset (ZMod p), ∃ t : ZMod p,
     field_simp
   rw [e, le_div_iff₀ hpr]
   nlinarith
-
-end E142Cov
-
-theorem OMA.solution : OMA.R_Erdos142_erdos_142_variants_lower_R1_H2_R4_H1_R1_H1_R1.H1 :=
-  E142Cov.pig

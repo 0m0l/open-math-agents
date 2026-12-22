@@ -1,13 +1,12 @@
 import OMAStatements.S_oeis_a063250
-import Mathlib
+import Mathlib.Tactic
 
+-- Shortening of marcusbuffett's original proof (PR #57344); first-solve credit retained.
+-- Replacement credit: @AmfixXx.
 /-!
 # A063250: the coefficient formula of the generating function
 
-With m = floor(n / 2^j), the j-th outer term is [m >= 1] - log2(m + 1) + log2(m), counting
-the k with 2^(k+1) <= m + 1 and with 2^(k+1) <= m; this is 1 exactly when m >= 1 and m + 1 is
-not a power of 2. Summing over j counts the halvings of n before a number of the form 2^t - 1
-is reached, which is a(n) by its recursion.
+At m = floor(n / 2^j), the consecutive cutoffs isolate the single possible power m+1. Counting that term directly avoids intermediate logarithms.
 -/
 
 namespace A063250Proof
@@ -46,51 +45,32 @@ lemma sumRange_eq (f : ℕ → ℤ) (B : ℕ) : sumRange f B = ∑ j ∈ Finset.
     rw [Finset.sum_range_succ, ← ih]
     simp [sumRange, List.range_succ]
 
-/-- `#{k < N : 2^(k+1) ≤ x}` is `log₂ x` when `x ≤ N`. -/
-lemma count_pow (N x : ℕ) (hx : x ≤ N) :
-    ∑ k ∈ Finset.range N, (if 2 ^ (k + 1) ≤ x then (1 : ℤ) else 0) = (Nat.log 2 x : ℤ) := by
-  rw [Finset.sum_boole]
-  congr 1
-  have e : (Finset.range N).filter (fun k => 2 ^ (k + 1) ≤ x) = Finset.range (Nat.log 2 x) := by
-    ext k
-    simp only [Finset.mem_filter, Finset.mem_range]
-    constructor
-    · rintro ⟨_, hk⟩
-      have hx0 : x ≠ 0 := by have := Nat.one_le_two_pow (n := k + 1); omega
-      have := (Nat.le_log_iff_pow_le (by norm_num) hx0).mpr hk
-      omega
-    · intro hk
-      have hx0 : x ≠ 0 := by
-        rintro rfl; simp at hk
-      have h1 : 2 ^ (k + 1) ≤ x := (Nat.le_log_iff_pow_le (by norm_num) hx0).mp (by omega)
-      refine ⟨?_, h1⟩
-      have := Nat.lt_two_pow_self (n := k + 1)
-      omega
-  rw [e, Finset.card_range]
-
-lemma log_succ (m : ℕ) (hm : 1 ≤ m) :
-    (Nat.log 2 (m + 1) : ℤ) = Nat.log 2 m + (if M m then 1 else 0) := by
-  set L := Nat.log 2 m with hL
-  have h1 : 2 ^ L ≤ m := Nat.pow_log_le_self 2 (by omega)
-  have h2 : m < 2 ^ (L + 1) := Nat.lt_pow_succ_log_self (by norm_num) m
-  by_cases hM : M m
-  · obtain ⟨t, ht⟩ := hM
-    have htL : t = L + 1 := by
-      have a1 : 2 ^ L < 2 ^ t := by omega
-      have a2 : 2 ^ t ≤ 2 ^ (L + 1) := by omega
-      have b1 := (Nat.pow_lt_pow_iff_right (by norm_num : 1 < 2)).mp a1
-      have b2 := (Nat.pow_le_pow_iff_right (by norm_num : 1 < 2)).mp a2
-      omega
-    rw [if_pos ⟨t, ht⟩, ht, htL, Nat.log_pow (by norm_num)]
-    push_cast; ring
-  · rw [if_neg hM, add_zero]
-    have h3 : m + 1 < 2 ^ (L + 1) := by
-      rcases Nat.lt_or_ge (m + 1) (2 ^ (L + 1)) with h | h
-      · exact h
-      · exact absurd ⟨L + 1, by omega⟩ hM
-    have : Nat.log 2 (m + 1) = L := by
-      apply Nat.log_eq_of_pow_le_of_lt_pow <;> omega
-    rw [this]
+lemma countHit (N m : ℕ) (hm : m + 1 ≤ N) :
+    ∑ k ∈ Finset.range N, (if 2^(k+1) = m+1 then (1:ℤ) else 0) =
+      if 1 ≤ m ∧ M m then 1 else 0 := by
+  by_cases h : 1 ≤ m ∧ M m
+  · obtain ⟨hm0,t,ht⟩ := h
+    cases t with
+    | zero => simp at ht; omega
+    | succ k =>
+      have hk : k ∈ Finset.range N := Finset.mem_range.mpr
+        ((Nat.lt_two_pow_self (n := k+1)).trans_le (ht ▸ hm) |> (Nat.lt_succ_self k).trans)
+      rw [if_pos ⟨hm0,k+1,ht⟩, Finset.sum_eq_single_of_mem k hk]
+      · simp [ht.symm]
+      · intro j _ hj
+        have hn : (2:ℕ)^(j+1) ≠ m+1 := by
+          intro e
+          have hpow := Nat.pow_right_injective (by decide : 2 ≤ 2) (e.trans ht)
+          exact hj (by omega)
+        simp [hn]
+  · rw [if_neg h]
+    apply Finset.sum_eq_zero
+    intro k _
+    apply if_neg
+    intro he
+    have := Nat.one_le_two_pow (n := k)
+    rw [pow_succ] at he
+    exact h ⟨by omega,k+1,by simpa [pow_succ] using he.symm⟩
 
 noncomputable def g (m : ℕ) : ℤ := if 1 ≤ m ∧ ¬ M m then 1 else 0
 
@@ -101,42 +81,20 @@ lemma term_eq (n j : ℕ) :
   have hp : 0 < 2 ^ j := by positivity
   set m := n / 2 ^ j with hm
   have hmn : m ≤ n := Nat.div_le_self _ _
-  have key : ∀ c, 2 ^ j * c ≤ n ↔ c ≤ m := by
-    intro c; rw [hm, Nat.le_div_iff_mul_le hp, mul_comm]
-  rw [sumRange_eq, Finset.sum_sub_distrib]
-  have e1 : ∀ k, coeffGeom n (2 ^ j * (2 ^ (k + 1) - 1)) =
-      if 2 ^ (k + 1) ≤ m + 1 then (1 : ℤ) else 0 := by
-    intro k
-    unfold coeffGeom
-    have := Nat.one_le_two_pow (n := k + 1)
-    by_cases h : 2 ^ (k + 1) ≤ m + 1
-    · rw [if_pos ((key _).mpr (by omega)), if_pos h]
-    · rw [if_neg (fun h' => h (by have := (key _).mp h'; omega)), if_neg h]
-  have e2 : ∀ k, coeffGeom n (2 ^ j * 2 ^ (k + 1)) =
-      if 2 ^ (k + 1) ≤ m then (1 : ℤ) else 0 := by
-    intro k
-    unfold coeffGeom
-    by_cases h : 2 ^ (k + 1) ≤ m
-    · rw [if_pos ((key _).mpr h), if_pos h]
-    · rw [if_neg (fun h' => h ((key _).mp h')), if_neg h]
-  simp only [e1, e2]
-  rw [count_pow (n + 1) (m + 1) (by omega), count_pow (n + 1) m (by omega)]
-  have e0 : coeffGeom n (2 ^ j) = if 1 ≤ m then 1 else 0 := by
-    unfold coeffGeom
-    have := key 1
-    rw [mul_one] at this
-    by_cases h : 1 ≤ m
-    · rw [if_pos (this.mpr h), if_pos h]
-    · rw [if_neg (fun h' => h (this.mp h')), if_neg h]
-  rw [e0]
-  unfold g
-  by_cases h1 : 1 ≤ m
-  · rw [log_succ m h1]
-    by_cases hM : M m
-    · simp [h1, hM]
-    · simp [h1, hM]
-  · have : m = 0 := Nat.lt_one_iff.mp (Nat.lt_of_not_le h1)
-    rw [this]; simp
+  have key (c : ℕ) : 2 ^ j * c ≤ n ↔ c ≤ m := by
+    rw [hm, Nat.le_div_iff_mul_le hp, mul_comm]
+  have e0 : 2 ^ j ≤ n ↔ 1 ≤ m := by simpa using key 1
+  have se (k : ℕ) : 2^j*(2^(k+1)-1) ≤ n ↔ 2^(k+1) ≤ m+1 := by
+    rw [key]
+    have := Nat.one_le_two_pow (n := k+1)
+    omega
+  simp only [coeffGeom, e0, se, key, sumRange_eq]
+  have one (k : ℕ) :
+      (if 2^(k+1) ≤ m+1 then (1:ℤ) else 0) -
+        (if 2^(k+1) ≤ m then 1 else 0) =
+        (if 2^(k+1) = m+1 then 1 else 0) := by split_ifs <;> omega
+  simp only [one, countHit (n+1) m (by omega), g]
+  by_cases hp0 : 1 ≤ m <;> by_cases hp1 : M m <;> simp [hp0,hp1]
 
 lemma a_sum : ∀ (B n : ℕ), n < 2 ^ B → (a n : ℤ) = ∑ j ∈ Finset.range B, g (n / 2 ^ j) := by
   intro B
@@ -178,3 +136,4 @@ theorem result : type_of% @OMA.S_oeis_a063250.main := by
 end A063250Proof
 
 theorem OMA.solution : type_of% @OMA.S_oeis_a063250.main := A063250Proof.result
+

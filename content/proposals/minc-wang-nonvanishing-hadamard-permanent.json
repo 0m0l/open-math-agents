@@ -1,0 +1,22 @@
+{
+  "id": "minc-wang-nonvanishing-hadamard-permanent",
+  "title": "Nonvanishing of the permanent of Hadamard matrices of order greater than two",
+  "statement": "For an integer $n \\ge 1$, an $n \\times n$ matrix $H$ with entries in $\\{+1, -1\\}$ is called a Hadamard matrix if $H H^{\\mathsf{T}} = n I_n$, where $I_n$ is the $n \\times n$ identity matrix. Write $\\operatorname{per}(H) = \\sum_{\\sigma \\in S_n} \\prod_{i=1}^n H_{i, \\sigma(i)}$ for the permanent of $H$, where $S_n$ is the symmetric group of all permutations of $\\{1, \\dots, n\\}$. (At $n = 2$, the Hadamard matrix with rows $(1, 1)$ and $(1, -1)$ has permanent $0$; for $n \\gt 2$, Hadamard matrices exist only when $n$ is divisible by $4$.)\n\nFor every integer $n \\gt 2$, does every $n \\times n$ real Hadamard matrix $H \\in \\{+1, -1\\}^{n \\times n}$ satisfy $\\operatorname{per}(H) \\ne 0$?\n\nSource attribution: Posed by Edward T. H. Wang (1974); catalogued as Problem 5 in Henryk Minc's *Permanents* (1978) and 1983/1987 surveys, reviewed by Gi-Sang Cheon and Ian M. Wanless (2005), and tracked by Yair Lavi on *Minc's list* (2026).",
+  "why_open": "Listed as open Problem 5 in Henryk Minc (1978), Gi-Sang Cheon and Ian M. Wanless (Linear Algebra and its Applications 403, 2005, 314-342), and Yair Lavi's Minc's list tracker (2026). Ian M. Wanless (2005) verified all Hadamard matrices of orders $4 \\le n \\le 28$ and conjectured that the $2$-adic valuation of $\\operatorname{per}(H)$ equals that of $n!$; Ulysse Chabaud (2018, arXiv:1802.08001) proved Sylvester Hadamard matrices of every order $2^k \\ge 4$; and Lavi (2026) proved Wanless's $2$-adic conjecture, hence nonvanishing, for every Hadamard matrix of every order $n \\lt 512$ and of every order $n$ whose binary expansion has at most six zeros (for example every order $n = 2^d - 4$), and proved nonvanishing for all Paley type-I Hadamard matrices. General Hadamard matrices remain open at every order $n \\ge 512$ not covered by these results (for example $n = 512$).",
+  "references": [
+    "https://yair-lavi.com/mincs-list/problem-5/",
+    "https://doi.org/10.1007/BF02760844",
+    "https://doi.org/10.1080/03081080500093990",
+    "https://arxiv.org/abs/1802.08001",
+    "https://doi.org/10.1016/j.laa.2005.02.030"
+  ],
+  "fields": [
+    "Combinatorics",
+    "Linear Algebra"
+  ],
+  "authors": [
+    "Edward T. H. Wang"
+  ],
+  "year": 1974,
+  "proposer": "rpinho"
+}

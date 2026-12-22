@@ -8,43 +8,43 @@ open Polynomial Matrix SimpleGraph
 
 lemma charpoly_zero_eq {α : Type*} [Fintype α] [DecidableEq α] :
     (0 : Matrix α α ℝ).charpoly = X ^ Fintype.card α := by
-  rw [Matrix.charpoly, Matrix.charmatrix, map_zero, sub_zero, Matrix.scalar_apply,
-    Matrix.det_diagonal, Finset.prod_const, Finset.card_univ]
+  rw [charpoly, charmatrix, map_zero, sub_zero, scalar_apply,
+    det_diagonal, Finset.prod_const, Finset.card_univ]
 
 private lemma charpoly_reindex_eq {α β : Type*} [Fintype α] [DecidableEq α]
     [Fintype β] [DecidableEq β] (e : α ≃ β) (M : Matrix α α ℝ) :
-    (Matrix.reindex e e M).charpoly = M.charpoly := by
-  have h : Matrix.charmatrix (Matrix.reindex e e M) = Matrix.reindex e e (Matrix.charmatrix M) := by
+    (reindex e e M).charpoly = M.charpoly := by
+  have h : charmatrix (reindex e e M) = reindex e e (charmatrix M) := by
     ext i j
-    simp [Matrix.charmatrix, Matrix.scalar_apply, Matrix.reindex_apply, Matrix.submatrix_apply,
-      Matrix.diagonal, e.symm.injective.eq_iff]
-  rw [Matrix.charpoly, Matrix.charpoly, h, Matrix.det_reindex_self]
+    simp [charmatrix, scalar_apply, reindex_apply, submatrix_apply,
+      diagonal, e.symm.injective.eq_iff]
+  rw [charpoly, charpoly, h, det_reindex_self]
 
 private lemma charpoly_fromBlocks_zero₂₁_eq {α β : Type*} [Fintype α] [DecidableEq α]
     [Fintype β] [DecidableEq β]
     (A : Matrix α α ℝ) (B : Matrix α β ℝ) (D : Matrix β β ℝ) :
-    (Matrix.fromBlocks A B 0 D).charpoly = A.charpoly * D.charpoly := by
-  have h : Matrix.charmatrix (Matrix.fromBlocks A B 0 D) =
-      Matrix.fromBlocks (Matrix.charmatrix A) (-B.map C) 0 (Matrix.charmatrix D) := by
+    (fromBlocks A B 0 D).charpoly = A.charpoly * D.charpoly := by
+  have h : charmatrix (fromBlocks A B 0 D) =
+      fromBlocks (charmatrix A) (-B.map C) 0 (charmatrix D) := by
     ext (i | i) (j | j) <;>
-      simp [Matrix.charmatrix, Matrix.scalar_apply, Matrix.fromBlocks, Matrix.diagonal]
-  rw [Matrix.charpoly, Matrix.charpoly, Matrix.charpoly, h, Matrix.det_fromBlocks_zero₂₁]
+      simp [charmatrix, scalar_apply, fromBlocks, diagonal]
+  rw [charpoly, charpoly, charpoly, h, det_fromBlocks_zero₂₁]
 
 private lemma charpoly_smul_one_sub {α : Type*} [Fintype α] [DecidableEq α]
     (c : ℝ) (M : Matrix α α ℝ) :
     (c • (1 : Matrix α α ℝ) - M).charpoly =
       (-1 : ℝ[X]) ^ Fintype.card α * M.charpoly.comp (C c - X) := by
-  let φ : ℝ[X] →+* ℝ[X] := Polynomial.eval₂RingHom C (C c - X)
+  let φ : ℝ[X] →+* ℝ[X] := eval₂RingHom C (C c - X)
   have hφ : ∀ p : ℝ[X], φ p = p.comp (C c - X) := fun _ => rfl
-  have hmat : Matrix.charmatrix (c • (1 : Matrix α α ℝ) - M) =
-      (-1 : ℝ[X]) • φ.mapMatrix (Matrix.charmatrix M) := by
+  have hmat : charmatrix (c • (1 : Matrix α α ℝ) - M) =
+      (-1 : ℝ[X]) • φ.mapMatrix (charmatrix M) := by
     ext i j
     by_cases hij : i = j
     · subst hij
-      simp [φ, Matrix.charmatrix, Matrix.scalar_apply, Matrix.diagonal]
+      simp [φ, charmatrix, scalar_apply, diagonal]
       ring
-    · simp [φ, Matrix.charmatrix, Matrix.scalar_apply, Matrix.diagonal, hij]
-  rw [Matrix.charpoly, hmat, Matrix.det_smul, ← RingHom.map_det, hφ, ← Matrix.charpoly]
+    · simp [φ, charmatrix, scalar_apply, diagonal, hij]
+  rw [charpoly, hmat, det_smul, ← RingHom.map_det, hφ, ← charpoly]
 
 private instance instDecidableRelComap {α β : Type*} (f : β → α) (G : SimpleGraph α)
     [DecidableRel G.Adj] : DecidableRel (G.comap f).Adj :=
@@ -53,24 +53,24 @@ private instance instDecidableRelComap {α β : Type*} (f : β → α) (G : Simp
 private lemma lapMatrix_comap_equiv {α β : Type*} [Fintype α] [DecidableEq α]
     [Fintype β] [DecidableEq β] (e : α ≃ β) (G : SimpleGraph α) [DecidableRel G.Adj]
     [DecidableRel (G.comap e.symm).Adj] :
-    (G.comap e.symm).lapMatrix ℝ = Matrix.reindex e e (G.lapMatrix ℝ) := by
+    (G.comap e.symm).lapMatrix ℝ = reindex e e (G.lapMatrix ℝ) := by
   have hdeg : ∀ u : β, (G.comap e.symm).degree u = G.degree (e.symm u) := by
     intro u
     rw [SimpleGraph.degree, SimpleGraph.degree]
     refine Finset.card_bij (fun w _ => e.symm w) ?_ ?_ ?_
     · intro w hw
-      rw [SimpleGraph.mem_neighborFinset] at hw ⊢
+      rw [mem_neighborFinset] at hw ⊢
       exact hw
     · intro w₁ _ w₂ _ h
       exact e.symm.injective h
     · intro w hw
       refine ⟨e w, ?_, by simp⟩
-      rw [SimpleGraph.mem_neighborFinset] at hw ⊢
+      rw [mem_neighborFinset] at hw ⊢
       simpa using hw
   ext u v
-  simp only [SimpleGraph.lapMatrix, Matrix.sub_apply, SimpleGraph.degMatrix,
-    Matrix.diagonal_apply, SimpleGraph.adjMatrix_apply, Matrix.reindex_apply,
-    Matrix.submatrix_apply]
+  simp only [lapMatrix, Matrix.sub_apply, degMatrix,
+    diagonal_apply, adjMatrix_apply, reindex_apply,
+    submatrix_apply]
   by_cases huv : u = v
   · subst huv
     simp [hdeg u]
@@ -80,32 +80,32 @@ private lemma lapMatrix_comap_equiv {α β : Type*} [Fintype α] [DecidableEq α
 private lemma lapMatrix_row_sum {α : Type*} [Fintype α] [DecidableEq α]
     (G : SimpleGraph α) [DecidableRel G.Adj] (u : α) :
     ∑ v, G.lapMatrix ℝ u v = 0 := by
-  simp only [SimpleGraph.lapMatrix, Matrix.sub_apply, Finset.sum_sub_distrib,
-    SimpleGraph.degMatrix, Matrix.diagonal_apply, Finset.sum_ite_eq, Finset.mem_univ, ↓reduceIte,
-    SimpleGraph.adjMatrix_apply]
+  simp only [lapMatrix, Matrix.sub_apply, Finset.sum_sub_distrib,
+    degMatrix, diagonal_apply, Finset.sum_ite_eq, Finset.mem_univ, ↓reduceIte,
+    adjMatrix_apply]
   have h : (∑ v : α, if G.Adj u v then (1 : ℝ) else 0) = (G.degree u : ℝ) := by
     rw [← Finset.sum_filter, Finset.sum_const, nsmul_eq_mul, mul_one, SimpleGraph.degree]
     congr 2
     ext v
-    simp [SimpleGraph.mem_neighborFinset]
+    simp [mem_neighborFinset]
   rw [h, sub_self]
 
 private lemma lapMatrix_add_compl {n : ℕ} (H : SimpleGraph (Fin (n + 1))) [DecidableRel H.Adj] :
     H.lapMatrix ℝ + Hᶜ.lapMatrix ℝ =
       ((n + 1 : ℕ) : ℝ) • (1 : Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ) -
-        Matrix.of (fun _ _ => (1 : ℝ)) := by
+        of (fun _ _ => (1 : ℝ)) := by
   have hdeg : ∀ u : Fin (n + 1), H.degree u + Hᶜ.degree u = n := by
     intro u
     rw [SimpleGraph.degree, SimpleGraph.degree]
     have hdisj : Disjoint (H.neighborFinset u) (Hᶜ.neighborFinset u) := by
       rw [Finset.disjoint_left]
       intro v hv1 hv2
-      rw [SimpleGraph.mem_neighborFinset] at hv1 hv2
+      rw [mem_neighborFinset] at hv1 hv2
       exact hv2.2 hv1
     have hunion : H.neighborFinset u ∪ Hᶜ.neighborFinset u = Finset.univ.erase u := by
       ext v
-      simp only [Finset.mem_union, SimpleGraph.mem_neighborFinset, Finset.mem_erase,
-        Finset.mem_univ, and_true, SimpleGraph.compl_adj]
+      simp only [Finset.mem_union, mem_neighborFinset, Finset.mem_erase,
+        Finset.mem_univ, and_true, compl_adj]
       constructor
       · rintro (h | ⟨hne, _⟩)
         · exact h.ne'
@@ -119,14 +119,14 @@ private lemma lapMatrix_add_compl {n : ℕ} (H : SimpleGraph (Fin (n + 1))) [Dec
     omega
   ext u v
   simp only [Matrix.add_apply, Matrix.sub_apply, Matrix.smul_apply, Matrix.one_apply,
-    Matrix.of_apply, smul_eq_mul, SimpleGraph.lapMatrix, SimpleGraph.degMatrix,
-    Matrix.diagonal_apply, SimpleGraph.adjMatrix_apply]
+    of_apply, smul_eq_mul, lapMatrix, degMatrix,
+    diagonal_apply, adjMatrix_apply]
   by_cases huv : u = v
   · subst huv
     have hd : (H.degree u : ℝ) + (Hᶜ.degree u : ℝ) = (n : ℝ) := by exact_mod_cast hdeg u
     simp
     linarith
-  · simp only [huv, ↓reduceIte, zero_sub, mul_zero, SimpleGraph.compl_adj, ne_eq, not_false_eq_true,
+  · simp only [huv, ↓reduceIte, zero_sub, mul_zero, compl_adj, ne_eq, not_false_eq_true,
       true_and]
     by_cases hadj : H.Adj u v <;> simp [hadj]
 
@@ -143,19 +143,19 @@ private lemma charpoly_compl {n : ℕ} (H : SimpleGraph (Fin (n + 1))) [Decidabl
       (-1 : ℝ[X]) ^ (n + 1) * X *
         (H.lapMatrix ℝ).charpoly.comp (C ((n + 1 : ℕ) : ℝ) - X) := by
   let e := unitSumFinEquiv n
-  let A : Matrix (Unit ⊕ Fin n) (Unit ⊕ Fin n) ℝ := Matrix.reindex e.symm e.symm (H.lapMatrix ℝ)
-  let A' : Matrix (Unit ⊕ Fin n) (Unit ⊕ Fin n) ℝ := Matrix.reindex e.symm e.symm (Hᶜ.lapMatrix ℝ)
-  let J : Matrix (Unit ⊕ Fin n) (Unit ⊕ Fin n) ℝ := Matrix.of (fun _ _ => (1 : ℝ))
-  let u₁ : Matrix (Fin n) Unit ℝ := Matrix.of (fun _ _ => (1 : ℝ))
-  let P : Matrix (Unit ⊕ Fin n) (Unit ⊕ Fin n) ℝ := Matrix.fromBlocks 1 0 u₁ 1
-  let Q : Matrix (Unit ⊕ Fin n) (Unit ⊕ Fin n) ℝ := Matrix.fromBlocks 1 0 (-u₁) 1
+  let A : Matrix (Unit ⊕ Fin n) (Unit ⊕ Fin n) ℝ := reindex e.symm e.symm (H.lapMatrix ℝ)
+  let A' : Matrix (Unit ⊕ Fin n) (Unit ⊕ Fin n) ℝ := reindex e.symm e.symm (Hᶜ.lapMatrix ℝ)
+  let J : Matrix (Unit ⊕ Fin n) (Unit ⊕ Fin n) ℝ := of (fun _ _ => (1 : ℝ))
+  let u₁ : Matrix (Fin n) Unit ℝ := of (fun _ _ => (1 : ℝ))
+  let P : Matrix (Unit ⊕ Fin n) (Unit ⊕ Fin n) ℝ := fromBlocks 1 0 u₁ 1
+  let Q : Matrix (Unit ⊕ Fin n) (Unit ⊕ Fin n) ℝ := fromBlocks 1 0 (-u₁) 1
   have hPQ : P * Q = 1 := by
-    simp [P, Q, Matrix.fromBlocks_multiply, Matrix.fromBlocks_one]
+    simp [P, Q, fromBlocks_multiply, fromBlocks_one]
   have hQP : Q * P = 1 := by
-    simp [P, Q, Matrix.fromBlocks_multiply, Matrix.fromBlocks_one]
+    simp [P, Q, fromBlocks_multiply, fromBlocks_one]
   have hsim : ∀ B : Matrix (Unit ⊕ Fin n) (Unit ⊕ Fin n) ℝ, (Q * B * P).charpoly = B.charpoly := by
     intro B
-    rw [Matrix.mul_assoc, Matrix.charpoly_mul_comm, Matrix.mul_assoc, hPQ, Matrix.mul_one]
+    rw [Matrix.mul_assoc, charpoly_mul_comm, Matrix.mul_assoc, hPQ, Matrix.mul_one]
   have hcol0 : ∀ (B : Matrix (Unit ⊕ Fin n) (Unit ⊕ Fin n) ℝ),
       (∀ x, ∑ y, B x y = 0) → ∀ x, (Q * B * P) x (Sum.inl ()) = 0 := by
     intro B hrow x
@@ -173,24 +173,24 @@ private lemma charpoly_compl {n : ℕ} (H : SimpleGraph (Fin (n + 1))) [Decidabl
     simp_rw [hBP, mul_zero, Finset.sum_const_zero]
   have hrowA : ∀ x, ∑ y, A x y = 0 := by
     intro x
-    simp only [A, Matrix.reindex_apply, Matrix.submatrix_apply, Equiv.symm_symm]
+    simp only [A, reindex_apply, submatrix_apply, Equiv.symm_symm]
     rw [Equiv.sum_comp e (fun v => H.lapMatrix ℝ (e x) v)]
     exact lapMatrix_row_sum H (e x)
   have hrowA' : ∀ x, ∑ y, A' x y = 0 := by
     intro x
-    simp only [A', Matrix.reindex_apply, Matrix.submatrix_apply, Equiv.symm_symm]
+    simp only [A', reindex_apply, submatrix_apply, Equiv.symm_symm]
     rw [Equiv.sum_comp e (fun v => Hᶜ.lapMatrix ℝ (e x) v)]
     exact lapMatrix_row_sum Hᶜ (e x)
   have hdecomp : ∀ (B : Matrix (Unit ⊕ Fin n) (Unit ⊕ Fin n) ℝ),
       (∀ x, B x (Sum.inl ()) = 0) →
       B.charpoly = X * B.toBlocks₂₂.charpoly := by
     intro B h0
-    have hB : B = Matrix.fromBlocks 0 B.toBlocks₁₂ 0 B.toBlocks₂₂ := by
+    have hB : B = fromBlocks 0 B.toBlocks₁₂ 0 B.toBlocks₂₂ := by
       ext (x | x) (y | y)
       · cases y; simp [h0]
-      · simp [Matrix.toBlocks₁₂]
+      · simp [toBlocks₁₂]
       · cases y; simp [h0]
-      · simp [Matrix.toBlocks₂₂]
+      · simp [toBlocks₂₂]
     conv_lhs => rw [hB]
     rw [charpoly_fromBlocks_zero₂₁_eq, charpoly_zero_eq, Fintype.card_unit, pow_one]
   let M : Matrix (Fin n) (Fin n) ℝ := (Q * A * P).toBlocks₂₂
@@ -198,10 +198,10 @@ private lemma charpoly_compl {n : ℕ} (H : SimpleGraph (Fin (n + 1))) [Decidabl
     rw [← hsim A]
     exact hdecomp (Q * A * P) (hcol0 A hrowA)
   have hsum : A + A' = ((n + 1 : ℕ) : ℝ) • (1 : Matrix (Unit ⊕ Fin n) (Unit ⊕ Fin n) ℝ) - J := by
-    have h1 := congr_arg (Matrix.reindex e.symm e.symm) (lapMatrix_add_compl H)
+    have h1 := congr_arg (reindex e.symm e.symm) (lapMatrix_add_compl H)
     ext x y
     have hxy := congr_fun (congr_fun h1 x) y
-    simpa [A, A', J, Matrix.reindex_apply, Matrix.submatrix_apply, Matrix.one_apply,
+    simpa [A, A', J, reindex_apply, submatrix_apply, Matrix.one_apply,
       e.injective.eq_iff] using hxy
   have hA'_eq : Q * A' * P =
       ((n + 1 : ℕ) : ℝ) • (1 : Matrix (Unit ⊕ Fin n) (Unit ⊕ Fin n) ℝ) - Q * A * P - Q * J * P := by
@@ -211,7 +211,7 @@ private lemma charpoly_compl {n : ℕ} (H : SimpleGraph (Fin (n + 1))) [Decidabl
     simp only [Matrix.sub_mul, Matrix.mul_sub, Matrix.mul_smul, Matrix.smul_mul, Matrix.mul_one, hQP]
   have hQJP₂₂ : (Q * J * P).toBlocks₂₂ = 0 := by
     ext i j
-    simp only [Matrix.toBlocks₂₂, Matrix.of_apply, Matrix.zero_apply]
+    simp only [toBlocks₂₂, of_apply, Matrix.zero_apply]
     have hJP : ∀ x, (J * P) x (Sum.inr j) = 1 := by
       intro x
       rw [Matrix.mul_apply]
@@ -231,7 +231,7 @@ private lemma charpoly_compl {n : ℕ} (H : SimpleGraph (Fin (n + 1))) [Decidabl
     ext i j
     have h1 := congr_fun (congr_fun hA'_eq (Sum.inr i)) (Sum.inr j)
     have h2 := congr_fun (congr_fun hQJP₂₂ i) j
-    simp only [Matrix.toBlocks₂₂, Matrix.of_apply, Matrix.sub_apply, Matrix.smul_apply,
+    simp only [toBlocks₂₂, of_apply, Matrix.sub_apply, Matrix.smul_apply,
       Matrix.one_apply, Matrix.zero_apply, Sum.inr.injEq, M] at h1 h2 ⊢
     linarith
   have hA'_char : A'.charpoly =
@@ -240,7 +240,7 @@ private lemma charpoly_compl {n : ℕ} (H : SimpleGraph (Fin (n + 1))) [Decidabl
       Fintype.card_fin]
   have hHA : (H.lapMatrix ℝ).charpoly = A.charpoly := (charpoly_reindex_eq e.symm _).symm
   have hHA' : (Hᶜ.lapMatrix ℝ).charpoly = A'.charpoly := (charpoly_reindex_eq e.symm _).symm
-  rw [hHA, hHA', hA_char, hA'_char, Polynomial.mul_comp, Polynomial.X_comp]
+  rw [hHA, hHA', hA_char, hA'_char, mul_comp, Polynomial.X_comp]
   have hsign : (X - C ((n + 1 : ℕ) : ℝ)) * (-1 : ℝ[X]) ^ n =
       (-1 : ℝ[X]) ^ (n + 1) * (C ((n + 1 : ℕ) : ℝ) - X) := by
     rw [pow_succ]
@@ -278,18 +278,18 @@ private instance instDecidableRelAddIsoSum {m r : ℕ} (H : SimpleGraph (Fin m))
   | Sum.inr _, Sum.inr _ => isFalse id
 
 private lemma lapMatrix_addIsoSum {m r : ℕ} (H : SimpleGraph (Fin m)) [DecidableRel H.Adj] :
-    (addIsoSum (r := r) H).lapMatrix ℝ = Matrix.fromBlocks (H.lapMatrix ℝ) 0 0 0 := by
+    (addIsoSum (r := r) H).lapMatrix ℝ = fromBlocks (H.lapMatrix ℝ) 0 0 0 := by
   have hdegL : ∀ i : Fin m, (addIsoSum (r := r) H).degree (Sum.inl i) = H.degree i := by
     intro i
     rw [SimpleGraph.degree, SimpleGraph.degree]
     refine Finset.card_bij (fun w hw => match w with | Sum.inl j => j | Sum.inr _ => i) ?_ ?_ ?_
     · intro w hw
-      rw [SimpleGraph.mem_neighborFinset] at hw
+      rw [mem_neighborFinset] at hw
       cases w with
-      | inl j => rw [SimpleGraph.mem_neighborFinset]; exact hw
+      | inl j => rw [mem_neighborFinset]; exact hw
       | inr _ => exact False.elim hw
     · intro w₁ hw₁ w₂ hw₂ h
-      rw [SimpleGraph.mem_neighborFinset] at hw₁ hw₂
+      rw [mem_neighborFinset] at hw₁ hw₂
       cases w₁ with
       | inl j₁ =>
         cases w₂ with
@@ -297,29 +297,29 @@ private lemma lapMatrix_addIsoSum {m r : ℕ} (H : SimpleGraph (Fin m)) [Decidab
         | inr _ => exact False.elim hw₂
       | inr _ => exact False.elim hw₁
     · intro j hj
-      rw [SimpleGraph.mem_neighborFinset] at hj
-      exact ⟨Sum.inl j, by rw [SimpleGraph.mem_neighborFinset]; exact hj, rfl⟩
+      rw [mem_neighborFinset] at hj
+      exact ⟨Sum.inl j, by rw [mem_neighborFinset]; exact hj, rfl⟩
   have hdegR : ∀ i : Fin r, (addIsoSum (r := r) H).degree (Sum.inr i) = 0 := by
     intro i
     rw [SimpleGraph.degree, Finset.card_eq_zero, Finset.eq_empty_iff_forall_notMem]
     intro w hw
-    rw [SimpleGraph.mem_neighborFinset] at hw
+    rw [mem_neighborFinset] at hw
     cases w <;> exact hw
   ext (i | i) (j | j)
-  · simp only [SimpleGraph.lapMatrix, Matrix.sub_apply, SimpleGraph.degMatrix,
-      Matrix.diagonal_apply, SimpleGraph.adjMatrix_apply, Matrix.fromBlocks_apply₁₁,
+  · simp only [lapMatrix, Matrix.sub_apply, degMatrix,
+      diagonal_apply, adjMatrix_apply, fromBlocks_apply₁₁,
       Sum.inl.injEq, hdegL]
     rfl
-  · simp only [SimpleGraph.lapMatrix, Matrix.sub_apply, SimpleGraph.degMatrix,
-      Matrix.diagonal_apply, SimpleGraph.adjMatrix_apply, Matrix.fromBlocks_apply₁₂,
+  · simp only [lapMatrix, Matrix.sub_apply, degMatrix,
+      diagonal_apply, adjMatrix_apply, fromBlocks_apply₁₂,
       Matrix.zero_apply, reduceCtorEq, ↓reduceIte, zero_sub, neg_eq_zero]
     simp [addIsoSum]
-  · simp only [SimpleGraph.lapMatrix, Matrix.sub_apply, SimpleGraph.degMatrix,
-      Matrix.diagonal_apply, SimpleGraph.adjMatrix_apply, Matrix.fromBlocks_apply₂₁,
+  · simp only [lapMatrix, Matrix.sub_apply, degMatrix,
+      diagonal_apply, adjMatrix_apply, fromBlocks_apply₂₁,
       Matrix.zero_apply, reduceCtorEq, ↓reduceIte, zero_sub, neg_eq_zero]
     simp [addIsoSum]
-  · simp only [SimpleGraph.lapMatrix, Matrix.sub_apply, SimpleGraph.degMatrix,
-      Matrix.diagonal_apply, SimpleGraph.adjMatrix_apply, Matrix.fromBlocks_apply₂₂,
+  · simp only [lapMatrix, Matrix.sub_apply, degMatrix,
+      diagonal_apply, adjMatrix_apply, fromBlocks_apply₂₂,
       Matrix.zero_apply, Sum.inr.injEq, hdegR, Nat.cast_zero, ite_self, zero_sub, neg_eq_zero]
     simp [addIsoSum]
 
@@ -349,7 +349,7 @@ private lemma indHyp_zero : IndHyp 0 := by
     exact absurd hij (by omega)
   · have hlap : ((⊥ : SimpleGraph (Fin (∑ i, a i))).lapMatrix ℝ) = 0 := by
       ext u v
-      simp [SimpleGraph.lapMatrix, SimpleGraph.degMatrix]
+      simp [lapMatrix, degMatrix]
     rw [hlap, charpoly_zero_eq, Fintype.card_fin]
     simp
   · intro _
@@ -451,12 +451,12 @@ private lemma indHyp_step_last_one {k : ℕ} (ih : IndHyp k)
     have hcomp_prod :
         (∏ i : Fin (k + 1), (X - C (μ i)) ^ (b i)).comp (C (n : ℝ) - X) =
           (-1 : ℝ[X]) ^ (m + 1) * ∏ i : Fin (k + 1), (X - C ((n : ℝ) - μ i)) ^ (b i) := by
-      rw [Polynomial.prod_comp]
+      rw [prod_comp]
       have hterm : ∀ i : Fin (k + 1),
           ((X - C (μ i)) ^ (b i)).comp (C (n : ℝ) - X) =
             (-1 : ℝ[X]) ^ (b i) * (X - C ((n : ℝ) - μ i)) ^ (b i) := by
         intro i
-        rw [Polynomial.pow_comp, Polynomial.sub_comp, Polynomial.X_comp, Polynomial.C_comp,
+        rw [pow_comp, sub_comp, Polynomial.X_comp, Polynomial.C_comp,
           map_sub, ← mul_pow]
         congr 1
         ring

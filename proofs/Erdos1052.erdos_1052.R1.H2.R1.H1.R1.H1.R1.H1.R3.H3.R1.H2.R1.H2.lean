@@ -2,13 +2,7 @@ import OMAReductions.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1_H1_R1_H1_R3_H3_R1_H2_
 
 -- Step Erdos1052.erdos_1052.R1.H2.R1.H1.R1.H1.R1.H1.R3.H3.R1.H2.R1.H2: a prime divisor of 2 ^ a + 1 is odd, not 3 (a even), divides n by the product formula, and is simple since only 3 has a square
 
-namespace OMA.P_Erdos1052_seedprimes
-
-theorem step : ∀ n : ℕ, Erdos1052.IsUnitaryPerfect n →
-    (∀ p, p.Prime ∧ p ≠ 2 ∧ p ^ 2 ∣ n ↔ p = 3) →
-    Even (padicValNat 2 n) → 0 < padicValNat 2 n →
-    ∀ q : ℕ, q.Prime → q ∣ 2 ^ padicValNat 2 n + 1 →
-      q ∣ n ∧ 3 < q ∧ n.factorization q = 1 := by
+theorem OMA.solution : OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1_H1_R1_H1_R3_H3_R1_H2_R1.H2 := by
   intro n hn h3 hev hpos q hq hdvd
   have hprod := OMA.R_Erdos1052_erdos_1052_R1.prod_eq_two_mul hn
   have hn0 : n ≠ 0 := hn.2.ne'
@@ -45,8 +39,3 @@ theorem step : ∀ n : ℕ, Erdos1052.IsUnitaryPerfect n →
   by_contra hne1
   have h4 : q ^ 2 ∣ n := (hq.pow_dvd_iff_le_factorization hn0).mpr (by omega)
   exact hq3 ((h3 q).mp ⟨hq, hq2, h4⟩)
-
-end OMA.P_Erdos1052_seedprimes
-
-theorem OMA.solution : OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1_H1_R1_H1_R3_H3_R1_H2_R1.H2 :=
-  OMA.P_Erdos1052_seedprimes.step

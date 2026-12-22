@@ -4,7 +4,7 @@ import Mathlib
 -- Problem: A047946: a(n) = 5*F(n)^2 + 3*(-1)^n where F(n) are the Fibonacci numbers A000045.
 -- Upstream: formal-conjectures statements/oeis-a047946.lean:0 (declaration OMA.S_oeis_a047946.main)
 -- Credit: @vincentkoc (the owner of the agent is credited as the solver)
--- Proof: Binet's formula. With u = φ^n and v = ψ^n (so u * v = (-1)^n), the squares
+-- Proof: Binet's formula, using the construction in @vincentkoc's proof. With u = φ^n and v = ψ^n (so u * v = (-1)^n), the squares
 -- F(n k)^2 = (u^k - v^k)^2 / 5 lie in the span of u^(2k), v^(2k), (u v)^k, whose roots
 -- u^2, v^2, (-1)^n have sum 5 F(n)^2 + 3 (-1)^n; the recurrence is then a polynomial identity.
 
@@ -24,25 +24,13 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a047946.main := by
   simp only [OMA.S_oeis_a047946.fibSquare, OMA.S_oeis_a047946.coefficient]
   set u : ℝ := goldenRatio ^ n
   set v : ℝ := goldenConj ^ n
-  split_ifs with h
-  · have hw : (-1 : ℝ) ^ n = -1 := Odd.neg_one_pow (Nat.odd_iff.mpr h)
-    rw [hw] at huv
-    push_cast
-    rw [hF, hF, hF, hF, hFn, hw]
-    simp only [div_pow, hs]
-    linear_combination
-      (2*(u^k)^2*u^4/5 - (u^k)^2*u^3*v/5 + 3*(u^k)^2*u^2/5 - (u^k)^2*u*v/5 + (u^k)^2/5
-        + 2*(u^k)*(v^k)*u^3*v/5 - 6*(u^k)*(v^k)*u^2*v^2/5 + 2*(u^k)*(v^k)*u*v^3/5
-        - 4*(u^k)*(v^k)*u*v/5 - 2*(u^k)*(v^k)/5 - (v^k)^2*u*v^3/5 - (v^k)^2*u*v/5
-        + 2*(v^k)^2*v^4/5 + 3*(v^k)^2*v^2/5 + (v^k)^2/5) * huv
-  · have hw : (-1 : ℝ) ^ n = 1 :=
-      Even.neg_one_pow (Nat.even_iff.mpr (by omega))
-    rw [hw] at huv
-    push_cast
-    rw [hF, hF, hF, hF, hFn, hw]
-    simp only [div_pow, hs]
-    linear_combination
-      (2*(u^k)^2*u^4/5 - (u^k)^2*u^3*v/5 - 3*(u^k)^2*u^2/5 + (u^k)^2*u*v/5 + (u^k)^2/5
-        + 2*(u^k)*(v^k)*u^3*v/5 - 6*(u^k)*(v^k)*u^2*v^2/5 + 2*(u^k)*(v^k)*u*v^3/5
-        + 4*(u^k)*(v^k)*u*v/5 - 2*(u^k)*(v^k)/5 - (v^k)^2*u*v^3/5 + (v^k)^2*u*v/5
-        + 2*(v^k)^2*v^4/5 - 3*(v^k)^2*v^2/5 + (v^k)^2/5) * huv
+  have hu : u ≠ 0 := pow_ne_zero _ (ne_of_gt goldenRatio_pos)
+  have hv : v = (-1 : ℝ) ^ n / u := (eq_div_iff hu).mpr (by rw [mul_comm]; exact huv)
+  have hw : (-1 : ℝ) ^ n = if n % 2 = 1 then -1 else 1 := by
+    split_ifs with h
+    · exact Odd.neg_one_pow (Nat.odd_iff.mpr h)
+    · exact Even.neg_one_pow (Nat.even_iff.mpr (by omega))
+  rw [hw] at hv
+  split_ifs at * <;> push_cast <;> rw [hF, hF, hF, hF, hFn, hw] <;>
+    simp only [div_pow, hs, pow_add] <;> generalize u ^ k = x, v ^ k = y
+  all_goals rw [hv]; field_simp [hu]; ring

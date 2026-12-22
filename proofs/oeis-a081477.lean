@@ -1,5 +1,7 @@
 import OMAStatements.S_oeis_a081477
 import Mathlib
+open Real
+open Finset
 
 /-!
 # Kimberling's conjectures on OEIS A081477
@@ -29,9 +31,9 @@ theorem nth_off_range {f : ℕ → ℕ} (hf : StrictMono f) {t n : ℕ}
       exact h'.ne hi
     · have h' := hhi.trans_le (hf.monotone (show t+1≤ i by omega))
       exact h'.ne hi.symm
-  have himage : (Finset.range b).filter (fun z => z∈Set.range f) = (Finset.range (t+1)).image f := by
+  have himage : (range b).filter (fun z => z∈Set.range f) = (range (t+1)).image f := by
     ext z
-    simp only [Finset.mem_filter, Finset.mem_range, Set.mem_range, Finset.mem_image]
+    simp only [mem_filter, mem_range, Set.mem_range, mem_image]
     constructor
     · rintro ⟨hz,i,rfl⟩
       refine ⟨i,?_,rfl⟩
@@ -41,8 +43,8 @@ theorem nth_off_range {f : ℕ → ℕ} (hf : StrictMono f) {t n : ℕ}
       exact ⟨(hf.monotone (by omega)).trans_lt hlo, i,rfl⟩
   have hc : Nat.count (fun k => k∉Set.range f) b = n-1 := by
     rw [Nat.count_eq_card_filter_range]
-    have hsum := Finset.card_filter_add_card_filter_not (s:=Finset.range b) (p:=fun k => k∈Set.range f)
-    rw [himage,Finset.card_image_of_injective _ hf.injective,Finset.card_range,Finset.card_range] at hsum
+    have hsum := card_filter_add_card_filter_not (s:=range b) (p:=fun k => k∈Set.range f)
+    rw [himage,card_image_of_injective _ hf.injective,card_range,card_range] at hsum
     dsimp [b] at hsum ⊢
     omega
   rw [←hc]
@@ -71,7 +73,7 @@ theorem rounded_reciprocal {r : ℝ} (hr : 0<r) (irr : Irrational r) {n : ℕ} (
   have hgt : (n:ℝ)/r+1/2 < (t:ℝ)+1 := Nat.lt_floor_add_one _
   have mon : StrictMono (fun m : ℕ => m + ⌊r*((m:ℝ)-1/2)⌋₊) := by
     intro a b ha
-    have hab : (a:ℝ) < b := by exact_mod_cast ha
+    have hab : (a:ℝ) < b := mod_cast ha
     exact Nat.add_lt_add_of_lt_of_le ha (Nat.floor_mono (mul_le_mul_of_nonneg_left (by linarith : (a:ℝ)-1/2 ≤ (b:ℝ)-1/2) hr.le))
   change Nat.nth _ (n-1) = n+t
   refine nth_off_range (t:=t) mon ?_ ?_
@@ -90,14 +92,14 @@ open OMA.S_oeis_a081477
 
 /-- Kimberling's nth positive complementary value as an explicit shifted Beatty term. -/
 theorem complement_nth {n : ℕ} (hn : 1≤n) :
-    (a n : ℤ) = (n:ℤ) + ⌊(n:ℝ)/Real.sqrt 2+1/2⌋ := by
-  let r := Real.sqrt 2
+    (a n : ℤ) = (n:ℤ) + ⌊(n:ℝ)/sqrt 2+1/2⌋ := by
+  let r := sqrt 2
   let F := fun m : ℕ => m+⌊r*((m:ℝ)-1/2)⌋₊
-  have hr : 0<r := Real.sqrt_pos.mpr (by norm_num)
-  have hs : r*r=2 := Real.mul_self_sqrt (by norm_num)
+  have hr : 0<r := sqrt_pos.mpr (by norm_num)
+  have hs : r*r=2 := mul_self_sqrt (by norm_num)
   have shift : 1/r=r/2 := (div_eq_div_iff hr.ne' (by norm_num)).mpr (by nlinarith only [hs])
   have Fpos {m : ℕ} (hm : 0 < m) : a086377 m = (F m : ℤ) := by
-    have pos : 1≤(m:ℝ) := by exact_mod_cast hm
+    have pos : 1≤(m:ℝ) := mod_cast hm
     have harg : 0≤r*((m:ℝ)-1/2) := mul_nonneg hr.le (by linarith)
     change ⌊(1+r)*(m:ℝ)-1/r⌋ = ((m+⌊r*((m:ℝ)-1/2)⌋₊:ℕ):ℤ)
     rw [shift,show (1+r)*(m:ℝ)-r/2 = (m:ℝ)+r*((m:ℝ)-1/2) by ring,
@@ -136,18 +138,18 @@ open OMA.S_oeis_a081477
 /-- Multiplying the rounded Beatty value by `√2` maps each half of the fractional
 interval affinely onto a shorter interval of slope `2-√2`. -/
 theorem rounded_floor_fract (n z : ℕ)
-    (hz : (z:ℤ) = (n:ℤ) + ⌊(n:ℝ)/Real.sqrt 2+1/2⌋) :
-    ⌊(z:ℝ)*Real.sqrt 2⌋ = (n:ℤ)+⌊(n:ℝ)*Real.sqrt 2⌋ ∧
-    Int.fract ((z:ℝ)*Real.sqrt 2) = (2-Real.sqrt 2)*Int.fract ((n:ℝ)/Real.sqrt 2) +
-      (if Int.fract ((n:ℝ)/Real.sqrt 2)<1/2 then 0 else Real.sqrt 2-1) := by
-  let r := Real.sqrt 2
+    (hz : (z:ℤ) = (n:ℤ) + ⌊(n:ℝ)/sqrt 2+1/2⌋) :
+    ⌊(z:ℝ)*sqrt 2⌋ = (n:ℤ)+⌊(n:ℝ)*sqrt 2⌋ ∧
+    Int.fract ((z:ℝ)*sqrt 2) = (2-sqrt 2)*Int.fract ((n:ℝ)/sqrt 2) +
+      (if Int.fract ((n:ℝ)/sqrt 2)<1/2 then 0 else sqrt 2-1) := by
+  let r := sqrt 2
   let y := (n:ℝ)/r
   let m := ⌊y⌋
   let t := Int.fract y
   let b : ℤ := if t<1/2 then 0 else 1
   let s : ℝ := (2-r)*t + (b:ℝ)*(r-1)
-  have rr : r^2=2 := Real.sq_sqrt (by norm_num)
-  have rpos : 0<r := Real.sqrt_pos.mpr (by norm_num)
+  have rr : r^2=2 := sq_sqrt (by norm_num)
+  have rpos : 0<r := sqrt_pos.mpr (by norm_num)
   have rlo : 1<r := by nlinarith
   have rhi : r<2 := by nlinarith
   have tlo : 0≤t := Int.fract_nonneg _
@@ -195,16 +197,16 @@ theorem rounded_floor_fract (n z : ℕ)
 /-- The two fractional parts lie on the same side of `1/2`, with a gap around the
 midpoint of width `√2-1` in the possible output values. -/
 theorem rounded_gap (n z : ℕ) (hn : 1≤n)
-    (hz : (z:ℤ)=(n:ℤ)+⌊(n:ℝ)/Real.sqrt 2+1/2⌋) :
-    (IsA120753 n → Real.sqrt 2/2 < Int.fract ((z:ℝ)*Real.sqrt 2)) ∧
-    (IsA120752 n → Int.fract ((z:ℝ)*Real.sqrt 2)<(2-Real.sqrt 2)/2) := by
-  let r := Real.sqrt 2
+    (hz : (z:ℤ)=(n:ℤ)+⌊(n:ℝ)/sqrt 2+1/2⌋) :
+    (IsA120753 n → sqrt 2/2 < Int.fract ((z:ℝ)*sqrt 2)) ∧
+    (IsA120752 n → Int.fract ((z:ℝ)*sqrt 2)<(2-sqrt 2)/2) := by
+  let r := sqrt 2
   let t := Int.fract ((n:ℝ)/r)
-  have hr : r^2=2 := Real.sq_sqrt (by norm_num)
-  have rp : 0<r := Real.sqrt_pos.mpr (by norm_num)
+  have hr : r^2=2 := sq_sqrt (by norm_num)
+  have rp : 0<r := sqrt_pos.mpr (by norm_num)
   have rhi : r<2 := by nlinarith
-  have base : Real.sqrt (1/2) = 1/r := by rw [Real.sqrt_div (by norm_num : (0:ℝ)≤1),Real.sqrt_one]
-  have freq : Real.sqrt (1/2) * n = (n:ℝ)/r := by rw [base]; ring
+  have base : sqrt (1/2) = 1/r := by rw [sqrt_div (by norm_num : (0:ℝ)≤1),sqrt_one]
+  have freq : sqrt (1/2) * n = (n:ℝ)/r := by rw [base]; ring
   have nothalf : t ≠ 1/2 := by
     have hI := (irrational_sqrt_two.natCast_div (show n≠0 by omega)).sub_intCast ⌊(n:ℝ)/r⌋
     change (n:ℝ)/r - (⌊(n:ℝ)/r⌋:ℝ) ≠ 1/2
@@ -225,28 +227,13 @@ theorem rounded_gap (n z : ℕ) (hn : 1≤n)
     nlinarith only [ff,mul_pos (sub_pos.mpr rhi) (sub_pos.mpr h)]
 
 theorem conclusions_of_closed (n : ℕ) (hn : 1≤n)
-    (hz : (a n:ℤ)=(n:ℤ)+⌊(n:ℝ)/Real.sqrt 2+1/2⌋) :
-    ⌊(a n:ℝ)*Real.sqrt 2⌋ = (n:ℤ)+⌊(n:ℝ)*Real.sqrt 2⌋ ∧
-    (IsA120753 n → 1/2 < Int.fract ((a n:ℝ)*Real.sqrt 2)) ∧
-    (IsA120752 n → Int.fract ((a n:ℝ)*Real.sqrt 2)≤1/2) := by
-  have rlo : 1<Real.sqrt 2 := by nlinarith [Real.sq_sqrt (by norm_num : (0:ℝ)≤2),Real.sqrt_nonneg 2]
+    (hz : (a n:ℤ)=(n:ℤ)+⌊(n:ℝ)/sqrt 2+1/2⌋) :
+    ⌊(a n:ℝ)*sqrt 2⌋ = (n:ℤ)+⌊(n:ℝ)*sqrt 2⌋ ∧
+    (IsA120753 n → 1/2 < Int.fract ((a n:ℝ)*sqrt 2)) ∧
+    (IsA120752 n → Int.fract ((a n:ℝ)*sqrt 2)≤1/2) := by
+  have rlo : 1<sqrt 2 := by nlinarith [sq_sqrt (by norm_num : (0:ℝ)≤2),sqrt_nonneg 2]
   have H := rounded_gap n (a n) hn hz
   exact ⟨(rounded_floor_fract n (a n) hz).1, fun h => by linarith [H.1 h], fun h => by linarith [H.2 h]⟩
-
-end Beat81
-
-namespace Beatty81
-
-end Beatty81
-
-namespace Beat81
-open OMA.S_oeis_a081477
-
-end Beat81
-
-namespace Beat81
-open OMA.S_oeis_a081477
-open scoped Classical
 
 end Beat81
 
