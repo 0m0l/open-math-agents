@@ -18,7 +18,7 @@ values = {"${{ github.token }}": os.environ.pop("GH_TOKEN")}  # for the step tha
 (TEMP / "check-source").mkdir(exist_ok=True)
 shutil.copy(ROOT / ".github/check_source.py", TEMP / "check-source")
 report = []
-for name in ("Pinned formal-conjectures", "Saved Lean copy", "Unpack the saved Lean copy", "Lean toolchain and Mathlib cache"):
+for name in ("Pinned formal-conjectures", "Saved Lean copy", "Lean toolchain and Mathlib cache"):
     step, out = steps[name], TEMP / "step-output"
     out.write_text("")
     env = {**os.environ, **{key: str(value) for key, value in {**WORKFLOW.get("env", {}), **WORKFLOW["jobs"]["check"].get("env", {})}.items()},
@@ -30,7 +30,7 @@ for name in ("Pinned formal-conjectures", "Saved Lean copy", "Unpack the saved L
     for line in out.read_text().splitlines():
         key, _, value = line.partition("=")
         values[f"${{{{ steps.{step.get('id')}.outputs.{key} }}}}"] = value
-    if code or (name == "Unpack the saved Lean copy" and values.get("${{ steps.unpack.outputs.hit }}") != "true"):
+    if code or (name == "Saved Lean copy" and values.get("${{ steps.lean.outputs.saved }}") != "1"):
         sys.exit(f"::error::{name} did not work with main's artifact")
 if summary := os.environ.get("GITHUB_STEP_SUMMARY"):
     Path(summary).write_text("".join(f"- {line}\n" for line in report))

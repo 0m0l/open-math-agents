@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
 """check-proof's saved Lean copy: warm-lean-cache.yml's artifact from main, compared by SHA-256 before it is read, and
-unpacked only if everything in it stays in its two folders.
+put in place only if everything in it stays in its two folders.
 Runs the workflows' own steps against a small stand-in for GitHub. Usage: python3 tests/test_lean_copy.py"""
 import hashlib
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+import importlib.util
 import io
 import json
 import os
@@ -81,12 +82,16 @@ class Answer(BaseHTTPRequestHandler):
         if m := re.fullmatch(r"/storage/(\d+)", path):
             code, body = (200, self.server.data[int(m[1])]) if token is None else (401, b"the token was sent on")
             kind = self.server.zip.pop(0) if self.server.zip else ""
+            if (m := re.fullmatch(r"bytes=(\d+)-(\d+)", self.headers.get("Range") or "")) and code == 200 and kind != "whole":
+                code, body = 206, body[int(m[1]):int(m[2]) + 1]
+            if kind == "busy":
+                code, body = 503, b""
             short, slow = len(body) // 2 if kind == "cut" else 0, kind == "slow"
         elif token != "Bearer fixture-token":
             code, body = 401, b"{}"
         elif m := re.fullmatch(r"actions/artifacts/(\d+)/zip", path):
-            code, headers, body = 302, {"Location": f"/storage/{m[1]}"}, b""
-            if self.server.zip and self.server.zip[0] not in ("cut", "slow"):
+            code, headers, body = 302, {"Location": f"http://127.0.0.1:{self.server.server_port}/storage/{m[1]}"}, b""
+            if self.server.zip and self.server.zip[0] not in ("", "cut", "slow", "whole", "busy"):
                 code, headers, body = self.server.zip.pop(0), {}, b""
         else:
             code, body = 200, json.dumps(self.server.read(path, parse_qs(url.query))).encode()
@@ -168,17 +173,13 @@ class LeanCopy(unittest.TestCase):
         (self.temp / "check-source").mkdir(parents=True)
         script = (ROOT / ".github/check_source.py").read_text(encoding="utf-8")
         for name, value in constants.items():
-            script, found = re.subn(rf"(?m)^{name} = \d+", f"{name} = {value}", script)
+            script, found = re.subn(rf"(?m)^((?:PARTS, )?{name} = (?:\d+, )?)\d+", rf"\g<1>{value}", script)
             self.assertEqual(found, 1)
         (self.temp / "check-source/check_source.py").write_text(script.replace("time.sleep(", "abs("))
         self.github.calls.clear()
-        saved = self.shell(named(CHECK, "Saved Lean copy"), self.mnt)["saved"]
-        log = self.log
-        self.assertEqual(sorted(str(p.relative_to(self.mnt)) for p in self.mnt.rglob("*")), ["fc"], "unpacked too early")
-        self.assertEqual((self.temp / "lean.zip").exists(), saved == "1")
-        hit = saved == "1" and self.shell(named(CHECK, "Unpack the saved Lean copy"), self.mnt).get("hit") == "true"
-        self.log = log + self.log
+        hit = self.shell(named(CHECK, "Saved Lean copy"), self.mnt)["saved"] == "1"
         self.assertFalse((self.temp / "lean.zip").exists())
+        self.assertEqual(sorted(p.name for p in self.mnt.iterdir()), ["elan", "fc"] if hit else ["fc"])  # nothing else
         if not hit:
             self.assertIn("::warning::Lean is installed", self.log)
             self.assertEqual([p.name for p in self.mnt.rglob("*")], ["fc"])
@@ -221,11 +222,23 @@ class LeanCopy(unittest.TestCase):
 
     def test_a_download_that_fails(self):
         self.github.offer(self.good)
-        for failures, hit in ((["cut"], True), ([502], True), (["cut", "cut"], False), ([429, 503], False), ([410, 410], False)):
+        for failures, hit in ((["cut"], True), (["busy", "cut"], True), ([502], True), (["cut"] * 3, True), (["cut"] * 6, False),
+                              (["whole"] * 6, False), ([429, 503], False), ([410, 410], False)):
             with self.subTest(failures=failures):
                 self.github.zip = list(failures)
                 self.assertEqual(self.check(), hit, self.log)
                 self.assertEqual(self.github.zip, [])
+
+    def test_a_download_in_parts(self):
+        self.github.offer(self.good)
+        parts = -(-len(self.good) // 100)
+        self.assertGreater(parts, 3)
+        for failures, asked in (([], parts), (["cut", "", "busy"], parts + 2)):
+            with self.subTest(failures=failures):
+                self.github.zip = list(failures)
+                self.assertTrue(self.check(PART_BYTES="100"), self.log)
+                self.assertEqual(sum(call.startswith("/storage") for call in self.github.calls), asked)
+                self.assertEqual(sum(call.endswith("/zip") for call in self.github.calls), 1)
 
     def test_a_slow_download_ends(self):
         self.github.offer(self.good)
@@ -266,7 +279,7 @@ class LeanCopy(unittest.TestCase):
             self.assertIn("more after its end", self.log)
 
     def test_a_last_header_that_tar_alone_reads(self):
-        """Python takes it for the archive's end; GNU tar makes its link, and says by its exit code that it isn't right."""
+        """Python's tarfile takes it for the archive's end; GNU tar would make its link."""
         link = tarfile.TarInfo("elan/x")
         link.type, link.linkname = tarfile.SYMTYPE, "/etc"
         header = bytearray(link.tobuf(tarfile.USTAR_FORMAT))
@@ -287,22 +300,54 @@ class LeanCopy(unittest.TestCase):
                 self.github.offer(data)
                 self.assertFalse(self.check())
                 self.assertIn("the saved copy is not used", self.log)
-                # and if it could not be unpacked all the same
-                shutil.rmtree(self.mnt)
-                (self.mnt / "fc/.lake").mkdir(parents=True)
-                (self.temp / "lean.zip").write_bytes(data)
-                self.assertEqual(self.shell(named(CHECK, "Unpack the saved Lean copy"), self.mnt), {})
-                self.assertIn("could not be unpacked", self.log)
-                self.assertEqual([p.name for p in self.mnt.rglob("*")], ["fc"])
+
+    def test_tar_gets_only_what_was_checked(self):
+        """A good entry, a refused one and another, each a megabyte: tar never hears of the last two."""
+        spec = importlib.util.spec_from_file_location("check_source", ROOT / ".github/check_source.py")
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        data, out = io.BytesIO(), io.BytesIO()
+        with tarfile.open(fileobj=data, mode="w", format=tarfile.PAX_FORMAT) as tar:
+            for name in ("elan/good", "elan/../../bad", "elan/after"):
+                member = tarfile.TarInfo(name)
+                member.size = 1 << 20
+                tar.addfile(member, io.BytesIO(bytes(member.size)))
+        with self.assertRaises(ValueError):
+            module.stays_inside(module.Checked(io.BytesIO(data.getvalue()), out))
+        self.assertIn(b"elan/good", out.getvalue())
+        self.assertNotIn(b"bad", out.getvalue())
+        # the same behind a header that Python takes for the archive's end, and tar only skips
+        tar = data.getvalue()
+        start = tar.index(b"elan/../../bad")
+        broken, out = bytearray(tar), io.BytesIO()
+        broken[start + 108:start + 116], broken[start + 148:start + 156] = b"zzzzzzz\0", b" " * 8
+        broken[start + 148:start + 156] = b"%06o\0 " % sum(broken[start:start + 512])
+        with self.assertRaisesRegex(ValueError, "more after its end"):
+            module.stays_inside(module.Checked(io.BytesIO(bytes(broken)), out))
+        self.assertNotIn(b"bad", out.getvalue())
+        out = io.BytesIO()
+        with zipfile.ZipFile(io.BytesIO(self.good)) as good:
+            tar = subprocess.run(["zstd", "-dc"], input=good.read("lean.tar.zst"), capture_output=True, check=True).stdout
+        module.stays_inside(module.Checked(io.BytesIO(tar), out))
+        self.assertEqual(out.getvalue(), tar)
+
+    def test_a_place_already_taken(self):
+        self.github.offer(self.good)
+        shell = self.shell
+
+        def taken(step, folder, **env):
+            (folder / "fc/.lake/old").mkdir(parents=True)
+            return shell(step, folder, **env)
+        self.shell = taken
+        self.assertFalse(self.check())
 
     def test_the_check_uses_nothing_else(self):
         self.assertNotIn("actions/cache", json.dumps(CHECK))
         names = [step.get("name") for step in CHECK]
         first = names.index("Saved Lean copy")
-        self.assertEqual(names[first:first + 3], ["Saved Lean copy", "Unpack the saved Lean copy", "Lean toolchain and Mathlib cache"])
-        self.assertEqual(CHECK[first + 1]["if"], "steps.lint.outputs.ok == '1' && steps.lean.outputs.saved == '1'")
+        self.assertEqual(names[first:first + 2], ["Saved Lean copy", "Lean toolchain and Mathlib cache"])
         self.assertEqual(CHECK[first]["env"]["COMMIT"], "${{ steps.fc.outputs.commit }}")
-        self.assertEqual(CHECK[first + 2]["env"], {"HIT": "${{ steps.unpack.outputs.hit }}"})
+        self.assertEqual(CHECK[first + 1]["env"], {"HIT": "${{ steps.lean.outputs.saved }}"})
 
     def test_the_saver(self):
         self.assertEqual(WARM["permissions"], {"contents": "read", "actions": "read"})

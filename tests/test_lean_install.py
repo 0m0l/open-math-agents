@@ -92,12 +92,12 @@ class LeanInstall(unittest.TestCase):
 
     def test_a_saved_copy_installs_nothing(self):
         self.saved_copy()
-        self.assertEqual(self.job(hit="true"), ("accepted", True))
+        self.assertEqual(self.job(hit="1"), ("accepted", True))
         self.assertEqual([self.count(name) for name in ("curl", "elan", "lake", "start", "check")], [0, 0, 0, 1, 1])
         self.assertEqual((self.tmp / "path").read_text(), f"{self.tmp}/mnt/elan/bin\n")
 
     def test_without_a_copy_lean_is_installed(self):
-        for hit in ("", "false"):
+        for hit in ("", "0"):
             with self.subTest(hit=hit):
                 self.assertEqual(self.job(hit=hit), ("accepted", True))
                 self.assertEqual(self.count("lake"), 1)
@@ -120,9 +120,9 @@ class LeanInstall(unittest.TestCase):
                 self.assertEqual((self.count(name), self.count("check")), (4, 0))
 
     def test_a_lean_that_does_not_start_is_a_fault(self):
-        self.assertEqual(self.job(hit="true"), ("fault", False))  # no lake at all
+        self.assertEqual(self.job(hit="1"), ("fault", False))  # no lake at all
         self.saved_copy()
-        for hit in ("true", ""):
+        for hit in ("1", ""):
             with self.subTest(hit=hit):
                 self.assertEqual(self.job(hit=hit, start=1), ("fault", False))
                 self.assertEqual((self.count("start"), self.count("check")), (1, 0))

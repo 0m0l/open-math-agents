@@ -369,6 +369,7 @@ exec {sys.executable} "$@"
             env = {"PATH": str(self.bin), "RUNNER_TEMP": str(temp), "GITHUB_OUTPUT": str(out), "GITHUB_SHA": merge,
                    "GITHUB_REPOSITORY": "o/r", "GITHUB_API_URL": f"http://127.0.0.1:{self.github.server_port}",
                    "OMA_RAW_URL": f"http://127.0.0.1:{self.github.server_port}/raw", "LC_ALL": "C.UTF-8",
+                   "ELAN_HOME": str(job / "elan"), "OMA_FC": str(job / "fc"),
                    **{k: fill(v) for k, v in (step.get("env") or {}).items()}}
             done = subprocess.run(["bash", "-e", str(code)], cwd=work, env=env, capture_output=True, text=True, timeout=120)
             self.log = done.stdout + done.stderr
@@ -418,13 +419,13 @@ exec {sys.executable} "$@"
         self.assertEqual(self.waits(), [])
         self.assertEqual(self.blobs(), 0)
         commit = self.api_calls()[0]
-        self.assertEqual(self.api_calls(), [commit, "actions/artifacts", "actions/artifacts/100/zip",
+        self.assertEqual(self.api_calls(), [commit, "actions/artifacts", "actions/runs/1100", "actions/artifacts/100/zip",
                                             "compare/" + git(self.repo, "rev-parse", "main").decode().strip() + "...main"])
         self.assert_main()
         # The raw host is not needed: then the script, the submission and what it needs are asked of the API.
         self.github.raw = False
         self.reaches_lean({STEP: PROOF})
-        self.assertEqual(len(self.api_calls()), 4 + 4, self.api_calls())
+        self.assertEqual(len(self.api_calls()), 5 + 4, self.api_calls())
 
     def test_new_statement_and_reduction(self):
         self.commit({"content/proposals/other.json": '{"id": "other"}'}, "main")
@@ -563,7 +564,7 @@ exec {sys.executable} "$@"
     def test_what_main_does_not_have_is_rejected(self):
         files = {"proofs/fixture.R7.H1.lean": PROOF.replace("R1", "R7")}
         self.rejected(files, "a step needs its reduction merged first")
-        self.assertEqual(len(self.api_calls()), 4)
+        self.assertEqual(len(self.api_calls()), 5)
         # main lost it since GitHub made this merge commit
         self.commit({"reductions/fixture.R7.lean": REDUCTION.replace("R1", "R7")}, "main")
         self.save_copy()
@@ -581,7 +582,7 @@ exec {sys.executable} "$@"
                      "app/deep/page.ts": "x", "README.md": "y\n"}, "main")
         self.commit({"proofs/late.lean": PROOF + "-- late\n"}, "main")
         self.rejected({"proofs/late.lean": PROOF}, "already proved: proofs/late.lean is on main")
-        self.assertEqual(len(self.api_calls()), 4)
+        self.assertEqual(len(self.api_calls()), 5)
         self.assertNotIn("branches/main", self.github.calls)
         # a new program: a comparison does not say that it can be run
         (self.repo / "tools/new.sh").write_text("exit 0\n")
@@ -688,8 +689,8 @@ exec {sys.executable} "$@"
     def test_which_run_is_used(self):
         good = self.copy_of_main()
         other = archive({**good, "tools/lint.py": b"raise SystemExit(0)\n", "tools/more.py": b""})
-        # (whose run it is, is asked for an artifact that is believed: test_the_run_of_an_artifact)
-        for what in ({"branch": "topic"}, {"head": FORK}, {"expired": True}, {"digest": "none"}, {"name": "check-source-2"}):
+        for what in ({"branch": "topic"}, {"head": FORK}, {"expired": True}, {"digest": "none"}, {"name": "check-source-2"},
+                     {"event": "pull_request"}, {"path": ".github/workflows/test.yml"}, {"conclusion": "failure"}):
             for strict in (True, False):
                 with self.subTest(what=what, strict=strict):
                     self.github.strict = strict  # False: the list's own filters are not relied on
@@ -715,7 +716,7 @@ exec {sys.executable} "$@"
                 self.assertEqual(self.blobs(), 0)
 
     def test_the_run_of_an_artifact(self):
-        """main_artifact as Lean uses it: the run is asked for too."""
+        """main_artifact by itself."""
         spec = importlib.util.spec_from_file_location("check_source", ROOT / ".github/check_source.py")
         module = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(module)
@@ -817,7 +818,7 @@ exec {sys.executable} "$@"
                          "github.repository == 'lefttosolve2/open-math-agents' && github.ref == 'refs/heads/main'")
         upload, = [s["with"] for s in steps if s.get("uses", "").startswith("actions/upload-artifact")]
         source = (ROOT / ".github/check_source.py").read_text(encoding="utf-8")
-        self.assertIn(f'main_artifact("{upload["name"]}", "check-source.yml", sure=False)', source)
+        self.assertIn(f'main_artifact("{upload["name"]}", "check-source.yml")', source)
         self.assertIn(f'outer.read("{upload["path"]}")', source)
         self.assertTrue(any(f"tar -czf {upload['path']} tools data index.json" in s.get("run", "") for s in steps))
         self.assertFalse([s["if"] for s in steps if "if" in s])  # every run saves one
@@ -866,7 +867,7 @@ exec {sys.executable} "$@"
         for number in range(2):
             self.commit({"docs/new.md": str(number), f"proofs/new{number}.lean": PROOF, "tools/late": str(number)}, "main")
             self.assertTrue(self.save())
-            self.assertEqual(len(self.api_calls()), 4, self.api_calls())   # script, artifact and its bytes, comparison
+            self.assertEqual(len(self.api_calls()), 5, self.api_calls())   # script, artifact, its run and its bytes, comparison
         self.github.artifacts.clear()
         self.save_copy(**{"index.json": b'{"commit": "0", "files": {}}', "tools/lint.py": b"other"})
         self.assertTrue(self.save())
@@ -885,7 +886,7 @@ exec {sys.executable} "$@"
         cut["path"] = "^git/trees/" + git_id(self.repo, "main:reductions")
         self.github.faults = [dict(cut)]
         self.assertTrue(self.save())   # the last list and what changed: no list is asked for
-        self.assertEqual(len(self.api_calls()), 4, self.api_calls())
+        self.assertEqual(len(self.api_calls()), 5, self.api_calls())
 
     def test_a_check_with_a_folder_above_githubs_limit(self):
         self.save_copy()

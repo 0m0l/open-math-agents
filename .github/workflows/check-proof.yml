@@ -23,7 +23,7 @@ jobs:
     # An empty setting never suppresses a job. Another head of this PR follows the usual route.
     if: vars.OMA_CHECK_PROOF != 'off' && !contains(vars.BATCH_HF_HOLD || '', format('|{0}@{1}|', github.event.pull_request.number, github.event.pull_request.head.sha)) && !startsWith(github.event.pull_request.title, '[infra]') && !startsWith(github.event.pull_request.title, '[batch]')
     runs-on: ubuntu-latest
-    # Above every limit inside (15 min of waiting for GitHub + 4 min for Lean's saved copy + ~20 min to install Lean
+    # Above every limit inside (15 min of waiting for GitHub + ~6 min for Lean's saved copy + ~20 min to install Lean
     # without one + 20 min to build the imports + 30 min for the proof), so a slow proof always ends with a verdict: a
     # job killed by this limit counts as cancelled and would get none.
     timeout-minutes: 100
@@ -149,9 +149,9 @@ jobs:
             sleep $((i * 20 + RANDOM % 20))
           done
           git checkout -q FETCH_HEAD
-      # As warm-lean-cache.yml saved it on main: an artifact of its run there, compared with the SHA-256 GitHub keeps of it
-      # before its archive is read, and unpacked only if every file and link in it stays in the two folders below. Any
-      # other outcome: Lean is installed.
+      # As warm-lean-cache.yml saved it on main: an artifact of its run there. Its SHA-256 is compared with the one GitHub
+      # keeps of it before it is read; it is unpacked into a new folder while every file and link in it is checked, and
+      # moved into place only when all of it was good. Any other outcome: Lean is installed.
       - name: Saved Lean copy
         if: steps.lint.outputs.ok == '1'
         id: lean
@@ -159,28 +159,16 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           COMMIT: ${{ steps.fc.outputs.commit }}
         run: python3 -I "$RUNNER_TEMP/check-source/check_source.py" lean "$COMMIT"
-      - name: Unpack the saved Lean copy
-        if: steps.lint.outputs.ok == '1' && steps.lean.outputs.saved == '1'
-        id: unpack
-        run: |
-          set -o pipefail
-          if unzip -p "$RUNNER_TEMP/lean.zip" lean.tar.zst | zstd -dc | tar -xf - -C /mnt/oma elan fc/.lake; then
-            echo "hit=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "::warning::Lean is installed (its saved copy could not be unpacked)"
-            rm -rf "$ELAN_HOME" "$OMA_FC/.lake"
-          fi
-          rm -f "$RUNNER_TEMP/lean.zip"
       - name: Lean toolchain and Mathlib cache
         if: steps.lint.outputs.ok == '1'
         env:
-          HIT: ${{ steps.unpack.outputs.hit }}
+          HIT: ${{ steps.lean.outputs.saved }}
         run: |
           echo "$ELAN_HOME/bin" >> "$GITHUB_PATH"
           # The restored tree is complete (the warm job refuses to save one that would need building): nothing to fetch.
           # Either way Lean must start here: later, a Lean that can't start would look like a proof that doesn't compile.
           starts() { cd "$OMA_FC" && "$ELAN_HOME/bin/lake" env lean --version; }
-          if [ "$HIT" = true ]; then starts; echo "toolchain, Mathlib and formal-conjectures libraries restored"; exit 0; fi
+          if [ "$HIT" = 1 ]; then starts; echo "toolchain, Mathlib and formal-conjectures libraries restored"; exit 0; fi
           # No copy of this pin yet (just changed): install and download, as the warm job does.
           # Downloads from GitHub and Azure fail now and then (504s): retry each one before giving up.
           retry() { for i in 1 2 3 4; do "$@" && return 0; echo "attempt $i failed: $*"; sleep $((i * 20)); done; return 1; }
