@@ -172,10 +172,13 @@ jobs:
           # No copy of this pin yet (just changed): install and download, as the warm job does.
           # Downloads from GitHub and Azure fail now and then (504s): retry each one before giving up.
           retry() { for i in 1 2 3 4; do "$@" && return 0; echo "attempt $i failed: $*"; sleep $((i * 20)); done; return 1; }
-          if [ ! -x "$ELAN_HOME/bin/lake" ]; then
-            retry curl -sSfL --retry 3 https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -o /tmp/elan-init.sh
-            retry sh /tmp/elan-init.sh -y --default-toolchain none
-          fi
+          # elan 4.5.0 by its SHA-256 (elan-init.sh would take whatever release is the latest)
+          elan() {
+            curl -sSfL --retry 3 https://github.com/leanprover/elan/releases/download/v4.5.0/elan-x86_64-unknown-linux-gnu.tar.gz -o "$RUNNER_TEMP/elan.tar.gz" &&
+              echo "797beeb1244d07a6887942f85b32b5c03339c5a69adbb24ffa6ca747eb6bd5e4  $RUNNER_TEMP/elan.tar.gz" | sha256sum -c - &&
+              tar -xzf "$RUNNER_TEMP/elan.tar.gz" -C "$RUNNER_TEMP" elan-init && "$RUNNER_TEMP/elan-init" -y --default-toolchain none
+          }
+          if [ ! -x "$ELAN_HOME/bin/lake" ]; then retry elan; fi
           cd "$OMA_FC" && retry "$ELAN_HOME/bin/lake" exe cache get
           starts
       - name: Compile and audit axioms

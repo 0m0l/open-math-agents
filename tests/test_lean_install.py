@@ -2,6 +2,7 @@
 """check-proof without a saved Lean copy: Lean is installed, and an install that fails is a fault, never a verdict on the
 submission. Runs the workflow's own steps, in its order, with stand-ins for curl, elan and lake.
 Usage: python3 tests/test_lean_install.py"""
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -25,8 +26,9 @@ if [ "$left" -gt 0 ]; then echo $((left - 1)) > "$FAIL/$name"; echo "$name: refu
 '''
 # (`lake env lean --version` fails when $FAIL/start is there)
 LAKE = "#!/bin/bash\n" + "if [ \"$1\" = env ]; then echo \"start $*\" >> \"$CALLS\"; [ ! -e \"$FAIL/start\" ]; exit; fi\n" + FAILS + "[ \"$PWD\" = \"$OMA_FC\" ] || exit 9\nmkdir -p .lake/packages && touch .lake/packages/mathlib\n"
-ELAN = "NAME=elan\n" + FAILS + "mkdir -p \"$ELAN_HOME/bin\" && cp \"$STANDINS/lake\" \"$ELAN_HOME/bin/lake\"\n"
-CURL = "#!/bin/bash\n" + FAILS + "while [ $# -gt 0 ]; do [ \"$1\" != -o ] || out=$2; shift; done; cp \"$STANDINS/elan-init.sh\" \"$out\"\n"
+ELAN = "#!/bin/bash\nNAME=elan\n" + FAILS + "mkdir -p \"$ELAN_HOME/bin\" && cp \"$STANDINS/lake\" \"$ELAN_HOME/bin/lake\"\n"
+CURL = "#!/bin/bash\n" + FAILS + "while [ $# -gt 0 ]; do [ \"$1\" != -o ] || out=$2; shift; done; cp \"$STANDINS/elan.tar.gz\" \"$out\"\n"
+PINNED = re.compile(r"[0-9a-f]{64}")
 
 
 def named(name):
@@ -41,9 +43,11 @@ class LeanInstall(unittest.TestCase):
         self.tmp = Path(scratch.name)
         for folder in ("bin", "fail", "work/tools", "mnt/fc"):
             (self.tmp / folder).mkdir(parents=True)
-        for name, text in (("curl", CURL), ("lake", LAKE), ("elan-init.sh", ELAN)):
+        for name, text in (("curl", CURL), ("lake", LAKE), ("elan-init", ELAN)):
             (self.tmp / "bin" / name).write_text(text)
             (self.tmp / "bin" / name).chmod(0o755)
+        subprocess.run(["tar", "-czf", "elan.tar.gz", "elan-init"], cwd=self.tmp / "bin", check=True)
+        self.digest = hashlib.sha256((self.tmp / "bin/elan.tar.gz").read_bytes()).hexdigest()
         self.calls = self.tmp / "calls"
         # The compile step's own tools, reduced to a mark: it ran.
         self.check = self.tmp / "work/tools/check.sh"
@@ -55,7 +59,7 @@ class LeanInstall(unittest.TestCase):
     def step(self, name, **env):
         code = re.sub(r"\$\{\{ github\.event\.pull_request\.number \}\}", "7", named(name)["run"])
         self.assertNotIn("${{", code)
-        code = code.replace("/tmp/elan-init.sh", str(self.tmp / "elan-init.sh")).replace("sleep ", "echo sleep >> \"$CALLS\"; : ")
+        code = PINNED.sub(self.digest, code).replace("sleep ", "echo sleep >> \"$CALLS\"; : ")
         # as GitHub runs a step that names no shell: bash -e
         done = subprocess.run(["bash", "-e", "-c", code], cwd=self.tmp / "work", capture_output=True, text=True, timeout=60, env={
             "PATH": f"{self.tmp / 'bin'}:{os.environ['PATH']}", "GITHUB_PATH": str(self.tmp / "path"), "LC_ALL": "C.UTF-8",
@@ -118,6 +122,19 @@ class LeanInstall(unittest.TestCase):
                 (self.tmp / "mnt/elan/bin/lake").unlink(missing_ok=True)
                 self.assertEqual(self.job(**{name: 99}), ("fault", False))
                 self.assertEqual((self.count(name), self.count("check")), (4, 0))
+
+    def test_another_installer_is_never_run(self):
+        self.digest = "0" * 64
+        self.assertEqual(self.job(), ("fault", False))
+        self.assertEqual([self.count(name) for name in ("curl", "elan", "lake", "check")], [4, 0, 0, 0])
+
+    def test_both_workflows_pin_the_same_installer(self):
+        warm = yaml.safe_load((ROOT / ".github/workflows/warm-lean-cache.yml").read_text(encoding="utf-8"))["jobs"]["warm"]["steps"]
+        saver, = [step["run"] for step in warm if step.get("id") == "build"]
+        pins = [re.search(r"(?ms)^elan\(\) \{\n.*?^\}$", code)[0] for code in (saver, named(INSTALL)["run"])]
+        self.assertEqual(pins[0], pins[1])
+        self.assertEqual(len(PINNED.findall(pins[0])), 1)
+        self.assertRegex(pins[0], r"/releases/download/v\d+\.\d+\.\d+/")
 
     def test_a_lean_that_does_not_start_is_a_fault(self):
         self.assertEqual(self.job(hit="1"), ("fault", False))  # no lake at all

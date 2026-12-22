@@ -16,7 +16,9 @@ import tarfile
 import tempfile
 import threading
 import time
+import types
 import unittest
+import unittest.mock
 from urllib.parse import parse_qs, urlsplit
 import zipfile
 
@@ -165,6 +167,12 @@ class LeanCopy(unittest.TestCase):
                 out.addfile(member, io.BytesIO())
         return self.zip(subprocess.run(["zstd", "-q"], input=data.getvalue() + end, capture_output=True, check=True).stdout)
 
+    def module(self):
+        spec = importlib.util.spec_from_file_location("check_source", ROOT / ".github/check_source.py")
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        return module
+
     def check(self, **constants):
         """The check's two steps: was the copy used? Without it, neither folder is there."""
         shutil.rmtree(self.mnt, ignore_errors=True)
@@ -263,6 +271,8 @@ class LeanCopy(unittest.TestCase):
                 "a folder that is a link": [("fc/.lake", link, "../elan")],
                 "a file through a link": [("elan/a", link, "../fc/.lake"), ("elan/a/x", file, "")],
                 "a link in place of a folder": [("elan/a/x", file, ""), ("elan/a", link, "../fc/.lake")],
+                "a folder in place of a link": [("elan/a", link, "../fc/.lake"), ("elan/a", folder, "")],
+                "a folder through a link": [("elan/a", link, "../fc/.lake"), ("elan/a/b/c", folder, "")],
                 "a hard link outside": [("elan/x", hard, "/etc/passwd")], "a hard link above": [("elan/x", hard, "../x")],
                 "a hard link to a link": [("elan/a", link, "lake"), ("elan/x", hard, "elan/a")],
                 "a file twice": [("elan/lake", file, "")], "a pipe": [("elan/x", tarfile.FIFOTYPE, "")],
@@ -303,9 +313,7 @@ class LeanCopy(unittest.TestCase):
 
     def test_tar_gets_only_what_was_checked(self):
         """A good entry, a refused one and another, each a megabyte: tar never hears of the last two."""
-        spec = importlib.util.spec_from_file_location("check_source", ROOT / ".github/check_source.py")
-        module = importlib.util.module_from_spec(spec)
-        spec.loader.exec_module(module)
+        module = self.module()
         data, out = io.BytesIO(), io.BytesIO()
         with tarfile.open(fileobj=data, mode="w", format=tarfile.PAX_FORMAT) as tar:
             for name in ("elan/good", "elan/../../bad", "elan/after"):
@@ -330,6 +338,40 @@ class LeanCopy(unittest.TestCase):
             tar = subprocess.run(["zstd", "-dc"], input=good.read("lean.tar.zst"), capture_output=True, check=True).stdout
         module.stays_inside(module.Checked(io.BytesIO(tar), out))
         self.assertEqual(out.getvalue(), tar)
+
+    def test_a_link_in_the_way_is_refused_at_once(self):
+        """The file through a link, and the link in place of a folder: tar never hears of either."""
+        module = self.module()
+        file, link, target = tarfile.REGTYPE, tarfile.SYMTYPE, "../fc/.lake"
+        for first, second in ((("elan/a", link, target), ("elan/a/second", file, "")),
+                              (("elan/a/second", file, ""), ("elan/a", link, target))):
+            with self.subTest(first=first[0]):
+                data, out = io.BytesIO(), io.BytesIO()
+                with tarfile.open(fileobj=data, mode="w", format=tarfile.PAX_FORMAT) as tar:
+                    for name, kind, to in (first, ("elan/between", file, ""), second):
+                        member = tarfile.TarInfo(name)
+                        member.type, member.linkname, member.size = kind, to, (1 << 20) * (name == "elan/between")
+                        tar.addfile(member, io.BytesIO(bytes(member.size)))
+                with self.assertRaisesRegex(ValueError, "is not a file, folder or link"):
+                    module.stays_inside(module.Checked(io.BytesIO(data.getvalue()), out))
+                self.assertIn(b"elan/between", out.getvalue())
+                self.assertNotIn(target.encode() if second[1] == link else b"second", out.getvalue())
+
+    def test_free_space(self):
+        self.github.offer(self.good)
+        self.assertFalse(self.check(LEAN_TREE="9" * 15))   # its tree would not fit
+        self.assertIn("not enough free space", self.log)
+        self.assertFalse([call for call in self.github.calls if call.endswith("/zip")])
+        module = self.module()
+        dest, home = Path("/temp/lean.zip"), Path("/mnt/elan")
+        for devices, free, fits in (((1, 2), (100, 350), True), ((1, 2), (99, 350), False), ((1, 2), (100, 349), False),
+                                    ((1, 1), (450, 450), True), ((1, 1), (449, 449), False)):
+            with self.subTest(devices=devices, free=free), \
+                    unittest.mock.patch.object(module.os, "stat", lambda path: types.SimpleNamespace(
+                        st_dev=devices[path == home.parent])), \
+                    unittest.mock.patch.object(module.shutil, "disk_usage", lambda path: types.SimpleNamespace(
+                        free=free[path == home.parent])):
+                self.assertEqual(module.room(100, dest, home), fits)
 
     def test_a_place_already_taken(self):
         self.github.offer(self.good)

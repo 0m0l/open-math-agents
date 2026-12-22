@@ -94,6 +94,7 @@ class GitHub(ThreadingHTTPServer):
         super().__init__(("127.0.0.1", 0), Answer)
         self.repo, self.faults, self.calls, self.commit_edit, self.left, self.limit = repo, [], [], None, 14000, 15000
         self.artifacts, self.strict = [], True  # rows with their run and bytes
+        self.first = False  # of a long comparison, the first 250 commits instead of the last
         self.raw, self.tip = True, "main"  # does the raw host answer?; what the branch main is for the API
         threading.Thread(target=self.serve_forever, daemon=True).start()
 
@@ -148,12 +149,15 @@ class GitHub(ThreadingHTTPServer):
             return next(a["run"] for a in self.artifacts if a["run"]["id"] == int(m[1]))
         if m := re.fullmatch(r"compare/(\w+)\.\.\.(\w+)", path):
             head = rev(self.tip if m[2] == "main" else m[2])
-            describe = lambda sha: {"sha": sha, "commit": {"tree": {"sha": rev(sha + "^{tree}")}}, "parents": [
-                {"sha": parent} for parent in git(self.repo, "rev-parse", sha + "^@").decode().split()]}
-            commits = git(self.repo, "rev-list", "--reverse", f"{m[1]}..{head}").decode().split()
+            described = lambda *which: [
+                {"sha": sha, "commit": {"tree": {"sha": tree}}, "parents": [{"sha": parent} for parent in parents]}
+                for sha, tree, *parents in map(str.split, git(self.repo, "log", "--reverse", "--format=%H %T %P", *which)
+                                               .decode().splitlines())]
+            commits = described(f"{m[1]}..{head}")
             files = self.changed(m[1], head)[:300]
-            return {"status": "ahead" if commits else "identical", "base_commit": describe(m[1]),
-                    "commits": [describe(sha) for sha in commits[-250:]], "files": files}
+            return {"status": "ahead" if commits else "identical", "base_commit": described("-1", m[1])[0], "files": files,
+                    "permalink_url": f"https://github.com/o/r/compare/o:{rev(m[1])[:7]}...o:{head[:7]}",
+                    "commits": commits[:250] if self.first else commits[-250:]}
         if m := re.fullmatch(r"actions/runs/(\d+)/artifacts", path):
             return {"artifacts": [a["row"] for a in self.artifacts if a["run"]["id"] == int(m[1])]}
         if m := re.fullmatch(r"blob-storage/(\d+)", path):
@@ -615,6 +619,19 @@ exec {sys.executable} "$@"
         self.commit({f"proofs/more{n}.lean": f"{n}\n" for n in range(301)}, "main")   # one commit: main's own lists
         self.rejected({STEP: PROOF}, "already proved: proofs/fixture.lean is on main")
         self.assertIn("branches/main", self.github.calls)
+
+    def test_more_commits_than_a_comparison_gives(self):
+        """GitHub gives the last 250, as documented. If it ever gave others, the last of them is not main's: main itself is asked."""
+        for part in range(2):   # (more than 300 files in all: it is asked in parts)
+            for n in range(130):
+                git(self.repo, "commit", "-q", "--allow-empty", "-m", str(n))
+            self.commit({f"proofs/many{part}-{n}.lean": f"{part} {n}\n" for n in range(200)}, "main")
+        self.commit({"proofs/fixture.lean": PROOF}, "main")
+        for first in (False, True):
+            with self.subTest(first=first):
+                self.github.first = first
+                self.rejected({STEP: PROOF}, "already proved: proofs/fixture.lean is on main")
+                self.assertEqual("branches/main" in self.github.calls, first)
 
     def test_a_link_stays_text(self):
         target = "../../../etc/passwd"

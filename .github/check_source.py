@@ -59,6 +59,7 @@ NOT_WHOLE = (KeyError, ValueError, RuntimeError, OSError, EOFError, zipfile.BadZ
 SHORT = 60  # for what a check can do without
 LEAN_SECONDS = 240  # for the saved copy of Lean, 3.3 GB: both tries
 PARTS, PART_BYTES = 8, 67108864  # downloaded at a time, and the size of one
+LEAN_TREE = 3.5  # times the size of its archive, unpacked (3.35 GB gave 10.9 GB in 163,000 files)
 LEAN_FOLDERS = ("elan", "fc/.lake")  # what it holds
 JSON, RAW = "application/vnd.github+json", "application/vnd.github.raw+json"
 STATE = Path(os.environ.get("RUNNER_TEMP") or "/tmp") / "check-source"
@@ -255,6 +256,9 @@ def changes(base, head, budget):
         raise Unreadable(f"main is {answer['status']}")
     commits = answer["commits"]
     last = commits[-1] if commits else answer["base_commit"]
+    # Of more than 250 commits GitHub gives 250, up to the most recent one (documented, and seen on 22 December).
+    if not last["sha"].startswith(answer["permalink_url"].rpartition(":")[2] or "?"):
+        raise Unreadable("GitHub's comparison ends before main's last commit")
     if len(answer["files"]) < MOST_FILES:
         return answer["files"], last
     known, line, at = {commit["sha"]: commit for commit in commits}, [], last["sha"]
@@ -628,7 +632,7 @@ def unpack_lean(archive, home):
 def stays_inside(stream):
     """Reads Lean's archive: ValueError unless every file and link in it stays in elan/ and fc/.lake/."""
     inside = lambda path: path in LEAN_FOLDERS or path.startswith(tuple(f"{folder}/" for folder in LEAN_FOLDERS))
-    seen, files, links, folders = set(), set(), set(), set()
+    seen, files, folders = set(), set(), set()
     with tarfile.open(fileobj=stream, mode="r|", bufsize=1 << 17) as tar:
         read, last = tar.fileobj.read, [b""]
 
@@ -641,12 +645,12 @@ def stays_inside(stream):
             name, parts, target = member.name, member.name.split("/"), member.linkname.split("/")
             good = inside(name) and not {"", ".", ".."} & set(parts)
             if member.isdir():
+                good = good and name not in seen
                 folders.add(name)
             else:
-                good = good and name not in seen and name not in LEAN_FOLDERS
+                good = good and name not in seen and name not in folders and name not in LEAN_FOLDERS
                 seen.add(name)
                 if member.issym():
-                    links.add(name)
                     up = next((i for i, part in enumerate(target) if part != ".."), len(target))
                     good = (good and target[0] != "" and ".." not in target[up:] and up < len(parts) and
                             inside("/".join(parts[:len(parts) - 1 - up] + [p for p in target[up:] if p not in ("", ".")])))
@@ -656,18 +660,25 @@ def stays_inside(stream):
                 else:
                     good = good and member.isreg()
                     files.add(name)
-            if not good:
-                raise ValueError(f"{name!r} is not a file, folder or link of its two folders")
             while len(parts) > 1 and "/".join(parts[:-1]) not in folders:
                 parts.pop()
                 folders.add("/".join(parts))
+                good = good and "/".join(parts) not in seen  # nothing is written through a link
+            if not good:
+                raise ValueError(f"{name!r} is not a file, folder or link of its two folders")
         # `tar` ends at a block of zeros, but also at a header it can't read: only zeros may stand there and after it.
         while last[0]:
             if last[0].strip(b"\0"):
                 raise ValueError("more after its end")
             noted(512)  # looked at before `stream` is asked for more
-    if through := links & folders:
-        raise ValueError(f"{min(through)!r} is a link and a folder")
+
+
+def room(size, dest, home):
+    """Whether an archive of `size` bytes fits beside `dest`, and its tree beside `home`, at the same time."""
+    needed = {}
+    for folder, part in ((dest.parent, size), (home.parent, size * LEAN_TREE)):
+        needed.setdefault(os.stat(folder).st_dev, [folder, 0])[1] += part
+    return all(shutil.disk_usage(folder).free >= part for folder, part in needed.values())
 
 
 def lean(commit):
@@ -676,6 +687,8 @@ def lean(commit):
     home = Path(os.environ["ELAN_HOME"])
     try:
         found = main_artifact(f"lean-{commit}", "warm-lean-cache.yml")
+        if found and not room(int(found["size_in_bytes"]), dest, home):
+            found, why = None, "not enough free space for the saved copy"
         started, tries = time.monotonic(), 0
         end = started + LEAN_SECONDS
         while found and not saved and tries < 2 and time.monotonic() < end:
