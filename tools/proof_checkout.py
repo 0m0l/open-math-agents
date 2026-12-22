@@ -43,10 +43,36 @@ def lint_prerequisites(submission):
     return paths
 
 
+def prefetch(submission):
+    # A sparse restore can fetch each missing blob separately. Ask the partial
+    # clone's origin for the exact objects together, without checking out links.
+    paths = lint_prerequisites(submission)
+    if not paths:
+        return
+    objects = set()
+    for rev, names in (("HEAD^1", paths), ("HEAD", [submission])):
+        entries = subprocess.check_output([
+            "git", "--literal-pathspecs", "ls-tree", "--format=%(objecttype) %(objectname)",
+            rev, "--", *names
+        ])
+        objects.update(line[5:] for line in entries.splitlines() if line.startswith(b"blob "))
+    if len(objects) < 2:
+        return  # git show can fetch a lone submission itself.
+    # Match Git's own lazy fetch. Negotiating commits can omit blobs we lack.
+    subprocess.run([
+        "git", "-c", "fetch.negotiationAlgorithm=noop", "fetch", "origin",
+        "--no-tags", "--no-write-fetch-head", "--recurse-submodules=no",
+        "--filter=blob:none", "--stdin"
+    ], input=b"\n".join(objects) + b"\n", check=True)
+
+
 if __name__ == "__main__":
     if sys.argv[1] == "--prerequisites":
         _, submission = sys.argv[1:]
         print("\n".join(lint_prerequisites(submission)))
+    elif sys.argv[1] == "--prefetch":
+        _, submission = sys.argv[1:]
+        prefetch(submission)
     elif sys.argv[1] == "--full":
         _, submission = sys.argv[1:]
         # The caller may be in the Formal Conjectures project.

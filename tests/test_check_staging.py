@@ -116,11 +116,22 @@ class CheckStagingTest(unittest.TestCase):
                      ["commit", "-qm", "trusted prerequisites"], ["switch", "-qc", "submission"],
                      ["add", SUBMISSION], ["commit", "-qm", "submission"], ["switch", "-q", "main"],
                      ["merge", "--no-ff", "-qm", "test merge", "submission"],
-                     ["sparse-checkout", "set", "data", "tools"]):
+                     ["config", "uploadpack.allowFilter", "true"]):
             self.run_checked(git + args, self.repo)
+        origin = self.repo
+        self.repo = origin.parent / "sparse"
+        self.run_checked(git + ["clone", "-q", "--depth=2", "--filter=blob:none", "--no-checkout",
+                                origin.as_uri(), str(self.repo)], origin)
+        self.run_checked(git + ["sparse-checkout", "set", "data", "tools"], self.repo)
+        self.run_checked(git + ["checkout", "-q"], self.repo)
+        helper = ["python3", "-I", "tools/proof_checkout.py"]
+        self.run_checked(helper + ["--prefetch", SUBMISSION], self.repo)
+        # Both the submitted bytes and the lint inputs must now be local.
         (self.repo / SUBMISSION).parent.mkdir()
-        (self.repo / SUBMISSION).write_text(PROOF, encoding="utf-8")
-        self.run_checked(["python3", "-I", "tools/proof_checkout.py", SUBMISSION], self.repo)
+        blob = subprocess.check_output(["git", "--no-lazy-fetch", "show", f"HEAD:{SUBMISSION}"], cwd=self.repo)
+        self.assertEqual(blob, PROOF.encode())
+        (self.repo / SUBMISSION).write_bytes(blob)
+        self.run_checked(helper + [SUBMISSION], self.repo, GIT_NO_LAZY_FETCH="1")
         self.assertTrue((self.repo / "statements/staging-fixture.lean").is_file())
         self.assertFalse((self.repo / "reductions/build-only.lean").exists())
         self.check_proof(OMA_CHECK_GIT_SOURCE="1")
