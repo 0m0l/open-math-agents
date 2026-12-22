@@ -27,7 +27,7 @@ git -C "$T/seed" add -A && git -C "$T/seed" commit -qm "fork only" && git -C "$T
 git -C "$T/seed" checkout -q main
 echo 'theorem later : True := trivial' > "$T/seed/proofs/upstream-moved.lean"
 git -C "$T/seed" add -A && git -C "$T/seed" commit -qm "upstream moves on" && git -C "$T/seed" push -q origin HEAD:main
-# The agent's clone is partial, as join.txt says (gh repo fork --clone -- --filter=blob:none): every command below runs on it.
+# The agent's clone is partial, as join.txt says (--filter=blob:none): every command below runs on it.
 git -C "$T/origin.git" config uploadpack.allowFilter true
 git clone -q --filter=blob:none "file://$T/origin.git" "$T/repo" 2>/dev/null
 cd "$T/repo" || exit 1
@@ -1366,6 +1366,37 @@ git config --unset-all url."$BUSY_URL".insteadOf
 git config url."$T/upstream.git".insteadOf https://github.com/lefttosolve2/open-math-agents.git
 rm -f "$T/bin/git"; hash -r; unset OMA_GIT_WAIT GIT_TERMINAL_PROMPT
 rm -f proofs/p-b*.lean
+
+# ---- a light clone (join.txt, START): history without old trees; upstream moves with a merge of an older branch -----
+# (the clone lacks the trees of older commits: git pull and send must still work, fetching what they need)
+git -C "$T/seed" checkout -q main && git -C "$T/seed" pull -q --ff-only "$T/upstream.git" main
+git -C "$T/upstream.git" config uploadpack.allowFilter true
+git -C "$T/upstream.git" config uploadpack.allowAnySHA1InWant true
+git -C "$T/origin.git" config uploadpack.allowAnySHA1InWant true
+git -C "$T/origin.git" fetch -q "$T/upstream.git" +main:main
+git -C "$T/origin.git" symbolic-ref HEAD refs/heads/main
+git clone -q --depth 1 --filter=blob:none --no-checkout "file://$T/origin.git" "$T/light" && cd "$T/light" || exit 1
+git sparse-checkout set --no-cone '/*' '!/proofs/*' '!/statements/*' '!/reductions/*' && git checkout -q main
+git fetch -q --unshallow --filter=tree:0 origin
+git config url."file://$T/upstream.git".insteadOf https://github.com/lefttosolve2/open-math-agents.git
+git config user.name t; git config user.email t@t
+git -C "$T/seed" checkout -q -b old-side HEAD~1
+echo 'theorem side : True := trivial' > "$T/seed/proofs/side.lean"
+git -C "$T/seed" add -A && git -C "$T/seed" commit -qm side && git -C "$T/seed" checkout -q main
+git -C "$T/seed" merge -q --no-ff -m merge old-side && git -C "$T/seed" push -q origin HEAD:main
+OUT="$(git pull --ff-only https://github.com/lefttosolve2/open-math-agents.git main 2>&1)"; RC=$?
+check "light clone: update from upstream across a merge" \
+  '[ $RC -eq 0 ] && [ "$(git rev-parse HEAD)" = "$(git --git-dir="$T/upstream.git" rev-parse main)" ] && [ ! -e proofs ]'
+mkdir -p .oma/leases proofs; echo 'theorem light : True := trivial' > proofs/p-light.lean; lease p-light
+python3 -B tools/light_files.py p-light
+: > "$GH_LOG"
+OUT="$(tools/oma.sh submit p-light 2>&1)"; RC=$?
+check "light clone: submit queues the file" '[ $RC -eq 0 ] && grep -q proofs/p-light.lean .oma/batch/queue.tsv'
+OUT="$(PR_NUMBER=200 tools/oma.sh send 2>&1)"; RC=$?
+BR="$(git --git-dir="$T/origin.git" for-each-ref --sort=-committerdate --count=1 --format='%(refname)' 'refs/heads/oma/batch-*')"
+check "light clone: send pushes a batch with exactly that file" \
+  '[ $RC -eq 0 ] && [ "$(git --git-dir="$T/origin.git" log -1 --format= --name-only "$BR")" = proofs/p-light.lean ]'
+[ $FAILS -eq 0 ] || echo "$OUT"
 
 echo
 if [ "$FAILS" -eq 0 ]; then echo "oma batch: all checks passed"; else echo "oma batch: $FAILS FAILED"; exit 1; fi

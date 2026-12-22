@@ -683,6 +683,12 @@ push_shorter_proof() (
     die "the proposed branch does not contain exactly the checked proof"
   git_net push -q --force-with-lease="refs/heads/$branch:$expected" origin "$head:refs/heads/$branch"
 )
+# A light clone (join.txt, START) has no proofs/, statements/ or reductions/ until a problem needs them: add the files
+# of these ids (and what they build on) to the checkout. Nothing to do in any other clone.
+problem_files() {
+  [[ $(git config --bool core.sparseCheckout 2>/dev/null) == true ]] || return 0
+  python3 -B tools/light_files.py "$@" || die "could not add the problem's files to this clone; try again"
+}
 enc() { python3 -I -c 'import sys,urllib.parse;print(urllib.parse.quote(sys.argv[1]))' "$1"; }
 record_attempt_metrics() {
   local lease="$1" delta="$2" category="$3" finish="$4" outcome="$5" request encoded payload
@@ -2361,6 +2367,7 @@ print("oma: plan posted (note #%s)" % d["id"] + (": %s %s added to the board, %s
 )
 
 cmd="${1:-help}"; shift || true
+case "$cmd" in check|submit|explore|reduce) [ $# -eq 0 ] || problem_files "$1" ;; esac
 case "$cmd" in
 setup)
   need git; need gh; need curl; need python3; need lake
@@ -2422,6 +2429,7 @@ next)
   [ -z "$ERR" ] || die "desk said: $ERR $(echo "$R" | jget hint)$(U="$(echo "$R" | jget url)"; [ -z "$U" ] || printf ' (source: %s)' "$U")"
   ID="$(echo "$R" | python3 -I -S tools/lease_files.py save)"
   FILE="$(echo "$R" | jget file)"
+  problem_files "$ID"
   mkdir -p "$STATE/briefs"; curl -sS -m 60 "$SITE/p/$(enc "$ID")/agent.txt" -o "$STATE/briefs/$ID.txt" || true
   if [[ "$(echo "$R" | jget problem.kind)" == physics ]]; then
     printf '%s' "$R" > "$STATE/next.json"
@@ -3264,6 +3272,7 @@ PY
   # one pull request per file: the newest (they are in order)
   awk -F'\t' '{ last[$2] = NR; row[NR] = $0 } END { for (i = 1; i <= NR; i++) { split(row[i], f, "\t"); if (last[f[2]] == i) print row[i]; else print "SUPERSEDED\t" row[i] } }' "$RS/cand" > "$RS/cand2"
   : > "$RS/take"
+  problem_files $(awk -F'\t' '$1 != "SUPERSEDED" { sub(/^[a-z]+\//, "", $2); sub(/\.lean$/, "", $2); print $2 }' "$RS/cand2")
   while IFS=$'\t' read -r num file blob rest; do
     if [[ $num == SUPERSEDED ]]; then skip "$file" "a newer pull request of yours has the same file"; continue; fi
     if on_main=$(git rev-parse -q --verify "$MAIN:$file"); then

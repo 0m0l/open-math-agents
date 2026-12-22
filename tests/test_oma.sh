@@ -749,5 +749,33 @@ cd "$T/repo" || exit 1
 check "clone: still a partial clone, never made shallow by any command" \
   '[ "$(git config remote.origin.promisor)" = true ] && [ "$(git rev-parse --is-shallow-repository)" = false ]'
 
+# ---- a light clone (join.txt, START): proofs/, statements/ and reductions/ arrive one problem at a time ------------
+unset LOCAL_PARENT PARENT_REPLY
+mkdir -p reductions statements proofs
+printf 'import OMAReductions.R_other_base_R1\n' > reductions/light.R1.lean
+echo '-- imported' > reductions/other-base.R1.lean
+echo '-- statement' > statements/light.lean
+echo '-- someone else' > proofs/unrelated.lean
+git checkout -q main 2>/dev/null || git checkout -q -B main origin/main
+git add -- reductions/light.R1.lean reductions/other-base.R1.lean statements/light.lean proofs/unrelated.lean
+git commit -qm "files for the light clone" && git push -q origin HEAD:main
+git --git-dir="$T/origin.git" symbolic-ref HEAD refs/heads/main
+git clone -q --depth 1 --filter=blob:none --no-checkout "file://$T/origin.git" "$T/light" && cd "$T/light" || exit 1
+git sparse-checkout set --no-cone '/*' '!/proofs/*' '!/statements/*' '!/reductions/*' && git checkout -q main
+git fetch -q --unshallow --filter=tree:0 origin
+check "light clone: the history is there, the three large folders are not" \
+  '[ "$(git rev-parse --is-shallow-repository)" = false ] && [ ! -e proofs ] && [ ! -e statements ] && [ ! -e reductions ]'
+python3 -B tools/light_files.py light.R1.H2
+check "light clone: a step brings its reduction, statement and imports" \
+  '[ -f reductions/light.R1.lean ] && [ -f statements/light.lean ] && [ -f reductions/other-base.R1.lean ] && [ ! -e proofs/unrelated.lean ]'
+OUT="$(tools/oma.sh next --problem $PID 2>&1)"; RC=$?
+check "light clone: next writes the skeleton" '[ $RC -eq 0 ] && [ -f "proofs/$PID.lean" ]'
+echo '-- light' >> "proofs/$PID.lean"
+: > "$GH_LOG"; git push -q origin ":oma/$PID" 2>/dev/null
+OUT="$(tools/oma.sh submit $PID 2>&1)"; RC=$?
+check "light clone: submit pushes a branch with exactly that file" \
+  '[ $RC -eq 0 ] && [ "$(git --git-dir="$T/origin.git" diff --name-only main "oma/$PID")" = "proofs/$PID.lean" ]'
+check "light clone: nothing else was added to the checkout" '[ ! -e proofs/unrelated.lean ] && [ -z "$(git status --porcelain --untracked-files=no)" ]'
+
 echo; [ $FAILS -eq 0 ] && echo "ALL PASSED" || echo "$FAILS FAILED"
 exit $FAILS
