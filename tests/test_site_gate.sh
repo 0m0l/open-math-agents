@@ -405,14 +405,14 @@ mkdir -p "$fx/wf"
 python3 -I - "$here/.github/workflows/batch-pr.yml" "$here/.github/workflows/site-gate.yml" "$fx/wf" <<'PY' || fail "G8: the workflows"
 import json, re, sys, yaml
 w = yaml.safe_load(open(sys.argv[1])); J = w["jobs"]
-def ev(expr, lane, var):
+def ev(expr, lane, var, repo="lefttosolve2/open-math-agents"):
     e = expr.strip(); assert e.startswith("${{") and e.endswith("}}"), e
     py = re.sub(r"!(?!=)", " not ", e[3:-2].strip().replace("&&", " and ").replace("||", " or "))
-    py = py.replace("inputs.lane", "I").replace("vars.RENTED_RUNNER_LABEL", "V").replace("vars.SITE_LANE_SPLIT", "S")
+    py = py.replace("github.repository", "G").replace("inputs.lane", "I").replace("vars.RENTED_RUNNER_LABEL", "V").replace("vars.SITE_LANE_SPLIT", "S")
     for k, v in (("inputs.pr", "P"), ("inputs.dry_run", "D"), ("inputs.credit_only", "C"), ("inputs.site_release", "R")):
         py = py.replace(k, v)
     o = var.get("other", "")
-    return eval(py, {"I": lane, "V": var.get("V", ""), "S": var.get("S", ""), "P": o == "pr" and "12", "D": o == "dry_run",
+    return eval(py, {"G": repo, "I": lane, "V": var.get("V", ""), "S": var.get("S", ""), "P": o == "pr" and "12", "D": o == "dry_run",
                      "C": o == "credit_only", "R": o == "site_release" and "5"})
 on = {"S": "1", "V": "lts-rented"}
 for lane in ("", "site-0", "gate"):
@@ -423,6 +423,7 @@ for lane in ("", "site-0", "gate"):
             # (review round 2: the gate's workers never for a run with pr, dry_run, credit_only or site_release: the
             # batch job runs then, and its input check refuses the run before anything is claimed)
             assert g is (lane == "gate" and not other), (lane, var, g)
+            assert not any(ev(J[j]["if"], lane, var, "someone/open-math-agents") for j in ("batch", "site_claim", "gate")), ("a fork", lane, var)
             assert not (lane == "gate" and c), ("lane=gate never runs the split's claim", var)
             if lane == "gate":
                 # (review round 3: the site lane split on too: refused by the input check, never skipped silently)

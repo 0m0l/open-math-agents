@@ -32,6 +32,7 @@ permissions:
 # tools/merger_loop.sh), so there is no gap between two mergers while a new job waits in the runner queue.
 jobs:
   merge:
+    if: github.repository == 'lefttosolve2/open-math-agents'
     # Always GitHub-hosted: the merger holds the App key, the writer database URL and the merger key, and GitHub hands a
     # job its secrets when a runner takes it, before any step could refuse. So no repository variable can move it to a
     # self-hosted (rented) runner; RENTED_RUNNER_LABEL moves only batch-pr.yml's site lanes. A dedicated, restricted
