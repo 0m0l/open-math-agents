@@ -1945,3290 +1945,3289 @@ abbrev At (A : ℕ) (v : ℤ) : Prop := W844MiddleSlice4_2.H2MiddleChain.state 3
 
 theorem initialState : At 4718592 0 := by simp [At]
 
-private theorem advanceBlock {A : ℕ} {total delta next : ℤ}
-    (prev : At A total) (value : W844MiddleSlice4_2.W844Large4.runL 32768 1 A = delta)
-    (sum : total + delta = next) : At (A+32768) next :=
-  W844MiddleSlice4_2.W844Large4.midAdvance (A := A) 32768 1 delta prev (he := value) (hadd := by omega)
+private theorem advanceBlock {A : ℕ} {total next : ℤ} (prev : At A total)
+    (value : W844MiddleSlice4_2.W844Large4.runL 32768 1 A = next - total := by decide +kernel) : At (A+32768) next :=
+  W844MiddleSlice4_2.W844Large4.midAdvance (A := A) 32768 1 _ prev (he := value) (hadd := by omega)
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert4751360 : PLift (At 4751360 (-1362144960)) :=
-  ⟨advanceBlock (A := 4718592) (total := (0)) (delta := (-1362144960)) initialState (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock initialState⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert4784128 : PLift (At 4784128 (-2721363585)) :=
-  ⟨advanceBlock (A := 4751360) (total := (-1362144960)) (delta := (-1359218625)) cert4751360.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert4751360.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert4816896 : PLift (At 4816896 (-4074976141)) :=
-  ⟨advanceBlock (A := 4784128) (total := (-2721363585)) (delta := (-1353612556)) cert4784128.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert4784128.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert4849664 : PLift (At 4849664 (-5420757766)) :=
-  ⟨advanceBlock (A := 4816896) (total := (-4074976141)) (delta := (-1345781625)) cert4816896.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert4816896.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert4882432 : PLift (At 4882432 (-6760091831)) :=
-  ⟨advanceBlock (A := 4849664) (total := (-5420757766)) (delta := (-1339334065)) cert4849664.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert4849664.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert4915200 : PLift (At 4915200 (-8094228903)) :=
-  ⟨advanceBlock (A := 4882432) (total := (-6760091831)) (delta := (-1334137072)) cert4882432.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert4882432.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert4947968 : PLift (At 4947968 (-9413302279)) :=
-  ⟨advanceBlock (A := 4915200) (total := (-8094228903)) (delta := (-1319073376)) cert4915200.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert4915200.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert4980736 : PLift (At 4980736 (-10731425385)) :=
-  ⟨advanceBlock (A := 4947968) (total := (-9413302279)) (delta := (-1318123106)) cert4947968.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert4947968.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert5013504 : PLift (At 5013504 (-12043111737)) :=
-  ⟨advanceBlock (A := 4980736) (total := (-10731425385)) (delta := (-1311686352)) cert4980736.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert4980736.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert5046272 : PLift (At 5046272 (-13350759668)) :=
-  ⟨advanceBlock (A := 5013504) (total := (-12043111737)) (delta := (-1307647931)) cert5013504.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert5013504.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert5079040 : PLift (At 5079040 (-14651921461)) :=
-  ⟨advanceBlock (A := 5046272) (total := (-13350759668)) (delta := (-1301161793)) cert5046272.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert5046272.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert5111808 : PLift (At 5111808 (-15942433869)) :=
-  ⟨advanceBlock (A := 5079040) (total := (-14651921461)) (delta := (-1290512408)) cert5079040.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert5079040.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert5144576 : PLift (At 5144576 (-17231235694)) :=
-  ⟨advanceBlock (A := 5111808) (total := (-15942433869)) (delta := (-1288801825)) cert5111808.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert5111808.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert5177344 : PLift (At 5177344 (-18512964673)) :=
-  ⟨advanceBlock (A := 5144576) (total := (-17231235694)) (delta := (-1281728979)) cert5144576.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert5144576.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert5210112 : PLift (At 5210112 (-19788692920)) :=
-  ⟨advanceBlock (A := 5177344) (total := (-18512964673)) (delta := (-1275728247)) cert5177344.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert5177344.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert5242880 : PLift (At 5242880 (-21060126582)) :=
-  ⟨advanceBlock (A := 5210112) (total := (-19788692920)) (delta := (-1271433662)) cert5210112.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert5210112.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert5275648 : PLift (At 5275648 (-22326377129)) :=
-  ⟨advanceBlock (A := 5242880) (total := (-21060126582)) (delta := (-1266250547)) cert5242880.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert5242880.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert5308416 : PLift (At 5308416 (-23583847223)) :=
-  ⟨advanceBlock (A := 5275648) (total := (-22326377129)) (delta := (-1257470094)) cert5275648.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert5275648.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert5341184 : PLift (At 5341184 (-24838549141)) :=
-  ⟨advanceBlock (A := 5308416) (total := (-23583847223)) (delta := (-1254701918)) cert5308416.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert5308416.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert5373952 : PLift (At 5373952 (-26083893675)) :=
-  ⟨advanceBlock (A := 5341184) (total := (-24838549141)) (delta := (-1245344534)) cert5341184.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert5341184.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert5406720 : PLift (At 5406720 (-27325796490)) :=
-  ⟨advanceBlock (A := 5373952) (total := (-26083893675)) (delta := (-1241902815)) cert5373952.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert5373952.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert5439488 : PLift (At 5439488 (-28561837173)) :=
-  ⟨advanceBlock (A := 5406720) (total := (-27325796490)) (delta := (-1236040683)) cert5406720.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert5406720.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert5472256 : PLift (At 5472256 (-29794484908)) :=
-  ⟨advanceBlock (A := 5439488) (total := (-28561837173)) (delta := (-1232647735)) cert5439488.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert5439488.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert5505024 : PLift (At 5505024 (-31018824781)) :=
-  ⟨advanceBlock (A := 5472256) (total := (-29794484908)) (delta := (-1224339873)) cert5472256.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert5472256.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert5537792 : PLift (At 5537792 (-32239364926)) :=
-  ⟨advanceBlock (A := 5505024) (total := (-31018824781)) (delta := (-1220540145)) cert5505024.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert5505024.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert5570560 : PLift (At 5570560 (-33451811079)) :=
-  ⟨advanceBlock (A := 5537792) (total := (-32239364926)) (delta := (-1212446153)) cert5537792.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert5537792.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert5603328 : PLift (At 5603328 (-34661357879)) :=
-  ⟨advanceBlock (A := 5570560) (total := (-33451811079)) (delta := (-1209546800)) cert5570560.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert5570560.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert5636096 : PLift (At 5636096 (-35865169603)) :=
-  ⟨advanceBlock (A := 5603328) (total := (-34661357879)) (delta := (-1203811724)) cert5603328.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert5603328.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert5668864 : PLift (At 5668864 (-37064918343)) :=
-  ⟨advanceBlock (A := 5636096) (total := (-35865169603)) (delta := (-1199748740)) cert5636096.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert5636096.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert5701632 : PLift (At 5701632 (-38256328508)) :=
-  ⟨advanceBlock (A := 5668864) (total := (-37064918343)) (delta := (-1191410165)) cert5668864.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert5668864.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert5734400 : PLift (At 5734400 (-39446309701)) :=
-  ⟨advanceBlock (A := 5701632) (total := (-38256328508)) (delta := (-1189981193)) cert5701632.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert5701632.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert5767168 : PLift (At 5767168 (-40629657456)) :=
-  ⟨advanceBlock (A := 5734400) (total := (-39446309701)) (delta := (-1183347755)) cert5734400.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert5734400.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert5799936 : PLift (At 5799936 (-41807934872)) :=
-  ⟨advanceBlock (A := 5767168) (total := (-40629657456)) (delta := (-1178277416)) cert5767168.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert5767168.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert5832704 : PLift (At 5832704 (-42981615699)) :=
-  ⟨advanceBlock (A := 5799936) (total := (-41807934872)) (delta := (-1173680827)) cert5799936.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert5799936.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert5865472 : PLift (At 5865472 (-44151972010)) :=
-  ⟨advanceBlock (A := 5832704) (total := (-42981615699)) (delta := (-1170356311)) cert5832704.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert5832704.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert5898240 : PLift (At 5898240 (-45317747289)) :=
-  ⟨advanceBlock (A := 5865472) (total := (-44151972010)) (delta := (-1165775279)) cert5865472.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert5865472.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert5931008 : PLift (At 5931008 (-46477466796)) :=
-  ⟨advanceBlock (A := 5898240) (total := (-45317747289)) (delta := (-1159719507)) cert5898240.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert5898240.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert5963776 : PLift (At 5963776 (-47632303485)) :=
-  ⟨advanceBlock (A := 5931008) (total := (-46477466796)) (delta := (-1154836689)) cert5931008.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert5931008.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert5996544 : PLift (At 5996544 (-48783392687)) :=
-  ⟨advanceBlock (A := 5963776) (total := (-47632303485)) (delta := (-1151089202)) cert5963776.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert5963776.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert6029312 : PLift (At 6029312 (-49927342250)) :=
-  ⟨advanceBlock (A := 5996544) (total := (-48783392687)) (delta := (-1143949563)) cert5996544.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert5996544.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert6062080 : PLift (At 6062080 (-51067086925)) :=
-  ⟨advanceBlock (A := 6029312) (total := (-49927342250)) (delta := (-1139744675)) cert6029312.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert6029312.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert6094848 : PLift (At 6094848 (-52202126498)) :=
-  ⟨advanceBlock (A := 6062080) (total := (-51067086925)) (delta := (-1135039573)) cert6062080.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert6062080.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert6127616 : PLift (At 6127616 (-53333910353)) :=
-  ⟨advanceBlock (A := 6094848) (total := (-52202126498)) (delta := (-1131783855)) cert6094848.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert6094848.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert6160384 : PLift (At 6160384 (-54463799177)) :=
-  ⟨advanceBlock (A := 6127616) (total := (-53333910353)) (delta := (-1129888824)) cert6127616.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert6127616.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert6193152 : PLift (At 6193152 (-55586488751)) :=
-  ⟨advanceBlock (A := 6160384) (total := (-54463799177)) (delta := (-1122689574)) cert6160384.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert6160384.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert6225920 : PLift (At 6225920 (-56704936801)) :=
-  ⟨advanceBlock (A := 6193152) (total := (-55586488751)) (delta := (-1118448050)) cert6193152.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert6193152.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert6258688 : PLift (At 6258688 (-57817578209)) :=
-  ⟨advanceBlock (A := 6225920) (total := (-56704936801)) (delta := (-1112641408)) cert6225920.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert6225920.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert6291456 : PLift (At 6291456 (-58926309234)) :=
-  ⟨advanceBlock (A := 6258688) (total := (-57817578209)) (delta := (-1108731025)) cert6258688.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert6258688.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert6324224 : PLift (At 6324224 (-60032515330)) :=
-  ⟨advanceBlock (A := 6291456) (total := (-58926309234)) (delta := (-1106206096)) cert6291456.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert6291456.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert6356992 : PLift (At 6356992 (-61133717995)) :=
-  ⟨advanceBlock (A := 6324224) (total := (-60032515330)) (delta := (-1101202665)) cert6324224.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert6324224.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert6389760 : PLift (At 6389760 (-62230941971)) :=
-  ⟨advanceBlock (A := 6356992) (total := (-61133717995)) (delta := (-1097223976)) cert6356992.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert6356992.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert6422528 : PLift (At 6422528 (-63322930726)) :=
-  ⟨advanceBlock (A := 6389760) (total := (-62230941971)) (delta := (-1091988755)) cert6389760.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert6389760.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert6455296 : PLift (At 6455296 (-64411694761)) :=
-  ⟨advanceBlock (A := 6422528) (total := (-63322930726)) (delta := (-1088764035)) cert6422528.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert6422528.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert6488064 : PLift (At 6488064 (-65493870321)) :=
-  ⟨advanceBlock (A := 6455296) (total := (-64411694761)) (delta := (-1082175560)) cert6455296.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert6455296.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert6520832 : PLift (At 6520832 (-66573049171)) :=
-  ⟨advanceBlock (A := 6488064) (total := (-65493870321)) (delta := (-1079178850)) cert6488064.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert6488064.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert6553600 : PLift (At 6553600 (-67646009571)) :=
-  ⟨advanceBlock (A := 6520832) (total := (-66573049171)) (delta := (-1072960400)) cert6520832.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert6520832.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert6586368 : PLift (At 6586368 (-68718822650)) :=
-  ⟨advanceBlock (A := 6553600) (total := (-67646009571)) (delta := (-1072813079)) cert6553600.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert6553600.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert6619136 : PLift (At 6619136 (-69786149161)) :=
-  ⟨advanceBlock (A := 6586368) (total := (-68718822650)) (delta := (-1067326511)) cert6586368.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert6586368.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert6651904 : PLift (At 6651904 (-70849590294)) :=
-  ⟨advanceBlock (A := 6619136) (total := (-69786149161)) (delta := (-1063441133)) cert6619136.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert6619136.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert6684672 : PLift (At 6684672 (-71910891113)) :=
-  ⟨advanceBlock (A := 6651904) (total := (-70849590294)) (delta := (-1061300819)) cert6651904.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert6651904.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert6717440 : PLift (At 6717440 (-72965672842)) :=
-  ⟨advanceBlock (A := 6684672) (total := (-71910891113)) (delta := (-1054781729)) cert6684672.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert6684672.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert6750208 : PLift (At 6750208 (-74018362236)) :=
-  ⟨advanceBlock (A := 6717440) (total := (-72965672842)) (delta := (-1052689394)) cert6717440.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert6717440.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert6782976 : PLift (At 6782976 (-75063993099)) :=
-  ⟨advanceBlock (A := 6750208) (total := (-74018362236)) (delta := (-1045630863)) cert6750208.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert6750208.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert6815744 : PLift (At 6815744 (-76110876403)) :=
-  ⟨advanceBlock (A := 6782976) (total := (-75063993099)) (delta := (-1046883304)) cert6782976.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert6782976.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert6848512 : PLift (At 6848512 (-77151604047)) :=
-  ⟨advanceBlock (A := 6815744) (total := (-76110876403)) (delta := (-1040727644)) cert6815744.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert6815744.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert6881280 : PLift (At 6881280 (-78188523044)) :=
-  ⟨advanceBlock (A := 6848512) (total := (-77151604047)) (delta := (-1036918997)) cert6848512.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert6848512.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert6914048 : PLift (At 6914048 (-79222043901)) :=
-  ⟨advanceBlock (A := 6881280) (total := (-78188523044)) (delta := (-1033520857)) cert6881280.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert6881280.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert6946816 : PLift (At 6946816 (-80251764700)) :=
-  ⟨advanceBlock (A := 6914048) (total := (-79222043901)) (delta := (-1029720799)) cert6914048.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert6914048.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert6979584 : PLift (At 6979584 (-81277336492)) :=
-  ⟨advanceBlock (A := 6946816) (total := (-80251764700)) (delta := (-1025571792)) cert6946816.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert6946816.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert7012352 : PLift (At 7012352 (-82297869980)) :=
-  ⟨advanceBlock (A := 6979584) (total := (-81277336492)) (delta := (-1020533488)) cert6979584.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert6979584.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert7045120 : PLift (At 7045120 (-83315506558)) :=
-  ⟨advanceBlock (A := 7012352) (total := (-82297869980)) (delta := (-1017636578)) cert7012352.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert7012352.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert7077888 : PLift (At 7077888 (-84331817207)) :=
-  ⟨advanceBlock (A := 7045120) (total := (-83315506558)) (delta := (-1016310649)) cert7045120.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert7045120.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert7110656 : PLift (At 7110656 (-85340564871)) :=
-  ⟨advanceBlock (A := 7077888) (total := (-84331817207)) (delta := (-1008747664)) cert7077888.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert7077888.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert7143424 : PLift (At 7143424 (-86347271432)) :=
-  ⟨advanceBlock (A := 7110656) (total := (-85340564871)) (delta := (-1006706561)) cert7110656.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert7110656.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert7176192 : PLift (At 7176192 (-87352528990)) :=
-  ⟨advanceBlock (A := 7143424) (total := (-86347271432)) (delta := (-1005257558)) cert7143424.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert7143424.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert7208960 : PLift (At 7208960 (-88355458204)) :=
-  ⟨advanceBlock (A := 7176192) (total := (-87352528990)) (delta := (-1002929214)) cert7176192.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert7176192.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert7241728 : PLift (At 7241728 (-89353466768)) :=
-  ⟨advanceBlock (A := 7208960) (total := (-88355458204)) (delta := (-998008564)) cert7208960.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert7208960.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert7274496 : PLift (At 7274496 (-90345963702)) :=
-  ⟨advanceBlock (A := 7241728) (total := (-89353466768)) (delta := (-992496934)) cert7241728.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert7241728.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert7307264 : PLift (At 7307264 (-91336229286)) :=
-  ⟨advanceBlock (A := 7274496) (total := (-90345963702)) (delta := (-990265584)) cert7274496.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert7274496.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert7340032 : PLift (At 7340032 (-92320110203)) :=
-  ⟨advanceBlock (A := 7307264) (total := (-91336229286)) (delta := (-983880917)) cert7307264.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert7307264.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert7372800 : PLift (At 7372800 (-93303920362)) :=
-  ⟨advanceBlock (A := 7340032) (total := (-92320110203)) (delta := (-983810159)) cert7340032.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert7340032.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert7405568 : PLift (At 7405568 (-94285861225)) :=
-  ⟨advanceBlock (A := 7372800) (total := (-93303920362)) (delta := (-981940863)) cert7372800.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert7372800.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert7438336 : PLift (At 7438336 (-95262009617)) :=
-  ⟨advanceBlock (A := 7405568) (total := (-94285861225)) (delta := (-976148392)) cert7405568.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert7405568.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert7471104 : PLift (At 7471104 (-96232930854)) :=
-  ⟨advanceBlock (A := 7438336) (total := (-95262009617)) (delta := (-970921237)) cert7438336.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert7438336.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert7503872 : PLift (At 7503872 (-97202499500)) :=
-  ⟨advanceBlock (A := 7471104) (total := (-96232930854)) (delta := (-969568646)) cert7471104.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert7471104.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert7536640 : PLift (At 7536640 (-98168640690)) :=
-  ⟨advanceBlock (A := 7503872) (total := (-97202499500)) (delta := (-966141190)) cert7503872.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert7503872.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert7569408 : PLift (At 7569408 (-99131437880)) :=
-  ⟨advanceBlock (A := 7536640) (total := (-98168640690)) (delta := (-962797190)) cert7536640.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert7536640.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert7602176 : PLift (At 7602176 (-100091269026)) :=
-  ⟨advanceBlock (A := 7569408) (total := (-99131437880)) (delta := (-959831146)) cert7569408.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert7569408.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert7634944 : PLift (At 7634944 (-101048338940)) :=
-  ⟨advanceBlock (A := 7602176) (total := (-100091269026)) (delta := (-957069914)) cert7602176.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert7602176.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert7667712 : PLift (At 7667712 (-102001745717)) :=
-  ⟨advanceBlock (A := 7634944) (total := (-101048338940)) (delta := (-953406777)) cert7634944.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert7634944.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert7700480 : PLift (At 7700480 (-102950723444)) :=
-  ⟨advanceBlock (A := 7667712) (total := (-102001745717)) (delta := (-948977727)) cert7667712.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert7667712.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert7733248 : PLift (At 7733248 (-103897319661)) :=
-  ⟨advanceBlock (A := 7700480) (total := (-102950723444)) (delta := (-946596217)) cert7700480.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert7700480.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert7766016 : PLift (At 7766016 (-104844029475)) :=
-  ⟨advanceBlock (A := 7733248) (total := (-103897319661)) (delta := (-946709814)) cert7733248.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert7733248.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert7798784 : PLift (At 7798784 (-105786736811)) :=
-  ⟨advanceBlock (A := 7766016) (total := (-104844029475)) (delta := (-942707336)) cert7766016.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert7766016.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert7831552 : PLift (At 7831552 (-106724584056)) :=
-  ⟨advanceBlock (A := 7798784) (total := (-105786736811)) (delta := (-937847245)) cert7798784.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert7798784.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert7864320 : PLift (At 7864320 (-107659925553)) :=
-  ⟨advanceBlock (A := 7831552) (total := (-106724584056)) (delta := (-935341497)) cert7831552.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert7831552.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert7897088 : PLift (At 7897088 (-108592211800)) :=
-  ⟨advanceBlock (A := 7864320) (total := (-107659925553)) (delta := (-932286247)) cert7864320.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert7864320.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert7929856 : PLift (At 7929856 (-109522775368)) :=
-  ⟨advanceBlock (A := 7897088) (total := (-108592211800)) (delta := (-930563568)) cert7897088.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert7897088.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert7962624 : PLift (At 7962624 (-110449855705)) :=
-  ⟨advanceBlock (A := 7929856) (total := (-109522775368)) (delta := (-927080337)) cert7929856.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert7929856.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert7995392 : PLift (At 7995392 (-111373053898)) :=
-  ⟨advanceBlock (A := 7962624) (total := (-110449855705)) (delta := (-923198193)) cert7962624.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert7962624.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert8028160 : PLift (At 8028160 (-112292978016)) :=
-  ⟨advanceBlock (A := 7995392) (total := (-111373053898)) (delta := (-919924118)) cert7995392.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert7995392.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert8060928 : PLift (At 8060928 (-113210640403)) :=
-  ⟨advanceBlock (A := 8028160) (total := (-112292978016)) (delta := (-917662387)) cert8028160.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert8028160.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert8093696 : PLift (At 8093696 (-114124751057)) :=
-  ⟨advanceBlock (A := 8060928) (total := (-113210640403)) (delta := (-914110654)) cert8060928.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert8060928.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert8126464 : PLift (At 8126464 (-115036546559)) :=
-  ⟨advanceBlock (A := 8093696) (total := (-114124751057)) (delta := (-911795502)) cert8093696.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert8093696.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert8159232 : PLift (At 8159232 (-115945034263)) :=
-  ⟨advanceBlock (A := 8126464) (total := (-115036546559)) (delta := (-908487704)) cert8126464.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert8126464.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert8192000 : PLift (At 8192000 (-116849702647)) :=
-  ⟨advanceBlock (A := 8159232) (total := (-115945034263)) (delta := (-904668384)) cert8159232.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert8159232.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert8224768 : PLift (At 8224768 (-117753974506)) :=
-  ⟨advanceBlock (A := 8192000) (total := (-116849702647)) (delta := (-904271859)) cert8192000.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert8192000.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert8257536 : PLift (At 8257536 (-118654047731)) :=
-  ⟨advanceBlock (A := 8224768) (total := (-117753974506)) (delta := (-900073225)) cert8224768.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert8224768.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert8290304 : PLift (At 8290304 (-119549275568)) :=
-  ⟨advanceBlock (A := 8257536) (total := (-118654047731)) (delta := (-895227837)) cert8257536.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert8257536.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert8323072 : PLift (At 8323072 (-120445827282)) :=
-  ⟨advanceBlock (A := 8290304) (total := (-119549275568)) (delta := (-896551714)) cert8290304.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert8290304.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert8355840 : PLift (At 8355840 (-121337824549)) :=
-  ⟨advanceBlock (A := 8323072) (total := (-120445827282)) (delta := (-891997267)) cert8323072.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert8323072.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert8388608 : PLift (At 8388608 (-122227340294)) :=
-  ⟨advanceBlock (A := 8355840) (total := (-121337824549)) (delta := (-889515745)) cert8355840.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert8355840.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert8421376 : PLift (At 8421376 (-123113919585)) :=
-  ⟨advanceBlock (A := 8388608) (total := (-122227340294)) (delta := (-886579291)) cert8388608.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert8388608.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert8454144 : PLift (At 8454144 (-123997165234)) :=
-  ⟨advanceBlock (A := 8421376) (total := (-123113919585)) (delta := (-883245649)) cert8421376.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert8421376.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert8486912 : PLift (At 8486912 (-124879819846)) :=
-  ⟨advanceBlock (A := 8454144) (total := (-123997165234)) (delta := (-882654612)) cert8454144.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert8454144.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert8519680 : PLift (At 8519680 (-125759679773)) :=
-  ⟨advanceBlock (A := 8486912) (total := (-124879819846)) (delta := (-879859927)) cert8486912.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert8486912.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert8552448 : PLift (At 8552448 (-126635850528)) :=
-  ⟨advanceBlock (A := 8519680) (total := (-125759679773)) (delta := (-876170755)) cert8519680.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert8519680.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert8585216 : PLift (At 8585216 (-127507241528)) :=
-  ⟨advanceBlock (A := 8552448) (total := (-126635850528)) (delta := (-871391000)) cert8552448.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert8552448.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert8617984 : PLift (At 8617984 (-128377099796)) :=
-  ⟨advanceBlock (A := 8585216) (total := (-127507241528)) (delta := (-869858268)) cert8585216.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert8585216.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert8650752 : PLift (At 8650752 (-129246258198)) :=
-  ⟨advanceBlock (A := 8617984) (total := (-128377099796)) (delta := (-869158402)) cert8617984.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert8617984.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert8683520 : PLift (At 8683520 (-130110340453)) :=
-  ⟨advanceBlock (A := 8650752) (total := (-129246258198)) (delta := (-864082255)) cert8650752.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert8650752.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert8716288 : PLift (At 8716288 (-130974192814)) :=
-  ⟨advanceBlock (A := 8683520) (total := (-130110340453)) (delta := (-863852361)) cert8683520.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert8683520.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert8749056 : PLift (At 8749056 (-131834368350)) :=
-  ⟨advanceBlock (A := 8716288) (total := (-130974192814)) (delta := (-860175536)) cert8716288.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert8716288.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert8781824 : PLift (At 8781824 (-132693297903)) :=
-  ⟨advanceBlock (A := 8749056) (total := (-131834368350)) (delta := (-858929553)) cert8749056.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert8749056.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert8814592 : PLift (At 8814592 (-133546975850)) :=
-  ⟨advanceBlock (A := 8781824) (total := (-132693297903)) (delta := (-853677947)) cert8781824.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert8781824.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert8847360 : PLift (At 8847360 (-134401589458)) :=
-  ⟨advanceBlock (A := 8814592) (total := (-133546975850)) (delta := (-854613608)) cert8814592.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert8814592.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert8880128 : PLift (At 8880128 (-135249877532)) :=
-  ⟨advanceBlock (A := 8847360) (total := (-134401589458)) (delta := (-848288074)) cert8847360.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert8847360.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert8912896 : PLift (At 8912896 (-136097097410)) :=
-  ⟨advanceBlock (A := 8880128) (total := (-135249877532)) (delta := (-847219878)) cert8880128.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert8880128.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert8945664 : PLift (At 8945664 (-136939033369)) :=
-  ⟨advanceBlock (A := 8912896) (total := (-136097097410)) (delta := (-841935959)) cert8912896.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert8912896.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert8978432 : PLift (At 8978432 (-137784348839)) :=
-  ⟨advanceBlock (A := 8945664) (total := (-136939033369)) (delta := (-845315470)) cert8945664.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert8945664.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert9011200 : PLift (At 9011200 (-138624653722)) :=
-  ⟨advanceBlock (A := 8978432) (total := (-137784348839)) (delta := (-840304883)) cert8978432.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert8978432.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert9043968 : PLift (At 9043968 (-139460721822)) :=
-  ⟨advanceBlock (A := 9011200) (total := (-138624653722)) (delta := (-836068100)) cert9011200.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert9011200.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert9076736 : PLift (At 9076736 (-140297154754)) :=
-  ⟨advanceBlock (A := 9043968) (total := (-139460721822)) (delta := (-836432932)) cert9043968.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert9043968.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert9109504 : PLift (At 9109504 (-141128043946)) :=
-  ⟨advanceBlock (A := 9076736) (total := (-140297154754)) (delta := (-830889192)) cert9076736.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert9076736.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert9142272 : PLift (At 9142272 (-141960320938)) :=
-  ⟨advanceBlock (A := 9109504) (total := (-141128043946)) (delta := (-832276992)) cert9109504.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert9109504.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert9175040 : PLift (At 9175040 (-142789458280)) :=
-  ⟨advanceBlock (A := 9142272) (total := (-141960320938)) (delta := (-829137342)) cert9142272.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert9142272.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert9207808 : PLift (At 9207808 (-143615006200)) :=
-  ⟨advanceBlock (A := 9175040) (total := (-142789458280)) (delta := (-825547920)) cert9175040.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert9175040.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert9240576 : PLift (At 9240576 (-144436620255)) :=
-  ⟨advanceBlock (A := 9207808) (total := (-143615006200)) (delta := (-821614055)) cert9207808.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert9207808.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert9273344 : PLift (At 9273344 (-145255572117)) :=
-  ⟨advanceBlock (A := 9240576) (total := (-144436620255)) (delta := (-818951862)) cert9240576.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert9240576.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert9306112 : PLift (At 9306112 (-146076612470)) :=
-  ⟨advanceBlock (A := 9273344) (total := (-145255572117)) (delta := (-821040353)) cert9273344.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert9273344.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert9338880 : PLift (At 9338880 (-146894571925)) :=
-  ⟨advanceBlock (A := 9306112) (total := (-146076612470)) (delta := (-817959455)) cert9306112.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert9306112.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert9371648 : PLift (At 9371648 (-147706939023)) :=
-  ⟨advanceBlock (A := 9338880) (total := (-146894571925)) (delta := (-812367098)) cert9338880.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert9338880.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert9404416 : PLift (At 9404416 (-148520229537)) :=
-  ⟨advanceBlock (A := 9371648) (total := (-147706939023)) (delta := (-813290514)) cert9371648.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert9371648.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert9437184 : PLift (At 9437184 (-149330150320)) :=
-  ⟨advanceBlock (A := 9404416) (total := (-148520229537)) (delta := (-809920783)) cert9404416.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert9404416.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert9469952 : PLift (At 9469952 (-150137563013)) :=
-  ⟨advanceBlock (A := 9437184) (total := (-149330150320)) (delta := (-807412693)) cert9437184.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert9437184.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert9502720 : PLift (At 9502720 (-150941173168)) :=
-  ⟨advanceBlock (A := 9469952) (total := (-150137563013)) (delta := (-803610155)) cert9469952.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert9469952.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert9535488 : PLift (At 9535488 (-151744635985)) :=
-  ⟨advanceBlock (A := 9502720) (total := (-150941173168)) (delta := (-803462817)) cert9502720.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert9502720.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert9568256 : PLift (At 9568256 (-152544720898)) :=
-  ⟨advanceBlock (A := 9535488) (total := (-151744635985)) (delta := (-800084913)) cert9535488.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert9535488.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert9601024 : PLift (At 9601024 (-153343476985)) :=
-  ⟨advanceBlock (A := 9568256) (total := (-152544720898)) (delta := (-798756087)) cert9568256.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert9568256.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert9633792 : PLift (At 9633792 (-154138711121)) :=
-  ⟨advanceBlock (A := 9601024) (total := (-153343476985)) (delta := (-795234136)) cert9601024.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert9601024.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert9666560 : PLift (At 9666560 (-154933553929)) :=
-  ⟨advanceBlock (A := 9633792) (total := (-154138711121)) (delta := (-794842808)) cert9633792.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert9633792.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert9699328 : PLift (At 9699328 (-155725318826)) :=
-  ⟨advanceBlock (A := 9666560) (total := (-154933553929)) (delta := (-791764897)) cert9666560.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert9666560.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert9732096 : PLift (At 9732096 (-156516061262)) :=
-  ⟨advanceBlock (A := 9699328) (total := (-155725318826)) (delta := (-790742436)) cert9699328.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert9699328.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert9764864 : PLift (At 9764864 (-157301349139)) :=
-  ⟨advanceBlock (A := 9732096) (total := (-156516061262)) (delta := (-785287877)) cert9732096.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert9732096.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert9797632 : PLift (At 9797632 (-158085946165)) :=
-  ⟨advanceBlock (A := 9764864) (total := (-157301349139)) (delta := (-784597026)) cert9764864.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert9764864.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert9830400 : PLift (At 9830400 (-158870175425)) :=
-  ⟨advanceBlock (A := 9797632) (total := (-158085946165)) (delta := (-784229260)) cert9797632.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert9797632.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert9863168 : PLift (At 9863168 (-159652592111)) :=
-  ⟨advanceBlock (A := 9830400) (total := (-158870175425)) (delta := (-782416686)) cert9830400.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert9830400.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert9895936 : PLift (At 9895936 (-160431654700)) :=
-  ⟨advanceBlock (A := 9863168) (total := (-159652592111)) (delta := (-779062589)) cert9863168.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert9863168.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert9928704 : PLift (At 9928704 (-161210537649)) :=
-  ⟨advanceBlock (A := 9895936) (total := (-160431654700)) (delta := (-778882949)) cert9895936.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert9895936.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert9961472 : PLift (At 9961472 (-161985899193)) :=
-  ⟨advanceBlock (A := 9928704) (total := (-161210537649)) (delta := (-775361544)) cert9928704.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert9928704.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert9994240 : PLift (At 9994240 (-162758053205)) :=
-  ⟨advanceBlock (A := 9961472) (total := (-161985899193)) (delta := (-772154012)) cert9961472.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert9961472.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert10027008 : PLift (At 10027008 (-163530757278)) :=
-  ⟨advanceBlock (A := 9994240) (total := (-162758053205)) (delta := (-772704073)) cert9994240.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert9994240.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert10059776 : PLift (At 10059776 (-164299498398)) :=
-  ⟨advanceBlock (A := 10027008) (total := (-163530757278)) (delta := (-768741120)) cert10027008.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert10027008.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert10092544 : PLift (At 10092544 (-165066127296)) :=
-  ⟨advanceBlock (A := 10059776) (total := (-164299498398)) (delta := (-766628898)) cert10059776.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert10059776.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert10125312 : PLift (At 10125312 (-165830982379)) :=
-  ⟨advanceBlock (A := 10092544) (total := (-165066127296)) (delta := (-764855083)) cert10092544.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert10092544.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert10158080 : PLift (At 10158080 (-166594346829)) :=
-  ⟨advanceBlock (A := 10125312) (total := (-165830982379)) (delta := (-763364450)) cert10125312.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert10125312.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert10190848 : PLift (At 10190848 (-167355252403)) :=
-  ⟨advanceBlock (A := 10158080) (total := (-166594346829)) (delta := (-760905574)) cert10158080.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert10158080.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert10223616 : PLift (At 10223616 (-168113269640)) :=
-  ⟨advanceBlock (A := 10190848) (total := (-167355252403)) (delta := (-758017237)) cert10190848.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert10190848.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert10256384 : PLift (At 10256384 (-168870993840)) :=
-  ⟨advanceBlock (A := 10223616) (total := (-168113269640)) (delta := (-757724200)) cert10223616.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert10223616.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert10289152 : PLift (At 10289152 (-169628442241)) :=
-  ⟨advanceBlock (A := 10256384) (total := (-168870993840)) (delta := (-757448401)) cert10256384.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert10256384.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert10321920 : PLift (At 10321920 (-170380248041)) :=
-  ⟨advanceBlock (A := 10289152) (total := (-169628442241)) (delta := (-751805800)) cert10289152.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert10289152.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert10354688 : PLift (At 10354688 (-171132452047)) :=
-  ⟨advanceBlock (A := 10321920) (total := (-170380248041)) (delta := (-752204006)) cert10321920.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert10321920.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert10387456 : PLift (At 10387456 (-171883341710)) :=
-  ⟨advanceBlock (A := 10354688) (total := (-171132452047)) (delta := (-750889663)) cert10354688.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert10354688.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert10420224 : PLift (At 10420224 (-172630093300)) :=
-  ⟨advanceBlock (A := 10387456) (total := (-171883341710)) (delta := (-746751590)) cert10387456.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert10387456.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert10452992 : PLift (At 10452992 (-173376511975)) :=
-  ⟨advanceBlock (A := 10420224) (total := (-172630093300)) (delta := (-746418675)) cert10420224.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert10420224.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert10485760 : PLift (At 10485760 (-174120715510)) :=
-  ⟨advanceBlock (A := 10452992) (total := (-173376511975)) (delta := (-744203535)) cert10452992.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert10452992.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert10518528 : PLift (At 10518528 (-174864676435)) :=
-  ⟨advanceBlock (A := 10485760) (total := (-174120715510)) (delta := (-743960925)) cert10485760.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert10485760.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert10551296 : PLift (At 10551296 (-175603771690)) :=
-  ⟨advanceBlock (A := 10518528) (total := (-174864676435)) (delta := (-739095255)) cert10518528.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert10518528.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert10584064 : PLift (At 10584064 (-176342220092)) :=
-  ⟨advanceBlock (A := 10551296) (total := (-175603771690)) (delta := (-738448402)) cert10551296.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert10551296.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert10616832 : PLift (At 10616832 (-177079419698)) :=
-  ⟨advanceBlock (A := 10584064) (total := (-176342220092)) (delta := (-737199606)) cert10584064.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert10584064.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert10649600 : PLift (At 10649600 (-177814359126)) :=
-  ⟨advanceBlock (A := 10616832) (total := (-177079419698)) (delta := (-734939428)) cert10616832.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert10616832.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert10682368 : PLift (At 10682368 (-178547645629)) :=
-  ⟨advanceBlock (A := 10649600) (total := (-177814359126)) (delta := (-733286503)) cert10649600.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert10649600.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert10715136 : PLift (At 10715136 (-179279634789)) :=
-  ⟨advanceBlock (A := 10682368) (total := (-178547645629)) (delta := (-731989160)) cert10682368.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert10682368.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert10747904 : PLift (At 10747904 (-180008706672)) :=
-  ⟨advanceBlock (A := 10715136) (total := (-179279634789)) (delta := (-729071883)) cert10715136.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert10715136.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert10780672 : PLift (At 10780672 (-180735846875)) :=
-  ⟨advanceBlock (A := 10747904) (total := (-180008706672)) (delta := (-727140203)) cert10747904.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert10747904.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert10813440 : PLift (At 10813440 (-181461084279)) :=
-  ⟨advanceBlock (A := 10780672) (total := (-180735846875)) (delta := (-725237404)) cert10780672.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert10780672.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert10846208 : PLift (At 10846208 (-182185729293)) :=
-  ⟨advanceBlock (A := 10813440) (total := (-181461084279)) (delta := (-724645014)) cert10813440.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert10813440.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert10878976 : PLift (At 10878976 (-182907760280)) :=
-  ⟨advanceBlock (A := 10846208) (total := (-182185729293)) (delta := (-722030987)) cert10846208.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert10846208.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert10911744 : PLift (At 10911744 (-183628696688)) :=
-  ⟨advanceBlock (A := 10878976) (total := (-182907760280)) (delta := (-720936408)) cert10878976.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert10878976.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert10944512 : PLift (At 10944512 (-184349065931)) :=
-  ⟨advanceBlock (A := 10911744) (total := (-183628696688)) (delta := (-720369243)) cert10911744.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert10911744.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert10977280 : PLift (At 10977280 (-185067534852)) :=
-  ⟨advanceBlock (A := 10944512) (total := (-184349065931)) (delta := (-718468921)) cert10944512.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert10944512.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert11010048 : PLift (At 11010048 (-185782425785)) :=
-  ⟨advanceBlock (A := 10977280) (total := (-185067534852)) (delta := (-714890933)) cert10977280.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert10977280.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert11042816 : PLift (At 11042816 (-186496814160)) :=
-  ⟨advanceBlock (A := 11010048) (total := (-185782425785)) (delta := (-714388375)) cert11010048.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert11010048.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert11075584 : PLift (At 11075584 (-187208141630)) :=
-  ⟨advanceBlock (A := 11042816) (total := (-186496814160)) (delta := (-711327470)) cert11042816.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert11042816.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert11108352 : PLift (At 11108352 (-187917275495)) :=
-  ⟨advanceBlock (A := 11075584) (total := (-187208141630)) (delta := (-709133865)) cert11075584.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert11075584.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert11141120 : PLift (At 11141120 (-188626581392)) :=
-  ⟨advanceBlock (A := 11108352) (total := (-187917275495)) (delta := (-709305897)) cert11108352.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert11108352.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert11173888 : PLift (At 11173888 (-189332310641)) :=
-  ⟨advanceBlock (A := 11141120) (total := (-188626581392)) (delta := (-705729249)) cert11141120.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert11141120.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert11206656 : PLift (At 11206656 (-190038474578)) :=
-  ⟨advanceBlock (A := 11173888) (total := (-189332310641)) (delta := (-706163937)) cert11173888.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert11173888.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert11239424 : PLift (At 11239424 (-190741620766)) :=
-  ⟨advanceBlock (A := 11206656) (total := (-190038474578)) (delta := (-703146188)) cert11206656.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert11206656.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert11272192 : PLift (At 11272192 (-191443411414)) :=
-  ⟨advanceBlock (A := 11239424) (total := (-190741620766)) (delta := (-701790648)) cert11239424.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert11239424.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert11304960 : PLift (At 11304960 (-192144548847)) :=
-  ⟨advanceBlock (A := 11272192) (total := (-191443411414)) (delta := (-701137433)) cert11272192.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert11272192.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert11337728 : PLift (At 11337728 (-192842453723)) :=
-  ⟨advanceBlock (A := 11304960) (total := (-192144548847)) (delta := (-697904876)) cert11304960.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert11304960.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert11370496 : PLift (At 11370496 (-193540440444)) :=
-  ⟨advanceBlock (A := 11337728) (total := (-192842453723)) (delta := (-697986721)) cert11337728.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert11337728.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert11403264 : PLift (At 11403264 (-194235764172)) :=
-  ⟨advanceBlock (A := 11370496) (total := (-193540440444)) (delta := (-695323728)) cert11370496.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert11370496.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert11436032 : PLift (At 11436032 (-194929627450)) :=
-  ⟨advanceBlock (A := 11403264) (total := (-194235764172)) (delta := (-693863278)) cert11403264.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert11403264.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert11468800 : PLift (At 11468800 (-195622416381)) :=
-  ⟨advanceBlock (A := 11436032) (total := (-194929627450)) (delta := (-692788931)) cert11436032.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert11436032.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert11501568 : PLift (At 11501568 (-196312890308)) :=
-  ⟨advanceBlock (A := 11468800) (total := (-195622416381)) (delta := (-690473927)) cert11468800.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert11468800.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert11534336 : PLift (At 11534336 (-197001758126)) :=
-  ⟨advanceBlock (A := 11501568) (total := (-196312890308)) (delta := (-688867818)) cert11501568.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert11501568.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert11567104 : PLift (At 11567104 (-197687728462)) :=
-  ⟨advanceBlock (A := 11534336) (total := (-197001758126)) (delta := (-685970336)) cert11534336.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert11534336.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert11599872 : PLift (At 11599872 (-198373251173)) :=
-  ⟨advanceBlock (A := 11567104) (total := (-197687728462)) (delta := (-685522711)) cert11567104.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert11567104.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert11632640 : PLift (At 11632640 (-199058442463)) :=
-  ⟨advanceBlock (A := 11599872) (total := (-198373251173)) (delta := (-685191290)) cert11599872.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert11599872.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert11665408 : PLift (At 11665408 (-199740993115)) :=
-  ⟨advanceBlock (A := 11632640) (total := (-199058442463)) (delta := (-682550652)) cert11632640.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert11632640.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert11698176 : PLift (At 11698176 (-200420317142)) :=
-  ⟨advanceBlock (A := 11665408) (total := (-199740993115)) (delta := (-679324027)) cert11665408.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert11665408.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert11730944 : PLift (At 11730944 (-201099853948)) :=
-  ⟨advanceBlock (A := 11698176) (total := (-200420317142)) (delta := (-679536806)) cert11698176.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert11698176.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert11763712 : PLift (At 11763712 (-201778296549)) :=
-  ⟨advanceBlock (A := 11730944) (total := (-201099853948)) (delta := (-678442601)) cert11730944.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert11730944.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert11796480 : PLift (At 11796480 (-202453201793)) :=
-  ⟨advanceBlock (A := 11763712) (total := (-201778296549)) (delta := (-674905244)) cert11763712.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert11763712.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert11829248 : PLift (At 11829248 (-203129612042)) :=
-  ⟨advanceBlock (A := 11796480) (total := (-202453201793)) (delta := (-676410249)) cert11796480.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert11796480.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert11862016 : PLift (At 11862016 (-203802713322)) :=
-  ⟨advanceBlock (A := 11829248) (total := (-203129612042)) (delta := (-673101280)) cert11829248.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert11829248.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert11894784 : PLift (At 11894784 (-204473478135)) :=
-  ⟨advanceBlock (A := 11862016) (total := (-203802713322)) (delta := (-670764813)) cert11862016.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert11862016.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert11927552 : PLift (At 11927552 (-205143171237)) :=
-  ⟨advanceBlock (A := 11894784) (total := (-204473478135)) (delta := (-669693102)) cert11894784.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert11894784.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert11960320 : PLift (At 11960320 (-205813580662)) :=
-  ⟨advanceBlock (A := 11927552) (total := (-205143171237)) (delta := (-670409425)) cert11927552.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert11927552.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert11993088 : PLift (At 11993088 (-206480047663)) :=
-  ⟨advanceBlock (A := 11960320) (total := (-205813580662)) (delta := (-666467001)) cert11960320.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert11960320.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert12025856 : PLift (At 12025856 (-207146345191)) :=
-  ⟨advanceBlock (A := 11993088) (total := (-206480047663)) (delta := (-666297528)) cert11993088.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert11993088.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert12058624 : PLift (At 12058624 (-207809177716)) :=
-  ⟨advanceBlock (A := 12025856) (total := (-207146345191)) (delta := (-662832525)) cert12025856.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert12025856.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert12091392 : PLift (At 12091392 (-208473465974)) :=
-  ⟨advanceBlock (A := 12058624) (total := (-207809177716)) (delta := (-664288258)) cert12058624.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert12058624.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert12124160 : PLift (At 12124160 (-209133755027)) :=
-  ⟨advanceBlock (A := 12091392) (total := (-208473465974)) (delta := (-660289053)) cert12091392.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert12091392.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert12156928 : PLift (At 12156928 (-209793045145)) :=
-  ⟨advanceBlock (A := 12124160) (total := (-209133755027)) (delta := (-659290118)) cert12124160.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert12124160.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert12189696 : PLift (At 12189696 (-210451752949)) :=
-  ⟨advanceBlock (A := 12156928) (total := (-209793045145)) (delta := (-658707804)) cert12156928.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert12156928.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert12222464 : PLift (At 12222464 (-211108107255)) :=
-  ⟨advanceBlock (A := 12189696) (total := (-210451752949)) (delta := (-656354306)) cert12189696.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert12189696.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert12255232 : PLift (At 12255232 (-211763106550)) :=
-  ⟨advanceBlock (A := 12222464) (total := (-211108107255)) (delta := (-654999295)) cert12222464.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert12222464.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert12288000 : PLift (At 12288000 (-212416222187)) :=
-  ⟨advanceBlock (A := 12255232) (total := (-211763106550)) (delta := (-653115637)) cert12255232.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert12255232.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert12320768 : PLift (At 12320768 (-213067592932)) :=
-  ⟨advanceBlock (A := 12288000) (total := (-212416222187)) (delta := (-651370745)) cert12288000.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert12288000.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert12353536 : PLift (At 12353536 (-213718843062)) :=
-  ⟨advanceBlock (A := 12320768) (total := (-213067592932)) (delta := (-651250130)) cert12320768.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert12320768.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert12386304 : PLift (At 12386304 (-214368679382)) :=
-  ⟨advanceBlock (A := 12353536) (total := (-213718843062)) (delta := (-649836320)) cert12353536.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert12353536.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert12419072 : PLift (At 12419072 (-215015789260)) :=
-  ⟨advanceBlock (A := 12386304) (total := (-214368679382)) (delta := (-647109878)) cert12386304.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert12386304.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert12451840 : PLift (At 12451840 (-215663572455)) :=
-  ⟨advanceBlock (A := 12419072) (total := (-215015789260)) (delta := (-647783195)) cert12419072.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert12419072.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert12484608 : PLift (At 12484608 (-216306613097)) :=
-  ⟨advanceBlock (A := 12451840) (total := (-215663572455)) (delta := (-643040642)) cert12451840.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert12451840.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert12517376 : PLift (At 12517376 (-216950297871)) :=
-  ⟨advanceBlock (A := 12484608) (total := (-216306613097)) (delta := (-643684774)) cert12484608.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert12484608.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert12550144 : PLift (At 12550144 (-217592034804)) :=
-  ⟨advanceBlock (A := 12517376) (total := (-216950297871)) (delta := (-641736933)) cert12517376.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert12517376.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert12582912 : PLift (At 12582912 (-218232309790)) :=
-  ⟨advanceBlock (A := 12550144) (total := (-217592034804)) (delta := (-640274986)) cert12550144.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert12550144.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert12615680 : PLift (At 12615680 (-218871261358)) :=
-  ⟨advanceBlock (A := 12582912) (total := (-218232309790)) (delta := (-638951568)) cert12582912.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert12582912.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert12648448 : PLift (At 12648448 (-219507907726)) :=
-  ⟨advanceBlock (A := 12615680) (total := (-218871261358)) (delta := (-636646368)) cert12615680.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert12615680.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert12681216 : PLift (At 12681216 (-220144711830)) :=
-  ⟨advanceBlock (A := 12648448) (total := (-219507907726)) (delta := (-636804104)) cert12648448.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert12648448.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert12713984 : PLift (At 12713984 (-220778636975)) :=
-  ⟨advanceBlock (A := 12681216) (total := (-220144711830)) (delta := (-633925145)) cert12681216.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert12681216.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert12746752 : PLift (At 12746752 (-221412690185)) :=
-  ⟨advanceBlock (A := 12713984) (total := (-220778636975)) (delta := (-634053210)) cert12713984.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert12713984.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert12779520 : PLift (At 12779520 (-222045554553)) :=
-  ⟨advanceBlock (A := 12746752) (total := (-221412690185)) (delta := (-632864368)) cert12746752.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert12746752.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert12812288 : PLift (At 12812288 (-222677080595)) :=
-  ⟨advanceBlock (A := 12779520) (total := (-222045554553)) (delta := (-631526042)) cert12779520.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert12779520.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert12845056 : PLift (At 12845056 (-223307050140)) :=
-  ⟨advanceBlock (A := 12812288) (total := (-222677080595)) (delta := (-629969545)) cert12812288.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert12812288.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert12877824 : PLift (At 12877824 (-223934125392)) :=
-  ⟨advanceBlock (A := 12845056) (total := (-223307050140)) (delta := (-627075252)) cert12845056.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert12845056.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert12910592 : PLift (At 12910592 (-224562176446)) :=
-  ⟨advanceBlock (A := 12877824) (total := (-223934125392)) (delta := (-628051054)) cert12877824.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert12877824.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert12943360 : PLift (At 12943360 (-225188672969)) :=
-  ⟨advanceBlock (A := 12910592) (total := (-224562176446)) (delta := (-626496523)) cert12910592.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert12910592.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert12976128 : PLift (At 12976128 (-225813405811)) :=
-  ⟨advanceBlock (A := 12943360) (total := (-225188672969)) (delta := (-624732842)) cert12943360.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert12943360.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert13008896 : PLift (At 13008896 (-226436376302)) :=
-  ⟨advanceBlock (A := 12976128) (total := (-225813405811)) (delta := (-622970491)) cert12976128.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert12976128.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert13041664 : PLift (At 13041664 (-227057735070)) :=
-  ⟨advanceBlock (A := 13008896) (total := (-226436376302)) (delta := (-621358768)) cert13008896.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert13008896.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert13074432 : PLift (At 13074432 (-227678449337)) :=
-  ⟨advanceBlock (A := 13041664) (total := (-227057735070)) (delta := (-620714267)) cert13041664.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert13041664.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert13107200 : PLift (At 13107200 (-228298397373)) :=
-  ⟨advanceBlock (A := 13074432) (total := (-227678449337)) (delta := (-619948036)) cert13074432.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert13074432.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert13139968 : PLift (At 13139968 (-228915860150)) :=
-  ⟨advanceBlock (A := 13107200) (total := (-228298397373)) (delta := (-617462777)) cert13107200.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert13107200.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert13172736 : PLift (At 13172736 (-229532543287)) :=
-  ⟨advanceBlock (A := 13139968) (total := (-228915860150)) (delta := (-616683137)) cert13139968.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert13139968.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert13205504 : PLift (At 13205504 (-230148380958)) :=
-  ⟨advanceBlock (A := 13172736) (total := (-229532543287)) (delta := (-615837671)) cert13172736.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert13172736.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert13238272 : PLift (At 13238272 (-230763539103)) :=
-  ⟨advanceBlock (A := 13205504) (total := (-230148380958)) (delta := (-615158145)) cert13205504.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert13205504.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert13271040 : PLift (At 13271040 (-231376436944)) :=
-  ⟨advanceBlock (A := 13238272) (total := (-230763539103)) (delta := (-612897841)) cert13238272.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert13238272.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert13303808 : PLift (At 13303808 (-231987764383)) :=
-  ⟨advanceBlock (A := 13271040) (total := (-231376436944)) (delta := (-611327439)) cert13271040.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert13271040.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert13336576 : PLift (At 13336576 (-232597827514)) :=
-  ⟨advanceBlock (A := 13303808) (total := (-231987764383)) (delta := (-610063131)) cert13303808.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert13303808.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert13369344 : PLift (At 13369344 (-233206418521)) :=
-  ⟨advanceBlock (A := 13336576) (total := (-232597827514)) (delta := (-608591007)) cert13336576.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert13336576.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert13402112 : PLift (At 13402112 (-233813906639)) :=
-  ⟨advanceBlock (A := 13369344) (total := (-233206418521)) (delta := (-607488118)) cert13369344.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert13369344.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert13434880 : PLift (At 13434880 (-234420247521)) :=
-  ⟨advanceBlock (A := 13402112) (total := (-233813906639)) (delta := (-606340882)) cert13402112.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert13402112.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert13467648 : PLift (At 13467648 (-235026529099)) :=
-  ⟨advanceBlock (A := 13434880) (total := (-234420247521)) (delta := (-606281578)) cert13434880.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert13434880.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert13500416 : PLift (At 13500416 (-235629981671)) :=
-  ⟨advanceBlock (A := 13467648) (total := (-235026529099)) (delta := (-603452572)) cert13467648.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert13467648.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert13533184 : PLift (At 13533184 (-236233625516)) :=
-  ⟨advanceBlock (A := 13500416) (total := (-235629981671)) (delta := (-603643845)) cert13500416.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert13500416.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert13565952 : PLift (At 13565952 (-236834858705)) :=
-  ⟨advanceBlock (A := 13533184) (total := (-236233625516)) (delta := (-601233189)) cert13533184.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert13533184.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert13598720 : PLift (At 13598720 (-237434446484)) :=
-  ⟨advanceBlock (A := 13565952) (total := (-236834858705)) (delta := (-599587779)) cert13565952.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert13565952.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert13631488 : PLift (At 13631488 (-238032831212)) :=
-  ⟨advanceBlock (A := 13598720) (total := (-237434446484)) (delta := (-598384728)) cert13598720.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert13598720.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert13664256 : PLift (At 13664256 (-238631300136)) :=
-  ⟨advanceBlock (A := 13631488) (total := (-238032831212)) (delta := (-598468924)) cert13631488.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert13631488.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert13697024 : PLift (At 13697024 (-239227309728)) :=
-  ⟨advanceBlock (A := 13664256) (total := (-238631300136)) (delta := (-596009592)) cert13664256.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert13664256.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert13729792 : PLift (At 13729792 (-239823360764)) :=
-  ⟨advanceBlock (A := 13697024) (total := (-239227309728)) (delta := (-596051036)) cert13697024.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert13697024.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert13762560 : PLift (At 13762560 (-240417916872)) :=
-  ⟨advanceBlock (A := 13729792) (total := (-239823360764)) (delta := (-594556108)) cert13729792.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert13729792.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert13795328 : PLift (At 13795328 (-241010982735)) :=
-  ⟨advanceBlock (A := 13762560) (total := (-240417916872)) (delta := (-593065863)) cert13762560.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert13762560.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert13828096 : PLift (At 13828096 (-241602680006)) :=
-  ⟨advanceBlock (A := 13795328) (total := (-241010982735)) (delta := (-591697271)) cert13795328.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert13795328.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert13860864 : PLift (At 13860864 (-242193338656)) :=
-  ⟨advanceBlock (A := 13828096) (total := (-241602680006)) (delta := (-590658650)) cert13828096.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert13828096.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert13893632 : PLift (At 13893632 (-242783670893)) :=
-  ⟨advanceBlock (A := 13860864) (total := (-242193338656)) (delta := (-590332237)) cert13860864.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert13860864.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert13926400 : PLift (At 13926400 (-243372032199)) :=
-  ⟨advanceBlock (A := 13893632) (total := (-242783670893)) (delta := (-588361306)) cert13893632.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert13893632.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert13959168 : PLift (At 13959168 (-243959471987)) :=
-  ⟨advanceBlock (A := 13926400) (total := (-243372032199)) (delta := (-587439788)) cert13926400.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert13926400.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert13991936 : PLift (At 13991936 (-244546322773)) :=
-  ⟨advanceBlock (A := 13959168) (total := (-243959471987)) (delta := (-586850786)) cert13959168.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert13959168.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert14024704 : PLift (At 14024704 (-245130813228)) :=
-  ⟨advanceBlock (A := 13991936) (total := (-244546322773)) (delta := (-584490455)) cert13991936.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert13991936.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert14057472 : PLift (At 14057472 (-245713700181)) :=
-  ⟨advanceBlock (A := 14024704) (total := (-245130813228)) (delta := (-582886953)) cert14024704.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert14024704.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert14090240 : PLift (At 14090240 (-246295998109)) :=
-  ⟨advanceBlock (A := 14057472) (total := (-245713700181)) (delta := (-582297928)) cert14057472.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert14057472.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert14123008 : PLift (At 14123008 (-246878708253)) :=
-  ⟨advanceBlock (A := 14090240) (total := (-246295998109)) (delta := (-582710144)) cert14090240.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert14090240.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert14155776 : PLift (At 14155776 (-247458984736)) :=
-  ⟨advanceBlock (A := 14123008) (total := (-246878708253)) (delta := (-580276483)) cert14123008.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert14123008.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert14188544 : PLift (At 14188544 (-248038324743)) :=
-  ⟨advanceBlock (A := 14155776) (total := (-247458984736)) (delta := (-579340007)) cert14155776.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert14155776.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert14221312 : PLift (At 14221312 (-248617091273)) :=
-  ⟨advanceBlock (A := 14188544) (total := (-248038324743)) (delta := (-578766530)) cert14188544.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert14188544.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert14254080 : PLift (At 14254080 (-249194095176)) :=
-  ⟨advanceBlock (A := 14221312) (total := (-248617091273)) (delta := (-577003903)) cert14221312.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert14221312.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert14286848 : PLift (At 14286848 (-249769570767)) :=
-  ⟨advanceBlock (A := 14254080) (total := (-249194095176)) (delta := (-575475591)) cert14254080.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert14254080.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert14319616 : PLift (At 14319616 (-250344306135)) :=
-  ⟨advanceBlock (A := 14286848) (total := (-249769570767)) (delta := (-574735368)) cert14286848.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert14286848.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert14352384 : PLift (At 14352384 (-250916522372)) :=
-  ⟨advanceBlock (A := 14319616) (total := (-250344306135)) (delta := (-572216237)) cert14319616.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert14319616.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert14385152 : PLift (At 14385152 (-251489474135)) :=
-  ⟨advanceBlock (A := 14352384) (total := (-250916522372)) (delta := (-572951763)) cert14352384.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert14352384.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert14417920 : PLift (At 14417920 (-252059998375)) :=
-  ⟨advanceBlock (A := 14385152) (total := (-251489474135)) (delta := (-570524240)) cert14385152.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert14385152.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert14450688 : PLift (At 14450688 (-252630958830)) :=
-  ⟨advanceBlock (A := 14417920) (total := (-252059998375)) (delta := (-570960455)) cert14417920.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert14417920.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert14483456 : PLift (At 14483456 (-253198531606)) :=
-  ⟨advanceBlock (A := 14450688) (total := (-252630958830)) (delta := (-567572776)) cert14450688.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert14450688.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert14516224 : PLift (At 14516224 (-253765829924)) :=
-  ⟨advanceBlock (A := 14483456) (total := (-253198531606)) (delta := (-567298318)) cert14483456.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert14483456.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert14548992 : PLift (At 14548992 (-254332905758)) :=
-  ⟨advanceBlock (A := 14516224) (total := (-253765829924)) (delta := (-567075834)) cert14516224.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert14516224.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert14581760 : PLift (At 14581760 (-254898636710)) :=
-  ⟨advanceBlock (A := 14548992) (total := (-254332905758)) (delta := (-565730952)) cert14548992.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert14548992.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert14614528 : PLift (At 14614528 (-255462218679)) :=
-  ⟨advanceBlock (A := 14581760) (total := (-254898636710)) (delta := (-563581969)) cert14581760.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert14581760.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert14647296 : PLift (At 14647296 (-256026253189)) :=
-  ⟨advanceBlock (A := 14614528) (total := (-255462218679)) (delta := (-564034510)) cert14614528.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert14614528.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert14680064 : PLift (At 14680064 (-256588785624)) :=
-  ⟨advanceBlock (A := 14647296) (total := (-256026253189)) (delta := (-562532435)) cert14647296.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert14647296.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert14712832 : PLift (At 14712832 (-257149653479)) :=
-  ⟨advanceBlock (A := 14680064) (total := (-256588785624)) (delta := (-560867855)) cert14680064.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert14680064.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert14745600 : PLift (At 14745600 (-257710034000)) :=
-  ⟨advanceBlock (A := 14712832) (total := (-257149653479)) (delta := (-560380521)) cert14712832.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert14712832.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert14778368 : PLift (At 14778368 (-258269112700)) :=
-  ⟨advanceBlock (A := 14745600) (total := (-257710034000)) (delta := (-559078700)) cert14745600.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert14745600.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert14811136 : PLift (At 14811136 (-258828235499)) :=
-  ⟨advanceBlock (A := 14778368) (total := (-258269112700)) (delta := (-559122799)) cert14778368.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert14778368.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert14843904 : PLift (At 14843904 (-259385700429)) :=
-  ⟨advanceBlock (A := 14811136) (total := (-258828235499)) (delta := (-557464930)) cert14811136.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert14811136.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert14876672 : PLift (At 14876672 (-259941162807)) :=
-  ⟨advanceBlock (A := 14843904) (total := (-259385700429)) (delta := (-555462378)) cert14843904.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert14843904.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert14909440 : PLift (At 14909440 (-260494935192)) :=
-  ⟨advanceBlock (A := 14876672) (total := (-259941162807)) (delta := (-553772385)) cert14876672.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert14876672.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert14942208 : PLift (At 14942208 (-261050786462)) :=
-  ⟨advanceBlock (A := 14909440) (total := (-260494935192)) (delta := (-555851270)) cert14909440.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert14909440.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert14974976 : PLift (At 14974976 (-261604695319)) :=
-  ⟨advanceBlock (A := 14942208) (total := (-261050786462)) (delta := (-553908857)) cert14942208.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert14942208.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert15007744 : PLift (At 15007744 (-262157708435)) :=
-  ⟨advanceBlock (A := 14974976) (total := (-261604695319)) (delta := (-553013116)) cert14974976.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert14974976.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert15040512 : PLift (At 15040512 (-262708228200)) :=
-  ⟨advanceBlock (A := 15007744) (total := (-262157708435)) (delta := (-550519765)) cert15007744.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert15007744.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert15073280 : PLift (At 15073280 (-263259022061)) :=
-  ⟨advanceBlock (A := 15040512) (total := (-262708228200)) (delta := (-550793861)) cert15040512.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert15040512.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert15106048 : PLift (At 15106048 (-263807851987)) :=
-  ⟨advanceBlock (A := 15073280) (total := (-263259022061)) (delta := (-548829926)) cert15073280.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert15073280.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert15138816 : PLift (At 15138816 (-264356929183)) :=
-  ⟨advanceBlock (A := 15106048) (total := (-263807851987)) (delta := (-549077196)) cert15106048.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert15106048.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert15171584 : PLift (At 15171584 (-264904316097)) :=
-  ⟨advanceBlock (A := 15138816) (total := (-264356929183)) (delta := (-547386914)) cert15138816.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert15138816.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert15204352 : PLift (At 15204352 (-265450638935)) :=
-  ⟨advanceBlock (A := 15171584) (total := (-264904316097)) (delta := (-546322838)) cert15171584.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert15171584.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert15237120 : PLift (At 15237120 (-265995237401)) :=
-  ⟨advanceBlock (A := 15204352) (total := (-265450638935)) (delta := (-544598466)) cert15204352.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert15204352.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert15269888 : PLift (At 15269888 (-266539545307)) :=
-  ⟨advanceBlock (A := 15237120) (total := (-265995237401)) (delta := (-544307906)) cert15237120.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert15237120.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert15302656 : PLift (At 15302656 (-267082993085)) :=
-  ⟨advanceBlock (A := 15269888) (total := (-266539545307)) (delta := (-543447778)) cert15269888.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert15269888.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert15335424 : PLift (At 15335424 (-267626389908)) :=
-  ⟨advanceBlock (A := 15302656) (total := (-267082993085)) (delta := (-543396823)) cert15302656.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert15302656.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert15368192 : PLift (At 15368192 (-268167743616)) :=
-  ⟨advanceBlock (A := 15335424) (total := (-267626389908)) (delta := (-541353708)) cert15335424.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert15335424.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert15400960 : PLift (At 15400960 (-268707233644)) :=
-  ⟨advanceBlock (A := 15368192) (total := (-268167743616)) (delta := (-539490028)) cert15368192.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert15368192.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert15433728 : PLift (At 15433728 (-269246036145)) :=
-  ⟨advanceBlock (A := 15400960) (total := (-268707233644)) (delta := (-538802501)) cert15400960.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert15400960.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert15466496 : PLift (At 15466496 (-269783990554)) :=
-  ⟨advanceBlock (A := 15433728) (total := (-269246036145)) (delta := (-537954409)) cert15433728.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert15433728.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert15499264 : PLift (At 15499264 (-270321348175)) :=
-  ⟨advanceBlock (A := 15466496) (total := (-269783990554)) (delta := (-537357621)) cert15466496.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert15466496.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert15532032 : PLift (At 15532032 (-270856449263)) :=
-  ⟨advanceBlock (A := 15499264) (total := (-270321348175)) (delta := (-535101088)) cert15499264.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert15499264.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert15564800 : PLift (At 15564800 (-271391946544)) :=
-  ⟨advanceBlock (A := 15532032) (total := (-270856449263)) (delta := (-535497281)) cert15532032.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert15532032.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert15597568 : PLift (At 15597568 (-271925614195)) :=
-  ⟨advanceBlock (A := 15564800) (total := (-271391946544)) (delta := (-533667651)) cert15564800.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert15564800.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert15630336 : PLift (At 15630336 (-272459362075)) :=
-  ⟨advanceBlock (A := 15597568) (total := (-271925614195)) (delta := (-533747880)) cert15597568.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert15597568.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert15663104 : PLift (At 15663104 (-272992320624)) :=
-  ⟨advanceBlock (A := 15630336) (total := (-272459362075)) (delta := (-532958549)) cert15630336.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert15630336.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert15695872 : PLift (At 15695872 (-273524465281)) :=
-  ⟨advanceBlock (A := 15663104) (total := (-272992320624)) (delta := (-532144657)) cert15663104.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert15663104.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert15728640 : PLift (At 15728640 (-274054785094)) :=
-  ⟨advanceBlock (A := 15695872) (total := (-273524465281)) (delta := (-530319813)) cert15695872.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert15695872.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert15761408 : PLift (At 15761408 (-274584196987)) :=
-  ⟨advanceBlock (A := 15728640) (total := (-274054785094)) (delta := (-529411893)) cert15728640.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert15728640.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert15794176 : PLift (At 15794176 (-275113237949)) :=
-  ⟨advanceBlock (A := 15761408) (total := (-274584196987)) (delta := (-529040962)) cert15761408.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert15761408.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert15826944 : PLift (At 15826944 (-275638981954)) :=
-  ⟨advanceBlock (A := 15794176) (total := (-275113237949)) (delta := (-525744005)) cert15794176.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert15794176.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert15859712 : PLift (At 15859712 (-276166932107)) :=
-  ⟨advanceBlock (A := 15826944) (total := (-275638981954)) (delta := (-527950153)) cert15826944.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert15826944.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert15892480 : PLift (At 15892480 (-276692774184)) :=
-  ⟨advanceBlock (A := 15859712) (total := (-276166932107)) (delta := (-525842077)) cert15859712.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert15859712.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert15925248 : PLift (At 15925248 (-277218638509)) :=
-  ⟨advanceBlock (A := 15892480) (total := (-276692774184)) (delta := (-525864325)) cert15892480.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert15892480.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert15958016 : PLift (At 15958016 (-277742067372)) :=
-  ⟨advanceBlock (A := 15925248) (total := (-277218638509)) (delta := (-523428863)) cert15925248.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert15925248.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert15990784 : PLift (At 15990784 (-278265075295)) :=
-  ⟨advanceBlock (A := 15958016) (total := (-277742067372)) (delta := (-523007923)) cert15958016.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert15958016.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert16023552 : PLift (At 16023552 (-278787381149)) :=
-  ⟨advanceBlock (A := 15990784) (total := (-278265075295)) (delta := (-522305854)) cert15990784.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert15990784.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert16056320 : PLift (At 16056320 (-279309256496)) :=
-  ⟨advanceBlock (A := 16023552) (total := (-278787381149)) (delta := (-521875347)) cert16023552.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert16023552.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert16089088 : PLift (At 16089088 (-279828807135)) :=
-  ⟨advanceBlock (A := 16056320) (total := (-279309256496)) (delta := (-519550639)) cert16056320.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert16056320.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert16121856 : PLift (At 16121856 (-280348562338)) :=
-  ⟨advanceBlock (A := 16089088) (total := (-279828807135)) (delta := (-519755203)) cert16089088.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert16089088.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert16154624 : PLift (At 16154624 (-280866478179)) :=
-  ⟨advanceBlock (A := 16121856) (total := (-280348562338)) (delta := (-517915841)) cert16121856.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert16121856.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert16187392 : PLift (At 16187392 (-281383990677)) :=
-  ⟨advanceBlock (A := 16154624) (total := (-280866478179)) (delta := (-517512498)) cert16154624.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert16154624.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert16220160 : PLift (At 16220160 (-281899667768)) :=
-  ⟨advanceBlock (A := 16187392) (total := (-281383990677)) (delta := (-515677091)) cert16187392.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert16187392.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert16252928 : PLift (At 16252928 (-282416299053)) :=
-  ⟨advanceBlock (A := 16220160) (total := (-281899667768)) (delta := (-516631285)) cert16220160.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert16220160.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert16285696 : PLift (At 16285696 (-282931153242)) :=
-  ⟨advanceBlock (A := 16252928) (total := (-282416299053)) (delta := (-514854189)) cert16252928.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert16252928.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert16318464 : PLift (At 16318464 (-283444515264)) :=
-  ⟨advanceBlock (A := 16285696) (total := (-282931153242)) (delta := (-513362022)) cert16285696.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert16285696.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert16351232 : PLift (At 16351232 (-283957068742)) :=
-  ⟨advanceBlock (A := 16318464) (total := (-283444515264)) (delta := (-512553478)) cert16318464.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert16318464.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert16384000 : PLift (At 16384000 (-284469488483)) :=
-  ⟨advanceBlock (A := 16351232) (total := (-283957068742)) (delta := (-512419741)) cert16351232.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert16351232.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert16416768 : PLift (At 16416768 (-284980700132)) :=
-  ⟨advanceBlock (A := 16384000) (total := (-284469488483)) (delta := (-511211649)) cert16384000.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert16384000.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert16449536 : PLift (At 16449536 (-285491078642)) :=
-  ⟨advanceBlock (A := 16416768) (total := (-284980700132)) (delta := (-510378510)) cert16416768.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert16416768.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert16482304 : PLift (At 16482304 (-286001476553)) :=
-  ⟨advanceBlock (A := 16449536) (total := (-285491078642)) (delta := (-510397911)) cert16449536.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert16449536.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert16515072 : PLift (At 16515072 (-286509544503)) :=
-  ⟨advanceBlock (A := 16482304) (total := (-286001476553)) (delta := (-508067950)) cert16482304.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert16482304.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert16547840 : PLift (At 16547840 (-287017026727)) :=
-  ⟨advanceBlock (A := 16515072) (total := (-286509544503)) (delta := (-507482224)) cert16515072.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert16515072.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert16580608 : PLift (At 16580608 (-287524327217)) :=
-  ⟨advanceBlock (A := 16547840) (total := (-287017026727)) (delta := (-507300490)) cert16547840.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert16547840.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert16613376 : PLift (At 16613376 (-288029603441)) :=
-  ⟨advanceBlock (A := 16580608) (total := (-287524327217)) (delta := (-505276224)) cert16580608.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert16580608.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert16646144 : PLift (At 16646144 (-288535522198)) :=
-  ⟨advanceBlock (A := 16613376) (total := (-288029603441)) (delta := (-505918757)) cert16613376.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert16613376.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert16678912 : PLift (At 16678912 (-289040045032)) :=
-  ⟨advanceBlock (A := 16646144) (total := (-288535522198)) (delta := (-504522834)) cert16646144.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert16646144.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert16711680 : PLift (At 16711680 (-289543695676)) :=
-  ⟨advanceBlock (A := 16678912) (total := (-289040045032)) (delta := (-503650644)) cert16678912.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert16678912.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert16744448 : PLift (At 16744448 (-290046306330)) :=
-  ⟨advanceBlock (A := 16711680) (total := (-289543695676)) (delta := (-502610654)) cert16711680.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert16711680.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert16777216 : PLift (At 16777216 (-290546948879)) :=
-  ⟨advanceBlock (A := 16744448) (total := (-290046306330)) (delta := (-500642549)) cert16744448.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert16744448.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert16809984 : PLift (At 16809984 (-291048127953)) :=
-  ⟨advanceBlock (A := 16777216) (total := (-290546948879)) (delta := (-501179074)) cert16777216.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert16777216.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert16842752 : PLift (At 16842752 (-291547305608)) :=
-  ⟨advanceBlock (A := 16809984) (total := (-291048127953)) (delta := (-499177655)) cert16809984.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert16809984.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert16875520 : PLift (At 16875520 (-292046527804)) :=
-  ⟨advanceBlock (A := 16842752) (total := (-291547305608)) (delta := (-499222196)) cert16842752.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert16842752.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert16908288 : PLift (At 16908288 (-292545720390)) :=
-  ⟨advanceBlock (A := 16875520) (total := (-292046527804)) (delta := (-499192586)) cert16875520.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert16875520.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert16941056 : PLift (At 16941056 (-293042744173)) :=
-  ⟨advanceBlock (A := 16908288) (total := (-292545720390)) (delta := (-497023783)) cert16908288.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert16908288.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert16973824 : PLift (At 16973824 (-293539260607)) :=
-  ⟨advanceBlock (A := 16941056) (total := (-293042744173)) (delta := (-496516434)) cert16941056.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert16941056.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert17006592 : PLift (At 17006592 (-294034237148)) :=
-  ⟨advanceBlock (A := 16973824) (total := (-293539260607)) (delta := (-494976541)) cert16973824.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert16973824.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert17039360 : PLift (At 17039360 (-294528872780)) :=
-  ⟨advanceBlock (A := 17006592) (total := (-294034237148)) (delta := (-494635632)) cert17006592.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert17006592.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert17072128 : PLift (At 17072128 (-295022325223)) :=
-  ⟨advanceBlock (A := 17039360) (total := (-294528872780)) (delta := (-493452443)) cert17039360.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert17039360.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert17104896 : PLift (At 17104896 (-295514807183)) :=
-  ⟨advanceBlock (A := 17072128) (total := (-295022325223)) (delta := (-492481960)) cert17072128.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert17072128.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert17137664 : PLift (At 17137664 (-296006302022)) :=
-  ⟨advanceBlock (A := 17104896) (total := (-295514807183)) (delta := (-491494839)) cert17104896.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert17104896.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert17170432 : PLift (At 17170432 (-296498164538)) :=
-  ⟨advanceBlock (A := 17137664) (total := (-296006302022)) (delta := (-491862516)) cert17137664.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert17137664.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert17203200 : PLift (At 17203200 (-296987666481)) :=
-  ⟨advanceBlock (A := 17170432) (total := (-296498164538)) (delta := (-489501943)) cert17170432.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert17170432.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert17235968 : PLift (At 17235968 (-297477481239)) :=
-  ⟨advanceBlock (A := 17203200) (total := (-296987666481)) (delta := (-489814758)) cert17203200.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert17203200.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert17268736 : PLift (At 17268736 (-297966989132)) :=
-  ⟨advanceBlock (A := 17235968) (total := (-297477481239)) (delta := (-489507893)) cert17235968.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert17235968.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert17301504 : PLift (At 17301504 (-298454773525)) :=
-  ⟨advanceBlock (A := 17268736) (total := (-297966989132)) (delta := (-487784393)) cert17268736.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert17268736.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert17334272 : PLift (At 17334272 (-298942532410)) :=
-  ⟨advanceBlock (A := 17301504) (total := (-298454773525)) (delta := (-487758885)) cert17301504.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert17301504.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert17367040 : PLift (At 17367040 (-299428289938)) :=
-  ⟨advanceBlock (A := 17334272) (total := (-298942532410)) (delta := (-485757528)) cert17334272.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert17334272.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert17399808 : PLift (At 17399808 (-299914032239)) :=
-  ⟨advanceBlock (A := 17367040) (total := (-299428289938)) (delta := (-485742301)) cert17367040.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert17367040.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert17432576 : PLift (At 17432576 (-300398383189)) :=
-  ⟨advanceBlock (A := 17399808) (total := (-299914032239)) (delta := (-484350950)) cert17399808.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert17399808.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert17465344 : PLift (At 17465344 (-300883229521)) :=
-  ⟨advanceBlock (A := 17432576) (total := (-300398383189)) (delta := (-484846332)) cert17432576.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert17432576.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert17498112 : PLift (At 17498112 (-301367230361)) :=
-  ⟨advanceBlock (A := 17465344) (total := (-300883229521)) (delta := (-484000840)) cert17465344.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert17465344.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert17530880 : PLift (At 17530880 (-301849880466)) :=
-  ⟨advanceBlock (A := 17498112) (total := (-301367230361)) (delta := (-482650105)) cert17498112.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert17498112.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert17563648 : PLift (At 17563648 (-302330329443)) :=
-  ⟨advanceBlock (A := 17530880) (total := (-301849880466)) (delta := (-480448977)) cert17530880.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert17530880.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert17596416 : PLift (At 17596416 (-302810703077)) :=
-  ⟨advanceBlock (A := 17563648) (total := (-302330329443)) (delta := (-480373634)) cert17563648.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert17563648.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert17629184 : PLift (At 17629184 (-303291462014)) :=
-  ⟨advanceBlock (A := 17596416) (total := (-302810703077)) (delta := (-480758937)) cert17596416.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert17596416.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert17661952 : PLift (At 17661952 (-303771130499)) :=
-  ⟨advanceBlock (A := 17629184) (total := (-303291462014)) (delta := (-479668485)) cert17629184.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert17629184.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert17694720 : PLift (At 17694720 (-304248889220)) :=
-  ⟨advanceBlock (A := 17661952) (total := (-303771130499)) (delta := (-477758721)) cert17661952.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert17661952.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert17727488 : PLift (At 17727488 (-304727313090)) :=
-  ⟨advanceBlock (A := 17694720) (total := (-304248889220)) (delta := (-478423870)) cert17694720.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert17694720.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert17760256 : PLift (At 17760256 (-305204154794)) :=
-  ⟨advanceBlock (A := 17727488) (total := (-304727313090)) (delta := (-476841704)) cert17727488.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert17727488.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert17793024 : PLift (At 17793024 (-305679682623)) :=
-  ⟨advanceBlock (A := 17760256) (total := (-305204154794)) (delta := (-475527829)) cert17760256.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert17760256.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert17825792 : PLift (At 17825792 (-306155844346)) :=
-  ⟨advanceBlock (A := 17793024) (total := (-305679682623)) (delta := (-476161723)) cert17793024.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert17793024.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert17858560 : PLift (At 17858560 (-306629227663)) :=
-  ⟨advanceBlock (A := 17825792) (total := (-306155844346)) (delta := (-473383317)) cert17825792.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert17825792.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert17891328 : PLift (At 17891328 (-307103918051)) :=
-  ⟨advanceBlock (A := 17858560) (total := (-306629227663)) (delta := (-474690388)) cert17858560.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert17858560.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert17924096 : PLift (At 17924096 (-307577472002)) :=
-  ⟨advanceBlock (A := 17891328) (total := (-307103918051)) (delta := (-473553951)) cert17891328.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert17891328.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert17956864 : PLift (At 17956864 (-308050043129)) :=
-  ⟨advanceBlock (A := 17924096) (total := (-307577472002)) (delta := (-472571127)) cert17924096.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert17924096.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert17989632 : PLift (At 17989632 (-308520869950)) :=
-  ⟨advanceBlock (A := 17956864) (total := (-308050043129)) (delta := (-470826821)) cert17956864.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert17956864.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert18022400 : PLift (At 18022400 (-308991771405)) :=
-  ⟨advanceBlock (A := 17989632) (total := (-308520869950)) (delta := (-470901455)) cert17989632.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert17989632.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert18055168 : PLift (At 18055168 (-309461487816)) :=
-  ⟨advanceBlock (A := 18022400) (total := (-308991771405)) (delta := (-469716411)) cert18022400.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert18022400.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert18087936 : PLift (At 18087936 (-309930594145)) :=
-  ⟨advanceBlock (A := 18055168) (total := (-309461487816)) (delta := (-469106329)) cert18055168.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert18055168.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert18120704 : PLift (At 18120704 (-310399355468)) :=
-  ⟨advanceBlock (A := 18087936) (total := (-309930594145)) (delta := (-468761323)) cert18087936.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert18087936.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert18153472 : PLift (At 18153472 (-310868051886)) :=
-  ⟨advanceBlock (A := 18120704) (total := (-310399355468)) (delta := (-468696418)) cert18120704.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert18120704.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert18186240 : PLift (At 18186240 (-311335384543)) :=
-  ⟨advanceBlock (A := 18153472) (total := (-310868051886)) (delta := (-467332657)) cert18153472.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert18153472.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert18219008 : PLift (At 18219008 (-311800996686)) :=
-  ⟨advanceBlock (A := 18186240) (total := (-311335384543)) (delta := (-465612143)) cert18186240.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert18186240.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert18251776 : PLift (At 18251776 (-312266744881)) :=
-  ⟨advanceBlock (A := 18219008) (total := (-311800996686)) (delta := (-465748195)) cert18219008.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert18219008.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert18284544 : PLift (At 18284544 (-312730570525)) :=
-  ⟨advanceBlock (A := 18251776) (total := (-312266744881)) (delta := (-463825644)) cert18251776.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert18251776.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert18317312 : PLift (At 18317312 (-313196291383)) :=
-  ⟨advanceBlock (A := 18284544) (total := (-312730570525)) (delta := (-465720858)) cert18284544.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert18284544.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert18350080 : PLift (At 18350080 (-313658873853)) :=
-  ⟨advanceBlock (A := 18317312) (total := (-313196291383)) (delta := (-462582470)) cert18317312.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert18317312.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert18382848 : PLift (At 18382848 (-314121619284)) :=
-  ⟨advanceBlock (A := 18350080) (total := (-313658873853)) (delta := (-462745431)) cert18350080.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert18350080.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert18415616 : PLift (At 18415616 (-314583701615)) :=
-  ⟨advanceBlock (A := 18382848) (total := (-314121619284)) (delta := (-462082331)) cert18382848.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert18382848.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert18448384 : PLift (At 18448384 (-315043938167)) :=
-  ⟨advanceBlock (A := 18415616) (total := (-314583701615)) (delta := (-460236552)) cert18415616.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert18415616.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert18481152 : PLift (At 18481152 (-315504715974)) :=
-  ⟨advanceBlock (A := 18448384) (total := (-315043938167)) (delta := (-460777807)) cert18448384.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert18448384.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert18513920 : PLift (At 18513920 (-315964306855)) :=
-  ⟨advanceBlock (A := 18481152) (total := (-315504715974)) (delta := (-459590881)) cert18481152.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert18481152.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert18546688 : PLift (At 18546688 (-316424150411)) :=
-  ⟨advanceBlock (A := 18513920) (total := (-315964306855)) (delta := (-459843556)) cert18513920.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert18513920.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert18579456 : PLift (At 18579456 (-316882778080)) :=
-  ⟨advanceBlock (A := 18546688) (total := (-316424150411)) (delta := (-458627669)) cert18546688.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert18546688.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert18612224 : PLift (At 18612224 (-317339750608)) :=
-  ⟨advanceBlock (A := 18579456) (total := (-316882778080)) (delta := (-456972528)) cert18579456.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert18579456.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert18644992 : PLift (At 18644992 (-317796110510)) :=
-  ⟨advanceBlock (A := 18612224) (total := (-317339750608)) (delta := (-456359902)) cert18612224.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert18612224.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert18677760 : PLift (At 18677760 (-318252313403)) :=
-  ⟨advanceBlock (A := 18644992) (total := (-317796110510)) (delta := (-456202893)) cert18644992.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert18644992.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert18710528 : PLift (At 18710528 (-318707532150)) :=
-  ⟨advanceBlock (A := 18677760) (total := (-318252313403)) (delta := (-455218747)) cert18677760.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert18677760.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert18743296 : PLift (At 18743296 (-319163085697)) :=
-  ⟨advanceBlock (A := 18710528) (total := (-318707532150)) (delta := (-455553547)) cert18710528.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert18710528.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert18776064 : PLift (At 18776064 (-319617177326)) :=
-  ⟨advanceBlock (A := 18743296) (total := (-319163085697)) (delta := (-454091629)) cert18743296.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert18743296.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert18808832 : PLift (At 18808832 (-320069983365)) :=
-  ⟨advanceBlock (A := 18776064) (total := (-319617177326)) (delta := (-452806039)) cert18776064.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert18776064.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert18841600 : PLift (At 18841600 (-320522179984)) :=
-  ⟨advanceBlock (A := 18808832) (total := (-320069983365)) (delta := (-452196619)) cert18808832.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert18808832.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert18874368 : PLift (At 18874368 (-320974728755)) :=
-  ⟨advanceBlock (A := 18841600) (total := (-320522179984)) (delta := (-452548771)) cert18841600.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert18841600.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert18907136 : PLift (At 18907136 (-321425647842)) :=
-  ⟨advanceBlock (A := 18874368) (total := (-320974728755)) (delta := (-450919087)) cert18874368.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert18874368.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert18939904 : PLift (At 18939904 (-321875191892)) :=
-  ⟨advanceBlock (A := 18907136) (total := (-321425647842)) (delta := (-449544050)) cert18907136.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert18907136.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert18972672 : PLift (At 18972672 (-322325279836)) :=
-  ⟨advanceBlock (A := 18939904) (total := (-321875191892)) (delta := (-450087944)) cert18939904.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert18939904.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert19005440 : PLift (At 19005440 (-322774440429)) :=
-  ⟨advanceBlock (A := 18972672) (total := (-322325279836)) (delta := (-449160593)) cert18972672.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert18972672.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert19038208 : PLift (At 19038208 (-323222975240)) :=
-  ⟨advanceBlock (A := 19005440) (total := (-322774440429)) (delta := (-448534811)) cert19005440.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert19005440.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert19070976 : PLift (At 19070976 (-323670313614)) :=
-  ⟨advanceBlock (A := 19038208) (total := (-323222975240)) (delta := (-447338374)) cert19038208.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert19038208.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert19103744 : PLift (At 19103744 (-324118745921)) :=
-  ⟨advanceBlock (A := 19070976) (total := (-323670313614)) (delta := (-448432307)) cert19070976.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert19070976.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert19136512 : PLift (At 19136512 (-324564902834)) :=
-  ⟨advanceBlock (A := 19103744) (total := (-324118745921)) (delta := (-446156913)) cert19103744.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert19103744.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert19169280 : PLift (At 19169280 (-325011243246)) :=
-  ⟨advanceBlock (A := 19136512) (total := (-324564902834)) (delta := (-446340412)) cert19136512.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert19136512.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert19202048 : PLift (At 19202048 (-325455661050)) :=
-  ⟨advanceBlock (A := 19169280) (total := (-325011243246)) (delta := (-444417804)) cert19169280.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert19169280.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert19234816 : PLift (At 19234816 (-325901323593)) :=
-  ⟨advanceBlock (A := 19202048) (total := (-325455661050)) (delta := (-445662543)) cert19202048.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert19202048.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert19267584 : PLift (At 19267584 (-326345140043)) :=
-  ⟨advanceBlock (A := 19234816) (total := (-325901323593)) (delta := (-443816450)) cert19234816.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert19234816.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert19300352 : PLift (At 19300352 (-326788308657)) :=
-  ⟨advanceBlock (A := 19267584) (total := (-326345140043)) (delta := (-443168614)) cert19267584.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert19267584.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert19333120 : PLift (At 19333120 (-327229826599)) :=
-  ⟨advanceBlock (A := 19300352) (total := (-326788308657)) (delta := (-441517942)) cert19300352.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert19300352.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert19365888 : PLift (At 19365888 (-327672380134)) :=
-  ⟨advanceBlock (A := 19333120) (total := (-327229826599)) (delta := (-442553535)) cert19333120.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert19333120.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert19398656 : PLift (At 19398656 (-328114105975)) :=
-  ⟨advanceBlock (A := 19365888) (total := (-327672380134)) (delta := (-441725841)) cert19365888.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert19365888.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert19431424 : PLift (At 19431424 (-328554665979)) :=
-  ⟨advanceBlock (A := 19398656) (total := (-328114105975)) (delta := (-440560004)) cert19398656.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert19398656.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert19464192 : PLift (At 19464192 (-328994244820)) :=
-  ⟨advanceBlock (A := 19431424) (total := (-328554665979)) (delta := (-439578841)) cert19431424.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert19431424.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert19496960 : PLift (At 19496960 (-329434295970)) :=
-  ⟨advanceBlock (A := 19464192) (total := (-328994244820)) (delta := (-440051150)) cert19464192.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert19464192.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert19529728 : PLift (At 19529728 (-329872209616)) :=
-  ⟨advanceBlock (A := 19496960) (total := (-329434295970)) (delta := (-437913646)) cert19496960.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert19496960.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert19562496 : PLift (At 19562496 (-330310435772)) :=
-  ⟨advanceBlock (A := 19529728) (total := (-329872209616)) (delta := (-438226156)) cert19529728.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert19529728.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert19595264 : PLift (At 19595264 (-330747031367)) :=
-  ⟨advanceBlock (A := 19562496) (total := (-330310435772)) (delta := (-436595595)) cert19562496.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert19562496.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert19628032 : PLift (At 19628032 (-331184209215)) :=
-  ⟨advanceBlock (A := 19595264) (total := (-330747031367)) (delta := (-437177848)) cert19595264.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert19595264.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert19660800 : PLift (At 19660800 (-331620773405)) :=
-  ⟨advanceBlock (A := 19628032) (total := (-331184209215)) (delta := (-436564190)) cert19628032.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert19628032.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert19693568 : PLift (At 19693568 (-332056265846)) :=
-  ⟨advanceBlock (A := 19660800) (total := (-331620773405)) (delta := (-435492441)) cert19660800.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert19660800.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert19726336 : PLift (At 19726336 (-332490968661)) :=
-  ⟨advanceBlock (A := 19693568) (total := (-332056265846)) (delta := (-434702815)) cert19693568.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert19693568.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert19759104 : PLift (At 19759104 (-332926511398)) :=
-  ⟨advanceBlock (A := 19726336) (total := (-332490968661)) (delta := (-435542737)) cert19726336.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert19726336.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert19791872 : PLift (At 19791872 (-333359334579)) :=
-  ⟨advanceBlock (A := 19759104) (total := (-332926511398)) (delta := (-432823181)) cert19759104.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert19759104.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert19824640 : PLift (At 19824640 (-333792093727)) :=
-  ⟨advanceBlock (A := 19791872) (total := (-333359334579)) (delta := (-432759148)) cert19791872.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert19791872.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert19857408 : PLift (At 19857408 (-334224507578)) :=
-  ⟨advanceBlock (A := 19824640) (total := (-333792093727)) (delta := (-432413851)) cert19824640.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert19824640.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert19890176 : PLift (At 19890176 (-334656430080)) :=
-  ⟨advanceBlock (A := 19857408) (total := (-334224507578)) (delta := (-431922502)) cert19857408.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert19857408.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert19922944 : PLift (At 19922944 (-335087245003)) :=
-  ⟨advanceBlock (A := 19890176) (total := (-334656430080)) (delta := (-430814923)) cert19890176.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert19890176.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert19955712 : PLift (At 19955712 (-335518019932)) :=
-  ⟨advanceBlock (A := 19922944) (total := (-335087245003)) (delta := (-430774929)) cert19922944.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert19922944.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert19988480 : PLift (At 19988480 (-335947257678)) :=
-  ⟨advanceBlock (A := 19955712) (total := (-335518019932)) (delta := (-429237746)) cert19955712.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert19955712.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert20021248 : PLift (At 20021248 (-336376663641)) :=
-  ⟨advanceBlock (A := 19988480) (total := (-335947257678)) (delta := (-429405963)) cert19988480.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert19988480.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert20054016 : PLift (At 20054016 (-336806393423)) :=
-  ⟨advanceBlock (A := 20021248) (total := (-336376663641)) (delta := (-429729782)) cert20021248.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert20021248.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert20086784 : PLift (At 20086784 (-337234779300)) :=
-  ⟨advanceBlock (A := 20054016) (total := (-336806393423)) (delta := (-428385877)) cert20054016.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert20054016.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert20119552 : PLift (At 20119552 (-337661528381)) :=
-  ⟨advanceBlock (A := 20086784) (total := (-337234779300)) (delta := (-426749081)) cert20086784.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert20086784.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert20152320 : PLift (At 20152320 (-338089728696)) :=
-  ⟨advanceBlock (A := 20119552) (total := (-337661528381)) (delta := (-428200315)) cert20119552.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert20119552.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert20185088 : PLift (At 20185088 (-338516489443)) :=
-  ⟨advanceBlock (A := 20152320) (total := (-338089728696)) (delta := (-426760747)) cert20152320.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert20152320.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert20217856 : PLift (At 20217856 (-338941214493)) :=
-  ⟨advanceBlock (A := 20185088) (total := (-338516489443)) (delta := (-424725050)) cert20185088.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert20185088.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert20250624 : PLift (At 20250624 (-339366540673)) :=
-  ⟨advanceBlock (A := 20217856) (total := (-338941214493)) (delta := (-425326180)) cert20217856.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert20217856.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert20283392 : PLift (At 20283392 (-339789687173)) :=
-  ⟨advanceBlock (A := 20250624) (total := (-339366540673)) (delta := (-423146500)) cert20250624.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert20250624.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert20316160 : PLift (At 20316160 (-340213438000)) :=
-  ⟨advanceBlock (A := 20283392) (total := (-339789687173)) (delta := (-423750827)) cert20283392.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert20283392.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert20348928 : PLift (At 20348928 (-340636041043)) :=
-  ⟨advanceBlock (A := 20316160) (total := (-340213438000)) (delta := (-422603043)) cert20316160.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert20316160.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert20381696 : PLift (At 20381696 (-341059759591)) :=
-  ⟨advanceBlock (A := 20348928) (total := (-340636041043)) (delta := (-423718548)) cert20348928.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert20348928.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert20414464 : PLift (At 20414464 (-341482009273)) :=
-  ⟨advanceBlock (A := 20381696) (total := (-341059759591)) (delta := (-422249682)) cert20381696.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert20381696.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert20447232 : PLift (At 20447232 (-341902765911)) :=
-  ⟨advanceBlock (A := 20414464) (total := (-341482009273)) (delta := (-420756638)) cert20414464.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert20414464.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert20480000 : PLift (At 20480000 (-342322604930)) :=
-  ⟨advanceBlock (A := 20447232) (total := (-341902765911)) (delta := (-419839019)) cert20447232.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert20447232.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert20512768 : PLift (At 20512768 (-342742359591)) :=
-  ⟨advanceBlock (A := 20480000) (total := (-342322604930)) (delta := (-419754661)) cert20480000.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert20480000.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert20545536 : PLift (At 20545536 (-343161898502)) :=
-  ⟨advanceBlock (A := 20512768) (total := (-342742359591)) (delta := (-419538911)) cert20512768.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert20512768.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert20578304 : PLift (At 20578304 (-343581201329)) :=
-  ⟨advanceBlock (A := 20545536) (total := (-343161898502)) (delta := (-419302827)) cert20545536.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert20545536.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert20611072 : PLift (At 20611072 (-343999661909)) :=
-  ⟨advanceBlock (A := 20578304) (total := (-343581201329)) (delta := (-418460580)) cert20578304.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert20578304.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert20643840 : PLift (At 20643840 (-344416828879)) :=
-  ⟨advanceBlock (A := 20611072) (total := (-343999661909)) (delta := (-417166970)) cert20611072.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert20611072.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert20676608 : PLift (At 20676608 (-344833894947)) :=
-  ⟨advanceBlock (A := 20643840) (total := (-344416828879)) (delta := (-417066068)) cert20643840.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert20643840.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert20709376 : PLift (At 20709376 (-345250024593)) :=
-  ⟨advanceBlock (A := 20676608) (total := (-344833894947)) (delta := (-416129646)) cert20676608.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert20676608.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert20742144 : PLift (At 20742144 (-345666541875)) :=
-  ⟨advanceBlock (A := 20709376) (total := (-345250024593)) (delta := (-416517282)) cert20709376.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert20709376.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert20774912 : PLift (At 20774912 (-346081580129)) :=
-  ⟨advanceBlock (A := 20742144) (total := (-345666541875)) (delta := (-415038254)) cert20742144.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert20742144.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert20807680 : PLift (At 20807680 (-346495620369)) :=
-  ⟨advanceBlock (A := 20774912) (total := (-346081580129)) (delta := (-414040240)) cert20774912.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert20774912.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert20840448 : PLift (At 20840448 (-346910246034)) :=
-  ⟨advanceBlock (A := 20807680) (total := (-346495620369)) (delta := (-414625665)) cert20807680.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert20807680.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert20873216 : PLift (At 20873216 (-347323493975)) :=
-  ⟨advanceBlock (A := 20840448) (total := (-346910246034)) (delta := (-413247941)) cert20840448.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert20840448.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert20905984 : PLift (At 20905984 (-347736610539)) :=
-  ⟨advanceBlock (A := 20873216) (total := (-347323493975)) (delta := (-413116564)) cert20873216.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert20873216.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert20938752 : PLift (At 20938752 (-348149156207)) :=
-  ⟨advanceBlock (A := 20905984) (total := (-347736610539)) (delta := (-412545668)) cert20905984.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert20905984.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert20971520 : PLift (At 20971520 (-348559974449)) :=
-  ⟨advanceBlock (A := 20938752) (total := (-348149156207)) (delta := (-410818242)) cert20938752.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert20938752.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert21004288 : PLift (At 21004288 (-348970870313)) :=
-  ⟨advanceBlock (A := 20971520) (total := (-348559974449)) (delta := (-410895864)) cert20971520.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert20971520.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert21037056 : PLift (At 21037056 (-349381868493)) :=
-  ⟨advanceBlock (A := 21004288) (total := (-348970870313)) (delta := (-410998180)) cert21004288.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert21004288.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert21069824 : PLift (At 21069824 (-349791856982)) :=
-  ⟨advanceBlock (A := 21037056) (total := (-349381868493)) (delta := (-409988489)) cert21037056.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert21037056.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert21102592 : PLift (At 21102592 (-350202136168)) :=
-  ⟨advanceBlock (A := 21069824) (total := (-349791856982)) (delta := (-410279186)) cert21069824.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert21069824.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert21135360 : PLift (At 21135360 (-350610758466)) :=
-  ⟨advanceBlock (A := 21102592) (total := (-350202136168)) (delta := (-408622298)) cert21102592.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert21102592.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert21168128 : PLift (At 21168128 (-351020156419)) :=
-  ⟨advanceBlock (A := 21135360) (total := (-350610758466)) (delta := (-409397953)) cert21135360.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert21135360.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert21200896 : PLift (At 21200896 (-351427219991)) :=
-  ⟨advanceBlock (A := 21168128) (total := (-351020156419)) (delta := (-407063572)) cert21168128.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert21168128.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert21233664 : PLift (At 21233664 (-351833970810)) :=
-  ⟨advanceBlock (A := 21200896) (total := (-351427219991)) (delta := (-406750819)) cert21200896.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert21200896.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert21266432 : PLift (At 21266432 (-352242131696)) :=
-  ⟨advanceBlock (A := 21233664) (total := (-351833970810)) (delta := (-408160886)) cert21233664.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert21233664.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert21299200 : PLift (At 21299200 (-352647819016)) :=
-  ⟨advanceBlock (A := 21266432) (total := (-352242131696)) (delta := (-405687320)) cert21266432.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert21266432.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert21331968 : PLift (At 21331968 (-353053417144)) :=
-  ⟨advanceBlock (A := 21299200) (total := (-352647819016)) (delta := (-405598128)) cert21299200.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert21299200.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert21364736 : PLift (At 21364736 (-353457821073)) :=
-  ⟨advanceBlock (A := 21331968) (total := (-353053417144)) (delta := (-404403929)) cert21331968.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert21331968.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert21397504 : PLift (At 21397504 (-353862956291)) :=
-  ⟨advanceBlock (A := 21364736) (total := (-353457821073)) (delta := (-405135218)) cert21364736.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert21364736.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert21430272 : PLift (At 21430272 (-354267357551)) :=
-  ⟨advanceBlock (A := 21397504) (total := (-353862956291)) (delta := (-404401260)) cert21397504.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert21397504.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert21463040 : PLift (At 21463040 (-354670172201)) :=
-  ⟨advanceBlock (A := 21430272) (total := (-354267357551)) (delta := (-402814650)) cert21430272.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert21430272.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert21495808 : PLift (At 21495808 (-355073715590)) :=
-  ⟨advanceBlock (A := 21463040) (total := (-354670172201)) (delta := (-403543389)) cert21463040.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert21463040.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert21528576 : PLift (At 21528576 (-355475695011)) :=
-  ⟨advanceBlock (A := 21495808) (total := (-355073715590)) (delta := (-401979421)) cert21495808.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert21495808.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert21561344 : PLift (At 21561344 (-355877956208)) :=
-  ⟨advanceBlock (A := 21528576) (total := (-355475695011)) (delta := (-402261197)) cert21528576.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert21528576.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert21594112 : PLift (At 21594112 (-356279836037)) :=
-  ⟨advanceBlock (A := 21561344) (total := (-355877956208)) (delta := (-401879829)) cert21561344.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert21561344.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert21626880 : PLift (At 21626880 (-356680689153)) :=
-  ⟨advanceBlock (A := 21594112) (total := (-356279836037)) (delta := (-400853116)) cert21594112.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert21594112.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert21659648 : PLift (At 21659648 (-357080799817)) :=
-  ⟨advanceBlock (A := 21626880) (total := (-356680689153)) (delta := (-400110664)) cert21626880.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert21626880.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert21692416 : PLift (At 21692416 (-357480477635)) :=
-  ⟨advanceBlock (A := 21659648) (total := (-357080799817)) (delta := (-399677818)) cert21659648.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert21659648.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert21725184 : PLift (At 21725184 (-357878939064)) :=
-  ⟨advanceBlock (A := 21692416) (total := (-357480477635)) (delta := (-398461429)) cert21692416.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert21692416.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert21757952 : PLift (At 21757952 (-358277139138)) :=
-  ⟨advanceBlock (A := 21725184) (total := (-357878939064)) (delta := (-398200074)) cert21725184.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert21725184.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert21790720 : PLift (At 21790720 (-358676309015)) :=
-  ⟨advanceBlock (A := 21757952) (total := (-358277139138)) (delta := (-399169877)) cert21757952.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert21757952.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert21823488 : PLift (At 21823488 (-359073569425)) :=
-  ⟨advanceBlock (A := 21790720) (total := (-358676309015)) (delta := (-397260410)) cert21790720.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert21790720.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert21856256 : PLift (At 21856256 (-359470212466)) :=
-  ⟨advanceBlock (A := 21823488) (total := (-359073569425)) (delta := (-396643041)) cert21823488.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert21823488.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert21889024 : PLift (At 21889024 (-359866225100)) :=
-  ⟨advanceBlock (A := 21856256) (total := (-359470212466)) (delta := (-396012634)) cert21856256.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert21856256.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert21921792 : PLift (At 21921792 (-360262726216)) :=
-  ⟨advanceBlock (A := 21889024) (total := (-359866225100)) (delta := (-396501116)) cert21889024.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert21889024.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert21954560 : PLift (At 21954560 (-360657477252)) :=
-  ⟨advanceBlock (A := 21921792) (total := (-360262726216)) (delta := (-394751036)) cert21921792.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert21921792.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert21987328 : PLift (At 21987328 (-361053088234)) :=
-  ⟨advanceBlock (A := 21954560) (total := (-360657477252)) (delta := (-395610982)) cert21954560.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert21954560.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert22020096 : PLift (At 22020096 (-361447069155)) :=
-  ⟨advanceBlock (A := 21987328) (total := (-361053088234)) (delta := (-393980921)) cert21987328.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert21987328.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert22052864 : PLift (At 22052864 (-361840751814)) :=
-  ⟨advanceBlock (A := 22020096) (total := (-361447069155)) (delta := (-393682659)) cert22020096.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert22020096.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert22085632 : PLift (At 22085632 (-362234270455)) :=
-  ⟨advanceBlock (A := 22052864) (total := (-361840751814)) (delta := (-393518641)) cert22052864.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert22052864.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert22118400 : PLift (At 22118400 (-362626511122)) :=
-  ⟨advanceBlock (A := 22085632) (total := (-362234270455)) (delta := (-392240667)) cert22085632.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert22085632.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert22151168 : PLift (At 22151168 (-363018723885)) :=
-  ⟨advanceBlock (A := 22118400) (total := (-362626511122)) (delta := (-392212763)) cert22118400.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert22118400.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert22183936 : PLift (At 22183936 (-363410085940)) :=
-  ⟨advanceBlock (A := 22151168) (total := (-363018723885)) (delta := (-391362055)) cert22151168.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert22151168.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert22216704 : PLift (At 22216704 (-363802011259)) :=
-  ⟨advanceBlock (A := 22183936) (total := (-363410085940)) (delta := (-391925319)) cert22183936.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert22183936.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert22249472 : PLift (At 22249472 (-364192002437)) :=
-  ⟨advanceBlock (A := 22216704) (total := (-363802011259)) (delta := (-389991178)) cert22216704.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert22216704.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert22282240 : PLift (At 22282240 (-364582158056)) :=
-  ⟨advanceBlock (A := 22249472) (total := (-364192002437)) (delta := (-390155619)) cert22249472.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert22249472.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert22315008 : PLift (At 22315008 (-364972792065)) :=
-  ⟨advanceBlock (A := 22282240) (total := (-364582158056)) (delta := (-390634009)) cert22282240.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert22282240.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert22347776 : PLift (At 22347776 (-365361941744)) :=
-  ⟨advanceBlock (A := 22315008) (total := (-364972792065)) (delta := (-389149679)) cert22315008.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert22315008.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert22380544 : PLift (At 22380544 (-365749830813)) :=
-  ⟨advanceBlock (A := 22347776) (total := (-365361941744)) (delta := (-387889069)) cert22347776.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert22347776.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert22413312 : PLift (At 22413312 (-366138752484)) :=
-  ⟨advanceBlock (A := 22380544) (total := (-365749830813)) (delta := (-388921671)) cert22380544.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert22380544.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert22446080 : PLift (At 22446080 (-366526234565)) :=
-  ⟨advanceBlock (A := 22413312) (total := (-366138752484)) (delta := (-387482081)) cert22413312.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert22413312.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert22478848 : PLift (At 22478848 (-366912413948)) :=
-  ⟨advanceBlock (A := 22446080) (total := (-366526234565)) (delta := (-386179383)) cert22446080.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert22446080.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert22511616 : PLift (At 22511616 (-367298736476)) :=
-  ⟨advanceBlock (A := 22478848) (total := (-366912413948)) (delta := (-386322528)) cert22478848.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert22478848.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert22544384 : PLift (At 22544384 (-367685475190)) :=
-  ⟨advanceBlock (A := 22511616) (total := (-367298736476)) (delta := (-386738714)) cert22511616.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert22511616.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert22577152 : PLift (At 22577152 (-368070615958)) :=
-  ⟨advanceBlock (A := 22544384) (total := (-367685475190)) (delta := (-385140768)) cert22544384.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert22544384.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert22609920 : PLift (At 22609920 (-368455568354)) :=
-  ⟨advanceBlock (A := 22577152) (total := (-368070615958)) (delta := (-384952396)) cert22577152.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert22577152.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert22642688 : PLift (At 22642688 (-368840504145)) :=
-  ⟨advanceBlock (A := 22609920) (total := (-368455568354)) (delta := (-384935791)) cert22609920.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert22609920.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert22675456 : PLift (At 22675456 (-369224868713)) :=
-  ⟨advanceBlock (A := 22642688) (total := (-368840504145)) (delta := (-384364568)) cert22642688.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert22642688.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert22708224 : PLift (At 22708224 (-369608333012)) :=
-  ⟨advanceBlock (A := 22675456) (total := (-369224868713)) (delta := (-383464299)) cert22675456.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert22675456.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert22740992 : PLift (At 22740992 (-369991245720)) :=
-  ⟨advanceBlock (A := 22708224) (total := (-369608333012)) (delta := (-382912708)) cert22708224.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert22708224.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert22773760 : PLift (At 22773760 (-370374152227)) :=
-  ⟨advanceBlock (A := 22740992) (total := (-369991245720)) (delta := (-382906507)) cert22740992.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert22740992.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert22806528 : PLift (At 22806528 (-370755846197)) :=
-  ⟨advanceBlock (A := 22773760) (total := (-370374152227)) (delta := (-381693970)) cert22773760.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert22773760.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert22839296 : PLift (At 22839296 (-371137704089)) :=
-  ⟨advanceBlock (A := 22806528) (total := (-370755846197)) (delta := (-381857892)) cert22806528.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert22806528.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert22872064 : PLift (At 22872064 (-371518918135)) :=
-  ⟨advanceBlock (A := 22839296) (total := (-371137704089)) (delta := (-381214046)) cert22839296.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert22839296.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert22904832 : PLift (At 22904832 (-371899594425)) :=
-  ⟨advanceBlock (A := 22872064) (total := (-371518918135)) (delta := (-380676290)) cert22872064.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert22872064.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert22937600 : PLift (At 22937600 (-372278865539)) :=
-  ⟨advanceBlock (A := 22904832) (total := (-371899594425)) (delta := (-379271114)) cert22904832.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert22904832.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert22970368 : PLift (At 22970368 (-372658803283)) :=
-  ⟨advanceBlock (A := 22937600) (total := (-372278865539)) (delta := (-379937744)) cert22937600.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert22937600.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert23003136 : PLift (At 23003136 (-373037571988)) :=
-  ⟨advanceBlock (A := 22970368) (total := (-372658803283)) (delta := (-378768705)) cert22970368.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert22970368.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert23035904 : PLift (At 23035904 (-373415952852)) :=
-  ⟨advanceBlock (A := 23003136) (total := (-373037571988)) (delta := (-378380864)) cert23003136.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert23003136.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert23068672 : PLift (At 23068672 (-373793259718)) :=
-  ⟨advanceBlock (A := 23035904) (total := (-373415952852)) (delta := (-377306866)) cert23035904.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert23035904.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert23101440 : PLift (At 23101440 (-374171144032)) :=
-  ⟨advanceBlock (A := 23068672) (total := (-373793259718)) (delta := (-377884314)) cert23068672.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert23068672.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert23134208 : PLift (At 23134208 (-374547969919)) :=
-  ⟨advanceBlock (A := 23101440) (total := (-374171144032)) (delta := (-376825887)) cert23101440.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert23101440.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert23166976 : PLift (At 23166976 (-374924058570)) :=
-  ⟨advanceBlock (A := 23134208) (total := (-374547969919)) (delta := (-376088651)) cert23134208.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert23134208.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert23199744 : PLift (At 23199744 (-375299924006)) :=
-  ⟨advanceBlock (A := 23166976) (total := (-374924058570)) (delta := (-375865436)) cert23166976.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert23166976.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert23232512 : PLift (At 23232512 (-375675021373)) :=
-  ⟨advanceBlock (A := 23199744) (total := (-375299924006)) (delta := (-375097367)) cert23199744.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert23199744.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert23265280 : PLift (At 23265280 (-376050120479)) :=
-  ⟨advanceBlock (A := 23232512) (total := (-375675021373)) (delta := (-375099106)) cert23232512.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert23232512.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert23298048 : PLift (At 23298048 (-376424751139)) :=
-  ⟨advanceBlock (A := 23265280) (total := (-376050120479)) (delta := (-374630660)) cert23265280.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert23265280.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert23330816 : PLift (At 23330816 (-376799616124)) :=
-  ⟨advanceBlock (A := 23298048) (total := (-376424751139)) (delta := (-374864985)) cert23298048.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert23298048.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert23363584 : PLift (At 23363584 (-377173357433)) :=
-  ⟨advanceBlock (A := 23330816) (total := (-376799616124)) (delta := (-373741309)) cert23330816.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert23330816.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert23396352 : PLift (At 23396352 (-377547250945)) :=
-  ⟨advanceBlock (A := 23363584) (total := (-377173357433)) (delta := (-373893512)) cert23363584.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert23363584.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert23429120 : PLift (At 23429120 (-377919652034)) :=
-  ⟨advanceBlock (A := 23396352) (total := (-377547250945)) (delta := (-372401089)) cert23396352.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert23396352.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert23461888 : PLift (At 23461888 (-378291484673)) :=
-  ⟨advanceBlock (A := 23429120) (total := (-377919652034)) (delta := (-371832639)) cert23429120.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert23429120.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert23494656 : PLift (At 23494656 (-378663396215)) :=
-  ⟨advanceBlock (A := 23461888) (total := (-378291484673)) (delta := (-371911542)) cert23461888.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert23461888.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert23527424 : PLift (At 23527424 (-379034753229)) :=
-  ⟨advanceBlock (A := 23494656) (total := (-378663396215)) (delta := (-371357014)) cert23494656.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert23494656.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert23560192 : PLift (At 23560192 (-379405116143)) :=
-  ⟨advanceBlock (A := 23527424) (total := (-379034753229)) (delta := (-370362914)) cert23527424.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert23527424.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert23592960 : PLift (At 23592960 (-379775379798)) :=
-  ⟨advanceBlock (A := 23560192) (total := (-379405116143)) (delta := (-370263655)) cert23560192.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert23560192.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert23625728 : PLift (At 23625728 (-380144704450)) :=
-  ⟨advanceBlock (A := 23592960) (total := (-379775379798)) (delta := (-369324652)) cert23592960.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert23592960.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert23658496 : PLift (At 23658496 (-380513849020)) :=
-  ⟨advanceBlock (A := 23625728) (total := (-380144704450)) (delta := (-369144570)) cert23625728.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert23625728.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert23691264 : PLift (At 23691264 (-380882641946)) :=
-  ⟨advanceBlock (A := 23658496) (total := (-380513849020)) (delta := (-368792926)) cert23658496.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert23658496.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert23724032 : PLift (At 23724032 (-381250562604)) :=
-  ⟨advanceBlock (A := 23691264) (total := (-380882641946)) (delta := (-367920658)) cert23691264.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert23691264.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert23756800 : PLift (At 23756800 (-381618634606)) :=
-  ⟨advanceBlock (A := 23724032) (total := (-381250562604)) (delta := (-368072002)) cert23724032.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert23724032.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert23789568 : PLift (At 23789568 (-381986104659)) :=
-  ⟨advanceBlock (A := 23756800) (total := (-381618634606)) (delta := (-367470053)) cert23756800.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert23756800.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert23822336 : PLift (At 23822336 (-382352308010)) :=
-  ⟨advanceBlock (A := 23789568) (total := (-381986104659)) (delta := (-366203351)) cert23789568.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert23789568.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert23855104 : PLift (At 23855104 (-382718240882)) :=
-  ⟨advanceBlock (A := 23822336) (total := (-382352308010)) (delta := (-365932872)) cert23822336.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert23822336.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert23887872 : PLift (At 23887872 (-383084348224)) :=
-  ⟨advanceBlock (A := 23855104) (total := (-382718240882)) (delta := (-366107342)) cert23855104.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert23855104.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert23920640 : PLift (At 23920640 (-383449951258)) :=
-  ⟨advanceBlock (A := 23887872) (total := (-383084348224)) (delta := (-365603034)) cert23887872.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert23887872.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert23953408 : PLift (At 23953408 (-383815380607)) :=
-  ⟨advanceBlock (A := 23920640) (total := (-383449951258)) (delta := (-365429349)) cert23920640.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert23920640.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert23986176 : PLift (At 23986176 (-384179373093)) :=
-  ⟨advanceBlock (A := 23953408) (total := (-383815380607)) (delta := (-363992486)) cert23953408.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert23953408.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert24018944 : PLift (At 24018944 (-384543960700)) :=
-  ⟨advanceBlock (A := 23986176) (total := (-384179373093)) (delta := (-364587607)) cert23986176.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert23986176.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert24051712 : PLift (At 24051712 (-384906773113)) :=
-  ⟨advanceBlock (A := 24018944) (total := (-384543960700)) (delta := (-362812413)) cert24018944.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert24018944.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert24084480 : PLift (At 24084480 (-385270204579)) :=
-  ⟨advanceBlock (A := 24051712) (total := (-384906773113)) (delta := (-363431466)) cert24051712.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert24051712.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert24117248 : PLift (At 24117248 (-385632098984)) :=
-  ⟨advanceBlock (A := 24084480) (total := (-385270204579)) (delta := (-361894405)) cert24084480.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert24084480.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert24150016 : PLift (At 24150016 (-385994397790)) :=
-  ⟨advanceBlock (A := 24117248) (total := (-385632098984)) (delta := (-362298806)) cert24117248.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert24117248.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert24182784 : PLift (At 24182784 (-386355779377)) :=
-  ⟨advanceBlock (A := 24150016) (total := (-385994397790)) (delta := (-361381587)) cert24150016.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert24150016.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert24215552 : PLift (At 24215552 (-386717228959)) :=
-  ⟨advanceBlock (A := 24182784) (total := (-386355779377)) (delta := (-361449582)) cert24182784.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert24182784.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert24248320 : PLift (At 24248320 (-387078212223)) :=
-  ⟨advanceBlock (A := 24215552) (total := (-386717228959)) (delta := (-360983264)) cert24215552.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert24215552.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert24281088 : PLift (At 24281088 (-387437898912)) :=
-  ⟨advanceBlock (A := 24248320) (total := (-387078212223)) (delta := (-359686689)) cert24248320.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert24248320.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert24313856 : PLift (At 24313856 (-387798372386)) :=
-  ⟨advanceBlock (A := 24281088) (total := (-387437898912)) (delta := (-360473474)) cert24281088.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert24281088.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert24346624 : PLift (At 24346624 (-388157818580)) :=
-  ⟨advanceBlock (A := 24313856) (total := (-387798372386)) (delta := (-359446194)) cert24313856.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert24313856.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert24379392 : PLift (At 24379392 (-388516557764)) :=
-  ⟨advanceBlock (A := 24346624) (total := (-388157818580)) (delta := (-358739184)) cert24346624.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert24346624.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert24412160 : PLift (At 24412160 (-388875381514)) :=
-  ⟨advanceBlock (A := 24379392) (total := (-388516557764)) (delta := (-358823750)) cert24379392.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert24379392.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert24444928 : PLift (At 24444928 (-389233526939)) :=
-  ⟨advanceBlock (A := 24412160) (total := (-388875381514)) (delta := (-358145425)) cert24412160.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert24412160.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert24477696 : PLift (At 24477696 (-389591469606)) :=
-  ⟨advanceBlock (A := 24444928) (total := (-389233526939)) (delta := (-357942667)) cert24444928.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert24444928.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert24510464 : PLift (At 24510464 (-389949176246)) :=
-  ⟨advanceBlock (A := 24477696) (total := (-389591469606)) (delta := (-357706640)) cert24477696.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert24477696.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert24543232 : PLift (At 24543232 (-390306118327)) :=
-  ⟨advanceBlock (A := 24510464) (total := (-389949176246)) (delta := (-356942081)) cert24510464.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert24510464.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert24576000 : PLift (At 24576000 (-390661865813)) :=
-  ⟨advanceBlock (A := 24543232) (total := (-390306118327)) (delta := (-355747486)) cert24543232.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert24543232.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert24608768 : PLift (At 24608768 (-391018544552)) :=
-  ⟨advanceBlock (A := 24576000) (total := (-390661865813)) (delta := (-356678739)) cert24576000.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert24576000.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert24641536 : PLift (At 24641536 (-391374054860)) :=
-  ⟨advanceBlock (A := 24608768) (total := (-391018544552)) (delta := (-355510308)) cert24608768.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert24608768.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert24674304 : PLift (At 24674304 (-391728920859)) :=
-  ⟨advanceBlock (A := 24641536) (total := (-391374054860)) (delta := (-354865999)) cert24641536.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert24641536.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert24707072 : PLift (At 24707072 (-392084529352)) :=
-  ⟨advanceBlock (A := 24674304) (total := (-391728920859)) (delta := (-355608493)) cert24674304.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert24674304.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert24739840 : PLift (At 24739840 (-392439318904)) :=
-  ⟨advanceBlock (A := 24707072) (total := (-392084529352)) (delta := (-354789552)) cert24707072.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert24707072.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert24772608 : PLift (At 24772608 (-392793618717)) :=
-  ⟨advanceBlock (A := 24739840) (total := (-392439318904)) (delta := (-354299813)) cert24739840.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert24739840.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert24805376 : PLift (At 24805376 (-393147690693)) :=
-  ⟨advanceBlock (A := 24772608) (total := (-392793618717)) (delta := (-354071976)) cert24772608.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert24772608.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert24838144 : PLift (At 24838144 (-393500406936)) :=
-  ⟨advanceBlock (A := 24805376) (total := (-393147690693)) (delta := (-352716243)) cert24805376.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert24805376.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert24870912 : PLift (At 24870912 (-393853102004)) :=
-  ⟨advanceBlock (A := 24838144) (total := (-393500406936)) (delta := (-352695068)) cert24838144.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert24838144.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert24903680 : PLift (At 24903680 (-394205067430)) :=
-  ⟨advanceBlock (A := 24870912) (total := (-393853102004)) (delta := (-351965426)) cert24870912.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert24870912.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert24936448 : PLift (At 24936448 (-394557827598)) :=
-  ⟨advanceBlock (A := 24903680) (total := (-394205067430)) (delta := (-352760168)) cert24903680.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert24903680.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert24969216 : PLift (At 24969216 (-394909361384)) :=
-  ⟨advanceBlock (A := 24936448) (total := (-394557827598)) (delta := (-351533786)) cert24936448.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert24936448.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert25001984 : PLift (At 25001984 (-395260360357)) :=
-  ⟨advanceBlock (A := 24969216) (total := (-394909361384)) (delta := (-350998973)) cert24969216.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert24969216.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert25034752 : PLift (At 25034752 (-395610357702)) :=
-  ⟨advanceBlock (A := 25001984) (total := (-395260360357)) (delta := (-349997345)) cert25001984.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert25001984.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert25067520 : PLift (At 25067520 (-395961321842)) :=
-  ⟨advanceBlock (A := 25034752) (total := (-395610357702)) (delta := (-350964140)) cert25034752.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert25034752.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert25100288 : PLift (At 25100288 (-396310151346)) :=
-  ⟨advanceBlock (A := 25067520) (total := (-395961321842)) (delta := (-348829504)) cert25067520.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert25067520.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert25133056 : PLift (At 25133056 (-396660173784)) :=
-  ⟨advanceBlock (A := 25100288) (total := (-396310151346)) (delta := (-350022438)) cert25100288.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert25100288.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert25165824 : PLift (At 25165824 (-397008799411)) :=
-  ⟨advanceBlock (A := 25133056) (total := (-396660173784)) (delta := (-348625627)) cert25133056.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert25133056.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert25198592 : PLift (At 25198592 (-397357596339)) :=
-  ⟨advanceBlock (A := 25165824) (total := (-397008799411)) (delta := (-348796928)) cert25165824.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert25165824.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert25231360 : PLift (At 25231360 (-397705742687)) :=
-  ⟨advanceBlock (A := 25198592) (total := (-397357596339)) (delta := (-348146348)) cert25198592.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert25198592.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert25264128 : PLift (At 25264128 (-398053586907)) :=
-  ⟨advanceBlock (A := 25231360) (total := (-397705742687)) (delta := (-347844220)) cert25231360.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert25231360.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert25296896 : PLift (At 25296896 (-398400880456)) :=
-  ⟨advanceBlock (A := 25264128) (total := (-398053586907)) (delta := (-347293549)) cert25264128.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert25264128.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert25329664 : PLift (At 25329664 (-398747876552)) :=
-  ⟨advanceBlock (A := 25296896) (total := (-398400880456)) (delta := (-346996096)) cert25296896.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert25296896.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert25362432 : PLift (At 25362432 (-399094322709)) :=
-  ⟨advanceBlock (A := 25329664) (total := (-398747876552)) (delta := (-346446157)) cert25329664.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert25329664.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert25395200 : PLift (At 25395200 (-399440865915)) :=
-  ⟨advanceBlock (A := 25362432) (total := (-399094322709)) (delta := (-346543206)) cert25362432.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert25362432.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert25427968 : PLift (At 25427968 (-399786498993)) :=
-  ⟨advanceBlock (A := 25395200) (total := (-399440865915)) (delta := (-345633078)) cert25395200.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert25395200.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert25460736 : PLift (At 25460736 (-400131948793)) :=
-  ⟨advanceBlock (A := 25427968) (total := (-399786498993)) (delta := (-345449800)) cert25427968.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert25427968.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert25493504 : PLift (At 25493504 (-400476483905)) :=
-  ⟨advanceBlock (A := 25460736) (total := (-400131948793)) (delta := (-344535112)) cert25460736.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert25460736.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert25526272 : PLift (At 25526272 (-400820893293)) :=
-  ⟨advanceBlock (A := 25493504) (total := (-400476483905)) (delta := (-344409388)) cert25493504.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert25493504.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert25559040 : PLift (At 25559040 (-401165230052)) :=
-  ⟨advanceBlock (A := 25526272) (total := (-400820893293)) (delta := (-344336759)) cert25526272.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert25526272.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert25591808 : PLift (At 25591808 (-401508661746)) :=
-  ⟨advanceBlock (A := 25559040) (total := (-401165230052)) (delta := (-343431694)) cert25559040.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert25559040.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert25624576 : PLift (At 25624576 (-401851379620)) :=
-  ⟨advanceBlock (A := 25591808) (total := (-401508661746)) (delta := (-342717874)) cert25591808.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert25591808.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert25657344 : PLift (At 25657344 (-402194028554)) :=
-  ⟨advanceBlock (A := 25624576) (total := (-401851379620)) (delta := (-342648934)) cert25624576.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert25624576.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert25690112 : PLift (At 25690112 (-402536383381)) :=
-  ⟨advanceBlock (A := 25657344) (total := (-402194028554)) (delta := (-342354827)) cert25657344.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert25657344.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert25722880 : PLift (At 25722880 (-402878483545)) :=
-  ⟨advanceBlock (A := 25690112) (total := (-402536383381)) (delta := (-342100164)) cert25690112.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert25690112.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert25755648 : PLift (At 25755648 (-403220545079)) :=
-  ⟨advanceBlock (A := 25722880) (total := (-402878483545)) (delta := (-342061534)) cert25722880.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert25722880.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert25788416 : PLift (At 25788416 (-403561517627)) :=
-  ⟨advanceBlock (A := 25755648) (total := (-403220545079)) (delta := (-340972548)) cert25755648.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert25755648.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert25821184 : PLift (At 25821184 (-403902426253)) :=
-  ⟨advanceBlock (A := 25788416) (total := (-403561517627)) (delta := (-340908626)) cert25788416.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert25788416.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert25853952 : PLift (At 25853952 (-404242204476)) :=
-  ⟨advanceBlock (A := 25821184) (total := (-403902426253)) (delta := (-339778223)) cert25821184.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert25821184.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert25886720 : PLift (At 25886720 (-404582491638)) :=
-  ⟨advanceBlock (A := 25853952) (total := (-404242204476)) (delta := (-340287162)) cert25853952.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert25853952.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert25919488 : PLift (At 25919488 (-404922982686)) :=
-  ⟨advanceBlock (A := 25886720) (total := (-404582491638)) (delta := (-340491048)) cert25886720.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert25886720.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert25952256 : PLift (At 25952256 (-405262157233)) :=
-  ⟨advanceBlock (A := 25919488) (total := (-404922982686)) (delta := (-339174547)) cert25919488.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert25919488.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert25985024 : PLift (At 25985024 (-405601577546)) :=
-  ⟨advanceBlock (A := 25952256) (total := (-405262157233)) (delta := (-339420313)) cert25952256.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert25952256.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert26017792 : PLift (At 26017792 (-405940029256)) :=
-  ⟨advanceBlock (A := 25985024) (total := (-405601577546)) (delta := (-338451710)) cert25985024.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert25985024.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert26050560 : PLift (At 26050560 (-406278343860)) :=
-  ⟨advanceBlock (A := 26017792) (total := (-405940029256)) (delta := (-338314604)) cert26017792.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert26017792.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert26083328 : PLift (At 26083328 (-406615506068)) :=
-  ⟨advanceBlock (A := 26050560) (total := (-406278343860)) (delta := (-337162208)) cert26050560.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert26050560.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert26116096 : PLift (At 26116096 (-406952835398)) :=
-  ⟨advanceBlock (A := 26083328) (total := (-406615506068)) (delta := (-337329330)) cert26083328.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert26083328.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert26148864 : PLift (At 26148864 (-407289867505)) :=
-  ⟨advanceBlock (A := 26116096) (total := (-406952835398)) (delta := (-337032107)) cert26116096.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert26116096.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert26181632 : PLift (At 26181632 (-407626295449)) :=
-  ⟨advanceBlock (A := 26148864) (total := (-407289867505)) (delta := (-336427944)) cert26148864.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert26148864.down⟩
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 4000000 in
 private noncomputable def cert26214400 : PLift (At 26214400 (-407963511100)) :=
-  ⟨advanceBlock (A := 26181632) (total := (-407626295449)) (delta := (-337215651)) cert26181632.down (by decide +kernel) (by decide)⟩
+  ⟨advanceBlock cert26181632.down⟩
 
 theorem m26214400 : At 26214400 (-407963511100) := cert26214400.down
 
