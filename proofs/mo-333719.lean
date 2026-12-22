@@ -1,5 +1,20 @@
 import OMAStatements.S_mo_333719
 import Mathlib.Analysis.SpecialFunctions.Integrals.LogTrigonometric
+open Complex renaming normSq → z1,I → z7,normSq_apply → zc,sub_im → zf,normSq_nonneg → zj,mul_re → zk,mul_im → zl,equivRealProdCLM → zm,normSq_mul → zo,add_re → zq,add_im → zx,sub_re → x1,re → x8,continuous_normSq → x9,normSq_zero → xb,normSq_pos → xd,ext → xe,I_ne_zero → xh,div_im → xq,normSq_one → xu,normSq_eq_norm_sq → xv,ofReal_re → xw,ofReal_im → xx,star_def → xz,arg_eq_zero_iff → q0,arg_eq_pi_iff → q3,one_im → q6,I_sq → qe,I_re → qf,I_im → qg,slitPlane → qh,smul_re → qr,smul_im → qs,conj_re → qt,conj_im → qu,one_re → qw,continuousAt_arg → qz,ofReal_ne_zero → j3,intCast_re → jh,intCast_im → ji,sin_arg → jt,arg_inv → ju
+open Finite renaming of_injective → zz
+open Finset renaming sum_congr → z9,sum_const → zt,card_univ → zu,mem_singleton → zy,sum_sub_distrib → x0,sum_neg_distrib → x7,smul_sum → xl,sum_add_distrib → q2,exists_ne_zero_of_sum_ne_zero → qb,sum_comm → qp,mem_univ → qq,dvd_prod_of_mem → j2,univ → j7,mem_biUnion → jg,mem_filter → jn,mem_image → jr,prod_pos → js
+open Fintype renaming card → z6,ofFinite → xj,sum_prod_type → j5,card_ne_zero → j9,card_pos → jq
+open Function renaming Injective → zb,comp_apply → zr,Surjective → xa,iterate_succ_apply' → xm,Periodic → jm
+open Int renaming castRingHom → qo,cast_injective → jf,cast_natCast → jp
+open List renaming pairwise_cons → zh,length_eraseIdx_add_one → zn,mem_cons → zp,eraseIdx_sublist → x3,length_eq_zero_iff → xf,mem_map → xn,mem_cons_self → xt,length_pos_iff → qa,length_map → qn,length_eraseIdx_of_lt → qx,mem_toFinset → jl
+open Matrix renaming GeneralLinearGroup → z0,SpecialLinearGroup → z3,mul_apply → z8,one_apply → za,det_fin_two → zg,add_apply → zs,single → zw,fromBlocks → x4,ext → x5,cons_val_zero → xk,one_apply_ne → q8,cons_val_one → q9,vecMul → qy,mul_diagonal → jb,cons_val_two → jc,vecTail → jv,vecHead → jw,reindex → jx
+open Matrix.GeneralLinearGroup renaming map → z2,ext → zd,det_ne_zero → zi
+open Matrix.SpecialLinearGroup renaming coe_GL_coe_matrix → z4,transvection_coe → z5,toGL → zv,toGL_injective → q4
+open Nat renaming strongRecOn → xc,cast_smul_eq_nsmul → xi,cast_injective → xr,mul_comm → qd,ne_of_gt → j0,mul_pos → j6,div_mul_cancel → je,cast_ne_zero → jo
+open Real renaming log → ze,sin → xo,continuous_sin → q7,log_div → qc,pi_pos → ql,continuousAt_log → j4,sin_pi_div_four → j8
+open Set renaming mem_singleton_iff → x2,mem_iInter → xg,image_mono → xp,singleton_subset_iff → xy,mem_iUnion → q5,range → qi,image_image → qm,Finite → qv,inter_subset_right → j1,mem_insert_iff → jd
+open Set.Subset renaming antisymm → x6
+
 
 -- Crux. For every universe u, let A = ULift.{u} GaussianInt,
 -- G = Matrix.ProjectiveSpecialLinearGroup (Fin 2) A, and Q = ULift.{u} ℚ.
@@ -33,7 +48,7 @@ private instance : FiniteRingKrullDim Gauss.{u} := by
       (show ringKrullDim Gauss.{u} ≤ (1 : ℕ) from Ring.krullDimLE_iff.mp inferInstance)
 
 private noncomputable abbrev rankThree (R : Type u) [CommRing R] (n : ℕ) :=
-  integralHomology (Matrix.GeneralLinearGroup (Fin n) R) 3
+  integralHomology (z0 (Fin n) R) 3
 
 private theorem integralHomologyMap_comp_apply {G H K : Type u} [Group G] [Group H] [Group K]
     (f : G →* H) (g : H →* K) (x : integralHomology G 3) :
@@ -54,14 +69,14 @@ private theorem integralHomologyMap_comp_apply {G H K : Type u} [Group G] [Group
 private noncomputable def gaussComplex : Gauss.{u} →+* ULift.{u} ℂ :=
   ULift.ringEquiv.symm.toRingHom.comp (GaussianInt.toComplex.comp ULift.ringEquiv.toRingHom)
 
-private theorem gaussComplex_injective : Function.Injective gaussComplex.{u} :=
+private theorem gaussComplex_injective : zb gaussComplex.{u} :=
   ULift.ringEquiv.symm.injective.comp (GaussianInt.toComplex_injective.comp ULift.ringEquiv.injective)
 
 private noncomputable def gaussFracComplex : GaussFrac.{u} →+* ULift.{u} ℂ :=
   IsFractionRing.lift gaussComplex_injective
 
 private instance : CharZero GaussFrac.{u} :=
-  ⟨fun m n h => Nat.cast_injective (R := ℂ) (by
+  ⟨fun m n h => xr (R := ℂ) (by
     have he := congrArg ULift.down (congrArg gaussFracComplex.{u} h)
     simpa only [map_natCast, ULift.down_natCast] using he)⟩
 
@@ -114,7 +129,7 @@ private noncomputable def cosetSum {G : Type u} [Group G] (S : Subgroup G)
       rw [map_smul, map_sum]
       congr 1
       exact (Equiv.sum_comp (MulAction.toPerm g) (cosetIndVector S)).symm.trans
-        (Finset.sum_congr rfl (fun q _ => (cosetIndVector_smul S g q).symm))⟩
+        (z9 rfl (fun q _ => (cosetIndVector_smul S g q).symm))⟩
 
 private noncomputable def cosetAug {G : Type u} [Group G] (S : Subgroup G) :
     Rep.ind S.subtype (triv S) ⟶ triv G :=
@@ -129,15 +144,15 @@ private theorem cosetAug_apply {G : Type u} [Group G] (S : Subgroup G) (q : G �
 
 private theorem cosetSum_comp {G : Type u} [Group G] (S : Subgroup G)
     [Fintype (G ⧸ S)] :
-    cosetSum S ≫ cosetAug S = Fintype.card (G ⧸ S) • 𝟙 (triv G) := by
+    cosetSum S ≫ cosetAug S = z6 (G ⧸ S) • 𝟙 (triv G) := by
   apply Rep.hom_ext
   apply Representation.IntertwiningMap.toLinearMap_injective
   apply LinearMap.ext
   intro a
   change (cosetAug S).hom (a • ∑ q : G ⧸ S, cosetIndVector S q) = _
-  rw [map_smul, map_sum, Finset.sum_congr rfl (fun q _ => cosetAug_apply S q)]
-  simp only [Finset.sum_const, Finset.card_univ]
-  change a * (Fintype.card (G ⧸ S) • (1 : ULift.{u} ℤ)) = Fintype.card (G ⧸ S) • a
+  rw [map_smul, map_sum, z9 rfl (fun q _ => cosetAug_apply S q)]
+  simp only [zt, zu]
+  change a * (z6 (G ⧸ S) • (1 : ULift.{u} ℤ)) = z6 (G ⧸ S) • a
   simp [nsmul_eq_mul, mul_comm]
 
 private instance homologyChainsAdditive {k G : Type u} [CommRing k] [Group G] :
@@ -169,7 +184,7 @@ private theorem torsion_of_finiteIndex {G : Type u} [Group G]
     (h : ∀ x : integralHomology S n, ∃ m : ℕ, 0 < m ∧ m • x = 0)
     (x : integralHomology G n) : ∃ m : ℕ, 0 < m ∧ m • x = 0 := by
   classical
-  letI : Fintype (G ⧸ S) := Fintype.ofFinite _
+  letI : Fintype (G ⧸ S) := xj _
   let I := groupHomology.indIso S (triv S) n
   let T := groupHomology.functor (ULift.{u} ℤ) G n
   let a : groupHomology (Rep.ind S.subtype (triv S)) n :=
@@ -179,24 +194,24 @@ private theorem torsion_of_finiteIndex {G : Type u} [Group G]
     (by
       change I.hom.hom (m • a) = I.hom.hom 0
       exact (map_nsmul I.hom.hom m a).trans hma |>.trans (map_zero I.hom.hom).symm)
-  have hb : (T.map (cosetAug S)).hom a = Fintype.card (G ⧸ S) • x := by
+  have hb : (T.map (cosetAug S)).hom a = z6 (G ⧸ S) • x := by
     change ((T.map (cosetSum S) ≫ T.map (cosetAug S)).hom) x = _
     rw [← T.map_comp, cosetSum_comp, T.map_nsmul, T.map_id]
     rfl
-  refine ⟨m * Fintype.card (G ⧸ S), Nat.mul_pos hm Fintype.card_pos, ?_⟩
-  rw [mul_nsmul' x m (Fintype.card (G ⧸ S)), ← hb]
+  refine ⟨m * z6 (G ⧸ S), j6 hm jq, ?_⟩
+  rw [mul_nsmul' x m (z6 (G ⧸ S)), ← hb]
   exact (map_nsmul (T.map (cosetAug S)).hom m a).symm.trans
     ((congrArg (T.map (cosetAug S)).hom ha).trans (map_zero _))
 
 private theorem coind_epi_of_finite_ker {k G H : Type u} [Field k] [CharZero k]
-    [Group G] [Group H] (f : G →* H) (hf : Function.Surjective f) [Finite f.ker] :
+    [Group G] [Group H] (f : G →* H) (hf : xa f) [Finite f.ker] :
     (Rep.coindFunctor.{u, u, u, u} k f).PreservesEpimorphisms where
   preserves {X Y} p := (Rep.epi_iff_surjective _).2 fun y => by
     classical
-    letI : Fintype f.ker := Fintype.ofFinite _
+    letI : Fintype f.ker := xj _
     obtain ⟨v, hv⟩ := (Rep.epi_iff_surjective p).1 inferInstance (y.val 1)
-    let c : k := Fintype.card f.ker
-    have hc : c ≠ 0 := Nat.cast_ne_zero.mpr Fintype.card_ne_zero
+    let c : k := z6 f.ker
+    have hc : c ≠ 0 := jo.mpr j9
     let a : X := c⁻¹ • ∑ s : f.ker, X.ρ s v
     have haar (s : f.ker) : X.ρ s a = a := by
       change X.ρ s.1 a = a
@@ -206,8 +221,8 @@ private theorem coind_epi_of_finite_ker {k G H : Type u} [Field k] [CharZero k]
     have hpa : p.hom a = y.val 1 := by
       have hy (s : f.ker) : Y.ρ s (y.val 1) = y.val 1 := by
         simpa only [MonoidHom.mem_ker.1 s.property, one_mul] using (y.property s 1).symm
-      simp only [a, map_smul, map_sum, Rep.hom_comm_apply, hv, hy, Finset.sum_const,
-        Finset.card_univ, ← Nat.cast_smul_eq_nsmul k, ← smul_smul, inv_mul_cancel₀ hc, one_smul]
+      simp only [a, map_smul, map_sum, Rep.hom_comm_apply, hv, hy, zt,
+        Finset.card_univ, ← xi k, ← smul_smul, inv_mul_cancel₀ hc, one_smul]
       change c⁻¹ • c • y.val 1 = y.val 1
       rw [smul_smul, inv_mul_cancel₀ hc, one_smul]
     choose σ hσ using hf
@@ -221,7 +236,7 @@ private theorem coind_epi_of_finite_ker {k G H : Type u} [Field k] [CharZero k]
       rw [Rep.hom_comm_apply, hpa, ← y.property (σ h) 1, hσ, mul_one]
 
 private theorem ind_triv_mk_eq {k G H : Type u} [CommRing k] [Group G] [Group H]
-    (f : G →* H) (hf : Function.Surjective f) (h : H) (a : k) :
+    (f : G →* H) (hf : xa f) (h : H) (a : k) :
     Representation.IndV.mk f (Rep.trivial k G k).ρ h a =
       Representation.IndV.mk f (Rep.trivial k G k).ρ 1 a := by
   obtain ⟨g, rfl⟩ := hf h
@@ -232,7 +247,7 @@ private theorem ind_triv_mk_eq {k G H : Type u} [CommRing k] [Group G] [Group H]
     Rep.trivial_ρ, MonoidHom.comp_apply, LinearMap.comp_apply] using hh
 
 private noncomputable def ind_triv_iso {k G H : Type u} [CommRing k] [Group G] [Group H]
-    (f : G →* H) (hf : Function.Surjective f) :
+    (f : G →* H) (hf : xa f) :
     Rep.ind f (Rep.trivial k G k) ≅ Rep.trivial k H k where
   hom := (Rep.indResHomEquiv f (Rep.trivial k G k) (Rep.trivial k H k)).symm (𝟙 _)
   inv := Rep.ofHom ⟨Representation.IndV.mk f (Rep.trivial k G k).ρ 1, fun g => by
@@ -270,7 +285,7 @@ private noncomputable def ind_triv_iso {k G H : Type u} [CommRing k] [Group G] [
     rfl
 
 private noncomputable def homology_iso_of_finite_ker {k G H : Type u} [Field k]
-    [CharZero k] [Group G] [Group H] (f : G →* H) (hf : Function.Surjective f)
+    [CharZero k] [Group G] [Group H] (f : G →* H) (hf : xa f)
     [Finite f.ker] (n : ℕ) :
     groupHomology (Rep.trivial k H k) n ≅ groupHomology (Rep.trivial k G k) n := by
   classical
@@ -290,7 +305,7 @@ private noncomputable def homology_iso_of_finite_ker {k G H : Type u} [Field k]
 private abbrev trivQ (G : Type u) [Group G] := Rep.trivial (ULift.{u} ℚ) G (ULift.{u} ℚ)
 
 private def intToRat : ULift.{u} ℤ →+* ULift.{u} ℚ :=
-  ULift.ringEquiv.symm.toRingHom.comp ((Int.castRingHom ℚ).comp ULift.ringEquiv.toRingHom)
+  ULift.ringEquiv.symm.toRingHom.comp ((qo ℚ).comp ULift.ringEquiv.toRingHom)
 
 private noncomputable def chainRat {T : Type u} : (T →₀ ULift.{u} ℤ) →+ (T →₀ ULift.{u} ℚ) :=
   Finsupp.mapRange.addMonoidHom intToRat.toAddMonoidHom
@@ -298,7 +313,7 @@ private noncomputable def chainRat {T : Type u} : (T →₀ ULift.{u} ℤ) →+ 
 private theorem chainRat_injective {T : Type u} :
     Function.Injective (chainRat (T := T)) :=
   Finsupp.mapRange_injective _ (map_zero intToRat.toAddMonoidHom) (ULift.ringEquiv.symm.injective.comp
-    (Int.cast_injective.comp ULift.ringEquiv.injective))
+    (jf.comp ULift.ringEquiv.injective))
 
 private theorem chainRat_d {G : Type u} [Group G] (n : ℕ)
     (a : (Fin (n + 1) → G) →₀ ULift.{u} ℤ) :
@@ -316,7 +331,7 @@ private theorem chainRat_d {G : Type u} [Group G] (n : ℕ)
       groupHomology.inhomogeneousChains.d_single]
     simp only [Rep.trivial_ρ_apply, map_add, map_sum, single_eq]
     congr 1
-    apply Finset.sum_congr rfl
+    apply z9 rfl
     intro j hj
     simp only [Finsupp.smul_single, single_eq]
     congr 1
@@ -331,7 +346,7 @@ private theorem chainRat_clear {T : Type u} (b : T →₀ ULift.{u} ℚ) :
   have hf : f 0 = 0 := by
     apply ULift.ext
     simp [f]
-  refine ⟨m, Finsupp.mapRange f hf b, Finset.prod_pos fun t _ => (b t).down.den_pos, ?_⟩
+  refine ⟨m, Finsupp.mapRange f hf b, js fun t _ => (b t).down.den_pos, ?_⟩
   apply Finsupp.ext
   intro t
   change (Finsupp.mapRange intToRat.toAddMonoidHom (map_zero _) (Finsupp.mapRange f hf b)) t =
@@ -339,13 +354,13 @@ private theorem chainRat_clear {T : Type u} (b : T →₀ ULift.{u} ℚ) :
   simp only [Finsupp.mapRange_apply, Finsupp.smul_apply]
   change intToRat (f (b t)) = m • b t
   by_cases ht : t ∈ b.support
-  · have hd : (b t).down.den ∣ m := Finset.dvd_prod_of_mem _ ht
+  · have hd : (b t).down.den ∣ m := j2 _ ht
     apply ULift.ext
     let q := (b t).down
     change ((((m / q.den : ℕ) : ℤ) * q.num : ℤ) : ℚ) = m • q
-    rw [Int.cast_mul, Int.cast_natCast, nsmul_eq_mul]
+    rw [Int.cast_mul, jp, nsmul_eq_mul]
     have hmul : ((m / q.den : ℕ) : ℚ) * (q.den : ℚ) = m := by
-      exact_mod_cast Nat.div_mul_cancel hd
+      exact_mod_cast je hd
     have hnum : (q.num : ℚ) = (q.den : ℚ) * q := by
       rw [mul_comm]
       exact (div_eq_iff (by exact_mod_cast q.den_ne_zero)).1 q.num_div_den
@@ -390,10 +405,10 @@ private theorem integral_torsion_of_rational_zero {G : Type u} [Group G]
   rw [← (map_nsmul (P.homologyπ 3).hom m c), ← hc]
   exact DFunLike.congr_fun (congrArg ModuleCat.Hom.hom (P.toCycles_comp_homologyπ 4 3)) a
 
-private abbrev GaussSL := Matrix.SpecialLinearGroup (Fin 2) Gauss.{u}
+private abbrev GaussSL := z3 (Fin 2) Gauss.{u}
 private abbrev GaussPSL := Matrix.ProjectiveSpecialLinearGroup (Fin 2) Gauss.{u}
-private abbrev GaussGL := Matrix.GeneralLinearGroup (Fin 2) Gauss.{u}
-private abbrev gaussDet := Matrix.GeneralLinearGroup.det (n := Fin 2) (R := Gauss.{u})
+private abbrev GaussGL := z0 (Fin 2) Gauss.{u}
+private abbrev gaussDet := z0.det (n := Fin 2) (R := Gauss.{u})
 
 private theorem gaussUnitsFinite : Finite (Gauss.{u})ˣ := by
   let a (x : (Gauss.{u})ˣ) : GaussianInt := (x : Gauss.{u}).down
@@ -410,16 +425,16 @@ private theorem gaussUnitsFinite : Finite (Gauss.{u})ˣ := by
       have h := hn x
       have hr := mul_self_nonneg (a x).re
       constructor <;> nlinarith⟩)
-  refine Finite.of_injective f fun x y h => Units.ext ?_
+  refine zz f fun x y h => Units.ext ?_
   apply ULift.ext
   exact Zsqrtd.ext (congrArg (fun p => (p.1 : ℤ)) h) (congrArg (fun p => (p.2 : ℤ)) h)
 
 private theorem gaussCenterFinite : Finite ↥(Subgroup.center GaussSL.{u}) := by
   letI := gaussUnitsFinite.{u}
-  exact Finite.of_injective _ (Matrix.SpecialLinearGroup.center_equiv_rootsOfUnity
+  exact zz _ (z3.center_equiv_rootsOfUnity
     (n := Fin 2) (R := Gauss.{u})).injective
 
-private theorem gaussSL_range : Matrix.SpecialLinearGroup.toGL.range = gaussDet.{u}.ker := by
+private theorem gaussSL_range : zv.range = gaussDet.{u}.ker := by
   ext g
   constructor
   · rintro ⟨s, rfl⟩
@@ -430,7 +445,7 @@ private theorem gaussSL_range : Matrix.SpecialLinearGroup.toGL.range = gaussDet.
     · exact Units.ext rfl
 
 private noncomputable def gaussSLIso : GaussSL.{u} ≃* gaussDet.{u}.ker :=
-  (MonoidHom.ofInjective Matrix.SpecialLinearGroup.toGL_injective).trans
+  (MonoidHom.ofInjective q4).trans
     (MulEquiv.subgroupCongr gaussSL_range)
 
 private theorem gaussRankTwoTorsion
@@ -443,7 +458,7 @@ private theorem gaussRankTwoTorsion
     rw [QuotientGroup.ker_mk']
     exact gaussCenterFinite
   letI : CharZero (ULift.{u} ℚ) :=
-    ⟨fun _ _ hab => Nat.cast_injective (congrArg ULift.down hab)⟩
+    ⟨fun _ _ hab => xr (congrArg ULift.down hab)⟩
   let I := homology_iso_of_finite_ker (k := ULift.{u} ℚ) f
     (QuotientGroup.mk'_surjective _) 3
   letI := h
@@ -581,21 +596,21 @@ noncomputable def avgConeVertex (o : G) (h a : ι → G) : Bar G 2 :=
 
 theorem d_avgAntiTetra (o : G) (h a b : ι → G) :
     d 2 (avgAntiTetra o h a b) =
-      avgAntiTriangle h a b - Fintype.card ι • avgConeEdge o a b +
-        (2 * Fintype.card ι) • (avgConeVertex o h b - avgConeVertex o h a) := by
+      avgAntiTriangle h a b - z6 ι • avgConeEdge o a b +
+        (2 * z6 ι) • (avgConeVertex o h b - avgConeVertex o h a) := by
   classical
-  simp only [avgAntiTetra, map_sum, d_antiTetra, Finset.sum_add_distrib,
-    Finset.sum_sub_distrib, Finset.sum_const, Finset.card_univ, avgAntiTriangle,
-    avgTriangle, avgConeEdge, avgConeVertex, ← Finset.smul_sum, mul_smul, smul_sub]
+  simp only [avgAntiTetra, map_sum, d_antiTetra, q2,
+    Finset.sum_sub_distrib, zt, zu, avgAntiTriangle,
+    avgTriangle, avgConeEdge, avgConeVertex, ← xl, mul_smul, smul_sub]
   have eq₁ : (∑ i, ∑ j, ∑ k, triangle (h i) (b k) (a j)) =
       ∑ i, ∑ j, ∑ k, triangle (h i) (b j) (a k) := by
-    apply Finset.sum_congr rfl
+    apply z9 rfl
     intro i _
-    exact Finset.sum_comm
-  simp only [antiTriangle, Finset.sum_sub_distrib, eq₁, Finset.smul_sum]
+    exact qp
+  simp only [antiTriangle, x0, eq₁, xl]
   rw [show (∑ j, ∑ k, triangle o (b k) (a j)) =
-      ∑ j, ∑ k, triangle o (b j) (a k) from Finset.sum_comm]
-  simp only [← mul_smul, Nat.mul_comm (Fintype.card ι) 2]
+      ∑ j, ∑ k, triangle o (b j) (a k) from qp]
+  simp only [← mul_smul, qd (z6 ι) 2]
 
 theorem avgTriangle_reindex (h a b : ι → G) (p q r : Equiv.Perm ι) :
     avgTriangle (h ∘ p) (a ∘ q) (b ∘ r) = avgTriangle h a b := by
@@ -603,13 +618,13 @@ theorem avgTriangle_reindex (h a b : ι → G) (p q r : Equiv.Perm ι) :
   unfold avgTriangle
   calc
     _ = ∑ i, ∑ j, ∑ k, triangle (h (p i)) (a (q j)) (b k) := by
-      apply Finset.sum_congr rfl
+      apply z9 rfl
       intro i _
-      apply Finset.sum_congr rfl
+      apply z9 rfl
       intro j _
       exact Equiv.sum_comp r (fun k => triangle (h (p i)) (a (q j)) (b k))
     _ = ∑ i, ∑ j, ∑ k, triangle (h (p i)) (a j) (b k) := by
-      apply Finset.sum_congr rfl
+      apply z9 rfl
       intro i _
       exact Equiv.sum_comp q (fun j => ∑ k, triangle (h (p i)) (a j) (b k))
     _ = _ := Equiv.sum_comp p (fun i => ∑ j, ∑ k, triangle (h i) (a j) (b k))
@@ -628,8 +643,8 @@ theorem avgConeEdge_swap (o : G) (a b : ι → G) :
     avgConeEdge o b a = -avgConeEdge o a b := by
   classical
   unfold avgConeEdge
-  rw [Finset.sum_comm]
-  simp only [antiTriangle, ← Finset.sum_neg_distrib, neg_sub]
+  rw [qp]
+  simp only [antiTriangle, ← x7, neg_sub]
 
 variable {κ : Type*} [Fintype κ]
 
@@ -642,10 +657,10 @@ noncomputable def conePolygon (o : G) (h : ι → G) (v : κ → ι → G)
 
 theorem d_conePolygon (o : G) (h : ι → G) (v : κ → ι → G) (next : Equiv.Perm κ) :
     d 2 (conePolygon o h v next) =
-      polygon h v next - Fintype.card ι • ∑ j, avgConeEdge o (v j) (v (next j)) := by
+      polygon h v next - z6 ι • ∑ j, avgConeEdge o (v j) (v (next j)) := by
   classical
-  simp only [conePolygon, polygon, map_sum, d_avgAntiTetra, Finset.sum_add_distrib,
-    Finset.sum_sub_distrib, ← Finset.smul_sum]
+  simp only [conePolygon, polygon, map_sum, d_avgAntiTetra, q2,
+    Finset.sum_sub_distrib, ← xl]
   rw [Equiv.sum_comp next (fun j => avgConeVertex o h (v j)), sub_self, smul_zero, add_zero]
 
 theorem polygon_reflection (h : ι → G) (v : κ → ι → G) (next rev : Equiv.Perm κ)
@@ -664,16 +679,16 @@ theorem polygon_reflection (h : ι → G) (v : κ → ι → G) (next rev : Equi
     unfold polygon
     calc
       _ = ∑ j, avgAntiTriangle h (v (rev j)) (v (rev (next j))) := by
-        apply Finset.sum_congr rfl
+        apply z9 rfl
         intro j _
         unfold avgAntiTriangle
         rw [ht j (next j), ht (next j) j]
       _ = ∑ j, -(avgAntiTriangle h (v (rev (next j))) (v (next (rev (next j))))) := by
-        apply Finset.sum_congr rfl
+        apply z9 rfl
         intro j _
         rw [hr j, avgAntiTriangle_swap h (v (rev (next j))) (v (rev j))]
       _ = _ := by
-        rw [← Finset.sum_neg_distrib]
+        rw [← x7]
         exact Equiv.sum_comp (next.trans rev) (fun j => -avgAntiTriangle h (v j) (v (next j)))
   exact eq_zero_of_eq_neg hneg
 
@@ -686,10 +701,10 @@ theorem pairedEdges_zero (o : G) (a b : κ → ι → G) (opp : Equiv.Perm κ)
     _ = ∑ j, avgConeEdge o (a (opp j)) (b (opp j)) :=
       (Equiv.sum_comp opp (fun j => avgConeEdge o (a j) (b j))).symm
     _ = ∑ j, -avgConeEdge o (a j) (b j) := by
-      apply Finset.sum_congr rfl
+      apply z9 rfl
       intro j _
       rw [(ho j).1, (ho j).2, avgConeEdge_swap]
-    _ = _ := Finset.sum_neg_distrib (fun j => avgConeEdge o (a j) (b j))
+    _ = _ := x7 (fun j => avgConeEdge o (a j) (b j))
 
 end Distributions
 
@@ -801,33 +816,33 @@ set_option maxRecDepth 4096 in
 set_option maxHeartbeats 1500000 in
 theorem hexagon_det (f : Fin 8) (j : Fin 6) : (basisMatrix (hexagon f j)).det.norm = 1 := by
   revert f j
-  simp only [Matrix.det_fin_two]
+  simp only [zg]
   decide
 
 set_option maxRecDepth 4096 in
 set_option maxHeartbeats 1500000 in
 theorem cusp_det (f : Fin 6) (j : Fin 4) : (basisMatrix (cusp f j)).det.norm = 1 := by
   revert f j
-  simp only [Matrix.det_fin_two]
+  simp only [zg]
   decide
 
 set_option maxRecDepth 4096 in
 set_option maxHeartbeats 1500000 in
 theorem faceReflection_sq (f : Fin 8) : faceReflection f * faceReflection f = 1 := by
-  apply Matrix.ext
+  apply x5
   intro i j
   apply Zsqrtd.ext <;> revert f i j <;>
-    simp only [Matrix.mul_apply, Fin.sum_univ_two] <;> decide
+    simp only [z8, Fin.sum_univ_two] <;> decide
 
 set_option maxRecDepth 4096 in
 set_option maxHeartbeats 2000000 in
 theorem faceReflection_basis (f : Fin 8) (j : Fin 6) :
     faceReflection f * basisMatrix (hexagon f j) =
       basisMatrix (hexagon f (faceReverse j)) * diagonalUnit (faceShift f j) := by
-  apply Matrix.ext
+  apply x5
   intro i k
   revert f j i k
-  simp only [Matrix.mul_apply, Fin.sum_univ_two]
+  simp only [z8, Fin.sum_univ_two]
   decide
 
 theorem faceReverse_next (j : Fin 6) : faceReverse (j + 1) + 1 = faceReverse j := by
@@ -842,7 +857,7 @@ namespace OctahedronFaces
 open OctahedronBar
 open scoped Matrix BigOperators
 
-abbrev GaussianGL := Matrix.GeneralLinearGroup (Fin 2) GaussianInt
+abbrev GaussianGL := z0 (Fin 2) GaussianInt
 abbrev DiagonalIndex := Fin 4 × Fin 4
 abbrev DistIndex := Bool × DiagonalIndex
 
@@ -940,7 +955,7 @@ theorem sum_surface_edges {M : Type*} [AddCommMonoid M]
   rw [← Equiv.sum_comp e (fun j => f (edgeAt j).1 (edgeAt j).2), Fintype.sum_sum_type]
   simp only [e, edgeAt, Equiv.trans_apply, Equiv.symm_apply_apply, Equiv.sumCongr_apply,
     Sum.map_inl, Sum.map_inr]
-  rw [Fintype.sum_prod_type, Fintype.sum_prod_type]
+  rw [j5, j5]
 
 noncomputable def barCone : Bar GaussianGL 3 :=
   (∑ j : Fin 8,
@@ -963,14 +978,14 @@ theorem octahedron_boundary : d 2 barCone = cuspSurface := by
       exact ⟨rfl, rfl⟩)
   rw [sum_surface_edges (fun a b => avgConeEdge 1 (edgeDist a) (edgeDist b))] at hcancel
   simp only [barCone, cuspSurface, map_add, map_sum, d_conePolygon, hexagon_bar_zero,
-    zero_sub, Finset.sum_neg_distrib, Finset.sum_sub_distrib, ← Finset.smul_sum]
+    zero_sub, x7, x0, ← xl]
   let X := ∑ j : Fin 8, ∑ k : Fin 6,
     avgConeEdge 1 (edgeDist (hexagon j k)) (edgeDist (hexagon j (k + 1)))
   let Y := ∑ j : Fin 6, ∑ k : Fin 4,
     avgConeEdge 1 (edgeDist (cusp j k)) (edgeDist (cusp j (k + 1)))
   let P := ∑ j : Fin 6, polygon (cuspAnchor j) (fun k => edgeDist (cusp j k)) (Equiv.addRight 1)
   change X + Y = 0 at hcancel
-  change -(Fintype.card DistIndex • X) + (P - Fintype.card DistIndex • Y) = P
+  change -(z6 DistIndex • X) + (P - z6 DistIndex • Y) = P
   rw [add_eq_zero_iff_eq_neg.mp hcancel, smul_neg, neg_neg]
   abel
 
@@ -986,16 +1001,16 @@ def cuspInverse : Fin 6 → Mat :=
 set_option maxRecDepth 4096 in
 theorem cuspInverse_mul (f : Fin 6) :
     cuspInverse f * basisMatrix (cusp f 0) = 1 := by
-  apply Matrix.ext
+  apply x5
   intro i j
   apply Zsqrtd.ext <;> revert f i j <;>
-    simp only [Matrix.mul_apply, Fin.sum_univ_two] <;> decide
+    simp only [z8, Fin.sum_univ_two] <;> decide
 
 set_option maxRecDepth 4096 in
 theorem cuspInverse_lower (f : Fin 6) (j : Fin 4) :
     (cuspInverse f * basisMatrix (cusp f j)) 1 0 = 0 := by
   revert f j
-  simp only [Matrix.mul_apply, Fin.sum_univ_two]
+  simp only [z8, Fin.sum_univ_two]
   decide
 
 theorem cuspBasis_inv (f : Fin 6) : (edgeBasis (cusp f 0))⁻¹.val = cuspInverse f := by
@@ -1012,7 +1027,7 @@ theorem cuspBasis_inv (f : Fin 6) : (edgeBasis (cusp f 0))⁻¹.val = cuspInvers
 theorem cuspTranslated_lower (f : Fin 6) (j : Fin 4) (i : DistIndex) :
     (((edgeBasis (cusp f 0))⁻¹ * edgeDist (cusp f j) i).val) 1 0 = 0 := by
   simp only [edgeDist, Units.val_mul, edgeBasis_val _ (cusp_det f j), cuspBasis_inv, diagonalGroup_val]
-  rw [← mul_assoc, diagonalUnit, Matrix.mul_diagonal, cuspInverse_lower, zero_mul]
+  rw [← mul_assoc, diagonalUnit, jb, cuspInverse_lower, zero_mul]
 
 def upper : Subgroup GaussianGL where
   carrier := {g | g.val 1 0 = 0}
@@ -1021,16 +1036,16 @@ def upper : Subgroup GaussianGL where
     change g.val 1 0 = 0 at hg
     change h.val 1 0 = 0 at hh
     change (g.val * h.val) 1 0 = 0
-    simp [Matrix.mul_apply, Fin.sum_univ_two, hg, hh]
+    simp [z8, Fin.sum_univ_two, hg, hh]
   inv_mem' {g} hg := by
     change g.val 1 0 = 0 at hg
     change g⁻¹.val 1 0 = 0
-    have hdet := Matrix.GeneralLinearGroup.det_ne_zero g
-    rw [Matrix.det_fin_two, hg, mul_zero, sub_zero] at hdet
+    have hdet := zi g
+    rw [zg, hg, mul_zero, sub_zero] at hdet
     have hii : g.val 1 1 ≠ 0 := fun h => hdet (by rw [h, mul_zero])
     have h := congrArg (fun m : Mat => m 1 0) g.mul_inv
     have hz : (1 : Mat) 1 0 = 0 := by decide
-    simp only [Matrix.mul_apply, Fin.sum_univ_two, hg, zero_mul, zero_add, hz] at h
+    simp only [z8, Fin.sum_univ_two, hg, zero_mul, zero_add, hz] at h
     exact (mul_eq_zero.mp h).resolve_left hii
 
 noncomputable def cuspLift (f : Fin 6) (j : Fin 4) (i : DistIndex) : upper :=
@@ -1056,17 +1071,17 @@ theorem includeUpper_cuspSurface :
   let m : Bar upper 2 →+ Bar GaussianGL 2 := Finsupp.mapDomain.addMonoidHom (fun t : Fin 2 → upper => upper.subtype ∘ t)
   change m upperCuspSurface = cuspSurface
   simp only [upperCuspSurface, cuspSurface, polygon, avgAntiTriangle, avgTriangle, map_sum, map_sub]
-  apply Finset.sum_congr rfl
+  apply z9 rfl
   intro f _
-  apply Finset.sum_congr rfl
+  apply z9 rfl
   intro j _
   refine congrArg₂ (· - ·) ?_ ?_
   all_goals
-    apply Finset.sum_congr rfl
+    apply z9 rfl
     intro h _
-    apply Finset.sum_congr rfl
+    apply z9 rfl
     intro i _
-    apply Finset.sum_congr rfl
+    apply z9 rfl
     intro k _
     refine (includeUpper_triangle _ _ _).trans ?_
     exact triangle_translate _ _ _ _
@@ -1079,7 +1094,7 @@ theorem upperCuspSurface_cycle : d 1 upperCuspSurface = 0 := by
       m.f n c = Finsupp.mapDomain (fun t => upper.subtype ∘ t) c := by
     change Finsupp.mapRange id rfl (Finsupp.mapDomain (fun t => upper.subtype ∘ t) c) = _
     rw [Finsupp.mapRange_id]
-  have hi : Function.Injective (m.f 1).hom := by
+  have hi : zb (m.f 1).hom := by
     intro x y h
     change m.f 1 x = m.f 1 y at h
     rw [hm, hm] at h
@@ -1243,11 +1258,11 @@ namespace OctahedronBar
 open scoped Matrix
 
 def rootTransvection {m : ℕ} {R : Type u} [CommRing R] {i j : Fin m}
-    (hij : i ≠ j) (r : R) : Matrix.GeneralLinearGroup (Fin m) R :=
-  Matrix.SpecialLinearGroup.toGL (Matrix.SpecialLinearGroup.transvection hij r)
+    (hij : i ≠ j) (r : R) : z0 (Fin m) R :=
+  Matrix.SpecialLinearGroup.toGL (z3.transvection hij r)
 
 theorem rootTransvection_rankThree_fill {R : Type u} [CommRing R] (r : R) :
-    ∃ x : Bar (Matrix.GeneralLinearGroup (Fin 3) R) 3,
+    ∃ x : Bar (z0 (Fin 3) R) 3,
       d 2 x = commutingPair
         (rootTransvection (i := 0) (j := 1) (by decide) (1 : R))
         (rootTransvection (i := 0) (j := 1) (by decide) r) := by
@@ -1258,27 +1273,27 @@ theorem rootTransvection_rankThree_fill {R : Type u} [CommRing R] (r : R) :
   refine ⟨shuffle b a c + shuffle q (b * a) c - shuffle a b c, ?_⟩
   apply d_fill_commutator a b q c
   all_goals
-    apply Matrix.GeneralLinearGroup.ext
+    apply zd
     intro i j
     fin_cases i <;> fin_cases j <;>
-      simp [a, b, q, c, rootTransvection, Matrix.SpecialLinearGroup.coe_GL_coe_matrix,
-        Matrix.SpecialLinearGroup.transvection_coe, Matrix.mul_apply, Fin.sum_univ_three,
-        Matrix.single, Matrix.one_apply, Matrix.add_apply] <;> ring
+      simp [a, b, q, c, rootTransvection, z4,
+        Matrix.SpecialLinearGroup.transvection_coe, z8, Fin.sum_univ_three,
+        Matrix.single, za, zs] <;> ring
 
 noncomputable def twiceDiagonal (F : Type u) [Field F] [CharZero F] :
     Matrix.GeneralLinearGroup (Fin 2) F :=
   ⟨!![2,0;0,1], !![(2 : F)⁻¹,0;0,1], by
-    apply Matrix.ext
+    apply x5
     intro i j
     fin_cases i <;> fin_cases j <;>
-      norm_num [Matrix.mul_apply, Fin.sum_univ_two, Matrix.one_apply], by
-    apply Matrix.ext
+      norm_num [z8, Fin.sum_univ_two, za], by
+    apply x5
     intro i j
     fin_cases i <;> fin_cases j <;>
-      norm_num [Matrix.mul_apply, Fin.sum_univ_two, Matrix.one_apply]⟩
+      norm_num [z8, Fin.sum_univ_two, za]⟩
 
 theorem rootTransvection_rankTwo_fill {F : Type u} [Field F] [CharZero F] (r : F) :
-    ∃ x : Bar (Matrix.GeneralLinearGroup (Fin 2) F) 3,
+    ∃ x : Bar (z0 (Fin 2) F) 3,
       d 2 x = 3 • commutingPair
         (rootTransvection (i := 0) (j := 1) (by decide) (1 : F))
         (rootTransvection (i := 0) (j := 1) (by decide) r) := by
@@ -1288,13 +1303,13 @@ theorem rootTransvection_rankTwo_fill {F : Type u} [Field F] [CharZero F] (r : F
   refine ⟨prismPair s a b + shuffle a a (b * b) - 2 • shuffle b b a, ?_⟩
   apply d_fill_dilation s a b
   all_goals
-    apply Matrix.GeneralLinearGroup.ext
+    apply zd
     intro i j
     fin_cases i <;> fin_cases j <;>
       norm_num [a, b, s, twiceDiagonal, rootTransvection,
         Matrix.SpecialLinearGroup.coe_GL_coe_matrix,
-        Matrix.SpecialLinearGroup.transvection_coe, Matrix.mul_apply, Fin.sum_univ_two,
-        Matrix.single, Matrix.one_apply, Matrix.add_apply, Matrix.vecMul, dotProduct] <;> ring
+        Matrix.SpecialLinearGroup.transvection_coe, z8, Fin.sum_univ_two,
+        Matrix.single, za, zs, qy, dotProduct] <;> ring
 
 end OctahedronBar
 
@@ -1558,7 +1573,7 @@ theorem cuspFill_comparison (s a b q c : G) (hq : a*b = q*(b*a))
     have hh : (7 : ℚ) = 0 := congrArg ULift.down h
     norm_num at hh
   have hcast : ((7 : ℕ) : coeff.{u}) = 7 := by norm_num
-  rw [map_smul, hv, ← Nat.cast_smul_eq_nsmul coeff.{u}, hcast, ← mul_smul,
+  rw [map_smul, hv, ← xi coeff.{u}, hcast, ← mul_smul,
     inv_mul_cancel₀ h7, one_smul]
 
 end OctahedronBar
@@ -1602,8 +1617,8 @@ theorem d_avgTransitionTriangle (a b c : G) :
         avgTransitionEdge e a b) := by
   classical
   simp only [avgTransitionTriangle, map_sum, d_transitionTriangle, avgTriangle,
-    Finset.sum_add_distrib, Finset.sum_sub_distrib, Finset.sum_const, Finset.card_univ,
-    ← Finset.smul_sum, ← mul_smul, pow_succ, avgTransitionEdge]
+    Finset.sum_add_distrib, x0, zt, zu,
+    ← xl, ← mul_smul, pow_succ, avgTransitionEdge]
   simp only [pow_zero, one_mul, ← mul_assoc, smul_add, smul_sub]
   abel
 
@@ -1672,10 +1687,10 @@ theorem d_squareTransition (a b : G) (hab : Commute a b) :
 theorem averagedSquare_boundary (a b : G) (hab : Commute a b) :
     ∃ t : Bar G 3,
       d 2 t = polygon e (fun j i => squareVertex a b j * e i) (Equiv.addRight 1) -
-        (2 * Fintype.card ι ^ 3) • commutingPair a b := by
-  refine ⟨squareTransition e a b + Fintype.card ι ^ 3 • squareCorrection a b, ?_⟩
+        (2 * z6 ι ^ 3) • commutingPair a b := by
+  refine ⟨squareTransition e a b + z6 ι ^ 3 • squareCorrection a b, ?_⟩
   simp only [map_add, map_nsmul, d_squareTransition e a b hab, d_squareCorrection a b hab,
-    smul_sub, ← mul_smul, Nat.mul_comm (Fintype.card ι ^ 3) 2]
+    smul_sub, ← mul_smul, qd (z6 ι ^ 3) 2]
   abel
 
 end
@@ -1690,32 +1705,32 @@ open scoped Matrix BigOperators
 noncomputable def upperRoot (x : GaussianInt) : upper :=
   ⟨rootTransvection (i := 0) (j := 1) (by decide) x, by
     change (rootTransvection (i := 0) (j := 1) (m := 2) (by decide) x).val 1 0 = 0
-    simp [rootTransvection, Matrix.SpecialLinearGroup.coe_GL_coe_matrix,
-      Matrix.SpecialLinearGroup.transvection_coe, Matrix.one_apply, Matrix.single]⟩
+    simp [rootTransvection, z4,
+      Matrix.SpecialLinearGroup.transvection_coe, za, zw]⟩
 
 theorem upperRoot_val (x : GaussianInt) :
     (upperRoot x).val.val = !![1,x;0,1] := by
-  apply Matrix.ext
+  apply x5
   intro i j
   fin_cases i <;> fin_cases j <;>
-    simp [upperRoot, rootTransvection, Matrix.SpecialLinearGroup.coe_GL_coe_matrix,
-      Matrix.SpecialLinearGroup.transvection_coe, Matrix.one_apply, Matrix.single]
+    simp [upperRoot, rootTransvection, z4,
+      Matrix.SpecialLinearGroup.transvection_coe, za, zw]
 
 theorem upperRoot_add (x y : GaussianInt) : upperRoot (x+y) = upperRoot x * upperRoot y := by
   apply Subtype.ext
-  apply Matrix.GeneralLinearGroup.ext
+  apply zd
   intro i j
   change (upperRoot (x+y)).val.val i j = ((upperRoot x).val.val * (upperRoot y).val.val) i j
   rw [upperRoot_val, upperRoot_val, upperRoot_val]
-  fin_cases i <;> fin_cases j <;> simp [Matrix.mul_apply, Fin.sum_univ_two, add_comm]
+  fin_cases i <;> fin_cases j <;> simp [z8, Fin.sum_univ_two, add_comm]
 
 theorem upperRoot_zero : upperRoot 0 = 1 := by
   apply Subtype.ext
-  apply Matrix.GeneralLinearGroup.ext
+  apply zd
   intro i j
   change (upperRoot 0).val.val i j = (1 : Mat) i j
   rw [upperRoot_val]
-  fin_cases i <;> fin_cases j <;> simp [Matrix.one_apply]
+  fin_cases i <;> fin_cases j <;> simp [za]
 
 noncomputable def upperDiag (p : DiagonalIndex) : upper :=
   ⟨diagonalGroup p, by
@@ -1752,10 +1767,10 @@ theorem cusp_rotation_matrix (f : Fin 6) (j : Fin 4) :
     cuspInverse f * basisMatrix (cusp f j) =
       diagonalUnit (cuspRotation f, 0) * !![1, squareCoordinates j; 0, 1] *
         diagonalUnit (cuspShift f j) := by
-  apply Matrix.ext
+  apply x5
   intro i k
   apply Zsqrtd.ext <;> revert f j i k <;>
-    simp only [Matrix.mul_apply, Fin.sum_univ_two] <;> decide
+    simp only [z8, Fin.sum_univ_two] <;> decide
 
 theorem cuspLift_eq_square (f : Fin 6) (j : Fin 4) (i : DistIndex) :
     cuspLift f j i = upperDiag (cuspRotation f, 0) *
@@ -1795,7 +1810,7 @@ theorem polygon_cuspLift (f : Fin 6) :
 
 theorem cuspSurface_reduction :
     ∃ t : Bar upper 3, d 2 t = upperCuspSurface -
-      (6 * (2 * Fintype.card DistIndex ^ 3)) •
+      (6 * (2 * z6 DistIndex ^ 3)) •
         commutingPair (upperRoot 1) (upperRoot ⟨0,1⟩) := by
   have hc : Commute (upperRoot 1) (upperRoot ⟨0,1⟩) := by
     show upperRoot 1 * upperRoot ⟨0,1⟩ = upperRoot ⟨0,1⟩ * upperRoot 1
@@ -1804,7 +1819,7 @@ theorem cuspSurface_reduction :
   refine ⟨6 • t, ?_⟩
   rw [map_nsmul, ht, smul_sub, ← mul_smul]
   congr 1
-  simp only [upperCuspSurface, polygon_cuspLift, Finset.sum_const, Finset.card_univ,
+  simp only [upperCuspSurface, polygon_cuspLift, zt, zu,
     Fintype.card_fin]
 
 end OctahedronFaces
@@ -1842,7 +1857,7 @@ theorem push_triangle (f : G →* H) (a b c : G) :
   rw [triangle, triangle, Finsupp.mapDomain_single]
   congr 1
   funext i
-  fin_cases i <;> simp [Function.comp_apply]
+  fin_cases i <;> simp [zr]
 
 theorem push_tetra (f : G →* H) (a b c e : G) :
     push f 3 (tetra a b c e) = tetra (f a) (f b) (f c) (f e) := by
@@ -1850,7 +1865,7 @@ theorem push_tetra (f : G →* H) (a b c e : G) :
   rw [tetra, tetra, Finsupp.mapDomain_single]
   congr 1
   funext i
-  fin_cases i <;> simp [Function.comp_apply]
+  fin_cases i <;> simp [zr]
 
 theorem push_pair (f : G →* H) (a b : G) :
     push f 2 (commutingPair a b) = commutingPair (f a) (f b) := by
@@ -1886,11 +1901,11 @@ def elementary₃ {R : Type u} [CommRing R] (r : R) :=
 theorem root_map {R S : Type u} [CommRing R] [CommRing S] (f : R →+* S) {m : ℕ}
     {i j : Fin m} (h : i ≠ j) (r : R) :
     Matrix.GeneralLinearGroup.map f (rootTransvection h r) = rootTransvection h (f r) := by
-  apply Matrix.GeneralLinearGroup.ext
+  apply zd
   intro a b
   change f ((rootTransvection h r).val a b) = (rootTransvection h (f r)).val a b
-  simp only [rootTransvection, Matrix.SpecialLinearGroup.coe_GL_coe_matrix,
-    Matrix.SpecialLinearGroup.transvection_coe, Matrix.add_apply, map_add, Matrix.one_apply,
+  simp only [rootTransvection, z4,
+    Matrix.SpecialLinearGroup.transvection_coe, zs, map_add, za,
     Matrix.single_apply]
   split <;> split <;> simp_all
 
@@ -1905,33 +1920,33 @@ private theorem blockIndexTwo :
 
 theorem stabilize_elementary {R : Type u} [CommRing R] (r : R) :
     stabilize R 2 (elementary₂ r) = elementary₃ r := by
-  apply Matrix.GeneralLinearGroup.ext
+  apply zd
   intro i j
-  change Matrix.fromBlocks (elementary₂ r).val 0 0 1
+  change x4 (elementary₂ r).val 0 0 1
       (finSumFinEquiv.symm i) (finSumFinEquiv.symm j) = (elementary₃ r).val i j
   fin_cases i <;> fin_cases j <;>
-    simp [elementary₂, elementary₃, rootTransvection, Matrix.SpecialLinearGroup.coe_GL_coe_matrix,
-      Matrix.SpecialLinearGroup.transvection_coe, Matrix.single, Matrix.one_apply,
+    simp [elementary₂, elementary₃, rootTransvection, z4,
+      Matrix.SpecialLinearGroup.transvection_coe, zw, za,
       blockIndexZero, blockIndexOne, blockIndexTwo]
 
 theorem twiceDiagonalStabilized_val (F : Type u) [Field F] [CharZero F] :
     (stabilize F 2 (twiceDiagonal F)).val = !![2,0,0;0,1,0;0,0,1] := by
-  apply Matrix.ext
+  apply x5
   intro i j
-  change Matrix.fromBlocks (twiceDiagonal F).val 0 0 1
+  change x4 (twiceDiagonal F).val 0 0 1
       (finSumFinEquiv.symm i) (finSumFinEquiv.symm j) = _
   fin_cases i <;> fin_cases j <;>
-    simp [twiceDiagonal, Matrix.one_apply, blockIndexZero, blockIndexOne, blockIndexTwo]
+    simp [twiceDiagonal, za, blockIndexZero, blockIndexOne, blockIndexTwo]
 
 theorem twiceDiagonalStabilized_inv (F : Type u) [Field F] [CharZero F] :
     (stabilize F 2 (twiceDiagonal F))⁻¹.val = !![(2 : F)⁻¹,0,0;0,1,0;0,0,1] := by
   rw [← map_inv]
-  apply Matrix.ext
+  apply x5
   intro i j
-  change Matrix.fromBlocks (twiceDiagonal F)⁻¹.val 0 0 1
+  change x4 (twiceDiagonal F)⁻¹.val 0 0 1
       (finSumFinEquiv.symm i) (finSumFinEquiv.symm j) = _
   fin_cases i <;> fin_cases j <;>
-    simp [twiceDiagonal, Matrix.one_apply, blockIndexZero, blockIndexOne, blockIndexTwo]
+    simp [twiceDiagonal, za, blockIndexZero, blockIndexOne, blockIndexTwo]
 
 noncomputable def integralCuspFill {R : Type u} [CommRing R] (r : R) :=
   commutatorFill (elementaryA R) (elementaryB R) (elementary₃ 1) (elementary₃ r)
@@ -1943,50 +1958,50 @@ theorem d_integralCuspFill {R : Type u} [CommRing R] (r : R) :
     d 2 (integralCuspFill r) = commutingPair (elementary₃ 1) (elementary₃ r) := by
   apply d_fill_commutator
   all_goals
-    apply Matrix.GeneralLinearGroup.ext
+    apply zd
     intro i j
     fin_cases i <;> fin_cases j <;>
       simp [elementaryA, elementaryB, elementary₃, rootTransvection,
-        Matrix.SpecialLinearGroup.coe_GL_coe_matrix, Matrix.SpecialLinearGroup.transvection_coe,
-        Matrix.mul_apply, Fin.sum_univ_three, Matrix.single, Matrix.one_apply, Matrix.add_apply] <;> ring
+        Matrix.SpecialLinearGroup.coe_GL_coe_matrix, z5,
+        Matrix.mul_apply, Fin.sum_univ_three, zw, za, zs] <;> ring
 
 theorem d_fieldCuspFill {F : Type u} [Field F] [CharZero F] (r : F) :
     d 2 (fieldCuspFill r) = 3 • commutingPair (elementary₂ 1) (elementary₂ r) := by
   apply d_fill_dilation
   all_goals
-    apply Matrix.GeneralLinearGroup.ext
+    apply zd
     intro i j
     fin_cases i <;> fin_cases j <;>
-      norm_num [elementary₂, twiceDiagonal, rootTransvection, Matrix.SpecialLinearGroup.coe_GL_coe_matrix,
-        Matrix.SpecialLinearGroup.transvection_coe, Matrix.mul_apply, Fin.sum_univ_two,
-        Matrix.single, Matrix.one_apply, Matrix.add_apply, Matrix.vecMul, dotProduct] <;> ring
+      norm_num [elementary₂, twiceDiagonal, rootTransvection, z4,
+        Matrix.SpecialLinearGroup.transvection_coe, z8, Fin.sum_univ_two,
+        Matrix.single, za, zs, qy, dotProduct] <;> ring
 
 theorem elementaryA_val (R : Type u) [CommRing R] :
     (elementaryA R).val = !![1,0,1;0,1,0;0,0,1] := by
   ext i j
   fin_cases i <;> fin_cases j <;>
-    simp [elementaryA, rootTransvection, Matrix.SpecialLinearGroup.coe_GL_coe_matrix,
-      Matrix.SpecialLinearGroup.transvection_coe, Matrix.single, Matrix.one_apply, Matrix.add_apply]
+    simp [elementaryA, rootTransvection, z4,
+      Matrix.SpecialLinearGroup.transvection_coe, zw, za, zs]
 
 theorem elementaryB_val (R : Type u) [CommRing R] :
     (elementaryB R).val = !![1,0,0;0,1,0;0,1,1] := by
   ext i j
   fin_cases i <;> fin_cases j <;>
-    simp [elementaryB, rootTransvection, Matrix.SpecialLinearGroup.coe_GL_coe_matrix,
-      Matrix.SpecialLinearGroup.transvection_coe, Matrix.single, Matrix.one_apply, Matrix.add_apply]
+    simp [elementaryB, rootTransvection, z4,
+      Matrix.SpecialLinearGroup.transvection_coe, zw, za, zs]
 
 theorem elementary₃_val {R : Type u} [CommRing R] (r : R) :
     (elementary₃ r).val = !![1,r,0;0,1,0;0,0,1] := by
   ext i j
   fin_cases i <;> fin_cases j <;>
-    simp [elementary₃, rootTransvection, Matrix.SpecialLinearGroup.coe_GL_coe_matrix,
-      Matrix.SpecialLinearGroup.transvection_coe, Matrix.single, Matrix.one_apply, Matrix.add_apply]
+    simp [elementary₃, rootTransvection, z4,
+      Matrix.SpecialLinearGroup.transvection_coe, zw, za, zs]
 
 set_option maxHeartbeats 2500000 in
 theorem cuspFill_comparison_matrices {R F : Type u} [CommRing R] [Field F] [CharZero F]
     (f : R →+* F) (r : R) :
-    ∃ t : Bar (Matrix.GeneralLinearGroup (Fin 3) F) 4,
-      d 3 t = 3 • push (Matrix.GeneralLinearGroup.map f) 3 (integralCuspFill r) -
+    ∃ t : Bar (z0 (Fin 3) F) 4,
+      d 3 t = 3 • push (z2 f) 3 (integralCuspFill r) -
         push (stabilize F 2) 3 (fieldCuspFill (f r)) := by
   simp only [integralCuspFill, fieldCuspFill, push_comFill, push_dilFill, elementaryA,
     elementaryB, elementary₃, root_map, map_one]
@@ -1999,11 +2014,11 @@ theorem cuspFill_comparison_matrices {R F : Type u} [CommRing R] [Field F] [Char
     apply Units.ext
     simp only [conjBy, Units.val_mul, twiceDiagonalStabilized_val, twiceDiagonalStabilized_inv,
       elementaryA_val, elementaryB_val, elementary₃_val]
-    apply Matrix.ext
+    apply x5
     intro i j
     fin_cases i <;> fin_cases j <;>
-      norm_num [Matrix.mul_apply, Fin.sum_univ_three, Matrix.of_apply, Matrix.cons_val_two,
-        Matrix.vecHead, Matrix.vecTail, Matrix.vecMul, dotProduct] <;> ring
+      norm_num [z8, Fin.sum_univ_three, Matrix.of_apply, jc,
+        Matrix.vecHead, jv, qy, dotProduct] <;> ring
 
 end OctahedronBar
 
@@ -2012,13 +2027,13 @@ namespace OctahedronBar
 open scoped Matrix
 
 theorem map_stabilize_two {R F : Type u} [CommRing R] [CommRing F] (f : R →+* F) :
-    (Matrix.GeneralLinearGroup.map f).comp (stabilize R 2) =
-      (stabilize F 2).comp (Matrix.GeneralLinearGroup.map f) := by
+    (z2 f).comp (stabilize R 2) =
+      (stabilize F 2).comp (z2 f) := by
   ext x : 1
   apply Units.ext
-  change (Matrix.reindex finSumFinEquiv finSumFinEquiv (Matrix.fromBlocks x.val 0 0 1)).map f =
-    Matrix.reindex finSumFinEquiv finSumFinEquiv (Matrix.fromBlocks (x.val.map f) 0 0 1)
-  have h : (Matrix.fromBlocks x.val (0 : Matrix (Fin 2) (Fin 1) R)
+  change (jx finSumFinEquiv finSumFinEquiv (x4 x.val 0 0 1)).map f =
+    Matrix.reindex finSumFinEquiv finSumFinEquiv (x4 (x.val.map f) 0 0 1)
+  have h : (x4 x.val (0 : Matrix (Fin 2) (Fin 1) R)
       (0 : Matrix (Fin 1) (Fin 2) R) 1).map f =
       Matrix.fromBlocks (x.val.map f) (0 : Matrix (Fin 2) (Fin 1) F)
         (0 : Matrix (Fin 1) (Fin 2) F) 1 := by
@@ -2029,26 +2044,26 @@ theorem map_stabilize_two {R F : Type u} [CommRing R] [CommRing F] (f : R →+* 
 
 theorem assembleCusps {R F : Type u} [CommRing R] [Field F] [CharZero F]
     (f : R →+* F) (r : R) (m : ℕ)
-    (v : Bar (Matrix.GeneralLinearGroup (Fin 2) R) 3)
+    (v : Bar (z0 (Fin 2) R) 3)
     (hv : d 2 v = m • commutingPair (elementary₂ 1) (elementary₂ r)) :
     let x := 3 • push (stabilize R 2) 3 v - (3*m) • integralCuspFill r
-    let y := 3 • push (Matrix.GeneralLinearGroup.map f) 3 v - m • fieldCuspFill (f r)
+    let y := 3 • push (z2 f) 3 v - m • fieldCuspFill (f r)
     d 2 x = 0 ∧ d 2 y = 0 ∧
-      ∃ w : Bar (Matrix.GeneralLinearGroup (Fin 3) F) 4,
-        push (Matrix.GeneralLinearGroup.map f) 3 x - push (stabilize F 2) 3 y = d 3 w := by
+      ∃ w : Bar (z0 (Fin 3) F) 4,
+        push (z2 f) 3 x - push (stabilize F 2) 3 y = d 3 w := by
   dsimp only
-  have hr (a : R) : Matrix.GeneralLinearGroup.map f (elementary₂ a) = elementary₂ (f a) :=
+  have hr (a : R) : z2 f (elementary₂ a) = elementary₂ (f a) :=
     root_map f _ _
   refine ⟨?_, ?_, ?_⟩
   · simp only [map_sub, map_nsmul, ← push_d, hv, push_pair, stabilize_elementary,
       ← mul_smul]
     rw [d_integralCuspFill r, sub_self]
   · simp only [map_sub, map_nsmul, ← push_d, hv, push_pair, hr, map_one,
-      d_fieldCuspFill, ← mul_smul, Nat.mul_comm m 3, sub_self]
+      d_fieldCuspFill, ← mul_smul, qd m 3, sub_self]
   · obtain ⟨t, ht⟩ := cuspFill_comparison_matrices f r
     refine ⟨-(m • t), ?_⟩
     simp only [map_sub, map_neg, map_nsmul, ht, push_comp, map_stabilize_two,
-      nsmul_sub, ← mul_smul, Nat.mul_comm m 3]
+      nsmul_sub, ← mul_smul, qd m 3]
     abel
 
 end OctahedronBar
@@ -2060,13 +2075,13 @@ open OctahedronBar
 noncomputable def correction : Bar upper 3 := Classical.choose cuspSurface_reduction
 
 theorem correction_boundary : d 2 correction = upperCuspSurface -
-    (6 * (2 * Fintype.card DistIndex ^ 3)) • commutingPair (upperRoot 1) (upperRoot ⟨0,1⟩) :=
+    (6 * (2 * z6 DistIndex ^ 3)) • commutingPair (upperRoot 1) (upperRoot ⟨0,1⟩) :=
   Classical.choose_spec cuspSurface_reduction
 
 noncomputable def correctedCone : Bar GaussianGL 3 := barCone - push upper.subtype 3 correction
 
 theorem correctedCone_boundary : d 2 correctedCone =
-    (6 * (2 * Fintype.card DistIndex ^ 3)) •
+    (6 * (2 * z6 DistIndex ^ 3)) •
       commutingPair (elementary₂ (1 : GaussianInt)) (elementary₂ ⟨0,1⟩) := by
   simp only [correctedCone, map_sub, ← push_d, correction_boundary,
     octahedron_boundary, map_nsmul, push_pair]
@@ -2082,30 +2097,30 @@ namespace OctahedronBar
 open scoped Matrix
 
 def upperTriangular (R : Type u) [CommRing R] [IsDomain R] :
-    Subgroup (Matrix.GeneralLinearGroup (Fin 2) R) where
+    Subgroup (z0 (Fin 2) R) where
   carrier := {g | g.val 1 0 = 0}
-  one_mem' := by simp [Matrix.one_apply]
+  one_mem' := by simp [za]
   mul_mem' {g h} hg hh := by
     change g.val 1 0 = 0 at hg
     change h.val 1 0 = 0 at hh
     change (g.val * h.val) 1 0 = 0
-    simp [Matrix.mul_apply, Fin.sum_univ_two, hg, hh]
+    simp [z8, Fin.sum_univ_two, hg, hh]
   inv_mem' {g} hg := by
     change g.val 1 0 = 0 at hg
     change g⁻¹.val 1 0 = 0
-    have hdet := Matrix.GeneralLinearGroup.det_ne_zero g
-    rw [Matrix.det_fin_two, hg, mul_zero, sub_zero] at hdet
+    have hdet := zi g
+    rw [zg, hg, mul_zero, sub_zero] at hdet
     have hii : g.val 1 1 ≠ 0 := fun h => hdet (by rw [h, mul_zero])
     have h := congrArg (fun m : Matrix (Fin 2) (Fin 2) R => m 1 0) g.mul_inv
-    have hz : (1 : Matrix (Fin 2) (Fin 2) R) 1 0 = 0 := Matrix.one_apply_ne (by decide)
-    simp only [Matrix.mul_apply, Fin.sum_univ_two, hg, zero_mul, zero_add, hz] at h
+    have hz : (1 : Matrix (Fin 2) (Fin 2) R) 1 0 = 0 := q8 (by decide)
+    simp only [z8, Fin.sum_univ_two, hg, zero_mul, zero_add, hz] at h
     exact (mul_eq_zero.mp h).resolve_left hii
 
 theorem elementary_upper {R : Type u} [CommRing R] [IsDomain R] (r : R) :
     elementary₂ r ∈ upperTriangular R := by
   change (elementary₂ r).val 1 0 = 0
-  simp [elementary₂, rootTransvection, Matrix.SpecialLinearGroup.coe_GL_coe_matrix,
-    Matrix.SpecialLinearGroup.transvection_coe, Matrix.one_apply, Matrix.single]
+  simp [elementary₂, rootTransvection, z4,
+    Matrix.SpecialLinearGroup.transvection_coe, za, zw]
 
 theorem fieldCuspFill_triangular {F : Type u} [Field F] [CharZero F] (r : F) :
     ∃ s : Bar (upperTriangular F) 3, push (upperTriangular F).subtype 3 s = fieldCuspFill r := by
@@ -2147,12 +2162,12 @@ theorem raise_d (f : G →* H) (n : ℕ) (a : Bar G (n+1)) :
       groupHomology.inhomogeneousChains.d_single]
     simp only [Rep.trivial_ρ_apply, map_add, map_sum, raise_single]
     congr 1
-    apply Finset.sum_congr rfl
+    apply z9 rfl
     intro j hj
     simp only [Finsupp.smul_single, raise_single, smul_eq_mul, map_mul, map_pow, map_neg, map_one]
     congr 1
     funext i
-    simp only [Function.comp_apply, Fin.contractNth]
+    simp only [zr, Fin.contractNth]
     split_ifs <;> first | rfl | exact map_mul f _ _
 
 theorem raise_triangle (f : G →* H) (a b c : G) :
@@ -2160,14 +2175,14 @@ theorem raise_triangle (f : G →* H) (a b c : G) :
   rw [triangle, triangle, raise_single, map_one]
   congr 1
   funext i
-  fin_cases i <;> simp [Function.comp_apply]
+  fin_cases i <;> simp [zr]
 
 theorem raise_tetra (f : G →* H) (a b c e : G) :
     raise f 3 (tetra a b c e) = tetra (f a) (f b) (f c) (f e) := by
   rw [tetra, tetra, raise_single, map_one]
   congr 1
   funext i
-  fin_cases i <;> simp [Function.comp_apply]
+  fin_cases i <;> simp [zr]
 
 theorem raise_pair (f : G →* H) (a b : G) :
     raise f 2 (commutingPair a b) = commutingPair (f a) (f b) := by
@@ -2208,7 +2223,7 @@ theorem homogeneousEvaluation_tetra (C : G → G → G → G → ℝ)
     (a b c e : G) : homogeneousEvaluation C (tetra a b c e) = C a b c e := by
   rw [tetra, homogeneousEvaluation, evaluate_single]
   have h₀ : ((1 : coeff.{u}).down : ℝ) = 1 := Rat.cast_one
-  simp only [Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two, Matrix.vecHead, Matrix.vecTail, h₀, one_mul]
+  simp only [xk, q9, jc, jw, jv, h₀, one_mul]
   have hab : a⁻¹*b*(b⁻¹*c) = a⁻¹*c := by group
   have hce : a⁻¹*c*(c⁻¹*e) = a⁻¹*e := by group
   change C 1 (a⁻¹*b) (a⁻¹*b*(b⁻¹*c)) (a⁻¹*b*(b⁻¹*c)*(c⁻¹*e)) = _
@@ -2248,8 +2263,8 @@ theorem homogeneousEvaluation_vanish_on_push {H : Type u} [Group H] (f : H →* 
   | add a b ha hb => simp only [map_add, ha, hb, add_zero]
   | single t z =>
     change homogeneousEvaluation C (Finsupp.mapDomain (fun t => f ∘ t) (Finsupp.single t z)) = _
-    rw [Finsupp.mapDomain_single, homogeneousEvaluation, evaluate_single, Function.comp_apply,
-      Function.comp_apply, Function.comp_apply, ← map_one f, ← map_mul, ← map_mul, hz, mul_zero]
+    rw [Finsupp.mapDomain_single, homogeneousEvaluation, evaluate_single, zr,
+      Function.comp_apply, zr, ← map_one f, ← map_mul, ← map_mul, hz, mul_zero]
 
 end OctahedronBar
 
@@ -2265,33 +2280,33 @@ theorem anchor_first (f : Fin 8) (b : Bool) :
 variable {F : Type u} [Field F] [CharZero F]
 
 theorem gaussianCone_evaluation (p : GaussianInt →+* F)
-    (C : Matrix.GeneralLinearGroup (Fin 2) F → Matrix.GeneralLinearGroup (Fin 2) F →
-      Matrix.GeneralLinearGroup (Fin 2) F → Matrix.GeneralLinearGroup (Fin 2) F → ℝ)
+    (C : z0 (Fin 2) F → z0 (Fin 2) F →
+      Matrix.GeneralLinearGroup (Fin 2) F → z0 (Fin 2) F → ℝ)
     (hl : ∀ g a b c e, C (g*a) (g*b) (g*c) (g*e) = C a b c e) (D : ℝ)
     (hhex : ∀ (f : Fin 8) (j k : Fin 6) (h a b : DistIndex),
-      C 1 (Matrix.GeneralLinearGroup.map p (hexAnchor f h))
-        (Matrix.GeneralLinearGroup.map p (edgeDist (hexagon f j) a))
-        (Matrix.GeneralLinearGroup.map p (edgeDist (hexagon f k) b)) =
+      C 1 (z2 p (hexAnchor f h))
+        (z2 p (edgeDist (hexagon f j) a))
+        (z2 p (edgeDist (hexagon f k) b)) =
           (shapeSign 0 (hexagon f 0).1 (hexagon f j).1 (hexagon f k).1 : ℝ) * D)
     (hcusp : ∀ (f : Fin 6) (j k : Fin 4) (h a b : DistIndex),
-      C 1 (Matrix.GeneralLinearGroup.map p (cuspAnchor f h))
-        (Matrix.GeneralLinearGroup.map p (edgeDist (cusp f j) a))
-        (Matrix.GeneralLinearGroup.map p (edgeDist (cusp f k) b)) = 0) :
-    homogeneousEvaluation C (raise (Matrix.GeneralLinearGroup.map p) 3 barCone) =
-      -8 * (Fintype.card DistIndex : ℝ)^3 * D := by
+      C 1 (z2 p (cuspAnchor f h))
+        (z2 p (edgeDist (cusp f j) a))
+        (z2 p (edgeDist (cusp f k) b)) = 0) :
+    homogeneousEvaluation C (raise (z2 p) 3 barCone) =
+      -8 * (z6 DistIndex : ℝ)^3 * D := by
   have next₆ (k : Fin 6) : Equiv.addRight 1 k = k + 1 := rfl
   have next₄ (k : Fin 4) : Equiv.addRight 1 k = k + 1 := rfl
   simp only [barCone, conePolygon, avgAntiTetra, antiTetra, map_add, map_sum,
     map_sub, raise_tetra, map_one, homogeneousEvaluation_tetra _ hl, hhex, hcusp,
     sub_self, Finset.sum_const_zero, add_zero, next₆, next₄]
-  simp only [Finset.sum_const, Finset.card_univ, nsmul_eq_mul]
+  simp only [zt, zu, nsmul_eq_mul]
   have hterm (f : Fin 8) (j : Fin 6) :
-      (Fintype.card DistIndex : ℝ) * ((Fintype.card DistIndex : ℝ) *
-        ((Fintype.card DistIndex : ℝ) *
+      (z6 DistIndex : ℝ) * ((z6 DistIndex : ℝ) *
+        ((z6 DistIndex : ℝ) *
           ((shapeSign 0 (hexagon f 0).1 (hexagon f j).1 (hexagon f (j+1)).1 : ℝ) * D -
           (shapeSign 0 (hexagon f 0).1 (hexagon f (j+1)).1 (hexagon f j).1 : ℝ) * D))) =
           (idealTriangleCoefficient 0 (hexagon f 0).1 (hexagon f j).1 (hexagon f (j+1)).1 : ℝ) *
-            ((Fintype.card DistIndex : ℝ)^3 * D) := by
+            ((z6 DistIndex : ℝ)^3 * D) := by
     simp only [idealTriangleCoefficient, Int.cast_sub]
     ring
   simp only [hterm, ← Finset.sum_mul, ← Int.cast_sum, normalized_volume_coefficient]
@@ -2306,11 +2321,11 @@ universe v
 theorem elementary_gaussian_map {R : Type v} [CommRing R] (p : GaussianInt →+* R)
     (a : GaussianInt) :
     Matrix.GeneralLinearGroup.map p (elementary₂ a) = elementary₂ (p a) := by
-  apply Matrix.GeneralLinearGroup.ext
+  apply zd
   intro i j
   change p ((elementary₂ a).val i j) = (elementary₂ (p a)).val i j
-  simp only [elementary₂, rootTransvection, Matrix.SpecialLinearGroup.coe_GL_coe_matrix,
-    Matrix.SpecialLinearGroup.transvection_coe, Matrix.add_apply, map_add, Matrix.one_apply,
+  simp only [elementary₂, rootTransvection, z4,
+    Matrix.SpecialLinearGroup.transvection_coe, zs, map_add, za,
     Matrix.single_apply]
   split <;> split <;> simp_all
 
@@ -2323,43 +2338,43 @@ open OctahedronBar
 variable {R F : Type u} [CommRing R] [Field F] [CharZero F]
 
 noncomputable def upperMap (p : GaussianInt →+* F) : upper →* upperTriangular F where
-  toFun g := ⟨Matrix.GeneralLinearGroup.map p g.val, by
+  toFun g := ⟨z2 p g.val, by
     change p (g.val.val 1 0) = 0
     have h : g.val.val 1 0 = 0 := g.property
     rw [h, map_zero]⟩
-  map_one' := Subtype.ext (map_one (Matrix.GeneralLinearGroup.map p))
-  map_mul' g h := Subtype.ext (map_mul (Matrix.GeneralLinearGroup.map p) g.val h.val)
+  map_one' := Subtype.ext (map_one (z2 p))
+  map_mul' g h := Subtype.ext (map_mul (z2 p) g.val h.val)
 
 theorem correctedCone_raised_boundary (p : GaussianInt →+* R) :
-    d 2 (raise (Matrix.GeneralLinearGroup.map p) 3 correctedCone) =
-      (6 * (2 * Fintype.card DistIndex ^ 3)) •
+    d 2 (raise (z2 p) 3 correctedCone) =
+      (6 * (2 * z6 DistIndex ^ 3)) •
         commutingPair (elementary₂ 1) (elementary₂ (p ⟨0,1⟩)) := by
   rw [← raise_d, correctedCone_boundary, map_nsmul, raise_pair,
     elementary_gaussian_map, elementary_gaussian_map, map_one]
 
 structure GaussianDetector (p : GaussianInt →+* F) where
-  C : Matrix.GeneralLinearGroup (Fin 2) F → Matrix.GeneralLinearGroup (Fin 2) F →
-    Matrix.GeneralLinearGroup (Fin 2) F → Matrix.GeneralLinearGroup (Fin 2) F → ℝ
+  C : z0 (Fin 2) F → z0 (Fin 2) F →
+    Matrix.GeneralLinearGroup (Fin 2) F → z0 (Fin 2) F → ℝ
   leftInvariant : ∀ g a b c e, C (g*a) (g*b) (g*c) (g*e) = C a b c e
   cocycle : ∀ a b c e h, C b c e h - C a c e h + C a b e h - C a b c h + C a b c e = 0
   vanishUpper : ∀ a b c e : upperTriangular F, C a.val b.val c.val e.val = 0
   value : ℝ
   value_ne_zero : value ≠ 0
   hexagonValue : ∀ (f : Fin 8) (j k : Fin 6) (h a b : DistIndex),
-    C 1 (Matrix.GeneralLinearGroup.map p (hexAnchor f h))
-      (Matrix.GeneralLinearGroup.map p (edgeDist (hexagon f j) a))
-      (Matrix.GeneralLinearGroup.map p (edgeDist (hexagon f k) b)) =
+    C 1 (z2 p (hexAnchor f h))
+      (z2 p (edgeDist (hexagon f j) a))
+      (z2 p (edgeDist (hexagon f k) b)) =
         (shapeSign 0 (hexagon f 0).1 (hexagon f j).1 (hexagon f k).1 : ℝ) * value
   cuspValue : ∀ (f : Fin 6) (j k : Fin 4) (h a b : DistIndex),
-    C 1 (Matrix.GeneralLinearGroup.map p (cuspAnchor f h))
-      (Matrix.GeneralLinearGroup.map p (edgeDist (cusp f j) a))
-      (Matrix.GeneralLinearGroup.map p (edgeDist (cusp f k) b)) = 0
+    C 1 (z2 p (cuspAnchor f h))
+      (z2 p (edgeDist (cusp f j) a))
+      (z2 p (edgeDist (cusp f k) b)) = 0
 
 theorem gaussian_correctedCone_evaluation (p : GaussianInt →+* F) (B : GaussianDetector p) :
-    homogeneousEvaluation B.C (raise (Matrix.GeneralLinearGroup.map p) 3 correctedCone) =
-      -8 * (Fintype.card DistIndex : ℝ)^3 * B.value := by
+    homogeneousEvaluation B.C (raise (z2 p) 3 correctedCone) =
+      -8 * (z6 DistIndex : ℝ)^3 * B.value := by
   have hc :
-      raise (Matrix.GeneralLinearGroup.map p) 3 (push upper.subtype 3 correction) =
+      raise (z2 p) 3 (push upper.subtype 3 correction) =
         push (upperTriangular F).subtype 3 (raise (upperMap p) 3 correction) := by
     -- Both sides are reindexing by the same composite group map, followed by
     -- the same map on the coefficient ring.
@@ -2369,7 +2384,7 @@ theorem gaussian_correctedCone_evaluation (p : GaussianInt →+* F) (B : Gaussia
     | zero => simp only [map_zero]
     | add a b ha hb => simp only [map_add, ha, hb]
     | single t z =>
-      change raise (Matrix.GeneralLinearGroup.map p) 3
+      change raise (z2 p) 3
         (Finsupp.mapDomain (fun s => upper.subtype ∘ s) (Finsupp.single t z)) = _
       rw [Finsupp.mapDomain_single, raise_single, raise_push, raise_single]
       rfl
@@ -2378,22 +2393,22 @@ theorem gaussian_correctedCone_evaluation (p : GaussianInt →+* F) (B : Gaussia
   exact gaussianCone_evaluation p B.C B.leftInvariant B.value B.hexagonValue B.cuspValue
 
 theorem gaussianCycles (e : GaussianInt →+* R) (f : R →+* F) (B : GaussianDetector (f.comp e)) :
-    ∃ (x : Bar (Matrix.GeneralLinearGroup (Fin 3) R) 3)
-      (y : Bar (Matrix.GeneralLinearGroup (Fin 2) F) 3)
-      (w : Bar (Matrix.GeneralLinearGroup (Fin 3) F) 4),
+    ∃ (x : Bar (z0 (Fin 3) R) 3)
+      (y : Bar (z0 (Fin 2) F) 3)
+      (w : Bar (z0 (Fin 3) F) 4),
       d 2 x = 0 ∧ d 2 y = 0 ∧
-      push (Matrix.GeneralLinearGroup.map f) 3 x - push (stabilize F 2) 3 y = d 3 w ∧
+      push (z2 f) 3 x - push (stabilize F 2) 3 y = d 3 w ∧
       homogeneousEvaluation B.C y ≠ 0 := by
-  let v := raise (Matrix.GeneralLinearGroup.map e) 3 correctedCone
+  let v := raise (z2 e) 3 correctedCone
   let r := e ⟨0,1⟩
-  let m := 6 * (2 * Fintype.card DistIndex ^ 3)
+  let m := 6 * (2 * z6 DistIndex ^ 3)
   have hv : d 2 v = m • commutingPair (elementary₂ 1) (elementary₂ r) :=
     correctedCone_raised_boundary e
   obtain ⟨hx, hy, w, hw⟩ := assembleCusps f r m v hv
   refine ⟨_, _, w, hx, hy, hw, ?_⟩
-  have hmap : (Matrix.GeneralLinearGroup.map (n := Fin 2) f).comp (Matrix.GeneralLinearGroup.map e) =
+  have hmap : (z2 (n := Fin 2) f).comp (z2 e) =
       Matrix.GeneralLinearGroup.map (f.comp e) := rfl
-  change homogeneousEvaluation B.C (3 • push (Matrix.GeneralLinearGroup.map f) 3 v -
+  change homogeneousEvaluation B.C (3 • push (z2 f) 3 v -
       m • fieldCuspFill (f r)) ≠ 0
   obtain ⟨s, hs⟩ := fieldCuspFill_triangular (f r)
   rw [map_sub, map_nsmul, map_nsmul, ← hs,
@@ -2401,9 +2416,9 @@ theorem gaussianCycles (e : GaussianInt →+* R) (f : R →+* F) (B : GaussianDe
     smul_zero, sub_zero]
   dsimp only [v]
   rw [raise_push, hmap, gaussian_correctedCone_evaluation, nsmul_eq_mul]
-  have hcard : (Fintype.card DistIndex : ℝ) ≠ 0 := by
-    exact_mod_cast (Nat.ne_of_gt (Fintype.card_pos (α := DistIndex)))
-  have hcoeff : (-8 : ℝ) * (Fintype.card DistIndex : ℝ)^3 ≠ 0 :=
+  have hcard : (z6 DistIndex : ℝ) ≠ 0 := by
+    exact_mod_cast (j0 (jq (α := DistIndex)))
+  have hcoeff : (-8 : ℝ) * (z6 DistIndex : ℝ)^3 ≠ 0 :=
     mul_ne_zero (by norm_num) (pow_ne_zero _ hcard)
   exact mul_ne_zero (by norm_num : (3 : ℝ) ≠ 0) (mul_ne_zero hcoeff B.value_ne_zero)
 
@@ -2433,7 +2448,7 @@ private theorem intCycle_val {G : Type u} [Group G] (v : intBar G 3) (hv : intD 
   exact (intChain (G := G)).i_cyclesMk v 2 (ChainComplex.next_nat_succ 2) hv
 
 private local instance : Module (ULift.{u} ℤ) (ULift.{u} ℝ) :=
-  Module.compHom _ ((Int.castRingHom (ULift.{u} ℝ)).comp ULift.ringEquiv.toRingHom)
+  Module.compHom _ ((qo (ULift.{u} ℝ)).comp ULift.ringEquiv.toRingHom)
 
 private theorem detect_intCycle
     {G : Type u} [Group G] (v : intBar G 3) (hv : intD 2 v = 0)
@@ -2473,7 +2488,7 @@ private theorem detect_intCycle
   have hh := congrArg ULift.down hh
   change m • (k ((groupHomology.π (triv G) 3).hom (intCycle v hv))).down = 0 at hh
   rw [hkv, nsmul_eq_mul] at hh
-  exact (mul_ne_zero (by exact_mod_cast (Nat.ne_of_gt hm)) hne) hh
+  exact (mul_ne_zero (by exact_mod_cast (j0 hm)) hne) hh
 
 private theorem compare_intCycle
     {G H K : Type u} [Group G] [Group H] [Group K]
@@ -2517,7 +2532,7 @@ private theorem compare_intCycle
 private abbrev trivQ (G : Type u) [Group G] := Rep.trivial (ULift.{u} ℚ) G (ULift.{u} ℚ)
 
 private def intToRat : ULift.{u} ℤ →+* ULift.{u} ℚ :=
-  ULift.ringEquiv.symm.toRingHom.comp ((Int.castRingHom ℚ).comp ULift.ringEquiv.toRingHom)
+  ULift.ringEquiv.symm.toRingHom.comp ((qo ℚ).comp ULift.ringEquiv.toRingHom)
 
 private noncomputable def chainRat {T : Type u} : (T →₀ ULift.{u} ℤ) →+ (T →₀ ULift.{u} ℚ) :=
   Finsupp.mapRange.addMonoidHom intToRat.toAddMonoidHom
@@ -2525,7 +2540,7 @@ private noncomputable def chainRat {T : Type u} : (T →₀ ULift.{u} ℤ) →+ 
 private theorem chainRat_injective {T : Type u} :
     Function.Injective (chainRat (T := T)) :=
   Finsupp.mapRange_injective _ (map_zero intToRat.toAddMonoidHom) (ULift.ringEquiv.symm.injective.comp
-    (Int.cast_injective.comp ULift.ringEquiv.injective))
+    (jf.comp ULift.ringEquiv.injective))
 
 private theorem chainRat_d {G : Type u} [Group G] (n : ℕ)
     (a : (Fin (n + 1) → G) →₀ ULift.{u} ℤ) :
@@ -2543,7 +2558,7 @@ private theorem chainRat_d {G : Type u} [Group G] (n : ℕ)
       groupHomology.inhomogeneousChains.d_single]
     simp only [Rep.trivial_ρ_apply, map_add, map_sum, single_eq]
     congr 1
-    apply Finset.sum_congr rfl
+    apply z9 rfl
     intro j hj
     simp only [Finsupp.smul_single, single_eq]
     congr 1
@@ -2558,7 +2573,7 @@ private theorem chainRat_clear {T : Type u} (b : T →₀ ULift.{u} ℚ) :
   have hf : f 0 = 0 := by
     apply ULift.ext
     simp [f]
-  refine ⟨m, Finsupp.mapRange f hf b, Finset.prod_pos fun t _ => (b t).down.den_pos, ?_⟩
+  refine ⟨m, Finsupp.mapRange f hf b, js fun t _ => (b t).down.den_pos, ?_⟩
   apply Finsupp.ext
   intro t
   change (Finsupp.mapRange intToRat.toAddMonoidHom (map_zero _) (Finsupp.mapRange f hf b)) t =
@@ -2566,13 +2581,13 @@ private theorem chainRat_clear {T : Type u} (b : T →₀ ULift.{u} ℚ) :
   simp only [Finsupp.mapRange_apply, Finsupp.smul_apply]
   change intToRat (f (b t)) = m • b t
   by_cases ht : t ∈ b.support
-  · have hd : (b t).down.den ∣ m := Finset.dvd_prod_of_mem _ ht
+  · have hd : (b t).down.den ∣ m := j2 _ ht
     apply ULift.ext
     let q := (b t).down
     change ((((m / q.den : ℕ) : ℤ) * q.num : ℤ) : ℚ) = m • q
-    rw [Int.cast_mul, Int.cast_natCast, nsmul_eq_mul]
+    rw [Int.cast_mul, jp, nsmul_eq_mul]
     have hmul : ((m / q.den : ℕ) : ℚ) * (q.den : ℚ) = m := by
-      exact_mod_cast Nat.div_mul_cancel hd
+      exact_mod_cast je hd
     have hnum : (q.num : ℚ) = (q.den : ℚ) * q := by
       rw [mul_comm]
       exact (div_eq_iff (by exact_mod_cast q.den_ne_zero)).1 q.num_div_den
@@ -2604,7 +2619,7 @@ private theorem chainRat_clear_three {S T U : Type u}
   obtain ⟨q, b, hq, hb⟩ := chainRat_clear y
   obtain ⟨r, c, hr, hc⟩ := chainRat_clear z
   refine ⟨p*q*r, (q*r) • a, (p*r) • b, (p*q) • c,
-    Nat.mul_pos (Nat.mul_pos hp hq) hr, ?_, ?_, ?_⟩
+    Nat.mul_pos (j6 hp hq) hr, ?_, ?_, ?_⟩
   · rw [map_nsmul, ha, ← mul_smul, show q * r * p = p * q * r by ac_rfl]
   · rw [map_nsmul, hb, ← mul_smul, show p * r * q = p * q * r by ac_rfl]
   · rw [map_nsmul, hc, ← mul_smul]
@@ -2671,7 +2686,7 @@ theorem counterexample_from_bar_cycles
     (fun v => show ℓ (chainRat (intD 3 v)) = 0 by rw [chainRat_d]; exact hℓ _)
     (show ℓ (chainRat b) ≠ 0 by
       rw [hb, map_nsmul, nsmul_eq_mul]
-      exact mul_ne_zero (by exact_mod_cast Nat.ne_of_gt hm) hval)
+      exact mul_ne_zero (by exact_mod_cast j0 hm) hval)
   obtain ⟨p, hp, hpz⟩ := torsion z
   apply hdet p hp
   rw [← hz, ← map_nsmul, hpz, map_zero]
@@ -2694,8 +2709,8 @@ private theorem refutes_with_gaussian_detector
   obtain ⟨x, y, w, hx, hy, hw, hne⟩ := OctahedronFaces.gaussianCycles liftGaussian f B
   obtain ⟨a, b, hab, hnot⟩ :=
     GaussianChainBridge.counterexample_from_bar_cycles
-      (Matrix.GeneralLinearGroup.map f) (stabilize GaussFrac.{u} 2)
-      (Matrix.GeneralLinearGroup.map f) (gaussRankTwoTorsion hPSL) x y w hx hy hw
+      (z2 f) (stabilize GaussFrac.{u} 2)
+      (z2 f) (gaussRankTwoTorsion hPSL) x y w hx hy hw
       (OctahedronBar.homogeneousEvaluation B.C).toAddMonoidHom
       (OctahedronBar.homogeneousEvaluation_boundary B.C B.leftInvariant B.cocycle) hne
   obtain ⟨z, hz⟩ := h Gauss.{u} GaussFrac.{u} 2 3 a b hab
@@ -2709,7 +2724,7 @@ theorem edgeDist_first_column (e : TruncatedVertex) (h : (basisMatrix e).det.nor
     (i : DistIndex) (r : Fin 2) :
     (edgeDist e i).val r 0 = gaussianUnit i.2.1 * representative e.1 r := by
   rw [edgeDist, Units.val_mul, edgeBasis_val e h, diagonalGroup_val]
-  simp [diagonalUnit, Matrix.mul_diagonal, basisMatrix, mul_comm]
+  simp [diagonalUnit, jb, basisMatrix, mul_comm]
 
 theorem gaussianUnit_ne_zero (i : Fin 4) : gaussianUnit i ≠ 0 := by
   intro h
@@ -2733,7 +2748,7 @@ open Filter Set MeasureTheory
 open scoped Interval Topology Polynomial
 namespace GaussianVolume
 
-private def integrand (t : ℝ) := Real.log 2 + Real.log (Real.sin t)
+private def integrand (t : ℝ) := ze 2 + ze (xo t)
 
 private theorem integrable (a b : ℝ) : IntervalIntegrable integrand volume a b :=
   intervalIntegrable_const.add intervalIntegrable_log_sin
@@ -2743,11 +2758,11 @@ def lob (t : ℝ) : ℝ := -(∫ s in 0..t, integrand s)
 theorem lob_zero : lob 0 = 0 := by simp [lob]
 
 private theorem integral_integrand (t : ℝ) :
-    (∫ x in 0..t, integrand x) = t * Real.log 2 + ∫ x in 0..t, Real.log (Real.sin x) := by
+    (∫ x in 0..t, integrand x) = t * ze 2 + ∫ x in 0..t, ze (xo x) := by
   unfold integrand
-  rw [intervalIntegral.integral_add (f := fun _ => Real.log 2)
-    (g := fun x => Real.log (Real.sin x)) intervalIntegrable_const
-    (show IntervalIntegrable (Real.log ∘ Real.sin) volume 0 t from intervalIntegrable_log_sin),
+  rw [intervalIntegral.integral_add (f := fun _ => ze 2)
+    (g := fun x => ze (xo x)) intervalIntegrable_const
+    (show IntervalIntegrable (ze ∘ xo) volume 0 t from intervalIntegrable_log_sin),
     intervalIntegral.integral_const, sub_zero, smul_eq_mul]
 
 theorem lob_pi : lob Real.pi = 0 := by
@@ -2762,7 +2777,7 @@ private theorem integrand_even : Function.Even integrand := by
   intro t
   simp [integrand]
 
-private theorem integrand_periodic : Function.Periodic integrand Real.pi := by
+private theorem integrand_periodic : jm integrand Real.pi := by
   intro t
   simp [integrand, Real.sin_add_pi]
 
@@ -2773,7 +2788,7 @@ theorem lob_odd : Function.Odd lob := by
   simp only [neg_zero, show ∀ x, integrand (-x) = integrand x from integrand_even] at h
   rw [intervalIntegral.integral_symm (-t) 0, ← h, neg_neg]
 
-theorem lob_periodic : Function.Periodic lob Real.pi := by
+theorem lob_periodic : jm lob Real.pi := by
   intro t
   have h := intervalIntegral.integral_comp_add_right (a := (0 : ℝ)) (b := t)
     integrand Real.pi
@@ -2790,10 +2805,10 @@ theorem continuous_lob : Continuous lob := by
   apply Continuous.neg
   exact intervalIntegral.continuous_primitive (fun a b => integrable a b) 0
 
-theorem hasDerivAt_lob {t : ℝ} (h : Real.sin t ≠ 0) :
+theorem hasDerivAt_lob {t : ℝ} (h : xo t ≠ 0) :
     HasDerivAt lob (-integrand t) t := by
   exact (intervalIntegral.integral_hasDerivAt_right (integrable 0 t)
-    ((measurable_const.add (Real.measurable_log.comp Real.continuous_sin.measurable)).stronglyMeasurable.stronglyMeasurableAtFilter) (continuousAt_const.add (Real.continuousAt_log h |>.comp
+    ((measurable_const.add (Real.measurable_log.comp q7.measurable)).stronglyMeasurable.stronglyMeasurableAtFilter) (continuousAt_const.add (j4 h |>.comp
       Real.continuous_sin.continuousAt))).neg
 
 def phase (z : ℂ) : ℝ := lob z.arg
@@ -2803,13 +2818,13 @@ theorem phase_neg (z : ℂ) : phase (-z) = phase z := by
   rcases lt_trichotomy z.im 0 with hn | hz | hp
   · rw [Complex.arg_neg_eq_arg_add_pi_of_im_neg hn, lob_periodic]
   · rcases le_or_gt 0 z.re with hr | hr
-    · rw [(Complex.arg_eq_zero_iff).2 ⟨hr, hz⟩, lob_zero]
+    · rw [(q0).2 ⟨hr, hz⟩, lob_zero]
       rcases hr.eq_or_lt with he | he
-      · have he₀ : z = 0 := Complex.ext he.symm hz
+      · have he₀ : z = 0 := xe he.symm hz
         simp [he₀, lob_zero]
-      · rw [Complex.arg_eq_pi_iff.mpr ⟨by simpa using neg_neg_of_pos he,
+      · rw [q3.mpr ⟨by simpa using neg_neg_of_pos he,
           by simp [hz]⟩, lob_pi]
-    · rw [Complex.arg_eq_pi_iff.mpr ⟨hr,hz⟩, lob_pi,
+    · rw [q3.mpr ⟨hr,hz⟩, lob_pi,
         Complex.arg_eq_zero_iff.mpr ⟨by simpa using neg_nonneg.mpr hr.le,
           by simp [hz]⟩, lob_zero]
   · rw [Complex.arg_neg_eq_arg_sub_pi_of_im_pos hp]
@@ -2817,34 +2832,34 @@ theorem phase_neg (z : ℂ) : phase (-z) = phase z := by
 
 theorem phase_inv (z : ℂ) : phase z⁻¹ = -phase z := by
   by_cases h : z.arg = Real.pi
-  · rw [phase, Complex.arg_inv, if_pos h, phase, h, lob_pi, neg_zero]
-  · rw [phase, Complex.arg_inv, if_neg h, lob_odd]
+  · rw [phase, ju, if_pos h, phase, h, lob_pi, neg_zero]
+  · rw [phase, ju, if_neg h, lob_odd]
     rfl
 
 theorem phase_of_real {z : ℂ} (h : z.im = 0) : phase z = 0 := by
   rcases le_or_gt 0 z.re with h' | h'
-  · rw [phase, Complex.arg_eq_zero_iff.mpr ⟨h', h⟩, lob_zero]
-  · rw [phase, Complex.arg_eq_pi_iff.mpr ⟨h', h⟩, lob_pi]
+  · rw [phase, q0.mpr ⟨h', h⟩, lob_zero]
+  · rw [phase, q3.mpr ⟨h', h⟩, lob_pi]
 
 theorem continuousAt_phase {z : ℂ} (h : z ≠ 0) : ContinuousAt phase z := by
-  by_cases hz : z ∈ Complex.slitPlane
-  · exact continuous_lob.continuousAt.comp (Complex.continuousAt_arg hz)
-  · have hn : -z ∈ Complex.slitPlane := by
+  by_cases hz : z ∈ qh
+  · exact continuous_lob.continuousAt.comp (qz hz)
+  · have hn : -z ∈ qh := by
       rw [Complex.mem_slitPlane_iff] at hz ⊢
       push_neg at hz
       rcases hz with ⟨hr, hi⟩
       left
-      have hlt : z.re < 0 := lt_of_le_of_ne hr (fun he => h (Complex.ext he hi))
+      have hlt : z.re < 0 := lt_of_le_of_ne hr (fun he => h (xe he hi))
       simpa using neg_pos.mpr hlt
     have hc : ContinuousAt (fun q : ℂ => lob ((-q).arg)) z :=
-      continuous_lob.continuousAt.comp ((Complex.continuousAt_arg hn).comp continuous_neg.continuousAt)
+      continuous_lob.continuousAt.comp ((qz hn).comp continuous_neg.continuousAt)
     simpa only [show (fun q : ℂ => lob ((-q).arg)) = phase from funext phase_neg] using hc
 
 def dilog (z : ℂ) : ℝ := phase z - phase (1-z) + phase ((z-1)/z)
 
 theorem dilog_of_real {z : ℂ} (h : z.im = 0) : dilog z = 0 := by
-  have h₁ : (1-z).im = 0 := by simp [Complex.sub_im, h]
-  have h₂ : ((z-1)/z).im = 0 := by simp [Complex.div_im, Complex.sub_im, h]
+  have h₁ : (1-z).im = 0 := by simp [zf, h]
+  have h₂ : ((z-1)/z).im = 0 := by simp [xq, zf, h]
   simp [dilog, phase_of_real h, phase_of_real h₁, phase_of_real h₂]
 
 theorem continuousAt_dilog {z : ℂ} (h₀ : z ≠ 0) (h₁ : z ≠ 1) :
@@ -2875,23 +2890,23 @@ theorem dilog_one_sub {z : ℂ} (h₀ : z ≠ 0) (h₁ : z ≠ 1) :
 
 
 private theorem lob_quarter_pi_pos : 0 < lob (Real.pi / 4) := by
-  have hpi := Real.pi_pos
-  have hsin (t : ℝ) (ht : t ∈ Icc (Real.pi/4) (Real.pi/2)) : 1/2 < Real.sin t := by
+  have hpi := ql
+  have hsin (t : ℝ) (ht : t ∈ Icc (Real.pi/4) (Real.pi/2)) : 1/2 < xo t := by
     have hm := Real.sin_le_sin_of_le_of_le_pi_div_two
       (show -(Real.pi/2) ≤ Real.pi/4 by linarith) ht.2 ht.1
-    rw [Real.sin_pi_div_four] at hm
+    rw [j8] at hm
     have hs := Real.sq_sqrt (show (0:ℝ) ≤ 2 by norm_num)
     nlinarith [Real.sqrt_nonneg 2]
   have hpos (t : ℝ) (ht : t ∈ Icc (Real.pi/4) (Real.pi/2)) : 0 < integrand t := by
     have h := hsin t ht
     unfold integrand
-    rw [← Real.log_mul (by norm_num) (by linarith : Real.sin t ≠ 0)]
+    rw [← Real.log_mul (by norm_num) (by linarith : xo t ≠ 0)]
     exact Real.log_pos (by linarith)
   have hc : ContinuousOn integrand (Icc (Real.pi/4) (Real.pi/2)) := by
     intro t ht
     apply ContinuousAt.continuousWithinAt
     exact continuousAt_const.add
-      ((Real.continuousAt_log (by linarith [hsin t ht])).comp Real.continuous_sin.continuousAt)
+      ((j4 (by linarith [hsin t ht])).comp q7.continuousAt)
   have h := intervalIntegral.integral_pos (show Real.pi/4 < Real.pi/2 by linarith) hc
     (fun t ht => (hpos t ⟨ht.1.le, ht.2⟩).le)
     ⟨Real.pi/2, ⟨by linarith, le_rfl⟩, hpos _ ⟨by linarith, le_rfl⟩⟩
@@ -2901,31 +2916,31 @@ private theorem lob_quarter_pi_pos : 0 < lob (Real.pi / 4) := by
     (integrable (Real.pi/4) (Real.pi/2))] at hzero
   linarith
 
-theorem dilog_I_pos : 0 < dilog Complex.I := by
-  have ha : (1 + Complex.I).arg = Real.pi / 4 := by
+theorem dilog_I_pos : 0 < dilog z7 := by
+  have ha : (1 + z7).arg = Real.pi / 4 := by
     have hs : ((Real.sqrt 2 : ℝ) : ℂ) *
-        ((Real.cos (Real.pi/4) : ℝ) + (Real.sin (Real.pi/4) : ℝ) * Complex.I) =
-        1 + Complex.I := by
-      apply Complex.ext <;>
-        simp [Complex.mul_re, Complex.mul_im, Real.sin_pi_div_four, Real.cos_pi_div_four] <;>
+        ((Real.cos (Real.pi/4) : ℝ) + (xo (Real.pi/4) : ℝ) * z7) =
+        1 + z7 := by
+      apply xe <;>
+        simp [zk, zl, j8, Real.cos_pi_div_four] <;>
         nlinarith [Real.sq_sqrt (show (0 : ℝ) ≤ 2 by norm_num)]
     rw [← hs]
     simpa only [← Complex.ofReal_cos, ← Complex.ofReal_sin] using
       (Complex.arg_mul_cos_add_sin_mul_I (θ := Real.pi/4) (Real.sqrt_pos.2 (by norm_num : (0:ℝ) < 2))
-        ⟨by linarith [Real.pi_pos], by linarith [Real.pi_pos]⟩)
-  have hb : (1 - Complex.I).arg = -(Real.pi/4) := by
-    have e : 1 - Complex.I = starRingEnd ℂ (1 + Complex.I) := by simp [sub_eq_add_neg]
-    rw [e, Complex.arg_conj, ha, if_neg (by linarith [Real.pi_pos])]
-  have hc : (Complex.I - 1) / Complex.I = 1 + Complex.I := by
-    apply (div_eq_iff Complex.I_ne_zero).2
-    linear_combination -Complex.I_sq
+        ⟨by linarith [ql], by linarith [ql]⟩)
+  have hb : (1 - z7).arg = -(Real.pi/4) := by
+    have e : 1 - z7 = starRingEnd ℂ (1 + z7) := by simp [sub_eq_add_neg]
+    rw [e, Complex.arg_conj, ha, if_neg (by linarith [ql])]
+  have hc : (z7 - 1) / z7 = 1 + z7 := by
+    apply (div_eq_iff xh).2
+    linear_combination -qe
   rw [dilog, hc, phase, phase, phase, ha, hb, Complex.arg_I, lob_half_pi, lob_odd]
   linarith [lob_quarter_pi_pos]
 
 private theorem hasDerivAt_arg_comp {f : ℝ → ℂ} {v : ℂ} {t : ℝ}
     (hf : HasDerivAt f v t) (ht : (f t).im ≠ 0) :
     HasDerivAt (fun x => (f x).arg) (v / f t).im t := by
-  have hlog := hf.clog_real (show f t ∈ Complex.slitPlane from Or.inr ht)
+  have hlog := hf.clog_real (show f t ∈ qh from Or.inr ht)
   have h := Complex.imCLM.hasFDerivAt.comp_hasDerivAt t hlog
   change HasDerivAt (fun x => (Complex.log (f x)).im) (v / f t).im t at h
   simpa only [Complex.log_im] using h
@@ -2933,18 +2948,18 @@ private theorem hasDerivAt_arg_comp {f : ℝ → ℂ} {v : ℂ} {t : ℝ}
 private theorem hasDerivAt_phase_comp {f : ℝ → ℂ} {v : ℂ} {t : ℝ}
     (hf : HasDerivAt f v t) (ht : (f t).im ≠ 0) :
     HasDerivAt (fun x => phase (f x))
-      (-(Real.log 2 + Real.log |(f t).im| - Real.log ‖f t‖) * (v / f t).im) t := by
+      (-(ze 2 + ze |(f t).im| - ze ‖f t‖) * (v / f t).im) t := by
   have hn : f t ≠ 0 := fun h => ht (by simp [h])
-  have hs : Real.sin (f t).arg ≠ 0 := by rw [Complex.sin_arg]; exact div_ne_zero ht (norm_ne_zero_iff.mpr hn)
+  have hs : xo (f t).arg ≠ 0 := by rw [jt]; exact div_ne_zero ht (norm_ne_zero_iff.mpr hn)
   have h := (hasDerivAt_lob hs).comp t (hasDerivAt_arg_comp hf ht)
   unfold integrand at h
-  rw [Complex.sin_arg, Real.log_div ht (norm_ne_zero_iff.mpr hn)] at h
+  rw [jt, qc ht (norm_ne_zero_iff.mpr hn)] at h
   simp only [Real.log_abs] 
   change HasDerivAt (fun x => phase (f x)) _ t at h
   convert h using 1 <;> ring
 
 def differential (z v : ℂ) : ℝ :=
-  Real.log ‖z‖ * ((-v) / (1-z)).im - Real.log ‖1-z‖ * (v/z).im
+  Real.log ‖z‖ * ((-v) / (1-z)).im - ze ‖1-z‖ * (v/z).im
 
 theorem hasDerivAt_dilog_comp {f : ℝ → ℂ} {v : ℂ} {t : ℝ}
     (hf : HasDerivAt f v t) (ht : (f t).im ≠ 0) :
@@ -2955,33 +2970,33 @@ theorem hasDerivAt_dilog_comp {f : ℝ → ℂ} {v : ℂ} {t : ℝ}
   let w := (z-1)/z
   have hw : w.im = z.im / ‖z‖^2 := by
     change ((z-1)/z).im = _
-    rw [Complex.div_im, ← Complex.normSq_eq_norm_sq]
-    simp only [Complex.sub_re, Complex.sub_im, Complex.one_re, Complex.one_im, sub_zero]
+    rw [xq, ← xv]
+    simp only [x1, zf, qw, q6, sub_zero]
     congr 1
     ring
   have hA := hasDerivAt_phase_comp hf ht
   have hB := hasDerivAt_phase_comp ((hasDerivAt_const t (1:ℂ)).sub hf)
-    (show (1-z).im ≠ 0 by simpa [Complex.sub_im] using ht)
+    (show (1-z).im ≠ 0 by simpa [zf] using ht)
   have hC := hasDerivAt_phase_comp (((hf.sub (hasDerivAt_const t (1:ℂ))).div hf h₀))
     (show w.im ≠ 0 by rw [hw]; exact div_ne_zero ht (pow_ne_zero _ (norm_ne_zero_iff.mpr h₀)))
   change HasDerivAt (fun x => phase ((f x - 1) / f x))
-    (-(Real.log 2 + Real.log |w.im| - Real.log ‖w‖) *
+    (-(ze 2 + ze |w.im| - ze ‖w‖) *
       (((v-0)*z - (z-1)*v)/z^2/w).im) t at hC
   change HasDerivAt (fun x => phase (1-f x))
-    (-(Real.log 2 + Real.log |(1-z).im| - Real.log ‖1-z‖) * ((0-v)/(1-z)).im) t at hB
+    (-(ze 2 + ze |(1-z).im| - ze ‖1-z‖) * ((0-v)/(1-z)).im) t at hB
   have hratio : (((v-0)*z - (z-1)*v)/z^2/w) = (-v)/(1-z) - v/z := by
     dsimp [w]
     field_simp [h₀, sub_ne_zero.mpr h₁, sub_ne_zero.mpr h₁.symm] <;> ring
-  have hlog : Real.log |w.im| = Real.log |z.im| - 2 * Real.log ‖z‖ := by
-    rw [hw, abs_div, abs_of_nonneg (a := ‖z‖^2) (sq_nonneg _), Real.log_div (abs_ne_zero.mpr ht)
+  have hlog : ze |w.im| = ze |z.im| - 2 * ze ‖z‖ := by
+    rw [hw, abs_div, abs_of_nonneg (a := ‖z‖^2) (sq_nonneg _), qc (abs_ne_zero.mpr ht)
       (pow_ne_zero _ (norm_ne_zero_iff.mpr h₀)), Real.log_pow]
     rfl
-  have hnorm : Real.log ‖w‖ = Real.log ‖1-z‖ - Real.log ‖z‖ := by
-    change Real.log ‖(z-1)/z‖ = _
+  have hnorm : ze ‖w‖ = ze ‖1-z‖ - ze ‖z‖ := by
+    change ze ‖(z-1)/z‖ = _
     rw [norm_div, norm_sub_rev z 1,
       Real.log_div (norm_ne_zero_iff.mpr (sub_ne_zero.mpr h₁.symm)) (norm_ne_zero_iff.mpr h₀)]
-  rw [hratio, hlog, hnorm, Complex.sub_im] at hC
-  rw [Complex.sub_im, Complex.one_im, zero_sub, abs_neg, zero_sub] at hB
+  rw [hratio, hlog, hnorm, zf] at hC
+  rw [zf, q6, zero_sub, abs_neg, zero_sub] at hB
   have h := (hA.sub hB).add hC
   change HasDerivAt (fun x => dilog (f x)) _ t at h
   convert h using 1
@@ -2990,25 +3005,25 @@ theorem hasDerivAt_dilog_comp {f : ℝ → ℂ} {v : ℂ} {t : ℝ}
   ring
 
 
-private def logJet (z v : ℂ) : ℝ × ℝ := (Real.log ‖z‖, (v / z).im)
+private def logJet (z v : ℂ) : ℝ × ℝ := (ze ‖z‖, (v / z).im)
 
 private theorem logJet_mul {x y dx dy : ℂ} (hx : x ≠ 0) (hy : y ≠ 0) :
     logJet (x * y) (dx * y + x * dy) = logJet x dx + logJet y dy := by
   apply Prod.ext
-  · change Real.log ‖x*y‖ = Real.log ‖x‖ + Real.log ‖y‖
+  · change ze ‖x*y‖ = ze ‖x‖ + ze ‖y‖
     rw [norm_mul, Real.log_mul (norm_ne_zero_iff.mpr hx) (norm_ne_zero_iff.mpr hy)]
   · change ((dx*y+x*dy)/(x*y)).im = (dx/x).im + (dy/y).im
     have h : (dx*y+x*dy)/(x*y) = dx/x + dy/y := by field_simp <;> ring
-    rw [h, Complex.add_im]
+    rw [h, zx]
 
 private theorem logJet_div {x y dx dy : ℂ} (hx : x ≠ 0) (hy : y ≠ 0) :
     logJet (x / y) ((dx * y - x * dy) / y ^ 2) = logJet x dx - logJet y dy := by
   apply Prod.ext
-  · change Real.log ‖x/y‖ = Real.log ‖x‖ - Real.log ‖y‖
-    rw [norm_div, Real.log_div (norm_ne_zero_iff.mpr hx) (norm_ne_zero_iff.mpr hy)]
+  · change ze ‖x/y‖ = ze ‖x‖ - ze ‖y‖
+    rw [norm_div, qc (norm_ne_zero_iff.mpr hx) (norm_ne_zero_iff.mpr hy)]
   · change (((dx*y-x*dy)/y^2)/(x/y)).im = (dx/x).im - (dy/y).im
     have h : ((dx*y-x*dy)/y^2)/(x/y) = dx/x - dy/y := by field_simp <;> ring
-    rw [h, Complex.sub_im]
+    rw [h, zf]
 
 private theorem logJet_neg (x dx : ℂ) : logJet (-x) (-dx) = logJet x dx := by
   simp [logJet]
@@ -3054,7 +3069,7 @@ private theorem hasDerivAt_dilog_on_real {f : ℝ → ℂ} {v : ℂ} {t : ℝ}
   have ht : (f t).im = 0 := hr.self_of_nhds
   have hd : differential (f t) v = 0 := by
     unfold differential
-    simp [Complex.div_im, Complex.neg_im, Complex.sub_im, hv, ht]
+    simp [xq, Complex.neg_im, zf, hv, ht]
   rw [hd]
   exact (hasDerivAt_const t (0:ℝ)).congr_of_eventuallyEq (hr.mono fun _ hx => dilog_of_real hx)
 
@@ -3137,23 +3152,23 @@ private theorem eq_of_hasDerivAt_zero_off_finset (f : ℝ → ℝ) (s : Finset �
       intro x hx hs
       exact hd x hx (by have hne : x ≠ c := fun e => h (e ▸ hx); simp [hne, hs])
 
-private def vertical (z : ℂ) (t : ℝ) : ℂ := (z.re : ℂ) + ((t*z.im : ℝ) : ℂ) * Complex.I
+private def vertical (z : ℂ) (t : ℝ) : ℂ := (z.re : ℂ) + ((t*z.im : ℝ) : ℂ) * z7
 
 private theorem vertical_re (z : ℂ) (t : ℝ) : (vertical z t).re = z.re := by
-  simp [vertical, Complex.mul_re]
+  simp [vertical, zk]
 
 private theorem vertical_im (z : ℂ) (t : ℝ) : (vertical z t).im = t*z.im := by
-  simp [vertical, Complex.mul_im]
+  simp [vertical, zl]
 
 private theorem vertical_one (z : ℂ) : vertical z 1 = z := by
-  exact Complex.ext (vertical_re z 1) (by simp [vertical_im])
+  exact xe (vertical_re z 1) (by simp [vertical_im])
 
 private theorem hasDerivAt_vertical (z : ℂ) (t : ℝ) :
-    HasDerivAt (vertical z) ((z.im : ℂ) * Complex.I) t := by
+    HasDerivAt (vertical z) ((z.im : ℂ) * z7) t := by
   have h₁ : HasDerivAt (fun x : ℝ => (x : ℂ)) 1 t :=
     Complex.ofRealCLM.hasFDerivAt.comp_hasDerivAt t (hasDerivAt_id' t)
-  have hh := ((h₁.mul_const (z.im : ℂ)).mul_const Complex.I).const_add (z.re : ℂ)
-  change HasDerivAt (fun q : ℝ => (z.re : ℂ) + ((q * z.im : ℝ) : ℂ) * Complex.I) _ t
+  have hh := ((h₁.mul_const (z.im : ℂ)).mul_const z7).const_add (z.re : ℂ)
+  change HasDerivAt (fun q : ℝ => (z.re : ℂ) + ((q * z.im : ℝ) : ℂ) * z7) _ t
   simpa only [Complex.ofReal_mul, one_mul] using hh
 
 private def verticalCross (a b c d : ℂ) (t : ℝ) : ℂ :=
@@ -3163,8 +3178,8 @@ private theorem verticalCross_continuous (a b c d : ℂ) (had : a.re ≠ d.re)
     (hbc : b.re ≠ c.re) : Continuous (verticalCross a b c d) := by
   unfold verticalCross cross
   refine Continuous.div (by unfold vertical; fun_prop) (by unfold vertical; fun_prop) fun t =>
-    mul_ne_zero (sub_ne_zero.mpr (fun h => had (by simpa only [vertical_re] using congrArg Complex.re h)))
-      (sub_ne_zero.mpr (fun h => hbc (by simpa only [vertical_re] using congrArg Complex.re h)))
+    mul_ne_zero (sub_ne_zero.mpr (fun h => had (by simpa only [vertical_re] using congrArg x8 h)))
+      (sub_ne_zero.mpr (fun h => hbc (by simpa only [vertical_re] using congrArg x8 h)))
 
 private theorem verticalCross_real_off_finite (a b c d : ℂ)
     (had : a.re ≠ d.re) (hbc : b.re ≠ c.re) :
@@ -3178,8 +3193,8 @@ private theorem verticalCross_real_off_finite (a b c d : ℂ)
   let P := imProd a c b d * reProd a d b c - reProd a c b d * imProd a d b c
   have he (t : ℝ) : (verticalCross a b c d t).im = P.eval t /
       Complex.normSq ((vertical a t - vertical d t) * (vertical b t - vertical c t)) := by
-    simp [verticalCross, cross, Complex.div_im, Complex.mul_im, Complex.mul_re,
-      Complex.sub_im, Complex.sub_re, vertical_re, vertical_im, P, reProd, imProd, L, M]
+    simp [verticalCross, cross, xq, zl, zk,
+      Complex.sub_im, x1, vertical_re, vertical_im, P, reProd, imProd, L, M]
     ring
   by_cases hP : P = 0
   · refine ⟨∅, fun t _ => Or.inr (Eventually.of_forall fun x => ?_)⟩
@@ -3189,8 +3204,8 @@ private theorem verticalCross_real_off_finite (a b c d : ℂ)
     have ht' : P.eval t ≠ 0 := fun h => ht (Multiset.mem_toFinset.mpr ((Polynomial.mem_roots hP).2 h))
     refine div_ne_zero ht' (fun h => ?_)
     have hn := Complex.normSq_eq_zero.mp h
-    exact (mul_ne_zero (sub_ne_zero.mpr (fun e => had (by simpa only [vertical_re] using congrArg Complex.re e)))
-      (sub_ne_zero.mpr (fun e => hbc (by simpa only [vertical_re] using congrArg Complex.re e)))) hn
+    exact (mul_ne_zero (sub_ne_zero.mpr (fun e => had (by simpa only [vertical_re] using congrArg x8 e)))
+      (sub_ne_zero.mpr (fun e => hbc (by simpa only [vertical_re] using congrArg x8 e)))) hn
 
 
 private def five (x : Fin 5 → ℂ) : ℝ :=
@@ -3198,12 +3213,12 @@ private def five (x : Fin 5 → ℂ) : ℝ :=
     dilog (cross (x 0) (x 1) (x 3) (x 4)) - dilog (cross (x 0) (x 1) (x 2) (x 4)) +
     dilog (cross (x 0) (x 1) (x 2) (x 3))
 
-private theorem five_of_real_injective (x : Fin 5 → ℂ) (hx : Function.Injective (Complex.re ∘ x)) :
+private theorem five_of_real_injective (x : Fin 5 → ℂ) (hx : zb (x8 ∘ x)) :
     five x = 0 := by
   let f : ℝ → ℝ := fun t => five (fun j => vertical (x j) t)
   have hn (i j : Fin 5) (hij : i ≠ j) : (x i).re ≠ (x j).re := fun h => hij (hx h)
   have hnt (i j : Fin 5) (hij : i ≠ j) (t : ℝ) : vertical (x i) t ≠ vertical (x j) t :=
-    fun he => hn i j hij (by simpa only [vertical_re] using congrArg Complex.re he)
+    fun he => hn i j hij (by simpa only [vertical_re] using congrArg x8 he)
   have hc (i j k l : Fin 5)
       (hij : i ≠ j) (hik : i ≠ k) (hil : i ≠ l) (hjk : j ≠ k)
       (hjl : j ≠ l) (hkl : k ≠ l) :
@@ -3233,7 +3248,7 @@ private theorem five_of_real_injective (x : Fin 5 → ℂ) (hx : Function.Inject
     apply eq_of_hasDerivAt_zero_off_finset f S 0 1 zero_le_one hcont.continuousOn
     intro t _ ht
     simp only [S, Finset.mem_union, not_or] at ht
-    let V (i : Fin 5) : ℂ := ((x i).im : ℂ) * Complex.I
+    let V (i : Fin 5) : ℂ := ((x i).im : ℂ) * z7
     let W (i j : Fin 5) := logJet (vertical (x i) t - vertical (x j) t) (V i - V j)
     have hd (i j k l : Fin 5)
         (hij : i ≠ j) (hik : i ≠ k) (hil : i ≠ l) (hjk : j ≠ k)
@@ -3261,7 +3276,7 @@ private theorem five_of_real_injective (x : Fin 5 → ℂ) (hx : Function.Inject
     exact hsum
   have hzero (a b c d : ℂ) : dilog (verticalCross a b c d 0) = 0 := by
     apply dilog_of_real
-    simp [verticalCross, cross, vertical_im, Complex.div_im, Complex.mul_im, Complex.sub_im]
+    simp [verticalCross, cross, vertical_im, xq, zl, zf]
   have hc₀ : f 0 = 0 := by
     change dilog (verticalCross (x 1) (x 2) (x 3) (x 4) 0) -
       dilog (verticalCross (x 0) (x 2) (x 3) (x 4) 0) +
@@ -3276,31 +3291,31 @@ private theorem cross_mul (r a b c d : ℂ) (hr : r ≠ 0) :
   simp only [cross, ← mul_sub, mul_mul_mul_comm r _ r]
   exact mul_div_mul_left _ _ (mul_ne_zero hr hr)
 
-theorem five_injective (x : Fin 5 → ℂ) (hx : Function.Injective x) : five x = 0 := by
+theorem five_injective (x : Fin 5 → ℂ) (hx : zb x) : five x = 0 := by
   classical
-  let bad := Finset.univ.image fun p : Fin 5 × Fin 5 =>
+  let bad := j7.image fun p : Fin 5 × Fin 5 =>
     ((x p.1).re - (x p.2).re) / ((x p.1).im - (x p.2).im)
   obtain ⟨t, ht⟩ := Infinite.exists_notMem_finset bad
-  let r : ℂ := 1 + (t : ℂ) * Complex.I
+  let r : ℂ := 1 + (t : ℂ) * z7
   have hr : r ≠ 0 := by
     intro h
-    have he := congrArg Complex.re h
-    norm_num [r, Complex.mul_re] at he
-  have hInj : Function.Injective (Complex.re ∘ fun i => r * x i) := by
+    have he := congrArg x8 h
+    norm_num [r, zk] at he
+  have hInj : zb (x8 ∘ fun i => r * x i) := by
     intro i j h
     change (r * x i).re = (r * x j).re at h
-    simp [r, Complex.mul_re, Complex.mul_im] at h
+    simp [r, zk, zl] at h
     have h' : (x i).re - (x j).re = t * ((x i).im - (x j).im) := by linear_combination h
     by_cases hz : (x i).im - (x j).im = 0
     · apply hx
-      apply Complex.ext
+      apply xe
       · apply sub_eq_zero.mp
         simpa [hz] using h'
       · exact sub_eq_zero.mp hz
     · exfalso
       apply ht
-      apply Finset.mem_image.mpr
-      exact ⟨(i,j), Finset.mem_univ _, (div_eq_iff hz).2 (by simpa [mul_comm] using h')⟩
+      apply jr.mpr
+      exact ⟨(i,j), qq _, (div_eq_iff hz).2 (by simpa [mul_comm] using h')⟩
   simpa only [five, cross_mul _ _ _ _ _ hr] using five_of_real_injective (fun i => r * x i) hInj
 
 
@@ -3390,10 +3405,10 @@ private theorem affTet_five (a b c d e : ℂ) :
   by_cases hde : d = e
   · subst e
     simp [affTet, distinct]
-  have hi : Function.Injective (![a,b,c,d,e] : Fin 5 → ℂ) := by
+  have hi : zb (![a,b,c,d,e] : Fin 5 → ℂ) := by
     intro i j h
     fin_cases i <;> fin_cases j <;>
-      simp_all [Ne.symm, Matrix.cons_val_zero, Matrix.cons_val_succ]
+      simp_all [Ne.symm, xk, Matrix.cons_val_succ]
   simpa [affTet, distinct, five, hab, hac, had, hae, hbc, hbd, hbe, hcd, hce, hde] using
     five_injective ![a,b,c,d,e] hi
 
@@ -3495,7 +3510,7 @@ theorem tetraVolume_scale (a b c d : ℂ × ℂ) (p q r s : ℂ)
 
 variable {F : Type*} [Field F]
 
-abbrev MatGroup (F : Type*) [Field F] := Matrix.GeneralLinearGroup (Fin 2) F
+abbrev MatGroup (F : Type*) [Field F] := z0 (Fin 2) F
 
 def col (e : F →+* ℂ) (g : MatGroup F) : ℂ × ℂ := (e (g.val 0 0), e (g.val 1 0))
 
@@ -3503,12 +3518,12 @@ theorem col_ne_zero (e : F →+* ℂ) (g : MatGroup F) : col e g ≠ 0 := by
   intro h
   have h₀ : g.val 0 0 = 0 := e.injective (by simpa [col] using congrArg Prod.fst h)
   have h₁ : g.val 1 0 = 0 := e.injective (by simpa [col] using congrArg Prod.snd h)
-  have hd := Matrix.GeneralLinearGroup.det_ne_zero g
-  exact hd (by simp [Matrix.det_fin_two, h₀, h₁])
+  have hd := zi g
+  exact hd (by simp [zg, h₀, h₁])
 
 theorem mul_col_det (e : F →+* ℂ) (g a b : MatGroup F) :
     det (col e (g*a)) (col e (g*b)) = e g.val.det * det (col e a) (col e b) := by
-  simp only [col, det, Units.val_mul, Matrix.mul_apply, Fin.sum_univ_two, map_add, map_mul,
+  simp only [col, det, Units.val_mul, z8, Fin.sum_univ_two, map_add, map_mul,
     Matrix.det_fin_two, map_sub]
   ring
 
@@ -3518,7 +3533,7 @@ def matrixVolume (e : F →+* ℂ) (a b c d : MatGroup F) : ℝ :=
 set_option maxHeartbeats 1800000 in
 theorem matrixVolume_leftInvariant (e : F →+* ℂ) (g a b c d : MatGroup F) :
     matrixVolume e (g*a) (g*b) (g*c) (g*d) = matrixVolume e a b c d := by
-  have hg : e g.val.det ≠ 0 := (map_ne_zero e).2 (Matrix.GeneralLinearGroup.det_ne_zero g)
+  have hg : e g.val.det ≠ 0 := (map_ne_zero e).2 (zi g)
   unfold matrixVolume
   have H : allDetNe (col e (g*a)) (col e (g*b)) (col e (g*c)) (col e (g*d)) ↔
       allDetNe (col e a) (col e b) (col e c) (col e d) := by
@@ -3588,13 +3603,13 @@ private theorem complexRep_allDetNe (a b c d : Vertex) :
 private theorem col_identity : col complexPlace.{u} 1 = complexRep 0 := by
   have h₀ : representative 0 0 = 1 := rfl
   have h₁ : representative 0 1 = 0 := rfl
-  simp [col, complexRep, h₀, h₁, Matrix.one_apply]
+  simp [col, complexRep, h₀, h₁, za]
 
 private theorem col_edge (e : TruncatedVertex) (h : (basisMatrix e).det.norm = 1) (i : DistIndex) :
-    col complexPlace.{u} (Matrix.GeneralLinearGroup.map gaussInclusion.{u} (edgeDist e i)) =
+    col complexPlace.{u} (z2 gaussInclusion.{u} (edgeDist e i)) =
       scale (GaussianInt.toComplex (gaussianUnit i.2.1)) (complexRep e.1) := by
   apply Prod.ext <;>
-    simp only [col, scale, complexRep, Matrix.GeneralLinearGroup.map_apply,
+    simp only [col, scale, complexRep, z0.map_apply,
       complexPlace_inclusion, edgeDist_first_column e h i, map_mul]
 
 private theorem complex_unit_ne (i : Fin 4) : GaussianInt.toComplex (gaussianUnit i) ≠ 0 :=
@@ -3620,42 +3635,42 @@ private theorem hexagon_signedOrbit (f : Fin 8) (j k : Fin 6) :
   revert f j k
   decide
 
-private theorem dilog_neg_I : dilog (-Complex.I) = -dilog Complex.I := by
-  have h : Complex.I⁻¹ = -Complex.I := by
-    rw [← one_div, div_eq_iff Complex.I_ne_zero]
-    linear_combination Complex.I_sq
-  rw [← h, dilog_inv Complex.I_ne_zero]
+private theorem dilog_neg_I : dilog (-z7) = -dilog z7 := by
+  have h : z7⁻¹ = -z7 := by
+    rw [← one_div, div_eq_iff xh]
+    linear_combination qe
+  rw [← h, dilog_inv xh]
 
 private theorem dilog_one_pm_I :
-    dilog (1 + Complex.I) = dilog Complex.I ∧ dilog (1 - Complex.I) = -dilog Complex.I := by
-  have hn : (-Complex.I : ℂ) ≠ 1 := by
+    dilog (1 + z7) = dilog z7 ∧ dilog (1 - z7) = -dilog z7 := by
+  have hn : (-z7 : ℂ) ≠ 1 := by
     intro h
     have hi := congrArg Complex.im h
     norm_num at hi
-  have hp : Complex.I ≠ 1 := by
+  have hp : z7 ≠ 1 := by
     intro h
     have hi := congrArg Complex.im h
     norm_num at hi
   constructor
-  · simpa [sub_eq_add_neg, dilog_neg_I] using dilog_one_sub (neg_ne_zero.mpr Complex.I_ne_zero) hn
-  · exact dilog_one_sub Complex.I_ne_zero hp
+  · simpa [sub_eq_add_neg, dilog_neg_I] using dilog_one_sub (neg_ne_zero.mpr xh) hn
+  · exact dilog_one_sub xh hp
 
 private theorem dilog_half_pm_I :
-    dilog ((1 + Complex.I)/2) = dilog Complex.I ∧ dilog ((1 - Complex.I)/2) = -dilog Complex.I := by
-  have hm : (1 - Complex.I : ℂ) ≠ 0 := by
+    dilog ((1 + z7)/2) = dilog z7 ∧ dilog ((1 - z7)/2) = -dilog z7 := by
+  have hm : (1 - z7 : ℂ) ≠ 0 := by
     intro h
-    have he := congrArg Complex.re h
-    norm_num [Complex.sub_re] at he
-  have hp : (1 + Complex.I : ℂ) ≠ 0 := by
+    have he := congrArg x8 h
+    norm_num [x1] at he
+  have hp : (1 + z7 : ℂ) ≠ 0 := by
     intro h
-    have he := congrArg Complex.re h
-    norm_num [Complex.add_re] at he
-  have h₁ : (1-Complex.I)⁻¹ = (1+Complex.I)/2 := by
+    have he := congrArg x8 h
+    norm_num [zq] at he
+  have h₁ : (1-z7)⁻¹ = (1+z7)/2 := by
     rw [← one_div, div_eq_div_iff hm (by norm_num : (2 : ℂ) ≠ 0)]
-    linear_combination Complex.I_sq
-  have h₂ : (1+Complex.I)⁻¹ = (1-Complex.I)/2 := by
+    linear_combination qe
+  have h₂ : (1+z7)⁻¹ = (1-z7)/2 := by
     rw [← one_div, div_eq_div_iff hp (by norm_num : (2 : ℂ) ≠ 0)]
-    linear_combination Complex.I_sq
+    linear_combination qe
   constructor
   · rw [← h₁, dilog_inv hm, dilog_one_pm_I.2, neg_neg]
   · rw [← h₂, dilog_inv hp, dilog_one_pm_I.1]
@@ -3672,12 +3687,12 @@ private theorem complex_div_of_half (N D q : GaussianInt) (hd : D ≠ 0) (h : 2 
   linear_combination hh / 2
 
 private theorem complex_gauss_pair (x y : ℤ) :
-    GaussianInt.toComplex (⟨x,y⟩ : GaussianInt) = x + y * Complex.I :=
+    GaussianInt.toComplex (⟨x,y⟩ : GaussianInt) = x + y * z7 :=
   GaussianInt.toComplex_def' x y
 
 private theorem tetraVolume_rep (a b c d : Vertex) (ho : allDistinct a b c d → signedOrbit a b c d) :
     tetraVolume (complexRep a) (complexRep b) (complexRep c) (complexRep d) =
-      (shapeSign a b c d : ℝ) * dilog Complex.I := by
+      (shapeSign a b c d : ℝ) * dilog z7 := by
   classical
   by_cases h : allDistinct a b c d
   · have hd : crossDen a b c d ≠ 0 :=
@@ -3713,7 +3728,7 @@ noncomputable def idealDetector : GaussianDetector (gaussInclusion.{u}) where
   leftInvariant := matrixVolume_leftInvariant _
   cocycle := matrixVolume_cocycle _
   vanishUpper := fun a b c d => matrixVolume_upper _ _ _ _ _ a.property b.property
-  value := dilog Complex.I
+  value := dilog z7
   value_ne_zero := dilog_I_pos.ne'
   hexagonValue f j k h a b := by
     unfold matrixVolume hexAnchor
@@ -3751,26 +3766,26 @@ private theorem projective_perm_of_finite_stabilizers
     choose σ hσ using hr
     choose v hv using (Rep.epi_iff_surjective p).1 hp
     let a (t : T) : X := by
-      letI := Fintype.ofFinite (α := MulAction.stabilizer G t)
-      exact (Fintype.card (MulAction.stabilizer G t) : k)⁻¹ •
+      letI := xj (α := MulAction.stabilizer G t)
+      exact (z6 (MulAction.stabilizer G t) : k)⁻¹ •
         ∑ s : MulAction.stabilizer G t, X.ρ s (v (f.hom (MonoidAlgebra.single t 1)))
     have ha (t : T) (s : MulAction.stabilizer G t) : X.ρ s (a t) = a t := by
-      letI := Fintype.ofFinite (α := MulAction.stabilizer G t)
+      letI := xj (α := MulAction.stabilizer G t)
       change X.ρ s.1 (a t) = a t
       simp only [a, map_smul, map_sum, ← Module.End.mul_apply, ← map_mul]
       congr 1
       exact Equiv.sum_comp (Equiv.mulLeft s)
         (fun r : MulAction.stabilizer G t => X.ρ r (v (f.hom (MonoidAlgebra.single t 1))))
     have hpa (t : T) : p.hom (a t) = f.hom (MonoidAlgebra.single t 1) := by
-      letI := Fintype.ofFinite (α := MulAction.stabilizer G t)
+      letI := xj (α := MulAction.stabilizer G t)
       have hs (s : MulAction.stabilizer G t) :
           Y.ρ s (f.hom (MonoidAlgebra.single t 1)) = f.hom (MonoidAlgebra.single t 1) := by
         rw [← Rep.hom_comm_apply]
         change _ = f.hom (MonoidAlgebra.single t 1)
         rw [Representation.ofMulAction_single, s.property]
-      simp only [a, map_smul, map_sum, Rep.hom_comm_apply, hv, hs, Finset.sum_const,
-        Finset.card_univ, ← Nat.cast_smul_eq_nsmul k, smul_smul]
-      rw [inv_mul_cancel₀ (Nat.cast_ne_zero.mpr Fintype.card_ne_zero), one_smul]
+      simp only [a, map_smul, map_sum, Rep.hom_comm_apply, hv, hs, zt,
+        Finset.card_univ, ← xi k, smul_smul]
+      rw [inv_mul_cancel₀ (jo.mpr j9), one_smul]
     let b (t : T) : X := X.ρ (σ t) (a ((q t).out))
     have hb (g : G) (t : T) : b (g • t) = X.ρ g (b t) := by
       let s : MulAction.stabilizer G ((q t).out) :=
@@ -3970,9 +3985,9 @@ theorem boundarySimplex_eq_sum (l : List V) :
     rw [boundarySimplex, Fin.sum_univ_succ, ih, map_sum]
     simp only [Fin.val_zero, pow_zero, Fin.val_succ, List.eraseIdx_zero,
       cone_single]
-    rw [sub_eq_add_neg, ← Finset.sum_neg_distrib]
+    rw [sub_eq_add_neg, ← x7]
     congr 1
-    apply Finset.sum_congr rfl
+    apply z9 rfl
     intro i hi
     rw [pow_succ, mul_neg_one, Finsupp.single_neg]
     rfl
@@ -3983,7 +3998,7 @@ def subdivSimplex (center : List V → V) (l : List V) : Chains R V :=
       ((-1 : R) ^ i.val) • subdivSimplex center (l.eraseIdx i))
 termination_by l.length
 decreasing_by
-  rw [List.length_eraseIdx_of_lt i.isLt]
+  rw [qx i.isLt]
   have hi := i.isLt
   omega
 
@@ -3996,7 +4011,7 @@ theorem subdiv_boundarySimplex (center : List V → V) (l : List V) :
     subdiv center (boundarySimplex l : Chains R V) =
       ∑ i : Fin l.length, ((-1 : R)^i.val) • subdivSimplex center (l.eraseIdx i) := by
   rw [boundarySimplex_eq_sum, map_sum]
-  apply Finset.sum_congr rfl
+  apply z9 rfl
   intro i hi
   exact subdiv_single _ _ _
 
@@ -4009,7 +4024,7 @@ theorem boundary_subdiv (center : List V → V) (c : Chains R V) :
   have h (l : List V) :
       boundary (subdivSimplex center l : Chains R V) = subdiv center (boundarySimplex l) := by
     generalize hn : l.length = n
-    induction n using Nat.strongRecOn generalizing l with
+    induction n using xc generalizing l with
     | ind n ih =>
       by_cases hl : l = []
       · subst l
@@ -4021,10 +4036,10 @@ theorem boundary_subdiv (center : List V → V) (c : Chains R V) :
         calc
           _ = subdiv center (boundary (boundarySimplex l : Chains R V)) := by
             rw [subdiv_boundarySimplex, boundarySimplex_eq_sum, map_sum, map_sum, map_sum]
-            apply Finset.sum_congr rfl
+            apply z9 rfl
             intro i hi
             rw [map_smul, boundary_single, map_smul,
-              ih (l.eraseIdx i).length (by rw [← hn, List.length_eraseIdx_of_lt i.isLt]; have hi := i.isLt; omega) _ rfl]
+              ih (l.eraseIdx i).length (by rw [← hn, qx i.isLt]; have hi := i.isLt; omega) _ rfl]
           _ = 0 := by
             rw [show boundarySimplex l = boundary (Finsupp.single l 1 : Chains R V) by simp,
               boundary_boundary,map_zero]
@@ -4084,7 +4099,7 @@ theorem mem_support_lin {W : Type*} (f : List V → Chains R W) {c : Chains R V}
 theorem mem_support_cone (a : V) {c : Chains R V} {m : List V}
     (hm : m ∈ (cone a c).support) : ∃ l ∈ c.support, m = a :: l := by
   obtain ⟨l,hl,hm⟩ := mem_support_lin (fun l => Finsupp.single (a :: l) 1) hm
-  exact ⟨l,hl,Finset.mem_singleton.mp (Finsupp.support_single_subset hm)⟩
+  exact ⟨l,hl,zy.mp (Finsupp.support_single_subset hm)⟩
 
 theorem mem_support_subdiv_step (center : List V → V) {l m : List V} (hl : l ≠ [])
     (hm : m ∈ (subdivSimplex center l : Chains R V).support) :
@@ -4095,7 +4110,7 @@ theorem mem_support_subdiv_step (center : List V → V) {l m : List V} (hl : l �
   obtain ⟨t,ht,rfl⟩ := mem_support_cone _ hm
   have he := Finsupp.mem_support_iff.mp ht
   rw [Finsupp.finset_sum_apply] at he
-  obtain ⟨i,hi,h⟩ := Finset.exists_ne_zero_of_sum_ne_zero he
+  obtain ⟨i,hi,h⟩ := qb he
   refine ⟨i,t,Finsupp.mem_support_iff.mpr ?_,rfl⟩
   intro hz
   simp [Finsupp.smul_apply,hz] at h
@@ -4104,15 +4119,15 @@ theorem mem_support_subdivSimplex (center : List V → V) {l m : List V}
     (hm : m ∈ (subdivSimplex center l : Chains R V).support) :
     m.length = l.length := by
   generalize hn : l.length = n
-  induction n using Nat.strongRecOn generalizing l m with
+  induction n using xc generalizing l m with
   | ind n ih =>
     by_cases hl : l = []
     · subst l
       rw [subdivSimplex,dif_pos rfl] at hm
-      have he : m = [] := Finset.mem_singleton.mp (Finsupp.support_single_subset hm)
+      have he : m = [] := zy.mp (Finsupp.support_single_subset hm)
       simpa [he] using hn
     · obtain ⟨i,t,ht,rfl⟩ := mem_support_subdiv_step center hl hm
-      have he := List.length_eraseIdx_add_one i.isLt
+      have he := zn i.isLt
       have hi : (l.eraseIdx ↑i).length < n := by omega
       rw [List.length_cons, ih _ hi ht rfl,he,hn]
 
@@ -4121,20 +4136,20 @@ theorem mem_subdivSimplex_center (center : List V → V) {l m : List V}
     {x : V} (hx : x ∈ m) :
     ∃ k : List V, k ≠ [] ∧ k.Sublist l ∧ x = center k := by
   generalize hn : l.length = n
-  induction n using Nat.strongRecOn generalizing l m with
+  induction n using xc generalizing l m with
   | ind n ih =>
     by_cases hl : l = []
     · subst l
       rw [subdivSimplex,dif_pos rfl] at hm
-      have he : m = [] := Finset.mem_singleton.mp (Finsupp.support_single_subset hm)
+      have he : m = [] := zy.mp (Finsupp.support_single_subset hm)
       simp [he] at hx
     · obtain ⟨i,t,ht,rfl⟩ := mem_support_subdiv_step center hl hm
-      rcases List.mem_cons.mp hx with rfl | hx
+      rcases zp.mp hx with rfl | hx
       · exact ⟨l,hl,List.Sublist.refl _,rfl⟩
-      · have he := List.length_eraseIdx_add_one i.isLt
+      · have he := zn i.isLt
         have hi : (l.eraseIdx ↑i).length < n := by omega
         obtain ⟨k,hk,hkl,e⟩ := ih _ hi ht hx rfl
-        exact ⟨k,hk,hkl.trans (List.eraseIdx_sublist _ _),e⟩
+        exact ⟨k,hk,hkl.trans (x3 _ _),e⟩
 
 end GeometricLists
 
@@ -4153,8 +4168,8 @@ def mean (l : List E) : E :=
 
 theorem mean_mem_hull {l : List E} (h : l ≠ []) : mean l ∈ listHull l := by
   have hn : 0 < (l.length : ℝ) := by
-    exact_mod_cast List.length_pos_iff.mpr h
-  have he := Finset.univ.centerMass_mem_convexHull
+    exact_mod_cast qa.mpr h
+  have he := j7.centerMass_mem_convexHull
     (R := ℝ) (w := fun _ : Fin l.length => 1) (z := l.get)
     (fun _ _ => zero_le_one) (by simpa using hn)
     (s := {x | x ∈ l}) (fun i _ => List.get_mem l i)
@@ -4165,29 +4180,29 @@ theorem mean_dist_le {l : List E} {D : ℝ} {N : ℕ}
     (hD : 0 ≤ D) (h : ∀ x ∈ l, ∀ y ∈ l, dist x y ≤ D)
     (hl : l ≠ []) {p : E} (hp : p ∈ listHull l) :
     dist (mean l) p ≤ (1 - (N : ℝ)⁻¹) * D := by
-  have hn : 0 < (l.length : ℝ) := by exact_mod_cast List.length_pos_iff.mpr hl
+  have hn : 0 < (l.length : ℝ) := by exact_mod_cast qa.mpr hl
   have hc : listHull l ⊆ Metric.closedBall (mean l) ((1 - (N : ℝ)⁻¹)*D) := by
     apply convexHull_min _ (convex_closedBall _ _)
     intro x hx
     rw [Metric.mem_closedBall, dist_comm]
     obtain ⟨j,hj⟩ := List.mem_iff_get.mp hx
     have he : mean l - x = (l.length : ℝ)⁻¹ • ∑ i : Fin l.length, (l.get i - x) := by
-      rw [Finset.sum_sub_distrib,Finset.sum_const,Finset.card_univ,Fintype.card_fin,
-        ← Nat.cast_smul_eq_nsmul ℝ,smul_sub,smul_smul,inv_mul_cancel₀ hn.ne',one_smul]
+      rw [x0,zt,zu,Fintype.card_fin,
+        ← xi ℝ,smul_sub,smul_smul,inv_mul_cancel₀ hn.ne',one_smul]
       rfl
     rw [dist_eq_norm,he,norm_smul,Real.norm_of_nonneg (inv_nonneg.mpr hn.le)]
     have hb : ‖∑ i : Fin l.length, (l.get i - x)‖ ≤ ((l.length : ℝ)-1)*D := by
       have hz : l.get j - x = 0 := sub_eq_zero.mpr hj
-      rw [← Finset.sum_erase_add _ _ (Finset.mem_univ j),hz,add_zero]
+      rw [← Finset.sum_erase_add _ _ (qq j),hz,add_zero]
       apply (norm_sum_le _ _).trans
       calc
-        _ ≤ ∑ i ∈ (Finset.univ : Finset (Fin l.length)).erase j, D :=
+        _ ≤ ∑ i ∈ (j7 : Finset (Fin l.length)).erase j, D :=
           Finset.sum_le_sum fun i _ => by
             rw [← dist_eq_norm]
             exact h _ (List.get_mem l i) _ hx
         _ = _ := by
-          rw [Finset.sum_const,Finset.card_erase_of_mem (Finset.mem_univ j),Finset.card_univ,
-            Fintype.card_fin, nsmul_eq_mul,Nat.cast_sub (List.length_pos_iff.mpr hl)]
+          rw [zt,Finset.card_erase_of_mem (qq j),zu,
+            Fintype.card_fin, nsmul_eq_mul,Nat.cast_sub (qa.mpr hl)]
           norm_num
     refine (mul_le_mul_of_nonneg_left hb (inv_nonneg.mpr hn.le)).trans ?_
     have hle : (N : ℝ)⁻¹ ≤ (l.length : ℝ)⁻¹ := inv_anti₀ hn (by exact_mod_cast hN)
@@ -4223,26 +4238,26 @@ theorem subdivSimplex_mesh {l m : List E} {N : ℕ} {D : ℝ}
     (hm : m ∈ (subdivSimplex mean l : Chains R E).support) :
     ∀ x ∈ m, ∀ y ∈ m, dist x y ≤ (1-(N : ℝ)⁻¹)*D := by
   generalize hn : l.length = n
-  induction n using Nat.strongRecOn generalizing l m with
+  induction n using xc generalizing l m with
   | ind n ih =>
     by_cases hl : l = []
     · subst l
-      have he : m = [] := List.length_eq_zero_iff.mp (mem_support_subdivSimplex mean hm)
+      have he : m = [] := xf.mp (mem_support_subdivSimplex mean hm)
       simp [he]
     · obtain ⟨i,t,ht,rfl⟩ := mem_support_subdiv_step mean hl hm
-      have he := List.length_eraseIdx_add_one i.isLt
+      have he := zn i.isLt
       have hi : (l.eraseIdx ↑i).length < n := by omega
-      have hsub : (l.eraseIdx ↑i).Sublist l := List.eraseIdx_sublist _ _
+      have hsub : (l.eraseIdx ↑i).Sublist l := x3 _ _
       have htail (z : E) (hz : z ∈ t) : dist (mean l) z ≤ (1-(N : ℝ)⁻¹)*D := by
         apply mean_dist_le hN hN' hD h hl
         exact hull_sublist hsub (subdivSimplex_hull ht (subset_convexHull ℝ _ hz))
       intro x hx y hy
-      rcases List.mem_cons.mp hx with rfl | hx
-      · rcases List.mem_cons.mp hy with rfl | hy
+      rcases zp.mp hx with rfl | hx
+      · rcases zp.mp hy with rfl | hy
         · rw [dist_self]
           exact mul_nonneg (sub_nonneg.mpr (inv_le_one_of_one_le₀ (by exact_mod_cast hN'))) hD
         · exact htail y hy
-      · rcases List.mem_cons.mp hy with rfl | hy
+      · rcases zp.mp hy with rfl | hy
         · rw [dist_comm]
           exact htail x hx
         · exact ih _ hi (by omega) (fun a ha b hb => h a (hsub.subset ha) b (hsub.subset hb))
@@ -4274,7 +4289,7 @@ theorem strictProj_cone (a : V) (c : Chains R V) :
   | single l r =>
     by_cases h : l.Pairwise (· < ·)
     · rw [strictProj_single,if_pos h]
-    · have hn : ¬ (a :: l).Pairwise (· < ·) := fun hh => h (List.pairwise_cons.mp hh).2
+    · have hn : ¬ (a :: l).Pairwise (· < ·) := fun hh => h (zh.mp hh).2
       rw [strictProj_single,if_neg h,cone_single,strictProj_single,if_neg hn,map_zero,map_zero]
 
 theorem strictProj_boundarySimplex (l : List V) (hw : l.Pairwise (· ≤ ·)) :
@@ -4285,12 +4300,12 @@ theorem strictProj_boundarySimplex (l : List V) (hw : l.Pairwise (· ≤ ·)) :
   | cons a l ih =>
     by_cases hs : (a :: l).Pairwise (· < ·)
     · rw [strictProj_single,if_pos hs,boundary_single,one_smul,boundarySimplex_eq_sum,map_sum]
-      apply Finset.sum_congr rfl
+      apply z9 rfl
       intro i _
-      have hi := hs.sublist (List.eraseIdx_sublist (a :: l) i.val)
+      have hi := hs.sublist (x3 (a :: l) i.val)
       rw [strictProj_single,if_pos hi]
     · rw [strictProj_single,if_neg hs,map_zero]
-      have hw' := List.pairwise_cons.mp hw
+      have hw' := zh.mp hw
       by_cases ht : l.Pairwise (· < ·)
       · cases l with
         | nil => exact (hs (by simp)).elim
@@ -4299,12 +4314,12 @@ theorem strictProj_boundarySimplex (l : List V) (hw : l.Pairwise (· ≤ ·)) :
           have he : a = b := by
             by_contra hn
             apply hs
-            rw [List.pairwise_cons]
+            rw [zh]
             refine ⟨?_,ht⟩
             intro x hx
-            rcases List.mem_cons.mp hx with rfl | hx
+            rcases zp.mp hx with rfl | hx
             · exact lt_of_le_of_ne hab hn
-            · exact hab.trans_lt ((List.pairwise_cons.mp ht).1 _ hx)
+            · exact hab.trans_lt ((zh.mp ht).1 _ hx)
           subst b
           have hd : (boundarySimplex (a :: a :: k) : Chains R V) =
               cone a (cone a (boundarySimplex k)) := by
@@ -4316,7 +4331,7 @@ theorem strictProj_boundarySimplex (l : List V) (hw : l.Pairwise (· ≤ ·)) :
             induction c using Finsupp.induction_linear with
             | zero => simp
             | add x y hx hy => simp [hx,hy]
-            | single j r => simp [strictProj_single,List.pairwise_cons]
+            | single j r => simp [strictProj_single,zh]
           exact hh (boundarySimplex k)
       · rw [boundarySimplex,map_sub,strictProj_single,if_neg ht,
           strictProj_cone a (boundarySimplex l),ih hw'.2,strictProj_single,if_neg ht]
@@ -4336,7 +4351,7 @@ theorem boundary_subdivRounds (j : ℕ) (c : Chains R E) :
   induction j with
   | zero => rfl
   | succ j ih =>
-    simp only [subdivRounds,Function.iterate_succ_apply'] at ih ⊢
+    simp only [subdivRounds,xm] at ih ⊢
     rw [boundary_subdiv,ih]
 
 theorem subdivRounds_control (j : ℕ) (c : Chains R E) (S : Set E)
@@ -4352,7 +4367,7 @@ theorem subdivRounds_control (j : ℕ) (c : Chains R E) (S : Set E)
   | succ j ih =>
     intro m hm
     change m ∈ ((subdiv mean)^[j+1] c).support at hm
-    rw [Function.iterate_succ_apply'] at hm
+    rw [xm] at hm
     obtain ⟨l,hl,hm⟩ := mem_support_lin (subdivSimplex mean) hm
     obtain ⟨hlN,hlS,hlD⟩ := ih l hl
     refine ⟨(mem_support_subdivSimplex mean hm).trans_le hlN,
@@ -4374,7 +4389,7 @@ theorem linear_agree (f g : Chains R V →ₗ[R] M) (c : Chains R V)
   conv_lhs => rw [he]
   conv_rhs => rw [he]
   simp only [map_sum]
-  apply Finset.sum_congr rfl
+  apply z9 rfl
   intro l hl
   have hs : Finsupp.single l (c l) = (c l) • (Finsupp.single l 1 : Chains R V) := by simp
   rw [hs,map_smul,map_smul,h l hl]
@@ -4382,7 +4397,7 @@ theorem linear_agree (f g : Chains R V →ₗ[R] M) (c : Chains R V)
 theorem mem_support_relabel (f : V → W) {c : Chains R V} {m : List W}
     (h : m ∈ (relabel f c).support) : ∃ l ∈ c.support, m = l.map f := by
   obtain ⟨l,hl,hm⟩ := mem_support_lin (fun l => Finsupp.single (l.map f) 1) h
-  exact ⟨l,hl,Finset.mem_singleton.mp (Finsupp.support_single_subset hm)⟩
+  exact ⟨l,hl,zy.mp (Finsupp.support_single_subset hm)⟩
 
 theorem mem_support_boundary {c : Chains R V} {m : List V}
     (hm : m ∈ (boundary c).support) :
@@ -4391,7 +4406,7 @@ theorem mem_support_boundary {c : Chains R V} {m : List V}
   obtain ⟨l,hl,hm⟩ := mem_support_lin boundarySimplex hm
   have hn := Finsupp.mem_support_iff.mp hm
   rw [boundarySimplex_eq_sum,Finsupp.finset_sum_apply] at hn
-  obtain ⟨i,_,hi⟩ := Finset.exists_ne_zero_of_sum_ne_zero hn
+  obtain ⟨i,_,hi⟩ := qb hn
   exact ⟨l,hl,i,by_contra fun h => hi (Finsupp.single_eq_of_ne h)⟩
 
 theorem boundarySimplex_tail (a : V) (l : List V) (ha : a ∉ l) :
@@ -4400,7 +4415,7 @@ theorem boundarySimplex_tail (a : V) (l : List V) (ha : a ∉ l) :
   have hz : cone a (boundarySimplex l : Chains R V) l = 0 := by
     by_contra hn
     obtain ⟨m,hm,he⟩ := mem_support_cone a (Finsupp.mem_support_iff.mpr hn)
-    exact ha (he.symm ▸ List.mem_cons_self)
+    exact ha (he.symm ▸ xt)
   rw [hz,sub_zero]
 
 variable [PartialOrder V]
@@ -4411,7 +4426,7 @@ theorem mem_support_strictProj {c : Chains R V} {l : List V}
   obtain ⟨m,hm,hl⟩ := mem_support_lin
     (fun k => if k.Pairwise (· < ·) then Finsupp.single k 1 else 0) hl
   split at hl
-  · have := Finset.mem_singleton.mp (Finsupp.support_single_subset hl)
+  · have := zy.mp (Finsupp.support_single_subset hl)
     subst l
     exact ⟨hm,by assumption⟩
   · simp at hl
@@ -4436,7 +4451,7 @@ theorem roundsLinear_apply (j : ℕ) (c : Chains R E) :
   | succ j ih =>
     change subdiv mean (roundsLinear j c) = _
     rw [ih]
-    exact Function.iterate_succ_apply' (⇑(subdiv mean)) j c |>.symm
+    exact xm (⇑(subdiv mean)) j c |>.symm
 
 theorem roundsLinear_support (j : ℕ) (c : Chains R E) {m : List E}
     (hm : m ∈ (roundsLinear j c).support) :
@@ -4472,39 +4487,39 @@ private theorem gaussRound_im (z : ℂ) :
   simp [gaussRound, GaussianInt.toComplex_def]
 
 private theorem gaussResidue_re_bound (z : ℂ) : |(gaussResidue z).re| ≤ 1 / 2 := by
-  simpa only [gaussResidue, Complex.sub_re, gaussRound_re] using abs_sub_round z.re
+  simpa only [gaussResidue, x1, gaussRound_re] using abs_sub_round z.re
 
 private theorem gaussResidue_im_bound (z : ℂ) : |(gaussResidue z).im| ≤ 1 / 2 := by
-  simpa only [gaussResidue, Complex.sub_im, gaussRound_im] using abs_sub_round z.im
+  simpa only [gaussResidue, zf, gaussRound_im] using abs_sub_round z.im
 
 private theorem gaussResidue_min (z : ℂ) (a : GaussianInt) :
-    Complex.normSq (gaussResidue z) ≤ Complex.normSq (z - GaussianInt.toComplex a) := by
+    Complex.normSq (gaussResidue z) ≤ z1 (z - GaussianInt.toComplex a) := by
   apply GaussianInt.normSq_le_normSq_of_re_le_of_im_le
-  · rw [gaussResidue, Complex.sub_re, Complex.sub_re, gaussRound_re, ← GaussianInt.intCast_re]
+  · rw [gaussResidue, x1, x1, gaussRound_re, ← GaussianInt.intCast_re]
     exact round_le z.re a.re
-  · rw [gaussResidue, Complex.sub_im, Complex.sub_im, gaussRound_im, ← GaussianInt.intCast_im]
+  · rw [gaussResidue, zf, zf, gaussRound_im, ← GaussianInt.intCast_im]
     exact round_le z.im a.im
 
-private theorem gaussResidue_sq_le (z : ℂ) : Complex.normSq (gaussResidue z) ≤ 1 / 2 := by
+private theorem gaussResidue_sq_le (z : ℂ) : z1 (gaussResidue z) ≤ 1 / 2 := by
   have hre := abs_le.mp (gaussResidue_re_bound z)
   have him := abs_le.mp (gaussResidue_im_bound z)
-  rw [Complex.normSq_apply]
+  rw [zc]
   nlinarith [mul_nonneg (sub_nonneg.mpr hre.2) (sub_nonneg.mpr hre.1),
     mul_nonneg (sub_nonneg.mpr him.2) (sub_nonneg.mpr him.1)]
 
-private def gaussThreshold (z : ℂ) : ℝ := 1 - Complex.normSq (gaussResidue z)
+private def gaussThreshold (z : ℂ) : ℝ := 1 - z1 (gaussResidue z)
 
 private theorem gaussThreshold_bounds (z : ℂ) :
     1 / 2 ≤ gaussThreshold z ∧ gaussThreshold z ≤ 1 := by
   unfold gaussThreshold
-  constructor <;> linarith [gaussResidue_sq_le z, Complex.normSq_nonneg (gaussResidue z)]
+  constructor <;> linarith [gaussResidue_sq_le z, zj (gaussResidue z)]
 
 private theorem gaussInt_norm_cases (a : GaussianInt) (ha : a ≠ 0) :
     Complex.normSq (GaussianInt.toComplex a) = 1 ∨
-      2 ≤ Complex.normSq (GaussianInt.toComplex a) := by
+      2 ≤ z1 (GaussianInt.toComplex a) := by
   have hpos : (0 : ℝ) < (a.norm : ℝ) := by
     rw [GaussianInt.intCast_real_norm]
-    apply Complex.normSq_pos.mpr
+    apply xd.mpr
     intro h
     apply ha
     exact GaussianInt.toComplex_injective (h.trans (map_zero _).symm)
@@ -4518,18 +4533,18 @@ private theorem gaussInt_norm_cases (a : GaussianInt) (ha : a ≠ 0) :
     exact_mod_cast h
 
 private theorem gaussInt_unit_of_normSq_eq_one (a : GaussianInt)
-    (h : Complex.normSq (GaussianInt.toComplex a) = 1) : IsUnit a := by
+    (h : z1 (GaussianInt.toComplex a) = 1) : IsUnit a := by
   apply (Zsqrtd.norm_eq_one_iff' (by norm_num) a).1
   rw [← GaussianInt.intCast_real_norm] at h
   exact_mod_cast h
 
 private def gaussChart (z : ℂ) (t : ℝ) (a b : GaussianInt) : ℝ :=
   Complex.normSq (GaussianInt.toComplex a + z * GaussianInt.toComplex b) +
-    t * Complex.normSq (GaussianInt.toComplex b)
+    t * z1 (GaussianInt.toComplex b)
 
 private theorem gaussChart_threshold_eq (z : ℂ) (t : ℝ) :
     gaussChart z t (-gaussRound z) 1 = 1 + (t - gaussThreshold z) := by
-  simp only [gaussChart, map_neg, map_one, mul_one, Complex.normSq_one]
+  simp only [gaussChart, map_neg, map_one, mul_one, xu]
   unfold gaussThreshold gaussResidue
   have h : -GaussianInt.toComplex (gaussRound z) + z = z - GaussianInt.toComplex (gaussRound z) := by
     abel
@@ -4548,13 +4563,13 @@ private theorem gaussChart_lower (z : ℂ) (t : ℝ) (ht : gaussThreshold z ≤ 
       simp [v, add_mul, mul_assoc, ← map_mul, add_comm]
     have hmin := gaussResidue_min z v
     unfold gaussChart
-    rw [← hfactor, Complex.normSq_mul, hb₁, mul_one, mul_one]
+    rw [← hfactor, zo, hb₁, mul_one, mul_one]
     unfold gaussThreshold
     linarith
   · have hbound := (gaussThreshold_bounds z).1
     have hnonneg : 0 ≤ t := by linarith
     have hmul := mul_le_mul_of_nonneg_left hb₂ hnonneg
-    have hsq := Complex.normSq_nonneg (GaussianInt.toComplex a + z * GaussianInt.toComplex b)
+    have hsq := zj (GaussianInt.toComplex a + z * GaussianInt.toComplex b)
     unfold gaussChart
     linarith
 
@@ -4570,7 +4585,7 @@ private theorem gaussChart_normalized_iff (z : ℂ) (t : ℝ) :
     by_cases hb : b = 0
     · subst b
       have ha := hab.resolve_right (not_not_intro rfl)
-      simp only [gaussChart, map_zero, mul_zero, add_zero, Complex.normSq_zero]
+      simp only [gaussChart, map_zero, mul_zero, add_zero, xb]
       rcases gaussInt_norm_cases a ha with h | h <;> linarith
     · linarith [gaussChart_lower z t ht a b hb]
 
@@ -4584,22 +4599,22 @@ private theorem gaussChart_wellRounded_iff (z : ℂ) (t : ℝ) (ht : gaussThresh
     rw [gaussChart_threshold_eq, h, sub_self, add_zero]
 
 private theorem gaussResidue_norm_infDist (z : ℂ) :
-    ‖gaussResidue z‖ = Metric.infDist z (Set.range GaussianInt.toComplex) := by
+    ‖gaussResidue z‖ = Metric.infDist z (qi GaussianInt.toComplex) := by
   apply le_antisymm
   · apply (Metric.le_infDist (Set.range_nonempty _)).2
     rintro _ ⟨a, rfl⟩
     rw [dist_eq_norm]
     apply (sq_le_sq₀ (norm_nonneg _) (norm_nonneg _)).1
-    simpa only [← Complex.normSq_eq_norm_sq] using gaussResidue_min z a
+    simpa only [← xv] using gaussResidue_min z a
   · simpa only [dist_eq_norm, gaussResidue] using
       (Metric.infDist_le_dist_of_mem (x := z)
-        (show GaussianInt.toComplex (gaussRound z) ∈ Set.range GaussianInt.toComplex from ⟨_, rfl⟩))
+        (show GaussianInt.toComplex (gaussRound z) ∈ qi GaussianInt.toComplex from ⟨_, rfl⟩))
 
 private theorem gaussThreshold_continuous : Continuous gaussThreshold := by
   have h : gaussThreshold =
-      fun z => 1 - Metric.infDist z (Set.range GaussianInt.toComplex) ^ 2 := by
+      fun z => 1 - Metric.infDist z (qi GaussianInt.toComplex) ^ 2 := by
     funext z
-    rw [gaussThreshold, Complex.normSq_eq_norm_sq, gaussResidue_norm_infDist]
+    rw [gaussThreshold, xv, gaussResidue_norm_infDist]
   rw [h]
   exact continuous_const.sub ((Metric.continuous_infDist_pt _).fun_pow 2)
 
@@ -4609,11 +4624,11 @@ private theorem gaussThreshold_add_gauss (z : ℂ) (a : GaussianInt) :
   congr 1
   apply le_antisymm
   · calc
-      _ ≤ Complex.normSq (z + GaussianInt.toComplex a - GaussianInt.toComplex (gaussRound z + a)) :=
+      _ ≤ z1 (z + GaussianInt.toComplex a - GaussianInt.toComplex (gaussRound z + a)) :=
         gaussResidue_min _ _
       _ = _ := by simp only [gaussResidue, map_add, add_sub_add_right_eq_sub]
   · calc
-      _ ≤ Complex.normSq (z - GaussianInt.toComplex (gaussRound (z + GaussianInt.toComplex a) - a)) :=
+      _ ≤ z1 (z - GaussianInt.toComplex (gaussRound (z + GaussianInt.toComplex a) - a)) :=
         gaussResidue_min _ _
       _ = _ := by
         simp only [gaussResidue, map_sub]
@@ -4621,14 +4636,14 @@ private theorem gaussThreshold_add_gauss (z : ℂ) (a : GaussianInt) :
         abel
 
 private theorem gaussThreshold_mul_unit (z : ℂ) (u : GaussianIntˣ)
-    (hu : Complex.normSq (GaussianInt.toComplex u.val) = 1) :
+    (hu : z1 (GaussianInt.toComplex u.val) = 1) :
     gaussThreshold (z * GaussianInt.toComplex u.val) = gaussThreshold z := by
   unfold gaussThreshold
   congr 1
   have h (a : GaussianInt) :
     Complex.normSq (z * GaussianInt.toComplex u.val - GaussianInt.toComplex (a * u.val)) =
       Complex.normSq (z - GaussianInt.toComplex a) := by
-    rw [map_mul, ← sub_mul, Complex.normSq_mul, hu, mul_one]
+    rw [map_mul, ← sub_mul, zo, hu, mul_one]
   apply le_antisymm
   · exact (gaussResidue_min _ _).trans_eq (h (gaussRound z))
   · have hi := h (gaussRound (z * GaussianInt.toComplex u.val) * (↑u⁻¹ : GaussianInt))
@@ -4688,7 +4703,7 @@ private theorem gaussShortest_extension (Q : GaussianInt → GaussianInt → ℝ
     rcases gaussInt_norm_cases g hg with h | h
     · exact gaussInt_unit_of_normSq_eq_one _ h
     · rw [hx, hy, hhom] at hshort
-      have hin := mul_le_mul_of_nonneg_left (hmin x y hxy) (Complex.normSq_nonneg (GaussianInt.toComplex g))
+      have hin := mul_le_mul_of_nonneg_left (hmin x y hxy) (zj (GaussianInt.toComplex g))
       rw [mul_one, hshort] at hin
       linarith
   obtain ⟨u, hu⟩ := hgunit
@@ -4736,8 +4751,8 @@ private theorem gaussChartChange_value (z : ℂ) (t : ℝ) (u w : GaussianIntˣ)
       (GaussianInt.toComplex v + z * GaussianInt.toComplex (w : GaussianInt)) *
         GaussianInt.toComplex b by rw [← mul_assoc, ← mul_assoc, hunit, one_mul]]
     ring
-  rw [gaussChart, hfactor, Complex.normSq_mul, gaussInt_unit_normSq, one_mul]
-  simp only [gaussChart, map_mul, Complex.normSq_mul, gaussInt_unit_normSq, one_mul]
+  rw [gaussChart, hfactor, zo, gaussInt_unit_normSq, one_mul]
+  simp only [gaussChart, map_mul, zo, gaussInt_unit_normSq, one_mul]
 
 private theorem gaussChartHomotopy_change (z : ℂ) (t s : ℝ) (u w : GaussianIntˣ)
     (v a b : GaussianInt) :
@@ -4751,7 +4766,7 @@ private theorem gaussChartHomotopy_change (z : ℂ) (t s : ℝ) (u w : GaussianI
 
 open scoped Matrix
 
-private abbrev GaussBasis := Matrix.GeneralLinearGroup (Fin 2) GaussianInt
+private abbrev GaussBasis := z0 (Fin 2) GaussianInt
 
 private theorem gaussChart_parameters {z z' : ℂ} {t t' : ℝ}
     (h : ∀ a b, gaussChart z t a b = gaussChart z' t' a b) :
@@ -4759,16 +4774,16 @@ private theorem gaussChart_parameters {z z' : ℂ} {t t' : ℝ}
   have h₀ := h 0 1
   have h₁ := h 1 1
   have hᵢ := h (⟨0,1⟩ : GaussianInt) 1
-  simp only [gaussChart, map_zero, map_one, mul_one, Complex.normSq_one, zero_add] at h₀ h₁ hᵢ
-  have hi : GaussianInt.toComplex (⟨0,1⟩ : GaussianInt) = Complex.I := by
+  simp only [gaussChart, map_zero, map_one, mul_one, xu, zero_add] at h₀ h₁ hᵢ
+  have hi : GaussianInt.toComplex (⟨0,1⟩ : GaussianInt) = z7 := by
     norm_num [GaussianInt.toComplex_def']
   rw [hi] at hᵢ
   have hz : z = z' := by
-    apply Complex.ext
-    · simp only [Complex.normSq_apply, Complex.add_re, Complex.add_im, Complex.one_re,
+    apply xe
+    · simp only [zc, zq, zx, qw,
         Complex.one_im, zero_add] at h₀ h₁
       linarith
-    · simp only [Complex.normSq_apply, Complex.add_re, Complex.add_im, Complex.I_re,
+    · simp only [zc, zq, zx, qf,
         Complex.I_im, zero_add] at h₀ hᵢ
       linarith
   subst z'
@@ -4777,12 +4792,12 @@ private theorem gaussChart_parameters {z z' : ℂ} {t t' : ℝ}
 private theorem gaussBasis_inv_lower_ne_zero (g : GaussBasis) (hg : g.val 1 0 ≠ 0) :
     g⁻¹.val 1 0 ≠ 0 := by
   intro hi
-  have hdet := Matrix.GeneralLinearGroup.det_ne_zero g⁻¹
-  rw [Matrix.det_fin_two, hi, mul_zero, sub_zero] at hdet
+  have hdet := zi g⁻¹
+  rw [zg, hi, mul_zero, sub_zero] at hdet
   have hmul := congrArg (fun M : Matrix (Fin 2) (Fin 2) GaussianInt => M 1 0) g.mul_inv
   have h01 : (1 : Matrix (Fin 2) (Fin 2) GaussianInt) 1 0 = 0 :=
     Matrix.one_apply_ne (by decide)
-  simp only [Matrix.mul_apply, Fin.sum_univ_two, hi, mul_zero, add_zero, h01] at hmul
+  simp only [z8, Fin.sum_univ_two, hi, mul_zero, add_zero, h01] at hmul
   exact (mul_ne_zero hg fun h => hdet (by simp [h])) hmul
 
 private theorem gaussChart_overlap_threshold (g : GaussBasis) {z z' : ℂ} {t t' : ℝ}
@@ -4799,8 +4814,8 @@ private theorem gaussChart_overlap_threshold (g : GaussBasis) {z z' : ℂ} {t t'
     refine ⟨g⁻¹.val 0 0, g⁻¹.val 1 0, gaussBasis_inv_lower_ne_zero g hg, ?_⟩
     have h0 := congrArg (fun M : Matrix (Fin 2) (Fin 2) GaussianInt => M 0 0) g.mul_inv
     have h1 := congrArg (fun M : Matrix (Fin 2) (Fin 2) GaussianInt => M 1 0) g.mul_inv
-    simp only [Matrix.mul_apply, Fin.sum_univ_two, Matrix.one_apply_eq] at h0
-    simp only [Matrix.mul_apply, Fin.sum_univ_two, Matrix.one_apply_ne (by decide : (1 : Fin 2) ≠ 0)] at h1
+    simp only [z8, Fin.sum_univ_two, Matrix.one_apply_eq] at h0
+    simp only [z8, Fin.sum_univ_two, q8 (by decide : (1 : Fin 2) ≠ 0)] at h1
     rw [← h, h0, h1]
     simp [gaussChart]
 
@@ -4812,7 +4827,7 @@ private theorem gaussChartHomotopy_basis_independent (g : GaussBasis)
       gaussChart z' (gaussChartHomotopy z' t' s) a b := by
   by_cases hg : g.val 1 0 = 0
   · have hunit : IsUnit g.val.det := ⟨g.det, rfl⟩
-    rw [Matrix.det_fin_two, hg, mul_zero, sub_zero] at hunit
+    rw [zg, hg, mul_zero, sub_zero] at hunit
     obtain ⟨u, hu⟩ := isUnit_of_mul_isUnit_left hunit
     obtain ⟨w, hw⟩ := isUnit_of_mul_isUnit_right hunit
     have htri (c d : GaussianInt) := h c d
@@ -4824,13 +4839,13 @@ private theorem gaussChartHomotopy_basis_independent (g : GaussBasis)
     simpa only [gaussChartHomotopy_fixed] using h a b
 
 private theorem gauss_gram_identity (A B C D x y : ℂ) (t : ℝ) :
-    let r := Complex.normSq A + t * Complex.normSq C
+    let r := z1 A + t * z1 C
     let z := star A * B + (t : ℂ) * star C * D
-    r * (Complex.normSq (A*x + B*y) + t * Complex.normSq (C*x + D*y)) =
-      Complex.normSq ((r : ℂ)*x + z*y) + t * Complex.normSq (A*D - B*C) * Complex.normSq y := by
-  simp only [Complex.normSq_apply, Complex.add_re, Complex.add_im, Complex.mul_re,
-    Complex.mul_im, Complex.sub_re, Complex.sub_im, Complex.star_def, Complex.conj_re,
-    Complex.conj_im, Complex.ofReal_re, Complex.ofReal_im, mul_zero, zero_mul, add_zero,
+    r * (z1 (A*x + B*y) + t * z1 (C*x + D*y)) =
+      Complex.normSq ((r : ℂ)*x + z*y) + t * z1 (A*D - B*C) * z1 y := by
+  simp only [zc, zq, zx, zk,
+    Complex.mul_im, x1, zf, xz, qt,
+    Complex.conj_im, xw, xx, mul_zero, zero_mul, add_zero,
     sub_zero, zero_add]
   ring
 
@@ -4853,37 +4868,37 @@ private theorem gaussChart_change_explicit (g : GaussBasis) (z : ℂ) (t : ℝ)
   let B := p (g.val 0 1) + z * p (g.val 1 1)
   let C := p (g.val 1 0)
   let D := p (g.val 1 1)
-  let r := Complex.normSq A + t * Complex.normSq C
+  let r := z1 A + t * z1 C
   let W := star A * B + (t : ℂ) * star C * D
   have hr' : r ≠ 0 := hr
   have hdet : A*D - B*C = p (g.det : GaussianInt) := by
     change A*D - B*C = p g.val.det
-    simp only [Matrix.det_fin_two, map_sub, map_mul, A, B, C, D]
+    simp only [zg, map_sub, map_mul, A, B, C, D]
     ring
-  have hn : Complex.normSq (A*D-B*C) = 1 := by
+  have hn : z1 (A*D-B*C) = 1 := by
     rw [hdet]
     exact gaussInt_unit_normSq g.det
   have h := gauss_gram_identity A B C D (p a) (p b) t
   dsimp only at h
-  change r * (Complex.normSq (A*p a+B*p b) + t * Complex.normSq (C*p a+D*p b)) =
-    Complex.normSq ((r : ℂ)*p a+W*p b) + t*Complex.normSq (A*D-B*C)*Complex.normSq (p b) at h
-  have hre : (r : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr hr'
+  change r * (z1 (A*p a+B*p b) + t * z1 (C*p a+D*p b)) =
+    Complex.normSq ((r : ℂ)*p a+W*p b) + t*z1 (A*D-B*C)*z1 (p b) at h
+  have hre : (r : ℂ) ≠ 0 := j3.mpr hr'
   have hz : (r : ℂ)*p a+W*p b = (r : ℂ)*(p a+(W/(r : ℂ))*p b) := by
     field_simp
     <;> ring
-  rw [hn, mul_one, hz, Complex.normSq_mul, Complex.normSq_ofReal] at h
+  rw [hn, mul_one, hz, zo, Complex.normSq_ofReal] at h
   have he₁ : p (g.val 0 0*a + g.val 0 1*b) + z*p (g.val 1 0*a + g.val 1 1*b) =
       A*p a+B*p b := by
     simp only [A,B,map_add,map_mul]
     ring
   have he₂ : p (g.val 1 0*a + g.val 1 1*b) = C*p a+D*p b := by
     simp only [C,D,map_add,map_mul]
-  change (Complex.normSq (p (g.val 0 0*a + g.val 0 1*b) + z*p (g.val 1 0*a + g.val 1 1*b)) +
-      t * Complex.normSq (p (g.val 1 0*a + g.val 1 1*b)))/r =
-    Complex.normSq (p a+(W/(r : ℂ))*p b) + (t/r^2)*Complex.normSq (p b)
+  change (z1 (p (g.val 0 0*a + g.val 0 1*b) + z*p (g.val 1 0*a + g.val 1 1*b)) +
+      t * z1 (p (g.val 1 0*a + g.val 1 1*b)))/r =
+    Complex.normSq (p a+(W/(r : ℂ))*p b) + (t/r^2)*z1 (p b)
   rw [he₁, he₂]
   calc
-    _ = (r * (Complex.normSq (A*p a+B*p b) + t * Complex.normSq (C*p a+D*p b))) / r^2 := by
+    _ = (r * (z1 (A*p a+B*p b) + t * z1 (C*p a+D*p b))) / r^2 := by
       field_simp [hr']
       <;> ring
     _ = _ := by
@@ -4903,7 +4918,7 @@ private theorem gaussChart_to_square (z : ℂ) :
     ∃ m : GaussianInt, ∃ w : ℂ, |w.re| ≤ 1/2 ∧ |w.im| ≤ 1/2 ∧
       ∀ a b : GaussianInt, gaussChart z (gaussThreshold z) (a-m*b) b =
         Complex.normSq (GaussianInt.toComplex a+w*GaussianInt.toComplex b) +
-          (1-Complex.normSq w)*Complex.normSq (GaussianInt.toComplex b) := by
+          (1-z1 w)*z1 (GaussianInt.toComplex b) := by
   refine ⟨gaussRound z, gaussResidue z, gaussResidue_re_bound z, gaussResidue_im_bound z, ?_⟩
   intro a b
   unfold gaussChart gaussThreshold
@@ -4913,31 +4928,31 @@ private theorem gaussChart_to_square (z : ℂ) :
   ring
 
 private theorem normSq_sub_le (x y : ℂ) :
-    Complex.normSq (x-y) ≤ 2 * Complex.normSq x + 2 * Complex.normSq y := by
-  simp only [Complex.normSq_apply, Complex.sub_re, Complex.sub_im]
+    Complex.normSq (x-y) ≤ 2 * z1 x + 2 * z1 y := by
+  simp only [zc, x1, zf]
   nlinarith [sq_nonneg (x.re+y.re), sq_nonneg (x.im+y.im)]
 
 private theorem gaussChart_bounded (z : ℂ) (t ε M B : ℝ) (hε : 0 < ε)
-    (ht : ε ≤ t) (hz : Complex.normSq z ≤ M) (a b : GaussianInt)
+    (ht : ε ≤ t) (hz : z1 z ≤ M) (a b : GaussianInt)
     (h : gaussChart z t a b ≤ B) :
     Complex.normSq (GaussianInt.toComplex b) ≤ B/ε ∧
       Complex.normSq (GaussianInt.toComplex a) ≤ 2*B + 2*M*(B/ε) := by
   let p := GaussianInt.toComplex
-  have h₀ : 0 ≤ M := (Complex.normSq_nonneg _).trans hz
-  have h₁ : Complex.normSq (p a+z*p b) ≤ B :=
-    le_trans (le_add_of_nonneg_right (mul_nonneg (hε.le.trans ht) (Complex.normSq_nonneg _))) h
-  have h₂ : Complex.normSq (p b) ≤ B/ε := by
+  have h₀ : 0 ≤ M := (zj _).trans hz
+  have h₁ : z1 (p a+z*p b) ≤ B :=
+    le_trans (le_add_of_nonneg_right (mul_nonneg (hε.le.trans ht) (zj _))) h
+  have h₂ : z1 (p b) ≤ B/ε := by
     apply (le_div_iff₀ hε).2
     rw [mul_comm]
-    exact (mul_le_mul_of_nonneg_right ht (Complex.normSq_nonneg _)).trans
-      ((le_add_of_nonneg_left (Complex.normSq_nonneg _)).trans h)
+    exact (mul_le_mul_of_nonneg_right ht (zj _)).trans
+      ((le_add_of_nonneg_left (zj _)).trans h)
   refine ⟨h₂, ?_⟩
   have hb := normSq_sub_le (p a+z*p b) (z*p b)
-  rw [add_sub_cancel_right, Complex.normSq_mul] at hb
-  exact hb.trans (by linarith [mul_le_mul hz h₂ (Complex.normSq_nonneg _) h₀])
+  rw [add_sub_cancel_right, zo] at hb
+  exact hb.trans (by linarith [mul_le_mul hz h₂ (zj _) h₀])
 
 private theorem gaussianInt_finite_complex_ball (B : ℝ) :
-    Finite {a : GaussianInt | Complex.normSq (GaussianInt.toComplex a) ≤ B} := by
+    Finite {a : GaussianInt | z1 (GaussianInt.toComplex a) ≤ B} := by
   let k : ℤ := ⌈max 1 B⌉
   let S : Set ℤ := Set.Icc (-k) k
   have hk : B ≤ (k : ℝ) := (le_max_right _ _).trans (Int.le_ceil _)
@@ -4949,10 +4964,10 @@ private theorem gaussianInt_finite_complex_ball (B : ℝ) :
     constructor
     · exact_mod_cast (show -(k : ℝ) ≤ (x : ℝ) by nlinarith)
     · exact_mod_cast (show (x : ℝ) ≤ (k : ℝ) by nlinarith)
-  refine Finite.of_injective (β := S × S) (fun a => ?_) ?_
+  refine zz (β := S × S) (fun a => ?_) ?_
   · have h := a.2
-    change Complex.normSq (a.1 : ℂ) ≤ B at h
-    rw [Complex.normSq_apply, ← GaussianInt.intCast_re, ← GaussianInt.intCast_im] at h
+    change z1 (a.1 : ℂ) ≤ B at h
+    rw [zc, ← GaussianInt.intCast_re, ← GaussianInt.intCast_im] at h
     exact (⟨a.1.re, bound a.1.re a.1.im (by nlinarith)⟩, ⟨a.1.im, bound a.1.im a.1.re (by nlinarith)⟩)
   · intro a b h
     apply Subtype.ext
@@ -4961,12 +4976,12 @@ private theorem gaussianInt_finite_complex_ball (B : ℝ) :
 
 private theorem gaussChart_finite_sublevel (z : ℂ) (t : ℝ) (ht : 0 < t) (B : ℝ) :
     Finite {p : GaussianInt × GaussianInt | gaussChart z t p.1 p.2 ≤ B} := by
-  let M := Complex.normSq z
-  let P := {a : GaussianInt | Complex.normSq (GaussianInt.toComplex a) ≤ 2*B+2*M*(B/t)}
-  let Q := {b : GaussianInt | Complex.normSq (GaussianInt.toComplex b) ≤ B/t}
+  let M := z1 z
+  let P := {a : GaussianInt | z1 (GaussianInt.toComplex a) ≤ 2*B+2*M*(B/t)}
+  let Q := {b : GaussianInt | z1 (GaussianInt.toComplex b) ≤ B/t}
   letI : Finite P := gaussianInt_finite_complex_ball _
   letI : Finite Q := gaussianInt_finite_complex_ball _
-  refine Finite.of_injective (β := P × Q) (fun v => ?_) ?_
+  refine zz (β := P × Q) (fun v => ?_) ?_
   · have hv := gaussChart_bounded z t t M B ht le_rfl le_rfl _ _ v.2
     exact (⟨v.1.1, hv.2⟩, ⟨v.1.2, hv.1⟩)
   · intro a b h
@@ -4996,16 +5011,16 @@ private theorem gaussChart_pos (z : ℂ) {t : ℝ} (ht : 0 < t)
     (a b : GaussianInt) (h : a ≠ 0 ∨ b ≠ 0) : 0 < gaussChart z t a b := by
   by_cases hb : b = 0
   · subst b
-    simp only [gaussChart, map_zero, mul_zero, add_zero, Complex.normSq_zero]
-    apply Complex.normSq_pos.mpr
+    simp only [gaussChart, map_zero, mul_zero, add_zero, xb]
+    apply xd.mpr
     intro ha
     exact h.elim (fun hx => hx (GaussianInt.toComplex_injective (ha.trans (map_zero _).symm)))
       (fun hx => hx rfl)
-  · have hp : Complex.normSq (GaussianInt.toComplex b) > 0 := by
-      apply Complex.normSq_pos.mpr
+  · have hp : z1 (GaussianInt.toComplex b) > 0 := by
+      apply xd.mpr
       intro h
       exact hb (GaussianInt.toComplex_injective (h.trans (map_zero _).symm))
-    exact add_pos_of_nonneg_of_pos (Complex.normSq_nonneg _) (mul_pos ht hp)
+    exact add_pos_of_nonneg_of_pos (zj _) (mul_pos ht hp)
 
 private theorem gaussChart_mul (z : ℂ) (t : ℝ) (q a b : GaussianInt) :
     gaussChart z t (q*a) (q*b) =
@@ -5014,7 +5029,7 @@ private theorem gaussChart_mul (z : ℂ) (t : ℝ) (q a b : GaussianInt) :
   rw [show GaussianInt.toComplex q * GaussianInt.toComplex a + z *
       (GaussianInt.toComplex q * GaussianInt.toComplex b) =
       GaussianInt.toComplex q * (GaussianInt.toComplex a+z*GaussianInt.toComplex b) by ring]
-  simp only [Complex.normSq_mul]
+  simp only [zo]
   ring
 
 private theorem gaussChart_normalized_basis (z : ℂ) (t : ℝ) (ht : 0 < t) :
@@ -5030,12 +5045,12 @@ private theorem gaussChart_normalized_basis (z : ℂ) (t : ℝ) (ht : 0 < t) :
   have hr₁ : gaussChart z t a b / r = 1 := div_self hr.ne'
   obtain ⟨c,d,hcd⟩ := gaussShortest_extension (fun x y => gaussChart z t x y / r)
     (by intro q x y; rw [gaussChart_mul, mul_div_assoc]) hmin a b hab hr₁
-  let gSL : Matrix.SpecialLinearGroup (Fin 2) GaussianInt :=
+  let gSL : z3 (Fin 2) GaussianInt :=
     ⟨!![a,c;b,d], by
-      rw [Matrix.det_fin_two]
+      rw [zg]
       change a*d - c*b = 1
       simpa only [mul_comm c b] using hcd⟩
-  let g : GaussBasis := Matrix.SpecialLinearGroup.toGL gSL
+  let g : GaussBasis := zv gSL
   have hga : g.val 0 0 = a := rfl
   have hgb : g.val 1 0 = b := rfl
   obtain ⟨w,hw⟩ := gaussChart_change_normalized g z t (by rw [hga,hgb]; exact hr.ne')
@@ -5050,9 +5065,9 @@ private theorem gaussChart_normalized_basis (z : ℂ) (t : ℝ) (ht : 0 < t) :
       have hi : i = 0 ∨ i = 1 := by fin_cases i <;> decide
       rcases hi with rfl | rfl
       · simpa only [Matrix.mulVec, dotProduct, Fin.sum_univ_two, Pi.zero_apply,
-          Matrix.cons_val_zero, Matrix.cons_val_one, v] using hc.1
+          Matrix.cons_val_zero, q9, v] using hc.1
       · simpa only [Matrix.mulVec, dotProduct, Fin.sum_univ_two, Pi.zero_apply,
-          Matrix.cons_val_zero, Matrix.cons_val_one, v] using hc.2
+          Matrix.cons_val_zero, q9, v] using hc.2
     have hzero : v = 0 := by
       have hv := congrArg (g⁻¹.val *ᵥ ·) hmul
       rw [Matrix.mulVec_zero, Matrix.mulVec_mulVec, g.inv_mul, Matrix.one_mulVec] at hv
@@ -5080,13 +5095,13 @@ private theorem chartValue_continuous (v : GaussPair) : Continuous (fun p => cha
 private theorem chartValue_locally_finite (p : ℂ × ℝ) (hp : 0 < p.2) :
     ∃ S : Finset GaussPair, ∀ᶠ q in 𝓝 p, ∀ v, chartValue q v ≤ 1 → v ∈ S := by
   let ε := p.2/2
-  let M := Complex.normSq p.1+1
-  let A := {a : GaussianInt | Complex.normSq (GaussianInt.toComplex a) ≤ 2*1+2*M*(1/ε)}
-  let B := {b : GaussianInt | Complex.normSq (GaussianInt.toComplex b) ≤ 1/ε}
+  let M := z1 p.1+1
+  let A := {a : GaussianInt | z1 (GaussianInt.toComplex a) ≤ 2*1+2*M*(1/ε)}
+  let B := {b : GaussianInt | z1 (GaussianInt.toComplex b) ≤ 1/ε}
   letI : Finite A := gaussianInt_finite_complex_ball _
   letI : Finite B := gaussianInt_finite_complex_ball _
   let T : Set GaussPair := {v | v.1 ∈ A ∧ v.2 ∈ B}
-  letI : Finite T := Finite.of_injective (β := A × B)
+  letI : Finite T := zz (β := A × B)
     (fun v => (⟨v.1.1,v.2.1⟩,⟨v.1.2,v.2.2⟩))
     (fun v w h => Subtype.ext (Prod.ext (congrArg (fun u : A × B => u.1.val) h)
       (congrArg (fun u : A × B => u.2.val) h)))
@@ -5094,10 +5109,10 @@ private theorem chartValue_locally_finite (p : ℂ × ℝ) (hp : 0 < p.2) :
   refine ⟨hf.toFinset, ?_⟩
   have hε : 0 < ε := by dsimp [ε]; linarith
   have hlt : ε < p.2 := by dsimp [ε]; linarith
-  have hcont : Continuous (fun q : ℂ × ℝ => Complex.normSq q.1) :=
+  have hcont : Continuous (fun q : ℂ × ℝ => z1 q.1) :=
     Complex.continuous_normSq.comp continuous_fst
   filter_upwards [continuous_snd.continuousAt (x := p) |>.eventually_const_le hlt,
-    hcont.continuousAt (x := p) |>.eventually_le_const (show Complex.normSq p.1 < M by dsimp [M]; linarith)]
+    hcont.continuousAt (x := p) |>.eventually_le_const (show z1 p.1 < M by dsimp [M]; linarith)]
     with q hq₁ hq₂ v hv
   have hb := gaussChart_bounded q.1 q.2 ε M 1 hε hq₁ hq₂ v.1 v.2 hv
   exact hf.mem_toFinset.mpr ⟨hb.2,hb.1⟩
@@ -5123,7 +5138,7 @@ private theorem chartMinimum_continuousAt (p : ℂ × ℝ) (hp : 0 < p.2) :
   have hTne (v : GaussPair) (hv : v ∈ T) : v.1 ≠ 0 ∨ v.2 ≠ 0 := by
     rcases Finset.mem_insert.mp hv with h | h
     · simpa [h] using (Or.inl one_ne_zero : (1 : GaussianInt) ≠ 0 ∨ (0 : GaussianInt) ≠ 0)
-    · exact (Finset.mem_filter.mp h).2
+    · exact (jn.mp h).2
   have hcont : ContinuousAt (fun q => T.inf' hT (chartValue q)) p :=
     ContinuousAt.finset_inf'_apply hT (fun v _ => (chartValue_continuous v).continuousAt)
   apply hcont.congr
@@ -5133,7 +5148,7 @@ private theorem chartMinimum_continuousAt (p : ℂ × ℝ) (hp : 0 < p.2) :
   have hv₁ : chartValue q (a,b) ≤ 1 := by
     simpa [chartValue, gaussChart] using hmin 1 0 (Or.inl one_ne_zero)
   have hv₂ : ((a,b) : GaussPair) ∈ T :=
-    Finset.mem_insert_of_mem (Finset.mem_filter.mpr ⟨hq _ hv₁,hab⟩)
+    Finset.mem_insert_of_mem (jn.mpr ⟨hq _ hv₁,hab⟩)
   rw [chartMinimum_eq q (a,b) hab (fun w hw => hmin _ _ hw)]
   apply le_antisymm
   · exact Finset.inf'_le _ hv₂
@@ -5142,10 +5157,10 @@ private theorem chartMinimum_continuousAt (p : ℂ × ℝ) (hp : 0 < p.2) :
 private def gaussBasisColumns (g : GaussBasis) : GaussPair × GaussPair :=
   ((g.val 0 0,g.val 1 0),(g.val 0 1,g.val 1 1))
 
-private theorem gaussBasisColumns_injective : Function.Injective gaussBasisColumns := by
+private theorem gaussBasisColumns_injective : zb gaussBasisColumns := by
   intro g h e
   apply Units.ext
-  apply Matrix.ext
+  apply x5
   intro i j
   have hcases (k : Fin 2) : k = 0 ∨ k = 1 := by fin_cases k <;> decide
   rcases hcases i with rfl | rfl <;> rcases hcases j with rfl | rfl
@@ -5161,7 +5176,7 @@ private theorem gaussMinimalBases_locally_finite (p : ℂ × ℝ) (hp : 0 < p.2)
         chartValue q (gaussBasisColumns g).2 ≤ 1 → g ∈ S := by
   obtain ⟨T,hT⟩ := chartValue_locally_finite p hp
   let S := gaussBasisColumns ⁻¹' (↑(T.product T) : Set (GaussPair × GaussPair))
-  refine ⟨S, Set.Finite.preimage gaussBasisColumns_injective.injOn (T.product T).finite_toSet, ?_⟩
+  refine ⟨S, qv.preimage gaussBasisColumns_injective.injOn (T.product T).finite_toSet, ?_⟩
   filter_upwards [hT] with q hq g h₁ h₂
   exact Finset.mem_product.mpr ⟨hq _ h₁,hq _ h₂⟩
 
@@ -5173,11 +5188,11 @@ private def basisAct (g : GaussBasis) (v : GaussPair) : GaussPair :=
   (g.val 0 0*v.1 + g.val 0 1*v.2, g.val 1 0*v.1 + g.val 1 1*v.2)
 
 private theorem basisAct_one (v : GaussPair) : basisAct 1 v = v := by
-  simp [basisAct, Matrix.one_apply]
+  simp [basisAct, za]
 
 private theorem basisAct_mul (g h : GaussBasis) (v : GaussPair) :
     basisAct (g*h) v = basisAct g (basisAct h v) := by
-  ext <;> simp only [basisAct, Units.val_mul, Matrix.mul_apply, Fin.sum_univ_two] <;> ring
+  ext <;> simp only [basisAct, Units.val_mul, z8, Fin.sum_univ_two] <;> ring
 
 private theorem basisAct_zero (g : GaussBasis) : basisAct g (0, 0) = (0, 0) := by
   simp [basisAct]
@@ -5235,7 +5250,7 @@ private theorem chartMinimum_basis (p : PositiveChart) :
     _ ≤ _ := mul_le_mul_of_nonneg_left ((gaussChart_normalized_iff _ _).2 ht _ _ hv') hr.le
 
 private def chartFirst (g : GaussBasis) : GaussPair := (gaussBasisColumns g).1
-private abbrev ShortComplete := Set.range chartFirst
+private abbrev ShortComplete := qi chartFirst
 
 private def chartBasis (v : ShortComplete) : GaussBasis := v.property.choose
 
@@ -5295,7 +5310,7 @@ private theorem chartBasisZ_continuous (g : GaussBasis) : Continuous (chartBasis
     continuous_snd.comp continuous_subtype_val
   have hv : Continuous (fun p : PositiveChart => chartValue p.val (chartFirst g)) :=
     (chartValue_continuous _).comp continuous_subtype_val
-  apply Continuous.div _ _ (fun p => Complex.ofReal_ne_zero.mpr (chartBasis_pos g p).ne')
+  apply Continuous.div _ _ (fun p => j3.mpr (chartBasis_pos g p).ne')
   · fun_prop
   · exact Complex.continuous_ofReal.comp hv
 
@@ -5451,7 +5466,7 @@ private theorem chartDef_hasChart (p : PositiveChart) (s : Set.Icc (0 : ℝ) 1) 
   exact chartPull_normalized r g ht
 
 private def squareForm (z : ℂ) : GaussPair → ℝ :=
-  chartValue (z, 1 - Complex.normSq z)
+  chartValue (z, 1 - z1 z)
 
 private def squarePull (g : GaussBasis) (z : ℂ) : GaussPair → ℝ :=
   squareForm z ∘ basisAct g⁻¹
@@ -5460,8 +5475,8 @@ private def SquareSpine : Set (GaussPair → ℝ) :=
   {Q | ∃ g : GaussBasis, ∃ z : ℂ, |z.re| ≤ 1/2 ∧ |z.im| ≤ 1/2 ∧ Q = squarePull g z}
 
 private theorem gauss_residue_threshold (z : ℂ) (hr : |z.re| ≤ 1/2) (hi : |z.im| ≤ 1/2) :
-    gaussThreshold z = 1 - Complex.normSq z := by
-  have hp : ∀ a : GaussianInt, Complex.normSq z ≤ Complex.normSq (z - GaussianInt.toComplex a) := by
+    gaussThreshold z = 1 - z1 z := by
+  have hp : ∀ a : GaussianInt, z1 z ≤ z1 (z - GaussianInt.toComplex a) := by
     intro a
     have hn (x : ℝ) (hx : |x| ≤ 1/2) (n : ℤ) : x*x ≤ (x-n)*(x-n) := by
       rw [abs_le] at hx
@@ -5476,15 +5491,15 @@ private theorem gauss_residue_threshold (z : ℂ) (hr : |z.re| ≤ 1/2) (hi : |z
           (show (0 : ℝ) ≤ 2*x-n by linarith)]
     have hre : (GaussianInt.toComplex a).re = (a.re : ℝ) := by
       rw [GaussianInt.toComplex_def]
-      simp only [Complex.add_re, Complex.mul_re, Complex.ofReal_re, Complex.ofReal_im,
-        Complex.I_re, Complex.I_im, Complex.intCast_re, Complex.intCast_im,
+      simp only [zq, zk, xw, xx,
+        Complex.I_re, qg, jh, ji,
         zero_mul, mul_zero, sub_zero, add_zero]
     have him : (GaussianInt.toComplex a).im = (a.im : ℝ) := by
       rw [GaussianInt.toComplex_def]
-      simp only [Complex.add_im, Complex.mul_im, Complex.ofReal_re, Complex.ofReal_im,
-        Complex.I_re, Complex.I_im, Complex.intCast_re, Complex.intCast_im,
+      simp only [zx, zl, xw, xx,
+        Complex.I_re, qg, jh, ji,
         zero_mul, mul_zero, mul_one, add_zero, zero_add]
-    simp only [Complex.normSq_apply, Complex.sub_re, Complex.sub_im, hre, him]
+    simp only [zc, x1, zf, hre, him]
     exact add_le_add (hn z.re hr a.re) (hn z.im hi a.im)
   unfold gaussThreshold
   congr 1
@@ -5492,15 +5507,15 @@ private theorem gauss_residue_threshold (z : ℂ) (hr : |z.re| ≤ 1/2) (hi : |z
   · simpa using gaussResidue_min z 0
   · exact hp (gaussRound z)
 
-private def chartShearSL (m : GaussianInt) : Matrix.SpecialLinearGroup (Fin 2) GaussianInt :=
-  ⟨!![1,-m;0,1], by simp [Matrix.det_fin_two]⟩
+private def chartShearSL (m : GaussianInt) : z3 (Fin 2) GaussianInt :=
+  ⟨!![1,-m;0,1], by simp [zg]⟩
 
 private theorem chartDef_one_mem (p : PositiveChart) : chartDef (p,1) ∈ SquareSpine := by
   let v := (chartDomain_witness (p,1)).choose
   let g := chartBasis v
   have hv : (p,1) ∈ chartDomain v := (chartDomain_witness (p,1)).choose_spec
   obtain ⟨m,z,hr,hi,h⟩ := gaussChart_to_square (chartBasisZ g p)
-  let h₁ : GaussBasis := Matrix.SpecialLinearGroup.toGL (chartShearSL m)
+  let h₁ : GaussBasis := zv (chartShearSL m)
   refine ⟨g*h₁,z,hr,hi,funext fun x => ?_⟩
   rw [chartDef_eq (p,1) v hv]
   let y := basisAct (g*h₁)⁻¹ x
@@ -5517,8 +5532,8 @@ private theorem chartDef_one_mem (p : PositiveChart) : chartDef (p,1) ∈ Square
 private theorem squareSpine_hasChart {Q : GaussPair → ℝ} (hQ : Q ∈ SquareSpine) :
     ∃ p : PositiveChart, Q = normalizedValue p := by
   obtain ⟨g,z,hr,hi,rfl⟩ := hQ
-  let r : PositiveChart := ⟨(z,1-Complex.normSq z), by
-    change 0 < 1 - Complex.normSq z
+  let r : PositiveChart := ⟨(z,1-z1 z), by
+    change 0 < 1 - z1 z
     rw [← gauss_residue_threshold z hr hi]
     linarith [(gaussThreshold_bounds z).1]⟩
   exact chartPull_normalized r g (le_of_eq (gauss_residue_threshold z hr hi))
@@ -5540,7 +5555,7 @@ private theorem chartDef_fixed (p : PositiveChart) (s : ℝ)
     exact (div_eq_iff (chartMinimum_pos p).ne').mp e' |>.trans (one_mul _)
   have hparams (a b : GaussianInt) :
       gaussChart (chartBasisZ g p) (chartBasisT g p) a b =
-        gaussChart z (1 - Complex.normSq z) a b := by
+        gaussChart z (1 - z1 z) a b := by
     change chartValue (chartBasisZ g p, chartBasisT g p) (a,b) = squareForm z (a,b)
     rw [← chartBasis_value, hg]
     have h := congrFun hs (basisAct g (a,b))
@@ -5563,26 +5578,26 @@ private def chartExtractZ (Q : GaussPair → ℝ) : ℂ :=
   ⟨(Q (1,1) - r - d) / (2*r), (Q (⟨0,1⟩,1) - r - d) / (2*r)⟩
 
 private def chartExtractT (Q : GaussPair → ℝ) : ℝ :=
-  Q (0,1) / Q (1,0) - Complex.normSq (chartExtractZ Q)
+  Q (0,1) / Q (1,0) - z1 (chartExtractZ Q)
 
 private theorem chartValue_samples (p : ℂ × ℝ) :
     chartValue p (1,0) = 1 ∧
-    chartValue p (0,1) = Complex.normSq p.1 + p.2 ∧
-    chartValue p (1,1) = 1 + 2*p.1.re + Complex.normSq p.1 + p.2 ∧
-    chartValue p (⟨0,1⟩,1) = 1 + 2*p.1.im + Complex.normSq p.1 + p.2 := by
-  have hI : GaussianInt.toComplex (⟨0,1⟩ : GaussianInt) = Complex.I := by
+    chartValue p (0,1) = z1 p.1 + p.2 ∧
+    chartValue p (1,1) = 1 + 2*p.1.re + z1 p.1 + p.2 ∧
+    chartValue p (⟨0,1⟩,1) = 1 + 2*p.1.im + z1 p.1 + p.2 := by
+  have hI : GaussianInt.toComplex (⟨0,1⟩ : GaussianInt) = z7 := by
     norm_num [GaussianInt.toComplex_def']
   simp only [chartValue, gaussChart, map_one, map_zero, mul_one, mul_zero, add_zero,
-    zero_add, Complex.normSq_one, Complex.normSq_zero, hI]
+    zero_add, xu, xb, hI]
   refine ⟨trivial, trivial, ?_, ?_⟩ <;>
-    simp only [Complex.normSq_apply, Complex.add_re, Complex.add_im, Complex.one_re, Complex.one_im,
-      Complex.I_re, Complex.I_im] <;> ring
+    simp only [zc, zq, zx, qw, q6,
+      Complex.I_re, qg] <;> ring
 
 private theorem chartExtractZ_normalized (p : PositiveChart) :
     chartExtractZ (normalizedValue p) = p.val.1 := by
   obtain ⟨h₀,h₁,h₂,h₃⟩ := chartValue_samples p.val
   have hm := (chartMinimum_pos p).ne'
-  apply Complex.ext
+  apply xe
   · simp only [chartExtractZ, normalizedValue, h₀,h₁,h₂]
     field_simp
     <;> ring
@@ -5600,7 +5615,7 @@ private theorem chartExtractT_normalized (p : PositiveChart) :
   field_simp
   <;> ring
 
-private abbrev NormalizedForms := Set.range normalizedValue
+private abbrev NormalizedForms := qi normalizedValue
 
 private def formChart (Q : NormalizedForms) : PositiveChart :=
   ⟨(chartExtractZ Q.val, chartExtractT Q.val), by
@@ -5629,11 +5644,11 @@ private theorem formChart_continuous : Continuous formChart := by
   have hden : Continuous (fun Q : NormalizedForms => 2 * Q.val (1,0)) :=
     continuous_const.mul (he _)
   have hZ : Continuous (fun Q : NormalizedForms => chartExtractZ Q.val) := by
-    exact Complex.equivRealProdCLM.symm.continuous.comp
+    exact zm.symm.continuous.comp
       ((((he (1,1)).sub (he (1,0))).sub (he (0,1))).div hden hh |>.prodMk
         ((((he (⟨0,1⟩,1)).sub (he (1,0))).sub (he (0,1))).div hden hh))
   have hT : Continuous (fun Q : NormalizedForms => chartExtractT Q.val) :=
-    ((he _).div (he _) hp).sub (Complex.continuous_normSq.comp hZ)
+    ((he _).div (he _) hp).sub (x9.comp hZ)
   exact (hZ.prodMk hT).subtype_mk _
 
 private def squareRetract (Q : NormalizedForms) : SquareSpine :=
@@ -5730,13 +5745,13 @@ private theorem spineContract_one (Q : SquareSpine) :
   · apply Subtype.ext
     simp
   · rfl
-private def gaussC (a : GaussianInt) : ℂ := (a.re : ℂ) + a.im * Complex.I
+private def gaussC (a : GaussianInt) : ℂ := (a.re : ℂ) + a.im * z7
 
 private def gaussNormS (a : GaussianInt) : ℝ := (a.re : ℝ)^2 + (a.im : ℝ)^2
 
 private theorem normSq_gaussC (a : GaussianInt) :
     Complex.normSq (gaussC a) = gaussNormS a := by
-  simp [gaussC, gaussNormS, Complex.normSq_apply, pow_two]
+  simp [gaussC, gaussNormS, zc, pow_two]
 
 private theorem gaussNormS_eq_zero (a : GaussianInt) : gaussNormS a = 0 ↔ a = 0 := by
   constructor
@@ -5787,21 +5802,21 @@ private def gaussHermitian (z : ℂ) (a b : GaussianInt) : ℝ :=
 private theorem gaussSquare_cross_bound (z : ℂ) (hzr : |z.re| ≤ 1/2)
     (hzi : |z.im| ≤ 1/2) (a b : GaussianInt) :
     2 * (z * starRingEnd ℂ (gaussC a) * gaussC b).re ^ 2 ≤ gaussNormS a * gaussNormS b := by
-  have hz : Complex.normSq z ≤ 1/2 := by
+  have hz : z1 z ≤ 1/2 := by
     have hr := (abs_le.mp hzr)
     have hi := (abs_le.mp hzi)
-    rw [Complex.normSq_apply]
+    rw [zc]
     nlinarith [mul_nonneg (sub_nonneg.mpr hr.2) (sub_nonneg.mpr hr.1),
       mul_nonneg (sub_nonneg.mpr hi.2) (sub_nonneg.mpr hi.1)]
   let t := (z * starRingEnd ℂ (gaussC a) * gaussC b).re
   have hnormA : 0 ≤ gaussNormS a := by unfold gaussNormS; positivity
   have hnormB : 0 ≤ gaussNormS b := by unfold gaussNormS; positivity
   change 2 * t^2 ≤ gaussNormS a * gaussNormS b
-  have h1 : t^2 ≤ Complex.normSq (z * starRingEnd ℂ (gaussC a) * gaussC b) := by
-    rw [Complex.normSq_apply]
+  have h1 : t^2 ≤ z1 (z * starRingEnd ℂ (gaussC a) * gaussC b) := by
+    rw [zc]
     dsimp [t]
     nlinarith [sq_nonneg ((z * starRingEnd ℂ (gaussC a) * gaussC b).im)]
-  rw [Complex.normSq_mul, Complex.normSq_mul, Complex.normSq_conj, normSq_gaussC,
+  rw [zo, zo, Complex.normSq_conj, normSq_gaussC,
     normSq_gaussC] at h1
   have h2 := mul_le_mul_of_nonneg_right
     (mul_le_mul_of_nonneg_right hz hnormA) hnormB
@@ -5843,7 +5858,7 @@ private theorem gaussHermitian_one_le (z : ℂ) (hzr : |z.re| ≤ 1/2)
       have hcoordB := normSq_one_coord b hB
       rcases hcoordA with ⟨har, hai | hai⟩ | ⟨hai, har | har⟩ <;>
         rcases hcoordB with ⟨hbr, hbi | hbi⟩ | ⟨hbi, hbr | hbr⟩ <;>
-        simp [t, gaussC, har, hai, hbr, hbi, Complex.mul_re, Complex.mul_im] <;>
+        simp [t, gaussC, har, hai, hbr, hbi, zk, zl] <;>
         linarith [(abs_le.mp hzr).1, (abs_le.mp hzr).2, (abs_le.mp hzi).1, (abs_le.mp hzi).2]
     · rw [add_comm (gaussNormS a) (gaussNormS b)]
       exact larger _ _ _ hB hnormA (by simpa [mul_comm] using ht)
@@ -5861,7 +5876,7 @@ private theorem gaussHermitian_minimum_iff (z : ℂ) :
     have hr₂ := happ (-1)
     have hi₁ := happ i
     have hi₂ := happ negi
-    simp [gaussHermitian, gaussNormS, gaussC, i, negi, Complex.mul_re, Complex.mul_im]
+    simp [gaussHermitian, gaussNormS, gaussC, i, negi, zk, zl]
       at hr₁ hr₂ hi₁ hi₂
     constructor <;> rw [abs_le] <;> constructor <;> linarith
   · rintro ⟨hre, him⟩ a b hab
@@ -5903,8 +5918,8 @@ private theorem gaussHermitian_mix (z w : ℂ) (r s : ℝ) (hrs : r+s=1)
     (a b : GaussianInt) :
     gaussHermitian (r • z + s • w) a b =
       r * gaussHermitian z a b + s * gaussHermitian w a b := by
-  simp only [gaussHermitian, Complex.real_smul, add_mul, Complex.add_re]
-  simp only [Complex.mul_re, Complex.mul_im, Complex.ofReal_re, Complex.ofReal_im,
+  simp only [gaussHermitian, Complex.real_smul, add_mul, zq]
+  simp only [zk, zl, xw, xx,
     zero_mul, sub_zero, add_zero, zero_add]
   linear_combination -(gaussNormS a + gaussNormS b) * hrs
 
@@ -5931,28 +5946,28 @@ private theorem gaussC_eq (a : GaussianInt) : gaussC a = GaussianInt.toComplex a
   exact (GaussianInt.toComplex_def a).symm
 
 private theorem gaussHermitian_chart (z : ℂ) (a b : GaussianInt) :
-    gaussHermitian z a b = gaussChart z (1 - Complex.normSq z) a b := by
+    gaussHermitian z a b = gaussChart z (1 - z1 z) a b := by
   unfold gaussHermitian gaussChart
   change gaussNormS a + gaussNormS b + 2 * (z * star (gaussC a) * gaussC b).re = _
   rw [← normSq_gaussC a, ← normSq_gaussC b]
-  simp only [gaussC_eq, Complex.normSq_apply, Complex.add_re, Complex.add_im, Complex.mul_re, Complex.mul_im,
-    Complex.star_def, Complex.conj_re, Complex.conj_im]
+  simp only [gaussC_eq, zc, zq, zx, zk, zl,
+    Complex.star_def, qt, qu]
   ring
 
 private theorem gaussSquare_positive {z : ℂ} (hz : z ∈ gaussUnitSquare) :
-    0 < 1 - Complex.normSq z := by
+    0 < 1 - z1 z := by
   obtain ⟨hr,hi⟩ := hz
   rw [abs_le] at hr hi
-  unfold Complex.normSq
+  unfold z1
   change 0 < 1 - (z.re*z.re + z.im*z.im)
   nlinarith [mul_nonneg (sub_nonneg.mpr hr.2) (sub_nonneg.mpr hr.1),
     mul_nonneg (sub_nonneg.mpr hi.2) (sub_nonneg.mpr hi.1)]
 
 private def gaussSquareTransition (g : GaussBasis) (z : ℂ) : Prop :=
   ∃ w ∈ gaussUnitSquare, ∀ a b : GaussianInt,
-    gaussChart z (1 - Complex.normSq z)
+    gaussChart z (1 - z1 z)
       (g.val 0 0*a + g.val 0 1*b) (g.val 1 0*a + g.val 1 1*b) =
-      gaussChart w (1 - Complex.normSq w) a b
+      gaussChart w (1 - z1 w) a b
 
 private theorem gaussSquareTransition_iff (g : GaussBasis) {z : ℂ} (hz : z ∈ gaussUnitSquare) :
     gaussSquareTransition g z ↔
@@ -5965,11 +5980,11 @@ private theorem gaussSquareTransition_iff (g : GaussBasis) {z : ℂ} (hz : z ∈
     · simpa [gaussChart] using he 1 0
     · simpa [gaussChart] using he 0 1
   · rintro ⟨h₀,h₁⟩
-    obtain ⟨w,he⟩ := gaussChart_change_normalized g z (1 - Complex.normSq z)
+    obtain ⟨w,he⟩ := gaussChart_change_normalized g z (1 - z1 z)
       (h₀.trans_ne one_ne_zero)
     rw [h₀] at he
     simp only [div_one, one_pow] at he
-    have hw : 1 - Complex.normSq z = 1 - Complex.normSq w := by
+    have hw : 1 - z1 z = 1 - z1 w := by
       have h := he 0 1
       simp only [mul_zero, zero_add, mul_one] at h
       rw [h₁] at h
@@ -5988,13 +6003,13 @@ private theorem gaussSquareTransition_iff (g : GaussBasis) {z : ℂ} (hz : z ∈
     have hpos := gaussChart_pos w (hw ▸ gaussSquare_positive hz) a b hab
     have he' := he a b
     rw [h.1, h.2] at he'
-    simp only [gaussChart, map_zero, mul_zero, add_zero, Complex.normSq_zero] at he'
+    simp only [gaussChart, map_zero, mul_zero, add_zero, xb] at he'
     exact hpos.ne' (by simpa only [gaussChart] using he'.symm)
 
 private theorem gaussSquareTransition_extreme (g : GaussBasis) :
     IsExtreme ℝ gaussUnitSquare {z ∈ gaussUnitSquare | gaussSquareTransition g z} := by
-  have hd := Matrix.GeneralLinearGroup.det_ne_zero g
-  rw [Matrix.det_fin_two] at hd
+  have hd := zi g
+  rw [zg] at hd
   have h₀ : g.val 0 0 ≠ 0 ∨ g.val 1 0 ≠ 0 := by
     by_contra! h
     exact hd (by simp [h.1,h.2])
@@ -6026,7 +6041,7 @@ private theorem squarePull_continuous (g : GaussBasis) : Continuous (squarePull 
   apply continuous_pi
   intro v
   exact (chartValue_continuous (basisAct g⁻¹ v)).comp
-    (continuous_id.prodMk (continuous_const.sub Complex.continuous_normSq))
+    (continuous_id.prodMk (continuous_const.sub x9))
 
 private theorem gaussUnitSquare_compact : IsCompact gaussUnitSquare := by
   have h : gaussUnitSquare =
@@ -6037,15 +6052,15 @@ private theorem gaussUnitSquare_compact : IsCompact gaussUnitSquare := by
       (- (1/2) ≤ z.re ∧ z.re ≤ 1/2) ∧ (- (1/2) ≤ z.im ∧ z.im ≤ 1/2)
     simp only [abs_le]
   rw [h]
-  exact Complex.equivRealProdCLM.toHomeomorph.isCompact_preimage.mpr
+  exact zm.toHomeomorph.isCompact_preimage.mpr
     (isCompact_Icc.prod isCompact_Icc)
 
 private theorem squareCell_compact (g : GaussBasis) : IsCompact (squareCell g) :=
   gaussUnitSquare_compact.image (squarePull_continuous g)
 
-private theorem squarePull_injective (g : GaussBasis) : Function.Injective (squarePull g) := by
+private theorem squarePull_injective (g : GaussBasis) : zb (squarePull g) := by
   intro z w h
-  apply (gaussChart_parameters (t := 1-Complex.normSq z) (t' := 1-Complex.normSq w) ?_).1
+  apply (gaussChart_parameters (t := 1-z1 z) (t' := 1-z1 w) ?_).1
   intro a b
   have he := congrFun h (basisAct g (a,b))
   change squareForm z (basisAct g⁻¹ (basisAct g (a,b))) =
@@ -6067,7 +6082,7 @@ private theorem gaussUnitSquare_convex : Convex ℝ gaussUnitSquare := by
   obtain ⟨hwr,hwi⟩ := hw
   rw [abs_le] at hzr hzi hwr hwi
   change |(r • z + s • w).re| ≤ 1/2 ∧ |(r • z + s • w).im| ≤ 1/2
-  simp only [Complex.add_re, Complex.add_im, Complex.smul_re, Complex.smul_im, smul_eq_mul, abs_le]
+  simp only [zq, zx, qr, qs, smul_eq_mul, abs_le]
   refine ⟨⟨?_,?_⟩,⟨?_,?_⟩⟩ <;>
     nlinarith [mul_nonneg hr (sub_nonneg.mpr hzr.2), mul_nonneg hs (sub_nonneg.mpr hwr.2),
       mul_nonneg hr (sub_nonneg.mpr hzi.2), mul_nonneg hs (sub_nonneg.mpr hwi.2),
@@ -6123,7 +6138,7 @@ private theorem squareCell_second (g : GaussBasis) {Q : GaussPair → ℝ}
     simp [gaussBasisColumns,basisAct]
   change squareForm z (basisAct g⁻¹ (gaussBasisColumns g).2) = 1
   rw [he,basisAct_inv,squareForm,(chartValue_samples _).2.1]
-  change Complex.normSq z + (1 - Complex.normSq z) = 1
+  change z1 z + (1 - z1 z) = 1
   ring
 
 private theorem squareCell_locallyFinite :
@@ -6172,12 +6187,12 @@ private def formPullLinear (g : GaussBasis) : GaussForm ≃ₗ[ℝ] GaussForm wh
   map_smul' _ _ := rfl
 
 private theorem formPull_square (g h : GaussBasis) : formPull g '' squareCell h = squareCell (g*h) := by
-  rw [squareCell,squareCell,Set.image_image]
+  rw [squareCell,squareCell,qm]
   exact congrArg (fun f => f '' gaussUnitSquare) (funext fun z => (formPull_mul _ _ _).symm)
 
 private theorem formPull_extreme (g : GaussBasis) {S T : Set GaussForm}
     (h : IsExtreme ℝ S T) : IsExtreme ℝ (formPull g '' S) (formPull g '' T) := by
-  refine ⟨Set.image_mono h.subset, ?_⟩
+  refine ⟨xp h.subset, ?_⟩
   rintro _ ⟨a,ha,rfl⟩ _ ⟨b,hb,rfl⟩ _ ⟨c,hc,rfl⟩ ⟨r,s,hr,hs,hrs,he⟩
   refine ⟨a,h.left_mem_of_mem_openSegment ha hb hc ⟨r,s,hr,hs,hrs,?_⟩,rfl⟩
   apply (formPullLinear g).injective
@@ -6210,7 +6225,7 @@ private theorem spineFace_inter (a b : SpineFace) (h : (a.val ∩ b.val).Nonempt
       hi.left_mem_of_mem_openSegment hx.2 hy.2 hz.2 hxyz⟩
   exact ⟨⟨_,h,a.property.2.1.inter b.property.2.1, g,hleft.trans hA⟩, rfl,
     (hleft.trans hA).mono hg.subset Set.inter_subset_left,
-    (hright.trans hA).mono hi.subset Set.inter_subset_right⟩
+    (hright.trans hA).mono hi.subset j1⟩
 
 private def moveFace (g : GaussBasis) (a : SpineFace) : SpineFace :=
   ⟨formPull g '' a.val, a.property.1.image _, formPull_convex g a.property.2.1, by
@@ -6227,7 +6242,7 @@ private instance : MulAction GaussBasis SpineFace where
   mul_smul g h a := by
     apply Subtype.ext
     change formPull (g*h) '' a.val = formPull g '' (formPull h '' a.val)
-    rw [Set.image_image]
+    rw [qm]
     exact congrArg (fun f => f '' a.val) (funext (formPull_mul g h))
 
 private theorem spineFace_finite_stabilizer (a : SpineFace) :
@@ -6236,7 +6251,7 @@ private theorem spineFace_finite_stabilizer (a : SpineFace) :
   obtain ⟨Q,hQ⟩ := a.property.1
   have hQ' : Q ∈ SquareSpine := by
     rw [squareSpine_eq_iUnion]
-    exact Set.mem_iUnion.mpr ⟨g,hg.subset hQ⟩
+    exact q5.mpr ⟨g,hg.subset hQ⟩
   let P := squareInclude ⟨Q,hQ'⟩
   let S := {g | P ∈ (Subtype.val : NormalizedForms → _) ⁻¹' squareCell g}
   have hS : S.Finite := squareCell_locallyFinite.point_finite P
@@ -6245,8 +6260,8 @@ private theorem spineFace_finite_stabilizer (a : SpineFace) :
     ⟨h.val*g, show Q ∈ squareCell (h.val*g) from by
       have he : formPull h.val '' a.val = a.val := congrArg Subtype.val h.property
       rw [← formPull_square]
-      exact (Set.image_mono hg.subset) (he.symm ▸ hQ)⟩
-  apply Finite.of_injective f
+      exact (xp hg.subset) (he.symm ▸ hQ)⟩
+  apply zz f
   intro h k e
   exact Subtype.ext (mul_right_cancel (congrArg (fun t : S => t.val) e))
 
@@ -6273,8 +6288,8 @@ theorem axis_cases {S : Set ℝ} (hs : S.Nonempty) (hc : Convex ℝ S)
     · exact Or.inl (all h0 h1)
     right
     left
-    refine Set.Subset.antisymm (fun x hx => ?_) (Set.singleton_subset_iff.mpr h0)
-    apply Set.mem_singleton_iff.mpr
+    refine x6 (fun x hx => ?_) (xy.mpr h0)
+    apply x2.mpr
     by_contra heq
     obtain ⟨hl,hr⟩ := he.subset hx
     have ho : x ∈ openSegment ℝ (-(1/2 : ℝ)) (1/2) := by
@@ -6291,8 +6306,8 @@ theorem axis_cases {S : Set ℝ} (hs : S.Nonempty) (hc : Convex ℝ S)
         exact ⟨lt_of_le_of_ne hl (fun e => h0 (e.symm ▸ hx)), lt_of_le_of_ne hr heq⟩
       exact h0 (he.left_mem_of_mem_openSegment lower_mem upper_mem hx ho)
     obtain ⟨x,hx⟩ := hs
-    exact Set.Subset.antisymm (fun _ hy => Set.mem_singleton_iff.mpr (hone _ hy))
-      (Set.singleton_subset_iff.mpr (hone _ hx ▸ hx))
+    exact x6 (fun _ hy => x2.mpr (hone _ hy))
+      (xy.mpr (hone _ hx ▸ hx))
 
 theorem fst_extreme {S : Set (ℝ × ℝ)} (h : IsExtreme ℝ box S) :
     IsExtreme ℝ axis (Prod.fst '' S) := by
@@ -6320,7 +6335,7 @@ theorem snd_extreme {S : Set (ℝ × ℝ)} (h : IsExtreme ℝ box S) :
 
 theorem eq_prod {S : Set (ℝ × ℝ)} (h : IsExtreme ℝ box S) (hc : Convex ℝ S) :
     S = (Prod.fst '' S) ×ˢ (Prod.snd '' S) := by
-  refine Set.Subset.antisymm (fun p hp => ⟨⟨p,hp,rfl⟩,⟨p,hp,rfl⟩⟩) ?_
+  refine x6 (fun p hp => ⟨⟨p,hp,rfl⟩,⟨p,hp,rfl⟩⟩) ?_
   rintro ⟨x,y⟩ ⟨⟨⟨x,a⟩,ha,he⟩,⟨⟨b,y⟩,hb,hf⟩⟩
   change x = _ at he
   change y = _ at hf
@@ -6354,8 +6369,8 @@ theorem axisRank_lt_of_ssubset {S T : Set ℝ} (hS : S.Nonempty) (hTc : Convex �
       exfalso
       obtain ⟨x,hx⟩ := hS
       have hx' := h.le hx
-      rw [hT,Set.mem_singleton_iff] at hx'
-      exact h.not_ge (hT ▸ Set.singleton_subset_iff.mpr (hx' ▸ hx))
+      rw [hT,x2] at hx'
+      exact h.not_ge (hT ▸ xy.mpr (hx' ▸ hx))
   have hS' : S ≠ axis := fun hs => h.ne (hs.trans hT.symm)
   simp [axisRank,hS',hT]
 
@@ -6369,8 +6384,8 @@ theorem rank_strict {S T : Set (ℝ × ℝ)} (hS : S.Nonempty) (hSc : Convex ℝ
     (hst : S ⊂ T) : rank S < rank T := by
   have he₁ : Convex ℝ (Prod.fst '' T) := hTc.linear_image (LinearMap.fst ℝ ℝ ℝ)
   have he₂ : Convex ℝ (Prod.snd '' T) := hTc.linear_image (LinearMap.snd ℝ ℝ ℝ)
-  have hl₁ : Prod.fst '' S ⊆ Prod.fst '' T := Set.image_mono hst.le
-  have hl₂ : Prod.snd '' S ⊆ Prod.snd '' T := Set.image_mono hst.le
+  have hl₁ : Prod.fst '' S ⊆ Prod.fst '' T := xp hst.le
+  have hl₂ : Prod.snd '' S ⊆ Prod.snd '' T := xp hst.le
   have hr₁ : axisRank (Prod.fst '' S) ≤ axisRank (Prod.fst '' T) := by
     by_cases e : Prod.fst '' S = Prod.fst '' T
     · rw [e]
@@ -6393,13 +6408,13 @@ end RectangleFaces
 
 
 private def boxPull (g : GaussBasis) (x : ℝ × ℝ) : GaussForm :=
-  squarePull g (Complex.equivRealProdCLM.symm x)
+  squarePull g (zm.symm x)
 
 private theorem boxPull_continuous (g : GaussBasis) : Continuous (boxPull g) :=
-  (squarePull_continuous g).comp Complex.equivRealProdCLM.symm.continuous
+  (squarePull_continuous g).comp zm.symm.continuous
 
-private theorem boxPull_injective (g : GaussBasis) : Function.Injective (boxPull g) :=
-  (squarePull_injective g).comp Complex.equivRealProdCLM.symm.injective
+private theorem boxPull_injective (g : GaussBasis) : zb (boxPull g) :=
+  (squarePull_injective g).comp zm.symm.injective
 
 private theorem boxPull_mix (g : GaussBasis) (x y : ℝ × ℝ) (r s : ℝ) (h : r+s=1) :
     boxPull g (r • x + s • y) = r • boxPull g x + s • boxPull g y := by
@@ -6408,14 +6423,14 @@ private theorem boxPull_mix (g : GaussBasis) (x y : ℝ × ℝ) (r s : ℝ) (h :
 
 private theorem boxPull_box (g : GaussBasis) : boxPull g '' RectangleFaces.box = squareCell g := by
   unfold squareCell boxPull
-  rw [← Set.image_image]
+  rw [← qm]
   congr 1
-  apply Set.Subset.antisymm
+  apply x6
   · rintro _ ⟨x,hx,rfl⟩
     exact ⟨abs_le.mpr hx.1,abs_le.mpr hx.2⟩
   · intro z hz
     refine ⟨(z.re,z.im),⟨abs_le.mp hz.1,abs_le.mp hz.2⟩,?_⟩
-    exact Complex.equivRealProdCLM.symm_apply_apply z
+    exact zm.symm_apply_apply z
 
 private theorem boxPull_image_preimage (g : GaussBasis) {S : Set GaussForm} (h : S ⊆ squareCell g) :
     boxPull g '' (boxPull g ⁻¹' S) = S :=
@@ -6445,17 +6460,17 @@ private theorem spineFace_extreme_in_square (a : SpineFace) (g : GaussBasis)
     (h : a.val ⊆ squareCell g) : IsExtreme ℝ (squareCell g) a.val := by
   obtain ⟨k,hk⟩ := a.property.2.2
   have h' : a.val ⊆ squareCell g ∩ squareCell k := fun _ e => ⟨h e,hk.subset e⟩
-  exact (squareCell_inter_extreme g k).trans (hk.mono Set.inter_subset_right h')
+  exact (squareCell_inter_extreme g k).trans (hk.mono j1 h')
 
 private def axisFaces : Set (Set ℝ) :=
   {RectangleFaces.axis, {-(1/2 : ℝ)}, {(1/2 : ℝ)}}
 
 private theorem axisFaces_finite : axisFaces.Finite := by
   unfold axisFaces
-  exact Set.Finite.insert _ (Set.Finite.insert _ (Set.finite_singleton _))
+  exact qv.insert _ (qv.insert _ (Set.finite_singleton _))
 
 private theorem axisFaces_compact {S : Set ℝ} (h : S ∈ axisFaces) : IsCompact S := by
-  simp only [axisFaces,Set.mem_insert_iff,Set.mem_singleton_iff] at h
+  simp only [axisFaces,jd,x2] at h
   rcases h with rfl | rfl | rfl
   · exact isCompact_Icc
   · exact isCompact_singleton
@@ -6491,7 +6506,7 @@ private theorem spineFace_compact (a : SpineFace) : IsCompact a.val := by
 private theorem spineFaces_in_square_finite (g : GaussBasis) :
     {a : SpineFace | a.val ⊆ squareCell g}.Finite := by
   let f (p : Set ℝ × Set ℝ) := boxPull g '' (p.1 ×ˢ p.2)
-  apply Set.Finite.of_finite_image (f := Subtype.val) _ Subtype.val_injective.injOn
+  apply qv.of_finite_image (f := Subtype.val) _ Subtype.val_injective.injOn
   exact ((axisFaces_finite.prod axisFaces_finite).image f).subset (by
     rintro _ ⟨a,ha,rfl⟩
     obtain ⟨S,hS,T,hT,he⟩ := spineFace_chart a g ha
@@ -6555,22 +6570,22 @@ private def containingFaces (Q : SquareSpine) := {a : SpineFace // Q.val ∈ a.v
 
 private theorem containingFaces_nonempty (Q : SquareSpine) : Nonempty (containingFaces Q) := by
   have hQ : Q.val ∈ ⋃ g, squareCell g := squareSpine_eq_iUnion ▸ Q.property
-  obtain ⟨g,hg⟩ := Set.mem_iUnion.mp hQ
+  obtain ⟨g,hg⟩ := q5.mp hQ
   exact ⟨⟨squareAsFace g,hg⟩⟩
 
 private def faceAt (Q : SquareSpine) : SpineFace := by
   let C := ⋂ a : containingFaces Q, a.val.val
-  have hQ : Q.val ∈ C := Set.mem_iInter.mpr fun a => a.property
+  have hQ : Q.val ∈ C := xg.mpr fun a => a.property
   refine ⟨C,⟨Q.val,hQ⟩,convex_iInter fun a => a.val.property.2.1,?_⟩
   have hB := (containingFaces_nonempty Q).some
   obtain ⟨g,hg⟩ := hB.val.property.2.2
   refine ⟨g,hg.trans ?_⟩
   refine ⟨Set.iInter_subset _ hB,?_⟩
   intro x hx y hy z hz hxyz
-  apply Set.mem_iInter.mpr
+  apply xg.mpr
   intro a
-  have hza := Set.mem_iInter.mp hz a
-  have hzb := Set.mem_iInter.mp hz hB
+  have hza := xg.mp hz a
+  have hzb := xg.mp hz hB
   obtain ⟨c,hc,he,_⟩ := spineFace_inter hB.val a.val ⟨z,hzb,hza⟩
   have hz' : z ∈ c.val := hc.symm ▸ (show z ∈ hB.val.val ∩ a.val.val from ⟨hzb,hza⟩)
   have hx' : x ∈ hB.val.val ∩ a.val.val := hc ▸ he.left_mem_of_mem_openSegment hx hy hz' hxyz
@@ -6597,7 +6612,7 @@ private theorem faceAt_monotone_near (Q : SquareSpine) :
         exact hnh.mono fun _ hm _ => hm)
   filter_upwards [hU,he] with R hRU hR
   intro x hx
-  apply Set.mem_iInter.mpr
+  apply xg.mpr
   intro a
   have ha : a.val ∈ B := ⟨R,a.property,hRU⟩
   have hQa : Q.val ∈ a.val.val := by
@@ -6607,7 +6622,7 @@ private theorem faceAt_monotone_near (Q : SquareSpine) :
 
 private theorem axisFaces_reflection {X : Set ℝ} (hX : X ∈ axisFaces) :
     ∃ r ∈ X, ∀ x ∈ X, 2*r-x ∈ X := by
-  simp only [axisFaces,Set.mem_insert_iff,Set.mem_singleton_iff] at hX
+  simp only [axisFaces,jd,x2] at hX
   rcases hX with rfl | rfl | rfl
   · refine ⟨0,⟨by norm_num,by norm_num⟩,?_⟩
     intro x hx
@@ -6616,7 +6631,7 @@ private theorem axisFaces_reflection {X : Set ℝ} (hX : X ∈ axisFaces) :
   all_goals
     refine ⟨_,rfl,?_⟩
     intro x hx
-    rw [Set.mem_singleton_iff] at hx ⊢
+    rw [x2] at hx ⊢
     rw [hx]
     ring
 
@@ -6643,7 +6658,7 @@ private theorem facePoint_mem (a : SpineFace) : (facePoint a).val ∈ a.val :=
 private theorem faceAt_facePoint (a : SpineFace) : faceAt (facePoint a) = a := by
   have he := faceAt_le (facePoint a) a (facePoint_mem a)
   apply Subtype.ext
-  refine Set.Subset.antisymm he ?_
+  refine x6 he ?_
   intro x hx
   obtain ⟨y,hy,hxy⟩ := (spineFace_has_center a).choose_spec.2 x hx
   exact (spineFace_subface _ _ he).left_mem_of_mem_openSegment hx hy
@@ -6652,7 +6667,7 @@ private theorem faceAt_facePoint (a : SpineFace) : faceAt (facePoint a) = a := b
 private abbrev HermitianCoord := ℝ × ℂ × ℝ
 
 private def hermitianEval (p : HermitianCoord) (a b : ℂ) : ℝ :=
-  p.1 * Complex.normSq a + p.2.2 * Complex.normSq b + 2 * (p.2.1 * b * star a).re
+  p.1 * z1 a + p.2.2 * z1 b + 2 * (p.2.1 * b * star a).re
 
 private def hermitianForm (p : HermitianCoord) (v : GaussPair) :=
   hermitianEval p (GaussianInt.toComplex v.1) (GaussianInt.toComplex v.2)
@@ -6663,8 +6678,8 @@ private def positiveForms : Set HermitianCoord :=
 private theorem hermitianEval_mix (p q : HermitianCoord) (r s : ℝ) (a b : ℂ) :
     hermitianEval (r • p + s • q) a b = r * hermitianEval p a b + s * hermitianEval q a b := by
   simp only [hermitianEval,Prod.smul_fst,Prod.smul_snd,Prod.fst_add,Prod.snd_add,
-    smul_eq_mul,Complex.smul_re,Complex.smul_im,Complex.add_re,Complex.add_im,
-    Complex.mul_re,Complex.mul_im]
+    smul_eq_mul,qr,qs,zq,zx,
+    Complex.mul_re,zl]
   ring
 
 private theorem positiveForms_convex : Convex ℝ positiveForms := by
@@ -6677,14 +6692,14 @@ private theorem positiveForms_convex : Convex ℝ positiveForms := by
   · exact add_pos_of_pos_of_nonneg (mul_pos he (hp a b hab)) (mul_nonneg hs (hq a b hab).le)
 
 private def hermitianFromChart (r : ℝ) (p : ℂ × ℝ) : HermitianCoord :=
-  (r, r • p.1, r * (Complex.normSq p.1 + p.2))
+  (r, r • p.1, r * (z1 p.1 + p.2))
 
 private theorem hermitianEval_fromChart (r : ℝ) (p : ℂ × ℝ) (a b : ℂ) :
     hermitianEval (hermitianFromChart r p) a b =
-      r * (Complex.normSq (a + p.1*b) + p.2 * Complex.normSq b) := by
-  simp only [hermitianEval,hermitianFromChart,Complex.normSq_apply,Complex.add_re,Complex.add_im,
-    Complex.mul_re,Complex.mul_im,Complex.star_def,Complex.conj_re,Complex.conj_im,
-    Complex.smul_re,Complex.smul_im,smul_eq_mul]
+      r * (z1 (a + p.1*b) + p.2 * z1 b) := by
+  simp only [hermitianEval,hermitianFromChart,zc,zq,zx,
+    Complex.mul_re,zl,xz,qt,qu,
+    Complex.smul_re,qs,smul_eq_mul]
   ring
 
 private theorem hermitianForm_fromChart (r : ℝ) (p : ℂ × ℝ) (v : GaussPair) :
@@ -6697,16 +6712,16 @@ private theorem hermitianFromChart_positive {r : ℝ} (hr : 0 < r) (p : Positive
   rw [hermitianEval_fromChart]
   apply mul_pos hr
   by_cases hb : b = 0
-  · simpa [hb] using Complex.normSq_pos.mpr (hab.resolve_right (fun h => h hb))
-  · exact add_pos_of_nonneg_of_pos (Complex.normSq_nonneg _) (mul_pos p.property
-      (Complex.normSq_pos.mpr hb))
+  · simpa [hb] using xd.mpr (hab.resolve_right (fun h => h hb))
+  · exact add_pos_of_nonneg_of_pos (zj _) (mul_pos p.property
+      (xd.mpr hb))
 
 private theorem hermitian_positive_first (p : positiveForms) : 0 < p.val.1 := by
   have h := p.property 1 0 (Or.inl one_ne_zero)
   simpa [hermitianEval] using h
 
 private def hermitianChartVal (p : HermitianCoord) : ℂ × ℝ :=
-  ((p.1⁻¹ : ℝ) • p.2.1, p.2.2 / p.1 - Complex.normSq ((p.1⁻¹ : ℝ) • p.2.1))
+  ((p.1⁻¹ : ℝ) • p.2.1, p.2.2 / p.1 - z1 ((p.1⁻¹ : ℝ) • p.2.1))
 
 private theorem hermitianFromChart_inverse (p : HermitianCoord) (hp : p.1 ≠ 0) :
     hermitianFromChart p.1 (hermitianChartVal p) = p := by
@@ -6715,8 +6730,8 @@ private theorem hermitianFromChart_inverse (p : HermitianCoord) (hp : p.1 ≠ 0)
   · change p.1 • (p.1⁻¹ • p.2.1) = p.2.1
     rw [smul_smul,mul_inv_cancel₀ hp,one_smul]
   · change p.1 * (_ + (p.2.2 / p.1 - _)) = p.2.2
-    have he : Complex.normSq (p.1⁻¹ • p.2.1) +
-        (p.2.2 / p.1 - Complex.normSq (p.1⁻¹ • p.2.1)) = p.2.2/p.1 := by ring
+    have he : z1 (p.1⁻¹ • p.2.1) +
+        (p.2.2 / p.1 - z1 (p.1⁻¹ • p.2.1)) = p.2.2/p.1 := by ring
     simp only [hermitianChartVal] 
     rw [he,← mul_div_assoc,mul_div_cancel_left₀ _ hp]
 
@@ -6726,7 +6741,7 @@ private def hermitianChart (p : positiveForms) : PositiveChart :=
     have he := p.property (-(hermitianChartVal p.val).1) 1 (Or.inr one_ne_zero)
     conv at he => rhs; arg 1; rw [← hermitianFromChart_inverse p.val hr.ne']
     rw [hermitianEval_fromChart] at he
-    simp only [mul_one,neg_add_cancel,Complex.normSq_zero,Complex.normSq_one,zero_add] at he
+    simp only [mul_one,neg_add_cancel,xb,xu,zero_add] at he
     exact pos_of_mul_pos_right he hr.le⟩
 
 private theorem hermitianChart_continuous : Continuous hermitianChart := by
@@ -6736,7 +6751,7 @@ private theorem hermitianChart_continuous : Continuous hermitianChart := by
       (continuous_fst.comp (continuous_snd.comp continuous_subtype_val))
   have ht : Continuous (fun p : positiveForms => (hermitianChartVal p.val).2) :=
     ((continuous_snd.comp (continuous_snd.comp continuous_subtype_val)).div hp
-      (fun p => (hermitian_positive_first p).ne')).sub (Complex.continuous_normSq.comp hz)
+      (fun p => (hermitian_positive_first p).ne')).sub (x9.comp hz)
   exact (hz.prodMk ht).subtype_mk _
 
 private def hermitianRetract (p : positiveForms) : SquareSpine :=
@@ -6756,18 +6771,18 @@ private theorem hermitianInclude_eval (Q : SquareSpine) (v : GaussPair) :
   rw [hermitianForm_fromChart,← div_eq_inv_mul]
   exact congrFun (formChart_inverse (squareInclude Q)) v
 
-private theorem hermitianForm_injective : Function.Injective hermitianForm := by
+private theorem hermitianForm_injective : zb hermitianForm := by
   intro p q h
   have h₀ := congrFun h (1,0)
   have h₁ := congrFun h (0,1)
   have h₂ := congrFun h (1,1)
-  have hi : GaussianInt.toComplex (⟨0,1⟩ : GaussianInt) = Complex.I := by
+  have hi : GaussianInt.toComplex (⟨0,1⟩ : GaussianInt) = z7 := by
     norm_num [GaussianInt.toComplex_def']
   have h₃ := congrFun h (⟨0,1⟩,1)
-  simp [hermitianForm,hermitianEval,hi,Complex.mul_re,Complex.mul_im,Complex.star_def] at h₀ h₁ h₂ h₃
+  simp [hermitianForm,hermitianEval,hi,zk,zl,xz] at h₀ h₁ h₂ h₃
   apply Prod.ext h₀
   apply Prod.ext _ h₁
-  apply Complex.ext <;> linarith
+  apply xe <;> linarith
 
 private theorem hermitianRetract_fixes (Q : SquareSpine) : hermitianRetract (hermitianInclude Q) = Q := by
   have h (p : PositiveChart) (r : ℝ) (hr : 0 < r) :
@@ -6776,7 +6791,7 @@ private theorem hermitianRetract_fixes (Q : SquareSpine) : hermitianRetract (her
     apply Prod.ext
     · change r⁻¹ • (r • p.val.1) = _
       rw [smul_smul,inv_mul_cancel₀ hr.ne',one_smul]
-    · change r * (Complex.normSq p.val.1 + p.val.2) / r -
+    · change r * (z1 p.val.1 + p.val.2) / r -
         Complex.normSq (r⁻¹ • (r • p.val.1)) = _
       rw [smul_smul,inv_mul_cancel₀ hr.ne',one_smul,mul_div_cancel_left₀ _ hr.ne']
       ring
@@ -6809,14 +6824,14 @@ private theorem face_rel_of_mem {l : List SpineFace}
   induction l with
   | nil => simp at ha
   | cons c l ih =>
-    rw [List.pairwise_cons] at hl
-    rcases List.mem_cons.mp ha with hac | hat
+    rw [zh] at hl
+    rcases zp.mp ha with hac | hat
     · rw [hac]
-      rcases List.mem_cons.mp hb with hbc | hbt
+      rcases zp.mp hb with hbc | hbt
       · rw [hbc]
         exact Or.inl Subset.rfl
       · exact Or.inl (hl.1 _ hbt)
-    · rcases List.mem_cons.mp hb with hbc | hbt
+    · rcases zp.mp hb with hbc | hbt
       · rw [hbc]
         exact Or.inr (hl.1 _ hat)
       · exact ih hl.2 hat hbt
@@ -6919,18 +6934,18 @@ private theorem subdivMeet_weak {R : Type*} [CommRing R] {l m : List SpineFace}
     (hm : m ∈ (GeometricLists.subdivSimplex faceMeet l : GeometricLists.Chains R SpineFace).support) :
     m.Pairwise (fun a b => a.val ⊆ b.val) := by
   generalize hn : l.length = n
-  induction n using Nat.strongRecOn generalizing l m with
+  induction n using xc generalizing l m with
   | ind n ih =>
     by_cases hnil : l = []
     · subst l
       have h := GeometricLists.mem_support_subdivSimplex faceMeet hm
-      have he : m = [] := List.length_eq_zero_iff.mp h
+      have he : m = [] := xf.mp h
       simp [he]
     · obtain ⟨i,t,ht,rfl⟩ := GeometricLists.mem_support_subdiv_step faceMeet hnil hm
-      have hsub : (l.eraseIdx ↑i).Sublist l := List.eraseIdx_sublist _ _
-      have he := List.length_eraseIdx_add_one i.isLt
+      have hsub : (l.eraseIdx ↑i).Sublist l := x3 _ _
+      have he := zn i.isLt
       have hi : (l.eraseIdx ↑i).length < n := by omega
-      apply List.pairwise_cons.mpr
+      apply zh.mpr
       refine ⟨?_,ih _ hi (compatibleFaces_sublist hl hsub) ht rfl⟩
       intro a ha
       obtain ⟨k,hk,hk',rfl⟩ := GeometricLists.mem_subdivSimplex_center faceMeet ht ha
@@ -6953,7 +6968,7 @@ private theorem faces_retract_small_simplices
   obtain ⟨v,hv⟩ := he q hq
   refine ⟨(hermitianRetract v).val,?_⟩
   intro a ha
-  obtain ⟨x,hx,rfl⟩ := List.mem_map.mp ha
+  obtain ⟨x,hx,rfl⟩ := xn.mp ha
   exact (interior_subset (hv (hl x hx))) (mem_faceAt (hermitianRetract v))
 
 open GeometricLists
@@ -6972,9 +6987,9 @@ theorem faceMeet_mem_flag {k l : List SpineFace} (hl : l.Pairwise (· ≤ ·))
       · obtain ⟨a,ha,ham⟩ := ih ht (fun x hx => hsub (by simp [hx]))
         rcases face_rel_of_mem hl (hsub (by simp : b ∈ b :: t))
           (hsub (by simp [ha] : a ∈ b :: t)) with h | h
-        · exact ⟨b,by simp,fun x hx => (List.mem_cons.mp hx).elim
+        · exact ⟨b,by simp,fun x hx => (zp.mp hx).elim
             (fun e => e ▸ le_rfl) (fun hxt => le_trans h (ham x hxt))⟩
-        · exact ⟨a,by simp [ha],fun x hx => (List.mem_cons.mp hx).elim
+        · exact ⟨a,by simp [ha],fun x hx => (zp.mp hx).elim
             (fun e => e.symm ▸ h) (ham x)⟩
   obtain ⟨a,ha,ham⟩ := hmin
   have hc : compatibleFaces k := by
@@ -6983,7 +6998,7 @@ theorem faceMeet_mem_flag {k l : List SpineFace} (hl : l.Pairwise (· ≤ ·))
   have he : faceMeet k = a := by
     apply Subtype.ext
     rw [faceMeet_val hk hc]
-    exact Set.Subset.antisymm (fun x hx => hx a ha) (fun x hx b hb => ham b hb hx)
+    exact x6 (fun x hx => hx a ha) (fun x hx b hb => ham b hb hx)
   exact he.symm ▸ hsub ha
 
 def faceCoordinate (a : SpineFace) : HermitianCoord :=
@@ -7020,7 +7035,7 @@ theorem rounded_support {c : Chains R HermitianCoord} {m : List SpineFace}
   obtain ⟨hm,hs⟩ := mem_support_strictProj hm
   obtain ⟨k,hk,hm⟩ := mem_support_lin (subdivSimplex faceMeet) hm
   obtain ⟨l,hl,rfl⟩ := mem_support_relabel _ hk
-  exact ⟨hs,l,hl,(mem_support_subdivSimplex faceMeet hm).trans (List.length_map _),
+  exact ⟨hs,l,hl,(mem_support_subdivSimplex faceMeet hm).trans (qn _),
     fun _ ha => mem_subdivSimplex_center faceMeet hm ha⟩
 
 def roundFlag (j : ℕ) : Chains R SpineFace →ₗ[R] Chains R SpineFace :=
@@ -7032,20 +7047,20 @@ theorem roundFlag_round_support (j : ℕ) {l : List SpineFace} (hl : l.Pairwise 
     m.length = l.length ∧ (m.map roundFace) ⊆ l := by
   rw [relabel_single] at hm
   obtain ⟨k,hk,hlen,hh⟩ := roundsLinear_support j _ hm
-  have he := Finset.mem_singleton.mp (Finsupp.support_single_subset hk)
+  have he := zy.mp (Finsupp.support_single_subset hk)
   subst k
-  refine ⟨hlen.trans (List.length_map _),?_⟩
+  refine ⟨hlen.trans (qn _),?_⟩
   intro a ha
-  obtain ⟨x,hx,rfl⟩ := List.mem_map.mp ha
+  obtain ⟨x,hx,rfl⟩ := xn.mp ha
   have hsub : {x | x ∈ l.map faceCoordinate} ⊆ positiveForms := by
     intro y hy
-    obtain ⟨b,_,rfl⟩ := List.mem_map.mp hy
+    obtain ⟨b,_,rfl⟩ := xn.mp hy
     exact (hermitianInclude (facePoint b)).property
   have hhx := hh (subset_convexHull ℝ _ hx)
   have hpos : x ∈ positiveForms := convexHull_min hsub positiveForms_convex hhx
   rw [roundFace_pos (⟨x,hpos⟩ : positiveForms)]
   exact hermitianHull_retract l hl (convexHull_mono
-    (fun y hy => List.mem_map.mp hy) hhx)
+    (fun y hy => xn.mp hy) hhx)
 
 theorem roundFlag_supported (j : ℕ) {l m : List SpineFace} (hl : l.Pairwise (· < ·))
     (hm : m ∈ (roundFlag j (Finsupp.single l (1 : R))).support) : m = l := by
@@ -7076,9 +7091,9 @@ theorem roundFlag_boundary_single (j : ℕ) {l : List SpineFace} (hl : l.Pairwis
   | cons a l =>
     obtain ⟨x,hx⟩ := a.property.1
     refine ⟨x,fun b hb => ?_⟩
-    obtain rfl | hb := List.mem_cons.mp (hsub hb)
+    obtain rfl | hb := zp.mp (hsub hb)
     · exact hx
-    · exact (List.pairwise_cons.mp hl).1 b hb hx
+    · exact (zh.mp hl).1 b hb hx
 
 -- The carrier condition forces the image to be supported on the original flag.
 -- Its first face has coefficient one, which determines the remaining coefficient.
@@ -7093,7 +7108,7 @@ theorem roundFlag_single (j : ℕ) {l : List SpineFace} (hl : l.Pairwise (· < �
       change subdiv mean (roundsLinear j (Finsupp.single [] 1)) = _
       rw [ih,subdiv_single,one_smul,subdivSimplex,dif_pos rfl]
   generalize he : l.length = n
-  induction n using Nat.strongRecOn generalizing l with
+  induction n using xc generalizing l with
   | ind n ih =>
     cases l with
     | nil =>
@@ -7115,11 +7130,11 @@ theorem roundFlag_single (j : ℕ) {l : List SpineFace} (hl : l.Pairwise (· < �
         apply linear_agree (roundFlag j) LinearMap.id _
         intro m hm
         obtain ⟨k,hk,i,rfl⟩ := mem_support_boundary hm
-        have hk' := Finset.mem_singleton.mp (Finsupp.support_single_subset hk)
+        have hk' := zy.mp (Finsupp.support_single_subset hk)
         subst k
-        exact ih _ (by have := List.length_eraseIdx_add_one i.isLt; omega)
-          (hl.sublist (List.eraseIdx_sublist _ _)) rfl
-      have ha : a ∉ l := fun ha => lt_irrefl a ((List.pairwise_cons.mp hl).1 _ ha)
+        exact ih _ (by have := zn i.isLt; omega)
+          (hl.sublist (x3 _ _)) rfl
+      have ha : a ∉ l := fun ha => lt_irrefl a ((zh.mp hl).1 _ ha)
       have hcoeff := congrArg (fun v : Chains R SpineFace => v l) hb
       rw [hc,boundary_single,boundary_single,one_smul,Finsupp.smul_apply,
         boundarySimplex_tail _ _ ha,smul_eq_mul,mul_one] at hcoeff
@@ -7135,8 +7150,8 @@ theorem boundary_isFlagChain {n : ℕ} {c : Chains R SpineFace}
   intro m hm
   obtain ⟨l,hl,i,rfl⟩ := mem_support_boundary hm
   obtain ⟨hn,hs⟩ := hc l hl
-  have hi := List.length_eraseIdx_add_one i.isLt
-  exact ⟨by omega,hs.sublist (List.eraseIdx_sublist _ _)⟩
+  have hi := zn i.isLt
+  exact ⟨by omega,hs.sublist (x3 _ _)⟩
 
 -- Subdivide a cone in the convex space of positive forms until each rounded
 -- simplex lies in the domain of the face-intersection subdivision.
@@ -7154,9 +7169,9 @@ theorem flagChain_fill {n : ℕ} {c : Chains R SpineFace}
     obtain ⟨k,hk,rfl⟩ := mem_support_relabel _ hm
     refine ⟨by simp [(hc k hk).1, Nat.add_comm],?_⟩
     intro x hx
-    obtain rfl | hx := List.mem_cons.mp hx
+    obtain rfl | hx := zp.mp hx
     · exact (hermitianInclude (facePoint (squareAsFace 1))).property
-    · obtain ⟨t,_,rfl⟩ := List.mem_map.mp hx
+    · obtain ⟨t,_,rfl⟩ := xn.mp hx
       exact (hermitianInclude (facePoint t)).property
   let T : Finset HermitianCoord := b.support.biUnion List.toFinset
   let S := convexHull ℝ (↑T : Set HermitianCoord)
@@ -7164,10 +7179,10 @@ theorem flagChain_fill {n : ℕ} {c : Chains R SpineFace}
   have hpos : S ⊆ positiveForms := by
     apply convexHull_min _ positiveForms_convex
     intro x hx
-    obtain ⟨l,hl,hx⟩ := Finset.mem_biUnion.mp hx
-    exact (hverts l hl).2 x (List.mem_toFinset.mp hx)
+    obtain ⟨l,hl,hx⟩ := jg.mp hx
+    exact (hverts l hl).2 x (jl.mp hx)
   have hls (l : List HermitianCoord) (hl : l ∈ b.support) : listHull l ⊆ S :=
-    convexHull_mono (fun x hx => Finset.mem_biUnion.mpr ⟨l,hl,List.mem_toFinset.mpr hx⟩)
+    convexHull_mono (fun x hx => jg.mpr ⟨l,hl,jl.mpr hx⟩)
   let K := (Subtype.val : positiveForms → HermitianCoord) ⁻¹' S
   have hK : IsCompact K := Topology.IsEmbedding.subtypeVal.isInducing.isCompact_preimage'
     hS (fun x hx => ⟨⟨x,hpos hx⟩,rfl⟩)
@@ -7193,9 +7208,9 @@ theorem flagChain_fill {n : ℕ} {c : Chains R SpineFace}
     cases l with
     | nil => exact ⟨0,by simp⟩
     | cons x xs =>
-      let q : positiveForms := ⟨x,hp x List.mem_cons_self⟩
+      let q : positiveForms := ⟨x,hp x xt⟩
       let lp : List positiveForms := (x :: xs).attach.map (fun y => ⟨y.val,hp y.val y.property⟩)
-      have hq : q ∈ K := hull (subset_convexHull ℝ _ List.mem_cons_self)
+      have hq : q ∈ K := hull (subset_convexHull ℝ _ xt)
       have he : lp.map (faceAt ∘ hermitianRetract) = (x :: xs).map roundFace := by
         simp only [lp,List.map_map]
         rw [← List.attach_map_val (l := x :: xs)]
@@ -7205,8 +7220,8 @@ theorem flagChain_fill {n : ℕ} {c : Chains R SpineFace}
       rw [← he]
       apply hsmall q hq lp
       intro y hy
-      obtain ⟨z,_,rfl⟩ := List.mem_map.mp hy
-      exact (hdiam _ z.property _ List.mem_cons_self).trans_lt hj
+      obtain ⟨z,_,rfl⟩ := xn.mp hy
+      exact (hdiam _ z.property _ xt).trans_lt hj
   refine ⟨rounded b',?_,?_⟩
   · intro l hl
     obtain ⟨hs,m,hm,hlen,_⟩ := rounded_support hl
@@ -7228,43 +7243,43 @@ theorem flagChain_four_zero {c : Chains R SpineFace} (hc : IsFlagChain 4 c) : c 
   obtain ⟨a,b,c,d,rfl⟩ : ∃ a b c d, l = [a,b,c,d] := by
     match l with
     | a :: b :: c :: d :: t =>
-      have ht : t = [] := List.length_eq_zero_iff.mp (by simpa using hn)
+      have ht : t = [] := xf.mp (by simpa using hn)
       exact ⟨a,b,c,d,by rw [ht]⟩
     | [] | [_] | [_,_] | [_,_,_] => simp at hn
-  have h₁ := List.pairwise_cons.mp hs
-  have h₂ := List.pairwise_cons.mp h₁.2
-  have h₃ := List.pairwise_cons.mp h₂.2
+  have h₁ := zh.mp hs
+  have h₂ := zh.mp h₁.2
+  have h₃ := zh.mp h₂.2
   exact spineFace_no_four a b c d (h₁.1 b (by simp)) (h₂.1 c (by simp)) (h₃.1 d (by simp))
 
 def gaussBasisHom : GaussSL.{u} →* GaussBasis :=
-  Matrix.SpecialLinearGroup.toGL.comp (Matrix.SpecialLinearGroup.map ULift.ringEquiv.toRingHom)
+  Matrix.SpecialLinearGroup.toGL.comp (z3.map ULift.ringEquiv.toRingHom)
 
-theorem gaussBasisHom_injective : Function.Injective gaussBasisHom.{u} := by
+theorem gaussBasisHom_injective : zb gaussBasisHom.{u} := by
   intro x y h
-  have e := Matrix.SpecialLinearGroup.toGL_injective h
+  have e := q4 h
   apply Subtype.ext
-  apply Matrix.ext
+  apply x5
   intro i j
   exact ULift.ringEquiv.injective
-    (congrArg (fun m : Matrix.SpecialLinearGroup (Fin 2) GaussianInt => m.val i j) e)
+    (congrArg (fun m : z3 (Fin 2) GaussianInt => m.val i j) e)
 
 abbrev SpineFlag (n : ℕ) :=
   ULift.{u} {l : List SpineFace // l.length = n ∧ l.Pairwise (· < ·)}
 
 def flagList {n : ℕ} (t : SpineFlag.{u} n) : List SpineFace := t.down.val
 
-theorem flagList_injective {n : ℕ} : Function.Injective (@flagList.{u} n) := by
+theorem flagList_injective {n : ℕ} : zb (@flagList.{u} n) := by
   intro t v h
   apply ULift.ext
   exact Subtype.ext h
 
 theorem face_smul_lt (g : GaussBasis) {a b : SpineFace} (h : a < b) : g • a < g • b := by
-  refine lt_of_le_of_ne (show g • a ≤ g • b from Set.image_mono h.le) ?_
+  refine lt_of_le_of_ne (show g • a ≤ g • b from xp h.le) ?_
   exact fun e => h.ne (MulAction.injective g e)
 
 instance {n : ℕ} : MulAction GaussSL.{u} (SpineFlag.{u} n) where
   smul g t := ULift.up ⟨(flagList t).map (gaussBasisHom g • ·),
-    (List.length_map _).trans t.down.property.1,
+    (qn _).trans t.down.property.1,
     List.pairwise_map.mpr (t.down.property.2.imp fun h => face_smul_lt _ h)⟩
   one_smul t := flagList_injective (by
     change (flagList t).map (gaussBasisHom 1 • ·) = _
@@ -7288,7 +7303,7 @@ theorem flag_finite_stabilizer {n : ℕ} (t : SpineFlag.{u} (n+1)) :
       change (flagList t).map (gaussBasisHom g.val • ·) = flagList t at hh
       rw [he,List.map_cons] at hh
       exact (List.cons.inj hh).1⟩
-    exact Finite.of_injective f (fun x y h => Subtype.ext
+    exact zz f (fun x y h => Subtype.ext
       (gaussBasisHom_injective (congrArg Subtype.val h)))
 
 abbrev SpineRep (n : ℕ) : Rep (ULift.{u} ℚ) GaussSL.{u} :=
@@ -7315,7 +7330,7 @@ theorem flagLift_supported {n : ℕ} (c : SpineRep.{u} n) :
   classical
   intro l hl
   change l ∈ (Finsupp.mapDomain flagList (MonoidAlgebra.coeff c)).support at hl
-  obtain ⟨t,_,rfl⟩ := Finset.mem_image.mp (Finsupp.mapDomain_support hl)
+  obtain ⟨t,_,rfl⟩ := jr.mp (Finsupp.mapDomain_support hl)
   exact t.down.property
 
 theorem flagLift_restrict {n : ℕ} (c : Chains (ULift.{u} ℚ) SpineFace)
@@ -7378,7 +7393,7 @@ def flagAugmentation : SpineRep.{u} 1 ⟶ trivQ GaussSL.{u} := by
 theorem flagAugmentation_apply (c : SpineRep.{u} 1) :
     flagAugmentation.hom c = boundary (flagLift c) [] := rfl
 
-theorem flagAugmentation_surjective : Function.Surjective flagAugmentation.{u}.hom := by
+theorem flagAugmentation_surjective : xa flagAugmentation.{u}.hom := by
   intro q
   let t : SpineFlag.{u} 1 := ULift.up ⟨[squareAsFace 1],by simp⟩
   refine ⟨MonoidAlgebra.single t q,?_⟩
@@ -7438,13 +7453,13 @@ theorem flagAugmentation_exact :
     · apply Finsupp.notMem_support_iff.mp
       intro hl
       have hn := (boundary_isFlagChain (flagLift_supported c) l hl).1
-      exact h (List.length_eq_zero_iff.mp hn)
+      exact h (xf.mp hn)
   obtain ⟨d,hd,he⟩ := flagChain_fill (flagLift_supported c) hz
   refine ⟨flagRestrict d,flagLift_injective ?_⟩
   change flagLift ((flagDifferential 1).hom (flagRestrict d)) = flagLift c
   rw [flagLift_differential,flagLift_restrict _ hd,he]
 
-theorem flagDifferential_top_injective : Function.Injective (flagDifferential.{u} 2).hom := by
+theorem flagDifferential_top_injective : zb (flagDifferential.{u} 2).hom := by
   apply (LinearMap.ker_eq_bot.mp ?_)
   rw [LinearMap.ker_eq_bot']
   intro c hc
@@ -7458,7 +7473,7 @@ theorem flagDifferential_top_injective : Function.Injective (flagDifferential.{u
 private theorem gaussian_sl_vanishing :
     Subsingleton (groupHomology (trivQ GaussSL.{u}) 3) := by
   letI : CharZero (ULift.{u} ℚ) :=
-    ⟨fun _ _ h => Nat.cast_injective (congrArg ULift.down h)⟩
+    ⟨fun _ _ h => xr (congrArg ULift.down h)⟩
   letI : Mono (flagDifferential.{u} 2) :=
     (Rep.mono_iff_injective _).2 flagDifferential_top_injective
   letI : Epi (flagAugmentation.{u}) :=
@@ -7478,7 +7493,7 @@ private theorem gaussian_rank_two_vanishing :
     rw [QuotientGroup.ker_mk']
     exact gaussCenterFinite
   letI : CharZero (ULift.{u} ℚ) :=
-    ⟨fun _ _ h => Nat.cast_injective (congrArg ULift.down h)⟩
+    ⟨fun _ _ h => xr (congrArg ULift.down h)⟩
   let I := homology_iso_of_finite_ker (k := ULift.{u} ℚ) f
     (QuotientGroup.mk'_surjective _) 3
   letI := gaussian_sl_vanishing.{u}

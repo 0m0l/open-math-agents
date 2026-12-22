@@ -1,3812 +1,3088 @@
 import OMAReductions.R_oeis_a233359_R1
+import Mathlib
 
-/-!
-# Proof for OEIS A233359 Reduction Step H1
+-- Proof of the bounded Lucas-number and distinct-partition check in A233359.
+-- Credit: @pankajarm
+-- Source: https://github.com/lefttosolve2/open-math-agents/blob/7c05c769c0ebc4179268cf539c883cf0f8cb6aa6/proofs/oeis-a232504.R1.H1.lean (via LTS Wiki)
+-- Source: https://github.com/lefttosolve2/open-math-agents/blob/7c05c769c0ebc4179268cf539c883cf0f8cb6aa6/proofs/oeis-a232504.R1.H1.lean#L284-L290 (via LTS Wiki)
+-- Source: https://github.com/lefttosolve2/open-math-agents/blob/7c05c769c0ebc4179268cf539c883cf0f8cb6aa6/proofs/oeis-a072849.lean#L154-L157 (via LTS Wiki)
+-- ECPP implementation and elementary prime step are adapted from A072849.
 
-Proves `OMA.R_oeis_a233359_R1.H1`: for every `1 < n <= 1000`, `0 < a n`,
-i.e., there exists `0 < k < n` such that `L k + q (n - k)` is prime.
+/- License for the Hex ECPP portions adapted above.
 
-Strategy:
-1. Relate `q m = (Nat.Partition.distincts m).card` to a linear `dpStepZip` dynamic
-   program and certify `q 0 .. q 975` across 8 kernel `decide +kernel` checkpoints.
-2. Certify all 1,485 prime nodes (`>= 10^6`) bottom-up via Brillhart-Lehmer-Selfridge
-   (`N <= F^3`) using binary-splitting `PsTree` groups backed by `pTbl`.
-3. Certify `n = 816` (`k = 422`, `89` digits) via `N + 1` Lucas matrix test using its
-   46-digit prime factor `Q | N + 1` (`Q` certified in `pTbl`).
-4. Verify all 998 remaining witnesses `(n, k, val, idx)` against `lucasFast` and `qFast`.
+                                 Apache License
+                           Version 2.0, January 2004
+                        http://www.apache.org/licenses/
+
+   TERMS AND CONDITIONS FOR USE, REPRODUCTION, AND DISTRIBUTION
+
+   1. Definitions.
+
+      "License" shall mean the terms and conditions for use, reproduction,
+      and distribution as defined by Sections 1 through 9 of this document.
+
+      "Licensor" shall mean the copyright owner or entity authorized by
+      the copyright owner that is granting the License.
+
+      "Legal Entity" shall mean the union of the acting entity and all
+      other entities that control, are controlled by, or are under common
+      control with that entity. For the purposes of this definition,
+      "control" means (i) the power, direct or indirect, to cause the
+      direction or management of such entity, whether by contract or
+      otherwise, or (ii) ownership of fifty percent (50%) or more of the
+      outstanding shares, or (iii) beneficial ownership of such entity.
+
+      "You" (or "Your") shall mean an individual or Legal Entity
+      exercising permissions granted by this License.
+
+      "Source" form shall mean the preferred form for making modifications,
+      including but not limited to software source code, documentation
+      source, and configuration files.
+
+      "Object" form shall mean any form resulting from mechanical
+      transformation or translation of a Source form, including but
+      not limited to compiled object code, generated documentation,
+      and conversions to other media types.
+
+      "Work" shall mean the work of authorship, whether in Source or
+      Object form, made available under the License, as indicated by a
+      copyright notice that is included in or attached to the work
+      (an example is provided in the Appendix below).
+
+      "Derivative Works" shall mean any work, whether in Source or Object
+      form, that is based on (or derived from) the Work and for which the
+      editorial revisions, annotations, elaborations, or other modifications
+      represent, as a whole, an original work of authorship. For the purposes
+      of this License, Derivative Works shall not include works that remain
+      separable from, or merely link (or bind by name) to the interfaces of,
+      the Work and Derivative Works thereof.
+
+      "Contribution" shall mean any work of authorship, including
+      the original version of the Work and any modifications or additions
+      to that Work or Derivative Works thereof, that is intentionally
+      submitted to Licensor for inclusion in the Work by the copyright owner
+      or by an individual or Legal Entity authorized to submit on behalf of
+      the copyright owner. For the purposes of this definition, "submitted"
+      means any form of electronic, verbal, or written communication sent
+      to the Licensor or its representatives, including but not limited to
+      communication on electronic mailing lists, source code control systems,
+      and issue tracking systems that are managed by, or on behalf of, the
+      Licensor for the purpose of discussing and improving the Work, but
+      excluding communication that is conspicuously marked or otherwise
+      designated in writing by the copyright owner as "Not a Contribution."
+
+      "Contributor" shall mean Licensor and any individual or Legal Entity
+      on behalf of whom a Contribution has been received by Licensor and
+      subsequently incorporated within the Work.
+
+   2. Grant of Copyright License. Subject to the terms and conditions of
+      this License, each Contributor hereby grants to You a perpetual,
+      worldwide, non-exclusive, no-charge, royalty-free, irrevocable
+      copyright license to reproduce, prepare Derivative Works of,
+      publicly display, publicly perform, sublicense, and distribute the
+      Work and such Derivative Works in Source or Object form.
+
+   3. Grant of Patent License. Subject to the terms and conditions of
+      this License, each Contributor hereby grants to You a perpetual,
+      worldwide, non-exclusive, no-charge, royalty-free, irrevocable
+      (except as stated in this section) patent license to make, have made,
+      use, offer to sell, sell, import, and otherwise transfer the Work,
+      where such license applies only to those patent claims licensable
+      by such Contributor that are necessarily infringed by their
+      Contribution(s) alone or by combination of their Contribution(s)
+      with the Work to which such Contribution(s) was submitted. If You
+      institute patent litigation against any entity (including a
+      cross-claim or counterclaim in a lawsuit) alleging that the Work
+      or a Contribution incorporated within the Work constitutes direct
+      or contributory patent infringement, then any patent licenses
+      granted to You under this License for that Work shall terminate
+      as of the date such litigation is filed.
+
+   4. Redistribution. You may reproduce and distribute copies of the
+      Work or Derivative Works thereof in any medium, with or without
+      modifications, and in Source or Object form, provided that You
+      meet the following conditions:
+
+      (a) You must give any other recipients of the Work or
+          Derivative Works a copy of this License; and
+
+      (b) You must cause any modified files to carry prominent notices
+          stating that You changed the files; and
+
+      (c) You must retain, in the Source form of any Derivative Works
+          that You distribute, all copyright, patent, trademark, and
+          attribution notices from the Source form of the Work,
+          excluding those notices that do not pertain to any part of
+          the Derivative Works; and
+
+      (d) If the Work includes a "NOTICE" text file as part of its
+          distribution, then any Derivative Works that You distribute must
+          include a readable copy of the attribution notices contained
+          within such NOTICE file, excluding those notices that do not
+          pertain to any part of the Derivative Works, in at least one
+          of the following places: within a NOTICE text file distributed
+          as part of the Derivative Works; within the Source form or
+          documentation, if provided along with the Derivative Works; or,
+          within a display generated by the Derivative Works, if and
+          wherever such third-party notices normally appear. The contents
+          of the NOTICE file are for informational purposes only and
+          do not modify the License. You may add Your own attribution
+          notices within Derivative Works that You distribute, alongside
+          or as an addendum to the NOTICE text from the Work, provided
+          that such additional attribution notices cannot be construed
+          as modifying the License.
+
+      You may add Your own copyright statement to Your modifications and
+      may provide additional or different license terms and conditions
+      for use, reproduction, or distribution of Your modifications, or
+      for any such Derivative Works as a whole, provided Your use,
+      reproduction, and distribution of the Work otherwise complies with
+      the conditions stated in this License.
+
+   5. Submission of Contributions. Unless You explicitly state otherwise,
+      any Contribution intentionally submitted for inclusion in the Work
+      by You to the Licensor shall be under the terms and conditions of
+      this License, without any additional terms or conditions.
+      Notwithstanding the above, nothing herein shall supersede or modify
+      the terms of any separate license agreement you may have executed
+      with Licensor regarding such Contributions.
+
+   6. Trademarks. This License does not grant permission to use the trade
+      names, trademarks, service marks, or product names of the Licensor,
+      except as required for describing the origin of the Work and
+      reproducing the content of the NOTICE file.
+
+   7. Disclaimer of Warranty. Unless required by applicable law or
+      agreed to in writing, Licensor provides the Work (and each
+      Contributor provides its Contributions) on an "AS IS" BASIS,
+      WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or
+      implied, including, without limitation, any warranties or conditions
+      of TITLE, NON-INFRINGEMENT, MERCHANTABILITY, or FITNESS FOR A
+      PARTICULAR PURPOSE. You are solely responsible for determining the
+      appropriateness of using or redistributing the Work and assume any
+      risks associated with Your exercise of permissions under this License.
+
+   8. Limitation of Liability. In no event and under no legal theory,
+      whether in tort (including negligence), contract, or otherwise,
+      unless required by applicable law (such as deliberate and grossly
+      negligent acts) or agreed to in writing, shall any Contributor be
+      liable to You for damages, including any direct, indirect, special,
+      incidental, or consequential damages of any character arising as a
+      result of this License or out of the use or inability to use the
+      Work (including but not limited to damages for loss of goodwill,
+      work stoppage, computer failure or malfunction, or any and all
+      other commercial damages or losses), even if such Contributor
+      has been advised of the possibility of such damages.
+
+   9. Accepting Warranty or Additional Liability. While redistributing
+      the Work or Derivative Works thereof, You may accept and charge a
+      fee for acceptance of support, warranty, indemnity, or other liability
+      obligations and/or rights consistent with this License. However, in
+      accepting such obligations, You may act only on Your own behalf
+      and on Your sole responsibility, not on behalf of any other Contributor,
+      and only if You agree to indemnify, defend, and hold each Contributor
+      harmless for any liability incurred by, or claims asserted against,
+      such Contributor by reason of your accepting any such warranty or
+      additional liability.
+
+   END OF TERMS AND CONDITIONS
+
+   APPENDIX: How to apply the Apache License to your work.
+
+      To apply the Apache License to your work, attach the following
+      boilerplate notice, with the fields enclosed by brackets "[]"
+      replaced with your own identifying information. (Don't include
+      the brackets!)  The text should be enclosed in the appropriate
+      comment syntax for the file format. We also recommend that a
+      file or class name and description of purpose be included on the
+      same "printed page" as the copyright notice for easier
+      identification within third-party archives.
+
+   Copyright [yyyy] [name of copyright owner]
+
+   Licensed under the Apache License, Version 2.0 (the "License");
+   you may not use this file except in compliance with the License.
+   You may obtain a copy of the License at
+
+       http://www.apache.org/licenses/LICENSE-2.0
+
+   Unless required by applicable law or agreed to in writing, software
+   distributed under the License is distributed on an "AS IS" BASIS,
+   WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or
+   implied. See the License for the specific language governing permissions and
+   limitations under the License.
+
 -/
 
-namespace OMA.P_oeis_a233359_R1_H1
 
-open OMA.S_oeis_a233359
+/-!
+Copyright (c) 2026 Lean FRO, LLC. All rights reserved.
+Authors of Hex ECPP computational replay and its soundness theorem: Kim Morrison.
+Adapted from the Apache-2.0 licensed leanprover/hex-ecpp and leanprover/hex-ecpp-theory.
+This adaptation computes missing inverse witnesses and uses the elementary point count.
+-/
 
-private def lucasFast : ℕ → ℕ → ℕ → ℕ
-  | 0, a, _ => a
-  | k + 1, a, b => lucasFast k b (a + b)
+namespace Hex.ECPP
 
-private lemma lucasFast_eq (k m : ℕ) : lucasFast k (L m) (L (m + 1)) = L (m + k) := by
-  induction k generalizing m with
-  | zero => simp [lucasFast]
-  | succ k ih =>
-    rw [lucasFast, add_comm (L m) (L (m + 1)), show L (m + 1) + L m = L (m + 2) from rfl, ih (m + 1)]
-    congr 1; omega
+def bitLength (n : ℕ) := n.log2 + 1
+theorem lt_two_pow_bitLength (n : ℕ) : n < 2 ^ bitLength n := by
+  simpa [bitLength, Nat.log2_eq_log_two] using (Nat.lt_pow_succ_log_self (by decide : 1 < 2) n)
 
-private lemma lucasFast_zero (k : ℕ) : lucasFast k 2 1 = L k := by
-  simpa [L] using lucasFast_eq k 0
 
-private def S (k target : ℕ) : Finset (Finset ℕ) :=
-  (Finset.Icc 1 k).powerset.filter (fun s => s.sum id = target)
+/-- Coordinates used when checking a primality certificate's scalar
+multiplication: either the point at infinity or a finite pair of natural
+numbers. Curve membership and reduced coordinates are checked separately. -/
+inductive Point where
+  | infinity
+  | affine (x y : Nat)
+deriving Repr, BEq, DecidableEq
 
-private def ways : ℕ → ℕ → ℕ
-  | 0, target => if target = 0 then 1 else 0
-  | k + 1, target => ways k target + (if k + 1 ≤ target then ways k (target - (k + 1)) else 0)
+/-- Natural subtraction interpreted modulo `n`, for canonical operands. -/
+def modSub (n a b : Nat) : Nat := (a % n + n - b % n) % n
 
-private lemma card_distincts_eq (m : ℕ) : (Nat.Partition.distincts m).card = (S m m).card := by
-  refine Finset.card_bij (fun p hp => ⟨p.parts, (Finset.mem_filter.mp hp).2⟩) ?_ ?_ ?_
-  · intro p hp
-    simp only [S, Finset.mem_filter, Finset.mem_powerset]
-    refine ⟨?_, ?_⟩
-    · intro x hx
-      have hmem : x ∈ p.parts := hx
-      exact Finset.mem_Icc.mpr ⟨p.parts_pos hmem, p.parts_sum ▸ Multiset.le_sum_of_mem hmem⟩
-    · simpa [Finset.sum] using p.parts_sum
-  · intro p₁ _ p₂ _ h
-    exact Nat.Partition.ext (congrArg Finset.val h)
-  · intro s hs
-    simp only [S, Finset.mem_filter, Finset.mem_powerset] at hs
-    obtain ⟨hsub, hsum⟩ := hs
-    have hsum' : s.val.sum = m := by
-      change (s.val.map id).sum = m at hsum
-      simpa using hsum
-    refine ⟨Nat.Partition.mk s.val (fun hx => (Finset.mem_Icc.mp (hsub hx)).1) hsum', ?_, ?_⟩
-    · exact Finset.mem_filter.mpr ⟨Finset.mem_univ _, s.nodup⟩
-    · ext x; rfl
+/-- The equation of the short Weierstrass curve. -/
+def onCurve (n a b x y : Nat) : Bool :=
+  (y * y) % n == (x * x * x + a * x + b) % n
 
-private lemma card_S_eq (k target : ℕ) : (S k target).card = ways k target := by
-  induction k generalizing target with
-  | zero =>
-    have hIcc0 : Finset.Icc 1 0 = ∅ := Finset.Icc_eq_empty_of_lt (by omega)
-    by_cases ht : target = 0
-    · subst ht
-      simp only [S, hIcc0, Finset.powerset_empty, ways, ↓reduceIte]
-      rw [Finset.card_eq_one]
-      refine ⟨∅, ?_⟩
-      ext s
-      simp only [Finset.mem_filter, Finset.mem_singleton]
-      exact ⟨fun h => h.1, fun h => ⟨h, by subst h; simp⟩⟩
-    · simp only [S, hIcc0, Finset.powerset_empty, ways, ht, ↓reduceIte]
-      rw [Finset.card_eq_zero, Finset.filter_eq_empty_iff]
-      intro s hs hsum
-      rw [Finset.mem_singleton] at hs
-      subst hs
-      simp at hsum
-      exact ht hsum.symm
-  | succ k ih =>
-    have hsplit : (S (k + 1) target).card =
-        ((S (k + 1) target).filter (fun s => k + 1 ∈ s)).card +
-        ((S (k + 1) target).filter (fun s => k + 1 ∉ s)).card :=
-      (Finset.card_filter_add_card_filter_not (p := fun s => k + 1 ∈ s) (s := S (k + 1) target)).symm
-    have hnot : (S (k + 1) target).filter (fun s => k + 1 ∉ s) = S k target := by
-      ext s
-      simp only [S, Finset.mem_filter, Finset.mem_powerset, Finset.subset_iff, Finset.mem_Icc]
-      constructor
-      · rintro ⟨⟨hsub, hsum⟩, hnot⟩
-        refine ⟨fun x hx => ?_, hsum⟩
-        obtain ⟨hx1, hx2⟩ := hsub hx
-        exact ⟨hx1, Nat.lt_succ_iff.mp (lt_of_le_of_ne hx2 (fun heq => by
-          have : x = k + 1 := heq; subst this; exact hnot hx))⟩
-      · rintro ⟨hsub, hsum⟩
-        refine ⟨⟨fun x hx => ?_, hsum⟩, fun hk => ?_⟩
-        · obtain ⟨hx1, hx2⟩ := hsub hx; exact ⟨hx1, Nat.le_succ_of_le hx2⟩
-        · exact absurd (hsub hk).2 (by omega)
-    have hyes : ((S (k + 1) target).filter (fun s => k + 1 ∈ s)).card =
-        if k + 1 ≤ target then ways k (target - (k + 1)) else 0 := by
-      split_ifs with hle
-      · rw [← ih (target - (k + 1))]
-        refine Finset.card_bij (fun s _ => s.erase (k + 1)) ?_ ?_ ?_
-        · intro s hs
-          simp only [Finset.mem_filter, S, Finset.mem_powerset, Finset.subset_iff, Finset.mem_Icc] at hs ⊢
-          obtain ⟨⟨hsub, hsum⟩, hmem⟩ := hs
-          refine ⟨fun x hx => ?_, ?_⟩
-          · obtain ⟨hxne, hxs⟩ := Finset.mem_erase.mp hx
-            obtain ⟨hx1, hx2⟩ := hsub hxs; exact ⟨hx1, by omega⟩
-          · have hs_eq := Finset.add_sum_erase s id hmem
-            change k + 1 + (s.erase (k + 1)).sum id = s.sum id at hs_eq; omega
-        · intro s₁ hs₁ s₂ hs₂ h
-          simp only [Finset.mem_filter] at hs₁ hs₂
-          rw [← Finset.insert_erase hs₁.2, ← Finset.insert_erase hs₂.2, h]
-        · intro s' hs'
-          simp only [S, Finset.mem_filter, Finset.mem_powerset, Finset.subset_iff, Finset.mem_Icc] at hs'
-          obtain ⟨hsub, hsum⟩ := hs'
-          have hnotin : k + 1 ∉ s' := fun hk => absurd (hsub hk).2 (by omega)
-          refine ⟨insert (k + 1) s', ?_, Finset.erase_insert hnotin⟩
-          simp only [Finset.mem_filter, S, Finset.mem_powerset, Finset.subset_iff, Finset.mem_Icc, Finset.mem_insert, true_or, and_true]
-          refine ⟨fun x hx => ?_, ?_⟩
-          · rcases hx with rfl | hxs
-            · exact ⟨by omega, le_rfl⟩
-            · obtain ⟨hx1, hx2⟩ := hsub hxs; exact ⟨hx1, Nat.le_succ_of_le hx2⟩
-          · rw [Finset.sum_insert hnotin]
-            change k + 1 + s'.sum id = target; omega
-      · rw [Finset.card_eq_zero, Finset.filter_eq_empty_iff]
-        intro s hs hmem
-        simp only [S, Finset.mem_filter] at hs
-        have hle1 : k + 1 ≤ s.sum id := Finset.single_le_sum (f := id) (fun _ _ => Nat.zero_le _) hmem
-        omega
-    rw [hsplit, hnot, hyes, ih target, ways, Nat.add_comm]
+/-- A canonical point has both coordinates below the modulus. -/
+def Point.canonical (n : Nat) : Point → Bool
+  | .infinity => true
+  | .affine x y => x < n && y < n
 
-private lemma ways_mono_k (t k : ℕ) (hk : t ≤ k) : ways k t = ways t t := by
-  induction k with
-  | zero =>
-    have ht0 : t = 0 := by omega
-    subst ht0; rfl
-  | succ k ih =>
-    rcases eq_or_lt_of_le hk with rfl | hlt
-    · rfl
-    · rw [ways, if_neg (by omega), Nat.add_zero]; exact ih (by omega)
+/-- Infinity belongs to every short curve; finite points satisfy its equation. -/
+def Point.onCurve (n a b : Nat) : Point → Bool
+  | .infinity => true
+  | .affine x y => Hex.ECPP.onCurve n a b x y
 
-private def dpStepZip (k : ℕ) (prev : List ℕ) : List ℕ :=
-  prev.take k ++ List.zipWith (· + ·) (prev.drop k) prev
+/-- Complete one division branch, consuming exactly one inverse witness. -/
+def addWithInverse (n x₁ y₁ x₂ d v : Nat)
+    (inverses : List Nat) : Option (Point × List Nat) := do
+  let u := (inverses.head?).getD ((Nat.gcdA d n % (n : ℤ)).toNat)
+  let rest := inverses.tail
+  if !(u < n && d * u % n == 1) then none
+  else
+    let slope := v * u % n
+    let x₃ := modSub n (modSub n (slope * slope % n) x₁) x₂
+    let y₃ := modSub n (slope * (modSub n x₁ x₃) % n) y₁
+    some (.affine x₃ y₃, rest)
 
-private def dpRun : ℕ → ℕ → List ℕ → List ℕ
-  | _, 0, acc => acc
-  | k, n + 1, acc => dpRun (k + 1) n (dpStepZip k acc)
-
-private lemma getD_take (l : List ℕ) (k t : ℕ) :
-    (l.take k).getD t 0 = if t < k then l.getD t 0 else 0 := by
-  induction l generalizing k t with
-  | nil => cases k <;> simp [List.getD]
-  | cons x xs ih =>
-    cases k with
-    | zero => simp [List.getD]
-    | succ k =>
-      cases t with
-      | zero => simp [List.getD]
-      | succ t =>
-        rw [List.take_succ_cons, List.getD_cons_succ, List.getD_cons_succ, ih k t]
-        simp only [Nat.succ_lt_succ_iff]
-
-private lemma getD_drop (l : List ℕ) (k t : ℕ) :
-    (l.drop k).getD t 0 = l.getD (k + t) 0 := by
-  induction l generalizing k t with
-  | nil => simp [List.getD]
-  | cons x xs ih =>
-    cases k with
-    | zero => simp
-    | succ k =>
-      rw [List.drop_succ_cons, ih k t]
-      have : k + 1 + t = (k + t) + 1 := by omega
-      rw [this, List.getD_cons_succ]
-
-private lemma getD_zipWith_add (l₁ l₂ : List ℕ) (t : ℕ) (ht₁ : t < l₁.length) (ht₂ : t < l₂.length) :
-    (List.zipWith (· + ·) l₁ l₂).getD t 0 = l₁.getD t 0 + l₂.getD t 0 := by
-  induction l₁ generalizing l₂ t with
-  | nil => simp at ht₁
-  | cons x xs ih =>
-    cases l₂ with
-    | nil => simp at ht₂
-    | cons y ys =>
-      cases t with
-      | zero => simp [List.zipWith, List.getD]
-      | succ t =>
-        simp only [List.zipWith_cons_cons, List.getD_cons_succ]
-        exact ih ys t (by simpa using ht₁) (by simpa using ht₂)
-
-private lemma getD_append (l₁ l₂ : List ℕ) (t : ℕ) :
-    (l₁ ++ l₂).getD t 0 = if t < l₁.length then l₁.getD t 0 else l₂.getD (t - l₁.length) 0 := by
-  induction l₁ generalizing t with
-  | nil => simp
-  | cons x xs ih =>
-    cases t with
-    | zero => simp [List.getD]
-    | succ t =>
-      simp only [List.cons_append, List.getD_cons_succ, List.length_cons, ih t]
-      split_ifs with h1 h2 h2 <;> try omega
-      have : t + 1 - (xs.length + 1) = t - xs.length := by omega
-      rw [this]
-
-private lemma dpStepZip_length (k : ℕ) (prev : List ℕ) (hlen : prev.length = 976) :
-    (dpStepZip k prev).length = 976 := by
-  simp only [dpStepZip, List.length_append, List.length_take, List.length_zipWith, List.length_drop, hlen]
-  omega
-
-private lemma dpStepZip_getD (k t : ℕ) (prev : List ℕ) (hlen : prev.length = 976) (hk : k ≤ 976) (ht : t < 976) :
-    (dpStepZip k prev).getD t 0 = prev.getD t 0 + (if k ≤ t then prev.getD (t - k) 0 else 0) := by
-  simp only [dpStepZip, getD_append, List.length_take, hlen, Nat.min_eq_left hk]
-  by_cases htk : t < k
-  · rw [if_pos htk, getD_take, if_pos htk, if_neg (by omega), Nat.add_zero]
-  · rw [if_neg htk, if_pos (by omega)]
-    have ht1 : t - k < (prev.drop k).length := by simp [hlen]; omega
-    have ht2 : t - k < prev.length := by rw [hlen]; omega
-    rw [getD_zipWith_add _ _ _ ht1 ht2, getD_drop]
-    have : k + (t - k) = t := by omega
-    rw [this]
-
-private lemma dpRun_spec (k n : ℕ) (acc : List ℕ) (hlen : acc.length = 976)
-    (hk : k + n ≤ 976) (hacc : ∀ t < 976, acc.getD t 0 = ways (k - 1) t) (hk1 : 1 ≤ k) :
-    (dpRun k n acc).length = 976 ∧ ∀ t < 976, (dpRun k n acc).getD t 0 = ways (k + n - 1) t := by
-  induction n generalizing k acc with
-  | zero => simp only [dpRun, Nat.add_zero]; exact ⟨hlen, hacc⟩
-  | succ n ih =>
-    simp only [dpRun]
-    have hlen' := dpStepZip_length k acc hlen
-    have hacc' : ∀ t < 976, (dpStepZip k acc).getD t 0 = ways k t := by
-      intro t ht
-      rw [dpStepZip_getD k t acc hlen (by omega) ht, hacc t ht]
-      have hk_eq : k = (k - 1) + 1 := by omega
-      conv_rhs => rw [hk_eq, ways, ← hk_eq]
-      split_ifs with hle
-      · rw [hacc (t - k) (by omega)]
-      · rfl
-    have hres := ih (k + 1) (dpStepZip k acc) hlen' (by omega) (by simpa using hacc') (by omega)
-    rw [show k + 1 + n - 1 = k + (n + 1) - 1 by omega] at hres
-    exact hres
-
-private def dpRow0_0 : List ℕ := [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
-private def dpRow0_1 : List ℕ := [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
-private def dpRow0_2 : List ℕ := [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
-private def dpRow0_3 : List ℕ := [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
-private def dpRow0 : List ℕ := dpRow0_0 ++ dpRow0_1 ++ dpRow0_2 ++ dpRow0_3
-private def dpRow122_0 : List ℕ := [1, 1, 1, 2, 2, 3, 4, 5, 6, 8, 10, 12, 15, 18, 22, 27, 32, 38, 46, 54, 64, 76, 89, 104, 122, 142, 165, 192, 222, 256, 296, 340, 390, 448, 512, 585, 668, 760, 864, 982, 1113, 1260, 1426, 1610, 1816, 2048, 2304, 2590, 2910, 3264, 3658, 4097, 4582, 5120, 5718, 6378, 7108, 7917, 8808, 9792, 10880, 12076, 13394, 14848, 16444, 18200, 20132, 22250, 24576, 27130, 29927, 32992, 36352, 40026, 44046, 48446, 53250, 58499, 64234, 70488, 77312, 84756, 92864, 101698, 111322, 121792, 133184, 145578, 159046, 173682, 189586, 206848, 225585, 245920, 267968, 291874, 317788, 345856, 376256, 409174, 444793, 483330, 525016, 570078, 618784, 671418, 728260, 789640, 855906, 927406, 1004544, 1087744, 1177438, 1274118, 1378304, 1490528, 1611388, 1741521, 1881578, 2032290, 2194432, 2368800, 2556284, 2757825, 2974398, 3207083, 3457022, 3725403, 4013534, 4322802, 4654651, 5010663, 5392517, 5801965, 6240919, 6711410, 7215556, 7755666, 8334189, 8953687, 9616943, 10326903, 11086661, 11899563, 12769155, 13699163, 14693604, 15756740, 16893048, 18107349, 19404755, 20790637, 22270773, 23851283, 25538607, 27339656, 29261747, 31312589, 33500436, 35834030, 38322582, 40975938, 43804526, 46819335, 50032099, 53455241, 57101851, 60985895, 65122151, 69526197, 74214633, 79205015, 84515857, 90166863, 96178870, 102573852, 109375167, 116607516, 124296944, 132471116, 141159277, 150392257, 160202785, 170625441, 181696685, 193455189, 205941795, 219199570, 233274153, 248213739, 264069135, 280894145, 298745575, 317683296, 337770678, 359074600, 381665538, 405618046, 431010780, 457926616, 486453175, 516682865, 548713043, 582646579, 618591935, 656663359, 696981501, 739673541, 784873409, 832722479, 883369730, 936972007, 993694809, 1053712477, 1117208527, 1184376510, 1255420254, 1330554276, 1410004718, 1494009672, 1582819654, 1676698644, 1775924501, 1880789509, 1991601551, 2108684599, 2232379361, 2363044603, 2501057727, 2646815547, 2800735753, 2963257605, 3134842857, 3315977379, 3507172003, 3708963587, 3921916831, 4146625297, 4383712635, 4633834629, 4897680394, 5175973800, 5469475782, 5778985734]
-private def dpRow122_1 : List ℕ := [6105343176, 6449430340, 6812173797, 7194546413, 7597570232, 8022318398, 8469917408, 8941550344, 9438459142, 9961947165, 10513382865, 11094202408, 11705912634, 12350095207, 13028409630, 13742596689, 14494483097, 15285984998, 16119111939, 16995972087, 17918776300, 18889842672, 19911602415, 20986604573, 22117521222, 23307154118, 24558440116, 25874457124, 27258431627, 28713744897, 30243939830, 31852729422, 33544003897, 35321838553, 37190503301, 39154470865, 41218425734, 43387274915, 45666157366, 48060454179, 50575800748, 53218097541, 55993521715, 58908540875, 61969925358, 65184761501, 68560467149, 72104805678, 75825901134, 79732255703, 83832765741, 88136738974, 92653914214, 97394479656, 102369092400, 107588900735, 113065564943, 118811279484, 124838798157, 131161457746, 137793203234, 144748616163, 152042941511, 159692116326, 167712801684, 176122413241, 184939153680, 194182048743, 203870981929, 214026731236, 224671009802, 235826505243, 247516921236, 259767023375, 272602683702, 286050927805, 300139986458, 314899346043, 330359801858, 346553516238, 363514075663, 381276550975, 399877562830, 419355346316, 439749818935, 461102654331, 483457355279, 506859330444, 531355977387, 556996764964, 583833319977, 611919520529, 641311589034, 672068189966, 704250534824, 737922487086, 773150672362, 810004596398, 848556763444, 888882800306, 931061589008, 975175400144, 1021310032544, 1069554962366, 1120003493227, 1172752913421, 1227904663342, 1285564504444, 1345842696139, 1408854183709, 1474718788428, 1543561406402, 1615512219459, 1690706908957, 1769286879172, 1851399493944, 1937198316913, 2026843362407, 2120501360892, 2218346028745, 2320558349968, 2427326873723, 2538848017196, 2655326381753, 2776975086316, 2904016107258, 3036680632957, 3175209437248, 3319853260676, 3470873207930, 3628541166082, 3793140231937, 3964965157384, 4144322817606, 4331532689877, 4526927352426, 4730853008313, 4943670021660, 5165753476217, 5397493761279, 5639297172031, 5891586534600, 6154801861146, 6429401021708, 6715860443312, 7014675842222, 7326362975341, 7651458421885, 7990520401571, 8344129614597, 8712890115359, 9097430226183, 9498403476006, 9916489576537, 10352395442307, 10806856239277, 11280636474876, 11774531136394, 12289366861872, 12826003156811, 13385333664221, 13968287471401, 14575830467550, 15208966760162, 15868740132862, 16556235559698, 17272580784047, 18018947944364, 18796555262564, 19606668803425, 20450604286932, 21329728969907, 22245463605882, 23199284464658, 24192725428451, 25227380174375, 26304904423886, 27427018277068, 28595508642126, 29812231739886, 31079115702365, 32398163276124, 33771454609726, 35201150145432, 36689493626151, 38238815196764, 39851534620629, 41530164623130, 43277314340876, 45095692898148, 46988113123508, 48957495384289, 51006871561895, 53139389181608, 55358315673813, 57667042791107, 60069091195466, 62568115192057, 65167907635428, 67872405022924, 70685692751647, 73612010565781, 76655758210229, 79821501266416, 83113977198263, 86538101625575, 90098974799965, 93801888312942, 97652332054615, 101656001397352, 105818804635990, 110146870703919, 114646557139079, 119324458333333, 124187414085412, 129242518431497, 134497128788383, 139958875430956, 145635671277797, 151535722021443, 157667536626960, 164039938171903, 170662075066543, 177543432679630, 184693845342203, 192123508770962, 199842992937782, 207863255357944, 216195654841012, 224851965732456, 233844392618901, 243185585543089, 252888655758860, 262967191999060, 273435277304888, 284307506449491, 295599003928449, 307325442568760, 319503062791548, 332148692500948, 345279767654332, 358914353551210, 373071166813774, 387769598117670]
-private def dpRow122_2 : List ℕ := [403029735712694, 418872389707218, 435319117178160, 452392248149276, 470114912412343, 488511067256423, 507605526151661, 527423988362512, 547993069559919, 569340333482462, 591494324621851, 614484602007264, 638341774141753, 663097535067520, 688784701639425, 715437252063499, 743090365679213, 771780464069437, 801545253559548, 832423769086101, 864456419524092, 897685034539507, 932152912948974, 967904872681779, 1004987302416056, 1043448214872861, 1083337301870167, 1124705991213709, 1167607505411197, 1212096922318869, 1258231237802876, 1306069430405466, 1355672528131870, 1407103677447057, 1460428214475882, 1515713738529932, 1573030188057857, 1632449919016026, 1694047785791579, 1757901224782497, 1824090340635261, 1892697995282029, 1963809899889647, 2037514709726233, 2113904122097321, 2193072977472281, 2275119363812923, 2360144724266296, 2448253968352501, 2539555586665647, 2634161769260957, 2732188527870023, 2833755821968585, 2938987688882628, 3048012378086303, 3160962489723160, 3277975117550553, 3399191996472482, 3524759654701224, 3654829570762160, 3789558335519984, 3929107819276708, 4073645344170870, 4223343862071056, 4378382138024698, 4538944939507875, 4705223231685628, 4877414378754786, 5055722351633473, 5240357942224104, 5431538984334053, 5629490581538488, 5834445342230103, 6046643621954355, 6266333773336108, 6493772403861828, 6729224641632261, 6972964409413737, 7225274707274306, 7486447903937039, 7756786037202576, 8036601123751629, 8326215478477786, 8625962043729853, 8936184728800129, 9257238759828994, 9589491040534704, 9933320524131670, 10289118596630830, 10657289471962200, 11038250599312241, 11432433082895405, 11840282114632741, 12262257420163194, 12698833718434314, 13150501195381000, 13617765992153781, 14101150708172593, 14601194919554237, 15118455713413316, 15653508238344590, 16206946271678096, 16779382804047368, 17371450641614775, 17983803026591306, 18617114276635001, 19272080443511985, 19949419991706018, 20649874497609490, 21374209369722702, 22123214590599796, 22897705481227572, 23698523488309639, 24526536995252309, 25382642157595287, 26267763763409425, 27182856119521176, 28128903964367064, 29106923408056189, 30117962900567730, 31163104228952150, 32243463544175272, 33360192418603726, 34514478935072658, 35707548808240465, 36940666539306462, 38215136605110914, 39532304682392350, 40893558908363161, 42300331178706754, 43754098483847846, 45256384284748987, 46808759929426249, 48412846111120277, 50070314369474391, 51782888636009689, 53552346824925704, 55380522470683604, 57269306413768105, 59220648535756084, 61236559545262591, 63319112816275708, 65470446280114991, 67692764372708243, 69988340038821903, 72359516794595442, 74808710850209146, 77338413294452802, 79951192342672865, 82649695650071657, 85436652692268995, 88314877214742396, 91287269753273373, 94356820227466332, 97526610609105175, 100799817667641393, 104179715795049273, 107669679911973150, 111273188457641718, 114993826465966183, 118835288729920703, 122801383056875833, 126896033617496052, 131123284390489252, 135487302706088774, 139992382891088967, 144642950017927552, 149443563760920292, 154398922362697003, 159513866713553341, 164793384547066385, 170242614755269569, 175866851826339176, 181671550408403370, 187662330003034200, 193844979791631785, 200225463598595751, 206809924995128281, 213604692547157596, 220616285211581868, 227851417884984003, 235317007108608958, 243020176934130279, 250968264954688218, 259168828505316881, 267629651037639019, 276358748673669246, 285364376943193080, 294655037709981441, 304239486292066222, 314126738780922187, 324326079565225790, 334847069064829138, 345699551680204409, 356893663963470065, 368439843017081842, 380348835125886668, 392631704629123535, 405299843038935290, 418364978411565615, 431839184978334177, 445734893043472235, 460064899155504600, 474842376559820611, 490080885940072851, 505794386455641281, 521997247083397169, 538704258272002849, 555930643916581379, 573692073662625779, 592004675548026408, 610885048991693988, 630350278138329096, 650417945568910052, 671106146386068408, 692433502684635090, 714419178417675843, 737082894667927772, 760444945335709586, 784526213254425628, 809348186744374860, 834932976616787078, 861303333640065610, 888482666479810755, 916495060125457325, 945365294816429526, 975118865480316688, 1005782001696879949, 1037381688201788724, 1069945685943588212, 1103502553708757650, 1138081670329828492, 1173713257491134738, 1210428403148184887, 1248259085576772790, 1287238198067551462, 1327399574283273076, 1368778014296043537, 1411409311321556237, 1455330279168809746, 1500578780423980013, 1547193755386745638, 1595215251778965932, 1644684455245804386]
-private def dpRow122_3 : List ℕ := [1695643720669027754, 1748136604313877622, 1802207896831134566, 1857903657135640556, 1915271247184285672, 1974359367676716933, 2035218094701683889, 2097898917353754506, 2162454776345413978, 2228940103639234439, 2297410863126700348, 2367924592380584781, 2440540445507469480, 2515319237128975957, 2592323487520625459, 2671617468936962837, 2753267253153637798, 2837340760257531356, 2923907808715751093, 3013040166756471362, 3104811605095030792, 3199297951038458927, 3296577144003855764, 3396729292486525913, 3499836732513560938, 3605984087620914491, 3715258330392540760, 3827748845599994428, 3943547494983342686, 4062748683714822664, 4185449428586540160, 4311749427966066492, 4441751133564435023, 4575559824060936706, 4713283680631794437, 4855033864430502746, 5000924596067557919, 5151073237140111157, 5305600373862846799, 5464629902851377080, 5628289119112381343, 5796708806295556020, 5970023329262488722, 6148370729030637058, 6331892820151512465, 6520735290582273124, 6715047804113137656, 6914984105414039340, 7120702127764101890, 7332364103530880277, 7550136677467406698, 7774191022895308944, 8004702960845794746, 8241853082231483029, 8485826873122369082, 8736814843202903135, 8995012657488449902, 9260621271379788774, 9533847069138178177, 9814902005864910132, 10104003753069760650, 10401375847916788791, 10707247846237463075, 11021855479401664331, 11345440815141361324, 11678252422423407420, 12020545540468578214, 12372582252018429062, 12734631660953334275, 13106970074365857734, 13489881189198281251, 13883656283555042377, 14288594412801748414, 14705002610567334681, 15133196094768020210, 15573498478772760298, 16026241987835035843, 16491767680918077134, 16970425678041802309, 17462575393285151478, 17968585773579933077, 18488835543433631301, 19023713455724300631, 19573618548713293472, 20138960409423069128, 20720159443533293853, 21317647151951262112, 21931866414214355574, 22563271778888512386, 23212329761129722727, 23879519147577442905, 24565331308755391381, 25270270519158471963, 25994854285206645385, 26739613681253482081, 27505093693840658034, 28291853574391949900, 29100467200547557167, 29931523446343367510, 30785626561442318107, 31663396559632650354, 32565469616811923776, 33492498478678452379, 34445152878359860692, 35424119964212831289, 36430104738031186365, 37463830503907893268, 38526039328001287221, 39617492509459161911, 40738971062763271642, 41891276211761834946, 43075229895661297174, 44291675287257975216, 45541477323695612901, 46825523250038884920, 48144723175962743879, 49500010645863296553, 50892343222700272344, 52322703085891515637, 53792097643586146896, 55301560159647798353, 56852150395690244013, 58444955268514406733, 60081089523300891004, 61761696422923689597, 63487948453757845493, 65261048048359453276, 67082228325408503526, 68952753847312701572, 70873921395876471355, 72847060766452120422, 74873535580998300681, 76954744120477488589, 79092120177037650460, 81287133926431991490, 83541292821137811647, 85856142504649652362, 88233267747431262996, 90674293405018606118, 93180885398781050340, 95754751719857887163, 98397643456795605047, 101111355847427097883, 103897729355544649400, 106758650772927488915, 109696054347301309571, 112711922936818527077, 115808289191657713631, 118987236763358129883, 122250901542517443689, 125601472925491120511, 129041195110750404905, 132572368425568808866, 136197350683718198155, 139918558574875014605, 143738469086451040099, 147659620958575118120, 151684616172972766451, 155816121476505400353, 160056869940143796579, 164409662554172066537, 168877369860434173018, 173462933622448895301, 178169368534241962054, 182999763968760889922, 187957285766752946005, 193045178067010715499, 198266765178907691586, 203625453498162252960, 209124733466793786812, 214768181578253827374, 220559462428732167695, 226502330815664701101, 232600633884490101726, 238858313324720763750, 245279407616421693154, 251868054328212718993, 258628492467929002828, 265565064887104649409, 272682220740467307371, 279984518001652632595, 287476626036378952362, 295163328234347054897, 303049524701152460918, 311140235011530746117, 319440601025282649175, 327955889767249674658, 336691496372745959344, 345652947099880001247, 354845902410225476615, 364276160119337367757, 373949658618639225108, 383872480170234767295, 394050854276236058242, 404491161124231990499, 415199935110550032707, 426183868443005392021, 437449814824865235433, 449004793221786794929, 460855991713531665910, 473010771432294210528, 485476670589515234858, 498261408593098013658, 511372890256981564003, 524819210105061541119, 538608656771497577472, 552749717499486075312, 567251082740615283909, 582121650856970616327, 597370532928200862953, 613007057665796257690, 629040776436883305242, 645481468399886642816, 662339145754451123853, 679624059108074263555, 697346702961947356617, 715517821318549266451, 734148413413597006475, 753249739575008362277, 772833327211580446620, 792910976934151530957, 813494768812067759404, 834597068767828125298, 856230535112848044837, 878408125227339456073, 901143102387360445291, 924449042742158059017, 948339842444989078685, 972829724940662090065, 997933248413118757828, 1023665313396437045713, 1050041170552701369167, 1077076428620263383317, 1104787062535985853256, 1133189421735128220392, 1162300238632615544560, 1192136637289505389072, 1222716142268537530548, 1254056687682739019033, 1286176626441134395457, 1319094739695685560372, 1352830246493678264718, 1387402813639854119521, 1422832565772666320737]
-private def dpRow122 : List ℕ := dpRow122_0 ++ dpRow122_1 ++ dpRow122_2 ++ dpRow122_3
-private def dpRow244_0 : List ℕ := [1, 1, 1, 2, 2, 3, 4, 5, 6, 8, 10, 12, 15, 18, 22, 27, 32, 38, 46, 54, 64, 76, 89, 104, 122, 142, 165, 192, 222, 256, 296, 340, 390, 448, 512, 585, 668, 760, 864, 982, 1113, 1260, 1426, 1610, 1816, 2048, 2304, 2590, 2910, 3264, 3658, 4097, 4582, 5120, 5718, 6378, 7108, 7917, 8808, 9792, 10880, 12076, 13394, 14848, 16444, 18200, 20132, 22250, 24576, 27130, 29927, 32992, 36352, 40026, 44046, 48446, 53250, 58499, 64234, 70488, 77312, 84756, 92864, 101698, 111322, 121792, 133184, 145578, 159046, 173682, 189586, 206848, 225585, 245920, 267968, 291874, 317788, 345856, 376256, 409174, 444793, 483330, 525016, 570078, 618784, 671418, 728260, 789640, 855906, 927406, 1004544, 1087744, 1177438, 1274118, 1378304, 1490528, 1611388, 1741521, 1881578, 2032290, 2194432, 2368800, 2556284, 2757826, 2974400, 3207086, 3457027, 3725410, 4013544, 4322816, 4654670, 5010688, 5392550, 5802008, 6240974, 6711480, 7215644, 7755776, 8334326, 8953856, 9617150, 10327156, 11086968, 11899934, 12769602, 13699699, 14694244, 15757502, 16893952, 18108418, 19406016, 20792120, 22272512, 23853318, 25540982, 27342421, 29264960, 31316314, 33504746, 35839008, 38328320, 40982540, 43812110, 46828032, 50042056, 53466624, 57114844, 61000704, 65139008, 69545358, 74236384, 79229676, 84543782, 90198446, 96214550, 102614114, 109420549, 116658616, 124354422, 132535702, 141231780, 150473568, 160293888, 170727424, 181810744, 193582642, 206084096, 219358315, 233451098, 248410816, 264288462, 281138048, 299016608, 317984256, 338104630, 359444904, 382075868, 406072422, 431513602, 458482688, 487067746, 517361670, 549462336, 583473184, 619503296, 657667584, 698087424, 740890786, 786212446, 834194700, 884987529, 938748852, 995645336, 1055852590, 1119555488, 1186949056, 1258238720, 1333640710, 1413383026, 1497705768, 1586861606, 1681116852, 1780751883, 1886061684, 1997357056, 2114965120, 2239229960, 2370513986, 2509198528, 2655684608, 2810394454, 2973772212, 3146284870, 3328423936, 3520706304, 3723675326, 3937902688, 4163989458, 4402567324, 4654300706, 4919887992, 5200062976, 5495597248, 5807301632]
-private def dpRow244_1 : List ℕ := [6136027874, 6482671321, 6848172602, 7233519616, 7639750517, 8067955705, 8519280118, 8994926588, 9496158189, 10024300865, 10580747231, 11166959295, 11784471493, 12434894994, 13119920840, 13841323472, 14600965568, 15400801687, 16242882353, 17129359491, 18062490667, 19044643775, 20078303173, 21166074600, 22310690552, 23515017222, 24782060166, 26114970471, 27517052621, 28991771003, 30542756999, 32173817869, 33888944225, 35692318195, 37588323429, 39581553715, 41676822314, 43879173262, 46193891294, 48626512492, 51182837088, 53868940825, 56691187127, 59656241604, 62771085031, 66043027279, 69479723697, 73089189959, 76879817993, 80860394475, 85040117825, 89428616357, 94035969188, 98872725676, 103949926074, 109279125198, 114872414586, 120742446021, 126902458313, 133366302537, 140148468827, 147264116635, 154729103477, 162560015437, 170774201341, 179389805497, 188425802359, 197902035135, 207839253063, 218259150753, 229184411837, 240638751326, 252646960256, 265234955048, 278429825574, 292259885848, 306754729752, 321945285592, 337863873621, 354544268917, 372021763315, 390333230567, 409517197329, 429613913407, 450665425527, 472715657487, 495810489722, 519997842819, 545327767993, 571852537145, 599626737391, 628707373103, 659153967827, 691028671224, 724396374110, 759324823766, 795884744802, 834149968844, 874197564938, 916107976062, 959965165322, 1005856763286, 1053874222127, 1104112980397, 1156672629371, 1211657087071, 1269174783847, 1329338850129, 1392267312819, 1458083304209, 1526915273855, 1598897210021, 1674168874847, 1752876043333, 1835170752895, 1921211568055, 2011163849789, 2105200036695, 2203499942812, 2306251061034, 2413648879812, 2525897218048, 2643208566790, 2765804445802, 2893915780014, 3027783284200, 3167657864186, 3313801039927, 3466485378387, 3625994944773, 3792625777901, 3966686377033, 4148498209210, 4338396243207, 4536729496801, 4743861606995, 4960171429507, 5186053653759, 5421919443555, 5668197109885, 5925332801801, 6193791225881, 6474056401111, 6766632434727, 7072044329793, 7390838831981, 7723585300364, 8070876613628, 8433330119629, 8811588612344, 9206321348462, 9618225111720, 10048025308620, 10496477108400, 10964366635626, 11452512198708, 11961765567649, 12493013309983, 13047178167667, 13625220488731, 14228139723353, 14856975966389, 15512811560939, 16196772773227, 16910031520041, 17653807164287, 18429368389337, 19238035132905, 20081180596893, 20960233344253, 21876679463279, 22832064816423, 23827997385407, 24866149692555, 25948261316087, 27076141512121, 28251671922519, 29476809387346, 30753588875554, 32084126512164, 33470622722032, 34915365504395, 36420733815984, 37989201083978, 39623338863564, 41325820617674, 43099425641038, 44947043144396, 46871676475955, 48876447503195, 50964601172187, 53139510220705, 55404680069709, 57763753911469, 60220517969879, 62778906959223, 65443009760591, 68217075291131, 71105518593966, 74112927168987, 77244067519537, 80503891944201, 83897545595367, 87430373779265, 91107929528137, 94935981467971, 98920521955931, 103067775520049, 107384207626337, 111876533746819, 116551728763383, 121417036734062, 126479980995098, 131748374635978, 137230331375522, 142934276812628, 148868960090836, 155043466006952, 161467227537358, 168150038823290, 175102068647924, 182333874378560, 189856416418038, 197681073200655, 205819656705691, 214284428535925, 223088116598655, 232243932362771, 241765588742411, 251667318647199, 261963894173385, 272670646489467, 283803486459453, 295378925978756, 307414100079585, 319926789852651, 332935446160643, 346459214204367, 360517958992081, 375132291688063, 390323596905941, 406114061000915, 422526701338207, 439585396607997]
-private def dpRow244_2 : List ℕ := [457314918244827, 475740962930687, 494890186256672, 514790237605937, 535469796239086, 556958608661799, 579287527342961, 602488550766108, 626594864899993, 651640886162184, 677662305860458, 704696136204679, 732780757968597, 761955969789400, 792263039204669, 823744755512302, 856445484444989, 890411224765946, 925689666878839, 962330253447305, 1000384242138516, 1039904770591966, 1080946923612809, 1123567802713223, 1167826598111569, 1213784663193207, 1261505591566487, 1311055296832617, 1362502095079004, 1415916790240206, 1471372762454861, 1528946059435025, 1588715491003084, 1650762726935770, 1715172398139113, 1782032201321335, 1851433007315906, 1923468973086193, 1998237657592414, 2075840141686509, 2156381152074882, 2239969189545061, 2326716661635827, 2416740019801178, 2510159901280376, 2607101275868844, 2707693597652346, 2812070961933629, 2920372267563809, 3032741384753820, 3149327328613654, 3270284438651113, 3395772564319131, 3525957256880461, 3661009967842137, 3801108254064159, 3946435989834461, 4097183586184601, 4253548217568532, 4415734056221401, 4583952514496903, 4758422495325800, 4939370651139066, 5127031651581312, 5321648460179111, 5523472620336576, 5732764551013864, 5949793852277015, 6174839621123763, 6408190777973416, 6650146404035404, 6901016089996937, 7161120296452466, 7430790726319509, 7710370709719824, 8000215601786357, 8300693193674194, 8612184137295707, 8935082384282594, 9269795639489630, 9616745829605259, 9976369587418465, 10349118752096240, 10735460886086936, 11135879809249303, 11550876150605229, 11980967918386636, 12426691089030535, 12888600215569562, 13367269056147918, 13863291223376103, 14377280855026425, 14909873306863426, 15461725868388466, 16033518502060032, 16625954606854070, 17239761807015914, 17875692766630260, 18534526030950976, 19217066895420874, 19924148303079152, 20656631771383446, 21415408349461577, 22201399606570102, 23015558652879021, 23858871193690353, 24732356617955688, 25637069122311854, 26574098871844855, 27544573198543131, 28549657838768170, 29590558211065116, 30668520735378779, 31784834195123189, 32940831143549426, 34137889355591676, 35377433326771369, 36660935820736391, 37989919466742352, 39365958408798647, 40790680008200826, 42265766600896113, 43792957311559723, 45374049926262609, 47010902825329976, 48705436978437333, 50459638003998940, 52275558294614173, 54155319210804375, 56101113345284406, 58115206859716624, 60199941896383025, 62357739067225543, 64591100022402989, 66902610101021335, 69294941066711838, 71770853930425938, 74333201863343651, 76984933202816185, 79729094553952356, 82568833990007140, 85507404354762563, 88548166669772615, 91694593649917270, 94950273330749034, 98318912810790311, 101804342112540199, 105410518165992657, 109141528918139425, 113001597572557188, 116995086963228340, 121126504066414024, 125400504655049234, 129821898100189930, 134395652323707148, 139126898907101760, 144020938361385432, 149083245562632799, 154319475358520343, 159735468351249600, 165337256861907830, 171131071082063763, 177123345418487781, 183320725036540619, 189730072608552654, 196358475273619219, 203213251814892749, 210301960061264180, 217632404520444740, 225212644250114099, 233051000974648551, 241156067455079490, 249536716119585488, 258202107962710061, 267161701721650863, 276425263337618950, 286002875711200126, 295904948760820305, 306142229793073894, 316725814194652103, 327667156455796700, 338978081534868581, 350670796574642957, 362757902981155682, 375252408875594390, 388167741930798926, 401517762604175513, 415316777778502684, 429579554823232663, 444321336089158371, 459557853848997228, 475305345697627490, 491580570426006045, 508400824382490401, 525783958336531494, 543748394860027764, 562313146241340533, 581497832948275483, 601322702656695636, 621808649861156165, 642977236085322094, 664850710710331364, 687452032439006491, 710804891415262173, 734933732018499236, 759863776352535612, 785621048450148333, 812232399214786547, 839725532120801874, 868129029695147198, 897472380804028655, 927786008767813077, 959101300329181693, 991450635500110489, 1024867418313107159, 1059386108503913329, 1095042254153532789, 1131872525317328975, 1169914748670814409, 1209207943202470843, 1249792356983860369, 1291709505049275753, 1335002208417960933, 1379714634291902517, 1425892337464292968, 1473582302974623270, 1522832990046387581, 1573694377345599032, 1626218009599258108, 1680457045612997040, 1736466307729466787, 1794302332770068821, 1854023424502777264, 1915689707681279226, 1979363183701794742, 2045107787924150794, 2112989448706316113, 2183076148202840587, 2255437984977937884, 2330147238486738890, 2407278435479594561, 2486908418384693327, 2569116415727211968, 2653984114644697910]
-private def dpRow244_3 : List ℕ := [2741595735558865185, 2832038109067117633, 2925400755118732688, 3021775964541227783, 3121258882985757787, 3223947597362160361, 3329943224834971421, 3439350004455269923, 3552275391505137397, 3668830154632356696, 3789128475856732715, 3913288053531517062, 4041430208344406230, 4173679992446574637, 4310166301800496297, 4451021991838454760, 4596383996527885398, 4746393450942197099, 4901195817437036719, 5060941015536480360, 5225783555636362134, 5395882676633456514, 5571402487594048560, 5752512113578392244, 5939385845739274787, 6132203295818037958, 6331149555164634743, 6536415358410250869, 6748197251926488591, 6966697767208626026, 7192125599322667423, 7424695790561728827, 7664629919461133703, 7912156295324065936, 8167510158415849889, 8430933885989093449, 8702677204304699987, 8982997406820402046, 9272159578722995672, 9570436827983554670, 9878110523122002419, 10195470537872336453, 10522815502943263887, 10860453065076584771, 11208700153611008675, 11567883254762942076, 11938338693843882314, 12320412925639870016, 12714462833182724153, 13120856035151446901, 13539971202148502361, 13972198382100405669, 14417939335041330626, 14877607877545299093, 15351630237077755052, 15840445416547246871, 16344505569345381556, 16864276385169007511, 17400237486929197358, 17952882839059681892, 18522721167543775050, 19110276391990194256, 19716088070096953234, 20340711854849537135, 20984719964811746878, 21648701667877117089, 22333263778856546426, 23039031171290832681, 23766647303887123594, 24516774761986797482, 25290095814486279245, 26087312986643484307, 26909149649211923147, 27756350624359495077, 28629682808841133122, 29529935814904704514, 30457922629425650667, 31414480291779009281, 32400470590968677751, 33416780782551030484, 34464324325904263591, 35544041642407116007, 36656900895109135685, 37803898790490106334, 38986061402919682113, 40204445022448153513, 41460137026575999513, 42754256776664568082, 44087956539671558282, 45462422435913105610, 46878875413570312111, 48338572250680964486, 49842806585376822036, 51392909975144357498, 52990252985911433817, 54636246311783663673, 56332341926273285399, 58080034265889819434, 59880861446984784098, 61736406516763560426, 63648298739405891375, 65618214918261408671, 67647880755109260465, 69739072247501419197, 71893617125236209637, 74113396327033293009, 76400345518514124573, 78756456652621081989, 81183779573635332830, 83684423665988750044, 86260559549096753043, 88914420819468178752, 91648305841386178263, 94464579587488276160, 97365675530605513194, 100354097588261330927, 103432422121267778645, 106603299987891173561, 109869458655103142475, 113233704368472904897, 116698924382294191274, 120268089251587285355, 123944255187659861773, 127730566478951041744, 131630257978933746094, 135646657662897105606, 139783189255474921868, 144043374930840664414, 148430838087539939946, 152949306199979372607, 157602613748649449991, 162394705231213408998, 167329638256646313339, 172411586724671523850, 177644844092800680726, 183033826733339786998, 188583077382791808758, 194297268686149872190, 200181206838636344209, 206239835327516062295, 212478238776680754268, 218901646896768011893, 225515438543656711830, 232325145888255055909, 239336458700569258770, 246555228751125407978, 253987474332897236592, 261639384906970378834, 269517325875264593167, 277627843483722062541, 285977669859454149448, 294573728185436808439, 303423138016438397138, 312533220739954831748, 321911505186032309292, 331565733389958797434, 341503866511904185395, 351734090917702288308, 362264824425076886824, 373104722719720763222, 384262685945758618923, 395747865475242384428, 407569670861442934436, 419737776980833420700, 432262131368786376800, 445152961754131645687, 458420783797863367751, 472076409041421246719, 486130953070106328442, 500595843897343472657, 515482830575650480739, 530803992040319772709, 546571746191982031942, 562798859224380646617, 579498455203843479403, 596684025907114472497, 614369440924379531416, 632568958034491522643, 651297233859588582893, 670569334806485374352, 690400748302400972905, 710807394332790845635, 731805637289250349922, 753412298135655946658, 775644666900929600996, 798520515507027461343, 822058110940968514180, 846276228779954882595, 871194167078867881956, 896831760629655633034, 923209395602381942901, 950348024577956727909, 978269181982818335137, 1006994999936111315398, 1036548224520173277767, 1066952232485414331852, 1098231048400966568522, 1130409362262772107563, 1163512547571069418540, 1197566679889553890499, 1232598555898802289487, 1268635712956864855373, 1305706449180269068017, 1343839844059017067487, 1383065779619497522974, 1423414962149598827848, 1464918944500674589507, 1507610148981377774966, 1551521890858773690137, 1596688402482534189826, 1643144858048409499788, 1690927399017597669325, 1740073160209054150011, 1790620296582208732260, 1842608010728012779500, 1896076581086694705375, 1951067390911059462249, 2007622957994657994874, 2065786965184642587203, 2125604291699617458859, 2187121045273321196241, 2250384595145505182422, 2315443605921903917470, 2382348072325760149275, 2451149354863935760561, 2521900216431212257505, 2594654859876994510951, 2669468966559242910551, 2746399735911076253715, 2825505926046143478567, 2906847895429520586300, 2990487645641553855019, 3076488865262775642944, 3164916974908727527819, 3255839173444241467763, 3349324485407487934025, 3445443809674862384583, 3544269969398552405866, 3645877763249443116536, 3750344017998838856357, 3857747642473309263836, 3968169682917844348489, 4081693379803385929222, 4198404226115696417710]
-private def dpRow244 : List ℕ := dpRow244_0 ++ dpRow244_1 ++ dpRow244_2 ++ dpRow244_3
-private def dpRow366_0 : List ℕ := [1, 1, 1, 2, 2, 3, 4, 5, 6, 8, 10, 12, 15, 18, 22, 27, 32, 38, 46, 54, 64, 76, 89, 104, 122, 142, 165, 192, 222, 256, 296, 340, 390, 448, 512, 585, 668, 760, 864, 982, 1113, 1260, 1426, 1610, 1816, 2048, 2304, 2590, 2910, 3264, 3658, 4097, 4582, 5120, 5718, 6378, 7108, 7917, 8808, 9792, 10880, 12076, 13394, 14848, 16444, 18200, 20132, 22250, 24576, 27130, 29927, 32992, 36352, 40026, 44046, 48446, 53250, 58499, 64234, 70488, 77312, 84756, 92864, 101698, 111322, 121792, 133184, 145578, 159046, 173682, 189586, 206848, 225585, 245920, 267968, 291874, 317788, 345856, 376256, 409174, 444793, 483330, 525016, 570078, 618784, 671418, 728260, 789640, 855906, 927406, 1004544, 1087744, 1177438, 1274118, 1378304, 1490528, 1611388, 1741521, 1881578, 2032290, 2194432, 2368800, 2556284, 2757826, 2974400, 3207086, 3457027, 3725410, 4013544, 4322816, 4654670, 5010688, 5392550, 5802008, 6240974, 6711480, 7215644, 7755776, 8334326, 8953856, 9617150, 10327156, 11086968, 11899934, 12769602, 13699699, 14694244, 15757502, 16893952, 18108418, 19406016, 20792120, 22272512, 23853318, 25540982, 27342421, 29264960, 31316314, 33504746, 35839008, 38328320, 40982540, 43812110, 46828032, 50042056, 53466624, 57114844, 61000704, 65139008, 69545358, 74236384, 79229676, 84543782, 90198446, 96214550, 102614114, 109420549, 116658616, 124354422, 132535702, 141231780, 150473568, 160293888, 170727424, 181810744, 193582642, 206084096, 219358315, 233451098, 248410816, 264288462, 281138048, 299016608, 317984256, 338104630, 359444904, 382075868, 406072422, 431513602, 458482688, 487067746, 517361670, 549462336, 583473184, 619503296, 657667584, 698087424, 740890786, 786212446, 834194700, 884987529, 938748852, 995645336, 1055852590, 1119555488, 1186949056, 1258238720, 1333640710, 1413383026, 1497705768, 1586861606, 1681116852, 1780751883, 1886061684, 1997357056, 2114965120, 2239229960, 2370513986, 2509198528, 2655684608, 2810394454, 2973772212, 3146284870, 3328423936, 3520706304, 3723675326, 3937902688, 4163989458, 4402567324, 4654300706, 4919887992, 5200062976, 5495597248, 5807301632]
-private def dpRow366_1 : List ℕ := [6136027874, 6482671322, 6848172604, 7233519619, 7639750522, 8067955712, 8519280128, 8994926602, 9496158208, 10024300890, 10580747264, 11166959338, 11784471548, 12434895064, 13119920928, 13841323582, 14600965705, 15400801856, 16242882560, 17129359744, 18062490974, 19044644146, 20078303620, 21166075136, 22310691192, 23515017984, 24782061070, 26114971540, 27517053882, 28991772486, 30542758738, 32173819904, 33888946600, 35692320960, 37588326642, 39581557440, 41676826624, 43879178240, 46193897032, 48626519094, 51182844672, 53868949522, 56691197084, 59656252987, 62771098024, 66043042088, 69479740554, 73089209120, 76879839744, 80860419136, 85040145750, 89428647940, 94036004868, 98872765938, 103949971456, 109279176298, 114872472064, 120742510607, 126902530816, 133366383848, 140148559930, 147264218618, 154729217536, 162560142890, 170774343642, 179389964242, 188425979304, 197902232212, 207839472390, 218259394656, 229184682870, 240639052286, 252647294208, 265235325352, 278430235904, 292260340224, 306755232574, 321945841664, 337864488192, 354544947722, 372022512608, 390334057172, 409518108690, 429614917632, 450666531450, 472716874732, 495811828759, 519999315040, 545329385792, 571854313990, 599628687918, 628709513216, 659156314788, 691031243770, 724399192576, 759327910200, 795888123110, 834153664940, 874201606890, 916112394270, 959969992704, 1005862035461, 1053879977632, 1104119260918, 1156679479970, 1211664556454, 1269182924648, 1329347719190, 1392276971520, 1458093818816, 1526926715868, 1598909656578, 1674182409148, 1752890755072, 1835186738752, 1921228932216, 2011182704478, 2105220502772, 2203522150410, 2306275150210, 2413675001278, 2525925533946, 2643239251488, 2765837686783, 2893951778820, 3027822257405, 3167700044475, 3313846677241, 3466534741108, 3626048321034, 3792683476973, 3966748730769, 4148565573626, 4338469000163, 4536808055753, 4743946406906, 4960262940880, 5186152380754, 5422025926299, 5668311926923, 5925456572657, 6193924613841, 6474200116173, 6766787236693, 7072211031617, 7391018303318, 7723778471296, 8071084478682, 8433553742043, 8811829128545, 9206579972889, 9618503141941, 10048324130705, 10496798202701, 10964711582905, 11452882686579, 11962163397493, 12493440404275, 13047636577688, 13625712402830, 14228667475700, 14857542046192, 15513418622300, 16197423645585, 16910729219171, 17654554904047, 18430169594111, 19238893450707, 20082099913351, 20961217797415, 21877733459209, 22833193045827, 23829204841223, 24867441688495, 25949643506376, 27077619912378, 28253252931770, 29478499811428, 30755395951874, 32086057935798, 33472686673451, 34917570678786, 36423089454151, 37991717005153, 39626025500087, 41328689051547, 43102487642705, 44950311213715, 46875163885389, 48880168343595, 50968570401153, 53143743713557, 55409194673479, 57768567501920, 60225649511594, 62784376569216, 65448838775462, 68223286337824, 71112135664635, 74119975700008, 77251574474747, 80511885902923, 83906056845271, 87439434414193, 91117573551493, 94946244901759, 98931442955605, 103079394495825, 107396567371107, 111889679570851, 116565708636537, 121431901435699, 126495784271905, 131765173368535, 137248185753821, 142953250520830, 148889120502174, 155064884389042, 161489979268284, 168174203619454, 175127730804000, 182361123019986, 189885345767142, 197711782856849, 205852251940239, 214319020602513, 223124823060285, 232282877435577, 241806903657785, 251711142032841, 262010372453995, 272719934308625, 283855747123417, 295434331923046, 307472833360067, 319989042661999, 333001421371199, 346529125939307, 360592033225951, 375210766877869, 390406724654932, 406202106756320, 422619945124298, 439684133796904]
-private def dpRow366_2 : List ℕ := [457419460366566, 475851638524016, 495007341763496, 514914238310964, 535601027256644, 557097475972849, 579434458884309, 602643997574034, 626759302311697, 651814815077415, 677846254065877, 704890659764793, 732986442686017, 762173432737363, 792492930336177, 823987759349045, 856702321849477, 890682654801737, 925976488762537, 962633308596299, 1000704416319959, 1040242996177247, 1081304181942099, 1123945126576287, 1168225074349778, 1214205435428016, 1261949863061364, 1311524333494122, 1362997228603052, 1416439421411438, 1471924364605658, 1529528182071110, 1589329763604658, 1651410862941684, 1715856199122079, 1782753561364257, 1852193917597955, 1924271526687809, 1999084054530595, 2076732694190331, 2157322290111727, 2240961466610415, 2327762760818027, 2417842760133093, 2511322244392584, 2608326332957309, 2708984636774309, 2813431415648167, 2921805740931919, 3034251663713729, 3150918388749923, 3271960454374525, 3397537918475279, 3527816550808005, 3662968031900165, 3803170158649052, 3948607056909978, 4099469401347340, 4255954642672010, 4418267242585578, 4586618916728386, 4761228885775196, 4942324135025802, 5130139682814635, 5324918857905434, 5526913586247392, 5736384687446915, 5953602181145019, 6178845603709339, 6412404335627417, 6654577939817613, 6905676511302775, 7166021038668007, 7435943777549003, 7715788636635087, 8005911576646005, 8306681022562919, 8618478289639307, 8941698023693195, 9276748655998081, 9624052873343553, 9984048103813947, 10357187018642189, 10743938050760439, 11144785930646469, 11560232239866883, 11990795982994529, 12437014178553411, 12899442469441887, 13378655753571598, 13875248835434984, 14389837099107298, 14923057203485402, 15475567800542304, 16048050277163476, 16641209521438012, 17255774714256270, 17892500146845468, 18552166065194492, 19235579542298586, 19943575378927162, 20677017033952015, 21436797585252010, 22223840721977519, 23039101769305307, 23883568746792979, 24758263461205069, 25664242635042267, 26602599071985877, 27574462860226491, 28581002615018255, 29623426761784065, 30702984860845947, 31820968975243323, 32978715083087445, 34177604535641763, 35419065562724049, 36704574827011701, 38035659028568175, 39413896561330843, 40840919223287125, 42318413981798107, 43848124795966468, 45431854497935833, 47071466734734815, 48768887972733429, 50526109566774578, 52345189895761722, 54228256566958186, 56177508691251750, 58195219231349596, 60283737425364508, 62445491288253442, 64682990193276322, 66998827536159498, 69395683484651292, 71876327815860292, 74443622844303596, 77100526443600756, 79850095164447433, 82695487452060471, 85639966966302117, 88686906007382387, 91839789050621311, 95102216393774893, 98477907920113443, 101970706981051347, 105584584402153679, 109323642616026961, 113192119926238229, 117194394906438557, 121334990938547719, 125618580894518953, 130049991966244445, 134634210647839069, 139376387875230133, 144281844328033781, 149356075898370563, 154604759331995299, 160033758047178967, 165649128136448651, 171457124557049019, 177464207516060303, 183677049055775842, 190102539845734093, 196747796187882159, 203620167241017532, 210727242471480876, 218076859337169420, 225677111211610562, 233536355555698018, 241663222344806944, 250066622758673458, 258755758142328524, 267740129246506846, 277029545755620770, 286634136112339480, 296564357647959890, 306831007027429992, 317445231018881408, 328418537597691643, 339762807394778879, 351490305499873585, 363613693630698283, 376146042678675702, 389100845642876073, 402492030964128219, 416333976270913337, 430641522549806887, 445429988753473893, 460715186858925465, 476513437389951269, 492841585417908421, 509717017054763823, 527157676453554695, 545182083331727451, 563809351032548943, 583059205141114025, 602952002671804841, 623508751843808075, 644751132462693505, 666701516926429035, 689382991873975507, 712819380496076609, 737035265528272301, 762056012945953121, 787907796382825901, 814617622294616889, 842213355889654837, 870723747849613456, 900178461864194782, 930608103003384958, 962044246952636436, 994519470136888104, 1028067380759219178, 1062722650781747110, 1098521048876999660, 1135499474377910622, 1173695992256506096, 1213149869162032014, 1253901610549233888, 1295992998929528568, 1339467133278557804, 1384368469633624590, 1430742862916656853, 1478637610019166965, 1528101494185744585, 1579184830734883528, 1631939514156852343, 1686419066628447805, 1742678687986862969, 1800775307205904163, 1860767635417985273, 1922716220527862569, 1986683503465174491, 2052733876123117599, 2120933741033278661, 2191351572827847949, 2264057981540790887, 2339125777802405107, 2416630039983009017, 2496648183341956249, 2579260031241189249, 2664547888483993047]
-private def dpRow366_3 : List ℕ := [2752596616840161003, 2843493712821984965, 2937329387777072186, 3034196650364651181, 3134191391485429299, 3237412471736805133, 3343961811466019948, 3453944483497449468, 3567468808612136916, 3684646453858588517, 3805592533777697437, 3930425714626736085, 4059268321688432119, 4192246449755228068, 4329490076881093865, 4471133181494502308, 4617313862970521131, 4768174465762458553, 4923861707194917308, 5084526809024739734, 5250325632879036777, 5421418819681108467, 5597971933179997096, 5780155607702367624, 5968145700247245184, 6162123447049397486, 6362275624740368550, 6568794716238248587, 6781879081502867426, 7001733133296610694, 7228567518093397981, 7462599302284336011, 7704052163832391998, 7953156589531054076, 8210150078028324111, 8475277348781563463, 8748790557111642488, 9030949515531660769, 9322021921530047376, 9622283591991123975, 9932018704443495588, 10251520045331575167, 10581089265509199039, 10921037143162067704, 11271683854371127776, 11633359251533067155, 12006403149862407861, 12391165622205541256, 12788007302401543482, 13197299697433503831, 13619425508620472114, 14054778962105102298, 14503766148901593128, 14966805374775451138, 15444327520232099966, 15936776410901554024, 16444609198613898616, 16968296753466392754, 17508324067193922460, 18065190668162712103, 18639411048313896122, 19231515102395239051, 19842048579828183729, 20471573549564772530, 21120668878301511896, 21789930722426908371, 22479973034087498899, 23191428081770630706, 23924946985812727914, 24681200269250676447, 25460878424448362595, 26264692495941775552, 27093374679955850421, 27947678941061672119, 28828381646455009827, 29736282218347858374, 30672203804981228395, 31636993970780833905, 32631525406189047156, 33656696657724272544, 34713432878833435595, 35802686602116106985, 36925438533517876820, 38082698369106362766, 39275505635057264443, 40504930551498379263, 41772074920876589970, 43078073041528171776, 44424092647154780229, 45811335872926019399, 47241040248946239032, 48714479721846852732, 50232965705285570303, 51797848160152210983, 53410516705306171733, 55072401759692408739, 56784975716702717859, 58549754151676410215, 60368297063458076965, 62242210150951864161, 64173146125641033491, 66162806061067144267, 68212940780286871014, 70325352282356022164, 72501895208918013657, 74744478351999837105, 77055066204152481102, 79435680552102756830, 81888402115111538159, 84415372229269906181, 87018794578997162916, 89700936977035199822, 92464133194272949648, 95310784840769798918, 98243363299380033153, 101264411713422598801, 104376547029878505564, 107582462099634283410, 110884927836335312105, 114286795435454013428, 117790998655217110102, 121400556161085001010, 125118573935520860307, 128948247754829652172, 132892865734899817195, 136955810947728591676, 141140564110658151853, 145450706350306348760, 149889922043227935806, 154462001735392373073, 159170845142625177898, 164020464234216173831, 169014986401952445151, 174158657716899328330, 179455846276313747276, 184911045643133263687, 190528878380554737437, 196314099684282428126, 202271601115089405490, 208406414434412056093, 214723715545768755229, 221228828544863181684, 227927229881314490552, 234824552635033599763, 241926590910340067554, 249239304351002034266, 256768822779464957352, 264521450963616371446, 272503673514528634068, 280722159918711589736, 289183769708495359756, 297895557774265448562, 306864779822369578746, 316098897982611241680, 325605586569354761112, 335392738000371695944, 345468468877661865922, 355841126234600527721, 366519293953876668863, 377511799360799362980, 388827719996676445896, 400476390577092285165, 412467410140032585821, 424810649388941253686, 437516258235926644078, 450594673550465603045, 464056627119101302823, 477913153821773740957, 492175600030563531989, 506855632236788550466, 521965245912547226738, 537516774612955576867, 553522899325496188195, 569996658073063875180, 586951455777458435402, 604401074390259212989, 622359683298195873569, 640841850010308923698, 659862551134391918245, 679437183650401237684, 699581576488712895819, 720312002421319466870, 741645190274269509143, 763598337469861005994, 786189122907330369485, 809435720191004365464, 833356811215108241254, 857971600114671016037, 883299827592212497676, 909361785630140608598, 936178332599054272053, 963770908772409879837, 992161552258272884714, 1021372915359163157503, 1051428281371286174763, 1082351581834726625309, 1114167414246490109164, 1146901060248584276954, 1180578504303637892537, 1215226452870889063441, 1250872354095703502834, 1287544418026115181500, 1325271637370239971343, 1364083808808768271555, 1404011554877100352606, 1445086346432073802120, 1487340525718615592249, 1530807330052037304567, 1575520916132107172180, 1621516385005445615778, 1668829807693207397425, 1717498251501460350863, 1767559807032115833531, 1819053615912715242119, 1872019899263857897387, 1926499986923535399597, 1982536347448122009893, 2040172618910288294419, 2099453640514622294202, 2160425485052264905463, 2223135492216423314417, 2287632302801183421851, 2353965893806605483267, 2422187614473686794711, 2492350223273375470012, 2564507925874426611187, 2638716414115537428648, 2715032906007844481886, 2793516186794520763305, 2874226651094904708719, 2957226346161289728724, 3042579016277208298012, 3130350148326791805781, 3220607018565537538753, 3313418740623574375408, 3408856314773322696168, 3506992678494251895519, 3607902758368258003447, 3711663523340048858490, 3818354039377794236966, 3928055525570180817389, 4040851411696942380233, 4156827397310872368138, 4276071512370276525978]
-private def dpRow366 : List ℕ := dpRow366_0 ++ dpRow366_1 ++ dpRow366_2 ++ dpRow366_3
-private def dpRow488_0 : List ℕ := [1, 1, 1, 2, 2, 3, 4, 5, 6, 8, 10, 12, 15, 18, 22, 27, 32, 38, 46, 54, 64, 76, 89, 104, 122, 142, 165, 192, 222, 256, 296, 340, 390, 448, 512, 585, 668, 760, 864, 982, 1113, 1260, 1426, 1610, 1816, 2048, 2304, 2590, 2910, 3264, 3658, 4097, 4582, 5120, 5718, 6378, 7108, 7917, 8808, 9792, 10880, 12076, 13394, 14848, 16444, 18200, 20132, 22250, 24576, 27130, 29927, 32992, 36352, 40026, 44046, 48446, 53250, 58499, 64234, 70488, 77312, 84756, 92864, 101698, 111322, 121792, 133184, 145578, 159046, 173682, 189586, 206848, 225585, 245920, 267968, 291874, 317788, 345856, 376256, 409174, 444793, 483330, 525016, 570078, 618784, 671418, 728260, 789640, 855906, 927406, 1004544, 1087744, 1177438, 1274118, 1378304, 1490528, 1611388, 1741521, 1881578, 2032290, 2194432, 2368800, 2556284, 2757826, 2974400, 3207086, 3457027, 3725410, 4013544, 4322816, 4654670, 5010688, 5392550, 5802008, 6240974, 6711480, 7215644, 7755776, 8334326, 8953856, 9617150, 10327156, 11086968, 11899934, 12769602, 13699699, 14694244, 15757502, 16893952, 18108418, 19406016, 20792120, 22272512, 23853318, 25540982, 27342421, 29264960, 31316314, 33504746, 35839008, 38328320, 40982540, 43812110, 46828032, 50042056, 53466624, 57114844, 61000704, 65139008, 69545358, 74236384, 79229676, 84543782, 90198446, 96214550, 102614114, 109420549, 116658616, 124354422, 132535702, 141231780, 150473568, 160293888, 170727424, 181810744, 193582642, 206084096, 219358315, 233451098, 248410816, 264288462, 281138048, 299016608, 317984256, 338104630, 359444904, 382075868, 406072422, 431513602, 458482688, 487067746, 517361670, 549462336, 583473184, 619503296, 657667584, 698087424, 740890786, 786212446, 834194700, 884987529, 938748852, 995645336, 1055852590, 1119555488, 1186949056, 1258238720, 1333640710, 1413383026, 1497705768, 1586861606, 1681116852, 1780751883, 1886061684, 1997357056, 2114965120, 2239229960, 2370513986, 2509198528, 2655684608, 2810394454, 2973772212, 3146284870, 3328423936, 3520706304, 3723675326, 3937902688, 4163989458, 4402567324, 4654300706, 4919887992, 5200062976, 5495597248, 5807301632]
-private def dpRow488_1 : List ℕ := [6136027874, 6482671322, 6848172604, 7233519619, 7639750522, 8067955712, 8519280128, 8994926602, 9496158208, 10024300890, 10580747264, 11166959338, 11784471548, 12434895064, 13119920928, 13841323582, 14600965705, 15400801856, 16242882560, 17129359744, 18062490974, 19044644146, 20078303620, 21166075136, 22310691192, 23515017984, 24782061070, 26114971540, 27517053882, 28991772486, 30542758738, 32173819904, 33888946600, 35692320960, 37588326642, 39581557440, 41676826624, 43879178240, 46193897032, 48626519094, 51182844672, 53868949522, 56691197084, 59656252987, 62771098024, 66043042088, 69479740554, 73089209120, 76879839744, 80860419136, 85040145750, 89428647940, 94036004868, 98872765938, 103949971456, 109279176298, 114872472064, 120742510607, 126902530816, 133366383848, 140148559930, 147264218618, 154729217536, 162560142890, 170774343642, 179389964242, 188425979304, 197902232212, 207839472390, 218259394656, 229184682870, 240639052286, 252647294208, 265235325352, 278430235904, 292260340224, 306755232574, 321945841664, 337864488192, 354544947722, 372022512608, 390334057172, 409518108690, 429614917632, 450666531450, 472716874732, 495811828759, 519999315040, 545329385792, 571854313990, 599628687918, 628709513216, 659156314788, 691031243770, 724399192576, 759327910200, 795888123110, 834153664940, 874201606890, 916112394270, 959969992704, 1005862035461, 1053879977632, 1104119260918, 1156679479970, 1211664556454, 1269182924648, 1329347719190, 1392276971520, 1458093818816, 1526926715868, 1598909656578, 1674182409148, 1752890755072, 1835186738752, 1921228932216, 2011182704478, 2105220502772, 2203522150410, 2306275150210, 2413675001278, 2525925533946, 2643239251488, 2765837686784, 2893951778822, 3027822257408, 3167700044480, 3313846677248, 3466534741118, 3626048321048, 3792683476992, 3966748730794, 4148565573659, 4338469000206, 4536808055808, 4743946406976, 4960262940968, 5186152380864, 5422025926436, 5668311927092, 5925456572864, 6193924614094, 6474200116480, 6766787237064, 7072211032064, 7391018303854, 7723778471936, 8071084479444, 8433553742947, 8811829129614, 9206579974150, 9618503143424, 10048324132444, 10496798204736, 10964711585280, 11452882689344, 11962163400706, 12493440408000, 13047636581998, 13625712407808, 14228667481438, 14857542052794, 15513418629884, 16197423654282, 16910729229128, 17654554915430, 18430169607104, 19238893465516, 20082099930208, 20961217816576, 21877733480960, 22833193070488, 23829204869148, 24867441720078, 25949643542056, 27077619952640, 28253252977152, 29478499862528, 30755396009352, 32086058000384, 33472686745954, 34917570760097, 36423089545254, 37991717107136, 39626025614146, 41328689179000, 43102487785006, 44950311372460, 46875164062334, 48880168540672, 50968570620480, 53143743957460, 55409194944512, 57768567802880, 60225649845546, 62784376939520, 65448839185792, 68223286792200, 71112136167457, 74119976256080, 77251575089318, 80511886581728, 83906057594564, 87439435240798, 91117574462854, 94946245905984, 98931444061528, 103079395713070, 107396568710144, 111889681043072, 116565710254336, 121431903212544, 126495786222432, 131765175508648, 137248188100782, 142953253093376, 148889123320640, 155064887475476, 161489982646592, 168174207315550, 175127734845952, 182361127438194, 189885350594524, 197711788129024, 205852257695744, 214319026883034, 223124829910884, 232282884904960, 241806911798586, 251711150901902, 262010382112696, 272719944823232, 283855758565430, 295434344369603, 307472846894368, 319989057373738, 333001437357056, 346529143303468, 360592052080640, 375210787343946, 390406746862530, 406202130845496, 422619971245764, 439684162112802]
-private def dpRow488_2 : List ℕ := [457419491051264, 475851671764997, 495007377762302, 514914277284169, 535601069436933, 557097521610163, 579434508247030, 602644050950295, 626759360010769, 651814877431151, 677846321430293, 704890732521749, 732986521244969, 762173517537274, 792493021847550, 823987858076040, 856702428332221, 890682769618775, 925976612533393, 962633441984259, 1000704560035021, 1040243150979213, 1081304348643923, 1123945306047624, 1168225267520710, 1214205643293070, 1261950086683778, 1311524574010323, 1362997487227479, 1416439699441659, 1471924663427743, 1529528503165411, 1589330108551937, 1651411233429555, 1715856596951923, 1782753988458549, 1852194376007976, 1924272018601908, 1999084582282942, 2076733260270134, 2157322897173088, 2240962117482773, 2327763458517157, 2417843507872853, 2511323045597358, 2608327191275111, 2708985556090767, 2813432400101329, 2921806794927849, 3034252791943133, 3150919596205739, 3271961746370465, 3397539300665568, 3527818029208262, 3662969612909416, 3803171849073134, 3948608863986298, 4099471332770974, 4255956706623429, 4418269447759969, 4586621272366553, 4761231401696371, 4942326821662325, 5130142551248508, 5324921919907101, 5526916854316711, 5736388174856349, 5953605901985419, 6178849572938305, 6412408569120269, 6654582454421383, 6905681324893226, 7166026170209722, 7435949247158996, 7715794465649958, 8005917787692698, 8306687639633588, 8618485338170328, 8941705530648405, 9276756649956803, 9624061384593457, 9984057164448875, 10357196662665545, 10743948314194227, 11144796851646143, 11560243858842659, 11990808342739299, 12437027324377443, 12899456449315041, 13378670618273235, 13875264638711791, 14389853897839855, 14923075057863701, 15475586774250506, 16048070437574814, 16641230939820102, 17255797465987196, 17892524311641632, 18552191727350568, 19235606790940012, 19943604308276266, 20677047743608209, 21436830180486558, 22223875314044107, 23039138475766937, 23883607691865785, 24758304776120443, 25664286458427909, 26602645550266487, 27574512148045649, 28581054875682219, 29623482167728355, 30703043594126429, 31821031228052671, 32978781058298001, 34177674447376703, 35419139636957919, 36704653302201507, 38035742156317166, 39413984607086248, 40841012467073216, 42318512718987014, 43848229338088207, 45431965173529162, 47071583890241640, 48769011973438458, 50526240797792140, 52345328763072779, 54228403498499545, 56177664138059693, 58195383668761325, 60283911354279775, 62445675236458911, 64683184716836505, 66999033220877011, 69395900947599379, 71876557706991963, 74443865848140551, 77100783281005517, 79850366594483573, 82695774273944611, 85640270021451667, 88687226181564525, 91840127276207455, 95102573652105249, 98478285243977817, 101971105457291158, 105585005174390438, 109324086887524202, 113192588962902588, 117194890039966038, 121335513569723066, 125619132496674666, 130050574088886384, 134634824920447594, 139377036011244276, 144282528129026463, 149356797258424927, 154605520242290789, 160034560600796335, 165649974533405251, 171458017109574331, 177465148654122169, 183678041332870270, 190103585944950011, 196748898928253105, 203621329584174841, 210728467528621365, 218078150376351293, 225678471665393981, 233537789029145199, 241664732623857485, 250068213818913459, 258757434158170493, 267741894600798309, 277031405049702551, 286636094176573085, 296566419552744402, 306833178094732186, 317447516834301244, 328420944023086384, 339765340581472656, 351492971902477642, 363616500021568382, 376148996163036995, 389103953674644158, 402495301362456552, 416337417237501216, 430645142687000693, 445433797083195905, 460719192842468873, 476517650948678605, 492846016954892365, 509721677477414029, 527162577197272931, 545187236384635265, 563814768961337205, 583064901118062323, 602957990503020941, 623515045998743147, 644757748104987553, 666708469946143529, 689390298921276053, 712827059016427427, 737043333799207107, 762064490115493321, 787916702509616149, 814626978389851163, 842223183960873057, 870734070946447989, 900189304126149655, 930619489709738094, 962056204574554710, 994532026391848960, 1028080564667840660, 1062736492727127892, 1098535580666675156, 1135514729308539974, 1173712005181404938, 1213166676561670940, 1253919250604831986, 1296011511599871950, 1339486560380178604, 1384388854924486211, 1430764252183492251, 1478660051168622939, 1528125037339496357, 1579209528328885310, 1631965421044896593, 1686446240190218175, 1742707188240667921, 1800805196926286181, 1860798980258413895, 1922749089148722189, 1986717967667266753, 2052770010986912705, 2120971625064153513, 2191391288107558865, 2264099613885444561, 2339169416927195935, 2416675779674001911, 2496696121635211561, 2579310270609531795, 2664600536031739623]
-private def dpRow488_3 : List ℕ := [2752651784506139893, 2843551517591187469, 2937389951901290151, 3034260101592475363, 3134257863301991268, 3237482103613661057, 3344034749121597404, 3454020879168487908, 3567548821336569794, 3684730249770340168, 3805680286413878978, 3930517605247744002, 4059364539611480880, 4192347192701861058, 4329595551339238728, 4471243603095667162, 4617429456882743206, 4768295467099641283, 4923988361443225181, 5084659372486737797, 5250464373136289051, 5421564016075986079, 5598123877317467423, 5780314603972566151, 5968312066369672137, 6162297514639604835, 6362457739900036945, 6568985240169598369, 6782078391148374703, 7001941622005037557, 7228785596313194981, 7462827398285505779, 7704290724457945501, 7953406080979244981, 8210410986666881913, 8475550181995193603, 8749075844184121189, 9031247808563892533, 9322333796395506041, 9622609649330163975, 9932359570698065757, 10251876373821926495, 10581461737554250483, 10921426469245145879, 11272090775352862324, 11633784539913303860, 12006847611093060108, 12391630096056374186, 12788492664380973678, 13197806860266563682, 13619955423786170217, 14055332621435508974, 14504344586245055184, 14967409667726431460, 15444958791930245650, 15937435831902681362, 16445297988835685126, 16969016184211686132, 17509075463254671449, 18065975410007637893, 18640230574363155187, 19232370911385435311, 19842942233271214653, 20472506674304139859, 21121643169169848087, 21790947945008610873, 22481035027590525927, 23192536762011647511, 23926104348319949355, 24682408392488930475, 25462139473171051027, 26266008724674582993, 27094748436617250129, 27949112670725447540, 28829877895260204737, 29737843637561787521, 30673833155221370793, 31638694126401647089, 32633299359839982781, 33658547525085486699, 34715363903535927547, 35804701160853287809, 36927540141355807749, 38084890685000170019, 39277792467581533663, 40507315864799599023, 41774562840856010361, 43080667862263772222, 44426798837571337816, 45814158083722598622, 47243983319790786872, 48717548688847914496, 50236165808751507976, 51801184852648707212, 53413995660023172460, 55076028879132064172, 56788757141700325492, 58553696270766776098, 60372406522600162594, 62246493863625077764, 64177611283326983898, 66167460144131176232, 68217791569274244629, 70330407869718110299, 72507164011184446979, 74749969122413127671, 77060788045782224461, 79441642931457129039, 81894614876264469107, 84421845608522943577, 87025539220095724849, 89707963946959649183, 92471453999625627611, 95318411444779912223, 98251308139549103263, 101272687719833963219, 104385167644195201069, 107591441294810540553, 110894280137067758869, 114296535939399616267, 117801143055005875096, 121411120767156422155, 125129575699814132745, 128959704295358767251, 132904795361245726641, 136968232687481769643, 141153497736846098337, 145464172409841765655, 149903941886414570349, 154476597546526866081, 159186039971734571349, 164036282029972130805, 169031452045804719019, 174175797058472477904, 179473686170112642398, 184929613986604565056, 190548204153553152162, 196334212989992255072, 202292533222453695066, 208428197822123501366, 214746383947878325372, 221252416998064508482, 227951774773964003636, 234850091757968500458, 241953163509558439669, 249266951182271587516, 256797586164929214206, 264551374850469546844, 272534803535832888908, 280754543456432897939, 289217455958836920839, 297930597815380267445, 306901226684536662433, 316136806720962833495, 325645014339245008211, 335433744135480269847, 345511114970929334393, 355885476222095565973, 366565414201698648021, 377559758755123471463, 388877590037052135343, 400528245473109641883, 412521326911475220047, 424866707969548316189, 437574541580890785225, 450655267747798091635, 464119621504999959619, 477978641100133983833, 492243676396777683825, 506926397505983461847, 522038803652415387581, 537593232281340243121, 553602368412896460919, 570079254250231319515, 587037299048262727089, 604490289250006272517, 622452398897588179813, 640938200325244202123, 659962675141802988659, 679541225510346678441, 699689685732935347613, 720424334148495668859, 741761905352183736396, 763719602744741472298, 786315111420596177200, 809566611403678934642, 833492791240163846842, 858112861957577902604, 883446571399975242592, 909514218949113982742, 936336670641840592276, 963935374694149984664, 992332377442653412046, 1021550339714473542143, 1051612553636869949894, 1082542959898183223716, 1114366165471995191906, 1147107461816708914436, 1180792843563059703580, 1215449027702401451259, 1251103473288942666057, 1287784401669438643515, 1325520817254204724577, 1364342528843671536439, 1404280171525061427175, 1445365229154151281021, 1487630057437470635325, 1531107907630670660877, 1575832950869215059607, 1621840303147957603307, 1669166050966588163383, 1717847277658376332535, 1767922090420087637047, 1819429648061397273879, 1872410189492607739439, 1926905062969957287297, 1982956756118291410753, 2040608926751387754631, 2099906434510742730238, 2160895373344151406413, 2223623104845969999283, 2288138292481508293519, 2354490936718563575093, 2422732411089707919043, 2492915499209541893953, 2565094432771736043145, 2639324930551327493393, 2715664238438386749861, 2794171170529825422721, 2874906151306810813385, 2957931258925950991163, 3043310269653120670927, 3131108703469546283971, 3221393870880520101517, 3314234920957874826862, 3409702890648155015820, 3507870755379230982920, 3608813480998921444160, 3712608077080057210988, 3819333651627289758484, 3929071467221832569610, 4041904998641254931034, 4157919991992386267940, 4277204525396341448068]
-private def dpRow488 : List ℕ := dpRow488_0 ++ dpRow488_1 ++ dpRow488_2 ++ dpRow488_3
-private def dpRow610_0 : List ℕ := [1, 1, 1, 2, 2, 3, 4, 5, 6, 8, 10, 12, 15, 18, 22, 27, 32, 38, 46, 54, 64, 76, 89, 104, 122, 142, 165, 192, 222, 256, 296, 340, 390, 448, 512, 585, 668, 760, 864, 982, 1113, 1260, 1426, 1610, 1816, 2048, 2304, 2590, 2910, 3264, 3658, 4097, 4582, 5120, 5718, 6378, 7108, 7917, 8808, 9792, 10880, 12076, 13394, 14848, 16444, 18200, 20132, 22250, 24576, 27130, 29927, 32992, 36352, 40026, 44046, 48446, 53250, 58499, 64234, 70488, 77312, 84756, 92864, 101698, 111322, 121792, 133184, 145578, 159046, 173682, 189586, 206848, 225585, 245920, 267968, 291874, 317788, 345856, 376256, 409174, 444793, 483330, 525016, 570078, 618784, 671418, 728260, 789640, 855906, 927406, 1004544, 1087744, 1177438, 1274118, 1378304, 1490528, 1611388, 1741521, 1881578, 2032290, 2194432, 2368800, 2556284, 2757826, 2974400, 3207086, 3457027, 3725410, 4013544, 4322816, 4654670, 5010688, 5392550, 5802008, 6240974, 6711480, 7215644, 7755776, 8334326, 8953856, 9617150, 10327156, 11086968, 11899934, 12769602, 13699699, 14694244, 15757502, 16893952, 18108418, 19406016, 20792120, 22272512, 23853318, 25540982, 27342421, 29264960, 31316314, 33504746, 35839008, 38328320, 40982540, 43812110, 46828032, 50042056, 53466624, 57114844, 61000704, 65139008, 69545358, 74236384, 79229676, 84543782, 90198446, 96214550, 102614114, 109420549, 116658616, 124354422, 132535702, 141231780, 150473568, 160293888, 170727424, 181810744, 193582642, 206084096, 219358315, 233451098, 248410816, 264288462, 281138048, 299016608, 317984256, 338104630, 359444904, 382075868, 406072422, 431513602, 458482688, 487067746, 517361670, 549462336, 583473184, 619503296, 657667584, 698087424, 740890786, 786212446, 834194700, 884987529, 938748852, 995645336, 1055852590, 1119555488, 1186949056, 1258238720, 1333640710, 1413383026, 1497705768, 1586861606, 1681116852, 1780751883, 1886061684, 1997357056, 2114965120, 2239229960, 2370513986, 2509198528, 2655684608, 2810394454, 2973772212, 3146284870, 3328423936, 3520706304, 3723675326, 3937902688, 4163989458, 4402567324, 4654300706, 4919887992, 5200062976, 5495597248, 5807301632]
-private def dpRow610_1 : List ℕ := [6136027874, 6482671322, 6848172604, 7233519619, 7639750522, 8067955712, 8519280128, 8994926602, 9496158208, 10024300890, 10580747264, 11166959338, 11784471548, 12434895064, 13119920928, 13841323582, 14600965705, 15400801856, 16242882560, 17129359744, 18062490974, 19044644146, 20078303620, 21166075136, 22310691192, 23515017984, 24782061070, 26114971540, 27517053882, 28991772486, 30542758738, 32173819904, 33888946600, 35692320960, 37588326642, 39581557440, 41676826624, 43879178240, 46193897032, 48626519094, 51182844672, 53868949522, 56691197084, 59656252987, 62771098024, 66043042088, 69479740554, 73089209120, 76879839744, 80860419136, 85040145750, 89428647940, 94036004868, 98872765938, 103949971456, 109279176298, 114872472064, 120742510607, 126902530816, 133366383848, 140148559930, 147264218618, 154729217536, 162560142890, 170774343642, 179389964242, 188425979304, 197902232212, 207839472390, 218259394656, 229184682870, 240639052286, 252647294208, 265235325352, 278430235904, 292260340224, 306755232574, 321945841664, 337864488192, 354544947722, 372022512608, 390334057172, 409518108690, 429614917632, 450666531450, 472716874732, 495811828759, 519999315040, 545329385792, 571854313990, 599628687918, 628709513216, 659156314788, 691031243770, 724399192576, 759327910200, 795888123110, 834153664940, 874201606890, 916112394270, 959969992704, 1005862035461, 1053879977632, 1104119260918, 1156679479970, 1211664556454, 1269182924648, 1329347719190, 1392276971520, 1458093818816, 1526926715868, 1598909656578, 1674182409148, 1752890755072, 1835186738752, 1921228932216, 2011182704478, 2105220502772, 2203522150410, 2306275150210, 2413675001278, 2525925533946, 2643239251488, 2765837686784, 2893951778822, 3027822257408, 3167700044480, 3313846677248, 3466534741118, 3626048321048, 3792683476992, 3966748730794, 4148565573659, 4338469000206, 4536808055808, 4743946406976, 4960262940968, 5186152380864, 5422025926436, 5668311927092, 5925456572864, 6193924614094, 6474200116480, 6766787237064, 7072211032064, 7391018303854, 7723778471936, 8071084479444, 8433553742947, 8811829129614, 9206579974150, 9618503143424, 10048324132444, 10496798204736, 10964711585280, 11452882689344, 11962163400706, 12493440408000, 13047636581998, 13625712407808, 14228667481438, 14857542052794, 15513418629884, 16197423654282, 16910729229128, 17654554915430, 18430169607104, 19238893465516, 20082099930208, 20961217816576, 21877733480960, 22833193070488, 23829204869148, 24867441720078, 25949643542056, 27077619952640, 28253252977152, 29478499862528, 30755396009352, 32086058000384, 33472686745954, 34917570760097, 36423089545254, 37991717107136, 39626025614146, 41328689179000, 43102487785006, 44950311372460, 46875164062334, 48880168540672, 50968570620480, 53143743957460, 55409194944512, 57768567802880, 60225649845546, 62784376939520, 65448839185792, 68223286792200, 71112136167457, 74119976256080, 77251575089318, 80511886581728, 83906057594564, 87439435240798, 91117574462854, 94946245905984, 98931444061528, 103079395713070, 107396568710144, 111889681043072, 116565710254336, 121431903212544, 126495786222432, 131765175508648, 137248188100782, 142953253093376, 148889123320640, 155064887475476, 161489982646592, 168174207315550, 175127734845952, 182361127438194, 189885350594524, 197711788129024, 205852257695744, 214319026883034, 223124829910884, 232282884904960, 241806911798586, 251711150901902, 262010382112696, 272719944823232, 283855758565430, 295434344369603, 307472846894368, 319989057373738, 333001437357056, 346529143303468, 360592052080640, 375210787343946, 390406746862530, 406202130845496, 422619971245764, 439684162112802]
-private def dpRow610_2 : List ℕ := [457419491051264, 475851671764998, 495007377762304, 514914277284172, 535601069436938, 557097521610170, 579434508247040, 602644050950309, 626759360010788, 651814877431176, 677846321430326, 704890732521792, 732986521245024, 762173517537344, 792493021847638, 823987858076150, 856702428332358, 890682769618944, 925976612533600, 962633441984512, 1000704560035328, 1040243150979584, 1081304348644370, 1123945306048160, 1168225267521350, 1214205643293832, 1261950086684682, 1311524574011392, 1362997487228740, 1416439699443142, 1471924663429482, 1529528503167446, 1589330108554312, 1651411233432320, 1715856596955136, 1782753988462274, 1852194376012286, 1924272018606886, 1999084582288680, 2076733260276736, 2157322897180672, 2240962117491470, 2327763458527114, 2417843507884236, 2511323045610351, 2608327191289920, 2708985556107624, 2813432400120490, 2921806794949600, 3034252791967794, 3150919596233664, 3271961746402048, 3397539300701248, 3527818029248524, 3662969612954798, 3803171849124234, 3948608864043776, 4099471332835560, 4255956706695932, 4418269447841280, 4586621272457656, 4761231401798354, 4942326821776384, 5130142551375961, 5324921920049402, 5526916854475456, 5736388175033294, 5953605902182496, 6178849573157632, 6412408569364172, 6654582454692416, 6905681325194186, 7166026170543674, 7435949247529300, 7715794466060288, 8005917788147074, 8306687640136410, 8618485338726400, 8941705531262976, 9276756650635608, 9624061385342750, 9984057165275480, 10357196663576906, 10743948315198452, 11144796852752066, 11560243860059904, 11990808344078336, 12437027325849664, 12899456450932840, 13378670620050080, 13875264640662318, 14389853899979968, 14923075060210662, 15475586776823052, 16048070440393280, 16641230942906536, 17255797469365504, 17892524315337728, 18552191731392520, 19235606795358220, 19943604313103648, 20677047748880384, 21436830186242063, 22223875320324628, 23039138482617536, 23883607699335168, 24758304784261244, 25664286467296970, 26602645559925188, 27574512158560256, 28581054887124232, 29623482180174912, 30703043607660730, 31821031242764410, 32978781074283858, 34177674464740864, 35419139655812608, 36704653322667584, 38035742178524764, 39413984631175424, 40841012493194682, 42318512747302912, 43848229368772905, 45431965206770143, 47071583926240446, 48769012012411663, 50526240839972429, 52345328808710093, 54228403547862266, 56177664191435954, 58195383726460397, 60283911416633511, 62445675303823327, 64683184789593461, 66999033299435963, 69395901032399290, 71876557798503336, 74443865946867546, 77100783387488261, 79850366709300611, 82695774397715467, 85640270154839627, 88687226325279587, 91840127431009421, 95102573818807073, 98478285423449154, 101971105650462090, 105585005382255492, 109324087111146616, 113192589203418789, 117194890298590465, 121335513847753287, 125619132795496751, 130050574409980685, 134634825265394873, 139377036381732147, 144282528526856307, 149356797685519219, 154605520700700810, 160034561092710434, 165649975061157598, 171458017675654134, 177465149261183530, 183678041983742628, 190103586642649141, 196748899675992865, 203621330385379615, 210728468386939167, 218078151295667751, 225678472649847143, 233537790083141129, 241664733752086889, 250068215026369275, 258757435450166433, 267741895982988598, 277031406528102808, 286636095757582336, 296566421243168484, 306833179901808506, 317447518765724878, 328420946087037803, 339765342786647047, 351492974258115809, 363616502537489557, 376148998849673518, 389103956543078031, 402495304424458219, 416337420505570535, 430645146174410127, 445433800804036305, 460719196811697839, 476517655182171457, 492846021469496135, 509721682291004480, 527162582328814646, 545187241854245258, 563814774790352076, 583064907329109016, 602957997120091610, 623515053047274168, 644757755611942763, 666708477940102251, 689390307432525957, 712827068077062355, 737043343443230463, 762064500378927109, 787916713430615823, 814626990008826939, 842223196320617827, 870734084092272021, 900189318106022809, 930619504574439731, 962056220377831517, 994532043190581517, 1028080582522218959, 1062736511700836094, 1098535600827086494, 1135514750726922064, 1173712027933135864, 1213166700726467104, 1253919276266988062, 1296011538848513376, 1339486589309527708, 1384388885634142405, 1430764284778726799, 1478660085760689527, 1528125074045957987, 1579209567273958116, 1631965462359811967, 1686446284013603817, 1742707234718948531, 1800805246214105339, 1860799032519077859, 1922749144554666479, 1986718026400547235, 2052770073239722053, 2120971691039364069, 2191391358019293805, 2264099687959678431, 2339169495402385741, 2416675862801750902, 2496696209680966966, 2579310363853317886, 2664600634768928530]
-private def dpRow610_3 : List ℕ := [2752651889048261632, 2843551628266780798, 2937390069056796976, 3034260225593180392, 3134257994533008830, 3237482242480972114, 3344034896053138763, 3454021034615295851, 3567548985773981523, 3684730423699255435, 3805680470362084447, 3930517799771304185, 4059364745296198393, 4192347410164809145, 4329595781230370399, 4471243846099504117, 4617429713720147967, 4768295738529677423, 4923988648265109321, 5084659675541887347, 5250464693310471189, 5421564354301572223, 5598124234575797779, 5780314981296430525, 5968312464845911948, 6162297935411841594, 6362458184171534186, 6568985709206262728, 6782078886281902184, 7001942144636212904, 7228786147915350694, 7462827980408147718, 7704291338730554026, 7953406729115259124, 8210411670467874595, 8475550903355247967, 8749076605094416679, 9031248611117509901, 9322334642792462641, 9622610541882689287, 9932360511836127623, 10251877366099020923, 10581462783653466401, 10921427571985516825, 11272091937696019633, 11633785764970444349, 12006848902132241981, 12391631456510157605, 12788494097854420859, 13197808370545614223, 13619957014846410218, 14055334297451350943, 14504346351599346647, 14967411527020513241, 15444960749994479255, 15937437893807465874, 16445300159902987320, 16969018470027105968, 17509077869680066190, 18065977943194331670, 18640233240765759244, 19232373717776305410, 19842945186755575946, 20472509782335907944, 21121646439568176420, 21790951385975198752, 22481038647727719733, 23192540570341369523, 23926108354303492763, 24682412606047657811, 25462143904708034971, 26266013385097233199, 27094753337360968365, 27949117823778355354, 28829883313188992999, 29737849333538735819, 30673839143052586893, 31638700420556582161, 32633305975482276829, 33658554478105201193, 34715371210583228093, 35804708839373638627, 36927548209626742555, 38084899162169710219, 39277801373708323911, 40507325220894833297, 41774572668927228581, 43080678185360606755, 44426809679833292689, 45814169470428951758, 47243995277412705146, 48717561245102875352, 50236178992660129458, 51801198694594087994, 53414010191812847956, 55076044134062693524, 56788773154625224334, 58553713078166415024, 60372424162655760692, 62246512376295421146, 64177630710428604698, 66167480529422037853, 68217812958541080027, 70330430310867566273, 72507187554338198751, 74749993820007129453, 77060813952670268711, 79441670105018899409, 81894643376518274059, 84421875498243325595, 87025570564936153471, 89707996815580508803, 92471488463827719873, 95318447579643707329, 98251346023579978115, 101272727435113674135, 104385209276539854743, 107591484933935331381, 110894325876758751763, 114296583877692871579, 117801193294374217642, 121411173414704168731, 125129630867480111635, 128959762100127969755, 132904855925369944607, 136968296138709593827, 141153564208662660310, 145464242041718621586, 149904014824070147816, 154476673942197904538, 159186119984459004252, 164036365825883882492, 169031539798440900610, 174175888949093485890, 179473782388035691252, 184929714729551198170, 190548309628011297188, 196334323411593420138, 202292648816365917414, 208428318823460684445, 214746510602126633687, 221252549561526507101, 227951913514221256605, 234850236954363378933, 241953315453695911062, 249267110178541787353, 256797752531051642761, 264551548918059756143, 272534985650992559667, 280754733980364250575, 289217655268482431549, 297930806304088698423, 306901444762756464349, 316137034816964009117, 325645252899870568665, 335433993626928468981, 345511375879567901911, 355885749055309207555, 366565699488771140163, 377560057048155718979, 388877901911917612427, 400528571530448703373, 412521667777729815237, 424867064298038696591, 437574914052935870387, 450655657073881208841, 464120028425981739268, 477979066388514272562, 492244120858008395982, 506926861979834363658, 522039289014394896848, 537593739444173393604, 553602898328062262754, 570079807909561844748, 587037877485606324460, 604490893542957407076, 622453030169286501074, 640938859746245529080, 659963363932025001846, 679541944941092228916, 699690437128996387865, 720425118890340924249, 741762724878233368035, 763720458553732089261, 786316005074039682681, 809567544528418836733, 833493765531032785043, 858113879180160282169, 883447633393479030375, 909515327629355853555, 936337828004348771549, 963936582817389312027, 992333638491377302213, 1021551655943207693952, 1051613927393532852297, 1082544393627848677457, 1114367661720802259815, 1147109023235924932233, 1180794472913302173353, 1215450727858024855915, 1251105247242596485129, 1287786252536803063713, 1325522748278910778781, 1364344543402412672599, 1404282273132903746961, 1445367421470049954971, 1487632344270000297627, 1531110292943977853257, 1575835438789201090325, 1621842897968700515410, 1669168757157012803518, 1717850099869181841214, 1767925033490942044280, 1819432717028409215626, 1872413389596085676618, 1926908399662467010470, 1982960235073022983532, 2040612553870843455474, 2099910215935757996357, 2160899315463261196014, 2223627214305133439494, 2288142576194204972792, 2354495401876275298290, 2422737065172800244060, 2492920349998560312533, 2565099488359132179837, 2639330199353631252201, 2715669729208840939583, 2794176892371499960949, 2874912113686214225551, 2957937471687157586041, 3043316743032432406981, 3131115448110709024441, 3221400897850514691549, 3314242241763304129919, 3409710517252248804097, 3507878700219491389863, 3608821757005432469407, 3712616697694482607487, 3819342630822584531145, 3929080819522694183445, 4041914739145341256989, 4157930136392328289181, 4277215090002579713795]
-private def dpRow610 : List ℕ := dpRow610_0 ++ dpRow610_1 ++ dpRow610_2 ++ dpRow610_3
-private def dpRow732_0 : List ℕ := [1, 1, 1, 2, 2, 3, 4, 5, 6, 8, 10, 12, 15, 18, 22, 27, 32, 38, 46, 54, 64, 76, 89, 104, 122, 142, 165, 192, 222, 256, 296, 340, 390, 448, 512, 585, 668, 760, 864, 982, 1113, 1260, 1426, 1610, 1816, 2048, 2304, 2590, 2910, 3264, 3658, 4097, 4582, 5120, 5718, 6378, 7108, 7917, 8808, 9792, 10880, 12076, 13394, 14848, 16444, 18200, 20132, 22250, 24576, 27130, 29927, 32992, 36352, 40026, 44046, 48446, 53250, 58499, 64234, 70488, 77312, 84756, 92864, 101698, 111322, 121792, 133184, 145578, 159046, 173682, 189586, 206848, 225585, 245920, 267968, 291874, 317788, 345856, 376256, 409174, 444793, 483330, 525016, 570078, 618784, 671418, 728260, 789640, 855906, 927406, 1004544, 1087744, 1177438, 1274118, 1378304, 1490528, 1611388, 1741521, 1881578, 2032290, 2194432, 2368800, 2556284, 2757826, 2974400, 3207086, 3457027, 3725410, 4013544, 4322816, 4654670, 5010688, 5392550, 5802008, 6240974, 6711480, 7215644, 7755776, 8334326, 8953856, 9617150, 10327156, 11086968, 11899934, 12769602, 13699699, 14694244, 15757502, 16893952, 18108418, 19406016, 20792120, 22272512, 23853318, 25540982, 27342421, 29264960, 31316314, 33504746, 35839008, 38328320, 40982540, 43812110, 46828032, 50042056, 53466624, 57114844, 61000704, 65139008, 69545358, 74236384, 79229676, 84543782, 90198446, 96214550, 102614114, 109420549, 116658616, 124354422, 132535702, 141231780, 150473568, 160293888, 170727424, 181810744, 193582642, 206084096, 219358315, 233451098, 248410816, 264288462, 281138048, 299016608, 317984256, 338104630, 359444904, 382075868, 406072422, 431513602, 458482688, 487067746, 517361670, 549462336, 583473184, 619503296, 657667584, 698087424, 740890786, 786212446, 834194700, 884987529, 938748852, 995645336, 1055852590, 1119555488, 1186949056, 1258238720, 1333640710, 1413383026, 1497705768, 1586861606, 1681116852, 1780751883, 1886061684, 1997357056, 2114965120, 2239229960, 2370513986, 2509198528, 2655684608, 2810394454, 2973772212, 3146284870, 3328423936, 3520706304, 3723675326, 3937902688, 4163989458, 4402567324, 4654300706, 4919887992, 5200062976, 5495597248, 5807301632]
-private def dpRow732_1 : List ℕ := [6136027874, 6482671322, 6848172604, 7233519619, 7639750522, 8067955712, 8519280128, 8994926602, 9496158208, 10024300890, 10580747264, 11166959338, 11784471548, 12434895064, 13119920928, 13841323582, 14600965705, 15400801856, 16242882560, 17129359744, 18062490974, 19044644146, 20078303620, 21166075136, 22310691192, 23515017984, 24782061070, 26114971540, 27517053882, 28991772486, 30542758738, 32173819904, 33888946600, 35692320960, 37588326642, 39581557440, 41676826624, 43879178240, 46193897032, 48626519094, 51182844672, 53868949522, 56691197084, 59656252987, 62771098024, 66043042088, 69479740554, 73089209120, 76879839744, 80860419136, 85040145750, 89428647940, 94036004868, 98872765938, 103949971456, 109279176298, 114872472064, 120742510607, 126902530816, 133366383848, 140148559930, 147264218618, 154729217536, 162560142890, 170774343642, 179389964242, 188425979304, 197902232212, 207839472390, 218259394656, 229184682870, 240639052286, 252647294208, 265235325352, 278430235904, 292260340224, 306755232574, 321945841664, 337864488192, 354544947722, 372022512608, 390334057172, 409518108690, 429614917632, 450666531450, 472716874732, 495811828759, 519999315040, 545329385792, 571854313990, 599628687918, 628709513216, 659156314788, 691031243770, 724399192576, 759327910200, 795888123110, 834153664940, 874201606890, 916112394270, 959969992704, 1005862035461, 1053879977632, 1104119260918, 1156679479970, 1211664556454, 1269182924648, 1329347719190, 1392276971520, 1458093818816, 1526926715868, 1598909656578, 1674182409148, 1752890755072, 1835186738752, 1921228932216, 2011182704478, 2105220502772, 2203522150410, 2306275150210, 2413675001278, 2525925533946, 2643239251488, 2765837686784, 2893951778822, 3027822257408, 3167700044480, 3313846677248, 3466534741118, 3626048321048, 3792683476992, 3966748730794, 4148565573659, 4338469000206, 4536808055808, 4743946406976, 4960262940968, 5186152380864, 5422025926436, 5668311927092, 5925456572864, 6193924614094, 6474200116480, 6766787237064, 7072211032064, 7391018303854, 7723778471936, 8071084479444, 8433553742947, 8811829129614, 9206579974150, 9618503143424, 10048324132444, 10496798204736, 10964711585280, 11452882689344, 11962163400706, 12493440408000, 13047636581998, 13625712407808, 14228667481438, 14857542052794, 15513418629884, 16197423654282, 16910729229128, 17654554915430, 18430169607104, 19238893465516, 20082099930208, 20961217816576, 21877733480960, 22833193070488, 23829204869148, 24867441720078, 25949643542056, 27077619952640, 28253252977152, 29478499862528, 30755396009352, 32086058000384, 33472686745954, 34917570760097, 36423089545254, 37991717107136, 39626025614146, 41328689179000, 43102487785006, 44950311372460, 46875164062334, 48880168540672, 50968570620480, 53143743957460, 55409194944512, 57768567802880, 60225649845546, 62784376939520, 65448839185792, 68223286792200, 71112136167457, 74119976256080, 77251575089318, 80511886581728, 83906057594564, 87439435240798, 91117574462854, 94946245905984, 98931444061528, 103079395713070, 107396568710144, 111889681043072, 116565710254336, 121431903212544, 126495786222432, 131765175508648, 137248188100782, 142953253093376, 148889123320640, 155064887475476, 161489982646592, 168174207315550, 175127734845952, 182361127438194, 189885350594524, 197711788129024, 205852257695744, 214319026883034, 223124829910884, 232282884904960, 241806911798586, 251711150901902, 262010382112696, 272719944823232, 283855758565430, 295434344369603, 307472846894368, 319989057373738, 333001437357056, 346529143303468, 360592052080640, 375210787343946, 390406746862530, 406202130845496, 422619971245764, 439684162112802]
-private def dpRow732_2 : List ℕ := [457419491051264, 475851671764998, 495007377762304, 514914277284172, 535601069436938, 557097521610170, 579434508247040, 602644050950309, 626759360010788, 651814877431176, 677846321430326, 704890732521792, 732986521245024, 762173517537344, 792493021847638, 823987858076150, 856702428332358, 890682769618944, 925976612533600, 962633441984512, 1000704560035328, 1040243150979584, 1081304348644370, 1123945306048160, 1168225267521350, 1214205643293832, 1261950086684682, 1311524574011392, 1362997487228740, 1416439699443142, 1471924663429482, 1529528503167446, 1589330108554312, 1651411233432320, 1715856596955136, 1782753988462274, 1852194376012286, 1924272018606886, 1999084582288680, 2076733260276736, 2157322897180672, 2240962117491470, 2327763458527114, 2417843507884236, 2511323045610351, 2608327191289920, 2708985556107624, 2813432400120490, 2921806794949600, 3034252791967794, 3150919596233664, 3271961746402048, 3397539300701248, 3527818029248524, 3662969612954798, 3803171849124234, 3948608864043776, 4099471332835560, 4255956706695932, 4418269447841280, 4586621272457656, 4761231401798354, 4942326821776384, 5130142551375961, 5324921920049402, 5526916854475456, 5736388175033294, 5953605902182496, 6178849573157632, 6412408569364172, 6654582454692416, 6905681325194186, 7166026170543674, 7435949247529300, 7715794466060288, 8005917788147074, 8306687640136410, 8618485338726400, 8941705531262976, 9276756650635608, 9624061385342750, 9984057165275480, 10357196663576906, 10743948315198452, 11144796852752066, 11560243860059904, 11990808344078336, 12437027325849664, 12899456450932840, 13378670620050080, 13875264640662318, 14389853899979968, 14923075060210662, 15475586776823052, 16048070440393280, 16641230942906536, 17255797469365504, 17892524315337728, 18552191731392520, 19235606795358220, 19943604313103648, 20677047748880384, 21436830186242063, 22223875320324628, 23039138482617536, 23883607699335168, 24758304784261244, 25664286467296970, 26602645559925188, 27574512158560256, 28581054887124232, 29623482180174912, 30703043607660730, 31821031242764410, 32978781074283858, 34177674464740864, 35419139655812608, 36704653322667584, 38035742178524764, 39413984631175424, 40841012493194682, 42318512747302912, 43848229368772905, 45431965206770144, 47071583926240448, 48769012012411666, 50526240839972434, 52345328808710100, 54228403547862276, 56177664191435968, 58195383726460416, 60283911416633536, 62445675303823360, 64683184789593504, 66999033299436018, 69395901032399360, 71876557798503424, 74443865946867656, 77100783387488398, 79850366709300780, 82695774397715674, 85640270154839880, 88687226325279894, 91840127431009792, 95102573818807520, 98478285423449690, 101971105650462730, 105585005382256254, 109324087111147520, 113192589203419858, 117194890298591726, 121335513847754770, 125619132795498490, 130050574409982720, 134634825265397248, 139377036381734912, 144282528526859520, 149356797685522944, 154605520700705120, 160034561092715412, 165649975061163336, 171458017675660736, 177465149261191114, 183678041983751325, 190103586642659098, 196748899676004248, 203621330385392608, 210728468386953976, 218078151295684608, 225678472649866304, 233537790083162880, 241664733752111550, 250068215026397200, 258757435450198016, 267741895983024278, 277031406528143070, 286636095757627718, 296566421243219584, 306833179901865984, 317447518765789464, 328420946087110306, 339765342786728358, 351492974258206912, 363616502537591540, 376148998849787577, 389103956543205484, 402495304424600520, 416337420505729280, 430645146174587072, 445433800804233382, 460719196811917166, 476517655182415360, 492846021469767168, 509721682291305440, 527162582329148598, 545187241854615562, 563814774790762406, 583064907329563392, 602957997120594432, 623515053047830240, 644757755612557334, 666708477940781056, 689390307433275250, 712827068077888960, 737043343444141824, 762064500379931334, 787916713431721746, 814626990010044184, 842223196321956864, 870734084093744242, 900189318107640608, 930619504576216576, 962056220379782044, 994532043192721630, 1028080582524565920, 1062736511703408640, 1098535600829904960, 1135514750730008498, 1173712027936514172, 1213166700730163200, 1253919276271030014, 1296011538852931584, 1339486589314355090, 1384388885639414580, 1430764284784482304, 1478660085766970048, 1528125074052808586, 1579209567281427499, 1631965462367952768, 1686446284022472878, 1742707234728607232, 1800805246224619946, 1860799032530519872, 1922749144567113036, 1986718026414081536, 2052770073254433792, 2120971691055349926, 2191391358036657966, 2264099687978533120, 2339169495422851818, 2416675862823958500, 2496696209705056142, 2579310363879439352, 2664600634797244428]
-private def dpRow732_3 : List ℕ := [2752651889078946330, 2843551628300021779, 2937390069092795782, 3034260225632153597, 3134257994575189119, 3237482242526609428, 3344034896102501484, 3454021034668672112, 3567548985831680595, 3684730423761609171, 3805680470429448863, 3930517799844061141, 4059364745374757345, 4192347410249609056, 4329595781321881772, 4471243846198231112, 4617429713826630711, 4768295738644494461, 4923988648388880177, 5084659675675275307, 5250464693454186251, 5421564354456374189, 5598124234742499603, 5780314981475901862, 5968312465039082880, 6162297935619706648, 6362458184395156600, 6568985709446778929, 6782078886540526611, 7001942144914243125, 7228786148214172779, 7462827980729242019, 7704291339075501305, 7953406729485746995, 8210411670865704439, 8475550903782342259, 8749076605552826700, 9031248611609424000, 9322334643320214988, 9622610542448769090, 9932360512443188984, 10251877366749893281, 10581462784351165531, 10921427572733256585, 11272091938497224407, 11633785765828762151, 12006848903051558439, 12391631457494610767, 12788494098908416789, 13197808371673843627, 13619957016053866034, 14055334298743346883, 14504346352981536936, 14967411528498913498, 15444960751575488506, 15937437895497889956, 16445300161710063640, 16969018471958529602, 17509077871744017609, 18065977945399506061, 18640233243121397411, 19232373720292226585, 19842945189442212469, 20472509785204341817, 21121646442630178087, 21790951389243268071, 22481038651215129167, 23192540574062209923, 23926108358272721729, 24682412610281150663, 25462143909222638741, 26266013389910823650, 27094753342492510080, 27949117829247965347, 28829883319018007870, 29737849339749782512, 30673839149669657562, 31638700427605113182, 32633305982989232039, 33658554486099159915, 34715371219094477997, 35804708848434273555, 36927548219270765911, 38084899172433144007, 39277801384629323585, 40507325232513809073, 41774572681286973351, 43080678198506430787, 44426809693813165843, 45814169485293653395, 47243995293215981953, 48717561261901607909, 50236179010514507757, 51801198713567796196, 53414010211973259294, 55076044155481075614, 56788773177376955260, 58553713102331211188, 60372424188317916768, 62246512403544062572, 64177630739357953802, 66167480560131694047, 68217812991136314575, 70330430345459632861, 72507187591044660381, 74749993858952202259, 77060813993985184085, 79441670148842285051, 81894643422996554669, 84421875547531144753, 87025570617196817435, 89707996870986453093, 92471488522561000355, 95318447641896516677, 98251346089555188671, 101272727505025409075, 104385209350614088613, 107591485012410521187, 110894325959886500754, 114296583965738626984, 117801193387618003733, 121411173513441357638, 125129630972022233374, 128959762210803563084, 132904856042525451432, 136968296262710298856, 141153564339893677872, 145464242180585932643, 149904014971001689175, 154476674097644712481, 159186120148896415981, 164036365999812797759, 169031539982389106079, 174175889143617046073, 179473782593720408765, 184929714947014146257, 190548309857902428859, 196334323654597257093, 202292649073203322175, 208428319094890720585, 214746510888948517827, 221252549864581656651, 227951913834395438743, 234850237292588965077, 241953315810954241418, 249267110555865651727, 256797752929527882572, 264551549338831992902, 272534986095264056908, 280754734449400914934, 289217655763615959030, 297930806826719873770, 306901445314358620062, 316137035399086651056, 325645253514143177190, 335433994275064483124, 345511376563368894593, 355885749776669261919, 366565700249681435653, 377560057850709336347, 388877902758314569027, 400528572423001228685, 412521668718867877103, 424867065290315791019, 437574915099035086305, 450655658176621579787, 464120029588324896577, 477979067613571413051, 492244122149047577855, 506926863340288147077, 522039290447868344029, 537593740954452444145, 553602899919122502755, 570079809585577686717, 587037879250960615923, 604490895402251488857, 622453032127350734679, 640938861808150313592, 659963366103092304040, 679541947226907648752, 699690439535421782606, 720425121423527618026, 741762727544635972092, 763720461360122959360, 786316008027524043974, 809567547636450604818, 833493768801431113376, 858113882621126870048, 883447637013616224181, 909515331437685575567, 936337832010332314957, 963936587030948039363, 992333642922914286157, 1021551660603630344158, 1051613932294276570533, 1082544398780901585271, 1114367667138731048077, 1147109028931901880531, 1180794478901133389453, 1215450734152179790987, 1251105253858238779177, 1287786259489822778207, 1325522755585958079327, 1364344551080933023417, 1404282281201174681767, 1445367429947219495171, 1487632353176127087875, 1531110302300073087531, 1575835448617272308545, 1621842908291797349943, 1669168767999274758391, 1717850111255888194350, 1767925045448563962554, 1819432729584664176482, 1872413402779994298100, 1926908413504412391252, 1982960249604812659028, 2040612569125774084826, 2099910231948682895199, 2160899332270660834940, 2223627231945189037592, 2288142594706875316174, 2354495421303376919090, 2422737085558091105681, 2492920371387827147931, 2565099510800281635811, 2639330222896785003973, 2715669753906434941365, 2794176918278388005199, 2874912140859775995921, 2957937500187411390993, 3043316772922152788999, 3131115479455549453063, 3221400930719135551169, 3314242276227506222181, 3409710553387112599203, 3507878738103522264715, 3608821796720712180323, 3712616739326827261161, 3819342674461709321973, 3929080865262385176339, 4041914787083634512301, 4157930186631696631727, 4277215142650127460371]
-private def dpRow732 : List ℕ := dpRow732_0 ++ dpRow732_1 ++ dpRow732_2 ++ dpRow732_3
-private def dpRow854_0 : List ℕ := [1, 1, 1, 2, 2, 3, 4, 5, 6, 8, 10, 12, 15, 18, 22, 27, 32, 38, 46, 54, 64, 76, 89, 104, 122, 142, 165, 192, 222, 256, 296, 340, 390, 448, 512, 585, 668, 760, 864, 982, 1113, 1260, 1426, 1610, 1816, 2048, 2304, 2590, 2910, 3264, 3658, 4097, 4582, 5120, 5718, 6378, 7108, 7917, 8808, 9792, 10880, 12076, 13394, 14848, 16444, 18200, 20132, 22250, 24576, 27130, 29927, 32992, 36352, 40026, 44046, 48446, 53250, 58499, 64234, 70488, 77312, 84756, 92864, 101698, 111322, 121792, 133184, 145578, 159046, 173682, 189586, 206848, 225585, 245920, 267968, 291874, 317788, 345856, 376256, 409174, 444793, 483330, 525016, 570078, 618784, 671418, 728260, 789640, 855906, 927406, 1004544, 1087744, 1177438, 1274118, 1378304, 1490528, 1611388, 1741521, 1881578, 2032290, 2194432, 2368800, 2556284, 2757826, 2974400, 3207086, 3457027, 3725410, 4013544, 4322816, 4654670, 5010688, 5392550, 5802008, 6240974, 6711480, 7215644, 7755776, 8334326, 8953856, 9617150, 10327156, 11086968, 11899934, 12769602, 13699699, 14694244, 15757502, 16893952, 18108418, 19406016, 20792120, 22272512, 23853318, 25540982, 27342421, 29264960, 31316314, 33504746, 35839008, 38328320, 40982540, 43812110, 46828032, 50042056, 53466624, 57114844, 61000704, 65139008, 69545358, 74236384, 79229676, 84543782, 90198446, 96214550, 102614114, 109420549, 116658616, 124354422, 132535702, 141231780, 150473568, 160293888, 170727424, 181810744, 193582642, 206084096, 219358315, 233451098, 248410816, 264288462, 281138048, 299016608, 317984256, 338104630, 359444904, 382075868, 406072422, 431513602, 458482688, 487067746, 517361670, 549462336, 583473184, 619503296, 657667584, 698087424, 740890786, 786212446, 834194700, 884987529, 938748852, 995645336, 1055852590, 1119555488, 1186949056, 1258238720, 1333640710, 1413383026, 1497705768, 1586861606, 1681116852, 1780751883, 1886061684, 1997357056, 2114965120, 2239229960, 2370513986, 2509198528, 2655684608, 2810394454, 2973772212, 3146284870, 3328423936, 3520706304, 3723675326, 3937902688, 4163989458, 4402567324, 4654300706, 4919887992, 5200062976, 5495597248, 5807301632]
-private def dpRow854_1 : List ℕ := [6136027874, 6482671322, 6848172604, 7233519619, 7639750522, 8067955712, 8519280128, 8994926602, 9496158208, 10024300890, 10580747264, 11166959338, 11784471548, 12434895064, 13119920928, 13841323582, 14600965705, 15400801856, 16242882560, 17129359744, 18062490974, 19044644146, 20078303620, 21166075136, 22310691192, 23515017984, 24782061070, 26114971540, 27517053882, 28991772486, 30542758738, 32173819904, 33888946600, 35692320960, 37588326642, 39581557440, 41676826624, 43879178240, 46193897032, 48626519094, 51182844672, 53868949522, 56691197084, 59656252987, 62771098024, 66043042088, 69479740554, 73089209120, 76879839744, 80860419136, 85040145750, 89428647940, 94036004868, 98872765938, 103949971456, 109279176298, 114872472064, 120742510607, 126902530816, 133366383848, 140148559930, 147264218618, 154729217536, 162560142890, 170774343642, 179389964242, 188425979304, 197902232212, 207839472390, 218259394656, 229184682870, 240639052286, 252647294208, 265235325352, 278430235904, 292260340224, 306755232574, 321945841664, 337864488192, 354544947722, 372022512608, 390334057172, 409518108690, 429614917632, 450666531450, 472716874732, 495811828759, 519999315040, 545329385792, 571854313990, 599628687918, 628709513216, 659156314788, 691031243770, 724399192576, 759327910200, 795888123110, 834153664940, 874201606890, 916112394270, 959969992704, 1005862035461, 1053879977632, 1104119260918, 1156679479970, 1211664556454, 1269182924648, 1329347719190, 1392276971520, 1458093818816, 1526926715868, 1598909656578, 1674182409148, 1752890755072, 1835186738752, 1921228932216, 2011182704478, 2105220502772, 2203522150410, 2306275150210, 2413675001278, 2525925533946, 2643239251488, 2765837686784, 2893951778822, 3027822257408, 3167700044480, 3313846677248, 3466534741118, 3626048321048, 3792683476992, 3966748730794, 4148565573659, 4338469000206, 4536808055808, 4743946406976, 4960262940968, 5186152380864, 5422025926436, 5668311927092, 5925456572864, 6193924614094, 6474200116480, 6766787237064, 7072211032064, 7391018303854, 7723778471936, 8071084479444, 8433553742947, 8811829129614, 9206579974150, 9618503143424, 10048324132444, 10496798204736, 10964711585280, 11452882689344, 11962163400706, 12493440408000, 13047636581998, 13625712407808, 14228667481438, 14857542052794, 15513418629884, 16197423654282, 16910729229128, 17654554915430, 18430169607104, 19238893465516, 20082099930208, 20961217816576, 21877733480960, 22833193070488, 23829204869148, 24867441720078, 25949643542056, 27077619952640, 28253252977152, 29478499862528, 30755396009352, 32086058000384, 33472686745954, 34917570760097, 36423089545254, 37991717107136, 39626025614146, 41328689179000, 43102487785006, 44950311372460, 46875164062334, 48880168540672, 50968570620480, 53143743957460, 55409194944512, 57768567802880, 60225649845546, 62784376939520, 65448839185792, 68223286792200, 71112136167457, 74119976256080, 77251575089318, 80511886581728, 83906057594564, 87439435240798, 91117574462854, 94946245905984, 98931444061528, 103079395713070, 107396568710144, 111889681043072, 116565710254336, 121431903212544, 126495786222432, 131765175508648, 137248188100782, 142953253093376, 148889123320640, 155064887475476, 161489982646592, 168174207315550, 175127734845952, 182361127438194, 189885350594524, 197711788129024, 205852257695744, 214319026883034, 223124829910884, 232282884904960, 241806911798586, 251711150901902, 262010382112696, 272719944823232, 283855758565430, 295434344369603, 307472846894368, 319989057373738, 333001437357056, 346529143303468, 360592052080640, 375210787343946, 390406746862530, 406202130845496, 422619971245764, 439684162112802]
-private def dpRow854_2 : List ℕ := [457419491051264, 475851671764998, 495007377762304, 514914277284172, 535601069436938, 557097521610170, 579434508247040, 602644050950309, 626759360010788, 651814877431176, 677846321430326, 704890732521792, 732986521245024, 762173517537344, 792493021847638, 823987858076150, 856702428332358, 890682769618944, 925976612533600, 962633441984512, 1000704560035328, 1040243150979584, 1081304348644370, 1123945306048160, 1168225267521350, 1214205643293832, 1261950086684682, 1311524574011392, 1362997487228740, 1416439699443142, 1471924663429482, 1529528503167446, 1589330108554312, 1651411233432320, 1715856596955136, 1782753988462274, 1852194376012286, 1924272018606886, 1999084582288680, 2076733260276736, 2157322897180672, 2240962117491470, 2327763458527114, 2417843507884236, 2511323045610351, 2608327191289920, 2708985556107624, 2813432400120490, 2921806794949600, 3034252791967794, 3150919596233664, 3271961746402048, 3397539300701248, 3527818029248524, 3662969612954798, 3803171849124234, 3948608864043776, 4099471332835560, 4255956706695932, 4418269447841280, 4586621272457656, 4761231401798354, 4942326821776384, 5130142551375961, 5324921920049402, 5526916854475456, 5736388175033294, 5953605902182496, 6178849573157632, 6412408569364172, 6654582454692416, 6905681325194186, 7166026170543674, 7435949247529300, 7715794466060288, 8005917788147074, 8306687640136410, 8618485338726400, 8941705531262976, 9276756650635608, 9624061385342750, 9984057165275480, 10357196663576906, 10743948315198452, 11144796852752066, 11560243860059904, 11990808344078336, 12437027325849664, 12899456450932840, 13378670620050080, 13875264640662318, 14389853899979968, 14923075060210662, 15475586776823052, 16048070440393280, 16641230942906536, 17255797469365504, 17892524315337728, 18552191731392520, 19235606795358220, 19943604313103648, 20677047748880384, 21436830186242063, 22223875320324628, 23039138482617536, 23883607699335168, 24758304784261244, 25664286467296970, 26602645559925188, 27574512158560256, 28581054887124232, 29623482180174912, 30703043607660730, 31821031242764410, 32978781074283858, 34177674464740864, 35419139655812608, 36704653322667584, 38035742178524764, 39413984631175424, 40841012493194682, 42318512747302912, 43848229368772905, 45431965206770144, 47071583926240448, 48769012012411666, 50526240839972434, 52345328808710100, 54228403547862276, 56177664191435968, 58195383726460416, 60283911416633536, 62445675303823360, 64683184789593504, 66999033299436018, 69395901032399360, 71876557798503424, 74443865946867656, 77100783387488398, 79850366709300780, 82695774397715674, 85640270154839880, 88687226325279894, 91840127431009792, 95102573818807520, 98478285423449690, 101971105650462730, 105585005382256254, 109324087111147520, 113192589203419858, 117194890298591726, 121335513847754770, 125619132795498490, 130050574409982720, 134634825265397248, 139377036381734912, 144282528526859520, 149356797685522944, 154605520700705120, 160034561092715412, 165649975061163336, 171458017675660736, 177465149261191114, 183678041983751325, 190103586642659098, 196748899676004248, 203621330385392608, 210728468386953976, 218078151295684608, 225678472649866304, 233537790083162880, 241664733752111550, 250068215026397200, 258757435450198016, 267741895983024278, 277031406528143070, 286636095757627718, 296566421243219584, 306833179901865984, 317447518765789464, 328420946087110306, 339765342786728358, 351492974258206912, 363616502537591540, 376148998849787577, 389103956543205484, 402495304424600520, 416337420505729280, 430645146174587072, 445433800804233382, 460719196811917166, 476517655182415360, 492846021469767168, 509721682291305440, 527162582329148598, 545187241854615562, 563814774790762406, 583064907329563392, 602957997120594432, 623515053047830240, 644757755612557334, 666708477940781056, 689390307433275250, 712827068077888960, 737043343444141824, 762064500379931334, 787916713431721746, 814626990010044184, 842223196321956864, 870734084093744242, 900189318107640608, 930619504576216576, 962056220379782044, 994532043192721630, 1028080582524565920, 1062736511703408640, 1098535600829904960, 1135514750730008498, 1173712027936514172, 1213166700730163200, 1253919276271030014, 1296011538852931584, 1339486589314355090, 1384388885639414580, 1430764284784482304, 1478660085766970048, 1528125074052808586, 1579209567281427499, 1631965462367952768, 1686446284022472878, 1742707234728607232, 1800805246224619946, 1860799032530519872, 1922749144567113036, 1986718026414081536, 2052770073254433792, 2120971691055349926, 2191391358036657966, 2264099687978533120, 2339169495422851818, 2416675862823958500, 2496696209705056142, 2579310363879439352, 2664600634797244428]
-private def dpRow854_3 : List ℕ := [2752651889078946330, 2843551628300021780, 2937390069092795784, 3034260225632153600, 3134257994575189124, 3237482242526609435, 3344034896102501494, 3454021034668672126, 3567548985831680614, 3684730423761609196, 3805680470429448896, 3930517799844061184, 4059364745374757400, 4192347410249609126, 4329595781321881860, 4471243846198231222, 4617429713826630848, 4768295738644494630, 4923988648388880384, 5084659675675275560, 5250464693454186558, 5421564354456374560, 5598124234742500050, 5780314981475902398, 5968312465039083520, 6162297935619707410, 6362458184395157504, 6568985709446779998, 6782078886540527872, 7001942144914244608, 7228786148214174518, 7462827980729244054, 7704291339075503680, 7953406729485749760, 8210411670865707652, 8475550903782345984, 8749076605552831010, 9031248611609428978, 9322334643320220726, 9622610542448775692, 9932360512443196568, 10251877366749901978, 10581462784351175488, 10921427572733267968, 11272091938497237400, 11633785765828776960, 12006848903051575296, 12391631457494629928, 12788494098908438540, 13197808371673868288, 13619957016053893959, 14055334298743378466, 14504346352981572616, 14967411528498953760, 15444960751575533888, 15937437895497941056, 16445300161710121118, 16969018471958594188, 17509077871744090112, 18065977945399587372, 18640233243121488514, 19232373720292328568, 19842945189442326528, 20472509785204469270, 21121646442630320388, 21790951389243426816, 22481038651215306112, 23192540574062407000, 23926108358272941056, 24682412610281394566, 25462143909222909774, 26266013389911124610, 27094753342492844032, 27949117829248335651, 28829883319018418200, 29737849339750236888, 30673839149670160384, 31638700427605669254, 32633305982989846610, 33658554486099838720, 34715371219095227290, 35804708848435100160, 36927548219271677272, 38084899172434148232, 39277801384630429508, 40507325232515026318, 41774572681288312388, 43080678198507903008, 44426809693814783642, 45814169485295430240, 47243995293217932480, 48717561261903748022, 50236179010516854718, 51801198713570368742, 53414010211976077760, 55076044155484162048, 56788773177380333568, 58553713102334907284, 60372424188321958720, 62246512403548480780, 64177630739362781184, 66167480560136966222, 68217812991142070080, 70330430345465913382, 72507187591051510980, 74749993858959671642, 77060813993993324886, 79441670148851154112, 81894643423006213370, 84421875547541659360, 87025570617208259448, 89707996870998899650, 92471488522574534656, 95318447641911228416, 98251346089571174528, 101272727505042773236, 104385209350632943302, 107591485012430987264, 110894325959908708352, 114296583965762716160, 117801193387644125199, 121411173513469673536, 125129630972052918072, 128959762210836804065, 132904856042561450238, 136968296262749272061, 141153564339935858161, 145464242180631569957, 149904014971051051896, 154476674097698088742, 159186120148954115053, 164036365999875151495, 169031539982456470495, 174175889143689803029, 179473782593798967717, 184929714947098946168, 190548309857993940232, 196334323654695984088, 202292649073309804919, 208428319095005537623, 214746510889072288683, 221252549864715044611, 227951913834539153805, 234850237292743767043, 241953315811120943242, 249267110556045123064, 256797752929721053504, 264551549339039857956, 272534986095487679322, 280754734449641431135, 289217655763874583457, 297930806826997903991, 306901445314657442147, 316137035399407745357, 325645253514488124469, 335433994275434970995, 345511376563766724437, 355885749777096356211, 366565700250139845674, 377560057851201250446, 388877902758842321374, 400528572423567308488, 412521668719474938464, 424867065290966663377, 437574915099732785435, 450655658177369319547, 464120029589126101351, 477979067614429730853, 492244122149966894313, 506926863341272600239, 522039290448922339959, 537593740955580673549, 553602899920329958571, 570079809586869682657, 587037879252342806212, 604490895403729889114, 622453032128931743930, 640938861809840737674, 659963366104899380360, 679541947228839072386, 699690439537485734025, 720425121425732792417, 741762727546991610259, 763720461362638880535, 786316008030210680497, 809567547639319038691, 833493768804493115043, 858113882624394939367, 883447637017103633615, 909515331441406415967, 936337832014301543923, 963936587035181532215, 992333642927428889927, 1021551660608443934609, 1051613932299408112248, 1082544398786371195264, 1114367667144560062948, 1147109028938112927224, 1180794478907750460122, 1215450734159228322008, 1251105253865745734387, 1287786259497816736929, 1325522755594469329231, 1364344551089993658345, 1404282281210818705123, 1445367429957482928959, 1487632353187048087549, 1531110302311692063307, 1575835448629632053315, 1621842908304943173975, 1669168768013254631545, 1717850111270752895987, 1767925045464367239361, 1819432729601462909039, 1872413402797848676399, 1926908413523386099454, 1982960249624973070366, 2040612569147192466916, 2099910231971434626125, 2160899332294825631104, 2223627231970851193668, 2288142594734123957600, 2354495421332306268194, 2422737085588800761875, 2492920371420422382479, 2565099510834873702399, 2639330222933491465603, 2715669753945380014171, 2794176918319702920573, 2874912140903599381563, 2957937500233889671603, 3043316772971440608157, 3131115479507810117027, 3221400930774541495459, 3314242276286239502663, 3409710553449365408551, 3507878738169497475271, 3608821796790623915263, 3712616739400901495031, 3819342674540184511779, 3929080865345512925330, 4041914787171680267706, 4157930186724940417818, 4277215142748864649278]
-private def dpRow854 : List ℕ := dpRow854_0 ++ dpRow854_1 ++ dpRow854_2 ++ dpRow854_3
-private def dpRow975_0 : List ℕ := [1, 1, 1, 2, 2, 3, 4, 5, 6, 8, 10, 12, 15, 18, 22, 27, 32, 38, 46, 54, 64, 76, 89, 104, 122, 142, 165, 192, 222, 256, 296, 340, 390, 448, 512, 585, 668, 760, 864, 982, 1113, 1260, 1426, 1610, 1816, 2048, 2304, 2590, 2910, 3264, 3658, 4097, 4582, 5120, 5718, 6378, 7108, 7917, 8808, 9792, 10880, 12076, 13394, 14848, 16444, 18200, 20132, 22250, 24576, 27130, 29927, 32992, 36352, 40026, 44046, 48446, 53250, 58499, 64234, 70488, 77312, 84756, 92864, 101698, 111322, 121792, 133184, 145578, 159046, 173682, 189586, 206848, 225585, 245920, 267968, 291874, 317788, 345856, 376256, 409174, 444793, 483330, 525016, 570078, 618784, 671418, 728260, 789640, 855906, 927406, 1004544, 1087744, 1177438, 1274118, 1378304, 1490528, 1611388, 1741521, 1881578, 2032290, 2194432, 2368800, 2556284, 2757826, 2974400, 3207086, 3457027, 3725410, 4013544, 4322816, 4654670, 5010688, 5392550, 5802008, 6240974, 6711480, 7215644, 7755776, 8334326, 8953856, 9617150, 10327156, 11086968, 11899934, 12769602, 13699699, 14694244, 15757502, 16893952, 18108418, 19406016, 20792120, 22272512, 23853318, 25540982, 27342421, 29264960, 31316314, 33504746, 35839008, 38328320, 40982540, 43812110, 46828032, 50042056, 53466624, 57114844, 61000704, 65139008, 69545358, 74236384, 79229676, 84543782, 90198446, 96214550, 102614114, 109420549, 116658616, 124354422, 132535702, 141231780, 150473568, 160293888, 170727424, 181810744, 193582642, 206084096, 219358315, 233451098, 248410816, 264288462, 281138048, 299016608, 317984256, 338104630, 359444904, 382075868, 406072422, 431513602, 458482688, 487067746, 517361670, 549462336, 583473184, 619503296, 657667584, 698087424, 740890786, 786212446, 834194700, 884987529, 938748852, 995645336, 1055852590, 1119555488, 1186949056, 1258238720, 1333640710, 1413383026, 1497705768, 1586861606, 1681116852, 1780751883, 1886061684, 1997357056, 2114965120, 2239229960, 2370513986, 2509198528, 2655684608, 2810394454, 2973772212, 3146284870, 3328423936, 3520706304, 3723675326, 3937902688, 4163989458, 4402567324, 4654300706, 4919887992, 5200062976, 5495597248, 5807301632]
-private def dpRow975_1 : List ℕ := [6136027874, 6482671322, 6848172604, 7233519619, 7639750522, 8067955712, 8519280128, 8994926602, 9496158208, 10024300890, 10580747264, 11166959338, 11784471548, 12434895064, 13119920928, 13841323582, 14600965705, 15400801856, 16242882560, 17129359744, 18062490974, 19044644146, 20078303620, 21166075136, 22310691192, 23515017984, 24782061070, 26114971540, 27517053882, 28991772486, 30542758738, 32173819904, 33888946600, 35692320960, 37588326642, 39581557440, 41676826624, 43879178240, 46193897032, 48626519094, 51182844672, 53868949522, 56691197084, 59656252987, 62771098024, 66043042088, 69479740554, 73089209120, 76879839744, 80860419136, 85040145750, 89428647940, 94036004868, 98872765938, 103949971456, 109279176298, 114872472064, 120742510607, 126902530816, 133366383848, 140148559930, 147264218618, 154729217536, 162560142890, 170774343642, 179389964242, 188425979304, 197902232212, 207839472390, 218259394656, 229184682870, 240639052286, 252647294208, 265235325352, 278430235904, 292260340224, 306755232574, 321945841664, 337864488192, 354544947722, 372022512608, 390334057172, 409518108690, 429614917632, 450666531450, 472716874732, 495811828759, 519999315040, 545329385792, 571854313990, 599628687918, 628709513216, 659156314788, 691031243770, 724399192576, 759327910200, 795888123110, 834153664940, 874201606890, 916112394270, 959969992704, 1005862035461, 1053879977632, 1104119260918, 1156679479970, 1211664556454, 1269182924648, 1329347719190, 1392276971520, 1458093818816, 1526926715868, 1598909656578, 1674182409148, 1752890755072, 1835186738752, 1921228932216, 2011182704478, 2105220502772, 2203522150410, 2306275150210, 2413675001278, 2525925533946, 2643239251488, 2765837686784, 2893951778822, 3027822257408, 3167700044480, 3313846677248, 3466534741118, 3626048321048, 3792683476992, 3966748730794, 4148565573659, 4338469000206, 4536808055808, 4743946406976, 4960262940968, 5186152380864, 5422025926436, 5668311927092, 5925456572864, 6193924614094, 6474200116480, 6766787237064, 7072211032064, 7391018303854, 7723778471936, 8071084479444, 8433553742947, 8811829129614, 9206579974150, 9618503143424, 10048324132444, 10496798204736, 10964711585280, 11452882689344, 11962163400706, 12493440408000, 13047636581998, 13625712407808, 14228667481438, 14857542052794, 15513418629884, 16197423654282, 16910729229128, 17654554915430, 18430169607104, 19238893465516, 20082099930208, 20961217816576, 21877733480960, 22833193070488, 23829204869148, 24867441720078, 25949643542056, 27077619952640, 28253252977152, 29478499862528, 30755396009352, 32086058000384, 33472686745954, 34917570760097, 36423089545254, 37991717107136, 39626025614146, 41328689179000, 43102487785006, 44950311372460, 46875164062334, 48880168540672, 50968570620480, 53143743957460, 55409194944512, 57768567802880, 60225649845546, 62784376939520, 65448839185792, 68223286792200, 71112136167457, 74119976256080, 77251575089318, 80511886581728, 83906057594564, 87439435240798, 91117574462854, 94946245905984, 98931444061528, 103079395713070, 107396568710144, 111889681043072, 116565710254336, 121431903212544, 126495786222432, 131765175508648, 137248188100782, 142953253093376, 148889123320640, 155064887475476, 161489982646592, 168174207315550, 175127734845952, 182361127438194, 189885350594524, 197711788129024, 205852257695744, 214319026883034, 223124829910884, 232282884904960, 241806911798586, 251711150901902, 262010382112696, 272719944823232, 283855758565430, 295434344369603, 307472846894368, 319989057373738, 333001437357056, 346529143303468, 360592052080640, 375210787343946, 390406746862530, 406202130845496, 422619971245764, 439684162112802]
-private def dpRow975_2 : List ℕ := [457419491051264, 475851671764998, 495007377762304, 514914277284172, 535601069436938, 557097521610170, 579434508247040, 602644050950309, 626759360010788, 651814877431176, 677846321430326, 704890732521792, 732986521245024, 762173517537344, 792493021847638, 823987858076150, 856702428332358, 890682769618944, 925976612533600, 962633441984512, 1000704560035328, 1040243150979584, 1081304348644370, 1123945306048160, 1168225267521350, 1214205643293832, 1261950086684682, 1311524574011392, 1362997487228740, 1416439699443142, 1471924663429482, 1529528503167446, 1589330108554312, 1651411233432320, 1715856596955136, 1782753988462274, 1852194376012286, 1924272018606886, 1999084582288680, 2076733260276736, 2157322897180672, 2240962117491470, 2327763458527114, 2417843507884236, 2511323045610351, 2608327191289920, 2708985556107624, 2813432400120490, 2921806794949600, 3034252791967794, 3150919596233664, 3271961746402048, 3397539300701248, 3527818029248524, 3662969612954798, 3803171849124234, 3948608864043776, 4099471332835560, 4255956706695932, 4418269447841280, 4586621272457656, 4761231401798354, 4942326821776384, 5130142551375961, 5324921920049402, 5526916854475456, 5736388175033294, 5953605902182496, 6178849573157632, 6412408569364172, 6654582454692416, 6905681325194186, 7166026170543674, 7435949247529300, 7715794466060288, 8005917788147074, 8306687640136410, 8618485338726400, 8941705531262976, 9276756650635608, 9624061385342750, 9984057165275480, 10357196663576906, 10743948315198452, 11144796852752066, 11560243860059904, 11990808344078336, 12437027325849664, 12899456450932840, 13378670620050080, 13875264640662318, 14389853899979968, 14923075060210662, 15475586776823052, 16048070440393280, 16641230942906536, 17255797469365504, 17892524315337728, 18552191731392520, 19235606795358220, 19943604313103648, 20677047748880384, 21436830186242063, 22223875320324628, 23039138482617536, 23883607699335168, 24758304784261244, 25664286467296970, 26602645559925188, 27574512158560256, 28581054887124232, 29623482180174912, 30703043607660730, 31821031242764410, 32978781074283858, 34177674464740864, 35419139655812608, 36704653322667584, 38035742178524764, 39413984631175424, 40841012493194682, 42318512747302912, 43848229368772905, 45431965206770144, 47071583926240448, 48769012012411666, 50526240839972434, 52345328808710100, 54228403547862276, 56177664191435968, 58195383726460416, 60283911416633536, 62445675303823360, 64683184789593504, 66999033299436018, 69395901032399360, 71876557798503424, 74443865946867656, 77100783387488398, 79850366709300780, 82695774397715674, 85640270154839880, 88687226325279894, 91840127431009792, 95102573818807520, 98478285423449690, 101971105650462730, 105585005382256254, 109324087111147520, 113192589203419858, 117194890298591726, 121335513847754770, 125619132795498490, 130050574409982720, 134634825265397248, 139377036381734912, 144282528526859520, 149356797685522944, 154605520700705120, 160034561092715412, 165649975061163336, 171458017675660736, 177465149261191114, 183678041983751325, 190103586642659098, 196748899676004248, 203621330385392608, 210728468386953976, 218078151295684608, 225678472649866304, 233537790083162880, 241664733752111550, 250068215026397200, 258757435450198016, 267741895983024278, 277031406528143070, 286636095757627718, 296566421243219584, 306833179901865984, 317447518765789464, 328420946087110306, 339765342786728358, 351492974258206912, 363616502537591540, 376148998849787577, 389103956543205484, 402495304424600520, 416337420505729280, 430645146174587072, 445433800804233382, 460719196811917166, 476517655182415360, 492846021469767168, 509721682291305440, 527162582329148598, 545187241854615562, 563814774790762406, 583064907329563392, 602957997120594432, 623515053047830240, 644757755612557334, 666708477940781056, 689390307433275250, 712827068077888960, 737043343444141824, 762064500379931334, 787916713431721746, 814626990010044184, 842223196321956864, 870734084093744242, 900189318107640608, 930619504576216576, 962056220379782044, 994532043192721630, 1028080582524565920, 1062736511703408640, 1098535600829904960, 1135514750730008498, 1173712027936514172, 1213166700730163200, 1253919276271030014, 1296011538852931584, 1339486589314355090, 1384388885639414580, 1430764284784482304, 1478660085766970048, 1528125074052808586, 1579209567281427499, 1631965462367952768, 1686446284022472878, 1742707234728607232, 1800805246224619946, 1860799032530519872, 1922749144567113036, 1986718026414081536, 2052770073254433792, 2120971691055349926, 2191391358036657966, 2264099687978533120, 2339169495422851818, 2416675862823958500, 2496696209705056142, 2579310363879439352, 2664600634797244428]
-private def dpRow975_3 : List ℕ := [2752651889078946330, 2843551628300021780, 2937390069092795784, 3034260225632153600, 3134257994575189124, 3237482242526609435, 3344034896102501494, 3454021034668672126, 3567548985831680614, 3684730423761609196, 3805680470429448896, 3930517799844061184, 4059364745374757400, 4192347410249609126, 4329595781321881860, 4471243846198231222, 4617429713826630848, 4768295738644494630, 4923988648388880384, 5084659675675275560, 5250464693454186558, 5421564354456374560, 5598124234742500050, 5780314981475902398, 5968312465039083520, 6162297935619707410, 6362458184395157504, 6568985709446779998, 6782078886540527872, 7001942144914244608, 7228786148214174518, 7462827980729244054, 7704291339075503680, 7953406729485749760, 8210411670865707652, 8475550903782345984, 8749076605552831010, 9031248611609428978, 9322334643320220726, 9622610542448775692, 9932360512443196568, 10251877366749901978, 10581462784351175488, 10921427572733267968, 11272091938497237400, 11633785765828776960, 12006848903051575296, 12391631457494629928, 12788494098908438540, 13197808371673868288, 13619957016053893959, 14055334298743378466, 14504346352981572616, 14967411528498953760, 15444960751575533888, 15937437895497941056, 16445300161710121118, 16969018471958594188, 17509077871744090112, 18065977945399587372, 18640233243121488514, 19232373720292328568, 19842945189442326528, 20472509785204469270, 21121646442630320388, 21790951389243426816, 22481038651215306112, 23192540574062407000, 23926108358272941056, 24682412610281394566, 25462143909222909774, 26266013389911124610, 27094753342492844032, 27949117829248335651, 28829883319018418200, 29737849339750236888, 30673839149670160384, 31638700427605669254, 32633305982989846610, 33658554486099838720, 34715371219095227290, 35804708848435100160, 36927548219271677272, 38084899172434148232, 39277801384630429508, 40507325232515026318, 41774572681288312388, 43080678198507903008, 44426809693814783642, 45814169485295430240, 47243995293217932480, 48717561261903748022, 50236179010516854718, 51801198713570368742, 53414010211976077760, 55076044155484162048, 56788773177380333568, 58553713102334907284, 60372424188321958720, 62246512403548480780, 64177630739362781184, 66167480560136966222, 68217812991142070080, 70330430345465913382, 72507187591051510980, 74749993858959671642, 77060813993993324886, 79441670148851154112, 81894643423006213370, 84421875547541659360, 87025570617208259448, 89707996870998899650, 92471488522574534656, 95318447641911228416, 98251346089571174528, 101272727505042773236, 104385209350632943302, 107591485012430987264, 110894325959908708352, 114296583965762716160, 117801193387644125199, 121411173513469673536, 125129630972052918072, 128959762210836804066, 132904856042561450240, 136968296262749272064, 141153564339935858166, 145464242180631569964, 149904014971051051906, 154476674097698088756, 159186120148954115072, 164036365999875151520, 169031539982456470528, 174175889143689803072, 179473782593798967772, 184929714947098946238, 190548309857993940320, 196334323654695984198, 202292649073309805056, 208428319095005537792, 214746510889072288890, 221252549864715044864, 227951913834539154112, 234850237292743767414, 241953315811120943689, 249267110556045123600, 256797752929721054144, 264551549339039858718, 272534986095487680226, 280754734449641432204, 289217655763874584718, 297930806826997905474, 306901445314657443886, 316137035399407747392, 325645253514488126844, 335433994275434973760, 345511376563766727650, 355885749777096359936, 366565700250139849984, 377560057851201255424, 388877902758842327112, 400528572423567315090, 412521668719474946048, 424867065290966672074, 437574915099732795392, 450655658177369330930, 464120029589126114344, 477979067614429745662, 492244122149966911170, 506926863341272619400, 522039290448922361710, 537593740955580698210, 553602899920329986496, 570079809586869714240, 587037879252342841892, 604490895403729929376, 622453032128931789312, 640938861809840788774, 659963366104899437838, 679541947228839136972, 699690439537485806528, 720425121425732873728, 741762727546991701362, 763720461362638982518, 786316008030210794556, 809567547639319166144, 833493768804493257344, 858113882624395098112, 883447637017103810560, 909515331441406613044, 936337832014301763250, 963936587035181776118, 992333642927429160960, 1021551660608444235569, 1051613932299408446200, 1082544398786371565568, 1114367667144560473278, 1147109028938113381600, 1180794478907750962944, 1215450734159228878080, 1251105253865746348958, 1287786259497817415734, 1325522755594470078524, 1364344551089994484950, 1404282281210819616484, 1445367429957483933184, 1487632353187049193472, 1531110302311693280552, 1575835448629633392352, 1621842908304944646196, 1669168768013256249344, 1717850111270754672832, 1767925045464369189888, 1819432729601465049152, 1872413402797851023360, 1926908413523388672000, 1982960249624975888832, 2040612569147195553350, 2099910231971438004433, 2160899332294829327200, 2223627231970855235620, 2288142594734128375808, 2354495421332311095576, 2422737085588806034050, 2492920371420428137984, 2565099510834879982920, 2639330222933498316202, 2715669753945387483554, 2794176918319711061374, 2874912140903608250624, 2957937500233899330304, 3043316772971451122764, 3131115479507821559040, 3221400930774553942016, 3314242276286253036964, 3409710553449380120290, 3507878738169513461128, 3608821796790641279424, 3712616739400920349720, 3819342674540204977856, 3929080865345535132928, 4041914787171704356882, 4157930186724966539284, 4277215142748892965176]
-private def dpRow975 : List ℕ := dpRow975_0 ++ dpRow975_1 ++ dpRow975_2 ++ dpRow975_3
-
-private lemma dpRow0_len : dpRow0.length = 976 := by decide +kernel
-private lemma dpRow0_spec : (List.range 976).all (fun t => dpRow0.getD t 0 == if t == 0 then 1 else 0) = true := by decide +kernel
-private lemma dp_chk_122 : dpRun 1 122 dpRow0 = dpRow122 := by decide +kernel
-private lemma dp_chk_244 : dpRun 123 122 dpRow122 = dpRow244 := by decide +kernel
-private lemma dp_chk_366 : dpRun 245 122 dpRow244 = dpRow366 := by decide +kernel
-private lemma dp_chk_488 : dpRun 367 122 dpRow366 = dpRow488 := by decide +kernel
-private lemma dp_chk_610 : dpRun 489 122 dpRow488 = dpRow610 := by decide +kernel
-private lemma dp_chk_732 : dpRun 611 122 dpRow610 = dpRow732 := by decide +kernel
-private lemma dp_chk_854 : dpRun 733 122 dpRow732 = dpRow854 := by decide +kernel
-private lemma dp_chk_975 : dpRun 855 121 dpRow854 = dpRow975 := by decide +kernel
-
-private lemma dpRow975_spec : dpRow975.length = 976 ∧ ∀ t < 976, dpRow975.getD t 0 = ways 975 t := by
-  have h0_spec : ∀ t < 976, dpRow0.getD t 0 = ways 0 t := by
-    have h := dpRow0_spec
-    simp only [List.all_eq_true, List.mem_range, beq_iff_eq] at h
-    intro t ht
-    rw [h t ht]
-    cases t <;> simp [ways]
-  have r1 := dpRun_spec 1 122 dpRow0 dpRow0_len (by omega) (by simpa using h0_spec) (by omega)
-  rw [dp_chk_122] at r1
-  have r2 := dpRun_spec 123 122 dpRow122 r1.1 (by omega) r1.2 (by omega)
-  rw [dp_chk_244] at r2
-  have r3 := dpRun_spec 245 122 dpRow244 r2.1 (by omega) r2.2 (by omega)
-  rw [dp_chk_366] at r3
-  have r4 := dpRun_spec 367 122 dpRow366 r3.1 (by omega) r3.2 (by omega)
-  rw [dp_chk_488] at r4
-  have r5 := dpRun_spec 489 122 dpRow488 r4.1 (by omega) r4.2 (by omega)
-  rw [dp_chk_610] at r5
-  have r6 := dpRun_spec 611 122 dpRow610 r5.1 (by omega) r5.2 (by omega)
-  rw [dp_chk_732] at r6
-  have r7 := dpRun_spec 733 122 dpRow732 r6.1 (by omega) r6.2 (by omega)
-  rw [dp_chk_854] at r7
-  have r8 := dpRun_spec 855 121 dpRow854 r7.1 (by omega) r7.2 (by omega)
-  rw [dp_chk_975] at r8
-  exact r8
-
-private inductive BinTree where
-  | L (v : ℕ)
-  | N (l r : BinTree)
-
-private def bGet : BinTree → ℕ → ℕ
-  | .L v, _ => v
-  | .N l r, n => if n % 2 == 0 then bGet l (n / 2) else bGet r (n / 2)
-
-private inductive TopBin where
-  | L (t : BinTree)
-  | N (l r : TopBin)
-
-private def topBinGet : TopBin → ℕ → ℕ
-  | .L t, n => bGet t n
-  | .N l r, n => if n % 2 == 0 then topBinGet l (n / 2) else topBinGet r (n / 2)
-
-private def qSub0 : BinTree := (.N (.N (.N (.N (.N (.N (.N (.L 1) (.L 1168225267521350)) (.N (.L 11784471548) (.L 8749076605552831010))) (.N (.N (.L 4013544) (.L 125619132795498490)) (.N (.L 5925456572864) (.L 437574915099732795392)))) (.N (.N (.N (.L 16444) (.L 12899456450932840)) (.N (.L 306755232574) (.L 64177630739362781184))) (.N (.N (.L 299016608) (.L 1098535600829904960)) (.N (.L 91117574462854) (.L 2794176918319711061374))))) (.N (.N (.N (.N (.L 390) (.L 3948608864043776)) (.N (.L 62771098024) (.L 23926108358272941056))) (.N (.N (.L 38328320) (.L 376148998849787577)) (.N (.L 23829204869148) (.L 1114367667144560473278)))) (.N (.N (.N (.L 317788) (.L 40841012493194682)) (.N (.L 1392276971520) (.L 169031539982456470528))) (.N (.N (.L 1997357056) (.L 3134257994575189124)) (.N (.L 333001437357056) (.L 0)))))) (.N (.N (.N (.N (.N (.L 32) (.L 2157322897180672)) (.N (.L 27517053882) (.L 14504346352981572616))) (.N (.N (.L 12769602) (.L 218078151295684608)) (.N (.L 11962163400706) (.L 699690439537485806528)))) (.N (.N (.N (.L 77312) (.L 23039138482617536)) (.N (.L 659156314788) (.L 104385209350632943302))) (.N (.N (.L 786212446) (.L 1860799032530519872)) (.N (.L 175127734845952) (.L 0))))) (.N (.N (.N (.N (.L 2910) (.L 7166026170543674)) (.N (.L 140148559930) (.L 39277801384630429508))) (.N (.N (.L 109420549) (.L 644757755612557334)) (.N (.L 46875164062334) (.L 1767925045464369189888)))) (.N (.N (.N (.L 1177438) (.L 71876557798503424)) (.N (.L 2893951778822) (.L 272534986095487680226))) (.N (.N (.L 4919887992) (.L 5250464693454186558)) (.N (.L 626759360010788) (.L 0))))))) (.N (.N (.N (.N (.N (.N (.L 6) (.L 1589330108554312)) (.N (.L 18062490974) (.L 11272091938497237400))) (.N (.N (.L 7215644) (.L 165649975061163336)) (.N (.L 8433553742947) (.L 553602899920329986496)))) (.N (.N (.N (.L 36352) (.L 17255797469365504)) (.N (.L 450666531450) (.L 81894643423006213370))) (.N (.N (.L 487067746) (.L 1430764284784482304)) (.N (.L 126495786222432) (.L 3507878738169513461128))))) (.N (.N (.N (.N (.L 1113) (.L 5324921920049402)) (.N (.L 94036004868) (.L 30673839149670160384))) (.N (.N (.L 65139008) (.L 492846021469767168)) (.N (.L 33472686745954) (.L 1404282281210819616484)))) (.N (.N (.N (.L 618784) (.L 54228403547862276)) (.N (.L 2011182704478) (.L 214746510889072288890))) (.N (.N (.L 3146284870) (.L 4059364745374757400)) (.N (.L 457419491051264) (.L 0)))))) (.N (.N (.N (.N (.N (.L 122) (.L 2921806794949600)) (.N (.L 41676826624) (.L 18640233243121488514))) (.N (.N (.L 22272512) (.L 286636095757627718)) (.N (.L 16910729229128) (.L 883447637017103810560)))) (.N (.N (.N (.L 159046) (.L 30703043607660730)) (.N (.L 959969992704) (.L 132904856042561450240))) (.N (.N (.L 1258238720) (.L 2416675862823958500)) (.N (.L 241806911798586) (.L 0))))) (.N (.N (.N (.N (.L 7108) (.L 9624061385342750)) (.N (.L 207839472390) (.L 50236179010516854718))) (.N (.N (.L 181810744) (.L 842223196321956864)) (.N (.L 65448839185792) (.L 2223627231970855235620)))) (.N (.N (.N (.L 2194432) (.L 95102573818807520)) (.N (.L 4148565573659) (.L 345511376563766727650))) (.N (.N (.L 7639750522) (.L 6782078886540527872)) (.N (.L 856702428332358) (.L 0))))))))
-private def qSub1 : BinTree := (.N (.N (.N (.N (.N (.N (.N (.L 1) (.L 1214205643293832)) (.N (.L 12434895064) (.L 9031248611609428978))) (.N (.N (.L 4322816) (.L 130050574409982720)) (.N (.L 6193924614094) (.L 450655658177369330930)))) (.N (.N (.N (.L 18200) (.L 13378670620050080)) (.N (.L 321945841664) (.L 66167480560136966222))) (.N (.N (.L 317984256) (.L 1135514750730008498)) (.N (.L 94946245905984) (.L 2874912140903608250624))))) (.N (.N (.N (.N (.L 448) (.L 4099471332835560)) (.N (.L 66043042088) (.L 24682412610281394566))) (.N (.N (.L 40982540) (.L 389103956543205484)) (.N (.L 24867441720078) (.L 1147109028938113381600)))) (.N (.N (.N (.L 345856) (.L 42318512747302912)) (.N (.L 1458093818816) (.L 174175889143689803072))) (.N (.N (.L 2114965120) (.L 3237482242526609435)) (.N (.L 346529143303468) (.L 0)))))) (.N (.N (.N (.N (.N (.L 38) (.L 2240962117491470)) (.N (.L 28991772486) (.L 14967411528498953760))) (.N (.N (.L 13699699) (.L 225678472649866304)) (.N (.L 12493440408000) (.L 720425121425732873728)))) (.N (.N (.N (.L 84756) (.L 23883607699335168)) (.N (.L 691031243770) (.L 107591485012430987264))) (.N (.N (.L 834194700) (.L 1922749144567113036)) (.N (.L 182361127438194) (.L 0))))) (.N (.N (.N (.N (.L 3264) (.L 7435949247529300)) (.N (.L 147264218618) (.L 40507325232515026318))) (.N (.N (.L 116658616) (.L 666708477940781056)) (.N (.L 48880168540672) (.L 1819432729601465049152)))) (.N (.N (.N (.L 1274118) (.L 74443865946867656)) (.N (.L 3027822257408) (.L 280754734449641432204))) (.N (.N (.L 5200062976) (.L 5421564354456374560)) (.N (.L 651814877431176) (.L 0))))))) (.N (.N (.N (.N (.N (.N (.L 8) (.L 1651411233432320)) (.N (.L 19044644146) (.L 11633785765828776960))) (.N (.N (.L 7755776) (.L 171458017675660736)) (.N (.L 8811829129614) (.L 570079809586869714240)))) (.N (.N (.N (.L 40026) (.L 17892524315337728)) (.N (.L 472716874732) (.L 84421875547541659360))) (.N (.N (.L 517361670) (.L 1478660085766970048)) (.N (.L 131765175508648) (.L 3608821796790641279424))))) (.N (.N (.N (.N (.L 1260) (.L 5526916854475456)) (.N (.L 98872765938) (.L 31638700427605669254))) (.N (.N (.L 69545358) (.L 509721682291305440)) (.N (.L 34917570760097) (.L 1445367429957483933184)))) (.N (.N (.N (.L 671418) (.L 56177664191435968)) (.N (.L 2105220502772) (.L 221252549864715044864))) (.N (.N (.L 3328423936) (.L 4192347410249609126)) (.N (.L 475851671764998) (.L 0)))))) (.N (.N (.N (.N (.N (.L 142) (.L 3034252791967794)) (.N (.L 43879178240) (.L 19232373720292328568))) (.N (.N (.L 23853318) (.L 296566421243219584)) (.N (.L 17654554915430) (.L 909515331441406613044)))) (.N (.N (.N (.L 173682) (.L 31821031242764410)) (.N (.L 1005862035461) (.L 136968296262749272064))) (.N (.N (.L 1333640710) (.L 2496696209705056142)) (.N (.L 251711150901902) (.L 0))))) (.N (.N (.N (.N (.L 7917) (.L 9984057165275480)) (.N (.L 218259394656) (.L 51801198713570368742))) (.N (.N (.L 193582642) (.L 870734084093744242)) (.N (.L 68223286792200) (.L 2288142594734128375808)))) (.N (.N (.N (.L 2368800) (.L 98478285423449690)) (.N (.L 4338469000206) (.L 355885749777096359936))) (.N (.N (.L 8067955712) (.L 7001942144914244608)) (.N (.L 890682769618944) (.L 0))))))))
-private def qSub2 : BinTree := (.N (.N (.N (.N (.N (.N (.N (.L 1) (.L 1261950086684682)) (.N (.L 13119920928) (.L 9322334643320220726))) (.N (.N (.L 4654670) (.L 134634825265397248)) (.N (.L 6474200116480) (.L 464120029589126114344)))) (.N (.N (.N (.L 20132) (.L 13875264640662318)) (.N (.L 337864488192) (.L 68217812991142070080))) (.N (.N (.L 338104630) (.L 1173712027936514172)) (.N (.L 98931444061528) (.L 2957937500233899330304))))) (.N (.N (.N (.N (.L 512) (.L 4255956706695932)) (.N (.L 69479740554) (.L 25462143909222909774))) (.N (.N (.L 43812110) (.L 402495304424600520)) (.N (.L 25949643542056) (.L 1180794478907750962944)))) (.N (.N (.N (.L 376256) (.L 43848229368772905)) (.N (.L 1526926715868) (.L 179473782593798967772))) (.N (.N (.L 2239229960) (.L 3344034896102501494)) (.N (.L 360592052080640) (.L 0)))))) (.N (.N (.N (.N (.N (.L 46) (.L 2327763458527114)) (.N (.L 30542758738) (.L 15444960751575533888))) (.N (.N (.L 14694244) (.L 233537790083162880)) (.N (.L 13047636581998) (.L 741762727546991701362)))) (.N (.N (.N (.L 92864) (.L 24758304784261244)) (.N (.L 724399192576) (.L 110894325959908708352))) (.N (.N (.L 884987529) (.L 1986718026414081536)) (.N (.L 189885350594524) (.L 0))))) (.N (.N (.N (.N (.L 3658) (.L 7715794466060288)) (.N (.L 154729217536) (.L 41774572681288312388))) (.N (.N (.L 124354422) (.L 689390307433275250)) (.N (.L 50968570620480) (.L 1872413402797851023360)))) (.N (.N (.N (.L 1378304) (.L 77100783387488398)) (.N (.L 3167700044480) (.L 289217655763874584718))) (.N (.N (.L 5495597248) (.L 5598124234742500050)) (.N (.L 677846321430326) (.L 0))))))) (.N (.N (.N (.N (.N (.N (.L 10) (.L 1715856596955136)) (.N (.L 20078303620) (.L 12006848903051575296))) (.N (.N (.L 8334326) (.L 177465149261191114)) (.N (.L 9206579974150) (.L 587037879252342841892)))) (.N (.N (.N (.L 44046) (.L 18552191731392520)) (.N (.L 495811828759) (.L 87025570617208259448))) (.N (.N (.L 549462336) (.L 1528125074052808586)) (.N (.L 137248188100782) (.L 3712616739400920349720))))) (.N (.N (.N (.N (.L 1426) (.L 5736388175033294)) (.N (.L 103949971456) (.L 32633305982989846610))) (.N (.N (.L 74236384) (.L 527162582329148598)) (.N (.L 36423089545254) (.L 1487632353187049193472)))) (.N (.N (.N (.L 728260) (.L 58195383726460416)) (.N (.L 2203522150410) (.L 227951913834539154112))) (.N (.N (.L 3520706304) (.L 4329595781321881860)) (.N (.L 495007377762304) (.L 0)))))) (.N (.N (.N (.N (.N (.L 165) (.L 3150919596233664)) (.N (.L 46193897032) (.L 19842945189442326528))) (.N (.N (.L 25540982) (.L 306833179901865984)) (.N (.L 18430169607104) (.L 936337832014301763250)))) (.N (.N (.N (.L 189586) (.L 32978781074283858)) (.N (.L 1053879977632) (.L 141153564339935858166))) (.N (.N (.L 1413383026) (.L 2579310363879439352)) (.N (.L 262010382112696) (.L 0))))) (.N (.N (.N (.N (.L 8808) (.L 10357196663576906)) (.N (.L 229184682870) (.L 53414010211976077760))) (.N (.N (.L 206084096) (.L 900189318107640608)) (.N (.L 71112136167457) (.L 2354495421332311095576)))) (.N (.N (.N (.L 2556284) (.L 101971105650462730)) (.N (.L 4536808055808) (.L 366565700250139849984))) (.N (.N (.L 8519280128) (.L 7228786148214174518)) (.N (.L 925976612533600) (.L 0))))))))
-private def qSub3 : BinTree := (.N (.N (.N (.N (.N (.N (.N (.L 2) (.L 1311524574011392)) (.N (.L 13841323582) (.L 9622610542448775692))) (.N (.N (.L 5010688) (.L 139377036381734912)) (.N (.L 6766787237064) (.L 477979067614429745662)))) (.N (.N (.N (.L 22250) (.L 14389853899979968)) (.N (.L 354544947722) (.L 70330430345465913382))) (.N (.N (.L 359444904) (.L 1213166700730163200)) (.N (.L 103079395713070) (.L 3043316772971451122764))))) (.N (.N (.N (.N (.L 585) (.L 4418269447841280)) (.N (.L 73089209120) (.L 26266013389911124610))) (.N (.N (.L 46828032) (.L 416337420505729280)) (.N (.L 27077619952640) (.L 1215450734159228878080)))) (.N (.N (.N (.L 409174) (.L 45431965206770144)) (.N (.L 1598909656578) (.L 184929714947098946238))) (.N (.N (.L 2370513986) (.L 3454021034668672126)) (.N (.L 375210787343946) (.L 0)))))) (.N (.N (.N (.N (.N (.L 54) (.L 2417843507884236)) (.N (.L 32173819904) (.L 15937437895497941056))) (.N (.N (.L 15757502) (.L 241664733752111550)) (.N (.L 13625712407808) (.L 763720461362638982518)))) (.N (.N (.N (.L 101698) (.L 25664286467296970)) (.N (.L 759327910200) (.L 114296583965762716160))) (.N (.N (.L 938748852) (.L 2052770073254433792)) (.N (.L 197711788129024) (.L 0))))) (.N (.N (.N (.N (.L 4097) (.L 8005917788147074)) (.N (.L 162560142890) (.L 43080678198507903008))) (.N (.N (.L 132535702) (.L 712827068077888960)) (.N (.L 53143743957460) (.L 1926908413523388672000)))) (.N (.N (.N (.L 1490528) (.L 79850366709300780)) (.N (.L 3313846677248) (.L 297930806826997905474))) (.N (.N (.L 5807301632) (.L 5780314981475902398)) (.N (.L 704890732521792) (.L 0))))))) (.N (.N (.N (.N (.N (.N (.L 12) (.L 1782753988462274)) (.N (.L 21166075136) (.L 12391631457494629928))) (.N (.N (.L 8953856) (.L 183678041983751325)) (.N (.L 9618503143424) (.L 604490895403729929376)))) (.N (.N (.N (.L 48446) (.L 19235606795358220)) (.N (.L 519999315040) (.L 89707996870998899650))) (.N (.N (.L 583473184) (.L 1579209567281427499)) (.N (.L 142953253093376) (.L 3819342674540204977856))))) (.N (.N (.N (.N (.L 1610) (.L 5953605902182496)) (.N (.L 109279176298) (.L 33658554486099838720))) (.N (.N (.L 79229676) (.L 545187241854615562)) (.N (.L 37991717107136) (.L 1531110302311693280552)))) (.N (.N (.N (.L 789640) (.L 60283911416633536)) (.N (.L 2306275150210) (.L 234850237292743767414))) (.N (.N (.L 3723675326) (.L 4471243846198231222)) (.N (.L 514914277284172) (.L 0)))))) (.N (.N (.N (.N (.N (.L 192) (.L 3271961746402048)) (.N (.L 48626519094) (.L 20472509785204469270))) (.N (.N (.L 27342421) (.L 317447518765789464)) (.N (.L 19238893465516) (.L 963936587035181776118)))) (.N (.N (.N (.L 206848) (.L 34177674464740864)) (.N (.L 1104119260918) (.L 145464242180631569964))) (.N (.N (.L 1497705768) (.L 2664600634797244428)) (.N (.L 272719944823232) (.L 0))))) (.N (.N (.N (.N (.L 9792) (.L 10743948315198452)) (.N (.L 240639052286) (.L 55076044155484162048))) (.N (.N (.L 219358315) (.L 930619504576216576)) (.N (.L 74119976256080) (.L 2422737085588806034050)))) (.N (.N (.N (.L 2757826) (.L 105585005382256254)) (.N (.L 4743946406976) (.L 377560057851201255424))) (.N (.N (.L 8994926602) (.L 7462827980729244054)) (.N (.L 962633441984512) (.L 0))))))))
-private def qSub4 : BinTree := (.N (.N (.N (.N (.N (.N (.N (.L 2) (.L 1362997487228740)) (.N (.L 14600965705) (.L 9932360512443196568))) (.N (.N (.L 5392550) (.L 144282528526859520)) (.N (.L 7072211032064) (.L 492244122149966911170)))) (.N (.N (.N (.L 24576) (.L 14923075060210662)) (.N (.L 372022512608) (.L 72507187591051510980))) (.N (.N (.L 382075868) (.L 1253919276271030014)) (.N (.L 107396568710144) (.L 3131115479507821559040))))) (.N (.N (.N (.N (.L 668) (.L 4586621272457656)) (.N (.L 76879839744) (.L 27094753342492844032))) (.N (.N (.L 50042056) (.L 430645146174587072)) (.N (.L 28253252977152) (.L 1251105253865746348958)))) (.N (.N (.N (.L 444793) (.L 47071583926240448)) (.N (.L 1674182409148) (.L 190548309857993940320))) (.N (.N (.L 2509198528) (.L 3567548985831680614)) (.N (.L 390406746862530) (.L 0)))))) (.N (.N (.N (.N (.N (.L 64) (.L 2511323045610351)) (.N (.L 33888946600) (.L 16445300161710121118))) (.N (.N (.L 16893952) (.L 250068215026397200)) (.N (.L 14228667481438) (.L 786316008030210794556)))) (.N (.N (.N (.L 111322) (.L 26602645559925188)) (.N (.L 795888123110) (.L 117801193387644125199))) (.N (.N (.L 995645336) (.L 2120971691055349926)) (.N (.L 205852257695744) (.L 0))))) (.N (.N (.N (.N (.L 4582) (.L 8306687640136410)) (.N (.L 170774343642) (.L 44426809693814783642))) (.N (.N (.L 141231780) (.L 737043343444141824)) (.N (.L 55409194944512) (.L 1982960249624975888832)))) (.N (.N (.N (.L 1611388) (.L 82695774397715674)) (.N (.L 3466534741118) (.L 306901445314657443886))) (.N (.N (.L 6136027874) (.L 5968312465039083520)) (.N (.L 732986521245024) (.L 0))))))) (.N (.N (.N (.N (.N (.N (.L 15) (.L 1852194376012286)) (.N (.L 22310691192) (.L 12788494098908438540))) (.N (.N (.L 9617150) (.L 190103586642659098)) (.N (.L 10048324132444) (.L 622453032128931789312)))) (.N (.N (.N (.L 53250) (.L 19943604313103648)) (.N (.L 545329385792) (.L 92471488522574534656))) (.N (.N (.L 619503296) (.L 1631965462367952768)) (.N (.L 148889123320640) (.L 3929080865345535132928))))) (.N (.N (.N (.N (.L 1816) (.L 6178849573157632)) (.N (.L 114872472064) (.L 34715371219095227290))) (.N (.N (.L 84543782) (.L 563814774790762406)) (.N (.L 39626025614146) (.L 1575835448629633392352)))) (.N (.N (.N (.L 855906) (.L 62445675303823360)) (.N (.L 2413675001278) (.L 241953315811120943689))) (.N (.N (.L 3937902688) (.L 4617429713826630848)) (.N (.L 535601069436938) (.L 0)))))) (.N (.N (.N (.N (.N (.L 222) (.L 3397539300701248)) (.N (.L 51182844672) (.L 21121646442630320388))) (.N (.N (.L 29264960) (.L 328420946087110306)) (.N (.L 20082099930208) (.L 992333642927429160960)))) (.N (.N (.N (.L 225585) (.L 35419139655812608)) (.N (.L 1156679479970) (.L 149904014971051051906))) (.N (.N (.L 1586861606) (.L 2752651889078946330)) (.N (.L 283855758565430) (.L 0))))) (.N (.N (.N (.N (.L 10880) (.L 11144796852752066)) (.N (.L 252647294208) (.L 56788773177380333568))) (.N (.N (.L 233451098) (.L 962056220379782044)) (.N (.L 77251575089318) (.L 2492920371420428137984)))) (.N (.N (.N (.L 2974400) (.L 109324087111147520)) (.N (.L 4960262940968) (.L 388877902758842327112))) (.N (.N (.L 9496158208) (.L 7704291339075503680)) (.N (.L 1000704560035328) (.L 0))))))))
-private def qSub5 : BinTree := (.N (.N (.N (.N (.N (.N (.N (.L 3) (.L 1416439699443142)) (.N (.L 15400801856) (.L 10251877366749901978))) (.N (.N (.L 5802008) (.L 149356797685522944)) (.N (.L 7391018303854) (.L 506926863341272619400)))) (.N (.N (.N (.L 27130) (.L 15475586776823052)) (.N (.L 390334057172) (.L 74749993858959671642))) (.N (.N (.L 406072422) (.L 1296011538852931584)) (.N (.L 111889681043072) (.L 3221400930774553942016))))) (.N (.N (.N (.N (.L 760) (.L 4761231401798354)) (.N (.L 80860419136) (.L 27949117829248335651))) (.N (.N (.L 53466624) (.L 445433800804233382)) (.N (.L 29478499862528) (.L 1287786259497817415734)))) (.N (.N (.N (.L 483330) (.L 48769012012411666)) (.N (.L 1752890755072) (.L 196334323654695984198))) (.N (.N (.L 2655684608) (.L 3684730423761609196)) (.N (.L 406202130845496) (.L 0)))))) (.N (.N (.N (.N (.N (.L 76) (.L 2608327191289920)) (.N (.L 35692320960) (.L 16969018471958594188))) (.N (.N (.L 18108418) (.L 258757435450198016)) (.N (.L 14857542052794) (.L 809567547639319166144)))) (.N (.N (.N (.L 121792) (.L 27574512158560256)) (.N (.L 834153664940) (.L 121411173513469673536))) (.N (.N (.L 1055852590) (.L 2191391358036657966)) (.N (.L 214319026883034) (.L 0))))) (.N (.N (.N (.N (.L 5120) (.L 8618485338726400)) (.N (.L 179389964242) (.L 45814169485295430240))) (.N (.N (.L 150473568) (.L 762064500379931334)) (.N (.L 57768567802880) (.L 2040612569147195553350)))) (.N (.N (.N (.L 1741521) (.L 85640270154839880)) (.N (.L 3626048321048) (.L 316137035399407747392))) (.N (.N (.L 6482671322) (.L 6162297935619707410)) (.N (.L 762173517537344) (.L 0))))))) (.N (.N (.N (.N (.N (.N (.L 18) (.L 1924272018606886)) (.N (.L 23515017984) (.L 13197808371673868288))) (.N (.N (.L 10327156) (.L 196748899676004248)) (.N (.L 10496798204736) (.L 640938861809840788774)))) (.N (.N (.N (.L 58499) (.L 20677047748880384)) (.N (.L 571854313990) (.L 95318447641911228416))) (.N (.N (.L 657667584) (.L 1686446284022472878)) (.N (.L 155064887475476) (.L 4041914787171704356882))))) (.N (.N (.N (.N (.L 2048) (.L 6412408569364172)) (.N (.L 120742510607) (.L 35804708848435100160))) (.N (.N (.L 90198446) (.L 583064907329563392)) (.N (.L 41328689179000) (.L 1621842908304944646196)))) (.N (.N (.N (.L 927406) (.L 64683184789593504)) (.N (.L 2525925533946) (.L 249267110556045123600))) (.N (.N (.L 4163989458) (.L 4768295738644494630)) (.N (.L 557097521610170) (.L 0)))))) (.N (.N (.N (.N (.N (.L 256) (.L 3527818029248524)) (.N (.L 53868949522) (.L 21790951389243426816))) (.N (.N (.L 31316314) (.L 339765342786728358)) (.N (.L 20961217816576) (.L 1021551660608444235569)))) (.N (.N (.N (.L 245920) (.L 36704653322667584)) (.N (.L 1211664556454) (.L 154476674097698088756))) (.N (.N (.L 1681116852) (.L 2843551628300021780)) (.N (.L 295434344369603) (.L 0))))) (.N (.N (.N (.N (.L 12076) (.L 11560243860059904)) (.N (.L 265235325352) (.L 58553713102334907284))) (.N (.N (.L 248410816) (.L 994532043192721630)) (.N (.L 80511886581728) (.L 2565099510834879982920)))) (.N (.N (.N (.L 3207086) (.L 113192589203419858)) (.N (.L 5186152380864) (.L 400528572423567315090))) (.N (.N (.L 10024300890) (.L 7953406729485749760)) (.N (.L 1040243150979584) (.L 0))))))))
-private def qSub6 : BinTree := (.N (.N (.N (.N (.N (.N (.N (.L 4) (.L 1471924663429482)) (.N (.L 16242882560) (.L 10581462784351175488))) (.N (.N (.L 6240974) (.L 154605520700705120)) (.N (.L 7723778471936) (.L 522039290448922361710)))) (.N (.N (.N (.L 29927) (.L 16048070440393280)) (.N (.L 409518108690) (.L 77060813993993324886))) (.N (.N (.L 431513602) (.L 1339486589314355090)) (.N (.L 116565710254336) (.L 3314242276286253036964))))) (.N (.N (.N (.N (.L 864) (.L 4942326821776384)) (.N (.L 85040145750) (.L 28829883319018418200))) (.N (.N (.L 57114844) (.L 460719196811917166)) (.N (.L 30755396009352) (.L 1325522755594470078524)))) (.N (.N (.N (.L 525016) (.L 50526240839972434)) (.N (.L 1835186738752) (.L 202292649073309805056))) (.N (.N (.L 2810394454) (.L 3805680470429448896)) (.N (.L 422619971245764) (.L 0)))))) (.N (.N (.N (.N (.N (.L 89) (.L 2708985556107624)) (.N (.L 37588326642) (.L 17509077871744090112))) (.N (.N (.L 19406016) (.L 267741895983024278)) (.N (.L 15513418629884) (.L 833493768804493257344)))) (.N (.N (.N (.L 133184) (.L 28581054887124232)) (.N (.L 874201606890) (.L 125129630972052918072))) (.N (.N (.L 1119555488) (.L 2264099687978533120)) (.N (.L 223124829910884) (.L 0))))) (.N (.N (.N (.N (.L 5718) (.L 8941705531262976)) (.N (.L 188425979304) (.L 47243995293217932480))) (.N (.N (.L 160293888) (.L 787916713431721746)) (.N (.L 60225649845546) (.L 2099910231971438004433)))) (.N (.N (.N (.L 1881578) (.L 88687226325279894)) (.N (.L 3792683476992) (.L 325645253514488126844))) (.N (.N (.L 6848172604) (.L 6362458184395157504)) (.N (.L 792493021847638) (.L 0))))))) (.N (.N (.N (.N (.N (.N (.L 22) (.L 1999084582288680)) (.N (.L 24782061070) (.L 13619957016053893959))) (.N (.N (.L 11086968) (.L 203621330385392608)) (.N (.L 10964711585280) (.L 659963366104899437838)))) (.N (.N (.N (.L 64234) (.L 21436830186242063)) (.N (.L 599628687918) (.L 98251346089571174528))) (.N (.N (.L 698087424) (.L 1742707234728607232)) (.N (.L 161489982646592) (.L 4157930186724966539284))))) (.N (.N (.N (.N (.L 2304) (.L 6654582454692416)) (.N (.L 126902530816) (.L 36927548219271677272))) (.N (.N (.L 96214550) (.L 602957997120594432)) (.N (.L 43102487785006) (.L 1669168768013256249344)))) (.N (.N (.N (.L 1004544) (.L 66999033299436018)) (.N (.L 2643239251488) (.L 256797752929721054144))) (.N (.N (.L 4402567324) (.L 4923988648388880384)) (.N (.L 579434508247040) (.L 0)))))) (.N (.N (.N (.N (.N (.L 296) (.L 3662969612954798)) (.N (.L 56691197084) (.L 22481038651215306112))) (.N (.N (.L 33504746) (.L 351492974258206912)) (.N (.L 21877733480960) (.L 1051613932299408446200)))) (.N (.N (.N (.L 267968) (.L 38035742178524764)) (.N (.L 1269182924648) (.L 159186120148954115072))) (.N (.N (.L 1780751883) (.L 2937390069092795784)) (.N (.L 307472846894368) (.L 0))))) (.N (.N (.N (.N (.L 13394) (.L 11990808344078336)) (.N (.L 278430235904) (.L 60372424188321958720))) (.N (.N (.L 264288462) (.L 1028080582524565920)) (.N (.L 83906057594564) (.L 2639330222933498316202)))) (.N (.N (.N (.L 3457027) (.L 117194890298591726)) (.N (.L 5422025926436) (.L 412521668719474946048))) (.N (.N (.L 10580747264) (.L 8210411670865707652)) (.N (.L 1081304348644370) (.L 0))))))))
-private def qSub7 : BinTree := (.N (.N (.N (.N (.N (.N (.N (.L 5) (.L 1529528503167446)) (.N (.L 17129359744) (.L 10921427572733267968))) (.N (.N (.L 6711480) (.L 160034561092715412)) (.N (.L 8071084479444) (.L 537593740955580698210)))) (.N (.N (.N (.L 32992) (.L 16641230942906536)) (.N (.L 429614917632) (.L 79441670148851154112))) (.N (.N (.L 458482688) (.L 1384388885639414580)) (.N (.L 121431903212544) (.L 3409710553449380120290))))) (.N (.N (.N (.N (.L 982) (.L 5130142551375961)) (.N (.L 89428647940) (.L 29737849339750236888))) (.N (.N (.L 61000704) (.L 476517655182415360)) (.N (.L 32086058000384) (.L 1364344551089994484950)))) (.N (.N (.N (.L 570078) (.L 52345328808710100)) (.N (.L 1921228932216) (.L 208428319095005537792))) (.N (.N (.L 2973772212) (.L 3930517799844061184)) (.N (.L 439684162112802) (.L 0)))))) (.N (.N (.N (.N (.N (.L 104) (.L 2813432400120490)) (.N (.L 39581557440) (.L 18065977945399587372))) (.N (.N (.L 20792120) (.L 277031406528143070)) (.N (.L 16197423654282) (.L 858113882624395098112)))) (.N (.N (.N (.L 145578) (.L 29623482180174912)) (.N (.L 916112394270) (.L 128959762210836804066))) (.N (.N (.L 1186949056) (.L 2339169495422851818)) (.N (.L 232282884904960) (.L 0))))) (.N (.N (.N (.N (.L 6378) (.L 9276756650635608)) (.N (.L 197902232212) (.L 48717561261903748022))) (.N (.N (.L 170727424) (.L 814626990010044184)) (.N (.L 62784376939520) (.L 2160899332294829327200)))) (.N (.N (.N (.L 2032290) (.L 91840127431009792)) (.N (.L 3966748730794) (.L 335433994275434973760))) (.N (.N (.L 7233519619) (.L 6568985709446779998)) (.N (.L 823987858076150) (.L 0))))))) (.N (.N (.N (.N (.N (.N (.L 27) (.L 2076733260276736)) (.N (.L 26114971540) (.L 14055334298743378466))) (.N (.N (.L 11899934) (.L 210728468386953976)) (.N (.L 11452882689344) (.L 679541947228839136972)))) (.N (.N (.N (.L 70488) (.L 22223875320324628)) (.N (.L 628709513216) (.L 101272727505042773236))) (.N (.N (.L 740890786) (.L 1800805246224619946)) (.N (.L 168174207315550) (.L 4277215142748892965176))))) (.N (.N (.N (.N (.L 2590) (.L 6905681325194186)) (.N (.L 133366383848) (.L 38084899172434148232))) (.N (.N (.L 102614114) (.L 623515053047830240)) (.N (.L 44950311372460) (.L 1717850111270754672832)))) (.N (.N (.N (.L 1087744) (.L 69395901032399360)) (.N (.L 2765837686784) (.L 264551549339039858718))) (.N (.N (.L 4654300706) (.L 5084659675675275560)) (.N (.L 602644050950309) (.L 0)))))) (.N (.N (.N (.N (.N (.L 340) (.L 3803171849124234)) (.N (.L 59656252987) (.L 23192540574062407000))) (.N (.N (.L 35839008) (.L 363616502537591540)) (.N (.L 22833193070488) (.L 1082544398786371565568)))) (.N (.N (.N (.L 291874) (.L 39413984631175424)) (.N (.L 1329347719190) (.L 164036365999875151520))) (.N (.N (.L 1886061684) (.L 3034260225632153600)) (.N (.L 319989057373738) (.L 0))))) (.N (.N (.N (.N (.L 14848) (.L 12437027325849664)) (.N (.L 292260340224) (.L 62246512403548480780))) (.N (.N (.L 281138048) (.L 1062736511703408640)) (.N (.L 87439435240798) (.L 2715669753945387483554)))) (.N (.N (.N (.L 3725410) (.L 121335513847754770)) (.N (.L 5668311927092) (.L 424867065290966672074))) (.N (.N (.L 11166959338) (.L 8475550903782345984)) (.N (.L 1123945306048160) (.L 0))))))))
-private def qTbl : TopBin := (.N (.N (.N (.L qSub0) (.L qSub4)) (.N (.L qSub2) (.L qSub6))) (.N (.N (.L qSub1) (.L qSub5)) (.N (.L qSub3) (.L qSub7))))
-private def qFast (m : ℕ) : ℕ := topBinGet qTbl m
-
-private def checkTreeList (m : ℕ) : List ℕ → Bool
-  | [] => true
-  | v :: vs => (qFast m == v) && checkTreeList (m + 1) vs
-
-private lemma checkTreeList_sound {m : ℕ} {l : List ℕ} (h : checkTreeList m l = true) :
-    ∀ t < l.length, qFast (m + t) = l.getD t 0 := by
-  induction l generalizing m with
-  | nil => intro t ht; simp at ht
-  | cons v vs ih =>
-    intro t ht
-    simp only [checkTreeList, Bool.and_eq_true, beq_iff_eq] at h
-    cases t with
-    | zero => simpa [List.getD] using h.1
-    | succ t =>
-      rw [show m + (t + 1) = (m + 1) + t by omega, List.getD_cons_succ]
-      exact ih h.2 t (by simpa using ht)
-
-private lemma checkQTree_ok : checkTreeList 0 dpRow975 = true := by decide +kernel
-
-private lemma qFast_eq {m : ℕ} (hm : m < 976) : qFast m = q m := by
-  have h1 := checkTreeList_sound checkQTree_ok m (dpRow975_spec.1 ▸ hm)
-  rw [zero_add] at h1
-  rw [h1, dpRow975_spec.2 m hm, ways_mono_k m 975 (by omega), ← card_S_eq, ← card_distincts_eq]
-  rfl
-
-private def checkWheel6 (n : ℕ) : ℕ → ℕ → Bool
-  | 0, _ => true
-  | f + 1, k =>
-    let d1 := 6 * k - 1
-    if n < d1 * d1 then true
-    else (n % d1 != 0) && (n % (6 * k + 1) != 0) && checkWheel6 n f (k + 1)
-
-private def isPrimeSmall (n : ℕ) : Bool :=
-  (n == 2) || (n == 3) || (decide (1 < n) && (n % 2 != 0) && (n % 3 != 0) && checkWheel6 n 167 1)
-
-private lemma checkWheel6_sound {n f k : ℕ} (hk : 1 ≤ k) (h : checkWheel6 n f k = true) :
-    ∀ m, k ≤ m → m < k + f →
-      ((6 * m - 1) * (6 * m - 1) ≤ n → n % (6 * m - 1) ≠ 0) ∧
-      ((6 * m + 1) * (6 * m + 1) ≤ n → n % (6 * m + 1) ≠ 0) := by
-  induction f generalizing k with
-  | zero => intro m hm1 hm2; omega
-  | succ f ih =>
-    intro m hm1 hm2
-    unfold checkWheel6 at h
-    dsimp only at h
-    split_ifs at h with hlt
-    · constructor <;> intro hsq
-      · have hle : 6 * k - 1 ≤ 6 * m - 1 := by omega
-        have : (6 * k - 1) * (6 * k - 1) ≤ (6 * m - 1) * (6 * m - 1) := Nat.mul_le_mul hle hle
-        omega
-      · have hle : 6 * k - 1 ≤ 6 * m + 1 := by omega
-        have : (6 * k - 1) * (6 * k - 1) ≤ (6 * m + 1) * (6 * m + 1) := Nat.mul_le_mul hle hle
-        omega
-    · simp only [Bool.and_eq_true, bne_iff_ne] at h
-      rcases eq_or_lt_of_le hm1 with rfl | hltm
-      · exact ⟨fun _ => h.1.1, fun _ => h.1.2⟩
-      · exact ih (by omega) h.2 m (by omega) (by omega)
-
-private lemma isPrimeSmall_sound {n : ℕ} (hlim : n < 1000000) (h : isPrimeSmall n = true) : n.Prime := by
-  simp only [isPrimeSmall, Bool.or_eq_true, Bool.and_eq_true, beq_iff_eq, decide_eq_true_eq, bne_iff_ne] at h
-  rcases h with (rfl | rfl) | ⟨⟨⟨hn1, hn2⟩, hn3⟩, hwheel⟩
-  · decide
-  · decide
-  · rw [Nat.prime_def_lt']
-    refine ⟨hn1, fun d hd2 hdlt ⟨k, hk⟩ => ?_⟩
-    have hk2 : 2 ≤ k := by
-      by_contra h1
-      have hkle : k ≤ 1 := by omega
-      interval_cases k <;> simp_all
-    let u := min d k
-    have hu2 : 2 ≤ u := le_min hd2 hk2
-    have hu_dvd : u ∣ n := by
-      rcases le_or_gt d k with hle | hgt
-      · rw [show u = d from min_eq_left hle]; exact ⟨k, hk⟩
-      · rw [show u = k from min_eq_right (le_of_lt hgt)]; exact ⟨d, by rw [hk, mul_comm]⟩
-    have hu_sq : u * u ≤ n := by
-      rcases le_or_gt d k with hle | hgt
-      · rw [show u = d from min_eq_left hle, hk]; exact Nat.mul_le_mul_left d hle
-      · rw [show u = k from min_eq_right (le_of_lt hgt), hk]; exact Nat.mul_le_mul_right k (le_of_lt hgt)
-    have hu1000 : u < 1000 := by nlinarith
-    let q := u.minFac
-    have hq : q.Prime := Nat.minFac_prime (by omega)
-    have hqu : q ∣ u := Nat.minFac_dvd u
-    have hqn : q ∣ n := dvd_trans hqu hu_dvd
-    have hq_le : q ≤ u := Nat.le_of_dvd (by omega) hqu
-    have hq1000 : q < 1000 := lt_of_le_of_lt hq_le hu1000
-    have hq2_le : q * q ≤ n := le_trans (Nat.mul_le_mul hq_le hq_le) hu_sq
-    have hq_ne2 : q ≠ 2 := by intro hq2; rw [hq2] at hqn; exact hn2 (Nat.mod_eq_zero_of_dvd hqn)
-    have hq_ne3 : q ≠ 3 := by intro hq3; rw [hq3] at hqn; exact hn3 (Nat.mod_eq_zero_of_dvd hqn)
-    have hq2 := hq.two_le
-    have hmod6 : q % 6 = 1 ∨ q % 6 = 5 := by
-      have h2d : q % 2 ≠ 0 := fun h2 => hq_ne2 ((Nat.prime_dvd_prime_iff_eq Nat.prime_two hq).mp (Nat.dvd_of_mod_eq_zero h2)).symm
-      have h3d : q % 3 ≠ 0 := fun h3 => hq_ne3 ((Nat.prime_dvd_prime_iff_eq Nat.prime_three hq).mp (Nat.dvd_of_mod_eq_zero h3)).symm
-      omega
-    have hmodn : n % q = 0 := Nat.mod_eq_zero_of_dvd hqn
-    rcases hmod6 with hm1 | hm5
-    · have hq5 : 5 ≤ q := by omega
-      let m := q / 6
-      have hm_ge : 1 ≤ m := by omega
-      have hm_lt : m < 1 + 167 := by omega
-      have hq_eq : 6 * m + 1 = q := by omega
-      have hres := (checkWheel6_sound (by omega : 1 ≤ 1) hwheel m hm_ge hm_lt).2 (by rw [hq_eq]; exact hq2_le)
-      rw [hq_eq] at hres
-      exact hres hmodn
-    · let m := (q + 1) / 6
-      have hm_ge : 1 ≤ m := by omega
-      have hm_lt : m < 1 + 167 := by omega
-      have hq_eq : 6 * m - 1 = q := by omega
-      have hres := (checkWheel6_sound (by omega : 1 ≤ 1) hwheel m hm_ge hm_lt).1 (by rw [hq_eq]; exact hq2_le)
-      rw [hq_eq] at hres
-      exact hres hmodn
-
-private def modPowFast : ℕ → ℕ → ℕ → ℕ → ℕ
-  | 0, a, b, m => a ^ b % m
-  | f + 1, a, b, m =>
-    if b == 0 then 1 % m
+/-- Partial affine addition with explicit inverse witnesses. -/
+def add? (n a : Nat) (P Q : Point) (inverses : List Nat) :
+    Option (Point × List Nat) :=
+  match P, Q with
+  | .infinity, Q => some (Q, inverses)
+  | P, .infinity => some (P, inverses)
+  | .affine x₁ y₁, .affine x₂ y₂ =>
+    if x₁ == x₂ then
+      if (y₁ + y₂) % n == 0 then some (.infinity, inverses)
+      else if y₁ == y₂ then
+        addWithInverse n x₁ y₁ x₂ (2 * y₁ % n)
+          ((3 * x₁ * x₁ + a) % n) inverses
+      else none
     else
-      let h := modPowFast f a (b / 2) m
-      let h2 := (h * h) % m
-      if b % 2 == 0 then h2 else (h2 * a) % m
+      addWithInverse n x₁ y₁ x₂ (modSub n x₂ x₁)
+        (modSub n y₂ y₁) inverses
 
-private lemma modPowFast_eq (f a b m : ℕ) : modPowFast f a b m = a ^ b % m := by
-  induction f generalizing a b with
-  | zero => rfl
-  | succ f ih =>
-    unfold modPowFast
-    by_cases hb : b = 0
-    · simp [hb]
-    · have hbb : (b == 0) = false := beq_false_of_ne hb
-      rw [if_neg (by simp [hbb]), ih]
-      have hdiv : 2 * (b / 2) + b % 2 = b := Nat.div_add_mod b 2
-      by_cases hmod : b % 2 = 0
-      · have hbm : (b % 2 == 0) = true := beq_iff_eq.mpr hmod
-        rw [if_pos hbm]
-        conv_rhs => rw [← hdiv, hmod, Nat.add_zero, two_mul, pow_add]
-        simp only [Nat.mul_mod, Nat.mod_mod]
-      · have hbm : (b % 2 == 0) = false := beq_false_of_ne hmod
-        have hm1 : b % 2 = 1 := by omega
-        rw [if_neg (by simp [hbm])]
-        conv_rhs => rw [← hdiv, hm1, two_mul, pow_add, pow_add, pow_one]
-        simp only [Nat.mul_mod, Nat.mod_mod]
+/-- Replay accepts only canonical points on the supplied curve after each
+addition. This makes both arithmetic invariants local, executable checks. -/
+def checkedAdd? (n a b : Nat) (P Q : Point) (inverses : List Nat) :
+    Option (Point × List Nat) := do
+  let (R, rest) ← add? n a P Q inverses
+  if R.canonical n && R.onCurve n a b then some (R, rest) else none
 
-private def gcdFast : ℕ → ℕ → ℕ → ℕ
-  | 0, x, y => Nat.gcd x y
-  | f + 1, x, y => if x == 0 then y else gcdFast f (y % x) x
+/-- Accepted checked additions satisfy the raw branch and both local arithmetic invariants. -/
+theorem checkedAdd_facts {n a b : Nat} {P Q R : Point}
+    {ws rest : List Nat}
+    (h : checkedAdd? n a b P Q ws = some (R, rest)) :
+    add? n a P Q ws = some (R, rest) ∧
+      R.canonical n = true ∧ R.onCurve n a b = true := by
+  unfold checkedAdd? at h
+  cases hadd : add? n a P Q ws with
+  | none => simp [hadd] at h
+  | some pair =>
+      rcases pair with ⟨S, tail⟩
+      simp [hadd] at h
+      rcases h with ⟨⟨hcan, hcurve⟩, rfl, rfl⟩
+      exact ⟨rfl, hcan, hcurve⟩
 
-private lemma gcdFast_eq (f x y : ℕ) : gcdFast f x y = Nat.gcd x y := by
-  induction f generalizing x y with
-  | zero => rfl
-  | succ f ih =>
-    unfold gcdFast
-    by_cases hx : x = 0
-    · simp [hx]
-    · have hbx : (x == 0) = false := beq_false_of_ne hx
-      rw [if_neg (by simp [hbx]), ih, ← Nat.gcd_rec]
+/-- Modular subtraction returns a canonical residue for a positive modulus. -/
+theorem modSub_lt {n a b : Nat} (hn : 0 < n) : modSub n a b < n := by
+  exact Nat.mod_lt _ hn
 
-private inductive PsTree where
-  | leaf (p e idx : ℕ)
-  | node (l r : PsTree)
+theorem addWithInverse_spec {n x₁ y₁ x₂ d v : Nat}
+    {ws rest : List Nat} {R : Point}
+    (h : addWithInverse n x₁ y₁ x₂ d v ws = some (R, rest)) :
+    ∃ u, True ∧ u < n ∧ d * u % n = 1 ∧
+      R = .affine
+        (modSub n (modSub n ((v * u % n) * (v * u % n) % n) x₁) x₂)
+        (modSub n ((v * u % n) *
+          (modSub n x₁ (modSub n (modSub n ((v * u % n) * (v * u % n) % n) x₁) x₂)) % n) y₁) := by
+  unfold addWithInverse at h
+  dsimp only at h
+  generalize _val : ws.head?.getD ((Nat.gcdA d n % (n : ℤ)).toNat) = u at h
+  split at h
+  · contradiction
+  · rename_i hguard
+    simp only [Bool.not_eq_true'] at hguard
+    have hvalid : (u < n && d * u % n == 1) = true := by
+      cases hb : (u < n && d * u % n == 1) <;> simp_all
+    simp only [Bool.and_eq_true, decide_eq_true_eq, beq_iff_eq] at hvalid
+    simp only [Option.some.injEq, Prod.mk.injEq] at h
+    exact ⟨u, trivial, hvalid.1, hvalid.2, h.1.symm⟩
 
-private def psTreeProdP : PsTree → ℕ
-  | .leaf p _ _ => p
-  | .node l r => psTreeProdP l * psTreeProdP r
+/-- Replay the remaining `bits` of `q`, from high index to low index. -/
+def replayBits (n a b q : Nat) (Q : Point) :
+    (bits : Nat) → Point → List Nat → Option (Point × List Nat)
+  | 0, R, inverses => some (R, inverses)
+  | bits + 1, R, inverses => do
+      let (D, inverses) ← checkedAdd? n a b R R inverses
+      let (S, inverses) ←
+        if q.testBit bits then checkedAdd? n a b D Q inverses
+        else some (D, inverses)
+      replayBits n a b q Q bits S inverses
 
-private def psTreeProdPE : PsTree → ℕ
-  | .leaf p e _ => p ^ e
-  | .node l r => psTreeProdPE l * psTreeProdPE r
+/-- Calculate `q • Q` by binary doubling and addition modulo `n`, verifying
+the supplied inverse for every division. Return the resulting point and any
+unused inverses, or `none` if a required arithmetic check fails. -/
+def replay (n a b q : Nat) (Q : Point) (inverses : List Nat) :
+    Option (Point × List Nat) :=
+  replayBits n a b q Q (bitLength q) .infinity inverses
 
-private def psTreeLeaves : PsTree → List (ℕ × ℕ × ℕ)
-  | .leaf p e idx => [(p, e, idx)]
-  | .node l r => psTreeLeaves l ++ psTreeLeaves r
+/-- Verify `q • Q = O` modulo `n`, with every supplied inverse used exactly
+once. The certificate for `q` and the curve's nonsingularity are checked
+separately by `check`. -/
+def replayDone (n a b q : Nat) (Q : Point) (inverses : List Nat) : Bool :=
+  match replay n a b q Q inverses with
+  | some (.infinity, []) => true
+  | _ => false
 
-private def psTreeAll (f : ℕ → ℕ → ℕ → Bool) : PsTree → Bool
-  | .leaf p e idx => f p e idx
-  | .node l r => psTreeAll f l && psTreeAll f r
+/-- Every point returned by an accepted replay prefix is a canonical point
+on the supplied curve. The induction follows the actual bit schedule. -/
+theorem replayBits_facts {n a b q : Nat} (Q : Point) :
+    ∀ bits R S ws rest,
+      R.canonical n = true → R.onCurve n a b = true →
+      replayBits n a b q Q bits R ws = some (S, rest) →
+      S.canonical n = true ∧ S.onCurve n a b = true
+  | 0, R, S, ws, rest, hcan, hcurve, h => by
+      simp only [replayBits, Option.some.injEq, Prod.mk.injEq] at h
+      rcases h with ⟨rfl, rfl⟩
+      exact ⟨hcan, hcurve⟩
+  | bits + 1, R, S, ws, rest, _, _, h => by
+      cases hD : checkedAdd? n a b R R ws with
+      | none => simp [replayBits, hD] at h
+      | some pair =>
+          rcases pair with ⟨D, ws₁⟩
+          have hDf := checkedAdd_facts hD
+          cases hbit : q.testBit bits with
+          | false =>
+              have hrec : replayBits n a b q Q bits D ws₁ =
+                  some (S, rest) := by
+                simpa [replayBits, hD, hbit] using h
+              exact replayBits_facts Q bits D S ws₁ rest hDf.2.1 hDf.2.2 hrec
+          | true =>
+              cases hT : checkedAdd? n a b D Q ws₁ with
+              | none => simp [replayBits, hD, hbit, hT] at h
+              | some pair =>
+                  rcases pair with ⟨T, ws₂⟩
+                  have hTf := checkedAdd_facts hT
+                  have hrec : replayBits n a b q Q bits T ws₂ =
+                      some (S, rest) := by
+                    simpa [replayBits, hD, hbit, hT] using h
+                  exact replayBits_facts Q bits T S ws₂ rest
+                    hTf.2.1 hTf.2.2 hrec
 
-private def checkPsTree (N : ℕ) : ℕ → PsTree → Bool
-  | b, .leaf _ _ _ => decide (1 < b) && (gcdFast 460 (b - 1) N == 1)
-  | b, .node l r =>
-    checkPsTree N (modPowFast 305 b (psTreeProdP r) N) l &&
-    checkPsTree N (modPowFast 305 b (psTreeProdP l) N) r
+/-- A successful scalar replay returns canonical coordinates satisfying the curve equation. -/
+theorem replay_facts {n a b q : Nat} {Q S : Point} {ws rest : List Nat}
+    (h : replay n a b q Q ws = some (S, rest)) :
+    S.canonical n = true ∧ S.onCurve n a b = true := by
+  exact replayBits_facts Q (bitLength q) .infinity S ws rest
+    (by rfl) (by rfl) h
 
-private lemma psTreeAll_right {f₁ f₂ : ℕ → ℕ → ℕ → Bool} {t : PsTree}
-    (h : psTreeAll (fun p e idx => f₁ p e idx && f₂ p e idx) t = true) :
-    psTreeAll f₂ t = true := by
-  induction t with
-  | leaf p e idx => simp only [psTreeAll, Bool.and_eq_true] at h ⊢; exact h.2
-  | node l r ihl ihr => simp only [psTreeAll, Bool.and_eq_true] at h ⊢; exact ⟨ihl h.1, ihr h.2⟩
+/-- Scalar acceptance means infinity with no unused inverse witnesses. -/
+theorem replayDone_eq_true_iff {n a b q : Nat} {Q : Point}
+    {inverses : List Nat} :
+    replayDone n a b q Q inverses = true ↔
+      replay n a b q Q inverses = some (.infinity, []) := by
+  unfold replayDone
+  cases h : replay n a b q Q inverses with
+  | none => simp
+  | some pair =>
+    rcases pair with ⟨P, ws⟩
+    cases P <;> cases ws <;> simp
 
-private lemma psTreeAll_mem {f : ℕ → ℕ → ℕ → Bool} {t : PsTree} (h : psTreeAll f t = true) :
-    ∀ x ∈ psTreeLeaves t, f x.1 x.2.1 x.2.2 = true := by
-  induction t with
-  | leaf p e idx =>
-    intro x hx; simp only [psTreeLeaves, List.mem_singleton] at hx; subst hx; exact h
-  | node l r ihl ihr =>
-    intro x hx
-    simp only [psTreeAll, Bool.and_eq_true] at h
-    rcases List.mem_append.mp hx with hl | hr
-    · exact ihl h.1 x hl
-    · exact ihr h.2 x hr
+/-- The next binary digit extends the truncated scalar by its positional value. -/
+theorem bit_mod_succ (q k : Nat) :
+    q % 2 ^ (k + 1) =
+      q % 2 ^ k + (q.testBit k).toNat * 2 ^ k := by
+  rw [Nat.mod_pow_succ, Nat.toNat_testBit, Nat.mul_comm]
 
-private lemma psTreeProdP_dvd_psTreeProdPE {t : PsTree} (h : psTreeAll (fun _ e _ => decide (0 < e)) t = true) :
-    psTreeProdP t ∣ psTreeProdPE t := by
-  induction t with
-  | leaf p e idx =>
-    simp only [psTreeAll, decide_eq_true_eq] at h
-    exact dvd_pow_self p (by omega)
-  | node l r ihl ihr =>
-    simp only [psTreeAll, Bool.and_eq_true] at h
-    exact Nat.mul_dvd_mul (ihl h.1) (ihr h.2)
 
-private lemma mem_psTreeLeaves_dvd_prodPE {t : PsTree} {x : ℕ × ℕ × ℕ} (hx : x ∈ psTreeLeaves t) :
-    x.1 ^ x.2.1 ∣ psTreeProdPE t := by
-  induction t with
-  | leaf p e idx =>
-    simp only [psTreeLeaves, List.mem_singleton] at hx; subst hx; exact dvd_refl _
-  | node l r ihl ihr =>
-    rcases List.mem_append.mp hx with hl | hr
-    · exact dvd_mul_of_dvd_left (ihl hl) _
-    · exact dvd_mul_of_dvd_right (ihr hr) _
+open WeierstrassCurve
 
-private lemma checkPsTree_sound {N b : ℕ} {t : PsTree} (hN : 1 < N) (hb : b < N)
-    (h : checkPsTree N b t = true) :
-    ∀ p e idx, (p, e, idx) ∈ psTreeLeaves t →
-      ∃ k, psTreeProdP t = p * k ∧
-        1 < (b ^ k) % N ∧ Nat.gcd ((b ^ k) % N - 1) N = 1 := by
-  induction t generalizing b with
-  | leaf p' e' idx' =>
-    intro p e idx hmem
-    simp only [psTreeLeaves, List.mem_singleton, Prod.mk.injEq] at hmem
-    rcases hmem with ⟨rfl, rfl, rfl⟩
-    simp only [checkPsTree, Bool.and_eq_true, decide_eq_true_eq, beq_iff_eq] at h
-    rw [gcdFast_eq] at h
-    refine ⟨1, by simp [psTreeProdP], ?_⟩
-    rw [pow_one, Nat.mod_eq_of_lt hb]
-    exact h
-  | node l r ihl ihr =>
-    intro p e idx hmem
-    simp only [checkPsTree, Bool.and_eq_true] at h
-    rcases List.mem_append.mp hmem with hl | hr
-    · have hbL : modPowFast 305 b (psTreeProdP r) N = b ^ (psTreeProdP r) % N := modPowFast_eq 305 b (psTreeProdP r) N
-      have hltL : modPowFast 305 b (psTreeProdP r) N < N := by rw [hbL]; exact Nat.mod_lt _ (by omega)
-      obtain ⟨kl, hkl, h1, h2⟩ := ihl hltL h.1 p e idx hl
-      rw [hbL, ← Nat.pow_mod, ← pow_mul] at h1 h2
-      exact ⟨psTreeProdP r * kl, by simp [psTreeProdP, hkl]; ring, h1, h2⟩
-    · have hbR : modPowFast 305 b (psTreeProdP l) N = b ^ (psTreeProdP l) % N := modPowFast_eq 305 b (psTreeProdP l) N
-      have hltR : modPowFast 305 b (psTreeProdP l) N < N := by rw [hbR]; exact Nat.mod_lt _ (by omega)
-      obtain ⟨kr, hkr, h1, h2⟩ := ihr hltR h.2 p e idx hr
-      rw [hbR, ← Nat.pow_mod, ← pow_mul] at h1 h2
-      exact ⟨psTreeProdP l * kr, by simp [psTreeProdP, hkr]; ring, h1, h2⟩
+/-- The short Weierstrass curve supplied by an ECPP step, reduced modulo `p`. -/
+def shortCurve (p a b : ℕ) : WeierstrassCurve (ZMod p) :=
+  ⟨0, 0, 0, a, b⟩
 
-private def grpLeaves : List (ℕ × PsTree) → List (ℕ × ℕ × ℕ)
-  | [] => []
-  | g :: gs => psTreeLeaves g.2 ++ grpLeaves gs
+/-- The checker's short curve has zero coefficients `a₁`, `a₂` and `a₃`. -/
+instance shortCurveIsShortNF (p a b : ℕ) : (shortCurve p a b).IsShortNF :=
+  ⟨rfl, rfl, rfl⟩
 
-private def grpProdPE : List (ℕ × PsTree) → ℕ
-  | [] => 1
-  | g :: gs => psTreeProdPE g.2 * grpProdPE gs
+/-- The checker coprimality guard excludes characteristics two and three. -/
+theorem prime_divisor_gt_three {p n : ℕ} (prime : p.Prime) (hp : p ∣ n)
+    (hmod : n % 6 = 1 ∨ n % 6 = 5) : 3 < p := by
+  have hp2 := prime.two_le
+  by_contra h
+  have hsmall : p = 2 ∨ p = 3 := by omega
+  rcases hsmall with rfl | rfl
+  · obtain ⟨k, rfl⟩ := hp
+    rcases hmod with hmod | hmod <;> omega
+  · obtain ⟨k, rfl⟩ := hp
+    rcases hmod with hmod | hmod <;> omega
 
-private def noDupList : List ℕ → Bool
-  | [] => true
-  | x :: xs => xs.all (fun y => x != y) && noDupList xs
+/-- Reduction modulo a multiple of `p` preserves the residue in `ZMod p`. -/
+theorem cast_mod {p n : ℕ} (hp : p ∣ n) (t : ℕ) :
+    ((t % n : ℕ) : ZMod p) = t := by
+  exact (ZMod.natCast_eq_natCast_iff _ _ p).mpr
+    ((Nat.mod_modEq t n).of_dvd hp)
 
-private def facProd : List (ℕ × ℕ × ℕ) → ℕ
-  | [] => 1
-  | (p, e, _) :: xs => p ^ e * facProd xs
-
-private lemma grpProdPE_eq (G : List (ℕ × PsTree)) : grpProdPE G = facProd (grpLeaves G) := by
-  induction G with
-  | nil => rfl
-  | cons g gs ih =>
-    have hjoin : ∀ l₁ l₂, facProd (l₁ ++ l₂) = facProd l₁ * facProd l₂ := by
-      intro l₁ l₂; induction l₁ with
-      | nil => simp [facProd]
-      | cons x xs ihx => rcases x with ⟨p, e, idx⟩; simp [facProd, ihx, mul_assoc]
-    have hpe : psTreeProdPE g.2 = facProd (psTreeLeaves g.2) := by
-      induction g.2 with
-      | leaf p e idx => simp [psTreeProdPE, psTreeLeaves, facProd]
-      | node l r ihl ihr => simp [psTreeProdPE, psTreeLeaves, hjoin, ihl, ihr]
-    simp [grpProdPE, grpLeaves, hjoin, hpe, ih]
-
-private lemma prime_not_dvd_facProd {p : ℕ} (hp : p.Prime) (L : List (ℕ × ℕ × ℕ))
-    (hprimes : ∀ x ∈ L, x.1.Prime) (hneq : ∀ x ∈ L, p ≠ x.1) : ¬ p ∣ facProd L := by
-  induction L with
-  | nil => simpa [facProd] using hp.not_dvd_one
-  | cons y ys ih =>
-    rcases y with ⟨q, e, idx⟩
-    have hq : q.Prime := hprimes (q, e, idx) List.mem_cons_self
-    have hpq : p ≠ q := hneq (q, e, idx) List.mem_cons_self
-    simp only [facProd]
-    intro hdvd
-    rcases hp.dvd_mul.mp hdvd with hd1 | hd2
-    · have hqp := hp.dvd_of_dvd_pow hd1
-      rcases hq.eq_one_or_self_of_dvd p hqp with h1 | rfl
-      · exact hp.ne_one h1
-      · exact hpq rfl
-    · exact ih (fun x hx => hprimes x (List.mem_cons_of_mem _ hx)) (fun x hx => hneq x (List.mem_cons_of_mem _ hx)) hd2
-
-private lemma facProd_dvd {M : ℕ} {L : List (ℕ × ℕ × ℕ)}
-    (hnodup : noDupList (L.map Prod.fst) = true)
-    (hprimes : ∀ x ∈ L, x.1.Prime)
-    (hdvd : ∀ x ∈ L, x.1 ^ x.2.1 ∣ M) : facProd L ∣ M := by
-  induction L with
-  | nil => exact one_dvd M
-  | cons y ys ih =>
-    rcases y with ⟨p, e, idx⟩
-    simp only [List.map_cons, noDupList, Bool.and_eq_true, List.all_eq_true, bne_iff_ne] at hnodup
-    have hp : p.Prime := hprimes (p, e, idx) List.mem_cons_self
-    have hys : facProd ys ∣ M := ih hnodup.2 (fun x hx => hprimes x (List.mem_cons_of_mem _ hx)) (fun x hx => hdvd x (List.mem_cons_of_mem _ hx))
-    have hpe : p ^ e ∣ M := hdvd (p, e, idx) List.mem_cons_self
-    have hneq : ∀ x ∈ ys, p ≠ x.1 := fun x hx => hnodup.1 x.1 (List.mem_map.mpr ⟨x, hx, rfl⟩)
-    have hnot : ¬ p ∣ facProd ys := prime_not_dvd_facProd hp ys (fun x hx => hprimes x (List.mem_cons_of_mem _ hx)) hneq
-    have hcop : Nat.Coprime (p ^ e) (facProd ys) := (hp.coprime_iff_not_dvd.mpr hnot).pow_left e
-    exact Nat.Coprime.mul_dvd_of_dvd_of_dvd hcop hpe hys
-
-private lemma list_prod_mod_one {F : ℕ} (hF : 1 < F) (l : List ℕ) (hl : ∀ d ∈ l, d % F = 1) :
-    l.prod % F = 1 := by
-  induction l with
-  | nil => simp [Nat.mod_eq_of_lt hF]
-  | cons d ds ih =>
-    simp only [List.prod_cons]
-    rw [Nat.mul_mod, hl d List.mem_cons_self, ih (fun x hx => hl x (List.mem_cons_of_mem _ hx)), one_mul, Nat.mod_eq_of_lt hF]
-
-private lemma prime_of_bls (N r : ℕ) (L : List (ℕ × ℕ × ℕ))
-    (hN : 1 < N)
-    (hnodup : noDupList (L.map Prod.fst) = true)
-    (hprimes : ∀ x ∈ L, x.1.Prime)
-    (hepos : ∀ x ∈ L, 0 < x.2.1)
-    (hdvd : ∀ x ∈ L, x.1 ^ x.2.1 ∣ N - 1)
-    (hwit : ∀ x ∈ L, ∃ a : ℕ, a ^ (N - 1) % N = 1 ∧
-      1 < a ^ ((N - 1) / x.1) % N ∧ Nat.gcd (a ^ ((N - 1) / x.1) % N - 1) N = 1)
-    (hF3 : N ≤ facProd L * facProd L * facProd L)
-    (hdisc : N < facProd L * facProd L ∨
-      let Q := (N - 1) / facProd L
-      let c1 := Q % facProd L
-      let c2 := Q / facProd L
-      c1 * c1 < 4 * c2 ∨ (r * r < c1 * c1 - 4 * c2 ∧ c1 * c1 - 4 * c2 < (r + 1) * (r + 1))) :
-    N.Prime := by
-  set F := facProd L
-  have hF1 : 1 < F := by
-    by_contra hFle
-    have hle1 : F ≤ 1 := by omega
-    have h2 : F * F ≤ 1 * 1 := Nat.mul_le_mul hle1 hle1
-    have h3 : F * F * F ≤ 1 * 1 * 1 := Nat.mul_le_mul h2 hle1
+/-- The checker's natural modular subtraction is field subtraction after
+reduction at any prime divisor. -/
+theorem cast_modSub {p n : ℕ} (hp : p ∣ n) (hn : 0 < n) (a b : ℕ) :
+    ((modSub n a b : ℕ) : ZMod p) = (a : ZMod p) - b := by
+  have hle : b % n ≤ a % n + n := by
+    have hb := Nat.mod_lt b hn
     omega
-  have hprime_dvd_F : ∀ d : ℕ, d.Prime → d ∣ N → F ∣ d - 1 := by
-    intro d hd hdN
-    have : Fact d.Prime := ⟨hd⟩
-    apply facProd_dvd hnodup hprimes
-    rintro ⟨p, e, idx⟩ hmem
-    have hp : p.Prime := hprimes _ hmem
-    have he0 : 0 < e := hepos _ hmem
-    have hpe : p ^ e ∣ N - 1 := hdvd _ hmem
-    obtain ⟨a, hpa1, hpag1, hpag2⟩ := hwit _ hmem
-    set x : ZMod d := (a : ZMod d)
-    have hpow1 : a ^ (N - 1) % d = 1 := by
-      have h1 := Nat.mod_mod_of_dvd (a ^ (N - 1)) hdN
-      rw [hpa1, Nat.mod_eq_of_lt hd.one_lt] at h1; exact h1.symm
-    have hxpow : x ^ (N - 1) = 1 := by
-      have hcast : ((a ^ (N - 1) : ℕ) : ZMod d) = ((1 : ℕ) : ZMod d) := by
-        rw [ZMod.natCast_eq_natCast_iff', hpow1, Nat.mod_eq_of_lt hd.one_lt]
-      simpa [x] using hcast
-    have hxne : x ≠ 0 := by intro hx0; rw [hx0, zero_pow (by omega : N - 1 ≠ 0)] at hxpow; exact zero_ne_one hxpow
-    have hordN1 : orderOf x ∣ N - 1 := orderOf_dvd_of_pow_eq_one hxpow
-    have hordd1 : orderOf x ∣ d - 1 := orderOf_dvd_of_pow_eq_one (ZMod.pow_card_sub_one_eq_one hxne)
-    rcases hordN1 with ⟨t, ht⟩
-    have hpt : ¬ p ∣ t := by
-      rintro ⟨t', ht'⟩
-      have hdiv : (N - 1) / p = orderOf x * t' := by
-        have h1 : N - 1 = p * (orderOf x * t') := by rw [ht, ht']; ring
-        rw [h1, Nat.mul_div_cancel_left _ hp.pos]
-      have hxdiv : x ^ ((N - 1) / p) = 1 := orderOf_dvd_iff_pow_eq_one.mp ⟨t', hdiv⟩
-      have hymod : (a ^ ((N - 1) / p) % N) % d = 1 := by
-        have h1 := Nat.mod_mod_of_dvd (a ^ ((N - 1) / p)) hdN
-        have hcast : ((a ^ ((N - 1) / p) : ℕ) : ZMod d) = 1 := by simpa [x] using hxdiv
-        have hme := (ZMod.natCast_eq_natCast_iff (a ^ ((N - 1) / p)) 1 d).mp (by simpa using hcast)
-        change a ^ ((N - 1) / p) % d = 1 % d at hme
-        rw [Nat.mod_eq_of_lt hd.one_lt] at hme
-        exact h1.trans hme
-      have hd_dvd_sub : d ∣ a ^ ((N - 1) / p) % N - 1 := by
-        have h1 := Nat.div_add_mod (a ^ ((N - 1) / p) % N) d
-        rw [hymod] at h1
-        refine ⟨(a ^ ((N - 1) / p) % N) / d, by omega⟩
-      have hdg := Nat.dvd_gcd hd_dvd_sub hdN
-      rw [hpag2] at hdg
-      exact hd.ne_one (Nat.dvd_one.mp hdg)
-    have hcop : Nat.Coprime (p ^ e) t := (hp.coprime_iff_not_dvd.mpr hpt).pow_left e
-    exact (hcop.dvd_of_dvd_mul_right (ht ▸ hpe)).trans hordd1
-  have hdvd_mod_one : ∀ m : ℕ, 0 < m → m ∣ N → m % F = 1 := by
-    intro m hm hmN
-    have hlist : ∀ d ∈ m.primeFactorsList, d % F = 1 := by
-      intro d hd_mem
-      have hdp := Nat.prime_of_mem_primeFactorsList hd_mem
-      have hdm : d ∣ m := Nat.dvd_of_mem_primeFactorsList hd_mem
-      obtain ⟨k, hk⟩ := hprime_dvd_F d hdp (hdm.trans hmN)
-      have hdpos := hdp.pos
-      have hdeq : d = k * F + 1 := by linarith [Nat.sub_add_cancel hdpos]
-      rw [hdeq, Nat.add_mod, Nat.mul_mod_left, zero_add, Nat.mod_mod_of_dvd _ (dvd_refl F), Nat.mod_eq_of_lt hF1]
-    rw [← Nat.prod_primeFactorsList hm.ne']
-    exact list_prod_mod_one hF1 m.primeFactorsList hlist
-  by_contra hnot
-  set d₁ := N.minFac
-  have hd₁p : d₁.Prime := Nat.minFac_prime (by omega)
-  have hd₁N : d₁ ∣ N := Nat.minFac_dvd N
-  have hd₁_lt : d₁ < N := lt_of_le_of_ne (Nat.le_of_dvd (by omega) hd₁N) fun h => hnot (h ▸ hd₁p)
-  set d₂ := N / d₁
-  have hd₁₂ : d₁ * d₂ = N := Nat.mul_div_cancel' hd₁N
-  have hd₂N : d₂ ∣ N := ⟨d₁, by rw [mul_comm, hd₁₂]⟩
-  have hd₂_gt : 1 < d₂ := by
-    by_contra hle
-    have hle1 : d₂ ≤ 1 := by omega
-    have : d₁ * d₂ ≤ d₁ * 1 := Nat.mul_le_mul_left d₁ hle1
+  simp only [modSub, cast_mod hp, Nat.cast_sub hle, Nat.cast_add]
+  rw [(ZMod.natCast_eq_zero_iff n p).mpr hp]
+  ring
+
+/-- A consumed inverse witness is an actual inverse in every prime residue field. -/
+theorem inverse_witness {p n d u : ℕ} [Fact p.Prime] (hp : p ∣ n)
+    (h : d * u % n = 1) : (u : ZMod p) = (d : ZMod p)⁻¹ := by
+  have hdu := congrArg (fun t : ℕ => (t : ZMod p)) h
+  simp only [cast_mod hp, Nat.cast_mul, Nat.cast_one] at hdu
+  exact eq_inv_of_mul_eq_one_left (by simpa only [mul_comm] using hdu)
+
+/-- The coordinates produced by a checked division branch are the field
+secant or tangent formulas over every prime divisor. -/
+theorem addWithInverse_reduced {p n x₁ y₁ x₂ d v : ℕ} [Fact p.Prime]
+    {ws rest : List ℕ} {R : Point} (hp : p ∣ n) (hn : 0 < n)
+    (h : addWithInverse n x₁ y₁ x₂ d v ws = some (R, rest)) :
+    ∃ X Y : ℕ, R = .affine X Y ∧
+      (X : ZMod p) = ((v : ZMod p) / d) ^ 2 - x₁ - x₂ ∧
+      (Y : ZMod p) = ((v : ZMod p) / d) * ((x₁ : ZMod p) - X) - y₁ := by
+  obtain ⟨u, _, _, hdu, rfl⟩ := addWithInverse_spec h
+  let s := v * u % n
+  let X := modSub n (modSub n (s * s % n) x₁) x₂
+  let Y := modSub n (s * (modSub n x₁ X) % n) y₁
+  have hs : (s : ZMod p) = (v : ZMod p) / d := by
+    dsimp [s]
+    rw [cast_mod hp, Nat.cast_mul, inverse_witness hp hdu, div_eq_mul_inv]
+  refine ⟨X, Y, rfl, ?_, ?_⟩
+  · dsimp [X]
+    rw [cast_modSub hp hn, cast_modSub hp hn, cast_mod hp, Nat.cast_mul, hs]
+    ring
+  · dsimp [Y]
+    rw [cast_modSub hp hn, cast_mod hp, Nat.cast_mul, cast_modSub hp hn, hs]
+
+/-- A checked raw point lies on the reduced short curve. -/
+theorem onCurve_reduced {p n a b x y : ℕ} (hp : p ∣ n)
+    (h : onCurve n a b x y = true) :
+    (shortCurve p a b).toAffine.Equation (x : ZMod p) (y : ZMod p) := by
+  have heq : (y * y) % n = (x * x * x + a * x + b) % n := by
+    simpa only [onCurve, beq_iff_eq] using h
+  have heq' := congrArg (fun t : ℕ => (t : ZMod p)) heq
+  simp only [cast_mod hp, Nat.cast_mul, Nat.cast_add] at heq'
+  rw [WeierstrassCurve.Affine.equation_iff]
+  dsimp [shortCurve]
+  simp only [zero_mul, add_zero]
+  calc
+    (y : ZMod p) ^ 2 = y * y := by ring
+    _ = x * x * x + (a : ZMod p) * x + b := heq'
+    _ = x ^ 3 + (a : ZMod p) * x + b := by ring
+
+/-- The checked discriminant inverse makes the reduced short curve nonsingular. -/
+theorem shortCurve_elliptic {p n a b inv : ℕ} (prime : p.Prime)
+    (hp3 : 3 < p) (hp : p ∣ n)
+    (h : ((4 * a * a * a + 27 * b * b) * inv) % n = 1) :
+    (shortCurve p a b).toAffine.IsElliptic := by
+  letI : Fact p.Prime := ⟨prime⟩
+  have hcast := congrArg (fun t : ℕ => (t : ZMod p)) h
+  simp only [cast_mod hp, Nat.cast_mul, Nat.cast_add, Nat.cast_one] at hcast
+  have hfactor : (4 * (a : ZMod p) ^ 3 + 27 * (b : ZMod p) ^ 2) * inv = 1 := by
+    calc
+      _ = (4 * (a : ZMod p) * a * a + 27 * (b : ZMod p) * b) * inv := by ring
+      _ = 1 := hcast
+  have hD : (4 * (a : ZMod p) ^ 3 + 27 * (b : ZMod p) ^ 2) ≠ 0 := by
+    intro hz
+    have hzero : (0 : ZMod p) = 1 := by simpa only [hz, zero_mul] using hfactor
+    exact zero_ne_one hzero
+  have h16 : (16 : ZMod p) ≠ 0 := by
+    intro hz
+    have hdiv : p ∣ 16 := (ZMod.natCast_eq_zero_iff 16 p).mp hz
+    have hpow : p ∣ 2 ^ 4 := by simpa using hdiv
+    have h2 : p ∣ 2 := prime.dvd_of_dvd_pow hpow
+    have : p ≤ 2 := Nat.le_of_dvd (by omega) h2
     omega
-  have hmod1 : d₁ % F = 1 := hdvd_mod_one d₁ hd₁p.pos hd₁N
-  have hmod2 : d₂ % F = 1 := hdvd_mod_one d₂ (by omega) hd₂N
-  set u := d₁ / F
-  set v := d₂ / F
-  have hu_eq : d₁ = 1 + u * F := by
-    have h1 := Nat.div_add_mod d₁ F; rw [hmod1] at h1; change F * u + 1 = d₁ at h1; linarith
-  have hv_eq : d₂ = 1 + v * F := by
-    have h1 := Nat.div_add_mod d₂ F; rw [hmod2] at h1; change F * v + 1 = d₂ at h1; linarith
-  have hu1 : 1 ≤ u := by
-    by_contra hu0
-    have h0 : u = 0 := Nat.lt_one_iff.mp (Nat.lt_of_not_ge hu0)
-    rw [h0, zero_mul, add_zero] at hu_eq
-    exact hd₁p.ne_one hu_eq
-  have hv1 : 1 ≤ v := by
-    by_contra hv0
-    have h0 : v = 0 := Nat.lt_one_iff.mp (Nat.lt_of_not_ge hv0)
-    rw [h0, zero_mul, add_zero] at hv_eq
-    omega
-  have hN_exp : N = 1 + (u + v) * F + u * v * (F * F) := by rw [← hd₁₂, hu_eq, hv_eq]; ring
-  rcases hdisc with hltF2 | hdisc_ok
-  · have : (1 + F) * (1 + F) ≤ d₁ * d₂ := by
-      rw [hu_eq, hv_eq]
-      exact Nat.mul_le_mul (by nlinarith) (by nlinarith)
-    nlinarith
-  · have huv_bnd : u + v < F := by
-      by_contra hge
-      have hge' : F ≤ u + v := by omega
-      have huv_z : ((u : ℤ) + v - 1) ≤ (u : ℤ) * v := by
-        nlinarith [mul_nonneg (show (0 : ℤ) ≤ (u : ℤ) - 1 by omega) (show (0 : ℤ) ≤ (v : ℤ) - 1 by omega)]
-      have hs1 : 0 ≤ ((u : ℤ) * v - ((u : ℤ) + v - 1)) * ((F : ℤ) * F) :=
-        mul_nonneg (by linarith) (by positivity)
-      have hs2 : 0 ≤ ((u : ℤ) + v - F) * ((F : ℤ) + (F : ℤ) * F) :=
-        mul_nonneg (by omega) (by positivity)
-      have hF3_z : (N : ℤ) ≤ (F : ℤ) * F * F := by exact_mod_cast hF3
-      have hN_z : (N : ℤ) = 1 + ((u : ℤ) + v) * F + (u : ℤ) * v * (F * F) := by exact_mod_cast hN_exp
-      linarith
-    have hQ : (N - 1) / F = u + v + u * v * F := by
-      have h1 : N - 1 = (u + v + u * v * F) * F := by rw [hN_exp, add_assoc 1, Nat.add_sub_cancel_left]; ring
-      rw [h1, Nat.mul_div_cancel _ (by omega)]
-    have hc1 : (N - 1) / F % F = u + v := by
-      rw [hQ, add_comm (u + v), Nat.mul_add_mod_self_right, Nat.mod_eq_of_lt huv_bnd]
-    have hc2 : ((N - 1) / F) / F = u * v := by
-      rw [hQ, Nat.add_mul_div_right _ _ (by omega), Nat.div_eq_of_lt huv_bnd, zero_add]
-    dsimp only at hdisc_ok
-    rw [hc1, hc2] at hdisc_ok
-    have hsq_ge : 4 * (u * v) ≤ (u + v) * (u + v) := by
-      have hsq_z : (4 : ℤ) * (u * v) ≤ (u + v) * (u + v) := by linarith [sq_nonneg ((u : ℤ) - v)]
-      exact_mod_cast hsq_z
-    rcases hdisc_ok with hlt | ⟨hr1, hr2⟩
-    · omega
-    · have heq_nat : (u + v) * (u + v) - 4 * (u * v) = Int.natAbs ((u : ℤ) - v) * Int.natAbs ((u : ℤ) - v) := by
-        zify [hsq_ge]
-        rw [abs_mul_abs_self]; ring
-      rw [heq_nat] at hr1 hr2
-      set diff := Int.natAbs ((u : ℤ) - v)
-      rcases le_or_gt diff r with hle | hgt
-      · have : diff * diff ≤ r * r := Nat.mul_le_mul hle hle; omega
-      · have hge1 : r + 1 ≤ diff := by omega
-        have : (r + 1) * (r + 1) ≤ diff * diff := Nat.mul_le_mul hge1 hge1; omega
+  apply (WeierstrassCurve.isElliptic_iff (shortCurve p a b)).2
+  rw [WeierstrassCurve.Δ_of_isShortNF]
+  dsimp [shortCurve]
+  have hne : (-16 * (4 * (a : ZMod p) ^ 3 + 27 * (b : ZMod p) ^ 2)) ≠ 0 :=
+    mul_ne_zero (neg_ne_zero.mpr h16) hD
+  exact isUnit_iff_ne_zero.mpr hne
 
-private def pSub0 : BinTree := (.N (.N (.N (.N (.N (.N (.N (.N (.L 0) (.L 13384271368343881)) (.N (.L 126989934619) (.L 0))) (.N (.N (.L 194562787) (.L 9322358368470718133)) (.N (.L 37232476438021) (.L 0)))) (.N (.N (.N (.L 11247779) (.L 286636407876632707)) (.N (.L 2105225373619) (.L 0))) (.N (.N (.L 5461956601) (.L 272534986112881476227)) (.N (.L 568683804724499) (.L 0))))) (.N (.N (.N (.N (.L 3623071) (.L 66999152518287389)) (.N (.L 468781566731) (.L 0))) (.N (.N (.L 1186988659) (.L 52381895498114225503)) (.N (.L 137248558349233) (.L 0)))) (.N (.N (.N (.L 47977883) (.L 2052808461354326803)) (.N (.L 10391548820993) (.L 0))) (.N (.N (.L 35697191807) (.L 412670427846519947127349)) (.N (.L 2608327196160767) (.L 0)))))) (.N (.N (.N (.N (.N (.L 1774921) (.L 25664286467361049)) (.N (.L 235828521749) (.L 0))) (.N (.N (.L 492523121) (.L 20472509904423320641)) (.N (.L 68535405797189) (.L 0)))) (.N (.N (.N (.L 24323371) (.L 769703925158794141)) (.N (.L 4843488158813) (.L 0))) (.N (.N (.L 13361240353) (.L 679541947228839152099)) (.N (.L 1273309065630073) (.L 0))))) (.N (.N (.N (.N (.L 6280577) (.L 171738159053994061)) (.N (.L 939088351741) (.L 0))) (.N (.N (.L 2424532507) (.L 110698784459356975747)) (.N (.L 290484477305999) (.L 0)))) (.N (.N (.N (.L 81416563) (.L 3704632901299580017)) (.N (.L 18336719140081) (.L 0))) (.N (.N (.L 68576640673) (.L 0)) (.N (.L 5952647406106579) (.L 0))))))) (.N (.N (.N (.N (.N (.N (.L 1394989) (.L 17747916970173919)) (.N (.L 175044797393) (.L 0))) (.N (.N (.L 339229393) (.L 12788494603927597147)) (.N (.L 53143743958303) (.L 0)))) (.N (.N (.N (.L 16770781) (.L 493534867972355567)) (.N (.L 3245879667257) (.L 0))) (.N (.N (.L 8573298649) (.L 435287246290083834623)) (.N (.L 755284446270857) (.L 0))))) (.N (.N (.N (.N (.L 4891927) (.L 90335199176578481)) (.N (.L 599649321157) (.L 0))) (.N (.N (.L 1625512451) (.L 77060814113212176257)) (.N (.L 182673246443183) (.L 0)))) (.N (.N (.N (.L 69612379) (.L 2718628489093524463)) (.N (.L 13675644101407) (.L 0))) (.N (.N (.L 47371896541) (.L 0)) (.N (.L 3346919607321779) (.L 0)))))) (.N (.N (.N (.N (.N (.L 2312419) (.L 34178996622063067)) (.N (.L 312172471613) (.L 0))) (.N (.N (.L 918372811) (.L 35804708848805348611)) (.N (.L 96771255838057) (.L 0)))) (.N (.N (.N (.L 31547851) (.L 1147875599676706669)) (.N (.L 7391987626883) (.L 0))) (.N (.N (.L 17842528741) (.L 1216937905139338925201)) (.N (.L 1652848242449923) (.L 0))))) (.N (.N (.N (.N (.L 7872541) (.L 218011371458983463)) (.N (.L 1583088801439) (.L 0))) (.N (.N (.L 3807493541) (.L 184942075796045644409)) (.N (.L 421670756899339) (.L 0)))) (.N (.N (.N (.L 124522183) (.L 5303422681943348227)) (.N (.L 25991841779333) (.L 0))) (.N (.N (.L 101638462283) (.L 0)) (.N (.L 8834748044640673) (.L 0)))))))) (.N (.N (.N (.N (.N (.N (.N (.L 1083301) (.L 15594260255901739)) (.N (.L 144296326817) (.L 0))) (.N (.N (.L 264352541) (.L 10921427572733267969)) (.N (.L 43467984664799) (.L 0)))) (.N (.N (.N (.L 13179643) (.L 430645146175736923)) (.N (.L 2764557076283) (.L 0))) (.N (.N (.L 7142231753) (.L 345514294564377755093)) (.N (.L 658013436536083) (.L 0))))) (.N (.N (.N (.N (.L 3957013) (.L 74443870052985899)) (.N (.L 540281210221) (.L 0))) (.N (.N (.L 1300744013) (.L 67208954176497496117)) (.N (.L 158101375193491) (.L 0)))) (.N (.N (.N (.L 61328233) (.L 2339169495422852017)) (.N (.L 12500084246879) (.L 0))) (.N (.N (.L 38236699661) (.L 4436189404850298282347843456921171)) (.N (.L 3034252792031873) (.L 0)))))) (.N (.N (.N (.N (.N (.L 1882421) (.L 30703117288962977)) (.N (.L 277451728199) (.L 0))) (.N (.N (.L 657676933) (.L 24734774006679214693)) (.N (.L 79080947478619) (.L 0)))) (.N (.N (.N (.L 27784199) (.L 939587968703399783)) (.N (.L 6194893937123) (.L 0))) (.N (.N (.L 14600966027) (.L 809619909035716986271)) (.N (.L 1426435111666451) (.L 0))))) (.N (.N (.N (.N (.L 6840413) (.L 191907010199467019)) (.N (.L 1239808309577) (.L 0))) (.N (.N (.L 3239834113) (.L 132904856070705203363)) (.N (.L 341049373810891) (.L 0)))) (.N (.N (.N (.L 111959509) (.L 4507317555066066649)) (.N (.L 22402549101859) (.L 0))) (.N (.N (.L 80860690579) (.L 0)) (.N (.L 7639854393780439) (.L 0))))))) (.N (.N (.N (.N (.N (.N (.L 1557973) (.L 19943916432108637)) (.N (.L 200083849709) (.L 0))) (.N (.N (.L 373767187) (.L 15443933487531307459)) (.N (.L 58631895799397) (.L 0)))) (.N (.N (.N (.L 18789973) (.L 623515054017153269)) (.N (.L 3994892483917) (.L 0))) (.N (.N (.L 10944831587) (.L 604490895477411231623)) (.N (.L 925977581856629) (.L 0))))) (.N (.N (.N (.N (.L 5599687) (.L 125781747396172337)) (.N (.L 763463389973) (.L 0))) (.N (.N (.L 2242240309) (.L 89708005933200001453)) (.N (.L 268675557598979) (.L 0)))) (.N (.N (.N (.L 74911831) (.L 3238596819580828957)) (.N (.L 16702442812889) (.L 0))) (.N (.N (.L 52771068743) (.L 0)) (.N (.L 4411750748097841) (.L 0)))))) (.N (.N (.N (.N (.N (.L 2944153) (.L 42644436050002603)) (.N (.L 381731678969) (.L 0))) (.N (.N (.L 1056020351) (.L 43080678202614021251)) (.N (.L 116565710254337) (.L 0)))) (.N (.N (.N (.L 41338669) (.L 1665208989520707989)) (.N (.L 8699179751947) (.L 0))) (.N (.N (.L 27806240323) (.L 14213134677285476055119)) (.N (.L 1975883780516977) (.L 0))))) (.N (.N (.N (.N (.L 9251323) (.L 241664733752112071)) (.N (.L 1722769535177) (.L 0))) (.N (.N (.L 4655264573) (.L 228173720269077132791)) (.N (.L 495041079401159) (.L 0)))) (.N (.N (.N (.L 161640187) (.L 6365376185006184947)) (.N (.L 30665129829731) (.L 0))) (.N (.N (.L 110928642697) (.L 0)) (.N (.L 9922701663526279) (.L 0)))))))))
-private def pSub1 : BinTree := (.N (.N (.N (.N (.N (.N (.N (.N (.L 1004743) (.L 13875265010910769)) (.N (.L 127550251769) (.L 0))) (.N (.N (.L 197831443) (.L 9622634267599273099)) (.N (.L 37991721977983) (.L 0)))) (.N (.N (.N (.L 11362639) (.L 312708430676149649)) (.N (.L 2160824200433) (.L 0))) (.N (.N (.L 5810311981) (.L 297983168223395725601)) (.N (.L 570235173601519) (.L 0))))) (.N (.N (.N (.N (.L 3654757) (.L 69119373099008317)) (.N (.L 483287763997) (.L 0))) (.N (.N (.L 1192210417) (.L 53414010216082196003)) (.N (.L 137321869403029) (.L 0)))) (.N (.N (.N (.L 48682957) (.L 2059356870310826809)) (.N (.L 10616017056107) (.L 0))) (.N (.N (.L 35746339481) (.L 19386725911761843686197649)) (.N (.L 2687931084877079) (.L 0)))))) (.N (.N (.N (.N (.N (.L 1778317) (.L 25664598586301959)) (.N (.L 246578478871) (.L 0))) (.N (.N (.L 494602873) (.L 21790951389613675267)) (.N (.L 70336110638587) (.L 0)))) (.N (.N (.N (.L 24549571) (.L 781841671080456737)) (.N (.L 4895671495669) (.L 0))) (.N (.N (.L 13499644693) (.L 679542047730189420401)) (.N (.L 1300338186577693) (.L 0))))) (.N (.N (.N (.N (.L 6342797) (.L 176643651199118669)) (.N (.L 953372516311) (.L 0))) (.N (.N (.L 2485213571) (.L 114296585287920038363)) (.N (.L 292917959667233) (.L 0)))) (.N (.N (.N (.L 96215071) (.L 3805680589648300267)) (.N (.L 18402436573831) (.L 0))) (.N (.N (.L 69820579747) (.L 0)) (.N (.L 5957825092570817) (.L 0))))))) (.N (.N (.N (.N (.N (.N (.L 1412347) (.L 17892524315377331)) (.N (.L 175402997981) (.L 0))) (.N (.N (.L 341110223) (.L 12788499699656732341)) (.N (.L 53145312355067) (.L 0)))) (.N (.N (.N (.L 17061713) (.L 509721801510156811)) (.N (.L 3286918895851) (.L 0))) (.N (.N (.L 8652769087) (.L 438155611884276652153)) (.N (.L 795592961587661) (.L 0))))) (.N (.N (.N (.N (.L 4898317) (.L 98483886171743491)) (.N (.L 622293030607) (.L 0))) (.N (.N (.L 1735135373) (.L 77879216114184455759)) (.N (.L 191207507916727) (.L 0)))) (.N (.N (.N (.L 69756487) (.L 2843575353450519187)) (.N (.L 13706650074241) (.L 0))) (.N (.N (.L 48368279903) (.L 0)) (.N (.L 3662969614104649) (.L 0)))))) (.N (.N (.N (.N (.N (.L 2362193) (.L 35512042268492813)) (.N (.L 314939289563) (.L 0))) (.N (.N (.L 919710787) (.L 35806512271991908081)) (.N (.L 100501350283483) (.L 0)))) (.N (.N (.N (.L 32510249) (.L 1173712029504911779)) (.N (.L 7632075963037) (.L 0))) (.N (.N (.L 17848595903) (.L 1251105255187903671161)) (.N (.L 1659887083871969) (.L 0))))) (.N (.N (.N (.N (.L 7929637) (.L 218078157939523487)) (.N (.L 1598912666927) (.L 0))) (.N (.N (.L 3958457309) (.L 186984637932825345857)) (.N (.L 439684390938929) (.L 0)))) (.N (.N (.N (.L 125504273) (.L 5421564428137676807)) (.N (.L 27014060634229) (.L 0))) (.N (.N (.L 102829749497) (.L 0)) (.N (.L 8995534142724809) (.L 0)))))))) (.N (.N (.N (.N (.N (.N (.N (.L 1116449) (.L 15678688197470239)) (.N (.L 147265368469) (.L 0))) (.N (.N (.L 264456223) (.L 11272091938497238243)) (.N (.L 46244400168919) (.L 0)))) (.N (.N (.N (.L 13205173) (.L 433650336711118987)) (.N (.L 2896035951481) (.L 0))) (.N (.N (.L 7300483013) (.L 346092073348310584411)) (.N (.L 662055669090197) (.L 0))))) (.N (.N (.N (.N (.L 4051261) (.L 74869596498498779)) (.N (.L 554903456399) (.L 0))) (.N (.N (.L 1333641553) (.L 68066703408384917699)) (.N (.L 161496626485471) (.L 0)))) (.N (.N (.N (.L 62794099) (.L 2368579278139649413)) (.N (.L 12688249422851) (.L 0))) (.N (.N (.L 38488624247) (.L 25632301613452504729881971612691590263)) (.N (.L 3134754142251223) (.L 0)))))) (.N (.N (.N (.N (.N (.L 1921181) (.L 30741431707553741)) (.N (.L 281778994261) (.L 0))) (.N (.N (.L 673521817) (.L 25683950343760888453)) (.N (.L 79134345441919) (.L 0)))) (.N (.N (.N (.L 28378937) (.L 962056221948179651)) (.N (.L 6250042123439) (.L 0))) (.N (.N (.L 15200040283) (.L 883447637017124443799)) (.N (.L 1463498837512169) (.L 0))))) (.N (.N (.N (.N (.L 6917899) (.L 197381606511637451)) (.N (.L 1329401737711) (.L 0))) (.N (.N (.L 3341175979) (.L 136612083572686511299)) (.N (.L 341622691846549) (.L 0)))) (.N (.N (.N (.L 114341089) (.L 4516526017583118449)) (.N (.L 22667686973417) (.L 0))) (.N (.N (.L 81470851841) (.L 0)) (.N (.L 7807598986178357) (.L 0))))))) (.N (.N (.N (.N (.N (.N (.L 1581479) (.L 21003850704656779)) (.N (.L 201392787751) (.L 0))) (.N (.N (.L 376433179) (.L 16860940012018652071)) (.N (.L 59229935710279) (.L 0)))) (.N (.N (.N (.L 19197253) (.L 634280098274716711)) (.N (.L 4255401634559) (.L 0))) (.N (.N (.L 10954290847) (.L 604492698827286737297)) (.N (.L 1002026717357531) (.L 0))))) (.N (.N (.N (.N (.L 5663993) (.L 130050574410150481)) (.N (.L 773813340161) (.L 0))) (.N (.N (.L 2265314747) (.L 90386983006398515483)) (.N (.L 268853548906001) (.L 0)))) (.N (.N (.N (.L 75773963) (.L 3359326858567302367)) (.N (.L 16835575952087) (.L 0))) (.N (.N (.L 54097113359) (.L 0)) (.N (.L 4418774466999887) (.L 0)))))) (.N (.N (.N (.N (.N (.L 2986351) (.L 44111345319730181)) (.N (.L 405734958407) (.L 0))) (.N (.N (.L 1065958753) (.L 43080678205151741887)) (.N (.L 117490429336873) (.L 0)))) (.N (.N (.N (.L 41632709) (.L 1679232385373761721)) (.N (.L 9063320657291) (.L 0))) (.N (.N (.L 29085451489) (.L 22998205477711503654521)) (.N (.L 2086886619280733) (.L 0))))) (.N (.N (.N (.N (.L 9347839) (.L 241664807433413797)) (.N (.L 1839045720857) (.L 0))) (.N (.N (.L 4667052749) (.L 231606717914569695937)) (.N (.L 508706325833437) (.L 0)))) (.N (.N (.N (.L 171106807) (.L 6568985709467413237)) (.N (.L 32114201753507) (.L 0))) (.N (.N (.L 112739327863) (.L 0)) (.N (.L 9981334853538221) (.L 0)))))))))
-private def pSub2 : BinTree := (.N (.N (.N (.N (.N (.N (.N (.N (.L 1013893) (.L 13875282034458319)) (.N (.L 128096667827) (.L 0))) (.N (.N (.L 203265877) (.L 10254795367360929421)) (.N (.L 38019860860259) (.L 0)))) (.N (.N (.N (.L 11476147) (.L 349446571651794703)) (.N (.L 2485306196843) (.L 0))) (.N (.N (.L 5889211021) (.L 302245447738705615811)) (.N (.L 579434508247069) (.L 0))))) (.N (.N (.N (.N (.L 3743543) (.L 69395901035409709)) (.N (.L 490110670733) (.L 0))) (.N (.N (.L 1206959291) (.L 55076044155484201651)) (.N (.L 148895767159519) (.L 0)))) (.N (.N (.N (.L 50081659) (.L 2065130922201131963)) (.N (.L 11269060220893) (.L 0))) (.N (.N (.L 37260718567) (.L 82123492868884252544608207)) (.N (.L 2703887095170043) (.L 0)))))) (.N (.N (.N (.N (.N (.L 1779149) (.L 26191616510255327)) (.N (.L 258247452817) (.L 0))) (.N (.N (.L 511480231) (.L 21798590814022289623)) (.N (.L 71966378483059) (.L 0)))) (.N (.N (.N (.L 24663469) (.L 789720136988529667)) (.N (.L 5509612321897) (.L 0))) (.N (.N (.L 13618488671) (.L 683522102201576055023)) (.N (.L 1362997487228743) (.L 0))))) (.N (.N (.N (.N (.L 6503389) (.L 177627763861864961)) (.N (.L 1053880688279) (.L 0))) (.N (.N (.L 2632682233) (.L 114296593027963817963)) (.N (.L 292943564086297) (.L 0)))) (.N (.N (.N (.L 99224899) (.L 3806106200981080019)) (.N (.L 18430172617453) (.L 0))) (.N (.N (.L 72519071381) (.L 0)) (.N (.L 5959206650476297) (.L 0))))))) (.N (.N (.N (.N (.N (.N (.L 1417907) (.L 17892524315609171)) (.N (.L 177521871203) (.L 0))) (.N (.N (.L 346621673) (.L 12789182945411026939)) (.N (.L 55409423770639) (.L 0)))) (.N (.N (.N (.L 17290421) (.L 522438102700214339)) (.N (.L 3313849687597) (.L 0))) (.N (.N (.L 9229726063) (.L 506926863653391624389)) (.N (.L 819114481636463) (.L 0))))) (.N (.N (.N (.N (.L 4982401) (.L 109324087114157869)) (.N (.L 628209822679) (.L 0))) (.N (.N (.L 1783631477) (.L 79441670148851321873)) (.N (.L 191513619887257) (.L 0)))) (.N (.N (.N (.L 69988291) (.L 2937390069092810911)) (.N (.L 13946471682883) (.L 0))) (.N (.N (.L 48626521301) (.L 0)) (.N (.L 3972334014541183) (.L 0)))))) (.N (.N (.N (.N (.N (.L 2423969) (.L 36352756565929603)) (.N (.L 325610573843) (.L 0))) (.N (.N (.L 938751059) (.L 37883335515303322039)) (.N (.L 101100978971347) (.L 0)))) (.N (.N (.N (.L 34823111) (.L 1173874642537188019)) (.N (.L 7715214718741) (.L 0))) (.N (.N (.L 18062493181) (.L 2211179088902788992979)) (.N (.L 1715856597226579) (.L 0))))) (.N (.N (.N (.N (.L 8027219) (.L 218116539395577619)) (.N (.L 1600587558107) (.L 0))) (.N (.N (.L 4096049821) (.L 202293074803861436179)) (.N (.L 439685730510409) (.L 0)))) (.N (.N (.N (.L 132535703) (.L 5598162622842393061)) (.N (.L 27226212588623) (.L 0))) (.N (.N (.L 103003984529) (.L 0)) (.N (.L 9069811948408901) (.L 0)))))))) (.N (.N (.N (.N (.N (.N (.N (.L 1136449) (.L 16048070445264127)) (.N (.L 147267228967) (.L 0))) (.N (.N (.L 275053997) (.L 11633948380429450807)) (.N (.L 46903307815457) (.L 0)))) (.N (.N (.N (.L 13363879) (.L 441991580573928037)) (.N (.L 2996339731351) (.L 0))) (.N (.N (.L 7739362747) (.L 348556389232061573323)) (.N (.L 672140715815441) (.L 0))))) (.N (.N (.N (.N (.L 4063781) (.L 77109845588590201)) (.N (.L 555696329501) (.L 0))) (.N (.N (.L 1361848867) (.L 68217975605742743927)) (.N (.L 161609201497963) (.L 0)))) (.N (.N (.N (.L 64820177) (.L 2416675862823973627)) (.N (.L 13028949832597) (.L 0))) (.N (.N (.L 41676826823) (.L 627376215338105766356982006992747272863407)) (.N (.L 3150993277535911) (.L 0)))))) (.N (.N (.N (.N (.N (.L 1981247) (.L 31830093443866213)) (.N (.L 282536354147) (.L 0))) (.N (.N (.L 678300823) (.L 27142283663924721013)) (.N (.L 86708684793733) (.L 0)))) (.N (.N (.N (.L 28551331) (.L 1029884006081373841)) (.N (.L 6262107179749) (.L 0))) (.N (.N (.L 15405672703) (.L 936337870402401656261)) (.N (.L 1471924664579333) (.L 0))))) (.N (.N (.N (.N (.L 6960787) (.L 199666900287031691)) (.N (.L 1350482008943) (.L 0))) (.N (.N (.L 3348996817) (.L 145686048615169548643)) (.N (.L 346529163936707) (.L 0)))) (.N (.N (.N (.L 115968583) (.L 4617855444378261971)) (.N (.L 22834162393517) (.L 0))) (.N (.N (.L 82487065301) (.L 0)) (.N (.L 7837710771452147) (.L 0))))))) (.N (.N (.N (.N (.N (.N (.L 1585699) (.L 23520101047400081)) (.N (.L 204471517487) (.L 0))) (.N (.N (.L 429964597) (.L 17362324268117658209)) (.N (.L 59349317709587) (.L 0)))) (.N (.N (.N (.L 19408223) (.L 688219661901215849)) (.N (.L 4338469710853) (.L 0))) (.N (.N (.L 10997595139) (.L 622453034268227275111)) (.N (.L 1017958536880561) (.L 0))))) (.N (.N (.N (.N (.L 5770279) (.L 138001666552660007)) (.N (.L 824031876233) (.L 0))) (.N (.N (.L 2293248481) (.L 92471488522574702417)) (.N (.L 275129562789371) (.L 0)))) (.N (.N (.N (.L 78539843) (.L 3454021034668672129)) (.N (.L 16910783247649) (.L 0))) (.N (.N (.L 55437347129) (.L 0)) (.N (.L 4586694953759903) (.L 0)))))) (.N (.N (.N (.N (.N (.L 3143533) (.L 45431969312888387)) (.N (.L 409518172769) (.L 0))) (.N (.N (.L 1074000589) (.L 43217762113975802411)) (.N (.L 117887867576539) (.L 0)))) (.N (.N (.N (.L 42258131) (.L 1686446284022536957)) (.N (.L 9296908301413) (.L 0))) (.N (.N (.L 29139398459) (.L 60221001817847082268489)) (.N (.L 2157396578482919) (.L 0))))) (.N (.N (.N (.N (.L 9709621) (.L 250068243170150323)) (.N (.L 1897296130127) (.L 0))) (.N (.N (.L 4735073197) (.L 242058605355049231169)) (.N (.L 535191391416901) (.L 0)))) (.N (.N (.N (.L 172401347) (.L 7003885321078506551)) (.N (.L 32831721101351) (.L 0))) (.N (.N (.L 113385294541) (.L 0)) (.N (.L 10468263411604301) (.L 0)))))))))
-private def pSub3 : BinTree := (.N (.N (.N (.N (.N (.N (.N (.N (.L 1015367) (.L 13975765990945747)) (.N (.L 132093724579) (.L 0))) (.N (.N (.L 207338969) (.L 10448762054004286781)) (.N (.L 38337744048589) (.L 0)))) (.N (.N (.N (.L 11537749) (.L 351593475608490341)) (.N (.L 2533821878657) (.L 0))) (.N (.N (.L 6436619957) (.L 302544230441978054857)) (.N (.L 588496709348843) (.L 0))))) (.N (.N (.N (.N (.L 3877889) (.L 69396020251250731)) (.N (.L 521567712647) (.L 0))) (.N (.N (.L 1226806429) (.L 55076469886035793171)) (.N (.L 149358350418737) (.L 0)))) (.N (.N (.N (.L 52794229) (.L 2152753835279898043)) (.N (.L 11459526528223) (.L 0))) (.N (.N (.L 37588335991) (.L 82123629963083847105708973)) (.N (.L 2718219198879629) (.L 0)))))) (.N (.N (.N (.N (.N (.L 1788103) (.L 26589425443190317)) (.N (.L 260783856323) (.L 0))) (.N (.N (.L 522232517) (.L 21843312785641246943)) (.N (.L 73824035086001) (.L 0)))) (.N (.N (.N (.L 26863667) (.L 870834585444027671)) (.N (.L 5539122009067) (.L 0))) (.N (.N (.L 13841323781) (.L 741762727546991701409)) (.N (.L 1362998456551769) (.L 0))))) (.N (.N (.N (.N (.L 6512417) (.L 179455780353522163)) (.N (.L 1053900610871) (.L 0))) (.N (.N (.L 2648521999) (.L 114299501966373743603)) (.N (.L 294128816480197) (.L 0)))) (.N (.N (.N (.L 103949731) (.L 3987684726378823517)) (.N (.L 18680704245227) (.L 0))) (.N (.N (.L 73318035247) (.L 0)) (.N (.L 6379336453813619) (.L 0))))))) (.N (.N (.N (.N (.N (.N (.L 1438907) (.L 18248343889282151)) (.N (.L 182872970659) (.L 0))) (.N (.N (.L 346874599) (.L 13958061188990973937)) (.N (.L 55415838783391) (.L 0)))) (.N (.N (.N (.L 17422927) (.L 539523431275846769)) (.N (.L 3398970937429) (.L 0))) (.N (.N (.L 9583562011) (.L 506927552187775207799)) (.N (.L 820836056548679) (.L 0))))) (.N (.N (.N (.N (.L 5028997) (.L 109324115254900643)) (.N (.L 636640362679) (.L 0))) (.N (.N (.L 1832932523) (.L 79449309573630016919)) (.N (.L 214824046041641) (.L 0)))) (.N (.N (.N (.L 70228661) (.L 2960411395586299979)) (.N (.L 14246061277439) (.L 0))) (.N (.N (.L 48627229741) (.L 0)) (.N (.L 3980601286661401) (.L 0)))))) (.N (.N (.N (.N (.N (.L 2460593) (.L 37221932979809849)) (.N (.L 338093314319) (.L 0))) (.N (.N (.L 942340513) (.L 39290162233577127679)) (.N (.L 101893627254949) (.L 0)))) (.N (.N (.N (.L 35237123) (.L 1216338477730700309)) (.N (.L 7754160046397) (.L 0))) (.N (.N (.L 18428310427) (.L 2422737085590374431657)) (.N (.L 1789252431537733) (.L 0))))) (.N (.N (.N (.N (.L 8232869) (.L 221806436219095531)) (.N (.L 1616303452579) (.L 0))) (.N (.N (.L 4123089199) (.L 202300288498088667863)) (.N (.L 457419719877391) (.L 0)))) (.N (.N (.N (.L 132703463) (.L 5824582239253150939)) (.N (.L 27448855102049) (.L 0))) (.N (.N (.L 103950011059) (.L 0)) (.N (.L 9110340592846489) (.L 0)))))))) (.N (.N (.N (.N (.N (.N (.N (.L 1156229) (.L 16048382559398269)) (.N (.L 153908057497) (.L 0))) (.N (.N (.L 276879353) (.L 11855592200366755639)) (.N (.L 47053918208939) (.L 0)))) (.N (.N (.N (.L 13700021) (.L 451373125845746147)) (.N (.L 3034466096287) (.L 0))) (.N (.N (.L 7817495633) (.L 355938111173494180063)) (.N (.L 675540027928583) (.L 0))))) (.N (.N (.N (.N (.L 4187669) (.L 78904206944296319)) (.N (.L 566713229143) (.L 0))) (.N (.N (.L 1413383869) (.L 68439619425680048759)) (.N (.L 161802101651581) (.L 0)))) (.N (.N (.N (.L 65178611) (.L 2470228250306903353)) (.N (.L 13117843194047) (.L 0))) (.N (.N (.L 41764230427) (.L 1406607129273180816591262693008175326527937413)) (.N (.L 3158483945261087) (.L 0)))))) (.N (.N (.N (.N (.N (.L 2032489) (.L 32269500267673111)) (.N (.L 286366967867) (.L 0))) (.N (.N (.L 711933643) (.L 29739652763307044809)) (.N (.L 91117661866657) (.L 0)))) (.N (.N (.N (.L 29330347) (.L 1037273233575540011)) (.N (.L 6366713124337) (.L 0))) (.N (.N (.L 15617559791) (.L 992333666652579658367)) (.N (.L 1471926231827089) (.L 0))))) (.N (.N (.N (.N (.L 7052083) (.L 203623469680878407)) (.N (.L 1526926715879) (.L 0))) (.N (.N (.L 3406602541) (.L 149904440701602683029)) (.N (.L 360592052144719) (.L 0)))) (.N (.N (.N (.L 116384501) (.L 4624317558311344039)) (.N (.L 23323380657601) (.L 0))) (.N (.N (.L 83027456027) (.L 0)) (.N (.L 7852305322805243) (.L 0))))))) (.N (.N (.N (.N (.N (.N (.L 1617311) (.L 23883607719968407)) (.N (.L 210577457141) (.L 0))) (.N (.N (.L 431513801) (.L 17422123144031407157)) (.N (.L 60098675357453) (.L 0)))) (.N (.N (.N (.L 20161483) (.L 689390308402598279)) (.N (.L 4338839248657) (.L 0))) (.N (.N (.L 11537207789) (.L 623033728913475646073)) (.N (.L 1018408342873813) (.L 0))))) (.N (.N (.N (.N (.L 5802131) (.L 140537190335211413)) (.N (.L 833009212447) (.L 0))) (.N (.N (.L 2367605507) (.L 98388430005039073931)) (.N (.L 281438000560193) (.L 0)))) (.N (.N (.N (.L 79551809) (.L 3454021034756075929)) (.N (.L 16998041878283) (.L 0))) (.N (.N (.L 57194505281) (.L 0)) (.N (.L 4605848222915777) (.L 0)))))) (.N (.N (.N (.N (.N (.L 3207133) (.L 45653986633477217)) (.N (.L 409888357141) (.L 0))) (.N (.N (.L 1119595091) (.L 44146121966966452099)) (.N (.L 128516409314317) (.L 0)))) (.N (.N (.N (.L 42904921) (.L 1718769721823199307)) (.N (.L 9861244811647) (.L 0))) (.N (.N (.L 30221089783) (.L 97418273277737081891401)) (.N (.L 2240966223609713) (.L 0))))) (.N (.N (.N (.N (.L 9816047) (.L 256906531017296891)) (.N (.L 1908868040999) (.L 0))) (.N (.N (.L 4741704509) (.L 248393341837501188187)) (.N (.L 535720288288309) (.L 0)))) (.N (.N (.N (.L 173434441) (.L 7589560198482583961)) (.N (.L 33840711224413) (.L 0))) (.N (.N (.L 114389010563) (.L 0)) (.N (.L 11999870545180139) (.L 0)))))))))
-private def pSub4 : BinTree := (.N (.N (.N (.N (.N (.N (.N (.N (.L 1023299) (.L 14062797463779509)) (.N (.L 132639856757) (.L 0))) (.N (.N (.L 210518261) (.L 10458216741295687313)) (.N (.L 39238569127291) (.L 0)))) (.N (.N (.N (.L 11582327) (.L 352126191733426529)) (.N (.L 2592871737037) (.L 0))) (.N (.N (.L 6711497449) (.L 307841032449207178729)) (.N (.L 602298762786649) (.L 0))))) (.N (.N (.N (.N (.L 3893171) (.L 69419626182896767)) (.N (.L 524347833697) (.L 0))) (.N (.N (.L 1244999359) (.L 57148292643960019181)) (.N (.L 155093031228599) (.L 0)))) (.N (.N (.N (.L 52991899) (.L 2191391358406906417)) (.N (.L 11908562527007) (.L 0))) (.N (.N (.L 37589037289) (.L 132878596168524201744080027)) (.N (.L 2770941791963767) (.L 0)))))) (.N (.N (.N (.N (.N (.L 1800731) (.L 26602645613943709)) (.N (.L 263848133573) (.L 0))) (.N (.N (.L 554333183) (.L 22488678075994168919)) (.N (.L 74119977405931) (.L 0)))) (.N (.N (.N (.L 26940031) (.L 870896698694418089)) (.N (.L 5890148426483) (.L 0))) (.N (.N (.L 13861956821) (.L 763942267797176961197)) (.N (.L 1403344069500073) (.L 0))))) (.N (.N (.N (.N (.L 6520457) (.L 183067007050766957)) (.N (.L 1079427095399) (.L 0))) (.N (.N (.L 2748264667) (.L 114805390349750105851)) (.N (.L 307580909062837) (.L 0)))) (.N (.N (.N (.L 104060611) (.L 4013133753811201909)) (.N (.L 20110243683331) (.L 0))) (.N (.N (.L 74548894997) (.L 0)) (.N (.L 6925788143674861) (.L 0))))))) (.N (.N (.N (.N (.N (.N (.L 1441879) (.L 18553513888714723)) (.N (.L 188231872817) (.L 0))) (.N (.N (.L 350856673) (.L 14506149776538380537)) (.N (.L 55584409419277) (.L 0)))) (.N (.N (.N (.L 17604599) (.L 559523705001407747)) (.N (.L 3540807054461) (.L 0))) (.N (.N (.L 10044934129) (.L 570079809587839037269)) (.N (.L 858841723818157) (.L 0))))) (.N (.N (.N (.N (.L 5046247) (.L 121589290139497931)) (.N (.L 645535616237) (.L 0))) (.N (.N (.L 1890932531) (.L 79520685047636651333)) (.N (.L 223125799233913) (.L 0)))) (.N (.N (.N (.L 70616993) (.L 2969751191765054933)) (.N (.L 14791468233023) (.L 0))) (.N (.N (.L 48759419129) (.L 0)) (.N (.L 4099471333546207) (.L 0)))))) (.N (.N (.N (.N (.N (.L 2536561) (.L 38044804379626567)) (.N (.L 350089594787) (.L 0))) (.N (.N (.L 958223437) (.L 40729131667053004997)) (.N (.L 101988251269699) (.L 0)))) (.N (.N (.N (.L 36413981) (.L 1320342035367883639)) (.N (.L 8072053802473) (.L 0))) (.N (.N (.L 19255224647) (.L 4277215142748892967383)) (.N (.L 1791816189564077) (.L 0))))) (.N (.N (.N (.N (.L 8334847) (.L 225678500793619427)) (.N (.L 1643540801941) (.L 0))) (.N (.N (.L 4391205319) (.L 213172135032568447171)) (.N (.L 463722268738259) (.L 0)))) (.N (.N (.N (.L 138682153) (.L 5971230465650110963)) (.N (.L 28253252979359) (.L 0))) (.N (.N (.L 105193802111) (.L 0)) (.N (.L 9276756651785459) (.L 0)))))))) (.N (.N (.N (.N (.N (.N (.N (.L 1198849) (.L 16494208989121223)) (.N (.L 157542355931) (.L 0))) (.N (.N (.L 287469619) (.L 12006854503799869097)) (.N (.L 49275454786213) (.L 0)))) (.N (.N (.N (.L 14138903) (.L 453073225583096189)) (.N (.L 3042946312139) (.L 0))) (.N (.N (.L 7847691707) (.L 356022833692564259339)) (.N (.L 679554799719907) (.L 0))))) (.N (.N (.N (.N (.L 4569743) (.L 79850366710011427)) (.N (.L 570319177243) (.L 0))) (.N (.N (.L 1426101041) (.L 72507187591051510981)) (.N (.L 162614600678429) (.L 0)))) (.N (.N (.N (.L 68149357) (.L 2503445929110969797)) (.N (.L 13130409768239) (.L 0))) (.N (.N (.L 41767189207) (.L 2497054563254829184878325469378729125678742218135415666336051)) (.N (.L 3258636896491019) (.L 0)))))) (.N (.N (.N (.N (.N (.L 2142923) (.L 32376636090889033)) (.N (.L 288816593101) (.L 0))) (.N (.N (.L 741601433) (.L 32633305982989847131)) (.N (.L 93091017071419) (.L 0)))) (.N (.N (.N (.L 30860461) (.L 1062736529097204641)) (.N (.L 6634335477769) (.L 0))) (.N (.N (.L 15754235593) (.L 1021551660608444241347)) (.N (.L 1471998344731729) (.L 0))))) (.N (.N (.N (.N (.L 7069451) (.L 203986925503836271)) (.N (.L 1526926779947) (.L 0))) (.N (.N (.L 3415736309) (.L 153315626497732759609)) (.N (.L 360711270932011) (.L 0)))) (.N (.N (.N (.L 116826377) (.L 4768295738645644481)) (.N (.L 23829204869159) (.L 0))) (.N (.N (.L 84966537379) (.L 0)) (.N (.L 8007239945469277) (.L 0))))))) (.N (.N (.N (.N (.N (.N (.L 1659083) (.L 24027298877132549)) (.N (.L 215346191897) (.L 0))) (.N (.N (.L 433783843) (.L 18066140560000261219)) (.N (.L 60148240042661) (.L 0)))) (.N (.N (.N (.L 20386283) (.L 691193730990083171)) (.N (.L 4412150302453) (.L 0))) (.N (.N (.L 11549980667) (.L 640938861811409186381)) (.N (.L 1049438554669039) (.L 0))))) (.N (.N (.N (.N (.L 5804521) (.L 141685209783406669)) (.N (.L 837276328799) (.L 0))) (.N (.N (.L 2370553589) (.L 100947378566265601319)) (.N (.L 282862477721623) (.L 0)))) (.N (.N (.N (.L 79851953) (.L 3567558048032782417)) (.N (.L 17471885522629) (.L 0))) (.N (.N (.L 58653872819) (.L 0)) (.N (.L 4725230351757521) (.L 0)))))) (.N (.N (.N (.N (.N (.L 3245843) (.L 52347468104195899)) (.N (.L 424951046957) (.L 0))) (.N (.N (.L 1121992649) (.L 45135552218212389839)) (.N (.L 128754603260581) (.L 0)))) (.N (.N (.N (.L 43814317) (.L 1800828971375117353)) (.N (.L 9871655951713) (.L 0))) (.N (.N (.L 30867520679) (.L 97418333559234823523659)) (.N (.L 2242284274813673) (.L 0))))) (.N (.N (.N (.N (.L 10080353) (.L 261234054931787617)) (.N (.L 1917615017777) (.L 0))) (.N (.N (.L 4907225717) (.L 256797753241840059133)) (.N (.L 537825388017793) (.L 0)))) (.N (.N (.N (.L 175982083) (.L 7953406746879545761)) (.N (.L 34338134683873) (.L 0))) (.N (.N (.L 122192623583) (.L 0)) (.N (.L 12360848949672571) (.L 0)))))))))
-private def pSub5 : BinTree := (.N (.N (.N (.N (.N (.N (.N (.N (.L 1046917) (.L 14564111143250717)) (.N (.L 135948478163) (.L 0))) (.N (.N (.L 246203141) (.L 10581462812494928611)) (.N (.L 39779648079383) (.L 0)))) (.N (.N (.N (.L 12209161) (.L 363640227688088947)) (.N (.L 2599606836193) (.L 0))) (.N (.N (.L 6827764277) (.L 320117190372144665443)) (.N (.L 602654800907431) (.L 0))))) (.N (.N (.N (.N (.L 3894041) (.L 71878697093989223)) (.N (.L 528534176591) (.L 0))) (.N (.N (.L 1252944533) (.L 64177731240713064613)) (.N (.L 156387044797679) (.L 0)))) (.N (.N (.N (.L 54028313) (.L 2191391863055816573)) (.N (.L 11953077709421) (.L 0))) (.N (.N (.L 37608959881) (.L 347880681146599996677199213)) (.N (.L 2815571695606289) (.L 0)))))) (.N (.N (.N (.N (.N (.L 1811071) (.L 28292686961622089)) (.N (.L 265235493113) (.L 0))) (.N (.N (.L 572772071) (.L 22567776109106194919)) (.N (.L 74148120009203) (.L 0)))) (.N (.N (.N (.L 27274777) (.L 896409692901587869)) (.N (.L 5954281263503) (.L 0))) (.N (.N (.L 13903047091) (.L 786316008030211944407)) (.N (.L 1416513380745389) (.L 0))))) (.N (.N (.N (.N (.L 6542401) (.L 183818866622358907)) (.N (.L 1108007128099) (.L 0))) (.N (.N (.L 2853656887) (.L 118160083737650003281)) (.N (.L 320688620848829) (.L 0)))) (.N (.N (.N (.L 108692131) (.L 4015574112392730659)) (.N (.L 21244842326767) (.L 0))) (.N (.N (.L 76473399323) (.L 0)) (.N (.L 7268217412410137) (.L 0))))))) (.N (.N (.N (.N (.N (.N (.L 1445287) (.L 18561253932494323)) (.N (.L 188561578969) (.L 0))) (.N (.N (.L 361905721) (.L 14561617757088093539)) (.N (.L 56569318914281) (.L 0)))) (.N (.N (.N (.L 17961799) (.L 563816096948084609)) (.N (.L 3695993813441) (.L 0))) (.N (.N (.L 10465481237) (.L 570079810091888872847)) (.N (.L 868116957769703) (.L 0))))) (.N (.N (.N (.N (.L 5394757) (.L 125619132882902293)) (.N (.L 653421254569) (.L 0))) (.N (.N (.L 1957543451) (.L 81947004819404033497)) (.N (.L 232282905538199) (.L 0)))) (.N (.N (.N (.L 71704001) (.L 3137175995186216567)) (.N (.L 15362561211401) (.L 0))) (.N (.N (.L 48952254971) (.L 0)) (.N (.L 4099472302158589) (.L 0)))))) (.N (.N (.N (.N (.N (.L 2593477) (.L 39460456021627217)) (.N (.L 354979111561) (.L 0))) (.N (.N (.L 1016282693) (.L 41774572681375716191)) (.N (.L 105033109251197) (.L 0)))) (.N (.N (.N (.L 39150869) (.L 1430764285753805333)) (.N (.L 8417787976043) (.L 0))) (.N (.N (.L 21646701227) (.L 5440941149716818824303)) (.N (.L 1805258743546673) (.L 0))))) (.N (.N (.N (.N (.L 8812357) (.L 225678784768871293)) (.N (.L 1649741306021) (.L 0))) (.N (.N (.L 4402606927) (.L 214746510889072352969)) (.N (.L 475270344190777) (.L 0)))) (.N (.N (.N (.L 141233987) (.L 6162297935619707411)) (.N (.L 28253253041231) (.L 0))) (.N (.N (.L 106723867853) (.L 0)) (.N (.L 9278895946121407) (.L 0)))))))) (.N (.N (.N (.N (.N (.N (.N (.L 1198903) (.L 16569597389332387)) (.N (.L 163109950187) (.L 0))) (.N (.N (.L 317984263) (.L 12387953914221885283)) (.N (.L 50968570635607) (.L 0)))) (.N (.N (.N (.L 15404891) (.L 476517655182415361)) (.N (.L 3046654090939) (.L 0))) (.N (.N (.L 8044020931) (.L 370761952315545662083)) (.N (.L 711579458412241) (.L 0))))) (.N (.N (.N (.N (.L 4755523) (.L 79850678828305769)) (.N (.L 571874947229) (.L 0))) (.N (.N (.L 1486684699) (.L 72507187591051510987)) (.N (.L 168174227948789) (.L 0)))) (.N (.N (.N (.L 69044957) (.L 2579999210382027751)) (.N (.L 13180157913103) (.L 0))) (.N (.N (.L 42646149653) (.L 113709744839525149336680459091826532688903186653162058008433718783053967)) (.N (.L 3271961746569809) (.L 0)))))) (.N (.N (.N (.N (.N (.L 2193677) (.L 32438374247348467)) (.N (.L 291905023667) (.L 0))) (.N (.N (.L 801762053) (.L 32797644920995348103)) (.N (.L 94924118167139) (.L 0)))) (.N (.N (.N (.L 31317157) (.L 1062738650998894439)) (.N (.L 6744183248639) (.L 0))) (.N (.N (.L 16330286363) (.L 1082544499287721848997)) (.N (.L 1474063958915281) (.L 0))))) (.N (.N (.N (.N (.L 7460503) (.L 208521708774526031)) (.N (.L 1546393199107) (.L 0))) (.N (.N (.L 3415827739) (.L 154478477521254896677)) (.N (.L 367981166144833) (.L 0)))) (.N (.N (.N (.L 118720117) (.L 4768984585147083029)) (.N (.L 23895924841049) (.L 0))) (.N (.N (.L 90858047179) (.L 0)) (.N (.L 8407188990419839) (.L 0))))))) (.N (.N (.N (.N (.N (.N (.L 1710853) (.L 24166473375211207)) (.N (.L 218260105303) (.L 0))) (.N (.N (.L 454643779) (.L 19579820377671223357)) (.N (.L 65448839353553) (.L 0)))) (.N (.N (.N (.L 20608453) (.L 697119152010377461)) (.N (.L 4445570636009) (.L 0))) (.N (.N (.L 11760376423) (.L 641160668244378767453)) (.N (.L 1063134792267941) (.L 0))))) (.N (.N (.N (.N (.L 5841611) (.L 144282528527027281)) (.N (.L 878546761571) (.L 0))) (.N (.N (.L 2370785429) (.L 101280366929821636043)) (.N (.L 282933643652441) (.L 0)))) (.N (.N (.N (.L 80379527) (.L 3585638771606351477)) (.N (.L 17642658258289) (.L 0))) (.N (.N (.L 58957130437) (.L 0)) (.N (.L 5324928563888281) (.L 0)))))) (.N (.N (.N (.N (.N (.L 3276773) (.L 53201861439892853)) (.N (.L 430584240661) (.L 0))) (.N (.N (.L 1122565837) (.L 47243995310611728481)) (.N (.L 134337778799489) (.L 0)))) (.N (.N (.N (.L 46837381) (.L 1860837420630412883)) (.N (.L 9968184539311) (.L 0))) (.N (.N (.L 31235119583) (.L 97420074080569631510069)) (.N (.L 2329902754012913) (.L 0))))) (.N (.N (.N (.N (.L 10103707) (.L 277031525746994441)) (.N (.L 1938540011599) (.L 0))) (.N (.N (.L 5216115193) (.L 256800670930332081587)) (.N (.L 562698269903971) (.L 0)))) (.N (.N (.N (.L 178982651) (.L 8475553043077831783)) (.N (.L 34796719007789) (.L 0))) (.N (.N (.L 122527667683) (.L 0)) (.N (.L 12382726680179131) (.L 0)))))))))
-private def pSub6 : BinTree := (.N (.N (.N (.N (.N (.N (.N (.N (.L 1051469) (.L 14923075065081509)) (.N (.L 140010222727) (.L 0))) (.N (.N (.L 247780783) (.L 10581464923646661287)) (.N (.L 39987009549589) (.L 0)))) (.N (.N (.N (.L 12484261) (.L 367712702084078749)) (.N (.L 2660633047489) (.L 0))) (.N (.N (.L 6831472619) (.L 323761652340154850933)) (.N (.L 650129343289373) (.L 0))))) (.N (.N (.N (.N (.L 3896231) (.L 74357233735921393)) (.N (.L 528736960061) (.L 0))) (.N (.N (.L 1261249069) (.L 66168169406639554621)) (.N (.L 156774757418291) (.L 0)))) (.N (.N (.N (.L 54177271) (.L 2191396958784951767)) (.N (.L 11994396413843) (.L 0))) (.N (.N (.L 37856204327) (.L 97907512797402301530519608407)) (.N (.L 2889298556440313) (.L 0)))))) (.N (.N (.N (.N (.N (.L 1820699) (.L 29520646170952631)) (.N (.L 268782805409) (.L 0))) (.N (.N (.L 593134193) (.L 23117759474505705551)) (.N (.L 77546515614299) (.L 0)))) (.N (.N (.N (.L 27473287) (.L 900189318195044411)) (.N (.L 5980430932081) (.L 0))) (.N (.N (.L 13917858641) (.L 809567548961476488347)) (.N (.L 1418578994928941) (.L 0))))) (.N (.N (.N (.N (.L 6632177) (.L 187131123070820869)) (.N (.L 1146272669929) (.L 0))) (.N (.N (.L 2963019331) (.L 125129630972052918593)) (.N (.L 333005543475299) (.L 0)))) (.N (.N (.N (.L 109241413) (.L 4109437845238961593)) (.N (.L 21881839599203) (.L 0))) (.N (.N (.L 77108665871) (.L 0)) (.N (.L 7435950815926907) (.L 0))))))) (.N (.N (.N (.N (.N (.N (.L 1455821) (.L 19426978088338901)) (.N (.L 195069818183) (.L 0))) (.N (.N (.L 368541851) (.L 14967411529468276789)) (.N (.L 57098707481813) (.L 0)))) (.N (.N (.N (.L 18028523) (.L 602960136416080231)) (.N (.L 3733758183643) (.L 0))) (.N (.N (.L 10585618111) (.L 575860463958407396233)) (.N (.L 890756450921191) (.L 0))))) (.N (.N (.N (.N (.L 5432153) (.L 125619160939251613)) (.N (.L 695137362013) (.L 0))) (.N (.N (.L 2008588903) (.L 87057931739880518597)) (.N (.L 254867815260407) (.L 0)))) (.N (.N (.N (.L 72297307) (.L 3159196503630774463)) (.N (.L 15627472194827) (.L 0))) (.N (.N (.L 49595842123) (.L 0)) (.N (.L 4262085933509407) (.L 0)))))) (.N (.N (.N (.N (.N (.L 2742937) (.L 40841012498065529)) (.N (.L 367679191871) (.L 0))) (.N (.N (.L 1025200573) (.L 41774574003445634591)) (.N (.L 112828671471667) (.L 0)))) (.N (.N (.N (.L 39205993) (.L 1436750282037234707)) (.N (.L 8499020939141) (.L 0))) (.N (.N (.L 26485219991) (.L 5455200314203678373617)) (.N (.L 1856376451929863) (.L 0))))) (.N (.N (.N (.N (.L 8831983) (.L 228596473260893747)) (.N (.L 1674182680591) (.L 0))) (.N (.N (.L 4546742509) (.L 216885225255358116203)) (.N (.L 475970890616369) (.L 0)))) (.N (.N (.N (.L 142382717) (.L 6362458184395158347)) (.N (.L 28528702233329) (.L 0))) (.N (.N (.L 108056089699) (.L 0)) (.N (.L 9624068029181629) (.L 0)))))))) (.N (.N (.N (.N (.N (.N (.N (.L 1223953) (.L 16736916942981679)) (.N (.L 170491476877) (.L 0))) (.N (.N (.L 318516241) (.L 12394549458105657371)) (.N (.L 50968940868931) (.L 0)))) (.N (.N (.N (.L 15651341) (.L 483006542572407199)) (.N (.L 3243414746717) (.L 0))) (.N (.N (.L 8069105563) (.L 394420264876698662471)) (.N (.L 732988089642631) (.L 0))))) (.N (.N (.N (.N (.L 4794733) (.L 81653790266108701)) (.N (.L 590549240893) (.L 0))) (.N (.N (.L 1487064847) (.L 72507187597695349859)) (.N (.L 168174577564001) (.L 0)))) (.N (.N (.N (.L 69466459) (.L 2591671212826137523)) (.N (.L 13279785055717) (.L 0))) (.N (.N (.L 43891930283) (.L 0)) (.N (.L 3301554753472453) (.L 0)))))) (.N (.N (.N (.N (.N (.L 2280433) (.L 32506467164468651)) (.N (.L 298904179103) (.L 0))) (.N (.N (.L 824998619) (.L 34715371219107979333)) (.N (.L 94946250776831) (.L 0)))) (.N (.N (.N (.L 31331441) (.L 1098535600829920087)) (.N (.L 7078906242053) (.L 0))) (.N (.N (.L 17325001843) (.L 1114367667144614491799)) (.N (.L 1525612087902587) (.L 0))))) (.N (.N (.N (.N (.L 7487087) (.L 208960473266402827)) (.N (.L 1557318125653) (.L 0))) (.N (.N (.L 3736427369) (.L 154529035494095908883)) (.N (.L 371887000151759) (.L 0)))) (.N (.N (.N (.L 120695929) (.L 4910292565865738621)) (.N (.L 24335463819437) (.L 0))) (.N (.N (.L 90921508729) (.L 0)) (.N (.L 8656873438619411) (.L 0))))))) (.N (.N (.N (.N (.N (.N (.L 1716937) (.L 24416179446097451)) (.N (.L 225333265739) (.L 0))) (.N (.N (.L 457364357) (.L 19826039204923710047)) (.N (.L 65522520488039) (.L 0)))) (.N (.N (.N (.L 20733631) (.L 712827068077888961)) (.N (.L 4662703512377) (.L 0))) (.N (.N (.L 12080683801) (.L 659963366105269686289)) (.N (.L 1123945306087763) (.L 0))))) (.N (.N (.N (.N (.L 6156539) (.L 152564635940816329)) (.N (.L 880845445769) (.L 0))) (.N (.N (.L 2383266029) (.L 107225691923161646399)) (.N (.L 285177915887633) (.L 0)))) (.N (.N (.N (.L 80505311) (.L 3631825231602279211)) (.N (.L 17823510649817) (.L 0))) (.N (.N (.L 59604986323) (.L 0)) (.N (.L 5368057373407507) (.L 0)))))) (.N (.N (.N (.N (.N (.L 3297781) (.L 54662057627450321)) (.N (.L 445485388837) (.L 0))) (.N (.N (.L 1166763187) (.L 47251634717996795287)) (.N (.L 136006121840503) (.L 0)))) (.N (.N (.N (.L 47084981) (.L 1938991396738241801)) (.N (.L 10123522302031) (.L 0))) (.N (.N (.L 32178690751) (.L 97433718236074982424011)) (.N (.L 2350002570238009) (.L 0))))) (.N (.N (.N (.N (.L 10525913) (.L 284670831307005877)) (.N (.L 1994910234463) (.L 0))) (.N (.N (.L 5346605923) (.L 259687291555162286149)) (.N (.L 565867287304883) (.L 0)))) (.N (.N (.N (.L 180927127) (.L 8643878473625238523)) (.N (.L 35011844643859) (.L 0))) (.N (.N (.L 126902570419) (.L 0)) (.N (.L 12537528676133093) (.L 0)))))))))
-private def pSub7 : BinTree := (.N (.N (.N (.N (.N (.N (.N (.N (.L 1054733) (.L 15475705995674423)) (.N (.L 143547928081) (.L 0))) (.N (.N (.L 261162859) (.L 10581888514902806611)) (.N (.L 40856872614983) (.L 0)))) (.N (.N (.N (.L 12626623) (.L 395841350918097419)) (.N (.L 2703221009431) (.L 0))) (.N (.N (.L 6961198201) (.L 325645253514492997691)) (.N (.L 657621978436151) (.L 0))))) (.N (.N (.N (.N (.L 3932947) (.L 74443865959619699)) (.N (.L 532772230973) (.L 0))) (.N (.N (.L 1263109567) (.L 66452428035352601681)) (.N (.L 157951324422443) (.L 0)))) (.N (.N (.N (.L 57062059) (.L 2323404019272463993)) (.N (.L 12493440408199) (.L 0))) (.N (.N (.L 38190077437) (.L 474509504128269252991186322723)) (.N (.L 2913933750403919) (.L 0)))))) (.N (.N (.N (.N (.N (.L 1882099) (.L 30703043607700333)) (.N (.L 273322015327) (.L 0))) (.N (.N (.L 598116367) (.L 23926108358272941103)) (.N (.L 78975662211221) (.L 0)))) (.N (.N (.N (.L 27731441) (.L 911196741971253929)) (.N (.L 6173331085699) (.L 0))) (.N (.N (.L 14089243957) (.L 809599908761991425293)) (.N (.L 1424564687358529) (.L 0))))) (.N (.N (.N (.N (.L 6711491) (.L 187216946617828969)) (.N (.L 1186822478423) (.L 0))) (.N (.N (.L 3084288149) (.L 128959762210890822587)) (.N (.L 333506456515663) (.L 0)))) (.N (.N (.N (.L 111281047) (.L 4393608169218406969)) (.N (.L 22283375138779) (.L 0))) (.N (.N (.L 78833685613) (.L 0)) (.N (.L 7639424785574287) (.L 0))))))) (.N (.N (.N (.N (.N (.N (.L 1530131) (.L 19943723531955019)) (.N (.L 197922865451) (.L 0))) (.N (.N (.L 372002777) (.L 14975050953277816567)) (.N (.L 57768567803003) (.L 0)))) (.N (.N (.N (.L 18546841) (.L 603646843623182831)) (.N (.L 3866364779239) (.L 0))) (.N (.N (.L 10661537413) (.L 587070240375015101041)) (.N (.L 895601121918871) (.L 0))))) (.N (.N (.N (.N (.L 5569391) (.L 125620454952820693)) (.N (.L 763463357939) (.L 0))) (.N (.N (.L 2239232167) (.L 87606267401752116209)) (.N (.L 262653768810809) (.L 0)))) (.N (.N (.N (.L 74245733) (.L 3181229092197579173)) (.N (.L 16214817450283) (.L 0))) (.N (.N (.L 50523017119) (.L 0)) (.N (.L 4279681857193339) (.L 0)))))) (.N (.N (.N (.N (.N (.L 2785961) (.L 42623909566763893)) (.N (.L 368861246797) (.L 0))) (.N (.N (.L 1040606647) (.L 41774998411839943511)) (.N (.L 116141452769099) (.L 0)))) (.N (.N (.N (.L 39269921) (.L 1619889224710756463)) (.N (.L 8510803269119) (.L 0))) (.N (.N (.L 26799004109) (.L 5561839156856328699247)) (.N (.L 1966713791944981) (.L 0))))) (.N (.N (.N (.N (.L 9051019) (.L 233538295102321487)) (.N (.L 1674552657599) (.L 0))) (.N (.N (.L 4582176569) (.L 221255467865326072307)) (.N (.L 478072262005813) (.L 0)))) (.N (.N (.N (.L 153168941) (.L 6362458184407909547)) (.N (.L 29001281866153) (.L 0))) (.N (.N (.L 109004172259) (.L 0)) (.N (.L 9629662133636551) (.L 0)))))))) (.N (.N (.N (.N (.N (.N (.N (.L 1391849) (.L 16990726717005227)) (.N (.L 173346989239) (.L 0))) (.N (.N (.L 320854901) (.L 12423992580166889077)) (.N (.L 51978403474559) (.L 0)))) (.N (.N (.N (.L 15857561) (.L 492846021523785689)) (.N (.L 3245826801541) (.L 0))) (.N (.N (.L 8187039527) (.L 410948753422684477639)) (.N (.L 746615070391279) (.L 0))))) (.N (.N (.N (.N (.L 4888391) (.L 85740771505123309)) (.N (.L 593129099971) (.L 0))) (.N (.N (.L 1500716117) (.L 74762354707906369813)) (.N (.L 169496364637753) (.L 0)))) (.N (.N (.N (.L 69554707) (.L 2638482297361937179)) (.N (.L 13643106203809) (.L 0))) (.N (.N (.L 46385568487) (.L 0)) (.N (.L 3307870519848901) (.L 0)))))) (.N (.N (.N (.N (.N (.L 2284871) (.L 32978781128302379)) (.N (.L 306775865813) (.L 0))) (.N (.N (.L 902241343) (.L 35500440268618895561)) (.N (.L 96239257696171) (.L 0)))) (.N (.N (.N (.L 31355917) (.L 1135515062849013487)) (.N (.L 7391018304053) (.L 0))) (.N (.N (.L 17778115987) (.L 1180794478914394801823)) (.N (.L 1634539264103329) (.L 0))))) (.N (.N (.N (.N (.L 7755779) (.L 210766856486846987)) (.N (.L 1557622859027) (.L 0))) (.N (.N (.L 3769362053) (.L 156936545151341415203)) (.N (.L 390406746871879) (.L 0)))) (.N (.N (.N (.L 124401787) (.L 5084683400825772967)) (.N (.L 25967037338057) (.L 0))) (.N (.N (.L 95410354261) (.L 0)) (.N (.L 8662301401842899) (.L 0))))))) (.N (.N (.N (.N (.N (.N (.L 1727029) (.L 24767366985363047)) (.N (.L 229413508997) (.L 0))) (.N (.N (.L 483958751) (.L 19842950790190620329)) (.N (.L 68342505643571) (.L 0)))) (.N (.N (.N (.L 21802901) (.L 737043343672967951)) (.N (.L 4788692063321) (.L 0))) (.N (.N (.L 12219672541) (.L 679541947228839136973)) (.N (.L 1216344938779631) (.L 0))))) (.N (.N (.N (.N (.L 6241097) (.L 154605832819710109)) (.N (.L 917680791877) (.L 0))) (.N (.N (.L 2396018281) (.L 108365364323369861353)) (.N (.L 289456506859231) (.L 0)))) (.N (.N (.N (.L 81318617) (.L 3684731745918931399)) (.N (.L 18239642909743) (.L 0))) (.N (.N (.L 65047829383) (.L 0)) (.N (.L 5526916941879259) (.L 0)))))) (.N (.N (.N (.N (.N (.L 3499877) (.L 56278165541719397)) (.N (.L 450666531479) (.L 0))) (.N (.N (.L 1173574009) (.L 51801198713624387263)) (.N (.L 137248188100981) (.L 0)))) (.N (.N (.N (.L 47476241) (.L 2052770578273592399)) (.N (.L 10156127698897) (.L 0))) (.N (.N (.L 35693031607) (.L 412670427844974906420293)) (.N (.L 2392826875653121) (.L 0))))) (.N (.N (.N (.N (.L 11076229) (.L 286636095845031521)) (.N (.L 2105220566851) (.L 0))) (.N (.N (.L 5371890353) (.L 264552238185542447117)) (.N (.L 568198888866611) (.L 0)))) (.N (.N (.N (.L 183618353) (.L 9033052035166236899)) (.N (.L 36383388905629) (.L 0))) (.N (.N (.L 126902698577) (.L 0)) (.N (.L 13378982739055069) (.L 0)))))))))
-private def pTbl : TopBin := (.N (.N (.N (.L pSub0) (.L pSub4)) (.N (.L pSub2) (.L pSub6))) (.N (.N (.L pSub1) (.L pSub5)) (.N (.L pSub3) (.L pSub7))))
-private def pGet (i : ℕ) : ℕ := topBinGet pTbl i
+/-- A raw point represents an actual nonsingular affine point after reducing
+its coordinates into a prime field. -/
+def Point.Rep (p a b : ℕ) (raw : Point)
+    (P : (shortCurve p a b).toAffine.Point) : Prop :=
+  match raw with
+  | .infinity => P = 0
+  | .affine x y =>
+      ∃ h : (shortCurve p a b).toAffine.Nonsingular (x : ZMod p) (y : ZMod p),
+        P = .some _ _ h
 
-private def blsDiscOk (N F r : ℕ) : Bool :=
-  decide (N ≤ F * F * F) &&
-  (decide (N < F * F) ||
-    let Q := (N - 1) / F
-    let c1 := Q % F
-    let c2 := Q / F
-    decide (c1 * c1 < 4 * c2) || (decide (r * r < c1 * c1 - 4 * c2) && decide (c1 * c1 - 4 * c2 < (r + 1) * (r + 1))))
+/-- The checked starting point represents a nonidentity group element over
+every prime divisor of the candidate. -/
+theorem startingPoint_rep {p n a b x y inv : ℕ} (prime : p.Prime)
+    (hp3 : 3 < p) (hp : p ∣ n)
+    (hdisc : ((4 * a * a * a + 27 * b * b) * inv) % n = 1)
+    (hcurve : onCurve n a b x y = true) :
+    ∃ P : (shortCurve p a b).toAffine.Point,
+      (Point.affine x y).Rep p a b P ∧ P ≠ 0 := by
+  letI : Fact p.Prime := ⟨prime⟩
+  letI : (shortCurve p a b).toAffine.IsElliptic :=
+    shortCurve_elliptic prime hp3 hp hdisc
+  have heq := onCurve_reduced hp hcurve
+  have hnon : (shortCurve p a b).toAffine.Nonsingular (x : ZMod p) (y : ZMod p) :=
+    (WeierstrassCurve.Affine.equation_iff_nonsingular).mp heq
+  refine ⟨.some _ _ hnon, ⟨hnon, rfl⟩, ?_⟩
+  exact WeierstrassCurve.Affine.Point.some_ne_zero hnon
 
-private def checkOneGrp (i N : ℕ) (g : ℕ × PsTree) : Bool :=
-  let a := g.1
-  let t := g.2
-  let P := psTreeProdP t
-  let PE := psTreeProdPE t
-  let b0 := modPowFast 305 a ((N - 1) / P) N
-  ((N - 1) % PE == 0) &&
-  (modPowFast 305 b0 P N == 1) &&
-  checkPsTree N b0 t &&
-  psTreeAll (fun p e idx =>
-    (if idx == 0 then decide (p < 1000000) && isPrimeSmall p
-     else decide (idx < i) && (pGet idx == p)) &&
-    decide (0 < e)) t
+/-- The witness quotient in the distinct-abscissa branch is Mathlib's
+secant slope. -/
+theorem secant_slope {p n a b x₁ y₁ x₂ y₂ : ℕ} [Fact p.Prime]
+    (hp : p ∣ n) (hn : 0 < n) (hne : (x₁ : ZMod p) ≠ x₂) :
+    (shortCurve p a b).toAffine.slope x₁ x₂ y₁ y₂ =
+      ((modSub n y₂ y₁ : ℕ) : ZMod p) /
+        ((modSub n x₂ x₁ : ℕ) : ZMod p) := by
+  rw [WeierstrassCurve.Affine.slope, if_neg hne,
+    cast_modSub hp hn, cast_modSub hp hn]
+  have hy : (y₁ : ZMod p) - y₂ = -((y₂ : ZMod p) - y₁) := by ring
+  have hx : (x₁ : ZMod p) - x₂ = -((x₂ : ZMod p) - x₁) := by ring
+  rw [hy, hx]
+  simp only [div_neg, neg_div, neg_neg]
 
-private def checkOneNode (item : ℕ × ℕ × ℕ × List (ℕ × PsTree)) : Bool :=
-  let i := item.1
-  let N := item.2.1
-  let r := item.2.2.1
-  let G := item.2.2.2
-  (pGet i == N) && decide (1000000 ≤ N) && noDupList ((grpLeaves G).map Prod.fst) &&
-  G.all (checkOneGrp i N) &&
-  blsDiscOk N (grpProdPE G) r
+/-- The witness quotient in the equal-point branch is Mathlib's tangent
+slope. The inverse witness excludes a vertical tangent in every field. -/
+theorem tangent_slope {p n a b x y u : ℕ} [Fact p.Prime]
+    (hp : p ∣ n)
+    (hu : (2 * y % n) * u % n = 1) :
+    (shortCurve p a b).toAffine.slope x x y y =
+      (((3 * x * x + a) % n : ℕ) : ZMod p) /
+        (((2 * y) % n : ℕ) : ZMod p) := by
+  have hdu := congrArg (fun t : ℕ => (t : ZMod p)) hu
+  simp only [cast_mod hp, Nat.cast_mul, Nat.cast_one] at hdu
+  have h2y : (2 : ZMod p) * y ≠ 0 := by
+    intro hz
+    simp [hz] at hdu
+  have hne : (y : ZMod p) ≠ (shortCurve p a b).toAffine.negY x y := by
+    intro hy
+    simp only [WeierstrassCurve.Affine.negY, shortCurve, zero_mul,
+      sub_zero] at hy
+    apply h2y
+    have hsum : (y : ZMod p) + y = 0 := by
+      nth_rw 1 [hy]
+      exact neg_add_cancel _
+    simpa only [two_mul] using hsum
+  rw [WeierstrassCurve.Affine.slope, if_pos rfl, if_neg hne,
+    cast_mod hp, cast_mod hp]
+  simp only [WeierstrassCurve.Affine.negY, shortCurve, zero_mul,
+    sub_zero, Nat.cast_add, Nat.cast_mul]
+  congr 1 <;> ring
 
-private def nodesChunk0 : List (ℕ × ℕ × ℕ × List (ℕ × PsTree)) :=
-  [(1, 1004743, 0, [(3, (.node (.leaf 2 1 0) (.node (.leaf 3 2 0) (.leaf 55819 1 0))))]),
-   (2, 1013893, 19, [(2, (.node (.leaf 2 2 0) (.node (.leaf 3 1 0) (.leaf 11 1 0))))]),
-   (3, 1015367, 0, [(5, (.node (.leaf 2 1 0) (.node (.leaf 11 1 0) (.leaf 46153 1 0))))]),
-   (4, 1023299, 0, [(2, (.node (.leaf 2 1 0) (.node (.leaf 17 1 0) (.leaf 30097 1 0))))]),
-   (5, 1046917, 364, [(2, (.node (.leaf 2 2 0) (.node (.leaf 3 2 0) (.leaf 13 1 0))))]),
-   (6, 1051469, 26, [(2, (.node (.leaf 2 2 0) (.node (.leaf 11 1 0) (.leaf 23 1 0))))]),
-   (7, 1054733, 0, [(3, (.node (.leaf 2 2 0) (.node (.leaf 7 1 0) (.leaf 139 1 0))))]),
-   (8, 1083301, 8, [(6, (.node (.leaf 2 2 0) (.node (.leaf 3 1 0) (.leaf 5 2 0))))]),
-   (9, 1116449, 0, [(3, (.node (.leaf 2 5 0) (.leaf 139 1 0)))]),
-   (10, 1136449, 244, [(7, (.node (.leaf 2 6 0) (.leaf 3 2 0)))]),
-   (11, 1156229, 148, [(2, (.node (.leaf 2 2 0) (.leaf 181 1 0)))]),
-   (12, 1198849, 74, [(13, (.leaf 2 8 0))]),
-   (13, 1198903, 0, [(3, (.node (.leaf 2 1 0) (.node (.leaf 3 1 0) (.leaf 211 1 0))))]),
-   (14, 1223953, 0, [(5, (.node (.leaf 2 4 0) (.node (.leaf 3 1 0) (.leaf 43 1 0))))]),
-   (15, 1391849, 0, [(3, (.node (.leaf 2 3 0) (.leaf 173981 1 0)))]),
-   (16, 1394989, 0, [(2, (.node (.node (.leaf 2 2 0) (.leaf 3 1 0)) (.node (.leaf 7 1 0) (.leaf 16607 1 0))))]),
-   (17, 1412347, 0, [(3, (.node (.node (.leaf 2 1 0) (.leaf 3 1 0)) (.node (.leaf 13 1 0) (.leaf 19 1 0))))]),
-   (18, 1417907, 0, [(2, (.node (.leaf 2 1 0) (.node (.leaf 7 1 0) (.leaf 101279 1 0))))]),
-   (19, 1438907, 194, [(2, (.node (.leaf 2 1 0) (.node (.leaf 7 1 0) (.leaf 79 1 0))))]),
-   (20, 1441879, 436, [(6, (.node (.leaf 2 1 0) (.node (.leaf 3 1 0) (.leaf 167 1 0))))]),
-   (21, 1445287, 0, [(3, (.node (.leaf 2 1 0) (.node (.leaf 3 1 0) (.leaf 240881 1 0))))]),
-   (22, 1455821, 0, [(2, (.node (.leaf 2 2 0) (.node (.leaf 5 1 0) (.leaf 83 1 0))))]),
-   (23, 1530131, 0, [(7, (.node (.node (.leaf 2 1 0) (.leaf 5 1 0)) (.node (.leaf 7 1 0) (.leaf 21859 1 0))))]),
-   (24, 1557973, 52, [(2, (.node (.leaf 2 2 0) (.node (.leaf 3 2 0) (.leaf 13 1 0))))]),
-   (25, 1581479, 0, [(7, (.node (.leaf 2 1 0) (.leaf 790739 1 0)))]),
-   (26, 1585699, 0, [(3, (.node (.leaf 2 1 0) (.node (.leaf 3 1 0) (.leaf 264283 1 0))))]),
-   (27, 1617311, 0, [(11, (.node (.leaf 2 1 0) (.node (.leaf 5 1 0) (.leaf 161731 1 0))))]),
-   (28, 1659083, 0, [(2, (.node (.leaf 2 1 0) (.node (.leaf 23 1 0) (.leaf 36067 1 0))))]),
-   (29, 1710853, 15, [(5, (.node (.leaf 2 2 0) (.node (.leaf 3 1 0) (.leaf 11 1 0))))]),
-   (30, 1716937, 198, [(5, (.node (.leaf 2 3 0) (.node (.leaf 3 1 0) (.leaf 13 1 0))))]),
-   (31, 1727029, 0, [(6, (.node (.leaf 2 2 0) (.node (.leaf 3 3 0) (.leaf 15991 1 0))))]),
-   (32, 1774921, 432, [(23, (.node (.node (.leaf 2 3 0) (.leaf 3 1 0)) (.node (.leaf 5 1 0) (.leaf 7 1 0))))]),
-   (33, 1778317, 0, [(2, (.node (.leaf 2 2 0) (.node (.leaf 3 1 0) (.leaf 148193 1 0))))]),
-   (34, 1779149, 0, [(2, (.node (.leaf 2 2 0) (.node (.leaf 7 1 0) (.leaf 63541 1 0))))]),
-   (35, 1788103, 0, [(5, (.node (.leaf 2 1 0) (.node (.leaf 3 3 0) (.leaf 33113 1 0))))]),
-   (36, 1800731, 0, [(2, (.node (.leaf 2 1 0) (.node (.leaf 5 1 0) (.leaf 180073 1 0))))]),
-   (37, 1811071, 0, [(6, (.node (.node (.leaf 2 1 0) (.leaf 3 2 0)) (.node (.leaf 5 1 0) (.leaf 20123 1 0))))]),
-   (38, 1820699, 0, [(6, (.node (.leaf 2 1 0) (.node (.leaf 11 1 0) (.leaf 82759 1 0))))]),
-   (39, 1882099, 0, [(2, (.node (.leaf 2 1 0) (.node (.leaf 3 2 0) (.leaf 104561 1 0))))]),
-   (40, 1882421, 0, [(2, (.node (.leaf 2 2 0) (.node (.leaf 5 1 0) (.leaf 94121 1 0))))]),
-   (41, 1921181, 0, [(2, (.node (.leaf 2 2 0) (.node (.leaf 5 1 0) (.leaf 96059 1 0))))]),
-   (42, 1981247, 0, [(5, (.node (.leaf 2 1 0) (.node (.leaf 53 1 0) (.leaf 18691 1 0))))]),
-   (43, 2032489, 0, [(11, (.node (.leaf 2 3 0) (.node (.leaf 3 2 0) (.leaf 28229 1 0))))]),
-   (44, 2142923, 33, [(2, (.node (.leaf 2 1 0) (.leaf 71 1 0)))]),
-   (45, 2193677, 0, [(2, (.node (.leaf 2 2 0) (.node (.leaf 29 1 0) (.leaf 18911 1 0))))]),
-   (46, 2280433, 66, [(20, (.node (.leaf 2 4 0) (.node (.leaf 3 1 0) (.leaf 7 1 0))))]),
-   (47, 2284871, 252, [(7, (.node (.leaf 2 1 0) (.node (.leaf 5 1 0) (.leaf 7 2 0))))]),
-   (48, 2312419, 0, [(2, (.node (.leaf 2 1 0) (.node (.leaf 3 1 0) (.leaf 385403 1 0))))]),
-   (49, 2362193, 660, [(5, (.node (.leaf 2 4 0) (.leaf 7 2 0)))]),
-   (50, 2423969, 0, [(3, (.node (.leaf 2 5 0) (.leaf 211 1 0)))]),
-   (51, 2460593, 198, [(3, (.node (.leaf 2 4 0) (.leaf 29 1 0)))]),
-   (52, 2536561, 41, [(7, (.node (.leaf 2 4 0) (.leaf 3 2 0)))]),
-   (53, 2593477, 0, [(2, (.node (.leaf 2 2 0) (.node (.leaf 3 2 0) (.leaf 61 1 0))))]),
-   (54, 2742937, 23, [(5, (.node (.leaf 2 3 0) (.node (.leaf 3 1 0) (.leaf 7 1 0))))]),
-   (55, 2785961, 0, [(3, (.node (.leaf 2 3 0) (.node (.leaf 5 1 0) (.leaf 17 2 0))))]),
-   (56, 2944153, 0, [(5, (.node (.leaf 2 3 0) (.node (.leaf 3 2 0) (.leaf 103 1 0))))]),
-   (57, 2986351, 106, [(3, (.node (.leaf 2 1 0) (.node (.leaf 3 1 0) (.leaf 5 2 0))))]),
-   (58, 3143533, 0, [(2, (.node (.node (.leaf 2 2 0) (.leaf 3 1 0)) (.node (.leaf 7 1 0) (.leaf 37423 1 0))))]),
-   (59, 3207133, 0, [(2, (.node (.leaf 2 2 0) (.node (.leaf 3 2 0) (.leaf 89087 1 0))))]),
-   (60, 3245843, 0, [(2, (.node (.leaf 2 1 0) (.leaf 1223 1 0)))]),
-   (61, 3276773, 129, [(2, (.node (.leaf 2 2 0) (.leaf 43 1 0)))]),
-   (62, 3297781, 166, [(6, (.node (.leaf 2 2 0) (.node (.leaf 3 3 0) (.leaf 5 1 0))))]),
-   (63, 3499877, 0, [(2, (.node (.leaf 2 2 0) (.node (.leaf 19 1 0) (.leaf 46051 1 0))))]),
-   (64, 3623071, 88, [(3, (.node (.node (.leaf 2 1 0) (.leaf 3 1 0)) (.node (.leaf 5 1 0) (.leaf 11 1 0))))]),
-   (65, 3654757, 138, [(2, (.node (.leaf 2 2 0) (.node (.leaf 3 2 0) (.leaf 7 1 0))))]),
-   (66, 3743543, 0, [(5, (.node (.leaf 2 1 0) (.node (.leaf 11 1 0) (.leaf 263 1 0))))]),
-   (67, 3877889, 714, [(3, (.leaf 2 10 0))]),
-   (68, 3893171, 118, [(7, (.node (.leaf 2 1 0) (.node (.leaf 5 1 0) (.leaf 17 1 0))))]),
-   (69, 3894041, 0, [(3, (.node (.leaf 2 3 0) (.node (.leaf 5 1 0) (.leaf 67 1 0))))]),
-   (70, 3896231, 0, [(11, (.node (.node (.leaf 2 1 0) (.leaf 5 1 0)) (.node (.leaf 13 1 0) (.leaf 17 1 0))))]),
-   (71, 3932947, 0, [(2, (.node (.leaf 2 1 0) (.node (.leaf 3 2 0) (.leaf 151 1 0))))]),
-   (72, 3957013, 0, [(2, (.node (.leaf 2 2 0) (.leaf 3 6 0)))]),
-   (73, 4051261, 0, [(6, (.node (.leaf 2 2 0) (.node (.leaf 3 2 0) (.leaf 5 1 0))))]),
-   (74, 4063781, 0, [(2, (.node (.node (.leaf 2 2 0) (.leaf 5 1 0)) (.node (.leaf 7 1 0) (.leaf 29027 1 0))))]),
-   (75, 4187669, 0, [(2, (.node (.leaf 2 2 0) (.leaf 1046917 1 5)))]),
-   (76, 4569743, 0, [(5, (.node (.leaf 2 1 0) (.leaf 2284871 1 47)))]),
-   (77, 4755523, 21, [(3, (.node (.leaf 2 1 0) (.node (.leaf 3 1 0) (.leaf 97 1 0))))]),
-   (78, 4794733, 0, [(5, (.node (.leaf 2 2 0) (.node (.leaf 3 2 0) (.leaf 133187 1 0))))]),
-   (79, 4888391, 0, [(7, (.node (.node (.leaf 2 1 0) (.leaf 5 1 0)) (.node (.leaf 13 1 0) (.leaf 31 1 0))))]),
-   (80, 4891927, 0, [(3, (.node (.node (.leaf 2 1 0) (.leaf 3 1 0)) (.node (.leaf 13 1 0) (.leaf 59 1 0))))]),
-   (81, 4898317, 426, [(2, (.node (.leaf 2 2 0) (.node (.leaf 3 1 0) (.leaf 79 1 0))))]),
-   (82, 4982401, 868, [(11, (.node (.leaf 2 7 0) (.leaf 3 2 0)))]),
-   (83, 5028997, 1554, [(2, (.node (.node (.leaf 2 2 0) (.leaf 3 1 0)) (.node (.leaf 7 1 0) (.leaf 19 1 0))))]),
-   (84, 5046247, 906, [(5, (.node (.leaf 2 1 0) (.node (.leaf 3 3 0) (.leaf 17 1 0))))]),
-   (85, 5394757, 0, [(6, (.node (.leaf 2 2 0) (.node (.leaf 3 1 0) (.leaf 449563 1 0))))]),
-   (86, 5432153, 0, [(3, (.node (.leaf 2 3 0) (.node (.leaf 11 1 0) (.leaf 61729 1 0))))]),
-   (87, 5569391, 0, [(11, (.node (.leaf 2 1 0) (.node (.leaf 5 1 0) (.leaf 556939 1 0))))]),
-   (88, 5599687, 340, [(3, (.node (.leaf 2 1 0) (.node (.leaf 3 1 0) (.leaf 367 1 0))))]),
-   (89, 5663993, 0, [(3, (.node (.leaf 2 3 0) (.node (.leaf 17 1 0) (.leaf 41647 1 0))))]),
-   (90, 5770279, 208, [(3, (.node (.leaf 2 1 0) (.leaf 3 5 0)))]),
-   (91, 5802131, 0, [(2, (.node (.leaf 2 1 0) (.node (.leaf 5 1 0) (.leaf 580213 1 0))))]),
-   (92, 5804521, 0, [(13, (.node (.node (.leaf 2 3 0) (.leaf 3 1 0)) (.node (.leaf 5 1 0) (.leaf 48371 1 0))))]),
-   (93, 5841611, 0, [(2, (.node (.leaf 2 1 0) (.node (.leaf 5 1 0) (.leaf 257 1 0))))]),
-   (94, 6156539, 0, [(2, (.node (.leaf 2 1 0) (.node (.leaf 31 1 0) (.leaf 109 1 0))))]),
-   (95, 6241097, 0, [(3, (.node (.leaf 2 3 0) (.node (.leaf 23 1 0) (.leaf 107 1 0))))]),
-   (96, 6280577, 0, [(3, (.node (.leaf 2 7 0) (.leaf 139 1 0)))]),
-   (97, 6342797, 0, [(2, (.node (.leaf 2 2 0) (.leaf 1585699 1 26)))]),
-   (98, 6503389, 101, [(6, (.node (.leaf 2 2 0) (.node (.leaf 3 1 0) (.leaf 23 1 0))))]),
-   (99, 6512417, 0, [(3, (.node (.leaf 2 5 0) (.leaf 113 1 0)))]),
-   (100, 6520457, 0, [(3, (.node (.leaf 2 3 0) (.leaf 617 1 0)))]),
-   (101, 6542401, 87, [(11, (.node (.leaf 2 6 0) (.leaf 3 1 0)))]),
-   (102, 6632177, 173, [(3, (.node (.leaf 2 4 0) (.leaf 17 1 0)))]),
-   (103, 6711491, 420, [(2, (.node (.leaf 2 1 0) (.node (.leaf 5 1 0) (.leaf 89 1 0))))]),
-   (104, 6840413, 0, [(2, (.node (.leaf 2 2 0) (.node (.leaf 37 1 0) (.leaf 46219 1 0))))]),
-   (105, 6917899, 442, [(12, (.node (.node (.leaf 2 1 0) (.leaf 3 1 0)) (.node (.leaf 13 1 0) (.leaf 31 1 0))))]),
-   (106, 6960787, 466, [(2, (.node (.node (.leaf 2 1 0) (.leaf 3 1 0)) (.node (.leaf 7 1 0) (.leaf 17 1 0))))]),
-   (107, 7052083, 129, [(2, (.node (.leaf 2 1 0) (.node (.leaf 3 1 0) (.leaf 41 1 0))))]),
-   (108, 7069451, 666, [(2, (.node (.leaf 2 1 0) (.node (.leaf 5 2 0) (.leaf 17 1 0))))]),
-   (109, 7460503, 570, [(3, (.node (.node (.leaf 2 1 0) (.leaf 3 1 0)) (.node (.leaf 7 1 0) (.leaf 19 1 0))))]),
-   (110, 7487087, 0, [(5, (.node (.leaf 2 1 0) (.leaf 3743543 1 66)))]),
-   (111, 7755779, 0, [(2, (.node (.leaf 2 1 0) (.leaf 3877889 1 67)))]),
-   (112, 7872541, 732, [(2, (.node (.node (.leaf 2 2 0) (.leaf 3 1 0)) (.node (.leaf 5 1 0) (.leaf 13 1 0))))]),
-   (113, 7929637, 1188, [(14, (.node (.node (.leaf 2 2 0) (.leaf 3 1 0)) (.node (.leaf 11 1 0) (.leaf 13 1 0))))]),
-   (114, 8027219, 384, [(2, (.node (.leaf 2 1 0) (.leaf 401 1 0)))]),
-   (115, 8232869, 394, [(3, (.node (.leaf 2 2 0) (.node (.leaf 7 1 0) (.leaf 29 1 0))))]),
-   (116, 8334847, 640, [(5, (.node (.leaf 2 1 0) (.node (.leaf 3 3 0) (.leaf 13 1 0))))]),
-   (117, 8812357, 0, [(6, (.node (.leaf 2 2 0) (.node (.leaf 3 1 0) (.leaf 7 3 0))))]),
-   (118, 8831983, 478, [(3, (.node (.leaf 2 1 0) (.node (.leaf 3 1 0) (.leaf 457 1 0))))]),
-   (119, 9051019, 0, [(2, (.node (.leaf 2 1 0) (.node (.leaf 3 1 0) (.leaf 619 1 0))))]),
-   (120, 9251323, 213, [(3, (.node (.leaf 2 1 0) (.node (.leaf 3 1 0) (.leaf 41 1 0))))]),
-   (121, 9347839, 0, [(3, (.node (.leaf 2 1 0) (.node (.leaf 3 1 0) (.leaf 1557973 1 24))))]),
-   (122, 9709621, 1486, [(6, (.node (.node (.leaf 2 2 0) (.leaf 3 1 0)) (.node (.leaf 5 1 0) (.leaf 41 1 0))))]),
-   (123, 9816047, 0, [(5, (.node (.leaf 2 1 0) (.node (.leaf 19 1 0) (.leaf 258317 1 0))))]),
-   (124, 10080353, 0, [(3, (.node (.leaf 2 5 0) (.leaf 315011 1 0)))]),
-   (125, 10103707, 129, [(3, (.node (.leaf 2 1 0) (.node (.leaf 3 2 0) (.leaf 19 1 0))))]),
-   (126, 10525913, 734, [(3, (.node (.leaf 2 3 0) (.leaf 109 1 0)))]),
-   (127, 11076229, 252, [(2, (.node (.leaf 2 2 0) (.node (.leaf 3 2 0) (.leaf 89 1 0))))]),
-   (128, 11247779, 134, [(2, (.node (.leaf 2 1 0) (.node (.leaf 17 1 0) (.leaf 37 1 0))))]),
-   (129, 11362639, 0, [(3, (.node (.node (.leaf 2 1 0) (.leaf 3 1 0)) (.node (.leaf 7 1 0) (.leaf 270539 1 0))))]),
-   (130, 11476147, 1534, [(2, (.node (.node (.leaf 2 1 0) (.leaf 3 1 0)) (.node (.leaf 11 1 0) (.leaf 41 1 0))))]),
-   (131, 11537749, 0, [(2, (.node (.leaf 2 2 0) (.node (.leaf 3 3 0) (.leaf 47 1 0))))]),
-   (132, 11582327, 0, [(7, (.node (.leaf 2 1 0) (.node (.leaf 7 2 0) (.leaf 73 1 0))))]),
-   (133, 12209161, 0, [(7, (.node (.node (.leaf 2 3 0) (.leaf 3 1 0)) (.node (.leaf 5 1 0) (.leaf 71 1 0))))]),
-   (134, 12484261, 438, [(2, (.node (.leaf 2 2 0) (.node (.leaf 3 3 0) (.leaf 5 1 0))))]),
-   (135, 12626623, 0, [(3, (.node (.leaf 2 1 0) (.node (.leaf 3 2 0) (.leaf 701479 1 0))))]),
-   (136, 13179643, 0, [(2, (.node (.node (.leaf 2 1 0) (.leaf 3 1 0)) (.node (.leaf 7 1 0) (.leaf 113 1 0))))]),
-   (137, 13205173, 0, [(2, (.node (.leaf 2 2 0) (.node (.leaf 3 1 0) (.leaf 601 1 0))))]),
-   (138, 13363879, 624, [(3, (.node (.node (.leaf 2 1 0) (.leaf 3 1 0)) (.node (.leaf 11 1 0) (.leaf 19 1 0))))]),
-   (139, 13700021, 0, [(2, (.node (.leaf 2 2 0) (.node (.leaf 5 1 0) (.leaf 685001 1 0))))]),
-   (140, 14138903, 0, [(5, (.node (.leaf 2 1 0) (.leaf 7069451 1 108)))]),
-   (141, 15404891, 0, [(2, (.node (.node (.leaf 2 1 0) (.leaf 5 1 0)) (.node (.leaf 17 1 0) (.leaf 90617 1 0))))]),
-   (142, 15651341, 226, [(2, (.node (.leaf 2 2 0) (.node (.leaf 5 1 0) (.leaf 41 1 0))))]),
-   (143, 15857561, 1618, [(6, (.node (.leaf 2 3 0) (.node (.leaf 5 1 0) (.leaf 61 1 0))))]),
-   (144, 16770781, 276, [(6, (.node (.leaf 2 2 0) (.node (.leaf 3 3 0) (.leaf 5 1 0))))]),
-   (145, 17061713, 28, [(3, (.node (.leaf 2 4 0) (.leaf 43 1 0)))]),
-   (146, 17290421, 0, [(3, (.node (.node (.leaf 2 2 0) (.leaf 5 1 0)) (.node (.leaf 7 1 0) (.leaf 123503 1 0))))]),
-   (147, 17422927, 0, [(3, (.node (.node (.leaf 2 1 0) (.leaf 3 1 0)) (.node (.leaf 17 1 0) (.leaf 170813 1 0))))]),
-   (148, 17604599, 0, [(11, (.node (.leaf 2 1 0) (.node (.leaf 11 1 0) (.leaf 800209 1 0))))]),
-   (149, 17961799, 0, [(3, (.node (.node (.leaf 2 1 0) (.leaf 3 1 0)) (.node (.leaf 37 1 0) (.leaf 80909 1 0))))]),
-   (150, 18028523, 237, [(2, (.node (.leaf 2 1 0) (.leaf 179 1 0)))]),
-   (151, 18546841, 972, [(14, (.node (.leaf 2 3 0) (.node (.leaf 3 3 0) (.leaf 5 1 0))))]),
-   (152, 18789973, 306, [(2, (.node (.leaf 2 2 0) (.node (.leaf 3 1 0) (.leaf 41 1 0))))]),
-   (153, 19197253, 0, [(6, (.node (.leaf 2 2 0) (.node (.leaf 3 2 0) (.leaf 533257 1 0))))]),
-   (154, 19408223, 0, [(5, (.node (.leaf 2 1 0) (.node (.leaf 43 1 0) (.leaf 83 1 0))))]),
-   (155, 20161483, 0, [(2, (.node (.node (.leaf 2 1 0) (.leaf 3 1 0)) (.node (.leaf 11 1 0) (.leaf 305477 1 0))))]),
-   (156, 20386283, 98, [(2, (.node (.leaf 2 1 0) (.node (.leaf 7 1 0) (.leaf 31 1 0))))]),
-   (157, 20608453, 0, [(2, (.node (.leaf 2 2 0) (.node (.leaf 3 3 0) (.leaf 173 1 0))))]),
-   (158, 20733631, 0, [(7, (.node (.node (.leaf 2 1 0) (.leaf 3 1 0)) (.node (.leaf 5 1 0) (.leaf 691121 1 0))))]),
-   (159, 21802901, 346, [(3, (.node (.leaf 2 2 0) (.node (.leaf 5 2 0) (.leaf 7 1 0))))]),
-   (160, 24323371, 0, [(7, (.node (.node (.leaf 2 1 0) (.leaf 3 1 0)) (.node (.leaf 5 1 0) (.leaf 277 1 0))))]),
-   (161, 24549571, 2962, [(2, (.node (.node (.leaf 2 1 0) (.leaf 3 2 0)) (.node (.leaf 5 1 0) (.leaf 41 1 0))))]),
-   (162, 24663469, 436, [(7, (.node (.leaf 2 2 0) (.node (.leaf 3 1 0) (.leaf 41 1 0))))]),
-   (163, 26863667, 632, [(2, (.node (.leaf 2 1 0) (.leaf 367 1 0)))]),
-   (164, 26940031, 38, [(3, (.node (.node (.leaf 2 1 0) (.leaf 3 1 0)) (.node (.leaf 5 1 0) (.leaf 13 1 0))))]),
-   (165, 27274777, 0, [(5, (.node (.leaf 2 3 0) (.node (.leaf 3 1 0) (.leaf 1136449 1 10))))]),
-   (166, 27473287, 0, [(5, (.node (.node (.leaf 2 1 0) (.leaf 3 1 0)) (.node (.leaf 47 1 0) (.leaf 97423 1 0))))]),
-   (167, 27731441, 712, [(6, (.node (.leaf 2 4 0) (.node (.leaf 5 1 0) (.leaf 11 1 0))))]),
-   (168, 27784199, 436, [(7, (.node (.leaf 2 1 0) (.node (.leaf 13 1 0) (.leaf 89 1 0))))]),
-   (169, 28378937, 0, [(3, (.node (.leaf 2 3 0) (.node (.leaf 29 1 0) (.leaf 122323 1 0))))]),
-   (170, 28551331, 300, [(3, (.node (.node (.leaf 2 1 0) (.leaf 3 2 0)) (.node (.leaf 5 1 0) (.leaf 17 1 0))))]),
-   (171, 29330347, 0, [(2, (.node (.leaf 2 1 0) (.node (.leaf 3 1 0) (.leaf 4888391 1 79))))]),
-   (172, 30860461, 448, [(2, (.node (.leaf 2 2 0) (.node (.leaf 3 3 0) (.leaf 5 1 0))))]),
-   (173, 31317157, 460, [(5, (.node (.leaf 2 2 0) (.node (.leaf 3 2 0) (.leaf 13 1 0))))]),
-   (174, 31331441, 508, [(3, (.node (.leaf 2 4 0) (.node (.leaf 5 1 0) (.leaf 7 1 0))))]),
-   (175, 31355917, 0, [(2, (.node (.leaf 2 2 0) (.node (.leaf 3 1 0) (.leaf 857 1 0))))]),
-   (176, 31547851, 0, [(11, (.node (.node (.leaf 2 1 0) (.leaf 3 1 0)) (.node (.leaf 5 2 0) (.leaf 210319 1 0))))]),
-   (177, 32510249, 0, [(3, (.node (.leaf 2 3 0) (.leaf 4063781 1 74)))]),
-   (178, 34823111, 0, [(7, (.node (.node (.leaf 2 1 0) (.leaf 5 1 0)) (.node (.leaf 7 1 0) (.leaf 497473 1 0))))]),
-   (179, 35237123, 394, [(2, (.node (.leaf 2 1 0) (.leaf 41 2 0)))]),
-   (180, 36413981, 0, [(2, (.node (.leaf 2 2 0) (.node (.leaf 5 1 0) (.leaf 1820699 1 38))))]),
-   (181, 39150869, 0, [(2, (.node (.leaf 2 2 0) (.node (.leaf 19 1 0) (.leaf 515143 1 0))))]),
-   (182, 39205993, 0, [(5, (.node (.node (.leaf 2 3 0) (.leaf 3 1 0)) (.node (.leaf 7 1 0) (.leaf 109 1 0))))]),
-   (183, 39269921, 0, [(6, (.node (.leaf 2 5 0) (.node (.leaf 5 1 0) (.leaf 245437 1 0))))]),
-   (184, 41338669, 0, [(6, (.node (.node (.leaf 2 2 0) (.leaf 3 1 0)) (.node (.leaf 7 1 0) (.leaf 199 1 0))))]),
-   (185, 41632709, 0, [(2, (.node (.leaf 2 2 0) (.node (.leaf 13 1 0) (.leaf 227 1 0))))]),
-   (186, 42258131, 0, [(2, (.node (.node (.leaf 2 1 0) (.leaf 5 1 0)) (.node (.leaf 23 1 0) (.leaf 313 1 0))))]),
-   (187, 42904921, 1888, [(37, (.node (.node (.leaf 2 3 0) (.leaf 3 1 0)) (.node (.leaf 5 1 0) (.leaf 29 1 0))))]),
-   (188, 43814317, 810, [(6, (.node (.node (.leaf 2 2 0) (.leaf 3 1 0)) (.node (.leaf 7 1 0) (.leaf 13 1 0))))]),
-   (189, 46837381, 13, [(6, (.node (.node (.leaf 2 2 0) (.leaf 3 1 0)) (.node (.leaf 5 1 0) (.leaf 17 1 0))))]),
-   (190, 47084981, 560, [(2, (.node (.leaf 2 2 0) (.node (.leaf 5 1 0) (.leaf 29 1 0))))]),
-   (191, 47476241, 217, [(3, (.node (.leaf 2 4 0) (.node (.leaf 5 1 0) (.leaf 7 1 0))))]),
-   (192, 47977883, 0, [(2, (.node (.leaf 2 1 0) (.node (.leaf 47 1 0) (.leaf 510403 1 0))))]),
-   (193, 48682957, 0, [(13, (.node (.node (.leaf 2 2 0) (.leaf 3 1 0)) (.node (.leaf 7 1 0) (.leaf 251 1 0))))]),
-   (194, 50081659, 0, [(2, (.node (.leaf 2 1 0) (.node (.leaf 3 1 0) (.leaf 11 2 0))))]),
-   (195, 52794229, 26, [(2, (.node (.leaf 2 2 0) (.node (.leaf 3 1 0) (.leaf 107 1 0))))]),
-   (196, 52991899, 0, [(3, (.node (.leaf 2 1 0) (.node (.leaf 3 1 0) (.leaf 8831983 1 118))))]),
-   (197, 54028313, 502, [(3, (.node (.leaf 2 3 0) (.node (.leaf 13 1 0) (.leaf 17 1 0))))]),
-   (198, 54177271, 0, [(6, (.node (.node (.leaf 2 1 0) (.leaf 3 1 0)) (.node (.leaf 5 1 0) (.node (.leaf 7 1 0) (.leaf 257987 1 0)))))]),
-   (199, 57062059, 1444, [(2, (.node (.leaf 2 1 0) (.node (.leaf 3 1 0) (.leaf 263 1 0))))]),
-   (200, 61328233, 1248, [(5, (.node (.leaf 2 3 0) (.node (.leaf 3 3 0) (.leaf 7 1 0))))]),
-   (201, 62794099, 76, [(2, (.node (.leaf 2 1 0) (.node (.leaf 3 2 0) (.leaf 79 1 0))))]),
-   (202, 64820177, 0, [(3, (.node (.leaf 2 4 0) (.leaf 4051261 1 73)))]),
-   (203, 65178611, 0, [(6, (.node (.node (.leaf 2 1 0) (.leaf 5 1 0)) (.node (.leaf 7 1 0) (.leaf 931123 1 0))))]),
-   (204, 68149357, 0, [(2, (.node (.node (.leaf 2 2 0) (.leaf 3 1 0)) (.node (.leaf 11 1 0) (.leaf 516283 1 0))))]),
-   (205, 69044957, 0, [(2, (.node (.leaf 2 2 0) (.node (.leaf 17 1 0) (.leaf 1015367 1 3))))]),
-   (206, 69466459, 323, [(2, (.node (.leaf 2 1 0) (.node (.leaf 3 1 0) (.leaf 89 1 0))))]),
-   (207, 69554707, 990, [(3, (.node (.node (.leaf 2 1 0) (.leaf 3 1 0)) (.node (.leaf 13 1 0) (.leaf 19 1 0))))]),
-   (208, 69612379, 0, [(2, (.node (.node (.leaf 2 1 0) (.leaf 3 1 0)) (.node (.leaf 11 1 0) (.leaf 1054733 1 7))))]),
-   (209, 69756487, 0, [(5, (.node (.node (.leaf 2 1 0) (.leaf 3 1 0)) (.node (.leaf 19 1 0) (.leaf 241 1 0))))]),
-   (210, 69988291, 0, [(2, (.node (.node (.leaf 2 1 0) (.leaf 3 1 0)) (.node (.leaf 5 1 0) (.leaf 727 1 0))))]),
-   (211, 70228661, 409, [(2, (.node (.leaf 2 2 0) (.node (.leaf 5 1 0) (.leaf 23 1 0))))]),
-   (212, 70616993, 266, [(3, (.node (.leaf 2 5 0) (.leaf 23 1 0)))]),
-   (213, 71704001, 962, [(3, (.node (.leaf 2 6 0) (.leaf 5 3 0)))]),
-   (214, 72297307, 0, [(2, (.node (.leaf 2 1 0) (.node (.leaf 3 3 0) (.leaf 167 1 0))))]),
-   (215, 74245733, 522, [(2, (.node (.leaf 2 2 0) (.node (.leaf 11 1 0) (.leaf 17 1 0))))]),
-   (216, 74911831, 0, [(3, (.node (.node (.leaf 2 1 0) (.leaf 3 1 0)) (.node (.leaf 5 1 0) (.node (.leaf 7 1 0) (.leaf 233 1 0)))))]),
-   (217, 75773963, 190, [(2, (.node (.leaf 2 1 0) (.node (.leaf 11 1 0) (.leaf 227 1 0))))]),
-   (218, 78539843, 0, [(2, (.node (.leaf 2 1 0) (.leaf 39269921 1 183)))]),
-   (219, 79551809, 158, [(3, (.node (.leaf 2 6 0) (.leaf 7 1 0)))]),
-   (220, 79851953, 0, [(3, (.node (.leaf 2 4 0) (.node (.leaf 23 1 0) (.leaf 97 1 0))))]),
-   (221, 80379527, 1748, [(7, (.node (.leaf 2 1 0) (.node (.leaf 23 1 0) (.leaf 71 1 0))))]),
-   (222, 80505311, 1222, [(31, (.node (.leaf 2 1 0) (.node (.leaf 5 1 0) (.leaf 137 1 0))))]),
-   (223, 81318617, 972, [(3, (.node (.leaf 2 3 0) (.node (.leaf 17 1 0) (.leaf 23 1 0))))]),
-   (224, 81416563, 208, [(2, (.node (.leaf 2 1 0) (.node (.leaf 3 1 0) (.leaf 97 1 0))))]),
-   (225, 96215071, 1960, [(3, (.node (.node (.leaf 2 1 0) (.leaf 3 1 0)) (.node (.leaf 5 1 0) (.node (.leaf 7 1 0) (.leaf 17 1 0)))))]),
-   (226, 99224899, 4114, [(2, (.node (.node (.leaf 2 1 0) (.leaf 3 1 0)) (.node (.leaf 23 1 0) (.leaf 37 1 0))))]),
-   (227, 103949731, 352, [(2, (.node (.leaf 2 1 0) (.node (.leaf 3 4 0) (.leaf 5 1 0))))]),
-   (228, 104060611, 0, [(3, (.node (.node (.leaf 2 1 0) (.leaf 3 2 0)) (.node (.leaf 5 1 0) (.leaf 1156229 1 11))))]),
-   (229, 108692131, 0, [(2, (.node (.node (.leaf 2 1 0) (.leaf 3 1 0)) (.node (.leaf 5 1 0) (.leaf 3623071 1 64))))]),
-   (230, 109241413, 1414, [(2, (.node (.node (.leaf 2 2 0) (.leaf 3 1 0)) (.node (.leaf 7 1 0) (.leaf 19 1 0))))]),
-   (231, 111281047, 0, [(3, (.node (.leaf 2 1 0) (.node (.leaf 3 1 0) (.leaf 18546841 1 151))))]),
-   (232, 111959509, 165, [(2, (.node (.leaf 2 2 0) (.node (.leaf 3 1 0) (.leaf 89 1 0))))]),
-   (233, 114341089, 670, [(17, (.node (.leaf 2 5 0) (.node (.leaf 3 1 0) (.leaf 19 1 0))))]),
-   (234, 115968583, 250, [(3, (.node (.leaf 2 1 0) (.node (.leaf 3 2 0) (.leaf 31 1 0))))]),
-   (235, 116384501, 265, [(3, (.node (.leaf 2 2 0) (.leaf 5 3 0)))]),
-   (236, 116826377, 1622, [(3, (.node (.leaf 2 3 0) (.leaf 367 1 0)))]),
-   (237, 118720117, 0, [(2, (.node (.leaf 2 2 0) (.node (.leaf 3 2 0) (.leaf 3297781 1 62))))]),
-   (238, 120695929, 0, [(11, (.node (.leaf 2 3 0) (.node (.leaf 3 1 0) (.leaf 5028997 1 83))))]),
-   (239, 124401787, 0, [(2, (.node (.leaf 2 1 0) (.node (.leaf 3 1 0) (.leaf 20733631 1 158))))]),
-   (240, 124522183, 0, [(5, (.node (.leaf 2 1 0) (.node (.leaf 3 2 0) (.leaf 6917899 1 105))))]),
-   (241, 125504273, 0, [(3, (.node (.leaf 2 4 0) (.node (.leaf 19 1 0) (.leaf 43 1 0))))]),
-   (242, 132535703, 203, [(5, (.node (.leaf 2 1 0) (.node (.leaf 13 1 0) (.leaf 37 1 0))))]),
-   (243, 132703463, 0, [(5, (.node (.leaf 2 1 0) (.node (.leaf 17 1 0) (.leaf 1823 1 0))))]),
-   (244, 138682153, 2518, [(5, (.node (.leaf 2 3 0) (.node (.leaf 3 3 0) (.leaf 7 2 0))))]),
-   (245, 141233987, 0, [(2, (.node (.leaf 2 1 0) (.leaf 70616993 1 212)))]),
-   (246, 142382717, 980, [(2, (.node (.leaf 2 2 0) (.node (.leaf 7 1 0) (.leaf 409 1 0))))]),
-   (247, 153168941, 338, [(2, (.node (.leaf 2 2 0) (.node (.leaf 5 1 0) (.leaf 53 1 0))))]),
-   (248, 161640187, 0, [(2, (.node (.leaf 2 1 0) (.node (.leaf 3 1 0) (.leaf 26940031 1 164))))]),
-   (249, 171106807, 0, [(3, (.node (.node (.leaf 2 1 0) (.leaf 3 1 0)) (.node (.leaf 13 1 0) (.leaf 2193677 1 45))))]),
-   (250, 172401347, 183, [(2, (.node (.leaf 2 1 0) (.node (.leaf 13 1 0) (.leaf 29 1 0))))])]
-private def nodesChunk1 : List (ℕ × ℕ × ℕ × List (ℕ × PsTree)) :=
-  [(251, 173434441, 0, [(21, (.node (.node (.leaf 2 3 0) (.leaf 3 1 0)) (.node (.leaf 5 1 0) (.leaf 1445287 1 21))))]),
-   (252, 175982083, 0, [(2, (.node (.leaf 2 1 0) (.node (.leaf 3 1 0) (.leaf 29330347 1 171))))]),
-   (253, 178982651, 288, [(2, (.node (.node (.leaf 2 1 0) (.leaf 5 2 0)) (.node (.leaf 7 1 0) (.leaf 11 1 0))))]),
-   (254, 180927127, 2256, [(5, (.node (.leaf 2 1 0) (.node (.leaf 3 2 0) (.leaf 139 1 0))))]),
-   (255, 183618353, 0, [(3, (.node (.leaf 2 4 0) (.leaf 11476147 1 130)))]),
-   (256, 194562787, 0, [(2, (.node (.node (.leaf 2 1 0) (.leaf 3 1 0)) (.node (.leaf 11 1 0) (.leaf 463 1 0))))]),
-   (257, 197831443, 0, [(3, (.node (.leaf 2 1 0) (.node (.leaf 3 1 0) (.leaf 151 1 0))))]),
-   (258, 203265877, 790, [(2, (.node (.node (.leaf 2 2 0) (.leaf 3 1 0)) (.node (.leaf 11 1 0) (.leaf 19 1 0))))]),
-   (259, 207338969, 0, [(3, (.node (.leaf 2 3 0) (.node (.leaf 41 1 0) (.leaf 53 1 0))))]),
-   (260, 210518261, 0, [(2, (.node (.leaf 2 2 0) (.node (.leaf 5 1 0) (.leaf 10525913 1 126))))]),
-   (261, 246203141, 0, [(2, (.node (.node (.leaf 2 2 0) (.leaf 5 1 0)) (.node (.leaf 19 1 0) (.leaf 277 1 0))))]),
-   (262, 247780783, 0, [(3, (.node (.leaf 2 1 0) (.node (.leaf 3 5 0) (.leaf 509837 1 0))))]),
-   (263, 261162859, 0, [(2, (.node (.node (.leaf 2 1 0) (.leaf 3 1 0)) (.node (.leaf 11 1 0) (.leaf 3957013 1 72))))]),
-   (264, 264352541, 0, [(2, (.node (.leaf 2 2 0) (.node (.leaf 5 1 0) (.leaf 883 1 0))))]),
-   (265, 264456223, 664, [(13, (.node (.leaf 2 1 0) (.node (.leaf 3 1 0) (.leaf 1889 1 0))))]),
-   (266, 275053997, 0, [(3, (.node (.leaf 2 2 0) (.node (.leaf 7 1 0) (.leaf 2207 1 0))))]),
-   (267, 276879353, 0, [(3, (.node (.leaf 2 3 0) (.node (.leaf 31 1 0) (.leaf 1116449 1 9))))]),
-   (268, 287469619, 2896, [(3, (.node (.leaf 2 1 0) (.node (.leaf 3 1 0) (.leaf 1553 1 0))))]),
-   (269, 317984263, 2422, [(3, (.node (.leaf 2 1 0) (.node (.leaf 3 1 0) (.leaf 2003 1 0))))]),
-   (270, 318516241, 1432, [(11, (.node (.node (.leaf 2 4 0) (.leaf 3 1 0)) (.node (.leaf 5 1 0) (.leaf 7 1 0))))]),
-   (271, 320854901, 1670, [(2, (.node (.leaf 2 2 0) (.node (.leaf 5 2 0) (.leaf 19 1 0))))]),
-   (272, 339229393, 359, [(5, (.node (.leaf 2 4 0) (.node (.leaf 3 1 0) (.leaf 23 1 0))))]),
-   (273, 341110223, 0, [(5, (.node (.leaf 2 1 0) (.node (.leaf 107 1 0) (.leaf 653 1 0))))]),
-   (274, 346621673, 792, [(3, (.node (.leaf 2 3 0) (.leaf 1621 1 0)))]),
-   (275, 346874599, 0, [(7, (.node (.node (.leaf 2 1 0) (.leaf 3 2 0)) (.node (.leaf 7 1 0) (.leaf 1223 1 0))))]),
-   (276, 350856673, 0, [(5, (.node (.leaf 2 5 0) (.node (.leaf 3 1 0) (.leaf 3654757 1 65))))]),
-   (277, 361905721, 930, [(13, (.node (.node (.leaf 2 3 0) (.leaf 3 1 0)) (.node (.leaf 5 1 0) (.leaf 11 1 0))))]),
-   (278, 368541851, 7898, [(6, (.node (.leaf 2 1 0) (.node (.leaf 5 2 0) (.leaf 313 1 0))))]),
-   (279, 372002777, 0, [(3, (.node (.leaf 2 3 0) (.leaf 5591 1 0)))]),
-   (280, 373767187, 2242, [(2, (.node (.node (.leaf 2 1 0) (.leaf 3 1 0)) (.node (.leaf 13 1 0) (.leaf 31 1 0))))]),
-   (281, 376433179, 128, [(2, (.node (.leaf 2 1 0) (.node (.leaf 3 1 0) (.leaf 11 2 0))))]),
-   (282, 429964597, 2602, [(5, (.node (.leaf 2 2 0) (.node (.leaf 3 2 0) (.leaf 127 1 0))))]),
-   (283, 431513801, 1398, [(3, (.node (.leaf 2 3 0) (.node (.leaf 5 2 0) (.leaf 31 1 0))))]),
-   (284, 433783843, 0, [(2, (.node (.leaf 2 1 0) (.node (.leaf 3 1 0) (.leaf 72297307 1 214))))]),
-   (285, 454643779, 0, [(2, (.node (.leaf 2 1 0) (.node (.leaf 3 1 0) (.leaf 75773963 1 217))))]),
-   (286, 457364357, 0, [(2, (.node (.leaf 2 2 0) (.leaf 114341089 1 233)))]),
-   (287, 483958751, 916, [(11, (.node (.leaf 2 1 0) (.leaf 5 4 0)))]),
-   (288, 492523121, 0, [(3, (.node (.leaf 2 4 0) (.node (.leaf 5 1 0) (.leaf 6156539 1 94))))]),
-   (289, 494602873, 0, [(10, (.node (.leaf 2 3 0) (.node (.leaf 3 1 0) (.leaf 20608453 1 157))))]),
-   (290, 511480231, 137, [(3, (.node (.node (.leaf 2 1 0) (.leaf 3 1 0)) (.node (.leaf 5 1 0) (.leaf 37 1 0))))]),
-   (291, 522232517, 1448, [(2, (.node (.leaf 2 2 0) (.node (.leaf 13 1 0) (.leaf 109 1 0))))]),
-   (292, 554333183, 0, [(5, (.node (.leaf 2 1 0) (.node (.leaf 13 2 0) (.leaf 719 1 0))))]),
-   (293, 572772071, 13356, [(7, (.node (.node (.leaf 2 1 0) (.leaf 5 1 0)) (.node (.leaf 13 1 0) (.leaf 107 1 0))))]),
-   (294, 593134193, 0, [(3, (.node (.leaf 2 4 0) (.node (.leaf 7 1 0) (.leaf 1571 1 0))))]),
-   (295, 598116367, 0, [(3, (.node (.leaf 2 1 0) (.node (.leaf 3 3 0) (.leaf 11076229 1 127))))]),
-   (296, 657676933, 0, [(2, (.node (.node (.leaf 2 2 0) (.leaf 3 1 0)) (.node (.leaf 11 1 0) (.leaf 4982401 1 82))))]),
-   (297, 673521817, 2512, [(13, (.node (.leaf 2 3 0) (.node (.leaf 3 1 0) (.leaf 11 2 0))))]),
-   (298, 678300823, 2956, [(3, (.node (.leaf 2 1 0) (.node (.leaf 3 2 0) (.leaf 173 1 0))))]),
-   (299, 711933643, 0, [(2, (.node (.node (.leaf 2 1 0) (.leaf 3 2 0)) (.node (.leaf 7 2 0) (.leaf 807181 1 0))))]),
-   (300, 741601433, 747, [(3, (.node (.leaf 2 3 0) (.node (.leaf 11 1 0) (.leaf 13 1 0))))]),
-   (301, 801762053, 3348, [(2, (.node (.node (.leaf 2 2 0) (.leaf 7 1 0)) (.node (.leaf 13 1 0) (.leaf 31 1 0))))]),
-   (302, 824998619, 0, [(2, (.node (.leaf 2 1 0) (.leaf 14519 1 0)))]),
-   (303, 902241343, 0, [(3, (.node (.leaf 2 1 0) (.node (.leaf 3 4 0) (.leaf 5569391 1 87))))]),
-   (304, 918372811, 0, [(3, (.node (.node (.leaf 2 1 0) (.leaf 3 1 0)) (.node (.leaf 5 1 0) (.node (.leaf 17 1 0) (.leaf 1800731 1 36)))))]),
-   (305, 919710787, 0, [(2, (.node (.node (.leaf 2 1 0) (.leaf 3 1 0)) (.node (.leaf 61 1 0) (.leaf 887 1 0))))]),
-   (306, 938751059, 2632, [(2, (.node (.leaf 2 1 0) (.node (.leaf 7 1 0) (.leaf 199 1 0))))]),
-   (307, 942340513, 0, [(5, (.node (.leaf 2 5 0) (.node (.leaf 3 1 0) (.leaf 9816047 1 123))))]),
-   (308, 958223437, 0, [(2, (.node (.leaf 2 2 0) (.node (.leaf 3 1 0) (.leaf 79851953 1 220))))]),
-   (309, 1016282693, 1536, [(2, (.node (.leaf 2 2 0) (.node (.leaf 23 1 0) (.leaf 47 1 0))))]),
-   (310, 1025200573, 386, [(6, (.node (.leaf 2 2 0) (.node (.leaf 3 1 0) (.leaf 11 2 0))))]),
-   (311, 1040606647, 0, [(3, (.node (.leaf 2 1 0) (.node (.leaf 3 1 0) (.leaf 173434441 1 251))))]),
-   (312, 1056020351, 940, [(17, (.node (.node (.leaf 2 1 0) (.leaf 5 2 0)) (.node (.leaf 7 1 0) (.leaf 11 1 0))))]),
-   (313, 1065958753, 358, [(5, (.node (.leaf 2 5 0) (.node (.leaf 3 1 0) (.leaf 17 1 0))))]),
-   (314, 1074000589, 20646, [(2, (.node (.leaf 2 2 0) (.node (.leaf 3 1 0) (.leaf 2003 1 0))))]),
-   (315, 1119595091, 0, [(2, (.node (.leaf 2 1 0) (.node (.leaf 5 1 0) (.leaf 111959509 1 232))))]),
-   (316, 1121992649, 2536, [(3, (.node (.leaf 2 3 0) (.node (.leaf 7 1 0) (.leaf 47 1 0))))]),
-   (317, 1122565837, 0, [(2, (.node (.node (.leaf 2 2 0) (.leaf 3 1 0)) (.node (.leaf 7 1 0) (.leaf 13363879 1 138))))]),
-   (318, 1166763187, 0, [(2, (.node (.leaf 2 1 0) (.node (.leaf 3 2 0) (.leaf 64820177 1 202))))]),
-   (319, 1173574009, 0, [(7, (.node (.leaf 2 3 0) (.node (.leaf 3 4 0) (.leaf 1811071 1 37))))]),
-   (320, 1186988659, 0, [(3, (.node (.leaf 2 1 0) (.node (.leaf 3 1 0) (.leaf 197831443 1 257))))]),
-   (321, 1192210417, 1522, [(5, (.node (.leaf 2 4 0) (.node (.leaf 3 2 0) (.leaf 29 1 0))))]),
-   (322, 1206959291, 0, [(2, (.node (.leaf 2 1 0) (.node (.leaf 5 1 0) (.leaf 120695929 1 238))))]),
-   (323, 1226806429, 4488, [(2, (.node (.node (.leaf 2 2 0) (.leaf 3 1 0)) (.node (.leaf 17 1 0) (.leaf 41 1 0))))]),
-   (324, 1244999359, 4656, [(3, (.node (.node (.leaf 2 1 0) (.leaf 3 2 0)) (.node (.leaf 19 1 0) (.leaf 41 1 0))))]),
-   (325, 1252944533, 167, [(2, (.node (.leaf 2 2 0) (.node (.leaf 7 1 0) (.leaf 59 1 0))))]),
-   (326, 1261249069, 0, [(6, (.node (.node (.leaf 2 2 0) (.leaf 3 1 0)) (.node (.leaf 23 1 0) (.leaf 4569743 1 76))))]),
-   (327, 1263109567, 0, [(5, (.node (.leaf 2 1 0) (.node (.leaf 3 1 0) (.leaf 210518261 1 260))))]),
-   (328, 1300744013, 5904, [(2, (.node (.leaf 2 2 0) (.leaf 1571 1 0)))]),
-   (329, 1333641553, 0, [(5, (.node (.leaf 2 4 0) (.node (.leaf 3 1 0) (.leaf 27784199 1 168))))]),
-   (330, 1361848867, 4492, [(2, (.node (.node (.leaf 2 1 0) (.leaf 3 1 0)) (.node (.leaf 7 2 0) (.leaf 41 1 0))))]),
-   (331, 1413383869, 10372, [(2, (.node (.node (.leaf 2 2 0) (.leaf 3 2 0)) (.node (.leaf 13 1 0) (.leaf 31 1 0))))]),
-   (332, 1426101041, 6612, [(11, (.node (.node (.leaf 2 4 0) (.leaf 5 1 0)) (.node (.leaf 7 1 0) (.leaf 13 1 0))))]),
-   (333, 1486684699, 0, [(2, (.node (.leaf 2 1 0) (.node (.leaf 3 1 0) (.leaf 247780783 1 262))))]),
-   (334, 1487064847, 0, [(5, (.node (.leaf 2 1 0) (.node (.leaf 3 1 0) (.leaf 12841 1 0))))]),
-   (335, 1500716117, 0, [(2, (.node (.leaf 2 2 0) (.node (.leaf 67 1 0) (.leaf 5599687 1 88))))]),
-   (336, 1625512451, 0, [(6, (.node (.leaf 2 1 0) (.node (.leaf 5 2 0) (.leaf 32510249 1 177))))]),
-   (337, 1735135373, 0, [(2, (.node (.leaf 2 2 0) (.leaf 433783843 1 284)))]),
-   (338, 1783631477, 0, [(2, (.node (.leaf 2 2 0) (.node (.leaf 11 2 0) (.leaf 167 1 0))))]),
-   (339, 1832932523, 0, [(2, (.node (.leaf 2 1 0) (.node (.leaf 197 1 0) (.leaf 1319 1 0))))]),
-   (340, 1890932531, 0, [(2, (.node (.node (.leaf 2 1 0) (.leaf 5 1 0)) (.node (.leaf 29 1 0) (.leaf 6520457 1 100))))]),
-   (341, 1957543451, 0, [(2, (.node (.leaf 2 1 0) (.node (.leaf 5 2 0) (.leaf 39150869 1 181))))]),
-   (342, 2008588903, 1764, [(3, (.node (.leaf 2 1 0) (.node (.leaf 3 1 0) (.leaf 613 1 0))))]),
-   (343, 2239232167, 0, [(5, (.node (.leaf 2 1 0) (.node (.leaf 3 2 0) (.leaf 124401787 1 239))))]),
-   (344, 2242240309, 2236, [(14, (.node (.node (.leaf 2 2 0) (.leaf 3 2 0)) (.node (.leaf 7 1 0) (.leaf 11 1 0))))]),
-   (345, 2265314747, 1998, [(2, (.node (.leaf 2 1 0) (.leaf 1567 1 0)))]),
-   (346, 2293248481, 7906, [(35, (.node (.node (.leaf 2 5 0) (.leaf 3 1 0)) (.node (.leaf 5 1 0) (.leaf 43 1 0))))]),
-   (347, 2367605507, 3876, [(5, (.node (.node (.leaf 2 1 0) (.leaf 7 1 0)) (.node (.leaf 37 1 0) (.leaf 53 1 0))))]),
-   (348, 2370553589, 0, [(2, (.node (.leaf 2 2 0) (.node (.leaf 13 1 0) (.leaf 1721 1 0))))]),
-   (349, 2370785429, 0, [(3, (.node (.leaf 2 2 0) (.node (.leaf 11 2 0) (.leaf 4898317 1 81))))]),
-   (350, 2383266029, 0, [(2, (.node (.node (.leaf 2 2 0) (.leaf 11 1 0)) (.node (.leaf 13 1 0) (.leaf 439 1 0))))]),
-   (351, 2396018281, 2950, [(11, (.node (.node (.leaf 2 3 0) (.leaf 3 1 0)) (.node (.leaf 5 1 0) (.leaf 29 1 0))))]),
-   (352, 2424532507, 23494, [(2, (.node (.node (.leaf 2 1 0) (.leaf 3 1 0)) (.node (.leaf 11 1 0) (.node (.leaf 19 1 0) (.leaf 31 1 0)))))]),
-   (353, 2485213571, 0, [(2, (.node (.node (.leaf 2 1 0) (.leaf 5 1 0)) (.node (.leaf 7 1 0) (.leaf 1619 1 0))))]),
-   (354, 2632682233, 5842, [(5, (.node (.leaf 2 3 0) (.node (.leaf 3 2 0) (.leaf 109 1 0))))]),
-   (355, 2648521999, 462, [(3, (.node (.leaf 2 1 0) (.node (.leaf 3 2 0) (.leaf 239 1 0))))]),
-   (356, 2748264667, 0, [(3, (.node (.node (.leaf 2 1 0) (.leaf 3 1 0)) (.node (.leaf 7 2 0) (.leaf 9347839 1 121))))]),
-   (357, 2853656887, 3540, [(3, (.node (.leaf 2 1 0) (.node (.leaf 3 1 0) (.leaf 1229 1 0))))]),
-   (358, 2963019331, 6588, [(12, (.node (.node (.leaf 2 1 0) (.leaf 3 2 0)) (.node (.leaf 5 1 0) (.leaf 113 1 0))))]),
-   (359, 3084288149, 0, [(2, (.node (.leaf 2 2 0) (.node (.leaf 53 1 0) (.leaf 811 1 0))))]),
-   (360, 3239834113, 36648, [(5, (.node (.leaf 2 9 0) (.leaf 3 4 0)))]),
-   (361, 3341175979, 0, [(2, (.node (.node (.leaf 2 1 0) (.leaf 3 1 0)) (.node (.leaf 7 1 0) (.leaf 79551809 1 219))))]),
-   (362, 3348996817, 0, [(7, (.node (.node (.leaf 2 4 0) (.leaf 3 1 0)) (.node (.leaf 11 1 0) (.leaf 6342797 1 97))))]),
-   (363, 3406602541, 4588, [(10, (.node (.node (.leaf 2 2 0) (.leaf 3 1 0)) (.node (.leaf 5 1 0) (.leaf 11 2 0))))]),
-   (364, 3415736309, 0, [(2, (.node (.leaf 2 2 0) (.leaf 16619 1 0)))]),
-   (365, 3415827739, 12438, [(2, (.node (.leaf 2 1 0) (.node (.leaf 3 1 0) (.leaf 6389 1 0))))]),
-   (366, 3736427369, 28734, [(6, (.node (.leaf 2 3 0) (.node (.leaf 19 1 0) (.leaf 241 1 0))))]),
-   (367, 3769362053, 0, [(2, (.node (.leaf 2 2 0) (.leaf 942340513 1 307)))]),
-   (368, 3807493541, 0, [(2, (.node (.leaf 2 2 0) (.node (.leaf 5 1 0) (.leaf 6299 1 0))))]),
-   (369, 3958457309, 28554, [(2, (.node (.leaf 2 2 0) (.node (.leaf 13 1 0) (.leaf 613 1 0))))]),
-   (370, 4096049821, 8058, [(7, (.node (.node (.leaf 2 2 0) (.leaf 3 1 0)) (.node (.leaf 5 1 0) (.leaf 163 1 0))))]),
-   (371, 4123089199, 0, [(6, (.node (.leaf 2 1 0) (.node (.leaf 3 2 0) (.leaf 4801 1 0))))]),
-   (372, 4391205319, 0, [(3, (.node (.leaf 2 1 0) (.node (.leaf 3 3 0) (.leaf 81318617 1 223))))]),
-   (373, 4402606927, 405, [(5, (.node (.leaf 2 1 0) (.node (.leaf 3 1 0) (.leaf 17 2 0))))]),
-   (374, 4546742509, 1986, [(2, (.node (.node (.leaf 2 2 0) (.leaf 3 2 0)) (.node (.leaf 7 1 0) (.leaf 11 1 0))))]),
-   (375, 4582176569, 0, [(3, (.node (.leaf 2 3 0) (.leaf 572772071 1 293)))]),
-   (376, 4655264573, 5534, [(2, (.node (.leaf 2 2 0) (.node (.leaf 7 1 0) (.leaf 907 1 0))))]),
-   (377, 4667052749, 0, [(2, (.node (.leaf 2 2 0) (.leaf 1166763187 1 318)))]),
-   (378, 4735073197, 0, [(14, (.node (.node (.leaf 2 2 0) (.leaf 3 2 0)) (.node (.leaf 7 1 0) (.leaf 18789973 1 152))))]),
-   (379, 4741704509, 11276, [(2, (.node (.leaf 2 2 0) (.node (.leaf 29 1 0) (.leaf 547 1 0))))]),
-   (380, 4907225717, 0, [(2, (.node (.leaf 2 2 0) (.leaf 1226806429 1 323)))]),
-   (381, 5216115193, 0, [(5, (.node (.leaf 2 3 0) (.node (.leaf 3 1 0) (.leaf 3457 1 0))))]),
-   (382, 5346605923, 0, [(2, (.node (.node (.leaf 2 1 0) (.leaf 3 1 0)) (.node (.leaf 7 1 0) (.leaf 10391 1 0))))]),
-   (383, 5371890353, 0, [(3, (.node (.leaf 2 4 0) (.leaf 11689 1 0)))]),
-   (384, 5461956601, 318, [(7, (.node (.node (.leaf 2 3 0) (.leaf 3 1 0)) (.node (.leaf 5 2 0) (.leaf 19 1 0))))]),
-   (385, 5810311981, 4006, [(2, (.node (.node (.leaf 2 2 0) (.leaf 3 3 0)) (.node (.leaf 5 1 0) (.leaf 11 1 0))))]),
-   (386, 5889211021, 6210, [(2, (.node (.node (.leaf 2 2 0) (.leaf 3 2 0)) (.node (.leaf 5 1 0) (.leaf 7 2 0))))]),
-   (387, 6436619957, 0, [(2, (.node (.leaf 2 2 0) (.node (.leaf 13 1 0) (.leaf 5231 1 0))))]),
-   (388, 6711497449, 0, [(7, (.node (.node (.leaf 2 3 0) (.leaf 3 1 0)) (.node (.leaf 43 1 0) (.leaf 6503389 1 98))))]),
-   (389, 6827764277, 0, [(2, (.node (.leaf 2 2 0) (.node (.leaf 41 1 0) (.leaf 41632709 1 185))))]),
-   (390, 6831472619, 0, [(2, (.node (.leaf 2 1 0) (.leaf 3415736309 1 364)))]),
-   (391, 6961198201, 5326, [(14, (.node (.node (.leaf 2 3 0) (.leaf 3 1 0)) (.node (.leaf 5 2 0) (.leaf 11 1 0))))]),
-   (392, 7142231753, 0, [(3, (.node (.leaf 2 3 0) (.node (.leaf 227 1 0) (.leaf 3932947 1 71))))]),
-   (393, 7300483013, 532, [(2, (.node (.leaf 2 2 0) (.node (.leaf 19 1 0) (.leaf 31 1 0))))]),
-   (394, 7739362747, 0, [(5, (.node (.leaf 2 1 0) (.node (.leaf 3 2 0) (.leaf 429964597 1 282))))]),
-   (395, 7817495633, 0, [(3, (.node (.leaf 2 4 0) (.node (.leaf 43 1 0) (.leaf 11362639 1 129))))]),
-   (396, 7847691707, 0, [(2, (.node (.leaf 2 1 0) (.node (.leaf 937 1 0) (.leaf 4187669 1 75))))]),
-   (397, 8044020931, 35742, [(11, (.node (.node (.leaf 2 1 0) (.leaf 3 1 0)) (.node (.leaf 5 1 0) (.node (.leaf 11 1 0) (.leaf 167 1 0)))))]),
-   (398, 8069105563, 0, [(2, (.node (.node (.leaf 2 1 0) (.leaf 3 1 0)) (.node (.leaf 7 1 0) (.leaf 4517 1 0))))]),
-   (399, 8187039527, 0, [(5, (.node (.leaf 2 1 0) (.node (.leaf 149 1 0) (.leaf 27473287 1 166))))]),
-   (400, 8573298649, 0, [(7, (.node (.leaf 2 3 0) (.node (.leaf 3 1 0) (.leaf 4019 1 0))))]),
-   (401, 8652769087, 0, [(3, (.node (.node (.leaf 2 1 0) (.leaf 3 1 0)) (.node (.leaf 13 1 0) (.leaf 1933 1 0))))]),
-   (402, 9229726063, 0, [(3, (.node (.leaf 2 1 0) (.node (.leaf 3 3 0) (.leaf 12589 1 0))))]),
-   (403, 9583562011, 0, [(3, (.node (.node (.leaf 2 1 0) (.leaf 3 1 0)) (.node (.leaf 5 1 0) (.node (.leaf 11 1 0) (.leaf 3299 1 0)))))]),
-   (404, 10044934129, 0, [(7, (.node (.leaf 2 4 0) (.node (.leaf 3 2 0) (.leaf 69756487 1 209))))]),
-   (405, 10465481237, 0, [(2, (.node (.leaf 2 2 0) (.node (.leaf 7 1 0) (.leaf 373767187 1 280))))]),
-   (406, 10585618111, 0, [(3, (.node (.node (.leaf 2 1 0) (.leaf 3 3 0)) (.node (.leaf 5 1 0) (.leaf 39205993 1 182))))]),
-   (407, 10661537413, 0, [(2, (.node (.node (.leaf 2 2 0) (.leaf 3 3 0)) (.node (.leaf 19 1 0) (.leaf 139 1 0))))]),
-   (408, 10944831587, 0, [(2, (.node (.leaf 2 1 0) (.node (.leaf 13 1 0) (.leaf 12197 1 0))))]),
-   (409, 10954290847, 0, [(3, (.node (.node (.leaf 2 1 0) (.leaf 3 1 0)) (.node (.leaf 47 1 0) (.leaf 1229 1 0))))]),
-   (410, 10997595139, 0, [(3, (.node (.leaf 2 1 0) (.node (.leaf 3 1 0) (.leaf 1832932523 1 339))))]),
-   (411, 11537207789, 0, [(2, (.node (.leaf 2 2 0) (.node (.leaf 409 1 0) (.leaf 7052083 1 107))))]),
-   (412, 11549980667, 0, [(2, (.node (.leaf 2 1 0) (.node (.leaf 7 1 0) (.leaf 824998619 1 302))))]),
-   (413, 11760376423, 12864, [(3, (.node (.node (.leaf 2 1 0) (.leaf 3 1 0)) (.node (.leaf 23 1 0) (.leaf 223 1 0))))]),
-   (414, 12080683801, 0, [(29, (.node (.node (.leaf 2 3 0) (.leaf 3 2 0)) (.node (.leaf 5 2 0) (.leaf 6711491 1 103))))]),
-   (415, 12219672541, 36622, [(6, (.node (.node (.leaf 2 2 0) (.leaf 3 1 0)) (.node (.leaf 5 1 0) (.node (.leaf 19 1 0) (.leaf 37 1 0)))))]),
-   (416, 13361240353, 0, [(5, (.node (.leaf 2 5 0) (.node (.leaf 3 1 0) (.leaf 3229 1 0))))]),
-   (417, 13499644693, 0, [(2, (.node (.leaf 2 2 0) (.node (.leaf 3 1 0) (.leaf 30389 1 0))))]),
-   (418, 13618488671, 0, [(13, (.node (.leaf 2 1 0) (.node (.leaf 5 1 0) (.leaf 1361848867 1 330))))]),
-   (419, 13841323781, 1308, [(2, (.node (.leaf 2 2 0) (.node (.leaf 5 1 0) (.leaf 281 1 0))))]),
-   (420, 13861956821, 11340, [(2, (.node (.leaf 2 2 0) (.node (.leaf 5 1 0) (.leaf 601 1 0))))]),
-   (421, 13903047091, 3796, [(3, (.node (.node (.leaf 2 1 0) (.leaf 3 3 0)) (.node (.leaf 5 1 0) (.leaf 31 1 0))))]),
-   (422, 13917858641, 12530, [(3, (.node (.node (.leaf 2 4 0) (.leaf 5 1 0)) (.node (.leaf 7 1 0) (.leaf 29 1 0))))]),
-   (423, 14089243957, 0, [(5, (.node (.node (.leaf 2 2 0) (.leaf 3 1 0)) (.node (.leaf 47 1 0) (.leaf 373 1 0))))]),
-   (424, 14600966027, 0, [(2, (.node (.leaf 2 1 0) (.leaf 7300483013 1 393)))]),
-   (425, 15200040283, 0, [(3, (.node (.node (.leaf 2 1 0) (.leaf 3 1 0)) (.node (.leaf 7 1 0) (.leaf 361905721 1 277))))]),
-   (426, 15405672703, 0, [(5, (.node (.node (.leaf 2 1 0) (.leaf 3 1 0)) (.node (.leaf 7 1 0) (.leaf 4523 1 0))))]),
-   (427, 15617559791, 0, [(7, (.node (.node (.leaf 2 1 0) (.leaf 5 1 0)) (.node (.leaf 7 2 0) (.leaf 887 1 0))))]),
-   (428, 15754235593, 2368, [(5, (.node (.leaf 2 3 0) (.node (.leaf 3 1 0) (.leaf 643 1 0))))]),
-   (429, 16330286363, 5674, [(5, (.node (.leaf 2 1 0) (.node (.leaf 13 1 0) (.leaf 239 1 0))))]),
-   (430, 17325001843, 0, [(3, (.node (.node (.leaf 2 1 0) (.leaf 3 1 0)) (.node (.leaf 167 1 0) (.leaf 17290421 1 146))))]),
-   (431, 17778115987, 0, [(2, (.node (.leaf 2 1 0) (.node (.leaf 3 1 0) (.leaf 2963019331 1 358))))]),
-   (432, 17842528741, 0, [(2, (.node (.node (.leaf 2 2 0) (.leaf 3 1 0)) (.node (.leaf 5 1 0) (.node (.leaf 19 1 0) (.leaf 15651341 1 142)))))]),
-   (433, 17848595903, 7526, [(5, (.node (.leaf 2 1 0) (.node (.leaf 17 1 0) (.leaf 643 1 0))))]),
-   (434, 18062493181, 1632, [(2, (.node (.node (.leaf 2 2 0) (.leaf 3 1 0)) (.node (.leaf 5 1 0) (.leaf 181 1 0))))]),
-   (435, 18428310427, 0, [(2, (.node (.node (.leaf 2 1 0) (.leaf 3 1 0)) (.node (.leaf 41 1 0) (.leaf 74911831 1 216))))]),
-   (436, 19255224647, 0, [(5, (.node (.node (.leaf 2 1 0) (.leaf 7 1 0)) (.node (.leaf 43 1 0) (.leaf 3671 1 0))))]),
-   (437, 21646701227, 0, [(2, (.node (.leaf 2 1 0) (.node (.leaf 149 1 0) (.leaf 3769 1 0))))]),
-   (438, 26485219991, 0, [(19, (.node (.leaf 2 1 0) (.node (.leaf 5 1 0) (.leaf 2648521999 1 355))))]),
-   (439, 26799004109, 0, [(2, (.node (.leaf 2 2 0) (.node (.leaf 373 1 0) (.leaf 17961799 1 149))))]),
-   (440, 27806240323, 0, [(20, (.node (.node (.leaf 2 1 0) (.leaf 3 2 0)) (.node (.leaf 7 1 0) (.leaf 1583 1 0))))]),
-   (441, 29085451489, 150, [(22, (.node (.leaf 2 5 0) (.leaf 3 5 0)))]),
-   (442, 29139398459, 0, [(2, (.node (.leaf 2 1 0) (.node (.leaf 599 1 0) (.leaf 24323371 1 160))))]),
-   (443, 30221089783, 0, [(5, (.node (.node (.leaf 2 1 0) (.leaf 3 1 0)) (.node (.leaf 13 1 0) (.leaf 7529 1 0))))]),
-   (444, 30867520679, 0, [(7, (.node (.leaf 2 1 0) (.node (.leaf 41 1 0) (.leaf 376433179 1 281))))]),
-   (445, 31235119583, 0, [(5, (.node (.leaf 2 1 0) (.leaf 15617559791 1 427)))]),
-   (446, 32178690751, 0, [(3, (.node (.node (.leaf 2 1 0) (.leaf 3 1 0)) (.node (.leaf 5 3 0) (.leaf 42904921 1 187))))]),
-   (447, 35693031607, 0, [(5, (.node (.node (.leaf 2 1 0) (.leaf 3 1 0)) (.node (.leaf 97 1 0) (.leaf 61328233 1 200))))]),
-   (448, 35697191807, 0, [(5, (.node (.leaf 2 1 0) (.leaf 17848595903 1 433)))]),
-   (449, 35746339481, 877, [(3, (.node (.leaf 2 3 0) (.node (.leaf 5 1 0) (.leaf 127 1 0))))]),
-   (450, 37260718567, 0, [(3, (.node (.node (.leaf 2 1 0) (.leaf 3 1 0)) (.node (.leaf 23 1 0) (.leaf 5867 1 0))))]),
-   (451, 37588335991, 0, [(12, (.node (.node (.leaf 2 1 0) (.leaf 3 1 0)) (.node (.leaf 5 1 0) (.leaf 1252944533 1 325))))]),
-   (452, 37589037289, 0, [(7, (.node (.node (.leaf 2 3 0) (.leaf 3 1 0)) (.node (.leaf 11 1 0) (.leaf 142382717 1 246))))]),
-   (453, 37608959881, 0, [(17, (.node (.node (.leaf 2 3 0) (.leaf 3 3 0)) (.node (.leaf 5 1 0) (.leaf 34823111 1 178))))]),
-   (454, 37856204327, 0, [(5, (.node (.leaf 2 1 0) (.node (.leaf 241 1 0) (.leaf 78539843 1 218))))]),
-   (455, 38190077437, 0, [(5, (.node (.node (.leaf 2 2 0) (.leaf 3 1 0)) (.node (.leaf 7 1 0) (.leaf 454643779 1 285))))]),
-   (456, 38236699661, 0, [(2, (.node (.node (.leaf 2 2 0) (.leaf 5 1 0)) (.node (.leaf 97 1 0) (.leaf 1913 1 0))))]),
-   (457, 38488624247, 19036, [(5, (.node (.leaf 2 1 0) (.leaf 32173 1 0)))]),
-   (458, 41676826823, 3088, [(5, (.node (.leaf 2 1 0) (.leaf 1747 1 0)))]),
-   (459, 41764230427, 0, [(3, (.node (.node (.leaf 2 1 0) (.leaf 3 1 0)) (.node (.leaf 239 1 0) (.leaf 733 1 0))))]),
-   (460, 41767189207, 0, [(6, (.node (.leaf 2 1 0) (.node (.leaf 3 1 0) (.leaf 6961198201 1 391))))]),
-   (461, 42646149653, 0, [(2, (.node (.leaf 2 2 0) (.leaf 10661537413 1 407)))]),
-   (462, 43891930283, 0, [(2, (.node (.leaf 2 1 0) (.node (.leaf 37 1 0) (.leaf 593134193 1 294))))]),
-   (463, 46385568487, 2206, [(3, (.node (.leaf 2 1 0) (.node (.leaf 3 3 0) (.leaf 71 1 0))))]),
-   (464, 47371896541, 3876, [(10, (.node (.node (.leaf 2 2 0) (.leaf 3 2 0)) (.node (.leaf 5 1 0) (.leaf 79 1 0))))]),
-   (465, 48368279903, 1302, [(5, (.node (.leaf 2 1 0) (.leaf 6007 1 0)))]),
-   (466, 48626521301, 0, [(11, (.node (.node (.leaf 2 2 0) (.leaf 5 2 0)) (.node (.leaf 7 1 0) (.leaf 69466459 1 206))))]),
-   (467, 48627229741, 0, [(2, (.node (.node (.leaf 2 2 0) (.leaf 3 1 0)) (.node (.leaf 5 1 0) (.node (.leaf 23 1 0) (.leaf 35237123 1 179)))))]),
-   (468, 48759419129, 121166, [(6, (.node (.node (.leaf 2 3 0) (.leaf 7 1 0)) (.node (.leaf 31 1 0) (.leaf 97 1 0))))]),
-   (469, 48952254971, 17232, [(2, (.node (.node (.leaf 2 1 0) (.leaf 5 1 0)) (.node (.leaf 17 1 0) (.leaf 107 1 0))))]),
-   (470, 49595842123, 0, [(3, (.node (.node (.leaf 2 1 0) (.leaf 3 1 0)) (.node (.leaf 227 1 0) (.leaf 36413981 1 180))))]),
-   (471, 50523017119, 0, [(3, (.node (.node (.leaf 2 1 0) (.leaf 3 1 0)) (.node (.leaf 7 3 0) (.leaf 24549571 1 161))))]),
-   (472, 52771068743, 0, [(5, (.node (.leaf 2 1 0) (.node (.leaf 7 1 0) (.leaf 3769362053 1 367))))]),
-   (473, 54097113359, 0, [(7, (.node (.leaf 2 1 0) (.node (.leaf 29 1 0) (.leaf 13759 1 0))))]),
-   (474, 55437347129, 1601, [(3, (.node (.leaf 2 3 0) (.node (.leaf 19 1 0) (.leaf 47 1 0))))]),
-   (475, 57194505281, 52620, [(3, (.node (.node (.leaf 2 6 0) (.leaf 5 1 0)) (.node (.leaf 11 1 0) (.leaf 19 1 0))))]),
-   (476, 58653872819, 0, [(2, (.node (.leaf 2 1 0) (.node (.leaf 409 1 0) (.leaf 71704001 1 213))))]),
-   (477, 58957130437, 0, [(6, (.node (.node (.leaf 2 2 0) (.leaf 3 1 0)) (.node (.leaf 241 1 0) (.leaf 20386283 1 156))))]),
-   (478, 59604986323, 2877, [(2, (.node (.node (.leaf 2 1 0) (.leaf 3 3 0)) (.node (.leaf 7 1 0) (.leaf 17 1 0))))]),
-   (479, 65047829383, 33396, [(3, (.node (.leaf 2 1 0) (.node (.leaf 3 4 0) (.leaf 331 1 0))))]),
-   (480, 68576640673, 0, [(5, (.node (.node (.leaf 2 5 0) (.leaf 3 1 0)) (.node (.leaf 41 1 0) (.leaf 17422927 1 147))))]),
-   (481, 69820579747, 2044, [(3, (.node (.leaf 2 1 0) (.node (.leaf 3 4 0) (.leaf 31 1 0))))]),
-   (482, 72519071381, 0, [(2, (.node (.node (.leaf 2 2 0) (.leaf 5 1 0)) (.node (.leaf 7 1 0) (.leaf 2251 1 0))))]),
-   (483, 73318035247, 0, [(6, (.node (.leaf 2 1 0) (.node (.leaf 3 1 0) (.leaf 12219672541 1 415))))]),
-   (484, 74548894997, 0, [(2, (.node (.leaf 2 2 0) (.node (.leaf 907 1 0) (.leaf 1277 1 0))))]),
-   (485, 76473399323, 0, [(2, (.node (.leaf 2 1 0) (.leaf 38236699661 1 456)))]),
-   (486, 77108665871, 10966, [(19, (.node (.node (.leaf 2 1 0) (.leaf 5 1 0)) (.node (.leaf 23 1 0) (.leaf 67 1 0))))]),
-   (487, 78833685613, 0, [(2, (.node (.node (.leaf 2 2 0) (.leaf 3 1 0)) (.node (.leaf 11 1 0) (.node (.leaf 19 1 0) (.leaf 173 1 0)))))]),
-   (488, 80860690579, 55068, [(2, (.node (.leaf 2 1 0) (.node (.leaf 3 1 0) (.leaf 20297 1 0))))]),
-   (489, 81470851841, 7288, [(6, (.node (.leaf 2 8 0) (.node (.leaf 5 1 0) (.leaf 7 1 0))))]),
-   (490, 82487065301, 0, [(2, (.node (.leaf 2 2 0) (.node (.leaf 5 2 0) (.leaf 3229 1 0))))]),
-   (491, 83027456027, 0, [(2, (.node (.leaf 2 1 0) (.node (.leaf 37 1 0) (.leaf 1121992649 1 316))))]),
-   (492, 84966537379, 0, [(2, (.node (.node (.leaf 2 1 0) (.leaf 3 1 0)) (.node (.leaf 499 1 0) (.leaf 28378937 1 169))))]),
-   (493, 90858047179, 62736, [(2, (.node (.leaf 2 1 0) (.node (.leaf 3 1 0) (.leaf 45281 1 0))))]),
-   (494, 90921508729, 574, [(19, (.node (.leaf 2 3 0) (.node (.leaf 3 1 0) (.leaf 281 1 0))))]),
-   (495, 95410354261, 8430, [(2, (.node (.node (.leaf 2 2 0) (.leaf 3 1 0)) (.node (.leaf 5 1 0) (.node (.leaf 13 1 0) (.leaf 17 1 0)))))]),
-   (496, 101638462283, 0, [(2, (.node (.node (.leaf 2 1 0) (.leaf 7 1 0)) (.node (.leaf 137 1 0) (.leaf 52991899 1 196))))]),
-   (497, 102829749497, 3088, [(3, (.node (.leaf 2 3 0) (.leaf 3967 1 0)))]),
-   (498, 103003984529, 189, [(3, (.node (.leaf 2 4 0) (.leaf 509 1 0)))]),
-   (499, 103950011059, 0, [(2, (.node (.leaf 2 1 0) (.node (.leaf 3 1 0) (.leaf 17325001843 1 430))))]),
-   (500, 105193802111, 0, [(13, (.node (.node (.leaf 2 1 0) (.leaf 5 1 0)) (.node (.leaf 23 1 0) (.leaf 457364357 1 286))))])]
-private def nodesChunk2 : List (ℕ × ℕ × ℕ × List (ℕ × PsTree)) :=
-  [(501, 106723867853, 0, [(2, (.node (.node (.leaf 2 2 0) (.leaf 7 1 0)) (.node (.leaf 53 1 0) (.leaf 3259 1 0))))]),
-   (502, 108056089699, 9630, [(14, (.node (.leaf 2 1 0) (.node (.leaf 3 1 0) (.leaf 2161 1 0))))]),
-   (503, 109004172259, 0, [(3, (.node (.node (.leaf 2 1 0) (.leaf 3 1 0)) (.node (.leaf 131 1 0) (.leaf 138682153 1 244))))]),
-   (504, 110928642697, 0, [(5, (.node (.leaf 2 3 0) (.node (.leaf 3 5 0) (.leaf 57062059 1 199))))]),
-   (505, 112739327863, 0, [(3, (.node (.node (.leaf 2 1 0) (.leaf 3 1 0)) (.node (.leaf 7 1 0) (.node (.leaf 43 1 0) (.leaf 563 1 0)))))]),
-   (506, 113385294541, 7876, [(14, (.node (.node (.leaf 2 2 0) (.leaf 3 2 0)) (.node (.leaf 5 1 0) (.node (.leaf 7 1 0) (.leaf 37 1 0)))))]),
-   (507, 114389010563, 0, [(2, (.node (.leaf 2 1 0) (.leaf 57194505281 1 475)))]),
-   (508, 122192623583, 5758, [(5, (.node (.leaf 2 1 0) (.leaf 6359 1 0)))]),
-   (509, 122527667683, 5500, [(3, (.node (.node (.leaf 2 1 0) (.leaf 3 3 0)) (.node (.leaf 7 1 0) (.leaf 37 1 0))))]),
-   (510, 126902570419, 0, [(2, (.node (.node (.leaf 2 1 0) (.leaf 3 2 0)) (.node (.leaf 13 1 0) (.leaf 1889 1 0))))]),
-   (511, 126902698577, 0, [(3, (.node (.leaf 2 4 0) (.node (.leaf 67 1 0) (.leaf 373 1 0))))]),
-   (512, 126989934619, 0, [(3, (.node (.node (.leaf 2 1 0) (.leaf 3 1 0)) (.node (.leaf 17 1 0) (.leaf 1244999359 1 324))))]),
-   (513, 127550251769, 0, [(3, (.node (.leaf 2 3 0) (.node (.leaf 47 1 0) (.leaf 339229393 1 272))))]),
-   (514, 128096667827, 0, [(2, (.node (.leaf 2 1 0) (.node (.leaf 431 1 0) (.leaf 569 1 0))))]),
-   (515, 132093724579, 13894, [(3, (.node (.node (.leaf 2 1 0) (.leaf 3 1 0)) (.node (.leaf 53 1 0) (.leaf 151 1 0))))]),
-   (516, 132639856757, 0, [(3, (.node (.node (.leaf 2 2 0) (.leaf 11 1 0)) (.node (.leaf 29 1 0) (.leaf 103949731 1 227))))]),
-   (517, 135948478163, 66620, [(5, (.node (.leaf 2 1 0) (.node (.leaf 7 2 0) (.leaf 739 1 0))))]),
-   (518, 140010222727, 10846, [(5, (.node (.node (.leaf 2 1 0) (.leaf 3 2 0)) (.node (.leaf 11 1 0) (.leaf 97 1 0))))]),
-   (519, 143547928081, 0, [(21, (.node (.node (.leaf 2 4 0) (.leaf 3 1 0)) (.node (.leaf 5 1 0) (.leaf 598116367 1 295))))]),
-   (520, 144296326817, 138134, [(3, (.node (.leaf 2 5 0) (.leaf 9907 1 0)))]),
-   (521, 147265368469, 0, [(11, (.node (.node (.leaf 2 2 0) (.leaf 3 1 0)) (.node (.leaf 389 1 0) (.leaf 31547851 1 176))))]),
-   (522, 147267228967, 75676, [(6, (.node (.node (.leaf 2 1 0) (.leaf 3 1 0)) (.node (.leaf 11 1 0) (.node (.leaf 13 1 0) (.leaf 103 1 0)))))]),
-   (523, 153908057497, 0, [(5, (.node (.node (.leaf 2 3 0) (.leaf 3 1 0)) (.node (.leaf 59 1 0) (.leaf 108692131 1 229))))]),
-   (524, 157542355931, 0, [(2, (.node (.leaf 2 1 0) (.node (.leaf 5 1 0) (.leaf 15754235593 1 428))))]),
-   (525, 163109950187, 28048, [(2, (.node (.leaf 2 1 0) (.node (.leaf 137 1 0) (.leaf 173 1 0))))]),
-   (526, 170491476877, 0, [(2, (.node (.node (.leaf 2 2 0) (.leaf 3 1 0)) (.node (.leaf 7 1 0) (.node (.leaf 29 1 0) (.leaf 69988291 1 210)))))]),
-   (527, 173346989239, 0, [(3, (.node (.node (.leaf 2 1 0) (.leaf 3 2 0)) (.node (.leaf 139 1 0) (.leaf 821 1 0))))]),
-   (528, 175044797393, 13410, [(3, (.node (.leaf 2 4 0) (.leaf 2207 1 0)))]),
-   (529, 175402997981, 0, [(2, (.node (.node (.leaf 2 2 0) (.leaf 5 1 0)) (.node (.leaf 7 2 0) (.leaf 178982651 1 253))))]),
-   (530, 177521871203, 0, [(2, (.node (.leaf 2 1 0) (.node (.leaf 13 1 0) (.leaf 6827764277 1 389))))]),
-   (531, 182872970659, 0, [(2, (.node (.node (.leaf 2 1 0) (.leaf 3 2 0)) (.node (.leaf 7 2 0) (.leaf 207338969 1 259))))]),
-   (532, 188231872817, 0, [(3, (.node (.leaf 2 4 0) (.node (.leaf 13 2 0) (.leaf 69612379 1 208))))]),
-   (533, 188561578969, 3726, [(17, (.node (.leaf 2 3 0) (.node (.leaf 3 5 0) (.leaf 7 1 0))))]),
-   (534, 195069818183, 0, [(5, (.node (.leaf 2 1 0) (.node (.leaf 137 1 0) (.leaf 711933643 1 299))))]),
-   (535, 197922865451, 0, [(2, (.node (.leaf 2 1 0) (.node (.leaf 5 2 0) (.leaf 3958457309 1 369))))]),
-   (536, 200083849709, 0, [(2, (.node (.leaf 2 2 0) (.node (.leaf 19 1 0) (.leaf 2632682233 1 354))))]),
-   (537, 201392787751, 22320, [(11, (.node (.node (.leaf 2 1 0) (.leaf 3 1 0)) (.node (.leaf 5 3 0) (.node (.leaf 7 1 0) (.leaf 11 1 0)))))]),
-   (538, 204471517487, 48358, [(5, (.node (.leaf 2 1 0) (.leaf 153941 1 0)))]),
-   (539, 210577457141, 8022, [(2, (.node (.node (.leaf 2 2 0) (.leaf 5 1 0)) (.node (.leaf 19 1 0) (.leaf 41 1 0))))]),
-   (540, 215346191897, 64176, [(3, (.node (.leaf 2 3 0) (.node (.leaf 11 1 0) (.leaf 881 1 0))))]),
-   (541, 218260105303, 0, [(3, (.node (.node (.leaf 2 1 0) (.leaf 3 1 0)) (.node (.leaf 211 1 0) (.leaf 172401347 1 250))))]),
-   (542, 225333265739, 0, [(2, (.node (.node (.leaf 2 1 0) (.leaf 7 1 0)) (.node (.leaf 191 1 0) (.leaf 8179 1 0))))]),
-   (543, 229413508997, 244904, [(5, (.node (.node (.leaf 2 2 0) (.leaf 7 1 0)) (.node (.leaf 37 1 0) (.leaf 359 1 0))))]),
-   (544, 235828521749, 0, [(2, (.node (.leaf 2 2 0) (.leaf 58957130437 1 477)))]),
-   (545, 246578478871, 26058, [(3, (.node (.node (.leaf 2 1 0) (.leaf 3 1 0)) (.node (.leaf 5 1 0) (.leaf 4111 1 0))))]),
-   (546, 258247452817, 11746, [(10, (.node (.leaf 2 4 0) (.node (.leaf 3 2 0) (.leaf 139 1 0))))]),
-   (547, 260783856323, 5143, [(2, (.node (.leaf 2 1 0) (.node (.leaf 11 2 0) (.leaf 31 1 0))))]),
-   (548, 263848133573, 0, [(2, (.node (.leaf 2 2 0) (.node (.leaf 47 1 0) (.leaf 15473 1 0))))]),
-   (549, 265235493113, 0, [(3, (.node (.leaf 2 3 0) (.node (.leaf 251 1 0) (.leaf 277 1 0))))]),
-   (550, 268782805409, 69012, [(3, (.node (.leaf 2 5 0) (.node (.leaf 13 1 0) (.leaf 541 1 0))))]),
-   (551, 273322015327, 0, [(3, (.node (.node (.leaf 2 1 0) (.leaf 3 2 0)) (.node (.leaf 139 1 0) (.leaf 109241413 1 230))))]),
-   (552, 277451728199, 26496, [(7, (.node (.leaf 2 1 0) (.node (.leaf 17 2 0) (.leaf 83 1 0))))]),
-   (553, 281778994261, 0, [(2, (.node (.node (.leaf 2 2 0) (.leaf 3 2 0)) (.node (.leaf 5 1 0) (.node (.leaf 23 1 0) (.leaf 137 1 0)))))]),
-   (554, 282536354147, 7384, [(2, (.node (.leaf 2 1 0) (.node (.leaf 17 1 0) (.leaf 349 1 0))))]),
-   (555, 286366967867, 165940, [(2, (.node (.leaf 2 1 0) (.node (.leaf 7 2 0) (.leaf 3461 1 0))))]),
-   (556, 288816593101, 64570, [(2, (.node (.node (.leaf 2 2 0) (.leaf 3 1 0)) (.node (.leaf 5 2 0) (.node (.leaf 7 1 0) (.leaf 241 1 0)))))]),
-   (557, 291905023667, 210686, [(2, (.node (.node (.leaf 2 1 0) (.leaf 31 1 0)) (.node (.leaf 59 1 0) (.leaf 67 1 0))))]),
-   (558, 298904179103, 0, [(10, (.node (.leaf 2 1 0) (.node (.leaf 23 1 0) (.leaf 13687 1 0))))]),
-   (559, 306775865813, 0, [(2, (.node (.leaf 2 2 0) (.node (.leaf 13 1 0) (.leaf 62921 1 0))))]),
-   (560, 312172471613, 5317, [(2, (.node (.leaf 2 2 0) (.leaf 1933 1 0)))]),
-   (561, 314939289563, 257476, [(2, (.node (.leaf 2 1 0) (.node (.leaf 401 1 0) (.leaf 421 1 0))))]),
-   (562, 325610573843, 374408, [(2, (.node (.leaf 2 1 0) (.node (.leaf 233 1 0) (.leaf 887 1 0))))]),
-   (563, 338093314319, 0, [(13, (.node (.leaf 2 1 0) (.node (.leaf 41 1 0) (.leaf 4123089199 1 371))))]),
-   (564, 350089594787, 0, [(2, (.node (.leaf 2 1 0) (.leaf 175044797393 1 528)))]),
-   (565, 354979111561, 54928, [(19, (.node (.node (.leaf 2 3 0) (.leaf 3 1 0)) (.node (.leaf 5 1 0) (.leaf 487 1 0))))]),
-   (566, 367679191871, 0, [(19, (.node (.node (.leaf 2 1 0) (.leaf 5 1 0)) (.node (.leaf 199 1 0) (.leaf 383 1 0))))]),
-   (567, 368861246797, 0, [(2, (.node (.node (.leaf 2 2 0) (.leaf 3 1 0)) (.node (.leaf 7 1 0) (.leaf 4391205319 1 372))))]),
-   (568, 381731678969, 0, [(3, (.node (.leaf 2 3 0) (.node (.leaf 31 1 0) (.leaf 12583 1 0))))]),
-   (569, 405734958407, 0, [(5, (.node (.leaf 2 1 0) (.node (.leaf 101 1 0) (.leaf 2008588903 1 342))))]),
-   (570, 409518172769, 226344, [(3, (.node (.leaf 2 5 0) (.leaf 10427 1 0)))]),
-   (571, 409888357141, 0, [(2, (.node (.node (.leaf 2 2 0) (.leaf 3 1 0)) (.node (.leaf 5 1 0) (.leaf 6831472619 1 390))))]),
-   (572, 424951046957, 241182, [(2, (.node (.leaf 2 2 0) (.node (.leaf 83 1 0) (.leaf 1019 1 0))))]),
-   (573, 430584240661, 0, [(2, (.node (.node (.leaf 2 2 0) (.leaf 3 1 0)) (.node (.leaf 5 1 0) (.node (.leaf 7 1 0) (.leaf 1025200573 1 310)))))]),
-   (574, 445485388837, 3633, [(2, (.node (.leaf 2 2 0) (.node (.leaf 3 1 0) (.leaf 953 1 0))))]),
-   (575, 450666531479, 0, [(13, (.node (.leaf 2 1 0) (.leaf 225333265739 1 542)))]),
-   (576, 468781566731, 35796, [(2, (.node (.leaf 2 1 0) (.node (.leaf 5 1 0) (.leaf 4289 1 0))))]),
-   (577, 483287763997, 7781, [(5, (.node (.leaf 2 2 0) (.node (.leaf 3 2 0) (.leaf 233 1 0))))]),
-   (578, 490110670733, 0, [(2, (.node (.leaf 2 2 0) (.leaf 122527667683 1 509)))]),
-   (579, 521567712647, 0, [(5, (.node (.leaf 2 1 0) (.leaf 260783856323 1 547)))]),
-   (580, 524347833697, 0, [(10, (.node (.leaf 2 5 0) (.node (.leaf 3 1 0) (.leaf 5461956601 1 384))))]),
-   (581, 528534176591, 1496, [(11, (.node (.node (.leaf 2 1 0) (.leaf 5 1 0)) (.node (.leaf 7 1 0) (.leaf 821 1 0))))]),
-   (582, 528736960061, 0, [(2, (.node (.node (.leaf 2 2 0) (.leaf 5 1 0)) (.node (.leaf 83 1 0) (.leaf 318516241 1 270))))]),
-   (583, 532772230973, 0, [(2, (.node (.leaf 2 2 0) (.node (.leaf 139 1 0) (.leaf 958223437 1 308))))]),
-   (584, 540281210221, 94566, [(6, (.node (.node (.leaf 2 2 0) (.leaf 3 2 0)) (.node (.leaf 5 1 0) (.node (.leaf 17 1 0) (.leaf 61 1 0)))))]),
-   (585, 554903456399, 0, [(13, (.node (.leaf 2 1 0) (.leaf 277451728199 1 552)))]),
-   (586, 555696329501, 490520, [(3, (.node (.node (.leaf 2 2 0) (.leaf 5 3 0)) (.node (.leaf 13 1 0) (.leaf 83 1 0))))]),
-   (587, 566713229143, 0, [(5, (.node (.node (.leaf 2 1 0) (.leaf 3 1 0)) (.node (.leaf 431 1 0) (.leaf 1723 1 0))))]),
-   (588, 570319177243, 0, [(2, (.node (.node (.leaf 2 1 0) (.leaf 3 1 0)) (.node (.leaf 67 1 0) (.leaf 13751 1 0))))]),
-   (589, 571874947229, 0, [(2, (.node (.leaf 2 2 0) (.node (.leaf 13 1 0) (.leaf 10997595139 1 410))))]),
-   (590, 590549240893, 0, [(2, (.node (.node (.leaf 2 2 0) (.leaf 3 1 0)) (.node (.leaf 13 1 0) (.leaf 22943 1 0))))]),
-   (591, 593129099971, 118362, [(2, (.node (.node (.leaf 2 1 0) (.leaf 3 2 0)) (.node (.leaf 5 1 0) (.node (.leaf 11 1 0) (.leaf 521 1 0)))))]),
-   (592, 599649321157, 0, [(2, (.node (.node (.leaf 2 2 0) (.leaf 3 1 0)) (.node (.leaf 67 1 0) (.leaf 3329 1 0))))]),
-   (593, 622293030607, 0, [(5, (.node (.node (.leaf 2 1 0) (.leaf 3 1 0)) (.node (.leaf 13 1 0) (.node (.leaf 23 1 0) (.leaf 346874599 1 275)))))]),
-   (594, 628209822679, 0, [(21, (.node (.node (.leaf 2 1 0) (.leaf 3 1 0)) (.node (.leaf 179 1 0) (.leaf 23993 1 0))))]),
-   (595, 636640362679, 0, [(15, (.node (.node (.leaf 2 1 0) (.leaf 3 1 0)) (.node (.leaf 89 1 0) (.leaf 1192210417 1 321))))]),
-   (596, 645535616237, 10546, [(2, (.node (.node (.leaf 2 2 0) (.leaf 7 1 0)) (.node (.leaf 17 1 0) (.leaf 31 1 0))))]),
-   (597, 653421254569, 10212, [(7, (.node (.leaf 2 3 0) (.node (.leaf 3 1 0) (.leaf 499 1 0))))]),
-   (598, 695137362013, 0, [(2, (.node (.node (.leaf 2 2 0) (.leaf 3 2 0)) (.node (.leaf 19 1 0) (.leaf 1016282693 1 309))))]),
-   (599, 763463357939, 0, [(2, (.node (.leaf 2 1 0) (.leaf 381731678969 1 568)))]),
-   (600, 763463389973, 0, [(2, (.node (.leaf 2 2 0) (.node (.leaf 41 1 0) (.leaf 4655264573 1 376))))]),
-   (601, 773813340161, 6746, [(3, (.node (.leaf 2 11 0) (.leaf 5 1 0)))]),
-   (602, 824031876233, 0, [(3, (.node (.leaf 2 3 0) (.leaf 103003984529 1 498)))]),
-   (603, 833009212447, 12912, [(5, (.node (.node (.leaf 2 1 0) (.leaf 3 1 0)) (.node (.leaf 73 1 0) (.leaf 103 1 0))))]),
-   (604, 837276328799, 82908, [(7, (.node (.node (.leaf 2 1 0) (.leaf 7 1 0)) (.node (.leaf 13 1 0) (.leaf 503 1 0))))]),
-   (605, 878546761571, 154672, [(6, (.node (.leaf 2 1 0) (.node (.leaf 5 1 0) (.leaf 51599 1 0))))]),
-   (606, 880845445769, 96456, [(3, (.node (.leaf 2 3 0) (.leaf 22777 1 0)))]),
-   (607, 917680791877, 0, [(2, (.node (.leaf 2 2 0) (.node (.leaf 3 1 0) (.leaf 76473399323 1 485))))]),
-   (608, 939088351741, 0, [(10, (.node (.node (.leaf 2 2 0) (.node (.leaf 3 1 0) (.leaf 5 1 0))) (.node (.leaf 7 1 0) (.node (.leaf 11 1 0) (.leaf 203265877 1 258)))))]),
-   (609, 953372516311, 0, [(13, (.node (.node (.leaf 2 1 0) (.leaf 3 2 0)) (.node (.leaf 5 1 0) (.node (.leaf 23 1 0) (.leaf 9787 1 0)))))]),
-   (610, 1053880688279, 51872, [(11, (.node (.node (.leaf 2 1 0) (.leaf 11 1 0)) (.node (.leaf 173 1 0) (.leaf 263 1 0))))]),
-   (611, 1053900610871, 0, [(11, (.node (.node (.leaf 2 1 0) (.leaf 5 1 0)) (.node (.leaf 23 1 0) (.leaf 4582176569 1 375))))]),
-   (612, 1079427095399, 0, [(7, (.node (.leaf 2 1 0) (.node (.leaf 17 1 0) (.leaf 134921 1 0))))]),
-   (613, 1108007128099, 0, [(7, (.node (.node (.leaf 2 1 0) (.leaf 3 2 0)) (.node (.leaf 13 1 0) (.leaf 4735073197 1 378))))]),
-   (614, 1146272669929, 0, [(22, (.node (.node (.leaf 2 3 0) (.leaf 3 2 0)) (.node (.leaf 79 1 0) (.leaf 587 1 0))))]),
-   (615, 1186822478423, 0, [(5, (.node (.node (.leaf 2 1 0) (.leaf 7 1 0)) (.node (.leaf 17 1 0) (.node (.leaf 43 1 0) (.leaf 115968583 1 234)))))]),
-   (616, 1239808309577, 18438, [(3, (.node (.leaf 2 3 0) (.node (.leaf 23 1 0) (.leaf 113 1 0))))]),
-   (617, 1329401737711, 0, [(3, (.node (.node (.leaf 2 1 0) (.leaf 3 2 0)) (.node (.leaf 5 1 0) (.node (.leaf 61 1 0) (.leaf 223 1 0)))))]),
-   (618, 1350482008943, 69080, [(5, (.node (.leaf 2 1 0) (.node (.leaf 11 1 0) (.leaf 5711 1 0))))]),
-   (619, 1526926715879, 0, [(11, (.node (.leaf 2 1 0) (.leaf 763463357939 1 599)))]),
-   (620, 1526926779947, 0, [(2, (.node (.leaf 2 1 0) (.leaf 763463389973 1 600)))]),
-   (621, 1546393199107, 0, [(2, (.node (.node (.leaf 2 1 0) (.leaf 3 1 0)) (.node (.leaf 7 1 0) (.leaf 92243 1 0))))]),
-   (622, 1557318125653, 23272, [(2, (.node (.node (.leaf 2 2 0) (.leaf 3 1 0)) (.node (.leaf 23 1 0) (.leaf 89 1 0))))]),
-   (623, 1557622859027, 80034, [(5, (.node (.leaf 2 1 0) (.node (.leaf 13 1 0) (.leaf 3313 1 0))))]),
-   (624, 1583088801439, 0, [(3, (.node (.leaf 2 1 0) (.node (.leaf 3 1 0) (.leaf 263848133573 1 548))))]),
-   (625, 1598912666927, 37744, [(5, (.node (.leaf 2 1 0) (.leaf 209701 1 0)))]),
-   (626, 1600587558107, 6153, [(2, (.node (.leaf 2 1 0) (.leaf 5987 1 0)))]),
-   (627, 1616303452579, 5880, [(2, (.node (.node (.leaf 2 1 0) (.leaf 3 1 0)) (.node (.leaf 73 1 0) (.leaf 109 1 0))))]),
-   (628, 1643540801941, 137500, [(2, (.node (.node (.leaf 2 2 0) (.leaf 3 2 0)) (.node (.leaf 5 1 0) (.leaf 2113 1 0))))]),
-   (629, 1649741306021, 0, [(2, (.node (.leaf 2 2 0) (.node (.leaf 5 1 0) (.leaf 82487065301 1 490))))]),
-   (630, 1674182680591, 0, [(3, (.node (.node (.leaf 2 1 0) (.node (.leaf 3 1 0) (.leaf 5 1 0))) (.node (.leaf 7 1 0) (.node (.leaf 23 1 0) (.leaf 346621673 1 274)))))]),
-   (631, 1674552657599, 0, [(17, (.node (.leaf 2 1 0) (.leaf 837276328799 1 604)))]),
-   (632, 1722769535177, 0, [(3, (.node (.leaf 2 3 0) (.leaf 215346191897 1 540)))]),
-   (633, 1839045720857, 82018, [(3, (.node (.leaf 2 3 0) (.leaf 117329 1 0)))]),
-   (634, 1897296130127, 0, [(5, (.node (.leaf 2 1 0) (.node (.leaf 71 1 0) (.leaf 13361240353 1 416))))]),
-   (635, 1908868040999, 0, [(23, (.node (.leaf 2 1 0) (.node (.leaf 241 1 0) (.leaf 4523 1 0))))]),
-   (636, 1917615017777, 0, [(3, (.node (.leaf 2 4 0) (.node (.leaf 313 1 0) (.leaf 2341 1 0))))]),
-   (637, 1938540011599, 730762, [(3, (.node (.leaf 2 1 0) (.node (.leaf 3 2 0) (.leaf 59671 1 0))))]),
-   (638, 1994910234463, 2801, [(3, (.node (.node (.leaf 2 1 0) (.leaf 3 2 0)) (.node (.leaf 19 1 0) (.leaf 41 1 0))))]),
-   (639, 2105220566851, 0, [(2, (.node (.node (.leaf 2 1 0) (.leaf 3 1 0)) (.node (.leaf 5 2 0) (.node (.leaf 29 1 0) (.leaf 483958751 1 287)))))]),
-   (640, 2105225373619, 534916, [(3, (.node (.leaf 2 1 0) (.node (.leaf 3 3 0) (.leaf 22369 1 0))))]),
-   (641, 2160824200433, 0, [(3, (.node (.leaf 2 4 0) (.node (.leaf 491 1 0) (.leaf 275053997 1 266))))]),
-   (642, 2485306196843, 0, [(2, (.node (.leaf 2 1 0) (.node (.leaf 7 1 0) (.leaf 177521871203 1 530))))]),
-   (643, 2533821878657, 18672, [(3, (.node (.leaf 2 7 0) (.leaf 211 1 0)))]),
-   (644, 2592871737037, 0, [(11, (.node (.node (.leaf 2 2 0) (.leaf 3 1 0)) (.node (.leaf 7 1 0) (.leaf 30867520679 1 444))))]),
-   (645, 2599606836193, 0, [(5, (.node (.node (.leaf 2 5 0) (.leaf 3 1 0)) (.node (.leaf 79 1 0) (.leaf 271 1 0))))]),
-   (646, 2660633047489, 0, [(23, (.node (.node (.leaf 2 6 0) (.leaf 3 1 0)) (.node (.leaf 13 1 0) (.leaf 1065958753 1 313))))]),
-   (647, 2703221009431, 87492, [(13, (.node (.node (.leaf 2 1 0) (.leaf 3 1 0)) (.node (.leaf 5 1 0) (.node (.leaf 19 1 0) (.leaf 953 1 0)))))]),
-   (648, 2764557076283, 14824, [(2, (.node (.leaf 2 1 0) (.node (.leaf 59 1 0) (.leaf 223 1 0))))]),
-   (649, 2896035951481, 0, [(11, (.node (.node (.leaf 2 3 0) (.leaf 3 1 0)) (.node (.leaf 5 1 0) (.node (.leaf 7 2 0) (.leaf 492523121 1 288)))))]),
-   (650, 2996339731351, 0, [(15, (.node (.node (.leaf 2 1 0) (.leaf 3 1 0)) (.node (.leaf 5 2 0) (.node (.leaf 7 1 0) (.leaf 2853656887 1 357)))))]),
-   (651, 3034466096287, 157470, [(3, (.node (.node (.leaf 2 1 0) (.leaf 3 1 0)) (.node (.leaf 31 1 0) (.leaf 1571 1 0))))]),
-   (652, 3042946312139, 0, [(2, (.node (.leaf 2 1 0) (.node (.leaf 113 1 0) (.leaf 96043 1 0))))]),
-   (653, 3046654090939, 31804, [(3, (.node (.leaf 2 1 0) (.node (.leaf 3 1 0) (.leaf 13177 1 0))))]),
-   (654, 3243414746717, 12517, [(2, (.node (.leaf 2 2 0) (.node (.leaf 17 1 0) (.leaf 241 1 0))))]),
-   (655, 3245826801541, 0, [(2, (.node (.node (.leaf 2 2 0) (.leaf 3 1 0)) (.node (.leaf 5 1 0) (.leaf 54097113359 1 473))))]),
-   (656, 3245879667257, 0, [(3, (.node (.leaf 2 3 0) (.leaf 405734958407 1 569)))]),
-   (657, 3286918895851, 0, [(2, (.node (.node (.leaf 2 1 0) (.leaf 3 2 0)) (.node (.leaf 5 2 0) (.leaf 4789 1 0))))]),
-   (658, 3313849687597, 24090, [(5, (.node (.node (.leaf 2 2 0) (.leaf 3 2 0)) (.node (.leaf 7 1 0) (.leaf 107 1 0))))]),
-   (659, 3398970937429, 0, [(6, (.node (.node (.leaf 2 2 0) (.leaf 3 2 0)) (.node (.leaf 11 1 0) (.node (.leaf 31 1 0) (.leaf 276879353 1 267)))))]),
-   (660, 3540807054461, 0, [(7, (.node (.node (.leaf 2 2 0) (.leaf 5 1 0)) (.node (.leaf 13 1 0) (.leaf 13618488671 1 418))))]),
-   (661, 3695993813441, 0, [(3, (.node (.leaf 2 6 0) (.node (.leaf 5 1 0) (.leaf 11549980667 1 412))))]),
-   (662, 3733758183643, 0, [(3, (.node (.leaf 2 1 0) (.node (.leaf 3 1 0) (.leaf 622293030607 1 593))))]),
-   (663, 3866364779239, 71262, [(3, (.node (.node (.leaf 2 1 0) (.leaf 3 2 0)) (.node (.leaf 13 2 0) (.leaf 29 1 0))))]),
-   (664, 3994892483917, 295570, [(2, (.node (.leaf 2 2 0) (.node (.leaf 3 1 0) (.leaf 111779 1 0))))]),
-   (665, 4255401634559, 284962, [(11, (.node (.leaf 2 1 0) (.node (.leaf 19 1 0) (.leaf 9787 1 0))))]),
-   (666, 4338469710853, 0, [(2, (.node (.node (.leaf 2 2 0) (.leaf 3 1 0)) (.node (.leaf 101 1 0) (.leaf 28789 1 0))))]),
-   (667, 4338839248657, 207606, [(5, (.node (.node (.leaf 2 4 0) (.leaf 3 1 0)) (.node (.leaf 11 1 0) (.leaf 919 1 0))))]),
-   (668, 4412150302453, 0, [(2, (.node (.leaf 2 2 0) (.node (.leaf 3 1 0) (.leaf 367679191871 1 566))))]),
-   (669, 4445570636009, 0, [(3, (.node (.leaf 2 3 0) (.leaf 555696329501 1 586)))]),
-   (670, 4662703512377, 12303, [(5, (.node (.node (.leaf 2 3 0) (.leaf 7 1 0)) (.node (.leaf 13 1 0) (.leaf 37 1 0))))]),
-   (671, 4788692063321, 14399, [(3, (.node (.node (.leaf 2 3 0) (.leaf 5 1 0)) (.node (.leaf 11 1 0) (.leaf 53 1 0))))]),
-   (672, 4843488158813, 14679, [(2, (.node (.leaf 2 2 0) (.node (.leaf 41 1 0) (.leaf 131 1 0))))]),
-   (673, 4895671495669, 0, [(2, (.node (.leaf 2 2 0) (.node (.leaf 3 1 0) (.leaf 367001 1 0))))]),
-   (674, 5509612321897, 0, [(7, (.node (.node (.leaf 2 3 0) (.leaf 3 1 0)) (.node (.leaf 673 1 0) (.leaf 341110223 1 273))))]),
-   (675, 5539122009067, 111408, [(2, (.node (.leaf 2 1 0) (.node (.leaf 3 1 0) (.leaf 49667 1 0))))]),
-   (676, 5890148426483, 0, [(2, (.node (.leaf 2 1 0) (.node (.leaf 113 1 0) (.leaf 21031 1 0))))]),
-   (677, 5954281263503, 125886, [(5, (.node (.leaf 2 1 0) (.leaf 11 5 0)))]),
-   (678, 5980430932081, 0, [(19, (.node (.node (.leaf 2 4 0) (.leaf 3 1 0)) (.node (.leaf 5 1 0) (.node (.leaf 11 1 0) (.leaf 2265314747 1 345)))))]),
-   (679, 6173331085699, 0, [(2, (.node (.node (.leaf 2 1 0) (.leaf 3 1 0)) (.node (.leaf 7 1 0) (.node (.leaf 113 1 0) (.leaf 1300744013 1 328)))))]),
-   (680, 6194893937123, 435670, [(2, (.node (.leaf 2 1 0) (.node (.leaf 11 1 0) (.leaf 33223 1 0))))]),
-   (681, 6250042123439, 13660, [(7, (.node (.leaf 2 1 0) (.leaf 44497 1 0)))]),
-   (682, 6262107179749, 0, [(2, (.node (.node (.leaf 2 2 0) (.leaf 3 1 0)) (.node (.leaf 7 1 0) (.leaf 74548894997 1 484))))]),
-   (683, 6366713124337, 0, [(5, (.node (.leaf 2 4 0) (.node (.leaf 3 1 0) (.leaf 132639856757 1 516))))]),
-   (684, 6634335477769, 483460, [(7, (.node (.node (.leaf 2 3 0) (.leaf 3 1 0)) (.node (.leaf 17 1 0) (.node (.leaf 37 1 0) (.leaf 43 1 0)))))]),
-   (685, 6744183248639, 13797, [(7, (.node (.leaf 2 1 0) (.node (.leaf 11 1 0) (.leaf 1291 1 0))))]),
-   (686, 7078906242053, 0, [(2, (.node (.leaf 2 2 0) (.node (.leaf 331 1 0) (.leaf 5346605923 1 382))))]),
-   (687, 7391018304053, 0, [(2, (.node (.leaf 2 2 0) (.node (.leaf 31 1 0) (.leaf 59604986323 1 478))))]),
-   (688, 7391987626883, 0, [(2, (.node (.leaf 2 1 0) (.leaf 3695993813441 1 661)))]),
-   (689, 7632075963037, 0, [(2, (.node (.node (.leaf 2 2 0) (.leaf 3 1 0)) (.node (.leaf 7 1 0) (.leaf 90858047179 1 493))))]),
-   (690, 7715214718741, 0, [(2, (.node (.node (.leaf 2 2 0) (.leaf 3 2 0)) (.node (.leaf 5 1 0) (.leaf 82507 1 0))))]),
-   (691, 7754160046397, 0, [(2, (.node (.leaf 2 2 0) (.leaf 1938540011599 1 637)))]),
-   (692, 8072053802473, 0, [(10, (.node (.node (.leaf 2 3 0) (.leaf 3 1 0)) (.node (.leaf 11 1 0) (.leaf 19937 1 0))))]),
-   (693, 8417787976043, 2730, [(2, (.node (.leaf 2 1 0) (.node (.leaf 29 1 0) (.leaf 1693 1 0))))]),
-   (694, 8499020939141, 0, [(2, (.node (.leaf 2 2 0) (.node (.leaf 5 1 0) (.leaf 424951046957 1 572))))]),
-   (695, 8510803269119, 0, [(7, (.node (.leaf 2 1 0) (.leaf 4255401634559 1 665)))]),
-   (696, 8699179751947, 0, [(2, (.node (.leaf 2 1 0) (.node (.leaf 3 2 0) (.leaf 483287763997 1 577))))]),
-   (697, 9063320657291, 82332, [(6, (.node (.leaf 2 1 0) (.node (.leaf 5 1 0) (.leaf 10273 1 0))))]),
-   (698, 9296908301413, 0, [(2, (.node (.leaf 2 2 0) (.node (.leaf 3 2 0) (.leaf 258247452817 1 546))))]),
-   (699, 9861244811647, 0, [(3, (.node (.leaf 2 1 0) (.node (.leaf 3 1 0) (.leaf 1643540801941 1 628))))]),
-   (700, 9871655951713, 0, [(5, (.node (.leaf 2 5 0) (.node (.leaf 3 1 0) (.leaf 102829749497 1 497))))]),
-   (701, 9968184539311, 481042, [(6, (.node (.node (.leaf 2 1 0) (.leaf 3 1 0)) (.node (.leaf 5 1 0) (.node (.leaf 17 1 0) (.leaf 5737 1 0)))))]),
-   (702, 10123522302031, 0, [(13, (.node (.node (.leaf 2 1 0) (.leaf 3 1 0)) (.node (.leaf 5 1 0) (.node (.leaf 43 1 0) (.leaf 7847691707 1 396)))))]),
-   (703, 10156127698897, 13071, [(7, (.node (.node (.leaf 2 4 0) (.leaf 3 1 0)) (.node (.leaf 19 1 0) (.leaf 37 1 0))))]),
-   (704, 10391548820993, 0, [(3, (.node (.leaf 2 9 0) (.leaf 9631 1 0)))]),
-   (705, 10616017056107, 17784, [(2, (.node (.node (.leaf 2 1 0) (.leaf 7 1 0)) (.node (.leaf 11 1 0) (.leaf 503 1 0))))]),
-   (706, 11269060220893, 0, [(2, (.node (.leaf 2 2 0) (.node (.leaf 3 1 0) (.leaf 939088351741 1 608))))]),
-   (707, 11459526528223, 0, [(3, (.node (.leaf 2 1 0) (.node (.leaf 3 2 0) (.leaf 636640362679 1 595))))]),
-   (708, 11908562527007, 0, [(5, (.node (.leaf 2 1 0) (.leaf 5954281263503 1 677)))]),
-   (709, 11953077709421, 0, [(2, (.node (.node (.leaf 2 2 0) (.leaf 5 1 0)) (.node (.leaf 73 1 0) (.leaf 8187039527 1 399))))]),
-   (710, 11994396413843, 0, [(2, (.node (.node (.leaf 2 1 0) (.leaf 17 2 0)) (.node (.leaf 23 1 0) (.leaf 902241343 1 303))))]),
-   (711, 12493440408199, 473214, [(3, (.node (.node (.leaf 2 1 0) (.leaf 3 1 0)) (.node (.leaf 23 1 0) (.leaf 9439 1 0))))]),
-   (712, 12500084246879, 0, [(11, (.node (.leaf 2 1 0) (.leaf 6250042123439 1 681)))]),
-   (713, 12688249422851, 568648, [(6, (.node (.node (.leaf 2 1 0) (.leaf 5 2 0)) (.node (.leaf 71 1 0) (.leaf 433 1 0))))]),
-   (714, 13028949832597, 0, [(2, (.node (.node (.leaf 2 2 0) (.leaf 3 1 0)) (.node (.leaf 293 1 0) (.leaf 15329 1 0))))]),
-   (715, 13117843194047, 0, [(5, (.node (.node (.leaf 2 1 0) (.leaf 31 1 0)) (.node (.leaf 197 1 0) (.leaf 1074000589 1 314))))]),
-   (716, 13130409768239, 20446, [(7, (.node (.leaf 2 1 0) (.node (.leaf 7 1 0) (.leaf 1723 1 0))))]),
-   (717, 13180157913103, 0, [(3, (.node (.node (.leaf 2 1 0) (.leaf 3 1 0)) (.node (.leaf 79 1 0) (.leaf 27806240323 1 440))))]),
-   (718, 13279785055717, 591808, [(2, (.node (.node (.leaf 2 2 0) (.leaf 3 1 0)) (.node (.leaf 19 1 0) (.node (.leaf 61 1 0) (.leaf 113 1 0)))))]),
-   (719, 13643106203809, 0, [(7, (.node (.leaf 2 5 0) (.node (.leaf 3 2 0) (.leaf 47371896541 1 464))))]),
-   (720, 13675644101407, 0, [(6, (.node (.node (.leaf 2 1 0) (.leaf 3 1 0)) (.node (.leaf 7 1 0) (.leaf 325610573843 1 562))))]),
-   (721, 13706650074241, 1370872, [(26, (.node (.node (.leaf 2 7 0) (.leaf 3 2 0)) (.node (.leaf 5 1 0) (.leaf 293 1 0))))]),
-   (722, 13946471682883, 78888, [(3, (.node (.leaf 2 1 0) (.node (.leaf 3 1 0) (.leaf 13219 1 0))))]),
-   (723, 14246061277439, 0, [(19, (.node (.node (.leaf 2 1 0) (.leaf 37 1 0)) (.node (.leaf 47 1 0) (.leaf 4096049821 1 370))))]),
-   (724, 14791468233023, 0, [(10, (.node (.node (.leaf 2 1 0) (.leaf 13 1 0)) (.node (.leaf 167 1 0) (.leaf 3406602541 1 363))))]),
-   (725, 15362561211401, 1690916, [(3, (.node (.node (.leaf 2 3 0) (.leaf 5 2 0)) (.node (.leaf 13 1 0) (.leaf 1217 1 0))))]),
-   (726, 15627472194827, 0, [(2, (.node (.leaf 2 1 0) (.node (.leaf 1861 1 0) (.leaf 9719 1 0))))]),
-   (727, 16214817450283, 26682, [(3, (.node (.node (.leaf 2 1 0) (.leaf 3 1 0)) (.node (.leaf 11 1 0) (.leaf 719 1 0))))]),
-   (728, 16702442812889, 15919, [(3, (.node (.leaf 2 3 0) (.node (.leaf 7 1 0) (.leaf 653 1 0))))]),
-   (729, 16835575952087, 0, [(5, (.node (.leaf 2 1 0) (.leaf 8417787976043 1 693)))]),
-   (730, 16910783247649, 0, [(13, (.node (.node (.leaf 2 5 0) (.leaf 3 1 0)) (.node (.leaf 17 1 0) (.leaf 24169 1 0))))]),
-   (731, 16998041878283, 0, [(2, (.node (.leaf 2 1 0) (.leaf 8499020939141 1 694)))]),
-   (732, 17471885522629, 146812, [(2, (.node (.node (.leaf 2 2 0) (.leaf 3 1 0)) (.node (.leaf 23 1 0) (.leaf 577 1 0))))]),
-   (733, 17642658258289, 132886, [(29, (.node (.node (.leaf 2 4 0) (.leaf 3 3 0)) (.node (.leaf 7 1 0) (.leaf 53 1 0))))]),
-   (734, 17823510649817, 0, [(3, (.node (.leaf 2 3 0) (.node (.leaf 2141 1 0) (.leaf 1040606647 1 311))))]),
-   (735, 18239642909743, 316044, [(3, (.node (.node (.leaf 2 1 0) (.leaf 3 1 0)) (.node (.leaf 41 1 0) (.leaf 3049 1 0))))]),
-   (736, 18336719140081, 0, [(31, (.node (.node (.leaf 2 4 0) (.leaf 3 1 0)) (.node (.leaf 5 1 0) (.node (.leaf 11 1 0) (.leaf 2861 1 0)))))]),
-   (737, 18402436573831, 0, [(3, (.node (.node (.leaf 2 1 0) (.leaf 3 2 0)) (.node (.leaf 5 1 0) (.leaf 204471517487 1 538))))]),
-   (738, 18430172617453, 0, [(2, (.node (.node (.leaf 2 2 0) (.leaf 3 1 0)) (.node (.leaf 641 1 0) (.leaf 2396018281 1 351))))]),
-   (739, 18680704245227, 0, [(2, (.node (.leaf 2 1 0) (.node (.leaf 2789 1 0) (.leaf 3348996817 1 362))))]),
-   (740, 20110243683331, 0, [(7, (.node (.node (.leaf 2 1 0) (.leaf 3 2 0)) (.node (.leaf 5 1 0) (.node (.leaf 19 1 0) (.leaf 11760376423 1 413)))))]),
-   (741, 21244842326767, 0, [(3, (.node (.leaf 2 1 0) (.node (.leaf 3 1 0) (.leaf 3540807054461 1 660))))]),
-   (742, 21881839599203, 0, [(2, (.node (.node (.leaf 2 1 0) (.leaf 11 1 0)) (.node (.leaf 307 1 0) (.leaf 3239834113 1 360))))]),
-   (743, 22283375138779, 0, [(3, (.node (.node (.leaf 2 1 0) (.leaf 3 1 0)) (.node (.leaf 13 2 0) (.leaf 10177 1 0))))]),
-   (744, 22402549101859, 0, [(2, (.node (.leaf 2 1 0) (.node (.leaf 3 1 0) (.leaf 3733758183643 1 662))))]),
-   (745, 22667686973417, 0, [(3, (.node (.leaf 2 3 0) (.node (.leaf 1031 1 0) (.leaf 2748264667 1 356))))]),
-   (746, 22834162393517, 578080, [(2, (.node (.leaf 2 2 0) (.node (.leaf 17 1 0) (.leaf 13619 1 0))))]),
-   (747, 23323380657601, 14022, [(7, (.node (.node (.leaf 2 6 0) (.leaf 3 1 0)) (.node (.leaf 5 2 0) (.leaf 19 1 0))))]),
-   (748, 23829204869159, 14014, [(7, (.node (.leaf 2 1 0) (.node (.leaf 13 1 0) (.leaf 1481 1 0))))]),
-   (749, 23895924841049, 1519, [(3, (.node (.node (.leaf 2 3 0) (.leaf 13 1 0)) (.node (.leaf 19 1 0) (.leaf 29 1 0))))]),
-   (750, 24335463819437, 0, [(3, (.node (.node (.leaf 2 2 0) (.leaf 7 2 0)) (.node (.leaf 11 1 0) (.leaf 13033 1 0))))])]
-private def nodesChunk3 : List (ℕ × ℕ × ℕ × List (ℕ × PsTree)) :=
-  [(751, 25967037338057, 0, [(3, (.node (.leaf 2 3 0) (.leaf 3245879667257 1 656)))]),
-   (752, 25991841779333, 27344, [(3, (.node (.node (.leaf 2 2 0) (.leaf 11 1 0)) (.node (.leaf 13 1 0) (.leaf 53 1 0))))]),
-   (753, 27014060634229, 102612, [(2, (.node (.leaf 2 2 0) (.node (.leaf 3 2 0) (.leaf 6353 1 0))))]),
-   (754, 27226212588623, 0, [(5, (.node (.leaf 2 1 0) (.node (.leaf 5927 1 0) (.leaf 11351 1 0))))]),
-   (755, 27448855102049, 3676022, [(3, (.node (.leaf 2 5 0) (.node (.leaf 37 1 0) (.leaf 3137 1 0))))]),
-   (756, 28253252979359, 187030, [(7, (.node (.node (.leaf 2 1 0) (.leaf 11 1 0)) (.node (.leaf 47 1 0) (.leaf 197 1 0))))]),
-   (757, 28253253041231, 0, [(7, (.node (.node (.leaf 2 1 0) (.leaf 5 1 0)) (.node (.leaf 7 1 0) (.node (.leaf 29 1 0) (.leaf 13917858641 1 422)))))]),
-   (758, 28528702233329, 0, [(6, (.node (.node (.leaf 2 4 0) (.leaf 11 1 0)) (.node (.leaf 83 1 0) (.leaf 6829 1 0))))]),
-   (759, 29001281866153, 0, [(41, (.node (.node (.leaf 2 3 0) (.leaf 3 1 0)) (.node (.leaf 167 1 0) (.leaf 51941 1 0))))]),
-   (760, 30665129829731, 0, [(6, (.node (.node (.leaf 2 1 0) (.leaf 5 1 0)) (.node (.leaf 11 1 0) (.leaf 389699 1 0))))]),
-   (761, 32114201753507, 870872, [(2, (.node (.leaf 2 1 0) (.leaf 442601 1 0)))]),
-   (762, 32831721101351, 334716, [(7, (.node (.node (.leaf 2 1 0) (.leaf 5 2 0)) (.node (.leaf 37 1 0) (.leaf 263 1 0))))]),
-   (763, 33840711224413, 0, [(6, (.node (.node (.leaf 2 2 0) (.leaf 3 1 0)) (.node (.leaf 37 2 0) (.leaf 4871 1 0))))]),
-   (764, 34338134683873, 57472, [(5, (.node (.leaf 2 5 0) (.node (.leaf 3 2 0) (.leaf 2767 1 0))))]),
-   (765, 34796719007789, 0, [(2, (.node (.leaf 2 2 0) (.leaf 8699179751947 1 696)))]),
-   (766, 35011844643859, 2714944, [(3, (.node (.node (.leaf 2 1 0) (.leaf 3 1 0)) (.node (.leaf 41 1 0) (.node (.leaf 43 1 0) (.leaf 283 1 0)))))]),
-   (767, 36383388905629, 0, [(6, (.node (.leaf 2 2 0) (.node (.leaf 3 2 0) (.leaf 951851 1 0))))]),
-   (768, 37232476438021, 0, [(6, (.node (.node (.leaf 2 2 0) (.leaf 3 1 0)) (.node (.leaf 5 1 0) (.node (.leaf 317 1 0) (.leaf 1957543451 1 341)))))]),
-   (769, 37991721977983, 100864, [(3, (.node (.leaf 2 1 0) (.node (.leaf 3 2 0) (.leaf 7669 1 0))))]),
-   (770, 38019860860259, 0, [(2, (.node (.node (.leaf 2 1 0) (.leaf 37 1 0)) (.node (.leaf 113 1 0) (.leaf 4546742509 1 374))))]),
-   (771, 38337744048589, 0, [(6, (.node (.leaf 2 2 0) (.node (.leaf 3 3 0) (.leaf 354979111561 1 565))))]),
-   (772, 39238569127291, 0, [(2, (.node (.node (.leaf 2 1 0) (.leaf 3 1 0)) (.node (.leaf 5 1 0) (.node (.leaf 13 2 0) (.leaf 7739362747 1 394)))))]),
-   (773, 39779648079383, 64832, [(5, (.node (.leaf 2 1 0) (.leaf 33713 1 0)))]),
-   (774, 39987009549589, 0, [(2, (.node (.node (.leaf 2 2 0) (.leaf 3 1 0)) (.node (.leaf 757 1 0) (.leaf 10247 1 0))))]),
-   (775, 40856872614983, 0, [(10, (.node (.node (.leaf 2 1 0) (.leaf 19 1 0)) (.node (.leaf 89 1 0) (.leaf 12080683801 1 414))))]),
-   (776, 43467984664799, 0, [(7, (.node (.leaf 2 1 0) (.node (.leaf 811 1 0) (.leaf 26799004109 1 439))))]),
-   (777, 46244400168919, 34780, [(6, (.node (.node (.leaf 2 1 0) (.leaf 3 1 0)) (.node (.leaf 7 1 0) (.node (.leaf 37 1 0) (.leaf 97 1 0)))))]),
-   (778, 46903307815457, 0, [(3, (.node (.leaf 2 5 0) (.node (.leaf 281 1 0) (.leaf 5216115193 1 381))))]),
-   (779, 47053918208939, 0, [(2, (.node (.leaf 2 1 0) (.node (.leaf 4099 1 0) (.leaf 15643 1 0))))]),
-   (780, 49275454786213, 220720, [(2, (.node (.node (.leaf 2 2 0) (.leaf 3 1 0)) (.node (.leaf 19 1 0) (.node (.leaf 37 1 0) (.leaf 53 1 0)))))]),
-   (781, 50968570635607, 0, [(6, (.node (.node (.leaf 2 1 0) (.leaf 3 1 0)) (.node (.leaf 13 1 0) (.node (.leaf 47 1 0) (.leaf 13903047091 1 421)))))]),
-   (782, 50968940868931, 108370, [(10, (.node (.node (.leaf 2 1 0) (.node (.leaf 3 1 0) (.leaf 5 1 0))) (.node (.leaf 7 1 0) (.node (.leaf 17 1 0) (.leaf 499 1 0)))))]),
-   (783, 51978403474559, 0, [(11, (.node (.node (.leaf 2 1 0) (.leaf 11 1 0)) (.node (.leaf 29 1 0) (.leaf 81470851841 1 489))))]),
-   (784, 53143743958303, 1160410, [(3, (.node (.leaf 2 1 0) (.node (.leaf 3 1 0) (.leaf 199831 1 0))))]),
-   (785, 53145312355067, 36546, [(2, (.node (.leaf 2 1 0) (.leaf 86561 1 0)))]),
-   (786, 55409423770639, 37799, [(3, (.node (.node (.leaf 2 1 0) (.leaf 3 3 0)) (.node (.leaf 7 1 0) (.leaf 113 1 0))))]),
-   (787, 55415838783391, 471526, [(17, (.node (.node (.leaf 2 1 0) (.leaf 3 1 0)) (.node (.leaf 5 1 0) (.node (.leaf 23 2 0) (.leaf 31 1 0)))))]),
-   (788, 55584409419277, 0, [(2, (.node (.node (.leaf 2 2 0) (.leaf 3 1 0)) (.node (.leaf 23 1 0) (.leaf 201392787751 1 537))))]),
-   (789, 56569318914281, 21388, [(3, (.node (.leaf 2 3 0) (.node (.leaf 5 1 0) (.leaf 3733 1 0))))]),
-   (790, 57098707481813, 0, [(2, (.node (.leaf 2 2 0) (.node (.leaf 157 1 0) (.leaf 90921508729 1 494))))]),
-   (791, 57768567803003, 0, [(2, (.node (.node (.leaf 2 1 0) (.leaf 7 1 0)) (.node (.leaf 109 1 0) (.leaf 37856204327 1 454))))]),
-   (792, 58631895799397, 201386, [(2, (.node (.node (.leaf 2 2 0) (.leaf 29 1 0)) (.node (.leaf 47 1 0) (.leaf 101 1 0))))]),
-   (793, 59229935710279, 0, [(11, (.node (.leaf 2 1 0) (.node (.leaf 3 1 0) (.leaf 9871655951713 1 700))))]),
-   (794, 59349317709587, 45998, [(2, (.node (.leaf 2 1 0) (.node (.leaf 17 1 0) (.leaf 4021 1 0))))]),
-   (795, 60098675357453, 111528, [(2, (.node (.node (.leaf 2 2 0) (.leaf 19 1 0)) (.node (.leaf 43 1 0) (.leaf 59 1 0))))]),
-   (796, 60148240042661, 1284132, [(2, (.node (.node (.leaf 2 2 0) (.node (.leaf 5 1 0) (.leaf 7 1 0))) (.node (.leaf 11 1 0) (.node (.leaf 23 1 0) (.leaf 71 1 0)))))]),
-   (797, 65448839353553, 0, [(3, (.node (.node (.leaf 2 4 0) (.leaf 23 1 0)) (.node (.leaf 37 1 0) (.leaf 4211 1 0))))]),
-   (798, 65522520488039, 103068, [(23, (.node (.leaf 2 1 0) (.leaf 76423 1 0)))]),
-   (799, 68342505643571, 0, [(2, (.node (.node (.leaf 2 1 0) (.leaf 5 1 0)) (.node (.leaf 709 1 0) (.leaf 2699 1 0))))]),
-   (800, 68535405797189, 0, [(2, (.node (.leaf 2 2 0) (.node (.leaf 11 1 0) (.leaf 1557622859027 1 623))))]),
-   (801, 70336110638587, 85468, [(3, (.node (.node (.leaf 2 1 0) (.leaf 3 1 0)) (.node (.leaf 13 1 0) (.node (.leaf 17 1 0) (.leaf 83 1 0)))))]),
-   (802, 71966378483059, 0, [(2, (.node (.leaf 2 1 0) (.node (.leaf 3 1 0) (.leaf 11994396413843 1 710))))]),
-   (803, 73824035086001, 221198, [(3, (.node (.leaf 2 4 0) (.node (.leaf 5 3 0) (.leaf 857 1 0))))]),
-   (804, 74119977405931, 0, [(3, (.node (.node (.leaf 2 1 0) (.leaf 3 1 0)) (.node (.leaf 5 1 0) (.node (.leaf 137 1 0) (.leaf 6529 1 0)))))]),
-   (805, 74148120009203, 4030730, [(2, (.node (.leaf 2 1 0) (.node (.leaf 347 1 0) (.leaf 9839 1 0))))]),
-   (806, 77546515614299, 61760, [(2, (.node (.leaf 2 1 0) (.node (.leaf 47 1 0) (.leaf 2161 1 0))))]),
-   (807, 78975662211221, 0, [(3, (.node (.node (.leaf 2 2 0) (.leaf 5 1 0)) (.node (.leaf 37 1 0) (.leaf 106723867853 1 501))))]),
-   (808, 79080947478619, 0, [(2, (.node (.leaf 2 1 0) (.node (.leaf 3 1 0) (.leaf 13180157913103 1 717))))]),
-   (809, 79134345441919, 7588, [(3, (.node (.node (.leaf 2 1 0) (.leaf 3 4 0)) (.node (.leaf 13 1 0) (.leaf 23 1 0))))]),
-   (810, 86708684793733, 0, [(2, (.node (.node (.leaf 2 2 0) (.leaf 3 1 0)) (.node (.leaf 173 1 0) (.leaf 41767189207 1 460))))]),
-   (811, 91117661866657, 1454868, [(5, (.node (.leaf 2 5 0) (.node (.leaf 3 1 0) (.leaf 16363 1 0))))]),
-   (812, 93091017071419, 0, [(3, (.node (.node (.leaf 2 1 0) (.leaf 3 1 0)) (.node (.leaf 41 2 0) (.leaf 9229726063 1 402))))]),
-   (813, 94924118167139, 761392, [(2, (.node (.node (.leaf 2 1 0) (.leaf 13 1 0)) (.node (.leaf 233 1 0) (.leaf 313 1 0))))]),
-   (814, 94946250776831, 764172, [(11, (.node (.leaf 2 1 0) (.node (.leaf 5 1 0) (.leaf 83891 1 0))))]),
-   (815, 96239257696171, 1191106, [(7, (.node (.node (.leaf 2 1 0) (.leaf 3 3 0)) (.node (.leaf 5 1 0) (.leaf 4733 1 0))))]),
-   (816, 96771255838057, 0, [(5, (.node (.node (.leaf 2 3 0) (.leaf 3 2 0)) (.node (.leaf 353 1 0) (.leaf 3807493541 1 368))))]),
-   (817, 100501350283483, 0, [(2, (.node (.node (.leaf 2 1 0) (.leaf 3 1 0)) (.node (.leaf 151 1 0) (.leaf 110928642697 1 504))))]),
-   (818, 101100978971347, 387234, [(5, (.node (.leaf 2 1 0) (.node (.leaf 3 1 0) (.leaf 158771 1 0))))]),
-   (819, 101893627254949, 3692854, [(2, (.node (.leaf 2 2 0) (.node (.leaf 3 1 0) (.leaf 522829 1 0))))]),
-   (820, 101988251269699, 0, [(2, (.node (.leaf 2 1 0) (.node (.leaf 3 1 0) (.leaf 16998041878283 1 731))))]),
-   (821, 105033109251197, 0, [(2, (.node (.node (.leaf 2 2 0) (.leaf 7 1 0)) (.node (.leaf 211 1 0) (.leaf 17778115987 1 431))))]),
-   (822, 112828671471667, 0, [(3, (.node (.node (.leaf 2 1 0) (.leaf 3 1 0)) (.node (.leaf 131 1 0) (.leaf 143547928081 1 519))))]),
-   (823, 116141452769099, 0, [(2, (.node (.leaf 2 1 0) (.node (.leaf 43 1 0) (.leaf 1350482008943 1 618))))]),
-   (824, 116565710254337, 0, [(3, (.node (.leaf 2 8 0) (.node (.leaf 7 1 0) (.leaf 65047829383 1 479))))]),
-   (825, 117490429336873, 41987, [(5, (.node (.leaf 2 3 0) (.node (.leaf 3 1 0) (.leaf 2339 1 0))))]),
-   (826, 117887867576539, 1453636, [(2, (.node (.node (.leaf 2 1 0) (.leaf 3 1 0)) (.node (.leaf 61 2 0) (.leaf 71 1 0))))]),
-   (827, 128516409314317, 3169006, [(2, (.node (.leaf 2 2 0) (.node (.leaf 3 2 0) (.leaf 167729 1 0))))]),
-   (828, 128754603260581, 27387, [(2, (.node (.node (.leaf 2 2 0) (.leaf 3 1 0)) (.node (.leaf 5 1 0) (.node (.leaf 11 1 0) (.leaf 137 1 0)))))]),
-   (829, 134337778799489, 0, [(3, (.node (.leaf 2 7 0) (.node (.leaf 11 1 0) (.leaf 95410354261 1 495))))]),
-   (830, 136006121840503, 0, [(5, (.node (.leaf 2 1 0) (.node (.leaf 3 1 0) (.leaf 22667686973417 1 745))))]),
-   (831, 137248188100981, 0, [(10, (.node (.node (.leaf 2 2 0) (.node (.leaf 3 1 0) (.leaf 5 1 0))) (.node (.leaf 11 1 0) (.node (.leaf 19 1 0) (.leaf 10944831587 1 408)))))]),
-   (832, 137248558349233, 426318, [(13, (.node (.node (.leaf 2 4 0) (.leaf 3 1 0)) (.node (.leaf 11 2 0) (.leaf 79 1 0))))]),
-   (833, 137321869403029, 2830902, [(2, (.node (.leaf 2 2 0) (.node (.leaf 3 1 0) (.leaf 283909 1 0))))]),
-   (834, 148895767159519, 0, [(3, (.node (.node (.leaf 2 1 0) (.leaf 3 1 0)) (.node (.leaf 241 1 0) (.leaf 146933 1 0))))]),
-   (835, 149358350418737, 0, [(3, (.node (.leaf 2 4 0) (.node (.leaf 1307 1 0) (.leaf 7142231753 1 392))))]),
-   (836, 155093031228599, 0, [(7, (.node (.leaf 2 1 0) (.leaf 77546515614299 1 806)))]),
-   (837, 156387044797679, 1092662, [(11, (.node (.leaf 2 1 0) (.node (.leaf 199 1 0) (.leaf 4603 1 0))))]),
-   (838, 156774757418291, 1091216, [(2, (.node (.node (.leaf 2 1 0) (.leaf 5 1 0)) (.node (.leaf 11 1 0) (.node (.leaf 233 1 0) (.leaf 239 1 0)))))]),
-   (839, 157951324422443, 0, [(2, (.node (.leaf 2 1 0) (.leaf 78975662211221 1 807)))]),
-   (840, 158101375193491, 0, [(2, (.node (.node (.leaf 2 1 0) (.leaf 3 1 0)) (.node (.leaf 5 1 0) (.node (.leaf 47 1 0) (.leaf 31193 1 0)))))]),
-   (841, 161496626485471, 0, [(7, (.node (.node (.leaf 2 1 0) (.leaf 3 1 0)) (.node (.leaf 5 1 0) (.node (.leaf 23 1 0) (.leaf 1259 1 0)))))]),
-   (842, 161609201497963, 0, [(2, (.node (.node (.leaf 2 1 0) (.leaf 3 3 0)) (.node (.leaf 131 1 0) (.leaf 21157 1 0))))]),
-   (843, 161802101651581, 804750, [(11, (.node (.node (.leaf 2 2 0) (.leaf 3 3 0)) (.node (.leaf 5 1 0) (.node (.leaf 13 1 0) (.leaf 239 1 0)))))]),
-   (844, 162614600678429, 34694, [(2, (.node (.leaf 2 2 0) (.leaf 43597 1 0)))]),
-   (845, 168174227948789, 0, [(2, (.node (.leaf 2 2 0) (.node (.leaf 197 1 0) (.leaf 50539 1 0))))]),
-   (846, 168174577564001, 141558, [(6, (.node (.leaf 2 5 0) (.node (.leaf 5 3 0) (.leaf 7 2 0))))]),
-   (847, 169496364637753, 898830, [(10, (.node (.node (.leaf 2 3 0) (.leaf 3 1 0)) (.node (.leaf 17 1 0) (.node (.leaf 29 1 0) (.leaf 1063 1 0)))))]),
-   (848, 182673246443183, 158708, [(5, (.node (.node (.leaf 2 1 0) (.leaf 11 1 0)) (.node (.leaf 29 1 0) (.leaf 277 1 0))))]),
-   (849, 191207507916727, 0, [(3, (.node (.node (.leaf 2 1 0) (.leaf 3 2 0)) (.node (.leaf 7 1 0) (.node (.leaf 31 1 0) (.leaf 48952254971 1 469)))))]),
-   (850, 191513619887257, 63588, [(5, (.node (.leaf 2 3 0) (.node (.leaf 3 2 0) (.leaf 1583 1 0))))]),
-   (851, 214824046041641, 0, [(19, (.node (.node (.leaf 2 3 0) (.leaf 5 1 0)) (.node (.leaf 7 1 0) (.node (.leaf 43 1 0) (.leaf 17842528741 1 432)))))]),
-   (852, 223125799233913, 0, [(5, (.node (.leaf 2 3 0) (.node (.leaf 3 1 0) (.leaf 9296908301413 1 698))))]),
-   (853, 232282905538199, 0, [(17, (.node (.leaf 2 1 0) (.leaf 116141452769099 1 823)))]),
-   (854, 254867815260407, 0, [(5, (.node (.leaf 2 1 0) (.node (.leaf 79 1 0) (.leaf 135559 1 0))))]),
-   (855, 262653768810809, 0, [(3, (.node (.leaf 2 3 0) (.leaf 32831721101351 1 762)))]),
-   (856, 268675557598979, 0, [(2, (.node (.leaf 2 1 0) (.leaf 134337778799489 1 829)))]),
-   (857, 268853548906001, 2648468, [(3, (.node (.node (.leaf 2 4 0) (.leaf 5 3 0)) (.node (.leaf 31 1 0) (.leaf 127 1 0))))]),
-   (858, 275129562789371, 0, [(2, (.node (.node (.leaf 2 1 0) (.leaf 5 1 0)) (.node (.leaf 349 1 0) (.leaf 78833685613 1 487))))]),
-   (859, 281438000560193, 0, [(3, (.node (.leaf 2 6 0) (.node (.leaf 7 1 0) (.leaf 628209822679 1 594))))]),
-   (860, 282862477721623, 77386, [(3, (.node (.node (.leaf 2 1 0) (.leaf 3 1 0)) (.node (.leaf 107 1 0) (.leaf 137 1 0))))]),
-   (861, 282933643652441, 89628, [(6, (.node (.node (.leaf 2 3 0) (.leaf 5 1 0)) (.node (.leaf 11 2 0) (.leaf 19 1 0))))]),
-   (862, 285177915887633, 87352, [(3, (.node (.leaf 2 4 0) (.leaf 7417 1 0)))]),
-   (863, 289456506859231, 239088, [(6, (.node (.node (.leaf 2 1 0) (.leaf 3 2 0)) (.node (.leaf 5 1 0) (.leaf 3863 1 0))))]),
-   (864, 290484477305999, 204116, [(7, (.node (.leaf 2 1 0) (.leaf 131749 1 0)))]),
-   (865, 292917959667233, 463778, [(3, (.node (.leaf 2 5 0) (.node (.leaf 19 1 0) (.leaf 857 1 0))))]),
-   (866, 292943564086297, 82110, [(5, (.node (.node (.leaf 2 3 0) (.leaf 3 1 0)) (.node (.leaf 53 1 0) (.leaf 67 1 0))))]),
-   (867, 294128816480197, 31184, [(2, (.node (.leaf 2 2 0) (.node (.leaf 3 1 0) (.leaf 7213 1 0))))]),
-   (868, 307580909062837, 0, [(2, (.node (.node (.leaf 2 2 0) (.leaf 3 1 0)) (.node (.leaf 19 1 0) (.node (.leaf 23 1 0) (.leaf 58653872819 1 476)))))]),
-   (869, 320688620848829, 0, [(2, (.node (.leaf 2 2 0) (.node (.leaf 29 1 0) (.leaf 2764557076283 1 648))))]),
-   (870, 333005543475299, 2717884, [(2, (.node (.leaf 2 1 0) (.leaf 5046247 1 84)))]),
-   (871, 333506456515663, 0, [(5, (.node (.leaf 2 1 0) (.node (.leaf 3 1 0) (.leaf 55584409419277 1 788))))]),
-   (872, 341049373810891, 160480, [(3, (.node (.node (.leaf 2 1 0) (.leaf 3 1 0)) (.node (.leaf 5 1 0) (.leaf 16903 1 0))))]),
-   (873, 341622691846549, 134394, [(2, (.node (.node (.leaf 2 2 0) (.leaf 3 1 0)) (.node (.leaf 7 1 0) (.node (.leaf 53 1 0) (.leaf 211 1 0)))))]),
-   (874, 346529163936707, 81396, [(2, (.node (.leaf 2 1 0) (.leaf 64891 1 0)))]),
-   (875, 360592052144719, 0, [(6, (.node (.leaf 2 1 0) (.node (.leaf 3 1 0) (.leaf 60098675357453 1 795))))]),
-   (876, 360711270932011, 193248, [(10, (.node (.node (.leaf 2 1 0) (.leaf 3 1 0)) (.node (.leaf 5 1 0) (.leaf 16493 1 0))))]),
-   (877, 367981166144833, 0, [(5, (.node (.node (.leaf 2 6 0) (.leaf 3 1 0)) (.node (.leaf 17 1 0) (.leaf 112739327863 1 505))))]),
-   (878, 371887000151759, 0, [(7, (.node (.node (.leaf 2 1 0) (.leaf 7 2 0)) (.node (.leaf 13 1 0) (.leaf 291905023667 1 557))))]),
-   (879, 390406746871879, 0, [(3, (.node (.node (.leaf 2 1 0) (.leaf 3 1 0)) (.node (.leaf 11 1 0) (.node (.leaf 919 1 0) (.leaf 6436619957 1 387)))))]),
-   (880, 421670756899339, 2228626, [(10, (.node (.node (.leaf 2 1 0) (.leaf 3 1 0)) (.node (.leaf 211 1 0) (.leaf 3209 1 0))))]),
-   (881, 439684390938929, 1091542, [(3, (.node (.leaf 2 4 0) (.node (.leaf 29 2 0) (.leaf 157 1 0))))]),
-   (882, 439685730510409, 0, [(13, (.node (.node (.leaf 2 3 0) (.leaf 3 2 0)) (.node (.leaf 29 1 0) (.leaf 210577457141 1 539))))]),
-   (883, 457419719877391, 328998, [(3, (.node (.node (.leaf 2 1 0) (.leaf 3 3 0)) (.node (.leaf 5 1 0) (.node (.leaf 19 1 0) (.leaf 67 1 0)))))]),
-   (884, 463722268738259, 0, [(2, (.node (.leaf 2 1 0) (.node (.leaf 2203 1 0) (.leaf 36131 1 0))))]),
-   (885, 475270344190777, 82390, [(10, (.node (.node (.leaf 2 3 0) (.leaf 3 1 0)) (.node (.leaf 67 1 0) (.leaf 97 1 0))))]),
-   (886, 475970890616369, 6212684, [(3, (.node (.leaf 2 4 0) (.node (.leaf 7 2 0) (.leaf 9967 1 0))))]),
-   (887, 478072262005813, 0, [(7, (.node (.leaf 2 2 0) (.node (.leaf 3 2 0) (.leaf 13279785055717 1 718))))]),
-   (888, 495041079401159, 4834826, [(7, (.node (.leaf 2 1 0) (.node (.leaf 577 1 0) (.leaf 17299 1 0))))]),
-   (889, 508706325833437, 1195612, [(2, (.node (.leaf 2 2 0) (.node (.leaf 3 3 0) (.leaf 12689 1 0))))]),
-   (890, 535191391416901, 52108, [(11, (.node (.node (.leaf 2 2 0) (.leaf 3 1 0)) (.node (.leaf 5 2 0) (.node (.leaf 29 1 0) (.leaf 43 1 0)))))]),
-   (891, 535720288288309, 13047, [(2, (.node (.node (.leaf 2 2 0) (.leaf 3 1 0)) (.node (.leaf 29 1 0) (.leaf 293 1 0))))]),
-   (892, 537825388017793, 0, [(10, (.node (.node (.leaf 2 7 0) (.leaf 3 1 0)) (.node (.leaf 7 1 0) (.leaf 200083849709 1 536))))]),
-   (893, 562698269903971, 163740, [(2, (.node (.node (.leaf 2 1 0) (.leaf 3 3 0)) (.node (.leaf 5 1 0) (.leaf 1601 1 0))))]),
-   (894, 565867287304883, 0, [(2, (.node (.leaf 2 1 0) (.leaf 282933643652441 1 861)))]),
-   (895, 568198888866611, 799130, [(2, (.node (.node (.leaf 2 1 0) (.leaf 5 1 0)) (.node (.leaf 19 1 0) (.leaf 47119 1 0))))]),
-   (896, 568683804724499, 0, [(2, (.node (.leaf 2 1 0) (.node (.leaf 14767 1 0) (.leaf 19255224647 1 436))))]),
-   (897, 570235173601519, 14788, [(6, (.node (.leaf 2 1 0) (.node (.leaf 3 2 0) (.leaf 96497 1 0))))]),
-   (898, 579434508247069, 0, [(6, (.node (.node (.leaf 2 2 0) (.leaf 3 3 0)) (.node (.leaf 113 1 0) (.leaf 142369 1 0))))]),
-   (899, 588496709348843, 2357576, [(2, (.node (.node (.leaf 2 1 0) (.leaf 7 1 0)) (.node (.leaf 59 1 0) (.leaf 6197 1 0))))]),
-   (900, 602298762786649, 154212, [(7, (.node (.node (.leaf 2 3 0) (.leaf 3 2 0)) (.node (.leaf 29 1 0) (.leaf 659 1 0))))]),
-   (901, 602654800907431, 315568, [(15, (.node (.node (.leaf 2 1 0) (.leaf 3 2 0)) (.node (.leaf 5 1 0) (.node (.leaf 19 2 0) (.leaf 73 1 0)))))]),
-   (902, 650129343289373, 0, [(2, (.node (.leaf 2 2 0) (.node (.leaf 1697 1 0) (.leaf 82729 1 0))))]),
-   (903, 657621978436151, 280560, [(11, (.node (.node (.leaf 2 1 0) (.leaf 5 2 0)) (.node (.leaf 7 1 0) (.node (.leaf 13 1 0) (.leaf 73 1 0)))))]),
-   (904, 658013436536083, 9769254, [(2, (.node (.node (.leaf 2 1 0) (.leaf 3 1 0)) (.node (.leaf 11 1 0) (.node (.leaf 19 2 0) (.leaf 557 1 0)))))]),
-   (905, 662055669090197, 5335546, [(2, (.node (.leaf 2 2 0) (.node (.leaf 1009 1 0) (.leaf 3467 1 0))))]),
-   (906, 672140715815441, 89272, [(3, (.node (.node (.leaf 2 4 0) (.leaf 5 1 0)) (.node (.leaf 23 1 0) (.leaf 67 1 0))))]),
-   (907, 675540027928583, 0, [(5, (.node (.leaf 2 1 0) (.node (.leaf 1949 1 0) (.leaf 142067 1 0))))]),
-   (908, 679554799719907, 0, [(3, (.node (.node (.leaf 2 1 0) (.leaf 3 1 0)) (.node (.leaf 11 2 0) (.node (.leaf 47 1 0) (.leaf 1091 1 0)))))]),
-   (909, 711579458412241, 294352, [(7, (.node (.node (.leaf 2 4 0) (.node (.leaf 3 1 0) (.leaf 5 1 0))) (.node (.leaf 11 1 0) (.node (.leaf 17 1 0) (.leaf 41 1 0)))))]),
-   (910, 732988089642631, 20118, [(3, (.node (.node (.leaf 2 1 0) (.leaf 3 1 0)) (.node (.leaf 5 1 0) (.leaf 47629 1 0))))]),
-   (911, 746615070391279, 95442, [(3, (.node (.node (.leaf 2 1 0) (.leaf 3 1 0)) (.node (.leaf 11 1 0) (.leaf 2857 1 0))))]),
-   (912, 755284446270857, 0, [(3, (.node (.leaf 2 3 0) (.node (.leaf 19 1 0) (.leaf 701383 1 0))))]),
-   (913, 795592961587661, 0, [(2, (.node (.leaf 2 2 0) (.node (.leaf 5 1 0) (.leaf 39779648079383 1 773))))]),
-   (914, 819114481636463, 0, [(5, (.node (.leaf 2 1 0) (.node (.leaf 11 1 0) (.leaf 37232476438021 1 768))))]),
-   (915, 820836056548679, 0, [(13, (.node (.node (.leaf 2 1 0) (.leaf 163 1 0)) (.node (.leaf 271 1 0) (.leaf 5867 1 0))))]),
-   (916, 858841723818157, 83855, [(2, (.node (.node (.leaf 2 2 0) (.leaf 3 1 0)) (.node (.leaf 13 1 0) (.node (.leaf 17 1 0) (.leaf 41 1 0)))))]),
-   (917, 868116957769703, 1382934, [(5, (.node (.leaf 2 1 0) (.leaf 2593477 1 53)))]),
-   (918, 890756450921191, 253990, [(7, (.node (.node (.leaf 2 1 0) (.node (.leaf 3 1 0) (.leaf 5 1 0))) (.node (.leaf 7 1 0) (.node (.leaf 103 1 0) (.leaf 113 1 0)))))]),
-   (919, 895601121918871, 0, [(6, (.node (.node (.leaf 2 1 0) (.leaf 3 1 0)) (.node (.leaf 5 1 0) (.leaf 1774921 1 32))))]),
-   (920, 925977581856629, 62090, [(2, (.node (.node (.leaf 2 2 0) (.leaf 7 1 0)) (.node (.leaf 29 1 0) (.leaf 349 1 0))))]),
-   (921, 1002026717357531, 0, [(2, (.node (.node (.leaf 2 1 0) (.leaf 5 1 0)) (.node (.leaf 709 1 0) (.leaf 34183 1 0))))]),
-   (922, 1017958536880561, 0, [(7, (.node (.node (.leaf 2 4 0) (.leaf 3 2 0)) (.node (.leaf 5 1 0) (.node (.leaf 11 1 0) (.leaf 140587 1 0)))))]),
-   (923, 1018408342873813, 0, [(6, (.node (.node (.leaf 2 2 0) (.leaf 3 1 0)) (.node (.leaf 11 1 0) (.leaf 7715214718741 1 690))))]),
-   (924, 1049438554669039, 0, [(6, (.node (.node (.leaf 2 1 0) (.leaf 3 1 0)) (.node (.leaf 17 1 0) (.node (.leaf 349 1 0) (.leaf 1051 1 0)))))]),
-   (925, 1063134792267941, 0, [(2, (.node (.node (.leaf 2 2 0) (.leaf 5 1 0)) (.node (.leaf 7 1 0) (.node (.leaf 157 1 0) (.leaf 48368279903 1 465)))))]),
-   (926, 1123945306087763, 0, [(2, (.node (.leaf 2 1 0) (.node (.leaf 41 1 0) (.leaf 13706650074241 1 721))))]),
-   (927, 1216344938779631, 0, [(11, (.node (.node (.leaf 2 1 0) (.leaf 5 1 0)) (.node (.leaf 11 1 0) (.node (.leaf 149 1 0) (.leaf 22147 1 0)))))]),
-   (928, 1273309065630073, 0, [(5, (.node (.node (.leaf 2 3 0) (.leaf 3 3 0)) (.node (.leaf 71 1 0) (.leaf 83027456027 1 491))))]),
-   (929, 1300338186577693, 0, [(5, (.node (.node (.leaf 2 2 0) (.leaf 3 1 0)) (.node (.leaf 277 1 0) (.leaf 145777 1 0))))]),
-   (930, 1362997487228743, 0, [(5, (.node (.node (.leaf 2 1 0) (.leaf 3 2 0)) (.node (.leaf 1129 1 0) (.leaf 8389 1 0))))]),
-   (931, 1362998456551769, 0, [(3, (.node (.leaf 2 3 0) (.node (.leaf 1327 1 0) (.leaf 12743 1 0))))]),
-   (932, 1403344069500073, 180372, [(5, (.node (.node (.leaf 2 3 0) (.leaf 3 1 0)) (.node (.leaf 7 1 0) (.leaf 11261 1 0))))]),
-   (933, 1416513380745389, 295834, [(2, (.node (.leaf 2 2 0) (.leaf 96289 1 0)))]),
-   (934, 1418578994928941, 64715, [(2, (.node (.node (.leaf 2 2 0) (.leaf 5 1 0)) (.node (.leaf 13 1 0) (.leaf 727 1 0))))]),
-   (935, 1424564687358529, 0, [(13, (.node (.node (.leaf 2 6 0) (.leaf 3 1 0)) (.node (.leaf 73 1 0) (.leaf 101638462283 1 496))))]),
-   (936, 1426435111666451, 0, [(2, (.node (.leaf 2 1 0) (.node (.leaf 5 2 0) (.leaf 28528702233329 1 758))))]),
-   (937, 1463498837512169, 0, [(3, (.node (.node (.leaf 2 3 0) (.leaf 29 1 0)) (.node (.leaf 37 1 0) (.leaf 170491476877 1 526))))]),
-   (938, 1471924664579333, 0, [(2, (.node (.leaf 2 2 0) (.leaf 367981166144833 1 877)))]),
-   (939, 1471926231827089, 0, [(21, (.node (.leaf 2 4 0) (.node (.leaf 3 1 0) (.leaf 30665129829731 1 760))))]),
-   (940, 1471998344731729, 0, [(7, (.node (.node (.leaf 2 4 0) (.leaf 3 1 0)) (.node (.leaf 11 1 0) (.node (.leaf 73 1 0) (.leaf 38190077437 1 455)))))]),
-   (941, 1474063958915281, 26638582, [(11, (.node (.node (.leaf 2 4 0) (.leaf 3 2 0)) (.node (.leaf 5 1 0) (.node (.leaf 19 1 0) (.leaf 1997 1 0)))))]),
-   (942, 1525612087902587, 0, [(2, (.node (.leaf 2 1 0) (.node (.leaf 19819 1 0) (.leaf 38488624247 1 457))))]),
-   (943, 1634539264103329, 1627084, [(7, (.node (.node (.leaf 2 5 0) (.leaf 3 1 0)) (.node (.leaf 11 1 0) (.leaf 1873 1 0))))]),
-   (944, 1652848242449923, 0, [(2, (.node (.node (.leaf 2 1 0) (.leaf 3 2 0)) (.node (.leaf 7 1 0) (.leaf 13117843194047 1 715))))]),
-   (945, 1659887083871969, 0, [(3, (.node (.leaf 2 5 0) (.node (.leaf 7 2 0) (.leaf 178289 1 0))))]),
-   (946, 1715856597226579, 0, [(11, (.node (.node (.leaf 2 1 0) (.leaf 3 1 0)) (.node (.leaf 29 1 0) (.leaf 9861244811647 1 699))))]),
-   (947, 1789252431537733, 0, [(2, (.node (.node (.leaf 2 2 0) (.leaf 3 1 0)) (.node (.leaf 7 2 0) (.leaf 3042946312139 1 652))))]),
-   (948, 1791816189564077, 0, [(2, (.node (.node (.leaf 2 2 0) (.leaf 13 1 0)) (.node (.leaf 269 1 0) (.leaf 128096667827 1 514))))]),
-   (949, 1805258743546673, 0, [(3, (.node (.leaf 2 4 0) (.leaf 112828671471667 1 822)))]),
-   (950, 1856376451929863, 221406, [(10, (.node (.leaf 2 1 0) (.node (.leaf 79 1 0) (.leaf 2909 1 0))))]),
-   (951, 1966713791944981, 724572, [(2, (.node (.node (.leaf 2 2 0) (.node (.leaf 3 1 0) (.leaf 5 1 0))) (.node (.leaf 13 1 0) (.node (.leaf 29 1 0) (.leaf 103 1 0)))))]),
-   (952, 1975883780516977, 0, [(5, (.node (.node (.leaf 2 4 0) (.leaf 3 3 0)) (.node (.leaf 11 1 0) (.node (.leaf 19 1 0) (.leaf 1831 1 0)))))]),
-   (953, 2086886619280733, 0, [(2, (.node (.leaf 2 2 0) (.node (.leaf 193 1 0) (.leaf 2703221009431 1 647))))]),
-   (954, 2157396578482919, 0, [(7, (.node (.leaf 2 1 0) (.node (.leaf 31 1 0) (.leaf 34796719007789 1 765))))]),
-   (955, 2240966223609713, 4561108, [(3, (.node (.leaf 2 4 0) (.node (.leaf 97 1 0) (.leaf 3371 1 0))))]),
-   (956, 2242284274813673, 3712, [(3, (.node (.leaf 2 3 0) (.node (.leaf 29 1 0) (.leaf 953 1 0))))]),
-   (957, 2329902754012913, 0, [(3, (.node (.node (.leaf 2 4 0) (.leaf 13 1 0)) (.node (.leaf 103 1 0) (.leaf 90071 1 0))))]),
-   (958, 2350002570238009, 0, [(17, (.node (.node (.leaf 2 3 0) (.leaf 3 2 0)) (.node (.leaf 7 1 0) (.leaf 4662703512377 1 670))))]),
-   (959, 2392826875653121, 2912956, [(7, (.node (.node (.leaf 2 10 0) (.leaf 3 1 0)) (.node (.leaf 5 1 0) (.leaf 521 1 0))))]),
-   (960, 2608327196160767, 0, [(5, (.node (.node (.leaf 2 1 0) (.leaf 41 1 0)) (.node (.leaf 101 1 0) (.leaf 314939289563 1 561))))]),
-   (961, 2687931084877079, 0, [(13, (.node (.leaf 2 1 0) (.node (.leaf 863 1 0) (.leaf 1557318125653 1 622))))]),
-   (962, 2703887095170043, 0, [(5, (.node (.node (.leaf 2 1 0) (.leaf 3 2 0)) (.node (.leaf 17 1 0) (.node (.leaf 23 1 0) (.leaf 66089 1 0)))))]),
-   (963, 2718219198879629, 0, [(2, (.node (.leaf 2 2 0) (.leaf 679554799719907 1 908)))]),
-   (964, 2770941791963767, 0, [(3, (.node (.node (.leaf 2 1 0) (.leaf 3 1 0)) (.node (.leaf 101 1 0) (.leaf 361843 1 0))))]),
-   (965, 2815571695606289, 576568, [(3, (.node (.leaf 2 4 0) (.leaf 70537 1 0)))]),
-   (966, 2889298556440313, 0, [(3, (.node (.leaf 2 3 0) (.node (.leaf 17 1 0) (.leaf 21244842326767 1 741))))]),
-   (967, 2913933750403919, 0, [(11, (.node (.leaf 2 1 0) (.node (.leaf 11 1 0) (.leaf 10080353 1 124))))]),
-   (968, 3034252792031873, 0, [(3, (.node (.leaf 2 7 0) (.node (.leaf 17 1 0) (.leaf 25933 1 0))))]),
-   (969, 3134754142251223, 1061928, [(3, (.node (.node (.leaf 2 1 0) (.leaf 3 1 0)) (.node (.leaf 17 2 0) (.leaf 821 1 0))))]),
-   (970, 3150993277535911, 0, [(3, (.node (.node (.leaf 2 1 0) (.leaf 3 1 0)) (.node (.leaf 5 1 0) (.leaf 105033109251197 1 821))))]),
-   (971, 3158483945261087, 28932048, [(5, (.node (.node (.leaf 2 1 0) (.leaf 13 1 0)) (.node (.leaf 1013 1 0) (.leaf 1259 1 0))))]),
-   (972, 3258636896491019, 0, [(2, (.node (.node (.leaf 2 1 0) (.leaf 7 1 0)) (.node (.leaf 1327 1 0) (.leaf 175402997981 1 529))))]),
-   (973, 3271961746569809, 4453780, [(3, (.node (.node (.leaf 2 4 0) (.leaf 41 1 0)) (.node (.leaf 79 1 0) (.leaf 103 1 0))))]),
-   (974, 3301554753472453, 0, [(5, (.node (.leaf 2 2 0) (.node (.leaf 3 1 0) (.leaf 275129562789371 1 858))))]),
-   (975, 3307870519848901, 3864762, [(11, (.node (.node (.leaf 2 2 0) (.leaf 3 2 0)) (.node (.leaf 5 2 0) (.node (.leaf 19 1 0) (.leaf 293 1 0)))))]),
-   (976, 3346919607321779, 21247416, [(2, (.node (.leaf 2 1 0) (.node (.leaf 109 1 0) (.leaf 137831 1 0))))]),
-   (977, 3662969614104649, 6124548, [(11, (.node (.node (.leaf 2 3 0) (.leaf 3 1 0)) (.node (.leaf 31 1 0) (.node (.leaf 89 1 0) (.leaf 241 1 0)))))]),
-   (978, 3972334014541183, 0, [(3, (.node (.leaf 2 1 0) (.node (.leaf 3 1 0) (.leaf 662055669090197 1 905))))]),
-   (979, 3980601286661401, 0, [(7, (.node (.node (.leaf 2 3 0) (.leaf 3 1 0)) (.node (.leaf 5 2 0) (.leaf 6634335477769 1 684))))]),
-   (980, 4099471333546207, 0, [(3, (.node (.node (.leaf 2 1 0) (.leaf 3 1 0)) (.node (.leaf 409 1 0) (.leaf 74297 1 0))))]),
-   (981, 4099472302158589, 0, [(2, (.node (.leaf 2 2 0) (.node (.leaf 3 1 0) (.leaf 341622691846549 1 873))))]),
-   (982, 4262085933509407, 0, [(3, (.node (.node (.leaf 2 1 0) (.leaf 3 1 0)) (.node (.leaf 101 1 0) (.node (.leaf 131 1 0) (.leaf 1657 1 0)))))]),
-   (983, 4279681857193339, 0, [(3, (.node (.node (.leaf 2 1 0) (.leaf 3 1 0)) (.node (.leaf 601 1 0) (.leaf 1186822478423 1 615))))]),
-   (984, 4411750748097841, 2236042, [(13, (.node (.node (.leaf 2 4 0) (.leaf 3 1 0)) (.node (.leaf 5 1 0) (.node (.leaf 7 1 0) (.leaf 1601 1 0)))))]),
-   (985, 4418774466999887, 2192276, [(5, (.node (.node (.leaf 2 1 0) (.leaf 7 1 0)) (.node (.leaf 31 1 0) (.leaf 6079 1 0))))]),
-   (986, 4586694953759903, 0, [(5, (.node (.leaf 2 1 0) (.node (.leaf 29 1 0) (.leaf 79080947478619 1 808))))]),
-   (987, 4605848222915777, 0, [(3, (.node (.leaf 2 6 0) (.leaf 71966378483059 1 802)))]),
-   (988, 4725230351757521, 469686, [(3, (.node (.node (.leaf 2 4 0) (.leaf 5 1 0)) (.node (.leaf 11 1 0) (.leaf 1117 1 0))))]),
-   (989, 5324928563888281, 0, [(7, (.node (.node (.leaf 2 3 0) (.leaf 3 2 0)) (.node (.leaf 5 1 0) (.leaf 14791468233023 1 724))))]),
-   (990, 5368057373407507, 9214602, [(2, (.node (.leaf 2 1 0) (.node (.leaf 3 1 0) (.leaf 2280433 1 46))))]),
-   (991, 5526916941879259, 711238, [(2, (.node (.node (.leaf 2 1 0) (.leaf 3 1 0)) (.node (.leaf 23 1 0) (.leaf 5233 1 0))))]),
-   (992, 5952647406106579, 0, [(2, (.node (.node (.leaf 2 1 0) (.leaf 3 1 0)) (.node (.leaf 20347 1 0) (.leaf 48759419129 1 468))))]),
-   (993, 5957825092570817, 0, [(3, (.node (.leaf 2 6 0) (.leaf 93091017071419 1 812)))]),
-   (994, 5959206650476297, 8181300, [(10, (.node (.node (.leaf 2 3 0) (.leaf 3 4 0)) (.node (.leaf 7 1 0) (.leaf 2851 1 0))))]),
-   (995, 6379336453813619, 0, [(2, (.node (.leaf 2 1 0) (.node (.leaf 757 1 0) (.leaf 242399 1 0))))]),
-   (996, 6925788143674861, 205792, [(10, (.node (.node (.leaf 2 2 0) (.leaf 3 1 0)) (.node (.leaf 5 1 0) (.leaf 9697 1 0))))]),
-   (997, 7268217412410137, 0, [(6, (.node (.node (.leaf 2 3 0) (.leaf 7 1 0)) (.node (.leaf 13 1 0) (.node (.leaf 17 1 0) (.leaf 23269 1 0)))))]),
-   (998, 7435950815926907, 0, [(2, (.node (.node (.leaf 2 1 0) (.leaf 7 1 0)) (.node (.leaf 13 1 0) (.leaf 40856872614983 1 775))))]),
-   (999, 7639424785574287, 0, [(3, (.node (.node (.leaf 2 1 0) (.leaf 3 1 0)) (.node (.leaf 19231 1 0) (.leaf 20681 1 0))))]),
-   (1000, 7639854393780439, 0, [(3, (.node (.leaf 2 1 0) (.node (.leaf 3 1 0) (.leaf 1273309065630073 1 928))))])]
-private def nodesChunk4 : List (ℕ × ℕ × ℕ × List (ℕ × PsTree)) :=
-  [(1001, 7807598986178357, 396370, [(2, (.node (.leaf 2 2 0) (.node (.leaf 179 1 0) (.leaf 1801 1 0))))]),
-   (1002, 7837710771452147, 0, [(2, (.node (.node (.leaf 2 1 0) (.leaf 13 1 0)) (.node (.leaf 37 1 0) (.node (.leaf 47 1 0) (.leaf 173346989239 1 527)))))]),
-   (1003, 7852305322805243, 181374, [(2, (.node (.leaf 2 1 0) (.node (.leaf 13 1 0) (.leaf 13049 1 0))))]),
-   (1004, 8007239945469277, 0, [(2, (.node (.node (.leaf 2 2 0) (.leaf 3 4 0)) (.node (.leaf 67 1 0) (.leaf 368861246797 1 567))))]),
-   (1005, 8407188990419839, 7562248, [(6, (.node (.node (.leaf 2 1 0) (.leaf 3 1 0)) (.node (.leaf 103 1 0) (.leaf 42323 1 0))))]),
-   (1006, 8656873438619411, 0, [(2, (.node (.node (.leaf 2 1 0) (.leaf 5 1 0)) (.node (.leaf 3023 1 0) (.leaf 286366967867 1 555))))]),
-   (1007, 8662301401842899, 0, [(2, (.node (.node (.leaf 2 1 0) (.leaf 23 1 0)) (.node (.leaf 61 1 0) (.leaf 156269 1 0))))]),
-   (1008, 8834748044640673, 0, [(17, (.node (.node (.leaf 2 5 0) (.leaf 3 1 0)) (.node (.leaf 7 1 0) (.node (.leaf 11 1 0) (.leaf 13331 1 0)))))]),
-   (1009, 8995534142724809, 0, [(3, (.node (.node (.leaf 2 3 0) (.leaf 7 1 0)) (.node (.leaf 29 1 0) (.leaf 5539122009067 1 675))))]),
-   (1010, 9069811948408901, 0, [(2, (.node (.node (.leaf 2 2 0) (.leaf 5 2 0)) (.node (.leaf 13 1 0) (.node (.leaf 37 1 0) (.leaf 188561578969 1 533)))))]),
-   (1011, 9110340592846489, 44633022, [(11, (.node (.leaf 2 3 0) (.node (.leaf 3 2 0) (.leaf 1051469 1 6))))]),
-   (1012, 9276756651785459, 0, [(2, (.node (.leaf 2 1 0) (.node (.leaf 11 1 0) (.leaf 421670756899339 1 880))))]),
-   (1013, 9278895946121407, 0, [(3, (.node (.node (.leaf 2 1 0) (.leaf 3 2 0)) (.node (.leaf 11 1 0) (.node (.leaf 349 1 0) (.leaf 28517 1 0)))))]),
-   (1014, 9624068029181629, 0, [(2, (.node (.node (.leaf 2 2 0) (.leaf 3 3 0)) (.node (.leaf 11 1 0) (.leaf 1981247 1 42))))]),
-   (1015, 9629662133636551, 262186, [(3, (.node (.node (.leaf 2 1 0) (.leaf 3 3 0)) (.node (.leaf 5 2 0) (.leaf 419 1 0))))]),
-   (1016, 9922701663526279, 0, [(3, (.node (.node (.leaf 2 1 0) (.leaf 3 1 0)) (.node (.leaf 11 3 0) (.leaf 39671 1 0))))]),
-   (1017, 9981334853538221, 3232910, [(2, (.node (.node (.leaf 2 2 0) (.leaf 5 1 0)) (.node (.leaf 239 1 0) (.leaf 739 1 0))))]),
-   (1018, 10468263411604301, 0, [(2, (.node (.node (.leaf 2 2 0) (.leaf 5 2 0)) (.node (.leaf 19 1 0) (.leaf 5509612321897 1 674))))]),
-   (1019, 11999870545180139, 0, [(2, (.node (.leaf 2 1 0) (.node (.leaf 12799 1 0) (.leaf 468781566731 1 576))))]),
-   (1020, 12360848949672571, 4513710, [(14, (.node (.node (.leaf 2 1 0) (.leaf 3 2 0)) (.node (.leaf 5 1 0) (.node (.leaf 59 1 0) (.leaf 3527 1 0)))))]),
-   (1021, 12382726680179131, 496560, [(2, (.node (.node (.leaf 2 1 0) (.node (.leaf 3 1 0) (.leaf 5 1 0))) (.node (.leaf 11 1 0) (.node (.leaf 37 1 0) (.leaf 53 1 0)))))]),
-   (1022, 12537528676133093, 136616, [(2, (.node (.leaf 2 2 0) (.node (.leaf 71 1 0) (.leaf 3323 1 0))))]),
-   (1023, 13378982739055069, 0, [(2, (.node (.node (.leaf 2 2 0) (.leaf 3 1 0)) (.node (.leaf 131 1 0) (.leaf 8510803269119 1 695))))]),
-   (1024, 13384271368343881, 0, [(19, (.node (.node (.leaf 2 3 0) (.leaf 3 2 0)) (.node (.leaf 5 1 0) (.node (.leaf 67 1 0) (.leaf 554903456399 1 585)))))]),
-   (1025, 13875265010910769, 0, [(13, (.node (.leaf 2 4 0) (.node (.leaf 3 1 0) (.leaf 11537749 1 131))))]),
-   (1026, 13875282034458319, 31648710, [(13, (.node (.node (.leaf 2 1 0) (.leaf 3 2 0)) (.node (.leaf 1459 1 0) (.leaf 1889 1 0))))]),
-   (1027, 13975765990945747, 806692, [(2, (.node (.node (.leaf 2 1 0) (.leaf 3 1 0)) (.node (.leaf 13 1 0) (.node (.leaf 17 1 0) (.leaf 733 1 0)))))]),
-   (1028, 14062797463779509, 0, [(2, (.node (.node (.leaf 2 2 0) (.leaf 17 1 0)) (.node (.leaf 557 1 0) (.leaf 3917 1 0))))]),
-   (1029, 14564111143250717, 0, [(2, (.node (.leaf 2 2 0) (.node (.leaf 1163 1 0) (.leaf 400457 1 0))))]),
-   (1030, 14923075065081509, 1259824, [(2, (.node (.node (.leaf 2 2 0) (.leaf 13 1 0)) (.node (.leaf 107 1 0) (.leaf 239 1 0))))]),
-   (1031, 15475705995674423, 0, [(5, (.node (.node (.leaf 2 1 0) (.leaf 53 1 0)) (.node (.leaf 293 1 0) (.leaf 36433 1 0))))]),
-   (1032, 15594260255901739, 0, [(3, (.node (.node (.leaf 2 1 0) (.leaf 3 2 0)) (.node (.leaf 19 1 0) (.node (.leaf 157 1 0) (.leaf 9721 1 0)))))]),
-   (1033, 15678688197470239, 0, [(3, (.node (.node (.leaf 2 1 0) (.leaf 3 2 0)) (.node (.leaf 29 1 0) (.node (.leaf 53 1 0) (.leaf 566713229143 1 587)))))]),
-   (1034, 16048070445264127, 67170160, [(3, (.node (.node (.leaf 2 1 0) (.leaf 3 1 0)) (.node (.leaf 2857 1 0) (.leaf 4337 1 0))))]),
-   (1035, 16048382559398269, 2578200, [(2, (.node (.leaf 2 2 0) (.node (.leaf 3 1 0) (.leaf 495221 1 0))))]),
-   (1036, 16494208989121223, 0, [(5, (.node (.node (.leaf 2 1 0) (.leaf 17 1 0)) (.node (.leaf 4241 1 0) (.leaf 114389010563 1 507))))]),
-   (1037, 16569597389332387, 0, [(2, (.node (.node (.leaf 2 1 0) (.leaf 3 1 0)) (.node (.leaf 7 1 0) (.node (.leaf 229 1 0) (.leaf 1722769535177 1 632)))))]),
-   (1038, 16736916942981679, 0, [(3, (.node (.node (.leaf 2 1 0) (.leaf 3 1 0)) (.node (.leaf 4703 1 0) (.leaf 593129099971 1 591))))]),
-   (1039, 16990726717005227, 0, [(2, (.node (.leaf 2 1 0) (.node (.leaf 29 1 0) (.leaf 292943564086297 1 866))))]),
-   (1040, 17747916970173919, 0, [(3, (.node (.node (.leaf 2 1 0) (.leaf 3 1 0)) (.node (.leaf 11 1 0) (.node (.leaf 163 1 0) (.leaf 1649741306021 1 629)))))]),
-   (1041, 17892524315377331, 0, [(6, (.node (.leaf 2 1 0) (.node (.leaf 5 1 0) (.leaf 1789252431537733 1 947))))]),
-   (1042, 17892524315609171, 0, [(2, (.node (.node (.leaf 2 1 0) (.leaf 5 1 0)) (.node (.leaf 67 1 0) (.leaf 286721 1 0))))]),
-   (1043, 18248343889282151, 43557158, [(7, (.node (.node (.leaf 2 1 0) (.leaf 5 2 0)) (.node (.leaf 7 1 0) (.node (.leaf 317 1 0) (.leaf 433 1 0)))))]),
-   (1044, 18553513888714723, 5569374, [(7, (.node (.node (.leaf 2 1 0) (.leaf 3 1 0)) (.node (.leaf 41 1 0) (.node (.leaf 139 1 0) (.leaf 167 1 0)))))]),
-   (1045, 18561253932494323, 9432774, [(5, (.node (.node (.leaf 2 1 0) (.leaf 3 1 0)) (.node (.leaf 7 1 0) (.node (.leaf 41 1 0) (.leaf 12143 1 0)))))]),
-   (1046, 19426978088338901, 0, [(2, (.node (.node (.leaf 2 2 0) (.leaf 5 2 0)) (.node (.leaf 2447 1 0) (.leaf 7039 1 0))))]),
-   (1047, 19943723531955019, 0, [(2, (.node (.node (.leaf 2 1 0) (.leaf 3 1 0)) (.node (.leaf 5087 1 0) (.leaf 653421254569 1 597))))]),
-   (1048, 19943916432108637, 6248632, [(2, (.node (.node (.leaf 2 2 0) (.leaf 3 1 0)) (.node (.leaf 11 1 0) (.node (.leaf 19 1 0) (.leaf 10597 1 0)))))]),
-   (1049, 21003850704656779, 404220, [(3, (.node (.node (.leaf 2 1 0) (.leaf 3 1 0)) (.node (.leaf 7 1 0) (.node (.leaf 29 1 0) (.leaf 1733 1 0)))))]),
-   (1050, 23520101047400081, 0, [(3, (.node (.node (.leaf 2 4 0) (.leaf 5 1 0)) (.node (.leaf 19 1 0) (.leaf 3499877 1 63))))]),
-   (1051, 23883607719968407, 0, [(3, (.node (.leaf 2 1 0) (.node (.leaf 3 1 0) (.leaf 3980601286661401 1 979))))]),
-   (1052, 24027298877132549, 10861, [(2, (.node (.leaf 2 2 0) (.node (.leaf 227 1 0) (.leaf 367 1 0))))]),
-   (1053, 24166473375211207, 0, [(6, (.node (.node (.leaf 2 1 0) (.node (.leaf 3 1 0) (.leaf 13 1 0))) (.node (.leaf 43 1 0) (.node (.leaf 53 1 0) (.leaf 135948478163 1 517)))))]),
-   (1054, 24416179446097451, 648298, [(2, (.node (.node (.leaf 2 1 0) (.leaf 5 2 0)) (.node (.leaf 11 1 0) (.leaf 3391 1 0))))]),
-   (1055, 24767366985363047, 0, [(5, (.node (.node (.leaf 2 1 0) (.leaf 11 1 0)) (.node (.leaf 521 1 0) (.leaf 2160824200433 1 641))))]),
-   (1056, 25664286467361049, 0, [(11, (.node (.node (.leaf 2 3 0) (.node (.leaf 3 1 0) (.leaf 13 1 0))) (.node (.leaf 19 1 0) (.node (.leaf 23 1 0) (.leaf 188231872817 1 532)))))]),
-   (1057, 25664598586301959, 0, [(3, (.node (.leaf 2 1 0) (.node (.leaf 3 3 0) (.leaf 475270344190777 1 885))))]),
-   (1058, 26191616510255327, 0, [(5, (.node (.node (.leaf 2 1 0) (.leaf 13 1 0)) (.node (.leaf 37 1 0) (.leaf 27226212588623 1 754))))]),
-   (1059, 26589425443190317, 21934, [(5, (.node (.node (.leaf 2 2 0) (.leaf 3 2 0)) (.node (.leaf 7 1 0) (.node (.leaf 31 1 0) (.leaf 79 1 0)))))]),
-   (1060, 26602645613943709, 1030516, [(10, (.node (.leaf 2 2 0) (.node (.leaf 3 3 0) (.leaf 9649 1 0))))]),
-   (1061, 28292686961622089, 0, [(3, (.node (.node (.leaf 2 3 0) (.leaf 31 1 0)) (.node (.leaf 157 1 0) (.leaf 5039 1 0))))]),
-   (1062, 29520646170952631, 0, [(7, (.node (.node (.leaf 2 1 0) (.leaf 5 1 0)) (.node (.leaf 23 1 0) (.node (.leaf 83 1 0) (.leaf 1546393199107 1 621)))))]),
-   (1063, 30703043607700333, 11488984, [(6, (.node (.node (.leaf 2 2 0) (.leaf 3 1 0)) (.node (.leaf 11 1 0) (.node (.leaf 151 1 0) (.leaf 601 1 0)))))]),
-   (1064, 30703117288962977, 0, [(3, (.node (.node (.leaf 2 5 0) (.leaf 11 1 0)) (.node (.leaf 13 1 0) (.leaf 69313 1 0))))]),
-   (1065, 30741431707553741, 15363, [(2, (.node (.node (.leaf 2 2 0) (.leaf 5 1 0)) (.node (.leaf 79 1 0) (.leaf 401 1 0))))]),
-   (1066, 31830093443866213, 0, [(2, (.node (.node (.leaf 2 2 0) (.leaf 3 2 0)) (.node (.leaf 11 1 0) (.node (.leaf 31 1 0) (.leaf 2592871737037 1 644)))))]),
-   (1067, 32269500267673111, 41622250, [(3, (.node (.node (.leaf 2 1 0) (.node (.leaf 3 1 0) (.leaf 5 1 0))) (.node (.leaf 13 1 0) (.node (.leaf 67 1 0) (.leaf 2677 1 0)))))]),
-   (1068, 32376636090889033, 33820636, [(5, (.node (.node (.leaf 2 3 0) (.leaf 3 1 0)) (.node (.leaf 293 1 0) (.leaf 16931 1 0))))]),
-   (1069, 32438374247348467, 39205026, [(5, (.node (.node (.leaf 2 1 0) (.leaf 3 1 0)) (.node (.leaf 41 1 0) (.leaf 168197 1 0))))]),
-   (1070, 32506467164468651, 0, [(2, (.node (.leaf 2 1 0) (.node (.leaf 5 2 0) (.leaf 650129343289373 1 902))))]),
-   (1071, 32978781128302379, 392156, [(2, (.node (.leaf 2 1 0) (.node (.leaf 137 1 0) (.leaf 2203 1 0))))]),
-   (1072, 34178996622063067, 2252448, [(2, (.node (.node (.leaf 2 1 0) (.leaf 3 1 0)) (.node (.leaf 229 1 0) (.leaf 4027 1 0))))]),
-   (1073, 35512042268492813, 3910504, [(2, (.node (.node (.leaf 2 2 0) (.leaf 11 2 0)) (.node (.leaf 43 1 0) (.leaf 2129 1 0))))]),
-   (1074, 36352756565929603, 0, [(2, (.node (.leaf 2 1 0) (.node (.leaf 3 3 0) (.leaf 20161483 1 155))))]),
-   (1075, 37221932979809849, 0, [(3, (.node (.leaf 2 3 0) (.leaf 52794229 1 195)))]),
-   (1076, 38044804379626567, 2092332, [(5, (.node (.node (.leaf 2 1 0) (.leaf 3 3 0)) (.node (.leaf 17 1 0) (.node (.leaf 47 1 0) (.leaf 79 1 0)))))]),
-   (1077, 39460456021627217, 3325750, [(3, (.node (.leaf 2 4 0) (.leaf 1023299 1 4)))]),
-   (1078, 40841012498065529, 880254, [(3, (.node (.node (.leaf 2 3 0) (.leaf 7 1 0)) (.node (.leaf 71 1 0) (.leaf 353 1 0))))]),
-   (1079, 42623909566763893, 0, [(2, (.node (.node (.leaf 2 2 0) (.leaf 3 1 0)) (.node (.leaf 59 1 0) (.node (.leaf 113 1 0) (.leaf 532772230973 1 583)))))]),
-   (1080, 42644436050002603, 0, [(3, (.node (.node (.leaf 2 1 0) (.leaf 3 1 0)) (.node (.leaf 37 1 0) (.node (.leaf 227 1 0) (.leaf 11443 1 0)))))]),
-   (1081, 44111345319730181, 0, [(2, (.node (.node (.leaf 2 2 0) (.leaf 5 1 0)) (.node (.leaf 79 1 0) (.leaf 313087 1 0))))]),
-   (1082, 45431969312888387, 0, [(2, (.node (.leaf 2 1 0) (.node (.leaf 461 1 0) (.leaf 49275454786213 1 780))))]),
-   (1083, 45653986633477217, 9915, [(3, (.node (.leaf 2 5 0) (.node (.leaf 107 1 0) (.leaf 113 1 0))))]),
-   (1084, 52347468104195899, 0, [(2, (.node (.node (.leaf 2 1 0) (.leaf 3 1 0)) (.node (.leaf 31 1 0) (.leaf 281438000560193 1 859))))]),
-   (1085, 53201861439892853, 59075824, [(2, (.node (.node (.leaf 2 2 0) (.leaf 23 1 0)) (.node (.leaf 769 1 0) (.leaf 907 1 0))))]),
-   (1086, 54662057627450321, 3393640, [(3, (.node (.node (.leaf 2 4 0) (.leaf 5 1 0)) (.node (.leaf 131 1 0) (.leaf 379 1 0))))]),
-   (1087, 56278165541719397, 0, [(2, (.node (.node (.leaf 2 2 0) (.leaf 11 1 0)) (.node (.leaf 23 1 0) (.node (.leaf 29 1 0) (.leaf 1917615017777 1 636)))))]),
-   (1088, 66999152518287389, 0, [(2, (.node (.leaf 2 2 0) (.node (.leaf 7 1 0) (.leaf 2392826875653121 1 959))))]),
-   (1089, 69119373099008317, 0, [(5, (.node (.node (.leaf 2 2 0) (.leaf 3 1 0)) (.node (.leaf 7 1 0) (.node (.leaf 23 1 0) (.leaf 3276773 1 61)))))]),
-   (1090, 69395901035409709, 0, [(6, (.node (.node (.leaf 2 2 0) (.leaf 3 1 0)) (.node (.leaf 19 1 0) (.node (.leaf 1549 1 0) (.leaf 409043 1 0)))))]),
-   (1091, 69396020251250731, 3504858, [(3, (.node (.node (.leaf 2 1 0) (.node (.leaf 3 1 0) (.leaf 5 1 0))) (.node (.leaf 23 1 0) (.node (.leaf 29 1 0) (.leaf 197 1 0)))))]),
-   (1092, 69419626182896767, 0, [(5, (.node (.node (.leaf 2 1 0) (.leaf 3 1 0)) (.node (.leaf 7 1 0) (.leaf 1652848242449923 1 944))))]),
-   (1093, 71878697093989223, 24019850, [(5, (.node (.leaf 2 1 0) (.node (.leaf 8803 1 0) (.leaf 14561 1 0))))]),
-   (1094, 74357233735921393, 0, [(7, (.node (.node (.leaf 2 4 0) (.leaf 3 1 0)) (.node (.leaf 263 1 0) (.leaf 5890148426483 1 676))))]),
-   (1095, 74443865959619699, 0, [(2, (.node (.leaf 2 1 0) (.leaf 37221932979809849 1 1075)))]),
-   (1096, 74443870052985899, 0, [(2, (.node (.node (.leaf 2 1 0) (.leaf 47 1 0)) (.node (.leaf 97 1 0) (.leaf 584917 1 0))))]),
-   (1097, 74869596498498779, 0, [(2, (.node (.leaf 2 1 0) (.node (.leaf 2851 1 0) (.leaf 13130409768239 1 716))))]),
-   (1098, 77109845588590201, 0, [(19, (.node (.node (.leaf 2 3 0) (.leaf 3 1 0)) (.node (.leaf 5 2 0) (.leaf 128516409314317 1 827))))]),
-   (1099, 78904206944296319, 139876614, [(11, (.node (.node (.leaf 2 1 0) (.leaf 13 1 0)) (.node (.leaf 1723 1 0) (.leaf 3137 1 0))))]),
-   (1100, 79850366710011427, 0, [(2, (.node (.node (.leaf 2 1 0) (.leaf 3 1 0)) (.node (.leaf 37 1 0) (.leaf 9709621 1 122))))]),
-   (1101, 79850678828305769, 0, [(3, (.node (.leaf 2 3 0) (.leaf 9981334853538221 1 1017)))]),
-   (1102, 81653790266108701, 19998286, [(14, (.node (.node (.leaf 2 2 0) (.leaf 3 1 0)) (.node (.leaf 5 2 0) (.node (.leaf 71 1 0) (.leaf 2777 1 0)))))]),
-   (1103, 85740771505123309, 0, [(10, (.node (.node (.leaf 2 2 0) (.leaf 3 1 0)) (.node (.leaf 7 1 0) (.node (.leaf 163 1 0) (.leaf 6262107179749 1 682)))))]),
-   (1104, 90335199176578481, 63267938, [(6, (.node (.leaf 2 4 0) (.node (.leaf 5 1 0) (.leaf 841349 1 0))))]),
-   (1105, 98483886171743491, 1087618, [(3, (.node (.node (.leaf 2 1 0) (.node (.leaf 3 2 0) (.leaf 5 1 0))) (.node (.leaf 11 1 0) (.node (.leaf 23 1 0) (.leaf 53 1 0)))))]),
-   (1106, 109324087114157869, 0, [(2, (.node (.leaf 2 2 0) (.node (.leaf 3 1 0) (.leaf 9110340592846489 1 1011))))]),
-   (1107, 109324115254900643, 0, [(2, (.node (.leaf 2 1 0) (.leaf 54662057627450321 1 1086)))]),
-   (1108, 121589290139497931, 0, [(2, (.node (.node (.leaf 2 1 0) (.leaf 5 1 0)) (.node (.leaf 19 1 0) (.node (.leaf 827 1 0) (.leaf 773813340161 1 601)))))]),
-   (1109, 125619132882902293, 384296, [(2, (.node (.node (.leaf 2 2 0) (.leaf 3 2 0)) (.node (.leaf 23 1 0) (.leaf 613 1 0))))]),
-   (1110, 125619160939251613, 0, [(2, (.node (.leaf 2 2 0) (.node (.leaf 3 1 0) (.leaf 10468263411604301 1 1018))))]),
-   (1111, 125620454952820693, 2541766, [(2, (.node (.node (.leaf 2 2 0) (.leaf 3 2 0)) (.node (.leaf 23 1 0) (.node (.leaf 37 1 0) (.leaf 3089 1 0)))))]),
-   (1112, 125781747396172337, 7035414, [(5, (.node (.node (.leaf 2 4 0) (.leaf 7 1 0)) (.node (.leaf 53 1 0) (.leaf 2087 1 0))))]),
-   (1113, 130050574410150481, 0, [(21, (.node (.node (.leaf 2 4 0) (.leaf 3 1 0)) (.node (.leaf 5 1 0) (.node (.leaf 71 1 0) (.leaf 7632075963037 1 689)))))]),
-   (1114, 138001666552660007, 2306690, [(5, (.node (.leaf 2 1 0) (.node (.leaf 619 1 0) (.leaf 4129 1 0))))]),
-   (1115, 140537190335211413, 1527634, [(3, (.node (.leaf 2 2 0) (.node (.leaf 151 1 0) (.leaf 24121 1 0))))]),
-   (1116, 141685209783406669, 0, [(6, (.node (.node (.leaf 2 2 0) (.leaf 3 1 0)) (.node (.leaf 43 1 0) (.node (.leaf 47 1 0) (.leaf 212161 1 0)))))]),
-   (1117, 144282528527027281, 0, [(7, (.node (.node (.leaf 2 4 0) (.leaf 3 1 0)) (.node (.leaf 5 1 0) (.node (.leaf 13 1 0) (.leaf 46244400168919 1 777)))))]),
-   (1118, 152564635940816329, 1022898, [(7, (.node (.node (.leaf 2 3 0) (.leaf 3 1 0)) (.node (.leaf 17 1 0) (.node (.leaf 53 1 0) (.leaf 709 1 0)))))]),
-   (1119, 154605832819710109, 0, [(2, (.node (.node (.leaf 2 2 0) (.leaf 3 1 0)) (.node (.leaf 31 1 0) (.node (.leaf 1439 1 0) (.leaf 288816593101 1 556)))))]),
-   (1120, 171738159053994061, 0, [(2, (.node (.node (.leaf 2 2 0) (.node (.leaf 3 1 0) (.leaf 5 1 0))) (.node (.leaf 11 1 0) (.node (.leaf 557 1 0) (.leaf 557371 1 0)))))]),
-   (1121, 176643651199118669, 0, [(2, (.node (.leaf 2 2 0) (.node (.leaf 433 1 0) (.leaf 101988251269699 1 820))))]),
-   (1122, 177627763861864961, 0, [(3, (.node (.node (.leaf 2 9 0) (.leaf 5 1 0)) (.node (.leaf 7 1 0) (.leaf 87629 1 0))))]),
-   (1123, 179455780353522163, 0, [(2, (.node (.node (.leaf 2 1 0) (.leaf 3 1 0)) (.node (.leaf 7 1 0) (.node (.leaf 2699 1 0) (.leaf 1583088801439 1 624)))))]),
-   (1124, 183067007050766957, 0, [(2, (.node (.node (.leaf 2 2 0) (.leaf 13 1 0)) (.node (.leaf 181 1 0) (.leaf 101513 1 0))))]),
-   (1125, 183818866622358907, 14008122, [(2, (.node (.leaf 2 1 0) (.node (.leaf 3 4 0) (.leaf 91811 1 0))))]),
-   (1126, 187131123070820869, 0, [(7, (.node (.leaf 2 2 0) (.node (.leaf 3 1 0) (.leaf 15594260255901739 1 1032))))]),
-   (1127, 187216946617828969, 228218656, [(11, (.node (.node (.leaf 2 3 0) (.leaf 3 2 0)) (.node (.leaf 1451 1 0) (.leaf 3191 1 0))))]),
-   (1128, 191907010199467019, 0, [(2, (.node (.leaf 2 1 0) (.node (.leaf 12697 1 0) (.leaf 329993 1 0))))]),
-   (1129, 197381606511637451, 0, [(2, (.node (.node (.leaf 2 1 0) (.leaf 5 2 0)) (.node (.leaf 7 1 0) (.node (.leaf 191 1 0) (.leaf 1455821 1 22)))))]),
-   (1130, 199666900287031691, 0, [(6, (.node (.node (.leaf 2 1 0) (.leaf 5 1 0)) (.node (.leaf 23 1 0) (.leaf 868116957769703 1 917))))]),
-   (1131, 203623469680878407, 0, [(5, (.node (.node (.leaf 2 1 0) (.leaf 61 1 0)) (.node (.leaf 349 1 0) (.leaf 113797 1 0))))]),
-   (1132, 203986925503836271, 12183378, [(3, (.node (.node (.leaf 2 1 0) (.leaf 3 1 0)) (.node (.leaf 5 1 0) (.node (.leaf 97 1 0) (.leaf 7193 1 0)))))]),
-   (1133, 208521708774526031, 149020740, [(11, (.node (.node (.leaf 2 1 0) (.leaf 5 1 0)) (.node (.leaf 13 1 0) (.node (.leaf 31 1 0) (.leaf 47111 1 0)))))]),
-   (1134, 208960473266402827, 27535698, [(3, (.node (.leaf 2 1 0) (.node (.leaf 3 1 0) (.leaf 21802901 1 159))))]),
-   (1135, 210766856486846987, 8992256, [(2, (.node (.leaf 2 1 0) (.leaf 4755523 1 77)))]),
-   (1136, 218011371458983463, 63174560, [(5, (.node (.leaf 2 1 0) (.node (.leaf 2273 1 0) (.leaf 16067 1 0))))]),
-   (1137, 218078157939523487, 0, [(5, (.node (.node (.leaf 2 1 0) (.leaf 11 1 0)) (.node (.leaf 103 1 0) (.leaf 96239257696171 1 815))))]),
-   (1138, 218116539395577619, 0, [(11, (.node (.leaf 2 1 0) (.node (.leaf 3 1 0) (.leaf 36352756565929603 1 1074))))]),
-   (1139, 221806436219095531, 0, [(3, (.node (.node (.leaf 2 1 0) (.leaf 3 1 0)) (.node (.leaf 5 1 0) (.node (.leaf 11 1 0) (.leaf 672140715815441 1 906)))))]),
-   (1140, 225678500793619427, 0, [(2, (.node (.node (.leaf 2 1 0) (.leaf 7 1 0)) (.node (.leaf 73 1 0) (.node (.leaf 239 1 0) (.leaf 12967 1 0)))))]),
-   (1141, 225678784768871293, 1043182, [(5, (.node (.node (.leaf 2 2 0) (.leaf 3 5 0)) (.node (.leaf 41 1 0) (.leaf 167 1 0))))]),
-   (1142, 228596473260893747, 0, [(2, (.node (.node (.leaf 2 1 0) (.leaf 107 1 0)) (.node (.leaf 1873 1 0) (.leaf 570319177243 1 588))))]),
-   (1143, 233538295102321487, 5706114, [(5, (.node (.leaf 2 1 0) (.node (.leaf 499 1 0) (.leaf 8737 1 0))))]),
-   (1144, 241664733752112071, 0, [(7, (.node (.leaf 2 1 0) (.node (.leaf 5 1 0) (.leaf 24166473375211207 1 1053))))]),
-   (1145, 241664807433413797, 36653082, [(2, (.node (.node (.leaf 2 2 0) (.leaf 3 1 0)) (.node (.leaf 1151 1 0) (.leaf 6679 1 0))))]),
-   (1146, 250068243170150323, 0, [(5, (.node (.node (.leaf 2 1 0) (.node (.leaf 3 1 0) (.leaf 17 1 0))) (.node (.leaf 29 1 0) (.node (.leaf 151 1 0) (.leaf 233 2 0)))))]),
-   (1147, 256906531017296891, 0, [(2, (.node (.node (.leaf 2 1 0) (.leaf 5 1 0)) (.node (.leaf 7187 1 0) (.leaf 176531 1 0))))]),
-   (1148, 261234054931787617, 12567706, [(5, (.node (.node (.leaf 2 5 0) (.leaf 3 1 0)) (.node (.leaf 7 1 0) (.node (.leaf 23 1 0) (.leaf 971 1 0)))))]),
-   (1149, 277031525746994441, 0, [(3, (.node (.leaf 2 3 0) (.node (.leaf 5 1 0) (.leaf 6925788143674861 1 996))))]),
-   (1150, 284670831307005877, 0, [(2, (.node (.node (.leaf 2 2 0) (.leaf 3 1 0)) (.node (.leaf 21977 1 0) (.leaf 1079427095399 1 612))))]),
-   (1151, 286636095845031521, 0, [(6, (.node (.node (.leaf 2 5 0) (.leaf 5 1 0)) (.node (.leaf 7 1 0) (.node (.leaf 421 1 0) (.leaf 170557 1 0)))))]),
-   (1152, 286636407876632707, 0, [(2, (.node (.node (.leaf 2 1 0) (.leaf 3 1 0)) (.node (.leaf 41 1 0) (.node (.leaf 71 1 0) (.leaf 38333 1 0)))))]),
-   (1153, 312708430676149649, 0, [(3, (.node (.node (.leaf 2 4 0) (.leaf 7 1 0)) (.node (.leaf 37 1 0) (.leaf 2460593 1 51))))]),
-   (1154, 349446571651794703, 0, [(6, (.node (.node (.leaf 2 1 0) (.leaf 3 1 0)) (.node (.leaf 1493 1 0) (.leaf 1778317 1 33))))]),
-   (1155, 351593475608490341, 2200892, [(2, (.node (.node (.leaf 2 2 0) (.leaf 5 1 0)) (.node (.leaf 277 1 0) (.leaf 977 1 0))))]),
-   (1156, 352126191733426529, 0, [(7, (.node (.node (.leaf 2 5 0) (.leaf 11 1 0)) (.node (.leaf 29 1 0) (.leaf 452983 1 0))))]),
-   (1157, 363640227688088947, 947026, [(2, (.node (.node (.leaf 2 1 0) (.leaf 3 2 0)) (.node (.leaf 7 1 0) (.leaf 8089 1 0))))]),
-   (1158, 367712702084078749, 767748, [(2, (.node (.node (.leaf 2 2 0) (.leaf 3 2 0)) (.node (.leaf 89 1 0) (.leaf 1171 1 0))))]),
-   (1159, 395841350918097419, 0, [(2, (.node (.leaf 2 1 0) (.node (.leaf 366329 1 0) (.leaf 540281210221 1 584))))]),
-   (1160, 430645146175736923, 0, [(2, (.node (.node (.leaf 2 1 0) (.leaf 3 1 0)) (.node (.leaf 193 1 0) (.leaf 371887000151759 1 878))))]),
-   (1161, 433650336711118987, 0, [(2, (.node (.node (.leaf 2 1 0) (.leaf 3 1 0)) (.node (.leaf 71 1 0) (.leaf 1017958536880561 1 922))))]),
-   (1162, 441991580573928037, 0, [(5, (.node (.node (.leaf 2 2 0) (.leaf 3 1 0)) (.node (.leaf 19 1 0) (.node (.leaf 139 1 0) (.leaf 13946471682883 1 722)))))]),
-   (1163, 451373125845746147, 0, [(2, (.node (.leaf 2 1 0) (.node (.leaf 7 2 0) (.leaf 4605848222915777 1 987))))]),
-   (1164, 453073225583096189, 0, [(2, (.node (.node (.leaf 2 2 0) (.leaf 7 1 0)) (.node (.leaf 17 1 0) (.node (.leaf 1319 1 0) (.leaf 1549 1 0)))))]),
-   (1165, 476517655182415361, 47177898, [(6, (.node (.leaf 2 9 0) (.node (.leaf 5 1 0) (.leaf 41389 1 0))))]),
-   (1166, 483006542572407199, 0, [(3, (.node (.node (.leaf 2 1 0) (.leaf 3 1 0)) (.node (.leaf 6067 1 0) (.leaf 765287 1 0))))]),
-   (1167, 492846021523785689, 0, [(3, (.node (.node (.leaf 2 3 0) (.leaf 11 1 0)) (.node (.leaf 59 1 0) (.leaf 94924118167139 1 813))))]),
-   (1168, 493534867972355567, 0, [(5, (.node (.node (.leaf 2 1 0) (.leaf 7 3 0)) (.node (.leaf 113 1 0) (.leaf 6366713124337 1 683))))]),
-   (1169, 509721801510156811, 0, [(2, (.node (.node (.leaf 2 1 0) (.leaf 3 1 0)) (.node (.leaf 5 1 0) (.leaf 16990726717005227 1 1039))))]),
-   (1170, 522438102700214339, 4029756, [(2, (.node (.node (.leaf 2 1 0) (.leaf 11 1 0)) (.node (.leaf 19 1 0) (.node (.leaf 89 1 0) (.leaf 461 1 0)))))]),
-   (1171, 539523431275846769, 859248, [(3, (.node (.leaf 2 4 0) (.node (.leaf 89 1 0) (.leaf 911 1 0))))]),
-   (1172, 559523705001407747, 32725970, [(2, (.node (.leaf 2 1 0) (.node (.leaf 269 1 0) (.leaf 67213 1 0))))]),
-   (1173, 563816096948084609, 0, [(3, (.node (.leaf 2 7 0) (.node (.leaf 23 1 0) (.leaf 191513619887257 1 850))))]),
-   (1174, 602960136416080231, 0, [(6, (.node (.node (.leaf 2 1 0) (.leaf 3 1 0)) (.node (.leaf 5 1 0) (.node (.leaf 8087 1 0) (.leaf 2485306196843 1 642)))))]),
-   (1175, 603646843623182831, 20475336, [(17, (.node (.leaf 2 1 0) (.node (.leaf 5 1 0) (.leaf 2312419 1 48))))]),
-   (1176, 623515054017153269, 0, [(2, (.node (.node (.leaf 2 2 0) (.leaf 199 1 0)) (.node (.leaf 223 1 0) (.leaf 390739 1 0))))]),
-   (1177, 634280098274716711, 22634238, [(3, (.node (.node (.leaf 2 1 0) (.leaf 3 1 0)) (.node (.leaf 5 1 0) (.leaf 13179643 1 136))))]),
-   (1178, 688219661901215849, 2828582, [(3, (.node (.leaf 2 3 0) (.node (.leaf 233 1 0) (.leaf 2251 1 0))))]),
-   (1179, 689390308402598279, 0, [(7, (.node (.node (.leaf 2 1 0) (.leaf 7 1 0)) (.node (.leaf 23 1 0) (.node (.leaf 137 1 0) (.leaf 15627472194827 1 726)))))]),
-   (1180, 691193730990083171, 0, [(2, (.node (.leaf 2 1 0) (.node (.leaf 5 1 0) (.leaf 69119373099008317 1 1089))))]),
-   (1181, 697119152010377461, 0, [(11, (.node (.node (.leaf 2 2 0) (.node (.leaf 3 1 0) (.leaf 5 1 0))) (.node (.leaf 7 2 0) (.node (.leaf 13 1 0) (.leaf 18239642909743 1 735)))))]),
-   (1182, 712827068077888961, 349916156, [(3, (.node (.node (.leaf 2 6 0) (.leaf 5 1 0)) (.node (.leaf 7 2 0) (.node (.leaf 53 1 0) (.leaf 827 1 0)))))]),
-   (1183, 737043343672967951, 0, [(7, (.node (.node (.leaf 2 1 0) (.leaf 5 2 0)) (.node (.leaf 3011 1 0) (.leaf 4895671495669 1 673))))]),
-   (1184, 769703925158794141, 602001952, [(2, (.node (.node (.leaf 2 2 0) (.leaf 3 1 0)) (.node (.leaf 5 1 0) (.node (.leaf 353 1 0) (.leaf 29581 1 0)))))]),
-   (1185, 781841671080456737, 0, [(3, (.node (.leaf 2 5 0) (.node (.leaf 43 1 0) (.leaf 568198888866611 1 895))))]),
-   (1186, 789720136988529667, 4976454, [(2, (.node (.node (.leaf 2 1 0) (.leaf 3 1 0)) (.node (.leaf 251 1 0) (.leaf 10789 1 0))))]),
-   (1187, 870834585444027671, 370425116, [(11, (.node (.leaf 2 1 0) (.node (.leaf 5 1 0) (.leaf 42258131 1 186))))]),
-   (1188, 870896698694418089, 0, [(6, (.node (.node (.leaf 2 3 0) (.leaf 7 1 0)) (.node (.leaf 11 1 0) (.leaf 2986351 1 57))))]),
-   (1189, 896409692901587869, 0, [(2, (.node (.node (.leaf 2 2 0) (.leaf 3 1 0)) (.node (.leaf 131 1 0) (.leaf 570235173601519 1 897))))]),
-   (1190, 900189318195044411, 3019190, [(6, (.node (.node (.leaf 2 1 0) (.leaf 5 1 0)) (.node (.leaf 13 1 0) (.node (.leaf 173 1 0) (.leaf 599 1 0)))))]),
-   (1191, 911196741971253929, 0, [(3, (.node (.node (.leaf 2 3 0) (.leaf 31 1 0)) (.node (.leaf 107 1 0) (.leaf 34338134683873 1 764))))]),
-   (1192, 939587968703399783, 0, [(5, (.node (.node (.leaf 2 1 0) (.leaf 13 1 0)) (.node (.leaf 73 1 0) (.leaf 495041079401159 1 888))))]),
-   (1193, 962056221948179651, 767689, [(2, (.node (.leaf 2 1 0) (.node (.leaf 5 2 0) (.leaf 27773 1 0))))]),
-   (1194, 1029884006081373841, 0, [(7, (.node (.node (.leaf 2 4 0) (.leaf 3 3 0)) (.node (.leaf 5 1 0) (.leaf 15857561 1 143))))]),
-   (1195, 1037273233575540011, 0, [(2, (.node (.node (.leaf 2 1 0) (.leaf 5 1 0)) (.node (.leaf 7 1 0) (.node (.leaf 3631 1 0) (.leaf 14149 1 0)))))]),
-   (1196, 1062736529097204641, 11963226, [(3, (.node (.node (.leaf 2 5 0) (.leaf 5 1 0)) (.node (.leaf 7 1 0) (.leaf 31981 1 0))))]),
-   (1197, 1062738650998894439, 0, [(11, (.node (.node (.leaf 2 1 0) (.leaf 17 1 0)) (.node (.leaf 29 1 0) (.node (.leaf 139 1 0) (.leaf 7754160046397 1 691)))))]),
-   (1198, 1098535600829920087, 0, [(3, (.node (.node (.leaf 2 1 0) (.leaf 3 2 0)) (.node (.leaf 227 1 0) (.leaf 268853548906001 1 857))))]),
-   (1199, 1135515062849013487, 0, [(3, (.node (.node (.leaf 2 1 0) (.leaf 3 2 0)) (.node (.leaf 1609 1 0) (.leaf 5770279 1 90))))]),
-   (1200, 1147875599676706669, 351386074, [(6, (.node (.node (.leaf 2 2 0) (.leaf 3 4 0)) (.node (.leaf 17 1 0) (.node (.leaf 83 1 0) (.leaf 1231 1 0)))))]),
-   (1201, 1173712029504911779, 0, [(3, (.node (.node (.leaf 2 1 0) (.leaf 3 1 0)) (.node (.leaf 7 1 0) (.node (.leaf 37 1 0) (.leaf 755284446270857 1 912)))))]),
-   (1202, 1173874642537188019, 0, [(2, (.node (.node (.leaf 2 1 0) (.leaf 3 1 0)) (.node (.leaf 7 1 0) (.node (.leaf 2347 1 0) (.leaf 11908562527007 1 708)))))]),
-   (1203, 1216338477730700309, 0, [(2, (.node (.node (.leaf 2 2 0) (.leaf 79 1 0)) (.node (.leaf 379 1 0) (.leaf 10156127698897 1 703))))]),
-   (1204, 1320342035367883639, 1037368, [(3, (.node (.node (.leaf 2 1 0) (.leaf 3 1 0)) (.node (.leaf 11 1 0) (.node (.leaf 43 1 0) (.leaf 797 1 0)))))]),
-   (1205, 1430764285753805333, 0, [(2, (.node (.node (.leaf 2 2 0) (.leaf 11 2 0)) (.node (.leaf 29 1 0) (.leaf 199819 1 0))))]),
-   (1206, 1436750282037234707, 7983342, [(2, (.node (.leaf 2 1 0) (.leaf 7872541 1 112)))]),
-   (1207, 1619889224710756463, 26892398, [(5, (.node (.leaf 2 1 0) (.leaf 175982083 1 252)))]),
-   (1208, 1665208989520707989, 43513388, [(2, (.node (.node (.leaf 2 2 0) (.leaf 7 1 0)) (.node (.leaf 109 1 0) (.leaf 21283 1 0))))]),
-   (1209, 1679232385373761721, 1673112, [(3, (.node (.leaf 2 3 0) (.node (.leaf 5 1 0) (.leaf 556651 1 0))))]),
-   (1210, 1686446284022536957, 0, [(2, (.node (.leaf 2 2 0) (.node (.leaf 3 1 0) (.leaf 140537190335211413 1 1115))))]),
-   (1211, 1718769721823199307, 0, [(3, (.node (.node (.leaf 2 1 0) (.leaf 3 3 0)) (.node (.leaf 19 1 0) (.node (.leaf 349 1 0) (.leaf 55511 1 0)))))]),
-   (1212, 1800828971375117353, 4103112, [(5, (.node (.node (.leaf 2 3 0) (.leaf 3 1 0)) (.node (.leaf 47 1 0) (.node (.leaf 73 1 0) (.leaf 113 1 0)))))]),
-   (1213, 1860837420630412883, 0, [(2, (.node (.node (.leaf 2 1 0) (.leaf 7 1 0)) (.node (.leaf 3467 1 0) (.leaf 38337744048589 1 771))))]),
-   (1214, 1938991396738241801, 0, [(3, (.node (.node (.leaf 2 3 0) (.leaf 5 2 0)) (.node (.leaf 373 1 0) (.leaf 25991841779333 1 752))))]),
-   (1215, 2052770578273592399, 0, [(17, (.node (.node (.leaf 2 1 0) (.leaf 13 1 0)) (.node (.leaf 40559 1 0) (.leaf 96293 1 0))))]),
-   (1216, 2052808461354326803, 0, [(5, (.node (.node (.leaf 2 1 0) (.leaf 3 1 0)) (.node (.leaf 7 1 0) (.node (.leaf 139 1 0) (.leaf 1727029 1 31)))))]),
-   (1217, 2059356870310826809, 0, [(11, (.node (.node (.leaf 2 3 0) (.leaf 3 2 0)) (.node (.leaf 19 1 0) (.leaf 1617311 1 27))))]),
-   (1218, 2065130922201131963, 0, [(2, (.node (.node (.leaf 2 1 0) (.leaf 47 1 0)) (.node (.leaf 181 1 0) (.leaf 1223953 1 14))))]),
-   (1219, 2152753835279898043, 0, [(2, (.node (.node (.leaf 2 1 0) (.leaf 3 2 0)) (.node (.leaf 67 1 0) (.node (.leaf 97 1 0) (.leaf 18402436573831 1 737)))))]),
-   (1220, 2191391358406906417, 0, [(5, (.node (.leaf 2 4 0) (.node (.leaf 3 1 0) (.leaf 45653986633477217 1 1083))))]),
-   (1221, 2191391863055816573, 0, [(2, (.node (.leaf 2 2 0) (.node (.leaf 7789 1 0) (.leaf 70336110638587 1 801))))]),
-   (1222, 2191396958784951767, 2934288, [(5, (.node (.leaf 2 1 0) (.leaf 1659083 1 28)))]),
-   (1223, 2323404019272463993, 0, [(5, (.node (.leaf 2 3 0) (.node (.leaf 3 2 0) (.leaf 32269500267673111 1 1067))))]),
-   (1224, 2339169495422852017, 0, [(5, (.node (.node (.leaf 2 4 0) (.leaf 3 4 0)) (.node (.leaf 151 1 0) (.leaf 11953077709421 1 709))))]),
-   (1225, 2368579278139649413, 0, [(5, (.node (.leaf 2 2 0) (.node (.leaf 3 1 0) (.leaf 197381606511637451 1 1129))))]),
-   (1226, 2416675862823973627, 0, [(2, (.node (.node (.leaf 2 1 0) (.leaf 3 1 0)) (.node (.leaf 1181 1 0) (.leaf 341049373810891 1 872))))]),
-   (1227, 2470228250306903353, 146182272, [(5, (.node (.node (.leaf 2 3 0) (.leaf 3 3 0)) (.node (.leaf 7 1 0) (.node (.leaf 83 1 0) (.leaf 1321 1 0)))))]),
-   (1228, 2503445929110969797, 246532780, [(2, (.node (.leaf 2 2 0) (.node (.leaf 137 1 0) (.leaf 687161 1 0))))]),
-   (1229, 2579999210382027751, 32377920, [(6, (.node (.node (.leaf 2 1 0) (.leaf 3 1 0)) (.node (.leaf 5 3 0) (.node (.leaf 41 1 0) (.leaf 2617 1 0)))))]),
-   (1230, 2591671212826137523, 0, [(2, (.node (.node (.leaf 2 1 0) (.leaf 3 2 0)) (.node (.leaf 8161 1 0) (.leaf 17642658258289 1 733))))]),
-   (1231, 2638482297361937179, 0, [(2, (.node (.node (.leaf 2 1 0) (.leaf 3 1 0)) (.node (.leaf 127 1 0) (.node (.leaf 563 1 0) (.leaf 316817 1 0)))))]),
-   (1232, 2718628489093524463, 3576622, [(3, (.node (.node (.leaf 2 1 0) (.node (.leaf 3 3 0) (.leaf 7 1 0))) (.node (.leaf 13 1 0) (.node (.leaf 23 1 0) (.leaf 67 1 0)))))]),
-   (1233, 2843575353450519187, 209187700, [(3, (.node (.node (.leaf 2 1 0) (.leaf 3 1 0)) (.node (.leaf 1291 1 0) (.leaf 46867 1 0))))]),
-   (1234, 2937390069092810911, 0, [(3, (.node (.node (.leaf 2 1 0) (.leaf 3 1 0)) (.node (.leaf 5 1 0) (.node (.leaf 31 1 0) (.leaf 3158483945261087 1 971)))))]),
-   (1235, 2960411395586299979, 0, [(2, (.node (.leaf 2 1 0) (.node (.leaf 521 1 0) (.leaf 27274777 1 165))))]),
-   (1236, 2969751191765054933, 84783698, [(2, (.node (.leaf 2 2 0) (.node (.leaf 17 1 0) (.leaf 1581479 1 25))))]),
-   (1237, 3137175995186216567, 0, [(5, (.node (.node (.leaf 2 1 0) (.leaf 11 1 0)) (.node (.leaf 43933 1 0) (.leaf 3245826801541 1 655))))]),
-   (1238, 3159196503630774463, 376556524, [(3, (.node (.node (.leaf 2 1 0) (.leaf 3 4 0)) (.node (.leaf 17 1 0) (.node (.leaf 41 1 0) (.leaf 61 2 0)))))]),
-   (1239, 3181229092197579173, 643583928, [(2, (.node (.leaf 2 2 0) (.node (.leaf 523 1 0) (.leaf 323371 1 0))))]),
-   (1240, 3238596819580828957, 9492960, [(2, (.node (.node (.leaf 2 2 0) (.leaf 3 1 0)) (.node (.leaf 31 1 0) (.leaf 53003 1 0))))]),
-   (1241, 3359326858567302367, 618665514, [(5, (.node (.node (.leaf 2 1 0) (.leaf 3 4 0)) (.node (.leaf 1993 1 0) (.leaf 4799 1 0))))]),
-   (1242, 3454021034668672129, 10772182, [(17, (.node (.leaf 2 7 0) (.node (.leaf 3 2 0) (.leaf 18919 1 0))))]),
-   (1243, 3454021034756075929, 0, [(11, (.node (.node (.leaf 2 3 0) (.leaf 3 1 0)) (.node (.leaf 43 1 0) (.leaf 3346919607321779 1 976))))]),
-   (1244, 3567558048032782417, 245909530, [(7, (.node (.node (.leaf 2 4 0) (.leaf 3 1 0)) (.node (.leaf 23 1 0) (.leaf 359731 1 0))))]),
-   (1245, 3585638771606351477, 0, [(2, (.node (.leaf 2 2 0) (.leaf 896409692901587869 1 1189)))]),
-   (1246, 3631825231602279211, 0, [(10, (.node (.node (.leaf 2 1 0) (.leaf 3 3 0)) (.node (.leaf 5 1 0) (.node (.leaf 139 1 0) (.leaf 96771255838057 1 816)))))]),
-   (1247, 3684731745918931399, 0, [(17, (.node (.node (.leaf 2 1 0) (.leaf 3 2 0)) (.node (.leaf 31 1 0) (.node (.leaf 59 1 0) (.leaf 4794733 1 78)))))]),
-   (1248, 3704632901299580017, 2853274, [(15, (.node (.node (.leaf 2 4 0) (.leaf 3 1 0)) (.node (.leaf 13 1 0) (.node (.leaf 23 1 0) (.leaf 277 1 0)))))]),
-   (1249, 3805680589648300267, 0, [(3, (.node (.leaf 2 1 0) (.node (.leaf 3 1 0) (.leaf 634280098274716711 1 1177))))]),
-   (1250, 3806106200981080019, 94859832, [(2, (.node (.node (.leaf 2 1 0) (.leaf 11 1 0)) (.node (.leaf 89 1 0) (.node (.leaf 131 1 0) (.leaf 1229 1 0)))))])]
-private def nodesChunk5 : List (ℕ × ℕ × ℕ × List (ℕ × PsTree)) :=
-  [(1251, 3987684726378823517, 0, [(2, (.node (.leaf 2 2 0) (.node (.leaf 31 1 0) (.leaf 19197253 1 153))))]),
-   (1252, 4013133753811201909, 18276288, [(2, (.node (.node (.leaf 2 2 0) (.leaf 3 1 0)) (.node (.leaf 7 1 0) (.node (.leaf 251 1 0) (.leaf 1051 1 0)))))]),
-   (1253, 4015574112392730659, 0, [(2, (.node (.leaf 2 1 0) (.node (.leaf 337 1 0) (.leaf 5957825092570817 1 993))))]),
-   (1254, 4109437845238961593, 0, [(5, (.node (.node (.leaf 2 3 0) (.leaf 3 3 0)) (.node (.leaf 7 1 0) (.node (.leaf 47 1 0) (.leaf 635981 1 0)))))]),
-   (1255, 4393608169218406969, 0, [(11, (.node (.leaf 2 3 0) (.node (.leaf 3 1 0) (.leaf 183067007050766957 1 1124))))]),
-   (1256, 4507317555066066649, 0, [(11, (.node (.node (.leaf 2 3 0) (.leaf 3 1 0)) (.node (.leaf 61643 1 0) (.leaf 3046654090939 1 653))))]),
-   (1257, 4516526017583118449, 0, [(6, (.node (.node (.leaf 2 4 0) (.leaf 7 2 0)) (.node (.leaf 13 1 0) (.node (.leaf 19 1 0) (.leaf 23323380657601 1 747)))))]),
-   (1258, 4617855444378261971, 96565386, [(2, (.node (.leaf 2 1 0) (.node (.leaf 5 1 0) (.leaf 12209161 1 133))))]),
-   (1259, 4624317558311344039, 0, [(6, (.node (.leaf 2 1 0) (.node (.leaf 3 2 0) (.leaf 256906531017296891 1 1147))))]),
-   (1260, 4768295738645644481, 131434578, [(3, (.node (.node (.leaf 2 6 0) (.leaf 5 1 0)) (.node (.leaf 11 1 0) (.leaf 56711 1 0))))]),
-   (1261, 4768984585147083029, 6170360, [(2, (.node (.node (.leaf 2 2 0) (.leaf 7 1 0)) (.node (.leaf 13 1 0) (.leaf 141719 1 0))))]),
-   (1262, 4910292565865738621, 0, [(7, (.node (.node (.leaf 2 2 0) (.leaf 5 1 0)) (.node (.leaf 17 1 0) (.leaf 70228661 1 211))))]),
-   (1263, 5084683400825772967, 3733416, [(3, (.node (.node (.leaf 2 1 0) (.leaf 3 2 0)) (.node (.leaf 83 1 0) (.leaf 2797 1 0))))]),
-   (1264, 5303422681943348227, 0, [(3, (.node (.node (.leaf 2 1 0) (.leaf 3 1 0)) (.node (.leaf 11 1 0) (.node (.leaf 101 1 0) (.leaf 795592961587661 1 913)))))]),
-   (1265, 5421564428137676807, 0, [(5, (.node (.leaf 2 1 0) (.node (.leaf 13 1 0) (.leaf 208521708774526031 1 1133))))]),
-   (1266, 5598162622842393061, 18273126, [(7, (.node (.node (.leaf 2 2 0) (.leaf 3 2 0)) (.node (.leaf 5 1 0) (.node (.leaf 29 1 0) (.leaf 4639 1 0)))))]),
-   (1267, 5824582239253150939, 3632410, [(3, (.node (.node (.leaf 2 1 0) (.leaf 3 1 0)) (.node (.leaf 47 1 0) (.leaf 24551 1 0))))]),
-   (1268, 5971230465650110963, 0, [(5, (.node (.node (.leaf 2 1 0) (.leaf 3 2 0)) (.node (.leaf 7 1 0) (.node (.leaf 269 1 0) (.leaf 2944153 1 56)))))]),
-   (1269, 6162297935619707411, 923665, [(2, (.node (.leaf 2 1 0) (.node (.leaf 5 1 0) (.leaf 297623 1 0))))]),
-   (1270, 6362458184395158347, 0, [(2, (.node (.leaf 2 1 0) (.leaf 3181229092197579173 1 1239)))]),
-   (1271, 6362458184407909547, 0, [(2, (.node (.leaf 2 1 0) (.node (.leaf 17 1 0) (.leaf 187131123070820869 1 1126))))]),
-   (1272, 6365376185006184947, 0, [(5, (.node (.leaf 2 1 0) (.node (.leaf 17 1 0) (.leaf 187216946617828969 1 1127))))]),
-   (1273, 6568985709467413237, 0, [(5, (.node (.node (.leaf 2 2 0) (.leaf 3 2 0)) (.node (.leaf 569 1 0) (.leaf 320688620848829 1 869))))]),
-   (1274, 7003885321078506551, 0, [(17, (.node (.node (.leaf 2 1 0) (.leaf 5 2 0)) (.node (.leaf 23 1 0) (.node (.leaf 283 1 0) (.leaf 21227 1 0)))))]),
-   (1275, 7589560198482583961, 0, [(3, (.node (.node (.leaf 2 3 0) (.leaf 5 1 0)) (.node (.leaf 3323 1 0) (.leaf 57098707481813 1 790))))]),
-   (1276, 7953406746879545761, 0, [(7, (.node (.node (.leaf 2 5 0) (.leaf 3 1 0)) (.node (.leaf 5 1 0) (.leaf 16569597389332387 1 1037))))]),
-   (1277, 8475553043077831783, 4141194, [(6, (.node (.node (.leaf 2 1 0) (.leaf 3 1 0)) (.node (.leaf 43 1 0) (.leaf 87811 1 0))))]),
-   (1278, 8643878473625238523, 230779558, [(2, (.node (.node (.leaf 2 1 0) (.leaf 3 1 0)) (.node (.leaf 7 1 0) (.leaf 12484261 1 134))))]),
-   (1279, 9033052035166236899, 0, [(2, (.node (.leaf 2 1 0) (.leaf 4516526017583118449 1 1257)))]),
-   (1280, 9322358368470718133, 0, [(2, (.node (.node (.leaf 2 2 0) (.leaf 193 1 0)) (.node (.leaf 883 1 0) (.leaf 13675644101407 1 720))))]),
-   (1281, 9622634267599273099, 272035596, [(3, (.node (.node (.leaf 2 1 0) (.leaf 3 2 0)) (.node (.leaf 41 1 0) (.node (.leaf 163 1 0) (.leaf 7673 1 0)))))]),
-   (1282, 10254795367360929421, 0, [(2, (.node (.node (.leaf 2 2 0) (.leaf 3 1 0)) (.node (.leaf 5 1 0) (.node (.leaf 7 1 0) (.leaf 24416179446097451 1 1054)))))]),
-   (1283, 10448762054004286781, 0, [(2, (.node (.leaf 2 2 0) (.node (.leaf 5 1 0) (.leaf 522438102700214339 1 1170))))]),
-   (1284, 10458216741295687313, 691498, [(5, (.node (.node (.leaf 2 4 0) (.leaf 13 1 0)) (.node (.leaf 23 1 0) (.leaf 8161 1 0))))]),
-   (1285, 10581462812494928611, 529574736, [(2, (.node (.node (.leaf 2 1 0) (.leaf 3 2 0)) (.node (.leaf 5 1 0) (.node (.leaf 757 1 0) (.leaf 22921 1 0)))))]),
-   (1286, 10581464923646661287, 0, [(5, (.node (.node (.leaf 2 1 0) (.leaf 11 1 0)) (.node (.leaf 17 1 0) (.leaf 28292686961622089 1 1061))))]),
-   (1287, 10581888514902806611, 0, [(10, (.node (.node (.leaf 2 1 0) (.leaf 3 2 0)) (.node (.leaf 5 1 0) (.node (.leaf 349 1 0) (.leaf 376577 1 0)))))]),
-   (1288, 10921427572733267969, 6762042, [(6, (.node (.leaf 2 12 0) (.node (.leaf 7 1 0) (.leaf 29 2 0))))]),
-   (1289, 11272091938497238243, 0, [(2, (.node (.node (.leaf 2 1 0) (.leaf 3 1 0)) (.node (.leaf 68443 1 0) (.leaf 27448855102049 1 755))))]),
-   (1290, 11633948380429450807, 0, [(3, (.node (.leaf 2 1 0) (.node (.leaf 3 1 0) (.leaf 1938991396738241801 1 1214))))]),
-   (1291, 11855592200366755639, 0, [(6, (.node (.node (.leaf 2 1 0) (.node (.leaf 3 1 0) (.leaf 7 1 0))) (.node (.node (.leaf 23 1 0) (.leaf 41 1 0)) (.node (.leaf 53 1 0) (.leaf 4871 1 0)))))]),
-   (1292, 12006854503799869097, 7823606, [(3, (.node (.node (.leaf 2 3 0) (.leaf 31 1 0)) (.node (.leaf 137 1 0) (.leaf 6829 1 0))))]),
-   (1293, 12387953914221885283, 0, [(2, (.node (.leaf 2 1 0) (.node (.leaf 3 2 0) (.leaf 688219661901215849 1 1178))))]),
-   (1294, 12394549458105657371, 4164978, [(2, (.node (.node (.leaf 2 1 0) (.leaf 5 1 0)) (.node (.leaf 11 1 0) (.leaf 73523 1 0))))]),
-   (1295, 12423992580166889077, 110758468, [(2, (.node (.node (.leaf 2 2 0) (.leaf 3 1 0)) (.node (.leaf 53 1 0) (.node (.leaf 409 1 0) (.leaf 467 1 0)))))]),
-   (1296, 12788494603927597147, 3962404, [(2, (.node (.node (.leaf 2 1 0) (.leaf 3 1 0)) (.node (.leaf 223 1 0) (.leaf 3697 1 0))))]),
-   (1297, 12788499699656732341, 2899830, [(7, (.node (.node (.leaf 2 2 0) (.leaf 3 8 0)) (.node (.leaf 5 1 0) (.leaf 107 1 0))))]),
-   (1298, 12789182945411026939, 1855540, [(3, (.node (.node (.leaf 2 1 0) (.leaf 3 2 0)) (.node (.leaf 7 1 0) (.node (.leaf 17 2 0) (.leaf 631 1 0)))))]),
-   (1299, 13958061188990973937, 1806859218, [(5, (.node (.node (.leaf 2 4 0) (.leaf 3 1 0)) (.node (.leaf 7 1 0) (.leaf 6632177 1 102))))]),
-   (1300, 14506149776538380537, 27348622, [(3, (.node (.node (.leaf 2 3 0) (.leaf 83 1 0)) (.node (.leaf 157 1 0) (.leaf 1423 1 0))))]),
-   (1301, 14561617757088093539, 0, [(2, (.node (.node (.leaf 2 1 0) (.leaf 7 2 0)) (.node (.leaf 11 1 0) (.node (.leaf 53 1 0) (.leaf 254867815260407 1 854)))))]),
-   (1302, 14967411529468276789, 0, [(2, (.node (.node (.leaf 2 2 0) (.leaf 3 1 0)) (.node (.leaf 7 2 0) (.node (.leaf 13 1 0) (.leaf 27731441 1 167)))))]),
-   (1303, 14975050953277816567, 0, [(3, (.node (.node (.leaf 2 1 0) (.leaf 3 1 0)) (.node (.leaf 11 1 0) (.node (.leaf 277 1 0) (.leaf 819114481636463 1 914)))))]),
-   (1304, 15443933487531307459, 0, [(2, (.node (.node (.leaf 2 1 0) (.leaf 3 1 0)) (.node (.leaf 7 1 0) (.leaf 367712702084078749 1 1158))))]),
-   (1305, 16860940012018652071, 54680970, [(6, (.node (.node (.leaf 2 1 0) (.leaf 3 1 0)) (.node (.leaf 5 1 0) (.node (.leaf 103 1 0) (.leaf 32503 1 0)))))]),
-   (1306, 17362324268117658209, 0, [(3, (.node (.leaf 2 5 0) (.node (.leaf 661 1 0) (.leaf 820836056548679 1 915))))]),
-   (1307, 17422123144031407157, 0, [(2, (.node (.node (.leaf 2 2 0) (.leaf 17 1 0)) (.node (.leaf 29 1 0) (.leaf 8834748044640673 1 1008))))]),
-   (1308, 18066140560000261219, 0, [(2, (.node (.node (.leaf 2 1 0) (.leaf 3 1 0)) (.node (.leaf 7 1 0) (.node (.leaf 29 1 0) (.leaf 6960787 1 106)))))]),
-   (1309, 19579820377671223357, 0, [(2, (.node (.leaf 2 2 0) (.node (.leaf 2293 1 0) (.leaf 711579458412241 1 909)))), (3, (.leaf 3 1 0))]),
-   (1310, 19826039204923710047, 0, [(2, (.node (.leaf 601 1 0) (.leaf 16494208989121223 1 1036))), (5, (.leaf 2 1 0))]),
-   (1311, 19842950790190620329, 4994990, [(2, (.leaf 903403 1 0)), (3, (.leaf 2 3 0))]),
-   (1312, 20472509904423320641, 96596, [(2, (.node (.leaf 13 1 0) (.leaf 227 1 0))), (3, (.node (.leaf 3 1 0) (.leaf 5 1 0))), (11, (.leaf 2 6 0))]),
-   (1313, 21790951389613675267, 0, [(2, (.node (.leaf 2 1 0) (.leaf 3631825231602279211 1 1246))), (5, (.leaf 3 1 0))]),
-   (1314, 21798590814022289623, 1168377580, [(2, (.node (.node (.leaf 3 1 0) (.leaf 23 1 0)) (.node (.leaf 139 1 0) (.leaf 102931 1 0)))), (3, (.leaf 2 1 0))]),
-   (1315, 21843312785641246943, 4224600, [(2, (.node (.leaf 7 1 0) (.leaf 444859 1 0))), (5, (.leaf 2 1 0))]),
-   (1316, 22488678075994168919, 0, [(2, (.node (.leaf 11 1 0) (.node (.leaf 1597 1 0) (.leaf 290761 1 0)))), (11, (.leaf 2 1 0))]),
-   (1317, 22567776109106194919, 38806554, [(2, (.node (.leaf 7 2 0) (.leaf 660973 1 0))), (7, (.leaf 2 1 0))]),
-   (1318, 23117759474505705551, 927943, [(2, (.node (.leaf 5 2 0) (.node (.leaf 227 1 0) (.leaf 257 1 0)))), (11, (.leaf 2 1 0))]),
-   (1319, 23926108358272941103, 0, [(2, (.node (.leaf 3 1 0) (.leaf 3987684726378823517 1 1251))), (3, (.leaf 2 1 0))]),
-   (1320, 24734774006679214693, 0, [(2, (.node (.node (.leaf 2 2 0) (.leaf 3 2 0)) (.node (.leaf 68927 1 0) (.leaf 9968184539311 1 701))))]),
-   (1321, 25683950343760888453, 0, [(2, (.node (.node (.leaf 2 2 0) (.leaf 3 1 0)) (.node (.leaf 7 1 0) (.node (.leaf 13 1 0) (.leaf 23520101047400081 1 1050)))))]),
-   (1322, 27142283663924721013, 0, [(2, (.node (.node (.leaf 2 2 0) (.leaf 7 1 0)) (.node (.leaf 6043 1 0) (.leaf 17823510649817 1 734)))), (3, (.leaf 3 2 0))]),
-   (1323, 29739652763307044809, 0, [(2, (.node (.leaf 3 1 0) (.node (.leaf 55313 1 0) (.leaf 22402549101859 1 744)))), (7, (.leaf 2 3 0))]),
-   (1324, 32633305982989847131, 0, [(2, (.node (.node (.leaf 2 1 0) (.leaf 5 1 0)) (.node (.leaf 7283 1 0) (.leaf 149358350418737 1 835)))), (3, (.leaf 3 1 0))]),
-   (1325, 32797644920995348103, 0, [(2, (.node (.leaf 4967 1 0) (.leaf 3301554753472453 1 974))), (5, (.leaf 2 1 0))]),
-   (1326, 34715371219107979333, 0, [(2, (.node (.node (.leaf 2 2 0) (.leaf 3 1 0)) (.node (.leaf 17 1 0) (.node (.leaf 31 1 0) (.leaf 24663469 1 162)))))]),
-   (1327, 35500440268618895561, 0, [(2, (.node (.leaf 5 1 0) (.node (.leaf 15137 1 0) (.leaf 58631895799397 1 792)))), (3, (.leaf 2 3 0))]),
-   (1328, 35804708848805348611, 21173802, [(2, (.node (.node (.leaf 2 1 0) (.leaf 5 1 0)) (.node (.leaf 23 1 0) (.leaf 1453 1 0)))), (3, (.leaf 3 5 0))]),
-   (1329, 35806512271991908081, 0, [(2, (.node (.node (.leaf 3 1 0) (.leaf 5 1 0)) (.node (.leaf 19 1 0) (.leaf 7852305322805243 1 1003)))), (7, (.leaf 2 4 0))]),
-   (1330, 37883335515303322039, 885814, [(2, (.node (.leaf 17 1 0) (.leaf 59281 1 0))), (3, (.node (.leaf 2 1 0) (.leaf 3 1 0)))]),
-   (1331, 39290162233577127679, 3932690766, [(2, (.node (.node (.leaf 3 3 0) (.leaf 13 1 0)) (.node (.leaf 101 1 0) (.leaf 64921 1 0)))), (3, (.leaf 2 1 0))]),
-   (1332, 40729131667053004997, 0, [(2, (.node (.leaf 2 2 0) (.node (.leaf 582781 1 0) (.leaf 17471885522629 1 732))))]),
-   (1333, 41774572681375716191, 0, [(2, (.node (.leaf 5 1 0) (.node (.leaf 197 1 0) (.leaf 290484477305999 1 864)))), (3, (.leaf 73 1 0)), (7, (.leaf 2 1 0))]),
-   (1334, 41774574003445634591, 0, [(2, (.node (.leaf 421 1 0) (.leaf 9922701663526279 1 1016))), (3, (.leaf 5 1 0)), (7, (.leaf 2 1 0))]),
-   (1335, 41774998411839943511, 0, [(2, (.node (.leaf 13 1 0) (.node (.leaf 41 1 0) (.leaf 7837710771452147 1 1002)))), (3, (.leaf 5 1 0)), (7, (.leaf 2 1 0))]),
-   (1336, 43080678202614021251, 3048389, [(2, (.node (.node (.leaf 2 1 0) (.leaf 5 4 0)) (.node (.leaf 19 1 0) (.leaf 173 1 0))))]),
-   (1337, 43080678205151741887, 0, [(2, (.node (.node (.leaf 19 2 0) (.leaf 23 1 0)) (.node (.leaf 41 1 0) (.leaf 8623 1 0)))), (3, (.leaf 2 1 0)), (5, (.leaf 3 1 0))]),
-   (1338, 43217762113975802411, 1177568, [(2, (.node (.node (.leaf 2 1 0) (.leaf 5 1 0)) (.node (.leaf 19 1 0) (.leaf 175081 1 0))))]),
-   (1339, 44146121966966452099, 0, [(2, (.node (.leaf 2 1 0) (.node (.leaf 41 1 0) (.leaf 179455780353522163 1 1123)))), (5, (.leaf 3 1 0))]),
-   (1340, 45135552218212389839, 0, [(2, (.leaf 22567776109106194919 1 1317)), (11, (.leaf 2 1 0))]),
-   (1341, 47243995310611728481, 318294556, [(2, (.node (.node (.leaf 3 1 0) (.leaf 5 1 0)) (.node (.leaf 83 1 0) (.leaf 14251 1 0)))), (7, (.leaf 2 5 0))]),
-   (1342, 47251634717996795287, 0, [(2, (.node (.node (.leaf 3 3 0) (.leaf 41 1 0)) (.node (.leaf 877 1 0) (.leaf 24335463819437 1 750)))), (3, (.leaf 2 1 0))]),
-   (1343, 51801198713624387263, 0, [(2, (.node (.leaf 71 1 0) (.node (.leaf 2053 1 0) (.leaf 59229935710279 1 793)))), (3, (.node (.leaf 2 1 0) (.leaf 3 1 0)))]),
-   (1344, 52381895498114225503, 0, [(2, (.node (.leaf 233 1 0) (.node (.leaf 239 1 0) (.leaf 156774757418291 1 838)))), (3, (.node (.leaf 2 1 0) (.leaf 3 1 0)))]),
-   (1345, 53414010216082196003, 15515592, [(2, (.node (.leaf 2 1 0) (.node (.leaf 7 1 0) (.leaf 11247779 1 128))))]),
-   (1346, 55076044155484201651, 0, [(2, (.node (.node (.leaf 2 1 0) (.leaf 3 2 0)) (.node (.leaf 5 2 0) (.node (.leaf 37 1 0) (.leaf 3307870519848901 1 975)))))]),
-   (1347, 55076469886035793171, 0, [(2, (.node (.leaf 2 1 0) (.node (.leaf 3 3 0) (.leaf 203986925503836271 1 1132)))), (3, (.leaf 5 1 0))]),
-   (1348, 57148292643960019181, 0, [(2, (.node (.node (.leaf 2 2 0) (.leaf 5 1 0)) (.node (.leaf 7 1 0) (.node (.leaf 23 1 0) (.leaf 17747916970173919 1 1040)))))]),
-   (1349, 64177731240713064613, 0, [(2, (.node (.node (.leaf 2 2 0) (.node (.leaf 3 2 0) (.leaf 11 1 0))) (.node (.leaf 19 1 0) (.node (.leaf 29 1 0) (.leaf 294128816480197 1 867)))))]),
-   (1350, 66168169406639554621, 0, [(2, (.node (.node (.leaf 2 2 0) (.node (.leaf 3 1 0) (.leaf 5 1 0))) (.node (.leaf 31 1 0) (.node (.leaf 1427 1 0) (.leaf 746429 1 0)))))]),
-   (1351, 66452428035352601681, 0, [(2, (.node (.node (.leaf 5 1 0) (.leaf 97 1 0)) (.node (.leaf 317 1 0) (.leaf 27014060634229 1 753)))), (3, (.leaf 2 4 0))]),
-   (1352, 67208954176497496117, 0, [(2, (.node (.node (.leaf 2 2 0) (.leaf 3 1 0)) (.node (.leaf 13 1 0) (.node (.leaf 307 1 0) (.leaf 1403344069500073 1 932)))))]),
-   (1353, 68066703408384917699, 0, [(2, (.node (.leaf 2 1 0) (.node (.leaf 7 1 0) (.leaf 441991580573928037 1 1162)))), (3, (.leaf 11 1 0))]),
-   (1354, 68217975605742743927, 311593382, [(2, (.node (.leaf 8669 1 0) (.leaf 39499 1 0))), (5, (.leaf 2 1 0))]),
-   (1355, 68439619425680048759, 1821692, [(2, (.node (.leaf 19 1 0) (.node (.leaf 283 1 0) (.leaf 3803 1 0)))), (11, (.leaf 2 1 0))]),
-   (1356, 72507187591051510981, 199821346, [(2, (.node (.node (.leaf 2 2 0) (.leaf 3 2 0)) (.node (.leaf 5 1 0) (.leaf 1198903 1 13))))]),
-   (1357, 72507187591051510987, 22085874, [(2, (.node (.leaf 2 1 0) (.node (.leaf 13 1 0) (.leaf 292573 1 0)))), (3, (.leaf 3 1 0))]),
-   (1358, 72507187597695349859, 0, [(2, (.node (.leaf 2 1 0) (.node (.leaf 21841 1 0) (.leaf 1659887083871969 1 945))))]),
-   (1359, 74762354707906369813, 29441998, [(2, (.node (.node (.leaf 2 2 0) (.leaf 7 1 0)) (.node (.leaf 11 1 0) (.leaf 33149 1 0)))), (7, (.leaf 3 1 0))]),
-   (1360, 77060814113212176257, 0, [(2, (.node (.leaf 20759 1 0) (.leaf 29001281866153 1 759))), (3, (.leaf 2 7 0))]),
-   (1361, 77879216114184455759, 623882662, [(2, (.node (.leaf 23 1 0) (.node (.leaf 4657 1 0) (.leaf 5479 1 0)))), (17, (.leaf 2 1 0))]),
-   (1362, 79441670148851321873, 0, [(2, (.node (.leaf 11 1 0) (.leaf 451373125845746147 1 1163))), (3, (.leaf 2 4 0))]),
-   (1363, 79449309573630016919, 296744888, [(2, (.node (.leaf 149 1 0) (.node (.leaf 193 1 0) (.leaf 76847 1 0)))), (13, (.leaf 2 1 0))]),
-   (1364, 79520685047636651333, 270453502, [(2, (.node (.node (.leaf 2 2 0) (.leaf 47 1 0)) (.node (.leaf 61 1 0) (.node (.leaf 109 1 0) (.leaf 461 1 0)))))]),
-   (1365, 81947004819404033497, 801350796, [(2, (.node (.node (.leaf 3 1 0) (.leaf 11 1 0)) (.node (.leaf 2203 1 0) (.leaf 2917 1 0)))), (5, (.leaf 2 3 0))]),
-   (1366, 87057931739880518597, 0, [(2, (.node (.leaf 2 2 0) (.node (.leaf 179 1 0) (.leaf 121589290139497931 1 1108))))]),
-   (1367, 87606267401752116209, 1713029, [(2, (.leaf 570329 1 0)), (3, (.leaf 2 4 0))]),
-   (1368, 89708005933200001453, 0, [(2, (.node (.node (.leaf 2 2 0) (.leaf 3 1 0)) (.node (.leaf 7 2 0) (.leaf 152564635940816329 1 1118))))]),
-   (1369, 90386983006398515483, 0, [(2, (.node (.leaf 2 1 0) (.node (.leaf 173 1 0) (.leaf 261234054931787617 1 1148))))]),
-   (1370, 92471488522574702417, 21320192, [(2, (.node (.leaf 397 1 0) (.leaf 5449 1 0))), (3, (.leaf 2 4 0))]),
-   (1371, 98388430005039073931, 0, [(2, (.node (.node (.leaf 2 1 0) (.leaf 5 1 0)) (.node (.leaf 9661 1 0) (.leaf 1018408342873813 1 923))))]),
-   (1372, 100947378566265601319, 30220416, [(2, (.node (.leaf 13 1 0) (.node (.leaf 151 1 0) (.leaf 29723 1 0)))), (11, (.leaf 2 1 0))]),
-   (1373, 101280366929821636043, 0, [(2, (.node (.leaf 2 1 0) (.node (.leaf 1391849 1 15) (.leaf 36383388905629 1 767))))]),
-   (1374, 107225691923161646399, 0, [(2, (.node (.leaf 373 1 0) (.leaf 18028523 1 150))), (11, (.leaf 2 1 0))]),
-   (1375, 108365364323369861353, 144888976, [(2, (.node (.leaf 3 1 0) (.node (.leaf 29 1 0) (.leaf 1412347 1 17)))), (5, (.leaf 2 3 0))]),
-   (1376, 110698784459356975747, 0, [(2, (.node (.node (.leaf 2 1 0) (.leaf 3 1 0)) (.node (.leaf 59 1 0) (.leaf 312708430676149649 1 1153))))]),
-   (1377, 114296585287920038363, 0, [(2, (.node (.leaf 2 1 0) (.leaf 57148292643960019181 1 1348)))]),
-   (1378, 114296593027963817963, 17959350, [(2, (.node (.node (.leaf 2 1 0) (.leaf 109 1 0)) (.node (.leaf 227 1 0) (.leaf 919 1 0))))]),
-   (1379, 114299501966373743603, 23400402, [(2, (.node (.node (.leaf 2 1 0) (.leaf 11 1 0)) (.node (.leaf 113 1 0) (.leaf 9629 1 0))))]),
-   (1380, 114805390349750105851, 0, [(2, (.node (.node (.leaf 2 1 0) (.leaf 3 1 0)) (.node (.leaf 5 2 0) (.node (.leaf 13 1 0) (.leaf 9051019 1 119)))))]),
-   (1381, 118160083737650003281, 11277856, [(2, (.node (.node (.leaf 3 1 0) (.leaf 5 1 0)) (.node (.leaf 11 1 0) (.leaf 1063 1 0)))), (3, (.leaf 7 1 0)), (13, (.leaf 2 4 0))]),
-   (1382, 125129630972052918593, 0, [(2, (.node (.leaf 269 1 0) (.leaf 7268217412410137 1 997))), (3, (.leaf 2 6 0))]),
-   (1383, 128959762210890822587, 0, [(2, (.node (.leaf 2 1 0) (.node (.leaf 2221 1 0) (.leaf 80505311 1 222))))]),
-   (1384, 132904856070705203363, 0, [(2, (.node (.leaf 2 1 0) (.leaf 66452428035352601681 1 1351)))]),
-   (1385, 136612083572686511299, 0, [(2, (.node (.leaf 2 1 0) (.node (.leaf 3 2 0) (.leaf 7589560198482583961 1 1275))))]),
-   (1386, 145686048615169548643, 489315082, [(2, (.node (.node (.leaf 2 1 0) (.leaf 3 2 0)) (.node (.leaf 13 1 0) (.leaf 8232869 1 115))))]),
-   (1387, 149904440701602683029, 17179134, [(2, (.node (.node (.leaf 2 2 0) (.leaf 3 1 0)) (.node (.leaf 23 1 0) (.node (.leaf 229 1 0) (.leaf 439 1 0)))))]),
-   (1388, 153315626497732759609, 0, [(2, (.node (.leaf 3 2 0) (.node (.leaf 15307 1 0) (.leaf 35141 1 0)))), (7, (.leaf 2 3 0))]),
-   (1389, 154478477521254896677, 0, [(2, (.node (.leaf 2 2 0) (.node (.leaf 23 2 0) (.leaf 2703887095170043 1 962)))), (3, (.leaf 3 3 0))]),
-   (1390, 154529035494095908883, 0, [(2, (.node (.leaf 2 1 0) (.node (.leaf 23 1 0) (.leaf 3359326858567302367 1 1241))))]),
-   (1391, 156936545151341415203, 0, [(2, (.node (.node (.leaf 2 1 0) (.leaf 151 1 0)) (.node (.leaf 263 1 0) (.leaf 1975883780516977 1 952))))]),
-   (1392, 184942075796045644409, 0, [(2, (.leaf 23117759474505705551 1 1318)), (3, (.leaf 2 3 0))]),
-   (1393, 186984637932825345857, 8468836, [(2, (.node (.leaf 53 1 0) (.leaf 3253 1 0))), (3, (.leaf 2 6 0))]),
-   (1394, 202293074803861436179, 0, [(2, (.node (.node (.leaf 2 1 0) (.leaf 3 1 0)) (.node (.leaf 7 1 0) (.node (.leaf 113 1 0) (.leaf 42623909566763893 1 1079)))))]),
-   (1395, 202300288498088667863, 29071940, [(2, (.node (.leaf 1213 1 0) (.leaf 13691 1 0))), (5, (.leaf 2 1 0))]),
-   (1396, 213172135032568447171, 0, [(2, (.node (.node (.leaf 2 1 0) (.leaf 3 2 0)) (.node (.leaf 5 1 0) (.leaf 2368579278139649413 1 1225))))]),
-   (1397, 214746510889072352969, 0, [(2, (.node (.leaf 1471 1 0) (.leaf 18248343889282151 1 1043))), (3, (.leaf 2 3 0))]),
-   (1398, 216885225255358116203, 23565486, [(2, (.node (.leaf 2 1 0) (.node (.leaf 37 1 0) (.leaf 341321 1 0))))]),
-   (1399, 221255467865326072307, 0, [(2, (.node (.leaf 2 1 0) (.leaf 8652769087 1 401)))]),
-   (1400, 228173720269077132791, 4790452, [(2, (.node (.leaf 5 1 0) (.leaf 1710853 1 29))), (13, (.leaf 2 1 0))]),
-   (1401, 231606717914569695937, 0, [(2, (.node (.leaf 3 1 0) (.node (.leaf 7 1 0) (.leaf 9069811948408901 1 1010)))), (3, (.leaf 19 1 0)), (5, (.leaf 2 6 0))]),
-   (1402, 242058605355049231169, 20730848, [(2, (.node (.leaf 167 1 0) (.leaf 349 1 0))), (3, (.node (.leaf 2 6 0) (.leaf 7 1 0)))]),
-   (1403, 248393341837501188187, 0, [(2, (.node (.node (.leaf 2 1 0) (.leaf 3 1 0)) (.node (.leaf 2131 1 0) (.leaf 19426978088338901 1 1046))))]),
-   (1404, 256797753241840059133, 0, [(2, (.node (.node (.leaf 2 2 0) (.leaf 13 1 0)) (.node (.leaf 31 1 0) (.leaf 1966713791944981 1 951)))), (3, (.leaf 3 4 0))]),
-   (1405, 256800670930332081587, 0, [(2, (.node (.node (.leaf 2 1 0) (.leaf 11 1 0)) (.node (.leaf 439 1 0) (.leaf 26589425443190317 1 1059))))]),
-   (1406, 259687291555162286149, 0, [(2, (.node (.node (.leaf 2 2 0) (.leaf 3 1 0)) (.node (.leaf 29 1 0) (.node (.leaf 229 1 0) (.leaf 3258636896491019 1 972)))))]),
-   (1407, 264552238185542447117, 1139034892, [(2, (.node (.node (.leaf 2 2 0) (.leaf 283 1 0)) (.node (.leaf 2753 1 0) (.leaf 2953 1 0))))]),
-   (1408, 272534986112881476227, 0, [(2, (.node (.leaf 2 1 0) (.node (.leaf 11 1 0) (.leaf 12387953914221885283 1 1293))))]),
-   (1409, 297983168223395725601, 0, [(2, (.node (.leaf 5 2 0) (.node (.leaf 43 1 0) (.leaf 8662301401842899 1 1007)))), (3, (.leaf 2 5 0))]),
-   (1410, 302245447738705615811, 0, [(2, (.node (.leaf 2 1 0) (.node (.leaf 31567 1 0) (.leaf 473197 1 0)))), (3, (.leaf 5 1 0))]),
-   (1411, 302544230441978054857, 0, [(2, (.node (.leaf 3 1 0) (.node (.leaf 4363 1 0) (.leaf 2889298556440313 1 966)))), (5, (.leaf 2 3 0))]),
-   (1412, 307841032449207178729, 141106168, [(2, (.node (.node (.leaf 3 1 0) (.leaf 19 1 0)) (.node (.leaf 31 1 0) (.node (.leaf 101 1 0) (.leaf 103 1 0))))), (7, (.leaf 2 3 0))]),
-   (1413, 320117190372144665443, 1058308554, [(2, (.node (.node (.leaf 2 1 0) (.leaf 3 2 0)) (.node (.leaf 61 1 0) (.node (.leaf 479 1 0) (.leaf 23557 1 0)))))]),
-   (1414, 323761652340154850933, 0, [(2, (.node (.node (.leaf 2 2 0) (.leaf 11 1 0)) (.node (.leaf 2707 1 0) (.leaf 2718219198879629 1 963))))]),
-   (1415, 325645253514492997691, 0, [(2, (.node (.node (.leaf 2 1 0) (.leaf 5 1 0)) (.node (.leaf 11 1 0) (.leaf 2960411395586299979 1 1235))))]),
-   (1416, 345514294564377755093, 7963200, [(2, (.node (.leaf 2 2 0) (.leaf 6840413 1 104)))]),
-   (1417, 346092073348310584411, 0, [(2, (.node (.node (.leaf 2 1 0) (.leaf 3 1 0)) (.node (.leaf 5 1 0) (.node (.leaf 3271 1 0) (.leaf 855221 1 0)))))]),
-   (1418, 348556389232061573323, 7665804, [(2, (.node (.leaf 2 1 0) (.leaf 1716937 1 30))), (3, (.leaf 3 1 0))]),
-   (1419, 355938111173494180063, 0, [(2, (.node (.leaf 887 1 0) (.leaf 7929637 1 113))), (3, (.node (.leaf 2 1 0) (.leaf 3 2 0)))]),
-   (1420, 356022833692564259339, 64988186, [(2, (.node (.node (.leaf 2 1 0) (.leaf 13 1 0)) (.node (.leaf 137 1 0) (.leaf 48857 1 0))))]),
-   (1421, 370761952315545662083, 195231942, [(2, (.node (.node (.leaf 2 1 0) (.leaf 3 1 0)) (.node (.leaf 19 1 0) (.node (.leaf 67 1 0) (.leaf 31183 1 0)))))]),
-   (1422, 394420264876698662471, 0, [(2, (.node (.leaf 5 1 0) (.leaf 3585638771606351477 1 1245))), (3, (.leaf 11 1 0)), (7, (.leaf 2 1 0))]),
-   (1423, 410948753422684477639, 0, [(2, (.node (.node (.leaf 3 1 0) (.leaf 11 1 0)) (.node (.leaf 17 1 0) (.node (.leaf 2693 1 0) (.leaf 136006121840503 1 830))))), (3, (.leaf 2 1 0))]),
-   (1424, 435287246290083834623, 0, [(2, (.node (.leaf 2927 1 0) (.leaf 74357233735921393 1 1094))), (5, (.leaf 2 1 0))]),
-   (1425, 438155611884276652153, 4062807690, [(2, (.node (.leaf 3 2 0) (.node (.leaf 1021 1 0) (.leaf 258449 1 0)))), (5, (.leaf 2 3 0))]),
-   (1426, 506926863653391624389, 0, [(2, (.node (.node (.leaf 2 2 0) (.leaf 11 2 0)) (.node (.leaf 19 1 0) (.node (.leaf 103 1 0) (.leaf 535191391416901 1 890)))))]),
-   (1427, 506927552187775207799, 0, [(2, (.node (.leaf 23 1 0) (.node (.leaf 41957 1 0) (.leaf 262653768810809 1 855)))), (7, (.leaf 2 1 0))]),
-   (1428, 570079809587839037269, 5233414, [(2, (.node (.leaf 2 2 0) (.leaf 2785961 1 55))), (3, (.leaf 3 1 0))]),
-   (1429, 570079810091888872847, 0, [(2, (.node (.leaf 7 1 0) (.node (.leaf 241 1 0) (.leaf 116384501 1 235)))), (5, (.leaf 2 1 0))]),
-   (1430, 575860463958407396233, 82386204, [(2, (.node (.leaf 3 1 0) (.node (.leaf 479 1 0) (.leaf 13009 1 0)))), (5, (.leaf 2 3 0))]),
-   (1431, 587070240375015101041, 0, [(2, (.node (.node (.leaf 3 1 0) (.leaf 5 1 0)) (.node (.leaf 7 1 0) (.leaf 349446571651794703 1 1154)))), (11, (.leaf 2 4 0))]),
-   (1432, 604490895477411231623, 0, [(2, (.leaf 302245447738705615811 1 1410)), (5, (.leaf 2 1 0))]),
-   (1433, 604492698827286737297, 1806966072, [(2, (.node (.leaf 103 1 0) (.leaf 1788103 1 35))), (3, (.leaf 2 4 0))]),
-   (1434, 622453034268227275111, 0, [(2, (.node (.node (.leaf 3 2 0) (.leaf 31 2 0)) (.node (.leaf 83 1 0) (.leaf 86708684793733 1 810)))), (3, (.node (.leaf 2 1 0) (.leaf 5 1 0)))]),
-   (1435, 623033728913475646073, 0, [(2, (.leaf 77879216114184455759 1 1361)), (3, (.leaf 2 3 0))]),
-   (1436, 640938861811409186381, 0, [(2, (.node (.node (.leaf 2 2 0) (.leaf 5 1 0)) (.node (.leaf 160997 1 0) (.leaf 3894041 1 69))))]),
-   (1437, 641160668244378767453, 0, [(2, (.node (.node (.leaf 2 2 0) (.leaf 11 1 0)) (.node (.leaf 17011 1 0) (.leaf 134753 1 0))))]),
-   (1438, 659963366105269686289, 19440816, [(2, (.node (.leaf 3 1 0) (.leaf 697979 1 0))), (13, (.leaf 2 4 0))]),
-   (1439, 679541947228839136973, 0, [(2, (.node (.node (.leaf 2 2 0) (.leaf 23 1 0)) (.node (.leaf 36779 1 0) (.leaf 2142923 1 44))))]),
-   (1440, 679541947228839152099, 0, [(2, (.node (.leaf 2 1 0) (.node (.leaf 22691 1 0) (.leaf 81416563 1 224))))]),
-   (1441, 679542047730189420401, 0, [(2, (.node (.leaf 5 2 0) (.node (.leaf 13 1 0) (.leaf 69044957 1 205)))), (3, (.leaf 2 4 0))]),
-   (1442, 683522102201576055023, 0, [(2, (.node (.leaf 11 1 0) (.node (.leaf 83477 1 0) (.leaf 237011 1 0)))), (5, (.leaf 2 1 0))]),
-   (1443, 741762727546991701409, 237941856, [(2, (.node (.node (.leaf 11 1 0) (.leaf 13 1 0)) (.node (.leaf 59 1 0) (.leaf 1753 1 0)))), (3, (.leaf 2 5 0))]),
-   (1444, 763942267797176961197, 0, [(2, (.node (.leaf 2 2 0) (.node (.leaf 11 1 0) (.leaf 17362324268117658209 1 1306))))]),
-   (1445, 786316008030211944407, 0, [(2, (.node (.leaf 11 1 0) (.node (.leaf 37 1 0) (.leaf 47476241 1 191)))), (5, (.leaf 2 1 0))]),
-   (1446, 809567548961476488347, 0, [(2, (.node (.leaf 2 1 0) (.node (.leaf 29 1 0) (.leaf 13958061188990973937 1 1299))))]),
-   (1447, 809599908761991425293, 0, [(2, (.node (.leaf 2 2 0) (.node (.leaf 119227 1 0) (.leaf 565867287304883 1 894)))), (5, (.leaf 3 1 0))]),
-   (1448, 809619909035716986271, 53380218, [(2, (.node (.leaf 3 1 0) (.node (.leaf 7 1 0) (.leaf 273773 1 0)))), (3, (.node (.leaf 2 1 0) (.leaf 5 1 0)))]),
-   (1449, 883447637017124443799, 0, [(2, (.node (.leaf 257 1 0) (.leaf 1718769721823199307 1 1211))), (13, (.leaf 2 1 0))]),
-   (1450, 936337870402401656261, 74259410, [(2, (.node (.leaf 2 2 0) (.node (.leaf 349 1 0) (.leaf 21227 1 0)))), (5, (.leaf 5 1 0))]),
-   (1451, 992333666652579658367, 0, [(2, (.node (.leaf 103 1 0) (.node (.leaf 2579 1 0) (.leaf 231481 1 0)))), (5, (.leaf 2 1 0))]),
-   (1452, 1021551660608444241347, 0, [(2, (.node (.node (.leaf 2 1 0) (.leaf 7 1 0)) (.node (.leaf 617 1 0) (.leaf 7460503 1 109))))]),
-   (1453, 1082544499287721848997, 4729852378, [(2, (.node (.leaf 2 2 0) (.node (.leaf 9697 1 0) (.leaf 87719 1 0)))), (3, (.leaf 3 2 0))]),
-   (1454, 1114367667144614491799, 277076174, [(2, (.node (.node (.leaf 7 1 0) (.leaf 59 1 0)) (.node (.leaf 79 1 0) (.leaf 28909 1 0)))), (7, (.leaf 2 1 0))]),
-   (1455, 1180794478914394801823, 0, [(2, (.node (.leaf 28109 1 0) (.leaf 21003850704656779 1 1049))), (5, (.leaf 2 1 0))]),
-   (1456, 1216937905139338925201, 0, [(2, (.node (.leaf 7 1 0) (.node (.leaf 2749 1 0) (.leaf 158101375193491 1 840)))), (3, (.leaf 2 4 0)), (5, (.leaf 5 2 0))]),
-   (1457, 1251105255187903671161, 5120935732, [(2, (.node (.leaf 11 1 0) (.node (.leaf 17 1 0) (.leaf 1394989 1 16)))), (3, (.node (.leaf 2 3 0) (.leaf 5 1 0)))]),
-   (1458, 2211179088902788992979, 0, [(2, (.node (.node (.leaf 2 1 0) (.leaf 3 2 0)) (.node (.leaf 41 1 0) (.node (.leaf 2287 1 0) (.leaf 43711 1 0)))))]),
-   (1459, 2422737085590374431657, 0, [(2, (.node (.leaf 3 1 0) (.leaf 100947378566265601319 1 1372))), (5, (.leaf 2 3 0))]),
-   (1460, 4277215142748892967383, 0, [(2, (.node (.leaf 3 2 0) (.node (.leaf 523 1 0) (.leaf 104060611 1 228)))), (3, (.leaf 2 1 0))]),
-   (1461, 5440941149716818824303, 522925814, [(2, (.node (.node (.leaf 7 1 0) (.leaf 79 1 0)) (.node (.leaf 421 1 0) (.leaf 2467 1 0)))), (5, (.leaf 2 1 0))]),
-   (1462, 5455200314203678373617, 0, [(2, (.node (.leaf 3 2 0) (.leaf 37883335515303322039 1 1330))), (5, (.leaf 2 4 0))]),
-   (1463, 5561839156856328699247, 3269388634, [(2, (.node (.leaf 3 2 0) (.node (.leaf 347 1 0) (.leaf 1083301 1 8)))), (3, (.leaf 2 1 0))]),
-   (1464, 14213134677285476055119, 0, [(2, (.node (.leaf 73 1 0) (.node (.leaf 229 2 0) (.leaf 1856376451929863 1 950)))), (17, (.leaf 2 1 0))]),
-   (1465, 22998205477711503654521, 0, [(2, (.node (.leaf 29 1 0) (.leaf 19826039204923710047 1 1310))), (3, (.leaf 2 3 0)), (7, (.leaf 5 1 0))]),
-   (1466, 60221001817847082268489, 0, [(2, (.node (.leaf 1549 1 0) (.leaf 1619889224710756463 1 1207))), (5, (.leaf 3 1 0)), (7, (.leaf 2 3 0))]),
-   (1467, 97418273277737081891401, 3573510886, [(2, (.node (.node (.leaf 3 1 0) (.leaf 5 2 0)) (.node (.leaf 53 1 0) (.leaf 373 2 0)))), (7, (.leaf 2 3 0))]),
-   (1468, 97418333559234823523659, 0, [(2, (.node (.leaf 2 1 0) (.node (.leaf 439 1 0) (.leaf 4109437845238961593 1 1254)))), (7, (.leaf 3 3 0))]),
-   (1469, 97420074080569631510069, 5572315046, [(2, (.node (.leaf 2 2 0) (.node (.leaf 57977 1 0) (.leaf 100811 1 0))))]),
-   (1470, 97433718236074982424011, 1791437778, [(2, (.node (.node (.leaf 2 1 0) (.leaf 5 1 0)) (.node (.leaf 3079 1 0) (.leaf 91141 1 0))))]),
-   (1471, 412670427844974906420293, 22129506528, [(2, (.node (.node (.leaf 2 2 0) (.leaf 97 1 0)) (.node (.leaf 1567 1 0) (.leaf 46523 1 0))))]),
-   (1472, 412670427846519947127349, 103585547832, [(2, (.node (.node (.leaf 2 2 0) (.leaf 13 1 0)) (.node (.leaf 109 1 0) (.node (.leaf 1823 1 0) (.leaf 7121 1 0))))), (3, (.leaf 3 1 0))]),
-   (1473, 19386725911761843686197649, 0, [(2, (.node (.leaf 277 1 0) (.node (.leaf 751 1 0) (.leaf 5824582239253150939 1 1267)))), (3, (.leaf 2 4 0))]),
-   (1474, 82123492868884252544608207, 410542191126, [(2, (.node (.node (.leaf 3 2 0) (.node (.leaf 7 1 0) (.leaf 17 1 0))) (.node (.leaf 31 1 0) (.node (.leaf 569 1 0) (.leaf 24551 1 0))))), (3, (.leaf 2 1 0))]),
-   (1475, 82123629963083847105708973, 867295630, [(2, (.node (.node (.leaf 2 2 0) (.node (.leaf 7 1 0) (.leaf 11 1 0))) (.node (.leaf 43 1 0) (.node (.leaf 127 1 0) (.leaf 199 1 0))))), (11, (.leaf 3 1 0))]),
-   (1476, 132878596168524201744080027, 0, [(2, (.node (.leaf 2 1 0) (.node (.leaf 30047 1 0) (.leaf 2211179088902788992979 1 1458))))]),
-   (1477, 347880681146599996677199213, 0, [(2, (.node (.leaf 2 2 0) (.leaf 72519071381 1 482))), (3, (.leaf 43 1 0)), (7, (.leaf 3 1 0))]),
-   (1478, 97907512797402301530519608407, 0, [(2, (.node (.node (.leaf 3 1 0) (.leaf 41 1 0)) (.node (.leaf 400297 1 0) (.leaf 90386983006398515483 1 1369)))), (3, (.node (.leaf 2 1 0) (.leaf 11 1 0)))]),
-   (1479, 474509504128269252991186322723, 5041123474, [(2, (.node (.leaf 2 1 0) (.node (.leaf 7 1 0) (.leaf 13499644693 1 417))))]),
-   (1480, 4436189404850298282347843456921171, 0, [(2, (.node (.node (.leaf 2 1 0) (.leaf 5 1 0)) (.node (.leaf 23 1 0) (.node (.leaf 197 1 0) (.leaf 97907512797402301530519608407 1 1478)))))]),
-   (1481, 25632301613452504729881971612691590263, 0, [(2, (.node (.leaf 3 5 0) (.node (.leaf 13597 1 0) (.leaf 2896035951481 1 649)))), (3, (.leaf 2 1 0))]),
-   (1482, 627376215338105766356982006992747272863407, 9806404351096668724, [(2, (.node (.node (.leaf 47 1 0) (.leaf 239 1 0)) (.node (.leaf 5519 1 0) (.node (.leaf 9433 1 0) (.leaf 525029 1 0))))), (3, (.leaf 17 1 0)), (5, (.leaf 2 1 0))]),
-   (1483, 1406607129273180816591262693008175326527937413, 27584931545102337998, [(2, (.node (.node (.leaf 2 2 0) (.leaf 13 2 0)) (.node (.leaf 83 1 0) (.leaf 508706325833437 1 889))))]),
-   (1484, 2497054563254829184878325469378729125678742218135415666336051, 1582270952348801009666, [(2, (.node (.node (.leaf 2 1 0) (.leaf 5 2 0)) (.node (.leaf 157 1 0) (.node (.leaf 8093 1 0) (.leaf 33840711224413 1 763)))))]),
-   (1485, 113709744839525149336680459091826532688903186653162058008433718783053967, 0, [(2, (.node (.node (.leaf 43 1 0) (.leaf 373 1 0)) (.node (.leaf 457 1 0) (.node (.leaf 273322015327 1 551) (.leaf 348556389232061573323 1 1418))))), (5, (.leaf 2 1 0))])]
+/-- If raw coordinates equal Mathlib's affine addition formulas, they
+represent the actual group sum. -/
+theorem formula_rep {p a b x₁ y₁ x₂ y₂ X Y : ℕ} [Fact p.Prime]
+    (h₁ : (shortCurve p a b).toAffine.Nonsingular (x₁ : ZMod p) (y₁ : ZMod p))
+    (h₂ : (shortCurve p a b).toAffine.Nonsingular (x₂ : ZMod p) (y₂ : ZMod p))
+    (hxy : ¬((x₁ : ZMod p) = x₂ ∧
+      (y₁ : ZMod p) = (shortCurve p a b).toAffine.negY x₂ y₂))
+    (hx : (X : ZMod p) = (shortCurve p a b).toAffine.addX x₁ x₂
+      ((shortCurve p a b).toAffine.slope x₁ x₂ y₁ y₂))
+    (hy : (Y : ZMod p) = (shortCurve p a b).toAffine.addY x₁ x₂ y₁
+      ((shortCurve p a b).toAffine.slope x₁ x₂ y₁ y₂)) :
+    (Point.affine X Y).Rep p a b
+      (.some _ _ h₁ + .some _ _ h₂) := by
+  have hsum := (shortCurve p a b).toAffine.nonsingular_add h₁ h₂ hxy
+  have hXY : (shortCurve p a b).toAffine.Nonsingular (X : ZMod p) (Y : ZMod p) := by
+    rw [hx, hy]
+    exact hsum
+  refine ⟨hXY, ?_⟩
+  rw [WeierstrassCurve.Affine.Point.add_some hxy]
+  simp only [← hx, ← hy]
 
-private lemma chk_node_0 : nodesChunk0.all checkOneNode = true := by decide +kernel
-private lemma chk_cov_0 : (List.range 250).all (fun t => (nodesChunk0.getD t (0, 0, 0, [])).1 == 1 + t) = true := by decide +kernel
-private lemma chk_node_1 : nodesChunk1.all checkOneNode = true := by decide +kernel
-private lemma chk_cov_1 : (List.range 250).all (fun t => (nodesChunk1.getD t (0, 0, 0, [])).1 == 251 + t) = true := by decide +kernel
-private lemma chk_node_2 : nodesChunk2.all checkOneNode = true := by decide +kernel
-private lemma chk_cov_2 : (List.range 250).all (fun t => (nodesChunk2.getD t (0, 0, 0, [])).1 == 501 + t) = true := by decide +kernel
-private lemma chk_node_3 : nodesChunk3.all checkOneNode = true := by decide +kernel
-private lemma chk_cov_3 : (List.range 250).all (fun t => (nodesChunk3.getD t (0, 0, 0, [])).1 == 751 + t) = true := by decide +kernel
-private lemma chk_node_4 : nodesChunk4.all checkOneNode = true := by decide +kernel
-private lemma chk_cov_4 : (List.range 250).all (fun t => (nodesChunk4.getD t (0, 0, 0, [])).1 == 1001 + t) = true := by decide +kernel
-private lemma chk_node_5 : nodesChunk5.all checkOneNode = true := by decide +kernel
-private lemma chk_cov_5 : (List.range 235).all (fun t => (nodesChunk5.getD t (0, 0, 0, [])).1 == 1251 + t) = true := by decide +kernel
-
-private lemma mem_grpLeaves {G : List (ℕ × PsTree)} {x : ℕ × ℕ × ℕ} (hx : x ∈ grpLeaves G) :
-    ∃ g ∈ G, x ∈ psTreeLeaves g.2 := by
-  induction G with
-  | nil => simp [grpLeaves] at hx
-  | cons g gs ihG =>
-    simp only [grpLeaves, List.mem_append] at hx
-    rcases hx with hl | hr
-    · exact ⟨g, List.mem_cons_self, hl⟩
-    · obtain ⟨g', hg', hx'⟩ := ihG hr; exact ⟨g', List.mem_cons_of_mem _ hg', hx'⟩
-
-private lemma allNodes_prime : ∀ i, 1 ≤ i → i ≤ 1485 → (pGet i).Prime := by
-  intro i
-  induction i using Nat.strong_induction_on with
-  | h i ih =>
-    intro hi1 hi2
-    have hitem : ∃ item, checkOneNode item = true ∧ item.1 = i := by
-      by_cases hc0 : i ≤ 250
-      · have hcov := chk_cov_0
-        simp only [List.all_eq_true, List.mem_range, beq_iff_eq] at hcov
-        have h1 := hcov (i - 1) (by omega)
-        have hall := chk_node_0
-        simp only [List.all_eq_true] at hall
-        have hmem : nodesChunk0.getD (i - 1) (0, 0, 0, []) ∈ nodesChunk0 := by
-          rw [List.getD_eq_getElem?_getD]
-          have hlen : nodesChunk0.length = 250 := by decide +kernel
-          have hlt : i - 1 < nodesChunk0.length := by omega
-          simp [hlt]
-        exact ⟨_, hall _ hmem, by omega⟩
-      by_cases hc1 : i ≤ 500
-      · have hcov := chk_cov_1
-        simp only [List.all_eq_true, List.mem_range, beq_iff_eq] at hcov
-        have h1 := hcov (i - 251) (by omega)
-        have hall := chk_node_1
-        simp only [List.all_eq_true] at hall
-        have hmem : nodesChunk1.getD (i - 251) (0, 0, 0, []) ∈ nodesChunk1 := by
-          rw [List.getD_eq_getElem?_getD]
-          have hlen : nodesChunk1.length = 250 := by decide +kernel
-          have hlt : i - 251 < nodesChunk1.length := by omega
-          simp [hlt]
-        exact ⟨_, hall _ hmem, by omega⟩
-      by_cases hc2 : i ≤ 750
-      · have hcov := chk_cov_2
-        simp only [List.all_eq_true, List.mem_range, beq_iff_eq] at hcov
-        have h1 := hcov (i - 501) (by omega)
-        have hall := chk_node_2
-        simp only [List.all_eq_true] at hall
-        have hmem : nodesChunk2.getD (i - 501) (0, 0, 0, []) ∈ nodesChunk2 := by
-          rw [List.getD_eq_getElem?_getD]
-          have hlen : nodesChunk2.length = 250 := by decide +kernel
-          have hlt : i - 501 < nodesChunk2.length := by omega
-          simp [hlt]
-        exact ⟨_, hall _ hmem, by omega⟩
-      by_cases hc3 : i ≤ 1000
-      · have hcov := chk_cov_3
-        simp only [List.all_eq_true, List.mem_range, beq_iff_eq] at hcov
-        have h1 := hcov (i - 751) (by omega)
-        have hall := chk_node_3
-        simp only [List.all_eq_true] at hall
-        have hmem : nodesChunk3.getD (i - 751) (0, 0, 0, []) ∈ nodesChunk3 := by
-          rw [List.getD_eq_getElem?_getD]
-          have hlen : nodesChunk3.length = 250 := by decide +kernel
-          have hlt : i - 751 < nodesChunk3.length := by omega
-          simp [hlt]
-        exact ⟨_, hall _ hmem, by omega⟩
-      by_cases hc4 : i ≤ 1250
-      · have hcov := chk_cov_4
-        simp only [List.all_eq_true, List.mem_range, beq_iff_eq] at hcov
-        have h1 := hcov (i - 1001) (by omega)
-        have hall := chk_node_4
-        simp only [List.all_eq_true] at hall
-        have hmem : nodesChunk4.getD (i - 1001) (0, 0, 0, []) ∈ nodesChunk4 := by
-          rw [List.getD_eq_getElem?_getD]
-          have hlen : nodesChunk4.length = 250 := by decide +kernel
-          have hlt : i - 1001 < nodesChunk4.length := by omega
-          simp [hlt]
-        exact ⟨_, hall _ hmem, by omega⟩
-      · have hcov := chk_cov_5
-        simp only [List.all_eq_true, List.mem_range, beq_iff_eq] at hcov
-        have h1 := hcov (i - 1251) (by omega)
-        have hall := chk_node_5
-        simp only [List.all_eq_true] at hall
-        have hmem : nodesChunk5.getD (i - 1251) (0, 0, 0, []) ∈ nodesChunk5 := by
-          rw [List.getD_eq_getElem?_getD]
-          have hlen : nodesChunk5.length = 235 := by decide +kernel
-          have hlt : i - 1251 < nodesChunk5.length := by omega
-          simp [hlt]
-        exact ⟨_, hall _ hmem, by omega⟩
-    rcases hitem with ⟨⟨i', N, r, G⟩, hchk, hi_eq⟩
-    dsimp only at hi_eq
-    subst hi_eq
-    simp only [checkOneNode, Bool.and_eq_true, beq_iff_eq, decide_eq_true_eq, List.all_eq_true, blsDiscOk, Bool.or_eq_true] at hchk
-    rcases hchk with ⟨⟨⟨⟨hpget, hN10⟩, hnodup⟩, hG⟩, ⟨hF3, hdisc⟩⟩
-    have hN1 : 1 < N := by omega
-    rw [grpProdPE_eq] at hF3 hdisc
-    rw [hpget]
-    refine prime_of_bls N r (grpLeaves G) hN1 hnodup ?_ ?_ ?_ ?_ hF3 ?_
-    · intro x hx
-      obtain ⟨g, hgG, hxt⟩ := mem_grpLeaves hx
-      have hgok := hG g hgG
-      simp only [checkOneGrp, Bool.and_eq_true, beq_iff_eq] at hgok
-      have hallx := psTreeAll_mem hgok.2 x hxt
-      simp only [Bool.and_eq_true, decide_eq_true_eq] at hallx
-      have hp_branch := hallx.1
-      by_cases hz : x.2.2 = 0
-      · rw [if_pos hz] at hp_branch
-        simp only [Bool.and_eq_true, decide_eq_true_eq] at hp_branch
-        exact isPrimeSmall_sound hp_branch.1 hp_branch.2
-      · rw [if_neg hz] at hp_branch
-        simp only [Bool.and_eq_true, beq_iff_eq, decide_eq_true_eq] at hp_branch
-        rw [← hp_branch.2]
-        exact ih x.2.2 hp_branch.1 (by omega) (by omega)
-    · intro x hx
-      obtain ⟨g, hgG, hxt⟩ := mem_grpLeaves hx
-      have hgok := hG g hgG
-      simp only [checkOneGrp, Bool.and_eq_true] at hgok
-      have hallx := psTreeAll_mem hgok.2 x hxt
-      simp only [Bool.and_eq_true, decide_eq_true_eq] at hallx
-      exact hallx.2
-    · intro x hx
-      obtain ⟨g, hgG, hxt⟩ := mem_grpLeaves hx
-      have hgok := hG g hgG
-      simp only [checkOneGrp, Bool.and_eq_true, beq_iff_eq] at hgok
-      have hdvd_PE : psTreeProdPE g.2 ∣ N - 1 := Nat.dvd_of_mod_eq_zero hgok.1.1.1
-      exact (mem_psTreeLeaves_dvd_prodPE hxt).trans hdvd_PE
-    · intro x hx
-      obtain ⟨g, hgG, hxt⟩ := mem_grpLeaves hx
-      have hgok := hG g hgG
-      simp only [checkOneGrp, Bool.and_eq_true, beq_iff_eq] at hgok
-      have hpos_e : psTreeAll (fun _ e _ => decide (0 < e)) g.2 = true := psTreeAll_right hgok.2
-      have hPE_dvd : psTreeProdPE g.2 ∣ N - 1 := Nat.dvd_of_mod_eq_zero hgok.1.1.1
-      have hP_dvd : psTreeProdP g.2 ∣ N - 1 := (psTreeProdP_dvd_psTreeProdPE hpos_e).trans hPE_dvd
-      have hb0_eq : modPowFast 305 g.1 ((N - 1) / psTreeProdP g.2) N = g.1 ^ ((N - 1) / psTreeProdP g.2) % N :=
-        modPowFast_eq 305 g.1 ((N - 1) / psTreeProdP g.2) N
-      have hb0_lt : modPowFast 305 g.1 ((N - 1) / psTreeProdP g.2) N < N := by
-        rw [hb0_eq]; exact Nat.mod_lt _ (by omega)
-      have hb0_P : (modPowFast 305 g.1 ((N - 1) / psTreeProdP g.2) N) ^ (psTreeProdP g.2) % N = 1 := by
-        rw [← modPowFast_eq 305 _ (psTreeProdP g.2) N]; exact hgok.1.1.2
-      have haN1 : g.1 ^ (N - 1) % N = 1 := by
-        rw [hb0_eq, ← Nat.pow_mod, ← pow_mul] at hb0_P
-        have hmul_div : (N - 1) / psTreeProdP g.2 * psTreeProdP g.2 = N - 1 := Nat.div_mul_cancel hP_dvd
-        rwa [hmul_div] at hb0_P
-      rcases x with ⟨p, e, idx⟩
-      obtain ⟨k, hkP, h1, h2⟩ := checkPsTree_sound hN1 hb0_lt hgok.1.2 p e idx hxt
-      have hallx := psTreeAll_mem hgok.2 (p, e, idx) hxt
-      simp only [Bool.and_eq_true, decide_eq_true_eq] at hallx
-      have hp_prime : p.Prime := by
-        have hbr := hallx.1
-        by_cases hz : idx = 0
-        · rw [if_pos hz] at hbr; simp only [Bool.and_eq_true, decide_eq_true_eq] at hbr
-          exact isPrimeSmall_sound hbr.1 hbr.2
-        · rw [if_neg hz] at hbr; simp only [Bool.and_eq_true, beq_iff_eq, decide_eq_true_eq] at hbr
-          rw [← hbr.2]; exact ih idx hbr.1 (by omega) (by omega)
-      have hdiv_eq : (N - 1) / psTreeProdP g.2 * k = (N - 1) / p := by
-        obtain ⟨m, hm⟩ := hP_dvd
-        have hk0 : 0 < k := by
-          by_contra hle
-          have hk_eq : k = 0 := by omega
-          rw [hk_eq, mul_zero] at hkP
-          rw [hkP, zero_mul] at hm
-          omega
-        have hPpos : 0 < psTreeProdP g.2 := by rw [hkP]; exact Nat.mul_pos hp_prime.pos hk0
-        have h1 : N - 1 = psTreeProdP g.2 * m := hm
-        have hm_eq : (N - 1) / psTreeProdP g.2 = m := by rw [h1, Nat.mul_div_cancel_left _ hPpos]
-        have hp_eq : (N - 1) / p = m * k := by
-          have : N - 1 = p * (m * k) := by rw [h1, hkP]; ring
-          rw [this, Nat.mul_div_cancel_left _ hp_prime.pos]
-        rw [hm_eq, hp_eq]
-      rw [hb0_eq, ← Nat.pow_mod, ← pow_mul, hdiv_eq] at h1 h2
-      exact ⟨g.1, haN1, h1, h2⟩
-    · rcases hdisc with hlt | (hneg | ⟨hr1, hr2⟩)
-      · left; exact hlt
-      · right; left; exact hneg
-      · right; right; exact ⟨hr1, hr2⟩
-
--- Lucas (N + 1) matrix primality certificate for n = 816
-private def matMulMod (A B : ℕ × ℕ × ℕ × ℕ) (m : ℕ) : ℕ × ℕ × ℕ × ℕ :=
-  let (a1, b1, c1, d1) := A
-  let (a2, b2, c2, d2) := B
-  ((a1 * a2 + b1 * c2) % m, (a1 * b2 + b1 * d2) % m, (c1 * a2 + d1 * c2) % m, (c1 * b2 + d1 * d2) % m)
-
-private def matPowMod : ℕ → (ℕ × ℕ × ℕ × ℕ) → ℕ → ℕ → (ℕ × ℕ × ℕ × ℕ)
-  | 0, _, _, _ => (1, 0, 0, 1)
-  | f + 1, A, e, m =>
-    if e == 0 then (1 % m, 0, 0, 1 % m)
-    else
-      let h := matPowMod f A (e / 2) m
-      let h2 := matMulMod h h m
-      if e % 2 == 0 then h2 else matMulMod h2 A m
-
-private def ofMat (p : ℕ) (A : ℕ × ℕ × ℕ × ℕ) : Matrix (Fin 2) (Fin 2) (ZMod p) :=
-  !![(A.1 : ZMod p), (A.2.1 : ZMod p); (A.2.2.1 : ZMod p), (A.2.2.2 : ZMod p)]
-
-private lemma ofMat_mul {p N : ℕ} (hpN : p ∣ N) (A B : ℕ × ℕ × ℕ × ℕ) :
-    ofMat p (matMulMod A B N) = ofMat p A * ofMat p B := by
-  rcases A with ⟨a1, b1, c1, d1⟩; rcases B with ⟨a2, b2, c2, d2⟩
-  ext i j; fin_cases i <;> fin_cases j <;> simp only [ofMat, matMulMod, Matrix.mul_apply, Fin.sum_univ_two, Matrix.of_apply, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_fin_one]
-  all_goals {
-    have hmod : ∀ x : ℕ, ((x % N : ℕ) : ZMod p) = (x : ZMod p) := fun x => by
-      rw [ZMod.natCast_eq_natCast_iff', Nat.mod_mod_of_dvd _ hpN]
-    simp only [hmod]; push_cast; ring }
-
-private lemma ofMat_pow {p N : ℕ} (hpN : p ∣ N) (f e : ℕ) (he : e < 2 ^ f) (A : ℕ × ℕ × ℕ × ℕ) :
-    ofMat p (matPowMod f A e N) = (ofMat p A) ^ e := by
-  induction f generalizing e with
-  | zero =>
-    have he0 : e = 0 := by simp at he; omega
-    subst he0; ext i j; fin_cases i <;> fin_cases j <;> simp [matPowMod, ofMat]
-  | succ f ih =>
-    unfold matPowMod
-    by_cases he0 : e = 0
-    · subst he0
-      have h1m : ((1 % N : ℕ) : ZMod p) = 1 := by
-        have h := (ZMod.natCast_eq_natCast_iff' (1 % N) 1 p).mpr (Nat.mod_mod_of_dvd 1 hpN)
-        simpa using h
-      simp [ofMat]; ext i j; fin_cases i <;> fin_cases j <;> simp [h1m]
-    · have heb : (e == 0) = false := beq_false_of_ne he0
-      rw [if_neg (by simp [heb])]
-      have he2pow : 2 ^ (f + 1) = 2 * 2 ^ f := by ring
-      have he_lt : e / 2 < 2 ^ f := by omega
-      have ih1 := ih (e / 2) he_lt
-      have hdiv : 2 * (e / 2) + e % 2 = e := Nat.div_add_mod e 2
-      by_cases hmod : e % 2 = 0
-      · have hbm : (e % 2 == 0) = true := beq_iff_eq.mpr hmod
-        rw [if_pos hbm, ofMat_mul hpN, ih1]
-        conv_rhs => rw [← hdiv, hmod, Nat.add_zero, two_mul, pow_add]
-      · have hbm : (e % 2 == 0) = false := beq_false_of_ne hmod
-        have hm1 : e % 2 = 1 := by omega
-        rw [if_neg (by simp [hbm]), ofMat_mul hpN, ofMat_mul hpN, ih1]
-        conv_rhs => rw [← hdiv, hm1, two_mul, pow_add, pow_add, pow_one]
-
-private lemma prime_of_lucas_plus (N P Q : ℕ) (hN : 1 < N) (hNodd : N % 2 = 1)
-    (hN_lt : N + 1 < 2 ^ 305)
-    (hP2 : 2 ≤ P) (hQ : Q.Prime) (hQdvd : Q ∣ N + 1) (hQ2 : N < (Q - 1) * (Q - 1))
-    (hDN : Nat.Coprime (P * P - 4) N)
-    (hpow1 : matPowMod 305 (P, N - 1, 1, 0) (N + 1) N = (1, 0, 0, 1))
-    (hgcd : gcdFast 460 (matPowMod 305 (P, N - 1, 1, 0) ((N + 1) / Q) N).2.2.1 N = 1) :
-    N.Prime := by
-  rw [gcdFast_eq] at hgcd
-  by_contra hnot
-  set p := N.minFac
-  have hp : p.Prime := Nat.minFac_prime (by omega)
-  have hpN : p ∣ N := Nat.minFac_dvd N
-  have hp2_le : p * p ≤ N := by simpa [sq] using Nat.minFac_sq_le_self (by omega) hnot
-  have hp_odd : p ≠ 2 := by intro h2; rw [h2] at hpN; obtain ⟨k, hk⟩ := hpN; omega
-  have hp_mod2 : p % 2 = 1 := Or.resolve_left hp.eq_two_or_odd hp_odd
-  have : Fact p.Prime := ⟨hp⟩
-  have hp2 : 2 < p := lt_of_le_of_ne hp.two_le hp_odd.symm
-  have hN0 : ((N : ℕ) : ZMod p) = 0 := (ZMod.natCast_eq_zero_iff N p).mpr hpN
-  have hNm1 : ((N - 1 : ℕ) : ZMod p) = -1 := by
-    have h1 : ((N - 1 + 1 : ℕ) : ZMod p) = 0 := by rw [Nat.sub_add_cancel (by omega), hN0]
-    push_cast at h1; exact eq_neg_of_add_eq_zero_left h1
-  set Mp : Matrix (Fin 2) (Fin 2) (ZMod p) := ofMat p (P, N - 1, 1, 0)
-  set MpInv : Matrix (Fin 2) (Fin 2) (ZMod p) := !![0, 1; -1, (P : ZMod p)]
-  have hmul1 : Mp * MpInv = 1 := by
-    ext i j; fin_cases i <;> fin_cases j <;> simp [Mp, MpInv, ofMat, hNm1] <;> ring
-  have hmul2 : MpInv * Mp = 1 := by
-    ext i j; fin_cases i <;> fin_cases j <;> simp [Mp, MpInv, ofMat, hNm1] <;> ring
-  let Up : (Matrix (Fin 2) (Fin 2) (ZMod p))ˣ := ⟨Mp, MpInv, hmul1, hmul2⟩
-  have hUpN1 : Up ^ (N + 1) = 1 := by
-    ext1; simp only [Units.val_pow_eq_pow_val, Units.val_one, Up]
-    rw [← ofMat_pow hpN 305 (N + 1) hN_lt (P, N - 1, 1, 0), hpow1]
-    ext i j; fin_cases i <;> fin_cases j <;> simp [ofMat]
-  have hUpQ_ne : Up ^ ((N + 1) / Q) ≠ 1 := by
+/-- A checked secant branch is the actual affine group sum in every prime
+residue field. -/
+theorem secant_rep {p n a b x₁ y₁ x₂ y₂ : ℕ} [Fact p.Prime]
+    {ws rest : List ℕ} {R : Point} (hp : p ∣ n) (hn : 0 < n)
+    (h₁ : (shortCurve p a b).toAffine.Nonsingular (x₁ : ZMod p) (y₁ : ZMod p))
+    (h₂ : (shortCurve p a b).toAffine.Nonsingular (x₂ : ZMod p) (y₂ : ZMod p))
+    (h : addWithInverse n x₁ y₁ x₂ (modSub n x₂ x₁)
+      (modSub n y₂ y₁) ws = some (R, rest)) :
+    R.Rep p a b (.some _ _ h₁ + .some _ _ h₂) := by
+  obtain ⟨u, _, _, hdu, _⟩ := addWithInverse_spec h
+  have hduF := congrArg (fun t : ℕ => (t : ZMod p)) hdu
+  simp only [cast_mod hp, Nat.cast_mul, Nat.cast_one,
+    cast_modSub hp hn] at hduF
+  have hneq : (x₁ : ZMod p) ≠ x₂ := by
     intro heq
-    have hm : Mp ^ ((N + 1) / Q) = 1 := by simpa [Up] using congrArg Units.val heq
-    have he_lt : (N + 1) / Q < 2 ^ 305 := lt_of_le_of_lt (Nat.div_le_self _ _) hN_lt
-    rw [← ofMat_pow hpN 305 ((N + 1) / Q) he_lt (P, N - 1, 1, 0)] at hm
-    have h10 := congrArg (fun M => M 1 0) hm
-    simp only [ofMat, Matrix.of_apply, Matrix.cons_val_one, Matrix.cons_val_zero, Matrix.cons_val_fin_one, Matrix.one_apply_ne (by decide : (1 : Fin 2) ≠ 0)] at h10
-    have hp_dvd_r : p ∣ (matPowMod 305 (P, N - 1, 1, 0) ((N + 1) / Q) N).2.2.1 := (ZMod.natCast_eq_zero_iff _ p).mp h10
-    exact hp.ne_one (Nat.dvd_one.mp (hgcd ▸ Nat.dvd_gcd hp_dvd_r hpN))
-  have hQ_ord : Q ∣ orderOf Up := by
-    have hdvd := orderOf_dvd_of_pow_eq_one hUpN1
-    by_contra hnotQ
-    have hcop : Nat.Coprime (orderOf Up) Q := (hQ.coprime_iff_not_dvd.mpr hnotQ).symm
-    rcases hQdvd with ⟨t, ht⟩
-    have hdiv_t : orderOf Up ∣ (N + 1) / Q := by
-      rw [ht, Nat.mul_div_cancel_left _ hQ.pos]
-      exact hcop.dvd_of_dvd_mul_left (ht ▸ hdvd)
-    exact hUpQ_ne (orderOf_dvd_iff_pow_eq_one.mp hdiv_t)
-  set J : Matrix (Fin 2) (Fin 2) (ZMod p) := (2 : ZMod p) • Mp - (P : ZMod p) • 1
-  set D : ZMod p := ((P * P - 4 : ℕ) : ZMod p)
-  have hD_cast : D = (P : ZMod p) ^ 2 - 4 := by
-    simp only [D, Nat.cast_sub (by nlinarith : 4 ≤ P * P)]; push_cast; ring
-  have hJ2 : J * J = D • 1 := by
-    ext i j; fin_cases i <;> fin_cases j <;> simp [J, Mp, ofMat, hNm1, hD_cast, Matrix.mul_apply, Fin.sum_univ_two] <;> ring
-  have hD_ne : D ≠ 0 := by
-    intro h0
-    have hpd : p ∣ P * P - 4 := (ZMod.natCast_eq_zero_iff _ p).mp h0
-    exact hp.ne_one (Nat.dvd_one.mp (hDN ▸ Nat.dvd_gcd hpd hpN))
-  have hJp : J ^ p = D ^ ((p - 1) / 2) • J := by
-    have hp_eq : p = 2 * ((p - 1) / 2) + 1 := by omega
-    conv_lhs => arg 2; rw [hp_eq]
-    rw [pow_add, pow_mul, pow_one, sq, hJ2, smul_pow, one_pow, smul_mul_assoc, one_mul]
-  have hD_pm : D ^ ((p - 1) / 2) = 1 ∨ D ^ ((p - 1) / 2) = -1 := by
-    rw [← sq_eq_one_iff, ← pow_mul]
-    have he : (p - 1) / 2 * 2 = p - 1 := by omega
-    rw [he]; exact ZMod.pow_card_sub_one_eq_one hD_ne
-  have h2Mp : (2 : ZMod p) • Mp = (P : ZMod p) • 1 + J := by
-    ext i j; fin_cases i <;> fin_cases j <;> simp [J, Mp] <;> ring
-  have hcomm : Commute ((P : ZMod p) • (1 : Matrix (Fin 2) (Fin 2) (ZMod p))) J := by
-    simp [Commute, SemiconjBy]
-  have hpow_sum : ((P : ZMod p) • (1 : Matrix (Fin 2) (Fin 2) (ZMod p)) + J) ^ p = (P : ZMod p) • 1 + J ^ p := by
-    rw [hcomm.add_pow, Finset.sum_range_succ]
-    have hsum0 : ∑ k ∈ Finset.range p, ((P : ZMod p) • (1 : Matrix (Fin 2) (Fin 2) (ZMod p))) ^ k * J ^ (p - k) * ((p.choose k : ℕ) : Matrix (Fin 2) (Fin 2) (ZMod p)) = J ^ p := by
-      rw [Finset.sum_eq_single 0]
-      · simp
-      · intro k hkr hk0
-        have hkp : k < p := Finset.mem_range.mp hkr
-        have hdiv_ch : p ∣ p.choose k := hp.dvd_choose_self hk0 hkp
-        have hch0 : ((p.choose k : ℕ) : ZMod p) = 0 := (ZMod.natCast_eq_zero_iff _ p).mpr hdiv_ch
-        rw [← (Nat.cast_smul_eq_nsmul (ZMod p) (p.choose k) (1 : Matrix (Fin 2) (Fin 2) (ZMod p))).trans (nsmul_one (p.choose k)), hch0, zero_smul, mul_zero]
-      · intro h0; exact absurd (Finset.mem_range.mpr hp.pos) h0
-    rw [hsum0, Nat.choose_self, Nat.sub_self, pow_zero, mul_one, Nat.cast_one, mul_one, smul_pow, one_pow, ZMod.pow_card, add_comm]
-  have h2_ne : (2 : ZMod p) ≠ 0 := by
-    intro h2; have := (ZMod.natCast_eq_zero_iff 2 p).mp h2; have := Nat.le_of_dvd (by decide) this; omega
-  have h2_pow : (2 : ZMod p) ^ p = 2 := ZMod.pow_card 2
-  have h2Mp_p : (2 : ZMod p) • (Mp ^ p) = (P : ZMod p) • 1 + J ^ p := by
-    rw [← h2_pow, ← smul_pow, h2Mp, hpow_sum]
-  have hMp_or : Mp ^ p = Mp ∨ Mp ^ p = (P : ZMod p) • 1 - Mp := by
-    rcases hD_pm with h1 | hm1
-    · left
-      have hEq : (2 : ZMod p) • (Mp ^ p) = (2 : ZMod p) • Mp := by rw [h2Mp_p, hJp, h1, one_smul, h2Mp]
-      have := congrArg ((2 : ZMod p)⁻¹ • ·) hEq
-      simpa [smul_smul, inv_mul_cancel₀ h2_ne] using this
-    · right
-      have hEq : (2 : ZMod p) • (Mp ^ p) = (2 : ZMod p) • ((P : ZMod p) • 1 - Mp) := by
-        rw [h2Mp_p, hJp, hm1, neg_one_smul]
-        ext i j; fin_cases i <;> fin_cases j <;> simp [J, Mp] <;> ring
-      have := congrArg ((2 : ZMod p)⁻¹ • ·) hEq
-      simpa [smul_smul, inv_mul_cancel₀ h2_ne] using this
-  have hUp_ord : Up ^ (p - 1) = 1 ∨ Up ^ (p + 1) = 1 := by
-    rcases hMp_or with h1 | h2
-    · left
-      have hUp : Up ^ p = Up := by ext1; simpa [Up] using h1
-      have hUp_succ : Up ^ (p - 1 + 1) = Up := by simpa [Nat.sub_add_cancel hp.one_lt.le] using hUp
-      rw [pow_succ] at hUp_succ
-      exact mul_right_cancel (hUp_succ.trans (one_mul Up).symm)
-    · right
-      have hMp_mul : ((P : ZMod p) • 1 - Mp) * Mp = 1 := by
-        ext i j; fin_cases i <;> fin_cases j <;> simp [Mp, ofMat, hNm1, Matrix.mul_apply, Fin.sum_univ_two] <;> ring
-      ext1; simp only [Units.val_pow_eq_pow_val, Units.val_one, Up]
-      rw [pow_succ, h2, hMp_mul]
-  have hQ_le : Q ≤ p + 1 := by
-    rcases hUp_ord with h1 | h2
-    · have hdvd := hQ_ord.trans (orderOf_dvd_of_pow_eq_one h1)
-      have := Nat.le_of_dvd (by omega) hdvd; omega
-    · have hdvd := hQ_ord.trans (orderOf_dvd_of_pow_eq_one h2)
-      have := Nat.le_of_dvd (by omega) hdvd; omega
-  have : (Q - 1) * (Q - 1) ≤ p * p := Nat.mul_le_mul (by omega) (by omega)
+    have hz : (x₂ : ZMod p) - x₁ = 0 := sub_eq_zero.mpr heq.symm
+    rw [hz] at hduF
+    simp at hduF
+  obtain ⟨X, Y, rfl, hx, hy⟩ := addWithInverse_reduced hp hn h
+  have hslope := secant_slope (a := a) (b := b)
+    (x₁ := x₁) (y₁ := y₁) (x₂ := x₂) (y₂ := y₂) hp hn hneq
+  have hxF : (X : ZMod p) = (shortCurve p a b).toAffine.addX x₁ x₂
+      ((shortCurve p a b).toAffine.slope x₁ x₂ y₁ y₂) := by
+    rw [hslope]
+    simpa only [WeierstrassCurve.Affine.addX, shortCurve,
+      zero_mul, add_zero, zero_sub, sub_zero] using hx
+  have hyF : (Y : ZMod p) = (shortCurve p a b).toAffine.addY x₁ x₂ y₁
+      ((shortCurve p a b).toAffine.slope x₁ x₂ y₁ y₂) := by
+    rw [hslope]
+    simp only [WeierstrassCurve.Affine.addY,
+      WeierstrassCurve.Affine.negAddY, WeierstrassCurve.Affine.negY]
+    have hxF' := hxF
+    rw [hslope] at hxF'
+    rw [← hxF']
+    dsimp [shortCurve]
+    simp only [zero_mul, sub_zero]
+    ring_nf at hy ⊢
+    exact hy
+  exact formula_rep h₁ h₂ (fun hxy => hneq hxy.1) hxF hyF
+
+/-- A checked tangent branch is the actual affine group sum in every prime
+residue field. -/
+theorem tangent_rep {p n a b x y : ℕ} [Fact p.Prime]
+    {ws rest : List ℕ} {R : Point} (hp : p ∣ n) (hn : 0 < n)
+    (hpoint : (shortCurve p a b).toAffine.Nonsingular (x : ZMod p) (y : ZMod p))
+    (h : addWithInverse n x y x (2 * y % n)
+      ((3 * x * x + a) % n) ws = some (R, rest)) :
+    R.Rep p a b (.some _ _ hpoint + .some _ _ hpoint) := by
+  obtain ⟨u, _, _, hdu, _⟩ := addWithInverse_spec h
+  have hduF := congrArg (fun t : ℕ => (t : ZMod p)) hdu
+  simp only [cast_mod hp, Nat.cast_mul, Nat.cast_one] at hduF
+  have hne : (y : ZMod p) ≠ (shortCurve p a b).toAffine.negY x y := by
+    intro heq
+    simp only [WeierstrassCurve.Affine.negY, shortCurve, zero_mul,
+      sub_zero] at heq
+    have hz : (2 : ZMod p) * y = 0 := by
+      have hsum : (y : ZMod p) + y = 0 := by
+        nth_rw 1 [heq]
+        exact neg_add_cancel _
+      simpa only [two_mul] using hsum
+    norm_num only [Nat.cast_ofNat] at hduF
+    rw [hz] at hduF
+    simp at hduF
+  obtain ⟨X, Y, rfl, hx, hy⟩ := addWithInverse_reduced hp hn h
+  have hslope := tangent_slope (a := a) (b := b) (x := x) (y := y) hp hdu
+  have hxF : (X : ZMod p) = (shortCurve p a b).toAffine.addX x x
+      ((shortCurve p a b).toAffine.slope x x y y) := by
+    rw [hslope]
+    simpa only [WeierstrassCurve.Affine.addX, shortCurve,
+      zero_mul, add_zero, zero_sub, sub_zero] using hx
+  have hyF : (Y : ZMod p) = (shortCurve p a b).toAffine.addY x x y
+      ((shortCurve p a b).toAffine.slope x x y y) := by
+    rw [hslope]
+    simp only [WeierstrassCurve.Affine.addY,
+      WeierstrassCurve.Affine.negAddY, WeierstrassCurve.Affine.negY]
+    have hxF' := hxF
+    rw [hslope] at hxF'
+    rw [← hxF']
+    dsimp [shortCurve]
+    simp only [zero_mul, sub_zero]
+    ring_nf at hy ⊢
+    exact hy
+  exact formula_rep hpoint hpoint (fun hxy => hne hxy.2) hxF hyF
+
+/-- Every accepted raw addition agrees with Mathlib's group law after
+reduction to a prime divisor. -/
+theorem add_rep {p n a b : ℕ} [Fact p.Prime] (hp : p ∣ n) (hn : 0 < n)
+    {P Q R : Point} {U V : (shortCurve p a b).toAffine.Point}
+    {ws rest : List ℕ} (hP : P.Rep p a b U) (hQ : Q.Rep p a b V)
+    (h : add? n a P Q ws = some (R, rest)) :
+    R.Rep p a b (U + V) := by
+  cases P with
+  | infinity =>
+    simp only [Point.Rep] at hP
+    simp only [add?] at h
+    cases h
+    simpa [hP] using hQ
+  | affine x₁ y₁ =>
+    cases Q with
+    | infinity =>
+      simp only [Point.Rep] at hQ
+      simp only [add?] at h
+      cases h
+      simpa [hQ] using hP
+    | affine x₂ y₂ =>
+      obtain ⟨h₁, rfl⟩ := hP
+      obtain ⟨h₂, rfl⟩ := hQ
+      by_cases hx : x₁ = x₂
+      · subst x₂
+        by_cases hzero : (y₁ + y₂) % n = 0
+        · have hfield := congrArg (fun t : ℕ => (t : ZMod p)) hzero
+          simp only [cast_mod hp, Nat.cast_add, Nat.cast_zero] at hfield
+          have hy : (y₁ : ZMod p) =
+              (shortCurve p a b).toAffine.negY x₁ y₂ := by
+            simp only [WeierstrassCurve.Affine.negY, shortCurve,
+              zero_mul, sub_zero]
+            exact eq_neg_of_add_eq_zero_left hfield
+          have hgroup := WeierstrassCurve.Affine.Point.add_of_Y_eq
+            (h₁ := h₁) (h₂ := h₂) rfl hy
+          simp [add?, hzero] at h
+          rcases h with ⟨rfl, rfl⟩
+          simp [Point.Rep, hgroup]
+        · by_cases hy : y₁ = y₂
+          · subst y₂
+            have h' : addWithInverse n x₁ y₁ x₁ (2 * y₁ % n)
+                ((3 * x₁ * x₁ + a) % n) ws = some (R, rest) := by
+              simpa [add?, hzero] using h
+            exact tangent_rep hp hn h₁ h'
+          · simp [add?, hzero, hy] at h
+      · have h' : addWithInverse n x₁ y₁ x₂ (modSub n x₂ x₁)
+            (modSub n y₂ y₁) ws = some (R, rest) := by
+          simpa [add?, hx] using h
+        exact secant_rep hp hn h₁ h₂ h'
+
+
+/-- A nonzero point annihilated by a prime has that order, which divides the
+cardinality of its finite group. -/
+theorem prime_order_dvd_card {G : Type*} [AddGroup G] [Fintype G]
+    {q : ℕ} (hq : q.Prime) {Q : G} (hne : Q ≠ 0) (hzero : q • Q = 0) :
+    q ∣ Fintype.card G := by
+  letI : Fact q.Prime := ⟨hq⟩
+  have hord : addOrderOf Q = q := addOrderOf_eq_prime hzero hne
+  rw [← hord]
+  exact addOrderOf_dvd_card
+
+/-- A prime annihilating a nonzero point is at most the finite group order. -/
+theorem prime_order_le_card {G : Type*} [AddGroup G] [Fintype G]
+    {q : ℕ} (hq : q.Prime) {Q : G} (hne : Q ≠ 0) (hzero : q • Q = 0) :
+    q ≤ Fintype.card G := by
+  exact Nat.le_of_dvd Fintype.card_pos (prime_order_dvd_card hq hne hzero)
+
+
+/-- The structurally recursive raw replay computes the canonical binary
+prefix of the scalar in the actual elliptic-curve group. -/
+theorem replayBits_rep {p n a b q : ℕ} [Fact p.Prime] (hp : p ∣ n) (hn : 0 < n)
+    (Q : Point) (V : (shortCurve p a b).toAffine.Point)
+    (hQ : Q.Rep p a b V) :
+    ∀ (k : ℕ) {R S : Point} {ws rest : List ℕ}
+      (U : (shortCurve p a b).toAffine.Point),
+      R.Rep p a b U → replayBits n a b q Q k R ws = some (S, rest) →
+      S.Rep p a b ((2 ^ k) • U + (q % 2 ^ k) • V)
+  | 0, R, S, ws, rest, U, hR, h => by
+      simp only [replayBits, Option.some.injEq, Prod.mk.injEq] at h
+      rcases h with ⟨rfl, rfl⟩
+      simpa [Nat.mod_one] using hR
+  | k + 1, R, S, ws, rest, U, hR, h => by
+      cases hD : checkedAdd? n a b R R ws with
+      | none => simp [replayBits, hD] at h
+      | some pair =>
+        rcases pair with ⟨D, ws₁⟩
+        have hDrep := add_rep hp hn hR hR (checkedAdd_facts hD).1
+        cases hbit : q.testBit k with
+        | false =>
+          have hrec : replayBits n a b q Q k D ws₁ = some (S, rest) := by
+            simpa [replayBits, hD, hbit] using h
+          have hrecRep := replayBits_rep hp hn Q V hQ k (U + U) hDrep hrec
+          have hscalar : (2 ^ k) • (U + U) + (q % 2 ^ k) • V =
+              (2 ^ (k + 1)) • U + (q % 2 ^ (k + 1)) • V := by
+            rw [bit_mod_succ]
+            simp [hbit, pow_succ, mul_nsmul, nsmul_add, two_nsmul]
+          rw [← hscalar]
+          exact hrecRep
+        | true =>
+          cases hT : checkedAdd? n a b D Q ws₁ with
+          | none => simp [replayBits, hD, hbit, hT] at h
+          | some pair =>
+            rcases pair with ⟨T, ws₂⟩
+            have hrec : replayBits n a b q Q k T ws₂ = some (S, rest) := by
+              simpa [replayBits, hD, hbit, hT] using h
+            have hTrep := add_rep hp hn hDrep hQ (checkedAdd_facts hT).1
+            have hrecRep := replayBits_rep hp hn Q V hQ k
+              ((U + U) + V) hTrep hrec
+            have hscalar : (2 ^ k) • ((U + U) + V) + (q % 2 ^ k) • V =
+                (2 ^ (k + 1)) • U + (q % 2 ^ (k + 1)) • V := by
+              rw [bit_mod_succ]
+              simp [hbit, pow_succ, mul_nsmul, nsmul_add, add_nsmul, two_nsmul]
+              abel
+            rw [← hscalar]
+            exact hrecRep
+
+/-- If the complete replay returns infinity, its field point is annihilated
+by the child subject. -/
+theorem replay_zero {p n a b q : ℕ} [Fact p.Prime] (hp : p ∣ n) (hn : 0 < n)
+    (Q : Point) (V : (shortCurve p a b).toAffine.Point)
+    (hQ : Q.Rep p a b V) {ws rest : List ℕ}
+    (h : replay n a b q Q ws = some (.infinity, rest)) : q • V = 0 := by
+  have hrep := replayBits_rep hp hn Q V hQ (bitLength q)
+    (R := .infinity) (S := .infinity) (ws := ws) (rest := rest)
+    0 (by rfl) h
+  change (2 ^ bitLength q) • (0 : (shortCurve p a b).toAffine.Point) +
+    (q % 2 ^ bitLength q) • V = 0 at hrep
+  simpa [Nat.mod_eq_of_lt (lt_two_pow_bitLength q)] using hrep
+
+
+end Hex.ECPP
+
+namespace Hex.ECPP.Hints
+-- Fractions modulo n provide addition and multiplication without modular inverses.
+structure Frac where
+  num : Nat
+  den : Nat
+
+def Frac.lit (k : Nat) : Frac := ⟨k,1⟩
+def Frac.plus (n : Nat) (a b : Frac) : Frac :=
+  ⟨(a.num*b.den+b.num*a.den)%n, a.den*b.den%n⟩
+def Frac.minus (n : Nat) (a b : Frac) : Frac :=
+  ⟨modSub n (a.num*b.den) (b.num*a.den), a.den*b.den%n⟩
+def Frac.times (n : Nat) (a b : Frac) : Frac :=
+  ⟨a.num*b.num%n, a.den*b.den%n⟩
+def Frac.recip (a : Frac) : Frac := ⟨a.den,a.num⟩
+
+abbrev FPoint := Option (Frac × Frac)
+
+-- Each division records its denominator and preceding product for one batch inversion.
+structure Trail where
+  prod : Nat
+  steps : List (Nat × Nat)
+
+def Trail.record (n : Nat) (t : Trail) (d : Frac) : Trail :=
+  ⟨t.prod*d.num%n,(t.prod*d.den%n,d.num)::t.steps⟩
+
+def add (n a : Nat) (left right : FPoint) (t : Trail) : FPoint × Trail :=
+  match left,right with
+  | none,Q => (Q,t)
+  | P,none => (P,t)
+  | some (x,y), some (u,v) =>
+    let dx := u.minus n x
+    if dx.num == 0 && (y.plus n v).num == 0 then (none,t)
+    else
+      let d := if dx.num == 0 then (Frac.lit 2).times n y else dx
+      let top := if dx.num == 0 then
+        (((Frac.lit 3).times n x).times n x).plus n (Frac.lit a)
+        else v.minus n y
+      let s := top.times n d.recip
+      let X := ((s.times n s).minus n x).minus n u
+      let Y := (s.times n (x.minus n X)).minus n y
+      (some (X,Y), t.record n d)
+
+def loop (n a q : Nat) (Q : FPoint) : Nat → FPoint → Trail → Trail
+  | 0,_,t => t
+  | k+1,R,t =>
+    let (D,t) := add n a R R t
+    let (S,t) := if q.testBit k then add n a D Q t else (D,t)
+    loop n a q Q k S t
+
+def denominators (n a q x y : Nat) : Trail :=
+  loop n a q (some (.lit x,.lit y)) (bitLength q) none ⟨1,[]⟩
+
+def recover (n inv : Nat) (steps : List (Nat × Nat)) : List Nat :=
+  (steps.foldl (fun (acc : Nat × List Nat) (pair : Nat × Nat) =>
+    ((acc.1 * pair.2)%n, ((acc.1 * pair.1)%n)::acc.2)) (inv,[])).2
+
+def batch (n a q x y inv : Nat) : List Nat :=
+  recover n inv (denominators n a q x y).steps
+
+end Hex.ECPP.Hints
+namespace Hex.ECPP
+
+private def pointCode (p a b : ℕ) [Fact p.Prime] :
+    (shortCurve p a b).toAffine.Point → Option (ZMod p × Bool)
+  | .zero => none
+  | .some x y _ => some (x, decide (y.val ≤ (-y).val))
+
+private theorem pointCode_inj (p a b : ℕ) [Fact p.Prime] :
+    Function.Injective (pointCode p a b) := by
+  rintro ( _ | ⟨x,y,hy⟩) ( _ | ⟨X,Y,hY⟩) h
+  · rfl
+  · contradiction
+  · contradiction
+  · have hh : x = X ∧ (y.val ≤ (-y).val ↔ Y.val ≤ (-Y).val) := by
+      simpa [pointCode] using h
+    obtain ⟨rfl, hh⟩ := hh
+    have ey := (WeierstrassCurve.Affine.equation_iff ..).mp hy.1
+    have eY := (WeierstrassCurve.Affine.equation_iff ..).mp hY.1
+    simp [shortCurve] at ey eY
+    have e : y^2 = Y^2 := by rw [ey,eY]
+    obtain h | h := sq_eq_sq_iff_eq_or_eq_neg.mp e
+    · subst Y; rfl
+    · have vv : y.val = Y.val := by
+        have hh' := hh
+        rw [h,neg_neg] at hh'
+        rw [h]
+        omega
+      have he := ZMod.val_injective p vv
+      subst Y; rfl
+
+theorem elementary_prime_step {n a b x y dinv q : ℕ} (hint : ℕ)
+    (hq : q.Prime) (h3 : 3 < n) (hmod : n % 6 = 1 ∨ n % 6 = 5)
+    (hc : onCurve n a b x y = true)
+    (hd : ((4*a*a*a + 27*b*b) * dinv) % n = 1)
+    (hs : 2 * n.sqrt + 1 < q)
+    (hr : replayDone n a b q (.affine x y) (Hints.batch n a q x y hint) = true) : n.Prime := by
+  by_contra hnp
+  let p := n.minFac
+  have prime : p.Prime := Nat.minFac_prime (by omega : n ≠ 1)
+  have dvd : p ∣ n := Nat.minFac_dvd n
+  have small : p ≤ n.sqrt := (Nat.le_sqrt).mpr (by
+    simpa only [pow_two] using Nat.minFac_sq_le_self (by omega : 0 < n) hnp)
+  letI : Fact p.Prime := ⟨prime⟩
+  have hp3 : 3 < p := prime_divisor_gt_three prime dvd hmod
+  letI : (shortCurve p a b).toAffine.IsElliptic := shortCurve_elliptic prime hp3 dvd hd
+  obtain ⟨P, hP, hP0⟩ := startingPoint_rep prime hp3 dvd hd hc
+  have hz : q • P = 0 := replay_zero dvd (by omega) _ P hP (replayDone_eq_true_iff.mp hr)
+  classical
+  letI := Fintype.ofInjective (pointCode p a b) (pointCode_inj p a b)
+  have ho := prime_order_le_card hq hP0 hz
+  have hb := Fintype.card_le_of_injective (pointCode p a b) (pointCode_inj p a b)
+  simp only [Fintype.card_option, Fintype.card_prod, ZMod.card, Fintype.card_bool] at hb
   omega
 
-private lemma wit816_calc : lucasFast 422 2 1 + qFast 394 = 15587777049457875937727958614423557583211825821806371486356961781303899200725330000990753 := by decide +kernel
-private lemma wit816_Q_eq : pGet 1483 = 1406607129273180816591262693008175326527937413 := by decide +kernel
-private lemma wit816_ok : matPowMod 305 (3, 15587777049457875937727958614423557583211825821806371486356961781303899200725330000990753 - 1, 1, 0) (15587777049457875937727958614423557583211825821806371486356961781303899200725330000990753 + 1) 15587777049457875937727958614423557583211825821806371486356961781303899200725330000990753 = (1, 0, 0, 1) ∧
-    gcdFast 460 (matPowMod 305 (3, 15587777049457875937727958614423557583211825821806371486356961781303899200725330000990753 - 1, 1, 0) ((15587777049457875937727958614423557583211825821806371486356961781303899200725330000990753 + 1) / 1406607129273180816591262693008175326527937413) 15587777049457875937727958614423557583211825821806371486356961781303899200725330000990753).2.2.1 15587777049457875937727958614423557583211825821806371486356961781303899200725330000990753 = 1 ∧
-    gcdFast 460 (3 * 3 - 4) 15587777049457875937727958614423557583211825821806371486356961781303899200725330000990753 = 1 ∧ (15587777049457875937727958614423557583211825821806371486356961781303899200725330000990753 + 1) % 1406607129273180816591262693008175326527937413 = 0 := by decide +kernel
+end Hex.ECPP
 
-private lemma case_816 : 0 < a 816 := by
-  have hQ_prime : (1406607129273180816591262693008175326527937413 : ℕ).Prime := by
-    rw [← wit816_Q_eq]; exact allNodes_prime 1483 (by omega) (by omega)
-  have hval_prime : (15587777049457875937727958614423557583211825821806371486356961781303899200725330000990753 : ℕ).Prime := by
-    have hcopD : Nat.Coprime (3 * 3 - 4) 15587777049457875937727958614423557583211825821806371486356961781303899200725330000990753 := by
-      unfold Nat.Coprime; rw [← gcdFast_eq 460]; exact wit816_ok.2.2.1
-    refine prime_of_lucas_plus 15587777049457875937727958614423557583211825821806371486356961781303899200725330000990753 3 1406607129273180816591262693008175326527937413 (by decide) (by decide) (by decide +kernel) (by decide) hQ_prime ?_ (by decide) hcopD wit816_ok.1 wit816_ok.2.1
-    exact Nat.dvd_of_mod_eq_zero wit816_ok.2.2.2
-  have hmem : 422 ∈ (Finset.Ioo 0 816).filter (fun k => (L k + q (816 - k)).Prime) := by
-    rw [Finset.mem_filter]
-    refine ⟨Finset.mem_Ioo.mpr ⟨by omega, by omega⟩, ?_⟩
-    rw [← lucasFast_zero 422, ← qFast_eq (by omega : 816 - 422 < 976)]
-    simpa [wit816_calc] using hval_prime
-  exact Finset.card_pos.mpr ⟨422, hmem⟩
+namespace A233359
 
-private def checkOneWit (item : ℕ × ℕ × ℕ × ℕ) : Bool :=
-  let n := item.1
-  let k := item.2.1
-  let val := item.2.2.1
-  let idx := item.2.2.2
-  decide (0 < k) && decide (k < n) && decide (n - k < 976) && (lucasFast k 2 1 + qFast (n - k) == val) &&
-  (if idx == 0 then decide (val < 1000000) && isPrimeSmall val
-   else decide (1 ≤ idx) && decide (idx ≤ 1485) && (pGet idx == val))
+open Finset
 
-private def wChunk0 : List (ℕ × ℕ × ℕ × ℕ) :=
-  [(2, 1, 2, 0),
-   (3, 1, 2, 0),
-   (4, 1, 3, 0),
-   (5, 1, 3, 0),
-   (6, 2, 5, 0),
-   (7, 1, 5, 0),
-   (8, 2, 7, 0),
-   (9, 1, 7, 0),
-   (10, 4, 11, 0),
-   (11, 1, 11, 0),
-   (12, 1, 13, 0),
-   (13, 5, 17, 0),
-   (14, 4, 17, 0),
-   (15, 3, 19, 0),
-   (16, 5, 23, 0),
-   (17, 13, 523, 0),
-   (18, 4, 29, 0),
-   (19, 2, 41, 0),
-   (20, 7, 47, 0),
-   (21, 5, 43, 0),
-   (22, 4, 53, 0),
-   (23, 4, 61, 0),
-   (24, 7, 67, 0),
-   (25, 4, 83, 0),
-   (26, 7, 83, 0),
-   (27, 8, 101, 0),
-   (28, 6, 107, 0),
-   (29, 4, 149, 0),
-   (30, 1, 257, 0),
-   (31, 7, 151, 0),
-   (32, 4, 229, 0),
-   (33, 10, 227, 0),
-   (34, 1, 449, 0),
-   (35, 8, 239, 0),
-   (36, 8, 269, 0),
-   (37, 5, 401, 0),
-   (38, 12, 487, 0),
-   (39, 10, 379, 0),
-   (40, 10, 419, 0),
-   (41, 10, 463, 0),
-   (42, 22, 39667, 0),
-   (43, 10, 571, 0),
-   (44, 11, 647, 0),
-   (45, 13, 911, 0),
-   (46, 8, 911, 0),
-   (47, 10, 883, 0),
-   (48, 7, 1289, 0),
-   (49, 11, 1063, 0),
-   (50, 11, 1181, 0),
-   (51, 8, 1657, 0),
-   (52, 11, 1459, 0),
-   (53, 10, 1733, 0),
-   (54, 8, 2351, 0),
-   (55, 15, 2477, 0),
-   (56, 13, 2131, 0),
-   (57, 11, 2503, 0),
-   (58, 14, 2659, 0),
-   (59, 11, 3109, 0),
-   (60, 11, 3463, 0),
-   (61, 14, 3433, 0),
-   (62, 2, 10883, 0),
-   (63, 5, 8819, 0),
-   (64, 5, 9803, 0),
-   (65, 16, 5471, 0),
-   (66, 13, 5641, 0),
-   (67, 17, 7229, 0),
-   (68, 13, 6899, 0),
-   (69, 11, 9007, 0),
-   (70, 14, 7951, 0),
-   (71, 19, 13931, 0),
-   (72, 15, 9281, 0),
-   (73, 7, 20161, 0),
-   (74, 19, 15727, 0),
-   (75, 17, 12379, 0),
-   (76, 8, 24623, 0),
-   (77, 2, 48449, 0),
-   (78, 16, 15601, 0),
-   (79, 20, 24919, 0),
-   (80, 11, 27329, 0),
-   (81, 16, 20407, 0),
-   (82, 19, 24197, 0),
-   (83, 19, 25793, 0),
-   (84, 16, 26783, 0),
-   (85, 5, 77323, 0),
-   (86, 67, 100501350283483, 817),
-   (87, 22, 57803, 0),
-   (88, 19, 36479, 0),
-   (89, 20, 42257, 0),
-   (90, 17, 43597, 0),
-   (91, 20, 48119, 0),
-   (92, 20, 51479, 0),
-   (93, 17, 56821, 0),
-   (94, 4, 189593, 0),
-   (95, 11, 111521, 0),
-   (96, 37, 54028313, 197),
-   (97, 19, 73583, 0),
-   (98, 17, 88327, 0),
-   (99, 23, 117329, 0),
-   (100, 22, 103837, 0),
-   (101, 2, 409177, 0),
-   (102, 16, 135391, 0),
-   (103, 19, 120671, 0),
-   (104, 11, 246119, 0),
-   (105, 22, 141301, 0),
-   (106, 19, 154927, 0),
-   (107, 11, 317987, 0),
-   (108, 22, 172787, 0),
-   (109, 14, 292717, 0),
-   (110, 7, 570107, 0),
-   (111, 14, 346699, 0),
-   (112, 22, 229189, 0),
-   (113, 17, 321359, 0),
-   (114, 25, 341443, 0),
-   (115, 25, 357347, 0),
-   (116, 24, 329267, 0),
-   (117, 31, 3143533, 58),
-   (118, 25, 413681, 0),
-   (119, 27, 664789, 0),
-   (120, 68, 162614600678429, 844),
-   (121, 11, 1004743, 1),
-   (122, 19, 579427, 0),
-   (123, 17, 731831, 0),
-   (124, 19, 680767, 0),
-   (125, 17, 859477, 0),
-   (126, 23, 634157, 0),
-   (127, 20, 804767, 0),
-   (128, 22, 767863, 0),
-   (129, 19, 1013893, 2),
-   (130, 11, 2032489, 43),
-   (131, 13, 1882099, 39),
-   (132, 14, 1882421, 40),
-   (133, 8, 3207133, 59),
-   (134, 28, 1438907, 19),
-   (135, 26, 1198849, 12),
-   (136, 22, 1417907, 18),
-   (137, 22, 1530131, 23),
-   (138, 25, 1441879, 20),
-   (139, 2, 7755779, 111),
-   (140, 22, 1921181, 41),
-   (141, 25, 1779149, 34),
-   (142, 29, 2423969, 50),
-   (143, 10, 5802131, 91),
-   (144, 10, 6241097, 95),
-   (145, 25, 2362193, 49),
-   (146, 25, 2536561, 52),
-   (147, 28, 2742937, 54),
-   (148, 16, 5394757, 85),
-   (149, 31, 4891927, 80),
-   (150, 26, 3245843, 60),
-   (151, 13, 8334847, 116),
-   (152, 25, 3893171, 68),
-   (153, 27, 3896231, 70),
-   (154, 22, 5432153, 86),
-   (155, 22, 5841611, 93),
-   (156, 22, 6280577, 96),
-   (157, 12, 13700021, 139),
-   (158, 26, 5663993, 89),
-   (159, 29, 5804521, 92),
-   (160, 26, 6512417, 99),
-   (161, 29, 6542401, 101),
-   (162, 26, 7487087, 110),
-   (163, 26, 8027219, 114),
-   (164, 31, 8812357, 117),
-   (165, 31, 9251323, 120),
-   (166, 16, 19408223, 154),
-   (167, 32, 11582327, 132),
-   (168, 29, 10103707, 125),
-   (169, 32, 12626623, 135),
-   (170, 32, 13205173, 137),
-   (171, 14, 31317157, 173),
-   (172, 27, 14138903, 140),
-   (173, 25, 17061713, 145),
-   (174, 28, 15404891, 141),
-   (175, 32, 16770781, 144),
-   (176, 28, 17604599, 148),
-   (177, 20, 31331441, 174),
-   (178, 16, 43814317, 188),
-   (179, 22, 31355917, 175),
-   (180, 1, 132535703, 242),
-   (181, 36, 47084981, 190),
-   (182, 19, 46837381, 189),
-   (183, 34, 30860461, 172),
-   (184, 31, 26863667, 163),
-   (185, 31, 28551331, 170),
-   (186, 22, 50081659, 194),
-   (187, 13, 96215071, 225),
-   (188, 19, 69554707, 207),
-   (189, 19, 74245733, 215),
-   (190, 22, 65178611, 203),
-   (191, 31, 41338669, 184),
-   (192, 29, 47977883, 192),
-   (193, 28, 54177271, 198),
-   (194, 32, 48682957, 193),
-   (195, 38, 118720117, 237),
-   (196, 16, 141233987, 245),
-   (197, 4, 317984263, 269),
-   (198, 34, 62794099, 201),
-   (199, 31, 68149357, 204),
-   (200, 29, 80379527, 221),
-   (201, 77, 12360848949672571, 1020),
-   (202, 25, 116826377, 236),
-   (203, 25, 124522183, 240),
-   (204, 25, 132703463, 243),
-   (205, 31, 99224899, 226),
-   (206, 30, 111281047, 231),
-   (207, 29, 125504273, 241),
-   (208, 38, 161640187, 248),
-   (209, 11, 431513801, 283),
-   (210, 44, 1625512451, 336),
-   (211, 76, 7639424785574287, 999),
-   (212, 38, 183618353, 255),
-   (213, 23, 264352541, 264),
-   (214, 35, 153168941, 247),
-   (215, 25, 264456223, 265),
-   (216, 35, 171106807, 249),
-   (217, 35, 180927127, 254),
-   (218, 34, 194562787, 256),
-   (219, 41, 494602873, 289),
-   (220, 55, 312172471613, 560),
-   (221, 41, 511480231, 290),
-   (222, 34, 246203141, 261),
-   (223, 34, 261162859, 263),
-   (224, 19, 657676933, 296),
-   (225, 37, 287469619, 268),
-   (226, 38, 320854901, 271),
-   (227, 16, 938751059, 306),
-   (228, 34, 350856673, 276),
-   (229, 38, 368541851, 278),
-   (230, 37, 372002777, 279),
-   (231, 14, 1333641553, 329),
-   (232, 14, 1413383869, 331),
-   (233, 32, 522232517, 291),
-   (234, 32, 554333183, 292),
-   (235, 28, 741601433, 300),
-   (236, 22, 1119595091, 315),
-   (237, 22, 1186988659, 320),
-   (238, 25, 1056020351, 312),
-   (239, 41, 801762053, 301),
-   (240, 35, 678300823, 298),
-   (241, 37, 673521817, 297),
-   (242, 16, 2239232167, 343),
-   (243, 41, 919710787, 305),
-   (244, 43, 1486684699, 333),
-   (245, 31, 1122565837, 317),
-   (246, 36, 918372811, 304),
-   (247, 31, 1261249069, 326),
-   (248, 32, 1263109567, 327),
-   (249, 22, 2370553589, 348),
-   (250, 31, 1500716117, 335)]
-private lemma chk_wit_0 : wChunk0.all checkOneWit = true := by decide +kernel
-private lemma cov_wit_0 : wChunk0.map Prod.fst = (((List.range (249)).map (· + 2)).filter (· != 816)) := by decide +kernel
-private def wChunk1 : List (ℕ × ℕ × ℕ × ℕ) :=
-  [(251, 37, 1173574009, 319),
-   (252, 38, 1206959291, 322),
-   (253, 26, 2370785429, 349),
-   (254, 41, 1426101041, 332),
-   (255, 32, 1890932531, 340),
-   (256, 40, 1487064847, 334),
-   (257, 31, 2242240309, 344),
-   (258, 37, 1735135373, 337),
-   (259, 41, 1783631477, 338),
-   (260, 22, 4402606927, 373),
-   (261, 34, 2383266029, 350),
-   (262, 50, 29139398459, 442),
-   (263, 37, 2293248481, 346),
-   (264, 37, 2424532507, 352),
-   (265, 41, 2367605507, 347),
-   (266, 41, 2485213571, 353),
-   (267, 34, 3341175979, 361),
-   (268, 43, 3084288149, 359),
-   (269, 34, 3736427369, 366),
-   (270, 11, 13841323781, 419),
-   (271, 38, 3415827739, 365),
-   (272, 12, 14600966027, 424),
-   (273, 34, 4667052749, 377),
-   (274, 31, 5810311981, 385),
-   (275, 125, 132878596168524201744080027, 1476),
-   (276, 62, 9063320657291, 697),
-   (277, 38, 4741704509, 379),
-   (278, 29, 8069105563, 398),
-   (279, 43, 4907225717, 380),
-   (280, 16, 18062493181, 434),
-   (281, 43, 5371890353, 383),
-   (282, 46, 8044020931, 397),
-   (283, 43, 5889211021, 386),
-   (284, 53, 122192623583, 508),
-   (285, 40, 6711497449, 388),
-   (286, 32, 10585618111, 406),
-   (287, 37, 8573298649, 400),
-   (288, 35, 10044934129, 404),
-   (289, 43, 7817495633, 395),
-   (290, 38, 9583562011, 403),
-   (291, 11, 41676826823, 458),
-   (292, 46, 10954290847, 409),
-   (293, 32, 15405672703, 426),
-   (294, 35, 13861956821, 420),
-   (295, 43, 10465481237, 405),
-   (296, 41, 11537207789, 411),
-   (297, 19, 37588335991, 451),
-   (298, 51, 52771068743, 472),
-   (299, 16, 48626521301, 466),
-   (300, 38, 16330286363, 429),
-   (301, 43, 14089243957, 423),
-   (302, 42, 15200040283, 425),
-   (303, 47, 18428310427, 435),
-   (304, 83, 221806436219095531, 1139),
-   (305, 28, 35693031607, 447),
-   (306, 28, 37589037289, 452),
-   (307, 32, 32178690751, 446),
-   (308, 49, 31235119583, 445),
-   (309, 32, 35697191807, 448),
-   (310, 44, 21646701227, 437),
-   (311, 28, 48627229741, 467),
-   (312, 41, 26485219991, 438),
-   (313, 35, 37608959881, 453),
-   (314, 37, 35746339481, 449),
-   (315, 34, 43891930283, 462),
-   (316, 44, 29085451489, 441),
-   (317, 46, 30221089783, 443),
-   (318, 38, 41764230427, 459),
-   (319, 26, 80860690579, 488),
-   (320, 22, 103950011059, 499),
-   (321, 44, 37260718567, 450),
-   (322, 49, 46385568487, 463),
-   (323, 43, 42646149653, 461),
-   (324, 22, 126902570419, 510),
-   (325, 56, 528534176591, 581),
-   (326, 43, 49595842123, 470),
-   (327, 25, 126902698577, 511),
-   (328, 47, 50523017119, 471),
-   (329, 44, 55437347129, 474),
-   (330, 50, 69820579747, 481),
-   (331, 40, 73318035247, 483),
-   (332, 40, 77108665871, 486),
-   (333, 49, 68576640673, 480),
-   (334, 29, 147265368469, 521),
-   (335, 7, 450666531479, 575),
-   (336, 31, 147267228967, 522),
-   (337, 52, 127550251769, 513),
-   (338, 51, 105193802111, 500),
-   (339, 46, 84966537379, 492),
-   (340, 38, 126989934619, 512),
-   (341, 28, 218260105303, 541),
-   (342, 25, 265235493113, 549),
-   (343, 50, 109004172259, 503),
-   (344, 46, 108056089699, 502),
-   (345, 46, 113385294541, 506),
-   (346, 35, 197922865451, 535),
-   (347, 52, 163109950187, 525),
-   (348, 50, 132093724579, 515),
-   (349, 23, 409518172769, 570),
-   (350, 47, 140010222727, 518),
-   (351, 49, 144296326817, 520),
-   (352, 47, 153908057497, 523),
-   (353, 49, 157542355931, 524),
-   (354, 40, 229413508997, 543),
-   (355, 35, 306775865813, 559),
-   (356, 50, 182872970659, 531),
-   (357, 47, 195069818183, 534),
-   (358, 55, 445485388837, 574),
-   (359, 5, 1526926715879, 619),
-   (360, 53, 281778994261, 553),
-   (361, 47, 235828521749, 544),
-   (362, 40, 338093314319, 563),
-   (363, 49, 246578478871, 545),
-   (364, 46, 282536354147, 554),
-   (365, 50, 268782805409, 550),
-   (366, 47, 298904179103, 558),
-   (367, 41, 409888357141, 571),
-   (368, 35, 571874947229, 589),
-   (369, 35, 599649321157, 592),
-   (370, 43, 430584240661, 573),
-   (371, 50, 350089594787, 564),
-   (372, 64, 23895924841049, 749),
-   (373, 55, 590549240893, 590),
-   (374, 28, 1053880688279, 610),
-   (375, 44, 521567712647, 579),
-   (376, 58, 1600587558107, 626),
-   (377, 23, 1526926779947, 620),
-   (378, 49, 490110670733, 578),
-   (379, 53, 528736960061, 582),
-   (380, 52, 524347833697, 580),
-   (381, 35, 1053900610871, 611),
-   (382, 26, 1674182680591, 630),
-   (383, 46, 695137362013, 598),
-   (384, 23, 2105220566851, 639),
-   (385, 52, 645535616237, 596),
-   (386, 31, 1598912666927, 625),
-   (387, 44, 917680791877, 607),
-   (388, 37, 1329401737711, 617),
-   (389, 47, 880845445769, 606),
-   (390, 50, 824031876233, 602),
-   (391, 52, 833009212447, 603),
-   (392, 53, 878546761571, 605),
-   (393, 32, 2105225373619, 640),
-   (394, 53, 953372516311, 609),
-   (395, 55, 1108007128099, 613),
-   (396, 55, 1146272669929, 614),
-   (397, 41, 1674552657599, 631),
-   (398, 113, 412670427844974906420293, 1471),
-   (399, 50, 1239808309577, 616),
-   (400, 11, 7391018304053, 687),
-   (401, 67, 101100978971347, 818),
-   (402, 31, 3313849687597, 658),
-   (403, 76, 7639854393780439, 1000),
-   (404, 49, 1616303452579, 627),
-   (405, 28, 4338469710853, 666),
-   (406, 59, 3243414746717, 654),
-   (407, 58, 2533821878657, 643),
-   (408, 56, 1897296130127, 634),
-   (409, 55, 1839045720857, 633),
-   (410, 52, 1908868040999, 635),
-   (411, 52, 1994910234463, 638),
-   (412, 11, 12493440408199, 711),
-   (413, 62, 10391548820993, 704),
-   (414, 58, 2996339731351, 650),
-   (415, 49, 2660633047489, 646),
-   (416, 47, 3034466096287, 651),
-   (417, 52, 2599606836193, 645),
-   (418, 41, 4338839248657, 667),
-   (419, 67, 101893627254949, 819),
-   (420, 65, 39987009549589, 774),
-   (421, 5, 23829204869159, 748),
-   (422, 59, 4445570636009, 669),
-   (423, 53, 3286918895851, 657),
-   (424, 56, 3398970937429, 659),
-   (425, 50, 3994892483917, 664),
-   (426, 52, 3866364779239, 663),
-   (427, 86, 939587968703399783, 1192),
-   (428, 43, 6194893937123, 680),
-   (429, 52, 4412150302453, 668),
-   (430, 58, 4788692063321, 671),
-   (431, 73, 1805258743546673, 949),
-   (432, 43, 7391987626883, 688),
-   (433, 56, 4843488158813, 672),
-   (434, 43, 8072053802473, 692),
-   (435, 62, 12688249422851, 713),
-   (436, 16, 28253252979359, 756),
-   (437, 62, 13028949832597, 714),
-   (438, 55, 5980430932081, 678),
-   (439, 56, 6173331085699, 679),
-   (440, 58, 6744183248639, 685),
-   (441, 31, 18430172617453, 738),
-   (442, 55, 7078906242053, 686),
-   (443, 23, 28253253041231, 757),
-   (444, 61, 11269060220893, 706),
-   (445, 37, 16910783247649, 730),
-   (446, 47, 11459526528223, 707),
-   (447, 10, 57768567803003, 791),
-   (448, 47, 12500084246879, 712),
-   (449, 14, 53143743958303, 784),
-   (450, 53, 10616017056107, 705),
-   (451, 56, 10123522302031, 702),
-   (452, 49, 13643106203809, 719),
-   (453, 49, 14246061277439, 723),
-   (454, 20, 50968570635607, 781),
-   (455, 1, 116565710254337, 824),
-   (456, 49, 16214817450283, 727),
-   (457, 62, 18680704245227, 739),
-   (458, 43, 22834162393517, 746),
-   (459, 32, 37991721977983, 769),
-   (460, 46, 21881839599203, 742),
-   (461, 56, 15362561211401, 725),
-   (462, 50, 20110243683331, 740),
-   (463, 56, 16702442812889, 728),
-   (464, 58, 16835575952087, 729),
-   (465, 25, 65448839353553, 797),
-   (466, 59, 18336719140081, 736),
-   (467, 49, 25967037338057, 751),
-   (468, 113, 412670427846519947127349, 1472),
-   (469, 11, 137248188100981, 831),
-   (470, 64, 39238569127291, 772),
-   (471, 58, 22283375138779, 743),
-   (472, 29, 74119977405931, 804),
-   (473, 50, 32114201753507, 761),
-   (474, 110, 97418273277737081891401, 1467),
-   (475, 41, 50968940868931, 782),
-   (476, 40, 55409423770639, 786),
-   (477, 50, 38019860860259, 770),
-   (478, 65, 59349317709587, 794),
-   (479, 44, 53145312355067, 785),
-   (480, 62, 35011844643859, 766),
-   (481, 32, 94946250776831, 814),
-   (482, 50, 46903307815457, 778),
-   (483, 47, 55415838783391, 787),
-   (484, 64, 51978403474559, 783),
-   (485, 79, 32376636090889033, 1068),
-   (486, 38, 91117661866657, 811),
-   (487, 67, 128754603260581, 828),
-   (488, 59, 43467984664799, 776),
-   (489, 62, 47053918208939, 779),
-   (490, 64, 60148240042661, 796),
-   (491, 77, 12382726680179131, 1021),
-   (492, 52, 65522520488039, 798),
-   (493, 50, 74148120009203, 805),
-   (494, 53, 68342505643571, 799),
-   (495, 61, 56569318914281, 789),
-   (496, 55, 68535405797189, 800),
-   (497, 70, 463722268738259, 884),
-   (498, 35, 168174227948789, 845),
-   (499, 41, 137248558349233, 832),
-   (500, 64, 79134345441919, 809)]
-private lemma chk_wit_1 : wChunk1.all checkOneWit = true := by decide +kernel
-private lemma cov_wit_1 : wChunk1.map Prod.fst = (((List.range (250)).map (· + 251)).filter (· != 816)) := by decide +kernel
-private def wChunk2 : List (ℕ × ℕ × ℕ × ℕ) :=
-  [(501, 7, 579434508247069, 898),
-   (502, 61, 73824035086001, 803),
-   (503, 19, 390406746871879, 879),
-   (504, 41, 168174577564001, 846),
-   (505, 23, 360592052144719, 875),
-   (506, 35, 232282905538199, 853),
-   (507, 47, 148895767159519, 834),
-   (508, 71, 746615070391279, 911),
-   (509, 47, 161496626485471, 841),
-   (510, 52, 137321869403029, 833),
-   (511, 50, 155093031228599, 836),
-   (512, 58, 117887867576539, 826),
-   (513, 43, 223125799233913, 852),
-   (514, 61, 117490429336873, 825),
-   (515, 53, 161609201497963, 842),
-   (516, 35, 346529163936707, 874),
-   (517, 55, 161802101651581, 843),
-   (518, 2, 1362997487228743, 930),
-   (519, 58, 156387044797679, 837),
-   (520, 55, 182673246443183, 848),
-   (521, 58, 169496364637753, 847),
-   (522, 62, 157951324422443, 839),
-   (523, 79, 32438374247348467, 1069),
-   (524, 58, 191207507916727, 849),
-   (525, 56, 214824046041641, 851),
-   (526, 46, 333005543475299, 870),
-   (527, 40, 439684390938929, 881),
-   (528, 40, 457419719877391, 883),
-   (529, 70, 568683804724499, 896),
-   (530, 67, 268675557598979, 856),
-   (531, 44, 439685730510409, 882),
-   (532, 67, 282862477721623, 860),
-   (533, 22, 1123945306087763, 926),
-   (534, 58, 285177915887633, 862),
-   (535, 53, 360711270932011, 876),
-   (536, 56, 333506456515663, 871),
-   (537, 61, 289456506859231, 863),
-   (538, 62, 292917959667233, 865),
-   (539, 76, 7807598986178357, 1001),
-   (540, 64, 307580909062837, 868),
-   (541, 70, 658013436536083, 904),
-   (542, 53, 475970890616369, 886),
-   (543, 48, 602654800907431, 901),
-   (544, 44, 732988089642631, 910),
-   (545, 53, 535720288288309, 891),
-   (546, 98, 302544230441978054857, 1411),
-   (547, 29, 1471924664579333, 938),
-   (548, 26, 1715856597226579, 946),
-   (549, 43, 925977581856629, 920),
-   (550, 127, 347880681146599996677199213, 1477),
-   (551, 68, 537825388017793, 892),
-   (552, 65, 478072262005813, 887),
-   (553, 71, 1049438554669039, 924),
-   (554, 61, 562698269903971, 893),
-   (555, 68, 602298762786649, 900),
-   (556, 62, 588496709348843, 899),
-   (557, 52, 890756450921191, 918),
-   (558, 68, 657621978436151, 903),
-   (559, 43, 1362998456551769, 931),
-   (560, 23, 3034252792031873, 968),
-   (561, 64, 675540027928583, 907),
-   (562, 44, 1471926231827089, 939),
-   (563, 59, 858841723818157, 916),
-   (564, 25, 3271961746569809, 973),
-   (565, 32, 2608327196160767, 960),
-   (566, 58, 1002026717357531, 921),
-   (567, 106, 14213134677285476055119, 1464),
-   (568, 68, 895601121918871, 919),
-   (569, 52, 1416513380745389, 933),
-   (570, 52, 1471998344731729, 940),
-   (571, 29, 3662969614104649, 977),
-   (572, 59, 1216344938779631, 927),
-   (573, 28, 4099471333546207, 980),
-   (574, 67, 1063134792267941, 925),
-   (575, 46, 2240966223609713, 955),
-   (576, 59, 1418578994928941, 934),
-   (577, 59, 1474063958915281, 941),
-   (578, 70, 1426435111666451, 936),
-   (579, 65, 1300338186577693, 929),
-   (580, 52, 2157396578482919, 954),
-   (581, 142, 474509504128269252991186322723, 1479),
-   (582, 68, 1424564687358529, 935),
-   (583, 67, 1463498837512169, 937),
-   (584, 68, 1525612087902587, 942),
-   (585, 62, 1791816189564077, 948),
-   (586, 68, 1634539264103329, 943),
-   (587, 58, 2242284274813673, 956),
-   (588, 43, 4099472302158589, 981),
-   (589, 59, 2329902754012913, 957),
-   (590, 52, 3150993277535911, 970),
-   (591, 38, 5526916941879259, 991),
-   (592, 92, 16860940012018652071, 1305),
-   (593, 68, 2086886619280733, 953),
-   (594, 59, 2815571695606289, 965),
-   (595, 70, 2350002570238009, 958),
-   (596, 29, 9276756651785459, 1012),
-   (597, 71, 2687931084877079, 961),
-   (598, 200, 627376215338105766356982006992747272863407, 1482),
-   (599, 47, 5324928563888281, 989),
-   (600, 52, 4586694953759903, 986),
-   (601, 68, 2770941791963767, 964),
-   (602, 67, 2913933750403919, 967),
-   (603, 56, 4418774466999887, 985),
-   (604, 67, 3134754142251223, 969),
-   (605, 44, 7435950815926907, 998),
-   (606, 73, 4411750748097841, 984),
-   (607, 22, 17892524315377331, 1041),
-   (608, 64, 3972334014541183, 978),
-   (609, 73, 4725230351757521, 988),
-   (610, 64, 4279681857193339, 983),
-   (611, 26, 17892524315609171, 1042),
-   (612, 32, 14923075065081509, 1030),
-   (613, 68, 4262085933509407, 982),
-   (614, 32, 16048070445264127, 1034),
-   (615, 47, 9624068029181629, 1014),
-   (616, 61, 5959206650476297, 994),
-   (617, 79, 35512042268492813, 1073),
-   (618, 23, 25664286467361049, 1056),
-   (619, 41, 13875265010910769, 1025),
-   (620, 70, 5368057373407507, 990),
-   (621, 58, 8007239945469277, 1004),
-   (622, 22, 30703043607700333, 1063),
-   (623, 70, 5952647406106579, 992),
-   (624, 97, 186984637932825345857, 1393),
-   (625, 70, 6379336453813619, 995),
-   (626, 59, 9278895946121407, 1013),
-   (627, 49, 13875282034458319, 1026),
-   (628, 35, 23883607719968407, 1051),
-   (629, 61, 9629662133636551, 1015),
-   (630, 65, 8656873438619411, 1006),
-   (631, 67, 8407188990419839, 1005),
-   (632, 55, 13378982739055069, 1023),
-   (633, 37, 26602645613943709, 1060),
-   (634, 53, 15475705995674423, 1031),
-   (635, 71, 8995534142724809, 1009),
-   (636, 62, 11999870545180139, 1019),
-   (637, 55, 16048382559398269, 1035),
-   (638, 61, 13384271368343881, 1024),
-   (639, 37, 32978781128302379, 1071),
-   (640, 32, 40841012498065529, 1078),
-   (641, 53, 19943723531955019, 1047),
-   (642, 67, 12537528676133093, 1022),
-   (643, 55, 19943916432108637, 1048),
-   (644, 58, 18553513888714723, 1044),
-   (645, 67, 13975765990945747, 1027),
-   (646, 74, 14062797463779509, 1028),
-   (647, 94, 44146121966966452099, 1339),
-   (648, 62, 18561253932494323, 1045),
-   (649, 71, 14564111143250717, 1029),
-   (650, 55, 25664598586301959, 1057),
-   (651, 73, 15678688197470239, 1033),
-   (652, 52, 30703117288962977, 1064),
-   (653, 71, 16736916942981679, 1038),
-   (654, 31, 69395901035409709, 1090),
-   (655, 28, 79850366710011427, 1100),
-   (656, 62, 24767366985363047, 1055),
-   (657, 46, 45431969312888387, 1082),
-   (658, 88, 2470228250306903353, 1227),
-   (659, 34, 74443865959619699, 1095),
-   (660, 121, 19386725911761843686197649, 1473),
-   (661, 58, 34178996622063067, 1072),
-   (662, 76, 26191616510255327, 1058),
-   (663, 62, 31830093443866213, 1066),
-   (664, 73, 24027298877132549, 1052),
-   (665, 65, 30741431707553741, 1065),
-   (666, 25, 130050574410150481, 1113),
-   (667, 31, 109324087114157869, 1106),
-   (668, 62, 38044804379626567, 1076),
-   (669, 25, 144282528527027281, 1117),
-   (670, 74, 29520646170952631, 1062),
-   (671, 46, 74443870052985899, 1096),
-   (672, 13, 241664733752112071, 1144),
-   (673, 73, 32506467164468651, 1070),
-   (674, 59, 52347468104195899, 1084),
-   (675, 53, 66999152518287389, 1088),
-   (676, 53, 69396020251250731, 1091),
-   (677, 76, 39460456021627217, 1077),
-   (678, 38, 125619132882902293, 1109),
-   (679, 69, 44111345319730181, 1081),
-   (680, 1, 476517655182415361, 1165),
-   (681, 73, 42644436050002603, 1080),
-   (682, 55, 79850678828305769, 1101),
-   (683, 59, 71878697093989223, 1093),
-   (684, 67, 56278165541719397, 1087),
-   (685, 77, 53201861439892853, 1085),
-   (686, 50, 109324115254900643, 1107),
-   (687, 64, 69419626182896767, 1092),
-   (688, 62, 77109845588590201, 1098),
-   (689, 91, 10448762054004286781, 1283),
-   (690, 50, 125619160939251613, 1110),
-   (691, 89, 4013133753811201909, 1252),
-   (692, 1, 712827068077888961, 1182),
-   (693, 89, 4015574112392730659, 1253),
-   (694, 61, 98483886171743491, 1105),
-   (695, 70, 74869596498498779, 1097),
-   (696, 67, 85740771505123309, 1103),
-   (697, 91, 10458216741295687313, 1284),
-   (698, 58, 125620454952820693, 1111),
-   (699, 73, 78904206944296319, 1099),
-   (700, 73, 81653790266108701, 1102),
-   (701, 55, 154605832819710109, 1119),
-   (702, 38, 286636095845031521, 1151),
-   (703, 47, 218078157939523487, 1137),
-   (704, 76, 90335199176578481, 1104),
-   (705, 29, 430645146175736923, 1160),
-   (706, 82, 208960473266402827, 1134),
-   (707, 50, 225678500793619427, 1140),
-   (708, 68, 125781747396172337, 1112),
-   (709, 80, 138001666552660007, 1114),
-   (710, 50, 250068243170150323, 1146),
-   (711, 52, 241664807433413797, 1145),
-   (712, 55, 225678784768871293, 1141),
-   (713, 59, 203623469680878407, 1131),
-   (714, 56, 233538295102321487, 1143),
-   (715, 79, 141685209783406669, 1116),
-   (716, 53, 277031525746994441, 1149),
-   (717, 37, 492846021523785689, 1167),
-   (718, 68, 177627763861864961, 1122),
-   (719, 55, 286636407876632707, 1152),
-   (720, 65, 210766856486846987, 1135),
-   (721, 65, 218116539395577619, 1138),
-   (722, 79, 171738159053994061, 1120),
-   (723, 79, 176643651199118669, 1121),
-   (724, 20, 1098535600829920087, 1198),
-   (725, 73, 191907010199467019, 1128),
-   (726, 77, 183818866622358907, 1125),
-   (727, 74, 199666900287031691, 1130),
-   (728, 80, 218011371458983463, 1136),
-   (729, 110, 97418333559234823523659, 1468),
-   (730, 43, 623515054017153269, 1176),
-   (731, 74, 228596473260893747, 1142),
-   (732, 40, 737043343672967951, 1183),
-   (733, 43, 689390308402598279, 1179),
-   (734, 53, 509721801510156811, 1169),
-   (735, 64, 363640227688088947, 1157),
-   (736, 38, 900189318195044411, 1190),
-   (737, 67, 351593475608490341, 1155),
-   (738, 11, 2339169495422852017, 1224),
-   (739, 76, 284670831307005877, 1150),
-   (740, 23, 1686446284022536957, 1210),
-   (741, 2, 3454021034668672129, 1242),
-   (742, 58, 563816096948084609, 1173),
-   (743, 82, 395841350918097419, 1159),
-   (744, 44, 962056221948179651, 1193),
-   (745, 59, 602960136416080231, 1174),
-   (746, 77, 352126191733426529, 1156),
-   (747, 82, 433650336711118987, 1161),
-   (748, 20, 2416675862823973627, 1226),
-   (749, 88, 2718628489093524463, 1232),
-   (750, 44, 1173712029504911779, 1201)]
-private lemma chk_wit_2 : wChunk2.all checkOneWit = true := by decide +kernel
-private lemma cov_wit_2 : wChunk2.map Prod.fst = (((List.range (250)).map (· + 501)).filter (· != 816)) := by decide +kernel
-private def wChunk3 : List (ℕ × ℕ × ℕ × ℕ) :=
-  [(751, 71, 493534867972355567, 1168),
-   (752, 49, 1062736529097204641, 1196),
-   (753, 76, 453073225583096189, 1164),
-   (754, 20, 2937390069092810911, 1234),
-   (755, 43, 1430764285753805333, 1205),
-   (756, 80, 483006542572407199, 1166),
-   (757, 71, 603646843623182831, 1175),
-   (758, 1, 6162297935619707411, 1269),
-   (759, 77, 539523431275846769, 1171),
-   (760, 55, 1135515062849013487, 1199),
-   (761, 79, 559523705001407747, 1172),
-   (762, 59, 1062738650998894439, 1197),
-   (763, 73, 691193730990083171, 1180),
-   (764, 67, 870834585444027671, 1187),
-   (765, 68, 870896698694418089, 1188),
-   (766, 41, 2191391358406906417, 1220),
-   (767, 73, 789720136988529667, 1186),
-   (768, 80, 697119152010377461, 1181),
-   (769, 76, 769703925158794141, 1184),
-   (770, 82, 781841671080456737, 1185),
-   (771, 89, 4507317555066066649, 1256),
-   (772, 14, 6362458184395158347, 1270),
-   (773, 83, 911196741971253929, 1191),
-   (774, 68, 1173874642537188019, 1202),
-   (775, 73, 1029884006081373841, 1194),
-   (776, 1, 10921427572733267969, 1288),
-   (777, 38, 3454021034756075929, 1243),
-   (778, 29, 4768295738645644481, 1260),
-   (779, 56, 2052770578273592399, 1215),
-   (780, 82, 1037273233575540011, 1195),
-   (781, 56, 2191391863055816573, 1221),
-   (782, 77, 1147875599676706669, 1200),
-   (783, 64, 1800828971375117353, 1212),
-   (784, 83, 1216338477730700309, 1203),
-   (785, 65, 1860837420630412883, 1213),
-   (786, 61, 2191396958784951767, 1222),
-   (787, 83, 1320342035367883639, 1204),
-   (788, 65, 2052808461354326803, 1216),
-   (789, 85, 1679232385373761721, 1209),
-   (790, 14, 11272091938497238243, 1289),
-   (791, 80, 1436750282037234707, 1206),
-   (792, 34, 6362458184407909547, 1271),
-   (793, 86, 2152753835279898043, 1219),
-   (794, 35, 6568985709467413237, 1273),
-   (795, 53, 3805680589648300267, 1249),
-   (796, 82, 1665208989520707989, 1208),
-   (797, 64, 2843575353450519187, 1233),
-   (798, 85, 2059356870310826809, 1217),
-   (799, 58, 3684731745918931399, 1247),
-   (800, 77, 2065130922201131963, 1218),
-   (801, 71, 2579999210382027751, 1229),
-   (802, 62, 3567558048032782417, 1244),
-   (803, 85, 2323404019272463993, 1223),
-   (804, 107, 22998205477711503654521, 1465),
-   (805, 52, 5421564428137676807, 1265),
-   (806, 85, 2503445929110969797, 1228),
-   (807, 77, 2591671212826137523, 1230),
-   (808, 8, 23926108358272941103, 1319),
-   (809, 72, 3238596819580828957, 1240),
-   (810, 74, 3137175995186216567, 1237),
-   (811, 83, 2638482297361937179, 1231),
-   (812, 70, 3806106200981080019, 1250),
-   (813, 79, 2969751191765054933, 1236),
-   (814, 49, 7953406746879545761, 1276),
-   (815, 64, 5084683400825772967, 1263),
-   (817, 83, 3159196503630774463, 1238),
-   (818, 70, 4617855444378261971, 1258),
-   (819, 65, 5598162622842393061, 1266),
-   (820, 71, 4768984585147083029, 1261),
-   (821, 88, 5303422681943348227, 1264),
-   (822, 82, 3704632901299580017, 1248),
-   (823, 13, 32633305982989847131, 1324),
-   (824, 50, 10581462812494928611, 1285),
-   (825, 86, 4393608169218406969, 1255),
-   (826, 59, 8475553043077831783, 1277),
-   (827, 86, 4624317558311344039, 1259),
-   (828, 43, 14967411529468276789, 1302),
-   (829, 110, 97420074080569631510069, 1469),
-   (830, 74, 5971230465650110963, 1268),
-   (831, 85, 4910292565865738621, 1262),
-   (832, 74, 6365376185006184947, 1272),
-   (833, 59, 10581464923646661287, 1286),
-   (834, 64, 9322358368470718133, 1280),
-   (835, 64, 9622634267599273099, 1281),
-   (836, 56, 12788494603927597147, 1296),
-   (837, 1, 72507187591051510981, 1356),
-   (838, 41, 21790951389613675267, 1313),
-   (839, 61, 12006854503799869097, 1292),
-   (840, 4, 72507187591051510987, 1357),
-   (841, 61, 12788499699656732341, 1297),
-   (842, 73, 9033052035166236899, 1279),
-   (843, 83, 7003885321078506551, 1274),
-   (844, 70, 10581888514902806611, 1287),
-   (845, 68, 11633948380429450807, 1290),
-   (846, 34, 34715371219107979333, 1326),
-   (847, 74, 10254795367360929421, 1282),
-   (848, 53, 20472509904423320641, 1312),
-   (849, 22, 55076044155484201651, 1346),
-   (850, 86, 8643878473625238523, 1278),
-   (851, 71, 12789182945411026939, 1298),
-   (852, 91, 17422123144031407157, 1307),
-   (853, 74, 12394549458105657371, 1294),
-   (854, 41, 35804708848805348611, 1328),
-   (855, 61, 19842950790190620329, 1311),
-   (856, 38, 41774572681375716191, 1333),
-   (857, 73, 14506149776538380537, 1300),
-   (858, 79, 12423992580166889077, 1295),
-   (859, 68, 18066140560000261219, 1308),
-   (860, 83, 11855592200366755639, 1291),
-   (861, 76, 14975050953277816567, 1303),
-   (862, 37, 51801198713624387263, 1343),
-   (863, 89, 14561617757088093539, 1301),
-   (864, 25, 79441670148851321873, 1362),
-   (865, 46, 43080678202614021251, 1336),
-   (866, 47, 43080678205151741887, 1337),
-   (867, 13, 125129630972052918593, 1382),
-   (868, 124, 82123492868884252544608207, 1474),
-   (869, 25, 92471488522574702417, 1370),
-   (870, 86, 15443933487531307459, 1304),
-   (871, 49, 47243995310611728481, 1341),
-   (872, 46, 53414010216082196003, 1345),
-   (873, 76, 21798590814022289623, 1314),
-   (874, 76, 22488678075994168919, 1316),
-   (875, 179, 25632301613452504729881971612691590263, 1481),
-   (876, 58, 41774574003445634591, 1334),
-   (877, 80, 21843312785641246943, 1315),
-   (878, 86, 19579820377671223357, 1309),
-   (879, 92, 32797644920995348103, 1325),
-   (880, 73, 29739652763307044809, 1323),
-   (881, 80, 24734774006679214693, 1320),
-   (882, 104, 5440941149716818824303, 1461),
-   (883, 47, 72507187597695349859, 1358),
-   (884, 92, 35500440268618895561, 1327),
-   (885, 83, 25683950343760888453, 1321),
-   (886, 73, 35806512271991908081, 1329),
-   (887, 161, 4436189404850298282347843456921171, 1480),
-   (888, 70, 41774998411839943511, 1335),
-   (889, 88, 27142283663924721013, 1322),
-   (890, 109, 60221001817847082268489, 1466),
-   (891, 53, 77060814113212176257, 1360),
-   (892, 37, 128959762210890822587, 1383),
-   (893, 77, 39290162233577127679, 1331),
-   (894, 94, 68066703408384917699, 1353),
-   (895, 23, 214746510889072352969, 1397),
-   (896, 110, 97433718236074982424011, 1470),
-   (897, 70, 55076469886035793171, 1347),
-   (898, 76, 47251634717996795287, 1342),
-   (899, 67, 64177731240713064613, 1349),
-   (900, 83, 40729131667053004997, 1332),
-   (901, 82, 43217762113975802411, 1338),
-   (902, 68, 68217975605742743927, 1354),
-   (903, 91, 45135552218212389839, 1340),
-   (904, 71, 66168169406639554621, 1350),
-   (905, 62, 89708005933200001453, 1368),
-   (906, 50, 132904856070705203363, 1384),
-   (907, 104, 5455200314203678373617, 1462),
-   (908, 95, 107225691923161646399, 1374),
-   (909, 58, 114296585287920038363, 1377),
-   (910, 85, 52381895498114225503, 1344),
-   (911, 95, 110698784459356975747, 1376),
-   (912, 1, 679541947228839136973, 1439),
-   (913, 62, 114296593027963817963, 1378),
-   (914, 77, 74762354707906369813, 1359),
-   (915, 76, 79449309573630016919, 1363),
-   (916, 340, 113709744839525149336680459091826532688903186653162058008433718783053967, 1485),
-   (917, 83, 68439619425680048759, 1355),
-   (918, 32, 325645253514492997691, 1415),
-   (919, 91, 67208954176497496117, 1352),
-   (920, 80, 81947004819404033497, 1365),
-   (921, 79, 87057931739880518597, 1366),
-   (922, 8, 741762727546991701409, 1443),
-   (923, 76, 101280366929821636043, 1373),
-   (924, 97, 242058605355049231169, 1402),
-   (925, 74, 114299501966373743603, 1379),
-   (926, 88, 79520685047636651333, 1364),
-   (927, 85, 87606267401752116209, 1367),
-   (928, 82, 98388430005039073931, 1371),
-   (929, 49, 272534986112881476227, 1408),
-   (930, 70, 149904440701602683029, 1387),
-   (931, 20, 679541947228839152099, 1440),
-   (932, 98, 370761952315545662083, 1421),
-   (933, 55, 256797753241840059133, 1404),
-   (934, 73, 154478477521254896677, 1389),
-   (935, 95, 153315626497732759609, 1388),
-   (936, 84, 118160083737650003281, 1381),
-   (937, 89, 108365364323369861353, 1375),
-   (938, 94, 136612083572686511299, 1385),
-   (939, 91, 114805390349750105851, 1380),
-   (940, 70, 202293074803861436179, 1394),
-   (941, 80, 154529035494095908883, 1390),
-   (942, 83, 145686048615169548643, 1386),
-   (943, 18, 1021551660608444241347, 1452),
-   (944, 77, 184942075796045644409, 1392),
-   (945, 29, 786316008030211944407, 1445),
-   (946, 76, 202300288498088667863, 1395),
-   (947, 74, 221255467865326072307, 1399),
-   (948, 43, 570079809587839037269, 1428),
-   (949, 88, 156936545151341415203, 1391),
-   (950, 71, 264552238185542447117, 1407),
-   (951, 41, 659963366105269686289, 1438),
-   (952, 74, 256800670930332081587, 1405),
-   (953, 44, 640938861811409186381, 1436),
-   (954, 95, 216885225255358116203, 1398),
-   (955, 35, 883447637017124443799, 1449),
-   (956, 55, 506926863653391624389, 1426),
-   (957, 83, 228173720269077132791, 1400),
-   (958, 94, 213172135032568447171, 1396),
-   (959, 52, 604490895477411231623, 1432),
-   (960, 104, 5561839156856328699247, 1463),
-   (961, 56, 570079810091888872847, 1429),
-   (962, 74, 345514294564377755093, 1416),
-   (963, 80, 297983168223395725601, 1409),
-   (964, 92, 231606717914569695937, 1401),
-   (965, 37, 1114367667144614491799, 1454),
-   (966, 90, 248393341837501188187, 1403),
-   (967, 59, 622453034268227275111, 1434),
-   (968, 91, 259687291555162286149, 1406),
-   (969, 80, 355938111173494180063, 1419),
-   (970, 86, 307841032449207178729, 1412),
-   (971, 82, 356022833692564259339, 1420),
-   (972, 71, 506927552187775207799, 1427),
-   (973, 85, 346092073348310584411, 1417),
-   (974, 89, 320117190372144665443, 1413),
-   (975, 58, 809567548961476488347, 1446),
-   (976, 92, 323761652340154850933, 1414),
-   (977, 47, 1180794478914394801823, 1455),
-   (978, 67, 679542047730189420401, 1441),
-   (979, 289, 2497054563254829184878325469378729125678742218135415666336051, 1484),
-   (980, 73, 604492698827286737297, 1433),
-   (981, 85, 438155611884276652153, 1425),
-   (982, 124, 82123629963083847105708973, 1475),
-   (983, 92, 394420264876698662471, 1422),
-   (984, 91, 410948753422684477639, 1423),
-   (985, 79, 587070240375015101041, 1431),
-   (986, 91, 435287246290083834623, 1424),
-   (987, 65, 936337870402401656261, 1450),
-   (988, 64, 992333666652579658367, 1451),
-   (989, 97, 575860463958407396233, 1430),
-   (990, 58, 1251105255187903671161, 1457),
-   (991, 16, 4277215142748892967383, 1460),
-   (992, 83, 641160668244378767453, 1437),
-   (993, 85, 623033728913475646073, 1435),
-   (994, 67, 1082544499287721848997, 1453),
-   (995, 100, 1216937905139338925201, 1456),
-   (996, 79, 809599908761991425293, 1447),
-   (997, 80, 809619909035716986271, 1448),
-   (998, 83, 763942267797176961197, 1444),
-   (999, 44, 2422737085590374431657, 1459),
-   (1000, 89, 683522102201576055023, 1442)]
-private lemma chk_wit_3 : wChunk3.all checkOneWit = true := by decide +kernel
-private lemma cov_wit_3 : wChunk3.map Prod.fst = (((List.range (250)).map (· + 751)).filter (· != 816)) := by decide +kernel
+/-! ### Part 1: Fast GMP `pow2` and bit-packed polynomial arithmetic -/
 
-private lemma mem_of_witChunk {L : List (ℕ × ℕ × ℕ × ℕ)} {lo len : ℕ}
-    (hall : L.all checkOneWit = true)
-    (hcov : L.map Prod.fst = (((List.range len).map (· + lo)).filter (· != 816)))
-    {n : ℕ} (hlo : lo ≤ n) (hhi : n < lo + len) (hne : n ≠ 816) :
-    ∃ item ∈ L, item.1 = n ∧ checkOneWit item = true := by
-  have hmem_fst : n ∈ L.map Prod.fst := by
-    rw [hcov, List.mem_filter]
-    refine ⟨List.mem_map.mpr ⟨n - lo, List.mem_range.mpr (by omega), by omega⟩, by simp [hne]⟩
-  obtain ⟨item, hmem, hfst⟩ := List.mem_map.mp hmem_fst
-  exact ⟨item, hmem, hfst, List.all_eq_true.mp hall item hmem⟩
+private def powNatGo : ℕ → ℕ → ℕ → ℕ → ℕ
+  | 0, _, _, acc => acc
+  | fuel + 1, b, e, acc =>
+    match Nat.beq e 0 with
+    | true => acc
+    | false =>
+      let acc' := match Nat.beq (e % 2) 1 with
+        | true => acc * b
+        | false => acc
+      powNatGo fuel (b * b) (e / 2) acc'
 
-theorem solution_aux : OMA.R_oeis_a233359_R1.H1 := by
-  intro n hn1 hn2
-  by_cases h816 : n = 816
-  · subst h816; exact case_816
-  have hw : ∃ item, item.1 = n ∧ checkOneWit item = true := by
-    by_cases h1 : n ≤ 250
-    · obtain ⟨it, _, hfst, hchk⟩ := mem_of_witChunk chk_wit_0 cov_wit_0 hn1 (by omega) h816; exact ⟨it, hfst, hchk⟩
-    · by_cases h2 : n ≤ 500
-      · obtain ⟨it, _, hfst, hchk⟩ := mem_of_witChunk chk_wit_1 cov_wit_1 (by omega) (by omega) h816; exact ⟨it, hfst, hchk⟩
-      · by_cases h3 : n ≤ 750
-        · obtain ⟨it, _, hfst, hchk⟩ := mem_of_witChunk chk_wit_2 cov_wit_2 (by omega) (by omega) h816; exact ⟨it, hfst, hchk⟩
-        · obtain ⟨it, _, hfst, hchk⟩ := mem_of_witChunk chk_wit_3 cov_wit_3 (by omega) (by omega) h816; exact ⟨it, hfst, hchk⟩
-  rcases hw with ⟨⟨n', k, val, idx⟩, rfl, hchk⟩
-  simp only [checkOneWit, Bool.and_eq_true, decide_eq_true_eq, beq_iff_eq] at hchk
-  rcases hchk with ⟨⟨⟨⟨hk0, hkn⟩, hmk⟩, hval⟩, hpr⟩
-  have hval_pr : val.Prime := by
-    by_cases hz : idx = 0
-    · rw [if_pos hz] at hpr
-      simp only [Bool.and_eq_true, decide_eq_true_eq] at hpr
-      exact isPrimeSmall_sound hpr.1 hpr.2
-    · rw [if_neg hz] at hpr
-      simp only [Bool.and_eq_true, decide_eq_true_eq, beq_iff_eq] at hpr
-      rw [← hpr.2]
-      exact allNodes_prime idx hpr.1.1 hpr.1.2
-  have hmem : k ∈ (Finset.Ioo 0 n').filter (fun j => (L j + q (n' - j)).Prime) := by
-    rw [Finset.mem_filter]
-    refine ⟨Finset.mem_Ioo.mpr ⟨hk0, hkn⟩, ?_⟩
-    rw [← lucasFast_zero k, ← qFast_eq hmk, hval]
-    exact hval_pr
-  exact Finset.card_pos.mpr ⟨k, hmem⟩
+private def pow2 (e : ℕ) : ℕ := powNatGo 25 2 e 1
 
-end OMA.P_oeis_a233359_R1_H1
+private lemma powNatGo_eq : ∀ fuel b e acc : ℕ,
+    e < 2 ^ fuel → powNatGo fuel b e acc = acc * b ^ e
+  | 0, b, e, acc, he => by
+    have h0 : e = 0 := by omega
+    subst h0; simp [powNatGo]
+  | fuel + 1, b, e, acc, he => by
+    unfold powNatGo
+    cases h0 : Nat.beq e 0
+    · dsimp only
+      have he2 : e / 2 < 2 ^ fuel := by
+        have : 2 ^ (fuel + 1) = 2 ^ fuel * 2 := pow_succ 2 fuel
+        omega
+      rw [powNatGo_eq fuel (b * b) (e / 2) _ he2]
+      have hdiv : e = 2 * (e / 2) + e % 2 := (Nat.div_add_mod e 2).symm
+      have hr : e % 2 < 2 := Nat.mod_lt e (by decide)
+      have hsq : (b * b) ^ (e / 2) = b ^ (2 * (e / 2)) := by
+        rw [show b * b = b ^ 2 by ring, ← pow_mul]
+      rcases (by omega : e % 2 = 0 ∨ e % 2 = 1) with h | h
+      · simp only [h]
+        rw [hsq]
+        conv_rhs => rw [hdiv, h, add_zero]
+      · simp only [h]
+        rw [hsq]
+        conv_rhs => rw [hdiv, h, pow_add, pow_one]
+        ring
+    · have he0 : e = 0 := Nat.beq_eq.mp h0
+      subst he0; simp
 
-theorem OMA.solution : OMA.R_oeis_a233359_R1.H1 :=
-  OMA.P_oeis_a233359_R1_H1.solution_aux
+private lemma pow2_eq (e : ℕ) (he : e < 2 ^ 25) : pow2 e = 2 ^ e := by
+  unfold pow2
+  rw [powNatGo_eq 25 2 e 1 he, one_mul]
 
+private def lane (W V n : ℕ) : ℕ :=
+  (V / pow2 (W * n)) % pow2 W
+
+private def Packed (W N : ℕ) (f : ℕ → ℕ) (V : ℕ) : Prop :=
+  V = ∑ n ∈ Finset.range N, f n * 2 ^ (W * n) ∧ ∀ n < N, f n < 2 ^ W
+
+private lemma sum_lt_pow_of_lt (W : ℕ) (f : ℕ → ℕ) :
+    ∀ k : ℕ, (∀ i < k, f i < 2 ^ W) → ∑ i ∈ Finset.range k, f i * 2 ^ (W * i) < 2 ^ (W * k)
+  | 0, _ => by simp
+  | k + 1, hf => by
+    rw [Finset.sum_range_succ]
+    have ih := sum_lt_pow_of_lt W f k (fun i hi => hf i (by omega))
+    have hk : f k ≤ 2 ^ W - 1 := Nat.le_sub_one_of_lt (hf k (by omega))
+    have hmul : f k * 2 ^ (W * k) ≤ (2 ^ W - 1) * 2 ^ (W * k) := Nat.mul_le_mul_right _ hk
+    have hpow : 2 ^ (W * (k + 1)) = 2 ^ W * 2 ^ (W * k) := by
+      rw [← pow_add, show W * (k + 1) = W + W * k by ring]
+    have h1 : 1 ≤ 2 ^ W := Nat.one_le_pow W 2 (by decide)
+    have hsub : (2 ^ W - 1) * 2 ^ (W * k) + 2 ^ (W * k) = 2 ^ W * 2 ^ (W * k) := by
+      rw [Nat.sub_mul, one_mul, Nat.sub_add_cancel]
+      exact Nat.le_mul_of_pos_left _ (by omega)
+    omega
+
+private lemma packed_lane (W N : ℕ) (f : ℕ → ℕ) (V : ℕ) (hP : Packed W N f V)
+    (n : ℕ) (hn : n < N) (hW : W < 2 ^ 25) (hWn : W * n < 2 ^ 25) :
+    lane W V n = f n := by
+  rcases hP with ⟨rfl, hlt⟩
+  unfold lane
+  rw [pow2_eq (W * n) hWn, pow2_eq W hW]
+  have hsplit : ∑ i ∈ Finset.range N, f i * 2 ^ (W * i) =
+      (∑ i ∈ Finset.range n, f i * 2 ^ (W * i)) +
+      (f n * 2 ^ (W * n) +
+       (∑ j ∈ Finset.range (N - (n + 1)), f (n + 1 + j) * 2 ^ (W * j)) * 2 ^ (W * (n + 1))) := by
+    have hN : N = n + 1 + (N - (n + 1)) := by omega
+    conv_lhs => rw [hN, Finset.sum_range_add, Finset.sum_range_succ]
+    rw [add_assoc]
+    congr 1
+    congr 1
+    rw [Finset.sum_mul]
+    refine Finset.sum_congr rfl fun j _ => ?_
+    rw [mul_assoc, ← pow_add, show W * (n + 1 + j) = W * j + W * (n + 1) by ring]
+  rw [hsplit]
+  set lo := ∑ i ∈ Finset.range n, f i * 2 ^ (W * i)
+  set hi := ∑ j ∈ Finset.range (N - (n + 1)), f (n + 1 + j) * 2 ^ (W * j)
+  have hlo : lo < 2 ^ (W * n) := sum_lt_pow_of_lt W f n (fun i hi' => hlt i (by omega))
+  have hpos : 0 < 2 ^ (W * n) := Nat.pow_pos (by decide)
+  have hpow1 : 2 ^ (W * (n + 1)) = 2 ^ W * 2 ^ (W * n) := by
+    rw [← pow_add, show W * (n + 1) = W + W * n by ring]
+  have hcomb : f n * 2 ^ (W * n) + hi * 2 ^ (W * (n + 1)) = (f n + hi * 2 ^ W) * 2 ^ (W * n) := by
+    rw [hpow1]; ring
+  rw [hcomb, Nat.add_mul_div_right _ _ hpos, Nat.div_eq_of_lt hlo, zero_add]
+  rw [Nat.add_mul_mod_self_right, Nat.mod_eq_of_lt (hlt n hn)]
+
+private lemma packed_add_shift (W N s : ℕ) (f : ℕ → ℕ) (V : ℕ) (hP : Packed W N f V)
+    (hs : 1 ≤ s)
+    (hbnd : ∀ n < N, f n + (if s ≤ n then f (n - s) else 0) < 2 ^ W) :
+    Packed W N (fun n => f n + if s ≤ n then f (n - s) else 0)
+      ((V + V * 2 ^ (W * s)) % 2 ^ (W * N)) := by
+  refine ⟨?_, hbnd⟩
+  rcases hP with ⟨rfl, _⟩
+  set f' : ℕ → ℕ := fun n => f n + if s ≤ n then f (n - s) else 0
+  have hmain : (∑ i ∈ Finset.range N, f i * 2 ^ (W * i)) +
+      (∑ i ∈ Finset.range N, f i * 2 ^ (W * i)) * 2 ^ (W * s) =
+      (∑ n ∈ Finset.range N, f' n * 2 ^ (W * n)) +
+      (∑ j ∈ Finset.Ico (N - s) N, f j * 2 ^ (W * (j + s - N))) * 2 ^ (W * N) := by
+    rw [Finset.sum_mul]
+    have hmul : ∑ i ∈ Finset.range N, f i * 2 ^ (W * i) * 2 ^ (W * s) =
+        ∑ i ∈ Finset.range N, f i * 2 ^ (W * (i + s)) := by
+      refine Finset.sum_congr rfl fun i _ => ?_
+      rw [mul_assoc, ← pow_add, show W * (i + s) = W * i + W * s by ring]
+    rw [hmul]
+    have hcut : Finset.range N = Finset.range (N - s) ∪ Finset.Ico (N - s) N := by
+      ext x; simp only [Finset.mem_union, Finset.mem_range, Finset.mem_Ico]; omega
+    have hdisj : Disjoint (Finset.range (N - s)) (Finset.Ico (N - s) N) := by
+      rw [Finset.disjoint_left]; intro x hx1 hx2
+      simp only [Finset.mem_range] at hx1; simp only [Finset.mem_Ico] at hx2; omega
+    conv_lhs => arg 2; rw [hcut, Finset.sum_union hdisj]
+    have hhigh : ∑ j ∈ Finset.Ico (N - s) N, f j * 2 ^ (W * (j + s)) =
+        (∑ j ∈ Finset.Ico (N - s) N, f j * 2 ^ (W * (j + s - N))) * 2 ^ (W * N) := by
+      rw [Finset.sum_mul]
+      refine Finset.sum_congr rfl fun j hj => ?_
+      simp only [Finset.mem_Ico] at hj
+      rw [mul_assoc, ← pow_add, show W * (j + s) = W * (j + s - N) + W * N by
+        have : j + s - N + N = j + s := by omega
+        calc W * (j + s) = W * (j + s - N + N) := by rw [this]
+          _ = W * (j + s - N) + W * N := Nat.mul_add _ _ _]
+    rw [hhigh, ← add_assoc]
+    congr 1
+    have hlow' : ∑ i ∈ Finset.range (N - s), f i * 2 ^ (W * (i + s)) =
+        ∑ n ∈ Finset.range N, (if s ≤ n then f (n - s) else 0) * 2 ^ (W * n) := by
+      have hIco : ∑ n ∈ Finset.Ico s N, f (n - s) * 2 ^ (W * n) =
+          ∑ i ∈ Finset.range (N - s), f i * 2 ^ (W * (i + s)) := by
+        refine Finset.sum_nbij' (fun n => n - s) (fun i => i + s) ?_ ?_ ?_ ?_ ?_
+        · intro n hn; simp only [Finset.mem_coe, Finset.mem_Ico, Finset.mem_range] at hn ⊢; omega
+        · intro i hi; simp only [Finset.mem_coe, Finset.mem_range, Finset.mem_Ico] at hi ⊢; omega
+        · intro n hn; simp only [Finset.mem_coe, Finset.mem_Ico] at hn; omega
+        · intro i _; omega
+        · intro n hn; simp only [Finset.mem_coe, Finset.mem_Ico] at hn
+          have : n - s + s = n := by omega
+          rw [this]
+      rw [← hIco]
+      symm
+      simp_rw [ite_mul, zero_mul]
+      rw [← Finset.sum_filter]
+      refine Finset.sum_congr ?_ (fun _ _ => rfl)
+      ext n; simp only [Finset.mem_filter, Finset.mem_range, Finset.mem_Ico]; omega
+    rw [hlow', ← Finset.sum_add_distrib]
+    refine Finset.sum_congr rfl fun n _ => ?_
+    dsimp only [f']
+    ring
+  rw [hmain, Nat.add_mul_mod_self_right, Nat.mod_eq_of_lt (sum_lt_pow_of_lt W f' N hbnd)]
+
+/-! ### Part 2: Exact partition recurrences and simple upper bounds -/
+
+private def qSet (M n : ℕ) : Finset (Nat.Partition n) :=
+  (Nat.Partition.distincts n).filter (fun π => ∀ x ∈ π.parts, x ≤ M)
+
+private lemma qSet_zero (n : ℕ) : (qSet 0 n).card = if n = 0 then 1 else 0 := by
+  by_cases hn : n = 0
+  · subst hn
+    rw [if_pos rfl, Finset.card_eq_one]
+    refine ⟨⟨0, by simp, by simp⟩, ?_⟩
+    ext π
+    simp only [qSet, Nat.Partition.distincts, Finset.mem_filter, Finset.mem_univ, true_and,
+      Finset.mem_singleton]
+    constructor
+    · intro _
+      ext a
+      simp only [Multiset.count_zero]
+      exact Multiset.count_eq_zero.mpr (fun hx => by
+        have hpos := π.parts_pos hx
+        have hsum := Multiset.sum_eq_zero_iff.mp π.parts_sum a hx
+        omega)
+    · rintro rfl
+      simp
+  · rw [if_neg hn, Finset.card_eq_zero, Finset.eq_empty_iff_forall_notMem]
+    intro π hπ
+    simp only [qSet, Finset.mem_filter] at hπ
+    have hne : π.parts ≠ 0 := by
+      intro h0
+      have := π.parts_sum
+      rw [h0, Multiset.sum_zero] at this
+      exact hn this.symm
+    obtain ⟨x, hx⟩ := Multiset.exists_mem_of_ne_zero hne
+    have hpos := π.parts_pos hx
+    have hle := hπ.2 x hx
+    omega
+
+private lemma qSet_succ (M n : ℕ) :
+    (qSet (M + 1) n).card = (qSet M n).card + if M + 1 ≤ n then (qSet M (n - (M + 1))).card else 0 := by
+  have hpart := (Finset.card_filter_add_card_filter_not (s := qSet (M + 1) n)
+    (p := fun π => M + 1 ∉ π.parts)).symm
+  rw [hpart]
+  have h1 : (qSet (M + 1) n).filter (fun π => M + 1 ∉ π.parts) = qSet M n := by
+    ext π
+    simp only [qSet, Finset.mem_filter]
+    constructor
+    · rintro ⟨⟨hd, hle⟩, hnot⟩
+      refine ⟨hd, fun x hx => ?_⟩
+      have := hle x hx
+      have hne : x ≠ M + 1 := fun h => hnot (h ▸ hx)
+      omega
+    · rintro ⟨hd, hle⟩
+      refine ⟨⟨hd, fun x hx => by have := hle x hx; omega⟩, ?_⟩
+      intro hmem
+      have := hle (M + 1) hmem
+      omega
+  rw [h1]
+  congr 1
+  by_cases hle : M + 1 ≤ n
+  · rw [if_pos hle]
+    refine Finset.card_bij
+      (fun π hπ => by
+        have hmem : M + 1 ∈ π.parts := by
+          simp only [Finset.mem_filter, not_not] at hπ
+          exact hπ.2
+        exact Nat.Partition.partitionWithPartEquiv (by omega : 1 ≤ M + 1) hle ⟨π, hmem⟩)
+      ?_ ?_ ?_
+    · intro π hπ
+      simp only [Finset.mem_filter, not_not, qSet, Nat.Partition.distincts, Finset.mem_univ,
+        true_and] at hπ ⊢
+      have hnd : (π.parts.erase (M + 1)).Nodup := hπ.1.1.erase _
+      refine ⟨hnd, fun x hx => ?_⟩
+      have hx_orig : x ∈ π.parts := Multiset.mem_of_mem_erase hx
+      have hx_le : x ≤ M + 1 := hπ.1.2 x hx_orig
+      have hx_ne : x ≠ M + 1 := by
+        intro hEq
+        subst hEq
+        have hcnt := Multiset.nodup_iff_count_le_one.mp hπ.1.1 (M + 1)
+        have hcnt_erase : (π.parts.erase (M + 1)).count (M + 1) = π.parts.count (M + 1) - 1 :=
+          Multiset.count_erase_self _ _
+        have hpos : 0 < (π.parts.erase (M + 1)).count (M + 1) := Multiset.count_pos.mpr hx
+        omega
+      omega
+    · intro π₁ hπ₁ π₂ hπ₂ heq
+      have h := congrArg (Nat.Partition.partitionWithPartEquiv (by omega : 1 ≤ M + 1) hle).symm heq
+      simp only [Equiv.symm_apply_apply, Subtype.mk.injEq] at h
+      exact h
+    · intro π' hπ'
+      simp only [qSet, Nat.Partition.distincts, Finset.mem_filter, Finset.mem_univ, true_and] at hπ'
+      set res := (Nat.Partition.partitionWithPartEquiv (by omega : 1 ≤ M + 1) hle).symm π'
+      refine ⟨res.1, ?_, ?_⟩
+      · simp only [Finset.mem_filter, not_not, qSet, Nat.Partition.distincts, Finset.mem_univ,
+          true_and]
+        have hparts : res.1.parts = (M + 1) ::ₘ π'.parts :=
+          Nat.Partition.partitionWithPartEquiv_symm_apply_parts _ _ _
+        have hnot : M + 1 ∉ π'.parts := by
+          intro hmem
+          have := hπ'.2 (M + 1) hmem
+          omega
+        refine ⟨⟨?_, ?_⟩, ?_⟩
+        · rw [hparts, Multiset.nodup_cons]
+          exact ⟨hnot, hπ'.1⟩
+        · intro x hx
+          rw [hparts, Multiset.mem_cons] at hx
+          rcases hx with rfl | hx'
+          · omega
+          · have := hπ'.2 x hx'; omega
+        · rw [hparts]; simp
+      · exact (Nat.Partition.partitionWithPartEquiv (by omega : 1 ≤ M + 1) hle).apply_symm_apply π'
+  · rw [if_neg hle, Finset.card_eq_zero, Finset.eq_empty_iff_forall_notMem]
+    intro π hπ
+    simp only [Finset.mem_filter, not_not] at hπ
+    have := Nat.Partition.le_of_mem_parts hπ.2
+    omega
+
+private lemma qSet_eq_distincts (M n : ℕ) (h : n ≤ M) :
+    (qSet M n).card = (Nat.Partition.distincts n).card := by
+  congr 1
+  ext π
+  simp only [qSet, Finset.mem_filter, and_iff_left_iff_imp]
+  intro _ x hx
+  exact le_trans (Nat.Partition.le_of_mem_parts hx) h
+
+private lemma finset_sum_ge_tri : ∀ (k : ℕ) (s : Finset ℕ),
+    s.card = k → (∀ x ∈ s, 1 ≤ x) → k * (k + 1) ≤ 2 * s.sum id
+  | 0, s, hcard, _ => by simp
+  | k + 1, s, hcard, hpos => by
+    have hne : s.Nonempty := Finset.card_pos.mp (by omega)
+    set m := s.max' hne
+    have hm_mem : m ∈ s := Finset.max'_mem s hne
+    have hsub : s ⊆ Finset.Icc 1 m := fun x hx =>
+      Finset.mem_Icc.mpr ⟨hpos x hx, Finset.le_max' s x hx⟩
+    have hm_ge : k + 1 ≤ m := by
+      have hc := Finset.card_le_card hsub
+      simp only [Nat.card_Icc, hcard] at hc
+      omega
+    set s' := s.erase m
+    have hs'_card : s'.card = k := by
+      have := Finset.card_erase_add_one hm_mem
+      change s'.card + 1 = s.card at this
+      omega
+    have ih := finset_sum_ge_tri k s' hs'_card (fun x hx => hpos x (Finset.mem_of_mem_erase hx))
+    have hsum : s.sum id = s'.sum id + m := by
+      rw [← Finset.sum_erase_add s id hm_mem]
+      rfl
+    rw [hsum]
+    nlinarith
+
+private lemma qSet_card_lt (M n : ℕ) (hn : n ≤ 1000) : (qSet M n).card < 2 ^ 450 := by
+  have hle_dist : (qSet M n).card ≤ (Nat.Partition.distincts n).card :=
+    Finset.card_le_card (Finset.filter_subset _ _)
+  have hinj : (Nat.Partition.distincts n).card ≤
+      ((Finset.Icc 1 1000).powerset.filter (fun s => s.card ≤ 44)).card := by
+    refine Finset.card_le_card_of_injOn (fun π => π.parts.toFinset) ?_ ?_
+    · intro π hπ
+      simp only [Finset.mem_coe, Nat.Partition.distincts, Finset.mem_filter, Finset.mem_univ,
+        true_and] at hπ
+      simp only [Finset.mem_coe, Finset.mem_filter, Finset.mem_powerset]
+      refine ⟨?_, ?_⟩
+      · intro x hx
+        rw [Multiset.mem_toFinset] at hx
+        exact Finset.mem_Icc.mpr ⟨π.parts_pos hx, le_trans (Nat.Partition.le_of_mem_parts hx) hn⟩
+      · have htri := finset_sum_ge_tri π.parts.toFinset.card π.parts.toFinset rfl (fun x hx => by
+          rw [Multiset.mem_toFinset] at hx; exact π.parts_pos hx)
+        have hsum_eq : π.parts.toFinset.sum id = n := by
+          have : π.parts.toFinset.val = π.parts := Multiset.dedup_eq_self.mpr hπ
+          change (π.parts.toFinset.val.map id).sum = n
+          rw [this, Multiset.map_id, π.parts_sum]
+        rw [hsum_eq] at htri
+        by_contra hgt
+        have h45 : 45 ≤ π.parts.toFinset.card := by omega
+        have : 45 * 46 ≤ π.parts.toFinset.card * (π.parts.toFinset.card + 1) :=
+          Nat.mul_le_mul h45 (by omega)
+        omega
+    · intro π₁ hπ₁ π₂ hπ₂ heq
+      simp only [Finset.mem_coe, Nat.Partition.distincts, Finset.mem_filter, Finset.mem_univ,
+        true_and] at hπ₁ hπ₂
+      dsimp only at heq
+      ext
+      have h1 : π₁.parts.toFinset.val = π₁.parts := Multiset.dedup_eq_self.mpr hπ₁
+      have h2 : π₂.parts.toFinset.val = π₂.parts := Multiset.dedup_eq_self.mpr hπ₂
+      rw [← h1, ← h2, heq]
+  have hpow_card : ((Finset.Icc 1 1000).powerset.filter (fun s => s.card ≤ 44)).card ≤
+      ∑ k ∈ Finset.range 45, Nat.choose 1000 k := by
+    have hunion : (Finset.Icc 1 1000).powerset.filter (fun s => s.card ≤ 44) =
+        (Finset.range 45).biUnion (fun k => (Finset.Icc 1 1000).powersetCard k) := by
+      ext s
+      simp only [Finset.mem_filter, Finset.mem_powerset, Finset.mem_biUnion, Finset.mem_range,
+        Finset.mem_powersetCard]
+      constructor
+      · rintro ⟨hsub, hle⟩; exact ⟨s.card, by omega, hsub, rfl⟩
+      · rintro ⟨k, hk, hsub, hcard⟩; exact ⟨hsub, by omega⟩
+    rw [hunion]
+    calc ((Finset.range 45).biUnion (fun k => (Finset.Icc 1 1000).powersetCard k)).card
+        ≤ ∑ k ∈ Finset.range 45, ((Finset.Icc 1 1000).powersetCard k).card :=
+          Finset.card_biUnion_le
+      _ = ∑ k ∈ Finset.range 45, Nat.choose 1000 k := by
+          refine Finset.sum_congr rfl fun k _ => ?_
+          rw [Finset.card_powersetCard, Nat.card_Icc]
+  have hchoose_le : ∀ k < 45, Nat.choose 1000 k ≤ 2 ^ 440 := by
+    intro k hk
+    have hch : Nat.choose 1000 k ≤ 1000 ^ k := by
+      have h1 : k.factorial * Nat.choose 1000 k = Nat.descFactorial 1000 k :=
+        (Nat.descFactorial_eq_factorial_mul_choose 1000 k).symm
+      have h2 : Nat.descFactorial 1000 k ≤ 1000 ^ k := Nat.descFactorial_le_pow 1000 k
+      have h3 : Nat.choose 1000 k ≤ k.factorial * Nat.choose 1000 k :=
+        Nat.le_mul_of_pos_left _ (Nat.factorial_pos k)
+      exact le_trans h3 (h1 ▸ h2)
+    calc Nat.choose 1000 k ≤ 1000 ^ k := hch
+      _ ≤ 1024 ^ k := Nat.pow_le_pow_left (by decide) k
+      _ ≤ 1024 ^ 44 := Nat.pow_le_pow_right (by decide) (by omega)
+      _ = 2 ^ 440 := by
+          rw [show (1024 : ℕ) = 2 ^ 10 by decide, ← pow_mul]
+  have hsum_le : ∑ k ∈ Finset.range 45, Nat.choose 1000 k ≤ 45 * 2 ^ 440 := by
+    calc ∑ k ∈ Finset.range 45, Nat.choose 1000 k
+        ≤ ∑ _k ∈ Finset.range 45, 2 ^ 440 := Finset.sum_le_sum fun k hk => hchoose_le k (Finset.mem_range.mp hk)
+      _ = 45 * 2 ^ 440 := by simp
+  have hlt_pow : 45 * 2 ^ 440 < 2 ^ 450 := by
+    have : 2 ^ 450 = 1024 * 2 ^ 440 := by
+      rw [show (1024 : ℕ) = 2 ^ 10 by decide, ← pow_add]
+    have hpos : 0 < 2 ^ 440 := Nat.pow_pos (by decide)
+    omega
+  omega
+
+private def runQGo (modQ stepMul : ℕ) : ℕ → ℕ → ℕ → ℕ
+  | 0, _, V => V
+  | len + 1, sh, V =>
+    let V' := (V + V * sh) % modQ
+    runQGo modQ stepMul len (sh * stepMul) V'
+
+private def runQBlocks (modQ stepMul step100 : ℕ) : ℕ → ℕ → ℕ → ℕ
+  | 0, _, V => V
+  | b + 1, sh, V =>
+    let V' := runQGo modQ stepMul 100 sh V
+    runQBlocks modQ stepMul step100 b (sh * step100) V'
+
+private lemma runQGo_sound (modQ stepMul : ℕ) (hmod : modQ = 2 ^ (450 * 1001))
+    (hstep : stepMul = 2 ^ 450) :
+    ∀ len M sh V : ℕ,
+      sh = 2 ^ (450 * (M + 1)) →
+      Packed 450 1001 (fun n => (qSet M n).card) V →
+      Packed 450 1001 (fun n => (qSet (M + len) n).card) (runQGo modQ stepMul len sh V)
+  | 0, M, _, V, _, hP => hP
+  | len + 1, M, sh, V, hsh, hP => by
+    unfold runQGo
+    have hbnd : ∀ n < 1001, (qSet M n).card + (if M + 1 ≤ n then (qSet M (n - (M + 1))).card else 0) < 2 ^ 450 := by
+      intro n hn
+      rw [← qSet_succ M n]
+      exact qSet_card_lt (M + 1) n (by omega)
+    have hP1 := packed_add_shift 450 1001 (M + 1) (fun n => (qSet M n).card) V hP (by omega) hbnd
+    have hfun : (fun n => (qSet M n).card + if M + 1 ≤ n then (qSet M (n - (M + 1))).card else 0) =
+        (fun n => (qSet (M + 1) n).card) := by
+      funext n; exact (qSet_succ M n).symm
+    rw [hfun, ← hsh, ← hmod] at hP1
+    have hsh' : sh * stepMul = 2 ^ (450 * (M + 1 + 1)) := by
+      rw [hsh, hstep, ← pow_add, show 450 * (M + 1) + 450 = 450 * (M + 1 + 1) by ring]
+    have hres := runQGo_sound modQ stepMul hmod hstep len (M + 1) (sh * stepMul) _ hsh' hP1
+    rwa [show M + 1 + len = M + (len + 1) by omega] at hres
+
+private lemma runQBlocks_sound (modQ stepMul step100 : ℕ) (hmod : modQ = 2 ^ (450 * 1001))
+    (hstep : stepMul = 2 ^ 450) (h100 : step100 = 2 ^ (450 * 100)) :
+    ∀ b M sh V : ℕ,
+      sh = 2 ^ (450 * (M + 1)) →
+      Packed 450 1001 (fun n => (qSet M n).card) V →
+      Packed 450 1001 (fun n => (qSet (M + b * 100) n).card) (runQBlocks modQ stepMul step100 b sh V)
+  | 0, M, _, V, _, hP => by simpa [runQBlocks] using hP
+  | b + 1, M, sh, V, hsh, hP => by
+    unfold runQBlocks
+    have hP1 := runQGo_sound modQ stepMul hmod hstep 100 M sh V hsh hP
+    have hsh' : sh * step100 = 2 ^ (450 * (M + 100 + 1)) := by
+      rw [hsh, h100, ← pow_add, show 450 * (M + 1) + 450 * 100 = 450 * (M + 100 + 1) by ring]
+    have hres := runQBlocks_sound modQ stepMul step100 hmod hstep h100 b (M + 100) (sh * step100) _ hsh' hP1
+    rwa [show M + 100 + b * 100 = M + (b + 1) * 100 by omega] at hres
+/-! ### Part 4: Radix-4 `powMod` and Pocklington primality certificate verifier -/
+
+private def primes97 : List ℕ :=
+  [2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47, 53, 59, 61, 67, 71, 73, 79, 83, 89, 97]
+
+private lemma exists_dvd_primes97 : ∀ m : ℕ, 2 ≤ m → m ≤ 100 → ∃ q ∈ primes97, q ∣ m := by
+  decide
+
+private def isPrime10000 (p : ℕ) : Bool :=
+  Nat.ble 2 p && Nat.ble p 10000 &&
+  primes97.all (fun q => Nat.beq p q || Nat.beq (p % q) 0 == false)
+
+private lemma isPrime10000_sound (p : ℕ) (h : isPrime10000 p = true) : p.Prime := by
+  unfold isPrime10000 at h
+  simp only [Bool.and_eq_true, Nat.ble_eq, List.all_eq_true, Bool.or_eq_true,
+    Nat.beq_eq, beq_iff_eq, Bool.eq_false_iff, ne_eq] at h
+  obtain ⟨⟨hp2, hp10000⟩, hall⟩ := h
+  rw [Nat.prime_def_le_sqrt]
+  refine ⟨hp2, ?_⟩
+  intro m hm2 hmsqrt hmdvd
+  have hmsq : m * m ≤ p := Nat.le_sqrt.mp hmsqrt
+  have hm100 : m ≤ 100 := by
+    by_contra hgt
+    have hm101 : 101 ≤ m := by omega
+    have : 101 * 101 ≤ m * m := Nat.mul_le_mul hm101 hm101
+    omega
+  obtain ⟨q, hqmem, hqdvd⟩ := exists_dvd_primes97 m hm2 hm100
+  have hqle : q ≤ m := Nat.le_of_dvd (by omega) hqdvd
+  have hqlt : q < p := by
+    have : 2 * m ≤ m * m := Nat.mul_le_mul_right m hm2
+    omega
+  have hqp : q ∣ p := hqdvd.trans hmdvd
+  rcases hall q hqmem with rfl | hne
+  · omega
+  · exact hne (Nat.mod_eq_zero_of_dvd hqp)
+
+private def powModGo (m : ℕ) : ℕ → ℕ → ℕ → ℕ → ℕ
+  | 0, _, _, acc => acc
+  | fuel + 1, b, e, acc =>
+    match Nat.beq e 0 with
+    | true => acc
+    | false =>
+      let b2 := (b * b) % m
+      let acc' :=
+        match e % 4 with
+        | 0 => acc
+        | 1 => (acc * b) % m
+        | 2 => (acc * b2) % m
+        | _ => (acc * ((b2 * b) % m)) % m
+      powModGo m fuel ((b2 * b2) % m) (e / 4) acc'
+
+private def powMod (b e m : ℕ) : ℕ :=
+  powModGo m 100 (b % m) e (1 % m)
+
+private lemma powModGo_eq (m : ℕ) : ∀ fuel b e acc : ℕ,
+    e < 4 ^ fuel → powModGo m fuel b e acc % m = (acc * b ^ e) % m
+  | 0, b, e, acc, he => by
+    have h0 : e = 0 := by omega
+    subst h0; simp [powModGo]
+  | fuel + 1, b, e, acc, he => by
+    unfold powModGo
+    cases h0 : Nat.beq e 0
+    · dsimp only
+      have he4 : e / 4 < 4 ^ fuel := by
+        have : 4 ^ (fuel + 1) = 4 ^ fuel * 4 := pow_succ 4 fuel
+        omega
+      rw [powModGo_eq m fuel _ (e / 4) _ he4]
+      have hdiv : e = 4 * (e / 4) + e % 4 := (Nat.div_add_mod e 4).symm
+      have hr : e % 4 < 4 := Nat.mod_lt e (by decide)
+      have hb4_base : ((b * b % m) * (b * b % m) % m) % m = (b ^ 4) % m := by
+        rw [Nat.mod_mod, Nat.mul_mod, Nat.mod_mod, ← Nat.mul_mod]
+        ring_nf
+      have hb4 : ((b * b % m) * (b * b % m) % m) ^ (e / 4) % m = (b ^ (4 * (e / 4))) % m := by
+        rw [Nat.pow_mod, hb4_base, ← Nat.pow_mod, ← pow_mul]
+      have hstep : ∀ c : ℕ, ((acc * c % m) * (((b * b % m) * (b * b % m)) % m) ^ (e / 4)) % m =
+          (acc * c * b ^ (4 * (e / 4))) % m := by
+        intro c
+        rw [Nat.mul_mod, Nat.mod_mod, hb4, ← Nat.mul_mod, Nat.mul_assoc]
+      rcases (by omega : e % 4 = 0 ∨ e % 4 = 1 ∨ e % 4 = 2 ∨ e % 4 = 3) with h | h | h | h
+      · simp only [h]
+        rw [Nat.mul_mod, hb4, ← Nat.mul_mod]
+        conv_rhs => rw [hdiv, h, add_zero]
+      · simp only [h]
+        rw [hstep b]
+        conv_rhs => rw [hdiv, h, pow_add, pow_one]
+        ring_nf
+      · simp only [h]
+        rw [hstep (b * b % m)]
+        rw [Nat.mul_mod (acc * (b * b % m)), Nat.mul_mod acc, Nat.mod_mod, ← Nat.mul_mod acc, ← Nat.mul_mod]
+        conv_rhs => rw [hdiv, h, pow_add]
+        ring_nf
+      · simp only [h]
+        rw [hstep ((b * b % m) * b % m)]
+        have h3 : ((b * b % m) * b % m) % m = (b ^ 3) % m := by
+          rw [Nat.mod_mod, Nat.mul_mod, Nat.mod_mod, ← Nat.mul_mod]; ring_nf
+        rw [Nat.mul_mod (acc * _), Nat.mul_mod acc, h3, ← Nat.mul_mod acc, ← Nat.mul_mod]
+        conv_rhs => rw [hdiv, h, pow_add]
+        ring_nf
+    · have he0 : e = 0 := Nat.beq_eq.mp h0
+      subst he0; simp
+
+private lemma powMod_eq (b e m : ℕ) (he : e < 4 ^ 100) :
+    powMod b e m = (b ^ e) % m := by
+  have hlt : powMod b e m < m ∨ m = 0 := by
+    by_cases hm : m = 0
+    · exact Or.inr hm
+    · left
+      unfold powMod
+      have hgo : ∀ fuel b e acc, acc < m → powModGo m fuel b e acc < m := by
+        intro fuel
+        induction fuel with
+        | zero => intro _ _ _ hacc; exact hacc
+        | succ fuel ih =>
+          intro b e acc hacc
+          unfold powModGo
+          cases Nat.beq e 0
+          · dsimp only
+            apply ih
+            split <;> first | exact hacc | exact Nat.mod_lt _ (Nat.pos_of_ne_zero hm)
+          · exact hacc
+      exact hgo 100 _ _ _ (Nat.mod_lt _ (Nat.pos_of_ne_zero hm))
+  have hmod : powMod b e m % m = (b ^ e) % m := by
+    unfold powMod
+    rw [powModGo_eq m 100 (b % m) e (1 % m) he]
+    rw [Nat.mul_mod, Nat.mod_mod, Nat.pow_mod, Nat.mod_mod, ← Nat.pow_mod, ← Nat.mul_mod, one_mul]
+  rcases hlt with h | rfl
+  · rwa [Nat.mod_eq_of_lt h] at hmod
+  · simpa using hmod
+
+private lemma pocklington_prime (P F a : ℕ) (hP2 : 2 ≤ P) (hF1 : 1 ≤ F)
+    (hFsq : P < F * F) (hFdvd : F ∣ P - 1)
+    (hfermat : (a ^ (P - 1)) % P = 1)
+    (hcop : ∀ r : ℕ, r.Prime → r ∣ F → Nat.gcd ((a ^ ((P - 1) / r)) % P - 1) P = 1 ∧
+      1 ≤ (a ^ ((P - 1) / r)) % P) :
+    P.Prime := by
+  by_contra hnp
+  set q := P.minFac
+  have hqp : q.Prime := Nat.minFac_prime (by omega)
+  have hqdvd : q ∣ P := Nat.minFac_dvd P
+  have hqsq : q ^ 2 ≤ P := Nat.minFac_sq_le_self (by omega) hnp
+  have hqltF : q < F := by nlinarith
+  have : Fact q.Prime := ⟨hqp⟩
+  set x : ZMod q := (a : ZMod q)
+  set d := orderOf x
+  have hx_pow : x ^ (P - 1) = 1 := by
+    have hq_mod : (a ^ (P - 1)) % q = 1 % q := by
+      have := Nat.mod_mod_of_dvd (a ^ (P - 1)) hqdvd
+      rw [hfermat] at this
+      exact this.symm
+    have hcast : ((a ^ (P - 1) : ℕ) : ZMod q) = ((1 : ℕ) : ZMod q) :=
+      (ZMod.natCast_eq_natCast_iff' _ _ q).mpr hq_mod
+    simpa [x] using hcast
+  have hd_dvd_Pm1 : d ∣ P - 1 := orderOf_dvd_of_pow_eq_one hx_pow
+  have hx_ne : x ≠ 0 := by
+    intro hx0
+    have : (0 : ZMod q) ^ (P - 1) = 1 := by rw [← hx0, hx_pow]
+    rw [zero_pow (by omega : P - 1 ≠ 0)] at this
+    exact zero_ne_one this
+  have hd_dvd_qm1 : d ∣ q - 1 := by
+    apply orderOf_dvd_of_pow_eq_one
+    exact ZMod.pow_card_sub_one_eq_one hx_ne
+  have hF_dvd_d : F ∣ d := by
+    have hd_pos : d ≠ 0 := by
+      intro hd0
+      rw [hd0, zero_dvd_iff] at hd_dvd_qm1
+      have := hqp.two_le
+      omega
+    rw [← Nat.factorization_le_iff_dvd (by omega) hd_pos]
+    intro r
+    by_cases hrF : r ∣ F
+    · by_cases hrp : r.Prime
+      · by_contra hlt
+        have hlt' : d.factorization r < F.factorization r := by omega
+        have hFm : F.factorization r ≤ (P - 1).factorization r :=
+          (Nat.factorization_le_iff_dvd (by omega) (by omega)).mpr hFdvd r
+        have hd_dvd_div : d ∣ (P - 1) / r := by
+          have hr_dvd_Pm1 : r ∣ P - 1 := dvd_trans hrF hFdvd
+          have hdiv_ne : (P - 1) / r ≠ 0 := by
+            have := Nat.le_of_dvd (by omega) hr_dvd_Pm1
+            exact Nat.div_ne_zero_iff.mpr ⟨hrp.ne_zero, this⟩
+          rw [← Nat.factorization_le_iff_dvd hd_pos hdiv_ne]
+          intro s
+          have hfac_div : ((P - 1) / r).factorization s =
+              (P - 1).factorization s - if s = r then 1 else 0 := by
+            rw [Nat.factorization_div hr_dvd_Pm1, Finsupp.tsub_apply, hrp.factorization]
+            by_cases hs : s = r
+            · subst hs; simp
+            · simp [hs]
+          rw [hfac_div]
+          have hds := (Nat.factorization_le_iff_dvd hd_pos (by omega)).mpr hd_dvd_Pm1 s
+          by_cases hs : s = r
+          · subst hs; simp; omega
+          · simp [hs, hds]
+        have hx_div : x ^ ((P - 1) / r) = 1 := by
+          obtain ⟨k, hk⟩ := hd_dvd_div
+          rw [hk, pow_mul, pow_orderOf_eq_one, one_pow]
+        obtain ⟨hgcd, hge1⟩ := hcop r hrp hrF
+        set v := (a ^ ((P - 1) / r)) % P
+        have hv_mod : v % q = 1 % q := by
+          have hvq : (v : ZMod q) = ((1 : ℕ) : ZMod q) := by
+            have h1 : (v : ZMod q) = ((a ^ ((P - 1) / r) : ℕ) : ZMod q) := by
+              rw [ZMod.natCast_eq_natCast_iff']
+              exact Nat.mod_mod_of_dvd (a ^ ((P - 1) / r)) hqdvd
+            rw [h1]; simpa [x] using hx_div
+          exact (ZMod.natCast_eq_natCast_iff' v 1 q).mp hvq
+        have hq_dvd_v1 : q ∣ v - 1 := (Nat.modEq_iff_dvd' hge1).mp hv_mod.symm
+        have hq_dvd_gcd : q ∣ Nat.gcd (v - 1) P := Nat.dvd_gcd hq_dvd_v1 hqdvd
+        rw [hgcd] at hq_dvd_gcd
+        have := Nat.le_of_dvd (by decide) hq_dvd_gcd
+        have := hqp.two_le
+        omega
+      · simp [Nat.factorization_eq_zero_of_not_prime F hrp]
+    · simp [Nat.factorization_eq_zero_of_not_dvd hrF]
+  have hF_le : F ≤ q - 1 := by
+    have := Nat.le_of_dvd (by have := hqp.two_le; omega) (dvd_trans hF_dvd_d hd_dvd_qm1)
+    exact this
+  omega
+
+private inductive PockCert : Type
+  | s : PockCert
+  | n (a : ℕ) (fs : List (ℕ × ℕ × PockCert)) : PockCert
+
+private def prodF : List (ℕ × ℕ × PockCert) → ℕ
+  | [] => 1
+  | (r, e, _) :: rest => r ^ e * prodF rest
+
+private def checkCert : ℕ → ℕ → PockCert → Bool
+  | 0, _, _ => false
+  | _ + 1, P, .s => isPrime10000 P
+  | fuel + 1, P, .n a fs =>
+    match fs with
+    | [] => false
+    | (r0, e0, c0) :: rest =>
+      let F := prodF fs
+      if Nat.ble 2 P && Nat.blt P (F * F) && Nat.blt P (pow2 200) && Nat.beq ((P - 1) % F) 0 then
+        let u := powMod a ((P - 1) / F) P
+        let t0 := powMod u (F / r0) P
+        Nat.ble 1 e0 && Nat.ble 1 t0 && Nat.beq (Nat.gcd (t0 - 1) P) 1 &&
+        Nat.beq (powMod t0 r0 P) 1 &&
+        checkCert fuel r0 c0 &&
+        rest.all (fun (r, e, c) =>
+          let t := powMod u (F / r) P
+          Nat.ble 1 e && Nat.ble 1 t && Nat.beq (Nat.gcd (t - 1) P) 1 && checkCert fuel r c)
+      else false
+
+private lemma prime_dvd_prodF : ∀ (fs : List (ℕ × ℕ × PockCert)) (p : ℕ),
+    p.Prime → (∀ x ∈ fs, x.1.Prime) → p ∣ prodF fs → ∃ x ∈ fs, x.1 = p
+  | [], p, hp, _, hd => by
+    simp [prodF] at hd
+    exact (hp.ne_one hd).elim
+  | (r, e, c) :: rest, p, hp, hall, hd => by
+    simp only [prodF] at hd
+    rcases hp.dvd_mul.mp hd with h1 | h2
+    · have hpr : p ∣ r := hp.dvd_of_dvd_pow h1
+      have hrp : r.Prime := hall (r, e, c) (by simp)
+      have heq : r = p := ((Nat.prime_dvd_prime_iff_eq hp hrp).mp hpr).symm
+      exact ⟨(r, e, c), by simp, heq⟩
+    · obtain ⟨x, hxmem, hxeq⟩ := prime_dvd_prodF rest p hp (fun y hy => hall y (by simp [hy])) h2
+      exact ⟨x, by simp [hxmem], hxeq⟩
+
+private lemma prodF_pos : ∀ fs : List (ℕ × ℕ × PockCert),
+    (∀ x ∈ fs, x.1.Prime) → 1 ≤ prodF fs
+  | [], _ => by simp [prodF]
+  | (r, e, c) :: rest, hall => by
+    simp only [prodF]
+    have hr : 1 ≤ r ^ e := Nat.one_le_pow e r (hall (r, e, c) (by simp)).pos
+    have hrest : 1 ≤ prodF rest := prodF_pos rest (fun y hy => hall y (by simp [hy]))
+    exact Nat.mul_le_mul hr hrest
+
+private lemma powMod_u_eq (P F a r : ℕ) (hP2 : 2 ≤ P) (hFdvd : F ∣ P - 1) (hrdvd : r ∣ F)
+    (hPlt : P < 4 ^ 100) :
+    powMod (powMod a ((P - 1) / F) P) (F / r) P = (a ^ ((P - 1) / r)) % P := by
+  have h1 : (P - 1) / F < 4 ^ 100 := lt_of_le_of_lt (Nat.div_le_self _ _) (by omega)
+  have h2 : F / r < 4 ^ 100 := by
+    have hFle : F ≤ P - 1 := Nat.le_of_dvd (by omega) hFdvd
+    exact lt_of_le_of_lt (Nat.div_le_self _ _) (by omega)
+  rw [powMod_eq _ _ P h2, powMod_eq _ _ P h1, ← Nat.pow_mod, ← pow_mul]
+  have hexp : (P - 1) / F * (F / r) = (P - 1) / r := by
+    obtain ⟨m, hm⟩ := hFdvd
+    obtain ⟨k, hk⟩ := hrdvd
+    by_cases hF0 : F = 0
+    · subst hF0; simp at hm; simp [hm]
+    · have hr0 : r ≠ 0 := by intro h0; subst h0; simp at hk; exact hF0 hk
+      have h1' : (P - 1) / F = m := by rw [hm, Nat.mul_div_cancel_left m (Nat.pos_of_ne_zero hF0)]
+      have h2' : F / r = k := by rw [hk, Nat.mul_div_cancel_left k (Nat.pos_of_ne_zero hr0)]
+      have h3' : (P - 1) / r = k * m := by
+        rw [hm, hk, mul_assoc, Nat.mul_div_cancel_left (k * m) (Nat.pos_of_ne_zero hr0)]
+      rw [h1', h2', h3', mul_comm]
+  rw [hexp]
+
+private lemma checkCert_sound : ∀ (fuel : ℕ) (P : ℕ) (c : PockCert), checkCert fuel P c = true → P.Prime
+  | 0, _, _, h => by simp [checkCert] at h
+  | _ + 1, P, .s, h => isPrime10000_sound P h
+  | _ + 1, P, .n a [], h => by simp [checkCert] at h
+  | fuel + 1, P, .n a ((r0, e0, c0) :: rest), h => by
+    unfold checkCert at h
+    dsimp only at h
+    split_ifs at h with hcond
+    · simp only [Bool.and_eq_true, Nat.ble_eq, Nat.blt_eq, Nat.beq_eq] at hcond
+      obtain ⟨⟨⟨hP2, hFsq⟩, hPlt0⟩, hFmod⟩ := hcond
+      have hPlt : P < 4 ^ 100 := by
+        have hpow : pow2 200 = 4 ^ 100 := by
+          rw [pow2_eq 200 (by decide), show (4 : ℕ) = 2 ^ 2 by decide, ← pow_mul]
+        omega
+      simp only [Bool.and_eq_true, Nat.ble_eq, Nat.beq_eq, List.all_eq_true] at h
+      obtain ⟨⟨⟨⟨⟨he0, ht0_ge1⟩, ht0_gcd⟩, hferm_raw⟩, hc0⟩, hrest⟩ := h
+      set fs := (r0, e0, c0) :: rest
+      set F := prodF fs
+      have hFdvd : F ∣ P - 1 := Nat.dvd_of_mod_eq_zero hFmod
+      have hr0_prime : r0.Prime := checkCert_sound fuel r0 c0 hc0
+      have hall_prime : ∀ x ∈ fs, x.1.Prime := by
+        intro x hx
+        simp only [fs, List.mem_cons] at hx
+        rcases hx with rfl | hxm
+        · exact hr0_prime
+        · have hxok := hrest x hxm
+          rcases x with ⟨rx, ex, cx⟩
+          exact checkCert_sound fuel rx cx hxok.2
+      have hFpos : 1 ≤ F := prodF_pos fs hall_prime
+      have hr0_dvd_F : r0 ∣ F := by
+        simp only [F, fs, prodF]
+        exact dvd_mul_of_dvd_left (dvd_pow_self r0 (by omega)) _
+      have hr0_lt : r0 < 4 ^ 100 := by
+        have hFle : F ≤ P - 1 := Nat.le_of_dvd (by omega) hFdvd
+        have := Nat.le_of_dvd (by omega) hr0_dvd_F
+        omega
+      have ht0_eq : powMod (powMod a ((P - 1) / F) P) (F / r0) P = (a ^ ((P - 1) / r0)) % P :=
+        powMod_u_eq P F a r0 hP2 hFdvd hr0_dvd_F hPlt
+      have hferm : (a ^ (P - 1)) % P = 1 := by
+        rw [powMod_eq _ _ P hr0_lt, ht0_eq, ← Nat.pow_mod, ← pow_mul] at hferm_raw
+        have hr0_dvd_Pm1 : r0 ∣ P - 1 := dvd_trans hr0_dvd_F hFdvd
+        rw [Nat.div_mul_cancel hr0_dvd_Pm1] at hferm_raw
+        exact hferm_raw
+      apply pocklington_prime P F a hP2 hFpos hFsq hFdvd hferm
+      intro r hrp hrdvd
+      obtain ⟨x, hxmem, rfl⟩ := prime_dvd_prodF fs r hrp hall_prime hrdvd
+      simp only [fs, List.mem_cons] at hxmem
+      rcases hxmem with rfl | hxm
+      · rw [← ht0_eq]
+        exact ⟨ht0_gcd, ht0_ge1⟩
+      · have hxok := hrest x hxm
+        rcases x with ⟨rx, ex, cx⟩
+        have hrx_eq : powMod (powMod a ((P - 1) / F) P) (F / rx) P = (a ^ ((P - 1) / rx)) % P :=
+          powMod_u_eq P F a rx hP2 hFdvd hrdvd hPlt
+        rw [← hrx_eq]
+        exact ⟨hxok.1.2, hxok.1.1.2⟩
+
+private lemma packed_init (W N : ℕ) (hW : 1 ≤ W) (hN : 1 ≤ N) (f : ℕ → ℕ)
+    (hf : ∀ n, f n = if n = 0 then 1 else 0) :
+    Packed W N f 1 := by
+  refine ⟨?_, ?_⟩
+  · have hmem : 0 ∈ Finset.range N := Finset.mem_range.mpr (by omega)
+    rw [Finset.sum_eq_single 0]
+    · simp [hf 0]
+    · intro b _ hb; simp [hf b, hb]
+    · intro h0; exact (h0 hmem).elim
+  · intro n _
+    rw [hf n]
+    split_ifs
+    · exact Nat.one_lt_pow (by omega) (by decide)
+    · exact Nat.pow_pos (by decide)
+
+
+private theorem ecpp_816_leaf : Nat.Prime 26403997437913 :=
+  checkCert_sound 12 _ (.n 2 [(561023233,1,.n 3 [(179,1,.s),(53,1,.s),(11,1,.s)])]) rfl
+
+set_option maxRecDepth 30000 in
+set_option maxHeartbeats 5000000 in
+private theorem ecpp_816_row_9 : Nat.Prime 709724107505780590826789 := by
+  apply Hex.ECPP.elementary_prime_step 449433105802239034780284
+    (a := 300210687141580789407211) (b := 0)
+    (x := 532490882907085746112112) (y := 115951727286388830566553) (dinv := 252483698661840345058500) ecpp_816_leaf
+    <;> decide +kernel
+
+set_option maxRecDepth 30000 in
+set_option maxHeartbeats 5000000 in
+private theorem ecpp_816_row_8 : Nat.Prime 1419448215013616954207033 := by
+  apply Hex.ECPP.elementary_prime_step 1399768498930326548149093
+    (a := 165624078079136382230340) (b := 0)
+    (x := 522171694554404297282253) (y := 172166492275622631321727) (dinv := 1378042195493832858649448) ecpp_816_row_9
+    <;> decide +kernel
+
+set_option maxRecDepth 30000 in
+set_option maxHeartbeats 5000000 in
+private theorem ecpp_816_row_7 : Nat.Prime 1738463537739549508511121568854697 := by
+  apply Hex.ECPP.elementary_prime_step 1239555708173485199522774356652637
+    (a := 958778130214285089408811995150729) (b := 0)
+    (x := 5289819782367513052917881757913) (y := 1387898567787659967440535126187947) (dinv := 194921351881316104775577393425992) ecpp_816_row_8
+    <;> decide +kernel
+
+set_option maxRecDepth 30000 in
+set_option maxHeartbeats 5000000 in
+private theorem ecpp_816_row_6 : Nat.Prime 325443851191919147089023347865881155069 := by
+  apply Hex.ECPP.elementary_prime_step 258121270431034219218411996998199108505
+    (a := 122047341786203516253986420389643311562) (b := 0)
+    (x := 69827252593999152294421392628356314767) (y := 294505463670586240341195211559936147548) (dinv := 193233761042510452608008279030351405425) ecpp_816_row_7
+    <;> decide +kernel
+
+set_option maxRecDepth 30000 in
+set_option maxHeartbeats 5000000 in
+private theorem ecpp_816_row_5 : Nat.Prime 821414050436760560344463008352080372077008412331 := by
+  apply Hex.ECPP.elementary_prime_step 708633284801625552106171714036641169327708289176
+    (a := 0) (b := 427335542391396781498796228763092476958507629478)
+    (x := 172185986831266445908544403248700332062192192089) (y := 818731458390450199475551936955776334400306738776) (dinv := 523313351704125918379795490797911473680000063041) ecpp_816_row_6
+    <;> decide +kernel
+
+set_option maxRecDepth 30000 in
+set_option maxHeartbeats 5000000 in
+private theorem ecpp_816_row_4 : Nat.Prime 931505711374648267965750352432031942814956996253532909 := by
+  apply Hex.ECPP.elementary_prime_step 465381497014796450947375811723943455150120619718845801
+    (a := 0) (b := 341176584271285333637676163660330901997874618434791581)
+    (x := 879463463132513183092585686011482258940330350802156397) (y := 535874983522089690167239170996795919235715771721979271) (dinv := 92145134279671662408087513335312303881507291780779934) ecpp_816_row_5
+    <;> decide +kernel
+
+set_option maxRecDepth 30000 in
+set_option maxHeartbeats 5000000 in
+private theorem ecpp_816_row_3 : Nat.Prime 39612280376206917595243533737568491440505227878270030168391 := by
+  apply Hex.ECPP.elementary_prime_step 35179186789407212345854270504513351847059777840809766006045
+    (a := 0) (b := 31619520071468625009750595114320077067972580775218716339436)
+    (x := 28890613692400207492584095312733695301549612273973079577321) (y := 3431537371922518481868586384009707403338731811730843197074) (dinv := 19444740499715173366159153898709235204908019529480527831338) ecpp_816_row_4
+    <;> decide +kernel
+
+set_option maxRecDepth 30000 in
+set_option maxHeartbeats 5000000 in
+private theorem ecpp_816_row_2 : Nat.Prime 636414517205403564526071571072489549293364772241000317098775841415009 := by
+  apply Hex.ECPP.elementary_prime_step 253939090788688813903755345009645145080983105832888778822244933948424
+    (a := 0) (b := 203675007481019382349595852616583973626865090661766489658818369809852)
+    (x := 229163419483625038435099888046815698555286290564660508861962312883591) (y := 511420732916590369696974609301339835419685305166562005516351653581256) (dinv := 294668492798312061703840629388770042459804616443274110610072935900611) ecpp_816_row_3
+    <;> decide +kernel
+
+set_option maxRecDepth 30000 in
+set_option maxHeartbeats 5000000 in
+private theorem ecpp_816_row_1 : Nat.Prime 1173383113878324997458686185631025048751479991029545076454772736792775801909039 := by
+  apply Hex.ECPP.elementary_prime_step 380781841595385944681226377654976631450004564991507584035970711570693749559006
+    (a := 0) (b := 38759673311759909090412032036168836043555261865918845686877169524207513359688)
+    (x := 672749372925701248236223605285114561131011245026858176376501047085473575186603) (y := 882451366919010731883795979970841758289683806518477531399355211345812098999147) (dinv := 1161823441687012379205246740567174933549255630927372651921230871420589802099972) ecpp_816_row_2
+    <;> decide +kernel
+
+set_option maxRecDepth 30000 in
+set_option maxHeartbeats 5000000 in
+private theorem ecpp_816_row_0 : Nat.Prime 15587777049457875937727958614423557583211825821806371486356961781303899200725330000990753 := by
+  apply Hex.ECPP.elementary_prime_step 3367256411311230516325283304884992184697639232414671770142086617901991467964488421429987
+    (a := 0) (b := 1802270304307472384372254923470644748439037852031372018199358123818943333442615390915104)
+    (x := 12870886839623068677707018716484929998694966893022296124428208479300334376398220159799344) (y := 13197090856333234033289596267851755232492696469391745140453626635868464869735701815886687) (dinv := 8866434151057066972879932701983415021077745346683847539976825689415575793528841210903650) ecpp_816_row_1
+    <;> decide +kernel
+
+private theorem ecpp_916_leaf : Nat.Prime 593876466133 :=
+  checkCert_sound 12 _ (.n 2 [(49489705511,1,.n 2 [(100999399,1,.n 2 [(43951,1,.n 2 [(293,1,.s)])])])]) rfl
+
+set_option maxRecDepth 30000 in
+set_option maxHeartbeats 5000000 in
+private theorem ecpp_916_row_4 : Nat.Prime 1396683036263953710379 := by
+  apply Hex.ECPP.elementary_prime_step 68723048987197580854
+    (a := 0) (b := 936160596536934350434)
+    (x := 1195756646121054954894) (y := 1073540482924477044859) (dinv := 106784461779919134049) ecpp_916_leaf
+    <;> decide +kernel
+
+set_option maxRecDepth 30000 in
+set_option maxHeartbeats 5000000 in
+private theorem ecpp_916_row_3 : Nat.Prime 3471739103413992577847412762587729371 := by
+  apply Hex.ECPP.elementary_prime_step 3467114248083849766567097706047040450
+    (a := 3471739103413992577847412762437201371) (b := 629407744000)
+    (x := 1279045989135201578680772762896887008) (y := 139467314033795371133797021193104597) (dinv := 545409798407223824596700480969598063) ecpp_916_row_4
+    <;> decide +kernel
+
+set_option maxRecDepth 30000 in
+set_option maxHeartbeats 5000000 in
+private theorem ecpp_916_row_2 : Nat.Prime 14802686560000979147229195742840408521475783348962736969 := by
+  apply Hex.ECPP.elementary_prime_step 1094681907465855925146980510006889315515847147469898384
+    (a := 0) (b := 4262654934084366366512964176068739981328802787011477737)
+    (x := 9368402333629926624296482455426785646244391475143883379) (y := 10770940402550789330807370276436436994284467143477814023) (dinv := 148515368511157622424428894402009030985879477069310195) ecpp_916_row_3
+    <;> decide +kernel
+
+set_option maxRecDepth 30000 in
+set_option maxHeartbeats 5000000 in
+private theorem ecpp_916_row_1 : Nat.Prime 449445631776779246390041340283899339449955633026829520913084976757433 := by
+  apply Hex.ECPP.elementary_prime_step 100552257044055422876433738326749806654923983553390224459625149848352
+    (a := 1) (b := 0)
+    (x := 252009089977311554399230528811762922956190823718873673312588284608934) (y := 142949701857568052319946261375300442751683677064247740309326315357414) (dinv := 337084223832584434792531005212924504587466724770122140684813732568075) ecpp_916_row_2
+    <;> decide +kernel
+
+set_option maxRecDepth 30000 in
+set_option maxHeartbeats 5000000 in
+private theorem ecpp_916_row_0 : Nat.Prime 113709744839525149336680459091826532688903186653162058008433718783053967 := by
+  apply Hex.ECPP.elementary_prime_step 87263236331792974821242893602003889741570534958997894831373563595654809
+    (a := 113709744839525149336680459091826532688903186653162055660155763223629967) (b := 1385073402076086505832448000)
+    (x := 93353006051984591182299812050640956717895485426178452337239504694126132) (y := 26870237812513102613526843769909197390059636321193398127309441525796734) (dinv := 20354662743940275063139747900776453926627584177993888779326649818696604) ecpp_916_row_1
+    <;> decide +kernel
+
+private theorem ecpp_979_leaf : Nat.Prime 235692589156976873 :=
+  checkCert_sound 12 _ (.n 2 [(82065664748251,1,.n 2 [(4692349,1,.n 2 [(130343,1,.n 2 [(65171,1,.n 2 [(19,1,.s),(7,3,.s)])])]),(2591,1,.s)])]) rfl
+
+set_option maxRecDepth 30000 in
+set_option maxHeartbeats 5000000 in
+private theorem ecpp_979_row_3 : Nat.Prime 8848095935611820766706698929 := by
+  apply Hex.ECPP.elementary_prime_step 7136560229543717451663643234
+    (a := 1432688495576985788460337547) (b := 0)
+    (x := 8269037273039746746550612758) (y := 511277809373467317214786804) (dinv := 6277899827814619127914939810) ecpp_979_leaf
+    <;> decide +kernel
+
+set_option maxRecDepth 30000 in
+set_option maxHeartbeats 5000000 in
+private theorem ecpp_979_row_2 : Nat.Prime 2055465556631206275790691464056305969021 := by
+  apply Hex.ECPP.elementary_prime_step 1962692568116085873295874992133349975201
+    (a := 551070771884039225947315429452519175368) (b := 0)
+    (x := 1248160993858757636873639819052272864322) (y := 2026896163750974958295288549580687456178) (dinv := 137767692971009806486828857363129793842) ecpp_979_row_3
+    <;> decide +kernel
+
+set_option maxRecDepth 30000 in
+set_option maxHeartbeats 5000000 in
+private theorem ecpp_979_row_1 : Nat.Prime 36829215204050964687734889898080882815629604681 := by
+  apply Hex.ECPP.elementary_prime_step 36578172398601803264607316800074864467544804796
+    (a := 15192657512743764455433842161605105693607305994) (b := 0)
+    (x := 5671449040502106638261512818651098161519868160) (y := 22362083322147385606927894528773348074742808187) (dinv := 22212771980211423457725905489441717831216628839) ecpp_979_row_2
+    <;> decide +kernel
+
+set_option maxRecDepth 30000 in
+set_option maxHeartbeats 5000000 in
+private theorem ecpp_979_row_0 : Nat.Prime 2497054563254829184878325469378729125678742218135415666336051 := by
+  apply Hex.ECPP.elementary_prime_step 2139121047487721889381450182372659813834954775472817700610624
+    (a := 929878364193434980039448898418880352995742880526772887464457) (b := 1983123261664975994813654104509627191842767983184237574918640)
+    (x := 2024298529665337656350849621924288341417365273526015604554839) (y := 1104765993797876496761877853308642517394460481091193923982698) (dinv := 369420511261898323220595716659482193230253840827333270617275) ecpp_979_row_1
+    <;> decide +kernel
+
+private def exceptionalPrime (p : ℕ) : Bool :=
+  p == 15587777049457875937727958614423557583211825821806371486356961781303899200725330000990753 ||
+  p == 113709744839525149336680459091826532688903186653162058008433718783053967 ||
+  p == 2497054563254829184878325469378729125678742218135415666336051
+
+private theorem exceptionalPrime_sound (p : ℕ) (h : exceptionalPrime p = true) : p.Prime := by
+  unfold exceptionalPrime at h
+  simp only [Bool.or_eq_true, beq_iff_eq] at h
+  rcases h with (rfl | rfl) | rfl
+  · exact ecpp_816_row_0
+  · exact ecpp_916_row_0
+  · exact ecpp_979_row_0
+
+private def lucasFast (n : ℕ) : ℕ :=
+  let f := Nat.fastFibAux n
+  2 * f.2 - f.1
+
+private theorem lucasFast_eq (n : ℕ) : lucasFast n = OMA.S_oeis_a233359.L n := by
+  let L := OMA.S_oeis_a233359.L
+  have h : ∀ n : ℕ, L n + Nat.fib n = 2 * Nat.fib (n + 1) ∧
+      L (n + 1) + Nat.fib (n + 1) = 2 * Nat.fib (n + 2) := by
+    intro n
+    induction n with
+    | zero => decide +kernel
+    | succ n ih =>
+      refine ⟨ih.2, ?_⟩
+      change L (n + 2) + Nat.fib (n + 2) = 2 * Nat.fib (n + 3)
+      have eqL : L (n + 2) = L (n + 1) + L n := rfl
+      have eqF₀ : Nat.fib (n + 2) = Nat.fib n + Nat.fib (n + 1) := Nat.fib_add_two
+      have eqF₁ : Nat.fib (n + 3) = Nat.fib (n + 1) + Nat.fib (n + 2) :=
+        Nat.fib_add_two (n := n + 1)
+      calc
+        L (n + 2) + Nat.fib (n + 2) =
+            (L (n + 1) + L n) + (Nat.fib n + Nat.fib (n + 1)) := congrArg₂ (· + ·) eqL eqF₀
+        _ = (L (n + 1) + Nat.fib (n + 1)) + (L n + Nat.fib n) := by ac_rfl
+        _ = 2 * Nat.fib (n + 2) + 2 * Nat.fib (n + 1) := congrArg₂ (· + ·) ih.2 ih.1
+        _ = 2 * Nat.fib (n + 3) := by rw [eqF₁]; ring
+  unfold lucasFast
+  rw [Nat.fastFibAux_eq]
+  have hn := (h n).1
+  change 2 * Nat.fib (n + 1) - Nat.fib n = L n
+  omega
+
+private def checkPrime (p : ℕ) (cert : Option PockCert) : Bool :=
+  match cert with
+  | some c => checkCert 12 p c
+  | none => exceptionalPrime p
+
+private theorem checkPrime_sound (p : ℕ) (c : Option PockCert)
+    (h : checkPrime p c = true) : p.Prime := by
+  cases c with
+  | none => exact exceptionalPrime_sound p h
+  | some c => exact checkCert_sound 12 p c h
+
+private def checkChunk (qVal : ℕ) : ℕ → List (ℕ × Option PockCert) → Bool
+  | _, [] => true
+  | n, (k, cert) :: rest =>
+    Nat.blt 0 k && Nat.blt k n && Nat.ble n 1000 &&
+    checkPrime (lucasFast k + lane 450 qVal (n - k)) cert &&
+    checkChunk qVal (n + 1) rest
+
+private theorem checkChunk_sound (qVal : ℕ)
+    (hq : Packed 450 1001 (fun m => (qSet 1000 m).card) qVal) :
+    ∀ (start : ℕ) (xs : List (ℕ × Option PockCert)),
+      checkChunk qVal start xs = true →
+      ∀ n : ℕ, start ≤ n → n < start + xs.length →
+        0 < OMA.S_oeis_a233359.a n
+  | _, [], _, _, hstart, hend => by simp at hend; omega
+  | start, (k, cert) :: rest, h, n, hstart, hend => by
+    unfold checkChunk at h
+    simp only [Bool.and_eq_true, Nat.blt_eq, Nat.ble_eq] at h
+    obtain ⟨⟨⟨⟨hk0, hkn⟩, hn1000⟩, hcert⟩, hrest⟩ := h
+    rcases Nat.eq_or_lt_of_le hstart with rfl | hlt
+    · have hpr := checkPrime_sound _ cert hcert
+      have h25 : 2 ^ 25 = 33554432 := by decide
+      rw [lucasFast_eq,
+          packed_lane 450 1001 _ qVal hq (start - k) (by omega) (by omega) (by omega),
+          qSet_eq_distincts 1000 (start - k) (by omega)] at hpr
+      exact Finset.card_pos.mpr ⟨k, Finset.mem_filter.mpr ⟨Finset.mem_Ioo.mpr ⟨hk0, hkn⟩, hpr⟩⟩
+    · exact checkChunk_sound qVal hq (start + 1) rest hrest n (by omega) (by simp at hend; omega)
+
+private def chunk0 : List (ℕ × Option PockCert) := [
+  (1, some (.s)),
+  (1, some (.s)),
+  (1, some (.s)),
+  (1, some (.s)),
+  (2, some (.s)),
+  (1, some (.s)),
+  (2, some (.s)),
+  (1, some (.s)),
+  (4, some (.s)),
+  (1, some (.s)),
+  (1, some (.s)),
+  (5, some (.s)),
+  (4, some (.s)),
+  (3, some (.s)),
+  (5, some (.s)),
+  (13, some (.s)),
+  (4, some (.s)),
+  (2, some (.s)),
+  (7, some (.s)),
+  (5, some (.s)),
+  (4, some (.s)),
+  (4, some (.s)),
+  (7, some (.s)),
+  (4, some (.s)),
+  (7, some (.s)),
+  (8, some (.s)),
+  (6, some (.s)),
+  (4, some (.s)),
+  (1, some (.s)),
+  (7, some (.s)),
+  (4, some (.s)),
+  (10, some (.s)),
+  (1, some (.s)),
+  (8, some (.s)),
+  (8, some (.s)),
+  (5, some (.s)),
+  (12, some (.s)),
+  (10, some (.s)),
+  (10, some (.s)),
+  (10, some (.s)),
+  (22, some (.n 2 [(601,1,.s)])),
+  (10, some (.s)),
+  (11, some (.s)),
+  (13, some (.s)),
+  (8, some (.s)),
+  (10, some (.s)),
+  (7, some (.s)),
+  (11, some (.s)),
+  (11, some (.s)),
+  (8, some (.s)),
+  (11, some (.s)),
+  (10, some (.s)),
+  (8, some (.s)),
+  (15, some (.s)),
+  (13, some (.s)),
+  (11, some (.s)),
+  (14, some (.s)),
+  (11, some (.s)),
+  (11, some (.s)),
+  (14, some (.s)),
+  (2, some (.n 2 [(5441,1,.s)])),
+  (5, some (.s)),
+  (5, some (.s)),
+  (16, some (.s)),
+  (13, some (.s)),
+  (17, some (.s)),
+  (13, some (.s)),
+  (11, some (.s)),
+  (14, some (.s)),
+  (19, some (.n 2 [(199,1,.s)])),
+  (15, some (.s)),
+  (7, some (.n 2 [(7,1,.s),(5,1,.s),(3,2,.s)])),
+  (19, some (.n 2 [(2621,1,.s)])),
+  (17, some (.n 2 [(2063,1,.s)])),
+  (8, some (.n 2 [(947,1,.s)])),
+  (2, some (.n 2 [(757,1,.s)])),
+  (16, some (.n 2 [(13,1,.s),(5,2,.s)])),
+  (20, some (.n 2 [(4153,1,.s)])),
+  (11, some (.n 2 [(61,1,.s),(7,1,.s)])),
+  (16, some (.n 2 [(179,1,.s)])),
+  (19, some (.n 2 [(263,1,.s)])),
+  (19, some (.n 2 [(31,1,.s),(13,1,.s)])),
+  (16, some (.n 2 [(1913,1,.s)])),
+  (5, some (.n 2 [(263,1,.s),(7,2,.s)])),
+  (67, some (.n 2 [(110928642697,1,.n 2 [(57062059,1,.n 2 [(36161,1,.n 2 [(113,1,.s),(5,1,.s)])])])])),
+  (22, some (.n 2 [(28901,1,.n 2 [(17,2,.s)])])),
+  (19, some (.n 2 [(61,1,.s),(23,1,.s)])),
+  (20, some (.n 2 [(139,1,.s),(19,1,.s)])),
+  (17, some (.n 2 [(173,1,.s),(7,1,.s)])),
+  (20, some (.n 2 [(491,1,.s)])),
+  (20, some (.n 2 [(3677,1,.s)])),
+  (17, some (.n 2 [(947,1,.s)])),
+  (4, some (.n 2 [(1823,1,.s)])),
+  (11, some (.n 2 [(41,1,.s),(17,1,.s)])),
+  (37, some (.n 2 [(30559,1,.n 2 [(463,1,.s)])])),
+  (19, some (.n 2 [(36791,1,.n 2 [(283,1,.s)])])),
+  (17, some (.n 2 [(701,1,.s)])),
+  (23, some (.n 2 [(7333,1,.s)])),
+  (22, some (.n 2 [(509,1,.s)])),
+  (2, some (.n 2 [(5683,1,.s)]))
+]
+
+private def chunk1 : List (ℕ × Option PockCert) := [
+  (16, some (.n 2 [(4513,1,.s)])),
+  (19, some (.n 2 [(1097,1,.s)])),
+  (11, some (.n 2 [(123059,1,.n 2 [(4733,1,.s)])])),
+  (22, some (.n 2 [(157,1,.s),(5,2,.s)])),
+  (19, some (.n 2 [(151,1,.s),(19,1,.s)])),
+  (11, some (.n 2 [(158993,1,.n 2 [(523,1,.s)])])),
+  (22, some (.n 2 [(4547,1,.s)])),
+  (14, some (.n 2 [(173,1,.s),(47,1,.s)])),
+  (7, some (.n 2 [(4673,1,.s)])),
+  (14, some (.n 2 [(103,1,.s),(17,1,.s)])),
+  (22, some (.n 2 [(269,1,.s),(71,1,.s)])),
+  (17, some (.n 2 [(3919,1,.s)])),
+  (25, some (.n 2 [(6323,1,.s)])),
+  (25, some (.n 2 [(439,1,.s),(37,1,.s)])),
+  (24, some (.n 2 [(811,1,.s)])),
+  (31, some (.n 2 [(37423,1,.n 6 [(11,1,.s),(7,1,.s),(3,5,.s)])])),
+  (25, some (.n 2 [(5171,1,.s)])),
+  (27, some (.n 2 [(55399,1,.n 2 [(1319,1,.s)])])),
+  (68, some (.n 2 [(932487331,1,.n 2 [(526829,1,.n 2 [(131707,1,.n 3 [(271,1,.s),(3,5,.s)])])])])),
+  (11, some (.n 2 [(55819,1,.n 2 [(443,1,.s)])])),
+  (19, some (.n 2 [(359,1,.s),(269,1,.s)])),
+  (17, some (.n 2 [(6653,1,.s)])),
+  (19, some (.n 2 [(1367,1,.s)])),
+  (17, some (.n 2 [(1069,1,.s)])),
+  (23, some (.n 2 [(113,1,.s),(61,1,.s)])),
+  (20, some (.n 2 [(402383,1,.n 2 [(10589,1,.n 2 [(2647,1,.s)])])])),
+  (22, some (.n 2 [(1471,1,.s)])),
+  (19, some (.n 2 [(7681,1,.s)])),
+  (11, some (.n 2 [(28229,1,.n 2 [(7057,1,.s)])])),
+  (13, some (.n 2 [(104561,1,.n 2 [(1307,1,.s)])])),
+  (14, some (.n 2 [(94121,1,.n 2 [(181,1,.s),(13,1,.s)])])),
+  (8, some (.n 2 [(89087,1,.n 2 [(44543,1,.n 2 [(22271,1,.n 2 [(131,1,.s),(17,1,.s)])])])])),
+  (28, some (.n 2 [(1301,1,.s)])),
+  (26, some (.n 2 [(223,1,.s),(7,1,.s)])),
+  (22, some (.n 2 [(101279,1,.n 2 [(641,1,.s)])])),
+  (22, some (.n 2 [(21859,1,.n 2 [(3643,1,.s)])])),
+  (25, some (.n 2 [(1439,1,.s)])),
+  (2, some (.n 2 [(3877889,1,.n 2 [(541,1,.s),(7,1,.s)])])),
+  (22, some (.n 2 [(96059,1,.n 2 [(48029,1,.n 2 [(12007,1,.n 2 [(29,1,.s),(23,1,.s)])])])])),
+  (25, some (.n 2 [(63541,1,.n 2 [(353,1,.s)])])),
+  (29, some (.n 2 [(359,1,.s),(211,1,.s)])),
+  (10, some (.n 2 [(580213,1,.n 2 [(227,1,.s),(71,1,.s)])])),
+  (10, some (.n 2 [(317,1,.s),(107,1,.s)])),
+  (25, some (.n 2 [(131,1,.s),(23,1,.s)])),
+  (25, some (.n 2 [(271,1,.s),(13,1,.s)])),
+  (28, some (.n 2 [(563,1,.s),(29,1,.s)])),
+  (16, some (.n 2 [(449563,1,.n 2 [(2417,1,.s)])])),
+  (31, some (.n 2 [(1063,1,.s),(59,1,.s)])),
+  (26, some (.n 2 [(1327,1,.s),(1223,1,.s)])),
+  (13, some (.n 2 [(383,1,.s),(31,1,.s)])),
+  (25, some (.n 2 [(22901,1,.n 2 [(229,1,.s)])])),
+  (27, some (.n 2 [(43,1,.s),(41,1,.s),(17,1,.s)])),
+  (22, some (.n 2 [(61729,1,.n 2 [(643,1,.s)])])),
+  (22, some (.n 2 [(2273,1,.s),(257,1,.s)])),
+  (22, some (.n 2 [(353,1,.s),(139,1,.s)])),
+  (12, some (.n 2 [(685001,1,.n 2 [(137,1,.s),(5,4,.s)])])),
+  (26, some (.n 2 [(41647,1,.n 2 [(631,1,.s)])])),
+  (29, some (.n 2 [(48371,1,.n 2 [(691,1,.s)])])),
+  (26, some (.n 2 [(1801,1,.s),(113,1,.s)])),
+  (29, some (.n 5 [(47,1,.s),(29,1,.s),(5,2,.s)])),
+  (26, some (.n 2 [(3743543,1,.n 2 [(647,1,.s),(263,1,.s)])])),
+  (26, some (.n 2 [(10009,1,.n 2 [(139,1,.s)])])),
+  (31, some (.n 2 [(2141,1,.s),(7,3,.s)])),
+  (31, some (.n 2 [(37607,1,.n 2 [(18803,1,.n 2 [(79,1,.s),(17,1,.s)])])])),
+  (16, some (.n 2 [(2719,1,.s),(83,1,.s)])),
+  (32, some (.n 2 [(1619,1,.s),(73,1,.s)])),
+  (29, some (.n 2 [(953,1,.s),(31,1,.s)])),
+  (32, some (.n 2 [(701479,1,.n 2 [(38971,1,.n 2 [(433,1,.s)])])])),
+  (32, some (.n 2 [(1831,1,.s),(601,1,.s)])),
+  (14, some (.n 2 [(1097,1,.s),(61,1,.s)])),
+  (27, some (.n 2 [(7069451,1,.n 2 [(8317,1,.s)])])),
+  (25, some (.n 2 [(24799,1,.n 2 [(4133,1,.s)])])),
+  (28, some (.n 2 [(90617,1,.n 2 [(241,1,.s),(47,1,.s)])])),
+  (32, some (.n 3 [(2389,1,.s),(13,1,.s)])),
+  (28, some (.n 2 [(800209,1,.n 2 [(5557,1,.s)])])),
+  (20, some (.n 2 [(55949,1,.n 2 [(197,1,.s),(71,1,.s)])])),
+  (16, some (.n 2 [(40123,1,.n 2 [(743,1,.s)])])),
+  (22, some (.n 2 [(3049,1,.s),(857,1,.s)])),
+  (1, some (.n 2 [(137771,1,.n 2 [(599,1,.s)])])),
+  (36, some (.n 2 [(81181,1,.n 2 [(41,1,.s),(11,1,.s)])])),
+  (19, some (.n 2 [(977,1,.s),(47,1,.s)])),
+  (34, some (.n 2 [(57149,1,.n 2 [(157,1,.s),(13,1,.s)])])),
+  (31, some (.n 2 [(36599,1,.n 2 [(631,1,.s)])])),
+  (31, some (.n 2 [(18661,1,.n 2 [(311,1,.s)])])),
+  (22, some (.n 2 [(683,1,.s),(101,1,.s)])),
+  (13, some (.n 2 [(26951,1,.n 2 [(11,1,.s),(7,2,.s)])])),
+  (19, some (.n 2 [(46933,1,.n 2 [(3911,1,.s)])])),
+  (19, some (.n 2 [(99259,1,.n 2 [(233,1,.s),(71,1,.s)])])),
+  (22, some (.n 2 [(931123,1,.n 2 [(401,1,.s),(43,1,.s)])])),
+  (31, some (.n 2 [(2473,1,.s),(199,1,.s)])),
+  (29, some (.n 2 [(510403,1,.n 2 [(331,1,.s),(257,1,.s)])])),
+  (28, some (.n 2 [(257987,1,.n 2 [(128993,1,.n 2 [(139,1,.s),(29,1,.s)])])])),
+  (32, some (.n 2 [(2309,1,.s),(251,1,.s)])),
+  (38, some (.n 2 [(3297781,1,.n 3 [(197,1,.s),(31,1,.s)])])),
+  (16, some (.n 2 [(70616993,1,.n 2 [(95947,1,.n 2 [(15991,1,.n 2 [(41,1,.s),(13,1,.s)])])])])),
+  (4, some (.n 2 [(26459,1,.n 2 [(13229,1,.n 2 [(3307,1,.s)])])])),
+  (34, some (.n 2 [(44159,1,.n 2 [(22079,1,.n 2 [(83,1,.s),(19,1,.s)])])])),
+  (31, some (.n 2 [(516283,1,.n 2 [(6619,1,.s)])])),
+  (29, some (.n 2 [(24611,1,.n 2 [(107,1,.s),(23,1,.s)])])),
+  (77, some (.n 2 [(660006661,1,.n 2 [(11000111,1,.n 2 [(9091,1,.s)])])]))
+]
+
+private def chunk2 : List (ℕ × Option PockCert) := [
+  (25, some (.n 2 [(39791,1,.n 2 [(173,1,.s),(23,1,.s)])])),
+  (25, some (.n 2 [(6917899,1,.n 2 [(2861,1,.s)])])),
+  (25, some (.n 2 [(2141,1,.s),(1823,1,.s)])),
+  (31, some (.n 2 [(19433,1,.n 2 [(347,1,.s)])])),
+  (30, some (.n 2 [(18546841,1,.n 2 [(1321,1,.s),(13,1,.s)])])),
+  (29, some (.n 2 [(9601,1,.s),(43,1,.s)])),
+  (38, some (.n 2 [(26940031,1,.n 2 [(1031,1,.s),(67,1,.s)])])),
+  (11, some (.n 3 [(881,1,.s),(79,1,.s)])),
+  (44, some (.n 2 [(32510249,1,.n 2 [(4063781,1,.n 2 [(29027,1,.n 2 [(631,1,.s)])])])])),
+  (76, some (.n 2 [(3201371,1,.n 2 [(449,1,.s),(31,1,.s)]),(20681,1,.n 2 [(47,1,.s),(11,1,.s)])])),
+  (38, some (.n 2 [(11476147,1,.n 2 [(4241,1,.s)])])),
+  (23, some (.n 2 [(14969,1,.n 2 [(1871,1,.s)]),(883,1,.s)])),
+  (35, some (.n 2 [(631,1,.s),(229,1,.s)])),
+  (25, some (.n 2 [(23333,1,.n 2 [(307,1,.s)])])),
+  (35, some (.n 2 [(2193677,1,.n 2 [(18911,1,.n 2 [(61,1,.s),(31,1,.s)])])])),
+  (35, some (.n 2 [(72313,1,.n 2 [(131,1,.s),(23,1,.s)])])),
+  (34, some (.n 2 [(6367,1,.s),(463,1,.s)])),
+  (41, some (.n 2 [(20608453,1,.n 2 [(1103,1,.s),(173,1,.s)])])),
+  (55, some (.n 2 [(10091,1,.n 2 [(1009,1,.s)]),(4001,1,.s)])),
+  (41, some (.n 2 [(460793,1,.n 2 [(241,1,.s),(239,1,.s)])])),
+  (34, some (.n 2 [(2339,1,.s),(277,1,.s)])),
+  (34, some (.n 2 [(3957013,1,.n 2 [(59,1,.s),(23,1,.s),(3,6,.s)])])),
+  (19, some (.n 2 [(4982401,1,.n 2 [(173,1,.s),(5,2,.s)])])),
+  (37, some (.n 2 [(30851,1,.n 2 [(617,1,.s)])])),
+  (38, some (.n 2 [(3593,1,.s),(47,1,.s)])),
+  (16, some (.n 2 [(1511,1,.s),(223,1,.s)])),
+  (34, some (.n 2 [(3654757,1,.n 2 [(14503,1,.n 2 [(2417,1,.s)])])])),
+  (38, some (.n 2 [(23549,1,.n 2 [(29,2,.s)])])),
+  (37, some (.n 2 [(8317,1,.s),(5591,1,.s)])),
+  (14, some (.n 2 [(27784199,1,.n 2 [(12007,1,.n 2 [(29,1,.s),(23,1,.s)])])])),
+  (14, some (.n 2 [(2633,1,.s),(37,1,.s)])),
+  (32, some (.n 2 [(463,1,.s),(199,1,.s)])),
+  (32, some (.n 2 [(2281,1,.s),(719,1,.s)])),
+  (28, some (.n 2 [(4129,1,.s),(157,1,.s)])),
+  (22, some (.n 2 [(111959509,1,.n 2 [(104831,1,.n 2 [(953,1,.s)])])])),
+  (22, some (.n 2 [(197831443,1,.n 2 [(218357,1,.n 2 [(691,1,.s)])])])),
+  (25, some (.n 2 [(4649,1,.s),(59,1,.s)])),
+  (41, some (.n 2 [(1733,1,.s),(41,1,.s)])),
+  (35, some (.n 2 [(217823,1,.n 2 [(9901,1,.s)])])),
+  (37, some (.n 2 [(3931,1,.s),(59,1,.s)])),
+  (16, some (.n 2 [(124401787,1,.n 2 [(20733631,1,.n 2 [(691121,1,.n 2 [(163,1,.s),(53,1,.s)])])])])),
+  (41, some (.n 2 [(2833,1,.s),(887,1,.s)])),
+  (43, some (.n 2 [(247780783,1,.n 2 [(509837,1,.n 2 [(647,1,.s),(197,1,.s)])])])),
+  (31, some (.n 2 [(13363879,1,.n 2 [(10657,1,.n 2 [(37,1,.s),(3,2,.s)])])])),
+  (36, some (.n 2 [(1800731,1,.n 2 [(180073,1,.n 2 [(61,1,.s),(41,1,.s)])])])),
+  (31, some (.n 2 [(4569743,1,.n 2 [(2284871,1,.n 2 [(4663,1,.s)])])])),
+  (32, some (.n 2 [(210518261,1,.n 2 [(10525913,1,.n 2 [(12071,1,.n 2 [(71,1,.s),(17,1,.s)])])])])),
+  (22, some (.n 2 [(26489,1,.n 2 [(43,1,.s),(11,1,.s)]),(1721,1,.s)])),
+  (31, some (.n 2 [(5599687,1,.n 2 [(2543,1,.s)])])),
+  (37, some (.n 2 [(1811071,1,.n 2 [(20123,1,.n 2 [(10061,1,.n 2 [(503,1,.s)])])])])),
+  (38, some (.n 2 [(120695929,1,.n 2 [(5028997,1,.n 2 [(137,1,.s),(23,1,.s)])])])),
+  (26, some (.n 2 [(4898317,1,.n 2 [(5167,1,.s)])])),
+  (41, some (.n 2 [(195893,1,.n 2 [(48973,1,.n 2 [(53,1,.s),(11,1,.s)])])])),
+  (32, some (.n 2 [(6520457,1,.n 2 [(1321,1,.s),(617,1,.s)])])),
+  (40, some (.n 2 [(19301,1,.n 2 [(193,1,.s)]),(12841,1,.n 2 [(107,1,.s),(5,1,.s)])])),
+  (31, some (.n 2 [(181,1,.s),(109,1,.s),(41,1,.s)])),
+  (37, some (.n 2 [(433783843,1,.n 2 [(72297307,1,.n 2 [(8017,1,.s),(167,1,.s)])])])),
+  (41, some (.n 2 [(22067,1,.n 2 [(59,1,.s),(17,1,.s)]),(167,1,.s)])),
+  (22, some (.n 2 [(133631,1,.n 2 [(83,1,.s),(23,1,.s)])])),
+  (34, some (.n 2 [(9491,1,.s),(439,1,.s)])),
+  (50, some (.n 2 [(24323371,1,.n 2 [(2927,1,.s),(277,1,.s)])])),
+  (37, some (.n 2 [(811,1,.s),(137,1,.s)])),
+  (37, some (.n 2 [(1327,1,.s),(47,1,.s)])),
+  (41, some (.n 2 [(86239,1,.n 2 [(1597,1,.s)])])),
+  (41, some (.n 2 [(21929,1,.n 2 [(2741,1,.s)]),(1619,1,.s)])),
+  (34, some (.n 2 [(79551809,1,.n 2 [(71,1,.s),(61,1,.s),(41,1,.s)])])),
+  (43, some (.n 2 [(17939,1,.n 2 [(8969,1,.s)]),(811,1,.s)])),
+  (34, some (.n 2 [(101999,1,.n 2 [(3923,1,.s)])])),
+  (11, some (.n 2 [(2462869,1,.n 2 [(43,2,.s)])])),
+  (38, some (.n 2 [(89107,1,.n 2 [(14851,1,.n 2 [(11,1,.s),(5,2,.s)])])])),
+  (12, some (.n 2 [(7300483013,1,.n 2 [(3098677,1,.n 2 [(997,1,.s),(37,1,.s)])])])),
+  (34, some (.n 2 [(1166763187,1,.n 2 [(64820177,1,.n 2 [(4051261,1,.n 2 [(317,1,.s),(71,1,.s)])])])])),
+  (31, some (.n 2 [(599,1,.s),(71,1,.s),(23,1,.s)])),
+  (125, some (.n 2 [(2211179088902788992979,1,.n 2 [(215687,1,.n 2 [(107843,1,.n 2 [(7703,1,.s)])]),(138959,1,.n 3 [(67,1,.s),(61,1,.s)]),(43711,1,.n 2 [(47,1,.s),(31,1,.s)])])])),
+  (62, some (.n 2 [(88224673,1,.n 2 [(11633,1,.n 2 [(727,1,.s)])])])),
+  (38, some (.n 2 [(74729,1,.n 2 [(9341,1,.s)])])),
+  (29, some (.n 2 [(42533,1,.n 2 [(31,1,.s),(7,3,.s)]),(4517,1,.s)])),
+  (43, some (.n 2 [(1226806429,1,.n 2 [(146677,1,.n 2 [(719,1,.s)])])])),
+  (16, some (.n 2 [(1489,1,.s),(1117,1,.s)])),
+  (43, some (.n 2 [(28723,1,.n 2 [(4787,1,.s)]),(11689,1,.n 2 [(487,1,.s)])])),
+  (46, some (.n 2 [(145963,1,.n 2 [(53,1,.s),(17,1,.s)])])),
+  (43, some (.n 2 [(601,1,.s),(101,1,.s),(11,1,.s)])),
+  (53, some (.n 2 [(9607849,1,.n 2 [(1279,1,.s),(313,1,.s)])])),
+  (40, some (.n 2 [(6503389,1,.n 2 [(23563,1,.n 2 [(17,1,.s),(11,1,.s)])])])),
+  (32, some (.n 2 [(39205993,1,.n 2 [(2141,1,.s),(109,1,.s)])])),
+  (37, some (.n 2 [(88883,1,.n 2 [(2339,1,.s)]),(4019,1,.s)])),
+  (35, some (.n 2 [(69756487,1,.n 2 [(2539,1,.s),(241,1,.s)])])),
+  (43, some (.n 2 [(11362639,1,.n 2 [(270539,1,.n 2 [(109,1,.s),(73,1,.s)])])])),
+  (38, some (.n 2 [(8803,1,.s),(3299,1,.s)])),
+  (11, some (.n 2 [(11928113,1,.n 2 [(106501,1,.n 2 [(71,1,.s),(5,3,.s)])])])),
+  (46, some (.n 2 [(31607,1,.n 2 [(15803,1,.n 2 [(7901,1,.s)])]),(1229,1,.s)])),
+  (32, some (.n 2 [(81097,1,.n 2 [(109,1,.s),(31,1,.s)]),(4523,1,.s)])),
+  (35, some (.n 2 [(1153241,1,.n 2 [(2621,1,.s)])])),
+  (43, some (.n 2 [(373767187,1,.n 2 [(467,1,.s),(331,1,.s)])])),
+  (41, some (.n 2 [(7052083,1,.n 2 [(263,1,.s),(109,1,.s)])])),
+  (19, some (.n 2 [(1252944533,1,.n 2 [(758441,1,.n 2 [(283,1,.s),(67,1,.s)])])])),
+  (51, some (.n 2 [(3769362053,1,.n 2 [(942340513,1,.n 2 [(9816047,1,.n 2 [(258317,1,.n 2 [(64579,1,.n 2 [(229,1,.s),(47,1,.s)])])])])])])),
+  (16, some (.n 2 [(69466459,1,.n 2 [(130087,1,.n 2 [(73,1,.s),(11,1,.s)])])])),
+  (38, some (.n 2 [(2627983,1,.n 2 [(20857,1,.n 3 [(79,1,.s),(11,1,.s)])])])),
+  (43, some (.n 2 [(66973,1,.n 2 [(5581,1,.s)]),(373,1,.s)]))
+]
+
+private def chunk3 : List (ℕ × Option PockCert) := [
+  (42, some (.n 2 [(361905721,1,.n 2 [(274171,1,.n 2 [(37,1,.s),(19,1,.s)])])])),
+  (47, some (.n 2 [(74911831,1,.n 2 [(1531,1,.s),(233,1,.s)])])),
+  (83, some (.n 2 [(672140715815441,1,.n 2 [(4539673,1,.n 2 [(21017,1,.n 2 [(71,1,.s),(37,1,.s)])]),(1201,1,.s)])])),
+  (28, some (.n 2 [(61328233,1,.n 2 [(863,1,.s),(47,1,.s)])])),
+  (28, some (.n 2 [(142382717,1,.n 2 [(12433,1,.n 2 [(37,1,.s),(7,1,.s)])])])),
+  (32, some (.n 2 [(42904921,1,.n 2 [(12329,1,.n 2 [(67,1,.s),(23,1,.s)])])])),
+  (49, some (.n 2 [(15617559791,1,.n 2 [(35933,1,.n 2 [(691,1,.s)]),(887,1,.s)])])),
+  (32, some (.n 2 [(17848595903,1,.n 2 [(1123,1,.s),(727,1,.s)])])),
+  (44, some (.n 2 [(19273,1,.n 2 [(73,1,.s),(11,1,.s)]),(3769,1,.s)])),
+  (28, some (.n 2 [(35237123,1,.n 2 [(223,1,.s),(47,1,.s)])])),
+  (41, some (.n 2 [(2648521999,1,.n 2 [(809,1,.s),(761,1,.s)])])),
+  (35, some (.n 2 [(34823111,1,.n 2 [(497473,1,.n 2 [(2591,1,.s)])])])),
+  (37, some (.n 2 [(7036681,1,.n 2 [(8377,1,.s)])])),
+  (34, some (.n 2 [(593134193,1,.n 2 [(3371,1,.s),(1571,1,.s)])])),
+  (44, some (.n 2 [(419,1,.s),(113,1,.s),(79,1,.s)])),
+  (46, some (.n 2 [(51461,1,.n 2 [(83,1,.s),(31,1,.s)]),(7529,1,.s)])),
+  (38, some (.n 2 [(39733,1,.n 2 [(43,1,.s),(11,1,.s)]),(733,1,.s)])),
+  (26, some (.n 2 [(663979,1,.n 2 [(15809,1,.n 2 [(19,1,.s),(13,1,.s)])])])),
+  (22, some (.n 2 [(17325001843,1,.n 2 [(17290421,1,.n 2 [(123503,1,.n 2 [(61751,1,.n 2 [(19,1,.s),(13,1,.s),(5,3,.s)])])])])])),
+  (44, some (.n 2 [(46021,1,.n 2 [(59,1,.s),(13,1,.s)]),(5867,1,.s)])),
+  (49, some (.n 2 [(12098479,1,.n 2 [(15161,1,.n 2 [(379,1,.s)])])])),
+  (43, some (.n 2 [(10661537413,1,.n 2 [(37379,1,.n 2 [(1699,1,.s)]),(139,1,.s)])])),
+  (22, some (.n 2 [(287093,1,.n 2 [(5521,1,.s)]),(1889,1,.s)])),
+  (56, some (.n 2 [(9196697,1,.n 2 [(1149587,1,.n 2 [(373,1,.s),(67,1,.s)])])])),
+  (43, some (.n 2 [(36413981,1,.n 2 [(1820699,1,.n 2 [(82759,1,.n 2 [(1061,1,.s)])])])])),
+  (25, some (.n 2 [(317371,1,.n 2 [(149,1,.s),(71,1,.s)]),(373,1,.s)])),
+  (47, some (.n 2 [(24549571,1,.n 2 [(6653,1,.s)])])),
+  (44, some (.n 2 [(7759987,1,.n 2 [(99487,1,.n 2 [(5527,1,.s)])])])),
+  (50, some (.n 2 [(13902943,1,.n 2 [(74747,1,.n 2 [(281,1,.s)])])])),
+  (40, some (.n 2 [(12219672541,1,.n 2 [(1373,1,.s),(211,1,.s)])])),
+  (40, some (.n 2 [(38197,1,.n 2 [(1061,1,.s)]),(131,1,.s)])),
+  (49, some (.n 2 [(17422927,1,.n 2 [(170813,1,.n 2 [(42703,1,.n 2 [(647,1,.s)])])])])),
+  (29, some (.n 2 [(31547851,1,.n 2 [(210319,1,.n 2 [(35053,1,.n 2 [(127,1,.s),(23,1,.s)])])])])),
+  (7, some (.n 2 [(225333265739,1,.n 2 [(10303,1,.n 2 [(101,1,.s),(17,1,.s)]),(8179,1,.s)])])),
+  (31, some (.n 2 [(1666409,1,.n 2 [(12253,1,.n 2 [(1021,1,.s)])])])),
+  (52, some (.n 2 [(339229393,1,.n 2 [(307273,1,.n 2 [(59,1,.s),(31,1,.s)])])])),
+  (51, some (.n 2 [(457364357,1,.n 2 [(114341089,1,.n 2 [(62687,1,.n 2 [(2411,1,.s)])])])])),
+  (46, some (.n 2 [(28378937,1,.n 2 [(122323,1,.n 2 [(37,1,.s),(29,1,.s)])])])),
+  (38, some (.n 2 [(1244999359,1,.n 2 [(88789,1,.n 2 [(151,1,.s),(7,2,.s)])])])),
+  (28, some (.n 2 [(172401347,1,.n 2 [(613,1,.s),(373,1,.s)])])),
+  (25, some (.n 2 [(1697,1,.s),(281,1,.s),(277,1,.s)])),
+  (50, some (.n 2 [(138682153,1,.n 2 [(13103,1,.n 2 [(6551,1,.s)])])])),
+  (46, some (.n 2 [(8333803,1,.n 2 [(4327,1,.s)])])),
+  (46, some (.n 2 [(421,1,.s),(109,1,.s),(53,1,.s)])),
+  (35, some (.n 2 [(3958457309,1,.n 2 [(124183,1,.n 2 [(6899,1,.s)])])])),
+  (52, some (.n 2 [(3440993,1,.n 2 [(367,1,.s),(293,1,.s)])])),
+  (50, some (.n 2 [(10151,1,.n 2 [(29,1,.s),(7,1,.s)]),(271,1,.s)])),
+  (23, some (.n 2 [(1227337,1,.n 2 [(4649,1,.s)])])),
+  (47, some (.n 2 [(7289921,1,.n 2 [(109,1,.s),(19,1,.s),(11,1,.s)])])),
+  (49, some (.n 2 [(455159,1,.n 2 [(1217,1,.s)])])),
+  (47, some (.n 2 [(108692131,1,.n 2 [(3623071,1,.n 2 [(10979,1,.n 2 [(499,1,.s)])])])])),
+  (49, some (.n 2 [(15754235593,1,.n 2 [(1020881,1,.n 2 [(1823,1,.s)])])])),
+  (40, some (.n 2 [(616829,1,.n 2 [(193,1,.s),(47,1,.s)])])),
+  (35, some (.n 2 [(93761,1,.n 2 [(293,1,.s),(5,1,.s)]),(62921,1,.n 2 [(13,1,.s),(11,2,.s)])])),
+  (50, some (.n 2 [(207338969,1,.n 2 [(11927,1,.n 2 [(89,1,.s),(67,1,.s)]),(53,1,.s)])])),
+  (47, some (.n 2 [(711933643,1,.n 2 [(807181,1,.n 2 [(1223,1,.s)])])])),
+  (55, some (.n 2 [(35317,1,.n 5 [(109,1,.s),(3,4,.s)]),(1103,1,.s)])),
+  (5, some (.n 2 [(763463357939,1,.n 2 [(381731678969,1,.n 2 [(122327,1,.n 2 [(1973,1,.s)]),(12583,1,.n 2 [(233,1,.s)])])])])),
+  (53, some (.n 2 [(1889,1,.s),(263,1,.s),(137,1,.s)])),
+  (47, some (.n 2 [(58957130437,1,.n 2 [(20386283,1,.n 2 [(439,1,.s),(107,1,.s)])])])),
+  (40, some (.n 2 [(4123089199,1,.n 2 [(47711,1,.n 2 [(367,1,.s)]),(4801,1,.s)])])),
+  (49, some (.n 2 [(1999339,1,.n 2 [(30293,1,.n 2 [(7573,1,.s)])])])),
+  (46, some (.n 2 [(23810581,1,.n 2 [(739,1,.s),(179,1,.s)])])),
+  (50, some (.n 2 [(1194293,1,.n 2 [(27143,1,.n 2 [(331,1,.s)])])])),
+  (47, some (.n 2 [(474751,1,.n 3 [(211,1,.s),(5,3,.s)]),(13687,1,.n 2 [(2281,1,.s)])])),
+  (41, some (.n 2 [(6831472619,1,.n 2 [(3415736309,1,.n 2 [(51383,1,.n 2 [(1117,1,.s)]),(16619,1,.n 2 [(1187,1,.s)])])])])),
+  (35, some (.n 2 [(10997595139,1,.n 2 [(1832932523,1,.n 2 [(3527,1,.s),(1319,1,.s)])])])),
+  (35, some (.n 2 [(224041,1,.n 2 [(1867,1,.s)]),(3329,1,.s)])),
+  (43, some (.n 2 [(1025200573,1,.n 2 [(1013,1,.s),(41,1,.s)])])),
+  (50, some (.n 2 [(175044797393,1,.n 2 [(4957091,1,.n 2 [(199,1,.s),(53,1,.s)])])])),
+  (64, some (.n 2 [(331,1,.s),(163,1,.s),(131,1,.s)])),
+  (55, some (.n 2 [(164999,1,.n 2 [(82499,1,.n 3 [(167,1,.s),(19,1,.s)])]),(22943,1,.n 2 [(11471,1,.n 3 [(37,1,.s),(31,1,.s)])])])),
+  (28, some (.n 2 [(1052851,1,.n 2 [(7019,1,.s)])])),
+  (44, some (.n 2 [(260783856323,1,.n 2 [(34761911,1,.n 2 [(3079,1,.s),(1129,1,.s)])])])),
+  (58, some (.n 2 [(133671919,1,.n 2 [(1310509,1,.n 2 [(617,1,.s),(59,1,.s)])])])),
+  (23, some (.n 2 [(763463389973,1,.n 2 [(4655264573,1,.n 2 [(183307,1,.n 2 [(223,1,.s),(137,1,.s)])])])])),
+  (49, some (.n 2 [(122527667683,1,.n 2 [(31177,1,.n 2 [(433,1,.s)]),(281,1,.s)])])),
+  (53, some (.n 2 [(318516241,1,.n 2 [(189593,1,.n 2 [(1823,1,.s)])])])),
+  (52, some (.n 2 [(5461956601,1,.n 2 [(1693,1,.s),(283,1,.s)])])),
+  (35, some (.n 2 [(4582176569,1,.n 2 [(572772071,1,.n 2 [(41177,1,.n 2 [(5147,1,.s)])])])])),
+  (26, some (.n 2 [(346621673,1,.n 2 [(26729,1,.n 2 [(257,1,.s)])])])),
+  (46, some (.n 2 [(1016282693,1,.n 2 [(3853,1,.s),(61,1,.s)])])),
+  (23, some (.n 2 [(483958751,1,.n 2 [(577,1,.s),(61,1,.s)])])),
+  (52, some (.n 2 [(907,1,.s),(347,1,.s),(139,1,.s)])),
+  (31, some (.n 2 [(3812363,1,.n 2 [(14551,1,.n 2 [(97,1,.s),(5,2,.s)])])])),
+  (44, some (.n 2 [(76473399323,1,.n 2 [(38236699661,1,.n 2 [(10303,1,.n 2 [(101,1,.s),(17,1,.s)]),(1913,1,.s)])])])),
+  (37, some (.n 2 [(1085873,1,.n 2 [(67867,1,.n 2 [(11311,1,.n 2 [(29,1,.s),(13,1,.s)])])]),(223,1,.s)])),
+  (47, some (.n 2 [(4834073,1,.n 2 [(604259,1,.n 2 [(7369,1,.s)])])])),
+  (50, some (.n 2 [(103003984529,1,.n 2 [(12647837,1,.n 2 [(11173,1,.n 2 [(19,1,.s),(7,2,.s)])])])])),
+  (52, some (.n 2 [(163403,1,.n 2 [(81701,1,.n 2 [(43,1,.s),(19,1,.s)])]),(113,1,.s)])),
+  (53, some (.n 2 [(1702643,1,.n 2 [(851321,1,.n 2 [(21283,1,.n 2 [(3547,1,.s)])])])])),
+  (32, some (.n 2 [(1742843,1,.n 2 [(199,1,.s),(151,1,.s)])])),
+  (53, some (.n 2 [(47059,1,.n 2 [(31,1,.s),(23,1,.s)]),(9787,1,.s)])),
+  (55, some (.n 2 [(4735073197,1,.n 2 [(18789973,1,.n 2 [(211,1,.s),(181,1,.s)])])])),
+  (55, some (.n 2 [(343313,1,.n 2 [(499,1,.s),(43,1,.s)]),(587,1,.s)])),
+  (41, some (.n 2 [(837276328799,1,.n 2 [(9145963,1,.n 2 [(2503,1,.s),(29,1,.s)])])])),
+  (113, some (.n 2 [(14589315429149,1,.n 2 [(1439924539,1,.n 2 [(1201,1,.s),(809,1,.s)])])])),
+  (50, some (.n 2 [(59629103,1,.n 2 [(2293427,1,.n 2 [(1146713,1,.n 2 [(20477,1,.n 2 [(5119,1,.s)])])])])])),
+  (11, some (.n 2 [(59604986323,1,.n 2 [(9275597,1,.n 2 [(210809,1,.n 2 [(2027,1,.s)])])])])),
+  (67, some (.n 2 [(106128721,1,.n 2 [(147401,1,.n 2 [(67,1,.s),(11,1,.s)])])]))
+]
+
+private def chunk4 : List (ℕ × Option PockCert) := [
+  (31, some (.n 2 [(122899039,1,.n 2 [(305719,1,.n 2 [(251,1,.s),(29,1,.s)])])])),
+  (76, some (.n 2 [(1273309065630073,1,.n 2 [(83027456027,1,.n 2 [(1121992649,1,.n 2 [(2861,1,.s),(149,1,.s)])])])])),
+  (49, some (.n 2 [(13313,1,.n 3 [(13,1,.s),(2,10,.s)]),(2543,1,.s)])),
+  (28, some (.n 2 [(124339,1,.n 2 [(53,1,.s),(23,1,.s)]),(28789,1,.n 2 [(2399,1,.s)])])),
+  (59, some (.n 2 [(881,1,.s),(811,1,.s),(277,1,.s)])),
+  (58, some (.n 2 [(93817457,1,.n 2 [(5863591,1,.n 3 [(127,1,.s),(19,1,.s),(5,1,.s)])])])),
+  (56, some (.n 2 [(13361240353,1,.n 2 [(43103,1,.n 2 [(937,1,.s)]),(3229,1,.s)])])),
+  (55, some (.n 2 [(1959283,1,.n 2 [(2791,1,.s)])])),
+  (52, some (.n 2 [(875593,1,.n 2 [(12161,1,.n 3 [(19,1,.s),(5,1,.s),(2,7,.s)])]),(4523,1,.s)])),
+  (52, some (.n 2 [(142270021,1,.n 2 [(1657,1,.s),(53,1,.s)])])),
+  (11, some (.n 2 [(9591289,1,.n 2 [(1543,1,.s),(37,1,.s)])])),
+  (62, some (.n 2 [(2107361,1,.n 2 [(13171,1,.n 2 [(439,1,.s)])]),(9631,1,.s)])),
+  (58, some (.n 2 [(2853656887,1,.n 2 [(386989,1,.n 2 [(271,1,.s),(17,1,.s)])])])),
+  (49, some (.n 2 [(1065958753,1,.n 2 [(139,1,.s),(127,1,.s),(37,1,.s)])])),
+  (47, some (.n 2 [(10384681,1,.n 2 [(86539,1,.n 2 [(14423,1,.n 2 [(7211,1,.s)])])])])),
+  (52, some (.n 3 [(1264853,1,.n 2 [(316213,1,.n 2 [(2027,1,.s)])]),(271,1,.s)])),
+  (41, some (.n 2 [(8941783,1,.n 2 [(1490297,1,.n 2 [(1741,1,.s)])])])),
+  (67, some (.n 2 [(16240751,1,.n 2 [(389,1,.s),(167,1,.s)])])),
+  (65, some (.n 2 [(429581,1,.n 3 [(457,1,.s),(47,1,.s)]),(10247,1,.n 2 [(109,1,.s)])])),
+  (5, some (.n 2 [(32213,1,.n 2 [(8053,1,.s)]),(19211,1,.n 3 [(113,1,.s),(17,1,.s)])])),
+  (59, some (.n 2 [(555696329501,1,.n 2 [(1030021,1,.n 2 [(17167,1,.n 2 [(2861,1,.s)])])])])),
+  (53, some (.n 2 [(1525217,1,.n 2 [(619,1,.s),(11,1,.s)]),(4789,1,.s)])),
+  (56, some (.n 2 [(276879353,1,.n 2 [(1116449,1,.n 2 [(251,1,.s),(139,1,.s)])])])),
+  (50, some (.n 2 [(2978267,1,.n 2 [(34631,1,.n 2 [(3463,1,.s)])])])),
+  (52, some (.n 2 [(43827391,1,.n 2 [(486971,1,.n 2 [(233,1,.s),(19,1,.s)])])])),
+  (86, some (.n 2 [(495041079401159,1,.n 2 [(24797873,1,.n 2 [(140897,1,.n 2 [(37,1,.s),(17,1,.s)])])])])),
+  (43, some (.n 2 [(8475637,1,.n 2 [(54331,1,.n 2 [(1811,1,.s)])])])),
+  (52, some (.n 2 [(367679191871,1,.n 2 [(1033,1,.s),(467,1,.s),(383,1,.s)])])),
+  (58, some (.n 2 [(193541,1,.n 2 [(9677,1,.s)]),(1061,1,.s)])),
+  (73, some (.n 2 [(112828671471667,1,.n 2 [(143547928081,1,.n 2 [(598116367,1,.n 2 [(11076229,1,.n 2 [(3457,1,.s)])])])])])),
+  (43, some (.n 2 [(3695993813441,1,.n 2 [(11549980667,1,.n 2 [(824998619,1,.n 2 [(28411,1,.n 2 [(947,1,.s)]),(14519,1,.n 2 [(61,1,.s),(17,1,.s)])])])])])),
+  (56, some (.n 2 [(225446293,1,.n 2 [(6262397,1,.n 2 [(359,1,.s),(89,1,.s)])])])),
+  (43, some (.n 2 [(1533629,1,.n 2 [(821,1,.s),(467,1,.s)]),(19937,1,.n 2 [(89,1,.s),(7,1,.s)])])),
+  (62, some (.n 2 [(3517,1,.s),(2347,1,.s)])),
+  (16, some (.n 2 [(226267,1,.n 2 [(877,1,.s)]),(613,1,.s)])),
+  (62, some (.n 2 [(241739,1,.n 2 [(557,1,.s)]),(15329,1,.n 2 [(479,1,.s)])])),
+  (55, some (.n 2 [(2265314747,1,.n 2 [(722819,1,.n 2 [(361409,1,.n 2 [(5647,1,.s)])])])])),
+  (56, some (.n 2 [(1300744013,1,.n 2 [(206993,1,.n 2 [(761,1,.s)])])])),
+  (58, some (.n 2 [(76871,1,.n 2 [(7687,1,.s)]),(3089,1,.s)])),
+  (31, some (.n 2 [(2396018281,1,.n 2 [(688511,1,.n 2 [(2221,1,.s)])])])),
+  (55, some (.n 2 [(5346605923,1,.n 2 [(12251,1,.n 2 [(7,2,.s),(5,3,.s)]),(10391,1,.n 2 [(1039,1,.s)])])])),
+  (23, some (.n 2 [(13917858641,1,.n 2 [(857011,1,.n 2 [(53,1,.s),(11,1,.s),(7,2,.s)])])])),
+  (61, some (.n 2 [(939088351741,1,.n 2 [(203265877,1,.n 2 [(81047,1,.n 2 [(827,1,.s)])])])])),
+  (37, some (.n 2 [(428731,1,.n 2 [(461,1,.s),(31,1,.s)]),(24169,1,.n 2 [(53,1,.s),(19,1,.s)])])),
+  (47, some (.n 2 [(636640362679,1,.n 2 [(1192210417,1,.n 2 [(4021,1,.s),(71,1,.s)])])])),
+  (10, some (.n 2 [(37856204327,1,.n 2 [(78539843,1,.n 2 [(39269921,1,.n 2 [(245437,1,.n 2 [(181,1,.s),(113,1,.s)])])])])])),
+  (47, some (.n 2 [(6250042123439,1,.n 2 [(70229927,1,.n 2 [(2701151,1,.n 2 [(607,1,.s),(89,1,.s)])])])])),
+  (14, some (.n 2 [(44323907,1,.n 2 [(2014723,1,.n 2 [(137,1,.s),(43,1,.s)])])])),
+  (53, some (.n 2 [(137048063,1,.n 2 [(68524031,1,.n 2 [(2657,1,.s),(2579,1,.s)])])])),
+  (56, some (.n 2 [(7847691707,1,.n 2 [(4187669,1,.n 2 [(1046917,1,.n 2 [(2237,1,.s)])])])])),
+  (49, some (.n 2 [(47371896541,1,.n 2 [(3331357,1,.n 2 [(39659,1,.n 2 [(251,1,.s)])])])])),
+  (49, some (.n 2 [(4096049821,1,.n 2 [(418819,1,.n 2 [(83,1,.s),(29,2,.s)])])])),
+  (20, some (.n 2 [(13903047091,1,.n 2 [(7129,1,.s),(233,1,.s)])])),
+  (1, some (.n 2 [(65047829383,1,.n 2 [(1213081,1,.n 2 [(919,1,.s),(11,1,.s)])])])),
+  (49, some (.n 2 [(341695483,1,.n 2 [(158633,1,.n 2 [(251,1,.s),(79,1,.s)])])])),
+  (62, some (.n 2 [(3348996817,1,.n 2 [(6342797,1,.n 2 [(1585699,1,.n 2 [(264283,1,.n 2 [(2591,1,.s)])])])])])),
+  (43, some (.n 2 [(24656473,1,.n 2 [(342451,1,.n 2 [(761,1,.s)])])])),
+  (32, some (.n 2 [(275218571,1,.n 2 [(2501987,1,.n 2 [(499,1,.s),(109,1,.s)])])])),
+  (46, some (.n 2 [(3239834113,1,.n 2 [(78121,1,.n 3 [(31,1,.s),(7,1,.s),(5,1,.s)])])])),
+  (56, some (.n 2 [(2861,1,.s),(1697,1,.s)])),
+  (50, some (.n 2 [(11760376423,1,.n 2 [(953,1,.s),(401,1,.s)])])),
+  (56, some (.n 2 [(456750241,1,.n 2 [(1231,1,.s),(773,1,.s)])])),
+  (58, some (.n 2 [(8417787976043,1,.n 2 [(85726093,1,.n 2 [(7143841,1,.n 2 [(41,1,.s),(11,2,.s)])])])])),
+  (25, some (.n 2 [(1141477,1,.n 2 [(127,1,.s),(107,1,.s)]),(4211,1,.s)])),
+  (59, some (.n 2 [(2427727,1,.n 2 [(57803,1,.n 2 [(28901,1,.n 2 [(17,2,.s)])])]),(2861,1,.s)])),
+  (49, some (.n 2 [(3245879667257,1,.n 2 [(405734958407,1,.n 2 [(2008588903,1,.n 2 [(546109,1,.n 2 [(2677,1,.s)])])])])])),
+  (113, some (.n 2 [(1869496246489,1,.n 2 [(5991975149,1,.n 2 [(14543629,1,.n 2 [(461,1,.s),(239,1,.s)])])])])),
+  (11, some (.n 2 [(10944831587,1,.n 2 [(34513,1,.n 2 [(719,1,.s)]),(12197,1,.n 2 [(3049,1,.s)])])])),
+  (64, some (.n 2 [(7739362747,1,.n 2 [(429964597,1,.n 2 [(599,1,.s),(157,1,.s)])])])),
+  (58, some (.n 2 [(2159351,1,.n 2 [(2273,1,.s)]),(10177,1,.n 2 [(53,1,.s),(3,1,.s)])])),
+  (29, some (.n 2 [(2762147,1,.n 2 [(3847,1,.s)]),(6529,1,.s)])),
+  (50, some (.n 2 [(36278953,1,.n 2 [(88919,1,.n 2 [(1933,1,.s)])])])),
+  (110, some (.n 2 [(22018901258087,1,.n 2 [(21750629,1,.n 2 [(7757,1,.s)])])])),
+  (41, some (.n 2 [(28611251,1,.n 2 [(487,1,.s),(47,1,.s)])])),
+  (40, some (.n 2 [(238591,1,.n 2 [(241,1,.s),(11,1,.s)]),(5437,1,.s)])),
+  (50, some (.n 2 [(4546742509,1,.n 2 [(1993,1,.s),(823,1,.s)])])),
+  (65, some (.n 2 [(434112949,1,.n 2 [(179,1,.s),(101,1,.s),(29,1,.s)])])),
+  (44, some (.n 2 [(306981853,1,.n 2 [(1504813,1,.n 2 [(1409,1,.s)])])])),
+  (62, some (.n 2 [(11971,1,.n 2 [(19,1,.s),(7,1,.s)]),(977,1,.s)])),
+  (32, some (.n 2 [(113178113,1,.n 2 [(13003,1,.n 2 [(197,1,.s)])])])),
+  (50, some (.n 2 [(5216115193,1,.n 2 [(62869,1,.n 2 [(31,1,.s),(13,2,.s)]),(3457,1,.s)])])),
+  (47, some (.n 2 [(112640687,1,.n 2 [(56320343,1,.n 2 [(2166167,1,.n 2 [(1083083,1,.n 2 [(541,1,.s),(13,1,.s)])])])])])),
+  (64, some (.n 2 [(81470851841,1,.n 2 [(14737,1,.n 2 [(307,1,.s)]),(617,1,.s)])])),
+  (79, some (.n 2 [(271938221,1,.n 2 [(468859,1,.n 2 [(6011,1,.s)])])])),
+  (38, some (.n 2 [(58005397,1,.n 2 [(179029,1,.n 2 [(4973,1,.s)])])])),
+  (67, some (.n 2 [(214033,1,.n 2 [(13,1,.s),(7,3,.s)]),(6653,1,.s)])),
+  (59, some (.n 2 [(26799004109,1,.n 2 [(17961799,1,.n 2 [(80909,1,.n 2 [(179,1,.s),(113,1,.s)])])])])),
+  (62, some (.n 2 [(366917,1,.n 2 [(269,1,.s),(31,1,.s)]),(15643,1,.n 2 [(79,1,.s),(11,1,.s)])])),
+  (64, some (.n 2 [(23917513,1,.n 2 [(996563,1,.n 2 [(10169,1,.n 3 [(41,1,.s),(31,1,.s)])])])])),
+  (77, some (.n 2 [(61057,1,.n 2 [(53,1,.s),(3,2,.s)]),(3967,1,.s)])),
+  (52, some (.n 2 [(428683253,1,.n 2 [(3457123,1,.n 2 [(5099,1,.s)])])])),
+  (50, some (.n 2 [(10858997,1,.n 2 [(2714749,1,.n 2 [(269,1,.s),(29,2,.s)])])])),
+  (53, some (.n 2 [(3571427,1,.n 2 [(1785713,1,.n 2 [(479,1,.s),(233,1,.s)])]),(2699,1,.s)])),
+  (61, some (.n 2 [(56773,1,.n 2 [(83,1,.s),(19,1,.s)]),(6673,1,.s)])),
+  (55, some (.n 2 [(1557622859027,1,.n 2 [(18082877,1,.n 2 [(653,1,.s),(43,1,.s)])])])),
+  (70, some (.n 2 [(2912953,1,.n 2 [(2477,1,.s)]),(36131,1,.n 2 [(3613,1,.s)])])),
+  (35, some (.n 2 [(4222859,1,.n 2 [(49103,1,.n 2 [(24551,1,.n 2 [(491,1,.s)])])]),(50539,1,.n 2 [(8423,1,.s)])])),
+  (41, some (.n 2 [(154747,1,.n 2 [(8597,1,.s)]),(1933,1,.s)])),
+  (64, some (.n 2 [(1633724461,1,.n 2 [(9076247,1,.n 2 [(156487,1,.n 2 [(2371,1,.s)])])])])),
+  (7, some (.n 2 [(333493,1,.n 2 [(27791,1,.n 2 [(397,1,.s)])]),(142369,1,.n 2 [(1483,1,.s)])]))
+]
+
+private def chunk5 : List (ℕ × Option PockCert) := [
+  (61, some (.n 2 [(43071199,1,.n 2 [(3209,1,.s),(2237,1,.s)])])),
+  (19, some (.n 2 [(6436619957,1,.n 2 [(23663,1,.n 2 [(11831,1,.n 2 [(13,2,.s)])]),(5231,1,.s)])])),
+  (41, some (.n 2 [(43717,1,.n 2 [(3643,1,.s)]),(1033,1,.s)])),
+  (23, some (.n 2 [(60098675357453,1,.n 2 [(311695721,1,.n 2 [(1113199,1,.n 2 [(185533,1,.n 2 [(15461,1,.n 2 [(773,1,.s)])])])])])])),
+  (35, some (.n 2 [(116141452769099,1,.n 2 [(1350482008943,1,.n 2 [(10748651,1,.n 2 [(19543,1,.n 2 [(3257,1,.s)])])])])])),
+  (47, some (.n 2 [(700801,1,.n 3 [(73,1,.s),(5,2,.s)]),(146933,1,.n 2 [(337,1,.s),(109,1,.s)])])),
+  (71, some (.n 2 [(3959520319,1,.n 2 [(4177,1,.s),(4051,1,.s)])])),
+  (47, some (.n 2 [(185903957,1,.n 2 [(8087,1,.s),(821,1,.s)])])),
+  (52, some (.n 2 [(40306891,1,.n 2 [(571,1,.s),(181,1,.s)])])),
+  (50, some (.n 2 [(77546515614299,1,.n 2 [(381750547,1,.n 2 [(6991,1,.s),(479,1,.s)])])])),
+  (58, some (.n 2 [(46279,1,.n 2 [(857,1,.s)]),(1607,1,.s)])),
+  (43, some (.n 2 [(9296908301413,1,.n 2 [(258247452817,1,.n 2 [(13711,1,.n 2 [(457,1,.s)]),(941,1,.s)])])])),
+  (61, some (.n 2 [(2092960477,1,.n 2 [(58137791,1,.n 2 [(14869,1,.n 2 [(59,1,.s),(7,1,.s)])])])])),
+  (53, some (.n 2 [(1079809,1,.n 5 [(37,1,.s),(19,1,.s),(3,1,.s)]),(21157,1,.n 2 [(43,1,.s),(41,1,.s)])])),
+  (35, some (.n 2 [(2670086483,1,.n 2 [(6152273,1,.n 2 [(337,1,.s),(163,1,.s)])])])),
+  (55, some (.n 2 [(96438211,1,.n 2 [(857,1,.s),(31,1,.s)])])),
+  (2, some (.n 2 [(7994999,1,.n 2 [(21377,1,.n 2 [(167,1,.s)])]),(8389,1,.s)])),
+  (58, some (.n 2 [(10301,1,.n 2 [(103,1,.s)]),(8287,1,.s)])),
+  (55, some (.n 2 [(1033652357,1,.n 2 [(461,1,.s),(389,1,.s)])])),
+  (58, some (.n 2 [(13476247,1,.n 2 [(4789,1,.s)])])),
+  (62, some (.n 2 [(78975662211221,1,.n 2 [(106723867853,1,.n 2 [(22067,1,.n 2 [(59,1,.s),(17,1,.s)]),(3259,1,.s)])])])),
+  (79, some (.n 2 [(783981343,1,.n 2 [(2339,1,.s),(2069,1,.s)])])),
+  (58, some (.n 2 [(48952254971,1,.n 2 [(2691163,1,.n 2 [(487,1,.s),(307,1,.s)])])])),
+  (56, some (.n 2 [(17842528741,1,.n 2 [(15651341,1,.n 2 [(19087,1,.n 2 [(3181,1,.s)])])])])),
+  (46, some (.n 2 [(32995367,1,.n 2 [(16497683,1,.n 2 [(8248841,1,.n 2 [(206221,1,.n 2 [(491,1,.s)])])])])])),
+  (40, some (.n 2 [(32719,1,.n 2 [(41,1,.s),(19,1,.s)]),(6361,1,.s)])),
+  (40, some (.n 2 [(91573,1,.n 2 [(587,1,.s)]),(14533,1,.n 2 [(173,1,.s)])])),
+  (70, some (.n 2 [(19255224647,1,.n 2 [(8713,1,.s),(3671,1,.s)])])),
+  (67, some (.n 2 [(134337778799489,1,.n 2 [(95410354261,1,.n 2 [(7195351,1,.n 2 [(47969,1,.n 2 [(1499,1,.s)])])])])])),
+  (44, some (.n 2 [(210577457141,1,.n 2 [(139339,1,.n 2 [(7741,1,.s)]),(97,1,.s)])])),
+  (67, some (.n 2 [(653797,1,.n 2 [(127,1,.s),(13,1,.s)]),(4919,1,.s)])),
+  (22, some (.n 2 [(13706650074241,1,.n 2 [(3319,1,.s),(2447,1,.s)])])),
+  (58, some (.n 2 [(2403076681,1,.n 2 [(117109,1,.n 2 [(3253,1,.s)])])])),
+  (53, some (.n 2 [(729018919,1,.n 2 [(1094623,1,.n 2 [(757,1,.s),(241,1,.s)])])])),
+  (56, some (.n 2 [(55584409419277,1,.n 2 [(201392787751,1,.n 2 [(3487321,1,.n 2 [(3229,1,.s)])])])])),
+  (61, some (.n 2 [(107747,1,.n 2 [(3169,1,.s)]),(7727,1,.s)])),
+  (62, some (.n 2 [(50833,1,.n 2 [(353,1,.s)]),(11059,1,.n 2 [(97,1,.s),(19,1,.s)])])),
+  (76, some (.n 2 [(6054673991,1,.n 2 [(605467399,1,.n 2 [(10223,1,.n 2 [(269,1,.s)]),(9871,1,.s)])])])),
+  (64, some (.n 2 [(58653872819,1,.n 2 [(71704001,1,.n 2 [(8963,1,.s)])])])),
+  (70, some (.n 2 [(75239,1,.n 2 [(37619,1,.n 2 [(2687,1,.s)])]),(659,1,.s)])),
+  (53, some (.n 2 [(60911581,1,.n 2 [(6079,1,.s),(167,1,.s)])])),
+  (48, some (.n 2 [(254094959,1,.n 2 [(238363,1,.n 2 [(39727,1,.n 2 [(2207,1,.s)])])])])),
+  (44, some (.n 2 [(512984449,1,.n 2 [(983,1,.s),(151,1,.s)])])),
+  (53, some (.n 2 [(29927,1,.n 2 [(1151,1,.s)]),(419,2,.s)])),
+  (98, some (.n 2 [(2889298556440313,1,.n 2 [(21244842326767,1,.n 2 [(3540807054461,1,.n 2 [(13618488671,1,.n 2 [(1361848867,1,.n 2 [(112979,1,.n 2 [(56489,1,.n 2 [(307,1,.s)])])])])])])])])),
+  (29, some (.n 2 [(367981166144833,1,.n 2 [(112739327863,1,.n 2 [(110879,1,.n 2 [(55439,1,.n 2 [(523,1,.s)])]),(563,1,.s)])])])),
+  (26, some (.n 2 [(9861244811647,1,.n 2 [(1643540801941,1,.n 2 [(4321241,1,.n 2 [(61,1,.s),(23,1,.s),(11,1,.s)])])])])),
+  (43, some (.n 2 [(3267525731,1,.n 2 [(46678939,1,.n 2 [(17327,1,.n 2 [(8663,1,.s)])])])])),
+  (127, some (.n 2 [(9296690563247,1,.n 2 [(1049524787,1,.n 2 [(168247,1,.n 2 [(719,1,.s)])])]),(72519071381,1,.n 2 [(230117,1,.n 2 [(57529,1,.n 2 [(47,1,.s),(17,1,.s)])]),(2251,1,.s)])])),
+  (68, some (.n 2 [(200083849709,1,.n 2 [(2632682233,1,.n 2 [(335459,1,.n 2 [(167729,1,.n 2 [(953,1,.s)])])])])])),
+  (65, some (.n 2 [(13279785055717,1,.n 2 [(8449829,1,.n 2 [(7853,1,.s)])])])),
+  (71, some (.n 2 [(15679,1,.n 2 [(67,1,.s),(13,1,.s)]),(1789,1,.s),(1051,1,.s)])),
+  (61, some (.n 2 [(1301728711,1,.n 2 [(9679,1,.s),(4483,1,.s)])])),
+  (68, some (.n 2 [(437719669,1,.n 2 [(36476639,1,.n 2 [(1658029,1,.n 2 [(593,1,.s),(233,1,.s)])])])])),
+  (62, some (.n 2 [(11161,1,.n 2 [(31,1,.s),(5,1,.s)]),(10301,1,.n 2 [(103,1,.s)])])),
+  (52, some (.n 2 [(364438301,1,.n 2 [(36083,1,.n 2 [(18041,1,.n 2 [(41,1,.s),(11,1,.s)])])])])),
+  (68, some (.n 2 [(1979894561,1,.n 2 [(1767763,1,.n 2 [(109,1,.s),(53,1,.s)])])])),
+  (43, some (.n 2 [(10075411,1,.n 2 [(111949,1,.n 2 [(491,1,.s)])]),(12743,1,.n 2 [(277,1,.s)])])),
+  (23, some (.n 2 [(53770009,1,.n 2 [(3329,1,.s),(673,1,.s)]),(25933,1,.n 2 [(2161,1,.s)])])),
+  (64, some (.n 2 [(1219877,1,.n 2 [(2293,1,.s)]),(142067,1,.n 2 [(283,1,.s),(251,1,.s)])])),
+  (44, some (.n 2 [(30665129829731,1,.n 2 [(715357,1,.n 2 [(641,1,.s),(31,1,.s)]),(389699,1,.n 2 [(719,1,.s)])])])),
+  (59, some (.n 2 [(486643,1,.n 2 [(367,1,.s),(17,1,.s)]),(16231,1,.n 2 [(541,1,.s)])])),
+  (25, some (.n 2 [(999953,1,.n 2 [(62497,1,.n 7 [(31,1,.s),(7,1,.s),(3,2,.s)])]),(613,1,.s)])),
+  (32, some (.n 2 [(314939289563,1,.n 2 [(932761,1,.n 2 [(2591,1,.s)])])])),
+  (58, some (.n 2 [(4134499,1,.n 2 [(983,1,.s),(701,1,.s)]),(34183,1,.n 2 [(211,1,.s)])])),
+  (106, some (.n 2 [(1856376451929863,1,.n 2 [(4038919921,1,.n 2 [(4027,1,.s),(199,1,.s)])])])),
+  (68, some (.n 2 [(16819549,1,.n 2 [(1401629,1,.n 2 [(281,1,.s),(43,1,.s)])]),(1774921,1,.n 2 [(2113,1,.s)])])),
+  (52, some (.n 2 [(3677765323,1,.n 2 [(169373,1,.n 3 [(263,1,.s),(23,1,.s)])])])),
+  (52, some (.n 2 [(38190077437,1,.n 2 [(454643779,1,.n 2 [(75773963,1,.n 2 [(15173,1,.n 2 [(3793,1,.s)])])])])])),
+  (29, some (.n 2 [(229537333,1,.n 3 [(709,1,.s),(23,2,.s)])])),
+  (59, some (.n 2 [(3350911,1,.n 2 [(111697,1,.n 3 [(179,1,.s),(13,1,.s)])]),(22147,1,.n 2 [(3691,1,.s)])])),
+  (28, some (.n 2 [(22484437,1,.n 2 [(11087,1,.n 2 [(241,1,.s)])]),(74297,1,.n 2 [(251,1,.s),(37,1,.s)])])),
+  (67, some (.n 2 [(48368279903,1,.n 2 [(4025993,1,.n 2 [(503249,1,.n 2 [(443,1,.s),(71,1,.s)])])])])),
+  (46, some (.n 2 [(32213,1,.n 2 [(8053,1,.s)]),(13297,1,.n 2 [(277,1,.s)])])),
+  (59, some (.n 2 [(7504914797,1,.n 2 [(25701763,1,.n 2 [(91141,1,.n 2 [(31,1,.s),(7,2,.s)])])])])),
+  (59, some (.n 2 [(13903,1,.n 2 [(331,1,.s)]),(3881,1,.s)])),
+  (70, some (.n 2 [(28528702233329,1,.n 2 [(285979,1,.n 2 [(619,1,.s)]),(6829,1,.s)])])),
+  (65, some (.n 2 [(2683529,1,.n 2 [(3769,1,.s)]),(145777,1,.n 2 [(3037,1,.s)])])),
+  (52, some (.n 2 [(34796719007789,1,.n 2 [(8699179751947,1,.n 2 [(483287763997,1,.n 2 [(57616567,1,.n 2 [(1597,1,.s),(859,1,.s)])])])])])),
+  (142, some (.n 2 [(165286167779,1,.n 2 [(1758363487,1,.n 2 [(26641871,1,.n 2 [(2664187,1,.n 2 [(277,1,.s),(229,1,.s)])])])]),(13499644693,1,.n 2 [(37019,1,.n 2 [(223,1,.s)]),(30389,1,.n 2 [(107,1,.s),(71,1,.s)])])])),
+  (68, some (.n 2 [(101638462283,1,.n 2 [(52991899,1,.n 2 [(8831983,1,.n 2 [(3221,1,.s)])])])])),
+  (67, some (.n 2 [(170491476877,1,.n 2 [(69988291,1,.n 2 [(3209,1,.s),(727,1,.s)])])])),
+  (68, some (.n 2 [(38488624247,1,.n 2 [(598151,1,.n 2 [(1709,1,.s)])])])),
+  (62, some (.n 2 [(128096667827,1,.n 2 [(261167,1,.n 2 [(1949,1,.s)]),(569,1,.s)])])),
+  (68, some (.n 2 [(826406381,1,.n 2 [(2430607,1,.n 2 [(229,1,.s),(61,1,.s)])])])),
+  (58, some (.n 2 [(1642909,1,.n 2 [(4721,1,.s)]),(6173,1,.s)])),
+  (43, some (.n 2 [(341622691846549,1,.n 2 [(363671359,1,.n 2 [(477259,1,.n 2 [(4679,1,.s)])])])])),
+  (59, some (.n 2 [(1207403,1,.n 2 [(86243,1,.n 2 [(107,1,.s),(31,1,.s)])]),(90071,1,.n 2 [(9007,1,.s)])])),
+  (52, some (.n 2 [(105033109251197,1,.n 2 [(17778115987,1,.n 2 [(2963019331,1,.n 2 [(291349,1,.n 2 [(8093,1,.s)])])])])])),
+  (38, some (.n 2 [(422069,1,.n 2 [(105517,1,.n 2 [(977,1,.s)])]),(18133,1,.n 2 [(1511,1,.s)])])),
+  (92, some (.n 2 [(167880346141,1,.n 2 [(1904701,1,.n 2 [(907,1,.s),(7,1,.s)])])])),
+  (68, some (.n 2 [(2703221009431,1,.n 2 [(4976383,1,.n 2 [(15649,1,.n 2 [(163,1,.s)])])])])),
+  (59, some (.n 2 [(2494764889,1,.n 2 [(28723,1,.n 2 [(4787,1,.s)]),(47,1,.s)])])),
+  (70, some (.n 2 [(4662703512377,1,.n 2 [(2438071,1,.n 2 [(449,1,.s),(181,1,.s)])])])),
+  (29, some (.n 2 [(421670756899339,1,.n 2 [(103793477,1,.n 2 [(98663,1,.n 2 [(49331,1,.n 2 [(4933,1,.s)])])])])])),
+  (71, some (.n 2 [(1557318125653,1,.n 2 [(69899,1,.n 2 [(34949,1,.n 2 [(8737,1,.s)])]),(907,1,.s)])])),
+  (200, some (.n 2 [(82577461239902653,1,.n 2 [(1572271,1,.n 2 [(7487,1,.s)]),(980677,1,.n 2 [(27241,1,.n 2 [(227,1,.s)])])]),(727777,1,.n 2 [(19,2,.s),(7,1,.s)])])),
+  (47, some (.n 2 [(14791468233023,1,.n 2 [(3406602541,1,.n 2 [(469229,1,.n 2 [(117307,1,.n 2 [(19,1,.s),(7,3,.s)])])])])])),
+  (52, some (.n 2 [(79080947478619,1,.n 2 [(13180157913103,1,.n 2 [(27806240323,1,.n 2 [(139409,1,.n 2 [(8713,1,.s)]),(1583,1,.s)])])])])),
+  (68, some (.n 2 [(12636727,1,.n 2 [(4027,1,.s)]),(361843,1,.n 2 [(4639,1,.s)])]))
+]
+
+private def chunk6 : List (ℕ × Option PockCert) := [
+  (67, some (.n 2 [(13139573,1,.n 2 [(971,1,.s),(199,1,.s)]),(10080353,1,.n 2 [(315011,1,.n 2 [(109,1,.s),(17,2,.s)])])])),
+  (56, some (.n 2 [(1674865601,1,.n 2 [(1046791,1,.n 2 [(3877,1,.s)])])])),
+  (67, some (.n 2 [(2581441,1,.n 2 [(2689,1,.s)]),(853,1,.s)])),
+  (44, some (.n 2 [(40856872614983,1,.n 2 [(12080683801,1,.n 2 [(6711491,1,.n 2 [(7541,1,.s)])])])])),
+  (73, some (.n 2 [(587693,1,.n 2 [(151,1,.s),(139,1,.s)]),(2791,1,.s)])),
+  (22, some (.n 2 [(1789252431537733,1,.n 2 [(3042946312139,1,.n 2 [(140191,1,.n 2 [(4673,1,.s)]),(96043,1,.n 2 [(16007,1,.n 2 [(151,1,.s)])])])])])),
+  (64, some (.n 2 [(662055669090197,1,.n 2 [(47313983,1,.n 2 [(22769,1,.n 2 [(1423,1,.s)])])])])),
+  (73, some (.n 2 [(1018247,1,.n 2 [(509123,1,.n 2 [(3067,1,.s)])]),(4721,1,.s)])),
+  (64, some (.n 2 [(1186822478423,1,.n 2 [(115968583,1,.n 2 [(137,1,.s),(41,1,.s),(37,1,.s)])])])),
+  (26, some (.n 2 [(93140231,1,.n 2 [(9314023,1,.n 2 [(1552337,1,.n 2 [(97021,1,.n 2 [(11,1,.s),(7,2,.s)])])])]),(286721,1,.n 11 [(7,1,.s),(5,1,.s),(2,13,.s)])])),
+  (32, some (.n 2 [(11222078473,1,.n 2 [(4723097,1,.n 2 [(193,1,.s),(23,1,.s)])])])),
+  (68, some (.n 2 [(32400803,1,.n 2 [(2621,1,.s),(883,1,.s)]),(1657,1,.s)])),
+  (32, some (.n 2 [(215859869,1,.n 2 [(60703,1,.n 2 [(151,1,.s),(67,1,.s)])])])),
+  (47, some (.n 2 [(4088873,1,.n 2 [(511109,1,.n 2 [(9829,1,.s)])]),(1981247,1,.n 2 [(18691,1,.n 2 [(89,1,.s),(7,1,.s)])])])),
+  (61, some (.n 2 [(460806061,1,.n 2 [(1249,1,.s),(43,1,.s)])])),
+  (79, some (.n 2 [(801467969,1,.n 2 [(1788991,1,.n 2 [(1217,1,.s),(7,2,.s)])])])),
+  (23, some (.n 2 [(188231872817,1,.n 2 [(69612379,1,.n 2 [(1054733,1,.n 2 [(271,1,.s),(139,1,.s)])])])])),
+  (41, some (.n 2 [(25054109,1,.n 2 [(6263527,1,.n 2 [(1043921,1,.n 2 [(13049,1,.n 2 [(233,1,.s)])])])]),(11537749,1,.n 2 [(2273,1,.s),(47,1,.s)])])),
+  (70, some (.n 2 [(392327347,1,.n 2 [(208907,1,.n 2 [(1559,1,.s)])])])),
+  (58, some (.n 2 [(368861246797,1,.n 2 [(4391205319,1,.n 2 [(81318617,1,.n 2 [(25997,1,.n 2 [(97,1,.s),(67,1,.s)])])])])])),
+  (22, some (.n 2 [(2563044101,1,.n 2 [(65551,1,.n 2 [(23,1,.s),(19,1,.s)])])])),
+  (70, some (.n 2 [(48759419129,1,.n 2 [(289559,1,.n 2 [(144779,1,.n 2 [(379,1,.s),(191,1,.s)])])])])),
+  (97, some (.n 2 [(6356081,1,.n 2 [(79451,1,.n 3 [(227,1,.s),(7,1,.s)])]),(2666101,1,.n 2 [(8887,1,.s)])])),
+  (70, some (.n 2 [(17382763,1,.n 2 [(761,1,.s),(47,1,.s)]),(242399,1,.n 2 [(9323,1,.s)])])),
+  (59, some (.n 2 [(4708709,1,.n 2 [(3373,1,.s)]),(28517,1,.n 2 [(7129,1,.s)])])),
+  (49, some (.n 2 [(279693301,1,.n 2 [(49069,1,.n 2 [(47,1,.s),(29,1,.s)])])])),
+  (35, some (.n 2 [(3980601286661401,1,.n 2 [(6634335477769,1,.n 2 [(1481,1,.s),(103,1,.s),(67,1,.s)])])])),
+  (61, some (.n 2 [(17024064587,1,.n 2 [(139541513,1,.n 2 [(1585699,1,.n 2 [(264283,1,.n 2 [(2591,1,.s)])])])])])),
+  (65, some (.n 2 [(286366967867,1,.n 2 [(844297,1,.n 2 [(277,1,.s),(127,1,.s)])])])),
+  (67, some (.n 2 [(321429617,1,.n 2 [(427433,1,.n 2 [(101,1,.s),(23,2,.s)])])])),
+  (55, some (.n 2 [(8510803269119,1,.n 2 [(4255401634559,1,.n 2 [(11442143,1,.n 2 [(853,1,.s),(353,1,.s)])])])])),
+  (37, some (.n 2 [(25528116149,1,.n 2 [(6382029037,1,.n 2 [(531835753,1,.n 2 [(6007,1,.s),(31,1,.s)])])])])),
+  (53, some (.n 2 [(13676723,1,.n 2 [(37781,1,.n 2 [(1889,1,.s)])]),(36433,1,.n 2 [(23,1,.s),(11,1,.s)])])),
+  (71, some (.n 2 [(5539122009067,1,.n 2 [(18587533,1,.n 2 [(1548961,1,.n 2 [(461,1,.s),(7,1,.s)])])])])),
+  (62, some (.n 2 [(468781566731,1,.n 2 [(10929857,1,.n 2 [(787,1,.s),(31,1,.s)])])])),
+  (55, some (.n 2 [(2700542209,1,.n 2 [(2273,1,.s),(17,1,.s),(13,1,.s)])])),
+  (61, some (.n 2 [(554903456399,1,.n 2 [(277451728199,1,.n 2 [(34631,1,.n 2 [(3463,1,.s)]),(167,1,.s)])])])),
+  (37, some (.n 2 [(54634822999,1,.n 2 [(2101501,1,.n 2 [(467,1,.s),(5,3,.s)])])])),
+  (32, some (.n 2 [(943511,1,.n 2 [(94351,1,.n 2 [(37,1,.s),(17,1,.s)])]),(30841,1,.n 2 [(257,1,.s)])])),
+  (53, some (.n 2 [(653421254569,1,.n 2 [(96911,1,.n 2 [(881,1,.s)]),(563,1,.s)])])),
+  (67, some (.n 2 [(13285051981,1,.n 2 [(221417533,1,.n 2 [(878641,1,.n 2 [(523,1,.s),(7,1,.s)])])])])),
+  (55, some (.n 2 [(750412361,1,.n 2 [(18760309,1,.n 2 [(223337,1,.n 2 [(27917,1,.n 2 [(997,1,.s)])])])])])),
+  (58, some (.n 2 [(4518881,1,.n 2 [(463,1,.s),(61,1,.s)]),(719,1,.s)])),
+  (67, some (.n 2 [(14378981387,1,.n 2 [(4914211,1,.n 2 [(3343,1,.s)])])])),
+  (74, some (.n 2 [(94788149,1,.n 2 [(37201,1,.n 3 [(31,1,.s),(5,2,.s)])]),(3917,1,.s)])),
+  (94, some (.n 2 [(179455780353522163,1,.n 2 [(1583088801439,1,.n 2 [(263848133573,1,.n 2 [(90703,1,.n 2 [(5039,1,.s)]),(15473,1,.n 2 [(967,1,.s)])])])])])),
+  (62, some (.n 2 [(887663107,1,.n 2 [(4483147,1,.n 2 [(7703,1,.s)])])])),
+  (71, some (.n 2 [(7817869,1,.n 2 [(217163,1,.n 2 [(9871,1,.s)])]),(400457,1,.n 2 [(7151,1,.s)])])),
+  (55, some (.n 2 [(475270344190777,1,.n 2 [(5336381,1,.n 3 [(811,1,.s),(47,1,.s)]),(571,1,.s)])])),
+  (73, some (.n 2 [(566713229143,1,.n 2 [(127189,1,.n 2 [(3533,1,.s)]),(1723,1,.s)])])),
+  (52, some (.n 2 [(96801427,1,.n 2 [(227,1,.s),(149,1,.s)]),(69313,1,.n 2 [(19,2,.s)])])),
+  (71, some (.n 2 [(593129099971,1,.n 2 [(1149943,1,.n 2 [(191657,1,.n 2 [(23957,1,.n 2 [(113,1,.s),(53,1,.s)])])])])])),
+  (31, some (.n 2 [(480373,1,.n 2 [(40031,1,.n 2 [(4003,1,.s)])]),(409043,1,.n 2 [(204521,1,.n 2 [(5113,1,.s)])])])),
+  (28, some (.n 2 [(37044323,1,.n 2 [(2646023,1,.n 2 [(2833,1,.s)])]),(9709621,1,.n 2 [(3947,1,.s)])])),
+  (62, some (.n 2 [(2160824200433,1,.n 2 [(275053997,1,.n 2 [(4451,1,.s),(2207,1,.s)])])])),
+  (46, some (.n 2 [(49275454786213,1,.n 2 [(110209289,1,.n 2 [(1968023,1,.n 2 [(8269,1,.s)])])])])),
+  (88, some (.n 2 [(878419,1,.n 2 [(16267,1,.n 2 [(2711,1,.s)])]),(16963,1,.n 2 [(257,1,.s)])])),
+  (34, some (.n 2 [(37221932979809849,1,.n 2 [(88129739,1,.n 2 [(454277,1,.n 2 [(337,2,.s)])]),(52794229,1,.n 2 [(41117,1,.n 2 [(541,1,.s)])])])])),
+  (121, some (.n 2 [(5824582239253150939,1,.n 2 [(841291472759,1,.n 2 [(181234699,1,.n 2 [(30205783,1,.n 2 [(88321,1,.n 2 [(23,1,.s),(5,1,.s),(3,1,.s)])])])])])])),
+  (58, some (.n 2 [(6177189817,1,.n 2 [(8389,1,.s),(487,1,.s)])])),
+  (76, some (.n 2 [(27226212588623,1,.n 2 [(202343,1,.n 2 [(149,1,.s),(97,1,.s)]),(11351,1,.n 2 [(227,1,.s)])])])),
+  (62, some (.n 2 [(2592871737037,1,.n 2 [(30867520679,1,.n 2 [(376433179,1,.n 2 [(3181,1,.s),(163,1,.s)])])])])),
+  (73, some (.n 2 [(72102950693,1,.n 2 [(107599,1,.n 2 [(227,1,.s),(79,1,.s)]),(719,1,.s)])])),
+  (65, some (.n 2 [(93128993,1,.n 2 [(197,1,.s),(79,1,.s)]),(521,1,.s)])),
+  (25, some (.n 2 [(7632075963037,1,.n 2 [(90858047179,1,.n 2 [(334423,1,.n 2 [(563,1,.s),(11,1,.s)])])])])),
+  (31, some (.n 2 [(9110340592846489,1,.n 2 [(120338791,1,.n 2 [(28051,1,.n 2 [(17,1,.s),(11,1,.s)])])])])),
+  (62, some (.n 2 [(11161632649,1,.n 2 [(20220349,1,.n 2 [(31793,1,.n 2 [(1987,1,.s)])])])])),
+  (25, some (.n 2 [(46244400168919,1,.n 2 [(172643,1,.n 2 [(2333,1,.s)]),(1777,1,.s)])])),
+  (74, some (.n 2 [(1546393199107,1,.n 2 [(399151,1,.n 2 [(887,1,.s)]),(92243,1,.n 2 [(2713,1,.s)])])])),
+  (46, some (.n 2 [(13958383,1,.n 2 [(16981,1,.n 2 [(283,1,.s)])]),(584917,1,.n 2 [(617,1,.s),(79,1,.s)])])),
+  (13, some (.n 2 [(24166473375211207,1,.n 2 [(135948478163,1,.n 2 [(1877171,1,.n 2 [(6473,1,.s)])])])])),
+  (73, some (.n 2 [(650129343289373,1,.n 2 [(1157711,1,.n 2 [(115771,1,.n 2 [(227,1,.s),(17,1,.s)])]),(82729,1,.n 2 [(383,1,.s)])])])),
+  (59, some (.n 2 [(281438000560193,1,.n 2 [(628209822679,1,.n 2 [(24379,1,.n 2 [(239,1,.s)]),(23993,1,.n 2 [(2999,1,.s)])])])])),
+  (53, some (.n 2 [(2392826875653121,1,.n 2 [(299007677,1,.n 2 [(6795629,1,.n 2 [(8369,1,.s)])])])])),
+  (53, some (.n 2 [(17604400909,1,.n 2 [(351217,1,.n 3 [(271,1,.s),(3,4,.s)])])])),
+  (76, some (.n 2 [(2410124999,1,.n 2 [(1205062499,1,.n 2 [(31712171,1,.n 2 [(19697,1,.n 2 [(1231,1,.s)])])])])])),
+  (38, some (.n 2 [(485819,1,.n 2 [(541,1,.s),(449,1,.s)]),(823,1,.s)])),
+  (69, some (.n 2 [(89171933,1,.n 2 [(37217,1,.n 2 [(1163,1,.s)])]),(313087,1,.n 2 [(52181,1,.n 2 [(2609,1,.s)])])])),
+  (1, some (.n 2 [(4497323179,1,.n 2 [(749553863,1,.n 2 [(1555091,1,.n 2 [(155509,1,.n 2 [(12959,1,.n 2 [(31,1,.s),(19,1,.s)])])])])])])),
+  (73, some (.n 2 [(73950931,1,.n 2 [(821677,1,.n 2 [(68473,1,.n 2 [(317,1,.s)])])]),(11443,1,.n 2 [(1907,1,.s)])])),
+  (55, some (.n 2 [(9981334853538221,1,.n 2 [(387977,1,.n 2 [(48497,1,.n 2 [(433,1,.s)])]),(7283,1,.s)])])),
+  (59, some (.n 2 [(280380817,1,.n 2 [(67141,1,.n 2 [(373,1,.s)])])])),
+  (67, some (.n 2 [(1917615017777,1,.n 2 [(163567,1,.n 2 [(233,1,.s),(13,1,.s)]),(2341,1,.s)])])),
+  (77, some (.n 2 [(829097057,1,.n 2 [(25909283,1,.n 2 [(19079,1,.n 2 [(9539,1,.s)])])])])),
+  (50, some (.n 2 [(54662057627450321,1,.n 2 [(13762124521,1,.n 2 [(383,1,.s),(277,1,.s),(47,1,.s)])])])),
+  (64, some (.n 2 [(1652848242449923,1,.n 2 [(13117843194047,1,.n 2 [(1074000589,1,.n 2 [(44683,1,.n 2 [(677,1,.s)])])])])])),
+  (62, some (.n 2 [(128516409314317,1,.n 2 [(21283739,1,.n 2 [(7489,1,.s)])])])),
+  (91, some (.n 2 [(522438102700214339,1,.n 2 [(453239,1,.n 3 [(167,1,.s),(59,1,.s)]),(67211,1,.n 2 [(47,1,.s),(13,1,.s)])])])),
+  (50, some (.n 2 [(10468263411604301,1,.n 2 [(5509612321897,1,.n 2 [(341110223,1,.n 2 [(2441,1,.s),(653,1,.s)])])])])),
+  (89, some (.n 2 [(2702197,1,.n 2 [(10723,1,.n 2 [(1787,1,.s)])]),(67021,1,.n 2 [(1117,1,.s)])])),
+  (1, some (.n 2 [(290447,1,.n 2 [(11171,1,.n 2 [(1117,1,.s)])]),(3571,1,.s)])),
+  (89, some (.n 2 [(5957825092570817,1,.n 2 [(93091017071419,1,.n 2 [(9229726063,1,.n 2 [(13577,1,.n 2 [(1697,1,.s)]),(12589,1,.n 2 [(1049,1,.s)])])])])])),
+  (61, some (.n 2 [(81606786629,1,.n 2 [(228593,1,.n 2 [(157,1,.s),(13,1,.s)]),(2879,1,.s)])])),
+  (70, some (.n 2 [(13130409768239,1,.n 2 [(544333379,1,.n 2 [(4461749,1,.n 2 [(151,1,.s),(89,1,.s)])])])])),
+  (67, some (.n 2 [(6262107179749,1,.n 2 [(74548894997,1,.n 2 [(16091,1,.n 2 [(1609,1,.s)]),(1277,1,.s)])])])),
+  (91, some (.n 2 [(2090329,1,.n 2 [(347,1,.s),(251,1,.s)]),(128147,1,.n 2 [(3769,1,.s)])])),
+  (58, some (.n 2 [(1327426223,1,.n 2 [(1204561,1,.n 2 [(239,1,.s),(7,1,.s)])])])),
+  (73, some (.n 2 [(561470593,1,.n 2 [(1462163,1,.n 2 [(56237,1,.n 2 [(827,1,.s)])])])])),
+  (73, some (.n 2 [(65789,1,.n 2 [(16447,1,.n 2 [(2741,1,.s)])]),(20983,1,.n 2 [(269,1,.s)])])),
+  (55, some (.n 2 [(288816593101,1,.n 2 [(570671,1,.n 2 [(383,1,.s),(149,1,.s)])])]))
+]
+
+private def chunk7 : List (ℕ × Option PockCert) := [
+  (38, some (.n 2 [(3564193,1,.n 2 [(271,1,.s),(137,1,.s)]),(170557,1,.n 2 [(233,1,.s),(61,1,.s)])])),
+  (47, some (.n 2 [(96239257696171,1,.n 2 [(75309887,1,.n 2 [(1093,1,.s),(733,1,.s)])])])),
+  (76, some (.n 2 [(1342118419,1,.n 2 [(1171133,1,.n 2 [(2591,1,.s)])])])),
+  (29, some (.n 2 [(371887000151759,1,.n 2 [(291905023667,1,.n 2 [(1191031,1,.n 2 [(37,2,.s)])])])])),
+  (82, some (.n 2 [(1597344571,1,.n 2 [(45161,1,.n 2 [(1129,1,.s)])])])),
+  (50, some (.n 2 [(71252791,1,.n 2 [(2441,1,.s),(139,1,.s)]),(12967,1,.n 2 [(2161,1,.s)])])),
+  (68, some (.n 2 [(353929,1,.n 2 [(14747,1,.n 2 [(101,1,.s),(73,1,.s)])]),(28687,1,.n 2 [(683,1,.s)])])),
+  (80, some (.n 2 [(26997204953,1,.n 2 [(200003,1,.n 2 [(9091,1,.s)])])])),
+  (50, some (.n 2 [(10312681,1,.n 2 [(12277,1,.n 2 [(31,1,.s),(11,1,.s)])]),(233,2,.s)])),
+  (52, some (.n 2 [(224267,1,.n 2 [(193,1,.s),(83,1,.s)]),(11681,1,.n 2 [(73,1,.s),(5,1,.s)])])),
+  (55, some (.n 2 [(33909715163,1,.n 2 [(186709,1,.n 2 [(15559,1,.n 2 [(2593,1,.s)])])])])),
+  (59, some (.n 2 [(42025391,1,.n 2 [(4603,1,.s),(83,1,.s)]),(113797,1,.n 2 [(109,1,.s),(29,1,.s)])])),
+  (56, some (.n 2 [(437201,1,.n 2 [(1093,1,.s)]),(61261,1,.n 2 [(1021,1,.s)])])),
+  (79, some (.n 2 [(27536669,1,.n 2 [(404951,1,.n 2 [(89,1,.s),(13,1,.s)])]),(212161,1,.n 2 [(17,1,.s),(13,1,.s),(5,1,.s)])])),
+  (53, some (.n 2 [(6925788143674861,1,.n 2 [(11903661173,1,.n 2 [(5119,1,.s),(227,1,.s)])])])),
+  (37, some (.n 2 [(94924118167139,1,.n 2 [(88919,1,.n 2 [(1933,1,.s)]),(563,1,.s)])])),
+  (68, some (.n 2 [(113116247,1,.n 2 [(56558123,1,.n 2 [(11867,1,.n 2 [(349,1,.s)])])]),(87629,1,.n 2 [(1153,1,.s)])])),
+  (55, some (.n 2 [(428119577,1,.n 2 [(31277,1,.n 2 [(1117,1,.s)])]),(38333,1,.n 2 [(37,2,.s)])])),
+  (65, some (.n 2 [(22160218391,1,.n 2 [(5526239,1,.n 2 [(2763119,1,.n 2 [(1381559,1,.n 2 [(2549,1,.s)])])])])])),
+  (65, some (.n 2 [(36352756565929603,1,.n 2 [(33390361,1,.n 2 [(719,1,.s),(43,1,.s)]),(20161483,1,.n 2 [(305477,1,.n 2 [(76369,1,.n 2 [(43,1,.s),(37,1,.s)])])])])])),
+  (79, some (.n 2 [(838153,1,.n 2 [(1663,1,.s)]),(557371,1,.n 3 [(563,1,.s),(11,1,.s)])])),
+  (79, some (.n 2 [(101988251269699,1,.n 2 [(16998041878283,1,.n 2 [(8499020939141,1,.n 2 [(424951046957,1,.n 2 [(1256107,1,.n 2 [(7219,1,.s)])])])])])])),
+  (20, some (.n 2 [(268853548906001,1,.n 2 [(34144469,1,.n 2 [(1103,1,.s),(109,1,.s)])])])),
+  (73, some (.n 2 [(22901029,1,.n 2 [(22993,1,.n 2 [(479,1,.s)])]),(329993,1,.n 2 [(167,1,.s),(19,1,.s)])])),
+  (77, some (.n 2 [(12358915183,1,.n 2 [(686606399,1,.n 2 [(896353,1,.n 2 [(9337,1,.s)])])])])),
+  (74, some (.n 2 [(868116957769703,1,.n 2 [(167365463,1,.n 2 [(7607521,1,.n 2 [(587,1,.s),(5,1,.s)])])])])),
+  (80, some (.n 2 [(2984797841,1,.n 2 [(37309973,1,.n 2 [(190357,1,.n 2 [(547,1,.s)])])])])),
+  (110, some (.n 2 [(4109437845238961593,1,.n 2 [(90926113,1,.n 2 [(15527,1,.n 2 [(1109,1,.s)])]),(635981,1,.n 2 [(31799,1,.n 2 [(1223,1,.s)])])])])),
+  (43, some (.n 2 [(8989639,1,.n 2 [(30577,1,.n 2 [(13,1,.s),(7,2,.s)])]),(390739,1,.n 2 [(65123,1,.n 2 [(32561,1,.n 2 [(37,1,.s),(11,1,.s)])])])])),
+  (74, some (.n 2 [(570319177243,1,.n 2 [(103171,1,.n 2 [(181,1,.s),(19,1,.s)]),(13751,1,.n 5 [(11,1,.s),(5,4,.s)])])])),
+  (40, some (.n 2 [(4895671495669,1,.n 2 [(1111639,1,.n 2 [(16843,1,.n 2 [(401,1,.s)])]),(367001,1,.n 2 [(367,1,.s),(5,3,.s)])])])),
+  (43, some (.n 2 [(15627472194827,1,.n 2 [(432007,1,.n 2 [(809,1,.s)]),(9719,1,.s)])])),
+  (53, some (.n 2 [(16990726717005227,1,.n 2 [(292943564086297,1,.n 2 [(4547,1,.s),(3163,1,.s),(239,1,.s)])])])),
+  (64, some (.n 2 [(356784961439,1,.n 2 [(178392480719,1,.n 2 [(117828587,1,.n 2 [(2561491,1,.n 2 [(179,1,.s),(53,1,.s)])])])])])),
+  (38, some (.n 2 [(66821708791,1,.n 2 [(742463431,1,.n 2 [(24748781,1,.n 2 [(176777,1,.n 2 [(1163,1,.s)])])])])])),
+  (67, some (.n 2 [(10041517,1,.n 2 [(853,1,.s),(109,1,.s)]),(6469,1,.s)])),
+  (11, some (.n 2 [(11953077709421,1,.n 2 [(8187039527,1,.n 2 [(27473287,1,.n 2 [(97423,1,.n 2 [(1249,1,.s)])])])])])),
+  (76, some (.n 2 [(1079427095399,1,.n 2 [(235307,1,.n 2 [(4057,1,.s)]),(134921,1,.n 2 [(3373,1,.s)])])])),
+  (23, some (.n 2 [(140537190335211413,1,.n 2 [(9646261243,1,.n 2 [(3089,1,.s),(137,1,.s)])])])),
+  (2, some (.n 2 [(158479948631,1,.n 2 [(299018771,1,.n 2 [(1601,1,.s),(983,1,.s)])])])),
+  (58, some (.n 2 [(191513619887257,1,.n 2 [(1680297781,1,.n 2 [(4000709,1,.n 2 [(14087,1,.n 2 [(7043,1,.s)])])])])])),
+  (82, some (.n 2 [(540281210221,1,.n 2 [(43201,1,.n 3 [(5,2,.s),(3,3,.s)]),(67,1,.s)])])),
+  (44, some (.n 2 [(692799641341,1,.n 2 [(605393,1,.n 2 [(241,1,.s),(157,1,.s)]),(19073,1,.n 2 [(149,1,.s)])])])),
+  (59, some (.n 2 [(2485306196843,1,.n 2 [(177521871203,1,.n 2 [(6827764277,1,.n 2 [(41632709,1,.n 2 [(3527,1,.s),(227,1,.s)])])])])])),
+  (77, some (.n 2 [(76151027,1,.n 2 [(5439359,1,.n 2 [(143141,1,.n 2 [(421,1,.s)])])]),(452983,1,.n 2 [(4441,1,.s)])])),
+  (82, some (.n 2 [(1017958536880561,1,.n 2 [(914239,1,.n 2 [(3907,1,.s)]),(140587,1,.n 2 [(23431,1,.n 2 [(71,1,.s),(11,1,.s)])])])])),
+  (20, some (.n 2 [(341049373810891,1,.n 2 [(672561821,1,.n 2 [(282589,1,.n 2 [(23549,1,.n 2 [(29,2,.s)])])])])])),
+  (88, some (.n 2 [(2620544299,1,.n 2 [(9241,1,.s),(313,1,.s)])])),
+  (44, some (.n 2 [(755284446270857,1,.n 2 [(7084541,1,.n 2 [(5807,1,.s)]),(701383,1,.n 2 [(10627,1,.n 2 [(23,1,.s),(11,1,.s)])])])])),
+  (71, some (.n 2 [(6366713124337,1,.n 2 [(132639856757,1,.n 2 [(103949731,1,.n 2 [(7549,1,.s),(17,1,.s)])])])])),
+  (49, some (.n 2 [(29669863387,1,.n 2 [(4944977231,1,.n 2 [(21499901,1,.n 2 [(12647,1,.n 2 [(6323,1,.s)])])])])])),
+  (76, some (.n 2 [(225167,1,.n 2 [(112583,1,.n 2 [(311,1,.s),(181,1,.s)])]),(2069,1,.s),(1549,1,.s)])),
+  (20, some (.n 2 [(3158483945261087,1,.n 2 [(95251133,1,.n 2 [(1021,1,.s),(281,1,.s)])])])),
+  (43, some (.n 2 [(510138323,1,.n 2 [(255069161,1,.n 2 [(5483,1,.s),(1163,1,.s)])]),(199819,1,.n 2 [(653,1,.s)])])),
+  (80, some (.n 2 [(17338177,1,.n 2 [(971,1,.s),(31,1,.s)]),(765287,1,.n 2 [(382643,1,.n 2 [(14717,1,.n 2 [(283,1,.s)])])])])),
+  (71, some (.n 2 [(26104561657,1,.n 2 [(1087690069,1,.n 2 [(30213613,1,.n 2 [(5869,1,.s)])])])])),
+  (1, some (.n 2 [(2070504610067,1,.n 2 [(335033,1,.n 2 [(41879,1,.n 2 [(20939,1,.n 2 [(29,1,.s),(19,2,.s)])])]),(18503,1,.n 3 [(29,2,.s)])])])),
+  (77, some (.n 2 [(415893319537,1,.n 2 [(8664444157,1,.n 2 [(67867,1,.n 2 [(11311,1,.n 2 [(29,1,.s),(13,1,.s)])]),(10639,1,.n 2 [(197,1,.s)])])])])),
+  (55, some (.n 2 [(6794657,1,.n 2 [(199,1,.s),(97,1,.s)]),(5770279,1,.n 2 [(383,1,.s),(31,1,.s)])])),
+  (79, some (.n 2 [(15473299609,1,.n 2 [(209257,1,.n 2 [(8719,1,.s)])])])),
+  (59, some (.n 2 [(7754160046397,1,.n 2 [(1938540011599,1,.n 2 [(1804841,1,.n 2 [(45121,1,.n 2 [(47,1,.s),(5,1,.s)])])])])])),
+  (73, some (.n 2 [(69119373099008317,1,.n 2 [(10918081,1,.n 2 [(223,1,.s),(17,1,.s)]),(3276773,1,.n 2 [(19051,1,.n 2 [(127,1,.s),(5,2,.s)])])])])),
+  (67, some (.n 2 [(2060750357,1,.n 2 [(1098481,1,.n 2 [(199,1,.s),(23,1,.s)])])])),
+  (68, some (.n 2 [(473418343,1,.n 2 [(26301019,1,.n 2 [(4383503,1,.n 2 [(46633,1,.n 2 [(67,1,.s),(29,1,.s)])])])]),(2986351,1,.n 2 [(463,1,.s),(43,1,.s)])])),
+  (41, some (.n 2 [(45653986633477217,1,.n 2 [(262796857,1,.n 2 [(26513,1,.n 2 [(1657,1,.s)])])])])),
+  (73, some (.n 2 [(48603444349,1,.n 2 [(109467217,1,.n 2 [(461,1,.s),(97,1,.s)])])])),
+  (80, some (.n 2 [(18239642909743,1,.n 2 [(24317773,1,.n 2 [(239,1,.s),(139,1,.s)])])])),
+  (76, some (.n 2 [(1228527533,1,.n 2 [(1223633,1,.n 2 [(2467,1,.s)])])])),
+  (82, some (.n 2 [(568198888866611,1,.n 2 [(63467401,1,.n 2 [(761,1,.s),(139,1,.s)])])])),
+  (89, some (.n 2 [(3046654090939,1,.n 2 [(38534999,1,.n 2 [(469939,1,.n 2 [(167,1,.s),(67,1,.s)])])])])),
+  (14, some (.n 2 [(3181229092197579173,1,.n 2 [(4702536721,1,.n 2 [(9619,1,.s),(97,1,.s)])])])),
+  (83, some (.n 2 [(34338134683873,1,.n 2 [(43089857,1,.n 2 [(401,1,.s),(73,1,.s)])])])),
+  (68, some (.n 2 [(11908562527007,1,.n 2 [(5954281263503,1,.n 2 [(1421977,1,.n 2 [(331,1,.s),(179,1,.s)]),(13,1,.s)])])])),
+  (73, some (.n 2 [(30067559,1,.n 2 [(190301,1,.n 2 [(173,1,.s),(11,1,.s)])]),(15857561,1,.n 2 [(97,1,.s),(67,1,.s)])])),
+  (1, some (.n 2 [(746659,1,.n 2 [(419,1,.s),(11,1,.s)]),(14107,1,.n 2 [(2351,1,.s)])])),
+  (38, some (.n 2 [(3346919607321779,1,.n 2 [(111388891,1,.n 2 [(119773,1,.n 2 [(1109,1,.s)])])])])),
+  (29, some (.n 2 [(23886538259,1,.n 2 [(1085751739,1,.n 2 [(849571,1,.n 2 [(28319,1,.n 2 [(14159,1,.n 2 [(7079,1,.s)])])])])])])),
+  (56, some (.n 2 [(20215529,1,.n 2 [(607,1,.s),(181,1,.s)]),(96293,1,.n 2 [(181,1,.s),(19,1,.s)])])),
+  (82, some (.n 2 [(288431797,1,.n 2 [(1289,1,.s),(643,1,.s)]),(14149,1,.n 2 [(131,1,.s)])])),
+  (56, some (.n 2 [(70336110638587,1,.n 2 [(9649,1,.s),(619,1,.s),(107,1,.s)])])),
+  (77, some (.n 2 [(2039692727,1,.n 2 [(9901421,1,.n 2 [(495071,1,.n 2 [(1597,1,.s)])])])])),
+  (64, some (.n 2 [(67033,1,.n 2 [(19,1,.s),(7,2,.s)]),(10733,1,.n 2 [(2683,1,.s)]),(269,1,.s)])),
+  (83, some (.n 2 [(10156127698897,1,.n 2 [(300975809,1,.n 3 [(1861,1,.s),(19,2,.s)])])])),
+  (65, some (.n 2 [(38337744048589,1,.n 2 [(354979111561,1,.n 2 [(10007,1,.n 2 [(5003,1,.s)]),(607,1,.s)])])])),
+  (61, some (.n 2 [(660424149601,1,.n 2 [(275176729,1,.n 2 [(349,1,.s),(233,1,.s)])])])),
+  (83, some (.n 2 [(46141,1,.n 2 [(769,1,.s)]),(4133,1,.s),(3061,1,.s)])),
+  (65, some (.n 2 [(203603251,1,.n 2 [(271471,1,.n 2 [(9049,1,.s)])]),(1727029,1,.n 2 [(15991,1,.n 2 [(41,1,.s),(13,1,.s)])])])),
+  (85, some (.n 2 [(75416750593,1,.n 2 [(49099447,1,.n 2 [(467,1,.s),(59,1,.s)])])])),
+  (14, some (.n 2 [(27448855102049,1,.n 2 [(7390231,1,.n 2 [(1361,1,.s),(181,1,.s)])])])),
+  (80, some (.n 2 [(91250733533,1,.n 2 [(252887,1,.n 2 [(126443,1,.n 2 [(331,1,.s),(191,1,.s)])]),(263,1,.s)])])),
+  (34, some (.n 2 [(187131123070820869,1,.n 2 [(15594260255901739,1,.n 2 [(29876387,1,.n 2 [(145031,1,.n 2 [(14503,1,.n 2 [(2417,1,.s)])])]),(9721,1,.s)])])])),
+  (86, some (.n 2 [(18402436573831,1,.n 2 [(204471517487,1,.n 2 [(664123,1,.n 2 [(383,1,.s),(17,2,.s)])])])])),
+  (35, some (.n 2 [(320688620848829,1,.n 2 [(2764557076283,1,.n 2 [(105060313,1,.n 2 [(307,1,.s),(97,1,.s)])])])])),
+  (53, some (.n 2 [(634280098274716711,1,.n 2 [(1604191399,1,.n 2 [(267365233,1,.n 2 [(5477,1,.s),(113,1,.s)])])])])),
+  (82, some (.n 2 [(25636065493,1,.n 2 [(588361,1,.n 2 [(4903,1,.s)])])])),
+  (64, some (.n 2 [(145991,1,.n 2 [(1123,1,.s)]),(53653,1,.n 2 [(263,1,.s)])])),
+  (85, some (.n 2 [(930790571,1,.n 2 [(93079057,1,.n 2 [(277021,1,.n 2 [(19,1,.s),(5,1,.s),(3,6,.s)])])]),(1617311,1,.n 2 [(161731,1,.n 2 [(599,1,.s)])])])),
+  (58, some (.n 2 [(23342923,1,.n 2 [(1296829,1,.n 2 [(163,1,.s),(17,1,.s)])]),(4794733,1,.n 2 [(133187,1,.n 2 [(66593,1,.n 2 [(2081,1,.s)])])])])),
+  (77, some (.n 2 [(99169111,1,.n 2 [(641,1,.s),(191,1,.s)]),(1223953,1,.n 2 [(593,1,.s),(43,1,.s)])])),
+  (71, some (.n 2 [(32060532421,1,.n 2 [(519283,1,.n 2 [(1697,1,.s)])])]))
+]
+
+private def chunk8 : List (ℕ × Option PockCert) := [
+  (62, some (.n 2 [(8983056059,1,.n 2 [(4491528029,1,.n 2 [(4546081,1,.n 2 [(41,1,.s),(11,1,.s),(7,1,.s)])])])])),
+  (85, some (.n 2 [(32269500267673111,1,.n 2 [(461322311,1,.n 2 [(7823,1,.s),(5897,1,.s)])])])),
+  (107, some (.n 2 [(19826039204923710047,1,.n 2 [(16494208989121223,1,.n 2 [(114389010563,1,.n 2 [(57194505281,1,.n 2 [(797,1,.s),(37,1,.s),(29,1,.s)])])])])])),
+  (52, some (.n 2 [(208521708774526031,1,.n 2 [(1098307391,1,.n 2 [(109830739,1,.n 2 [(8161,1,.s),(2243,1,.s)])])])])),
+  (85, some (.n 2 [(6648124657,1,.n 2 [(18289,1,.n 2 [(127,1,.s),(3,2,.s)]),(7573,1,.s)])])),
+  (77, some (.n 2 [(17642658258289,1,.n 2 [(110079479,1,.n 2 [(55039739,1,.n 2 [(72997,1,.n 2 [(79,1,.s),(11,1,.s)])])])])])),
+  (8, some (.n 2 [(3987684726378823517,1,.n 2 [(1675174453,1,.n 2 [(186379,1,.n 2 [(31063,1,.n 2 [(167,1,.s),(31,1,.s)])])]),(19197253,1,.n 2 [(533257,1,.n 2 [(1307,1,.s)])])])])),
+  (72, some (.n 2 [(164253069241,1,.n 2 [(359353,1,.n 2 [(31,1,.s),(23,1,.s)]),(293,1,.s)])])),
+  (74, some (.n 2 [(3245826801541,1,.n 2 [(54097113359,1,.n 2 [(67789,1,.n 2 [(269,1,.s)]),(13759,1,.n 2 [(2293,1,.s)])])])])),
+  (83, some (.n 2 [(19412539,1,.n 2 [(2293,1,.s),(83,1,.s)]),(316817,1,.n 2 [(19801,1,.n 2 [(11,1,.s),(5,2,.s)])])])),
+  (70, some (.n 2 [(4732979,1,.n 2 [(2366489,1,.n 2 [(15569,1,.n 2 [(139,1,.s)])])]),(2551,1,.s)])),
+  (79, some (.n 2 [(27615170131,1,.n 2 [(758867,1,.n 2 [(379433,1,.n 2 [(1103,1,.s)])])])])),
+  (49, some (.n 2 [(16569597389332387,1,.n 2 [(1722769535177,1,.n 2 [(215346191897,1,.n 2 [(2777657,1,.n 2 [(257,1,.s),(193,1,.s)])])])])])),
+  (64, some (.n 2 [(25679,1,.n 2 [(347,1,.s)]),(16189,1,.n 2 [(71,1,.s),(19,1,.s)]),(2927,1,.s)])),
+  (422, none),
+  (83, some (.n 2 [(4643,1,.s),(1721,1,.s),(941,1,.s)])),
+  (70, some (.n 2 [(37822872877,1,.n 2 [(3151906073,1,.n 2 [(49853,1,.n 2 [(103,1,.s),(11,2,.s)]),(1129,1,.s)])])])),
+  (65, some (.n 2 [(617579,1,.n 2 [(23753,1,.n 2 [(2969,1,.s)])]),(374333,1,.n 2 [(461,1,.s),(29,1,.s)])])),
+  (71, some (.n 2 [(92447773433,1,.n 2 [(7541,1,.s),(1223,1,.s)])])),
+  (88, some (.n 2 [(795592961587661,1,.n 2 [(39779648079383,1,.n 2 [(589974907,1,.n 2 [(1855267,1,.n 2 [(271,1,.s),(163,1,.s)])])])])])),
+  (82, some (.n 2 [(931864966379,1,.n 2 [(5064979,1,.n 2 [(844163,1,.n 2 [(38371,1,.n 2 [(1279,1,.s)])])])])])),
+  (13, some (.n 2 [(149358350418737,1,.n 2 [(7142231753,1,.n 2 [(3932947,1,.n 2 [(1447,1,.s),(151,1,.s)])])])])),
+  (50, some (.n 2 [(6776005657,1,.n 2 [(64123,1,.n 2 [(10687,1,.n 2 [(137,1,.s)])]),(37,1,.s)])])),
+  (86, some (.n 2 [(183067007050766957,1,.n 2 [(191604851,1,.n 2 [(3832097,1,.n 2 [(3863,1,.s)])]),(101513,1,.n 2 [(12689,1,.n 2 [(61,1,.s),(13,1,.s)])])])])),
+  (59, some (.n 2 [(374110086289,1,.n 2 [(458468243,1,.n 2 [(229234121,1,.n 2 [(1217,1,.s),(277,1,.s)])])])])),
+  (86, some (.n 2 [(256906531017296891,1,.n 2 [(20249137,1,.n 2 [(2467,1,.s),(19,1,.s)]),(176531,1,.n 2 [(139,1,.s),(127,1,.s)])])])),
+  (43, some (.n 2 [(70607947,1,.n 2 [(37123,1,.n 2 [(269,1,.s)])]),(27731441,1,.n 2 [(31513,1,.n 2 [(101,1,.s),(13,1,.s)])])])),
+  (110, some (.n 2 [(4167012490111,1,.n 2 [(15433379593,1,.n 2 [(27959021,1,.n 2 [(1397951,1,.n 2 [(383,1,.s),(73,1,.s)])])])])])),
+  (74, some (.n 2 [(59838491,1,.n 2 [(5983849,1,.n 2 [(2131,1,.s),(13,1,.s)])]),(2944153,1,.n 2 [(397,1,.s),(103,1,.s)])])),
+  (85, some (.n 2 [(205643063,1,.n 2 [(102821531,1,.n 2 [(50651,1,.n 2 [(1013,1,.s)])])]),(70228661,1,.n 2 [(152671,1,.n 2 [(727,1,.s)])])])),
+  (74, some (.n 2 [(187216946617828969,1,.n 2 [(561588809,1,.n 2 [(5021,1,.s),(41,1,.s)])])])),
+  (59, some (.n 2 [(28292686961622089,1,.n 2 [(144204397,1,.n 2 [(11369,1,.n 2 [(29,1,.s),(7,2,.s)]),(151,1,.s)]),(5039,1,.s)])])),
+  (64, some (.n 2 [(13675644101407,1,.n 2 [(325610573843,1,.n 2 [(787751,1,.n 2 [(137,1,.s),(23,1,.s)])])])])),
+  (64, some (.n 2 [(10425210079,1,.n 2 [(40407791,1,.n 2 [(4040779,1,.n 2 [(89,1,.s),(47,1,.s)])])])])),
+  (56, some (.n 2 [(2585317348961,1,.n 2 [(9413,1,.s),(3049,1,.s)])])),
+  (1, some (.n 2 [(335988573587,1,.n 2 [(536722961,1,.n 2 [(8293,1,.s),(809,1,.s)])])])),
+  (41, some (.n 2 [(3631825231602279211,1,.n 2 [(96771255838057,1,.n 2 [(3807493541,1,.n 2 [(30223,1,.n 2 [(73,1,.s),(23,1,.s)]),(6299,1,.s)])])])])),
+  (61, some (.n 2 [(51748752799,1,.n 2 [(4221631,1,.n 2 [(6701,1,.s)])])])),
+  (4, some (.n 2 [(3177256028719,1,.n 2 [(1354329083,1,.n 2 [(35640239,1,.n 2 [(937901,1,.n 2 [(113,1,.s),(83,1,.s)])])])])])),
+  (61, some (.n 2 [(4623486143,1,.n 2 [(210158461,1,.n 2 [(1167547,1,.n 2 [(194591,1,.n 2 [(61,1,.s),(29,1,.s)])])])])])),
+  (73, some (.n 2 [(4516526017583118449,1,.n 2 [(23323380657601,1,.n 2 [(520853,1,.n 2 [(2207,1,.s)]),(491,1,.s)])])])),
+  (83, some (.n 2 [(1013832317,1,.n 2 [(36208297,1,.n 2 [(787,1,.s),(71,1,.s)])]),(21227,1,.n 2 [(10613,1,.n 2 [(379,1,.s)])])])),
+  (70, some (.n 2 [(894625873,1,.n 2 [(91813,1,.n 2 [(1093,1,.s)])]),(376577,1,.n 2 [(1471,1,.s)])])),
+  (68, some (.n 2 [(1938991396738241801,1,.n 2 [(25991841779333,1,.n 2 [(1412461,1,.n 2 [(59,1,.s),(19,1,.s),(7,1,.s)]),(607,1,.s)])])])),
+  (34, some (.n 2 [(222574697,1,.n 2 [(22861,1,.n 2 [(127,1,.s),(5,1,.s)])]),(24663469,1,.n 2 [(50129,1,.n 2 [(241,1,.s)])])])),
+  (74, some (.n 2 [(24416179446097451,1,.n 2 [(122509,1,.n 2 [(83,1,.s),(41,1,.s)]),(106861,1,.n 2 [(137,1,.s),(13,1,.s)])])])),
+  (53, some (.n 2 [(490949,1,.n 2 [(883,1,.s)]),(7219,1,.s),(2039,1,.s)])),
+  (22, some (.n 2 [(3307870519848901,1,.n 2 [(1070039,1,.n 2 [(535019,1,.n 2 [(293,1,.s),(83,1,.s)])]),(617,1,.s)])])),
+  (86, some (.n 2 [(16485287381,1,.n 2 [(8963,1,.s),(2243,1,.s)])])),
+  (71, some (.n 2 [(556602371957,1,.n 2 [(3080393,1,.n 2 [(821,1,.s),(67,1,.s)])])])),
+  (91, some (.n 2 [(8834748044640673,1,.n 2 [(89653961,1,.n 2 [(5507,1,.s),(37,1,.s)]),(13331,1,.n 2 [(43,1,.s),(31,1,.s)])])])),
+  (74, some (.n 2 [(1532550662329,1,.n 2 [(7790201,1,.n 2 [(3541,1,.s)])])])),
+  (41, some (.n 2 [(167451701,1,.n 2 [(7577,1,.s),(17,1,.s)]),(2633,1,.s)])),
+  (61, some (.n 2 [(2745584029247,1,.n 2 [(38201,1,.n 2 [(191,1,.s),(5,2,.s)]),(17977,1,.n 2 [(107,1,.s),(7,1,.s)])])])),
+  (38, some (.n 2 [(290484477305999,1,.n 2 [(1102416251,1,.n 2 [(379,1,.s),(179,1,.s)])])])),
+  (73, some (.n 2 [(97786640359,1,.n 2 [(4219,1,.s),(101,1,.s)])])),
+  (79, some (.n 2 [(10712651,1,.n 2 [(16481,1,.n 2 [(103,1,.s),(5,1,.s)])]),(9547,1,.s)])),
+  (68, some (.n 2 [(2130883723,1,.n 2 [(10762039,1,.n 2 [(401,1,.s),(71,1,.s)])]),(6960787,1,.n 2 [(9749,1,.s)])])),
+  (83, some (.n 2 [(1159493371,1,.n 2 [(461,1,.s),(59,1,.s),(29,1,.s)]),(4871,1,.s)])),
+  (76, some (.n 2 [(819114481636463,1,.n 2 [(37232476438021,1,.n 2 [(1957543451,1,.n 2 [(39150869,1,.n 2 [(515143,1,.n 2 [(28619,1,.n 2 [(349,1,.s)])])])])])])])),
+  (37, some (.n 2 [(59229935710279,1,.n 2 [(9871655951713,1,.n 2 [(102829749497,1,.n 2 [(3240161,1,.n 5 [(263,1,.s),(11,1,.s)])])])])])),
+  (89, some (.n 2 [(254867815260407,1,.n 2 [(11899523,1,.n 2 [(8117,1,.s)]),(135559,1,.n 2 [(443,1,.s)])])])),
+  (25, some (.n 2 [(451373125845746147,1,.n 2 [(4605848222915777,1,.n 2 [(71966378483059,1,.n 2 [(11994396413843,1,.n 2 [(902241343,1,.n 2 [(5569391,1,.n 2 [(556939,1,.n 2 [(30941,1,.n 2 [(17,1,.s),(13,1,.s)])])])])])])])])])),
+  (46, some (.n 2 [(56462909,1,.n 2 [(8951,1,.s)]),(185699,1,.n 2 [(92849,1,.n 2 [(829,1,.s)])])])),
+  (47, some (.n 2 [(2445986189,1,.n 2 [(15919,1,.n 2 [(379,1,.s)]),(359,1,.s)]),(8623,1,.s)])),
+  (13, some (.n 2 [(7268217412410137,1,.n 2 [(25238869,1,.n 2 [(2103239,1,.n 2 [(1051619,1,.n 2 [(525809,1,.n 2 [(557,1,.s),(59,1,.s)])])])]),(23269,1,.n 2 [(277,1,.s)])])])),
+  (124, some (.n 2 [(96824699,1,.n 2 [(3083,1,.s),(383,1,.s)]),(914363,1,.n 2 [(26893,1,.n 5 [(83,1,.s),(3,4,.s)])])])),
+  (25, some (.n 2 [(2671656081217,1,.n 2 [(34171,1,.n 2 [(67,1,.s),(17,1,.s)]),(1301,1,.s)])])),
+  (86, some (.n 2 [(367712702084078749,1,.n 2 [(98007481597,1,.n 2 [(355099571,1,.n 2 [(907,1,.s),(47,1,.s)])])])])),
+  (49, some (.n 2 [(83211231197,1,.n 2 [(13859299,1,.n 2 [(769961,1,.n 2 [(19249,1,.n 2 [(401,1,.s)])])])])])),
+  (46, some (.n 2 [(339203539117,1,.n 2 [(11881867,1,.n 2 [(503,1,.s),(127,1,.s)])])])),
+  (76, some (.n 2 [(11040489791,1,.n 2 [(5282531,1,.n 2 [(48023,1,.n 2 [(1847,1,.s)])])])])),
+  (76, some (.n 2 [(2201406157,1,.n 2 [(1422097,1,.n 2 [(53,1,.s),(43,1,.s)])]),(290761,1,.n 2 [(2423,1,.s)])])),
+  (179, some (.n 2 [(1339381478457248981,1,.n 2 [(272290672067,1,.n 2 [(19449333719,1,.n 2 [(8263,1,.s),(647,1,.s)])])]),(2896035951481,1,.n 2 [(492523121,1,.n 2 [(6156539,1,.n 2 [(911,1,.s),(109,1,.s)])])])])),
+  (58, some (.n 2 [(9922701663526279,1,.n 2 [(31320413,1,.n 2 [(7830103,1,.n 2 [(26633,1,.n 2 [(3329,1,.s)])])]),(39671,1,.n 2 [(3967,1,.s)])])])),
+  (80, some (.n 2 [(3507261014267,1,.n 2 [(144414931,1,.n 2 [(359,1,.s),(53,1,.s)])])])),
+  (86, some (.n 2 [(711579458412241,1,.n 2 [(1219909,1,.n 2 [(367,1,.s),(277,1,.s)]),(317,1,.s)])])),
+  (92, some (.n 2 [(3301554753472453,1,.n 2 [(275129562789371,1,.n 2 [(78833685613,1,.n 2 [(181693,1,.n 2 [(103,1,.s),(7,2,.s)]),(173,1,.s)])])])])),
+  (73, some (.n 2 [(22402549101859,1,.n 2 [(3733758183643,1,.n 2 [(622293030607,1,.n 2 [(346874599,1,.n 2 [(2251,1,.s),(1223,1,.s)])])])])])),
+  (80, some (.n 2 [(9968184539311,1,.n 2 [(3406913,1,.n 2 [(53233,1,.n 2 [(1109,1,.s)])])])])),
+  (104, some (.n 2 [(18384679,1,.n 2 [(26189,1,.n 2 [(6547,1,.s)])]),(257639,1,.n 2 [(128819,1,.n 2 [(2221,1,.s)])])])),
+  (47, some (.n 2 [(1659887083871969,1,.n 2 [(5937559,1,.n 2 [(89963,1,.n 2 [(1451,1,.s)])]),(178289,1,.n 2 [(1013,1,.s)])])])),
+  (92, some (.n 2 [(58631895799397,1,.n 2 [(106477223,1,.n 2 [(22859,1,.n 2 [(1039,1,.s)])])])])),
+  (83, some (.n 2 [(23520101047400081,1,.n 2 [(4421227,1,.n 2 [(736871,1,.n 2 [(2377,1,.s)])]),(3499877,1,.n 2 [(46051,1,.n 2 [(307,1,.s)])])])])),
+  (73, some (.n 2 [(7852305322805243,1,.n 2 [(23144435833,1,.n 2 [(137764499,1,.n 2 [(13829,1,.n 2 [(3457,1,.s)])])])])])),
+  (161, some (.n 2 [(97907512797402301530519608407,1,.n 2 [(90386983006398515483,1,.n 2 [(261234054931787617,1,.n 2 [(17406580091,1,.n 2 [(13619,1,.n 2 [(619,1,.s)]),(5557,1,.s)])])])])])),
+  (70, some (.n 2 [(7837710771452147,1,.n 2 [(173346989239,1,.n 2 [(84389,1,.n 2 [(73,1,.s),(17,2,.s)]),(821,1,.s)])])])),
+  (88, some (.n 2 [(17823510649817,1,.n 2 [(1040606647,1,.n 2 [(173434441,1,.n 2 [(1445287,1,.n 2 [(240881,1,.n 2 [(3011,1,.s)])])])])])])),
+  (109, some (.n 2 [(1619889224710756463,1,.n 2 [(4602426557,1,.n 2 [(5519,1,.s),(79,1,.s)])])])),
+  (53, some (.n 2 [(29001281866153,1,.n 2 [(139309,1,.n 2 [(47,1,.s),(19,1,.s)]),(51941,1,.n 3 [(53,1,.s),(7,2,.s)])])])),
+  (37, some (.n 2 [(360621103,1,.n 2 [(587,1,.s),(317,1,.s)]),(80505311,1,.n 2 [(58763,1,.n 2 [(2671,1,.s)])])])),
+  (77, some (.n 2 [(8535719509,1,.n 2 [(197641,1,.n 2 [(61,1,.s),(5,1,.s),(3,4,.s)])])])),
+  (94, some (.n 2 [(441991580573928037,1,.n 2 [(13946471682883,1,.n 2 [(175838713,1,.n 2 [(1046659,1,.n 2 [(174443,1,.n 2 [(87221,1,.n 5 [(89,1,.s),(7,2,.s)])])])])])])])),
+  (23, some (.n 2 [(18248343889282151,1,.n 2 [(379846609,1,.n 2 [(29201,1,.n 2 [(73,1,.s),(5,2,.s)])])])])),
+  (110, some (.n 2 [(34720486194859,1,.n 2 [(5769439381,1,.n 2 [(20507,1,.n 2 [(10253,1,.n 2 [(233,1,.s)])]),(521,1,.s)])])])),
+  (70, some (.n 2 [(203986925503836271,1,.n 2 [(9745391329,1,.n 2 [(101514493,1,.n 2 [(811,1,.s),(61,1,.s)])])])])),
+  (76, some (.n 2 [(24335463819437,1,.n 2 [(866057,1,.n 2 [(3733,1,.s)]),(13033,1,.n 2 [(181,1,.s)])])])),
+  (67, some (.n 2 [(294128816480197,1,.n 2 [(3398133191,1,.n 2 [(339813319,1,.n 2 [(9533,1,.s),(457,1,.s)])])])])),
+  (83, some (.n 2 [(17471885522629,1,.n 2 [(109712189,1,.n 2 [(101963,1,.n 2 [(7283,1,.s)])])])])),
+  (82, some (.n 2 [(1299180984019,1,.n 2 [(816131,1,.n 2 [(131,1,.s),(89,1,.s)]),(265313,1,.n 2 [(8291,1,.s)])])]))
+]
+
+private def chunk9 : List (ℕ × Option PockCert) := [
+  (68, some (.n 2 [(99612474373,1,.n 2 [(40499,1,.n 2 [(20249,1,.n 2 [(2531,1,.s)])]),(4019,1,.s)])])),
+  (91, some (.n 2 [(22567776109106194919,1,.n 2 [(348400660367,1,.n 2 [(68743,1,.n 2 [(67,1,.s),(19,1,.s)]),(2153,1,.s)])])])),
+  (71, some (.n 2 [(33398249,1,.n 2 [(5443,1,.s),(59,1,.s)]),(746429,1,.n 2 [(977,1,.s)])])),
+  (62, some (.n 2 [(152564635940816329,1,.n 2 [(1002227,1,.n 2 [(1601,1,.s)]),(9929,1,.s)])])),
+  (50, some (.n 2 [(66452428035352601681,1,.n 2 [(27014060634229,1,.n 2 [(118115941,1,.n 2 [(1968599,1,.n 2 [(984299,1,.n 2 [(421,1,.s),(167,1,.s)])])])])])])),
+  (104, some (.n 2 [(37883335515303322039,1,.n 2 [(2790569,1,.n 2 [(1669,1,.s),(19,1,.s)]),(2245121,1,.n 2 [(877,1,.s),(5,1,.s)])])])),
+  (95, some (.n 2 [(7972598281,1,.n 2 [(911,1,.s),(313,1,.s)]),(18028523,1,.n 2 [(50359,1,.n 2 [(109,1,.s),(11,1,.s)])])])),
+  (58, some (.n 2 [(57148292643960019181,1,.n 2 [(17747916970173919,1,.n 2 [(1649741306021,1,.n 2 [(82487065301,1,.n 2 [(255457,1,.n 2 [(887,1,.s)]),(3229,1,.s)])])])])])),
+  (85, some (.n 2 [(156774757418291,1,.n 2 [(25593497,1,.n 2 [(3199187,1,.n 2 [(30181,1,.n 2 [(503,1,.s)])])])])])),
+  (95, some (.n 2 [(312708430676149649,1,.n 2 [(30667619,1,.n 2 [(494639,1,.n 2 [(10753,1,.n 11 [(7,1,.s),(3,1,.s),(2,9,.s)])])]),(2460593,1,.n 2 [(5303,1,.s)])])])),
+  (1, some (.n 2 [(93717773,1,.n 2 [(24229,1,.n 2 [(673,1,.s)])]),(2142923,1,.n 2 [(15091,1,.n 2 [(503,1,.s)])])])),
+  (62, some (.n 2 [(2513248447093,1,.n 2 [(157433,1,.n 2 [(1789,1,.s)]),(457,1,.s)])])),
+  (77, some (.n 2 [(2440847063087,1,.n 2 [(287279,1,.n 2 [(601,1,.s)]),(4261,1,.s)])])),
+  (76, some (.n 2 [(17975858321,1,.n 2 [(13759,1,.n 2 [(2293,1,.s)]),(2333,1,.s)])])),
+  (340, none),
+  (83, some (.n 2 [(1673444171809,1,.n 2 [(60139,1,.n 2 [(257,1,.s)]),(1823,1,.s)])])),
+  (32, some (.n 2 [(2960411395586299979,1,.n 2 [(104165317,1,.n 2 [(2893481,1,.n 2 [(72337,1,.n 2 [(137,1,.s),(11,1,.s)])])]),(27274777,1,.n 2 [(1136449,1,.n 2 [(1973,1,.s)])])])])),
+  (91, some (.n 2 [(1403344069500073,1,.n 2 [(741784789,1,.n 2 [(17359,1,.n 2 [(263,1,.s)]),(1187,1,.s)])])])),
+  (80, some (.n 2 [(48303458989,1,.n 2 [(41497817,1,.n 2 [(305131,1,.n 2 [(1453,1,.s)])])])])),
+  (79, some (.n 2 [(121589290139497931,1,.n 2 [(773813340161,1,.n 2 [(10795387,1,.n 2 [(503,1,.s),(73,1,.s)])])])])),
+  (8, some (.n 2 [(10216447,1,.n 2 [(1702741,1,.n 2 [(59,1,.s),(37,1,.s)])]),(153407,1,.n 2 [(367,1,.s),(19,1,.s)])])),
+  (76, some (.n 2 [(36383388905629,1,.n 2 [(1061773,1,.n 2 [(3847,1,.s)]),(951851,1,.n 2 [(19037,1,.n 2 [(4759,1,.s)])])])])),
+  (97, some (.n 2 [(1598077177,1,.n 2 [(66586549,1,.n 2 [(792697,1,.n 2 [(33029,1,.n 2 [(359,1,.s)])])])]),(5801,1,.s)])),
+  (74, some (.n 2 [(4774875222583,1,.n 2 [(9824846137,1,.n 2 [(8354461,1,.n 2 [(139241,1,.n 2 [(59,2,.s)])])])])])),
+  (88, some (.n 2 [(6760841,1,.n 2 [(977,1,.s),(173,1,.s)]),(20411,1,.n 2 [(157,1,.s)])])),
+  (85, some (.n 2 [(9600409084247,1,.n 2 [(30103,1,.n 2 [(173,1,.s),(29,1,.s)]),(2239,1,.s)])])),
+  (82, some (.n 2 [(1018408342873813,1,.n 2 [(7715214718741,1,.n 2 [(519499,1,.n 2 [(31,1,.s),(19,1,.s),(7,2,.s)]),(82507,1,.n 2 [(13751,1,.n 5 [(11,1,.s),(5,4,.s)])])])])])),
+  (49, some (.n 2 [(12387953914221885283,1,.n 2 [(688219661901215849,1,.n 2 [(164023348207,1,.n 2 [(15045253,1,.n 2 [(18713,1,.n 2 [(2339,1,.s)])])])])])])),
+  (70, some (.n 2 [(4224106597,1,.n 2 [(111149,1,.n 2 [(751,1,.s)])]),(1279,1,.s)])),
+  (20, some (.n 2 [(183916153,1,.n 2 [(3613,1,.s),(101,1,.s)]),(81416563,1,.n 2 [(139891,1,.n 2 [(4663,1,.s)])])])),
+  (98, some (.n 2 [(1556673784333,1,.n 2 [(5640122407,1,.n 2 [(6961,1,.s),(1627,1,.s)])])])),
+  (55, some (.n 2 [(1966713791944981,1,.n 2 [(5376649,1,.n 2 [(224027,1,.n 2 [(599,1,.s)])]),(157,1,.s)])])),
+  (73, some (.n 2 [(2703887095170043,1,.n 2 [(5813131,1,.n 2 [(193771,1,.n 2 [(2153,1,.s)])]),(66089,1,.n 2 [(751,1,.s)])])])),
+  (95, some (.n 2 [(3958673897,1,.n 2 [(1881499,1,.n 2 [(313583,1,.n 2 [(401,1,.s),(23,1,.s)])])]),(35141,1,.n 2 [(251,1,.s)])])),
+  (84, some (.n 2 [(6014998988897,1,.n 2 [(3072539,1,.n 2 [(219467,1,.n 2 [(367,1,.s),(23,1,.s)])])])])),
+  (89, some (.n 2 [(110240162321,1,.n 2 [(69677,1,.n 2 [(17419,1,.n 2 [(2903,1,.s)])]),(19777,1,.n 7 [(103,1,.s),(3,1,.s)])])])),
+  (94, some (.n 2 [(7589560198482583961,1,.n 2 [(57098707481813,1,.n 2 [(90921508729,1,.n 2 [(47639,1,.n 2 [(23819,1,.n 2 [(11909,1,.n 2 [(229,1,.s)])])]),(283,1,.s)])])])])),
+  (91, some (.n 2 [(6504743737,1,.n 2 [(66089,1,.n 2 [(751,1,.s)]),(1367,1,.s)]),(9051019,1,.n 2 [(2437,1,.s),(619,1,.s)])])),
+  (70, some (.n 2 [(42623909566763893,1,.n 2 [(532772230973,1,.n 2 [(958223437,1,.n 2 [(79851953,1,.n 2 [(2237,1,.s),(97,1,.s)])])])])])),
+  (80, some (.n 2 [(3359326858567302367,1,.n 2 [(2168099449,1,.n 2 [(90337477,1,.n 2 [(396217,1,.n 2 [(5503,1,.s)])])])])])),
+  (83, some (.n 2 [(75622477577,1,.n 2 [(9452809697,1,.n 2 [(26854573,1,.n 2 [(21727,1,.n 2 [(71,1,.s),(17,1,.s)])])])])])),
+  (18, some (.n 2 [(15851816089,1,.n 2 [(7957739,1,.n 2 [(2029,1,.s),(53,1,.s)])]),(7460503,1,.n 2 [(9349,1,.s)])])),
+  (77, some (.n 2 [(23117759474505705551,1,.n 2 [(7925319074549,1,.n 2 [(385831,1,.n 2 [(1429,1,.s)]),(8573,1,.s)])])])),
+  (29, some (.n 2 [(20346812669,1,.n 2 [(55897837,1,.n 2 [(8839,1,.s)])]),(47476241,1,.n 2 [(4987,1,.s),(17,1,.s)])])),
+  (76, some (.n 2 [(63098891,1,.n 2 [(1093,1,.s),(251,1,.s)]),(96527,1,.n 2 [(167,1,.s),(17,2,.s)])])),
+  (74, some (.n 2 [(12785240519,1,.n 2 [(136013197,1,.n 2 [(331,1,.s),(283,1,.s)])]),(8652769087,1,.n 2 [(57389,1,.n 2 [(14347,1,.n 2 [(797,1,.s)])]),(1933,1,.s)])])),
+  (43, some (.n 2 [(17052159308399,1,.n 2 [(267679,1,.n 2 [(4957,1,.s)]),(11299,1,.n 2 [(269,1,.s)])])])),
+  (88, some (.n 2 [(1975883780516977,1,.n 2 [(11952067,1,.n 2 [(284573,1,.n 2 [(71143,1,.n 2 [(167,1,.s),(71,1,.s)])])]),(1831,1,.s)])])),
+  (71, some (.n 2 [(28747187057,1,.n 2 [(1959323,1,.n 2 [(4099,1,.s)])])])),
+  (41, some (.n 2 [(19698639635089,1,.n 2 [(4861,1,.s),(1493,1,.s)])])),
+  (74, some (.n 2 [(26589425443190317,1,.n 2 [(25601,1,.n 3 [(5,2,.s),(2,10,.s)]),(16339,1,.n 2 [(389,1,.s)])])])),
+  (44, some (.n 2 [(51117347,1,.n 2 [(3651239,1,.n 2 [(5231,1,.s)])]),(3894041,1,.n 2 [(1453,1,.s),(67,1,.s)])])),
+  (95, some (.n 2 [(8586876935113,1,.n 2 [(97729183,1,.n 2 [(49811,1,.n 2 [(293,1,.s)])])])])),
+  (35, some (.n 2 [(1718769721823199307,1,.n 2 [(86470079,1,.n 2 [(43235039,1,.n 2 [(6529,1,.s),(43,1,.s)])]),(55511,1,.n 2 [(61,1,.s),(13,1,.s)])])])),
+  (55, some (.n 2 [(535191391416901,1,.n 2 [(644129,1,.n 2 [(20129,1,.n 2 [(37,1,.s),(17,1,.s)])]),(2221,1,.s)])])),
+  (83, some (.n 2 [(13336839592243,1,.n 2 [(53950307,1,.n 2 [(11069,1,.n 2 [(2767,1,.s)])])])])),
+  (94, some (.n 2 [(2368579278139649413,1,.n 2 [(197381606511637451,1,.n 2 [(2028137,1,.n 2 [(1213,1,.s),(19,1,.s)]),(1455821,1,.n 2 [(877,1,.s),(83,1,.s)])])])])),
+  (52, some (.n 2 [(302245447738705615811,1,.n 2 [(2023412719,1,.n 2 [(1979,1,.s),(239,1,.s)]),(473197,1,.n 2 [(839,1,.s)])])])),
+  (104, some (.n 2 [(821991452201,1,.n 2 [(4109957261,1,.n 2 [(1747,1,.s),(151,1,.s)])])])),
+  (56, some (.n 2 [(1451762029,1,.n 2 [(13537,1,.n 2 [(47,1,.s),(3,2,.s)]),(331,1,.s)]),(116384501,1,.n 2 [(12251,1,.n 2 [(7,2,.s),(5,3,.s)])])])),
+  (74, some (.n 2 [(12627683977721,1,.n 2 [(2525557,1,.n 2 [(53,1,.s),(19,2,.s)]),(2551,1,.s)])])),
+  (80, some (.n 2 [(8662301401842899,1,.n 2 [(19754807,1,.n 2 [(31159,1,.n 2 [(577,1,.s)])]),(156269,1,.n 2 [(5581,1,.s)])])])),
+  (92, some (.n 2 [(9069811948408901,1,.n 2 [(188561578969,1,.n 2 [(13856671,1,.n 2 [(17107,1,.n 2 [(2851,1,.s)])])])])])),
+  (37, some (.n 2 [(4757383,1,.n 2 [(2221,1,.s)]),(124171,1,.n 2 [(4139,1,.s)])])),
+  (90, some (.n 2 [(19426978088338901,1,.n 2 [(11278733,1,.n 2 [(2819683,1,.n 2 [(3643,1,.s)])]),(7039,1,.s)])])),
+  (59, some (.n 2 [(86708684793733,1,.n 2 [(41767189207,1,.n 2 [(6961198201,1,.n 2 [(22441,1,.n 2 [(17,1,.s),(11,1,.s)]),(47,1,.s)])])])])),
+  (91, some (.n 2 [(3258636896491019,1,.n 2 [(175402997981,1,.n 2 [(178982651,1,.n 2 [(46489,1,.n 2 [(149,1,.s),(13,1,.s)])])])])])),
+  (80, some (.n 2 [(2811415661,1,.n 2 [(19993,1,.n 2 [(17,1,.s),(7,2,.s)]),(89,1,.s)]),(7929637,1,.n 2 [(4621,1,.s)])])),
+  (86, some (.n 2 [(6688011857,1,.n 2 [(6763,1,.s),(3253,1,.s)]),(313,1,.s)])),
+  (82, some (.n 2 [(2045771580857,1,.n 2 [(483405383,1,.n 2 [(4463,1,.s),(1747,1,.s)])])])),
+  (71, some (.n 2 [(262653768810809,1,.n 2 [(32831721101351,1,.n 2 [(67478617,1,.n 2 [(312401,1,.n 2 [(71,1,.s),(11,1,.s)])])])])])),
+  (85, some (.n 2 [(4123932017,1,.n 2 [(22279,1,.n 2 [(79,1,.s),(47,1,.s)]),(503,1,.s)]),(855221,1,.n 2 [(701,1,.s),(61,1,.s)])])),
+  (89, some (.n 2 [(25837539943,1,.n 2 [(280337,1,.n 2 [(2503,1,.s)])])])),
+  (58, some (.n 2 [(13958061188990973937,1,.n 2 [(6263682163,1,.n 2 [(1043947027,1,.n 2 [(57997057,1,.n 2 [(157,1,.s),(37,1,.s),(13,1,.s)])])])])])),
+  (92, some (.n 2 [(2718219198879629,1,.n 2 [(679554799719907,1,.n 2 [(18254303,1,.n 2 [(75431,1,.n 2 [(397,1,.s)])]),(1091,1,.s)])])])),
+  (47, some (.n 2 [(21003850704656779,1,.n 2 [(9950687137,1,.n 2 [(885923,1,.n 2 [(442961,1,.n 2 [(113,1,.s),(7,2,.s)])])])])])),
+  (67, some (.n 2 [(1892696711,1,.n 2 [(1736419,1,.n 2 [(1153,1,.s),(251,1,.s)])]),(69044957,1,.n 2 [(1015367,1,.n 2 [(46153,1,.n 2 [(641,1,.s)])])])])),
+  (289, none),
+  (73, some (.n 2 [(205135734409,1,.n 2 [(70639027,1,.n 2 [(10891,1,.n 2 [(11,2,.s)])])])])),
+  (85, some (.n 2 [(23061910579,1,.n 2 [(549093109,1,.n 2 [(162839,1,.n 2 [(6263,1,.s)])])])])),
+  (124, some (.n 2 [(14611153127,1,.n 2 [(160481,1,.n 2 [(59,1,.s),(17,1,.s)])]),(2837,1,.s)])),
+  (92, some (.n 2 [(3585638771606351477,1,.n 2 [(896409692901587869,1,.n 2 [(570235173601519,1,.n 2 [(328297583,1,.n 2 [(1913,1,.s),(1619,1,.s)])])])])])),
+  (91, some (.n 2 [(136006121840503,1,.n 2 [(22667686973417,1,.n 2 [(2748264667,1,.n 2 [(9347839,1,.n 2 [(1557973,1,.n 2 [(3329,1,.s)])])])])])])),
+  (79, some (.n 2 [(349446571651794703,1,.n 2 [(21936157,1,.n 2 [(166183,1,.n 2 [(27697,1,.n 2 [(577,1,.s)])])]),(1778317,1,.n 2 [(148193,1,.n 2 [(421,1,.s)])])])])),
+  (91, some (.n 2 [(74357233735921393,1,.n 2 [(5890148426483,1,.n 2 [(1239247,1,.n 3 [(433,1,.s),(53,1,.s)]),(21031,1,.n 2 [(701,1,.s)])])])])),
+  (65, some (.n 2 [(3000469,1,.n 2 [(4099,1,.s)]),(2106199,1,.n 2 [(6883,1,.s)])])),
+  (64, some (.n 2 [(8069076139,1,.n 2 [(3853427,1,.n 2 [(46993,1,.n 2 [(89,1,.s),(11,1,.s)])])]),(231481,1,.n 2 [(643,1,.s)])])),
+  (97, some (.n 2 [(183825079,1,.n 2 [(30637513,1,.n 2 [(425521,1,.n 2 [(197,1,.s),(5,1,.s)])])]),(20947,1,.n 2 [(3491,1,.s)])])),
+  (58, some (.n 2 [(119900630653,1,.n 2 [(51461,1,.n 2 [(83,1,.s),(31,1,.s)]),(929,1,.s)])])),
+  (16, some (.n 2 [(4366168883,1,.n 2 [(176041,1,.n 2 [(163,1,.s),(5,1,.s)])]),(104060611,1,.n 2 [(1156229,1,.n 2 [(1597,1,.s)])])])),
+  (83, some (.n 2 [(6356907751,1,.n 2 [(6007,1,.s),(83,1,.s)]),(134753,1,.n 2 [(4211,1,.s)])])),
+  (85, some (.n 2 [(77879216114184455759,1,.n 2 [(66352333591,1,.n 2 [(112919,1,.n 2 [(101,1,.s),(43,1,.s)]),(6529,1,.s)])])])),
+  (67, some (.n 2 [(35351853527,1,.n 2 [(1606902433,1,.n 2 [(389269,1,.n 2 [(983,1,.s)])])])])),
+  (100, some (.n 2 [(158101375193491,1,.n 2 [(3594673,1,.n 2 [(157,1,.s),(53,1,.s)]),(31193,1,.n 2 [(557,1,.s)])])])),
+  (79, some (.n 2 [(565867287304883,1,.n 2 [(282933643652441,1,.n 2 [(7481,1,.s),(4621,1,.s)])])])),
+  (80, some (.n 2 [(14082224690419,1,.n 2 [(80932325807,1,.n 2 [(3368531,1,.n 2 [(271,1,.s),(113,1,.s)])])])])),
+  (83, some (.n 2 [(17362324268117658209,1,.n 2 [(820836056548679,1,.n 2 [(1583629,1,.n 2 [(131969,1,.n 2 [(1031,1,.s)])]),(5867,1,.s)])])])),
+  (44, some (.n 2 [(100947378566265601319,1,.n 2 [(1802597,1,.n 2 [(450649,1,.n 2 [(569,1,.s),(11,1,.s)])]),(479903,1,.n 2 [(173,1,.s),(73,1,.s)])])])),
+  (89, some (.n 2 [(1570343083,1,.n 2 [(4013,1,.s),(11,3,.s)]),(237011,1,.n 2 [(173,1,.s),(137,1,.s)])]))
+]
+private def allChunks : List (ℕ × List (ℕ × Option PockCert)) := [(2, chunk0), (102, chunk1), (202, chunk2), (302, chunk3), (402, chunk4), (502, chunk5), (602, chunk6), (702, chunk7), (802, chunk8), (902, chunk9)]
+
+private def qValComp : ℕ :=
+  runQBlocks (pow2 (450 * 1001)) (pow2 450) (pow2 (450 * 100)) 10 (pow2 450) 1
+
+private def checkAll : Bool :=
+  allChunks.all (fun (start, xs) => checkChunk qValComp start xs)
+
+set_option maxHeartbeats 16000000 in
+set_option maxRecDepth 30000 in
+private theorem checkAll_ok : checkAll = true := by
+  have h0 : checkChunk qValComp 2 chunk0 = true := by decide +kernel
+  have h1 : checkChunk qValComp 102 chunk1 = true := by decide +kernel
+  have h2 : checkChunk qValComp 202 chunk2 = true := by decide +kernel
+  have h3 : checkChunk qValComp 302 chunk3 = true := by decide +kernel
+  have h4 : checkChunk qValComp 402 chunk4 = true := by decide +kernel
+  have h5 : checkChunk qValComp 502 chunk5 = true := by decide +kernel
+  have h6 : checkChunk qValComp 602 chunk6 = true := by decide +kernel
+  have h7 : checkChunk qValComp 702 chunk7 = true := by decide +kernel
+  have h8 : checkChunk qValComp 802 chunk8 = true := by decide +kernel
+  have h9 : checkChunk qValComp 902 chunk9 = true := by decide +kernel
+  simp [checkAll, allChunks, h0, h1, h2, h3, h4, h5, h6, h7, h8, h9]
+
+
+private lemma mem_allChunks_cover (n : ℕ) (hn1 : 1 < n) (hn2 : n ≤ 1000) :
+    ∃ p ∈ allChunks, p.1 ≤ n ∧ n < p.1 + p.2.length := by
+  by_cases h0 : n < 102
+  · exact ⟨(2, chunk0), by simp [allChunks], by omega, by dsimp only; have : chunk0.length = 100 := rfl; omega⟩
+  by_cases h1 : n < 202
+  · exact ⟨(102, chunk1), by simp [allChunks], by omega, by dsimp only; have : chunk1.length = 100 := rfl; omega⟩
+  by_cases h2 : n < 302
+  · exact ⟨(202, chunk2), by simp [allChunks], by omega, by dsimp only; have : chunk2.length = 100 := rfl; omega⟩
+  by_cases h3 : n < 402
+  · exact ⟨(302, chunk3), by simp [allChunks], by omega, by dsimp only; have : chunk3.length = 100 := rfl; omega⟩
+  by_cases h4 : n < 502
+  · exact ⟨(402, chunk4), by simp [allChunks], by omega, by dsimp only; have : chunk4.length = 100 := rfl; omega⟩
+  by_cases h5 : n < 602
+  · exact ⟨(502, chunk5), by simp [allChunks], by omega, by dsimp only; have : chunk5.length = 100 := rfl; omega⟩
+  by_cases h6 : n < 702
+  · exact ⟨(602, chunk6), by simp [allChunks], by omega, by dsimp only; have : chunk6.length = 100 := rfl; omega⟩
+  by_cases h7 : n < 802
+  · exact ⟨(702, chunk7), by simp [allChunks], by omega, by dsimp only; have : chunk7.length = 100 := rfl; omega⟩
+  by_cases h8 : n < 902
+  · exact ⟨(802, chunk8), by simp [allChunks], by omega, by dsimp only; have : chunk8.length = 100 := rfl; omega⟩
+  · exact ⟨(902, chunk9), by simp [allChunks], by omega, by dsimp only; have : chunk9.length = 99 := rfl; omega⟩
+
+end A233359
+
+
+theorem OMA.solution : OMA.R_oeis_a233359_R1.H1 := by
+  have hok := A233359.checkAll_ok
+  unfold A233359.checkAll at hok
+  simp only [List.all_eq_true] at hok
+  have hQ0 := A233359.packed_init 450 1001 (by decide) (by decide)
+    (fun n => (A233359.qSet 0 n).card) A233359.qSet_zero
+  have hQ := A233359.runQBlocks_sound
+    (A233359.pow2 (450 * 1001)) (A233359.pow2 450)
+    (A233359.pow2 (450 * 100))
+    (A233359.pow2_eq _ (by decide))
+    (A233359.pow2_eq _ (by decide))
+    (A233359.pow2_eq _ (by decide))
+    10 0 (A233359.pow2 450) 1
+    (A233359.pow2_eq _ (by decide)) hQ0
+  intro n hn1 hn1000
+  obtain ⟨⟨start, xs⟩, hmem, hlo, hhi⟩ := A233359.mem_allChunks_cover n hn1 hn1000
+  exact A233359.checkChunk_sound A233359.qValComp hQ start xs (hok _ hmem) n hlo hhi

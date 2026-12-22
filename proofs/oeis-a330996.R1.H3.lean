@@ -1,345 +1,197 @@
 import OMAReductions.R_oeis_a330996_R1
 
-/-! Step oeis-a330996.R1.H3: the finite data of the ratio comparison, namely
-`p n * q (n + 1) ≤ p (n + 1) * q n` for `5 < n < 91`, `12 q m ≤ 11 q (m + 1)` for `2 ≤ m ≤ 32`,
-`m ≠ 3`, `11 q 92 ≤ 12 q 91`, and `q 0, ..., q 6`.
+namespace PartitionValues
 
-We count partitions of `n` with all parts `≤ k` (`cP n k`) and those with distinct parts `≤ k`
-(`cQ n k`). Splitting off one part equal to `k + 1` gives
-`cP (m + (k + 1)) (k + 1) = cP (m + (k + 1)) k + cP m (k + 1)` and
-`cQ (m + (k + 1)) (k + 1) = cQ (m + (k + 1)) k + cQ m k`. The kernel then builds the tables
-row by row up to `k = 92` and checks the inequalities on them. -/
+open OMA.S_oeis_a330996
 
-namespace A330996Data
+private def Good (distinct : Bool) (k : ℕ) (s : Multiset ℕ) : Prop :=
+  (∀ i ∈ s, i ≤ k) ∧ (distinct = true → s.Nodup)
 
-open OMA.S_oeis_a330996 Finset
+private noncomputable def bounded (b : Bool) (k n : ℕ) : Finset (Nat.Partition n) := by
+  classical exact Finset.univ.filter (fun u => Good b k u.parts)
 
-/-- Partitions of `n` with all parts at most `k`. -/
-noncomputable def cP (n k : ℕ) : ℕ := #{π : n.Partition | ∀ i ∈ π.parts, i ≤ k}
+private noncomputable def count (b : Bool) (k n : ℕ) := (bounded b k n).card
 
-/-- Partitions of `n` into distinct parts, all at most `k`. -/
-noncomputable def cQ (n k : ℕ) : ℕ := #{π : n.Partition | π.parts.Nodup ∧ ∀ i ∈ π.parts, i ≤ k}
+private theorem mem_bounded {b : Bool} {k n : ℕ} (u : Nat.Partition n) :
+    u ∈ bounded b k n ↔ Good b k u.parts := by classical simp [bounded]
 
-/-- Partitions of `m + a` satisfying `P` and containing the part `a` correspond to partitions of
-`m` satisfying `Q`, when `P (a :: s) ↔ Q s`. -/
-private theorem card_with_part {m a : ℕ} (ha : 0 < a) (P Q : Multiset ℕ → Prop) [DecidablePred P]
-    [DecidablePred Q] (hPQ : ∀ s, P (a ::ₘ s) ↔ Q s) :
-    #{π : (m + a).Partition | P π.parts ∧ a ∈ π.parts} = #{σ : m.Partition | Q σ.parts} := by
-  symm
-  refine Finset.card_bij' (fun σ _ => (⟨a ::ₘ σ.parts, fun {i} hi => ?_, ?_⟩ : (m + a).Partition))
-    (fun π hπ => (⟨π.parts.erase a, fun {i} hi => π.parts_pos (Multiset.mem_of_mem_erase hi), ?_⟩ :
-      m.Partition)) ?_ ?_ ?_ ?_
-  · rcases Multiset.mem_cons.mp hi with rfl | hi
-    · exact ha
-    · exact σ.parts_pos hi
-  · rw [Multiset.sum_cons, σ.parts_sum, add_comm]
-  · have hmem : a ∈ π.parts := (Finset.mem_filter.mp hπ).2.2
-    have h := Multiset.sum_erase hmem
-    rw [π.parts_sum] at h
-    omega
-  · intro σ hσ
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hσ ⊢
-    exact ⟨(hPQ _).mpr hσ, Multiset.mem_cons_self _ _⟩
-  · intro π hπ
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hπ ⊢
-    rw [← hPQ, Multiset.cons_erase hπ.2]
-    exact hπ.1
-  · intro σ _
-    exact Nat.Partition.ext (Multiset.erase_cons_head _ _)
-  · intro π hπ
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hπ
-    exact Nat.Partition.ext (Multiset.cons_erase hπ.2)
-
-private theorem part_le_sum {n : ℕ} (π : n.Partition) {i : ℕ} (hi : i ∈ π.parts) : i ≤ n := by
-  rw [← π.parts_sum]
-  exact Multiset.le_sum_of_mem hi
-
-private theorem cP_succ (m k : ℕ) :
-    cP (m + (k + 1)) (k + 1) = cP (m + (k + 1)) k + cP m (k + 1) := by
-  unfold cP
-  rw [← Finset.card_filter_add_card_filter_not (fun π => k + 1 ∈ π.parts),
-    Finset.filter_filter, Finset.filter_filter, add_comm]
-  congr 1
-  · congr 1
-    apply Finset.filter_congr
-    intro π _
+private theorem good_cons (b : Bool) (k : ℕ) (s : Multiset ℕ) :
+    Good b (k+1) ((k+1) ::ₘ s) ↔ Good b (if b then k else k+1) s := by
+  cases b
+  · simp [Good]
+  · simp only [Good, if_true, true_implies, Multiset.nodup_cons]
     constructor
-    · rintro ⟨h1, h2⟩ i hi
-      have := h1 i hi
-      have : i ≠ k + 1 := fun e => h2 (e ▸ hi)
+    · rintro ⟨bound,hn,hd⟩
+      refine ⟨fun i hi => ?_, hd⟩
+      have hi' := bound i (Multiset.mem_cons_of_mem hi)
+      have ne : i ≠ k+1 := fun e => hn (e ▸ hi)
       omega
-    · intro h
-      exact ⟨fun i hi => (h i hi).trans (Nat.le_succ k), fun hk => by have := h _ hk; omega⟩
-  · exact card_with_part (Nat.succ_pos k) (fun s => ∀ i ∈ s, i ≤ k + 1)
-      (fun s => ∀ i ∈ s, i ≤ k + 1) (fun s => by
-        simp only [Multiset.forall_mem_cons, le_refl, true_and])
+    · rintro ⟨bound,hd⟩
+      refine ⟨fun i hi => ?_, fun h => ?_, hd⟩
+      · rcases Multiset.mem_cons.mp hi with rfl | h
+        · rfl
+        · have := bound i h
+          omega
+      · have := bound _ h
+        omega
 
-private theorem cQ_succ (m k : ℕ) :
-    cQ (m + (k + 1)) (k + 1) = cQ (m + (k + 1)) k + cQ m k := by
-  unfold cQ
-  rw [← Finset.card_filter_add_card_filter_not (fun π => k + 1 ∈ π.parts),
-    Finset.filter_filter, Finset.filter_filter, add_comm]
-  congr 1
-  · congr 1
-    apply Finset.filter_congr
-    intro π _
+private theorem restricted_step (b : Bool) (k n : ℕ) :
+    count b (k+1) n = count b k n +
+      if k+1 ≤ n then count b (if b then k else k+1) (n-(k+1)) else 0 := by
+  classical
+  let S := bounded b (k+1) n
+  have withoutPart : S.filter (fun u => k+1 ∉ u.parts) = bounded b k n := by
+    ext u
+    simp only [S, Finset.mem_filter, mem_bounded, Good]
     constructor
-    · rintro ⟨⟨h0, h1⟩, h2⟩
-      refine ⟨h0, fun i hi => ?_⟩
-      have := h1 i hi
-      have : i ≠ k + 1 := fun e => h2 (e ▸ hi)
+    · rintro ⟨⟨bound,nd⟩,h⟩
+      refine ⟨fun i hi => ?_,nd⟩
+      have := bound i hi
+      have ne : i ≠ k+1 := fun e => h (e ▸ hi)
       omega
-    · rintro ⟨h0, h⟩
-      exact ⟨⟨h0, fun i hi => (h i hi).trans (Nat.le_succ k)⟩, fun hk => by have := h _ hk; omega⟩
-  · refine card_with_part (Nat.succ_pos k) (fun s => s.Nodup ∧ ∀ i ∈ s, i ≤ k + 1)
-      (fun s => s.Nodup ∧ ∀ i ∈ s, i ≤ k) (fun s => ?_)
-    simp only [Multiset.nodup_cons, Multiset.forall_mem_cons, le_refl, true_and]
-    constructor
-    · rintro ⟨⟨hn, hs⟩, h⟩
-      refine ⟨hs, fun i hi => ?_⟩
-      have := h i hi
-      have : i ≠ k + 1 := fun e => hn (by subst e; exact hi)
+    · rintro ⟨bound,nd⟩
+      exact ⟨⟨fun i hi => Nat.le_succ_of_le (bound i hi),nd⟩,fun h => by have := bound _ h; omega⟩
+  have includePart : (S.filter (fun u => k+1 ∈ u.parts)).card =
+      if k+1 ≤ n then count b (if b then k else k+1) (n-(k+1)) else 0 := by
+    by_cases hle : k+1 ≤ n
+    · rw [if_pos hle]
+      let e := Nat.Partition.partitionWithPartEquiv (by omega : 1 ≤ k+1) hle
+      have spec (u : Nat.Partition n) (hu : k+1 ∈ u.parts) :
+          u ∈ S ↔ e ⟨u,hu⟩ ∈ bounded b (if b then k else k+1) (n-(k+1)) := by
+        have eq : (k+1) ::ₘ (e ⟨u,hu⟩).parts = u.parts := by
+          simpa [e] using Multiset.cons_erase hu
+        change u ∈ bounded b (k+1) n ↔ _
+        rw [mem_bounded, mem_bounded]
+        exact (congrArg (Good b (k+1)) eq).symm.to_iff.trans (good_cons b k _)
+      refine Finset.card_bij' (fun u hu => e ⟨u,(Finset.mem_filter.mp hu).2⟩)
+        (fun v _ => (e.symm v).val) ?_ ?_ ?_ ?_
+      · intro u hu
+        exact (spec u _).mp (Finset.mem_filter.mp hu).1
+      · intro v hv
+        apply Finset.mem_filter.mpr
+        refine ⟨(spec _ (e.symm v).property).mpr ?_,(e.symm v).property⟩
+        simpa only [e.apply_symm_apply] using hv
+      · intro u hu
+        exact congrArg Subtype.val (e.symm_apply_apply ⟨u,(Finset.mem_filter.mp hu).2⟩)
+      · intro v hv
+        exact e.apply_symm_apply v
+    · rw [if_neg hle]
+      apply Finset.card_eq_zero.mpr
+      apply Finset.eq_empty_iff_forall_notMem.mpr
+      intro u hu
+      exact hle (Nat.Partition.le_of_mem_parts (Finset.mem_filter.mp hu).2)
+  have split := Finset.card_filter_add_card_filter_not (s := S) (fun u : Nat.Partition n => k+1 ∈ u.parts)
+  rw [withoutPart, includePart] at split
+  change S.card = (bounded b k n).card + _
+  omega
+
+private theorem initial (b : Bool) (n : ℕ) : count b 0 n = if n = 0 then 1 else 0 := by
+  classical
+  cases n with
+  | zero =>
+    have h : bounded b 0 0 = Finset.univ := by
+      ext u
+      simp only [mem_bounded, Finset.mem_univ, iff_true]
+      simp [Good]
+    simp [count,h]
+  | succ n =>
+    have h : bounded b 0 (n+1) = ∅ := by
+      apply Finset.eq_empty_iff_forall_notMem.mpr
+      intro u hu
+      have h0 : u.parts = 0 := by
+        by_contra h'
+        obtain ⟨x,hx⟩ := Multiset.exists_mem_of_ne_zero h'
+        have := ((mem_bounded u).mp hu).1 x hx
+        have := u.parts_pos hx
+        omega
+      have us := u.parts_sum
+      rw [h0, Multiset.sum_zero] at us
       omega
-    · rintro ⟨hs, h⟩
-      exact ⟨⟨fun hk => by have := h _ hk; omega, hs⟩, fun i hi => (h i hi).trans (Nat.le_succ k)⟩
+    simp [count,h]
 
-private theorem cP_zero (n : ℕ) : cP n 0 = if n = 0 then 1 else 0 := by
-  unfold cP
-  split_ifs with h
-  · subst h
-    rw [Finset.card_eq_one]
-    exact ⟨default, by ext π; simp [Unique.eq_default π]⟩
-  · rw [Finset.card_eq_zero, Finset.filter_eq_empty_iff]
-    intro π _ hπ
-    have : π.parts = 0 := Multiset.eq_zero_of_forall_notMem (fun i hi => by
-      have := hπ i hi; have := π.parts_pos hi; omega)
-    have hs := π.parts_sum
-    rw [this, Multiset.sum_zero] at hs
-    exact h hs.symm
+private theorem unrestricted (n : ℕ) (hn : n ≤ 92) :
+    count false 92 n = p n ∧ count true 92 n = q n := by
+  have bound (u : Nat.Partition n) : ∀ i ∈ u.parts, i ≤ 92 :=
+    fun _ hi => (Nat.Partition.le_of_mem_parts hi).trans hn
+  have h₁ : bounded false 92 n = Finset.univ := by
+    ext u
+    simp [mem_bounded, Good]
+    exact bound u
+  have h₂ : bounded true 92 n = Nat.Partition.distincts n := by
+    ext u
+    simp [mem_bounded, Good, Nat.Partition.distincts]
+    exact fun _ => bound u
+  simp [count,p,q,h₁,h₂]
 
-private theorem cQ_zero (n : ℕ) : cQ n 0 = if n = 0 then 1 else 0 := by
-  unfold cQ
-  split_ifs with h
-  · subst h
-    rw [Finset.card_eq_one]
-    refine ⟨default, ?_⟩
-    ext π
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_singleton,
-      Unique.eq_default π, iff_true]
-    have : (default : (0 : ℕ).Partition).parts = 0 := by
-      have hs := (default : (0 : ℕ).Partition).parts_sum
-      exact Multiset.eq_zero_of_forall_notMem (fun i hi => by
-        have := part_le_sum default hi; have := (default : (0 : ℕ).Partition).parts_pos hi; omega)
-    rw [this]
-    exact ⟨Multiset.nodup_zero, fun i hi => absurd hi (Multiset.notMem_zero i)⟩
-  · rw [Finset.card_eq_zero, Finset.filter_eq_empty_iff]
-    intro π _ hπ
-    have : π.parts = 0 := Multiset.eq_zero_of_forall_notMem (fun i hi => by
-      have := hπ.2 i hi; have := π.parts_pos hi; omega)
-    have hs := π.parts_sum
-    rw [this, Multiset.sum_zero] at hs
-    exact h hs.symm
+/- The digits are candidate counts in base 2^32. Multiplying by a truncated
+geometric series allows repeated copies of a part. Using just the first two
+terms proposes counts for distinct parts. The kernel checks the initial row
+and every recurrence entry independently of how these candidates were made. -/
+private def packed (distinct : Bool) : ℕ → ℕ
+  | 0 => 1
+  | k+1 =>
+    let step := 2 ^ (32*(k+1))
+    let factor := if distinct then 1+step else (step ^ (92/(k+1)+1)-1)/(step-1)
+    (packed distinct k * factor) % 2 ^ (32*93)
 
-private theorem cP_of_le {n k : ℕ} (h : n ≤ k) : cP n k = p n := by
-  unfold cP p
-  rw [Finset.filter_true_of_mem (fun π _ i hi => (part_le_sum π hi).trans h), Finset.card_univ]
+private def valAt (b : Bool) (k n : ℕ) := (packed b k >>> (32*n)) % 2^32
 
-private theorem cQ_of_le {n k : ℕ} (h : n ≤ k) : cQ n k = q n := by
-  unfold cQ q Nat.Partition.distincts
-  congr 1
-  apply Finset.filter_congr
-  intro π _
-  exact ⟨fun h' => h'.1, fun h' => ⟨h', fun i hi => (part_le_sum π hi).trans h⟩⟩
+set_option maxRecDepth 12000 in
+set_option maxHeartbeats 4000000 in
+private theorem digits_ok : ∀ (b : Bool) (k : Fin 92) (i : Fin 93),
+    valAt b (k.val+1) i.val = valAt b k.val i.val +
+      if k.val+1 ≤ i.val then valAt b (if b then k.val else k.val+1) (i.val-(k.val+1)) else 0 := by
+  decide +kernel
 
-private theorem cP_rec (k i : ℕ) :
-    cP i (k + 1) = cP i k + (if k + 1 ≤ i then cP (i - (k + 1)) (k + 1) else 0) := by
-  split_ifs with h
-  · obtain ⟨m, rfl⟩ : ∃ m, i = m + (k + 1) := ⟨i - (k + 1), by omega⟩
-    rw [Nat.add_sub_cancel, cP_succ]
-  · rw [cP_of_le (by omega), cP_of_le (by omega), Nat.add_zero]
-
-private theorem cQ_rec (k i : ℕ) :
-    cQ i (k + 1) = cQ i k + (if k + 1 ≤ i then cQ (i - (k + 1)) k else 0) := by
-  split_ifs with h
-  · obtain ⟨m, rfl⟩ : ∃ m, i = m + (k + 1) := ⟨i - (k + 1), by omega⟩
-    rw [Nat.add_sub_cancel, cQ_succ]
-  · rw [cQ_of_le (by omega), cQ_of_le (by omega), Nat.add_zero]
-
-/-! The row update for `cP` runs in linear time with a two-list queue; `pop`, `scan` and their
-lemmas follow the finite partition tables of the merged proof `proofs/mo-479729.lean`. -/
-
-abbrev Row := List ℕ
-
-/-- Take the next queued value. -/
-def pop : Row → Row → ℕ × Row × Row
-  | x :: xs, back => (x, xs, back)
-  | [], back => (back.reverse.headD 0, back.reverse.tail, [])
-
-private theorem pop_spec (front back : Row) (nonempty : front ++ back.reverse ≠ []) :
-    front ++ back.reverse = (pop front back).1 :: ((pop front back).2.1 ++ (pop front back).2.2.reverse) := by
-  cases front with
-  | cons => rfl
-  | nil =>
-    simp only [pop, List.nil_append, List.reverse_nil, List.append_nil] at nonempty ⊢
-    cases e : back.reverse with
-    | nil => contradiction
-    | cons => rfl
-
-/-- `scan source front back`: each output is the source entry plus the entry `k` places earlier
-in the output (the queue starts with `k` zeros). -/
-def scan : Row → Row → Row → Row
-  | [], _, _ => []
-  | a :: as, front, back =>
-    let (x, rest, pending) := pop front back
-    let y := a + x
-    y :: scan as rest (y :: pending)
-
-private theorem length_scan (source front back : Row) :
-    (scan source front back).length = source.length := by
-  induction source generalizing front back with
-  | nil => rfl
-  | cons a source ih =>
-    obtain ⟨x, rest, pending, h⟩ : ∃ x rest pending, pop front back = (x, rest, pending) := by
-      cases pop front back with | mk x q => cases q; exact ⟨_, _, _, rfl⟩
-    simp only [scan, h, List.length_cons, ih]
-
-private theorem scan_eq (source front back : Row) (nonempty : front ++ back.reverse ≠ []) :
-    scan source front back =
-      List.zipWith (· + ·) source (front ++ back.reverse ++ scan source front back) := by
-  induction source generalizing front back with
-  | nil => rfl
-  | cons a source ih =>
-    obtain ⟨x, rest, pending, h⟩ : ∃ x rest pending, pop front back = (x, rest, pending) := by
-      cases pop front back with | mk x q => cases q; exact ⟨_, _, _, rfl⟩
-    have e := pop_spec front back nonempty
-    rw [h] at e
-    change front ++ back.reverse = x :: (rest ++ pending.reverse) at e
-    simp only [scan, h, e, List.cons_append, List.zipWith_cons_cons]
-    congr 1
-    have h' := ih rest ((a + x) :: pending) (by simp)
-    simpa only [List.reverse_cons, List.append_assoc, List.cons_append, List.nil_append] using h'
-
-/-- The next row of the `cP` table. -/
-def nextP (k : ℕ) (row : Row) : Row := scan row (List.replicate k 0) []
-
-/-- The next row of the `cQ` table. -/
-def nextQ (k : ℕ) (row : Row) : Row := List.zipWith (· + ·) row (List.replicate k 0 ++ row)
-
-private theorem nextP_eq (k : ℕ) (row : Row) :
-    nextP (k + 1) row = List.zipWith (· + ·) row (List.replicate (k + 1) 0 ++ nextP (k + 1) row) := by
-  simpa only [nextP, List.reverse_nil, List.append_nil] using
-    scan_eq row (List.replicate (k + 1) 0) [] (by simp)
-
-private theorem nextP_length (k : ℕ) (row : Row) : (nextP k row).length = row.length :=
-  length_scan _ _ _
-
-private theorem nextQ_length (k : ℕ) (row : Row) : (nextQ k row).length = row.length := by
-  simp [nextQ]
-
-/-- `row` lists `c 0 k, c 1 k, ...`. -/
-def Agrees (c : ℕ → ℕ → ℕ) (k : ℕ) (row : Row) : Prop := ∀ i (hi : i < row.length), row[i] = c i k
-
-private theorem nextP_agrees (k : ℕ) (row : Row) (h : Agrees cP k row) :
-    Agrees cP (k + 1) (nextP (k + 1) row) := by
-  intro i
-  induction i using Nat.strong_induction_on with
-  | _ i ih =>
-    intro hi
-    have eq := nextP_eq k row
-    have hi' : i < (List.zipWith (· + ·) row (List.replicate (k + 1) 0 ++ nextP (k + 1) row)).length := by
-      rwa [← eq]
-    rw [List.getElem_of_eq eq hi, List.getElem_zipWith, h, cP_rec]
-    have hlen : i < row.length := by rw [nextP_length] at hi; exact hi
-    by_cases hk : k + 1 ≤ i
-    · rw [if_pos hk, List.getElem_append_right (by simpa using hk)]
-      simp only [List.length_replicate]
-      rw [ih (i - (k + 1)) (by omega)]
-    · rw [if_neg hk, List.getElem_append_left (by simpa using (show i < k + 1 by omega)),
-        List.getElem_replicate]
-
-private theorem nextQ_agrees (k : ℕ) (row : Row) (h : Agrees cQ k row) :
-    Agrees cQ (k + 1) (nextQ (k + 1) row) := by
-  intro i hi
-  have hlen : i < row.length := by rw [nextQ_length] at hi; exact hi
-  simp only [nextQ, List.getElem_zipWith]
-  rw [h, cQ_rec]
-  by_cases hk : k + 1 ≤ i
-  · rw [if_pos hk, List.getElem_append_right (by simpa using hk)]
-    simp only [List.length_replicate]
-    rw [h (i - (k + 1)) (by omega)]
-  · rw [if_neg hk, List.getElem_append_left (by simpa using (show i < k + 1 by omega)),
-      List.getElem_replicate]
-
-/-- Rows `k` of the two tables, for `n < 93`. -/
-def rowP (k : ℕ) : Row := Nat.rec (1 :: List.replicate 92 0) (fun k row => nextP (k + 1) row) k
-
-def rowQ (k : ℕ) : Row := Nat.rec (1 :: List.replicate 92 0) (fun k row => nextQ (k + 1) row) k
-
-private theorem row0_agrees (c : ℕ → ℕ → ℕ) (hc : ∀ n, c n 0 = if n = 0 then 1 else 0) :
-    Agrees c 0 (1 :: List.replicate 92 0) := by
-  intro i hi
-  rw [hc]
-  cases i with
-  | zero => rfl
-  | succ i => simp only [List.getElem_cons_succ, List.getElem_replicate, Nat.add_one_ne_zero, if_false]
-
-private theorem rowP_spec (k : ℕ) : (rowP k).length = 93 ∧ Agrees cP k (rowP k) := by
-  induction k with
-  | zero => exact ⟨rfl, row0_agrees cP cP_zero⟩
+private theorem counts_correct (b : Bool) (k : ℕ) (hk : k ≤ 92) (n : ℕ) (hn : n ≤ 92) :
+    count b k n = valAt b k n := by
+  induction k generalizing n with
+  | zero =>
+    rw [initial]
+    have check : ∀ i : Fin 93, (if i.val = 0 then 1 else 0) = valAt false 0 i.val := by decide
+    exact check ⟨n,by omega⟩
   | succ k ih =>
-    exact ⟨(nextP_length _ _).trans ih.1, nextP_agrees k _ ih.2⟩
+    induction n using Nat.strong_induction_on with
+    | h n prev =>
+      have step := digits_ok b ⟨k,by omega⟩ ⟨n,by omega⟩
+      change valAt b (k+1) n = valAt b k n + _ at step
+      rw [restricted_step, step, ih (by omega) n hn]
+      by_cases hle : k+1 ≤ n
+      · simp only [if_pos hle, Nat.add_left_cancel_iff]
+        cases b
+        · exact prev (n-(k+1)) (by omega) (by omega)
+        · exact ih (by omega) _ (by omega)
+      · simp only [if_neg hle]
 
-private theorem rowQ_spec (k : ℕ) : (rowQ k).length = 93 ∧ Agrees cQ k (rowQ k) := by
-  induction k with
-  | zero => exact ⟨rfl, row0_agrees cQ cQ_zero⟩
-  | succ k ih =>
-    exact ⟨(nextQ_length _ _).trans ih.1, nextQ_agrees k _ ih.2⟩
+private abbrev pv := valAt false 92
+private abbrev qv := valAt true 92
 
-private theorem p_eq {n : ℕ} (hn : n < 93) : p n = (rowP 92).getD n 0 := by
-  obtain ⟨hl, ha⟩ := rowP_spec 92
-  rw [List.getD_eq_getElem _ _ (by omega), ha n (by omega), cP_of_le (by omega)]
-
-private theorem q_eq {n : ℕ} (hn : n < 93) : q n = (rowQ 92).getD n 0 := by
-  obtain ⟨hl, ha⟩ := rowQ_spec 92
-  rw [List.getD_eq_getElem _ _ (by omega), ha n (by omega), cQ_of_le (by omega)]
-
-private theorem check1 : ((List.range 85).all fun i =>
-    Nat.ble ((rowP 92).getD (i + 6) 0 * (rowQ 92).getD (i + 7) 0)
-      ((rowP 92).getD (i + 7) 0 * (rowQ 92).getD (i + 6) 0)) = true := by
+set_option maxRecDepth 12000 in
+set_option maxHeartbeats 1000000 in
+private theorem checked_comparisons :
+    (∀ n : Fin 91, 5 < n.val → pv n.val*qv (n.val+1) ≤ pv (n.val+1)*qv n.val) ∧
+    (∀ m : Fin 33, 2 ≤ m.val → m.val ≠ 3 → 12*qv m.val ≤ 11*qv (m.val+1)) ∧
+    (11*qv 92 ≤ 12*qv 91) ∧
+    qv 0=1 ∧ qv 1=1 ∧ qv 2=1 ∧ qv 3=2 ∧ qv 4=2 ∧ qv 5=3 ∧ qv 6=4 := by
   decide +kernel
 
-private theorem check2 : ((List.range 31).all fun i =>
-    Nat.beq (i + 2) 3 || Nat.ble (12 * (rowQ 92).getD (i + 2) 0) (11 * (rowQ 92).getD (i + 3) 0)) =
-      true := by
-  decide +kernel
+end PartitionValues
 
-private theorem check3 : Nat.ble (11 * (rowQ 92).getD 92 0) (12 * (rowQ 92).getD 91 0) = true := by
-  decide +kernel
+open PartitionValues OMA.S_oeis_a330996
 
-private theorem check4 : (List.range 7).map (fun i => (rowQ 92).getD i 0) = [1, 1, 1, 2, 2, 3, 4] := by
-  decide +kernel
-
-end A330996Data
-
-open A330996Data OMA.S_oeis_a330996 in
 theorem OMA.solution : OMA.R_oeis_a330996_R1.H3 := by
-  refine ⟨fun n h1 h2 => ?_, fun m h1 h2 h3 => ?_, ?_, ?_⟩
-  · have h := List.all_eq_true.mp check1 (n - 6) (List.mem_range.mpr (by omega))
-    rw [show n - 6 + 6 = n by omega, show n - 6 + 7 = n + 1 by omega] at h
-    rw [p_eq (by omega), p_eq (by omega), q_eq (by omega), q_eq (by omega)]
-    exact Nat.le_of_ble_eq_true h
-  · have h := List.all_eq_true.mp check2 (m - 2) (List.mem_range.mpr (by omega))
-    rw [show m - 2 + 2 = m by omega, show m - 2 + 3 = m + 1 by omega] at h
-    rw [q_eq (by omega), q_eq (by omega)]
-    rcases Bool.or_eq_true_iff.mp h with h | h
-    · exact absurd (Nat.eq_of_beq_eq_true h) h3
-    · exact Nat.le_of_ble_eq_true h
-  · rw [q_eq (by omega), q_eq (by omega)]
-    exact Nat.le_of_ble_eq_true check3
-  · have h := check4
-    simp only [List.range_succ, List.range_zero, List.nil_append, List.map_cons,
-      List.map_nil, List.cons_append, List.cons.injEq] at h
-    obtain ⟨h0, h1, h2, h3, h4, h5, h6, -⟩ := h
-    rw [q_eq (by omega), q_eq (by omega), q_eq (by omega), q_eq (by omega), q_eq (by omega),
-      q_eq (by omega), q_eq (by omega)]
-    exact ⟨h0, h1, h2, h3, h4, h5, h6⟩
+  have pval (n : ℕ) (h : n ≤ 92) : p n = pv n :=
+    (unrestricted n h).1.symm.trans (counts_correct false 92 le_rfl n h)
+  have qval (n : ℕ) (h : n ≤ 92) : q n = qv n :=
+    (unrestricted n h).2.symm.trans (counts_correct true 92 le_rfl n h)
+  obtain ⟨first, second, finalBound, small⟩ := checked_comparisons
+  refine ⟨?_, ?_, ?_, ?_⟩
+  · intro n lo hi
+    rw [pval n (by omega), qval (n+1) (by omega), pval (n+1) (by omega), qval n (by omega)]
+    exact first ⟨n,hi⟩ lo
+  · intro m lo hi ne
+    rw [qval m (by omega), qval (m+1) (by omega)]
+    exact second ⟨m,by omega⟩ lo ne
+  · simpa only [qval 92 (by decide), qval 91 (by decide)] using finalBound
+  · simpa only [qval 0 (by decide), qval 1 (by decide), qval 2 (by decide),
+      qval 3 (by decide), qval 4 (by decide), qval 5 (by decide), qval 6 (by decide)] using small

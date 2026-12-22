@@ -52,40 +52,40 @@ lemma degree_eq_natCard_neighborSet {V : Type*}
     G.degree v = Nat.card (G.neighborSet v) := by
   simpa only [Nat.card_eq_fintype_card] using
     (SimpleGraph.card_neighborSet_eq_degree G v).symm
-def booleanCut {V : Type*} (G : SimpleGraph V)
+def X45 {V : Type*} (G : SimpleGraph V)
     (color : V → Bool) : SimpleGraph V :=
   G ⊓ (⊤ : SimpleGraph Bool).comap color
 @[simp]
 lemma booleanCut_adj {V : Type*} (G : SimpleGraph V)
     (color : V → Bool) (u v : V) :
-    (booleanCut G color).Adj u v ↔ G.Adj u v ∧ color u ≠ color v :=
+    (X45 G color).Adj u v ↔ G.Adj u v ∧ color u ≠ color v :=
   Iff.rfl
 instance booleanCutDecidableRel {V : Type*}
     (G : SimpleGraph V) [DecidableRel G.Adj] (color : V → Bool) :
-    DecidableRel (booleanCut G color).Adj :=
+    DecidableRel (X45 G color).Adj :=
   inferInstanceAs
     (DecidableRel fun u v => G.Adj u v ∧ color u ≠ color v)
 lemma booleanCut_le {V : Type*} (G : SimpleGraph V)
-    (color : V → Bool) : booleanCut G color ≤ G := by
+    (color : V → Bool) : X45 G color ≤ G := by
   intro u v huv
   exact huv.1
 lemma booleanCut_isBipartite {V : Type*} (G : SimpleGraph V)
-    (color : V → Bool) : (booleanCut G color).IsBipartite := by
+    (color : V → Bool) : (X45 G color).IsBipartite := by
   simpa using (SimpleGraph.Coloring.mk
-    (G := booleanCut G color) color (fun h => h.2)).colorable
-def flipBooleanColor {V : Type*} [DecidableEq V]
+    (G := X45 G color) color (fun h => h.2)).colorable
+def X90 {V : Type*} [DecidableEq V]
     (color : V → Bool) (v : V) : V → Bool :=
   Function.update color v (! color v)
 @[simp]
 lemma flipBooleanColor_self {V : Type*} [DecidableEq V]
     (color : V → Bool) (v : V) :
-    flipBooleanColor color v v = ! color v := by
-  simp [flipBooleanColor]
+    X90 color v v = ! color v := by
+  simp [X90]
 lemma booleanCut_deleteIncidence_flip
     {V : Type*} [DecidableEq V]
     (G : SimpleGraph V) (color : V → Bool) (v : V) :
-    (booleanCut G (flipBooleanColor color v)).deleteIncidenceSet v =
-      (booleanCut G color).deleteIncidenceSet v := by
+    (X45 G (X90 color v)).deleteIncidenceSet v =
+      (X45 G color).deleteIncidenceSet v := by
   ext x y
   simp only [SimpleGraph.deleteIncidenceSet_adj, booleanCut_adj]
   by_cases hx : x = v
@@ -94,13 +94,13 @@ lemma booleanCut_deleteIncidence_flip
   by_cases hy : y = v
   · subst y
     simp
-  simp [flipBooleanColor, hx, hy]
+  simp [X90, hx, hy]
 lemma booleanCut_flip_neighborFinset
     {V : Type*} [Fintype V] [DecidableEq V]
     (G : SimpleGraph V) [DecidableRel G.Adj]
     (color : V → Bool) (v : V) :
-    (booleanCut G (flipBooleanColor color v)).neighborFinset v =
-      G.neighborFinset v \ (booleanCut G color).neighborFinset v := by
+    (X45 G (X90 color v)).neighborFinset v =
+      G.neighborFinset v \ (X45 G color).neighborFinset v := by
   classical
   ext w
   simp only [SimpleGraph.mem_neighborFinset, Finset.mem_sdiff,
@@ -109,13 +109,13 @@ lemma booleanCut_flip_neighborFinset
   · subst w
     simp
   · cases hcv : color v <;> cases hcw : color w <;>
-      simp [flipBooleanColor, hwv, hcv, hcw]
+      simp [X90, hwv, hcv, hcw]
 lemma booleanCut_flip_degree_add
     {V : Type*} [Fintype V] [DecidableEq V]
     (G : SimpleGraph V) [DecidableRel G.Adj]
     (color : V → Bool) (v : V) :
-    (booleanCut G (flipBooleanColor color v)).degree v +
-        (booleanCut G color).degree v = G.degree v := by
+    (X45 G (X90 color v)).degree v +
+        (X45 G color).degree v = G.degree v := by
   classical
   rw [← SimpleGraph.card_neighborFinset_eq_degree,
       ← SimpleGraph.card_neighborFinset_eq_degree,
@@ -123,19 +123,19 @@ lemma booleanCut_flip_degree_add
       booleanCut_flip_neighborFinset]
   apply Finset.card_sdiff_add_card_eq_card
   intro w hw
-  have hadj : (booleanCut G color).Adj v w := by
+  have hadj : (X45 G color).Adj v w := by
     simpa only [SimpleGraph.mem_neighborFinset] using hw
   simpa only [SimpleGraph.mem_neighborFinset] using hadj.1
 theorem exists_maximum_booleanCut
     {V : Type*} [Fintype V] [DecidableEq V]
     (G : SimpleGraph V) [DecidableRel G.Adj] :
     ∃ color : V → Bool, ∀ other : V → Bool,
-      (booleanCut G other).edgeFinset.card ≤
-        (booleanCut G color).edgeFinset.card := by
+      (X45 G other).edgeFinset.card ≤
+        (X45 G color).edgeFinset.card := by
   classical
   obtain ⟨color, _, hcolor⟩ := Finset.exists_max_image
     (Finset.univ : Finset (V → Bool))
-    (fun candidate => (booleanCut G candidate).edgeFinset.card)
+    (fun candidate => (X45 G candidate).edgeFinset.card)
     (Finset.univ_nonempty)
   exact ⟨color, fun other => hcolor other (Finset.mem_univ other)⟩
 lemma maximum_booleanCut_degree
@@ -143,43 +143,43 @@ lemma maximum_booleanCut_degree
     (G : SimpleGraph V) [DecidableRel G.Adj]
     (color : V → Bool)
     (hmax : ∀ other : V → Bool,
-      (booleanCut G other).edgeFinset.card ≤
-        (booleanCut G color).edgeFinset.card)
+      (X45 G other).edgeFinset.card ≤
+        (X45 G color).edgeFinset.card)
     (v : V) :
-    G.degree v ≤ 2 * (booleanCut G color).degree v := by
+    G.degree v ≤ 2 * (X45 G color).degree v := by
   classical
-  let flipped := flipBooleanColor color v
+  let flipped := X90 color v
   have hflipped := hmax flipped
   have hdeleted := congrArg (fun H : SimpleGraph V => Nat.card H.edgeSet)
     (booleanCut_deleteIncidence_flip G color v)
   have hedge :
-      (booleanCut G flipped).edgeFinset.card -
-          (booleanCut G flipped).degree v =
-        (booleanCut G color).edgeFinset.card -
-          (booleanCut G color).degree v := by
+      (X45 G flipped).edgeFinset.card -
+          (X45 G flipped).degree v =
+        (X45 G color).edgeFinset.card -
+          (X45 G color).degree v := by
     calc
-      (booleanCut G flipped).edgeFinset.card -
-          (booleanCut G flipped).degree v =
-        ((booleanCut G flipped).deleteIncidenceSet v).edgeFinset.card :=
+      (X45 G flipped).edgeFinset.card -
+          (X45 G flipped).degree v =
+        ((X45 G flipped).deleteIncidenceSet v).edgeFinset.card :=
         (SimpleGraph.card_edgeFinset_deleteIncidenceSet
-          (booleanCut G flipped) v).symm
-      _ = Nat.card ((booleanCut G flipped).deleteIncidenceSet v).edgeSet :=
+          (X45 G flipped) v).symm
+      _ = Nat.card ((X45 G flipped).deleteIncidenceSet v).edgeSet :=
         edgeFinset_card_eq_natCard _
-      _ = Nat.card ((booleanCut G color).deleteIncidenceSet v).edgeSet :=
+      _ = Nat.card ((X45 G color).deleteIncidenceSet v).edgeSet :=
         hdeleted
-      _ = ((booleanCut G color).deleteIncidenceSet v).edgeFinset.card :=
+      _ = ((X45 G color).deleteIncidenceSet v).edgeFinset.card :=
         (edgeFinset_card_eq_natCard _).symm
-      _ = (booleanCut G color).edgeFinset.card -
-          (booleanCut G color).degree v :=
+      _ = (X45 G color).edgeFinset.card -
+          (X45 G color).degree v :=
         SimpleGraph.card_edgeFinset_deleteIncidenceSet
-          (booleanCut G color) v
+          (X45 G color) v
   have hflipDegree :=
-    SimpleGraph.degree_le_card_edgeFinset (booleanCut G flipped) v
+    SimpleGraph.degree_le_card_edgeFinset (X45 G flipped) v
   have hcutDegree :=
-    SimpleGraph.degree_le_card_edgeFinset (booleanCut G color) v
+    SimpleGraph.degree_le_card_edgeFinset (X45 G color) v
   have hpartition := booleanCut_flip_degree_add G color v
-  change (booleanCut G flipped).degree v +
-    (booleanCut G color).degree v = G.degree v at hpartition
+  change (X45 G flipped).degree v +
+    (X45 G color).degree v = G.degree v at hpartition
   omega
 theorem exists_bipartite_half_edges
     {V : Type*} [Fintype V] [DecidableEq V]
@@ -189,18 +189,18 @@ theorem exists_bipartite_half_edges
       G.edgeFinset.card ≤ 2 * B.edgeFinset.card := by
   classical
   obtain ⟨color, hmax⟩ := exists_maximum_booleanCut G
-  refine ⟨booleanCut G color, booleanCut_isBipartite G color,
+  refine ⟨X45 G color, booleanCut_isBipartite G color,
     booleanCut_le G color, ?_⟩
   have hsum :
       2 * G.edgeFinset.card ≤
-        2 * (2 * (booleanCut G color).edgeFinset.card) := by
+        2 * (2 * (X45 G color).edgeFinset.card) := by
     calc
       2 * G.edgeFinset.card = ∑ v : V, G.degree v :=
         (SimpleGraph.sum_degrees_eq_twice_card_edges G).symm
-      _ ≤ ∑ v : V, 2 * (booleanCut G color).degree v :=
+      _ ≤ ∑ v : V, 2 * (X45 G color).degree v :=
         Finset.sum_le_sum fun v _ =>
           maximum_booleanCut_degree G color hmax v
-      _ = 2 * (2 * (booleanCut G color).edgeFinset.card) := by
+      _ = 2 * (2 * (X45 G color).edgeFinset.card) := by
         rw [← Finset.mul_sum,
           SimpleGraph.sum_degrees_eq_twice_card_edges]
   have hhalf := Nat.le_of_mul_le_mul_left hsum (by omega)
@@ -221,24 +221,24 @@ lemma natCard_support_deleteIncidence_add_one_le
     Finite.card_pos_iff.mpr ⟨⟨v, hv⟩⟩
   simp only [Nat.card_eq_fintype_card] at hpositive ⊢
   omega
-noncomputable def sharpPruningPotential {V : Type*} [Fintype V]
+noncomputable def X61 {V : Type*} [Fintype V]
     (originalEdges : ℕ) (H : SimpleGraph V) : ℕ :=
   2 * Fintype.card V * Nat.card H.edgeSet +
     originalEdges * (Fintype.card V - Nat.card H.support)
-noncomputable def sharpPruningScore {V : Type*} [Fintype V]
+noncomputable def X70 {V : Type*} [Fintype V]
     (originalEdges : ℕ) (H : SimpleGraph V) : ℕ :=
-  2 * sharpPruningPotential originalEdges H +
+  2 * X61 originalEdges H +
     (if 0 < Nat.card H.edgeSet then 1 else 0)
 theorem exists_maximum_sharp_pruning_subgraph
     {V : Type*} [Fintype V] [DecidableEq V]
     (base : SimpleGraph V) (originalEdges : ℕ) :
     ∃ H : SimpleGraph V, H ≤ base ∧
       (∀ D : SimpleGraph V, D ≤ base →
-        sharpPruningPotential originalEdges D ≤
-          sharpPruningPotential originalEdges H) ∧
+        X61 originalEdges D ≤
+          X61 originalEdges H) ∧
       (∀ D : SimpleGraph V, D ≤ base →
-        sharpPruningScore originalEdges D ≤
-          sharpPruningScore originalEdges H) := by
+        X70 originalEdges D ≤
+          X70 originalEdges H) := by
   classical
   let candidates : Finset (SimpleGraph V) :=
     Finset.univ.filter (fun H : SimpleGraph V => H ≤ base)
@@ -246,12 +246,12 @@ theorem exists_maximum_sharp_pruning_subgraph
     refine ⟨⊥, ?_⟩
     simp [candidates]
   obtain ⟨H, hH, hmax⟩ := Finset.exists_max_image
-    candidates (sharpPruningScore originalEdges) hnonempty
+    candidates (X70 originalEdges) hnonempty
   refine ⟨H, (Finset.mem_filter.mp hH).2, ?_, ?_⟩
   · intro D hD
     have hscore := hmax D
       (Finset.mem_filter.mpr ⟨Finset.mem_univ D, hD⟩)
-    unfold sharpPruningScore at hscore
+    unfold X70 at hscore
     split_ifs at hscore <;> omega
   · intro D hD
     exact hmax D
@@ -261,8 +261,8 @@ lemma maximum_sharp_pruning_subgraph_degree
     (base H : SimpleGraph V) [DecidableRel H.Adj]
     (originalEdges : ℕ) (hHB : H ≤ base)
     (hmax : ∀ D : SimpleGraph V, D ≤ base →
-      sharpPruningPotential originalEdges D ≤
-        sharpPruningPotential originalEdges H)
+      X61 originalEdges D ≤
+        X61 originalEdges H)
     {v : V} (hv : v ∈ H.support) :
     originalEdges ≤ 2 * Fintype.card V * H.degree v := by
   classical
@@ -323,8 +323,8 @@ lemma maximum_sharp_pruning_subgraph_edge_positive
     (hpositive : 0 < original.edgeFinset.card)
     (hhalf : original.edgeFinset.card ≤ 2 * base.edgeFinset.card)
     (hmax : ∀ D : SimpleGraph V, D ≤ base →
-      sharpPruningScore (Nat.card original.edgeSet) D ≤
-        sharpPruningScore (Nat.card original.edgeSet) H) :
+      X70 (Nat.card original.edgeSet) D ≤
+        X70 (Nat.card original.edgeSet) H) :
     0 < Nat.card H.edgeSet := by
   classical
   have hpositiveNat : 0 < Nat.card original.edgeSet := by
@@ -345,7 +345,7 @@ lemma maximum_sharp_pruning_subgraph_edge_positive
     exact Finset.card_eq_zero.mp hHedge
   have hsharpBase :
       Nat.card original.edgeSet * Fintype.card V ≤
-        sharpPruningPotential (Nat.card original.edgeSet) base := by
+        X61 (Nat.card original.edgeSet) base := by
     have hcross :
         Nat.card original.edgeSet * Fintype.card V ≤
           2 * Fintype.card V * Nat.card base.edgeSet := by
@@ -357,22 +357,22 @@ lemma maximum_sharp_pruning_subgraph_edge_positive
           Nat.mul_le_mul_left (Fintype.card V) hhalfNat
         _ = 2 * Fintype.card V * Nat.card base.edgeSet := by
           ac_rfl
-    unfold sharpPruningPotential
+    unfold X61
     omega
   have hHscore :
-      sharpPruningScore (Nat.card original.edgeSet) H =
+      X70 (Nat.card original.edgeSet) H =
         2 * (Nat.card original.edgeSet * Fintype.card V) := by
     rw [hHbot]
-    simp [sharpPruningScore, sharpPruningPotential]
+    simp [X70, X61]
   have hscoreContradiction :
-      2 * sharpPruningPotential (Nat.card original.edgeSet) base + 1 ≤
+      2 * X61 (Nat.card original.edgeSet) base + 1 ≤
         2 * (Nat.card original.edgeSet * Fintype.card V) := by
     calc
-      2 * sharpPruningPotential (Nat.card original.edgeSet) base + 1 =
-          sharpPruningScore (Nat.card original.edgeSet) base := by
-        unfold sharpPruningScore
+      2 * X61 (Nat.card original.edgeSet) base + 1 =
+          X70 (Nat.card original.edgeSet) base := by
+        unfold X70
         rw [if_pos hbasePositive]
-      _ ≤ sharpPruningScore (Nat.card original.edgeSet) H :=
+      _ ≤ X70 (Nat.card original.edgeSet) H :=
         hbaseScore
       _ = 2 * (Nat.card original.edgeSet * Fintype.card V) :=
         hHscore
@@ -476,33 +476,33 @@ theorem exists_bipartite_min_degree_subgraph
 end DensityReduction
 noncomputable section Patterns
 open SimpleGraph
-abbrev SubdivisionVertex (k : ℕ) :=
+abbrev X25 (k : ℕ) :=
   (Fin 3 ⊕ Fin k) ⊕ (Fin 3 × Fin k)
-def subdivisionRelation (k : ℕ) :
-    SubdivisionVertex k → SubdivisionVertex k → Prop
+def X39 (k : ℕ) :
+    X25 k → X25 k → Prop
   | .inl (.inl base), .inr (otherBase, _) => base = otherBase
   | .inl (.inr center), .inr (_, otherCenter) => center = otherCenter
   | _, _ => False
-def SubdivisionGraph (k : ℕ) : SimpleGraph (SubdivisionVertex k) :=
-  SimpleGraph.fromRel (subdivisionRelation k)
-def subdivisionColor (k : ℕ) : SubdivisionVertex k → Bool
+def X27 (k : ℕ) : SimpleGraph (X25 k) :=
+  SimpleGraph.fromRel (X39 k)
+def X78 (k : ℕ) : X25 k → Bool
   | .inl _ => false
   | .inr _ => true
-abbrev thetaGraph : SimpleGraph (SubdivisionVertex 2) :=
-  SubdivisionGraph 2
-abbrev gammaGraph : SimpleGraph (SubdivisionVertex 3) :=
-  SubdivisionGraph 3
+abbrev X63 : SimpleGraph (X25 2) :=
+  X27 2
+abbrev X82 : SimpleGraph (X25 3) :=
+  X27 3
 end Patterns
 noncomputable section Quotients
 open Finset SimpleGraph
-abbrev JVertex :=
+abbrev X56 :=
   (Fin 4 ⊕ (Fin 2 × Fin 2)) ⊕
     ((Fin 2 × (Fin 3 × Fin 2)) ⊕ Unit)
 def jBase (copy : Fin 2) (base : Fin 3) : Fin 4 :=
   if base = 0 then
     if copy = 0 then 0 else 1
   else if base = 1 then 2 else 3
-def jTemplateRelation : JVertex → JVertex → Prop
+def X50 : X56 → X56 → Prop
   | .inl (.inl base), .inr (.inl (copy, (i, _))) =>
       base = jBase copy i
   | .inl (.inr (copy, center)), .inr (.inl (copy', (_, center'))) =>
@@ -510,61 +510,61 @@ def jTemplateRelation : JVertex → JVertex → Prop
   | .inl (.inl base), .inr (.inr _) =>
       base = 0 ∨ base = 1
   | _, _ => False
-def jTemplate : SimpleGraph JVertex :=
-  SimpleGraph.fromRel jTemplateRelation
-def jColor : JVertex → Bool
+def X35 : SimpleGraph X56 :=
+  SimpleGraph.fromRel X50
+def Y0 : X56 → Bool
   | .inl _ => false
   | .inr _ => true
-def InJCopy (copy : Fin 2) : JVertex → Prop
+def X96 (copy : Fin 2) : X56 → Prop
   | .inl (.inl base) => ∃ i : Fin 3, base = jBase copy i
   | .inl (.inr (copy', _)) => copy = copy'
   | .inr (.inl (copy', _)) => copy = copy'
   | .inr (.inr _) => False
-abbrev KVertex := Fin 2 × SubdivisionVertex 3
-def kSpecifiedCenter : SubdivisionVertex 3 :=
+abbrev X54 := Fin 2 × X25 3
+def X14 : X25 3 :=
   .inl (.inr 0)
-def kTemplateRelation (u v : KVertex) : Prop :=
-  (u.1 = v.1 ∧ subdivisionRelation 3 u.2 v.2) ∨
+def X75 (u v : X54) : Prop :=
+  (u.1 = v.1 ∧ X39 3 u.2 v.2) ∨
     (u.1 = 0 ∧ v.1 = 1 ∧
-      u.2 = kSpecifiedCenter ∧ v.2 = kSpecifiedCenter)
-def kTemplate : SimpleGraph KVertex :=
-  SimpleGraph.fromRel kTemplateRelation
-def kColor (v : KVertex) : Bool :=
-  if v.1 = 0 then subdivisionColor 3 v.2
-  else !(subdivisionColor 3 v.2)
+      u.2 = X14 ∧ v.2 = X14)
+def X53 : SimpleGraph X54 :=
+  SimpleGraph.fromRel X75
+def Y3 (v : X54) : Bool :=
+  if v.1 = 0 then X78 3 v.2
+  else !(X78 3 v.2)
 def ColorRespecting {α : Type*}
     (color : α → Bool) (f : α → α) : Prop :=
   ∀ u v, f u = f v → color u = color v
-def JAdmissible (f : JVertex → JVertex) : Prop :=
-  ColorRespecting jColor f ∧
+def X77 (f : X56 → X56) : Prop :=
+  ColorRespecting Y0 f ∧
     Function.Injective
       (fun base : Fin 4 => f (.inl (.inl base))) ∧
-    ∀ copy : Fin 2, Set.InjOn f {v | InJCopy copy v}
-def KAdmissible (f : KVertex → KVertex) : Prop :=
-  ColorRespecting kColor f ∧
+    ∀ copy : Fin 2, Set.InjOn f {v | X96 copy v}
+def X80 (f : X54 → X54) : Prop :=
+  ColorRespecting Y3 f ∧
     ∀ copy : Fin 2,
-      Set.InjOn f {v : KVertex | v.1 = copy}
+      Set.InjOn f {v : X54 | v.1 = copy}
 def quotientRelation {α : Type*}
     (graph : SimpleGraph α) (f : α → α)
     (u v : Set.range f) : Prop :=
   ∃ x y : α, f x = (u : α) ∧ f y = (v : α) ∧ graph.Adj x y
-def quotientGraph {α : Type*}
+def X30 {α : Type*}
     (graph : SimpleGraph α) (f : α → α) :
     SimpleGraph (Set.range f) :=
   SimpleGraph.fromRel (quotientRelation graph f)
-noncomputable def encodeFiniteGraph {α : Type*} [Fintype α]
+noncomputable def X32 {α : Type*} [Fintype α]
     (graph : SimpleGraph α) : FiniteGraph :=
   ⟨Fintype.card α,
     graph.map (Fintype.equivFin α).toEmbedding⟩
 noncomputable def jQuotients : Finset FiniteGraph :=
   (Set.finite_range
-    (fun f : {f : JVertex → JVertex // JAdmissible f} =>
-      encodeFiniteGraph
-        (quotientGraph jTemplate (f : JVertex → JVertex)))).toFinset
+    (fun f : {f : X56 → X56 // X77 f} =>
+      X32
+        (X30 X35 (f : X56 → X56)))).toFinset
 theorem jQuotients_mem_iff {graph : FiniteGraph} :
     graph ∈ jQuotients ↔
-      ∃ f : JVertex → JVertex, JAdmissible f ∧
-        encodeFiniteGraph (quotientGraph jTemplate f) = graph := by
+      ∃ f : X56 → X56, X77 f ∧
+        X32 (X30 X35 f) = graph := by
   rw [jQuotients, Set.Finite.mem_toFinset]
   constructor
   · rintro ⟨⟨f, hf⟩, heq⟩
@@ -573,41 +573,41 @@ theorem jQuotients_mem_iff {graph : FiniteGraph} :
     exact ⟨⟨f, hf⟩, heq⟩
 noncomputable def kQuotients : Finset FiniteGraph :=
   (Set.finite_range
-    (fun f : {f : KVertex → KVertex // KAdmissible f} =>
-      encodeFiniteGraph
-        (quotientGraph kTemplate (f : KVertex → KVertex)))).toFinset
+    (fun f : {f : X54 → X54 // X80 f} =>
+      X32
+        (X30 X53 (f : X54 → X54)))).toFinset
 theorem kQuotients_mem_iff {graph : FiniteGraph} :
     graph ∈ kQuotients ↔
-      ∃ f : KVertex → KVertex, KAdmissible f ∧
-        encodeFiniteGraph (quotientGraph kTemplate f) = graph := by
+      ∃ f : X54 → X54, X80 f ∧
+        X32 (X30 X53 f) = graph := by
   rw [kQuotients, Set.Finite.mem_toFinset]
   constructor
   · rintro ⟨⟨f, hf⟩, heq⟩
     exact ⟨f, hf, heq⟩
   · rintro ⟨f, hf, heq⟩
     exact ⟨⟨f, hf⟩, heq⟩
-def finiteCycle (n : ℕ) : FiniteGraph :=
+def X79 (n : ℕ) : FiniteGraph :=
   ⟨n, SimpleGraph.cycleGraph n⟩
-noncomputable def proposedFamily : Finset FiniteGraph := by
+noncomputable def X19 : Finset FiniteGraph := by
   classical
-  exact {finiteCycle 4, finiteCycle 6} ∪ jQuotients ∪ kQuotients
+  exact {X79 4, X79 6} ∪ jQuotients ∪ kQuotients
 theorem proposedFamily_mem_iff {graph : FiniteGraph} :
-    graph ∈ proposedFamily ↔
-      (((graph = finiteCycle 4 ∨ graph = finiteCycle 6) ∨
-        (∃ f : JVertex → JVertex, JAdmissible f ∧
-          encodeFiniteGraph (quotientGraph jTemplate f) = graph)) ∨
-        (∃ f : KVertex → KVertex, KAdmissible f ∧
-          encodeFiniteGraph (quotientGraph kTemplate f) = graph)) := by
+    graph ∈ X19 ↔
+      (((graph = X79 4 ∨ graph = X79 6) ∨
+        (∃ f : X56 → X56, X77 f ∧
+          X32 (X30 X35 f) = graph)) ∨
+        (∃ f : X54 → X54, X80 f ∧
+          X32 (X30 X53 f) = graph)) := by
   classical
-  simp only [proposedFamily, Finset.mem_union, Finset.mem_insert,
+  simp only [X19, Finset.mem_union, Finset.mem_insert,
     Finset.mem_singleton, jQuotients_mem_iff, kQuotients_mem_iff]
 theorem proposedFamily_induction {P : FiniteGraph → Prop}
-    (hfour : P (finiteCycle 4)) (hsix : P (finiteCycle 6))
-    (hj : ∀ f : JVertex → JVertex, JAdmissible f →
-      P (encodeFiniteGraph (quotientGraph jTemplate f)))
-    (hk : ∀ f : KVertex → KVertex, KAdmissible f →
-      P (encodeFiniteGraph (quotientGraph kTemplate f))) :
-    ∀ graph ∈ proposedFamily, P graph := by
+    (hfour : P (X79 4)) (hsix : P (X79 6))
+    (hj : ∀ f : X56 → X56, X77 f →
+      P (X32 (X30 X35 f)))
+    (hk : ∀ f : X54 → X54, X80 f →
+      P (X32 (X30 X53 f))) :
+    ∀ graph ∈ X19, P graph := by
   intro graph hgraph
   rcases proposedFamily_mem_iff.mp hgraph with
     ((rfl | rfl) | ⟨f, hf, rfl⟩) | ⟨f, hf, rfl⟩
@@ -616,97 +616,97 @@ theorem proposedFamily_induction {P : FiniteGraph → Prop}
   · exact hj f hf
   · exact hk f hf
 theorem four_cycle_mem_proposedFamily :
-    finiteCycle 4 ∈ proposedFamily :=
+    X79 4 ∈ X19 :=
   proposedFamily_mem_iff.mpr (.inl (.inl (.inl rfl)))
-theorem proposedFamily_nonempty : proposedFamily.Nonempty :=
-  ⟨finiteCycle 4, four_cycle_mem_proposedFamily⟩
-theorem six_cycle_mem_proposedFamily : finiteCycle 6 ∈ proposedFamily :=
+theorem proposedFamily_nonempty : X19.Nonempty :=
+  ⟨X79 4, four_cycle_mem_proposedFamily⟩
+theorem six_cycle_mem_proposedFamily : X79 6 ∈ X19 :=
   proposedFamily_mem_iff.mpr (.inl (.inl (.inr rfl)))
 theorem proposedFamilyFree_four_cycle
     {n : ℕ} {host : SimpleGraph (Fin n)}
-    (hfree : FamilyFree proposedFamily host) :
+    (hfree : FamilyFree X19 host) :
     (SimpleGraph.cycleGraph 4).Free host := by
-  simpa [finiteCycle] using
+  simpa [X79] using
     FamilyFree.member four_cycle_mem_proposedFamily hfree
 theorem proposedFamilyFree_six_cycle
     {n : ℕ} {host : SimpleGraph (Fin n)}
-    (hfree : FamilyFree proposedFamily host) :
+    (hfree : FamilyFree X19 host) :
     (SimpleGraph.cycleGraph 6).Free host := by
-  simpa [finiteCycle] using
+  simpa [X79] using
     FamilyFree.member six_cycle_mem_proposedFamily hfree
 lemma jQuotient_mem_proposedFamily
-    {f : JVertex → JVertex} (hf : JAdmissible f) :
-    encodeFiniteGraph (quotientGraph jTemplate f) ∈ proposedFamily :=
+    {f : X56 → X56} (hf : X77 f) :
+    X32 (X30 X35 f) ∈ X19 :=
   proposedFamily_mem_iff.mpr (.inl (.inr ⟨f, hf, rfl⟩))
 lemma kQuotient_mem_proposedFamily
-    {f : KVertex → KVertex} (hf : KAdmissible f) :
-    encodeFiniteGraph (quotientGraph kTemplate f) ∈ proposedFamily :=
+    {f : X54 → X54} (hf : X80 f) :
+    X32 (X30 X53 f) ∈ X19 :=
   proposedFamily_mem_iff.mpr (.inr ⟨f, hf, rfl⟩)
 end Quotients
 noncomputable section Geometry
 open SimpleGraph
 section SymplecticGeometry
 variable (K : Type*) [Field K]
-abbrev SymplecticVector := Fin 4 → K
-def standardSymplecticForm
-    (u v : SymplecticVector K) : K :=
+abbrev X0 := Fin 4 → K
+def X1
+    (u v : X0 K) : K :=
   u 0 * v 1 - u 1 * v 0 +
     (u 2 * v 3 - u 3 * v 2)
 theorem standardSymplecticForm_self
-    (u : SymplecticVector K) :
-    standardSymplecticForm K u u = 0 := by
-  unfold standardSymplecticForm
+    (u : X0 K) :
+    X1 K u u = 0 := by
+  unfold X1
   ring
 lemma standardSymplecticForm_swap
-    (u v : SymplecticVector K) :
-    standardSymplecticForm K u v =
-      -standardSymplecticForm K v u := by
-  unfold standardSymplecticForm
+    (u v : X0 K) :
+    X1 K u v =
+      -X1 K v u := by
+  unfold X1
   ring
 lemma standardSymplecticForm_add_left
-    (u v w : SymplecticVector K) :
-    standardSymplecticForm K (u + v) w =
-      standardSymplecticForm K u w + standardSymplecticForm K v w := by
-  simp only [standardSymplecticForm, Pi.add_apply]
+    (u v w : X0 K) :
+    X1 K (u + v) w =
+      X1 K u w + X1 K v w := by
+  simp only [X1, Pi.add_apply]
   ring
 lemma standardSymplecticForm_add_right
-    (u v w : SymplecticVector K) :
-    standardSymplecticForm K u (v + w) =
-      standardSymplecticForm K u v + standardSymplecticForm K u w := by
-  simp only [standardSymplecticForm, Pi.add_apply]
+    (u v w : X0 K) :
+    X1 K u (v + w) =
+      X1 K u v + X1 K u w := by
+  simp only [X1, Pi.add_apply]
   ring
 lemma standardSymplecticForm_smul_left
-    (a : K) (u v : SymplecticVector K) :
-    standardSymplecticForm K (a • u) v =
-      a * standardSymplecticForm K u v := by
-  simp only [standardSymplecticForm, Pi.smul_apply, smul_eq_mul]
+    (a : K) (u v : X0 K) :
+    X1 K (a • u) v =
+      a * X1 K u v := by
+  simp only [X1, Pi.smul_apply, smul_eq_mul]
   ring
 lemma standardSymplecticForm_smul_right
-    (a : K) (u v : SymplecticVector K) :
-    standardSymplecticForm K u (a • v) =
-      a * standardSymplecticForm K u v := by
-  simp only [standardSymplecticForm, Pi.smul_apply, smul_eq_mul]
+    (a : K) (u v : X0 K) :
+    X1 K u (a • v) =
+      a * X1 K u v := by
+  simp only [X1, Pi.smul_apply, smul_eq_mul]
   ring
 theorem standardSymplecticForm_nondegenerate_left
-    (u : SymplecticVector K)
-    (h : ∀ v : SymplecticVector K,
-      standardSymplecticForm K u v = 0) : u = 0 := by
+    (u : X0 K)
+    (h : ∀ v : X0 K,
+      X1 K u v = 0) : u = 0 := by
   funext i
   fin_cases i
-  · simpa [standardSymplecticForm] using h ![0, 1, 0, 0]
-  · simpa [standardSymplecticForm] using h ![1, 0, 0, 0]
-  · simpa [standardSymplecticForm] using h ![0, 0, 0, 1]
-  · simpa [standardSymplecticForm] using h ![0, 0, 1, 0]
+  · simpa [X1] using h ![0, 1, 0, 0]
+  · simpa [X1] using h ![1, 0, 0, 0]
+  · simpa [X1] using h ![0, 0, 0, 1]
+  · simpa [X1] using h ![0, 0, 1, 0]
 theorem standardSymplecticForm_nondegenerate_right
-    (u : SymplecticVector K)
-    (h : ∀ v : SymplecticVector K,
-      standardSymplecticForm K v u = 0) : u = 0 := by
+    (u : X0 K)
+    (h : ∀ v : X0 K,
+      X1 K v u = 0) : u = 0 := by
   apply standardSymplecticForm_nondegenerate_left K u
   intro v
   rw [standardSymplecticForm_swap, h v, neg_zero]
-def standardSymplecticBilin :
-    LinearMap.BilinForm K (SymplecticVector K) :=
-  LinearMap.mk₂ K (standardSymplecticForm K)
+def X42 :
+    LinearMap.BilinForm K (X0 K) :=
+  LinearMap.mk₂ K (X1 K)
     (standardSymplecticForm_add_left K)
     (fun a u v => by
       simpa [smul_eq_mul] using standardSymplecticForm_smul_left K a u v)
@@ -714,32 +714,32 @@ def standardSymplecticBilin :
     (fun a u v => by
       simpa [smul_eq_mul] using standardSymplecticForm_smul_right K a u v)
 theorem standardSymplecticBilin_nondegenerate :
-    (standardSymplecticBilin K).Nondegenerate := by
+    (X42 K).Nondegenerate := by
   constructor
   · intro u hu
     exact standardSymplecticForm_nondegenerate_left K u hu
   · intro u hu
     exact standardSymplecticForm_nondegenerate_right K u hu
 theorem standardSymplecticBilin_isAlt :
-    (standardSymplecticBilin K).IsAlt := by
+    (X42 K).IsAlt := by
   intro u
   exact standardSymplecticForm_self K u
-abbrev SymplecticPoint :=
-  {P : Submodule K (SymplecticVector K) //
+abbrev X3 :=
+  {P : Submodule K (X0 K) //
     Module.finrank K P = 1}
-abbrev SymplecticLine :=
-  {L : Submodule K (SymplecticVector K) //
+abbrev X4 :=
+  {L : Submodule K (X0 K) //
     Module.finrank K L = 2 ∧
-      ∀ u ∈ L, ∀ v ∈ L, standardSymplecticForm K u v = 0}
-abbrev SymplecticPointOrthogonal (p : SymplecticPoint K) :=
-  (standardSymplecticBilin K).orthogonal p.1
-lemma symplecticPoint_le_orthogonal (p : SymplecticPoint K) :
-    p.1 ≤ SymplecticPointOrthogonal K p := by
+      ∀ u ∈ L, ∀ v ∈ L, X1 K u v = 0}
+abbrev X7 (p : X3 K) :=
+  (X42 K).orthogonal p.1
+lemma symplecticPoint_le_orthogonal (p : X3 K) :
+    p.1 ≤ X7 K p := by
   intro x hx
-  change ∀ y ∈ p.1, standardSymplecticForm K y x = 0
+  change ∀ y ∈ p.1, X1 K y x = 0
   intro y hy
   by_cases hx0 : x = 0
-  · simp [hx0, standardSymplecticForm]
+  · simp [hx0, X1]
   · have hxsub : (⟨x, hx⟩ : p.1) ≠ 0 := by
       intro h
       apply hx0
@@ -750,31 +750,31 @@ lemma symplecticPoint_le_orthogonal (p : SymplecticPoint K) :
     rw [← hav, standardSymplecticForm_smul_left,
       standardSymplecticForm_self, mul_zero]
 lemma symplecticPointOrthogonal_finrank
-    (p : SymplecticPoint K) :
-    Module.finrank K (SymplecticPointOrthogonal K p) = 3 := by
+    (p : X3 K) :
+    Module.finrank K (X7 K p) = 3 := by
   change Module.finrank K
-    ((standardSymplecticBilin K).orthogonal p.1) = 3
+    ((X42 K).orthogonal p.1) = 3
   rw [LinearMap.BilinForm.finrank_orthogonal
     (standardSymplecticBilin_nondegenerate K), p.2]
-  simp [SymplecticVector]
-abbrev SymplecticPointRadical (p : SymplecticPoint K) :
-    Submodule K (SymplecticPointOrthogonal K p) :=
-  Submodule.comap (SymplecticPointOrthogonal K p).subtype p.1
+  simp [X0]
+abbrev X38 (p : X3 K) :
+    Submodule K (X7 K p) :=
+  Submodule.comap (X7 K p).subtype p.1
 lemma symplecticPointRadical_finrank
-    (p : SymplecticPoint K) :
-    Module.finrank K (SymplecticPointRadical K p) = 1 := by
+    (p : X3 K) :
+    Module.finrank K (X38 K p) = 1 := by
   exact (Submodule.comapSubtypeEquivOfLe
     (symplecticPoint_le_orthogonal K p)).finrank_eq.trans p.2
-abbrev SymplecticPointQuotient (p : SymplecticPoint K) :=
-  (SymplecticPointOrthogonal K p) ⧸ (SymplecticPointRadical K p)
+abbrev X92 (p : X3 K) :=
+  (X7 K p) ⧸ (X38 K p)
 lemma symplecticPointQuotient_finrank
-    (p : SymplecticPoint K) :
-    Module.finrank K (SymplecticPointQuotient K p) = 2 := by
+    (p : X3 K) :
+    Module.finrank K (X92 K p) = 2 := by
   change Module.finrank K
-    (↥(SymplecticPointOrthogonal K p) ⧸
-      SymplecticPointRadical K p) = 2
+    (↥(X7 K p) ⧸
+      X38 K p) = 2
   have h := Submodule.finrank_quotient_add_finrank
-    (SymplecticPointRadical K p)
+    (X38 K p)
   rw [symplecticPointRadical_finrank K p,
     symplecticPointOrthogonal_finrank K p] at h
   omega
@@ -791,19 +791,19 @@ lemma quotient_map_finrank
     (Submodule.comapSubtypeEquivOfLe hRS).finrank_eq] at h
   exact h
 lemma symplecticLine_le_pointOrthogonal
-    {p : SymplecticPoint K} {L : SymplecticLine K}
-    (hpL : p.1 ≤ L.1) : L.1 ≤ SymplecticPointOrthogonal K p := by
+    {p : X3 K} {L : X4 K}
+    (hpL : p.1 ≤ L.1) : L.1 ≤ X7 K p := by
   intro x hx
-  change ∀ y ∈ p.1, standardSymplecticForm K y x = 0
+  change ∀ y ∈ p.1, X1 K y x = 0
   intro y hy
   exact L.2.2 y (hpL hy) x hx
 lemma symplectic_two_plane_isotropic
-    {p : SymplecticPoint K}
-    {S : Submodule K (SymplecticVector K)}
+    {p : X3 K}
+    {S : Submodule K (X0 K)}
     (hdim : Module.finrank K S = 2)
     (hpS : p.1 ≤ S)
-    (hSorth : S ≤ SymplecticPointOrthogonal K p) :
-    ∀ u ∈ S, ∀ v ∈ S, standardSymplecticForm K u v = 0 := by
+    (hSorth : S ≤ X7 K p) :
+    ∀ u ∈ S, ∀ v ∈ S, X1 K u v = 0 := by
   intro u hu v hv
   by_cases huP : u ∈ p.1
   · exact hSorth hv u huP
@@ -816,133 +816,133 @@ lemma symplectic_two_plane_isotropic
     have hvspan : v ∈ p.1 ⊔ K ∙ u := hspan.symm ▸ hv
     obtain ⟨a, ha, b, hb, rfl⟩ := Submodule.mem_sup.mp hvspan
     obtain ⟨c, rfl⟩ := Submodule.mem_span_singleton.mp hb
-    have horth : standardSymplecticForm K a u = 0 :=
+    have horth : X1 K a u = 0 :=
       hSorth hu a ha
-    have hreverse : standardSymplecticForm K u a = 0 := by
+    have hreverse : X1 K u a = 0 := by
       rw [standardSymplecticForm_swap, horth, neg_zero]
     rw [standardSymplecticForm_add_right,
       standardSymplecticForm_smul_right,
       standardSymplecticForm_self,
       hreverse, mul_zero, add_zero]
-abbrev SymplecticLinesOnPoint (p : SymplecticPoint K) :=
-  {L : SymplecticLine K // p.1 ≤ L.1}
-abbrev SymplecticLineInPointOrthogonal
-    (p : SymplecticPoint K) (L : SymplecticLine K) :
-    Submodule K (SymplecticPointOrthogonal K p) :=
-  Submodule.comap (SymplecticPointOrthogonal K p).subtype L.1
+abbrev X87 (p : X3 K) :=
+  {L : X4 K // p.1 ≤ L.1}
+abbrev X65
+    (p : X3 K) (L : X4 K) :
+    Submodule K (X7 K p) :=
+  Submodule.comap (X7 K p).subtype L.1
 lemma symplecticLineInPointOrthogonal_finrank
-    {p : SymplecticPoint K} {L : SymplecticLine K}
+    {p : X3 K} {L : X4 K}
     (hpL : p.1 ≤ L.1) :
-    Module.finrank K (SymplecticLineInPointOrthogonal K p L) = 2 := by
+    Module.finrank K (X65 K p L) = 2 := by
   exact (Submodule.comapSubtypeEquivOfLe
     (symplecticLine_le_pointOrthogonal K hpL)).finrank_eq.trans L.2.1
 lemma symplecticPointRadical_le_lineInPointOrthogonal
-    {p : SymplecticPoint K} {L : SymplecticLine K}
+    {p : X3 K} {L : X4 K}
     (hpL : p.1 ≤ L.1) :
-    SymplecticPointRadical K p ≤
-      SymplecticLineInPointOrthogonal K p L :=
+    X38 K p ≤
+      X65 K p L :=
   Submodule.comap_mono hpL
 noncomputable def symplecticLinesOnPointEquivSubmodule
-    (p : SymplecticPoint K) :
-    SymplecticLinesOnPoint K p ≃
-      {S : Submodule K (SymplecticPointQuotient K p) //
+    (p : X3 K) :
+    X87 K p ≃
+      {S : Submodule K (X92 K p) //
         Module.finrank K S = 1} where
   toFun L :=
-    ⟨Submodule.map (SymplecticPointRadical K p).mkQ
-       (SymplecticLineInPointOrthogonal K p L.1), by
+    ⟨Submodule.map (X38 K p).mkQ
+       (X65 K p L.1), by
        change Module.finrank K
-         (Submodule.map (SymplecticPointRadical K p).mkQ
-           (SymplecticLineInPointOrthogonal K p L.1)) = 1
+         (Submodule.map (X38 K p).mkQ
+           (X65 K p L.1)) = 1
        have h := quotient_map_finrank K
-         (SymplecticPointRadical K p)
-         (SymplecticLineInPointOrthogonal K p L.1)
+         (X38 K p)
+         (X65 K p L.1)
          (symplecticPointRadical_le_lineInPointOrthogonal K L.2)
        rw [symplecticPointRadical_finrank K p,
          symplecticLineInPointOrthogonal_finrank K L.2] at h
        omega⟩
   invFun Q := by
-    let T : Submodule K (SymplecticPointOrthogonal K p) :=
-      Submodule.comap (SymplecticPointRadical K p).mkQ Q.1
-    have hrad : SymplecticPointRadical K p ≤ T :=
-      Submodule.le_comap_mkQ (SymplecticPointRadical K p) Q.1
+    let T : Submodule K (X7 K p) :=
+      Submodule.comap (X38 K p).mkQ Q.1
+    have hrad : X38 K p ≤ T :=
+      Submodule.le_comap_mkQ (X38 K p) Q.1
     have hmap :
-        Submodule.map (SymplecticPointRadical K p).mkQ T = Q.1 := by
+        Submodule.map (X38 K p).mkQ T = Q.1 := by
       apply Submodule.map_comap_eq_self
       rw [Submodule.range_mkQ]
       exact le_top
     have hdimT : Module.finrank K T = 2 := by
       have h := quotient_map_finrank K
-        (SymplecticPointRadical K p) T hrad
+        (X38 K p) T hrad
       rw [hmap, Q.2, symplecticPointRadical_finrank K p] at h
       omega
-    let S : Submodule K (SymplecticVector K) :=
-      Submodule.map (SymplecticPointOrthogonal K p).subtype T
+    let S : Submodule K (X0 K) :=
+      Submodule.map (X7 K p).subtype T
     have hdimS : Module.finrank K S = 2 := by
       exact (Submodule.finrank_map_subtype_eq
-        (SymplecticPointOrthogonal K p) T).trans hdimT
-    have hSorth : S ≤ SymplecticPointOrthogonal K p := by
+        (X7 K p) T).trans hdimT
+    have hSorth : S ≤ X7 K p := by
       intro x hx
       rcases hx with ⟨y, _, rfl⟩
       exact y.2
     have hpS : p.1 ≤ S := by
       intro x hx
-      have hxorth : x ∈ SymplecticPointOrthogonal K p :=
+      have hxorth : x ∈ X7 K p :=
         symplecticPoint_le_orthogonal K p hx
       have hxrad :
-          (⟨x, hxorth⟩ : SymplecticPointOrthogonal K p) ∈
-            SymplecticPointRadical K p := hx
+          (⟨x, hxorth⟩ : X7 K p) ∈
+            X38 K p := hx
       exact ⟨⟨x, hxorth⟩, hrad hxrad, rfl⟩
     exact ⟨⟨S, hdimS,
       symplectic_two_plane_isotropic K hdimS hpS hSorth⟩, hpS⟩
   left_inv L := by
     apply Subtype.ext
     apply Subtype.ext
-    change Submodule.map (SymplecticPointOrthogonal K p).subtype
-      (Submodule.comap (SymplecticPointRadical K p).mkQ
-        (Submodule.map (SymplecticPointRadical K p).mkQ
-          (SymplecticLineInPointOrthogonal K p L.1))) = L.1.1
+    change Submodule.map (X7 K p).subtype
+      (Submodule.comap (X38 K p).mkQ
+        (Submodule.map (X38 K p).mkQ
+          (X65 K p L.1))) = L.1.1
     rw [Submodule.comap_map_mkQ,
       sup_eq_right.mpr
         (symplecticPointRadical_le_lineInPointOrthogonal K L.2)]
-    change Submodule.map (SymplecticPointOrthogonal K p).subtype
-      (Submodule.comap (SymplecticPointOrthogonal K p).subtype
+    change Submodule.map (X7 K p).subtype
+      (Submodule.comap (X7 K p).subtype
         L.1.1) = L.1.1
     rw [Submodule.map_comap_subtype]
     exact inf_eq_right.mpr
       (symplecticLine_le_pointOrthogonal K L.2)
   right_inv Q := by
     apply Subtype.ext
-    change Submodule.map (SymplecticPointRadical K p).mkQ
-      (Submodule.comap (SymplecticPointOrthogonal K p).subtype
-        (Submodule.map (SymplecticPointOrthogonal K p).subtype
-          (Submodule.comap (SymplecticPointRadical K p).mkQ
+    change Submodule.map (X38 K p).mkQ
+      (Submodule.comap (X7 K p).subtype
+        (Submodule.map (X7 K p).subtype
+          (Submodule.comap (X38 K p).mkQ
             Q.1))) = Q.1
     rw [Submodule.comap_map_eq,
       LinearMap.ker_eq_bot.mpr
-        (SymplecticPointOrthogonal K p).subtype_injective,
+        (X7 K p).subtype_injective,
       sup_bot_eq]
     apply Submodule.map_comap_eq_self
     rw [Submodule.range_mkQ]
     exact le_top
 noncomputable def symplecticLinesOnPointEquiv
-    (p : SymplecticPoint K) :
-    SymplecticLinesOnPoint K p ≃
-      Projectivization K (SymplecticPointQuotient K p) :=
+    (p : X3 K) :
+    X87 K p ≃
+      Projectivization K (X92 K p) :=
   (symplecticLinesOnPointEquivSubmodule K p).trans
     (Projectivization.equivSubmodule K
-      (SymplecticPointQuotient K p)).symm
+      (X92 K p)).symm
 lemma symplecticLinesOnPoint_card [Finite K]
-    (p : SymplecticPoint K) :
-    Nat.card (SymplecticLinesOnPoint K p) = Nat.card K + 1 := by
+    (p : X3 K) :
+    Nat.card (X87 K p) = Nat.card K + 1 := by
   rw [Nat.card_congr (symplecticLinesOnPointEquiv K p)]
   exact Projectivization.card_of_finrank_two K
-    (SymplecticPointQuotient K p)
+    (X92 K p)
     (symplecticPointQuotient_finrank K p)
-abbrev SymplecticPointsOnLine (L : SymplecticLine K) :=
-  {p : SymplecticPoint K // p.1 ≤ L.1}
+abbrev X86 (L : X4 K) :=
+  {p : X3 K // p.1 ≤ L.1}
 noncomputable def symplecticPointsOnLineEquivSubmodule
-    (L : SymplecticLine K) :
-    SymplecticPointsOnLine K L ≃
+    (L : X4 K) :
+    X86 K L ≃
       {S : Submodule K L.1 // Module.finrank K S = 1} where
   toFun p :=
     ⟨Submodule.comap L.1.subtype p.1.1,
@@ -968,19 +968,19 @@ noncomputable def symplecticPointsOnLineEquivSubmodule
     rw [Submodule.comap_map_eq,
       LinearMap.ker_eq_bot.mpr L.1.subtype_injective, sup_bot_eq]
 noncomputable def symplecticPointsOnLineEquiv
-    (L : SymplecticLine K) :
-    SymplecticPointsOnLine K L ≃ Projectivization K L.1 :=
+    (L : X4 K) :
+    X86 K L ≃ Projectivization K L.1 :=
   (symplecticPointsOnLineEquivSubmodule K L).trans
     (Projectivization.equivSubmodule K L.1).symm
 lemma symplecticPointsOnLine_card [Finite K]
-    (L : SymplecticLine K) :
-    Nat.card (SymplecticPointsOnLine K L) = Nat.card K + 1 := by
+    (L : X4 K) :
+    Nat.card (X86 K L) = Nat.card K + 1 := by
   rw [Nat.card_congr (symplecticPointsOnLineEquiv K L)]
   exact Projectivization.card_of_finrank_two K L.1 L.2.1
 lemma symplecticPoint_sup_finrank
-    {p q : SymplecticPoint K} (hpq : p ≠ q) :
+    {p q : X3 K} (hpq : p ≠ q) :
     Module.finrank K
-      (p.1 ⊔ q.1 : Submodule K (SymplecticVector K)) = 2 := by
+      (p.1 ⊔ q.1 : Submodule K (X0 K)) = 2 := by
   have hne : p.1 ≠ q.1 := fun h => hpq (Subtype.ext h)
   have hd : Disjoint p.1 q.1 :=
     (Submodule.isAtom_iff_finrank_eq_one.mpr p.2).disjoint_of_ne
@@ -989,8 +989,8 @@ lemma symplecticPoint_sup_finrank
   rw [hd.eq_bot, finrank_bot, p.2, q.2] at hrank
   omega
 lemma symplecticLine_eq_of_points
-    {p q : SymplecticPoint K} (hpq : p ≠ q)
-    {L M : SymplecticLine K}
+    {p q : X3 K} (hpq : p ≠ q)
+    {L M : X4 K}
     (hpL : p.1 ≤ L.1) (hqL : q.1 ≤ L.1)
     (hpM : p.1 ≤ M.1) (hqM : q.1 ≤ M.1) : L = M := by
   have hsupL : p.1 ⊔ q.1 ≤ L.1 := sup_le hpL hqL
@@ -1003,33 +1003,33 @@ lemma symplecticLine_eq_of_points
       ((symplecticPoint_sup_finrank K hpq).trans M.2.1.symm)
   exact Subtype.ext (hL.symm.trans hM)
 lemma symplectic_isotropic_finrank_le_two
-    (S : Submodule K (SymplecticVector K))
+    (S : Submodule K (X0 K))
     (hS : ∀ u ∈ S, ∀ v ∈ S,
-      standardSymplecticForm K u v = 0) :
+      X1 K u v = 0) :
     Module.finrank K S ≤ 2 := by
-  have hle : S ≤ (standardSymplecticBilin K).orthogonal S := by
+  have hle : S ≤ (X42 K).orthogonal S := by
     intro x hx
-    change ∀ y ∈ S, standardSymplecticForm K y x = 0
+    change ∀ y ∈ S, X1 K y x = 0
     intro y hy
     exact hS y hy x hx
   have hrank := Submodule.finrank_mono hle
   rw [LinearMap.BilinForm.finrank_orthogonal
     (standardSymplecticBilin_nondegenerate K)] at hrank
-  have hambient : Module.finrank K (SymplecticVector K) = 4 := by
-    simp [SymplecticVector]
+  have hambient : Module.finrank K (X0 K) = 4 := by
+    simp [X0]
   rw [hambient] at hrank
   omega
 lemma symplectic_triangle_points_collinear
-    {p q r : SymplecticPoint K} (hpq : p ≠ q)
-    {Lpq Lpr Lqr : SymplecticLine K}
+    {p q r : X3 K} (hpq : p ≠ q)
+    {Lpq Lpr Lqr : X4 K}
     (hpLpq : p.1 ≤ Lpq.1) (hqLpq : q.1 ≤ Lpq.1)
     (hpLpr : p.1 ≤ Lpr.1) (hrLpr : r.1 ≤ Lpr.1)
     (hqLqr : q.1 ≤ Lqr.1) (hrLqr : r.1 ≤ Lqr.1) :
     r.1 ≤ Lpq.1 := by
-  let T : Submodule K (SymplecticVector K) :=
+  let T : Submodule K (X0 K) :=
     (p.1 ⊔ q.1) ⊔ r.1
   have hiso : ∀ u ∈ T, ∀ v ∈ T,
-      standardSymplecticForm K u v = 0 := by
+      X1 K u v = 0 := by
     intro u hu v hv
     obtain ⟨ab, hab, c, hc, rfl⟩ := Submodule.mem_sup.mp hu
     obtain ⟨a, ha, b, hb, rfl⟩ := Submodule.mem_sup.mp hab
@@ -1055,9 +1055,9 @@ lemma symplectic_triangle_points_collinear
   exact (show r.1 ≤ T from le_sup_right).trans
     (hspan.symm ▸ sup_le hpLpq hqLpq)
 lemma symplectic_triangle_lines_eq
-    {p q r : SymplecticPoint K}
+    {p q r : X3 K}
     (hpq : p ≠ q) (hqr : q ≠ r)
-    {Lpq Lpr Lqr : SymplecticLine K}
+    {Lpq Lpr Lqr : X4 K}
     (hpLpq : p.1 ≤ Lpq.1) (hqLpq : q.1 ≤ Lpq.1)
     (hpLpr : p.1 ≤ Lpr.1) (hrLpr : r.1 ≤ Lpr.1)
     (hqLqr : q.1 ≤ Lqr.1) (hrLqr : r.1 ≤ Lqr.1) :
@@ -1065,48 +1065,48 @@ lemma symplectic_triangle_lines_eq
   have hrLpq : r.1 ≤ Lpq.1 := symplectic_triangle_points_collinear K hpq
     hpLpq hqLpq hpLpr hrLpr hqLqr hrLqr
   exact symplecticLine_eq_of_points K hqr hqLpq hrLpq hqLqr hrLqr
-abbrev QuadrangleVertex :=
-  SymplecticPoint K ⊕ SymplecticLine K
-def quadrangleIncidence :
-    QuadrangleVertex K → QuadrangleVertex K → Prop
+abbrev X69 :=
+  X3 K ⊕ X4 K
+def X88 :
+    X69 K → X69 K → Prop
   | .inl point, .inr line => (point.1 : Submodule K _) ≤ line.1
   | _, _ => False
-def symplecticQuadrangle : SimpleGraph (QuadrangleVertex K) :=
-  SimpleGraph.fromRel (quadrangleIncidence K)
+def X2 : SimpleGraph (X69 K) :=
+  SimpleGraph.fromRel (X88 K)
 theorem symplecticQuadrangle_incidence_adj
-    (p : SymplecticPoint K) (L : SymplecticLine K) :
-    (symplecticQuadrangle K).Adj (.inl p) (.inr L) ↔ p.1 ≤ L.1 := by
-  simp [symplecticQuadrangle, SimpleGraph.fromRel_adj, quadrangleIncidence]
+    (p : X3 K) (L : X4 K) :
+    (X2 K).Adj (.inl p) (.inr L) ↔ p.1 ≤ L.1 := by
+  simp [X2, SimpleGraph.fromRel_adj, X88]
 theorem symplecticQuadrangle_adjacent_to_point
-    {p : SymplecticPoint K} {v : QuadrangleVertex K}
-    (h : (symplecticQuadrangle K).Adj (.inl p) v) :
-    ∃ L : SymplecticLine K, v = .inr L ∧ p.1 ≤ L.1 := by
+    {p : X3 K} {v : X69 K}
+    (h : (X2 K).Adj (.inl p) v) :
+    ∃ L : X4 K, v = .inr L ∧ p.1 ≤ L.1 := by
   rcases v with q | L
-  · simp [symplecticQuadrangle, SimpleGraph.fromRel_adj,
-      quadrangleIncidence] at h
+  · simp [X2, SimpleGraph.fromRel_adj,
+      X88] at h
   · exact ⟨L, rfl, (symplecticQuadrangle_incidence_adj K p L).mp h⟩
 theorem symplecticQuadrangle_adjacent_to_line
-    {L : SymplecticLine K} {v : QuadrangleVertex K}
-    (h : (symplecticQuadrangle K).Adj (.inr L) v) :
-    ∃ p : SymplecticPoint K, v = .inl p ∧ p.1 ≤ L.1 := by
+    {L : X4 K} {v : X69 K}
+    (h : (X2 K).Adj (.inr L) v) :
+    ∃ p : X3 K, v = .inl p ∧ p.1 ≤ L.1 := by
   rcases v with p | M
   · exact ⟨p, rfl,
       (symplecticQuadrangle_incidence_adj K p L).mp h.symm⟩
-  · simp [symplecticQuadrangle, SimpleGraph.fromRel_adj,
-      quadrangleIncidence] at h
+  · simp [X2, SimpleGraph.fromRel_adj,
+      X88] at h
 theorem symplecticQuadrangle_common_neighbor_unique
-    {u v : QuadrangleVertex K} (huv : u ≠ v)
-    {w z : QuadrangleVertex K}
-    (huw : (symplecticQuadrangle K).Adj u w)
-    (hvw : (symplecticQuadrangle K).Adj v w)
-    (huz : (symplecticQuadrangle K).Adj u z)
-    (hvz : (symplecticQuadrangle K).Adj v z) : w = z := by
+    {u v : X69 K} (huv : u ≠ v)
+    {w z : X69 K}
+    (huw : (X2 K).Adj u w)
+    (hvw : (X2 K).Adj v w)
+    (huz : (X2 K).Adj u z)
+    (hvz : (X2 K).Adj v z) : w = z := by
   rcases u with p | L <;>
     rcases v with q | M <;>
     rcases w with r | R <;>
     rcases z with s | S <;>
-    simp [symplecticQuadrangle, SimpleGraph.fromRel_adj,
-      quadrangleIncidence] at huw hvw huz hvz
+    simp [X2, SimpleGraph.fromRel_adj,
+      X88] at huw hvw huz hvz
   · apply congrArg Sum.inr
     apply symplecticLine_eq_of_points K
       (fun hpq => huv (congrArg Sum.inl hpq))
@@ -1120,15 +1120,15 @@ theorem symplecticQuadrangle_common_neighbor_unique
       huw huz hvw hvz
     exact huv (congrArg Sum.inr hlines)
 theorem symplecticQuadrangle_four_cycle_free :
-    (SimpleGraph.cycleGraph 4).Free (symplecticQuadrangle K) := by
+    (SimpleGraph.cycleGraph 4).Free (X2 K) := by
   rintro ⟨copy⟩
-  have h01 : (symplecticQuadrangle K).Adj (copy 0) (copy 1) :=
+  have h01 : (X2 K).Adj (copy 0) (copy 1) :=
     copy.toHom.map_rel (by decide)
-  have h21 : (symplecticQuadrangle K).Adj (copy 2) (copy 1) :=
+  have h21 : (X2 K).Adj (copy 2) (copy 1) :=
     copy.toHom.map_rel (by decide)
-  have h03 : (symplecticQuadrangle K).Adj (copy 0) (copy 3) :=
+  have h03 : (X2 K).Adj (copy 0) (copy 3) :=
     copy.toHom.map_rel (by decide)
-  have h23 : (symplecticQuadrangle K).Adj (copy 2) (copy 3) :=
+  have h23 : (X2 K).Adj (copy 2) (copy 3) :=
     copy.toHom.map_rel (by decide)
   have h02 : copy 0 ≠ copy 2 := fun h =>
     (by decide : (0 : Fin 4) ≠ 2) (copy.injective h)
@@ -1136,24 +1136,24 @@ theorem symplecticQuadrangle_four_cycle_free :
     symplecticQuadrangle_common_neighbor_unique K h02 h01 h21 h03 h23
   exact (by decide : (1 : Fin 4) ≠ 3) (copy.injective h13)
 theorem symplecticQuadrangle_six_cycle_free :
-    (SimpleGraph.cycleGraph 6).Free (symplecticQuadrangle K) := by
+    (SimpleGraph.cycleGraph 6).Free (X2 K) := by
   rintro ⟨copy⟩
-  have h01 : (symplecticQuadrangle K).Adj (copy 0) (copy 1) :=
+  have h01 : (X2 K).Adj (copy 0) (copy 1) :=
     copy.toHom.map_rel
       (show (SimpleGraph.cycleGraph 6).Adj 0 1 by decide)
-  have h12 : (symplecticQuadrangle K).Adj (copy 1) (copy 2) :=
+  have h12 : (X2 K).Adj (copy 1) (copy 2) :=
     copy.toHom.map_rel
       (show (SimpleGraph.cycleGraph 6).Adj 1 2 by decide)
-  have h23 : (symplecticQuadrangle K).Adj (copy 2) (copy 3) :=
+  have h23 : (X2 K).Adj (copy 2) (copy 3) :=
     copy.toHom.map_rel
       (show (SimpleGraph.cycleGraph 6).Adj 2 3 by decide)
-  have h34 : (symplecticQuadrangle K).Adj (copy 3) (copy 4) :=
+  have h34 : (X2 K).Adj (copy 3) (copy 4) :=
     copy.toHom.map_rel
       (show (SimpleGraph.cycleGraph 6).Adj 3 4 by decide)
-  have h45 : (symplecticQuadrangle K).Adj (copy 4) (copy 5) :=
+  have h45 : (X2 K).Adj (copy 4) (copy 5) :=
     copy.toHom.map_rel
       (show (SimpleGraph.cycleGraph 6).Adj 4 5 by decide)
-  have h50 : (symplecticQuadrangle K).Adj (copy 5) (copy 0) :=
+  have h50 : (X2 K).Adj (copy 5) (copy 0) :=
     copy.toHom.map_rel
       (show (SimpleGraph.cycleGraph 6).Adj 5 0 by decide)
   cases h0 : copy 0 with
@@ -1232,23 +1232,23 @@ theorem symplecticQuadrangle_six_cycle_free :
       change copy 2 = copy 4
       rw [h2, h4, hMN]
 lemma symplecticPoint_card [Finite K] :
-    Nat.card (SymplecticPoint K) =
+    Nat.card (X3 K) =
       (Nat.card K + 1) * ((Nat.card K) ^ 2 + 1) := by
   calc
-    Nat.card (SymplecticPoint K) =
-        Nat.card (Projectivization K (SymplecticVector K)) :=
+    Nat.card (X3 K) =
+        Nat.card (Projectivization K (X0 K)) :=
       Nat.card_congr
-        (Projectivization.equivSubmodule K (SymplecticVector K)).symm
+        (Projectivization.equivSubmodule K (X0 K)).symm
     _ = ∑ i ∈ Finset.range 4, (Nat.card K) ^ i :=
-      Projectivization.card_of_finrank K (SymplecticVector K) (by simp)
+      Projectivization.card_of_finrank K (X0 K) (by simp)
     _ = (Nat.card K + 1) * ((Nat.card K) ^ 2 + 1) := by
       simp [Finset.sum_range_succ]
       ring
-abbrev SymplecticIncidence :=
-  {x : SymplecticPoint K × SymplecticLine K // x.1.1 ≤ x.2.1}
+abbrev X72 :=
+  {x : X3 K × X4 K // x.1.1 ≤ x.2.1}
 def symplecticIncidenceEquivSigmaPoints :
-    SymplecticIncidence K ≃
-      (Σ p : SymplecticPoint K, SymplecticLinesOnPoint K p) where
+    X72 K ≃
+      (Σ p : X3 K, X87 K p) where
   toFun i := ⟨i.1.1, ⟨i.1.2, i.2⟩⟩
   invFun s := ⟨(s.1, s.2.1), s.2.2⟩
   left_inv i := by
@@ -1258,8 +1258,8 @@ def symplecticIncidenceEquivSigmaPoints :
     rcases s with ⟨p, ⟨L, h⟩⟩
     rfl
 def symplecticIncidenceEquivSigmaLines :
-    SymplecticIncidence K ≃
-      (Σ L : SymplecticLine K, SymplecticPointsOnLine K L) where
+    X72 K ≃
+      (Σ L : X4 K, X86 K L) where
   toFun i := ⟨i.1.2, ⟨i.1.1, i.2⟩⟩
   invFun s := ⟨(s.2.1, s.1), s.2.2⟩
   left_inv i := by
@@ -1269,65 +1269,65 @@ def symplecticIncidenceEquivSigmaLines :
     rcases s with ⟨L, ⟨p, h⟩⟩
     rfl
 lemma symplecticIncidence_card_by_points [Finite K] :
-    Nat.card (SymplecticIncidence K) =
-      Nat.card (SymplecticPoint K) * (Nat.card K + 1) := by
+    Nat.card (X72 K) =
+      Nat.card (X3 K) * (Nat.card K + 1) := by
   classical
-  letI : Fintype (SymplecticPoint K) := Fintype.ofFinite _
-  letI : Fintype (SymplecticLine K) := Fintype.ofFinite _
+  letI : Fintype (X3 K) := Fintype.ofFinite _
+  letI : Fintype (X4 K) := Fintype.ofFinite _
   calc
-    Nat.card (SymplecticIncidence K) =
-        Nat.card (Σ p : SymplecticPoint K,
-          SymplecticLinesOnPoint K p) :=
+    Nat.card (X72 K) =
+        Nat.card (Σ p : X3 K,
+          X87 K p) :=
       Nat.card_congr (symplecticIncidenceEquivSigmaPoints K)
-    _ = ∑ p : SymplecticPoint K,
-          Nat.card (SymplecticLinesOnPoint K p) := by
+    _ = ∑ p : X3 K,
+          Nat.card (X87 K p) := by
       simp_rw [Nat.card_eq_fintype_card]
       exact Fintype.card_sigma
-    _ = Nat.card (SymplecticPoint K) * (Nat.card K + 1) := by
+    _ = Nat.card (X3 K) * (Nat.card K + 1) := by
       simp_rw [symplecticLinesOnPoint_card]
       simp [Nat.card_eq_fintype_card]
 lemma symplecticIncidence_card_by_lines [Finite K] :
-    Nat.card (SymplecticIncidence K) =
-      Nat.card (SymplecticLine K) * (Nat.card K + 1) := by
+    Nat.card (X72 K) =
+      Nat.card (X4 K) * (Nat.card K + 1) := by
   classical
-  letI : Fintype (SymplecticPoint K) := Fintype.ofFinite _
-  letI : Fintype (SymplecticLine K) := Fintype.ofFinite _
+  letI : Fintype (X3 K) := Fintype.ofFinite _
+  letI : Fintype (X4 K) := Fintype.ofFinite _
   calc
-    Nat.card (SymplecticIncidence K) =
-        Nat.card (Σ L : SymplecticLine K,
-          SymplecticPointsOnLine K L) :=
+    Nat.card (X72 K) =
+        Nat.card (Σ L : X4 K,
+          X86 K L) :=
       Nat.card_congr (symplecticIncidenceEquivSigmaLines K)
-    _ = ∑ L : SymplecticLine K,
-          Nat.card (SymplecticPointsOnLine K L) := by
+    _ = ∑ L : X4 K,
+          Nat.card (X86 K L) := by
       simp_rw [Nat.card_eq_fintype_card]
       exact Fintype.card_sigma
-    _ = Nat.card (SymplecticLine K) * (Nat.card K + 1) := by
+    _ = Nat.card (X4 K) * (Nat.card K + 1) := by
       simp_rw [symplecticPointsOnLine_card]
       simp [Nat.card_eq_fintype_card]
 lemma symplecticLine_card [Finite K] :
-    Nat.card (SymplecticLine K) =
+    Nat.card (X4 K) =
       (Nat.card K + 1) * ((Nat.card K) ^ 2 + 1) := by
   have hcounts :
-      Nat.card (SymplecticPoint K) * (Nat.card K + 1) =
-        Nat.card (SymplecticLine K) * (Nat.card K + 1) :=
+      Nat.card (X3 K) * (Nat.card K + 1) =
+        Nat.card (X4 K) * (Nat.card K + 1) :=
     (symplecticIncidence_card_by_points K).symm.trans
       (symplecticIncidence_card_by_lines K)
-  have hline : Nat.card (SymplecticPoint K) =
-      Nat.card (SymplecticLine K) :=
+  have hline : Nat.card (X3 K) =
+      Nat.card (X4 K) :=
     Nat.eq_of_mul_eq_mul_right (Nat.succ_pos _) hcounts
   rw [← hline, symplecticPoint_card]
 lemma symplecticIncidence_card [Finite K] :
-    Nat.card (SymplecticIncidence K) =
+    Nat.card (X72 K) =
       (Nat.card K + 1) ^ 2 * ((Nat.card K) ^ 2 + 1) := by
   rw [symplecticIncidence_card_by_points, symplecticPoint_card]
   ring
 theorem symplecticQuadrangle_vertex_card [Finite K] :
-    Nat.card (QuadrangleVertex K) =
+    Nat.card (X69 K) =
       2 * (Nat.card K + 1) * ((Nat.card K) ^ 2 + 1) := by
   rw [Nat.card_sum, symplecticPoint_card, symplecticLine_card]
   ring
 def symplecticIncidenceToEdge :
-    SymplecticIncidence K → (symplecticQuadrangle K).edgeSet :=
+    X72 K → (X2 K).edgeSet :=
   fun i =>
     ⟨s(Sum.inl i.1.1, Sum.inr i.1.2),
       (symplecticQuadrangle_incidence_adj K i.1.1 i.1.2).mpr i.2⟩
@@ -1348,13 +1348,13 @@ lemma symplecticIncidenceToEdge_surjective :
   intro e
   obtain ⟨⟨u, v⟩, huv⟩ := Sym2.mk_surjective e.1
   change s(u, v) = e.1 at huv
-  have hadj : (symplecticQuadrangle K).Adj u v := by
-    apply (symplecticQuadrangle K).mem_edgeSet.mp
+  have hadj : (X2 K).Adj u v := by
+    apply (X2 K).mem_edgeSet.mp
     rw [huv]
     exact e.2
   rcases u with p | L <;> rcases v with q | M
-  · simp [symplecticQuadrangle, SimpleGraph.fromRel_adj,
-      quadrangleIncidence] at hadj
+  · simp [X2, SimpleGraph.fromRel_adj,
+      X88] at hadj
   · refine ⟨⟨(p, M),
         (symplecticQuadrangle_incidence_adj K p M).mp hadj⟩, ?_⟩
     apply Subtype.ext
@@ -1363,55 +1363,55 @@ lemma symplecticIncidenceToEdge_surjective :
         (symplecticQuadrangle_incidence_adj K q L).mp hadj.symm⟩, ?_⟩
     apply Subtype.ext
     exact Sym2.eq_swap.trans huv
-  · simp [symplecticQuadrangle, SimpleGraph.fromRel_adj,
-      quadrangleIncidence] at hadj
+  · simp [X2, SimpleGraph.fromRel_adj,
+      X88] at hadj
 noncomputable def symplecticIncidenceEquivEdge :
-    SymplecticIncidence K ≃ (symplecticQuadrangle K).edgeSet :=
+    X72 K ≃ (X2 K).edgeSet :=
   Equiv.ofBijective (symplecticIncidenceToEdge K)
     ⟨symplecticIncidenceToEdge_injective K,
       symplecticIncidenceToEdge_surjective K⟩
 theorem symplecticQuadrangle_edge_card [Finite K] :
-    Nat.card (symplecticQuadrangle K).edgeSet =
+    Nat.card (X2 K).edgeSet =
       (Nat.card K + 1) ^ 2 * ((Nat.card K) ^ 2 + 1) := by
   rw [← Nat.card_congr (symplecticIncidenceEquivEdge K),
     symplecticIncidence_card]
 end SymplecticGeometry
 section NumericalParameters
-def quadrangleVertexCount (q : ℕ) : ℕ :=
+def X8 (q : ℕ) : ℕ :=
   2 * (q + 1) * (q ^ 2 + 1)
-def quadrangleEdgeCount (q : ℕ) : ℕ :=
+def X62 (q : ℕ) : ℕ :=
   (q + 1) ^ 2 * (q ^ 2 + 1)
 theorem quadrangle_density_certificate (q : ℕ) :
-    (quadrangleVertexCount q : ℝ) ^ 4 ≤
-      16 * (quadrangleEdgeCount q : ℝ) ^ 3 := by
+    (X8 q : ℝ) ^ 4 ≤
+      16 * (X62 q : ℝ) ^ 3 := by
   have hnonneg :
       0 ≤ 32 * (q : ℝ) * ((q : ℝ) + 1) ^ 4 *
         ((q : ℝ) ^ 2 + 1) ^ 3 := by
     positivity
   have hidentity :
-      16 * (quadrangleEdgeCount q : ℝ) ^ 3 -
-          (quadrangleVertexCount q : ℝ) ^ 4 =
+      16 * (X62 q : ℝ) ^ 3 -
+          (X8 q : ℝ) ^ 4 =
         32 * (q : ℝ) * ((q : ℝ) + 1) ^ 4 *
           ((q : ℝ) ^ 2 + 1) ^ 3 := by
-    simp only [quadrangleVertexCount, quadrangleEdgeCount,
+    simp only [X8, X62,
       Nat.cast_mul, Nat.cast_add, Nat.cast_pow, Nat.cast_ofNat,
       Nat.cast_one]
     ring
   linarith
 theorem quadrangle_rpow_density (q : ℕ) :
     (2 : ℝ) ^ (-((4 : ℝ) / 3)) *
-      (quadrangleVertexCount q : ℝ) ^ ((4 : ℝ) / 3) ≤
-        (quadrangleEdgeCount q : ℝ) := by
+      (X8 q : ℝ) ^ ((4 : ℝ) / 3) ≤
+        (X62 q : ℝ) := by
   apply ((by decide : Odd 3).strictMono_pow.le_iff_le).mp
   have hcubed :
       ((2 : ℝ) ^ (-((4 : ℝ) / 3)) *
-        (quadrangleVertexCount q : ℝ) ^ ((4 : ℝ) / 3)) ^ 3 =
-          (quadrangleVertexCount q : ℝ) ^ 4 / 16 := by
+        (X8 q : ℝ) ^ ((4 : ℝ) / 3)) ^ 3 =
+          (X8 q : ℝ) ^ 4 / 16 := by
     rw [mul_pow,
       ← Real.rpow_mul_natCast (by norm_num : 0 ≤ (2 : ℝ))
         (-((4 : ℝ) / 3)) 3,
       ← Real.rpow_mul_natCast
-        (by exact_mod_cast (Nat.zero_le (quadrangleVertexCount q)))
+        (by exact_mod_cast (Nat.zero_le (X8 q)))
         ((4 : ℝ) / 3) 3]
     norm_num [Real.rpow_neg, Real.rpow_natCast]
     ring
@@ -1419,13 +1419,13 @@ theorem quadrangle_rpow_density (q : ℕ) :
   nlinarith [quadrangle_density_certificate q]
 theorem quadrangleVertexCount_mul_le
     (q t : ℕ) (ht : 1 ≤ t) :
-    quadrangleVertexCount (t * q) ≤
-      t ^ 3 * quadrangleVertexCount q := by
+    X8 (t * q) ≤
+      t ^ 3 * X8 q := by
   have hfirst : t * q + 1 ≤ t * (q + 1) := by
     nlinarith
   have hsecond : (t * q) ^ 2 + 1 ≤ t ^ 2 * (q ^ 2 + 1) := by
     nlinarith [sq_nonneg (t - 1)]
-  unfold quadrangleVertexCount
+  unfold X8
   calc
     2 * (t * q + 1) * ((t * q) ^ 2 + 1) ≤
         2 * (t * (q + 1)) * (t ^ 2 * (q ^ 2 + 1)) := by
@@ -1436,7 +1436,7 @@ end NumericalParameters
 end Geometry
 noncomputable section Cyclicity
 open Finset SimpleGraph
-def thetaCycleVertex : Fin 8 → SubdivisionVertex 2 :=
+def thetaCycleVertex : Fin 8 → X25 2 :=
   ![.inl (.inl 0),
     .inr (0, 0),
     .inl (.inr 0),
@@ -1446,59 +1446,59 @@ def thetaCycleVertex : Fin 8 → SubdivisionVertex 2 :=
     .inl (.inr 1),
     .inr (0, 1)]
 def thetaCycleCopy :
-    SimpleGraph.Copy (SimpleGraph.cycleGraph 8) thetaGraph := by
+    SimpleGraph.Copy (SimpleGraph.cycleGraph 8) X63 := by
   refine ⟨⟨thetaCycleVertex, ?_⟩, ?_⟩
   · intro u v hadj
     fin_cases u <;> fin_cases v <;>
-      simp_all [thetaCycleVertex, SubdivisionGraph,
-        subdivisionRelation, SimpleGraph.cycleGraph]
+      simp_all [thetaCycleVertex, X27,
+        X39, SimpleGraph.cycleGraph]
     all_goals
       exact (of_decide_eq_false rfl) hadj
   · decide
-def jThetaVertex (copy : Fin 2) : SubdivisionVertex 2 → JVertex
+def X15 (copy : Fin 2) : X25 2 → X56
   | .inl (.inl base) => .inl (.inl (jBase copy base))
   | .inl (.inr center) => .inl (.inr (copy, center))
   | .inr (base, center) => .inr (.inl (copy, (base, center)))
 def jThetaCopy (copy : Fin 2) :
-    SimpleGraph.Copy thetaGraph jTemplate := by
-  refine ⟨⟨jThetaVertex copy, ?_⟩, ?_⟩
+    SimpleGraph.Copy X63 X35 := by
+  refine ⟨⟨X15 copy, ?_⟩, ?_⟩
   · intro u v hadj
     rcases (SimpleGraph.fromRel_adj
-      (subdivisionRelation 2) u v).mp hadj with
+      (X39 2) u v).mp hadj with
       ⟨hne, hforward | hbackward⟩
     · apply (SimpleGraph.fromRel_adj
-        jTemplateRelation (jThetaVertex copy u)
-        (jThetaVertex copy v)).mpr
+        X50 (X15 copy u)
+        (X15 copy v)).mpr
       constructor
       · intro heq
-        have hinj : Function.Injective (jThetaVertex copy) := by
+        have hinj : Function.Injective (X15 copy) := by
           fin_cases copy <;> decide
         exact hne (hinj heq)
       · left
         rcases u with (u | u) | u <;>
           rcases v with (v | v) | v <;>
-          simp_all [subdivisionRelation, jTemplateRelation, jThetaVertex]
+          simp_all [X39, X50, X15]
     · apply (SimpleGraph.fromRel_adj
-        jTemplateRelation (jThetaVertex copy u)
-        (jThetaVertex copy v)).mpr
+        X50 (X15 copy u)
+        (X15 copy v)).mpr
       constructor
       · intro heq
-        have hinj : Function.Injective (jThetaVertex copy) := by
+        have hinj : Function.Injective (X15 copy) := by
           fin_cases copy <;> decide
         exact hne (hinj heq)
       · right
         rcases u with (u | u) | u <;>
           rcases v with (v | v) | v <;>
-          simp_all [subdivisionRelation, jTemplateRelation, jThetaVertex]
+          simp_all [X39, X50, X15]
   · fin_cases copy <;> decide
 lemma jThetaVertex_mem (copy : Fin 2)
-    (v : SubdivisionVertex 2) :
-    InJCopy copy (jThetaVertex copy v) := by
+    (v : X25 2) :
+    X96 copy (X15 copy v) := by
   rcases v with (base | center) | pair
   · exact ⟨base, rfl⟩
-  · simp [InJCopy, jThetaVertex]
-  · simp [InJCopy, jThetaVertex]
-def gammaCycleVertex : Fin 8 → SubdivisionVertex 3 :=
+  · simp [X96, X15]
+  · simp [X96, X15]
+def gammaCycleVertex : Fin 8 → X25 3 :=
   ![.inl (.inl 0),
     .inr (0, 0),
     .inl (.inr 0),
@@ -1508,35 +1508,35 @@ def gammaCycleVertex : Fin 8 → SubdivisionVertex 3 :=
     .inl (.inr 1),
     .inr (0, 1)]
 def gammaCycleCopy :
-    SimpleGraph.Copy (SimpleGraph.cycleGraph 8) gammaGraph := by
+    SimpleGraph.Copy (SimpleGraph.cycleGraph 8) X82 := by
   refine ⟨⟨gammaCycleVertex, ?_⟩, ?_⟩
   · intro u v hadj
     fin_cases u <;> fin_cases v <;>
-      simp_all [gammaCycleVertex, SubdivisionGraph,
-        subdivisionRelation, SimpleGraph.cycleGraph]
+      simp_all [gammaCycleVertex, X27,
+        X39, SimpleGraph.cycleGraph]
     all_goals
       exact (of_decide_eq_false rfl) hadj
   · decide
-def kGammaVertex (copy : Fin 2)
-    (v : SubdivisionVertex 3) : KVertex := (copy, v)
+def X64 (copy : Fin 2)
+    (v : X25 3) : X54 := (copy, v)
 def kGammaCopy (copy : Fin 2) :
-    SimpleGraph.Copy gammaGraph kTemplate := by
-  refine ⟨⟨kGammaVertex copy, ?_⟩, ?_⟩
+    SimpleGraph.Copy X82 X53 := by
+  refine ⟨⟨X64 copy, ?_⟩, ?_⟩
   · intro u v hadj
     rcases (SimpleGraph.fromRel_adj
-      (subdivisionRelation 3) u v).mp hadj with
+      (X39 3) u v).mp hadj with
       ⟨hne, hforward | hbackward⟩
     · apply (SimpleGraph.fromRel_adj
-        kTemplateRelation (kGammaVertex copy u)
-        (kGammaVertex copy v)).mpr
+        X75 (X64 copy u)
+        (X64 copy v)).mpr
       constructor
       · intro heq
         exact hne (congrArg Prod.snd heq)
       · left
         exact Or.inl ⟨rfl, hforward⟩
     · apply (SimpleGraph.fromRel_adj
-        kTemplateRelation (kGammaVertex copy u)
-        (kGammaVertex copy v)).mpr
+        X75 (X64 copy u)
+        (X64 copy v)).mpr
       constructor
       · intro heq
         exact hne (congrArg Prod.snd heq)
@@ -1548,7 +1548,7 @@ def copyToQuotient {α β : Type*}
     (source : SimpleGraph β) (target : SimpleGraph α)
     (f : α → α) (copy : SimpleGraph.Copy source target)
     (hinj : Function.Injective (fun v : β => f (copy v))) :
-    SimpleGraph.Copy source (quotientGraph target f) := by
+    SimpleGraph.Copy source (X30 target f) := by
   refine ⟨⟨fun v => ⟨f (copy v), ⟨copy v, rfl⟩⟩, ?_⟩, ?_⟩
   · intro u v hadj
     apply (SimpleGraph.fromRel_adj
@@ -1572,56 +1572,56 @@ lemma not_acyclic_of_eight_cycle_copy
 lemma encodeFiniteGraph_not_acyclic
     {α : Type*} [Fintype α]
     (graph : SimpleGraph α) (h : ¬ graph.IsAcyclic) :
-    ¬ (encodeFiniteGraph graph).graph.IsAcyclic := by
+    ¬ (X32 graph).graph.IsAcyclic := by
   intro hencoded
   apply h
   exact (SimpleGraph.Iso.map (Fintype.equivFin α) graph).isAcyclic_iff.mpr
     hencoded
 lemma jTheta_quotient_injective
-    {f : JVertex → JVertex} (hf : JAdmissible f)
+    {f : X56 → X56} (hf : X77 f)
     (copy : Fin 2) :
-    Function.Injective (fun v : SubdivisionVertex 2 =>
-      f (jThetaVertex copy v)) := by
+    Function.Injective (fun v : X25 2 =>
+      f (X15 copy v)) := by
   intro u v heq
-  have htemplate : jThetaVertex copy u = jThetaVertex copy v :=
+  have htemplate : X15 copy u = X15 copy v :=
     hf.2.2 copy (jThetaVertex_mem copy u)
       (jThetaVertex_mem copy v) heq
   exact (jThetaCopy copy).injective htemplate
 theorem jQuotient_not_acyclic
-    {f : JVertex → JVertex} (hf : JAdmissible f) :
-    ¬ (encodeFiniteGraph (quotientGraph jTemplate f)).graph.IsAcyclic := by
+    {f : X56 → X56} (hf : X77 f) :
+    ¬ (X32 (X30 X35 f)).graph.IsAcyclic := by
   apply encodeFiniteGraph_not_acyclic
   apply not_acyclic_of_eight_cycle_copy
-  exact (copyToQuotient thetaGraph jTemplate f (jThetaCopy 0)
+  exact (copyToQuotient X63 X35 f (jThetaCopy 0)
     (jTheta_quotient_injective hf 0)).comp thetaCycleCopy
 lemma kGamma_quotient_injective
-    {f : KVertex → KVertex} (hf : KAdmissible f)
+    {f : X54 → X54} (hf : X80 f)
     (copy : Fin 2) :
-    Function.Injective (fun v : SubdivisionVertex 3 =>
-      f (kGammaVertex copy v)) := by
+    Function.Injective (fun v : X25 3 =>
+      f (X64 copy v)) := by
   intro u v heq
-  have htemplate : kGammaVertex copy u = kGammaVertex copy v :=
-    hf.2 copy (show (kGammaVertex copy u).1 = copy from rfl)
-      (show (kGammaVertex copy v).1 = copy from rfl) heq
+  have htemplate : X64 copy u = X64 copy v :=
+    hf.2 copy (show (X64 copy u).1 = copy from rfl)
+      (show (X64 copy v).1 = copy from rfl) heq
   exact (kGammaCopy copy).injective htemplate
 theorem kQuotient_not_acyclic
-    {f : KVertex → KVertex} (hf : KAdmissible f) :
-    ¬ (encodeFiniteGraph (quotientGraph kTemplate f)).graph.IsAcyclic := by
+    {f : X54 → X54} (hf : X80 f) :
+    ¬ (X32 (X30 X53 f)).graph.IsAcyclic := by
   apply encodeFiniteGraph_not_acyclic
   apply not_acyclic_of_eight_cycle_copy
-  exact (copyToQuotient gammaGraph kTemplate f (kGammaCopy 0)
+  exact (copyToQuotient X82 X53 f (kGammaCopy 0)
     (kGamma_quotient_injective hf 0)).comp gammaCycleCopy
 theorem four_cycle_not_acyclic :
-    ¬ (finiteCycle 4).graph.IsAcyclic := by
+    ¬ (X79 4).graph.IsAcyclic := by
   intro h
   exact h (SimpleGraph.cycleGraph.cycle 1)
     SimpleGraph.cycleGraph.isCycle_cycle
 theorem six_cycle_not_acyclic :
-    ¬ (finiteCycle 6).graph.IsAcyclic := by
+    ¬ (X79 6).graph.IsAcyclic := by
   intro h
   exact h (SimpleGraph.cycleGraph.cycle 3)
     SimpleGraph.cycleGraph.isCycle_cycle
-theorem proposedFamily_isCyclic : IsCyclicFamily proposedFamily :=
+theorem proposedFamily_isCyclic : IsCyclicFamily X19 :=
   proposedFamily_induction (P := fun graph => ¬ graph.graph.IsAcyclic)
     four_cycle_not_acyclic six_cycle_not_acyclic
     (fun _ hf => jQuotient_not_acyclic hf)
@@ -1631,41 +1631,41 @@ noncomputable section CharacteristicAvoidance
 open SimpleGraph
 section PointClass
 variable (K : Type*) [Field K]
-def SymplecticPointRelated (p q : SymplecticPoint K) : Prop :=
-  p ≠ q ∧ ∃ L : SymplecticLine K, p.1 ≤ L.1 ∧ q.1 ≤ L.1
+def X21 (p q : X3 K) : Prop :=
+  p ≠ q ∧ ∃ L : X4 K, p.1 ≤ L.1 ∧ q.1 ≤ L.1
 lemma symplecticPointRelated_symm
-    {p q : SymplecticPoint K}
-    (h : SymplecticPointRelated K p q) :
-    SymplecticPointRelated K q p := by
+    {p q : X3 K}
+    (h : X21 K p q) :
+    X21 K q p := by
   obtain ⟨hpq, L, hpL, hqL⟩ := h
   exact ⟨Ne.symm hpq, L, hqL, hpL⟩
 lemma symplecticPointRelated_iff_orthogonal
-    (p q : SymplecticPoint K) :
-    SymplecticPointRelated K p q ↔
-      p ≠ q ∧ p.1 ≤ SymplecticPointOrthogonal K q := by
+    (p q : X3 K) :
+    X21 K p q ↔
+      p ≠ q ∧ p.1 ≤ X7 K q := by
   constructor
   · rintro ⟨hpq, L, hpL, hqL⟩
     refine ⟨hpq, ?_⟩
     intro x hx
-    change ∀ y ∈ q.1, standardSymplecticForm K y x = 0
+    change ∀ y ∈ q.1, X1 K y x = 0
     intro y hy
     exact L.2.2 y (hqL hy) x (hpL hx)
   · rintro ⟨hpq, hporth⟩
-    let U : Submodule K (SymplecticVector K) := p.1 ⊔ q.1
+    let U : Submodule K (X0 K) := p.1 ⊔ q.1
     have hdim : Module.finrank K U = 2 :=
       symplecticPoint_sup_finrank K hpq
     have hqU : q.1 ≤ U := le_sup_right
-    have hUorth : U ≤ SymplecticPointOrthogonal K q :=
+    have hUorth : U ≤ X7 K q :=
       sup_le hporth (symplecticPoint_le_orthogonal K q)
     exact ⟨hpq,
       ⟨U, hdim, symplectic_two_plane_isotropic K hdim hqU hUorth⟩,
       le_sup_left, le_sup_right⟩
 lemma symplecticPointRelated_of_quadrangle_common_neighbor
-    {p q : SymplecticPoint K}
-    (hpq : p ≠ q) {v : QuadrangleVertex K}
-    (hpv : (symplecticQuadrangle K).Adj (.inl p) v)
-    (hqv : (symplecticQuadrangle K).Adj (.inl q) v) :
-    SymplecticPointRelated K p q := by
+    {p q : X3 K}
+    (hpq : p ≠ q) {v : X69 K}
+    (hpv : (X2 K).Adj (.inl p) v)
+    (hqv : (X2 K).Adj (.inl q) v) :
+    X21 K p q := by
   obtain ⟨L, hv, hpL⟩ :=
     symplecticQuadrangle_adjacent_to_point K hpv
   rw [hv] at hqv
@@ -1673,30 +1673,30 @@ lemma symplecticPointRelated_of_quadrangle_common_neighbor
     (symplecticQuadrangle_incidence_adj K q L).mp hqv⟩
 lemma subdivisionGraph_base_pair_adj
     (k : ℕ) (base : Fin 3) (center : Fin k) :
-    (SubdivisionGraph k).Adj
+    (X27 k).Adj
       (.inl (.inl base)) (.inr (base, center)) := by
-  simp [SubdivisionGraph, SimpleGraph.fromRel_adj,
-    subdivisionRelation]
+  simp [X27, SimpleGraph.fromRel_adj,
+    X39]
 lemma subdivisionGraph_center_pair_adj
     (k : ℕ) (base : Fin 3) (center : Fin k) :
-    (SubdivisionGraph k).Adj
+    (X27 k).Adj
       (.inl (.inr center)) (.inr (base, center)) := by
-  simp [SubdivisionGraph, SimpleGraph.fromRel_adj,
-    subdivisionRelation]
+  simp [X27, SimpleGraph.fromRel_adj,
+    X39]
 lemma subdivisionPoint_pair_incidence
     {k : ℕ}
-    (copy : SimpleGraph.Copy (SubdivisionGraph k)
-      (symplecticQuadrangle K))
+    (copy : SimpleGraph.Copy (X27 k)
+      (X2 K))
     {base : Fin 3} {center : Fin k}
-    {p c : SymplecticPoint K}
+    {p c : X3 K}
     (hbase : copy (.inl (.inl base)) = .inl p)
     (hcenter : copy (.inl (.inr center)) = .inl c) :
-    ∃ L : SymplecticLine K,
+    ∃ L : X4 K,
       copy (.inr (base, center)) = .inr L ∧
         p.1 ≤ L.1 ∧ c.1 ≤ L.1 := by
   have hbaseadj := copy.toHom.map_rel
     (subdivisionGraph_base_pair_adj k base center)
-  change (symplecticQuadrangle K).Adj
+  change (X2 K).Adj
     (copy (.inl (.inl base)))
     (copy (.inr (base, center))) at hbaseadj
   rw [hbase] at hbaseadj
@@ -1704,7 +1704,7 @@ lemma subdivisionPoint_pair_incidence
     symplecticQuadrangle_adjacent_to_point K hbaseadj
   have hcenteradj := copy.toHom.map_rel
     (subdivisionGraph_center_pair_adj k base center)
-  change (symplecticQuadrangle K).Adj
+  change (X2 K).Adj
     (copy (.inl (.inr center)))
     (copy (.inr (base, center))) at hcenteradj
   rw [hcenter, hpair] at hcenteradj
@@ -1712,16 +1712,16 @@ lemma subdivisionPoint_pair_incidence
     (symplecticQuadrangle_incidence_adj K c L).mp hcenteradj⟩
 lemma subdivisionPoint_center_of_point_base
     {k : ℕ}
-    (copy : SimpleGraph.Copy (SubdivisionGraph k)
-      (symplecticQuadrangle K))
+    (copy : SimpleGraph.Copy (X27 k)
+      (X2 K))
     {base : Fin 3} {center : Fin k}
-    {p : SymplecticPoint K}
+    {p : X3 K}
     (hbase : copy (.inl (.inl base)) = .inl p) :
-    ∃ c : SymplecticPoint K,
+    ∃ c : X3 K,
       copy (.inl (.inr center)) = .inl c := by
   have hbaseadj := copy.toHom.map_rel
     (subdivisionGraph_base_pair_adj k base center)
-  change (symplecticQuadrangle K).Adj
+  change (X2 K).Adj
     (copy (.inl (.inl base)))
     (copy (.inr (base, center))) at hbaseadj
   rw [hbase] at hbaseadj
@@ -1729,7 +1729,7 @@ lemma subdivisionPoint_center_of_point_base
     symplecticQuadrangle_adjacent_to_point K hbaseadj
   have hcenteradj := copy.toHom.map_rel
     (subdivisionGraph_center_pair_adj k base center)
-  change (symplecticQuadrangle K).Adj
+  change (X2 K).Adj
     (copy (.inl (.inr center)))
     (copy (.inr (base, center))) at hcenteradj
   rw [hpair] at hcenteradj
@@ -1738,18 +1738,18 @@ lemma subdivisionPoint_center_of_point_base
   exact ⟨c, hc⟩
 lemma subdivisionPoint_base_of_point_base
     {k : ℕ}
-    (copy : SimpleGraph.Copy (SubdivisionGraph k)
-      (symplecticQuadrangle K))
+    (copy : SimpleGraph.Copy (X27 k)
+      (X2 K))
     {base otherBase : Fin 3} (center : Fin k)
-    {p : SymplecticPoint K}
+    {p : X3 K}
     (hbase : copy (.inl (.inl base)) = .inl p) :
-    ∃ q : SymplecticPoint K,
+    ∃ q : X3 K,
       copy (.inl (.inl otherBase)) = .inl q := by
   obtain ⟨c, hc⟩ := subdivisionPoint_center_of_point_base K
     copy (center := center) hbase
   have hcenteradj := copy.toHom.map_rel
     (subdivisionGraph_center_pair_adj k otherBase center)
-  change (symplecticQuadrangle K).Adj
+  change (X2 K).Adj
     (copy (.inl (.inr center)))
     (copy (.inr (otherBase, center))) at hcenteradj
   rw [hc] at hcenteradj
@@ -1757,7 +1757,7 @@ lemma subdivisionPoint_base_of_point_base
     symplecticQuadrangle_adjacent_to_point K hcenteradj
   have hotheradj := copy.toHom.map_rel
     (subdivisionGraph_base_pair_adj k otherBase center)
-  change (symplecticQuadrangle K).Adj
+  change (X2 K).Adj
     (copy (.inl (.inl otherBase)))
     (copy (.inr (otherBase, center))) at hotheradj
   rw [hpair] at hotheradj
@@ -1766,19 +1766,19 @@ lemma subdivisionPoint_base_of_point_base
   exact ⟨q, hq⟩
 lemma subdivisionPoint_base_center_related
     {k : ℕ}
-    (copy : SimpleGraph.Copy (SubdivisionGraph k)
-      (symplecticQuadrangle K))
+    (copy : SimpleGraph.Copy (X27 k)
+      (X2 K))
     {base : Fin 3} {center : Fin k}
-    {p c : SymplecticPoint K}
+    {p c : X3 K}
     (hbase : copy (.inl (.inl base)) = .inl p)
     (hcenter : copy (.inl (.inr center)) = .inl c) :
-    SymplecticPointRelated K p c := by
+    X21 K p c := by
   obtain ⟨L, _, hpL, hcL⟩ :=
     subdivisionPoint_pair_incidence K copy hbase hcenter
   refine ⟨?_, L, hpL, hcL⟩
   intro hpc
   have hvertex :
-      (Sum.inl (Sum.inl base) : SubdivisionVertex k) =
+      (Sum.inl (Sum.inl base) : X25 k) =
         .inl (.inr center) := by
     apply copy.injective
     change copy (.inl (.inl base)) =
@@ -1787,26 +1787,26 @@ lemma subdivisionPoint_base_center_related
   cases hvertex
 lemma subdivisionPoint_bases_unrelated
     {k : ℕ}
-    (copy : SimpleGraph.Copy (SubdivisionGraph k)
-      (symplecticQuadrangle K))
-    (p : Fin 3 → SymplecticPoint K)
-    (c : Fin k → SymplecticPoint K)
+    (copy : SimpleGraph.Copy (X27 k)
+      (X2 K))
+    (p : Fin 3 → X3 K)
+    (c : Fin k → X3 K)
     (hbase : ∀ base : Fin 3,
       copy (.inl (.inl base)) = .inl (p base))
     (hcenter : ∀ center : Fin k,
       copy (.inl (.inr center)) = .inl (c center))
     {i j : Fin 3} (hij : i ≠ j) (center : Fin k) :
-    ¬ SymplecticPointRelated K (p i) (p j) := by
+    ¬ X21 K (p i) (p j) := by
   obtain ⟨Li, hi_pair, hpiLi, hcLi⟩ :=
     subdivisionPoint_pair_incidence K copy (hbase i)
       (hcenter center)
   obtain ⟨Lj, hj_pair, hpjLj, hcLj⟩ :=
     subdivisionPoint_pair_incidence K copy (hbase j)
       (hcenter center)
-  have hic : SymplecticPointRelated K (p i) (c center) :=
+  have hic : X21 K (p i) (c center) :=
     subdivisionPoint_base_center_related K copy (hbase i)
       (hcenter center)
-  have hjc : SymplecticPointRelated K (p j) (c center) :=
+  have hjc : X21 K (p j) (c center) :=
     subdivisionPoint_base_center_related K copy (hbase j)
       (hcenter center)
   rintro ⟨_, Lij, hpiLij, hpjLij⟩
@@ -1818,86 +1818,86 @@ lemma subdivisionPoint_bases_unrelated
       copy (.inr (i, center)) = copy (.inr (j, center)) := by
     rw [hi_pair, hj_pair, hlines]
   have hsource :
-      (Sum.inr (i, center) : SubdivisionVertex k) =
+      (Sum.inr (i, center) : X25 k) =
         .inr (j, center) := copy.injective hpair
   exact hij (congrArg Prod.fst (Sum.inr.inj hsource))
 lemma symplecticPointSpan_orthogonal_finrank
-    {y z : SymplecticPoint K} (hyz : y ≠ z) :
+    {y z : X3 K} (hyz : y ≠ z) :
     Module.finrank K
-      ((standardSymplecticBilin K).orthogonal
+      ((X42 K).orthogonal
         (y.1 ⊔ z.1)) = 2 := by
   rw [LinearMap.BilinForm.finrank_orthogonal
     (standardSymplecticBilin_nondegenerate K),
     symplecticPoint_sup_finrank K hyz]
-  simp [SymplecticVector]
+  simp [X0]
 lemma symplecticPoint_centers_span_orthogonal
-    {y z c d : SymplecticPoint K}
+    {y z c d : X3 K}
     (hyz : y ≠ z) (hcd : c ≠ d)
-    (hcy : c.1 ≤ SymplecticPointOrthogonal K y)
-    (hcz : c.1 ≤ SymplecticPointOrthogonal K z)
-    (hdy : d.1 ≤ SymplecticPointOrthogonal K y)
-    (hdz : d.1 ≤ SymplecticPointOrthogonal K z) :
+    (hcy : c.1 ≤ X7 K y)
+    (hcz : c.1 ≤ X7 K z)
+    (hdy : d.1 ≤ X7 K y)
+    (hdz : d.1 ≤ X7 K z) :
     c.1 ⊔ d.1 =
-      (standardSymplecticBilin K).orthogonal (y.1 ⊔ z.1) := by
+      (X42 K).orthogonal (y.1 ⊔ z.1) := by
   apply Submodule.eq_of_le_of_finrank_eq
   · apply sup_le
     · intro w hw
       change ∀ u ∈ y.1 ⊔ z.1,
-        standardSymplecticForm K u w = 0
+        X1 K u w = 0
       intro u hu
       obtain ⟨a, ha, b, hb, rfl⟩ := Submodule.mem_sup.mp hu
-      have haorth : standardSymplecticForm K a w = 0 := by
+      have haorth : X1 K a w = 0 := by
         have h := hcy hw a ha
-        change standardSymplecticForm K a w = 0 at h
+        change X1 K a w = 0 at h
         exact h
-      have hborth : standardSymplecticForm K b w = 0 := by
+      have hborth : X1 K b w = 0 := by
         have h := hcz hw b hb
-        change standardSymplecticForm K b w = 0 at h
+        change X1 K b w = 0 at h
         exact h
       rw [standardSymplecticForm_add_left, haorth, hborth, add_zero]
     · intro w hw
       change ∀ u ∈ y.1 ⊔ z.1,
-        standardSymplecticForm K u w = 0
+        X1 K u w = 0
       intro u hu
       obtain ⟨a, ha, b, hb, rfl⟩ := Submodule.mem_sup.mp hu
-      have haorth : standardSymplecticForm K a w = 0 := by
+      have haorth : X1 K a w = 0 := by
         have h := hdy hw a ha
-        change standardSymplecticForm K a w = 0 at h
+        change X1 K a w = 0 at h
         exact h
-      have hborth : standardSymplecticForm K b w = 0 := by
+      have hborth : X1 K b w = 0 := by
         have h := hdz hw b hb
-        change standardSymplecticForm K b w = 0 at h
+        change X1 K b w = 0 at h
         exact h
       rw [standardSymplecticForm_add_left, haorth, hborth, add_zero]
   · rw [symplecticPoint_sup_finrank K hcd,
       symplecticPointSpan_orthogonal_finrank K hyz]
 lemma symplecticPoint_mem_span_of_two_centers
-    {x y z c d : SymplecticPoint K}
+    {x y z c d : X3 K}
     (hyz : y ≠ z) (hcd : c ≠ d)
-    (hcx : c.1 ≤ SymplecticPointOrthogonal K x)
-    (hcy : c.1 ≤ SymplecticPointOrthogonal K y)
-    (hcz : c.1 ≤ SymplecticPointOrthogonal K z)
-    (hdx : d.1 ≤ SymplecticPointOrthogonal K x)
-    (hdy : d.1 ≤ SymplecticPointOrthogonal K y)
-    (hdz : d.1 ≤ SymplecticPointOrthogonal K z) :
+    (hcx : c.1 ≤ X7 K x)
+    (hcy : c.1 ≤ X7 K y)
+    (hcz : c.1 ≤ X7 K z)
+    (hdx : d.1 ≤ X7 K x)
+    (hdy : d.1 ≤ X7 K y)
+    (hdz : d.1 ≤ X7 K z) :
     x.1 ≤ y.1 ⊔ z.1 := by
   have hcenters := symplecticPoint_centers_span_orthogonal K
     hyz hcd hcy hcz hdy hdz
   have hxorth :
-      x.1 ≤ (standardSymplecticBilin K).orthogonal (c.1 ⊔ d.1) := by
+      x.1 ≤ (X42 K).orthogonal (c.1 ⊔ d.1) := by
     intro w hw
     change ∀ u ∈ c.1 ⊔ d.1,
-      standardSymplecticForm K u w = 0
+      X1 K u w = 0
     intro u hu
     obtain ⟨a, ha, b, hb, rfl⟩ := Submodule.mem_sup.mp hu
     rw [standardSymplecticForm_add_left]
-    have haorth : standardSymplecticForm K a w = 0 := by
+    have haorth : X1 K a w = 0 := by
       have h := hcx ha w hw
-      change standardSymplecticForm K w a = 0 at h
+      change X1 K w a = 0 at h
       rw [standardSymplecticForm_swap, h, neg_zero]
-    have hborth : standardSymplecticForm K b w = 0 := by
+    have hborth : X1 K b w = 0 := by
       have h := hdx hb w hw
-      change standardSymplecticForm K w b = 0 at h
+      change X1 K w b = 0 at h
       rw [standardSymplecticForm_swap, h, neg_zero]
     rw [haorth, hborth, add_zero]
   rw [hcenters,
@@ -1906,24 +1906,24 @@ lemma symplecticPoint_mem_span_of_two_centers
       (standardSymplecticBilin_isAlt K).isRefl] at hxorth
   exact hxorth
 theorem symplecticPoint_point_class_avoidance
-    {x x' y z c d c' d' : SymplecticPoint K}
+    {x x' y z c d c' d' : X3 K}
     (hyz : y ≠ z)
-    (hyz_unrelated : ¬ SymplecticPointRelated K y z)
+    (hyz_unrelated : ¬ X21 K y z)
     (hxx' : x ≠ x')
     (hcd : c ≠ d) (hc'd' : c' ≠ d')
-    (hcx : SymplecticPointRelated K c x)
-    (hcy : SymplecticPointRelated K c y)
-    (hcz : SymplecticPointRelated K c z)
-    (hdx : SymplecticPointRelated K d x)
-    (hdy : SymplecticPointRelated K d y)
-    (hdz : SymplecticPointRelated K d z)
-    (hc'x' : SymplecticPointRelated K c' x')
-    (hc'y : SymplecticPointRelated K c' y)
-    (hc'z : SymplecticPointRelated K c' z)
-    (hd'x' : SymplecticPointRelated K d' x')
-    (hd'y : SymplecticPointRelated K d' y)
-    (hd'z : SymplecticPointRelated K d' z) :
-    ¬ SymplecticPointRelated K x x' := by
+    (hcx : X21 K c x)
+    (hcy : X21 K c y)
+    (hcz : X21 K c z)
+    (hdx : X21 K d x)
+    (hdy : X21 K d y)
+    (hdz : X21 K d z)
+    (hc'x' : X21 K c' x')
+    (hc'y : X21 K c' y)
+    (hc'z : X21 K c' z)
+    (hd'x' : X21 K d' x')
+    (hd'y : X21 K d' y)
+    (hd'z : X21 K d' z) :
+    ¬ X21 K x x' := by
   have hxspan : x.1 ≤ y.1 ⊔ z.1 :=
     symplecticPoint_mem_span_of_two_centers K hyz hcd
       ((symplecticPointRelated_iff_orthogonal K c x).mp hcx).2
@@ -1955,7 +1955,7 @@ def colorRespectingQuotientProjectionHom
     {V : Type*} (graph : SimpleGraph V) (color : V → Bool)
     (hproper : ∀ ⦃u v : V⦄, graph.Adj u v → color u ≠ color v)
     (f : V → V) (hf : ColorRespecting color f) :
-    graph →g quotientGraph graph f := by
+    graph →g X30 graph f := by
   refine ⟨fun v => ⟨f v, v, rfl⟩, ?_⟩
   intro u v hadj
   apply (SimpleGraph.fromRel_adj
@@ -1969,54 +1969,54 @@ def colorRespectingQuotientProjectionHom
   · left
     exact ⟨u, v, rfl, rfl, hadj⟩
 lemma jTemplate_adj_color_ne
-    {u v : JVertex} (h : jTemplate.Adj u v) :
-    jColor u ≠ jColor v := by
+    {u v : X56} (h : X35.Adj u v) :
+    Y0 u ≠ Y0 v := by
   rcases u with (u | u) | (u | u) <;>
     rcases v with (v | v) | (v | v) <;>
-    simp_all [jTemplate, SimpleGraph.fromRel_adj,
-      jTemplateRelation, jColor]
+    simp_all [X35, SimpleGraph.fromRel_adj,
+      X50, Y0]
 lemma kTemplate_adj_color_ne
-    {u v : KVertex} (h : kTemplate.Adj u v) :
-    kColor u ≠ kColor v := by
+    {u v : X54} (h : X53.Adj u v) :
+    Y3 u ≠ Y3 v := by
   rcases u with ⟨u, (u | u) | u⟩ <;>
     rcases v with ⟨v, (v | v) | v⟩ <;>
     fin_cases u <;> fin_cases v <;>
-    simp_all [kTemplate, SimpleGraph.fromRel_adj,
-      kTemplateRelation, kColor, subdivisionColor,
-      subdivisionRelation, kSpecifiedCenter]
+    simp_all [X53, SimpleGraph.fromRel_adj,
+      X75, Y3, X78,
+      X39, X14]
   all_goals aesop
 def jQuotientProjectionHom
-    {f : JVertex → JVertex} (hf : JAdmissible f) :
-    jTemplate →g quotientGraph jTemplate f :=
-  colorRespectingQuotientProjectionHom jTemplate jColor
+    {f : X56 → X56} (hf : X77 f) :
+    X35 →g X30 X35 f :=
+  colorRespectingQuotientProjectionHom X35 Y0
     (fun _ _ h => jTemplate_adj_color_ne h) f hf.1
 def kQuotientProjectionHom
-    {f : KVertex → KVertex} (hf : KAdmissible f) :
-    kTemplate →g quotientGraph kTemplate f :=
-  colorRespectingQuotientProjectionHom kTemplate kColor
+    {f : X54 → X54} (hf : X80 f) :
+    X53 →g X30 X53 f :=
+  colorRespectingQuotientProjectionHom X53 Y3
     (fun _ _ h => kTemplate_adj_color_ne h) f hf.1
 def jThetaHomCopy
     {V : Type*} {host : SimpleGraph V}
-    (hom : jTemplate →g host)
+    (hom : X35 →g host)
     (hcopies : ∀ copy : Fin 2,
-      Set.InjOn hom {v | InJCopy copy v})
+      Set.InjOn hom {v | X96 copy v})
     (copy : Fin 2) :
-    SimpleGraph.Copy thetaGraph host := by
+    SimpleGraph.Copy X63 host := by
   refine ⟨hom.comp (jThetaCopy copy).toHom, ?_⟩
   intro u v huv
-  change hom (jThetaVertex copy u) =
-    hom (jThetaVertex copy v) at huv
+  change hom (X15 copy u) =
+    hom (X15 copy v) at huv
   apply (jThetaCopy copy).injective
   exact hcopies copy (jThetaVertex_mem copy u)
     (jThetaVertex_mem copy v) huv
 theorem symplecticQuadrangle_no_point_jTemplate
-    (hom : jTemplate →g symplecticQuadrangle K)
+    (hom : X35 →g X2 K)
     (hbase_inj : Function.Injective
       (fun base : Fin 4 => hom (.inl (.inl base))))
     (hcopies : ∀ copy : Fin 2,
-      Set.InjOn hom {v | InJCopy copy v})
-    (p : Fin 4 → SymplecticPoint K)
-    (c : Fin 2 → Fin 2 → SymplecticPoint K)
+      Set.InjOn hom {v | X96 copy v})
+    (p : Fin 4 → X3 K)
+    (c : Fin 2 → Fin 2 → X3 K)
     (hbase : ∀ base : Fin 4,
       hom (.inl (.inl base)) = .inl (p base))
     (hcenter : ∀ (copy center : Fin 2),
@@ -2026,13 +2026,13 @@ theorem symplecticQuadrangle_no_point_jTemplate
   have hθbase (copy : Fin 2) (base : Fin 3) :
       θ copy (.inl (.inl base)) =
         .inl (p (jBase copy base)) := by
-    change hom (jThetaVertex copy (.inl (.inl base))) = _
-    simpa [jThetaVertex] using hbase (jBase copy base)
+    change hom (X15 copy (.inl (.inl base))) = _
+    simpa [X15] using hbase (jBase copy base)
   have hθcenter (copy center : Fin 2) :
       θ copy (.inl (.inr center)) =
         .inl (c copy center) := by
-    change hom (jThetaVertex copy (.inl (.inr center))) = _
-    simpa [jThetaVertex] using hcenter copy center
+    change hom (X15 copy (.inl (.inr center))) = _
+    simpa [X15] using hcenter copy center
   have hcenters_inj (copy : Fin 2) :
       Function.Injective (c copy) := by
     intro i j hij
@@ -2041,7 +2041,7 @@ theorem symplecticQuadrangle_no_point_jTemplate
           θ copy (.inl (.inr j)) := by
       rw [hθcenter copy i, hθcenter copy j, hij]
     have hsource :
-        (Sum.inl (Sum.inr i) : SubdivisionVertex 2) =
+        (Sum.inl (Sum.inr i) : X25 2) =
           .inl (.inr j) := (θ copy).injective himage
     exact Sum.inr.inj (Sum.inl.inj hsource)
   have hpoints_inj : Function.Injective p := by
@@ -2056,7 +2056,7 @@ theorem symplecticQuadrangle_no_point_jTemplate
     intro h
     exact (by decide : (0 : Fin 4) ≠ 1) (hpoints_inj h)
   have hyz_unrelated :
-      ¬ SymplecticPointRelated K (p 2) (p 3) := by
+      ¬ X21 K (p 2) (p 3) := by
     have h := subdivisionPoint_bases_unrelated K (θ 0)
       (fun base => p (jBase 0 base)) (c 0)
       (hθbase 0) (hθcenter 0)
@@ -2064,7 +2064,7 @@ theorem symplecticQuadrangle_no_point_jTemplate
     simpa [jBase] using h
   have hrelated (copy : Fin 2) (base : Fin 3)
       (center : Fin 2) :
-      SymplecticPointRelated K
+      X21 K
         (c copy center) (p (jBase copy base)) :=
     symplecticPointRelated_symm K
       (subdivisionPoint_base_center_related K
@@ -2094,20 +2094,20 @@ theorem symplecticQuadrangle_no_point_jTemplate
     (by simpa [jBase] using hrelated 1 0 1)
     (by simpa [jBase] using hrelated 1 1 1)
     (by simpa [jBase] using hrelated 1 2 1)
-  have hjoin0 : jTemplate.Adj
+  have hjoin0 : X35.Adj
       (.inl (.inl (0 : Fin 4)))
       (.inr (.inr ())) := by
-    simp [jTemplate, SimpleGraph.fromRel_adj, jTemplateRelation]
-  have hjoin1 : jTemplate.Adj
+    simp [X35, SimpleGraph.fromRel_adj, X50]
+  have hjoin1 : X35.Adj
       (.inl (.inl (1 : Fin 4)))
       (.inr (.inr ())) := by
-    simp [jTemplate, SimpleGraph.fromRel_adj, jTemplateRelation]
+    simp [X35, SimpleGraph.fromRel_adj, X50]
   have hleft := hom.map_rel hjoin0
   have hright := hom.map_rel hjoin1
-  change (symplecticQuadrangle K).Adj
+  change (X2 K).Adj
     (hom (.inl (.inl (0 : Fin 4))))
     (hom (.inr (.inr ()))) at hleft
-  change (symplecticQuadrangle K).Adj
+  change (X2 K).Adj
     (hom (.inl (.inl (1 : Fin 4))))
     (hom (.inr (.inr ()))) at hright
   rw [hbase 0] at hleft
@@ -2116,16 +2116,16 @@ theorem symplecticQuadrangle_no_point_jTemplate
     (symplecticPointRelated_of_quadrangle_common_neighbor K
       hxx' hleft hright)
 theorem symplecticQuadrangle_no_point_jTemplate_of_bases
-    (hom : jTemplate →g symplecticQuadrangle K)
+    (hom : X35 →g X2 K)
     (hbase_inj : Function.Injective
       (fun base : Fin 4 => hom (.inl (.inl base))))
     (hcopies : ∀ copy : Fin 2,
-      Set.InjOn hom {v | InJCopy copy v})
+      Set.InjOn hom {v | X96 copy v})
     (hpoint : ∀ base : Fin 4,
-      ∃ p : SymplecticPoint K,
+      ∃ p : X3 K,
         hom (.inl (.inl base)) = .inl p) : False := by
   classical
-  let p : Fin 4 → SymplecticPoint K :=
+  let p : Fin 4 → X3 K :=
     fun base => Classical.choose (hpoint base)
   have hp (base : Fin 4) :
       hom (.inl (.inl base)) = .inl (p base) :=
@@ -2134,17 +2134,17 @@ theorem symplecticQuadrangle_no_point_jTemplate_of_bases
   have hθbase (copy : Fin 2) :
       θ copy (.inl (.inl (0 : Fin 3))) =
         .inl (p (jBase copy 0)) := by
-    change hom (jThetaVertex copy (.inl (.inl 0))) = _
-    simpa [jThetaVertex] using hp (jBase copy 0)
+    change hom (X15 copy (.inl (.inl 0))) = _
+    simpa [X15] using hp (jBase copy 0)
   have hcenter_exists (copy center : Fin 2) :
-      ∃ q : SymplecticPoint K,
+      ∃ q : X3 K,
         hom (.inl (.inr (copy, center))) = .inl q := by
     have h := subdivisionPoint_center_of_point_base K
       (θ copy) (center := center) (hθbase copy)
-    change ∃ q : SymplecticPoint K,
-      hom (jThetaVertex copy (.inl (.inr center))) = .inl q at h
-    simpa [jThetaVertex] using h
-  let c : Fin 2 → Fin 2 → SymplecticPoint K :=
+    change ∃ q : X3 K,
+      hom (X15 copy (.inl (.inr center))) = .inl q at h
+    simpa [X15] using h
+  let c : Fin 2 → Fin 2 → X3 K :=
     fun copy center => Classical.choose (hcenter_exists copy center)
   have hc (copy center : Fin 2) :
       hom (.inl (.inr (copy, center))) =
@@ -2153,43 +2153,43 @@ theorem symplecticQuadrangle_no_point_jTemplate_of_bases
   exact symplecticQuadrangle_no_point_jTemplate K hom
     hbase_inj hcopies p c hp hc
 theorem symplecticQuadrangle_no_point_jTemplate_of_first_base
-    (hom : jTemplate →g symplecticQuadrangle K)
+    (hom : X35 →g X2 K)
     (hbase_inj : Function.Injective
       (fun base : Fin 4 => hom (.inl (.inl base))))
     (hcopies : ∀ copy : Fin 2,
-      Set.InjOn hom {v | InJCopy copy v})
-    (hfirst : ∃ p : SymplecticPoint K,
+      Set.InjOn hom {v | X96 copy v})
+    (hfirst : ∃ p : X3 K,
       hom (.inl (.inl (0 : Fin 4))) = .inl p) : False := by
   obtain ⟨p₀, hp₀⟩ := hfirst
   let θ (copy : Fin 2) := jThetaHomCopy hom hcopies copy
   have hx : θ 0 (.inl (.inl (0 : Fin 3))) = .inl p₀ := by
-    change hom (jThetaVertex 0 (.inl (.inl 0))) = _
-    simpa [jThetaVertex, jBase] using hp₀
-  have hy : ∃ p : SymplecticPoint K,
+    change hom (X15 0 (.inl (.inl 0))) = _
+    simpa [X15, jBase] using hp₀
+  have hy : ∃ p : X3 K,
       hom (.inl (.inl (2 : Fin 4))) = .inl p := by
     have h := subdivisionPoint_base_of_point_base K (θ 0)
       (otherBase := (1 : Fin 3)) 0 hx
-    change ∃ p : SymplecticPoint K,
-      hom (jThetaVertex 0 (.inl (.inl (1 : Fin 3)))) = .inl p at h
-    simpa [jThetaVertex, jBase] using h
-  have hz : ∃ p : SymplecticPoint K,
+    change ∃ p : X3 K,
+      hom (X15 0 (.inl (.inl (1 : Fin 3)))) = .inl p at h
+    simpa [X15, jBase] using h
+  have hz : ∃ p : X3 K,
       hom (.inl (.inl (3 : Fin 4))) = .inl p := by
     have h := subdivisionPoint_base_of_point_base K (θ 0)
       (otherBase := (2 : Fin 3)) 0 hx
-    change ∃ p : SymplecticPoint K,
-      hom (jThetaVertex 0 (.inl (.inl (2 : Fin 3)))) = .inl p at h
-    simpa [jThetaVertex, jBase] using h
+    change ∃ p : X3 K,
+      hom (X15 0 (.inl (.inl (2 : Fin 3)))) = .inl p at h
+    simpa [X15, jBase] using h
   obtain ⟨py, hpy⟩ := hy
   have hy' : θ 1 (.inl (.inl (1 : Fin 3))) = .inl py := by
-    change hom (jThetaVertex 1 (.inl (.inl 1))) = _
-    simpa [jThetaVertex, jBase] using hpy
-  have hx' : ∃ p : SymplecticPoint K,
+    change hom (X15 1 (.inl (.inl 1))) = _
+    simpa [X15, jBase] using hpy
+  have hx' : ∃ p : X3 K,
       hom (.inl (.inl (1 : Fin 4))) = .inl p := by
     have h := subdivisionPoint_base_of_point_base K (θ 1)
       (otherBase := (0 : Fin 3)) 0 hy'
-    change ∃ p : SymplecticPoint K,
-      hom (jThetaVertex 1 (.inl (.inl (0 : Fin 3)))) = .inl p at h
-    simpa [jThetaVertex, jBase] using h
+    change ∃ p : X3 K,
+      hom (X15 1 (.inl (.inl (0 : Fin 3)))) = .inl p at h
+    simpa [X15, jBase] using h
   apply symplecticQuadrangle_no_point_jTemplate_of_bases K
     hom hbase_inj hcopies
   intro base
@@ -2199,12 +2199,12 @@ theorem symplecticQuadrangle_no_point_jTemplate_of_first_base
   · exact ⟨py, hpy⟩
   · exact hz
 theorem symplecticQuadrangle_jTemplate_first_base_is_line
-    (hom : jTemplate →g symplecticQuadrangle K)
+    (hom : X35 →g X2 K)
     (hbase_inj : Function.Injective
       (fun base : Fin 4 => hom (.inl (.inl base))))
     (hcopies : ∀ copy : Fin 2,
-      Set.InjOn hom {v | InJCopy copy v}) :
-    ∃ L : SymplecticLine K,
+      Set.InjOn hom {v | X96 copy v}) :
+    ∃ L : X4 K,
       hom (.inl (.inl (0 : Fin 4))) = .inr L := by
   cases h : hom (.inl (.inl (0 : Fin 4))) with
   | inl p =>
@@ -2214,45 +2214,45 @@ theorem symplecticQuadrangle_jTemplate_first_base_is_line
   | inr L => exact ⟨L, rfl⟩
 def kGammaHomCopy
     {V : Type*} {host : SimpleGraph V}
-    (hom : kTemplate →g host)
+    (hom : X53 →g host)
     (hcopies : ∀ copy : Fin 2,
-      Set.InjOn hom {v : KVertex | v.1 = copy})
+      Set.InjOn hom {v : X54 | v.1 = copy})
     (copy : Fin 2) :
-    SimpleGraph.Copy gammaGraph host := by
+    SimpleGraph.Copy X82 host := by
   refine ⟨hom.comp (kGammaCopy copy).toHom, ?_⟩
   intro u v huv
-  change hom (kGammaVertex copy u) =
-    hom (kGammaVertex copy v) at huv
+  change hom (X64 copy u) =
+    hom (X64 copy v) at huv
   apply (kGammaCopy copy).injective
-  exact hcopies copy (show (kGammaVertex copy u).1 = copy from rfl)
-    (show (kGammaVertex copy v).1 = copy from rfl) huv
+  exact hcopies copy (show (X64 copy u).1 = copy from rfl)
+    (show (X64 copy v).1 = copy from rfl) huv
 theorem symplecticQuadrangle_kTemplate_has_line_gamma
-    (hom : kTemplate →g symplecticQuadrangle K)
+    (hom : X53 →g X2 K)
     (hcopies : ∀ copy : Fin 2,
-      Set.InjOn hom {v : KVertex | v.1 = copy}) :
-    ∃ (i : Fin 2) (L : SymplecticLine K),
-      (kGammaHomCopy hom hcopies i) kSpecifiedCenter = .inr L := by
-  have hjoin : kTemplate.Adj
-      ((0 : Fin 2), kSpecifiedCenter)
-      ((1 : Fin 2), kSpecifiedCenter) := by
-    simp [kTemplate, SimpleGraph.fromRel_adj,
-      kTemplateRelation, kSpecifiedCenter]
+      Set.InjOn hom {v : X54 | v.1 = copy}) :
+    ∃ (i : Fin 2) (L : X4 K),
+      (kGammaHomCopy hom hcopies i) X14 = .inr L := by
+  have hjoin : X53.Adj
+      ((0 : Fin 2), X14)
+      ((1 : Fin 2), X14) := by
+    simp [X53, SimpleGraph.fromRel_adj,
+      X75, X14]
   have hadj := hom.map_rel hjoin
-  change (symplecticQuadrangle K).Adj
-    (hom ((0 : Fin 2), kSpecifiedCenter))
-    (hom ((1 : Fin 2), kSpecifiedCenter)) at hadj
-  cases hzero : hom ((0 : Fin 2), kSpecifiedCenter) with
+  change (X2 K).Adj
+    (hom ((0 : Fin 2), X14))
+    (hom ((1 : Fin 2), X14)) at hadj
+  cases hzero : hom ((0 : Fin 2), X14) with
   | inl p =>
       rw [hzero] at hadj
       obtain ⟨L, hL, _⟩ :=
         symplecticQuadrangle_adjacent_to_point K hadj
       refine ⟨1, L, ?_⟩
-      change hom (kGammaVertex 1 kSpecifiedCenter) = .inr L
-      simpa [kGammaVertex] using hL
+      change hom (X64 1 X14) = .inr L
+      simpa [X64] using hL
   | inr L =>
       refine ⟨0, L, ?_⟩
-      change hom (kGammaVertex 0 kSpecifiedCenter) = .inr L
-      simpa [kGammaVertex] using hzero
+      change hom (X64 0 X14) = .inr L
+      simpa [X64] using hzero
 end PointClass
 end CharacteristicAvoidance
 noncomputable section SubdivisionLineExtraction
@@ -2260,18 +2260,18 @@ open SimpleGraph
 variable (K : Type*) [Field K]
 lemma subdivisionLine_pair_incidence
     {k : ℕ}
-    (copy : SimpleGraph.Copy (SubdivisionGraph k)
-      (symplecticQuadrangle K))
+    (copy : SimpleGraph.Copy (X27 k)
+      (X2 K))
     {base : Fin 3} {center : Fin k}
-    {L C : SymplecticLine K}
+    {L C : X4 K}
     (hbase : copy (.inl (.inl base)) = .inr L)
     (hcenter : copy (.inl (.inr center)) = .inr C) :
-    ∃ p : SymplecticPoint K,
+    ∃ p : X3 K,
       copy (.inr (base, center)) = .inl p ∧
         p.1 ≤ L.1 ∧ p.1 ≤ C.1 := by
   have hbaseadj := copy.toHom.map_rel
     (subdivisionGraph_base_pair_adj k base center)
-  change (symplecticQuadrangle K).Adj
+  change (X2 K).Adj
     (copy (.inl (.inl base)))
     (copy (.inr (base, center))) at hbaseadj
   rw [hbase] at hbaseadj
@@ -2279,7 +2279,7 @@ lemma subdivisionLine_pair_incidence
     symplecticQuadrangle_adjacent_to_line K hbaseadj
   have hcenteradj := copy.toHom.map_rel
     (subdivisionGraph_center_pair_adj k base center)
-  change (symplecticQuadrangle K).Adj
+  change (X2 K).Adj
     (copy (.inl (.inr center)))
     (copy (.inr (base, center))) at hcenteradj
   rw [hcenter, hpair] at hcenteradj
@@ -2287,16 +2287,16 @@ lemma subdivisionLine_pair_incidence
     (symplecticQuadrangle_incidence_adj K p C).mp hcenteradj.symm⟩
 lemma subdivisionLine_center_of_line_base
     {k : ℕ}
-    (copy : SimpleGraph.Copy (SubdivisionGraph k)
-      (symplecticQuadrangle K))
+    (copy : SimpleGraph.Copy (X27 k)
+      (X2 K))
     {base : Fin 3} {center : Fin k}
-    {L : SymplecticLine K}
+    {L : X4 K}
     (hbase : copy (.inl (.inl base)) = .inr L) :
-    ∃ C : SymplecticLine K,
+    ∃ C : X4 K,
       copy (.inl (.inr center)) = .inr C := by
   have hbaseadj := copy.toHom.map_rel
     (subdivisionGraph_base_pair_adj k base center)
-  change (symplecticQuadrangle K).Adj
+  change (X2 K).Adj
     (copy (.inl (.inl base)))
     (copy (.inr (base, center))) at hbaseadj
   rw [hbase] at hbaseadj
@@ -2304,7 +2304,7 @@ lemma subdivisionLine_center_of_line_base
     symplecticQuadrangle_adjacent_to_line K hbaseadj
   have hcenteradj := copy.toHom.map_rel
     (subdivisionGraph_center_pair_adj k base center)
-  change (symplecticQuadrangle K).Adj
+  change (X2 K).Adj
     (copy (.inl (.inr center)))
     (copy (.inr (base, center))) at hcenteradj
   rw [hpair] at hcenteradj
@@ -2313,16 +2313,16 @@ lemma subdivisionLine_center_of_line_base
   exact ⟨C, hC⟩
 lemma subdivisionLine_base_of_line_center
     {k : ℕ}
-    (copy : SimpleGraph.Copy (SubdivisionGraph k)
-      (symplecticQuadrangle K))
+    (copy : SimpleGraph.Copy (X27 k)
+      (X2 K))
     {base : Fin 3} {center : Fin k}
-    {C : SymplecticLine K}
+    {C : X4 K}
     (hcenter : copy (.inl (.inr center)) = .inr C) :
-    ∃ L : SymplecticLine K,
+    ∃ L : X4 K,
       copy (.inl (.inl base)) = .inr L := by
   have hcenteradj := copy.toHom.map_rel
     (subdivisionGraph_center_pair_adj k base center)
-  change (symplecticQuadrangle K).Adj
+  change (X2 K).Adj
     (copy (.inl (.inr center)))
     (copy (.inr (base, center))) at hcenteradj
   rw [hcenter] at hcenteradj
@@ -2330,7 +2330,7 @@ lemma subdivisionLine_base_of_line_center
     symplecticQuadrangle_adjacent_to_line K hcenteradj
   have hbaseadj := copy.toHom.map_rel
     (subdivisionGraph_base_pair_adj k base center)
-  change (symplecticQuadrangle K).Adj
+  change (X2 K).Adj
     (copy (.inl (.inl base)))
     (copy (.inr (base, center))) at hbaseadj
   rw [hpair] at hbaseadj
@@ -2339,12 +2339,12 @@ lemma subdivisionLine_base_of_line_center
   exact ⟨L, hL⟩
 lemma subdivisionLine_base_of_line_base
     {k : ℕ}
-    (copy : SimpleGraph.Copy (SubdivisionGraph k)
-      (symplecticQuadrangle K))
+    (copy : SimpleGraph.Copy (X27 k)
+      (X2 K))
     {base otherBase : Fin 3} (center : Fin k)
-    {L : SymplecticLine K}
+    {L : X4 K}
     (hbase : copy (.inl (.inl base)) = .inr L) :
-    ∃ M : SymplecticLine K,
+    ∃ M : X4 K,
       copy (.inl (.inl otherBase)) = .inr M := by
   obtain ⟨C, hC⟩ := subdivisionLine_center_of_line_base K
     copy (center := center) hbase
@@ -2352,9 +2352,9 @@ lemma subdivisionLine_base_of_line_base
     copy (base := otherBase) hC
 lemma subdivisionLine_centers_injective
     {k : ℕ}
-    (copy : SimpleGraph.Copy (SubdivisionGraph k)
-      (symplecticQuadrangle K))
-    (C : Fin k → SymplecticLine K)
+    (copy : SimpleGraph.Copy (X27 k)
+      (X2 K))
+    (C : Fin k → X4 K)
     (hcenter : ∀ center : Fin k,
       copy (.inl (.inr center)) = .inr (C center)) :
     Function.Injective C := by
@@ -2366,10 +2366,10 @@ lemma subdivisionLine_centers_injective
   rw [hcenter i, hcenter j, hij]
 lemma subdivisionLine_bases_disjoint
     {k : ℕ}
-    (copy : SimpleGraph.Copy (SubdivisionGraph k)
-      (symplecticQuadrangle K))
-    (L : Fin 3 → SymplecticLine K)
-    (C : Fin k → SymplecticLine K)
+    (copy : SimpleGraph.Copy (X27 k)
+      (X2 K))
+    (L : Fin 3 → X4 K)
+    (C : Fin k → X4 K)
     (hbase : ∀ base : Fin 3,
       copy (.inl (.inl base)) = .inr (L base))
     (hcenter : ∀ center : Fin k,
@@ -2379,7 +2379,7 @@ lemma subdivisionLine_bases_disjoint
   apply Submodule.disjoint_def.mpr
   intro x hxi hxj
   by_contra hx
-  let p : SymplecticPoint K :=
+  let p : X3 K :=
     ⟨K ∙ x, finrank_span_singleton hx⟩
   have hpLi : p.1 ≤ (L i).1 :=
     (Submodule.span_le).mpr (by simpa using hxi)
@@ -2393,7 +2393,7 @@ lemma subdivisionLine_bases_disjoint
     intro heq
     apply hij
     have hsource :
-        (Sum.inr (i, center) : SubdivisionVertex k) =
+        (Sum.inr (i, center) : X25 k) =
           .inr (j, center) := by
       apply copy.injective
       change copy (.inr (i, center)) =
@@ -2403,7 +2403,7 @@ lemma subdivisionLine_bases_disjoint
   have hcenterNeBase (base : Fin 3) : C center ≠ L base := by
     intro heq
     have hsource :
-        (Sum.inl (Sum.inr center) : SubdivisionVertex k) =
+        (Sum.inl (Sum.inr center) : X25 k) =
           .inl (.inl base) := by
       apply copy.injective
       change copy (.inl (.inr center)) =
@@ -2425,7 +2425,7 @@ lemma subdivisionLine_bases_disjoint
 end SubdivisionLineExtraction
 noncomputable section Padding
 open SimpleGraph
-def GraphHasNoIsolated {V : Type*} (graph : SimpleGraph V) : Prop :=
+def X91 {V : Type*} (graph : SimpleGraph V) : Prop :=
   ∀ u : V, ∃ v : V, graph.Adj u v
 lemma free_map_of_no_isolated
     {U V W : Type*}
@@ -2503,7 +2503,7 @@ lemma quotientGraph_no_isolated
     (hneighbors : ∀ u : V, ∃ v : V, graph.Adj u v)
     (f : V → V) (hf : ColorRespecting color f) :
     ∀ u : Set.range f,
-      ∃ v : Set.range f, (quotientGraph graph f).Adj u v := by
+      ∃ v : Set.range f, (X30 graph f).Adj u v := by
   rintro ⟨_, ⟨u, rfl⟩⟩
   obtain ⟨v, huv⟩ := hneighbors u
   refine ⟨⟨f v, v, rfl⟩, ?_⟩
@@ -2524,66 +2524,66 @@ lemma map_equiv_no_isolated
 lemma encodeFiniteGraph_no_isolated
     {V : Type*} [Fintype V] (graph : SimpleGraph V)
     (hneighbors : ∀ u : V, ∃ v : V, graph.Adj u v) :
-    GraphHasNoIsolated (encodeFiniteGraph graph).graph := by
+    X91 (X32 graph).graph := by
   classical
   exact map_equiv_no_isolated graph (Fintype.equivFin V) hneighbors
 lemma jTemplate_no_isolated :
-    GraphHasNoIsolated jTemplate := by
+    X91 X35 := by
   intro u
   rcases u with (base | ⟨copy, center⟩) |
     (⟨copy, ⟨base, center⟩⟩ | lastVertex)
   · fin_cases base
     · refine ⟨.inr (.inr ()), ?_⟩
-      simp [jTemplate, SimpleGraph.fromRel_adj, jTemplateRelation]
+      simp [X35, SimpleGraph.fromRel_adj, X50]
     · refine ⟨.inr (.inr ()), ?_⟩
-      simp [jTemplate, SimpleGraph.fromRel_adj, jTemplateRelation]
+      simp [X35, SimpleGraph.fromRel_adj, X50]
     · refine ⟨.inr (.inl (0, (1, 0))), ?_⟩
-      simp [jTemplate, SimpleGraph.fromRel_adj,
-        jTemplateRelation, jBase]
+      simp [X35, SimpleGraph.fromRel_adj,
+        X50, jBase]
     · refine ⟨.inr (.inl (0, (2, 0))), ?_⟩
-      simp [jTemplate, SimpleGraph.fromRel_adj,
-        jTemplateRelation, jBase]
+      simp [X35, SimpleGraph.fromRel_adj,
+        X50, jBase]
   · refine ⟨.inr (.inl (copy, (0, center))), ?_⟩
-    simp [jTemplate, SimpleGraph.fromRel_adj, jTemplateRelation]
+    simp [X35, SimpleGraph.fromRel_adj, X50]
   · refine ⟨.inl (.inl (jBase copy base)), ?_⟩
-    simp [jTemplate, SimpleGraph.fromRel_adj, jTemplateRelation]
+    simp [X35, SimpleGraph.fromRel_adj, X50]
   · refine ⟨.inl (.inl 0), ?_⟩
     cases lastVertex
-    simp [jTemplate, SimpleGraph.fromRel_adj, jTemplateRelation]
+    simp [X35, SimpleGraph.fromRel_adj, X50]
 lemma kTemplate_no_isolated :
-    GraphHasNoIsolated kTemplate := by
+    X91 X53 := by
   intro u
   rcases u with ⟨copy, (base | center) | ⟨base, center⟩⟩
   · refine ⟨(copy, .inr (base, 0)), ?_⟩
-    simp [kTemplate, SimpleGraph.fromRel_adj,
-      kTemplateRelation, subdivisionRelation]
+    simp [X53, SimpleGraph.fromRel_adj,
+      X75, X39]
   · refine ⟨(copy, .inr (0, center)), ?_⟩
-    simp [kTemplate, SimpleGraph.fromRel_adj,
-      kTemplateRelation, subdivisionRelation]
+    simp [X53, SimpleGraph.fromRel_adj,
+      X75, X39]
   · refine ⟨(copy, .inl (.inl base)), ?_⟩
-    simp [kTemplate, SimpleGraph.fromRel_adj,
-      kTemplateRelation, subdivisionRelation]
+    simp [X53, SimpleGraph.fromRel_adj,
+      X75, X39]
 lemma encodedJQuotient_no_isolated
-    {f : JVertex → JVertex} (hf : JAdmissible f) :
-    GraphHasNoIsolated
-      (encodeFiniteGraph (quotientGraph jTemplate f)).graph := by
-  exact encodeFiniteGraph_no_isolated (quotientGraph jTemplate f)
-    (quotientGraph_no_isolated jTemplate jColor
+    {f : X56 → X56} (hf : X77 f) :
+    X91
+      (X32 (X30 X35 f)).graph := by
+  exact encodeFiniteGraph_no_isolated (X30 X35 f)
+    (quotientGraph_no_isolated X35 Y0
       (fun _ _ h => jTemplate_adj_color_ne h)
       jTemplate_no_isolated f hf.1)
 lemma encodedKQuotient_no_isolated
-    {f : KVertex → KVertex} (hf : KAdmissible f) :
-    GraphHasNoIsolated
-      (encodeFiniteGraph (quotientGraph kTemplate f)).graph := by
-  exact encodeFiniteGraph_no_isolated (quotientGraph kTemplate f)
-    (quotientGraph_no_isolated kTemplate kColor
+    {f : X54 → X54} (hf : X80 f) :
+    X91
+      (X32 (X30 X53 f)).graph := by
+  exact encodeFiniteGraph_no_isolated (X30 X53 f)
+    (quotientGraph_no_isolated X53 Y3
       (fun _ _ h => kTemplate_adj_color_ne h)
       kTemplate_no_isolated f hf.1)
 theorem proposedFamily_member_no_isolated
     {forbidden : FiniteGraph}
-    (hforbidden : forbidden ∈ proposedFamily) :
-    GraphHasNoIsolated forbidden.graph :=
-  proposedFamily_induction (P := fun graph => GraphHasNoIsolated graph.graph)
+    (hforbidden : forbidden ∈ X19) :
+    X91 forbidden.graph :=
+  proposedFamily_induction (P := fun graph => X91 graph.graph)
     (cycleGraph_no_isolated 2) (cycleGraph_no_isolated 4)
     (fun _ hf => encodedJQuotient_no_isolated hf)
     (fun _ hf => encodedKQuotient_no_isolated hf)
@@ -2592,17 +2592,17 @@ lemma nat_le_pow_of_two_le
     {t : ℕ} (ht : 2 ≤ t) (j : ℕ) : j ≤ t ^ j := by
   exact (Nat.lt_pow_self (show 1 < t by omega)).le
 theorem quadrangleVertexCount_parameter_lt (q : ℕ) :
-    q < quadrangleVertexCount q := by
-  unfold quadrangleVertexCount
+    q < X8 q := by
+  unfold X8
   nlinarith [sq_nonneg q]
 theorem quadrangle_prime_power_bracketing
     {t n : ℕ} (ht : 2 ≤ t)
-    (hn : quadrangleVertexCount t ≤ n) :
+    (hn : X8 t ≤ n) :
     ∃ j : ℕ, 0 < j ∧
-      quadrangleVertexCount (t ^ j) ≤ n ∧
-      n < t ^ 3 * quadrangleVertexCount (t ^ j) := by
+      X8 (t ^ j) ≤ n ∧
+      n < t ^ 3 * X8 (t ^ j) := by
   let P : ℕ → Prop := fun j =>
-    quadrangleVertexCount (t ^ j) ≤ n
+    X8 (t ^ j) ≤ n
   let j := Nat.findGreatest P (n + 1)
   have hone : P 1 := by
     simpa [P] using hn
@@ -2616,16 +2616,16 @@ theorem quadrangle_prime_power_bracketing
   have hjn : j ≤ n := by
     have hpow := nat_le_pow_of_two_le ht j
     have hvertex := quadrangleVertexCount_parameter_lt (t ^ j)
-    change quadrangleVertexCount (t ^ j) ≤ n at hjfit
+    change X8 (t ^ j) ≤ n at hjfit
     omega
   have hnext : ¬ P (j + 1) :=
     Nat.findGreatest_is_greatest (P := P)
       (show j < j + 1 by omega)
       (show j + 1 ≤ n + 1 by omega)
   have hnnext :
-      n < quadrangleVertexCount (t * t ^ j) := by
+      n < X8 (t * t ^ j) := by
     have h := Nat.lt_of_not_ge hnext
-    change n < quadrangleVertexCount (t ^ (j + 1)) at h
+    change n < X8 (t ^ (j + 1)) at h
     simpa [pow_succ, Nat.mul_comm] using h
   have hgap := quadrangleVertexCount_mul_le (t ^ j) t
     (show 1 ≤ t by omega)
@@ -2633,47 +2633,47 @@ theorem quadrangle_prime_power_bracketing
 theorem quadrangle_extremal_lower_of_free
     (K : Type*) [Field K] [Finite K]
     {U : Type*} (forbidden : SimpleGraph U)
-    (hfree : forbidden.Free (symplecticQuadrangle K)) :
-    quadrangleEdgeCount (Nat.card K) ≤
+    (hfree : forbidden.Free (X2 K)) :
+    X62 (Nat.card K) ≤
       SimpleGraph.extremalNumber
-        (quadrangleVertexCount (Nat.card K)) forbidden := by
+        (X8 (Nat.card K)) forbidden := by
   classical
-  letI : Fintype (QuadrangleVertex K) := Fintype.ofFinite _
-  have hvertex : Fintype.card (QuadrangleVertex K) =
-      quadrangleVertexCount (Nat.card K) := by
+  letI : Fintype (X69 K) := Fintype.ofFinite _
+  have hvertex : Fintype.card (X69 K) =
+      X8 (Nat.card K) := by
     rw [← Nat.card_eq_fintype_card, symplecticQuadrangle_vertex_card]
     rfl
   calc
-    quadrangleEdgeCount (Nat.card K) =
-        (symplecticQuadrangle K).edgeFinset.card := by
+    X62 (Nat.card K) =
+        (X2 K).edgeFinset.card := by
       rw [SimpleGraph.edgeFinset_card, ← Nat.card_eq_fintype_card,
         symplecticQuadrangle_edge_card]
       rfl
     _ ≤ SimpleGraph.extremalNumber
-          (Fintype.card (QuadrangleVertex K)) forbidden :=
+          (Fintype.card (X69 K)) forbidden :=
       SimpleGraph.card_edgeFinset_le_extremalNumber hfree
     _ = SimpleGraph.extremalNumber
-          (quadrangleVertexCount (Nat.card K)) forbidden := by
+          (X8 (Nat.card K)) forbidden := by
       rw [hvertex]
 theorem quadrangle_extremal_lower_padded_of_free
     (K : Type*) [Field K] [Finite K]
     {U : Type*} (forbidden : SimpleGraph U)
     (hneighbors : ∀ u : U, ∃ v : U, forbidden.Adj u v)
-    (hfree : forbidden.Free (symplecticQuadrangle K))
-    {n : ℕ} (hn : quadrangleVertexCount (Nat.card K) ≤ n) :
-    quadrangleEdgeCount (Nat.card K) ≤
+    (hfree : forbidden.Free (X2 K))
+    {n : ℕ} (hn : X8 (Nat.card K) ≤ n) :
+    X62 (Nat.card K) ≤
       SimpleGraph.extremalNumber n forbidden := by
   exact (quadrangle_extremal_lower_of_free K forbidden hfree).trans
     (extremalNumber_monotone_of_no_isolated forbidden hneighbors hn)
 theorem quadrangle_manuscript_scaled_density_of_gap
     (q n : ℕ)
-    (hgap : n ≤ 27 * quadrangleVertexCount q) :
+    (hgap : n ≤ 27 * X8 q) :
     ((2 : ℝ) ^ (-((4 : ℝ) / 3)) *
       (27 : ℝ) ^ (-((4 : ℝ) / 3))) *
       (n : ℝ) ^ ((4 : ℝ) / 3) ≤
-        (quadrangleEdgeCount q : ℝ) := by
+        (X62 q : ℝ) := by
   have hreal :
-      (n : ℝ) ≤ (27 : ℝ) * (quadrangleVertexCount q : ℝ) := by
+      (n : ℝ) ≤ (27 : ℝ) * (X8 q : ℝ) := by
     exact_mod_cast hgap
   calc
     ((2 : ℝ) ^ (-((4 : ℝ) / 3)) *
@@ -2681,13 +2681,13 @@ theorem quadrangle_manuscript_scaled_density_of_gap
         (n : ℝ) ^ ((4 : ℝ) / 3) ≤
       ((2 : ℝ) ^ (-((4 : ℝ) / 3)) *
         (27 : ℝ) ^ (-((4 : ℝ) / 3))) *
-        ((27 : ℝ) * (quadrangleVertexCount q : ℝ)) ^
+        ((27 : ℝ) * (X8 q : ℝ)) ^
           ((4 : ℝ) / 3) :=
       mul_le_mul_of_nonneg_left
         (Real.rpow_le_rpow (by positivity) hreal (by positivity))
         (by positivity)
     _ = (2 : ℝ) ^ (-((4 : ℝ) / 3)) *
-        (quadrangleVertexCount q : ℝ) ^ ((4 : ℝ) / 3) := by
+        (X8 q : ℝ) ^ ((4 : ℝ) / 3) := by
       rw [Real.mul_rpow (by positivity) (by positivity)]
       have hcancel :
           (27 : ℝ) ^ (-((4 : ℝ) / 3)) *
@@ -2698,22 +2698,22 @@ theorem quadrangle_manuscript_scaled_density_of_gap
         ((2 : ℝ) ^ (-((4 : ℝ) / 3)) *
             (27 : ℝ) ^ (-((4 : ℝ) / 3))) *
             ((27 : ℝ) ^ ((4 : ℝ) / 3) *
-              (quadrangleVertexCount q : ℝ) ^ ((4 : ℝ) / 3)) =
+              (X8 q : ℝ) ^ ((4 : ℝ) / 3)) =
           (2 : ℝ) ^ (-((4 : ℝ) / 3)) *
             ((27 : ℝ) ^ (-((4 : ℝ) / 3)) *
               (27 : ℝ) ^ ((4 : ℝ) / 3)) *
-                (quadrangleVertexCount q : ℝ) ^ ((4 : ℝ) / 3) := by
+                (X8 q : ℝ) ^ ((4 : ℝ) / 3) := by
           ring
         _ = _ := by rw [hcancel]; ring
-    _ ≤ (quadrangleEdgeCount q : ℝ) := quadrangle_rpow_density q
+    _ ≤ (X62 q : ℝ) := quadrangle_rpow_density q
 theorem quadrangle_uniform_lower_of_prime_power_avoidance
     {U : Type*} (forbidden : SimpleGraph U)
     (hneighbors : ∀ u : U, ∃ v : U, forbidden.Adj u v)
     (t : ℕ) [Fact t.Prime]
     (ht : 2 ≤ t) (htgap : t ^ 3 ≤ 27)
     (hfree : ∀ j : ℕ, 0 < j →
-      forbidden.Free (symplecticQuadrangle (GaloisField t j)))
-    {n : ℕ} (hn : quadrangleVertexCount t ≤ n) :
+      forbidden.Free (X2 (GaloisField t j)))
+    {n : ℕ} (hn : X8 t ≤ n) :
     ((2 : ℝ) ^ (-((4 : ℝ) / 3)) *
       (27 : ℝ) ^ (-((4 : ℝ) / 3))) *
       (n : ℝ) ^ ((4 : ℝ) / 3) ≤
@@ -2723,28 +2723,28 @@ theorem quadrangle_uniform_lower_of_prime_power_avoidance
   let K := GaloisField t j
   have hcard : Nat.card K = t ^ j :=
     GaloisField.card t j (Nat.ne_of_gt hj)
-  have hfitK : quadrangleVertexCount (Nat.card K) ≤ n := by
+  have hfitK : X8 (Nat.card K) ≤ n := by
     simpa [hcard] using hfit
-  have havoid : forbidden.Free (symplecticQuadrangle K) :=
+  have havoid : forbidden.Free (X2 K) :=
     hfree j hj
   have hedge := quadrangle_extremal_lower_padded_of_free K
     forbidden hneighbors havoid hfitK
   have hedge' :
-      (quadrangleEdgeCount (t ^ j) : ℝ) ≤
+      (X62 (t ^ j) : ℝ) ≤
         (SimpleGraph.extremalNumber n forbidden : ℝ) := by
-    exact_mod_cast (show quadrangleEdgeCount (t ^ j) ≤
+    exact_mod_cast (show X62 (t ^ j) ≤
       SimpleGraph.extremalNumber n forbidden by
         simpa [hcard] using hedge)
   have hfactor :
-      t ^ 3 * quadrangleVertexCount (t ^ j) ≤
-        27 * quadrangleVertexCount (t ^ j) :=
-    Nat.mul_le_mul_right (quadrangleVertexCount (t ^ j)) htgap
-  have hgap27 : n ≤ 27 * quadrangleVertexCount (t ^ j) :=
+      t ^ 3 * X8 (t ^ j) ≤
+        27 * X8 (t ^ j) :=
+    Nat.mul_le_mul_right (X8 (t ^ j)) htgap
+  have hgap27 : n ≤ 27 * X8 (t ^ j) :=
     (Nat.le_of_lt hgap).trans hfactor
   exact (quadrangle_manuscript_scaled_density_of_gap
     (t ^ j) n hgap27).trans hedge'
 theorem four_cycle_uniform_manuscript_lower
-    {n : ℕ} (hn : quadrangleVertexCount 3 ≤ n) :
+    {n : ℕ} (hn : X8 3 ≤ n) :
     ((2 : ℝ) ^ (-((4 : ℝ) / 3)) *
       (27 : ℝ) ^ (-((4 : ℝ) / 3))) *
       (n : ℝ) ^ ((4 : ℝ) / 3) ≤
@@ -2756,7 +2756,7 @@ theorem four_cycle_uniform_manuscript_lower
     3 (by norm_num) (by norm_num)
     (fun _ _ => symplecticQuadrangle_four_cycle_free _) hn
 theorem six_cycle_uniform_manuscript_lower
-    {n : ℕ} (hn : quadrangleVertexCount 3 ≤ n) :
+    {n : ℕ} (hn : X8 3 ≤ n) :
     ((2 : ℝ) ^ (-((4 : ℝ) / 3)) *
       (27 : ℝ) ^ (-((4 : ℝ) / 3))) *
       (n : ℝ) ^ ((4 : ℝ) / 3) ≤
@@ -2794,13 +2794,13 @@ theorem common_neighbor_unique_of_four_cycle_free
     fin_cases i <;> fin_cases j <;>
       simp_all [f, hux.ne, hux.symm.ne, hvx.ne, hvx.symm.ne,
         huy.ne, huy.symm.ne, hvy.ne, hvy.symm.ne]
-def CommonNeighborRelated {V : Type*} (G : SimpleGraph V)
+def X6 {V : Type*} (G : SimpleGraph V)
     (u v : V) : Prop :=
   u ≠ v ∧ ∃ w : V, G.Adj u w ∧ G.Adj v w
 lemma commonNeighborRelated_symm
     {V : Type*} {G : SimpleGraph V} {u v : V}
-    (h : CommonNeighborRelated G u v) :
-    CommonNeighborRelated G v u := by
+    (h : X6 G u v) :
+    X6 G v u := by
   obtain ⟨hne, w, huw, hvw⟩ := h
   exact ⟨hne.symm, w, hvw, huw⟩
 lemma bipartite_coloring_eq_of_common_neighbor
@@ -2893,12 +2893,12 @@ theorem common_second_neighbors_pairwise_unrelated
     (hfour : (SimpleGraph.cycleGraph 4).Free G)
     (hsix : (SimpleGraph.cycleGraph 6).Free G)
     {u v x y : V} (huv : u ≠ v)
-    (hunrelated : ¬ CommonNeighborRelated G u v)
-    (hxu : CommonNeighborRelated G x u)
-    (hxv : CommonNeighborRelated G x v)
-    (hyu : CommonNeighborRelated G y u)
-    (hyv : CommonNeighborRelated G y v) :
-    ¬ CommonNeighborRelated G x y := by
+    (hunrelated : ¬ X6 G u v)
+    (hxu : X6 G x u)
+    (hxv : X6 G x v)
+    (hyu : X6 G y u)
+    (hyv : X6 G y v) :
+    ¬ X6 G x y := by
   rintro ⟨hxy, b, hxb, hyb⟩
   obtain ⟨hxu_ne, a, hxa, hua⟩ := hxu
   obtain ⟨hxv_ne, d, hxd, hvd⟩ := hxv
@@ -2918,17 +2918,17 @@ theorem common_second_neighbors_pairwise_unrelated
   · rwa [hdeb.1.trans hdeb.2] at hvd
 section FourPathCounting
 variable {V : Type*} [Fintype V] [DecidableEq V]
-abbrev NonbacktrackingNeighbor (G : SimpleGraph V)
+abbrev X23 (G : SimpleGraph V)
     (previous current : V) :=
   {next : V // G.Adj current next ∧ next ≠ previous}
 lemma card_nonbacktrackingNeighbor
     (G : SimpleGraph V) [DecidableRel G.Adj]
     {previous current : V} (hedge : G.Adj current previous) :
-    Fintype.card (NonbacktrackingNeighbor G previous current) =
+    Fintype.card (X23 G previous current) =
       G.degree current - 1 := by
   classical
   calc
-    Fintype.card (NonbacktrackingNeighbor G previous current) =
+    Fintype.card (X23 G previous current) =
         ((G.neighborFinset current).erase previous).card := by
       rw [Fintype.card_subtype]
       congr 1
@@ -2938,11 +2938,11 @@ lemma card_nonbacktrackingNeighbor
       rw [Finset.card_erase_of_mem]
       · rfl
       · simpa using hedge
-abbrev NonbacktrackingFourPath (G : SimpleGraph V) (u : V) :=
+abbrev X83 (G : SimpleGraph V) (u : V) :=
   Σ a : G.neighborSet u,
-    Σ w : NonbacktrackingNeighbor G u (a : V),
-      Σ b : NonbacktrackingNeighbor G (a : V) (w : V),
-        NonbacktrackingNeighbor G (w : V) (b : V)
+    Σ w : X23 G u (a : V),
+      Σ b : X23 G (a : V) (w : V),
+        X23 G (w : V) (b : V)
 lemma fintype_card_sigma_lower
     {α : Type*} [Fintype α]
     {β : α → Type*} [∀ a, Fintype (β a)]
@@ -2962,19 +2962,19 @@ lemma card_nonbacktrackingFourPath_lower
     (G : SimpleGraph V) [DecidableRel G.Adj]
     (d : ℕ) (hdegree : ∀ v : V, d ≤ G.degree v) (u : V) :
     d * (d - 1) ^ 3 ≤
-      Fintype.card (NonbacktrackingFourPath G u) := by
+      Fintype.card (X83 G u) := by
   have hstep {previous current : V}
       (hedge : G.Adj current previous) :
       d - 1 ≤ Fintype.card
-        (NonbacktrackingNeighbor G previous current) := by
+        (X23 G previous current) := by
     rw [card_nonbacktrackingNeighbor G hedge]
     exact Nat.sub_le_sub_right (hdegree current) 1
   have hthird (a : G.neighborSet u)
-      (w : NonbacktrackingNeighbor G u (a : V)) :
+      (w : X23 G u (a : V)) :
       (d - 1) * (d - 1) ≤
         Fintype.card
-          (Σ b : NonbacktrackingNeighbor G (a : V) (w : V),
-            NonbacktrackingNeighbor G (w : V) (b : V)) := by
+          (Σ b : X23 G (a : V) (w : V),
+            X23 G (w : V) (b : V)) := by
     apply fintype_card_sigma_lower
     · exact hstep w.property.1.symm
     · intro b
@@ -2982,9 +2982,9 @@ lemma card_nonbacktrackingFourPath_lower
   have hsecond (a : G.neighborSet u) :
       (d - 1) * ((d - 1) * (d - 1)) ≤
         Fintype.card
-          (Σ w : NonbacktrackingNeighbor G u (a : V),
-            Σ b : NonbacktrackingNeighbor G (a : V) (w : V),
-              NonbacktrackingNeighbor G (w : V) (b : V)) := by
+          (Σ w : X23 G u (a : V),
+            Σ b : X23 G (a : V) (w : V),
+              X23 G (w : V) (b : V)) := by
     apply fintype_card_sigma_lower
     · exact hstep a.property.symm
     · exact hthird a
@@ -2992,20 +2992,20 @@ lemma card_nonbacktrackingFourPath_lower
     simpa [G.card_neighborSet_eq_degree] using hdegree u
   have hcount := fintype_card_sigma_lower
     (β := fun a : G.neighborSet u =>
-      Σ w : NonbacktrackingNeighbor G u (a : V),
-        Σ b : NonbacktrackingNeighbor G (a : V) (w : V),
-          NonbacktrackingNeighbor G (w : V) (b : V))
+      Σ w : X23 G u (a : V),
+        Σ b : X23 G (a : V) (w : V),
+          X23 G (w : V) (b : V))
     hfirst hsecond
   simpa [pow_succ, mul_assoc] using hcount
 def nonbacktrackingFourPathPair
     (G : SimpleGraph V) {u : V}
-    (path : NonbacktrackingFourPath G u) : V × V :=
+    (path : X83 G u) : V × V :=
   (path.2.2.2.1, path.2.1.1)
 omit [Fintype V] [DecidableEq V] in
 lemma nonbacktrackingFourPath_endpoint_ne
     (G : SimpleGraph V)
     (hfour : (SimpleGraph.cycleGraph 4).Free G)
-    {u : V} (path : NonbacktrackingFourPath G u) :
+    {u : V} (path : X83 G u) :
     u ≠ (nonbacktrackingFourPathPair G path).1 := by
   rcases path with ⟨a, w, b, v⟩
   change u ≠ (v : V)
@@ -3023,11 +3023,11 @@ lemma nonbacktrackingFourPath_endpoint_unrelated
     (hbip : G.IsBipartite)
     (hfour : (SimpleGraph.cycleGraph 4).Free G)
     (hsix : (SimpleGraph.cycleGraph 6).Free G)
-    {u : V} (path : NonbacktrackingFourPath G u) :
-    ¬ CommonNeighborRelated G u
+    {u : V} (path : X83 G u) :
+    ¬ X6 G u
       (nonbacktrackingFourPathPair G path).1 := by
   rcases path with ⟨a, w, b, v⟩
-  change ¬ CommonNeighborRelated G u (v : V)
+  change ¬ X6 G u (v : V)
   rintro ⟨_, c, huc, hvc⟩
   have huv : u ≠ (v : V) :=
     nonbacktrackingFourPath_endpoint_ne G hfour
@@ -3038,23 +3038,23 @@ lemma nonbacktrackingFourPath_endpoint_unrelated
     a.property w.property.1.symm
     b.property.1 v.property.1.symm hvc huc
   exact b.property.2 hab.1.symm
-abbrev FourPathEndpointWitness (G : SimpleGraph V) (u : V) :=
+abbrev X84 (G : SimpleGraph V) (u : V) :=
   {pair : V × V //
     u ≠ pair.1 ∧
-      ¬ CommonNeighborRelated G u pair.1 ∧
-      CommonNeighborRelated G u pair.2 ∧
-      CommonNeighborRelated G pair.1 pair.2}
+      ¬ X6 G u pair.1 ∧
+      X6 G u pair.2 ∧
+      X6 G pair.1 pair.2}
 noncomputable instance fourPathEndpointWitnessFintype
     (G : SimpleGraph V) (u : V) :
-    Fintype (FourPathEndpointWitness G u) :=
+    Fintype (X84 G u) :=
   Fintype.ofFinite _
 def nonbacktrackingFourPathWitness
     (G : SimpleGraph V)
     (hbip : G.IsBipartite)
     (hfour : (SimpleGraph.cycleGraph 4).Free G)
     (hsix : (SimpleGraph.cycleGraph 6).Free G)
-    {u : V} (path : NonbacktrackingFourPath G u) :
-    FourPathEndpointWitness G u := by
+    {u : V} (path : X83 G u) :
+    X84 G u := by
   refine ⟨nonbacktrackingFourPathPair G path,
     nonbacktrackingFourPath_endpoint_ne G hfour path,
     nonbacktrackingFourPath_endpoint_unrelated G hbip hfour hsix path,
@@ -3124,33 +3124,33 @@ lemma four_path_endpoint_witness_count_lower
     (hsix : (SimpleGraph.cycleGraph 6).Free G)
     (d : ℕ) (hdegree : ∀ v : V, d ≤ G.degree v) (u : V) :
     d * (d - 1) ^ 3 ≤
-      Fintype.card (FourPathEndpointWitness G u) := by
+      Fintype.card (X84 G u) := by
   calc
     d * (d - 1) ^ 3 ≤
-        Fintype.card (NonbacktrackingFourPath G u) :=
+        Fintype.card (X83 G u) :=
       card_nonbacktrackingFourPath_lower G d hdegree u
-    _ ≤ Fintype.card (FourPathEndpointWitness G u) :=
+    _ ≤ Fintype.card (X84 G u) :=
       Fintype.card_le_of_injective
         (nonbacktrackingFourPathWitness G hbip hfour hsix)
         (nonbacktrackingFourPathWitness_injective G hbip hfour hsix)
-abbrev UnrelatedFourPathEndpoint (G : SimpleGraph V) (u : V) :=
-  {v : V // u ≠ v ∧ ¬ CommonNeighborRelated G u v}
-abbrev CommonSecondNeighbor (G : SimpleGraph V) (u v : V) :=
+abbrev X34 (G : SimpleGraph V) (u : V) :=
+  {v : V // u ≠ v ∧ ¬ X6 G u v}
+abbrev X58 (G : SimpleGraph V) (u v : V) :=
   {w : V //
-    CommonNeighborRelated G u w ∧ CommonNeighborRelated G v w}
+    X6 G u w ∧ X6 G v w}
 noncomputable instance unrelatedFourPathEndpointFintype
     (G : SimpleGraph V) (u : V) :
-    Fintype (UnrelatedFourPathEndpoint G u) :=
+    Fintype (X34 G u) :=
   Fintype.ofFinite _
 noncomputable instance commonSecondNeighborFintype
     (G : SimpleGraph V) (u v : V) :
-    Fintype (CommonSecondNeighbor G u v) :=
+    Fintype (X58 G u v) :=
   Fintype.ofFinite _
 def fourPathEndpointWitnessEquiv
     (G : SimpleGraph V) (u : V) :
-    FourPathEndpointWitness G u ≃
-      Σ v : UnrelatedFourPathEndpoint G u,
-        CommonSecondNeighbor G u (v : V) where
+    X84 G u ≃
+      Σ v : X34 G u,
+        X58 G u (v : V) where
   toFun pair :=
     ⟨⟨pair.1.1, pair.2.1, pair.2.2.1⟩,
       ⟨pair.1.2, pair.2.2.2.1, pair.2.2.2.2⟩⟩
@@ -3165,9 +3165,9 @@ def fourPathEndpointWitnessEquiv
 omit [DecidableEq V] in
 lemma fourPathEndpointWitness_card_eq_sum
     (G : SimpleGraph V) (u : V) :
-    Fintype.card (FourPathEndpointWitness G u) =
-      ∑ v : UnrelatedFourPathEndpoint G u,
-        Fintype.card (CommonSecondNeighbor G u (v : V)) := by
+    Fintype.card (X84 G u) =
+      ∑ v : X34 G u,
+        Fintype.card (X58 G u (v : V)) := by
   rw [Fintype.card_congr (fourPathEndpointWitnessEquiv G u),
     Fintype.card_sigma]
 theorem four_path_common_second_neighbor_sum_lower
@@ -3177,15 +3177,15 @@ theorem four_path_common_second_neighbor_sum_lower
     (hsix : (SimpleGraph.cycleGraph 6).Free G)
     (d : ℕ) (hdegree : ∀ v : V, d ≤ G.degree v) (u : V) :
     d * (d - 1) ^ 3 ≤
-      ∑ v : UnrelatedFourPathEndpoint G u,
-        Fintype.card (CommonSecondNeighbor G u (v : V)) := by
+      ∑ v : X34 G u,
+        Fintype.card (X58 G u (v : V)) := by
   rw [← fourPathEndpointWitness_card_eq_sum G u]
   exact four_path_endpoint_witness_count_lower
     G hbip hfour hsix d hdegree u
 def CommonNeighborIndependent (G : SimpleGraph V)
     (vertices : Finset V) : Prop :=
   ∀ ⦃x y : V⦄, x ∈ vertices → y ∈ vertices → x ≠ y →
-    ¬ CommonNeighborRelated G x y
+    ¬ X6 G x y
 omit [Fintype V] in
 lemma commonNeighborIndependent_neighborhood_injective
     (G : SimpleGraph V) (vertices : Finset V)
@@ -3243,8 +3243,8 @@ section BreadthFirstPaths
 variable {V : Type*} [Fintype V] [DecidableEq V]
 abbrev NonbacktrackingThreePath (G : SimpleGraph V) (u : V) :=
   Σ a : G.neighborSet u,
-    Σ w : NonbacktrackingNeighbor G u (a : V),
-      NonbacktrackingNeighbor G (a : V) (w : V)
+    Σ w : X23 G u (a : V),
+      X23 G (a : V) (w : V)
 def nonbacktrackingThreePathEndpoint
     (G : SimpleGraph V) {u : V}
     (path : NonbacktrackingThreePath G u) : V :=
@@ -3257,14 +3257,14 @@ lemma card_nonbacktrackingThreePath_lower
   have hstep {previous current : V}
       (hedge : G.Adj current previous) :
       d - 1 ≤ Fintype.card
-        (NonbacktrackingNeighbor G previous current) := by
+        (X23 G previous current) := by
     rw [card_nonbacktrackingNeighbor G hedge]
     exact Nat.sub_le_sub_right (hdegree current) 1
   have hsecond (a : G.neighborSet u) :
       (d - 1) * (d - 1) ≤
         Fintype.card
-          (Σ w : NonbacktrackingNeighbor G u (a : V),
-            NonbacktrackingNeighbor G (a : V) (w : V)) := by
+          (Σ w : X23 G u (a : V),
+            X23 G (a : V) (w : V)) := by
     apply fintype_card_sigma_lower
     · exact hstep a.property.symm
     · intro w
@@ -3273,8 +3273,8 @@ lemma card_nonbacktrackingThreePath_lower
     exact (G.card_neighborSet_eq_degree u).symm.le
   have hcount := fintype_card_sigma_lower
     (β := fun a : G.neighborSet u =>
-      Σ w : NonbacktrackingNeighbor G u (a : V),
-        NonbacktrackingNeighbor G (a : V) (w : V))
+      Σ w : X23 G u (a : V),
+        X23 G (a : V) (w : V))
     hroot hsecond
   simpa [pow_two] using hcount
 omit [Fintype V] in
@@ -3350,9 +3350,9 @@ noncomputable section SubdivisionCounting
 open SimpleGraph
 section SubdivisionCopies
 variable {V : Type*} {G : SimpleGraph V} {k : ℕ}
-def subdivisionVertexImage
+def X93
     (base : Fin 3 → V) (center : Fin k → V)
-    (pair : Fin 3 → Fin k → V) : SubdivisionVertex k → V
+    (pair : Fin 3 → Fin k → V) : X25 k → V
   | .inl (.inl i) => base i
   | .inl (.inr j) => center j
   | .inr (i, j) => pair i j
@@ -3362,9 +3362,9 @@ lemma subdivisionPairVertex_injective
     (hbase : Function.Injective base)
     (hcenter : Function.Injective center)
     (hbase_unrelated : ∀ ⦃i j : Fin 3⦄, i ≠ j →
-      ¬ CommonNeighborRelated G (base i) (base j))
+      ¬ X6 G (base i) (base j))
     (hcenter_unrelated : ∀ ⦃i j : Fin k⦄, i ≠ j →
-      ¬ CommonNeighborRelated G (center i) (center j))
+      ¬ X6 G (center i) (center j))
     (hpair_base : ∀ i j, G.Adj (base i) (pair i j))
     (hpair_center : ∀ i j, G.Adj (center j) (pair i j)) :
     Function.Injective
@@ -3430,18 +3430,18 @@ lemma subdivisionVertexImage_injective
     (hcenter : Function.Injective center)
     (hbase_center : ∀ i j, base i ≠ center j)
     (hbase_unrelated : ∀ ⦃i j : Fin 3⦄, i ≠ j →
-      ¬ CommonNeighborRelated G (base i) (base j))
+      ¬ X6 G (base i) (base j))
     (hcenter_unrelated : ∀ ⦃i j : Fin k⦄, i ≠ j →
-      ¬ CommonNeighborRelated G (center i) (center j))
+      ¬ X6 G (center i) (center j))
     (hpair_base : ∀ i j, G.Adj (base i) (pair i j))
     (hpair_center : ∀ i j, G.Adj (center j) (pair i j)) :
-    Function.Injective (subdivisionVertexImage base center pair) := by
+    Function.Injective (X93 base center pair) := by
   intro u v huv
   rcases u with (i | j) | ⟨i, j⟩ <;>
     rcases v with (i' | j') | ⟨i', j'⟩
   · change base i = base i' at huv
     exact congrArg (fun a : Fin 3 =>
-      (Sum.inl (Sum.inl a) : SubdivisionVertex k)) (hbase huv)
+      (Sum.inl (Sum.inl a) : X25 k)) (hbase huv)
   · change base i = center j' at huv
     exact False.elim (hbase_center i j' huv)
   · change base i = pair i' j' at huv
@@ -3452,7 +3452,7 @@ lemma subdivisionVertexImage_injective
     exact False.elim (hbase_center i' j huv.symm)
   · change center j = center j' at huv
     exact congrArg (fun a : Fin k =>
-      (Sum.inl (Sum.inr a) : SubdivisionVertex k)) (hcenter huv)
+      (Sum.inl (Sum.inr a) : X25 k)) (hcenter huv)
   · change center j = pair i' j' at huv
     exact False.elim
       (subdivisionPairVertex_ne_center hbip base center pair
@@ -3472,20 +3472,20 @@ lemma subdivisionVertexImage_injective
         hpair_base hpair_center huv
     exact congrArg
       (fun ij : Fin 3 × Fin k =>
-        (Sum.inr ij : SubdivisionVertex k)) heq
+        (Sum.inr ij : X25 k)) heq
 lemma subdivisionVertexImage_map_relation
     (base : Fin 3 → V) (center : Fin k → V)
     (pair : Fin 3 → Fin k → V)
     (hpair_base : ∀ i j, G.Adj (base i) (pair i j))
     (hpair_center : ∀ i j, G.Adj (center j) (pair i j))
-    {u v : SubdivisionVertex k}
-    (hadj : (SubdivisionGraph k).Adj u v) :
-    G.Adj (subdivisionVertexImage base center pair u)
-      (subdivisionVertexImage base center pair v) := by
+    {u v : X25 k}
+    (hadj : (X27 k).Adj u v) :
+    G.Adj (X93 base center pair u)
+      (X93 base center pair v) := by
   rcases u with (i | j) | ⟨i, j⟩ <;>
     rcases v with (i' | j') | ⟨i', j'⟩ <;>
-    simp_all [SubdivisionGraph, SimpleGraph.fromRel_adj,
-      subdivisionRelation, subdivisionVertexImage]
+    simp_all [X27, SimpleGraph.fromRel_adj,
+      X39, X93]
   all_goals
     first
     | exact (hpair_base _ _).symm
@@ -3498,13 +3498,13 @@ def subdivisionCopyOfCommonNeighbors
     (hcenter : Function.Injective center)
     (hbase_center : ∀ i j, base i ≠ center j)
     (hbase_unrelated : ∀ ⦃i j : Fin 3⦄, i ≠ j →
-      ¬ CommonNeighborRelated G (base i) (base j))
+      ¬ X6 G (base i) (base j))
     (hcenter_unrelated : ∀ ⦃i j : Fin k⦄, i ≠ j →
-      ¬ CommonNeighborRelated G (center i) (center j))
+      ¬ X6 G (center i) (center j))
     (hpair_base : ∀ i j, G.Adj (base i) (pair i j))
     (hpair_center : ∀ i j, G.Adj (center j) (pair i j)) :
-    SimpleGraph.Copy (SubdivisionGraph k) G := by
-  refine ⟨⟨subdivisionVertexImage base center pair, ?_⟩, ?_⟩
+    SimpleGraph.Copy (X27 k) G := by
+  refine ⟨⟨X93 base center pair, ?_⟩, ?_⟩
   · intro u v huv
     exact subdivisionVertexImage_map_relation base center pair
       hpair_base hpair_center huv
@@ -3517,12 +3517,12 @@ noncomputable def subdivisionCopyOfRelatedCenters
     (hbase : Function.Injective base)
     (hcenter : Function.Injective center)
     (hbase_unrelated : ∀ ⦃i j : Fin 3⦄, i ≠ j →
-      ¬ CommonNeighborRelated G (base i) (base j))
+      ¬ X6 G (base i) (base j))
     (hcenter_unrelated : ∀ ⦃i j : Fin k⦄, i ≠ j →
-      ¬ CommonNeighborRelated G (center i) (center j))
+      ¬ X6 G (center i) (center j))
     (hrelated : ∀ i j,
-      CommonNeighborRelated G (base i) (center j)) :
-    SimpleGraph.Copy (SubdivisionGraph k) G := by
+      X6 G (base i) (center j)) :
+    SimpleGraph.Copy (X27 k) G := by
   classical
   let pair : Fin 3 → Fin k → V :=
     fun i j => Classical.choose (hrelated i j).2
@@ -3543,16 +3543,16 @@ noncomputable def subdivisionCopyOfGirthEightCenters
     (hbase : Function.Injective base)
     (hcenter : Function.Injective center)
     (hbase_unrelated : ∀ ⦃i j : Fin 3⦄, i ≠ j →
-      ¬ CommonNeighborRelated G (base i) (base j))
+      ¬ X6 G (base i) (base j))
     (hrelated : ∀ i j,
-      CommonNeighborRelated G (base i) (center j)) :
-    SimpleGraph.Copy (SubdivisionGraph k) G := by
+      X6 G (base i) (center j)) :
+    SimpleGraph.Copy (X27 k) G := by
   have hbase01 : base 0 ≠ base 1 := by
     intro heq
     exact (by decide : (0 : Fin 3) ≠ 1) (hbase heq)
   have hcenter_unrelated :
       ∀ ⦃i j : Fin k⦄, i ≠ j →
-        ¬ CommonNeighborRelated G (center i) (center j) := by
+        ¬ X6 G (center i) (center j) := by
     intro i j hij
     exact common_second_neighbors_pairwise_unrelated
       hbip hfour hsix hbase01
@@ -3574,37 +3574,37 @@ lemma fiberRepresentative_spec
     {α β : Type*} (g : α → β) (b : Set.range g) :
     g (fiberRepresentative g b) = b.1 :=
   Classical.choose_spec b.property
-noncomputable def kernelNormalForm
+noncomputable def X49
     {α β : Type*} (g : α → β) (x : α) : α :=
   fiberRepresentative g ⟨g x, ⟨x, rfl⟩⟩
 lemma kernelNormalForm_spec
     {α β : Type*} (g : α → β) (x : α) :
-    g (kernelNormalForm g x) = g x :=
+    g (X49 g x) = g x :=
   fiberRepresentative_spec g ⟨g x, ⟨x, rfl⟩⟩
 lemma kernelNormalForm_eq_iff
     {α β : Type*} (g : α → β) (x y : α) :
-    kernelNormalForm g x = kernelNormalForm g y ↔ g x = g y := by
+    X49 g x = X49 g y ↔ g x = g y := by
   constructor
   · intro h
     calc
-      g x = g (kernelNormalForm g x) :=
+      g x = g (X49 g x) :=
         (kernelNormalForm_spec g x).symm
-      _ = g (kernelNormalForm g y) := congrArg g h
+      _ = g (X49 g y) := congrArg g h
       _ = g y := kernelNormalForm_spec g y
   · intro h
-    unfold kernelNormalForm
+    unfold X49
     congr 1
     exact Subtype.ext h
 lemma kernelNormalForm_idempotent
     {α β : Type*} (g : α → β) (x : α) :
-    kernelNormalForm g (kernelNormalForm g x) =
-      kernelNormalForm g x := by
+    X49 g (X49 g x) =
+      X49 g x := by
   apply (kernelNormalForm_eq_iff g _ _).mpr
   exact kernelNormalForm_spec g x
 lemma kernelNormalForm_fixed
     {α β : Type*} (g : α → β)
-    (u : Set.range (kernelNormalForm g)) :
-    kernelNormalForm g u.1 = u.1 := by
+    (u : Set.range (X49 g)) :
+    X49 g u.1 = u.1 := by
   obtain ⟨x, hx⟩ := u.property
   rw [← hx]
   exact kernelNormalForm_idempotent g x
@@ -3612,21 +3612,21 @@ noncomputable def kernelQuotientCopy
     {α β : Type*} (source : SimpleGraph α)
     (target : SimpleGraph β) (hom : source →g target) :
     SimpleGraph.Copy
-      (quotientGraph source (kernelNormalForm hom)) target := by
+      (X30 source (X49 hom)) target := by
   refine ⟨⟨fun u => hom u.1, ?_⟩, ?_⟩
   · intro u v hadj
     rcases (SimpleGraph.fromRel_adj
-      (quotientRelation source (kernelNormalForm hom))
+      (quotientRelation source (X49 hom))
         u v).mp hadj with ⟨_, hforward | hbackward⟩
     · obtain ⟨x, y, hx, hy, hxy⟩ := hforward
       have hu : hom u.1 = hom x := by
         calc
-          hom u.1 = hom (kernelNormalForm hom x) :=
+          hom u.1 = hom (X49 hom x) :=
             congrArg hom hx.symm
           _ = hom x := kernelNormalForm_spec hom x
       have hv : hom v.1 = hom y := by
         calc
-          hom v.1 = hom (kernelNormalForm hom y) :=
+          hom v.1 = hom (X49 hom y) :=
             congrArg hom hy.symm
           _ = hom y := kernelNormalForm_spec hom y
       change target.Adj (hom u.1) (hom v.1)
@@ -3635,12 +3635,12 @@ noncomputable def kernelQuotientCopy
     · obtain ⟨x, y, hx, hy, hxy⟩ := hbackward
       have hv : hom v.1 = hom x := by
         calc
-          hom v.1 = hom (kernelNormalForm hom x) :=
+          hom v.1 = hom (X49 hom x) :=
             congrArg hom hx.symm
           _ = hom x := kernelNormalForm_spec hom x
       have hu : hom u.1 = hom y := by
         calc
-          hom u.1 = hom (kernelNormalForm hom y) :=
+          hom u.1 = hom (X49 hom y) :=
             congrArg hom hy.symm
           _ = hom y := kernelNormalForm_spec hom y
       change target.Adj (hom u.1) (hom v.1)
@@ -3655,17 +3655,17 @@ noncomputable def encodeFiniteGraphCopy
     {α β : Type*} [Fintype α]
     (source : SimpleGraph α) (target : SimpleGraph β)
     (copy : SimpleGraph.Copy source target) :
-    SimpleGraph.Copy (encodeFiniteGraph source).graph target := by
+    SimpleGraph.Copy (X32 source).graph target := by
   exact copy.comp
     (SimpleGraph.Iso.map (Fintype.equivFin α) source).symm.toCopy
 lemma kernelNormalForm_jAdmissible
-    {V : Type*} (g : JVertex → V)
-    (hcolor : ∀ u v, g u = g v → jColor u = jColor v)
+    {V : Type*} (g : X56 → V)
+    (hcolor : ∀ u v, g u = g v → Y0 u = Y0 v)
     (hbase : Function.Injective
       (fun base : Fin 4 => g (.inl (.inl base))))
     (hcopies : ∀ copy : Fin 2,
-      Set.InjOn g {v | InJCopy copy v}) :
-    JAdmissible (kernelNormalForm g) := by
+      Set.InjOn g {v | X96 copy v}) :
+    X77 (X49 g) := by
   refine ⟨?_, ?_, ?_⟩
   · intro u v huv
     exact hcolor u v ((kernelNormalForm_eq_iff g u v).mp huv)
@@ -3676,11 +3676,11 @@ lemma kernelNormalForm_jAdmissible
     exact hcopies copy hu hv
       ((kernelNormalForm_eq_iff g _ _).mp huv)
 lemma kernelNormalForm_kAdmissible
-    {V : Type*} (g : KVertex → V)
-    (hcolor : ∀ u v, g u = g v → kColor u = kColor v)
+    {V : Type*} (g : X54 → V)
+    (hcolor : ∀ u v, g u = g v → Y3 u = Y3 v)
     (hcopies : ∀ copy : Fin 2,
-      Set.InjOn g {v : KVertex | v.1 = copy}) :
-    KAdmissible (kernelNormalForm g) := by
+      Set.InjOn g {v : X54 | v.1 = copy}) :
+    X80 (X49 g) := by
   refine ⟨?_, ?_⟩
   · intro u v huv
     exact hcolor u v ((kernelNormalForm_eq_iff g u v).mp huv)
@@ -3689,62 +3689,62 @@ lemma kernelNormalForm_kAdmissible
       ((kernelNormalForm_eq_iff g _ _).mp huv)
 theorem proposedFamilyFree_no_jTemplate
     {n : ℕ} {host : SimpleGraph (Fin n)}
-    (hfree : FamilyFree proposedFamily host)
-    (hom : jTemplate →g host)
-    (hcolor : ∀ u v, hom u = hom v → jColor u = jColor v)
+    (hfree : FamilyFree X19 host)
+    (hom : X35 →g host)
+    (hcolor : ∀ u v, hom u = hom v → Y0 u = Y0 v)
     (hbase : Function.Injective
       (fun base : Fin 4 => hom (.inl (.inl base))))
     (hcopies : ∀ copy : Fin 2,
-      Set.InjOn hom {v | InJCopy copy v}) : False := by
-  let f := kernelNormalForm hom
-  have hf : JAdmissible f :=
+      Set.InjOn hom {v | X96 copy v}) : False := by
+  let f := X49 hom
+  have hf : X77 f :=
     kernelNormalForm_jAdmissible hom hcolor hbase hcopies
   have hmember := jQuotient_mem_proposedFamily hf
   apply hfree _ hmember
   exact ⟨encodeFiniteGraphCopy
-    (quotientGraph jTemplate f) host
-    (kernelQuotientCopy jTemplate host hom)⟩
+    (X30 X35 f) host
+    (kernelQuotientCopy X35 host hom)⟩
 theorem proposedFamilyFree_no_kTemplate
     {n : ℕ} {host : SimpleGraph (Fin n)}
-    (hfree : FamilyFree proposedFamily host)
-    (hom : kTemplate →g host)
-    (hcolor : ∀ u v, hom u = hom v → kColor u = kColor v)
+    (hfree : FamilyFree X19 host)
+    (hom : X53 →g host)
+    (hcolor : ∀ u v, hom u = hom v → Y3 u = Y3 v)
     (hcopies : ∀ copy : Fin 2,
-      Set.InjOn hom {v : KVertex | v.1 = copy}) : False := by
-  let f := kernelNormalForm hom
-  have hf : KAdmissible f :=
+      Set.InjOn hom {v : X54 | v.1 = copy}) : False := by
+  let f := X49 hom
+  have hf : X80 f :=
     kernelNormalForm_kAdmissible hom hcolor hcopies
   have hmember := kQuotient_mem_proposedFamily hf
   apply hfree _ hmember
   exact ⟨encodeFiniteGraphCopy
-    (quotientGraph kTemplate f) host
-    (kernelQuotientCopy kTemplate host hom)⟩
+    (X30 X53 f) host
+    (kernelQuotientCopy X53 host hom)⟩
 end QuotientWitnesses
 section CommutativeRing
 variable {K : Type*} [CommRing K]
-def symmetricQuadratic (a b c x y : K) : K :=
+def X44 (a b c x y : K) : K :=
   a * x ^ 2 + (2 : K) * b * x * y + c * y ^ 2
-def symmetricDet (a b c : K) : K := a * c - b ^ 2
+def X74 (a b c : K) : K := a * c - b ^ 2
 lemma symmetricQuadratic_eq_bilinear
     (a b c x y : K) :
-    symmetricQuadratic a b c x y =
+    X44 a b c x y =
       x * (a * x + b * y) + y * (b * x + c * y) := by
-  unfold symmetricQuadratic
+  unfold X44
   ring
 lemma symmetricDet_zero_diagonal_sub (b b' : K) :
-    symmetricDet (0 : K) (b - b') 0 = -((b - b') ^ 2) := by
-  simp [symmetricDet]
+    X74 (0 : K) (b - b') 0 = -((b - b') ^ 2) := by
+  simp [X74]
 end CommutativeRing
 section CharacteristicTwo
 variable {K : Type*} [Field K] [CharP K 2]
 lemma symmetricQuadratic_char_two
     (a b c x y : K) :
-    symmetricQuadratic a b c x y = a * x ^ 2 + c * y ^ 2 := by
+    X44 a b c x y = a * x ^ 2 + c * y ^ 2 := by
   have htwo : (2 : K) = 0 := CharP.cast_eq_zero K 2
-  simp [symmetricQuadratic, htwo]
+  simp [X44, htwo]
 lemma symmetricQuadratic_char_two_eq_square
     (r s b x y : K) :
-    symmetricQuadratic (r ^ 2) b (s ^ 2) x y =
+    X44 (r ^ 2) b (s ^ 2) x y =
       (r * x + s * y) ^ 2 := by
   rw [symmetricQuadratic_char_two]
   have htwo : (2 : K) = 0 := CharP.cast_eq_zero K 2
@@ -3762,8 +3762,8 @@ lemma square_surjective_char_two [Finite K] :
 lemma symmetricQuadratic_char_two_diagonal_zero_of_two_independent_roots
     [Finite K] {a b c x y x' y' : K}
     (hind : x * y' - x' * y ≠ 0)
-    (hfirst : symmetricQuadratic a b c x y = 0)
-    (hsecond : symmetricQuadratic a b c x' y' = 0) :
+    (hfirst : X44 a b c x y = 0)
+    (hsecond : X44 a b c x' y' = 0) :
     a = 0 ∧ c = 0 := by
   obtain ⟨r, hr⟩ := square_surjective_char_two a
   obtain ⟨s, hs⟩ := square_surjective_char_two c
@@ -3789,18 +3789,18 @@ lemma symmetricQuadratic_char_two_diagonal_zero_of_two_independent_roots
 end CharacteristicTwo
 section Field
 variable {K : Type*} [Field K]
-def symmetricQuadraticEvaluationMatrix
+def X59
     (x₀ y₀ x₁ y₁ x₂ y₂ : K) : Matrix (Fin 3) (Fin 3) K :=
   !![x₀ ^ 2, (2 : K) * x₀ * y₀, y₀ ^ 2;
      x₁ ^ 2, (2 : K) * x₁ * y₁, y₁ ^ 2;
      x₂ ^ 2, (2 : K) * x₂ * y₂, y₂ ^ 2]
 lemma symmetricQuadraticEvaluationMatrix_det
     (x₀ y₀ x₁ y₁ x₂ y₂ : K) :
-    (symmetricQuadraticEvaluationMatrix x₀ y₀ x₁ y₁ x₂ y₂).det =
+    (X59 x₀ y₀ x₁ y₁ x₂ y₂).det =
       (2 : K) * (x₀ * y₁ - x₁ * y₀) *
         (x₀ * y₂ - x₂ * y₀) * (x₁ * y₂ - x₂ * y₁) := by
   rw [Matrix.det_fin_three]
-  simp [symmetricQuadraticEvaluationMatrix]
+  simp [X59]
   ring
 lemma symmetricQuadratic_no_three_independent_roots
     (htwo : (2 : K) ≠ 0)
@@ -3809,24 +3809,24 @@ lemma symmetricQuadratic_no_three_independent_roots
     (h01 : x₀ * y₁ - x₁ * y₀ ≠ 0)
     (h02 : x₀ * y₂ - x₂ * y₀ ≠ 0)
     (h12 : x₁ * y₂ - x₂ * y₁ ≠ 0)
-    (hroot₀ : symmetricQuadratic a b c x₀ y₀ = 0)
-    (hroot₁ : symmetricQuadratic a b c x₁ y₁ = 0)
-    (hroot₂ : symmetricQuadratic a b c x₂ y₂ = 0) : False := by
-  let A := symmetricQuadraticEvaluationMatrix x₀ y₀ x₁ y₁ x₂ y₂
+    (hroot₀ : X44 a b c x₀ y₀ = 0)
+    (hroot₁ : X44 a b c x₁ y₁ = 0)
+    (hroot₂ : X44 a b c x₂ y₂ = 0) : False := by
+  let A := X59 x₀ y₀ x₁ y₁ x₂ y₂
   have hdet : A.det ≠ 0 := by
     rw [symmetricQuadraticEvaluationMatrix_det]
     exact mul_ne_zero (mul_ne_zero (mul_ne_zero htwo h01) h02) h12
   have hmul : A.mulVec ![a, b, c] = 0 := by
     funext i
     fin_cases i
-    · simpa [A, symmetricQuadraticEvaluationMatrix, Matrix.mulVec,
-        dotProduct, Fin.sum_univ_succ, symmetricQuadratic,
+    · simpa [A, X59, Matrix.mulVec,
+        dotProduct, Fin.sum_univ_succ, X44,
         mul_assoc, mul_comm, mul_left_comm, add_assoc] using hroot₀
-    · simpa [A, symmetricQuadraticEvaluationMatrix, Matrix.mulVec,
-        dotProduct, Fin.sum_univ_succ, symmetricQuadratic,
+    · simpa [A, X59, Matrix.mulVec,
+        dotProduct, Fin.sum_univ_succ, X44,
         mul_assoc, mul_comm, mul_left_comm, add_assoc] using hroot₁
-    · simpa [A, symmetricQuadraticEvaluationMatrix, Matrix.mulVec,
-        dotProduct, Fin.sum_univ_succ, symmetricQuadratic,
+    · simpa [A, X59, Matrix.mulVec,
+        dotProduct, Fin.sum_univ_succ, X44,
         mul_assoc, mul_comm, mul_left_comm, add_assoc] using hroot₂
   have hzero : ![a, b, c] = (0 : Fin 3 → K) :=
     Matrix.eq_zero_of_mulVec_eq_zero hdet hmul
@@ -3838,13 +3838,13 @@ lemma symmetricQuadratic_no_three_independent_roots
 lemma symmetricQuadratic_no_three_roots_of_det_ne_zero
     (htwo : (2 : K) ≠ 0)
     {a b c x₀ y₀ x₁ y₁ x₂ y₂ : K}
-    (hdet : symmetricDet a b c ≠ 0)
+    (hdet : X74 a b c ≠ 0)
     (h01 : x₀ * y₁ - x₁ * y₀ ≠ 0)
     (h02 : x₀ * y₂ - x₂ * y₀ ≠ 0)
     (h12 : x₁ * y₂ - x₂ * y₁ ≠ 0)
-    (hroot₀ : symmetricQuadratic a b c x₀ y₀ = 0)
-    (hroot₁ : symmetricQuadratic a b c x₁ y₁ = 0)
-    (hroot₂ : symmetricQuadratic a b c x₂ y₂ = 0) : False := by
+    (hroot₀ : X44 a b c x₀ y₀ = 0)
+    (hroot₁ : X44 a b c x₁ y₁ = 0)
+    (hroot₂ : X44 a b c x₂ y₂ = 0) : False := by
   apply symmetricQuadratic_no_three_independent_roots
     htwo (a := a) (b := b) (c := c) (x₀ := x₀) (y₀ := y₀)
     (x₁ := x₁) (y₁ := y₁) (x₂ := x₂) (y₂ := y₂)
@@ -3854,45 +3854,45 @@ lemma symmetricQuadratic_no_three_roots_of_det_ne_zero
   push Not at h
   obtain ⟨ha, hb, hc⟩ := h
   apply hdet
-  simp [symmetricDet, ha, hb, hc]
+  simp [X74, ha, hb, hc]
 lemma symmetricDet_zero_diagonal_sub_ne_zero
     {b b' : K} (h : b ≠ b') :
-    symmetricDet (0 : K) (b - b') 0 ≠ 0 := by
+    X74 (0 : K) (b - b') 0 ≠ 0 := by
   rw [symmetricDet_zero_diagonal_sub]
   exact neg_ne_zero.mpr (pow_ne_zero 2 (sub_ne_zero.mpr h))
 end Field
 noncomputable section Separation
 open Filter Finset SimpleGraph
 open scoped Topology
-def extremalScale (n : ℕ) : ℝ :=
+def X51 (n : ℕ) : ℝ :=
   (n : ℝ) ^ ((4 : ℝ) / 3)
 lemma extremalScale_pos {n : ℕ} (hn : 0 < n) :
-    0 < extremalScale n := by
-  unfold extremalScale
+    0 < X51 n := by
+  unfold X51
   exact Real.rpow_pos_of_pos (by exact_mod_cast hn) _
 lemma extremalScale_nonneg (n : ℕ) :
-    0 ≤ extremalScale n := by
-  unfold extremalScale
+    0 ≤ X51 n := by
+  unfold X51
   exact Real.rpow_nonneg (Nat.cast_nonneg _) _
-def FamilyLittleO (family : Finset FiniteGraph) : Prop :=
+def Y2 (family : Finset FiniteGraph) : Prop :=
   ∀ ε : ℝ, 0 < ε →
     ∀ᶠ n : ℕ in atTop,
-      (familyExtremal family n : ℝ) ≤ ε * extremalScale n
-def UniformMemberLower (family : Finset FiniteGraph) (c : ℝ) : Prop :=
+      (familyExtremal family n : ℝ) ≤ ε * X51 n
+def X99 (family : Finset FiniteGraph) (c : ℝ) : Prop :=
   ∀ forbidden ∈ family,
     ∀ᶠ n : ℕ in atTop,
-      c * extremalScale n ≤
+      c * X51 n ≤
         (SimpleGraph.extremalNumber n forbidden.graph : ℝ)
 structure SeparationCertificate (family : Finset FiniteGraph) where
   lowerConstant : ℝ
   lowerConstant_pos : 0 < lowerConstant
-  family_littleO : FamilyLittleO family
-  member_lower : UniformMemberLower family lowerConstant
-noncomputable def manuscriptLowerConstant : ℝ :=
+  family_littleO : Y2 family
+  member_lower : X99 family lowerConstant
+noncomputable def X48 : ℝ :=
   (2 : ℝ) ^ (-((4 : ℝ) / 3)) *
     (27 : ℝ) ^ (-((4 : ℝ) / 3))
-theorem manuscriptLowerConstant_pos : 0 < manuscriptLowerConstant := by
-  unfold manuscriptLowerConstant
+theorem manuscriptLowerConstant_pos : 0 < X48 := by
+  unfold X48
   positivity
 lemma not_compact_of_separation
     {family : Finset FiniteGraph}
@@ -3914,44 +3914,44 @@ lemma not_compact_of_separation
     have hscaled :
         C * (familyExtremal family n : ℝ) ≤
           C * ((certificate.lowerConstant / (2 * C)) *
-            extremalScale n) :=
+            X51 n) :=
       mul_le_mul_of_nonneg_left hnupper hC.le
     have hidentity :
         C * ((certificate.lowerConstant / (2 * C)) *
-          extremalScale n) =
-            (certificate.lowerConstant / 2) * extremalScale n := by
+          X51 n) =
+            (certificate.lowerConstant / 2) * X51 n := by
       field_simp
     rw [hidentity] at hscaled
     nlinarith [mul_pos certificate.lowerConstant_pos hs]
   exact himpossible.exists.elim (fun _ h => h)
 theorem proposedFamily_not_compact_of_bounds
-    (hupper : FamilyLittleO proposedFamily)
-    (hlower : UniformMemberLower proposedFamily manuscriptLowerConstant) :
-    ¬ IsCompactFamily proposedFamily := by
+    (hupper : Y2 X19)
+    (hlower : X99 X19 X48) :
+    ¬ IsCompactFamily X19 := by
   apply not_compact_of_separation
   exact
-    { lowerConstant := manuscriptLowerConstant
+    { lowerConstant := X48
       lowerConstant_pos := manuscriptLowerConstant_pos
       family_littleO := hupper
       member_lower := hlower }
 lemma not_compactnessConjecture_of_bounds
-    (hupper : FamilyLittleO proposedFamily)
-    (hlower : UniformMemberLower proposedFamily manuscriptLowerConstant) :
+    (hupper : Y2 X19)
+    (hlower : X99 X19 X48) :
     ¬ CompactnessConjectureStatement := by
   intro hconjecture
   exact proposedFamily_not_compact_of_bounds hupper hlower
-    (hconjecture proposedFamily proposedFamily_nonempty
+    (hconjecture X19 proposedFamily_nonempty
       proposedFamily_isCyclic)
 end Separation
 noncomputable section Supersaturation
 open Finset SimpleGraph
 section FiniteHeavyFibers
-def fourPathHeavyThreshold (N p : ℕ) : ℝ :=
+def X18 (N p : ℕ) : ℝ :=
   (p : ℝ) / (2 * (N : ℝ))
-def finiteHeavyFiberMass {α : Type*} [Fintype α]
+def X97 {α : Type*} [Fintype α]
     (weight : α → ℕ) (N p : ℕ) : ℝ :=
   ∑ x : α,
-    if fourPathHeavyThreshold N p ≤ (weight x : ℝ)
+    if X18 N p ≤ (weight x : ℝ)
     then (weight x : ℝ) else 0
 theorem finite_heavy_fiber_mass_half
     {α : Type*} [Fintype α]
@@ -3959,11 +3959,11 @@ theorem finite_heavy_fiber_mass_half
     (hN : 0 < N)
     (hcapacity : Fintype.card α ≤ N)
     (htotal : p ≤ ∑ x : α, weight x) :
-    (p : ℝ) / 2 ≤ finiteHeavyFiberMass weight N p := by
+    (p : ℝ) / 2 ≤ X97 weight N p := by
   classical
-  let R : ℝ := fourPathHeavyThreshold N p
+  let R : ℝ := X18 N p
   have hR : 0 ≤ R := by
-    dsimp [R, fourPathHeavyThreshold]
+    dsimp [R, X18]
     positivity
   have hsum :
       (∑ x : α, (weight x : ℝ)) ≤
@@ -3983,7 +3983,7 @@ theorem finite_heavy_fiber_mass_half
   have hcapacityReal : (Fintype.card α : ℝ) ≤ (N : ℝ) := by
     exact_mod_cast hcapacity
   have hthreshold : (N : ℝ) * R = (p : ℝ) / 2 := by
-    dsimp [R, fourPathHeavyThreshold]
+    dsimp [R, X18]
     field_simp [Nat.cast_ne_zero.mpr (Nat.ne_of_gt hN)]
   have htotalReal :
       (p : ℝ) ≤ ∑ x : α, (weight x : ℝ) := by
@@ -3997,9 +3997,9 @@ variable {V : Type*} [Fintype V] [DecidableEq V]
 omit [DecidableEq V] in
 lemma unrelated_four_path_endpoint_card_le
     (G : SimpleGraph V) (u : V) :
-    Fintype.card (UnrelatedFourPathEndpoint G u) ≤ Fintype.card V := by
+    Fintype.card (X34 G u) ≤ Fintype.card V := by
   exact Fintype.card_le_of_injective
-    (fun v : UnrelatedFourPathEndpoint G u => (v : V))
+    (fun v : X34 G u => (v : V))
     Subtype.val_injective
 omit [Fintype V] [DecidableEq V] in
 lemma common_second_neighbor_pairwise_unrelated
@@ -4009,9 +4009,9 @@ lemma common_second_neighbor_pairwise_unrelated
     (hsix : (SimpleGraph.cycleGraph 6).Free G)
     {u v : V}
     (huv : u ≠ v)
-    (hunrelated : ¬ CommonNeighborRelated G u v)
-    (x y : CommonSecondNeighbor G u v) :
-    ¬ CommonNeighborRelated G (x : V) (y : V) := by
+    (hunrelated : ¬ X6 G u v)
+    (x y : X58 G u v) :
+    ¬ X6 G (x : V) (y : V) := by
   exact common_second_neighbors_pairwise_unrelated
     hbip hfour hsix huv hunrelated
     (commonNeighborRelated_symm x.property.1)
@@ -4025,9 +4025,9 @@ lemma four_path_heavy_common_second_neighbor_mass_lower
     (hsix : (SimpleGraph.cycleGraph 6).Free G)
     (d : ℕ) (hdegree : ∀ v : V, d ≤ G.degree v) (u : V) :
     ((d * (d - 1) ^ 3 : ℕ) : ℝ) / 2 ≤
-      finiteHeavyFiberMass
-        (fun v : UnrelatedFourPathEndpoint G u =>
-          Fintype.card (CommonSecondNeighbor G u (v : V)))
+      X97
+        (fun v : X34 G u =>
+          Fintype.card (X58 G u (v : V)))
         (Fintype.card V) (d * (d - 1) ^ 3) := by
   apply finite_heavy_fiber_mass_half
   · exact Fintype.card_pos_iff.mpr ⟨u⟩
@@ -4037,33 +4037,33 @@ lemma four_path_heavy_common_second_neighbor_mass_lower
 end ActualFourPathFibers
 section ActualThetaExtensions
 variable {V : Type*} [Fintype V] [DecidableEq V]
-noncomputable def thetaBaseExtensions
+noncomputable def X67
     (G : SimpleGraph V) (y z : V) : Finset V := by
   classical
   exact Finset.univ.filter fun x =>
-    ∃ witness : SimpleGraph.Copy thetaGraph G,
+    ∃ witness : SimpleGraph.Copy X63 G,
       witness (.inl (.inl (0 : Fin 3))) = x ∧
       witness (.inl (.inl (1 : Fin 3))) = y ∧
       witness (.inl (.inl (2 : Fin 3))) = z
 lemma mem_thetaBaseExtensions
     (G : SimpleGraph V) (x y z : V) :
-    x ∈ thetaBaseExtensions G y z ↔
-      ∃ witness : SimpleGraph.Copy thetaGraph G,
+    x ∈ X67 G y z ↔
+      ∃ witness : SimpleGraph.Copy X63 G,
         witness (.inl (.inl (0 : Fin 3))) = x ∧
         witness (.inl (.inl (1 : Fin 3))) = y ∧
         witness (.inl (.inl (2 : Fin 3))) = z := by
   classical
-  simp [thetaBaseExtensions]
-def gluedJBase {G : SimpleGraph V}
-    (copies : Fin 2 → SimpleGraph.Copy thetaGraph G) : Fin 4 → V :=
+  simp [X67]
+def X98 {G : SimpleGraph V}
+    (copies : Fin 2 → SimpleGraph.Copy X63 G) : Fin 4 → V :=
   ![copies 0 (.inl (.inl (0 : Fin 3))),
     copies 1 (.inl (.inl (0 : Fin 3))),
     copies 0 (.inl (.inl (1 : Fin 3))),
     copies 0 (.inl (.inl (2 : Fin 3)))]
-def gluedJVertex {G : SimpleGraph V}
-    (copies : Fin 2 → SimpleGraph.Copy thetaGraph G)
-    (joining : V) : JVertex → V
-  | .inl (.inl base) => gluedJBase copies base
+def X68 {G : SimpleGraph V}
+    (copies : Fin 2 → SimpleGraph.Copy X63 G)
+    (joining : V) : X56 → V
+  | .inl (.inl base) => X98 copies base
   | .inl (.inr (copy, center)) =>
       copies copy (.inl (.inr center))
   | .inr (.inl (copy, (base, center))) =>
@@ -4072,7 +4072,7 @@ def gluedJVertex {G : SimpleGraph V}
 omit [Fintype V] [DecidableEq V] in
 lemma gluedJBase_jBase
     {G : SimpleGraph V}
-    (copies : Fin 2 → SimpleGraph.Copy thetaGraph G)
+    (copies : Fin 2 → SimpleGraph.Copy X63 G)
     (hfirst :
       copies 1 (.inl (.inl (1 : Fin 3))) =
         copies 0 (.inl (.inl (1 : Fin 3))))
@@ -4080,14 +4080,14 @@ lemma gluedJBase_jBase
       copies 1 (.inl (.inl (2 : Fin 3))) =
         copies 0 (.inl (.inl (2 : Fin 3))))
     (copy : Fin 2) (base : Fin 3) :
-    gluedJBase copies (jBase copy base) =
+    X98 copies (jBase copy base) =
       copies copy (.inl (.inl base)) := by
   fin_cases copy <;> fin_cases base <;>
-    simp [gluedJBase, jBase, hfirst, hsecond]
+    simp [X98, jBase, hfirst, hsecond]
 omit [Fintype V] [DecidableEq V] in
 lemma gluedJVertex_jThetaVertex
     {G : SimpleGraph V}
-    (copies : Fin 2 → SimpleGraph.Copy thetaGraph G)
+    (copies : Fin 2 → SimpleGraph.Copy X63 G)
     (joining : V)
     (hfirst :
       copies 1 (.inl (.inl (1 : Fin 3))) =
@@ -4095,25 +4095,25 @@ lemma gluedJVertex_jThetaVertex
     (hsecond :
       copies 1 (.inl (.inl (2 : Fin 3))) =
         copies 0 (.inl (.inl (2 : Fin 3))))
-    (copy : Fin 2) (vertex : SubdivisionVertex 2) :
-    gluedJVertex copies joining (jThetaVertex copy vertex) =
+    (copy : Fin 2) (vertex : X25 2) :
+    X68 copies joining (X15 copy vertex) =
       copies copy vertex := by
   rcases vertex with (base | center) | pair
   · exact gluedJBase_jBase copies hfirst hsecond copy base
-  · simp [jThetaVertex, gluedJVertex]
-  · simp [jThetaVertex, gluedJVertex]
+  · simp [X15, X68]
+  · simp [X15, X68]
 lemma inJCopy_iff_exists_jThetaVertex
-    (copy : Fin 2) (vertex : JVertex) :
-    InJCopy copy vertex ↔
-      ∃ source : SubdivisionVertex 2,
-        jThetaVertex copy source = vertex := by
+    (copy : Fin 2) (vertex : X56) :
+    X96 copy vertex ↔
+      ∃ source : X25 2,
+        X15 copy source = vertex := by
   constructor
   · intro h
     rcases vertex with (base | center) | (pair | joining)
     · obtain ⟨source, hsource⟩ := h
       refine ⟨.inl (.inl source), ?_⟩
-      simpa [jThetaVertex] using congrArg
-        (fun value : Fin 4 => (Sum.inl (Sum.inl value) : JVertex))
+      simpa [X15] using congrArg
+        (fun value : Fin 4 => (Sum.inl (Sum.inl value) : X56))
         hsource.symm
     · rcases center with ⟨index, center⟩
       change copy = index at h
@@ -4127,19 +4127,19 @@ lemma inJCopy_iff_exists_jThetaVertex
   · rintro ⟨source, rfl⟩
     exact jThetaVertex_mem copy source
 lemma theta_base_pair_adj (base : Fin 3) (center : Fin 2) :
-    thetaGraph.Adj
+    X63.Adj
       (.inl (.inl base)) (.inr (base, center)) := by
-  simp [SubdivisionGraph, SimpleGraph.fromRel_adj,
-    subdivisionRelation]
+  simp [X27, SimpleGraph.fromRel_adj,
+    X39]
 lemma theta_center_pair_adj (base : Fin 3) (center : Fin 2) :
-    thetaGraph.Adj
+    X63.Adj
       (.inl (.inr center)) (.inr (base, center)) := by
-  simp [SubdivisionGraph, SimpleGraph.fromRel_adj,
-    subdivisionRelation]
+  simp [X27, SimpleGraph.fromRel_adj,
+    X39]
 omit [Fintype V] [DecidableEq V] in
 lemma gluedJVertex_map_relation
     {G : SimpleGraph V}
-    (copies : Fin 2 → SimpleGraph.Copy thetaGraph G)
+    (copies : Fin 2 → SimpleGraph.Copy X63 G)
     (joining : V)
     (hfirst :
       copies 1 (.inl (.inl (1 : Fin 3))) =
@@ -4151,11 +4151,11 @@ lemma gluedJVertex_map_relation
       G.Adj (copies 0 (.inl (.inl (0 : Fin 3)))) joining)
     (hjoinSecond :
       G.Adj (copies 1 (.inl (.inl (0 : Fin 3)))) joining)
-    {source target : JVertex}
-    (hedge : jTemplateRelation source target) :
+    {source target : X56}
+    (hedge : X50 source target) :
     G.Adj
-      (gluedJVertex copies joining source)
-      (gluedJVertex copies joining target) := by
+      (X68 copies joining source)
+      (X68 copies joining target) := by
   rcases source with (base | center) | (pair | star)
   · rcases target with (targetBase | targetCenter) | (targetPair | targetStar)
     · exact False.elim hedge
@@ -4164,7 +4164,7 @@ lemma gluedJVertex_map_relation
       change base = jBase copy base' at hedge
       subst base
       change G.Adj
-        (gluedJBase copies (jBase copy base'))
+        (X98 copies (jBase copy base'))
         (copies copy (.inr (base', center')))
       rw [gluedJBase_jBase copies hfirst hsecond copy base']
       exact (copies copy).toHom.map_rel
@@ -4172,9 +4172,9 @@ lemma gluedJVertex_map_relation
     · change base = 0 ∨ base = 1 at hedge
       rcases hedge with hbase | hbase
       · subst base
-        simpa [gluedJVertex, gluedJBase] using hjoinFirst
+        simpa [X68, X98] using hjoinFirst
       · subst base
-        simpa [gluedJVertex, gluedJBase] using hjoinSecond
+        simpa [X68, X98] using hjoinSecond
   · rcases center with ⟨copy, center⟩
     rcases target with (targetBase | targetCenter) | (targetPair | targetStar)
     · exact False.elim hedge
@@ -4191,7 +4191,7 @@ lemma gluedJVertex_map_relation
   · exact False.elim hedge
 def gluedJHom
     {G : SimpleGraph V}
-    (copies : Fin 2 → SimpleGraph.Copy thetaGraph G)
+    (copies : Fin 2 → SimpleGraph.Copy X63 G)
     (joining : V)
     (hfirst :
       copies 1 (.inl (.inl (1 : Fin 3))) =
@@ -4203,12 +4203,12 @@ def gluedJHom
       G.Adj (copies 0 (.inl (.inl (0 : Fin 3)))) joining)
     (hjoinSecond :
       G.Adj (copies 1 (.inl (.inl (0 : Fin 3)))) joining) :
-    jTemplate →g G where
-  toFun := gluedJVertex copies joining
+    X35 →g G where
+  toFun := X68 copies joining
   map_rel' := by
     intro source target hedge
     rcases (SimpleGraph.fromRel_adj
-      jTemplateRelation source target).mp hedge with
+      X50 source target).mp hedge with
       ⟨_, hforward | hbackward⟩
     · exact gluedJVertex_map_relation copies joining hfirst hsecond
         hjoinFirst hjoinSecond hforward
@@ -4217,7 +4217,7 @@ def gluedJHom
 omit [Fintype V] [DecidableEq V] in
 lemma gluedJHom_injOn_marked_copy
     {G : SimpleGraph V}
-    (copies : Fin 2 → SimpleGraph.Copy thetaGraph G)
+    (copies : Fin 2 → SimpleGraph.Copy X63 G)
     (joining : V)
     (hfirst :
       copies 1 (.inl (.inl (1 : Fin 3))) =
@@ -4233,17 +4233,17 @@ lemma gluedJHom_injOn_marked_copy
     Set.InjOn
       (gluedJHom copies joining hfirst hsecond
         hjoinFirst hjoinSecond)
-      {vertex | InJCopy copy vertex} := by
+      {vertex | X96 copy vertex} := by
   intro left hleft right hright heq
-  change InJCopy copy left at hleft
-  change InJCopy copy right at hright
+  change X96 copy left at hleft
+  change X96 copy right at hright
   obtain ⟨source, rfl⟩ :=
     (inJCopy_iff_exists_jThetaVertex copy left).mp hleft
   obtain ⟨target, rfl⟩ :=
     (inJCopy_iff_exists_jThetaVertex copy right).mp hright
   change
-    gluedJVertex copies joining (jThetaVertex copy source) =
-      gluedJVertex copies joining (jThetaVertex copy target) at heq
+    X68 copies joining (X15 copy source) =
+      X68 copies joining (X15 copy target) at heq
   rw [gluedJVertex_jThetaVertex copies joining hfirst hsecond copy,
     gluedJVertex_jThetaVertex copies joining hfirst hsecond copy] at heq
   have hequal := (copies copy).injective heq
@@ -4252,7 +4252,7 @@ lemma gluedJHom_injOn_marked_copy
 omit [Fintype V] [DecidableEq V] in
 lemma gluedJBase_injective
     {G : SimpleGraph V}
-    (copies : Fin 2 → SimpleGraph.Copy thetaGraph G)
+    (copies : Fin 2 → SimpleGraph.Copy X63 G)
     (hfirst :
       copies 1 (.inl (.inl (1 : Fin 3))) =
         copies 0 (.inl (.inl (1 : Fin 3))))
@@ -4262,7 +4262,7 @@ lemma gluedJBase_injective
     (hdistinct :
       copies 0 (.inl (.inl (0 : Fin 3))) ≠
         copies 1 (.inl (.inl (0 : Fin 3)))) :
-    Function.Injective (gluedJBase copies) := by
+    Function.Injective (X98 copies) := by
   have hcopy (index : Fin 2) {i j : Fin 3}
       (hij : i ≠ j) :
       copies index (.inl (.inl i)) ≠
@@ -4296,12 +4296,12 @@ lemma gluedJBase_injective
       (h.trans hsecond.symm)
   intro i j hij
   fin_cases i <;> fin_cases j <;>
-    simp_all [gluedJBase]
+    simp_all [X98]
 omit [Fintype V] [DecidableEq V] in
 lemma thetaCopy_base_center_color_eq
     {G : SimpleGraph V}
     (color : G.Coloring (Fin 2))
-    (copy : SimpleGraph.Copy thetaGraph G)
+    (copy : SimpleGraph.Copy X63 G)
     (base : Fin 3) (center : Fin 2) :
     color (copy (.inl (.inl base))) =
       color (copy (.inl (.inr center))) := by
@@ -4312,7 +4312,7 @@ omit [Fintype V] [DecidableEq V] in
 lemma thetaCopy_base_color_eq
     {G : SimpleGraph V}
     (color : G.Coloring (Fin 2))
-    (copy : SimpleGraph.Copy thetaGraph G)
+    (copy : SimpleGraph.Copy X63 G)
     (first second : Fin 3) :
     color (copy (.inl (.inl first))) =
       color (copy (.inl (.inl second))) := by
@@ -4325,7 +4325,7 @@ lemma thetaCopy_base_color_eq
 omit [Fintype V] [DecidableEq V] in
 lemma gluedThetaBase_color_eq
     {G : SimpleGraph V}
-    (copies : Fin 2 → SimpleGraph.Copy thetaGraph G)
+    (copies : Fin 2 → SimpleGraph.Copy X63 G)
     (hfirst :
       copies 1 (.inl (.inl (1 : Fin 3))) =
         copies 0 (.inl (.inl (1 : Fin 3))))
@@ -4346,13 +4346,13 @@ lemma gluedThetaBase_color_eq
 omit [Fintype V] [DecidableEq V] in
 lemma gluedJBase_color_eq
     {G : SimpleGraph V}
-    (copies : Fin 2 → SimpleGraph.Copy thetaGraph G)
+    (copies : Fin 2 → SimpleGraph.Copy X63 G)
     (hfirst :
       copies 1 (.inl (.inl (1 : Fin 3))) =
         copies 0 (.inl (.inl (1 : Fin 3))))
     (color : G.Coloring (Fin 2))
     (base : Fin 4) :
-    color (gluedJBase copies base) =
+    color (X98 copies base) =
       color (copies 0 (.inl (.inl (0 : Fin 3)))) := by
   fin_cases base
   · rfl
@@ -4362,7 +4362,7 @@ lemma gluedJBase_color_eq
 omit [Fintype V] [DecidableEq V] in
 lemma gluedJVertex_color_false_iff
     {G : SimpleGraph V}
-    (copies : Fin 2 → SimpleGraph.Copy thetaGraph G)
+    (copies : Fin 2 → SimpleGraph.Copy X63 G)
     (joining : V)
     (hfirst :
       copies 1 (.inl (.inl (1 : Fin 3))) =
@@ -4370,15 +4370,15 @@ lemma gluedJVertex_color_false_iff
     (hjoinFirst :
       G.Adj (copies 0 (.inl (.inl (0 : Fin 3)))) joining)
     (color : G.Coloring (Fin 2))
-    (vertex : JVertex) :
-    jColor vertex = false ↔
-      color (gluedJVertex copies joining vertex) =
+    (vertex : X56) :
+    Y0 vertex = false ↔
+      color (X68 copies joining vertex) =
         color (copies 0 (.inl (.inl (0 : Fin 3)))) := by
   rcases vertex with (base | center) | (pair | star)
-  · simpa [jColor, gluedJVertex] using
+  · simpa [Y0, X68] using
       gluedJBase_color_eq copies hfirst color base
   · rcases center with ⟨copy, center⟩
-    simp only [jColor, gluedJVertex, true_iff]
+    simp only [Y0, X68, true_iff]
     calc
       color (copies copy (.inl (.inr center))) =
           color (copies copy (.inl (.inl (0 : Fin 3)))) :=
@@ -4387,7 +4387,7 @@ lemma gluedJVertex_color_false_iff
       _ = color (copies 0 (.inl (.inl (0 : Fin 3)))) :=
         gluedThetaBase_color_eq copies hfirst color copy 0
   · rcases pair with ⟨copy, base, center⟩
-    simp only [jColor, Bool.true_eq_false, false_iff, gluedJVertex]
+    simp only [Y0, Bool.true_eq_false, false_iff, X68]
     intro heq
     have hedge := (copies copy).toHom.map_rel
       (theta_base_pair_adj base center)
@@ -4395,14 +4395,14 @@ lemma gluedJVertex_color_false_iff
     apply hvalid
     exact (gluedThetaBase_color_eq
       copies hfirst color copy base).trans heq.symm
-  · simp only [jColor, Bool.true_eq_false, false_iff, gluedJVertex]
+  · simp only [Y0, Bool.true_eq_false, false_iff, X68]
     intro heq
     exact (color.valid hjoinFirst) heq.symm
 omit [Fintype V] [DecidableEq V] in
 lemma gluedJHom_color_respecting
     {G : SimpleGraph V}
     (hbip : G.IsBipartite)
-    (copies : Fin 2 → SimpleGraph.Copy thetaGraph G)
+    (copies : Fin 2 → SimpleGraph.Copy X63 G)
     (joining : V)
     (hfirst :
       copies 1 (.inl (.inl (1 : Fin 3))) =
@@ -4419,14 +4419,14 @@ lemma gluedJHom_color_respecting
         hjoinFirst hjoinSecond left =
           gluedJHom copies joining hfirst hsecond
             hjoinFirst hjoinSecond right →
-        jColor left = jColor right := by
+        Y0 left = Y0 right := by
   obtain ⟨color⟩ := hbip
   intro left right heq
   have hcolor :
-      color (gluedJVertex copies joining left) =
-        color (gluedJVertex copies joining right) :=
+      color (X68 copies joining left) =
+        color (X68 copies joining right) :=
     congrArg color heq
-  cases hleft : jColor left <;> cases hright : jColor right
+  cases hleft : Y0 left <;> cases hright : Y0 right
   · rfl
   · exfalso
     have hbase :=
@@ -4449,17 +4449,17 @@ lemma gluedJHom_color_respecting
   · rfl
 lemma thetaBaseExtensions_commonNeighborIndependent
     {n : ℕ} (host : SimpleGraph (Fin n))
-    (hfree : FamilyFree proposedFamily host)
+    (hfree : FamilyFree X19 host)
     (hbip : host.IsBipartite)
     (y z : Fin n) :
-    CommonNeighborIndependent host (thetaBaseExtensions host y z) := by
+    CommonNeighborIndependent host (X67 host y z) := by
   intro x x' hx hx' hdistinct
   rintro ⟨_, joining, hxjoin, hx'join⟩
   obtain ⟨first, hfirstX, hfirstY, hfirstZ⟩ :=
     (mem_thetaBaseExtensions host x y z).mp hx
   obtain ⟨second, hsecondX, hsecondY, hsecondZ⟩ :=
     (mem_thetaBaseExtensions host x' y z).mp hx'
-  let copies : Fin 2 → SimpleGraph.Copy thetaGraph host :=
+  let copies : Fin 2 → SimpleGraph.Copy X63 host :=
     ![first, second]
   have hsharedFirst :
       copies 1 (.inl (.inl (1 : Fin 3))) =
@@ -4495,7 +4495,7 @@ lemma thetaBaseExtensions_commonNeighborIndependent
       hjoinFirst hjoinSecond)
   · exact gluedJHom_color_respecting hbip copies joining
       hsharedFirst hsharedSecond hjoinFirst hjoinSecond
-  · change Function.Injective (gluedJBase copies)
+  · change Function.Injective (X98 copies)
     exact gluedJBase_injective copies hsharedFirst
       hsharedSecond hbaseDistinct
   · intro copy
@@ -4504,32 +4504,32 @@ lemma thetaBaseExtensions_commonNeighborIndependent
 lemma thetaBaseExtensions_card_mul_degree_le
     {n : ℕ} (host : SimpleGraph (Fin n))
     [DecidableRel host.Adj]
-    (hfree : FamilyFree proposedFamily host)
+    (hfree : FamilyFree X19 host)
     (hbip : host.IsBipartite)
     (d : ℕ) (hdegree : ∀ v : Fin n, d ≤ host.degree v)
     (y z : Fin n) :
-    (thetaBaseExtensions host y z).card * d ≤ n := by
+    (X67 host y z).card * d ≤ n := by
   simpa using
     (commonNeighborIndependent_card_mul_degree_le
-      host (thetaBaseExtensions host y z)
+      host (X67 host y z)
       (thetaBaseExtensions_commonNeighborIndependent
         host hfree hbip y z)
       d hdegree)
 end ActualThetaExtensions
 section ActualCommonCenterTriples
 variable {V : Type*} [Fintype V] [DecidableEq V]
-noncomputable def tripleCommonCenters
+noncomputable def X66
     (G : SimpleGraph V) (base : Fin 3 → V) : Finset V := by
   classical
   exact Finset.univ.filter fun center =>
-    ∀ i : Fin 3, CommonNeighborRelated G (base i) center
+    ∀ i : Fin 3, X6 G (base i) center
 omit [DecidableEq V] in
 lemma mem_tripleCommonCenters
     (G : SimpleGraph V) (base : Fin 3 → V) (center : V) :
-    center ∈ tripleCommonCenters G base ↔
-      ∀ i : Fin 3, CommonNeighborRelated G (base i) center := by
+    center ∈ X66 G base ↔
+      ∀ i : Fin 3, X6 G (base i) center := by
   classical
-  simp [tripleCommonCenters]
+  simp [X66]
 lemma mem_thetaBaseExtensions_of_girthEightCenters
     {G : SimpleGraph V}
     (hbip : G.IsBipartite)
@@ -4539,10 +4539,10 @@ lemma mem_thetaBaseExtensions_of_girthEightCenters
     (hbase : Function.Injective base)
     (hcenter : Function.Injective center)
     (hbase_unrelated : ∀ ⦃i j : Fin 3⦄, i ≠ j →
-      ¬ CommonNeighborRelated G (base i) (base j))
+      ¬ X6 G (base i) (base j))
     (hrelated : ∀ i j,
-      CommonNeighborRelated G (base i) (center j)) :
-    base 0 ∈ thetaBaseExtensions G (base 1) (base 2) := by
+      X6 G (base i) (center j)) :
+    base 0 ∈ X67 G (base 1) (base 2) := by
   refine (mem_thetaBaseExtensions G _ _ _).mpr ?_
   let witness := subdivisionCopyOfGirthEightCenters
     hbip hfour hsix base center hbase hcenter hbase_unrelated hrelated
@@ -4556,11 +4556,11 @@ lemma mem_thetaBaseExtensions_of_two_common_centers
     (base : Fin 3 → V)
     (hbase : Function.Injective base)
     (hbase_unrelated : ∀ ⦃i j : Fin 3⦄, i ≠ j →
-      ¬ CommonNeighborRelated G (base i) (base j))
-    (hcenters : 2 ≤ (tripleCommonCenters G base).card) :
-    base 0 ∈ thetaBaseExtensions G (base 1) (base 2) := by
+      ¬ X6 G (base i) (base j))
+    (hcenters : 2 ≤ (X66 G base).card) :
+    base 0 ∈ X67 G (base 1) (base 2) := by
   classical
-  have hcard : 1 < (tripleCommonCenters G base).card := by omega
+  have hcard : 1 < (X66 G base).card := by omega
   obtain ⟨first, hfirst, second, hsecond, hdistinct⟩ :=
     Finset.one_lt_card.mp hcard
   let center : Fin 2 → V := ![first, second]
@@ -4568,7 +4568,7 @@ lemma mem_thetaBaseExtensions_of_two_common_centers
     intro i j hij
     fin_cases i <;> fin_cases j <;> simp_all [center]
   have hrelated : ∀ i j,
-      CommonNeighborRelated G (base i) (center j) := by
+      X6 G (base i) (center j) := by
     intro i j
     fin_cases j
     · exact (mem_tripleCommonCenters G base first).mp hfirst i
@@ -4600,10 +4600,10 @@ lemma choose_three_cubic_lower {t : ℕ} (ht : 3 ≤ t) :
 end CubicBinomialSupersaturation
 section ActualTripleSupersaturation
 variable {V : Type*} [Fintype V] [DecidableEq V]
-noncomputable def commonSecondNeighborTripleMass
+noncomputable def X37
     (G : SimpleGraph V) (u : V) : ℕ :=
-  ∑ v : UnrelatedFourPathEndpoint G u,
-    (Fintype.card (CommonSecondNeighbor G u (v : V))).choose 3
+  ∑ v : X34 G u,
+    (Fintype.card (X58 G u (v : V))).choose 3
 lemma four_path_common_second_neighbor_triple_mass_lower
     (G : SimpleGraph V) [DecidableRel G.Adj]
     (hbip : G.IsBipartite)
@@ -4611,27 +4611,27 @@ lemma four_path_common_second_neighbor_triple_mass_lower
     (hsix : (SimpleGraph.cycleGraph 6).Free G)
     (d : ℕ) (hdegree : ∀ v : V, d ≤ G.degree v) (u : V)
     (hthreshold : (3 : ℝ) ≤
-      fourPathHeavyThreshold (Fintype.card V) (d * (d - 1) ^ 3)) :
-    fourPathHeavyThreshold (Fintype.card V) (d * (d - 1) ^ 3) ^ 2 *
+      X18 (Fintype.card V) (d * (d - 1) ^ 3)) :
+    X18 (Fintype.card V) (d * (d - 1) ^ 3) ^ 2 *
         ((d * (d - 1) ^ 3 : ℕ) : ℝ) / 54 ≤
-      (commonSecondNeighborTripleMass G u : ℝ) := by
+      (X37 G u : ℝ) := by
   classical
   let p : ℕ := d * (d - 1) ^ 3
-  let R : ℝ := fourPathHeavyThreshold (Fintype.card V) p
-  let weight : UnrelatedFourPathEndpoint G u → ℕ :=
-    fun v => Fintype.card (CommonSecondNeighbor G u (v : V))
+  let R : ℝ := X18 (Fintype.card V) p
+  let weight : X34 G u → ℕ :=
+    fun v => Fintype.card (X58 G u (v : V))
   have hR : 0 ≤ R := by
-    dsimp [R, fourPathHeavyThreshold]
+    dsimp [R, X18]
     positivity
   have hRthree : (3 : ℝ) ≤ R := by
     simpa [R, p] using hthreshold
   have hheavy :
       (p : ℝ) / 2 ≤
-        finiteHeavyFiberMass weight (Fintype.card V) p := by
+        X97 weight (Fintype.card V) p := by
     simpa [weight, p] using
       (four_path_heavy_common_second_neighbor_mass_lower
         G hbip hfour hsix d hdegree u)
-  have hpoint (v : UnrelatedFourPathEndpoint G u) :
+  have hpoint (v : X34 G u) :
       R ^ 2 *
           (if R ≤ (weight v : ℝ) then (weight v : ℝ) else 0) / 27 ≤
         ((weight v).choose 3 : ℝ) := by
@@ -4658,43 +4658,43 @@ lemma four_path_common_second_neighbor_triple_mass_lower
           choose_three_cubic_lower ht
     · simp
   change R ^ 2 * (p : ℝ) / 54 ≤
-    (commonSecondNeighborTripleMass G u : ℝ)
+    (X37 G u : ℝ)
   calc
     R ^ 2 * (p : ℝ) / 54 =
         (R ^ 2 / 27) * ((p : ℝ) / 2) := by ring
     _ ≤ (R ^ 2 / 27) *
-        finiteHeavyFiberMass weight (Fintype.card V) p :=
+        X97 weight (Fintype.card V) p :=
       mul_le_mul_of_nonneg_left hheavy (by positivity)
-    _ = ∑ v : UnrelatedFourPathEndpoint G u,
+    _ = ∑ v : X34 G u,
           R ^ 2 *
             (if R ≤ (weight v : ℝ) then (weight v : ℝ) else 0) /
               27 := by
-      simp only [finiteHeavyFiberMass, Finset.mul_sum]
+      simp only [X97, Finset.mul_sum]
       apply Finset.sum_congr
       · rfl
       · intro v hv
         change (R ^ 2 / 27) *
           (if R ≤ (weight v : ℝ) then (weight v : ℝ) else 0) = _
         ring
-    _ ≤ ∑ v : UnrelatedFourPathEndpoint G u,
+    _ ≤ ∑ v : X34 G u,
           ((weight v).choose 3 : ℝ) :=
       Finset.sum_le_sum fun v _ => hpoint v
-    _ = (commonSecondNeighborTripleMass G u : ℝ) := by
-      simp [commonSecondNeighborTripleMass, weight]
+    _ = (X37 G u : ℝ) := by
+      simp [X37, weight]
 theorem proposedFamilyFree_four_path_triple_mass_lower
     {n : ℕ} (host : SimpleGraph (Fin n))
     [DecidableRel host.Adj]
-    (hfree : FamilyFree proposedFamily host)
+    (hfree : FamilyFree X19 host)
     (hbip : host.IsBipartite)
     (d : ℕ) (hdegree : ∀ v : Fin n, d ≤ host.degree v)
     (u : Fin n)
     (hthreshold : (3 : ℝ) ≤
-      fourPathHeavyThreshold n (d * (d - 1) ^ 3)) :
-    fourPathHeavyThreshold n (d * (d - 1) ^ 3) ^ 2 *
+      X18 n (d * (d - 1) ^ 3)) :
+    X18 n (d * (d - 1) ^ 3) ^ 2 *
         ((d * (d - 1) ^ 3 : ℕ) : ℝ) / 54 ≤
-      (commonSecondNeighborTripleMass host u : ℝ) := by
+      (X37 host u : ℝ) := by
   have hthreshold' : (3 : ℝ) ≤
-      fourPathHeavyThreshold (Fintype.card (Fin n))
+      X18 (Fintype.card (Fin n))
         (d * (d - 1) ^ 3) := by
     simpa using hthreshold
   simpa using four_path_common_second_neighbor_triple_mass_lower
@@ -4702,22 +4702,22 @@ theorem proposedFamilyFree_four_path_triple_mass_lower
     (proposedFamilyFree_six_cycle hfree) d hdegree u hthreshold'
 end ActualTripleSupersaturation
 section OrderedThetaTripleCounting
-noncomputable def orderedThetaTripleCount
+noncomputable def X47
     {n : ℕ} (host : SimpleGraph (Fin n)) : ℕ :=
-  ∑ y : Fin n, ∑ z : Fin n, (thetaBaseExtensions host y z).card
+  ∑ y : Fin n, ∑ z : Fin n, (X67 host y z).card
 lemma orderedThetaTripleCount_mul_degree_le
     {n : ℕ} (host : SimpleGraph (Fin n))
     [DecidableRel host.Adj]
-    (hfree : FamilyFree proposedFamily host)
+    (hfree : FamilyFree X19 host)
     (hbip : host.IsBipartite)
     (d : ℕ) (hdegree : ∀ v : Fin n, d ≤ host.degree v) :
-    orderedThetaTripleCount host * d ≤ n ^ 3 := by
+    X47 host * d ≤ n ^ 3 := by
   classical
   calc
-    orderedThetaTripleCount host * d =
+    X47 host * d =
         ∑ y : Fin n, ∑ z : Fin n,
-          (thetaBaseExtensions host y z).card * d := by
-      simp [orderedThetaTripleCount, Finset.sum_mul]
+          (X67 host y z).card * d := by
+      simp [X47, Finset.sum_mul]
     _ ≤ ∑ _y : Fin n, ∑ _z : Fin n, n := by
       gcongr with y _ z _
       exact thetaBaseExtensions_card_mul_degree_le
@@ -4726,9 +4726,9 @@ lemma orderedThetaTripleCount_mul_degree_le
 end OrderedThetaTripleCounting
 section ActualGammaAndKForcing
 variable {V : Type*} [Fintype V] [DecidableEq V]
-def GammaGood (G : SimpleGraph V) (u : V) : Prop :=
-  ∃ witness : SimpleGraph.Copy gammaGraph G,
-    witness kSpecifiedCenter = u
+def X94 (G : SimpleGraph V) (u : V) : Prop :=
+  ∃ witness : SimpleGraph.Copy X82 G,
+    witness X14 = u
 lemma gammaGood_of_three_common_centers
     {G : SimpleGraph V}
     (hbip : G.IsBipartite)
@@ -4737,23 +4737,23 @@ lemma gammaGood_of_three_common_centers
     (base : Fin 3 → V)
     (hbase : Function.Injective base)
     (hbase_unrelated : ∀ ⦃i j : Fin 3⦄, i ≠ j →
-      ¬ CommonNeighborRelated G (base i) (base j))
+      ¬ X6 G (base i) (base j))
     {u : V}
-    (hu : u ∈ tripleCommonCenters G base)
-    (hcenters : 3 ≤ (tripleCommonCenters G base).card) :
-    GammaGood G u := by
+    (hu : u ∈ X66 G base)
+    (hcenters : 3 ≤ (X66 G base).card) :
+    X94 G u := by
   classical
   have herase :
-      1 < ((tripleCommonCenters G base).erase u).card := by
+      1 < ((X66 G base).erase u).card := by
     rw [Finset.card_erase_of_mem hu]
     omega
   obtain ⟨first, hfirst, second, hsecond, hdistinct⟩ :=
     Finset.one_lt_card.mp herase
   have hfirstne : first ≠ u := (Finset.mem_erase.mp hfirst).1
   have hsecondne : second ≠ u := (Finset.mem_erase.mp hsecond).1
-  have hfirstmem : first ∈ tripleCommonCenters G base :=
+  have hfirstmem : first ∈ X66 G base :=
     (Finset.mem_erase.mp hfirst).2
-  have hsecondmem : second ∈ tripleCommonCenters G base :=
+  have hsecondmem : second ∈ X66 G base :=
     (Finset.mem_erase.mp hsecond).2
   let center : Fin 3 → V := ![u, first, second]
   have hcenter : Function.Injective center := by
@@ -4761,7 +4761,7 @@ lemma gammaGood_of_three_common_centers
     fin_cases i <;> fin_cases j <;>
       simp_all [center]
   have hrelated : ∀ i j,
-      CommonNeighborRelated G (base i) (center j) := by
+      X6 G (base i) (center j) := by
     intro i j
     fin_cases j
     · exact (mem_tripleCommonCenters G base u).mp hu i
@@ -4772,29 +4772,29 @@ lemma gammaGood_of_three_common_centers
   refine ⟨witness, ?_⟩
   rfl
 lemma gamma_base_pair_adj (base : Fin 3) (center : Fin 3) :
-    gammaGraph.Adj
+    X82.Adj
       (.inl (.inl base)) (.inr (base, center)) := by
-  simp [SubdivisionGraph, SimpleGraph.fromRel_adj,
-    subdivisionRelation]
+  simp [X27, SimpleGraph.fromRel_adj,
+    X39]
 lemma gamma_center_pair_adj (base : Fin 3) (center : Fin 3) :
-    gammaGraph.Adj
+    X82.Adj
       (.inl (.inr center)) (.inr (base, center)) := by
-  simp [SubdivisionGraph, SimpleGraph.fromRel_adj,
-    subdivisionRelation]
+  simp [X27, SimpleGraph.fromRel_adj,
+    X39]
 omit [Fintype V] [DecidableEq V] in
 lemma gammaCopy_vertex_color_false_iff
     {G : SimpleGraph V}
     (color : G.Coloring (Fin 2))
-    (witness : SimpleGraph.Copy gammaGraph G)
-    (vertex : SubdivisionVertex 3) :
-    subdivisionColor 3 vertex = false ↔
-      color (witness vertex) = color (witness kSpecifiedCenter) := by
+    (witness : SimpleGraph.Copy X82 G)
+    (vertex : X25 3) :
+    X78 3 vertex = false ↔
+      color (witness vertex) = color (witness X14) := by
   rcases vertex with (base | center) | pair
-  · simp only [subdivisionColor, true_iff]
+  · simp only [X78, true_iff]
     exact bipartite_coloring_eq_of_common_neighbor color
       (witness.toHom.map_rel (gamma_base_pair_adj base 0))
       (witness.toHom.map_rel (gamma_center_pair_adj base 0))
-  · simp only [subdivisionColor, true_iff]
+  · simp only [X78, true_iff]
     calc
       color (witness (.inl (.inr center))) =
           color (witness (.inl (.inl (0 : Fin 3)))) :=
@@ -4802,45 +4802,45 @@ lemma gammaCopy_vertex_color_false_iff
           (witness.toHom.map_rel (gamma_base_pair_adj 0 center))
           (witness.toHom.map_rel
             (gamma_center_pair_adj 0 center))).symm
-      _ = color (witness kSpecifiedCenter) :=
+      _ = color (witness X14) :=
         bipartite_coloring_eq_of_common_neighbor color
           (witness.toHom.map_rel (gamma_base_pair_adj 0 0))
           (witness.toHom.map_rel (gamma_center_pair_adj 0 0))
   · rcases pair with ⟨base, center⟩
-    simp only [subdivisionColor, Bool.true_eq_false, false_iff]
+    simp only [X78, Bool.true_eq_false, false_iff]
     intro heq
     have hbase :
         color (witness (.inl (.inl base))) =
-          color (witness kSpecifiedCenter) :=
+          color (witness X14) :=
       bipartite_coloring_eq_of_common_neighbor color
         (witness.toHom.map_rel (gamma_base_pair_adj base 0))
         (witness.toHom.map_rel (gamma_center_pair_adj base 0))
     exact (color.valid
       (witness.toHom.map_rel (gamma_base_pair_adj base center)))
         (hbase.trans heq.symm)
-def gluedKVertex {G : SimpleGraph V}
-    (copies : Fin 2 → SimpleGraph.Copy gammaGraph G)
-    (vertex : KVertex) : V :=
+def Y1 {G : SimpleGraph V}
+    (copies : Fin 2 → SimpleGraph.Copy X82 G)
+    (vertex : X54) : V :=
   copies vertex.1 vertex.2
 lemma subdivisionRelation_adj
-    {k : ℕ} {source target : SubdivisionVertex k}
-    (hedge : subdivisionRelation k source target) :
-    (SubdivisionGraph k).Adj source target := by
+    {k : ℕ} {source target : X25 k}
+    (hedge : X39 k source target) :
+    (X27 k).Adj source target := by
   rcases source with (base | center) | pair <;>
     rcases target with (targetBase | targetCenter) | targetPair <;>
-    simp_all [SubdivisionGraph, SimpleGraph.fromRel_adj,
-      subdivisionRelation]
+    simp_all [X27, SimpleGraph.fromRel_adj,
+      X39]
 omit [Fintype V] [DecidableEq V] in
 lemma gluedKVertex_map_relation
     {G : SimpleGraph V}
-    (copies : Fin 2 → SimpleGraph.Copy gammaGraph G)
+    (copies : Fin 2 → SimpleGraph.Copy X82 G)
     (hjoining :
-      G.Adj (copies 0 kSpecifiedCenter)
-        (copies 1 kSpecifiedCenter))
-    {source target : KVertex}
-    (hedge : kTemplateRelation source target) :
-    G.Adj (gluedKVertex copies source)
-      (gluedKVertex copies target) := by
+      G.Adj (copies 0 X14)
+        (copies 1 X14))
+    {source target : X54}
+    (hedge : X75 source target) :
+    G.Adj (Y1 copies source)
+      (Y1 copies target) := by
   rcases hedge with hcopy | hjoin
   · obtain ⟨hindex, hsubdivision⟩ := hcopy
     rcases source with ⟨index, vertex⟩
@@ -4856,23 +4856,23 @@ lemma gluedKVertex_map_relation
     change index' = 1 at htarget
     subst index
     subst index'
-    change vertex = kSpecifiedCenter at hvertex
-    change vertex' = kSpecifiedCenter at hvertex'
+    change vertex = X14 at hvertex
+    change vertex' = X14 at hvertex'
     subst vertex
     subst vertex'
     exact hjoining
 def gluedKHom
     {G : SimpleGraph V}
-    (copies : Fin 2 → SimpleGraph.Copy gammaGraph G)
+    (copies : Fin 2 → SimpleGraph.Copy X82 G)
     (hjoining :
-      G.Adj (copies 0 kSpecifiedCenter)
-        (copies 1 kSpecifiedCenter)) :
-    kTemplate →g G where
-  toFun := gluedKVertex copies
+      G.Adj (copies 0 X14)
+        (copies 1 X14)) :
+    X53 →g G where
+  toFun := Y1 copies
   map_rel' := by
     intro source target hedge
     rcases (SimpleGraph.fromRel_adj
-      kTemplateRelation source target).mp hedge with
+      X75 source target).mp hedge with
       ⟨_, hforward | hbackward⟩
     · exact gluedKVertex_map_relation copies hjoining hforward
     · exact (gluedKVertex_map_relation
@@ -4880,13 +4880,13 @@ def gluedKHom
 omit [Fintype V] [DecidableEq V] in
 lemma gluedKHom_injOn_marked_copy
     {G : SimpleGraph V}
-    (copies : Fin 2 → SimpleGraph.Copy gammaGraph G)
+    (copies : Fin 2 → SimpleGraph.Copy X82 G)
     (hjoining :
-      G.Adj (copies 0 kSpecifiedCenter)
-        (copies 1 kSpecifiedCenter))
+      G.Adj (copies 0 X14)
+        (copies 1 X14))
     (index : Fin 2) :
     Set.InjOn (gluedKHom copies hjoining)
-      {vertex : KVertex | vertex.1 = index} := by
+      {vertex : X54 | vertex.1 = index} := by
   rintro ⟨leftIndex, leftVertex⟩ hleft
     ⟨rightIndex, rightVertex⟩ hright heq
   change leftIndex = index at hleft
@@ -4900,41 +4900,41 @@ lemma gluedKHom_injOn_marked_copy
 omit [Fintype V] [DecidableEq V] in
 lemma gluedKVertex_color_false_iff
     {G : SimpleGraph V}
-    (copies : Fin 2 → SimpleGraph.Copy gammaGraph G)
+    (copies : Fin 2 → SimpleGraph.Copy X82 G)
     (hjoining :
-      G.Adj (copies 0 kSpecifiedCenter)
-        (copies 1 kSpecifiedCenter))
+      G.Adj (copies 0 X14)
+        (copies 1 X14))
     (color : G.Coloring (Fin 2))
-    (vertex : KVertex) :
-    kColor vertex = false ↔
-      color (gluedKVertex copies vertex) =
-        color (copies 0 kSpecifiedCenter) := by
+    (vertex : X54) :
+    Y3 vertex = false ↔
+      color (Y1 copies vertex) =
+        color (copies 0 X14) := by
   rcases vertex with ⟨index, vertex⟩
   fin_cases index
-  · simpa [kColor, gluedKVertex] using
+  · simpa [Y3, Y1] using
       (gammaCopy_vertex_color_false_iff color (copies 0) vertex)
   · have hvalid :
-        color (copies 0 kSpecifiedCenter) ≠
-          color (copies 1 kSpecifiedCenter) :=
+        color (copies 0 X14) ≠
+          color (copies 1 X14) :=
         color.valid hjoining
     change
-      (if (1 : Fin 2) = 0 then subdivisionColor 3 vertex
-        else !(subdivisionColor 3 vertex)) = false ↔
-        color (copies 1 vertex) = color (copies 0 kSpecifiedCenter)
+      (if (1 : Fin 2) = 0 then X78 3 vertex
+        else !(X78 3 vertex)) = false ↔
+        color (copies 1 vertex) = color (copies 0 X14)
     simp only [show (1 : Fin 2) ≠ 0 by decide, ↓reduceIte]
-    cases hcolor : subdivisionColor 3 vertex
+    cases hcolor : X78 3 vertex
     · simp only [Bool.not_false, Bool.true_eq_false, false_iff]
       intro heq
       have hsame :
           color (copies 1 vertex) =
-            color (copies 1 kSpecifiedCenter) :=
+            color (copies 1 X14) :=
         (gammaCopy_vertex_color_false_iff
           color (copies 1) vertex).mp hcolor
       exact hvalid (heq.symm.trans hsame)
     · simp only [Bool.not_true, true_iff]
       have hdistinct :
           color (copies 1 vertex) ≠
-            color (copies 1 kSpecifiedCenter) := by
+            color (copies 1 X14) := by
         intro heq
         have hfalse :=
           (gammaCopy_vertex_color_false_iff
@@ -4946,21 +4946,21 @@ omit [Fintype V] [DecidableEq V] in
 lemma gluedKHom_color_respecting
     {G : SimpleGraph V}
     (hbip : G.IsBipartite)
-    (copies : Fin 2 → SimpleGraph.Copy gammaGraph G)
+    (copies : Fin 2 → SimpleGraph.Copy X82 G)
     (hjoining :
-      G.Adj (copies 0 kSpecifiedCenter)
-        (copies 1 kSpecifiedCenter)) :
+      G.Adj (copies 0 X14)
+        (copies 1 X14)) :
     ∀ left right,
       gluedKHom copies hjoining left =
         gluedKHom copies hjoining right →
-      kColor left = kColor right := by
+      Y3 left = Y3 right := by
   obtain ⟨color⟩ := hbip
   intro left right heq
   have hhostColor :
-      color (gluedKVertex copies left) =
-        color (gluedKVertex copies right) :=
+      color (Y1 copies left) =
+        color (Y1 copies right) :=
     congrArg color heq
-  cases hleft : kColor left <;> cases hright : kColor right
+  cases hleft : Y3 left <;> cases hright : Y3 right
   · rfl
   · exfalso
     have hbase :=
@@ -4983,21 +4983,21 @@ lemma gluedKHom_color_respecting
   · rfl
 theorem proposedFamilyFree_not_adj_gammaGood
     {n : ℕ} (host : SimpleGraph (Fin n))
-    (hfree : FamilyFree proposedFamily host)
+    (hfree : FamilyFree X19 host)
     (hbip : host.IsBipartite)
     {u v : Fin n}
-    (hu : GammaGood host u) (hv : GammaGood host v) :
+    (hu : X94 host u) (hv : X94 host v) :
     ¬ host.Adj u v := by
   obtain ⟨first, hfirst⟩ := hu
   obtain ⟨second, hsecond⟩ := hv
   intro hedge
-  let copies : Fin 2 → SimpleGraph.Copy gammaGraph host :=
+  let copies : Fin 2 → SimpleGraph.Copy X82 host :=
     ![first, second]
   have hjoining :
-      host.Adj (copies 0 kSpecifiedCenter)
-        (copies 1 kSpecifiedCenter) := by
-    change host.Adj (first kSpecifiedCenter)
-      (second kSpecifiedCenter)
+      host.Adj (copies 0 X14)
+        (copies 1 X14) := by
+    change host.Adj (first X14)
+      (second X14)
     rwa [hfirst, hsecond]
   exact proposedFamilyFree_no_kTemplate hfree
     (gluedKHom copies hjoining)
@@ -5006,23 +5006,23 @@ theorem proposedFamilyFree_not_adj_gammaGood
 end ActualGammaAndKForcing
 section ActualBadVertexEdgeCounting
 variable {V : Type*} [Fintype V] [DecidableEq V]
-noncomputable def gammaBadVertices (G : SimpleGraph V) : Finset V := by
+noncomputable def X28 (G : SimpleGraph V) : Finset V := by
   classical
-  exact Finset.univ.filter fun v => ¬ GammaGood G v
+  exact Finset.univ.filter fun v => ¬ X94 G v
 omit [DecidableEq V] in
 lemma mem_gammaBadVertices (G : SimpleGraph V) (v : V) :
-    v ∈ gammaBadVertices G ↔ ¬ GammaGood G v := by
+    v ∈ X28 G ↔ ¬ X94 G v := by
   classical
-  simp [gammaBadVertices]
+  simp [X28]
 theorem proposedFamilyFree_edge_has_gammaBad
     {n : ℕ} (host : SimpleGraph (Fin n))
-    (hfree : FamilyFree proposedFamily host)
+    (hfree : FamilyFree X19 host)
     (hbip : host.IsBipartite)
     {u v : Fin n}
     (hedge : host.Adj u v) :
-    u ∈ gammaBadVertices host ∨ v ∈ gammaBadVertices host := by
+    u ∈ X28 host ∨ v ∈ X28 host := by
   classical
-  by_cases hu : GammaGood host u
+  by_cases hu : X94 host u
   · right
     apply (mem_gammaBadVertices host v).mpr
     intro hv
@@ -5063,19 +5063,19 @@ lemma edgeFinset_card_le_sum_degree_of_vertex_cover
 theorem proposedFamilyFree_edge_card_le_gammaBad_degree_sum
     {n : ℕ} (host : SimpleGraph (Fin n))
     [DecidableRel host.Adj]
-    (hfree : FamilyFree proposedFamily host)
+    (hfree : FamilyFree X19 host)
     (hbip : host.IsBipartite) :
     host.edgeFinset.card ≤
-      ∑ v ∈ gammaBadVertices host, host.degree v :=
+      ∑ v ∈ X28 host, host.degree v :=
   edgeFinset_card_le_sum_degree_of_vertex_cover
-    host (gammaBadVertices host)
+    host (X28 host)
     (fun _ _ hedge => proposedFamilyFree_edge_has_gammaBad
       host hfree hbip hedge)
 end ActualBadVertexEdgeCounting
 end Supersaturation
 noncomputable section BadVertexCounting
 open Finset SimpleGraph
-noncomputable def finiteBadFiberMass
+noncomputable def X95
     {α β : Type*} [Fintype α] [Fintype β]
     (fibers : α → Finset β) (good : β → Prop) : ℕ := by
   classical
@@ -5108,60 +5108,60 @@ lemma finite_bad_fiber_mass_le_two
     (hgood : ∀ (index : α) (vertex : β),
       vertex ∈ fibers index →
       3 ≤ (fibers index).card → good vertex) :
-    finiteBadFiberMass fibers good ≤ 2 * Fintype.card α := by
+    X95 fibers good ≤ 2 * Fintype.card α := by
   classical
-  simpa [finiteBadFiberMass, Nat.mul_comm] using
+  simpa [X95, Nat.mul_comm] using
     Finset.sum_le_card_nsmul Finset.univ
       (fun index => ((fibers index).filter fun vertex => ¬ good vertex).card)
       2 (fun index _ => finite_bad_fiber_card_le_two fibers good hgood index)
 section ActualIndependentTriples
 variable {V : Type*} [Fintype V] [DecidableEq V]
-noncomputable def commonCenterFinset
+noncomputable def X26
     (G : SimpleGraph V) (base : Finset V) : Finset V := by
   classical
   exact Finset.univ.filter fun center =>
-    ∀ vertex ∈ base, CommonNeighborRelated G vertex center
+    ∀ vertex ∈ base, X6 G vertex center
 lemma mem_commonCenterFinset
     (G : SimpleGraph V) (base : Finset V) (center : V) :
-    center ∈ commonCenterFinset G base ↔
-      ∀ vertex ∈ base, CommonNeighborRelated G vertex center := by
+    center ∈ X26 G base ↔
+      ∀ vertex ∈ base, X6 G vertex center := by
   classical
-  simp [commonCenterFinset]
+  simp [X26]
 def IsIndependentThetaTriple
     (G : SimpleGraph V) (base : Finset V) : Prop :=
   base.card = 3 ∧
     (base : Set V).Pairwise
-      (fun first second => ¬ CommonNeighborRelated G first second) ∧
-    2 ≤ (commonCenterFinset G base).card
-abbrev IndependentThetaTriple (G : SimpleGraph V) :=
+      (fun first second => ¬ X6 G first second) ∧
+    2 ≤ (X26 G base).card
+abbrev X41 (G : SimpleGraph V) :=
   {base : Finset V // IsIndependentThetaTriple G base}
 noncomputable instance independentThetaTripleFintype
-    (G : SimpleGraph V) : Fintype (IndependentThetaTriple G) :=
+    (G : SimpleGraph V) : Fintype (X41 G) :=
   Fintype.ofFinite _
-abbrev OrderedThetaWitness (G : SimpleGraph V) :=
+abbrev X89 (G : SimpleGraph V) :=
   Σ first : V, Σ second : V,
-    {third : V // third ∈ thetaBaseExtensions G first second}
-noncomputable def independentThetaTripleBase
-    (G : SimpleGraph V) (triple : IndependentThetaTriple G) :
+    {third : V // third ∈ X67 G first second}
+noncomputable def X46
+    (G : SimpleGraph V) (triple : X41 G) :
     Fin 3 → V :=
   fun index =>
     ((Finset.equivFinOfCardEq triple.property.1).symm index : triple.val)
 lemma independentThetaTripleBase_injective
-    (G : SimpleGraph V) (triple : IndependentThetaTriple G) :
-    Function.Injective (independentThetaTripleBase G triple) := by
+    (G : SimpleGraph V) (triple : X41 G) :
+    Function.Injective (X46 G triple) := by
   intro first second heq
   apply (Finset.equivFinOfCardEq triple.property.1).symm.injective
   exact Subtype.ext heq
 lemma independentThetaTripleBase_mem
-    (G : SimpleGraph V) (triple : IndependentThetaTriple G)
+    (G : SimpleGraph V) (triple : X41 G)
     (index : Fin 3) :
-    independentThetaTripleBase G triple index ∈ triple.val :=
+    X46 G triple index ∈ triple.val :=
   ((Finset.equivFinOfCardEq triple.property.1).symm index).property
 lemma independentThetaTripleBase_surjective
-    (G : SimpleGraph V) (triple : IndependentThetaTriple G)
+    (G : SimpleGraph V) (triple : X41 G)
     {vertex : V} (hvertex : vertex ∈ triple.val) :
     ∃ index : Fin 3,
-      independentThetaTripleBase G triple index = vertex := by
+      X46 G triple index = vertex := by
   let member : triple.val := ⟨vertex, hvertex⟩
   refine ⟨Finset.equivFinOfCardEq triple.property.1 member, ?_⟩
   change (((Finset.equivFinOfCardEq triple.property.1).symm
@@ -5169,9 +5169,9 @@ lemma independentThetaTripleBase_surjective
       vertex
   simp [member]
 lemma commonCenterFinset_eq_tripleCommonCenters
-    (G : SimpleGraph V) (triple : IndependentThetaTriple G) :
-    commonCenterFinset G triple.val =
-      tripleCommonCenters G (independentThetaTripleBase G triple) := by
+    (G : SimpleGraph V) (triple : X41 G) :
+    X26 G triple.val =
+      X66 G (X46 G triple) := by
   classical
   ext center
   rw [mem_commonCenterFinset, mem_tripleCommonCenters]
@@ -5183,11 +5183,11 @@ lemma commonCenterFinset_eq_tripleCommonCenters
       independentThetaTripleBase_surjective G triple hvertex
     exact hcenter index
 lemma independentThetaTripleBase_unrelated
-    (G : SimpleGraph V) (triple : IndependentThetaTriple G)
+    (G : SimpleGraph V) (triple : X41 G)
     ⦃first second : Fin 3⦄ (hne : first ≠ second) :
-    ¬ CommonNeighborRelated G
-      (independentThetaTripleBase G triple first)
-      (independentThetaTripleBase G triple second) := by
+    ¬ X6 G
+      (X46 G triple first)
+      (X46 G triple second) := by
   apply triple.property.2.1
     (independentThetaTripleBase_mem G triple first)
     (independentThetaTripleBase_mem G triple second)
@@ -5198,12 +5198,12 @@ lemma gammaGood_of_independentThetaTriple_fiber
     (hbip : G.IsBipartite)
     (hfour : (SimpleGraph.cycleGraph 4).Free G)
     (hsix : (SimpleGraph.cycleGraph 6).Free G)
-    (triple : IndependentThetaTriple G) (vertex : V)
-    (hvertex : vertex ∈ commonCenterFinset G triple.val)
-    (hcard : 3 ≤ (commonCenterFinset G triple.val).card) :
-    GammaGood G vertex := by
+    (triple : X41 G) (vertex : V)
+    (hvertex : vertex ∈ X26 G triple.val)
+    (hcard : 3 ≤ (X26 G triple.val).card) :
+    X94 G vertex := by
   apply gammaGood_of_three_common_centers
-    hbip hfour hsix (independentThetaTripleBase G triple)
+    hbip hfour hsix (X46 G triple)
     (independentThetaTripleBase_injective G triple)
     (independentThetaTripleBase_unrelated G triple)
   · rw [← commonCenterFinset_eq_tripleCommonCenters]
@@ -5215,12 +5215,12 @@ noncomputable def independentThetaTripleOrderedWitness
     (hbip : G.IsBipartite)
     (hfour : (SimpleGraph.cycleGraph 4).Free G)
     (hsix : (SimpleGraph.cycleGraph 6).Free G)
-    (triple : IndependentThetaTriple G) : OrderedThetaWitness G := by
-  refine ⟨independentThetaTripleBase G triple 1,
-    independentThetaTripleBase G triple 2,
-    ⟨independentThetaTripleBase G triple 0, ?_⟩⟩
+    (triple : X41 G) : X89 G := by
+  refine ⟨X46 G triple 1,
+    X46 G triple 2,
+    ⟨X46 G triple 0, ?_⟩⟩
   apply mem_thetaBaseExtensions_of_two_common_centers
-    hbip hfour hsix (independentThetaTripleBase G triple)
+    hbip hfour hsix (X46 G triple)
     (independentThetaTripleBase_injective G triple)
     (independentThetaTripleBase_unrelated G triple)
   rw [← commonCenterFinset_eq_tripleCommonCenters]
@@ -5233,13 +5233,13 @@ lemma independentThetaTripleOrderedWitness_injective
     Function.Injective
       (independentThetaTripleOrderedWitness G hbip hfour hsix) := by
   intro left right heq
-  have hbase : independentThetaTripleBase G left =
-      independentThetaTripleBase G right := by
+  have hbase : X46 G left =
+      X46 G right := by
     funext index
     fin_cases index
-    · exact congrArg (fun witness : OrderedThetaWitness G => witness.2.2.1) heq
-    · exact congrArg (fun witness : OrderedThetaWitness G => witness.1) heq
-    · exact congrArg (fun witness : OrderedThetaWitness G => witness.2.1) heq
+    · exact congrArg (fun witness : X89 G => witness.2.2.1) heq
+    · exact congrArg (fun witness : X89 G => witness.1) heq
+    · exact congrArg (fun witness : X89 G => witness.2.1) heq
   apply Subtype.ext
   ext vertex
   constructor
@@ -5253,36 +5253,36 @@ lemma independentThetaTripleOrderedWitness_injective
     exact independentThetaTripleBase_mem G left index
 lemma orderedThetaWitness_card
     {n : ℕ} (host : SimpleGraph (Fin n)) :
-    Fintype.card (OrderedThetaWitness host) =
-      orderedThetaTripleCount host := by
+    Fintype.card (X89 host) =
+      X47 host := by
   classical
-  simp [OrderedThetaWitness, orderedThetaTripleCount,
+  simp [X89, X47,
     Fintype.card_sigma, Fintype.card_coe]
 lemma independentThetaTriple_card_le_orderedThetaTripleCount
     {n : ℕ} (host : SimpleGraph (Fin n))
     (hbip : host.IsBipartite)
     (hfour : (SimpleGraph.cycleGraph 4).Free host)
     (hsix : (SimpleGraph.cycleGraph 6).Free host) :
-    Fintype.card (IndependentThetaTriple host) ≤
-      orderedThetaTripleCount host := by
+    Fintype.card (X41 host) ≤
+      X47 host := by
   calc
-    Fintype.card (IndependentThetaTriple host) ≤
-        Fintype.card (OrderedThetaWitness host) :=
+    Fintype.card (X41 host) ≤
+        Fintype.card (X89 host) :=
       Fintype.card_le_of_injective
         (independentThetaTripleOrderedWitness host hbip hfour hsix)
         (independentThetaTripleOrderedWitness_injective
           host hbip hfour hsix)
-    _ = orderedThetaTripleCount host := orderedThetaWitness_card host
+    _ = X47 host := orderedThetaWitness_card host
 theorem gamma_bad_triple_fiber_mass_le_two_orderedTheta
     {n : ℕ} (host : SimpleGraph (Fin n))
     (hbip : host.IsBipartite)
     (hfour : (SimpleGraph.cycleGraph 4).Free host)
     (hsix : (SimpleGraph.cycleGraph 6).Free host) :
-    finiteBadFiberMass
-        (fun triple : IndependentThetaTriple host =>
-          commonCenterFinset host triple.val)
-        (GammaGood host) ≤
-      2 * orderedThetaTripleCount host := by
+    X95
+        (fun triple : X41 host =>
+          X26 host triple.val)
+        (X94 host) ≤
+      2 * X47 host := by
   exact (finite_bad_fiber_mass_le_two _ _ (fun triple vertex hvertex hcard =>
     gammaGood_of_independentThetaTriple_fiber
       host hbip hfour hsix triple vertex hvertex hcard)).trans
@@ -5295,42 +5295,42 @@ noncomputable section TripleMassIncidence
 open Finset SimpleGraph
 section TripleIncidence
 variable {V : Type*} [Fintype V] [DecidableEq V]
-noncomputable def commonSecondNeighborFinset
+noncomputable def X60
     (G : SimpleGraph V) (u v : V) : Finset V := by
   classical
   exact Finset.univ.filter fun x =>
-    CommonNeighborRelated G u x ∧ CommonNeighborRelated G v x
+    X6 G u x ∧ X6 G v x
 omit [DecidableEq V] in
 lemma mem_commonSecondNeighborFinset
     (G : SimpleGraph V) (u v x : V) :
-    x ∈ commonSecondNeighborFinset G u v ↔
-      CommonNeighborRelated G u x ∧ CommonNeighborRelated G v x := by
+    x ∈ X60 G u v ↔
+      X6 G u x ∧ X6 G v x := by
   classical
-  simp [commonSecondNeighborFinset]
+  simp [X60]
 omit [DecidableEq V] in
 lemma commonSecondNeighborFinset_card
     (G : SimpleGraph V) (u v : V) :
-    (commonSecondNeighborFinset G u v).card =
-      Fintype.card (CommonSecondNeighbor G u v) := by
+    (X60 G u v).card =
+      Fintype.card (X58 G u v) := by
   classical
   rw [Fintype.card_subtype]
   rfl
 abbrev BadFourPathTripleWitness (G : SimpleGraph V) :=
-  Σ center : {u : V // ¬ GammaGood G u},
-    Σ endpoint : UnrelatedFourPathEndpoint G (center : V),
+  Σ center : {u : V // ¬ X94 G u},
+    Σ endpoint : X34 G (center : V),
       {base : Finset V //
-        base ∈ (commonSecondNeighborFinset G
+        base ∈ (X60 G
           (center : V) (endpoint : V)).powersetCard 3}
-abbrev BadIndependentTripleWitness (G : SimpleGraph V) :=
-  Σ triple : IndependentThetaTriple G,
-    {center : V // center ∈ commonCenterFinset G triple.val ∧
-      ¬ GammaGood G center}
+abbrev X85 (G : SimpleGraph V) :=
+  Σ triple : X41 G,
+    {center : V // center ∈ X26 G triple.val ∧
+      ¬ X94 G center}
 noncomputable instance badFourPathTripleWitnessFintype
     (G : SimpleGraph V) : Fintype (BadFourPathTripleWitness G) := by
   classical
   infer_instance
 noncomputable instance badIndependentTripleWitnessFintype
-    (G : SimpleGraph V) : Fintype (BadIndependentTripleWitness G) := by
+    (G : SimpleGraph V) : Fintype (X85 G) := by
   classical
   infer_instance
 noncomputable def fourPathTripleToIndependentThetaTriple
@@ -5339,13 +5339,13 @@ noncomputable def fourPathTripleToIndependentThetaTriple
     (hfour : (SimpleGraph.cycleGraph 4).Free G)
     (hsix : (SimpleGraph.cycleGraph 6).Free G)
     (u : V)
-    (endpoint : UnrelatedFourPathEndpoint G u)
+    (endpoint : X34 G u)
     (base : {T : Finset V //
-      T ∈ (commonSecondNeighborFinset G u
+      T ∈ (X60 G u
         (endpoint : V)).powersetCard 3}) :
-    IndependentThetaTriple G := by
+    X41 G := by
   have hsubset :
-      base.val ⊆ commonSecondNeighborFinset G u (endpoint : V) :=
+      base.val ⊆ X60 G u (endpoint : V) :=
     (Finset.mem_powersetCard.mp base.property).1
   refine ⟨base.val, ?_, ?_, ?_⟩
   · exact (Finset.mem_powersetCard.mp base.property).2
@@ -5356,21 +5356,21 @@ noncomputable def fourPathTripleToIndependentThetaTriple
       G u (endpoint : V) y).mp (hsubset hy)
     exact common_second_neighbor_pairwise_unrelated
       G hbip hfour hsix endpoint.property.1 endpoint.property.2
-      (⟨x, hx'⟩ : CommonSecondNeighbor G u (endpoint : V))
-      (⟨y, hy'⟩ : CommonSecondNeighbor G u (endpoint : V))
-  · have hu : u ∈ commonCenterFinset G base.val := by
+      (⟨x, hx'⟩ : X58 G u (endpoint : V))
+      (⟨y, hy'⟩ : X58 G u (endpoint : V))
+  · have hu : u ∈ X26 G base.val := by
       apply (mem_commonCenterFinset G base.val u).mpr
       intro x hx
       exact commonNeighborRelated_symm
         ((mem_commonSecondNeighborFinset
           G u (endpoint : V) x).mp (hsubset hx)).1
-    have hv : (endpoint : V) ∈ commonCenterFinset G base.val := by
+    have hv : (endpoint : V) ∈ X26 G base.val := by
       apply (mem_commonCenterFinset G base.val (endpoint : V)).mpr
       intro x hx
       exact commonNeighborRelated_symm
         ((mem_commonSecondNeighborFinset
           G u (endpoint : V) x).mp (hsubset hx)).2
-    have hcard : 1 < (commonCenterFinset G base.val).card :=
+    have hcard : 1 < (X26 G base.val).card :=
       Finset.one_lt_card.mpr
         ⟨u, hu, (endpoint : V), hv, endpoint.property.1⟩
     omega
@@ -5380,14 +5380,14 @@ lemma fourPathTripleToIndependentThetaTriple_center_mem
     (hfour : (SimpleGraph.cycleGraph 4).Free G)
     (hsix : (SimpleGraph.cycleGraph 6).Free G)
     (u : V)
-    (endpoint : UnrelatedFourPathEndpoint G u)
+    (endpoint : X34 G u)
     (base : {T : Finset V //
-      T ∈ (commonSecondNeighborFinset G u
+      T ∈ (X60 G u
         (endpoint : V)).powersetCard 3}) :
-    u ∈ commonCenterFinset G
+    u ∈ X26 G
       (fourPathTripleToIndependentThetaTriple
         G hbip hfour hsix u endpoint base).val := by
-  change u ∈ commonCenterFinset G base.val
+  change u ∈ X26 G base.val
   apply (mem_commonCenterFinset G base.val u).mpr
   intro x hx
   have hsubset := (Finset.mem_powersetCard.mp base.property).1
@@ -5400,14 +5400,14 @@ lemma fourPathTripleToIndependentThetaTriple_endpoint_mem
     (hfour : (SimpleGraph.cycleGraph 4).Free G)
     (hsix : (SimpleGraph.cycleGraph 6).Free G)
     (u : V)
-    (endpoint : UnrelatedFourPathEndpoint G u)
+    (endpoint : X34 G u)
     (base : {T : Finset V //
-      T ∈ (commonSecondNeighborFinset G u
+      T ∈ (X60 G u
         (endpoint : V)).powersetCard 3}) :
-    (endpoint : V) ∈ commonCenterFinset G
+    (endpoint : V) ∈ X26 G
       (fourPathTripleToIndependentThetaTriple
         G hbip hfour hsix u endpoint base).val := by
-  change (endpoint : V) ∈ commonCenterFinset G base.val
+  change (endpoint : V) ∈ X26 G base.val
   apply (mem_commonCenterFinset G base.val (endpoint : V)).mpr
   intro x hx
   have hsubset := (Finset.mem_powersetCard.mp base.property).1
@@ -5419,30 +5419,30 @@ lemma badIndependentThetaTriple_other_center_unique
     (hbip : G.IsBipartite)
     (hfour : (SimpleGraph.cycleGraph 4).Free G)
     (hsix : (SimpleGraph.cycleGraph 6).Free G)
-    (triple : IndependentThetaTriple G)
+    (triple : X41 G)
     (u : V)
-    (hu : u ∈ commonCenterFinset G triple.val)
-    (hbad : ¬ GammaGood G u)
+    (hu : u ∈ X26 G triple.val)
+    (hbad : ¬ X94 G u)
     {v w : V}
-    (hv : v ∈ commonCenterFinset G triple.val)
-    (hw : w ∈ commonCenterFinset G triple.val)
+    (hv : v ∈ X26 G triple.val)
+    (hw : w ∈ X26 G triple.val)
     (huv : u ≠ v) (huw : u ≠ w) :
     v = w := by
   classical
   by_contra hvw
   have hsubset :
-      ({u, v, w} : Finset V) ⊆ commonCenterFinset G triple.val := by
+      ({u, v, w} : Finset V) ⊆ X26 G triple.val := by
     intro x hx
     simp only [Finset.mem_insert, Finset.mem_singleton] at hx
     rcases hx with rfl | rfl | rfl
     · exact hu
     · exact hv
     · exact hw
-  have hcard : 3 ≤ (commonCenterFinset G triple.val).card := by
+  have hcard : 3 ≤ (X26 G triple.val).card := by
     calc
       3 = ({u, v, w} : Finset V).card := by
         simp [huv, huw, hvw]
-      _ ≤ (commonCenterFinset G triple.val).card :=
+      _ ≤ (X26 G triple.val).card :=
         Finset.card_le_card hsubset
   exact hbad (gammaGood_of_independentThetaTriple_fiber
     G hbip hfour hsix triple u hu hcard)
@@ -5451,7 +5451,7 @@ noncomputable def badFourPathTripleToBadIndependentTriple
     (hbip : G.IsBipartite)
     (hfour : (SimpleGraph.cycleGraph 4).Free G)
     (hsix : (SimpleGraph.cycleGraph 6).Free G) :
-    BadFourPathTripleWitness G → BadIndependentTripleWitness G := by
+    BadFourPathTripleWitness G → X85 G := by
   rintro ⟨center, endpoint, base⟩
   refine ⟨fourPathTripleToIndependentThetaTriple
     G hbip hfour hsix center endpoint base, ?_⟩
@@ -5468,25 +5468,25 @@ lemma badFourPathTripleToBadIndependentTriple_injective
         G hbip hfour hsix) := by
   rintro ⟨u, v, base⟩ ⟨u', v', base'⟩ heq
   have hcenter := congrArg
-    (fun witness : BadIndependentTripleWitness G =>
+    (fun witness : X85 G =>
       (witness.2 : V)) heq
   change (u : V) = (u' : V) at hcenter
   have husub : u = u' := Subtype.ext hcenter
   subst u'
   have hbase := congrArg
-    (fun witness : BadIndependentTripleWitness G =>
+    (fun witness : X85 G =>
       witness.1.val) heq
   change base.val = base'.val at hbase
   let triple := fourPathTripleToIndependentThetaTriple
     G hbip hfour hsix (u : V) v base
-  have hu : (u : V) ∈ commonCenterFinset G triple.val :=
+  have hu : (u : V) ∈ X26 G triple.val :=
     fourPathTripleToIndependentThetaTriple_center_mem
       G hbip hfour hsix (u : V) v base
-  have hv : (v : V) ∈ commonCenterFinset G triple.val :=
+  have hv : (v : V) ∈ X26 G triple.val :=
     fourPathTripleToIndependentThetaTriple_endpoint_mem
       G hbip hfour hsix (u : V) v base
-  have hv' : (v' : V) ∈ commonCenterFinset G triple.val := by
-    change (v' : V) ∈ commonCenterFinset G base.val
+  have hv' : (v' : V) ∈ X26 G triple.val := by
+    change (v' : V) ∈ X26 G base.val
     rw [hbase]
     exact fourPathTripleToIndependentThetaTriple_endpoint_mem
       G hbip hfour hsix (u : V) v' base'
@@ -5503,31 +5503,31 @@ omit [DecidableEq V] in
 lemma badFourPathTripleWitness_card
     (G : SimpleGraph V) :
     Fintype.card (BadFourPathTripleWitness G) =
-      ∑ u ∈ gammaBadVertices G,
-        commonSecondNeighborTripleMass G u := by
+      ∑ u ∈ X28 G,
+        X37 G u := by
   classical
   rw [Fintype.card_sigma]
   simp_rw [Fintype.card_sigma, Fintype.card_coe,
     Finset.card_powersetCard, commonSecondNeighborFinset_card]
   change
-    (∑ u : {u : V // ¬ GammaGood G u},
-      commonSecondNeighborTripleMass G u) =
-      ∑ u ∈ gammaBadVertices G,
-        commonSecondNeighborTripleMass G u
+    (∑ u : {u : V // ¬ X94 G u},
+      X37 G u) =
+      ∑ u ∈ X28 G,
+        X37 G u
   symm
   apply Finset.sum_subtype
-    (gammaBadVertices G)
+    (X28 G)
     (fun u => (mem_gammaBadVertices G u))
 lemma badIndependentTripleWitness_card
     (G : SimpleGraph V) :
-    Fintype.card (BadIndependentTripleWitness G) =
-      finiteBadFiberMass
-        (fun triple : IndependentThetaTriple G =>
-          commonCenterFinset G triple.val)
-        (GammaGood G) := by
+    Fintype.card (X85 G) =
+      X95
+        (fun triple : X41 G =>
+          X26 G triple.val)
+        (X94 G) := by
   classical
   rw [Fintype.card_sigma]
-  unfold finiteBadFiberMass
+  unfold X95
   apply Finset.sum_congr
   · rfl
   · intro triple htriple
@@ -5540,12 +5540,12 @@ lemma gammaBad_four_path_triple_mass_le_bad_fiber_mass
     (hbip : G.IsBipartite)
     (hfour : (SimpleGraph.cycleGraph 4).Free G)
     (hsix : (SimpleGraph.cycleGraph 6).Free G) :
-    (∑ u ∈ gammaBadVertices G,
-      commonSecondNeighborTripleMass G u) ≤
-      finiteBadFiberMass
-        (fun triple : IndependentThetaTriple G =>
-          commonCenterFinset G triple.val)
-        (GammaGood G) := by
+    (∑ u ∈ X28 G,
+      X37 G u) ≤
+      X95
+        (fun triple : X41 G =>
+          X26 G triple.val)
+        (X94 G) := by
   rw [← badFourPathTripleWitness_card,
     ← badIndependentTripleWitness_card]
   exact Fintype.card_le_of_injective
@@ -5558,9 +5558,9 @@ theorem gammaBad_four_path_triple_mass_le_two_orderedTheta
     (hbip : host.IsBipartite)
     (hfour : (SimpleGraph.cycleGraph 4).Free host)
     (hsix : (SimpleGraph.cycleGraph 6).Free host) :
-    (∑ u ∈ gammaBadVertices host,
-      commonSecondNeighborTripleMass host u) ≤
-      2 * orderedThetaTripleCount host := by
+    (∑ u ∈ X28 host,
+      X37 host u) ≤
+      2 * X47 host := by
   exact (gammaBad_four_path_triple_mass_le_bad_fiber_mass
     host hbip hfour hsix).trans
       (gamma_bad_triple_fiber_mass_le_two_orderedTheta
@@ -5568,64 +5568,64 @@ theorem gammaBad_four_path_triple_mass_le_two_orderedTheta
 lemma gammaBad_card_mul_heavyTripleLower_le_two_orderedTheta
     {n : ℕ} (host : SimpleGraph (Fin n))
     [DecidableRel host.Adj]
-    (hfree : FamilyFree proposedFamily host)
+    (hfree : FamilyFree X19 host)
     (hbip : host.IsBipartite)
     (d : ℕ) (hdegree : ∀ v : Fin n, d ≤ host.degree v)
     (hthreshold : (3 : ℝ) ≤
-      fourPathHeavyThreshold n (d * (d - 1) ^ 3)) :
-    ((gammaBadVertices host).card : ℝ) *
-        (fourPathHeavyThreshold n (d * (d - 1) ^ 3) ^ 2 *
+      X18 n (d * (d - 1) ^ 3)) :
+    ((X28 host).card : ℝ) *
+        (X18 n (d * (d - 1) ^ 3) ^ 2 *
           ((d * (d - 1) ^ 3 : ℕ) : ℝ) / 54) ≤
-      2 * (orderedThetaTripleCount host : ℝ) := by
+      2 * (X47 host : ℝ) := by
   classical
   let lower : ℝ :=
-    fourPathHeavyThreshold n (d * (d - 1) ^ 3) ^ 2 *
+    X18 n (d * (d - 1) ^ 3) ^ 2 *
       ((d * (d - 1) ^ 3 : ℕ) : ℝ) / 54
   have hpoint (u : Fin n) :
-      lower ≤ (commonSecondNeighborTripleMass host u : ℝ) := by
+      lower ≤ (X37 host u : ℝ) := by
     exact proposedFamilyFree_four_path_triple_mass_lower
       host hfree hbip d hdegree u hthreshold
-  change ((gammaBadVertices host).card : ℝ) * lower ≤
-    2 * (orderedThetaTripleCount host : ℝ)
+  change ((X28 host).card : ℝ) * lower ≤
+    2 * (X47 host : ℝ)
   calc
-    ((gammaBadVertices host).card : ℝ) * lower =
-        ∑ u ∈ gammaBadVertices host, lower := by simp
-    _ ≤ ∑ u ∈ gammaBadVertices host,
-        (commonSecondNeighborTripleMass host u : ℝ) := by
+    ((X28 host).card : ℝ) * lower =
+        ∑ u ∈ X28 host, lower := by simp
+    _ ≤ ∑ u ∈ X28 host,
+        (X37 host u : ℝ) := by
       gcongr with u hu
       exact hpoint u
-    _ = ((∑ u ∈ gammaBadVertices host,
-          commonSecondNeighborTripleMass host u) : ℝ) := by
+    _ = ((∑ u ∈ X28 host,
+          X37 host u) : ℝ) := by
       simp
-    _ ≤ ((2 * orderedThetaTripleCount host : ℕ) : ℝ) := by
+    _ ≤ ((2 * X47 host : ℕ) : ℝ) := by
       exact_mod_cast
         (gammaBad_four_path_triple_mass_le_two_orderedTheta
           host hbip (proposedFamilyFree_four_cycle hfree)
           (proposedFamilyFree_six_cycle hfree))
-    _ = 2 * (orderedThetaTripleCount host : ℝ) := by
+    _ = 2 * (X47 host : ℝ) := by
       norm_num
 theorem gammaBad_card_mul_fourpath_power_le
     {n : ℕ} (host : SimpleGraph (Fin n))
     [DecidableRel host.Adj]
-    (hfree : FamilyFree proposedFamily host)
+    (hfree : FamilyFree X19 host)
     (hbip : host.IsBipartite)
     (d : ℕ) (hdegree : ∀ v : Fin n, d ≤ host.degree v)
     (hthreshold : (3 : ℝ) ≤
-      fourPathHeavyThreshold n (d * (d - 1) ^ 3)) :
-    (gammaBadVertices host).card *
+      X18 n (d * (d - 1) ^ 3)) :
+    (X28 host).card *
       (d * (d - 1) ^ 3) ^ 3 * d ≤ 432 * n ^ 5 := by
   have hn : 0 < n := by
     by_contra hzero
     have hnzero : n = 0 := Nat.eq_zero_of_not_pos hzero
     subst n
-    norm_num [fourPathHeavyThreshold] at hthreshold
+    norm_num [X18] at hthreshold
   have hnReal : (0 : ℝ) < (n : ℝ) := by exact_mod_cast hn
   let p : ℕ := d * (d - 1) ^ 3
-  let bad : ℕ := (gammaBadVertices host).card
-  let theta : ℕ := orderedThetaTripleCount host
+  let bad : ℕ := (X28 host).card
+  let theta : ℕ := X47 host
   have hmass :
       (bad : ℝ) *
-        (fourPathHeavyThreshold n p ^ 2 *
+        (X18 n p ^ 2 *
           (p : ℝ) / 54) ≤ 2 * (theta : ℝ) := by
     exact gammaBad_card_mul_heavyTripleLower_le_two_orderedTheta
       host hfree hbip d hdegree hthreshold
@@ -5636,8 +5636,8 @@ theorem gammaBad_card_mul_fourpath_power_le
       ((bad : ℝ) * (p : ℝ) ^ 3) /
           (216 * (n : ℝ) ^ 2) =
         (bad : ℝ) *
-          (fourPathHeavyThreshold n p ^ 2 * (p : ℝ) / 54) := by
-            unfold fourPathHeavyThreshold
+          (X18 n p ^ 2 * (p : ℝ) / 54) := by
+            unfold X18
             field_simp [ne_of_gt hnReal]
             ring
       _ ≤ 2 * (theta : ℝ) := hmass
@@ -5668,42 +5668,42 @@ theorem gammaBad_card_mul_fourpath_power_le
 theorem proposedFamilyFree_edge_mul_pred_sq_le_bad_card_mul
     {n : ℕ} (host : SimpleGraph (Fin n))
     [DecidableRel host.Adj]
-    (hfree : FamilyFree proposedFamily host)
+    (hfree : FamilyFree X19 host)
     (hbip : host.IsBipartite)
     (d : ℕ) (hdegree : ∀ v : Fin n, d ≤ host.degree v) :
     host.edgeFinset.card * (d - 1) ^ 2 ≤
-      (gammaBadVertices host).card * n := by
+      (X28 host).card * n := by
   classical
   calc
     host.edgeFinset.card * (d - 1) ^ 2 ≤
-        (∑ u ∈ gammaBadVertices host, host.degree u) *
+        (∑ u ∈ X28 host, host.degree u) *
           (d - 1) ^ 2 :=
       Nat.mul_le_mul_right ((d - 1) ^ 2)
         (proposedFamilyFree_edge_card_le_gammaBad_degree_sum
           host hfree hbip)
-    _ = ∑ u ∈ gammaBadVertices host,
+    _ = ∑ u ∈ X28 host,
         host.degree u * (d - 1) ^ 2 := by
       simp [Finset.sum_mul]
-    _ ≤ ∑ _u ∈ gammaBadVertices host, n := by
+    _ ≤ ∑ _u ∈ X28 host, n := by
       gcongr with u hu
       simpa using girthEight_degree_mul_pred_sq_le_card
         host hbip (proposedFamilyFree_four_cycle hfree)
         (proposedFamilyFree_six_cycle hfree) d hdegree u
-    _ = (gammaBadVertices host).card * n := by simp
+    _ = (X28 host).card * n := by simp
 lemma fourPathHeavyThreshold_low_degree_fourth_le
     (N d : ℕ)
     (hN : 0 < N)
     (hd : 2 ≤ d)
     (hlow : ¬ (3 : ℝ) ≤
-      fourPathHeavyThreshold N (d * (d - 1) ^ 3)) :
+      X18 N (d * (d - 1) ^ 3)) :
     (d : ℝ) ^ 4 ≤ 48 * (N : ℝ) := by
   have hNReal : (0 : ℝ) < (N : ℝ) := by exact_mod_cast hN
   have hthreshold :
-      fourPathHeavyThreshold N (d * (d - 1) ^ 3) < 3 :=
+      X18 N (d * (d - 1) ^ 3) < 3 :=
     lt_of_not_ge hlow
   have hp :
       ((d * (d - 1) ^ 3 : ℕ) : ℝ) < 6 * (N : ℝ) := by
-    unfold fourPathHeavyThreshold at hthreshold
+    unfold X18 at hthreshold
     have hden : 0 < 2 * (N : ℝ) := by positivity
     have hclear := (div_lt_iff₀ hden).mp hthreshold
     nlinarith
@@ -5741,23 +5741,23 @@ lemma quantitative_minimum_degree_edge_bound
 lemma quantitative_bad_vertex_edge_bound
     {n : ℕ} (host : SimpleGraph (Fin n))
     [DecidableRel host.Adj]
-    (hfree : FamilyFree proposedFamily host)
+    (hfree : FamilyFree X19 host)
     (hbip : host.IsBipartite)
     (d : ℕ) (hdegree : ∀ vertex : Fin n, d ≤ host.degree vertex) :
     host.edgeFinset.card * (d - 1) ^ 2 ≤
-      (gammaBadVertices host).card * n :=
+      (X28 host).card * n :=
   proposedFamilyFree_edge_mul_pred_sq_le_bad_card_mul
     host hfree hbip d hdegree
 lemma quantitative_bad_vertex_heavy_triple_bound
     {n : ℕ} (host : SimpleGraph (Fin n))
     [DecidableRel host.Adj]
     (hn : 0 < n)
-    (hfree : FamilyFree proposedFamily host)
+    (hfree : FamilyFree X19 host)
     (hbip : host.IsBipartite)
     (d : ℕ) (hdegree : ∀ vertex : Fin n, d ≤ host.degree vertex)
     (hthreshold : (3 : ℝ) ≤
-      fourPathHeavyThreshold n (d * (d - 1) ^ 3)) :
-    ((gammaBadVertices host).card : ℝ) *
+      X18 n (d * (d - 1) ^ 3)) :
+    ((X28 host).card : ℝ) *
         ((d * (d - 1) ^ 3 : ℕ) : ℝ) ^ 3 * (d : ℝ) ≤
       432 * (n : ℝ) ^ 5 := by
   apply (mul_le_mul_iff_right₀
@@ -5769,11 +5769,11 @@ theorem proposedFamilyFree_minDegree_polynomial_le
     {n : ℕ} (host : SimpleGraph (Fin n))
     [DecidableRel host.Adj]
     (hn : 0 < n)
-    (hfree : FamilyFree proposedFamily host)
+    (hfree : FamilyFree X19 host)
     (hbip : host.IsBipartite)
     (d : ℕ) (hdegree : ∀ vertex : Fin n, d ≤ host.degree vertex)
     (hthreshold : (3 : ℝ) ≤
-      fourPathHeavyThreshold n (d * (d - 1) ^ 3)) :
+      X18 n (d * (d - 1) ^ 3)) :
     (d : ℝ) ^ 2 * ((d - 1 : ℕ) : ℝ) ^ 2 *
         ((d * (d - 1) ^ 3 : ℕ) : ℝ) ^ 3 ≤
       864 * (n : ℝ) ^ 5 := by
@@ -5784,7 +5784,7 @@ theorem proposedFamilyFree_minDegree_polynomial_le
       host d hdegree
   have hedgeReal :
       (host.edgeFinset.card : ℝ) * ((d - 1 : ℕ) : ℝ) ^ 2 ≤
-        ((gammaBadVertices host).card : ℝ) * (n : ℝ) := by
+        ((X28 host).card : ℝ) * (n : ℝ) := by
     exact_mod_cast quantitative_bad_vertex_edge_bound
       host hfree hbip d hdegree
   have hbadReal := quantitative_bad_vertex_heavy_triple_bound
@@ -5796,10 +5796,10 @@ theorem proposedFamilyFree_minDegree_polynomial_le
     calc
       (host.edgeFinset.card : ℝ) * ((d - 1 : ℕ) : ℝ) ^ 2 *
           ((d * (d - 1) ^ 3 : ℕ) : ℝ) ^ 3 * (d : ℝ) ≤
-          (((gammaBadVertices host).card : ℝ) * (n : ℝ)) *
+          (((X28 host).card : ℝ) * (n : ℝ)) *
             ((d * (d - 1) ^ 3 : ℕ) : ℝ) ^ 3 * (d : ℝ) := by
         gcongr
-      _ = (((gammaBadVertices host).card : ℝ) *
+      _ = (((X28 host).card : ℝ) *
             ((d * (d - 1) ^ 3 : ℕ) : ℝ) ^ 3 * (d : ℝ)) *
             (n : ℝ) := by ring
       _ ≤ (432 * (n : ℝ) ^ 5) * (n : ℝ) :=
@@ -5829,12 +5829,12 @@ theorem proposedFamilyFree_minDegree_sixteenth_power_le
     {n : ℕ} (host : SimpleGraph (Fin n))
     [DecidableRel host.Adj]
     (hn : 0 < n)
-    (hfree : FamilyFree proposedFamily host)
+    (hfree : FamilyFree X19 host)
     (hbip : host.IsBipartite)
     (d : ℕ) (hd : 2 ≤ d)
     (hdegree : ∀ vertex : Fin n, d ≤ host.degree vertex)
     (hthreshold : (3 : ℝ) ≤
-      fourPathHeavyThreshold n (d * (d - 1) ^ 3)) :
+      X18 n (d * (d - 1) ^ 3)) :
     (d : ℝ) ^ 16 ≤ 1769472 * (n : ℝ) ^ 5 := by
   have hraw := proposedFamilyFree_minDegree_polynomial_le
     host hn hfree hbip d hdegree hthreshold
@@ -5862,44 +5862,44 @@ theorem proposedFamilyFree_minDegree_sixteenth_power_le
 end QuantitativeBadVertexBound
 noncomputable section LineCoordinates
 variable (K : Type*) [Field K]
-def symplecticHorizontalVector (x y : K) : SymplecticVector K :=
+def X10 (x y : K) : X0 K :=
   ![x, 0, y, 0]
-def symplecticAnnihilatorVector (x y : K) : SymplecticVector K :=
+def X16 (x y : K) : X0 K :=
   ![0, -y, 0, x]
-def symmetricGraphVector (a b c x y : K) : SymplecticVector K :=
+def X5 (a b c x y : K) : X0 K :=
   ![x, a * x + b * y, y, b * x + c * y]
 lemma symmetricGraphVector_orthogonal
     (a b c x y x' y' : K) :
-    standardSymplecticForm K
-      (symmetricGraphVector K a b c x y)
-      (symmetricGraphVector K a b c x' y') = 0 := by
-  simp [standardSymplecticForm, symmetricGraphVector]
+    X1 K
+      (X5 K a b c x y)
+      (X5 K a b c x' y') = 0 := by
+  simp [X1, X5]
   ring
-def coordinateCenterLinearMap (x y : K) :
-    (Fin 2 → K) →ₗ[K] SymplecticVector K where
+def X40 (x y : K) :
+    (Fin 2 → K) →ₗ[K] X0 K where
   toFun h :=
-    h 0 • symplecticHorizontalVector K x y +
-      h 1 • symplecticAnnihilatorVector K x y
+    h 0 • X10 K x y +
+      h 1 • X16 K x y
   map_add' u v := by
     funext i
     fin_cases i <;>
-      simp [symplecticHorizontalVector, symplecticAnnihilatorVector,
+      simp [X10, X16,
         Pi.add_apply, smul_eq_mul] <;> ring
   map_smul' r u := by
     funext i
     fin_cases i <;>
-      simp [symplecticHorizontalVector, symplecticAnnihilatorVector,
+      simp [X10, X16,
         Pi.add_apply, Pi.smul_apply, smul_eq_mul] <;> ring
 lemma coordinateCenterLinearMap_injective
     {x y : K} (hxy : x ≠ 0 ∨ y ≠ 0) :
-    Function.Injective (coordinateCenterLinearMap K x y) := by
+    Function.Injective (X40 K x y) := by
   intro u v huv
   have hzero := congrFun huv 0
   have hone := congrFun huv 1
   have htwo := congrFun huv 2
   have hthree := congrFun huv 3
-  simp [coordinateCenterLinearMap, symplecticHorizontalVector,
-    symplecticAnnihilatorVector, smul_eq_mul]
+  simp [X40, X10,
+    X16, smul_eq_mul]
     at hzero hone htwo hthree
   funext i
   fin_cases i
@@ -5909,9 +5909,9 @@ lemma coordinateCenterLinearMap_injective
   · rcases hxy with hx | hy
     · exact hthree.resolve_right hx
     · exact hone.resolve_right hy
-def coordinateCenterLine (x y : K) (hxy : x ≠ 0 ∨ y ≠ 0) :
-    SymplecticLine K :=
-  ⟨LinearMap.range (coordinateCenterLinearMap K x y), by
+def X31 (x y : K) (hxy : x ≠ 0 ∨ y ≠ 0) :
+    X4 K :=
+  ⟨LinearMap.range (X40 K x y), by
     constructor
     · rw [LinearMap.finrank_range_of_inj
         (coordinateCenterLinearMap_injective K hxy)]
@@ -5919,33 +5919,33 @@ def coordinateCenterLine (x y : K) (hxy : x ≠ 0 ∨ y ≠ 0) :
     · intro u hu v hv
       obtain ⟨u', rfl⟩ := hu
       obtain ⟨v', rfl⟩ := hv
-      simp [coordinateCenterLinearMap, standardSymplecticForm,
-        symplecticHorizontalVector, symplecticAnnihilatorVector,
+      simp [X40, X1,
+        X10, X16,
         smul_eq_mul]
       ring⟩
-def symmetricGraphLinearMap (a b c : K) :
-    (Fin 2 → K) →ₗ[K] SymplecticVector K where
-  toFun h := symmetricGraphVector K a b c (h 0) (h 1)
+def X29 (a b c : K) :
+    (Fin 2 → K) →ₗ[K] X0 K where
+  toFun h := X5 K a b c (h 0) (h 1)
   map_add' u v := by
     funext i
     fin_cases i <;>
-      simp [symmetricGraphVector, Pi.add_apply] <;> ring
+      simp [X5, Pi.add_apply] <;> ring
   map_smul' r u := by
     funext i
     fin_cases i <;>
-      simp [symmetricGraphVector, Pi.smul_apply, smul_eq_mul] <;> ring
+      simp [X5, Pi.smul_apply, smul_eq_mul] <;> ring
 lemma symmetricGraphLinearMap_injective
     (a b c : K) :
-    Function.Injective (symmetricGraphLinearMap K a b c) := by
+    Function.Injective (X29 K a b c) := by
   intro u v huv
   funext i
   fin_cases i
-  · simpa [symmetricGraphLinearMap, symmetricGraphVector] using
+  · simpa [X29, X5] using
       congrFun huv 0
-  · simpa [symmetricGraphLinearMap, symmetricGraphVector] using
+  · simpa [X29, X5] using
       congrFun huv 2
-def symmetricGraphLine (a b c : K) : SymplecticLine K :=
-  ⟨LinearMap.range (symmetricGraphLinearMap K a b c), by
+def X13 (a b c : K) : X4 K :=
+  ⟨LinearMap.range (X29 K a b c), by
     constructor
     · rw [LinearMap.finrank_range_of_inj
         (symmetricGraphLinearMap_injective K a b c)]
@@ -5958,18 +5958,18 @@ def symmetricGraphLine (a b c : K) : SymplecticLine K :=
 lemma symmetricGraphVector_mem_center_span_iff
     {a b c x y : K} (hxy : x ≠ 0 ∨ y ≠ 0) :
     (∃ s t : K,
-      symmetricGraphVector K a b c x y =
-        s • symplecticHorizontalVector K x y +
-          t • symplecticAnnihilatorVector K x y) ↔
-      symmetricQuadratic a b c x y = 0 := by
+      X5 K a b c x y =
+        s • X10 K x y +
+          t • X16 K x y) ↔
+      X44 a b c x y = 0 := by
   constructor
   · rintro ⟨s, t, hvector⟩
     have hzero := congrFun hvector 0
     have hone := congrFun hvector 1
     have htwo := congrFun hvector 2
     have hthree := congrFun hvector 3
-    simp [symmetricGraphVector, symplecticHorizontalVector,
-      symplecticAnnihilatorVector, Pi.add_apply,
+    simp [X5, X10,
+      X16, Pi.add_apply,
       smul_eq_mul] at hzero hone htwo hthree
     have hs : s = 1 := by
       rcases hxy with hx | hy
@@ -5990,54 +5990,54 @@ lemma symmetricGraphVector_mem_center_span_iff
     · refine ⟨1, (b * x + c * y) / x, ?_⟩
       funext i
       fin_cases i
-      · simp [symmetricGraphVector, symplecticHorizontalVector,
-          symplecticAnnihilatorVector]
-      · simp [symmetricGraphVector, symplecticHorizontalVector,
-          symplecticAnnihilatorVector, Pi.add_apply,
+      · simp [X5, X10,
+          X16]
+      · simp [X5, X10,
+          X16, Pi.add_apply,
           smul_eq_mul]
         field_simp [hx]
         linear_combination hbilinear
-      · simp [symmetricGraphVector, symplecticHorizontalVector,
-          symplecticAnnihilatorVector]
-      · simp [symmetricGraphVector, symplecticHorizontalVector,
-          symplecticAnnihilatorVector, Pi.add_apply,
+      · simp [X5, X10,
+          X16]
+      · simp [X5, X10,
+          X16, Pi.add_apply,
           smul_eq_mul, hx]
     · refine ⟨1, -(a * x + b * y) / y, ?_⟩
       funext i
       fin_cases i
-      · simp [symmetricGraphVector, symplecticHorizontalVector,
-          symplecticAnnihilatorVector]
-      · simp [symmetricGraphVector, symplecticHorizontalVector,
-          symplecticAnnihilatorVector, Pi.add_apply,
+      · simp [X5, X10,
+          X16]
+      · simp [X5, X10,
+          X16, Pi.add_apply,
           smul_eq_mul, hy]
-      · simp [symmetricGraphVector, symplecticHorizontalVector,
-          symplecticAnnihilatorVector]
-      · simp [symmetricGraphVector, symplecticHorizontalVector,
-          symplecticAnnihilatorVector, Pi.add_apply,
+      · simp [X5, X10,
+          X16]
+      · simp [X5, X10,
+          X16, Pi.add_apply,
           smul_eq_mul]
         field_simp [hy]
         linear_combination hbilinear
 lemma symmetricGraphLine_coordinateCenter_intersection_iff
     {a b c x y : K} (hxy : x ≠ 0 ∨ y ≠ 0) :
-    (∃ w : SymplecticVector K,
-      w ≠ 0 ∧ w ∈ (symmetricGraphLine K a b c).1 ∧
-        w ∈ (coordinateCenterLine K x y hxy).1) ↔
-      symmetricQuadratic a b c x y = 0 := by
+    (∃ w : X0 K,
+      w ≠ 0 ∧ w ∈ (X13 K a b c).1 ∧
+        w ∈ (X31 K x y hxy).1) ↔
+      X44 a b c x y = 0 := by
   constructor
   · rintro ⟨w, hw, hgraph, hcenter⟩
     obtain ⟨u, hu⟩ := hgraph
     obtain ⟨d, hd⟩ := hcenter
     have hvector :
-        symmetricGraphVector K a b c (u 0) (u 1) =
-          d 0 • symplecticHorizontalVector K x y +
-            d 1 • symplecticAnnihilatorVector K x y := by
+        X5 K a b c (u 0) (u 1) =
+          d 0 • X10 K x y +
+            d 1 • X16 K x y := by
       exact hu.trans hd.symm
     have hzero := congrFun hvector 0
     have hone := congrFun hvector 1
     have htwo := congrFun hvector 2
     have hthree := congrFun hvector 3
-    simp [symmetricGraphVector, symplecticHorizontalVector,
-      symplecticAnnihilatorVector, Pi.add_apply,
+    simp [X5, X10,
+      X16, Pi.add_apply,
       smul_eq_mul] at hzero hone htwo hthree
     have hdnonzero : d 0 ≠ 0 := by
       intro hd0
@@ -6047,10 +6047,10 @@ lemma symmetricGraphLine_coordinateCenter_intersection_iff
         simpa [hd0] using htwo
       apply hw
       rw [← hu]
-      change symmetricGraphVector K a b c (u 0) (u 1) = 0
+      change X5 K a b c (u 0) (u 1) = 0
       funext i
-      fin_cases i <;> simp [symmetricGraphVector, hu0, hu1]
-    have hproduct : d 0 * symmetricQuadratic a b c x y = 0 := by
+      fin_cases i <;> simp [X5, hu0, hu1]
+    have hproduct : d 0 * X44 a b c x y = 0 := by
       rw [symmetricQuadratic_eq_bilinear]
       linear_combination x * hone + y * hthree -
         (a * x + b * y) * hzero -
@@ -6059,23 +6059,23 @@ lemma symmetricGraphLine_coordinateCenter_intersection_iff
   · intro hquadratic
     obtain ⟨s, t, hvector⟩ :=
       (symmetricGraphVector_mem_center_span_iff K hxy).mpr hquadratic
-    refine ⟨symmetricGraphVector K a b c x y, ?_, ?_, ?_⟩
+    refine ⟨X5 K a b c x y, ?_, ?_, ?_⟩
     · intro hzero
       rcases hxy with hx | hy
       · apply hx
-        simpa [symmetricGraphVector] using congrFun hzero 0
+        simpa [X5] using congrFun hzero 0
       · apply hy
-        simpa [symmetricGraphVector] using congrFun hzero 2
+        simpa [X5] using congrFun hzero 2
     · refine ⟨![x, y], ?_⟩
-      simp [symmetricGraphLinearMap, symmetricGraphVector]
+      simp [X29, X5]
     · refine ⟨![s, t], ?_⟩
-      simpa [coordinateCenterLinearMap] using hvector.symm
+      simpa [X40] using hvector.symm
 lemma symmetricGraphLine_coordinateCenter_common_point_iff
     {a b c x y : K} (hxy : x ≠ 0 ∨ y ≠ 0) :
-    (∃ p : SymplecticPoint K,
-      p.1 ≤ (symmetricGraphLine K a b c).1 ∧
-        p.1 ≤ (coordinateCenterLine K x y hxy).1) ↔
-      symmetricQuadratic a b c x y = 0 := by
+    (∃ p : X3 K,
+      p.1 ≤ (X13 K a b c).1 ∧
+        p.1 ≤ (X31 K x y hxy).1) ↔
+      X44 a b c x y = 0 := by
   rw [← symmetricGraphLine_coordinateCenter_intersection_iff K hxy]
   constructor
   · rintro ⟨p, hpgraph, hpcenter⟩
@@ -6088,7 +6088,7 @@ lemma symmetricGraphLine_coordinateCenter_common_point_iff
       Submodule.exists_mem_ne_zero_of_ne_bot hpbot
     exact ⟨w, hwne, hpgraph hw, hpcenter hw⟩
   · rintro ⟨w, hwne, hwgraph, hwcenter⟩
-    let p : SymplecticPoint K :=
+    let p : X3 K :=
       ⟨K ∙ w, finrank_span_singleton hwne⟩
     refine ⟨p, ?_, ?_⟩
     · exact (Submodule.span_le).mpr (by simpa using hwgraph)
@@ -6114,24 +6114,24 @@ lemma projectiveDirection_nonzero_right
 lemma symmetricGraphLine_odd_no_three_actual_centers
     (htwo : (2 : K) ≠ 0)
     {a b c x₀ y₀ x₁ y₁ x₂ y₂ : K}
-    (hdet : symmetricDet a b c ≠ 0)
+    (hdet : X74 a b c ≠ 0)
     (h01 : x₀ * y₁ - x₁ * y₀ ≠ 0)
     (h02 : x₀ * y₂ - x₂ * y₀ ≠ 0)
     (h12 : x₁ * y₂ - x₂ * y₁ ≠ 0)
-    (hcenter₀ : ∃ p : SymplecticPoint K,
-      p.1 ≤ (symmetricGraphLine K a b c).1 ∧
+    (hcenter₀ : ∃ p : X3 K,
+      p.1 ≤ (X13 K a b c).1 ∧
         p.1 ≤
-          (coordinateCenterLine K x₀ y₀
+          (X31 K x₀ y₀
             (projectiveDirection_nonzero_left K h01)).1)
-    (hcenter₁ : ∃ p : SymplecticPoint K,
-      p.1 ≤ (symmetricGraphLine K a b c).1 ∧
+    (hcenter₁ : ∃ p : X3 K,
+      p.1 ≤ (X13 K a b c).1 ∧
         p.1 ≤
-          (coordinateCenterLine K x₁ y₁
+          (X31 K x₁ y₁
             (projectiveDirection_nonzero_right K h01)).1)
-    (hcenter₂ : ∃ p : SymplecticPoint K,
-      p.1 ≤ (symmetricGraphLine K a b c).1 ∧
+    (hcenter₂ : ∃ p : X3 K,
+      p.1 ≤ (X13 K a b c).1 ∧
         p.1 ≤
-          (coordinateCenterLine K x₂ y₂
+          (X31 K x₂ y₂
             (projectiveDirection_nonzero_right K h02)).1) :
     False := by
   apply symmetricQuadratic_no_three_roots_of_det_ne_zero
@@ -6144,20 +6144,20 @@ lemma symmetricGraphLine_odd_no_three_actual_centers
       (projectiveDirection_nonzero_right K h02)).mp hcenter₂
 lemma symmetricGraphLines_disjoint_of_difference_det
     {a b c a' b' c' : K}
-    (hdet : symmetricDet (a - a') (b - b') (c - c') ≠ 0) :
-    Disjoint (symmetricGraphLine K a b c).1
-      (symmetricGraphLine K a' b' c').1 := by
+    (hdet : X74 (a - a') (b - b') (c - c') ≠ 0) :
+    Disjoint (X13 K a b c).1
+      (X13 K a' b' c').1 := by
   apply Submodule.disjoint_def.mpr
   intro w hw hw'
   obtain ⟨u, hu⟩ := hw
   obtain ⟨v, hv⟩ := hw'
   have hvector :
-      symmetricGraphVector K a b c (u 0) (u 1) =
-        symmetricGraphVector K a' b' c' (v 0) (v 1) := by
+      X5 K a b c (u 0) (u 1) =
+        X5 K a' b' c' (v 0) (v 1) := by
     exact hu.trans hv.symm
   have hzero := congrFun hvector 0
   have htwo := congrFun hvector 2
-  simp [symmetricGraphVector] at hzero htwo
+  simp [X5] at hzero htwo
   have huv : u = v := by
     funext i
     fin_cases i
@@ -6166,27 +6166,27 @@ lemma symmetricGraphLines_disjoint_of_difference_det
   subst v
   have hone := congrFun hvector 1
   have hthree := congrFun hvector 3
-  simp [symmetricGraphVector] at hone hthree
+  simp [X5] at hone hthree
   have hdetx :
-      symmetricDet (a - a') (b - b') (c - c') * u 0 = 0 := by
-    unfold symmetricDet
+      X74 (a - a') (b - b') (c - c') * u 0 = 0 := by
+    unfold X74
     linear_combination (c - c') * hone - (b - b') * hthree
   have hdety :
-      symmetricDet (a - a') (b - b') (c - c') * u 1 = 0 := by
-    unfold symmetricDet
+      X74 (a - a') (b - b') (c - c') * u 1 = 0 := by
+    unfold X74
     linear_combination -(b - b') * hone + (a - a') * hthree
   have hx : u 0 = 0 :=
     (mul_eq_zero.mp hdetx).resolve_left hdet
   have hy : u 1 = 0 :=
     (mul_eq_zero.mp hdety).resolve_left hdet
   rw [← hu]
-  change symmetricGraphVector K a b c (u 0) (u 1) = 0
+  change X5 K a b c (u 0) (u 1) = 0
   funext i
-  fin_cases i <;> simp [symmetricGraphVector, hx, hy]
+  fin_cases i <;> simp [X5, hx, hy]
 theorem symmetricGraphLine_zero_diagonal_disjoint
     {b b' : K} (h : b ≠ b') :
-    Disjoint (symmetricGraphLine K 0 b 0).1
-      (symmetricGraphLine K 0 b' 0).1 := by
+    Disjoint (X13 K 0 b 0).1
+      (X13 K 0 b' 0).1 := by
   apply symmetricGraphLines_disjoint_of_difference_det K
   simpa using symmetricDet_zero_diagonal_sub_ne_zero h
 section CharacteristicTwo
@@ -6194,15 +6194,15 @@ variable [CharP K 2] [Finite K]
 lemma symmetricGraphLine_char_two_diagonal_zero_of_actual_centers
     {a b c x y x' y' : K}
     (hind : x * y' - x' * y ≠ 0)
-    (hfirst : ∃ p : SymplecticPoint K,
-      p.1 ≤ (symmetricGraphLine K a b c).1 ∧
+    (hfirst : ∃ p : X3 K,
+      p.1 ≤ (X13 K a b c).1 ∧
         p.1 ≤
-          (coordinateCenterLine K x y
+          (X31 K x y
             (projectiveDirection_nonzero_left K hind)).1)
-    (hsecond : ∃ p : SymplecticPoint K,
-      p.1 ≤ (symmetricGraphLine K a b c).1 ∧
+    (hsecond : ∃ p : X3 K,
+      p.1 ≤ (X13 K a b c).1 ∧
         p.1 ≤
-          (coordinateCenterLine K x' y'
+          (X31 K x' y'
             (projectiveDirection_nonzero_right K hind)).1) :
     a = 0 ∧ c = 0 := by
   apply symmetricQuadratic_char_two_diagonal_zero_of_two_independent_roots
@@ -6216,39 +6216,39 @@ end LineCoordinates
 noncomputable section ArbitraryLineNormalization
 open SimpleGraph
 variable (K : Type*) [Field K]
-abbrev SymplecticAutomorphism :=
-  (standardSymplecticBilin K).IsometryEquiv
-    (standardSymplecticBilin K)
+abbrev X52 :=
+  (X42 K).IsometryEquiv
+    (X42 K)
 lemma symplecticAutomorphism_form
-    (e : SymplecticAutomorphism K)
-    (u v : SymplecticVector K) :
-    standardSymplecticForm K (e u) (e v) =
-      standardSymplecticForm K u v := by
+    (e : X52 K)
+    (u v : X0 K) :
+    X1 K (e u) (e v) =
+      X1 K u v := by
   change
-    standardSymplecticBilin K (e u) (e v) =
-      standardSymplecticBilin K u v
+    X42 K (e u) (e v) =
+      X42 K u v
   exact e.map_app' u v
-def symplecticAutomorphismPoint
-    (e : SymplecticAutomorphism K)
-    (p : SymplecticPoint K) : SymplecticPoint K :=
+def X55
+    (e : X52 K)
+    (p : X3 K) : X3 K :=
   ⟨p.1.map e.toLinearEquiv.toLinearMap,
     (e.toLinearEquiv.finrank_map_eq p.1).trans p.2⟩
-def symplecticAutomorphismLine
-    (e : SymplecticAutomorphism K)
-    (L : SymplecticLine K) : SymplecticLine K := by
+def X20
+    (e : X52 K)
+    (L : X4 K) : X4 K := by
   refine ⟨L.1.map e.toLinearEquiv.toLinearMap, ?_, ?_⟩
   · exact (e.toLinearEquiv.finrank_map_eq L.1).trans L.2.1
   · intro u hu v hv
     obtain ⟨u', hu', rfl⟩ := (Submodule.mem_map.mp hu)
     obtain ⟨v', hv', rfl⟩ := (Submodule.mem_map.mp hv)
-    change standardSymplecticForm K (e u') (e v') = 0
+    change X1 K (e u') (e v') = 0
     exact (symplecticAutomorphism_form K e u' v').trans
       (L.2.2 u' hu' v' hv')
 lemma symplecticAutomorphism_incidence_iff
-    (e : SymplecticAutomorphism K)
-    (p : SymplecticPoint K) (L : SymplecticLine K) :
-    (symplecticAutomorphismPoint K e p).1 ≤
-        (symplecticAutomorphismLine K e L).1 ↔
+    (e : X52 K)
+    (p : X3 K) (L : X4 K) :
+    (X55 K e p).1 ≤
+        (X20 K e L).1 ↔
       p.1 ≤ L.1 := by
   change
     p.1.map e.toLinearEquiv.toLinearMap ≤
@@ -6256,13 +6256,13 @@ lemma symplecticAutomorphism_incidence_iff
   exact LinearMap.map_le_map_iff'
     (LinearMap.ker_eq_bot.mpr e.toLinearEquiv.injective)
 lemma symplecticAutomorphism_isotropic_iff
-    (e : SymplecticAutomorphism K)
-    (S : Submodule K (SymplecticVector K)) :
+    (e : X52 K)
+    (S : Submodule K (X0 K)) :
     (∀ u ∈ S.map e.toLinearEquiv.toLinearMap,
       ∀ v ∈ S.map e.toLinearEquiv.toLinearMap,
-        standardSymplecticForm K u v = 0) ↔
+        X1 K u v = 0) ↔
       (∀ u ∈ S, ∀ v ∈ S,
-        standardSymplecticForm K u v = 0) := by
+        X1 K u v = 0) := by
   constructor
   · intro h u hu v hv
     have hmap := h (e u) (Submodule.mem_map_of_mem hu)
@@ -6273,113 +6273,113 @@ lemma symplecticAutomorphism_isotropic_iff
     obtain ⟨v', hv', rfl⟩ := Submodule.mem_map.mp hv
     exact (symplecticAutomorphism_form K e u' v').trans
       (h u' hu' v' hv')
-def symplecticAutomorphismLineEquiv
-    (e : SymplecticAutomorphism K) :
-    SymplecticLine K ≃ SymplecticLine K :=
+def X76
+    (e : X52 K) :
+    X4 K ≃ X4 K :=
   (Submodule.orderIsoMapComap e.toLinearEquiv).toEquiv.subtypeEquiv
     (fun S => by
       change
         (Module.finrank K S = 2 ∧
           ∀ u ∈ S, ∀ v ∈ S,
-            standardSymplecticForm K u v = 0) ↔
+            X1 K u v = 0) ↔
         (Module.finrank K
             (S.map e.toLinearEquiv.toLinearMap) = 2 ∧
           ∀ u ∈ S.map e.toLinearEquiv.toLinearMap,
             ∀ v ∈ S.map e.toLinearEquiv.toLinearMap,
-              standardSymplecticForm K u v = 0)
+              X1 K u v = 0)
       rw [e.toLinearEquiv.finrank_map_eq,
         symplecticAutomorphism_isotropic_iff K e S])
 @[simp]
 lemma symplecticAutomorphismLineEquiv_apply
-    (e : SymplecticAutomorphism K)
-    (L : SymplecticLine K) :
-    symplecticAutomorphismLineEquiv K e L =
-      symplecticAutomorphismLine K e L := by
+    (e : X52 K)
+    (L : X4 K) :
+    X76 K e L =
+      X20 K e L := by
   apply Subtype.ext
   rfl
 lemma symplecticLine_orthogonal_eq
-    (L : SymplecticLine K) :
-    (standardSymplecticBilin K).orthogonal L.1 = L.1 := by
+    (L : X4 K) :
+    (X42 K).orthogonal L.1 = L.1 := by
   have hle :
-      L.1 ≤ (standardSymplecticBilin K).orthogonal L.1 := by
+      L.1 ≤ (X42 K).orthogonal L.1 := by
     intro u hu
-    change ∀ v ∈ L.1, standardSymplecticForm K v u = 0
+    change ∀ v ∈ L.1, X1 K v u = 0
     intro v hv
     exact L.2.2 v hv u hu
   have hdim :
       Module.finrank K
-        ((standardSymplecticBilin K).orthogonal L.1) = 2 := by
+        ((X42 K).orthogonal L.1) = 2 := by
     rw [LinearMap.BilinForm.finrank_orthogonal
       (standardSymplecticBilin_nondegenerate K), L.2.1]
-    simp [SymplecticVector]
+    simp [X0]
   exact (Submodule.eq_of_le_of_finrank_eq hle
     (L.2.1.trans hdim.symm)).symm
 lemma symplecticLine_isCompl_of_disjoint
-    {L M : SymplecticLine K}
+    {L M : X4 K}
     (hLM : Disjoint L.1 M.1) : IsCompl L.1 M.1 := by
   apply (Submodule.isCompl_iff_disjoint L.1 M.1 ?_).mpr hLM
-  simp [SymplecticVector, L.2.1, M.2.1]
-def symplecticLinePairing
-    (L M : SymplecticLine K) :
+  simp [X0, L.2.1, M.2.1]
+def X73
+    (L M : X4 K) :
     M.1 →ₗ[K] Module.Dual K L.1 where
   toFun y :=
     { toFun := fun x =>
-        standardSymplecticForm K
-          (x : SymplecticVector K) (y : SymplecticVector K)
+        X1 K
+          (x : X0 K) (y : X0 K)
       map_add' := by
         intro x x'
         simpa using standardSymplecticForm_add_left K
-          (x : SymplecticVector K)
-          (x' : SymplecticVector K)
-          (y : SymplecticVector K)
+          (x : X0 K)
+          (x' : X0 K)
+          (y : X0 K)
       map_smul' := by
         intro c x
         simpa [smul_eq_mul] using
           standardSymplecticForm_smul_left K c
-            (x : SymplecticVector K)
-            (y : SymplecticVector K) }
+            (x : X0 K)
+            (y : X0 K) }
   map_add' := by
     intro y y'
     apply LinearMap.ext
     intro x
     simpa using standardSymplecticForm_add_right K
-      (x : SymplecticVector K)
-      (y : SymplecticVector K)
-      (y' : SymplecticVector K)
+      (x : X0 K)
+      (y : X0 K)
+      (y' : X0 K)
   map_smul' := by
     intro c y
     apply LinearMap.ext
     intro x
     simpa [smul_eq_mul] using
       standardSymplecticForm_smul_right K c
-        (x : SymplecticVector K)
-        (y : SymplecticVector K)
+        (x : X0 K)
+        (y : X0 K)
 lemma symplecticLinePairing_injective
-    {L M : SymplecticLine K}
+    {L M : X4 K}
     (hLM : Disjoint L.1 M.1) :
-    Function.Injective (symplecticLinePairing K L M) := by
+    Function.Injective (X73 K L M) := by
   apply LinearMap.ker_eq_bot.mp
   apply le_antisymm
   · intro y hy
-    have hpair : symplecticLinePairing K L M y = 0 := by
+    have hpair : X73 K L M y = 0 := by
       exact LinearMap.mem_ker.mp hy
     have hyorth :
-        (y : SymplecticVector K) ∈
-          (standardSymplecticBilin K).orthogonal L.1 := by
+        (y : X0 K) ∈
+          (X42 K).orthogonal L.1 := by
       change
         ∀ x ∈ L.1,
-          standardSymplecticForm K x
-            (y : SymplecticVector K) = 0
+          X1 K x
+            (y : X0 K) = 0
       intro x hx
       have hz := DFunLike.congr_fun hpair (⟨x, hx⟩ : L.1)
-      simpa [symplecticLinePairing] using hz
-    have hyL : (y : SymplecticVector K) ∈ L.1 := by
+      simpa [X73] using hz
+    have hyL : (y : X0 K) ∈ L.1 := by
       rw [symplecticLine_orthogonal_eq K L] at hyorth
       exact hyorth
-    have hyzero : (y : SymplecticVector K) = 0 := by
+    have hyzero : (y : X0 K) = 0 := by
       have hbot :
-          (y : SymplecticVector K) ∈
-            (⊥ : Submodule K (SymplecticVector K)) :=
+          (y : X0 K) ∈
+            (⊥ : Submodule K (X0 K)) :=
         hLM.le_bot ⟨hyL, y.2⟩
       simpa using hbot
     have hyzero' : y = 0 := by
@@ -6388,42 +6388,42 @@ lemma symplecticLinePairing_injective
     exact (Submodule.mem_bot K).2 hyzero'
   · exact bot_le
 lemma symplecticLinePairing_finrank
-    (L M : SymplecticLine K) :
+    (L M : X4 K) :
     Module.finrank K M.1 =
       Module.finrank K (Module.Dual K L.1) := by
   rw [Subspace.dual_finrank_eq, L.2.1, M.2.1]
 def symplecticLinePairingEquiv
-    (L M : SymplecticLine K)
+    (L M : X4 K)
     (hLM : Disjoint L.1 M.1) :
     M.1 ≃ₗ[K] Module.Dual K L.1 :=
-  (symplecticLinePairing K L M).linearEquivOfInjective
+  (X73 K L M).linearEquivOfInjective
     (symplecticLinePairing_injective K hLM)
     (symplecticLinePairing_finrank K L M)
-def symplecticLineBasis
-    (L : SymplecticLine K) : Module.Basis (Fin 2) K L.1 :=
+def X33
+    (L : X4 K) : Module.Basis (Fin 2) K L.1 :=
   Module.finBasisOfFinrankEq K L.1 L.2.1
-def symplecticLineDualCoordinates
-    (L M : SymplecticLine K)
+def X11
+    (L M : X4 K)
     (hLM : Disjoint L.1 M.1) :
     M.1 ≃ₗ[K] (Fin 2 → K) :=
   (symplecticLinePairingEquiv K L M hLM).trans
-    (symplecticLineBasis K L).dualBasis.equivFun
+    (X33 K L).dualBasis.equivFun
 @[simp]
 lemma symplecticLineDualCoordinates_apply
-    (L M : SymplecticLine K)
+    (L M : X4 K)
     (hLM : Disjoint L.1 M.1)
     (y : M.1) (i : Fin 2) :
-    symplecticLineDualCoordinates K L M hLM y i =
-      standardSymplecticForm K
-        ((symplecticLineBasis K L i : L.1) : SymplecticVector K)
-        (y : SymplecticVector K) := by
+    X11 K L M hLM y i =
+      X1 K
+        ((X33 K L i : L.1) : X0 K)
+        (y : X0 K) := by
   change
-    (symplecticLineBasis K L).dualBasis.equivFun
+    (X33 K L).dualBasis.equivFun
         (symplecticLinePairingEquiv K L M hLM y) i = _
   rw [Module.Basis.equivFun_apply, Module.Basis.dualBasis_repr]
   rfl
 def symplecticCoordinateInterleave :
-    ((Fin 2 → K) × (Fin 2 → K)) ≃ₗ[K] SymplecticVector K where
+    ((Fin 2 → K) × (Fin 2 → K)) ≃ₗ[K] X0 K where
   toFun x := ![x.1 0, x.2 0, x.1 1, x.2 1]
   invFun x := (![x 0, x 2], ![x 1, x 3])
   left_inv := by
@@ -6445,86 +6445,86 @@ def symplecticCoordinateInterleave :
     intro c x
     funext i
     fin_cases i <;> simp [smul_eq_mul]
-def symplecticLineCoordinateEquiv
-    (L M : SymplecticLine K)
+def X43
+    (L M : X4 K)
     (hLM : Disjoint L.1 M.1) :
-    SymplecticVector K ≃ₗ[K] SymplecticVector K :=
+    X0 K ≃ₗ[K] X0 K :=
   ((L.1.prodEquivOfIsCompl M.1
       (symplecticLine_isCompl_of_disjoint K hLM)).symm.trans
-      ((symplecticLineBasis K L).equivFun.prodCongr
-        (symplecticLineDualCoordinates K L M hLM))).trans
+      ((X33 K L).equivFun.prodCongr
+        (X11 K L M hLM))).trans
       (symplecticCoordinateInterleave K)
 lemma symplecticLinePairing_coordinate_expansion
-    (L M : SymplecticLine K)
+    (L M : X4 K)
     (hLM : Disjoint L.1 M.1)
     (x : L.1) (y : M.1) :
-    standardSymplecticForm K
-        (x : SymplecticVector K) (y : SymplecticVector K) =
-      (symplecticLineBasis K L).equivFun x 0 *
-          symplecticLineDualCoordinates K L M hLM y 0 +
-        (symplecticLineBasis K L).equivFun x 1 *
-          symplecticLineDualCoordinates K L M hLM y 1 := by
-  let b := symplecticLineBasis K L
+    X1 K
+        (x : X0 K) (y : X0 K) =
+      (X33 K L).equivFun x 0 *
+          X11 K L M hLM y 0 +
+        (X33 K L).equivFun x 1 *
+          X11 K L M hLM y 1 := by
+  let b := X33 K L
   have hsum :
       (∑ i : Fin 2, b.equivFun x i • b i) = x :=
     b.sum_equivFun x
   calc
-    standardSymplecticForm K
-        (x : SymplecticVector K) (y : SymplecticVector K) =
-        symplecticLinePairing K L M y x := rfl
-    _ = symplecticLinePairing K L M y
+    X1 K
+        (x : X0 K) (y : X0 K) =
+        X73 K L M y x := rfl
+    _ = X73 K L M y
           (∑ i : Fin 2, b.equivFun x i • b i) :=
-      congrArg (symplecticLinePairing K L M y) hsum.symm
+      congrArg (X73 K L M y) hsum.symm
     _ = ∑ i : Fin 2,
           b.equivFun x i *
-            standardSymplecticForm K
-              ((b i : L.1) : SymplecticVector K)
-              (y : SymplecticVector K) := by
+            X1 K
+              ((b i : L.1) : X0 K)
+              (y : X0 K) := by
       rw [map_sum]
       apply Finset.sum_congr rfl
       intro i _
       rw [map_smul]
-      simp [smul_eq_mul, symplecticLinePairing]
-    _ = (symplecticLineBasis K L).equivFun x 0 *
-          symplecticLineDualCoordinates K L M hLM y 0 +
-        (symplecticLineBasis K L).equivFun x 1 *
-          symplecticLineDualCoordinates K L M hLM y 1 := by
+      simp [smul_eq_mul, X73]
+    _ = (X33 K L).equivFun x 0 *
+          X11 K L M hLM y 0 +
+        (X33 K L).equivFun x 1 *
+          X11 K L M hLM y 1 := by
       simp [Fin.sum_univ_two, b,
         symplecticLineDualCoordinates_apply]
 lemma symplecticLineCoordinateEquiv_apply_add
-    (L M : SymplecticLine K)
+    (L M : X4 K)
     (hLM : Disjoint L.1 M.1)
     (x : L.1) (y : M.1) :
-    symplecticLineCoordinateEquiv K L M hLM
-        ((x : SymplecticVector K) + (y : SymplecticVector K)) =
-      ![(symplecticLineBasis K L).equivFun x 0,
-        symplecticLineDualCoordinates K L M hLM y 0,
-        (symplecticLineBasis K L).equivFun x 1,
-        symplecticLineDualCoordinates K L M hLM y 1] := by
+    X43 K L M hLM
+        ((x : X0 K) + (y : X0 K)) =
+      ![(X33 K L).equivFun x 0,
+        X11 K L M hLM y 0,
+        (X33 K L).equivFun x 1,
+        X11 K L M hLM y 1] := by
   let hcompl := symplecticLine_isCompl_of_disjoint K hLM
   have hsplit :
       (L.1.prodEquivOfIsCompl M.1 hcompl).symm
-        ((x : SymplecticVector K) +
-          (y : SymplecticVector K)) = (x, y) := by
+        ((x : X0 K) +
+          (y : X0 K)) = (x, y) := by
     apply (L.1.prodEquivOfIsCompl M.1 hcompl).symm_apply_eq.mpr
     rfl
   change
     symplecticCoordinateInterleave K
-      (((symplecticLineBasis K L).equivFun.prodCongr
-        (symplecticLineDualCoordinates K L M hLM))
+      (((X33 K L).equivFun.prodCongr
+        (X11 K L M hLM))
         ((L.1.prodEquivOfIsCompl M.1 hcompl).symm
-          ((x : SymplecticVector K) +
-            (y : SymplecticVector K)))) = _
+          ((x : X0 K) +
+            (y : X0 K)))) = _
   rw [hsplit]
   rfl
 lemma symplecticLineCoordinateEquiv_form
-    (L M : SymplecticLine K)
+    (L M : X4 K)
     (hLM : Disjoint L.1 M.1)
-    (u v : SymplecticVector K) :
-    standardSymplecticForm K
-        (symplecticLineCoordinateEquiv K L M hLM u)
-        (symplecticLineCoordinateEquiv K L M hLM v) =
-      standardSymplecticForm K u v := by
+    (u v : X0 K) :
+    X1 K
+        (X43 K L M hLM u)
+        (X43 K L M hLM v) =
+      X1 K u v := by
   let hcompl := symplecticLine_isCompl_of_disjoint K hLM
   obtain ⟨⟨x, y⟩, hu⟩ :=
     (L.1.prodEquivOfIsCompl M.1 hcompl).surjective u
@@ -6532,105 +6532,105 @@ lemma symplecticLineCoordinateEquiv_form
     (L.1.prodEquivOfIsCompl M.1 hcompl).surjective v
   rw [← hu, ← hv]
   change
-    standardSymplecticForm K
-        (symplecticLineCoordinateEquiv K L M hLM
-          ((x : SymplecticVector K) + (y : SymplecticVector K)))
-        (symplecticLineCoordinateEquiv K L M hLM
-          ((x' : SymplecticVector K) + (y' : SymplecticVector K))) =
-      standardSymplecticForm K
-        ((x : SymplecticVector K) + (y : SymplecticVector K))
-        ((x' : SymplecticVector K) + (y' : SymplecticVector K))
+    X1 K
+        (X43 K L M hLM
+          ((x : X0 K) + (y : X0 K)))
+        (X43 K L M hLM
+          ((x' : X0 K) + (y' : X0 K))) =
+      X1 K
+        ((x : X0 K) + (y : X0 K))
+        ((x' : X0 K) + (y' : X0 K))
   calc
-    standardSymplecticForm K
-        (symplecticLineCoordinateEquiv K L M hLM
-          ((x : SymplecticVector K) + (y : SymplecticVector K)))
-        (symplecticLineCoordinateEquiv K L M hLM
-          ((x' : SymplecticVector K) + (y' : SymplecticVector K))) =
-      (symplecticLineBasis K L).equivFun x 0 *
-          symplecticLineDualCoordinates K L M hLM y' 0 -
-        symplecticLineDualCoordinates K L M hLM y 0 *
-          (symplecticLineBasis K L).equivFun x' 0 +
-        ((symplecticLineBasis K L).equivFun x 1 *
-          symplecticLineDualCoordinates K L M hLM y' 1 -
-        symplecticLineDualCoordinates K L M hLM y 1 *
-          (symplecticLineBasis K L).equivFun x' 1) := by
+    X1 K
+        (X43 K L M hLM
+          ((x : X0 K) + (y : X0 K)))
+        (X43 K L M hLM
+          ((x' : X0 K) + (y' : X0 K))) =
+      (X33 K L).equivFun x 0 *
+          X11 K L M hLM y' 0 -
+        X11 K L M hLM y 0 *
+          (X33 K L).equivFun x' 0 +
+        ((X33 K L).equivFun x 1 *
+          X11 K L M hLM y' 1 -
+        X11 K L M hLM y 1 *
+          (X33 K L).equivFun x' 1) := by
         simp [symplecticLineCoordinateEquiv_apply_add,
-          standardSymplecticForm]
-    _ = standardSymplecticForm K
-          (x : SymplecticVector K) (y' : SymplecticVector K) -
-        standardSymplecticForm K
-          (x' : SymplecticVector K) (y : SymplecticVector K) := by
+          X1]
+    _ = X1 K
+          (x : X0 K) (y' : X0 K) -
+        X1 K
+          (x' : X0 K) (y : X0 K) := by
         rw [symplecticLinePairing_coordinate_expansion K L M hLM x y',
           symplecticLinePairing_coordinate_expansion K L M hLM x' y]
         ring
-    _ = standardSymplecticForm K
-        ((x : SymplecticVector K) + (y : SymplecticVector K))
-        ((x' : SymplecticVector K) + (y' : SymplecticVector K)) := by
+    _ = X1 K
+        ((x : X0 K) + (y : X0 K))
+        ((x' : X0 K) + (y' : X0 K)) := by
         have hxx :
-            standardSymplecticForm K
-              (x : SymplecticVector K)
-              (x' : SymplecticVector K) = 0 :=
+            X1 K
+              (x : X0 K)
+              (x' : X0 K) = 0 :=
           L.2.2 x x.2 x' x'.2
         have hyy :
-            standardSymplecticForm K
-              (y : SymplecticVector K)
-              (y' : SymplecticVector K) = 0 :=
+            X1 K
+              (y : X0 K)
+              (y' : X0 K) = 0 :=
           M.2.2 y y.2 y' y'.2
         rw [standardSymplecticForm_add_left,
           standardSymplecticForm_add_right,
           standardSymplecticForm_add_right,
           hxx, hyy,
           standardSymplecticForm_swap K
-            (y : SymplecticVector K)
-            (x' : SymplecticVector K)]
+            (y : X0 K)
+            (x' : X0 K)]
         ring
-def symplecticLineNormalizer
-    (L M : SymplecticLine K)
+def X57
+    (L M : X4 K)
     (hLM : Disjoint L.1 M.1) :
-    SymplecticAutomorphism K :=
-  { symplecticLineCoordinateEquiv K L M hLM with
+    X52 K :=
+  { X43 K L M hLM with
     map_app' := by
       intro u v
       change
-        standardSymplecticForm K
-            (symplecticLineCoordinateEquiv K L M hLM u)
-            (symplecticLineCoordinateEquiv K L M hLM v) =
-          standardSymplecticForm K u v
+        X1 K
+            (X43 K L M hLM u)
+            (X43 K L M hLM v) =
+          X1 K u v
       exact symplecticLineCoordinateEquiv_form K L M hLM u v }
 lemma symplecticLineNormalizer_apply_left
-    (L M : SymplecticLine K)
+    (L M : X4 K)
     (hLM : Disjoint L.1 M.1)
     (x : L.1) :
-    symplecticLineNormalizer K L M hLM
-        (x : SymplecticVector K) =
-      ![(symplecticLineBasis K L).equivFun x 0, 0,
-        (symplecticLineBasis K L).equivFun x 1, 0] := by
+    X57 K L M hLM
+        (x : X0 K) =
+      ![(X33 K L).equivFun x 0, 0,
+        (X33 K L).equivFun x 1, 0] := by
   change
-    symplecticLineCoordinateEquiv K L M hLM
-        (x : SymplecticVector K) =
-      ![(symplecticLineBasis K L).equivFun x 0, 0,
-        (symplecticLineBasis K L).equivFun x 1, 0]
+    X43 K L M hLM
+        (x : X0 K) =
+      ![(X33 K L).equivFun x 0, 0,
+        (X33 K L).equivFun x 1, 0]
   have h := symplecticLineCoordinateEquiv_apply_add K L M hLM
     x (0 : M.1)
-  simpa [standardSymplecticForm] using h
+  simpa [X1] using h
 lemma symplecticLineNormalizer_apply_right
-    (L M : SymplecticLine K)
+    (L M : X4 K)
     (hLM : Disjoint L.1 M.1)
     (y : M.1) :
-    symplecticLineNormalizer K L M hLM
-        (y : SymplecticVector K) =
-      ![0, symplecticLineDualCoordinates K L M hLM y 0,
-        0, symplecticLineDualCoordinates K L M hLM y 1] := by
+    X57 K L M hLM
+        (y : X0 K) =
+      ![0, X11 K L M hLM y 0,
+        0, X11 K L M hLM y 1] := by
   change
-    symplecticLineCoordinateEquiv K L M hLM
-        (y : SymplecticVector K) =
-      ![0, symplecticLineDualCoordinates K L M hLM y 0,
-        0, symplecticLineDualCoordinates K L M hLM y 1]
+    X43 K L M hLM
+        (y : X0 K) =
+      ![0, X11 K L M hLM y 0,
+        0, X11 K L M hLM y 1]
   have h := symplecticLineCoordinateEquiv_apply_add K L M hLM
     (0 : L.1) y
   simpa using h
-def symplecticVerticalLinearMap :
-    (Fin 2 → K) →ₗ[K] SymplecticVector K where
+def X24 :
+    (Fin 2 → K) →ₗ[K] X0 K where
   toFun y := ![0, y 0, 0, y 1]
   map_add' u v := by
     funext i
@@ -6639,14 +6639,14 @@ def symplecticVerticalLinearMap :
     funext i
     fin_cases i <;> simp [smul_eq_mul]
 lemma symplecticVerticalLinearMap_injective :
-    Function.Injective (symplecticVerticalLinearMap K) := by
+    Function.Injective (X24 K) := by
   intro u v huv
   funext i
   fin_cases i
-  · simpa [symplecticVerticalLinearMap] using congrFun huv 1
-  · simpa [symplecticVerticalLinearMap] using congrFun huv 3
-def symplecticVerticalLine : SymplecticLine K :=
-  ⟨LinearMap.range (symplecticVerticalLinearMap K), by
+  · simpa [X24] using congrFun huv 1
+  · simpa [X24] using congrFun huv 3
+def X17 : X4 K :=
+  ⟨LinearMap.range (X24 K), by
     constructor
     · rw [LinearMap.finrank_range_of_inj
         (symplecticVerticalLinearMap_injective K)]
@@ -6654,69 +6654,69 @@ def symplecticVerticalLine : SymplecticLine K :=
     · intro u hu v hv
       obtain ⟨u', rfl⟩ := hu
       obtain ⟨v', rfl⟩ := hv
-      simp [symplecticVerticalLinearMap,
-        standardSymplecticForm]⟩
+      simp [X24,
+        X1]⟩
 lemma symplecticLineNormalizer_map_left
-    (L M : SymplecticLine K)
+    (L M : X4 K)
     (hLM : Disjoint L.1 M.1) :
-    symplecticAutomorphismLine K
-        (symplecticLineNormalizer K L M hLM) L =
-      symmetricGraphLine K 0 0 0 := by
+    X20 K
+        (X57 K L M hLM) L =
+      X13 K 0 0 0 := by
   apply Subtype.ext
   change
-    L.1.map (symplecticLineNormalizer K L M hLM).toLinearEquiv.toLinearMap =
-      LinearMap.range (symmetricGraphLinearMap K 0 0 0)
+    L.1.map (X57 K L M hLM).toLinearEquiv.toLinearMap =
+      LinearMap.range (X29 K 0 0 0)
   apply le_antisymm
   · intro v hv
     obtain ⟨x, hx, rfl⟩ := Submodule.mem_map.mp hv
-    refine ⟨(symplecticLineBasis K L).equivFun ⟨x, hx⟩, ?_⟩
-    simpa [symmetricGraphLinearMap, symmetricGraphVector] using
+    refine ⟨(X33 K L).equivFun ⟨x, hx⟩, ?_⟩
+    simpa [X29, X5] using
       (symplecticLineNormalizer_apply_left K L M hLM
         (⟨x, hx⟩ : L.1)).symm
   · intro v hv
     obtain ⟨z, rfl⟩ := hv
-    let x : L.1 := (symplecticLineBasis K L).equivFun.symm z
+    let x : L.1 := (X33 K L).equivFun.symm z
     refine Submodule.mem_map.mpr
-      ⟨(x : SymplecticVector K), x.2, ?_⟩
-    simpa [x, symmetricGraphLinearMap, symmetricGraphVector] using
+      ⟨(x : X0 K), x.2, ?_⟩
+    simpa [x, X29, X5] using
       symplecticLineNormalizer_apply_left K L M hLM x
 lemma symplecticLineNormalizer_map_right
-    (L M : SymplecticLine K)
+    (L M : X4 K)
     (hLM : Disjoint L.1 M.1) :
-    symplecticAutomorphismLine K
-        (symplecticLineNormalizer K L M hLM) M =
-      symplecticVerticalLine K := by
+    X20 K
+        (X57 K L M hLM) M =
+      X17 K := by
   apply Subtype.ext
   change
-    M.1.map (symplecticLineNormalizer K L M hLM).toLinearEquiv.toLinearMap =
-      LinearMap.range (symplecticVerticalLinearMap K)
+    M.1.map (X57 K L M hLM).toLinearEquiv.toLinearMap =
+      LinearMap.range (X24 K)
   apply le_antisymm
   · intro v hv
     obtain ⟨y, hy, rfl⟩ := Submodule.mem_map.mp hv
-    refine ⟨symplecticLineDualCoordinates K L M hLM ⟨y, hy⟩, ?_⟩
-    simpa [symplecticVerticalLinearMap] using
+    refine ⟨X11 K L M hLM ⟨y, hy⟩, ?_⟩
+    simpa [X24] using
       (symplecticLineNormalizer_apply_right K L M hLM
         (⟨y, hy⟩ : M.1)).symm
   · intro v hv
     obtain ⟨z, rfl⟩ := hv
     let y : M.1 :=
-      (symplecticLineDualCoordinates K L M hLM).symm z
+      (X11 K L M hLM).symm z
     refine Submodule.mem_map.mpr
-      ⟨(y : SymplecticVector K), y.2, ?_⟩
+      ⟨(y : X0 K), y.2, ?_⟩
     change
-      symplecticLineNormalizer K L M hLM
-          (y : SymplecticVector K) =
-        symplecticVerticalLinearMap K z
+      X57 K L M hLM
+          (y : X0 K) =
+        X24 K z
     rw [symplecticLineNormalizer_apply_right]
     change
-      ![0, symplecticLineDualCoordinates K L M hLM y 0,
-        0, symplecticLineDualCoordinates K L M hLM y 1] =
+      ![0, X11 K L M hLM y 0,
+        0, X11 K L M hLM y 1] =
         ![0, z 0, 0, z 1]
-    have hy : symplecticLineDualCoordinates K L M hLM y = z :=
-      (symplecticLineDualCoordinates K L M hLM).apply_symm_apply z
+    have hy : X11 K L M hLM y = z :=
+      (X11 K L M hLM).apply_symm_apply z
     rw [hy]
-def symplecticHorizontalProjection :
-    SymplecticVector K →ₗ[K] (Fin 2 → K) where
+def X22 :
+    X0 K →ₗ[K] (Fin 2 → K) where
   toFun v := ![v 0, v 2]
   map_add' u v := by
     funext i
@@ -6724,8 +6724,8 @@ def symplecticHorizontalProjection :
   map_smul' c v := by
     funext i
     fin_cases i <;> simp [smul_eq_mul]
-def symplecticVerticalProjection :
-    SymplecticVector K →ₗ[K] (Fin 2 → K) where
+def X71 :
+    X0 K →ₗ[K] (Fin 2 → K) where
   toFun v := ![v 1, v 3]
   map_add' u v := by
     funext i
@@ -6734,48 +6734,48 @@ def symplecticVerticalProjection :
     funext i
     fin_cases i <;> simp [smul_eq_mul]
 lemma symplecticHorizontalProjection_ker :
-    LinearMap.ker (symplecticHorizontalProjection K) =
-      (symplecticVerticalLine K).1 := by
+    LinearMap.ker (X22 K) =
+      (X17 K).1 := by
   apply le_antisymm
   · intro v hv
     have hzero := LinearMap.mem_ker.mp hv
     have hfirst := congrFun hzero 0
     have hthird := congrFun hzero 1
-    simp [symplecticHorizontalProjection] at hfirst hthird
-    change v ∈ LinearMap.range (symplecticVerticalLinearMap K)
+    simp [X22] at hfirst hthird
+    change v ∈ LinearMap.range (X24 K)
     refine ⟨![v 1, v 3], ?_⟩
     funext i
     fin_cases i <;>
-      simp [symplecticVerticalLinearMap, hfirst, hthird]
+      simp [X24, hfirst, hthird]
   · intro v hv
-    change v ∈ LinearMap.range (symplecticVerticalLinearMap K) at hv
+    change v ∈ LinearMap.range (X24 K) at hv
     obtain ⟨y, rfl⟩ := hv
     apply LinearMap.mem_ker.mpr
     funext i
     fin_cases i <;>
-      simp [symplecticHorizontalProjection,
-        symplecticVerticalLinearMap]
+      simp [X22,
+        X24]
 lemma symplecticLineHorizontalProjection_injective
-    (L : SymplecticLine K)
-    (hvertical : Disjoint L.1 (symplecticVerticalLine K).1) :
+    (L : X4 K)
+    (hvertical : Disjoint L.1 (X17 K).1) :
     Function.Injective
-      ((symplecticHorizontalProjection K).comp L.1.subtype) := by
+      ((X22 K).comp L.1.subtype) := by
   apply LinearMap.ker_eq_bot.mp
   apply le_antisymm
   · intro x hx
     have hproj := LinearMap.mem_ker.mp hx
     change
-      symplecticHorizontalProjection K
-          (x : SymplecticVector K) = 0 at hproj
+      X22 K
+          (x : X0 K) = 0 at hproj
     have hxvertical :
-        (x : SymplecticVector K) ∈
-          (symplecticVerticalLine K).1 := by
+        (x : X0 K) ∈
+          (X17 K).1 := by
       rw [← symplecticHorizontalProjection_ker K]
       exact LinearMap.mem_ker.mpr hproj
-    have hxzero : (x : SymplecticVector K) = 0 := by
+    have hxzero : (x : X0 K) = 0 := by
       have hbot :
-          (x : SymplecticVector K) ∈
-            (⊥ : Submodule K (SymplecticVector K)) :=
+          (x : X0 K) ∈
+            (⊥ : Submodule K (X0 K)) :=
         hvertical.le_bot ⟨x.2, hxvertical⟩
       simpa using hbot
     have hxsub : x = 0 := by
@@ -6783,228 +6783,228 @@ lemma symplecticLineHorizontalProjection_injective
       simpa using hxzero
     exact (Submodule.mem_bot K).2 hxsub
   · exact bot_le
-def symplecticLineHorizontalProjectionEquiv
-    (L : SymplecticLine K)
-    (hvertical : Disjoint L.1 (symplecticVerticalLine K).1) :
+def X12
+    (L : X4 K)
+    (hvertical : Disjoint L.1 (X17 K).1) :
     L.1 ≃ₗ[K] (Fin 2 → K) :=
-  ((symplecticHorizontalProjection K).comp L.1.subtype).linearEquivOfInjective
+  ((X22 K).comp L.1.subtype).linearEquivOfInjective
       (symplecticLineHorizontalProjection_injective K L hvertical)
       (by simp [L.2.1])
-def symplecticLineGraphMap
-    (L : SymplecticLine K)
-    (hvertical : Disjoint L.1 (symplecticVerticalLine K).1) :
+def X9
+    (L : X4 K)
+    (hvertical : Disjoint L.1 (X17 K).1) :
     (Fin 2 → K) →ₗ[K] (Fin 2 → K) :=
-  (symplecticVerticalProjection K).comp
+  (X71 K).comp
     (L.1.subtype.comp
-      (symplecticLineHorizontalProjectionEquiv K L hvertical).symm.toLinearMap)
+      (X12 K L hvertical).symm.toLinearMap)
 lemma symplecticLineGraphMap_horizontal
-    (L : SymplecticLine K)
-    (hvertical : Disjoint L.1 (symplecticVerticalLine K).1)
+    (L : X4 K)
+    (hvertical : Disjoint L.1 (X17 K).1)
     (x : L.1) :
-    symplecticLineGraphMap K L hvertical
-        (symplecticHorizontalProjection K
-          (x : SymplecticVector K)) =
-      symplecticVerticalProjection K
-        (x : SymplecticVector K) := by
+    X9 K L hvertical
+        (X22 K
+          (x : X0 K)) =
+      X71 K
+        (x : X0 K) := by
   change
-    symplecticVerticalProjection K
-      ((symplecticLineHorizontalProjectionEquiv K L hvertical).symm
-        (symplecticLineHorizontalProjectionEquiv K L hvertical x) :
-          SymplecticVector K) = _
+    X71 K
+      ((X12 K L hvertical).symm
+        (X12 K L hvertical x) :
+          X0 K) = _
   rw [LinearEquiv.symm_apply_apply]
 lemma symplecticLineGraphMap_symmetric
-    (L : SymplecticLine K)
-    (hvertical : Disjoint L.1 (symplecticVerticalLine K).1) :
-    symplecticLineGraphMap K L hvertical ![1, 0] 1 =
-      symplecticLineGraphMap K L hvertical ![0, 1] 0 := by
+    (L : X4 K)
+    (hvertical : Disjoint L.1 (X17 K).1) :
+    X9 K L hvertical ![1, 0] 1 =
+      X9 K L hvertical ![0, 1] 0 := by
   let u : L.1 :=
-    (symplecticLineHorizontalProjectionEquiv K L hvertical).symm
+    (X12 K L hvertical).symm
       ![1, 0]
   let v : L.1 :=
-    (symplecticLineHorizontalProjectionEquiv K L hvertical).symm
+    (X12 K L hvertical).symm
       ![0, 1]
   have hu :
-      symplecticHorizontalProjection K
-        (u : SymplecticVector K) = ![1, 0] := by
+      X22 K
+        (u : X0 K) = ![1, 0] := by
     change
-      symplecticLineHorizontalProjectionEquiv K L hvertical u =
+      X12 K L hvertical u =
         ![1, 0]
     exact
-      (symplecticLineHorizontalProjectionEquiv K L hvertical).apply_symm_apply
+      (X12 K L hvertical).apply_symm_apply
         ![1, 0]
   have hv :
-      symplecticHorizontalProjection K
-        (v : SymplecticVector K) = ![0, 1] := by
+      X22 K
+        (v : X0 K) = ![0, 1] := by
     change
-      symplecticLineHorizontalProjectionEquiv K L hvertical v =
+      X12 K L hvertical v =
         ![0, 1]
     exact
-      (symplecticLineHorizontalProjectionEquiv K L hvertical).apply_symm_apply
+      (X12 K L hvertical).apply_symm_apply
         ![0, 1]
-  have hu0 : (u : SymplecticVector K) 0 = 1 := by
-    simpa [symplecticHorizontalProjection] using congrFun hu 0
-  have hu2 : (u : SymplecticVector K) 2 = 0 := by
-    simpa [symplecticHorizontalProjection] using congrFun hu 1
-  have hv0 : (v : SymplecticVector K) 0 = 0 := by
-    simpa [symplecticHorizontalProjection] using congrFun hv 0
-  have hv2 : (v : SymplecticVector K) 2 = 1 := by
-    simpa [symplecticHorizontalProjection] using congrFun hv 1
+  have hu0 : (u : X0 K) 0 = 1 := by
+    simpa [X22] using congrFun hu 0
+  have hu2 : (u : X0 K) 2 = 0 := by
+    simpa [X22] using congrFun hu 1
+  have hv0 : (v : X0 K) 0 = 0 := by
+    simpa [X22] using congrFun hv 0
+  have hv2 : (v : X0 K) 2 = 1 := by
+    simpa [X22] using congrFun hv 1
   have hu3 :
-      (u : SymplecticVector K) 3 =
-        symplecticLineGraphMap K L hvertical ![1, 0] 1 := by
+      (u : X0 K) 3 =
+        X9 K L hvertical ![1, 0] 1 := by
     have h := congrFun
       (symplecticLineGraphMap_horizontal K L hvertical u) 1
     rw [hu] at h
-    simpa [symplecticVerticalProjection] using h.symm
+    simpa [X71] using h.symm
   have hv1 :
-      (v : SymplecticVector K) 1 =
-        symplecticLineGraphMap K L hvertical ![0, 1] 0 := by
+      (v : X0 K) 1 =
+        X9 K L hvertical ![0, 1] 0 := by
     have h := congrFun
       (symplecticLineGraphMap_horizontal K L hvertical v) 0
     rw [hv] at h
-    simpa [symplecticVerticalProjection] using h.symm
+    simpa [X71] using h.symm
   have hpair := L.2.2
-    (u : SymplecticVector K) u.2
-    (v : SymplecticVector K) v.2
+    (u : X0 K) u.2
+    (v : X0 K) v.2
   have hzero :
-      symplecticLineGraphMap K L hvertical ![0, 1] 0 -
-        symplecticLineGraphMap K L hvertical ![1, 0] 1 = 0 := by
+      X9 K L hvertical ![0, 1] 0 -
+        X9 K L hvertical ![1, 0] 1 = 0 := by
     rw [sub_eq_add_neg]
-    simpa [standardSymplecticForm, hu0, hu2, hv0, hv2,
+    simpa [X1, hu0, hu2, hv0, hv2,
       hu3, hv1] using hpair
   exact (sub_eq_zero.mp hzero).symm
 lemma symplecticLineGraphMap_coordinate_expansion
-    (L : SymplecticLine K)
-    (hvertical : Disjoint L.1 (symplecticVerticalLine K).1)
+    (L : X4 K)
+    (hvertical : Disjoint L.1 (X17 K).1)
     (z : Fin 2 → K) (i : Fin 2) :
-    symplecticLineGraphMap K L hvertical z i =
-      symplecticLineGraphMap K L hvertical ![1, 0] i * z 0 +
-        symplecticLineGraphMap K L hvertical ![0, 1] i * z 1 := by
+    X9 K L hvertical z i =
+      X9 K L hvertical ![1, 0] i * z 0 +
+        X9 K L hvertical ![0, 1] i * z 1 := by
   have hz : z = z 0 • ![1, 0] + z 1 • ![0, 1] := by
     funext j
     fin_cases j <;> simp [smul_eq_mul]
   calc
-    symplecticLineGraphMap K L hvertical z i =
-        symplecticLineGraphMap K L hvertical
+    X9 K L hvertical z i =
+        X9 K L hvertical
           (z 0 • ![1, 0] + z 1 • ![0, 1]) i := by
       rw [← hz]
-    _ = symplecticLineGraphMap K L hvertical ![1, 0] i * z 0 +
-        symplecticLineGraphMap K L hvertical ![0, 1] i * z 1 := by
+    _ = X9 K L hvertical ![1, 0] i * z 0 +
+        X9 K L hvertical ![0, 1] i * z 1 := by
       rw [map_add, map_smul, map_smul]
       simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul]
       ring
 lemma symplecticLineGraphMap_graphVector
-    (L : SymplecticLine K)
-    (hvertical : Disjoint L.1 (symplecticVerticalLine K).1)
+    (L : X4 K)
+    (hvertical : Disjoint L.1 (X17 K).1)
     (z : Fin 2 → K) :
-    symmetricGraphVector K
-        (symplecticLineGraphMap K L hvertical ![1, 0] 0)
-        (symplecticLineGraphMap K L hvertical ![0, 1] 0)
-        (symplecticLineGraphMap K L hvertical ![0, 1] 1)
+    X5 K
+        (X9 K L hvertical ![1, 0] 0)
+        (X9 K L hvertical ![0, 1] 0)
+        (X9 K L hvertical ![0, 1] 1)
         (z 0) (z 1) =
-      ((symplecticLineHorizontalProjectionEquiv K L hvertical).symm z :
-        SymplecticVector K) := by
+      ((X12 K L hvertical).symm z :
+        X0 K) := by
   let u : L.1 :=
-    (symplecticLineHorizontalProjectionEquiv K L hvertical).symm z
+    (X12 K L hvertical).symm z
   have hu :
-      symplecticHorizontalProjection K
-        (u : SymplecticVector K) = z := by
+      X22 K
+        (u : X0 K) = z := by
     change
-      symplecticLineHorizontalProjectionEquiv K L hvertical u = z
+      X12 K L hvertical u = z
     exact
-      (symplecticLineHorizontalProjectionEquiv K L hvertical).apply_symm_apply z
+      (X12 K L hvertical).apply_symm_apply z
   have hg :
-      symplecticLineGraphMap K L hvertical z =
-        symplecticVerticalProjection K
-          (u : SymplecticVector K) := by
+      X9 K L hvertical z =
+        X71 K
+          (u : X0 K) := by
     rw [← hu]
     exact symplecticLineGraphMap_horizontal K L hvertical u
   change
-    symmetricGraphVector K
-        (symplecticLineGraphMap K L hvertical ![1, 0] 0)
-        (symplecticLineGraphMap K L hvertical ![0, 1] 0)
-        (symplecticLineGraphMap K L hvertical ![0, 1] 1)
+    X5 K
+        (X9 K L hvertical ![1, 0] 0)
+        (X9 K L hvertical ![0, 1] 0)
+        (X9 K L hvertical ![0, 1] 1)
         (z 0) (z 1) =
-      (u : SymplecticVector K)
+      (u : X0 K)
   funext i
   fin_cases i
-  · simpa [symmetricGraphVector, symplecticHorizontalProjection]
+  · simpa [X5, X22]
       using (congrFun hu 0).symm
   · have hg0 := congrFun hg 0
     change
-      symplecticLineGraphMap K L hvertical z 0 =
-        (u : SymplecticVector K) 1 at hg0
+      X9 K L hvertical z 0 =
+        (u : X0 K) 1 at hg0
     change
-      symplecticLineGraphMap K L hvertical ![1, 0] 0 * z 0 +
-        symplecticLineGraphMap K L hvertical ![0, 1] 0 * z 1 =
-        (u : SymplecticVector K) 1
+      X9 K L hvertical ![1, 0] 0 * z 0 +
+        X9 K L hvertical ![0, 1] 0 * z 1 =
+        (u : X0 K) 1
     exact (symplecticLineGraphMap_coordinate_expansion
       K L hvertical z 0).symm.trans hg0
-  · simpa [symmetricGraphVector, symplecticHorizontalProjection]
+  · simpa [X5, X22]
       using (congrFun hu 1).symm
   · have hg1 := congrFun hg 1
     change
-      symplecticLineGraphMap K L hvertical z 1 =
-        (u : SymplecticVector K) 3 at hg1
+      X9 K L hvertical z 1 =
+        (u : X0 K) 3 at hg1
     change
-      symplecticLineGraphMap K L hvertical ![0, 1] 0 * z 0 +
-        symplecticLineGraphMap K L hvertical ![0, 1] 1 * z 1 =
-        (u : SymplecticVector K) 3
+      X9 K L hvertical ![0, 1] 0 * z 0 +
+        X9 K L hvertical ![0, 1] 1 * z 1 =
+        (u : X0 K) 3
     rw [← symplecticLineGraphMap_symmetric K L hvertical]
     exact (symplecticLineGraphMap_coordinate_expansion
       K L hvertical z 1).symm.trans hg1
 lemma symplecticLine_eq_symmetricGraphLine_of_disjoint_vertical
-    (L : SymplecticLine K)
-    (hvertical : Disjoint L.1 (symplecticVerticalLine K).1) :
-    ∃ a b c : K, L = symmetricGraphLine K a b c := by
-  let a := symplecticLineGraphMap K L hvertical ![1, 0] 0
-  let b := symplecticLineGraphMap K L hvertical ![0, 1] 0
-  let c := symplecticLineGraphMap K L hvertical ![0, 1] 1
+    (L : X4 K)
+    (hvertical : Disjoint L.1 (X17 K).1) :
+    ∃ a b c : K, L = X13 K a b c := by
+  let a := X9 K L hvertical ![1, 0] 0
+  let b := X9 K L hvertical ![0, 1] 0
+  let c := X9 K L hvertical ![0, 1] 1
   refine ⟨a, b, c, ?_⟩
   apply Subtype.ext
-  change L.1 = LinearMap.range (symmetricGraphLinearMap K a b c)
+  change L.1 = LinearMap.range (X29 K a b c)
   apply le_antisymm
   · intro w hw
     let x : L.1 := ⟨w, hw⟩
-    let z := symplecticHorizontalProjection K
-      (w : SymplecticVector K)
+    let z := X22 K
+      (w : X0 K)
     refine ⟨z, ?_⟩
-    change symmetricGraphVector K a b c (z 0) (z 1) = w
+    change X5 K a b c (z 0) (z 1) = w
     have hgraph := symplecticLineGraphMap_graphVector
       K L hvertical z
     have hpreimage :
-        (symplecticLineHorizontalProjectionEquiv K L hvertical).symm z =
+        (X12 K L hvertical).symm z =
           x := by
       apply
-        (symplecticLineHorizontalProjectionEquiv K L hvertical).injective
+        (X12 K L hvertical).injective
       rw [LinearEquiv.apply_symm_apply]
       rfl
     change
-      symmetricGraphVector K
-        (symplecticLineGraphMap K L hvertical ![1, 0] 0)
-        (symplecticLineGraphMap K L hvertical ![0, 1] 0)
-        (symplecticLineGraphMap K L hvertical ![0, 1] 1)
+      X5 K
+        (X9 K L hvertical ![1, 0] 0)
+        (X9 K L hvertical ![0, 1] 0)
+        (X9 K L hvertical ![0, 1] 1)
         (z 0) (z 1) = w
     rw [hgraph, hpreimage]
   · intro w hw
     obtain ⟨z, rfl⟩ := hw
     change
-      symmetricGraphVector K a b c (z 0) (z 1) ∈ L.1
+      X5 K a b c (z 0) (z 1) ∈ L.1
     change
-      symmetricGraphVector K
-        (symplecticLineGraphMap K L hvertical ![1, 0] 0)
-        (symplecticLineGraphMap K L hvertical ![0, 1] 0)
-        (symplecticLineGraphMap K L hvertical ![0, 1] 1)
+      X5 K
+        (X9 K L hvertical ![1, 0] 0)
+        (X9 K L hvertical ![0, 1] 0)
+        (X9 K L hvertical ![0, 1] 1)
         (z 0) (z 1) ∈ L.1
     rw [symplecticLineGraphMap_graphVector K L hvertical z]
-    exact ((symplecticLineHorizontalProjectionEquiv
+    exact ((X12
       K L hvertical).symm z).2
 lemma symmetricGraphLine_det_ne_zero_of_disjoint_horizontal
     (a b c : K)
     (hhorizontal :
-      Disjoint (symmetricGraphLine K a b c).1
-        (symmetricGraphLine K 0 0 0).1) :
-    symmetricDet a b c ≠ 0 := by
+      Disjoint (X13 K a b c).1
+        (X13 K 0 0 0).1) :
+    X74 a b c ≠ 0 := by
   intro hdet
   have hkernel :
       ∃ x y : K,
@@ -7014,43 +7014,43 @@ lemma symmetricGraphLine_det_ne_zero_of_disjoint_horizontal
     by_cases ha : a = 0
     · have hb : b = 0 := by
         have hsq : b ^ 2 = 0 := by
-          simpa [symmetricDet, ha] using hdet
+          simpa [X74, ha] using hdet
         exact eq_zero_of_pow_eq_zero hsq
       exact ⟨1, 0, Or.inl one_ne_zero, by simp [ha, hb],
         by simp [hb]⟩
     · refine ⟨b, -a, Or.inr (neg_ne_zero.mpr ha), ?_, ?_⟩
       · ring
-      · unfold symmetricDet at hdet
+      · unfold X74 at hdet
         linear_combination -hdet
   obtain ⟨x, y, hnonzero, hfirst, hsecond⟩ := hkernel
-  let w := symmetricGraphVector K a b c x y
-  have hwgraph : w ∈ (symmetricGraphLine K a b c).1 := by
-    change w ∈ LinearMap.range (symmetricGraphLinearMap K a b c)
+  let w := X5 K a b c x y
+  have hwgraph : w ∈ (X13 K a b c).1 := by
+    change w ∈ LinearMap.range (X29 K a b c)
     exact ⟨![x, y], rfl⟩
-  have hwhorizontal : w ∈ (symmetricGraphLine K 0 0 0).1 := by
-    change w ∈ LinearMap.range (symmetricGraphLinearMap K 0 0 0)
+  have hwhorizontal : w ∈ (X13 K 0 0 0).1 := by
+    change w ∈ LinearMap.range (X29 K 0 0 0)
     refine ⟨![x, y], ?_⟩
     funext i
     fin_cases i <;>
-      simp [symmetricGraphLinearMap, symmetricGraphVector,
+      simp [X29, X5,
         w, hfirst, hsecond]
-  have hwzero : w = (0 : SymplecticVector K) := by
-    have hbot : w ∈ (⊥ : Submodule K (SymplecticVector K)) :=
+  have hwzero : w = (0 : X0 K) := by
+    have hbot : w ∈ (⊥ : Submodule K (X0 K)) :=
       hhorizontal.le_bot ⟨hwgraph, hwhorizontal⟩
     simpa using hbot
   have hxzero : x = 0 := by
-    simpa [w, symmetricGraphVector] using congrFun hwzero 0
+    simpa [w, X5] using congrFun hwzero 0
   have hyzero : y = 0 := by
-    simpa [w, symmetricGraphVector] using congrFun hwzero 2
+    simpa [w, X5] using congrFun hwzero 2
   exact hnonzero.elim (fun h => h hxzero) (fun h => h hyzero)
 lemma symplecticLine_eq_invertible_symmetricGraphLine
-    (L : SymplecticLine K)
-    (hvertical : Disjoint L.1 (symplecticVerticalLine K).1)
+    (L : X4 K)
+    (hvertical : Disjoint L.1 (X17 K).1)
     (hhorizontal :
-      Disjoint L.1 (symmetricGraphLine K 0 0 0).1) :
+      Disjoint L.1 (X13 K 0 0 0).1) :
     ∃ a b c : K,
-      L = symmetricGraphLine K a b c ∧
-        symmetricDet a b c ≠ 0 := by
+      L = X13 K a b c ∧
+        X74 a b c ≠ 0 := by
   obtain ⟨a, b, c, hL⟩ :=
     symplecticLine_eq_symmetricGraphLine_of_disjoint_vertical
       K L hvertical
@@ -7059,47 +7059,47 @@ lemma symplecticLine_eq_invertible_symmetricGraphLine
   rw [← hL]
   exact hhorizontal
 lemma symplecticCanonicalLines_disjoint :
-    Disjoint (symmetricGraphLine K 0 0 0).1
-      (symplecticVerticalLine K).1 := by
+    Disjoint (X13 K 0 0 0).1
+      (X17 K).1 := by
   apply Submodule.disjoint_def.mpr
   intro w hwH hwV
   change w ∈ LinearMap.range
-    (symmetricGraphLinearMap K 0 0 0) at hwH
+    (X29 K 0 0 0) at hwH
   change w ∈ LinearMap.range
-    (symplecticVerticalLinearMap K) at hwV
+    (X24 K) at hwV
   obtain ⟨z, hz⟩ := hwH
   obtain ⟨t, ht⟩ := hwV
   have heq := hz.trans ht.symm
   have hz0 : z 0 = 0 := by
-    simpa [symmetricGraphLinearMap, symmetricGraphVector,
-      symplecticVerticalLinearMap] using congrFun heq 0
+    simpa [X29, X5,
+      X24] using congrFun heq 0
   have hz1 : z 1 = 0 := by
-    simpa [symmetricGraphLinearMap, symmetricGraphVector,
-      symplecticVerticalLinearMap] using congrFun heq 2
+    simpa [X29, X5,
+      X24] using congrFun heq 2
   rw [← hz]
   funext i
   fin_cases i <;>
-    simp [symmetricGraphLinearMap, symmetricGraphVector,
+    simp [X29, X5,
       hz0, hz1]
 lemma symplecticVertical_mem_coordinateCenter_of_orthogonal
     {x y : K} (hxy : x ≠ 0 ∨ y ≠ 0)
-    {v : SymplecticVector K}
-    (hv : v ∈ (symplecticVerticalLine K).1)
-    (horth : standardSymplecticForm K
-      (symplecticHorizontalVector K x y) v = 0) :
-    v ∈ (coordinateCenterLine K x y hxy).1 := by
-  change v ∈ LinearMap.range (symplecticVerticalLinearMap K) at hv
+    {v : X0 K}
+    (hv : v ∈ (X17 K).1)
+    (horth : X1 K
+      (X10 K x y) v = 0) :
+    v ∈ (X31 K x y hxy).1 := by
+  change v ∈ LinearMap.range (X24 K) at hv
   obtain ⟨z, hz⟩ := hv
   have hv0 : v 0 = 0 := by
-    simpa [symplecticVerticalLinearMap] using
+    simpa [X24] using
       (congrFun hz 0).symm
   have hv2 : v 2 = 0 := by
-    simpa [symplecticVerticalLinearMap] using
+    simpa [X24] using
       (congrFun hz 2).symm
   have heq : x * v 1 + y * v 3 = 0 := by
-    simpa [standardSymplecticForm,
-      symplecticHorizontalVector] using horth
-  change v ∈ LinearMap.range (coordinateCenterLinearMap K x y)
+    simpa [X1,
+      X10] using horth
+  change v ∈ LinearMap.range (X40 K x y)
   by_cases hx : x = 0
   · have hy : y ≠ 0 := by
       rcases hxy with h | h
@@ -7108,30 +7108,30 @@ lemma symplecticVertical_mem_coordinateCenter_of_orthogonal
     refine ⟨![0, -(v 1 / y)], ?_⟩
     funext i
     fin_cases i <;>
-      simp [coordinateCenterLinearMap,
-        symplecticHorizontalVector,
-        symplecticAnnihilatorVector,
+      simp [X40,
+        X10,
+        X16,
         smul_eq_mul, hv0, hv2] <;>
       field_simp [hy]
     linear_combination -heq
   · refine ⟨![0, v 3 / x], ?_⟩
     funext i
     fin_cases i <;>
-      simp [coordinateCenterLinearMap,
-        symplecticHorizontalVector,
-        symplecticAnnihilatorVector,
+      simp [X40,
+        X10,
+        X16,
         smul_eq_mul, hv0, hv2] <;>
       field_simp [hx]
     linear_combination -heq
 lemma symplecticLine_eq_coordinateCenterLine_of_common_points
-    (C : SymplecticLine K)
-    (p q : SymplecticPoint K)
-    (hpH : p.1 ≤ (symmetricGraphLine K 0 0 0).1)
+    (C : X4 K)
+    (p q : X3 K)
+    (hpH : p.1 ≤ (X13 K 0 0 0).1)
     (hpC : p.1 ≤ C.1)
-    (hqV : q.1 ≤ (symplecticVerticalLine K).1)
+    (hqV : q.1 ≤ (X17 K).1)
     (hqC : q.1 ≤ C.1) :
     ∃ (x y : K) (hxy : x ≠ 0 ∨ y ≠ 0),
-      C = coordinateCenterLine K x y hxy := by
+      C = X31 K x y hxy := by
   have hpos : 0 < Module.finrank K p.1 := by
     rw [p.2]
     norm_num
@@ -7139,33 +7139,33 @@ lemma symplecticLine_eq_coordinateCenterLine_of_common_points
     Module.finrank_pos_iff_exists_ne_zero.mp hpos
   have huhorizontal := hpH u.2
   change
-    (u : SymplecticVector K) ∈
-      LinearMap.range (symmetricGraphLinearMap K 0 0 0)
+    (u : X0 K) ∈
+      LinearMap.range (X29 K 0 0 0)
     at huhorizontal
   obtain ⟨z, hz⟩ := huhorizontal
-  have hu1 : (u : SymplecticVector K) 1 = 0 := by
-    simpa [symmetricGraphLinearMap, symmetricGraphVector] using
+  have hu1 : (u : X0 K) 1 = 0 := by
+    simpa [X29, X5] using
       (congrFun hz 1).symm
-  have hu3 : (u : SymplecticVector K) 3 = 0 := by
-    simpa [symmetricGraphLinearMap, symmetricGraphVector] using
+  have hu3 : (u : X0 K) 3 = 0 := by
+    simpa [X29, X5] using
       (congrFun hz 3).symm
-  let x : K := (u : SymplecticVector K) 0
-  let y : K := (u : SymplecticVector K) 2
+  let x : K := (u : X0 K) 0
+  let y : K := (u : X0 K) 2
   have huvector :
-      (u : SymplecticVector K) =
-        symplecticHorizontalVector K x y := by
+      (u : X0 K) =
+        X10 K x y := by
     funext i
     fin_cases i <;>
-      simp [symplecticHorizontalVector, x, y, hu1, hu3]
+      simp [X10, x, y, hu1, hu3]
   have hxy : x ≠ 0 ∨ y ≠ 0 := by
     by_contra h
     have hx : x = 0 :=
       Classical.byContradiction (fun hx => h (Or.inl hx))
     have hy : y = 0 :=
       Classical.byContradiction (fun hy => h (Or.inr hy))
-    have huzero : (u : SymplecticVector K) = 0 := by
+    have huzero : (u : X0 K) = 0 := by
       rw [huvector, hx, hy]
-      simp [symplecticHorizontalVector]
+      simp [X10]
     apply hu
     apply Subtype.ext
     simpa using huzero
@@ -7173,40 +7173,40 @@ lemma symplecticLine_eq_coordinateCenterLine_of_common_points
     intro heq
     subst q
     have hbot :
-        (u : SymplecticVector K) ∈
-          (⊥ : Submodule K (SymplecticVector K)) :=
+        (u : X0 K) ∈
+          (⊥ : Submodule K (X0 K)) :=
       (symplecticCanonicalLines_disjoint K).le_bot
         ⟨hpH u.2, hqV u.2⟩
     apply hu
     apply Subtype.ext
     simpa using hbot
   have hucenter :
-      (u : SymplecticVector K) ∈
-        (coordinateCenterLine K x y hxy).1 := by
+      (u : X0 K) ∈
+        (X31 K x y hxy).1 := by
     change
-      (u : SymplecticVector K) ∈
-        LinearMap.range (coordinateCenterLinearMap K x y)
+      (u : X0 K) ∈
+        LinearMap.range (X40 K x y)
     refine ⟨![1, 0], ?_⟩
     rw [huvector]
-    simp [coordinateCenterLinearMap,
-      symplecticHorizontalVector,
-      symplecticAnnihilatorVector, smul_eq_mul]
+    simp [X40,
+      X10,
+      X16, smul_eq_mul]
   have hpcenter :
-      p.1 ≤ (coordinateCenterLine K x y hxy).1 := by
+      p.1 ≤ (X31 K x y hxy).1 := by
     intro v hv
     obtain ⟨a, ha⟩ := exists_smul_eq_of_finrank_eq_one
       p.2 hu (⟨v, hv⟩ : p.1)
-    have hav : a • (u : SymplecticVector K) = v :=
+    have hav : a • (u : X0 K) = v :=
       congrArg Subtype.val ha
     rw [← hav]
-    exact (coordinateCenterLine K x y hxy).1.smul_mem a hucenter
+    exact (X31 K x y hxy).1.smul_mem a hucenter
   have hqcenter :
-      q.1 ≤ (coordinateCenterLine K x y hxy).1 := by
+      q.1 ≤ (X31 K x y hxy).1 := by
     intro v hv
     apply symplecticVertical_mem_coordinateCenter_of_orthogonal
       K hxy (hqV hv)
     rw [← huvector]
-    exact C.2.2 (u : SymplecticVector K)
+    exact C.2.2 (u : X0 K)
       (hpC u.2) v (hqC hv)
   refine ⟨x, y, hxy, ?_⟩
   apply Subtype.ext
@@ -7215,18 +7215,18 @@ lemma symplecticLine_eq_coordinateCenterLine_of_common_points
       (sup_le hpC hqC)
       ((symplecticPoint_sup_finrank K hpq).trans C.2.1.symm)
   have hspanCenter :
-      p.1 ⊔ q.1 = (coordinateCenterLine K x y hxy).1 :=
+      p.1 ⊔ q.1 = (X31 K x y hxy).1 :=
     Submodule.eq_of_le_of_finrank_eq
       (sup_le hpcenter hqcenter)
       ((symplecticPoint_sup_finrank K hpq).trans
-        (coordinateCenterLine K x y hxy).2.1.symm)
+        (X31 K x y hxy).2.1.symm)
   exact hspanC.symm.trans hspanCenter
 lemma coordinateCenterLine_direction_det_ne_zero_of_ne
     {x y x' y' : K}
     (hxy : x ≠ 0 ∨ y ≠ 0)
     (hxy' : x' ≠ 0 ∨ y' ≠ 0)
-    (hne : coordinateCenterLine K x y hxy ≠
-      coordinateCenterLine K x' y' hxy') :
+    (hne : X31 K x y hxy ≠
+      X31 K x' y' hxy') :
     x * y' - x' * y ≠ 0 := by
   intro hdet
   have hscale :
@@ -7268,16 +7268,16 @@ lemma coordinateCenterLine_direction_det_ne_zero_of_ne
   apply hne
   apply Subtype.ext
   change
-    LinearMap.range (coordinateCenterLinearMap K x y) =
-      LinearMap.range (coordinateCenterLinearMap K x' y')
+    LinearMap.range (X40 K x y) =
+      LinearMap.range (X40 K x' y')
   have hmap (u : Fin 2 → K) :
-      coordinateCenterLinearMap K x' y' u =
-        t • coordinateCenterLinearMap K x y u := by
+      X40 K x' y' u =
+        t • X40 K x y u := by
     funext i
     fin_cases i <;>
-      simp [coordinateCenterLinearMap,
-        symplecticHorizontalVector,
-        symplecticAnnihilatorVector,
+      simp [X40,
+        X10,
+        X16,
         smul_eq_mul, hfirst, hsecond] <;>
       ring
   apply le_antisymm
@@ -7291,10 +7291,10 @@ lemma coordinateCenterLine_direction_det_ne_zero_of_ne
     refine ⟨t • u, ?_⟩
     rw [map_smul, ← hmap]
 lemma symplecticAutomorphism_disjoint_iff
-    (e : SymplecticAutomorphism K)
-    (L M : SymplecticLine K) :
-    Disjoint (symplecticAutomorphismLine K e L).1
-        (symplecticAutomorphismLine K e M).1 ↔
+    (e : X52 K)
+    (L M : X4 K) :
+    Disjoint (X20 K e L).1
+        (X20 K e M).1 ↔
       Disjoint L.1 M.1 := by
   change
     Disjoint (L.1.map e.toLinearEquiv.toLinearMap)
@@ -7307,23 +7307,23 @@ lemma symplecticAutomorphism_disjoint_iff
     ← disjoint_iff]
 lemma symplecticCanonical_line_no_three_common_centers
     (htwo : (2 : K) ≠ 0)
-    (X : SymplecticLine K)
+    (X : X4 K)
     (hXH :
-      Disjoint X.1 (symmetricGraphLine K 0 0 0).1)
+      Disjoint X.1 (X13 K 0 0 0).1)
     (hXV :
-      Disjoint X.1 (symplecticVerticalLine K).1)
-    (centers : Fin 3 → SymplecticLine K)
+      Disjoint X.1 (X17 K).1)
+    (centers : Fin 3 → X4 K)
     (hcenters : Function.Injective centers)
     (hH : ∀ i : Fin 3,
-      ∃ p : SymplecticPoint K,
-        p.1 ≤ (symmetricGraphLine K 0 0 0).1 ∧
+      ∃ p : X3 K,
+        p.1 ≤ (X13 K 0 0 0).1 ∧
           p.1 ≤ (centers i).1)
     (hV : ∀ i : Fin 3,
-      ∃ p : SymplecticPoint K,
-        p.1 ≤ (symplecticVerticalLine K).1 ∧
+      ∃ p : X3 K,
+        p.1 ≤ (X17 K).1 ∧
           p.1 ≤ (centers i).1)
     (hX : ∀ i : Fin 3,
-      ∃ p : SymplecticPoint K,
+      ∃ p : X3 K,
         p.1 ≤ X.1 ∧ p.1 ≤ (centers i).1) :
     False := by
   classical
@@ -7334,7 +7334,7 @@ lemma symplecticCanonical_line_no_three_common_centers
   choose pV hpVV hpVC using hV
   have hclass (i : Fin 3) :
       ∃ (x y : K) (hxy : x ≠ 0 ∨ y ≠ 0),
-        centers i = coordinateCenterLine K x y hxy :=
+        centers i = X31 K x y hxy :=
     symplecticLine_eq_coordinateCenterLine_of_common_points
       K (centers i) (pH i) (pV i)
       (hpHH i) (hpHC i) (hpVV i) (hpVC i)
@@ -7375,47 +7375,47 @@ lemma symplecticCanonical_line_no_three_common_centers
       exact hpC
 theorem symplecticLine_no_three_common_centers
     (htwo : (2 : K) ≠ 0)
-    (Y Z X : SymplecticLine K)
+    (Y Z X : X4 K)
     (hYZ : Disjoint Y.1 Z.1)
     (hXY : Disjoint X.1 Y.1)
     (hXZ : Disjoint X.1 Z.1)
-    (centers : Fin 3 → SymplecticLine K)
+    (centers : Fin 3 → X4 K)
     (hcenters : Function.Injective centers)
     (hY : ∀ i : Fin 3,
-      ∃ p : SymplecticPoint K,
+      ∃ p : X3 K,
         p.1 ≤ Y.1 ∧ p.1 ≤ (centers i).1)
     (hZ : ∀ i : Fin 3,
-      ∃ p : SymplecticPoint K,
+      ∃ p : X3 K,
         p.1 ≤ Z.1 ∧ p.1 ≤ (centers i).1)
     (hX : ∀ i : Fin 3,
-      ∃ p : SymplecticPoint K,
+      ∃ p : X3 K,
         p.1 ≤ X.1 ∧ p.1 ≤ (centers i).1) :
     False := by
-  let e : SymplecticAutomorphism K :=
-    symplecticLineNormalizer K Y Z hYZ
+  let e : X52 K :=
+    X57 K Y Z hYZ
   have hleft :
-      symplecticAutomorphismLine K e Y =
-        symmetricGraphLine K 0 0 0 := by
+      X20 K e Y =
+        X13 K 0 0 0 := by
     exact symplecticLineNormalizer_map_left K Y Z hYZ
   have hright :
-      symplecticAutomorphismLine K e Z =
-        symplecticVerticalLine K := by
+      X20 K e Z =
+        X17 K := by
     exact symplecticLineNormalizer_map_right K Y Z hYZ
   apply symplecticCanonical_line_no_three_common_centers K htwo
-    (symplecticAutomorphismLine K e X)
+    (X20 K e X)
     (centers := fun i =>
-      symplecticAutomorphismLine K e (centers i))
+      X20 K e (centers i))
   · rw [← hleft]
     exact (symplecticAutomorphism_disjoint_iff K e X Y).mpr hXY
   · rw [← hright]
     exact (symplecticAutomorphism_disjoint_iff K e X Z).mpr hXZ
   · intro i j hij
     apply hcenters
-    apply (symplecticAutomorphismLineEquiv K e).injective
+    apply (X76 K e).injective
     simpa only [symplecticAutomorphismLineEquiv_apply] using hij
   · intro i
     obtain ⟨p, hpY, hpC⟩ := hY i
-    refine ⟨symplecticAutomorphismPoint K e p, ?_, ?_⟩
+    refine ⟨X55 K e p, ?_, ?_⟩
     · rw [← hleft]
       exact (symplecticAutomorphism_incidence_iff K e p Y).mpr hpY
     · exact
@@ -7423,7 +7423,7 @@ theorem symplecticLine_no_three_common_centers
           (centers i)).mpr hpC
   · intro i
     obtain ⟨p, hpZ, hpC⟩ := hZ i
-    refine ⟨symplecticAutomorphismPoint K e p, ?_, ?_⟩
+    refine ⟨X55 K e p, ?_, ?_⟩
     · rw [← hright]
       exact (symplecticAutomorphism_incidence_iff K e p Z).mpr hpZ
     · exact
@@ -7431,30 +7431,30 @@ theorem symplecticLine_no_three_common_centers
           (centers i)).mpr hpC
   · intro i
     obtain ⟨p, hpX, hpC⟩ := hX i
-    refine ⟨symplecticAutomorphismPoint K e p, ?_, ?_⟩
+    refine ⟨X55 K e p, ?_, ?_⟩
     · exact (symplecticAutomorphism_incidence_iff K e p X).mpr hpX
     · exact
         (symplecticAutomorphism_incidence_iff K e p
           (centers i)).mpr hpC
 theorem symplecticQuadrangle_no_line_gamma_of_odd
     (htwo : (2 : K) ≠ 0)
-    (copy : SimpleGraph.Copy gammaGraph
-      (symplecticQuadrangle K))
-    (C : SymplecticLine K)
-    (hC : copy kSpecifiedCenter = .inr C) :
+    (copy : SimpleGraph.Copy X82
+      (X2 K))
+    (C : X4 K)
+    (hC : copy X14 = .inr C) :
     False := by
   classical
   have hspecified :
       copy (.inl (.inr (0 : Fin 3))) = .inr C := by
-    simpa [kSpecifiedCenter] using hC
+    simpa [X14] using hC
   have hbase_exists (i : Fin 3) :
-      ∃ L : SymplecticLine K,
+      ∃ L : X4 K,
         copy (.inl (.inl i)) = .inr L :=
     subdivisionLine_base_of_line_center K copy
       (base := i) (center := (0 : Fin 3)) hspecified
   choose bases hbase using hbase_exists
   have hcenter_exists (i : Fin 3) :
-      ∃ L : SymplecticLine K,
+      ∃ L : X4 K,
         copy (.inl (.inr i)) = .inr L :=
     subdivisionLine_center_of_line_base K copy
       (base := (0 : Fin 3)) (center := i) (hbase 0)
@@ -7483,14 +7483,14 @@ theorem symplecticQuadrangle_no_line_gamma_of_odd
     exact ⟨p, hpB, hpC⟩
 theorem symplecticQuadrangle_no_kQuotient_of_odd
     (htwo : (2 : K) ≠ 0)
-    {f : KVertex → KVertex} (hf : KAdmissible f) :
-    (quotientGraph kTemplate f).Free
-      (symplecticQuadrangle K) := by
+    {f : X54 → X54} (hf : X80 f) :
+    (X30 X53 f).Free
+      (X2 K) := by
   rintro ⟨copy⟩
-  let hom : kTemplate →g symplecticQuadrangle K :=
+  let hom : X53 →g X2 K :=
     copy.toHom.comp (kQuotientProjectionHom hf)
   have hcopies : ∀ i : Fin 2,
-      Set.InjOn hom {v : KVertex | v.1 = i} := by
+      Set.InjOn hom {v : X54 | v.1 = i} := by
     intro i u hu v hv huv
     change
       copy (⟨f u, u, rfl⟩ : Set.range f) =
@@ -7506,33 +7506,33 @@ theorem symplecticQuadrangle_no_kQuotient_of_odd
 theorem symplecticQuadrangle_encodeFiniteGraph_free_iff
     {V : Type*} [Fintype V]
     (G : SimpleGraph V) :
-    (encodeFiniteGraph G).graph.Free
-        (symplecticQuadrangle K) ↔
-      G.Free (symplecticQuadrangle K) :=
+    (X32 G).graph.Free
+        (X2 K) ↔
+      G.Free (X2 K) :=
   (SimpleGraph.free_congr_left
     (SimpleGraph.Iso.map (Fintype.equivFin V) G)).symm
 theorem symplecticQuadrangle_no_encoded_kQuotient_of_odd
     (htwo : (2 : K) ≠ 0)
-    {f : KVertex → KVertex} (hf : KAdmissible f) :
-    (encodeFiniteGraph (quotientGraph kTemplate f)).graph.Free
-      (symplecticQuadrangle K) :=
+    {f : X54 → X54} (hf : X80 f) :
+    (X32 (X30 X53 f)).graph.Free
+      (X2 K) :=
   (symplecticQuadrangle_encodeFiniteGraph_free_iff K
-    (quotientGraph kTemplate f)).mpr
+    (X30 X53 f)).mpr
     (symplecticQuadrangle_no_kQuotient_of_odd K htwo hf)
 end ArbitraryLineNormalization
 noncomputable section JQuotientAvoidanceReduction
 open SimpleGraph
 lemma jQuotient_free_of_template_avoidance
     {V : Type*} (host : SimpleGraph V)
-    (havoid : ∀ hom : jTemplate →g host,
+    (havoid : ∀ hom : X35 →g host,
       Function.Injective
           (fun base : Fin 4 => hom (.inl (.inl base))) →
-      (∀ copy : Fin 2, Set.InjOn hom {vertex | InJCopy copy vertex}) →
+      (∀ copy : Fin 2, Set.InjOn hom {vertex | X96 copy vertex}) →
       False)
-    {f : JVertex → JVertex} (hf : JAdmissible f) :
-    (quotientGraph jTemplate f).Free host := by
+    {f : X56 → X56} (hf : X77 f) :
+    (X30 X35 f).Free host := by
   rintro ⟨copy⟩
-  let hom : jTemplate →g host :=
+  let hom : X35 →g host :=
     copy.toHom.comp (jQuotientProjectionHom hf)
   apply havoid hom
   · intro first second heq
@@ -7553,60 +7553,60 @@ lemma jQuotient_free_of_template_avoidance
     exact congrArg Subtype.val (copy.injective heq)
 theorem symplecticQuadrangle_no_encoded_jQuotient_of_template_avoidance
     (K : Type*) [Field K]
-    (havoid : ∀ hom : jTemplate →g symplecticQuadrangle K,
+    (havoid : ∀ hom : X35 →g X2 K,
       Function.Injective
           (fun base : Fin 4 => hom (.inl (.inl base))) →
-      (∀ copy : Fin 2, Set.InjOn hom {vertex | InJCopy copy vertex}) →
+      (∀ copy : Fin 2, Set.InjOn hom {vertex | X96 copy vertex}) →
       False)
-    {f : JVertex → JVertex} (hf : JAdmissible f) :
-    (encodeFiniteGraph (quotientGraph jTemplate f)).graph.Free
-      (symplecticQuadrangle K) := by
+    {f : X56 → X56} (hf : X77 f) :
+    (X32 (X30 X35 f)).graph.Free
+      (X2 K) := by
   exact
     (symplecticQuadrangle_encodeFiniteGraph_free_iff K
-      (quotientGraph jTemplate f)).mpr
+      (X30 X35 f)).mpr
       (jQuotient_free_of_template_avoidance
-        (symplecticQuadrangle K) havoid hf)
+        (X2 K) havoid hf)
 end JQuotientAvoidanceReduction
 noncomputable section JTemplateLineAvoidanceReduction
 open SimpleGraph
 variable (K : Type*) [Field K]
 def CharTwoLinePairAvoidance : Prop :=
-  ∀ (Y Z X X' : SymplecticLine K),
+  ∀ (Y Z X X' : X4 K),
     Disjoint Y.1 Z.1 →
     Disjoint X.1 Y.1 →
     Disjoint X.1 Z.1 →
     Disjoint X'.1 Y.1 →
     Disjoint X'.1 Z.1 →
     X ≠ X' →
-    ∀ (C C' : Fin 2 → SymplecticLine K),
+    ∀ (C C' : Fin 2 → X4 K),
       Function.Injective C →
       Function.Injective C' →
       (∀ i : Fin 2,
-        ∃ p : SymplecticPoint K,
+        ∃ p : X3 K,
           p.1 ≤ Y.1 ∧ p.1 ≤ (C i).1) →
       (∀ i : Fin 2,
-        ∃ p : SymplecticPoint K,
+        ∃ p : X3 K,
           p.1 ≤ Z.1 ∧ p.1 ≤ (C i).1) →
       (∀ i : Fin 2,
-        ∃ p : SymplecticPoint K,
+        ∃ p : X3 K,
           p.1 ≤ X.1 ∧ p.1 ≤ (C i).1) →
       (∀ i : Fin 2,
-        ∃ p : SymplecticPoint K,
+        ∃ p : X3 K,
           p.1 ≤ Y.1 ∧ p.1 ≤ (C' i).1) →
       (∀ i : Fin 2,
-        ∃ p : SymplecticPoint K,
+        ∃ p : X3 K,
           p.1 ≤ Z.1 ∧ p.1 ≤ (C' i).1) →
       (∀ i : Fin 2,
-        ∃ p : SymplecticPoint K,
+        ∃ p : X3 K,
           p.1 ≤ X'.1 ∧ p.1 ≤ (C' i).1) →
       Disjoint X.1 X'.1
 theorem symplecticQuadrangle_no_jTemplate_of_char_two_line_avoidance
     (havoid : CharTwoLinePairAvoidance K)
-    (hom : jTemplate →g symplecticQuadrangle K)
+    (hom : X35 →g X2 K)
     (hbase_inj : Function.Injective
       (fun i : Fin 4 => hom (.inl (.inl i))))
     (hcopies : ∀ i : Fin 2,
-      Set.InjOn hom {v | InJCopy i v}) :
+      Set.InjOn hom {v | X96 i v}) :
     False := by
   classical
   let θ (i : Fin 2) := jThetaHomCopy hom hcopies i
@@ -7616,50 +7616,50 @@ theorem symplecticQuadrangle_no_jTemplate_of_char_two_line_avoidance
   have hθ0X :
       θ 0 (.inl (.inl (0 : Fin 3))) = .inr X := by
     change
-      hom (jThetaVertex 0 (.inl (.inl (0 : Fin 3)))) =
+      hom (X15 0 (.inl (.inl (0 : Fin 3)))) =
         .inr X
-    simpa [jThetaVertex, jBase] using hX
+    simpa [X15, jBase] using hX
   obtain ⟨Y, hθ0Y⟩ :=
     subdivisionLine_base_of_line_base K (θ 0)
       (otherBase := (1 : Fin 3)) (0 : Fin 2) hθ0X
   have hY :
       hom (.inl (.inl (2 : Fin 4))) = .inr Y := by
     change
-      hom (jThetaVertex 0 (.inl (.inl (1 : Fin 3)))) =
+      hom (X15 0 (.inl (.inl (1 : Fin 3)))) =
         .inr Y at hθ0Y
-    simpa [jThetaVertex, jBase] using hθ0Y
+    simpa [X15, jBase] using hθ0Y
   obtain ⟨Z, hθ0Z⟩ :=
     subdivisionLine_base_of_line_base K (θ 0)
       (otherBase := (2 : Fin 3)) (0 : Fin 2) hθ0X
   have hZ :
       hom (.inl (.inl (3 : Fin 4))) = .inr Z := by
     change
-      hom (jThetaVertex 0 (.inl (.inl (2 : Fin 3)))) =
+      hom (X15 0 (.inl (.inl (2 : Fin 3)))) =
         .inr Z at hθ0Z
-    simpa [jThetaVertex, jBase] using hθ0Z
+    simpa [X15, jBase] using hθ0Z
   have hθ1Y :
       θ 1 (.inl (.inl (1 : Fin 3))) = .inr Y := by
     change
-      hom (jThetaVertex 1 (.inl (.inl (1 : Fin 3)))) =
+      hom (X15 1 (.inl (.inl (1 : Fin 3)))) =
         .inr Y
-    simpa [jThetaVertex, jBase] using hY
+    simpa [X15, jBase] using hY
   obtain ⟨X', hθ1X'⟩ :=
     subdivisionLine_base_of_line_base K (θ 1)
       (otherBase := (0 : Fin 3)) (0 : Fin 2) hθ1Y
   have hX' :
       hom (.inl (.inl (1 : Fin 4))) = .inr X' := by
     change
-      hom (jThetaVertex 1 (.inl (.inl (0 : Fin 3)))) =
+      hom (X15 1 (.inl (.inl (0 : Fin 3)))) =
         .inr X' at hθ1X'
-    simpa [jThetaVertex, jBase] using hθ1X'
-  let B : Fin 3 → SymplecticLine K := ![X, Y, Z]
-  let B' : Fin 3 → SymplecticLine K := ![X', Y, Z]
+    simpa [X15, jBase] using hθ1X'
+  let B : Fin 3 → X4 K := ![X, Y, Z]
+  let B' : Fin 3 → X4 K := ![X', Y, Z]
   have hθ1Z :
       θ 1 (.inl (.inl (2 : Fin 3))) = .inr Z := by
     change
-      hom (jThetaVertex 1 (.inl (.inl (2 : Fin 3)))) =
+      hom (X15 1 (.inl (.inl (2 : Fin 3)))) =
         .inr Z
-    simpa [jThetaVertex, jBase] using hZ
+    simpa [X15, jBase] using hZ
   have hB : ∀ i : Fin 3,
       θ 0 (.inl (.inl i)) = .inr (B i) := by
     intro i
@@ -7675,13 +7675,13 @@ theorem symplecticQuadrangle_no_jTemplate_of_char_two_line_avoidance
     · simpa [B'] using hθ1Y
     · simpa [B'] using hθ1Z
   have hC_exists (i : Fin 2) :
-      ∃ L : SymplecticLine K,
+      ∃ L : X4 K,
         θ 0 (.inl (.inr i)) = .inr L :=
     subdivisionLine_center_of_line_base K (θ 0)
       (base := (0 : Fin 3)) (center := i) (hB 0)
   choose C hC using hC_exists
   have hC'_exists (i : Fin 2) :
-      ∃ L : SymplecticLine K,
+      ∃ L : X4 K,
         θ 1 (.inl (.inr i)) = .inr L :=
     subdivisionLine_center_of_line_base K (θ 1)
       (base := (0 : Fin 3)) (center := i) (hB' 0)
@@ -7744,21 +7744,21 @@ theorem symplecticQuadrangle_no_jTemplate_of_char_two_line_avoidance
       obtain ⟨p, _, hpB, hpC⟩ :=
         subdivisionLine_pair_incidence K (θ 1) (hB' 0) (hC' i)
       exact ⟨p, hpB, hpC⟩
-  have hjoinX : jTemplate.Adj
+  have hjoinX : X35.Adj
       (.inl (.inl (0 : Fin 4))) (.inr (.inr ())) := by
-    simp [jTemplate, SimpleGraph.fromRel_adj, jTemplateRelation]
-  have hjoinX' : jTemplate.Adj
+    simp [X35, SimpleGraph.fromRel_adj, X50]
+  have hjoinX' : X35.Adj
       (.inl (.inl (1 : Fin 4))) (.inr (.inr ())) := by
-    simp [jTemplate, SimpleGraph.fromRel_adj, jTemplateRelation]
+    simp [X35, SimpleGraph.fromRel_adj, X50]
   have hadjX := hom.map_rel hjoinX
-  change (symplecticQuadrangle K).Adj
+  change (X2 K).Adj
     (hom (.inl (.inl (0 : Fin 4))))
     (hom (.inr (.inr ()))) at hadjX
   rw [hX] at hadjX
   obtain ⟨p, hpjoin, hpX⟩ :=
     symplecticQuadrangle_adjacent_to_line K hadjX
   have hadjX' := hom.map_rel hjoinX'
-  change (symplecticQuadrangle K).Adj
+  change (X2 K).Adj
     (hom (.inl (.inl (1 : Fin 4))))
     (hom (.inr (.inr ()))) at hadjX'
   rw [hX', hpjoin] at hadjX'
@@ -7766,7 +7766,7 @@ theorem symplecticQuadrangle_no_jTemplate_of_char_two_line_avoidance
     (symplecticQuadrangle_incidence_adj K p X').mp
       hadjX'.symm
   have hpzero :
-      p.1 = (⊥ : Submodule K (SymplecticVector K)) :=
+      p.1 = (⊥ : Submodule K (X0 K)) :=
     eq_bot_iff.mpr
       ((le_inf hpX hpX').trans hdisjoint.le_bot)
   have hdim := p.2
@@ -7777,23 +7777,23 @@ noncomputable section CharacteristicTwoLineAvoidance
 open SimpleGraph
 variable (K : Type*) [Field K] [CharP K 2] [Finite K]
 lemma symplecticLine_char_two_canonical_zero_diagonal
-    (X : SymplecticLine K)
-    (hXH : Disjoint X.1 (symmetricGraphLine K 0 0 0).1)
-    (hXV : Disjoint X.1 (symplecticVerticalLine K).1)
-    (centers : Fin 2 → SymplecticLine K)
+    (X : X4 K)
+    (hXH : Disjoint X.1 (X13 K 0 0 0).1)
+    (hXV : Disjoint X.1 (X17 K).1)
+    (centers : Fin 2 → X4 K)
     (hcenters : Function.Injective centers)
     (hH : ∀ i : Fin 2,
-      ∃ p : SymplecticPoint K,
-        p.1 ≤ (symmetricGraphLine K 0 0 0).1 ∧
+      ∃ p : X3 K,
+        p.1 ≤ (X13 K 0 0 0).1 ∧
           p.1 ≤ (centers i).1)
     (hV : ∀ i : Fin 2,
-      ∃ p : SymplecticPoint K,
-        p.1 ≤ (symplecticVerticalLine K).1 ∧
+      ∃ p : X3 K,
+        p.1 ≤ (X17 K).1 ∧
           p.1 ≤ (centers i).1)
     (hX : ∀ i : Fin 2,
-      ∃ p : SymplecticPoint K,
+      ∃ p : X3 K,
         p.1 ≤ X.1 ∧ p.1 ≤ (centers i).1) :
-    ∃ b : K, X = symmetricGraphLine K 0 b 0 := by
+    ∃ b : K, X = X13 K 0 b 0 := by
   classical
   obtain ⟨a, b, c, hXgraph, _⟩ :=
     symplecticLine_eq_invertible_symmetricGraphLine K X hXV hXH
@@ -7801,7 +7801,7 @@ lemma symplecticLine_char_two_canonical_zero_diagonal
   choose pV hpVV hpVC using hV
   have hclass (i : Fin 2) :
       ∃ (x y : K) (hxy : x ≠ 0 ∨ y ≠ 0),
-        centers i = coordinateCenterLine K x y hxy :=
+        centers i = X31 K x y hxy :=
     symplecticLine_eq_coordinateCenterLine_of_common_points
       K (centers i) (pH i) (pV i)
       (hpHH i) (hpHC i) (hpVV i) (hpVC i)
@@ -7815,10 +7815,10 @@ lemma symplecticLine_char_two_canonical_zero_diagonal
       exact (hrepr 0).trans (heq.trans (hrepr 1).symm)
     exact (by decide : (0 : Fin 2) ≠ 1) hindex
   have hfirst :
-      ∃ p : SymplecticPoint K,
-        p.1 ≤ (symmetricGraphLine K a b c).1 ∧
+      ∃ p : X3 K,
+        p.1 ≤ (X13 K a b c).1 ∧
           p.1 ≤
-            (coordinateCenterLine K (x 0) (y 0)
+            (X31 K (x 0) (y 0)
               (projectiveDirection_nonzero_left K hind)).1 := by
     obtain ⟨p, hpX, hpC⟩ := hX 0
     refine ⟨p, ?_, ?_⟩
@@ -7827,10 +7827,10 @@ lemma symplecticLine_char_two_canonical_zero_diagonal
     · rw [← hrepr 0]
       exact hpC
   have hsecond :
-      ∃ p : SymplecticPoint K,
-        p.1 ≤ (symmetricGraphLine K a b c).1 ∧
+      ∃ p : X3 K,
+        p.1 ≤ (X13 K a b c).1 ∧
           p.1 ≤
-            (coordinateCenterLine K (x 1) (y 1)
+            (X31 K (x 1) (y 1)
               (projectiveDirection_nonzero_right K hind)).1 := by
     obtain ⟨p, hpX, hpC⟩ := hX 1
     refine ⟨p, ?_, ?_⟩
@@ -7845,132 +7845,132 @@ lemma symplecticLine_char_two_canonical_zero_diagonal
   simpa [ha, hc] using hXgraph
 omit [CharP K 2] [Finite K] in
 lemma symplecticAutomorphism_commonPoint
-    (e : SymplecticAutomorphism K)
-    (L M : SymplecticLine K)
-    (hpoint : ∃ p : SymplecticPoint K,
+    (e : X52 K)
+    (L M : X4 K)
+    (hpoint : ∃ p : X3 K,
       p.1 ≤ L.1 ∧ p.1 ≤ M.1) :
-    ∃ p : SymplecticPoint K,
-      p.1 ≤ (symplecticAutomorphismLine K e L).1 ∧
-        p.1 ≤ (symplecticAutomorphismLine K e M).1 := by
+    ∃ p : X3 K,
+      p.1 ≤ (X20 K e L).1 ∧
+        p.1 ≤ (X20 K e M).1 := by
   obtain ⟨p, hpL, hpM⟩ := hpoint
-  exact ⟨symplecticAutomorphismPoint K e p,
+  exact ⟨X55 K e p,
     (symplecticAutomorphism_incidence_iff K e p L).mpr hpL,
     (symplecticAutomorphism_incidence_iff K e p M).mpr hpM⟩
 lemma symplecticLine_char_two_disjoint_of_two_common_center_pairs
-    (Y Z X X' : SymplecticLine K)
+    (Y Z X X' : X4 K)
     (hYZ : Disjoint Y.1 Z.1)
     (hXY : Disjoint X.1 Y.1)
     (hXZ : Disjoint X.1 Z.1)
     (hX'Y : Disjoint X'.1 Y.1)
     (hX'Z : Disjoint X'.1 Z.1)
     (hXX' : X ≠ X')
-    (C C' : Fin 2 → SymplecticLine K)
+    (C C' : Fin 2 → X4 K)
     (hCinj : Function.Injective C)
     (hC'inj : Function.Injective C')
     (hCY : ∀ i : Fin 2,
-      ∃ p : SymplecticPoint K,
+      ∃ p : X3 K,
         p.1 ≤ Y.1 ∧ p.1 ≤ (C i).1)
     (hCZ : ∀ i : Fin 2,
-      ∃ p : SymplecticPoint K,
+      ∃ p : X3 K,
         p.1 ≤ Z.1 ∧ p.1 ≤ (C i).1)
     (hCX : ∀ i : Fin 2,
-      ∃ p : SymplecticPoint K,
+      ∃ p : X3 K,
         p.1 ≤ X.1 ∧ p.1 ≤ (C i).1)
     (hC'Y : ∀ i : Fin 2,
-      ∃ p : SymplecticPoint K,
+      ∃ p : X3 K,
         p.1 ≤ Y.1 ∧ p.1 ≤ (C' i).1)
     (hC'Z : ∀ i : Fin 2,
-      ∃ p : SymplecticPoint K,
+      ∃ p : X3 K,
         p.1 ≤ Z.1 ∧ p.1 ≤ (C' i).1)
     (hC'X : ∀ i : Fin 2,
-      ∃ p : SymplecticPoint K,
+      ∃ p : X3 K,
         p.1 ≤ X'.1 ∧ p.1 ≤ (C' i).1) :
     Disjoint X.1 X'.1 := by
   classical
-  let e : SymplecticAutomorphism K :=
-    symplecticLineNormalizer K Y Z hYZ
-  let Xn : SymplecticLine K := symplecticAutomorphismLine K e X
-  let X'n : SymplecticLine K := symplecticAutomorphismLine K e X'
-  let Cn : Fin 2 → SymplecticLine K :=
-    fun i => symplecticAutomorphismLine K e (C i)
-  let C'n : Fin 2 → SymplecticLine K :=
-    fun i => symplecticAutomorphismLine K e (C' i)
-  have hXH : Disjoint Xn.1 (symmetricGraphLine K 0 0 0).1 := by
-    change Disjoint (symplecticAutomorphismLine K e X).1
-      (symmetricGraphLine K 0 0 0).1
+  let e : X52 K :=
+    X57 K Y Z hYZ
+  let Xn : X4 K := X20 K e X
+  let X'n : X4 K := X20 K e X'
+  let Cn : Fin 2 → X4 K :=
+    fun i => X20 K e (C i)
+  let C'n : Fin 2 → X4 K :=
+    fun i => X20 K e (C' i)
+  have hXH : Disjoint Xn.1 (X13 K 0 0 0).1 := by
+    change Disjoint (X20 K e X).1
+      (X13 K 0 0 0).1
     rw [← symplecticLineNormalizer_map_left K Y Z hYZ]
     exact (symplecticAutomorphism_disjoint_iff K e X Y).mpr hXY
-  have hXV : Disjoint Xn.1 (symplecticVerticalLine K).1 := by
-    change Disjoint (symplecticAutomorphismLine K e X).1
-      (symplecticVerticalLine K).1
+  have hXV : Disjoint Xn.1 (X17 K).1 := by
+    change Disjoint (X20 K e X).1
+      (X17 K).1
     rw [← symplecticLineNormalizer_map_right K Y Z hYZ]
     exact (symplecticAutomorphism_disjoint_iff K e X Z).mpr hXZ
-  have hX'H : Disjoint X'n.1 (symmetricGraphLine K 0 0 0).1 := by
-    change Disjoint (symplecticAutomorphismLine K e X').1
-      (symmetricGraphLine K 0 0 0).1
+  have hX'H : Disjoint X'n.1 (X13 K 0 0 0).1 := by
+    change Disjoint (X20 K e X').1
+      (X13 K 0 0 0).1
     rw [← symplecticLineNormalizer_map_left K Y Z hYZ]
     exact (symplecticAutomorphism_disjoint_iff K e X' Y).mpr hX'Y
-  have hX'V : Disjoint X'n.1 (symplecticVerticalLine K).1 := by
-    change Disjoint (symplecticAutomorphismLine K e X').1
-      (symplecticVerticalLine K).1
+  have hX'V : Disjoint X'n.1 (X17 K).1 := by
+    change Disjoint (X20 K e X').1
+      (X17 K).1
     rw [← symplecticLineNormalizer_map_right K Y Z hYZ]
     exact (symplecticAutomorphism_disjoint_iff K e X' Z).mpr hX'Z
   have hCn : Function.Injective Cn := by
     intro i j hij
     apply hCinj
-    apply (symplecticAutomorphismLineEquiv K e).injective
+    apply (X76 K e).injective
     simpa only [symplecticAutomorphismLineEquiv_apply] using hij
   have hC'n : Function.Injective C'n := by
     intro i j hij
     apply hC'inj
-    apply (symplecticAutomorphismLineEquiv K e).injective
+    apply (X76 K e).injective
     simpa only [symplecticAutomorphismLineEquiv_apply] using hij
   have hCnH (i : Fin 2) :
-      ∃ p : SymplecticPoint K,
-        p.1 ≤ (symmetricGraphLine K 0 0 0).1 ∧
+      ∃ p : X3 K,
+        p.1 ≤ (X13 K 0 0 0).1 ∧
           p.1 ≤ (Cn i).1 := by
     obtain ⟨p, hpY, hpC⟩ := hCY i
-    refine ⟨symplecticAutomorphismPoint K e p, ?_, ?_⟩
+    refine ⟨X55 K e p, ?_, ?_⟩
     · rw [← symplecticLineNormalizer_map_left K Y Z hYZ]
       exact (symplecticAutomorphism_incidence_iff K e p Y).mpr hpY
     · exact (symplecticAutomorphism_incidence_iff
         K e p (C i)).mpr hpC
   have hCnV (i : Fin 2) :
-      ∃ p : SymplecticPoint K,
-        p.1 ≤ (symplecticVerticalLine K).1 ∧
+      ∃ p : X3 K,
+        p.1 ≤ (X17 K).1 ∧
           p.1 ≤ (Cn i).1 := by
     obtain ⟨p, hpZ, hpC⟩ := hCZ i
-    refine ⟨symplecticAutomorphismPoint K e p, ?_, ?_⟩
+    refine ⟨X55 K e p, ?_, ?_⟩
     · rw [← symplecticLineNormalizer_map_right K Y Z hYZ]
       exact (symplecticAutomorphism_incidence_iff K e p Z).mpr hpZ
     · exact (symplecticAutomorphism_incidence_iff
         K e p (C i)).mpr hpC
   have hCnX (i : Fin 2) :
-      ∃ p : SymplecticPoint K,
+      ∃ p : X3 K,
         p.1 ≤ Xn.1 ∧ p.1 ≤ (Cn i).1 := by
     exact symplecticAutomorphism_commonPoint K e X (C i) (hCX i)
   have hC'nH (i : Fin 2) :
-      ∃ p : SymplecticPoint K,
-        p.1 ≤ (symmetricGraphLine K 0 0 0).1 ∧
+      ∃ p : X3 K,
+        p.1 ≤ (X13 K 0 0 0).1 ∧
           p.1 ≤ (C'n i).1 := by
     obtain ⟨p, hpY, hpC⟩ := hC'Y i
-    refine ⟨symplecticAutomorphismPoint K e p, ?_, ?_⟩
+    refine ⟨X55 K e p, ?_, ?_⟩
     · rw [← symplecticLineNormalizer_map_left K Y Z hYZ]
       exact (symplecticAutomorphism_incidence_iff K e p Y).mpr hpY
     · exact (symplecticAutomorphism_incidence_iff
         K e p (C' i)).mpr hpC
   have hC'nV (i : Fin 2) :
-      ∃ p : SymplecticPoint K,
-        p.1 ≤ (symplecticVerticalLine K).1 ∧
+      ∃ p : X3 K,
+        p.1 ≤ (X17 K).1 ∧
           p.1 ≤ (C'n i).1 := by
     obtain ⟨p, hpZ, hpC⟩ := hC'Z i
-    refine ⟨symplecticAutomorphismPoint K e p, ?_, ?_⟩
+    refine ⟨X55 K e p, ?_, ?_⟩
     · rw [← symplecticLineNormalizer_map_right K Y Z hYZ]
       exact (symplecticAutomorphism_incidence_iff K e p Z).mpr hpZ
     · exact (symplecticAutomorphism_incidence_iff
         K e p (C' i)).mpr hpC
   have hC'nX (i : Fin 2) :
-      ∃ p : SymplecticPoint K,
+      ∃ p : X3 K,
         p.1 ≤ X'n.1 ∧ p.1 ≤ (C'n i).1 := by
     exact symplecticAutomorphism_commonPoint K e X' (C' i) (hC'X i)
   obtain ⟨b, hb⟩ := symplecticLine_char_two_canonical_zero_diagonal
@@ -7980,7 +7980,7 @@ lemma symplecticLine_char_two_disjoint_of_two_common_center_pairs
   have hbb : b ≠ b' := by
     intro heq
     apply hXX'
-    apply (symplecticAutomorphismLineEquiv K e).injective
+    apply (X76 K e).injective
     simp only [symplecticAutomorphismLineEquiv_apply]
     change Xn = X'n
     rw [hb, hb', heq]
@@ -7992,18 +7992,18 @@ lemma symplecticLine_char_two_pair_avoidance :
     CharTwoLinePairAvoidance K :=
   symplecticLine_char_two_disjoint_of_two_common_center_pairs K
 theorem symplecticQuadrangle_no_jTemplate_of_char_two
-    (hom : jTemplate →g symplecticQuadrangle K)
+    (hom : X35 →g X2 K)
     (hbase : Function.Injective
       (fun base : Fin 4 => hom (.inl (.inl base))))
     (hcopies : ∀ copy : Fin 2,
-      Set.InjOn hom {vertex | InJCopy copy vertex}) :
+      Set.InjOn hom {vertex | X96 copy vertex}) :
     False :=
   symplecticQuadrangle_no_jTemplate_of_char_two_line_avoidance
     K (symplecticLine_char_two_pair_avoidance K) hom hbase hcopies
 theorem symplecticQuadrangle_no_encoded_jQuotient_of_char_two
-    {f : JVertex → JVertex} (hf : JAdmissible f) :
-    (encodeFiniteGraph (quotientGraph jTemplate f)).graph.Free
-      (symplecticQuadrangle K) :=
+    {f : X56 → X56} (hf : X77 f) :
+    (X32 (X30 X35 f)).graph.Free
+      (X2 K) :=
   symplecticQuadrangle_no_encoded_jQuotient_of_template_avoidance K
     (symplecticQuadrangle_no_jTemplate_of_char_two K) hf
 end CharacteristicTwoLineAvoidance
@@ -8034,8 +8034,8 @@ lemma familyLittleO_of_eventual_host_bounds
       ∀ᶠ n : ℕ in Filter.atTop,
         ∀ host : SimpleGraph (Fin n),
           FamilyFree family host →
-            (host.edgeFinset.card : ℝ) ≤ ε * extremalScale n) :
-    FamilyLittleO family := by
+            (host.edgeFinset.card : ℝ) ≤ ε * X51 n) :
+    Y2 family := by
   intro ε hε
   filter_upwards [hhost ε hε] with n hn
   exact familyExtremal_real_le_of_forall_free family n
@@ -8078,10 +8078,10 @@ lemma eventually_constant_le_positive_nat_rpow
       mul_le_mul_of_nonneg_left hn hcoefficient.le
 lemma extremalScale_sixteenth_power
     {n : ℕ} (hn : 0 < n) :
-    (extremalScale n) ^ 16 =
+    (X51 n) ^ 16 =
       (n : ℝ) ^ 21 * (n : ℝ) ^ ((1 : ℝ) / 3) := by
   have hnreal : (0 : ℝ) < n := by exact_mod_cast hn
-  unfold extremalScale
+  unfold X51
   calc
     ((n : ℝ) ^ ((4 : ℝ) / 3)) ^ 16 =
         (n : ℝ) ^ (((4 : ℝ) / 3) * (16 : ℝ)) := by
@@ -8098,7 +8098,7 @@ lemma familyLittleO_of_sixteenth_power_host_bound
       FamilyFree family host →
         (host.edgeFinset.card : ℝ) ^ 16 ≤
           constant * (n : ℝ) ^ 21) :
-    FamilyLittleO family := by
+    Y2 family := by
   apply familyLittleO_of_eventual_host_bounds
   intro ε hε
   have hεpow : 0 < ε ^ (16 : ℕ) := pow_pos hε _
@@ -8112,54 +8112,54 @@ lemma familyLittleO_of_sixteenth_power_host_bound
   have hnnonneg : (0 : ℝ) ≤ (n : ℝ) := by positivity
   have htarget :
       (host.edgeFinset.card : ℝ) ^ 16 ≤
-        (ε * extremalScale n) ^ 16 := by
+        (ε * X51 n) ^ 16 := by
     calc
       (host.edgeFinset.card : ℝ) ^ 16 ≤
           constant * (n : ℝ) ^ 21 := hhost
       _ ≤ (ε ^ (16 : ℕ) * (n : ℝ) ^ ((1 : ℝ) / 3)) *
           (n : ℝ) ^ 21 :=
         mul_le_mul_of_nonneg_right hn (by positivity)
-      _ = (ε * extremalScale n) ^ 16 := by
+      _ = (ε * X51 n) ^ 16 := by
         rw [mul_pow, extremalScale_sixteenth_power hnpositive]
         ring
   have hresult :
-      (Nat.card host.edgeSet : ℝ) ≤ ε * extremalScale n := by
+      (Nat.card host.edgeSet : ℝ) ≤ ε * X51 n := by
     apply le_of_pow_le_pow_left₀
       (by norm_num : (16 : ℕ) ≠ 0)
       (mul_nonneg hε.le (extremalScale_nonneg n))
     simpa only [edgeFinset_card_eq_natCard] using htarget
   simpa only [edgeFinset_card_eq_natCard] using hresult
-noncomputable def compactnessDegreePowerConstant : ℝ :=
+noncomputable def X36 : ℝ :=
   (48 : ℝ) ^ (4 : ℕ) + 1769472 + 1
 theorem proposedFamilyFree_minDegree_ambient_sixteenth_power_le
     {N n : ℕ} (host : SimpleGraph (Fin N))
     (hN : 0 < N) (hn : 0 < n) (hNn : N ≤ n)
-    (hfree : FamilyFree proposedFamily host)
+    (hfree : FamilyFree X19 host)
     (hbip : host.IsBipartite)
     (d : ℕ) (hdegree : ∀ v : Fin N, d ≤ host.degree v) :
     (d : ℝ) ^ 16 ≤
-      compactnessDegreePowerConstant * (n : ℝ) ^ 5 := by
+      X36 * (n : ℝ) ^ 5 := by
   classical
   have hNreal : (N : ℝ) ≤ (n : ℝ) := by exact_mod_cast hNn
   have hnreal : (1 : ℝ) ≤ (n : ℝ) := by exact_mod_cast hn
   have hcoefLow :
-      (48 : ℝ) ^ (4 : ℕ) ≤ compactnessDegreePowerConstant := by
-    norm_num [compactnessDegreePowerConstant]
+      (48 : ℝ) ^ (4 : ℕ) ≤ X36 := by
+    norm_num [X36]
   have hcoefHigh :
-      (1769472 : ℝ) ≤ compactnessDegreePowerConstant := by
-    norm_num [compactnessDegreePowerConstant]
-  have hcoefOne : (1 : ℝ) ≤ compactnessDegreePowerConstant := by
-    norm_num [compactnessDegreePowerConstant]
+      (1769472 : ℝ) ≤ X36 := by
+    norm_num [X36]
+  have hcoefOne : (1 : ℝ) ≤ X36 := by
+    norm_num [X36]
   by_cases hd : 2 ≤ d
   · by_cases hthreshold : (3 : ℝ) ≤
-      fourPathHeavyThreshold N (d * (d - 1) ^ 3)
+      X18 N (d * (d - 1) ^ 3)
     · have hhigh := proposedFamilyFree_minDegree_sixteenth_power_le
         host hN hfree hbip d hd hdegree hthreshold
       calc
         (d : ℝ) ^ 16 ≤ 1769472 * (N : ℝ) ^ 5 := hhigh
         _ ≤ 1769472 * (n : ℝ) ^ 5 := by
           gcongr
-        _ ≤ compactnessDegreePowerConstant * (n : ℝ) ^ 5 :=
+        _ ≤ X36 * (n : ℝ) ^ 5 :=
           mul_le_mul_of_nonneg_right hcoefHigh (by positivity)
     · have hlow := fourPathHeavyThreshold_low_degree_fourth_le
         N d hN hd hthreshold
@@ -8177,7 +8177,7 @@ theorem proposedFamilyFree_minDegree_ambient_sixteenth_power_le
         _ = (48 : ℝ) ^ 4 * (N : ℝ) ^ 4 := by ring
         _ ≤ (48 : ℝ) ^ 4 * (n : ℝ) ^ 5 :=
           mul_le_mul_of_nonneg_left hfour (by positivity)
-        _ ≤ compactnessDegreePowerConstant * (n : ℝ) ^ 5 :=
+        _ ≤ X36 * (n : ℝ) ^ 5 :=
           mul_le_mul_of_nonneg_right hcoefLow (by positivity)
   · have hdNat : d ≤ 1 := by omega
     have hdReal : (d : ℝ) ≤ 1 := by exact_mod_cast hdNat
@@ -8186,19 +8186,19 @@ theorem proposedFamilyFree_minDegree_ambient_sixteenth_power_le
       _ = 1 ^ (5 : ℕ) := by norm_num
       _ ≤ (n : ℝ) ^ 5 := by gcongr
       _ = 1 * (n : ℝ) ^ 5 := by ring
-      _ ≤ compactnessDegreePowerConstant * (n : ℝ) ^ 5 :=
+      _ ≤ X36 * (n : ℝ) ^ 5 :=
         mul_le_mul_of_nonneg_right hcoefOne (by positivity)
-noncomputable def compactnessHostPowerConstant : ℝ :=
-  (2 : ℝ) ^ (16 : ℕ) * compactnessDegreePowerConstant
+noncomputable def X81 : ℝ :=
+  (2 : ℝ) ^ (16 : ℕ) * X36
 theorem proposedFamilyFree_sixteenth_power_host_bound
     (n : ℕ) (host : SimpleGraph (Fin n))
-    (hfree : FamilyFree proposedFamily host) :
+    (hfree : FamilyFree X19 host) :
     (host.edgeFinset.card : ℝ) ^ 16 ≤
-      compactnessHostPowerConstant * (n : ℝ) ^ 21 := by
+      X81 * (n : ℝ) ^ 21 := by
   classical
   by_cases hzero : host.edgeFinset.card = 0
   · simp only [hzero, Nat.cast_zero, zero_pow (by norm_num : 16 ≠ 0)]
-    unfold compactnessHostPowerConstant compactnessDegreePowerConstant
+    unfold X81 X36
     positivity
   · have hpositive : 0 < host.edgeFinset.card :=
       Nat.pos_of_ne_zero hzero
@@ -8207,7 +8207,7 @@ theorem proposedFamilyFree_sixteenth_power_host_bound
       exists_bipartite_min_degree_subgraph host hpositive
     have hn : 0 < n := by
       omega
-    have hBfree : FamilyFree proposedFamily B :=
+    have hBfree : FamilyFree X19 B :=
       familyFree_of_embedded_subgraph host B f hmap hfree
     let d : ℕ := B.minDegree
     have hdegree : ∀ v : Fin N, d ≤ B.degree v := by
@@ -8229,15 +8229,15 @@ theorem proposedFamilyFree_sixteenth_power_host_bound
       _ = (2 : ℝ) ^ 16 * (n : ℝ) ^ 16 * (d : ℝ) ^ 16 := by
         ring
       _ ≤ (2 : ℝ) ^ 16 * (n : ℝ) ^ 16 *
-          (compactnessDegreePowerConstant * (n : ℝ) ^ 5) := by
+          (X36 * (n : ℝ) ^ 5) := by
         gcongr
-      _ = compactnessHostPowerConstant * (n : ℝ) ^ 21 := by
-        unfold compactnessHostPowerConstant
+      _ = X81 * (n : ℝ) ^ 21 := by
+        unfold X81
         ring
 theorem proposedFamily_familyLittleO :
-    FamilyLittleO proposedFamily :=
+    Y2 X19 :=
   familyLittleO_of_sixteenth_power_host_bound
-    proposedFamily compactnessHostPowerConstant
+    X19 X81
     proposedFamilyFree_sixteenth_power_host_bound
 end AsymptoticExtraction
 noncomputable section CycleBounds
@@ -8245,56 +8245,56 @@ open Filter Finset SimpleGraph
 open scoped Topology
 theorem four_cycle_eventual_manuscript_lower :
     ∀ᶠ n : ℕ in atTop,
-      manuscriptLowerConstant * extremalScale n ≤
+      X48 * X51 n ≤
         (SimpleGraph.extremalNumber n
           (SimpleGraph.cycleGraph 4) : ℝ) := by
-  filter_upwards [eventually_ge_atTop (quadrangleVertexCount 3)]
+  filter_upwards [eventually_ge_atTop (X8 3)]
     with n hn
-  simpa [manuscriptLowerConstant, extremalScale] using
+  simpa [X48, X51] using
     four_cycle_uniform_manuscript_lower hn
 theorem six_cycle_eventual_manuscript_lower :
     ∀ᶠ n : ℕ in atTop,
-      manuscriptLowerConstant * extremalScale n ≤
+      X48 * X51 n ≤
         (SimpleGraph.extremalNumber n
           (SimpleGraph.cycleGraph 6) : ℝ) := by
-  filter_upwards [eventually_ge_atTop (quadrangleVertexCount 3)]
+  filter_upwards [eventually_ge_atTop (X8 3)]
     with n hn
-  simpa [manuscriptLowerConstant, extremalScale] using
+  simpa [X48, X51] using
     six_cycle_uniform_manuscript_lower hn
 theorem member_eventual_lower_of_prime_power_avoidance
     {forbidden : FiniteGraph}
-    (hmember : forbidden ∈ proposedFamily)
+    (hmember : forbidden ∈ X19)
     (t : ℕ) [Fact t.Prime]
     (ht : 2 ≤ t) (htgap : t ^ 3 ≤ 27)
     (hfree : ∀ j : ℕ, 0 < j →
       forbidden.graph.Free
-        (symplecticQuadrangle (GaloisField t j))) :
+        (X2 (GaloisField t j))) :
     ∀ᶠ n : ℕ in atTop,
-      manuscriptLowerConstant * extremalScale n ≤
+      X48 * X51 n ≤
         (SimpleGraph.extremalNumber n forbidden.graph : ℝ) := by
-  filter_upwards [eventually_ge_atTop (quadrangleVertexCount t)]
+  filter_upwards [eventually_ge_atTop (X8 t)]
     with n hn
-  simpa [manuscriptLowerConstant, extremalScale] using
+  simpa [X48, X51] using
     quadrangle_uniform_lower_of_prime_power_avoidance
       forbidden.graph
       (proposedFamily_member_no_isolated hmember)
       t ht htgap hfree hn
 theorem uniformMemberLower_of_characteristic_avoidance
-    (hj : ∀ (f : JVertex → JVertex), JAdmissible f →
+    (hj : ∀ (f : X56 → X56), X77 f →
       ∀ j : ℕ, 0 < j →
-        (encodeFiniteGraph (quotientGraph jTemplate f)).graph.Free
-          (symplecticQuadrangle (GaloisField 2 j)))
-    (hk : ∀ (f : KVertex → KVertex), KAdmissible f →
+        (X32 (X30 X35 f)).graph.Free
+          (X2 (GaloisField 2 j)))
+    (hk : ∀ (f : X54 → X54), X80 f →
       ∀ j : ℕ, 0 < j →
-        (encodeFiniteGraph (quotientGraph kTemplate f)).graph.Free
-          (symplecticQuadrangle (GaloisField 3 j))) :
-    UniformMemberLower proposedFamily manuscriptLowerConstant :=
+        (X32 (X30 X53 f)).graph.Free
+          (X2 (GaloisField 3 j))) :
+    X99 X19 X48 :=
   proposedFamily_induction
     (P := fun graph => ∀ᶠ n : ℕ in Filter.atTop,
-      manuscriptLowerConstant * extremalScale n ≤
+      X48 * X51 n ≤
         (SimpleGraph.extremalNumber n graph.graph : ℝ))
-    (by simpa [finiteCycle] using four_cycle_eventual_manuscript_lower)
-    (by simpa [finiteCycle] using six_cycle_eventual_manuscript_lower)
+    (by simpa [X79] using four_cycle_eventual_manuscript_lower)
+    (by simpa [X79] using six_cycle_eventual_manuscript_lower)
     (fun f hf => member_eventual_lower_of_prime_power_avoidance
       (jQuotient_mem_proposedFamily hf)
       2 (by norm_num) (by norm_num) (hj f hf))
@@ -8305,24 +8305,24 @@ end CycleBounds
 noncomputable section Counterexample
 open SimpleGraph
 theorem proposedFamily_odd_characteristic_avoidance :
-    ∀ (f : KVertex → KVertex), KAdmissible f →
+    ∀ (f : X54 → X54), X80 f →
       ∀ j : ℕ, 0 < j →
-        (encodeFiniteGraph (quotientGraph kTemplate f)).graph.Free
-          (symplecticQuadrangle (GaloisField 3 j)) := by
+        (X32 (X30 X53 f)).graph.Free
+          (X2 (GaloisField 3 j)) := by
   intro f hf j _
   exact symplecticQuadrangle_no_encoded_kQuotient_of_odd
     (GaloisField 3 j)
     ((CharP.cast_eq_zero_iff (GaloisField 3 j) 3 2).not.mpr (by norm_num)) hf
 theorem proposedFamily_even_characteristic_avoidance :
-    ∀ (f : JVertex → JVertex), JAdmissible f →
+    ∀ (f : X56 → X56), X77 f →
       ∀ j : ℕ, 0 < j →
-        (encodeFiniteGraph (quotientGraph jTemplate f)).graph.Free
-          (symplecticQuadrangle (GaloisField 2 j)) :=
+        (X32 (X30 X35 f)).graph.Free
+          (X2 (GaloisField 2 j)) :=
   fun _ hf j _ =>
     symplecticQuadrangle_no_encoded_jQuotient_of_char_two
       (GaloisField 2 j) hf
 theorem proposedFamily_uniformMemberLower :
-    UniformMemberLower proposedFamily manuscriptLowerConstant :=
+    X99 X19 X48 :=
   uniformMemberLower_of_characteristic_avoidance
     proposedFamily_even_characteristic_avoidance
     proposedFamily_odd_characteristic_avoidance
@@ -8349,13 +8349,13 @@ namespace TwoDegenerateGraphs
 open Filter Finset SimpleGraph
 open scoped Topology
 section BinaryEntropy
-noncomputable def binaryEntropy (x : ℝ) : ℝ :=
+noncomputable def Y4 (x : ℝ) : ℝ :=
   Real.binEntropy x / Real.log 2
-@[simp] theorem binaryEntropy_zero : binaryEntropy 0 = 0 := by
-  simp [binaryEntropy]
+@[simp] theorem binaryEntropy_zero : Y4 0 = 0 := by
+  simp [Y4]
 @[simp] theorem binaryEntropy_one_sub (x : ℝ) :
-    binaryEntropy (1 - x) = binaryEntropy x := by
-  simp [binaryEntropy]
+    Y4 (1 - x) = Y4 x := by
+  simp [Y4]
 noncomputable def binaryPinskerGap (q : ℝ) : ℝ :=
   Real.log 2 - Real.binEntropy q - (2 * q - 1) ^ 2 / 2
 noncomputable def binaryPinskerGapDeriv (q : ℝ) : ℝ :=

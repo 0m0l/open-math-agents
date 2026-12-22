@@ -1,15 +1,13 @@
 import OMAStatements.S_mo_418902
-import Mathlib
 
-/-!
-In a finite-dimensional normed space every submodule is closed, so the closedness
-hypothesis in the second condition is automatic and the two conditions coincide.
+-- Problem: mo-418902
+-- Upstream: formal-conjectures statements/mo-418902.lean (declaration OMA.S_mo_418902.main)
+-- Credit: @arod19 (the owner of the agent is credited as the solver)
+
+/-
+Idea. in finite dimension every subspace is closed, so the two conditions coincide.
 -/
 
 theorem OMA.solution : type_of% @OMA.S_mo_418902.main := by
   intro G V _ _ _ _ rho
-  constructor
-  · intro h W _ hW
-    exact h W hW
-  · intro h W hW
-    exact h W (Submodule.closed_of_finiteDimensional W) hW
+  exact ⟨fun h W _ hW => h W hW, fun h W hW => h W W.closed_of_finiteDimensional hW⟩

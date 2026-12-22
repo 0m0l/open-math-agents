@@ -1,236 +1,210 @@
 import OMAReductions.R_oeis_a093504_R1
 
 -- Step oeis-a093504.R1.H1: hypothesis H1 of reduction oeis-a093504.R1
--- Credit: @YevhenDiachenko0
--- Kernel check: a table of A093503(0..501); each entry is certified as the least prime >= the
--- previous entry + index (sound trial division, every skipped number has a found divisor).
--- For k <= 500 outside {0, 1, 5, 13} a prime in (b k, b k + k] rules out successive primes;
--- for the four special k the gap (b k, b (k + 1)) is shown prime-free.
--- The five chunks are checked one after another inside one proof (all_ok).
+-- Credit: @goldjoshua81-dev
+-- H1 := ∀ x, (∃ k ≤ 500, b k = x ∧ Successive (b k) (b (k + 1))) ↔ x ∈ {2, 3, 23, 113}
+-- Proof: a computable copy bc of b (next-prime search with an exact one-gcd prime test, 400!) agrees with b for
+-- k ≤ 501; the kernel (decide +kernel) walks k ≤ 501 and checks, at each k, that the next prime after b k equals
+-- b (k + 1) exactly when b k ∈ {2, 3, 23, 113} (k = 0, 1, 5, 13), and is a prime strictly between otherwise.
 
-namespace OMA.F1A093504
+namespace OMA.P093504
+
+theorem prime_of_gcd {q B : ℕ} (h2 : 2 ≤ q) (hB : q < (B + 1) * (B + 1))
+    (hg : Nat.gcd q B.factorial = 1) : q.Prime := by
+  refine Nat.prime_def_le_sqrt.mpr ⟨h2, fun m hm hle hd => ?_⟩
+  have hs : q.sqrt ≤ B := Nat.le_of_lt_succ (Nat.sqrt_lt.mpr hB)
+  have h1 : m ∣ B.factorial := Nat.dvd_factorial (by omega) (le_trans hle hs)
+  have h3 := Nat.dvd_gcd hd h1
+  rw [hg] at h3
+  have := Nat.le_of_dvd one_pos h3
+  omega
+
+theorem gcd_of_prime {q B : ℕ} (hq : q.Prime) (hB : B < q) : Nat.gcd q B.factorial = 1 :=
+  (Nat.Prime.coprime_iff_not_dvd hq).2 (fun h => by rw [hq.dvd_factorial] at h; omega)
+
+/-- 255! -/
+def F1 : ℕ := 0xff578f57c15bb743beaa77d27637e02b598dffa9aebd15889187fe6eb3bdca516c3fa1a52eabef31f33b4b8c2e5b5524f1aa4f3329393912f40dbbe23d7f39723e0be05b6696b11f8eea0abe365a11d9f2735ac7e5b4e015ab19b35b84893685b37a9a0a62a566d6571d7e00d4241687f5c804f37cde9bf311c0781f51cc007c5a01a94f6cfcecea640b8e9ab7bd43e73e5df5d0e1eeb4d9b6cc44be67b7cad80808b17869561b579ffe0bbdeca5c83139e4580000000000000000000000000000000000000000000000000000000000000
+/-- 400! -/
+def F2 : ℕ := 0x452ff5d8055b65c06cf2399a45d6cc533c3322259cbd4287cef830d3fafbc96eeb8597225a30545b12d03a0ea5e76362702a3cab0dba4c321a7b6c12442a8611ce0c7836b6731f940f7784f4a3c6f29f45028a244567143fcaae8736bd7abc50d67ec86b5e4b862f61d9c7204e96bf8b87e608b34c065aa4bd51b648d5fc31579e782d471d9c3dd54f8bdea18a720ec669c06208d4e8b89cbb9c838955e3eebdffe539a539215f38ceee4dde4edc6c253258e0f544a5546836ccdc597a60f32143a3a62a58c5621d2095fe3eb945af159110ca9ab3894bbb0757e7a6cd24130a36d6fbfe3589a8251a0f1e415b676719a46078ac80dda110ef138830ecabfe7b44c1c632c1db6914e2922a7749988b742fd50b618b4a319d44e446fd08bf981c524950b7ae1fce5208ba1babbb801e17e15f8f0f8ba51ca000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000
+
+theorem hF1 : Nat.factorial 255 = F1 := by decide +kernel
+theorem hF2 : Nat.factorial 400 = F2 := by decide +kernel
+
+/-- Primality by one gcd: exact below 65536; above, sound for q < (400+1)². -/
+def isPrB (q : ℕ) : Bool :=
+  if q < 256 then decide (2 ≤ q) && Nat.beq (Nat.gcd q (Nat.factorial (q - 1))) 1
+  else if q < 65536 then Nat.beq (Nat.gcd q F1) 1
+  else Nat.blt q (401 * 401) && Nat.beq (Nat.gcd q F2) 1
+
+theorem isPrB_sound {q : ℕ} (h : isPrB q = true) : q.Prime := by
+  unfold isPrB at h
+  split at h
+  · rename_i hq
+    simp only [Bool.and_eq_true, decide_eq_true_eq, Nat.beq_eq] at h
+    exact prime_of_gcd (B := q - 1) h.1 (by
+      have : q - 1 + 1 = q := by omega
+      rw [this]; nlinarith) h.2
+  · split at h
+    · rename_i hq1 hq2
+      have hg : Nat.gcd q (Nat.factorial 255) = 1 := by rw [hF1]; simpa [Nat.beq_eq] using h
+      exact prime_of_gcd (B := 255) (by omega) (by omega) hg
+    · rename_i hq1 hq2
+      simp only [Bool.and_eq_true, Nat.beq_eq, Nat.blt_eq] at h
+      have hg : Nat.gcd q (Nat.factorial 400) = 1 := by rw [hF2]; exact h.2
+      exact prime_of_gcd (B := 400) (by omega) (by omega) hg
+
+theorem isPrB_complete {q : ℕ} (hq : q.Prime) (hl : q < 65536) : isPrB q = true := by
+  have h2 := hq.two_le
+  unfold isPrB
+  by_cases h256 : q < 256
+  · simp only [h256, if_true, Bool.and_eq_true, decide_eq_true_eq, Nat.beq_eq]
+    exact ⟨h2, gcd_of_prime hq (by omega)⟩
+  · simp only [h256, hl, if_true, if_false, Nat.beq_eq]
+    rw [← hF1]; exact gcd_of_prime hq (by omega)
+
+theorem isPrB_iff {q : ℕ} (hl : q < 65536) : isPrB q = true ↔ q.Prime :=
+  ⟨isPrB_sound, fun h => isPrB_complete h hl⟩
+
+/-- Number of primes below `x` (by the test). -/
+def cntB : ℕ → ℕ
+  | 0 => 0
+  | k + 1 => cntB k + if isPrB k then 1 else 0
+
+theorem count_eq_cntB : ∀ x, x ≤ 65536 → Nat.count Nat.Prime x = cntB x
+  | 0, _ => by simp [cntB]
+  | k + 1, hx => by
+    rw [Nat.count_succ, cntB, count_eq_cntB k (by omega)]
+    congr 1
+    by_cases h : k.Prime
+    · simp [h, isPrB_complete h (by omega)]
+    · have : isPrB k = false := by
+        cases e : isPrB k
+        · rfl
+        · exact absurd (isPrB_sound e) h
+      simp [h, this]
+
 
 open OMA.S_oeis_a093504
 
-/-- Trial division from `d` with fuel `f`: `true` only if no divisor `m ≥ d`, `m * m ≤ p`. -/
-def noDiv (p f d : ℕ) : Bool :=
-  Nat.rec (motive := fun _ => ℕ → Bool) (fun _ => false)
-    (fun _ ih d => if p < d * d then true else if p % d = 0 then false else ih (d + 1)) f d
+theorem isPrB_complete' {q : ℕ} (hq : q.Prime) (hl : q < 401 * 401) : isPrB q = true := by
+  by_cases h : q < 65536
+  · exact isPrB_complete hq h
+  · have h2 : Nat.gcd q (Nat.factorial 400) = 1 := gcd_of_prime hq (by omega)
+    rw [hF2] at h2
+    unfold isPrB
+    simp only [show ¬ q < 256 by omega, h, if_false, Bool.and_eq_true, Nat.beq_eq, Nat.blt_eq]
+    exact ⟨by omega, h2⟩
 
-theorem noDiv_succ (p f d : ℕ) : noDiv p (f + 1) d =
-    if p < d * d then true else if p % d = 0 then false else noDiv p f (d + 1) := rfl
+def srch : ℕ → ℕ → ℕ
+  | x, 0 => x
+  | x, f + 1 => if isPrB x then x else srch (x + 1) f
 
-theorem noDiv_sound (p : ℕ) : ∀ f d, noDiv p f d = true → ∀ m, d ≤ m → m * m ≤ p → ¬ m ∣ p := by
-  intro f
-  induction f with
-  | zero => intro d h; exact absurd h (by simp [noDiv])
-  | succ f ih =>
-    intro d h m hdm hmm hdvd
-    rw [noDiv_succ] at h
-    split_ifs at h with h1 h2
-    · have : d * d ≤ m * m := Nat.mul_le_mul hdm hdm
-      omega
-    · rcases Nat.eq_or_lt_of_le hdm with rfl | hlt
-      · exact h2 (Nat.mod_eq_zero_of_dvd hdvd)
-      · exact ih (d + 1) h m hlt hmm hdvd
+theorem srch_spec : ∀ f x, x ≤ srch x f ∧ srch x f ≤ x + f ∧
+    (x + f < 401 * 401 → ∀ y, x ≤ y → y < srch x f → ¬ y.Prime)
+  | 0, x => ⟨le_rfl, le_rfl, fun _ y h1 h2 => absurd h2 (by show ¬ y < x; omega)⟩
+  | f + 1, x => by
+    simp only [srch]
+    split
+    · exact ⟨le_rfl, by omega, fun _ y h1 h2 => absurd h2 (by omega)⟩
+    · rename_i hx
+      obtain ⟨a1, a2, a3⟩ := srch_spec f (x + 1)
+      refine ⟨by omega, by omega, fun hb y h1 h2 => ?_⟩
+      rcases Nat.eq_or_lt_of_le h1 with rfl | h1'
+      · intro hp; exact hx (isPrB_complete' hp (by omega))
+      · exact a3 (by omega) y h1' h2
 
-/-- Trial-division primality test with fuel `f`. -/
-def isPrimeB (f p : ℕ) : Bool := decide (2 ≤ p) && noDiv p f 2
+def bc : ℕ → ℕ
+  | 0 => 2
+  | n + 1 => srch (bc n + (n + 1)) 100
 
-theorem isPrimeB_sound (f p : ℕ) (h : isPrimeB f p = true) : p.Prime := by
-  simp only [isPrimeB, Bool.and_eq_true, decide_eq_true_eq] at h
-  obtain ⟨h2, hnd⟩ := h
-  rw [Nat.prime_def_minFac]
-  refine ⟨h2, ?_⟩
-  by_contra hne
-  have hmf : (Nat.minFac p) ^ 2 ≤ p := Nat.minFac_sq_le_self (by omega) (fun hp => hne (hp.minFac_eq))
-  have h2m : 2 ≤ Nat.minFac p := (Nat.minFac_prime (by omega)).two_le
-  exact noDiv_sound p f 2 hnd (Nat.minFac p) h2m (by nlinarith) (Nat.minFac_dvd p)
+def L : List ℕ := [2, 3, 23, 113]
 
-/-- Trial division from `d`: `true` only when a divisor `d' ≥ d` with `d' * d' ≤ n` is found. -/
-def findDiv (n f d : ℕ) : Bool :=
-  Nat.rec (motive := fun _ => ℕ → Bool) (fun _ => false)
-    (fun _ ih d => if n < d * d then false else if n % d = 0 then true else ih (d + 1)) f d
+def stepOK (k v : ℕ) : Bool :=
+  isPrB v && Nat.blt (v + (k + 1) + 100) (401 * 401) && Nat.blt (v + 1 + 100) (401 * 401) &&
+    isPrB (srch (v + (k + 1)) 100) && isPrB (srch (v + 1) 100) &&
+    (if L.contains v then srch (v + 1) 100 == srch (v + (k + 1)) 100
+     else Nat.blt (srch (v + 1) 100) (srch (v + (k + 1)) 100))
 
-theorem findDiv_succ (n f d : ℕ) : findDiv n (f + 1) d =
-    if n < d * d then false else if n % d = 0 then true else findDiv n f (d + 1) := rfl
+def walk : ℕ → ℕ → ℕ → Bool
+  | _, _, 0 => true
+  | k, v, c + 1 => stepOK k v && walk (k + 1) (srch (v + (k + 1)) 100) c
 
-theorem findDiv_sound (n : ℕ) : ∀ f d, 2 ≤ d → findDiv n f d = true → ¬ n.Prime := by
-  intro f
-  induction f with
-  | zero => intro d _ h; exact absurd h (by simp [findDiv])
-  | succ f ih =>
-    intro d hd h hp
-    rw [findDiv_succ] at h
-    split_ifs at h with h1 h2
-    · have hdvd : d ∣ n := Nat.dvd_of_mod_eq_zero h2
-      have hlt : d < n := by nlinarith
-      rcases hp.eq_one_or_self_of_dvd d hdvd with h3 | h3 <;> omega
-    · exact ih (d + 1) (by omega) h hp
+theorem walk_sound : ∀ c k, walk k (bc k) c = true → ∀ j, j < c → stepOK (k + j) (bc (k + j)) = true
+  | 0, _, _, j, hj => absurd hj (by omega)
+  | c + 1, k, h, j, hj => by
+    have h' : stepOK k (bc k) = true ∧ walk (k + 1) (bc (k + 1)) c = true := by
+      have h2 : (stepOK k (bc k) && walk (k + 1) (bc (k + 1)) c) = true := h
+      simpa only [Bool.and_eq_true] using h2
+    cases j with
+    | zero => simpa using h'.1
+    | succ j =>
+      have := walk_sound c (k + 1) h'.2 j (by omega)
+      rw [show k + (j + 1) = k + 1 + j by omega]; exact this
 
-/-- Every `q` in `[s, s + f)` has a divisor found by trial division. -/
-def gapOK (f s : ℕ) : Bool :=
-  Nat.rec (motive := fun _ => ℕ → Bool) (fun _ => true)
-    (fun _ ih s => findDiv s 400 2 && ih (s + 1)) f s
+theorem hwalk : walk 0 (bc 0) 502 = true := by decide +kernel
 
-theorem gapOK_succ (f s : ℕ) : gapOK (f + 1) s = (findDiv s 400 2 && gapOK f (s + 1)) := rfl
+theorem step (k : ℕ) (hk : k ≤ 501) : stepOK k (bc k) = true := by
+  simpa using walk_sound 502 0 hwalk k (by omega)
 
-theorem gapOK_sound : ∀ f s, gapOK f s = true → ∀ q, s ≤ q → q < s + f → ¬ q.Prime := by
-  intro f
-  induction f with
-  | zero => intro s _ q h1 h2; omega
-  | succ f ih =>
-    intro s h q h1 h2
-    rw [gapOK_succ, Bool.and_eq_true] at h
-    rcases Nat.eq_or_lt_of_le h1 with rfl | hlt
-    · exact findDiv_sound _ 400 2 le_rfl h.1
-    · exact ih (s + 1) h.2 q hlt (by omega)
+theorem b_eq : ∀ n, n ≤ 501 → b n = bc n
+  | 0, _ => rfl
+  | n + 1, hn => by
+    have ih := b_eq n (by omega)
+    have hs := step n (by omega)
+    simp only [stepOK, Bool.and_eq_true, Nat.blt_eq] at hs
+    obtain ⟨⟨⟨⟨⟨_, hb1⟩, _⟩, hw⟩, _⟩, _⟩ := hs
+    obtain ⟨s1, s2, s3⟩ := srch_spec 100 (bc n + (n + 1))
+    have hwP : (bc (n + 1)).Prime := isPrB_sound hw
+    have hmem : bc (n + 1) ∈ {p : ℕ | p.Prime ∧ b n + (n + 1) ≤ p} := ⟨hwP, by rw [ih]; exact s1⟩
+    show sInf {p : ℕ | p.Prime ∧ b n + (n + 1) ≤ p} = bc (n + 1)
+    apply le_antisymm (Nat.sInf_le hmem)
+    apply le_csInf ⟨_, hmem⟩
+    rintro p ⟨hp, hle⟩
+    by_contra hlt
+    have hlt := Nat.lt_of_not_le hlt
+    rw [ih] at hle
+    exact s3 (by omega) p hle hlt hp
 
-/-- Some `q` in `[s, s + f)` passes the primality test. -/
-def anyPrime (f s : ℕ) : Bool :=
-  Nat.rec (motive := fun _ => ℕ → Bool) (fun _ => false)
-    (fun _ ih s => isPrimeB 400 s || ih (s + 1)) f s
+theorem succ_iff (k : ℕ) (hk : k ≤ 500) :
+    Successive (bc k) (bc (k + 1)) ↔ bc k ∈ L := by
+  have hs := step k (by omega)
+  simp only [stepOK, Bool.and_eq_true, Nat.blt_eq] at hs
+  obtain ⟨⟨⟨⟨⟨hv, hb1⟩, hb2⟩, hw⟩, hn⟩, hif⟩ := hs
+  obtain ⟨t1, t2, t3⟩ := srch_spec 100 (bc k + 1)
+  obtain ⟨s1, s2, s3⟩ := srch_spec 100 (bc k + (k + 1))
+  have e : bc (k + 1) = srch (bc k + (k + 1)) 100 := rfl
+  rw [e]
+  by_cases hc : L.contains (bc k) = true
+  · simp only [hc, if_true, beq_iff_eq] at hif
+    refine ⟨fun _ => by simpa using hc, fun _ => ⟨isPrB_sound hv, isPrB_sound hw, by omega, ?_⟩⟩
+    intro r h1 h2
+    exact t3 (by omega) r (by omega) (by rw [hif]; exact h2)
+  · simp only [hc, if_false, Bool.false_eq_true, Nat.blt_eq] at hif
+    constructor
+    · intro hS
+      exact absurd (hS.2.2.2 _ (by omega) hif) (not_not.mpr (isPrB_sound hn))
+    · intro hm; exact absurd (List.contains_iff_mem.mpr hm) hc
 
-theorem anyPrime_succ (f s : ℕ) : anyPrime (f + 1) s = (isPrimeB 400 s || anyPrime f (s + 1)) := rfl
+end OMA.P093504
 
-theorem anyPrime_sound : ∀ f s, anyPrime f s = true → ∃ q, s ≤ q ∧ q < s + f ∧ q.Prime := by
-  intro f
-  induction f with
-  | zero => intro s h; exact absurd h (by simp [anyPrime])
-  | succ f ih =>
-    intro s h
-    rw [anyPrime_succ, Bool.or_eq_true] at h
-    rcases h with h | h
-    · exact ⟨s, le_rfl, by omega, isPrimeB_sound _ _ h⟩
-    · obtain ⟨q, h1, h2, h3⟩ := ih (s + 1) h
-      exact ⟨q, by omega, by omega, h3⟩
-
-/-- `p` is the least prime `≥ s`. -/
-def stepOK (s p : ℕ) : Bool := decide (s ≤ p) && isPrimeB 400 p && gapOK (p - s) s
-
-theorem stepOK_sound (s p : ℕ) (h : stepOK s p = true) : sInf {q : ℕ | q.Prime ∧ s ≤ q} = p := by
-  simp only [stepOK, Bool.and_eq_true, decide_eq_true_eq] at h
-  obtain ⟨⟨hsp, hp⟩, hg⟩ := h
-  have hmem : p ∈ {q : ℕ | q.Prime ∧ s ≤ q} := ⟨isPrimeB_sound _ _ hp, hsp⟩
-  have hle : sInf {q : ℕ | q.Prime ∧ s ≤ q} ≤ p := Nat.sInf_le hmem
-  have hin : sInf {q : ℕ | q.Prime ∧ s ≤ q} ∈ {q : ℕ | q.Prime ∧ s ≤ q} := Nat.sInf_mem ⟨p, hmem⟩
-  rcases Nat.eq_or_lt_of_le hle with h1 | h1
-  · exact h1
-  · exact absurd hin.1 (gapOK_sound _ _ hg _ hin.2 (by omega))
-
-/-- The four indices `k` with `b k`, `b (k + 1)` successive primes, with their values. -/
-def spec (n : ℕ) : ℕ :=
-  if n = 0 then 2 else if n = 1 then 3 else if n = 5 then 23 else if n = 13 then 113 else 0
-
-/-- Index `n`, `cur = b n`, `p = b (n + 1)`: either a prime in `(cur, cur + n]`, or (special `n`)
-`cur = spec n` is prime, `cur < p`, and nothing strictly between is prime. -/
-def extra (n cur p : ℕ) : Bool :=
-  if spec n = 0 then anyPrime n (cur + 1)
-  else decide (cur = spec n) && isPrimeB 400 cur && decide (cur < p) && gapOK (p - (cur + 1)) (cur + 1)
-
-/-- Walk the table: each entry is the least prime `≥ cur + (n + 1)` and passes `extra`. -/
-def walk (L : List ℕ) : ℕ → ℕ → Bool :=
-  List.rec (motive := fun _ => ℕ → ℕ → Bool) (fun _ _ => true)
-    (fun p _ ih n cur => stepOK (cur + (n + 1)) p && extra n cur p && ih (n + 1) p) L
-
-theorem walk_cons (p : ℕ) (L : List ℕ) (n cur : ℕ) :
-    walk (p :: L) n cur = (stepOK (cur + (n + 1)) p && extra n cur p && walk L (n + 1) p) := rfl
-
-/-- What the table certifies at index `k`. -/
-def Good (k : ℕ) : Prop :=
-  stepOK (b k + (k + 1)) (b (k + 1)) = true ∧ extra k (b k) (b (k + 1)) = true
-
-theorem walk_sound : ∀ (L : List ℕ) (n cur : ℕ), walk L n cur = true → b n = cur →
-    (∀ i, n ≤ i → i < n + L.length → Good i) ∧ b (n + L.length) = L.getLastD cur := by
-  intro L
-  induction L with
-  | nil => intro n cur _ hb; exact ⟨fun i h1 h2 => by simp at h2; omega, by simpa using hb⟩
-  | cons p L ih =>
-    intro n cur h hb
-    rw [walk_cons, Bool.and_eq_true, Bool.and_eq_true] at h
-    obtain ⟨⟨hs, he⟩, hw⟩ := h
-    have hbp : b (n + 1) = p := by
-      rw [b, hb]
-      exact stepOK_sound _ _ hs
-    obtain ⟨ih1, ih2⟩ := ih (n + 1) p hw hbp
-    refine ⟨fun i h1 h2 => ?_, ?_⟩
-    · rcases Nat.eq_or_lt_of_le h1 with rfl | hlt
-      · exact ⟨by rw [hb, hbp]; exact hs, by rw [hb, hbp]; exact he⟩
-      · exact ih1 i hlt (by simp at h2; omega)
-    · rw [List.getLastD_cons, ← ih2, List.length_cons]
-      congr 1
-      omega
-def C0 : List ℕ := [3, 5, 11, 17, 23, 29, 37, 47, 59, 71, 83, 97, 113, 127, 149, 167, 191, 211, 233, 257, 281, 307, 331, 359, 389, 419, 449, 479, 509, 541, 577, 613, 647, 683, 719, 757, 797, 839, 881, 929, 971, 1013, 1061, 1109, 1163, 1213, 1277, 1327, 1381, 1433, 1487, 1543, 1597, 1657, 1721, 1777, 1847, 1907, 1973, 2039, 2111, 2179, 2243, 2309, 2377, 2447, 2521, 2591, 2663, 2741, 2819, 2897, 2971, 3049, 3137, 3217, 3299, 3389, 3469, 3557, 3643, 3727, 3821, 3907, 4001, 4091, 4201, 4289, 4391, 4481, 4583, 4679, 4783, 4877, 4973, 5077, 5179, 5279, 5381, 5483]
-def C1 : List ℕ := [5591, 5693, 5801, 5923, 6029, 6143, 6257, 6367, 6481, 6599, 6719, 6833, 6947, 7069, 7187, 7307, 7433, 7559, 7681, 7817, 7949, 8081, 8209, 8353, 8501, 8627, 8761, 8893, 9029, 9161, 9293, 9431, 9587, 9721, 9857, 10007, 10151, 10289, 10429, 10589, 10733, 10883, 11027, 11171, 11317, 11467, 11617, 11777, 11927, 12097, 12251, 12409, 12569, 12739, 12899, 13063, 13229, 13397, 13567, 13729, 13901, 14071, 14243, 14407, 14591, 14759, 14929, 15101, 15271, 15443, 15619, 15791, 15971, 16183, 16361, 16547, 16729, 16921, 17107, 17291, 17477, 17659, 17851, 18041, 18229, 18427, 18617, 18839, 19031, 19231, 19423, 19661, 19861, 20063, 20261, 20477, 20681, 20879, 21089, 21313]
-def C2 : List ℕ := [21517, 21727, 21937, 22147, 22367, 22573, 22783, 22993, 23203, 23417, 23629, 23857, 24071, 24317, 24533, 24749, 24967, 25189, 25409, 25633, 25867, 26099, 26339, 26573, 26801, 27031, 27259, 27487, 27733, 27967, 28201, 28433, 28669, 28909, 29147, 29383, 29629, 29867, 30109, 30367, 30631, 30881, 31139, 31387, 31643, 31891, 32141, 32401, 32653, 32909, 33161, 33413, 33679, 33937, 34211, 34469, 34729, 35023, 35291, 35569, 35831, 36097, 36373, 36637, 36913, 37181, 37463, 37747, 38039, 38317, 38593, 38867, 39157, 39439, 39719, 40009, 40289, 40577, 40867, 41149, 41443, 41729, 42013, 42299, 42589, 42899, 43189, 43481, 43777, 44071, 44371, 44683, 44983, 45281, 45587, 45887, 46187, 46489, 46807, 47111]
-def C3 : List ℕ := [47417, 47737, 48049, 48353, 48661, 48973, 49297, 49613, 49927, 50261, 50581, 50893, 51217, 51539, 51859, 52177, 52501, 52837, 53161, 53503, 53831, 54163, 54493, 54829, 55163, 55501, 55829, 56167, 56501, 56843, 57179, 57527, 57881, 58217, 58567, 58907, 59263, 59611, 59951, 60293, 60637, 61001, 61357, 61703, 62053, 62401, 62753, 63103, 63463, 63823, 64187, 64553, 64919, 65287, 65647, 66029, 66403, 66763, 67129, 67489, 67853, 68219, 68597, 68963, 69337, 69709, 70079, 70451, 70823, 71209, 71593, 71971, 72353, 72727, 73121, 73517, 73897, 74279, 74687, 75079, 75479, 75869, 76253, 76649, 77041, 77431, 77839, 78229, 78623, 79031, 79423, 79817, 80221, 80621, 81017, 81421, 81839, 82237, 82651, 83059]
-def C4 : List ℕ := [83471, 83873, 84299, 84713, 85121, 85531, 85991, 86399, 86813, 87223, 87641, 88069, 88493, 88919, 89363, 89779, 90197, 90617, 91079, 91499, 91921, 92347, 92779, 93229, 93683, 94109, 94541, 94993, 95429, 95869, 96323, 96757, 97213, 97649, 98101, 98543, 98981, 99431, 99871, 100313, 100769, 101221, 101681, 102139, 102587, 103043, 103511, 103963, 104417, 104869, 105323, 105817, 106273, 106727, 107183, 107641, 108107, 108571, 109037, 109507, 109987, 110459, 110923, 111409, 111893, 112361, 112831, 113327, 113797, 114269, 114743, 115223, 115727, 116201, 116681, 117163, 117643, 118127, 118619, 119099, 119591, 120077, 120563, 121061, 121547, 122033, 122527, 123017, 123517, 124021, 124513, 125017, 125527, 126023, 126541, 127037, 127541, 128047, 128549, 129049, 129553]
-
-set_option maxHeartbeats 100000000 in
-/-- The five table chunks pass the walk (checked one after another). -/
-theorem all_ok : walk C0 0 2 = true ∧ walk C1 100 5483 = true ∧ walk C2 200 21313 = true ∧
-    walk C3 300 47111 = true ∧ walk C4 400 83059 = true := by
-  refine ⟨?_, ?_, ?_, ?_, ?_⟩ <;> decide +kernel
-
-theorem good_all (k : ℕ) (hk : k ≤ 500) : Good k := by
-  have e0 : b 0 = 2 := by rw [b]
-  have h0 := walk_sound C0 0 2 all_ok.1 e0
-  have l0 : C0.length = 100 := by decide
-  have e1 : b 100 = 5483 := by have := h0.2; rwa [l0, show C0.getLastD 2 = 5483 by decide] at this
-  have h1 := walk_sound C1 100 5483 all_ok.2.1 e1
-  have l1 : C1.length = 100 := by decide
-  have e2 : b 200 = 21313 := by have := h1.2; rwa [l1, show C1.getLastD 5483 = 21313 by decide] at this
-  have h2 := walk_sound C2 200 21313 all_ok.2.2.1 e2
-  have l2 : C2.length = 100 := by decide
-  have e3 : b 300 = 47111 := by have := h2.2; rwa [l2, show C2.getLastD 21313 = 47111 by decide] at this
-  have h3 := walk_sound C3 300 47111 all_ok.2.2.2.1 e3
-  have l3 : C3.length = 100 := by decide
-  have e4 : b 400 = 83059 := by have := h3.2; rwa [l3, show C3.getLastD 47111 = 83059 by decide] at this
-  have h4 := walk_sound C4 400 83059 all_ok.2.2.2.2 e4
-  have l4 : C4.length = 101 := by decide
-  rcases Nat.lt_or_ge k 100 with c | c
-  · exact h0.1 k (by omega) (by rw [l0]; omega)
-  rcases Nat.lt_or_ge k 200 with c' | c'
-  · exact h1.1 k c (by rw [l1]; omega)
-  rcases Nat.lt_or_ge k 300 with c'' | c''
-  · exact h2.1 k c' (by rw [l2]; omega)
-  rcases Nat.lt_or_ge k 400 with c''' | c'''
-  · exact h3.1 k c'' (by rw [l3]; omega)
-  · exact h4.1 k c''' (by rw [l4]; omega)
-
-theorem special (k : ℕ) (hk : k ≤ 500) (h0 : spec k ≠ 0) :
-    b k = spec k ∧ Successive (b k) (b (k + 1)) := by
-  obtain ⟨hst, hex⟩ := good_all k hk
-  unfold extra at hex
-  rw [if_neg h0] at hex
-  simp only [stepOK, Bool.and_eq_true, decide_eq_true_eq] at hex hst
-  obtain ⟨⟨⟨hc, hpc⟩, hlt⟩, hg⟩ := hex
-  obtain ⟨⟨_, hpp⟩, _⟩ := hst
-  exact ⟨hc, isPrimeB_sound _ _ hpc, isPrimeB_sound _ _ hpp, hlt,
-    fun r h1 h2 => gapOK_sound _ _ hg r (by omega) (by omega)⟩
-
-theorem H1_holds : ∀ x : ℕ,
-    (∃ k : ℕ, k ≤ 500 ∧ b k = x ∧ Successive (b k) (b (k + 1))) ↔ x ∈ ({2, 3, 23, 113} : Set ℕ) := by
+theorem OMA.solution : OMA.R_oeis_a093504_R1.H1 := by
   intro x
   constructor
-  · rintro ⟨k, hk, rfl, hs⟩
-    obtain ⟨hst, hex⟩ := good_all k hk
-    simp only [stepOK, Bool.and_eq_true, decide_eq_true_eq] at hst
-    unfold extra at hex
-    split_ifs at hex with h0
-    · obtain ⟨q, hq1, hq2, hq⟩ := anyPrime_sound _ _ hex
-      exact absurd hq (hs.2.2.2 q (by omega) (by omega))
-    · rw [(special k hk h0).1]
-      unfold spec at h0 ⊢
-      split_ifs at h0 ⊢ <;> simp_all
+  · rintro ⟨k, hk, rfl, hS⟩
+    rw [OMA.P093504.b_eq k (by omega), OMA.P093504.b_eq (k + 1) (by omega)] at *
+    have := (OMA.P093504.succ_iff k hk).1 hS
+    simpa [OMA.P093504.L] using this
   · intro hx
+    have key : ∀ k, k ≤ 500 → OMA.P093504.bc k = x → OMA.P093504.bc k ∈ OMA.P093504.L →
+        ∃ k : ℕ, k ≤ 500 ∧ OMA.S_oeis_a093504.b k = x ∧
+          OMA.S_oeis_a093504.Successive (OMA.S_oeis_a093504.b k) (OMA.S_oeis_a093504.b (k + 1)) := by
+      intro k hk h1 h2
+      refine ⟨k, hk, by rw [OMA.P093504.b_eq k (by omega)]; exact h1, ?_⟩
+      rw [OMA.P093504.b_eq k (by omega), OMA.P093504.b_eq (k + 1) (by omega)]
+      exact (OMA.P093504.succ_iff k hk).2 h2
     simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at hx
     rcases hx with rfl | rfl | rfl | rfl
-    · exact ⟨0, by norm_num, (special 0 (by norm_num) (by decide)).1, (special 0 (by norm_num) (by decide)).2⟩
-    · exact ⟨1, by norm_num, (special 1 (by norm_num) (by decide)).1, (special 1 (by norm_num) (by decide)).2⟩
-    · exact ⟨5, by norm_num, (special 5 (by norm_num) (by decide)).1, (special 5 (by norm_num) (by decide)).2⟩
-    · exact ⟨13, by norm_num, (special 13 (by norm_num) (by decide)).1, (special 13 (by norm_num) (by decide)).2⟩
-
-end OMA.F1A093504
-
-theorem OMA.solution : OMA.R_oeis_a093504_R1.H1 := OMA.F1A093504.H1_holds
+    · exact key 0 (by norm_num) (by decide +kernel) (by decide +kernel)
+    · exact key 1 (by norm_num) (by decide +kernel) (by decide +kernel)
+    · exact key 5 (by norm_num) (by decide +kernel) (by decide +kernel)
+    · exact key 13 (by norm_num) (by decide +kernel) (by decide +kernel)

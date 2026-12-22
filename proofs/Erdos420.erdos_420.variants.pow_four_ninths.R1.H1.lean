@@ -28,13 +28,13 @@ theorem prod_eq (n h : ℕ) : ∏ i ∈ range h, (n + i + 1) = (n + h).choose h 
 
 theorem core (n h : ℕ) :
     ∑ i ∈ range h, ∑ p ∈ (range (h + 1)).filter Nat.Prime,
-        ((n + i + 1).factorization p : ℝ) * Real.log p ≤
-      Real.log (h.factorial : ℝ) +
-        (((range (h + 1)).filter Nat.Prime).card : ℝ) * Real.log ((n + h : ℕ) : ℝ) := by
+        ((n + i + 1).factorization p : ℝ) * log p ≤
+      log (h.factorial : ℝ) +
+        (((range (h + 1)).filter Nat.Prime).card : ℝ) * log ((n + h : ℕ) : ℝ) := by
   rw [Finset.sum_comm]
-  have hfac : ∀ p : ℕ, ∑ i ∈ range h, ((n + i + 1).factorization p : ℝ) * Real.log p =
-      (((n + h).choose h).factorization p : ℝ) * Real.log p +
-        ((h.factorial).factorization p : ℝ) * Real.log p := by
+  have hfac : ∀ p : ℕ, ∑ i ∈ range h, ((n + i + 1).factorization p : ℝ) * log p =
+      (((n + h).choose h).factorization p : ℝ) * log p +
+        ((h.factorial).factorization p : ℝ) * log p := by
     intro p
     have h1 : (∏ i ∈ range h, (n + i + 1)).factorization p =
         ∑ i ∈ range h, (n + i + 1).factorization p := by
@@ -52,7 +52,7 @@ theorem core (n h : ℕ) :
   rw [Finset.sum_add_distrib, add_comm]
   apply add_le_add
   · -- the factorial part
-    rw [Real.log_nat_eq_sum_factorization, Finsupp.sum]
+    rw [log_nat_eq_sum_factorization, Finsupp.sum]
     refine (Finset.sum_subset ?_ ?_).ge
     · intro p hp
       rw [Nat.support_factorization] at hp
@@ -67,11 +67,11 @@ theorem core (n h : ℕ) :
       simp
   · -- the binomial part
     have hb : ∀ p ∈ (range (h + 1)).filter Nat.Prime,
-        (((n + h).choose h).factorization p : ℝ) * Real.log p ≤ Real.log ((n + h : ℕ) : ℝ) := by
+        (((n + h).choose h).factorization p : ℝ) * log p ≤ log ((n + h : ℕ) : ℝ) := by
       intro p hp
       have hpp : p.Prime := (Finset.mem_filter.1 hp).2
       have hppos : (0 : ℝ) < p := by exact_mod_cast hpp.pos
-      have hlogp : 0 ≤ Real.log (p : ℝ) := Real.log_natCast_nonneg p
+      have hlogp : 0 ≤ log (p : ℝ) := log_natCast_nonneg p
       have h1 : (((n + h).choose h).factorization p : ℝ) ≤ (Nat.log p (n + h) : ℝ) := by
         exact_mod_cast Nat.factorization_choose_le_log
       have hnh : n + h ≠ 0 := by
@@ -80,14 +80,14 @@ theorem core (n h : ℕ) :
         omega
       have h2 : ((p : ℝ) ^ Nat.log p (n + h)) ≤ ((n + h : ℕ) : ℝ) := by
         exact_mod_cast Nat.pow_log_le_self p hnh
-      have h3 := Real.log_le_log (pow_pos hppos _) h2
-      rw [Real.log_pow] at h3
+      have h3 := log_le_log (pow_pos hppos _) h2
+      rw [log_pow] at h3
       exact (mul_le_mul_of_nonneg_right h1 hlogp).trans h3
     calc ∑ p ∈ (range (h + 1)).filter Nat.Prime,
-          (((n + h).choose h).factorization p : ℝ) * Real.log p
-        ≤ ∑ _p ∈ (range (h + 1)).filter Nat.Prime, Real.log ((n + h : ℕ) : ℝ) :=
+          (((n + h).choose h).factorization p : ℝ) * log p
+        ≤ ∑ _p ∈ (range (h + 1)).filter Nat.Prime, log ((n + h : ℕ) : ℝ) :=
           Finset.sum_le_sum hb
-      _ = (((range (h + 1)).filter Nat.Prime).card : ℝ) * Real.log ((n + h : ℕ) : ℝ) := by
+      _ = (((range (h + 1)).filter Nat.Prime).card : ℝ) * log ((n + h : ℕ) : ℝ) := by
           rw [Finset.sum_const, nsmul_eq_mul]
 
 end OMA
@@ -102,11 +102,11 @@ theorem OMA.solution : OMA.R_Erdos420_erdos_420_variants_pow_four_ninths_R1.H1 :
     (tendsto_natCast_atTop_atTop (R := ℝ)).comp (tendsto_nat_floor_atTop.comp hY)
   have hpi : ∀ᶠ n : ℕ in Filter.atTop,
       (Nat.primeCounting ⌊((⌊(n : ℝ) ^ ((4 : ℝ) / 9)⌋₊ : ℕ) : ℝ)⌋₊ : ℝ) ≤
-        (Real.log 4 + 1) * ((⌊(n : ℝ) ^ ((4 : ℝ) / 9)⌋₊ : ℕ) : ℝ) /
-          Real.log ((⌊(n : ℝ) ^ ((4 : ℝ) / 9)⌋₊ : ℕ) : ℝ) :=
+        (log 4 + 1) * ((⌊(n : ℝ) ^ ((4 : ℝ) / 9)⌋₊ : ℕ) : ℝ) /
+          log ((⌊(n : ℝ) ^ ((4 : ℝ) / 9)⌋₊ : ℕ) : ℝ) :=
     hX.eventually (Chebyshev.eventually_primeCounting_le one_pos)
-  have hlogn : ∀ᶠ n : ℕ in Filter.atTop, max (15 / η) (9 * Real.log 2) ≤ Real.log (n : ℝ) :=
-    (Real.tendsto_log_atTop.comp (tendsto_natCast_atTop_atTop (R := ℝ))).eventually_ge_atTop _
+  have hlogn : ∀ᶠ n : ℕ in Filter.atTop, max (15 / η) (9 * log 2) ≤ log (n : ℝ) :=
+    (tendsto_log_atTop.comp (tendsto_natCast_atTop_atTop (R := ℝ))).eventually_ge_atTop _
   filter_upwards [hpi, hlogn, hY.eventually_ge_atTop 2, Filter.eventually_ge_atTop 2]
     with n hpi hlogn hy2 hn2
   intro h
@@ -118,39 +118,39 @@ theorem OMA.solution : OMA.R_Erdos420_erdos_420_variants_pow_four_ninths_R1.H1 :
   have hhle : (h : ℝ) ≤ (n : ℝ) ^ ((4 : ℝ) / 9) := by rw [hdef]; exact Nat.floor_le hy0
   have hhgt : (n : ℝ) ^ ((4 : ℝ) / 9) < (h : ℝ) + 1 := by rw [hdef]; exact Nat.lt_floor_add_one _
   clear_value h
-  have hL1 : 15 / η ≤ Real.log (n : ℝ) := (le_max_left _ _).trans hlogn
-  have hL2 : 9 * Real.log 2 ≤ Real.log (n : ℝ) := (le_max_right _ _).trans hlogn
-  have hlog2 : 0 < Real.log 2 := Real.log_pos (by norm_num)
-  have hlogn_pos : 0 < Real.log (n : ℝ) := by linarith
-  have hlogy : Real.log ((n : ℝ) ^ ((4 : ℝ) / 9)) = 4 / 9 * Real.log (n : ℝ) :=
-    Real.log_rpow hnpos _
+  have hL1 : 15 / η ≤ log (n : ℝ) := (le_max_left _ _).trans hlogn
+  have hL2 : 9 * log 2 ≤ log (n : ℝ) := (le_max_right _ _).trans hlogn
+  have hlog2 : 0 < log 2 := log_pos (by norm_num)
+  have hlogn_pos : 0 < log (n : ℝ) := by linarith
+  have hlogy : log ((n : ℝ) ^ ((4 : ℝ) / 9)) = 4 / 9 * log (n : ℝ) :=
+    log_rpow hnpos _
   have hh1 : (1 : ℝ) ≤ h := by linarith
   have hhpos : (0 : ℝ) < h := by linarith
   -- `log h ≤ (4/9) log n` and `log h ≥ (1/3) log n`
-  have hlogh_le : Real.log (h : ℝ) ≤ 4 / 9 * Real.log (n : ℝ) := by
+  have hlogh_le : log (h : ℝ) ≤ 4 / 9 * log (n : ℝ) := by
     rw [← hlogy]
-    exact Real.log_le_log hhpos hhle
-  have hlogh_ge : 1 / 3 * Real.log (n : ℝ) ≤ Real.log (h : ℝ) := by
+    exact log_le_log hhpos hhle
+  have hlogh_ge : 1 / 3 * log (n : ℝ) ≤ log (h : ℝ) := by
     have h1 : (n : ℝ) ^ ((4 : ℝ) / 9) ≤ 2 * (h : ℝ) := by linarith
-    have h2 := Real.log_le_log (by linarith : (0 : ℝ) < (n : ℝ) ^ ((4 : ℝ) / 9)) h1
-    rw [hlogy, Real.log_mul (by norm_num) hhpos.ne'] at h2
+    have h2 := log_le_log (by linarith : (0 : ℝ) < (n : ℝ) ^ ((4 : ℝ) / 9)) h1
+    rw [hlogy, log_mul (by norm_num) hhpos.ne'] at h2
     linarith
-  have hlogh_pos : 0 < Real.log (h : ℝ) := by linarith
+  have hlogh_pos : 0 < log (h : ℝ) := by linarith
   -- `h ≤ n`
   have hyn : (n : ℝ) ^ ((4 : ℝ) / 9) ≤ n := by
     calc (n : ℝ) ^ ((4 : ℝ) / 9) ≤ (n : ℝ) ^ (1 : ℝ) :=
-          Real.rpow_le_rpow_of_exponent_le (by linarith) (by norm_num)
-      _ = n := Real.rpow_one _
-  have hlognh : Real.log ((n + h : ℕ) : ℝ) ≤ 2 * Real.log (n : ℝ) := by
+          rpow_le_rpow_of_exponent_le (by linarith) (by norm_num)
+      _ = n := rpow_one _
+  have hlognh : log ((n + h : ℕ) : ℝ) ≤ 2 * log (n : ℝ) := by
     have h1 : ((n + h : ℕ) : ℝ) ≤ 2 * (n : ℝ) := by push_cast; linarith
-    have h2 := Real.log_le_log (by push_cast; linarith : (0 : ℝ) < ((n + h : ℕ) : ℝ)) h1
-    rw [Real.log_mul (by norm_num) hnpos.ne'] at h2
+    have h2 := log_le_log (by push_cast; linarith : (0 : ℝ) < ((n + h : ℕ) : ℝ)) h1
+    rw [log_mul (by norm_num) hnpos.ne'] at h2
     linarith
   -- restrict the inner sums to the primes up to `h`
   have hinner : ∀ i ∈ range h,
       ∑ p ∈ (n + i + 1).primeFactors.filter (fun p : ℕ => (p : ℝ) ≤ (n : ℝ) ^ ((4 : ℝ) / 9)),
-        ((n + i + 1).factorization p : ℝ) * Real.log p =
-      ∑ p ∈ (range (h + 1)).filter Nat.Prime, ((n + i + 1).factorization p : ℝ) * Real.log p := by
+        ((n + i + 1).factorization p : ℝ) * log p =
+      ∑ p ∈ (range (h + 1)).filter Nat.Prime, ((n + i + 1).factorization p : ℝ) * log p := by
     intro i _
     apply Finset.sum_subset
     · intro p hp
@@ -179,54 +179,54 @@ theorem OMA.solution : OMA.R_Erdos420_erdos_420_variants_pow_four_ninths_R1.H1 :
   rw [Finset.sum_congr rfl hinner]
   refine (OMA.core n h).trans ?_
   -- the factorial term
-  have hfact : Real.log (h.factorial : ℝ) ≤ 4 / 9 * (h : ℝ) * Real.log (n : ℝ) := by
+  have hfact : log (h.factorial : ℝ) ≤ 4 / 9 * (h : ℝ) * log (n : ℝ) := by
     have h1 : (h.factorial : ℝ) ≤ (h : ℝ) ^ h := by exact_mod_cast Nat.factorial_le_pow h
-    have h2 := Real.log_le_log (by exact_mod_cast Nat.factorial_pos h) h1
-    rw [Real.log_pow] at h2
-    have h3 : (h : ℝ) * Real.log (h : ℝ) ≤ (h : ℝ) * (4 / 9 * Real.log (n : ℝ)) :=
+    have h2 := log_le_log (by exact_mod_cast Nat.factorial_pos h) h1
+    rw [log_pow] at h2
+    have h3 : (h : ℝ) * log (h : ℝ) ≤ (h : ℝ) * (4 / 9 * log (n : ℝ)) :=
       mul_le_mul_of_nonneg_left hlogh_le hhpos.le
     linarith
   -- the prime counting term
   have hcard : ((range (h + 1)).filter Nat.Prime).card = Nat.primeCounting h := by
     rw [Nat.primeCounting, Nat.primeCounting', Nat.count_eq_card_filter_range]
-  have hlog4 : Real.log 4 + 1 ≤ 5 / 2 := by
-    have h4 : Real.log 4 = 2 * Real.log 2 := by
-      rw [show (4 : ℝ) = 2 ^ 2 by norm_num, Real.log_pow]
+  have hlog4 : log 4 + 1 ≤ 5 / 2 := by
+    have h4 : log 4 = 2 * log 2 := by
+      rw [show (4 : ℝ) = 2 ^ 2 by norm_num, log_pow]
       norm_num
-    have := Real.log_two_lt_d9
+    have := log_two_lt_d9
     linarith
-  have hpi2 : (Nat.primeCounting h : ℝ) * Real.log ((n + h : ℕ) : ℝ) ≤ 15 * (h : ℝ) := by
-    have h1 : (Nat.primeCounting h : ℝ) ≤ 5 / 2 * (h : ℝ) / (1 / 3 * Real.log (n : ℝ)) := by
+  have hpi2 : (Nat.primeCounting h : ℝ) * log ((n + h : ℕ) : ℝ) ≤ 15 * (h : ℝ) := by
+    have h1 : (Nat.primeCounting h : ℝ) ≤ 5 / 2 * (h : ℝ) / (1 / 3 * log (n : ℝ)) := by
       refine hpi.trans ?_
       rw [div_le_div_iff₀ hlogh_pos (by linarith)]
-      have ha : (Real.log 4 + 1) * (h : ℝ) ≤ 5 / 2 * (h : ℝ) :=
+      have ha : (log 4 + 1) * (h : ℝ) ≤ 5 / 2 * (h : ℝ) :=
         mul_le_mul_of_nonneg_right hlog4 hhpos.le
-      have hb : 0 ≤ (Real.log 4 + 1) * (h : ℝ) := by
-        have : 0 ≤ Real.log 4 := Real.log_nonneg (by norm_num)
+      have hb : 0 ≤ (log 4 + 1) * (h : ℝ) := by
+        have : 0 ≤ log 4 := log_nonneg (by norm_num)
         positivity
-      calc (Real.log 4 + 1) * (h : ℝ) * (1 / 3 * Real.log (n : ℝ))
-          ≤ (Real.log 4 + 1) * (h : ℝ) * Real.log (h : ℝ) :=
+      calc (log 4 + 1) * (h : ℝ) * (1 / 3 * log (n : ℝ))
+          ≤ (log 4 + 1) * (h : ℝ) * log (h : ℝ) :=
             mul_le_mul_of_nonneg_left hlogh_ge hb
-        _ ≤ 5 / 2 * (h : ℝ) * Real.log (h : ℝ) :=
+        _ ≤ 5 / 2 * (h : ℝ) * log (h : ℝ) :=
             mul_le_mul_of_nonneg_right ha hlogh_pos.le
-    have h2 : 5 / 2 * (h : ℝ) / (1 / 3 * Real.log (n : ℝ)) * (2 * Real.log (n : ℝ)) =
+    have h2 : 5 / 2 * (h : ℝ) / (1 / 3 * log (n : ℝ)) * (2 * log (n : ℝ)) =
         15 * (h : ℝ) := by
       field_simp
       ring
     have hpc0 : (0 : ℝ) ≤ Nat.primeCounting h := Nat.cast_nonneg _
-    calc (Nat.primeCounting h : ℝ) * Real.log ((n + h : ℕ) : ℝ)
-        ≤ (Nat.primeCounting h : ℝ) * (2 * Real.log (n : ℝ)) :=
+    calc (Nat.primeCounting h : ℝ) * log ((n + h : ℕ) : ℝ)
+        ≤ (Nat.primeCounting h : ℝ) * (2 * log (n : ℝ)) :=
           mul_le_mul_of_nonneg_left hlognh hpc0
-      _ ≤ 5 / 2 * (h : ℝ) / (1 / 3 * Real.log (n : ℝ)) * (2 * Real.log (n : ℝ)) :=
+      _ ≤ 5 / 2 * (h : ℝ) / (1 / 3 * log (n : ℝ)) * (2 * log (n : ℝ)) :=
           mul_le_mul_of_nonneg_right h1 (by linarith)
       _ = 15 * (h : ℝ) := h2
-  have h15 : 15 * (h : ℝ) ≤ η * (h : ℝ) * Real.log (n : ℝ) := by
-    have h1 : 15 ≤ η * Real.log (n : ℝ) := by
+  have h15 : 15 * (h : ℝ) ≤ η * (h : ℝ) * log (n : ℝ) := by
+    have h1 : 15 ≤ η * log (n : ℝ) := by
       have := mul_le_mul_of_nonneg_left hL1 hη.le
       rwa [mul_div_cancel₀ _ hη.ne'] at this
     nlinarith
   rw [hcard]
-  have hsplit : (4 / 9 + η) * (h : ℝ) * Real.log (n : ℝ) =
-      4 / 9 * (h : ℝ) * Real.log (n : ℝ) + η * (h : ℝ) * Real.log (n : ℝ) := by ring
+  have hsplit : (4 / 9 + η) * (h : ℝ) * log (n : ℝ) =
+      4 / 9 * (h : ℝ) * log (n : ℝ) + η * (h : ℝ) * log (n : ℝ) := by ring
   rw [hsplit]
   linarith

@@ -1,290 +1,231 @@
 import OMAStatements.S_mo_379594
 import Mathlib
-
-namespace OMA.P_mo_379594
-
 open OMA.S_mo_379594
 
-abbrev Pt := ℕ → ℕ
+def L2Cone (p : List ℕ) (k : ℕ) : Set (ℕ → ℕ) :=
+  {x | (∀ i (hi : i < p.length), x i = p[i]) ∧ k ≤ x p.length}
 
-/-- `x` extends the finite sequence `p`. -/
-def Ext (p : List ℕ) (x : Pt) : Prop := ∀ j < p.length, x j = p.getD j 0
+def L2B (p : List ℕ) (k : ℕ) : Set (ℕ → ℕ) := (L2Cone p k)ᶜ
 
-/-- Basic set: the points that do not extend `p`, or whose next value is `< k`. -/
-def Bs (p : List ℕ) (k : ℕ) : Set Pt := {x | ¬ Ext p x ∨ x p.length < k}
+def L2A : Set (Set (ℕ → ℕ)) :=
+  {S | ∀ x ∈ S, ∃ p k, x ∈ L2B p k ∧ L2B p k ⊆ S}
 
-/-- The family: all unions of basic sets. -/
-def Fam : Set (Set Pt) := {S | ∃ T : Set (List ℕ × ℕ), S = ⋃ t ∈ T, Bs t.1 t.2}
+lemma L2_D (p q : List ℕ) (hpq : p ≠ q) : ∃ M : ℕ, ∀ k k', M ≤ k → M ≤ k' →
+    ∀ z, z ∈ L2Cone p k → z ∉ L2Cone q k' := by
+  refine ⟨q.getD p.length 0 + p.getD q.length 0 + 1, ?_⟩
+  intro k k' hk hk' z ⟨hzp, hkz⟩ ⟨hzq, hk'z⟩
+  rcases lt_trichotomy p.length q.length with h | h | h
+  · have := hzq p.length h
+    rw [List.getD_eq_getElem _ _ h] at hk
+    omega
+  · exact hpq (List.ext_getElem h (fun i h1 h2 => by rw [← hzp i h1, hzq i h2]))
+  · have := hzp q.length h
+    rw [List.getD_eq_getElem _ _ h] at hk'
+    omega
 
-theorem bs_mem (p : List ℕ) (k : ℕ) : Bs p k ∈ Fam :=
-  ⟨{(p, k)}, by simp⟩
-
-theorem bs_mono {p : List ℕ} {k k' : ℕ} (h : k ≤ k') : Bs p k ⊆ Bs p k' := by
-  rintro x (hx | hx)
-  · exact Or.inl hx
-  · exact Or.inr (lt_of_lt_of_le hx h)
-
-theorem not_mem_bs {p : List ℕ} {k : ℕ} {x : Pt} : x ∉ Bs p k ↔ Ext p x ∧ k ≤ x p.length := by
-  simp only [Bs, Set.mem_setOf_eq, not_or, not_not, not_lt]
-
-theorem union_closed (S : Set (Set Pt)) (hS : S ⊆ Fam) : ⋃₀ S ∈ Fam := by
-  refine ⟨{t | ∃ s ∈ S, Bs t.1 t.2 ⊆ s}, ?_⟩
-  ext x
-  simp only [Set.mem_sUnion, Set.mem_iUnion, Set.mem_setOf_eq, exists_prop]
-  constructor
-  · rintro ⟨s, hs, hx⟩
-    obtain ⟨T, hT⟩ := hS hs
-    rw [hT] at hx
-    simp only [Set.mem_iUnion, exists_prop] at hx
-    obtain ⟨t, ht, hxt⟩ := hx
-    refine ⟨t, ⟨s, hs, ?_⟩, hxt⟩
-    rw [hT]
-    exact Set.subset_biUnion_of_mem (u := fun t : List ℕ × ℕ => Bs t.1 t.2) ht
-  · rintro ⟨t, ⟨s, hs, hts⟩, hxt⟩
-    exact ⟨s, hs, hts hxt⟩
-
-theorem cover_range (p : List ℕ) : ⋃₀ Set.range (Bs p) = Set.univ := by
-  refine Set.eq_univ_of_forall fun x => ?_
-  exact ⟨Bs p (x p.length + 1), ⟨_, rfl⟩, Or.inr (Nat.lt_succ_self _)⟩
-
-/-! ### ONE wins -/
-
-open Classical in
-/-- The next value of ONE's branch: the least bound for TWO's finite answer. -/
-noncomputable def dec (p : List ℕ) (V : Set (Set Pt)) : ℕ :=
-  if h : ∃ K, ∀ s ∈ V, s ⊆ Bs p K then Nat.find h else 0
-
-/-- ONE's branch after the answers `l`. -/
-noncomputable def pre (l : List (Set (Set Pt))) : List ℕ :=
-  l.foldl (fun p V => p ++ [dec p V]) []
-
-theorem pre_append (l : List (Set (Set Pt))) (V : Set (Set Pt)) :
-    pre (l ++ [V]) = pre l ++ [dec (pre l) V] := by
-  simp [pre, List.foldl_append]
-
-theorem pre_length (l : List (Set (Set Pt))) : (pre l).length = l.length := by
-  induction l using List.reverseRecOn with
-  | nil => rfl
-  | append_singleton l V ih => simp [pre_append, ih]
-
-/-- ONE's strategy. -/
-noncomputable def strat (l : List (Set (Set Pt))) : Set (Set Pt) := Set.range (Bs (pre l))
-
-theorem finite_bound (p : List ℕ) (V : Set (Set Pt)) (hV : V.Finite)
-    (hsub : V ⊆ Set.range (Bs p)) : ∃ K, ∀ s ∈ V, s ⊆ Bs p K := by
+lemma L2_L (S : Set (List ℕ × ℕ)) (hS : ∀ x : ℕ → ℕ, ∃ pk ∈ S, x ∈ L2B pk.1 pk.2) :
+    (∃ a ∈ S, ∃ b ∈ S, ∀ z, z ∈ L2Cone a.1 a.2 → z ∉ L2Cone b.1 b.2) ∨
+      ∃ p, ∀ m, ∃ k, m ≤ k ∧ (p, k) ∈ S := by
+  by_contra hcon
+  push_neg at hcon
+  obtain ⟨h1, h2⟩ := hcon
+  have key : ∀ i, ∃ M, ∀ p k, (p, k) ∈ S → p.length = i → k ≤ M := by
+    intro i
+    by_cases e : ∃ q k0, (q, k0) ∈ S ∧ q.length = i
+    · obtain ⟨q, k0, hq, hl⟩ := e
+      obtain ⟨m, hm⟩ := h2 q
+      refine ⟨m, fun p k hp hpl => ?_⟩
+      obtain ⟨z, hz1, hz2⟩ := h1 _ hp _ hq
+      have hpq : p = q := List.ext_getElem (by omega) (fun j a b => by
+        rw [← hz1.1 j a, hz2.1 j b])
+      subst hpq
+      by_contra hk
+      exact hm k (by omega) hp
+    · exact ⟨0, fun p k hp hpl => absurd ⟨p, k, hp, hpl⟩ e⟩
+  choose M hM using key
   classical
-  let kf : Set Pt → ℕ := fun s => if h : ∃ k, Bs p k = s then Nat.find h else 0
-  obtain ⟨K, hK⟩ := (hV.image kf).bddAbove
-  refine ⟨K, fun s hs => ?_⟩
-  have h : ∃ k, Bs p k = s := hsub hs
-  have hks : Bs p (kf s) = s := by
-    simp only [kf, dif_pos h]
-    exact Nat.find_spec h
-  rw [← hks]
-  exact bs_mono (hK ⟨s, hs, rfl⟩)
+  let x : ℕ → ℕ := fun i =>
+    if h : ∃ p k, (p, k) ∈ S ∧ i < p.length then (Classical.choose h).getD i 0 else M i
+  have hx : ∀ pk ∈ S, x ∈ L2Cone pk.1 pk.2 := by
+    rintro ⟨p, k⟩ hp
+    constructor
+    · intro i hi
+      have h : ∃ p k, (p, k) ∈ S ∧ i < p.length := ⟨p, k, hp, hi⟩
+      show (if h : ∃ p k, (p, k) ∈ S ∧ i < p.length then (Classical.choose h).getD i 0 else M i) = _
+      rw [dif_pos h]
+      obtain ⟨k', hp', hi'⟩ := Classical.choose_spec h
+      obtain ⟨z, hz1, hz2⟩ := h1 _ hp _ hp'
+      rw [List.getD_eq_getElem _ _ hi', ← hz2.1 i hi', hz1.1 i hi]
+    · show k ≤ (if h : ∃ p' k', (p', k') ∈ S ∧ p.length < p'.length then
+        (Classical.choose h).getD p.length 0 else M p.length)
+      by_cases h : ∃ p' k', (p', k') ∈ S ∧ p.length < p'.length
+      · rw [dif_pos h]
+        obtain ⟨k', hp', hi'⟩ := Classical.choose_spec h
+        obtain ⟨z, hz1, hz2⟩ := h1 _ hp _ hp'
+        rw [List.getD_eq_getElem _ _ hi', ← hz2.1 _ hi']
+        exact hz1.2
+      · rw [dif_neg h]
+        exact hM p.length p k hp rfl
+  obtain ⟨pk, hpk, hxB⟩ := hS x
+  exact hxB (hx pk hpk)
 
-theorem oneWins : OneWins Fam := by
+lemma L2_closed : ∀ T : Set (Set (ℕ → ℕ)), T ⊆ L2A → ⋃₀ T ∈ L2A := by
+  intro T hT x ⟨W, hW, hxW⟩
+  obtain ⟨p, k, h1, h2⟩ := hT hW x hxW
+  exact ⟨p, k, h1, h2.trans (Set.subset_sUnion_of_mem hW)⟩
+
+lemma L2_sfin : SFin L2A := by
+  intro U hU
   classical
-  refine ⟨strat, fun l => ⟨?_, cover_range _⟩, ?_⟩
-  · rintro s ⟨k, rfl⟩
-    exact bs_mem _ _
-  intro V hV hcov
-  let P : ℕ → List ℕ := fun n => pre ((List.range n).map V)
-  have hPs : ∀ n, P (n + 1) = P n ++ [dec (P n) (V n)] := by
-    intro n
-    simp only [P, List.range_succ, List.map_append, List.map_cons, List.map_nil, pre_append]
-  have hPl : ∀ n, (P n).length = n := by
-    intro n
-    simp [P, pre_length]
-  let y : Pt := fun j => dec (P j) (V j)
-  have hext : ∀ n, Ext (P n) y := by
-    intro n
-    induction n with
-    | zero => intro j hj; simp [hPl] at hj
-    | succ n ih =>
-      intro j hj
-      rw [hPl] at hj
-      rw [hPs]
-      rcases Nat.lt_succ_iff_lt_or_eq.mp hj with hj | rfl
-      · rw [List.getD_append _ _ _ _ (by rw [hPl]; exact hj)]
-        exact ih j (by rw [hPl]; exact hj)
-      · rw [List.getD_append_right _ _ _ _ (by rw [hPl])]
-        simp [hPl, y]
-  have hy : y ∈ ⋃₀ (⋃ n, V n) := by rw [hcov]; trivial
-  obtain ⟨s, hs, hys⟩ := hy
-  obtain ⟨n, hsn⟩ := Set.mem_iUnion.mp hs
-  have hex : ∃ K, ∀ s ∈ V n, s ⊆ Bs (P n) K :=
-    finite_bound _ _ (hV n).2 (hV n).1
-  have hdec : dec (P n) (V n) = Nat.find hex := by
-    classical
-    simp only [dec, dif_pos hex]
-  have hK := Nat.find_spec hex s hsn hys
-  rcases hK with h | h
-  · exact h (hext n)
-  · rw [hPl] at h
-    have h' : dec (P n) (V n) < Nat.find hex := h
-    rw [hdec] at h'
-    exact lt_irrefl _ h'
+  let S : ℕ → Set (List ℕ × ℕ) := fun n => {pk | ∃ W ∈ U n, L2B pk.1 pk.2 ⊆ W}
+  have hS : ∀ n x, ∃ pk ∈ S n, x ∈ L2B pk.1 pk.2 := by
+    intro n x
+    have : x ∈ ⋃₀ U n := by rw [(hU n).2]; trivial
+    obtain ⟨W, hW, hxW⟩ := this
+    obtain ⟨p, k, h1, h2⟩ := (hU n).1 hW x hxW
+    exact ⟨(p, k), ⟨W, hW, h2⟩, h1⟩
+  by_cases hA : ∃ n, ∃ a ∈ S n, ∃ b ∈ S n, ∀ z, z ∈ L2Cone a.1 a.2 → z ∉ L2Cone b.1 b.2
+  · obtain ⟨n, a, ⟨W, hW, hWs⟩, b, ⟨W', hW', hWs'⟩, hab⟩ := hA
+    refine ⟨fun m => if m = n then {W, W'} else ∅, fun m => ?_, ?_⟩
+    · by_cases hm : m = n
+      · subst hm
+        simp only [if_true]
+        refine ⟨?_, Set.toFinite _⟩
+        intro w hw
+        rcases hw with rfl | rfl
+        · exact hW
+        · exact hW'
+      · simp [hm]
+    · apply Set.eq_univ_of_forall
+      intro x
+      by_cases hx : x ∈ L2Cone a.1 a.2
+      · have hxb : x ∈ L2B b.1 b.2 := hab x hx
+        exact ⟨W', Set.mem_iUnion.2 ⟨n, by simp⟩, hWs' hxb⟩
+      · have hxb : x ∈ L2B a.1 a.2 := hx
+        exact ⟨W, Set.mem_iUnion.2 ⟨n, by simp⟩, hWs hxb⟩
+  · push_neg at hA
+    have hP : ∀ n, ∃ p, ∀ m, ∃ k, m ≤ k ∧ (p, k) ∈ S n := by
+      intro n
+      rcases L2_L (S n) (hS n) with ⟨a, ha, b, hb, hab⟩ | h
+      · obtain ⟨z, h1, h2⟩ := hA n a ha b hb
+        exact absurd h2 (hab z h1)
+      · exact h
+    choose P hP using hP
+    by_cases hne : ∃ n m, P n ≠ P m
+    · obtain ⟨n, m, hnm⟩ := hne
+      obtain ⟨M, hM⟩ := L2_D _ _ hnm
+      obtain ⟨k, hk, W, hW, hWs⟩ := hP n M
+      obtain ⟨k', hk', W', hW', hWs'⟩ := hP m M
+      have hnm' : n ≠ m := fun h => hnm (by rw [h])
+      refine ⟨fun j => if j = n then {W} else if j = m then {W'} else ∅, fun j => ?_, ?_⟩
+      · by_cases hj : j = n
+        · subst hj
+          simp only [if_true]
+          exact ⟨by simpa using hW, Set.toFinite _⟩
+        · by_cases hj2 : j = m
+          · subst hj2
+            simp only [hj, if_false, if_true]
+            exact ⟨by simpa using hW', Set.toFinite _⟩
+          · simp [hj, hj2]
+      · apply Set.eq_univ_of_forall
+        intro x
+        by_cases hx : x ∈ L2Cone (P n) k
+        · have hxb : x ∈ L2B (P m) k' := hM k k' hk hk' x hx
+          exact ⟨W', Set.mem_iUnion.2 ⟨m, by simp [hnm'.symm]⟩, hWs' hxb⟩
+        · have hxb : x ∈ L2B (P n) k := hx
+          exact ⟨W, Set.mem_iUnion.2 ⟨n, by simp⟩, hWs hxb⟩
+    · push_neg at hne
+      have hk : ∀ n, ∃ k, n ≤ k ∧ ∃ W ∈ U n, L2B (P n) k ⊆ W := fun n => hP n n
+      choose k hkn hkW using hk
+      choose W hWU hWsub using hkW
+      refine ⟨fun n => {W n}, fun n => ⟨by simpa using hWU n, Set.toFinite _⟩, ?_⟩
+      apply Set.eq_univ_of_forall
+      intro x
+      have hl : P (x (P 0).length + 1) = P 0 := hne _ 0
+      have hxb : x ∈ L2B (P (x (P 0).length + 1)) (k (x (P 0).length + 1)) := by
+        intro hx
+        have h2 := hx.2
+        rw [hl] at h2
+        have := hkn (x (P 0).length + 1)
+        omega
+      exact ⟨W _, Set.mem_iUnion.2 ⟨x (P 0).length + 1, by simp⟩, hWsub _ hxb⟩
 
-/-! ### S_fin -/
+noncomputable def L2bnd (p : List ℕ) (V : Set (Set (ℕ → ℕ))) : ℕ := sSup {k | L2B p k ∈ V} + 1
 
-/-- The point that follows `Q` and is constant `c` afterwards. -/
-def ptOf (Q : List ℕ) (c : ℕ) : Pt := fun j => if j < Q.length then Q.getD j 0 else c
+noncomputable def L2pref (l : List (Set (Set (ℕ → ℕ)))) : List ℕ :=
+  l.foldl (fun p V => p ++ [L2bnd p V]) []
 
-/-- The longest sequence chosen so far. -/
-def Qs (tf : ℕ → Pt → List ℕ × ℕ) : ℕ → List ℕ
-  | 0 => []
-  | n + 1 => if (Qs tf n).length < (tf n (ptOf (Qs tf n) n)).1.length
-      then (tf n (ptOf (Qs tf n) n)).1 else Qs tf n
+lemma L2_pref_append (l : List (Set (Set (ℕ → ℕ)))) (V : Set (Set (ℕ → ℕ))) :
+    L2pref (l ++ [V]) = L2pref l ++ [L2bnd (L2pref l) V] := by
+  simp [L2pref, List.foldl_append]
 
-theorem Qs_succ_len (tf : ℕ → Pt → List ℕ × ℕ) (n : ℕ) :
-    (Qs tf n).length ≤ (Qs tf (n + 1)).length := by
-  simp only [Qs]
-  split_ifs with h
-  · exact h.le
-  · exact le_rfl
+lemma L2_lt (p : List ℕ) (k k' : ℕ) (h : k < k') : L2B p k ≠ L2B p k' := by
+  intro heq
+  let x : ℕ → ℕ := fun i => if hi : i < p.length then p[i] else if i = p.length then k else 0
+  have hx1 : ∀ i (hi : i < p.length), x i = p[i] := by
+    intro i hi; simp [x, hi]
+  have hx2 : x p.length = k := by simp [x]
+  have h1 : x ∈ L2Cone p k := ⟨hx1, by rw [hx2]⟩
+  have h2 : x ∉ L2Cone p k' := fun hh => by have := hh.2; rw [hx2] at this; omega
+  have : x ∈ L2B p k' := h2
+  rw [← heq] at this
+  exact this h1
 
-theorem Qs_eq_of_len (tf : ℕ → Pt → List ℕ × ℕ) (n : ℕ)
-    (h : (Qs tf (n + 1)).length = (Qs tf n).length) :
-    Qs tf (n + 1) = Qs tf n ∧ (tf n (ptOf (Qs tf n) n)).1.length ≤ (Qs tf n).length := by
-  simp only [Qs] at h ⊢
-  split_ifs at h ⊢ with hlt
-  · omega
-  · exact ⟨rfl, not_lt.mp hlt⟩
+lemma L2_inj (p : List ℕ) : Function.Injective (L2B p) := by
+  intro k k' h
+  rcases lt_trichotomy k k' with hh | hh | hh
+  · exact absurd h (L2_lt p k k' hh)
+  · exact hh
+  · exact absurd h.symm (L2_lt p k' k hh)
 
-/-- Two points avoiding all chosen basic sets coincide. -/
-theorem subsingleton_avoid (tf : ℕ → Pt → List ℕ × ℕ)
-    (htf : ∀ n z, z ∈ Bs (tf n z).1 (tf n z).2) (a b : Pt)
-    (ha : ∀ n, a ∉ Bs (tf n (ptOf (Qs tf n) n)).1 (tf n (ptOf (Qs tf n) n)).2)
-    (hb : ∀ n, b ∉ Bs (tf n (ptOf (Qs tf n) n)).1 (tf n (ptOf (Qs tf n) n)).2) : a = b := by
-  by_contra hab
-  obtain ⟨d, hd⟩ := Function.ne_iff.mp hab
-  set t : ℕ → List ℕ × ℕ := fun n => tf n (ptOf (Qs tf n) n) with ht
-  have F1 : ∀ n, Ext (t n).1 a ∧ (t n).1.length ≤ d := by
-    intro n
-    have h1 := not_mem_bs.mp (ha n)
-    have h2 := not_mem_bs.mp (hb n)
-    refine ⟨h1.1, ?_⟩
-    by_contra hlt
-    rw [not_le] at hlt
-    exact hd ((h1.1 d hlt).trans (h2.1 d hlt).symm)
-  have F2 : ∀ n, Ext (Qs tf n) a ∧ (Qs tf n).length ≤ d := by
-    intro n
-    induction n with
-    | zero => exact ⟨fun j hj => by simp [Qs] at hj, by simp [Qs]⟩
-    | succ n ih =>
-      simp only [Qs]
-      split_ifs
-      · exact F1 n
-      · exact ih
-  -- the lengths are monotone and bounded, so they stabilize
-  let f : ℕ → ℕ := fun n => (Qs tf n).length
-  have hfmono : Monotone f := monotone_nat_of_le_succ (Qs_succ_len tf)
-  have hbdd : BddAbove (Set.range f) := ⟨d, by rintro _ ⟨n, rfl⟩; exact (F2 n).2⟩
-  obtain ⟨N, hN⟩ : sSup (Set.range f) ∈ Set.range f := Nat.sSup_mem (Set.range_nonempty f) hbdd
-  have hconst : ∀ n, N ≤ n → f n = f N := by
-    intro n hn
-    exact le_antisymm ((le_csSup hbdd ⟨n, rfl⟩).trans hN.ge) (hfmono hn)
-  have hQ : ∀ n, N ≤ n → Qs tf n = Qs tf N ∧ (t n).1.length ≤ (Qs tf N).length := by
-    intro n hn
-    induction n, hn using Nat.le_induction with
-    | base =>
-      have h := Qs_eq_of_len tf N (by
-        have := hconst (N + 1) (Nat.le_succ N); exact this)
-      exact ⟨rfl, h.2⟩
-    | succ n hn ih =>
-      have h := Qs_eq_of_len tf n (by
-        rw [show (Qs tf (n + 1)).length = f (n + 1) from rfl,
-          show (Qs tf n).length = f n from rfl, hconst (n + 1) (by omega), hconst n hn])
-      have h' := Qs_eq_of_len tf (n + 1) (by
-        rw [show (Qs tf (n + 1 + 1)).length = f (n + 1 + 1) from rfl,
-          show (Qs tf (n + 1)).length = f (n + 1) from rfl, hconst (n + 1 + 1) (by omega),
-          hconst (n + 1) (by omega)])
-      refine ⟨h.1.trans ih.1, ?_⟩
-      exact h'.2.trans (le_of_eq (congrArg List.length (h.1.trans ih.1)))
-  set Q := Qs tf N with hQdef
-  -- now take a late step
-  set n := N + a Q.length with hn
-  obtain ⟨hQn, hlen⟩ := hQ n (by omega)
-  have hz : ptOf (Qs tf n) n ∈ Bs (t n).1 (t n).2 := htf n _
-  rw [hQn] at hz
-  have ha' : Ext (t n).1 a ∧ (t n).2 ≤ a (t n).1.length := not_mem_bs.mp (ha n)
-  have hQa : Ext Q a := (F2 N).1
-  rcases hz with hz | hz
-  · apply hz
-    intro j hj
-    have hjQ : j < Q.length := lt_of_lt_of_le hj hlen
-    simp only [ptOf, if_pos hjQ]
-    rw [← hQa j hjQ]
-    exact ha'.1 j hj
-  · rcases lt_or_eq_of_le hlen with hl | hl
-    · simp only [ptOf, if_pos hl] at hz
-      rw [← hQa _ hl] at hz
-      exact absurd ha'.2 (not_le.mpr hz)
-    · simp [ptOf, hl] at hz
-      have := ha'.2
-      rw [hl] at this
+lemma L2_bnd_gt (p : List ℕ) (V : Set (Set (ℕ → ℕ))) (hV : V.Finite) (k : ℕ)
+    (hk : L2B p k ∈ V) : k < L2bnd p V := by
+  have hb : BddAbove {k | L2B p k ∈ V} :=
+    (Set.Finite.preimage (fun a _ b _ h => L2_inj p h) hV).bddAbove
+  have := le_csSup hb hk
+  unfold L2bnd
+  omega
+
+lemma L2_oneWins : OneWins L2A := by
+  refine ⟨fun l => {W | ∃ k, W = L2B (L2pref l) k}, fun l => ⟨?_, ?_⟩, ?_⟩
+  · rintro W ⟨k, rfl⟩ x hx
+    exact ⟨_, _, hx, subset_rfl⟩
+  · apply Set.eq_univ_of_forall
+    intro x
+    refine ⟨L2B (L2pref l) (x (L2pref l).length + 1), ⟨_, rfl⟩, ?_⟩
+    intro hx
+    have := hx.2
+    omega
+  · intro V hV
+    let y : ℕ → ℕ := fun i => L2bnd (L2pref ((List.range i).map V)) (V i)
+    have hp : ∀ n, L2pref ((List.range n).map V) = (List.range n).map y := by
+      intro n
+      induction n with
+      | zero => simp [L2pref]
+      | succ n ih =>
+        rw [List.range_succ, List.map_append, List.map_append, List.map_singleton, List.map_singleton, L2_pref_append, ih]
+        have : y n = L2bnd ((List.range n).map y) (V n) := by
+          show L2bnd (L2pref ((List.range n).map V)) (V n) = _
+          rw [ih]
+        simp [this]
+    intro hy
+    have hyU : y ∈ ⋃₀ ⋃ n, V n := by rw [hy]; trivial
+    obtain ⟨W, hW, hyW⟩ := hyU
+    obtain ⟨n, hn⟩ := Set.mem_iUnion.1 hW
+    obtain ⟨hsub, hfin⟩ := hV n
+    obtain ⟨k, hk⟩ := hsub hn
+    subst hk
+    rw [hp n] at hyW hn
+    apply hyW
+    refine ⟨?_, ?_⟩
+    · intro i hi
+      simp
+    · have := L2_bnd_gt _ _ hfin k hn
+      have h2 : y n = L2bnd ((List.range n).map y) (V n) := by
+        show L2bnd (L2pref ((List.range n).map V)) (V n) = _
+        rw [hp n]
+      simp
       omega
 
-theorem sfin : SFin Fam := by
-  intro U hU
-  have hch : ∀ n (z : Pt), ∃ W ∈ U n, ∃ t : List ℕ × ℕ, z ∈ Bs t.1 t.2 ∧ Bs t.1 t.2 ⊆ W := by
-    intro n z
-    have hz : z ∈ ⋃₀ U n := by rw [(hU n).2]; trivial
-    obtain ⟨W, hW, hzW⟩ := hz
-    obtain ⟨T, hT⟩ := (hU n).1 hW
-    rw [hT] at hzW
-    simp only [Set.mem_iUnion, exists_prop] at hzW
-    obtain ⟨t, ht, hzt⟩ := hzW
-    refine ⟨W, hW, t, hzt, ?_⟩
-    rw [hT]
-    exact Set.subset_biUnion_of_mem (u := fun t : List ℕ × ℕ => Bs t.1 t.2) ht
-  choose Wf hWf tf htf using hch
-  have htf1 : ∀ n z, z ∈ Bs (tf n z).1 (tf n z).2 := fun n z => (htf n z).1
-  let W : ℕ → Set Pt := fun n => Wf n (ptOf (Qs tf n) n)
-  have hWU : ∀ n, W n ∈ U n := fun n => hWf n _
-  have hcovW : ∀ n x, x ∈ Bs (tf n (ptOf (Qs tf n) n)).1 (tf n (ptOf (Qs tf n) n)).2 → x ∈ W n :=
-    fun n x hx => (htf n _).2 hx
-  by_cases hy : ∃ y, ∀ n, y ∉ Bs (tf n (ptOf (Qs tf n) n)).1 (tf n (ptOf (Qs tf n) n)).2
-  · obtain ⟨y, hy⟩ := hy
-    have hy0 : y ∈ ⋃₀ U 0 := by rw [(hU 0).2]; trivial
-    obtain ⟨W', hW'U, hyW'⟩ := hy0
-    refine ⟨fun n => if n = 0 then {W n, W'} else {W n}, fun n => ⟨?_, ?_⟩, ?_⟩
-    · by_cases hn : n = 0
-      · subst hn
-        simp only [if_pos rfl]
-        rintro s (rfl | rfl)
-        · exact hWU 0
-        · exact hW'U
-      · simp only [if_neg hn]
-        rintro s rfl
-        exact hWU n
-    · by_cases hn : n = 0
-      · simp only [if_pos hn]
-        exact (Set.finite_singleton _).insert _
-      · simp only [if_neg hn]
-        exact Set.finite_singleton _
-    · refine Set.eq_univ_of_forall fun x => ?_
-      by_cases hx : ∃ n, x ∈ Bs (tf n (ptOf (Qs tf n) n)).1 (tf n (ptOf (Qs tf n) n)).2
-      · obtain ⟨n, hxn⟩ := hx
-        refine ⟨W n, Set.mem_iUnion.mpr ⟨n, ?_⟩, hcovW n x hxn⟩
-        by_cases hn : n = 0
-        · simp [hn]
-        · simp [hn]
-      · simp only [not_exists] at hx
-        have hxy : x = y := subsingleton_avoid tf htf1 x y hx hy
-        subst hxy
-        exact ⟨W', Set.mem_iUnion.mpr ⟨0, by simp⟩, hyW'⟩
-  · simp only [not_exists, not_forall, not_not] at hy
-    refine ⟨fun n => {W n}, fun n => ⟨?_, Set.finite_singleton _⟩, ?_⟩
-    · rintro s rfl
-      exact hWU n
-    · refine Set.eq_univ_of_forall fun x => ?_
-      obtain ⟨n, hxn⟩ := hy x
-      exact ⟨W n, Set.mem_iUnion.mpr ⟨n, rfl⟩, hcovW n x hxn⟩
-
-end OMA.P_mo_379594
-
-open OMA.P_mo_379594 in
-theorem OMA.solution : type_of% @OMA.S_mo_379594.main :=
-  ⟨Pt, Fam, union_closed, oneWins, sfin⟩
+theorem OMA.solution : type_of% @OMA.S_mo_379594.main := by
+  refine ⟨ℕ → ℕ, L2A, L2_closed, L2_oneWins, L2_sfin⟩

@@ -1,350 +1,231 @@
 import OMAStatements.S_mo_447655
 
-namespace OMA.S_mo_447655
+open OMA.S_mo_447655
+open MeasureTheory Set Filter Topology Function
+open scoped ContDiff Interval
 
-open Filter MeasureTheory Set
-open scoped ContDiff Topology
+namespace OMA.P_mo_447655
 
-private noncomputable def base (x : ℝ) : ℝ := Real.sinh (1-x)
-private noncomputable def w (x : ℝ) : ℝ := Real.smoothTransition (4*x-1) * base x
+noncomputable def U (x : ℝ) := Real.smoothTransition (4*x-1) * Real.sinh (x-1)
+noncomputable def G := deriv U
+noncomputable def F (x : ℝ) := U x - deriv G x
 
-private lemma base_deriv (x : ℝ) :
-    deriv base x = -Real.cosh (1-x) := by
-  have h := (Real.hasDerivAt_sinh (1-x)).comp x
-    ((hasDerivAt_const x (1 : ℝ)).sub (hasDerivAt_id x))
-  unfold base
-  simpa [Function.comp_def] using h.deriv
+lemma smoothU : ContDiff ℝ ∞ U := by
+  unfold U
+  exact (Real.smoothTransition.contDiff.comp (by fun_prop)).mul (Real.contDiff_sinh.comp (by fun_prop))
 
-private lemma base_deriv₂ (x : ℝ) :
-    deriv (deriv base) x = base x := by
-  have hd : deriv base = fun t => -Real.cosh (1-t) :=
-    funext fun t => base_deriv t
-  rw [hd]
-  have h := ((Real.hasDerivAt_cosh (1-x)).comp x
-    ((hasDerivAt_const x (1 : ℝ)).sub (hasDerivAt_id x))).neg
-  simpa [base, Function.comp_def] using h.deriv
+lemma smoothG : ContDiff ℝ ∞ G := contDiff_infty_iff_deriv.mp smoothU |>.2
 
-private lemma w_smooth : ContDiff ℝ ∞ w := by
-  unfold w base
-  exact (Real.smoothTransition.contDiff.comp (by fun_prop)).mul (by fun_prop)
+lemma smoothF : ContDiff ℝ ∞ F := smoothU.sub (contDiff_infty_iff_deriv.mp smoothG).2
 
-private lemma left_eq (x : ℝ) (hx : x < 1/4) :
-    w =ᶠ[𝓝 x] (fun _ => 0) := by
-  filter_upwards [gt_mem_nhds hx] with t ht
-  have ht' : t < (1 : ℝ)/4 := ht
-  simp [w, Real.smoothTransition.zero_of_nonpos (show 4*t-1 ≤ 0 by linarith)]
+lemma zeroU (x : ℝ) (hx : x < 1/4) : U x = 0 := by
+  unfold U
+  rw [Real.smoothTransition.zero_of_nonpos (by linarith), zero_mul]
 
-private lemma right_eq (x : ℝ) (hx : 1/2 < x) : w =ᶠ[𝓝 x] base := by
-  filter_upwards [lt_mem_nhds hx] with t ht
-  have ht' : (1 : ℝ)/2 < t := ht
-  simp [w, Real.smoothTransition.one_of_one_le (show 1 ≤ 4*t-1 by linarith)]
+lemma rightU (x : ℝ) (hx : 1/2 < x) : U x = Real.sinh (x-1) := by
+  unfold U
+  rw [Real.smoothTransition.one_of_one_le (by linarith), one_mul]
 
-private lemma left_eq₂ (x : ℝ) (hx : x < 1/4) :
-    deriv w =ᶠ[𝓝 x] deriv (fun _ => 0) := by
-  filter_upwards [gt_mem_nhds hx] with t ht
-  exact (left_eq t ht).deriv_eq
+lemma zeroG (x : ℝ) (hx : x < 1/4) : G x = 0 := by
+  have e : U =ᶠ[𝓝 x] (fun _ => 0) := by
+    filter_upwards [Iio_mem_nhds hx] with y hy using zeroU y hy
+  simpa [G] using e.deriv_eq
 
-private lemma right_eq₂ (x : ℝ) (hx : 1/2 < x) :
-    deriv w =ᶠ[𝓝 x] deriv base := by
-  filter_upwards [lt_mem_nhds hx] with t ht
-  exact (right_eq t ht).deriv_eq
+lemma rightG (x : ℝ) (hx : 1/2 < x) : G x = Real.cosh (x-1) := by
+  have e : U =ᶠ[𝓝 x] (fun y => Real.sinh (y-1)) := by
+    filter_upwards [Ioi_mem_nhds hx] with y hy using rightU y hy
+  rw [G, e.deriv_eq]
+  simpa using ((Real.hasDerivAt_sinh (x-1)).comp x ((hasDerivAt_id x).sub_const 1)).deriv
 
-private lemma w_one : w 1 = 0 := by simp [w, base]
+lemma zeroF (x : ℝ) (hx : x ∉ Icc (1/4 : ℝ) (1/2)) : F x = 0 := by
+  have h : x < 1/4 ∨ 1/2 < x := by by_contra hn; push_neg at hn; exact hx ⟨hn.1, hn.2⟩
+  rcases h with h | h
+  · have e : G =ᶠ[𝓝 x] (fun _ => 0) := by
+      filter_upwards [Iio_mem_nhds h] with y hy using zeroG y hy
+    simp [F, zeroU x h, e.deriv_eq]
+  · have e : G =ᶠ[𝓝 x] (fun y => Real.cosh (y-1)) := by
+      filter_upwards [Ioi_mem_nhds h] with y hy using rightG y hy
+    rw [F, rightU x h, e.deriv_eq]
+    have d := ((Real.hasDerivAt_cosh (x-1)).comp x ((hasDerivAt_id x).sub_const 1)).deriv
+    simpa using congrArg (fun y => Real.sinh (x-1) - y) d
 
-private lemma dw_zero : deriv w 0 = 0 := by
-  rw [(left_eq 0 (by norm_num)).deriv_eq]
-  simp
+lemma U1 : U 1 = 0 := by rw [rightU 1 (by norm_num)]; norm_num
 
-private lemma dw_one : deriv w 1 = -1 := by
-  rw [(right_eq 1 (by norm_num)).deriv_eq, base_deriv 1]
-  simp
+lemma profile_interval (h : ℝ → ℝ) (x : ℝ) (hx : x ∈ Icc 0 1) :
+    profile h x = ∫ y in 1..x, h y := by
+  rw [profile, if_pos hx.2, intervalIntegral.integral_symm, intervalIntegral.integral_of_le hx.2,
+    Measure.restrict_restrict measurableSet_Ioi]
+  rw [show Ioi x ∩ Ioc (0:ℝ) 1 = Ioc x 1 by
+    apply Set.ext; intro y; simp only [mem_inter_iff, mem_Ioi, mem_Ioc]
+    constructor
+    · intro a; exact ⟨a.1,a.2.2⟩
+    · intro a; exact ⟨a.1,lt_of_le_of_lt hx.1 a.1,a.2⟩]
 
-private lemma cont_dc : ContDiff ℝ ∞ (deriv w) :=
-  (contDiff_infty_iff_deriv.mp w_smooth).2
+lemma profile_eq (x : ℝ) (hx : x ∈ Icc 0 1) : profile G x = U x := by
+  rw [profile_interval G x hx, G, intervalIntegral.integral_deriv_of_contDiffOn_uIcc
+    ((smoothU.of_le (by norm_num : (1 : ℕ∞ω) ≤ ∞)).contDiffOn)]
+  simp [U1, G]
 
-private lemma cont_ddc : ContDiff ℝ ∞ (deriv (deriv w)) :=
-  (contDiff_infty_iff_deriv.mp cont_dc).2
+lemma profile_right (x : ℝ) (hx : 1 ≤ x) : profile G x = 0 := by
+  rcases eq_or_lt_of_le hx with h | h
+  · subst x; rw [profile_eq 1 (by norm_num), U1]
+  · simp [profile, not_le.mpr h]
 
-private lemma ae_local : ∀ᵐ x ∂localMeasure, x ∈ Ioc (0 : ℝ) 1 :=
-  (ae_restrict_iff' measurableSet_Ioc).2 (ae_of_all _ fun _ hx => hx)
+lemma continuousProfile : ContinuousOn (profile G) (Icc 0 2) := by
+  apply (smoothU.continuous.comp (continuous_id.min continuous_const : Continuous fun x : ℝ => min x 1)).continuousOn.congr
+  intro x hx
+  by_cases h : x ≤ 1
+  · simpa [min_eq_left h] using profile_eq x ⟨hx.1,h⟩
+  · simp [min_eq_right (le_of_not_ge h), U1, profile_right x (le_of_not_ge h)]
 
-private lemma int_local {q : ℝ → ℝ} (hq : Continuous q) :
-    Integrable q localMeasure :=
-  hq.integrableOn_Icc.mono_set Ioc_subset_Icc_self
+lemma restricted_eq {f h : ℝ → ℝ} (e : EqOn f h (Ioc 0 1)) :
+    (∫ x, f x ∂localMeasure) = ∫ x, h x ∂localMeasure :=
+  setIntegral_congr_fun measurableSet_Ioc e
 
-private lemma profile_of_deriv {v : ℝ → ℝ} (hv : ContDiff ℝ ∞ v) (hv1 : v 1 = 0)
-    (x : ℝ) (hx : 0 ≤ x) (hx' : x ≤ 1) :
-    profile (deriv v) x = v x := by
-  have hs : Ioc (0 : ℝ) 1 ∩ Ioi x = Ioc x 1 := by
-    ext y
-    simp only [mem_inter_iff, mem_Ioc, mem_Ioi]
-    exact ⟨fun h => ⟨h.2, h.1.2⟩, fun h => ⟨⟨hx.trans_lt h.1, h.2⟩, h.1⟩⟩
-  have hf : (∫ t in x..1, deriv v t) = v 1 - v x :=
-    intervalIntegral.integral_eq_sub_of_hasDerivAt
-      (fun t _ => ((contDiff_infty_iff_deriv.mp hv).1 t).hasDerivAt)
-      ((contDiff_infty_iff_deriv.mp hv).2.continuous.intervalIntegrable _ _)
-  rw [intervalIntegral.integral_of_le hx'] at hf
-  rw [profile, if_pos hx', localMeasure, Measure.restrict_restrict measurableSet_Ioi,
-    inter_comm, hs, hf, hv1]
-  ring
+lemma weak : HasMixedWeakDerivative (profile G) G := by
+  intro φ hs ht
+  have dφ := (contDiff_infty_iff_deriv.mp hs).2
+  have dU := (contDiff_infty_iff_deriv.mp smoothU).1
+  have d := (contDiff_infty_iff_deriv.mp hs).1
+  have b := intervalIntegral.integral_mul_deriv_eq_deriv_mul
+    (fun x _ => (dU x).hasDerivAt) (fun x _ => (d x).hasDerivAt)
+    (smoothG.continuous.intervalIntegrable 0 1) (dφ.continuous.intervalIntegrable 0 1)
+  rw [intervalIntegral.integral_of_le (by norm_num : (0:ℝ) ≤ 1),
+    intervalIntegral.integral_of_le (by norm_num : (0:ℝ) ≤ 1)] at b
+  rw [restricted_eq (h := fun x => U x * deriv φ x) (fun x hx => by rw [profile_eq x ⟨hx.1.le,hx.2⟩])]
+  simpa [U1, ht 0 (by norm_num), G] using b
 
-private lemma profile_left (x : ℝ) (hx : 0 ≤ x) (hx' : x ≤ 1) :
-    profile (deriv w) x = w x :=
-  profile_of_deriv w_smooth w_one x hx hx'
+lemma variational (h : ℝ → ℝ) (hh : DerivativeData h) :
+    (∫ x, G x * h x ∂localMeasure) +
+      (∫ x, (profile G x - F x) * profile h x ∂localMeasure) = 0 := by
+  let P (x : ℝ) := ∫ y in 1..x, h y
+  have ih : IntervalIntegrable h volume 0 1 :=
+    (intervalIntegrable_iff_integrableOn_Ioc_of_le (by norm_num)).mpr hh.1
+  have acP : AbsolutelyContinuousOnInterval P 0 1 :=
+    ih.absolutelyContinuousOnInterval_intervalIntegral (by simp)
+  have acG : AbsolutelyContinuousOnInterval G 0 1 :=
+    (smoothG.of_le (by norm_num : (1 : ℕ∞ω) ≤ ∞)).contDiffOn.absolutelyContinuousOnInterval
+  have eqh : ∀ᵐ x ∂localMeasure, deriv P x = h x := by
+    rw [ae_restrict_iff' measurableSet_Ioc]
+    filter_upwards [ih.ae_hasDerivAt_integral] with x hx hx'
+    exact (hx (by rw [uIcc_of_le (by norm_num : (0:ℝ) ≤ 1)]; exact ⟨hx'.1.le,hx'.2⟩) 1 (by simp)).deriv
+  have b := acG.integral_mul_deriv_eq_deriv_mul acP
+  rw [intervalIntegral.integral_of_le (by norm_num : (0:ℝ) ≤ 1),
+    intervalIntegral.integral_of_le (by norm_num : (0:ℝ) ≤ 1)] at b
+  change (∫ x, G x * deriv P x ∂localMeasure) = _ at b
+  rw [integral_congr_ae (eqh.mono fun x hx => by rw [hx])] at b
+  rw [restricted_eq (f := fun x => (profile G x - F x) * profile h x) (h := fun x => deriv G x * P x) (fun x hx => by
+    change (profile G x - F x) * profile h x = deriv G x * P x
+    rw [profile_eq x ⟨hx.1.le,hx.2⟩, profile_interval h x ⟨hx.1.le,hx.2⟩, F]; dsimp [P]; ring)]
+  simp [P, zeroG 0 (by norm_num)] at b
+  linarith
 
-private lemma mixed_weak_derivative : HasMixedWeakDerivative (profile (deriv w)) (deriv w) := by
-  intro φ hs hz
-  have hd := contDiff_infty_iff_deriv.mp hs
-  have hφ0 : φ 0 = 0 := hz 0 (by simp)
-  have h := intervalIntegral.integral_mul_deriv_eq_deriv_mul_of_hasDerivAt
-    (a := (0 : ℝ)) (b := 1)
-    w_smooth.continuous.continuousOn hs.continuous.continuousOn
-    (fun x _ => ((contDiff_infty_iff_deriv.mp w_smooth).1 x).hasDerivAt)
-    (fun x _ => (hd.1 x).hasDerivAt) (cont_dc.continuous.intervalIntegrable _ _)
-    (hd.2.continuous.intervalIntegrable _ _)
-  rw [intervalIntegral.integral_of_le (by norm_num : (0 : ℝ) ≤ 1),
-    intervalIntegral.integral_of_le (by norm_num : (0 : ℝ) ≤ 1)] at h
-  simp only [w_one, hφ0, zero_mul, mul_zero, sub_zero, zero_sub] at h
-  calc
-    (∫ x, profile (deriv w) x * deriv φ x ∂localMeasure) =
-        ∫ x, w x * deriv φ x ∂localMeasure := by
-          apply integral_congr_ae
-          filter_upwards [ae_local] with x hx
-          rw [profile_left x hx.1.le hx.2]
-    _ = -(∫ x, deriv w x * φ x ∂localMeasure) := h
+noncomputable def Q (n : ℕ) (x : ℝ) := G x * Real.smoothTransition ((n:ℝ)*(1-x))
 
-private noncomputable def cutGrad (n : ℕ) (x : ℝ) : ℝ :=
-  Real.smoothTransition ((n : ℝ) * (1 - x)) * deriv w x
+lemma smoothQ (n : ℕ) : ContDiff ℝ ∞ (Q n) := by
+  unfold Q
+  exact smoothG.mul (Real.smoothTransition.contDiff.comp (by fun_prop))
 
-private lemma cutGrad_smooth (n : ℕ) : ContDiff ℝ ∞ (cutGrad n) := by
-  unfold cutGrad
-  exact (Real.smoothTransition.contDiff.comp (by fun_prop)).mul cont_dc
-
-private lemma cutGrad_zero (n : ℕ) (x : ℝ) (hx : 1 ≤ x) : cutGrad n x = 0 := by
-  simp [cutGrad, Real.smoothTransition.zero_of_nonpos (mul_nonpos_of_nonneg_of_nonpos
-    (Nat.cast_nonneg n) (sub_nonpos.mpr hx))]
-
-private lemma cutGrad_eventually (x : ℝ) (hx : x < 1) :
-    ∀ᶠ n : ℕ in atTop, cutGrad n x = deriv w x := by
-  have hp : 0 < 1 - x := sub_pos.mpr hx
-  obtain ⟨N, hN⟩ := exists_nat_ge (1 / (1 - x))
-  filter_upwards [eventually_ge_atTop N] with n hn
-  have h : 1 ≤ (n : ℝ) * (1 - x) :=
-    (div_le_iff₀ hp).mp (hN.trans (Nat.cast_le.mpr hn))
-  simp [cutGrad, Real.smoothTransition.one_of_one_le h]
-
-private lemma cutGrad_error (n : ℕ) (x : ℝ) :
-    |cutGrad n x - deriv w x| ≤ |deriv w x| := by
-  let a := Real.smoothTransition ((n : ℝ) * (1 - x))
-  have h0 : 0 ≤ a := Real.smoothTransition.nonneg _
-  have h1 : a ≤ 1 := Real.smoothTransition.le_one _
-  change |a * deriv w x - deriv w x| ≤ _
-  rw [← sub_one_mul, abs_mul]
-  exact mul_le_of_le_one_left (abs_nonneg _) (abs_le.mpr ⟨by linarith, by linarith⟩)
-
-private noncomputable def approx (n : ℕ) (x : ℝ) : ℝ :=
-  ∫ t in (1 : ℝ)..x, cutGrad n t
-
-private lemma approx_zero (n : ℕ) (x : ℝ) (hx : 1 ≤ x) : approx n x = 0 := by
-  unfold approx
-  calc
-    (∫ t in (1 : ℝ)..x, cutGrad n t) = ∫ _ in (1 : ℝ)..x, (0 : ℝ) := by
-      apply intervalIntegral.integral_congr
-      intro t ht
-      rw [uIcc_of_le hx] at ht
-      exact cutGrad_zero n t ht.1
-    _ = 0 := intervalIntegral.integral_zero
-
-private lemma approx_hasDerivAt (n : ℕ) (x : ℝ) :
-    HasDerivAt (approx n) (cutGrad n x) x := by
-  have hc := (cutGrad_smooth n).continuous
-  exact intervalIntegral.integral_hasDerivAt_right (hc.intervalIntegrable _ _)
-    hc.stronglyMeasurable.stronglyMeasurableAtFilter hc.continuousAt
-
-private lemma approx_deriv (n : ℕ) : deriv (approx n) = cutGrad n :=
-  funext fun x => (approx_hasDerivAt n x).deriv
-
-private lemma approx_smooth (n : ℕ) : ContDiff ℝ ∞ (approx n) := by
-  refine contDiff_infty_iff_deriv.mpr ⟨fun x => (approx_hasDerivAt n x).differentiableAt, ?_⟩
-  rw [approx_deriv]
-  exact cutGrad_smooth n
-
-private lemma approx_value_bound (n : ℕ) (x : ℝ) (hx : x ∈ Icc (0 : ℝ) 2) :
-    |approx n x - profile (deriv w) x| ≤
-      ∫ t, |cutGrad n t - deriv w t| ∂localMeasure := by
-  have hd : Continuous (fun t => cutGrad n t - deriv w t) :=
-    (cutGrad_smooth n).continuous.sub cont_dc.continuous
-  by_cases hx' : x ≤ 1
-  · rw [← profile_of_deriv (approx_smooth n) (approx_zero n 1 le_rfl) x hx.1 hx', approx_deriv]
-    have he : profile (cutGrad n) x - profile (deriv w) x =
-        -(∫ t in Ioi x, (cutGrad n t - deriv w t) ∂localMeasure) := by
-      simp only [profile, if_pos hx']
-      rw [integral_sub (int_local (cutGrad_smooth n).continuous).integrableOn
-        (int_local cont_dc.continuous).integrableOn]
-      ring
-    rw [he, abs_neg]
-    calc
-      |∫ t in Ioi x, (cutGrad n t - deriv w t) ∂localMeasure| ≤
-          ∫ t in Ioi x, |cutGrad n t - deriv w t| ∂localMeasure := by
-            simpa only [Real.norm_eq_abs] using
-              norm_integral_le_integral_norm (μ := localMeasure.restrict (Ioi x))
-                (fun t => cutGrad n t - deriv w t)
-      _ ≤ ∫ t, |cutGrad n t - deriv w t| ∂localMeasure :=
-        setIntegral_le_integral (int_local hd.abs) (ae_of_all _ fun t => abs_nonneg _)
-  · rw [approx_zero n x (le_of_lt (lt_of_not_ge hx')), profile, if_neg hx', sub_zero, abs_zero]
-    exact integral_nonneg fun t => abs_nonneg _
-
-private lemma mixed_approximation : HasMixedApproximation (profile (deriv w)) (deriv w) := by
-  have ha : ∀ᵐ x ∂localMeasure, x ∈ Ioo (0 : ℝ) 1 := by
-    rw [localMeasure, Measure.restrict_congr_set Ioo_ae_eq_Ioc.symm]
-    exact ae_restrict_mem measurableSet_Ioo
-  have hd (n : ℕ) : Continuous (fun t => cutGrad n t - deriv w t) :=
-    (cutGrad_smooth n).continuous.sub cont_dc.continuous
-  have hL1 : Tendsto (fun n => ∫ x, |cutGrad n x - deriv w x| ∂localMeasure) atTop (𝓝 0) := by
-    simpa only [integral_zero] using tendsto_integral_of_dominated_convergence
-      (F := fun n x => |cutGrad n x - deriv w x|) (f := fun _ : ℝ => (0 : ℝ))
-      (fun x => |deriv w x|) (fun n => (hd n).abs.aestronglyMeasurable)
-      (int_local cont_dc.continuous.abs)
+lemma approximation : HasMixedApproximation (profile G) G := by
+  let E (n : ℕ) (x : ℝ) := |Q n x-G x| + (Q n x-G x)^2
+  have cE (n : ℕ) : Continuous (E n) := by
+    have c := (smoothQ n).continuous.sub smoothG.continuous
+    exact c.abs.add (c.pow 2)
+  have bound (n : ℕ) (x : ℝ) : |Q n x - G x| ≤ |G x| := by
+    rw [Q, ← mul_sub_one, abs_mul]
+    have h₁ := Real.smoothTransition.nonneg ((n:ℝ)*(1-x))
+    have h₂ := Real.smoothTransition.le_one ((n:ℝ)*(1-x))
+    exact mul_le_of_le_one_right (abs_nonneg _) (abs_le.mpr ⟨by linarith, by linarith⟩)
+  have lim : Tendsto (fun n => ∫ x, E n x ∂localMeasure) atTop (𝓝 0) := by
+    simpa using (tendsto_integral_of_dominated_convergence (μ := localMeasure)
+      (F := E) (f := fun _ => (0:ℝ)) (fun x => |G x| + (G x)^2)
+      (fun n => (cE n).aestronglyMeasurable)
+      (show Integrable (fun x => |G x| + (G x)^2) localMeasure from
+        (show Continuous (fun x => |G x| + (G x)^2) from smoothG.continuous.abs.add (smoothG.continuous.pow 2)).integrableOn_Icc.mono_set Ioc_subset_Icc_self)
       (fun n => ae_of_all _ fun x => by
-        simpa only [Real.norm_eq_abs, abs_abs] using cutGrad_error n x)
+        rw [Real.norm_eq_abs, abs_of_nonneg (by dsimp [E]; positivity)]
+        have h := bound n x
+        have h' := abs_nonneg (Q n x - G x)
+        have h'' := abs_nonneg (G x)
+        nlinarith [sq_abs (Q n x-G x), sq_abs (G x)])
       (by
-        filter_upwards [ha] with x hx
-        apply tendsto_const_nhds.congr'
-        filter_upwards [cutGrad_eventually x hx.2] with n hn
-        simp [hn])
-  have hL2 : Tendsto (fun n => ∫ x, (cutGrad n x - deriv w x) ^ 2 ∂localMeasure)
-      atTop (𝓝 0) := by
-    simpa only [integral_zero] using tendsto_integral_of_dominated_convergence
-      (F := fun n x => (cutGrad n x - deriv w x) ^ 2) (f := fun _ : ℝ => (0 : ℝ))
-      (fun x => (deriv w x) ^ 2) (fun n => ((hd n).pow 2).aestronglyMeasurable)
-      (int_local (cont_dc.continuous.pow 2))
-      (fun n => ae_of_all _ fun x => by
-        rw [Real.norm_eq_abs, abs_of_nonneg (sq_nonneg _)]
-        simpa only [sq_abs] using pow_le_pow_left₀ (abs_nonneg _) (cutGrad_error n x) 2)
-      (by
-        filter_upwards [ha] with x hx
-        apply tendsto_const_nhds.congr'
-        filter_upwards [cutGrad_eventually x hx.2] with n hn
-        simp [hn])
+        have a : ∀ᵐ x ∂localMeasure, x < 1 := by
+          rw [ae_restrict_iff' measurableSet_Ioc]
+          filter_upwards [show ∀ᵐ x : ℝ, x ≠ 1 by simp [ae_iff] ] with x hx hx'
+          exact lt_of_le_of_ne hx'.2 hx
+        filter_upwards [a] with x hx
+        refine tendsto_const_nhds.congr' ?_
+        filter_upwards [(tendsto_natCast_atTop_atTop (R := ℝ)).eventually_ge_atTop (1/(1-x))] with n hn
+        have h : 1 ≤ (n:ℝ)*(1-x) := (div_le_iff₀ (by linarith : 0 < 1-x)).mp hn
+        simp [E, Q, Real.smoothTransition.one_of_one_le h]))
   intro ε hε
-  obtain ⟨n, hn₁, hn₂⟩ := (((tendsto_order.1 hL1).2 ε hε).and
-    ((tendsto_order.1 hL2).2 ε hε)).exists
-  refine ⟨approx n, approx_smooth n, approx_zero n, ?_, ?_⟩
+  obtain ⟨n, hn⟩ := (lim.eventually (gt_mem_nhds hε)).exists
+  let v (x : ℝ) := ∫ y in 1..x, Q n y
+  have dv (x : ℝ) : HasDerivAt v (Q n x) x :=
+    intervalIntegral.integral_hasDerivAt_right ((smoothQ n).continuous.intervalIntegrable 1 x)
+      (smoothQ n).continuous.aestronglyMeasurable.stronglyMeasurableAtFilter (smoothQ n).continuous.continuousAt
+  have dv' : deriv v = Q n := funext fun x => (dv x).deriv
+  have cv : ContDiff ℝ ∞ v := contDiff_infty_iff_deriv.mpr ⟨fun x => (dv x).differentiableAt, dv' ▸ smoothQ n⟩
+  have vz (x : ℝ) (hx : 1 ≤ x) : v x = 0 := by
+    unfold v
+    rw [intervalIntegral.integral_of_le hx]
+    apply setIntegral_eq_zero_of_forall_eq_zero
+    intro y hy
+    have hb : (n:ℝ)*(1-y) ≤ 0 := mul_nonpos_of_nonneg_of_nonpos (Nat.cast_nonneg _) (by linarith [hy.1])
+    simp [Q, Real.smoothTransition.zero_of_nonpos hb]
+  have iE : Integrable (E n) localMeasure := (cE n).integrableOn_Icc.mono_set Ioc_subset_Icc_self
+  have ce : Continuous (fun x => Q n x-G x) := (smoothQ n).continuous.sub smoothG.continuous
+  refine ⟨v, cv, vz, ?_, ?_⟩
   · intro x hx
-    exact (approx_value_bound n x hx).trans_lt hn₁
-  · rwa [approx_deriv]
-
-private lemma integral_triangle (h : ℝ → ℝ) (hh : Integrable h localMeasure) :
-    (∫ x, deriv w x * h x ∂localMeasure) =
-      -(∫ t, deriv (deriv w) t * profile h t ∂localMeasure) := by
-  let q := deriv (deriv w)
-  have hqi : Integrable q localMeasure := int_local cont_ddc.continuous
-  let K : ℝ → ℝ → ℝ := fun x t => if t < x then h x * q t else 0
-  have hi : Integrable (Function.uncurry K) (localMeasure.prod localMeasure) := by
-    have hk : Function.uncurry K =
-        {p : ℝ × ℝ | p.2 < p.1}.indicator (fun p => h p.1 * q p.2) := by
-      ext p
-      by_cases hp : p.2 < p.1 <;> simp [K, Function.uncurry, Set.indicator, hp]
-    rw [hk]
-    exact (hh.mul_prod hqi).indicator (measurableSet_lt measurable_snd measurable_fst)
-  have hfirst : (∫ x, (∫ t, K x t ∂localMeasure) ∂localMeasure) =
-      ∫ x, deriv w x * h x ∂localMeasure := by
-    apply integral_congr_ae
-    filter_upwards [ae_local] with x hx
-    have hs : Ioc (0 : ℝ) 1 ∩ Iio x = Ioo 0 x := by
-      ext y
-      simp only [mem_inter_iff, mem_Ioc, mem_Iio, mem_Ioo]
-      exact ⟨fun ht => ⟨ht.1.1, ht.2⟩, fun ht =>
-        ⟨⟨ht.1, ht.2.le.trans hx.2⟩, ht.2⟩⟩
-    have hk : K x = (Iio x).indicator (fun t => h x * q t) := rfl
-    have hf : (∫ t in (0 : ℝ)..x, q t) = deriv w x - deriv w 0 :=
-      intervalIntegral.integral_eq_sub_of_hasDerivAt
-        (fun t _ => ((contDiff_infty_iff_deriv.mp cont_dc).1 t).hasDerivAt)
-        (cont_ddc.continuous.intervalIntegrable _ _)
-    rw [intervalIntegral.integral_of_le hx.1.le] at hf
-    rw [hk, integral_indicator measurableSet_Iio, localMeasure,
-      Measure.restrict_restrict measurableSet_Iio, inter_comm, hs, integral_const_mul,
-      setIntegral_congr_set Ioo_ae_eq_Ioc, hf, dw_zero, sub_zero, mul_comm]
-  have hsecond : (∫ t, (∫ x, K x t ∂localMeasure) ∂localMeasure) =
-      -(∫ t, q t * profile h t ∂localMeasure) := by
-    rw [← integral_neg]
-    apply integral_congr_ae
-    filter_upwards [ae_local] with t ht
-    have hk : (fun x => K x t) = (Ioi t).indicator (fun x => h x * q t) := rfl
-    rw [hk, integral_indicator measurableSet_Ioi, integral_mul_const, profile, if_pos ht.2]
-    ring
-  rw [← hfirst, integral_integral_swap hi, hsecond]
-
-private theorem result : type_of% @main := by
-  let f : ℝ → ℝ := fun x => w x - deriv (deriv w) x
-  have hf0 : ∀ x ∉ Ico (0 : ℝ) 1, f x = 0 := by
-    intro x hx
-    change w x - deriv (deriv w) x = 0
-    by_cases h : x < 1/4
-    · rw [(left_eq x h).eq_of_nhds, (left_eq₂ x h).deriv_eq]
-      simp
-    · have hr : 1/2 < x := by
-        by_contra! hh
-        exact hx ⟨by linarith, by linarith⟩
-      rw [(right_eq x hr).eq_of_nhds, (right_eq₂ x hr).deriv_eq, base_deriv₂, sub_self]
-  let u : ℝ → ℝ := fun x => if x ≤ 1 then w x else 0
-  have hu : Continuous u := by
-    apply Continuous.if_le w_smooth.continuous continuous_const continuous_id continuous_const
-    intro x hx
-    change x = 1 at hx
-    rw [hx, w_one]
-  have heq : EqOn (profile (deriv w)) u (Icc 0 2) := by
-    intro x hx
     by_cases h : x ≤ 1
-    · simpa [u, h] using profile_left x hx.1 h
-    · simp [u, profile, h]
-  have hp : ContinuousOn (profile (deriv w)) (Icc 0 2) :=
-    hu.continuousOn.congr heq
-  have hcompact : HasCompactSupport f := HasCompactSupport.intro isCompact_Icc
-    (fun x hx => hf0 x (fun h => hx ⟨h.1, h.2.le⟩))
-  refine ⟨f, deriv w, w_smooth.sub cont_ddc, hcompact,
-    hf0, ⟨int_local cont_dc.continuous, int_local (cont_dc.continuous.pow 2)⟩, hp,
-    mixed_weak_derivative, mixed_approximation, ?_, ?_⟩
-  · intro h hh
-    have hrewrite :
-        (∫ t, (profile (deriv w) t - f t) * profile h t ∂localMeasure) =
-          ∫ t, deriv (deriv w) t * profile h t ∂localMeasure := by
-      apply integral_congr_ae
-      filter_upwards [ae_local] with t ht
-      rw [profile_left t ht.1.le ht.2]
-      dsimp [f]
-      ring
-    rw [hrewrite, integral_triangle h hh.1, neg_add_cancel]
-  · rintro ⟨v, hv, hvu⟩
-    have happ : EqOn v (profile (deriv w)) (Ioo (0 : ℝ) 2) :=
-      Measure.eqOn_Ioo_of_ae_eq (volume : Measure ℝ) hvu hv.continuousOn
-        (hp.mono Ioo_subset_Icc_self)
-    have hvd : HasDerivAt v (deriv v 1) 1 :=
-      ((hv.differentiableOn (by norm_num)) 1 (by norm_num : (1 : ℝ) ∈ Ioo 0 2)
-        |>.differentiableAt (isOpen_Ioo.mem_nhds (by norm_num : (1 : ℝ) ∈ Ioo 0 2))).hasDerivAt
-    have hL : HasDerivWithinAt v (-1) (Icc (1/2) 1) 1 := by
-      have hw := ((contDiff_infty_iff_deriv.mp w_smooth).1 1).hasDerivAt
-      rw [dw_one] at hw
-      refine hw.hasDerivWithinAt.congr_of_mem (fun x hx => ?_) (by norm_num)
-      rw [happ (show x ∈ Ioo 0 2 from ⟨by linarith [hx.1], by linarith [hx.2]⟩)]
-      exact profile_left x (by linarith [hx.1]) hx.2
-    have hR : HasDerivWithinAt v 0 (Icc 1 (3/2)) 1 := by
-      refine (hasDerivAt_const (1 : ℝ) (0 : ℝ)).hasDerivWithinAt.congr_of_mem
-        (fun x hx => ?_) (by norm_num)
-      rw [happ (show x ∈ Ioo 0 2 from ⟨by linarith [hx.1], by linarith [hx.2]⟩)]
-      rcases eq_or_lt_of_le hx.1 with he | he
-      · rw [← he, profile_left 1 (by norm_num) le_rfl, w_one]
-      · simp [profile, not_le.mpr he]
-    have hl := hL.derivWithin
-      (uniqueDiffOn_Icc (by norm_num : (1/2 : ℝ) < 1) 1 (by norm_num))
-    have hr := hR.derivWithin
-      (uniqueDiffOn_Icc (by norm_num : (1 : ℝ) < 3/2) 1 (by norm_num))
-    rw [hvd.hasDerivWithinAt.derivWithin
-      (uniqueDiffOn_Icc (by norm_num : (1/2 : ℝ) < 1) 1 (by norm_num))] at hl
-    rw [hvd.hasDerivWithinAt.derivWithin
-      (uniqueDiffOn_Icc (by norm_num : (1 : ℝ) < 3/2) 1 (by norm_num))] at hr
-    linarith
+    · rw [profile_interval G x ⟨hx.1,h⟩, show v x = ∫ y in 1..x, Q n y from rfl,
+        ← intervalIntegral.integral_sub ((smoothQ n).continuous.intervalIntegrable _ _)
+          (smoothG.continuous.intervalIntegrable _ _), intervalIntegral.integral_symm,
+        abs_neg, intervalIntegral.integral_of_le h]
+      apply lt_of_le_of_lt _ hn
+      calc
+        |∫ y in Ioc x 1, (Q n y-G y)| ≤ ∫ y in Ioc x 1, |Q n y-G y| := by
+          simpa only [Real.norm_eq_abs] using norm_integral_le_integral_norm (μ := volume.restrict (Ioc x 1)) (fun y => Q n y-G y)
+        _ ≤ ∫ y, |Q n y-G y| ∂localMeasure :=
+          setIntegral_mono_set (ce.abs.integrableOn_Icc.mono_set Ioc_subset_Icc_self)
+            (ae_of_all _ fun y => abs_nonneg _) (ae_of_all _ fun y hy => ⟨lt_of_le_of_lt hx.1 hy.1,hy.2⟩)
+        _ ≤ ∫ y, E n y ∂localMeasure :=
+          integral_mono (ce.abs.integrableOn_Icc.mono_set Ioc_subset_Icc_self) iE (fun y => by dsimp [E]; linarith [sq_nonneg (Q n y-G y)])
+    · rw [vz x (le_of_not_ge h), profile_right x (le_of_not_ge h)]; simpa
+  · rw [dv']
+    exact lt_of_le_of_lt (integral_mono ((ce.pow 2).integrableOn_Icc.mono_set Ioc_subset_Icc_self) iE
+      (fun x => by dsimp [E]; linarith [abs_nonneg (Q n x-G x)])) hn
 
-end OMA.S_mo_447655
+lemma noSmooth : ¬ ∃ v : ℝ → ℝ, ContDiffOn ℝ 1 v (Ioo 0 2) ∧
+    v =ᵐ[volume.restrict (Ioo 0 2)] profile G := by
+  rintro ⟨v, hv, he⟩
+  have e := Measure.eqOn_Ioo_of_ae_eq volume he hv.continuousOn (continuousProfile.mono Ioo_subset_Icc_self)
+  have d := (hv.differentiableOn (by norm_num) 1 (by norm_num)).differentiableAt (Ioo_mem_nhds (by norm_num) (by norm_num))
+  have a : HasDerivWithinAt v (G 1) (Icc (1/2) 1) 1 := by
+    refine ((contDiff_infty_iff_deriv.mp smoothU).1 1).hasDerivAt.hasDerivWithinAt.congr_of_mem ?_ (by norm_num)
+    intro x hx
+    rw [e (show x ∈ Ioo 0 2 from ⟨by linarith [hx.1],by linarith [hx.2]⟩), profile_eq x ⟨by linarith [hx.1],hx.2⟩]
+  have b : HasDerivWithinAt v 0 (Icc 1 (3/2)) 1 := by
+    refine (hasDerivAt_const (x := (1:ℝ)) (c := (0:ℝ))).hasDerivWithinAt.congr_of_mem ?_ (by norm_num)
+    intro x hx
+    rw [e (show x ∈ Ioo 0 2 from ⟨by linarith [hx.1],by linarith [hx.2]⟩),profile_right x hx.1]
+  have a' := a.derivWithin (uniqueDiffOn_Icc (by norm_num : (1/2:ℝ) < 1) 1 (by norm_num))
+  have b' := b.derivWithin (uniqueDiffOn_Icc (by norm_num : (1:ℝ) < 3/2) 1 (by norm_num))
+  rw [d.derivWithin (uniqueDiffOn_Icc (by norm_num : (1/2:ℝ) < 1) 1 (by norm_num))] at a'
+  rw [d.derivWithin (uniqueDiffOn_Icc (by norm_num : (1:ℝ) < 3/2) 1 (by norm_num))] at b'
+  rw [rightG 1 (by norm_num)] at a'
+  norm_num at a'
+  linarith
 
-theorem OMA.solution : type_of% @OMA.S_mo_447655.main := OMA.S_mo_447655.result
+end OMA.P_mo_447655
+
+open OMA.P_mo_447655
+
+theorem OMA.solution : type_of% @OMA.S_mo_447655.main := by
+  refine ⟨F, G, smoothF, ?_, ?_, ⟨?_, ?_⟩, continuousProfile, weak, approximation, variational, noSmooth⟩
+  · exact HasCompactSupport.of_support_subset_isCompact isCompact_Icc (fun x hx => by
+      by_contra h; exact hx (zeroF x h))
+  · intro x hx
+    exact zeroF x (fun h => hx ⟨by linarith [h.1],by linarith [h.2]⟩)
+  · exact smoothG.continuous.integrableOn_Icc.mono_set Ioc_subset_Icc_self
+  · exact (smoothG.continuous.pow 2).integrableOn_Icc.mono_set Ioc_subset_Icc_self

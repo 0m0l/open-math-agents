@@ -1,116 +1,88 @@
--- Credit: @Qwer2077
 import OMAReductions.R_oeis_a343564_R1
+import Mathlib
+
+/-! Finite half: `a n` is computed for `n ≤ 120` by `decide +kernel` after replacing the primality
+tests in its defining filter by a trial-division test proved equal to `Nat.Prime`. -/
+
+namespace A343564R1H1
 
 open OMA.S_oeis_a343564
 
-private def isPrimeB (m : ℕ) : Bool :=
-  decide (2 ≤ m) && (List.range (Nat.sqrt m + 1)).all (fun d => decide (d < 2) || decide (m % d ≠ 0))
+def go (n : ℕ) : ℕ → ℕ → Bool
+  | _, 0 => true
+  | d, f+1 => if n < d*d then true else if n % d = 0 then false else go n (d+1) f
 
-private lemma isPrimeB_sound {m : ℕ} (h : isPrimeB m = true) : m.Prime := by
-  unfold isPrimeB at h
-  rw [Bool.and_eq_true, decide_eq_true_eq, List.all_eq_true] at h
-  rcases h with ⟨hm2, hall⟩
-  refine ⟨by rw [Nat.isUnit_iff]; omega, fun a b hab => ?_⟩
-  by_cases ha : a ≤ 1
-  · left
-    rw [Nat.isUnit_iff]
-    have ha0 : a ≠ 0 := by intro h0; subst h0; simp at hab; omega
+lemma go_spec (n : ℕ) : ∀ f d, 1 ≤ d → n < (d+f)*(d+f) →
+    (go n d f = true ↔ ∀ m, d ≤ m → m*m ≤ n → ¬ m ∣ n) := by
+  intro f
+  induction f with
+  | zero =>
+    intro d hd h
+    simp only [Nat.add_zero] at h
+    simp only [go, true_iff]
+    intro m hm hmm
+    have : d*d ≤ m*m := Nat.mul_le_mul hm hm
     omega
-  · by_cases hb : b ≤ 1
-    · right
-      rw [Nat.isUnit_iff]
-      have hb0 : b ≠ 0 := by intro h0; subst h0; simp at hab; omega
+  | succ f ih =>
+    intro d hd h
+    simp only [go]
+    by_cases h1 : n < d*d
+    · simp only [h1, if_true, true_iff]
+      intro m hm hmm
+      have : d*d ≤ m*m := Nat.mul_le_mul hm hm
       omega
-    · exfalso
-      have hmin : min a b ≤ Nat.sqrt m := by
-        rw [Nat.le_sqrt]
-        by_cases hle : a ≤ b
-        · rw [min_eq_left hle]
-          calc a * a ≤ a * b := Nat.mul_le_mul_left a hle
-            _ = m := hab.symm
-        · rw [min_eq_right (Nat.le_of_not_le hle)]
-          calc b * b ≤ a * b := Nat.mul_le_mul_right b (Nat.le_of_not_le hle)
-            _ = m := hab.symm
-      have hmem : min a b ∈ List.range (Nat.sqrt m + 1) := List.mem_range.mpr (by omega)
-      have hc := hall (min a b) hmem
-      rw [Bool.or_eq_true, decide_eq_true_eq, decide_eq_true_eq] at hc
-      have hge2 : ¬ min a b < 2 := by omega
-      have hndiv := hc.resolve_left hge2
-      have hdiv : min a b ∣ m := by
-        rw [hab]
-        by_cases hle : a ≤ b
-        · rw [min_eq_left hle]; exact dvd_mul_right a b
-        · rw [min_eq_right (Nat.le_of_not_le hle)]; exact dvd_mul_left b a
-      exact hndiv (Nat.mod_eq_zero_of_dvd hdiv)
+    · simp only [h1, if_false]
+      by_cases h2 : n % d = 0
+      · simp only [h2, if_true]
+        simp only [Bool.false_eq_true, false_iff, not_forall, not_not]
+        exact ⟨d, le_rfl, by omega, Nat.dvd_of_mod_eq_zero h2⟩
+      · simp only [h2, if_false]
+        rw [ih (d+1) (by omega) (by rw [show d+1+f = d+(f+1) by omega]; exact h)]
+        constructor
+        · intro H m hm hmm
+          rcases Nat.eq_or_lt_of_le hm with e | e
+          · subst e; intro hd'; exact h2 (Nat.mod_eq_zero_of_dvd hd')
+          · exact H m e hmm
+        · intro H m hm hmm
+          exact H m (by omega) hmm
 
-private lemma isPrimeB_of_prime {m : ℕ} (hm : m.Prime) : isPrimeB m = true := by
-  unfold isPrimeB
-  rw [Bool.and_eq_true, decide_eq_true_eq, List.all_eq_true]
-  refine ⟨hm.two_le, fun d hd => ?_⟩
-  rw [List.mem_range] at hd
-  rw [Bool.or_eq_true, decide_eq_true_eq, decide_eq_true_eq]
-  by_cases h2 : d < 2
-  · exact Or.inl h2
-  · right
-    intro hmod
-    have hdvd : d ∣ m := Nat.dvd_of_mod_eq_zero hmod
-    rcases hm.eq_one_or_self_of_dvd d hdvd with rfl | rfl
-    · omega
-    · have hle : d ≤ Nat.sqrt d := by omega
-      have hsq : d * d ≤ d := (Nat.mul_le_mul hle hle).trans (Nat.sqrt_le d)
-      have h2d : 2 * d ≤ d * d := Nat.mul_le_mul_right d hm.two_le
-      omega
+def ptest (n : ℕ) : Bool := 2 ≤ n && go n 2 n
 
-private lemma isPrimeB_iff {m : ℕ} : isPrimeB m = true ↔ m.Prime :=
-  ⟨isPrimeB_sound, isPrimeB_of_prime⟩
-
-private def aB (n : ℕ) : ℕ :=
-  (((List.range (2 * n)).filter (fun p => isPrimeB p && isPrimeB (2 * n - p))).map (fun p => (2 * n) % p)).sum
-
-private lemma aB_eq_a (n : ℕ) : aB n = a n := by
-  unfold aB a
-  let l := (List.range (2 * n)).filter (fun p => isPrimeB p && isPrimeB (2 * n - p))
-  have hset : (Finset.range (2 * n)).filter (fun p => p.Prime ∧ (2 * n - p).Prime) = l.toFinset := by
-    ext p
-    simp only [l, List.mem_toFinset, List.mem_filter, List.mem_range, Bool.and_eq_true,
-      isPrimeB_iff, Finset.mem_filter, Finset.mem_range]
-  have hnd : l.Nodup := List.nodup_range.filter _
-  have hsum : ∑ p ∈ l.toFinset, (2 * n) % p = (l.map (fun p => (2 * n) % p)).sum :=
-    List.sum_toFinset (fun p => (2 * n) % p) hnd
-  rw [hset, hsum]
-
-private def inSmall (n : ℕ) : Bool :=
-  decide (n = 1) || decide (n = 2) || decide (n = 3) || decide (n = 5) ||
-    decide (n = 7) || decide (n = 11) || decide (n = 19) || decide (n = 31)
-
-private def checkOne (n : ℕ) : Bool :=
-  decide (n = 0) || (decide (aB n ≤ n) == inSmall n)
-
-private lemma checkAll : (List.range 121).all checkOne = true := by
-  decide +kernel
-
-theorem OMA.solution : OMA.R_oeis_a343564_R1.H1 := by
-  intro n hle hge
-  have hmem : n ∈ List.range 121 := List.mem_range.mpr (by omega)
-  have hc : checkOne n = true := (List.all_eq_true.mp checkAll) n hmem
-  unfold checkOne at hc
-  have h0f : decide (n = 0) = false := decide_eq_false (by omega)
-  rw [h0f] at hc
-  simp only [Bool.false_or, beq_iff_eq] at hc
-  rw [← aB_eq_a]
+lemma ptest_iff (n : ℕ) : ptest n = true ↔ n.Prime := by
+  rw [Nat.prime_def_le_sqrt, ptest, Bool.and_eq_true, decide_eq_true_iff,
+    go_spec n n 2 (by norm_num) (by nlinarith)]
   constructor
-  · intro hle'
-    have ht : decide (aB n ≤ n) = true := decide_eq_true hle'
-    rw [ht] at hc
-    have hs := hc.symm
-    unfold inSmall at hs
-    simp only [Bool.or_eq_true, decide_eq_true_eq] at hs
-    simp only [Finset.mem_insert, Finset.mem_singleton]
-    rcases hs with ((((((rfl | rfl) | rfl) | rfl) | rfl) | rfl) | rfl) | rfl <;> simp
-  · intro hmemS
-    have hs : inSmall n = true := by
-      unfold inSmall
-      simp only [Finset.mem_insert, Finset.mem_singleton] at hmemS
-      rcases hmemS with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> decide
-    rw [hs] at hc
-    exact of_decide_eq_true hc
+  · rintro ⟨h1, h2⟩
+    exact ⟨h1, fun m hm hs => h2 m hm (Nat.le_sqrt.mp hs)⟩
+  · rintro ⟨h1, h2⟩
+    exact ⟨h1, fun m hm hs => h2 m hm (Nat.le_sqrt.mpr hs)⟩
+
+
+def a' (n : ℕ) : ℕ :=
+  ∑ p ∈ (Finset.range (2 * n)).filter (fun p => ptest p = true ∧ ptest (2 * n - p) = true),
+    (2 * n) % p
+
+theorem a_eq (n : ℕ) : a n = a' n := by
+  unfold a a'
+  congr 1
+  apply Finset.filter_congr
+  intro p _
+  rw [ptest_iff, ptest_iff]
+
+def ok (n : ℕ) : Bool :=
+  decide (n = 0) || (decide (a' n ≤ n) == decide (n ∈ ({1, 2, 3, 5, 7, 11, 19, 31} : Finset ℕ)))
+
+set_option maxHeartbeats 0 in
+theorem hall : (List.range 121).all ok = true := by decide +kernel
+
+end A343564R1H1
+
+open A343564R1H1 in
+theorem OMA.solution : OMA.R_oeis_a343564_R1.H1 := by
+  intro n h120 h1
+  have h := List.all_eq_true.mp hall n (List.mem_range.mpr (by omega))
+  simp only [ok, Bool.or_eq_true, decide_eq_true_eq, beq_iff_eq, decide_eq_decide] at h
+  rcases h with h | h
+  · omega
+  · rw [a_eq]
+    exact h

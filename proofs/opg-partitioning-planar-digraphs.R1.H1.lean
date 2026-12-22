@@ -1,10 +1,8 @@
 import OMAReductions.R_opg_partitioning_planar_digraphs_R1
-import Mathlib
 
 -- Step opg-partitioning-planar-digraphs.R1.H1: hypothesis H1 of reduction opg-partitioning-planar-digraphs.R1
 -- Credit: @ehsanmok
 
-open OMA.S_opg_partitioning_planar_digraphs
 
 theorem OMA.solution : OMA.R_opg_partitioning_planar_digraphs_R1.H1 := by
   intro V G S hp

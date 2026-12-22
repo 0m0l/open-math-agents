@@ -1,50 +1,34 @@
 import OMAStatements.S_mo_103053
 import Mathlib
 
-/-!
-Compactness gives a finite D/2-net of K inside K; add the net points that are not stations.
-Every point of K is then within D/2 of a site, so its nearest site is within D/2, and each
-Voronoi cell has diameter at most D by the triangle inequality.
--/
-
 theorem OMA.solution : type_of% @OMA.S_mo_103053.main := by
-  classical
   intro X _ K hK stations hst D hD
-  obtain ⟨t, htK, htf, hcov⟩ := hK.finite_cover_balls (half_pos hD)
+  classical
+  obtain ⟨t, htK, htf, hcov⟩ := finite_cover_balls_of_compact hK (half_pos hD)
   refine ⟨htf.toFinset \ stations, ?_, ?_, ?_⟩
   · intro x hx
-    have hx' := Finset.mem_sdiff.mp (Finset.mem_coe.mp hx)
-    exact htK (htf.mem_toFinset.mp hx'.1)
-  · rw [Set.disjoint_left]
-    intro x hx hx2
-    exact (Finset.mem_sdiff.mp (Finset.mem_coe.mp hx2)).2 (Finset.mem_coe.mp hx)
+    simp only [Finset.coe_sdiff, Set.Finite.coe_toFinset, Set.mem_diff] at hx
+    exact htK hx.1
+  · rw [Finset.disjoint_coe]; exact Finset.disjoint_sdiff
   · intro sites cell
-    have hF : ∀ c ∈ t, c ∈ sites := by
-      intro c hc
-      by_cases hcs : c ∈ stations
-      · exact Or.inl (Finset.mem_coe.mpr hcs)
-      · exact Or.inr (Finset.mem_coe.mpr (Finset.mem_sdiff.mpr ⟨htf.mem_toFinset.mpr hc, hcs⟩))
-    have hG : ∀ x ∈ K, ∃ c ∈ sites, dist x c < D / 2 := by
-      intro x hx
-      obtain ⟨c, hc, hxc⟩ := Set.mem_iUnion₂.mp (hcov hx)
-      exact ⟨c, hF c hc, Metric.mem_ball.mp hxc⟩
-    have hb : ∀ s ∈ sites, ∀ x ∈ cell s, dist x s ≤ D / 2 := by
-      intro s _ x hx
-      obtain ⟨c, hc, hxc⟩ := hG x hx.1
-      exact le_trans (hx.2 c hc) hxc.le
-    refine ⟨?_, hb, ?_⟩
-    · intro x hx
-      obtain ⟨c, hc, _⟩ := hG x hx
-      have hmem : ∀ u, u ∈ stations ∪ (htf.toFinset \ stations) ↔ u ∈ sites := by
-        intro u
-        rw [Finset.mem_union]
-        exact Iff.rfl
-      have hne : (stations ∪ (htf.toFinset \ stations)).Nonempty := ⟨c, (hmem c).mpr hc⟩
-      obtain ⟨s, hs, hmin⟩ := Finset.exists_min_image _ (fun s => dist x s) hne
-      exact ⟨s, (hmem s).mp hs, hx, fun u hu => hmin u ((hmem u).mpr hu)⟩
-    · intro s hs x hx y hy
-      have h1 := hb s hs x hx
-      have h2 := hb s hs y hy
-      have h3 := dist_triangle x s y
-      rw [dist_comm s y] at h3
+    have hsites : sites = (stations : Set X) ∪ t := by
+      simp only [sites, Finset.coe_sdiff, Set.Finite.coe_toFinset, Set.union_diff_self]
+    have hclose : ∀ x ∈ K, ∀ s ∈ sites, x ∈ cell s → dist x s ≤ D / 2 := by
+      intro x hx s _ hxs
+      obtain ⟨y, hy, hxy⟩ := Set.mem_iUnion₂.mp (hcov hx)
+      have hy' : y ∈ sites := by rw [hsites]; exact Or.inr hy
+      have := hxs.2 y hy'
+      rw [Metric.mem_ball] at hxy
       linarith
+    refine ⟨fun x hx => ?_, fun s hs x hx => hclose x hx.1 s hs hx, fun s hs x hx y hy => ?_⟩
+    · let F : Finset X := stations ∪ htf.toFinset
+      obtain ⟨y, hy, _⟩ := Set.mem_iUnion₂.mp (hcov hx)
+      have hne : F.Nonempty := ⟨y, by simp [F, hy]⟩
+      obtain ⟨s, hsF, hsmin⟩ := F.exists_min_image (dist x) hne
+      have hFs : ∀ z, z ∈ F ↔ z ∈ sites := by
+        intro z; rw [hsites]; simp [F]
+      refine ⟨s, (hFs s).mp hsF, hx, fun z hz => hsmin z ((hFs z).mpr hz)⟩
+    · have h1 := hclose x hx.1 s hs hx
+      have h2 := hclose y hy.1 s hs hy
+      calc dist x y ≤ dist x s + dist y s := dist_triangle_right _ _ _
+        _ ≤ D := by linarith

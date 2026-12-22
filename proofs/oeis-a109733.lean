@@ -24,8 +24,7 @@ theorem bounds (a : ℕ → ℕ) (h : SelfASCII a) (i : ℕ) :
   · simp only [Nat.add_sub_cancel, List.getD_eq_getElem _ _ hi] at eq
     have := stream_bound a (i+1) _ (List.getElem_mem hi)
     omega
-  · rw [Nat.add_sub_cancel, List.getD_eq_default _ _ (Nat.le_of_not_gt hi)] at eq
-    omega
+  · grind
 
 theorem digitAt (a : ℕ → ℕ) (h : ∀ i, 48 ≤ a (i+1) ∧ a (i+1) ≤ 57) (n : ℕ) :
     (digitString a n).length = 2*n ∧ ∀ i < 2*n,
@@ -40,8 +39,7 @@ theorem digitAt (a : ℕ → ℕ) (h : ∀ i, 48 ≤ a (i+1) ∧ a (i+1) ≤ 57)
     simp only [digitString, pair, List.length_append, List.length_cons, List.length_nil, ih.1]
     refine ⟨by omega, fun i hi => ?_⟩
     by_cases old : i < 2*n
-    · rw [List.getD_append _ _ _ _ (by omega)]
-      exact ih.2 _ old
+    · grind
     rw [List.getD_append_right _ _ _ _ (by omega), ih.1]
     have par : i / 2 = n := by omega
     rw [par]
@@ -86,4 +84,4 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a109733.main := by
     have e₂ := eq (i/2/2)
     have b := bounds a h (i/2/2/2)
     unfold digit at e₀ e₁ e₂
-    split_ifs at e₀ e₁ e₂ <;> omega
+    grind

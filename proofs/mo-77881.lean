@@ -1,6 +1,6 @@
 import OMAStatements.S_mo_77881
 import Mathlib
-open CategoryTheory OMA.S_mo_77881
+open CategoryTheory Category OMA.S_mo_77881
 private theorem faceLaw {C : Type*} [Category* C] (S : SimplicialObject C) (i : Fin 2) : S.σ (0 : Fin 1) ≫ S.δ i = 𝟙 _ := by
   unfold SimplicialObject.σ SimplicialObject.δ
   rw [← S.map_comp, ← S.map_id]
@@ -25,12 +25,13 @@ private theorem faceLaw {C : Type*} [Category* C] (S : SimplicialObject C) (i : 
     have k := c.degen_eq X 1 1
     change _ = _ ≫ d.app (G.obj X) at b
     change _ = _ ≫ G.map (d.app X) at k
-    erw [← Category.assoc, ← a, Category.assoc, ← k, ← Category.assoc ((c.iso 0).hom.app X), ← a, Category.assoc, ← b]
-    erw [← Category.assoc, ← Category.assoc ((F.obj X).σ (0 : Fin 1)) ((F.obj X).σ (0 : Fin 2))]
+    erw [← assoc, ← a, assoc, ← k, ← assoc ((c.iso 0).hom.app X), ← a, assoc, ← b]
+    erw [← assoc, ← assoc ((F.obj X).σ (0 : Fin 1)) ((F.obj X).σ (0 : Fin 2))]
     exact congrArg (fun f => f ≫ (c.iso 2).hom.app X) ((F.obj X).σ_comp_σ (i := (0 : Fin 1)) (j := 0) le_rfl).symm
   · have b := c.face_eq X 0 0
     change _ = _ ≫ e.app (G.obj X) at b
-    erw [← Category.assoc, ← a, Category.assoc, ← b, ← Category.assoc, Category.comp_id, faceLaw, Category.id_comp]
+    erw [← assoc, ← a, assoc, ← b, ← assoc, comp_id, faceLaw, id_comp]
   · have b := c.face_eq X 0 1
     change _ = _ ≫ G.map (e.app X) at b
-    erw [← Category.assoc, ← a, Category.assoc, ← b, ← Category.assoc, Category.comp_id, faceLaw, Category.id_comp]
+    erw [← assoc, ← a, assoc, ← b, ← assoc, comp_id, faceLaw, id_comp]
+

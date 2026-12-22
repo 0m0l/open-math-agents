@@ -20,10 +20,6 @@ lemma squarefree_int_not_dvd_four (d : ℤ) (hd : Squarefree d) : ¬ (4 : ℤ) �
   intro h
   exact Squarefree.not_mul_self_dvd_of_not_isUnit hd (p := (2 : ℤ))
     (fun hunit => absurd (Int.isUnit_iff.mp hunit) (by omega)) (by simpa using h)
-lemma squarefree_int_emod_four (d : ℤ) (hd : Squarefree d) :
-    d % 4 = 1 ∨ d % 4 = 2 ∨ d % 4 = 3 := by
-  have hnd : ¬ (4 : ℤ) ∣ d := squarefree_int_not_dvd_four d hd
-  omega
 lemma eq_one_of_squarefree_isSquare {d : ℤ} (hd : Squarefree d) (hsq : IsSquare d) :
     d = 1 ∨ d = -1 := by
   obtain ⟨z, rfl⟩ := hsq
@@ -333,8 +329,6 @@ variable {d : ℤ}
 theorem ext {x y : Zsqrtd d} (hre : x.re = y.re) (him : x.im = y.im) : x = y :=
   QuadraticAlgebra.ext hre him
 
-def toQsqrtd (z : Zsqrtd d) : Qsqrtd (d : ℚ) := ⟨(z.re : ℚ), (z.im : ℚ)⟩
-
 def toQsqrtdHom (d : ℤ) : Zsqrtd d →+* Qsqrtd (d : ℚ) where
   toFun := fun z => ⟨(z.re : ℚ), (z.im : ℚ)⟩
   map_one' := by
@@ -349,9 +343,6 @@ def toQsqrtdHom (d : ℤ) : Zsqrtd d →+* Qsqrtd (d : ℚ) where
   map_add' := by
     intro x y
     ext <;> simp
-
-@[simp] theorem toQsqrtdHom_apply (d : ℤ) (z : Zsqrtd d) :
-    toQsqrtdHom d z = toQsqrtd z := rfl
 
 theorem toQsqrtdHom_injective (d : ℤ) : Function.Injective (toQsqrtdHom d) := by
   intro x y hxy
@@ -392,8 +383,6 @@ namespace RingOfIntegers
 
 abbrev halfInt (d : ℤ) (a' b' : ℤ) : Qsqrtd (d : ℚ) :=
   Zsqrtd.halfInt (d := d) a' b'
-
-abbrev omegaHalf (d : ℤ) : Qsqrtd (d : ℚ) := halfInt d 1 1
 
 @[simp] theorem halfInt_re (d a' b' : ℤ) :
     (halfInt d a' b').re = (a' : ℚ) / 2 := rfl
@@ -592,23 +581,6 @@ open scoped NumberField
 
 section RingOfIntegersEquiv
 
-noncomputable def ringOfIntegers_equiv_of_integralClosure
-    (K : Type*) [Field K] (R : Type*) [CommRing R] [Algebra R K] [IsIntegralClosure R ℤ K] :
-    𝓞 K ≃+* R :=
-  NumberField.RingOfIntegers.equiv (K := K) (R := R)
-
-@[simp]
-lemma ringOfIntegers_equiv_of_integralClosure_apply
-    {K : Type*} [Field K] {R : Type*} [CommRing R] [Algebra R K] [IsIntegralClosure R ℤ K]
-    (α : 𝓞 K) :
-    algebraMap R K (ringOfIntegers_equiv_of_integralClosure K R α) = (algebraMap (𝓞 K) K) α := by
-  change algebraMap R K ((IsIntegralClosure.equiv ℤ R K (𝓞 K)).symm α) =
-    algebraMap (𝓞 K) K α
-  have key := IsIntegralClosure.algebraMap_equiv ℤ R K (𝓞 K)
-    ((IsIntegralClosure.equiv ℤ R K (𝓞 K)).symm α)
-  rw [(IsIntegralClosure.equiv ℤ R K (𝓞 K)).apply_symm_apply α] at key
-  exact key.symm
-
 noncomputable def ringOfIntegers_equiv_of_embedding
     (K : Type*) [Field K]
     (R : Type*) [CommRing R]
@@ -628,29 +600,7 @@ noncomputable def ringOfIntegers_equiv_of_embedding
           exact ⟨z, hz⟩
         · rintro ⟨z, rfl⟩
           exact h_integral z }
-  ringOfIntegers_equiv_of_integralClosure K R
-
-lemma ringOfIntegers_equiv_of_embedding_apply
-    {K : Type*} [Field K]
-    {R : Type*} [CommRing R]
-    (φ : R →+* K)
-    (h_inj : Function.Injective φ)
-    (h_exists : ∀ x : K, IsIntegral ℤ x → ∃ z : R, φ z = x)
-    (h_integral : ∀ z : R, IsIntegral ℤ (φ z))
-    (α : 𝓞 K) :
-    φ (ringOfIntegers_equiv_of_embedding K R φ h_inj h_exists h_integral α) = (α : K) := by
-  letI : Algebra R K := φ.toAlgebra
-  letI : IsIntegralClosure R ℤ K :=
-    { algebraMap_injective := h_inj
-      isIntegral_iff := by
-        intro x
-        refine ⟨fun hx => ?_, ?_⟩
-        · rcases h_exists x hx with ⟨z, hz⟩
-          exact ⟨z, hz⟩
-        · rintro ⟨z, rfl⟩
-          exact h_integral z }
-  change algebraMap R K _ = algebraMap (𝓞 K) K α
-  exact ringOfIntegers_equiv_of_integralClosure_apply (R := R) α
+  NumberField.RingOfIntegers.equiv (K := K) (R := R)
 
 end RingOfIntegersEquiv
 
@@ -968,7 +918,6 @@ lemma small_principal (n:ℕ) (hn:n.Prime) (res:n%4=3) (y:ℕ) (shape:2*n+2=(4*y
     interval_cases k
     · exact (hI.ne_top (Ideal.absNorm_eq_one_iff.mp (by simpa using hk'))).elim
     · have norm : P.absNorm=p := by simpa using hk'
-      have qq := (Ideal.absNorm_ne_zero_iff P).mp pnz
       letI := Fintype.ofFinite (𝓞 K ⧸ P)
       let u := ZMod.ringEquivOfPrime (𝓞 K ⧸ P) hp (by rw [←Nat.card_eq_fintype_card]; exact norm)
       let f := u.symm.toRingHom.comp (Ideal.Quotient.mk P)

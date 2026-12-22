@@ -3,6 +3,9 @@ import OMAStatements.S_mo_132269
 -- Problem: An elementary expression for $_3F_2(1,1,9/4;2,2;-1)$
 -- Upstream: formal-conjectures statements/mo-132269.lean:0 (declaration OMA.S_mo_132269.main)
 -- Credit: @MattPrig
+/- Adapted from lefttosolve2/open-math-agents #110370.
+Vladimir Reshetnikov's answer https://mathoverflow.net/a/132275 gives the
+integral and its elementary evaluation for https://mathoverflow.net/questions/132269. -/
 
 open Filter Topology MeasureTheory
 
@@ -466,13 +469,7 @@ private lemma alg_power_term (r : ℝ) (hr : 0 < r) (hr4 : r ^ 4 = 2) :
     have hpow : ((8 : ℝ) ^ ((1 : ℝ) / 4)) ^ 4 = (2 / r) ^ 4 := by
       rw [← Real.rpow_natCast, ← Real.rpow_mul (by norm_num), div_pow, hr4]
       norm_num
-    have hsq : ((8 : ℝ) ^ ((1 : ℝ) / 4)) ^ 2 = (2 / r) ^ 2 := by
-      have hsub : (((8 : ℝ) ^ ((1 : ℝ) / 4)) ^ 2 - (2 / r) ^ 2) *
-          (((8 : ℝ) ^ ((1 : ℝ) / 4)) ^ 2 + (2 / r) ^ 2) = 0 := by
-        linear_combination hpow
-      have hpos_sum : 0 < ((8 : ℝ) ^ ((1 : ℝ) / 4)) ^ 2 + (2 / r) ^ 2 := by positivity
-      nlinarith
-    nlinarith
+    exact (pow_left_inj₀ hpos1 hpos2 (show (4 : ℕ) ≠ 0 by decide)).mp hpow
   rw [h8]
   ring
 
@@ -507,125 +504,56 @@ private lemma alg_log_term (r : ℝ) (hr : 0 < r) (hr2 : r ^ 2 = Real.sqrt 2) (h
   norm_num
   ring
 
+/- Keep numerator and denominator separate under angle doubling.
+The positive new denominator ensures that the sum stays on the principal branch. -/
+private lemma twice_arctan_ratio (x y : ℝ) (hy : 0 < y) (hd : 0 < y ^ 2 - x ^ 2) :
+    2 * Real.arctan (x / y) = Real.arctan (2 * x * y / (y ^ 2 - x ^ 2)) := by
+  have h : x / y * (x / y) < 1 := by
+    rw [← pow_two, div_pow, div_lt_iff₀ (by positivity), one_mul]
+    exact sub_pos.mp hd
+  rw [two_mul, Real.arctan_add h]
+  congr 1
+  rw [div_eq_div_iff (sub_pos.mpr h).ne' hd.ne']
+  field_simp
+  ring
+
 private lemma alg_arctan_term (r : ℝ) (hr : 0 < r) (hr2 : r ^ 2 = Real.sqrt 2) (hr4 : r ^ 4 = 2) :
     8 * (Real.arctan r - Real.arctan 1) =
       Real.arctan (24 * Real.sqrt (49291 * Real.sqrt 2 - 13260) / 6913) := by
   have hr_gt1 : 1 < r := by nlinarith [sq_nonneg (r - 1), sq_nonneg (r ^ 2 - 1)]
   have hr2_lt : r ^ 2 < 3 / 2 := by nlinarith [sq_nonneg (r ^ 2)]
-  have hr_lt : r < 5 / 4 := by nlinarith [sq_nonneg (r ^ 2)]
-  let t1 : ℝ := (r - 1) / (r + 1)
-  have ht1_pos : 0 < t1 := by dsimp [t1]; positivity
-  have ht1_lt : t1 < 1 / 5 := by
-    dsimp [t1]
-    rw [div_lt_iff₀ (by linarith)]
-    linarith
-  have hstep1 : Real.arctan 1 + Real.arctan t1 = Real.arctan r := by
-    rw [Real.arctan_add (by nlinarith : (1 : ℝ) * t1 < 1)]
-    congr 1
-    dsimp [t1]
-    have hne : r + 1 ≠ 0 := by linarith
-    field_simp [hne]
-    ring
-  let t2 : ℝ := 2 * t1 / (1 - t1 ^ 2)
-  have ht2_pos : 0 < t2 := div_pos (by linarith) (by nlinarith)
-  have ht2_lt : t2 < 1 / 2 := by
-    dsimp [t2]
-    rw [div_lt_iff₀ (by nlinarith)]
-    nlinarith
-  have hstep2 : Real.arctan t1 + Real.arctan t1 = Real.arctan t2 := by
-    rw [Real.arctan_add (by nlinarith : t1 * t1 < 1)]
-    congr 1
-    dsimp [t2]
-    ring
-  let t4 : ℝ := 2 * t2 / (1 - t2 ^ 2)
-  have ht4_pos : 0 < t4 := div_pos (by linarith) (by nlinarith)
-  have ht4_lt : t4 < 1 := by
-    dsimp [t4]
-    rw [div_lt_iff₀ (by nlinarith)]
-    have ht1_lt2 : t1 < 1 / 8 := by
-      dsimp [t1]
-      rw [div_lt_iff₀ (by linarith)]
-      have : r < 9 / 7 := by nlinarith [sq_nonneg (r ^ 2)]
-      linarith
-    have ht2_lt2 : t2 < 1 / 3 := by
-      dsimp [t2]
-      rw [div_lt_iff₀ (by nlinarith)]
-      nlinarith
-    nlinarith
-  have hstep3 : Real.arctan t2 + Real.arctan t2 = Real.arctan t4 := by
-    rw [Real.arctan_add (by nlinarith : t2 * t2 < 1)]
-    congr 1
-    dsimp [t4]
-    ring
-  let t8 : ℝ := 2 * t4 / (1 - t4 ^ 2)
-  have hstep4 : Real.arctan t4 + Real.arctan t4 = Real.arctan t8 := by
-    rw [Real.arctan_add (by nlinarith : t4 * t4 < 1)]
-    congr 1
-    dsimp [t8]
-    ring
-  have h8eq : 8 * (Real.arctan r - Real.arctan 1) = Real.arctan t8 := by
-    linarith [hstep1, hstep2, hstep3, hstep4]
-  rw [h8eq]
-  congr 1
-  have ht2_eq : t2 = (r ^ 2 - 1) / (2 * r) := by
-    have h1 : r + 1 ≠ 0 := by linarith
-    have h2 : 1 - t1 ^ 2 ≠ 0 := by nlinarith only [ht1_pos, ht1_lt]
-    dsimp [t2]
-    rw [div_eq_div_iff h2 (by positivity : (2 : ℝ) * r ≠ 0)]
-    dsimp [t1]
-    have hsq_ne : (r + 1) ^ 2 ≠ 0 := pow_ne_zero 2 h1
-    apply mul_right_cancel₀ hsq_ne
-    have hL : 2 * ((r - 1) / (r + 1)) * (2 * r) * (r + 1) ^ 2 = 4 * r * (r - 1) * (r + 1) := by
-      have hc : (r - 1) / (r + 1) * (r + 1) = r - 1 := div_mul_cancel₀ _ h1
-      linear_combination 4 * r * (r + 1) * hc
-    have hR : (r ^ 2 - 1) * (1 - ((r - 1) / (r + 1)) ^ 2) * (r + 1) ^ 2 =
-        (r ^ 2 - 1) * ((r + 1) ^ 2 - (r - 1) ^ 2) := by
-      rw [mul_assoc]
-      congr 1
-      rw [div_pow, sub_mul, one_mul, div_mul_cancel₀ _ hsq_ne]
-    rw [hL, hR]
-    ring
   have hr2_gt1 : 1 < r ^ 2 := by nlinarith only [hr_gt1]
-  have ht4_eq : t4 = 4 * r * (r ^ 2 - 1) / (6 * r ^ 2 - 3) := by
-    have hden1 : 6 * r ^ 2 - 3 ≠ 0 := by linarith [hr2_gt1]
-    have hden2 : 1 - t2 ^ 2 ≠ 0 := by nlinarith only [ht2_pos, ht2_lt]
-    dsimp [t4]
-    rw [div_eq_div_iff hden2 hden1, ht2_eq]
-    have h4r2 : (2 * r) ^ 2 ≠ 0 := by positivity
-    apply mul_right_cancel₀ h4r2
-    have hL : 2 * ((r ^ 2 - 1) / (2 * r)) * (6 * r ^ 2 - 3) * (2 * r) ^ 2 =
-        2 * (r ^ 2 - 1) * (2 * r) * (6 * r ^ 2 - 3) := by
-      have hc : (r ^ 2 - 1) / (2 * r) * (2 * r) = r ^ 2 - 1 := div_mul_cancel₀ _ (by positivity)
-      linear_combination 2 * (6 * r ^ 2 - 3) * (2 * r) * hc
-    have hR : 4 * r * (r ^ 2 - 1) * (1 - ((r ^ 2 - 1) / (2 * r)) ^ 2) * (2 * r) ^ 2 =
-        4 * r * (r ^ 2 - 1) * ((2 * r) ^ 2 - (r ^ 2 - 1) ^ 2) := by
-      rw [div_pow, mul_assoc, sub_mul, one_mul, div_mul_cancel₀ _ h4r2]
-    rw [hL, hR]
-    linear_combination (4 * r ^ 3 - 4 * r) * hr4
-  have ht8_eq : t8 = (120 * r - 72 * r ^ 3) / (145 - 84 * r ^ 2) := by
-    have hden1 : 6 * r ^ 2 - 3 ≠ 0 := by linarith [hr2_gt1]
-    have hden2 : 145 - 84 * r ^ 2 ≠ 0 := by linarith [hr2_lt]
-    have hden3 : 1 - t4 ^ 2 ≠ 0 := by nlinarith only [ht4_pos, ht4_lt]
-    dsimp [t8]
-    rw [div_eq_div_iff hden3 hden2, ht4_eq]
-    have hsq_ne : (6 * r ^ 2 - 3) ^ 2 ≠ 0 := pow_ne_zero 2 hden1
-    apply mul_right_cancel₀ hsq_ne
-    have hL : 2 * (4 * r * (r ^ 2 - 1) / (6 * r ^ 2 - 3)) * (145 - 84 * r ^ 2) *
-        (6 * r ^ 2 - 3) ^ 2 =
-        8 * r * (r ^ 2 - 1) * (6 * r ^ 2 - 3) * (145 - 84 * r ^ 2) := by
-      have hc : 4 * r * (r ^ 2 - 1) / (6 * r ^ 2 - 3) * (6 * r ^ 2 - 3) = 4 * r * (r ^ 2 - 1) :=
-        div_mul_cancel₀ _ hden1
-      linear_combination 2 * (145 - 84 * r ^ 2) * (6 * r ^ 2 - 3) * hc
-    have hR : (120 * r - 72 * r ^ 3) *
-        (1 - (4 * r * (r ^ 2 - 1) / (6 * r ^ 2 - 3)) ^ 2) * (6 * r ^ 2 - 3) ^ 2 =
-        (120 * r - 72 * r ^ 3) * ((6 * r ^ 2 - 3) ^ 2 - (4 * r * (r ^ 2 - 1)) ^ 2) := by
-      rw [mul_assoc]
-      congr 1
-      rw [div_pow, sub_mul, one_mul, div_mul_cancel₀ _ hsq_ne]
-    rw [hL, hR]
-    linear_combination (-1152 * r ^ 5 + 2784 * r ^ 3 - 1200 * r) * hr4
-  rw [ht8_eq]
-  clear ht8_eq ht4_eq ht2_eq h8eq hstep4 hstep3 ht4_lt ht4_pos hstep2 ht2_lt ht2_pos hstep1 ht1_lt ht1_pos t8 t4 t2 t1
+  have h1 : Real.arctan r - Real.arctan 1 = Real.arctan ((r - 1) / (r + 1)) := by
+    rw [sub_eq_add_neg, ← Real.arctan_neg, Real.arctan_add (by linarith : r * (-1) < 1)]
+    congr 1
+    ring
+  have h2 : 2 * Real.arctan ((r - 1) / (r + 1)) =
+      Real.arctan ((r ^ 2 - 1) / (2 * r)) := by
+    have hd : 0 < (r + 1) ^ 2 - (r - 1) ^ 2 := by nlinarith only [hr]
+    rw [twice_arctan_ratio _ _ (by positivity) hd]
+    congr 1
+    rw [div_eq_div_iff hd.ne' (by positivity)]
+    ring
+  have h4 : 2 * Real.arctan ((r ^ 2 - 1) / (2 * r)) =
+      Real.arctan (4 * r * (r ^ 2 - 1) / (6 * r ^ 2 - 3)) := by
+    have hd : (2 * r) ^ 2 - (r ^ 2 - 1) ^ 2 = 6 * r ^ 2 - 3 := by
+      linear_combination -1 * hr4
+    rw [twice_arctan_ratio (r ^ 2 - 1) (2 * r) (by positivity)
+      (by linarith only [hd, hr2_gt1]), hd]
+    congr 1
+    ring
+  have h8 : 2 * Real.arctan (4 * r * (r ^ 2 - 1) / (6 * r ^ 2 - 3)) =
+      Real.arctan ((120 * r - 72 * r ^ 3) / (145 - 84 * r ^ 2)) := by
+    have hd : (6 * r ^ 2 - 3) ^ 2 - (4 * r * (r ^ 2 - 1)) ^ 2 = 145 - 84 * r ^ 2 := by
+      linear_combination (68 - 16 * r ^ 2) * hr4
+    have hn : 2 * (4 * r * (r ^ 2 - 1)) * (6 * r ^ 2 - 3) = 120 * r - 72 * r ^ 3 := by
+      linear_combination (48 * r) * hr4
+    rw [twice_arctan_ratio (4 * r * (r ^ 2 - 1)) (6 * r ^ 2 - 3)
+      (by linarith only [hr2_gt1]) (by linarith only [hd, hr2_lt]), hd, hn]
+  rw [show 8 * (Real.arctan r - Real.arctan 1) =
+      Real.arctan ((120 * r - 72 * r ^ 3) / (145 - 84 * r ^ 2)) by
+        linarith only [h1, h2, h4, h8]]
+  congr 1
   have hnum_pos : 0 < 120 * r - 72 * r ^ 3 := by
     nlinarith only [hr, hr2_lt]
   have hden_pos : 0 < 145 - 84 * r ^ 2 := by linarith [hr2_lt]

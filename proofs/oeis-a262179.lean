@@ -1,5 +1,6 @@
 import OMAStatements.S_oeis_a262179
 import Mathlib
+open OMA.S_oeis_a262179
 
 namespace A262179
 
@@ -9,7 +10,7 @@ open PowerSeries Finset
 
 noncomputable def g : PowerSeries ℚ := PowerSeries.mk (fun k => 1 / ((2 * k + 1).factorial : ℚ))
 
-lemma u_eq : OMA.S_oeis_a262179.u = g - 1 := rfl
+lemma u_eq : u = g - 1 := rfl
 
 lemma coeff_g (k : ℕ) : coeff k g = 1 / ((2 * k + 1).factorial : ℚ) := by
   simp [g, coeff_mk]
@@ -91,18 +92,18 @@ lemma gam_rec (j m : ℕ) :
 
 noncomputable def t (k : ℚ) (i : ℕ) : ℚ := (2 * k + 2 * i + 1) * (k + i + 1)
 
-lemma q_formula (m : ℕ) : ∀ k : ℕ, OMA.S_oeis_a262179.q m k
+lemma q_formula (m : ℕ) : ∀ k : ℕ, q m k
     = (1/2 : ℚ) ^ m * (∏ i ∈ range m, t (k:ℚ) i) * coeff m (g ^ (2 * k)) := by
   induction m with
-  | zero => intro k; simp [OMA.S_oeis_a262179.q, const_g]
+  | zero => intro k; simp [q, const_g]
   | succ m ihm =>
     intro k
     induction k with
-    | zero => simp [OMA.S_oeis_a262179.q]
+    | zero => simp [q]
     | succ k ihk =>
-      have hq : OMA.S_oeis_a262179.q (m + 1) (k + 1) = OMA.S_oeis_a262179.q (m + 1) k
-          + ((k + 1 : ℕ) : ℚ) ^ 2 * OMA.S_oeis_a262179.q m (k + 1) := by
-        simp only [OMA.S_oeis_a262179.q]
+      have hq : q (m + 1) (k + 1) = q (m + 1) k
+          + ((k + 1 : ℕ) : ℚ) ^ 2 * q m (k + 1) := by
+        simp only [q]
         rw [Finset.sum_Icc_succ_top (by omega)]
       rw [hq, ihk, ihm (k + 1)]
       have hrec := gam_rec (2 * k) m
@@ -124,28 +125,28 @@ lemma q_formula (m : ℕ) : ∀ k : ℕ, OMA.S_oeis_a262179.q m k
       push_cast at hrec ⊢
       linear_combination -((1/2 : ℚ) ^ (m + 1) * P / 2) * hrec
 
-lemma X_dvd_u : (X : PowerSeries ℚ) ∣ OMA.S_oeis_a262179.u := by
+lemma X_dvd_u : (X : PowerSeries ℚ) ∣ u := by
   rw [X_dvd_iff, u_eq]; simp [const_g]
 
-lemma Du : d⁄dX ℚ OMA.S_oeis_a262179.u = d⁄dX ℚ g := by
+lemma Du : d⁄dX ℚ u = d⁄dX ℚ g := by
   rw [u_eq]; simp
 
-lemma L_succ (N : ℕ) : OMA.S_oeis_a262179.L (N + 1) = OMA.S_oeis_a262179.L N
-    + C (((-1 : ℚ) ^ (N + 1)) / ((N + 1 : ℕ) : ℚ)) * OMA.S_oeis_a262179.u ^ (N + 1) := by
-  unfold OMA.S_oeis_a262179.L
+lemma L_succ (N : ℕ) : L (N + 1) = L N
+    + C (((-1 : ℚ) ^ (N + 1)) / ((N + 1 : ℕ) : ℚ)) * u ^ (N + 1) := by
+  unfold L
   rw [Finset.sum_Icc_succ_top (by omega)]
 
-lemma X_dvd_L (N : ℕ) : (X : PowerSeries ℚ) ∣ OMA.S_oeis_a262179.L N := by
-  unfold OMA.S_oeis_a262179.L
+lemma X_dvd_L (N : ℕ) : (X : PowerSeries ℚ) ∣ L N := by
+  unfold L
   apply Finset.dvd_sum
   intro j hj
   have hj1 : 1 ≤ j := (Finset.mem_Icc.mp hj).1
   exact Dvd.dvd.mul_left (dvd_trans X_dvd_u (dvd_pow_self _ (by omega))) _
 
-lemma gDL (N : ℕ) : g * d⁄dX ℚ (OMA.S_oeis_a262179.L N)
-    = -(d⁄dX ℚ g) + (-1) ^ N * OMA.S_oeis_a262179.u ^ N * d⁄dX ℚ g := by
+lemma gDL (N : ℕ) : g * d⁄dX ℚ (L N)
+    = -(d⁄dX ℚ g) + (-1) ^ N * u ^ N * d⁄dX ℚ g := by
   induction N with
-  | zero => simp [OMA.S_oeis_a262179.L]
+  | zero => simp [L]
   | succ N ih =>
     have hc : C (((-1 : ℚ) ^ (N + 1)) / ((N + 1 : ℕ) : ℚ)) * ((N + 1 : ℕ) : PowerSeries ℚ)
         = (-1) ^ (N + 1) := by
@@ -153,14 +154,14 @@ lemma gDL (N : ℕ) : g * d⁄dX ℚ (OMA.S_oeis_a262179.L N)
       have hne : ((N + 1 : ℕ) : ℚ) ≠ 0 := by positivity
       rw [div_mul_cancel₀ _ hne]
       simp
-    have hd : d⁄dX ℚ (C (((-1 : ℚ) ^ (N + 1)) / ((N + 1 : ℕ) : ℚ)) * OMA.S_oeis_a262179.u ^ (N + 1))
+    have hd : d⁄dX ℚ (C (((-1 : ℚ) ^ (N + 1)) / ((N + 1 : ℕ) : ℚ)) * u ^ (N + 1))
         = C (((-1 : ℚ) ^ (N + 1)) / ((N + 1 : ℕ) : ℚ))
-          * (((N + 1 : ℕ) : PowerSeries ℚ) * OMA.S_oeis_a262179.u ^ N * d⁄dX ℚ g) := by
+          * (((N + 1 : ℕ) : PowerSeries ℚ) * u ^ N * d⁄dX ℚ g) := by
       rw [Derivation.leibniz, derivative_C, D_pow, Du]; simp
-    have hu : OMA.S_oeis_a262179.u = g - 1 := u_eq
+    have hu : u = g - 1 := u_eq
     rw [L_succ, map_add, hd, mul_add, ih]
-    linear_combination (g * OMA.S_oeis_a262179.u ^ N * d⁄dX ℚ g) * hc
-      + ((-1) ^ N * OMA.S_oeis_a262179.u ^ N * d⁄dX ℚ g) * hu
+    linear_combination (g * u ^ N * d⁄dX ℚ g) * hc
+      + ((-1) ^ N * u ^ N * d⁄dX ℚ g) * hu
 
 lemma ode_uniq (T h rho : PowerSeries ℚ) (N : ℕ) (h0 : coeff 0 T = 0)
     (heq : g * d⁄dX ℚ T = h * T + rho) (hrho : X ^ N ∣ rho) :
@@ -198,12 +199,12 @@ lemma ode_uniq (T h rho : PowerSeries ℚ) (N : ℕ) (h0 : coeff 0 T = 0)
       exact (mul_eq_zero.mp h1).resolve_right hne
 
 noncomputable def ee (N K : ℕ) (j : ℕ) : PowerSeries ℚ :=
-  C (((-(K:ℚ)) ^ j) / (j.factorial : ℚ)) * OMA.S_oeis_a262179.L N ^ j
+  C (((-(K:ℚ)) ^ j) / (j.factorial : ℚ)) * L N ^ j
 
 noncomputable def EE (N K : ℕ) : PowerSeries ℚ := ∑ j ∈ range (N + 1), ee N K j
 
 lemma D_ee_succ (N K i : ℕ) : d⁄dX ℚ (ee N K (i + 1))
-    = C (-(K:ℚ)) * ee N K i * d⁄dX ℚ (OMA.S_oeis_a262179.L N) := by
+    = C (-(K:ℚ)) * ee N K i * d⁄dX ℚ (L N) := by
   unfold ee
   rw [Derivation.leibniz, derivative_C, D_pow]
   simp only [smul_eq_mul, mul_zero, add_zero]
@@ -216,10 +217,10 @@ lemma D_ee_succ (N K i : ℕ) : d⁄dX ℚ (ee N K (i + 1))
     push_cast
     field_simp
     ring
-  linear_combination (OMA.S_oeis_a262179.L N ^ i * d⁄dX ℚ (OMA.S_oeis_a262179.L N)) * hc
+  linear_combination (L N ^ i * d⁄dX ℚ (L N)) * hc
 
 lemma D_EE (N K : ℕ) : d⁄dX ℚ (EE N K)
-    = C (-(K:ℚ)) * (EE N K - ee N K N) * d⁄dX ℚ (OMA.S_oeis_a262179.L N) := by
+    = C (-(K:ℚ)) * (EE N K - ee N K N) * d⁄dX ℚ (L N) := by
   have h1 : EE N K - ee N K N = ∑ j ∈ range N, ee N K j := by
     unfold EE; rw [Finset.sum_range_succ]; ring
   rw [h1]
@@ -237,7 +238,7 @@ lemma gDpow (K : ℕ) : g * d⁄dX ℚ (g ^ K) = (K : PowerSeries ℚ) * g ^ K *
   · rw [D_pow]; ring
 
 lemma coeff0_EE (N K : ℕ) : coeff 0 (EE N K) = 1 := by
-  have hL0 : constantCoeff (OMA.S_oeis_a262179.L N) = 0 := X_dvd_iff.mp (X_dvd_L N)
+  have hL0 : constantCoeff (L N) = 0 := X_dvd_iff.mp (X_dvd_L N)
   unfold EE
   rw [map_sum, Finset.sum_range_succ', Finset.sum_eq_zero]
   · simp [ee]
@@ -245,19 +246,19 @@ lemma coeff0_EE (N K : ℕ) : coeff 0 (EE N K) = 1 := by
     simp [ee, hL0]
 
 lemma exp_log (N K : ℕ) :
-    ∑ j ∈ range (N + 1), coeff N (OMA.S_oeis_a262179.L N ^ j) / (j.factorial : ℚ) * (-(K:ℚ)) ^ j
+    ∑ j ∈ range (N + 1), coeff N (L N ^ j) / (j.factorial : ℚ) * (-(K:ℚ)) ^ j
     = coeff N (g ^ K) := by
   have hCK : C (-(K:ℚ)) = -(K : PowerSeries ℚ) := by simp
   have h0 : coeff 0 (EE N K - g ^ K) = 0 := by
     rw [map_sub, coeff0_EE]; simp [const_g]
   have hd1 : X ^ N ∣ ee N K N := Dvd.dvd.mul_left (pow_dvd_pow_of_dvd (X_dvd_L N) N) _
-  have hd2 : (X : PowerSeries ℚ) ^ N ∣ OMA.S_oeis_a262179.u ^ N := pow_dvd_pow_of_dvd X_dvd_u N
+  have hd2 : (X : PowerSeries ℚ) ^ N ∣ u ^ N := pow_dvd_pow_of_dvd X_dvd_u N
   have hrho : X ^ N ∣ ee N K N * (-(K : PowerSeries ℚ) * d⁄dX ℚ g)
-      + OMA.S_oeis_a262179.u ^ N * (C (-(K:ℚ)) * (EE N K - ee N K N) * (-1) ^ N * d⁄dX ℚ g) :=
+      + u ^ N * (C (-(K:ℚ)) * (EE N K - ee N K N) * (-1) ^ N * d⁄dX ℚ g) :=
     dvd_add (Dvd.dvd.mul_right hd1 _) (Dvd.dvd.mul_right hd2 _)
   have heq : g * d⁄dX ℚ (EE N K - g ^ K) = ((K : PowerSeries ℚ) * d⁄dX ℚ g) * (EE N K - g ^ K)
       + (ee N K N * (-(K : PowerSeries ℚ) * d⁄dX ℚ g)
-      + OMA.S_oeis_a262179.u ^ N * (C (-(K:ℚ)) * (EE N K - ee N K N) * (-1) ^ N * d⁄dX ℚ g)) := by
+      + u ^ N * (C (-(K:ℚ)) * (EE N K - ee N K N) * (-1) ^ N * d⁄dX ℚ g)) := by
     rw [map_sub, mul_sub, D_EE, gDpow]
     linear_combination (C (-(K:ℚ)) * (EE N K - ee N K N)) * gDL N
       + (-(EE N K - ee N K N) * d⁄dX ℚ g) * hCK
@@ -354,14 +355,14 @@ lemma y_Z2 : ∀ k, Z2 (coeff k y) := by
       exact Z2_mul (ih p.1 (by omega)) (ih p.2 (by omega))
 
 lemma DL_coeff (N i : ℕ) (hi : i < N) :
-    coeff (i + 1) (OMA.S_oeis_a262179.L N) * ((i:ℚ) + 1) * 2 = -coeff i y := by
+    coeff (i + 1) (L N) * ((i:ℚ) + 1) * 2 = -coeff i y := by
   have h1 := gDL N
   have hinv : g⁻¹ * g = 1 := PowerSeries.inv_mul_cancel g (by rw [const_g]; exact one_ne_zero)
-  have h2 : d⁄dX ℚ (OMA.S_oeis_a262179.L N) * 2 + y
-      = OMA.S_oeis_a262179.u ^ N * (g⁻¹ * 2 * (-1) ^ N * d⁄dX ℚ g) := by
+  have h2 : d⁄dX ℚ (L N) * 2 + y
+      = u ^ N * (g⁻¹ * 2 * (-1) ^ N * d⁄dX ℚ g) := by
     linear_combination (2 * g⁻¹) * h1 + g⁻¹ * gy
-      - (2 * d⁄dX ℚ (OMA.S_oeis_a262179.L N) + y) * hinv
-  have hdvd : X ^ N ∣ OMA.S_oeis_a262179.u ^ N * (g⁻¹ * 2 * (-1) ^ N * d⁄dX ℚ g) :=
+      - (2 * d⁄dX ℚ (L N) + y) * hinv
+  have hdvd : X ^ N ∣ u ^ N * (g⁻¹ * 2 * (-1) ^ N * d⁄dX ℚ g) :=
     Dvd.dvd.mul_right (pow_dvd_pow_of_dvd X_dvd_u N) _
   have h3 := congrArg (coeff i) h2
   rw [(X_pow_dvd_iff.mp hdvd) i hi, map_add, c2, coeff_mul_C, coeff_derivative] at h3
@@ -375,7 +376,7 @@ lemma coeff_pow_diag (f : PowerSeries ℚ) (hf : X ∣ f) (n : ℕ) :
   rw [zero_add] at h1
   rw [h1, coeff_zero_eq_constantCoeff_apply, coeff_zero_eq_constantCoeff_apply, map_pow]
 
-lemma top_coeff (N : ℕ) : coeff N (OMA.S_oeis_a262179.L N ^ N) = (-1/6 : ℚ) ^ N := by
+lemma top_coeff (N : ℕ) : coeff N (L N ^ N) = (-1/6 : ℚ) ^ N := by
   rcases N with _ | N
   · simp
   · rw [coeff_pow_diag _ (X_dvd_L _)]
@@ -386,7 +387,7 @@ lemma top_coeff (N : ℕ) : coeff N (OMA.S_oeis_a262179.L N ^ N) = (-1/6 : ℚ) 
     linear_combination h / 2 - h0 / 6
 
 lemma hurwitz (N : ℕ) : ∀ j k : ℕ, k ≤ N →
-    Z2 ((k.factorial : ℚ) * coeff k ((C (2:ℚ) * OMA.S_oeis_a262179.L N) ^ j)
+    Z2 ((k.factorial : ℚ) * coeff k ((C (2:ℚ) * L N) ^ j)
       / (j.factorial : ℚ)) := by
   intro j
   induction j with
@@ -399,11 +400,11 @@ lemma hurwitz (N : ℕ) : ∀ j k : ℕ, k ≤ N →
   | succ j ih =>
     intro k hk
     rcases k with _ | k
-    · have h0 : coeff 0 ((C (2:ℚ) * OMA.S_oeis_a262179.L N) ^ (j + 1)) = 0 := by
-        have hL0 : constantCoeff (OMA.S_oeis_a262179.L N) = 0 := X_dvd_iff.mp (X_dvd_L N)
+    · have h0 : coeff 0 ((C (2:ℚ) * L N) ^ (j + 1)) = 0 := by
+        have hL0 : constantCoeff (L N) = 0 := X_dvd_iff.mp (X_dvd_L N)
         simp [hL0]
       rw [h0]; simpa using Z2_int 0
-    · have hDA : ∀ b, b < N → coeff b (d⁄dX ℚ (C (2:ℚ) * OMA.S_oeis_a262179.L N))
+    · have hDA : ∀ b, b < N → coeff b (d⁄dX ℚ (C (2:ℚ) * L N))
           = -coeff b y := by
         intro b hb
         rw [Derivation.leibniz, derivative_C]
@@ -411,7 +412,7 @@ lemma hurwitz (N : ℕ) : ∀ j k : ℕ, k ≤ N →
         rw [coeff_C_mul, coeff_derivative]
         have h := DL_coeff N b hb
         linear_combination h
-      generalize (C (2:ℚ) * OMA.S_oeis_a262179.L N) = A at ih hDA ⊢
+      generalize (C (2:ℚ) * L N) = A at ih hDA ⊢
       have hD : coeff k (d⁄dX ℚ (A ^ (j + 1))) = coeff (k + 1) (A ^ (j + 1)) * ((k:ℚ) + 1) :=
         coeff_derivative _ _
       rw [D_pow, mul_assoc, coeff_natCast_mul, coeff_mul] at hD
@@ -455,7 +456,7 @@ lemma hurwitz (N : ℕ) : ∀ j k : ℕ, k ≤ N →
 end PS
 
 noncomputable def cc (N j : ℕ) : ℚ :=
-  PowerSeries.coeff N (OMA.S_oeis_a262179.L N ^ j) / (j.factorial : ℚ)
+  PowerSeries.coeff N (L N ^ j) / (j.factorial : ℚ)
 
 lemma c_Z2 (N j : ℕ) : Z2 ((2:ℚ) ^ j * (N.factorial : ℚ) * cc N j) := by
   have h := hurwitz N j N le_rfl
@@ -563,9 +564,9 @@ lemma FF_deg (N : ℕ) : (FF N).natDegree ≤ 3 * N := by
   have h2 := S2_deg N
   omega
 
-lemma Qpoly_eq (N : ℕ) : OMA.S_oeis_a262179.Qpoly N = FF N := by
+lemma Qpoly_eq (N : ℕ) : Qpoly N = FF N := by
   symm
-  unfold OMA.S_oeis_a262179.Qpoly
+  unfold Qpoly
   apply Lagrange.eq_interpolate_of_eval_eq
   · exact Nat.cast_injective.injOn
   · rw [Finset.card_range]
@@ -592,9 +593,9 @@ lemma S2_coeff (N j : ℕ) (hj : j ≤ N) : (S2 N).coeff j = cc N j * (-2 : ℚ)
   rw [Finset.sum_ite_eq' (Finset.range (N + 1)) j, if_pos (Finset.mem_range.mpr (by omega))]
 
 lemma bwd (N M : ℕ)
-    (h : ∀ k, ∃ z : ℤ, (M:ℚ) * (OMA.S_oeis_a262179.Qpoly N).coeff k = z) :
+    (h : ∀ k, ∃ z : ℤ, (M:ℚ) * (Qpoly N).coeff k = z) :
     ∀ j, j ≤ N → ∃ z : ℤ, (M:ℚ) * cc N j = z := by
-  have hl : C (M:ℚ) * OMA.S_oeis_a262179.Qpoly N ∈ lifts (Int.castRingHom ℚ) := by
+  have hl : C (M:ℚ) * Qpoly N ∈ lifts (Int.castRingHom ℚ) := by
     rw [lifts_iff_coeff_lifts]
     intro k
     obtain ⟨z, hz⟩ := h k
@@ -627,7 +628,7 @@ lemma bwd (N M : ℕ)
     + ((M:ℚ) * cc N j * (1/2 : ℚ) ^ N) * e2 - ((M:ℚ) * cc N j) * e3
 
 lemma fwd (N M : ℕ) (h : ∀ j, j ≤ N → ∃ z : ℤ, (M:ℚ) * cc N j = z) :
-    ∀ k, ∃ z : ℤ, (M:ℚ) * (OMA.S_oeis_a262179.Qpoly N).coeff k = z := by
+    ∀ k, ∃ z : ℤ, (M:ℚ) * (Qpoly N).coeff k = z := by
   have hr : ∀ j, j ≤ N → ∃ w : ℤ, (M:ℚ) * (1/2 : ℚ) ^ N * (cc N j * (-2 : ℚ) ^ j) = w := by
     intro j hj
     obtain ⟨zN, hzN⟩ := h N le_rfl
@@ -682,30 +683,30 @@ end A262179
 theorem OMA.solution : type_of% @OMA.S_oeis_a262179.main := by
   intro n hn
   obtain ⟨N, rfl⟩ : ∃ N, n = N + 1 := ⟨n - 1, by omega⟩
-  have ha : OMA.S_oeis_a262179.a (N + 1)
+  have ha : a (N + 1)
       = (Finset.range (N + 1)).lcm (fun m => (A262179.cc N m).den) := by
-    unfold OMA.S_oeis_a262179.a A262179.cc
+    unfold a A262179.cc
     simp only [Nat.add_sub_cancel]
-  have hA : OMA.S_oeis_a262179.A202367 (N + 1) = (Finset.range (3 * N + 1)).lcm
-      (fun j => ((OMA.S_oeis_a262179.Qpoly N).coeff j).den) := by
-    unfold OMA.S_oeis_a262179.A202367
+  have hA : A202367 (N + 1) = (Finset.range (3 * N + 1)).lcm
+      (fun j => ((Qpoly N).coeff j).den) := by
+    unfold A202367
     simp only [Nat.add_sub_cancel]
   rw [ha, hA]
   apply Nat.dvd_antisymm
   · apply Finset.lcm_dvd
     intro j hj
     generalize hAdef : (Finset.range (3 * N + 1)).lcm
-      (fun j => ((OMA.S_oeis_a262179.Qpoly N).coeff j).den) = A
+      (fun j => ((Qpoly N).coeff j).den) = A
     by_cases hA0 : A = 0
     · rw [hA0]; exact dvd_zero _
-    · have hk : ∀ k, ∃ z : ℤ, (A:ℚ) * (OMA.S_oeis_a262179.Qpoly N).coeff k = z := by
+    · have hk : ∀ k, ∃ z : ℤ, (A:ℚ) * (Qpoly N).coeff k = z := by
         intro k
         by_cases hk : k ∈ Finset.range (3 * N + 1)
         · apply A262179.mul_eq_of_den_dvd
           rw [← hAdef]
           exact Finset.dvd_lcm hk
         · refine ⟨0, ?_⟩
-          have h0 : (OMA.S_oeis_a262179.Qpoly N).coeff k = 0 := by
+          have h0 : (Qpoly N).coeff k = 0 := by
             apply Polynomial.coeff_eq_zero_of_natDegree_lt
             have h1 := A262179.FF_deg N
             rw [← A262179.Qpoly_eq] at h1
