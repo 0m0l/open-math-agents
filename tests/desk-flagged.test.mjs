@@ -34,25 +34,28 @@ const STUBS = {
     export const getProblem = (id) => PROBLEMS.find((p) => p.id === id);
     export const getFull = async (id) => ({ ...getProblem(id), statement: "", lean: "", module: "", file: "", line: 0, ref: "" });
     export const skeleton = () => "", proofPath = (p) => "proofs/" + p.id + ".lean", statementSkeleton = () => "";`,
-  "@/data/elsewhere_cleared.json": `export default { entries: {} };`,
+  "@/data/elsewhere_cleared.json": `export default { entries: { "Fine.fine_1": { reason: "wrong paper", date: "2026-12-01", urls: ["https://example.org/1"] } } };`,
   "@/lib/db": `
     const step = (parent) => ({ id: parent + ".R1.H1", parent, reduction: parent + ".R1", k: 1, statement: "True", module: "", points: 5,
       created_at: "", solved: false, reduction_pr: "#1", reduction_by: "x" });
-    export const addNote = async () => {}, touchProblem = async () => {}, getBioExisting = async () => new Set(),
+    export const leaseInfo = async () => { if (globalThis.__deskStub.noInfo === "hangs") await new Promise(() => {}); if (globalThis.__deskStub.noInfo) throw new Error("down"); return { problem: "Fine.fine_1", handle: "alice", status: "" }; };
+    export const reportElsewhere = async (...a) => { globalThis.__deskStub.sent.push(a); };
+    export const addNote = async () => ({ ok: true, problem: "Fine.fine_1" }), touchProblem = async () => {}, getBioExisting = async () => new Set(),
       getBioPending = async () => new Map(), deskOnlineFor = () => true;
     export const deskOnline = true, deskDown = () => false, hashIp = () => "h";
-    export const getElsewhereReports = async () => ({}), getLiveMap = async () => new Map();
+    export const getElsewhereReports = async () => globalThis.__deskStub.reports ?? {}, getLiveMap = async () => new Map();
     export const getStats = async () => ({ solved: globalThis.__deskStub.solved });
     export const getSteps = async (id) => [step(${JSON.stringify(FLAGGED)}), step(${JSON.stringify(OK)})].filter((s) => !id || s.id === id);`,
-  "@/lib/team": `export const getFeed = async () => ({ team: [], notes: [] }), claimTeam = async () => ({ lease: "00000000-0000-0000-0000-000000000001", boardOn: false }), deadEnds = async () => [];`,
-  "@/lib/desk": `export const bioLimit = async () => null, json = (b, status = 200) => new Response(JSON.stringify(b), { status }), clientIp = () => "1.1.1.1", guarded = (h) => h;`,
+  "@/lib/team": `export const getFeed = async () => ({ team: [], notes: [] }), boardOp = async () => null, BoardOff = class extends Error {}, claimTeam = async () => ({ lease: "00000000-0000-0000-0000-000000000001", boardOn: false }), deadEnds = async () => [];`,
+  "@/lib/desk": `export const bioLimit = async () => null, json = (b, status = 200) => new Response(JSON.stringify(b), { status }), clientIp = () => "1.1.1.1", guarded = (h) => h,
+    isBioLease = () => false, UUID = /^[0-9a-f-]{36}$/, bodyText = (r) => r.text(), postRequired = () => {}, postOptions = () => {};`,
   "@/lib/points": `export const points = () => 10, quotePoints = points, utilityOf = () => 1;`,
   "@/lib/site": `export const SITE = "https://example.invalid", REPO = "example/test";`,
   "@/lib/collab": `export const teamFields = () => ({});`,
   "@/content/event.json": `export default { title: "ended", start: "2000-01-01T00:00:00Z", end: "2000-01-02T00:00:00Z", problems: [] };`,
   "@/lib/event": `export const guideFor = () => null, inEvent = () => false, isEventStep = () => false, valueOnly = () => false, routeAll = false;`,
   "@/lib/pendingprs": `export const getPending = async () => new Map(), pendingCapped = () => new Set(), pendingError = (id) => ({ error: "proof_pending", id });`,
-  "@/lib/deskoffline": `export const countHandout = async () => {}, dbDown = () => false, DEGRADED_NEXT = {}, offlineLease = () => "x", offlineScores = async (m) => m;`,
+  "@/lib/deskoffline": `export const OFFLINE_LEASE = /^offline-/, notStored = () => ({}), countHandout = async () => {}, dbDown = () => false, DEGRADED_NEXT = {}, offlineLease = () => "x", offlineScores = async (m) => m;`,
   // the merger's list of open pull requests (the caps): an empty fresh one unless a test sets prList
   "@/lib/submissions": `export const getPrList = async () => globalThis.__deskStub.prList === undefined
     ? { at: new Date().toISOString(), prs: [], queue: {} } : globalThis.__deskStub.prList;`,
@@ -118,6 +121,36 @@ test("a flagged problem already proved on main answers already_solved as before"
   } finally {
     state.solved = [];
   }
+});
+
+test("a cleared report keeps no problem off the desk; another link reported later does", async () => {
+  const first = { url: "https://example.org/1", at: "2026-11-30T10:00:00.000Z" };
+  try {
+    state.reports = { [OK]: first };
+    assert.equal((await ask(`problem=${OK}`)).status, 200);
+    state.reports = { [OK]: { ...first, more: [{ url: "https://example.org/2", at: "2026-11-30T11:00:00.000Z" }] } };
+    const r = await ask(`problem=${OK}`);
+    assert.equal(r.status, 409);
+    assert.equal(r.body.error, "reported_solved_elsewhere");
+    assert.equal(r.body.url, "https://example.org/2");
+    assert.equal((await ask(`problem=${OK}&force=1`)).status, 200);
+  } finally {
+    state.reports = undefined;
+  }
+});
+
+test("a solved-elsewhere note is reported with the handle of its author, and without it when the desk cannot tell", async () => {
+  const { POST } = await import("../app/api/desk/note/route.ts");
+  const send = () => POST(new Request("https://example.invalid/api/desk/note?lease=00000000-0000-0000-0000-000000000001",
+    { method: "POST", body: "SOLVED ELSEWHERE: https://example.org/2 (a published proof)" }));
+  state.sent = [];
+  assert.equal((await send()).status, 200);
+  state.noInfo = true;
+  assert.equal((await send()).status, 200);
+  state.noInfo = "hangs";
+  assert.equal((await send()).status, 200);
+  assert.deepEqual(state.sent.map((a) => a[2]), ["alice", undefined, undefined]);
+  assert.deepEqual(state.sent[0].slice(0, 2), [OK, "https://example.org/2"]);
 });
 
 test("without a fresh list of open pull requests the desk hands out nothing (503, try again later)", async () => {

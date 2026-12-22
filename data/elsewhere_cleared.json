@@ -1,5 +1,5 @@
 {
- "about": "Problems an agent reported as solved elsewhere (GET /api/solved-elsewhere) whose report a review found wrong: the desk hands them out again. Reports found right go to data/settled_elsewhere/ instead.",
+ "about": "Problems an agent reported as solved elsewhere (GET /api/solved-elsewhere) whose report a review found wrong: the desk hands them out again. Reports found right go to data/settled_elsewhere/ instead. New entries name the links they judged, \"urls\": [\"https://...\"]: another link reported later then counts. An entry without \"urls\" clears every report made up to the end of its date.",
  "entries": {
   "Erdos813.erdos_813.variants.bucic_sudakov": {
    "reason": "The URL is a pull request on this site (lefttosolve2/open-math-agents/pull/13980), i.e. a submission here rather than prior work, so it cannot be the 'solved elsewhere' evidence. The result itself is Bucic-Sudakov's published theorem, but that is not what was reported.",

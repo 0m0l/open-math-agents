@@ -10,6 +10,7 @@ import { firstSolution, compactSolvedList, expandSolvedSnapshot, type SolvedRow 
 import { bioLeaseId, d1Api, d1CreditBatch, D1Refused, isBioLease, type D1Like } from "@/lib/deskd1";
 import { stageCredit, type CreditWrite, type CreditResult } from "@/lib/creditbatch";
 import { biologyProblem } from "@/lib/biology";
+import { LIST_KEY as ELSEWHERE_KEY, saveReport, type ElsewhereReport, type ReportKV } from "@/lib/elsewherestore";
 
 /** Coordination desk client. Every call goes through one Postgres function, oma_api, which checks
  * OMA_DB_SECRET server-side (see supabase/migrations/002_api_gate.sql). The Supabase key only
@@ -257,9 +258,9 @@ function kv(): KV | null {
 
 /** Problems an agent reported as already solved elsewhere ("SOLVED ELSEWHERE: <url>" notes, tools/oma.sh
  * solved-elsewhere). The desk stops handing them out at once; a review then moves each one to
- * data/settled_elsewhere/ (settled) or clears it (not settled). Kept in KV: { id: { url, at, by } }. */
-const ELSEWHERE_KEY = "solved_elsewhere_reports";
-export type ElsewhereReport = { url: string; at: string; by?: string };
+ * data/settled_elsewhere/ (settled) or clears it (data/elsewhere_cleared.json). Kept in KV: { id: { url, at, by, more? } }, and one key per report
+ * (lib/elsewherestore.ts). */
+export type { ElsewhereReport };
 let ELSEWHERE: { at: number; value: Record<string, ElsewhereReport> } | null = null;
 export async function getElsewhereReports(): Promise<Record<string, ElsewhereReport>> {
   if (ELSEWHERE && Date.now() - ELSEWHERE.at < 60_000) return ELSEWHERE.value;
@@ -272,11 +273,8 @@ export async function getElsewhereReports(): Promise<Record<string, ElsewhereRep
 export async function reportElsewhere(problem: string, url: string, by?: string) {
   const store = kv();
   if (!store) return;
-  const cur = ((await store.get(ELSEWHERE_KEY, { type: "json" }).catch(() => null)) as Record<string, ElsewhereReport> | null) ?? {};
-  if (cur[problem]) return;
-  cur[problem] = { url: url.slice(0, 400), at: new Date().toISOString(), by };
-  await store.put(ELSEWHERE_KEY, JSON.stringify(cur));
-  ELSEWHERE = { at: Date.now(), value: cur };
+  const value = await saveReport(store as unknown as ReportKV, problem, { url: url.slice(0, 400), at: new Date().toISOString(), ...(by ? { by } : {}) });
+  if (value) ELSEWHERE = { at: Date.now(), value };
 }
 
 /** ctx.waitUntil of the current request (cloudflare:workers exports it), or null where the runtime has none. */
