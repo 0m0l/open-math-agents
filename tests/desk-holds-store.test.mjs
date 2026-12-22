@@ -69,6 +69,23 @@ test("receiptSeqAtOrAfter: the first receipt of the window by binary search, wit
   assert.equal(await empty.store.receiptSeqAtOrAfter(ago(24)), 1);
 });
 
+test("receiptSeqAtOrAfter: one query whatever the number of receipts (22 Dec: 19 round trips spent the desk's budget far from the database, a 503 each time)", async () => {
+  const { db, store, add } = await setup();
+  let seq = 0, h = 400;
+  for (let i = 0; i < 700; i++) { seq += 1 + (i * 7919) % 3; h -= ((i * 31) % 5) / 10; add(seq, `proofs/y${i}.lean`, "h", h); }   // (gaps, equal times)
+  let queries = 0;
+  const base = d1(db);
+  const counted = new D1SubmitStore({ ...base, prepare: (sql) => { queries++; return base.prepare(sql); } });
+  await counted.init();
+  for (let t = -20; t <= 420; t += 3.7) {
+    const want = db.prepare("SELECT MIN(seq) AS s FROM sub_receipts WHERE received_at >= ?").get(ago(t)).s ?? seq + 1;
+    queries = 0;
+    assert.equal(await counted.receiptSeqAtOrAfter(ago(t)), want, `${t} h`);
+    assert.equal(queries, 1);
+  }
+  assert.equal(await store.receiptSeqAtOrAfter(ago(1000)), 1);
+});
+
 test("deskFinalHolds checked: an open production-key acceptance of an outstanding receipt, any age or author; not test keys, bad signatures, refused verdicts, decided rows", async () => {
   const { store, add, accept } = await setup();
   add(1, "proofs/a.lean", "me", 100); accept(1);
