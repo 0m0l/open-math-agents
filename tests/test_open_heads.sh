@@ -411,6 +411,7 @@ case " \$* " in
   *" ls-remote "*"refs/pull/*/head"*) echo x >> "$T/full" ;;
   *" ls-remote "*"--tags"*) echo x >> "$T/tagls" ;;
   *" fetch "*"refs/pull/"*) echo x >> "$T/byname"; echo "\$*" >> "$T/byname.args"
+    [[ -e "$T/refuse18" ]] && { echo "fatal: unable to access 'x': The requested URL returned error: 429" >&2; exit 128; }
     [[ -e "$T/hang18" && " \$* " == *"refs/pull/401/head:"* ]] && hang18 401
     [[ -e "$T/hang405" && " \$* " == *"refs/pull/405/head:"* ]] && hang18 405
     [[ -e "$T/hang401one" && " \$* " == *"refs/pull/401/head:"* && " \$* " != *"refs/pull/998/"* ]] && hang18 solo401 ;;
@@ -595,6 +596,24 @@ rm -f "$T/hang401one"
 [[ $(full) == "$f0" ]] || fail "18i: listed here after a fetch one at a time timed out ($(( $(full) - f0 )))"
 grep -qx 401 "$T/m18i.missing" && grep -qx 998 "$T/m18i.nohead" || fail "18i: missing '$(cat "$T/m18i.missing" | tr '\n' ' ')', nohead '$(cat "$T/m18i.nohead" | tr '\n' ' ')'"
 
+# 18j. (22 Dec) GitHub refuses the fetch by name (HTTP 429) of #405, pushed since the shared heads, and of #401, new since:
+# both left unread, holding any file, whatever their descriptions list, and the pause kept; not every head listed here
+# (was: one more listing of ~290,000 refs, then the heads asked for again). The next map: nothing asked for by name, and
+# no listing; the loop's map (no needed paths) the same. The pause over: read
+printf '%s\n' "401 eve 2026-12-05T00:00:00Z" "405 ivy 2026-12-05T00:00:04Z" > "$T/q18j"; printf '401\tproofs/s1.lean\n405\tproofs/s5.lean\n' > "$T/q18j.paths"
+clear_tags; put_heads_list "$(now)" "$v1	refs/pull/405/head"; noupd; pulls_sha "405:$(now):$v2" > "$T/pulls.json"
+touch "$T/refuse18"; rm -f "$T/byname.args"; f0=$(full); mkws "$T/ws18j"
+un18j() { [[ $(sort -n "$1.missing" | tr '\n' ' ') == "401 405 " && $(tr '\n' ' ' < "$1.moved") == "401 405 " && -e $1.partial ]]; }
+map18 "$T/ws18j" "$T/m18j" "$T/q18j" || fail "18j: map failed: $(cat "$T/m18j.log")"
+[[ $(full) == "$f0" && $(grep -c . "$T/byname.args") == 1 ]] || fail "18j: after the refusal: $(( $(full) - f0 )) listings, $(grep -c . "$T/byname.args") fetches (want 0 and 1)"
+un18j "$T/m18j" || fail "18j: missing '$(tr '\n' ' ' < "$T/m18j.missing")', any file '$(tr '\n' ' ' < "$T/m18j.moved")'"
+(( $(_map_cooldown "$T/ws18j.keep") > 0 )) || fail "18j: no pause kept"
+rm -f "$T/refuse18" "$T/byname.args"
+map18 "$T/ws18j" "$T/m18j2" "$T/q18j" && un18j "$T/m18j2" || fail "18j(2): missing '$(tr '\n' ' ' < "$T/m18j2.missing")'"
+WS=$T/ws18j BATCH_MAP_KEEP=$T/ws18j.keep build_open_paths "$T/q18j" "$T/m18j3" 2> "$T/m18j3.log" && un18j "$T/m18j3" || fail "18j(3): missing '$(tr '\n' ' ' < "$T/m18j3.missing")'"
+[[ $(full) == "$f0" && ! -e $T/byname.args ]] || fail "18j: during the pause: $(( $(full) - f0 )) listings, fetches: $(cat "$T/byname.args" 2>/dev/null)"
+printf 'oma-throttled 1 %s\n' "$(( $(now) - 301 ))" > "$T/ws18j.keep/.throttled"
+map18 "$T/ws18j" "$T/m18j4" "$T/q18j" && [[ ! -s $T/m18j4.missing && ! -s $T/m18j4.moved && ! -e $T/m18j4.partial ]] || fail "18j(4): the pause over: missing '$(tr '\n' ' ' < "$T/m18j4.missing")'"
 # 19. the whole map shared (_open_map_publish: refs/tags/oma-open-batches/map/<at>), when the newest one (one REST read, at
 # most once in BATCH_MAP_SHARE_SECONDS for a job) is over that old and few batches were not read
 mtags() { git -C "$T/origin.git" for-each-ref --format='%(refname)' 'refs/tags/oma-open-batches/map/' | sed 's#.*/##'; }
