@@ -422,6 +422,26 @@ remember_credit_intent() {
     mv -f -- "$intent.$$" "$intent" || fail "cannot preserve exact merge credit intent" 3
 }
 
+# OMA_CATALOGUE_PIN (tools/verdict_one.sh): the root problem's catalogue files as the lint read them, "path=blob" ("-":
+# absent), or "unknown". A file lands only on a main where they are the same: a contract changed or removed on main
+# after the lint (content/physics/problems/<root>.json, content/proposals/<root>.json) is reviewed again (exit 3).
+catalogue_pin_ok() {  # $1 the main the commit is built on
+  local pair f b o
+  [[ -n ${OMA_CATALOGUE_PIN:-} ]] || return 0
+  [[ $OMA_CATALOGUE_PIN != unknown ]] || return 1
+  for pair in $OMA_CATALOGUE_PIN; do
+    f=${pair%=*}; b=${pair#*=}
+    o=$(GIT_NO_LAZY_FETCH=1 $G ls-tree "$1" -- "$f" 2>/dev/null) || return 1
+    if [[ -z $o ]]; then o=-; else o=${o#* blob }; o=${o%%$'\t'*}; fi
+    [[ $o == "$b" ]] || return 1
+  done
+}
+# A file of a physics problem (its catalogue file on the lint's main) lands alone, never in a group or by the
+# writer hand-off, so that one check (merge_alone) sees the main it lands on. They are few (the Lean contract).
+catalogue_pin_physics() {
+  [[ ${OMA_CATALOGUE_PIN:-} == unknown || " ${OMA_CATALOGUE_PIN:-} " =~ \ content/physics/problems/[^=\ ]+=[0-9a-f]{40}\  ]]
+}
+
 merge_alone() {
   ensure_head
   [[ -z $pooled_blob ]] || fail "checked addition needs a confirmed group" 3
@@ -442,6 +462,7 @@ merge_alone() {
       python3 -I base/tools/prooflen.py --check-headers gm_old.lean gm_new.lean >/dev/null 2>&1 || fail "replacement proof removed -- Credit: or -- Source: header lines" 2
     fi
     if [[ -n ${LAND_AUDIT_REMOTE:-} ]] && land_stop_on "$MAIN"; then fail "held: the land audit stop is on main ${MAIN:0:12}" 4; fi
+    catalogue_pin_ok "$MAIN" || fail "its problem's catalogue file changed on main ${MAIN:0:12} since the lint, or could not be read: reviewed again" 3
     export GIT_INDEX_FILE="$PWD/gm_index"; rm -f "$GIT_INDEX_FILE"
     $G read-tree "$MAIN" && $G update-index --add --cacheinfo "100644,$BLOB,$FPATH" && TREE=$($G write-tree) || fail "cannot build the tree"
     unset GIT_INDEX_FILE
@@ -496,6 +517,11 @@ if [[ $MODE == new ]] &&
    listed=$(GIT_NO_LAZY_FETCH=1 $G ls-tree --name-only "$checked_main" -- "$FPATH" 2>/dev/null) &&
    [[ $listed == "$FPATH" ]] && refs_landed "$checked_main"; then
   fail "already on main" 2
+fi
+if catalogue_pin_physics; then
+  [[ -z $pooled_blob ]] || fail "a physics problem's file is not pooled" 3
+  (( ! alternate_head )) || fail "a physics problem's file needs its own head" 3
+  merge_alone
 fi
 Q=/tmp/oma-merge-spool; mkdir -p "$Q/req" "$Q/res"
 RID="$GM_T0NS.$PR.$$"
