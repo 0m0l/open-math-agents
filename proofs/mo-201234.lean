@@ -1,23 +1,15 @@
 import OMAStatements.S_mo_201234
+import Mathlib
 
 open AlgebraicGeometry CategoryTheory
 
 theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_201234.main) := by
   intro h
-  have H := h Scheme.zariskiPrecoverage (Or.inl rfl)
-  let X : Scheme.{0} := Spec (CommRingCat.of ℤ)
-  let R : Presieve X := fun _ g => IsOpenImmersion g
-  have hR : R ∈ Scheme.zariskiPrecoverage X := by
-    refine ⟨?_, ?_⟩
-    · intro x
-      exact ⟨_, Scheme.forget.map (𝟙 X), Presieve.map_map (inferInstance : R (𝟙 X)), x, rfl⟩
-    · intro Y g hg
-      exact hg
-  have hf : (show MorphismProperty Scheme from @Surjective) (𝟙 X) := by
-    show Surjective (𝟙 X)
-    infer_instance
-  have key := H.comp hR (Scheme.emptyTo X) (inferInstance : R (Scheme.emptyTo X)) hf
-  let p : X := (⟨⊥, Ideal.bot_prime⟩ : PrimeSpectrum ℤ)
-  obtain ⟨y, _⟩ := key.surj p
-  exact PEmpty.elim y
-
+  have h1 : IsZariskiLocalAtSource (@Surjective : MorphismProperty Scheme.{0}) :=
+    h _ (Or.inl rfl)
+  let f : (∅ : Scheme.{0}) ⟶ Spec (CommRingCat.of ℚ) := Scheme.emptyTo _
+  have h0 : MorphismProperty.ContainsIdentities (@Surjective : MorphismProperty Scheme.{0}) :=
+    ⟨fun X => ⟨fun x => ⟨x, rfl⟩⟩⟩
+  have h2 : Surjective f := IsZariskiLocalAtSource.of_isOpenImmersion (P := @Surjective) f
+  obtain ⟨x, -⟩ := h2.surj (Classical.arbitrary _)
+  exact isEmptyElim x

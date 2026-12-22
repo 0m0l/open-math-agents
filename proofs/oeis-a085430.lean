@@ -4,8 +4,6 @@ import OMAStatements.S_oeis_a085430
 and least-dimension argument. Use finite-unit order facts directly for the
 positivity and divisibility of the order of 2 modulo the odd prime. -/
 
-namespace OMA.A085430
-
 open Matrix
 
 /-- An element of prime order `p` exists in `GL(m, 2)` exactly when `p` divides the order of
@@ -49,8 +47,8 @@ lemma dvd_card_iff (p : ℕ) (hp : p.Prime) (hp2 : p ≠ 2) (m : ℕ) :
     rw [hfac _ (Nat.sub_le _ _), Nat.sub_sub_self h]
     exact Dvd.dvd.mul_left ((hpow _).mpr dvd_rfl) _
 
-theorem result (p : ℕ) (hp : p.Prime) (hp2 : p ≠ 2) (m : ℕ)
-    (hm : IsLeast {k : ℕ | ∃ g : GL (Fin k) (ZMod 2), orderOf g = p} m) : m ∣ p - 1 := by
+theorem OMA.solution : type_of% @OMA.S_oeis_a085430.main := by
+  intro p hp hp2 m hm
   have : Fact p.Prime := ⟨hp⟩
   have hset : ∀ k : ℕ, k ∈ {k : ℕ | ∃ g : GL (Fin k) (ZMod 2), orderOf g = p}
       ↔ orderOf (2 : ZMod p) ≤ k := by
@@ -60,6 +58,3 @@ theorem result (p : ℕ) (hp : p.Prime) (hp2 : p ≠ 2) (m : ℕ)
   exact ZMod.orderOf_dvd_card_sub_one ((ZMod.isUnit_iff_coprime 2 p).mpr
     ((Nat.coprime_primes Nat.prime_two hp).mpr hp2.symm)).ne_zero
 
-end OMA.A085430
-
-theorem OMA.solution : type_of% @OMA.S_oeis_a085430.main := OMA.A085430.result

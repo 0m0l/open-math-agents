@@ -12,4 +12,4 @@ theorem OMA.solution : type_of% @OMA.S_mo_277318.main := by
   rw [← hMatrix, Matrix.rank, ← Matrix.toLin'_apply', Matrix.toLin'_toMatrix']
   have hDim := (LinearMap.range (cob s t)).finrank_quotient_add_finrank
   rw [Module.finrank_fintype_fun_eq_card] at hDim
-  rw [← hDim, Nat.add_sub_cancel]
+  omega

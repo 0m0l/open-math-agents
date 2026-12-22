@@ -1,128 +1,124 @@
 import OMAStatements.S_arxiv_2204_13202
-import Mathlib
-
-namespace OMA.P_arxiv_2204_13202
 
 open scoped TensorProduct
 
-section
-variable {k K A : Type*} [Field k] [Field K] [Algebra k K]
-    [Ring A] [Algebra K A] {ι : Type*} [Fintype ι] [DecidableEq ι]
-
-/-- the subalgebra of elements with coordinates in K₀ -/
-def subalg (K₀ : IntermediateField k K) (b : Module.Basis ι K A)
-    (h1 : ∀ l, b.repr 1 l ∈ K₀) (hm : ∀ i j l, b.repr (b i * b j) l ∈ K₀) :
-    Subalgebra K₀ A where
-  carrier := {x | ∀ l, b.repr x l ∈ K₀}
-  mul_mem' := by
-    intro x y hx hy l
-    have hx' : x = ∑ i, b.repr x i • b i := (b.sum_repr x).symm
-    have hy' : y = ∑ i, b.repr y i • b i := (b.sum_repr y).symm
-    rw [hx', hy', Finset.sum_mul_sum]
-    simp only [smul_mul_smul_comm, map_sum, map_smul, Finsupp.coe_finsetSum,
-      Finset.sum_apply, Finsupp.smul_apply, smul_eq_mul]
-    refine K₀.sum_mem fun i _ => K₀.sum_mem fun j _ => K₀.mul_mem (K₀.mul_mem (hx i) (hy j)) (hm i j l)
-  add_mem' := by
-    intro x y hx hy l
-    simp only [map_add, Finsupp.add_apply]
-    exact K₀.add_mem (hx l) (hy l)
-  algebraMap_mem' := by
-    intro r l
-    have : algebraMap K₀ A r = (r : K) • (1 : A) := by
-      rw [Algebra.smul_def, mul_one]; rfl
-    simp only [this, map_smul, Finsupp.smul_apply, smul_eq_mul]
-    exact K₀.mul_mem r.2 (h1 l)
-
-/-- coordinates in K₀ -/
-noncomputable def coordEquiv (K₀ : IntermediateField k K) (b : Module.Basis ι K A)
-    (h1 : ∀ l, b.repr 1 l ∈ K₀) (hm : ∀ i j l, b.repr (b i * b j) l ∈ K₀) :
-    subalg K₀ b h1 hm ≃ₗ[K₀] (ι → K₀) where
-  toFun x := fun l => ⟨b.repr x l, x.2 l⟩
-  invFun c := ⟨b.equivFun.symm (fun l => (c l : K)), fun l => by
-    have := congrFun (b.equivFun.apply_symm_apply (fun l => (c l : K))) l
-    rw [Module.Basis.equivFun_apply] at this
-    rw [this]; exact (c l).2⟩
-  map_add' x y := by
-    funext l; apply Subtype.ext; simp
-  map_smul' r x := by
-    funext l; apply Subtype.ext
-    simp only [RingHom.id_apply, Pi.smul_apply]
-    change b.repr ((r : K) • (x : A)) l = (r : K) * b.repr x l
-    simp
-  left_inv x := by
-    apply Subtype.ext
-    apply b.equivFun.injective
-    simp
-  right_inv c := by
-    funext l; apply Subtype.ext
-    simp [Finsupp.single_apply]
-
-theorem coordEquiv_symm_single (K₀ : IntermediateField k K) (b : Module.Basis ι K A)
-    (h1 : ∀ l, b.repr 1 l ∈ K₀) (hm : ∀ i j l, b.repr (b i * b j) l ∈ K₀) (i : ι) :
-    (((Module.Basis.ofEquivFun (coordEquiv K₀ b h1 hm)) i : subalg K₀ b h1 hm) : A) = b i := by
-  rw [Module.Basis.coe_ofEquivFun]
-  change b.equivFun.symm (fun l => ((Function.update (0 : ι → K₀) i 1 l : K₀) : K)) = b i
-  apply b.equivFun.injective
-  rw [LinearEquiv.apply_symm_apply]
-  funext l
-  rw [Module.Basis.equivFun_apply, Module.Basis.repr_self]
-  by_cases h : l = i
-  · subst h; simp
-  · simp [h]
-
-theorem descent (K₀ : IntermediateField k K) (b : Module.Basis ι K A)
-    (h1 : ∀ l, b.repr 1 l ∈ K₀) (hm : ∀ i j l, b.repr (b i * b j) l ∈ K₀) :
-    ∃ e : (K ⊗[K₀] subalg K₀ b h1 hm) ≃ₐ[K] A,
-      ∀ (x : K) (a : subalg K₀ b h1 hm), e (x ⊗ₜ a) = x • (a : A) := by
+theorem OMA.solution : type_of% @OMA.S_arxiv_2204_13202.main := by
   classical
-  let b' := Module.Basis.ofEquivFun (coordEquiv K₀ b h1 hm)
-  let B := Algebra.TensorProduct.basis K b'
-  let f : (K ⊗[K₀] subalg K₀ b h1 hm) →ₐ[K] A :=
-    Algebra.TensorProduct.lift (Algebra.ofId K A) (subalg K₀ b h1 hm).val
-      (fun x y => by
-        rw [Algebra.ofId_apply, Subalgebra.coe_val]
-        exact Algebra.commute_algebraMap_left x (y : A))
-  have hf : ∀ (x : K) (a : subalg K₀ b h1 hm), f (x ⊗ₜ a) = x • (a : A) := by
-    intro x a
-    simp only [f]
-    rw [Algebra.TensorProduct.lift_tmul, Algebra.smul_def]
-    rfl
-  have hlin : f.toLinearMap = (B.equiv b (Equiv.refl ι)).toLinearMap := by
-    refine B.ext (fun i => ?_)
-    rw [LinearEquiv.coe_coe, Module.Basis.equiv_apply, Equiv.refl_apply, AlgHom.toLinearMap_apply]
-    show f (Algebra.TensorProduct.basis K b' i) = b i
-    rw [Algebra.TensorProduct.basis_apply, hf, one_smul]
-    exact coordEquiv_symm_single K₀ b h1 hm i
-  have hbij : Function.Bijective f := by
-    have : (f : _ → A) = B.equiv b (Equiv.refl ι) := by
-      funext x; exact LinearMap.congr_fun hlin x
-    rw [this]; exact (B.equiv b _).bijective
-  exact ⟨AlgEquiv.ofBijective f hbij, fun x a => hf x a⟩
-
-end
-
-theorem solution_main : type_of% @OMA.S_arxiv_2204_13202.main := by
   intro k K A _ _ _ _ _ _ S
-  classical
   let b := Module.finBasis K A
-  let T : Finset K :=
-    Finset.univ.image (fun l => b.repr 1 l) ∪
-      ((Finset.univ : Finset (_ × _ × _)).image
-        (fun p => b.repr (b p.1 * b p.2.1) p.2.2) ∪
-      S.biUnion (fun s => Finset.univ.image (fun l => b.repr s l)))
-  let K₀ := IntermediateField.adjoin k (T : Set K)
-  have hT : ∀ t ∈ T, t ∈ K₀ := fun t ht => IntermediateField.subset_adjoin k _ ht
-  have h1 : ∀ l, b.repr 1 l ∈ K₀ := fun l => hT _ (by simp [T])
-  have hm : ∀ i j l, b.repr (b i * b j) l ∈ K₀ := fun i j l => hT _ (by
-    refine Finset.mem_union_right _ (Finset.mem_union_left _ ?_)
-    exact Finset.mem_image.2 ⟨(i, j, l), Finset.mem_univ _, rfl⟩)
-  refine ⟨K₀, IntermediateField.fg_adjoin_finset T, subalg K₀ b h1 hm, ?_, descent K₀ b h1 hm⟩
-  intro s hs l
-  apply hT
-  refine Finset.mem_union_right _ (Finset.mem_union_right _ ?_)
-  exact Finset.mem_biUnion.2 ⟨s, hs, Finset.mem_image.2 ⟨l, Finset.mem_univ _, rfl⟩⟩
-
-end OMA.P_arxiv_2204_13202
-
-theorem OMA.solution : type_of% @OMA.S_arxiv_2204_13202.main :=
-  OMA.P_arxiv_2204_13202.solution_main
+  let T1 : Set K := Set.range (fun i => b.repr 1 i)
+  let T2 : Set K := Set.range (fun p : _ × _ × _ => b.repr (b p.1 * b p.2.1) p.2.2)
+  let T3 : Set K := ⋃ s ∈ (S : Set A), Set.range (fun i => b.repr s i)
+  let T : Set K := T1 ∪ T2 ∪ T3
+  have hT_fin : T.Finite :=
+    ((Set.finite_range _).union (Set.finite_range _)).union
+      (S.finite_toSet.biUnion fun _ _ => Set.finite_range _)
+  let K₀ : IntermediateField k K := IntermediateField.adjoin k T
+  have hK₀_fg : K₀.FG := IntermediateField.fg_adjoin_of_finite hT_fin
+  let M₀ : Submodule K₀ A := Submodule.span K₀ (Set.range b)
+  have hb_mem : ∀ i, b i ∈ M₀ := fun i => Submodule.subset_span ⟨i, rfl⟩
+  have h_repr_mem : ∀ x : A, (∀ i, b.repr x i ∈ K₀) → x ∈ M₀ := by
+    intro x hx
+    rw [← b.sum_repr x]
+    refine Submodule.sum_mem M₀ fun i _ => ?_
+    let c : K₀ := ⟨b.repr x i, hx i⟩
+    have hc : b.repr x i • b i = c • b i := by
+      simpa [c] using IsScalarTower.algebraMap_smul K c (b i)
+    rw [hc]
+    exact M₀.smul_mem c (hb_mem i)
+  have h1_mem : (1 : A) ∈ M₀ :=
+    h_repr_mem 1 fun i => IntermediateField.subset_adjoin k T (Or.inl (Or.inl ⟨i, rfl⟩))
+  have hS_mem : ∀ s ∈ S, s ∈ M₀ := fun s hs =>
+    h_repr_mem s fun i => IntermediateField.subset_adjoin k T (Or.inr (Set.mem_biUnion hs ⟨i, rfl⟩))
+  have hmul_bb : ∀ i j, b i * b j ∈ M₀ := fun i j =>
+    h_repr_mem (b i * b j) fun m =>
+      IntermediateField.subset_adjoin k T (Or.inl (Or.inr ⟨(i, j, m), rfl⟩))
+  have hmul_b : ∀ i, ∀ y ∈ M₀, b i * y ∈ M₀ := by
+    intro i y hy
+    refine Submodule.span_induction (p := fun y _ => b i * y ∈ M₀) ?_ ?_ ?_ ?_ hy
+    · rintro _ ⟨j, rfl⟩
+      exact hmul_bb i j
+    · simp
+    · intro u v _ _ hu hv
+      rw [mul_add]
+      exact M₀.add_mem hu hv
+    · intro c u _ hu
+      rw [Algebra.mul_smul_comm]
+      exact M₀.smul_mem c hu
+  have hmul_mem : ∀ {x y : A}, x ∈ M₀ → y ∈ M₀ → x * y ∈ M₀ := by
+    intro x y hx hy
+    refine Submodule.span_induction (p := fun x _ => x * y ∈ M₀) ?_ ?_ ?_ ?_ hx
+    · rintro _ ⟨i, rfl⟩
+      exact hmul_b i y hy
+    · simp
+    · intro u v _ _ hu hv
+      rw [add_mul]
+      exact M₀.add_mem hu hv
+    · intro c u _ hu
+      rw [Algebra.smul_mul_assoc]
+      exact M₀.smul_mem c hu
+  let A₀ : Subalgebra K₀ A :=
+    { carrier := M₀
+      one_mem' := h1_mem
+      mul_mem' := fun hx hy => hmul_mem hx hy
+      zero_mem' := M₀.zero_mem
+      add_mem' := fun hx hy => M₀.add_mem hx hy
+      algebraMap_mem' := fun c => by
+        rw [Algebra.algebraMap_eq_smul_one]
+        exact M₀.smul_mem c h1_mem }
+  let b₀_vec : _ → A₀ := fun i => ⟨b i, hb_mem i⟩
+  have hli : LinearIndependent K₀ b₀_vec := by
+    have hliA : LinearIndependent K₀ (A₀.toSubmodule.subtype ∘ b₀_vec) := by
+      change LinearIndependent K₀ b
+      exact b.linearIndependent.restrict_scalars' K₀
+    exact LinearIndependent.of_comp A₀.toSubmodule.subtype hliA
+  have hsp : ⊤ ≤ Submodule.span K₀ (Set.range b₀_vec) := by
+    intro x _
+    have hx : (x : A) ∈ M₀ := x.2
+    have hmap : Submodule.map A₀.toSubmodule.subtype (Submodule.span K₀ (Set.range b₀_vec)) = M₀ := by
+      rw [Submodule.map_span]
+      congr 1
+      ext y
+      simp [b₀_vec]
+    have hx' : (x : A) ∈ Submodule.map A₀.toSubmodule.subtype (Submodule.span K₀ (Set.range b₀_vec)) := by
+      rw [hmap]
+      exact hx
+    rcases hx' with ⟨y, hy, hyx⟩
+    have hxy : y = x := Subtype.ext hyx
+    simpa [hxy] using hy
+  let b₀ : Module.Basis _ K₀ A₀ := Module.Basis.mk hli hsp
+  let f₀ : K ⊗[K₀] A₀ →ₐ[K₀] A :=
+    Algebra.TensorProduct.lift
+      ((Algebra.ofId K A).restrictScalars K₀)
+      A₀.val
+      (fun x a => Algebra.commutes x (a : A))
+  let f : K ⊗[K₀] A₀ →ₐ[K] A :=
+    { toRingHom := f₀.toRingHom
+      commutes' := fun r => by
+        change f₀ (algebraMap K (K ⊗[K₀] A₀) r) = algebraMap K A r
+        rw [Algebra.TensorProduct.algebraMap_apply]
+        dsimp [f₀]
+        erw [Algebra.TensorProduct.lift_tmul]
+        simp }
+  have hf_apply : ∀ (x : K) (a : A₀), f (x ⊗ₜ[K₀] a) = x • (a : A) := by
+    intro x a
+    change f₀ (x ⊗ₜ[K₀] a) = x • (a : A)
+    dsimp [f₀]
+    erw [Algebra.TensorProduct.lift_tmul]
+    simp [Algebra.smul_def]
+  have hf_bij : Function.Bijective f := by
+    let B := b₀.baseChange K
+    let g := B.equiv b (Equiv.refl _)
+    have hfg : f.toLinearMap = g.toLinearMap := by
+      refine B.ext fun i => ?_
+      dsimp [B, g]
+      rw [Module.Basis.equiv_apply]
+      erw [Module.Basis.baseChange_apply]
+      change f (1 ⊗ₜ[K₀] b₀ i) = b i
+      rw [hf_apply, one_smul]
+      simp [b₀, b₀_vec]
+    have hbij : Function.Bijective f.toLinearMap := by
+      rw [hfg]
+      exact g.bijective
+    exact hbij
+  exact ⟨K₀, hK₀_fg, A₀, hS_mem, AlgEquiv.ofBijective f hf_bij, hf_apply⟩

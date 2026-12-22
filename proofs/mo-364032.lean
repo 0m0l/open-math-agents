@@ -1,69 +1,51 @@
 import OMAStatements.S_mo_364032
 import Mathlib
 
-namespace OMA.S_mo_364032.Aux
-open OMA.S_mo_364032
-
 universe u
 
-/-- A copy of a type carrying the discrete (equality) order. -/
-def Eqo (α : Type u) : Type u := α
+namespace OMA.P364032
 
-instance (α : Type u) [TopologicalSpace α] : TopologicalSpace (Eqo α) :=
-  inferInstanceAs (TopologicalSpace α)
+def EqOrd (Y : Type u) : Type u := Y
 
-instance (α : Type u) : PartialOrder (Eqo α) where
+instance instTop (Y : Type u) [t : TopologicalSpace Y] : TopologicalSpace (EqOrd Y) := t
+
+instance instPO (Y : Type u) : PartialOrder (EqOrd Y) where
   le a b := a = b
-  le_refl _ := rfl
-  le_trans _ _ _ h1 h2 := h1.trans h2
-  le_antisymm _ _ h _ := h
+  le_refl a := rfl
+  le_trans a b c h1 h2 := h1.trans h2
+  le_antisymm a b h1 _ := h1
 
-instance (α : Type u) [TopologicalSpace α] [CompactSpace α] : CompactSpace (Eqo α) :=
-  inferInstanceAs (CompactSpace α)
+instance instCompact (Y : Type u) [TopologicalSpace Y] [h : CompactSpace Y] :
+    CompactSpace (EqOrd Y) := h
 
-instance (α : Type u) [TopologicalSpace α] [T2Space α] : T2Space (Eqo α) :=
-  inferInstanceAs (T2Space α)
+instance instOCT (Y : Type u) [TopologicalSpace Y] [T2Space Y] :
+    OrderClosedTopology (EqOrd Y) := ⟨isClosed_diagonal (X := Y)⟩
 
-instance (α : Type u) [TopologicalSpace α] [T2Space α] : OrderClosedTopology (Eqo α) where
-  isClosed_le' := by
-    have : {p : Eqo α × Eqo α | p.1 ≤ p.2} = {p : α × α | p.1 = p.2} := rfl
-    rw [this]
-    have h2 : IsClosed {p : α × α | p.1 = p.2} := isClosed_eq continuous_fst continuous_snd
-    exact h2
+end OMA.P364032
 
-lemma eqo_le {α : Type u} {a b : Eqo α} : a ≤ b ↔ a = b := Iff.rfl
-
-end OMA.S_mo_364032.Aux
-
-open OMA.S_mo_364032 OMA.S_mo_364032.Aux in
+open OMA.P364032 in
 theorem OMA.solution : type_of% @OMA.S_mo_364032.main := by
   intro X _ _ _ _
   constructor
   · intro hP
-    have hord : ∀ x y : X, x ≤ y → x = y := by
-      obtain ⟨h, hc, hm, hg⟩ := @hP (Eqo X) X inferInstance inferInstance inferInstance inferInstance inferInstance inferInstance inferInstance inferInstance (id : X → X) (id : Eqo X → X)
-        continuous_id monotone_id (continuous_id' ) (fun a b hab => by
-          have : a = b := hab
-          subst this; exact le_rfl) (fun x => ⟨x, rfl⟩)
+    have hdisc : ∀ x y : X, x ≤ y → x = y := by
+      obtain ⟨h, _, hmono, hgh⟩ := hP (EqOrd X) X (id : X → X) (id : EqOrd X → X)
+        continuous_id monotone_id continuous_id
+        (fun a b hab => le_of_eq (show a = b from hab)) Function.surjective_id
       intro x y hxy
-      have := hm hxy
-      have e : ∀ z, h z = z := fun z => congrFun hg z
-      have := e x ▸ e y ▸ this
-      exact this
-    refine ⟨?_, hord⟩
-    have : CompactT2.Projective X := by
-      intro Y Z _ _ _ _ _ _ f g hf hg hs
-      obtain ⟨h, hc, hm, hgh⟩ := @hP (Eqo Y) (Eqo Z) inferInstance inferInstance inferInstance inferInstance inferInstance inferInstance inferInstance inferInstance (f : X → Eqo Z) (g : Eqo Y → Eqo Z)
-        hf (fun a b hab => by
-          have := hord a b hab
-          subst this; exact le_rfl) hg (fun a b hab => by
-          have : a = b := hab
-          subst this; exact le_rfl) hs
-      exact ⟨h, hc, hgh⟩
-    exact this.extremallyDisconnected
-  · rintro ⟨hED, hord⟩
-    intro Y Z _ _ _ _ _ _ _ _ f g hf _ hg _ hs
-    obtain ⟨h, hc, hgh⟩ := CompactT2.ExtremallyDisconnected.projective (A := X) hf hg hs
-    refine ⟨h, hc, fun x y hxy => ?_, hgh⟩
-    have := hord x y hxy
-    subst this; exact le_rfl
+      have h1 : h x = h y := hmono hxy
+      have h2 : ∀ z, h z = z := fun z => congrFun hgh z
+      rw [← h2 x, ← h2 y]
+      exact h1
+    refine ⟨?_, hdisc⟩
+    apply CompactT2.Projective.extremallyDisconnected
+    intro Y Z _ _ _ _ _ _ f g hf hg hsurj
+    obtain ⟨h, hc, _, hgh⟩ := hP (EqOrd Y) (EqOrd Z) (f : X → EqOrd Z) (g : EqOrd Y → EqOrd Z)
+      hf (fun a b hab => show f a = f b by rw [hdisc a b hab]) hg
+      (fun a b hab => show g a = g b from congrArg g hab) hsurj
+    exact ⟨h, hc, hgh⟩
+  · rintro ⟨hED, hdisc⟩
+    intro Y Z _ _ _ _ _ _ _ _ f g hf _ hg _ hsurj
+    have hproj : CompactT2.Projective X := CompactT2.ExtremallyDisconnected.projective
+    obtain ⟨h, hc, hgh⟩ := hproj hf hg hsurj
+    exact ⟨h, hc, fun a b hab => by rw [hdisc a b hab], hgh⟩

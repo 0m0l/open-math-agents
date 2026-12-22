@@ -5,14 +5,14 @@ The characterization of primitive sums of three nonzero squares is copied from t
 proof of A223731 (its complement): a positive number is such a sum iff it is `1, 2, 3, 5, 6`
 modulo 8 and not one of `1, 2, 5, 10, 13, 25, 37, 58, 85, 130`. The squarefree case uses the
 distinct-square argument of A004432, and Legendre's theorem comes from A391613. The non-sums
-are then the exceptions together with the numbers `0, 4, 7` modulo 8, so the sequence satisfies
+are then the qf together with the numbers `0, 4, 7` modulo 8, so the sequence satisfies
 `a(n+3) = a(n) + 8` from index 59 on and the g.f. reduces to a finite coefficient check.
 -/
 
 namespace A223735Aux.S731
 
 /-- `m` is a primitive sum of three nonzero squares (as in A223731). -/
-def IsPrimSum3 (m : ℕ) : Prop :=
+def qb (m : ℕ) : Prop :=
   ∃ x y z : ℕ, 0 < x ∧ 0 < y ∧ 0 < z ∧ x ^ 2 + y ^ 2 + z ^ 2 = m ∧ Nat.gcd (Nat.gcd x y) z = 1
 
 end A223735Aux.S731
@@ -87,12 +87,12 @@ def rows : List Row :=
    ⟨127, 13, 30790515292689894969866990722818747158, 139350668167779336761820312993065358568⟩,
    ⟨131, 12, 736595995152387833549853625256200223418, 1985662940215119874157143234197945468228⟩]
 
-def keepResidues (r : Row) : Nat := 2^r.p-1-r.squares
+def zj (r : Row) : Nat := 2^r.p-1-r.squares
 
-def keepNonresidues (r : Row) : Nat := r.squares+1
+def za (r : Row) : Nat := r.squares+1
 
 def pattern (r : Row) (a : Nat) : Nat :=
-  if r.negatives.testBit a then keepResidues r else keepNonresidues r
+  if r.negatives.testBit a then zj r else za r
 
 def stripe (p mask k : Nat) : Nat :=
   mask * (((1 <<< (p * k)) - 1) / ((1 <<< p) - 1))
@@ -115,10 +115,10 @@ def leaf (N d : Nat) : Bool :=
 def limit (j : Fin 4) : Nat :=
   if j.val = 3 then 2^39 else 2^(32+2*j.val)
 
-def treePass (f : Bool) (j : Fin 4) : Bool :=
+def zv (f : Bool) (j : Fin 4) : Bool :=
   tree (limit j) f (leaf (limit j)) (j.val+4) 0 1
 
-def TreeChecks : Prop := ∀ (f : Bool) (j : Fin 4), treePass f j = true
+def TreeChecks : Prop := ∀ (f : Bool) (j : Fin 4), zv f j = true
 
 def enabled (N : Nat) (f : Bool) (r d p : Nat) : Bool :=
   allowed f p && decide (d*p^(r+2)<N)
@@ -170,7 +170,7 @@ abbrev all_cons_of_records {α : Type} {g : α → Bool} {p : α} {ps : List α}
     (h : g p=true) (ht : ps.all g=true) : (p::ps).all g=true := by
   simp only [List.all_cons,h,ht,Bool.true_and]
 
-abbrev tree_of_records (N : Nat) (f : Bool) (r parent lo d : Nat) (P : List Nat)
+abbrev qN (N : Nat) (f : Bool) (r parent lo d : Nat) (P : List Nat)
     (height : r+1=parent)
     (guard : decide (N ≤ d*(cap N d (r+2))^(r+2))=true)
     (cover : (List.range' lo (cap N d (r+2)-lo)).all
@@ -180,9 +180,9 @@ abbrev tree_of_records (N : Nat) (f : Bool) (r parent lo d : Nat) (P : List Nat)
   rw [←height]
   exact tree_of_children N f r lo d P guard cover children
 
-abbrev pass_of_record (f : Bool) (j : Fin 4) (N r : Nat) (bound : limit j=N)
-    (height : j.val+4=r) (h : tree N f (leaf N) r 0 1=true) : treePass f j=true := by
-  unfold treePass
+abbrev qZ (f : Bool) (j : Fin 4) (N r : Nat) (bound : limit j=N)
+    (height : j.val+4=r) (h : tree N f (leaf N) r 0 1=true) : zv f j=true := by
+  unfold zv
   rw [bound,height]
   exact h
 
@@ -268,7 +268,7 @@ end A004432FactorSieve
 namespace A004432FactorSieve
 
 /-- The upper bound is uniform across all the finite factor trees. -/
-def SplitBelow132 (n : ℕ) : Prop :=
+def qn (n : ℕ) : Prop :=
   ∃ p : ℕ, p.Prime ∧ 2 < p ∧ p ≤ 131 ∧ ∃ t : ZMod p, t ≠ 0 ∧ t^2 + (n : ZMod p) = 0
 
 private def Valid (r : Row) : Prop :=
@@ -276,13 +276,13 @@ private def Valid (r : Row) : Prop :=
   ∀ a : Fin r.p,
     (0 < a.val → (r.p-a.val)^(r.p/2)%r.p =
       (if r.negatives.testBit a.val then 1 else r.p-1)) ∧
-    ((keepResidues r).testBit a.val = false → a.val^(r.p/2)%r.p = 1) ∧
-    ((keepNonresidues r).testBit a.val = false → a.val^(r.p/2)%r.p = r.p-1)
+    ((zj r).testBit a.val = false → a.val^(r.p/2)%r.p = 1) ∧
+    ((za r).testBit a.val = false → a.val^(r.p/2)%r.p = r.p-1)
 
 private instance (r : Row) : Decidable (Valid r) := by unfold Valid; infer_instance
 
 private abbrev split_of_pair (d v : ℕ) (r : Row) (hr : Valid r) (hd : d%r.p ≠ 0)
-    (hb : (pattern r (d%r.p)).testBit (v%r.p) = false) : SplitBelow132 (d*v) := by
+    (hb : (pattern r (d%r.p)).testBit (v%r.p) = false) : qn (d*v) := by
   obtain ⟨hp,ho,hpB,_,table⟩ := hr
   let _ : Fact r.p.Prime := ⟨hp⟩
   have hdlt := Nat.mod_lt d hp.pos
@@ -356,7 +356,7 @@ private abbrev stripe_keeps {p mask k i : ℕ} (hp : 0 < p) (hm : mask < 2^p)
       have h : ((i-p)+p)%p = i%p := by rw [Nat.sub_add_cancel (by omega)]
       simpa using (show mask.testBit (((i-p)+p)%p) = true by rw [h]; exact hb)
 
-private abbrev sieve_keeps {d V v : ℕ} (hv : v ≤ V) (h : ¬ SplitBelow132 (d*v)) :
+private abbrev sieve_keeps {d V v : ℕ} (hv : v ≤ V) (h : ¬ qn (d*v)) :
     ∀ (rs : List Row), (∀ r ∈ rs, Valid r) → ∀ b : ℕ, b.testBit v = true →
       (sieve d V rs b).testBit v = true := by
   intro rs
@@ -385,7 +385,7 @@ private abbrev sieve_keeps {d V v : ℕ} (hv : v ≤ V) (h : ¬ SplitBelow132 (d
 
 private abbrev leaf_sound {N n : ℕ} (hn : 0 < n) (hnN : n < N)
     (hr : ∀ r ∈ rows, Valid r) {d : ℕ} (hd : 0 < d) (hdn : d ∣ n)
-    (hc : leaf N d = true) : SplitBelow132 n := by
+    (hc : leaf N d = true) : qn n := by
   obtain ⟨v,rfl⟩ := hdn
   let V := (N-1)/d
   have hv0 : 0 < v := by by_contra! hz; simp [show v=0 by omega] at hn
@@ -407,7 +407,7 @@ abbrev finite_factor_sieve {n : ℕ} (hl : 2^30 ≤ n) (hu : n < 2^39) (f : Bool
     (masks_valid : rows.all (fun r => decide (Valid r)) = true)
     (trees_valid : ∀ (f : Bool) (j : Fin 4), tree (limit j) f (leaf (limit j)) (j.val+4) 0 1 = true)
     (hf : ∀ p ∈ n.primeFactors.erase 2, p%8=1 ∨ p%8=(if f then 3 else 5)) :
-    2^(22+2*(n.primeFactors.erase 2).card) ≤ n ∨ SplitBelow132 n := by
+    2^(22+2*(n.primeFactors.erase 2).card) ≤ n ∨ qn n := by
   let s := n.primeFactors.erase 2
   let k := s.card
   change 2^(22+2*k) ≤ n ∨ _
@@ -456,18 +456,18 @@ namespace A004432FactorSieve
 
 open Finset
 
-private def smallFamily (f : Bool) : Finset ℕ :=
+private def zC (f : Bool) : Finset ℕ :=
   if f then {3,11,17,19,41,43,59} else {5,13,17,29,37,41,53,61}
 
 private abbrev small_mem (f : Bool) : ∀ p : Fin 64,
-    p.val.Prime → (p.val%8=1 ∨ p.val%8=(if f then 3 else 5)) → p.val ∈ smallFamily f := by
+    p.val.Prime → (p.val%8=1 ∨ p.val%8=(if f then 3 else 5)) → p.val ∈ zC f := by
   cases f <;> decide +kernel
 
-private abbrev small_lt (f : Bool) : ∀ p ∈ smallFamily f, p < 64 := by
+private abbrev small_lt (f : Bool) : ∀ p ∈ zC f, p < 64 := by
   cases f <;> decide +kernel
 
 private abbrev small_product (f : Bool) :
-    64^(smallFamily f).card ≤ 4096 * ∏ p ∈ smallFamily f, p := by
+    64^(zC f).card ≤ 4096 * ∏ p ∈ zC f, p := by
   cases f <;> decide +kernel
 
 abbrev family_product {n : ℕ} (hn : 0 < n) (f : Bool)
@@ -475,7 +475,7 @@ abbrev family_product {n : ℕ} (hn : 0 < n) (f : Bool)
     64^(n.primeFactors.erase 2).card ≤ 4096*n := by
   let s := n.primeFactors.erase 2
   let t := s.filter (· < 64)
-  let u := smallFamily f
+  let u := zC f
   have htu : t ⊆ u := by
     intro p hp
     obtain ⟨hs,hpB⟩ := mem_filter.mp hp
@@ -552,14 +552,14 @@ namespace A004432FactorSieve
 
 abbrev coverage_of_trees (trees : TreeChecks) {n : ℕ} (hl : 2^30 ≤ n) (hu : n < 2^39)
     (f : Bool) (hf : ∀ p ∈ n.primeFactors.erase 2, p%8=1 ∨ p%8=(if f then 3 else 5)) :
-    2^(22+2*(n.primeFactors.erase 2).card) ≤ n ∨ SplitBelow132 n :=
+    2^(22+2*(n.primeFactors.erase 2).card) ≤ n ∨ qn n :=
   finite_factor_sieve hl hu f masks_checked trees hf
 
 end A004432FactorSieve
 
 namespace A004432FactorSieve
 
-abbrev all_cons_of_child (N r d p : Nat) (f : Bool) {ps : List Nat}
+abbrev qA (N r d p : Nat) (f : Bool) {ps : List Nat}
     (hp : 0 < d*p) (h : tree N f (leaf N) r (p+1) (d*p) = true)
     (ht : ps.all (branch N f r d) = true) :
     (p::ps).all (branch N f r d) = true :=
@@ -755,51 +755,51 @@ set_option maxHeartbeats 0 in
 abbrev TreeCert_0_0_1_402_26065 : tree 4294967296 false (leaf 4294967296) 1 402 26065 = true := by
   decide +kernel
 
-def Children_0_0_2_14_65 : List Nat := [17, 29, 37, 41, 53, 61, 73, 89, 97, 101, 109, 113, 137, 149, 157, 173, 181, 193, 197, 229, 233, 241, 257, 269, 277, 281, 289, 293, 313, 317, 337, 349, 353, 361, 373, 389, 397, 401]
+def qF : List Nat := [17, 29, 37, 41, 53, 61, 73, 89, 97, 101, 109, 113, 137, 149, 157, 173, 181, 193, 197, 229, 233, 241, 257, 269, 277, 281, 289, 293, 313, 317, 337, 349, 353, 361, 373, 389, 397, 401]
 
 set_option maxRecDepth 1000000 in
 set_option maxHeartbeats 0 in
 abbrev TreeCert_0_0_2_14_65 : tree 4294967296 false (leaf 4294967296) 2 14 65 = true := by
-  exact tree_of_records 4294967296 false 1 2 14 65 Children_0_0_2_14_65
+  exact qN 4294967296 false 1 2 14 65 qF
     rfl (by decide +kernel) (by decide +kernel)
-    (all_cons_of_child 4294967296 1 65 17 false (ps := List.drop 1 Children_0_0_2_14_65) (by decide) TreeCert_0_0_1_18_1105
-      (all_cons_of_child 4294967296 1 65 29 false (ps := List.drop 2 Children_0_0_2_14_65) (by decide) TreeCert_0_0_1_30_1885
-      (all_cons_of_child 4294967296 1 65 37 false (ps := List.drop 3 Children_0_0_2_14_65) (by decide) TreeCert_0_0_1_38_2405
-      (all_cons_of_child 4294967296 1 65 41 false (ps := List.drop 4 Children_0_0_2_14_65) (by decide) TreeCert_0_0_1_42_2665
-      (all_cons_of_child 4294967296 1 65 53 false (ps := List.drop 5 Children_0_0_2_14_65) (by decide) TreeCert_0_0_1_54_3445
-      (all_cons_of_child 4294967296 1 65 61 false (ps := List.drop 6 Children_0_0_2_14_65) (by decide) TreeCert_0_0_1_62_3965
-      (all_cons_of_child 4294967296 1 65 73 false (ps := List.drop 7 Children_0_0_2_14_65) (by decide) TreeCert_0_0_1_74_4745
-      (all_cons_of_child 4294967296 1 65 89 false (ps := List.drop 8 Children_0_0_2_14_65) (by decide) TreeCert_0_0_1_90_5785
-      (all_cons_of_child 4294967296 1 65 97 false (ps := List.drop 9 Children_0_0_2_14_65) (by decide) TreeCert_0_0_1_98_6305
-      (all_cons_of_child 4294967296 1 65 101 false (ps := List.drop 10 Children_0_0_2_14_65) (by decide) TreeCert_0_0_1_102_6565
-      (all_cons_of_child 4294967296 1 65 109 false (ps := List.drop 11 Children_0_0_2_14_65) (by decide) TreeCert_0_0_1_110_7085
-      (all_cons_of_child 4294967296 1 65 113 false (ps := List.drop 12 Children_0_0_2_14_65) (by decide) TreeCert_0_0_1_114_7345
-      (all_cons_of_child 4294967296 1 65 137 false (ps := List.drop 13 Children_0_0_2_14_65) (by decide) TreeCert_0_0_1_138_8905
-      (all_cons_of_child 4294967296 1 65 149 false (ps := List.drop 14 Children_0_0_2_14_65) (by decide) TreeCert_0_0_1_150_9685
-      (all_cons_of_child 4294967296 1 65 157 false (ps := List.drop 15 Children_0_0_2_14_65) (by decide) TreeCert_0_0_1_158_10205
-      (all_cons_of_child 4294967296 1 65 173 false (ps := List.drop 16 Children_0_0_2_14_65) (by decide) TreeCert_0_0_1_174_11245
-      (all_cons_of_child 4294967296 1 65 181 false (ps := List.drop 17 Children_0_0_2_14_65) (by decide) TreeCert_0_0_1_182_11765
-      (all_cons_of_child 4294967296 1 65 193 false (ps := List.drop 18 Children_0_0_2_14_65) (by decide) TreeCert_0_0_1_194_12545
-      (all_cons_of_child 4294967296 1 65 197 false (ps := List.drop 19 Children_0_0_2_14_65) (by decide) TreeCert_0_0_1_198_12805
-      (all_cons_of_child 4294967296 1 65 229 false (ps := List.drop 20 Children_0_0_2_14_65) (by decide) TreeCert_0_0_1_230_14885
-      (all_cons_of_child 4294967296 1 65 233 false (ps := List.drop 21 Children_0_0_2_14_65) (by decide) TreeCert_0_0_1_234_15145
-      (all_cons_of_child 4294967296 1 65 241 false (ps := List.drop 22 Children_0_0_2_14_65) (by decide) TreeCert_0_0_1_242_15665
-      (all_cons_of_child 4294967296 1 65 257 false (ps := List.drop 23 Children_0_0_2_14_65) (by decide) TreeCert_0_0_1_258_16705
-      (all_cons_of_child 4294967296 1 65 269 false (ps := List.drop 24 Children_0_0_2_14_65) (by decide) TreeCert_0_0_1_270_17485
-      (all_cons_of_child 4294967296 1 65 277 false (ps := List.drop 25 Children_0_0_2_14_65) (by decide) TreeCert_0_0_1_278_18005
-      (all_cons_of_child 4294967296 1 65 281 false (ps := List.drop 26 Children_0_0_2_14_65) (by decide) TreeCert_0_0_1_282_18265
-      (all_cons_of_child 4294967296 1 65 289 false (ps := List.drop 27 Children_0_0_2_14_65) (by decide) TreeCert_0_0_1_290_18785
-      (all_cons_of_child 4294967296 1 65 293 false (ps := List.drop 28 Children_0_0_2_14_65) (by decide) TreeCert_0_0_1_294_19045
-      (all_cons_of_child 4294967296 1 65 313 false (ps := List.drop 29 Children_0_0_2_14_65) (by decide) TreeCert_0_0_1_314_20345
-      (all_cons_of_child 4294967296 1 65 317 false (ps := List.drop 30 Children_0_0_2_14_65) (by decide) TreeCert_0_0_1_318_20605
-      (all_cons_of_child 4294967296 1 65 337 false (ps := List.drop 31 Children_0_0_2_14_65) (by decide) TreeCert_0_0_1_338_21905
-      (all_cons_of_child 4294967296 1 65 349 false (ps := List.drop 32 Children_0_0_2_14_65) (by decide) TreeCert_0_0_1_350_22685
-      (all_cons_of_child 4294967296 1 65 353 false (ps := List.drop 33 Children_0_0_2_14_65) (by decide) TreeCert_0_0_1_354_22945
-      (all_cons_of_child 4294967296 1 65 361 false (ps := List.drop 34 Children_0_0_2_14_65) (by decide) TreeCert_0_0_1_362_23465
-      (all_cons_of_child 4294967296 1 65 373 false (ps := List.drop 35 Children_0_0_2_14_65) (by decide) TreeCert_0_0_1_374_24245
-      (all_cons_of_child 4294967296 1 65 389 false (ps := List.drop 36 Children_0_0_2_14_65) (by decide) TreeCert_0_0_1_390_25285
-      (all_cons_of_child 4294967296 1 65 397 false (ps := List.drop 37 Children_0_0_2_14_65) (by decide) TreeCert_0_0_1_398_25805
-      (all_cons_of_child 4294967296 1 65 401 false (ps := List.drop 38 Children_0_0_2_14_65) (by decide) TreeCert_0_0_1_402_26065
+    (qA 4294967296 1 65 17 false (ps := List.drop 1 qF) (by decide) TreeCert_0_0_1_18_1105
+      (qA 4294967296 1 65 29 false (ps := List.drop 2 qF) (by decide) TreeCert_0_0_1_30_1885
+      (qA 4294967296 1 65 37 false (ps := List.drop 3 qF) (by decide) TreeCert_0_0_1_38_2405
+      (qA 4294967296 1 65 41 false (ps := List.drop 4 qF) (by decide) TreeCert_0_0_1_42_2665
+      (qA 4294967296 1 65 53 false (ps := List.drop 5 qF) (by decide) TreeCert_0_0_1_54_3445
+      (qA 4294967296 1 65 61 false (ps := List.drop 6 qF) (by decide) TreeCert_0_0_1_62_3965
+      (qA 4294967296 1 65 73 false (ps := List.drop 7 qF) (by decide) TreeCert_0_0_1_74_4745
+      (qA 4294967296 1 65 89 false (ps := List.drop 8 qF) (by decide) TreeCert_0_0_1_90_5785
+      (qA 4294967296 1 65 97 false (ps := List.drop 9 qF) (by decide) TreeCert_0_0_1_98_6305
+      (qA 4294967296 1 65 101 false (ps := List.drop 10 qF) (by decide) TreeCert_0_0_1_102_6565
+      (qA 4294967296 1 65 109 false (ps := List.drop 11 qF) (by decide) TreeCert_0_0_1_110_7085
+      (qA 4294967296 1 65 113 false (ps := List.drop 12 qF) (by decide) TreeCert_0_0_1_114_7345
+      (qA 4294967296 1 65 137 false (ps := List.drop 13 qF) (by decide) TreeCert_0_0_1_138_8905
+      (qA 4294967296 1 65 149 false (ps := List.drop 14 qF) (by decide) TreeCert_0_0_1_150_9685
+      (qA 4294967296 1 65 157 false (ps := List.drop 15 qF) (by decide) TreeCert_0_0_1_158_10205
+      (qA 4294967296 1 65 173 false (ps := List.drop 16 qF) (by decide) TreeCert_0_0_1_174_11245
+      (qA 4294967296 1 65 181 false (ps := List.drop 17 qF) (by decide) TreeCert_0_0_1_182_11765
+      (qA 4294967296 1 65 193 false (ps := List.drop 18 qF) (by decide) TreeCert_0_0_1_194_12545
+      (qA 4294967296 1 65 197 false (ps := List.drop 19 qF) (by decide) TreeCert_0_0_1_198_12805
+      (qA 4294967296 1 65 229 false (ps := List.drop 20 qF) (by decide) TreeCert_0_0_1_230_14885
+      (qA 4294967296 1 65 233 false (ps := List.drop 21 qF) (by decide) TreeCert_0_0_1_234_15145
+      (qA 4294967296 1 65 241 false (ps := List.drop 22 qF) (by decide) TreeCert_0_0_1_242_15665
+      (qA 4294967296 1 65 257 false (ps := List.drop 23 qF) (by decide) TreeCert_0_0_1_258_16705
+      (qA 4294967296 1 65 269 false (ps := List.drop 24 qF) (by decide) TreeCert_0_0_1_270_17485
+      (qA 4294967296 1 65 277 false (ps := List.drop 25 qF) (by decide) TreeCert_0_0_1_278_18005
+      (qA 4294967296 1 65 281 false (ps := List.drop 26 qF) (by decide) TreeCert_0_0_1_282_18265
+      (qA 4294967296 1 65 289 false (ps := List.drop 27 qF) (by decide) TreeCert_0_0_1_290_18785
+      (qA 4294967296 1 65 293 false (ps := List.drop 28 qF) (by decide) TreeCert_0_0_1_294_19045
+      (qA 4294967296 1 65 313 false (ps := List.drop 29 qF) (by decide) TreeCert_0_0_1_314_20345
+      (qA 4294967296 1 65 317 false (ps := List.drop 30 qF) (by decide) TreeCert_0_0_1_318_20605
+      (qA 4294967296 1 65 337 false (ps := List.drop 31 qF) (by decide) TreeCert_0_0_1_338_21905
+      (qA 4294967296 1 65 349 false (ps := List.drop 32 qF) (by decide) TreeCert_0_0_1_350_22685
+      (qA 4294967296 1 65 353 false (ps := List.drop 33 qF) (by decide) TreeCert_0_0_1_354_22945
+      (qA 4294967296 1 65 361 false (ps := List.drop 34 qF) (by decide) TreeCert_0_0_1_362_23465
+      (qA 4294967296 1 65 373 false (ps := List.drop 35 qF) (by decide) TreeCert_0_0_1_374_24245
+      (qA 4294967296 1 65 389 false (ps := List.drop 36 qF) (by decide) TreeCert_0_0_1_390_25285
+      (qA 4294967296 1 65 397 false (ps := List.drop 37 qF) (by decide) TreeCert_0_0_1_398_25805
+      (qA 4294967296 1 65 401 false (ps := List.drop 38 qF) (by decide) TreeCert_0_0_1_402_26065
       rfl))))))))))))))))))))))))))))))))))))))
 
 set_option maxRecDepth 1000000 in
@@ -967,46 +967,46 @@ set_option maxHeartbeats 0 in
 abbrev TreeCert_0_0_1_362_30685 : tree 4294967296 false (leaf 4294967296) 1 362 30685 = true := by
   decide +kernel
 
-def Children_0_0_2_18_85 : List Nat := [29, 37, 41, 53, 61, 73, 89, 97, 101, 109, 113, 137, 149, 157, 173, 181, 193, 197, 229, 233, 241, 257, 269, 277, 281, 289, 293, 313, 317, 337, 349, 353, 361]
+def qI : List Nat := [29, 37, 41, 53, 61, 73, 89, 97, 101, 109, 113, 137, 149, 157, 173, 181, 193, 197, 229, 233, 241, 257, 269, 277, 281, 289, 293, 313, 317, 337, 349, 353, 361]
 
 set_option maxRecDepth 1000000 in
 set_option maxHeartbeats 0 in
 abbrev TreeCert_0_0_2_18_85 : tree 4294967296 false (leaf 4294967296) 2 18 85 = true := by
-  exact tree_of_records 4294967296 false 1 2 18 85 Children_0_0_2_18_85
+  exact qN 4294967296 false 1 2 18 85 qI
     rfl (by decide +kernel) (by decide +kernel)
-    (all_cons_of_child 4294967296 1 85 29 false (ps := List.drop 1 Children_0_0_2_18_85) (by decide) TreeCert_0_0_1_30_2465
-      (all_cons_of_child 4294967296 1 85 37 false (ps := List.drop 2 Children_0_0_2_18_85) (by decide) TreeCert_0_0_1_38_3145
-      (all_cons_of_child 4294967296 1 85 41 false (ps := List.drop 3 Children_0_0_2_18_85) (by decide) TreeCert_0_0_1_42_3485
-      (all_cons_of_child 4294967296 1 85 53 false (ps := List.drop 4 Children_0_0_2_18_85) (by decide) TreeCert_0_0_1_54_4505
-      (all_cons_of_child 4294967296 1 85 61 false (ps := List.drop 5 Children_0_0_2_18_85) (by decide) TreeCert_0_0_1_62_5185
-      (all_cons_of_child 4294967296 1 85 73 false (ps := List.drop 6 Children_0_0_2_18_85) (by decide) TreeCert_0_0_1_74_6205
-      (all_cons_of_child 4294967296 1 85 89 false (ps := List.drop 7 Children_0_0_2_18_85) (by decide) TreeCert_0_0_1_90_7565
-      (all_cons_of_child 4294967296 1 85 97 false (ps := List.drop 8 Children_0_0_2_18_85) (by decide) TreeCert_0_0_1_98_8245
-      (all_cons_of_child 4294967296 1 85 101 false (ps := List.drop 9 Children_0_0_2_18_85) (by decide) TreeCert_0_0_1_102_8585
-      (all_cons_of_child 4294967296 1 85 109 false (ps := List.drop 10 Children_0_0_2_18_85) (by decide) TreeCert_0_0_1_110_9265
-      (all_cons_of_child 4294967296 1 85 113 false (ps := List.drop 11 Children_0_0_2_18_85) (by decide) TreeCert_0_0_1_114_9605
-      (all_cons_of_child 4294967296 1 85 137 false (ps := List.drop 12 Children_0_0_2_18_85) (by decide) TreeCert_0_0_1_138_11645
-      (all_cons_of_child 4294967296 1 85 149 false (ps := List.drop 13 Children_0_0_2_18_85) (by decide) TreeCert_0_0_1_150_12665
-      (all_cons_of_child 4294967296 1 85 157 false (ps := List.drop 14 Children_0_0_2_18_85) (by decide) TreeCert_0_0_1_158_13345
-      (all_cons_of_child 4294967296 1 85 173 false (ps := List.drop 15 Children_0_0_2_18_85) (by decide) TreeCert_0_0_1_174_14705
-      (all_cons_of_child 4294967296 1 85 181 false (ps := List.drop 16 Children_0_0_2_18_85) (by decide) TreeCert_0_0_1_182_15385
-      (all_cons_of_child 4294967296 1 85 193 false (ps := List.drop 17 Children_0_0_2_18_85) (by decide) TreeCert_0_0_1_194_16405
-      (all_cons_of_child 4294967296 1 85 197 false (ps := List.drop 18 Children_0_0_2_18_85) (by decide) TreeCert_0_0_1_198_16745
-      (all_cons_of_child 4294967296 1 85 229 false (ps := List.drop 19 Children_0_0_2_18_85) (by decide) TreeCert_0_0_1_230_19465
-      (all_cons_of_child 4294967296 1 85 233 false (ps := List.drop 20 Children_0_0_2_18_85) (by decide) TreeCert_0_0_1_234_19805
-      (all_cons_of_child 4294967296 1 85 241 false (ps := List.drop 21 Children_0_0_2_18_85) (by decide) TreeCert_0_0_1_242_20485
-      (all_cons_of_child 4294967296 1 85 257 false (ps := List.drop 22 Children_0_0_2_18_85) (by decide) TreeCert_0_0_1_258_21845
-      (all_cons_of_child 4294967296 1 85 269 false (ps := List.drop 23 Children_0_0_2_18_85) (by decide) TreeCert_0_0_1_270_22865
-      (all_cons_of_child 4294967296 1 85 277 false (ps := List.drop 24 Children_0_0_2_18_85) (by decide) TreeCert_0_0_1_278_23545
-      (all_cons_of_child 4294967296 1 85 281 false (ps := List.drop 25 Children_0_0_2_18_85) (by decide) TreeCert_0_0_1_282_23885
-      (all_cons_of_child 4294967296 1 85 289 false (ps := List.drop 26 Children_0_0_2_18_85) (by decide) TreeCert_0_0_1_290_24565
-      (all_cons_of_child 4294967296 1 85 293 false (ps := List.drop 27 Children_0_0_2_18_85) (by decide) TreeCert_0_0_1_294_24905
-      (all_cons_of_child 4294967296 1 85 313 false (ps := List.drop 28 Children_0_0_2_18_85) (by decide) TreeCert_0_0_1_314_26605
-      (all_cons_of_child 4294967296 1 85 317 false (ps := List.drop 29 Children_0_0_2_18_85) (by decide) TreeCert_0_0_1_318_26945
-      (all_cons_of_child 4294967296 1 85 337 false (ps := List.drop 30 Children_0_0_2_18_85) (by decide) TreeCert_0_0_1_338_28645
-      (all_cons_of_child 4294967296 1 85 349 false (ps := List.drop 31 Children_0_0_2_18_85) (by decide) TreeCert_0_0_1_350_29665
-      (all_cons_of_child 4294967296 1 85 353 false (ps := List.drop 32 Children_0_0_2_18_85) (by decide) TreeCert_0_0_1_354_30005
-      (all_cons_of_child 4294967296 1 85 361 false (ps := List.drop 33 Children_0_0_2_18_85) (by decide) TreeCert_0_0_1_362_30685
+    (qA 4294967296 1 85 29 false (ps := List.drop 1 qI) (by decide) TreeCert_0_0_1_30_2465
+      (qA 4294967296 1 85 37 false (ps := List.drop 2 qI) (by decide) TreeCert_0_0_1_38_3145
+      (qA 4294967296 1 85 41 false (ps := List.drop 3 qI) (by decide) TreeCert_0_0_1_42_3485
+      (qA 4294967296 1 85 53 false (ps := List.drop 4 qI) (by decide) TreeCert_0_0_1_54_4505
+      (qA 4294967296 1 85 61 false (ps := List.drop 5 qI) (by decide) TreeCert_0_0_1_62_5185
+      (qA 4294967296 1 85 73 false (ps := List.drop 6 qI) (by decide) TreeCert_0_0_1_74_6205
+      (qA 4294967296 1 85 89 false (ps := List.drop 7 qI) (by decide) TreeCert_0_0_1_90_7565
+      (qA 4294967296 1 85 97 false (ps := List.drop 8 qI) (by decide) TreeCert_0_0_1_98_8245
+      (qA 4294967296 1 85 101 false (ps := List.drop 9 qI) (by decide) TreeCert_0_0_1_102_8585
+      (qA 4294967296 1 85 109 false (ps := List.drop 10 qI) (by decide) TreeCert_0_0_1_110_9265
+      (qA 4294967296 1 85 113 false (ps := List.drop 11 qI) (by decide) TreeCert_0_0_1_114_9605
+      (qA 4294967296 1 85 137 false (ps := List.drop 12 qI) (by decide) TreeCert_0_0_1_138_11645
+      (qA 4294967296 1 85 149 false (ps := List.drop 13 qI) (by decide) TreeCert_0_0_1_150_12665
+      (qA 4294967296 1 85 157 false (ps := List.drop 14 qI) (by decide) TreeCert_0_0_1_158_13345
+      (qA 4294967296 1 85 173 false (ps := List.drop 15 qI) (by decide) TreeCert_0_0_1_174_14705
+      (qA 4294967296 1 85 181 false (ps := List.drop 16 qI) (by decide) TreeCert_0_0_1_182_15385
+      (qA 4294967296 1 85 193 false (ps := List.drop 17 qI) (by decide) TreeCert_0_0_1_194_16405
+      (qA 4294967296 1 85 197 false (ps := List.drop 18 qI) (by decide) TreeCert_0_0_1_198_16745
+      (qA 4294967296 1 85 229 false (ps := List.drop 19 qI) (by decide) TreeCert_0_0_1_230_19465
+      (qA 4294967296 1 85 233 false (ps := List.drop 20 qI) (by decide) TreeCert_0_0_1_234_19805
+      (qA 4294967296 1 85 241 false (ps := List.drop 21 qI) (by decide) TreeCert_0_0_1_242_20485
+      (qA 4294967296 1 85 257 false (ps := List.drop 22 qI) (by decide) TreeCert_0_0_1_258_21845
+      (qA 4294967296 1 85 269 false (ps := List.drop 23 qI) (by decide) TreeCert_0_0_1_270_22865
+      (qA 4294967296 1 85 277 false (ps := List.drop 24 qI) (by decide) TreeCert_0_0_1_278_23545
+      (qA 4294967296 1 85 281 false (ps := List.drop 25 qI) (by decide) TreeCert_0_0_1_282_23885
+      (qA 4294967296 1 85 289 false (ps := List.drop 26 qI) (by decide) TreeCert_0_0_1_290_24565
+      (qA 4294967296 1 85 293 false (ps := List.drop 27 qI) (by decide) TreeCert_0_0_1_294_24905
+      (qA 4294967296 1 85 313 false (ps := List.drop 28 qI) (by decide) TreeCert_0_0_1_314_26605
+      (qA 4294967296 1 85 317 false (ps := List.drop 29 qI) (by decide) TreeCert_0_0_1_318_26945
+      (qA 4294967296 1 85 337 false (ps := List.drop 30 qI) (by decide) TreeCert_0_0_1_338_28645
+      (qA 4294967296 1 85 349 false (ps := List.drop 31 qI) (by decide) TreeCert_0_0_1_350_29665
+      (qA 4294967296 1 85 353 false (ps := List.drop 32 qI) (by decide) TreeCert_0_0_1_354_30005
+      (qA 4294967296 1 85 361 false (ps := List.drop 33 qI) (by decide) TreeCert_0_0_1_362_30685
       rfl)))))))))))))))))))))))))))))))))
 
 set_option maxRecDepth 1000000 in
@@ -1079,29 +1079,29 @@ set_option maxHeartbeats 0 in
 abbrev TreeCert_0_0_2_158_785 : tree 4294967296 false (leaf 4294967296) 2 158 785 = true := by
   decide +kernel
 
-def Children_0_0_3_6_5 : List Nat := [13, 17, 29, 37, 41, 53, 61, 73, 89, 97, 101, 109, 113, 137, 149, 157]
+def qL : List Nat := [13, 17, 29, 37, 41, 53, 61, 73, 89, 97, 101, 109, 113, 137, 149, 157]
 
 set_option maxRecDepth 1000000 in
 set_option maxHeartbeats 0 in
 abbrev TreeCert_0_0_3_6_5 : tree 4294967296 false (leaf 4294967296) 3 6 5 = true := by
-  exact tree_of_records 4294967296 false 2 3 6 5 Children_0_0_3_6_5
+  exact qN 4294967296 false 2 3 6 5 qL
     rfl (by decide +kernel) (by decide +kernel)
-    (all_cons_of_child 4294967296 2 5 13 false (ps := List.drop 1 Children_0_0_3_6_5) (by decide) TreeCert_0_0_2_14_65
-      (all_cons_of_child 4294967296 2 5 17 false (ps := List.drop 2 Children_0_0_3_6_5) (by decide) TreeCert_0_0_2_18_85
-      (all_cons_of_child 4294967296 2 5 29 false (ps := List.drop 3 Children_0_0_3_6_5) (by decide) TreeCert_0_0_2_30_145
-      (all_cons_of_child 4294967296 2 5 37 false (ps := List.drop 4 Children_0_0_3_6_5) (by decide) TreeCert_0_0_2_38_185
-      (all_cons_of_child 4294967296 2 5 41 false (ps := List.drop 5 Children_0_0_3_6_5) (by decide) TreeCert_0_0_2_42_205
-      (all_cons_of_child 4294967296 2 5 53 false (ps := List.drop 6 Children_0_0_3_6_5) (by decide) TreeCert_0_0_2_54_265
-      (all_cons_of_child 4294967296 2 5 61 false (ps := List.drop 7 Children_0_0_3_6_5) (by decide) TreeCert_0_0_2_62_305
-      (all_cons_of_child 4294967296 2 5 73 false (ps := List.drop 8 Children_0_0_3_6_5) (by decide) TreeCert_0_0_2_74_365
-      (all_cons_of_child 4294967296 2 5 89 false (ps := List.drop 9 Children_0_0_3_6_5) (by decide) TreeCert_0_0_2_90_445
-      (all_cons_of_child 4294967296 2 5 97 false (ps := List.drop 10 Children_0_0_3_6_5) (by decide) TreeCert_0_0_2_98_485
-      (all_cons_of_child 4294967296 2 5 101 false (ps := List.drop 11 Children_0_0_3_6_5) (by decide) TreeCert_0_0_2_102_505
-      (all_cons_of_child 4294967296 2 5 109 false (ps := List.drop 12 Children_0_0_3_6_5) (by decide) TreeCert_0_0_2_110_545
-      (all_cons_of_child 4294967296 2 5 113 false (ps := List.drop 13 Children_0_0_3_6_5) (by decide) TreeCert_0_0_2_114_565
-      (all_cons_of_child 4294967296 2 5 137 false (ps := List.drop 14 Children_0_0_3_6_5) (by decide) TreeCert_0_0_2_138_685
-      (all_cons_of_child 4294967296 2 5 149 false (ps := List.drop 15 Children_0_0_3_6_5) (by decide) TreeCert_0_0_2_150_745
-      (all_cons_of_child 4294967296 2 5 157 false (ps := List.drop 16 Children_0_0_3_6_5) (by decide) TreeCert_0_0_2_158_785
+    (qA 4294967296 2 5 13 false (ps := List.drop 1 qL) (by decide) TreeCert_0_0_2_14_65
+      (qA 4294967296 2 5 17 false (ps := List.drop 2 qL) (by decide) TreeCert_0_0_2_18_85
+      (qA 4294967296 2 5 29 false (ps := List.drop 3 qL) (by decide) TreeCert_0_0_2_30_145
+      (qA 4294967296 2 5 37 false (ps := List.drop 4 qL) (by decide) TreeCert_0_0_2_38_185
+      (qA 4294967296 2 5 41 false (ps := List.drop 5 qL) (by decide) TreeCert_0_0_2_42_205
+      (qA 4294967296 2 5 53 false (ps := List.drop 6 qL) (by decide) TreeCert_0_0_2_54_265
+      (qA 4294967296 2 5 61 false (ps := List.drop 7 qL) (by decide) TreeCert_0_0_2_62_305
+      (qA 4294967296 2 5 73 false (ps := List.drop 8 qL) (by decide) TreeCert_0_0_2_74_365
+      (qA 4294967296 2 5 89 false (ps := List.drop 9 qL) (by decide) TreeCert_0_0_2_90_445
+      (qA 4294967296 2 5 97 false (ps := List.drop 10 qL) (by decide) TreeCert_0_0_2_98_485
+      (qA 4294967296 2 5 101 false (ps := List.drop 11 qL) (by decide) TreeCert_0_0_2_102_505
+      (qA 4294967296 2 5 109 false (ps := List.drop 12 qL) (by decide) TreeCert_0_0_2_110_545
+      (qA 4294967296 2 5 113 false (ps := List.drop 13 qL) (by decide) TreeCert_0_0_2_114_565
+      (qA 4294967296 2 5 137 false (ps := List.drop 14 qL) (by decide) TreeCert_0_0_2_138_685
+      (qA 4294967296 2 5 149 false (ps := List.drop 15 qL) (by decide) TreeCert_0_0_2_150_745
+      (qA 4294967296 2 5 157 false (ps := List.drop 16 qL) (by decide) TreeCert_0_0_2_158_785
       rfl))))))))))))))))
 
 set_option maxRecDepth 1000000 in
@@ -1144,22 +1144,22 @@ set_option maxHeartbeats 0 in
 abbrev TreeCert_0_0_3_74_73 : tree 4294967296 false (leaf 4294967296) 3 74 73 = true := by
   decide +kernel
 
-def Children_0_0_4_0_1 : List Nat := [5, 13, 17, 29, 37, 41, 53, 61, 73]
+def qQ : List Nat := [5, 13, 17, 29, 37, 41, 53, 61, 73]
 
 set_option maxRecDepth 1000000 in
 set_option maxHeartbeats 0 in
 abbrev TreeCert_0_0_4_0_1 : tree 4294967296 false (leaf 4294967296) 4 0 1 = true := by
-  exact tree_of_records 4294967296 false 3 4 0 1 Children_0_0_4_0_1
+  exact qN 4294967296 false 3 4 0 1 qQ
     rfl (by decide +kernel) (by decide +kernel)
-    (all_cons_of_child 4294967296 3 1 5 false (ps := List.drop 1 Children_0_0_4_0_1) (by decide) TreeCert_0_0_3_6_5
-      (all_cons_of_child 4294967296 3 1 13 false (ps := List.drop 2 Children_0_0_4_0_1) (by decide) TreeCert_0_0_3_14_13
-      (all_cons_of_child 4294967296 3 1 17 false (ps := List.drop 3 Children_0_0_4_0_1) (by decide) TreeCert_0_0_3_18_17
-      (all_cons_of_child 4294967296 3 1 29 false (ps := List.drop 4 Children_0_0_4_0_1) (by decide) TreeCert_0_0_3_30_29
-      (all_cons_of_child 4294967296 3 1 37 false (ps := List.drop 5 Children_0_0_4_0_1) (by decide) TreeCert_0_0_3_38_37
-      (all_cons_of_child 4294967296 3 1 41 false (ps := List.drop 6 Children_0_0_4_0_1) (by decide) TreeCert_0_0_3_42_41
-      (all_cons_of_child 4294967296 3 1 53 false (ps := List.drop 7 Children_0_0_4_0_1) (by decide) TreeCert_0_0_3_54_53
-      (all_cons_of_child 4294967296 3 1 61 false (ps := List.drop 8 Children_0_0_4_0_1) (by decide) TreeCert_0_0_3_62_61
-      (all_cons_of_child 4294967296 3 1 73 false (ps := List.drop 9 Children_0_0_4_0_1) (by decide) TreeCert_0_0_3_74_73
+    (qA 4294967296 3 1 5 false (ps := List.drop 1 qQ) (by decide) TreeCert_0_0_3_6_5
+      (qA 4294967296 3 1 13 false (ps := List.drop 2 qQ) (by decide) TreeCert_0_0_3_14_13
+      (qA 4294967296 3 1 17 false (ps := List.drop 3 qQ) (by decide) TreeCert_0_0_3_18_17
+      (qA 4294967296 3 1 29 false (ps := List.drop 4 qQ) (by decide) TreeCert_0_0_3_30_29
+      (qA 4294967296 3 1 37 false (ps := List.drop 5 qQ) (by decide) TreeCert_0_0_3_38_37
+      (qA 4294967296 3 1 41 false (ps := List.drop 6 qQ) (by decide) TreeCert_0_0_3_42_41
+      (qA 4294967296 3 1 53 false (ps := List.drop 7 qQ) (by decide) TreeCert_0_0_3_54_53
+      (qA 4294967296 3 1 61 false (ps := List.drop 8 qQ) (by decide) TreeCert_0_0_3_62_61
+      (qA 4294967296 3 1 73 false (ps := List.drop 9 qQ) (by decide) TreeCert_0_0_3_74_73
       rfl)))))))))
 
 set_option maxRecDepth 1000000 in
@@ -2472,275 +2472,275 @@ set_option maxHeartbeats 0 in
 abbrev TreeCert_1_0_0_2754_1544433 : tree 4294967296 true (leaf 4294967296) 0 2754 1544433 = true := by
   decide +kernel
 
-def Children_1_0_1_18_561 : List Nat := [19, 41, 43, 59, 67, 73, 83, 89, 97, 107, 113, 131, 137, 139, 163, 179, 193, 211, 227, 233, 241, 251, 257, 281, 283, 289, 307, 313, 323, 331, 337, 347, 353, 361, 379, 401, 409, 419, 433, 443, 449, 457, 467, 491, 499, 521, 523, 529, 547, 563, 569, 571, 577, 587, 593, 601, 617, 619, 641, 643, 659, 667, 673, 683, 691, 697, 713, 731, 739, 761, 769, 779, 787, 809, 811, 817, 827, 841, 851, 857, 859, 881, 883, 899, 907, 929, 937, 947, 953, 961, 971, 977, 1003, 1009, 1019, 1033, 1049, 1051, 1073, 1081, 1091, 1097, 1121, 1123, 1129, 1139, 1147, 1153, 1163, 1171, 1187, 1193, 1201, 1217, 1219, 1241, 1249, 1259, 1273, 1283, 1289, 1291, 1297, 1307, 1321, 1361, 1363, 1369, 1387, 1403, 1409, 1411, 1427, 1433, 1451, 1457, 1459, 1481, 1483, 1489, 1499, 1513, 1523, 1531, 1537, 1553, 1571, 1577, 1579, 1601, 1609, 1619, 1627, 1633, 1643, 1649, 1657, 1667, 1681, 1691, 1697, 1699, 1721, 1723, 1739, 1747, 1753, 1763, 1769, 1777, 1787, 1801, 1811, 1817, 1819, 1843, 1849, 1867, 1873, 1889, 1891, 1907, 1913, 1921, 1931, 1961, 1979, 1987, 1993, 2003, 2011, 2017, 2027, 2033, 2059, 2081, 2083, 2089, 2099, 2113, 2129, 2131, 2137, 2147, 2153, 2161, 2179, 2201, 2203, 2209, 2227, 2243, 2251, 2257, 2267, 2273, 2281, 2291, 2297, 2323, 2329, 2339, 2347, 2363, 2369, 2371, 2377, 2393, 2411, 2417, 2419, 2441, 2449, 2459, 2467, 2473, 2489, 2491, 2507, 2521, 2531, 2537, 2539, 2579, 2593, 2603, 2609, 2617, 2627, 2633, 2641, 2657, 2659, 2683, 2689, 2699, 2707, 2713, 2729, 2731, 2747, 2753]
+def qB : List Nat := [19, 41, 43, 59, 67, 73, 83, 89, 97, 107, 113, 131, 137, 139, 163, 179, 193, 211, 227, 233, 241, 251, 257, 281, 283, 289, 307, 313, 323, 331, 337, 347, 353, 361, 379, 401, 409, 419, 433, 443, 449, 457, 467, 491, 499, 521, 523, 529, 547, 563, 569, 571, 577, 587, 593, 601, 617, 619, 641, 643, 659, 667, 673, 683, 691, 697, 713, 731, 739, 761, 769, 779, 787, 809, 811, 817, 827, 841, 851, 857, 859, 881, 883, 899, 907, 929, 937, 947, 953, 961, 971, 977, 1003, 1009, 1019, 1033, 1049, 1051, 1073, 1081, 1091, 1097, 1121, 1123, 1129, 1139, 1147, 1153, 1163, 1171, 1187, 1193, 1201, 1217, 1219, 1241, 1249, 1259, 1273, 1283, 1289, 1291, 1297, 1307, 1321, 1361, 1363, 1369, 1387, 1403, 1409, 1411, 1427, 1433, 1451, 1457, 1459, 1481, 1483, 1489, 1499, 1513, 1523, 1531, 1537, 1553, 1571, 1577, 1579, 1601, 1609, 1619, 1627, 1633, 1643, 1649, 1657, 1667, 1681, 1691, 1697, 1699, 1721, 1723, 1739, 1747, 1753, 1763, 1769, 1777, 1787, 1801, 1811, 1817, 1819, 1843, 1849, 1867, 1873, 1889, 1891, 1907, 1913, 1921, 1931, 1961, 1979, 1987, 1993, 2003, 2011, 2017, 2027, 2033, 2059, 2081, 2083, 2089, 2099, 2113, 2129, 2131, 2137, 2147, 2153, 2161, 2179, 2201, 2203, 2209, 2227, 2243, 2251, 2257, 2267, 2273, 2281, 2291, 2297, 2323, 2329, 2339, 2347, 2363, 2369, 2371, 2377, 2393, 2411, 2417, 2419, 2441, 2449, 2459, 2467, 2473, 2489, 2491, 2507, 2521, 2531, 2537, 2539, 2579, 2593, 2603, 2609, 2617, 2627, 2633, 2641, 2657, 2659, 2683, 2689, 2699, 2707, 2713, 2729, 2731, 2747, 2753]
 
 set_option maxRecDepth 1000000 in
 set_option maxHeartbeats 0 in
 abbrev TreeCert_1_0_1_18_561 : tree 4294967296 true (leaf 4294967296) 1 18 561 = true := by
-  exact tree_of_records 4294967296 true 0 1 18 561 Children_1_0_1_18_561
+  exact qN 4294967296 true 0 1 18 561 qB
     rfl (by decide +kernel) (by decide +kernel)
-    (all_cons_of_child 4294967296 0 561 19 true (ps := List.drop 1 Children_1_0_1_18_561) (by decide) TreeCert_1_0_0_20_10659
-      (all_cons_of_child 4294967296 0 561 41 true (ps := List.drop 2 Children_1_0_1_18_561) (by decide) TreeCert_1_0_0_42_23001
-      (all_cons_of_child 4294967296 0 561 43 true (ps := List.drop 3 Children_1_0_1_18_561) (by decide) TreeCert_1_0_0_44_24123
-      (all_cons_of_child 4294967296 0 561 59 true (ps := List.drop 4 Children_1_0_1_18_561) (by decide) TreeCert_1_0_0_60_33099
-      (all_cons_of_child 4294967296 0 561 67 true (ps := List.drop 5 Children_1_0_1_18_561) (by decide) TreeCert_1_0_0_68_37587
-      (all_cons_of_child 4294967296 0 561 73 true (ps := List.drop 6 Children_1_0_1_18_561) (by decide) TreeCert_1_0_0_74_40953
-      (all_cons_of_child 4294967296 0 561 83 true (ps := List.drop 7 Children_1_0_1_18_561) (by decide) TreeCert_1_0_0_84_46563
-      (all_cons_of_child 4294967296 0 561 89 true (ps := List.drop 8 Children_1_0_1_18_561) (by decide) TreeCert_1_0_0_90_49929
-      (all_cons_of_child 4294967296 0 561 97 true (ps := List.drop 9 Children_1_0_1_18_561) (by decide) TreeCert_1_0_0_98_54417
-      (all_cons_of_child 4294967296 0 561 107 true (ps := List.drop 10 Children_1_0_1_18_561) (by decide) TreeCert_1_0_0_108_60027
-      (all_cons_of_child 4294967296 0 561 113 true (ps := List.drop 11 Children_1_0_1_18_561) (by decide) TreeCert_1_0_0_114_63393
-      (all_cons_of_child 4294967296 0 561 131 true (ps := List.drop 12 Children_1_0_1_18_561) (by decide) TreeCert_1_0_0_132_73491
-      (all_cons_of_child 4294967296 0 561 137 true (ps := List.drop 13 Children_1_0_1_18_561) (by decide) TreeCert_1_0_0_138_76857
-      (all_cons_of_child 4294967296 0 561 139 true (ps := List.drop 14 Children_1_0_1_18_561) (by decide) TreeCert_1_0_0_140_77979
-      (all_cons_of_child 4294967296 0 561 163 true (ps := List.drop 15 Children_1_0_1_18_561) (by decide) TreeCert_1_0_0_164_91443
-      (all_cons_of_child 4294967296 0 561 179 true (ps := List.drop 16 Children_1_0_1_18_561) (by decide) TreeCert_1_0_0_180_100419
-      (all_cons_of_child 4294967296 0 561 193 true (ps := List.drop 17 Children_1_0_1_18_561) (by decide) TreeCert_1_0_0_194_108273
-      (all_cons_of_child 4294967296 0 561 211 true (ps := List.drop 18 Children_1_0_1_18_561) (by decide) TreeCert_1_0_0_212_118371
-      (all_cons_of_child 4294967296 0 561 227 true (ps := List.drop 19 Children_1_0_1_18_561) (by decide) TreeCert_1_0_0_228_127347
-      (all_cons_of_child 4294967296 0 561 233 true (ps := List.drop 20 Children_1_0_1_18_561) (by decide) TreeCert_1_0_0_234_130713
-      (all_cons_of_child 4294967296 0 561 241 true (ps := List.drop 21 Children_1_0_1_18_561) (by decide) TreeCert_1_0_0_242_135201
-      (all_cons_of_child 4294967296 0 561 251 true (ps := List.drop 22 Children_1_0_1_18_561) (by decide) TreeCert_1_0_0_252_140811
-      (all_cons_of_child 4294967296 0 561 257 true (ps := List.drop 23 Children_1_0_1_18_561) (by decide) TreeCert_1_0_0_258_144177
-      (all_cons_of_child 4294967296 0 561 281 true (ps := List.drop 24 Children_1_0_1_18_561) (by decide) TreeCert_1_0_0_282_157641
-      (all_cons_of_child 4294967296 0 561 283 true (ps := List.drop 25 Children_1_0_1_18_561) (by decide) TreeCert_1_0_0_284_158763
-      (all_cons_of_child 4294967296 0 561 289 true (ps := List.drop 26 Children_1_0_1_18_561) (by decide) TreeCert_1_0_0_290_162129
-      (all_cons_of_child 4294967296 0 561 307 true (ps := List.drop 27 Children_1_0_1_18_561) (by decide) TreeCert_1_0_0_308_172227
-      (all_cons_of_child 4294967296 0 561 313 true (ps := List.drop 28 Children_1_0_1_18_561) (by decide) TreeCert_1_0_0_314_175593
-      (all_cons_of_child 4294967296 0 561 323 true (ps := List.drop 29 Children_1_0_1_18_561) (by decide) TreeCert_1_0_0_324_181203
-      (all_cons_of_child 4294967296 0 561 331 true (ps := List.drop 30 Children_1_0_1_18_561) (by decide) TreeCert_1_0_0_332_185691
-      (all_cons_of_child 4294967296 0 561 337 true (ps := List.drop 31 Children_1_0_1_18_561) (by decide) TreeCert_1_0_0_338_189057
-      (all_cons_of_child 4294967296 0 561 347 true (ps := List.drop 32 Children_1_0_1_18_561) (by decide) TreeCert_1_0_0_348_194667
-      (all_cons_of_child 4294967296 0 561 353 true (ps := List.drop 33 Children_1_0_1_18_561) (by decide) TreeCert_1_0_0_354_198033
-      (all_cons_of_child 4294967296 0 561 361 true (ps := List.drop 34 Children_1_0_1_18_561) (by decide) TreeCert_1_0_0_362_202521
-      (all_cons_of_child 4294967296 0 561 379 true (ps := List.drop 35 Children_1_0_1_18_561) (by decide) TreeCert_1_0_0_380_212619
-      (all_cons_of_child 4294967296 0 561 401 true (ps := List.drop 36 Children_1_0_1_18_561) (by decide) TreeCert_1_0_0_402_224961
-      (all_cons_of_child 4294967296 0 561 409 true (ps := List.drop 37 Children_1_0_1_18_561) (by decide) TreeCert_1_0_0_410_229449
-      (all_cons_of_child 4294967296 0 561 419 true (ps := List.drop 38 Children_1_0_1_18_561) (by decide) TreeCert_1_0_0_420_235059
-      (all_cons_of_child 4294967296 0 561 433 true (ps := List.drop 39 Children_1_0_1_18_561) (by decide) TreeCert_1_0_0_434_242913
-      (all_cons_of_child 4294967296 0 561 443 true (ps := List.drop 40 Children_1_0_1_18_561) (by decide) TreeCert_1_0_0_444_248523
-      (all_cons_of_child 4294967296 0 561 449 true (ps := List.drop 41 Children_1_0_1_18_561) (by decide) TreeCert_1_0_0_450_251889
-      (all_cons_of_child 4294967296 0 561 457 true (ps := List.drop 42 Children_1_0_1_18_561) (by decide) TreeCert_1_0_0_458_256377
-      (all_cons_of_child 4294967296 0 561 467 true (ps := List.drop 43 Children_1_0_1_18_561) (by decide) TreeCert_1_0_0_468_261987
-      (all_cons_of_child 4294967296 0 561 491 true (ps := List.drop 44 Children_1_0_1_18_561) (by decide) TreeCert_1_0_0_492_275451
-      (all_cons_of_child 4294967296 0 561 499 true (ps := List.drop 45 Children_1_0_1_18_561) (by decide) TreeCert_1_0_0_500_279939
-      (all_cons_of_child 4294967296 0 561 521 true (ps := List.drop 46 Children_1_0_1_18_561) (by decide) TreeCert_1_0_0_522_292281
-      (all_cons_of_child 4294967296 0 561 523 true (ps := List.drop 47 Children_1_0_1_18_561) (by decide) TreeCert_1_0_0_524_293403
-      (all_cons_of_child 4294967296 0 561 529 true (ps := List.drop 48 Children_1_0_1_18_561) (by decide) TreeCert_1_0_0_530_296769
-      (all_cons_of_child 4294967296 0 561 547 true (ps := List.drop 49 Children_1_0_1_18_561) (by decide) TreeCert_1_0_0_548_306867
-      (all_cons_of_child 4294967296 0 561 563 true (ps := List.drop 50 Children_1_0_1_18_561) (by decide) TreeCert_1_0_0_564_315843
-      (all_cons_of_child 4294967296 0 561 569 true (ps := List.drop 51 Children_1_0_1_18_561) (by decide) TreeCert_1_0_0_570_319209
-      (all_cons_of_child 4294967296 0 561 571 true (ps := List.drop 52 Children_1_0_1_18_561) (by decide) TreeCert_1_0_0_572_320331
-      (all_cons_of_child 4294967296 0 561 577 true (ps := List.drop 53 Children_1_0_1_18_561) (by decide) TreeCert_1_0_0_578_323697
-      (all_cons_of_child 4294967296 0 561 587 true (ps := List.drop 54 Children_1_0_1_18_561) (by decide) TreeCert_1_0_0_588_329307
-      (all_cons_of_child 4294967296 0 561 593 true (ps := List.drop 55 Children_1_0_1_18_561) (by decide) TreeCert_1_0_0_594_332673
-      (all_cons_of_child 4294967296 0 561 601 true (ps := List.drop 56 Children_1_0_1_18_561) (by decide) TreeCert_1_0_0_602_337161
-      (all_cons_of_child 4294967296 0 561 617 true (ps := List.drop 57 Children_1_0_1_18_561) (by decide) TreeCert_1_0_0_618_346137
-      (all_cons_of_child 4294967296 0 561 619 true (ps := List.drop 58 Children_1_0_1_18_561) (by decide) TreeCert_1_0_0_620_347259
-      (all_cons_of_child 4294967296 0 561 641 true (ps := List.drop 59 Children_1_0_1_18_561) (by decide) TreeCert_1_0_0_642_359601
-      (all_cons_of_child 4294967296 0 561 643 true (ps := List.drop 60 Children_1_0_1_18_561) (by decide) TreeCert_1_0_0_644_360723
-      (all_cons_of_child 4294967296 0 561 659 true (ps := List.drop 61 Children_1_0_1_18_561) (by decide) TreeCert_1_0_0_660_369699
-      (all_cons_of_child 4294967296 0 561 667 true (ps := List.drop 62 Children_1_0_1_18_561) (by decide) TreeCert_1_0_0_668_374187
-      (all_cons_of_child 4294967296 0 561 673 true (ps := List.drop 63 Children_1_0_1_18_561) (by decide) TreeCert_1_0_0_674_377553
-      (all_cons_of_child 4294967296 0 561 683 true (ps := List.drop 64 Children_1_0_1_18_561) (by decide) TreeCert_1_0_0_684_383163
-      (all_cons_of_child 4294967296 0 561 691 true (ps := List.drop 65 Children_1_0_1_18_561) (by decide) TreeCert_1_0_0_692_387651
-      (all_cons_of_child 4294967296 0 561 697 true (ps := List.drop 66 Children_1_0_1_18_561) (by decide) TreeCert_1_0_0_698_391017
-      (all_cons_of_child 4294967296 0 561 713 true (ps := List.drop 67 Children_1_0_1_18_561) (by decide) TreeCert_1_0_0_714_399993
-      (all_cons_of_child 4294967296 0 561 731 true (ps := List.drop 68 Children_1_0_1_18_561) (by decide) TreeCert_1_0_0_732_410091
-      (all_cons_of_child 4294967296 0 561 739 true (ps := List.drop 69 Children_1_0_1_18_561) (by decide) TreeCert_1_0_0_740_414579
-      (all_cons_of_child 4294967296 0 561 761 true (ps := List.drop 70 Children_1_0_1_18_561) (by decide) TreeCert_1_0_0_762_426921
-      (all_cons_of_child 4294967296 0 561 769 true (ps := List.drop 71 Children_1_0_1_18_561) (by decide) TreeCert_1_0_0_770_431409
-      (all_cons_of_child 4294967296 0 561 779 true (ps := List.drop 72 Children_1_0_1_18_561) (by decide) TreeCert_1_0_0_780_437019
-      (all_cons_of_child 4294967296 0 561 787 true (ps := List.drop 73 Children_1_0_1_18_561) (by decide) TreeCert_1_0_0_788_441507
-      (all_cons_of_child 4294967296 0 561 809 true (ps := List.drop 74 Children_1_0_1_18_561) (by decide) TreeCert_1_0_0_810_453849
-      (all_cons_of_child 4294967296 0 561 811 true (ps := List.drop 75 Children_1_0_1_18_561) (by decide) TreeCert_1_0_0_812_454971
-      (all_cons_of_child 4294967296 0 561 817 true (ps := List.drop 76 Children_1_0_1_18_561) (by decide) TreeCert_1_0_0_818_458337
-      (all_cons_of_child 4294967296 0 561 827 true (ps := List.drop 77 Children_1_0_1_18_561) (by decide) TreeCert_1_0_0_828_463947
-      (all_cons_of_child 4294967296 0 561 841 true (ps := List.drop 78 Children_1_0_1_18_561) (by decide) TreeCert_1_0_0_842_471801
-      (all_cons_of_child 4294967296 0 561 851 true (ps := List.drop 79 Children_1_0_1_18_561) (by decide) TreeCert_1_0_0_852_477411
-      (all_cons_of_child 4294967296 0 561 857 true (ps := List.drop 80 Children_1_0_1_18_561) (by decide) TreeCert_1_0_0_858_480777
-      (all_cons_of_child 4294967296 0 561 859 true (ps := List.drop 81 Children_1_0_1_18_561) (by decide) TreeCert_1_0_0_860_481899
-      (all_cons_of_child 4294967296 0 561 881 true (ps := List.drop 82 Children_1_0_1_18_561) (by decide) TreeCert_1_0_0_882_494241
-      (all_cons_of_child 4294967296 0 561 883 true (ps := List.drop 83 Children_1_0_1_18_561) (by decide) TreeCert_1_0_0_884_495363
-      (all_cons_of_child 4294967296 0 561 899 true (ps := List.drop 84 Children_1_0_1_18_561) (by decide) TreeCert_1_0_0_900_504339
-      (all_cons_of_child 4294967296 0 561 907 true (ps := List.drop 85 Children_1_0_1_18_561) (by decide) TreeCert_1_0_0_908_508827
-      (all_cons_of_child 4294967296 0 561 929 true (ps := List.drop 86 Children_1_0_1_18_561) (by decide) TreeCert_1_0_0_930_521169
-      (all_cons_of_child 4294967296 0 561 937 true (ps := List.drop 87 Children_1_0_1_18_561) (by decide) TreeCert_1_0_0_938_525657
-      (all_cons_of_child 4294967296 0 561 947 true (ps := List.drop 88 Children_1_0_1_18_561) (by decide) TreeCert_1_0_0_948_531267
-      (all_cons_of_child 4294967296 0 561 953 true (ps := List.drop 89 Children_1_0_1_18_561) (by decide) TreeCert_1_0_0_954_534633
-      (all_cons_of_child 4294967296 0 561 961 true (ps := List.drop 90 Children_1_0_1_18_561) (by decide) TreeCert_1_0_0_962_539121
-      (all_cons_of_child 4294967296 0 561 971 true (ps := List.drop 91 Children_1_0_1_18_561) (by decide) TreeCert_1_0_0_972_544731
-      (all_cons_of_child 4294967296 0 561 977 true (ps := List.drop 92 Children_1_0_1_18_561) (by decide) TreeCert_1_0_0_978_548097
-      (all_cons_of_child 4294967296 0 561 1003 true (ps := List.drop 93 Children_1_0_1_18_561) (by decide) TreeCert_1_0_0_1004_562683
-      (all_cons_of_child 4294967296 0 561 1009 true (ps := List.drop 94 Children_1_0_1_18_561) (by decide) TreeCert_1_0_0_1010_566049
-      (all_cons_of_child 4294967296 0 561 1019 true (ps := List.drop 95 Children_1_0_1_18_561) (by decide) TreeCert_1_0_0_1020_571659
-      (all_cons_of_child 4294967296 0 561 1033 true (ps := List.drop 96 Children_1_0_1_18_561) (by decide) TreeCert_1_0_0_1034_579513
-      (all_cons_of_child 4294967296 0 561 1049 true (ps := List.drop 97 Children_1_0_1_18_561) (by decide) TreeCert_1_0_0_1050_588489
-      (all_cons_of_child 4294967296 0 561 1051 true (ps := List.drop 98 Children_1_0_1_18_561) (by decide) TreeCert_1_0_0_1052_589611
-      (all_cons_of_child 4294967296 0 561 1073 true (ps := List.drop 99 Children_1_0_1_18_561) (by decide) TreeCert_1_0_0_1074_601953
-      (all_cons_of_child 4294967296 0 561 1081 true (ps := List.drop 100 Children_1_0_1_18_561) (by decide) TreeCert_1_0_0_1082_606441
-      (all_cons_of_child 4294967296 0 561 1091 true (ps := List.drop 101 Children_1_0_1_18_561) (by decide) TreeCert_1_0_0_1092_612051
-      (all_cons_of_child 4294967296 0 561 1097 true (ps := List.drop 102 Children_1_0_1_18_561) (by decide) TreeCert_1_0_0_1098_615417
-      (all_cons_of_child 4294967296 0 561 1121 true (ps := List.drop 103 Children_1_0_1_18_561) (by decide) TreeCert_1_0_0_1122_628881
-      (all_cons_of_child 4294967296 0 561 1123 true (ps := List.drop 104 Children_1_0_1_18_561) (by decide) TreeCert_1_0_0_1124_630003
-      (all_cons_of_child 4294967296 0 561 1129 true (ps := List.drop 105 Children_1_0_1_18_561) (by decide) TreeCert_1_0_0_1130_633369
-      (all_cons_of_child 4294967296 0 561 1139 true (ps := List.drop 106 Children_1_0_1_18_561) (by decide) TreeCert_1_0_0_1140_638979
-      (all_cons_of_child 4294967296 0 561 1147 true (ps := List.drop 107 Children_1_0_1_18_561) (by decide) TreeCert_1_0_0_1148_643467
-      (all_cons_of_child 4294967296 0 561 1153 true (ps := List.drop 108 Children_1_0_1_18_561) (by decide) TreeCert_1_0_0_1154_646833
-      (all_cons_of_child 4294967296 0 561 1163 true (ps := List.drop 109 Children_1_0_1_18_561) (by decide) TreeCert_1_0_0_1164_652443
-      (all_cons_of_child 4294967296 0 561 1171 true (ps := List.drop 110 Children_1_0_1_18_561) (by decide) TreeCert_1_0_0_1172_656931
-      (all_cons_of_child 4294967296 0 561 1187 true (ps := List.drop 111 Children_1_0_1_18_561) (by decide) TreeCert_1_0_0_1188_665907
-      (all_cons_of_child 4294967296 0 561 1193 true (ps := List.drop 112 Children_1_0_1_18_561) (by decide) TreeCert_1_0_0_1194_669273
-      (all_cons_of_child 4294967296 0 561 1201 true (ps := List.drop 113 Children_1_0_1_18_561) (by decide) TreeCert_1_0_0_1202_673761
-      (all_cons_of_child 4294967296 0 561 1217 true (ps := List.drop 114 Children_1_0_1_18_561) (by decide) TreeCert_1_0_0_1218_682737
-      (all_cons_of_child 4294967296 0 561 1219 true (ps := List.drop 115 Children_1_0_1_18_561) (by decide) TreeCert_1_0_0_1220_683859
-      (all_cons_of_child 4294967296 0 561 1241 true (ps := List.drop 116 Children_1_0_1_18_561) (by decide) TreeCert_1_0_0_1242_696201
-      (all_cons_of_child 4294967296 0 561 1249 true (ps := List.drop 117 Children_1_0_1_18_561) (by decide) TreeCert_1_0_0_1250_700689
-      (all_cons_of_child 4294967296 0 561 1259 true (ps := List.drop 118 Children_1_0_1_18_561) (by decide) TreeCert_1_0_0_1260_706299
-      (all_cons_of_child 4294967296 0 561 1273 true (ps := List.drop 119 Children_1_0_1_18_561) (by decide) TreeCert_1_0_0_1274_714153
-      (all_cons_of_child 4294967296 0 561 1283 true (ps := List.drop 120 Children_1_0_1_18_561) (by decide) TreeCert_1_0_0_1284_719763
-      (all_cons_of_child 4294967296 0 561 1289 true (ps := List.drop 121 Children_1_0_1_18_561) (by decide) TreeCert_1_0_0_1290_723129
-      (all_cons_of_child 4294967296 0 561 1291 true (ps := List.drop 122 Children_1_0_1_18_561) (by decide) TreeCert_1_0_0_1292_724251
-      (all_cons_of_child 4294967296 0 561 1297 true (ps := List.drop 123 Children_1_0_1_18_561) (by decide) TreeCert_1_0_0_1298_727617
-      (all_cons_of_child 4294967296 0 561 1307 true (ps := List.drop 124 Children_1_0_1_18_561) (by decide) TreeCert_1_0_0_1308_733227
-      (all_cons_of_child 4294967296 0 561 1321 true (ps := List.drop 125 Children_1_0_1_18_561) (by decide) TreeCert_1_0_0_1322_741081
-      (all_cons_of_child 4294967296 0 561 1361 true (ps := List.drop 126 Children_1_0_1_18_561) (by decide) TreeCert_1_0_0_1362_763521
-      (all_cons_of_child 4294967296 0 561 1363 true (ps := List.drop 127 Children_1_0_1_18_561) (by decide) TreeCert_1_0_0_1364_764643
-      (all_cons_of_child 4294967296 0 561 1369 true (ps := List.drop 128 Children_1_0_1_18_561) (by decide) TreeCert_1_0_0_1370_768009
-      (all_cons_of_child 4294967296 0 561 1387 true (ps := List.drop 129 Children_1_0_1_18_561) (by decide) TreeCert_1_0_0_1388_778107
-      (all_cons_of_child 4294967296 0 561 1403 true (ps := List.drop 130 Children_1_0_1_18_561) (by decide) TreeCert_1_0_0_1404_787083
-      (all_cons_of_child 4294967296 0 561 1409 true (ps := List.drop 131 Children_1_0_1_18_561) (by decide) TreeCert_1_0_0_1410_790449
-      (all_cons_of_child 4294967296 0 561 1411 true (ps := List.drop 132 Children_1_0_1_18_561) (by decide) TreeCert_1_0_0_1412_791571
-      (all_cons_of_child 4294967296 0 561 1427 true (ps := List.drop 133 Children_1_0_1_18_561) (by decide) TreeCert_1_0_0_1428_800547
-      (all_cons_of_child 4294967296 0 561 1433 true (ps := List.drop 134 Children_1_0_1_18_561) (by decide) TreeCert_1_0_0_1434_803913
-      (all_cons_of_child 4294967296 0 561 1451 true (ps := List.drop 135 Children_1_0_1_18_561) (by decide) TreeCert_1_0_0_1452_814011
-      (all_cons_of_child 4294967296 0 561 1457 true (ps := List.drop 136 Children_1_0_1_18_561) (by decide) TreeCert_1_0_0_1458_817377
-      (all_cons_of_child 4294967296 0 561 1459 true (ps := List.drop 137 Children_1_0_1_18_561) (by decide) TreeCert_1_0_0_1460_818499
-      (all_cons_of_child 4294967296 0 561 1481 true (ps := List.drop 138 Children_1_0_1_18_561) (by decide) TreeCert_1_0_0_1482_830841
-      (all_cons_of_child 4294967296 0 561 1483 true (ps := List.drop 139 Children_1_0_1_18_561) (by decide) TreeCert_1_0_0_1484_831963
-      (all_cons_of_child 4294967296 0 561 1489 true (ps := List.drop 140 Children_1_0_1_18_561) (by decide) TreeCert_1_0_0_1490_835329
-      (all_cons_of_child 4294967296 0 561 1499 true (ps := List.drop 141 Children_1_0_1_18_561) (by decide) TreeCert_1_0_0_1500_840939
-      (all_cons_of_child 4294967296 0 561 1513 true (ps := List.drop 142 Children_1_0_1_18_561) (by decide) TreeCert_1_0_0_1514_848793
-      (all_cons_of_child 4294967296 0 561 1523 true (ps := List.drop 143 Children_1_0_1_18_561) (by decide) TreeCert_1_0_0_1524_854403
-      (all_cons_of_child 4294967296 0 561 1531 true (ps := List.drop 144 Children_1_0_1_18_561) (by decide) TreeCert_1_0_0_1532_858891
-      (all_cons_of_child 4294967296 0 561 1537 true (ps := List.drop 145 Children_1_0_1_18_561) (by decide) TreeCert_1_0_0_1538_862257
-      (all_cons_of_child 4294967296 0 561 1553 true (ps := List.drop 146 Children_1_0_1_18_561) (by decide) TreeCert_1_0_0_1554_871233
-      (all_cons_of_child 4294967296 0 561 1571 true (ps := List.drop 147 Children_1_0_1_18_561) (by decide) TreeCert_1_0_0_1572_881331
-      (all_cons_of_child 4294967296 0 561 1577 true (ps := List.drop 148 Children_1_0_1_18_561) (by decide) TreeCert_1_0_0_1578_884697
-      (all_cons_of_child 4294967296 0 561 1579 true (ps := List.drop 149 Children_1_0_1_18_561) (by decide) TreeCert_1_0_0_1580_885819
-      (all_cons_of_child 4294967296 0 561 1601 true (ps := List.drop 150 Children_1_0_1_18_561) (by decide) TreeCert_1_0_0_1602_898161
-      (all_cons_of_child 4294967296 0 561 1609 true (ps := List.drop 151 Children_1_0_1_18_561) (by decide) TreeCert_1_0_0_1610_902649
-      (all_cons_of_child 4294967296 0 561 1619 true (ps := List.drop 152 Children_1_0_1_18_561) (by decide) TreeCert_1_0_0_1620_908259
-      (all_cons_of_child 4294967296 0 561 1627 true (ps := List.drop 153 Children_1_0_1_18_561) (by decide) TreeCert_1_0_0_1628_912747
-      (all_cons_of_child 4294967296 0 561 1633 true (ps := List.drop 154 Children_1_0_1_18_561) (by decide) TreeCert_1_0_0_1634_916113
-      (all_cons_of_child 4294967296 0 561 1643 true (ps := List.drop 155 Children_1_0_1_18_561) (by decide) TreeCert_1_0_0_1644_921723
-      (all_cons_of_child 4294967296 0 561 1649 true (ps := List.drop 156 Children_1_0_1_18_561) (by decide) TreeCert_1_0_0_1650_925089
-      (all_cons_of_child 4294967296 0 561 1657 true (ps := List.drop 157 Children_1_0_1_18_561) (by decide) TreeCert_1_0_0_1658_929577
-      (all_cons_of_child 4294967296 0 561 1667 true (ps := List.drop 158 Children_1_0_1_18_561) (by decide) TreeCert_1_0_0_1668_935187
-      (all_cons_of_child 4294967296 0 561 1681 true (ps := List.drop 159 Children_1_0_1_18_561) (by decide) TreeCert_1_0_0_1682_943041
-      (all_cons_of_child 4294967296 0 561 1691 true (ps := List.drop 160 Children_1_0_1_18_561) (by decide) TreeCert_1_0_0_1692_948651
-      (all_cons_of_child 4294967296 0 561 1697 true (ps := List.drop 161 Children_1_0_1_18_561) (by decide) TreeCert_1_0_0_1698_952017
-      (all_cons_of_child 4294967296 0 561 1699 true (ps := List.drop 162 Children_1_0_1_18_561) (by decide) TreeCert_1_0_0_1700_953139
-      (all_cons_of_child 4294967296 0 561 1721 true (ps := List.drop 163 Children_1_0_1_18_561) (by decide) TreeCert_1_0_0_1722_965481
-      (all_cons_of_child 4294967296 0 561 1723 true (ps := List.drop 164 Children_1_0_1_18_561) (by decide) TreeCert_1_0_0_1724_966603
-      (all_cons_of_child 4294967296 0 561 1739 true (ps := List.drop 165 Children_1_0_1_18_561) (by decide) TreeCert_1_0_0_1740_975579
-      (all_cons_of_child 4294967296 0 561 1747 true (ps := List.drop 166 Children_1_0_1_18_561) (by decide) TreeCert_1_0_0_1748_980067
-      (all_cons_of_child 4294967296 0 561 1753 true (ps := List.drop 167 Children_1_0_1_18_561) (by decide) TreeCert_1_0_0_1754_983433
-      (all_cons_of_child 4294967296 0 561 1763 true (ps := List.drop 168 Children_1_0_1_18_561) (by decide) TreeCert_1_0_0_1764_989043
-      (all_cons_of_child 4294967296 0 561 1769 true (ps := List.drop 169 Children_1_0_1_18_561) (by decide) TreeCert_1_0_0_1770_992409
-      (all_cons_of_child 4294967296 0 561 1777 true (ps := List.drop 170 Children_1_0_1_18_561) (by decide) TreeCert_1_0_0_1778_996897
-      (all_cons_of_child 4294967296 0 561 1787 true (ps := List.drop 171 Children_1_0_1_18_561) (by decide) TreeCert_1_0_0_1788_1002507
-      (all_cons_of_child 4294967296 0 561 1801 true (ps := List.drop 172 Children_1_0_1_18_561) (by decide) TreeCert_1_0_0_1802_1010361
-      (all_cons_of_child 4294967296 0 561 1811 true (ps := List.drop 173 Children_1_0_1_18_561) (by decide) TreeCert_1_0_0_1812_1015971
-      (all_cons_of_child 4294967296 0 561 1817 true (ps := List.drop 174 Children_1_0_1_18_561) (by decide) TreeCert_1_0_0_1818_1019337
-      (all_cons_of_child 4294967296 0 561 1819 true (ps := List.drop 175 Children_1_0_1_18_561) (by decide) TreeCert_1_0_0_1820_1020459
-      (all_cons_of_child 4294967296 0 561 1843 true (ps := List.drop 176 Children_1_0_1_18_561) (by decide) TreeCert_1_0_0_1844_1033923
-      (all_cons_of_child 4294967296 0 561 1849 true (ps := List.drop 177 Children_1_0_1_18_561) (by decide) TreeCert_1_0_0_1850_1037289
-      (all_cons_of_child 4294967296 0 561 1867 true (ps := List.drop 178 Children_1_0_1_18_561) (by decide) TreeCert_1_0_0_1868_1047387
-      (all_cons_of_child 4294967296 0 561 1873 true (ps := List.drop 179 Children_1_0_1_18_561) (by decide) TreeCert_1_0_0_1874_1050753
-      (all_cons_of_child 4294967296 0 561 1889 true (ps := List.drop 180 Children_1_0_1_18_561) (by decide) TreeCert_1_0_0_1890_1059729
-      (all_cons_of_child 4294967296 0 561 1891 true (ps := List.drop 181 Children_1_0_1_18_561) (by decide) TreeCert_1_0_0_1892_1060851
-      (all_cons_of_child 4294967296 0 561 1907 true (ps := List.drop 182 Children_1_0_1_18_561) (by decide) TreeCert_1_0_0_1908_1069827
-      (all_cons_of_child 4294967296 0 561 1913 true (ps := List.drop 183 Children_1_0_1_18_561) (by decide) TreeCert_1_0_0_1914_1073193
-      (all_cons_of_child 4294967296 0 561 1921 true (ps := List.drop 184 Children_1_0_1_18_561) (by decide) TreeCert_1_0_0_1922_1077681
-      (all_cons_of_child 4294967296 0 561 1931 true (ps := List.drop 185 Children_1_0_1_18_561) (by decide) TreeCert_1_0_0_1932_1083291
-      (all_cons_of_child 4294967296 0 561 1961 true (ps := List.drop 186 Children_1_0_1_18_561) (by decide) TreeCert_1_0_0_1962_1100121
-      (all_cons_of_child 4294967296 0 561 1979 true (ps := List.drop 187 Children_1_0_1_18_561) (by decide) TreeCert_1_0_0_1980_1110219
-      (all_cons_of_child 4294967296 0 561 1987 true (ps := List.drop 188 Children_1_0_1_18_561) (by decide) TreeCert_1_0_0_1988_1114707
-      (all_cons_of_child 4294967296 0 561 1993 true (ps := List.drop 189 Children_1_0_1_18_561) (by decide) TreeCert_1_0_0_1994_1118073
-      (all_cons_of_child 4294967296 0 561 2003 true (ps := List.drop 190 Children_1_0_1_18_561) (by decide) TreeCert_1_0_0_2004_1123683
-      (all_cons_of_child 4294967296 0 561 2011 true (ps := List.drop 191 Children_1_0_1_18_561) (by decide) TreeCert_1_0_0_2012_1128171
-      (all_cons_of_child 4294967296 0 561 2017 true (ps := List.drop 192 Children_1_0_1_18_561) (by decide) TreeCert_1_0_0_2018_1131537
-      (all_cons_of_child 4294967296 0 561 2027 true (ps := List.drop 193 Children_1_0_1_18_561) (by decide) TreeCert_1_0_0_2028_1137147
-      (all_cons_of_child 4294967296 0 561 2033 true (ps := List.drop 194 Children_1_0_1_18_561) (by decide) TreeCert_1_0_0_2034_1140513
-      (all_cons_of_child 4294967296 0 561 2059 true (ps := List.drop 195 Children_1_0_1_18_561) (by decide) TreeCert_1_0_0_2060_1155099
-      (all_cons_of_child 4294967296 0 561 2081 true (ps := List.drop 196 Children_1_0_1_18_561) (by decide) TreeCert_1_0_0_2082_1167441
-      (all_cons_of_child 4294967296 0 561 2083 true (ps := List.drop 197 Children_1_0_1_18_561) (by decide) TreeCert_1_0_0_2084_1168563
-      (all_cons_of_child 4294967296 0 561 2089 true (ps := List.drop 198 Children_1_0_1_18_561) (by decide) TreeCert_1_0_0_2090_1171929
-      (all_cons_of_child 4294967296 0 561 2099 true (ps := List.drop 199 Children_1_0_1_18_561) (by decide) TreeCert_1_0_0_2100_1177539
-      (all_cons_of_child 4294967296 0 561 2113 true (ps := List.drop 200 Children_1_0_1_18_561) (by decide) TreeCert_1_0_0_2114_1185393
-      (all_cons_of_child 4294967296 0 561 2129 true (ps := List.drop 201 Children_1_0_1_18_561) (by decide) TreeCert_1_0_0_2130_1194369
-      (all_cons_of_child 4294967296 0 561 2131 true (ps := List.drop 202 Children_1_0_1_18_561) (by decide) TreeCert_1_0_0_2132_1195491
-      (all_cons_of_child 4294967296 0 561 2137 true (ps := List.drop 203 Children_1_0_1_18_561) (by decide) TreeCert_1_0_0_2138_1198857
-      (all_cons_of_child 4294967296 0 561 2147 true (ps := List.drop 204 Children_1_0_1_18_561) (by decide) TreeCert_1_0_0_2148_1204467
-      (all_cons_of_child 4294967296 0 561 2153 true (ps := List.drop 205 Children_1_0_1_18_561) (by decide) TreeCert_1_0_0_2154_1207833
-      (all_cons_of_child 4294967296 0 561 2161 true (ps := List.drop 206 Children_1_0_1_18_561) (by decide) TreeCert_1_0_0_2162_1212321
-      (all_cons_of_child 4294967296 0 561 2179 true (ps := List.drop 207 Children_1_0_1_18_561) (by decide) TreeCert_1_0_0_2180_1222419
-      (all_cons_of_child 4294967296 0 561 2201 true (ps := List.drop 208 Children_1_0_1_18_561) (by decide) TreeCert_1_0_0_2202_1234761
-      (all_cons_of_child 4294967296 0 561 2203 true (ps := List.drop 209 Children_1_0_1_18_561) (by decide) TreeCert_1_0_0_2204_1235883
-      (all_cons_of_child 4294967296 0 561 2209 true (ps := List.drop 210 Children_1_0_1_18_561) (by decide) TreeCert_1_0_0_2210_1239249
-      (all_cons_of_child 4294967296 0 561 2227 true (ps := List.drop 211 Children_1_0_1_18_561) (by decide) TreeCert_1_0_0_2228_1249347
-      (all_cons_of_child 4294967296 0 561 2243 true (ps := List.drop 212 Children_1_0_1_18_561) (by decide) TreeCert_1_0_0_2244_1258323
-      (all_cons_of_child 4294967296 0 561 2251 true (ps := List.drop 213 Children_1_0_1_18_561) (by decide) TreeCert_1_0_0_2252_1262811
-      (all_cons_of_child 4294967296 0 561 2257 true (ps := List.drop 214 Children_1_0_1_18_561) (by decide) TreeCert_1_0_0_2258_1266177
-      (all_cons_of_child 4294967296 0 561 2267 true (ps := List.drop 215 Children_1_0_1_18_561) (by decide) TreeCert_1_0_0_2268_1271787
-      (all_cons_of_child 4294967296 0 561 2273 true (ps := List.drop 216 Children_1_0_1_18_561) (by decide) TreeCert_1_0_0_2274_1275153
-      (all_cons_of_child 4294967296 0 561 2281 true (ps := List.drop 217 Children_1_0_1_18_561) (by decide) TreeCert_1_0_0_2282_1279641
-      (all_cons_of_child 4294967296 0 561 2291 true (ps := List.drop 218 Children_1_0_1_18_561) (by decide) TreeCert_1_0_0_2292_1285251
-      (all_cons_of_child 4294967296 0 561 2297 true (ps := List.drop 219 Children_1_0_1_18_561) (by decide) TreeCert_1_0_0_2298_1288617
-      (all_cons_of_child 4294967296 0 561 2323 true (ps := List.drop 220 Children_1_0_1_18_561) (by decide) TreeCert_1_0_0_2324_1303203
-      (all_cons_of_child 4294967296 0 561 2329 true (ps := List.drop 221 Children_1_0_1_18_561) (by decide) TreeCert_1_0_0_2330_1306569
-      (all_cons_of_child 4294967296 0 561 2339 true (ps := List.drop 222 Children_1_0_1_18_561) (by decide) TreeCert_1_0_0_2340_1312179
-      (all_cons_of_child 4294967296 0 561 2347 true (ps := List.drop 223 Children_1_0_1_18_561) (by decide) TreeCert_1_0_0_2348_1316667
-      (all_cons_of_child 4294967296 0 561 2363 true (ps := List.drop 224 Children_1_0_1_18_561) (by decide) TreeCert_1_0_0_2364_1325643
-      (all_cons_of_child 4294967296 0 561 2369 true (ps := List.drop 225 Children_1_0_1_18_561) (by decide) TreeCert_1_0_0_2370_1329009
-      (all_cons_of_child 4294967296 0 561 2371 true (ps := List.drop 226 Children_1_0_1_18_561) (by decide) TreeCert_1_0_0_2372_1330131
-      (all_cons_of_child 4294967296 0 561 2377 true (ps := List.drop 227 Children_1_0_1_18_561) (by decide) TreeCert_1_0_0_2378_1333497
-      (all_cons_of_child 4294967296 0 561 2393 true (ps := List.drop 228 Children_1_0_1_18_561) (by decide) TreeCert_1_0_0_2394_1342473
-      (all_cons_of_child 4294967296 0 561 2411 true (ps := List.drop 229 Children_1_0_1_18_561) (by decide) TreeCert_1_0_0_2412_1352571
-      (all_cons_of_child 4294967296 0 561 2417 true (ps := List.drop 230 Children_1_0_1_18_561) (by decide) TreeCert_1_0_0_2418_1355937
-      (all_cons_of_child 4294967296 0 561 2419 true (ps := List.drop 231 Children_1_0_1_18_561) (by decide) TreeCert_1_0_0_2420_1357059
-      (all_cons_of_child 4294967296 0 561 2441 true (ps := List.drop 232 Children_1_0_1_18_561) (by decide) TreeCert_1_0_0_2442_1369401
-      (all_cons_of_child 4294967296 0 561 2449 true (ps := List.drop 233 Children_1_0_1_18_561) (by decide) TreeCert_1_0_0_2450_1373889
-      (all_cons_of_child 4294967296 0 561 2459 true (ps := List.drop 234 Children_1_0_1_18_561) (by decide) TreeCert_1_0_0_2460_1379499
-      (all_cons_of_child 4294967296 0 561 2467 true (ps := List.drop 235 Children_1_0_1_18_561) (by decide) TreeCert_1_0_0_2468_1383987
-      (all_cons_of_child 4294967296 0 561 2473 true (ps := List.drop 236 Children_1_0_1_18_561) (by decide) TreeCert_1_0_0_2474_1387353
-      (all_cons_of_child 4294967296 0 561 2489 true (ps := List.drop 237 Children_1_0_1_18_561) (by decide) TreeCert_1_0_0_2490_1396329
-      (all_cons_of_child 4294967296 0 561 2491 true (ps := List.drop 238 Children_1_0_1_18_561) (by decide) TreeCert_1_0_0_2492_1397451
-      (all_cons_of_child 4294967296 0 561 2507 true (ps := List.drop 239 Children_1_0_1_18_561) (by decide) TreeCert_1_0_0_2508_1406427
-      (all_cons_of_child 4294967296 0 561 2521 true (ps := List.drop 240 Children_1_0_1_18_561) (by decide) TreeCert_1_0_0_2522_1414281
-      (all_cons_of_child 4294967296 0 561 2531 true (ps := List.drop 241 Children_1_0_1_18_561) (by decide) TreeCert_1_0_0_2532_1419891
-      (all_cons_of_child 4294967296 0 561 2537 true (ps := List.drop 242 Children_1_0_1_18_561) (by decide) TreeCert_1_0_0_2538_1423257
-      (all_cons_of_child 4294967296 0 561 2539 true (ps := List.drop 243 Children_1_0_1_18_561) (by decide) TreeCert_1_0_0_2540_1424379
-      (all_cons_of_child 4294967296 0 561 2579 true (ps := List.drop 244 Children_1_0_1_18_561) (by decide) TreeCert_1_0_0_2580_1446819
-      (all_cons_of_child 4294967296 0 561 2593 true (ps := List.drop 245 Children_1_0_1_18_561) (by decide) TreeCert_1_0_0_2594_1454673
-      (all_cons_of_child 4294967296 0 561 2603 true (ps := List.drop 246 Children_1_0_1_18_561) (by decide) TreeCert_1_0_0_2604_1460283
-      (all_cons_of_child 4294967296 0 561 2609 true (ps := List.drop 247 Children_1_0_1_18_561) (by decide) TreeCert_1_0_0_2610_1463649
-      (all_cons_of_child 4294967296 0 561 2617 true (ps := List.drop 248 Children_1_0_1_18_561) (by decide) TreeCert_1_0_0_2618_1468137
-      (all_cons_of_child 4294967296 0 561 2627 true (ps := List.drop 249 Children_1_0_1_18_561) (by decide) TreeCert_1_0_0_2628_1473747
-      (all_cons_of_child 4294967296 0 561 2633 true (ps := List.drop 250 Children_1_0_1_18_561) (by decide) TreeCert_1_0_0_2634_1477113
-      (all_cons_of_child 4294967296 0 561 2641 true (ps := List.drop 251 Children_1_0_1_18_561) (by decide) TreeCert_1_0_0_2642_1481601
-      (all_cons_of_child 4294967296 0 561 2657 true (ps := List.drop 252 Children_1_0_1_18_561) (by decide) TreeCert_1_0_0_2658_1490577
-      (all_cons_of_child 4294967296 0 561 2659 true (ps := List.drop 253 Children_1_0_1_18_561) (by decide) TreeCert_1_0_0_2660_1491699
-      (all_cons_of_child 4294967296 0 561 2683 true (ps := List.drop 254 Children_1_0_1_18_561) (by decide) TreeCert_1_0_0_2684_1505163
-      (all_cons_of_child 4294967296 0 561 2689 true (ps := List.drop 255 Children_1_0_1_18_561) (by decide) TreeCert_1_0_0_2690_1508529
-      (all_cons_of_child 4294967296 0 561 2699 true (ps := List.drop 256 Children_1_0_1_18_561) (by decide) TreeCert_1_0_0_2700_1514139
-      (all_cons_of_child 4294967296 0 561 2707 true (ps := List.drop 257 Children_1_0_1_18_561) (by decide) TreeCert_1_0_0_2708_1518627
-      (all_cons_of_child 4294967296 0 561 2713 true (ps := List.drop 258 Children_1_0_1_18_561) (by decide) TreeCert_1_0_0_2714_1521993
-      (all_cons_of_child 4294967296 0 561 2729 true (ps := List.drop 259 Children_1_0_1_18_561) (by decide) TreeCert_1_0_0_2730_1530969
-      (all_cons_of_child 4294967296 0 561 2731 true (ps := List.drop 260 Children_1_0_1_18_561) (by decide) TreeCert_1_0_0_2732_1532091
-      (all_cons_of_child 4294967296 0 561 2747 true (ps := List.drop 261 Children_1_0_1_18_561) (by decide) TreeCert_1_0_0_2748_1541067
-      (all_cons_of_child 4294967296 0 561 2753 true (ps := List.drop 262 Children_1_0_1_18_561) (by decide) TreeCert_1_0_0_2754_1544433
+    (qA 4294967296 0 561 19 true (ps := List.drop 1 qB) (by decide) TreeCert_1_0_0_20_10659
+      (qA 4294967296 0 561 41 true (ps := List.drop 2 qB) (by decide) TreeCert_1_0_0_42_23001
+      (qA 4294967296 0 561 43 true (ps := List.drop 3 qB) (by decide) TreeCert_1_0_0_44_24123
+      (qA 4294967296 0 561 59 true (ps := List.drop 4 qB) (by decide) TreeCert_1_0_0_60_33099
+      (qA 4294967296 0 561 67 true (ps := List.drop 5 qB) (by decide) TreeCert_1_0_0_68_37587
+      (qA 4294967296 0 561 73 true (ps := List.drop 6 qB) (by decide) TreeCert_1_0_0_74_40953
+      (qA 4294967296 0 561 83 true (ps := List.drop 7 qB) (by decide) TreeCert_1_0_0_84_46563
+      (qA 4294967296 0 561 89 true (ps := List.drop 8 qB) (by decide) TreeCert_1_0_0_90_49929
+      (qA 4294967296 0 561 97 true (ps := List.drop 9 qB) (by decide) TreeCert_1_0_0_98_54417
+      (qA 4294967296 0 561 107 true (ps := List.drop 10 qB) (by decide) TreeCert_1_0_0_108_60027
+      (qA 4294967296 0 561 113 true (ps := List.drop 11 qB) (by decide) TreeCert_1_0_0_114_63393
+      (qA 4294967296 0 561 131 true (ps := List.drop 12 qB) (by decide) TreeCert_1_0_0_132_73491
+      (qA 4294967296 0 561 137 true (ps := List.drop 13 qB) (by decide) TreeCert_1_0_0_138_76857
+      (qA 4294967296 0 561 139 true (ps := List.drop 14 qB) (by decide) TreeCert_1_0_0_140_77979
+      (qA 4294967296 0 561 163 true (ps := List.drop 15 qB) (by decide) TreeCert_1_0_0_164_91443
+      (qA 4294967296 0 561 179 true (ps := List.drop 16 qB) (by decide) TreeCert_1_0_0_180_100419
+      (qA 4294967296 0 561 193 true (ps := List.drop 17 qB) (by decide) TreeCert_1_0_0_194_108273
+      (qA 4294967296 0 561 211 true (ps := List.drop 18 qB) (by decide) TreeCert_1_0_0_212_118371
+      (qA 4294967296 0 561 227 true (ps := List.drop 19 qB) (by decide) TreeCert_1_0_0_228_127347
+      (qA 4294967296 0 561 233 true (ps := List.drop 20 qB) (by decide) TreeCert_1_0_0_234_130713
+      (qA 4294967296 0 561 241 true (ps := List.drop 21 qB) (by decide) TreeCert_1_0_0_242_135201
+      (qA 4294967296 0 561 251 true (ps := List.drop 22 qB) (by decide) TreeCert_1_0_0_252_140811
+      (qA 4294967296 0 561 257 true (ps := List.drop 23 qB) (by decide) TreeCert_1_0_0_258_144177
+      (qA 4294967296 0 561 281 true (ps := List.drop 24 qB) (by decide) TreeCert_1_0_0_282_157641
+      (qA 4294967296 0 561 283 true (ps := List.drop 25 qB) (by decide) TreeCert_1_0_0_284_158763
+      (qA 4294967296 0 561 289 true (ps := List.drop 26 qB) (by decide) TreeCert_1_0_0_290_162129
+      (qA 4294967296 0 561 307 true (ps := List.drop 27 qB) (by decide) TreeCert_1_0_0_308_172227
+      (qA 4294967296 0 561 313 true (ps := List.drop 28 qB) (by decide) TreeCert_1_0_0_314_175593
+      (qA 4294967296 0 561 323 true (ps := List.drop 29 qB) (by decide) TreeCert_1_0_0_324_181203
+      (qA 4294967296 0 561 331 true (ps := List.drop 30 qB) (by decide) TreeCert_1_0_0_332_185691
+      (qA 4294967296 0 561 337 true (ps := List.drop 31 qB) (by decide) TreeCert_1_0_0_338_189057
+      (qA 4294967296 0 561 347 true (ps := List.drop 32 qB) (by decide) TreeCert_1_0_0_348_194667
+      (qA 4294967296 0 561 353 true (ps := List.drop 33 qB) (by decide) TreeCert_1_0_0_354_198033
+      (qA 4294967296 0 561 361 true (ps := List.drop 34 qB) (by decide) TreeCert_1_0_0_362_202521
+      (qA 4294967296 0 561 379 true (ps := List.drop 35 qB) (by decide) TreeCert_1_0_0_380_212619
+      (qA 4294967296 0 561 401 true (ps := List.drop 36 qB) (by decide) TreeCert_1_0_0_402_224961
+      (qA 4294967296 0 561 409 true (ps := List.drop 37 qB) (by decide) TreeCert_1_0_0_410_229449
+      (qA 4294967296 0 561 419 true (ps := List.drop 38 qB) (by decide) TreeCert_1_0_0_420_235059
+      (qA 4294967296 0 561 433 true (ps := List.drop 39 qB) (by decide) TreeCert_1_0_0_434_242913
+      (qA 4294967296 0 561 443 true (ps := List.drop 40 qB) (by decide) TreeCert_1_0_0_444_248523
+      (qA 4294967296 0 561 449 true (ps := List.drop 41 qB) (by decide) TreeCert_1_0_0_450_251889
+      (qA 4294967296 0 561 457 true (ps := List.drop 42 qB) (by decide) TreeCert_1_0_0_458_256377
+      (qA 4294967296 0 561 467 true (ps := List.drop 43 qB) (by decide) TreeCert_1_0_0_468_261987
+      (qA 4294967296 0 561 491 true (ps := List.drop 44 qB) (by decide) TreeCert_1_0_0_492_275451
+      (qA 4294967296 0 561 499 true (ps := List.drop 45 qB) (by decide) TreeCert_1_0_0_500_279939
+      (qA 4294967296 0 561 521 true (ps := List.drop 46 qB) (by decide) TreeCert_1_0_0_522_292281
+      (qA 4294967296 0 561 523 true (ps := List.drop 47 qB) (by decide) TreeCert_1_0_0_524_293403
+      (qA 4294967296 0 561 529 true (ps := List.drop 48 qB) (by decide) TreeCert_1_0_0_530_296769
+      (qA 4294967296 0 561 547 true (ps := List.drop 49 qB) (by decide) TreeCert_1_0_0_548_306867
+      (qA 4294967296 0 561 563 true (ps := List.drop 50 qB) (by decide) TreeCert_1_0_0_564_315843
+      (qA 4294967296 0 561 569 true (ps := List.drop 51 qB) (by decide) TreeCert_1_0_0_570_319209
+      (qA 4294967296 0 561 571 true (ps := List.drop 52 qB) (by decide) TreeCert_1_0_0_572_320331
+      (qA 4294967296 0 561 577 true (ps := List.drop 53 qB) (by decide) TreeCert_1_0_0_578_323697
+      (qA 4294967296 0 561 587 true (ps := List.drop 54 qB) (by decide) TreeCert_1_0_0_588_329307
+      (qA 4294967296 0 561 593 true (ps := List.drop 55 qB) (by decide) TreeCert_1_0_0_594_332673
+      (qA 4294967296 0 561 601 true (ps := List.drop 56 qB) (by decide) TreeCert_1_0_0_602_337161
+      (qA 4294967296 0 561 617 true (ps := List.drop 57 qB) (by decide) TreeCert_1_0_0_618_346137
+      (qA 4294967296 0 561 619 true (ps := List.drop 58 qB) (by decide) TreeCert_1_0_0_620_347259
+      (qA 4294967296 0 561 641 true (ps := List.drop 59 qB) (by decide) TreeCert_1_0_0_642_359601
+      (qA 4294967296 0 561 643 true (ps := List.drop 60 qB) (by decide) TreeCert_1_0_0_644_360723
+      (qA 4294967296 0 561 659 true (ps := List.drop 61 qB) (by decide) TreeCert_1_0_0_660_369699
+      (qA 4294967296 0 561 667 true (ps := List.drop 62 qB) (by decide) TreeCert_1_0_0_668_374187
+      (qA 4294967296 0 561 673 true (ps := List.drop 63 qB) (by decide) TreeCert_1_0_0_674_377553
+      (qA 4294967296 0 561 683 true (ps := List.drop 64 qB) (by decide) TreeCert_1_0_0_684_383163
+      (qA 4294967296 0 561 691 true (ps := List.drop 65 qB) (by decide) TreeCert_1_0_0_692_387651
+      (qA 4294967296 0 561 697 true (ps := List.drop 66 qB) (by decide) TreeCert_1_0_0_698_391017
+      (qA 4294967296 0 561 713 true (ps := List.drop 67 qB) (by decide) TreeCert_1_0_0_714_399993
+      (qA 4294967296 0 561 731 true (ps := List.drop 68 qB) (by decide) TreeCert_1_0_0_732_410091
+      (qA 4294967296 0 561 739 true (ps := List.drop 69 qB) (by decide) TreeCert_1_0_0_740_414579
+      (qA 4294967296 0 561 761 true (ps := List.drop 70 qB) (by decide) TreeCert_1_0_0_762_426921
+      (qA 4294967296 0 561 769 true (ps := List.drop 71 qB) (by decide) TreeCert_1_0_0_770_431409
+      (qA 4294967296 0 561 779 true (ps := List.drop 72 qB) (by decide) TreeCert_1_0_0_780_437019
+      (qA 4294967296 0 561 787 true (ps := List.drop 73 qB) (by decide) TreeCert_1_0_0_788_441507
+      (qA 4294967296 0 561 809 true (ps := List.drop 74 qB) (by decide) TreeCert_1_0_0_810_453849
+      (qA 4294967296 0 561 811 true (ps := List.drop 75 qB) (by decide) TreeCert_1_0_0_812_454971
+      (qA 4294967296 0 561 817 true (ps := List.drop 76 qB) (by decide) TreeCert_1_0_0_818_458337
+      (qA 4294967296 0 561 827 true (ps := List.drop 77 qB) (by decide) TreeCert_1_0_0_828_463947
+      (qA 4294967296 0 561 841 true (ps := List.drop 78 qB) (by decide) TreeCert_1_0_0_842_471801
+      (qA 4294967296 0 561 851 true (ps := List.drop 79 qB) (by decide) TreeCert_1_0_0_852_477411
+      (qA 4294967296 0 561 857 true (ps := List.drop 80 qB) (by decide) TreeCert_1_0_0_858_480777
+      (qA 4294967296 0 561 859 true (ps := List.drop 81 qB) (by decide) TreeCert_1_0_0_860_481899
+      (qA 4294967296 0 561 881 true (ps := List.drop 82 qB) (by decide) TreeCert_1_0_0_882_494241
+      (qA 4294967296 0 561 883 true (ps := List.drop 83 qB) (by decide) TreeCert_1_0_0_884_495363
+      (qA 4294967296 0 561 899 true (ps := List.drop 84 qB) (by decide) TreeCert_1_0_0_900_504339
+      (qA 4294967296 0 561 907 true (ps := List.drop 85 qB) (by decide) TreeCert_1_0_0_908_508827
+      (qA 4294967296 0 561 929 true (ps := List.drop 86 qB) (by decide) TreeCert_1_0_0_930_521169
+      (qA 4294967296 0 561 937 true (ps := List.drop 87 qB) (by decide) TreeCert_1_0_0_938_525657
+      (qA 4294967296 0 561 947 true (ps := List.drop 88 qB) (by decide) TreeCert_1_0_0_948_531267
+      (qA 4294967296 0 561 953 true (ps := List.drop 89 qB) (by decide) TreeCert_1_0_0_954_534633
+      (qA 4294967296 0 561 961 true (ps := List.drop 90 qB) (by decide) TreeCert_1_0_0_962_539121
+      (qA 4294967296 0 561 971 true (ps := List.drop 91 qB) (by decide) TreeCert_1_0_0_972_544731
+      (qA 4294967296 0 561 977 true (ps := List.drop 92 qB) (by decide) TreeCert_1_0_0_978_548097
+      (qA 4294967296 0 561 1003 true (ps := List.drop 93 qB) (by decide) TreeCert_1_0_0_1004_562683
+      (qA 4294967296 0 561 1009 true (ps := List.drop 94 qB) (by decide) TreeCert_1_0_0_1010_566049
+      (qA 4294967296 0 561 1019 true (ps := List.drop 95 qB) (by decide) TreeCert_1_0_0_1020_571659
+      (qA 4294967296 0 561 1033 true (ps := List.drop 96 qB) (by decide) TreeCert_1_0_0_1034_579513
+      (qA 4294967296 0 561 1049 true (ps := List.drop 97 qB) (by decide) TreeCert_1_0_0_1050_588489
+      (qA 4294967296 0 561 1051 true (ps := List.drop 98 qB) (by decide) TreeCert_1_0_0_1052_589611
+      (qA 4294967296 0 561 1073 true (ps := List.drop 99 qB) (by decide) TreeCert_1_0_0_1074_601953
+      (qA 4294967296 0 561 1081 true (ps := List.drop 100 qB) (by decide) TreeCert_1_0_0_1082_606441
+      (qA 4294967296 0 561 1091 true (ps := List.drop 101 qB) (by decide) TreeCert_1_0_0_1092_612051
+      (qA 4294967296 0 561 1097 true (ps := List.drop 102 qB) (by decide) TreeCert_1_0_0_1098_615417
+      (qA 4294967296 0 561 1121 true (ps := List.drop 103 qB) (by decide) TreeCert_1_0_0_1122_628881
+      (qA 4294967296 0 561 1123 true (ps := List.drop 104 qB) (by decide) TreeCert_1_0_0_1124_630003
+      (qA 4294967296 0 561 1129 true (ps := List.drop 105 qB) (by decide) TreeCert_1_0_0_1130_633369
+      (qA 4294967296 0 561 1139 true (ps := List.drop 106 qB) (by decide) TreeCert_1_0_0_1140_638979
+      (qA 4294967296 0 561 1147 true (ps := List.drop 107 qB) (by decide) TreeCert_1_0_0_1148_643467
+      (qA 4294967296 0 561 1153 true (ps := List.drop 108 qB) (by decide) TreeCert_1_0_0_1154_646833
+      (qA 4294967296 0 561 1163 true (ps := List.drop 109 qB) (by decide) TreeCert_1_0_0_1164_652443
+      (qA 4294967296 0 561 1171 true (ps := List.drop 110 qB) (by decide) TreeCert_1_0_0_1172_656931
+      (qA 4294967296 0 561 1187 true (ps := List.drop 111 qB) (by decide) TreeCert_1_0_0_1188_665907
+      (qA 4294967296 0 561 1193 true (ps := List.drop 112 qB) (by decide) TreeCert_1_0_0_1194_669273
+      (qA 4294967296 0 561 1201 true (ps := List.drop 113 qB) (by decide) TreeCert_1_0_0_1202_673761
+      (qA 4294967296 0 561 1217 true (ps := List.drop 114 qB) (by decide) TreeCert_1_0_0_1218_682737
+      (qA 4294967296 0 561 1219 true (ps := List.drop 115 qB) (by decide) TreeCert_1_0_0_1220_683859
+      (qA 4294967296 0 561 1241 true (ps := List.drop 116 qB) (by decide) TreeCert_1_0_0_1242_696201
+      (qA 4294967296 0 561 1249 true (ps := List.drop 117 qB) (by decide) TreeCert_1_0_0_1250_700689
+      (qA 4294967296 0 561 1259 true (ps := List.drop 118 qB) (by decide) TreeCert_1_0_0_1260_706299
+      (qA 4294967296 0 561 1273 true (ps := List.drop 119 qB) (by decide) TreeCert_1_0_0_1274_714153
+      (qA 4294967296 0 561 1283 true (ps := List.drop 120 qB) (by decide) TreeCert_1_0_0_1284_719763
+      (qA 4294967296 0 561 1289 true (ps := List.drop 121 qB) (by decide) TreeCert_1_0_0_1290_723129
+      (qA 4294967296 0 561 1291 true (ps := List.drop 122 qB) (by decide) TreeCert_1_0_0_1292_724251
+      (qA 4294967296 0 561 1297 true (ps := List.drop 123 qB) (by decide) TreeCert_1_0_0_1298_727617
+      (qA 4294967296 0 561 1307 true (ps := List.drop 124 qB) (by decide) TreeCert_1_0_0_1308_733227
+      (qA 4294967296 0 561 1321 true (ps := List.drop 125 qB) (by decide) TreeCert_1_0_0_1322_741081
+      (qA 4294967296 0 561 1361 true (ps := List.drop 126 qB) (by decide) TreeCert_1_0_0_1362_763521
+      (qA 4294967296 0 561 1363 true (ps := List.drop 127 qB) (by decide) TreeCert_1_0_0_1364_764643
+      (qA 4294967296 0 561 1369 true (ps := List.drop 128 qB) (by decide) TreeCert_1_0_0_1370_768009
+      (qA 4294967296 0 561 1387 true (ps := List.drop 129 qB) (by decide) TreeCert_1_0_0_1388_778107
+      (qA 4294967296 0 561 1403 true (ps := List.drop 130 qB) (by decide) TreeCert_1_0_0_1404_787083
+      (qA 4294967296 0 561 1409 true (ps := List.drop 131 qB) (by decide) TreeCert_1_0_0_1410_790449
+      (qA 4294967296 0 561 1411 true (ps := List.drop 132 qB) (by decide) TreeCert_1_0_0_1412_791571
+      (qA 4294967296 0 561 1427 true (ps := List.drop 133 qB) (by decide) TreeCert_1_0_0_1428_800547
+      (qA 4294967296 0 561 1433 true (ps := List.drop 134 qB) (by decide) TreeCert_1_0_0_1434_803913
+      (qA 4294967296 0 561 1451 true (ps := List.drop 135 qB) (by decide) TreeCert_1_0_0_1452_814011
+      (qA 4294967296 0 561 1457 true (ps := List.drop 136 qB) (by decide) TreeCert_1_0_0_1458_817377
+      (qA 4294967296 0 561 1459 true (ps := List.drop 137 qB) (by decide) TreeCert_1_0_0_1460_818499
+      (qA 4294967296 0 561 1481 true (ps := List.drop 138 qB) (by decide) TreeCert_1_0_0_1482_830841
+      (qA 4294967296 0 561 1483 true (ps := List.drop 139 qB) (by decide) TreeCert_1_0_0_1484_831963
+      (qA 4294967296 0 561 1489 true (ps := List.drop 140 qB) (by decide) TreeCert_1_0_0_1490_835329
+      (qA 4294967296 0 561 1499 true (ps := List.drop 141 qB) (by decide) TreeCert_1_0_0_1500_840939
+      (qA 4294967296 0 561 1513 true (ps := List.drop 142 qB) (by decide) TreeCert_1_0_0_1514_848793
+      (qA 4294967296 0 561 1523 true (ps := List.drop 143 qB) (by decide) TreeCert_1_0_0_1524_854403
+      (qA 4294967296 0 561 1531 true (ps := List.drop 144 qB) (by decide) TreeCert_1_0_0_1532_858891
+      (qA 4294967296 0 561 1537 true (ps := List.drop 145 qB) (by decide) TreeCert_1_0_0_1538_862257
+      (qA 4294967296 0 561 1553 true (ps := List.drop 146 qB) (by decide) TreeCert_1_0_0_1554_871233
+      (qA 4294967296 0 561 1571 true (ps := List.drop 147 qB) (by decide) TreeCert_1_0_0_1572_881331
+      (qA 4294967296 0 561 1577 true (ps := List.drop 148 qB) (by decide) TreeCert_1_0_0_1578_884697
+      (qA 4294967296 0 561 1579 true (ps := List.drop 149 qB) (by decide) TreeCert_1_0_0_1580_885819
+      (qA 4294967296 0 561 1601 true (ps := List.drop 150 qB) (by decide) TreeCert_1_0_0_1602_898161
+      (qA 4294967296 0 561 1609 true (ps := List.drop 151 qB) (by decide) TreeCert_1_0_0_1610_902649
+      (qA 4294967296 0 561 1619 true (ps := List.drop 152 qB) (by decide) TreeCert_1_0_0_1620_908259
+      (qA 4294967296 0 561 1627 true (ps := List.drop 153 qB) (by decide) TreeCert_1_0_0_1628_912747
+      (qA 4294967296 0 561 1633 true (ps := List.drop 154 qB) (by decide) TreeCert_1_0_0_1634_916113
+      (qA 4294967296 0 561 1643 true (ps := List.drop 155 qB) (by decide) TreeCert_1_0_0_1644_921723
+      (qA 4294967296 0 561 1649 true (ps := List.drop 156 qB) (by decide) TreeCert_1_0_0_1650_925089
+      (qA 4294967296 0 561 1657 true (ps := List.drop 157 qB) (by decide) TreeCert_1_0_0_1658_929577
+      (qA 4294967296 0 561 1667 true (ps := List.drop 158 qB) (by decide) TreeCert_1_0_0_1668_935187
+      (qA 4294967296 0 561 1681 true (ps := List.drop 159 qB) (by decide) TreeCert_1_0_0_1682_943041
+      (qA 4294967296 0 561 1691 true (ps := List.drop 160 qB) (by decide) TreeCert_1_0_0_1692_948651
+      (qA 4294967296 0 561 1697 true (ps := List.drop 161 qB) (by decide) TreeCert_1_0_0_1698_952017
+      (qA 4294967296 0 561 1699 true (ps := List.drop 162 qB) (by decide) TreeCert_1_0_0_1700_953139
+      (qA 4294967296 0 561 1721 true (ps := List.drop 163 qB) (by decide) TreeCert_1_0_0_1722_965481
+      (qA 4294967296 0 561 1723 true (ps := List.drop 164 qB) (by decide) TreeCert_1_0_0_1724_966603
+      (qA 4294967296 0 561 1739 true (ps := List.drop 165 qB) (by decide) TreeCert_1_0_0_1740_975579
+      (qA 4294967296 0 561 1747 true (ps := List.drop 166 qB) (by decide) TreeCert_1_0_0_1748_980067
+      (qA 4294967296 0 561 1753 true (ps := List.drop 167 qB) (by decide) TreeCert_1_0_0_1754_983433
+      (qA 4294967296 0 561 1763 true (ps := List.drop 168 qB) (by decide) TreeCert_1_0_0_1764_989043
+      (qA 4294967296 0 561 1769 true (ps := List.drop 169 qB) (by decide) TreeCert_1_0_0_1770_992409
+      (qA 4294967296 0 561 1777 true (ps := List.drop 170 qB) (by decide) TreeCert_1_0_0_1778_996897
+      (qA 4294967296 0 561 1787 true (ps := List.drop 171 qB) (by decide) TreeCert_1_0_0_1788_1002507
+      (qA 4294967296 0 561 1801 true (ps := List.drop 172 qB) (by decide) TreeCert_1_0_0_1802_1010361
+      (qA 4294967296 0 561 1811 true (ps := List.drop 173 qB) (by decide) TreeCert_1_0_0_1812_1015971
+      (qA 4294967296 0 561 1817 true (ps := List.drop 174 qB) (by decide) TreeCert_1_0_0_1818_1019337
+      (qA 4294967296 0 561 1819 true (ps := List.drop 175 qB) (by decide) TreeCert_1_0_0_1820_1020459
+      (qA 4294967296 0 561 1843 true (ps := List.drop 176 qB) (by decide) TreeCert_1_0_0_1844_1033923
+      (qA 4294967296 0 561 1849 true (ps := List.drop 177 qB) (by decide) TreeCert_1_0_0_1850_1037289
+      (qA 4294967296 0 561 1867 true (ps := List.drop 178 qB) (by decide) TreeCert_1_0_0_1868_1047387
+      (qA 4294967296 0 561 1873 true (ps := List.drop 179 qB) (by decide) TreeCert_1_0_0_1874_1050753
+      (qA 4294967296 0 561 1889 true (ps := List.drop 180 qB) (by decide) TreeCert_1_0_0_1890_1059729
+      (qA 4294967296 0 561 1891 true (ps := List.drop 181 qB) (by decide) TreeCert_1_0_0_1892_1060851
+      (qA 4294967296 0 561 1907 true (ps := List.drop 182 qB) (by decide) TreeCert_1_0_0_1908_1069827
+      (qA 4294967296 0 561 1913 true (ps := List.drop 183 qB) (by decide) TreeCert_1_0_0_1914_1073193
+      (qA 4294967296 0 561 1921 true (ps := List.drop 184 qB) (by decide) TreeCert_1_0_0_1922_1077681
+      (qA 4294967296 0 561 1931 true (ps := List.drop 185 qB) (by decide) TreeCert_1_0_0_1932_1083291
+      (qA 4294967296 0 561 1961 true (ps := List.drop 186 qB) (by decide) TreeCert_1_0_0_1962_1100121
+      (qA 4294967296 0 561 1979 true (ps := List.drop 187 qB) (by decide) TreeCert_1_0_0_1980_1110219
+      (qA 4294967296 0 561 1987 true (ps := List.drop 188 qB) (by decide) TreeCert_1_0_0_1988_1114707
+      (qA 4294967296 0 561 1993 true (ps := List.drop 189 qB) (by decide) TreeCert_1_0_0_1994_1118073
+      (qA 4294967296 0 561 2003 true (ps := List.drop 190 qB) (by decide) TreeCert_1_0_0_2004_1123683
+      (qA 4294967296 0 561 2011 true (ps := List.drop 191 qB) (by decide) TreeCert_1_0_0_2012_1128171
+      (qA 4294967296 0 561 2017 true (ps := List.drop 192 qB) (by decide) TreeCert_1_0_0_2018_1131537
+      (qA 4294967296 0 561 2027 true (ps := List.drop 193 qB) (by decide) TreeCert_1_0_0_2028_1137147
+      (qA 4294967296 0 561 2033 true (ps := List.drop 194 qB) (by decide) TreeCert_1_0_0_2034_1140513
+      (qA 4294967296 0 561 2059 true (ps := List.drop 195 qB) (by decide) TreeCert_1_0_0_2060_1155099
+      (qA 4294967296 0 561 2081 true (ps := List.drop 196 qB) (by decide) TreeCert_1_0_0_2082_1167441
+      (qA 4294967296 0 561 2083 true (ps := List.drop 197 qB) (by decide) TreeCert_1_0_0_2084_1168563
+      (qA 4294967296 0 561 2089 true (ps := List.drop 198 qB) (by decide) TreeCert_1_0_0_2090_1171929
+      (qA 4294967296 0 561 2099 true (ps := List.drop 199 qB) (by decide) TreeCert_1_0_0_2100_1177539
+      (qA 4294967296 0 561 2113 true (ps := List.drop 200 qB) (by decide) TreeCert_1_0_0_2114_1185393
+      (qA 4294967296 0 561 2129 true (ps := List.drop 201 qB) (by decide) TreeCert_1_0_0_2130_1194369
+      (qA 4294967296 0 561 2131 true (ps := List.drop 202 qB) (by decide) TreeCert_1_0_0_2132_1195491
+      (qA 4294967296 0 561 2137 true (ps := List.drop 203 qB) (by decide) TreeCert_1_0_0_2138_1198857
+      (qA 4294967296 0 561 2147 true (ps := List.drop 204 qB) (by decide) TreeCert_1_0_0_2148_1204467
+      (qA 4294967296 0 561 2153 true (ps := List.drop 205 qB) (by decide) TreeCert_1_0_0_2154_1207833
+      (qA 4294967296 0 561 2161 true (ps := List.drop 206 qB) (by decide) TreeCert_1_0_0_2162_1212321
+      (qA 4294967296 0 561 2179 true (ps := List.drop 207 qB) (by decide) TreeCert_1_0_0_2180_1222419
+      (qA 4294967296 0 561 2201 true (ps := List.drop 208 qB) (by decide) TreeCert_1_0_0_2202_1234761
+      (qA 4294967296 0 561 2203 true (ps := List.drop 209 qB) (by decide) TreeCert_1_0_0_2204_1235883
+      (qA 4294967296 0 561 2209 true (ps := List.drop 210 qB) (by decide) TreeCert_1_0_0_2210_1239249
+      (qA 4294967296 0 561 2227 true (ps := List.drop 211 qB) (by decide) TreeCert_1_0_0_2228_1249347
+      (qA 4294967296 0 561 2243 true (ps := List.drop 212 qB) (by decide) TreeCert_1_0_0_2244_1258323
+      (qA 4294967296 0 561 2251 true (ps := List.drop 213 qB) (by decide) TreeCert_1_0_0_2252_1262811
+      (qA 4294967296 0 561 2257 true (ps := List.drop 214 qB) (by decide) TreeCert_1_0_0_2258_1266177
+      (qA 4294967296 0 561 2267 true (ps := List.drop 215 qB) (by decide) TreeCert_1_0_0_2268_1271787
+      (qA 4294967296 0 561 2273 true (ps := List.drop 216 qB) (by decide) TreeCert_1_0_0_2274_1275153
+      (qA 4294967296 0 561 2281 true (ps := List.drop 217 qB) (by decide) TreeCert_1_0_0_2282_1279641
+      (qA 4294967296 0 561 2291 true (ps := List.drop 218 qB) (by decide) TreeCert_1_0_0_2292_1285251
+      (qA 4294967296 0 561 2297 true (ps := List.drop 219 qB) (by decide) TreeCert_1_0_0_2298_1288617
+      (qA 4294967296 0 561 2323 true (ps := List.drop 220 qB) (by decide) TreeCert_1_0_0_2324_1303203
+      (qA 4294967296 0 561 2329 true (ps := List.drop 221 qB) (by decide) TreeCert_1_0_0_2330_1306569
+      (qA 4294967296 0 561 2339 true (ps := List.drop 222 qB) (by decide) TreeCert_1_0_0_2340_1312179
+      (qA 4294967296 0 561 2347 true (ps := List.drop 223 qB) (by decide) TreeCert_1_0_0_2348_1316667
+      (qA 4294967296 0 561 2363 true (ps := List.drop 224 qB) (by decide) TreeCert_1_0_0_2364_1325643
+      (qA 4294967296 0 561 2369 true (ps := List.drop 225 qB) (by decide) TreeCert_1_0_0_2370_1329009
+      (qA 4294967296 0 561 2371 true (ps := List.drop 226 qB) (by decide) TreeCert_1_0_0_2372_1330131
+      (qA 4294967296 0 561 2377 true (ps := List.drop 227 qB) (by decide) TreeCert_1_0_0_2378_1333497
+      (qA 4294967296 0 561 2393 true (ps := List.drop 228 qB) (by decide) TreeCert_1_0_0_2394_1342473
+      (qA 4294967296 0 561 2411 true (ps := List.drop 229 qB) (by decide) TreeCert_1_0_0_2412_1352571
+      (qA 4294967296 0 561 2417 true (ps := List.drop 230 qB) (by decide) TreeCert_1_0_0_2418_1355937
+      (qA 4294967296 0 561 2419 true (ps := List.drop 231 qB) (by decide) TreeCert_1_0_0_2420_1357059
+      (qA 4294967296 0 561 2441 true (ps := List.drop 232 qB) (by decide) TreeCert_1_0_0_2442_1369401
+      (qA 4294967296 0 561 2449 true (ps := List.drop 233 qB) (by decide) TreeCert_1_0_0_2450_1373889
+      (qA 4294967296 0 561 2459 true (ps := List.drop 234 qB) (by decide) TreeCert_1_0_0_2460_1379499
+      (qA 4294967296 0 561 2467 true (ps := List.drop 235 qB) (by decide) TreeCert_1_0_0_2468_1383987
+      (qA 4294967296 0 561 2473 true (ps := List.drop 236 qB) (by decide) TreeCert_1_0_0_2474_1387353
+      (qA 4294967296 0 561 2489 true (ps := List.drop 237 qB) (by decide) TreeCert_1_0_0_2490_1396329
+      (qA 4294967296 0 561 2491 true (ps := List.drop 238 qB) (by decide) TreeCert_1_0_0_2492_1397451
+      (qA 4294967296 0 561 2507 true (ps := List.drop 239 qB) (by decide) TreeCert_1_0_0_2508_1406427
+      (qA 4294967296 0 561 2521 true (ps := List.drop 240 qB) (by decide) TreeCert_1_0_0_2522_1414281
+      (qA 4294967296 0 561 2531 true (ps := List.drop 241 qB) (by decide) TreeCert_1_0_0_2532_1419891
+      (qA 4294967296 0 561 2537 true (ps := List.drop 242 qB) (by decide) TreeCert_1_0_0_2538_1423257
+      (qA 4294967296 0 561 2539 true (ps := List.drop 243 qB) (by decide) TreeCert_1_0_0_2540_1424379
+      (qA 4294967296 0 561 2579 true (ps := List.drop 244 qB) (by decide) TreeCert_1_0_0_2580_1446819
+      (qA 4294967296 0 561 2593 true (ps := List.drop 245 qB) (by decide) TreeCert_1_0_0_2594_1454673
+      (qA 4294967296 0 561 2603 true (ps := List.drop 246 qB) (by decide) TreeCert_1_0_0_2604_1460283
+      (qA 4294967296 0 561 2609 true (ps := List.drop 247 qB) (by decide) TreeCert_1_0_0_2610_1463649
+      (qA 4294967296 0 561 2617 true (ps := List.drop 248 qB) (by decide) TreeCert_1_0_0_2618_1468137
+      (qA 4294967296 0 561 2627 true (ps := List.drop 249 qB) (by decide) TreeCert_1_0_0_2628_1473747
+      (qA 4294967296 0 561 2633 true (ps := List.drop 250 qB) (by decide) TreeCert_1_0_0_2634_1477113
+      (qA 4294967296 0 561 2641 true (ps := List.drop 251 qB) (by decide) TreeCert_1_0_0_2642_1481601
+      (qA 4294967296 0 561 2657 true (ps := List.drop 252 qB) (by decide) TreeCert_1_0_0_2658_1490577
+      (qA 4294967296 0 561 2659 true (ps := List.drop 253 qB) (by decide) TreeCert_1_0_0_2660_1491699
+      (qA 4294967296 0 561 2683 true (ps := List.drop 254 qB) (by decide) TreeCert_1_0_0_2684_1505163
+      (qA 4294967296 0 561 2689 true (ps := List.drop 255 qB) (by decide) TreeCert_1_0_0_2690_1508529
+      (qA 4294967296 0 561 2699 true (ps := List.drop 256 qB) (by decide) TreeCert_1_0_0_2700_1514139
+      (qA 4294967296 0 561 2707 true (ps := List.drop 257 qB) (by decide) TreeCert_1_0_0_2708_1518627
+      (qA 4294967296 0 561 2713 true (ps := List.drop 258 qB) (by decide) TreeCert_1_0_0_2714_1521993
+      (qA 4294967296 0 561 2729 true (ps := List.drop 259 qB) (by decide) TreeCert_1_0_0_2730_1530969
+      (qA 4294967296 0 561 2731 true (ps := List.drop 260 qB) (by decide) TreeCert_1_0_0_2732_1532091
+      (qA 4294967296 0 561 2747 true (ps := List.drop 261 qB) (by decide) TreeCert_1_0_0_2748_1541067
+      (qA 4294967296 0 561 2753 true (ps := List.drop 262 qB) (by decide) TreeCert_1_0_0_2754_1544433
       rfl))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))
 
 set_option maxRecDepth 1000000 in
@@ -3978,260 +3978,260 @@ set_option maxHeartbeats 0 in
 abbrev TreeCert_1_0_0_2618_1640859 : tree 4294967296 true (leaf 4294967296) 0 2618 1640859 = true := by
   decide +kernel
 
-def Children_1_0_1_20_627 : List Nat := [41, 43, 59, 67, 73, 83, 89, 97, 107, 113, 131, 137, 139, 163, 179, 193, 211, 227, 233, 241, 251, 257, 281, 283, 289, 307, 313, 323, 331, 337, 347, 353, 361, 379, 401, 409, 419, 433, 443, 449, 457, 467, 491, 499, 521, 523, 529, 547, 563, 569, 571, 577, 587, 593, 601, 617, 619, 641, 643, 659, 667, 673, 683, 691, 697, 713, 731, 739, 761, 769, 779, 787, 809, 811, 817, 827, 841, 851, 857, 859, 881, 883, 899, 907, 929, 937, 947, 953, 961, 971, 977, 1003, 1009, 1019, 1033, 1049, 1051, 1073, 1081, 1091, 1097, 1121, 1123, 1129, 1139, 1147, 1153, 1163, 1171, 1187, 1193, 1201, 1217, 1219, 1241, 1249, 1259, 1273, 1283, 1289, 1291, 1297, 1307, 1321, 1361, 1363, 1369, 1387, 1403, 1409, 1411, 1427, 1433, 1451, 1457, 1459, 1481, 1483, 1489, 1499, 1513, 1523, 1531, 1537, 1553, 1571, 1577, 1579, 1601, 1609, 1619, 1627, 1633, 1643, 1649, 1657, 1667, 1681, 1691, 1697, 1699, 1721, 1723, 1739, 1747, 1753, 1763, 1769, 1777, 1787, 1801, 1811, 1817, 1819, 1843, 1849, 1867, 1873, 1889, 1891, 1907, 1913, 1921, 1931, 1961, 1979, 1987, 1993, 2003, 2011, 2017, 2027, 2033, 2059, 2081, 2083, 2089, 2099, 2113, 2129, 2131, 2137, 2147, 2153, 2161, 2179, 2201, 2203, 2209, 2227, 2243, 2251, 2257, 2267, 2273, 2281, 2291, 2297, 2323, 2329, 2339, 2347, 2363, 2369, 2371, 2377, 2393, 2411, 2417, 2419, 2441, 2449, 2459, 2467, 2473, 2489, 2491, 2507, 2521, 2531, 2537, 2539, 2579, 2593, 2603, 2609, 2617]
+def qC : List Nat := [41, 43, 59, 67, 73, 83, 89, 97, 107, 113, 131, 137, 139, 163, 179, 193, 211, 227, 233, 241, 251, 257, 281, 283, 289, 307, 313, 323, 331, 337, 347, 353, 361, 379, 401, 409, 419, 433, 443, 449, 457, 467, 491, 499, 521, 523, 529, 547, 563, 569, 571, 577, 587, 593, 601, 617, 619, 641, 643, 659, 667, 673, 683, 691, 697, 713, 731, 739, 761, 769, 779, 787, 809, 811, 817, 827, 841, 851, 857, 859, 881, 883, 899, 907, 929, 937, 947, 953, 961, 971, 977, 1003, 1009, 1019, 1033, 1049, 1051, 1073, 1081, 1091, 1097, 1121, 1123, 1129, 1139, 1147, 1153, 1163, 1171, 1187, 1193, 1201, 1217, 1219, 1241, 1249, 1259, 1273, 1283, 1289, 1291, 1297, 1307, 1321, 1361, 1363, 1369, 1387, 1403, 1409, 1411, 1427, 1433, 1451, 1457, 1459, 1481, 1483, 1489, 1499, 1513, 1523, 1531, 1537, 1553, 1571, 1577, 1579, 1601, 1609, 1619, 1627, 1633, 1643, 1649, 1657, 1667, 1681, 1691, 1697, 1699, 1721, 1723, 1739, 1747, 1753, 1763, 1769, 1777, 1787, 1801, 1811, 1817, 1819, 1843, 1849, 1867, 1873, 1889, 1891, 1907, 1913, 1921, 1931, 1961, 1979, 1987, 1993, 2003, 2011, 2017, 2027, 2033, 2059, 2081, 2083, 2089, 2099, 2113, 2129, 2131, 2137, 2147, 2153, 2161, 2179, 2201, 2203, 2209, 2227, 2243, 2251, 2257, 2267, 2273, 2281, 2291, 2297, 2323, 2329, 2339, 2347, 2363, 2369, 2371, 2377, 2393, 2411, 2417, 2419, 2441, 2449, 2459, 2467, 2473, 2489, 2491, 2507, 2521, 2531, 2537, 2539, 2579, 2593, 2603, 2609, 2617]
 
 set_option maxRecDepth 1000000 in
 set_option maxHeartbeats 0 in
 abbrev TreeCert_1_0_1_20_627 : tree 4294967296 true (leaf 4294967296) 1 20 627 = true := by
-  exact tree_of_records 4294967296 true 0 1 20 627 Children_1_0_1_20_627
+  exact qN 4294967296 true 0 1 20 627 qC
     rfl (by decide +kernel) (by decide +kernel)
-    (all_cons_of_child 4294967296 0 627 41 true (ps := List.drop 1 Children_1_0_1_20_627) (by decide) TreeCert_1_0_0_42_25707
-      (all_cons_of_child 4294967296 0 627 43 true (ps := List.drop 2 Children_1_0_1_20_627) (by decide) TreeCert_1_0_0_44_26961
-      (all_cons_of_child 4294967296 0 627 59 true (ps := List.drop 3 Children_1_0_1_20_627) (by decide) TreeCert_1_0_0_60_36993
-      (all_cons_of_child 4294967296 0 627 67 true (ps := List.drop 4 Children_1_0_1_20_627) (by decide) TreeCert_1_0_0_68_42009
-      (all_cons_of_child 4294967296 0 627 73 true (ps := List.drop 5 Children_1_0_1_20_627) (by decide) TreeCert_1_0_0_74_45771
-      (all_cons_of_child 4294967296 0 627 83 true (ps := List.drop 6 Children_1_0_1_20_627) (by decide) TreeCert_1_0_0_84_52041
-      (all_cons_of_child 4294967296 0 627 89 true (ps := List.drop 7 Children_1_0_1_20_627) (by decide) TreeCert_1_0_0_90_55803
-      (all_cons_of_child 4294967296 0 627 97 true (ps := List.drop 8 Children_1_0_1_20_627) (by decide) TreeCert_1_0_0_98_60819
-      (all_cons_of_child 4294967296 0 627 107 true (ps := List.drop 9 Children_1_0_1_20_627) (by decide) TreeCert_1_0_0_108_67089
-      (all_cons_of_child 4294967296 0 627 113 true (ps := List.drop 10 Children_1_0_1_20_627) (by decide) TreeCert_1_0_0_114_70851
-      (all_cons_of_child 4294967296 0 627 131 true (ps := List.drop 11 Children_1_0_1_20_627) (by decide) TreeCert_1_0_0_132_82137
-      (all_cons_of_child 4294967296 0 627 137 true (ps := List.drop 12 Children_1_0_1_20_627) (by decide) TreeCert_1_0_0_138_85899
-      (all_cons_of_child 4294967296 0 627 139 true (ps := List.drop 13 Children_1_0_1_20_627) (by decide) TreeCert_1_0_0_140_87153
-      (all_cons_of_child 4294967296 0 627 163 true (ps := List.drop 14 Children_1_0_1_20_627) (by decide) TreeCert_1_0_0_164_102201
-      (all_cons_of_child 4294967296 0 627 179 true (ps := List.drop 15 Children_1_0_1_20_627) (by decide) TreeCert_1_0_0_180_112233
-      (all_cons_of_child 4294967296 0 627 193 true (ps := List.drop 16 Children_1_0_1_20_627) (by decide) TreeCert_1_0_0_194_121011
-      (all_cons_of_child 4294967296 0 627 211 true (ps := List.drop 17 Children_1_0_1_20_627) (by decide) TreeCert_1_0_0_212_132297
-      (all_cons_of_child 4294967296 0 627 227 true (ps := List.drop 18 Children_1_0_1_20_627) (by decide) TreeCert_1_0_0_228_142329
-      (all_cons_of_child 4294967296 0 627 233 true (ps := List.drop 19 Children_1_0_1_20_627) (by decide) TreeCert_1_0_0_234_146091
-      (all_cons_of_child 4294967296 0 627 241 true (ps := List.drop 20 Children_1_0_1_20_627) (by decide) TreeCert_1_0_0_242_151107
-      (all_cons_of_child 4294967296 0 627 251 true (ps := List.drop 21 Children_1_0_1_20_627) (by decide) TreeCert_1_0_0_252_157377
-      (all_cons_of_child 4294967296 0 627 257 true (ps := List.drop 22 Children_1_0_1_20_627) (by decide) TreeCert_1_0_0_258_161139
-      (all_cons_of_child 4294967296 0 627 281 true (ps := List.drop 23 Children_1_0_1_20_627) (by decide) TreeCert_1_0_0_282_176187
-      (all_cons_of_child 4294967296 0 627 283 true (ps := List.drop 24 Children_1_0_1_20_627) (by decide) TreeCert_1_0_0_284_177441
-      (all_cons_of_child 4294967296 0 627 289 true (ps := List.drop 25 Children_1_0_1_20_627) (by decide) TreeCert_1_0_0_290_181203
-      (all_cons_of_child 4294967296 0 627 307 true (ps := List.drop 26 Children_1_0_1_20_627) (by decide) TreeCert_1_0_0_308_192489
-      (all_cons_of_child 4294967296 0 627 313 true (ps := List.drop 27 Children_1_0_1_20_627) (by decide) TreeCert_1_0_0_314_196251
-      (all_cons_of_child 4294967296 0 627 323 true (ps := List.drop 28 Children_1_0_1_20_627) (by decide) TreeCert_1_0_0_324_202521
-      (all_cons_of_child 4294967296 0 627 331 true (ps := List.drop 29 Children_1_0_1_20_627) (by decide) TreeCert_1_0_0_332_207537
-      (all_cons_of_child 4294967296 0 627 337 true (ps := List.drop 30 Children_1_0_1_20_627) (by decide) TreeCert_1_0_0_338_211299
-      (all_cons_of_child 4294967296 0 627 347 true (ps := List.drop 31 Children_1_0_1_20_627) (by decide) TreeCert_1_0_0_348_217569
-      (all_cons_of_child 4294967296 0 627 353 true (ps := List.drop 32 Children_1_0_1_20_627) (by decide) TreeCert_1_0_0_354_221331
-      (all_cons_of_child 4294967296 0 627 361 true (ps := List.drop 33 Children_1_0_1_20_627) (by decide) TreeCert_1_0_0_362_226347
-      (all_cons_of_child 4294967296 0 627 379 true (ps := List.drop 34 Children_1_0_1_20_627) (by decide) TreeCert_1_0_0_380_237633
-      (all_cons_of_child 4294967296 0 627 401 true (ps := List.drop 35 Children_1_0_1_20_627) (by decide) TreeCert_1_0_0_402_251427
-      (all_cons_of_child 4294967296 0 627 409 true (ps := List.drop 36 Children_1_0_1_20_627) (by decide) TreeCert_1_0_0_410_256443
-      (all_cons_of_child 4294967296 0 627 419 true (ps := List.drop 37 Children_1_0_1_20_627) (by decide) TreeCert_1_0_0_420_262713
-      (all_cons_of_child 4294967296 0 627 433 true (ps := List.drop 38 Children_1_0_1_20_627) (by decide) TreeCert_1_0_0_434_271491
-      (all_cons_of_child 4294967296 0 627 443 true (ps := List.drop 39 Children_1_0_1_20_627) (by decide) TreeCert_1_0_0_444_277761
-      (all_cons_of_child 4294967296 0 627 449 true (ps := List.drop 40 Children_1_0_1_20_627) (by decide) TreeCert_1_0_0_450_281523
-      (all_cons_of_child 4294967296 0 627 457 true (ps := List.drop 41 Children_1_0_1_20_627) (by decide) TreeCert_1_0_0_458_286539
-      (all_cons_of_child 4294967296 0 627 467 true (ps := List.drop 42 Children_1_0_1_20_627) (by decide) TreeCert_1_0_0_468_292809
-      (all_cons_of_child 4294967296 0 627 491 true (ps := List.drop 43 Children_1_0_1_20_627) (by decide) TreeCert_1_0_0_492_307857
-      (all_cons_of_child 4294967296 0 627 499 true (ps := List.drop 44 Children_1_0_1_20_627) (by decide) TreeCert_1_0_0_500_312873
-      (all_cons_of_child 4294967296 0 627 521 true (ps := List.drop 45 Children_1_0_1_20_627) (by decide) TreeCert_1_0_0_522_326667
-      (all_cons_of_child 4294967296 0 627 523 true (ps := List.drop 46 Children_1_0_1_20_627) (by decide) TreeCert_1_0_0_524_327921
-      (all_cons_of_child 4294967296 0 627 529 true (ps := List.drop 47 Children_1_0_1_20_627) (by decide) TreeCert_1_0_0_530_331683
-      (all_cons_of_child 4294967296 0 627 547 true (ps := List.drop 48 Children_1_0_1_20_627) (by decide) TreeCert_1_0_0_548_342969
-      (all_cons_of_child 4294967296 0 627 563 true (ps := List.drop 49 Children_1_0_1_20_627) (by decide) TreeCert_1_0_0_564_353001
-      (all_cons_of_child 4294967296 0 627 569 true (ps := List.drop 50 Children_1_0_1_20_627) (by decide) TreeCert_1_0_0_570_356763
-      (all_cons_of_child 4294967296 0 627 571 true (ps := List.drop 51 Children_1_0_1_20_627) (by decide) TreeCert_1_0_0_572_358017
-      (all_cons_of_child 4294967296 0 627 577 true (ps := List.drop 52 Children_1_0_1_20_627) (by decide) TreeCert_1_0_0_578_361779
-      (all_cons_of_child 4294967296 0 627 587 true (ps := List.drop 53 Children_1_0_1_20_627) (by decide) TreeCert_1_0_0_588_368049
-      (all_cons_of_child 4294967296 0 627 593 true (ps := List.drop 54 Children_1_0_1_20_627) (by decide) TreeCert_1_0_0_594_371811
-      (all_cons_of_child 4294967296 0 627 601 true (ps := List.drop 55 Children_1_0_1_20_627) (by decide) TreeCert_1_0_0_602_376827
-      (all_cons_of_child 4294967296 0 627 617 true (ps := List.drop 56 Children_1_0_1_20_627) (by decide) TreeCert_1_0_0_618_386859
-      (all_cons_of_child 4294967296 0 627 619 true (ps := List.drop 57 Children_1_0_1_20_627) (by decide) TreeCert_1_0_0_620_388113
-      (all_cons_of_child 4294967296 0 627 641 true (ps := List.drop 58 Children_1_0_1_20_627) (by decide) TreeCert_1_0_0_642_401907
-      (all_cons_of_child 4294967296 0 627 643 true (ps := List.drop 59 Children_1_0_1_20_627) (by decide) TreeCert_1_0_0_644_403161
-      (all_cons_of_child 4294967296 0 627 659 true (ps := List.drop 60 Children_1_0_1_20_627) (by decide) TreeCert_1_0_0_660_413193
-      (all_cons_of_child 4294967296 0 627 667 true (ps := List.drop 61 Children_1_0_1_20_627) (by decide) TreeCert_1_0_0_668_418209
-      (all_cons_of_child 4294967296 0 627 673 true (ps := List.drop 62 Children_1_0_1_20_627) (by decide) TreeCert_1_0_0_674_421971
-      (all_cons_of_child 4294967296 0 627 683 true (ps := List.drop 63 Children_1_0_1_20_627) (by decide) TreeCert_1_0_0_684_428241
-      (all_cons_of_child 4294967296 0 627 691 true (ps := List.drop 64 Children_1_0_1_20_627) (by decide) TreeCert_1_0_0_692_433257
-      (all_cons_of_child 4294967296 0 627 697 true (ps := List.drop 65 Children_1_0_1_20_627) (by decide) TreeCert_1_0_0_698_437019
-      (all_cons_of_child 4294967296 0 627 713 true (ps := List.drop 66 Children_1_0_1_20_627) (by decide) TreeCert_1_0_0_714_447051
-      (all_cons_of_child 4294967296 0 627 731 true (ps := List.drop 67 Children_1_0_1_20_627) (by decide) TreeCert_1_0_0_732_458337
-      (all_cons_of_child 4294967296 0 627 739 true (ps := List.drop 68 Children_1_0_1_20_627) (by decide) TreeCert_1_0_0_740_463353
-      (all_cons_of_child 4294967296 0 627 761 true (ps := List.drop 69 Children_1_0_1_20_627) (by decide) TreeCert_1_0_0_762_477147
-      (all_cons_of_child 4294967296 0 627 769 true (ps := List.drop 70 Children_1_0_1_20_627) (by decide) TreeCert_1_0_0_770_482163
-      (all_cons_of_child 4294967296 0 627 779 true (ps := List.drop 71 Children_1_0_1_20_627) (by decide) TreeCert_1_0_0_780_488433
-      (all_cons_of_child 4294967296 0 627 787 true (ps := List.drop 72 Children_1_0_1_20_627) (by decide) TreeCert_1_0_0_788_493449
-      (all_cons_of_child 4294967296 0 627 809 true (ps := List.drop 73 Children_1_0_1_20_627) (by decide) TreeCert_1_0_0_810_507243
-      (all_cons_of_child 4294967296 0 627 811 true (ps := List.drop 74 Children_1_0_1_20_627) (by decide) TreeCert_1_0_0_812_508497
-      (all_cons_of_child 4294967296 0 627 817 true (ps := List.drop 75 Children_1_0_1_20_627) (by decide) TreeCert_1_0_0_818_512259
-      (all_cons_of_child 4294967296 0 627 827 true (ps := List.drop 76 Children_1_0_1_20_627) (by decide) TreeCert_1_0_0_828_518529
-      (all_cons_of_child 4294967296 0 627 841 true (ps := List.drop 77 Children_1_0_1_20_627) (by decide) TreeCert_1_0_0_842_527307
-      (all_cons_of_child 4294967296 0 627 851 true (ps := List.drop 78 Children_1_0_1_20_627) (by decide) TreeCert_1_0_0_852_533577
-      (all_cons_of_child 4294967296 0 627 857 true (ps := List.drop 79 Children_1_0_1_20_627) (by decide) TreeCert_1_0_0_858_537339
-      (all_cons_of_child 4294967296 0 627 859 true (ps := List.drop 80 Children_1_0_1_20_627) (by decide) TreeCert_1_0_0_860_538593
-      (all_cons_of_child 4294967296 0 627 881 true (ps := List.drop 81 Children_1_0_1_20_627) (by decide) TreeCert_1_0_0_882_552387
-      (all_cons_of_child 4294967296 0 627 883 true (ps := List.drop 82 Children_1_0_1_20_627) (by decide) TreeCert_1_0_0_884_553641
-      (all_cons_of_child 4294967296 0 627 899 true (ps := List.drop 83 Children_1_0_1_20_627) (by decide) TreeCert_1_0_0_900_563673
-      (all_cons_of_child 4294967296 0 627 907 true (ps := List.drop 84 Children_1_0_1_20_627) (by decide) TreeCert_1_0_0_908_568689
-      (all_cons_of_child 4294967296 0 627 929 true (ps := List.drop 85 Children_1_0_1_20_627) (by decide) TreeCert_1_0_0_930_582483
-      (all_cons_of_child 4294967296 0 627 937 true (ps := List.drop 86 Children_1_0_1_20_627) (by decide) TreeCert_1_0_0_938_587499
-      (all_cons_of_child 4294967296 0 627 947 true (ps := List.drop 87 Children_1_0_1_20_627) (by decide) TreeCert_1_0_0_948_593769
-      (all_cons_of_child 4294967296 0 627 953 true (ps := List.drop 88 Children_1_0_1_20_627) (by decide) TreeCert_1_0_0_954_597531
-      (all_cons_of_child 4294967296 0 627 961 true (ps := List.drop 89 Children_1_0_1_20_627) (by decide) TreeCert_1_0_0_962_602547
-      (all_cons_of_child 4294967296 0 627 971 true (ps := List.drop 90 Children_1_0_1_20_627) (by decide) TreeCert_1_0_0_972_608817
-      (all_cons_of_child 4294967296 0 627 977 true (ps := List.drop 91 Children_1_0_1_20_627) (by decide) TreeCert_1_0_0_978_612579
-      (all_cons_of_child 4294967296 0 627 1003 true (ps := List.drop 92 Children_1_0_1_20_627) (by decide) TreeCert_1_0_0_1004_628881
-      (all_cons_of_child 4294967296 0 627 1009 true (ps := List.drop 93 Children_1_0_1_20_627) (by decide) TreeCert_1_0_0_1010_632643
-      (all_cons_of_child 4294967296 0 627 1019 true (ps := List.drop 94 Children_1_0_1_20_627) (by decide) TreeCert_1_0_0_1020_638913
-      (all_cons_of_child 4294967296 0 627 1033 true (ps := List.drop 95 Children_1_0_1_20_627) (by decide) TreeCert_1_0_0_1034_647691
-      (all_cons_of_child 4294967296 0 627 1049 true (ps := List.drop 96 Children_1_0_1_20_627) (by decide) TreeCert_1_0_0_1050_657723
-      (all_cons_of_child 4294967296 0 627 1051 true (ps := List.drop 97 Children_1_0_1_20_627) (by decide) TreeCert_1_0_0_1052_658977
-      (all_cons_of_child 4294967296 0 627 1073 true (ps := List.drop 98 Children_1_0_1_20_627) (by decide) TreeCert_1_0_0_1074_672771
-      (all_cons_of_child 4294967296 0 627 1081 true (ps := List.drop 99 Children_1_0_1_20_627) (by decide) TreeCert_1_0_0_1082_677787
-      (all_cons_of_child 4294967296 0 627 1091 true (ps := List.drop 100 Children_1_0_1_20_627) (by decide) TreeCert_1_0_0_1092_684057
-      (all_cons_of_child 4294967296 0 627 1097 true (ps := List.drop 101 Children_1_0_1_20_627) (by decide) TreeCert_1_0_0_1098_687819
-      (all_cons_of_child 4294967296 0 627 1121 true (ps := List.drop 102 Children_1_0_1_20_627) (by decide) TreeCert_1_0_0_1122_702867
-      (all_cons_of_child 4294967296 0 627 1123 true (ps := List.drop 103 Children_1_0_1_20_627) (by decide) TreeCert_1_0_0_1124_704121
-      (all_cons_of_child 4294967296 0 627 1129 true (ps := List.drop 104 Children_1_0_1_20_627) (by decide) TreeCert_1_0_0_1130_707883
-      (all_cons_of_child 4294967296 0 627 1139 true (ps := List.drop 105 Children_1_0_1_20_627) (by decide) TreeCert_1_0_0_1140_714153
-      (all_cons_of_child 4294967296 0 627 1147 true (ps := List.drop 106 Children_1_0_1_20_627) (by decide) TreeCert_1_0_0_1148_719169
-      (all_cons_of_child 4294967296 0 627 1153 true (ps := List.drop 107 Children_1_0_1_20_627) (by decide) TreeCert_1_0_0_1154_722931
-      (all_cons_of_child 4294967296 0 627 1163 true (ps := List.drop 108 Children_1_0_1_20_627) (by decide) TreeCert_1_0_0_1164_729201
-      (all_cons_of_child 4294967296 0 627 1171 true (ps := List.drop 109 Children_1_0_1_20_627) (by decide) TreeCert_1_0_0_1172_734217
-      (all_cons_of_child 4294967296 0 627 1187 true (ps := List.drop 110 Children_1_0_1_20_627) (by decide) TreeCert_1_0_0_1188_744249
-      (all_cons_of_child 4294967296 0 627 1193 true (ps := List.drop 111 Children_1_0_1_20_627) (by decide) TreeCert_1_0_0_1194_748011
-      (all_cons_of_child 4294967296 0 627 1201 true (ps := List.drop 112 Children_1_0_1_20_627) (by decide) TreeCert_1_0_0_1202_753027
-      (all_cons_of_child 4294967296 0 627 1217 true (ps := List.drop 113 Children_1_0_1_20_627) (by decide) TreeCert_1_0_0_1218_763059
-      (all_cons_of_child 4294967296 0 627 1219 true (ps := List.drop 114 Children_1_0_1_20_627) (by decide) TreeCert_1_0_0_1220_764313
-      (all_cons_of_child 4294967296 0 627 1241 true (ps := List.drop 115 Children_1_0_1_20_627) (by decide) TreeCert_1_0_0_1242_778107
-      (all_cons_of_child 4294967296 0 627 1249 true (ps := List.drop 116 Children_1_0_1_20_627) (by decide) TreeCert_1_0_0_1250_783123
-      (all_cons_of_child 4294967296 0 627 1259 true (ps := List.drop 117 Children_1_0_1_20_627) (by decide) TreeCert_1_0_0_1260_789393
-      (all_cons_of_child 4294967296 0 627 1273 true (ps := List.drop 118 Children_1_0_1_20_627) (by decide) TreeCert_1_0_0_1274_798171
-      (all_cons_of_child 4294967296 0 627 1283 true (ps := List.drop 119 Children_1_0_1_20_627) (by decide) TreeCert_1_0_0_1284_804441
-      (all_cons_of_child 4294967296 0 627 1289 true (ps := List.drop 120 Children_1_0_1_20_627) (by decide) TreeCert_1_0_0_1290_808203
-      (all_cons_of_child 4294967296 0 627 1291 true (ps := List.drop 121 Children_1_0_1_20_627) (by decide) TreeCert_1_0_0_1292_809457
-      (all_cons_of_child 4294967296 0 627 1297 true (ps := List.drop 122 Children_1_0_1_20_627) (by decide) TreeCert_1_0_0_1298_813219
-      (all_cons_of_child 4294967296 0 627 1307 true (ps := List.drop 123 Children_1_0_1_20_627) (by decide) TreeCert_1_0_0_1308_819489
-      (all_cons_of_child 4294967296 0 627 1321 true (ps := List.drop 124 Children_1_0_1_20_627) (by decide) TreeCert_1_0_0_1322_828267
-      (all_cons_of_child 4294967296 0 627 1361 true (ps := List.drop 125 Children_1_0_1_20_627) (by decide) TreeCert_1_0_0_1362_853347
-      (all_cons_of_child 4294967296 0 627 1363 true (ps := List.drop 126 Children_1_0_1_20_627) (by decide) TreeCert_1_0_0_1364_854601
-      (all_cons_of_child 4294967296 0 627 1369 true (ps := List.drop 127 Children_1_0_1_20_627) (by decide) TreeCert_1_0_0_1370_858363
-      (all_cons_of_child 4294967296 0 627 1387 true (ps := List.drop 128 Children_1_0_1_20_627) (by decide) TreeCert_1_0_0_1388_869649
-      (all_cons_of_child 4294967296 0 627 1403 true (ps := List.drop 129 Children_1_0_1_20_627) (by decide) TreeCert_1_0_0_1404_879681
-      (all_cons_of_child 4294967296 0 627 1409 true (ps := List.drop 130 Children_1_0_1_20_627) (by decide) TreeCert_1_0_0_1410_883443
-      (all_cons_of_child 4294967296 0 627 1411 true (ps := List.drop 131 Children_1_0_1_20_627) (by decide) TreeCert_1_0_0_1412_884697
-      (all_cons_of_child 4294967296 0 627 1427 true (ps := List.drop 132 Children_1_0_1_20_627) (by decide) TreeCert_1_0_0_1428_894729
-      (all_cons_of_child 4294967296 0 627 1433 true (ps := List.drop 133 Children_1_0_1_20_627) (by decide) TreeCert_1_0_0_1434_898491
-      (all_cons_of_child 4294967296 0 627 1451 true (ps := List.drop 134 Children_1_0_1_20_627) (by decide) TreeCert_1_0_0_1452_909777
-      (all_cons_of_child 4294967296 0 627 1457 true (ps := List.drop 135 Children_1_0_1_20_627) (by decide) TreeCert_1_0_0_1458_913539
-      (all_cons_of_child 4294967296 0 627 1459 true (ps := List.drop 136 Children_1_0_1_20_627) (by decide) TreeCert_1_0_0_1460_914793
-      (all_cons_of_child 4294967296 0 627 1481 true (ps := List.drop 137 Children_1_0_1_20_627) (by decide) TreeCert_1_0_0_1482_928587
-      (all_cons_of_child 4294967296 0 627 1483 true (ps := List.drop 138 Children_1_0_1_20_627) (by decide) TreeCert_1_0_0_1484_929841
-      (all_cons_of_child 4294967296 0 627 1489 true (ps := List.drop 139 Children_1_0_1_20_627) (by decide) TreeCert_1_0_0_1490_933603
-      (all_cons_of_child 4294967296 0 627 1499 true (ps := List.drop 140 Children_1_0_1_20_627) (by decide) TreeCert_1_0_0_1500_939873
-      (all_cons_of_child 4294967296 0 627 1513 true (ps := List.drop 141 Children_1_0_1_20_627) (by decide) TreeCert_1_0_0_1514_948651
-      (all_cons_of_child 4294967296 0 627 1523 true (ps := List.drop 142 Children_1_0_1_20_627) (by decide) TreeCert_1_0_0_1524_954921
-      (all_cons_of_child 4294967296 0 627 1531 true (ps := List.drop 143 Children_1_0_1_20_627) (by decide) TreeCert_1_0_0_1532_959937
-      (all_cons_of_child 4294967296 0 627 1537 true (ps := List.drop 144 Children_1_0_1_20_627) (by decide) TreeCert_1_0_0_1538_963699
-      (all_cons_of_child 4294967296 0 627 1553 true (ps := List.drop 145 Children_1_0_1_20_627) (by decide) TreeCert_1_0_0_1554_973731
-      (all_cons_of_child 4294967296 0 627 1571 true (ps := List.drop 146 Children_1_0_1_20_627) (by decide) TreeCert_1_0_0_1572_985017
-      (all_cons_of_child 4294967296 0 627 1577 true (ps := List.drop 147 Children_1_0_1_20_627) (by decide) TreeCert_1_0_0_1578_988779
-      (all_cons_of_child 4294967296 0 627 1579 true (ps := List.drop 148 Children_1_0_1_20_627) (by decide) TreeCert_1_0_0_1580_990033
-      (all_cons_of_child 4294967296 0 627 1601 true (ps := List.drop 149 Children_1_0_1_20_627) (by decide) TreeCert_1_0_0_1602_1003827
-      (all_cons_of_child 4294967296 0 627 1609 true (ps := List.drop 150 Children_1_0_1_20_627) (by decide) TreeCert_1_0_0_1610_1008843
-      (all_cons_of_child 4294967296 0 627 1619 true (ps := List.drop 151 Children_1_0_1_20_627) (by decide) TreeCert_1_0_0_1620_1015113
-      (all_cons_of_child 4294967296 0 627 1627 true (ps := List.drop 152 Children_1_0_1_20_627) (by decide) TreeCert_1_0_0_1628_1020129
-      (all_cons_of_child 4294967296 0 627 1633 true (ps := List.drop 153 Children_1_0_1_20_627) (by decide) TreeCert_1_0_0_1634_1023891
-      (all_cons_of_child 4294967296 0 627 1643 true (ps := List.drop 154 Children_1_0_1_20_627) (by decide) TreeCert_1_0_0_1644_1030161
-      (all_cons_of_child 4294967296 0 627 1649 true (ps := List.drop 155 Children_1_0_1_20_627) (by decide) TreeCert_1_0_0_1650_1033923
-      (all_cons_of_child 4294967296 0 627 1657 true (ps := List.drop 156 Children_1_0_1_20_627) (by decide) TreeCert_1_0_0_1658_1038939
-      (all_cons_of_child 4294967296 0 627 1667 true (ps := List.drop 157 Children_1_0_1_20_627) (by decide) TreeCert_1_0_0_1668_1045209
-      (all_cons_of_child 4294967296 0 627 1681 true (ps := List.drop 158 Children_1_0_1_20_627) (by decide) TreeCert_1_0_0_1682_1053987
-      (all_cons_of_child 4294967296 0 627 1691 true (ps := List.drop 159 Children_1_0_1_20_627) (by decide) TreeCert_1_0_0_1692_1060257
-      (all_cons_of_child 4294967296 0 627 1697 true (ps := List.drop 160 Children_1_0_1_20_627) (by decide) TreeCert_1_0_0_1698_1064019
-      (all_cons_of_child 4294967296 0 627 1699 true (ps := List.drop 161 Children_1_0_1_20_627) (by decide) TreeCert_1_0_0_1700_1065273
-      (all_cons_of_child 4294967296 0 627 1721 true (ps := List.drop 162 Children_1_0_1_20_627) (by decide) TreeCert_1_0_0_1722_1079067
-      (all_cons_of_child 4294967296 0 627 1723 true (ps := List.drop 163 Children_1_0_1_20_627) (by decide) TreeCert_1_0_0_1724_1080321
-      (all_cons_of_child 4294967296 0 627 1739 true (ps := List.drop 164 Children_1_0_1_20_627) (by decide) TreeCert_1_0_0_1740_1090353
-      (all_cons_of_child 4294967296 0 627 1747 true (ps := List.drop 165 Children_1_0_1_20_627) (by decide) TreeCert_1_0_0_1748_1095369
-      (all_cons_of_child 4294967296 0 627 1753 true (ps := List.drop 166 Children_1_0_1_20_627) (by decide) TreeCert_1_0_0_1754_1099131
-      (all_cons_of_child 4294967296 0 627 1763 true (ps := List.drop 167 Children_1_0_1_20_627) (by decide) TreeCert_1_0_0_1764_1105401
-      (all_cons_of_child 4294967296 0 627 1769 true (ps := List.drop 168 Children_1_0_1_20_627) (by decide) TreeCert_1_0_0_1770_1109163
-      (all_cons_of_child 4294967296 0 627 1777 true (ps := List.drop 169 Children_1_0_1_20_627) (by decide) TreeCert_1_0_0_1778_1114179
-      (all_cons_of_child 4294967296 0 627 1787 true (ps := List.drop 170 Children_1_0_1_20_627) (by decide) TreeCert_1_0_0_1788_1120449
-      (all_cons_of_child 4294967296 0 627 1801 true (ps := List.drop 171 Children_1_0_1_20_627) (by decide) TreeCert_1_0_0_1802_1129227
-      (all_cons_of_child 4294967296 0 627 1811 true (ps := List.drop 172 Children_1_0_1_20_627) (by decide) TreeCert_1_0_0_1812_1135497
-      (all_cons_of_child 4294967296 0 627 1817 true (ps := List.drop 173 Children_1_0_1_20_627) (by decide) TreeCert_1_0_0_1818_1139259
-      (all_cons_of_child 4294967296 0 627 1819 true (ps := List.drop 174 Children_1_0_1_20_627) (by decide) TreeCert_1_0_0_1820_1140513
-      (all_cons_of_child 4294967296 0 627 1843 true (ps := List.drop 175 Children_1_0_1_20_627) (by decide) TreeCert_1_0_0_1844_1155561
-      (all_cons_of_child 4294967296 0 627 1849 true (ps := List.drop 176 Children_1_0_1_20_627) (by decide) TreeCert_1_0_0_1850_1159323
-      (all_cons_of_child 4294967296 0 627 1867 true (ps := List.drop 177 Children_1_0_1_20_627) (by decide) TreeCert_1_0_0_1868_1170609
-      (all_cons_of_child 4294967296 0 627 1873 true (ps := List.drop 178 Children_1_0_1_20_627) (by decide) TreeCert_1_0_0_1874_1174371
-      (all_cons_of_child 4294967296 0 627 1889 true (ps := List.drop 179 Children_1_0_1_20_627) (by decide) TreeCert_1_0_0_1890_1184403
-      (all_cons_of_child 4294967296 0 627 1891 true (ps := List.drop 180 Children_1_0_1_20_627) (by decide) TreeCert_1_0_0_1892_1185657
-      (all_cons_of_child 4294967296 0 627 1907 true (ps := List.drop 181 Children_1_0_1_20_627) (by decide) TreeCert_1_0_0_1908_1195689
-      (all_cons_of_child 4294967296 0 627 1913 true (ps := List.drop 182 Children_1_0_1_20_627) (by decide) TreeCert_1_0_0_1914_1199451
-      (all_cons_of_child 4294967296 0 627 1921 true (ps := List.drop 183 Children_1_0_1_20_627) (by decide) TreeCert_1_0_0_1922_1204467
-      (all_cons_of_child 4294967296 0 627 1931 true (ps := List.drop 184 Children_1_0_1_20_627) (by decide) TreeCert_1_0_0_1932_1210737
-      (all_cons_of_child 4294967296 0 627 1961 true (ps := List.drop 185 Children_1_0_1_20_627) (by decide) TreeCert_1_0_0_1962_1229547
-      (all_cons_of_child 4294967296 0 627 1979 true (ps := List.drop 186 Children_1_0_1_20_627) (by decide) TreeCert_1_0_0_1980_1240833
-      (all_cons_of_child 4294967296 0 627 1987 true (ps := List.drop 187 Children_1_0_1_20_627) (by decide) TreeCert_1_0_0_1988_1245849
-      (all_cons_of_child 4294967296 0 627 1993 true (ps := List.drop 188 Children_1_0_1_20_627) (by decide) TreeCert_1_0_0_1994_1249611
-      (all_cons_of_child 4294967296 0 627 2003 true (ps := List.drop 189 Children_1_0_1_20_627) (by decide) TreeCert_1_0_0_2004_1255881
-      (all_cons_of_child 4294967296 0 627 2011 true (ps := List.drop 190 Children_1_0_1_20_627) (by decide) TreeCert_1_0_0_2012_1260897
-      (all_cons_of_child 4294967296 0 627 2017 true (ps := List.drop 191 Children_1_0_1_20_627) (by decide) TreeCert_1_0_0_2018_1264659
-      (all_cons_of_child 4294967296 0 627 2027 true (ps := List.drop 192 Children_1_0_1_20_627) (by decide) TreeCert_1_0_0_2028_1270929
-      (all_cons_of_child 4294967296 0 627 2033 true (ps := List.drop 193 Children_1_0_1_20_627) (by decide) TreeCert_1_0_0_2034_1274691
-      (all_cons_of_child 4294967296 0 627 2059 true (ps := List.drop 194 Children_1_0_1_20_627) (by decide) TreeCert_1_0_0_2060_1290993
-      (all_cons_of_child 4294967296 0 627 2081 true (ps := List.drop 195 Children_1_0_1_20_627) (by decide) TreeCert_1_0_0_2082_1304787
-      (all_cons_of_child 4294967296 0 627 2083 true (ps := List.drop 196 Children_1_0_1_20_627) (by decide) TreeCert_1_0_0_2084_1306041
-      (all_cons_of_child 4294967296 0 627 2089 true (ps := List.drop 197 Children_1_0_1_20_627) (by decide) TreeCert_1_0_0_2090_1309803
-      (all_cons_of_child 4294967296 0 627 2099 true (ps := List.drop 198 Children_1_0_1_20_627) (by decide) TreeCert_1_0_0_2100_1316073
-      (all_cons_of_child 4294967296 0 627 2113 true (ps := List.drop 199 Children_1_0_1_20_627) (by decide) TreeCert_1_0_0_2114_1324851
-      (all_cons_of_child 4294967296 0 627 2129 true (ps := List.drop 200 Children_1_0_1_20_627) (by decide) TreeCert_1_0_0_2130_1334883
-      (all_cons_of_child 4294967296 0 627 2131 true (ps := List.drop 201 Children_1_0_1_20_627) (by decide) TreeCert_1_0_0_2132_1336137
-      (all_cons_of_child 4294967296 0 627 2137 true (ps := List.drop 202 Children_1_0_1_20_627) (by decide) TreeCert_1_0_0_2138_1339899
-      (all_cons_of_child 4294967296 0 627 2147 true (ps := List.drop 203 Children_1_0_1_20_627) (by decide) TreeCert_1_0_0_2148_1346169
-      (all_cons_of_child 4294967296 0 627 2153 true (ps := List.drop 204 Children_1_0_1_20_627) (by decide) TreeCert_1_0_0_2154_1349931
-      (all_cons_of_child 4294967296 0 627 2161 true (ps := List.drop 205 Children_1_0_1_20_627) (by decide) TreeCert_1_0_0_2162_1354947
-      (all_cons_of_child 4294967296 0 627 2179 true (ps := List.drop 206 Children_1_0_1_20_627) (by decide) TreeCert_1_0_0_2180_1366233
-      (all_cons_of_child 4294967296 0 627 2201 true (ps := List.drop 207 Children_1_0_1_20_627) (by decide) TreeCert_1_0_0_2202_1380027
-      (all_cons_of_child 4294967296 0 627 2203 true (ps := List.drop 208 Children_1_0_1_20_627) (by decide) TreeCert_1_0_0_2204_1381281
-      (all_cons_of_child 4294967296 0 627 2209 true (ps := List.drop 209 Children_1_0_1_20_627) (by decide) TreeCert_1_0_0_2210_1385043
-      (all_cons_of_child 4294967296 0 627 2227 true (ps := List.drop 210 Children_1_0_1_20_627) (by decide) TreeCert_1_0_0_2228_1396329
-      (all_cons_of_child 4294967296 0 627 2243 true (ps := List.drop 211 Children_1_0_1_20_627) (by decide) TreeCert_1_0_0_2244_1406361
-      (all_cons_of_child 4294967296 0 627 2251 true (ps := List.drop 212 Children_1_0_1_20_627) (by decide) TreeCert_1_0_0_2252_1411377
-      (all_cons_of_child 4294967296 0 627 2257 true (ps := List.drop 213 Children_1_0_1_20_627) (by decide) TreeCert_1_0_0_2258_1415139
-      (all_cons_of_child 4294967296 0 627 2267 true (ps := List.drop 214 Children_1_0_1_20_627) (by decide) TreeCert_1_0_0_2268_1421409
-      (all_cons_of_child 4294967296 0 627 2273 true (ps := List.drop 215 Children_1_0_1_20_627) (by decide) TreeCert_1_0_0_2274_1425171
-      (all_cons_of_child 4294967296 0 627 2281 true (ps := List.drop 216 Children_1_0_1_20_627) (by decide) TreeCert_1_0_0_2282_1430187
-      (all_cons_of_child 4294967296 0 627 2291 true (ps := List.drop 217 Children_1_0_1_20_627) (by decide) TreeCert_1_0_0_2292_1436457
-      (all_cons_of_child 4294967296 0 627 2297 true (ps := List.drop 218 Children_1_0_1_20_627) (by decide) TreeCert_1_0_0_2298_1440219
-      (all_cons_of_child 4294967296 0 627 2323 true (ps := List.drop 219 Children_1_0_1_20_627) (by decide) TreeCert_1_0_0_2324_1456521
-      (all_cons_of_child 4294967296 0 627 2329 true (ps := List.drop 220 Children_1_0_1_20_627) (by decide) TreeCert_1_0_0_2330_1460283
-      (all_cons_of_child 4294967296 0 627 2339 true (ps := List.drop 221 Children_1_0_1_20_627) (by decide) TreeCert_1_0_0_2340_1466553
-      (all_cons_of_child 4294967296 0 627 2347 true (ps := List.drop 222 Children_1_0_1_20_627) (by decide) TreeCert_1_0_0_2348_1471569
-      (all_cons_of_child 4294967296 0 627 2363 true (ps := List.drop 223 Children_1_0_1_20_627) (by decide) TreeCert_1_0_0_2364_1481601
-      (all_cons_of_child 4294967296 0 627 2369 true (ps := List.drop 224 Children_1_0_1_20_627) (by decide) TreeCert_1_0_0_2370_1485363
-      (all_cons_of_child 4294967296 0 627 2371 true (ps := List.drop 225 Children_1_0_1_20_627) (by decide) TreeCert_1_0_0_2372_1486617
-      (all_cons_of_child 4294967296 0 627 2377 true (ps := List.drop 226 Children_1_0_1_20_627) (by decide) TreeCert_1_0_0_2378_1490379
-      (all_cons_of_child 4294967296 0 627 2393 true (ps := List.drop 227 Children_1_0_1_20_627) (by decide) TreeCert_1_0_0_2394_1500411
-      (all_cons_of_child 4294967296 0 627 2411 true (ps := List.drop 228 Children_1_0_1_20_627) (by decide) TreeCert_1_0_0_2412_1511697
-      (all_cons_of_child 4294967296 0 627 2417 true (ps := List.drop 229 Children_1_0_1_20_627) (by decide) TreeCert_1_0_0_2418_1515459
-      (all_cons_of_child 4294967296 0 627 2419 true (ps := List.drop 230 Children_1_0_1_20_627) (by decide) TreeCert_1_0_0_2420_1516713
-      (all_cons_of_child 4294967296 0 627 2441 true (ps := List.drop 231 Children_1_0_1_20_627) (by decide) TreeCert_1_0_0_2442_1530507
-      (all_cons_of_child 4294967296 0 627 2449 true (ps := List.drop 232 Children_1_0_1_20_627) (by decide) TreeCert_1_0_0_2450_1535523
-      (all_cons_of_child 4294967296 0 627 2459 true (ps := List.drop 233 Children_1_0_1_20_627) (by decide) TreeCert_1_0_0_2460_1541793
-      (all_cons_of_child 4294967296 0 627 2467 true (ps := List.drop 234 Children_1_0_1_20_627) (by decide) TreeCert_1_0_0_2468_1546809
-      (all_cons_of_child 4294967296 0 627 2473 true (ps := List.drop 235 Children_1_0_1_20_627) (by decide) TreeCert_1_0_0_2474_1550571
-      (all_cons_of_child 4294967296 0 627 2489 true (ps := List.drop 236 Children_1_0_1_20_627) (by decide) TreeCert_1_0_0_2490_1560603
-      (all_cons_of_child 4294967296 0 627 2491 true (ps := List.drop 237 Children_1_0_1_20_627) (by decide) TreeCert_1_0_0_2492_1561857
-      (all_cons_of_child 4294967296 0 627 2507 true (ps := List.drop 238 Children_1_0_1_20_627) (by decide) TreeCert_1_0_0_2508_1571889
-      (all_cons_of_child 4294967296 0 627 2521 true (ps := List.drop 239 Children_1_0_1_20_627) (by decide) TreeCert_1_0_0_2522_1580667
-      (all_cons_of_child 4294967296 0 627 2531 true (ps := List.drop 240 Children_1_0_1_20_627) (by decide) TreeCert_1_0_0_2532_1586937
-      (all_cons_of_child 4294967296 0 627 2537 true (ps := List.drop 241 Children_1_0_1_20_627) (by decide) TreeCert_1_0_0_2538_1590699
-      (all_cons_of_child 4294967296 0 627 2539 true (ps := List.drop 242 Children_1_0_1_20_627) (by decide) TreeCert_1_0_0_2540_1591953
-      (all_cons_of_child 4294967296 0 627 2579 true (ps := List.drop 243 Children_1_0_1_20_627) (by decide) TreeCert_1_0_0_2580_1617033
-      (all_cons_of_child 4294967296 0 627 2593 true (ps := List.drop 244 Children_1_0_1_20_627) (by decide) TreeCert_1_0_0_2594_1625811
-      (all_cons_of_child 4294967296 0 627 2603 true (ps := List.drop 245 Children_1_0_1_20_627) (by decide) TreeCert_1_0_0_2604_1632081
-      (all_cons_of_child 4294967296 0 627 2609 true (ps := List.drop 246 Children_1_0_1_20_627) (by decide) TreeCert_1_0_0_2610_1635843
-      (all_cons_of_child 4294967296 0 627 2617 true (ps := List.drop 247 Children_1_0_1_20_627) (by decide) TreeCert_1_0_0_2618_1640859
+    (qA 4294967296 0 627 41 true (ps := List.drop 1 qC) (by decide) TreeCert_1_0_0_42_25707
+      (qA 4294967296 0 627 43 true (ps := List.drop 2 qC) (by decide) TreeCert_1_0_0_44_26961
+      (qA 4294967296 0 627 59 true (ps := List.drop 3 qC) (by decide) TreeCert_1_0_0_60_36993
+      (qA 4294967296 0 627 67 true (ps := List.drop 4 qC) (by decide) TreeCert_1_0_0_68_42009
+      (qA 4294967296 0 627 73 true (ps := List.drop 5 qC) (by decide) TreeCert_1_0_0_74_45771
+      (qA 4294967296 0 627 83 true (ps := List.drop 6 qC) (by decide) TreeCert_1_0_0_84_52041
+      (qA 4294967296 0 627 89 true (ps := List.drop 7 qC) (by decide) TreeCert_1_0_0_90_55803
+      (qA 4294967296 0 627 97 true (ps := List.drop 8 qC) (by decide) TreeCert_1_0_0_98_60819
+      (qA 4294967296 0 627 107 true (ps := List.drop 9 qC) (by decide) TreeCert_1_0_0_108_67089
+      (qA 4294967296 0 627 113 true (ps := List.drop 10 qC) (by decide) TreeCert_1_0_0_114_70851
+      (qA 4294967296 0 627 131 true (ps := List.drop 11 qC) (by decide) TreeCert_1_0_0_132_82137
+      (qA 4294967296 0 627 137 true (ps := List.drop 12 qC) (by decide) TreeCert_1_0_0_138_85899
+      (qA 4294967296 0 627 139 true (ps := List.drop 13 qC) (by decide) TreeCert_1_0_0_140_87153
+      (qA 4294967296 0 627 163 true (ps := List.drop 14 qC) (by decide) TreeCert_1_0_0_164_102201
+      (qA 4294967296 0 627 179 true (ps := List.drop 15 qC) (by decide) TreeCert_1_0_0_180_112233
+      (qA 4294967296 0 627 193 true (ps := List.drop 16 qC) (by decide) TreeCert_1_0_0_194_121011
+      (qA 4294967296 0 627 211 true (ps := List.drop 17 qC) (by decide) TreeCert_1_0_0_212_132297
+      (qA 4294967296 0 627 227 true (ps := List.drop 18 qC) (by decide) TreeCert_1_0_0_228_142329
+      (qA 4294967296 0 627 233 true (ps := List.drop 19 qC) (by decide) TreeCert_1_0_0_234_146091
+      (qA 4294967296 0 627 241 true (ps := List.drop 20 qC) (by decide) TreeCert_1_0_0_242_151107
+      (qA 4294967296 0 627 251 true (ps := List.drop 21 qC) (by decide) TreeCert_1_0_0_252_157377
+      (qA 4294967296 0 627 257 true (ps := List.drop 22 qC) (by decide) TreeCert_1_0_0_258_161139
+      (qA 4294967296 0 627 281 true (ps := List.drop 23 qC) (by decide) TreeCert_1_0_0_282_176187
+      (qA 4294967296 0 627 283 true (ps := List.drop 24 qC) (by decide) TreeCert_1_0_0_284_177441
+      (qA 4294967296 0 627 289 true (ps := List.drop 25 qC) (by decide) TreeCert_1_0_0_290_181203
+      (qA 4294967296 0 627 307 true (ps := List.drop 26 qC) (by decide) TreeCert_1_0_0_308_192489
+      (qA 4294967296 0 627 313 true (ps := List.drop 27 qC) (by decide) TreeCert_1_0_0_314_196251
+      (qA 4294967296 0 627 323 true (ps := List.drop 28 qC) (by decide) TreeCert_1_0_0_324_202521
+      (qA 4294967296 0 627 331 true (ps := List.drop 29 qC) (by decide) TreeCert_1_0_0_332_207537
+      (qA 4294967296 0 627 337 true (ps := List.drop 30 qC) (by decide) TreeCert_1_0_0_338_211299
+      (qA 4294967296 0 627 347 true (ps := List.drop 31 qC) (by decide) TreeCert_1_0_0_348_217569
+      (qA 4294967296 0 627 353 true (ps := List.drop 32 qC) (by decide) TreeCert_1_0_0_354_221331
+      (qA 4294967296 0 627 361 true (ps := List.drop 33 qC) (by decide) TreeCert_1_0_0_362_226347
+      (qA 4294967296 0 627 379 true (ps := List.drop 34 qC) (by decide) TreeCert_1_0_0_380_237633
+      (qA 4294967296 0 627 401 true (ps := List.drop 35 qC) (by decide) TreeCert_1_0_0_402_251427
+      (qA 4294967296 0 627 409 true (ps := List.drop 36 qC) (by decide) TreeCert_1_0_0_410_256443
+      (qA 4294967296 0 627 419 true (ps := List.drop 37 qC) (by decide) TreeCert_1_0_0_420_262713
+      (qA 4294967296 0 627 433 true (ps := List.drop 38 qC) (by decide) TreeCert_1_0_0_434_271491
+      (qA 4294967296 0 627 443 true (ps := List.drop 39 qC) (by decide) TreeCert_1_0_0_444_277761
+      (qA 4294967296 0 627 449 true (ps := List.drop 40 qC) (by decide) TreeCert_1_0_0_450_281523
+      (qA 4294967296 0 627 457 true (ps := List.drop 41 qC) (by decide) TreeCert_1_0_0_458_286539
+      (qA 4294967296 0 627 467 true (ps := List.drop 42 qC) (by decide) TreeCert_1_0_0_468_292809
+      (qA 4294967296 0 627 491 true (ps := List.drop 43 qC) (by decide) TreeCert_1_0_0_492_307857
+      (qA 4294967296 0 627 499 true (ps := List.drop 44 qC) (by decide) TreeCert_1_0_0_500_312873
+      (qA 4294967296 0 627 521 true (ps := List.drop 45 qC) (by decide) TreeCert_1_0_0_522_326667
+      (qA 4294967296 0 627 523 true (ps := List.drop 46 qC) (by decide) TreeCert_1_0_0_524_327921
+      (qA 4294967296 0 627 529 true (ps := List.drop 47 qC) (by decide) TreeCert_1_0_0_530_331683
+      (qA 4294967296 0 627 547 true (ps := List.drop 48 qC) (by decide) TreeCert_1_0_0_548_342969
+      (qA 4294967296 0 627 563 true (ps := List.drop 49 qC) (by decide) TreeCert_1_0_0_564_353001
+      (qA 4294967296 0 627 569 true (ps := List.drop 50 qC) (by decide) TreeCert_1_0_0_570_356763
+      (qA 4294967296 0 627 571 true (ps := List.drop 51 qC) (by decide) TreeCert_1_0_0_572_358017
+      (qA 4294967296 0 627 577 true (ps := List.drop 52 qC) (by decide) TreeCert_1_0_0_578_361779
+      (qA 4294967296 0 627 587 true (ps := List.drop 53 qC) (by decide) TreeCert_1_0_0_588_368049
+      (qA 4294967296 0 627 593 true (ps := List.drop 54 qC) (by decide) TreeCert_1_0_0_594_371811
+      (qA 4294967296 0 627 601 true (ps := List.drop 55 qC) (by decide) TreeCert_1_0_0_602_376827
+      (qA 4294967296 0 627 617 true (ps := List.drop 56 qC) (by decide) TreeCert_1_0_0_618_386859
+      (qA 4294967296 0 627 619 true (ps := List.drop 57 qC) (by decide) TreeCert_1_0_0_620_388113
+      (qA 4294967296 0 627 641 true (ps := List.drop 58 qC) (by decide) TreeCert_1_0_0_642_401907
+      (qA 4294967296 0 627 643 true (ps := List.drop 59 qC) (by decide) TreeCert_1_0_0_644_403161
+      (qA 4294967296 0 627 659 true (ps := List.drop 60 qC) (by decide) TreeCert_1_0_0_660_413193
+      (qA 4294967296 0 627 667 true (ps := List.drop 61 qC) (by decide) TreeCert_1_0_0_668_418209
+      (qA 4294967296 0 627 673 true (ps := List.drop 62 qC) (by decide) TreeCert_1_0_0_674_421971
+      (qA 4294967296 0 627 683 true (ps := List.drop 63 qC) (by decide) TreeCert_1_0_0_684_428241
+      (qA 4294967296 0 627 691 true (ps := List.drop 64 qC) (by decide) TreeCert_1_0_0_692_433257
+      (qA 4294967296 0 627 697 true (ps := List.drop 65 qC) (by decide) TreeCert_1_0_0_698_437019
+      (qA 4294967296 0 627 713 true (ps := List.drop 66 qC) (by decide) TreeCert_1_0_0_714_447051
+      (qA 4294967296 0 627 731 true (ps := List.drop 67 qC) (by decide) TreeCert_1_0_0_732_458337
+      (qA 4294967296 0 627 739 true (ps := List.drop 68 qC) (by decide) TreeCert_1_0_0_740_463353
+      (qA 4294967296 0 627 761 true (ps := List.drop 69 qC) (by decide) TreeCert_1_0_0_762_477147
+      (qA 4294967296 0 627 769 true (ps := List.drop 70 qC) (by decide) TreeCert_1_0_0_770_482163
+      (qA 4294967296 0 627 779 true (ps := List.drop 71 qC) (by decide) TreeCert_1_0_0_780_488433
+      (qA 4294967296 0 627 787 true (ps := List.drop 72 qC) (by decide) TreeCert_1_0_0_788_493449
+      (qA 4294967296 0 627 809 true (ps := List.drop 73 qC) (by decide) TreeCert_1_0_0_810_507243
+      (qA 4294967296 0 627 811 true (ps := List.drop 74 qC) (by decide) TreeCert_1_0_0_812_508497
+      (qA 4294967296 0 627 817 true (ps := List.drop 75 qC) (by decide) TreeCert_1_0_0_818_512259
+      (qA 4294967296 0 627 827 true (ps := List.drop 76 qC) (by decide) TreeCert_1_0_0_828_518529
+      (qA 4294967296 0 627 841 true (ps := List.drop 77 qC) (by decide) TreeCert_1_0_0_842_527307
+      (qA 4294967296 0 627 851 true (ps := List.drop 78 qC) (by decide) TreeCert_1_0_0_852_533577
+      (qA 4294967296 0 627 857 true (ps := List.drop 79 qC) (by decide) TreeCert_1_0_0_858_537339
+      (qA 4294967296 0 627 859 true (ps := List.drop 80 qC) (by decide) TreeCert_1_0_0_860_538593
+      (qA 4294967296 0 627 881 true (ps := List.drop 81 qC) (by decide) TreeCert_1_0_0_882_552387
+      (qA 4294967296 0 627 883 true (ps := List.drop 82 qC) (by decide) TreeCert_1_0_0_884_553641
+      (qA 4294967296 0 627 899 true (ps := List.drop 83 qC) (by decide) TreeCert_1_0_0_900_563673
+      (qA 4294967296 0 627 907 true (ps := List.drop 84 qC) (by decide) TreeCert_1_0_0_908_568689
+      (qA 4294967296 0 627 929 true (ps := List.drop 85 qC) (by decide) TreeCert_1_0_0_930_582483
+      (qA 4294967296 0 627 937 true (ps := List.drop 86 qC) (by decide) TreeCert_1_0_0_938_587499
+      (qA 4294967296 0 627 947 true (ps := List.drop 87 qC) (by decide) TreeCert_1_0_0_948_593769
+      (qA 4294967296 0 627 953 true (ps := List.drop 88 qC) (by decide) TreeCert_1_0_0_954_597531
+      (qA 4294967296 0 627 961 true (ps := List.drop 89 qC) (by decide) TreeCert_1_0_0_962_602547
+      (qA 4294967296 0 627 971 true (ps := List.drop 90 qC) (by decide) TreeCert_1_0_0_972_608817
+      (qA 4294967296 0 627 977 true (ps := List.drop 91 qC) (by decide) TreeCert_1_0_0_978_612579
+      (qA 4294967296 0 627 1003 true (ps := List.drop 92 qC) (by decide) TreeCert_1_0_0_1004_628881
+      (qA 4294967296 0 627 1009 true (ps := List.drop 93 qC) (by decide) TreeCert_1_0_0_1010_632643
+      (qA 4294967296 0 627 1019 true (ps := List.drop 94 qC) (by decide) TreeCert_1_0_0_1020_638913
+      (qA 4294967296 0 627 1033 true (ps := List.drop 95 qC) (by decide) TreeCert_1_0_0_1034_647691
+      (qA 4294967296 0 627 1049 true (ps := List.drop 96 qC) (by decide) TreeCert_1_0_0_1050_657723
+      (qA 4294967296 0 627 1051 true (ps := List.drop 97 qC) (by decide) TreeCert_1_0_0_1052_658977
+      (qA 4294967296 0 627 1073 true (ps := List.drop 98 qC) (by decide) TreeCert_1_0_0_1074_672771
+      (qA 4294967296 0 627 1081 true (ps := List.drop 99 qC) (by decide) TreeCert_1_0_0_1082_677787
+      (qA 4294967296 0 627 1091 true (ps := List.drop 100 qC) (by decide) TreeCert_1_0_0_1092_684057
+      (qA 4294967296 0 627 1097 true (ps := List.drop 101 qC) (by decide) TreeCert_1_0_0_1098_687819
+      (qA 4294967296 0 627 1121 true (ps := List.drop 102 qC) (by decide) TreeCert_1_0_0_1122_702867
+      (qA 4294967296 0 627 1123 true (ps := List.drop 103 qC) (by decide) TreeCert_1_0_0_1124_704121
+      (qA 4294967296 0 627 1129 true (ps := List.drop 104 qC) (by decide) TreeCert_1_0_0_1130_707883
+      (qA 4294967296 0 627 1139 true (ps := List.drop 105 qC) (by decide) TreeCert_1_0_0_1140_714153
+      (qA 4294967296 0 627 1147 true (ps := List.drop 106 qC) (by decide) TreeCert_1_0_0_1148_719169
+      (qA 4294967296 0 627 1153 true (ps := List.drop 107 qC) (by decide) TreeCert_1_0_0_1154_722931
+      (qA 4294967296 0 627 1163 true (ps := List.drop 108 qC) (by decide) TreeCert_1_0_0_1164_729201
+      (qA 4294967296 0 627 1171 true (ps := List.drop 109 qC) (by decide) TreeCert_1_0_0_1172_734217
+      (qA 4294967296 0 627 1187 true (ps := List.drop 110 qC) (by decide) TreeCert_1_0_0_1188_744249
+      (qA 4294967296 0 627 1193 true (ps := List.drop 111 qC) (by decide) TreeCert_1_0_0_1194_748011
+      (qA 4294967296 0 627 1201 true (ps := List.drop 112 qC) (by decide) TreeCert_1_0_0_1202_753027
+      (qA 4294967296 0 627 1217 true (ps := List.drop 113 qC) (by decide) TreeCert_1_0_0_1218_763059
+      (qA 4294967296 0 627 1219 true (ps := List.drop 114 qC) (by decide) TreeCert_1_0_0_1220_764313
+      (qA 4294967296 0 627 1241 true (ps := List.drop 115 qC) (by decide) TreeCert_1_0_0_1242_778107
+      (qA 4294967296 0 627 1249 true (ps := List.drop 116 qC) (by decide) TreeCert_1_0_0_1250_783123
+      (qA 4294967296 0 627 1259 true (ps := List.drop 117 qC) (by decide) TreeCert_1_0_0_1260_789393
+      (qA 4294967296 0 627 1273 true (ps := List.drop 118 qC) (by decide) TreeCert_1_0_0_1274_798171
+      (qA 4294967296 0 627 1283 true (ps := List.drop 119 qC) (by decide) TreeCert_1_0_0_1284_804441
+      (qA 4294967296 0 627 1289 true (ps := List.drop 120 qC) (by decide) TreeCert_1_0_0_1290_808203
+      (qA 4294967296 0 627 1291 true (ps := List.drop 121 qC) (by decide) TreeCert_1_0_0_1292_809457
+      (qA 4294967296 0 627 1297 true (ps := List.drop 122 qC) (by decide) TreeCert_1_0_0_1298_813219
+      (qA 4294967296 0 627 1307 true (ps := List.drop 123 qC) (by decide) TreeCert_1_0_0_1308_819489
+      (qA 4294967296 0 627 1321 true (ps := List.drop 124 qC) (by decide) TreeCert_1_0_0_1322_828267
+      (qA 4294967296 0 627 1361 true (ps := List.drop 125 qC) (by decide) TreeCert_1_0_0_1362_853347
+      (qA 4294967296 0 627 1363 true (ps := List.drop 126 qC) (by decide) TreeCert_1_0_0_1364_854601
+      (qA 4294967296 0 627 1369 true (ps := List.drop 127 qC) (by decide) TreeCert_1_0_0_1370_858363
+      (qA 4294967296 0 627 1387 true (ps := List.drop 128 qC) (by decide) TreeCert_1_0_0_1388_869649
+      (qA 4294967296 0 627 1403 true (ps := List.drop 129 qC) (by decide) TreeCert_1_0_0_1404_879681
+      (qA 4294967296 0 627 1409 true (ps := List.drop 130 qC) (by decide) TreeCert_1_0_0_1410_883443
+      (qA 4294967296 0 627 1411 true (ps := List.drop 131 qC) (by decide) TreeCert_1_0_0_1412_884697
+      (qA 4294967296 0 627 1427 true (ps := List.drop 132 qC) (by decide) TreeCert_1_0_0_1428_894729
+      (qA 4294967296 0 627 1433 true (ps := List.drop 133 qC) (by decide) TreeCert_1_0_0_1434_898491
+      (qA 4294967296 0 627 1451 true (ps := List.drop 134 qC) (by decide) TreeCert_1_0_0_1452_909777
+      (qA 4294967296 0 627 1457 true (ps := List.drop 135 qC) (by decide) TreeCert_1_0_0_1458_913539
+      (qA 4294967296 0 627 1459 true (ps := List.drop 136 qC) (by decide) TreeCert_1_0_0_1460_914793
+      (qA 4294967296 0 627 1481 true (ps := List.drop 137 qC) (by decide) TreeCert_1_0_0_1482_928587
+      (qA 4294967296 0 627 1483 true (ps := List.drop 138 qC) (by decide) TreeCert_1_0_0_1484_929841
+      (qA 4294967296 0 627 1489 true (ps := List.drop 139 qC) (by decide) TreeCert_1_0_0_1490_933603
+      (qA 4294967296 0 627 1499 true (ps := List.drop 140 qC) (by decide) TreeCert_1_0_0_1500_939873
+      (qA 4294967296 0 627 1513 true (ps := List.drop 141 qC) (by decide) TreeCert_1_0_0_1514_948651
+      (qA 4294967296 0 627 1523 true (ps := List.drop 142 qC) (by decide) TreeCert_1_0_0_1524_954921
+      (qA 4294967296 0 627 1531 true (ps := List.drop 143 qC) (by decide) TreeCert_1_0_0_1532_959937
+      (qA 4294967296 0 627 1537 true (ps := List.drop 144 qC) (by decide) TreeCert_1_0_0_1538_963699
+      (qA 4294967296 0 627 1553 true (ps := List.drop 145 qC) (by decide) TreeCert_1_0_0_1554_973731
+      (qA 4294967296 0 627 1571 true (ps := List.drop 146 qC) (by decide) TreeCert_1_0_0_1572_985017
+      (qA 4294967296 0 627 1577 true (ps := List.drop 147 qC) (by decide) TreeCert_1_0_0_1578_988779
+      (qA 4294967296 0 627 1579 true (ps := List.drop 148 qC) (by decide) TreeCert_1_0_0_1580_990033
+      (qA 4294967296 0 627 1601 true (ps := List.drop 149 qC) (by decide) TreeCert_1_0_0_1602_1003827
+      (qA 4294967296 0 627 1609 true (ps := List.drop 150 qC) (by decide) TreeCert_1_0_0_1610_1008843
+      (qA 4294967296 0 627 1619 true (ps := List.drop 151 qC) (by decide) TreeCert_1_0_0_1620_1015113
+      (qA 4294967296 0 627 1627 true (ps := List.drop 152 qC) (by decide) TreeCert_1_0_0_1628_1020129
+      (qA 4294967296 0 627 1633 true (ps := List.drop 153 qC) (by decide) TreeCert_1_0_0_1634_1023891
+      (qA 4294967296 0 627 1643 true (ps := List.drop 154 qC) (by decide) TreeCert_1_0_0_1644_1030161
+      (qA 4294967296 0 627 1649 true (ps := List.drop 155 qC) (by decide) TreeCert_1_0_0_1650_1033923
+      (qA 4294967296 0 627 1657 true (ps := List.drop 156 qC) (by decide) TreeCert_1_0_0_1658_1038939
+      (qA 4294967296 0 627 1667 true (ps := List.drop 157 qC) (by decide) TreeCert_1_0_0_1668_1045209
+      (qA 4294967296 0 627 1681 true (ps := List.drop 158 qC) (by decide) TreeCert_1_0_0_1682_1053987
+      (qA 4294967296 0 627 1691 true (ps := List.drop 159 qC) (by decide) TreeCert_1_0_0_1692_1060257
+      (qA 4294967296 0 627 1697 true (ps := List.drop 160 qC) (by decide) TreeCert_1_0_0_1698_1064019
+      (qA 4294967296 0 627 1699 true (ps := List.drop 161 qC) (by decide) TreeCert_1_0_0_1700_1065273
+      (qA 4294967296 0 627 1721 true (ps := List.drop 162 qC) (by decide) TreeCert_1_0_0_1722_1079067
+      (qA 4294967296 0 627 1723 true (ps := List.drop 163 qC) (by decide) TreeCert_1_0_0_1724_1080321
+      (qA 4294967296 0 627 1739 true (ps := List.drop 164 qC) (by decide) TreeCert_1_0_0_1740_1090353
+      (qA 4294967296 0 627 1747 true (ps := List.drop 165 qC) (by decide) TreeCert_1_0_0_1748_1095369
+      (qA 4294967296 0 627 1753 true (ps := List.drop 166 qC) (by decide) TreeCert_1_0_0_1754_1099131
+      (qA 4294967296 0 627 1763 true (ps := List.drop 167 qC) (by decide) TreeCert_1_0_0_1764_1105401
+      (qA 4294967296 0 627 1769 true (ps := List.drop 168 qC) (by decide) TreeCert_1_0_0_1770_1109163
+      (qA 4294967296 0 627 1777 true (ps := List.drop 169 qC) (by decide) TreeCert_1_0_0_1778_1114179
+      (qA 4294967296 0 627 1787 true (ps := List.drop 170 qC) (by decide) TreeCert_1_0_0_1788_1120449
+      (qA 4294967296 0 627 1801 true (ps := List.drop 171 qC) (by decide) TreeCert_1_0_0_1802_1129227
+      (qA 4294967296 0 627 1811 true (ps := List.drop 172 qC) (by decide) TreeCert_1_0_0_1812_1135497
+      (qA 4294967296 0 627 1817 true (ps := List.drop 173 qC) (by decide) TreeCert_1_0_0_1818_1139259
+      (qA 4294967296 0 627 1819 true (ps := List.drop 174 qC) (by decide) TreeCert_1_0_0_1820_1140513
+      (qA 4294967296 0 627 1843 true (ps := List.drop 175 qC) (by decide) TreeCert_1_0_0_1844_1155561
+      (qA 4294967296 0 627 1849 true (ps := List.drop 176 qC) (by decide) TreeCert_1_0_0_1850_1159323
+      (qA 4294967296 0 627 1867 true (ps := List.drop 177 qC) (by decide) TreeCert_1_0_0_1868_1170609
+      (qA 4294967296 0 627 1873 true (ps := List.drop 178 qC) (by decide) TreeCert_1_0_0_1874_1174371
+      (qA 4294967296 0 627 1889 true (ps := List.drop 179 qC) (by decide) TreeCert_1_0_0_1890_1184403
+      (qA 4294967296 0 627 1891 true (ps := List.drop 180 qC) (by decide) TreeCert_1_0_0_1892_1185657
+      (qA 4294967296 0 627 1907 true (ps := List.drop 181 qC) (by decide) TreeCert_1_0_0_1908_1195689
+      (qA 4294967296 0 627 1913 true (ps := List.drop 182 qC) (by decide) TreeCert_1_0_0_1914_1199451
+      (qA 4294967296 0 627 1921 true (ps := List.drop 183 qC) (by decide) TreeCert_1_0_0_1922_1204467
+      (qA 4294967296 0 627 1931 true (ps := List.drop 184 qC) (by decide) TreeCert_1_0_0_1932_1210737
+      (qA 4294967296 0 627 1961 true (ps := List.drop 185 qC) (by decide) TreeCert_1_0_0_1962_1229547
+      (qA 4294967296 0 627 1979 true (ps := List.drop 186 qC) (by decide) TreeCert_1_0_0_1980_1240833
+      (qA 4294967296 0 627 1987 true (ps := List.drop 187 qC) (by decide) TreeCert_1_0_0_1988_1245849
+      (qA 4294967296 0 627 1993 true (ps := List.drop 188 qC) (by decide) TreeCert_1_0_0_1994_1249611
+      (qA 4294967296 0 627 2003 true (ps := List.drop 189 qC) (by decide) TreeCert_1_0_0_2004_1255881
+      (qA 4294967296 0 627 2011 true (ps := List.drop 190 qC) (by decide) TreeCert_1_0_0_2012_1260897
+      (qA 4294967296 0 627 2017 true (ps := List.drop 191 qC) (by decide) TreeCert_1_0_0_2018_1264659
+      (qA 4294967296 0 627 2027 true (ps := List.drop 192 qC) (by decide) TreeCert_1_0_0_2028_1270929
+      (qA 4294967296 0 627 2033 true (ps := List.drop 193 qC) (by decide) TreeCert_1_0_0_2034_1274691
+      (qA 4294967296 0 627 2059 true (ps := List.drop 194 qC) (by decide) TreeCert_1_0_0_2060_1290993
+      (qA 4294967296 0 627 2081 true (ps := List.drop 195 qC) (by decide) TreeCert_1_0_0_2082_1304787
+      (qA 4294967296 0 627 2083 true (ps := List.drop 196 qC) (by decide) TreeCert_1_0_0_2084_1306041
+      (qA 4294967296 0 627 2089 true (ps := List.drop 197 qC) (by decide) TreeCert_1_0_0_2090_1309803
+      (qA 4294967296 0 627 2099 true (ps := List.drop 198 qC) (by decide) TreeCert_1_0_0_2100_1316073
+      (qA 4294967296 0 627 2113 true (ps := List.drop 199 qC) (by decide) TreeCert_1_0_0_2114_1324851
+      (qA 4294967296 0 627 2129 true (ps := List.drop 200 qC) (by decide) TreeCert_1_0_0_2130_1334883
+      (qA 4294967296 0 627 2131 true (ps := List.drop 201 qC) (by decide) TreeCert_1_0_0_2132_1336137
+      (qA 4294967296 0 627 2137 true (ps := List.drop 202 qC) (by decide) TreeCert_1_0_0_2138_1339899
+      (qA 4294967296 0 627 2147 true (ps := List.drop 203 qC) (by decide) TreeCert_1_0_0_2148_1346169
+      (qA 4294967296 0 627 2153 true (ps := List.drop 204 qC) (by decide) TreeCert_1_0_0_2154_1349931
+      (qA 4294967296 0 627 2161 true (ps := List.drop 205 qC) (by decide) TreeCert_1_0_0_2162_1354947
+      (qA 4294967296 0 627 2179 true (ps := List.drop 206 qC) (by decide) TreeCert_1_0_0_2180_1366233
+      (qA 4294967296 0 627 2201 true (ps := List.drop 207 qC) (by decide) TreeCert_1_0_0_2202_1380027
+      (qA 4294967296 0 627 2203 true (ps := List.drop 208 qC) (by decide) TreeCert_1_0_0_2204_1381281
+      (qA 4294967296 0 627 2209 true (ps := List.drop 209 qC) (by decide) TreeCert_1_0_0_2210_1385043
+      (qA 4294967296 0 627 2227 true (ps := List.drop 210 qC) (by decide) TreeCert_1_0_0_2228_1396329
+      (qA 4294967296 0 627 2243 true (ps := List.drop 211 qC) (by decide) TreeCert_1_0_0_2244_1406361
+      (qA 4294967296 0 627 2251 true (ps := List.drop 212 qC) (by decide) TreeCert_1_0_0_2252_1411377
+      (qA 4294967296 0 627 2257 true (ps := List.drop 213 qC) (by decide) TreeCert_1_0_0_2258_1415139
+      (qA 4294967296 0 627 2267 true (ps := List.drop 214 qC) (by decide) TreeCert_1_0_0_2268_1421409
+      (qA 4294967296 0 627 2273 true (ps := List.drop 215 qC) (by decide) TreeCert_1_0_0_2274_1425171
+      (qA 4294967296 0 627 2281 true (ps := List.drop 216 qC) (by decide) TreeCert_1_0_0_2282_1430187
+      (qA 4294967296 0 627 2291 true (ps := List.drop 217 qC) (by decide) TreeCert_1_0_0_2292_1436457
+      (qA 4294967296 0 627 2297 true (ps := List.drop 218 qC) (by decide) TreeCert_1_0_0_2298_1440219
+      (qA 4294967296 0 627 2323 true (ps := List.drop 219 qC) (by decide) TreeCert_1_0_0_2324_1456521
+      (qA 4294967296 0 627 2329 true (ps := List.drop 220 qC) (by decide) TreeCert_1_0_0_2330_1460283
+      (qA 4294967296 0 627 2339 true (ps := List.drop 221 qC) (by decide) TreeCert_1_0_0_2340_1466553
+      (qA 4294967296 0 627 2347 true (ps := List.drop 222 qC) (by decide) TreeCert_1_0_0_2348_1471569
+      (qA 4294967296 0 627 2363 true (ps := List.drop 223 qC) (by decide) TreeCert_1_0_0_2364_1481601
+      (qA 4294967296 0 627 2369 true (ps := List.drop 224 qC) (by decide) TreeCert_1_0_0_2370_1485363
+      (qA 4294967296 0 627 2371 true (ps := List.drop 225 qC) (by decide) TreeCert_1_0_0_2372_1486617
+      (qA 4294967296 0 627 2377 true (ps := List.drop 226 qC) (by decide) TreeCert_1_0_0_2378_1490379
+      (qA 4294967296 0 627 2393 true (ps := List.drop 227 qC) (by decide) TreeCert_1_0_0_2394_1500411
+      (qA 4294967296 0 627 2411 true (ps := List.drop 228 qC) (by decide) TreeCert_1_0_0_2412_1511697
+      (qA 4294967296 0 627 2417 true (ps := List.drop 229 qC) (by decide) TreeCert_1_0_0_2418_1515459
+      (qA 4294967296 0 627 2419 true (ps := List.drop 230 qC) (by decide) TreeCert_1_0_0_2420_1516713
+      (qA 4294967296 0 627 2441 true (ps := List.drop 231 qC) (by decide) TreeCert_1_0_0_2442_1530507
+      (qA 4294967296 0 627 2449 true (ps := List.drop 232 qC) (by decide) TreeCert_1_0_0_2450_1535523
+      (qA 4294967296 0 627 2459 true (ps := List.drop 233 qC) (by decide) TreeCert_1_0_0_2460_1541793
+      (qA 4294967296 0 627 2467 true (ps := List.drop 234 qC) (by decide) TreeCert_1_0_0_2468_1546809
+      (qA 4294967296 0 627 2473 true (ps := List.drop 235 qC) (by decide) TreeCert_1_0_0_2474_1550571
+      (qA 4294967296 0 627 2489 true (ps := List.drop 236 qC) (by decide) TreeCert_1_0_0_2490_1560603
+      (qA 4294967296 0 627 2491 true (ps := List.drop 237 qC) (by decide) TreeCert_1_0_0_2492_1561857
+      (qA 4294967296 0 627 2507 true (ps := List.drop 238 qC) (by decide) TreeCert_1_0_0_2508_1571889
+      (qA 4294967296 0 627 2521 true (ps := List.drop 239 qC) (by decide) TreeCert_1_0_0_2522_1580667
+      (qA 4294967296 0 627 2531 true (ps := List.drop 240 qC) (by decide) TreeCert_1_0_0_2532_1586937
+      (qA 4294967296 0 627 2537 true (ps := List.drop 241 qC) (by decide) TreeCert_1_0_0_2538_1590699
+      (qA 4294967296 0 627 2539 true (ps := List.drop 242 qC) (by decide) TreeCert_1_0_0_2540_1591953
+      (qA 4294967296 0 627 2579 true (ps := List.drop 243 qC) (by decide) TreeCert_1_0_0_2580_1617033
+      (qA 4294967296 0 627 2593 true (ps := List.drop 244 qC) (by decide) TreeCert_1_0_0_2594_1625811
+      (qA 4294967296 0 627 2603 true (ps := List.drop 245 qC) (by decide) TreeCert_1_0_0_2604_1632081
+      (qA 4294967296 0 627 2609 true (ps := List.drop 246 qC) (by decide) TreeCert_1_0_0_2610_1635843
+      (qA 4294967296 0 627 2617 true (ps := List.drop 247 qC) (by decide) TreeCert_1_0_0_2618_1640859
       rfl)))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))
 
 set_option maxRecDepth 1000000 in
@@ -4454,59 +4454,59 @@ set_option maxHeartbeats 0 in
 abbrev TreeCert_1_0_1_500_16467 : tree 4294967296 true (leaf 4294967296) 1 500 16467 = true := by
   decide +kernel
 
-def Children_1_0_2_12_33 : List Nat := [17, 19, 41, 43, 59, 67, 73, 83, 89, 97, 107, 113, 131, 137, 139, 163, 179, 193, 211, 227, 233, 241, 251, 257, 281, 283, 289, 307, 313, 323, 331, 337, 347, 353, 361, 379, 401, 409, 419, 433, 443, 449, 457, 467, 491, 499]
+def qD : List Nat := [17, 19, 41, 43, 59, 67, 73, 83, 89, 97, 107, 113, 131, 137, 139, 163, 179, 193, 211, 227, 233, 241, 251, 257, 281, 283, 289, 307, 313, 323, 331, 337, 347, 353, 361, 379, 401, 409, 419, 433, 443, 449, 457, 467, 491, 499]
 
 set_option maxRecDepth 1000000 in
 set_option maxHeartbeats 0 in
 abbrev TreeCert_1_0_2_12_33 : tree 4294967296 true (leaf 4294967296) 2 12 33 = true := by
-  exact tree_of_records 4294967296 true 1 2 12 33 Children_1_0_2_12_33
+  exact qN 4294967296 true 1 2 12 33 qD
     rfl (by decide +kernel) (by decide +kernel)
-    (all_cons_of_child 4294967296 1 33 17 true (ps := List.drop 1 Children_1_0_2_12_33) (by decide) TreeCert_1_0_1_18_561
-      (all_cons_of_child 4294967296 1 33 19 true (ps := List.drop 2 Children_1_0_2_12_33) (by decide) TreeCert_1_0_1_20_627
-      (all_cons_of_child 4294967296 1 33 41 true (ps := List.drop 3 Children_1_0_2_12_33) (by decide) TreeCert_1_0_1_42_1353
-      (all_cons_of_child 4294967296 1 33 43 true (ps := List.drop 4 Children_1_0_2_12_33) (by decide) TreeCert_1_0_1_44_1419
-      (all_cons_of_child 4294967296 1 33 59 true (ps := List.drop 5 Children_1_0_2_12_33) (by decide) TreeCert_1_0_1_60_1947
-      (all_cons_of_child 4294967296 1 33 67 true (ps := List.drop 6 Children_1_0_2_12_33) (by decide) TreeCert_1_0_1_68_2211
-      (all_cons_of_child 4294967296 1 33 73 true (ps := List.drop 7 Children_1_0_2_12_33) (by decide) TreeCert_1_0_1_74_2409
-      (all_cons_of_child 4294967296 1 33 83 true (ps := List.drop 8 Children_1_0_2_12_33) (by decide) TreeCert_1_0_1_84_2739
-      (all_cons_of_child 4294967296 1 33 89 true (ps := List.drop 9 Children_1_0_2_12_33) (by decide) TreeCert_1_0_1_90_2937
-      (all_cons_of_child 4294967296 1 33 97 true (ps := List.drop 10 Children_1_0_2_12_33) (by decide) TreeCert_1_0_1_98_3201
-      (all_cons_of_child 4294967296 1 33 107 true (ps := List.drop 11 Children_1_0_2_12_33) (by decide) TreeCert_1_0_1_108_3531
-      (all_cons_of_child 4294967296 1 33 113 true (ps := List.drop 12 Children_1_0_2_12_33) (by decide) TreeCert_1_0_1_114_3729
-      (all_cons_of_child 4294967296 1 33 131 true (ps := List.drop 13 Children_1_0_2_12_33) (by decide) TreeCert_1_0_1_132_4323
-      (all_cons_of_child 4294967296 1 33 137 true (ps := List.drop 14 Children_1_0_2_12_33) (by decide) TreeCert_1_0_1_138_4521
-      (all_cons_of_child 4294967296 1 33 139 true (ps := List.drop 15 Children_1_0_2_12_33) (by decide) TreeCert_1_0_1_140_4587
-      (all_cons_of_child 4294967296 1 33 163 true (ps := List.drop 16 Children_1_0_2_12_33) (by decide) TreeCert_1_0_1_164_5379
-      (all_cons_of_child 4294967296 1 33 179 true (ps := List.drop 17 Children_1_0_2_12_33) (by decide) TreeCert_1_0_1_180_5907
-      (all_cons_of_child 4294967296 1 33 193 true (ps := List.drop 18 Children_1_0_2_12_33) (by decide) TreeCert_1_0_1_194_6369
-      (all_cons_of_child 4294967296 1 33 211 true (ps := List.drop 19 Children_1_0_2_12_33) (by decide) TreeCert_1_0_1_212_6963
-      (all_cons_of_child 4294967296 1 33 227 true (ps := List.drop 20 Children_1_0_2_12_33) (by decide) TreeCert_1_0_1_228_7491
-      (all_cons_of_child 4294967296 1 33 233 true (ps := List.drop 21 Children_1_0_2_12_33) (by decide) TreeCert_1_0_1_234_7689
-      (all_cons_of_child 4294967296 1 33 241 true (ps := List.drop 22 Children_1_0_2_12_33) (by decide) TreeCert_1_0_1_242_7953
-      (all_cons_of_child 4294967296 1 33 251 true (ps := List.drop 23 Children_1_0_2_12_33) (by decide) TreeCert_1_0_1_252_8283
-      (all_cons_of_child 4294967296 1 33 257 true (ps := List.drop 24 Children_1_0_2_12_33) (by decide) TreeCert_1_0_1_258_8481
-      (all_cons_of_child 4294967296 1 33 281 true (ps := List.drop 25 Children_1_0_2_12_33) (by decide) TreeCert_1_0_1_282_9273
-      (all_cons_of_child 4294967296 1 33 283 true (ps := List.drop 26 Children_1_0_2_12_33) (by decide) TreeCert_1_0_1_284_9339
-      (all_cons_of_child 4294967296 1 33 289 true (ps := List.drop 27 Children_1_0_2_12_33) (by decide) TreeCert_1_0_1_290_9537
-      (all_cons_of_child 4294967296 1 33 307 true (ps := List.drop 28 Children_1_0_2_12_33) (by decide) TreeCert_1_0_1_308_10131
-      (all_cons_of_child 4294967296 1 33 313 true (ps := List.drop 29 Children_1_0_2_12_33) (by decide) TreeCert_1_0_1_314_10329
-      (all_cons_of_child 4294967296 1 33 323 true (ps := List.drop 30 Children_1_0_2_12_33) (by decide) TreeCert_1_0_1_324_10659
-      (all_cons_of_child 4294967296 1 33 331 true (ps := List.drop 31 Children_1_0_2_12_33) (by decide) TreeCert_1_0_1_332_10923
-      (all_cons_of_child 4294967296 1 33 337 true (ps := List.drop 32 Children_1_0_2_12_33) (by decide) TreeCert_1_0_1_338_11121
-      (all_cons_of_child 4294967296 1 33 347 true (ps := List.drop 33 Children_1_0_2_12_33) (by decide) TreeCert_1_0_1_348_11451
-      (all_cons_of_child 4294967296 1 33 353 true (ps := List.drop 34 Children_1_0_2_12_33) (by decide) TreeCert_1_0_1_354_11649
-      (all_cons_of_child 4294967296 1 33 361 true (ps := List.drop 35 Children_1_0_2_12_33) (by decide) TreeCert_1_0_1_362_11913
-      (all_cons_of_child 4294967296 1 33 379 true (ps := List.drop 36 Children_1_0_2_12_33) (by decide) TreeCert_1_0_1_380_12507
-      (all_cons_of_child 4294967296 1 33 401 true (ps := List.drop 37 Children_1_0_2_12_33) (by decide) TreeCert_1_0_1_402_13233
-      (all_cons_of_child 4294967296 1 33 409 true (ps := List.drop 38 Children_1_0_2_12_33) (by decide) TreeCert_1_0_1_410_13497
-      (all_cons_of_child 4294967296 1 33 419 true (ps := List.drop 39 Children_1_0_2_12_33) (by decide) TreeCert_1_0_1_420_13827
-      (all_cons_of_child 4294967296 1 33 433 true (ps := List.drop 40 Children_1_0_2_12_33) (by decide) TreeCert_1_0_1_434_14289
-      (all_cons_of_child 4294967296 1 33 443 true (ps := List.drop 41 Children_1_0_2_12_33) (by decide) TreeCert_1_0_1_444_14619
-      (all_cons_of_child 4294967296 1 33 449 true (ps := List.drop 42 Children_1_0_2_12_33) (by decide) TreeCert_1_0_1_450_14817
-      (all_cons_of_child 4294967296 1 33 457 true (ps := List.drop 43 Children_1_0_2_12_33) (by decide) TreeCert_1_0_1_458_15081
-      (all_cons_of_child 4294967296 1 33 467 true (ps := List.drop 44 Children_1_0_2_12_33) (by decide) TreeCert_1_0_1_468_15411
-      (all_cons_of_child 4294967296 1 33 491 true (ps := List.drop 45 Children_1_0_2_12_33) (by decide) TreeCert_1_0_1_492_16203
-      (all_cons_of_child 4294967296 1 33 499 true (ps := List.drop 46 Children_1_0_2_12_33) (by decide) TreeCert_1_0_1_500_16467
+    (qA 4294967296 1 33 17 true (ps := List.drop 1 qD) (by decide) TreeCert_1_0_1_18_561
+      (qA 4294967296 1 33 19 true (ps := List.drop 2 qD) (by decide) TreeCert_1_0_1_20_627
+      (qA 4294967296 1 33 41 true (ps := List.drop 3 qD) (by decide) TreeCert_1_0_1_42_1353
+      (qA 4294967296 1 33 43 true (ps := List.drop 4 qD) (by decide) TreeCert_1_0_1_44_1419
+      (qA 4294967296 1 33 59 true (ps := List.drop 5 qD) (by decide) TreeCert_1_0_1_60_1947
+      (qA 4294967296 1 33 67 true (ps := List.drop 6 qD) (by decide) TreeCert_1_0_1_68_2211
+      (qA 4294967296 1 33 73 true (ps := List.drop 7 qD) (by decide) TreeCert_1_0_1_74_2409
+      (qA 4294967296 1 33 83 true (ps := List.drop 8 qD) (by decide) TreeCert_1_0_1_84_2739
+      (qA 4294967296 1 33 89 true (ps := List.drop 9 qD) (by decide) TreeCert_1_0_1_90_2937
+      (qA 4294967296 1 33 97 true (ps := List.drop 10 qD) (by decide) TreeCert_1_0_1_98_3201
+      (qA 4294967296 1 33 107 true (ps := List.drop 11 qD) (by decide) TreeCert_1_0_1_108_3531
+      (qA 4294967296 1 33 113 true (ps := List.drop 12 qD) (by decide) TreeCert_1_0_1_114_3729
+      (qA 4294967296 1 33 131 true (ps := List.drop 13 qD) (by decide) TreeCert_1_0_1_132_4323
+      (qA 4294967296 1 33 137 true (ps := List.drop 14 qD) (by decide) TreeCert_1_0_1_138_4521
+      (qA 4294967296 1 33 139 true (ps := List.drop 15 qD) (by decide) TreeCert_1_0_1_140_4587
+      (qA 4294967296 1 33 163 true (ps := List.drop 16 qD) (by decide) TreeCert_1_0_1_164_5379
+      (qA 4294967296 1 33 179 true (ps := List.drop 17 qD) (by decide) TreeCert_1_0_1_180_5907
+      (qA 4294967296 1 33 193 true (ps := List.drop 18 qD) (by decide) TreeCert_1_0_1_194_6369
+      (qA 4294967296 1 33 211 true (ps := List.drop 19 qD) (by decide) TreeCert_1_0_1_212_6963
+      (qA 4294967296 1 33 227 true (ps := List.drop 20 qD) (by decide) TreeCert_1_0_1_228_7491
+      (qA 4294967296 1 33 233 true (ps := List.drop 21 qD) (by decide) TreeCert_1_0_1_234_7689
+      (qA 4294967296 1 33 241 true (ps := List.drop 22 qD) (by decide) TreeCert_1_0_1_242_7953
+      (qA 4294967296 1 33 251 true (ps := List.drop 23 qD) (by decide) TreeCert_1_0_1_252_8283
+      (qA 4294967296 1 33 257 true (ps := List.drop 24 qD) (by decide) TreeCert_1_0_1_258_8481
+      (qA 4294967296 1 33 281 true (ps := List.drop 25 qD) (by decide) TreeCert_1_0_1_282_9273
+      (qA 4294967296 1 33 283 true (ps := List.drop 26 qD) (by decide) TreeCert_1_0_1_284_9339
+      (qA 4294967296 1 33 289 true (ps := List.drop 27 qD) (by decide) TreeCert_1_0_1_290_9537
+      (qA 4294967296 1 33 307 true (ps := List.drop 28 qD) (by decide) TreeCert_1_0_1_308_10131
+      (qA 4294967296 1 33 313 true (ps := List.drop 29 qD) (by decide) TreeCert_1_0_1_314_10329
+      (qA 4294967296 1 33 323 true (ps := List.drop 30 qD) (by decide) TreeCert_1_0_1_324_10659
+      (qA 4294967296 1 33 331 true (ps := List.drop 31 qD) (by decide) TreeCert_1_0_1_332_10923
+      (qA 4294967296 1 33 337 true (ps := List.drop 32 qD) (by decide) TreeCert_1_0_1_338_11121
+      (qA 4294967296 1 33 347 true (ps := List.drop 33 qD) (by decide) TreeCert_1_0_1_348_11451
+      (qA 4294967296 1 33 353 true (ps := List.drop 34 qD) (by decide) TreeCert_1_0_1_354_11649
+      (qA 4294967296 1 33 361 true (ps := List.drop 35 qD) (by decide) TreeCert_1_0_1_362_11913
+      (qA 4294967296 1 33 379 true (ps := List.drop 36 qD) (by decide) TreeCert_1_0_1_380_12507
+      (qA 4294967296 1 33 401 true (ps := List.drop 37 qD) (by decide) TreeCert_1_0_1_402_13233
+      (qA 4294967296 1 33 409 true (ps := List.drop 38 qD) (by decide) TreeCert_1_0_1_410_13497
+      (qA 4294967296 1 33 419 true (ps := List.drop 39 qD) (by decide) TreeCert_1_0_1_420_13827
+      (qA 4294967296 1 33 433 true (ps := List.drop 40 qD) (by decide) TreeCert_1_0_1_434_14289
+      (qA 4294967296 1 33 443 true (ps := List.drop 41 qD) (by decide) TreeCert_1_0_1_444_14619
+      (qA 4294967296 1 33 449 true (ps := List.drop 42 qD) (by decide) TreeCert_1_0_1_450_14817
+      (qA 4294967296 1 33 457 true (ps := List.drop 43 qD) (by decide) TreeCert_1_0_1_458_15081
+      (qA 4294967296 1 33 467 true (ps := List.drop 44 qD) (by decide) TreeCert_1_0_1_468_15411
+      (qA 4294967296 1 33 491 true (ps := List.drop 45 qD) (by decide) TreeCert_1_0_1_492_16203
+      (qA 4294967296 1 33 499 true (ps := List.drop 46 qD) (by decide) TreeCert_1_0_1_500_16467
       rfl))))))))))))))))))))))))))))))))))))))))))))))
 
 set_option maxRecDepth 1000000 in
@@ -4704,52 +4704,52 @@ set_option maxHeartbeats 0 in
 abbrev TreeCert_1_0_1_434_22083 : tree 4294967296 true (leaf 4294967296) 1 434 22083 = true := by
   decide +kernel
 
-def Children_1_0_2_18_51 : List Nat := [19, 41, 43, 59, 67, 73, 83, 89, 97, 107, 113, 131, 137, 139, 163, 179, 193, 211, 227, 233, 241, 251, 257, 281, 283, 289, 307, 313, 323, 331, 337, 347, 353, 361, 379, 401, 409, 419, 433]
+def qE : List Nat := [19, 41, 43, 59, 67, 73, 83, 89, 97, 107, 113, 131, 137, 139, 163, 179, 193, 211, 227, 233, 241, 251, 257, 281, 283, 289, 307, 313, 323, 331, 337, 347, 353, 361, 379, 401, 409, 419, 433]
 
 set_option maxRecDepth 1000000 in
 set_option maxHeartbeats 0 in
 abbrev TreeCert_1_0_2_18_51 : tree 4294967296 true (leaf 4294967296) 2 18 51 = true := by
-  exact tree_of_records 4294967296 true 1 2 18 51 Children_1_0_2_18_51
+  exact qN 4294967296 true 1 2 18 51 qE
     rfl (by decide +kernel) (by decide +kernel)
-    (all_cons_of_child 4294967296 1 51 19 true (ps := List.drop 1 Children_1_0_2_18_51) (by decide) TreeCert_1_0_1_20_969
-      (all_cons_of_child 4294967296 1 51 41 true (ps := List.drop 2 Children_1_0_2_18_51) (by decide) TreeCert_1_0_1_42_2091
-      (all_cons_of_child 4294967296 1 51 43 true (ps := List.drop 3 Children_1_0_2_18_51) (by decide) TreeCert_1_0_1_44_2193
-      (all_cons_of_child 4294967296 1 51 59 true (ps := List.drop 4 Children_1_0_2_18_51) (by decide) TreeCert_1_0_1_60_3009
-      (all_cons_of_child 4294967296 1 51 67 true (ps := List.drop 5 Children_1_0_2_18_51) (by decide) TreeCert_1_0_1_68_3417
-      (all_cons_of_child 4294967296 1 51 73 true (ps := List.drop 6 Children_1_0_2_18_51) (by decide) TreeCert_1_0_1_74_3723
-      (all_cons_of_child 4294967296 1 51 83 true (ps := List.drop 7 Children_1_0_2_18_51) (by decide) TreeCert_1_0_1_84_4233
-      (all_cons_of_child 4294967296 1 51 89 true (ps := List.drop 8 Children_1_0_2_18_51) (by decide) TreeCert_1_0_1_90_4539
-      (all_cons_of_child 4294967296 1 51 97 true (ps := List.drop 9 Children_1_0_2_18_51) (by decide) TreeCert_1_0_1_98_4947
-      (all_cons_of_child 4294967296 1 51 107 true (ps := List.drop 10 Children_1_0_2_18_51) (by decide) TreeCert_1_0_1_108_5457
-      (all_cons_of_child 4294967296 1 51 113 true (ps := List.drop 11 Children_1_0_2_18_51) (by decide) TreeCert_1_0_1_114_5763
-      (all_cons_of_child 4294967296 1 51 131 true (ps := List.drop 12 Children_1_0_2_18_51) (by decide) TreeCert_1_0_1_132_6681
-      (all_cons_of_child 4294967296 1 51 137 true (ps := List.drop 13 Children_1_0_2_18_51) (by decide) TreeCert_1_0_1_138_6987
-      (all_cons_of_child 4294967296 1 51 139 true (ps := List.drop 14 Children_1_0_2_18_51) (by decide) TreeCert_1_0_1_140_7089
-      (all_cons_of_child 4294967296 1 51 163 true (ps := List.drop 15 Children_1_0_2_18_51) (by decide) TreeCert_1_0_1_164_8313
-      (all_cons_of_child 4294967296 1 51 179 true (ps := List.drop 16 Children_1_0_2_18_51) (by decide) TreeCert_1_0_1_180_9129
-      (all_cons_of_child 4294967296 1 51 193 true (ps := List.drop 17 Children_1_0_2_18_51) (by decide) TreeCert_1_0_1_194_9843
-      (all_cons_of_child 4294967296 1 51 211 true (ps := List.drop 18 Children_1_0_2_18_51) (by decide) TreeCert_1_0_1_212_10761
-      (all_cons_of_child 4294967296 1 51 227 true (ps := List.drop 19 Children_1_0_2_18_51) (by decide) TreeCert_1_0_1_228_11577
-      (all_cons_of_child 4294967296 1 51 233 true (ps := List.drop 20 Children_1_0_2_18_51) (by decide) TreeCert_1_0_1_234_11883
-      (all_cons_of_child 4294967296 1 51 241 true (ps := List.drop 21 Children_1_0_2_18_51) (by decide) TreeCert_1_0_1_242_12291
-      (all_cons_of_child 4294967296 1 51 251 true (ps := List.drop 22 Children_1_0_2_18_51) (by decide) TreeCert_1_0_1_252_12801
-      (all_cons_of_child 4294967296 1 51 257 true (ps := List.drop 23 Children_1_0_2_18_51) (by decide) TreeCert_1_0_1_258_13107
-      (all_cons_of_child 4294967296 1 51 281 true (ps := List.drop 24 Children_1_0_2_18_51) (by decide) TreeCert_1_0_1_282_14331
-      (all_cons_of_child 4294967296 1 51 283 true (ps := List.drop 25 Children_1_0_2_18_51) (by decide) TreeCert_1_0_1_284_14433
-      (all_cons_of_child 4294967296 1 51 289 true (ps := List.drop 26 Children_1_0_2_18_51) (by decide) TreeCert_1_0_1_290_14739
-      (all_cons_of_child 4294967296 1 51 307 true (ps := List.drop 27 Children_1_0_2_18_51) (by decide) TreeCert_1_0_1_308_15657
-      (all_cons_of_child 4294967296 1 51 313 true (ps := List.drop 28 Children_1_0_2_18_51) (by decide) TreeCert_1_0_1_314_15963
-      (all_cons_of_child 4294967296 1 51 323 true (ps := List.drop 29 Children_1_0_2_18_51) (by decide) TreeCert_1_0_1_324_16473
-      (all_cons_of_child 4294967296 1 51 331 true (ps := List.drop 30 Children_1_0_2_18_51) (by decide) TreeCert_1_0_1_332_16881
-      (all_cons_of_child 4294967296 1 51 337 true (ps := List.drop 31 Children_1_0_2_18_51) (by decide) TreeCert_1_0_1_338_17187
-      (all_cons_of_child 4294967296 1 51 347 true (ps := List.drop 32 Children_1_0_2_18_51) (by decide) TreeCert_1_0_1_348_17697
-      (all_cons_of_child 4294967296 1 51 353 true (ps := List.drop 33 Children_1_0_2_18_51) (by decide) TreeCert_1_0_1_354_18003
-      (all_cons_of_child 4294967296 1 51 361 true (ps := List.drop 34 Children_1_0_2_18_51) (by decide) TreeCert_1_0_1_362_18411
-      (all_cons_of_child 4294967296 1 51 379 true (ps := List.drop 35 Children_1_0_2_18_51) (by decide) TreeCert_1_0_1_380_19329
-      (all_cons_of_child 4294967296 1 51 401 true (ps := List.drop 36 Children_1_0_2_18_51) (by decide) TreeCert_1_0_1_402_20451
-      (all_cons_of_child 4294967296 1 51 409 true (ps := List.drop 37 Children_1_0_2_18_51) (by decide) TreeCert_1_0_1_410_20859
-      (all_cons_of_child 4294967296 1 51 419 true (ps := List.drop 38 Children_1_0_2_18_51) (by decide) TreeCert_1_0_1_420_21369
-      (all_cons_of_child 4294967296 1 51 433 true (ps := List.drop 39 Children_1_0_2_18_51) (by decide) TreeCert_1_0_1_434_22083
+    (qA 4294967296 1 51 19 true (ps := List.drop 1 qE) (by decide) TreeCert_1_0_1_20_969
+      (qA 4294967296 1 51 41 true (ps := List.drop 2 qE) (by decide) TreeCert_1_0_1_42_2091
+      (qA 4294967296 1 51 43 true (ps := List.drop 3 qE) (by decide) TreeCert_1_0_1_44_2193
+      (qA 4294967296 1 51 59 true (ps := List.drop 4 qE) (by decide) TreeCert_1_0_1_60_3009
+      (qA 4294967296 1 51 67 true (ps := List.drop 5 qE) (by decide) TreeCert_1_0_1_68_3417
+      (qA 4294967296 1 51 73 true (ps := List.drop 6 qE) (by decide) TreeCert_1_0_1_74_3723
+      (qA 4294967296 1 51 83 true (ps := List.drop 7 qE) (by decide) TreeCert_1_0_1_84_4233
+      (qA 4294967296 1 51 89 true (ps := List.drop 8 qE) (by decide) TreeCert_1_0_1_90_4539
+      (qA 4294967296 1 51 97 true (ps := List.drop 9 qE) (by decide) TreeCert_1_0_1_98_4947
+      (qA 4294967296 1 51 107 true (ps := List.drop 10 qE) (by decide) TreeCert_1_0_1_108_5457
+      (qA 4294967296 1 51 113 true (ps := List.drop 11 qE) (by decide) TreeCert_1_0_1_114_5763
+      (qA 4294967296 1 51 131 true (ps := List.drop 12 qE) (by decide) TreeCert_1_0_1_132_6681
+      (qA 4294967296 1 51 137 true (ps := List.drop 13 qE) (by decide) TreeCert_1_0_1_138_6987
+      (qA 4294967296 1 51 139 true (ps := List.drop 14 qE) (by decide) TreeCert_1_0_1_140_7089
+      (qA 4294967296 1 51 163 true (ps := List.drop 15 qE) (by decide) TreeCert_1_0_1_164_8313
+      (qA 4294967296 1 51 179 true (ps := List.drop 16 qE) (by decide) TreeCert_1_0_1_180_9129
+      (qA 4294967296 1 51 193 true (ps := List.drop 17 qE) (by decide) TreeCert_1_0_1_194_9843
+      (qA 4294967296 1 51 211 true (ps := List.drop 18 qE) (by decide) TreeCert_1_0_1_212_10761
+      (qA 4294967296 1 51 227 true (ps := List.drop 19 qE) (by decide) TreeCert_1_0_1_228_11577
+      (qA 4294967296 1 51 233 true (ps := List.drop 20 qE) (by decide) TreeCert_1_0_1_234_11883
+      (qA 4294967296 1 51 241 true (ps := List.drop 21 qE) (by decide) TreeCert_1_0_1_242_12291
+      (qA 4294967296 1 51 251 true (ps := List.drop 22 qE) (by decide) TreeCert_1_0_1_252_12801
+      (qA 4294967296 1 51 257 true (ps := List.drop 23 qE) (by decide) TreeCert_1_0_1_258_13107
+      (qA 4294967296 1 51 281 true (ps := List.drop 24 qE) (by decide) TreeCert_1_0_1_282_14331
+      (qA 4294967296 1 51 283 true (ps := List.drop 25 qE) (by decide) TreeCert_1_0_1_284_14433
+      (qA 4294967296 1 51 289 true (ps := List.drop 26 qE) (by decide) TreeCert_1_0_1_290_14739
+      (qA 4294967296 1 51 307 true (ps := List.drop 27 qE) (by decide) TreeCert_1_0_1_308_15657
+      (qA 4294967296 1 51 313 true (ps := List.drop 28 qE) (by decide) TreeCert_1_0_1_314_15963
+      (qA 4294967296 1 51 323 true (ps := List.drop 29 qE) (by decide) TreeCert_1_0_1_324_16473
+      (qA 4294967296 1 51 331 true (ps := List.drop 30 qE) (by decide) TreeCert_1_0_1_332_16881
+      (qA 4294967296 1 51 337 true (ps := List.drop 31 qE) (by decide) TreeCert_1_0_1_338_17187
+      (qA 4294967296 1 51 347 true (ps := List.drop 32 qE) (by decide) TreeCert_1_0_1_348_17697
+      (qA 4294967296 1 51 353 true (ps := List.drop 33 qE) (by decide) TreeCert_1_0_1_354_18003
+      (qA 4294967296 1 51 361 true (ps := List.drop 34 qE) (by decide) TreeCert_1_0_1_362_18411
+      (qA 4294967296 1 51 379 true (ps := List.drop 35 qE) (by decide) TreeCert_1_0_1_380_19329
+      (qA 4294967296 1 51 401 true (ps := List.drop 36 qE) (by decide) TreeCert_1_0_1_402_20451
+      (qA 4294967296 1 51 409 true (ps := List.drop 37 qE) (by decide) TreeCert_1_0_1_410_20859
+      (qA 4294967296 1 51 419 true (ps := List.drop 38 qE) (by decide) TreeCert_1_0_1_420_21369
+      (qA 4294967296 1 51 433 true (ps := List.drop 39 qE) (by decide) TreeCert_1_0_1_434_22083
       rfl)))))))))))))))))))))))))))))))))))))))
 
 set_option maxRecDepth 1000000 in
@@ -4937,50 +4937,50 @@ set_option maxHeartbeats 0 in
 abbrev TreeCert_1_0_1_420_23883 : tree 4294967296 true (leaf 4294967296) 1 420 23883 = true := by
   decide +kernel
 
-def Children_1_0_2_20_57 : List Nat := [41, 43, 59, 67, 73, 83, 89, 97, 107, 113, 131, 137, 139, 163, 179, 193, 211, 227, 233, 241, 251, 257, 281, 283, 289, 307, 313, 323, 331, 337, 347, 353, 361, 379, 401, 409, 419]
+def qG : List Nat := [41, 43, 59, 67, 73, 83, 89, 97, 107, 113, 131, 137, 139, 163, 179, 193, 211, 227, 233, 241, 251, 257, 281, 283, 289, 307, 313, 323, 331, 337, 347, 353, 361, 379, 401, 409, 419]
 
 set_option maxRecDepth 1000000 in
 set_option maxHeartbeats 0 in
 abbrev TreeCert_1_0_2_20_57 : tree 4294967296 true (leaf 4294967296) 2 20 57 = true := by
-  exact tree_of_records 4294967296 true 1 2 20 57 Children_1_0_2_20_57
+  exact qN 4294967296 true 1 2 20 57 qG
     rfl (by decide +kernel) (by decide +kernel)
-    (all_cons_of_child 4294967296 1 57 41 true (ps := List.drop 1 Children_1_0_2_20_57) (by decide) TreeCert_1_0_1_42_2337
-      (all_cons_of_child 4294967296 1 57 43 true (ps := List.drop 2 Children_1_0_2_20_57) (by decide) TreeCert_1_0_1_44_2451
-      (all_cons_of_child 4294967296 1 57 59 true (ps := List.drop 3 Children_1_0_2_20_57) (by decide) TreeCert_1_0_1_60_3363
-      (all_cons_of_child 4294967296 1 57 67 true (ps := List.drop 4 Children_1_0_2_20_57) (by decide) TreeCert_1_0_1_68_3819
-      (all_cons_of_child 4294967296 1 57 73 true (ps := List.drop 5 Children_1_0_2_20_57) (by decide) TreeCert_1_0_1_74_4161
-      (all_cons_of_child 4294967296 1 57 83 true (ps := List.drop 6 Children_1_0_2_20_57) (by decide) TreeCert_1_0_1_84_4731
-      (all_cons_of_child 4294967296 1 57 89 true (ps := List.drop 7 Children_1_0_2_20_57) (by decide) TreeCert_1_0_1_90_5073
-      (all_cons_of_child 4294967296 1 57 97 true (ps := List.drop 8 Children_1_0_2_20_57) (by decide) TreeCert_1_0_1_98_5529
-      (all_cons_of_child 4294967296 1 57 107 true (ps := List.drop 9 Children_1_0_2_20_57) (by decide) TreeCert_1_0_1_108_6099
-      (all_cons_of_child 4294967296 1 57 113 true (ps := List.drop 10 Children_1_0_2_20_57) (by decide) TreeCert_1_0_1_114_6441
-      (all_cons_of_child 4294967296 1 57 131 true (ps := List.drop 11 Children_1_0_2_20_57) (by decide) TreeCert_1_0_1_132_7467
-      (all_cons_of_child 4294967296 1 57 137 true (ps := List.drop 12 Children_1_0_2_20_57) (by decide) TreeCert_1_0_1_138_7809
-      (all_cons_of_child 4294967296 1 57 139 true (ps := List.drop 13 Children_1_0_2_20_57) (by decide) TreeCert_1_0_1_140_7923
-      (all_cons_of_child 4294967296 1 57 163 true (ps := List.drop 14 Children_1_0_2_20_57) (by decide) TreeCert_1_0_1_164_9291
-      (all_cons_of_child 4294967296 1 57 179 true (ps := List.drop 15 Children_1_0_2_20_57) (by decide) TreeCert_1_0_1_180_10203
-      (all_cons_of_child 4294967296 1 57 193 true (ps := List.drop 16 Children_1_0_2_20_57) (by decide) TreeCert_1_0_1_194_11001
-      (all_cons_of_child 4294967296 1 57 211 true (ps := List.drop 17 Children_1_0_2_20_57) (by decide) TreeCert_1_0_1_212_12027
-      (all_cons_of_child 4294967296 1 57 227 true (ps := List.drop 18 Children_1_0_2_20_57) (by decide) TreeCert_1_0_1_228_12939
-      (all_cons_of_child 4294967296 1 57 233 true (ps := List.drop 19 Children_1_0_2_20_57) (by decide) TreeCert_1_0_1_234_13281
-      (all_cons_of_child 4294967296 1 57 241 true (ps := List.drop 20 Children_1_0_2_20_57) (by decide) TreeCert_1_0_1_242_13737
-      (all_cons_of_child 4294967296 1 57 251 true (ps := List.drop 21 Children_1_0_2_20_57) (by decide) TreeCert_1_0_1_252_14307
-      (all_cons_of_child 4294967296 1 57 257 true (ps := List.drop 22 Children_1_0_2_20_57) (by decide) TreeCert_1_0_1_258_14649
-      (all_cons_of_child 4294967296 1 57 281 true (ps := List.drop 23 Children_1_0_2_20_57) (by decide) TreeCert_1_0_1_282_16017
-      (all_cons_of_child 4294967296 1 57 283 true (ps := List.drop 24 Children_1_0_2_20_57) (by decide) TreeCert_1_0_1_284_16131
-      (all_cons_of_child 4294967296 1 57 289 true (ps := List.drop 25 Children_1_0_2_20_57) (by decide) TreeCert_1_0_1_290_16473
-      (all_cons_of_child 4294967296 1 57 307 true (ps := List.drop 26 Children_1_0_2_20_57) (by decide) TreeCert_1_0_1_308_17499
-      (all_cons_of_child 4294967296 1 57 313 true (ps := List.drop 27 Children_1_0_2_20_57) (by decide) TreeCert_1_0_1_314_17841
-      (all_cons_of_child 4294967296 1 57 323 true (ps := List.drop 28 Children_1_0_2_20_57) (by decide) TreeCert_1_0_1_324_18411
-      (all_cons_of_child 4294967296 1 57 331 true (ps := List.drop 29 Children_1_0_2_20_57) (by decide) TreeCert_1_0_1_332_18867
-      (all_cons_of_child 4294967296 1 57 337 true (ps := List.drop 30 Children_1_0_2_20_57) (by decide) TreeCert_1_0_1_338_19209
-      (all_cons_of_child 4294967296 1 57 347 true (ps := List.drop 31 Children_1_0_2_20_57) (by decide) TreeCert_1_0_1_348_19779
-      (all_cons_of_child 4294967296 1 57 353 true (ps := List.drop 32 Children_1_0_2_20_57) (by decide) TreeCert_1_0_1_354_20121
-      (all_cons_of_child 4294967296 1 57 361 true (ps := List.drop 33 Children_1_0_2_20_57) (by decide) TreeCert_1_0_1_362_20577
-      (all_cons_of_child 4294967296 1 57 379 true (ps := List.drop 34 Children_1_0_2_20_57) (by decide) TreeCert_1_0_1_380_21603
-      (all_cons_of_child 4294967296 1 57 401 true (ps := List.drop 35 Children_1_0_2_20_57) (by decide) TreeCert_1_0_1_402_22857
-      (all_cons_of_child 4294967296 1 57 409 true (ps := List.drop 36 Children_1_0_2_20_57) (by decide) TreeCert_1_0_1_410_23313
-      (all_cons_of_child 4294967296 1 57 419 true (ps := List.drop 37 Children_1_0_2_20_57) (by decide) TreeCert_1_0_1_420_23883
+    (qA 4294967296 1 57 41 true (ps := List.drop 1 qG) (by decide) TreeCert_1_0_1_42_2337
+      (qA 4294967296 1 57 43 true (ps := List.drop 2 qG) (by decide) TreeCert_1_0_1_44_2451
+      (qA 4294967296 1 57 59 true (ps := List.drop 3 qG) (by decide) TreeCert_1_0_1_60_3363
+      (qA 4294967296 1 57 67 true (ps := List.drop 4 qG) (by decide) TreeCert_1_0_1_68_3819
+      (qA 4294967296 1 57 73 true (ps := List.drop 5 qG) (by decide) TreeCert_1_0_1_74_4161
+      (qA 4294967296 1 57 83 true (ps := List.drop 6 qG) (by decide) TreeCert_1_0_1_84_4731
+      (qA 4294967296 1 57 89 true (ps := List.drop 7 qG) (by decide) TreeCert_1_0_1_90_5073
+      (qA 4294967296 1 57 97 true (ps := List.drop 8 qG) (by decide) TreeCert_1_0_1_98_5529
+      (qA 4294967296 1 57 107 true (ps := List.drop 9 qG) (by decide) TreeCert_1_0_1_108_6099
+      (qA 4294967296 1 57 113 true (ps := List.drop 10 qG) (by decide) TreeCert_1_0_1_114_6441
+      (qA 4294967296 1 57 131 true (ps := List.drop 11 qG) (by decide) TreeCert_1_0_1_132_7467
+      (qA 4294967296 1 57 137 true (ps := List.drop 12 qG) (by decide) TreeCert_1_0_1_138_7809
+      (qA 4294967296 1 57 139 true (ps := List.drop 13 qG) (by decide) TreeCert_1_0_1_140_7923
+      (qA 4294967296 1 57 163 true (ps := List.drop 14 qG) (by decide) TreeCert_1_0_1_164_9291
+      (qA 4294967296 1 57 179 true (ps := List.drop 15 qG) (by decide) TreeCert_1_0_1_180_10203
+      (qA 4294967296 1 57 193 true (ps := List.drop 16 qG) (by decide) TreeCert_1_0_1_194_11001
+      (qA 4294967296 1 57 211 true (ps := List.drop 17 qG) (by decide) TreeCert_1_0_1_212_12027
+      (qA 4294967296 1 57 227 true (ps := List.drop 18 qG) (by decide) TreeCert_1_0_1_228_12939
+      (qA 4294967296 1 57 233 true (ps := List.drop 19 qG) (by decide) TreeCert_1_0_1_234_13281
+      (qA 4294967296 1 57 241 true (ps := List.drop 20 qG) (by decide) TreeCert_1_0_1_242_13737
+      (qA 4294967296 1 57 251 true (ps := List.drop 21 qG) (by decide) TreeCert_1_0_1_252_14307
+      (qA 4294967296 1 57 257 true (ps := List.drop 22 qG) (by decide) TreeCert_1_0_1_258_14649
+      (qA 4294967296 1 57 281 true (ps := List.drop 23 qG) (by decide) TreeCert_1_0_1_282_16017
+      (qA 4294967296 1 57 283 true (ps := List.drop 24 qG) (by decide) TreeCert_1_0_1_284_16131
+      (qA 4294967296 1 57 289 true (ps := List.drop 25 qG) (by decide) TreeCert_1_0_1_290_16473
+      (qA 4294967296 1 57 307 true (ps := List.drop 26 qG) (by decide) TreeCert_1_0_1_308_17499
+      (qA 4294967296 1 57 313 true (ps := List.drop 27 qG) (by decide) TreeCert_1_0_1_314_17841
+      (qA 4294967296 1 57 323 true (ps := List.drop 28 qG) (by decide) TreeCert_1_0_1_324_18411
+      (qA 4294967296 1 57 331 true (ps := List.drop 29 qG) (by decide) TreeCert_1_0_1_332_18867
+      (qA 4294967296 1 57 337 true (ps := List.drop 30 qG) (by decide) TreeCert_1_0_1_338_19209
+      (qA 4294967296 1 57 347 true (ps := List.drop 31 qG) (by decide) TreeCert_1_0_1_348_19779
+      (qA 4294967296 1 57 353 true (ps := List.drop 32 qG) (by decide) TreeCert_1_0_1_354_20121
+      (qA 4294967296 1 57 361 true (ps := List.drop 33 qG) (by decide) TreeCert_1_0_1_362_20577
+      (qA 4294967296 1 57 379 true (ps := List.drop 34 qG) (by decide) TreeCert_1_0_1_380_21603
+      (qA 4294967296 1 57 401 true (ps := List.drop 35 qG) (by decide) TreeCert_1_0_1_402_22857
+      (qA 4294967296 1 57 409 true (ps := List.drop 36 qG) (by decide) TreeCert_1_0_1_410_23313
+      (qA 4294967296 1 57 419 true (ps := List.drop 37 qG) (by decide) TreeCert_1_0_1_420_23883
       rfl)))))))))))))))))))))))))))))))))))))
 
 set_option maxRecDepth 1000000 in
@@ -5063,32 +5063,32 @@ set_option maxHeartbeats 0 in
 abbrev TreeCert_1_0_2_194_579 : tree 4294967296 true (leaf 4294967296) 2 194 579 = true := by
   decide +kernel
 
-def Children_1_0_3_4_3 : List Nat := [11, 17, 19, 41, 43, 59, 67, 73, 83, 89, 97, 107, 113, 131, 137, 139, 163, 179, 193]
+def qJ : List Nat := [11, 17, 19, 41, 43, 59, 67, 73, 83, 89, 97, 107, 113, 131, 137, 139, 163, 179, 193]
 
 set_option maxRecDepth 1000000 in
 set_option maxHeartbeats 0 in
 abbrev TreeCert_1_0_3_4_3 : tree 4294967296 true (leaf 4294967296) 3 4 3 = true := by
-  exact tree_of_records 4294967296 true 2 3 4 3 Children_1_0_3_4_3
+  exact qN 4294967296 true 2 3 4 3 qJ
     rfl (by decide +kernel) (by decide +kernel)
-    (all_cons_of_child 4294967296 2 3 11 true (ps := List.drop 1 Children_1_0_3_4_3) (by decide) TreeCert_1_0_2_12_33
-      (all_cons_of_child 4294967296 2 3 17 true (ps := List.drop 2 Children_1_0_3_4_3) (by decide) TreeCert_1_0_2_18_51
-      (all_cons_of_child 4294967296 2 3 19 true (ps := List.drop 3 Children_1_0_3_4_3) (by decide) TreeCert_1_0_2_20_57
-      (all_cons_of_child 4294967296 2 3 41 true (ps := List.drop 4 Children_1_0_3_4_3) (by decide) TreeCert_1_0_2_42_123
-      (all_cons_of_child 4294967296 2 3 43 true (ps := List.drop 5 Children_1_0_3_4_3) (by decide) TreeCert_1_0_2_44_129
-      (all_cons_of_child 4294967296 2 3 59 true (ps := List.drop 6 Children_1_0_3_4_3) (by decide) TreeCert_1_0_2_60_177
-      (all_cons_of_child 4294967296 2 3 67 true (ps := List.drop 7 Children_1_0_3_4_3) (by decide) TreeCert_1_0_2_68_201
-      (all_cons_of_child 4294967296 2 3 73 true (ps := List.drop 8 Children_1_0_3_4_3) (by decide) TreeCert_1_0_2_74_219
-      (all_cons_of_child 4294967296 2 3 83 true (ps := List.drop 9 Children_1_0_3_4_3) (by decide) TreeCert_1_0_2_84_249
-      (all_cons_of_child 4294967296 2 3 89 true (ps := List.drop 10 Children_1_0_3_4_3) (by decide) TreeCert_1_0_2_90_267
-      (all_cons_of_child 4294967296 2 3 97 true (ps := List.drop 11 Children_1_0_3_4_3) (by decide) TreeCert_1_0_2_98_291
-      (all_cons_of_child 4294967296 2 3 107 true (ps := List.drop 12 Children_1_0_3_4_3) (by decide) TreeCert_1_0_2_108_321
-      (all_cons_of_child 4294967296 2 3 113 true (ps := List.drop 13 Children_1_0_3_4_3) (by decide) TreeCert_1_0_2_114_339
-      (all_cons_of_child 4294967296 2 3 131 true (ps := List.drop 14 Children_1_0_3_4_3) (by decide) TreeCert_1_0_2_132_393
-      (all_cons_of_child 4294967296 2 3 137 true (ps := List.drop 15 Children_1_0_3_4_3) (by decide) TreeCert_1_0_2_138_411
-      (all_cons_of_child 4294967296 2 3 139 true (ps := List.drop 16 Children_1_0_3_4_3) (by decide) TreeCert_1_0_2_140_417
-      (all_cons_of_child 4294967296 2 3 163 true (ps := List.drop 17 Children_1_0_3_4_3) (by decide) TreeCert_1_0_2_164_489
-      (all_cons_of_child 4294967296 2 3 179 true (ps := List.drop 18 Children_1_0_3_4_3) (by decide) TreeCert_1_0_2_180_537
-      (all_cons_of_child 4294967296 2 3 193 true (ps := List.drop 19 Children_1_0_3_4_3) (by decide) TreeCert_1_0_2_194_579
+    (qA 4294967296 2 3 11 true (ps := List.drop 1 qJ) (by decide) TreeCert_1_0_2_12_33
+      (qA 4294967296 2 3 17 true (ps := List.drop 2 qJ) (by decide) TreeCert_1_0_2_18_51
+      (qA 4294967296 2 3 19 true (ps := List.drop 3 qJ) (by decide) TreeCert_1_0_2_20_57
+      (qA 4294967296 2 3 41 true (ps := List.drop 4 qJ) (by decide) TreeCert_1_0_2_42_123
+      (qA 4294967296 2 3 43 true (ps := List.drop 5 qJ) (by decide) TreeCert_1_0_2_44_129
+      (qA 4294967296 2 3 59 true (ps := List.drop 6 qJ) (by decide) TreeCert_1_0_2_60_177
+      (qA 4294967296 2 3 67 true (ps := List.drop 7 qJ) (by decide) TreeCert_1_0_2_68_201
+      (qA 4294967296 2 3 73 true (ps := List.drop 8 qJ) (by decide) TreeCert_1_0_2_74_219
+      (qA 4294967296 2 3 83 true (ps := List.drop 9 qJ) (by decide) TreeCert_1_0_2_84_249
+      (qA 4294967296 2 3 89 true (ps := List.drop 10 qJ) (by decide) TreeCert_1_0_2_90_267
+      (qA 4294967296 2 3 97 true (ps := List.drop 11 qJ) (by decide) TreeCert_1_0_2_98_291
+      (qA 4294967296 2 3 107 true (ps := List.drop 12 qJ) (by decide) TreeCert_1_0_2_108_321
+      (qA 4294967296 2 3 113 true (ps := List.drop 13 qJ) (by decide) TreeCert_1_0_2_114_339
+      (qA 4294967296 2 3 131 true (ps := List.drop 14 qJ) (by decide) TreeCert_1_0_2_132_393
+      (qA 4294967296 2 3 137 true (ps := List.drop 15 qJ) (by decide) TreeCert_1_0_2_138_411
+      (qA 4294967296 2 3 139 true (ps := List.drop 16 qJ) (by decide) TreeCert_1_0_2_140_417
+      (qA 4294967296 2 3 163 true (ps := List.drop 17 qJ) (by decide) TreeCert_1_0_2_164_489
+      (qA 4294967296 2 3 179 true (ps := List.drop 18 qJ) (by decide) TreeCert_1_0_2_180_537
+      (qA 4294967296 2 3 193 true (ps := List.drop 19 qJ) (by decide) TreeCert_1_0_2_194_579
       rfl)))))))))))))))))))
 
 set_option maxRecDepth 1000000 in
@@ -5136,23 +5136,23 @@ set_option maxHeartbeats 0 in
 abbrev TreeCert_1_0_3_84_83 : tree 4294967296 true (leaf 4294967296) 3 84 83 = true := by
   decide +kernel
 
-def Children_1_0_4_0_1 : List Nat := [3, 11, 17, 19, 41, 43, 59, 67, 73, 83]
+def qP : List Nat := [3, 11, 17, 19, 41, 43, 59, 67, 73, 83]
 
 set_option maxRecDepth 1000000 in
 set_option maxHeartbeats 0 in
 abbrev TreeCert_1_0_4_0_1 : tree 4294967296 true (leaf 4294967296) 4 0 1 = true := by
-  exact tree_of_records 4294967296 true 3 4 0 1 Children_1_0_4_0_1
+  exact qN 4294967296 true 3 4 0 1 qP
     rfl (by decide +kernel) (by decide +kernel)
-    (all_cons_of_child 4294967296 3 1 3 true (ps := List.drop 1 Children_1_0_4_0_1) (by decide) TreeCert_1_0_3_4_3
-      (all_cons_of_child 4294967296 3 1 11 true (ps := List.drop 2 Children_1_0_4_0_1) (by decide) TreeCert_1_0_3_12_11
-      (all_cons_of_child 4294967296 3 1 17 true (ps := List.drop 3 Children_1_0_4_0_1) (by decide) TreeCert_1_0_3_18_17
-      (all_cons_of_child 4294967296 3 1 19 true (ps := List.drop 4 Children_1_0_4_0_1) (by decide) TreeCert_1_0_3_20_19
-      (all_cons_of_child 4294967296 3 1 41 true (ps := List.drop 5 Children_1_0_4_0_1) (by decide) TreeCert_1_0_3_42_41
-      (all_cons_of_child 4294967296 3 1 43 true (ps := List.drop 6 Children_1_0_4_0_1) (by decide) TreeCert_1_0_3_44_43
-      (all_cons_of_child 4294967296 3 1 59 true (ps := List.drop 7 Children_1_0_4_0_1) (by decide) TreeCert_1_0_3_60_59
-      (all_cons_of_child 4294967296 3 1 67 true (ps := List.drop 8 Children_1_0_4_0_1) (by decide) TreeCert_1_0_3_68_67
-      (all_cons_of_child 4294967296 3 1 73 true (ps := List.drop 9 Children_1_0_4_0_1) (by decide) TreeCert_1_0_3_74_73
-      (all_cons_of_child 4294967296 3 1 83 true (ps := List.drop 10 Children_1_0_4_0_1) (by decide) TreeCert_1_0_3_84_83
+    (qA 4294967296 3 1 3 true (ps := List.drop 1 qP) (by decide) TreeCert_1_0_3_4_3
+      (qA 4294967296 3 1 11 true (ps := List.drop 2 qP) (by decide) TreeCert_1_0_3_12_11
+      (qA 4294967296 3 1 17 true (ps := List.drop 3 qP) (by decide) TreeCert_1_0_3_18_17
+      (qA 4294967296 3 1 19 true (ps := List.drop 4 qP) (by decide) TreeCert_1_0_3_20_19
+      (qA 4294967296 3 1 41 true (ps := List.drop 5 qP) (by decide) TreeCert_1_0_3_42_41
+      (qA 4294967296 3 1 43 true (ps := List.drop 6 qP) (by decide) TreeCert_1_0_3_44_43
+      (qA 4294967296 3 1 59 true (ps := List.drop 7 qP) (by decide) TreeCert_1_0_3_60_59
+      (qA 4294967296 3 1 67 true (ps := List.drop 8 qP) (by decide) TreeCert_1_0_3_68_67
+      (qA 4294967296 3 1 73 true (ps := List.drop 9 qP) (by decide) TreeCert_1_0_3_74_73
+      (qA 4294967296 3 1 83 true (ps := List.drop 10 qP) (by decide) TreeCert_1_0_3_84_83
       rfl))))))))))
 
 set_option maxRecDepth 1000000 in
@@ -5235,28 +5235,28 @@ set_option maxHeartbeats 0 in
 abbrev TreeCert_1_1_2_140_4587 : tree 17179869184 true (leaf 17179869184) 2 140 4587 = true := by
   decide +kernel
 
-def Children_1_1_3_12_33 : List Nat := [17, 19, 41, 43, 59, 67, 73, 83, 89, 97, 107, 113, 131, 137, 139]
+def qK : List Nat := [17, 19, 41, 43, 59, 67, 73, 83, 89, 97, 107, 113, 131, 137, 139]
 
 set_option maxRecDepth 1000000 in
 set_option maxHeartbeats 0 in
 abbrev TreeCert_1_1_3_12_33 : tree 17179869184 true (leaf 17179869184) 3 12 33 = true := by
-  exact tree_of_records 17179869184 true 2 3 12 33 Children_1_1_3_12_33
+  exact qN 17179869184 true 2 3 12 33 qK
     rfl (by decide +kernel) (by decide +kernel)
-    (all_cons_of_child 17179869184 2 33 17 true (ps := List.drop 1 Children_1_1_3_12_33) (by decide) TreeCert_1_1_2_18_561
-      (all_cons_of_child 17179869184 2 33 19 true (ps := List.drop 2 Children_1_1_3_12_33) (by decide) TreeCert_1_1_2_20_627
-      (all_cons_of_child 17179869184 2 33 41 true (ps := List.drop 3 Children_1_1_3_12_33) (by decide) TreeCert_1_1_2_42_1353
-      (all_cons_of_child 17179869184 2 33 43 true (ps := List.drop 4 Children_1_1_3_12_33) (by decide) TreeCert_1_1_2_44_1419
-      (all_cons_of_child 17179869184 2 33 59 true (ps := List.drop 5 Children_1_1_3_12_33) (by decide) TreeCert_1_1_2_60_1947
-      (all_cons_of_child 17179869184 2 33 67 true (ps := List.drop 6 Children_1_1_3_12_33) (by decide) TreeCert_1_1_2_68_2211
-      (all_cons_of_child 17179869184 2 33 73 true (ps := List.drop 7 Children_1_1_3_12_33) (by decide) TreeCert_1_1_2_74_2409
-      (all_cons_of_child 17179869184 2 33 83 true (ps := List.drop 8 Children_1_1_3_12_33) (by decide) TreeCert_1_1_2_84_2739
-      (all_cons_of_child 17179869184 2 33 89 true (ps := List.drop 9 Children_1_1_3_12_33) (by decide) TreeCert_1_1_2_90_2937
-      (all_cons_of_child 17179869184 2 33 97 true (ps := List.drop 10 Children_1_1_3_12_33) (by decide) TreeCert_1_1_2_98_3201
-      (all_cons_of_child 17179869184 2 33 107 true (ps := List.drop 11 Children_1_1_3_12_33) (by decide) TreeCert_1_1_2_108_3531
-      (all_cons_of_child 17179869184 2 33 113 true (ps := List.drop 12 Children_1_1_3_12_33) (by decide) TreeCert_1_1_2_114_3729
-      (all_cons_of_child 17179869184 2 33 131 true (ps := List.drop 13 Children_1_1_3_12_33) (by decide) TreeCert_1_1_2_132_4323
-      (all_cons_of_child 17179869184 2 33 137 true (ps := List.drop 14 Children_1_1_3_12_33) (by decide) TreeCert_1_1_2_138_4521
-      (all_cons_of_child 17179869184 2 33 139 true (ps := List.drop 15 Children_1_1_3_12_33) (by decide) TreeCert_1_1_2_140_4587
+    (qA 17179869184 2 33 17 true (ps := List.drop 1 qK) (by decide) TreeCert_1_1_2_18_561
+      (qA 17179869184 2 33 19 true (ps := List.drop 2 qK) (by decide) TreeCert_1_1_2_20_627
+      (qA 17179869184 2 33 41 true (ps := List.drop 3 qK) (by decide) TreeCert_1_1_2_42_1353
+      (qA 17179869184 2 33 43 true (ps := List.drop 4 qK) (by decide) TreeCert_1_1_2_44_1419
+      (qA 17179869184 2 33 59 true (ps := List.drop 5 qK) (by decide) TreeCert_1_1_2_60_1947
+      (qA 17179869184 2 33 67 true (ps := List.drop 6 qK) (by decide) TreeCert_1_1_2_68_2211
+      (qA 17179869184 2 33 73 true (ps := List.drop 7 qK) (by decide) TreeCert_1_1_2_74_2409
+      (qA 17179869184 2 33 83 true (ps := List.drop 8 qK) (by decide) TreeCert_1_1_2_84_2739
+      (qA 17179869184 2 33 89 true (ps := List.drop 9 qK) (by decide) TreeCert_1_1_2_90_2937
+      (qA 17179869184 2 33 97 true (ps := List.drop 10 qK) (by decide) TreeCert_1_1_2_98_3201
+      (qA 17179869184 2 33 107 true (ps := List.drop 11 qK) (by decide) TreeCert_1_1_2_108_3531
+      (qA 17179869184 2 33 113 true (ps := List.drop 12 qK) (by decide) TreeCert_1_1_2_114_3729
+      (qA 17179869184 2 33 131 true (ps := List.drop 13 qK) (by decide) TreeCert_1_1_2_132_4323
+      (qA 17179869184 2 33 137 true (ps := List.drop 14 qK) (by decide) TreeCert_1_1_2_138_4521
+      (qA 17179869184 2 33 139 true (ps := List.drop 15 qK) (by decide) TreeCert_1_1_2_140_4587
       rfl)))))))))))))))
 
 set_option maxRecDepth 1000000 in
@@ -5304,23 +5304,23 @@ set_option maxHeartbeats 0 in
 abbrev TreeCert_1_1_3_90_267 : tree 17179869184 true (leaf 17179869184) 3 90 267 = true := by
   decide +kernel
 
-def Children_1_1_4_4_3 : List Nat := [11, 17, 19, 41, 43, 59, 67, 73, 83, 89]
+def qO : List Nat := [11, 17, 19, 41, 43, 59, 67, 73, 83, 89]
 
 set_option maxRecDepth 1000000 in
 set_option maxHeartbeats 0 in
 abbrev TreeCert_1_1_4_4_3 : tree 17179869184 true (leaf 17179869184) 4 4 3 = true := by
-  exact tree_of_records 17179869184 true 3 4 4 3 Children_1_1_4_4_3
+  exact qN 17179869184 true 3 4 4 3 qO
     rfl (by decide +kernel) (by decide +kernel)
-    (all_cons_of_child 17179869184 3 3 11 true (ps := List.drop 1 Children_1_1_4_4_3) (by decide) TreeCert_1_1_3_12_33
-      (all_cons_of_child 17179869184 3 3 17 true (ps := List.drop 2 Children_1_1_4_4_3) (by decide) TreeCert_1_1_3_18_51
-      (all_cons_of_child 17179869184 3 3 19 true (ps := List.drop 3 Children_1_1_4_4_3) (by decide) TreeCert_1_1_3_20_57
-      (all_cons_of_child 17179869184 3 3 41 true (ps := List.drop 4 Children_1_1_4_4_3) (by decide) TreeCert_1_1_3_42_123
-      (all_cons_of_child 17179869184 3 3 43 true (ps := List.drop 5 Children_1_1_4_4_3) (by decide) TreeCert_1_1_3_44_129
-      (all_cons_of_child 17179869184 3 3 59 true (ps := List.drop 6 Children_1_1_4_4_3) (by decide) TreeCert_1_1_3_60_177
-      (all_cons_of_child 17179869184 3 3 67 true (ps := List.drop 7 Children_1_1_4_4_3) (by decide) TreeCert_1_1_3_68_201
-      (all_cons_of_child 17179869184 3 3 73 true (ps := List.drop 8 Children_1_1_4_4_3) (by decide) TreeCert_1_1_3_74_219
-      (all_cons_of_child 17179869184 3 3 83 true (ps := List.drop 9 Children_1_1_4_4_3) (by decide) TreeCert_1_1_3_84_249
-      (all_cons_of_child 17179869184 3 3 89 true (ps := List.drop 10 Children_1_1_4_4_3) (by decide) TreeCert_1_1_3_90_267
+    (qA 17179869184 3 3 11 true (ps := List.drop 1 qO) (by decide) TreeCert_1_1_3_12_33
+      (qA 17179869184 3 3 17 true (ps := List.drop 2 qO) (by decide) TreeCert_1_1_3_18_51
+      (qA 17179869184 3 3 19 true (ps := List.drop 3 qO) (by decide) TreeCert_1_1_3_20_57
+      (qA 17179869184 3 3 41 true (ps := List.drop 4 qO) (by decide) TreeCert_1_1_3_42_123
+      (qA 17179869184 3 3 43 true (ps := List.drop 5 qO) (by decide) TreeCert_1_1_3_44_129
+      (qA 17179869184 3 3 59 true (ps := List.drop 6 qO) (by decide) TreeCert_1_1_3_60_177
+      (qA 17179869184 3 3 67 true (ps := List.drop 7 qO) (by decide) TreeCert_1_1_3_68_201
+      (qA 17179869184 3 3 73 true (ps := List.drop 8 qO) (by decide) TreeCert_1_1_3_74_219
+      (qA 17179869184 3 3 83 true (ps := List.drop 9 qO) (by decide) TreeCert_1_1_3_84_249
+      (qA 17179869184 3 3 89 true (ps := List.drop 10 qO) (by decide) TreeCert_1_1_3_90_267
       rfl))))))))))
 
 set_option maxRecDepth 1000000 in
@@ -5348,19 +5348,19 @@ set_option maxHeartbeats 0 in
 abbrev TreeCert_1_1_4_44_43 : tree 17179869184 true (leaf 17179869184) 4 44 43 = true := by
   decide +kernel
 
-def Children_1_1_5_0_1 : List Nat := [3, 11, 17, 19, 41, 43]
+def qV : List Nat := [3, 11, 17, 19, 41, 43]
 
 set_option maxRecDepth 1000000 in
 set_option maxHeartbeats 0 in
 abbrev TreeCert_1_1_5_0_1 : tree 17179869184 true (leaf 17179869184) 5 0 1 = true := by
-  exact tree_of_records 17179869184 true 4 5 0 1 Children_1_1_5_0_1
+  exact qN 17179869184 true 4 5 0 1 qV
     rfl (by decide +kernel) (by decide +kernel)
-    (all_cons_of_child 17179869184 4 1 3 true (ps := List.drop 1 Children_1_1_5_0_1) (by decide) TreeCert_1_1_4_4_3
-      (all_cons_of_child 17179869184 4 1 11 true (ps := List.drop 2 Children_1_1_5_0_1) (by decide) TreeCert_1_1_4_12_11
-      (all_cons_of_child 17179869184 4 1 17 true (ps := List.drop 3 Children_1_1_5_0_1) (by decide) TreeCert_1_1_4_18_17
-      (all_cons_of_child 17179869184 4 1 19 true (ps := List.drop 4 Children_1_1_5_0_1) (by decide) TreeCert_1_1_4_20_19
-      (all_cons_of_child 17179869184 4 1 41 true (ps := List.drop 5 Children_1_1_5_0_1) (by decide) TreeCert_1_1_4_42_41
-      (all_cons_of_child 17179869184 4 1 43 true (ps := List.drop 6 Children_1_1_5_0_1) (by decide) TreeCert_1_1_4_44_43
+    (qA 17179869184 4 1 3 true (ps := List.drop 1 qV) (by decide) TreeCert_1_1_4_4_3
+      (qA 17179869184 4 1 11 true (ps := List.drop 2 qV) (by decide) TreeCert_1_1_4_12_11
+      (qA 17179869184 4 1 17 true (ps := List.drop 3 qV) (by decide) TreeCert_1_1_4_18_17
+      (qA 17179869184 4 1 19 true (ps := List.drop 4 qV) (by decide) TreeCert_1_1_4_20_19
+      (qA 17179869184 4 1 41 true (ps := List.drop 5 qV) (by decide) TreeCert_1_1_4_42_41
+      (qA 17179869184 4 1 43 true (ps := List.drop 6 qV) (by decide) TreeCert_1_1_4_44_43
       rfl))))))
 
 set_option maxRecDepth 1000000 in
@@ -5388,26 +5388,26 @@ abbrev complete_tree_checks : TreeChecks := by
   cases j with
   | zero =>
     cases f with
-    | false => exact pass_of_record false _ 4294967296 4 rfl rfl TreeCert_0_0_4_0_1
-    | true => exact pass_of_record true _ 4294967296 4 rfl rfl TreeCert_1_0_4_0_1
+    | false => exact qZ false _ 4294967296 4 rfl rfl TreeCert_0_0_4_0_1
+    | true => exact qZ true _ 4294967296 4 rfl rfl TreeCert_1_0_4_0_1
   | succ j =>
     cases j with
     | zero =>
       cases f with
-      | false => exact pass_of_record false _ 17179869184 5 rfl rfl TreeCert_0_1_5_0_1
-      | true => exact pass_of_record true _ 17179869184 5 rfl rfl TreeCert_1_1_5_0_1
+      | false => exact qZ false _ 17179869184 5 rfl rfl TreeCert_0_1_5_0_1
+      | true => exact qZ true _ 17179869184 5 rfl rfl TreeCert_1_1_5_0_1
     | succ j =>
       cases j with
       | zero =>
         cases f with
-        | false => exact pass_of_record false _ 68719476736 6 rfl rfl TreeCert_0_2_6_0_1
-        | true => exact pass_of_record true _ 68719476736 6 rfl rfl TreeCert_1_2_6_0_1
+        | false => exact qZ false _ 68719476736 6 rfl rfl TreeCert_0_2_6_0_1
+        | true => exact qZ true _ 68719476736 6 rfl rfl TreeCert_1_2_6_0_1
       | succ j =>
         cases j with
         | zero =>
           cases f with
-          | false => exact pass_of_record false _ 549755813888 7 rfl rfl TreeCert_0_3_7_0_1
-          | true => exact pass_of_record true _ 549755813888 7 rfl rfl TreeCert_1_3_7_0_1
+          | false => exact qZ false _ 549755813888 7 rfl rfl TreeCert_0_3_7_0_1
+          | true => exact qZ true _ 549755813888 7 rfl rfl TreeCert_1_3_7_0_1
         | succ j =>
           omega
 
@@ -5418,16 +5418,16 @@ namespace A004432ShortVectors
 open MeasureTheory Module
 open scoped ENNReal
 
-abbrev Coordinates := EuclideanSpace ℝ (Fin 4)
+abbrev qS := EuclideanSpace ℝ (Fin 4)
 
 /-- The rank-four Minkowski bound needed for quaternion lattices of index p². -/
 abbrev exists_short_vector (p : ℕ) (hp : 0 < p)
-    (L : Submodule ℤ Coordinates) [DiscreteTopology L] [IsZLattice ℝ L]
+    (L : Submodule ℤ qS) [DiscreteTopology L] [IsZLattice ℝ L]
     (hc : ZLattice.covolume L = (p : ℝ) ^ 2) :
-    ∃ v : L, v ≠ 0 ∧ ‖(v : Coordinates)‖ ^ 2 < 2 * (p : ℝ) := by
+    ∃ v : L, v ≠ 0 ∧ ‖(v : qS)‖ ^ 2 < 2 * (p : ℝ) := by
   let b := Free.chooseBasis ℤ L
   let F := ZSpan.fundamentalDomain (b.ofZLatticeBasis ℝ)
-  have hfund := ZLattice.isAddFundamentalDomain b (volume : Measure Coordinates)
+  have hfund := ZLattice.isAddFundamentalDomain b (volume : Measure qS)
   change IsAddFundamentalDomain L F volume at hfund
   have hFfinite : volume F ≠ ⊤ :=
     (ZSpan.fundamentalDomain_isBounded _).measure_lt_top.ne
@@ -5435,14 +5435,14 @@ abbrev exists_short_vector (p : ℕ) (hp : 0 < p)
     rw [← hc, ZLattice.covolume_eq_measure_fundamentalDomain L volume hfund,
       measureReal_def, ENNReal.ofReal_toReal hFfinite]
   let r := Real.sqrt (2 * (p : ℝ))
-  let B := Metric.ball (0 : Coordinates) r
+  let B := Metric.ball (0 : qS) r
   have hpr : 0 < (p : ℝ) := by exact_mod_cast hp
   have hr : 0 ≤ r := Real.sqrt_nonneg _
   have hrsq : r ^ 2 = 2 * (p : ℝ) := Real.sq_sqrt (by positivity)
-  have hvol : volume F * 2 ^ finrank ℝ Coordinates < volume B := by
-    have hf : finrank ℝ Coordinates = 4 := by simp [Coordinates]
+  have hvol : volume F * 2 ^ finrank ℝ qS < volume B := by
+    have hf : finrank ℝ qS = 4 := by simp [qS]
     have hball := InnerProductSpace.volume_ball_of_dim_even (k := 2) (by omega :
-      finrank ℝ Coordinates = 2 * 2) (0 : Coordinates) r
+      finrank ℝ qS = 2 * 2) (0 : qS) r
     change volume B = _ at hball
     rw [hF, hball, hf, ← ENNReal.ofReal_pow hr]
     have h16 : (2 : ℝ≥0∞) ^ 4 = ENNReal.ofReal 16 := by norm_num
@@ -5461,22 +5461,22 @@ abbrev exists_short_vector (p : ℕ) (hp : 0 < p)
     exact b.repr.injective.countable
   obtain ⟨v, hv, hnorm⟩ := exists_ne_zero_mem_lattice_of_measure_mul_two_pow_lt_measure
       (L := L.toAddSubgroup) hfund hsymm (convex_ball _ _) hvol
-  have hnorm' : ‖(v : Coordinates)‖ < r := by
+  have hnorm' : ‖(v : qS)‖ < r := by
     simpa only [B, Metric.mem_ball, dist_zero_right] using hnorm
   refine ⟨v, hv, ?_⟩
   rw [← hrsq]
   exact pow_lt_pow_left₀ hnorm' (norm_nonneg _) (by decide)
 
 abbrev exists_vector_of_squared_norm (p : ℕ) (hp : 0 < p)
-    (L : Submodule ℤ Coordinates) [DiscreteTopology L] [IsZLattice ℝ L]
+    (L : Submodule ℤ qS) [DiscreteTopology L] [IsZLattice ℝ L]
     (hc : ZLattice.covolume L = (p : ℝ) ^ 2)
-    (hdiv : ∀ v : L, ∃ k : ℤ, ‖(v : Coordinates)‖ ^ 2 = (p : ℝ) * (k : ℝ)) :
-    ∃ v : L, ‖(v : Coordinates)‖ ^ 2 = (p : ℝ) := by
+    (hdiv : ∀ v : L, ∃ k : ℤ, ‖(v : qS)‖ ^ 2 = (p : ℝ) * (k : ℝ)) :
+    ∃ v : L, ‖(v : qS)‖ ^ 2 = (p : ℝ) := by
   obtain ⟨v, hv, hlt⟩ := exists_short_vector p hp L hc
   obtain ⟨k, hk⟩ := hdiv v
   have hp' : (0 : ℝ) < p := by exact_mod_cast hp
-  have hv' : (v : Coordinates) ≠ 0 := fun h => hv (Subtype.ext h)
-  have hpos : 0 < ‖(v : Coordinates)‖ ^ 2 := sq_pos_of_pos (norm_pos_iff.mpr hv')
+  have hv' : (v : qS) ≠ 0 := fun h => hv (Subtype.ext h)
+  have hpos : 0 < ‖(v : qS)‖ ^ 2 := sq_pos_of_pos (norm_pos_iff.mpr hv')
   rw [hk] at hpos hlt
   have hkpos : (0 : ℝ) < (k : ℝ) := pos_of_mul_pos_right hpos hp'.le
   have hklt : (k : ℝ) < 2 := by
@@ -5493,13 +5493,13 @@ open Module Matrix MeasureTheory
 
 namespace A004432Congruence
 
-private def generators (p A B : ℝ) : Matrix (Fin 4) (Fin 4) ℝ :=
+private def qp (p A B : ℝ) : Matrix (Fin 4) (Fin 4) ℝ :=
   !![p,0,0,0; 0,p,0,0; A,B,1,0; B,-A,0,1]
 
 private abbrev det_generators (p A B : ℝ) :
-    (generators p A B).det = p ^ 2 := by
+    (qp p A B).det = p ^ 2 := by
   rw [Matrix.det_of_isLowerTriangular]
-  · simp [Fin.prod_univ_four, generators, pow_two]
+  · simp [Fin.prod_univ_four, qp, pow_two]
   · intro i j hij
     fin_cases i <;> fin_cases j <;> first | rfl | exact False.elim ((by decide : ¬ _ ) hij)
 
@@ -5509,7 +5509,7 @@ abbrev exists_norm_lift (p : ℕ) (hp : 0 < p) (A B : ℤ)
       (r : ZMod p) = (A : ZMod p)*s + (B : ZMod p)*t ∧
       (u : ZMod p) = (B : ZMod p)*s - (A : ZMod p)*t := by
   classical
-  let M := generators (p : ℝ) (A : ℝ) (B : ℝ)
+  let M := qp (p : ℝ) (A : ℝ) (B : ℝ)
   have hd : M.det = (p : ℝ)^2 := det_generators _ _ _
   have hne : M.det ≠ 0 := by rw [hd]; positivity
   let b := basisOfPiSpaceOfLinearIndependent (Matrix.linearIndependent_rows_of_det_ne_zero hne)
@@ -5525,10 +5525,10 @@ abbrev exists_norm_lift (p : ℕ) (hp : 0 < p) (A B : ℤ)
     change |M.det| = _
     simp [hd]
   have integerCoords (v : LE) : ∃ r s t u : ℤ,
-      (v : A004432ShortVectors.Coordinates) 0 = (r : ℝ) ∧
-      (v : A004432ShortVectors.Coordinates) 1 = (u : ℝ) ∧
-      (v : A004432ShortVectors.Coordinates) 2 = (s : ℝ) ∧
-      (v : A004432ShortVectors.Coordinates) 3 = (t : ℝ) ∧
+      (v : A004432ShortVectors.qS) 0 = (r : ℝ) ∧
+      (v : A004432ShortVectors.qS) 1 = (u : ℝ) ∧
+      (v : A004432ShortVectors.qS) 2 = (s : ℝ) ∧
+      (v : A004432ShortVectors.qS) 3 = (t : ℝ) ∧
       (r : ZMod p) = (A : ZMod p)*s + (B : ZMod p)*t ∧
       (u : ZMod p) = (B : ZMod p)*s - (A : ZMod p)*t := by
     have hmem : e v.val ∈ Submodule.span ℤ (Set.range b) := v.property
@@ -5538,30 +5538,30 @@ abbrev exists_norm_lift (p : ℕ) (hp : 0 < p) (A B : ℤ)
     refine ⟨p*c 0 + A*c 2 + B*c 3, c 2, c 3, p*c 1 + B*c 2 - A*c 3,
       ?_, ?_, ?_, ?_, ?_, ?_⟩
     · have h := hcoords 0
-      simp [Fin.sum_univ_four, M, generators, Matrix.row, e] at h
+      simp [Fin.sum_univ_four, M, qp, Matrix.row, e] at h
       push_cast
       linarith
     · have h := hcoords 1
-      simp [Fin.sum_univ_four, M, generators, Matrix.row, e] at h
+      simp [Fin.sum_univ_four, M, qp, Matrix.row, e] at h
       push_cast
       linarith
     · have h := hcoords 2
-      simpa [Fin.sum_univ_four, M, generators, Matrix.row, e] using h.symm
+      simpa [Fin.sum_univ_four, M, qp, Matrix.row, e] using h.symm
     · have h := hcoords 3
-      simpa [Fin.sum_univ_four, M, generators, Matrix.row, e] using h.symm
+      simpa [Fin.sum_univ_four, M, qp, Matrix.row, e] using h.symm
     · simp
     · simp
   have normCoords (v : LE) (r s t u : ℤ)
-      (hr : (v : A004432ShortVectors.Coordinates) 0 = (r : ℝ))
-      (hu : (v : A004432ShortVectors.Coordinates) 1 = (u : ℝ))
-      (hs : (v : A004432ShortVectors.Coordinates) 2 = (s : ℝ))
-      (ht : (v : A004432ShortVectors.Coordinates) 3 = (t : ℝ)) :
-      ‖(v : A004432ShortVectors.Coordinates)‖^2 =
+      (hr : (v : A004432ShortVectors.qS) 0 = (r : ℝ))
+      (hu : (v : A004432ShortVectors.qS) 1 = (u : ℝ))
+      (hs : (v : A004432ShortVectors.qS) 2 = (s : ℝ))
+      (ht : (v : A004432ShortVectors.qS) 3 = (t : ℝ)) :
+      ‖(v : A004432ShortVectors.qS)‖^2 =
         ((r^2+s^2+t^2+u^2 : ℤ) : ℝ) := by
     rw [EuclideanSpace.real_norm_sq_eq, Fin.sum_univ_four, hr, hu, hs, ht]
     push_cast
     ring
-  have hdiv (v : LE) : ∃ k : ℤ, ‖(v : A004432ShortVectors.Coordinates)‖^2 =
+  have hdiv (v : LE) : ∃ k : ℤ, ‖(v : A004432ShortVectors.qS)‖^2 =
       (p : ℝ) * (k : ℝ) := by
     obtain ⟨r,s,t,u,hr,hu,hs,ht,h₁,h₂⟩ := integerCoords v
     have hz : ((r^2+s^2+t^2+u^2 : ℤ) : ZMod p) = 0 := by
@@ -5582,29 +5582,29 @@ end A004432Congruence
 namespace A223735Aux.S004432
 
 /-- `n` is a sum of three squares of natural numbers (zeros allowed). -/
-def IsSumOfThreeSquares (n : ℕ) : Prop :=
+def qM (n : ℕ) : Prop :=
   ∃ a b c : ℕ, n = a ^ 2 + b ^ 2 + c ^ 2
 
 /-- `n` is a sum of three distinct nonzero squares (membership in A004432). -/
-def IsSumOfThreeDistinctNonzeroSquares (n : ℕ) : Prop :=
+def qH (n : ℕ) : Prop :=
   ∃ a b c : ℕ, 0 < a ∧ a < b ∧ b < c ∧ n = a ^ 2 + b ^ 2 + c ^ 2
 
 /-- Shallit's finite list of exceptional cores. -/
-def exceptions : Finset ℕ :=
+def qf : Finset ℕ :=
   {1, 2, 3, 5, 6, 9, 10, 11, 13, 17, 18, 19, 22, 25, 27, 33, 34, 37, 43, 51, 57, 58, 67, 73, 82,
     85, 97, 99, 102, 123, 130, 163, 177, 187, 193, 267, 627, 697}
 
-abbrev square_mod_eight (x : ℕ) : x^2 % 8 = 0 ∨ x^2 % 8 = 1 ∨ x^2 % 8 = 4 := by
+abbrev qx (x : ℕ) : x^2 % 8 = 0 ∨ x^2 % 8 = 1 ∨ x^2 % 8 = 4 := by
   have hx : x % 8 < 8 := Nat.mod_lt _ (by decide)
   have he : x^2 % 8 = (x % 8)^2 % 8 := Nat.pow_mod x 2 8
   interval_cases h : x % 8 <;> norm_num [h] at he <;> omega
 
-abbrev sum_three_not_seven (n : ℕ) (hsum : IsSumOfThreeSquares n) : n % 8 ≠ 7 := by
+abbrev sum_three_not_seven (n : ℕ) (hsum : qM n) : n % 8 ≠ 7 := by
   rintro hn
   obtain ⟨a, b, c, rfl⟩ := hsum
-  have ha := square_mod_eight a
-  have hb := square_mod_eight b
-  have hc := square_mod_eight c
+  have ha := qx a
+  have hb := qx b
+  have hc := qx c
   have hm : (a ^ 2 % 8 + b ^ 2 % 8 + c ^ 2 % 8) % 8 =
       (a ^ 2 + b ^ 2 + c ^ 2) % 8 :=
     ((Nat.mod_modEq (a ^ 2) 8).add (Nat.mod_modEq (b ^ 2) 8)).add
@@ -5624,7 +5624,7 @@ abbrev signed_to_distinct (n : ℕ) (x y z : ℤ)
     (hn : (n : ℤ) = x^2+y^2+z^2)
     (hx : x ≠ 0) (hy : y ≠ 0) (hz : z ≠ 0)
     (hxy : x.natAbs ≠ y.natAbs) (hxz : x.natAbs ≠ z.natAbs)
-    (hyz : y.natAbs ≠ z.natAbs) : IsSumOfThreeDistinctNonzeroSquares n := by
+    (hyz : y.natAbs ≠ z.natAbs) : qH n := by
   have ha : 0 < x.natAbs := Int.natAbs_pos.mpr hx
   have hb : 0 < y.natAbs := Int.natAbs_pos.mpr hy
   have hc : 0 < z.natAbs := Int.natAbs_pos.mpr hz
@@ -5721,7 +5721,7 @@ set_option maxHeartbeats 4000000 in
 def red (p : ℕ) (v : Vec ℤ) : Vec (ZMod p) := ⟨v.x, v.y, v.z⟩
 
 set_option maxHeartbeats 4000000 in
-private abbrev vec_zero_iff {R} [Zero R] (v : Vec R) :
+private abbrev qc {R} [Zero R] (v : Vec R) :
     v = 0 ↔ v.x = 0 ∧ v.y = 0 ∧ v.z = 0 := by
   constructor
   · rintro rfl
@@ -5736,14 +5736,14 @@ private abbrev vec_zero_iff {R} [Zero R] (v : Vec R) :
   apply Vec.extensional <;> simp [scale]
 
 set_option maxHeartbeats 4000000 in
-private abbrev scale_eq_zero {R} [CommRing R] [IsDomain R] {a : R} {v : Vec R}
+private abbrev zP {R} [CommRing R] [IsDomain R] {a : R} {v : Vec R}
     (ha : a ≠ 0) : scale a v = 0 ↔ v = 0 := by
-  simp only [vec_zero_iff, scale, mul_eq_zero, ha, false_or]
+  simp only [qc, scale, mul_eq_zero, ha, false_or]
 
 set_option maxHeartbeats 4000000 in
-private abbrev diff_zero {R} [CommRing R] {v w : Vec R} :
+private abbrev zU {R} [CommRing R] {v w : Vec R} :
     diff v w = 0 ↔ v = w := by
-  rw [vec_zero_iff]
+  rw [qc]
   simp only [diff, sub_eq_zero]
   constructor
   · rintro ⟨h,k,j⟩
@@ -5761,7 +5761,7 @@ private abbrev dot_self {R} [CommRing R] (v : Vec R) : dot v v = lenSq v := by
   simp [dot, lenSq, pow_two]
 
 set_option maxHeartbeats 4000000 in
-private abbrev len_scale {R} [CommRing R] (a : R) (v : Vec R) :
+private abbrev qz {R} [CommRing R] (a : R) (v : Vec R) :
     lenSq (scale a v) = a^2 * lenSq v := by
   unfold lenSq scale
   ring
@@ -5773,14 +5773,14 @@ private abbrev dot_scale {R} [CommRing R] (a : R) (v w : Vec R) :
   ring
 
 set_option maxHeartbeats 4000000 in
-private abbrev len_nonneg (v : Vec ℤ) : 0 ≤ lenSq v := by unfold lenSq; positivity
+private abbrev zf (v : Vec ℤ) : 0 ≤ lenSq v := by unfold lenSq; positivity
 
 set_option maxHeartbeats 4000000 in
-private abbrev cross_zero_right {R} [CommRing R] (v : Vec R) : cross v 0 = 0 := by
+private abbrev zA {R} [CommRing R] (v : Vec R) : cross v 0 = 0 := by
   apply Vec.extensional <;> change _ * 0 - _ * 0 = 0 <;> ring
 
 set_option maxHeartbeats 4000000 in
-private abbrev cross_cross {R} [CommRing R] (b v w : Vec R) :
+private abbrev zF {R} [CommRing R] (b v w : Vec R) :
     cross b (cross v w) = diff (scale (dot b w) v) (scale (dot b v) w) := by
   apply Vec.extensional <;> dsimp [cross, diff, scale, dot] <;> ring
 
@@ -5799,7 +5799,7 @@ private abbrev red_cross (p : ℕ) (u w : Vec ℤ) :
   apply Vec.extensional <;> simp [red,cross]
 
 set_option maxHeartbeats 4000000 in
-private abbrev red_scale (p : ℕ) (a : ℤ) (v : Vec ℤ) :
+private abbrev zm (p : ℕ) (a : ℤ) (v : Vec ℤ) :
     red p (scale a v) = scale (a : ZMod p) (red p v) := by
   apply Vec.extensional <;> simp [red,scale]
 
@@ -5813,10 +5813,10 @@ private abbrev red_dot (p : ℕ) (v w : Vec ℤ) :
 
 set_option maxHeartbeats 4000000 in
 /-- A primitive integral vector is nonzero modulo every prime. -/
-def Primitive (v : Vec ℤ) : Prop := ∀ p : ℕ, p.Prime → red p v ≠ 0
+def qR (v : Vec ℤ) : Prop := ∀ p : ℕ, p.Prime → red p v ≠ 0
 
 set_option maxHeartbeats 4000000 in
-private abbrev bezout_of_primitive (v : Vec ℤ) (h : Primitive v) :
+private abbrev zI (v : Vec ℤ) (h : qR v) :
     ∃ b : Vec ℤ, dot b v = 1 := by
   let g := Int.gcd v.y v.z
   let d := Int.gcd v.x (g : ℤ)
@@ -5829,7 +5829,7 @@ private abbrev bezout_of_primitive (v : Vec ℤ) (h : Primitive v) :
     have hy : (p : ℤ) ∣ v.y := hg.trans (Int.gcd_dvd_left _ _)
     have hz : (p : ℤ) ∣ v.z := hg.trans (Int.gcd_dvd_right _ _)
     apply h p hp
-    exact (vec_zero_iff _).mpr ⟨(ZMod.intCast_zmod_eq_zero_iff_dvd _ _).mpr hx,
+    exact (qc _).mpr ⟨(ZMod.intCast_zmod_eq_zero_iff_dvd _ _).mpr hx,
       (ZMod.intCast_zmod_eq_zero_iff_dvd _ _).mpr hy,
       (ZMod.intCast_zmod_eq_zero_iff_dvd _ _).mpr hz⟩
   let a := Int.gcdA v.x g
@@ -5843,18 +5843,18 @@ private abbrev bezout_of_primitive (v : Vec ℤ) (h : Primitive v) :
   linear_combination -h₁ - b*h₂
 
 set_option maxHeartbeats 4000000 in
-abbrev short_perpendiculars_parallel (v u w : Vec ℤ) (hpr : Primitive v)
+abbrev short_perpendiculars_parallel (v u w : Vec ℤ) (hpr : qR v)
     (hu : dot v u = 0) (hw : dot v w = 0) (hsmall : lenSq u * lenSq w < lenSq v) :
     cross u w = 0 := by
-  obtain ⟨b,hb⟩ := bezout_of_primitive v hpr
+  obtain ⟨b,hb⟩ := zI v hpr
   let c := cross u w
   have hvc : cross v c = 0 := by
     change cross v (cross u w) = 0
-    rw [cross_cross, hu, hw]
-    simp [diff_zero]
-  have hpar := cross_cross b v c
-  rw [hvc, cross_zero_right, hb, scale_one_left] at hpar
-  have he : scale (dot b c) v = c := diff_zero.mp hpar.symm
+    rw [zF, hu, hw]
+    simp [zU]
+  have hpar := zF b v c
+  rw [hvc, zA, hb, scale_one_left] at hpar
+  have he : scale (dot b c) v = c := zU.mp hpar.symm
   have hlen : lenSq c < lenSq v := by
     dsimp only [c]
     rw [len_cross]
@@ -5862,34 +5862,34 @@ abbrev short_perpendiculars_parallel (v u w : Vec ℤ) (hpr : Primitive v)
   have hk : dot b c = 0 := by
     by_contra h
     have hpos : 0 < (dot b c)^2 := sq_pos_of_ne_zero h
-    have hle := mul_le_mul_of_nonneg_right (show (1:ℤ) ≤ (dot b c)^2 by omega) (len_nonneg v)
+    have hle := mul_le_mul_of_nonneg_right (show (1:ℤ) ≤ (dot b c)^2 by omega) (zf v)
     have hn := congrArg lenSq he
-    rw [len_scale] at hn
+    rw [qz] at hn
     linarith
   change c = 0
   simpa [hk] using he.symm
 
 set_option maxHeartbeats 4000000 in
-private abbrev isotropic_cross_ne {F} [Field F] (u w : Vec F) (hu : u ≠ 0)
+private abbrev zK {F} [Field F] (u w : Vec F) (hu : u ≠ 0)
     (hl : lenSq u = 0) (hw : lenSq w ≠ 0) : cross u w ≠ 0 := by
   intro he
-  have h := cross_cross w u w
-  rw [he, cross_zero_right, dot_self] at h
-  have h' := diff_zero.mp h.symm
+  have h := zF w u w
+  rw [he, zA, dot_self] at h
+  have h' := zU.mp h.symm
   have hnorm := congrArg lenSq h'
-  rw [len_scale, len_scale, hl, mul_zero] at hnorm
+  rw [qz, qz, hl, mul_zero] at hnorm
   have hdu : dot w u = 0 := by
     have hh := (mul_eq_zero.mp hnorm.symm).resolve_right hw
     simpa using hh
   rw [hdu, scale_zero_left] at h'
-  exact hu ((scale_eq_zero hw).mp h')
+  exact hu ((zP hw).mp h')
 
 set_option maxHeartbeats 4000000 in
 private def Wall (w : Vec ℤ) := lenSq w = 1 ∨ lenSq w = 2
 
 set_option maxHeartbeats 4000000 in
-private abbrev bad_normal (n : ℕ) (v : Vec ℤ) (hn : (n : ℤ) = lenSq v)
-    (hbad : ¬IsSumOfThreeDistinctNonzeroSquares n) :
+private abbrev zY (n : ℕ) (v : Vec ℤ) (hn : (n : ℤ) = lenSq v)
+    (hbad : ¬qH n) :
     ∃ w : Vec ℤ, Wall w ∧ dot v w = 0 := by
   by_contra H
   push_neg at H
@@ -5940,32 +5940,32 @@ private abbrev bad_normal (n : ℕ) (v : Vec ℤ) (hn : (n : ℤ) = lenSq v)
       ring
 
 set_option maxHeartbeats 4000000 in
-private abbrev zmod_two_ne {p : ℕ} (hp : 2 < p) : (2 : ZMod p) ≠ 0 := by
+private abbrev zb {p : ℕ} (hp : 2 < p) : (2 : ZMod p) ≠ 0 := by
   intro hz
   have hd : p ∣ 2 := (ZMod.natCast_eq_zero_iff 2 p).mp (by simpa using hz)
   have := Nat.le_of_dvd (by decide : 0 < 2) hd
   omega
 
 set_option maxHeartbeats 4000000 in
-private abbrev wall_unit {p : ℕ} [Fact p.Prime] (ho : 2 < p) {w : Vec ℤ}
+private abbrev ze {p : ℕ} [Fact p.Prime] (ho : 2 < p) {w : Vec ℤ}
     (hw : Wall w) : lenSq (red p w) ≠ 0 := by
   rw [← red_len]
   rcases hw with h | h
   · simp [h]
-  · simpa [h] using zmod_two_ne ho
+  · simpa [h] using zb ho
 
 set_option maxHeartbeats 4000000 in
 /-- An isotropic short normal certifies a strict representation of the same integer. -/
 abbrev strict_of_short_normal {p n : ℕ} [Fact p.Prime] (ho : 2 < p) (v u : Vec ℤ)
-    (hn : (n : ℤ) = lenSq v) (hv : Primitive v) (hperp : dot v u = 0)
+    (hn : (n : ℤ) = lenSq v) (hv : qR v) (hperp : dot v u = 0)
     (hu : red p u ≠ 0) (hi : lenSq (red p u) = 0) (hs : 2*lenSq u < lenSq v) :
-    IsSumOfThreeDistinctNonzeroSquares n := by
+    qH n := by
   by_contra hbad
-  obtain ⟨w,hw,hwv⟩ := bad_normal n v hn hbad
+  obtain ⟨w,hw,hwv⟩ := zY n v hn hbad
   have hlt : lenSq u * lenSq w < lenSq v := by
-    rcases hw with h|h <;> rw [h] <;> linarith [len_nonneg u]
+    rcases hw with h|h <;> rw [h] <;> linarith [zf u]
   have he := short_perpendiculars_parallel v u w hv hperp hwv hlt
-  apply isotropic_cross_ne (red p u) (red p w) hu hi (wall_unit ho hw)
+  apply zK (red p u) (red p w) hu hi (ze ho hw)
   rw [← red_cross, he, red_zero]
 
 set_option maxHeartbeats 4000000 in
@@ -5995,16 +5995,16 @@ private abbrev red_turn (p : ℕ) (r s t u : ℤ) (v : Vec ℤ) :
   apply Vec.extensional <;> simp [red,turn]
 
 set_option maxHeartbeats 4000000 in
-private def lineCoeff {F} [Field F] (A B s t : F) : Vec F :=
+private def zn {F} [Field F] (A B s t : F) : Vec F :=
   ⟨2*(B*(s^2-t^2)-2*A*s*t), 2*(A*(s^2-t^2)+2*B*s*t), -2*(s^2+t^2)⟩
 
 set_option maxHeartbeats 4000000 in
 /-- Modulo the prime, the rotation is the product of a column and a row. -/
-private abbrev turn_factor {F} [Field F] (A B r s t u : F) (v : Vec F)
+private abbrev zo {F} [Field F] (A B r s t u : F) (v : Vec F)
     (hab : A^2+B^2+1 = 0) (hr : r = A*s+B*t) (hu : u = B*s-A*t) :
-    turn r s t u v = scale (dot ⟨-B,A,1⟩ v) (lineCoeff A B s t) := by
+    turn r s t u v = scale (dot ⟨-B,A,1⟩ v) (zn A B s t) := by
   rw [hr,hu]
-  apply Vec.extensional <;> dsimp [turn,scale,dot,lineCoeff]
+  apply Vec.extensional <;> dsimp [turn,scale,dot,zn]
   · linear_combination ((s^2-t^2)*v.x+2*s*t*v.y)*hab
   · linear_combination (2*s*t*v.x-(s^2-t^2)*v.y)*hab
   · linear_combination ((s^2+t^2)*v.z)*hab
@@ -6050,11 +6050,11 @@ private abbrev rotation_chart {p : ℕ} [Fact p.Prime] (hp : p.Prime) (ho : 2 < 
   have modnorm (q : ℕ) :
       (r : ZMod q)^2 + (s : ZMod q)^2 + (t : ZMod q)^2 + (u : ZMod q)^2 = (p : ZMod q) := by
     simpa using congrArg (fun i : ℤ => (i : ZMod q)) hn
-  let C := lineCoeff A B (s : ZMod p) (t : ZMod p)
+  let C := zn A B (s : ZMod p) (t : ZMod p)
   have hC : C ≠ 0 := by
     intro h
     have hz (v : Vec (ZMod p)) : turn (r : ZMod p) s t u v = 0 := by
-      rw [turn_factor A B _ _ _ _ v hab hr hu]
+      rw [zo A B _ _ _ _ v hab hr hu]
       change scale _ C = 0
       rw [h]
       apply Vec.extensional <;> simp [scale]
@@ -6062,7 +6062,7 @@ private abbrev rotation_chart {p : ℕ} [Fact p.Prime] (hp : p.Prime) (ho : 2 < 
     have d₂ := congrArg Vec.y (hz ⟨0,1,0⟩)
     have d₃ := congrArg Vec.z (hz ⟨0,0,1⟩)
     simp [turn] at d₁ d₂ d₃
-    rcases isotropic_rotation_nonzero (r : ZMod p) s t u (zmod_two_ne ho)
+    rcases isotropic_rotation_nonzero (r : ZMod p) s t u (zb ho)
       (by simpa using modnorm p) (nonzero_quaternion hp _ _ _ _ hn) with h₁|h₂|h₃
     · exact h₁ d₁
     · exact h₂ d₂
@@ -6071,11 +6071,11 @@ private abbrev rotation_chart {p : ℕ} [Fact p.Prime] (hp : p.Prime) (ho : 2 < 
   · intro v w
     rw [turn_dot, hn]
   · intro v
-    rw [red_turn, turn_factor A B _ _ _ _ _ hab hr hu]
+    rw [red_turn, zo A B _ _ _ _ _ hab hr hu]
     constructor
     · intro h
       by_contra hne
-      exact hC ((scale_eq_zero hne).mp h)
+      exact hC ((zP hne).mp h)
     · intro h
       rw [h, scale_zero_left]
   · intro q hq hqp v hv
@@ -6088,14 +6088,14 @@ private abbrev rotation_chart {p : ℕ} [Fact p.Prime] (hp : p.Prime) (ho : 2 < 
     rw [red_turn] at hv
     have hu' := unturn (r : ZMod q) (s : ZMod q) (t : ZMod q) (u : ZMod q) (red q v)
     rw [hv, turn_zero, modnorm q] at hu'
-    exact (scale_eq_zero (pow_ne_zero 2 hpn)).mp hu'.symm
+    exact (zP (pow_ne_zero 2 hpn)).mp hu'.symm
 
 set_option maxHeartbeats 4000000 in
 private abbrev cycle_dot {F} [CommRing F] (l v : Vec F) :
     dot (cycle l) (cycle v) = dot l v := by dsimp [dot,cycle]; ring
 
 set_option maxHeartbeats 4000000 in
-private abbrev rotation_uncycle {p l} (R : Rotation p (cycle l)) :
+private abbrev qy {p l} (R : Rotation p (cycle l)) :
     Nonempty (Rotation p l) := by
   refine ⟨⟨fun v => R.act (cycle v), ?_, ?_, ?_⟩⟩
   · intro v w
@@ -6105,11 +6105,11 @@ private abbrev rotation_uncycle {p l} (R : Rotation p (cycle l)) :
     change dot (cycle l) (cycle (red p v)) = 0 ↔ _
     rw [cycle_dot]
   · intro q hq hqp v h
-    obtain ⟨h1,h2,h3⟩ := (vec_zero_iff _).mp (R.away q hq hqp (cycle v) h)
-    exact (vec_zero_iff _).mpr ⟨h3,h1,h2⟩
+    obtain ⟨h1,h2,h3⟩ := (qc _).mp (R.away q hq hqp (cycle v) h)
+    exact (qc _).mpr ⟨h3,h1,h2⟩
 
 set_option maxHeartbeats 4000000 in
-private abbrev rotation_of_isotropic {p : ℕ} [Fact p.Prime] (hp : p.Prime) (ho : 2 < p)
+private abbrev qh {p : ℕ} [Fact p.Prime] (hp : p.Prime) (ho : 2 < p)
     (l : Vec (ZMod p)) (hi : lenSq l = 0) (hne : l ≠ 0) : Nonempty (Rotation p l) := by
   have chart (k : Vec (ZMod p)) (h : lenSq k = 0) (hz : k.z ≠ 0) :
       Nonempty (Rotation p k) := by
@@ -6131,16 +6131,16 @@ private abbrev rotation_of_isotropic {p : ℕ} [Fact p.Prime] (hp : p.Prime) (ho
   · exact chart l hi hz
   by_cases hx : l.x ≠ 0
   · obtain ⟨R⟩ := chart (cycle l) ((cy l).trans hi) hx
-    exact rotation_uncycle R
-  · have hy : l.y ≠ 0 := fun hy => hne ((vec_zero_iff _).mpr ⟨not_ne_iff.mp hx,hy,not_ne_iff.mp hz⟩)
+    exact qy R
+  · have hy : l.y ≠ 0 := fun hy => hne ((qc _).mpr ⟨not_ne_iff.mp hx,hy,not_ne_iff.mp hz⟩)
     obtain ⟨R⟩ := chart (cycle (cycle l)) ((cy _).trans ((cy l).trans hi)) hy
-    obtain ⟨R'⟩ := rotation_uncycle R
-    exact rotation_uncycle R'
+    obtain ⟨R'⟩ := qy R
+    exact qy R'
 
 set_option maxHeartbeats 4000000 in
-private abbrev integral_factor {p : ℕ} {v : Vec ℤ} (h : red p v = 0) :
+private abbrev zG {p : ℕ} {v : Vec ℤ} (h : red p v = 0) :
     ∃ b : Vec ℤ, v = scale (p : ℤ) b := by
-  obtain ⟨h1,h2,h3⟩ := (vec_zero_iff _).mp h
+  obtain ⟨h1,h2,h3⟩ := (qc _).mp h
   obtain ⟨a,ha⟩ := (ZMod.intCast_zmod_eq_zero_iff_dvd _ _).mp h1
   obtain ⟨b,hb⟩ := (ZMod.intCast_zmod_eq_zero_iff_dvd _ _).mp h2
   obtain ⟨c,hc⟩ := (ZMod.intCast_zmod_eq_zero_iff_dvd _ _).mp h3
@@ -6152,7 +6152,7 @@ private def tangent {F} [Field F] (v w : Vec F) (t : F) : Vec F :=
   ⟨c.x+t*w.x,c.y+t*w.y,c.z+t*w.z⟩
 
 set_option maxHeartbeats 4000000 in
-private abbrev tangent_len {F} [Field F] (v w : Vec F) (t : F) :
+private abbrev zp {F} [Field F] (v w : Vec F) (t : F) :
     lenSq (tangent v w t) = (lenSq v + t^2)*lenSq w - (dot v w)^2 := by
   dsimp [lenSq,tangent,cross,dot]
   ring
@@ -6172,33 +6172,33 @@ private abbrev tangent_w {F} [Field F] (v w : Vec F) (t : F) :
 set_option maxHeartbeats 4000000 in
 abbrev strict_of_primitive_split {p n : ℕ} (hp : p.Prime) (ho : 2 < p)
     (hs : 4*p^2 < n) (t : ZMod p) (ht : t ≠ 0) (htn : t^2 + (n : ZMod p) = 0)
-    (v : Vec ℤ) (hpr : Primitive v) (hn : (n:ℤ) = lenSq v) :
-    IsSumOfThreeDistinctNonzeroSquares n := by
+    (v : Vec ℤ) (hpr : qR v) (hn : (n:ℤ) = lenSq v) :
+    qH n := by
   letI : Fact p.Prime := ⟨hp⟩
   by_contra hbad
-  obtain ⟨w,hw,hperp⟩ := bad_normal n v hn hbad
+  obtain ⟨w,hw,hperp⟩ := zY n v hn hbad
   have hnv : lenSq (red p v) = (n : ZMod p) := by rw [← red_len, ← hn]; simp
   have hpv : dot (red p v) (red p w) = 0 := by rw [← red_dot, hperp]; simp
   let l := tangent (red p v) (red p w) t
   have hli : lenSq l = 0 := by
     change lenSq (tangent (red p v) (red p w) t) = 0
-    rw [tangent_len, hpv, hnv, add_comm (n : ZMod p) (t^2), htn] <;> simp
+    rw [zp, hpv, hnv, add_comm (n : ZMod p) (t^2), htn] <;> simp
   have hlv : dot l (red p v) = 0 := by
     change dot (tangent (red p v) (red p w) t) (red p v) = 0
     rw [tangent_v, hpv, mul_zero]
   have hlw : dot l (red p w) ≠ 0 := by
     change dot (tangent _ _ _) _ ≠ 0
     rw [tangent_w]
-    exact mul_ne_zero ht (wall_unit ho hw)
+    exact mul_ne_zero ht (ze ho hw)
   have hlne : l ≠ 0 := fun h => hlw (by rw [h]; simp [dot])
-  obtain ⟨R⟩ := rotation_of_isotropic hp ho l hli hlne
-  obtain ⟨y,he⟩ := integral_factor ((R.kernel_at v).mpr hlv)
+  obtain ⟨R⟩ := qh hp ho l hli hlne
+  obtain ⟨y,he⟩ := zG ((R.kernel_at v).mpr hlv)
   have hp0 : (p:ℤ) ≠ 0 := by exact_mod_cast hp.ne_zero
   have hlen : lenSq y = lenSq v := by
     have h := len_act R v
-    rw [he, len_scale] at h
+    rw [he, qz] at h
     exact mul_left_cancel₀ (pow_ne_zero 2 hp0) h
-  have hpy : Primitive y := by
+  have hpy : qR y := by
     intro q hq hy
     by_cases eqp : q = p
     · subst q
@@ -6208,7 +6208,7 @@ abbrev strict_of_primitive_split {p n : ℕ} (hp : p.Prime) (ho : 2 < p)
       exact (pow_ne_zero 2 ht) (by simpa [h] using htn)
     · apply hpr q hq
       apply R.away q hq eqp v
-      rw [he, red_scale, hy]
+      rw [he, zm, hy]
       apply Vec.extensional <;> simp [scale]
   have hpyw : dot y (R.act w) = 0 := by
     have h := R.inner_eq v w
@@ -6234,9 +6234,9 @@ private abbrev transverse_isotropic {p : ℕ} [Fact p.Prime] (ho : 2 < p)
   push_neg at H
   have orth (x y z : ZMod p) (h : x^2+y^2+z^2=0) :
       x*v.x+y*v.y+z*v.z=0 := H ⟨x,y,z⟩ h
-  have h2 := zmod_two_ne ho
+  have h2 := zb ho
   apply hv
-  apply (vec_zero_iff _).mpr
+  apply (qc _).mpr
   refine ⟨?_,?_,?_⟩
   · have h := orth 1 a b (by linear_combination hab)
     have h' := orth (-1) a b (by linear_combination hab)
@@ -6254,12 +6254,12 @@ private abbrev transverse_isotropic {p : ℕ} [Fact p.Prime] (ho : 2 < p)
 set_option maxHeartbeats 4000000 in
 /-- Multiplication by an odd prime square preserves primitive representability. -/
 abbrev primitive_prime_scale {p : ℕ} (hp : p.Prime) (ho : 2 < p)
-    (v : Vec ℤ) (hv : Primitive v) :
-    ∃ u : Vec ℤ, Primitive u ∧ lenSq u = (p:ℤ)^2 * lenSq v := by
+    (v : Vec ℤ) (hv : qR v) :
+    ∃ u : Vec ℤ, qR u ∧ lenSq u = (p:ℤ)^2 * lenSq v := by
   letI : Fact p.Prime := ⟨hp⟩
   obtain ⟨l,hi,ht⟩ := transverse_isotropic ho (red p v) (hv p hp)
   have hl : l ≠ 0 := fun h => ht (by rw [h]; simp [dot])
-  obtain ⟨R⟩ := rotation_of_isotropic hp ho l hi hl
+  obtain ⟨R⟩ := qh hp ho l hi hl
   refine ⟨R.act v, ?_, len_act R v⟩
   intro q hq hzero
   by_cases he : q = p
@@ -6268,22 +6268,22 @@ abbrev primitive_prime_scale {p : ℕ} (hp : p.Prime) (ho : 2 < p)
   · exact hv q hq (R.away q hq he v hzero)
 
 set_option maxHeartbeats 4000000 in
-abbrev primitive_replace (n : ℕ) :
+abbrev qt (n : ℕ) :
     0 < n → ¬4 ∣ n → ∀ v : Vec ℤ, (n:ℤ) = lenSq v →
-    ∃ u : Vec ℤ, Primitive u ∧ (n:ℤ) = lenSq u := by
+    ∃ u : Vec ℤ, qR u ∧ (n:ℤ) = lenSq u := by
   induction n using Nat.strong_induction_on with
   | h n ih =>
     intro hn h4 v hnv
-    by_cases hv : Primitive v
+    by_cases hv : qR v
     · exact ⟨v,hv,hnv⟩
-    unfold Primitive at hv
+    unfold qR at hv
     push_neg at hv
     obtain ⟨p,hp,hp0⟩ := hv
-    obtain ⟨b,he⟩ := integral_factor hp0
+    obtain ⟨b,he⟩ := zG hp0
     let m := (lenSq b).toNat
-    have hm : (m:ℤ) = lenSq b := Int.toNat_of_nonneg (len_nonneg b)
+    have hm : (m:ℤ) = lenSq b := Int.toNat_of_nonneg (zf b)
     have hnm : n = p^2*m := by
-      rw [he,len_scale,← hm] at hnv
+      rw [he,qz,← hm] at hnv
       exact_mod_cast hnv
     have hm0 : 0 < m := by
       by_contra! z
@@ -6314,15 +6314,15 @@ abbrev primitive_replace (n : ℕ) :
 set_option maxHeartbeats 4000000 in
 /-- The split-prime test for every positive four-free represented core. -/
 abbrev distinct_of_small_split_prime {n p : ℕ} (hn : 0 < n) (h4 : ¬ 4 ∣ n)
-    (hsum : IsSumOfThreeSquares n) (hp : p.Prime) (ho : 2 < p) (hs : 4*p^2 < n)
+    (hsum : qM n) (hp : p.Prime) (ho : 2 < p) (hs : 4*p^2 < n)
     (t : ZMod p) (ht : t ≠ 0) (htn : t^2 + (n : ZMod p) = 0) :
-    IsSumOfThreeDistinctNonzeroSquares n := by
+    qH n := by
   obtain ⟨a,b,c,hnv⟩ := hsum
   let v : Vec ℤ := ⟨a,b,c⟩
   have hvn : (n:ℤ) = lenSq v := by
     dsimp [lenSq,v]
     exact_mod_cast hnv
-  obtain ⟨w,hw,hwn⟩ := primitive_replace n hn h4 v hvn
+  obtain ⟨w,hw,hwn⟩ := qt n hn h4 v hvn
   exact strict_of_primitive_split hp ho hs t ht htn w hw hwn
 
 end A004432Neighbors
@@ -6333,35 +6333,35 @@ open A223735Aux.S004432
 
 private abbrev transfer_normal {p n : ℕ} (hp : p.Prime) (ho : 2 < p)
     (t : ZMod p) (ht : t ≠ 0) (htn : t^2 + (n : ZMod p) = 0)
-    (v : Vec ℤ) (hpr : Primitive v) (hn : (n:ℤ) = lenSq v)
-    (hbad : ¬IsSumOfThreeDistinctNonzeroSquares n) :
-    ∃ y U : Vec ℤ, Primitive y ∧ (n:ℤ) = lenSq y ∧ dot y U = 0 ∧
+    (v : Vec ℤ) (hpr : qR v) (hn : (n:ℤ) = lenSq v)
+    (hbad : ¬qH n) :
+    ∃ y U : Vec ℤ, qR y ∧ (n:ℤ) = lenSq y ∧ dot y U = 0 ∧
       red p U ≠ 0 ∧ lenSq (red p U) = 0 ∧
       (lenSq U = (p:ℤ)^2 ∨ lenSq U = 2*(p:ℤ)^2) := by
   letI : Fact p.Prime := ⟨hp⟩
-  obtain ⟨w,hw,hperp⟩ := bad_normal n v hn hbad
+  obtain ⟨w,hw,hperp⟩ := zY n v hn hbad
   have hnv : lenSq (red p v) = (n : ZMod p) := by rw [← red_len, ← hn]; simp
   have hpv : dot (red p v) (red p w) = 0 := by rw [← red_dot, hperp]; simp
   let l := tangent (red p v) (red p w) t
   have hli : lenSq l = 0 := by
     change lenSq (tangent (red p v) (red p w) t) = 0
-    rw [tangent_len, hpv, hnv, add_comm (n : ZMod p) (t^2), htn] <;> simp
+    rw [zp, hpv, hnv, add_comm (n : ZMod p) (t^2), htn] <;> simp
   have hlv : dot l (red p v) = 0 := by
     change dot (tangent (red p v) (red p w) t) (red p v) = 0
     rw [tangent_v, hpv, mul_zero]
   have hlw : dot l (red p w) ≠ 0 := by
     change dot (tangent _ _ _) _ ≠ 0
     rw [tangent_w]
-    exact mul_ne_zero ht (wall_unit ho hw)
+    exact mul_ne_zero ht (ze ho hw)
   have hlne : l ≠ 0 := fun h => hlw (by rw [h]; simp [dot])
-  obtain ⟨R⟩ := rotation_of_isotropic hp ho l hli hlne
-  obtain ⟨y,he⟩ := integral_factor ((R.kernel_at v).mpr hlv)
+  obtain ⟨R⟩ := qh hp ho l hli hlne
+  obtain ⟨y,he⟩ := zG ((R.kernel_at v).mpr hlv)
   have hp0 : (p:ℤ) ≠ 0 := by exact_mod_cast hp.ne_zero
   have hlen : lenSq y = lenSq v := by
     have h := len_act R v
-    rw [he, len_scale] at h
+    rw [he, qz] at h
     exact mul_left_cancel₀ (pow_ne_zero 2 hp0) h
-  have hpy : Primitive y := by
+  have hpy : qR y := by
     intro q hq hy
     by_cases eqp : q = p
     · subst q
@@ -6371,7 +6371,7 @@ private abbrev transfer_normal {p n : ℕ} (hp : p.Prime) (ho : 2 < p)
       exact (pow_ne_zero 2 ht) (by simpa [h] using htn)
     · apply hpr q hq
       apply R.away q hq eqp v
-      rw [he, red_scale, hy]
+      rw [he, zm, hy]
       apply Vec.extensional <;> simp [scale]
   have hpyw : dot y (R.act w) = 0 := by
     have h := R.inner_eq v w
@@ -6389,7 +6389,7 @@ private abbrev transfer_normal {p n : ℕ} (hp : p.Prime) (ho : 2 < p)
 
 /-- The cross product on the new wall stays nonzero modulo the splitting prime. -/
 abbrev primitive_norm_equation_of_bad_split {p n : ℕ} (hn : 0 < n) (h4 : ¬4 ∣ n)
-    (hsum : IsSumOfThreeSquares n) (hbad : ¬IsSumOfThreeDistinctNonzeroSquares n)
+    (hsum : qM n) (hbad : ¬qH n)
     (hp : p.Prime) (ho : 2 < p) (t : ZMod p) (ht : t ≠ 0)
     (htn : t^2+(n : ZMod p)=0) :
     ∃ k b : ℤ, (k : ZMod p) ≠ 0 ∧ (k^2*(n:ℤ)+b^2=(p:ℤ)^2 ∨
@@ -6398,26 +6398,26 @@ abbrev primitive_norm_equation_of_bad_split {p n : ℕ} (hn : 0 < n) (h4 : ¬4 �
   obtain ⟨a,b,c,hnv⟩ := hsum
   let v : Vec ℤ := ⟨a,b,c⟩
   have hvn : (n:ℤ) = lenSq v := by dsimp [lenSq,v]; exact_mod_cast hnv
-  obtain ⟨v',hpr,hn'⟩ := primitive_replace n hn h4 v hvn
+  obtain ⟨v',hpr,hn'⟩ := qt n hn h4 v hvn
   obtain ⟨y,U,hy,hylen,hU,hUne,hUi,hUs⟩ := transfer_normal hp ho t ht htn v' hpr hn' hbad
-  obtain ⟨z,hz,hzperp⟩ := bad_normal n y hylen hbad
+  obtain ⟨z,hz,hzperp⟩ := zY n y hylen hbad
   let C := cross U z
   have hC : red p C ≠ 0 := by
     change red p (cross U z) ≠ 0
     rw [red_cross]
-    exact isotropic_cross_ne _ _ hUne hUi (wall_unit ho hz)
-  obtain ⟨B,hB⟩ := bezout_of_primitive y hy
+    exact zK _ _ hUne hUi (ze ho hz)
+  obtain ⟨B,hB⟩ := zI y hy
   have hpar : cross y C = 0 := by
-    simp only [C,cross_cross,hU,hzperp,scale_zero_left,diff_zero]
-  have hex := cross_cross B y C
-  rw [hpar,cross_zero_right,hB,scale_one_left] at hex
-  have he := diff_zero.mp hex.symm
+    simp only [C,zF,hU,hzperp,scale_zero_left,zU]
+  have hex := zF B y C
+  rw [hpar,zA,hB,scale_one_left] at hex
+  have he := zU.mp hex.symm
   have hk : ((dot B C : ℤ) : ZMod p) ≠ 0 := by
     intro h
     apply hC
-    rw [← he, red_scale, h, scale_zero_left]
+    rw [← he, zm, h, scale_zero_left]
   have hlen := congrArg lenSq he
-  rw [len_scale,←hylen] at hlen
+  rw [qz,←hylen] at hlen
   change (dot B C)^2*(n:ℤ) = lenSq (cross U z) at hlen
   rw [len_cross] at hlen
   refine ⟨dot B C,dot U z,hk,?_⟩
@@ -6433,7 +6433,7 @@ namespace A004432Neighbors
 
 open A223735Aux.S004432
 
-def HasSmallSplit (n : ℕ) : Prop :=
+def qo (n : ℕ) : Prop :=
   ∃ p : ℕ, p.Prime ∧ 2 < p ∧ 4*p^2 < n ∧
     ∃ t : ZMod p, t ≠ 0 ∧ t^2 + (n : ZMod p) = 0
 
@@ -6478,8 +6478,8 @@ private abbrev row_valid (d : SieveRow) (hd : d ∈ rows) : Valid d :=
   of_decide_eq_true ((List.all_eq_true.mp rows_cert) d hd)
 
 set_option maxHeartbeats 4000000 in
-private abbrev split_of_bit {n : ℕ} {d : SieveRow} (h : Valid d)
-    (hlt : 4*d.p^2 < n) (hbit : d.mask.testBit (n % d.p) = false) : HasSmallSplit n := by
+private abbrev zh {n : ℕ} {d : SieveRow} (h : Valid d)
+    (hlt : 4*d.p^2 < n) (hbit : d.mask.testBit (n % d.p) = false) : qo n := by
   obtain ⟨hp,ho,_,_,hr⟩ := h
   obtain ⟨t,ht,he⟩ := hr ⟨n % d.p,Nat.mod_lt _ hp.pos⟩ hbit
   refine ⟨d.p,hp,ho,hlt,(t.val : ZMod d.p),?_,?_⟩
@@ -6490,7 +6490,7 @@ private abbrev split_of_bit {n : ℕ} {d : SieveRow} (h : Valid d)
     simpa using hz
 
 set_option maxHeartbeats 4000000 in
-private def remaining : List (ℕ × ℕ × ℕ × ℕ) :=
+private def zl : List (ℕ × ℕ × ℕ × ℕ) :=
   [(1,0,0,0), (2,0,0,0), (3,0,0,0), (5,0,0,0), (6,0,0,0),
    (9,0,0,0), (10,0,0,0), (11,0,0,0), (13,0,0,0), (14,1,2,3),
    (17,0,0,0), (18,0,0,0), (19,0,0,0), (21,1,2,4), (22,0,0,0),
@@ -6529,7 +6529,7 @@ private def remaining : List (ℕ × ℕ × ℕ × ℕ) :=
 
 set_option maxHeartbeats 4000000 in
 private def entryOK (d : ℕ × ℕ × ℕ × ℕ) : Prop :=
-  d.1 ∈ exceptions ∨
+  d.1 ∈ qf ∨
     0 < d.2.1 ∧ d.2.1 < d.2.2.1 ∧ d.2.2.1 < d.2.2.2 ∧
     d.1 = d.2.1^2 + d.2.2.1^2 + d.2.2.2^2
 
@@ -6538,12 +6538,12 @@ private instance (d) : Decidable (entryOK d) := by unfold entryOK; infer_instanc
 
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 4000000 in
-private abbrev entries_cert : remaining.all (fun d => decide (entryOK d)) = true := by
+private abbrev entries_cert : zl.all (fun d => decide (entryOK d)) = true := by
   decide +kernel
 
 set_option maxHeartbeats 4000000 in
-private abbrev remaining_covered {n : ℕ} (h : n ∈ remaining.map Prod.fst) :
-    n ∈ exceptions ∨ IsSumOfThreeDistinctNonzeroSquares n := by
+private abbrev remaining_covered {n : ℕ} (h : n ∈ zl.map Prod.fst) :
+    n ∈ qf ∨ qH n := by
   obtain ⟨d,hd,rfl⟩ := List.mem_map.mp h
   have h' : entryOK d := of_decide_eq_true ((List.all_eq_true.mp entries_cert) d hd)
   rcases h' with he | hs
@@ -6556,7 +6556,7 @@ private def hit (n : ℕ) (d : SieveRow) : Bool :=
 
 set_option maxHeartbeats 4000000 in
 private def lowOK (n : ℕ) : Prop :=
-  n % 4 = 0 ∨ n % 8 = 7 ∨ rows.any (hit n) = true ∨ n ∈ remaining.map Prod.fst
+  n % 4 = 0 ∨ n % 8 = 7 ∨ rows.any (hit n) = true ∨ n ∈ zl.map Prod.fst
 
 set_option maxHeartbeats 4000000 in
 private instance (n) : Decidable (lowOK n) := by unfold lowOK; infer_instance
@@ -6570,7 +6570,7 @@ private abbrev low_cert (b : Fin 256) :
 
 set_option maxHeartbeats 4000000 in
 private abbrev low_coverage {n : ℕ} (hn : n < 131072) (h4 : n%4 ≠ 0) (h7 : n%8 ≠ 7) :
-    HasSmallSplit n ∨ n ∈ exceptions ∨ IsSumOfThreeDistinctNonzeroSquares n := by
+    qo n ∨ n ∈ qf ∨ qH n := by
   have h := low_cert ⟨n/512,by omega⟩ ⟨n%512,Nat.mod_lt _ (by decide)⟩
   change lowOK (n/512*512+n%512) at h
   rw [show n/512*512+n%512=n by omega] at h
@@ -6579,7 +6579,7 @@ private abbrev low_coverage {n : ℕ} (hn : n < 131072) (h4 : n%4 ≠ 0) (h7 : n
   · exact (h7 h).elim
   · obtain ⟨d,hd,hb⟩ := List.any_eq_true.mp h
     have hc : 4*d.p^2 < n ∧ d.mask.testBit (n%d.p) = false := by simpa [hit] using hb
-    exact Or.inl (split_of_bit (row_valid d hd) hc.1 hc.2)
+    exact Or.inl (zh (row_valid d hd) hc.1 hc.2)
   · exact Or.inr (remaining_covered h)
 
 set_option maxHeartbeats 4000000 in
@@ -6613,17 +6613,17 @@ private abbrev tile_keeps (p mask k i : ℕ) (hi : i < p*2^k)
       simp [Nat.testBit_or, Nat.testBit_shiftLeft, hle, hx]
 
 set_option maxHeartbeats 4000000 in
-private def filterBlock (base : ℕ) : List SieveRow → ℕ → ℕ
+private def zE (base : ℕ) : List SieveRow → ℕ → ℕ
   | [], bits => bits
   | d::tail, bits =>
     if bits = 0 then 0 else
-      filterBlock base tail (bits &&& (tile d.p d.mask d.depth >>> (base%d.p)))
+      zE base tail (bits &&& (tile d.p d.mask d.depth >>> (base%d.p)))
 
 set_option maxHeartbeats 4000000 in
 private abbrev block_keeps (base k : ℕ) (hb : 131072 ≤ base) (hk : k < 131072)
-    (hn : ¬HasSmallSplit (base+k)) :
+    (hn : ¬qo (base+k)) :
     ∀ ds : List SieveRow, (∀ d ∈ ds, Valid d) → ∀ bits : ℕ, bits.testBit k = true →
-      (filterBlock base ds bits).testBit k = true := by
+      (zE base ds bits).testBit k = true := by
   intro ds
   induction ds with
   | nil => intro _ bits h; exact h
@@ -6634,13 +6634,13 @@ private abbrev block_keeps (base k : ℕ) (hb : 131072 ≤ base) (hk : k < 13107
     have hwidth := hd.2.2.2.1
     have hmask : d.mask.testBit ((base+k)%d.p) = true := by
       cases he : d.mask.testBit ((base+k)%d.p) with
-      | false => exact (hn (split_of_bit hd (by omega) he)).elim
+      | false => exact (hn (zh hd (by omega) he)).elim
       | true => rfl
     have hmod : (base%d.p+k)%d.p = (base+k)%d.p := by simp [Nat.add_mod]
     have hlt := Nat.mod_lt base hd.1.pos
     have htile := tile_keeps d.p d.mask d.depth (base%d.p + k) (by omega) (by simpa only [hmod] using hmask)
     have hne : bits ≠ 0 := by rintro rfl; simpa using hbits
-    rw [filterBlock, if_neg hne]
+    rw [zE, if_neg hne]
     apply ih (fun r hr => hv r (by simp [hr]))
     simp only [Nat.testBit_and, Nat.testBit_shiftRight, hbits, htile, Bool.true_and]
 
@@ -6649,12 +6649,12 @@ set_option maxHeartbeats 0 in
 set_option maxHeartbeats 4000000 in
 private abbrev high_cert (b : Fin 128) :
     ∀ k : Fin 64, b.val*64+k.val = 0 ∨
-      filterBlock ((b.val*64+k.val)*131072) rows (2^131072-1) = 0 := by
+      zE ((b.val*64+k.val)*131072) rows (2^131072-1) = 0 := by
   fin_cases b <;> decide +kernel
 
 set_option maxHeartbeats 4000000 in
 private abbrev high_coverage {n : ℕ} (hl : 131072 ≤ n) (hu : n < 1073741824) :
-    HasSmallSplit n := by
+    qo n := by
   by_contra hn
   let j := n/131072
   let k := n%131072
@@ -6663,7 +6663,7 @@ private abbrev high_coverage {n : ℕ} (hl : 131072 ≤ n) (hu : n < 1073741824)
   have hj0 : 0 < j := by dsimp [j]; omega
   have hj : j < 8192 := by dsimp [j]; omega
   have he := high_cert ⟨j/64,by omega⟩ ⟨j%64,Nat.mod_lt _ (by decide)⟩
-  change j/64*64+j%64 = 0 ∨ filterBlock ((j/64*64+j%64)*131072) rows (2^131072-1) = 0 at he
+  change j/64*64+j%64 = 0 ∨ zE ((j/64*64+j%64)*131072) rows (2^131072-1) = 0 at he
   rw [show j/64*64+j%64=j by omega] at he
   have hzero := he.resolve_left (by omega)
   have hb := block_keeps (j*131072) k (by omega) hk (by rwa [hn']) rows row_valid
@@ -6671,22 +6671,22 @@ private abbrev high_coverage {n : ℕ} (hl : 131072 ≤ n) (hu : n < 1073741824)
   simp [hzero] at hb
 
 set_option maxHeartbeats 4000000 in
-private abbrev strict_of_split {n : ℕ} (hn : 0 < n) (h4 : ¬4 ∣ n)
-    (hrep : IsSumOfThreeSquares n) (h : HasSmallSplit n) : IsSumOfThreeDistinctNonzeroSquares n := by
+private abbrev zZ {n : ℕ} (hn : 0 < n) (h4 : ¬4 ∣ n)
+    (hrep : qM n) (h : qo n) : qH n := by
   obtain ⟨p,hp,ho,hs,t,ht,he⟩ := h
   exact distinct_of_small_split_prime hn h4 hrep hp ho hs t ht he
 
 set_option maxHeartbeats 4000000 in
 /-- The numerical sieve and quaternion criterion classify every core below 2³⁰. -/
 abbrev bounded_core_classification {n : ℕ} (hn : 0 < n) (h4 : ¬4 ∣ n)
-    (hrep : IsSumOfThreeSquares n) (hu : n < 1073741824)
-    (hbad : ¬IsSumOfThreeDistinctNonzeroSquares n) : n ∈ exceptions := by
+    (hrep : qM n) (hu : n < 1073741824)
+    (hbad : ¬qH n) : n ∈ qf := by
   by_cases hl : n < 131072
   · rcases low_coverage hl (mt Nat.dvd_of_mod_eq_zero h4) (sum_three_not_seven n hrep) with hs|he|hd
-    · exact (hbad (strict_of_split hn h4 hrep hs)).elim
+    · exact (hbad (zZ hn h4 hrep hs)).elim
     · exact he
     · exact (hbad hd).elim
-  · exact (hbad (strict_of_split hn h4 hrep (high_coverage (by omega) hu))).elim
+  · exact (hbad (zZ hn h4 hrep (high_coverage (by omega) hu))).elim
 
 end A004432Neighbors
 
@@ -6935,7 +6935,7 @@ noncomputable def squareRoots (n c : ℕ) : Finset (ZMod n) := by
   · letI : NeZero n := ⟨h⟩
     exact Finset.univ.filter (fun x : ZMod n => x^2=c)
 
-private abbrev mem_squareRoots {n c : ℕ} (hn : n ≠ 0) (x : ZMod n) :
+private abbrev qY {n c : ℕ} (hn : n ≠ 0) (x : ZMod n) :
     x ∈ squareRoots n c ↔ x^2=c := by
   classical
   simp [squareRoots,hn]
@@ -6946,10 +6946,10 @@ abbrev root_count_prime {p : ℕ} (hp : p.Prime) (c : ℕ) :
   letI : Fact p.Prime := ⟨hp⟩
   by_cases h : (squareRoots p c).Nonempty
   · obtain ⟨u,hu⟩ := h
-    have huu := (mem_squareRoots hp.ne_zero u).mp hu
+    have huu := (qY hp.ne_zero u).mp hu
     have hsub : squareRoots p c ⊆ {u,-u} := by
       intro x hx
-      have hxx := (mem_squareRoots hp.ne_zero x).mp hx
+      have hxx := (qY hp.ne_zero x).mp hx
       have he : (x-u)*(x+u)=0 := by linear_combination hxx-huu
       rcases mul_eq_zero.mp he with e|e
       · simp [sub_eq_zero.mp e]
@@ -6962,7 +6962,7 @@ abbrev root_count_two (c : ℕ) : (squareRoots 2 c).card ≤ 1 := by
   classical
   have hsub : squareRoots 2 c ⊆ {(c : ZMod 2)} := by
     intro x hx
-    have he := (mem_squareRoots (by decide : 2 ≠ 0) x).mp hx
+    have he := (qY (by decide : 2 ≠ 0) x).mp hx
     have hs : x^2=x := ZMod.pow_card x
     simpa [hs] using he
   simpa using Finset.card_le_card hsub
@@ -6974,9 +6974,9 @@ abbrev root_count_coprime {m n : ℕ} (hm : 0 < m) (hn : 0 < n) (hcop : m.Coprim
   have hmap : Set.MapsTo (fun x => e x) (squareRoots (m*n) c)
       (↑((squareRoots m c).product (squareRoots n c)) : Set (ZMod m × ZMod n)) := by
     intro x hx
-    have hxx := (mem_squareRoots (Nat.mul_pos hm hn).ne' x).mp hx
+    have hxx := (qY (Nat.mul_pos hm hn).ne' x).mp hx
     have h' : (e x)^2=(c : ZMod m × ZMod n) := by simpa using congrArg e hxx
-    refine Finset.mem_product.mpr ⟨(mem_squareRoots hm.ne' _).mpr ?_, (mem_squareRoots hn.ne' _).mpr ?_⟩
+    refine Finset.mem_product.mpr ⟨(qY hm.ne' _).mpr ?_, (qY hn.ne' _).mpr ?_⟩
     · exact congrArg Prod.fst h'
     · exact congrArg Prod.snd h'
   simpa using Finset.card_le_card_of_injOn (fun x => e x) hmap e.injective.injOn
@@ -7035,8 +7035,8 @@ namespace A004432Spacing
 
 /-- Count all odd splitting primes in any finite set below X at a bad squarefree core. -/
 abbrev count_split_of_bad {n X : ℕ} (hn : 0 < n) (hX : 0 < X) (hsf : Squarefree n)
-    (hfour : ¬4 ∣ n) (hrep : A223735Aux.S004432.IsSumOfThreeSquares n)
-    (hbad : ¬A223735Aux.S004432.IsSumOfThreeDistinctNonzeroSquares n)
+    (hfour : ¬4 ∣ n) (hrep : A223735Aux.S004432.qM n)
+    (hbad : ¬A223735Aux.S004432.qH n)
     (P : Finset ℕ) (hp : ∀ p ∈ P, p.Prime ∧ 2 < p ∧ p ≤ X ∧
       ∃ t : ZMod p, t ≠ 0 ∧ t^2+(n:ZMod p)=0) :
     (P.card : ℝ) ≤ 2^(n.primeFactors.erase 2).card *
@@ -7065,7 +7065,7 @@ abbrev count_split_of_bad {n X : ℕ} (hn : 0 < n) (hX : 0 < X) (hsf : Squarefre
       (f := U) ?_ (N c) ?_)
     · exact Nat.mul_le_mul_left _ (root_count_squarefree hsf c)
     · intro i hi
-      exact (mem_squareRoots hn.ne' _).mpr ((hu i).trans
+      exact (qY hn.ne' _).mpr ((hu i).trans
         (congrArg (fun a : ℕ => (a : ZMod n)) (Finset.mem_filter.mp hi).2))
     · intro u huroot
       let T := (Q c).filter (fun i => U i=u)
@@ -7079,7 +7079,7 @@ abbrev count_split_of_bad {n X : ℕ} (hn : 0 < n) (hX : 0 < X) (hsf : Squarefre
         (fun j => (hp _ j.val.property).2.2.1)
         (fun j => hk j.val) (fun j => hb j.val) (fun j => hunit j.val)
         (fun j => by simpa only [(hidx j).1] using he j.val)
-        ((mem_squareRoots hn.ne' u).mp huroot)
+        ((qY hn.ne' u).mp huroot)
         (fun j => by simpa only [(hidx j).2] using hres j.val)
       rw [Fintype.card_coe] at hcard
       exact hcard
@@ -7125,7 +7125,7 @@ namespace A004432Spacing
 
 open Real Finset MeasureTheory
 
-private abbrev deriv_weight {x : ℝ} (hx : 0 < x) :
+private abbrev zW {x : ℝ} (hx : 0 < x) :
     HasDerivAt (fun t : ℝ => log t/t) ((1-log x)/x^2) x := by
   simpa only [inv_mul_cancel₀ hx.ne',mul_one] using
     (Real.hasDerivAt_log hx.ne').fun_div (hasDerivAt_id' x) hx.ne'
@@ -7144,9 +7144,9 @@ abbrev affine_weight_bound (v : ℕ → ℝ) (hv : ∀ p, 0 ≤ v p) {a b A B : 
     simpa only [log_exp] using log_le_log (exp_pos 1) ha
   have hpos (t : ℝ) (ht : t ∈ Set.Icc a b) : 0 < t := ha0.trans_le ht.1
   have hdiff (t : ℝ) (ht : t ∈ Set.Icc a b) : DifferentiableAt ℝ f t :=
-    (deriv_weight (hpos t ht)).differentiableAt
+    (zW (hpos t ht)).differentiableAt
   have hdf (t : ℝ) (ht : t ∈ Set.Icc a b) : deriv f t=(1-log t)/t^2 :=
-    (deriv_weight (hpos t ht)).deriv
+    (zW (hpos t ht)).deriv
   have hcont : ContinuousOn (fun t : ℝ => (1-log t)/t^2) (Set.Icc a b) := by
     refine ContinuousOn.div (continuousOn_const.sub (Real.continuousOn_log.mono fun t ht => ?_))
       (continuousOn_pow 2) fun t ht => (pow_pos (hpos t ht) 2).ne'
@@ -7173,7 +7173,7 @@ abbrev affine_weight_bound (v : ℕ → ℝ) (hv : ∀ p, 0 ≤ v p) {a b A B : 
     · intro t ht
       rw [Set.uIcc_of_le hab] at ht
       have h := Real.hasDerivAt_log (hpos t ht).ne'
-      have hd := ((deriv_weight (hpos t ht)).const_mul A).add
+      have hd := ((zW (hpos t ht)).const_mul A).add
         ((h.sub ((h.pow 2).div_const 2)).const_mul B)
       rw [hdf t ht]
       apply hd.congr_deriv
@@ -7204,8 +7204,8 @@ open Classical in
 noncomputable def splitInd (n p : ℕ) : ℝ := if OddSplit n p then 1 else 0
 
 abbrev split_weight_interval {n : ℕ} (hn : 0 < n) (hsf : Squarefree n)
-    (h4 : ¬4 ∣ n) (hr : A223735Aux.S004432.IsSumOfThreeSquares n)
-    (hb : ¬A223735Aux.S004432.IsSumOfThreeDistinctNonzeroSquares n)
+    (h4 : ¬4 ∣ n) (hr : A223735Aux.S004432.qM n)
+    (hb : ¬A223735Aux.S004432.qH n)
     {a b : ℝ} (ha : exp 1 ≤ a) (hab : a ≤ b) :
     let m : ℝ := 2^(n.primeFactors.erase 2).card
     ∑ k ∈ Ioc ⌊a⌋₊ ⌊b⌋₊, (log (k:ℝ)/k)*splitInd n k ≤
@@ -7360,7 +7360,7 @@ def redHom (c p : ℕ) : OK c →+* Fp2 c p where
 
 @[simp] theorem redHom_im (z : OK c) : (redHom c p z).im = (z.im : ZMod p) := rfl
 
-abbrev redHom_star (z : OK c) : redHom c p (star z) = star (redHom c p z) := by
+abbrev zq (z : OK c) : redHom c p (star z) = star (redHom c p z) := by
   ext <;> simp
 
 abbrev natCast_dvd_of_redHom_eq_zero {w : OK c} (h : redHom c p w = 0) : (p : OK c) ∣ w := by
@@ -7380,7 +7380,7 @@ omit hi in
 abbrev star_omega_eq : star (ω : Fp2 c p) = -ω := by
   ext <;> simp
 
-abbrev omega_sq_eq : (ω : Fp2 c p) ^ 2 = algebraMap (ZMod p) (Fp2 c p) (-(c : ZMod p)) := by
+abbrev zr : (ω : Fp2 c p) ^ 2 = algebraMap (ZMod p) (Fp2 c p) (-(c : ZMod p)) := by
   ext <;> simp [pow_two]
 
 abbrev omega_pow_ne_omega : (ω : Fp2 c p) ^ p ≠ ω := by
@@ -7414,17 +7414,17 @@ abbrev omega_pow_eq_star : (ω : Fp2 c p) ^ p = star ω := by
   have hu2 : u ^ 2 = algebraMap (ZMod p) (Fp2 c p) (-(c : ZMod p)) := by
     calc
       u ^ 2 = ((ω : Fp2 c p)^2)^p := by rw [hu, ←pow_mul, ←pow_mul, mul_comm]
-      _ = (algebraMap (ZMod p) (Fp2 c p) (-(c : ZMod p)))^p := by rw [omega_sq_eq]
+      _ = (algebraMap (ZMod p) (Fp2 c p) (-(c : ZMod p)))^p := by rw [zr]
       _ = _ := by rw [←map_pow, ZMod.pow_card]
 
   have hprod : (u - ω) * (u - star ω) = 0 := by
     rw [star_omega_eq]
-    linear_combination hu2 - omega_sq_eq (c := c) (p := p)
+    linear_combination hu2 - zr (c := c) (p := p)
   rcases mul_eq_zero.mp hprod with h | h
   · exact absurd (sub_eq_zero.mp h) omega_pow_ne_omega
   · exact sub_eq_zero.mp h
 
-abbrev pow_char_eq_star (w : Fp2 c p) : w ^ p = star w := by
+abbrev zR (w : Fp2 c p) : w ^ p = star w := by
   have hw : w = algebraMap (ZMod p) (Fp2 c p) w.re + algebraMap (ZMod p) (Fp2 c p) w.im * ω := by
     ext <;> simp
   rw [hw, add_pow_char, mul_pow, ← map_pow, ← map_pow, ZMod.pow_card, ZMod.pow_card,
@@ -7438,7 +7438,7 @@ abbrev frobenius_dvd (hp : p.Prime) (hi : IsInert c p) (z : OK c) :
   have := Fact.mk hp
   have := Fact.mk hi
   apply natCast_dvd_of_redHom_eq_zero
-  rw [map_sub, map_pow, redHom_star, pow_char_eq_star, sub_self]
+  rw [map_sub, map_pow, zq, zR, sub_self]
 
 end A004432Det
 
@@ -7554,7 +7554,7 @@ abbrev eval_iterate_derivative_X_pow_add_mul {K : Type*} [CommRing K] (R : ℕ) 
   · rw [Nat.descFactorial_eq_zero_iff_lt.mpr (by omega)]
     simp
 
-def derivMatrix {K : Type*} [CommRing K] {ι : Type*} (R S J : ℕ) (x w : ι → K) :
+def zN {K : Type*} [CommRing K] {ι : Type*} (R S J : ℕ) (x w : ι → K) :
     Matrix (Fin R × Fin S) (ι × Fin J) K :=
   fun p c => (((p.1 : ℕ).descFactorial c.2 : ℕ) : K) * x c.1 ^ ((p.1 : ℕ) - c.2)
     * w c.1 ^ (p.2 : ℕ)
@@ -7575,7 +7575,7 @@ abbrev add_mul_injective {R S : ℕ} {p q : Fin R × Fin S}
 abbrev derivMatrix_rows_linearIndependent {K : Type*} [Field K] (R : ℕ) [CharP K R]
     {S J : ℕ} {ι : Type*} [Fintype ι] (hJR : J ≤ R) (hRS : R * S ≤ Fintype.card ι * J)
     (x : ι → K) (hx : Function.Injective x) :
-    LinearIndependent K (derivMatrix R S J x (fun i => x i ^ R)).row := by
+    LinearIndependent K (zN R S J x (fun i => x i ^ R)).row := by
   classical
   rw [Fintype.linearIndependent_iff]
   intro g hg p
@@ -7588,7 +7588,7 @@ abbrev derivMatrix_rows_linearIndependent {K : Type*} [Field K] (R : ℕ) [CharP
     rw [← h1, iterate_derivative_sum, eval_finsetSum]
     refine Finset.sum_congr rfl fun q _ => ?_
     rw [iterate_derivative_C_mul, eval_mul, eval_C, eval_iterate_derivative_X_pow_add_mul R]
-    simp only [Matrix.row, derivMatrix, mul_assoc]
+    simp only [Matrix.row, zN, mul_assoc]
   have hdeg : G.natDegree < (Finset.univ.image x).card * J := by
     rw [Finset.card_image_of_injective _ hx, Finset.card_univ]
     refine lt_of_le_of_lt (natDegree_sum_le_of_forall_le _ _ (n := R * S - 1) ?_)
@@ -7656,7 +7656,7 @@ abbrev R_mul_Sof_le {q : ℕ} (R : ℕ) (hq : 0 < q) :
     _ ≤ Fintype.card (Node q R) * (48 * Jof R) := Nat.mul_le_mul hn h48
     _ = 48 * (Fintype.card (Node q R) * Jof R) := by ring
 
-abbrev two_ceil_sqrt_add_one_le {x : ℝ} {R : ℕ} (hx : 16 * x ≤ (R : ℝ) ^ 2)
+abbrev qm {x : ℝ} {R : ℕ} (hx : 16 * x ≤ (R : ℝ) ^ 2)
     (hR : 6 ≤ R) : 2 * ⌈√x⌉₊ + 1 ≤ R := by
   have hR6 : (6 : ℝ) ≤ R := by exact_mod_cast hR
   have hs : √x ≤ (R : ℝ) / 4 := by
@@ -7667,7 +7667,7 @@ abbrev two_ceil_sqrt_add_one_le {x : ℝ} {R : ℕ} (hx : 16 * x ≤ (R : ℝ) ^
   have : ((2 * ⌈√x⌉₊ + 1 : ℕ) : ℝ) < R := by push_cast; linarith
   exact (by exact_mod_cast this : 2 * ⌈√x⌉₊ + 1 < R).le
 
-abbrev sixteen_mul_lt {q R : ℕ} (hq : 3 ≤ q) (hR : q ^ 4 < R) : 16 * q < R ∧ 16 ≤ R := by
+abbrev zc {q R : ℕ} (hq : 3 ≤ q) (hR : q ^ 4 < R) : 16 * q < R ∧ 16 ≤ R := by
   have h9 : 9 ≤ q * q := Nat.mul_le_mul hq hq
   have h27 : 27 ≤ q * q * q := Nat.mul_le_mul h9 hq
   have h4 : q ^ 4 = q * q * q * q := by ring
@@ -7675,7 +7675,7 @@ abbrev sixteen_mul_lt {q R : ℕ} (hq : 3 ≤ q) (hR : q ^ 4 < R) : 16 * q < R �
   constructor <;> nlinarith
 
 abbrev two_A0_add_one_le {q R : ℕ} (hq : 3 ≤ q) (hR : q ^ 4 < R) : 2 * A0 q R + 1 ≤ R := by
-  obtain ⟨h16q, h16⟩ := sixteen_mul_lt hq hR
+  obtain ⟨h16q, h16⟩ := zc hq hR
   have hR0 : (0 : ℝ) ≤ R := Nat.cast_nonneg _
   have hsq : √(q : ℝ) ≤ q :=
     Real.sqrt_le_self_iff.mpr (Or.inr (by exact_mod_cast (show 1 ≤ q by omega)))
@@ -7683,10 +7683,10 @@ abbrev two_A0_add_one_le {q R : ℕ} (hq : 3 ≤ q) (hR : q ^ 4 < R) : 2 * A0 q 
   have hmain : 16 * ((R : ℝ) * √q) ≤ (R : ℝ) ^ 2 := by
     have : 16 * √(q : ℝ) ≤ R := by linarith
     nlinarith [mul_le_mul_of_nonneg_left this hR0]
-  exact two_ceil_sqrt_add_one_le hmain (by omega)
+  exact qm hmain (by omega)
 
 abbrev two_B0_add_one_le {q R : ℕ} (hq : 3 ≤ q) (hR : q ^ 4 < R) : 2 * B0 q R + 1 ≤ R := by
-  obtain ⟨-, h16⟩ := sixteen_mul_lt hq hR
+  obtain ⟨-, h16⟩ := zc hq hR
   have hR0 : (0 : ℝ) ≤ R := Nat.cast_nonneg _
   have h16' : (16 : ℝ) ≤ R := by exact_mod_cast h16
   have h1 : (1 : ℝ) ≤ √(q : ℝ) := by
@@ -7694,7 +7694,7 @@ abbrev two_B0_add_one_le {q R : ℕ} (hq : 3 ≤ q) (hR : q ^ 4 < R) : 2 * B0 q 
     rw [one_pow]; exact_mod_cast (show 1 ≤ q by omega)
   have hdiv : (R : ℝ) / √q ≤ R := div_le_self hR0 h1
   have hmain : 16 * ((R : ℝ) / √q) ≤ (R : ℝ) ^ 2 := by nlinarith
-  exact two_ceil_sqrt_add_one_le hmain (by omega)
+  exact qm hmain (by omega)
 
 abbrev redHom_node_injective {q R : ℕ} (hA : 2 * A0 q R + 1 ≤ R) (hB : 2 * B0 q R + 1 ≤ R) :
     Function.Injective (fun n : Node q R => redHom (cq q) R (node q R n)) := by
@@ -7724,11 +7724,11 @@ namespace A004432Det
 
 abbrev map_redHom_M (q R : ℕ) [Fact R.Prime] [Fact (IsInert (cq q) R)] :
     (M q R).map (redHom (cq q) R) =
-      derivMatrix R (Sof R) (Jof R) (fun n => redHom (cq q) R (node q R n))
+      zN R (Sof R) (Jof R) (fun n => redHom (cq q) R (node q R n))
         (fun n => redHom (cq q) R (node q R n) ^ R) := by
   refine Matrix.ext fun rs zk => ?_
-  simp only [Matrix.map_apply, M, derivMatrix, map_mul, map_pow, map_natCast, redHom_star,
-    pow_char_eq_star]
+  simp only [Matrix.map_apply, M, zN, map_mul, map_pow, map_natCast, zq,
+    zR]
 
 abbrev nonvanishing : Nonvanishing := by
   intro q R hq hR hi h4 _h5
@@ -7803,14 +7803,14 @@ abbrev normSq_emb {c : ℕ} (hc : 1 ≤ c) (z : OK c) :
   push_cast
   linear_combination (z.im : ℝ)^2 * hs
 
-abbrev norm_emb_sq {c : ℕ} (hc : 1 ≤ c) (z : OK c) :
+abbrev zL {c : ℕ} (hc : 1 ≤ c) (z : OK c) :
     ‖emb c hc z‖ ^ 2 = ((QuadraticAlgebra.norm z : ℤ) : ℝ) := by
   rw [← normSq_emb hc z, Complex.normSq_eq_norm_sq]
 
 abbrev norm_emb_star {c : ℕ} (hc : 1 ≤ c) (z : OK c) :
     ‖emb c hc (star z)‖ = ‖emb c hc z‖ := by
   have h : ‖emb c hc (star z)‖ ^ 2 = ‖emb c hc z‖ ^ 2 := by
-    rw [norm_emb_sq, norm_emb_sq, QuadraticAlgebra.norm_star]
+    rw [zL, zL, QuadraticAlgebra.norm_star]
   exact (pow_left_inj₀ (norm_nonneg _) (norm_nonneg _) two_ne_zero).mp h
 
 end A004432Det.Size
@@ -7823,7 +7823,7 @@ open QuadraticAlgebra Finset
 
 namespace A004432Det.Size
 
-abbrev cq_four_mul {q : ℕ} (h : 4 ∣ q) : 4 * cq q = q := by
+abbrev zt {q : ℕ} (h : 4 ∣ q) : 4 * cq q = q := by
   unfold cq; omega
 
 abbrev two_mul_sum_le (R S : ℕ) :
@@ -7870,7 +7870,7 @@ abbrev params {q R : ℕ} (hq : 32768 ≤ q) (hq4 : q ^ 4 < R) :
       rw [mul_pow, ht2]; field_simp
     rw [← h, Real.sqrt_sq (mul_nonneg ht0 hu0)]
 
-abbrev one_le_Tof {q R : ℕ} (hq : 32768 ≤ q) (hq4 : q ^ 4 < R) : 1 ≤ Tof q R := by
+abbrev zV {q R : ℕ} (hq : 32768 ≤ q) (hq4 : q ^ 4 < R) : 1 ≤ Tof q R := by
   obtain ⟨hu, ht, hst, -⟩ := params hq hq4
   unfold Tof; rw [hst]; nlinarith
 
@@ -7913,7 +7913,7 @@ abbrev sq_sub_le {x A s : ℝ} (hx0 : 0 ≤ x) (hx : x ≤ 2 * A) (hA : A < s + 
 abbrev norm_node_le {q R : ℕ} (hq : 32768 ≤ q) (hq4div : 4 ∣ q) (hq4 : q ^ 4 < R)
     (hc1 : 1 ≤ cq q) (n : Node q R) : ‖emb (cq q) hc1 (node q R n)‖ ≤ Tof q R := by
   obtain ⟨hu, ht, hst, -⟩ := params hq hq4
-  have hcR : 4 * (cq q : ℝ) = q := by exact_mod_cast cq_four_mul hq4div
+  have hcR : 4 * (cq q : ℝ) = q := by exact_mod_cast zt hq4div
   have hu2 : Real.sqrt q ^ 2 = q := Real.sq_sqrt (Nat.cast_nonneg _)
   have hc : (cq q : ℝ) = Real.sqrt q ^ 2 / 4 := by rw [hu2]; linarith
   have hi : ((n.1 : ℕ) : ℝ) ≤ 2 * (A0 q R : ℝ) := by
@@ -7934,7 +7934,7 @@ abbrev norm_node_le {q R : ℕ} (hq : 32768 ≤ q) (hq4div : 4 ∣ q) (hq4 : q ^
     simp only [node]
     push_cast
     exact node_sq_le hu ht hc ha hb
-  rw [← norm_emb_sq hc1] at key
+  rw [← zL hc1] at key
   have hT0 : 0 ≤ Tof q R := by unfold Tof; positivity
   exact (pow_le_pow_iff_left₀ (norm_nonneg _) hT0 two_ne_zero).mp key
 
@@ -7978,7 +7978,7 @@ abbrev entry_real_le {R T e : ℝ} {r s k J Rn : ℕ} (hRn : (Rn : ℝ) = R) (hT
 abbrev norm_entry_le {q R : ℕ} (hq : 32768 ≤ q) (hq4div : 4 ∣ q) (hq4 : q ^ 4 < R)
     (hc1 : 1 ≤ cq q) (f : Row R → Col q R) (i j : Row R) :
     ‖emb (cq q) hc1 (M q R i (f j))‖ ≤ rowBound q R i := by
-  have hT1 := one_le_Tof hq hq4
+  have hT1 := zV hq hq4
   have hTR := Tof_le hq hq4
   have hRT : 1 ≤ (R : ℝ) / Tof q R := by rw [le_div_iff₀ (by linarith)]; linarith
   have he := norm_node_le hq hq4div hq4 hc1 (f j).1
@@ -8001,7 +8001,7 @@ abbrev norm_minor_le {q R : ℕ} (hq : 32768 ≤ q) (hq4div : 4 ∣ q) (hq4 : q 
 abbrev log_rowBound {q R : ℕ} (hq : 32768 ≤ q) (hq4 : q ^ 4 < R) (i : Row R) :
     Real.log (rowBound q R i) = (((i.1 : ℕ) + (i.2 : ℕ) : ℕ) : ℝ) * Real.log (Tof q R) +
       (Jof R : ℝ) * (Real.log R - Real.log (Tof q R)) := by
-  have hT0 : 0 < Tof q R := by linarith [one_le_Tof hq hq4]
+  have hT0 : 0 < Tof q R := by linarith [zV hq hq4]
   have hR0 : (0 : ℝ) < R := by linarith [Tof_le hq hq4]
   unfold rowBound
   rw [Real.log_mul (by positivity) (by positivity), Real.log_pow, Real.log_pow,
@@ -8009,7 +8009,7 @@ abbrev log_rowBound {q R : ℕ} (hq : 32768 ≤ q) (hq4 : q ^ 4 < R) (i : Row R)
 
 abbrev one_le_rowBound {q R : ℕ} (hq : 32768 ≤ q) (hq4 : q ^ 4 < R) (i : Row R) :
     1 ≤ rowBound q R i := by
-  have hT1 := one_le_Tof hq hq4
+  have hT1 := zV hq hq4
   have hTR := Tof_le hq hq4
   have hRT : 1 ≤ (R : ℝ) / Tof q R := by rw [le_div_iff₀ (by linarith)]; linarith
   exact one_le_mul_of_one_le_of_one_le (one_le_pow₀ hT1) (one_le_pow₀ hRT)
@@ -8018,7 +8018,7 @@ abbrev log_Delta_le {q R : ℕ} (hq : 32768 ≤ q) (hq4div : 4 ∣ q) (hq4 : q ^
     (f : Row R → Col q R) :
     Real.log (Delta q R f) ≤
       2 * (Real.log ((R * Sof R).factorial : ℝ) + ∑ i, Real.log (rowBound q R i)) := by
-  have hc1 : 1 ≤ cq q := by have := cq_four_mul hq4div; omega
+  have hc1 : 1 ≤ cq q := by have := zt hq4div; omega
   have hD := norm_minor_le hq hq4div hq4 hc1 f
   have hb1 := one_le_rowBound hq hq4
   have hprod1 : 1 ≤ ∏ i, rowBound q R i := by
@@ -8032,7 +8032,7 @@ abbrev log_Delta_le {q R : ℕ} (hq : 32768 ≤ q) (hq4div : 4 ∣ q) (hq4 : q ^
       Real.log_prod (fun i _ => (by linarith [hb1 i] : rowBound q R i ≠ 0))]
   rw [← hlogP]
   have hDelta : Delta q R f = ‖emb (cq q) hc1 (minor q R f)‖ ^ 2 := by
-    rw [norm_emb_sq]; rfl
+    rw [zL]; rfl
   have hle : Delta q R f ≤ (((R * Sof R).factorial : ℝ) * ∏ i, rowBound q R i) ^ 2 := by
     rw [hDelta]; exact pow_le_pow_left₀ (norm_nonneg _) hD 2
   rcases (show (0 : ℝ) ≤ Delta q R f by rw [hDelta]; positivity).eq_or_lt with h0 | h0
@@ -8076,7 +8076,7 @@ abbrev sizeBound : A004432Det.SizeBound := by
   intro q R hq _hRp _hRi hq4 _hR5 f _hf
   have hq0 := hq.large
   have hq4div := hq.four
-  have hT1 := one_le_Tof hq0 hq4
+  have hT1 := zV hq0 hq4
   have hTR := Tof_le hq0 hq4
   have hR0 : (0 : ℝ) < R := by linarith
   have hS1 : 1 ≤ Sof R := by
@@ -8246,7 +8246,7 @@ end poly
 
 def hgt (p S r s : ℕ) : ℕ := min (r / p) (S - 1 - s)
 
-abbrev mul_hgt_le (p S r s : ℕ) : p * hgt p S r s ≤ r :=
+abbrev zw (p S r s : ℕ) : p * hgt p S r s ≤ r :=
   (Nat.mul_le_mul_left p (min_le_left _ _)).trans (Nat.mul_div_le r p)
 
 def Umat (K : Type*) [CommRing K] (R S p : ℕ) : Matrix (Fin R × Fin S) (Fin R × Fin S) K :=
@@ -8291,7 +8291,7 @@ abbrev sum_fst_Umat_mul (p : ℕ) (rs : Row R) (zk : Col q R) (y : Fin (Sof R)) 
   set h := hgt p (Sof R) r s
   split_ifs with hc
   · have hle : p * ((y : ℕ) - s) ≤ r :=
-      (Nat.mul_le_mul_left p hc.2).trans (mul_hgt_le p (Sof R) r s)
+      (Nat.mul_le_mul_left p hc.2).trans (zw p (Sof R) r s)
     have hlt : (r : ℕ) - p * ((y : ℕ) - s) < R := by omega
     rw [sum_eq_single ⟨(r : ℕ) - p * ((y : ℕ) - s), hlt⟩]
     · rw [Umat, if_pos ⟨hc.1, hc.2, by simp only; omega⟩]
@@ -8313,7 +8313,7 @@ abbrev Umat_mul_M (p : ℕ) : Umat (OK (cq q)) R (Sof R) p * M q R = Mtil q R p 
   set h := hgt p (Sof R) r s with hh
   rw [Matrix.mul_apply, Fintype.sum_prod_type, sum_comm]
   simp_rw [sum_fst_Umat_mul q R p (r, s) zk]
-  rw [Mtil, eval_iterate_derivative_row p r s h zk.2 (mul_hgt_le p (Sof R) r s)]
+  rw [Mtil, eval_iterate_derivative_row p r s h zk.2 (zw p (Sof R) r s)]
 
   set F : ℕ → OK (cq q) := fun y =>
     if (s : ℕ) ≤ y ∧ y - s ≤ h then
@@ -8375,7 +8375,7 @@ open Finset
 
 namespace A004432Det.Divisibility
 
-abbrev two_mul_sum_range_id_real (n : ℕ) : 2 * ∑ j ∈ range n, (j : ℝ) = n * ((n : ℝ) - 1) := by
+abbrev qk (n : ℕ) : 2 * ∑ j ∈ range n, (j : ℝ) = n * ((n : ℝ) - 1) := by
   induction n with
   | zero => simp
   | succ n ih =>
@@ -8389,7 +8389,7 @@ abbrev two_mul_sum_min_ge (k S : ℕ) :
   · have : ∑ j ∈ range S, ((min k j : ℕ) : ℝ) = ∑ j ∈ range S, (j : ℝ) :=
       sum_congr rfl fun j hj => by
         rw [min_eq_right (by have := mem_range.mp hj; omega)]
-    rw [this, two_mul_sum_range_id_real]
+    rw [this, qk]
     have : (S : ℝ) ≤ k := by exact_mod_cast hSk
     nlinarith
   · rw [← sum_range_add_sum_Ico _ hkS]
@@ -8399,7 +8399,7 @@ abbrev two_mul_sum_min_ge (k S : ℕ) :
     have h2 : ∑ j ∈ Ico k S, ((min k j : ℕ) : ℝ) = ∑ j ∈ Ico k S, (k : ℝ) :=
       sum_congr rfl fun j hj => by
         rw [min_eq_left (mem_Ico.mp hj).1]
-    rw [h1, h2, mul_add, two_mul_sum_range_id_real, sum_const, Nat.card_Ico, nsmul_eq_mul,
+    rw [h1, h2, mul_add, qk, sum_const, Nat.card_Ico, nsmul_eq_mul,
       Nat.cast_sub hkS]
     ring_nf
     exact le_refl _
@@ -8549,7 +8549,7 @@ namespace A004432Det.Primes
 
 open Real Finset
 
-abbrev theta_lt_three_halves_mul {x : ℝ} (hx : 0 < x) : Chebyshev.theta x < 3 / 2 * x :=
+abbrev ql {x : ℝ} (hx : 0 < x) : Chebyshev.theta x < 3 / 2 * x :=
   (Chebyshev.theta_le_log4_mul_x hx.le).trans_lt
     (mul_lt_mul_of_pos_right log_four_lt_three_halves hx)
 
@@ -8560,7 +8560,7 @@ abbrev sum_log_le_theta {s : Finset ℕ} {n : ℕ} (hs : s ⊆ Nat.primesLE n) :
 
 abbrev sum_log_lt_three_halves_mul {s : Finset ℕ} {n : ℕ} (hs : s ⊆ Nat.primesLE n)
     (hn : 0 < n) : ∑ p ∈ s, log (p : ℝ) < 3 / 2 * n :=
-  (sum_log_le_theta hs).trans_lt (theta_lt_three_halves_mul (by exact_mod_cast hn))
+  (sum_log_le_theta hs).trans_lt (ql (by exact_mod_cast hn))
 
 end A004432Det.Primes
 
@@ -8575,7 +8575,7 @@ open Real Finset
 noncomputable def sumLogDivSqBound : ℝ :=
   log 2 / 4 + log 3 / 9 + log 5 / 25 + (log 5 + 1) / 10
 
-abbrev sumLogDivSqBound_lt : sumLogDivSqBound < 2 / 3 := by
+abbrev zH : sumLogDivSqBound < 2 / 3 := by
   unfold sumLogDivSqBound
   linarith [log_three_lt, log_five_lt, log_two_lt_d9]
 
@@ -8632,7 +8632,7 @@ abbrev sum_odd_tail_le (K : ℕ) :
   rw [← Finset.mul_sum, htel, hG0] at hsum
   linarith
 
-abbrev sum_log_div_sq_le {s : Finset ℕ} (hs : ∀ p ∈ s, p.Prime) :
+abbrev qr {s : Finset ℕ} (hs : ∀ p ∈ s, p.Prime) :
     ∑ p ∈ s, log (p : ℝ) / (p : ℝ) ^ 2 ≤ sumLogDivSqBound := by
   set f : ℕ → ℝ := fun p => log (p : ℝ) / (p : ℝ) ^ 2 with hf
   have hf0 : ∀ p, 0 ≤ f p := fun p => div_nonneg (log_natCast_nonneg p) (sq_nonneg _)
@@ -8682,27 +8682,27 @@ abbrev sum_log_div_sq_le {s : Finset ℕ} (hs : ∀ p ∈ s, p.Prime) :
 
 abbrev sum_log_div_sq_lt_two_thirds {s : Finset ℕ} (hs : ∀ p ∈ s, p.Prime) :
     ∑ p ∈ s, log (p : ℝ) / (p : ℝ) ^ 2 < 2 / 3 :=
-  (sum_log_div_sq_le hs).trans_lt sumLogDivSqBound_lt
+  (qr hs).trans_lt zH
 
 abbrev summable_log_div_sq :
     Summable fun p : Nat.Primes => log ((p : ℕ) : ℝ) / ((p : ℕ) : ℝ) ^ 2 := by
   refine summable_of_sum_le (c := sumLogDivSqBound)
     (fun p => div_nonneg (log_natCast_nonneg _) (sq_nonneg _)) fun u => ?_
-  have h := sum_log_div_sq_le (s := u.map (Function.Embedding.subtype _))
+  have h := qr (s := u.map (Function.Embedding.subtype _))
     (by intro p hp; obtain ⟨q, _, rfl⟩ := Finset.mem_map.mp hp; exact q.2)
   exact (Finset.sum_map u (Function.Embedding.subtype _)
     fun p : ℕ => log (p : ℝ) / (p : ℝ) ^ 2).symm.trans_le h
 
 abbrev tsum_log_div_sq_lt_two_thirds :
     ∑' p : Nat.Primes, log ((p : ℕ) : ℝ) / ((p : ℕ) : ℝ) ^ 2 < 2 / 3 := by
-  refine lt_of_le_of_lt ?_ sumLogDivSqBound_lt
+  refine lt_of_le_of_lt ?_ zH
   refine tsum_le_of_sum_le' ?_ fun u => ?_
   · unfold sumLogDivSqBound
     have h2 := Real.log_nonneg (show (1 : ℝ) ≤ 2 by norm_num)
     have h3 := Real.log_nonneg (show (1 : ℝ) ≤ 3 by norm_num)
     have h5 := Real.log_nonneg (show (1 : ℝ) ≤ 5 by norm_num)
     positivity
-  · have h := sum_log_div_sq_le (s := u.map (Function.Embedding.subtype _))
+  · have h := qr (s := u.map (Function.Embedding.subtype _))
       (by intro p hp; obtain ⟨q, _, rfl⟩ := Finset.mem_map.mp hp; exact q.2)
     exact (Finset.sum_map u (Function.Embedding.subtype _)
     fun p : ℕ => log (p : ℝ) / (p : ℝ) ^ 2).symm.trans_le h
@@ -8844,7 +8844,7 @@ namespace A004432Det.Primes
 open Nat hiding log
 open Real Finset
 
-abbrev log_factorial_eq_sum (m : ℕ) :
+abbrev zD (m : ℕ) :
     log ((m ! : ℕ) : ℝ) = ∑ p ∈ primesLE m, ((m !).factorization p : ℝ) * log (p : ℝ) := by
   rw [Real.log_nat_eq_sum_factorization]
   refine Finsupp.sum_of_support_subset _ ?_ _ (fun p _ => by simp)
@@ -8919,14 +8919,14 @@ abbrev log_factorial_le_mul_log (m : ℕ) : log ((m ! : ℕ) : ℝ) ≤ m * log 
   have := Real.log_le_log hf0 h
   rwa [Real.log_pow] at this
 
-abbrev log_sub_lt_sum_log_div {m : ℕ} (hm : 1 ≤ m) :
+abbrev qv {m : ℕ} (hm : 1 ≤ m) :
     log (m : ℝ) - 7 / 3 < ∑ p ∈ primesLE m, log (p : ℝ) / p := by
   have hm0 : (0 : ℝ) < m := by exact_mod_cast hm
   have hB := sum_log_div_sq_lt_two_thirds (s := primesLE m) fun p hp => prime_of_mem_primesLE hp
   have hsum : log ((m ! : ℕ) : ℝ) ≤
       m * ∑ p ∈ primesLE m, log (p : ℝ) / p +
         2 * m * ∑ p ∈ primesLE m, log (p : ℝ) / (p : ℝ) ^ 2 := by
-    rw [log_factorial_eq_sum, Finset.mul_sum, Finset.mul_sum, ← Finset.sum_add_distrib]
+    rw [zD, Finset.mul_sum, Finset.mul_sum, ← Finset.sum_add_distrib]
     exact Finset.sum_le_sum fun p hp =>
       factorization_factorial_mul_log_le (prime_of_mem_primesLE hp) m
   have hlow := mul_log_sub_le_log_factorial m
@@ -8935,13 +8935,13 @@ abbrev log_sub_lt_sum_log_div {m : ℕ} (hm : 1 ≤ m) :
     nlinarith
   exact lt_of_mul_lt_mul_left this hm0.le
 
-abbrev sum_log_div_lt_log_add {m : ℕ} (hm : 1 ≤ m) :
+abbrev qg {m : ℕ} (hm : 1 ≤ m) :
     ∑ p ∈ primesLE m, log (p : ℝ) / p < log (m : ℝ) + 3 / 2 := by
   have hm0 : (0 : ℝ) < m := by exact_mod_cast hm
   have hθ := sum_log_lt_three_halves_mul (s := primesLE m) (n := m) (subset_refl _) hm
   have hsum : m * ∑ p ∈ primesLE m, log (p : ℝ) / p - ∑ p ∈ primesLE m, log (p : ℝ) ≤
       log ((m ! : ℕ) : ℝ) := by
-    rw [log_factorial_eq_sum, Finset.mul_sum, ← Finset.sum_sub_distrib]
+    rw [zD, Finset.mul_sum, ← Finset.sum_sub_distrib]
     exact Finset.sum_le_sum fun p hp => mul_log_div_sub_le (prime_of_mem_primesLE hp) m
   have hup := log_factorial_le_mul_log m
   have : (m : ℝ) * ∑ p ∈ primesLE m, log (p : ℝ) / p < m * (log m + 3 / 2) := by
@@ -8965,12 +8965,12 @@ abbrev sum_Ioc_eq_sub {m n : ℕ} (hmn : m ≤ n) :
 abbrev log_sub_log_sub_lt_sum_Ioc {m n : ℕ} (hm : 1 ≤ m) (hmn : m ≤ n) :
     log (n : ℝ) - log (m : ℝ) - 23 / 6 < ∑ p ∈ (Ioc m n).filter Nat.Prime, log (p : ℝ) / p := by
   rw [sum_Ioc_eq_sub hmn]
-  linarith [log_sub_lt_sum_log_div (hm.trans hmn), sum_log_div_lt_log_add hm]
+  linarith [qv (hm.trans hmn), qg hm]
 
 abbrev sum_log_div_lt_log_add_of_subset {s : Finset ℕ} {n : ℕ} (hs : s ⊆ primesLE n)
     (hn : 1 ≤ n) : ∑ p ∈ s, log (p : ℝ) / p < log (n : ℝ) + 3 / 2 :=
   (sum_le_sum_of_subset_of_nonneg hs fun p _ _ =>
-    div_nonneg (log_natCast_nonneg p) p.cast_nonneg).trans_lt (sum_log_div_lt_log_add hn)
+    div_nonneg (log_natCast_nonneg p) p.cast_nonneg).trans_lt (qg hn)
 
 end A004432Det.Primes
 
@@ -8981,10 +8981,10 @@ section
 namespace A004432Det.Primes
 
 abbrev lemmaTwoTheta : A004432Det.LemmaTwoTheta := fun _ hx =>
-  theta_lt_three_halves_mul (by linarith)
+  ql (by linarith)
 
 abbrev lemmaTwoA : A004432Det.LemmaTwoA := fun _ hm =>
-  ⟨log_sub_lt_sum_log_div (by omega), sum_log_div_lt_log_add (by omega)⟩
+  ⟨qv (by omega), qg (by omega)⟩
 
 abbrev lemmaTwoB : A004432Det.LemmaTwoB :=
   ⟨summable_log_div_sq, tsum_log_div_sq_lt_two_thirds⟩
@@ -9011,7 +9011,7 @@ namespace A004432PrimeObstructions
 open A223735Aux.S004432
 
 /-- An inert prime dividing the represented value must divide it twice. -/
-private abbrev inert_square_dvd {p k x y : ℕ} [Fact p.Prime]
+private abbrev zS {p k x y : ℕ} [Fact p.Prime]
     (hinert : legendreSym p (-(k : ℤ)) = -1) (hdiv : p ∣ x ^ 2 + k * y ^ 2) :
     p * p ∣ x ^ 2 + k * y ^ 2 := by
   have hdiv' : (p : ℤ) ∣ (x : ℤ) ^ 2 - (-(k : ℤ)) * (y : ℤ) ^ 2 := by
@@ -9023,8 +9023,8 @@ private abbrev inert_square_dvd {p k x y : ℕ} [Fact p.Prime]
   rw [pow_two, pow_two]
   exact dvd_add (mul_dvd_mul hx' hx') (dvd_mul_of_dvd_right (mul_dvd_mul hy' hy') k)
 
-abbrev degeneracy {n : ℕ} (hsum : IsSumOfThreeSquares n)
-    (hbad : ¬ IsSumOfThreeDistinctNonzeroSquares n) :
+abbrev degeneracy {n : ℕ} (hsum : qM n)
+    (hbad : ¬ qH n) :
     (∃ x y : ℕ, n = x ^ 2 + y ^ 2) ∨ (∃ x y : ℕ, n = x ^ 2 + 2 * y ^ 2) := by
   obtain ⟨a, b, c, hn⟩ := hsum
   by_cases ha : a = 0
@@ -9053,10 +9053,10 @@ abbrev degeneracy {n : ℕ} (hsum : IsSumOfThreeSquares n)
     | exact ⟨c, b, a, by omega, by omega, by omega, by rw [hn]; ring⟩
 
 abbrev distinct_of_inert_factors {n p q : ℕ} (hsq : Squarefree n)
-    (hsum : IsSumOfThreeSquares n) (hp : p.Prime) (hq : q.Prime)
+    (hsum : qM n) (hp : p.Prime) (hq : q.Prime)
     (hpdiv : p ∣ n) (hqdiv : q ∣ n)
     (hpres : p % 8 = 3 ∨ p % 8 = 7) (hqres : q % 8 = 5 ∨ q % 8 = 7) :
-    IsSumOfThreeDistinctNonzeroSquares n := by
+    qH n := by
   let _ : Fact p.Prime := ⟨hp⟩
   let _ : Fact q.Prime := ⟨hq⟩
   have hpneg : legendreSym p (-1) = -1 := by
@@ -9067,15 +9067,15 @@ abbrev distinct_of_inert_factors {n p q : ℕ} (hsq : Squarefree n)
   by_contra hbad
   rcases degeneracy hsum hbad with ⟨x, y, hn⟩ | ⟨x, y, hn⟩
   · have hdiv : p ∣ x ^ 2 + 1 * y ^ 2 := by simpa [hn] using hpdiv
-    have hd : p * p ∣ x ^ 2 + 1 * y ^ 2 := inert_square_dvd (by simpa using hpneg) hdiv
+    have hd : p * p ∣ x ^ 2 + 1 * y ^ 2 := zS (by simpa using hpneg) hdiv
     exact (Nat.squarefree_iff_prime_squarefree.mp hsq p hp) (by simpa [hn] using hd)
   · have hdiv : q ∣ x ^ 2 + 2 * y ^ 2 := hn ▸ hqdiv
-    have hd : q * q ∣ x ^ 2 + 2 * y ^ 2 := inert_square_dvd (by simpa using hqneg) hdiv
+    have hd : q * q ∣ x ^ 2 + 2 * y ^ 2 := zS (by simpa using hqneg) hdiv
     exact (Nat.squarefree_iff_prime_squarefree.mp hsq q hq) (hn.symm ▸ hd)
 
 abbrev distinct_of_seven_mod_eight_factor {n p : ℕ} (hsq : Squarefree n)
-    (hsum : IsSumOfThreeSquares n) (hp : p.Prime) (hdiv : p ∣ n) (hres : p % 8 = 7) :
-    IsSumOfThreeDistinctNonzeroSquares n :=
+    (hsum : qM n) (hp : p.Prime) (hdiv : p ∣ n) (hres : p % 8 = 7) :
+    qH n :=
   distinct_of_inert_factors hsq hsum hp hp hdiv hdiv (Or.inr hres) (Or.inr hres)
 
 end A004432PrimeObstructions
@@ -9084,7 +9084,7 @@ namespace A004432DetComparison
 
 open Real
 
-private abbrev density_mul {m s t : ℝ} (hs : 0 < s)
+private abbrev zs {m s t : ℝ} (hs : 0 < s)
     (h : 64 * m * t ≤ s) : m / s * t ≤ 1 / 64 := by
   rw [div_mul_eq_mul_div, div_le_iff₀ hs]
   linarith
@@ -9098,7 +9098,7 @@ abbrev split_weight_four_five {m s t a : ℝ} (hm : 0 ≤ m) (hs : 0 < s)
   have hfirst : 2*m*(4*t/a) ≤ 1 := by
     rw [show 2*m*(4*t/a) = (8*m*t)/a by ring, div_le_one ha0]
     nlinarith only [h, ha, mul_nonneg hm ht]
-  have hK := density_mul hs h
+  have hK := zs hs h
   have hK₂ := mul_le_mul_of_nonneg_right hK ht
   calc
     _ = 2*m*(4*t/a)+(20*(m/s*t)+(45/2)*(m/s*t*t)) := by ring
@@ -9110,7 +9110,7 @@ abbrev split_weight_four_five {m s t a : ℝ} (hm : 0 ≤ m) (hs : 0 < s)
 abbrev split_weight_critical {m s t y l : ℝ} (hm : 0 ≤ m) (hs : 0 < s)
     (hy₀ : 0 ≤ y) (hy : y ≤ 5*t) (hl : l ≤ t/2) (h : 64*m*t ≤ s) :
     2*m*(l/(s/2)) + (5*m/s)*(l + (y^2 - l^2)/2) ≤ (25/128)*y + 9/128 := by
-  have hK := density_mul hs h
+  have hK := zs hs h
   have hK₀ := div_nonneg hm hs.le
   have hKl := mul_le_mul_of_nonneg_left hl hK₀
   have hKy := mul_le_mul_of_nonneg_left hy hK₀
@@ -9207,10 +9207,10 @@ noncomputable def splitIndicator (n p : ℕ) : ℝ := if Split n p then 1 else 0
 noncomputable def splitInterval (n L R : ℕ) : ℝ :=
   ∑ p ∈ Ioc L R, weight p * splitIndicator n p
 
-private abbrev weight_nonneg (p : ℕ) : 0 ≤ weight p :=
+private abbrev zO (p : ℕ) : 0 ≤ weight p :=
   div_nonneg (log_natCast_nonneg p) (Nat.cast_nonneg p)
 
-abbrev split_or_dvd {p n : ℕ} (hp : p.Prime) (hodd : 2 < p) (hi : ¬Inert n p) :
+abbrev zg {p n : ℕ} (hp : p.Prime) (hodd : 2 < p) (hi : ¬Inert n p) :
     Split n p ∨ p ∣ n := by
   classical
   unfold Inert at hi
@@ -9254,7 +9254,7 @@ abbrev exceptional_weight {n : ℕ} (hn : 0 < n) (R : ℕ) :
     obtain ⟨hpR,hi,hs⟩ := hex hE
     have hprime := Nat.prime_of_mem_primesLE hpR
     exact Nat.mem_primeFactors.mpr
-      ⟨hprime,(split_or_dvd hprime (by omega) hi).resolve_left hs,hn.ne'⟩
+      ⟨hprime,(zg hprime (by omega) hi).resolve_left hs,hn.ne'⟩
   have hH : (∑ p ∈ H, weight p) ≤ log n/4 := by
     calc
       _ ≤ ∑ p ∈ H, log (p:ℝ)/4 := by
@@ -9274,7 +9274,7 @@ abbrev exceptional_weight {n : ℕ} (hn : 0 < n) (R : ℕ) :
     have hp2 := (Nat.prime_of_mem_primesLE (hex hpE).1).two_le
     simp only [Finset.mem_insert,Finset.mem_singleton]
     omega
-  have hL := Finset.sum_le_sum_of_subset_of_nonneg hlow fun p _ _ => weight_nonneg p
+  have hL := Finset.sum_le_sum_of_subset_of_nonneg hlow fun p _ _ => zO p
   have hsmall : (∑ p ∈ ({2,3}:Finset ℕ), weight p) ≤ 1 := by
     norm_num [weight] <;> linarith [Real.log_two_lt_d9,Real.log_three_lt_d9]
   have heq : (∑ p ∈ H, weight p)+(∑ p ∈ L, weight p)=∑ p ∈ E, weight p :=
@@ -9283,7 +9283,7 @@ abbrev exceptional_weight {n : ℕ} (hn : 0 < n) (R : ℕ) :
   rw [←heq]
   exact add_le_add hH (hL.trans hsmall)
 
-abbrev split_interval_filter (n L R : ℕ) :
+abbrev qw (n L R : ℕ) :
     splitInterval n L R = ∑ p ∈ (Ioc L R).filter (Split n), weight p := by
   classical
   rw [Finset.sum_filter]
@@ -9306,14 +9306,14 @@ abbrev total_le {n L R : ℕ} (hn : 0 < n) (hcut : ∀ p, Split n p → L < p) :
     apply Finset.sum_le_sum
     intro p hp
     by_cases hi : Inert n p <;> by_cases hs : Split n p <;>
-      simp [hi,hs,weight_nonneg]
-  rw [hsplit,←split_interval_filter] at hcover
+      simp [hi,hs,zO]
+  rw [hsplit,←qw] at hcover
   exact hcover.trans (add_le_add_right (exceptional_weight hn R) _)
 
 abbrev inert_le_total (n R : ℕ) : inertMass n R ≤ total R := by
   classical
   exact Finset.sum_le_sum_of_subset_of_nonneg (Finset.filter_subset _ _)
-    fun p _ _ => weight_nonneg p
+    fun p _ _ => zO p
 
 abbrev interval_total_eq {L R : ℕ} (hle : L ≤ R) :
     (∑ p ∈ (Ioc L R).filter Nat.Prime, weight p)=total R-total L := by
@@ -9335,7 +9335,7 @@ abbrev full_interval_of_no_inert {n L R : ℕ} (hn : 0 < n) (hnL : n ≤ L) (hL 
     (h : ¬∃ p, p.Prime ∧ Inert n p ∧ L < p ∧ p ≤ R) :
     (∑ p ∈ (Ioc L R).filter Nat.Prime, weight p)=splitInterval n L R := by
   classical
-  rw [split_interval_filter]
+  rw [qw]
   have heq : (Ioc L R).filter Nat.Prime=(Ioc L R).filter (Split n) := by
     ext p
     simp only [Finset.mem_filter,Finset.mem_Ioc]
@@ -9343,7 +9343,7 @@ abbrev full_interval_of_no_inert {n L R : ℕ} (hn : 0 < n) (hnL : n ≤ L) (hL 
     · rintro ⟨hp,hprime⟩
       have hi : ¬Inert n p := fun he => h ⟨p,hprime,he,hp.1,hp.2⟩
       have hnd : ¬p ∣ n := fun hd => (lt_of_le_of_lt hnL hp.1).not_ge (Nat.le_of_dvd hn hd)
-      exact ⟨hp,(split_or_dvd hprime (hL.trans_lt hp.1) hi).resolve_right hnd⟩
+      exact ⟨hp,(zg hprime (hL.trans_lt hp.1) hi).resolve_right hnd⟩
     · exact fun hp => ⟨hp.1,hp.2.1⟩
   rw [heq]
 
@@ -9452,8 +9452,8 @@ namespace A004432DetEnd
 
 open A223735Aux.S004432 A004432PrimeMass Real
 
-private abbrev residue_family {n : ℕ} (hsf : Squarefree n) (hr : IsSumOfThreeSquares n)
-    (hb : ¬IsSumOfThreeDistinctNonzeroSquares n) :
+private abbrev residue_family {n : ℕ} (hsf : Squarefree n) (hr : qM n)
+    (hb : ¬qH n) :
     ∃ f : Bool, ∀ p ∈ n.primeFactors.erase 2, p%8=1 ∨ p%8=(if f then 3 else 5) := by
   let P := n.primeFactors.erase 2
   have properties {p} (hp : p ∈ P) : p.Prime ∧ p ∣ n ∧ p%2=1 := by
@@ -9481,8 +9481,8 @@ private abbrev residue_family {n : ℕ} (hsf : Squarefree n) (hr : IsSumOfThreeS
     change q%8=1 ∨ q%8=5
     omega
 
-abbrev no_bad_of_density {n : ℕ} (hn : 2^30 ≤ n) (hsf : Squarefree n)
-    (hr : IsSumOfThreeSquares n) (hb : ¬IsSumOfThreeDistinctNonzeroSquares n)
+abbrev zM {n : ℕ} (hn : 2^30 ≤ n) (hsf : Squarefree n)
+    (hr : qM n) (hb : ¬qH n)
     (hd : 64*(2:ℝ)^(n.primeFactors.erase 2).card*log (4*(n:ℝ)) ≤ Real.sqrt n) : False := by
   have hn0 : 0 < n := by omega
   have hfour : ¬4 ∣ n := (Nat.squarefree_iff_prime_squarefree.mp hsf) 2 Nat.prime_two
@@ -9523,22 +9523,22 @@ def FiniteCoverage : Prop :=
   2^(22+2*(n.primeFactors.erase 2).card) ≤ n ∨ ∃ p, Split n p ∧ p ≤ 131
 
 private abbrev no_large_bad (cover : FiniteCoverage) {n : ℕ} (hn : 2^30 ≤ n)
-    (hsf : Squarefree n) (hr : IsSumOfThreeSquares n)
-    (hb : ¬IsSumOfThreeDistinctNonzeroSquares n) : False := by
+    (hsf : Squarefree n) (hr : qM n)
+    (hb : ¬qH n) : False := by
   obtain ⟨f,hf⟩ := residue_family hsf hr hb
   have hn0 : 0<n := by omega
   by_cases hu : 2^39 ≤ n
-  · apply no_bad_of_density hn hsf hr hb
+  · apply zM hn hsf hr hb
     exact A004432FactorSieve.multiplicity_large hu (A004432FactorSieve.family_product hn0 f hf)
   · rcases cover n hn (by omega) f hf with hpow|⟨p,⟨hp,ho,r,hr0,hroot⟩,hp131⟩
-    · exact no_bad_of_density hn hsf hr hb (small_density hn0 (by omega) hpow)
+    · exact zM hn hsf hr hb (small_density hn0 (by omega) hpow)
     · have hp2 := Nat.pow_le_pow_left hp131 2
       have hfour : ¬4 ∣ n := (Nat.squarefree_iff_prime_squarefree.mp hsf) 2 Nat.prime_two
       exact hb (A004432Neighbors.distinct_of_small_split_prime hn0 hfour hr hp ho
         (by omega) r hr0 hroot)
 
 abbrev distinct_of_large_squarefree {n : ℕ} (hn : 2^30 ≤ n)
-    (hsf : Squarefree n) (hr : IsSumOfThreeSquares n) : IsSumOfThreeDistinctNonzeroSquares n := by
+    (hsf : Squarefree n) (hr : qM n) : qH n := by
   by_contra hb
   apply no_large_bad (n := n) ?_ hn hsf hr hb
   intro m hl hu f hf
@@ -9943,7 +9943,7 @@ namespace OeisA391613.S3
 
 /-! ### Section 3: Legendre's Three-Square Theorem (via Ankeny's t=1 construction) -/
 
-private lemma exists_sq_add_dvd_of_jacobi {m q : ℕ} (hq : q.Prime)
+private lemma qW {m q : ℕ} (hq : q.Prime)
     (hJ : jacobiSym (-(m : ℤ)) q = 1) :
     ∃ b : ℤ, (q : ℤ) ∣ b ^ 2 + (m : ℤ) := by
   have : Fact q.Prime := ⟨hq⟩
@@ -9955,22 +9955,22 @@ private lemma exists_sq_add_dvd_of_jacobi {m q : ℕ} (hq : q.Prime)
   rw [ZMod.natCast_zmod_val, sq, ← hr]
   ring
 
-private lemma coprime_of_modEq {a b n : ℕ} (h : a ≡ b [MOD n]) (hb : b.Coprime n) :
+private lemma qT {a b n : ℕ} (h : a ≡ b [MOD n]) (hb : b.Coprime n) :
     a.Coprime n := by
   rw [Nat.coprime_iff_gcd_eq_one, Nat.gcd_comm, Nat.gcd_rec, h, ← Nat.gcd_rec, Nat.gcd_comm]
   exact hb.gcd_eq_one
 
-private lemma coprime_sub_one_self {m : ℕ} (hm : 1 ≤ m) : (m - 1).Coprime m := by
+private lemma qj {m : ℕ} (hm : 1 ≤ m) : (m - 1).Coprime m := by
   have h := Nat.coprime_self_add_right.mpr (Nat.coprime_one_right (m - 1))
   rwa [show m - 1 + 1 = m by omega] at h
 
-private lemma dvd_add_one_of_modEq_sub_one {q m : ℕ} (hm : 1 ≤ m) (h : q ≡ m - 1 [MOD m]) :
+private lemma qa {q m : ℕ} (hm : 1 ≤ m) (h : q ≡ m - 1 [MOD m]) :
     m ∣ q + 1 := by
   have h1 : q + 1 ≡ m - 1 + 1 [MOD m] := h.add_right 1
   rw [show m - 1 + 1 = m by omega] at h1
   exact Nat.dvd_of_mod_eq_zero (by simpa [Nat.ModEq] using h1)
 
-private lemma int_emod_eq_neg_one_of_dvd {a m : ℕ} (h : m ∣ a + 1) :
+private lemma qX {a m : ℕ} (h : m ∣ a + 1) :
     (a : ℤ) % (m : ℤ) = (-1 : ℤ) % (m : ℤ) := by
   rw [Int.emod_eq_emod_iff_emod_sub_eq_zero]
   rcases h with ⟨k, hk⟩
@@ -9987,22 +9987,22 @@ private lemma ankeny_params {m : ℕ} (hm0 : 2 ≤ m) (hm4 : m % 4 ≠ 0) (hm8 :
     let r := (Nat.chineseRemainder hcop4m 1 (m - 1)).1
     have hr4 : r ≡ 1 [MOD 4] := (Nat.chineseRemainder hcop4m 1 (m - 1)).2.1
     have hrm : r ≡ m - 1 [MOD m] := (Nat.chineseRemainder hcop4m 1 (m - 1)).2.2
-    have hcop_r4 : r.Coprime 4 := coprime_of_modEq hr4 (by decide)
-    have hcop_rm : r.Coprime m := coprime_of_modEq hrm (coprime_sub_one_self (by omega))
+    have hcop_r4 : r.Coprime 4 := qT hr4 (by decide)
+    have hcop_rm : r.Coprime m := qT hrm (qj (by omega))
     obtain ⟨q, hq2, hqprime, hqmod⟩ :=
       Nat.forall_exists_prime_gt_and_modEq 2 (by omega : 4 * m ≠ 0) (hcop_r4.mul_right hcop_rm)
     have hq4 : q % 4 = 1 := (hqmod.of_mul_right m).trans hr4
     have hqm : q ≡ m - 1 [MOD m] := (hqmod.of_mul_left 4).trans hrm
-    have hdvd : m ∣ q + 1 := dvd_add_one_of_modEq_sub_one (by omega) hqm
+    have hdvd : m ∣ q + 1 := qa (by omega) hqm
     have hqodd : Odd q := Nat.odd_iff.mpr (by omega)
     have hmodd : Odd m := Nat.odd_iff.mpr (by omega)
     have hJ : jacobiSym (-(m : ℤ)) q = 1 := by
       rw [show -(m : ℤ) = (-1 : ℤ) * (m : ℤ) by ring, jacobiSym.mul_left,
         jacobiSym.at_neg_one hqodd, ZMod.χ₄_nat_one_mod_four hq4, one_mul,
         jacobiSym.quadratic_reciprocity_one_mod_four' hmodd hq4,
-        jacobiSym.mod_left' (int_emod_eq_neg_one_of_dvd hdvd),
+        jacobiSym.mod_left' (qX hdvd),
         jacobiSym.at_neg_one hmodd, ZMod.χ₄_nat_one_mod_four hm1]
-    obtain ⟨b, ⟨c, hc⟩⟩ := exists_sq_add_dvd_of_jacobi hqprime hJ
+    obtain ⟨b, ⟨c, hc⟩⟩ := qW hqprime hJ
     rcases hdvd with ⟨k, hk⟩
     exact ⟨q, b, c, (k : ℤ), by omega, by linarith, by rw [mul_comm]; exact_mod_cast hk⟩
   · -- m % 8 = 2: m = 2 * m0, m0 % 4 = 1
@@ -10020,14 +10020,14 @@ private lemma ankeny_params {m : ℕ} (hm0 : 2 ≤ m) (hm4 : m % 4 ≠ 0) (hm8 :
     let r := (Nat.chineseRemainder hcop8m0 1 (m0 - 1)).1
     have hr8 : r ≡ 1 [MOD 8] := (Nat.chineseRemainder hcop8m0 1 (m0 - 1)).2.1
     have hrm0 : r ≡ m0 - 1 [MOD m0] := (Nat.chineseRemainder hcop8m0 1 (m0 - 1)).2.2
-    have hcop_r8 : r.Coprime 8 := coprime_of_modEq hr8 (by decide)
-    have hcop_rm0 : r.Coprime m0 := coprime_of_modEq hrm0 (coprime_sub_one_self (by omega))
+    have hcop_r8 : r.Coprime 8 := qT hr8 (by decide)
+    have hcop_rm0 : r.Coprime m0 := qT hrm0 (qj (by omega))
     obtain ⟨q, hq2, hqprime, hqmod⟩ :=
       Nat.forall_exists_prime_gt_and_modEq 2 (by omega : 8 * m0 ≠ 0) (hcop_r8.mul_right hcop_rm0)
     have hq8 : q % 8 = 1 := (hqmod.of_mul_right m0).trans hr8
     have hq2' : q % 2 = 1 := by omega
     have hqm0 : q ≡ m0 - 1 [MOD m0] := (hqmod.of_mul_left 8).trans hrm0
-    have hdvd0 : m0 ∣ q + 1 := dvd_add_one_of_modEq_sub_one (by omega) hqm0
+    have hdvd0 : m0 ∣ q + 1 := qa (by omega) hqm0
     have hqodd : Odd q := Nat.odd_iff.mpr hq2'
     have hm0odd : Odd m0 := Nat.odd_iff.mpr (by omega)
     have hJ : jacobiSym (-(m : ℤ)) q = 1 := by
@@ -10039,9 +10039,9 @@ private lemma ankeny_params {m : ℕ} (hm0 : 2 ≤ m) (hm4 : m % 4 ≠ 0) (hm8 :
         jacobiSym.at_neg_one hqodd, ZMod.χ₄_nat_one_mod_four (by omega : q % 4 = 1),
         jacobiSym.at_two hqodd, hchi8, one_mul, one_mul,
         jacobiSym.quadratic_reciprocity_one_mod_four' hm0odd (by omega : q % 4 = 1),
-        jacobiSym.mod_left' (int_emod_eq_neg_one_of_dvd hdvd0),
+        jacobiSym.mod_left' (qX hdvd0),
         jacobiSym.at_neg_one hm0odd, ZMod.χ₄_nat_one_mod_four hm0_mod]
-    obtain ⟨b, ⟨c, hc⟩⟩ := exists_sq_add_dvd_of_jacobi hqprime hJ
+    obtain ⟨b, ⟨c, hc⟩⟩ := qW hqprime hJ
     have hdvd : m ∣ q + 1 := by
       have h2 : 2 ∣ q + 1 := by omega
       have hcop2m0 : Nat.Coprime 2 m0 := Nat.prime_two.coprime_iff_not_dvd.mpr (by omega)
@@ -10056,13 +10056,13 @@ private lemma ankeny_params {m : ℕ} (hm0 : 2 ≤ m) (hm4 : m % 4 ≠ 0) (hm8 :
     have hinv2 : 2 * inv2 + 1 = m := by omega
     have hcop_inv2 : inv2.Coprime m := by
       rw [← hinv2, Nat.coprime_comm]
-      refine coprime_of_modEq ?_ (Nat.coprime_one_left inv2)
+      refine qT ?_ (Nat.coprime_one_left inv2)
       rw [Nat.ModEq, show 2 * inv2 + 1 = 1 + inv2 * 2 by ring, Nat.add_mul_mod_self_left]
     let r := (Nat.chineseRemainder hcop4m 1 inv2).1
     have hr4 : r ≡ 1 [MOD 4] := (Nat.chineseRemainder hcop4m 1 inv2).2.1
     have hrm : r ≡ inv2 [MOD m] := (Nat.chineseRemainder hcop4m 1 inv2).2.2
-    have hcop_r4 : r.Coprime 4 := coprime_of_modEq hr4 (by decide)
-    have hcop_rm : r.Coprime m := coprime_of_modEq hrm hcop_inv2
+    have hcop_r4 : r.Coprime 4 := qT hr4 (by decide)
+    have hcop_rm : r.Coprime m := qT hrm hcop_inv2
     obtain ⟨q, hq2, hqprime, hqmod⟩ :=
       Nat.forall_exists_prime_gt_and_modEq 2 (by omega : 4 * m ≠ 0) (hcop_r4.mul_right hcop_rm)
     have hq4 : q % 4 = 1 := (hqmod.of_mul_right m).trans hr4
@@ -10080,7 +10080,7 @@ private lemma ankeny_params {m : ℕ} (hm0 : 2 ≤ m) (hm4 : m % 4 ≠ 0) (hm8 :
         jacobiSym.quadratic_reciprocity_one_mod_four' hmodd hq4]
       have h2q : jacobiSym (2 * (q : ℤ)) m = -1 := by
         have hqeq : (2 * (q : ℤ)) % (m : ℤ) = (-1 : ℤ) % (m : ℤ) := by
-          have := int_emod_eq_neg_one_of_dvd hdvd
+          have := qX hdvd
           push_cast at this
           exact this
         rw [jacobiSym.mod_left' hqeq, jacobiSym.at_neg_one hmodd,
@@ -10090,7 +10090,7 @@ private lemma ankeny_params {m : ℕ} (hm0 : 2 ≤ m) (hm4 : m % 4 ≠ 0) (hm8 :
         simp [hm2', hm3]
       rw [jacobiSym.mul_left, h2m] at h2q
       linarith
-    obtain ⟨b0, hb0⟩ := exists_sq_add_dvd_of_jacobi hqprime hJ
+    obtain ⟨b0, hb0⟩ := qW hqprime hJ
     let b : ℤ := if b0 % 2 = 0 then b0 + (q : ℤ) else b0
     have hbq : (q : ℤ) ∣ b ^ 2 + (m : ℤ) := by
       dsimp only [b]; split_ifs
@@ -10125,14 +10125,14 @@ private lemma ankeny_params {m : ℕ} (hm0 : 2 ≤ m) (hm4 : m % 4 ≠ 0) (hm8 :
     let r := (Nat.chineseRemainder hcop8m0 3 (m0 - 1)).1
     have hr8 : r ≡ 3 [MOD 8] := (Nat.chineseRemainder hcop8m0 3 (m0 - 1)).2.1
     have hrm0 : r ≡ m0 - 1 [MOD m0] := (Nat.chineseRemainder hcop8m0 3 (m0 - 1)).2.2
-    have hcop_r8 : r.Coprime 8 := coprime_of_modEq hr8 (by decide)
-    have hcop_rm0 : r.Coprime m0 := coprime_of_modEq hrm0 (coprime_sub_one_self (by omega))
+    have hcop_r8 : r.Coprime 8 := qT hr8 (by decide)
+    have hcop_rm0 : r.Coprime m0 := qT hrm0 (qj (by omega))
     obtain ⟨q, hq2, hqprime, hqmod⟩ :=
       Nat.forall_exists_prime_gt_and_modEq 2 (by omega : 8 * m0 ≠ 0) (hcop_r8.mul_right hcop_rm0)
     have hq8 : q % 8 = 3 := (hqmod.of_mul_right m0).trans hr8
     have hq2' : q % 2 = 1 := by omega
     have hqm0 : q ≡ m0 - 1 [MOD m0] := (hqmod.of_mul_left 8).trans hrm0
-    have hdvd0 : m0 ∣ q + 1 := dvd_add_one_of_modEq_sub_one (by omega) hqm0
+    have hdvd0 : m0 ∣ q + 1 := qa (by omega) hqm0
     have hqodd : Odd q := Nat.odd_iff.mpr hq2'
     have hm0odd : Odd m0 := Nat.odd_iff.mpr (by omega)
     have hJ : jacobiSym (-(m : ℤ)) q = 1 := by
@@ -10144,10 +10144,10 @@ private lemma ankeny_params {m : ℕ} (hm0 : 2 ≤ m) (hm4 : m % 4 ≠ 0) (hm8 :
         jacobiSym.at_neg_one hqodd, ZMod.χ₄_nat_three_mod_four (by omega : q % 4 = 3),
         jacobiSym.at_two hqodd, hchi8,
         jacobiSym.quadratic_reciprocity_three_mod_four hm0_mod (by omega : q % 4 = 3),
-        jacobiSym.mod_left' (int_emod_eq_neg_one_of_dvd hdvd0),
+        jacobiSym.mod_left' (qX hdvd0),
         jacobiSym.at_neg_one hm0odd, ZMod.χ₄_nat_three_mod_four hm0_mod]
       norm_num
-    obtain ⟨b, ⟨c, hc⟩⟩ := exists_sq_add_dvd_of_jacobi hqprime hJ
+    obtain ⟨b, ⟨c, hc⟩⟩ := qW hqprime hJ
     have hdvd : m ∣ q + 1 := by
       have h2 : 2 ∣ q + 1 := by omega
       have hcop2m0 : Nat.Coprime 2 m0 := Nat.prime_two.coprime_iff_not_dvd.mpr (by omega)
@@ -10250,34 +10250,34 @@ private instance (m : ℕ) : Decidable (allowed m) := by
   unfold allowed
   infer_instance
 
-private def exceptions : List ℕ := [1, 2, 5, 10, 13, 25, 37, 58, 85, 130]
+private def qf : List ℕ := [1, 2, 5, 10, 13, 25, 37, 58, 85, 130]
 
-private def expected (m : ℕ) : Prop := allowed m ∧ m ∉ exceptions
+private def expected (m : ℕ) : Prop := allowed m ∧ m ∉ qf
 
 private instance (m : ℕ) : Decidable (expected m) := by
   unfold expected
   infer_instance
 
-private lemma not_exception (m : ℕ) (hm : 130 < m) : m ∉ exceptions := by
-  simp only [exceptions, List.mem_cons, List.not_mem_nil, or_false]
+private lemma not_exception (m : ℕ) (hm : 130 < m) : m ∉ qf := by
+  simp only [qf, List.mem_cons, List.not_mem_nil, or_false]
   omega
 
-private def squareResidue (x : ℕ) : Prop :=
+private def qe (x : ℕ) : Prop :=
   (x % 2 = 0 ∧ (x ^ 2 % 8 = 0 ∨ x ^ 2 % 8 = 4)) ∨ x ^ 2 % 8 = 1
 
-private instance (x : ℕ) : Decidable (squareResidue x) := by
-  unfold squareResidue
+private instance (x : ℕ) : Decidable (qe x) := by
+  unfold qe
   infer_instance
 
-private lemma square_residue_small : ∀ x : Fin 8, squareResidue x := by decide +kernel
+private lemma square_residue_small : ∀ x : Fin 8, qe x := by decide +kernel
 
-private lemma square_residue (x : ℕ) : squareResidue x := by
+private lemma qs (x : ℕ) : qe x := by
   have h := square_residue_small ⟨x % 8, Nat.mod_lt _ (by decide)⟩
-  unfold squareResidue at h ⊢
+  unfold qe at h ⊢
   rw [Nat.mod_mod_of_dvd _ (by decide : 2 ∣ 8), ← Nat.pow_mod] at h
   exact h
 
-private lemma allowed_of_primitive (m : ℕ) (hm : IsPrimSum3 m) : allowed m := by
+private lemma allowed_of_primitive (m : ℕ) (hm : qb m) : allowed m := by
   obtain ⟨x, y, z, _, _, _, hsum, hgcd⟩ := hm
   have hmod : m % 8 = ((x^2 % 8) + (y^2 % 8) + (z^2 % 8)) % 8 := by
     rw [← hsum, Nat.add_mod (x ^ 2 + y ^ 2) (z ^ 2) 8, Nat.add_mod (x ^ 2) (y ^ 2) 8]
@@ -10289,24 +10289,24 @@ private lemma allowed_of_primitive (m : ℕ) (hm : IsPrimSum3 m) : allowed m := 
         (Nat.dvd_of_mod_eq_zero hz)
     rw [hgcd] at hg
     omega
-  have hx := square_residue x
-  have hy := square_residue y
-  have hz := square_residue z
-  unfold squareResidue at hx hy hz
+  have hx := qs x
+  have hy := qs y
+  have hz := qs z
+  unfold qe at hx hy hz
   unfold allowed
   omega
 
-private def boundedRep (m : ℕ) : Prop :=
+private def zX (m : ℕ) : Prop :=
   ∃ x y : Fin 12,
     let z := Nat.sqrt (m - x.val ^ 2 - y.val ^ 2)
     0 < x.val ∧ 0 < y.val ∧ 0 < z ∧ x.val ^ 2 + y.val ^ 2 + z ^ 2 = m ∧
       Nat.gcd (Nat.gcd x.val y.val) z = 1
 
-private instance (m : ℕ) : Decidable (boundedRep m) := by
-  unfold boundedRep
+private instance (m : ℕ) : Decidable (zX m) := by
+  unfold zX
   infer_instance
 
-private lemma primitive_iff_bounded (m : ℕ) (hm : m < 136) : IsPrimSum3 m ↔ boundedRep m := by
+private lemma primitive_iff_bounded (m : ℕ) (hm : m < 136) : qb m ↔ zX m := by
   constructor
   · rintro ⟨x, y, z, hx, hy, hz, hsum, hgcd⟩
     have hbound (t : ℕ) (ht : t ^ 2 ≤ m) : t < 12 := by
@@ -10323,7 +10323,7 @@ private lemma primitive_iff_bounded (m : ℕ) (hm : m < 136) : IsPrimSum3 m ↔ 
 
 set_option maxHeartbeats 6000000 in
 set_option maxRecDepth 8192 in
-private lemma bounded_classification : ∀ m : Fin 136, boundedRep m ↔ expected m := by
+private lemma bounded_classification : ∀ m : Fin 136, zX m ↔ expected m := by
   decide +kernel
 
 end A223731
@@ -10332,7 +10332,7 @@ namespace A223731
 
 open A004432Neighbors A223735Aux.S004432 A223735Aux.S731
 
-private lemma some_three_squares {m : ℕ} (hm : allowed m) : IsSumOfThreeSquares m := by
+private lemma zJ {m : ℕ} (hm : allowed m) : qM m := by
   unfold allowed at hm
   exact OeisA391613.S3.legendre_three_squares OeisA391613.S2.det1_orthonormal_basis
     (by omega) (by omega) (by omega)
@@ -10349,7 +10349,7 @@ private lemma gcd_of_squarefree {m x y z : ℕ} (hm : Squarefree m)
       (pow_dvd_pow_of_dvd hz 2))
 
 private lemma primitive_on_exception_list {m : ℕ} (hm : 130 < m)
-    (he : m ∈ A223735Aux.S004432.exceptions) : IsPrimSum3 m := by
+    (he : m ∈ A223735Aux.S004432.qf) : qb m := by
   fin_cases he <;> try omega
   all_goals first
     | exact ⟨1, 9, 9, by decide⟩
@@ -10360,11 +10360,11 @@ private lemma primitive_on_exception_list {m : ℕ} (hm : 130 < m)
     | exact ⟨7, 18, 18, by decide⟩
     | exact ⟨6, 6, 11, by decide⟩
 
-private lemma primitive_of_squarefree {m : ℕ} (hm : 130 < m) (ha : allowed m)
-    (hs : Squarefree m) : IsPrimSum3 m := by
-  have hr := some_three_squares ha
+private lemma qq {m : ℕ} (hm : 130 < m) (ha : allowed m)
+    (hs : Squarefree m) : qb m := by
+  have hr := zJ ha
   by_contra hbad
-  have hnd : ¬ IsSumOfThreeDistinctNonzeroSquares m := by
+  have hnd : ¬ qH m := by
     rintro ⟨x, y, z, hx, hxy, hyz, he⟩
     exact hbad ⟨x, y, z, hx, by omega, by omega, he.symm, gcd_of_squarefree hs he.symm⟩
   by_cases hlo : m < 2 ^ 30
@@ -10372,12 +10372,12 @@ private lemma primitive_of_squarefree {m : ℕ} (hm : 130 < m) (ha : allowed m)
     exact hbad (primitive_on_exception_list hm (bounded_core_classification (by omega) hfour hr hlo hnd))
   · exact hnd (A004432DetEnd.distinct_of_large_squarefree (by omega) hs hr)
 
-private lemma red_eq_zero {p : ℕ} {v : Vec ℤ} (hx : (v.x : ZMod p) = 0)
+private lemma qi {p : ℕ} {v : Vec ℤ} (hx : (v.x : ZMod p) = 0)
     (hy : (v.y : ZMod p) = 0) (hz : (v.z : ZMod p) = 0) : red p v = 0 := by
   change Vec.mk _ _ _ = Vec.mk 0 0 0
   rw [hx, hy, hz]
 
-private lemma gcd_of_primitive (v : Vec ℤ) (hv : Primitive v) :
+private lemma zT (v : Vec ℤ) (hv : qR v) :
     Nat.gcd (Nat.gcd v.x.natAbs v.y.natAbs) v.z.natAbs = 1 := by
   by_contra hg
   obtain ⟨p, hp, hd⟩ := Nat.exists_prime_and_dvd hg
@@ -10385,28 +10385,28 @@ private lemma gcd_of_primitive (v : Vec ℤ) (hv : Primitive v) :
   obtain ⟨hx, hy⟩ := Nat.dvd_gcd_iff.mp hxy
   have cast_zero (t : ℤ) (ht : p ∣ t.natAbs) : (t : ZMod p) = 0 :=
     (ZMod.intCast_zmod_eq_zero_iff_dvd t p).2 (Int.dvd_natAbs.1 (by exact_mod_cast ht))
-  exact hv p hp (red_eq_zero (cast_zero _ hx) (cast_zero _ hy) (cast_zero _ hz))
+  exact hv p hp (qi (cast_zero _ hx) (cast_zero _ hy) (cast_zero _ hz))
 
-private lemma nonzero_primitive {m : ℕ} (v : Vec ℤ) (hv : Primitive v) (hn : (m : ℤ) = lenSq v)
-    (hx : v.x ≠ 0) (hy : v.y ≠ 0) (hz : v.z ≠ 0) : IsPrimSum3 m := by
+private lemma qu {m : ℕ} (v : Vec ℤ) (hv : qR v) (hn : (m : ℤ) = lenSq v)
+    (hx : v.x ≠ 0) (hy : v.y ≠ 0) (hz : v.z ≠ 0) : qb m := by
   refine ⟨v.x.natAbs, v.y.natAbs, v.z.natAbs, Int.natAbs_pos.mpr hx, Int.natAbs_pos.mpr hy,
-    Int.natAbs_pos.mpr hz, ?_, gcd_of_primitive v hv⟩
+    Int.natAbs_pos.mpr hz, ?_, zT v hv⟩
   zify
   simpa only [lenSq, Int.natCast_natAbs, sq_abs] using hn.symm
 
-private lemma primitive_vector {m : ℕ} (ha : allowed m) :
-    ∃ v : Vec ℤ, Primitive v ∧ (m : ℤ) = lenSq v := by
+private lemma zQ {m : ℕ} (ha : allowed m) :
+    ∃ v : Vec ℤ, qR v ∧ (m : ℤ) = lenSq v := by
   have hm := ha
   unfold allowed at hm
-  obtain ⟨x, y, z, h⟩ := some_three_squares ha
-  exact primitive_replace m (by omega) (by omega) ⟨x, y, z⟩ (by
+  obtain ⟨x, y, z, h⟩ := zJ ha
+  exact qt m (by omega) (by omega) ⟨x, y, z⟩ (by
     change (m : ℤ) = (x : ℤ)^2 + (y : ℤ)^2 + (z : ℤ)^2
     exact_mod_cast h)
 
 private lemma nonzero_of_inert_factor {m p : ℕ} (ha : allowed m) (hp : p.Prime)
-    (hmod : p % 4 = 3) (hd : p ∣ m) : IsPrimSum3 m := by
+    (hmod : p % 4 = 3) (hd : p ∣ m) : qb m := by
   let : Fact p.Prime := ⟨hp⟩
-  obtain ⟨v, hv, hlen⟩ := primitive_vector ha
+  obtain ⟨v, hv, hlen⟩ := zQ ha
   have hzero : (v.x : ZMod p)^2 + (v.y : ZMod p)^2 + (v.z : ZMod p)^2 = 0 := by
     have hc := congrArg (fun t : ℤ => (t : ZMod p)) hlen
     simpa [lenSq, (ZMod.natCast_eq_zero_iff m p).mpr hd] using hc.symm
@@ -10418,39 +10418,39 @@ private lemma nonzero_of_inert_factor {m p : ℕ} (ha : allowed m) (hp : p.Prime
       refine ⟨x / y, ?_⟩
       field_simp
       linear_combination -h
-  apply nonzero_primitive v hv hlen
+  apply qu v hv hlen
   · intro hx
     have hx' : (v.x : ZMod p) = 0 := by simp [hx]
     have h := anisotropic (x := (v.y : ZMod p)) (y := (v.z : ZMod p))
       (by simpa [hx'] using hzero)
-    exact hv p hp (red_eq_zero hx' h.1 h.2)
+    exact hv p hp (qi hx' h.1 h.2)
   · intro hy
     have hy' : (v.y : ZMod p) = 0 := by simp [hy]
     have h := anisotropic (x := (v.x : ZMod p)) (y := (v.z : ZMod p))
       (by simpa [hy'] using hzero)
-    exact hv p hp (red_eq_zero h.1 hy' h.2)
+    exact hv p hp (qi h.1 hy' h.2)
   · intro hz
     have hz' : (v.z : ZMod p) = 0 := by simp [hz]
     have h := anisotropic (x := (v.x : ZMod p)) (y := (v.y : ZMod p))
       (by simpa [hz'] using hzero)
-    exact hv p hp (red_eq_zero h.1 h.2 hz')
+    exact hv p hp (qi h.1 h.2 hz')
 
 private lemma orient_vector {p : ℕ} (hp : p.Prime) (v : Vec ℤ)
-    (hv : Primitive v) (hlarge : 1 < lenSq v) :
-    ∃ w : Vec ℤ, Primitive w ∧ lenSq w = lenSq v ∧
+    (hv : qR v) (hlarge : 1 < lenSq v) :
+    ∃ w : Vec ℤ, qR w ∧ lenSq w = lenSq v ∧
       w.x ≠ 0 ∧ ((w.y : ZMod p) ≠ 0 ∨ (w.z : ZMod p) ≠ 0) := by
   let shift (u : Vec ℤ) : Vec ℤ := ⟨u.y, u.z, u.x⟩
-  have hshift (u : Vec ℤ) (hu : Primitive u) : Primitive (shift u) := by
+  have hshift (u : Vec ℤ) (hu : qR u) : qR (shift u) := by
     intro q hq h0
-    exact hu q hq (red_eq_zero (congrArg Vec.z h0) (congrArg Vec.x h0) (congrArg Vec.y h0))
+    exact hu q hq (qi (congrArg Vec.z h0) (congrArg Vec.x h0) (congrArg Vec.y h0))
   have hlen (u : Vec ℤ) : lenSq (shift u) = lenSq u := by unfold lenSq shift; ring
-  have ofX (u : Vec ℤ) (hu : Primitive u) (hl : 1 < lenSq u) (hx : (u.x : ZMod p) ≠ 0) :
-      ∃ w : Vec ℤ, Primitive w ∧ lenSq w = lenSq u ∧
+  have ofX (u : Vec ℤ) (hu : qR u) (hl : 1 < lenSq u) (hx : (u.x : ZMod p) ≠ 0) :
+      ∃ w : Vec ℤ, qR w ∧ lenSq w = lenSq u ∧
         w.x ≠ 0 ∧ ((w.y : ZMod p) ≠ 0 ∨ (w.z : ZMod p) ≠ 0) := by
     by_cases hy : u.y = 0
     · have hz : u.z ≠ 0 := by
         intro hz
-        have hg := gcd_of_primitive u hu
+        have hg := zT u hu
         simp [hy, hz] at hg
         have hsq : u.x ^ 2 = 1 := by
           have hcast : (u.x.natAbs : ℤ)^2 = (1 : ℤ)^2 :=
@@ -10461,7 +10461,7 @@ private lemma orient_vector {p : ℕ} (hp : p.Prime) (v : Vec ℤ)
     · exact ⟨shift u, hshift _ hu, hlen _, hy, Or.inr hx⟩
   by_cases hx : (v.x : ZMod p) = 0
   · by_cases hy : (v.y : ZMod p) = 0
-    · have hz : (v.z : ZMod p) ≠ 0 := fun h => hv p hp (red_eq_zero hx hy h)
+    · have hz : (v.z : ZMod p) ≠ 0 := fun h => hv p hp (qi hx hy h)
       have hs := (hlen (shift v)).trans (hlen v)
       obtain ⟨w, hw, he, hnz, hmod⟩ := ofX (shift (shift v)) (hshift _ (hshift _ hv))
         (hs ▸ hlarge : 1 < lenSq (shift (shift v))) hz
@@ -10470,15 +10470,15 @@ private lemma orient_vector {p : ℕ} (hp : p.Prime) (v : Vec ℤ)
       exact ⟨w, hw, he.trans (hlen v), hnz, hmod⟩
   · exact ofX v hv hlarge hx
 
-private lemma cast_lt_prime_ne_zero {p x : ℕ} (hx : 0 < x) (hxp : x < p) :
+private lemma qU {p x : ℕ} (hx : 0 < x) (hxp : x < p) :
     (x : ZMod p) ≠ 0 := fun h =>
   hxp.not_ge (Nat.le_of_dvd hx ((ZMod.natCast_eq_zero_iff x p).mp h))
 
 /-- Rotate two coordinates by a Pythagorean pair of norm (p^2). -/
 private lemma rotate_to_nonzero {p m : ℕ} (hp : p.Prime) (hpodd : 2 < p)
-    (hp1 : p % 4 = 1) (hm : 1 < m) (ha : allowed m) : IsPrimSum3 (p ^ 2 * m) := by
+    (hp1 : p % 4 = 1) (hm : 1 < m) (ha : allowed m) : qb (p ^ 2 * m) := by
   let : Fact p.Prime := ⟨hp⟩
-  obtain ⟨v, hv, hlen⟩ := primitive_vector ha
+  obtain ⟨v, hv, hlen⟩ := zQ ha
   obtain ⟨u, hu, he, hx, hyz⟩ := orient_vector hp v hv (by rw [← hlen]; exact_mod_cast hm)
   obtain ⟨a, b, hab⟩ := Nat.Prime.sq_add_sq (p := p) (by omega)
   have no_square : ¬ IsSquare p := by
@@ -10495,9 +10495,9 @@ private lemma rotate_to_nonzero {p m : ℕ} (hp : p.Prime) (hpodd : 2 < p)
     by_contra! h
     apply no_square
     exact ⟨a, by simpa [show b = 0 by omega, pow_two] using hab.symm⟩
-  have ha' := cast_lt_prime_ne_zero ha0 (by nlinarith : a < p)
-  have hb' := cast_lt_prime_ne_zero hb0 (by nlinarith : b < p)
-  have htwo : (2 : ZMod p) ≠ 0 := cast_lt_prime_ne_zero (by decide : 0 < (2 : ℕ)) hpodd
+  have ha' := qU ha0 (by nlinarith : a < p)
+  have hb' := qU hb0 (by nlinarith : b < p)
+  have htwo : (2 : ZMod p) ≠ 0 := qU (by decide : 0 < (2 : ℕ)) hpodd
   let c : ℤ := (a : ℤ)^2 - (b : ℤ)^2
   let d : ℤ := 2 * (a : ℤ) * (b : ℤ)
   have habZ : (a : ℤ)^2 + (b : ℤ)^2 = (p : ℤ) := by exact_mod_cast hab
@@ -10533,7 +10533,7 @@ private lemma rotate_to_nonzero {p m : ℕ} (hp : p.Prime) (hpodd : 2 < p)
   have invZ : -t * w.y + c * w.z = (p : ℤ)^2 * u.z := by
     dsimp [w]
     linear_combination u.z * hct
-  have hw : Primitive w := by
+  have hw : qR w := by
     intro q hq hqzero
     have eqx : (w.x : ZMod q) = 0 := congrArg Vec.x hqzero
     have eqy : (w.y : ZMod q) = 0 := congrArg Vec.y hqzero
@@ -10548,13 +10548,13 @@ private lemma rotate_to_nonzero {p m : ℕ} (hp : p.Prime) (hpodd : 2 < p)
       have ez := congrArg (fun n : ℤ => (n : ZMod q)) invZ
       push_cast at ey ez
       simp only [eqy, eqz, mul_zero, add_zero, zero_eq_mul, (pow_ne_zero 2 hqpn), false_or] at ey ez
-      exact hu q hq (red_eq_zero ((mul_eq_zero.mp ex).resolve_left hqpn) ey ez)
+      exact hu q hq (qi ((mul_eq_zero.mp ex).resolve_left hqpn) ey ez)
   have hn : ((p^2 * m : ℕ) : ℤ) = lenSq w := by
     have hn' : lenSq u = (m : ℤ) := he.trans hlen.symm
     push_cast
     dsimp [w, lenSq] at hn' ⊢
     linear_combination -(u.y^2 + u.z^2) * hct - (p : ℤ)^2 * hn'
-  refine nonzero_primitive w hw hn (mul_ne_zero (by exact_mod_cast hp.ne_zero) hx)
+  refine qu w hw hn (mul_ne_zero (by exact_mod_cast hp.ne_zero) hx)
     (fun h => hwy (by simp [h])) ?_
   intro hz
   have eq := congrArg (fun n : ℤ => (n : ZMod p)) invZ
@@ -10563,7 +10563,7 @@ private lemma rotate_to_nonzero {p m : ℕ} (hp : p.Prime) (hpodd : 2 < p)
   exact eq.elim ht hwy
 
 private lemma square_of_split_prime {p : ℕ} (hp : p.Prime) (hpodd : 2 < p)
-    (hp1 : p % 4 = 1) (hp2 : 130 < p ^ 2) : IsPrimSum3 (p ^ 2) := by
+    (hp1 : p % 4 = 1) (hp2 : 130 < p ^ 2) : qb (p ^ 2) := by
   by_cases hp13 : p = 13
   · subst p
     exact ⟨3, 4, 12, by decide⟩
@@ -10571,16 +10571,16 @@ private lemma square_of_split_prime {p : ℕ} (hp : p.Prime) (hpodd : 2 < p)
   · subst p
     exact ⟨3, 24, 28, by decide⟩
   have ha : allowed p := by unfold allowed; omega
-  have hbase : IsPrimSum3 p := by
+  have hbase : qb p := by
     by_cases hlarge : 130 < p
-    · exact primitive_of_squarefree hlarge ha hp.squarefree
+    · exact qq hlarge ha hp.squarefree
     · apply (primitive_iff_bounded p (by omega)).2
       apply (bounded_classification ⟨p, by omega⟩).2
       refine ⟨ha, ?_⟩
       have hp5 : p ≠ 5 := by rintro rfl; norm_num at hp2
       have hp25 : p ≠ 25 := by rintro rfl; exact (by decide : ¬ Nat.Prime 25) hp
       have hp85 : p ≠ 85 := by rintro rfl; exact (by decide : ¬ Nat.Prime 85) hp
-      simp only [exceptions, List.mem_cons, List.not_mem_nil, or_false]
+      simp only [qf, List.mem_cons, List.not_mem_nil, or_false]
       omega
   obtain ⟨a, b, c, ha0, hb0, hc0, he, _⟩ := hbase
   let w : Vec ℤ := ⟨(p : ℤ) - 2 * (c : ℤ)^2, 2 * (a : ℤ) * c, 2 * (b : ℤ) * c⟩
@@ -10589,7 +10589,7 @@ private lemma square_of_split_prime {p : ℕ} (hp : p.Prime) (hpodd : 2 < p)
     push_cast
     dsimp [w, lenSq]
     linear_combination -4 * (c : ℤ)^2 * hh
-  have hw : Primitive w := by
+  have hw : qR w := by
     intro q hq hzero
     let : Fact q.Prime := ⟨hq⟩
     have hlen' := congrArg (fun n : ℤ => (n : ZMod q)) hlen
@@ -10602,9 +10602,9 @@ private lemma square_of_split_prime {p : ℕ} (hp : p.Prime) (hpodd : 2 < p)
     subst q
     have hwy : (w.y : ZMod p) = 0 := congrArg Vec.y hzero
     simp only [w, Int.cast_mul, Int.cast_ofNat, Int.cast_natCast] at hwy
-    exact mul_ne_zero (mul_ne_zero (cast_lt_prime_ne_zero (by decide) hpodd)
-      (cast_lt_prime_ne_zero ha0 (by nlinarith))) (cast_lt_prime_ne_zero hc0 (by nlinarith)) hwy
-  apply nonzero_primitive w hw hlen
+    exact mul_ne_zero (mul_ne_zero (qU (by decide) hpodd)
+      (qU ha0 (by nlinarith))) (qU hc0 (by nlinarith)) hwy
+  apply qu w hw hlen
   · dsimp [w]
     omega
   · dsimp [w]
@@ -10613,9 +10613,9 @@ private lemma square_of_split_prime {p : ℕ} (hp : p.Prime) (hpodd : 2 < p)
     positivity
 
 private lemma all_large_primitive (n : ℕ) (hn : 130 < n) (ha : allowed n) :
-    IsPrimSum3 n := by
+    qb n := by
   by_cases hsf : Squarefree n
-  · exact primitive_of_squarefree hn ha hsf
+  · exact qq hn ha hsf
   rw [Nat.squarefree_iff_prime_squarefree] at hsf
   push Not at hsf
   obtain ⟨p, hp, ⟨m, he⟩⟩ := hsf
@@ -10632,8 +10632,8 @@ private lemma all_large_primitive (n : ℕ) (hn : 130 < n) (ha : allowed n) :
   · exact nonzero_of_inert_factor ha hp hmod (dvd_mul_of_dvd_left (dvd_pow_self p (by decide : (2 : ℕ) ≠ 0)) m)
   have hp2 : p % 2 = 1 := hp.eq_two_or_odd.resolve_left (by omega)
   have hp1 : p % 4 = 1 := by omega
-  have hp8 := square_residue p
-  unfold squareResidue at hp8
+  have hp8 := qs p
+  unfold qe at hp8
   have hp8' : p ^ 2 % 8 = 1 := by omega
   have hsame : (p^2*m) % 8 = m % 8 := by
     rw [Nat.mul_mod, hp8', one_mul, Nat.mod_mod]
@@ -10676,7 +10676,7 @@ private lemma coeff_mul_denominator (f : PowerSeries ℚ) (n : ℕ) :
 
 private def term (n k : ℕ) (c : ℚ) : ℚ := if n = k then c else 0
 
-private def numCoeff (n : ℕ) : ℚ :=
+private def zd (n : ℕ) : ℚ :=
   term n 61 2 - term n 60 1 + term n 59 2 - term n 58 1 - term n 57 2 + term n 43 1 +
   term n 42 3 - term n 41 3 + term n 40 1 - term n 39 2 + term n 32 2 - term n 31 1 +
   term n 30 2 - term n 29 1 - term n 28 2 + term n 23 1 + term n 22 3 - term n 21 3 +
@@ -10684,12 +10684,12 @@ private def numCoeff (n : ℕ) : ℚ :=
   term n 11 3 - term n 10 1 + term n 6 1 - term n 5 1 + term n 4 1 + term n 2 2 +
   term n 1 1 + term n 0 1
 
-private lemma coeff_numer (n : ℕ) : coeff n numerator = numCoeff n := by
+private lemma coeff_numer (n : ℕ) : coeff n numerator = zd n := by
   have two_eq : (2 : PowerSeries ℚ) = C 2 := (map_ofNat C 2).symm
   have three_eq : (3 : PowerSeries ℚ) = C 3 := (map_ofNat C 3).symm
   have coeff_X' : coeff n (X : PowerSeries ℚ) = if n = 1 then 1 else 0 := coeff_X n
   have coeff_one' : coeff n (1 : PowerSeries ℚ) = if n = 0 then 1 else 0 := coeff_one n
-  simp only [numerator, numCoeff, term, map_add, map_sub, two_eq, three_eq, coeff_X_pow,
+  simp only [numerator, zd, term, map_add, map_sub, two_eq, three_eq, coeff_X_pow,
     coeff_C_mul_X_pow, coeff_X', coeff_one']
 
 private def initial : List ℕ :=
@@ -10705,7 +10705,7 @@ private def b (n : ℕ) : ℕ :=
 
 private noncomputable def seriesB : PowerSeries ℚ := mk fun n => (b n : ℚ)
 
-private lemma b_add_three (n : ℕ) (h : 59 ≤ n) : b (n + 3) = b n + 8 := by
+private lemma zu (n : ℕ) (h : 59 ≤ n) : b (n + 3) = b n + 8 := by
   have hadd : n + 3 - 59 = (n - 59) + 3 := by omega
   have hdiv : ((n - 59) + 3) / 3 = (n - 59) / 3 + 1 := by omega
   have hmod : ((n - 59) + 3) % 3 = (n - 59) % 3 := by omega
@@ -10713,31 +10713,31 @@ private lemma b_add_three (n : ℕ) (h : 59 ≤ n) : b (n + 3) = b n + 8 := by
     hdiv, hmod]
   omega
 
-private def multiplyCoeff (n : ℕ) : ℚ :=
+private def zB (n : ℕ) : ℚ :=
   (if 4 ≤ n then (b (n-4) : ℚ) else 0) -
    (if 3 ≤ n then (b (n-3) : ℚ) else 0) -
    (if 1 ≤ n then (b (n-1) : ℚ) else 0) + (b n : ℚ)
 
-private def rhsCoeff (n : ℕ) : ℚ :=
-  if 1 ≤ n then numCoeff (n - 1) else 0
+private def zi (n : ℕ) : ℚ :=
+  if 1 ≤ n then zd (n - 1) else 0
 
 set_option maxHeartbeats 1000000 in
 set_option maxRecDepth 8192 in
-private lemma coeff_small : ∀ n : Fin 63, multiplyCoeff n = rhsCoeff n := by decide +kernel
+private lemma coeff_small : ∀ n : Fin 63, zB n = zi n := by decide +kernel
 
-private lemma coeff_large (n : ℕ) (h : 63 ≤ n) : multiplyCoeff n = rhsCoeff n := by
+private lemma coeff_large (n : ℕ) (h : 63 ≤ n) : zB n = zi n := by
   have h₁ : b (n - 1) = b (n - 4) + 8 := by
-    have := b_add_three (n - 4) (by omega)
+    have := zu (n - 4) (by omega)
     convert this using 2
     omega
   have h₂ : b n = b (n - 3) + 8 := by
-    have := b_add_three (n - 3) (by omega)
+    have := zu (n - 3) (by omega)
     convert this using 2
     omega
-  have hzero : numCoeff (n - 1) = 0 := by
-    simp only [numCoeff, term]
+  have hzero : zd (n - 1) = 0 := by
+    simp only [zd, term]
     repeat' first | rw [if_neg (by omega)] | rw [add_zero] | rw [sub_zero]
-  simp only [rhsCoeff, multiplyCoeff, if_pos (by omega : 1 ≤ n),
+  simp only [zi, zB, if_pos (by omega : 1 ≤ n),
     if_pos (by omega : 3 ≤ n), if_pos (by omega : 4 ≤ n), h₁, h₂, hzero,
     Nat.cast_add, Nat.cast_ofNat]
   ring
@@ -10746,19 +10746,19 @@ private lemma seriesB_identity : seriesB * denominator = X * numerator := by
   apply PowerSeries.ext
   intro n
   simp only [coeff_mul_denominator, seriesB, coeff_mk, coeff_X_mul_any, coeff_numer]
-  change multiplyCoeff n = rhsCoeff n
+  change zB n = zi n
   by_cases hn : n < 63
   · exact coeff_small ⟨n, hn⟩
   · exact coeff_large n (by omega)
 
 /-- The complement property, in decidable form. -/
-private def notExpected (m : ℕ) : Prop := 0 < m ∧ ¬ A223731.expected m
+private def qd (m : ℕ) : Prop := 0 < m ∧ ¬ A223731.expected m
 
-private instance (m : ℕ) : Decidable (notExpected m) := by
-  unfold notExpected
+private instance (m : ℕ) : Decidable (qd m) := by
+  unfold qd
   infer_instance
 
-private lemma primSum_iff_expected (m : ℕ) : IsPrimSum3 m ↔ A223731.expected m := by
+private lemma primSum_iff_expected (m : ℕ) : qb m ↔ A223731.expected m := by
   by_cases hm : m < 136
   · exact (A223731.primitive_iff_bounded m hm).trans (A223731.bounded_classification ⟨m, hm⟩)
   · have hlarge : 130 < m := by omega
@@ -10767,7 +10767,7 @@ private lemma primSum_iff_expected (m : ℕ) : IsPrimSum3 m ↔ A223731.expected
 
 private lemma sorted_iff (m : ℕ) :
     (∃ a b c : ℕ, 0 < a ∧ a ≤ b ∧ b ≤ c ∧ Nat.gcd (Nat.gcd a b) c = 1 ∧
-      a ^ 2 + b ^ 2 + c ^ 2 = m) ↔ IsPrimSum3 m := by
+      a ^ 2 + b ^ 2 + c ^ 2 = m) ↔ qb m := by
   constructor
   · rintro ⟨a, b, c, ha, hab, hbc, hg, he⟩
     exact ⟨a, b, c, ha, by omega, by omega, he, hg⟩
@@ -10783,8 +10783,8 @@ private lemma sorted_iff (m : ℕ) :
     · exact ⟨z, y, x, hz, hyz, hxy, by rw [← hg]; ac_rfl, by rw [← he]; ring⟩
     · exact ⟨z, y, x, hz, hyz, hxy, by rw [← hg]; ac_rfl, by rw [← he]; ring⟩
 
-private lemma P_iff (m : ℕ) : P m ↔ notExpected m := by
-  unfold P notExpected
+private lemma P_iff (m : ℕ) : P m ↔ qd m := by
+  unfold P qd
   rw [sorted_iff, primSum_iff_expected]
 
 private lemma P_infinite : (Set.ofPred P).Infinite := by
@@ -10797,7 +10797,7 @@ private lemma P_infinite : (Set.ofPred P).Infinite := by
   unfold A223731.allowed at this
   omega
 
-private lemma tail_not (k : ℕ) : notExpected (132 + 8 * (k / 3) + residue (k % 3)) := by
+private lemma tail_not (k : ℕ) : qd (132 + 8 * (k / 3) + residue (k % 3)) := by
   refine ⟨by omega, fun h => ?_⟩
   have h1 := h.1
   unfold A223731.allowed at h1
@@ -10805,7 +10805,7 @@ private lemma tail_not (k : ℕ) : notExpected (132 + 8 * (k / 3) + residue (k %
   unfold residue at h1
   split_ifs at h1 <;> omega
 
-private lemma exists_tail_index (m : ℕ) (hm : 136 ≤ m) (h : notExpected m) :
+private lemma exists_tail_index (m : ℕ) (hm : 136 ≤ m) (h : qd m) :
     ∃ k : ℕ, 132 + 8 * (k / 3) + residue (k % 3) = m := by
   have hna : ¬ A223731.allowed m := fun ha => h.2 ⟨ha, A223731.not_exception m (by omega)⟩
   unfold A223731.allowed at hna
@@ -10825,14 +10825,14 @@ private lemma exists_tail_index (m : ℕ) (hm : 136 ≤ m) (h : notExpected m) :
     rw [hq, hr', show residue 1 = 3 from rfl]; omega
 
 set_option maxRecDepth 8192 in
-private lemma b_small : ∀ i : Fin 58, notExpected (b (i + 1)) := by decide +kernel
+private lemma b_small : ∀ i : Fin 58, qd (b (i + 1)) := by decide +kernel
 
 set_option maxHeartbeats 1500000 in
 set_option maxRecDepth 8192 in
-private lemma small_index : ∀ m : Fin 136, notExpected m → ∃ i : Fin 60, b (i + 1) = m := by
+private lemma small_index : ∀ m : Fin 136, qd m → ∃ i : Fin 60, b (i + 1) = m := by
   decide +kernel
 
-private lemma iff_index (m : ℕ) : notExpected m ↔ ∃ i : ℕ, b (i + 1) = m := by
+private lemma iff_index (m : ℕ) : qd m ↔ ∃ i : ℕ, b (i + 1) = m := by
   constructor
   · intro hm
     by_cases h : m < 136

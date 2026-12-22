@@ -52,7 +52,6 @@ def od : List Bool → List Bool
   | _ :: c :: u => false :: c :: od u
 
 
-theorem pos_nil : pos [] = 0 := rfl
 theorem pos_cons (b : Bool) (u : List Bool) : pos (b :: u) = (if b then 2/3 else 0) + pos u / 3 := rfl
 theorem val_cons (b : Bool) (u : List Bool) : val (b :: u) = (if b then 1/2 else 0) + val u / 2 := rfl
 
@@ -65,11 +64,6 @@ theorem pos_le_one (v : List Bool) : pos v ≤ 1 := by
   induction v with
   | nil => simp [pos]
   | cons b u ih => rw [pos_cons]; split_ifs <;> linarith
-
-theorem val_nonneg (v : List Bool) : 0 ≤ val v := by
-  induction v with
-  | nil => simp [val]
-  | cons b u ih => rw [val_cons]; split_ifs <;> positivity
 
 theorem val_le_one (v : List Bool) : val v ≤ 1 := by
   induction v with
@@ -175,8 +169,6 @@ theorem R_of_ge {t : ℝ} (h : 1 / 4 ≤ t) : R t = 1 := by
 
 theorem rho_nonneg (y : ℝ) : 0 ≤ rho y := by unfold rho; linarith [R_nonneg (9*y-2), R_nonneg (9*y-8)]
 theorem rho_le (y : ℝ) : rho y ≤ 1 / 2 := by unfold rho; linarith [R_le_one (9*y-2), R_le_one (9*y-8)]
-theorem rho_mono : Monotone rho := fun s t h => by
-  unfold rho; linarith [R_mono (show 9*s-2 ≤ 9*t-2 by linarith), R_mono (show 9*s-8 ≤ 9*t-8 by linarith)]
 theorem rho_of_nonpos {y : ℝ} (h : y ≤ 0) : rho y = 0 := by
   unfold rho; rw [R_of_nonpos (by linarith), R_of_nonpos (by linarith)]; norm_num
 theorem rho_of_one_le {y : ℝ} (h : 1 ≤ y) : rho y = 1 / 2 := by
@@ -190,11 +182,6 @@ theorem S_le (k : ℕ) : ∀ x, S k x ≤ 2 ^ k / 2 := by
   induction k with
   | zero => intro x; simpa [S] using rho_le x
   | succ k ih => intro x; simp only [S]; rw [pow_succ]; linarith [ih (9*x), ih (9*x-6)]
-theorem S_mono (k : ℕ) : Monotone (S k) := by
-  induction k with
-  | zero => exact rho_mono
-  | succ k ih => intro s t h; simp only [S]
-                 linarith [ih (show 9*s ≤ 9*t by linarith), ih (show 9*s-6 ≤ 9*t-6 by linarith)]
 theorem S_of_nonpos (k : ℕ) : ∀ x, x ≤ 0 → S k x = 0 := by
   induction k with
   | zero => intro x h; exact rho_of_nonpos h
@@ -227,16 +214,6 @@ theorem A_of_one_le {x : ℝ} (hx : 1 ≤ x) : A x = 1 := by
     rw [show (1/4:ℝ)^k * (2^k/2) = ((1/4)*2)^k/2 by rw [mul_pow]; ring]; norm_num
   simp_rw [this]
   rw [tsum_div_const, tsum_geometric_of_lt_one (by norm_num) (by norm_num)]; norm_num
-
-theorem A_mono : Monotone A := fun s t h =>
-  Summable.tsum_le_tsum (fun k => mul_le_mul_of_nonneg_left (S_mono k h) (by positivity))
-    (A_summable s) (A_summable t)
-
-theorem A_le_one (x : ℝ) : A x ≤ 1 := by
-  rcases le_total x 1 with h | h
-  · calc A x ≤ A 1 := A_mono h
-      _ = 1 := A_of_one_le le_rfl
-  · rw [A_of_one_le h]
 
 theorem A_func (x : ℝ) : A x = rho x + A (9 * x) / 4 + A (9 * x - 6) / 4 := by
   unfold A
@@ -553,7 +530,7 @@ theorem r_nonneg (t : ℝ) : 0 ≤ r t := by
   · exact Real.rpow_nonneg h.1.le _
   · exact le_refl _
 
-theorem r_zero_of_nonpos {t : ℝ} (ht : t ≤ 0) : r t = 0 := by
+theorem zc {t : ℝ} (ht : t ≤ 0) : r t = 0 := by
   unfold r; rw [if_neg]; intro h; linarith [h.1]
 
 theorem r_eq : r = Set.indicator (Set.Ioc 0 (1 / 4)) (fun t : ℝ => t ^ (-(1 / 2 : ℝ))) := by
@@ -566,7 +543,7 @@ theorem r_integrable : Integrable r := by
     (a := 0) (b := 1 / 4)
   exact (intervalIntegrable_iff_integrableOn_Ioc_of_le (by norm_num)).1 this
 
-theorem F1_R_of_nonpos {z : ℝ} (hz : z ≤ 0) : R z = 0 := by
+theorem zb {z : ℝ} (hz : z ≤ 0) : R z = 0 := by
   unfold R; rw [Real.sqrt_eq_zero'.2 hz]; simp
 
 theorem F1_R_of_ge {z : ℝ} (hz : 1 / 4 ≤ z) : R z = 1 := by
@@ -600,9 +577,9 @@ theorem int_r_small {z : ℝ} (hz : 0 ≤ z) (hz4 : z ≤ 1 / 4) :
 
 theorem int_r (z : ℝ) : ∫ t in (0 : ℝ)..z, r t = R z := by
   rcases le_or_gt z 0 with hz | hz
-  · rw [F1_R_of_nonpos hz, intervalIntegral.integral_congr (g := fun _ => (0 : ℝ))]
+  · rw [zb hz, intervalIntegral.integral_congr (g := fun _ => (0 : ℝ))]
     · simp
-    intro t ht; rw [Set.uIcc_of_ge hz] at ht; exact r_zero_of_nonpos ht.2
+    intro t ht; rw [Set.uIcc_of_ge hz] at ht; exact zc ht.2
   rcases le_or_gt z (1 / 4) with hz4 | hz4
   · exact int_r_small hz.le hz4
   have hi : ∀ p q : ℝ, IntervalIntegrable r volume p q := fun p q => r_integrable.intervalIntegrable
@@ -615,28 +592,18 @@ theorem int_r (z : ℝ) : ∫ t in (0 : ℝ)..z, r t = R z := by
     unfold r; rw [if_neg]; intro h; linarith [h.2, ht.1]
   rw [this]; simp
 
-theorem int_r_sub (p q : ℝ) : ∫ t in p..q, r t = R q - R p := by
-  rw [← intervalIntegral.integral_interval_sub_left (r_integrable.intervalIntegrable)
-    (r_integrable.intervalIntegrable), int_r, int_r]
-
-theorem F1_R_nonneg (z : ℝ) : 0 ≤ R z := by
-  unfold R; exact le_min (by norm_num) (by positivity)
-
 theorem F1_R_le_one (z : ℝ) : R z ≤ 1 := min_le_left _ _
-
-theorem F1_rho_nonneg (y : ℝ) : 0 ≤ rho y := by
-  unfold rho; have := F1_R_nonneg (9 * y - 2); have := F1_R_nonneg (9 * y - 8); positivity
 
 theorem F1_rho_le (y : ℝ) : rho y ≤ 1 / 2 := by
   unfold rho; have := F1_R_le_one (9 * y - 2); have := F1_R_le_one (9 * y - 8); linarith
 
 theorem F1_rho_of_nonpos {y : ℝ} (hy : y ≤ 0) : rho y = 0 := by
-  unfold rho; rw [F1_R_of_nonpos (by linarith), F1_R_of_nonpos (by linarith)]; norm_num
+  unfold rho; rw [zb (by linarith), zb (by linarith)]; norm_num
 
 theorem rho_of_ge {y : ℝ} (hy : 1 ≤ y) : rho y = 1 / 2 := by
   unfold rho; rw [F1_R_of_ge (by linarith), F1_R_of_ge (by linarith)]; norm_num
 
-theorem F1_S_of_nonpos (k : ℕ) : ∀ {y : ℝ}, y ≤ 0 → S k y = 0 := by
+theorem ze (k : ℕ) : ∀ {y : ℝ}, y ≤ 0 → S k y = 0 := by
   induction k with
   | zero => intro y hy; exact F1_rho_of_nonpos hy
   | succ k ih => intro y hy; simp only [S]; rw [ih (by linarith), ih (by linarith)]; norm_num
@@ -645,11 +612,6 @@ theorem S_of_ge (k : ℕ) : ∀ {y : ℝ}, 1 ≤ y → S k y = 2 ^ k / 2 := by
   induction k with
   | zero => intro y hy; simp only [S]; rw [rho_of_ge hy]; norm_num
   | succ k ih => intro y hy; simp only [S]; rw [ih (by linarith), ih (by linarith)]; ring
-
-theorem F1_S_nonneg (k : ℕ) : ∀ y : ℝ, 0 ≤ S k y := by
-  induction k with
-  | zero => intro y; exact F1_rho_nonneg y
-  | succ k ih => intro y; simp only [S]; have := ih (9 * y); have := ih (9 * y - 6); linarith
 
 theorem F1_S_le (k : ℕ) : ∀ y : ℝ, S k y ≤ 2 ^ k / 2 := by
   induction k with
@@ -660,7 +622,7 @@ theorem F1_S_le (k : ℕ) : ∀ y : ℝ, S k y ≤ 2 ^ k / 2 := by
 theorem r_measurable : Measurable r := by
   rw [r_eq]; exact (measurable_id.pow_const _).indicator measurableSet_Ioc
 
-theorem dS_measurable (k : ℕ) : Measurable (dS k) := by
+theorem zh (k : ℕ) : Measurable (dS k) := by
   induction k with
   | zero =>
     simp only [dS]
@@ -679,21 +641,21 @@ theorem dS_nonneg (k : ℕ) : ∀ y : ℝ, 0 ≤ dS k y := by
   | succ k ih =>
     intro y; simp only [dS]; have := ih (9 * y); have := ih (9 * y - 6); positivity
 
-theorem dS_of_nonpos (k : ℕ) : ∀ {y : ℝ}, y ≤ 0 → dS k y = 0 := by
+theorem zd (k : ℕ) : ∀ {y : ℝ}, y ≤ 0 → dS k y = 0 := by
   induction k with
   | zero =>
     intro y hy; simp only [dS, drho]
-    rw [r_zero_of_nonpos (by linarith), r_zero_of_nonpos (by linarith)]; norm_num
+    rw [zc (by linarith), zc (by linarith)]; norm_num
   | succ k ih => intro y hy; simp only [dS]; rw [ih (by linarith), ih (by linarith)]; norm_num
 
-theorem r_zero_of_gt {t : ℝ} (ht : 1 / 4 < t) : r t = 0 := by
+theorem zi {t : ℝ} (ht : 1 / 4 < t) : r t = 0 := by
   unfold r; rw [if_neg]; intro h; linarith [h.2]
 
 theorem dS_of_ge (k : ℕ) : ∀ {y : ℝ}, 1 ≤ y → dS k y = 0 := by
   induction k with
   | zero =>
     intro y hy; simp only [dS, drho]
-    rw [r_zero_of_gt (by linarith), r_zero_of_gt (by linarith)]; norm_num
+    rw [zi (by linarith), zi (by linarith)]; norm_num
   | succ k ih => intro y hy; simp only [dS]; rw [ih (by linarith), ih (by linarith)]; norm_num
 
 theorem comp9 {f : ℝ → ℝ} (hf : Integrable f) (c : ℝ) :
@@ -702,7 +664,7 @@ theorem comp9 {f : ℝ → ℝ} (hf : Integrable f) (c : ℝ) :
   refine h.congr (Filter.Eventually.of_forall fun x => ?_)
   simp only; congr 1; field_simp
 
-theorem dS_integrable (k : ℕ) : Integrable (dS k) := by
+theorem za (k : ℕ) : Integrable (dS k) := by
   induction k with
   | zero =>
     simp only [dS]
@@ -730,27 +692,27 @@ theorem int_dS (k : ℕ) : ∀ x : ℝ, ∫ t in (0 : ℝ)..x, dS k t = S k x :=
     have i2 := ((comp9 r_integrable 8).const_mul (9 / 4 : ℝ)).intervalIntegrable (a := 0) (b := x)
     rw [intervalIntegral.integral_add i1 i2, intervalIntegral.integral_const_mul,
       intervalIntegral.integral_const_mul, int_comp9 R r_integrable int_r,
-      int_comp9 R r_integrable int_r, F1_R_of_nonpos (show (-2:ℝ) ≤ 0 by norm_num),
-      F1_R_of_nonpos (show (-8:ℝ) ≤ 0 by norm_num)]
+      int_comp9 R r_integrable int_r, zb (show (-2:ℝ) ≤ 0 by norm_num),
+      zb (show (-8:ℝ) ≤ 0 by norm_num)]
     ring
   | succ k ih =>
     intro x
     simp only [dS, S]
     have h0 : Integrable (fun x => dS k (9 * x)) := by
-      refine (comp9 (dS_integrable k) 0).congr (Filter.Eventually.of_forall fun x => ?_); simp
+      refine (comp9 (za k) 0).congr (Filter.Eventually.of_forall fun x => ?_); simp
     have i1 := (h0.const_mul (9 : ℝ)).intervalIntegrable (a := 0) (b := x)
-    have i2 := ((comp9 (dS_integrable k) 6).const_mul (9 : ℝ)).intervalIntegrable (a := 0) (b := x)
+    have i2 := ((comp9 (za k) 6).const_mul (9 : ℝ)).intervalIntegrable (a := 0) (b := x)
     rw [intervalIntegral.integral_add i1 i2, intervalIntegral.integral_const_mul,
-      intervalIntegral.integral_const_mul, int_comp9 (S k) (dS_integrable k) ih]
+      intervalIntegral.integral_const_mul, int_comp9 (S k) (za k) ih]
     have e : ∫ t in (0 : ℝ)..x, dS k (9 * t) = ∫ t in (0 : ℝ)..x, dS k (9 * t - 0) := by simp
-    rw [e, int_comp9 (S k) (dS_integrable k) ih, F1_S_of_nonpos k (show (-0:ℝ) ≤ 0 by norm_num),
-      F1_S_of_nonpos k (show (-6:ℝ) ≤ 0 by norm_num)]
+    rw [e, int_comp9 (S k) (za k) ih, ze k (show (-0:ℝ) ≤ 0 by norm_num),
+      ze k (show (-6:ℝ) ≤ 0 by norm_num)]
     simp only [sub_zero]; ring
 
 theorem dS_supp (k : ℕ) {y : ℝ} (h : dS k y ≠ 0) : 0 < y ∧ y < 1 := by
   by_contra hc
   rcases not_and_or.1 hc with h1 | h1
-  · exact h (dS_of_nonpos k (not_lt.1 h1))
+  · exact h (zd k (not_lt.1 h1))
   · exact h (dS_of_ge k (not_lt.1 h1))
 
 theorem dS0_supp {y : ℝ} (h : dS 0 y ≠ 0) : (2 / 9 < y ∧ y ≤ 1 / 3) ∨ (8 / 9 < y ∧ y ≤ 1) := by
@@ -773,9 +735,9 @@ theorem dSs_supp (k : ℕ) {y : ℝ} (h : dS (k + 1) y ≠ 0) :
   · have := dS_supp k h1; left; constructor <;> linarith [this.1, this.2]
 
 theorem dS_succ_left (k : ℕ) {y : ℝ} (hy : y < 1 / 9) : dS (k + 1) y = 9 * dS k (9 * y) := by
-  simp only [dS]; rw [dS_of_nonpos k (show 9 * y - 6 ≤ 0 by linarith)]; ring
+  simp only [dS]; rw [zd k (show 9 * y - 6 ≤ 0 by linarith)]; ring
 
-theorem dS_succ_right (k : ℕ) {y : ℝ} (hy : 2 / 3 < y) : dS (k + 1) y = 9 * dS k (9 * y - 6) := by
+theorem zg (k : ℕ) {y : ℝ} (hy : 2 / 3 < y) : dS (k + 1) y = 9 * dS k (9 * y - 6) := by
   simp only [dS]; rw [dS_of_ge k (show 1 ≤ 9 * y by linarith)]; ring
 
 theorem dS_unique (j : ℕ) : ∀ (k : ℕ) (y : ℝ), dS j y ≠ 0 → dS k y ≠ 0 → j = k := by
@@ -800,10 +762,10 @@ theorem dS_unique (j : ℕ) : ∀ (k : ℕ) (y : ℝ), dS j y ≠ 0 → dS k y �
       rcases dSs_supp j hj with h | h
       · rw [dS_succ_left j h.2] at hj; rw [dS_succ_left k h.2] at hk
         exact ih k (9 * y) (fun e => hj (by rw [e]; ring)) (fun e => hk (by rw [e]; ring))
-      · rw [dS_succ_right j h.1] at hj; rw [dS_succ_right k h.1] at hk
+      · rw [zg j h.1] at hj; rw [zg k h.1] at hk
         exact ih k (9 * y - 6) (fun e => hj (by rw [e]; ring)) (fun e => hk (by rw [e]; ring))
 
-theorem term_summable (y : ℝ) : Summable (fun k => (1 / 4 : ℝ) ^ k * dS k y) := by
+theorem zf (y : ℝ) : Summable (fun k => (1 / 4 : ℝ) ^ k * dS k y) := by
   by_cases hex : ∃ k0, dS k0 y ≠ 0
   · obtain ⟨k0, hk0⟩ := hex
     apply summable_of_ne_finset_zero (s := {k0})
@@ -821,8 +783,8 @@ theorem a_nonneg (x : ℝ) : 0 ≤ a x :=
 theorem a_measurable : Measurable a := by
   apply measurable_of_tendsto_metrizable (f := fun n x => ∑ k ∈ Finset.range n, (1 / 4 : ℝ) ^ k * dS k x)
   · intro n
-    exact Finset.measurable_sum _ fun k _ => (dS_measurable k).const_mul _
-  · exact tendsto_pi_nhds.2 fun y => (term_summable y).hasSum.tendsto_sum_nat
+    exact Finset.measurable_sum _ fun k _ => (zh k).const_mul _
+  · exact tendsto_pi_nhds.2 fun y => (zf y).hasSum.tendsto_sum_nat
 
 theorem int_dS_total (k : ℕ) : ∫ t, dS k t = 2 ^ k / 2 := by
   rw [← setIntegral_eq_integral_of_forall_compl_eq_zero (s := Set.Ioc 0 1)]
@@ -830,7 +792,7 @@ theorem int_dS_total (k : ℕ) : ∫ t, dS k t = 2 ^ k / 2 := by
   · intro t ht
     simp only [Set.mem_Ioc, not_and_or, not_lt, not_le] at ht
     rcases ht with h | h
-    · exact dS_of_nonpos k h
+    · exact zd k h
     · exact dS_of_ge k h.le
 
 theorem geo_summable : Summable (fun k : ℕ => (1 / 4 : ℝ) ^ k * (2 ^ k / 2)) := by
@@ -845,13 +807,13 @@ theorem a_integrable : Integrable a := by
   have e1 : ∀ y, ‖a y‖ₑ = ∑' k, ENNReal.ofReal ((1 / 4 : ℝ) ^ k * dS k y) := by
     intro y
     rw [Real.enorm_of_nonneg (a_nonneg y), a, ENNReal.ofReal_tsum_of_nonneg
-      (fun k => mul_nonneg (by positivity) (dS_nonneg k y)) (term_summable y)]
+      (fun k => mul_nonneg (by positivity) (dS_nonneg k y)) (zf y)]
   simp_rw [e1]
-  rw [lintegral_tsum (fun k => (((dS_measurable k).const_mul _).ennreal_ofReal).aemeasurable)]
+  rw [lintegral_tsum (fun k => (((zh k).const_mul _).ennreal_ofReal).aemeasurable)]
   have e2 : ∀ k : ℕ, ∫⁻ y, ENNReal.ofReal ((1 / 4 : ℝ) ^ k * dS k y) =
       ENNReal.ofReal ((1 / 4 : ℝ) ^ k * (2 ^ k / 2)) := by
     intro k
-    rw [← ofReal_integral_eq_lintegral_ofReal ((dS_integrable k).const_mul _)
+    rw [← ofReal_integral_eq_lintegral_ofReal ((za k).const_mul _)
       (Filter.Eventually.of_forall fun y => mul_nonneg (by positivity) (dS_nonneg k y)),
       integral_const_mul, int_dS_total]
   simp_rw [e2]
@@ -861,18 +823,18 @@ theorem a_integrable : Integrable a := by
 theorem integral_a (x : ℝ) : ∫ t in (0 : ℝ)..x, a t = A x := by
   rcases le_or_gt x 0 with hx | hx
   · have hA : A x = 0 := by
-      unfold A; simp [F1_S_of_nonpos _ hx]
+      unfold A; simp [ze _ hx]
     rw [hA, intervalIntegral.integral_congr (g := fun _ => (0 : ℝ))]
     · simp
     intro t ht
     rw [Set.uIcc_of_ge hx] at ht
-    simp only [a]; simp [dS_of_nonpos _ ht.2]
+    simp only [a]; simp [zd _ ht.2]
   rw [intervalIntegral.integral_of_le hx.le]
   unfold a A
   rw [← integral_tsum_of_summable_integral_norm]
   · congr 1; funext k
     rw [integral_const_mul, ← intervalIntegral.integral_of_le hx.le, int_dS]
-  · intro k; exact ((dS_integrable k).const_mul _).integrableOn
+  · intro k; exact ((za k).const_mul _).integrableOn
   · refine Summable.of_nonneg_of_le (fun k => integral_nonneg fun y => norm_nonneg _) (fun k => ?_)
       geo_summable
     have : ∫ y in Set.Ioc 0 x, ‖(1 / 4 : ℝ) ^ k * dS k y‖ =

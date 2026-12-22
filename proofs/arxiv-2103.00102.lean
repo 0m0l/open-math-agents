@@ -1,61 +1,45 @@
 import OMAStatements.S_arxiv_2103_00102
+import Mathlib
 
-open OMA.S_arxiv_2103_00102
-open Filter
+open Filter Set OMA.S_arxiv_2103_00102
 open scoped Topology
 
-theorem OMA.solution : type_of% @OMA.S_arxiv_2103_00102.main := by
-  intro X _ _ F V α _ hV _ hU hpos hF htend hcont
-  rw [continuous_iff_continuousAt]
-  intro x
-  by_cases hxF : x ∈ F
-  · rw [ContinuousAt, Metric.tendsto_nhds]
-    intro ε hε
-    have hexp : ContinuousAt Real.exp 0 := Real.continuous_exp.continuousAt
-    rw [Metric.continuousAt_iff] at hexp
-    obtain ⟨δ, hδpos, hδ⟩ := hexp ε hε
-    obtain ⟨N, hN⟩ := Metric.tendsto_atTop.1 htend δ hδpos
-    let U : Set X := (⋃ n ∈ Finset.range N, V n)ᶜ
-    have hUopen : IsOpen U := by
-      refine isOpen_compl_iff.2 ?_
-      exact isClosed_biUnion_finset fun n _ => (hV n).1.isClosed
-    have hxU : x ∈ U := by
-      simp only [U, Set.mem_compl_iff, Set.mem_iUnion, not_exists]
-      intro n _ hxn
-      have : x ∈ ⋃ k, V k := Set.mem_iUnion.2 ⟨n, hxn⟩
-      rw [hU] at this
-      exact this hxF
-    refine Filter.mem_of_superset (hUopen.mem_nhds hxU) ?_
-    intro y hyU
-    change dist (α y) (α x) < ε
-    rw [hF x hxF]
-    by_cases hyF : y ∈ F
-    · rw [hF y hyF, dist_self]
-      exact hε
-    · have hyU' : y ∈ ⋃ n, V n := by rw [hU]; exact hyF
-      obtain ⟨n, hyn⟩ := Set.mem_iUnion.1 hyU'
-      have hnN : N ≤ n := by
-        by_contra hlt
-        push_neg at hlt
-        apply hyU
-        exact Set.mem_biUnion (Finset.mem_range.2 hlt) hyn
-      have hcompV : IsCompact (V n) := (hV n).1.isClosed.isCompact
-      have hcont_log : ContinuousOn (fun z => |Real.log (α z)|) (V n) :=
-        ((hcont n).log fun z _ => ne_of_gt (hpos z)).abs
-      have hbdd : BddAbove (insert (0 : ℝ) ((fun z => |Real.log (α z)|) '' V n)) :=
-        (hcompV.image_of_continuousOn hcont_log).bddAbove.insert 0
-      have hle : |Real.log (α y)| ≤ logBound α (V n) :=
-        le_csSup hbdd (Set.mem_insert_of_mem 0 ⟨y, hyn, rfl⟩)
-      have hlt_δ : |Real.log (α y)| < δ := by
-        have hdn := hN n hnN
-        rw [Real.dist_eq, sub_zero] at hdn
-        exact lt_of_le_of_lt hle (lt_of_le_of_lt (le_abs_self _) hdn)
-      have hdist_log : dist (Real.log (α y)) 0 < δ := by
-        rw [Real.dist_eq, sub_zero]
-        exact hlt_δ
-      have hres := hδ hdist_log
-      rwa [Real.exp_log (hpos y), Real.exp_zero] at hres
-  · have hxU : x ∈ ⋃ n, V n := by rw [hU]; exact hxF
-    obtain ⟨n, hxn⟩ := Set.mem_iUnion.1 hxU
-    exact (hcont n).continuousAt ((hV n).1.isOpen.mem_nhds hxn)
+private lemma bound_piece {X : Type*} [TopologicalSpace X] {V : Set X} {a : X → ℝ}
+    (hc : IsCompact V) (ha : ContinuousOn a V) (hp : ∀ x, 0 < a x) {x : X} (hx : x ∈ V) :
+    |Real.log (a x)| ≤ logBound a V := by
+  have h : ContinuousOn (fun y => |Real.log (a y)|) V := (ha.log fun y _ => (hp y).ne').abs
+  apply le_csSup
+  · exact ((hc.image_of_continuousOn h).insert 0).bddAbove
+  · exact Or.inr ⟨x, hx, rfl⟩
 
+theorem OMA.solution : type_of% @OMA.S_arxiv_2103_00102.main := by
+  intro X _ _ F V a _ hv _ hu hp hF ht hc
+  apply continuous_iff_continuousAt.mpr
+  intro x
+  by_cases hx : x ∈ F
+  · have hl : Tendsto (fun y => Real.log (a y)) (𝓝 x) (𝓝 0) := by
+      apply Metric.tendsto_nhds.mpr
+      intro e he
+      obtain ⟨N,hN⟩ := eventually_atTop.mp (ht.eventually (gt_mem_nhds he))
+      have havoid : ∀ i ∈ Finset.range N, ∀ᶠ y in 𝓝 x, y ∉ V i := by
+        intro i _
+        apply (hv i).1.1.isOpen_compl.mem_nhds
+        intro hm
+        have hu' : x ∈ ⋃ n, V n := mem_iUnion.mpr ⟨i,hm⟩
+        rw [hu] at hu'
+        exact hu' hx
+      filter_upwards [(Finset.eventually_all (Finset.range N)).2 havoid] with y hy
+      rw [Real.dist_eq, sub_zero]
+      by_cases hyF : y ∈ F
+      · simpa [hF y hyF] using he
+      · have hym : y ∈ ⋃ n, V n := hu.symm ▸ hyF
+        obtain ⟨i,hi⟩ := mem_iUnion.mp hym
+        have hNi : N ≤ i := by
+          by_contra! hh
+          exact hy i (Finset.mem_range.mpr hh) hi
+        exact (bound_piece (hv i).1.1.isCompact (hc i) hp hi).trans_lt (hN i hNi)
+    have hex := Real.continuous_exp.continuousAt.tendsto.comp hl
+    simpa [ContinuousAt, Function.comp_def, Real.exp_log (hp _), hF x hx] using hex
+  · have hym : x ∈ ⋃ n, V n := hu.symm ▸ hx
+    obtain ⟨i,hi⟩ := mem_iUnion.mp hym
+    exact (hc i x hi).continuousAt ((hv i).1.2.mem_nhds hi)

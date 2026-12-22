@@ -1,288 +1,205 @@
 import OMAStatements.S_mo_486599
 
-open Filter MeasureTheory
-open scoped Topology Nat
+open OMA.S_mo_486599
+open Filter MeasureTheory Finset
+open scoped Topology fwdDiff
 
-namespace OMA.S_mo_486599
+namespace OMA.P_mo_486599
 
-private noncomputable def readCoeff (m : Mode) : Spectrum →+ ℂ where
-  toFun p := p.coeff m
-  map_zero' := rfl
-  map_add' _ _ := rfl
+lemma wave_eq (n : ℕ) : wave n =
+    (.single (mode n) 1 + .single (-mode n) 1) +
+    (.single (2 • mode n) 1 + .single (-(2 • mode n)) 1) := by
+  simp [wave, packet, AddMonoidAlgebra.mapRingHom_single]
 
-@[simp] private theorem readCoeff_apply (p : Spectrum) (m : Mode) :
-    readCoeff m p = p.coeff m := rfl
-
-private noncomputable def cosine (m : Mode) : Spectrum :=
-  .single m 1 + .single (-m) 1
-
-private theorem wave_eq (n : ℕ) : wave n = cosine (mode n) + cosine (2 • mode n) := by
-  simp [wave, packet, cosine]
-
-private theorem cosine_real (m a : Mode) :
-    (cosine m).coeff (-a) = star ((cosine m).coeff a) := by
-  have h₁ : (m = -a) ↔ (-m = a) := by simpa using (neg_inj (a := m) (b := -a)).symm
-  have h₂ : (-m = -a) ↔ (m = a) := neg_inj
-  simp [cosine, Finsupp.single_apply, h₁, h₂, apply_ite star, add_comm]
-
-private theorem wave_real (n j : ℕ) (m : Mode) :
+lemma symmetry (n j : ℕ) (m : Mode) :
     (j • wave n).coeff (-m) = star ((j • wave n).coeff m) := by
-  change readCoeff (-m) (j • wave n) = star (readCoeff m (j • wave n))
-  rw [map_nsmul, map_nsmul]
-  simp [wave_eq, cosine_real, star_add]
+  classical
+  have st (p : Prop) [Decidable p] : star (if p then (1 : ℂ) else 0) = (if p then 1 else 0) := by
+    split_ifs <;> simp
+  simp only [wave_eq, AddMonoidAlgebra.coeff_smul, Finsupp.nsmul_apply,
+    AddMonoidAlgebra.coeff_add, Finsupp.add_apply, AddMonoidAlgebra.coeff_single,
+    Finsupp.single_apply, star_nsmul, star_add, st]
+  simp only [neg_eq_iff_eq_neg, neg_inj, neg_one_zsmul]
+  congr 1
+  abel
 
-private theorem testPair_add (z : Mode → ℂ) (p q : Spectrum) :
-    testPair z (p + q) = testPair z p + testPair z q := by
-  unfold testPair
-  rw [AddMonoidAlgebra.coeff_add, map_add]
+lemma escaping (a : ℤ) (ha : a ≠ 0) :
+    Tendsto (fun n : ℕ => (a • mode n)) atTop cofinite := by
+  rw [← Nat.cofinite_eq_atTop]
+  apply Function.Injective.tendsto_cofinite
+  intro m n h
+  have hh := congrArg Prod.fst h
+  change a * ((m : ℤ) + 1) = a * ((n : ℤ) + 1) at hh
+  exact_mod_cast (show (m : ℤ) = (n : ℤ) by
+    have := mul_left_cancel₀ ha hh
+    omega)
 
-private theorem testPair_nsmul (z : Mode → ℂ) (p : Spectrum) (j : ℕ) :
-    testPair z (j • p) = j • testPair z p := by
-  induction j with
-  | zero => simp [testPair]
-  | succ j ih => rw [succ_nsmul, succ_nsmul, testPair_add, ih]
-
-private theorem testPair_cosine (z : Mode → ℂ) (m : Mode) :
-    testPair z (cosine m) = z m + z (-m) := by
-  rw [cosine, testPair_add]
-  unfold testPair
-  simp only [AddMonoidAlgebra.coeff_single, Finsupp.lsum_single,
-    LinearMap.smul_apply, LinearMap.id_apply, smul_eq_mul, mul_one]
-
-private theorem wave_vanishes (j : ℕ) (z : Mode → ℂ)
-    (hz : Tendsto z cofinite (𝓝 0)) :
+lemma tests (j : ℕ) (z : Mode → ℂ) (hz : Tendsto z cofinite (𝓝 0)) :
     Tendsto (fun n => testPair z (j • wave n)) atTop (𝓝 0) := by
-  have hu (a : ℤ) (ha : a ≠ 0) : Tendsto (fun n : ℕ => z (a * ((n : ℤ) + 1), 0))
-      atTop (𝓝 0) := by
-    have hi : Function.Injective (fun n : ℕ => (a * ((n : ℤ) + 1), (0 : ℤ))) := by
-      intro v w h
-      have h' := congrArg Prod.fst h
-      simp only at h'
-      exact_mod_cast add_right_cancel (mul_left_cancel₀ ha h')
-    exact hz.comp (Nat.cofinite_eq_atTop ▸ hi.tendsto_cofinite)
-  have h₁ : Tendsto (fun n => z (mode n)) atTop (𝓝 0) := by
-    simpa [mode] using hu 1 (by norm_num)
-  have h₂ : Tendsto (fun n => z (-mode n)) atTop (𝓝 0) := by
-    simpa [mode] using hu (-1) (by norm_num)
-  have h₃ : Tendsto (fun n => z (2 • mode n)) atTop (𝓝 0) := by
-    simpa [mode, two_nsmul, two_mul] using hu 2 (by norm_num)
-  have h₄ : Tendsto (fun n => z (-(2 • mode n))) atTop (𝓝 0) := by
-    simpa [mode, two_nsmul, two_mul] using hu (-2) (by norm_num)
-  simp only [wave_eq, testPair_nsmul, testPair_add, testPair_cosine]
-  simpa only [add_zero, smul_zero] using
-    (((h₁.add h₂).add (h₃.add h₄)).const_smul j)
+  have e (a : ℤ) (ha : a ≠ 0) := hz.comp (escaping a ha)
+  have e1 := e 1 (by decide)
+  have e2 := e (-1) (by decide)
+  have e3 := e 2 (by decide)
+  have e4 := e (-2) (by decide)
+  have h := ((e1.add e2).add (e3.add e4)).const_smul j
+  convert h using 1
+  funext n
+  rw [testPair, AddMonoidAlgebra.coeff_smul, map_nsmul, wave_eq]
+  simp only [AddMonoidAlgebra.coeff_add, map_add, AddMonoidAlgebra.coeff_single,
+    Finsupp.lsum_single, LinearMap.smul_apply, LinearMap.id_apply, smul_eq_mul, mul_one,
+    Function.comp_apply, one_zsmul, neg_one_zsmul, ofNat_zsmul, neg_zsmul]
+  all_goals simp
 
-private theorem wave_support (n N : ℕ) (hn : 2 * (n + 1) ≤ N) (m : Mode)
-    (hm : m ∉ box N) : (wave n).coeff m = 0 := by
-  have hm₁ : mode n ∈ box N := by
-    simp [box, mode, Finset.mem_Icc]
-    omega
-  have hm₂ : -mode n ∈ box N := by
-    simp [box, mode, Finset.mem_Icc]
-    omega
-  have hm₃ : 2 • mode n ∈ box N := by
-    simp [box, mode, Finset.mem_Icc]
-    omega
-  have hm₄ : -(2 • mode n) ∈ box N := by
-    simp [box, mode, Finset.mem_Icc]
-    omega
-  have ne (a : Mode) (ha : a ∈ box N) : a ≠ m := fun e => hm (e ▸ ha)
-  simp only [wave_eq, cosine, AddMonoidAlgebra.coeff_add, Finsupp.add_apply,
-    AddMonoidAlgebra.coeff_single, Finsupp.single_apply, if_neg (ne _ hm₁),
-    if_neg (ne _ hm₂), if_neg (ne _ hm₃), if_neg (ne _ hm₄), add_zero]
-
-private theorem truncate_translate (h : Configuration) (n j N : ℕ)
-    (hn : 2 * (n + 1) ≤ N) :
+lemma truncate_shift (h : Configuration) (n j N : ℕ) (hN : 2 * (n+1) ≤ N) :
     truncate N (translate h (j • wave n)) = truncate N h + j • wave n := by
-  apply AddMonoidAlgebra.coeff_injective
+  classical
+  have hm (m : Mode) (he : m = mode n ∨ m = -mode n ∨ m = 2 • mode n ∨ m = -(2 • mode n)) :
+      m ∈ box N := by
+    rcases he with rfl | rfl | rfl | rfl <;>
+      simp [OMA.S_mo_486599.box, mode, two_nsmul, Prod.neg_mk] <;> omega
   ext m
-  have hj : (j • wave n).coeff m = j • (wave n).coeff m := map_nsmul (readCoeff m) _ _
-  by_cases hm : m ∈ box N
-  · simp [truncate, translate, hm]
-  · simp only [truncate, AddMonoidAlgebra.coeff_ofCoeff, Finsupp.onFinset_apply,
-      AddMonoidAlgebra.coeff_add, Finsupp.add_apply, if_neg hm, hj,
-      wave_support n N hn m hm, smul_zero, add_zero]
+  simp only [truncate, AddMonoidAlgebra.coeff_ofCoeff, Finsupp.onFinset_apply,
+    OMA.S_mo_486599.translate, AddMonoidAlgebra.coeff_add, Finsupp.add_apply]
+  split_ifs with hh
+  · rfl
+  · have hz : (j • wave n).coeff m = 0 := by
+      simp only [wave_eq, AddMonoidAlgebra.coeff_smul, Finsupp.nsmul_apply,
+        AddMonoidAlgebra.coeff_add, Finsupp.add_apply, AddMonoidAlgebra.coeff_single,
+        Finsupp.single_apply]
+      have h1 : m ≠ mode n := fun he => hh (hm m (Or.inl he))
+      have h2 : m ≠ -mode n := fun he => hh (hm m (Or.inr (Or.inl he)))
+      have h3 : m ≠ 2 • mode n := fun he => hh (hm m (Or.inr (Or.inr (Or.inl he))))
+      have h4 : m ≠ -(2 • mode n) := fun he => hh (hm m (Or.inr (Or.inr (Or.inr he))))
+      rw [if_neg h1.symm, if_neg h2.symm, if_neg h3.symm, if_neg h4.symm]; simp
+    simpa only [zero_add] using hz.symm
 
-private theorem mul_has_term {A : Type*} [Semiring A] {p q a b : A}
-    (hp : ∃ r, p = a + r) (hq : ∃ r, q = b + r) :
-    ∃ r, p * q = a * b + r := by
-  obtain ⟨r, rfl⟩ := hp
-  obtain ⟨s, rfl⟩ := hq
-  refine ⟨a * s + (r * b + r * s), ?_⟩
-  simp only [add_mul, mul_add]
-  ac_rfl
+lemma packet_step (n : ℕ) (p : AddMonoidAlgebra ℕ Mode) (m a : Mode)
+    (ha : a = mode n ∨ a = -mode n ∨ a = 2 • mode n ∨ a = -(2 • mode n)) :
+    p.coeff m ≤ (p * packet n).coeff (m + a) := by
+  classical
+  have eq : (p * AddMonoidAlgebra.single a 1).coeff (m + a) = p.coeff m := by
+    rw [AddMonoidAlgebra.coeff_mul_single_eq_coeff_mul m (by simp), mul_one]
+  rcases ha with rfl | rfl | rfl | rfl <;>
+    simp only [packet, mul_add, AddMonoidAlgebra.coeff_add, Finsupp.add_apply] <;> omega
 
-private theorem packet_pow_has_constant (n k : ℕ) (hk : 2 ≤ k) :
-    ∃ r, packet n ^ k = 1 + r := by
-  let T : Mode → AddMonoidAlgebra ℕ Mode := fun m => .single m 1
-  let v := mode n
-  have hp : ∃ r, packet n = T v + r := by
-    exact ⟨T (-v) + (T (2 • v) + T (-(2 • v))), by simp [packet, T, v, add_assoc]⟩
-  have hm : ∃ r, packet n = T (-v) + r := by
-    refine ⟨T v + (T (2 • v) + T (-(2 • v))), ?_⟩
-    dsimp [packet, T, v]
-    ac_rfl
-  have hd : ∃ r, packet n = T (-(2 • v)) + r := by
-    refine ⟨T v + T (-v) + T (2 • v), ?_⟩
-    dsimp [packet, T, v]
-    ac_rfl
-  have htwo : ∃ r, packet n ^ 2 = 1 + r := by
-    simpa [pow_two, T, AddMonoidAlgebra.one_def] using mul_has_term hp hm
-  have hthree : ∃ r, packet n ^ 3 = 1 + r := by
-    have hv : v + v + -(2 • v) = 0 := by rw [two_nsmul, add_neg_cancel]
-    have hpow : packet n ^ 3 = packet n * packet n * packet n := by
-      calc
-        packet n ^ 3 = packet n ^ 2 * packet n := pow_succ _ _
-        _ = _ := by rw [pow_two]
-    rw [hpow]
-    simpa only [T, AddMonoidAlgebra.single_mul_single, one_mul, hv, AddMonoidAlgebra.one_def]
-      using mul_has_term (mul_has_term hp hp) hd
+lemma packet_pos (n k : ℕ) (hk : 2 ≤ k) : 1 ≤ (packet n ^ k).coeff 0 := by
+  have pair (k : ℕ) : (packet n ^ k).coeff 0 ≤ (packet n ^ (k+2)).coeff 0 := by
+    have a := packet_step n (packet n ^ k) 0 (mode n) (Or.inl rfl)
+    have b := packet_step n (packet n ^ (k+1)) (mode n) (-mode n) (Or.inr (Or.inl rfl))
+    simp only [zero_add, add_neg_cancel, ← pow_succ] at a b
+    exact a.trans b
+  have h0 : (packet n ^ 0).coeff 0 = 1 := by simp
+  have two : 1 ≤ (packet n ^ 2).coeff 0 := h0 ▸ pair 0
+  have three : 1 ≤ (packet n ^ 3).coeff 0 := by
+    have a := packet_step n (packet n ^ 0) 0 (mode n) (Or.inl rfl)
+    have b := packet_step n (packet n ^ 1) (mode n) (mode n) (Or.inl rfl)
+    have c := packet_step n (packet n ^ 2) (2 • mode n) (-(2 • mode n))
+      (Or.inr (Or.inr (Or.inr rfl)))
+    simp only [zero_add, add_neg_cancel, ← pow_succ, two_nsmul] at a b c
+    exact h0 ▸ a.trans (b.trans c)
   induction k using Nat.strong_induction_on with
   | h k ih =>
-    rcases eq_or_lt_of_le hk with rfl | h
-    · exact htwo
-    rcases eq_or_lt_of_le (show 3 ≤ k by omega) with rfl | h'
-    · exact hthree
-    have hs := mul_has_term (ih (k - 2) (by omega) (by omega)) htwo
-    simpa [← pow_add, show k - 2 + 2 = k by omega] using hs
+    by_cases h2 : k = 2
+    · simpa [h2] using two
+    by_cases h3 : k = 3
+    · simpa [h3] using three
+    have h := (ih (k-2) (by omega) (by omega)).trans (pair (k-2))
+    rwa [show k-2+2=k by omega] at h
 
-private theorem positive_defect (n k : ℕ) (hk : 2 ≤ k) :
-    1 ≤ (((k ! : ℕ) : ℂ) * (wave n ^ k).coeff 0).re := by
-  obtain ⟨r, hr⟩ := packet_pow_has_constant n k hk
-  have h : 1 ≤ (packet n ^ k).coeff 0 := by
-    rw [hr]
-    simp [AddMonoidAlgebra.one_def]
-  rw [wave, ← map_pow, AddMonoidAlgebra.coeff_mapRingHom]
-  have hx : 1 ≤ k ! := Nat.succ_le_of_lt (Nat.factorial_pos k)
-  have hp : 1 ≤ k ! * (packet n ^ k).coeff 0 := by
-    simpa using Nat.mul_le_mul hx h
-  simpa [Complex.mul_re, ← Nat.cast_mul] using (Nat.cast_le (α := ℝ)).2 hp
-
-private theorem diff_pow {A : Type*} [CommRing A] (a b : A) {j k : ℕ} (h : j ≤ k) :
-    (fwdDiff (1 : A))^[k] (fun t => (a + b * t) ^ j) =
-      if j = k then (fun _ : A => b ^ k * (k ! : A)) else (0 : A → A) := by
+lemma diff_power {R : Type*} [CommRing R] (k q : ℕ) (hq : q ≤ k) (a p w : R) :
+    (fwdDiff (1 : R))^[k] (fun x => a * (p + x*w)^q) =
+      if q = k then (fun _ : R => a * w^q * (k.factorial : R)) else 0 := by
   classical
-  let B : ℕ → A := fun i => b ^ i * a ^ (j - i) * (j.choose i : A)
-  have hexp : (fun t => (a + b * t) ^ j) =
-      ∑ i ∈ Finset.range (j + 1), B i • (fun t : A => t ^ i) := by
-    funext t
-    rw [add_comm, add_pow, Finset.sum_apply]
-    apply Finset.sum_congr rfl
+  have e : (fun x : R => a * (p + x*w)^q) =
+      ∑ i ∈ range (q+1), (a * p^(q-i) * w^i * (q.choose i : R)) • (fun x : R => x^i) := by
+    funext x
+    rw [add_comm p, add_pow, mul_sum, Finset.sum_apply]
+    apply sum_congr rfl
     intro i hi
-    simp [B, smul_eq_mul, mul_pow]
+    simp only [Pi.smul_apply, smul_eq_mul, mul_pow]
     ring
-  rw [hexp, fwdDiff_iter_finsetSum]
-  simp only [fwdDiff_iter_const_smul]
-  rcases eq_or_lt_of_le h with rfl | hlt
-  · rw [if_pos rfl, Finset.sum_range_succ, Finset.sum_eq_zero, zero_add,
-      fwdDiff_iter_eq_factorial]
-    · ext t
-      simp [B, smul_eq_mul]
-    · intro i hi
-      rw [fwdDiff_iter_pow_eq_zero_of_lt (Finset.mem_range.mp hi), smul_zero]
-  · rw [if_neg hlt.ne, Finset.sum_eq_zero]
+  rw [e, fwdDiff_iter_finsetSum, sum_range_succ]
+  have hz : ∑ i ∈ range q, (fwdDiff (1 : R))^[k]
+      ((a * p^(q-i) * w^i * (q.choose i : R)) • fun x : R => x^i) = 0 := by
+    apply sum_eq_zero
     intro i hi
-    rw [fwdDiff_iter_pow_eq_zero_of_lt (by have := Finset.mem_range.mp hi; omega), smul_zero]
+    rw [fwdDiff_iter_const_smul, fwdDiff_iter_pow_eq_zero_of_lt (R := R) (by have := mem_range.mp hi; omega : i < k), smul_zero]
+  rw [hz, zero_add, fwdDiff_iter_const_smul]
+  split_ifs with hh
+  · subst q
+    rw [fwdDiff_iter_eq_factorial]
+    simp [Pi.smul_def, smul_eq_mul]
+  · rw [fwdDiff_iter_pow_eq_zero_of_lt (R := R) (by omega : q < k), smul_zero]
 
-private theorem wick_diff (k : ℕ) (c : ℝ) (a b : Spectrum) :
-    (fwdDiff (1 : Spectrum))^[k] (fun t => wick k c (a + b * t)) =
-      fun _ => b ^ k * (k ! : Spectrum) := by
-  let C : ℕ → Spectrum := fun j => AddMonoidAlgebra.single 0
-    (((Polynomial.hermite k).coeff j : ℂ) * (Real.sqrt c : ℂ) ^ (k - j))
-  have hw : (fun t => wick k c (a + b * t)) =
-      (fun t => (a + b * t) ^ k) + ∑ j ∈ Finset.range k, C j • (fun t => (a + b * t) ^ j) := by
-    funext t
-    simp [wick, C, Finset.sum_apply, smul_eq_mul]
-  rw [hw, fwdDiff_iter_add, diff_pow _ _ (le_refl k), if_pos rfl, fwdDiff_iter_finsetSum]
-  simp only [fwdDiff_iter_const_smul]
-  rw [Finset.sum_eq_zero, add_zero]
-  intro j hj
-  have h := Finset.mem_range.mp hj
-  rw [diff_pow _ _ h.le, if_neg h.ne, smul_zero]
+def weight (k j : ℕ) : ℤ := (-1)^ (k-j) * k.choose j
 
-private def weight (k j : ℕ) : ℤ := (-1 : ℤ) ^ (k - j) * k.choose j
+lemma diff_wick (k : ℕ) (v : ℝ) (p w : Spectrum) :
+    ∑ j ∈ range (k+1), weight k j • (wick k v (p+j • w)).coeff 0 =
+      (k.factorial : ℂ) * (w^k).coeff 0 := by
+  have eq : (fun x : Spectrum => wick k v (p+x*w)) =
+      (fun x : Spectrum => 1 * (p+x*w)^k) +
+      ∑ i ∈ range k, (fun x : Spectrum =>
+        AddMonoidAlgebra.single 0 (((Polynomial.hermite k).coeff i : ℂ) *
+          (Real.sqrt v : ℂ) ^ (k-i)) * (p+x*w)^i) := by
+    funext x
+    simp [wick, _root_.sum_apply]
+  have hh : (fwdDiff (1 : Spectrum))^[k] (fun x => wick k v (p+x*w)) =
+      fun _ => w^k * (k.factorial : Spectrum) := by
+    rw [eq, fwdDiff_iter_add, fwdDiff_iter_finsetSum, diff_power k k le_rfl]
+    simp only [if_true, one_mul]
+    rw [sum_eq_zero (fun i hi => by
+      rw [diff_power k i (le_of_lt (mem_range.mp hi)), if_neg (ne_of_lt (mem_range.mp hi))]) , add_zero]
+  have h := congrArg (fun f : Spectrum → Spectrum => (f 0).coeff 0) hh
+  simp only [fwdDiff_iter_eq_sum_shift, zero_add, nsmul_one, Nat.cast_mul,
+    ← nsmul_eq_mul, AddMonoidAlgebra.coeff_sum, Finsupp.finsetSum_apply,
+    AddMonoidAlgebra.coeff_smul, Finsupp.smul_apply] at h
+  simpa [weight, AddMonoidAlgebra.natCast_def, AddMonoidAlgebra.coeff_mul_single_zero,
+    mul_comm] using h
 
-private theorem cutoff_difference (k N n : ℕ) (hN : 2 * (n + 1) ≤ N)
-    (c : ℝ) (h : Configuration) :
-    (∑ j ∈ Finset.range (k + 1), weight k j •
-      pairedCutoff k c N (translate h (j • wave n))) =
-        ((k ! : ℕ) : ℂ) * (wave n ^ k).coeff 0 := by
-  let f : Spectrum → Spectrum := fun t => wick k c (truncate N h + wave n * t)
-  have hd : (fwdDiff (1 : Spectrum))^[k] f 0 = wave n ^ k * (k ! : Spectrum) :=
-    congrFun (wick_diff k c (truncate N h) (wave n)) 0
-  have hsum : (∑ j ∈ Finset.range (k + 1), weight k j • f (0 + j • (1 : Spectrum))) =
-      wave n ^ k * (k ! : Spectrum) := by
-    simpa only [fwdDiff_iter_eq_sum_shift, weight] using hd
-  calc
-    _ = ∑ j ∈ Finset.range (k + 1), weight k j • readCoeff 0 (f (0 + j • (1 : Spectrum))) := by
-      apply Finset.sum_congr rfl
-      intro j _
-      congr 1
-      unfold pairedCutoff f
-      simp only [readCoeff_apply, truncate_translate h n j N hN, zero_add, nsmul_one]
-      rw [nsmul_eq_mul, mul_comm (wave n)]
-    _ = readCoeff 0 (∑ j ∈ Finset.range (k + 1), weight k j • f (0 + j • (1 : Spectrum))) := by
-      simp only [map_sum, map_zsmul]
-    _ = readCoeff 0 (wave n ^ k * (k ! : Spectrum)) := congrArg (readCoeff 0) hsum
-    _ = _ := by
-      rw [mul_comm (wave n ^ k), ← nsmul_eq_mul, map_nsmul]
-      simp only [readCoeff_apply, nsmul_eq_mul]
+end OMA.P_mo_486599
 
-end OMA.S_mo_486599
-
-open OMA.S_mo_486599
+open OMA.P_mo_486599
 
 theorem OMA.solution : type_of% @OMA.S_mo_486599.main := by
-  intro k hk variance cutoff hcutoff μ _ nonsingular F hlim
-  have translated (n j : ℕ) : ∀ᵐ h ∂μ,
-      Tendsto (fun N => pairedCutoff k (variance N) (cutoff N) (translate h (j • wave n)))
-        atTop (𝓝 (F (translate h (j • wave n)))) :=
-    nonsingular n j (s := {h | Tendsto (fun N => pairedCutoff k (variance N) (cutoff N) h)
-      atTop (𝓝 (F h))}) hlim
-  have hgood : ∀ᵐ h ∂μ, ∀ n j : ℕ,
-      Tendsto (fun N => pairedCutoff k (variance N) (cutoff N) (translate h (j • wave n)))
+  intro k hk variance cutoff hcutoff μ inst nonsingular F hlim
+  have hall : ∀ᵐ h ∂μ, ∀ n j : ℕ, Tendsto
+      (fun N => pairedCutoff k (variance N) (cutoff N) (translate h (j • wave n)))
         atTop (𝓝 (F (translate h (j • wave n)))) := by
     rw [ae_all_iff]
     intro n
     rw [ae_all_iff]
-    exact translated n
-  filter_upwards [hgood] with h hh
-  intro hseq
-  let D : ℕ → ℂ := fun n =>
-    ∑ j ∈ Finset.range (k + 1), weight k j • F (translate h (j • wave n))
-  have same (n : ℕ) : D n = ((k ! : ℕ) : ℂ) * (wave n ^ k).coeff 0 := by
-    let A : ℕ → ℂ := fun N => ∑ j ∈ Finset.range (k + 1), weight k j •
-      pairedCutoff k (variance N) (cutoff N) (translate h (j • wave n))
-    have hA : Tendsto A atTop (𝓝 (D n)) :=
-      tendsto_finsetSum _ fun j _ => (hh n j).const_smul (weight k j)
-    have he : A =ᶠ[atTop] fun _ => ((k ! : ℕ) : ℂ) * (wave n ^ k).coeff 0 := by
-      filter_upwards [hcutoff.eventually (eventually_ge_atTop (2 * (n + 1)))] with N hN
-      exact cutoff_difference k (cutoff N) n hN (variance N) h
-    exact tendsto_nhds_unique hA (tendsto_const_nhds.congr' he.symm)
-  have zeroSum :
-      (∑ j ∈ Finset.range (k + 1), weight k j • F h) = 0 := by
-    have hz (t : ℕ) : (fwdDiff (1 : ℕ))^[t] (0 : ℕ → ℂ) = 0 := by
-      induction t with
-      | zero => rfl
-      | succ t ih =>
-        rw [Function.iterate_succ_apply', ih]
-        ext a
-        simp [fwdDiff]
-    have he : (fwdDiff (1 : ℕ))^[k] (fun _ => F h) (0 : ℕ) = 0 := by
-      cases k with
-      | zero => omega
-      | succ k =>
-        rw [Function.iterate_succ_apply, fwdDiff_const]
-        exact congrFun (hz k) 0
-    simpa [fwdDiff_iter_eq_sum_shift, weight] using he
-  have hD : Tendsto D atTop (𝓝 0) := by
-    rw [← zeroSum]
-    exact tendsto_finsetSum _ fun j _ =>
-      (hseq (fun n => j • wave n) (fun n m => wave_real n j m) (wave_vanishes j)).const_smul
-        (weight k j)
-  have hclosed : IsClosed {x : ℂ | 1 ≤ x.re} :=
-    isClosed_le continuous_const Complex.continuous_re
-  have hzero := hclosed.mem_of_tendsto hD (Eventually.of_forall fun n =>
-    show 1 ≤ (D n).re by rw [same]; exact positive_defect n k hk)
-  change (1 : ℝ) ≤ (0 : ℂ).re at hzero
-  norm_num at hzero
+    intro j
+    exact nonsingular n j (s := {h | Tendsto (fun N => pairedCutoff k (variance N) (cutoff N) h)
+      atTop (𝓝 (F h))}) hlim
+  filter_upwards [hall] with h hh
+  intro hs
+  let D (n : ℕ) := ∑ j ∈ range (k+1), weight k j • F (translate h (j • wave n))
+  have hd (n : ℕ) : D n = (k.factorial : ℂ) * (wave n ^ k).coeff 0 := by
+    have ht := tendsto_finsetSum (range (k+1)) (fun j _ => (hh n j).const_smul (weight k j))
+    have he : (fun N => ∑ j ∈ range (k+1), weight k j • pairedCutoff k (variance N)
+        (cutoff N) (translate h (j • wave n))) =ᶠ[atTop]
+        fun _ => (k.factorial : ℂ) * (wave n ^ k).coeff 0 := by
+      filter_upwards [(tendsto_atTop.mp hcutoff) (2*(n+1))] with N hN
+      simp only [pairedCutoff, truncate_shift h n _ _ hN]
+      exact diff_wick k (variance N) (truncate (cutoff N) h) (wave n)
+    exact tendsto_nhds_unique ht (tendsto_const_nhds.congr' he.symm)
+  have hc : ∑ j ∈ range (k+1), weight k j • F h = 0 := by
+    have e : (fwdDiff (1 : ℕ))^[k] (fun _ => F h) = 0 := by
+      obtain ⟨i, rfl⟩ := Nat.exists_eq_succ_of_ne_zero (by omega : k ≠ 0)
+      rw [Function.iterate_succ_apply, fwdDiff_const]
+      exact Function.iterate_fixed (fwdDiff_const (1 : ℕ) (0 : ℂ)) i
+    simpa [fwdDiff_iter_eq_sum_shift, weight] using congrFun e 0
+  have ht : Tendsto D atTop (𝓝 0) := by
+    rw [← hc]
+    exact tendsto_finsetSum _ fun j _ => (hs (fun n => j • wave n) (fun n => symmetry n j)
+      (tests j)).const_smul (weight k j)
+  have hre : Tendsto (fun n => (D n).re) atTop (𝓝 0) := by
+    simpa [Function.comp_def] using Complex.continuous_re.continuousAt.tendsto.comp ht
+  have hl (n : ℕ) : 1 ≤ (D n).re := by
+    rw [hd, wave, ← map_pow, AddMonoidAlgebra.coeff_mapRingHom]
+    simp [Complex.mul_re]
+    have hp := packet_pos n k hk
+    have hf := Nat.factorial_pos k
+    exact_mod_cast (show 1 ≤ k.factorial * (packet n ^ k).coeff 0 by exact Nat.mul_pos hf (by omega))
+  have := ge_of_tendsto hre (Filter.Eventually.of_forall hl)
+  norm_num at this

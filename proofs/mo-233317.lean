@@ -1,153 +1,153 @@
 import OMAStatements.S_mo_233317
 import Mathlib
 
-namespace OMA.D233317
+namespace OMA.P233317
 
-/-- The base segment of the comb. -/
-def B : Set (ℝ × ℝ) := Set.Icc 0 1 ×ˢ {0}
+inductive Pt : Type
+  | nat : ℕ → Pt
+  | inf : Pt
+  | p : Pt
 
-/-- The `n`-th tooth, at `x = 1/(n+1)`. -/
-def T (n : ℕ) : Set (ℝ × ℝ) := {1 / ((n : ℝ) + 1)} ×ˢ Set.Icc 0 1
+open Pt
 
-/-- The deleted comb: base, teeth, and the single limit point `(0,1)`. -/
-def S : Set (ℝ × ℝ) := (⋃ n : ℕ, B ∪ T n) ∪ {((0 : ℝ), (1 : ℝ))}
+instance : TopologicalSpace Pt where
+  IsOpen W := (inf ∈ W → ∃ N, ∀ n, N ≤ n → nat n ∈ W) ∧ (p ∈ W → ∀ n, nat n ∈ W)
+  isOpen_univ := ⟨fun _ => ⟨0, fun _ _ => trivial⟩, fun _ _ => trivial⟩
+  isOpen_inter := by
+    rintro s t ⟨hs1, hs2⟩ ⟨ht1, ht2⟩
+    refine ⟨?_, ?_⟩
+    · rintro ⟨h1, h2⟩
+      obtain ⟨N1, hN1⟩ := hs1 h1
+      obtain ⟨N2, hN2⟩ := ht1 h2
+      exact ⟨max N1 N2, fun n hn => ⟨hN1 n (le_trans (le_max_left _ _) hn),
+        hN2 n (le_trans (le_max_right _ _) hn)⟩⟩
+    · rintro ⟨h1, h2⟩ n
+      exact ⟨hs2 h1 n, ht2 h2 n⟩
+  isOpen_sUnion := by
+    intro S hS
+    refine ⟨?_, ?_⟩
+    · rintro ⟨s, hsS, hs⟩
+      obtain ⟨N, hN⟩ := (hS s hsS).1 hs
+      exact ⟨N, fun n hn => ⟨s, hsS, hN n hn⟩⟩
+    · rintro ⟨s, hsS, hs⟩ n
+      exact ⟨s, hsS, (hS s hsS).2 hs n⟩
 
-lemma inv_pos' (n : ℕ) : (0 : ℝ) < 1 / ((n : ℝ) + 1) := by positivity
+lemma isOpen_iff (W : Set Pt) : IsOpen W ↔
+    (inf ∈ W → ∃ N, ∀ n, N ≤ n → nat n ∈ W) ∧ (p ∈ W → ∀ n, nat n ∈ W) := Iff.rfl
 
-lemma inv_le_one' (n : ℕ) : 1 / ((n : ℝ) + 1) ≤ 1 := by
-  rw [div_le_one (by positivity)]
-  have : (0 : ℝ) ≤ n := Nat.cast_nonneg n
-  linarith
+def U : Set Pt := {y | y ≠ p}
 
-lemma tooth_mem (n : ℕ) (t : ℝ) (h0 : 0 ≤ t) (h1 : t ≤ 1) : (1 / ((n : ℝ) + 1), t) ∈ S :=
-  Or.inl (Set.mem_iUnion.2 ⟨n, Or.inr ⟨rfl, h0, h1⟩⟩)
+def V : Set Pt := {y | y ≠ inf}
 
-lemma p_mem : ((0 : ℝ), (1 : ℝ)) ∈ S := Or.inr rfl
+lemma U_open : IsOpen U := by
+  rw [isOpen_iff]
+  refine ⟨fun _ => ⟨0, fun n _ => ?_⟩, fun h => ?_⟩
+  · simp [U]
+  · simp [U] at h
 
-lemma S_conn : IsConnected S := by
-  refine ⟨⟨_, p_mem⟩, ?_⟩
-  have hC : IsPreconnected (⋃ n : ℕ, B ∪ T n) := by
-    apply isPreconnected_iUnion
-    · refine ⟨((0 : ℝ), (0 : ℝ)), Set.mem_iInter.2 fun n => Or.inl ?_⟩
-      exact ⟨⟨le_refl _, zero_le_one⟩, rfl⟩
-    · intro n
-      apply IsPreconnected.union (1 / ((n : ℝ) + 1), 0)
-      · exact ⟨⟨(inv_pos' n).le, inv_le_one' n⟩, rfl⟩
-      · exact ⟨rfl, le_refl _, zero_le_one⟩
-      · exact isPreconnected_Icc.prod isPreconnected_singleton
-      · exact isPreconnected_singleton.prod isPreconnected_Icc
-  apply hC.subset_closure Set.subset_union_left
-  apply Set.union_subset subset_closure
-  rw [Set.singleton_subset_iff]
-  apply mem_closure_of_tendsto (f := fun n : ℕ => (1 / ((n : ℝ) + 1), (1 : ℝ)))
-    (b := Filter.atTop)
-  · exact (tendsto_one_div_add_atTop_nhds_zero_nat).prodMk_nhds tendsto_const_nhds
-  · exact Filter.Eventually.of_forall fun n =>
-      Set.mem_iUnion.2 ⟨n, Or.inr ⟨rfl, zero_le_one, le_refl _⟩⟩
+lemma V_open : IsOpen V := by
+  rw [isOpen_iff]
+  refine ⟨fun h => ?_, fun _ n => ?_⟩
+  · simp [V] at h
+  · simp [V]
 
-lemma teeth (w : ℝ × ℝ) (hw : w ∈ S) (h2 : 1 / 2 < w.2) :
-    w = ((0 : ℝ), (1 : ℝ)) ∨ ∃ m : ℕ, w.1 = 1 / ((m : ℝ) + 1) := by
-  rcases hw with hw | hw
-  · obtain ⟨m, hm⟩ := Set.mem_iUnion.1 hw
-    rcases hm with hm | hm
-    · have : w.2 = 0 := hm.2
-      linarith
-    · exact Or.inr ⟨m, hm.1⟩
-  · exact Or.inl hw
+lemma single_open (n : ℕ) : IsOpen ({nat n} : Set Pt) := by
+  rw [isOpen_iff]
+  refine ⟨fun h => ?_, fun h => ?_⟩
+  · simp at h
+  · simp at h
 
-/-- A cut value strictly between the teeth `m+1` and `m`. -/
-noncomputable def c (m : ℕ) : ℝ := 2 / (2 * (m : ℝ) + 3)
+lemma compl_open (n : ℕ) : IsOpen ({y | y ≠ nat n ∧ y ≠ p} : Set Pt) := by
+  rw [isOpen_iff]
+  refine ⟨fun _ => ⟨n + 1, fun m hm => ?_⟩, fun h => ?_⟩
+  · simp
+    omega
+  · simp at h
 
-lemma c_pos (m : ℕ) : 0 < c m := by unfold c; positivity
+lemma key (u v : Set Pt) (hu : IsOpen u) (hv : IsOpen v) (hp : p ∈ u) (hne : v.Nonempty) :
+    (u ∩ v).Nonempty := by
+  obtain ⟨z, hz⟩ := hne
+  have hall := ((isOpen_iff u).1 hu).2 hp
+  cases z with
+  | nat n => exact ⟨nat n, hall n, hz⟩
+  | inf =>
+    obtain ⟨N, hN⟩ := ((isOpen_iff v).1 hv).1 hz
+    exact ⟨nat N, hall N, hN N le_rfl⟩
+  | p => exact ⟨p, hp, hz⟩
 
-lemma c_lt (m : ℕ) : c m < 1 / ((m : ℝ) + 1) := by
-  unfold c
-  rw [div_lt_div_iff₀ (by positivity) (by positivity)]
-  linarith
+instance : PreconnectedSpace Pt := ⟨by
+  intro u v hu hv huv hnu hnv
+  rw [Set.univ_inter] at *
+  rcases huv (Set.mem_univ p) with h | h
+  · exact key u v hu hv h hnv
+  · rw [Set.inter_comm]
+    exact key v u hv hu h hnu⟩
 
-lemma c_ne (m k : ℕ) : 1 / ((k : ℝ) + 1) ≠ c m := by
-  unfold c
-  intro h
-  rw [div_eq_div_iff (by positivity) (by positivity)] at h
-  have h' : ((2 * m + 3 : ℕ) : ℝ) = ((2 * (k + 1) : ℕ) : ℝ) := by push_cast; linarith
-  have := Nat.cast_injective h'
-  omega
-
-lemma sep (W : Set S) (hW : IsPreconnected W) (hV : ∀ w ∈ W, (1 : ℝ) / 2 < w.1.2)
-    (hp : (⟨_, p_mem⟩ : S) ∈ W) (y : S) (hy : y ∈ W) : y = ⟨_, p_mem⟩ := by
-  by_contra hne
-  have hne' : y.1 ≠ ((0 : ℝ), (1 : ℝ)) := fun h => hne (Subtype.ext h)
-  obtain ⟨m, hm⟩ := (teeth y.1 y.2 (hV y hy)).resolve_left hne'
-  have hcont : Continuous (fun w : S => w.1.1) := continuous_fst.comp continuous_subtype_val
-  obtain ⟨z, _, hz1, hz2⟩ := hW {w : S | w.1.1 < c m} {w : S | c m < w.1.1}
-    (isOpen_lt hcont continuous_const) (isOpen_lt continuous_const hcont)
-    (by
-      intro w hw
-      rcases teeth w.1 w.2 (hV w hw) with h | ⟨k, hk⟩
-      · left
-        show w.1.1 < c m
-        rw [h]
-        exact c_pos m
-      · rcases lt_or_gt_of_ne (show w.1.1 ≠ c m by rw [hk]; exact c_ne m k) with h | h
-        · exact Or.inl h
-        · exact Or.inr h)
-    ⟨_, hp, show (0 : ℝ) < c m from c_pos m⟩
-    ⟨y, hy, show c m < y.1.1 by rw [hm]; exact c_lt m⟩
-  exact lt_asymm (show z.1.1 < c m from hz1) (show c m < z.1.1 from hz2)
-
-end OMA.D233317
-
-open OMA.D233317 in
-theorem OMA.solution : type_of% @OMA.S_mo_233317.main := by
-  have : ConnectedSpace S := Subtype.connectedSpace S_conn
-  let pY : S := ⟨_, p_mem⟩
-  let V : Set S := {w | (1 : ℝ) / 2 < w.1.2}
-  have hVo : IsOpen V := isOpen_lt continuous_const (continuous_snd.comp continuous_subtype_val)
-  have hpV : pY ∈ V := show (1 : ℝ) / 2 < 1 by norm_num
-  refine ⟨S, inferInstance, ?_, {w | w ≠ pY}, V, isOpen_ne, hVo, ?_, fun _ => false,
-    fun c => @decide (c = ConnectedComponents.mk ⟨pY, hpV⟩) (Classical.dec _), ?_, ?_⟩
-  · intro hlc
-    rw [locallyConnectedSpace_iff_subsets_isOpen_isConnected] at hlc
-    obtain ⟨W, hWV, hWo, hpW, hWc⟩ := hlc pY V (hVo.mem_nhds hpV)
-    have hsep := sep W hWc.isPreconnected (fun w hw => hWV hw) hpW
-    let f : ℕ → S := fun n => ⟨_, tooth_mem n 1 zero_le_one (le_refl _)⟩
-    have hf : Filter.Tendsto f Filter.atTop (nhds pY) := by
-      apply tendsto_subtype_rng.2
-      exact (tendsto_one_div_add_atTop_nhds_zero_nat).prodMk_nhds tendsto_const_nhds
-    obtain ⟨n, hn⟩ := (hf.eventually (hWo.mem_nhds hpW)).exists
-    have := congrArg (fun w : S => w.1.1) (hsep _ hn)
-    simp only [f, pY] at this
-    exact absurd this (inv_pos' n).ne'
-  · ext w
-    simp only [Set.mem_union, Set.mem_setOf_eq, Set.mem_univ, iff_true]
-    by_cases h : w = pY
+lemma not_lc : ¬ LocallyConnectedSpace Pt := by
+  intro hlc
+  have hU : U ∈ nhds inf := U_open.mem_nhds (by simp [U])
+  obtain ⟨W, ⟨hWo, hxW, hWc⟩, hWU⟩ :=
+    (LocallyConnectedSpace.open_connected_basis inf).mem_iff.1 hU
+  obtain ⟨N, hN⟩ := ((isOpen_iff W).1 hWo).1 hxW
+  have hpre := hWc.isPreconnected
+  have hcov : W ⊆ {nat N} ∪ {y | y ≠ nat N ∧ y ≠ p} := by
+    intro z hz
+    by_cases h : z = nat N
+    · left
+      exact h
     · right
-      rw [h]
-      exact hpV
-    · exact Or.inl h
+      have hzU : z ∈ U := hWU hz
+      exact ⟨h, hzU⟩
+  have h3 := hpre {nat N} {y | y ≠ nat N ∧ y ≠ p} (single_open N) (compl_open N) hcov
+    ⟨nat N, hN N le_rfl, rfl⟩ ⟨inf, hxW, by simp⟩
+  obtain ⟨z, hz, hz1, hz2, hz3⟩ := h3
+  exact hz2 hz1
+
+lemma sep (n : ℕ) (hu : nat n ∈ U) (hi : inf ∈ U) :
+    (ConnectedComponents.mk (⟨nat n, hu⟩ : U)) ≠ ConnectedComponents.mk ⟨inf, hi⟩ := by
+  intro h
+  have h' := ConnectedComponents.coe_eq_coe'.1 h.symm
+  have hcl : IsClopen ({u : U | u.1 = nat n} : Set U) := by
+    refine ⟨⟨?_⟩, ?_⟩
+    · have h1 : IsOpen ((Subtype.val : U → Pt) ⁻¹' {y | y ≠ nat n ∧ y ≠ p}) :=
+        (compl_open n).preimage continuous_subtype_val
+      convert h1 using 1
+      ext u
+      have hu2 : u.1 ≠ p := u.2
+      simp [hu2]
+    · have h1 : IsOpen ((Subtype.val : U → Pt) ⁻¹' {nat n}) :=
+        (single_open n).preimage continuous_subtype_val
+      convert h1 using 1
+      ext u
+      simp
+  have h2 := hcl.connectedComponent_subset (x := ⟨nat n, hu⟩) rfl h'
+  have h3 : inf = nat n := h2
+  cases h3
+
+end OMA.P233317
+
+open OMA.P233317 in
+theorem OMA.solution : type_of% @OMA.S_mo_233317.main := by
+  classical
+  have hi : Pt.inf ∈ U := by simp [U]
+  refine ⟨Pt, inferInstance, not_lc, U, V, U_open, V_open, ?_,
+    fun c => if c = ConnectedComponents.mk ⟨Pt.inf, hi⟩ then true else false,
+    fun _ => false, ?_, ?_⟩
+  · exact Set.eq_univ_of_forall (fun z => by cases z <;> simp [U, V])
   · intro y hu hv
-    symm
-    rw [decide_eq_false_iff_not, ConnectedComponents.coe_eq_coe']
-    intro hmem
-    have hpre := (isPreconnected_connectedComponent (x := (⟨pY, hpV⟩ : V))).image
-      Subtype.val continuous_subtype_val.continuousOn
-    have := sep _ hpre (by
-        rintro _ ⟨w, _, rfl⟩
-        exact w.2)
-      ⟨⟨pY, hpV⟩, mem_connectedComponent, rfl⟩ y ⟨⟨y, hv⟩, hmem, rfl⟩
-    exact hu this
-  · rintro ⟨h, hU, hV⟩
-    have e1 := hV ⟨pY, hpV⟩
-    let u0 : S := ⟨((0 : ℝ), (0 : ℝ)), Or.inl (Set.mem_iUnion.2 ⟨0, Or.inl
-      ⟨⟨le_refl _, zero_le_one⟩, rfl⟩⟩)⟩
-    have hu0 : u0 ≠ pY := by
-      intro h
-      have := congrArg (fun w : S => w.1.2) h
-      simp [u0, pY] at this
-    have e2 := hU ⟨u0, hu0⟩
-    have e3 : (ConnectedComponents.mk u0 : ConnectedComponents S) = ConnectedComponents.mk pY := by
+    cases y with
+    | nat n => exact if_neg (sep n hu hi)
+    | inf => exact absurd rfl hv
+    | p => exact absurd rfl hu
+  · rintro ⟨h, h1, h2⟩
+    have e1 := h1 ⟨Pt.inf, hi⟩
+    have hv0 : Pt.nat 0 ∈ V := by simp [V]
+    have e2 := h2 ⟨Pt.nat 0, hv0⟩
+    have e3 : (ConnectedComponents.mk Pt.inf : ConnectedComponents Pt) =
+        ConnectedComponents.mk (Pt.nat 0) := by
       rw [ConnectedComponents.coe_eq_coe', PreconnectedSpace.connectedComponent_eq_univ]
       trivial
-    simp only at e2 e1
-    rw [e3, e1] at e2
-    simp at e2
+    simp only at e1 e2
+    rw [if_pos trivial] at e1
+    rw [e3, e2] at e1
+    exact Bool.false_ne_true e1

@@ -13,24 +13,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_235889.main := by
     ext x
     simp only [Set.mem_diff, Set.mem_union, Set.mem_Icc, Set.mem_Ioo, Finset.coe_insert,
       Finset.coe_singleton, Set.mem_insert_iff, Set.mem_singleton_iff]
-    constructor
-    · rintro ⟨h, hn⟩
-      by_contra hc
-      push_neg at hc
-      obtain ⟨c0, c1, c2⟩ := hc
-      apply hn
-      rcases h with ⟨a, b⟩ | ⟨a, b⟩
-      · left
-        exact ⟨lt_of_le_of_ne a (Ne.symm c0), lt_of_le_of_ne b c1⟩
-      · right
-        exact ⟨lt_of_le_of_ne a (Ne.symm c1), lt_of_le_of_ne b c2⟩
-    · rintro (rfl | rfl | rfl)
-      · refine ⟨Or.inl ⟨le_refl _, by norm_num⟩, ?_⟩
-        rintro (⟨a, b⟩ | ⟨a, b⟩) <;> linarith
-      · refine ⟨Or.inl ⟨by norm_num, le_refl _⟩, ?_⟩
-        rintro (⟨a, b⟩ | ⟨a, b⟩) <;> linarith
-      · refine ⟨Or.inr ⟨by norm_num, le_refl _⟩, ?_⟩
-        rintro (⟨a, b⟩ | ⟨a, b⟩) <;> linarith
+    grind
   · infer_instance
   · exact (Finset.finite_toSet _).isClosed.closure_eq
   · exact contDiff_const

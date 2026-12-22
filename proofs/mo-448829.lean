@@ -1,5 +1,6 @@
 import OMAStatements.S_mo_448829
 import Mathlib
+open Finset Polynomial Filter Complex
 
 open MeasureTheory Topology Set
 open OMA.S_mo_448829
@@ -13,7 +14,7 @@ noncomputable def S (a : Fin n → ℂ) (w : ℂ) : ℂ := ∑ i, (w - a i)⁻¹
 /-- the monic polynomial with roots a -/
 noncomputable def Pf (a : Fin n → ℂ) (w : ℂ) : ℂ := ∏ i, (w - a i)
 /-- its derivative -/
-noncomputable def Df (a : Fin n → ℂ) (w : ℂ) : ℂ := ∑ i, ∏ j ∈ Finset.univ.erase i, (w - a j)
+noncomputable def Df (a : Fin n → ℂ) (w : ℂ) : ℂ := ∑ i, ∏ j ∈ univ.erase i, (w - a j)
 
 /-- generic field -/
 noncomputable def Fg {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] (z : Fin n → V) (x : V) : V :=
@@ -23,24 +24,24 @@ noncomputable def Fg {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] (z :
 def Curve {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] (z : Fin n → V) (x : V) (τ : EReal)
     (Y : ℝ → V) : Prop :=
   0 < τ ∧ Y 0 = x ∧ ∀ t : ℝ, 0 ≤ t → (t : EReal) < τ →
-    Y t ∉ Set.range z ∧ HasDerivWithinAt Y (Fg z (Y t)) (Set.Ici 0) t
+    Y t ∉ range z ∧ HasDerivWithinAt Y (Fg z (Y t)) (Set.Ici 0) t
 
 /-- the field is minus the conjugate of S -/
 lemma Fg_eq (a : Fin n → ℂ) (w : ℂ) : Fg a w = -(starRingEnd ℂ) (S a w) := by
   unfold Fg S
   rw [map_sum]
   congr 1
-  refine Finset.sum_congr rfl fun i _ => ?_
-  rw [Complex.inv_def, map_mul, Complex.conj_conj, Complex.conj_ofReal, Complex.real_smul,
-    Complex.normSq_eq_norm_sq, mul_comm]
+  refine sum_congr rfl fun i _ => ?_
+  rw [inv_def, map_mul, conj_conj, conj_ofReal, real_smul,
+    normSq_eq_norm_sq, mul_comm]
 
 /-- D = P * S off the roots -/
-lemma Df_eq (a : Fin n → ℂ) (w : ℂ) (hw : w ∉ Set.range a) : Df a w = Pf a w * S a w := by
+lemma Df_eq (a : Fin n → ℂ) (w : ℂ) (hw : w ∉ range a) : Df a w = Pf a w * S a w := by
   unfold Df Pf S
   rw [Finset.mul_sum]
-  refine Finset.sum_congr rfl fun i _ => ?_
+  refine sum_congr rfl fun i _ => ?_
   have hi : w - a i ≠ 0 := fun h => hw ⟨i, (sub_eq_zero.mp h).symm⟩
-  rw [← Finset.mul_prod_erase Finset.univ (fun j => w - a j) (Finset.mem_univ i)]
+  rw [← mul_prod_erase univ (fun j => w - a j) (mem_univ i)]
   rw [mul_comm (w - a i), mul_assoc, mul_inv_cancel₀ hi, mul_one]
 
 /-- chain rule for P -/
@@ -49,7 +50,7 @@ lemma hasDeriv_Pf (a : Fin n → ℂ) (w : ℝ → ℂ) (w' : ℂ) (s : Set ℝ)
     HasDerivWithinAt (fun t => Pf a (w t)) (Df a (w t) * w') s t := by
   have e : (fun t => Pf a (w t)) = fun t => ∏ i, (fun (i : Fin n) (t : ℝ) => w t - a i) i t := rfl
   rw [e]
-  have := HasDerivWithinAt.fun_finsetProd (u := Finset.univ)
+  have := HasDerivWithinAt.fun_finsetProd (u := univ)
     (f := fun (i : Fin n) (t : ℝ) => w t - a i) (f' := fun _ => w') (fun i _ => h.sub_const (a i))
   simp only [smul_eq_mul, ← Finset.sum_mul] at this
   exact this
@@ -58,38 +59,38 @@ lemma hasDeriv_Pf (a : Fin n → ℂ) (w : ℝ → ℂ) (w' : ℂ) (s : Set ℝ)
 lemma deriv_g (a : Fin n → ℂ) (x : ℂ) (T : EReal) (w : ℝ → ℂ) (hc : Curve a x T w) (t : ℝ)
     (h0 : 0 ≤ t) (hT : (t : EReal) < T) :
     HasDerivWithinAt (fun t => Pf a (w t))
-      (-(Complex.normSq (S a (w t)) : ℂ) * Pf a (w t)) (Ici 0) t := by
+      (-(normSq (S a (w t)) : ℂ) * Pf a (w t)) (Ici 0) t := by
   obtain ⟨hr, hd⟩ := hc.2.2 t h0 hT
   have := hasDeriv_Pf a w _ _ t hd
   convert this using 1
-  rw [Df_eq a _ hr, Fg_eq, ← Complex.mul_conj]
+  rw [Df_eq a _ hr, Fg_eq, ← mul_conj]
   ring
 
 /-- derivative of the real part of u * P along a curve -/
 lemma deriv_re (a : Fin n → ℂ) (x : ℂ) (T : EReal) (w : ℝ → ℂ) (hc : Curve a x T w) (t : ℝ)
     (h0 : 0 ≤ t) (hT : (t : EReal) < T) (u : ℂ) :
     HasDerivWithinAt (fun t => (u * Pf a (w t)).re)
-      (-(Complex.normSq (S a (w t))) * (u * Pf a (w t)).re) (Ici 0) t := by
+      (-(normSq (S a (w t))) * (u * Pf a (w t)).re) (Ici 0) t := by
   have h := (deriv_g a x T w hc t h0 hT).const_mul u
-  have h2 := Complex.reCLM.hasFDerivAt.comp_hasDerivWithinAt t h
-  have e : u * (-(Complex.normSq (S a (w t)) : ℂ) * Pf a (w t))
-      = ((-(Complex.normSq (S a (w t))) : ℝ) : ℂ) * (u * Pf a (w t)) := by push_cast; ring
+  have h2 := reCLM.hasFDerivAt.comp_hasDerivWithinAt t h
+  have e : u * (-(normSq (S a (w t)) : ℂ) * Pf a (w t))
+      = ((-(normSq (S a (w t))) : ℝ) : ℂ) * (u * Pf a (w t)) := by push_cast; ring
   have h3 : HasDerivWithinAt (fun t => (u * Pf a (w t)).re)
-      (Complex.reCLM (u * (-(Complex.normSq (S a (w t)) : ℂ) * Pf a (w t)))) (Ici 0) t := h2
-  exact h3.congr_deriv (by rw [e, Complex.reCLM_apply, Complex.re_ofReal_mul])
+      (reCLM (u * (-(normSq (S a (w t)) : ℂ) * Pf a (w t)))) (Ici 0) t := h2
+  exact h3.congr_deriv (by rw [e, reCLM_apply, re_ofReal_mul])
 
 /-- derivative of the imaginary part of u * P along a curve -/
 lemma deriv_im (a : Fin n → ℂ) (x : ℂ) (T : EReal) (w : ℝ → ℂ) (hc : Curve a x T w) (t : ℝ)
     (h0 : 0 ≤ t) (hT : (t : EReal) < T) (u : ℂ) :
     HasDerivWithinAt (fun t => (u * Pf a (w t)).im)
-      (-(Complex.normSq (S a (w t))) * (u * Pf a (w t)).im) (Ici 0) t := by
+      (-(normSq (S a (w t))) * (u * Pf a (w t)).im) (Ici 0) t := by
   have h := (deriv_g a x T w hc t h0 hT).const_mul u
-  have h2 := Complex.imCLM.hasFDerivAt.comp_hasDerivWithinAt t h
-  have e : u * (-(Complex.normSq (S a (w t)) : ℂ) * Pf a (w t))
-      = ((-(Complex.normSq (S a (w t))) : ℝ) : ℂ) * (u * Pf a (w t)) := by push_cast; ring
+  have h2 := imCLM.hasFDerivAt.comp_hasDerivWithinAt t h
+  have e : u * (-(normSq (S a (w t)) : ℂ) * Pf a (w t))
+      = ((-(normSq (S a (w t))) : ℝ) : ℂ) * (u * Pf a (w t)) := by push_cast; ring
   have h3 : HasDerivWithinAt (fun t => (u * Pf a (w t)).im)
-      (Complex.imCLM (u * (-(Complex.normSq (S a (w t)) : ℂ) * Pf a (w t)))) (Ici 0) t := h2
-  exact h3.congr_deriv (by rw [e, Complex.imCLM_apply, Complex.im_ofReal_mul])
+      (imCLM (u * (-(normSq (S a (w t)) : ℂ) * Pf a (w t)))) (Ici 0) t := h2
+  exact h3.congr_deriv (by rw [e, imCLM_apply, im_ofReal_mul])
 
 /-- a function with nonpositive right-derivative data on [0,t1] is antitone there -/
 lemma anti_of_deriv_nonpos (φ φ' : ℝ → ℝ) (t1 : ℝ)
@@ -118,14 +119,14 @@ lemma im_zero (a : Fin n → ℂ) (x : ℂ) (T : EReal) (w : ℝ → ℂ) (hc : 
   set u := (starRingEnd ℂ) (Pf a x) with hu
   have key := le_of_deriv_nonpos (fun s => (u * Pf a (w s)).im ^ 2)
     (fun s => 2 * (u * Pf a (w s)).im ^ 1 *
-      (-(Complex.normSq (S a (w s))) * (u * Pf a (w s)).im)) t h0
+      (-(normSq (S a (w s))) * (u * Pf a (w s)).im)) t h0
     (fun s hs => (deriv_im a x T w hc s hs.1
       (lt_of_le_of_lt (EReal.coe_le_coe_iff.mpr hs.2) hT) u).pow 2)
     (fun s hs => by
-      have := Complex.normSq_nonneg (S a (w s))
+      have := normSq_nonneg (S a (w s))
       nlinarith [sq_nonneg ((u * Pf a (w s)).im), mul_nonneg this (sq_nonneg ((u * Pf a (w s)).im))])
   have h00 : (u * Pf a (w 0)).im = 0 := by
-    rw [hc.2.1, hu, mul_comm, Complex.mul_conj]; simp
+    rw [hc.2.1, hu, mul_comm, mul_conj]; simp
   simp only [h00] at key
   have : (u * Pf a (w t)).im ^ 2 ≤ 0 := by simpa using key
   nlinarith [sq_nonneg ((u * Pf a (w t)).im)]
@@ -133,31 +134,31 @@ lemma im_zero (a : Fin n → ℂ) (x : ℂ) (T : EReal) (w : ℝ → ℂ) (hc : 
 /-- normSq of P along a curve, plus 2 m t, is antitone when m bounds normSq D from below -/
 lemma rho_anti (a : Fin n → ℂ) (x : ℂ) (T : EReal) (w : ℝ → ℂ) (hc : Curve a x T w) (t : ℝ)
     (hT : (t : EReal) < T) (m : ℝ)
-    (hm : ∀ s ∈ Icc 0 t, m ≤ Complex.normSq (Df a (w s))) :
-    AntitoneOn (fun s => Complex.normSq (Pf a (w s)) + 2 * m * s) (Icc 0 t) := by
+    (hm : ∀ s ∈ Icc 0 t, m ≤ normSq (Df a (w s))) :
+    AntitoneOn (fun s => normSq (Pf a (w s)) + 2 * m * s) (Icc 0 t) := by
   have hT' : ∀ s ∈ Icc 0 t, (s : EReal) < T :=
     fun s hs => lt_of_le_of_lt (EReal.coe_le_coe_iff.mpr hs.2) hT
   have key := anti_of_deriv_nonpos
     (fun s => ((1 * Pf a (w s)).re ^ 2 + (1 * Pf a (w s)).im ^ 2) + 2 * m * s)
     (fun s => (2 * (1 * Pf a (w s)).re ^ 1 *
-      (-(Complex.normSq (S a (w s))) * (1 * Pf a (w s)).re) + 2 * (1 * Pf a (w s)).im ^ 1 *
-      (-(Complex.normSq (S a (w s))) * (1 * Pf a (w s)).im)) + 2 * m * 1) t
+      (-(normSq (S a (w s))) * (1 * Pf a (w s)).re) + 2 * (1 * Pf a (w s)).im ^ 1 *
+      (-(normSq (S a (w s))) * (1 * Pf a (w s)).im)) + 2 * m * 1) t
     (fun s hs => (((deriv_re a x T w hc s hs.1 (hT' s hs) 1).pow 2).add
       ((deriv_im a x T w hc s hs.1 (hT' s hs) 1).pow 2)).add
       (((hasDerivWithinAt_id s (Ici 0)).const_mul (2 * m))))
     (fun s hs => by
       have h1 := hm s hs
       rw [Df_eq a _ (hc.2.2 s hs.1 (hT' s hs)).1, map_mul] at h1
-      have h2 : Complex.normSq (Pf a (w s)) = (Pf a (w s)).re ^ 2 + (Pf a (w s)).im ^ 2 := by
-        rw [Complex.normSq_apply]; ring
+      have h2 : normSq (Pf a (w s)) = (Pf a (w s)).re ^ 2 + (Pf a (w s)).im ^ 2 := by
+        rw [normSq_apply]; ring
       rw [h2] at h1
       simp only [one_mul, pow_one]
       nlinarith)
   intro s hs r hr hsr
   have := key hs hr hsr
   simp only [one_mul] at this
-  show Complex.normSq (Pf a (w r)) + 2 * m * r ≤ Complex.normSq (Pf a (w s)) + 2 * m * s
-  rw [Complex.normSq_apply, Complex.normSq_apply]
+  show normSq (Pf a (w r)) + 2 * m * r ≤ normSq (Pf a (w s)) + 2 * m * s
+  rw [normSq_apply, normSq_apply]
   nlinarith
 
 /-- continuity of P -/
@@ -177,7 +178,7 @@ lemma norm_Pf (a : Fin n → ℂ) (u : ℂ) : ‖Pf a u‖ = ∏ i, ‖u - a i�
 lemma Pf_proper (hn : 1 ≤ n) (a : Fin n → ℂ) (B : ℝ) :
     ∃ R : ℝ, 0 ≤ R ∧ ∀ u, ‖Pf a u‖ ≤ B → ‖u‖ ≤ R := by
   set A := ∑ i, ‖a i‖ with hA
-  have hA0 : 0 ≤ A := Finset.sum_nonneg fun i _ => norm_nonneg _
+  have hA0 : 0 ≤ A := sum_nonneg fun i _ => norm_nonneg _
   have hmx := le_max_left 1 B
   have hmx2 := le_max_right 1 B
   refine ⟨max 1 B + 1 + A, by linarith, fun u hu => ?_⟩
@@ -185,13 +186,13 @@ lemma Pf_proper (hn : 1 ≤ n) (a : Fin n → ℂ) (B : ℝ) :
   push_neg at hcon
   have hb : ∀ i, max 1 B + 1 ≤ ‖u - a i‖ := fun i => by
     have h1 : ‖a i‖ ≤ A :=
-      Finset.single_le_sum (f := fun i => ‖a i‖) (fun j _ => norm_nonneg _) (Finset.mem_univ i)
+      single_le_sum (f := fun i => ‖a i‖) (fun j _ => norm_nonneg _) (mem_univ i)
     have h2 : ‖u‖ - ‖a i‖ ≤ ‖u - a i‖ := norm_sub_norm_le u (a i)
     linarith
   have h3 : (max 1 B + 1) ^ n ≤ ‖Pf a u‖ := by
     rw [norm_Pf]
     calc (max 1 B + 1) ^ n = ∏ _i : Fin n, (max 1 B + 1) := by simp
-      _ ≤ ∏ i, ‖u - a i‖ := Finset.prod_le_prod (fun i _ => by linarith) (fun i _ => hb i)
+      _ ≤ ∏ i, ‖u - a i‖ := prod_le_prod (fun i _ => by linarith) (fun i _ => hb i)
   have h4 : max 1 B + 1 ≤ (max 1 B + 1) ^ n := le_self_pow₀ (by linarith) (by omega)
   linarith
 
@@ -207,12 +208,12 @@ lemma exists_m (hn : 1 ≤ n) (a : Fin n → ℂ) (x : ℂ)
     · have h1 : IsClosed {u | ‖Pf a u‖ ≤ ‖Pf a x‖} :=
         isClosed_le (continuous_Pf a).norm continuous_const
       have h2 : IsClosed {u | ((starRingEnd ℂ) (Pf a x) * Pf a u).im = 0} :=
-        isClosed_eq (Complex.continuous_im.comp (continuous_const.mul (continuous_Pf a)))
+        isClosed_eq (continuous_im.comp (continuous_const.mul (continuous_Pf a)))
           continuous_const
       exact h1.inter h2
     · exact (Metric.isBounded_closedBall (x := (0 : ℂ)) (r := R)).subset fun u hu => by
         rw [mem_closedBall_zero_iff]; exact hR u hu.1
-  have hxK : x ∈ K := ⟨le_rfl, by rw [mul_comm, Complex.mul_conj]; simp⟩
+  have hxK : x ∈ K := ⟨le_rfl, by rw [mul_comm, mul_conj]; simp⟩
   obtain ⟨u0, hu0, hmin⟩ := hKc.exists_isMinOn ⟨x, hxK⟩ (continuous_Df a).norm.continuousOn
   refine ⟨‖Df a u0‖, ?_, fun u h1 h2 => isMinOn_iff.mp hmin u ⟨h1, h2⟩⟩
   rw [norm_pos_iff]
@@ -220,32 +221,32 @@ lemma exists_m (hn : 1 ≤ n) (a : Fin n → ℂ) (x : ℂ)
   apply hx u0 h0
   have e : (starRingEnd ℂ) (Pf a u0) * Pf a x
       = (starRingEnd ℂ) ((starRingEnd ℂ) (Pf a x) * Pf a u0) := by
-    rw [map_mul, Complex.conj_conj, mul_comm]
-  rw [e, Complex.conj_im, hu0.2, neg_zero]
+    rw [map_mul, conj_conj, mul_comm]
+  rw [e, conj_im, hu0.2, neg_zero]
 
 /-- away from zero level of P means away from the roots -/
 lemma exists_delta (hn : 1 ≤ n) (a : Fin n → ℂ) (B L : ℝ) (hL : 0 < L) :
     ∃ δ : ℝ, 0 < δ ∧ ∀ u, ‖Pf a u‖ ≤ B → L ≤ ‖Pf a u‖ → ∀ i, 2 * δ ≤ ‖u - a i‖ := by
   obtain ⟨R, hR0, hR⟩ := Pf_proper hn a (max B 0)
   have ha : ∀ j, ‖a j‖ ≤ R := fun j => hR (a j) (by
-    have : Pf a (a j) = 0 := Finset.prod_eq_zero (Finset.mem_univ j) (sub_self _)
+    have : Pf a (a j) = 0 := prod_eq_zero (mem_univ j) (sub_self _)
     rw [this, norm_zero]; exact le_max_right _ _)
   set M := (2 * R + 1) ^ n with hM
   have hMpos : 0 < M := by positivity
   refine ⟨L / M / 2, by positivity, fun u hB hLu i => ?_⟩
   have hu : ‖u‖ ≤ R := hR u (hB.trans (le_max_left _ _))
-  have h1 : ‖Pf a u‖ = ‖u - a i‖ * ∏ j ∈ Finset.univ.erase i, ‖u - a j‖ := by
-    rw [norm_Pf, Finset.mul_prod_erase Finset.univ (fun j => ‖u - a j‖) (Finset.mem_univ i)]
-  have h2 : ∏ j ∈ Finset.univ.erase i, ‖u - a j‖ ≤ M := by
-    calc ∏ j ∈ Finset.univ.erase i, ‖u - a j‖
-        ≤ ∏ _j ∈ Finset.univ.erase i, (2 * R + 1) :=
-          Finset.prod_le_prod (fun j _ => norm_nonneg _) (fun j _ => by
+  have h1 : ‖Pf a u‖ = ‖u - a i‖ * ∏ j ∈ univ.erase i, ‖u - a j‖ := by
+    rw [norm_Pf, mul_prod_erase univ (fun j => ‖u - a j‖) (mem_univ i)]
+  have h2 : ∏ j ∈ univ.erase i, ‖u - a j‖ ≤ M := by
+    calc ∏ j ∈ univ.erase i, ‖u - a j‖
+        ≤ ∏ _j ∈ univ.erase i, (2 * R + 1) :=
+          prod_le_prod (fun j _ => norm_nonneg _) (fun j _ => by
             have := norm_sub_le u (a j)
             have := ha j
             linarith)
-      _ = (2 * R + 1) ^ (Finset.univ.erase i).card := Finset.prod_const _
+      _ = (2 * R + 1) ^ (univ.erase i).card := prod_const _
       _ ≤ M := pow_le_pow_right₀ (by linarith) (by
-            have := Finset.card_erase_le (s := (Finset.univ : Finset (Fin n))) (a := i)
+            have := card_erase_le (s := (univ : Finset (Fin n))) (a := i)
             simpa using this)
   have h3 : L ≤ ‖u - a i‖ * M := by
     rw [h1] at hLu
@@ -258,18 +259,18 @@ lemma S_bound (a : Fin n → ℂ) (δ : ℝ) (hδ : 0 < δ) (u : ℂ) (hu : ∀ 
     ‖S a u‖ ≤ n / δ := by
   unfold S
   calc ‖∑ i, (u - a i)⁻¹‖ ≤ ∑ i, ‖(u - a i)⁻¹‖ := norm_sum_le _ _
-    _ ≤ ∑ _i : Fin n, 1 / δ := Finset.sum_le_sum fun i _ => by
+    _ ≤ ∑ _i : Fin n, 1 / δ := sum_le_sum fun i _ => by
         rw [norm_inv, ← one_div]; exact one_div_le_one_div_of_le hδ (hu i)
     _ = n / δ := by
-        rw [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]; ring
+        rw [sum_const, card_univ, Fintype.card_fin, nsmul_eq_mul]; ring
 
 /-- Lipschitz bound on S away from the roots -/
 lemma S_lip (a : Fin n → ℂ) (δ : ℝ) (hδ : 0 < δ) (u v : ℂ) (hu : ∀ i, δ ≤ ‖u - a i‖)
     (hv : ∀ i, δ ≤ ‖v - a i‖) : ‖S a u - S a v‖ ≤ n / δ ^ 2 * ‖u - v‖ := by
   unfold S
-  rw [← Finset.sum_sub_distrib]
+  rw [← sum_sub_distrib]
   calc ‖∑ i, ((u - a i)⁻¹ - (v - a i)⁻¹)‖ ≤ ∑ i, ‖(u - a i)⁻¹ - (v - a i)⁻¹‖ := norm_sum_le _ _
-    _ ≤ ∑ _i : Fin n, ‖u - v‖ / δ ^ 2 := Finset.sum_le_sum fun i _ => by
+    _ ≤ ∑ _i : Fin n, ‖u - v‖ / δ ^ 2 := sum_le_sum fun i _ => by
         have h1 : u - a i ≠ 0 := norm_pos_iff.mp (hδ.trans_le (hu i))
         have h2 : v - a i ≠ 0 := norm_pos_iff.mp (hδ.trans_le (hv i))
         rw [inv_sub_inv h1 h2, norm_div, norm_mul]
@@ -278,13 +279,13 @@ lemma S_lip (a : Fin n → ℂ) (δ : ℝ) (hδ : 0 < δ) (u v : ℂ) (hu : ∀ 
         apply div_le_div_of_nonneg_left (norm_nonneg _) (by positivity)
         rw [sq]; exact mul_le_mul (hu i) (hv i) hδ.le (norm_nonneg _)
     _ = n / δ ^ 2 * ‖u - v‖ := by
-        rw [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]; ring
+        rw [sum_const, card_univ, Fintype.card_fin, nsmul_eq_mul]; ring
 
 /-- local solutions with a uniform existence time away from the roots -/
 lemma local_sol (hn : 1 ≤ n) (a : Fin n → ℂ) (δ : ℝ) (hδ : 0 < δ) (u0 : ℂ)
     (hu0 : ∀ i, 2 * δ ≤ ‖u0 - a i‖) (t0 : ℝ) :
     ∃ α : ℝ → ℂ, α t0 = u0 ∧ ∀ t ∈ Icc t0 (t0 + δ ^ 2 / n),
-      (α t ∉ Set.range a ∧ HasDerivWithinAt α (Fg a (α t)) (Icc t0 (t0 + δ ^ 2 / n)) t) := by
+      (α t ∉ range a ∧ HasDerivWithinAt α (Fg a (α t)) (Icc t0 (t0 + δ ^ 2 / n)) t) := by
   classical
   have hnpos : (0 : ℝ) < n := by exact_mod_cast hn
   set ε := δ ^ 2 / n with hε
@@ -401,12 +402,12 @@ lemma extend (hn : 1 ≤ n) (a : Fin n → ℂ) (x : ℂ) (Tr : ℝ) (w : ℝ �
 lemma exists_eta (a : Fin n → ℂ) (ha : Function.Injective a) :
     ∃ η : ℝ, 0 < η ∧ ∀ i j, i ≠ j → 3 * η ≤ ‖a i - a j‖ := by
   classical
-  set s : Finset (Fin n × Fin n) := Finset.univ.filter (fun p => p.1 ≠ p.2) with hs
+  set s : Finset (Fin n × Fin n) := univ.filter (fun p => p.1 ≠ p.2) with hs
   rcases s.eq_empty_or_nonempty with h | h
   · refine ⟨1, one_pos, fun i j hij => ?_⟩
     have hmem : (i, j) ∈ s := by simp [hs, hij]
     rw [h] at hmem
-    exact absurd hmem (Finset.notMem_empty _)
+    exact absurd hmem (notMem_empty _)
   · obtain ⟨p, hp, hmin⟩ := s.exists_min_image (fun p => ‖a p.1 - a p.2‖) h
     have hp' : p.1 ≠ p.2 := by simpa [hs] using hp
     refine ⟨‖a p.1 - a p.2‖ / 3, ?_, fun i j hij => ?_⟩
@@ -423,7 +424,7 @@ lemma near_root (a : Fin n → ℂ) (η : ℝ) (hη : 0 < η) (u : ℂ) (hu : �
   have : η ^ n ≤ ‖Pf a u‖ := by
     rw [norm_Pf]
     calc η ^ n = ∏ _i : Fin n, η := by simp
-      _ ≤ ∏ i, ‖u - a i‖ := Finset.prod_le_prod (fun i _ => hη.le) (fun i _ => h i)
+      _ ≤ ∏ i, ‖u - a i‖ := prod_le_prod (fun i _ => hη.le) (fun i _ => h i)
   linarith
 
 /-- the complex core: off the exceptional set a maximal curve converges to a root -/
@@ -431,45 +432,45 @@ theorem core (hn : 1 ≤ n) (a : Fin n → ℂ) (ha : Function.Injective a) (x :
     (hx : ∀ c, Df a c = 0 → ((starRingEnd ℂ) (Pf a c) * Pf a x).im ≠ 0)
     (T : EReal) (w : ℝ → ℂ) (hc : Curve a x T w)
     (hmax : ∀ (T' : EReal) (w' : ℝ → ℂ), Curve a x T' w' → T' ≤ T) :
-    ∃ i, Filter.Tendsto w (Filter.comap (fun t : ℝ => (t : EReal)) (𝓝[<] T)) (𝓝 (a i)) := by
+    ∃ i, Filter.Tendsto w (comap (fun t : ℝ => (t : EReal)) (𝓝[<] T)) (𝓝 (a i)) := by
   obtain ⟨m, hm, hmK⟩ := exists_m hn a x hx
   have hmono : ∀ s t : ℝ, 0 ≤ s → s ≤ t → (t : EReal) < T →
-      Complex.normSq (Pf a (w t)) ≤ Complex.normSq (Pf a (w s)) := by
+      normSq (Pf a (w t)) ≤ normSq (Pf a (w s)) := by
     intro s t hs hst hT
-    have := rho_anti a x T w hc t hT 0 (fun r _ => Complex.normSq_nonneg _)
+    have := rho_anti a x T w hc t hT 0 (fun r _ => normSq_nonneg _)
       (⟨hs, hst⟩ : s ∈ Icc 0 t) (⟨hs.trans hst, le_rfl⟩ : t ∈ Icc 0 t) hst
     simpa using this
   have hnorm : ∀ s t : ℝ, 0 ≤ s → s ≤ t → (t : EReal) < T →
       ‖Pf a (w t)‖ ≤ ‖Pf a (w s)‖ := by
     intro s t hs hst hT
     have := hmono s t hs hst hT
-    rw [Complex.normSq_eq_norm_sq, Complex.normSq_eq_norm_sq] at this
+    rw [normSq_eq_norm_sq, normSq_eq_norm_sq] at this
     exact (sq_le_sq₀ (norm_nonneg _) (norm_nonneg _)).mp this
-  have hK : ∀ t : ℝ, 0 ≤ t → (t : EReal) < T → m ^ 2 ≤ Complex.normSq (Df a (w t)) := by
+  have hK : ∀ t : ℝ, 0 ≤ t → (t : EReal) < T → m ^ 2 ≤ normSq (Df a (w t)) := by
     intro t ht hT
     have h1 := hnorm 0 t le_rfl ht hT
     rw [hc.2.1] at h1
     have h2 := hmK (w t) h1 (im_zero a x T w hc t ht hT)
-    rw [Complex.normSq_eq_norm_sq]
+    rw [normSq_eq_norm_sq]
     exact pow_le_pow_left₀ hm.le h2 2
   have hbound : ∀ t : ℝ, 0 ≤ t → (t : EReal) < T →
-      2 * m ^ 2 * t ≤ Complex.normSq (Pf a x) := by
+      2 * m ^ 2 * t ≤ normSq (Pf a x) := by
     intro t ht hT
     have := rho_anti a x T w hc t hT (m ^ 2)
       (fun r hr => hK r hr.1 (lt_of_le_of_lt (EReal.coe_le_coe_iff.mpr hr.2) hT))
       (⟨le_rfl, ht⟩ : (0 : ℝ) ∈ Icc 0 t) (⟨ht, le_rfl⟩ : t ∈ Icc 0 t) ht
     simp only [mul_zero, add_zero, hc.2.1] at this
-    have := Complex.normSq_nonneg (Pf a (w t))
+    have := normSq_nonneg (Pf a (w t))
     linarith
   have hTtop : T ≠ ⊤ := by
     intro h
     have hm2 : 0 < 2 * m ^ 2 := by positivity
-    have hns := Complex.normSq_nonneg (Pf a x)
-    have h0 : 0 ≤ Complex.normSq (Pf a x) / (2 * m ^ 2) + 1 := by positivity
-    have := hbound (Complex.normSq (Pf a x) / (2 * m ^ 2) + 1) h0
+    have hns := normSq_nonneg (Pf a x)
+    have h0 : 0 ≤ normSq (Pf a x) / (2 * m ^ 2) + 1 := by positivity
+    have := hbound (normSq (Pf a x) / (2 * m ^ 2) + 1) h0
       (by rw [h]; exact EReal.coe_lt_top _)
-    have e : 2 * m ^ 2 * (Complex.normSq (Pf a x) / (2 * m ^ 2) + 1)
-        = Complex.normSq (Pf a x) + 2 * m ^ 2 := by field_simp
+    have e : 2 * m ^ 2 * (normSq (Pf a x) / (2 * m ^ 2) + 1)
+        = normSq (Pf a x) + 2 * m ^ 2 := by field_simp
     linarith
   have hTbot : T ≠ ⊥ := fun h => by
     have := hc.1
@@ -523,54 +524,54 @@ theorem core (hn : 1 ≤ n) (a : Fin n → ℂ) (ha : Function.Injective a) (x :
   refine ⟨i0, ?_⟩
   rw [Metric.tendsto_nhds]
   intro ε hε
-  set c := (2 * η) ^ (Finset.univ.erase i0).card with hcdef
+  set c := (2 * η) ^ (univ.erase i0).card with hcdef
   have hcpos : 0 < c := by positivity
   obtain ⟨t1, ht1, ht1T, hg1⟩ := hsmall (ε * c) (by positivity)
   have hmem : Ioo ((max t0 t1 : ℝ) : EReal) (T : EReal) ∈ 𝓝[<] (T : EReal) :=
     Ioo_mem_nhdsLT (hv _ (max_lt ht0T ht1T))
-  refine Filter.mem_of_superset (Filter.preimage_mem_comap hmem) ?_
+  refine mem_of_superset (preimage_mem_comap hmem) ?_
   intro t ht
   have ht' : max t0 t1 < t ∧ t < T :=
     ⟨EReal.coe_lt_coe_iff.mp ht.1, EReal.coe_lt_coe_iff.mp ht.2⟩
   have h0t : t0 ≤ t := (le_max_left _ _).trans ht'.1.le
   have h1t : t1 ≤ t := (le_max_right _ _).trans ht'.1.le
   have hgt : ‖Pf a (w t)‖ < ε * c := lt_of_le_of_lt (hnorm t1 t ht1 h1t (hv t ht'.2)) hg1
-  have hprod : c ≤ ∏ j ∈ Finset.univ.erase i0, ‖w t - a j‖ := by
-    rw [hcdef, ← Finset.prod_const]
-    apply Finset.prod_le_prod (fun j _ => by positivity)
+  have hprod : c ≤ ∏ j ∈ univ.erase i0, ‖w t - a j‖ := by
+    rw [hcdef, ← prod_const]
+    apply prod_le_prod (fun j _ => by positivity)
     intro j hj
-    have hji : j ≠ i0 := (Finset.mem_erase.mp hj).1
+    have hji : j ≠ i0 := (mem_erase.mp hj).1
     have h3 := hsep j i0 hji
     have h4 := norm_sub_le (w t - a i0) (w t - a j)
     have e : w t - a i0 - (w t - a j) = a j - a i0 := by ring
     rw [e] at h4
     have := hstay t h0t ht'.2
     linarith
-  have h5 : ‖Pf a (w t)‖ = ‖w t - a i0‖ * ∏ j ∈ Finset.univ.erase i0, ‖w t - a j‖ := by
-    rw [norm_Pf, Finset.mul_prod_erase Finset.univ (fun j => ‖w t - a j‖) (Finset.mem_univ i0)]
+  have h5 : ‖Pf a (w t)‖ = ‖w t - a i0‖ * ∏ j ∈ univ.erase i0, ‖w t - a j‖ := by
+    rw [norm_Pf, mul_prod_erase univ (fun j => ‖w t - a j‖) (mem_univ i0)]
   show dist (w t) (a i0) < ε
   rw [dist_eq_norm]
   by_contra hcon
   push_neg at hcon
-  have : ε * c ≤ ‖w t - a i0‖ * ∏ j ∈ Finset.univ.erase i0, ‖w t - a j‖ :=
+  have : ε * c ≤ ‖w t - a i0‖ * ∏ j ∈ univ.erase i0, ‖w t - a j‖ :=
     mul_le_mul hcon hprod hcpos.le (norm_nonneg _)
   linarith
 
 /-- zeros on the real line of the imaginary part of a complex polynomial: all or finitely many -/
 lemma im_poly_zeros (Q : Polynomial ℂ) :
     (∀ s : ℝ, (Q.eval (s : ℂ)).im = 0) ∨ {s : ℝ | (Q.eval (s : ℂ)).im = 0}.Finite := by
-  set R : Polynomial ℝ := ∑ k ∈ Finset.range (Q.natDegree + 1),
+  set R : Polynomial ℝ := ∑ k ∈ range (Q.natDegree + 1),
     Polynomial.C ((Q.coeff k).im) * Polynomial.X ^ k with hR
   have hev : ∀ s : ℝ, R.eval s = (Q.eval (s : ℂ)).im := by
     intro s
-    rw [hR, Polynomial.eval_finset_sum, Polynomial.eval_eq_sum_range, Complex.im_sum]
-    refine Finset.sum_congr rfl fun k _ => ?_
-    rw [Polynomial.eval_mul, Polynomial.eval_C, Polynomial.eval_pow, Polynomial.eval_X,
-      ← Complex.ofReal_pow, Complex.im_mul_ofReal]
+    rw [hR, eval_finset_sum, eval_eq_sum_range, im_sum]
+    refine sum_congr rfl fun k _ => ?_
+    rw [eval_mul, eval_C, eval_pow, eval_X,
+      ← ofReal_pow, im_mul_ofReal]
   by_cases h : R = 0
-  · left; intro s; rw [← hev, h, Polynomial.eval_zero]
+  · left; intro s; rw [← hev, h, eval_zero]
   · right
-    refine (Polynomial.finite_setOfPred_isRoot h).subset fun s hs => ?_
+    refine (finite_setOfPred_isRoot h).subset fun s hs => ?_
     show R.IsRoot s
     rw [Polynomial.IsRoot, hev]; exact hs
 
@@ -579,19 +580,19 @@ noncomputable def Pp (a : Fin n → ℂ) : Polynomial ℂ := ∏ i, (Polynomial.
 
 /-- evaluation of Pp -/
 lemma eval_Pp (a : Fin n → ℂ) (u : ℂ) : (Pp a).eval u = Pf a u := by
-  simp [Pp, Pf, Polynomial.eval_prod]
+  simp [Pp, Pf, eval_prod]
 
 /-- P is onto -/
 lemma Pf_surj (hn : 1 ≤ n) (a : Fin n → ℂ) (y : ℂ) : ∃ u, Pf a u = y := by
   have hdeg : (Pp a).natDegree = n := by
     unfold Pp
-    rw [Polynomial.natDegree_finsetProd_X_sub_C_eq_card]; simp
-  have hpos : 0 < (Pp a).degree := Polynomial.natDegree_pos_iff_degree_pos.mp (by omega)
+    rw [natDegree_finsetProd_X_sub_C_eq_card]; simp
+  have hpos : 0 < (Pp a).degree := natDegree_pos_iff_degree_pos.mp (by omega)
   have h2 : (Pp a - Polynomial.C y).degree ≠ 0 := by
-    rw [Polynomial.degree_sub_C hpos]; exact hpos.ne'
+    rw [degree_sub_C hpos]; exact hpos.ne'
   obtain ⟨u, hu⟩ := IsAlgClosed.exists_root _ h2
   refine ⟨u, ?_⟩
-  rw [Polynomial.IsRoot, Polynomial.eval_sub, Polynomial.eval_C, eval_Pp] at hu
+  rw [Polynomial.IsRoot, eval_sub, eval_C, eval_Pp] at hu
   exact sub_eq_zero.mp hu
 
 /-- the preimage under P of a real line through 0 is Lebesgue null -/
@@ -599,7 +600,7 @@ lemma null_line (hn : 1 ≤ n) (a : Fin n → ℂ) (v : ℂ) (hv : v ≠ 0) :
     volume {x : ℂ | ((starRingEnd ℂ) v * Pf a x).im = 0} = 0 := by
   set Z : Set ℂ := {x : ℂ | ((starRingEnd ℂ) v * Pf a x).im = 0} with hZ
   have hZc : IsClosed Z :=
-    isClosed_eq (Complex.continuous_im.comp (continuous_const.mul (continuous_Pf a)))
+    isClosed_eq (continuous_im.comp (continuous_const.mul (continuous_Pf a)))
       continuous_const
   set f : ℝ → ℝ → ℝ :=
     fun s t => ((starRingEnd ℂ) v * Pf a ((s : ℂ) + (t : ℂ) * Complex.I)).im with hf
@@ -609,8 +610,8 @@ lemma null_line (hn : 1 ≤ n) (a : Fin n → ℂ) (v : ℂ) (hv : v ≠ 0) :
         (Pp a).comp (Polynomial.X + Polynomial.C ((t : ℂ) * Complex.I))).eval (s : ℂ)
         = (starRingEnd ℂ) v * Pf a ((s : ℂ) + (t : ℂ) * Complex.I) := by
       intro s
-      rw [Polynomial.eval_mul, Polynomial.eval_C, Polynomial.eval_comp, Polynomial.eval_add,
-        Polynomial.eval_X, Polynomial.eval_C, eval_Pp]
+      rw [eval_mul, eval_C, eval_comp, eval_add,
+        eval_X, eval_C, eval_Pp]
     have := im_poly_zeros (Polynomial.C ((starRingEnd ℂ) v) *
         (Pp a).comp (Polynomial.X + Polynomial.C ((t : ℂ) * Complex.I)))
     simp only [hev] at this
@@ -621,8 +622,8 @@ lemma null_line (hn : 1 ≤ n) (a : Fin n → ℂ) (v : ℂ) (hv : v ≠ 0) :
         (Pp a).comp (Polynomial.C (s : ℂ) + Polynomial.X * Polynomial.C Complex.I)).eval (t : ℂ)
         = (starRingEnd ℂ) v * Pf a ((s : ℂ) + (t : ℂ) * Complex.I) := by
       intro t
-      rw [Polynomial.eval_mul, Polynomial.eval_C, Polynomial.eval_comp, Polynomial.eval_add,
-        Polynomial.eval_mul, Polynomial.eval_X, Polynomial.eval_C, Polynomial.eval_C, eval_Pp]
+      rw [eval_mul, eval_C, eval_comp, eval_add,
+        eval_mul, eval_X, eval_C, eval_C, eval_Pp]
     have := im_poly_zeros (Polynomial.C ((starRingEnd ℂ) v) *
         (Pp a).comp (Polynomial.C (s : ℂ) + Polynomial.X * Polynomial.C Complex.I))
     simp only [hev] at this
@@ -630,11 +631,11 @@ lemma null_line (hn : 1 ≤ n) (a : Fin n → ℂ) (v : ℂ) (hv : v ≠ 0) :
   have h3 : ∃ s t, f s t ≠ 0 := by
     obtain ⟨u, hu⟩ := Pf_surj hn a (Complex.I * v)
     refine ⟨u.re, u.im, ?_⟩
-    simp only [hf, Complex.re_add_im, hu]
-    have e : (starRingEnd ℂ) v * (Complex.I * v) = Complex.I * (Complex.normSq v : ℂ) := by
-      rw [← Complex.mul_conj]; ring
-    rw [e, Complex.I_mul_im, Complex.ofReal_re]
-    exact fun h => hv (Complex.normSq_eq_zero.mp h)
+    simp only [hf, re_add_im, hu]
+    have e : (starRingEnd ℂ) v * (Complex.I * v) = Complex.I * (normSq v : ℂ) := by
+      rw [← mul_conj]; ring
+    rw [e, Complex.I_mul_im, ofReal_re]
+    exact fun h => hv (normSq_eq_zero.mp h)
   set B : Set ℝ := {s | ∀ t, f s t = 0} with hB
   have hBfin : B.Finite := by
     by_contra hinf
@@ -642,13 +643,13 @@ lemma null_line (hn : 1 ≤ n) (a : Fin n → ℂ) (v : ℂ) (hv : v ≠ 0) :
     rcases h1 t0 with hall | hfin
     · exact h (hall s0)
     · exact hinf (hfin.subset fun s hs => hs t0)
-  have hpre : volume Z = volume (Complex.measurableEquivRealProd.symm ⁻¹' Z) := by
-    have := Complex.volume_preserving_equiv_real_prod.measure_preimage_equiv
-      (Complex.measurableEquivRealProd.symm ⁻¹' Z)
+  have hpre : volume Z = volume (measurableEquivRealProd.symm ⁻¹' Z) := by
+    have := volume_preserving_equiv_real_prod.measure_preimage_equiv
+      (measurableEquivRealProd.symm ⁻¹' Z)
     rw [← this]
     congr 1 <;> (ext z; simp)
   rw [hpre, Measure.volume_eq_prod,
-    Measure.measure_prod_null (Complex.measurableEquivRealProd.symm.measurable hZc.measurableSet)]
+    Measure.measure_prod_null (measurableEquivRealProd.symm.measurable hZc.measurableSet)]
   have hBnull : volume B = 0 := hBfin.measure_zero volume
   rw [Filter.EventuallyEq, ae_iff]
   refine measure_mono_null (fun s hs => ?_) hBnull
@@ -657,41 +658,41 @@ lemma null_line (hn : 1 ≤ n) (a : Fin n → ℂ) (v : ℂ) (hv : v ≠ 0) :
   rcases h2 s with hall | hfin
   · exact absurd hall hsB
   · refine measure_mono_null (fun t ht => ?_) (hfin.measure_zero volume)
-    have e : Complex.measurableEquivRealProd.symm (s, t) = (s : ℂ) + (t : ℂ) * Complex.I := by
-      rw [Complex.measurableEquivRealProd_symm_apply]
+    have e : measurableEquivRealProd.symm (s, t) = (s : ℂ) + (t : ℂ) * Complex.I := by
+      rw [measurableEquivRealProd_symm_apply]
       apply Complex.ext <;> simp
-    have ht' : Complex.measurableEquivRealProd.symm (s, t) ∈ Z := ht
+    have ht' : measurableEquivRealProd.symm (s, t) ∈ Z := ht
     rw [e] at ht'
     exact ht'
 
 /-- D at a root -/
 lemma Df_root (a : Fin n → ℂ) (i : Fin n) :
-    Df a (a i) = ∏ j ∈ Finset.univ.erase i, (a i - a j) := by
+    Df a (a i) = ∏ j ∈ univ.erase i, (a i - a j) := by
   unfold Df
-  rw [Finset.sum_eq_single i]
+  rw [sum_eq_single i]
   · intro k _ hk
-    exact Finset.prod_eq_zero (Finset.mem_erase.mpr ⟨hk.symm, Finset.mem_univ i⟩) (sub_self _)
+    exact prod_eq_zero (mem_erase.mpr ⟨hk.symm, mem_univ i⟩) (sub_self _)
   · intro h; exact absurd (Finset.mem_univ i) h
 
 /-- D does not vanish at a root when the roots are distinct -/
 lemma Df_root_ne (a : Fin n → ℂ) (ha : Function.Injective a) (i : Fin n) : Df a (a i) ≠ 0 := by
   rw [Df_root]
-  exact Finset.prod_ne_zero_iff.mpr fun j hj =>
-    sub_ne_zero.mpr fun e => (Finset.mem_erase.mp hj).1 (ha e).symm
+  exact prod_ne_zero_iff.mpr fun j hj =>
+    sub_ne_zero.mpr fun e => (mem_erase.mp hj).1 (ha e).symm
 
 /-- D has finitely many zeros -/
 lemma crit_finite (hn : 1 ≤ n) (a : Fin n → ℂ) (ha : Function.Injective a) :
     {c | Df a c = 0}.Finite := by
   set Dp : Polynomial ℂ :=
-    ∑ i, ∏ j ∈ Finset.univ.erase i, (Polynomial.X - Polynomial.C (a j)) with hDp
+    ∑ i, ∏ j ∈ univ.erase i, (Polynomial.X - Polynomial.C (a j)) with hDp
   have hev : ∀ c, Dp.eval c = Df a c := fun c => by
-    simp [hDp, Df, Polynomial.eval_finset_sum, Polynomial.eval_prod]
+    simp [hDp, Df, eval_finset_sum, eval_prod]
   have hne : Dp ≠ 0 := by
     intro h
     have := hev (a ⟨0, hn⟩)
-    rw [h, Polynomial.eval_zero] at this
+    rw [h, eval_zero] at this
     exact Df_root_ne a ha _ this.symm
-  refine (Polynomial.finite_setOfPred_isRoot hne).subset fun c hc => ?_
+  refine (finite_setOfPred_isRoot hne).subset fun c hc => ?_
   show Dp.IsRoot c
   rw [Polynomial.IsRoot, hev]; exact hc
 
@@ -713,7 +714,7 @@ theorem ae_good (hn : 1 ≤ n) (a : Fin n → ℂ) (ha : Function.Injective a) :
   intro c hc
   apply null_line hn a
   intro h0
-  obtain ⟨i, _, hi⟩ := Finset.prod_eq_zero_iff.mp h0
+  obtain ⟨i, _, hi⟩ := prod_eq_zero_iff.mp h0
   have hci : c = a i := sub_eq_zero.mp hi
   rw [hci] at hc
   exact Df_root_ne a ha i hc
@@ -725,7 +726,7 @@ lemma Fg_map {V V' : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [NormedAd
   unfold Fg
   rw [map_neg, map_sum]
   congr 1
-  refine Finset.sum_congr rfl fun i _ => ?_
+  refine sum_congr rfl fun i _ => ?_
   have h : ‖e x - e (z i)‖ = ‖x - z i‖ := by rw [← map_sub, e.norm_map]
   rw [map_smul, map_sub, h]
 
@@ -747,7 +748,7 @@ open OMA.P_mo_448829
 
 theorem OMA.solution : type_of% @OMA.S_mo_448829.main := by
   intro n hn z hz
-  set e : EuclideanSpace ℝ (Fin 2) ≃ₗᵢ[ℝ] ℂ := Complex.orthonormalBasisOneI.repr.symm with he
+  set e : EuclideanSpace ℝ (Fin 2) ≃ₗᵢ[ℝ] ℂ := orthonormalBasisOneI.repr.symm with he
   set a : Fin n → ℂ := fun i => e (z i) with ha
   have hainj : Function.Injective a := fun i j h => hz (e.injective h)
   have hmp : MeasurePreserving e volume volume := e.measurePreserving

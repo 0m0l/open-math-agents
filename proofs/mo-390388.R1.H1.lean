@@ -1,254 +1,161 @@
 import OMAReductions.R_mo_390388_R1
+import Mathlib
 
 /-!
-# Proof of `mo-390388.R1.H1`: Gauss AGM elliptic integral invariance (Landen transformation)
+# Gauss's quadratic transformation of the complete elliptic integral
 
-For positive reals `0 < b ≤ a`, let
-`J a b = (∫ t in (0 : ℝ)..π / 2, (√(b ^ 2 + (a ^ 2 - b ^ 2) * cos t ^ 2))⁻¹) / (π / 2)`.
-We prove Gauss's identity `J a b = J ((a + b) / 2) (√(a * b))` via D. J. Newman's two-step
-substitution:
+We prove hypothesis `H1` of reduction `mo-390388.R1`: for `0 < b ≤ a`,
+`J a b = J ((a + b) / 2) (√(a * b))`, where
+`J a b = (2 / π) ∫₀^{π/2} dt / √(b² + (a² - b²) cos² t)`.
 
-1. Substitute `x = b * tan t` on `(0, π / 2)` (bijecting onto `(0, ∞)`):
-   `∫ t in (0 : ℝ)..π / 2, (√(b ^ 2 + (a ^ 2 - b ^ 2) * cos t ^ 2))⁻¹ = ∫ x in Ioi 0, f a b x`,
-   where `f a b x = (√((x ^ 2 + a ^ 2) * (x ^ 2 + b ^ 2)))⁻¹`.
-2. Since `f a₁ b₁` is even and integrable on `ℝ`, `∫ x in univ, f a₁ b₁ x = 2 * ∫ x in Ioi 0, f a₁ b₁ x`.
-3. Substitute `u = (x - a * b / x) / 2` on `(0, ∞)` (bijecting onto `ℝ`), giving
-   `∫ u in univ, f ((a + b) / 2) (√(a * b)) u = 2 * ∫ x in Ioi 0, f a b x`.
-Cancelling the factor `2` yields `J a b = J ((a + b) / 2) (√(a * b))`.
+The proof is Newman's two substitutions.
+
+* The tangent substitution `x = b tan t` turns the integral over `(0, π / 2)` into
+  `T a b = ∫₀^∞ dx / √((x² + a²)(x² + b²))`.
+* The substitution `x = (t - a b / t) / 2` maps `(0, ∞)` onto `ℝ`, and turns
+  `∫_ℝ dx / √((x² + m²)(x² + g²))` with `m = (a + b) / 2`, `g = √(a b)` into `2 T a b`;
+  by evenness the left side is `2 T m g`.
 -/
 
-namespace OMA.P_mo_390388_R1_H1
+namespace OMA390388H1
 
 open Real MeasureTheory Set
 
-/-- The algebraic integrand `(√((x ^ 2 + a ^ 2) * (x ^ 2 + b ^ 2)))⁻¹` on `ℝ`. -/
-private noncomputable def agmIntegrand (a b x : ℝ) : ℝ :=
-  (√((x ^ 2 + a ^ 2) * (x ^ 2 + b ^ 2)))⁻¹
+/-- The integrand `1 / √((x² + p²)(x² + q²))` of the integral over `(0, ∞)`. -/
+noncomputable def F (p q : ℝ) (x : ℝ) : ℝ := (√((x ^ 2 + p ^ 2) * (x ^ 2 + q ^ 2)))⁻¹
 
-/-- `agmIntegrand a b` is integrable on `ℝ` whenever `0 < b ≤ a`. -/
-private lemma integrable_agmIntegrand {a b : ℝ} (hb : 0 < b) (hba : b ≤ a) :
-    Integrable (agmIntegrand a b) := by
-  have ha : 0 < a := hb.trans_le hba
-  have hdom : Integrable (fun x : ℝ => (b ^ 2)⁻¹ * (1 + (x / b) ^ 2)⁻¹) :=
-    (integrable_inv_one_add_sq.comp_div hb.ne').const_mul (b ^ 2)⁻¹
-  have hcont : Continuous (agmIntegrand a b) := by
-    unfold agmIntegrand
-    apply Continuous.inv₀
-    · fun_prop
-    · intro x
-      have hpos : 0 < (x ^ 2 + a ^ 2) * (x ^ 2 + b ^ 2) := by positivity
-      exact (Real.sqrt_pos.mpr hpos).ne'
-  refine hdom.mono' hcont.aestronglyMeasurable (Filter.Eventually.of_forall fun x => ?_)
-  have hpos : 0 < (x ^ 2 + a ^ 2) * (x ^ 2 + b ^ 2) := by positivity
-  have hsq : (x ^ 2 + b ^ 2) ^ 2 ≤ (x ^ 2 + a ^ 2) * (x ^ 2 + b ^ 2) := by
-    nlinarith [sq_nonneg x, mul_nonneg (sub_nonneg.mpr hba) (show 0 ≤ a + b by linarith)]
-  have hrt : x ^ 2 + b ^ 2 ≤ √((x ^ 2 + a ^ 2) * (x ^ 2 + b ^ 2)) := by
-    calc x ^ 2 + b ^ 2 = √((x ^ 2 + b ^ 2) ^ 2) := (Real.sqrt_sq (by positivity)).symm
-      _ ≤ √((x ^ 2 + a ^ 2) * (x ^ 2 + b ^ 2)) := Real.sqrt_le_sqrt hsq
-  have hnonneg : 0 ≤ agmIntegrand a b x := by
-    unfold agmIntegrand; positivity
-  rw [Real.norm_of_nonneg hnonneg]
-  have hinv : (√((x ^ 2 + a ^ 2) * (x ^ 2 + b ^ 2)))⁻¹ ≤ (x ^ 2 + b ^ 2)⁻¹ :=
-    inv_anti₀ (by positivity) hrt
-  have heq : (b ^ 2)⁻¹ * (1 + (x / b) ^ 2)⁻¹ = (x ^ 2 + b ^ 2)⁻¹ := by
-    have hb0 : b ≠ 0 := hb.ne'
-    have hxb : x ^ 2 + b ^ 2 ≠ 0 := by positivity
-    have h1xb : 1 + (x / b) ^ 2 ≠ 0 := by positivity
-    field_simp
-    ring
-  simpa [agmIntegrand, heq] using hinv
-
-/-- For an even integrable function `f : ℝ → ℝ`, `∫ x in univ, f x = 2 * ∫ x in Ioi 0, f x`. -/
-private lemma integral_univ_eq_two_mul_Ioi {f : ℝ → ℝ} (hf : Integrable f)
-    (heven : ∀ x, f (-x) = f x) :
-    ∫ x in (univ : Set ℝ), f x = 2 * ∫ x in Ioi (0 : ℝ), f x := by
-  have hunion : (univ : Set ℝ) = Iic 0 ∪ Ioi 0 := (Iic_union_Ioi (a := (0 : ℝ))).symm
-  rw [hunion, setIntegral_union (Iic_disjoint_Ioi le_rfl) measurableSet_Ioi hf.integrableOn hf.integrableOn]
-  rw [integral_Iic_eq_integral_Iio]
-  have himg : (fun x : ℝ => -x) '' Ioi (0 : ℝ) = Iio (0 : ℝ) := by
-    ext y
-    simp only [mem_image, mem_Ioi, mem_Iio]
-    constructor
-    · rintro ⟨x, hx, rfl⟩; linarith
-    · intro hy; exact ⟨-y, by linarith, neg_neg y⟩
-  have hneg : ∫ x in Iio (0 : ℝ), f x = ∫ x in Ioi (0 : ℝ), f x := by
-    rw [← himg]
-    have hderiv : ∀ x ∈ Ioi (0 : ℝ), HasDerivWithinAt (fun t : ℝ => -t) (-1) (Ioi 0) x :=
-      fun x _ => (hasDerivAt_neg x).hasDerivWithinAt
-    have hinj : InjOn (fun t : ℝ => -t) (Ioi (0 : ℝ)) :=
-      fun x _ y _ h => neg_inj.mp h
-    rw [integral_image_eq_integral_abs_deriv_smul measurableSet_Ioi hderiv hinj f]
-    apply setIntegral_congr_fun measurableSet_Ioi
-    intro x _
-    simp [heven x]
-  rw [hneg]
-  ring
-
-/-- Step 1: Substituting `x = b * tan t` converts the `[0, π / 2]` elliptic integral to
-`∫ x in Ioi 0, agmIntegrand a b x`. -/
-private lemma intervalIntegral_eq_integral_Ioi {a b : ℝ} (hb : 0 < b) (hba : b ≤ a) :
+/-- The tangent substitution `x = b tan t`. -/
+lemma tan_subst (a b : ℝ) (hb : 0 < b) :
     ∫ t in (0 : ℝ)..π / 2, (√(b ^ 2 + (a ^ 2 - b ^ 2) * cos t ^ 2))⁻¹ =
-      ∫ x in Ioi (0 : ℝ), agmIntegrand a b x := by
-  have hπ2 : 0 ≤ π / 2 := by positivity
-  rw [intervalIntegral.integral_of_le hπ2, integral_Ioc_eq_integral_Ioo]
-  let g : ℝ → ℝ := fun t => b * Real.tan t
-  let g' : ℝ → ℝ := fun t => b / Real.cos t ^ 2
-  have hcos_pos : ∀ t ∈ Ioo (0 : ℝ) (π / 2), 0 < Real.cos t :=
-    fun t ht => Real.cos_pos_of_mem_Ioo ⟨by linarith [ht.1, Real.pi_pos], ht.2⟩
-  have hderiv : ∀ t ∈ Ioo (0 : ℝ) (π / 2), HasDerivWithinAt g (g' t) (Ioo 0 (π / 2)) t := by
-    intro t ht
-    have hc : Real.cos t ≠ 0 := (hcos_pos t ht).ne'
-    have hd := (Real.hasDerivAt_tan hc).const_mul b
-    have hmul : b * (1 / Real.cos t ^ 2) = g' t := by dsimp [g']; ring
-    rw [hmul] at hd
-    exact hd.hasDerivWithinAt
-  have hinj : InjOn g (Ioo (0 : ℝ) (π / 2)) := by
-    have hsub : Ioo (0 : ℝ) (π / 2) ⊆ Ioo (-(π / 2)) (π / 2) :=
-      fun t ht => ⟨by linarith [ht.1, Real.pi_pos], ht.2⟩
-    intro t₁ ht₁ t₂ ht₂ heq
-    have htan : Real.tan t₁ = Real.tan t₂ := mul_left_cancel₀ hb.ne' heq
-    exact (Real.strictMonoOn_tan.mono hsub).injOn ht₁ ht₂ htan
-  have himg : g '' Ioo (0 : ℝ) (π / 2) = Ioi (0 : ℝ) := by
+      ∫ x in Ioi (0 : ℝ), F a b x := by
+  have himg : (fun θ => b * tan θ) '' Ioo 0 (π / 2) = Ioi 0 := by
     ext x
-    simp only [mem_image, mem_Ioo, mem_Ioi, g]
     constructor
-    · rintro ⟨t, ⟨ht0, ht1⟩, rfl⟩
-      exact mul_pos hb (Real.tan_pos_of_pos_of_lt_pi_div_two ht0 ht1)
+    · rintro ⟨θ, ⟨h0, h1⟩, rfl⟩
+      exact mul_pos hb (tan_pos_of_pos_of_lt_pi_div_two h0 h1)
     · intro hx
-      refine ⟨Real.arctan (x / b), ⟨Real.arctan_pos.mpr (div_pos hx hb),
-        Real.arctan_lt_pi_div_two (x / b)⟩, ?_⟩
-      rw [Real.tan_arctan, mul_div_cancel₀ x hb.ne']
-  rw [← himg, integral_image_eq_integral_abs_deriv_smul measurableSet_Ioo hderiv hinj]
-  apply setIntegral_congr_fun measurableSet_Ioo
-  intro t ht
-  have hc : 0 < Real.cos t := hcos_pos t ht
-  have hgp : 0 < g' t := div_pos hb (sq_pos_of_pos hc)
-  have hinner_pos : 0 < b ^ 2 + (a ^ 2 - b ^ 2) * Real.cos t ^ 2 := by
-    have hab : 0 ≤ a ^ 2 - b ^ 2 := by
-      nlinarith [mul_nonneg (sub_nonneg.mpr hba) (show 0 ≤ a + b by linarith)]
-    nlinarith [sq_nonneg (Real.cos t), sq_pos_of_pos hb]
-  have halg : ((g t) ^ 2 + a ^ 2) * ((g t) ^ 2 + b ^ 2) =
-      (g' t) ^ 2 * (b ^ 2 + (a ^ 2 - b ^ 2) * Real.cos t ^ 2) := by
-    dsimp [g, g']
-    rw [Real.tan_eq_sin_div_cos]
-    have hc0 : Real.cos t ≠ 0 := hc.ne'
-    have hsc : Real.sin t ^ 2 = 1 - Real.cos t ^ 2 := by
-      linarith [Real.sin_sq_add_cos_sq t]
+      have hx : 0 < x := hx
+      refine ⟨arctan (x / b), ⟨arctan_pos.mpr (div_pos hx hb), arctan_lt_pi_div_two _⟩, ?_⟩
+      simp only [tan_arctan]
+      field_simp
+  have hderiv : ∀ θ ∈ Ioo (0 : ℝ) (π / 2),
+      HasDerivWithinAt (fun θ => b * tan θ) (b * (1 / cos θ ^ 2)) (Ioo 0 (π / 2)) θ := by
+    intro θ hθ
+    have hc : cos θ ≠ 0 :=
+      (cos_pos_of_mem_Ioo ⟨by linarith [hθ.1, pi_pos], hθ.2⟩).ne'
+    exact ((hasDerivAt_tan hc).const_mul b).hasDerivWithinAt
+  have hinj : InjOn (fun θ => b * tan θ) (Ioo 0 (π / 2)) := by
+    intro x hx y hy hxy
+    have hx' : x ∈ Ioo (-(π / 2)) (π / 2) := ⟨by linarith [hx.1, pi_pos], hx.2⟩
+    have hy' : y ∈ Ioo (-(π / 2)) (π / 2) := ⟨by linarith [hy.1, pi_pos], hy.2⟩
+    exact strictMonoOn_tan.injOn hx' hy' (mul_left_cancel₀ hb.ne' hxy)
+  have hcv := integral_image_eq_integral_abs_deriv_smul measurableSet_Ioo hderiv hinj (F a b)
+  rw [himg] at hcv
+  rw [hcv, intervalIntegral.integral_of_le (by positivity), integral_Ioc_eq_integral_Ioo]
+  refine setIntegral_congr_fun measurableSet_Ioo (fun θ hθ => ?_)
+  have hc : 0 < cos θ := cos_pos_of_mem_Ioo ⟨by linarith [hθ.1, pi_pos], hθ.2⟩
+  have hsc := sin_sq_add_cos_sq θ
+  set k := b / cos θ ^ 2 with hk
+  have hkpos : 0 < k := by rw [hk]; exact div_pos hb (pow_pos hc 2)
+  have hk0 : k ≠ 0 := hkpos.ne'
+  have hprod : ((b * tan θ) ^ 2 + a ^ 2) * ((b * tan θ) ^ 2 + b ^ 2) =
+      k ^ 2 * (b ^ 2 + (a ^ 2 - b ^ 2) * cos θ ^ 2) := by
+    rw [hk, tan_eq_sin_div_cos]
     field_simp
-    rw [hsc]
-    ring
-  have hsqrt : √(((g t) ^ 2 + a ^ 2) * ((g t) ^ 2 + b ^ 2)) =
-      g' t * √(b ^ 2 + (a ^ 2 - b ^ 2) * Real.cos t ^ 2) := by
-    rw [halg, Real.sqrt_mul (sq_nonneg (g' t)), Real.sqrt_sq hgp.le]
-  dsimp only
-  rw [smul_eq_mul, abs_of_pos hgp, agmIntegrand, hsqrt, mul_inv, ← mul_assoc,
-    mul_inv_cancel₀ hgp.ne', one_mul]
+    linear_combination (a ^ 2 * cos θ ^ 2 + b ^ 2 * sin θ ^ 2 + b ^ 2) * hsc
+  have hQ : 0 < b ^ 2 + (a ^ 2 - b ^ 2) * cos θ ^ 2 := by
+    have : b ^ 2 + (a ^ 2 - b ^ 2) * cos θ ^ 2 = b ^ 2 * sin θ ^ 2 + a ^ 2 * cos θ ^ 2 := by
+      linear_combination -b ^ 2 * hsc
+    rw [this]
+    have hs : 0 < sin θ := sin_pos_of_pos_of_lt_pi hθ.1 (by linarith [hθ.2, pi_pos])
+    exact add_pos_of_pos_of_nonneg (mul_pos (pow_pos hb 2) (pow_pos hs 2)) (by positivity)
+  have hsQ : 0 < √(b ^ 2 + (a ^ 2 - b ^ 2) * cos θ ^ 2) := Real.sqrt_pos.mpr hQ
+  have hsQ0 := hsQ.ne'
+  have hderk : b * (1 / cos θ ^ 2) = k := by rw [hk]; ring
+  simp only [F, smul_eq_mul]
+  rw [hprod, Real.sqrt_mul (sq_nonneg k), Real.sqrt_sq hkpos.le, hderk, abs_of_pos hkpos]
+  field_simp
 
-/-- Step 3: Newman's substitution `u = (x - a * b / x) / 2` on `(0, ∞)` maps onto `ℝ` and yields
-`∫ u in univ, agmIntegrand ((a + b) / 2) (√(a * b)) u = 2 * ∫ x in Ioi 0, agmIntegrand a b x`. -/
-private lemma integral_univ_agm_step {a b : ℝ} (hb : 0 < b) (hba : b ≤ a) :
-    ∫ u in (univ : Set ℝ), agmIntegrand ((a + b) / 2) (√(a * b)) u =
-      2 * ∫ x in Ioi (0 : ℝ), agmIntegrand a b x := by
-  have ha : 0 < a := hb.trans_le hba
+/-- The substitution `x = (t - a b / t) / 2` (Landen's transformation in Newman's form). -/
+lemma landen (a b : ℝ) (ha : 0 < a) (hb : 0 < b) :
+    ∫ x in Ioi (0 : ℝ), F ((a + b) / 2) (√(a * b)) x = ∫ x in Ioi (0 : ℝ), F a b x := by
   have hab : 0 < a * b := mul_pos ha hb
-  let h : ℝ → ℝ := fun x => (x - a * b / x) / 2
-  let h' : ℝ → ℝ := fun x => (1 + a * b / x ^ 2) / 2
-  have hderiv : ∀ x ∈ Ioi (0 : ℝ), HasDerivWithinAt h (h' x) (Ioi 0) x := by
-    intro x hx
-    have hx0 : x ≠ 0 := ne_of_gt hx
-    have h1 : HasDerivAt (fun t : ℝ => t) 1 x := hasDerivAt_id x
-    have h2 : HasDerivAt (fun t : ℝ => a * b / t) (-(a * b) / x ^ 2) x := by
-      have hi := (hasDerivAt_inv hx0).const_mul (a * b)
-      have heq : (fun t : ℝ => a * b * t⁻¹) = (fun t : ℝ => a * b / t) := by
-        ext t; exact (div_eq_mul_inv (a * b) t).symm
-      rw [heq] at hi
-      have hval : a * b * -(x ^ 2)⁻¹ = -(a * b) / x ^ 2 := by
-        field_simp
-      rwa [hval] at hi
-    have h3 : HasDerivAt h ((1 - -(a * b) / x ^ 2) / 2) x := (h1.sub h2).div_const 2
-    have h4 : (1 - -(a * b) / x ^ 2) / 2 = h' x := by dsimp [h']; ring
-    rw [h4] at h3
-    exact h3.hasDerivWithinAt
-  have hinj : InjOn h (Ioi (0 : ℝ)) := by
-    intro x hx y hy heq
-    have hx0 : 0 < x := hx
-    have hy0 : 0 < y := hy
-    dsimp [h] at heq
-    have h1 : x - a * b / x = y - a * b / y := by linarith
-    have h2 : (x - y) * (x * y + a * b) = 0 := by
-      have hxne : x ≠ 0 := hx0.ne'
-      have hyne : y ≠ 0 := hy0.ne'
-      have h3 : (x - a * b / x) * (x * y) = (y - a * b / y) * (x * y) := by rw [h1]
-      have h4 : (x - a * b / x) * (x * y) = x ^ 2 * y - a * b * y := by field_simp
-      have h5 : (y - a * b / y) * (x * y) = x * y ^ 2 - a * b * x := by field_simp
-      linarith
-    have hpos : x * y + a * b ≠ 0 := by positivity
-    have hxy : x - y = 0 := (mul_eq_zero.mp h2).resolve_right hpos
+  have hg2 : √(a * b) ^ 2 = a * b := Real.sq_sqrt hab.le
+  set φ : ℝ → ℝ := fun t => (t - a * b * t⁻¹) / 2 with hφ
+  set φ' : ℝ → ℝ := fun t => (1 - a * b * -(t ^ 2)⁻¹) / 2 with hφ'
+  have himg : φ '' Ioi 0 = univ := by
+    ext x
+    simp only [mem_image, mem_Ioi, mem_univ, iff_true]
+    have hs : √(x ^ 2 + a * b) ^ 2 = x ^ 2 + a * b := Real.sq_sqrt (by positivity)
+    have habs : |x| < √(x ^ 2 + a * b) := by
+      rw [← Real.sqrt_sq_eq_abs]
+      exact Real.sqrt_lt_sqrt (sq_nonneg x) (by linarith)
+    have ht : 0 < x + √(x ^ 2 + a * b) := by linarith [neg_abs_le x]
+    have ht0 : x + √(x ^ 2 + a * b) ≠ 0 := ht.ne'
+    refine ⟨x + √(x ^ 2 + a * b), ht, ?_⟩
+    rw [hφ]
+    field_simp
+    linear_combination hs
+  have hderiv : ∀ t ∈ Ioi (0 : ℝ), HasDerivWithinAt φ (φ' t) (Ioi 0) t := by
+    intro t ht
+    have ht : (0 : ℝ) < t := ht
+    exact (((hasDerivAt_id' t).sub ((hasDerivAt_inv ht.ne').const_mul (a * b))).div_const
+      2).hasDerivWithinAt
+  have hmono : StrictMonoOn φ (Ioi 0) := by
+    intro t1 h1 t2 h2 hlt
+    have h1 : (0 : ℝ) < t1 := h1
+    have hd : a * b / t2 < a * b / t1 := div_lt_div_of_pos_left hab h1 hlt
+    simp only [hφ, ← div_eq_mul_inv]
     linarith
-  have himg : h '' Ioi (0 : ℝ) = (univ : Set ℝ) := by
-    ext u
-    simp only [mem_image, mem_Ioi, mem_univ, iff_true, h]
-    let x := u + √(u ^ 2 + a * b)
-    have hsq : u ^ 2 < u ^ 2 + a * b := by linarith
-    have hlt : |u| < √(u ^ 2 + a * b) := by
-      calc |u| = √(u ^ 2) := (Real.sqrt_sq_eq_abs u).symm
-        _ < √(u ^ 2 + a * b) := Real.sqrt_lt_sqrt (sq_nonneg u) hsq
-    have hxpos : 0 < x := by
-      have hneg : -u ≤ |u| := neg_le_abs u
-      dsimp [x]; linarith
-    refine ⟨x, hxpos, ?_⟩
-    have hprod : (√(u ^ 2 + a * b) - u) * x = a * b := by
-      dsimp [x]
-      have hrt : √(u ^ 2 + a * b) ^ 2 = u ^ 2 + a * b := Real.sq_sqrt (by positivity)
-      nlinarith
-    have hdiv : a * b / x = √(u ^ 2 + a * b) - u :=
-      (div_eq_iff hxpos.ne').mpr hprod.symm
-    rw [hdiv]
-    dsimp [x]
-    ring
-  rw [← himg, integral_image_eq_integral_abs_deriv_smul measurableSet_Ioi hderiv hinj]
-  rw [← integral_const_mul]
-  apply setIntegral_congr_fun measurableSet_Ioi
-  intro x hx
-  have hxpos : 0 < x := hx
-  have hxne : x ≠ 0 := hxpos.ne'
-  have hhp : 0 < h' x := by dsimp [h']; positivity
-  have hq : 0 < (1 + a * b / x ^ 2) / 4 := by positivity
-  have hsqrt_ab : √(a * b) ^ 2 = a * b := Real.sq_sqrt hab.le
-  have halg : ((h x) ^ 2 + ((a + b) / 2) ^ 2) * ((h x) ^ 2 + √(a * b) ^ 2) =
-      ((1 + a * b / x ^ 2) / 4) ^ 2 * ((x ^ 2 + a ^ 2) * (x ^ 2 + b ^ 2)) := by
-    rw [hsqrt_ab]
-    dsimp [h]
+  have hcv := integral_image_eq_integral_abs_deriv_smul measurableSet_Ioi hderiv hmono.injOn
+    (F ((a + b) / 2) (√(a * b)))
+  rw [himg, Measure.restrict_univ] at hcv
+  have heven : ∫ x, F ((a + b) / 2) (√(a * b)) x =
+      2 * ∫ x in Ioi (0 : ℝ), F ((a + b) / 2) (√(a * b)) x := by
+    rw [← integral_comp_abs (f := F ((a + b) / 2) (√(a * b)))]
+    congr 1
+    ext x
+    simp only [F, sq_abs]
+  have hpt : ∀ t ∈ Ioi (0 : ℝ),
+      |φ' t| • F ((a + b) / 2) (√(a * b)) (φ t) = 2 * F a b t := by
+    intro t ht
+    have ht : (0 : ℝ) < t := ht
+    have ht0 : t ≠ 0 := ht.ne'
+    set k := (t ^ 2 + a * b) / (4 * t ^ 2) with hk
+    have hkpos : 0 < k := by rw [hk]; positivity
+    have hk0 : k ≠ 0 := hkpos.ne'
+    have hprod : (φ t ^ 2 + ((a + b) / 2) ^ 2) * (φ t ^ 2 + √(a * b) ^ 2) =
+        k ^ 2 * ((t ^ 2 + a ^ 2) * (t ^ 2 + b ^ 2)) := by
+      rw [hg2, hk, hφ]
+      field_simp
+      ring
+    have hder : φ' t = 2 * k := by
+      rw [hφ', hk]
+      field_simp
+      ring
+    have hP : 0 < √((t ^ 2 + a ^ 2) * (t ^ 2 + b ^ 2)) := Real.sqrt_pos.mpr (by positivity)
+    have hP0 := hP.ne'
+    simp only [F, smul_eq_mul]
+    rw [hprod, Real.sqrt_mul (sq_nonneg k), Real.sqrt_sq hkpos.le, hder,
+      abs_of_pos (mul_pos two_pos hkpos)]
     field_simp
-    ring
-  have hrt : √(((h x) ^ 2 + ((a + b) / 2) ^ 2) * ((h x) ^ 2 + √(a * b) ^ 2)) =
-      ((1 + a * b / x ^ 2) / 4) * √((x ^ 2 + a ^ 2) * (x ^ 2 + b ^ 2)) := by
-    rw [halg, Real.sqrt_mul (sq_nonneg _), Real.sqrt_sq hq.le]
-  dsimp only
-  rw [smul_eq_mul, abs_of_pos hhp, agmIntegrand, hrt, mul_inv, ← mul_assoc]
-  have hcoef : h' x * ((1 + a * b / x ^ 2) / 4)⁻¹ = 2 := by
-    dsimp [h']
-    have h1 : (1 + a * b / x ^ 2) ≠ 0 := by positivity
-    field_simp
-    ring
-  rw [hcoef]
-  rfl
+  rw [setIntegral_congr_fun measurableSet_Ioi hpt, integral_const_mul] at hcv
+  linarith [heven, hcv]
 
-end OMA.P_mo_390388_R1_H1
+/-- Gauss's quadratic transformation, at the level of the integrals. -/
+lemma integral_agm_step (a b : ℝ) (ha : 0 < a) (hb : 0 < b) :
+    ∫ t in (0 : ℝ)..π / 2, (√(b ^ 2 + (a ^ 2 - b ^ 2) * cos t ^ 2))⁻¹ =
+      ∫ t in (0 : ℝ)..π / 2,
+        (√(√(a * b) ^ 2 + (((a + b) / 2) ^ 2 - √(a * b) ^ 2) * cos t ^ 2))⁻¹ := by
+  have hg : 0 < √(a * b) := Real.sqrt_pos.mpr (mul_pos ha hb)
+  rw [tan_subst a b hb, tan_subst _ _ hg, landen a b ha hb]
 
+end OMA390388H1
+
+-- Step mo-390388.R1.H1: hypothesis H1 of reduction mo-390388.R1
+-- Credit: @shenxicao
 theorem OMA.solution : OMA.R_mo_390388_R1.H1 := by
-  intro a b hb hba
-  dsimp only
-  congr 1
-  have ha : 0 < a := hb.trans_le hba
-  have hb₁ : 0 < Real.sqrt (a * b) := Real.sqrt_pos.mpr (mul_pos ha hb)
-  have hba₁ : Real.sqrt (a * b) ≤ (a + b) / 2 := by
-    have hsq : Real.sqrt (a * b) ^ 2 = a * b := Real.sq_sqrt (mul_pos ha hb).le
-    nlinarith [sq_nonneg (a - b), Real.sqrt_nonneg (a * b)]
-  rw [OMA.P_mo_390388_R1_H1.intervalIntegral_eq_integral_Ioi hb hba,
-    OMA.P_mo_390388_R1_H1.intervalIntegral_eq_integral_Ioi hb₁ hba₁]
-  have h1 := OMA.P_mo_390388_R1_H1.integral_univ_eq_two_mul_Ioi
-    (OMA.P_mo_390388_R1_H1.integrable_agmIntegrand hb₁ hba₁)
-    (fun x => by simp [OMA.P_mo_390388_R1_H1.agmIntegrand])
-  have h2 := OMA.P_mo_390388_R1_H1.integral_univ_agm_step hb hba
-  linarith
+  unfold OMA.R_mo_390388_R1.H1
+  intro J a b hb hab
+  simp only [J]
+  rw [OMA390388H1.integral_agm_step a b (hb.trans_le hab) hb]

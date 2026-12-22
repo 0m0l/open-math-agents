@@ -1,39 +1,20 @@
 import OMAStatements.S_mo_496976
 import Mathlib
-open OMA.S_mo_496976
-
-private theorem t {R A : Type} [CommRing R] [CommRing A] [Algebra R A]
-    {x : R} {i : A} (j : A) (h : algebraMap R A x * i = 1) (v : IsUnit x) : pole R i ≤ pole R j := by
-  obtain ⟨u,rfl⟩ := v
-  apply Algebra.adjoin_le
-  rw [Set.singleton_subset_iff]
-  have e : i = algebraMap R A (↑u⁻¹ : R) := calc
-    i = algebraMap R A (↑u⁻¹ * ↑u : R) * i := by simp
-    _ = algebraMap R A (↑u⁻¹ : R) := by rw [map_mul, mul_assoc,h,mul_one]
-  rw [e]; exact (pole R j).algebraMap_mem _
+open OMA.S_mo_496976 Submodule
 
 theorem OMA.solution : type_of% @OMA.S_mo_496976.main := by
-  constructor
-  · intro R A _ _ _ x y i j p q g
-    have k (f : A) : mixed (R := R) i j f = 0 ↔ ∃ u ∈ pole R i, ∃ v ∈ pole R j, u + v = f := by
-      simp only [mixed, Submodule.mkQ_apply, Submodule.Quotient.mk_eq_zero, Submodule.mem_sup]
-      rfl
-    refine ⟨k, ?_⟩
-    intro h f
-    apply (k f).mpr
-    rcases h with h|h
-    · rw [sup_eq_right.mpr (t j p h)] at g
-      exact ⟨0,zero_mem _,f,by rw [g]; trivial,zero_add _⟩
-    · rw [sup_eq_left.mpr (t i q h)] at g
-      exact ⟨f,by rw [g]; trivial,0,zero_mem _,add_zero _⟩
-  constructor
-  · intro h
-    change Submodule.Quotient.mk _ = 0 at h
-    rw [Submodule.Quotient.mk_eq_zero, Submodule.mem_sup] at h
-    obtain ⟨u,d,v,w,c⟩ := h
-    have e := congrArg (fun f : L => f (-1,-1)) c
-    have a := d (-1,-1) (by decide)
-    have b := w (-1,-1) (by decide)
-    simp [a,b] at e
-  · apply (Submodule.Quotient.mk_eq_zero _).mpr
-    apply Submodule.add_mem_sup <;> intro i hi <;> apply Finsupp.single_eq_of_ne <;> rintro rfl <;> exact hi (by decide)
+  refine ⟨fun R A _ _ _ x y i j hx hy hgen => ?_, fun h => ?_, (Quotient.mk_eq_zero _).2 (add_mem_sup ?_ ?_)⟩
+  · have ker f : mixed (R := R) i j f = 0 ↔ ∃ u ∈ pole R i, ∃ v ∈ pole R j, u + v = f := by
+      simp only [mixed, mkQ_apply, Quotient.mk_eq_zero, mem_sup]; rfl
+    have le {x : R} {i : A} (j : A) (h : algebraMap R A x * i = 1) (hx : IsUnit x) : pole R i ≤ pole R j :=
+      Algebra.adjoin_le (Set.singleton_subset_iff.2 (by
+        rw [show i = algebraMap R A ↑hx.unit⁻¹ by rw [← mul_one (algebraMap R A _), ← h, ← mul_assoc, ← map_mul, IsUnit.val_inv_mul, map_one, one_mul]]
+        exact Subalgebra.algebraMap_mem _ _))
+    refine ⟨ker, fun h f => (ker f).2 ?_⟩
+    rcases h with h | h
+    · exact ⟨0, zero_mem _, f, by rw [← sup_eq_right.2 (le j hx h), hgen]; trivial, zero_add f⟩
+    · exact ⟨f, by rw [← sup_eq_left.2 (le i hy h), hgen]; trivial, 0, zero_mem _, add_zero f⟩
+  · obtain ⟨u, hu, v, hv, he⟩ := mem_sup.1 ((Quotient.mk_eq_zero _).1 h)
+    have := congrArg (· (-1, -1)) he
+    simp [hu (-1, -1) (by decide), hv (-1, -1) (by decide)] at this
+  all_goals exact fun i hi => Finsupp.single_eq_of_ne (by rintro rfl; exact hi (by decide))

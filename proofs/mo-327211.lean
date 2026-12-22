@@ -29,32 +29,13 @@ def target : P := m 2 2 1 1 - m 2 1 2 1
 def componentSum (f : P) : ℤ := coeff (e 2 2 1 1) f + coeff (e 1 0 2 3) f
 
 theorem componentSum_gen (p : P) (i : Fin 3) : componentSum (p * generator i) = 0 := by
-  fin_cases i
-  · change componentSum (p * (m 0 0 3 0 - m 0 1 2 0)) = 0
-    simp only [componentSum, m, mul_sub, coeff_sub, coeff_mul_monomial', mul_one,
-      if_neg (show ¬ e 0 0 3 0 ≤ e 2 2 1 1 by intro h; have hi := h (2 : Fin 4); norm_num [e, Finsupp.single_apply, Fin.ext_iff] at hi),
-      if_neg (show ¬ e 0 1 2 0 ≤ e 2 2 1 1 by intro h; have hi := h (2 : Fin 4); norm_num [e, Finsupp.single_apply, Fin.ext_iff] at hi),
-      if_neg (show ¬ e 0 0 3 0 ≤ e 1 0 2 3 by intro h; have hi := h (2 : Fin 4); norm_num [e, Finsupp.single_apply, Fin.ext_iff] at hi),
-      if_neg (show ¬ e 0 1 2 0 ≤ e 1 0 2 3 by intro h; have hi := h (1 : Fin 4); norm_num [e, Finsupp.single_apply, Fin.ext_iff] at hi), sub_zero, add_zero, Int.reduceSub, Int.reduceAdd]
-  · change componentSum (p * (m 0 0 3 0 - m 3 0 0 0)) = 0
-    simp only [componentSum, m, mul_sub, coeff_sub, coeff_mul_monomial', mul_one,
-      if_neg (show ¬ e 0 0 3 0 ≤ e 2 2 1 1 by intro h; have hi := h (2 : Fin 4); norm_num [e, Finsupp.single_apply, Fin.ext_iff] at hi),
-      if_neg (show ¬ e 3 0 0 0 ≤ e 2 2 1 1 by intro h; have hi := h (0 : Fin 4); norm_num [e, Finsupp.single_apply, Fin.ext_iff] at hi),
-      if_neg (show ¬ e 0 0 3 0 ≤ e 1 0 2 3 by intro h; have hi := h (2 : Fin 4); norm_num [e, Finsupp.single_apply, Fin.ext_iff] at hi),
-      if_neg (show ¬ e 3 0 0 0 ≤ e 1 0 2 3 by intro h; have hi := h (0 : Fin 4); norm_num [e, Finsupp.single_apply, Fin.ext_iff] at hi), sub_zero, add_zero, Int.reduceSub, Int.reduceAdd]
-  · change componentSum (p * (m 0 0 1 2 - m 1 2 0 0)) = 0
-    simp only [componentSum, m, mul_sub, coeff_sub, coeff_mul_monomial', mul_one,
-      if_neg (show ¬ e 0 0 1 2 ≤ e 2 2 1 1 by intro h; have hi := h (3 : Fin 4); norm_num [e, Finsupp.single_apply, Fin.ext_iff] at hi),
-      if_pos (show e 1 2 0 0 ≤ e 2 2 1 1 by intro j; fin_cases j <;> norm_num [e, Finsupp.single_apply, Fin.ext_iff]),
-      if_pos (show e 0 0 1 2 ≤ e 1 0 2 3 by intro j; fin_cases j <;> norm_num [e, Finsupp.single_apply, Fin.ext_iff]),
-      if_neg (show ¬ e 1 2 0 0 ≤ e 1 0 2 3 by intro h; have hi := h (1 : Fin 4); norm_num [e, Finsupp.single_apply, Fin.ext_iff] at hi),
-      show e 2 2 1 1 - e 1 2 0 0 = e 1 0 1 1 by
-        ext j
-        fin_cases j <;> norm_num [e, Finsupp.single_apply, Fin.ext_iff, Finsupp.tsub_apply],
-      show e 1 0 2 3 - e 0 0 1 2 = e 1 0 1 1 by
-        ext j
-        fin_cases j <;> norm_num [e, Finsupp.single_apply, Fin.ext_iff, Finsupp.tsub_apply],
-      zero_sub, sub_zero, neg_add_cancel]
+  fin_cases i <;>
+  simp [componentSum, generator, leftExp, rightExp, m, mul_sub, coeff_sub, coeff_mul_monomial', e,
+    Finsupp.le_def, Fin.forall_fin_succ, Finsupp.single_apply]
+  rw [neg_add_eq_zero]
+  congr 1
+  ext j
+  fin_cases j <;> simp [Finsupp.single_apply, Finsupp.tsub_apply]
 
 theorem componentSum_target : componentSum target = 1 := by
   simp only [componentSum, target, m, coeff_sub, coeff_monomial, if_true,

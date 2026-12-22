@@ -1,206 +1,127 @@
 import FormalConjectures.ErdosProblems.«1010»
 import Mathlib.Combinatorics.SimpleGraph.Extremal.Turan
 
-/-!
-Rademacher's bound by counting triangles relative to a fixed triangle.
-The count of triangles meeting the fixed triangle follows Erdős's 1964 paper
-"On the number of triangles contained in certain graphs".
--/
+/-! Rademacher's bound via triangle-relative edge and triangle counting. -/
 
 open Finset SimpleGraph
-open scoped BigOperators Classical
+open scoped Classical
 
-private theorem mantelBound {V : Type*} [Fintype V] [DecidableEq V] (G : SimpleGraph V)
-    [DecidableRel G.Adj]
-    (h : G.CliqueFree 3) : G.edgeFinset.card ≤ (Fintype.card V) ^ 2 / 4 := by
+private theorem mantel {V : Type*} [Fintype V] [DecidableEq V] (G : SimpleGraph V)
+    [DecidableRel G.Adj] (h : G.CliqueFree 3) : G.edgeFinset.card ≤ Fintype.card V ^ 2 / 4 := by
   have hmod : Fintype.card V % 2 < 2 := Nat.mod_lt _ (by decide)
-  have hbound := h.card_edgeFinset_le (r := 2)
-  norm_num [Nat.choose_eq_zero_of_lt hmod] at hbound
-  exact hbound.trans (Nat.div_le_div_right (Nat.sub_le _ _))
+  have hb := h.card_edgeFinset_le (r := 2)
+  norm_num [Nat.choose_eq_zero_of_lt hmod] at hb
+  exact hb.trans (Nat.div_le_div_right (Nat.sub_le _ _))
 
-private theorem edges_le_mantel_add_triangles {V : Type*} [Fintype V] [DecidableEq V]
+private theorem edges_le_mantel_tri {V : Type*} [Fintype V] [DecidableEq V]
     (G : SimpleGraph V) [DecidableRel G.Adj] :
-    G.edgeFinset.card ≤ (Fintype.card V) ^ 2 / 4 + (G.cliqueFinset 3).card := by
-  -- Delete a chosen edge from each triangle.
-  have hchoose (T : {T // T ∈ G.cliqueFinset 3}) :
-      ∃ a b : V, a ∈ T.val ∧ b ∈ T.val ∧ a ≠ b := by
-    apply Finset.one_lt_card_iff.mp
-    rw [(mem_cliqueFinset_iff.mp T.property).card_eq]
-    decide
-  choose a b ha hb hab using hchoose
-  let removed := (G.cliqueFinset 3).attach.image (fun T => s(a T, b T))
-  let H := G.deleteEdges (↑removed : Set (Sym2 V))
-  have hfree : H.CliqueFree 3 := by
-    intro T hT
-    have hTG := IsNClique.mono (deleteEdges_le (G := G) (↑removed : Set (Sym2 V))) hT
-    let T' : {T // T ∈ G.cliqueFinset 3} := ⟨T, mem_cliqueFinset_iff.mpr hTG⟩
-    have hm : s(a T', b T') ∈ removed :=
-      mem_image.mpr ⟨T', mem_attach _ _, rfl⟩
-    have hadj : H.Adj (a T') (b T') := hT.isClique (ha T') (hb T') (hab T')
-    exact (deleteEdges_adj.mp hadj).2 hm
-  have hremoved : removed.card ≤ (G.cliqueFinset 3).card := by
-    exact card_image_le.trans_eq card_attach
-  have hH : H.edgeFinset.card ≤ (Fintype.card V) ^ 2 / 4 := mantelBound H hfree
-  rw [show H.edgeFinset = G.edgeFinset \ removed from edgeFinset_deleteEdges (G := G) removed] at hH
-  have hpartition : G.edgeFinset.card ≤ (G.edgeFinset \ removed).card + removed.card :=
-    card_le_card_sdiff_add_card
+    G.edgeFinset.card ≤ Fintype.card V ^ 2 / 4 + (G.cliqueFinset 3).card := by
+  have hc (T : {T // T ∈ G.cliqueFinset 3}) : ∃ a b : V, a ∈ T.1 ∧ b ∈ T.1 ∧ a ≠ b :=
+    one_lt_card_iff.1 (by rw [(mem_cliqueFinset_iff.1 T.2).card_eq]; decide)
+  choose a b ha hb hab using hc
+  let R := (G.cliqueFinset 3).attach.image fun T => s(a T, b T)
+  have hf : (G.deleteEdges (R : Set (Sym2 V))).CliqueFree 3 := fun T hT => by
+    let T' : {T // T ∈ G.cliqueFinset 3} := ⟨T, mem_cliqueFinset_iff.2 (hT.mono (deleteEdges_le _))⟩
+    exact (deleteEdges_adj.1 (hT.isClique (ha T') (hb T') (hab T'))).2
+      (mem_image.2 ⟨T', mem_attach _ _, rfl⟩)
+  have hH := mantel _ hf
+  rw [edgeFinset_deleteEdges] at hH
+  have : G.edgeFinset.card ≤ (G.edgeFinset \ R).card + R.card := card_le_card_sdiff_add_card
+  have : R.card ≤ (G.cliqueFinset 3).card := card_image_le.trans_eq card_attach
   omega
-
-private theorem square_quarter_shift (n : ℕ) (hn : 3 ≤ n) :
-    n ^ 2 / 4 + 2 = (n - 3) ^ 2 / 4 + n + n / 2 := by
-  let m := (n - 3) / 2
-  have hnpar : n = 2 * m + 3 ∨ n = 2 * m + 4 := by dsimp [m]; omega
-  rcases hnpar with he | he
-  · have hs : n - 3 = 2 * m := by omega
-    have h₁ : n ^ 2 = 4 * (m ^ 2 + 3 * m + 2) + 1 := by rw [he]; ring
-    have h₂ : (n - 3) ^ 2 = 4 * (m ^ 2) := by rw [hs]; ring
-    rw [h₁, h₂]
-    omega
-  · have hs : n - 3 = 2 * m + 1 := by omega
-    have h₁ : n ^ 2 = 4 * (m ^ 2 + 4 * m + 4) := by rw [he]; ring
-    have h₂ : (n - 3) ^ 2 = 4 * (m ^ 2 + m) + 1 := by rw [hs]; ring
-    rw [h₁, h₂]
-    omega
 
 theorem OMA.solution : type_of% @Erdos1010.erdos_1010.variants.rademacher := by
   intro n G he
-  have hExists : ∃ S, G.IsNClique 3 S := by
-    by_contra! h
-    have hm := mantelBound G h
-    simp only [Fintype.card_fin] at hm
-    omega
-  obtain ⟨S, hS⟩ := hExists
-  let O : Finset (Fin n) := univ \ S
-  have hSCard : S.card = 3 := hS.card_eq
-  have hn : 3 ≤ n := by simpa [hSCard] using (card_le_univ S)
-  have hOCard : O.card = n - 3 := by
-    simp [O, card_sdiff_of_subset (subset_univ S), hSCard]
-  have hOmem (v : Fin n) : v ∈ O ↔ v ∉ S := by simp [O]
+  obtain ⟨S, hS⟩ : ∃ S, G.IsNClique 3 S := by by_contra! h; have := mantel G h; simp at this; omega
+  let O := univ \ S
+  have hSc : S.card = 3 := hS.card_eq
+  have hn : 3 ≤ n := by simpa [hSc] using card_le_univ S
+  have hOc : O.card = n - 3 := by simp [O, card_sdiff_of_subset (subset_univ S), hSc]
   let D (v : Fin n) := S.filter (G.Adj v)
-  have hD (v : Fin n) : D v ⊆ S := filter_subset _ _
-  let edgesWithin (A : Finset (Fin n)) := G.edgeFinset.filter (fun e => e.toFinset ⊆ A)
-  let edgesAcross (v : Fin n) := (D v).image (fun u => s(v, u))
-  let H := G.induce (↑O : Set (Fin n))
-  have hInside : (edgesWithin S).card ≤ 3 := by
-    change (G.edgeFinset.filter (fun e => e.toFinset ⊆ S)).card ≤ 3
+  let ew (A : Finset (Fin n)) := G.edgeFinset.filter fun e => e.toFinset ⊆ A
+  let ea (v : Fin n) := (D v).image (s(v, ·))
+  let H := G.induce (O : Set (Fin n))
+  have hIn : (ew S).card ≤ 3 := by
+    change (G.edgeFinset.filter fun e => e.toFinset ⊆ S).card ≤ 3
     rw [card_filter_edgeFinset_toFinset_subset]
-    have h := card_edgeFinset_le_card_choose_two (G := G.induce (↑S : Set (Fin n)))
-    simpa [Fintype.card_coe, hSCard] using h
-  have hOutside : (edgesWithin O).card = H.edgeFinset.card :=
-    card_filter_edgeFinset_toFinset_subset (G := G) O
-  have hEveryEdge :
-      G.edgeFinset ⊆ edgesWithin S ∪ (edgesWithin O ∪ O.biUnion edgesAcross) := by
-    apply Sym2.ind
-    intro u v huv
-    have hadj : G.Adj u v := by simpa using huv
+    simpa [hSc] using card_edgeFinset_le_card_choose_two (G := G.induce (S : Set (Fin n)))
+  have hOut : (ew O).card = H.edgeFinset.card := card_filter_edgeFinset_toFinset_subset O
+  have hEvery : G.edgeFinset ⊆ ew S ∪ (ew O ∪ O.biUnion ea) := Sym2.ind fun u v huv => by
+    have ha : G.Adj u v := by simpa using huv
     by_cases hu : u ∈ S <;> by_cases hv : v ∈ S
-    · refine mem_union.mpr (.inl (mem_filter.mpr ⟨huv, ?_⟩))
-      simp [Sym2.toFinset_mk_eq, insert_subset_iff, singleton_subset_iff, hu, hv]
-    · apply mem_union.mpr
-      right
-      apply mem_union.mpr
-      right
-      refine mem_biUnion.mpr ⟨v, (hOmem v).mpr hv, mem_image.mpr ⟨u, ?_, Sym2.eq_swap⟩⟩
-      exact mem_filter.mpr ⟨hu, hadj.symm⟩
-    · apply mem_union.mpr
-      right
-      apply mem_union.mpr
-      right
-      refine mem_biUnion.mpr ⟨u, (hOmem u).mpr hu, mem_image.mpr ⟨v, ?_, rfl⟩⟩
-      exact mem_filter.mpr ⟨hv, hadj⟩
-    · refine mem_union.mpr (.inr (mem_union.mpr (.inl (mem_filter.mpr ⟨huv, ?_⟩))))
-      simp [Sym2.toFinset_mk_eq, insert_subset_iff, singleton_subset_iff, hOmem, hu, hv]
-  have hAcrossEdges : (O.biUnion edgesAcross).card ≤ ∑ v ∈ O, (D v).card := by
-    refine card_biUnion_le.trans (sum_le_sum fun v _ => ?_)
-    exact card_image_le
-  have hEdgeCount : G.edgeFinset.card ≤ 3 + H.edgeFinset.card + ∑ v ∈ O, (D v).card := by
-    have h₁ := card_le_card hEveryEdge
-    have h₂ := card_union_le (edgesWithin S) (edgesWithin O ∪ O.biUnion edgesAcross)
-    have h₃ := card_union_le (edgesWithin O) (O.biUnion edgesAcross)
-    omega
-  -- For each vertex outside S, every pair of its neighbors in S gives a triangle.
-  let crossingAt (v : Fin n) := ((D v).powersetCard 2).image (insert v)
-  let crossing := O.biUnion crossingAt
-  have hCrossAt {v : Fin n} {T : Finset (Fin n)} (hT : T ∈ crossingAt v) :
-      ∃ P, P ⊆ D v ∧ P.card = 2 ∧ insert v P = T := by
-    simpa only [crossingAt, mem_image, mem_powersetCard, and_assoc] using hT
-  have hDisjointAt : (↑O : Set (Fin n)).PairwiseDisjoint crossingAt := by
-    intro u hu v hv huv
-    refine disjoint_left.mpr fun T hTu hTv => ?_
-    obtain ⟨P, _, _, hP⟩ := hCrossAt hTu
-    obtain ⟨Q, hQ, _, hQT⟩ := hCrossAt hTv
-    have huT : u ∈ T := hP ▸ mem_insert_self _ _
-    rw [← hQT, mem_insert] at huT
-    exact (hOmem u).mp hu (hD v (hQ (huT.resolve_left huv)))
-  have hCrossCard (v : Fin n) (hv : v ∈ O) :
-      (crossingAt v).card = (D v).card.choose 2 := by
-    have hnot (P : Finset (Fin n)) (hP : P ∈ (D v).powersetCard 2) : v ∉ P :=
-      fun hvP => (hOmem v).mp hv (hD v ((mem_powersetCard.mp hP).1 hvP))
-    change (((D v).powersetCard 2).image (insert v)).card = _
+    · exact mem_union_left _ (mem_filter.2 ⟨huv, by simp [Sym2.toFinset_mk_eq, insert_subset_iff, hu, hv]⟩)
+    · exact mem_union_right _ (mem_union_right _ (mem_biUnion.2
+        ⟨v, mem_sdiff.2 ⟨mem_univ _, hv⟩, mem_image.2 ⟨u, mem_filter.2 ⟨hu, ha.symm⟩, Sym2.eq_swap⟩⟩))
+    · exact mem_union_right _ (mem_union_right _ (mem_biUnion.2
+        ⟨u, mem_sdiff.2 ⟨mem_univ _, hu⟩, mem_image.2 ⟨v, mem_filter.2 ⟨hv, ha⟩, rfl⟩⟩))
+    · exact mem_union_right _ (mem_union_left _ (mem_filter.2
+        ⟨huv, by simp [O, Sym2.toFinset_mk_eq, insert_subset_iff, hu, hv]⟩))
+  have hAc : (O.biUnion ea).card ≤ ∑ v ∈ O, (D v).card :=
+    card_biUnion_le.trans (sum_le_sum fun _ _ => card_image_le)
+  have hE1 := card_le_card hEvery
+  have hE2 := card_union_le (ew S) (ew O ∪ O.biUnion ea)
+  have hE3 := card_union_le (ew O) (O.biUnion ea)
+  let cAt (v : Fin n) := ((D v).powersetCard 2).image (insert v)
+  let cross := O.biUnion cAt
+  have hcAt {v T} (hT : T ∈ cAt v) : ∃ P ⊆ D v, P.card = 2 ∧ insert v P = T := by
+    simpa [cAt, and_assoc] using hT
+  have hDisj : (O : Set (Fin n)).PairwiseDisjoint cAt := fun u hu v hv huv =>
+    disjoint_left.2 fun T hTu hTv => by
+      obtain ⟨_, _, _, rfl⟩ := hcAt hTu
+      obtain ⟨Q, hQ, _, hQT⟩ := hcAt hTv
+      have huT : u ∈ insert v Q := hQT ▸ mem_insert_self _ _
+      exact (mem_sdiff.1 hu).2 (filter_subset _ _ (hQ ((mem_insert.1 huT).resolve_left huv)))
+  have hcCard v (hv : v ∈ O) : (cAt v).card = (D v).card.choose 2 := by
     rw [card_image_of_injOn, card_powersetCard]
     intro P hP Q hQ heq
-    have h := congrArg (fun R : Finset (Fin n) => R.erase v) heq
-    simpa [erase_insert, hnot P hP, hnot Q hQ] using h
-  have hCrossCount : (∑ v ∈ O, (D v).card) ≤ O.card + crossing.card := by
-    change (∑ v ∈ O, (D v).card) ≤ O.card + (O.biUnion crossingAt).card
-    rw [card_biUnion hDisjointAt]
-    calc
-      _ ≤ ∑ v ∈ O, (1 + (crossingAt v).card) := by
-        apply sum_le_sum
-        intro v hv
-        rw [hCrossCard v hv]
-        have hd : (D v).card ≤ 3 := (card_le_card (hD v)).trans_eq hSCard
-        have hsmall (j : ℕ) (hj : j ≤ 3) : j ≤ 1 + j.choose 2 := by
-          interval_cases j <;> decide
-        exact hsmall _ hd
+    have hnv {X} (hX : X ∈ (D v).powersetCard 2) : v ∉ X :=
+      fun h => (mem_sdiff.1 hv).2 (filter_subset _ _ ((mem_powersetCard.1 hX).1 h))
+    simpa [erase_insert, hnv hP, hnv hQ] using congrArg (fun R : Finset (Fin n) => R.erase v) heq
+  have hCrossC : (∑ v ∈ O, (D v).card) ≤ O.card + cross.card := by
+    rw [card_biUnion hDisj]
+    calc _ ≤ ∑ v ∈ O, (1 + (cAt v).card) := sum_le_sum fun v hv => by
+            rw [hcCard v hv]
+            have : (D v).card ≤ 3 := (card_le_card (filter_subset _ _)).trans_eq hSc
+            interval_cases (D v).card <;> decide
       _ = _ := by simp [sum_add_distrib]
-  have hCrossInfo {T : Finset (Fin n)} (hT : T ∈ crossing) :
-      G.IsNClique 3 T ∧ (∃ v ∈ T, v ∉ S) ∧ ∃ v ∈ T, v ∈ S := by
-    obtain ⟨v, hv, hTv⟩ := mem_biUnion.mp hT
-    obtain ⟨P, hP, hpCard, rfl⟩ := hCrossAt hTv
-    have hPS : P ⊆ S := hP.trans (hD v)
-    have hPClique : G.IsNClique 2 P :=
-      ⟨hS.isClique.subset hPS, hpCard⟩
-    obtain ⟨u, hu⟩ : P.Nonempty := card_pos.mp (by omega)
-    exact ⟨hPClique.insert (fun u hu => (mem_filter.mp (hP hu)).2),
-      ⟨v, mem_insert_self _ _, (hOmem v).mp hv⟩, ⟨u, mem_insert_of_mem hu, hPS hu⟩⟩
-  -- Triangles disjoint from S are counted in the induced graph H.
-  let emb : (↑O : Set (Fin n)) ↪ Fin n := Function.Embedding.subtype _
-  let finsetEmb : Finset (↑O : Set (Fin n)) ↪ Finset (Fin n) := ⟨Finset.map emb, map_injective emb⟩
-  let outsideTriangles := (H.cliqueFinset 3).map finsetEmb
-  have hOutInfo {T : Finset (Fin n)} (hT : T ∈ outsideTriangles) :
-      G.IsNClique 3 T ∧ T ⊆ O := by
-    obtain ⟨P, hP, rfl⟩ := mem_map.mp hT
-    refine ⟨(isNClique_induce_iff (G := G) _ _ _).mp (mem_cliqueFinset_iff.mp hP), ?_⟩
-    intro v hv
-    obtain ⟨w, _, rfl⟩ := mem_map.mp (show v ∈ P.map emb from hv)
-    exact w.property
-  have hOutCross : Disjoint outsideTriangles crossing := by
-    refine disjoint_left.mpr fun T hout hcross => ?_
-    obtain ⟨v, hv, hvS⟩ := (hCrossInfo hcross).2.2
-    exact (hOmem v).mp ((hOutInfo hout).2 hv) hvS
-  have hSnot : S ∉ outsideTriangles ∪ crossing := by
-    intro h
-    rcases mem_union.mp h with hout | hcross
-    · obtain ⟨v, hv⟩ : S.Nonempty := card_pos.mp (by omega)
-      exact (hOmem v).mp ((hOutInfo hout).2 hv) hv
-    · obtain ⟨v, hv, hvS⟩ := (hCrossInfo hcross).2.1
-      exact hvS hv
-  have hTriCount :
-      (H.cliqueFinset 3).card + crossing.card + 1 ≤ (G.cliqueFinset 3).card := by
-    have hsub : insert S (outsideTriangles ∪ crossing) ⊆ G.cliqueFinset 3 := by
-      intro T hT
-      apply mem_cliqueFinset_iff.mpr
-      rcases mem_insert.mp hT with rfl | hT
-      · exact hS
-      rcases mem_union.mp hT with hout | hcross
-      · exact (hOutInfo hout).1
-      · exact (hCrossInfo hcross).1
-    have h := card_le_card hsub
-    rw [card_insert_of_notMem hSnot, card_union_of_disjoint hOutCross] at h
-    simpa [outsideTriangles] using h
-  have hH := edges_le_mantel_add_triangles H
-  have hOType : Fintype.card (↑O : Set (Fin n)) = n - 3 := (Fintype.card_coe O).trans hOCard
+  have hCI {T} (hT : T ∈ cross) : G.IsNClique 3 T ∧ (∃ v ∈ T, v ∉ S) ∧ ∃ v ∈ T, v ∈ S := by
+    obtain ⟨v, hv, hTv⟩ := mem_biUnion.1 hT
+    obtain ⟨P, hP, hc, rfl⟩ := hcAt hTv
+    obtain ⟨u, hu⟩ := card_pos.1 (by omega : 0 < P.card)
+    have hPS := hP.trans (filter_subset _ _)
+    exact ⟨IsNClique.insert ⟨hS.isClique.subset hPS, hc⟩ fun _ h => (mem_filter.1 (hP h)).2,
+      ⟨v, mem_insert_self _ _, (mem_sdiff.1 hv).2⟩, ⟨u, mem_insert_of_mem hu, hPS hu⟩⟩
+  let fEmb : Finset (O : Set (Fin n)) ↪ Finset (Fin n) :=
+    ⟨map (Function.Embedding.subtype _), map_injective _⟩
+  let outTri := (H.cliqueFinset 3).map fEmb
+  have hOI {T} (hT : T ∈ outTri) : G.IsNClique 3 T ∧ T ⊆ O := by
+    obtain ⟨P, hP, rfl⟩ := mem_map.1 hT
+    exact ⟨(isNClique_induce_iff _ _ _).1 (mem_cliqueFinset_iff.1 hP),
+      fun v hv => let ⟨w, _, e⟩ := mem_map.1 hv; e ▸ w.2⟩
+  have hOC : Disjoint outTri cross := disjoint_left.2 fun T ho hc =>
+    let ⟨v, hv, hvS⟩ := (hCI hc).2.2; (mem_sdiff.1 ((hOI ho).2 hv)).2 hvS
+  have hSn : S ∉ outTri ∪ cross := fun h => by
+    rcases mem_union.1 h with ho | hc
+    · obtain ⟨v, hv⟩ := card_pos.1 (by omega : 0 < S.card)
+      exact (mem_sdiff.1 ((hOI ho).2 hv)).2 hv
+    · obtain ⟨v, hv, hvS⟩ := (hCI hc).2.1; exact hvS hv
+  have hTri : (H.cliqueFinset 3).card + cross.card + 1 ≤ (G.cliqueFinset 3).card := by
+    have hsub : insert S (outTri ∪ cross) ⊆ G.cliqueFinset 3 := fun T hT => mem_cliqueFinset_iff.2 (by
+      rcases mem_insert.1 hT with rfl | hT; exact hS
+      rcases mem_union.1 hT with ho | hc; exacts [(hOI ho).1, (hCI hc).1])
+    have := card_le_card hsub
+    rw [card_insert_of_notMem hSn, card_union_of_disjoint hOC] at this
+    simpa [outTri] using this
+  have hH := edges_le_mantel_tri H
+  have hOType : Fintype.card (↑O : Set (Fin n)) = n - 3 := (Fintype.card_coe O).trans hOc
   rw [hOType] at hH
-  have hshift := square_quarter_shift n hn
+  let m := (n - 3) / 2
+  have hsh : n ^ 2 / 4 + 2 = (n - 3) ^ 2 / 4 + n + n / 2 := by
+    rcases show n = 2 * m + 3 ∨ n = 2 * m + 4 by dsimp [m]; omega with h | h
+    · have h1 : n ^ 2 = 4 * (m ^ 2 + 3 * m + 2) + 1 := by rw [h]; ring
+      have h2 : (n - 3) ^ 2 = 4 * m ^ 2 := by rw [show n - 3 = 2 * m by omega]; ring
+      rw [h1, h2]; omega
+    · have h1 : n ^ 2 = 4 * (m ^ 2 + 4 * m + 4) := by rw [h]; ring
+      have h2 : (n - 3) ^ 2 = 4 * (m ^ 2 + m) + 1 := by rw [show n - 3 = 2 * m + 1 by omega]; ring
+      rw [h1, h2]; omega
   omega

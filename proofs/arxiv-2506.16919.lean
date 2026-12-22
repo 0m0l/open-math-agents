@@ -37,23 +37,14 @@ theorem tri (hc : ∀ a b : S, a * b = b * a) (n : S)
   by_cases a3 : t3 = n
   · exact ⟨t1, t2, h12, h10, h20, e12, by rw [← a3, hc]; exact e13, by rw [← a3, hc]; exact e23,
       a1, a2⟩
+  have k : ∀ s t, n * s = n → s * t = 0 → n * t = 0 := fun s t h h' => by
+    calc n * t = n * s * t := by rw [h]
+      _ = 0 := by rw [mul_assoc, h', mul_zero]
   rcases hn t1 with h | h
   · rcases hn t2 with h' | h'
     · exact ⟨t1, t2, h12, h10, h20, e12, h, h', a1, a2⟩
-    · have h3 : n * t3 = 0 := by
-        calc n * t3 = n * t2 * t3 := by rw [h']
-          _ = n * (t2 * t3) := by rw [mul_assoc]
-          _ = 0 := by rw [e23, mul_zero]
-      exact ⟨t1, t3, h13, h10, h30, e13, h, h3, a1, a3⟩
-  · have h2 : n * t2 = 0 := by
-      calc n * t2 = n * t1 * t2 := by rw [h]
-        _ = n * (t1 * t2) := by rw [mul_assoc]
-        _ = 0 := by rw [e12, mul_zero]
-    have h3 : n * t3 = 0 := by
-      calc n * t3 = n * t1 * t3 := by rw [h]
-        _ = n * (t1 * t3) := by rw [mul_assoc]
-        _ = 0 := by rw [e13, mul_zero]
-    exact ⟨t2, t3, h23, h20, h30, e23, h2, h3, a2, a3⟩
+    · exact ⟨t1, t3, h13, h10, h30, e13, h, k _ _ h' e23, a1, a3⟩
+  · exact ⟨t2, t3, h23, h20, h30, e23, k _ _ h e12, k _ _ h e13, a2, a3⟩
 
 /-- The abstract contradiction. -/
 theorem core (hc : ∀ a b : S, a * b = b * a)
@@ -68,25 +59,23 @@ theorem core (hc : ∀ a b : S, a * b = b * a)
     (hpq : p ≠ q) (hp0 : p ≠ 0) (hq0 : q ≠ 0) (hpq0 : p * q = 0)
     (hnp : n * p = 0) (hnq : n * q = 0) (hpn : p ≠ n) (hqn : q ≠ n) : False := by
   have : Std.Commutative (fun a b : S => a * b) := ⟨hc⟩
-  have hqp0 : q * p = 0 := by rw [hc]; exact hpq0
-  have hpn0 : p * n = 0 := by rw [hc]; exact hnp
-  have hqn0 : q * n = 0 := by rw [hc]; exact hnq
-  have hpm : p ≠ m := by
-    intro h
+  have hqp0 := (hc _ _).trans hpq0
+  have hpn0 := (hc _ _).trans hnp
+  have hqn0 := (hc _ _).trans hnq
+  have gm : ∀ p q : S, p ≠ q → q ≠ 0 → q ≠ n → q * n = 0 → q * p = 0 → p ≠ m := by
+    intro p q hpq hq0 hqn hqn0 hqp0 h
     rcases hnm q hqn0 (by rw [← h]; exact hqp0) with h1 | h1 | h1
     · exact hq0 h1
     · exact hqn h1
     · exact hpq (h.trans h1.symm)
-  have hqm : q ≠ m := by
-    intro h
-    rcases hnm p hpn0 (by rw [← h]; exact hpq0) with h1 | h1 | h1
-    · exact hp0 h1
-    · exact hpn h1
-    · exact hpq (h1.trans h.symm)
+  have hpm := gm p q hpq hq0 hqn hqn0 hqp0
+  have hqm := gm q p hpq.symm hp0 hpn hpn0 hpq0
   -- complements of p and q
   obtain ⟨f, hf0, hfp, hpf, hOf⟩ := hcomp p hp0 ⟨q, hq0, hpq0⟩
   obtain ⟨g, hg0, hgq, hqg, hOg⟩ := hcomp q hq0 ⟨p, hp0, hqp0⟩
-  have hnf : n * f = n := by
+  have gf : ∀ p q f : S, p ≠ q → q ≠ 0 → q ≠ n → q * p = 0 → q * n = 0 → n * p = 0 → p ≠ n →
+      (∀ w, w * p = 0 → w * f = 0 → w = 0 ∨ w = p ∨ w = f) → n * f = n := by
+    intro p q f hpq hq0 hqn hqp0 hqn0 hnp hpn hOf
     rcases hn f with h | h
     · exfalso
       rcases hOf n hnp h with h1 | h1 | h1
@@ -97,17 +86,8 @@ theorem core (hc : ∀ a b : S, a * b = b * a)
         · exact hpq h2.symm
         · exact hqn (h2.trans h1.symm)
     · exact h
-  have hng : n * g = n := by
-    rcases hn g with h | h
-    · exfalso
-      rcases hOg n hnq h with h1 | h1 | h1
-      · exact hn0 h1
-      · exact hqn h1.symm
-      · rcases hOg p hpq0 (by rw [← h1]; exact hpn0) with h2 | h2 | h2
-        · exact hp0 h2
-        · exact hpq h2
-        · exact hpn (h2.trans h1.symm)
-    · exact h
+  have hnf := gf p q f hpq hq0 hqn hqp0 hqn0 hnp hpn hOf
+  have hng := gf q p g hpq.symm hp0 hpn hpq0 hpn0 hnq hqn hOg
   have hpg : p * g ≠ 0 := by
     intro h
     rcases hOg p hpq0 h with h1 | h1 | h1
@@ -117,7 +97,9 @@ theorem core (hc : ∀ a b : S, a * b = b * a)
       rw [hng] at h2
       exact hn0 h2
   -- z kills p and q
-  have hzp : z * p = 0 := by
+  have gz : ∀ p q f : S, p * q = 0 → q ≠ 0 → q ≠ n → q ≠ m → n * p = 0 → q * n = 0 → p * f = 0 →
+      n * f = n → z * p = 0 := by
+    intro p q f hpq0 hq0 hqn hqm hnp hqn0 hpf hnf
     have e1 : z * p * n = 0 := by
       rw [show z * p * n = z * (n * p) by ac_rfl, hnp, mul_zero]
     have e2 : z * p * m = 0 := by
@@ -137,26 +119,8 @@ theorem core (hc : ∀ a b : S, a * b = b * a)
       · exact hq0 h2
       · exact hqn h2
       · exact hqm h2
-  have hzq : z * q = 0 := by
-    have e1 : z * q * n = 0 := by
-      rw [show z * q * n = z * (n * q) by ac_rfl, hnq, mul_zero]
-    have e2 : z * q * m = 0 := by
-      rw [show z * q * m = q * (z * m) by ac_rfl, hzm, mul_zero]
-    rcases hnm (z * q) e1 e2 with h | h | h
-    · exact h
-    · exfalso
-      have h2 : z * q * g = 0 := by
-        rw [show z * q * g = z * (q * g) by ac_rfl, hqg, mul_zero]
-      rw [h, hng] at h2
-      exact hn0 h2
-    · exfalso
-      have e3 : p * (z * q) = 0 := by
-        rw [show p * (z * q) = z * (p * q) by ac_rfl, hpq0, mul_zero]
-      rw [h] at e3
-      rcases hnm p hpn0 e3 with h2 | h2 | h2
-      · exact hp0 h2
-      · exact hpn h2
-      · exact hpm h2
+  have hzp := gz p q f hpq0 hq0 hqn hqm hnp hqn0 hpf hnf
+  have hzq := gz q p g hqp0 hp0 hpn hpm hnq hpn0 hqg hng
   -- y * g = n
   have hyg : y * g = n := by
     by_contra hne
@@ -168,10 +132,10 @@ theorem core (hc : ∀ a b : S, a * b = b * a)
       exact hn0 hzi.symm
     have hin : y * g * n = 0 := by
       rw [show y * g * n = g * (y * n) by ac_rfl, hyn, mul_zero]
-    have hni : n * (y * g) = 0 := by rw [hc]; exact hin
+    have hni := (hc _ _).trans hin
     have hiq : y * g * q = 0 := by
       rw [show y * g * q = y * (q * g) by ac_rfl, hqg, mul_zero]
-    have hqi : q * (y * g) = 0 := by rw [hc]; exact hiq
+    have hqi := (hc _ _).trans hiq
     have hiq' : y * g ≠ q := by
       intro h
       rw [h, hzq] at hzi
@@ -218,18 +182,18 @@ theorem key (hc : ∀ a b : S, a * b = b * a)
     (hXB : X ≠ B) (hBX : B * X = 0) : C ≠ X ∧ C * X = 0 := by
   have : Std.Commutative (fun a b : S => a * b) := ⟨hc⟩
   by_contra hneg
-  have hCA : C * A = 0 := by rw [hc]; exact hAC
-  have hXB0 : X * B = 0 := by rw [hc]; exact hBX
+  have hCA := (hc _ _).trans hAC
+  have hXB0 := (hc _ _).trans hBX
   have hBC : B * C ≠ 0 := by
     intro h
-    rcases hOab C hCA (by rw [hc]; exact h) with h1 | h1 | h1
+    rcases hOab C hCA ((hc _ _).trans h) with h1 | h1 | h1
     · exact hC0 h1
     · exact hAneC h1.symm
     · exact hBneC h1.symm
   have hXC : X * C ≠ 0 := by
     intro h
     apply hneg
-    refine ⟨?_, by rw [hc]; exact h⟩
+    refine ⟨?_, (hc _ _).trans h⟩
     intro e
     apply hBC
     rw [e]
@@ -309,7 +273,7 @@ theorem key (hc : ∀ a b : S, a * b = b * a)
           rw [show X * C * h = C * (X * h) by ac_rfl, hxh, mul_zero]
         rw [hxc, e] at k
         exact hB0 k
-    have hCX : C * X = B := by rw [hc]; exact hxc
+    have hCX := (hc _ _).trans hxc
     have hCB : C * B ≠ 0 := by rw [hc]; exact hBC
     obtain ⟨p, q, hpq, hp0, hq0, hpq0, hnp, hnq, hpn, hqn⟩ :=
       tri hc B hn t1 t2 t3 h10 h20 h30 h12 h13 h23 e12 e13 e23
@@ -325,7 +289,7 @@ theorem adj_iff (hc : ∀ a b : S, a * b = b * a)
   constructor
   · rintro ⟨hne, h | h⟩
     · exact ⟨fun e => hne (Subtype.ext e), h⟩
-    · exact ⟨fun e => hne (Subtype.ext e), by rw [hc]; exact h⟩
+    · exact ⟨fun e => hne (Subtype.ext e), (hc _ _).trans h⟩
   · rintro ⟨hne, h⟩
     exact ⟨fun e => hne (congrArg Subtype.val e), Or.inl h⟩
 
@@ -345,9 +309,9 @@ theorem orth_elim (hc : ∀ a b : S, a * b = b * a)
   apply hno
   refine ⟨⟨w, hw0, (a : S), a.2.1, h1⟩, ?_, ?_⟩
   · rw [adj_iff hc]
-    exact ⟨fun e => hwa e.symm, by rw [hc]; exact h1⟩
+    exact ⟨fun e => hwa e.symm, (hc _ _).trans h1⟩
   · rw [adj_iff hc]
-    exact ⟨fun e => hwb e.symm, by rw [hc]; exact h2⟩
+    exact ⟨fun e => hwb e.symm, (hc _ _).trans h2⟩
 
 /-- The formal statement is true. -/
 theorem main_true : ∀ (S : Type) [SemigroupWithZero S] [Finite S], (∀ a b : S, a * b = b * a) →

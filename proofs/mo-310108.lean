@@ -23,8 +23,8 @@ private theorem finiteTransversal {G Q : Type*} [TopologicalSpace G] [Measurable
     · intro x hx y hy hxy
       rcases hx with hx | hx <;> rcases hy with hy | hy
       · exact hinj i hx hy hxy
-      · exact (hy.2 (show f y ∈ f '' U i from hxy ▸ hSubset hx)).elim
-      · exact (hx.2 (show f x ∈ f '' U i from hxy.symm ▸ hSubset hy)).elim
+      · grind
+      · grind
       · exact hBinj hx.1 hy.1 hxy
     · rw [image_union, image_sdiff_preimage, hBimage, Finset.set_biUnion_insert]
       exact union_sdiff_self
@@ -49,7 +49,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_310108.main := by
   have hcover : (univ : Set (G ⧸ Λ)) ⊆ ⋃ i, π '' U i := by
     intro q _
     obtain ⟨x, rfl⟩ := QuotientGroup.mk_surjective q
-    exact mem_iUnion.mpr ⟨x, mem_image_of_mem π (hcenter x)⟩
+    aesop
   obtain ⟨t, ht⟩ := isCompact_univ.elim_finite_subcover _ (fun i => hπopen _ (hU i)) hcover
   obtain ⟨B, hB, hBinj, hBimage, hInterior⟩ := finiteTransversal hπ hπopen U hU hcenter hinj t
   have hfull : (univ : Set (G ⧸ Λ)) ⊆ π '' B := hBimage ▸ ht
@@ -62,11 +62,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_310108.main := by
   have hquotientMem : x / b ∈ Λ := QuotientGroup.eq_iff_div_mem.mp hbx.symm
   refine ⟨(⟨b, hb⟩, ⟨x / b, hquotientMem⟩), by simp [div_eq_mul_inv, mul_left_comm], ?_⟩
   rintro ⟨⟨c, hc⟩, ⟨d, hd⟩⟩ hcd
-  have hcx : π c = π x := by
-    change QuotientGroup.mk c = QuotientGroup.mk x
-    rw [hcd, QuotientGroup.mk_mul, (QuotientGroup.eq_one_iff d).mpr hd, mul_one]
+  have hcx : π c = π x := by aesop
   have hcb : c = b := hBinj hc hb (hcx.trans hbx.symm)
-  have hfactor : d = x / b := by
-    rw [hcd, ← hcb]
-    simp [div_eq_mul_inv]
-  exact Prod.ext (Subtype.ext hcb) (Subtype.ext hfactor)
+  have hfactor : d = x / b := by simp_all
+  grind

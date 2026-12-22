@@ -1,31 +1,26 @@
 import OMAReductions.R_oeis_a069748_R1_H1_R1
+import Mathlib
 
-/-! Step `oeis-a069748.R1.H1.R1.H1`: no decimal palindrome `k` with `10 ≤ k < 1000` and
-last digit 7 has a palindromic cube.  Write `k = 10 * q + 7` with `1 ≤ q ≤ 99` and check
-the 99 cases by kernel evaluation, split into two chunks. -/
+/-!
+Closes the finite band of palindromic bases ending in 7 from 10 through 999.
+Credits @AaronChapman for the finite-band reduction, @Dugongue for the statement,
+and @i-kacba and @perturbedmuffin for the parent reduction and its source audit.
+The unbounded palindrome classification remains open.
+-/
 
-namespace OMAW_a069748_h1h1
-
-set_option maxRecDepth 100000 in
-theorem chunk_lo : ∀ q : ℕ, 1 ≤ q → q < 50 →
-    OMA.S_oeis_a069748.IsPalindrome10 (10 * q + 7) →
-      ¬ OMA.S_oeis_a069748.IsPalindrome10 ((10 * q + 7) ^ 3) := by
-  intro q h1 h2
-  interval_cases q <;> (unfold OMA.S_oeis_a069748.IsPalindrome10; decide)
+namespace PalindromeSevenSmall
+open OMA.S_oeis_a069748
 
 set_option maxRecDepth 100000 in
-theorem chunk_hi : ∀ q : ℕ, 50 ≤ q → q < 100 →
-    OMA.S_oeis_a069748.IsPalindrome10 (10 * q + 7) →
-      ¬ OMA.S_oeis_a069748.IsPalindrome10 ((10 * q + 7) ^ 3) := by
-  intro q h1 h2
-  interval_cases q <;> (unfold OMA.S_oeis_a069748.IsPalindrome10; decide)
+set_option maxHeartbeats 10000000 in
+private def checked : ∀ k : Fin 1000, 10 ≤ k.val → k.val % 10 = 7 →
+    IsPalindrome10 k.val → ¬ IsPalindrome10 (k.val ^ 3) := by
+  unfold IsPalindrome10
+  decide +kernel
 
-end OMAW_a069748_h1h1
+end PalindromeSevenSmall
 
+open PalindromeSevenSmall in
 theorem OMA.solution : OMA.R_oeis_a069748_R1_H1_R1.H1 := by
-  unfold OMA.R_oeis_a069748_R1_H1_R1.H1
-  intro k d hk10 hk1000 hend _hlen _hcube hpal
-  obtain ⟨q, rfl⟩ : ∃ q : ℕ, k = 10 * q + 7 := ⟨k / 10, by omega⟩
-  rcases lt_or_ge q 50 with hq | hq
-  · exact OMAW_a069748_h1h1.chunk_lo q (by omega) hq hpal
-  · exact OMAW_a069748_h1h1.chunk_hi q hq (by omega) hpal
+  intro k d hk hkhi hend _hlen _hcube hpal
+  exact checked ⟨k, hkhi⟩ hk hend hpal

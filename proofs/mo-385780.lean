@@ -1,298 +1,246 @@
 import OMAStatements.S_mo_385780
 
-/-!
-Proof for `mo-385780`: a ring isomorphic to its opposite without any involution.
-
-We take `R = (ZMod 3)⁵` (elements `(c, x, y, z₁, z₂)`) representing the 5-dimensional
-unital `𝔽₃`-algebra `𝔽₃ · 1 ⊕ span{e₁, e₂} ⊕ span{w₁, w₂}` with `J³ = 0` and
-  `e₁ * e₁ = w₁`, `e₁ * e₂ = 0`, `e₂ * e₁ = w₂`, `e₂ * e₂ = w₁ + w₂`.
-1. The map `φ(c, x, y, z₁, z₂) = (c, y, -x, z₁, z₁ - z₂)` is a ring isomorphism `R ≃+* Rᵐᵒᵖ`
-   (of order 4).
-2. Any involutive anti-automorphism `g` of `R` preserves `J = {r | r³ = 0}` and `W = J²`
-   (spanned by `w₁ = e₁ * e₁` and `w₂ = e₂ * e₁`). Letting `g(e₁) = (0, a, c, *, *)` and
-   `g(e₂) = (0, b, d, *, *)`, the relations `g² = id`, `g(e₂) * g(e₁) = 0`, and
-   `g(e₂) * g(e₂) = g(e₁) * g(e₁) + g(e₁) * g(e₂)` force a system of equations in
-   `(a, b, c, d) ∈ (ZMod 3)⁴` with no solution (checked over all 81 tuples).
--/
-
-namespace OMA_mo_385780
-
-private structure R where
-  c : ZMod 3
+private structure R5 where
+  a : ZMod 3
   x : ZMod 3
   y : ZMod 3
-  z₁ : ZMod 3
-  z₂ : ZMod 3
+  z1 : ZMod 3
+  z2 : ZMod 3
+  deriving DecidableEq
 
-private lemma R.ext {r s : R} (hc : r.c = s.c) (hx : r.x = s.x) (hy : r.y = s.y)
-    (hz1 : r.z₁ = s.z₁) (hz2 : r.z₂ = s.z₂) : r = s := by
-  cases r; cases s; subst hc hx hy hz1 hz2; rfl
+private lemma r5_ext {r s : R5} (ha : r.a = s.a) (hx : r.x = s.x) (hy : r.y = s.y)
+    (hz1 : r.z1 = s.z1) (hz2 : r.z2 = s.z2) : r = s := by
+  cases r; cases s; simp_all
 
-private def addR (r s : R) : R :=
-  ⟨r.c + s.c, r.x + s.x, r.y + s.y, r.z₁ + s.z₁, r.z₂ + s.z₂⟩
+private local instance : Zero R5 := ⟨⟨0, 0, 0, 0, 0⟩⟩
+private local instance : One R5 := ⟨⟨1, 0, 0, 0, 0⟩⟩
+private local instance : Add R5 :=
+  ⟨fun r s => ⟨r.a + s.a, r.x + s.x, r.y + s.y, r.z1 + s.z1, r.z2 + s.z2⟩⟩
+private local instance : Neg R5 :=
+  ⟨fun r => ⟨-r.a, -r.x, -r.y, -r.z1, -r.z2⟩⟩
+private local instance : Mul R5 :=
+  ⟨fun r s =>
+    ⟨r.a * s.a,
+     r.a * s.x + r.x * s.a,
+     r.a * s.y + r.y * s.a,
+     r.a * s.z1 + r.z1 * s.a + r.y * s.x,
+     r.a * s.z2 + r.z2 * s.a + r.x * s.x + r.x * s.y - r.y * s.y⟩⟩
 
-private def negR (r : R) : R :=
-  ⟨-r.c, -r.x, -r.y, -r.z₁, -r.z₂⟩
+@[simp] private lemma r5_zero_a : (0 : R5).a = 0 := rfl
+@[simp] private lemma r5_zero_x : (0 : R5).x = 0 := rfl
+@[simp] private lemma r5_zero_y : (0 : R5).y = 0 := rfl
+@[simp] private lemma r5_zero_z1 : (0 : R5).z1 = 0 := rfl
+@[simp] private lemma r5_zero_z2 : (0 : R5).z2 = 0 := rfl
 
-private def zeroR : R := ⟨0, 0, 0, 0, 0⟩
-private def oneR : R := ⟨1, 0, 0, 0, 0⟩
+@[simp] private lemma r5_one_a : (1 : R5).a = 1 := rfl
+@[simp] private lemma r5_one_x : (1 : R5).x = 0 := rfl
+@[simp] private lemma r5_one_y : (1 : R5).y = 0 := rfl
+@[simp] private lemma r5_one_z1 : (1 : R5).z1 = 0 := rfl
+@[simp] private lemma r5_one_z2 : (1 : R5).z2 = 0 := rfl
 
-private def mulR (r s : R) : R :=
-  ⟨r.c * s.c,
-   r.c * s.x + r.x * s.c,
-   r.c * s.y + r.y * s.c,
-   r.c * s.z₁ + r.z₁ * s.c + (r.x * s.x + r.y * s.y),
-   r.c * s.z₂ + r.z₂ * s.c + (r.y * s.x + r.y * s.y)⟩
+@[simp] private lemma r5_add_a (r s : R5) : (r + s).a = r.a + s.a := rfl
+@[simp] private lemma r5_add_x (r s : R5) : (r + s).x = r.x + s.x := rfl
+@[simp] private lemma r5_add_y (r s : R5) : (r + s).y = r.y + s.y := rfl
+@[simp] private lemma r5_add_z1 (r s : R5) : (r + s).z1 = r.z1 + s.z1 := rfl
+@[simp] private lemma r5_add_z2 (r s : R5) : (r + s).z2 = r.z2 + s.z2 := rfl
 
-private instance : Zero R := ⟨zeroR⟩
-private instance : One R := ⟨oneR⟩
-private instance : Add R := ⟨addR⟩
-private instance : Neg R := ⟨negR⟩
-private instance : Mul R := ⟨mulR⟩
+@[simp] private lemma r5_neg_a (r : R5) : (-r).a = -r.a := rfl
+@[simp] private lemma r5_neg_x (r : R5) : (-r).x = -r.x := rfl
+@[simp] private lemma r5_neg_y (r : R5) : (-r).y = -r.y := rfl
+@[simp] private lemma r5_neg_z1 (r : R5) : (-r).z1 = -r.z1 := rfl
+@[simp] private lemma r5_neg_z2 (r : R5) : (-r).z2 = -r.z2 := rfl
 
-private instance instRingR : Ring R where
-  add := addR
-  add_assoc a b c := by apply R.ext <;> exact add_assoc _ _ _
-  zero := zeroR
-  zero_add a := by apply R.ext <;> exact zero_add _
-  add_zero a := by apply R.ext <;> exact add_zero _
+@[simp] private lemma r5_mul_a (r s : R5) : (r * s).a = r.a * s.a := rfl
+@[simp] private lemma r5_mul_x (r s : R5) : (r * s).x = r.a * s.x + r.x * s.a := rfl
+@[simp] private lemma r5_mul_y (r s : R5) : (r * s).y = r.a * s.y + r.y * s.a := rfl
+@[simp] private lemma r5_mul_z1 (r s : R5) :
+    (r * s).z1 = r.a * s.z1 + r.z1 * s.a + r.y * s.x := rfl
+@[simp] private lemma r5_mul_z2 (r s : R5) :
+    (r * s).z2 = r.a * s.z2 + r.z2 * s.a + r.x * s.x + r.x * s.y - r.y * s.y := rfl
+
+private local instance r5Ring : Ring R5 where
+  add_assoc r s t := by apply r5_ext <;> simp <;> ring
+  zero_add r := by apply r5_ext <;> simp
+  add_zero r := by apply r5_ext <;> simp
+  add_comm r s := by apply r5_ext <;> simp <;> ring
+  neg_add_cancel r := by apply r5_ext <;> simp
   nsmul := nsmulRec
-  neg := negR
   zsmul := zsmulRec
-  neg_add_cancel a := by apply R.ext <;> exact neg_add_cancel _
-  add_comm a b := by apply R.ext <;> exact add_comm _ _
-  mul := mulR
-  left_distrib a b c := by
-    apply R.ext
-    · change (mulR a (addR b c)).c = (addR (mulR a b) (mulR a c)).c; simp only [mulR, addR]; ring
-    · change (mulR a (addR b c)).x = (addR (mulR a b) (mulR a c)).x; simp only [mulR, addR]; ring
-    · change (mulR a (addR b c)).y = (addR (mulR a b) (mulR a c)).y; simp only [mulR, addR]; ring
-    · change (mulR a (addR b c)).z₁ = (addR (mulR a b) (mulR a c)).z₁; simp only [mulR, addR]; ring
-    · change (mulR a (addR b c)).z₂ = (addR (mulR a b) (mulR a c)).z₂; simp only [mulR, addR]; ring
-  right_distrib a b c := by
-    apply R.ext
-    · change (mulR (addR a b) c).c = (addR (mulR a c) (mulR b c)).c; simp only [mulR, addR]; ring
-    · change (mulR (addR a b) c).x = (addR (mulR a c) (mulR b c)).x; simp only [mulR, addR]; ring
-    · change (mulR (addR a b) c).y = (addR (mulR a c) (mulR b c)).y; simp only [mulR, addR]; ring
-    · change (mulR (addR a b) c).z₁ = (addR (mulR a c) (mulR b c)).z₁; simp only [mulR, addR]; ring
-    · change (mulR (addR a b) c).z₂ = (addR (mulR a c) (mulR b c)).z₂; simp only [mulR, addR]; ring
-  zero_mul a := by
-    apply R.ext
-    · change (mulR zeroR a).c = zeroR.c; simp [mulR, zeroR]
-    · change (mulR zeroR a).x = zeroR.x; simp [mulR, zeroR]
-    · change (mulR zeroR a).y = zeroR.y; simp [mulR, zeroR]
-    · change (mulR zeroR a).z₁ = zeroR.z₁; simp [mulR, zeroR]
-    · change (mulR zeroR a).z₂ = zeroR.z₂; simp [mulR, zeroR]
-  mul_zero a := by
-    apply R.ext
-    · change (mulR a zeroR).c = zeroR.c; simp [mulR, zeroR]
-    · change (mulR a zeroR).x = zeroR.x; simp [mulR, zeroR]
-    · change (mulR a zeroR).y = zeroR.y; simp [mulR, zeroR]
-    · change (mulR a zeroR).z₁ = zeroR.z₁; simp [mulR, zeroR]
-    · change (mulR a zeroR).z₂ = zeroR.z₂; simp [mulR, zeroR]
-  mul_assoc a b c := by
-    apply R.ext
-    · change (mulR (mulR a b) c).c = (mulR a (mulR b c)).c; simp only [mulR]; ring
-    · change (mulR (mulR a b) c).x = (mulR a (mulR b c)).x; simp only [mulR]; ring
-    · change (mulR (mulR a b) c).y = (mulR a (mulR b c)).y; simp only [mulR]; ring
-    · change (mulR (mulR a b) c).z₁ = (mulR a (mulR b c)).z₁; simp only [mulR]; ring
-    · change (mulR (mulR a b) c).z₂ = (mulR a (mulR b c)).z₂; simp only [mulR]; ring
-  one := oneR
-  one_mul a := by
-    apply R.ext
-    · change (mulR oneR a).c = a.c; simp [mulR, oneR]
-    · change (mulR oneR a).x = a.x; simp [mulR, oneR]
-    · change (mulR oneR a).y = a.y; simp [mulR, oneR]
-    · change (mulR oneR a).z₁ = a.z₁; simp [mulR, oneR]
-    · change (mulR oneR a).z₂ = a.z₂; simp [mulR, oneR]
-  mul_one a := by
-    apply R.ext
-    · change (mulR a oneR).c = a.c; simp [mulR, oneR]
-    · change (mulR a oneR).x = a.x; simp [mulR, oneR]
-    · change (mulR a oneR).y = a.y; simp [mulR, oneR]
-    · change (mulR a oneR).z₁ = a.z₁; simp [mulR, oneR]
-    · change (mulR a oneR).z₂ = a.z₂; simp [mulR, oneR]
+  mul_assoc r s t := by apply r5_ext <;> simp <;> ring
+  one_mul r := by apply r5_ext <;> simp
+  mul_one r := by apply r5_ext <;> simp
+  left_distrib r s t := by apply r5_ext <;> simp <;> ring
+  right_distrib r s t := by apply r5_ext <;> simp <;> ring
+  zero_mul r := by apply r5_ext <;> simp
+  mul_zero r := by apply r5_ext <;> simp
 
-private def phiFun (r : R) : R := ⟨r.c, r.y, -r.x, r.z₁, r.z₁ - r.z₂⟩
-private def phiInv (r : R) : R := ⟨r.c, -r.y, r.x, r.z₁, r.z₁ - r.z₂⟩
+private lemma no_inv_f3 :
+    ∀ a b c d : ZMod 3,
+      let b00 := c * b
+      let b10 := a * b + a * d - c * d
+      let b01 := c * a
+      let b11 := a * a + a * c - c * c
+      a * a + c * b = 1 →
+      a * c + c * d = 0 →
+      b * a + d * b = 0 →
+      b * c + d * d = 1 →
+      d * a = b01 →
+      b * a + b * c - d * c = b11 →
+      d * b = -b01 →
+      b * b + b * d - d * d = -b11 →
+      b00 * b00 + b10 * b01 = 1 →
+      b00 * b10 + b10 * b11 = 0 →
+      b01 * b00 + b11 * b01 = 0 →
+      b01 * b10 + b11 * b11 = 1 →
+      False := by
+  intro a b c d
+  dsimp only
+  have hz3 : ∀ t : ZMod 3, t = 0 ∨ t = 1 ∨ t = 2 := by decide
+  rcases hz3 a with rfl | rfl | rfl <;>
+    rcases hz3 b with rfl | rfl | rfl <;>
+    rcases hz3 c with rfl | rfl | rfl <;>
+    rcases hz3 d with rfl | rfl | rfl <;>
+    decide
 
-private def antiIso : R ≃+* Rᵐᵒᵖ where
-  toFun r := MulOpposite.op (phiFun r)
-  invFun r := phiInv (MulOpposite.unop r)
-  left_inv r := by
-    simp only [MulOpposite.unop_op]
-    apply R.ext <;> simp [phiFun, phiInv]
-  right_inv r := by
-    refine MulOpposite.unop_injective ?_
-    simp only [MulOpposite.unop_op]
-    apply R.ext <;> simp [phiFun, phiInv]
-  map_mul' r s := by
-    rw [← MulOpposite.op_mul]
-    congr 1
-    change phiFun (mulR r s) = mulR (phiFun s) (phiFun r)
-    apply R.ext <;> simp [phiFun, mulR] <;> ring
-  map_add' r s := by
-    rw [← MulOpposite.op_add]
-    congr 1
-    change phiFun (addR r s) = addR (phiFun r) (phiFun s)
-    apply R.ext <;> simp [phiFun, addR] <;> ring
-
-private def e₁ : R := ⟨0, 1, 0, 0, 0⟩
-private def e₂ : R := ⟨0, 0, 1, 0, 0⟩
-private def w₁ : R := ⟨0, 0, 0, 1, 0⟩
-private def w₂ : R := ⟨0, 0, 0, 0, 1⟩
-
-private def smul3 (k : ZMod 3) (r : R) : R :=
-  ⟨k * r.c, k * r.x, k * r.y, k * r.z₁, k * r.z₂⟩
-
-private lemma map_smul3 (g : R → R) (h0 : g 0 = 0) (hadd : ∀ r s, g (r + s) = g r + g s)
-    (k : ZMod 3) (r : R) : g (smul3 k r) = smul3 k (g r) := by
-  have hk : k = 0 ∨ k = 1 ∨ k = 2 := by revert k; decide
-  rcases hk with rfl | rfl | rfl
-  · have h1 : smul3 0 r = 0 := by apply R.ext <;> (simp [smul3]; rfl)
-    have h2 : smul3 0 (g r) = 0 := by apply R.ext <;> (simp [smul3]; rfl)
-    rw [h1, h2, h0]
-  · have h1 : smul3 1 r = r := by apply R.ext <;> simp [smul3]
-    have h2 : smul3 1 (g r) = g r := by apply R.ext <;> simp [smul3]
-    rw [h1, h2]
-  · have h1 : smul3 2 r = r + r := by
-      apply R.ext <;> change (2 : ZMod 3) * _ = _ + _ <;> ring
-    have h2 : smul3 2 (g r) = g r + g r := by
-      apply R.ext <;> change (2 : ZMod 3) * _ = _ + _ <;> ring
-    rw [h1, h2, hadd]
-
-private lemma cube_c (r : R) : (r ^ 3).c = r.c ^ 3 := by
-  have h : r ^ 3 = r * r * r := by rw [pow_succ, pow_succ, pow_one]
-  rw [h]
-  change (mulR (mulR r r) r).c = r.c ^ 3
-  simp only [mulR]
-  ring
-
-private lemma c_eq_zero_of_cube_zero {r : R} (h : r ^ 3 = 0) : r.c = 0 := by
-  have hc : r.c ^ 3 = 0 := by
-    rw [← cube_c r, h]
-    rfl
-  generalize r.c = k at hc
-  revert k hc
+private lemma zmod3_cube (t : ZMod 3) : t ^ 3 = t := by
+  revert t
   decide
 
-private lemma no_involution_tuples (a b c d : ZMod 3)
-    (h1 : b * a + d * c = 0) (h2 : d * a + d * c = 0)
-    (h3 : b * b + d * d = (a * a + c * c) + (a * b + c * d))
-    (h4 : d * b + d * d = (c * a + c * c) + (c * b + c * d))
-    (h5 : a * a + c * b = 1) (h6 : a * c + c * d = 0)
-    (h7 : b * a + d * b = 0) (h8 : b * c + d * d = 1) : False := by
-  revert a b c d
-  decide
-
-private lemma no_involution :
-    ¬ ∃ f : R ≃+* Rᵐᵒᵖ, Function.Involutive (fun x : R => MulOpposite.unop (f x)) := by
-  rintro ⟨f, hinv⟩
-  let g : R → R := fun r => MulOpposite.unop (f r)
-  have hg0 : g 0 = 0 := by simp [g]
-  have hg_add : ∀ r s, g (r + s) = g r + g s := fun r s => by
-    simp [g, map_add]
-  have hg_mul : ∀ r s, g (r * s) = g s * g r := fun r s => by
-    simp [g, map_mul]
-  have hg_smul : ∀ k r, g (smul3 k r) = smul3 k (g r) := map_smul3 g hg0 hg_add
-  have hg_cube : ∀ r, g (r ^ 3) = (g r) ^ 3 := fun r => by
-    have h1 : r ^ 3 = r * r * r := by rw [pow_succ, pow_succ, pow_one]
-    have h2 : (g r) ^ 3 = g r * g r * g r := by rw [pow_succ, pow_succ, pow_one]
-    rw [h1, h2, hg_mul, hg_mul, mul_assoc]
-  have he1_cube : e₁ ^ 3 = 0 := by
-    have h : e₁ ^ 3 = e₁ * e₁ * e₁ := by rw [pow_succ, pow_succ, pow_one]
-    rw [h]
-    apply R.ext <;> rfl
-  have he2_cube : e₂ ^ 3 = 0 := by
-    have h : e₂ ^ 3 = e₂ * e₂ * e₂ := by rw [pow_succ, pow_succ, pow_one]
-    rw [h]
-    apply R.ext <;> rfl
-  have hge1_c : (g e₁).c = 0 := c_eq_zero_of_cube_zero (by rw [← hg_cube, he1_cube, hg0])
-  have hge2_c : (g e₂).c = 0 := c_eq_zero_of_cube_zero (by rw [← hg_cube, he2_cube, hg0])
-  set a : ZMod 3 := (g e₁).x
-  set c : ZMod 3 := (g e₁).y
-  set b : ZMod 3 := (g e₂).x
-  set d : ZMod 3 := (g e₂).y
-  -- Relations on products of e₁, e₂
-  have he1e1 : e₁ * e₁ = w₁ := by apply R.ext <;> rfl
-  have he1e2 : e₁ * e₂ = 0 := by apply R.ext <;> rfl
-  have he2e1 : e₂ * e₁ = w₂ := by apply R.ext <;> rfl
-  have he2e2 : e₂ * e₂ = w₁ + w₂ := by apply R.ext <;> rfl
-  -- g w₁ and g w₂ have x = y = 0
-  have hgw1 : g w₁ = g e₁ * g e₁ := by rw [← he1e1, hg_mul]
-  have hgw2 : g w₂ = g e₁ * g e₂ := by rw [← he2e1, hg_mul]
-  have hgw1_x : (g w₁).x = 0 := by rw [hgw1]; change (mulR (g e₁) (g e₁)).x = 0; simp [mulR, hge1_c]
-  have hgw1_y : (g w₁).y = 0 := by rw [hgw1]; change (mulR (g e₁) (g e₁)).y = 0; simp [mulR, hge1_c]
-  have hgw2_x : (g w₂).x = 0 := by rw [hgw2]; change (mulR (g e₁) (g e₂)).x = 0; simp [mulR, hge1_c, hge2_c]
-  have hgw2_y : (g w₂).y = 0 := by rw [hgw2]; change (mulR (g e₁) (g e₂)).y = 0; simp [mulR, hge1_c, hge2_c]
-  -- Product equations
-  have hprod0 : g e₂ * g e₁ = 0 := by rw [← hg_mul, he1e2, hg0]
-  have h1 : b * a + d * c = 0 := by
-    have := congrArg R.z₁ hprod0
-    change (mulR (g e₂) (g e₁)).z₁ = 0 at this
-    simpa [mulR, hge1_c, hge2_c, a, b, c, d] using this
-  have h2 : d * a + d * c = 0 := by
-    have := congrArg R.z₂ hprod0
-    change (mulR (g e₂) (g e₁)).z₂ = 0 at this
-    simpa [mulR, hge1_c, hge2_c, a, b, c, d] using this
-  have hprod2 : g e₂ * g e₂ = g e₁ * g e₁ + g e₁ * g e₂ := by
-    rw [← hg_mul, he2e2, hg_add, hgw1, hgw2]
-  have h3 : b * b + d * d = (a * a + c * c) + (a * b + c * d) := by
-    have := congrArg R.z₁ hprod2
-    change (mulR (g e₂) (g e₂)).z₁ = (addR (mulR (g e₁) (g e₁)) (mulR (g e₁) (g e₂))).z₁ at this
-    simpa [mulR, addR, hge1_c, hge2_c, a, b, c, d] using this
-  have h4 : d * b + d * d = (c * a + c * c) + (c * b + c * d) := by
-    have := congrArg R.z₂ hprod2
-    change (mulR (g e₂) (g e₂)).z₂ = (addR (mulR (g e₁) (g e₁)) (mulR (g e₁) (g e₂))).z₂ at this
-    simpa [mulR, addR, hge1_c, hge2_c, a, b, c, d] using this
-  -- Involution equations g(g(e₁)) = e₁ and g(g(e₂)) = e₂
-  have hdecomp1 : g e₁ = smul3 a e₁ + smul3 c e₂ + smul3 (g e₁).z₁ w₁ + smul3 (g e₁).z₂ w₂ := by
-    apply R.ext
-    · change (g e₁).c = (addR (addR (addR (smul3 a e₁) (smul3 c e₂)) (smul3 (g e₁).z₁ w₁)) (smul3 (g e₁).z₂ w₂)).c
-      rw [hge1_c]; simp [addR, smul3, e₁, e₂, w₁, w₂]
-    · change (g e₁).x = (addR (addR (addR (smul3 a e₁) (smul3 c e₂)) (smul3 (g e₁).z₁ w₁)) (smul3 (g e₁).z₂ w₂)).x
-      simp [addR, smul3, e₁, e₂, w₁, w₂, a]
-    · change (g e₁).y = (addR (addR (addR (smul3 a e₁) (smul3 c e₂)) (smul3 (g e₁).z₁ w₁)) (smul3 (g e₁).z₂ w₂)).y
-      simp [addR, smul3, e₁, e₂, w₁, w₂, c]
-    · change (g e₁).z₁ = (addR (addR (addR (smul3 a e₁) (smul3 c e₂)) (smul3 (g e₁).z₁ w₁)) (smul3 (g e₁).z₂ w₂)).z₁
-      simp [addR, smul3, e₁, e₂, w₁, w₂]
-    · change (g e₁).z₂ = (addR (addR (addR (smul3 a e₁) (smul3 c e₂)) (smul3 (g e₁).z₁ w₁)) (smul3 (g e₁).z₂ w₂)).z₂
-      simp [addR, smul3, e₁, e₂, w₁, w₂]
-  have hdecomp2 : g e₂ = smul3 b e₁ + smul3 d e₂ + smul3 (g e₂).z₁ w₁ + smul3 (g e₂).z₂ w₂ := by
-    apply R.ext
-    · change (g e₂).c = (addR (addR (addR (smul3 b e₁) (smul3 d e₂)) (smul3 (g e₂).z₁ w₁)) (smul3 (g e₂).z₂ w₂)).c
-      rw [hge2_c]; simp [addR, smul3, e₁, e₂, w₁, w₂]
-    · change (g e₂).x = (addR (addR (addR (smul3 b e₁) (smul3 d e₂)) (smul3 (g e₂).z₁ w₁)) (smul3 (g e₂).z₂ w₂)).x
-      simp [addR, smul3, e₁, e₂, w₁, w₂, b]
-    · change (g e₂).y = (addR (addR (addR (smul3 b e₁) (smul3 d e₂)) (smul3 (g e₂).z₁ w₁)) (smul3 (g e₂).z₂ w₂)).y
-      simp [addR, smul3, e₁, e₂, w₁, w₂, d]
-    · change (g e₂).z₁ = (addR (addR (addR (smul3 b e₁) (smul3 d e₂)) (smul3 (g e₂).z₁ w₁)) (smul3 (g e₂).z₂ w₂)).z₁
-      simp [addR, smul3, e₁, e₂, w₁, w₂]
-    · change (g e₂).z₂ = (addR (addR (addR (smul3 b e₁) (smul3 d e₂)) (smul3 (g e₂).z₁ w₁)) (smul3 (g e₂).z₂ w₂)).z₂
-      simp [addR, smul3, e₁, e₂, w₁, w₂]
-  have hgg1 : g (g e₁) = e₁ := hinv e₁
-  have hgg2 : g (g e₂) = e₂ := hinv e₂
-  rw [hdecomp1, hg_add, hg_add, hg_add, hg_smul, hg_smul, hg_smul, hg_smul] at hgg1
-  rw [hdecomp2, hg_add, hg_add, hg_add, hg_smul, hg_smul, hg_smul, hg_smul] at hgg2
-  have h5 : a * a + c * b = 1 := by
-    have := congrArg R.x hgg1
-    change (addR (addR (addR (smul3 a (g e₁)) (smul3 c (g e₂))) (smul3 (g e₁).z₁ (g w₁))) (smul3 (g e₁).z₂ (g w₂))).x = 1 at this
-    simpa [addR, smul3, hgw1_x, hgw2_x, a, b] using this
-  have h6 : a * c + c * d = 0 := by
-    have := congrArg R.y hgg1
-    change (addR (addR (addR (smul3 a (g e₁)) (smul3 c (g e₂))) (smul3 (g e₁).z₁ (g w₁))) (smul3 (g e₁).z₂ (g w₂))).y = 0 at this
-    simpa [addR, smul3, hgw1_y, hgw2_y, c, d] using this
-  have h7 : b * a + d * b = 0 := by
-    have := congrArg R.x hgg2
-    change (addR (addR (addR (smul3 b (g e₁)) (smul3 d (g e₂))) (smul3 (g e₂).z₁ (g w₁))) (smul3 (g e₂).z₂ (g w₂))).x = 0 at this
-    simpa [addR, smul3, hgw1_x, hgw2_x, a, b] using this
-  have h8 : b * c + d * d = 1 := by
-    have := congrArg R.y hgg2
-    change (addR (addR (addR (smul3 b (g e₁)) (smul3 d (g e₂))) (smul3 (g e₂).z₁ (g w₁))) (smul3 (g e₂).z₂ (g w₂))).y = 1 at this
-    simpa [addR, smul3, hgw1_y, hgw2_y, c, d] using this
-  exact no_involution_tuples a b c d h1 h2 h3 h4 h5 h6 h7 h8
-
-end OMA_mo_385780
-
-theorem OMA.solution : type_of% @OMA.S_mo_385780.main :=
-  ⟨OMA_mo_385780.R, OMA_mo_385780.instRingR, ⟨OMA_mo_385780.antiIso⟩, OMA_mo_385780.no_involution⟩
+theorem OMA.solution : type_of% @OMA.S_mo_385780.main := by
+  refine ⟨R5, r5Ring, ?_, ?_⟩
+  · refine ⟨{
+      toFun := fun r => MulOpposite.op ⟨r.a, r.y, -r.x, -r.z1, -r.z2⟩
+      invFun := fun r => ⟨r.unop.a, -r.unop.y, r.unop.x, -r.unop.z1, -r.unop.z2⟩
+      left_inv := fun r => by apply r5_ext <;> simp
+      right_inv := fun r => by
+        apply MulOpposite.unop_injective
+        apply r5_ext <;> simp
+      map_add' := fun r s => by
+        apply MulOpposite.unop_injective
+        apply r5_ext <;> simp <;> ring
+      map_mul' := fun r s => by
+        apply MulOpposite.unop_injective
+        apply r5_ext <;> simp <;> ring
+    }⟩
+  · rintro ⟨f, hinv⟩
+    let g : R5 → R5 := fun r => MulOpposite.unop (f r)
+    have hg_add : ∀ r s : R5, g (r + s) = g r + g s := fun r s => by
+      dsimp only [g]; rw [map_add]; rfl
+    have hg_zero : g 0 = 0 := by dsimp only [g]; rw [map_zero]; rfl
+    have hg_neg : ∀ r : R5, g (-r) = -g r := fun r => by
+      dsimp only [g]; rw [map_neg]; rfl
+    have hg_mul : ∀ r s : R5, g (r * s) = g s * g r := fun r s => by
+      dsimp only [g]; rw [map_mul]; rfl
+    have hg_inv : ∀ r : R5, g (g r) = r := hinv
+    have hg_zsmul : ∀ (c : ZMod 3) (r : R5),
+        g ⟨c * r.a, c * r.x, c * r.y, c * r.z1, c * r.z2⟩ =
+        ⟨c * (g r).a, c * (g r).x, c * (g r).y, c * (g r).z1, c * (g r).z2⟩ := by
+      intro c r
+      have hc : c = 0 ∨ c = 1 ∨ c = 2 := by revert c; decide
+      rcases hc with rfl | rfl | rfl
+      · have h0 : (⟨0 * r.a, 0 * r.x, 0 * r.y, 0 * r.z1, 0 * r.z2⟩ : R5) = 0 := by apply r5_ext <;> simp
+        rw [h0, hg_zero]
+        apply r5_ext <;> simp
+      · have h1 : (⟨1 * r.a, 1 * r.x, 1 * r.y, 1 * r.z1, 1 * r.z2⟩ : R5) = r := by apply r5_ext <;> simp
+        rw [h1]
+        apply r5_ext <;> simp
+      · have h2 : (⟨2 * r.a, 2 * r.x, 2 * r.y, 2 * r.z1, 2 * r.z2⟩ : R5) = r + r := by
+          apply r5_ext <;> simp <;> ring
+        rw [h2, hg_add]
+        apply r5_ext <;> simp <;> ring
+    have hcube_a : ∀ r : R5, (r * r * r).a = r.a := fun r => by
+      simp only [r5_mul_a]
+      have := zmod3_cube r.a
+      linear_combination this
+    have hcube_zero : ∀ r : R5, r.a = 0 → r * r * r = 0 := fun r hr => by
+      apply r5_ext <;> simp [hr]
+    have hg_nil : ∀ r : R5, r.a = 0 → (g r).a = 0 := fun r hr => by
+      have h1 : g (r * r * r) = 0 := by rw [hcube_zero r hr, hg_zero]
+      have h2 : g (r * r * r) = g r * g r * g r := by rw [hg_mul, hg_mul, mul_assoc]
+      rw [h2] at h1
+      have h3 := congr_arg R5.a h1
+      rw [hcube_a] at h3
+      exact h3
+    let X : R5 := ⟨0, 1, 0, 0, 0⟩
+    let Y : R5 := ⟨0, 0, 1, 0, 0⟩
+    let Z1 : R5 := ⟨0, 0, 0, 1, 0⟩
+    let Z2 : R5 := ⟨0, 0, 0, 0, 1⟩
+    have hYX : Y * X = Z1 := by apply r5_ext <;> simp [X, Y, Z1]
+    have hXX : X * X = Z2 := by apply r5_ext <;> simp [X, Z2]
+    have hXY : X * Y = Z2 := by apply r5_ext <;> simp [X, Y, Z2]
+    have hYY : Y * Y = -Z2 := by apply r5_ext <;> simp [Y, Z2]
+    have hgX_a : (g X).a = 0 := hg_nil X rfl
+    have hgY_a : (g Y).a = 0 := hg_nil Y rfl
+    have hgZ1_eq : g Z1 = g X * g Y := by rw [← hYX, hg_mul]
+    have hgZ2_eq : g Z2 = g X * g X := by rw [← hXX, hg_mul]
+    have hgZ1_a : (g Z1).a = 0 := by rw [hgZ1_eq]; simp [hgX_a]
+    have hgZ1_x : (g Z1).x = 0 := by rw [hgZ1_eq]; simp [hgX_a, hgY_a]
+    have hgZ1_y : (g Z1).y = 0 := by rw [hgZ1_eq]; simp [hgX_a, hgY_a]
+    have hgZ2_a : (g Z2).a = 0 := by rw [hgZ2_eq]; simp [hgX_a]
+    have hgZ2_x : (g Z2).x = 0 := by rw [hgZ2_eq]; simp [hgX_a]
+    have hgZ2_y : (g Z2).y = 0 := by rw [hgZ2_eq]; simp [hgX_a]
+    have hg_decomp : ∀ r : R5, r.a = 0 →
+        g r = ⟨r.x * (g X).a, r.x * (g X).x, r.x * (g X).y, r.x * (g X).z1, r.x * (g X).z2⟩ +
+              ⟨r.y * (g Y).a, r.y * (g Y).x, r.y * (g Y).y, r.y * (g Y).z1, r.y * (g Y).z2⟩ +
+              ⟨r.z1 * (g Z1).a, r.z1 * (g Z1).x, r.z1 * (g Z1).y, r.z1 * (g Z1).z1, r.z1 * (g Z1).z2⟩ +
+              ⟨r.z2 * (g Z2).a, r.z2 * (g Z2).x, r.z2 * (g Z2).y, r.z2 * (g Z2).z1, r.z2 * (g Z2).z2⟩ := by
+      intro r hr
+      have hlin : r =
+          ⟨r.x * X.a, r.x * X.x, r.x * X.y, r.x * X.z1, r.x * X.z2⟩ +
+          ⟨r.y * Y.a, r.y * Y.x, r.y * Y.y, r.y * Y.z1, r.y * Y.z2⟩ +
+          ⟨r.z1 * Z1.a, r.z1 * Z1.x, r.z1 * Z1.y, r.z1 * Z1.z1, r.z1 * Z1.z2⟩ +
+          ⟨r.z2 * Z2.a, r.z2 * Z2.x, r.z2 * Z2.y, r.z2 * Z2.z1, r.z2 * Z2.z2⟩ := by
+        apply r5_ext <;> simp [X, Y, Z1, Z2, hr]
+      conv_lhs => rw [hlin]
+      rw [hg_add, hg_add, hg_add, hg_zsmul, hg_zsmul, hg_zsmul, hg_zsmul]
+    set a := (g X).x
+    set c := (g X).y
+    set b := (g Y).x
+    set d := (g Y).y
+    have hb00 : (g Z1).z1 = c * b := by rw [hgZ1_eq]; simp [hgX_a, hgY_a, c, b]
+    have hb10 : (g Z1).z2 = a * b + a * d - c * d := by
+      rw [hgZ1_eq]; simp [hgX_a, hgY_a, a, b, c, d]
+    have hb01 : (g Z2).z1 = c * a := by rw [hgZ2_eq]; simp [hgX_a, a, c]
+    have hb11 : (g Z2).z2 = a * a + a * c - c * c := by
+      rw [hgZ2_eq]; simp [hgX_a, a, c]
+    have hXY_eq : g Y * g X = g Z2 := by rw [← hg_mul, hXY]
+    have hYY_eq : g Y * g Y = -g Z2 := by rw [← hg_mul, hYY, hg_neg]
+    have h1 : a * a + c * b = 1 := by
+      have h := congr_arg R5.x ((hg_decomp (g X) hgX_a).symm.trans (hg_inv X))
+      simpa [hgZ1_x, hgZ2_x, X, a, b, c] using h
+    have h2 : a * c + c * d = 0 := by
+      have h := congr_arg R5.y ((hg_decomp (g X) hgX_a).symm.trans (hg_inv X))
+      simpa [hgZ1_y, hgZ2_y, X, a, c, d] using h
+    have h3 : b * a + d * b = 0 := by
+      have h := congr_arg R5.x ((hg_decomp (g Y) hgY_a).symm.trans (hg_inv Y))
+      simpa [hgZ1_x, hgZ2_x, Y, a, b, d] using h
+    have h4 : b * c + d * d = 1 := by
+      have h := congr_arg R5.y ((hg_decomp (g Y) hgY_a).symm.trans (hg_inv Y))
+      simpa [hgZ1_y, hgZ2_y, Y, b, c, d] using h
+    have h5 : d * a = c * a := by
+      have h := congr_arg R5.z1 hXY_eq
+      simpa [hgX_a, hgY_a, hb01, a, d] using h
+    have h6 : b * a + b * c - d * c = a * a + a * c - c * c := by
+      have h := congr_arg R5.z2 hXY_eq
+      simpa [hgX_a, hgY_a, hb11, a, b, c, d] using h
+    have h7 : d * b = -(c * a) := by
+      have h := congr_arg R5.z1 hYY_eq
+      simpa [hgY_a, hb01, b, d] using h
+    have h8 : b * b + b * d - d * d = -(a * a + a * c - c * c) := by
+      have h := congr_arg R5.z2 hYY_eq
+      simpa [hgY_a, hb11, b, d] using h
+    have h9 : (c * b) * (c * b) + (a * b + a * d - c * d) * (c * a) = 1 := by
+      have h := congr_arg R5.z1 ((hg_decomp (g Z1) hgZ1_a).symm.trans (hg_inv Z1))
+      simpa [hgZ1_x, hgZ1_y, hb00, hb10, hb01, Z1] using h
+    have h10 : (c * b) * (a * b + a * d - c * d) +
+        (a * b + a * d - c * d) * (a * a + a * c - c * c) = 0 := by
+      have h := congr_arg R5.z2 ((hg_decomp (g Z1) hgZ1_a).symm.trans (hg_inv Z1))
+      simpa [hgZ1_x, hgZ1_y, hb00, hb10, hb11, Z1] using h
+    have h11 : (c * a) * (c * b) + (a * a + a * c - c * c) * (c * a) = 0 := by
+      have h := congr_arg R5.z1 ((hg_decomp (g Z2) hgZ2_a).symm.trans (hg_inv Z2))
+      simpa [hgZ2_x, hgZ2_y, hb00, hb01, hb11, Z2] using h
+    have h12 : (c * a) * (a * b + a * d - c * d) +
+        (a * a + a * c - c * c) * (a * a + a * c - c * c) = 1 := by
+      have h := congr_arg R5.z2 ((hg_decomp (g Z2) hgZ2_a).symm.trans (hg_inv Z2))
+      simpa [hgZ2_x, hgZ2_y, hb10, hb01, hb11, Z2] using h
+    exact no_inv_f3 a b c d h1 h2 h3 h4 h5 h6 h7 h8 h9 h10 h11 h12

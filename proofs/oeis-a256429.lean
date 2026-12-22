@@ -12,15 +12,14 @@ private theorem recurrence (n : ℕ) (hn : 3 < n) :
     a n = 3 * a (n - 1) - 4 * a (n - 2) + 7 * a (n - 3) - 5 * a (n - 4) := by
   by_cases h : n < 8
   · interval_cases n <;> norm_num [a, st, init, step]
-  obtain ⟨k, rfl⟩ : ∃ k, n = k + 8 := ⟨n - 8, by omega⟩
+  obtain ⟨k, rfl⟩ := le_iff_exists_add'.1 (show 8 ≤ n by omega)
   simp [a, st, step]
   linarith [(balances k).1]
 theorem OMA.solution : type_of% @OMA.S_oeis_a256429.main := by
   refine ⟨recurrence, ?_⟩
-  rw [show ((X : PowerSeries ℚ) - 1) * (5*X^3 - 2*X^2 + 2*X - 1) =
-      1 - C (3 : ℚ)*X^1 + C (4 : ℚ)*X^2 - C (7 : ℚ)*X^3 + C (5 : ℚ)*X^4 by simp only [map_ofNat]; ring]
-  rw [show -(3*(X : PowerSeries ℚ)^2 - 3*X - 1) =
-      1 + C (3 : ℚ)*X^1 - C (3 : ℚ)*X^2 by simp only [map_ofNat]; ring]
+  suffices mk a * (1 - C 3*X^1 + C 4*X^2 - C 7*X^3 + C 5*X^4) =
+      1 + C 3*X^1 - C 3*X^2 by
+    convert this using 1 <;> simp only [map_ofNat] <;> ring
   simp only [mul_add, mul_sub, mul_one, mul_left_comm (mk a)]
   ext n
   simp only [map_add, map_sub, coeff_C_mul, coeff_C, coeff_one, coeff_mul_X_pow', coeff_mk]

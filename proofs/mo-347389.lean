@@ -62,14 +62,12 @@ theorem sandwich {X Y A B : Mat n} (hx : orthogonal X) (hy : orthogonal Y)
   have hB : R.transpose*Y=B := by rw [hRt, Matrix.mul_assoc,hy.1,mul_one]
   have e1 : (X.transpose*(A*A)*Y.transpose).trace = G X Y P P := by
     change _ = (P*X*P*Y.transpose).trace
-    rw [Matrix.mul_assoc P X P, hA, ← Matrix.mul_assoc X.transpose]
+    grind
   have e2 : (X.transpose*(A*B)*Y.transpose).trace = ip P R := by
     rw [ip, hRt, ← Matrix.mul_assoc X.transpose,Matrix.mul_assoc]
   have e3 : (X.transpose*(B*B)*Y.transpose).trace = G X Y R R := by
     calc
-      _ = ((X.transpose*R.transpose)*(Y*R.transpose)).trace := by
-        rw [Matrix.mul_assoc X.transpose, Matrix.mul_assoc B B, ← hRt, ← hB]
-        simp only [Matrix.mul_assoc]
+      _ = ((X.transpose*R.transpose)*(Y*R.transpose)).trace := by grind
       _ = ((Y*R.transpose)*(X.transpose*R.transpose)).trace := Matrix.trace_mul_comm _ _
       _ = G X Y R R := by
         rw [← Matrix.trace_transpose]
@@ -134,15 +132,12 @@ theorem lower {X Y A B : Mat n} (hx : orthogonal X) (hy : orthogonal Y)
     rw [hobj]
     change k^2*ip C C ≤ _ at hD
     simp only [ip_sub_l,ip_sub_r,ip_smul_l,ip_smul_r,ipI] at H hD ⊢
-    nlinarith [mul_nonneg (by positivity : 0 ≤ 1+k^2) (sub_nonneg.mpr hD)]
-  have hcoeff : (1+k^2)*2*(1-2/Real.sqrt 5)=4*k^2 := by
-    dsimp [k]
-    field_simp
-    linear_combination (norm := ring_nf) (-2*Real.sqrt 5+4)*hs
+    nlinarith
+  have hcoeff : (1+k^2)*2*(1-2/Real.sqrt 5)=4*k^2 := by grind
   apply le_of_mul_le_mul_left (a := (1+k^2)*2) _ (by positivity)
   calc
     _ = 4*k^2*(n:ℝ) := by rw [← hcoeff]; ring
-    _ ≤ _ := by linarith only [goalbound]
+    _ ≤ _ := by grind
 
 end FrobeniusOpt
 
@@ -153,8 +148,8 @@ theorem OMA.solution : type_of% @OMA.S_mo_347389.main := by
   let b := (1+1/r)/2
   have hs : r^2=5 := Real.sq_sqrt (by norm_num)
   have hn : r≠0 := by dsimp [r]; positivity
-  have eq : a^2-a*b-b^2=0 := by dsimp [a,b]; field_simp [hn]; nlinarith
-  have ev : (a-1)^2+(b-1)^2=1-2/r := by dsimp [a,b]; field_simp [hn]; nlinarith
+  have eq : a^2-a*b-b^2=0 := by grind
+  have ev : (a-1)^2+(b-1)^2=1-2/r := by grind
   have h1 : orthogonal (1 : Mat n) := by simp [orthogonal]
   refine ⟨⟨a • 1,b • 1,1,1,?_,h1,h1,?_⟩,?_⟩
   · simp only [pow_two,Matrix.smul_mul,Matrix.mul_smul,one_mul,smul_smul,← sub_smul]

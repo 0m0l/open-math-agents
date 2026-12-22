@@ -27,7 +27,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_330018.main := by
       · exact absurd (Metric.mem_ball_self hε) hb
       · apply hfin.subset
         intro x hx
-        simp only [Set.mem_compl_iff, Set.mem_preimage, Metric.mem_ball, not_lt]
+        simp
         exact hx
     · intro h
       rw [continuous_def]
@@ -38,7 +38,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_330018.main := by
         obtain ⟨ε, hε, hball⟩ := Metric.isOpen_iff.mp hs (f b) hbs
         apply (h ε hε).subset
         intro x hx
-        simp only [Set.mem_compl_iff, Set.mem_preimage] at hx
+        simp at hx
         show ε ≤ dist (f x) (f b)
         by_contra hlt
         exact hx (hball (Metric.mem_ball.mpr (not_le.mp hlt)))

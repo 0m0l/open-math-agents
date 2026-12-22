@@ -1,4 +1,8 @@
 import OMAReductions.R_oeis_a220949_R1
+set_option maxHeartbeats 50000000 in
+section
+set_option maxRecDepth 20000 in
+section
 
 -- SPDX-License-Identifier: Apache-2.0
 -- Reduction and polynomial definition: open-math-agents main.
@@ -28,22 +32,6 @@ def mul (p : Nat) (f a : List Nat) : List Nat → List Nat
   | [] => zero f.length
   | c :: b => add p (scale p c a) (shift p f (mul p f a b))
 
-def powAux (p : Nat) (f a : List Nat) : Nat → Nat → List Nat
-  | 0, _ => one f.length
-  | fuel + 1, e =>
-    if e = 0 then one f.length
-    else
-      let b := powAux p f a fuel (e / 2)
-      let c := mul p f b b
-      if e % 2 = 0 then c else mul p f a c
-
-def pow (p : Nat) (f a : List Nat) (e : Nat) : List Nat :=
-  powAux p f a (e + 1) e
-
-def powerSeq (p : Nat) (f a b : List Nat) : Nat → List (List Nat)
-  | 0 => []
-  | n + 1 => b :: powerSeq p f a (mul p f b a) n
-
 def addNat : List Nat → List Nat → List Nat
   | [], b => b
   | a, [] => a
@@ -61,16 +49,6 @@ def dot : List Nat → List Nat → Nat
   | [], _ => 0
   | _, [] => 0
   | a :: as, b :: bs => a * b + dot as bs
-
-def matvec (p : Nat) (a : List Nat) (rows : List (List Nat)) : List Nat :=
-  rows.map (fun r => dot a r % p)
-
-def frob (p : Nat) (f a : List Nat) : List (List Nat) :=
-  powerSeq p f (pow p f a p) (one f.length) f.length
-
-def iter (p : Nat) (M : List (List Nat)) (a : List Nat) : Nat → List Nat
-  | 0 => a
-  | n + 1 => lincomb p (iter p M a n) M
 
 def prod (p : Nat) (a : List Nat) : List Nat → List Nat
   | [] => []
@@ -334,8 +312,6 @@ theorem irreducible_of_frobenius_coprime
 
 end A220949Certificate
 
-
-
 namespace A220949Certificate
 
 open Polynomial
@@ -399,11 +375,6 @@ lemma decode_encode (B : ℕ) (hB : 0 < B) (a : List ℕ)
       decode B a.length ((c + B * encode B a) / B) = c :: a
     rw [Nat.add_mul_mod_self_left, Nat.mod_eq_of_lt hc,
       Nat.add_mul_div_left _ _ hB, Nat.div_eq_of_lt hc, Nat.zero_add, ih ht]
-
-lemma length_decode (B n v : ℕ) : (decode B n v).length = n := by
-  induction n generalizing v with
-  | zero => rfl
-  | succ n ih => simp only [decode, List.length_cons, ih]
 
 lemma encode_zero (B n : ℕ) : encode B (List.replicate n 0) = 0 := by
   induction n with
@@ -928,11 +899,6 @@ lemma nat_difference_value {S : Type*} [CommRing S] {p : ℕ} [NeZero p]
   rw [A220949Nat.lift_add, A220949Nat.lift_scale, A220949Nat.cast_pred,
     ev_add, ev_scale, map_neg, map_one, neg_one_mul, sub_eq_add_neg]
 
-lemma getD_length_of_matrixCheck {p n : ℕ} (M : List (List ℕ))
-    (hm : matrixCheck p n M = true) (i : ℕ) (hi : i < M.length) :
-    (M.getD i []).length = n :=
-  (matrixCheck_sound hm (M.getD i []) (getD_mem_of_lt M [] i hi)).1
-
 end A220949Certificate
 
 namespace A220949Certificate
@@ -1136,7 +1102,6 @@ theorem staged_irreducible {n p : ℕ} [Fact p.Prime] (hn : 2 ≤ n)
 
 end A220949Certificate
 
-
 namespace A220949Certificate
 open Polynomial
 open OMA.S_oeis_a220949
@@ -1327,58 +1292,35 @@ def primes : List Nat := [2, 2, 3, 2, 5, 3, 71, 23, 11, 2, 5, 2, 13, 23, 47, 47,
 
 def witness (n : Nat) : Nat := primes.getD (n - 1) 2
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 50000000 in
 noncomputable def chunkData0 : List A220949Data.RawCaseData := eval%
   (List.range 10).map (fun j => A220949Data.buildData (j + 0 + 2) (witness (j + 0 + 2)))
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 50000000 in
 noncomputable def chunkData1 : List A220949Data.RawCaseData := eval%
   (List.range 10).map (fun j => A220949Data.buildData (j + 10 + 2) (witness (j + 10 + 2)))
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 50000000 in
 noncomputable def chunkData2 : List A220949Data.RawCaseData := eval%
   (List.range 10).map (fun j => A220949Data.buildData (j + 20 + 2) (witness (j + 20 + 2)))
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 50000000 in
 noncomputable def chunkData3 : List A220949Data.RawCaseData := eval%
   (List.range 10).map (fun j => A220949Data.buildData (j + 30 + 2) (witness (j + 30 + 2)))
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 50000000 in
 noncomputable def chunkData4 : List A220949Data.RawCaseData := eval%
   (List.range 10).map (fun j => A220949Data.buildData (j + 40 + 2) (witness (j + 40 + 2)))
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 50000000 in
 noncomputable def chunkData5 : List A220949Data.RawCaseData := eval%
   (List.range 10).map (fun j => A220949Data.buildData (j + 50 + 2) (witness (j + 50 + 2)))
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 50000000 in
 noncomputable def chunkData6 : List A220949Data.RawCaseData := eval%
   (List.range 10).map (fun j => A220949Data.buildData (j + 60 + 2) (witness (j + 60 + 2)))
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 50000000 in
 noncomputable def chunkData7 : List A220949Data.RawCaseData := eval%
   (List.range 10).map (fun j => A220949Data.buildData (j + 70 + 2) (witness (j + 70 + 2)))
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 50000000 in
 noncomputable def chunkData8 : List A220949Data.RawCaseData := eval%
   (List.range 10).map (fun j => A220949Data.buildData (j + 80 + 2) (witness (j + 80 + 2)))
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 50000000 in
 noncomputable def chunkData9 : List A220949Data.RawCaseData := eval%
   (List.range 9).map (fun j => A220949Data.buildData (j + 90 + 2) (witness (j + 90 + 2)))
-
-noncomputable def allData : List A220949Data.RawCaseData :=
-  chunkData0 ++ chunkData1 ++ chunkData2 ++ chunkData3 ++ chunkData4 ++ chunkData5 ++ chunkData6 ++ chunkData7 ++ chunkData8 ++ chunkData9
 
 noncomputable def data (n : Nat) : A220949Data.RawCaseData :=
   let k := n - 2
@@ -1456,24 +1398,18 @@ theorem inverseBlock_sound (n : Nat)
   exact A220949BlockCheck.sound (limit := n)
     (b := fun j => inverseStepCheck n (witness n) (V n) (I n) (IQ n) j) h d
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 50000000 in
 noncomputable def hmeta0 : ∀ j : Fin 10,
     metaGoal (j.val + 0 + 2) := by
   intro j
   dsimp only [metaGoal]
   fin_cases j <;> (norm_num only [witness, primes, List.getD_cons_succ, List.getD_cons_zero] <;> decide +kernel)
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 50000000 in
 noncomputable def hpowers0 : ∀ j : Fin 10,
     powersGoal (j.val + 0 + 2) := by
   intro j
   dsimp only [powersGoal]
   fin_cases j <;> (norm_num only [witness, primes, List.getD_cons_succ, List.getD_cons_zero] <;> decide +kernel)
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 50000000 in
 noncomputable def hm0 : ∀ j : Fin 10,
     matrixGoal (j.val + 0 + 2) := by
   intro j
@@ -1481,8 +1417,6 @@ noncomputable def hm0 : ∀ j : Fin 10,
   dsimp only [matrixBlock]
   fin_cases j <;> (norm_num only [witness, primes, List.getD_cons_succ, List.getD_cons_zero] <;> (intro k; fin_cases k <;> decide +kernel))
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 50000000 in
 noncomputable def hv0 : ∀ j : Fin 10,
     orbitGoal (j.val + 0 + 2) := by
   intro j
@@ -1490,8 +1424,6 @@ noncomputable def hv0 : ∀ j : Fin 10,
   dsimp only [orbitBlock]
   fin_cases j <;> (norm_num only [witness, primes, List.getD_cons_succ, List.getD_cons_zero] <;> (intro k; fin_cases k <;> decide +kernel))
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 50000000 in
 noncomputable def hi0 : ∀ j : Fin 10,
     inverseGoal (j.val + 0 + 2) := by
   intro j
@@ -1499,24 +1431,18 @@ noncomputable def hi0 : ∀ j : Fin 10,
   dsimp only [inverseBlock]
   fin_cases j <;> (norm_num only [witness, primes, List.getD_cons_succ, List.getD_cons_zero] <;> (intro k; fin_cases k <;> decide +kernel))
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 50000000 in
 noncomputable def hmeta1 : ∀ j : Fin 10,
     metaGoal (j.val + 10 + 2) := by
   intro j
   dsimp only [metaGoal]
   fin_cases j <;> (norm_num only [witness, primes, List.getD_cons_succ, List.getD_cons_zero] <;> decide +kernel)
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 50000000 in
 noncomputable def hpowers1 : ∀ j : Fin 10,
     powersGoal (j.val + 10 + 2) := by
   intro j
   dsimp only [powersGoal]
   fin_cases j <;> (norm_num only [witness, primes, List.getD_cons_succ, List.getD_cons_zero] <;> decide +kernel)
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 50000000 in
 noncomputable def hm1 : ∀ j : Fin 10,
     matrixGoal (j.val + 10 + 2) := by
   intro j
@@ -1524,8 +1450,6 @@ noncomputable def hm1 : ∀ j : Fin 10,
   dsimp only [matrixBlock]
   fin_cases j <;> (norm_num only [witness, primes, List.getD_cons_succ, List.getD_cons_zero] <;> (intro k; fin_cases k <;> decide +kernel))
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 50000000 in
 noncomputable def hv1 : ∀ j : Fin 10,
     orbitGoal (j.val + 10 + 2) := by
   intro j
@@ -1533,8 +1457,6 @@ noncomputable def hv1 : ∀ j : Fin 10,
   dsimp only [orbitBlock]
   fin_cases j <;> (norm_num only [witness, primes, List.getD_cons_succ, List.getD_cons_zero] <;> (intro k; fin_cases k <;> decide +kernel))
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 50000000 in
 noncomputable def hi1 : ∀ j : Fin 10,
     inverseGoal (j.val + 10 + 2) := by
   intro j
@@ -1542,24 +1464,18 @@ noncomputable def hi1 : ∀ j : Fin 10,
   dsimp only [inverseBlock]
   fin_cases j <;> (norm_num only [witness, primes, List.getD_cons_succ, List.getD_cons_zero] <;> (intro k; fin_cases k <;> decide +kernel))
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 50000000 in
 noncomputable def hmeta2 : ∀ j : Fin 10,
     metaGoal (j.val + 20 + 2) := by
   intro j
   dsimp only [metaGoal]
   fin_cases j <;> (norm_num only [witness, primes, List.getD_cons_succ, List.getD_cons_zero] <;> decide +kernel)
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 50000000 in
 noncomputable def hpowers2 : ∀ j : Fin 10,
     powersGoal (j.val + 20 + 2) := by
   intro j
   dsimp only [powersGoal]
   fin_cases j <;> (norm_num only [witness, primes, List.getD_cons_succ, List.getD_cons_zero] <;> decide +kernel)
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 50000000 in
 noncomputable def hm2 : ∀ j : Fin 10,
     matrixGoal (j.val + 20 + 2) := by
   intro j
@@ -1567,8 +1483,6 @@ noncomputable def hm2 : ∀ j : Fin 10,
   dsimp only [matrixBlock]
   fin_cases j <;> (norm_num only [witness, primes, List.getD_cons_succ, List.getD_cons_zero] <;> (intro k; fin_cases k <;> decide +kernel))
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 50000000 in
 noncomputable def hv2 : ∀ j : Fin 10,
     orbitGoal (j.val + 20 + 2) := by
   intro j
@@ -1576,8 +1490,6 @@ noncomputable def hv2 : ∀ j : Fin 10,
   dsimp only [orbitBlock]
   fin_cases j <;> (norm_num only [witness, primes, List.getD_cons_succ, List.getD_cons_zero] <;> (intro k; fin_cases k <;> decide +kernel))
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 50000000 in
 noncomputable def hi2 : ∀ j : Fin 10,
     inverseGoal (j.val + 20 + 2) := by
   intro j
@@ -1585,24 +1497,18 @@ noncomputable def hi2 : ∀ j : Fin 10,
   dsimp only [inverseBlock]
   fin_cases j <;> (norm_num only [witness, primes, List.getD_cons_succ, List.getD_cons_zero] <;> (intro k; fin_cases k <;> decide +kernel))
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 50000000 in
 noncomputable def hmeta3 : ∀ j : Fin 10,
     metaGoal (j.val + 30 + 2) := by
   intro j
   dsimp only [metaGoal]
   fin_cases j <;> (norm_num only [witness, primes, List.getD_cons_succ, List.getD_cons_zero] <;> decide +kernel)
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 50000000 in
 noncomputable def hpowers3 : ∀ j : Fin 10,
     powersGoal (j.val + 30 + 2) := by
   intro j
   dsimp only [powersGoal]
   fin_cases j <;> (norm_num only [witness, primes, List.getD_cons_succ, List.getD_cons_zero] <;> decide +kernel)
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 50000000 in
 noncomputable def hm3 : ∀ j : Fin 10,
     matrixGoal (j.val + 30 + 2) := by
   intro j
@@ -1610,8 +1516,6 @@ noncomputable def hm3 : ∀ j : Fin 10,
   dsimp only [matrixBlock]
   fin_cases j <;> (norm_num only [witness, primes, List.getD_cons_succ, List.getD_cons_zero] <;> (intro k; fin_cases k <;> decide +kernel))
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 50000000 in
 noncomputable def hv3 : ∀ j : Fin 10,
     orbitGoal (j.val + 30 + 2) := by
   intro j
@@ -1619,8 +1523,6 @@ noncomputable def hv3 : ∀ j : Fin 10,
   dsimp only [orbitBlock]
   fin_cases j <;> (norm_num only [witness, primes, List.getD_cons_succ, List.getD_cons_zero] <;> (intro k; fin_cases k <;> decide +kernel))
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 50000000 in
 noncomputable def hi3 : ∀ j : Fin 10,
     inverseGoal (j.val + 30 + 2) := by
   intro j
@@ -1628,24 +1530,18 @@ noncomputable def hi3 : ∀ j : Fin 10,
   dsimp only [inverseBlock]
   fin_cases j <;> (norm_num only [witness, primes, List.getD_cons_succ, List.getD_cons_zero] <;> (intro k; fin_cases k <;> decide +kernel))
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 50000000 in
 noncomputable def hmeta4 : ∀ j : Fin 10,
     metaGoal (j.val + 40 + 2) := by
   intro j
   dsimp only [metaGoal]
   fin_cases j <;> (norm_num only [witness, primes, List.getD_cons_succ, List.getD_cons_zero] <;> decide +kernel)
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 50000000 in
 noncomputable def hpowers4 : ∀ j : Fin 10,
     powersGoal (j.val + 40 + 2) := by
   intro j
   dsimp only [powersGoal]
   fin_cases j <;> (norm_num only [witness, primes, List.getD_cons_succ, List.getD_cons_zero] <;> decide +kernel)
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 50000000 in
 noncomputable def hm4 : ∀ j : Fin 10,
     matrixGoal (j.val + 40 + 2) := by
   intro j
@@ -1653,8 +1549,6 @@ noncomputable def hm4 : ∀ j : Fin 10,
   dsimp only [matrixBlock]
   fin_cases j <;> (norm_num only [witness, primes, List.getD_cons_succ, List.getD_cons_zero] <;> (intro k; fin_cases k <;> decide +kernel))
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 50000000 in
 noncomputable def hv4 : ∀ j : Fin 10,
     orbitGoal (j.val + 40 + 2) := by
   intro j
@@ -1662,8 +1556,6 @@ noncomputable def hv4 : ∀ j : Fin 10,
   dsimp only [orbitBlock]
   fin_cases j <;> (norm_num only [witness, primes, List.getD_cons_succ, List.getD_cons_zero] <;> (intro k; fin_cases k <;> decide +kernel))
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 50000000 in
 noncomputable def hi4 : ∀ j : Fin 10,
     inverseGoal (j.val + 40 + 2) := by
   intro j
@@ -1671,24 +1563,18 @@ noncomputable def hi4 : ∀ j : Fin 10,
   dsimp only [inverseBlock]
   fin_cases j <;> (norm_num only [witness, primes, List.getD_cons_succ, List.getD_cons_zero] <;> (intro k; fin_cases k <;> decide +kernel))
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 50000000 in
 noncomputable def hmeta5 : ∀ j : Fin 10,
     metaGoal (j.val + 50 + 2) := by
   intro j
   dsimp only [metaGoal]
   fin_cases j <;> (norm_num only [witness, primes, List.getD_cons_succ, List.getD_cons_zero] <;> decide +kernel)
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 50000000 in
 noncomputable def hpowers5 : ∀ j : Fin 10,
     powersGoal (j.val + 50 + 2) := by
   intro j
   dsimp only [powersGoal]
   fin_cases j <;> (norm_num only [witness, primes, List.getD_cons_succ, List.getD_cons_zero] <;> decide +kernel)
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 50000000 in
 noncomputable def hm5 : ∀ j : Fin 10,
     matrixGoal (j.val + 50 + 2) := by
   intro j
@@ -1696,8 +1582,6 @@ noncomputable def hm5 : ∀ j : Fin 10,
   dsimp only [matrixBlock]
   fin_cases j <;> (norm_num only [witness, primes, List.getD_cons_succ, List.getD_cons_zero] <;> (intro k; fin_cases k <;> decide +kernel))
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 50000000 in
 noncomputable def hv5 : ∀ j : Fin 10,
     orbitGoal (j.val + 50 + 2) := by
   intro j
@@ -1705,8 +1589,6 @@ noncomputable def hv5 : ∀ j : Fin 10,
   dsimp only [orbitBlock]
   fin_cases j <;> (norm_num only [witness, primes, List.getD_cons_succ, List.getD_cons_zero] <;> (intro k; fin_cases k <;> decide +kernel))
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 50000000 in
 noncomputable def hi5 : ∀ j : Fin 10,
     inverseGoal (j.val + 50 + 2) := by
   intro j
@@ -1714,24 +1596,18 @@ noncomputable def hi5 : ∀ j : Fin 10,
   dsimp only [inverseBlock]
   fin_cases j <;> (norm_num only [witness, primes, List.getD_cons_succ, List.getD_cons_zero] <;> (intro k; fin_cases k <;> decide +kernel))
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 50000000 in
 noncomputable def hmeta6 : ∀ j : Fin 10,
     metaGoal (j.val + 60 + 2) := by
   intro j
   dsimp only [metaGoal]
   fin_cases j <;> (norm_num only [witness, primes, List.getD_cons_succ, List.getD_cons_zero] <;> decide +kernel)
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 50000000 in
 noncomputable def hpowers6 : ∀ j : Fin 10,
     powersGoal (j.val + 60 + 2) := by
   intro j
   dsimp only [powersGoal]
   fin_cases j <;> (norm_num only [witness, primes, List.getD_cons_succ, List.getD_cons_zero] <;> decide +kernel)
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 50000000 in
 noncomputable def hm6 : ∀ j : Fin 10,
     matrixGoal (j.val + 60 + 2) := by
   intro j
@@ -1739,8 +1615,6 @@ noncomputable def hm6 : ∀ j : Fin 10,
   dsimp only [matrixBlock]
   fin_cases j <;> (norm_num only [witness, primes, List.getD_cons_succ, List.getD_cons_zero] <;> (intro k; fin_cases k <;> decide +kernel))
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 50000000 in
 noncomputable def hv6 : ∀ j : Fin 10,
     orbitGoal (j.val + 60 + 2) := by
   intro j
@@ -1748,8 +1622,6 @@ noncomputable def hv6 : ∀ j : Fin 10,
   dsimp only [orbitBlock]
   fin_cases j <;> (norm_num only [witness, primes, List.getD_cons_succ, List.getD_cons_zero] <;> (intro k; fin_cases k <;> decide +kernel))
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 50000000 in
 noncomputable def hi6 : ∀ j : Fin 10,
     inverseGoal (j.val + 60 + 2) := by
   intro j
@@ -1757,24 +1629,18 @@ noncomputable def hi6 : ∀ j : Fin 10,
   dsimp only [inverseBlock]
   fin_cases j <;> (norm_num only [witness, primes, List.getD_cons_succ, List.getD_cons_zero] <;> (intro k; fin_cases k <;> decide +kernel))
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 50000000 in
 noncomputable def hmeta7 : ∀ j : Fin 10,
     metaGoal (j.val + 70 + 2) := by
   intro j
   dsimp only [metaGoal]
   fin_cases j <;> (norm_num only [witness, primes, List.getD_cons_succ, List.getD_cons_zero] <;> decide +kernel)
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 50000000 in
 noncomputable def hpowers7 : ∀ j : Fin 10,
     powersGoal (j.val + 70 + 2) := by
   intro j
   dsimp only [powersGoal]
   fin_cases j <;> (norm_num only [witness, primes, List.getD_cons_succ, List.getD_cons_zero] <;> decide +kernel)
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 50000000 in
 noncomputable def hm7 : ∀ j : Fin 10,
     matrixGoal (j.val + 70 + 2) := by
   intro j
@@ -1782,8 +1648,6 @@ noncomputable def hm7 : ∀ j : Fin 10,
   dsimp only [matrixBlock]
   fin_cases j <;> (norm_num only [witness, primes, List.getD_cons_succ, List.getD_cons_zero] <;> (intro k; fin_cases k <;> decide +kernel))
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 50000000 in
 noncomputable def hv7 : ∀ j : Fin 10,
     orbitGoal (j.val + 70 + 2) := by
   intro j
@@ -1791,8 +1655,6 @@ noncomputable def hv7 : ∀ j : Fin 10,
   dsimp only [orbitBlock]
   fin_cases j <;> (norm_num only [witness, primes, List.getD_cons_succ, List.getD_cons_zero] <;> (intro k; fin_cases k <;> decide +kernel))
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 50000000 in
 noncomputable def hi7 : ∀ j : Fin 10,
     inverseGoal (j.val + 70 + 2) := by
   intro j
@@ -1800,24 +1662,18 @@ noncomputable def hi7 : ∀ j : Fin 10,
   dsimp only [inverseBlock]
   fin_cases j <;> (norm_num only [witness, primes, List.getD_cons_succ, List.getD_cons_zero] <;> (intro k; fin_cases k <;> decide +kernel))
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 50000000 in
 noncomputable def hmeta8 : ∀ j : Fin 10,
     metaGoal (j.val + 80 + 2) := by
   intro j
   dsimp only [metaGoal]
   fin_cases j <;> (norm_num only [witness, primes, List.getD_cons_succ, List.getD_cons_zero] <;> decide +kernel)
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 50000000 in
 noncomputable def hpowers8 : ∀ j : Fin 10,
     powersGoal (j.val + 80 + 2) := by
   intro j
   dsimp only [powersGoal]
   fin_cases j <;> (norm_num only [witness, primes, List.getD_cons_succ, List.getD_cons_zero] <;> decide +kernel)
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 50000000 in
 noncomputable def hm8 : ∀ j : Fin 10,
     matrixGoal (j.val + 80 + 2) := by
   intro j
@@ -1825,8 +1681,6 @@ noncomputable def hm8 : ∀ j : Fin 10,
   dsimp only [matrixBlock]
   fin_cases j <;> (norm_num only [witness, primes, List.getD_cons_succ, List.getD_cons_zero] <;> (intro k; fin_cases k <;> decide +kernel))
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 50000000 in
 noncomputable def hv8 : ∀ j : Fin 10,
     orbitGoal (j.val + 80 + 2) := by
   intro j
@@ -1834,8 +1688,6 @@ noncomputable def hv8 : ∀ j : Fin 10,
   dsimp only [orbitBlock]
   fin_cases j <;> (norm_num only [witness, primes, List.getD_cons_succ, List.getD_cons_zero] <;> (intro k; fin_cases k <;> decide +kernel))
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 50000000 in
 noncomputable def hi8 : ∀ j : Fin 10,
     inverseGoal (j.val + 80 + 2) := by
   intro j
@@ -1843,24 +1695,18 @@ noncomputable def hi8 : ∀ j : Fin 10,
   dsimp only [inverseBlock]
   fin_cases j <;> (norm_num only [witness, primes, List.getD_cons_succ, List.getD_cons_zero] <;> (intro k; fin_cases k <;> decide +kernel))
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 50000000 in
 noncomputable def hmeta9 : ∀ j : Fin 9,
     metaGoal (j.val + 90 + 2) := by
   intro j
   dsimp only [metaGoal]
   fin_cases j <;> (norm_num only [witness, primes, List.getD_cons_succ, List.getD_cons_zero] <;> decide +kernel)
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 50000000 in
 noncomputable def hpowers9 : ∀ j : Fin 9,
     powersGoal (j.val + 90 + 2) := by
   intro j
   dsimp only [powersGoal]
   fin_cases j <;> (norm_num only [witness, primes, List.getD_cons_succ, List.getD_cons_zero] <;> decide +kernel)
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 50000000 in
 noncomputable def hm9 : ∀ j : Fin 9,
     matrixGoal (j.val + 90 + 2) := by
   intro j
@@ -1868,8 +1714,6 @@ noncomputable def hm9 : ∀ j : Fin 9,
   dsimp only [matrixBlock]
   fin_cases j <;> (norm_num only [witness, primes, List.getD_cons_succ, List.getD_cons_zero] <;> (intro k; fin_cases k <;> decide +kernel))
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 50000000 in
 noncomputable def hv9 : ∀ j : Fin 9,
     orbitGoal (j.val + 90 + 2) := by
   intro j
@@ -1877,8 +1721,6 @@ noncomputable def hv9 : ∀ j : Fin 9,
   dsimp only [orbitBlock]
   fin_cases j <;> (norm_num only [witness, primes, List.getD_cons_succ, List.getD_cons_zero] <;> (intro k; fin_cases k <;> decide +kernel))
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 50000000 in
 noncomputable def hi9 : ∀ j : Fin 9,
     inverseGoal (j.val + 90 + 2) := by
   intro j
@@ -1965,13 +1807,10 @@ theorem hi : ∀ j : Fin 99,
 
 end A220949Cases
 
-
 namespace A220949Cases
 open A220949Certificate
 open OMA.S_oeis_a220949
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 50000000 in
 theorem witness_bounds : ∀ j : Fin 99,
     (witness (j.val + 2)).Prime ∧ witness (j.val + 2) ≤ (j.val + 2) ^ 2 + 22 := by
   intro j

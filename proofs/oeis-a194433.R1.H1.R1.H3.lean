@@ -1,6 +1,12 @@
 import OMAReductions.R_oeis_a194433_R1_H1_R1
 import Mathlib
 import Mathlib.Tactic
+open Bool renaming and_eq_true → 𝒶,eq_iff_iff → 𝓀,or_eq_true → 𝓌,true_eq → 𝓸,not_eq_true' → 𝓹,not_eq_true → 𝓺,and_eq_true_iff → 𝓻
+open Finset renaming mem_biUnion → 𝒜,mem_filter → 𝒞,mem_singleton → 𝒢,mem_image → 𝒥,mem_union → 𝒦,mem_insert → 𝒩,mem_union_right → 𝒪,mem_range → 𝒯,mem_union_left → 𝒱,mem_image_of_mem → 𝒲,notMem_empty → 𝒴,range → 𝒷,subset_union_left → 𝒸,card_image_of_injective → 𝒹,card_eq_one → 𝒻,mem_insert_self → 𝒽,union_biUnion → 𝒾,filter_true_of_mem → 𝒿,eq_empty_iff_forall_notMem → 𝓁,empty_union → 𝓃,subset_union_right → 𝓅,ext → 𝓇,card_pos → 𝓈,biUnion_empty → 𝓉,image_union → 𝓊,mem_sdiff → 𝓋,mem_singleton_self → 𝓍,mem_insert_of_mem → 𝓏,filter_singleton → 𝓐,biUnion_congr → 𝓑,mem_Icc → 𝓖,union_empty → 𝓩,pair_comm → 𝓪,image_singleton → 𝓫,image_insert → 𝓬,filter_insert → 𝓭,ext_iff → 𝓮,empty_subset → 𝓯,Icc → 𝓰
+open Int renaming toNat_of_nonneg → 𝒳
+open List renaming mem_toFinset → 𝒬,range → 𝓎,not_mem_nil → 𝓓,mem_flatMap → 𝓔,mem_cons → 𝓚,toFinset_cons → 𝓱,toFinset_append → 𝓲,mem_range → 𝓳,mem_filter → 𝓴,isEmpty_iff → 𝓵,all_eq_true → 𝓶,all_cons → 𝓷
+open Nat renaming pow_le_pow_right → 𝒰,exists_eq_succ_of_ne_zero → 𝒵,exists_eq_add_of_le → 𝓂,add_assoc → 𝓆,mul_comm → 𝓒,succ_ne_zero → 𝓗,le_induction → 𝓘,testBit_or → 𝓙,zero_mul → 𝓛,zero_add → 𝓜,succ_mul → 𝓠,le_of_lt → 𝓢,cast_sub → 𝓣,cast_pow → 𝓥,cast_one → 𝓦,cast_add → 𝓧
+
 
 /-
 Omar E. Pol proposed the A194433 conjecture for the D-toothpick rule described in A194432.
@@ -96,7 +102,7 @@ theorem frontClosed (R : ℤ) (t : ℕ) (y : ℤ) :
   | succ t ih =>
     change (if (t:ℤ)+1+|y|<R then _ else _) = _
     by_cases cap : (t:ℤ)+1+|y|<R
-    · simp only [Nat.cast_add,Nat.cast_one,if_pos cap]
+    · simp only [𝓧           ,𝓦           ,if_pos cap]
       have inside (q : ℤ) (dist : -1 ≤ q-y ∧ q-y ≤ 1) : (t:ℤ)+|q|<R := by
         rw [abs_eq_max_neg] at cap ⊢; omega
       by_cases even : t%2=0
@@ -106,7 +112,7 @@ theorem frontClosed (R : ℤ) (t : ℕ) (y : ℤ) :
       · rw [if_neg even,ih,if_pos (inside _ (by omega))]
         have clock : (t+1+1)/2+1=(t+1)/2+1 := by omega
         rw [clock]
-    · simp only [Nat.cast_add,Nat.cast_one,if_neg cap]
+    · simp only [𝓧           ,𝓦           ,if_neg cap]
 
 private theorem DiamondFrontFacts.pascalStep (t : ℕ) (y : ℤ) : pascal (t+1) y=pascal t (y-1)+pascal t (y+1) := rfl
 
@@ -115,12 +121,12 @@ theorem scaledAt (b m : ℕ) (z : ℤ) :
     pascal (m*2^b) ((2:ℤ)^b*z)=pascal m z := by
   induction m generalizing z with
   | zero =>
-    simp only [Nat.zero_mul]
+    simp only [𝓛           ]
     change (if (2:ℤ)^b*z=0 then 1 else 0)=(if z=0 then 1 else 0)
     have nz : (2:ℤ)^b≠0 := by positivity
     simp [nz]
   | succ m ih =>
-    rw [Nat.succ_mul,OMA.R_oeis_a194433_R1.power_step pascal pascalStep]
+    rw [𝓠           ,OMA.R_oeis_a194433_R1.power_step pascal pascalStep]
     rw [show (2:ℤ)^b*z-2^b=(2:ℤ)^b*(z-1) by ring,show (2:ℤ)^b*z+2^b=(2:ℤ)^b*(z+1) by ring,ih,ih]
     rfl
 
@@ -128,13 +134,13 @@ theorem scaledSupport (b m : ℕ) (y : ℤ) (nonzero : pascal (m*2^b) y≠0) :
     (2:ℤ)^b ∣ y := by
   induction m generalizing y with
   | zero =>
-    rw [Nat.zero_mul] at nonzero
+    rw [𝓛           ] at nonzero
     change (if y=0 then (1:ZMod 2) else 0)≠0 at nonzero
     by_cases zero : y=0
     · rw [zero]; exact dvd_zero _
     · simp [zero] at nonzero
   | succ m ih =>
-    rw [Nat.succ_mul,OMA.R_oeis_a194433_R1.power_step pascal pascalStep] at nonzero
+    rw [𝓠           ,OMA.R_oeis_a194433_R1.power_step pascal pascalStep] at nonzero
     by_cases left : pascal (m*2^b) (y-2^b)=0
     · rw [left,zero_add] at nonzero
       obtain ⟨c,eq⟩ := ih _ nonzero
@@ -162,11 +168,11 @@ open OMA.S_oeis_a194433 OMA.R_oeis_a194433_R1
 
 private theorem FencesFacts.nextContains (t : ℕ) : structureAt t ⊆ structureAt (t+1) := by
   cases t with
-  | zero => exact Finset.empty_subset _
-  | succ t => rw [structure_next (by omega : 1 ≤ t+1)]; exact Finset.subset_union_left
+  | zero => exact 𝓯                   _
+  | succ t => rw [structure_next (by omega : 1 ≤ t+1)]; exact 𝒸                       
 
 theorem histories {i j : ℕ} (time : i≤j) : structureAt i ⊆ structureAt j := by
-  induction j, time using Nat.le_induction with
+  induction j, time using 𝓘                with
   | base => exact fun _ h => h
   | succ j _ ih => exact ih.trans (nextContains j)
 def Adjacent (p w : Point) : Prop := -1≤p.1-w.1 ∧ p.1-w.1≤1 ∧ -1≤p.2-w.2 ∧ p.2-w.2≤1
@@ -265,8 +271,8 @@ namespace ToothpickGrowth.Room
 open OMA.S_oeis_a194433 OMA.R_oeis_a194433_R1
 theorem occupiedMono {s t : ℕ} (le : s ≤ t) : vertices (structureAt s) ⊆ vertices (structureAt t) := by
   intro p hp
-  obtain ⟨e,edge,h⟩ := Finset.mem_biUnion.mp hp
-  exact Finset.mem_biUnion.mpr ⟨e,histories le edge,h⟩
+  obtain ⟨e,edge,h⟩ := 𝒜.mp                  hp
+  exact 𝒜.mpr                  ⟨e,histories le edge,h⟩
 end ToothpickGrowth.Room
 end
 
@@ -374,7 +380,7 @@ def run (s : Script) : ℕ → State
 /-- The directed spatial parametrizations are retained separately so that
 clipping a jet can consult its source before the edge is canonicalized. -/
 def axialRear (H : ℕ) : Finset Edge :=
-  (Finset.range H).biUnion fun i =>
+  (𝒷            H).biUnion fun i =>
     let y : ℤ := 2*(i:ℤ)+1
     {mkEdge (0,y) (1,y-1),mkEdge (0,y) (1,y+1)}
 
@@ -382,7 +388,7 @@ def sideLip (H : ℕ) (upper : Bool) (i : ℕ) : Point :=
   ((i:ℤ)+1,if upper then 2*(H:ℤ)-(i:ℤ)/2 else (i:ℤ)/2)
 
 def axialRoofs (H : ℕ) : Finset Edge :=
-  (Finset.range (2*H)).biUnion fun i =>
+  (𝒷            (2*H)).biUnion fun i =>
     {mkEdge (sideLip H false i) (sideLip H false (i+1)),
      mkEdge (sideLip H true i) (sideLip H true (i+1))}
 
@@ -394,14 +400,14 @@ def axialJets (H t : ℕ) : Finset (Point × Point) :=
   else ∅
 
 def obRear (H : ℕ) : Finset Edge :=
-  (Finset.range H).biUnion fun i =>
+  (𝒷            H).biUnion fun i =>
     let q : Point := ((i:ℤ),(H:ℤ)-1-i)
     {mkEdge q (q.1+1,q.2),mkEdge q (q.1,q.2+1)}
 
 def obLip (H i : ℕ) : Point := (i,(H:ℤ)+((i:ℤ)+1)/2)
 
 def obRoofs (H : ℕ) : Finset Edge :=
-  (Finset.range (2*H)).biUnion fun i =>
+  (𝒷            (2*H)).biUnion fun i =>
     let p := obLip H i
     let q := obLip H (i+1)
     {mkEdge p q,mkEdge p.swap q.swap}
@@ -428,7 +434,7 @@ theorem memArrivals {s : Script} {earlier added : Finset Edge} {p u : Point} :
     (p,u)∈arrivals s earlier added ↔
       p∉vertices earlier ∧ s.allowed p=true ∧ (neighbors added p).card=1 ∧
         u∈neighbors added p := by
-  simp only [arrivals,Finset.mem_biUnion,Finset.mem_filter,Finset.mem_sdiff,Finset.mem_image,
+  simp only [arrivals,𝒜                 ,𝒞                ,𝓋               ,𝒥               ,
     Prod.mk.injEq]
   constructor
   · rintro ⟨v,⟨⟨_,old⟩,ok,one⟩,w,mem,rfl,rfl⟩
@@ -477,7 +483,7 @@ def refl (H : ℤ) (e : Edge) : Edge :=
 
 @[simp] theorem reflDiag (H : ℤ) (e : Edge) : isDiag (refl H e)=isDiag e := by
   rcases e with ⟨⟨x,y⟩,⟨X,Y⟩⟩
-  by_cases h : x=X <;> apply Bool.eq_iff_iff.mpr <;> simp [isDiag,refl,point,h]
+  by_cases h : x=X <;> apply 𝓀.mpr               <;> simp [isDiag,refl,point,h]
 
 @[simp] theorem reflOpp (H : ℤ) (e : Edge) : refl H (oppDiag e)=oppDiag (refl H e) := by
   change refl H (mkEdge _ _)=_
@@ -511,8 +517,8 @@ theorem degree {H : ℤ} {S : Finset Edge} (es : Edges H S) (p : Point) :
   have image : neighbors S (point H p)=(neighbors S p).image (point H) := by
     ext u
     obtain ⟨u,rfl⟩ : ∃q,point H q=u := ⟨point H u,point2 _ _⟩
-    simp [star es,Finset.mem_image]
-  rw [image,Finset.card_image_of_injective]; exact fun _ _ h => pointInj.mp h
+    simp [star es,𝒥               ]
+  rw [image,𝒹                             ]; exact fun _ _ h => pointInj.mp h
 
 theorem vertex {H : ℤ} {S : Finset Edge} (es : Edges H S) (p : Point) :
     point H p∈vertices S ↔ p∈vertices S := by
@@ -527,12 +533,12 @@ private theorem HorizontalFacts.direction {x y : ℤ} {b : Point} (h : b∈branc
 
 theorem branchForward (H : ℤ) {p u : Point} {e : Edge} (h : e∈branches p u) :
     refl H e∈branches (point H p) (point H u) := by
-  obtain ⟨b,turn,rfl⟩ := Finset.mem_image.mp h
+  obtain ⟨b,turn,rfl⟩ := 𝒥.mp                h
   rw [reflMk]
-  apply Finset.mem_image.mpr
-  refine ⟨(b.1,-b.2),List.mem_toFinset.mpr ?_,?_⟩
+  apply 𝒥.mpr               
+  refine ⟨(b.1,-b.2),𝒬.mpr                 ?_,?_⟩
   · have dy : (point H p).2-(point H u).2= -(p.2-u.2) := by dsimp [point]; omega
-    rw [dy]; exact direction (List.mem_toFinset.mp turn)
+    rw [dy]; exact direction (𝒬.mp                 turn)
   · congr 1; apply Prod.ext <;> dsimp [point] <;> omega
 
 structure Symmetric (H : ℤ) (s : Script) : Prop where
@@ -545,11 +551,11 @@ structure Symmetric (H : ℤ) (s : Script) : Prop where
 theorem rawSym {H : ℤ} {s : Script} (g : Symmetric H s) (t : ℕ) {z : State}
     (live : Records H z.live) : Edges H (offers s t z) := by
   have keep {e : Edge} (h : e∈offers s t z) : refl H e∈offers s t z := by
-    rcases Finset.mem_union.mp h with dyn|jet
-    · obtain ⟨⟨p,u⟩,pair,branch⟩ := Finset.mem_biUnion.mp dyn
-      exact Finset.mem_union_left _ (Finset.mem_biUnion.mpr
+    rcases 𝒦.mp                h with dyn|jet
+    · obtain ⟨⟨p,u⟩,pair,branch⟩ := 𝒜.mp                  dyn
+      exact 𝒱                     _ (𝒜.mpr                 
         ⟨(point H p,point H u),(live p u).mpr pair,branchForward H branch⟩)
-    · exact Finset.mem_union_right _ ((g.jets t e).mpr jet)
+    · exact 𝒪                      _ ((g.jets t e).mpr jet)
   exact fun e => ⟨fun h => by simpa using keep h,keep⟩
 
 theorem addSym {H : ℤ} {s : Script} (g : Symmetric H s) (t : ℕ) {z : State}
@@ -557,8 +563,8 @@ theorem addSym {H : ℤ} {s : Script} (g : Symmetric H s) (t : ℕ) {z : State}
   have raw := rawSym g t live
   have same : Edges H (free s t z) := by
     intro e; unfold free
-    rw [Finset.mem_filter,Finset.mem_filter,raw,g.allowsEdge,history,reflDiag,←reflOpp,history]
-  intro e; unfold accepted; rw [Finset.mem_filter,Finset.mem_filter,same,reflDiag,←reflOpp,same]
+    rw [𝒞                ,𝒞                ,raw,g.allowsEdge,history,reflDiag,←reflOpp,history]
+  intro e; unfold accepted; rw [𝒞                ,𝒞                ,same,reflDiag,←reflOpp,same]
 
 theorem runSym {H : ℤ} {s : Script} (g : Symmetric H s) (t : ℕ) :
     Edges H (run s t).edges ∧ Records H (run s t).live := by
@@ -570,7 +576,7 @@ theorem runSym {H : ℤ} {s : Script} (g : Symmetric H s) (t : ℕ) :
     have added : Edges H a := addSym g (t+1) ih.1 ih.2
     constructor
     · intro e; change refl H e∈z.edges∪a ↔ e∈z.edges∪a
-      rw [Finset.mem_union,Finset.mem_union,ih.1,added]
+      rw [𝒦               ,𝒦               ,ih.1,added]
     · intro p u
       change (point H p,point H u)∈arrivals s z.edges a ↔ (p,u)∈arrivals s z.edges a
       rw [memArrivals,memArrivals,vertex ih.1,g.allowed,degree added,star added]
@@ -583,7 +589,7 @@ section
 namespace ToothpickGrowth.Room.Frozen.Mirror
 open OMA.S_oeis_a194433 OMA.R_oeis_a194433_R1
 theorem acceptedOffer {s : Script} {t : ℕ} {z : State} {e : Edge} (m : e∈accepted s t z) :
-    e∈offers s t z := (Finset.mem_filter.mp (Finset.mem_filter.mp m).1).1
+    e∈offers s t z := (𝒞.mp                 (𝒞.mp                 m).1).1
 end ToothpickGrowth.Room.Frozen.Mirror
 end
 
@@ -604,8 +610,8 @@ private theorem MirrorHalfFacts.adjSym {p q : Point} (h : Adjacent p q) : Adjace
 
 private theorem MirrorHalfFacts.shortBranch {p u : Point} (adj : Adjacent p u) {e : Edge} (m : e∈branches p u) :
     Adjacent e.1 e.2 := by
-  obtain ⟨b,mem,eq⟩:=Finset.mem_image.mp m
-  have walk:=List.mem_toFinset.mp mem
+  obtain ⟨b,mem,eq⟩:=𝒥.mp                m
+  have walk:=𝒬.mp                 mem
   have drop : Adjacent p (p.1+b.1,p.2+b.2) := by
     obtain ⟨x,y⟩:=p
     obtain ⟨a,c⟩:=u
@@ -628,8 +634,8 @@ theorem shortRun {s : Script} (init : ShortLive s.seeds) (jets : ∀ t, Short (s
     have mem : u∈neighbors add p := (memArrivals.mp tip).2.2.2
     obtain ⟨e,hit,ends⟩:=(neighbor_iff _ _ _).mp mem
     have short : Adjacent e.1 e.2 := by
-      rcases Finset.mem_union.mp (acceptedOffer hit) with raw|jet
-      · obtain ⟨⟨p,u⟩,tip,br⟩:=Finset.mem_biUnion.mp raw
+      rcases 𝒦.mp                (acceptedOffer hit) with raw|jet
+      · obtain ⟨⟨p,u⟩,tip,br⟩:=𝒜.mp                  raw
         exact shortBranch (ih _ _ tip) br
       · exact jets _ _ jet
     rcases ends with ⟨rfl,rfl⟩|⟨rfl,rfl⟩
@@ -664,18 +670,18 @@ theorem noAxis {s : Script} {H : ℤ} (symm : Symmetric H s) (seed : NoAxis H s.
     have self : point H p=p := by apply Prod.ext <;> dsimp [point] <;> omega
     have mirror := (star sym p u).mpr pair
     rw [self] at mirror
-    obtain ⟨v,only⟩ := Finset.card_eq_one.mp one
+    obtain ⟨v,only⟩ := 𝒻.mp                  one
     have same : point H u=u := by
-      rw [only,Finset.mem_singleton] at pair mirror; exact mirror.trans pair.symm
+      rw [only,𝒢                   ] at pair mirror; exact mirror.trans pair.symm
     have uy : u.2=H := by have h:=congrArg Prod.snd same; dsimp [point] at h; omega
     obtain ⟨e,hit,ends⟩ := (neighbor_iff _ _ _).mp pair
     have line : e.1.2=H ∧ e.2.2=H := by
       rcases ends with ⟨x,y⟩|⟨x,y⟩ <;> rw [x,y] <;> omega
-    have free := (Finset.mem_filter.mp hit).1
-    have offer := (Finset.mem_filter.mp free).1
-    rcases Finset.mem_union.mp offer with dyn|jet
-    · obtain ⟨⟨w,r⟩,prev,branch⟩ := Finset.mem_biUnion.mp dyn
-      obtain ⟨b,_,rfl⟩ := Finset.mem_image.mp branch
+    have free := (𝒞.mp                 hit).1
+    have offer := (𝒞.mp                 free).1
+    rcases 𝒦.mp                offer with dyn|jet
+    · obtain ⟨⟨w,r⟩,prev,branch⟩ := 𝒜.mp                  dyn
+      obtain ⟨b,_,rfl⟩ := 𝒥.mp                branch
       rcases mk_cases w (w.1+b.1,w.2+b.2) with m|m <;> rw [m] at line
       · exact ih w r prev line.1
       · exact ih w r prev line.2
@@ -704,15 +710,15 @@ structure Fits (H : ℤ) (full lower : State) : Prop where
 
 private theorem HorizontalHalfFacts.branchDrop {p u : Point} {e : Edge} {H : ℤ} (m : e∈branches p u)
     (look : visible H e) (shape : Adjacent p u) (off : p.2≠H) : p.2<H := by
-  obtain ⟨b,mem,rfl⟩ := Finset.mem_image.mp m
+  obtain ⟨b,mem,rfl⟩ := 𝒥.mp                m
   rw [visibleMk] at look
-  have bd := direction_bounds shape (List.mem_toFinset.mp mem)
+  have bd := direction_bounds shape (𝒬.mp                 mem)
   dsimp at look; omega
 
 private theorem HorizontalHalfFacts.offersFit {H : ℤ} {s : Script} {g l : State} (f : Fits H g l)
     (off : NoAxis H g.live) (short : Mirror.ShortLive g.live) (t : ℕ) {e} (vis : visible H e) :
     e∈offers (half H s) t l ↔ e∈offers s t g := by
-  simp only [offers,Finset.mem_union,Finset.mem_biUnion,half,Finset.mem_filter,vis,and_true]
+  simp only [offers,𝒦               ,𝒜                 ,half,𝒞                ,vis,and_true]
   apply or_congr_left
   constructor
   · rintro ⟨⟨p,u⟩,tip,branch⟩; exact ⟨(p,u),((f.live p u).mp tip).2,branch⟩
@@ -723,9 +729,9 @@ private theorem HorizontalHalfFacts.acceptFit {H : ℤ} {s : Script} {g l : Stat
     (off : NoAxis H g.live) (short : Mirror.ShortLive g.live) (t : ℕ) {e} (vis : visible H e) :
     e∈accepted (half H s) t l ↔ e∈accepted s t g := by
   have free' {q : Edge} (look : visible H q) : q∈free (half H s) t l ↔ q∈free s t g := by
-    unfold free; rw [Finset.mem_filter,Finset.mem_filter,offersFit f off short t look,f.edges _ look,
+    unfold free; rw [𝒞                ,𝒞                ,offersFit f off short t look,f.edges _ look,
       f.edges _ ((visibleOpp H q).mpr look)]; rfl
-  unfold accepted; rw [Finset.mem_filter,Finset.mem_filter,free' vis,free' ((visibleOpp H e).mpr vis)]
+  unfold accepted; rw [𝒞                ,𝒞                ,free' vis,free' ((visibleOpp H e).mpr vis)]
 
 private theorem HorizontalHalfFacts.stars {H : ℤ} {A B : Finset Edge} (f : ∀ e, visible H e → (e∈A ↔ e∈B))
     {p} (inside : p.2<H) : neighbors A p=neighbors B p := by
@@ -739,7 +745,7 @@ theorem exactHalf {H : ℤ} {s : Script} (symm : Symmetric H s) (seed : NoAxis H
     (unitJet : ∀ t, Mirror.Short (s.jetsAt t)) (t : ℕ) : Fits H (run s t) (run (half H s) t) := by
   induction t with
   | zero =>
-    exact ⟨fun _ _ => Iff.rfl,fun p u => by change _∈s.seeds.filter _ ↔ _; rw [Finset.mem_filter]; exact and_comm⟩
+    exact ⟨fun _ _ => Iff.rfl,fun p u => by change _∈s.seeds.filter _ ↔ _; rw [𝒞                ]; exact and_comm⟩
   | succ t ih =>
     let g := run s t
     let l := run (half H s) t
@@ -748,7 +754,7 @@ theorem exactHalf {H : ℤ} {s : Script} (symm : Symmetric H s) (seed : NoAxis H
     constructor
     · intro e look
       change e∈l.edges∪accepted _ _ _ ↔ e∈g.edges∪accepted _ _ _
-      rw [Finset.mem_union,Finset.mem_union,ih.edges _ look,A _ look]
+      rw [𝒦               ,𝒦               ,ih.edges _ look,A _ look]
     · intro p u
       change (p,u)∈arrivals (half H s) l.edges _ ↔ _ ∧ (p,u)∈arrivals s g.edges _
       rw [memArrivals,memArrivals]; by_cases pos : p.2<H
@@ -847,8 +853,8 @@ theorem resetTriple (k : ℕ) (kp : 2 ≤ k) (z : ℤ) :
   let B : ℕ := 2^k
   have big : 4 ≤ B := by
     change (2:ℕ)^2 ≤ 2^k
-    exact Nat.pow_le_pow_right (by decide) kp
-  obtain ⟨l,kl⟩ := Nat.exists_eq_succ_of_ne_zero (by omega : k≠0)
+    exact 𝒰                    (by decide) kp
+  obtain ⟨l,kl⟩ := 𝒵                             (by omega : k≠0)
   have even : (B:ℤ)%2=0 := by dsimp [B]; rw [kl,pow_succ]; omega
   have cast : (B:ℤ)=(2:ℤ)^k := by simp [B]
   change slantFront (4*(B:ℤ)-2) (2*B-2) z≠0 ↔ _
@@ -887,7 +893,7 @@ theorem penultimate (k : ℕ) (kp : 1≤k) (w : ℤ) :
     pascal (2*2^k-2) w =
       if -(2*(2:ℤ)^k)<w ∧ w<2*(2:ℤ)^k ∧ w%4=2 then 1 else 0 := by
   have big : 0<(2:ℕ)^k := by positivity
-  obtain ⟨j,jk⟩ := Nat.exists_eq_succ_of_ne_zero (by omega : k≠0)
+  obtain ⟨j,jk⟩ := 𝒵                             (by omega : k≠0)
   have parity : (2:ℤ)^k%2=0 := by rw [jk,pow_succ]; omega
   have norm : 2*2^k-2=(2^k-1)*2^1 := by omega
   rw [norm]
@@ -910,8 +916,8 @@ theorem elbowProfile (k : ℕ) (kp : 2≤k) (z : ℤ) :
     halfLine (2*2^k-2) z≠0 ↔
       (-3≤z ∧ z≤2*(2:ℤ)^k-7 ∧ z%2=1) ∨ z=2*(2:ℤ)^k-3 := by
   let P : ℤ := (2:ℤ)^k
-  have big : 4 ≤ P := by dsimp [P]; exact_mod_cast (Nat.pow_le_pow_right (by decide : 0<2) kp)
-  obtain ⟨j,jk⟩ := Nat.exists_eq_add_of_le kp
+  have big : 4 ≤ P := by dsimp [P]; exact_mod_cast (𝒰                    (by decide : 0<2) kp)
+  obtain ⟨j,jk⟩ := 𝓂                       kp
   have four : P%4=0 := by dsimp [P]; rw [jk,pow_add]; change (4*(2:ℤ)^j)%4=0; omega
   change halfLine (2*2^k-2) z≠0 ↔ _
   rw [halfLineReflection]
@@ -994,7 +1000,7 @@ def withCuts (wall : Finset Edge) (jets : ℕ → Finset (Point × Point))
   allowed := inside
   jetsAt t := unoriented ((jets t).filter fun pq => inside pq.1)
 def vRear (H : ℕ) : Finset Edge :=
-  (Finset.range H).biUnion fun j =>
+  (𝒷            H).biUnion fun j =>
     let y : ℤ := j
     let a : Point := (1-y,y)
     let b : Point := (1-y,y+1)
@@ -1019,13 +1025,13 @@ private theorem HorizontalOrdinaryFacts.closed {H : ℤ} {S : Finset Edge} (f : 
 theorem rearSym (H : ℕ) : Edges H (axialRear H) := by
   apply closed
   intro e m
-  obtain ⟨i,idx,mem⟩ := Finset.mem_biUnion.mp m
-  have lt := Finset.mem_range.mp idx
+  obtain ⟨i,idx,mem⟩ := 𝒜.mp                  m
+  have lt := 𝒯.mp                idx
   let j := H-1-i
   have back : (j:ℤ)=(H:ℤ)-1-i := by dsimp [j]; omega
-  apply Finset.mem_biUnion.mpr
-  refine ⟨j,Finset.mem_range.mpr (by dsimp [j]; omega),?_⟩
-  simp only [Finset.mem_insert,Finset.mem_singleton] at mem ⊢
+  apply 𝒜.mpr                 
+  refine ⟨j,𝒯.mpr                (by dsimp [j]; omega),?_⟩
+  simp only [𝒩                ,𝒢                   ] at mem ⊢
   rcases mem with rfl|rfl
   · right; rw [reflMk,back]; congr 1 <;> apply Prod.ext <;> dsimp [point] <;> omega
   · left; rw [reflMk,back]; congr 1 <;> apply Prod.ext <;> dsimp [point] <;> omega
@@ -1033,12 +1039,12 @@ theorem rearSym (H : ℕ) : Edges H (axialRear H) := by
 theorem vRearSym (H : ℕ) : Edges H (vRear H) := by
   apply closed
   intro e m
-  obtain ⟨i,idx,mem⟩ := Finset.mem_biUnion.mp m
-  apply Finset.mem_biUnion.mpr
+  obtain ⟨i,idx,mem⟩ := 𝒜.mp                  m
+  apply 𝒜.mpr                 
   refine ⟨i,idx,?_⟩
   dsimp only at mem ⊢
   split at mem <;> rename_i h <;> simp only [h,if_true,if_false] <;>
-    simp only [Finset.mem_insert,Finset.mem_singleton] at mem ⊢
+    simp only [𝒩                ,𝒢                   ] at mem ⊢
   · rcases mem with rfl|rfl|rfl|rfl
     · exact Or.inr (Or.inr (Or.inl (reflMk _ _ _)))
     · exact Or.inr (Or.inr (Or.inr (reflMk _ _ _)))
@@ -1055,10 +1061,10 @@ theorem vRearSym (H : ℕ) : Edges H (vRear H) := by
 theorem roofsSym (H : ℕ) : Edges H (axialRoofs H) := by
   apply closed
   intro e m
-  obtain ⟨i,idx,mem⟩ := Finset.mem_biUnion.mp m
-  apply Finset.mem_biUnion.mpr
+  obtain ⟨i,idx,mem⟩ := 𝒜.mp                  m
+  apply 𝒜.mpr                 
   refine ⟨i,idx,?_⟩
-  simp only [Finset.mem_insert,Finset.mem_singleton] at mem ⊢
+  simp only [𝒩                ,𝒢                   ] at mem ⊢
   rcases mem with rfl|rfl <;> simp
 
 def lowEdge (t : ℕ) : Edge :=
@@ -1084,12 +1090,12 @@ def standard (H : ℕ) (rear : Finset Edge) : Script where
 
 theorem standardSym (H : ℕ) {rear : Finset Edge} (back : Edges H rear) :
     Symmetric H (standard H rear) where
-  walls := by intro e; simp only [standard,Finset.mem_union,back e,roofsSym H e]
+  walls := by intro e; simp only [standard,𝒦               ,back e,roofsSym H e]
   jets t := by
     change Edges H (unoriented (axialJets H t))
     rw [jetsPair]; split
     · apply closed; intro e m
-      simp only [Finset.mem_insert,Finset.mem_singleton] at m ⊢
+      simp only [𝒩                ,𝒢                   ] at m ⊢
       rcases m with rfl|rfl <;> simp
     · simp [Edges]
   seeds := by simp [Records,standard]
@@ -1103,12 +1109,12 @@ theorem jetFacts (H t : ℕ) :
   · obtain ⟨a,b⟩ := lowVertical t
     have flip : refl H (lowEdge t)=(point H (lowEdge t).2,point H (lowEdge t).1) :=
       if_pos (by rw [a,b])
-    constructor <;> intro e m <;> rcases Finset.mem_insert.mp m with rfl|m
+    constructor <;> intro e m <;> rcases 𝒩.mp                 m with rfl|m
     · rw [a,b]; dsimp; omega
-    · obtain rfl := Finset.mem_singleton.mp m
+    · obtain rfl := 𝒢.mp                    m
       rw [flip,a,b]; dsimp [point]; omega
     · rw [a,b]; dsimp [Adjacent]; omega
-    · obtain rfl := Finset.mem_singleton.mp m
+    · obtain rfl := 𝒢.mp                    m
       rw [flip,a,b]; dsimp [point,Adjacent]; omega
   · simp [NoAlong,Mirror.Short]
 
@@ -1126,7 +1132,7 @@ theorem halfJets (H t : ℕ) (rear : Finset Edge) :
     have hi : ¬visible H (refl H (lowEdge t)) := by
       rw [lowEdge,reflMk,visibleMk]; dsimp [point]; omega
     ext e
-    simp only [Finset.mem_filter,Finset.mem_insert,Finset.mem_singleton]
+    simp only [𝒞                ,𝒩                ,𝒢                   ]
     constructor
     · rintro ⟨eq|eq,vis⟩
       · exact eq
@@ -1158,7 +1164,7 @@ def oneJet (h t : ℕ) (c : ℤ) : Finset Edge :=
   else ∅
 
 def oneRoof (h : ℕ) : Finset Edge :=
-  (Finset.range (2*h)).image fun i => mkEdge (sideLip h false i) (sideLip h false (i+1))
+  (𝒷            (2*h)).image fun i => mkEdge (sideLip h false i) (sideLip h false (i+1))
 
 def oneSide (h : ℕ) (c : ℤ) : Script where
   walls := axialRear h ∪ oneRoof h
@@ -1217,7 +1223,7 @@ private theorem AxialEnvelopeFacts.jetBound {h t c e} (jet : e∈oneJet h (t+1) 
   unfold oneJet at jet
   split at jet
   · rename_i ok
-    simp only [Finset.mem_singleton] at jet
+    simp only [𝒢                   ] at jet
     subst e
     apply pairBound <;> simp [siteBound,heading,ok.2.2.1] <;> omega
   · simp at jet
@@ -1227,13 +1233,13 @@ def TipBound (t : ℕ) (p u : Point) : Prop :=
 
 theorem currentEdges {h c t z} (tips : ∀ p u, (p,u)∈z.live → TipBound t p u)
     {e} (he : e∈accepted (oneSide h c) (t+1) z) : segmentBound (t+1) e := by
-  obtain ⟨hf,_⟩:=Finset.mem_filter.mp he
-  obtain ⟨sup,_⟩:=Finset.mem_filter.mp hf
-  rcases Finset.mem_union.mp sup with seed|jet
-  · obtain ⟨⟨p,u⟩,mem,branch⟩:=Finset.mem_biUnion.mp seed
-    obtain ⟨b,hb,rfl⟩:=Finset.mem_image.mp branch
+  obtain ⟨hf,_⟩:=𝒞.mp                 he
+  obtain ⟨sup,_⟩:=𝒞.mp                 hf
+  rcases 𝒦.mp                sup with seed|jet
+  · obtain ⟨⟨p,u⟩,mem,branch⟩:=𝒜.mp                  seed
+    obtain ⟨b,hb,rfl⟩:=𝒥.mp                branch
     obtain ⟨bound,old⟩:=tips p u mem
-    have hd:=nextDirection old (List.mem_toFinset.mp hb)
+    have hd:=nextDirection old (𝒬.mp                 hb)
     apply pairBound (monotoneBound bound) (targetBound bound hd)
     simpa using hd
   · exact jetBound jet
@@ -1256,7 +1262,7 @@ theorem allDynamic (h : ℕ) (c : ℤ) (t : ℕ) {e} (he : e∈(run (oneSide h c
   induction t with
   | zero => exact False.elim (notWall he)
   | succ t ih =>
-    rcases Finset.mem_union.mp he with old|new
+    rcases 𝒦.mp                he with old|new
     · obtain ⟨a,b⟩:=ih old; exact ⟨monotoneBound a,monotoneBound b⟩
     · obtain ⟨a,b,_⟩:=currentEdges (allTips h c t) new; exact ⟨a,b⟩
 
@@ -1298,21 +1304,21 @@ theorem oldRoofs {H : ℕ} {e : Edge} (vis : visible H e) :
     e∈axialRoofs H ↔ e∈oneRoof H := by
   constructor
   · intro roof
-    obtain ⟨i,lt,mem⟩ := Finset.mem_biUnion.mp roof
-    rcases Finset.mem_insert.mp mem with eq|eq
-    · exact Finset.mem_image.mpr ⟨i,lt,eq.symm⟩
-    · obtain rfl := Finset.mem_singleton.mp eq
+    obtain ⟨i,lt,mem⟩ := 𝒜.mp                  roof
+    rcases 𝒩.mp                 mem with eq|eq
+    · exact 𝒥.mpr                ⟨i,lt,eq.symm⟩
+    · obtain rfl := 𝒢.mp                    eq
       rw [visibleMk] at vis
-      have idx := Finset.mem_range.mp lt
+      have idx := 𝒯.mp                lt
       dsimp [sideLip] at vis; omega
   · intro roof
-    obtain ⟨i,lt,rfl⟩ := Finset.mem_image.mp roof
-    exact Finset.mem_biUnion.mpr ⟨i,lt,Finset.mem_insert_self ..⟩
+    obtain ⟨i,lt,rfl⟩ := 𝒥.mp                roof
+    exact 𝒜.mpr                  ⟨i,lt,𝒽                      ..⟩
 
 private theorem LowerPhaseFacts.visibleVertex {H : ℤ} {A B : Finset Edge}
     (same : ∀ e, visible H e → (e∈A ↔ e∈B)) {p : Point} (inside : p.2<H) :
     p∈vertices A ↔ p∈vertices B := by
-  simp only [vertices,Finset.mem_biUnion,Finset.mem_insert,Finset.mem_singleton]
+  simp only [vertices,𝒜                 ,𝒩                ,𝒢                   ]
   have vis {e : Edge} (endp : p=e.1 ∨ p=e.2) : visible H e :=
     endp.elim (fun h => Or.inl (h ▸ inside)) (fun h => Or.inr (h ▸ inside))
   exact ⟨fun ⟨e,h,k⟩ => ⟨e,(same e (vis k)).mp h,k⟩,fun ⟨e,h,k⟩ => ⟨e,(same e (vis k)).mpr h,k⟩⟩
@@ -1327,7 +1333,7 @@ theorem lowerPhase (H : ℕ) (rear : Finset Edge) (t : ℕ) (time : t≤H+2) :
     constructor
     · intro e vis
       change e∈rear∪axialRoofs H ↔ e∈rear∪oneRoof H
-      simp only [Finset.mem_union,oldRoofs vis]
+      simp only [𝒦               ,oldRoofs vis]
     · intro p u; simp [run,initial,lower,half,standard,oneSide]
   | succ t ih =>
     let a := lower H rear
@@ -1345,27 +1351,27 @@ theorem lowerPhase (H : ℕ) (rear : Finset Edge) (t : ℕ) (time : t≤H+2) :
     have jets : b.jetsAt (t+1)=a.jetsAt (t+1) := (halfJets _ _ _).trans (lowerJets _ _ _).symm
     have raws : offers b (t+1) l=offers a (t+1) g := by unfold offers; rw [live,jets]
     have seen {e : Edge} (offer : e∈offers a (t+1) g) : visible H e := by
-      rcases Finset.mem_union.mp offer with d|j
-      · obtain ⟨⟨p,u⟩,mem,branch⟩ := Finset.mem_biUnion.mp d
-        obtain ⟨v,_,rfl⟩ := Finset.mem_image.mp branch
+      rcases 𝒦.mp                offer with d|j
+      · obtain ⟨⟨p,u⟩,mem,branch⟩ := 𝒜.mp                  d
+        obtain ⟨v,_,rfl⟩ := 𝒥.mp                branch
         exact visibleMk.mpr (Or.inl (inside mem))
       · change e∈(lower H rear).jetsAt (t+1) at j
         rw [lowerJets] at j; unfold lowJets at j; split at j
-        · obtain rfl := Finset.mem_singleton.mp j
+        · obtain rfl := 𝒢.mp                    j
           rw [lowEdge,visibleMk]; dsimp; omega
         · simp at j
     have freeEq : free b (t+1) l=free a (t+1) g := by
       ext e
       by_cases h : e∈offers a (t+1) g
       · have v := seen h
-        simp only [free,Finset.mem_filter,raws,f.edges _ v,f.edges _ ((visibleOpp _ _).mpr v)]
+        simp only [free,𝒞                ,raws,f.edges _ v,f.edges _ ((visibleOpp _ _).mpr v)]
         rfl
       · simp [free,raws,h]
     have adds : accepted b (t+1) l=accepted a (t+1) g := by unfold accepted; rw [freeEq]
     constructor
     · intro e v
       change e∈l.edges∪accepted b (t+1) l ↔ e∈g.edges∪accepted a (t+1) g
-      rw [Finset.mem_union,Finset.mem_union,f.edges _ v,adds]
+      rw [𝒦               ,𝒦               ,f.edges _ v,adds]
     · intro p u
       change (p,u)∈arrivals b l.edges _ ↔ p.2<(H:ℤ) ∧ (p,u)∈arrivals a g.edges _
       rw [adds,memArrivals,memArrivals]
@@ -1405,13 +1411,13 @@ def color (t : ℕ) (p : Point) : Prop :=
 
 theorem bothVertices {F : Finset Edge} {p q} (he : mkEdge p q∈F) :
     p∈vertices F ∧ q∈vertices F := by
-  constructor <;> apply Finset.mem_biUnion.mpr <;> refine ⟨_,he,?_⟩ <;>
+  constructor <;> apply 𝒜.mpr                  <;> refine ⟨_,he,?_⟩ <;>
     rcases mk_cases p q with eq|eq <;> simp [eq]
 
 theorem wallsRemain (s : Script) (t : ℕ) : s.walls⊆(run s t).edges := by
   induction t with
   | zero => exact le_rfl
-  | succ t ih => exact ih.trans Finset.subset_union_left
+  | succ t ih => exact ih.trans 𝒸                       
 
 theorem liveOld {s : Script} (empty : s.seeds=∅) {t : ℕ} {p u}
     (hl : (p,u)∈(run s t).live) : p∈vertices (run s t).edges := by
@@ -1421,13 +1427,13 @@ theorem liveOld {s : Script} (empty : s.seeds=∅) {t : ℕ} {p u}
     obtain ⟨_,_,_,nbr⟩:=memArrivals.mp hl
     apply (vertex_iff _ _).mpr
     obtain ⟨ed,he,ep⟩:=(neighbor_iff _ _ _).mp nbr
-    exact ⟨u,(neighbor_iff _ _ _).mpr ⟨ed,Finset.mem_union_right _ he,ep⟩⟩
+    exact ⟨u,(neighbor_iff _ _ _).mpr ⟨ed,𝒪                      _ he,ep⟩⟩
 
 theorem jetSource {h t : ℕ} (start : 4≤t) (end_ : t≤2*h) :
     ((t:ℤ)-1,(t:ℤ)/2-1)∈vertices (oneSide h c).walls := by
   have he : mkEdge (sideLip h false (t-2)) (sideLip h false ((t-2)+1))∈oneRoof h :=
-    Finset.mem_image.mpr ⟨t-2,Finset.mem_range.mpr (by omega),rfl⟩
-  have ev:= (bothVertices (F:=(oneSide h c).walls) (Finset.mem_union_right _ he)).1
+    𝒥.mpr                ⟨t-2,𝒯.mpr                (by omega),rfl⟩
+  have ev:= (bothVertices (F:=(oneSide h c).walls) (𝒪                      _ he)).1
   have hp : sideLip h false (t-2)=((t:ℤ)-1,(t:ℤ)/2-1) := by
     apply Prod.ext <;> dsimp [sideLip] <;> omega
   rwa [hp] at ev
@@ -1447,18 +1453,18 @@ theorem offerOrigin {h : ℕ} {c : ℤ} {t : ℕ}
     ∃ p q, e=mkEdge p q ∧ p∈vertices (run (oneSide h c) t).edges ∧
       (p.2≤(t:ℤ)-2 ∧ p.1+p.2≤(t:ℤ)+((t:ℤ)+1)/2-1) ∧
       color t p ∧ color (t+1) q ∧ heading (t+1) (q.1-p.1) (q.2-p.2) := by
-  rcases Finset.mem_union.mp he with seed|jet
-  · obtain ⟨⟨p,u⟩,mem,branch⟩:=Finset.mem_biUnion.mp seed
-    obtain ⟨b,hb,rfl⟩:=Finset.mem_image.mp branch
+  rcases 𝒦.mp                he with seed|jet
+  · obtain ⟨⟨p,u⟩,mem,branch⟩:=𝒜.mp                  seed
+    obtain ⟨b,hb,rfl⟩:=𝒥.mp                branch
     have old:=colors _ _ mem
     have dir:=(allTips h c t _ _ mem).2
-    have next := nextDirection dir (List.mem_toFinset.mp hb)
+    have next := nextDirection dir (𝒬.mp                 hb)
     exact ⟨p,p+b,rfl,liveOld (s:=oneSide h c) rfl mem,(allTips h c t _ _ mem).1.2,old,colorStep old next,by simpa using next⟩
   · change e∈oneJet h (t+1) c at jet
     unfold oneJet at jet
     split at jet
     · rename_i ok
-      simp only [Finset.mem_singleton] at jet
+      simp only [𝒢                   ] at jet
       refine ⟨_,_,jet,?_,?_,?_,?_,?_⟩
       · have hv := (vertex_iff _ _).mp (jetSource (c:=c) ok.1 ok.2.1)
         obtain ⟨z,hit⟩:=hv
@@ -1478,8 +1484,8 @@ theorem liveColor (h : ℕ) (c : ℤ) (t : ℕ) :
     intro p u rec
     obtain ⟨absent,_,_,nbr⟩:=memArrivals.mp rec
     obtain ⟨e,mem,ep⟩:=(neighbor_iff _ _ _).mp nbr
-    obtain ⟨hf,_⟩:=Finset.mem_filter.mp mem
-    obtain ⟨raw,_⟩:=Finset.mem_filter.mp hf
+    obtain ⟨hf,_⟩:=𝒞.mp                 mem
+    obtain ⟨raw,_⟩:=𝒞.mp                 hf
     obtain ⟨v,w,rfl,old,_,_,new,_⟩:=offerOrigin ih raw
     have ends : v=p ∨ w=p := by
       rcases mk_cases v w with eq|eq <;> rw [eq] at ep <;> dsimp at ep <;> tauto
@@ -1502,9 +1508,9 @@ theorem noCross {h c t e} (dia : isDiag e=true)
 theorem accepted_eq_free (h : ℕ) (c : ℤ) (t : ℕ) :
     accepted (oneSide h c) (t+1) (run (oneSide h c) t)=free (oneSide h c) (t+1) (run (oneSide h c) t) := by
   ext e
-  simp only [accepted,Finset.mem_filter,and_iff_left_iff_imp]
+  simp only [accepted,𝒞                ,and_iff_left_iff_imp]
   intro mem bad
-  exact noCross bad.1 (Finset.mem_filter.mp mem).1 (Finset.mem_filter.mp bad.2).1
+  exact noCross bad.1 (𝒞.mp                 mem).1 (𝒞.mp                 bad.2).1
 
 end ToothpickGrowth.Room.Frozen.AxialChamber
 end
@@ -1527,14 +1533,14 @@ private theorem NorthGasketFacts.unordered {P : Point → Point → Prop} (symm 
 
 private theorem NorthGasketFacts.wallShape {h : ℕ} {c : ℤ} {e} (wall : e∈(oneSide h c).walls) :
     (e.1.1≤1 ∧ e.2.1≤1) ∨ (onLip e.1 ∧ onLip e.2) := by
-  rcases Finset.mem_union.mp wall with back|roof
+  rcases 𝒦.mp                wall with back|roof
   · left
-    obtain ⟨i,_,mem⟩:=Finset.mem_biUnion.mp back
-    simp only [Finset.mem_insert,Finset.mem_singleton] at mem
+    obtain ⟨i,_,mem⟩:=𝒜.mp                  back
+    simp only [𝒩                ,𝒢                   ] at mem
     rcases mem with rfl|rfl <;>
       apply unordered (P:=fun p q => p.1≤1 ∧ q.1≤1) (fun _ _ h => h.symm) <;> norm_num
   · right
-    obtain ⟨i,_,rfl⟩:=Finset.mem_image.mp roof
+    obtain ⟨i,_,rfl⟩:=𝒥.mp                roof
     apply unordered (P:=fun p q => onLip p ∧ onLip q) (fun _ _ h => h.symm)
     simp [onLip,sideLip]
 
@@ -1576,8 +1582,8 @@ theorem northAccepted {h t : ℕ} {c : ℤ} (age : 4≤t) {p q : Point} (prev : 
     have alt:=oldSegment he
     unfold onLip siteBound at alt; dsimp at alt; omega
   constructor
-  · exact fun he => (Finset.mem_filter.mp he).1
-  · exact fun raw => Finset.mem_filter.mpr ⟨raw,rfl,fresh,fun hx => clear hx.2⟩
+  · exact fun he => (𝒞.mp                 he).1
+  · exact fun raw => 𝒞.mpr                 ⟨raw,rfl,fresh,fun hx => clear hx.2⟩
 
 /-- The incoming endpoint of a north/sum extremizer sits on or below
 both supporting lines from the preceding tick. -/
@@ -1585,8 +1591,8 @@ theorem oldEnd {h t : ℕ} {c : ℤ} {p u : Point} (hl : (p,u)∈(run (oneSide h
     u.2≤(t:ℤ)-2 ∧ u.1+u.2≤(t:ℤ)+((t:ℤ)+1)/2-1 := by
   obtain ⟨absent,_,_,nbr⟩:=memArrivals.mp hl
   obtain ⟨e,mem,ends⟩:=(neighbor_iff _ _ _).mp nbr
-  obtain ⟨hf,_⟩:=Finset.mem_filter.mp mem
-  obtain ⟨raw,_⟩:=Finset.mem_filter.mp hf
+  obtain ⟨hf,_⟩:=𝒞.mp                 mem
+  obtain ⟨raw,_⟩:=𝒞.mp                 hf
   obtain ⟨v,w,rfl,old,bound,_,_,_⟩:=offerOrigin (liveColor h c t) raw
   have choice : (v=p ∧ w=u) ∨ (v=u ∧ w=p) := by
     rcases mk_cases v w with eq|eq <;> rw [eq] at ends <;> dsimp at ends <;> tauto
@@ -1661,14 +1667,14 @@ theorem slantTurns {h : ℕ} {c : ℤ} {t p u} (hl : (p,u)∈(run (oneSide h c) 
     obtain ⟨_,inc⟩:=maximalHeading (allTips h c (t+1) p u hl).2 (oldEnd hl).2 high
     by_cases ev : t%2=0
     · have od : (t+1)%2≠0 := by omega
-      simp only [slantSteps,if_pos ev,Finset.mem_singleton] at inc
+      simp only [slantSteps,if_pos ev,𝒢                   ] at inc
       have hx:=congrArg Prod.fst inc
       have hy:=congrArg Prod.snd inc
       change p.1-u.1=1 at hx; change p.2-u.2=1 at hy
       simpa [branchDirs,hx,hy,slantSteps,od] using want
     · have od : (t+1)%2=0 := by omega
-      simp only [slantSteps,if_neg ev,Finset.mem_insert,Finset.mem_singleton] at inc
-      simp only [slantSteps,if_pos od,Finset.mem_singleton] at want
+      simp only [slantSteps,if_neg ev,𝒩                ,𝒢                   ] at inc
+      simp only [slantSteps,if_pos od,𝒢                   ] at want
       subst b
       rcases inc with inc|inc <;> have hx:=congrArg Prod.fst inc <;> have hy:=congrArg Prod.snd inc <;>
         dsimp at hx hy <;> simp [branchDirs,hx,hy]
@@ -1677,17 +1683,17 @@ private theorem SlantGasketFacts.canonicalLocal {h : ℕ} {c : ℤ} {t} {e}
     (he : e∈(run (oneSide h c) t).edges) : mkEdge e.1 e.2=e := by
   induction t with
   | zero =>
-    rcases Finset.mem_union.mp he with rear|roof
-    · obtain ⟨_,_,m⟩:=Finset.mem_biUnion.mp rear
-      simp only [Finset.mem_insert,Finset.mem_singleton] at m
+    rcases 𝒦.mp                he with rear|roof
+    · obtain ⟨_,_,m⟩:=𝒜.mp                  rear
+      simp only [𝒩                ,𝒢                   ] at m
       rcases m with rfl|rfl <;> exact canon_mk _ _
-    · obtain ⟨_,_,rfl⟩:=Finset.mem_image.mp roof
+    · obtain ⟨_,_,rfl⟩:=𝒥.mp                roof
       exact canon_mk _ _
   | succ t ih =>
-    rcases Finset.mem_union.mp he with old|new
+    rcases 𝒦.mp                he with old|new
     · exact ih old
-    · obtain ⟨hf,_⟩:=Finset.mem_filter.mp new
-      obtain ⟨raw,_⟩:=Finset.mem_filter.mp hf
+    · obtain ⟨hf,_⟩:=𝒞.mp                 new
+      obtain ⟨raw,_⟩:=𝒞.mp                 hf
       obtain ⟨v,w,rfl,_⟩:=offerOrigin (liveColor h c t) raw
       exact canon_mk _ _
 
@@ -1708,13 +1714,13 @@ theorem slantAccepted {h t : ℕ} {c : ℤ} {u q : Point} (high : q.1+q.2=level 
     mkEdge u q∈offers (oneSide h c) (t+1) (run (oneSide h c) t) := by
   rw [accepted_eq_free]
   constructor
-  · exact fun he => (Finset.mem_filter.mp he).1
+  · exact fun he => (𝒞.mp                 he).1
   · intro raw
     have empty:= @slantVacant h t c q (by rw [high]; exact strictLevel _) right above
     obtain ⟨p,v,eq,old,bnd,_,_,dir⟩:=offerOrigin (liveColor h c t) raw
     rcases in_mk_edge eq with ⟨rfl,rfl⟩|⟨rfl,rfl⟩
     · have step:=(maximalHeading dir bnd.2 high).2
-      apply Finset.mem_filter.mpr
+      apply 𝒞.mpr                
       refine ⟨raw,rfl,fun oldEdge => empty (bothVertices oldEdge).2,?_⟩
       rintro ⟨diag,opp⟩
       rw [opp_mk] at opp
@@ -1723,13 +1729,13 @@ theorem slantAccepted {h t : ℕ} {c : ℤ} {u q : Point} (high : q.1+q.2=level 
       rw [diag_mk] at diag
       simp at diag
       by_cases ev : t%2=0
-      · simp only [slantSteps,if_pos ev,Finset.mem_singleton] at step
+      · simp only [slantSteps,if_pos ev,𝒢                   ] at step
         have dx:=congrArg Prod.fst step
         have dy:=congrArg Prod.snd step
         dsimp at dx dy
         unfold level at high
         omega
-      · simp only [slantSteps,if_neg ev,Finset.mem_insert,Finset.mem_singleton] at step
+      · simp only [slantSteps,if_neg ev,𝒩                ,𝒢                   ] at step
         rcases step with h'|h' <;> have dx:=congrArg Prod.fst h' <;> have dy:=congrArg Prod.snd h' <;>
           dsimp at dx dy <;> omega
     · exact False.elim (empty old)
@@ -1769,8 +1775,8 @@ private theorem LowerEnvelopeFacts.larger {t : ℕ} {p : Point} (s : support t p
 private theorem LowerEnvelopeFacts.nozzleOld (H t : ℕ) (rear : Finset Edge) (age : 4≤t) (size : t≤2*H) :
     ((t:ℤ)-1,(t:ℤ)/2-1)∈vertices (lower H rear).walls := by
   have roof : mkEdge (sideLip H false (t-2)) (sideLip H false ((t-2)+1))∈oneRoof H :=
-    Finset.mem_image.mpr ⟨t-2,Finset.mem_range.mpr (by omega),rfl⟩
-  have v := (bothVertices (F:=(lower H rear).walls) (Finset.mem_union_right _ roof)).1
+    𝒥.mpr                ⟨t-2,𝒯.mpr                (by omega),rfl⟩
+  have v := (bothVertices (F:=(lower H rear).walls) (𝒪                      _ roof)).1
   have atP : sideLip H false (t-2)=((t:ℤ)-1,(t:ℤ)/2-1) := by
     apply Prod.ext <;> dsimp [sideLip] <;> omega
   rwa [atP] at v
@@ -1778,11 +1784,11 @@ private theorem LowerEnvelopeFacts.nozzleOld (H t : ℕ) (rear : Finset Edge) (a
 theorem arrowOfEnvelope {H t : ℕ} {rear : Finset Edge} (env : Envelope H rear t) {e : Edge}
     (off : e∈offers (lower H rear) (t+1) (run (lower H rear) t)) :
     ∃ p q, e=mkEdge p q ∧ Arrow H rear t p q := by
-  rcases Finset.mem_union.mp off with d|j
-  · obtain ⟨⟨p,u⟩,m,b⟩ := Finset.mem_biUnion.mp d
-    obtain ⟨v,bv,rfl⟩ := Finset.mem_image.mp b
+  rcases 𝒦.mp                off with d|j
+  · obtain ⟨⟨p,u⟩,m,b⟩ := 𝒜.mp                  d
+    obtain ⟨v,bv,rfl⟩ := 𝒥.mp                b
     obtain ⟨s,c⟩ := env.live p u m
-    have hd := nextDirection (lowerTips H rear t p u m).2 (List.mem_toFinset.mp bv)
+    have hd := nextDirection (lowerTips H rear t p u m).2 (𝒬.mp                 bv)
     refine ⟨p,p+v,rfl,liveOld (s:=lower H rear) rfl m,⟨s.1.2.1,s.1.2.2,s.2.2⟩,larger s,?_,c,?_,by simpa using hd⟩
     · unfold support siteBound level at *; unfold heading at hd
       rcases v with ⟨a,b⟩; dsimp at *; split at hd <;> omega
@@ -1792,10 +1798,10 @@ theorem arrowOfEnvelope {H t : ℕ} {rear : Finset Edge} (env : Envelope H rear 
     unfold lowJets at j
     split at j
     · rename_i cond
-      obtain rfl := Finset.mem_singleton.mp j
+      obtain rfl := 𝒢.mp                    j
       have w := nozzleOld H (t+1) rear cond.1 cond.2.1
-      obtain ⟨ed,ew,ends⟩ := Finset.mem_biUnion.mp w
-      refine ⟨_,_,rfl,Finset.mem_biUnion.mpr ⟨ed,wallsRemain _ _ ew,ends⟩,?_,?_,?_,?_,?_,?_⟩ <;>
+      obtain ⟨ed,ew,ends⟩ := 𝒜.mp                  w
+      refine ⟨_,_,rfl,𝒜.mpr                  ⟨ed,wallsRemain _ _ ew,ends⟩,?_,?_,?_,?_,?_,?_⟩ <;>
         dsimp [level,support,siteBound,color,heading] <;> first | simp [cond.2.2] <;> omega | omega
     · simp at j
 
@@ -1805,7 +1811,7 @@ theorem envelope (H t : ℕ) (rear : Finset Edge) : Envelope H rear t := by
   | succ t ih =>
     let s := lower H rear
     have arr {e : Edge} (add : e∈accepted s (t+1) (run s t)) :=
-      arrowOfEnvelope ih (Finset.mem_filter.mp (Finset.mem_filter.mp add).1).1
+      arrowOfEnvelope ih (𝒞.mp                 (𝒞.mp                 add).1).1
     constructor
     · intro p u fresh
       obtain ⟨old,_,_,neighbor⟩ := memArrivals.mp fresh
@@ -1817,7 +1823,7 @@ theorem envelope (H t : ℕ) (rear : Finset Edge) : Envelope H rear t := by
       · exact False.elim (old arrow.origin)
       · exact ⟨arrow.destBound,arrow.destColor⟩
     · intro e hit
-      rcases Finset.mem_union.mp hit with h|h
+      rcases 𝒦.mp                hit with h|h
       · exact (ih.history e h).imp_right (fun p => ⟨larger p.1,larger p.2⟩)
       · obtain ⟨a,b,rfl,arrow⟩ := arr h
         right; rcases mk_cases a b with eq|eq <;> rw [eq]
@@ -1843,9 +1849,9 @@ theorem uncrossed {H t : ℕ} {rear : Finset Edge} {e : Edge}
 theorem lowerAccepted (H t : ℕ) (rear : Finset Edge) :
     let s := lower H rear
     accepted s (t+1) (run s t)=free s (t+1) (run s t) := by
-  dsimp only; ext e; rw [accepted,Finset.mem_filter]
+  dsimp only; ext e; rw [accepted,𝒞                ]
   exact and_iff_left_of_imp (fun m ⟨diag,b⟩ =>
-    uncrossed (Finset.mem_filter.mp m).1 diag (Finset.mem_filter.mp b).1)
+    uncrossed (𝒞.mp                 m).1 diag (𝒞.mp                 b).1)
 
 end ToothpickGrowth.Room.Frozen.Horizontal
 end
@@ -1903,7 +1909,7 @@ theorem incoming {H t : ℕ} {rear : Finset Edge} {p u : Point}
     (hit : (p,u)∈(run (lower H rear) (t+1)).live) : Arrow H rear t u p := by
   obtain ⟨old,_,_,nb⟩ := memArrivals.mp hit
   obtain ⟨e,m,ep⟩ := (neighbor_iff _ _ _).mp nb
-  obtain ⟨a,b,rfl,v⟩ := offered (Finset.mem_filter.mp (Finset.mem_filter.mp m).1).1
+  obtain ⟨a,b,rfl,v⟩ := offered (𝒞.mp                 (𝒞.mp                 m).1).1
   have which : (a=p ∧ b=u) ∨ (a=u ∧ b=p) := by
     rcases mk_cases a b with k|k <;> rw [k] at ep <;> dsimp at ep <;> tauto
   rcases which with ⟨rfl,_⟩|⟨rfl,rfl⟩
@@ -1948,10 +1954,10 @@ theorem raw {H t : ℕ} {rear : Finset Edge} {p q : Point} {w : Bool}
       mkEdge p q∈(lower H rear).jetsAt (t+1) := by
   constructor
   · intro offer
-    rcases Finset.mem_union.mp offer with d|j
-    · obtain ⟨⟨a,u⟩,active,b⟩ := Finset.mem_biUnion.mp d
-      obtain ⟨v,move,eq⟩ := Finset.mem_image.mp b
-      have dir := nextDirection (lowerTips H rear t a u active).2 (List.mem_toFinset.mp move)
+    rcases 𝒦.mp                offer with d|j
+    · obtain ⟨⟨a,u⟩,active,b⟩ := 𝒜.mp                  d
+      obtain ⟨v,move,eq⟩ := 𝒥.mp                b
+      have dir := nextDirection (lowerTips H rear t a u active).2 (𝒬.mp                 move)
       rcases in_mk_edge eq with ⟨rfl,ar⟩|⟨rfl,_⟩
       · change a+v=q at ar
         have hd : heading (t+1) (q.1-a.1) (q.2-a.2) := by rw [←ar]; simpa using dir
@@ -1959,11 +1965,11 @@ theorem raw {H t : ℕ} {rear : Finset Edge} {p q : Point} {w : Bool}
       · have max := liveRank active w; have less := tall w t; change rank w a=top w (t+1) at site; omega
     · exact Or.inr j
   · rintro (⟨u,active,move⟩|j)
-    · apply Finset.mem_union_left; apply Finset.mem_biUnion.mpr
+    · apply 𝒱                    ; apply 𝒜.mpr                 
       have turn := outgoing active (starting site move) move
-      refine ⟨(p,u),active,Finset.mem_image.mpr ⟨q-p,List.mem_toFinset.mpr turn,?_⟩⟩
+      refine ⟨(p,u),active,𝒥.mpr                ⟨q-p,𝒬.mpr                 turn,?_⟩⟩
       change mkEdge p (p+(q-p))=_; rw [show p+(q-p)=q by abel]
-    · exact Finset.mem_union_right _ j
+    · exact 𝒪                      _ j
 
 end ToothpickGrowth.Room.Frozen.Horizontal.Sloping
 end
@@ -1979,7 +1985,7 @@ open OMA.S_oeis_a194433 OMA.R_oeis_a194433_R1
 def points (z : State) : Finset Point := z.live.image Prod.fst
 
 theorem point_mem {z : State} {p : Point} : p∈points z ↔ ∃u,(p,u)∈z.live := by
-  simp only [points,Finset.mem_image]
+  simp only [points,𝒥               ]
   constructor
   · rintro ⟨⟨a,b⟩,hit,rfl⟩; exact ⟨b,hit⟩
   · rintro ⟨u,hit⟩; exact ⟨(p,u),hit,rfl⟩
@@ -1987,8 +1993,8 @@ theorem point_mem {z : State} {p : Point} : p∈points z ↔ ∃u,(p,u)∈z.live
 private theorem NorthWaveFacts.canonicalBatch {h t : ℕ} {c : ℤ} {e}
     (mem : e∈accepted (oneSide h c) (t+1) (run (oneSide h c) t)) :
     mkEdge e.1 e.2=e := by
-  obtain ⟨hf,_⟩:=Finset.mem_filter.mp mem
-  obtain ⟨raw,_⟩:=Finset.mem_filter.mp hf
+  obtain ⟨hf,_⟩:=𝒞.mp                 mem
+  obtain ⟨raw,_⟩:=𝒞.mp                 hf
   obtain ⟨p,q,rfl,_⟩:=offerOrigin (liveColor h c t) raw
   exact canon_mk _ _
 
@@ -1997,7 +2003,7 @@ private theorem NorthWaveFacts.jetBelow {h t : ℕ} {c : ℤ} {u q : Point} (age
   intro hit
   unfold oneJet at hit
   split at hit
-  · obtain eq:=Finset.mem_singleton.mp hit
+  · obtain eq:=𝒢.mp                    hit
     rcases in_mk_edge eq with ⟨_,h⟩|⟨_,h⟩ <;> rw [h] at high <;> dsimp at high <;> omega
   · simp at hit
 
@@ -2008,19 +2014,19 @@ theorem northNeighbor {h t : ℕ} {c : ℤ} (age : 4≤t) {q u : Point}
   rw [neighbor_mk (fun _ he => canonicalBatch he),mk_swap u q]
   constructor
   · intro hit
-    obtain ⟨hf,_⟩:=Finset.mem_filter.mp hit
-    obtain ⟨raw,_⟩:=Finset.mem_filter.mp hf
-    rcases Finset.mem_union.mp raw with base|jet
-    · obtain ⟨⟨v,w⟩,hl,branch⟩:=Finset.mem_biUnion.mp base
-      obtain ⟨b,hb,eq⟩:=Finset.mem_image.mp branch
+    obtain ⟨hf,_⟩:=𝒞.mp                 hit
+    obtain ⟨raw,_⟩:=𝒞.mp                 hf
+    rcases 𝒦.mp                raw with base|jet
+    · obtain ⟨⟨v,w⟩,hl,branch⟩:=𝒜.mp                  base
+      obtain ⟨b,hb,eq⟩:=𝒥.mp                branch
       obtain ⟨bound,old⟩:=allTips h c t v w hl
-      have dh:=nextDirection old (List.mem_toFinset.mp hb)
+      have dh:=nextDirection old (𝒬.mp                 hb)
       rcases in_mk_edge eq with ⟨rfl,hq⟩|⟨rfl,_⟩
       · have yh:=congrArg Prod.snd hq
         change v.2+b.2=q.2 at yh
         have top : v.2=(t:ℤ)-2 := by unfold heading at dh; unfold siteBound at bound; omega
         have vert : b.2=1 := by omega
-        have turn:=(northTurns hl top vert).mp (List.mem_toFinset.mp hb)
+        have turn:=(northTurns hl top vert).mp (𝒬.mp                 hb)
         have pd : q-v=b := by change v+b=q at hq; rw [←hq]; abel
         exact ⟨point_mem.mpr ⟨w,hl⟩,pd ▸ turn⟩
       · change v.2=(t:ℤ)-1 at high
@@ -2037,9 +2043,9 @@ theorem northNeighbor {h t : ℕ} {c : ℤ} (age : 4≤t) {q u : Point}
     have br:=(northTurns hl top vy).mpr hstep
     have ux:=(allTips _ _ _ _ _ hl).1.1
     apply (northAccepted age top high right (by omega) width).mpr
-    apply Finset.mem_union_left
-    apply Finset.mem_biUnion.mpr
-    refine ⟨(u,w),hl,Finset.mem_image.mpr ⟨q-u,List.mem_toFinset.mpr br,?_⟩⟩
+    apply 𝒱                    
+    apply 𝒜.mpr                 
+    refine ⟨(u,w),hl,𝒥.mpr                ⟨q-u,𝒬.mpr                 br,?_⟩⟩
     change mkEdge u (u+(q-u))=_
     have eq : u+(q-u)=q := by abel
     rw [eq]
@@ -2053,7 +2059,7 @@ theorem northStar {h t : ℕ} {c : ℤ} (age : 4≤t) {q : Point}
     northParents (run (oneSide h c) t) t q := by
   ext p
   rw [northNeighbor age high right width]
-  simp only [northParents,Finset.mem_filter,Finset.mem_image]
+  simp only [northParents,𝒞                ,𝒥               ]
   constructor
   · rintro ⟨hp,step⟩; exact ⟨⟨q-p,step,by abel⟩,hp⟩
   · rintro ⟨⟨b,mem,rfl⟩,hp⟩; exact ⟨hp,by simpa using mem⟩
@@ -2068,7 +2074,7 @@ theorem northCensus {h t : ℕ} {c : ℤ} (age : 4≤t) {q : Point}
   constructor
   · rintro ⟨u,hl⟩; exact (memArrivals.mp hl).2.2.1
   · intro one
-    obtain ⟨u,hu⟩:=Finset.card_pos.mp (by omega : 0<(neighbors (accepted (oneSide h c) (t+1) (run (oneSide h c) t)) q).card)
+    obtain ⟨u,hu⟩:=𝓈.mp               (by omega : 0<(neighbors (accepted (oneSide h c) (t+1) (run (oneSide h c) t)) q).card)
     exact ⟨u,memArrivals.mpr ⟨absent,by simpa [oneSide,insideCap] using cap,one,hu⟩⟩
 
 end ToothpickGrowth.Room.Frozen.AxialChamber
@@ -2092,19 +2098,19 @@ theorem vEndpoints {H : ℕ} {e : Edge} (mem : e∈vRear H) :
   have both {p q : Point} (a : backSite H p) (b : backSite H q) :
       backSite H (mkEdge p q).1 ∧ backSite H (mkEdge p q).2 := by
     rcases mk_cases p q with h|h <;> rw [h] <;> tauto
-  obtain ⟨i,idx,m⟩ := Finset.mem_biUnion.mp mem
-  have lt := Finset.mem_range.mp idx
+  obtain ⟨i,idx,m⟩ := 𝒜.mp                  mem
+  have lt := 𝒯.mp                idx
   dsimp only at m
-  split at m <;> simp only [Finset.mem_insert,Finset.mem_singleton] at m
+  split at m <;> simp only [𝒩                ,𝒢                   ] at m
   · rcases m with rfl|rfl|rfl|rfl <;> apply both <;> dsimp [backSite] <;> omega
   · rcases m with rfl|rfl <;> apply both <;> dsimp [backSite] <;> omega
 
 theorem wallEndpoints {H : ℕ} {e : Edge} (m : e∈(stream H).walls) :
     (backSite H e.1 ∧ backSite H e.2) ∨ (onLip e.1 ∧ onLip e.2) := by
-  rcases Finset.mem_union.mp m with rear|roof
+  rcases 𝒦.mp                m with rear|roof
   · exact Or.inl (vEndpoints rear)
   · right
-    obtain ⟨i,_,rfl⟩ := Finset.mem_image.mp roof
+    obtain ⟨i,_,rfl⟩ := 𝒥.mp                roof
     rcases mk_cases (sideLip H false i) (sideLip H false (i+1)) with eq|eq <;>
       rw [eq] <;> simp [onLip,sideLip]
 
@@ -2112,7 +2118,7 @@ theorem clear {H t : ℕ} {q : Point} (early : q.2≤(H:ℤ)) (ahead : (t:ℤ)-2
     (w : 2<q.1+q.2) (high : (q.1-1)/2<q.2) :
     q∉vertices (run (stream H) t).edges := by
   intro m
-  obtain ⟨e,hit,ep⟩ := Finset.mem_biUnion.mp m
+  obtain ⟨e,hit,ep⟩ := 𝒜.mp                  m
   have atQ : q=e.1 ∨ q=e.2 := by simpa using ep
   rcases (envelope H t _).history e hit with wall|hist
   · have facts := wallEndpoints wall
@@ -2127,7 +2133,7 @@ private theorem VNorthFacts.arrowTip {H t : ℕ} {p u : Point} (hit : (p,u)∈(r
     Arrow H (vRear H) t u p := by
   obtain ⟨old,_,_,nb⟩ := memArrivals.mp hit
   obtain ⟨e,m,ep⟩ := (neighbor_iff _ _ _).mp nb
-  obtain ⟨a,b,rfl,v⟩ := offered (Finset.mem_filter.mp (Finset.mem_filter.mp m).1).1
+  obtain ⟨a,b,rfl,v⟩ := offered (𝒞.mp                 (𝒞.mp                 m).1).1
   have which : (a=p ∧ b=u) ∨ (a=u ∧ b=p) := by
     rcases mk_cases a b with k|k <;> rw [k] at ep <;> dsimp at ep <;> tauto
   rcases which with ⟨rfl,_⟩|⟨rfl,rfl⟩
@@ -2167,17 +2173,17 @@ theorem northNbr {H t : ℕ} {p q : Point} (age : 4≤t) (time : t+1≤H+2)
       p∈points (run (stream H) t) ∧ q-p∈northSteps t := by
   have canonical {e : Edge} (m : e∈accepted (stream H) (t+1) (run (stream H) t)) :
       mkEdge e.1 e.2=e := by
-    obtain ⟨a,b,rfl,_⟩ := offered (Finset.mem_filter.mp (Finset.mem_filter.mp m).1).1
+    obtain ⟨a,b,rfl,_⟩ := offered (𝒞.mp                 (𝒞.mp                 m).1).1
     exact canon_mk _ _
   rw [neighbor_mk (fun _ m => canonical m),mk_swap p q]
   constructor
   · intro ok
-    have raw := (Finset.mem_filter.mp (Finset.mem_filter.mp ok).1).1
-    rcases Finset.mem_union.mp raw with d|j
-    · obtain ⟨⟨v,w⟩,alive,b⟩ := Finset.mem_biUnion.mp d
-      obtain ⟨nd,turn,eq⟩ := Finset.mem_image.mp b
+    have raw := (𝒞.mp                 (𝒞.mp                 ok).1).1
+    rcases 𝒦.mp                raw with d|j
+    · obtain ⟨⟨v,w⟩,alive,b⟩ := 𝒜.mp                  d
+      obtain ⟨nd,turn,eq⟩ := 𝒥.mp                b
       have lim := (lowerTips H _ t v w alive).1.2.1
-      have hd := nextDirection (lowerTips H _ t v w alive).2 (List.mem_toFinset.mp turn)
+      have hd := nextDirection (lowerTips H _ t v w alive).2 (𝒬.mp                 turn)
       rcases in_mk_edge eq with ⟨rfl,arr⟩|⟨rfl,_⟩
       · change v+nd=q at arr
         have dy := congrArg Prod.snd arr
@@ -2186,14 +2192,14 @@ theorem northNbr {H t : ℕ} {p q : Point} (age : 4≤t) (time : t+1≤H+2)
         unfold heading at hd
         have up : nd.2=1 := by omega
         have top : v.2=(t:ℤ)-2 := by omega
-        have arrow := (upwards alive top up).mp (List.mem_toFinset.mp turn)
+        have arrow := (upwards alive top up).mp (𝒬.mp                 turn)
         have diff : q-v=nd := by rw [←arr]; abel
         exact ⟨point_mem.mpr ⟨w,alive⟩,diff ▸ arrow⟩
       · have bad := front.1; change v.2=((t+1:ℕ):ℤ)-2 at bad; omega
     · change mkEdge p q∈(lower H _).jetsAt (t+1) at j
       rw [lowerJets] at j; unfold lowJets at j
       split at j
-      · obtain eq := Finset.mem_singleton.mp j
+      · obtain eq := 𝒢.mp                    j
         unfold lowEdge at eq
         have next := front.1
         rcases in_mk_edge eq with ⟨_,x⟩|⟨_,x⟩ <;> rw [x] at next <;> dsimp at next <;> omega
@@ -2207,8 +2213,8 @@ theorem northNbr {H t : ℕ} {p q : Point} (age : 4≤t) (time : t+1≤H+2)
     have top : p.2=(t:ℤ)-2 := by have f:=front.1; have z:=possible.1; change q.2-p.2=1 at z; omega
     have turn := (upwards active top possible.1).mpr step
     have raw : mkEdge p q∈offers (stream H) (t+1) (run (stream H) t) := by
-      apply Finset.mem_union_left; apply Finset.mem_biUnion.mpr
-      refine ⟨(p,u),active,Finset.mem_image.mpr ⟨q-p,List.mem_toFinset.mpr turn,?_⟩⟩
+      apply 𝒱                    ; apply 𝒜.mpr                 
+      refine ⟨(p,u),active,𝒥.mpr                ⟨q-p,𝒬.mpr                 turn,?_⟩⟩
       change mkEdge p (p+(q-p))=_; rw [show p+(q-p)=q by abel]
     have vacant (x : ℤ) (lo : q.1-1≤x) (hi : x≤q.1+1) :
         (x,q.2)∉vertices (run (stream H) t).edges := by
@@ -2217,7 +2223,7 @@ theorem northNbr {H t : ℕ} {p q : Point} (age : 4≤t) (time : t+1≤H+2)
     have x := vacant q.1 (by omega) (by omega)
     have other := vacant p.1 (by have r:=possible.2; change -1≤q.1-p.1 ∧ q.1-p.1≤1 at r; omega)
       (by have r:=possible.2; change -1≤q.1-p.1 ∧ q.1-p.1≤1 at r; omega)
-    rw [lowerAccepted]; apply Finset.mem_filter.mpr
+    rw [lowerAccepted]; apply 𝒞.mpr                
     refine ⟨raw,rfl,fun m => x (bothVertices m).2,?_⟩
     rintro ⟨_,cross⟩
     rw [opp_mk] at cross; exact other (bothVertices cross).1
@@ -2241,7 +2247,7 @@ private theorem NorthEastTransferFacts.oldBeyond {H t : ℕ} {R : Finset Edge} (
   constructor
   · intro hit
     rcases (envelope H t R).history _ hit with wall|dynamic
-    · rcases Finset.mem_union.mp wall with old|roof
+    · rcases 𝒦.mp                wall with old|roof
       · have bad := back _ old
         rcases mk_cases p q with eq|eq <;> rw [eq] at bad <;> dsimp at bad <;> omega
       · exact roof
@@ -2250,26 +2256,26 @@ private theorem NorthEastTransferFacts.oldBeyond {H t : ℕ} {R : Finset Edge} (
         change p.1+p.2≤level t at a; omega
       · have a := dynamic.2.1.2.2
         change p.1+p.2≤level t at a; omega
-  · exact fun p => wallsRemain _ _ (Finset.mem_union_right _ p)
+  · exact fun p => wallsRemain _ _ (𝒪                      _ p)
 
 private theorem NorthEastTransferFacts.vertexBeyond {H t : ℕ} {R : Finset Edge} (back : West R) {p : Point}
     (far : level t<p.1+p.2 ∧ 1<p.1) :
     p∈vertices (run (lower H R) t).edges ↔ p∈vertices (oneRoof H) := by
   constructor
   · intro m
-    obtain ⟨e,hit,ends⟩ := Finset.mem_biUnion.mp m
+    obtain ⟨e,hit,ends⟩ := 𝒜.mp                  m
     have whereAt : p=e.1 ∨ p=e.2 := by simpa using ends
     rcases (envelope H t R).history e hit with wall|dynamic
-    · rcases Finset.mem_union.mp wall with rear|roof
+    · rcases 𝒦.mp                wall with rear|roof
       · have bad := back e rear
         rcases whereAt with rfl|rfl <;> omega
-      · exact Finset.mem_biUnion.mpr ⟨e,roof,ends⟩
+      · exact 𝒜.mpr                  ⟨e,roof,ends⟩
     · have a:=dynamic.1.1.2.2; have b:=dynamic.2.1.2.2
       change e.1.1+e.1.2≤level t at a; change e.2.1+e.2.2≤level t at b
       rcases whereAt with rfl|rfl <;> omega
   · rintro m
-    obtain ⟨e,hit,ends⟩ := Finset.mem_biUnion.mp m
-    exact Finset.mem_biUnion.mpr ⟨e,wallsRemain _ _ (Finset.mem_union_right _ hit),ends⟩
+    obtain ⟨e,hit,ends⟩ := 𝒜.mp                  m
+    exact 𝒜.mpr                  ⟨e,wallsRemain _ _ (𝒪                      _ hit),ends⟩
 
 def Agree (H t : ℕ) (A B : Finset Edge) : Prop :=
   ∀ p u : Point, p.1+p.2=level t →
@@ -2298,7 +2304,7 @@ theorem addedEq {H t : ℕ} {A B : Finset Edge} (left : West A) (right : West B)
     mkEdge p q∈accepted (lower H A) (t+1) (run (lower H A) t) ↔
     mkEdge p q∈accepted (lower H B) (t+1) (run (lower H B) t) := by
   have common := rawEq old (p:=p) topQ
-  rw [lowerAccepted,lowerAccepted,free,free,Finset.mem_filter,Finset.mem_filter,common]
+  rw [lowerAccepted,lowerAccepted,free,free,𝒞                ,𝒞                ,common]
   by_cases off : mkEdge p q∈offers (lower H B) (t+1) (run (lower H B) t)
   · have arr := source topQ off
     have maxY := arr.destBound.1.2.1
@@ -2310,15 +2316,15 @@ theorem addedEq {H t : ℕ} {A B : Finset Edge} (left : West A) (right : West B)
     by_cases d : isDiag (mkEdge p q)=true
     · have hd := arr.head
       have step := (tightMove (w:=false) arr.prev.2.1 topQ hd).2
-      rw [diag_mk,Bool.and_eq_true,bne_iff_ne,bne_iff_ne] at d
+      rw [diag_mk,𝒶               ,bne_iff_ne,bne_iff_ne] at d
       have one : q.1-p.1=1 ∧ q.2-p.2=1 ∧ t%2=0 := by
         unfold stepDirs at step
         split at step
         · rename_i ev
-          have e := Finset.mem_singleton.mp step
+          have e := 𝒢.mp                    step
           have a:=congrArg Prod.fst e; have b:=congrArg Prod.snd e
           dsimp [dx] at a b; omega
-        · simp only [Finset.mem_insert,Finset.mem_singleton] at step
+        · simp only [𝒩                ,𝒢                   ] at step
           rcases step with h|h <;> have a:=congrArg Prod.fst h <;> have b:=congrArg Prod.snd h <;>
             dsimp [dx] at a b <;> omega
       have farOp : level t<q.1+p.2 ∧ 1<q.1 := by unfold level at *; omega
@@ -2339,7 +2345,7 @@ theorem records {H : ℕ} {A B : Finset Edge} (left : West A) (right : West B) (
         neighbors (accepted (lower H B) (t+1) (run (lower H B) t)) q := by
       have can {R : Finset Edge} {e} (m : e∈accepted (lower H R) (t+1) (run (lower H R) t)) :
           mkEdge e.1 e.2=e := by
-        obtain ⟨p,v,rfl,_⟩ := offered (Finset.mem_filter.mp (Finset.mem_filter.mp m).1).1
+        obtain ⟨p,v,rfl,_⟩ := offered (𝒞.mp                 (𝒞.mp                 m).1).1
         exact canon_mk _ _
       ext p; rw [neighbor_mk (fun _ h => can h),neighbor_mk (fun _ h => can h),mk_swap p q]
       exact addedEq left right ih line
@@ -2352,8 +2358,8 @@ theorem records {H : ℕ} {A B : Finset Edge} (left : West A) (right : West B) (
 
 theorem straightWest (H : ℕ) : West (axialRear H) := by
   intro e m
-  obtain ⟨i,_,hit⟩ := Finset.mem_biUnion.mp m
-  simp only [Finset.mem_insert,Finset.mem_singleton] at hit
+  obtain ⟨i,_,hit⟩ := 𝒜.mp                  m
+  simp only [𝒩                ,𝒢                   ] at hit
   have lhs (y z : ℤ) : (mkEdge (0,y) (1,z)).1.1≤1 ∧ (mkEdge (0,y) (1,z)).2.1≤1 := by
     rcases mk_cases ((0:ℤ),y) ((1:ℤ),z) with h|h <;> rw [h] <;> norm_num
   rcases hit with rfl|rfl <;> exact lhs _ _
@@ -2371,14 +2377,14 @@ def bit (p : Prop) [Decidable p] : ZMod 2 := if p then 1 else 0
 
 theorem single {α : Type} [DecidableEq α] (a : α) (P : α → Prop) [DecidablePred P] :
     bit ((({a}:Finset α).filter P).card=1) = bit (P a) := by
-  by_cases ha : P a <;> simp [bit,Finset.filter_singleton,ha]
+  by_cases ha : P a <;> simp [bit,𝓐                      ,ha]
 
 theorem two {α : Type} [DecidableEq α] (a b : α) (ab : a≠b)
     (P : α → Prop) [DecidablePred P] (J : Prop) [Decidable J] :
     bit (((({a,b}:Finset α).filter P) ∪ (if J then {b} else ∅)).card=1) =
       bit (P a) + (if J then 1 else bit (P b)) := by
   by_cases j : J <;> by_cases ha : P a <;> by_cases hb : P b <;>
-    simp [bit,Finset.filter_insert,Finset.filter_singleton,j,ha,hb,ab,Ne.symm ab] <;> decide
+    simp [bit,𝓭                   ,𝓐                      ,j,ha,hb,ab,Ne.symm ab] <;> decide
 
 theorem plain {α : Type} [DecidableEq α] (a b : α) (ab : a≠b)
     (P : α → Prop) [DecidablePred P] :
@@ -2401,7 +2407,7 @@ theorem quietBeforeFour (h : ℕ) (c : ℤ) (t : ℕ) (early : t<4) :
     have noJet : oneJet h (t+1) c=∅ := by
       unfold oneJet; rw [if_neg (by omega)]
     have none : accepted (oneSide h c) (t+1) (run (oneSide h c) t)=∅ := by
-      simp only [accepted,free,offers,live,Finset.biUnion_empty,Finset.empty_union]
+      simp only [accepted,free,offers,live,𝓉                   ,𝓃                 ]
       change (((oneJet h (t+1) c).filter _).filter _)=∅
       simp [noJet]
     change (run (oneSide h c) t).edges∪_= _ ∧ arrivals _ _ _=∅
@@ -2420,12 +2426,12 @@ theorem firstEdges (h : ℕ) (c : ℤ) (size : 2≤h) (cap : 5<c) :
     fun he => none (bothVertices he).2
   rw [accepted_eq_free h c 3]
   unfold free offers
-  rw [l0,Finset.biUnion_empty,Finset.empty_union]
+  rw [l0,𝓉                   ,𝓃                 ]
   change (oneJet h 4 c).filter _=_
   rw [jet]
-  apply Finset.filter_true_of_mem
+  apply 𝒿                        
   intro e eq
-  obtain rfl:=Finset.mem_singleton.mp eq
+  obtain rfl:=𝒢.mp                    eq
   exact ⟨rfl,fresh,fun bad => (by decide : isDiag (mkEdge (3,1) (3,2))≠true) bad.1⟩
 
 theorem firstLive (h : ℕ) (c : ℤ) (size : 2≤h) (cap : 5<c) :
@@ -2444,14 +2450,14 @@ theorem firstLive (h : ℕ) (c : ℤ) (size : 2≤h) (cap : 5<c) :
   ext r
   rcases r with ⟨p,u⟩
   change (p,u)∈arrivals _ S _ ↔ _
-  rw [memArrivals,Finset.mem_singleton,Prod.mk.injEq]
+  rw [memArrivals,𝒢                   ,Prod.mk.injEq]
   constructor
   · rintro ⟨fresh,_,_,hn⟩
     have atSite:=(vertex_iff _ _).mpr ⟨u,hn⟩
-    rw [loc,Finset.mem_insert,Finset.mem_singleton] at atSite
+    rw [loc,𝒩                ,𝒢                   ] at atSite
     rcases atSite with rfl|rfl
     · contradiction
-    · rw [nbr,Finset.mem_singleton] at hn
+    · rw [nbr,𝒢                   ] at hn
       exact ⟨rfl,hn⟩
   · rintro ⟨rfl,rfl⟩
     exact ⟨nv,yes,by rw [nbr]; simp,by rw [nbr]; simp⟩
@@ -2596,8 +2602,8 @@ theorem northFormula (h : ℕ) (x : ℤ) :
 north-going source on row -4 in mirror-relative coordinates. -/
 theorem completeRow (k : ℕ) (kp : 2 ≤ k) {x : ℤ} (low : 2 ≤ x) (hi : x≤(2:ℤ)^k)
     (even : x%2=0) : north (2^k-3) x≠0 := by
-  have big : 4 ≤ (2:ℕ)^k := Nat.pow_le_pow_right (by decide : 0<2) kp
-  obtain ⟨j,jk⟩ := Nat.exists_eq_succ_of_ne_zero (by omega : k≠0)
+  have big : 4 ≤ (2:ℕ)^k := 𝒰                    (by decide : 0<2) kp
+  obtain ⟨j,jk⟩ := 𝒵                             (by omega : k≠0)
   have parity : (2:ℤ)^k%2=0 := by rw [jk,pow_succ]; omega
   rw [northFormula,if_pos (by omega),show 2^k-3+2=2^k-1 by omega,fullPascal]
   have good : supported ((2:ℤ)^k) (x-1) := by unfold supported; omega
@@ -2606,19 +2612,19 @@ theorem completeRow (k : ℕ) (kp : 2 ≤ k) {x : ℤ} (low : 2 ≤ x) (hi : x�
 /-- The two actual leading candidates from every even northgoing source
 are both diagonal, so they form this staircase below the mirror channel. -/
 noncomputable def northLinks (k : ℕ) : Finset Edge :=
-  ((Finset.Icc 2 ((2:ℤ)^k)).filter fun x => north (2^k-3) x≠0).biUnion fun x =>
+  ((𝓰          2 ((2:ℤ)^k)).filter fun x => north (2^k-3) x≠0).biUnion fun x =>
     {mkEdge (x,-4) (x-1,-3),mkEdge (x,-4) (x+1,-3)}
 
 private theorem AxialRetirementFacts.link (k : ℕ) (kp : 2 ≤ k) {x y : ℤ} (even : x%2=0) (low : 2≤x)
     (hi : x≤(2:ℤ)^k) (side : y=x-1 ∨ y=x+1) :
     mkEdge (x,-4) (y,-3)∈northLinks k := by
-  apply Finset.mem_biUnion.mpr
-  refine ⟨x,Finset.mem_filter.mpr ⟨Finset.mem_Icc.mpr ⟨low,hi⟩,completeRow k kp low hi even⟩,?_⟩
+  apply 𝒜.mpr                 
+  refine ⟨x,𝒞.mpr                 ⟨𝓖.mpr              ⟨low,hi⟩,completeRow k kp low hi even⟩,?_⟩
   rcases side with rfl|rfl <;> simp
 
 private theorem AxialRetirementFacts.endpoints {S : Finset Edge} {p q : Point} (edge : mkEdge p q∈S) :
     p∈vertices S ∧ q∈vertices S := by
-  constructor <;> apply Finset.mem_biUnion.mpr <;> refine ⟨_,edge,?_⟩ <;>
+  constructor <;> apply 𝒜.mpr                  <;> refine ⟨_,edge,?_⟩ <;>
     rcases mk_cases p q with h|h <;> rw [h] <;> simp
 
 /-- A fresh legal child is strictly to the right of the old axial back,
@@ -2634,8 +2640,8 @@ private theorem AxialRetirementFacts.forcedInside (k : ℕ) (kp : 2 ≤ k) {p q 
   have qpos : 0<q.1 := by omega
   obtain ⟨py,rows⟩ := active
   obtain ⟨xlo,xhi,ylo,yhi⟩ := adj
-  have big : 4 ≤ (2:ℤ)^k := by exact_mod_cast (Nat.pow_le_pow_right (by decide : 0<2) kp)
-  obtain ⟨j,jk⟩ := Nat.exists_eq_succ_of_ne_zero (by omega : k≠0)
+  have big : 4 ≤ (2:ℤ)^k := by exact_mod_cast (𝒰                    (by decide : 0<2) kp)
+  obtain ⟨j,jk⟩ := 𝒵                             (by omega : k≠0)
   have parity : (2:ℤ)^k%2=0 := by rw [jk,pow_succ]; omega
   refine ⟨mirror,?_⟩
   by_cases top : -2≤q.2
@@ -2677,9 +2683,9 @@ theorem westRetirement (k : ℕ) (kp : 2 ≤ k) {T : ℕ} (v d : ℕ → Point)
     (unit : ∀ t<T, Adjacent (v t) (v (t+1)))
     (safe : ∀ t<T, survives k (v t) (v (t+1))) : T≤2^k-2 := by
   let H : ℤ := 2^k
-  have big : 4 ≤ (2:ℕ)^k := Nat.pow_le_pow_right (by decide : 0<2) kp
+  have big : 4 ≤ (2:ℕ)^k := 𝒰                    (by decide : 0<2) kp
   have cast : (((2:ℕ)^k):ℤ)=H := by simp [H]
-  obtain ⟨j,jk⟩ := Nat.exists_eq_add_of_le kp
+  obtain ⟨j,jk⟩ := 𝓂                       kp
   have modFour : H%4=0 := by dsimp [H]; rw [jk,pow_add]; change (4*(2:ℤ)^j)%4=0; omega
   have chart : ∀ t≤T, ToothpickGrowth.Wire.chart (H-1) (v t) (d t) t ∧ ToothpickGrowth.Wire.inside (v t) ∧ 0<(v t).1 := by
     intro t
@@ -2774,8 +2780,8 @@ theorem evenArrival {h t : ℕ} {c x : ℤ} (age : 4≤t) (ev : t%2≠0)
 theorem rearEven {h n : ℕ} {c : ℤ} (small : n<h) :
     (1,2*(n:ℤ)+2)∈vertices (oneSide h c).walls := by
   have e : mkEdge (0,2*(n:ℤ)+1) (1,2*(n:ℤ)+1+1)∈axialRear h :=
-    Finset.mem_biUnion.mpr ⟨n,Finset.mem_range.mpr small,by simp⟩
-  have atWall:= (bothVertices (F:=(oneSide h c).walls) (Finset.mem_union_left _ e)).2
+    𝒜.mpr                  ⟨n,𝒯.mpr                small,by simp⟩
+  have atWall:= (bothVertices (F:=(oneSide h c).walls) (𝒱                     _ e)).2
   convert atWall using 1 <;> apply Prod.ext <;> dsimp <;> omega
 
 theorem oldWallQuiet {h t : ℕ} {c : ℤ} {p : Point} (mem : p∈vertices (oneSide h c).walls) :
@@ -2786,8 +2792,8 @@ theorem oldWallQuiet {h t : ℕ} {c : ℤ} {p : Point} (mem : p∈vertices (oneS
   | zero => simp [run,initial,oneSide] at hl
   | succ t =>
     apply (memArrivals.mp hl).1
-    obtain ⟨e,wall,hp⟩:=Finset.mem_biUnion.mp mem
-    exact Finset.mem_biUnion.mpr ⟨e,wallsRemain _ t wall,hp⟩
+    obtain ⟨e,wall,hp⟩:=𝒜.mp                  mem
+    exact 𝒜.mpr                  ⟨e,wallsRemain _ t wall,hp⟩
 
 private theorem NorthPascalFacts.farNorth {n : ℕ} {x : ℤ} (far : (n:ℤ)+3<x) : Axial.north n x=0 := by
   induction n generalizing x with
@@ -2889,9 +2895,9 @@ theorem first {H : ℕ} (size : 2≤H) (x : ℤ) :
       have no : (run (stream H) 3).live=∅ := congrArg State.live (quiet H 3 _ (by decide))
       have add : accepted (stream H) 4 (run (stream H) 3)={mkEdge (3,1) (3,2)} := by
         rw [lowerAccepted]; unfold free offers
-        rw [no,Finset.biUnion_empty,Finset.empty_union,jet]
-        apply Finset.filter_true_of_mem; intro e m
-        obtain rfl := Finset.mem_singleton.mp m
+        rw [no,𝓉                   ,𝓃                 ,jet]
+        apply 𝒿                        ; intro e m
+        obtain rfl := 𝒢.mp                    m
         exact ⟨rfl,ok,fun b => (by decide : isDiag (mkEdge (3,1) (3,2))≠true) b.1⟩
       rw [add,memArrivals]
       exact ⟨vac,by simp [stream,lower,oneSide,insideCap,looseCap]; omega,by decide,by decide⟩
@@ -2959,7 +2965,7 @@ theorem vee (w : Bool) (H j : ℕ) (size : 2≤H) (early : 4+j≤H+2) :
       cases w <;> dsimp [q,t,VNorth.band,rim] <;> omega
     have star : neighbors (accepted (VNorth.stream H) (t+1) (run (VNorth.stream H) t)) q={p} := by
       ext u
-      rw [VNorth.northNbr (by dsimp [t]; omega) (by dsimp [t]; omega) ib,Finset.mem_singleton]
+      rw [VNorth.northNbr (by dsimp [t]; omega) (by dsimp [t]; omega) ib,𝒢                   ]
       constructor
       · rintro ⟨lit,mv⟩
         obtain ⟨prev,hot⟩:=point_mem.mp lit
@@ -2971,7 +2977,7 @@ theorem vee (w : Bool) (H j : ℕ) (size : 2≤H) (early : 4+j≤H+2) :
       cases w <;> simp [q,rim,VNorth.stream,lower,oneSide,insideCap,looseCap] <;> omega
     have hot : (q,p)∈(run (VNorth.stream H) (t+1)).live :=
       memArrivals.mpr ⟨vac,perm,by rw [star]; simp,by rw [star]; simp⟩
-    simpa only [q,p,t,Nat.cast_succ,add_sub_cancel_right,Nat.add_assoc] using hot
+    simpa only [q,p,t,Nat.cast_succ,add_sub_cancel_right,𝓆            ] using hot
 
 theorem straight (H j : ℕ) (size : 2≤H) (early : 4+j≤H+2) :
     (rim false j,rim false ((j:ℤ)-1))∈(run (lower H (axialRear H)) (4+j)).live :=
@@ -2991,8 +2997,8 @@ open OMA.S_oeis_a194433 OMA.R_oeis_a194433_R1
 
 private theorem SlantWaveFacts.batchCanon {h c t} {e} (he : e∈accepted (oneSide h c) (t+1) (run (oneSide h c) t)) :
     mkEdge e.1 e.2=e := by
-  obtain ⟨hf,_⟩:=Finset.mem_filter.mp he
-  obtain ⟨raw,_⟩:=Finset.mem_filter.mp hf
+  obtain ⟨hf,_⟩:=𝒞.mp                 he
+  obtain ⟨raw,_⟩:=𝒞.mp                 hf
   obtain ⟨v,w,rfl,_⟩:=offerOrigin (liveColor h c t) raw
   exact canon_mk _ _
 
@@ -3003,11 +3009,11 @@ theorem slantNeighbor {h t : ℕ} {c : ℤ} {q u : Point}
   rw [neighbor_mk (fun _ he => batchCanon he),mk_swap u q,slantAccepted high right above]
   constructor
   · intro raw
-    rcases Finset.mem_union.mp raw with base|jet
-    · obtain ⟨⟨v,w⟩,hl,branch⟩:=Finset.mem_biUnion.mp base
-      obtain ⟨b,hb,eq⟩:=Finset.mem_image.mp branch
+    rcases 𝒦.mp                raw with base|jet
+    · obtain ⟨⟨v,w⟩,hl,branch⟩:=𝒜.mp                  base
+      obtain ⟨b,hb,eq⟩:=𝒥.mp                branch
       obtain ⟨bound,old⟩:=allTips h c t v w hl
-      have dir:=nextDirection old (List.mem_toFinset.mp hb)
+      have dir:=nextDirection old (𝒬.mp                 hb)
       rcases in_mk_edge eq with ⟨rfl,hq⟩|⟨rfl,_⟩
       · change v+b=q at hq
         have dh : heading (t+1) (q.1-v.1) (q.2-v.2) := by rw [←hq]; simpa using dir
@@ -3022,19 +3028,19 @@ theorem slantNeighbor {h t : ℕ} {c : ℤ} {q u : Point}
         unfold slantSteps at step
         unfold level at high ⊢
         split at step
-        · obtain eq:=Finset.mem_singleton.mp step
+        · obtain eq:=𝒢.mp                    step
           have a:=congrArg Prod.fst eq; have b:=congrArg Prod.snd eq
           dsimp at a b; omega
-        · simp only [Finset.mem_insert,Finset.mem_singleton] at step
+        · simp only [𝒩                ,𝒢                   ] at step
           rcases step with eq|eq <;> have a:=congrArg Prod.fst eq <;> have b:=congrArg Prod.snd eq <;>
             dsimp at a b <;> omega
       have turn:=slantTurns hl prior step
-      apply Finset.mem_union_left
-      refine Finset.mem_biUnion.mpr ⟨(u,v),hl,Finset.mem_image.mpr ⟨q-u,List.mem_toFinset.mpr turn,?_⟩⟩
+      apply 𝒱                    
+      refine 𝒜.mpr                  ⟨(u,v),hl,𝒥.mpr                ⟨q-u,𝒬.mpr                 turn,?_⟩⟩
       change mkEdge u (u+(q-u))=_
       have eq : u+(q-u)=q := by abel
       rw [eq]
-    · exact Finset.mem_union_right _ jet
+    · exact 𝒪                      _ jet
 
 def slantParents (h t : ℕ) (c : ℤ) (q : Point) : Finset Point :=
   (((slantSteps t).image fun b => q-b).filter fun p => p∈points (run (oneSide h c) t)) ∪
@@ -3044,7 +3050,7 @@ private theorem SlantWaveFacts.jetCanon (h t : ℕ) (c : ℤ) : ∀ e∈oneJet h
   intro e he
   unfold oneJet at he
   split at he
-  · obtain rfl:=Finset.mem_singleton.mp he; exact canon_mk _ _
+  · obtain rfl:=𝒢.mp                    he; exact canon_mk _ _
   · simp at he
 
 theorem slantStar {h t : ℕ} {c : ℤ} {q : Point}
@@ -3052,7 +3058,7 @@ theorem slantStar {h t : ℕ} {c : ℤ} {q : Point}
     neighbors (accepted (oneSide h c) (t+1) (run (oneSide h c) t)) q=slantParents h t c q := by
   ext p
   rw [slantNeighbor high right above]
-  simp only [slantParents,Finset.mem_union,Finset.mem_filter,Finset.mem_image,
+  simp only [slantParents,𝒦               ,𝒞                ,𝒥               ,
     neighbor_mk (jetCanon _ _ _),mk_swap p q]
   constructor
   · rintro (⟨hp,step⟩|hj)
@@ -3070,7 +3076,7 @@ theorem slantCensus {h t : ℕ} {c : ℤ} {q : Point}
   constructor
   · rintro ⟨u,hl⟩; exact (memArrivals.mp hl).2.2.1
   · intro one
-    obtain ⟨u,hu⟩:=Finset.card_pos.mp (by omega : 0<(neighbors (accepted (oneSide h c) (t+1) (run (oneSide h c) t)) q).card)
+    obtain ⟨u,hu⟩:=𝓈.mp               (by omega : 0<(neighbors (accepted (oneSide h c) (t+1) (run (oneSide h c) t)) q).card)
     exact ⟨u,memArrivals.mpr ⟨absent,by simpa [oneSide,insideCap] using cap,one,hu⟩⟩
 
 end ToothpickGrowth.Room.Frozen.AxialChamber
@@ -3144,11 +3150,11 @@ theorem jetAtNode {h i j : ℕ} {c : ℤ} (jpos : 0<j) (sz : nodeClock i j≤2*h
     · rintro rfl; apply Prod.ext <;> dsimp [pupil,slantNode,b,T,nodeClock] <;> omega
   ext u
   rw [neighbor_iff]
-  simp only [Finset.mem_singleton,exists_eq_left]
+  simp only [𝒢                   ,exists_eq_left]
   rcases mk_cases a b with eq|eq <;> rw [eq] <;> dsimp
   all_goals by_cases j1 : j=1
   all_goals first
-    | rw [if_pos j1,Finset.mem_singleton]
+    | rw [if_pos j1,𝒢                   ]
       have pb:=dest.mpr j1
       have eqn : pupil i j-(0,1)=a := by rw [pb]; apply Prod.ext <;> dsimp [a,b] <;> omega
       rw [eqn]; tauto
@@ -3235,7 +3241,7 @@ private theorem SlantPascalFacts.northSlot {h i j : ℕ} {c : ℤ}
   by_cases zero : j=0
   · subst j; simp [nodeValue]
   · rw [if_neg (by omega)]
-    obtain ⟨k,rfl⟩:=Nat.exists_eq_succ_of_ne_zero zero
+    obtain ⟨k,rfl⟩:=𝒵                             zero
     have eq : pupil i (k+1+1)-(0,1)=pupil i (k+1)+(1,1) := by
       apply Prod.ext <;> dsimp [pupil,slantNode] <;> omega
     rw [eq,show nodeClock i (k+1+1)-1=nodeClock i (k+1)+1 by dsimp [nodeClock]; omega]
@@ -3245,7 +3251,7 @@ private theorem SlantPascalFacts.northSlot {h i j : ℕ} {c : ℤ}
 private theorem SlantPascalFacts.leftValue {h j : ℕ} {c : ℤ} (size : nodeClock 0 (j+1)≤2*h)
     (cap : (pupil 0 (j+1)).1+(pupil 0 (j+1)).2<c) :
     nodeValue h c 0 (j+1)=nodeValue h c 0 j := by
-  simp only [nodeValue,if_neg (Nat.succ_ne_zero j)]
+  simp only [nodeValue,if_neg (𝓗                j)]
   rw [nodeRec (by omega) size cap]
   simp only [eastZero,zero_add]
   exact northSlot cap
@@ -3253,7 +3259,7 @@ private theorem SlantPascalFacts.leftValue {h j : ℕ} {c : ℤ} (size : nodeClo
 private theorem SlantPascalFacts.interiorValue {h i j : ℕ} {c : ℤ} (size : nodeClock (i+1) (j+1)≤2*h)
     (cap : (pupil (i+1) (j+1)).1+(pupil (i+1) (j+1)).2<c) :
     nodeValue h c (i+1) (j+1)=nodeValue h c i (j+1)+nodeValue h c (i+1) j := by
-  rw [show nodeValue h c (i+1) (j+1)=_ from if_neg (Nat.succ_ne_zero j),nodeRec (by omega) size cap]
+  rw [show nodeValue h c (i+1) (j+1)=_ from if_neg (𝓗                j),nodeRec (by omega) size cap]
   rw [eastSlot (by omega) cap,northSlot cap]
 
 private theorem SlantPascalFacts.past {n : ℕ} {v : ℤ} (far : v < -(n:ℤ) ∨ (n:ℤ)<v) : pascal n v=0 := by
@@ -3290,7 +3296,7 @@ theorem slantCell (h : ℕ) (c : ℤ) (i j : ℕ) (sz : nodeClock i j≤2*h)
     | succ j ih =>
       rw [leftValue sz cap,ih (by dsimp [nodeClock] at sz ⊢; omega) (by dsimp [pupil,slantNode] at cap ⊢; omega)]
       have axis (n : ℕ) : Primary.cell 0 n=1 := by
-        simpa only [Primary.cell,Nat.zero_add,Int.natCast_zero,zero_sub] using (extremes n).2
+        simpa only [Primary.cell,𝓜           ,Int.natCast_zero,zero_sub] using (extremes n).2
       rw [axis,axis]
   | succ i old =>
     induction j with
@@ -3331,8 +3337,8 @@ theorem northEvenRecord {h : ℕ} {c : ℤ} (size : 2≤h) (start : 5<c) (n : �
 theorem offeredTurn {s : Script} {t : ℕ} {z : State} {p u b : Point}
     (hl : (p,u)∈z.live) (turn : b∈branchDirs (p.1-u.1,p.2-u.2)) :
     mkEdge p (p+b)∈offers s t z := by
-  apply Finset.mem_union_left
-  exact Finset.mem_biUnion.mpr ⟨(p,u),hl,Finset.mem_image.mpr ⟨b,List.mem_toFinset.mpr turn,rfl⟩⟩
+  apply 𝒱                    
+  exact 𝒜.mpr                  ⟨(p,u),hl,𝒥.mpr                ⟨b,𝒬.mpr                 turn,rfl⟩⟩
 
 theorem northSourceClear {h t : ℕ} {c : ℤ} (age : 4≤t) {p q : Point}
     (prev : p.2=(t:ℤ)-2) (next : q.2=(t:ℤ)-1) (right : 1<p.1)
@@ -3345,7 +3351,7 @@ theorem northSourceClear {h t : ℕ} {c : ℤ} (age : 4≤t) {p q : Point}
   have clear : oppDiag (mkEdge p q)∉(run (oneSide h c) t).edges := by
     rw [opp_mk]; intro he; have alt:=oldSegment he
     unfold onLip siteBound at alt; dsimp at alt; omega
-  exact Finset.mem_filter.mpr ⟨raw,rfl,fresh,fun hx => clear hx.2⟩
+  exact 𝒞.mpr                 ⟨raw,rfl,fresh,fun hx => clear hx.2⟩
 
 /-- Every occupied north cell installs both diagonal links, even when a
 destination hits the clip or the rear mirror. -/
@@ -3363,7 +3369,7 @@ theorem northForwardLink {h : ℕ} {c : ℤ} (size : 2≤h) (start : 5<c) (n : �
   have raw:= offeredTurn (s:=oneSide h c) (t:=4+2*n+1) hl hd
   have eq : p+(d,1)=(x+d,3+2*(n:ℤ)) := by apply Prod.ext <;> dsimp [p] <;> omega
   rw [eq] at raw
-  apply Finset.mem_union_right
+  apply 𝒪                     
   apply northSourceClear (p:=p) (by omega) (by dsimp [p]; omega) (by dsimp; omega)
     right (by dsimp [p] at xb ⊢; omega) (by dsimp [p] at xb ⊢; omega) raw
 
@@ -3395,7 +3401,7 @@ theorem slantOddRecord {h i j : ℕ} {c : ℤ} (jp : 0<j) (size : nodeClock i j�
     exact on (cell.symm.trans (shifted.symm.trans (if_neg absent)))
   obtain ⟨u,hl⟩:=point_mem.mp active
   have inc:=(maximalHeading (allTips _ _ _ _ _ hl).2 (oldEnd hl).2 high').2
-  simp only [slantSteps,if_pos even,Finset.mem_singleton] at inc
+  simp only [slantSteps,if_pos even,𝒢                   ] at inc
   have ux:=congrArg Prod.fst inc
   have uy:=congrArg Prod.snd inc
   have eq : u=p := by apply Prod.ext <;> dsimp at ux uy ⊢ <;> omega
@@ -3427,20 +3433,20 @@ def edges (o : Point) (S : Finset Edge) := S.image (edge o)
 
 @[simp] theorem edgeMk (o p q : Point) : edge o (mkEdge p q)=mkEdge (put o p) (put o q) := by
   have ord : ptLe (put o p) (put o q)=ptLe p q := by
-    apply Bool.eq_iff_iff.mpr; simp [ptLe,put]
+    apply 𝓀.mpr              ; simp [ptLe,put]
   unfold mkEdge; rw [ord]; split <;> rfl
 
 @[simp] theorem opposite (o : Point) (e : Edge) : oppDiag (edge o e)=edge o (oppDiag e) :=
   (edgeMk o (e.1.1,e.2.2) (e.2.1,e.1.2)).symm
 @[simp] theorem diag (o : Point) (e : Edge) : isDiag (edge o e)=isDiag e := by
-  apply Bool.eq_iff_iff.mpr; simp [isDiag,edge,put]
+  apply 𝓀.mpr              ; simp [isDiag,edge,put]
 
 theorem star (o : Point) (A : Finset Edge) (p u : Point) :
     put o u∈neighbors (edges o A) (put o p) ↔ u∈neighbors A p := by
   rw [neighbor_iff,neighbor_iff]
   constructor
   · rintro ⟨e,hit,inc⟩
-    obtain ⟨f,real,rfl⟩ := Finset.mem_image.mp hit
+    obtain ⟨f,real,rfl⟩ := 𝒥.mp                hit
     exact ⟨f,real,by simpa only [edge,putInj] using inc⟩
   · rintro ⟨e,hit,inc⟩
     exact ⟨edge o e,(memEdges o e A).mpr hit,by simpa only [edge,putInj] using inc⟩
@@ -3449,18 +3455,18 @@ theorem mappedStar (o : Point) (A : Finset Edge) (p : Point) :
     neighbors (edges o A) (put o p)=(neighbors A p).image (put o) := by
   ext u
   obtain ⟨u,rfl⟩ : ∃q,put o q=u := ⟨pull o u,putPull o u⟩
-  simp [star,Finset.mem_image]
+  simp [star,𝒥               ]
 
 theorem occupied (o : Point) (A : Finset Edge) (p : Point) :
     put o p∈vertices (edges o A) ↔ p∈vertices A := by
   rw [vertex_iff,vertex_iff,mappedStar]
   constructor
-  · rintro ⟨v,h⟩; obtain ⟨u,hu,_⟩ := Finset.mem_image.mp h; exact ⟨u,hu⟩
-  · rintro ⟨u,h⟩; exact ⟨put o u,Finset.mem_image_of_mem _ h⟩
+  · rintro ⟨v,h⟩; obtain ⟨u,hu,_⟩ := 𝒥.mp                h; exact ⟨u,hu⟩
+  · rintro ⟨u,h⟩; exact ⟨put o u,𝒲                       _ h⟩
 
 theorem degree (o : Point) (A : Finset Edge) (p : Point) :
     (neighbors (edges o A) (put o p)).card=(neighbors A p).card := by
-  rw [mappedStar,Finset.card_image_of_injective]; exact fun _ _ h => putInj.mp h
+  rw [mappedStar,𝒹                             ]; exact fun _ _ h => putInj.mp h
 
 theorem branch (o p u : Point) (e : Edge) :
     edge o e∈branches (put o p) (put o u) ↔ e∈branches p u := by
@@ -3468,7 +3474,7 @@ theorem branch (o p u : Point) (e : Edge) :
   have dy : (put o p).2-(put o u).2=p.2-u.2 := by dsimp [put]; omega
   have dst (b : Point) : ((put o p).1+b.1,(put o p).2+b.2)=put o (p.1+b.1,p.2+b.2) := by
     dsimp [put]; apply Prod.ext <;> dsimp <;> omega
-  simp only [branches,dx,dy,Finset.mem_image,dst,←edgeMk,edgeInj]
+  simp only [branches,dx,dy,𝒥               ,dst,←edgeMk,edgeInj]
 
 def script (o : Point) (P : Script) : Script where
   walls := edges o P.walls
@@ -3481,11 +3487,11 @@ def state (o : Point) (z : State) : State := ⟨edges o z.edges,edges o z.live�
 
 theorem offersIff (o : Point) (P : Script) (t : ℕ) (z : State) (e : Edge) :
     edge o e∈offers (script o P) t (state o z) ↔ e∈offers P t z := by
-  simp only [offers,Finset.mem_union,Finset.mem_biUnion,script,state,memEdges]
+  simp only [offers,𝒦               ,𝒜                 ,script,state,memEdges]
   apply or_congr_left
   constructor
   · rintro ⟨v,hv,branchAt⟩
-    obtain ⟨f,old,rfl⟩ := Finset.mem_image.mp hv
+    obtain ⟨f,old,rfl⟩ := 𝒥.mp                hv
     exact ⟨f,old,(branch _ _ _ _).mp branchAt⟩
   · rintro ⟨v,hv,branchAt⟩
     exact ⟨edge o v,(memEdges o v _).mpr hv,(branch _ _ _ _).mpr branchAt⟩
@@ -3493,14 +3499,14 @@ theorem offersIff (o : Point) (P : Script) (t : ℕ) (z : State) (e : Edge) :
 theorem freeIff (o : Point) (P : Script) (t : ℕ) (z : State) (e : Edge) :
     edge o e∈free (script o P) t (state o z) ↔ e∈free P t z := by
   unfold free
-  rw [Finset.mem_filter,Finset.mem_filter,offersIff]
+  rw [𝒞                ,𝒞                ,offersIff]
   change (_ ∧ P.allowsEdge (down o (edge o e))=true ∧ edge o e∉edges o z.edges ∧
     ¬(isDiag (edge o e)=true ∧ oppDiag (edge o e)∈edges o z.edges)) ↔ _
   simp only [downEdge,diag,opposite,memEdges]
 
 theorem acceptedIff (o : Point) (P : Script) (t : ℕ) (z : State) (e : Edge) :
     edge o e∈accepted (script o P) t (state o z) ↔ e∈accepted P t z := by
-  simp only [accepted,Finset.mem_filter,freeIff,opposite,diag]
+  simp only [accepted,𝒞                ,freeIff,opposite,diag]
 
 theorem acceptedImage (o : Point) (P : Script) (t : ℕ) (z : State) :
     accepted (script o P) t (state o z)=edges o (accepted P t z) := by
@@ -3520,7 +3526,7 @@ theorem runImage (o : Point) (P : Script) (t : ℕ) : run (script o P) t=state o
       State.mk (edges o (z.edges∪A)) (edges o (arrivals P z.edges A))
     rw [acceptedImage,State.mk.injEq]
     constructor
-    · simp [edges,A,Finset.image_union]
+    · simp [edges,A,𝓊                 ]
     · ext e
       obtain ⟨⟨p,u⟩,rfl⟩ : ∃f,edge o f=e := ⟨down o e,edgeDown o e⟩
       rw [memEdges]
@@ -3566,7 +3572,7 @@ theorem newLink (k j : ℕ) (size : 2≤2^k) (idx : j<2^k) (delta : Point)
   have visibleE : visible H (mkEdge p q) := visibleMk.mpr (Or.inl (by dsimp [p,atLip,H]; change j<D at idx; omega))
   have agree0 := (standardFits H (H+2) rearSymm).edges _ visibleE
   have agree1 := (lowerPhase H R (H+2) le_rfl).edges _ visibleE
-  apply agree0.mp; apply agree1.mpr; apply Finset.mem_union_right
+  apply agree0.mp; apply agree1.mpr; apply 𝒪                     
   have face : q.1+q.2=level (H+1+1) := by
     rcases step with rfl|⟨_,rfl⟩ <;> dsimp [q,p,atLip,H,level] <;> omega
   apply (addedEq (straightWest H) west (records (straightWest H) west (H+1)) face).mp
@@ -3592,9 +3598,9 @@ theorem newLink (k j : ℕ) (size : 2≤2^k) (idx : j<2^k) (delta : Point)
   · have zero : j=0 := by omega
     have up : delta=(0,1) := step.elim id (fun v => (pos v.1).elim)
     subst j; subst delta
-    apply Finset.mem_union_right
+    apply 𝒪                     
     change mkEdge p q∈oneJet H (H+1+1) (looseCap H)
-    rw [oneJet,if_pos (by dsimp only [looseCap]; push_cast; omega),Finset.mem_singleton]
+    rw [oneJet,if_pos (by dsimp only [looseCap]; push_cast; omega),𝒢                   ]
     congr 1 <;> apply Prod.ext <;> dsimp [p,q,atLip] <;> omega
 
 /-- The entire translated V wall can be frozen at the midpoint. Before
@@ -3618,8 +3624,8 @@ theorem backInstalled (k : ℕ) (size : 2≤2^k) {R : Finset Edge}
       apply Prod.ext <;> dsimp [place,point,H] <;> omega
     have m := (mirror _).mpr h
     rwa [reflMk,f,f] at m
-  obtain ⟨j,lt,h⟩ := Finset.mem_biUnion.mp wall
-  have idx := Finset.mem_range.mp lt
+  obtain ⟨j,lt,h⟩ := 𝒜.mp                  wall
+  have idx := 𝒯.mp                lt
   let a : Point := (1-(j:ℤ),(j:ℤ))
   let b : Point := (1-(j:ℤ),(j:ℤ)+1)
   let c : Point := (-(j:ℤ),(j:ℤ)+1)
@@ -3639,13 +3645,13 @@ theorem backInstalled (k : ℕ) (size : 2≤2^k) {R : Finset Edge}
     {mkEdge a b,mkEdge b c,mkEdge (point D a) (point D b),mkEdge (point D b) (point D c)}
     else {mkEdge a b,mkEdge (point D a) (point D b)}) at h
   split at h
-  · rename_i next; simp only [Finset.mem_insert,Finset.mem_singleton] at h
+  · rename_i next; simp only [𝒩                ,𝒢                   ] at h
     rcases h with rfl|rfl|rfl|rfl
     · exact lift ab
     · exact lift (bc next)
     · exact lift (doubles ab)
     · exact lift (doubles (bc next))
-  · simp only [Finset.mem_insert,Finset.mem_singleton] at h
+  · simp only [𝒩                ,𝒢                   ] at h
     rcases h with rfl|rfl
     · exact lift ab
     · exact lift (doubles ab)
@@ -3692,18 +3698,18 @@ theorem step {I : Point→Prop} {a b : Script} {t u : ℕ} {g l : State} (fit : 
     (world : sources I g) (localSrc : sources I l) :
     Fits I (advance a t g) (advance b u l) := by
   have off {e} (v : visible I e) : e∈offers a t g ↔ e∈offers b u l := by
-    simp only [offers,Finset.mem_union,Finset.mem_biUnion,jets]
+    simp only [offers,𝒦               ,𝒜                 ,jets]
     apply or_congr_left
     exact ⟨fun ⟨⟨p,r⟩,tip,emit⟩ => ⟨(p,r),(fit.live (world _ _ tip _ emit v)).mp tip,emit⟩,
       fun ⟨⟨p,r⟩,tip,emit⟩ => ⟨(p,r),(fit.live (localSrc _ _ tip _ emit v)).mpr tip,emit⟩⟩
   have ok {e} (v : visible I e) : e∈free a t g ↔ e∈free b u l := by
-    rw [free,free,Finset.mem_filter,Finset.mem_filter,off v,permit _ v,fit.past v,fit.past ((onOpp _ _).mpr v)]
+    rw [free,free,𝒞                ,𝒞                ,off v,permit _ v,fit.past v,fit.past ((onOpp _ _).mpr v)]
   have acceptedEq (e) (v : visible I e) : e∈accepted a t g ↔ e∈accepted b u l := by
-    rw [accepted,accepted,Finset.mem_filter,Finset.mem_filter,ok v,ok ((onOpp _ _).mpr v)]
+    rw [accepted,accepted,𝒞                ,𝒞                ,ok v,ok ((onOpp _ _).mpr v)]
   constructor
   · intro e v
     change e∈g.edges∪accepted _ _ _ ↔ e∈l.edges∪accepted _ _ _
-    rw [Finset.mem_union,Finset.mem_union,fit.past v,acceptedEq e v]
+    rw [𝒦               ,𝒦               ,fit.past v,acceptedEq e v]
   · intro p r inside
     change (p,r)∈arrivals a g.edges _ ↔ (p,r)∈arrivals b l.edges _
     rw [memArrivals,memArrivals,vertex_iff,vertex_iff,star (fun _ v => fit.past v) inside,
@@ -3746,31 +3752,31 @@ theorem lipShift (D i : ℕ) (up : Bool) :
 
 theorem roofShift (D : ℕ) : Shift.edges (offset D) (axialRoofs D)⊆axialRoofs (2*D) := by
   rintro _ m
-  obtain ⟨f,h,rfl⟩ := Finset.mem_image.mp m
-  obtain ⟨i,idx,m⟩ := Finset.mem_biUnion.mp h
-  have lt := Finset.mem_range.mp idx
-  apply Finset.mem_biUnion.mpr; refine ⟨2*D+i,Finset.mem_range.mpr (by omega),?_⟩
-  simp only [Finset.mem_insert,Finset.mem_singleton] at m ⊢
+  obtain ⟨f,h,rfl⟩ := 𝒥.mp                m
+  obtain ⟨i,idx,m⟩ := 𝒜.mp                  h
+  have lt := 𝒯.mp                idx
+  apply 𝒜.mpr                 ; refine ⟨2*D+i,𝒯.mpr                (by omega),?_⟩
+  simp only [𝒩                ,𝒢                   ] at m ⊢
   rcases m with rfl|rfl
-  · left; simp only [Shift.edgeMk,←lipShift,Nat.add_assoc]
-  · right; simp only [Shift.edgeMk,←lipShift,Nat.add_assoc]
+  · left; simp only [Shift.edgeMk,←lipShift,𝓆            ]
+  · right; simp only [Shift.edgeMk,←lipShift,𝓆            ]
 
 theorem roofAhead {D : ℕ} {e : Edge} (roof : e∈axialRoofs (2*D))
     (watch : CornerReplay.visible (ahead D) e) : e∈Shift.edges (offset D) (axialRoofs D) := by
-  obtain ⟨i,idx,m⟩ := Finset.mem_biUnion.mp roof
-  have lt := Finset.mem_range.mp idx
+  obtain ⟨i,idx,m⟩ := 𝒜.mp                  roof
+  have lt := 𝒯.mp                idx
   have big : 2*D ≤ i := by
-    simp only [Finset.mem_insert,Finset.mem_singleton] at m
+    simp only [𝒩                ,𝒢                   ] at m
     rcases m with rfl|rfl <;> rw [CornerReplay.onMk] at watch <;> dsimp [ahead,sideLip] at watch <;> omega
-  obtain ⟨j,rfl⟩ := Nat.exists_eq_add_of_le big
+  obtain ⟨j,rfl⟩ := 𝓂                       big
   have sub : j<2*D := by omega
-  apply Finset.mem_image.mpr
-  simp only [Finset.mem_insert,Finset.mem_singleton] at m
+  apply 𝒥.mpr               
+  simp only [𝒩                ,𝒢                   ] at m
   rcases m with rfl|rfl
-  · refine ⟨_,Finset.mem_biUnion.mpr ⟨j,Finset.mem_range.mpr sub,Finset.mem_insert_self ..⟩,?_⟩
-    simp only [Shift.edgeMk,←lipShift,Nat.add_assoc]
-  · refine ⟨_,Finset.mem_biUnion.mpr ⟨j,Finset.mem_range.mpr sub,Finset.mem_insert_of_mem (Finset.mem_singleton_self _)⟩,?_⟩
-    simp only [Shift.edgeMk,←lipShift,Nat.add_assoc]
+  · refine ⟨_,𝒜.mpr                  ⟨j,𝒯.mpr                sub,𝒽                      ..⟩,?_⟩
+    simp only [Shift.edgeMk,←lipShift,𝓆            ]
+  · refine ⟨_,𝒜.mpr                  ⟨j,𝒯.mpr                sub,𝓏                        (𝓍                         _)⟩,?_⟩
+    simp only [Shift.edgeMk,←lipShift,𝓆            ]
 
 theorem afterJets (D t : ℕ) (age : 3≤t) {R W : Finset Edge} :
     (standard (2*D) R).jetsAt (2*D+t)=(Shift.script (offset D) (standard D W)).jetsAt t := by
@@ -3778,7 +3784,7 @@ theorem afterJets (D t : ℕ) (age : 3≤t) {R W : Finset Edge} :
   have cond : (4≤2*D+t ∧ 2*D+t≤2*(2*D) ∧ (2*D+t)%2=0) ↔ (4≤t ∧ t≤2*D ∧ t%2=0) := by omega
   unfold axialJets; rw [if_congr cond rfl rfl]
   split
-  · simp only [unoriented,Finset.image_insert,Finset.image_singleton,Shift.edges,Shift.edgeMk]
+  · simp only [unoriented,𝓬                  ,𝓫                     ,Shift.edges,Shift.edgeMk]
     apply congrArg₂ Insert.insert
     · congr 1 <;> apply Prod.ext <;> dsimp [Shift.put,offset] <;> push_cast <;> omega
     · congr 1 <;> congr 1 <;> apply Prod.ext <;> dsimp [Shift.put,offset] <;> push_cast <;> omega
@@ -3801,24 +3807,24 @@ theorem sideWallDiag {H : ℕ} {p q : Point} (h : sideDiagonal (2*H) p q) :
     mkEdge p q∈(Frozen.axial H).walls := by
   rcases p with ⟨x,y⟩; rcases q with ⟨X,Y⟩
   rcases h with rear|roof
-  · apply Finset.mem_union_left _
+  · apply 𝒱                     _
     rcases rear with ⟨xz,low,high,odd,Xz,ys⟩
     let i := (y/2).toNat
-    have ic : (i:ℤ)=y/2 := Int.toNat_of_nonneg (by omega)
-    apply Finset.mem_biUnion.mpr
-    refine ⟨i,Finset.mem_range.mpr (by omega),?_⟩
-    simp only [Finset.mem_insert,Finset.mem_singleton]
+    have ic : (i:ℤ)=y/2 := 𝒳                   (by omega)
+    apply 𝒜.mpr                 
+    refine ⟨i,𝒯.mpr                (by omega),?_⟩
+    simp only [𝒩                ,𝒢                   ]
     rcases ys with l|r
     · left; congr 1 <;> apply Prod.ext <;> dsimp at * <;> omega
     · right; congr 1 <;> apply Prod.ext <;> dsimp at * <;> omega
-  · apply Finset.mem_union_right _
+  · apply 𝒪                      _
     obtain ⟨lo,hi,step,even,l|u⟩ := roof
     all_goals
       let i := (x-1).toNat
-      have ic : (i:ℤ)=x-1 := Int.toNat_of_nonneg (by omega)
-      apply Finset.mem_biUnion.mpr
-      refine ⟨i,Finset.mem_range.mpr (by omega),?_⟩
-      simp only [Finset.mem_insert,Finset.mem_singleton]
+      have ic : (i:ℤ)=x-1 := 𝒳                   (by omega)
+      apply 𝒜.mpr                 
+      refine ⟨i,𝒯.mpr                (by omega),?_⟩
+      simp only [𝒩                ,𝒢                   ]
     · left; congr 1 <;> apply Prod.ext <;> dsimp [sideLip] at * <;> omega
     · right; congr 1 <;> apply Prod.ext <;> dsimp [sideLip] at * <;> omega
 end ToothpickGrowth.Room.Primary
@@ -3833,9 +3839,9 @@ open WallEvidenceFacts
 open OMA.S_oeis_a194433 OMA.R_oeis_a194433_R1 Frozen
 private theorem WallEvidenceFacts.eitherEndpoint {S : Finset Edge} {a b p : Point} (installed : mkEdge a b∈S)
     (endpt : p=a ∨ p=b) : p∈vertices S := by
-  apply Finset.mem_biUnion.mpr
+  apply 𝒜.mpr                 
   refine ⟨_,installed,?_⟩
-  rcases mk_cases a b with m|m <;> rw [m] <;> simp only [Finset.mem_insert,Finset.mem_singleton] <;> tauto
+  rcases mk_cases a b with m|m <;> rw [m] <;> simp only [𝒩                ,𝒢                   ] <;> tauto
 
 theorem sideStaticSite {H : ℕ} (hp : 0<H) {p : Point} (on : sideVertex (2*H) p) :
     p∈vertices (Frozen.axial H).walls := by
@@ -3843,12 +3849,12 @@ theorem sideStaticSite {H : ℕ} (hp : 0<H) {p : Point} (on : sideVertex (2*H) p
   rcases on with rear|roof
   · dsimp at rear
     let i := (min (y/2) ((H:ℤ)-1)).toNat
-    have index : (i:ℤ)=min (y/2) ((H:ℤ)-1) := Int.toNat_of_nonneg (by omega)
+    have index : (i:ℤ)=min (y/2) ((H:ℤ)-1) := 𝒳                   (by omega)
     let j : ℤ := 2*(i:ℤ)+1
     have pair (b : ℤ) (h : b=j-1 ∨ b=j+1) : mkEdge (0,j) (1,b)∈(Frozen.axial H).walls := by
-      apply Finset.mem_union_left _
-      apply Finset.mem_biUnion.mpr
-      exact ⟨i,Finset.mem_range.mpr (by omega),by
+      apply 𝒱                     _
+      apply 𝒜.mpr                 
+      exact ⟨i,𝒯.mpr                (by omega),by
         rcases h with rfl|rfl <;> simp [j]⟩
     by_cases odd : y%2=1
     · apply eitherEndpoint (pair (j-1) (Or.inl rfl)); left
@@ -3857,13 +3863,13 @@ theorem sideStaticSite {H : ℕ} (hp : 0<H) {p : Point} (on : sideVertex (2*H) p
       apply Prod.ext <;> dsimp <;> omega
   · dsimp at roof
     let i := ((x-1).toNat)
-    have ic : (i:ℤ)=x-1 := Int.toNat_of_nonneg (by omega)
+    have ic : (i:ℤ)=x-1 := 𝒳                   (by omega)
     have hold (up : Bool) : sideLip H up i∈vertices (Frozen.axial H).walls := by
       let k := min i (2*H-1)
       have installed : mkEdge (sideLip H up k) (sideLip H up (k+1))∈(Frozen.axial H).walls := by
-        apply Finset.mem_union_right _
-        apply Finset.mem_biUnion.mpr
-        refine ⟨k,Finset.mem_range.mpr (by dsimp [k]; omega),?_⟩
+        apply 𝒪                      _
+        apply 𝒜.mpr                 
+        refine ⟨k,𝒯.mpr                (by dsimp [k]; omega),?_⟩
         cases up <;> simp
       apply eitherEndpoint installed
       by_cases top : i=2*H
@@ -3897,7 +3903,7 @@ theorem roofSite {H : ℕ} (size : 0<H) {p : Point} (x0 : 1≤p.1) (xe : p.1≤2
   have hold (up : Bool) : sideLip H up i∈vertices (axialRoofs H) := by
     let j := min i (2*H-1)
     have s : mkEdge (sideLip H up j) (sideLip H up (j+1))∈axialRoofs H := by
-      apply Finset.mem_biUnion.mpr; refine ⟨j,Finset.mem_range.mpr (by dsimp [j]; omega),?_⟩
+      apply 𝒜.mpr                 ; refine ⟨j,𝒯.mpr                (by dsimp [j]; omega),?_⟩
       cases up <;> simp
     by_cases less : i<2*H
     · have h : j=i := by dsimp [j]; omega
@@ -3917,14 +3923,14 @@ theorem roofDiag {H : ℕ} {p q : Point} (lo : 1≤p.1) (hi : p.1≤2*(H:ℤ))
     mkEdge p q∈axialRoofs H := by
   let i := (p.1-1).toNat
   have ii : (i:ℤ)=p.1-1 := by dsimp [i]; omega
-  apply Finset.mem_biUnion.mpr; refine ⟨i,Finset.mem_range.mpr (by omega),?_⟩
-  simp only [Finset.mem_insert,Finset.mem_singleton]
+  apply 𝒜.mpr                 ; refine ⟨i,𝒯.mpr                (by omega),?_⟩
+  simp only [𝒩                ,𝒢                   ]
   rcases row with a|b
   · left; congr 1 <;> apply Prod.ext <;> dsimp [sideLip] <;> omega
   · right; congr 1 <;> apply Prod.ext <;> dsimp [sideLip] <;> omega
 
 private theorem HullGeometryFacts.subVertices {S T : Finset Edge} (inc : S⊆T) {p} (m : p∈vertices S) : p∈vertices T := by
-  obtain ⟨e,h,ep⟩ := Finset.mem_biUnion.mp m; exact Finset.mem_biUnion.mpr ⟨e,inc h,ep⟩
+  obtain ⟨e,h,ep⟩ := 𝒜.mp                  m; exact 𝒜.mpr                  ⟨e,inc h,ep⟩
 
 /-- A unit step leaving through either sloping roof must end on its wall
 or cross its diagonal. The argument only assumes a prior point between
@@ -3955,8 +3961,8 @@ private theorem HullGeometryFacts.lowerRearSite {H : ℕ} {p : Point} (bottom : 
     (atWall : (p.1+p.2=1 ∧ p.2≠(H:ℤ)) ∨ p.1+p.2=2) : p∈vertices (vRear H) := by
   have wall (i : ℕ) (idx : i<H) :
       mkEdge (1-(i:ℤ),(i:ℤ)) (1-(i:ℤ),(i:ℤ)+1)∈vRear H := by
-    apply Finset.mem_biUnion.mpr; refine ⟨i,Finset.mem_range.mpr idx,?_⟩
-    dsimp only; split <;> exact Finset.mem_insert_self ..
+    apply 𝒜.mpr                 ; refine ⟨i,𝒯.mpr                idx,?_⟩
+    dsimp only; split <;> exact 𝒽                      ..
   rcases atWall with a|b
   · let i := p.2.toNat
     have ii : (i:ℤ)=p.2 := by dsimp [i]; omega
@@ -3980,13 +3986,13 @@ theorem noExitV {H : ℕ} {p q : Point} (inner : vInside H p) (outer : ¬vInside
   have span:=vertical inner
   by_cases roof : 2*q.2<q.1 ∨ 2*(2*(H:ℤ)-q.2)<q.1
   · rcases roofEscape span inner.2.1 inner.2.2 adj roof with site|block
-    · exact Or.inl (subVertices Finset.subset_union_right site)
-    · exact Or.inr ⟨block.1,Finset.mem_union_right _ block.2⟩
+    · exact Or.inl (subVertices 𝓅                         site)
+    · exact Or.inr ⟨block.1,𝒪                      _ block.2⟩
   · have low : vRank H q≤2 := by dsimp [vInside] at outer; omega
     have flip : Adjacent q p := by unfold Adjacent at *; omega
     obtain ⟨band,rank1,rank2,except⟩ := axialNoEntry H q p low inner.1 span flip
     have strict : 0<q.2 ∧ q.2<2*(H:ℤ) := by dsimp [vRank] at rank1; omega
-    exact Or.inl (subVertices Finset.subset_union_left (vRearSite strict (by omega)))
+    exact Or.inl (subVertices 𝒸                        (vRearSite strict (by omega)))
 
 theorem noExitStraight {H : ℕ} (size : 0<H) {p q : Point} (inner : sideInside (2*H) p)
     (outer : ¬sideInside (2*H) q) (adj : Adjacent p q) :
@@ -4023,7 +4029,7 @@ theorem feed (H t : ℕ) (vee : Bool) {p q : Point} (jet : (p,q)∈axialJets H t
     p∈vertices (axialRoofs H) ∧ domain H vee q := by
   unfold axialJets at jet; split at jet
   next h =>
-    simp only [Finset.mem_insert,Finset.mem_singleton,Prod.mk.injEq] at jet
+    simp only [𝒩                ,𝒢                   ,Prod.mk.injEq] at jet
     rcases jet with ⟨rfl,rfl⟩|⟨rfl,rfl⟩
     all_goals
       constructor
@@ -4044,12 +4050,12 @@ theorem activeDomain (H : ℕ) (vee : Bool) (size : 0<H) (t : ℕ) (q u : Point)
     have segment {p v : Point} (eq : mkEdge p v=e) : (p=q ∧ v=u) ∨ (p=u ∧ v=q) := by
       rcases mk_cases p v with o|o <;> rw [o] at eq <;> subst e <;> dsimp at ends <;> tauto
     have seen {w : Point} (old : w∈vertices s.walls) : w∈vertices (run s t).edges := by
-      obtain ⟨ed,m,ep⟩ := Finset.mem_biUnion.mp old
-      exact Finset.mem_biUnion.mpr ⟨ed,wallsRemain _ _ m,ep⟩
-    have permitted := (Finset.mem_filter.mp (Finset.mem_filter.mp add).1)
-    rcases Finset.mem_union.mp permitted.1 with dynamic|jet
-    · obtain ⟨⟨p,z⟩,live,m⟩ := Finset.mem_biUnion.mp dynamic
-      obtain ⟨b,_,eq⟩ := Finset.mem_image.mp m
+      obtain ⟨ed,m,ep⟩ := 𝒜.mp                  old
+      exact 𝒜.mpr                  ⟨ed,wallsRemain _ _ m,ep⟩
+    have permitted := (𝒞.mp                 (𝒞.mp                 add).1)
+    rcases 𝒦.mp                permitted.1 with dynamic|jet
+    · obtain ⟨⟨p,z⟩,live,m⟩ := 𝒜.mp                  dynamic
+      obtain ⟨b,_,eq⟩ := 𝒥.mp                m
       have current := ih p z live
       rcases segment eq with ⟨x,_⟩|⟨xu,xq⟩
       · exact x ▸ current
@@ -4061,11 +4067,11 @@ theorem activeDomain (H : ℕ) (vee : Bool) (size : 0<H) (t : ℕ) (q u : Point)
         · have est : mkEdge p q=e := by rwa [xq] at eq
           have barred : Blocked s.walls e := est ▸ cut
           exact permitted.2.2.2 ⟨barred.1,wallsRemain _ _ barred.2⟩
-    · obtain ⟨⟨p,v⟩,inlet,eq⟩ := Finset.mem_image.mp jet
+    · obtain ⟨⟨p,v⟩,inlet,eq⟩ := 𝒥.mp                jet
       obtain ⟨wall,inside⟩ := feed H (t+1) vee inlet
       rcases segment eq with ⟨rfl,_⟩|⟨_,rfl⟩
-      · obtain ⟨ed,m,ep⟩ := Finset.mem_biUnion.mp wall
-        exact (absent (seen (Finset.mem_biUnion.mpr ⟨ed,Finset.mem_union_right _ m,ep⟩))).elim
+      · obtain ⟨ed,m,ep⟩ := 𝒜.mp                  wall
+        exact (absent (seen (𝒜.mpr                  ⟨ed,𝒪                      _ m,ep⟩))).elim
       · exact inside
 
 theorem roofBound (H : ℕ) (vee : Bool) (size : 0<H) (t : ℕ) {q u : Point}
@@ -4090,17 +4096,17 @@ open OMA.S_oeis_a194433 OMA.R_oeis_a194433_R1 AxialChamber Primary NorthEast
 theorem currentSubset (s : Script) (t n : ℕ) : (run s t).edges⊆(run s (t+n)).edges := by
   induction n with
   | zero => exact le_rfl
-  | succ n ih => exact ih.trans Finset.subset_union_left
+  | succ n ih => exact ih.trans 𝒸                       
 
 private theorem ForwardSeamFacts.singleHistory {s : Script} {t : ℕ} {p u v : Point}
     (tip : (p,u)∈(run s (t+1)).live) (near : v∈neighbors (run s (t+1)).edges p) : v=u := by
   obtain ⟨vac,_,one,nbr⟩ := memArrivals.mp tip
   obtain ⟨e,past,ends⟩ := (neighbor_iff _ _ _).mp near
-  rcases Finset.mem_union.mp past with old|newEdge
+  rcases 𝒦.mp                past with old|newEdge
   · exact (vac ((vertex_iff _ _).mpr ⟨v,(neighbor_iff _ _ _).mpr ⟨e,old,ends⟩⟩)).elim
   · have n := (neighbor_iff _ _ _).mpr ⟨e,newEdge,ends⟩
-    obtain ⟨q,only⟩ := Finset.card_eq_one.mp one
-    rw [only,Finset.mem_singleton] at n nbr; exact n.trans nbr.symm
+    obtain ⟨q,only⟩ := 𝒻.mp                  one
+    rw [only,𝒢                   ] at n nbr; exact n.trans nbr.symm
 
 private theorem ForwardSeamFacts.nearOfLink {S : Finset Edge} {p q : Point} (mem : mkEdge p q∈S) : q∈neighbors S p := by
   apply (neighbor_iff _ _ _).mpr; refine ⟨_,mem,?_⟩
@@ -4170,9 +4176,9 @@ theorem sealedSources (k n : ℕ) (size : 2≤2^k) (vee : Bool) :
   have castH : (H:ℤ)=2*(D:ℤ) := by simp [H]
   have low {p u : Point} (down : p.2<(H:ℤ)) (m : (p,u)∈(run s t).live) {e : Edge}
       (b : e∈branches p u) (look : CornerReplay.visible (ahead D) e) : ahead D p := by
-    obtain ⟨a,dir,rfl⟩ := Finset.mem_image.mp b
+    obtain ⟨a,dir,rfl⟩ := 𝒥.mp                b
     have near := direction_bounds (Mirror.shortRun (s:=s) (by simp [s,Mirror.ShortLive,standard])
-      (fun i => (jetFacts H i).2) t p u m) (List.mem_toFinset.mp dir)
+      (fun i => (jetFacts H i).2) t p u m) (𝒬.mp                 dir)
     rw [CornerReplay.onMk] at look
     have possible : 3*(D:ℤ)+1≤p.1+p.2 := by dsimp [ahead] at look; omega
     have roof := (Hull.roofBound H vee (by dsimp [H,D]; positivity) t m).2.2.1
@@ -4200,27 +4206,27 @@ namespace ToothpickGrowth.Room.Frozen.Horizontal.Staircase
 open OMA.S_oeis_a194433 OMA.R_oeis_a194433_R1 AxialChamber
 
 theorem historyMono (s : Script) {a b : ℕ} (le : a≤b) : (run s a).edges⊆(run s b).edges := by
-  obtain ⟨n,rfl⟩:=Nat.exists_eq_add_of_le le
+  obtain ⟨n,rfl⟩:=𝓂                       le
   exact Forward.currentSubset s a n
 
 theorem links {H t : ℕ} {R : Finset Edge} {p u : Point} (m : (p,u)∈(run (lower H R) (t+1)).live) :
     mkEdge u p∈(run (lower H R) (t+1)).edges := by
   have can {e : Edge} (a : e∈accepted (lower H R) (t+1) (run (lower H R) t)) : mkEdge e.1 e.2=e := by
-    obtain ⟨P,Q,rfl,_⟩:=offered (Finset.mem_filter.mp (Finset.mem_filter.mp a).1).1
+    obtain ⟨P,Q,rfl,_⟩:=offered (𝒞.mp                 (𝒞.mp                 a).1).1
     exact canon_mk _ _
   rw [mk_swap p u]
-  exact Finset.mem_union_right _ ((neighbor_mk (fun _ h => can h) _ _).mp (memArrivals.mp m).2.2.2)
+  exact 𝒪                      _ ((neighbor_mk (fun _ h => can h) _ _).mp (memArrivals.mp m).2.2.2)
 
 theorem uniqueNeighbor {s : Script} {t : ℕ} {p u v : Point}
     (a : (p,u)∈(run s (t+1)).live) (b : (p,v)∈(run s (t+1)).live) : u=v := by
-  obtain ⟨q,one⟩:=Finset.card_eq_one.mp (memArrivals.mp a).2.2.1
+  obtain ⟨q,one⟩:=𝒻.mp                  (memArrivals.mp a).2.2.1
   have x:=(memArrivals.mp a).2.2.2; have y:=(memArrivals.mp b).2.2.2
-  rw [one,Finset.mem_singleton] at x y
+  rw [one,𝒢                   ] at x y
   exact x.trans y.symm
 
 theorem vertexMono {A B : Finset Edge} (sub : A⊆B) : vertices A⊆vertices B := by
-  intro p m; obtain ⟨e,h,ep⟩:=Finset.mem_biUnion.mp m
-  exact Finset.mem_biUnion.mpr ⟨e,sub h,ep⟩
+  intro p m; obtain ⟨e,h,ep⟩:=𝒜.mp                  m
+  exact 𝒜.mpr                  ⟨e,sub h,ep⟩
 
 /-- A fresh directed record cannot occur after a previous visit. -/
 theorem firstClock {s : Script} {t j : ℕ} {p u : Point}
@@ -4263,7 +4269,7 @@ theorem lowerHull (H t : ℕ) (shape : Bool) (size : 2≤H) (early : t<H+2)
     {p u : Point} (hot : (p,u)∈(run (realStream H shape) t).live) :
     0<p.2 ∧ p.1≤2*p.2 := by
   have bound:=(lowerTips H _ t _ _ hot).1.2.1
-  have m:=(ordinaryLower (Forward.rearMirror H shape) (Nat.le_of_lt early) (by omega : p.2<(H:ℤ))).mpr hot
+  have m:=(ordinaryLower (Forward.rearMirror H shape) (𝓢            early) (by omega : p.2<(H:ℤ))).mpr hot
   have wall:=Hull.roofBound H shape (by omega) t m
   exact ⟨wall.1,wall.2.2.1⟩
 
@@ -4284,7 +4290,7 @@ def nativeState (t : ℕ) : State where
 
 theorem nativeLive {t : ℕ} {p u : Point} : (p,u)∈(nativeState t).live ↔
     p∈tips t ∧ u∈neighbors (structureAt t) p := by
-  simp only [nativeState,Finset.mem_biUnion,Finset.mem_image,Prod.mk.injEq]
+  simp only [nativeState,𝒜                 ,𝒥               ,Prod.mk.injEq]
   constructor
   · rintro ⟨v,hot,w,inc,rfl,rfl⟩; exact ⟨hot,inc⟩
   · rintro ⟨hot,inc⟩; exact ⟨p,hot,u,inc,rfl,rfl⟩
@@ -4296,29 +4302,29 @@ def unforced (n : ℕ) : Script where
 
 private theorem NativeDynamicsFacts.offerRaw {n t tick : ℕ} {e : Edge} (offer : e∈offers (unforced n) tick (nativeState t)) :
     e∈rawCandidates (structureAt t) := by
-  simp only [offers,unforced,Finset.union_empty,Finset.mem_biUnion] at offer
+  simp only [offers,unforced,𝓩                 ,𝒜                 ] at offer
   obtain ⟨⟨p,u⟩,live,branch⟩ := offer
   obtain ⟨site,adj⟩ := nativeLive.mp live
-  obtain ⟨b,dir,eq⟩ := Finset.mem_image.mp branch
-  exact raw_of_proposes ⟨(mem_freshLeaves.mp site).2.2,u,adj,b,List.mem_toFinset.mp dir,eq⟩
+  obtain ⟨b,dir,eq⟩ := 𝒥.mp                branch
+  exact raw_of_proposes ⟨(mem_freshLeaves.mp site).2.2,u,adj,b,𝒬.mp                 dir,eq⟩
 
 theorem nativeFree (n t tick : ℕ) (late : 2≤t) :
     free (unforced n) tick (nativeState t)=freeCandidates (structureAt t) := by
   ext e
-  simp only [free,Finset.mem_filter,unforced,nativeState,eq_self,true_and] 
+  simp only [free,𝒞                ,unforced,nativeState,eq_self,true_and] 
   constructor
   · rintro ⟨hit,old,cross⟩
-    exact Finset.mem_filter.mpr ⟨@offerRaw n t tick e hit,old,cross⟩
+    exact 𝒞.mpr                 ⟨@offerRaw n t tick e hit,old,cross⟩
   · intro hit
-    obtain ⟨raw,old,cross⟩ := Finset.mem_filter.mp hit
+    obtain ⟨raw,old,cross⟩ := 𝒞.mp                 hit
     obtain ⟨p,origin⟩ := exists_proposes raw
     have fresh := stage_age t late p e origin hit
     obtain ⟨degree,u,hu,b,hb,eq⟩ := origin
     have tip : p∈tips t := mem_freshLeaves.mpr ⟨(vertex_iff _ _).mpr ⟨u,hu⟩,fresh,degree⟩
     refine ⟨?_,old,cross⟩
-    apply Finset.mem_union_left _
-    exact Finset.mem_biUnion.mpr ⟨(p,u),nativeLive.mpr ⟨tip,hu⟩,
-      Finset.mem_image.mpr ⟨b,List.mem_toFinset.mpr hb,eq⟩⟩
+    apply 𝒱                     _
+    exact 𝒜.mpr                  ⟨(p,u),nativeLive.mpr ⟨tip,hu⟩,
+      𝒥.mpr                ⟨b,𝒬.mpr                 hb,eq⟩⟩
 
 theorem nativeAccepted (n t tick : ℕ) (late : 2≤t) :
     accepted (unforced n) tick (nativeState t)=addedEdges (structureAt t) := by
@@ -4327,7 +4333,7 @@ theorem nativeAccepted (n t tick : ℕ) (late : 2≤t) :
 private theorem NativeDynamicsFacts.neighborsUnion' (S T : Finset Edge) (p : Point) :
     neighbors (S∪T) p=neighbors S p∪neighbors T p := by
   ext u
-  simp only [neighbor_iff,Finset.mem_union]
+  simp only [neighbor_iff,𝒦               ]
   constructor
   · rintro ⟨e,mem|mem,incident⟩ <;> first | exact Or.inl ⟨e,mem,incident⟩ | exact Or.inr ⟨e,mem,incident⟩
   · rintro (⟨e,mem,incident⟩|⟨e,mem,incident⟩)
@@ -4351,9 +4357,9 @@ theorem nativeAdvance (n t tick : ℕ) (late : 2≤t) :
     by_cases old : p∈vertices (structureAt t)
     · simp [old]
     · have empty : neighbors (structureAt t) p=∅ :=
-        Finset.eq_empty_iff_forall_notMem.mpr fun w h => old ((vertex_iff _ _).mpr ⟨w,h⟩)
+        𝓁.mpr                                 fun w h => old ((vertex_iff _ _).mpr ⟨w,h⟩)
       have star : neighbors (structureAt (t+1)) p=neighbors (addedEdges (structureAt t)) p := by
-        rw [next,neighborsUnion',empty,Finset.empty_union]
+        rw [next,neighborsUnion',empty,𝓃                 ]
       rw [vertex_iff (structureAt (t+1)) p,star]; simp only [old,not_false_eq_true,true_and]
       exact ⟨fun ⟨one,h⟩ => ⟨⟨⟨u,h⟩,one⟩,h⟩,fun ⟨⟨_,one⟩,h⟩ => ⟨one,h⟩⟩
 end ToothpickGrowth.Room.Primary
@@ -4434,9 +4440,9 @@ theorem nativeOnly {t j : ℕ} {w : Bool} {u : Point} (hot : (rim w j,u)∈(run 
   subst t
   have a:=(nativeRecord w j _ _).mp hot
   have c:=(nativeRecord w j _ _).mp born
-  obtain ⟨v,only⟩:=Finset.card_eq_one.mp (mem_freshLeaves.mp active).2.2
+  obtain ⟨v,only⟩:=𝒻.mp                  (mem_freshLeaves.mp active).2.2
   have left:=(nativeLive.mp a).2; have right:=(nativeLive.mp c).2
-  rw [only,Finset.mem_singleton] at left right
+  rw [only,𝒢                   ] at left right
   have same:=congrArg (fun v=>Shift.put (3,1) (rotate w v)) (left.trans right.symm)
   exact ⟨rfl,by simpa only [nativeImage] using same⟩
 
@@ -4477,15 +4483,15 @@ theorem step {I : Point→Prop} {a b : Script} {t j : ℕ} {g l : State} (f : Fi
     (world : CornerReplay.sources I g) (pocket : CornerReplay.sources I l) :
     Fits I a b (advance a t g) (advance b j l) := by
   have raw {e} (w : CornerReplay.visible I e) : e∈offers a t g ↔ e∈offers b j l := by
-    simp only [offers,Finset.mem_union,Finset.mem_biUnion,jets _ w]
+    simp only [offers,𝒦               ,𝒜                 ,jets _ w]
     apply or_congr_left
     exact ⟨fun ⟨⟨p,u⟩,hot,h⟩ => ⟨(p,u),(f.tips (world _ _ hot _ h w)).mp hot,h⟩,
       fun ⟨⟨p,u⟩,hot,h⟩ => ⟨(p,u),(f.tips (pocket _ _ hot _ h w)).mpr hot,h⟩⟩
   have cleared {e} (d : isDiag e=true) (w : CornerReplay.visible I e) : e∈free a t g ↔ e∈free b j l := by
-    rw [free,free,Finset.mem_filter,Finset.mem_filter,raw w,gates _ w,f.diagonal d w,
+    rw [free,free,𝒞                ,𝒞                ,raw w,gates _ w,f.diagonal d w,
       f.diagonal (opposite_is_diagonal d) ((CornerReplay.onOpp _ _).mpr w)]
   have slant {e} (d : isDiag e=true) (w : CornerReplay.visible I e) : e∈accepted a t g ↔ e∈accepted b j l := by
-    rw [accepted,accepted,Finset.mem_filter,Finset.mem_filter,cleared d w,
+    rw [accepted,accepted,𝒞                ,𝒞                ,cleared d w,
       cleared (opposite_is_diagonal d) ((CornerReplay.onOpp _ _).mpr w)]
   have star {p : Point} (inP : I p) (empty : available a g p) :
       neighbors (accepted a t g) p=neighbors (accepted b j l) p := by
@@ -4508,12 +4514,12 @@ theorem step {I : Point→Prop} {a b : Script} {t j : ℕ} {g l : State} (f : Fi
       available s (advance s n z) p ↔ available s z p ∧ ¬(neighbors (accepted s n z) p).Nonempty := by
     change (s.allowed p=true ∧ p∉vertices (z.edges∪accepted s n z)) ↔ _
     have splitVertex (A B : Finset Edge) : vertices (A∪B)=vertices A∪vertices B := by
-      simp [vertices,Finset.union_biUnion]
-    rw [splitVertex,Finset.mem_union,vertex_iff (accepted s n z)]; unfold available; tauto
+      simp [vertices,𝒾                   ]
+    rw [splitVertex,𝒦               ,vertex_iff (accepted s n z)]; unfold available; tauto
   constructor
   · intro e d w
     change e∈g.edges∪accepted _ _ _ ↔ e∈l.edges∪accepted _ _ _
-    rw [Finset.mem_union,Finset.mem_union,f.diagonal d w,slant d w]
+    rw [𝒦               ,𝒦               ,f.diagonal d w,slant d w]
   · intro p inP
     rw [changeVac,changeVac]
     by_cases empty : available a g p
@@ -4544,12 +4550,12 @@ theorem step {I : Point→Prop} {a b : Script} {t j : ℕ} {g l : State} (f : Fi
     Fits I a b (advance a t g) (advance b j l) := by
   have cleared {e} (d : isDiag e=true) (w : CornerReplay.visible I e) : e∈free a t g ↔ e∈free b j l := by
     rcases same _ w with r|⟨_,block⟩
-    · rw [free,free,Finset.mem_filter,Finset.mem_filter,r,gates _ w,f.diagonal d w,
+    · rw [free,free,𝒞                ,𝒞                ,r,gates _ w,f.diagonal d w,
         f.diagonal (opposite_is_diagonal d) ((CornerReplay.onOpp _ _).mpr w)]
     · have other := (f.diagonal (opposite_is_diagonal d) ((CornerReplay.onOpp _ _).mpr w)).mp block
       simp [free,d,block,other]
   have slant {e} (d : isDiag e=true) (w : CornerReplay.visible I e) : e∈accepted a t g ↔ e∈accepted b j l := by
-    rw [accepted,accepted,Finset.mem_filter,Finset.mem_filter,cleared d w,
+    rw [accepted,accepted,𝒞                ,𝒞                ,cleared d w,
       cleared (opposite_is_diagonal d) ((CornerReplay.onOpp _ _).mpr w)]
   have star {p : Point} (inP : I p) (empty : available a g p) :
       neighbors (accepted a t g) p=neighbors (accepted b j l) p := by
@@ -4573,12 +4579,12 @@ theorem step {I : Point→Prop} {a b : Script} {t j : ℕ} {g l : State} (f : Fi
       available s (advance s n z) p ↔ available s z p ∧ ¬(neighbors (accepted s n z) p).Nonempty := by
     change (s.allowed p=true ∧ p∉vertices (z.edges∪accepted s n z)) ↔ _
     have splitVertex (A B : Finset Edge) : vertices (A∪B)=vertices A∪vertices B := by
-      simp [vertices,Finset.union_biUnion]
-    rw [splitVertex,Finset.mem_union,vertex_iff (accepted s n z)]; unfold available; tauto
+      simp [vertices,𝒾                   ]
+    rw [splitVertex,𝒦               ,vertex_iff (accepted s n z)]; unfold available; tauto
   constructor
   · intro e d w
     change e∈g.edges∪accepted _ _ _ ↔ e∈l.edges∪accepted _ _ _
-    rw [Finset.mem_union,Finset.mem_union,f.diagonal d w,slant d w]
+    rw [𝒦               ,𝒦               ,f.diagonal d w,slant d w]
   · intro p inP
     rw [changeVac,changeVac]
     by_cases empty : available a g p
@@ -4611,7 +4617,7 @@ theorem bySources {I : Point→Prop} {a b : Script} {t j : ℕ} {g l : State} (f
   left
   have other : ¬(isDiag e=true ∧ oppDiag e∈l.edges) := fun ⟨d,b⟩ =>
     block ⟨d,(f.diagonal (opposite_is_diagonal d) ((CornerReplay.onOpp _ _).mpr w)).mpr b⟩
-  simp only [offers,Finset.mem_union,Finset.mem_biUnion,jets _ w]
+  simp only [offers,𝒦               ,𝒜                 ,jets _ w]
   apply or_congr_left
   exact ⟨fun ⟨⟨p,u⟩,h,m⟩ => ⟨(p,u),(world _ _ h _ m w).resolve_right block,m⟩,
     fun ⟨⟨p,u⟩,h,m⟩ => ⟨(p,u),(copy _ _ h _ m w).resolve_right other,m⟩⟩
@@ -4716,10 +4722,10 @@ theorem innerSources {H t : ℕ} {a b : State} (left : Tracks t a) (right : Trac
   intro p u hot e br seen
   by_cases internal : middle H p
   · exact Or.inl (same internal hot)
-  obtain ⟨d,move,rfl⟩:=Finset.mem_image.mp br
+  obtain ⟨d,move,rfl⟩:=𝒥.mp                br
   let q:=p+d
   change CornerReplay.visible (middle H) (mkEdge p q) at seen
-  have short:=direction_bounds (left.travel hot) (List.mem_toFinset.mp move)
+  have short:=direction_bounds (left.travel hot) (𝒬.mp                 move)
   have adj : Adjacent p q := by dsimp [q,Adjacent]; omega
   have lower : 2≤p.2 := by
     have both:=CornerReplay.onMk.mp seen
@@ -4734,7 +4740,7 @@ theorem innerSources {H t : ℕ} {a b : State} (left : Tracks t a) (right : Trac
   obtain ⟨w,ex⟩:=outside
   by_cases stripP : score w p≤3
   · let j:=(p.2-2).toNat
-    have jy : (j:ℤ)=p.2-2 := Int.toNat_of_nonneg (by omega)
+    have jy : (j:ℤ)=p.2-2 := 𝒳                   (by omega)
     have eq : p=rim w j := by rw [jy]; exact strip ex stripP
     rw [eq] at hot
     obtain ⟨sameT,prev⟩:=left.only hot
@@ -4744,7 +4750,7 @@ theorem innerSources {H t : ℕ} {a b : State} (left : Tracks t a) (right : Trac
     obtain ⟨outside,_,diag,cross⟩:=insideCross adj (lt_of_not_ge stripP) wseen
     have ready:=innerReady outside (left.bounds w hot).1 (left.bounds w hot).2
     let j:=(p.2-1).toNat
-    have jy : (j:ℤ)=p.2-1 := Int.toNat_of_nonneg (by omega)
+    have jy : (j:ℤ)=p.2-1 := 𝒳                   (by omega)
     have jold : (j:ℤ)-1=p.2-2 := by omega
     refine Or.inr ⟨diag,?_⟩
     change oppDiag (mkEdge p q)∈a.edges
@@ -4765,13 +4771,13 @@ private theorem NorthComparisonFacts.above {H : ℕ} {p : Point} (h : middle H p
 
 private theorem NorthComparisonFacts.staticClear (H : ℕ) {e : Edge} (old : e∈(VNorth.stream H).walls) :
     ¬CornerReplay.visible (middle H) e := by
-  rcases Finset.mem_union.mp old with back|roof
-  · obtain ⟨j,r,h⟩:=Finset.mem_biUnion.mp back
-    have idx:=Finset.mem_range.mp r
-    dsimp only at h; split at h <;> simp only [Finset.mem_insert,Finset.mem_singleton] at h
+  rcases 𝒦.mp                old with back|roof
+  · obtain ⟨j,r,h⟩:=𝒜.mp                  back
+    have idx:=𝒯.mp                r
+    dsimp only at h; split at h <;> simp only [𝒩                ,𝒢                   ] at h
     · rcases h with rfl|rfl|rfl|rfl <;> rw [CornerReplay.onMk] <;> dsimp [middle,score] <;> omega
     · rcases h with rfl|rfl <;> rw [CornerReplay.onMk] <;> dsimp [middle,score] <;> omega
-  · obtain ⟨j,_,rfl⟩:=Finset.mem_image.mp roof
+  · obtain ⟨j,_,rfl⟩:=𝒥.mp                roof
     rw [CornerReplay.onMk]; dsimp [sideLip,middle,score]; omega
 
 private theorem NorthComparisonFacts.jetAway {H t : ℕ} {e : Edge} (m : e∈(VNorth.stream H).jetsAt t) :
@@ -4779,7 +4785,7 @@ private theorem NorthComparisonFacts.jetAway {H t : ℕ} {e : Edge} (m : e∈(VN
   rw [lowerJets] at m; unfold lowJets at m
   split at m
   · rename_i cond
-    obtain rfl:=Finset.mem_singleton.mp m
+    obtain rfl:=𝒢.mp                    m
     rw [lowEdge,CornerReplay.onMk]; dsimp [middle,score]; omega
   · simp at m
 
@@ -4798,7 +4804,7 @@ private theorem NorthComparisonFacts.startMiddle (H : ℕ) :
     rcases seen with h|h|h|h <;> have := above h <;> (try dsimp at *) <;> omega
   have absent {A : Finset Edge} (clear : ∀ e∈A,¬CornerReplay.visible (middle H) e)
       {p : Point} (inside : middle H p) : p∉vertices A := by
-    intro m; obtain ⟨e,h,ep⟩:=Finset.mem_biUnion.mp m
+    intro m; obtain ⟨e,h,ep⟩:=𝒜.mp                  m
     have endpoint : p=e.1 ∨ p=e.2 := by simpa using ep
     exact clear e h (endpoint.elim (fun e=>Or.inl (e ▸ inside)) (fun e=>Or.inr (Or.inl (e ▸ inside))))
   constructor
@@ -4830,7 +4836,7 @@ theorem northComparison (H t : ℕ) (size : 2≤H) (early : 4+t≤H+2) :
     · intro e w
       have empty : nativeStream.jetsAt (t+1)=∅ := by simp [nativeStream,Shift.script,Shift.edges,unforced]
       rw [empty]
-      exact ⟨fun j=>(jetAway j w).elim,fun h=>(Finset.notMem_empty _ h).elim⟩
+      exact ⟨fun j=>(jetAway j w).elim,fun h=>(𝒴                   _ h).elim⟩
     · intro e w; rfl
     · exact innerSources left right (by omega) fun i m => (f.tips i).mp m
     · exact innerSources right left (by omega) fun i m => (f.tips i).mpr m
@@ -4853,13 +4859,13 @@ private theorem RightWedgeFacts.rearHidden (H : ℕ) (shape : Bool) {e : Edge} (
       ¬CornerReplay.visible east (mkEdge p q) := by
     rw [CornerReplay.onMk]; dsimp [east,score]; omega
   cases shape
-  · obtain ⟨i,_,h⟩:=Finset.mem_biUnion.mp m
-    simp only [Finset.mem_insert,Finset.mem_singleton] at h
+  · obtain ⟨i,_,h⟩:=𝒜.mp                  m
+    simp only [𝒩                ,𝒢                   ] at h
     rcases h with rfl|rfl <;> apply zero <;> dsimp <;> omega
-  · obtain ⟨i,ran,h⟩:=Finset.mem_biUnion.mp m
-    have hi:=Finset.mem_range.mp ran
+  · obtain ⟨i,ran,h⟩:=𝒜.mp                  m
+    have hi:=𝒯.mp                ran
     dsimp only at h
-    split at h <;> simp only [Finset.mem_insert,Finset.mem_singleton] at h
+    split at h <;> simp only [𝒩                ,𝒢                   ] at h
     · rcases h with rfl|rfl|rfl|rfl <;> apply zero <;> dsimp <;> omega
     · rcases h with rfl|rfl <;> apply zero <;> dsimp <;> omega
 
@@ -4869,15 +4875,15 @@ private theorem RightWedgeFacts.firstFit (H : ℕ) (a b : Bool) :
   let B:=realStream H b
   have roof (shape : Bool) {e : Edge} (seen : CornerReplay.visible east e) :
       e∈(realStream H shape).walls ↔ e∈oneRoof H :=
-    (Finset.mem_union).trans (or_iff_right (fun m => rearHidden H shape m seen))
+    (𝒦               ).trans (or_iff_right (fun m => rearHidden H shape m seen))
   have sites (shape : Bool) {p : Point} (inside : east p) :
       p∈vertices (realStream H shape).walls ↔ p∈vertices (oneRoof H) := by
     constructor
-    · intro m; obtain ⟨e,hit,ep⟩:=Finset.mem_biUnion.mp m
+    · intro m; obtain ⟨e,hit,ep⟩:=𝒜.mp                  m
       have endpoint : p=e.1 ∨ p=e.2 := by simpa using ep
       have seen : CornerReplay.visible east e := endpoint.elim (fun h=>Or.inl (h ▸ inside)) (fun h=>Or.inr (Or.inl (h ▸ inside)))
-      exact Finset.mem_biUnion.mpr ⟨e,(roof shape seen).mp hit,ep⟩
-    · exact fun h => vertexMono (Finset.subset_union_right (s₁:=Hull.rear H shape)) h
+      exact 𝒜.mpr                  ⟨e,(roof shape seen).mp hit,ep⟩
+    · exact fun h => vertexMono (𝓅                         (s₁:=Hull.rear H shape)) h
   have fit : DiagonalReplay.Fits east A B (initial A) (initial B) := by
     constructor
     · intro e _ w; exact (roof a w).trans (roof b w).symm
@@ -4890,8 +4896,8 @@ private theorem RightWedgeFacts.firstFit (H : ℕ) (a b : Bool) :
   apply DiagonalReplay.step fit
   · intro e _; rfl
   · intro e _; rfl
-  · intro p u h; exact (Finset.notMem_empty _ h).elim
-  · intro p u h; exact (Finset.notMem_empty _ h).elim
+  · intro p u h; exact (𝒴                   _ h).elim
+  · intro p u h; exact (𝒴                   _ h).elim
 
 private theorem RightWedgeFacts.driven (H t : ℕ) (a b : Bool) (size : 2≤H) (early : 4+t<H+2)
     (same : ∀ {p u}, east p → (p,u)∈(run (realStream H a) (4+t)).live →
@@ -4900,9 +4906,9 @@ private theorem RightWedgeFacts.driven (H t : ℕ) (a b : Bool) (size : 2≤H) (
   intro p u hot e br seen
   by_cases inside : east p
   · exact Or.inl (same inside hot)
-  obtain ⟨d,move,rfl⟩:=Finset.mem_image.mp br
+  obtain ⟨d,move,rfl⟩:=𝒥.mp                br
   let q:=p+d
-  have hd:=nextDirection (lowerTips H _ (4+t) p u hot).2 (List.mem_toFinset.mp move)
+  have hd:=nextDirection (lowerTips H _ (4+t) p u hot).2 (𝒬.mp                 move)
   have adj : Adjacent p q := by dsimp [q,Adjacent]; unfold heading at hd; omega
   have height:=(lowerTips H _ (4+t) p u hot).1.2.1
   have hull:=lowerHull H (4+t) a size early hot
@@ -4910,7 +4916,7 @@ private theorem RightWedgeFacts.driven (H t : ℕ) (a b : Bool) (size : 2≤H) (
   · have atP:=strip stripP (le_of_not_gt inside)
     have y0 : 2≤p.2 := by dsimp [score] at stripP; omega
     let j:=(p.2-2).toNat
-    have jy : (j:ℤ)=p.2-2 := Int.toNat_of_nonneg (by omega)
+    have jy : (j:ℤ)=p.2-2 := 𝒳                   (by omega)
     have eq : p=rim false j := by rwa [jy]
     have active:=hot
     rw [eq] at active
@@ -4924,10 +4930,10 @@ private theorem RightWedgeFacts.driven (H t : ℕ) (a b : Bool) (size : 2≤H) (
     by_cases start : p.2=1
     · rw [start]
       have old : mkEdge (rim false (1-3)) (rim false (1-2))∈oneRoof H :=
-        Finset.mem_image.mpr ⟨1,Finset.mem_range.mpr (by omega),rfl⟩
-      exact wallsRemain (realStream H a) (4+t) (Finset.mem_union_right _ old)
+        𝒥.mpr                ⟨1,𝒯.mpr                (by omega),rfl⟩
+      exact wallsRemain (realStream H a) (4+t) (𝒪                      _ old)
     · let j:=(p.2-2).toNat
-      have jy : (j:ℤ)=p.2-2 := Int.toNat_of_nonneg (by omega)
+      have jy : (j:ℤ)=p.2-2 := 𝒳                   (by omega)
       have prev : (j:ℤ)-1=p.2-3 := by omega
       rw [←prev,←jy]
       exact realRimLink H j t a false (by simp) size (by omega) (by omega)
@@ -4988,7 +4994,7 @@ theorem point_injective (g : Frame) : Function.Injective g.point :=
   rcases g with ⟨b,⟨x,y⟩⟩; rcases e with ⟨⟨a,c⟩,⟨r,s⟩⟩
   unfold edge
   rw [diag_mk]
-  cases b <;> apply Bool.eq_iff_iff.mpr <;> simp [point,linear,isDiag,and_comm]
+  cases b <;> apply 𝓀.mpr               <;> simp [point,linear,isDiag,and_comm]
 
 @[simp] theorem edge_opp (g : Frame) (e : Edge) :
     g.edge (oppDiag e) = oppDiag (g.edge e) := by
@@ -5020,16 +5026,16 @@ theorem neighbor (g : Frame) (S : Finset Edge) (p q : Point) :
   rw [neighbor_iff,neighbor_iff]
   constructor
   · rintro ⟨f,hf,link⟩
-    obtain ⟨e,he,rfl⟩:=Finset.mem_image.mp hf
+    obtain ⟨e,he,rfl⟩:=𝒥.mp                hf
     exact ⟨e,he,(g.ends e p q).mp link⟩
   · rintro ⟨e,he,link⟩
-    exact ⟨g.edge e,Finset.mem_image_of_mem _ he,(g.ends e p q).mpr link⟩
+    exact ⟨g.edge e,𝒲                       _ he,(g.ends e p q).mpr link⟩
 
 theorem neighbors_image (g : Frame) (S : Finset Edge) (p : Point) :
     neighbors (g.edges S) (g.point p)=(neighbors S p).image g.point := by
   ext x
   obtain ⟨q,rfl⟩ : ∃q,g.point q=x := ⟨g.inverse x,g.point_inverse x⟩
-  simp [g.neighbor,Finset.mem_image]
+  simp [g.neighbor,𝒥               ]
 
 theorem vertex (g : Frame) (S : Finset Edge) (p : Point) :
     g.point p∈vertices (g.edges S) ↔ p∈vertices S := by
@@ -5042,7 +5048,7 @@ theorem vertex (g : Frame) (S : Finset Edge) (p : Point) :
 
 @[simp] theorem mem_records (g : Frame) (A : Finset (Point×Point)) (p q : Point) :
     (g.point p,g.point q)∈g.records A ↔ (p,q)∈A := by
-  simp only [records,Finset.mem_image]
+  simp only [records,𝒥               ]
   constructor
   · rintro ⟨⟨a,b⟩,hm,h⟩
     have hp := g.point_injective (congrArg Prod.fst h)
@@ -5080,17 +5086,17 @@ theorem branches_image {g : Frame} {p u : Point} (hd : p≠u) :
   rw [point_sub]
   constructor
   · rintro he
-    obtain ⟨z,hz,rfl⟩ := Finset.mem_image.mp he
-    obtain ⟨b,hb,rfl⟩ := Finset.mem_image.mp hz
-    refine Finset.mem_image.mpr ⟨g.linear b,List.mem_toFinset.mpr ((g.direction _ _ (sub_ne_zero.mpr hd)).mpr (List.mem_toFinset.mp hb)),?_⟩
+    obtain ⟨z,hz,rfl⟩ := 𝒥.mp                he
+    obtain ⟨b,hb,rfl⟩ := 𝒥.mp                hz
+    refine 𝒥.mpr                ⟨g.linear b,𝒬.mpr                 ((g.direction _ _ (sub_ne_zero.mpr hd)).mpr (𝒬.mp                 hb)),?_⟩
     change mkEdge _ _=g.edge (mkEdge p (p+b))
     rw [edge_mk,point_add]
   · intro he
-    obtain ⟨b,hb,rfl⟩ := Finset.mem_image.mp he
+    obtain ⟨b,hb,rfl⟩ := 𝒥.mp                he
     have inv (x : Point) : g.linear (g.linear x)=x := by rcases g with ⟨s,o⟩; cases s <;> simp [linear]
-    have mem : g.linear b∈branchDirs (p-u) := (g.direction _ _ (sub_ne_zero.mpr hd)).mp (by simpa [inv] using List.mem_toFinset.mp hb)
-    apply Finset.mem_image.mpr
-    refine ⟨mkEdge p (p+g.linear b),Finset.mem_image.mpr ⟨_,List.mem_toFinset.mpr mem,rfl⟩,?_⟩
+    have mem : g.linear b∈branchDirs (p-u) := (g.direction _ _ (sub_ne_zero.mpr hd)).mp (by simpa [inv] using 𝒬.mp                 hb)
+    apply 𝒥.mpr               
+    refine ⟨mkEdge p (p+g.linear b),𝒥.mpr                ⟨_,𝒬.mpr                 mem,rfl⟩,?_⟩
     rw [edge_mk,point_add,inv]
 
 end Frame
@@ -5133,11 +5139,11 @@ theorem mem_edges {g : Frame} {S : Finset Edge} {e} (hc : Canonical S)
     (ce : mkEdge e.1 e.2=e) : g.edge e∈g.edges S ↔ e∈S := by
   constructor
   · intro hit
-    obtain ⟨f,hf,eq⟩:=Finset.mem_image.mp hit
+    obtain ⟨f,hf,eq⟩:=𝒥.mp                hit
     have same := (g.edge_inj_iff f e).mp eq
     rw [hc f hf,ce] at same
     exact same ▸ hf
-  · exact fun h => Finset.mem_image_of_mem _ h
+  · exact fun h => 𝒲                       _ h
 
 theorem filter_edges {g : Frame} {S : Finset Edge} {p q : Edge → Prop}
     [DecidablePred p] [DecidablePred q] (same : ∀ e∈S, q (g.edge e) ↔ p e) :
@@ -5145,13 +5151,13 @@ theorem filter_edges {g : Frame} {S : Finset Edge} {p q : Edge → Prop}
   ext e
   constructor
   · intro he
-    obtain ⟨im,keep⟩:=Finset.mem_filter.mp he
-    obtain ⟨x,hx,rfl⟩:=Finset.mem_image.mp im
-    exact Finset.mem_image.mpr ⟨x,Finset.mem_filter.mpr ⟨hx,(same _ hx).mp keep⟩,rfl⟩
+    obtain ⟨im,keep⟩:=𝒞.mp                 he
+    obtain ⟨x,hx,rfl⟩:=𝒥.mp                im
+    exact 𝒥.mpr                ⟨x,𝒞.mpr                 ⟨hx,(same _ hx).mp keep⟩,rfl⟩
   · intro he
-    obtain ⟨x,hx,rfl⟩:=Finset.mem_image.mp he
-    obtain ⟨hs,keep⟩:=Finset.mem_filter.mp hx
-    exact Finset.mem_filter.mpr ⟨Finset.mem_image_of_mem _ hs,(same _ hs).mpr keep⟩
+    obtain ⟨x,hx,rfl⟩:=𝒥.mp                he
+    obtain ⟨hs,keep⟩:=𝒞.mp                 hx
+    exact 𝒞.mpr                 ⟨𝒲                       _ hs,(same _ hs).mpr keep⟩
 
 theorem offers_image (g : Frame) (s : Script) (t : ℕ) (z : State)
     (ok : ∀ r∈z.live, r.1≠r.2) :
@@ -5159,32 +5165,32 @@ theorem offers_image (g : Frame) (s : Script) (t : ℕ) (z : State)
   ext e
   constructor
   · intro sup
-    rcases Finset.mem_union.mp sup with ours|jet
-    · obtain ⟨r,mem,br⟩:=Finset.mem_biUnion.mp ours
-      obtain ⟨⟨p,u⟩,live,rfl⟩:=Finset.mem_image.mp mem
+    rcases 𝒦.mp                sup with ours|jet
+    · obtain ⟨r,mem,br⟩:=𝒜.mp                  ours
+      obtain ⟨⟨p,u⟩,live,rfl⟩:=𝒥.mp                mem
       change e∈branches (g.point p) (g.point u) at br
       rw [←g.branches_image (ok _ live)] at br
-      obtain ⟨x,hx,rfl⟩:=Finset.mem_image.mp br
-      exact Finset.mem_image.mpr ⟨x,Finset.mem_union_left _ (Finset.mem_biUnion.mpr ⟨(p,u),live,hx⟩),rfl⟩
-    · obtain ⟨x,hx,rfl⟩:=Finset.mem_image.mp jet
-      exact Finset.mem_image.mpr ⟨x,Finset.mem_union_right _ hx,rfl⟩
+      obtain ⟨x,hx,rfl⟩:=𝒥.mp                br
+      exact 𝒥.mpr                ⟨x,𝒱                     _ (𝒜.mpr                  ⟨(p,u),live,hx⟩),rfl⟩
+    · obtain ⟨x,hx,rfl⟩:=𝒥.mp                jet
+      exact 𝒥.mpr                ⟨x,𝒪                      _ hx,rfl⟩
   · intro hit
-    obtain ⟨x,hx,rfl⟩:=Finset.mem_image.mp hit
-    rcases Finset.mem_union.mp hx with ours|jet
-    · obtain ⟨⟨p,u⟩,live,br⟩:=Finset.mem_biUnion.mp ours
-      apply Finset.mem_union_left
-      refine Finset.mem_biUnion.mpr ⟨g.record (p,u),Finset.mem_image_of_mem _ live,?_⟩
+    obtain ⟨x,hx,rfl⟩:=𝒥.mp                hit
+    rcases 𝒦.mp                hx with ours|jet
+    · obtain ⟨⟨p,u⟩,live,br⟩:=𝒜.mp                  ours
+      apply 𝒱                    
+      refine 𝒜.mpr                  ⟨g.record (p,u),𝒲                       _ live,?_⟩
       change g.edge x∈branches (g.point p) (g.point u)
       rw [←g.branches_image (ok _ live)]
-      exact Finset.mem_image_of_mem _ br
-    · exact Finset.mem_union_right _ (Finset.mem_image_of_mem _ jet)
+      exact 𝒲                       _ br
+    · exact 𝒪                      _ (𝒲                       _ jet)
 
 theorem rawCanonical {s : Script} {t : ℕ} {z : State} (jets : Canonical (s.jetsAt t)) :
     Canonical (offers s t z) := by
   intro e he
-  rcases Finset.mem_union.mp he with ours|jet
-  · obtain ⟨_,_,hit⟩:=Finset.mem_biUnion.mp ours
-    obtain ⟨_,_,rfl⟩:=Finset.mem_image.mp hit
+  rcases 𝒦.mp                he with ours|jet
+  · obtain ⟨_,_,hit⟩:=𝒜.mp                  ours
+    obtain ⟨_,_,rfl⟩:=𝒥.mp                hit
     exact canon_mk _ _
   · exact jets e jet
 
@@ -5203,7 +5209,7 @@ theorem accepted_image (g : Frame) (s : Script) (t : ℕ) (z : State)
     (ok : ∀ r∈z.live, r.1≠r.2) (hist : Canonical z.edges) (jets : Canonical (s.jetsAt t)) :
     accepted (g.script s) t (g.state z)=g.edges (accepted s t z) := by
   have freeCanon : Canonical (free s t z) :=
-    fun e he => rawCanonical jets e (Finset.mem_filter.mp he).1
+    fun e he => rawCanonical jets e (𝒞.mp                 he).1
   unfold accepted
   rw [g.free_image _ _ _ ok hist jets]
   apply filter_edges
@@ -5217,7 +5223,7 @@ theorem arrivals_image (g : Frame) (s : Script) (old new : Finset Edge) :
   rcases r with ⟨p,u⟩
   obtain ⟨v,rfl⟩ : ∃v,g.point v=p := ⟨g.inverse p,g.point_inverse p⟩
   obtain ⟨w,rfl⟩ : ∃w,g.point w=u := ⟨g.inverse u,g.point_inverse u⟩
-  rw [mem_records,memArrivals,memArrivals,g.vertex,g.neighbor,g.neighbors_image,Finset.card_image_of_injective _ g.point_injective]
+  rw [mem_records,memArrivals,memArrivals,g.vertex,g.neighbor,g.neighbors_image,𝒹                              _ g.point_injective]
   simp [script]
 
 theorem advance_image (g : Frame) (s : Script) (t : ℕ) (z : State)
@@ -5228,7 +5234,7 @@ theorem advance_image (g : Frame) (s : Script) (t : ℕ) (z : State)
   change State.mk (g.edges z.edges ∪ g.edges (accepted s t z))
       (arrivals (g.script s) (g.edges z.edges) (g.edges (accepted s t z))) = _
   rw [arrivals_image]
-  simp only [state,edges,Finset.image_union]
+  simp only [state,edges,𝓊                 ]
 
 private theorem TransportRoomFacts.branch_nonloop {p u b : Point} (hb : b∈branchDirs (p.1-u.1,p.2-u.2)) :
     p≠(p.1+b.1,p.2+b.2) := by
@@ -5244,20 +5250,20 @@ private theorem TransportRoomFacts.goodRun (s : Script) (fine : ScriptOK s) (t :
   | succ t ih =>
     have rc := @rawCanonical s (t+1) (run s t) (fine.jets _)
     have raw {e} (he : e∈accepted s (t+1) (run s t)) : e∈offers s (t+1) (run s t) :=
-      (Finset.mem_filter.mp (Finset.mem_filter.mp he).1).1
+      (𝒞.mp                 (𝒞.mp                 he).1).1
     constructor
     · intro e he
-      rcases Finset.mem_union.mp he with old|new
+      rcases 𝒦.mp                he with old|new
       · exact ih.1 e old
       · exact rc e (raw new)
     · rintro ⟨p,u⟩ hr
       obtain ⟨_,_,_,hn⟩:=memArrivals.mp hr
       obtain ⟨e,he,ends⟩:=(neighbor_iff _ _ _).mp hn
       have nl : e.1≠e.2 := by
-        rcases Finset.mem_union.mp (raw he) with internal|jet
-        · obtain ⟨⟨v,w⟩,_,br⟩:=Finset.mem_biUnion.mp internal
-          obtain ⟨b,hb,rfl⟩:=Finset.mem_image.mp br
-          have diff:=branch_nonloop (List.mem_toFinset.mp hb)
+        rcases 𝒦.mp                (raw he) with internal|jet
+        · obtain ⟨⟨v,w⟩,_,br⟩:=𝒜.mp                  internal
+          obtain ⟨b,hb,rfl⟩:=𝒥.mp                br
+          have diff:=branch_nonloop (𝒬.mp                 hb)
           rcases mk_cases v (v.1+b.1,v.2+b.2) with eq|eq <;> rw [eq]
           · exact diff
           · exact Ne.symm diff
@@ -5359,7 +5365,7 @@ theorem tipOld (d : ℤ) (t : ℕ) {p u : Point} (tip : (p,u)∈(run (diamond d)
     obtain ⟨e,em,ends⟩:=(neighbor_iff _ _ _).mp mem
     change p∈vertices (z.edges∪add)
     apply (vertex_iff _ _).mpr
-    exact ⟨u,(neighbor_iff _ _ _).mpr ⟨e,Finset.mem_union_right _ em,ends⟩⟩
+    exact ⟨u,(neighbor_iff _ _ _).mpr ⟨e,𝒪                      _ em,ends⟩⟩
 
 /-- Every new tip in the isolated diamond was reached from a predecessor
 that was genuinely active at the preceding clock. As in the original reset,
@@ -5374,11 +5380,11 @@ theorem diamondParent (d : ℤ) (t : ℕ) {p u : Point} (tip : (p,u)∈(run (dia
   have fresh : p∉vertices z.edges := (memArrivals.mp tip).1
   have outside:= (diamondRecords tip).2.2.2.2
   obtain ⟨e,hit,ends⟩:=(neighbor_iff _ _ _).mp nbr
-  obtain ⟨f,_⟩:=Finset.mem_filter.mp hit
-  obtain ⟨offered,_⟩:=Finset.mem_filter.mp f
-  rcases Finset.mem_union.mp offered with raw|jet
-  · obtain ⟨⟨s,v⟩,active,edge⟩:=Finset.mem_biUnion.mp raw
-    obtain ⟨b,move,eq⟩:=Finset.mem_image.mp edge
+  obtain ⟨f,_⟩:=𝒞.mp                 hit
+  obtain ⟨offered,_⟩:=𝒞.mp                 f
+  rcases 𝒦.mp                offered with raw|jet
+  · obtain ⟨⟨s,v⟩,active,edge⟩:=𝒜.mp                  raw
+    obtain ⟨b,move,eq⟩:=𝒥.mp                edge
     let w : Point:=(s.1+b.1,s.2+b.2)
     change mkEdge s w=e at eq
     have sm : s≠p := by
@@ -5393,8 +5399,8 @@ theorem diamondParent (d : ℤ) (t : ℕ) {p u : Point} (tip : (p,u)∈(run (dia
     · exact False.elim (sm h)
     · refine ⟨v,active,?_⟩
       change (s.1+b.1-s.1,s.2+b.2-s.2)∈_
-      simpa using List.mem_toFinset.mp move
-  · exact False.elim (Finset.notMem_empty _ jet)
+      simpa using 𝒬.mp                 move
+  · exact False.elim (𝒴                   _ jet)
 
 def eastBound (t : ℕ) (p : Point) : Prop :=
   p.1≤(t:ℤ) ∧ p.1+p.2≤1+(t:ℤ)+((t:ℤ)+1)/2 ∧ p.1-p.2≤1+(t:ℤ)+((t:ℤ)+1)/2
@@ -5451,16 +5457,16 @@ theorem offersDiamond {d : ℤ} {t : ℕ} {e : Edge} :
       (q.1-p.1,q.2-p.2)∈branchDirs (p.1-u.1,p.2-u.2) ∧ mkEdge p q=e := by
   constructor
   · intro m
-    rcases Finset.mem_union.mp m with raw|jet
-    · obtain ⟨⟨p,u⟩,tip,out⟩:=Finset.mem_biUnion.mp raw
-      obtain ⟨b,walk,eq⟩:=Finset.mem_image.mp out
+    rcases 𝒦.mp                m with raw|jet
+    · obtain ⟨⟨p,u⟩,tip,out⟩:=𝒜.mp                  raw
+      obtain ⟨b,walk,eq⟩:=𝒥.mp                out
       refine ⟨p,u,(p.1+b.1,p.2+b.2),tip,?_,eq⟩
-      simpa using List.mem_toFinset.mp walk
-    · exact False.elim (Finset.notMem_empty _ jet)
+      simpa using 𝒬.mp                 walk
+    · exact False.elim (𝒴                   _ jet)
   · rintro ⟨p,u,q,tip,walk,eq⟩
-    apply Finset.mem_union_left
-    apply Finset.mem_biUnion.mpr
-    refine ⟨(p,u),tip,Finset.mem_image.mpr ⟨(q.1-p.1,q.2-p.2),List.mem_toFinset.mpr walk,?_⟩⟩
+    apply 𝒱                    
+    apply 𝒜.mpr                 
+    refine ⟨(p,u),tip,𝒥.mpr                ⟨(q.1-p.1,q.2-p.2),𝒬.mpr                 walk,?_⟩⟩
     simpa using eq
 
 private theorem DiamondAcceptFacts.boundNext {t : ℕ} {p q : Point} (base : eastBound t p)
@@ -5478,10 +5484,10 @@ theorem fullEnvelope (d : ℤ) (t : ℕ) {e : Edge} (mem : e∈(run (diamond d) 
       decide +kernel
     exact old e mem
   | succ t ih =>
-    rcases Finset.mem_union.mp mem with earlier|add
+    rcases 𝒦.mp                mem with earlier|add
     · have past:=ih earlier
       unfold eastBound at *; push_cast; omega
-    · have raw := (Finset.mem_filter.mp (Finset.mem_filter.mp add).1).1
+    · have raw := (𝒞.mp                 (𝒞.mp                 add).1).1
       obtain ⟨p,u,q,live,walk,eq⟩:=offersDiamond.mp raw
       obtain ⟨base,dir,_⟩:=allDiamondTips d t live
       have here:=boundNext base (nextDirection dir walk)
@@ -5490,10 +5496,10 @@ theorem fullEnvelope (d : ℤ) (t : ℕ) {e : Edge} (mem : e∈(run (diamond d) 
 
 theorem seenEnvelope (d : ℤ) (t : ℕ) {p : Point} (m : p∈vertices (run (diamond d) t).edges) :
     eastBound t p := by
-  obtain ⟨e,hit,ends⟩:=Finset.mem_biUnion.mp m
-  rcases Finset.mem_insert.mp ends with eq|eq
+  obtain ⟨e,hit,ends⟩:=𝒜.mp                  m
+  rcases 𝒩.mp                 ends with eq|eq
   · exact eq ▸ (fullEnvelope d t hit).1
-  · exact (Finset.mem_singleton.mp eq) ▸ (fullEnvelope d t hit).2
+  · exact (𝒢.mp                    eq) ▸ (fullEnvelope d t hit).2
 
 /-- Every emitting source has the same coordinate-sum parity. The other
 diagonal of a simultaneously offered unit diagonal would have to start at
@@ -5507,7 +5513,7 @@ theorem neverSimultaneous {d : ℤ} {t : ℕ} {e : Edge}
   obtain ⟨_,init,checker⟩:=allDiamondTips d t live
   have checker':=(allDiamondTips d t live').2.2
   have dir:=nextDirection init b
-  rw [←eq,diag_mk,Bool.and_eq_true,bne_iff_ne,bne_iff_ne] at diag
+  rw [←eq,diag_mk,𝒶               ,bne_iff_ne,bne_iff_ne] at diag
   rw [←eq,opp_mk] at eq'
   unfold heading at dir
   rcases in_mk_edge eq' with ⟨h,_⟩|⟨h,_⟩ <;> rw [h] at checker' <;> dsimp at checker' <;> omega
@@ -5539,10 +5545,10 @@ theorem eastAccept {d : ℤ} {t : ℕ} {p : Point} {y : ℤ}
   have new : mkEdge p q ∉ (run (diamond d) t).edges := off (Or.inr le_rfl)
   have clear : oppDiag (mkEdge p q)∉ (run (diamond d) t).edges := by
     rw [opp_mk]; exact off (Or.inr le_rfl)
-  apply Finset.mem_filter.mpr
-  refine ⟨Finset.mem_filter.mpr ⟨em,rfl,new,fun h => clear h.2⟩,?_⟩
+  apply 𝒞.mpr                
+  refine ⟨𝒞.mpr                 ⟨em,rfl,new,fun h => clear h.2⟩,?_⟩
   rintro ⟨dg,fc⟩
-  exact neverSimultaneous em dg (Finset.mem_filter.mp fc).1
+  exact neverSimultaneous em dg (𝒞.mp                 fc).1
 
 end ToothpickGrowth.DiamondPortal
 end
@@ -5589,7 +5595,7 @@ private theorem DiamondEastFacts.eastDirection {d : ℤ} {t : ℕ} {z y : ℤ} {
 
 theorem acceptedCanon {d : ℤ} {t : ℕ} {e : Edge}
     (m : e∈accepted (diamond d) (t+1) (run (diamond d) t)) : mkEdge e.1 e.2=e := by
-  obtain ⟨p,u,q,_,_,eq⟩:=offersDiamond.mp (Finset.mem_filter.mp (Finset.mem_filter.mp m).1).1
+  obtain ⟨p,u,q,_,_,eq⟩:=offersDiamond.mp (𝒞.mp                 (𝒞.mp                 m).1).1
   exact eq ▸ canon_mk p q
 
 /-- Exact complete incoming-neighbor relation on the next east column. -/
@@ -5599,7 +5605,7 @@ theorem eastNeighbor (d : ℤ) (t : ℕ) (y : ℤ) (v : Point) :
   rw [neighbor_mk (fun _ => acceptedCanon)]
   constructor
   · intro add
-    obtain ⟨p,u,q,tip,turn,eq⟩:=offersDiamond.mp (Finset.mem_filter.mp (Finset.mem_filter.mp add).1).1
+    obtain ⟨p,u,q,tip,turn,eq⟩:=offersDiamond.mp (𝒞.mp                 (𝒞.mp                 add).1).1
     obtain ⟨box,hd,_⟩:=allDiamondTips d t tip
     have near:=nextDirection hd turn
     have bx:=box.1
@@ -5656,7 +5662,7 @@ private theorem DiamondEastFacts.oneNeighbor (d : ℤ) (t : ℕ) (y : ℤ) :
     exact ⟨(allowedWithNeighbor ⟨u,m⟩).mp ok,one⟩
   · rintro ⟨cap,one⟩
     change (neighbors A p).card=1 at one
-    have some : (neighbors A p).Nonempty := Finset.card_pos.mp (by omega)
+    have some : (neighbors A p).Nonempty := 𝓈.mp               (by omega)
     obtain ⟨u,mem⟩:=some
     exact ⟨u,memArrivals.mpr ⟨fresh,(allowedWithNeighbor ⟨u,mem⟩).mpr cap,one,mem⟩⟩
 
@@ -5691,21 +5697,21 @@ theorem cardOneTwo {α : Type} [DecidableEq α] {S : Finset α} (P Q : Prop)
     (p q : α) (diff : p≠q) (mem : ∀ v, v∈S ↔ (v=p ∧ P) ∨ (v=q ∧ Q)) :
     S.card=1 ↔ (P ∧ ¬Q) ∨ (¬P ∧ Q) := by
   by_cases a : P <;> by_cases b : Q
-  · have eq : S={p,q} := Finset.ext fun v => by simpa [a,b] using mem v
+  · have eq : S={p,q} := 𝓇          fun v => by simpa [a,b] using mem v
     simp [eq,diff,a,b]
-  · have eq : S={p} := Finset.ext fun v => by simpa [a,b] using mem v
+  · have eq : S={p} := 𝓇          fun v => by simpa [a,b] using mem v
     simp [eq,a,b]
-  · have eq : S={q} := Finset.ext fun v => by simpa [a,b] using mem v
+  · have eq : S={q} := 𝓇          fun v => by simpa [a,b] using mem v
     simp [eq,a,b]
-  · have eq : S=∅ := Finset.ext fun v => by simpa [a,b] using mem v
+  · have eq : S=∅ := 𝓇          fun v => by simpa [a,b] using mem v
     simp [eq,a,b]
 
 theorem cardOneOne {α : Type} [DecidableEq α] {S : Finset α} (P : Prop)
     (p : α) (mem : ∀ v, v∈S ↔ v=p ∧ P) : S.card=1 ↔ P := by
   by_cases a : P
-  · have eq : S={p} := Finset.ext fun v => by simpa [a] using mem v
+  · have eq : S={p} := 𝓇          fun v => by simpa [a] using mem v
     simp [eq,a]
-  · have eq : S=∅ := Finset.ext fun v => by simpa [a] using mem v
+  · have eq : S=∅ := 𝓇          fun v => by simpa [a] using mem v
     simp [eq,a]
 
 noncomputable def truth (P : Prop) : ZMod 2 := by
@@ -5814,7 +5820,7 @@ private theorem SignedBoundaryFacts.binNat (i j : ℕ) : bin (i+j) i=cell i j :=
 
 theorem firstCell (v : ℕ) : cell 0 v=1 := by
   rw [←binNat]
-  simp only [Nat.zero_add,Nat.cast_zero]
+  simp only [𝓜           ,Nat.cast_zero]
   induction v with
   | zero => decide
   | succ n ih => rw [binStep,ih,binLow n _ (by norm_num),add_zero]
@@ -5873,16 +5879,16 @@ open ToothpickGrowth.Room.Primary
 open ToothpickGrowth.DiamondPortal
 
 private theorem ObliqueWingPortsFacts.hist {s : Script} {i j : ℕ} (le : i≤j) : (run s i).edges⊆(run s j).edges := by
-  induction j,le using Nat.le_induction with
+  induction j,le using 𝓘                with
   | base=>exact fun _ x=>x
-  | succ _ _ ih=>exact ih.trans Finset.subset_union_left
+  | succ _ _ ih=>exact ih.trans 𝒸                       
 /-- Occupied lower diamond lip records occur at a unique clock, both at
 the positive-clock sites and the time-zero seed on the old rear. -/
 theorem diamondRimTime {H t : ℕ} (big : 4≤H) {p u : Point}
     (lit : (p,u)∈(run (diamond ((H:ℤ)+2)) t).live) (lo : 0≤p.1)
     (yy : p.2= -((p.1+1)/2+1)) (perm : p.1-p.2<(H:ℤ)) : p.1=(t:ℤ) := by
   let n:=p.1.toNat
-  have nc : (n:ℤ)=p.1 := Int.toNat_of_nonneg lo
+  have nc : (n:ℤ)=p.1 := 𝒳                   lo
   have cap : (n:ℤ)+((n+1)/2:ℕ)+1<((H:ℤ)+2)-2 := by omega
   have mark:=lowerRimRecord ((H:ℤ)+2) (by omega) n cap
   have same : (((n:ℤ),-(((n+1)/2+1:ℕ):ℤ)):Point)=p := Prod.ext nc (by dsimp;omega)
@@ -5894,8 +5900,8 @@ theorem diamondRimTime {H t : ℕ} (big : 4≤H) {p u : Point}
   | succ t=>
     have previous : n≤t := by omega
     rcases tipOld _ n mark with old|initial
-    · obtain ⟨e,mem,site⟩:=Finset.mem_biUnion.mp old
-      exact (memArrivals.mp lit).1 (Finset.mem_biUnion.mpr ⟨e,hist previous mem,site⟩)
+    · obtain ⟨e,mem,site⟩:=𝒜.mp                  old
+      exact (memArrivals.mp lit).1 (𝒜.mpr                  ⟨e,hist previous mem,site⟩)
     · exact (diamondRecords lit).2.2.2.2 initial
 
 end ToothpickGrowth.Room.Frozen.Oblique.Acute
@@ -5913,7 +5919,7 @@ open ToothpickGrowth.Room.Primary ToothpickGrowth.DiamondPortal
 private theorem ObliqueWingGhostFacts.walls {s : Script} (t : ℕ) : s.walls⊆(run s t).edges := by
   induction t with
   | zero=>exact fun _ h=>h
-  | succ _ ih=>exact ih.trans Finset.subset_union_left
+  | succ _ ih=>exact ih.trans 𝒸                       
 
 /-- The apparent extra lattice point just outside the oblique top left
 corner cannot ever emit in its translated diamond. The only two
@@ -5941,9 +5947,9 @@ theorem diamondGhost (d : ℤ) (t : ℕ) (u : Point) : (((-2,-1),u):Point×Point
         interval_cases x <;> interval_cases y
         all_goals first | decide | exact (nostart (by decide)).elim | exact (moved rfl).elim | (exfalso;dsimp at sum;omega)
     have canon : ∀ e∈accepted (diamond d) (t+1) (run (diamond d) t),mkEdge e.1 e.2=e := by
-      intro e add;obtain ⟨p,u,q,_,_,rfl⟩:=offersDiamond.mp (Finset.mem_filter.mp (Finset.mem_filter.mp add).1).1;exact canon_mk _ _
+      intro e add;obtain ⟨p,u,q,_,_,rfl⟩:=offersDiamond.mp (𝒞.mp                 (𝒞.mp                 add).1).1;exact canon_mk _ _
     have edge:=(neighbor_mk canon _ _).mp (memArrivals.mp lit).2.2.2
-    have veto:=(Finset.mem_filter.mp (Finset.mem_filter.mp edge).1).2.2.2
+    have veto:=(𝒞.mp                 (𝒞.mp                 edge).1).2.2.2
     rcases possibles with rfl|rfl
     · exact veto ⟨by decide,walls t (by decide : oppDiag (mkEdge (-2,-1) (-3,0))∈oldCross)⟩
     · exact veto ⟨by decide,walls t (by decide : oppDiag (mkEdge (-2,-1) (-1,-2))∈oldCross)⟩
@@ -5965,8 +5971,8 @@ theorem diamondOK (d : ℤ) : ScriptOK (diamond d) := by
   constructor
   · change ∀ e∈oldCross, mkEdge e.1 e.2=e
     decide
-  · exact fun _ _ h => (Finset.notMem_empty _ h).elim
-  · exact fun _ _ h => (Finset.notMem_empty _ h).elim
+  · exact fun _ _ h => (𝒴                   _ h).elim
+  · exact fun _ _ h => (𝒴                   _ h).elim
   · change ∀ r∈diamondSeeds,r.1≠r.2
     decide
 
@@ -6014,21 +6020,21 @@ theorem placedRimOnly (H t j : ℕ) (early : 4+t≤H+2) {u : Point}
 
 theorem placedRimLink (H t j : ℕ) (pos : 0<j) (le : j≤t) (early : 4+t≤H+2) :
     mkEdge (rim true ((j:ℤ)-1)) (rim true j)∈(run (placed H) t).edges := by
-  obtain ⟨j,rfl⟩:=Nat.exists_eq_succ_of_ne_zero (by omega : j≠0)
+  obtain ⟨j,rfl⟩:=𝒵                             (by omega : j≠0)
   apply historyMono _ le
   have mark:=placedRim H (j+1) (by omega)
   have canon : Canonical (accepted (placed H) (j+1) (run (placed H) j)) := by
     intro e h
-    apply Frame.rawCanonical (s:=placed H) (z:=run (placed H) j) (t:=j+1) _ e (Finset.mem_filter.mp (Finset.mem_filter.mp h).1).1
+    apply Frame.rawCanonical (s:=placed H) (z:=run (placed H) j) (t:=j+1) _ e (𝒞.mp                 (𝒞.mp                 h).1).1
     simp [placed,Frame.script,Frame.edges,diamond,Canonical]
-  apply Finset.mem_union_right
+  apply 𝒪                     
   rw [mk_swap]
   exact (neighbor_mk canon _ _).mp (memArrivals.mp mark).2.2.2
 
 theorem sharedWall (H : ℕ) :
     mkEdge (2,0) (3,1)∈(placed H).walls := by
   change _∈chart.edges oldCross
-  exact Finset.mem_image.mpr ⟨mkEdge (-2,-2) (-1,-1),by decide,by decide⟩
+  exact 𝒥.mpr                ⟨mkEdge (-2,-2) (-1,-1),by decide,by decide⟩
 
 end ToothpickGrowth.Room.Frozen.Horizontal.Staircase.Northwest
 end
@@ -6044,10 +6050,10 @@ abbrev joint := mkEdge (2,0) (3,1)
 
 private theorem NorthwestInitialFacts.rearAway {H : ℕ} {e : Edge} (wall : e∈Hull.rear H true) :
     ¬CornerReplay.visible (region H) e := by
-  obtain ⟨i,ran,h⟩:=Finset.mem_biUnion.mp wall
-  have hi:=Finset.mem_range.mp ran
+  obtain ⟨i,ran,h⟩:=𝒜.mp                  wall
+  have hi:=𝒯.mp                ran
   dsimp only at h
-  split at h <;> simp only [Finset.mem_insert,Finset.mem_singleton] at h
+  split at h <;> simp only [𝒩                ,𝒢                   ] at h
   · rcases h with rfl|rfl|rfl|rfl <;> rw [CornerReplay.onMk] <;> dsimp [region] <;> omega
   · rcases h with rfl|rfl <;> rw [CornerReplay.onMk] <;> dsimp [region] <;> omega
 
@@ -6055,14 +6061,14 @@ private theorem NorthwestInitialFacts.realOld (H : ℕ) (size : 2≤H) {e : Edge
     e∈(realStream H true).walls ↔ e=joint := by
   constructor
   · intro hit
-    rcases Finset.mem_union.mp hit with rear|roof
+    rcases 𝒦.mp                hit with rear|roof
     · exact (rearAway rear seen).elim
-    · obtain ⟨i,_,rfl⟩:=Finset.mem_image.mp roof
+    · obtain ⟨i,_,rfl⟩:=𝒥.mp                roof
       rw [CornerReplay.onMk] at seen
       have one : i=1 := by dsimp [region,score,sideLip] at seen;omega
       subst i;rfl
   · rintro rfl
-    exact Finset.mem_union_right _ (Finset.mem_image.mpr ⟨1,Finset.mem_range.mpr (by omega),rfl⟩)
+    exact 𝒪                      _ (𝒥.mpr                ⟨1,𝒯.mpr                (by omega),rfl⟩)
 
 private theorem NorthwestInitialFacts.copyOld (H : ℕ) {e : Edge} (seen : CornerReplay.visible (region H) e) :
     e∈(placed H).walls ↔ e=joint := by
@@ -6076,7 +6082,7 @@ private theorem NorthwestInitialFacts.copyOld (H : ℕ) {e : Edge} (seen : Corne
 theorem noJets (H k : ℕ) {e : Edge} (seen : CornerReplay.visible (region H) e) :
     e∉(realStream H true).jetsAt k := by
   rw [lowerJets,lowJets]
-  split <;> simp only [Finset.mem_singleton,Finset.notMem_empty,not_false_eq_true]
+  split <;> simp only [𝒢                   ,𝒴                  ,not_false_eq_true]
   rename_i cond
   rintro rfl
   rw [lowEdge,CornerReplay.onMk] at seen
@@ -6087,8 +6093,8 @@ private theorem NorthwestInitialFacts.noNew (H : ℕ) {e : Edge} (seen : CornerR
     e∉accepted (realStream H true) 4 (run (realStream H true) 3) := by
   rw [VNorth.quiet H 3 _ (by decide)]
   intro m
-  have raw:=(Finset.mem_filter.mp (Finset.mem_filter.mp m).1).1
-  rcases Finset.mem_union.mp raw with internal|jet
+  have raw:=(𝒞.mp                 (𝒞.mp                 m).1).1
+  rcases 𝒦.mp                raw with internal|jet
   · change _∈(∅ : Finset (Point×Point)).biUnion _ at internal
     simpa using internal
   · exact noJets H 4 seen jet
@@ -6098,7 +6104,7 @@ private theorem NorthwestInitialFacts.permissible (H : ℕ) {p : Point} (i : reg
   have ⟨rank,back,slope,ceiling⟩:=i
   dsimp [score] at rank
   have fresh : chart.inverse p∉oldSites := by
-    rw [inv];simp only [oldSites,Finset.mem_insert,Finset.mem_singleton,Prod.mk.injEq];omega
+    rw [inv];simp only [oldSites,𝒩                ,𝒢                   ,Prod.mk.injEq];omega
   constructor
   · change decide (p.1+p.2<looseCap H)=true
     apply decide_eq_true;dsimp [looseCap];omega
@@ -6114,11 +6120,11 @@ theorem firstFit (H : ℕ) (size : 2≤H) :
   have edge {e : Edge} (seen : CornerReplay.visible (region H) e) :
       e∈(run (realStream H true) 4).edges ↔ e∈(run (placed H) 0).edges := by
     change e∈(run (realStream H true) 3).edges∪accepted _ _ _ ↔ e∈(placed H).walls
-    rw [Finset.mem_union,or_iff_left (noNew H seen),VNorth.quiet H 3 _ (by decide)]
+    rw [𝒦               ,or_iff_left (noNew H seen),VNorth.quiet H 3 _ (by decide)]
     exact (realOld H size seen).trans (copyOld H seen).symm
   have ends {p : Point} {e : Edge} (i : region H p) (ep : p∈({e.1,e.2}:Finset Point)) :
       CornerReplay.visible (region H) e := by
-    simp only [Finset.mem_insert,Finset.mem_singleton] at ep
+    simp only [𝒩                ,𝒢                   ] at ep
     rcases ep with rfl|rfl
     · exact Or.inl i
     · exact Or.inr (Or.inl i)
@@ -6126,7 +6132,7 @@ theorem firstFit (H : ℕ) (size : 2≤H) :
   · exact fun _ seen => edge seen
   · intro p i
     have eq : p∈vertices (run (realStream H true) 4).edges ↔ p∈vertices (run (placed H) 0).edges := by
-      simp only [vertices,Finset.mem_biUnion]
+      simp only [vertices,𝒜                 ]
       exact ⟨fun ⟨e,m,ep⟩=>⟨e,(edge (ends i ep)).mp m,ep⟩,
         fun ⟨e,m,ep⟩=>⟨e,(edge (ends i ep)).mpr m,ep⟩⟩
     unfold available;rw [eq,(permissible H i).1,(permissible H i).2]
@@ -6137,7 +6143,7 @@ theorem firstFit (H : ℕ) (size : 2≤H) :
       exact noNew H (ends i (by rcases h with ⟨h,_⟩|⟨_,h⟩ <;> simp [h])) hit
     rw [iff_false_left absent,unplace]
     change (chart.inverse p,chart.inverse u)∉diamondSeeds
-    simp only [diamondSeeds,Finset.mem_insert,Finset.mem_singleton,Prod.mk.injEq,inv]
+    simp only [diamondSeeds,𝒩                ,𝒢                   ,Prod.mk.injEq,inv]
     dsimp [region,score] at i;omega
 
 end ToothpickGrowth.Room.Frozen.Horizontal.Staircase.Northwest
@@ -6168,7 +6174,7 @@ theorem realInside (H t : ℕ) (size : 2≤H) (early : 4+t≤H+2) {p u : Point}
 
 theorem realTracks (H t : ℕ) (size : 2≤H) (early : 4+t<H+2) :
     Tracks H t (run (realStream H true) (4+t)) := by
-  have base:=Staircase.realTracks H t size (Nat.le_of_lt early)
+  have base:=Staircase.realTracks H t size (𝓢            early)
   constructor
   · exact base.travel
   · exact fun hot => (base.bounds true hot).1
@@ -6239,10 +6245,10 @@ theorem driven {H t : ℕ} {a b : State} (src : Tracks H t a) (dst : Tracks H t 
   intro p u hot e br seen
   by_cases interior : 3<score true p
   · exact Or.inl (same (src.inside hot interior) hot)
-  obtain ⟨d,move,rfl⟩:=Finset.mem_image.mp br
+  obtain ⟨d,move,rfl⟩:=𝒥.mp                br
   let q:=p+d
   change CornerReplay.visible (region H) (mkEdge p q) at seen
-  have short:=direction_bounds (src.travel hot) (List.mem_toFinset.mp move)
+  have short:=direction_bounds (src.travel hot) (𝒬.mp                 move)
   have adj : Adjacent p q := by dsimp [q,Adjacent];omega
   have lo : 0≤p.2 := by
     have hit:=CornerReplay.onMk.mp seen
@@ -6251,7 +6257,7 @@ theorem driven {H t : ℕ} {a b : State} (src : Tracks H t a) (dst : Tracks H t 
   by_cases stripP : 2≤ score true p
   · have ht:=src.low hot lo stripP (le_of_not_gt interior)
     let j:=(p.2-2).toNat
-    have jy : (j:ℤ)=p.2-2 := Int.toNat_of_nonneg (by omega)
+    have jy : (j:ℤ)=p.2-2 := 𝒳                   (by omega)
     have eq : p=rim true j := by rw [jy];exact strip stripP (le_of_not_gt interior)
     rw [eq] at hot
     obtain ⟨clock,prev⟩:=src.only hot
@@ -6265,7 +6271,7 @@ theorem driven {H t : ℕ} {a b : State} (src : Tracks H t a) (dst : Tracks H t 
     · have hi:=src.high hot
       have odd:=g.2.1
       let j:=(p.2-2).toNat
-      have jy : (j:ℤ)=p.2-2 := Int.toNat_of_nonneg (by omega)
+      have jy : (j:ℤ)=p.2-2 := 𝒳                   (by omega)
       have old : (j:ℤ)-1=p.2-3 := by omega
       rw [←old,←jy];exact src.wall (by omega) (by omega)
 
@@ -6314,46 +6320,46 @@ private theorem BackwardParentFacts.received {H t : ℕ} {R : Finset Edge} {p u 
   have nb := (memArrivals.mp tip).2.2.2
   have canonical : ∀ e∈accepted (standard H R) (t+1) (run (standard H R) t), mkEdge e.1 e.2=e := by
     intro e m
-    rcases Finset.mem_union.mp (Finset.mem_filter.mp (Finset.mem_filter.mp m).1).1 with dyn|jet
-    · obtain ⟨⟨p,q⟩,_,h⟩ := Finset.mem_biUnion.mp dyn
-      obtain ⟨_,_,rfl⟩ := Finset.mem_image.mp h; exact canon_mk _ _
-    · obtain ⟨_,_,rfl⟩ := Finset.mem_image.mp jet; exact canon_mk _ _
+    rcases 𝒦.mp                (𝒞.mp                 (𝒞.mp                 m).1).1 with dyn|jet
+    · obtain ⟨⟨p,q⟩,_,h⟩ := 𝒜.mp                  dyn
+      obtain ⟨_,_,rfl⟩ := 𝒥.mp                h; exact canon_mk _ _
+    · obtain ⟨_,_,rfl⟩ := 𝒥.mp                jet; exact canon_mk _ _
   rw [neighbor_mk canonical,mk_swap] at nb; exact nb
 
 theorem legal {H t : ℕ} {R : Finset Edge} {p u : Point}
     (tip : (p,u)∈(run (standard H R) (t+1)).live) :
     ¬Blocked (run (standard H R) t).edges (mkEdge u p) :=
-  (Finset.mem_filter.mp (Finset.mem_filter.mp (received tip)).1).2.2.2
+  (𝒞.mp                 (𝒞.mp                 (received tip)).1).2.2.2
 
 theorem parent {H t : ℕ} {R : Finset Edge} {p u : Point}
     (tip : (p,u)∈(run (standard H R) (t+1)).live) :
     (u,p)∈axialJets H (t+1) ∨ ∃ v, (u,v)∈(run (standard H R) t).live ∧
       p-u∈branchDirs (u-v) := by
-  have raw := (Finset.mem_filter.mp (Finset.mem_filter.mp (received tip)).1).1
+  have raw := (𝒞.mp                 (𝒞.mp                 (received tip)).1).1
   have absent := (memArrivals.mp tip).1
-  rcases Finset.mem_union.mp raw with dyn|jet
+  rcases 𝒦.mp                raw with dyn|jet
   · right
-    obtain ⟨⟨w,v⟩,hot,br⟩ := Finset.mem_biUnion.mp dyn
-    obtain ⟨b,dir,eq⟩ := Finset.mem_image.mp br
+    obtain ⟨⟨w,v⟩,hot,br⟩ := 𝒜.mp                  dyn
+    obtain ⟨b,dir,eq⟩ := 𝒥.mp                br
     change mkEdge w (w+b)=mkEdge u p at eq
     rcases in_mk_edge eq with ⟨rfl,rfl⟩|⟨rfl,_⟩
     · refine ⟨v,hot,?_⟩
       change (w+b)-w∈branchDirs (w.1-v.1,w.2-v.2)
-      simpa using List.mem_toFinset.mp dir
+      simpa using 𝒬.mp                 dir
     · exact (absent (liveOld rfl hot)).elim
   · left
-    obtain ⟨⟨w,v⟩,inlet,eq⟩ := Finset.mem_image.mp jet
+    obtain ⟨⟨w,v⟩,inlet,eq⟩ := 𝒥.mp                jet
     change mkEdge w v=mkEdge u p at eq
     rcases in_mk_edge eq with ⟨rfl,rfl⟩|⟨rfl,rfl⟩
     · exact inlet
     · obtain ⟨wall, _⟩ := Hull.feed H (t+1) false inlet
-      obtain ⟨e,m,ep⟩ := Finset.mem_biUnion.mp wall
-      exact (absent (Finset.mem_biUnion.mpr ⟨e,wallsRemain _ t (Finset.mem_union_right R m),ep⟩)).elim
+      obtain ⟨e,m,ep⟩ := 𝒜.mp                  wall
+      exact (absent (𝒜.mpr                  ⟨e,wallsRemain _ t (𝒪                      R m),ep⟩)).elim
 
 theorem jetAhead {D n : ℕ} {u p : Point} (j : (u,p)∈axialJets (2*D) (2*D+2+n+1)) : ahead D p := by
   unfold axialJets at j; split at j
   next cond =>
-    simp only [Finset.mem_insert,Finset.mem_singleton,Prod.mk.injEq] at j
+    simp only [𝒩                ,𝒢                   ,Prod.mk.injEq] at j
     rcases j with ⟨rfl,rfl⟩|⟨rfl,rfl⟩ <;> dsimp [ahead] <;> omega
   next => simp at j
 
@@ -6470,7 +6476,7 @@ theorem northRail (k : ℕ) (kp : 2≤k) :
   let H := 2*D
   let n := D-3
   let c := looseCap H
-  have size : 4≤D := Nat.pow_le_pow_right (by decide : 0<(2:ℕ)) kp
+  have size : 4≤D := 𝒰                    (by decide : 0<(2:ℕ)) kp
   have dc : (D:ℤ)=(2:ℤ)^k := by simp [D]
   have clock : 4+2*n+1=H-1 := by dsimp [n,H]; omega
   have below {f : Edge} (vis : visible H f) (h : f∈(run (oneSide H c) (4+2*n+1)).edges) :
@@ -6480,10 +6486,10 @@ theorem northRail (k : ℕ) (kp : 2≤k) :
       (((lowerPhase H (axialRear H) (H-1) (by omega)).edges _ vis).mpr h)
   change Shift.edges (origin D) (Axial.northLinks k)⊆(run (axial H) (H-1)).edges
   rintro e mem
-  obtain ⟨f,inF,rfl⟩ := Finset.mem_image.mp mem
-  obtain ⟨x,idx,edge⟩ := Finset.mem_biUnion.mp inF
-  obtain ⟨ran,live⟩ := Finset.mem_filter.mp idx
-  obtain ⟨lo,hi⟩ := Finset.mem_Icc.mp ran
+  obtain ⟨f,inF,rfl⟩ := 𝒥.mp                mem
+  obtain ⟨x,idx,edge⟩ := 𝒜.mp                  inF
+  obtain ⟨ran,live⟩ := 𝒞.mp                 idx
+  obtain ⟨lo,hi⟩ := 𝓖.mp              ran
   change Axial.north (2^k-3) x≠0 at live
   rw [Axial.northFormula,if_pos (by omega)] at live
   have link (b : ℤ) (dir : b=1 ∨ b= -1) :
@@ -6494,7 +6500,7 @@ theorem northRail (k : ℕ) (kp : 2≤k) :
     have a : Shift.put (origin D) (x,-4)=(x,2+2*(n:ℤ)) := by apply Prod.ext <;> dsimp [Shift.put,origin,n] <;> omega
     have B : Shift.put (origin D) (x+b,-3)=(x+b,3+2*(n:ℤ)) := by apply Prod.ext <;> dsimp [Shift.put,origin,n] <;> omega
     rw [a,B]; exact below (visibleMk.mpr (Or.inl (by dsimp [H,n]; omega))) h
-  simp only [Finset.mem_insert,Finset.mem_singleton] at edge
+  simp only [𝒩                ,𝒢                   ] at edge
   rcases edge with rfl|rfl
   · simpa only [sub_eq_add_neg] using link (-1) (Or.inr rfl)
   · exact link 1 (Or.inl rfl)
@@ -6513,12 +6519,12 @@ theorem cornerBound (H t : ℕ) (R : Finset Edge) {e : Edge}
   | zero => exact Or.inl m
   | succ t ih =>
     have inc := strictLevel t
-    rcases Finset.mem_union.mp m with old|add
+    rcases 𝒦.mp                m with old|add
     · rcases ih old with stat|h
       · exact Or.inl stat
       · right; dsimp [CornerReplay.visible] at *; omega
     · right
-      obtain ⟨p,q,rfl,a⟩ := offered (Finset.mem_filter.mp (Finset.mem_filter.mp add).1).1
+      obtain ⟨p,q,rfl,a⟩ := offered (𝒞.mp                 (𝒞.mp                 add).1).1
       rw [CornerReplay.onMk]
       have bound:=a.prev.2.1
       have dest:=a.destBound.1.2.2
@@ -6533,12 +6539,12 @@ theorem axisOld {H : ℕ} {R : Finset Edge} (sym : Edges H R) (t : ℕ) {e : Edg
   induction t with
   | zero => exact m
   | succ t ih =>
-    rcases Finset.mem_union.mp m with old|add
+    rcases 𝒦.mp                m with old|add
     · exact ih old
-    · have raw := (Finset.mem_filter.mp (Finset.mem_filter.mp add).1).1
-      rcases Finset.mem_union.mp raw with dyn|jet
-      · obtain ⟨⟨p,u⟩,live,br⟩ := Finset.mem_biUnion.mp dyn
-        obtain ⟨d,_,rfl⟩ := Finset.mem_image.mp br
+    · have raw := (𝒞.mp                 (𝒞.mp                 add).1).1
+      rcases 𝒦.mp                raw with dyn|jet
+      · obtain ⟨⟨p,u⟩,live,br⟩ := 𝒜.mp                  dyn
+        obtain ⟨d,_,rfl⟩ := 𝒥.mp                br
         have off := noAxis (standardSym H sym) (by simp [NoAxis,standard]) (fun k => (jetFacts H k).1) t p u live
         rcases mk_cases p (p.1+d.1,p.2+d.2) with eq|eq <;> rw [eq] at line <;> dsimp at line <;> omega
       · exact ((jetFacts H _).1 _ jet line).elim
@@ -6554,7 +6560,7 @@ theorem oldAhead {D : ℕ} {R : Finset Edge} (sym : Edges (2*(D:ℤ)) R) (west :
     have h := ((standardFits H _ s).edges _ below).mpr past
     have real := ((lowerPhase H R _ le_rfl).edges _ below).mp h
     rcases cornerBound H (H+2) R real with old|hull
-    · rcases Finset.mem_union.mp old with back|roof
+    · rcases 𝒦.mp                old with back|roof
       · exact (awayRear west back aheadF).elim
       · exact (oldRoofs below).mpr roof
     · have count : level (H+2)=3*(D:ℤ)+2 := by dsimp [H,level]; omega
@@ -6569,7 +6575,7 @@ theorem oldAhead {D : ℕ} {R : Finset Edge} (sym : Edges (2*(D:ℤ)) R) (west :
       rw [castH]; exact (flipCorner D e).mpr watch
     · have line : e.1.2=(H:ℤ) ∧ e.2.2=(H:ℤ) := by
         dsimp [visible,refl] at side other; split at other <;> dsimp [point] at other <;> omega
-      rcases Finset.mem_union.mp (axisOld s _ m line) with rear|roof
+      rcases 𝒦.mp                (axisOld s _ m line) with rear|roof
       · exact (awayRear west rear watch).elim
       · exact roof
 
@@ -6609,8 +6615,8 @@ theorem startRoom (H : ℕ) (R : Finset Edge) (t : ℕ) (early : t<4) :
     simp [advance,accepted,free,offers,initial,show (standard H R).seeds=∅ from rfl,z,arrivals,vertices]
 
 theorem vCanonical {D : ℕ} {e : Edge} (m : e∈vRear D) : mkEdge e.1 e.2=e := by
-  obtain ⟨i,_,h⟩ := Finset.mem_biUnion.mp m
-  dsimp only at h; split at h <;> simp only [Finset.mem_insert,Finset.mem_singleton] at h
+  obtain ⟨i,_,h⟩ := 𝒜.mp                  m
+  dsimp only at h; split at h <;> simp only [𝒩                ,𝒢                   ] at h
   · rcases h with rfl|rfl|rfl|rfl <;> exact canon_mk _ _
   · rcases h with rfl|rfl <;> exact canon_mk _ _
 
@@ -6618,7 +6624,7 @@ theorem childSources (D : ℕ) (size : 0<D) (t : ℕ) :
     CornerReplay.sources (ahead D) (run (Shift.script (offset D) (standard D (vRear D))) t) := by
   rw [Shift.runImage]
   intro p u m _ _ _
-  obtain ⟨⟨q,v⟩,live,eq⟩ := Finset.mem_image.mp m
+  obtain ⟨⟨q,v⟩,live,eq⟩ := 𝒥.mp                m
   have p0 := congrArg Prod.fst eq
   change Shift.put (offset D) q=p at p0
   rw [←p0]
@@ -6646,17 +6652,17 @@ theorem initialFit (k : ℕ) (size : 2≤2^k) (vee : Bool) :
     constructor
     · intro past
       have roof := roofAhead (oldAhead sym west past vis) vis
-      obtain ⟨f,m,eq⟩ := Finset.mem_image.mp roof
-      exact Finset.mem_image.mpr ⟨f,Finset.mem_union_right _ m,eq⟩
+      obtain ⟨f,m,eq⟩ := 𝒥.mp                roof
+      exact 𝒥.mpr                ⟨f,𝒪                      _ m,eq⟩
     · intro localEdge
-      obtain ⟨f,m,rfl⟩ := Finset.mem_image.mp localEdge
-      rcases Finset.mem_union.mp m with wall|roof
+      obtain ⟨f,m,rfl⟩ := 𝒥.mp                localEdge
+      rcases 𝒦.mp                m with wall|roof
       · have installed := backInstalled k size sym west wall
         have eq : Shift.edge (offset D) f=mkEdge (place D f.1) (place D f.2) := by
           calc Shift.edge (offset D) f = Shift.edge (offset D) (mkEdge f.1 f.2) := congrArg _ (vCanonical wall).symm
                _ = _ := Shift.edgeMk _ _ _
         rw [eq]; exact installed
-      · exact wallsRemain world (H+2) (Finset.mem_union_right _ (roofShift D (Finset.mem_image_of_mem _ roof)))
+      · exact wallsRemain world (H+2) (𝒪                      _ (roofShift D (𝒲                       _ roof)))
   · intro p u inside
     constructor
     · intro m; exact (noTipAhead sym m inside).elim
@@ -6740,8 +6746,8 @@ theorem physicalSurvival (k : ℕ) (kp : 2≤k) (i : ℕ) {p u : Point} :
   · intro wall
     have old' := (Shift.occupied o (Axial.northLinks k) (Shift.pull o p)).mpr wall
     rw [Shift.putPull] at old'
-    obtain ⟨e,m,ends⟩ := Finset.mem_biUnion.mp old'
-    exact fresh (Finset.mem_biUnion.mpr ⟨e,rails m,ends⟩)
+    obtain ⟨e,m,ends⟩ := 𝒜.mp                  old'
+    exact fresh (𝒜.mpr                  ⟨e,rails m,ends⟩)
   · rintro ⟨diag,cross⟩
     have eq : Shift.edge o (mkEdge (Shift.pull o u) (Shift.pull o p))=mkEdge u p := by simp
     apply clear; constructor
@@ -6758,7 +6764,7 @@ theorem lastWest (k : ℕ) (kp : 2≤k) (census : westCensus (2^k)) (n : ℕ) {p
     (p,u)∈(run (axial (2*D)) (2*D+2+n)).live → p.2<2*(D:ℤ) → ¬ahead D p → n≤D-2 := by
   let D : ℕ := 2^k
   let H := 2*D
-  have size : 4≤D := Nat.pow_le_pow_right (by decide : 0<(2:ℕ)) kp
+  have size : 4≤D := 𝒰                    (by decide : 0<(2:ℕ)) kp
   change (p,u)∈(run (axial H) (H+2+n)).live → p.2<2*(D:ℤ) → ¬ahead D p → n≤D-2
   intro m below behind
   obtain ⟨f,g,path,_,_⟩ := trace k (by omega) false n m below behind
@@ -6788,7 +6794,7 @@ theorem closes (k : ℕ) (kp : 2≤k) (census : westCensus (2^k))
     (run (axial (2*2^k)) (4*2^k)).live=∅ := by
   let D : ℕ := 2^k
   let H := 2*D
-  have size : 4≤D := Nat.pow_le_pow_right (by decide : 0<(2:ℕ)) kp
+  have size : 4≤D := 𝒰                    (by decide : 0<(2:ℕ)) kp
   have sym := standardSym H (rearSym H)
   have west {p u : Point} (hit : (p,u)∈(run (axial H) (4*D)).live) (below : p.2<(H:ℤ)) : False := by
     by_cases forward : ahead D p
@@ -6797,7 +6803,7 @@ theorem closes (k : ℕ) (kp : 2≤k) (census : westCensus (2^k))
       rw [←h] at hit
       have b := lastWest k kp census (2*D-2) hit (by simpa [H,D] using below) forward
       change 2*D-2≤D-2 at b; omega
-  apply Finset.eq_empty_iff_forall_notMem.mpr
+  apply 𝓁.mpr                                
   rintro ⟨p,u⟩ hit
   have off:=noAxis sym (by simp [NoAxis,standard]) (fun j => (jetFacts H j).1) (4*D) p u hit
   by_cases low : p.2<(H:ℤ)
@@ -6824,14 +6830,14 @@ theorem cornerFlip (D : ℕ) (e : Edge) :
 
 theorem offStatic {D : ℕ} (size : 2≤D) {e : Edge} (wall : e∈(standard (2*D) (vRear (2*D))).walls) :
     ¬CornerReplay.visible (chamber D) e := by
-  rcases Finset.mem_union.mp wall with back|roof
-  · obtain ⟨j,_,h⟩ := Finset.mem_biUnion.mp back
-    dsimp only at h; split at h <;> simp only [Finset.mem_insert,Finset.mem_singleton] at h
+  rcases 𝒦.mp                wall with back|roof
+  · obtain ⟨j,_,h⟩ := 𝒜.mp                  back
+    dsimp only at h; split at h <;> simp only [𝒩                ,𝒢                   ] at h
     · rcases h with rfl|rfl|rfl|rfl <;> rw [CornerReplay.onMk] <;> dsimp [chamber] <;> omega
     · rcases h with rfl|rfl <;> rw [CornerReplay.onMk] <;> dsimp [chamber] <;> omega
-  · obtain ⟨j,idx,h⟩ := Finset.mem_biUnion.mp roof
-    have bound := Finset.mem_range.mp idx
-    simp only [Finset.mem_insert,Finset.mem_singleton] at h
+  · obtain ⟨j,idx,h⟩ := 𝒜.mp                  roof
+    have bound := 𝒯.mp                idx
+    simp only [𝒩                ,𝒢                   ] at h
     rcases h with rfl|rfl <;> rw [CornerReplay.onMk] <;> dsimp [chamber,sideLip] <;> omega
 
 theorem cornerBound (H t : ℕ) (R : Finset Edge) {e : Edge} (m : e∈(run (lower H R) t).edges) :
@@ -6840,12 +6846,12 @@ theorem cornerBound (H t : ℕ) (R : Finset Edge) {e : Edge} (m : e∈(run (lowe
   | zero => exact Or.inl m
   | succ t ih =>
     have inc := strictLevel t
-    rcases Finset.mem_union.mp m with old|add
+    rcases 𝒦.mp                m with old|add
     · rcases ih old with stat|h
       · exact Or.inl stat
       · right; unfold CornerReplay.visible at *; omega
     · right
-      obtain ⟨p,q,rfl,a⟩ := offered (Finset.mem_filter.mp (Finset.mem_filter.mp add).1).1
+      obtain ⟨p,q,rfl,a⟩ := offered (𝒞.mp                 (𝒞.mp                 add).1).1
       rw [CornerReplay.onMk]
       have bound:=a.prev.2.2
       have dest:=a.destBound.2.2
@@ -6864,9 +6870,9 @@ theorem initialVacancy (D : ℕ) (size : 2≤D) {e : Edge} (watch : CornerReplay
     have lowerHit := ((lowerPhase H R (H+2) le_rfl).edges f see).mp (((standardFits H _ (vRearSym H)).edges f see).mpr h)
     rcases cornerBound H (H+2) R lowerHit with old|behind
     · apply offStatic size (e:=f) _ w
-      rcases Finset.mem_union.mp old with back|roof
-      · exact Finset.mem_union_left _ back
-      · exact Finset.mem_union_right _ ((oldRoofs see).mpr roof)
+      rcases 𝒦.mp                old with back|roof
+      · exact 𝒱                     _ back
+      · exact 𝒪                      _ ((oldRoofs see).mpr roof)
     · have cap : level (H+2)-6=3*(D:ℤ)-4 := by dsimp [level,H]; omega
       rw [cap] at behind
       unfold CornerReplay.visible at behind w; dsimp only [chamber] at w; omega
@@ -6924,7 +6930,7 @@ theorem watchedDiags {D : ℤ} (size : 8≤D) {e : Edge} (m : e∈oldCross) :
 
 theorem vacantSite {I : Point→Prop} {S : Finset Edge} (empty : ∀ e, CornerReplay.visible I e → e∉S)
     {p : Point} (inside : I p) : p∉vertices S := by
-  intro old; obtain ⟨e,m,ep⟩:=Finset.mem_biUnion.mp old
+  intro old; obtain ⟨e,m,ep⟩:=𝒜.mp                  old
   have whereAt : p=e.1 ∨ p=e.2 := by simpa using ep
   exact empty e (whereAt.elim (fun h => Or.inl (h ▸ inside)) (fun h => Or.inr (Or.inl (h ▸ inside)))) m
 
@@ -6938,11 +6944,11 @@ theorem firstStep {D : ℤ} (size : 8≤D) {s : Script} {t : ℕ} {g : State}
     accepted s t g=oldCross ∧ (advance s t g).live=firstTips := by
   have raw : offers s t g=oldCross := by simp [offers,tips,none,smallFacts.1]
   have freeAll : free s t g=oldCross := by
-    rw [free,raw]; apply Finset.filter_true_of_mem; intro e m
+    rw [free,raw]; apply 𝒿                        ; intro e m
     have w:=watchedDiags size m
     exact ⟨edgeAllowed _,before _ w,fun b => before _ ((CornerReplay.onOpp _ _).mpr w) b.2⟩
   have accept : accepted s t g=oldCross := by
-    rw [accepted,freeAll]; apply Finset.filter_true_of_mem
+    rw [accepted,freeAll]; apply 𝒿                        
     exact fun e m v => smallFacts.2.2.1 _ m v.2
   refine ⟨accept,?_⟩
   change arrivals s g.edges _=firstTips
@@ -6951,7 +6957,7 @@ theorem firstStep {D : ℤ} (size : 8≤D) {s : Script} {t : ℕ} {g : State}
     rw [smallFacts.2.2.2.1]
     ext p
     have empty (m : p∈firstNew) := vacantSite before (pocketMono size _ (smallFacts.2.2.2.2.1 _ m))
-    simp only [Finset.mem_sdiff,Finset.mem_union]; constructor
+    simp only [𝓋               ,𝒦               ]; constructor
     · rintro ⟨a|b,c⟩
       · exact (c (old a)).elim
       · exact b
@@ -6974,7 +6980,7 @@ private theorem VNorthWestFacts.noJet {H t : ℕ} {p q : Point} (age : 4≤t) (f
     mkEdge p q∉(stream H).jetsAt (t+1) := by
   rw [lowerJets]; intro m
   unfold lowJets at m; split at m
-  · have eq := Finset.mem_singleton.mp m
+  · have eq := 𝒢.mp                    m
     unfold lowEdge at eq
     rcases in_mk_edge eq with ⟨_,atQ⟩|⟨_,atQ⟩ <;> rw [atQ] at face <;> dsimp [rank,top,level] at face <;> omega
   · simp at m
@@ -6987,7 +6993,7 @@ theorem rawWest {H t : ℕ} {p q : Point} (age : 4≤t) (face : rank true q=top 
 private theorem VNorthWestFacts.vacant {H t : ℕ} {p : Point} (high : level t-6<p.2-p.1) (ahead : (p.1-1)/2<p.2)
     (size : p.2≤(H:ℤ)) (clear : 2<p.1+p.2) : p∉vertices (run (stream H) t).edges := by
   rintro m
-  obtain ⟨e,hit,ep⟩ := Finset.mem_biUnion.mp m
+  obtain ⟨e,hit,ep⟩ := 𝒜.mp                  m
   have ends : p=e.1 ∨ p=e.2 := by simpa using ep
   rcases (envelope H t _).history e hit with wall|old
   · have shape := wallEndpoints wall
@@ -7002,10 +7008,10 @@ theorem absorb {H : ℕ} {p : Point} (lo : 1≤p.2) (hi : p.2≤(H:ℤ)) (line :
   have ii : (i:ℤ)=p.2-1 := by dsimp [i]; omega
   have pt : p=(1-(i:ℤ),(i:ℤ)+1) := Prod.ext (by omega) (by omega)
   have edge : mkEdge (1-(i:ℤ),(i:ℤ)) (1-(i:ℤ),(i:ℤ)+1)∈vRear H := by
-    apply Finset.mem_biUnion.mpr
-    refine ⟨i,Finset.mem_range.mpr (by omega),?_⟩
-    dsimp only; split <;> exact Finset.mem_insert_self ..
-  rw [pt]; exact (bothVertices (F:=(stream H).walls) (Finset.mem_union_left _ edge)).2
+    apply 𝒜.mpr                 
+    refine ⟨i,𝒯.mpr                (by omega),?_⟩
+    dsimp only; split <;> exact 𝒽                      ..
+  rw [pt]; exact (bothVertices (F:=(stream H).walls) (𝒱                     _ edge)).2
 
 theorem rawArrow {H t : ℕ} {p q : Point} (face : rank true q=top true (t+1))
     (off : mkEdge p q∈offers (stream H) (t+1) (run (stream H) t)) : Arrow H (vRear H) t p q := by
@@ -7028,17 +7034,17 @@ theorem admitted {H t : ℕ} {p q : Point} (age : 4≤t) (early : t+1≤H+2)
   have fresh : q∉vertices (run (stream H) t).edges := by
     apply vacant <;> unfold level at * <;> omega
   refine ⟨fresh,by dsimp [stream,lower,oneSide,insideCap,looseCap]; simp only [decide_eq_true_eq]; omega,?_⟩
-  rw [lowerAccepted]; apply Finset.mem_filter.mpr
+  rw [lowerAccepted]; apply 𝒞.mpr                
   refine ⟨off,rfl,fun m => fresh (bothVertices m).2,?_⟩
   rintro ⟨diag,cross⟩
   have steps := (tightMove (arrowRank arr true) face arr.head).2
-  rw [diag_mk,Bool.and_eq_true,bne_iff_ne,bne_iff_ne] at diag
+  rw [diag_mk,𝒶               ,bne_iff_ne,bne_iff_ne] at diag
   have changeBy : q.1-p.1= -1 ∧ q.2-p.2=1 ∧ t%2=0 := by
     unfold stepDirs at steps; split at steps
     · rename_i even
-      have e:=Finset.mem_singleton.mp steps
+      have e:=𝒢.mp                    steps
       have a:=congrArg Prod.fst e; have b:=congrArg Prod.snd e; dsimp [dx] at a b; omega
-    · simp only [Finset.mem_insert,Finset.mem_singleton] at steps
+    · simp only [𝒩                ,𝒢                   ] at steps
       rcases steps with e|e <;> have a:=congrArg Prod.fst e <;> have b:=congrArg Prod.snd e <;>
         dsimp [dx] at a b <;> omega
   rw [opp_mk] at cross
@@ -7048,7 +7054,7 @@ theorem admitted {H t : ℕ} {p q : Point} (age : 4≤t) (early : t+1≤H+2)
 
 private theorem VNorthWestFacts.canon {H t : ℕ} {e : Edge} (m : e∈accepted (stream H) (t+1) (run (stream H) t)) :
     mkEdge e.1 e.2=e := by
-  obtain ⟨p,v,rfl,_⟩ := offered (Finset.mem_filter.mp (Finset.mem_filter.mp m).1).1
+  obtain ⟨p,v,rfl,_⟩ := offered (𝒞.mp                 (𝒞.mp                 m).1).1
   exact canon_mk _ _
 
 theorem neighborsWest {H t : ℕ} {p q : Point} (age : 4≤t) (early : t+1≤H+2)
@@ -7059,7 +7065,7 @@ theorem neighborsWest {H t : ℕ} {p q : Point} (age : 4≤t) (early : t+1≤H+2
   have r := rawWest (H:=H) (p:=p) age face
   constructor
   · intro ok
-    obtain ⟨u,m,step⟩ := r.mp (Finset.mem_filter.mp (Finset.mem_filter.mp ok).1).1
+    obtain ⟨u,m,step⟩ := r.mp (𝒞.mp                 (𝒞.mp                 ok).1).1
     exact ⟨point_mem.mpr ⟨u,m⟩,step⟩
   · rintro ⟨lit,step⟩
     obtain ⟨u,m⟩ := point_mem.mp lit
@@ -7080,21 +7086,21 @@ theorem allInside (H t : ℕ) (early : 4+t≤H+2) (p u : Point)
     have seg := (neighbor_mk (fun _ e => canon e) p u).mp nb
     rw [mk_swap u p] at seg
     obtain ⟨z,prev,way⟩ := (rawWest (H:=H) (by dsimp [n]; omega) face).mp
-      (Finset.mem_filter.mp (Finset.mem_filter.mp seg).1).1
+      (𝒞.mp                 (𝒞.mp                 seg).1).1
     have orig := ih (by omega) u z (starting face way) prev
     have carry : 2≤p.1+p.2 := by
       unfold stepDirs at way; split at way
-      · have eq:=Finset.mem_singleton.mp way; have x:=congrArg Prod.fst eq; have y:=congrArg Prod.snd eq
+      · have eq:=𝒢.mp                    way; have x:=congrArg Prod.fst eq; have y:=congrArg Prod.snd eq
         dsimp [dx] at x y; omega
-      · simp only [Finset.mem_insert,Finset.mem_singleton] at way
+      · simp only [𝒩                ,𝒢                   ] at way
         rcases way with e|e <;> have x:=congrArg Prod.fst e <;> have y:=congrArg Prod.snd e <;> dsimp [dx] at x y <;> omega
     by_contra! bad
     have on : p.1+p.2=2 := by omega
     have bound := (lowerTips H (vRear H) (n+1) p u hot).1.2.1
     have upper : p.2≤(H:ℤ) := by dsimp [n] at bound; omega
     have lower : 1≤p.2 := by dsimp [rank,top,level,n] at face; omega
-    obtain ⟨e,w,h⟩ := Finset.mem_biUnion.mp (absorb lower upper on)
-    exact old (Finset.mem_biUnion.mpr ⟨e,wallsRemain _ _ w,h⟩)
+    obtain ⟨e,w,h⟩ := 𝒜.mp                  (absorb lower upper on)
+    exact old (𝒜.mpr                  ⟨e,wallsRemain _ _ w,h⟩)
 
 end ToothpickGrowth.Room.Frozen.Horizontal.VNorthWest
 end
@@ -7117,13 +7123,13 @@ theorem count {H t : ℕ} {q : Point} (age : 4≤t) (early : t+1≤H+2)
     q∈points (run (stream H) (t+1)) ↔ (parents H t q).card=1 := by
   have star : neighbors (accepted (stream H) (t+1) (run (stream H) t)) q=parents H t q := by
     ext p; rw [neighborsWest age early face within]
-    simp only [parents,Finset.mem_filter,Finset.mem_image]
+    simp only [parents,𝒞                ,𝒥               ]
     exact ⟨fun ⟨m,s⟩ => ⟨⟨q-p,s,by abel⟩,m⟩,fun ⟨⟨b,h,e⟩,f⟩ => ⟨f,by rw [←e]; rw [sub_sub_cancel]; exact h⟩⟩
   rw [←star,point_mem]
   constructor
   · rintro ⟨u,m⟩; exact (memArrivals.mp m).2.2.1
   · intro one
-    obtain ⟨u,mem⟩ := Finset.card_pos.mp (by omega : 0<(neighbors (accepted (stream H) (t+1) (run (stream H) t)) q).card)
+    obtain ⟨u,mem⟩ := 𝓈.mp               (by omega : 0<(neighbors (accepted (stream H) (t+1) (run (stream H) t)) q).card)
     obtain ⟨p,move⟩ := (neighborsWest age early face within).mp mem
     obtain ⟨v,live⟩ := point_mem.mp p
     have raw := (rawWest (H:=H) age face).mpr ⟨v,live,move⟩
@@ -7150,7 +7156,7 @@ theorem fork {H t : ℕ} {q : Point} (age : 4≤t) (early : t+1≤H+2)
     val H (t+1) q=val H t (q-(0,1))+val H t (q-(-1,0)) := by
   have c := count (H:=H) age early face within
   have shape : parents H t q=({q-(0,1),q-(-1,0)}:Finset Point).filter (·∈points (run (stream H) t)) := by
-    simp [parents,stepDirs,dx,odd,Finset.pair_comm]
+    simp [parents,stepDirs,dx,odd,𝓪               ]
   rw [shape] at c
   have sep : q-(0,1)≠q-(-1,0) := by intro h; have h':=congrArg Prod.fst h; dsimp at h'; omega
   exact (bitEq c).trans (CensusBits.plain _ _ sep _)
@@ -7230,7 +7236,7 @@ theorem previous (k : ℕ) (kp : 2≤k) {p : Point} :
     (p∈points (run (stream (2*D)) (2*D+1)) ↔
       (-3≤z p ∧ z p≤(D:ℤ)-7 ∧ z p%2=1) ∨ z p=(D:ℤ)-3) := by
   let D : ℕ := 2*2^k
-  have d : 4≤(2:ℕ)^k := Nat.pow_le_pow_right (by decide : 0<(2:ℕ)) kp
+  have d : 4≤(2:ℕ)^k := 𝒰                    (by decide : 0<(2:ℕ)) kp
   have size : 8≤D := by dsimp [D]; omega
   change p.2-p.1=3*(D:ℤ)-5 → _
   intro f
@@ -7246,7 +7252,7 @@ theorem last (k : ℕ) (kp : 2≤k) {p : Point} :
     (p∈points (run (stream (2*D)) (2*D+2)) ↔
       z p=(D:ℤ)-6 ∨ z p=(D:ℤ)-4 ∨ z p=(D:ℤ)-2) := by
   let D : ℕ := 2^k
-  have size : 4≤D := Nat.pow_le_pow_right (by decide : 0<(2:ℕ)) kp
+  have size : 4≤D := 𝒰                    (by decide : 0<(2:ℕ)) kp
   change p.2-p.1=3*(D:ℤ)-4 → _
   intro f
   have clock : 4+(2*D-2)=2*D+2 := by omega
@@ -7269,9 +7275,9 @@ theorem oriented (k : ℕ) (kp : 2≤k) (p u : Point) :
       (p=(-(D:ℤ)+3,2*(D:ℤ)-1) ∧ u=p-(-1,0))) := by
   let D : ℕ := 2*2^k
   let H := 2*D
-  have d : 4≤(2:ℕ)^k := Nat.pow_le_pow_right (by decide : 0<(2:ℕ)) kp
+  have d : 4≤(2:ℕ)^k := 𝒰                    (by decide : 0<(2:ℕ)) kp
   have size : 8≤D := by dsimp [D]; omega
-  have dy : D=2^(k+1) := by simp [D,pow_succ,Nat.mul_comm]
+  have dy : D=2^(k+1) := by simp [D,pow_succ,𝓒           ]
   have castH : (H:ℤ)=2*(D:ℤ) := by simp [H]
   change p.2<2*(D:ℤ) → p.2-p.1=3*(D:ℤ)-4 → _
   intro low face
@@ -7370,7 +7376,7 @@ def records (o : Point) (S : Finset (Point×Point)) := S.image (record o)
   change mkEdge _ _=edge o (mkEdge _ _)
   rw [onMk]; exact mk_swap _ _
 @[simp] theorem diagonal (o : Point) (e : Edge) : isDiag (edge o e)=isDiag e := by
-  apply Bool.eq_iff_iff.mpr; simp [isDiag,edge,point,ne_comm]
+  apply 𝓀.mpr              ; simp [isDiag,edge,point,ne_comm]
 theorem stars (o : Point) (S : Finset Edge) (p u : Point) :
     point o u∈neighbors (edges o S) (point o p) ↔ u∈neighbors S p := by
   rw [neighbor_iff,neighbor_iff]
@@ -7378,19 +7384,19 @@ theorem stars (o : Point) (S : Finset Edge) (p u : Point) :
       (edge o e).1=point o u ∧ (edge o e).2=point o p) ↔ (e.1=p ∧ e.2=u ∨ e.1=u ∧ e.2=p) := by
     simp only [edge,pointInj]; tauto
   constructor
-  · rintro ⟨e,m,i⟩; obtain ⟨f,h,rfl⟩ := Finset.mem_image.mp m; exact ⟨f,h,(ends f).mp i⟩
-  · rintro ⟨f,h,i⟩; exact ⟨_,Finset.mem_image_of_mem _ h,(ends f).mpr i⟩
+  · rintro ⟨e,m,i⟩; obtain ⟨f,h,rfl⟩ := 𝒥.mp                m; exact ⟨f,h,(ends f).mp i⟩
+  · rintro ⟨f,h,i⟩; exact ⟨_,𝒲                       _ h,(ends f).mpr i⟩
 theorem starImage (o : Point) (S : Finset Edge) (p : Point) :
     neighbors (edges o S) (point o p)=(neighbors S p).image (point o) := by
   ext u
   obtain ⟨u,rfl⟩ : ∃q,point o q=u := ⟨point o u,point2 _ _⟩
-  simp [stars,Finset.mem_image]
+  simp [stars,𝒥               ]
 theorem seen (o : Point) (S : Finset Edge) (p : Point) : point o p∈vertices (edges o S) ↔ p∈vertices S := by
   rw [vertex_iff,vertex_iff,starImage]
-  exact ⟨fun ⟨_,m⟩ => (Finset.mem_image.mp m).imp (fun _ => And.left),fun ⟨u,m⟩ => ⟨_,Finset.mem_image_of_mem _ m⟩⟩
+  exact ⟨fun ⟨_,m⟩ => (𝒥.mp                m).imp (fun _ => And.left),fun ⟨u,m⟩ => ⟨_,𝒲                       _ m⟩⟩
 theorem count (o : Point) (S : Finset Edge) (p : Point) :
     (neighbors (edges o S) (point o p)).card=(neighbors S p).card := by
-  rw [starImage,Finset.card_image_of_injective]; exact fun _ _ h => pointInj.mp h
+  rw [starImage,𝒹                             ]; exact fun _ _ h => pointInj.mp h
 
 private theorem InversionFacts.heading {d b : Point} : -b∈branchDirs (-d) ↔ b∈branchDirs d := by
   rcases d with ⟨x,y⟩; rcases b with ⟨r,s⟩
@@ -7398,10 +7404,10 @@ private theorem InversionFacts.heading {d b : Point} : -b∈branchDirs (-d) ↔ 
     simp [branchDirs,hx,hy,Prod.mk.injEq] <;> omega
 theorem branchOne {o : Point} {e : Edge} {p u : Point} (m : e∈branches p u) :
     edge o e∈branches (point o p) (point o u) := by
-  obtain ⟨b,h,rfl⟩ := Finset.mem_image.mp m
-  apply Finset.mem_image.mpr; refine ⟨-b,List.mem_toFinset.mpr ?_,?_⟩
+  obtain ⟨b,h,rfl⟩ := 𝒥.mp                m
+  apply 𝒥.mpr               ; refine ⟨-b,𝒬.mpr                 ?_,?_⟩
   · have eq : ((point o p).1-(point o u).1,(point o p).2-(point o u).2)= -(p-u) := by apply Prod.ext <;> dsimp [point] <;> omega
-    rw [eq]; exact heading.mpr (List.mem_toFinset.mp h)
+    rw [eq]; exact heading.mpr (𝒬.mp                 h)
   · rw [onMk]; congr 1; apply Prod.ext <;> dsimp [point] <;> omega
 theorem branch {o : Point} {e : Edge} {p u : Point} :
     edge o e∈branches (point o p) (point o u) ↔ e∈branches p u :=
@@ -7416,18 +7422,18 @@ def script (o : Point) (s : Script) : Script where
 def state (o : Point) (z : State) : State := ⟨edges o z.edges,records o z.live⟩
 theorem raw (o : Point) (s : Script) (t : ℕ) (z : State) (e : Edge) :
     edge o e∈offers (script o s) t (state o z) ↔ e∈offers s t z := by
-  simp only [offers,Finset.mem_union,Finset.mem_biUnion,script,state,memEdges]
+  simp only [offers,𝒦               ,𝒜                 ,script,state,memEdges]
   apply or_congr_left
   constructor
-  · rintro ⟨r,m,b⟩; obtain ⟨v,h,rfl⟩ := Finset.mem_image.mp m; exact ⟨v,h,branch.mp b⟩
+  · rintro ⟨r,m,b⟩; obtain ⟨v,h,rfl⟩ := 𝒥.mp                m; exact ⟨v,h,branch.mp b⟩
   · rintro ⟨v,h,b⟩; exact ⟨record o v,(memRecords _ _ _).mpr h,branch.mpr b⟩
 theorem freeEq (o : Point) (s : Script) (t : ℕ) (z : State) (e : Edge) :
     edge o e∈free (script o s) t (state o z) ↔ e∈free s t z := by
-  unfold free; rw [Finset.mem_filter,Finset.mem_filter,raw]
+  unfold free; rw [𝒞                ,𝒞                ,raw]
   simp only [script,edge2,state,memEdges,opposite,diagonal]
 theorem acceptEq (o : Point) (s : Script) (t : ℕ) (z : State) (e : Edge) :
     edge o e∈accepted (script o s) t (state o z) ↔ e∈accepted s t z := by
-  simp only [accepted,Finset.mem_filter,freeEq,opposite,diagonal]
+  simp only [accepted,𝒞                ,freeEq,opposite,diagonal]
 theorem addImage (o : Point) (s : Script) (t : ℕ) (z : State) :
     accepted (script o s) t (state o z)=edges o (accepted s t z) := by
   ext e; obtain ⟨e,rfl⟩ : ∃f,edge o f=e := ⟨edge o e,edge2 _ _⟩
@@ -7443,7 +7449,7 @@ theorem runImage (o : Point) (s : Script) (t : ℕ) : run (script o s) t=state o
       State.mk (edges o (z.edges∪A)) (records o (arrivals s z.edges A))
     rw [addImage,State.mk.injEq]
     constructor
-    · simp [edges,A,z,Finset.image_union]
+    · simp [edges,A,z,𝓊                 ]
     · ext e
       obtain ⟨⟨p,u⟩,rfl⟩ : ∃f,record o f=e := ⟨record o e,record2 _ _⟩
       rw [memRecords]
@@ -7467,7 +7473,7 @@ theorem nextLowerLink {H t : ℕ} (age : 4≤t) (early : t+1≤H+2) {p q : Point
     (lit : p∈points (run (stream H) t)) (move : q-p∈stepDirs true t)
     (side : p.2<(H:ℤ)) : mkEdge p q∈(run (standard H (vRear H)) (t+1)).edges := by
   apply (edgeBelow (vRearSym H) early (visibleMk.mpr (Or.inl side))).mp
-  apply Finset.mem_union_right
+  apply 𝒪                     
   obtain ⟨u,m⟩ := point_mem.mp lit
   exact (admitted age early face near ((rawWest age face).mpr ⟨u,m,move⟩)).2.2
 
@@ -7489,8 +7495,8 @@ theorem elbows (k : ℕ) (kp : 2≤k) {p : Point} :
     dsimp [z]; omega
   obtain ⟨u,m⟩ := point_mem.mp lit
   have real : (p,u)∈(run s (H+1)).live := (ordinaryLower (vRearSym H) (by omega) (by dsimp [H]; omega)).mpr m
-  obtain ⟨e,old,mem⟩ := Finset.mem_biUnion.mp (liveOld (s:=s) rfl real)
-  exact Finset.mem_biUnion.mpr ⟨e,Finset.mem_union_left _ old,mem⟩
+  obtain ⟨e,old,mem⟩ := 𝒜.mp                  (liveOld (s:=s) rfl real)
+  exact 𝒜.mpr                  ⟨e,𝒱                     _ old,mem⟩
 
 /-- The contact row is entirely occupied, even where a pair of hits
 cancels the only possible active record. Includes the mirror endpoint. -/
@@ -7500,7 +7506,7 @@ theorem separatingRow (k : ℕ) (kp : 2≤k) {q : Point} :
     q∈vertices (run (standard (2*D) (vRear (2*D))) (2*D+2)).edges := by
   let D : ℕ := 2*2^k
   let H := 2*D
-  have d : 4≤(2:ℕ)^k := Nat.pow_le_pow_right (by decide : 0<(2:ℕ)) kp
+  have d : 4≤(2:ℕ)^k := 𝒰                    (by decide : 0<(2:ℕ)) kp
   have size : 8≤D := by dsimp [D]; omega
   have castH : (H:ℤ)=2*(D:ℤ) := by simp [H]
   have parity : (D:ℤ)%2=0 := by dsimp [D]; omega
@@ -7566,8 +7572,8 @@ theorem installedOld (k : ℕ) (kp : 2≤k) {p : Point} :
     rcases f with far|atRow|elbow
     · have fixed := Hull.vRearSite (H:=H) (p:=p) (by omega)
         (by dsimp [ToothpickGrowth.Room.Oblique.vRank,H]; omega)
-      obtain ⟨e,m,ends⟩ := Finset.mem_biUnion.mp fixed
-      exact Finset.mem_biUnion.mpr ⟨e,wallsRemain s _ (Finset.mem_union_left _ m),ends⟩
+      obtain ⟨e,m,ends⟩ := 𝒜.mp                  fixed
+      exact 𝒜.mpr                  ⟨e,wallsRemain s _ (𝒱                     _ m),ends⟩
     · apply separatingRow k kp
       all_goals change _; first | exact le_of_lt (castH ▸ down) | omega
     · apply elbows k kp
@@ -7596,7 +7602,7 @@ theorem retains (k : ℕ) (kp : 2≤k) (n : ℕ) {p q : Point} :
   change sealsAt D (run s t).edges → (q,p)∈(run s (t+1)).live → chamber D p → chamber D q
   intro seals tip inside
   by_contra out
-  have d : 4≤(2:ℕ)^k := Nat.pow_le_pow_right (by decide : 0<(2:ℕ)) kp
+  have d : 4≤(2:ℕ)^k := 𝒰                    (by decide : 0<(2:ℕ)) kp
   have size : 8≤D := by dsimp [D]; omega
   have castH : (H:ℤ)=2*(D:ℤ) := by simp [H]
   have span := Hull.roofBound H true (by dsimp [H,D]; positivity) (t+1) tip
@@ -7606,8 +7612,8 @@ theorem retains (k : ℕ) (kp : 2≤k) (n : ℕ) {p q : Point} :
   have loc : Adjacent (localPoint D q) (localPoint D p) := by dsimp [Adjacent,localPoint] at *; omega
   rcases VBack.isolated D (localPoint D q) (localPoint D p) (mt (chamberIff D q).mpr out) ((chamberIff D p).mp inside) loc with past|block
   · have old := installedOld k kp (p:=q) span.1 (by omega) (by omega) past
-    obtain ⟨e,m,ends⟩ := Finset.mem_biUnion.mp old
-    exact (memArrivals.mp tip).1 (Finset.mem_biUnion.mpr ⟨e,Forward.currentSubset s (H+2) n m,ends⟩)
+    obtain ⟨e,m,ends⟩ := 𝒜.mp                  old
+    exact (memArrivals.mp tip).1 (𝒜.mpr                  ⟨e,Forward.currentSubset s (H+2) n m,ends⟩)
   · have diag:=block.1; have cross:=block.2
     apply Backward.legal tip
     constructor
@@ -7687,18 +7693,18 @@ theorem launchTips (k : ℕ) (kp : 2≤k) (covered : rearCensus (2*2^k)) :
   change (a,b)∈(run (outer D) t).live ↔ _
   by_cases first : a.2<(H:ℤ)
   · rw [low _ _ first]
-    simp only [initialTips,Finset.mem_insert,Finset.mem_singleton,Prod.mk.injEq,Prod.ext_iff]
+    simp only [initialTips,𝒩                ,𝒢                   ,Prod.mk.injEq,Prod.ext_iff]
     dsimp [a,b,localPoint] at first ⊢; omega
   · by_cases line : a.2=(H:ℤ)
     · have no := noAxis sy (by simp [NoAxis,standard]) (fun j => (jetFacts H j).1) t
       have bad : (a,b)∉(run (outer D) t).live := fun m => no _ _ m line
       rw [iff_false_left bad]
-      simp only [initialTips,Finset.mem_insert,Finset.mem_singleton,Prod.mk.injEq,Prod.ext_iff]
+      simp only [initialTips,𝒩                ,𝒢                   ,Prod.mk.injEq,Prod.ext_iff]
       dsimp [a,localPoint] at line; omega
     · have mirror : (point H a,point H b)∈(run (outer D) t).live ↔ (a,b)∈(run (outer D) t).live := (runSym sy t).2 a b
       rw [←mirror]
       rw [low _ _ (by dsimp [point]; omega)]
-      simp only [initialTips,Finset.mem_insert,Finset.mem_singleton,Prod.mk.injEq,Prod.ext_iff]
+      simp only [initialTips,𝒩                ,𝒢                   ,Prod.mk.injEq,Prod.ext_iff]
       dsimp [a,b,localPoint,point] at first line ⊢; omega
 
 theorem firstTick (k : ℕ) (kp : 2≤k) (covered : rearCensus (2*2^k)) :
@@ -7709,13 +7715,13 @@ theorem firstTick (k : ℕ) (kp : 2≤k) (covered : rearCensus (2*2^k)) :
   let D : ℕ := 2*2^k
   let s := localRoom D
   let t := 2*D+2
-  have d : 4≤(2:ℕ)^k := Nat.pow_le_pow_right (by decide : 0<(2:ℕ)) kp
+  have d : 4≤(2:ℕ)^k := 𝒰                    (by decide : 0<(2:ℕ)) kp
   have size : 8≤D := by dsimp [D]; omega
   have seed := launchTips k kp covered
   change (run s t).live=initialTips at seed
   have occupied : initialTips.image Prod.fst⊆vertices (run s t).edges := by
     intro p m
-    obtain ⟨⟨w,u⟩,h,rfl⟩:=Finset.mem_image.mp m
+    obtain ⟨⟨w,u⟩,h,rfl⟩:=𝒥.mp                m
     rw [←seed] at h
     exact liveOld (s:=s) (by simp [s,localRoom,Inversion.script,Inversion.records,outer,standard]) h
   have none : s.jetsAt (t+1)=∅ := by
@@ -7755,7 +7761,7 @@ theorem secondStep {D : ℤ} (size : 8≤D) (K : Point→Prop) {s : Script} {t :
   have cardSite := smallFacts.2.2.2.2.2.2.1
   have cards := smallFacts.2.2.2.2.2.2.2.1
   have secondFresh {p : Point} (m : p∈secondNew) : p∉vertices g.edges := by
-    rw [past]; simp only [vertices,Finset.union_biUnion,Finset.mem_union,not_or]
+    rw [past]; simp only [vertices,𝒾                   ,𝒦               ,not_or]
     exact ⟨vacantSite before (pocketMono size _ (inside2 p m).1),(inside2 p m).2⟩
   have installed : cardinals⊆A := by
     intro e m
@@ -7763,15 +7769,15 @@ theorem secondStep {D : ℤ} (size : 8≤D) (K : Point→Prop) {s : Script} {t :
     have absent : e∉g.edges := by
       intro h
       rcases whereAt with one|two
-      · exact secondFresh one (Finset.mem_biUnion.mpr ⟨e,h,Finset.mem_insert_self ..⟩)
-      · exact secondFresh two (Finset.mem_biUnion.mpr ⟨e,h,Finset.mem_insert_of_mem (Finset.mem_singleton_self _)⟩)
-    apply Finset.mem_filter.mpr; constructor
-    · apply Finset.mem_filter.mpr
-      exact ⟨total ▸ Finset.mem_union_left _ m,freeEdge e,absent,by simp [d]⟩
+      · exact secondFresh one (𝒜.mpr                  ⟨e,h,𝒽                      ..⟩)
+      · exact secondFresh two (𝒜.mpr                  ⟨e,h,𝓏                        (𝓍                         _)⟩)
+    apply 𝒞.mpr                ; constructor
+    · apply 𝒞.mpr                
+      exact ⟨total ▸ 𝒱                     _ m,freeEdge e,absent,by simp [d]⟩
     · simp [d]
   have only {e} (m : e∈A) : e∈cardinals ∨ e∈s.jetsAt t := by
-    have offered := (Finset.mem_filter.mp (Finset.mem_filter.mp m).1).1
-    rwa [total,Finset.mem_union] at offered
+    have offered := (𝒞.mp                 (𝒞.mp                 m).1).1
+    rwa [total,𝒦               ] at offered
   have stars {p : Point} (inside : K p) : neighbors A p=neighbors cardinals p := by
     ext u; rw [neighbor_iff,neighbor_iff]
     constructor
@@ -7785,10 +7791,10 @@ theorem secondStep {D : ℤ} (size : 8≤D) (K : Point→Prop) {s : Script} {t :
     · rintro ⟨e,m,ends⟩; exact ⟨e,installed m,ends⟩
   have oldTips : firstTips.image Prod.fst⊆vertices g.edges := by
     have finite : firstTips.image Prod.fst⊆vertices oldCross := by decide
-    rw [past]; simp only [vertices,Finset.union_biUnion]; exact finite.trans Finset.subset_union_right
+    rw [past]; simp only [vertices,𝒾                   ]; exact finite.trans 𝓅                        
   have newSites : vertices cardinals \ vertices g.edges=secondNew := by
     rw [cardSite]; ext p
-    simp only [Finset.mem_sdiff,Finset.mem_union]
+    simp only [𝓋               ,𝒦               ]
     exact ⟨fun ⟨h,v⟩ => h.elim (fun a => (v (oldTips a)).elim) id,fun m => ⟨Or.inr m,secondFresh m⟩⟩
   have computed : arrivals s g.edges cardinals=diamondSeeds := by
     have stub : ((secondNew.filter fun p => (neighbors cardinals p).card=1).biUnion
@@ -7810,9 +7816,9 @@ theorem secondStep {D : ℤ} (size : 8≤D) (K : Point→Prop) {s : Script} {t :
     have small : firstTips.image Prod.fst⊆firstNew := by decide
     have six : firstNew∪secondNew=oldSites := by decide
     rw [←six,past]
-    simp only [vertices,Finset.union_biUnion,Finset.mem_union] at real start ⊢
+    simp only [vertices,𝒾                   ,𝒦               ] at real start ⊢
     rw [real]; change (p∈vertices history ∨ p∈vertices oldCross) ∨ p∈vertices cardinals ↔ _
-    rw [smallFacts.2.2.2.1,cardSite]; simp only [Finset.mem_union]
+    rw [smallFacts.2.2.2.1,cardSite]; simp only [𝒦               ]
     have s := @small p; tauto
   · intro p u behind
     change (p,u)∈arrivals s g.edges A ↔ _
@@ -7841,14 +7847,14 @@ theorem nozzleAhead {D n : ℕ} {u p : Point} (j : (u,p)∈axialJets (2*D) (2*D+
     ahead D u ∧ ahead D p := by
   unfold axialJets at j; split at j
   next cond =>
-    simp only [Finset.mem_insert,Finset.mem_singleton,Prod.mk.injEq] at j
+    simp only [𝒩                ,𝒢                   ,Prod.mk.injEq] at j
     rcases j with ⟨rfl,rfl⟩|⟨rfl,rfl⟩ <;> dsimp [ahead] <;> omega
   next => simp at j
 
 theorem jetEnds {D n : ℕ} {e : Edge} (j : e∈(localRoom D).jetsAt (2*D+2+n+1)) :
     (¬behind D e.1 ∧ ¬behind D e.2) ∧ isDiag e=false := by
-  obtain ⟨f,h,rfl⟩ := Finset.mem_image.mp j
-  obtain ⟨⟨u,p⟩,m,rfl⟩ := Finset.mem_image.mp h
+  obtain ⟨f,h,rfl⟩ := 𝒥.mp                j
+  obtain ⟨⟨u,p⟩,m,rfl⟩ := 𝒥.mp                h
   change (¬behind D (Inversion.edge (centre D) (mkEdge u p)).1 ∧ ¬behind D (Inversion.edge (centre D) (mkEdge u p)).2) ∧ _
   have both:=nozzleAhead m
   have one (q) : localPoint D (Inversion.point (centre D) q)=q := local2 D q
@@ -7856,7 +7862,7 @@ theorem jetEnds {D n : ℕ} {e : Edge} (j : e∈(localRoom D).jetsAt (2*D+2+n+1)
   · unfold behind; rcases mk_cases u p with eq|eq <;> rw [eq] <;> simp [Inversion.edge,one,both]
   · rw [Inversion.diagonal,diag_mk]
     unfold axialJets at m; split at m
-    next cond => simp only [Finset.mem_insert,Finset.mem_singleton,Prod.mk.injEq] at m
+    next cond => simp only [𝒩                ,𝒢                   ,Prod.mk.injEq] at m
                  rcases m with ⟨rfl,rfl⟩|⟨rfl,rfl⟩ <;> simp
     next => simp at m
 
@@ -7877,8 +7883,8 @@ theorem sourceBehind {D t : ℕ} (size : 2≤D) {p u : Point} {e : Edge} (tip : 
     (branch : e∈branches p u) (see : CornerReplay.visible (VBack.pocket D) e) : behind D p := by
   intro far
   have bad:=aheadX far
-  obtain ⟨b,dir,rfl⟩ := Finset.mem_image.mp branch
-  have unit:=direction_bounds (localShort D t tip) (List.mem_toFinset.mp dir)
+  obtain ⟨b,dir,rfl⟩ := 𝒥.mp                branch
+  have unit:=direction_bounds (localShort D t tip) (𝒬.mp                 dir)
   rw [CornerReplay.onMk] at see
   rcases see with a|b|c|d
   all_goals first | have f:=farLeft a; omega | have f:=farLeft b; dsimp at f; omega |
@@ -7890,7 +7896,7 @@ theorem resetData (k : ℕ) (kp : 2≤k) (covered : rearCensus (2*2^k)) :
   let D : ℕ := 2*2^k
   let s := localRoom D
   let t := 2*D+2
-  have d : 4≤(2:ℕ)^k := Nat.pow_le_pow_right (by decide : 0<(2:ℕ)) kp
+  have d : 4≤(2:ℕ)^k := 𝒰                    (by decide : 0<(2:ℕ)) kp
   have size : 8≤D := by dsimp [D]; omega
   obtain ⟨edges,tips⟩ := firstTick k kp covered
   change SecondFacts (D:ℤ) (behind D) (advance s (t+1+1) (run s (t+1)))
@@ -7913,7 +7919,7 @@ theorem permanentSeals (k : ℕ) (kp : 2≤k) (covered : rearCensus (2*2^k)) (n 
   have first := (firstTick k kp covered).1
   have added : mkEdge a b∈(run (localRoom D) (t+1)).edges := by
     change (run (localRoom D) (t+1)).edges=(run (localRoom D) t).edges∪oldCross at first
-    rw [first]; exact Finset.mem_union_right _ (safe wall)
+    rw [first]; exact 𝒪                      _ (safe wall)
   have real := (edgeIff D (t+1) _).mp added
   rw [Inversion.onMk] at real
   exact currentSubset (outer D) (t+1) n real
@@ -7965,9 +7971,9 @@ theorem behindLives (k : ℕ) (kp : 2≤k) (covered : rearCensus (2*2^k)) (n : �
     (p,u)∈(run (localRoom D) (2*D+4+n)).live → behind D p → VBack.pocket D p := by
   let D : ℕ := 2*2^k
   let H := 2*D
-  have d : 4≤(2:ℕ)^k := Nat.pow_le_pow_right (by decide : 0<(2:ℕ)) kp
+  have d : 4≤(2:ℕ)^k := 𝒰                    (by decide : 0<(2:ℕ)) kp
   have size : 8≤D := by dsimp [D]; omega
-  have eq : 2^(k+1)=D := by simp [D,pow_succ,Nat.mul_comm]
+  have eq : 2^(k+1)=D := by simp [D,pow_succ,𝓒           ]
   change (p,u)∈(run (localRoom D) (H+4+n)).live → behind D p → VBack.pocket D p
   intro hot out
   induction n generalizing p u with
@@ -8032,7 +8038,7 @@ theorem replay (k : ℕ) (kp : 2≤k) (covered : rearCensus (2*2^k)) (n : ℕ) :
   let D : ℕ := 2*2^k
   let s := localRoom D
   let T := 2*D+4
-  have d : 4≤(2:ℕ)^k := Nat.pow_le_pow_right (by decide : 0<(2:ℕ)) kp
+  have d : 4≤(2:ℕ)^k := 𝒰                    (by decide : 0<(2:ℕ)) kp
   have size : 8≤D := by dsimp [D]; omega
   change DiagonalReplay.Fits (VBack.pocket D) s (diamond D) (run s (T+n)) (run (diamond D) n)
   induction n with
@@ -8042,7 +8048,7 @@ theorem replay (k : ℕ) (kp : 2≤k) (covered : rearCensus (2*2^k)) (n : ℕ) :
     · intro e watch
       change e∈(localRoom D).jetsAt (T+n+1) ↔ e∈(∅:Finset Edge)
       have c : T+n+1=2*D+2+(n+2)+1 := by dsimp [T]; omega
-      rw [c]; simp only [Finset.notMem_empty,iff_false]; exact fun j => jetOff (by omega) j watch
+      rw [c]; simp only [𝒴                  ,iff_false]; exact fun j => jetOff (by omega) j watch
     · exact fun _ _ => rfl
     · intro p u hot e b w
       exact behindLives k kp covered n hot (sourceBehind (by omega) hot b w)
@@ -8064,12 +8070,12 @@ theorem closes (k : ℕ) (kp : 2≤k) (covered : rearCensus (2*2^k)) :
     (run (diamond D) (2*D-4)).live=∅ →
     (run (outer D) (4*D)).live=∅ := by
   let D : ℕ := 2*2^k
-  have d : 4≤(2:ℕ)^k := Nat.pow_le_pow_right (by decide : 0<(2:ℕ)) kp
+  have d : 4≤(2:ℕ)^k := 𝒰                    (by decide : 0<(2:ℕ)) kp
   have size : 8≤D := by dsimp [D]; omega
-  have eq : 2^(k+1)=D := by simp [D,pow_succ,Nat.mul_comm]
+  have eq : 2^(k+1)=D := by simp [D,pow_succ,𝓒           ]
   change (run (standard D (vRear D)) (2*D)).live=∅ → (run (diamond D) (2*D-4)).live=∅ → _
   intro smaller diamondDone
-  apply Finset.eq_empty_iff_forall_notMem.mpr
+  apply 𝓁.mpr                                
   rintro ⟨p,u⟩ actual
   by_cases aheadP : ahead D p
   · have cut := forwardExtinct (k+1) (by omega) true (p:=p) (u:=u)
@@ -8083,7 +8089,7 @@ theorem closes (k : ℕ) (kp : 2≤k) (covered : rearCensus (2*2^k)) :
     have behindP : behind D P := by unfold behind P; rwa [local2]
     have inside := behindLives k kp covered (2*D-4) localHot behindP
     have copy := (replay k kp covered (2*D-4)).tips (u:=U) inside |>.mp localHot
-    rw [diamondDone] at copy; exact Finset.notMem_empty _ copy
+    rw [diamondDone] at copy; exact 𝒴                   _ copy
 
 end ToothpickGrowth.Room.Frozen.Horizontal.VDiamond
 end
@@ -8143,13 +8149,13 @@ theorem packRep {α} [DecidableEq α] (c : Code α) (l : List α) (valid : l.all
   induction l with
   | nil => intro p; simp [Code.pack,Code.lookup]
   | cons x xs ih =>
-    simp only [List.all_cons,Bool.and_eq_true] at valid
+    simp only [𝓷            ,𝒶               ] at valid
     obtain ⟨xok,rest⟩:=valid
     intro p
     have step:=ih rest p
-    simp only [List.toFinset_cons,Finset.mem_insert,Code.pack,Code.lookup,Nat.testBit_or,
-      Nat.shiftLeft_eq,one_mul,Nat.testBit_two_pow,decide_eq_true_eq,Bool.and_eq_true,
-      Bool.or_eq_true] at step ⊢
+    simp only [𝓱                 ,𝒩                ,Code.pack,Code.lookup,𝓙             ,
+      Nat.shiftLeft_eq,one_mul,Nat.testBit_two_pow,decide_eq_true_eq,𝒶               ,
+      𝓌              ] at step ⊢
     constructor
     · rintro (rfl|prior)
       · exact ⟨xok,Or.inl rfl⟩
@@ -8160,7 +8166,7 @@ theorem packRep {α} [DecidableEq α] (c : Code α) (l : List α) (valid : l.all
 
 theorem addRep {α} [DecidableEq α] {c : Code α} {s q : Finset α} {b mask : ℕ}
     (old : Fits c s b) (new : Fits c q mask) : Fits c (s∪q) (b ||| mask) := by
-  intro p; rw [Finset.mem_union,old p,new p]; simp only [Code.lookup,Nat.testBit_or,Bool.and_eq_true,Bool.or_eq_true]; tauto
+  intro p; rw [𝒦               ,old p,new p]; simp only [Code.lookup,𝓙             ,𝒶               ,𝓌              ]; tauto
 
 def pointOK (p : Point) : Bool := decide (-40≤p.1 ∧ p.1<88 ∧ -2≤p.2 ∧ p.2<98)
 def pointIndex (p : Point) : ℕ := (p.1+40).toNat+128*(p.2+2).toNat
@@ -8187,7 +8193,7 @@ def ed : Code Edge where
   index := edgeIndex
   injective := by
     intro p q pOK qOK same
-    simp only [edgeOK,Bool.and_eq_true,decide_eq_true_eq] at pOK qOK
+    simp only [edgeOK,𝒶               ,decide_eq_true_eq] at pOK qOK
     dsimp [edgeIndex] at same
     split at same <;> split at same
     all_goals
@@ -8228,7 +8234,7 @@ theorem addExact {s : Script} {z : State} {a b n live} (fits : At z a b live)
 
 /-- Canonical directed wall list before forgetting order. -/
 def rearLines (h : ℕ) (v : Bool) : List Edge :=
-  (List.range h).flatMap fun (j : ℕ)=>
+  (𝓎          h).flatMap fun (j : ℕ)=>
     let y:ℤ:=j
     if v then
       let p : Point:=(1-y,y)
@@ -8240,7 +8246,7 @@ def rearLines (h : ℕ) (v : Bool) : List Edge :=
     else [mkEdge (0,2*y+1) (1,2*y),mkEdge (0,2*y+1) (1,2*y+1+1)]
 
 def roofLines (h : ℕ) : List Edge :=
-  (List.range (2*h)).flatMap fun i=>
+  (𝓎          (2*h)).flatMap fun i=>
     [mkEdge (sideLip h false i) (sideLip h false (i+1)),
      mkEdge (sideLip h true i) (sideLip h true (i+1))]
 
@@ -8253,10 +8259,10 @@ theorem linesEq (h : ℕ) (v : Bool) :
     | false =>
       ext e; simp [rearLines,axialRear]
     | true =>
-      ext e; simp only [rearLines,Bool.true_eq,if_true,List.mem_toFinset,List.mem_flatMap,List.mem_range,vRear,Finset.mem_biUnion,Finset.mem_range]
-      constructor <;> rintro ⟨i,small,cases⟩ <;> refine ⟨i,small,?_⟩ <;> by_cases v : i+1<h <;> simpa only [v,if_true,if_false,List.mem_cons,List.not_mem_nil,or_false,Finset.mem_insert,Finset.mem_singleton] using cases
+      ext e; simp only [rearLines,𝓸           ,if_true,𝒬                ,𝓔               ,𝓳             ,vRear,𝒜                 ,𝒯               ]
+      constructor <;> rintro ⟨i,small,cases⟩ <;> refine ⟨i,small,?_⟩ <;> by_cases v : i+1<h <;> simpa only [v,if_true,if_false,𝓚            ,𝓓               ,or_false,𝒩                ,𝒢                   ] using cases
   have roof : (roofLines h).toFinset=axialRoofs h := by ext e; simp [roofLines,axialRoofs]
-  simpa only [lines,List.toFinset_append,roof,rear]
+  simpa only [lines,𝓲                   ,roof,rear]
 
 open OMA.R_oeis_a194433_R1
 
@@ -8308,7 +8314,7 @@ def directed (batch : List Edge) : List Edge := batch.flatMap fun e=>[e,(e.2,e.1
 theorem hasNeighbor {batch : List Edge} {p u : Point} :
     (p,u)∈directed batch ↔ u∈neighbors batch.toFinset p := by
   rw [neighbor_iff]
-  simp only [directed,List.mem_flatMap,List.mem_cons,List.not_mem_nil,or_false,List.mem_toFinset]
+  simp only [directed,𝓔               ,𝓚            ,𝓓               ,or_false,𝒬                ]
   constructor
   · rintro ⟨e,mem,eq|eq⟩ <;> refine ⟨e,mem,?_⟩
     · left; exact ⟨(congrArg Prod.fst eq).symm,(congrArg Prod.snd eq).symm⟩
@@ -8325,12 +8331,12 @@ def liveList (b : ℕ) (P : Point→Bool) (batch : List Edge) : List Edge :=
 theorem liveListExact {s : Script} {z : State} {a b live} (matchOld : At z a b live) (batch : List Edge) :
     (liveList b s.allowed batch).toFinset=arrivals s z.edges batch.toFinset := by
   ext ⟨p,u⟩; rw [memArrivals]
-  simp only [liveList,List.mem_toFinset,List.mem_filter,Bool.and_eq_true,Bool.not_eq_true',List.all_eq_true,
-    Bool.or_eq_true,bne_iff_ne,beq_iff_eq,hasNeighbor,matchOld.seen p,Bool.not_eq_true]
+  simp only [liveList,𝒬                ,𝓴              ,𝒶               ,𝓹                ,𝓶               ,
+    𝓌              ,bne_iff_ne,beq_iff_eq,hasNeighbor,matchOld.seen p,𝓺               ]
   constructor
   · rintro ⟨near,⟨fresh,permit⟩,unique⟩
-    refine ⟨fresh,permit,Finset.card_eq_one.mpr ⟨u,?_⟩,near⟩
-    ext q; rw [Finset.mem_singleton]
+    refine ⟨fresh,permit,𝒻.mpr                  ⟨u,?_⟩,near⟩
+    ext q; rw [𝒢                   ]
     constructor
     · intro hq; exact (unique (p,q) (hasNeighbor.mpr hq)).resolve_left (fun x=>x rfl)
     · rintro rfl; exact near
@@ -8339,8 +8345,8 @@ theorem liveListExact {s : Script} {z : State} {a b live} (matchOld : At z a b l
     intro ⟨q,v⟩ here
     by_cases x : q=p
     · subst q; right
-      obtain ⟨w,e⟩:=Finset.card_eq_one.mp one
-      have nv:=hasNeighbor.mp here; rw [e,Finset.mem_singleton] at near nv; exact nv.trans near.symm
+      obtain ⟨w,e⟩:=𝒻.mp                  one
+      have nv:=hasNeighbor.mp here; rw [e,𝒢                   ] at near nv; exact nv.trans near.symm
     · exact Or.inl x
 
 structure ListState where
@@ -8369,7 +8375,7 @@ theorem sourceCorrect (s : Script) (wall : List Edge) (jet : ℕ → List Edge)
   induction n with
   | zero =>
     change (wall.all ed.valid && (ends wall).all pt.valid)=true at ok
-    obtain ⟨eo,po⟩:=Bool.and_eq_true_iff.mp ok
+    obtain ⟨eo,po⟩:=𝓻.mp                    ok
     have prior:=start s wall _ _ walls.symm eo po rfl rfl
     exact ⟨prior.edges,prior.seen,empty⟩
   | succ n ih =>
@@ -8377,7 +8383,7 @@ theorem sourceCorrect (s : Script) (wall : List Edge) (jet : ℕ → List Edge)
     let fs:=entries old.walls (proposals old.live (jet (n+1)))
     let batch:=incoming fs
     change (((old.ok && fs.all ed.valid) && batch.all ed.valid) && (ends batch).all pt.valid)=true at ok
-    simp only [Bool.and_eq_true] at ok
+    simp only [𝒶               ] at ok
     have prior:=ih ok.1.1.1
     have actual : accepted s (n+1) (run s n)=batch.toFinset := by
       rw [addExact prior noCuts,←jets]; exact (addListExact _ _ _ ok.1.1.2).symm
@@ -8400,14 +8406,14 @@ theorem sourceChecked (s : Script) (wall : List Edge) (jet : ℕ → List Edge)
     (walls : wall.toFinset=s.walls) (jets : ∀n,(jet n).toFinset=s.jetsAt n)
     (empty : s.seeds=∅) (noCuts : ∀e,s.allowsEdge e=true) (n : ℕ)
     (ok : sourceTest wall jet s.allowed n=true) : (run s n).live=∅ := by
-  simp only [sourceTest,Bool.and_eq_true] at ok
-  rw [(sourceCorrect s wall jet walls jets empty noCuts n ok.1).live,List.isEmpty_iff.mp ok.2]; rfl
+  simp only [sourceTest,𝒶               ] at ok
+  rw [(sourceCorrect s wall jet walls jets empty noCuts n ok.1).live,𝓵.mp                ok.2]; rfl
 
 def obWallList (h : ℕ) : List Edge :=
-  ((List.range h).flatMap fun i=>
+  ((𝓎          h).flatMap fun i=>
     let q : Point:=(i,(h:ℤ)-1-i)
     [mkEdge q (q.1+1,q.2),mkEdge q (q.1,q.2+1)]) ++
-  ((List.range (2*h)).flatMap fun i=>
+  ((𝓎          (2*h)).flatMap fun i=>
     let p:=obLip h i
     let q:=obLip h (i+1)
     [mkEdge p q,mkEdge p.swap q.swap])
@@ -8494,29 +8500,29 @@ theorem wallEnd {D : ℕ} {e : Edge} (w : e∈(full D true).walls) :
   have both {p q : Point} (a : good p) (b : good q) : good (mkEdge p q).1 := by
     rcases mk_cases p q with h|h <;> rw [h] <;> assumption
   change good e.1
-  rcases Finset.mem_union.mp w with back|roof
-  · obtain ⟨i,idx,mem⟩:=Finset.mem_biUnion.mp back
-    have lt:=Finset.mem_range.mp idx
+  rcases 𝒦.mp                w with back|roof
+  · obtain ⟨i,idx,mem⟩:=𝒜.mp                  back
+    have lt:=𝒯.mp                idx
     dsimp only at mem
-    split at mem <;> simp only [Finset.mem_insert,Finset.mem_singleton] at mem
+    split at mem <;> simp only [𝒩                ,𝒢                   ] at mem
     · rcases mem with rfl|rfl|rfl|rfl <;> apply both <;> dsimp [good] <;> omega
     · rcases mem with rfl|rfl <;> apply both <;> dsimp [good] <;> omega
-  · obtain ⟨i,idx,mem⟩:=Finset.mem_biUnion.mp roof
-    have lt:=Finset.mem_range.mp idx
-    simp only [Finset.mem_insert,Finset.mem_singleton] at mem
+  · obtain ⟨i,idx,mem⟩:=𝒜.mp                  roof
+    have lt:=𝒯.mp                idx
+    simp only [𝒩                ,𝒢                   ] at mem
     rcases mem with rfl|rfl <;> apply both <;> dsimp [good,sideLip] <;> omega
 
 theorem firstWall {k : ℕ} (size : 2≤(2:ℕ)^k) (vee : Bool) {e : Edge}
     (w : e∈(full (2^k) true).walls) :
     Shift.edge (offset (2^k)) e∈(run (full (2*2^k) vee) (2*2^k+2)).edges := by
   let D:ℕ:=2^k
-  rcases Finset.mem_union.mp w with back|roof
+  rcases 𝒦.mp                w with back|roof
   · have h:=backInstalled k size (rearMirror (2*D) vee) (rearLeft (2*D) vee) back
     have eq : Shift.edge (offset D) e=mkEdge (place D e.1) (place D e.2) := by
       calc Shift.edge (offset D) e = Shift.edge (offset D) (mkEdge e.1 e.2) := congrArg _ (vCanonical back).symm
            _ = _ := Shift.edgeMk _ _ _
     rw [show Shift.edge (offset (2^k)) e=mkEdge (place D e.1) (place D e.2) from eq];exact h
-  · exact wallsRemain (full (2*D) vee) _ (Finset.mem_union_right _ (roofShift D (Finset.mem_image_of_mem _ roof)))
+  · exact wallsRemain (full (2*D) vee) _ (𝒪                      _ (roofShift D (𝒲                       _ roof)))
 
 theorem nextAnchor (Q D : ℕ) (e : Edge) :
     Shift.edge (anchor (2*Q) D) e=Shift.edge (offset Q) (Shift.edge (anchor Q D) e) := by
@@ -8548,7 +8554,7 @@ theorem nestedWall (j k : ℕ) (pos : 2≤(2:ℕ)^j) (small : j<k) (v : Bool) {e
       rw [eq,clock];exact firstWall pos v w
     · have earlier : j<k := by omega
       have span : 2*D≤Q := by
-        have h:=Nat.pow_le_pow_right (by decide : 0<(2:ℕ)) (show j+1≤k by omega)
+        have h:=𝒰                    (by decide : 0<(2:ℕ)) (show j+1≤k by omega)
         rw [pow_succ] at h;dsimp [D,Q];omega
       have up : 2≤(2:ℕ)^k := by change 2≤Q;omega
       have f:=reset k up v (2*(Q-D))
@@ -8584,7 +8590,7 @@ def axialStep : Prop :=
   let room (h:ℕ) (v:Bool) :=
     let m (p:Point) : Point := (p.1,2*(h:ℤ)-p.2)
     let pair (p q : Point) : Finset Edge := {mkEdge p q,mkEdge (m p) (m q)}
-    let links n (f:ℕ→Point) := (Finset.range n).biUnion fun i=>pair (f i) (f (i+1))
+    let links n (f:ℕ→Point) := (𝒷            n).biUnion fun i=>pair (f i) (f (i+1))
     let roof (i:ℕ) : Point := (i+1,(i:ℤ)/2)
     let back (i:ℕ) : Point := if v then (1-(i:ℤ)/2,((i:ℤ)+1)/2) else (1-(i:ℤ)%2,i)
     run (links (if v then 2*h-1 else h) back ∪ links (2*h) roof) ∅ (fun t=>
@@ -8611,7 +8617,7 @@ theorem censusFromThree (k : ℕ) (kp : 2≤k) (west : Straight.westCensus (2^k)
   let D:ℕ:=2^k
   let H:=2*D
   let j:=H-2
-  have big : 4≤D := Nat.pow_le_pow_right (by decide : 0<(2:ℕ)) kp
+  have big : 4≤D := 𝒰                    (by decide : 0<(2:ℕ)) kp
   have size : 2≤H := by dsimp [H]; omega
   have clock : 4+j=2*D+2 := by dsimp [j,H]; omega
   have castH : (H:ℤ)=2*(D:ℤ) := by simp [H]
@@ -8640,7 +8646,7 @@ theorem censusFromThree (k : ℕ) (kp : 2≤k) (west : Straight.westCensus (2^k)
     have height : 2≤p.2 := by
       cases w <;> dsimp [score] at h hi <;> omega
     let i:=(p.2-2).toNat
-    have iy : (i:ℤ)=p.2-2 := Int.toNat_of_nonneg (by omega)
+    have iy : (i:ℤ)=p.2-2 := 𝒳                   (by omega)
     have atP : p=rim w i := by rwa [iy]
     have copy:=single; rw [atP] at copy
     have same:=(realRimOnly H j i true w (by simp) size (by dsimp [j,H]; omega) copy).1
@@ -8681,7 +8687,7 @@ theorem closesFromPhysical (k : ℕ)
     rw [next,twice] at b
     exact ⟨b.1,b.2.1⟩
   obtain ⟨j,rfl⟩ : ∃ j, k=j+1 := ⟨k-1,by omega⟩
-  have dBig : 8≤d := Nat.pow_le_pow_right (by decide : 0<(2:ℕ)) (by omega : 3≤j+1)
+  have dBig : 8≤d := 𝒰                    (by decide : 0<(2:ℕ)) (by omega : 3≤j+1)
   obtain ⟨west,shell,loose,closed,v⟩:=conditions dBig
   constructor
   · exact Straight.closes (j+1) (by omega) west v
@@ -8703,7 +8709,7 @@ open ToothpickGrowth.DiamondPortal
 def mirror (h : ℕ) (p : Point) : Point := (p.1,2*(h:ℤ)-p.2)
 def pair (h : ℕ) (p q : Point) : Finset Edge := {mkEdge p q,mkEdge (mirror h p) (mirror h q)}
 def links (h n : ℕ) (f : ℕ → Point) : Finset Edge :=
-  (Finset.range n).biUnion fun i=>pair h (f i) (f (i+1))
+  (𝒷            n).biUnion fun i=>pair h (f i) (f (i+1))
 def roof (i : ℕ) : Point := (i+1,(i:ℤ)/2)
 def zig (i : ℕ) : Point := (1-(i:ℤ)%2,i)
 def vee (i : ℕ) : Point := (1-(i:ℤ)/2,((i:ℤ)+1)/2)
@@ -8719,10 +8725,10 @@ private theorem AxialWitnessCoreFacts.mirrorRail (h i : ℕ) (ok : i<2*h) :
   rw [show 2*h-1-i+1=2*h-i by omega,show 2*h-(i+1)=2*h-1-i by omega]
   exact mk_swap _ _
 
-private theorem AxialWitnessCoreFacts.zigFull (h : ℕ) : links h h zig=(Finset.range (2*h)).image rail := by
+private theorem AxialWitnessCoreFacts.zigFull (h : ℕ) : links h h zig=(𝒷            (2*h)).image rail := by
   ext e
-  simp only [links,pair,Finset.mem_biUnion,Finset.mem_range,Finset.mem_insert,Finset.mem_singleton,
-    Finset.mem_image]
+  simp only [links,pair,𝒜                 ,𝒯               ,𝒩                ,𝒢                   ,
+    𝒥               ]
   constructor
   · rintro ⟨i,lt,a|a⟩
     · exact ⟨i,by omega,a.symm⟩
@@ -8740,10 +8746,10 @@ private theorem AxialWitnessCoreFacts.zigOdd (i : ℕ) : zig (2*i+1)=(0,2*(i:ℤ
 
 private theorem AxialWitnessCoreFacts.straightRear (h : ℕ) : links h h zig=axialRear h := by
   rw [zigFull]
-  have grouped : (Finset.range (2*h)).image rail =
-      (Finset.range h).biUnion fun j=>{rail (2*j),rail (2*j+1)} := by
+  have grouped : (𝒷            (2*h)).image rail =
+      (𝒷            h).biUnion fun j=>{rail (2*j),rail (2*j+1)} := by
     ext e
-    simp only [Finset.mem_image,Finset.mem_biUnion,Finset.mem_range,Finset.mem_insert,Finset.mem_singleton]
+    simp only [𝒥               ,𝒜                 ,𝒯               ,𝒩                ,𝒢                   ]
     constructor
     · rintro ⟨i,lt,rfl⟩
       refine ⟨i/2,by omega,?_⟩
@@ -8755,7 +8761,7 @@ private theorem AxialWitnessCoreFacts.straightRear (h : ℕ) : links h h zig=axi
       · exact ⟨2*j+1,by omega,eq.symm⟩
   rw [grouped]
   unfold axialRear
-  apply Finset.biUnion_congr rfl
+  apply 𝓑                    rfl
   intro i _
   unfold rail
   rw [zigEven,zigOdd,show 2*i+1+1=2*(i+1) by omega,zigEven]
@@ -8769,10 +8775,10 @@ private theorem AxialWitnessCoreFacts.veeOdd (i : ℕ) : vee (2*i+1)=(1-(i:ℤ),
 
 private theorem AxialWitnessCoreFacts.veeRear (h : ℕ) : links h (2*h-1) vee=vRear h := by
   let f (i : ℕ) := pair h (vee i) (vee (i+1))
-  have grouped : links h (2*h-1) vee = (Finset.range h).biUnion fun j =>
+  have grouped : links h (2*h-1) vee = (𝒷            h).biUnion fun j =>
       if j+1<h then f (2*j)∪f (2*j+1) else f (2*j) := by
     ext e
-    simp only [links,Finset.mem_biUnion,Finset.mem_range]
+    simp only [links,𝒜                 ,𝒯               ]
     constructor
     · rintro ⟨i,lt,old⟩
       let j:=i/2
@@ -8782,26 +8788,26 @@ private theorem AxialWitnessCoreFacts.veeRear (h : ℕ) : links h (2*h-1) vee=vR
       refine ⟨j,fit,?_⟩
       split
       · rcases parity with eq|eq
-        · exact Finset.mem_union_left _ (eq ▸ old)
-        · exact Finset.mem_union_right _ (eq ▸ old)
+        · exact 𝒱                     _ (eq ▸ old)
+        · exact 𝒪                      _ (eq ▸ old)
       · have eq : i=2*j := by omega
         exact eq ▸ old
     · rintro ⟨j,fit,hot⟩
       split at hot
-      · rcases Finset.mem_union.mp hot with a|a
+      · rcases 𝒦.mp                hot with a|a
         · exact ⟨2*j,by omega,a⟩
         · exact ⟨2*j+1,by omega,a⟩
       · exact ⟨2*j,by omega,hot⟩
   rw [grouped]
   unfold vRear
-  apply Finset.biUnion_congr rfl
+  apply 𝓑                    rfl
   intro i _
   dsimp only [f]
   rw [veeEven,veeOdd,show 2*i+1+1=2*(i+1) by omega,veeEven]
   have x : 1-((i+1:ℕ):ℤ)= -(i:ℤ) := by omega
   push_cast at x ⊢
   rw [x]
-  split <;> simp [pair,mirror,Finset.ext_iff] <;> aesop
+  split <;> simp [pair,mirror,𝓮             ] <;> aesop
 
 theorem walls (h : ℕ) (v : Bool) :
     links h (if v then 2*h-1 else h) (fun i=>if v then vee i else zig i)∪links h (2*h) roof =
@@ -8834,7 +8840,7 @@ def rawRun (w s:Finset Edge) (jets : ℕ→Finset Edge) (allowed : Point→Bool)
 def rawRoom (h:ℕ) (v:Bool) :=
   let m (p:Point) : Point := (p.1,2*(h:ℤ)-p.2)
   let pair (p q : Point) : Finset Edge := {mkEdge p q,mkEdge (m p) (m q)}
-  let links n (f:ℕ→Point) := (Finset.range n).biUnion fun i=>pair (f i) (f (i+1))
+  let links n (f:ℕ→Point) := (𝒷            n).biUnion fun i=>pair (f i) (f (i+1))
   let roof (i:ℕ) : Point := (i+1,(i:ℤ)/2)
   let back (i:ℕ) : Point := if v then (1-(i:ℤ)/2,((i:ℤ)+1)/2) else (1-(i:ℤ)%2,i)
   rawRun (links (if v then 2*h-1 else h) back ∪ links (2*h) roof) ∅ (fun t=>
@@ -8907,8 +8913,8 @@ private theorem AxialWitnessCoreFacts.admission (d : ℤ) :
     (fun (x,y)=>decide
       (-4<x-|y| ∧ x+|y|<d-2 ∧ (x,|y|)∉({(-2,0),(-1,0),(-1,1),(0,1)}:Finset Point)))=allowedDiamond d := by
   funext ⟨x,y⟩
-  apply Bool.eq_iff_iff.mpr
-  simp only [allowedDiamond,oldSites,decide_eq_true_eq,Finset.mem_insert,Finset.mem_singleton,
+  apply 𝓀.mpr              
+  simp only [allowedDiamond,oldSites,decide_eq_true_eq,𝒩                ,𝒢                   ,
     Prod.mk.injEq]
   rcases le_total 0 y with hy|hy
   · rw [abs_of_nonneg hy]
@@ -8936,11 +8942,11 @@ theorem axialStepProved : CutInterface.axialStep := by
       apply Prod.ext <;> dsimp [Primary.Shift.put] <;> omega
     change _ ∈ (run (nativeRoom (2^k) false) (2*(2^k-2^j)+2)).edges at wall
     simp only [Primary.Shift.edge,putAdd,High.anchor] at wall
-    have le : (2:ℕ)^j ≤ 2^k := Nat.pow_le_pow_right (by decide : 0<(2:ℕ)) (by omega)
+    have le : (2:ℕ)^j ≤ 2^k := 𝒰                    (by decide : 0<(2:ℕ)) (by omega)
     first
     | exact wall
-    | simpa [d,Nat.cast_sub le,Nat.cast_pow] using wall
-    | convert wall using 1 <;> simp [Prod.ext_iff,d,Nat.cast_sub le,Nat.cast_pow] <;> ring_nf <;> omega
+    | simpa [d,𝓣            le,𝓥           ] using wall
+    | convert wall using 1 <;> simp [Prod.ext_iff,d,𝓣            le,𝓥           ] <;> ring_nf <;> omega
   · intro earlier
     have done:=CutStep.closesFromPhysical k (by
       dsimp only
