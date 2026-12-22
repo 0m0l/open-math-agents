@@ -496,14 +496,14 @@ class Mechanics(unittest.TestCase):
                  dict(id=301, lane='site', files=[dict(path='proofs/q.lean', blob='2' * 40)],
                       landing=dict(checker='stock'))]  # (no rules)
         calls = []
-        real = subprocess.check_output
+        real = subprocess.run  # (writer.git: subprocess.run since 100640b, stderr captured)
 
         def spy(args, *a, **k):
             if 'ls-tree' in args:
                 calls.append(args)
             return real(args, *a, **k)
 
-        with patch.object(writer.subprocess, 'check_output', spy):
+        with patch.object(writer.subprocess, 'run', spy):
             plain = [writer.proof_rules_problem(repo, main, row) for row in rows]
             self.assertEqual(len(calls), 100 + 2 * 200)  # (no cache: a changed lint.py ends the row's reads)
             calls.clear()

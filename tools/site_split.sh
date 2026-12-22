@@ -687,7 +687,7 @@ split_landed_here() {
     LANDED_AT[$i]=$c; VERDICT[$i]=accepted; REASON[$i]=""; SPLIT_HERE[$i]=1
     log "${PATHS[$i]} (receipt ${SEQ[$i]}): landed by this claim already ($c): reported landed"
     return 0
-  done < <("${G[@]}" log --first-parent --format='%H%x09%P%x09%an%x09%ae%x09%cn%x09%ce%x09%s' "$SPLIT_START..refs/batch/main" -- 2> /dev/null |
+  done < <("${G[@]}" log --first-parent --format='%H%x09%P%x09%an%x09%ae%x09%cn%x09%ce%x09%s' "$SPLIT_START..${BATCH_MAIN_REF:-refs/batch/main}" -- 2> /dev/null |
     awk -F'\t' -v n="$BOT_NAME" -v e="$BOT_EMAIL" -v s="[site] " -v t=" files (claim $CLAIM)" -v cl="$CLAIM" \
       '$2 ~ /^[0-9a-f]+$/ && length($2) == 40 && $3 == n && $4 == e && $5 == n && $6 == e {
          if (index($7, s) == 1 && substr($7, length($7) - length(t) + 1) == t) { print $1; next }
@@ -709,7 +709,7 @@ split_gate() {
     grep -qxF -- "${SEQ[$i]}" <<< "$held" && continue
     SPLIT_GONE[$i]=1; REPORTED[$i]=1   # (not this claim's any more: neither landed, reported nor credited)
   done
-  timeout -k 5 120 "${G[@]}" fetch -q --no-tags origin "+refs/heads/main:refs/batch/main" 2> /dev/null || log "main could not be fetched: this claim's earlier landing not looked for"
+  timeout -k 5 120 "${G[@]}" fetch -q --no-tags origin "+refs/heads/main:${BATCH_MAIN_REF:-refs/batch/main}" 2> /dev/null || log "main could not be fetched: this claim's earlier landing not looked for"
   for (( i = 0; i < N; i++ )); do
     [[ -z ${SPLIT_GONE[$i]:-} && -z ${LANDED_AT[$i]:-} ]] || continue
     split_landed_here "$i" || true
@@ -727,14 +727,15 @@ split_gate() {
   log "land: $(for (( i = 0; i < N; i++ )); do [[ -n ${SPLIT_GONE[$i]:-} ]] && echo gone || echo "${VERDICT[$i]:-waits}"; done | sort | uniq -c | tr '\n' ' ')"
 }
 # split_progress (land, after the landing and the report): progress=1, the job's output, when a file of a batch this job
-# looked up itself was landed by this job or rejected by the server: the lane starts its next run only then (or after a
+# looked up itself was landed by this job, credited at the checking server's accept or rejected by the server: the lane starts its next run only then (or after a
 # claim with nothing for the checking server). A cancel, an old commit, a missing verdict (the box's possible doing), an
 # accept handed back by the landing's own rules (plan), and junk from a "successful" work run: no progress
 split_progress() {
   local i
   for (( i = 0; i < N; i++ )); do
     [[ -n ${RBAT[$i]:-} && -z ${SPLIT_HERE[$i]:-} ]] || continue
-    if [[ -n ${LANDED_AT[$i]:-} || ${VERDICT[$i]:-} == rejected ]]; then split_out progress=1; return 0; fi
+    # (credited at the checking server's accept: decided and final on the site, so progress too, review P1-5)
+    if [[ -n ${LANDED_AT[$i]:-} || ${VERDICT[$i]:-} == rejected || ${VERDICT[$i]:-} == credited ]]; then split_out progress=1; return 0; fi
   done
 }
 # split_decide (land): every outcome, as tools/site_batch_remote.sh decides it for a claim checked whole, from its own

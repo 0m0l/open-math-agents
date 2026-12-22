@@ -1,89 +1,65 @@
 import OMAStatements.S_oeis_a188145
+import Mathlib
+
+/-!
+Disproof of the A188145 characterization.
+
+Counterexample: n = 4748929206 = 2 * 3 * 7 * 37 * 1669 * 1831 (squarefree).
+* n'  = 4769647901 = 347 * 709 * 19387 (composite),
+* n'' = 20718695, and n'' + n = n'.
+So n solves the equation, but its arithmetic derivative is not prime, so the right-hand side
+of the stated equivalence fails.
+-/
 
 open OMA.S_oeis_a188145
 
-set_option maxRecDepth 4096 in
-lemma counter_primeA : Nat.Prime 1446001 := by norm_num
+namespace OMA.A188145Aux
 
-set_option maxRecDepth 4096 in
-lemma counter_primeB : Nat.Prime 1015661 := by norm_num
+/-- In a product of distinct primes every prime of the set has exponent one. -/
+lemma fact_one (s : Finset ℕ) (hs : ∀ p ∈ s, p.Prime) (p : ℕ) (hp : p ∈ s) :
+    (∏ q ∈ s, q).factorization p = 1 := by
+  rw [Nat.factorization_prod (fun q hq => (hs q hq).ne_zero), Finsupp.finsetSum_apply,
+    Finset.sum_eq_single_of_mem p hp]
+  · rw [(hs p hp).factorization]; simp
+  · intro q hq hqp
+    rw [(hs q hq).factorization]; simp [hqp]
 
-lemma counter_primeI : Nat.Prime 1109101813 := by
-  apply lucas_primality _ 2
-  · reduce_mod_char
-  · intro q hq hd
-    have hfac : 1109101813 - 1 = 2 * 2 * 3 * 7 * 13 * 1015661 := by decide
-    rw [hfac] at hd
-    simp only [hq.dvd_mul, Nat.prime_dvd_prime_iff_eq hq Nat.prime_two,
-      Nat.prime_dvd_prime_iff_eq hq Nat.prime_three,
-      Nat.prime_dvd_prime_iff_eq hq (by norm_num : Nat.Prime 7),
-      Nat.prime_dvd_prime_iff_eq hq (by norm_num : Nat.Prime 13),
-      Nat.prime_dvd_prime_iff_eq hq counter_primeB] at hd
-    rcases hd with ((((rfl | rfl) | rfl) | rfl) | rfl) | rfl <;> (reduce_mod_char; decide)
+/-- The arithmetic derivative of a product of distinct primes. -/
+lemma arithDeriv_prod (s : Finset ℕ) (hs : ∀ p ∈ s, p.Prime) :
+    arithDeriv (∏ p ∈ s, p) = ∑ p ∈ s, (∏ q ∈ s, q) / p := by
+  unfold arithDeriv
+  rw [Nat.primeFactors_prod hs]
+  refine Finset.sum_congr rfl (fun p hp => ?_)
+  rw [fact_one s hs p hp, one_mul]
 
-lemma counter_primeP : Nat.Prime 4737099277 := by
-  apply lucas_primality _ 5
-  · reduce_mod_char
-  · intro q hq hd
-    have hfac : 4737099277 - 1 = 2 * 2 * 3 * 3 * 7 * 13 * 1446001 := by decide
-    rw [hfac] at hd
-    simp only [hq.dvd_mul, Nat.prime_dvd_prime_iff_eq hq Nat.prime_two,
-      Nat.prime_dvd_prime_iff_eq hq Nat.prime_three,
-      Nat.prime_dvd_prime_iff_eq hq (by norm_num : Nat.Prime 7),
-      Nat.prime_dvd_prime_iff_eq hq (by norm_num : Nat.Prime 13),
-      Nat.prime_dvd_prime_iff_eq hq counter_primeA] at hd
-    rcases hd with (((((rfl | rfl) | rfl) | rfl) | rfl) | rfl) | rfl <;> (reduce_mod_char; decide)
+lemma deriv_one : arithDeriv 4748929206 = 4769647901 := by
+  have hs : ∀ p ∈ ({2, 3, 7, 37, 1669, 1831} : Finset ℕ), p.Prime := by
+    intro p hp
+    simp only [Finset.mem_insert, Finset.mem_singleton] at hp
+    rcases hp with rfl | rfl | rfl | rfl | rfl | rfl <;> norm_num
+  have e : (∏ p ∈ ({2, 3, 7, 37, 1669, 1831} : Finset ℕ), p) = 4748929206 := by decide
+  have h := arithDeriv_prod _ hs
+  rw [e] at h
+  rw [h]
+  decide
 
-lemma counter_primeT : Nat.Prime 4436407253 := by
-  apply lucas_primality _ 2
-  · reduce_mod_char
-  · intro q hq hd
-    have hfac : 4436407253 - 1 = 2 * 2 * 1109101813 := by decide
-    rw [hfac] at hd
-    simp only [hq.dvd_mul, Nat.prime_dvd_prime_iff_eq hq Nat.prime_two,
-      Nat.prime_dvd_prime_iff_eq hq counter_primeI] at hd
-    rcases hd with (rfl | rfl) | rfl <;> (reduce_mod_char; decide)
+lemma deriv_two : arithDeriv 4769647901 = 20718695 := by
+  have hs : ∀ p ∈ ({347, 709, 19387} : Finset ℕ), p.Prime := by
+    intro p hp
+    simp only [Finset.mem_insert, Finset.mem_singleton] at hp
+    rcases hp with rfl | rfl | rfl <;> norm_num
+  have e : (∏ p ∈ ({347, 709, 19387} : Finset ℕ), p) = 4769647901 := by decide
+  have h := arithDeriv_prod _ hs
+  rw [e] at h
+  rw [h]
+  decide
 
-lemma counter_sum_add (n : ℕ) (f g : ℕ →₀ ℕ) :
-    (f + g).sum (fun p e => e * (n / p)) =
-      f.sum (fun p e => e * (n / p)) + g.sum (fun p e => e * (n / p)) :=
-  Finsupp.sum_add_index' (fun _ => zero_mul _) (fun _ _ _ => add_mul _ _ _)
+end OMA.A188145Aux
 
-lemma counter_sum_single (n p : ℕ) :
-    (Finsupp.single p (1 : ℕ)).sum (fun q e => e * (n / q)) = n / p := by
-  rw [Finsupp.sum_single_index, one_mul]
-  exact zero_mul _
-
-lemma counter_arithDeriv (n : ℕ) :
-    arithDeriv n = n.factorization.sum (fun p e => e * (n / p)) := by
-  unfold Finsupp.sum
-  rw [Nat.support_factorization]
-  rfl
-
-lemma counter_derivN : arithDeriv 2228757838835730 = 2303191880245721 := by
-  have f : Nat.factorization 2228757838835730 =
-      Finsupp.single 2 1 + Finsupp.single 3 1 + Finsupp.single 5 1 +
-        Finsupp.single 15683 1 + Finsupp.single 4737099277 1 := by
-    change Nat.factorization (2 * 3 * 5 * 15683 * 4737099277) = _
-    simp (disch := decide) only [Nat.factorization_mul, Nat.prime_two.factorization,
-      Nat.prime_three.factorization, (show Nat.Prime 5 by norm_num).factorization,
-      (show Nat.Prime 15683 by norm_num).factorization, counter_primeP.factorization]
-  rw [counter_arithDeriv, f]
-  simp only [counter_sum_add, counter_sum_single]
-
-lemma counter_derivM : arithDeriv 2303191880245721 = 74434041409991 := by
-  have f : Nat.factorization 2303191880245721 =
-      Finsupp.single 31 1 + Finsupp.single 16747 1 + Finsupp.single 4436407253 1 := by
-    change Nat.factorization (31 * 16747 * 4436407253) = _
-    simp (disch := decide) only [Nat.factorization_mul,
-      (show Nat.Prime 31 by norm_num).factorization,
-      (show Nat.Prime 16747 by norm_num).factorization, counter_primeT.factorization]
-  rw [counter_arithDeriv, f]
-  simp only [counter_sum_add, counter_sum_single]
-
+open OMA.A188145Aux in
 theorem OMA.disproof : ¬ (type_of% @OMA.S_oeis_a188145.main) := by
   intro h
-  have H := h 2228757838835730 (by decide)
-  rw [counter_derivN, counter_derivM] at H
-  have hp := (H.mp (by decide)).2
-  rcases (Nat.dvd_prime hp).mp (show 31 ∣ 2303191880245721 by decide) with he | he <;> omega
+  have key := (h 4748929206 (by norm_num)).mp (by norm_num [deriv_one, deriv_two])
+  have hp := key.2
+  rw [deriv_one] at hp
+  exact absurd hp (by norm_num)

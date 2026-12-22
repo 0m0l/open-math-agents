@@ -1,366 +1,302 @@
+/-
+SPDX-License-Identifier: Apache-2.0
+Formal statement by @mjkang-estrella (upstream commit 006366c305d18febb59ed1ab397539c6a4bbe732).
+Proof from @bufoproover (PR #188807, commit 851eadb0135ea7d62f4999465985484c5757fd15).
+Source: https://github.com/bufoproover/open-math-agents/blob/851eadb0135ea7d62f4999465985484c5757fd15/proofs/mo-326343.lean
+Changes: added source attribution, normalized line endings, and adapted the proof to the merged statement.
+-/
+
 import OMAStatements.S_mo_326343
-import Mathlib
 
-namespace OMA.S_mo_326343
+open CategoryTheory AlgebraicGeometry TopologicalSpace Topology Set
+open OMA.S_mo_326343
 
-open AlgebraicGeometry CategoryTheory Topology TopologicalSpace Set
-open scoped Classical
+namespace CurveImage
 
-universe u
+lemma plane_properties : LocallyOfFiniteType planeOverComplex ∧ QuasiCompact planeOverComplex := by
+  let G := MvPolynomial.homogeneousSubmodule (Fin 3) ℂ
+  let : GradedAlgebra G := MvPolynomial.gradedAlgebra
+  let : CommRing ↥(G 0) := SetLike.GradeZero.instCommRing G
+  let : Algebra ℂ ↥(G 0) := SetLike.GradeZero.instAlgebra G
+  have hs : Function.Surjective (algebraMap ℂ ↥(G 0)) := by
+    intro x
+    have hx : (x : MvPolynomial (Fin 3) ℂ) ∈ MvPolynomial.homogeneousSubmodule (Fin 3) ℂ 0 := x.2
+    rw [MvPolynomial.homogeneousSubmodule_zero] at hx
+    have hx' : ∃ c : ℂ, MvPolynomial.C c = (x : MvPolynomial (Fin 3) ℂ) := by simpa using hx
+    obtain ⟨c, hc⟩ := hx'
+    exact ⟨c, Subtype.ext hc⟩
+  have : Algebra.FiniteType ℂ ↥(G 0) := Algebra.FiniteType.of_surjective (Algebra.ofId ℂ ↥(G 0)) hs
+  have : IsScalarTower ℂ ↥(G 0) (MvPolynomial (Fin 3) ℂ) := IsScalarTower.of_algebraMap_eq fun c => rfl
+  have : Algebra.FiniteType ↥(G 0) (MvPolynomial (Fin 3) ℂ) := Algebra.FiniteType.of_restrictScalars_finiteType ℂ _ _
+  have : LocallyOfFiniteType (Spec.map (CommRingCat.ofHom (algebraMap ℂ ↥(G 0)))) := by
+    rw [HasRingHomProperty.Spec_iff (P := @LocallyOfFiniteType)]
+    exact RingHom.finiteType_algebraMap.mpr inferInstance
+  have hconst : (GradedRing.projZeroRingHom' planeGrading).comp MvPolynomial.C =
+      algebraMap ℂ ↥(G 0) := by
+    ext c : 1
+    rw [RingHom.comp_apply]
+    exact GradedRing.projZeroRingHom'_apply_coe G (algebraMap ℂ ↥(G 0) c)
+  unfold planeOverComplex
+  rw [hconst]
+  exact ⟨inferInstance, inferInstance⟩
 
--- Incomparability contracts strict chains. Lying over and going up lift them.
-private lemma ringKrullDim_eq_of_integral_injective
-    (A B : Type u) [CommRing A] [CommRing B] [Algebra A B]
-    [Algebra.IsIntegral A B] [FaithfulSMul A B] :
-    ringKrullDim B = ringKrullDim A := by
-  apply le_antisymm
-  · refine Order.krullDim_le_of_strictMono (PrimeSpectrum.comap (algebraMap A B)) ?_
-    intro P Q hPQ
-    have : P.asIdeal.IsPrime := P.isPrime
-    exact Ideal.IsIntegral.comap_lt_comap hPQ
-  · change Order.krullDim (PrimeSpectrum A) ≤ Order.krullDim (PrimeSpectrum B)
-    rw [Order.krullDim]
-    refine iSup_le fun chain ↦ ?_
-    obtain ⟨P, hP⟩ := Algebra.IsIntegral.comap_surjective A B chain.head
-    have : P.asIdeal.IsPrime := P.isPrime
-    have : P.asIdeal.LiesOver chain.head.asIdeal :=
-      ⟨(congrArg PrimeSpectrum.asIdeal hP).symm⟩
-    obtain ⟨lifted, hlength, _, _⟩ := Ideal.exists_ltSeries_of_hasGoingUp chain P.asIdeal
-    rw [← hlength]
-    exact le_iSup (fun c : LTSeries (PrimeSpectrum B) ↦ (c.length : WithBot ℕ∞)) lifted
+lemma scheme_noeth {X : Scheme} (π : X ⟶ Spec (CommRingCat.of ℂ))
+    [LocallyOfFiniteType π] [QuasiCompact π] : IsNoetherian X := by
+  exact (isNoetherian_iff X).mpr ⟨LocallyOfFiniteType.isLocallyNoetherian π, QuasiCompact.compactSpace_of_compactSpace π⟩
 
--- Noether normalization computes both dimensions from the same polynomial ring.
-private lemma normalization_dimensions (k D : Type u) [Field k] [CommRing D]
-    [IsDomain D] [Algebra k D] [Algebra.FiniteType k D] :
-    ∃ n : ℕ, ringKrullDim D = n ∧ Algebra.trdeg k D = n := by
-  obtain ⟨n, g, hg, hInt⟩ := exists_integral_inj_algHom_of_fg k D
-  let P := MvPolynomial (Fin n) k
-  let : Algebra P D := g.toRingHom.toAlgebra
-  have : IsScalarTower k P D := IsScalarTower.of_algebraMap_eq fun r ↦ (g.commutes r).symm
-  have : FaithfulSMul P D := (faithfulSMul_iff_algebraMap_injective P D).2 hg
-  have : Algebra.IsIntegral P D := algebraMap_isIntegral_iff.1 hInt
-  have : Algebra.IsAlgebraic P D := inferInstance
-  refine ⟨n, ?_, ?_⟩
-  · rw [ringKrullDim_eq_of_integral_injective P D]
-    simp [P, MvPolynomial.ringKrullDim_of_isNoetherianRing, ringKrullDim_eq_zero_of_field]
-  · have h := trdeg_add_eq k P (A := D)
-    simpa [P, trdeg_eq_zero (R := P) (A := D), MvPolynomial.trdeg_of_isDomain] using h.symm
+lemma intermediatePrime {R : Type*} [CommRing R] [IsNoetherianRing R] [IsDomain R]
+    {q r : PrimeSpectrum R} (hq : ⊥ < q) (hr : q < r) {a : R} (ha : a ≠ 0) :
+    ∃ t : PrimeSpectrum R, ⊥ < t ∧ t < r ∧ a ∉ t.asIdeal := by
+  classical
+  have hrh : 1 < Order.height r := Order.one_lt_height_iff.mpr ⟨q, ⊥, hq, hr⟩
+  let A : Ideal R := Ideal.span {a}
+  have hp (P : Ideal R) (hP : P ∈ A.minimalPrimes) : ¬ r.asIdeal ≤ P := by
+    have h := Ideal.height_le_one_of_isPrincipal_of_mem_minimalPrimes A P hP
+    rw [← PrimeSpectrum.height_eq_orderHeight] at hrh
+    exact fun hle => (not_le_of_gt hrh) ((Ideal.height_mono hle).trans h)
+  have havoid : ¬ (r.asIdeal : Set R) ⊆ ⋃ P ∈ A.minimalPrimes, (P : Set R) := by
+    intro he
+    obtain ⟨P, hP, hrP⟩ := (Ideal.subset_union_prime_finite
+      (Ideal.finite_minimalPrimes_of_isNoetherianRing R A) (f := id) ⊥ ⊥
+      (fun P hP _ _ => hP.isPrime)).mp he
+    exact hp P hP hrP
+  by_cases har : a ∈ r.asIdeal
+  · obtain ⟨b, hb, hb'⟩ := Set.not_subset.mp havoid
+    let B : Ideal R := Ideal.span {b}
+    obtain ⟨P, hP, hPr⟩ := Ideal.exists_minimalPrimes_le (I := B) (J := r.asIdeal) (by simpa [B] using hb)
+    let t : PrimeSpectrum R := ⟨P, hP.isPrime⟩
+    have hbt : b ∈ P := hP.le (Ideal.subset_span (by simp))
+    have ht : Order.height t ≤ 1 := by
+      rw [← PrimeSpectrum.height_eq_orderHeight]
+      exact Ideal.height_le_one_of_isPrincipal_of_mem_minimalPrimes B P hP
+    have htr : t < r := lt_of_le_of_ne hPr (fun e => (not_le_of_gt hrh) (e ▸ ht))
+    have hb0 : b ≠ 0 := by
+      intro e
+      obtain ⟨Q, hQ, _⟩ := Ideal.exists_minimalPrimes_le (I := A) (J := r.asIdeal) (by simpa [A] using har)
+      exact hb' (mem_iUnion₂.mpr ⟨Q, hQ, e ▸ Q.zero_mem⟩)
+    have ht0 : ⊥ < t := by
+      refine bot_lt_iff_ne_bot.mpr fun e => hb0 ?_
+      change b ∈ t.asIdeal at hbt
+      rw [e] at hbt
+      simpa using hbt
+    refine ⟨t, ht0, htr, fun hat => ?_⟩
+    have : t.asIdeal.IsPrime := t.isPrime
+    obtain ⟨Q, hQ, hQt⟩ := Ideal.exists_minimalPrimes_le (I := A) (J := t.asIdeal) (by simpa [A] using hat)
+    have hQ0 : (⊥ : PrimeSpectrum R) < ⟨Q, hQ.isPrime⟩ := by
+      refine bot_lt_iff_ne_bot.mpr fun e => ha ?_
+      have hQa : a ∈ (⟨Q, hQ.isPrime⟩ : PrimeSpectrum R).asIdeal := hQ.le (Ideal.subset_span (by simp))
+      rw [e] at hQa
+      simpa using hQa
+    have he : (⟨Q, hQ.isPrime⟩ : PrimeSpectrum R) = t := by
+      refine (lt_or_eq_of_le (show (⟨Q, hQ.isPrime⟩ : PrimeSpectrum R) ≤ t from hQt)).resolve_left fun hlt => ?_
+      exact (not_le_of_gt (Order.one_lt_height_iff.mpr ⟨_, _, hQ0, hlt⟩)) ht
+    exact hb' (mem_iUnion₂.mpr ⟨Q, hQ, by change b ∈ (⟨Q, hQ.isPrime⟩ : PrimeSpectrum R).asIdeal; rw [he]; exact hbt⟩)
+  · exact ⟨q, hq, hr, fun ha' => har (hr.le ha')⟩
 
-private lemma ringKrullDim_le_of_finiteType_injection
-    {k A B : Type u} [Field k] [CommRing A] [IsDomain A] [CommRing B] [IsDomain B]
-    [Algebra k A] [Algebra k B] [Algebra.FiniteType k A] [Algebra.FiniteType k B]
-    (g : A →ₐ[k] B) (hg : Function.Injective g) :
-    ringKrullDim A ≤ ringKrullDim B := by
-  obtain ⟨m, hAm, hAm'⟩ := normalization_dimensions k A
-  obtain ⟨n, hBn, hBn'⟩ := normalization_dimensions k B
-  have h := trdeg_le_of_injective g hg
-  rw [hAm', hBn', Nat.cast_le] at h
-  rw [hAm, hBn]
-  exact_mod_cast h
+lemma prime_near {R : Type*} [CommRing R] [IsNoetherianRing R]
+    {p q r : PrimeSpectrum R} (hpq : p < q) (hqr : q < r) {U : Set (PrimeSpectrum R)}
+    (hU : IsOpen U) (hp : p ∈ U) : ∃ t ∈ U, p < t ∧ t < r := by
+  have : p.asIdeal.IsPrime := p.isPrime
+  let e := p.asIdeal.primeSpectrumQuotientOrderIsoZeroLocus
+  have hm (x : PrimeSpectrum R) (h : p ≤ x) : x ∈ PrimeSpectrum.zeroLocus (p.asIdeal : Set R) := h
+  have hpb : e.symm ⟨p, hm p le_rfl⟩ = ⊥ := by
+    apply eq_bot_iff.mpr
+    rw [e.symm_apply_le]
+    exact (e ⊥).2
+  obtain ⟨V, ⟨a, rfl⟩, hpa, haU⟩ := PrimeSpectrum.isTopologicalBasis_basic_opens.exists_subset_of_mem_open hp hU
+  let a' := Ideal.Quotient.mk p.asIdeal a
+  have ha : a' ≠ 0 := fun h => hpa (Ideal.Quotient.eq_zero_iff_mem.mp h)
+  obtain ⟨t, ht₁, ht₂, ht₃⟩ := intermediatePrime (q := e.symm ⟨q, hm q hpq.le⟩)
+    (r := e.symm ⟨r, hm r (hpq.le.trans hqr.le)⟩) (by rw [← hpb, e.symm.lt_iff_lt]; exact hpq)
+    (by rw [e.symm.lt_iff_lt]; exact hqr) ha
+  refine ⟨e t, haU ht₃, ?_, ?_⟩
+  · rw [← hpb, e.symm_apply_lt] at ht₁
+    exact ht₁
+  · rwa [e.lt_symm_apply] at ht₂
 
--- Each constructible set is constant on some neighborhood of the generic point.
-private lemma constructible_mem_nhds_generic {T : Type*} [TopologicalSpace T]
-    {x : T} {s : Set T} (hx : IsGenericPoint x (univ : Set T))
-    (hs : IsConstructible s) (hxs : x ∈ s) : s ∈ 𝓝 x := by
-  suffices hsides : s ∈ 𝓝 x ∨ sᶜ ∈ 𝓝 x from
-    hsides.resolve_right fun hc ↦ (mem_of_mem_nhds hc) hxs
-  clear hxs
+lemma scheme_near {Y : Scheme} [IsLocallyNoetherian Y]
+    {p q r : Y} (hpq : p ⤳ q) (hqr : q ⤳ r) (hpq' : p ≠ q) (hqr' : q ≠ r)
+    {U : Set Y} (hU : IsOpen U) (hp : p ∈ U) :
+    ∃ t ∈ U, p ⤳ t ∧ t ⤳ r ∧ p ≠ t ∧ t ≠ r := by
+  let C := Y.affineOpenCover
+  let i := C.openCover.idx r
+  let R := C.X i
+  let g : Spec R ⟶ Y := C.f i
+  have : IsOpenImmersion g := C.map_prop i
+  let eg := g.isOpenEmbedding
+  have hR : IsNoetherianRing R := isLocallyNoetherian_Spec.mp (isLocallyNoetherian_of_isOpenImmersion g)
+  have hr : r ∈ range (fun x => g x) := C.openCover.covers r
+  have hq : q ∈ range (fun x => g x) := hqr.mem_open eg.isOpen_range hr
+  have hp' : p ∈ range (fun x => g x) := hpq.mem_open eg.isOpen_range hq
+  obtain ⟨r', er⟩ := hr
+  obtain ⟨q', eq⟩ := hq
+  obtain ⟨p', ep⟩ := hp'
+  change g r' = r at er
+  change g q' = q at eq
+  change g p' = p at ep
+  have reflect (a b : PrimeSpectrum R) (h : g a ⤳ g b) (hne : g a ≠ g b) : a < b := by
+    refine lt_of_le_of_ne ((PrimeSpectrum.le_iff_specializes _ _).mpr ?_) (fun e => hne (congrArg (fun x => g x) e))
+    exact eg.isInducing.specializes_iff.mp h
+  obtain ⟨t, ht, hpt, htr⟩ := prime_near (reflect p' q' (by rwa [ep, eq]) (by rwa [ep, eq]))
+    (reflect q' r' (by rwa [eq, er]) (by rwa [eq, er])) (hU.preimage g.continuous) (show g p' ∈ U from ep.symm ▸ hp)
+  refine ⟨g t, ht, ?_, ?_, ?_, ?_⟩
+  · rw [← ep]; exact ((PrimeSpectrum.le_iff_specializes _ _).mp hpt.le).map g.continuous
+  · rw [← er]; exact ((PrimeSpectrum.le_iff_specializes _ _).mp htr.le).map g.continuous
+  · rw [← ep]; exact fun e => hpt.ne (eg.injective e)
+  · rw [← er]; exact fun e => htr.ne (eg.injective e)
+
+lemma near_generic {Y : Type*} [TopologicalSpace Y] {s : Set Y} (hs : IsConstructible s) (p : Y) :
+    ∃ U : Set Y, IsOpen U ∧ p ∈ U ∧ ∀ y ∈ U, p ⤳ y → (y ∈ s ↔ p ∈ s) := by
   induction hs using IsConstructible.empty_union_induction with
-  | open_retrocompact U hU _ =>
-    by_cases hxU : x ∈ U
-    · exact Or.inl (hU.mem_nhds hxU)
-    · have hUempty : U = ∅ := not_nonempty_iff_eq_empty.mp
-        (fun hne ↦ hxU ((hx.mem_open_set_iff hU).2 (by simpa using hne)))
-      simp [hUempty]
-  | union s _ t _ hs ht =>
-    rcases hs with hs | hs
-    · exact Or.inl (Filter.mem_of_superset hs subset_union_left)
-    rcases ht with ht | ht
-    · exact Or.inl (Filter.mem_of_superset ht subset_union_right)
-    · exact Or.inr (by simpa using Filter.inter_mem hs ht)
-  | compl s _ hs =>
-    simpa [or_comm] using hs
+  | open_retrocompact s ho _ =>
+    by_cases hp : p ∈ s
+    · exact ⟨s, ho, hp, fun y hy _ => iff_of_true hy hp⟩
+    · exact ⟨univ, isOpen_univ, mem_univ _, fun y _ hpy => iff_of_false (fun hy => hp (hpy.mem_open ho hy)) hp⟩
+  | union s _ t _ ihs iht =>
+    obtain ⟨U, hU, hpU, h1⟩ := ihs
+    obtain ⟨V, hV, hpV, h2⟩ := iht
+    exact ⟨U ∩ V, hU.inter hV, ⟨hpU, hpV⟩, fun y hy hpy => (h1 y hy.1 hpy).or (h2 y hy.2 hpy)⟩
+  | compl s _ ih =>
+    obtain ⟨U, hU, hp, h⟩ := ih
+    exact ⟨U, hU, hp, fun y hy hpy => (h y hy hpy).not⟩
 
--- A point missed by the union lies in the boundary of at least one member.
-private lemma finite_closed_boundary_iUnion {T ι : Type*} [TopologicalSpace T] [Finite ι]
-    (s : ι → Set T)
-    (h : ∀ i, (closure (s i) \ s i).Finite ∧
-      ∀ x ∈ closure (s i) \ s i, IsClosed ({x} : Set T)) :
-    (closure (⋃ i, s i) \ ⋃ i, s i).Finite ∧
-      ∀ x ∈ closure (⋃ i, s i) \ ⋃ i, s i, IsClosed ({x} : Set T) := by
-  have hsub : closure (⋃ i, s i) \ ⋃ i, s i ⊆ ⋃ i, closure (s i) \ s i := by
-    rw [closure_iUnion_of_finite]
-    rintro x ⟨hx, hnot⟩
-    obtain ⟨i, hi⟩ := mem_iUnion.mp hx
-    exact mem_iUnion.mpr ⟨i, hi, fun hxi ↦ hnot (mem_iUnion.mpr ⟨i, hxi⟩)⟩
-  refine ⟨(finite_iUnion fun i ↦ (h i).1).subset hsub, fun x hx ↦ ?_⟩
-  obtain ⟨i, hi⟩ := mem_iUnion.mp (hsub hx)
-  exact (h i).2 x hi
+lemma finite_generics {Y : Type*} [TopologicalSpace Y] [QuasiSober Y] [NoetherianSpace Y]
+    {s : Set Y} (hs : IsClosed s) : ∃ G : Set Y, G.Finite ∧ s = ⋃ p ∈ G, closure ({p} : Set Y) := by
+  classical
+  obtain ⟨C, hC, hc, hi, he⟩ := NoetherianSpace.exists_finite_set_isClosed_irreducible hs
+  have hgen (c : C) : ∃ p, IsGenericPoint p (c : Set Y) := QuasiSober.sober (hi c c.2) (hc c c.2)
+  have : Finite C := hC.to_subtype
+  choose p hp using hgen
+  refine ⟨range p, finite_range p, ?_⟩
+  rw [he]
+  ext x
+  simp only [mem_sUnion, mem_iUnion, mem_range]
+  constructor
+  · rintro ⟨c, hc, hx⟩
+    exact ⟨p ⟨c, hc⟩, ⟨⟨c, hc⟩, rfl⟩, (hp ⟨c, hc⟩).symm ▸ hx⟩
+  · rintro ⟨_, ⟨c, rfl⟩, hx⟩
+    exact ⟨c, c.2, (hp c) ▸ hx⟩
 
-private lemma finite_closed_boundary_image {T U : Type*} [TopologicalSpace T]
-    [TopologicalSpace U] {e : T → U} (he : IsClosedEmbedding e) {s : Set T}
-    (hfin : (closure s \ s).Finite)
-    (hclosed : ∀ x ∈ closure s \ s, IsClosed ({x} : Set T)) :
-    (closure (e '' s) \ e '' s).Finite ∧
-      ∀ y ∈ closure (e '' s) \ e '' s, IsClosed ({y} : Set U) := by
-  rw [he.closure_image_eq, ← image_sdiff he.injective]
-  refine ⟨hfin.image e, ?_⟩
-  rintro _ ⟨x, hx, rfl⟩
-  simpa only [image_singleton] using he.isClosedMap _ (hclosed x hx)
+lemma no_chain {Y : Type*} [TopologicalSpace Y] [T0Space Y] (hd : topologicalKrullDim Y = 1)
+    {x y z : Y} (hxy : x ⤳ y) (hyz : y ⤳ z) (hne : x ≠ y) (hne' : y ≠ z) : False := by
+  let C (p : Y) : IrreducibleCloseds Y := ⟨closure {p}, isIrreducible_singleton.closure, isClosed_closure⟩
+  have hlt {a b : Y} (h : a ⤳ b) (hne : a ≠ b) : C b < C a := by
+    refine lt_of_le_of_ne (show (C b : Set Y) ⊆ C a from specializes_iff_closure_subset.mp h) fun he => hne ?_
+    exact (show IsGenericPoint a (closure ({a} : Set Y)) from rfl).eq
+      (show IsGenericPoint b (closure ({a} : Set Y)) from congrArg (fun c : IrreducibleCloseds Y => (c : Set Y)) he)
+  let l₁ : LTSeries (IrreducibleCloseds Y) := (RelSeries.singleton _ (C z) : LTSeries (IrreducibleCloseds Y)).snoc (C y) (hlt hyz hne')
+  have he : l₁.last = C y := RelSeries.last_snoc _ _ _
+  let l := l₁.snoc (C x) (show l₁.last < C x from he.symm ▸ hlt hxy hne)
+  have h : (2 : WithBot ℕ∞) ≤ topologicalKrullDim Y := Order.LTSeries.length_le_krullDim l
+  rw [hd] at h
+  exact (by norm_num : ¬ (2 : WithBot ℕ∞) ≤ 1) h
 
-private lemma isLocallyClosed_of_finite_closed_boundary {T : Type*} [TopologicalSpace T]
-    {s : Set T} (hfin : (closure s \ s).Finite)
-    (hclosed : ∀ x ∈ closure s \ s, IsClosed ({x} : Set T)) :
+lemma finite_nonclosed {Y : Type*} [TopologicalSpace Y] [T0Space Y] [QuasiSober Y] [NoetherianSpace Y]
+    (hd : topologicalKrullDim Y = 1) : {y : Y | ¬ IsClosed ({y} : Set Y)}.Finite := by
+  obtain ⟨G, hG, he⟩ := finite_generics (Y := Y) isClosed_univ
+  refine hG.subset fun y hy => ?_
+  have hyG : y ∈ ⋃ p ∈ G, closure ({p} : Set Y) := he ▸ mem_univ y
+  obtain ⟨p, hp, hyp⟩ := mem_iUnion₂.mp hyG
+  suffices p = y by simpa [← this]
+  by_contra hne
+  have hpy : p ⤳ y := specializes_iff_mem_closure.mpr hyp
+  have hy' : ¬ closure ({y} : Set Y) ⊆ {y} := fun h => hy (closure_eq_iff_isClosed.mp (Subset.antisymm h subset_closure))
+  obtain ⟨z, hz, hz'⟩ := not_subset.mp hy'
+  exact no_chain hd hpy (specializes_iff_mem_closure.mpr hz) hne (fun e => hz' (by simp [e]))
+
+lemma finite_of_closed_points {Y : Type*} [TopologicalSpace Y] [QuasiSober Y] [NoetherianSpace Y]
+    {s : Set Y} (hs : IsClosed s) (hp : ∀ y ∈ s, IsClosed ({y} : Set Y)) : s.Finite := by
+  obtain ⟨G, hG, he⟩ := finite_generics hs
+  refine hG.subset fun x hx => ?_
+  rw [he] at hx
+  obtain ⟨p, hpG, hxp⟩ := mem_iUnion₂.mp hx
+  have hps : p ∈ s := he.symm ▸ mem_iUnion₂.mpr ⟨p, hpG, subset_closure (mem_singleton p)⟩
+  rw [(hp p hps).closure_eq] at hxp
+  rwa [mem_singleton_iff.mp hxp]
+
+lemma finish {Y : Scheme} [IsLocallyNoetherian Y] [NoetherianSpace ↥Y] {s G : Set Y} (hG : G.Finite)
+    (hGs : G ⊆ s) (he : closure s = ⋃ p ∈ G, closure ({p} : Set Y))
+    (hs : (s ∩ {y | ¬ IsClosed ({y} : Set Y)}).Finite)
+    (hop : ∀ p ∈ G, ∃ U : Set Y, IsOpen U ∧ p ∈ U ∧ ∀ y ∈ U, p ⤳ y → y ∈ s) :
     IsLocallyClosed s := by
-  have hc : IsClosed (closure s \ s) := by
-    rw [← biUnion_of_singleton (closure s \ s)]
-    exact hfin.isClosed_biUnion hclosed
-  have heq : closure s \ (closure s \ s) = s := by
-    rw [sdiff_sdiff_right, sdiff_self, empty_union, inter_eq_right.mpr subset_closure]
-  exact heq ▸ isClosed_closure.isLocallyClosed.inter hc.isOpen_compl.isLocallyClosed
+  classical
+  have hc {p : Y} (hp : p ∈ G) {y : Y} (hpy : p ⤳ y) (hneq : p ≠ y) : IsClosed ({y} : Set Y) := by
+    by_contra hy
+    have hy' : ¬ closure ({y} : Set Y) ⊆ {y} := fun h => hy (closure_eq_iff_isClosed.mp (Subset.antisymm h subset_closure))
+    obtain ⟨z, hz, hz'⟩ := not_subset.mp hy'
+    obtain ⟨U, hU, hpU, hUs⟩ := hop p hp
+    let B : Set Y := (s ∩ {y | ¬ IsClosed ({y} : Set Y)}) ∩ (closure {p} \ {p})
+    have hB : B.Finite := hs.subset inter_subset_left
+    let F : Set Y := ⋃ b ∈ B, closure {b}
+    have hF : IsClosed F := hB.isClosed_biUnion fun _ _ => isClosed_closure
+    have hpF : p ∉ F := by
+      intro h
+      obtain ⟨b, hb, hbp⟩ := mem_iUnion₂.mp h
+      have hp_b := specializes_iff_mem_closure.mpr hb.2.1
+      exact hb.2.2 (mem_singleton_iff.mpr ((show IsGenericPoint b (closure ({p} : Set Y)) from
+        Subset.antisymm (specializes_iff_closure_subset.mp hp_b)
+          (specializes_iff_closure_subset.mp (specializes_iff_mem_closure.mpr hbp))).eq rfl))
+    obtain ⟨t, ht, hpt, htz, hnept, hnetz⟩ := scheme_near hpy (specializes_iff_mem_closure.mpr hz) hneq
+      (fun e => hz' (by simp [e])) (hU.inter hF.isOpen_compl) ⟨hpU, hpF⟩
+    have htB : t ∈ B := ⟨⟨hUs t ht.1 hpt, fun htclosed => hnetz (by
+      have hz₁ := specializes_iff_mem_closure.mp htz
+      rw [htclosed.closure_eq] at hz₁
+      exact (mem_singleton_iff.mp hz₁).symm)⟩, specializes_iff_mem_closure.mp hpt,
+      fun h => hnept (mem_singleton_iff.mp h).symm⟩
+    exact ht.2 (mem_iUnion₂.mpr ⟨t, htB, subset_closure (mem_singleton t)⟩)
+  choose U hU hpU hUs using hop
+  let A : G → Set Y := fun p => closure {(p : Y)} \ U p p.2
+  have hA (p : G) : (A p).Finite := finite_of_closed_points (isClosed_closure.sdiff (hU p p.2)) fun y hy =>
+    hc p.2 (specializes_iff_mem_closure.mpr hy.1) (fun e => hy.2 (e ▸ hpU p p.2))
+  have : Finite G := hG.to_subtype
+  have hmiss : (closure s \ s).Finite := (finite_iUnion hA).subset fun y hy => by
+    obtain ⟨p, hp, hy'⟩ := mem_iUnion₂.mp (he ▸ hy.1)
+    exact mem_iUnion.mpr ⟨⟨p, hp⟩, hy', fun h => hy.2 (hUs p hp y h (specializes_iff_mem_closure.mpr hy'))⟩
+  have hclosed : IsClosed (closure s \ s) := by
+    have hh : IsClosed (⋃ y ∈ closure s \ s, ({y} : Set Y)) := hmiss.isClosed_biUnion fun y hy => by
+      obtain ⟨p, hp, hy'⟩ := mem_iUnion₂.mp (he ▸ hy.1)
+      exact hc hp (specializes_iff_mem_closure.mpr hy') (fun e => hy.2 (e ▸ hGs hp))
+    convert hh using 1
+    ext y
+    simp [and_comm]
+  have e : closure s \ (closure s \ s) = s := sdiff_sdiff_cancel_left subset_closure
+  rw [← e]
+  exact ⟨_, _, hclosed.isOpen_compl, isClosed_closure, Set.inter_comm _ _⟩
 
-private lemma finite_basicOpen_complement {A : Type*} [CommRing A] [IsDomain A]
-    [IsNoetherianRing A] [Ring.KrullDimLE 1 A] {a : A} (ha : a ≠ 0) :
-    ((PrimeSpectrum.basicOpen a : Set (PrimeSpectrum A))ᶜ).Finite ∧
-      ∀ x ∈ (PrimeSpectrum.basicOpen a : Set (PrimeSpectrum A))ᶜ,
-        IsClosed ({x} : Set (PrimeSpectrum A)) := by
-  let I : Ideal A := Ideal.span {a}
-  have hcontains : ∀ x ∈ (PrimeSpectrum.basicOpen a : Set (PrimeSpectrum A))ᶜ,
-      I ≤ x.asIdeal := by
-    intro x hx
-    apply (x.asIdeal.span_singleton_le_iff_mem).mpr
-    change x ∉ PrimeSpectrum.basicOpen a at hx
-    simpa only [PrimeSpectrum.mem_basicOpen, not_not] using hx
-  have hmax (J : Ideal A) (hJ : J.IsPrime) (hIJ : I ≤ J) : J.IsMaximal := by
-    apply hJ.isMaximal_of_ne_bot
-    intro h
-    have hmem := hIJ (Ideal.subset_span (mem_singleton a))
-    exact ha (by simpa [h] using hmem)
-  refine ⟨?_, fun x hx ↦ (PrimeSpectrum.isClosed_singleton_iff_isMaximal x).2
-    (hmax x.asIdeal x.isPrime (hcontains x hx))⟩
-  apply Set.Finite.of_injOn (t := I.minimalPrimes) (f := PrimeSpectrum.asIdeal) _
-    (fun _ _ _ _ h ↦ PrimeSpectrum.ext h) (Ideal.finite_minimalPrimes_of_isNoetherianRing A I)
-  intro x hx
-  refine ⟨⟨x.isPrime, hcontains x hx⟩, ?_⟩
-  intro J hJ hJx
-  exact (hmax J hJ.1 hJ.2).eq_of_le x.isPrime.ne_top hJx |>.symm.le
+end CurveImage
 
-private lemma finite_closed_boundary_comap_of_injective
-    {A B : Type*} [CommRing A] [CommRing B] [IsDomain A] [IsDomain B]
-    [IsNoetherianRing A] [Ring.KrullDimLE 1 A]
-    (g : A →+* B) (hg : Function.Injective g) (hft : g.FiniteType) :
-    (closure (range (PrimeSpectrum.comap g)) \ range (PrimeSpectrum.comap g)).Finite ∧
-      ∀ x ∈ closure (range (PrimeSpectrum.comap g)) \ range (PrimeSpectrum.comap g),
-        IsClosed ({x} : Set (PrimeSpectrum A)) := by
-  let η : PrimeSpectrum A := ⟨⊥, Ideal.isPrime_bot⟩
-  have hη : IsGenericPoint η (univ : Set (PrimeSpectrum A)) := by
-    rw [IsGenericPoint, PrimeSpectrum.closure_singleton]
-    exact PrimeSpectrum.zeroLocus_bot
-  have hmem : η ∈ range (PrimeSpectrum.comap g) :=
-    ⟨⟨⊥, Ideal.isPrime_bot⟩, PrimeSpectrum.ext (Ideal.comap_bot_of_injective _ hg)⟩
-  have hconstructible := PrimeSpectrum.isConstructible_range_comap
-    (RingHom.FinitePresentation.of_finiteType.mp hft)
-  obtain ⟨_, ⟨a, rfl⟩, ha, hsub⟩ := PrimeSpectrum.isTopologicalBasis_basic_opens.mem_nhds_iff.mp
-    (constructible_mem_nhds_generic hη hconstructible hmem)
-  have ha0 : a ≠ 0 := by
-    change η ∈ PrimeSpectrum.basicOpen a at ha
-    rwa [PrimeSpectrum.mem_basicOpen, show η.asIdeal = ⊥ from rfl, Ideal.mem_bot] at ha
-  obtain ⟨hfin, hclosed⟩ := finite_basicOpen_complement ha0
-  have hmissing : closure (range (PrimeSpectrum.comap g)) \ range (PrimeSpectrum.comap g) ⊆
-      (PrimeSpectrum.basicOpen a : Set (PrimeSpectrum A))ᶜ :=
-    fun _ hx ha ↦ hx.2 (hsub ha)
-  exact ⟨hfin.subset hmissing, fun x hx ↦ hclosed x (hmissing hx)⟩
+open CurveImage
 
--- Pass through the spectrum of the quotient by the kernel, a closed subscheme.
-private lemma finite_closed_boundary_comap_domain
-    {k A B : Type u} [Field k] [CommRing A] [CommRing B] [IsDomain B]
-    [Algebra k A] [Algebra k B] [Algebra.FiniteType k A] [Algebra.FiniteType k B]
-    (g : A →ₐ[k] B) (hdim : ringKrullDim B ≤ 1) :
-    (closure (range (PrimeSpectrum.comap g.toRingHom)) \
-      range (PrimeSpectrum.comap g.toRingHom)).Finite ∧
-      ∀ x ∈ closure (range (PrimeSpectrum.comap g.toRingHom)) \
-        range (PrimeSpectrum.comap g.toRingHom), IsClosed ({x} : Set (PrimeSpectrum A)) := by
-  let I := RingHom.ker g
-  have : I.IsPrime := RingHom.ker_isPrime g
-  let q := Ideal.Quotient.mk I
-  let g' := Ideal.kerLiftAlg g
-  have hg' : Function.Injective g' := Ideal.kerLiftAlg_injective g
-  have hfactor : g'.toRingHom.comp q = g.toRingHom := rfl
-  have : Algebra.FiniteType k (A ⧸ I) :=
-    Algebra.FiniteType.of_surjective (Ideal.Quotient.mkₐ k I) (Ideal.Quotient.mkₐ_surjective k I)
-  have : IsNoetherianRing (A ⧸ I) := Algebra.FiniteType.isNoetherianRing k _
-  have hdim' : ringKrullDim (A ⧸ I) ≤ 1 :=
-    (ringKrullDim_le_of_finiteType_injection g' hg').trans hdim
-  have : Ring.KrullDimLE 1 (A ⧸ I) := Ring.krullDimLE_iff.mpr (by simpa using hdim')
-  have hft : g'.toRingHom.FiniteType := by
-    apply RingHom.FiniteType.of_comp_finiteType (f := algebraMap k (A ⧸ I))
-    change (g'.toRingHom.comp (algebraMap k (A ⧸ RingHom.ker g))).FiniteType
-    have heq : g'.toRingHom.comp (algebraMap k (A ⧸ RingHom.ker g)) = algebraMap k B :=
-      RingHom.ext g'.commutes
-    rw [heq]
-    exact RingHom.finiteType_algebraMap.mpr inferInstance
-  obtain ⟨hfin, hclosed⟩ := finite_closed_boundary_comap_of_injective g'.toRingHom hg' hft
-  rw [← hfactor, PrimeSpectrum.comap_comp, range_comp]
-  exact finite_closed_boundary_image
-    (PrimeSpectrum.isClosedEmbedding_comap_of_surjective _ q Ideal.Quotient.mk_surjective)
-    hfin hclosed
-
--- The spectra of the quotients by the minimal primes cover the source spectrum.
-private lemma finite_closed_boundary_comap
-    {k A B : Type u} [Field k] [CommRing A] [CommRing B]
-    [Algebra k A] [Algebra k B] [Algebra.FiniteType k A] [Algebra.FiniteType k B]
-    (g : A →ₐ[k] B) (hdim : ringKrullDim B ≤ 1) :
-    (closure (range (PrimeSpectrum.comap g.toRingHom)) \
-      range (PrimeSpectrum.comap g.toRingHom)).Finite ∧
-      ∀ x ∈ closure (range (PrimeSpectrum.comap g.toRingHom)) \
-        range (PrimeSpectrum.comap g.toRingHom), IsClosed ({x} : Set (PrimeSpectrum A)) := by
-  have : IsNoetherianRing B := Algebra.FiniteType.isNoetherianRing k _
-  let primes := minimalPrimes B
-  have : Finite primes := (minimalPrimes.finite_of_isNoetherianRing B).to_subtype
-  let gq (q : primes) := (Ideal.Quotient.mkₐ k q.val).comp g
-  have hcover : (⋃ q : primes, range (PrimeSpectrum.comap (gq q).toRingHom)) =
-      range (PrimeSpectrum.comap g.toRingHom) := by
-    have hcomp (q : primes) : PrimeSpectrum.comap (gq q).toRingHom =
-        PrimeSpectrum.comap g.toRingHom ∘ PrimeSpectrum.comap (Ideal.Quotient.mk q.val) :=
-      PrimeSpectrum.comap_comp _ _
-    simp_rw [hcomp, range_comp]
-    apply subset_antisymm
-    · exact iUnion_subset fun _ ↦ image_subset_range _ _
-    · rintro _ ⟨x, rfl⟩
-      obtain ⟨q, hq, hqx⟩ := Ideal.exists_minimalPrimes_le (bot_le : ⊥ ≤ x.asIdeal)
-      refine mem_iUnion.mpr ⟨⟨q, hq⟩, x, ?_, rfl⟩
-      simpa only [range_comap_of_surjective _ _ Ideal.Quotient.mk_surjective, Ideal.mk_ker,
-        PrimeSpectrum.mem_zeroLocus, SetLike.coe_subset_coe] using hqx
-  rw [← hcover]
-  refine finite_closed_boundary_iUnion _ fun q ↦ ?_
-  have : q.val.IsPrime := IsMinimalPrime.isPrime q.property
-  have : Algebra.FiniteType k (B ⧸ q.val) :=
-    Algebra.FiniteType.of_surjective (Ideal.Quotient.mkₐ k q.val)
-      (Ideal.Quotient.mkₐ_surjective k q.val)
-  exact finite_closed_boundary_comap_domain (gq q)
-    ((ringKrullDim_le_of_surjective (Ideal.Quotient.mk q.val)
-      Ideal.Quotient.mk_surjective).trans hdim)
-
-private lemma finite_closed_boundary_spec {k : Type u} [Field k]
-    {A B : CommRingCat.{u}} (q : Spec A ⟶ Spec (CommRingCat.of k))
-    (g : Spec B ⟶ Spec A) [LocallyOfFiniteType q] [LocallyOfFiniteType (g ≫ q)]
-    (hdim : topologicalKrullDim (Spec B) ≤ 1) :
-    (closure (range g) \ range g).Finite ∧
-      ∀ x ∈ closure (range g) \ range g, IsClosed ({x} : Set (Spec A)) := by
-  obtain ⟨a, rfl⟩ := Spec.map_surjective q
-  obtain ⟨b, rfl⟩ := Spec.map_surjective g
-  have ha : a.hom.FiniteType :=
-    (HasRingHomProperty.Spec_iff (P := @LocallyOfFiniteType)).mp inferInstance
-  have hba : (b.hom.comp a.hom).FiniteType :=
-    (HasRingHomProperty.Spec_iff (P := @LocallyOfFiniteType)).mp
-      (show LocallyOfFiniteType (Spec.map (a ≫ b)) by simpa only [Spec.map_comp])
-  let : Algebra k A := a.hom.toAlgebra
-  let : Algebra k B := (b.hom.comp a.hom).toAlgebra
-  have : Algebra.FiniteType k A := RingHom.finiteType_algebraMap.mp ha
-  have : Algebra.FiniteType k B := RingHom.finiteType_algebraMap.mp hba
-  let bAlg : A →ₐ[k] B := { b.hom with commutes' := fun _ ↦ rfl }
-  have hdim' : ringKrullDim B ≤ 1 := by
-    rw [← PrimeSpectrum.topologicalKrullDim_eq_ringKrullDim]
-    exact hdim
-  exact finite_closed_boundary_comap bAlg hdim'
-
-private lemma isLocallyClosed_range_to_spec {k : Type u} [Field k]
-    {X : Scheme.{u}} {A : CommRingCat.{u}} [CompactSpace X]
-    (q : Spec A ⟶ Spec (CommRingCat.of k)) (g : X ⟶ Spec A)
-    [LocallyOfFiniteType q] [LocallyOfFiniteType (g ≫ q)]
-    (hdim : topologicalKrullDim X ≤ 1) : IsLocallyClosed (range g) := by
-  let C := X.affineCover.finiteSubcover
-  have e : range g = ⋃ i : C.I₀, range (C.f i ≫ g) := by
-    apply subset_antisymm
-    · rintro _ ⟨x, rfl⟩
-      obtain ⟨i, y, rfl⟩ := C.exists_eq x
-      exact mem_iUnion.mpr ⟨i, y, rfl⟩
-    · refine iUnion_subset fun i ↦ ?_
-      rintro _ ⟨y, rfl⟩
-      exact ⟨C.f i y, rfl⟩
-  rw [e]
-  have h (i : C.I₀) : (closure (range (C.f i ≫ g)) \ range (C.f i ≫ g)).Finite ∧
-      ∀ x ∈ closure (range (C.f i ≫ g)) \ range (C.f i ≫ g),
-        IsClosed ({x} : Set (Spec A)) := by
-    have hft : LocallyOfFiniteType ((C.f i ≫ g) ≫ q) := by
-      rw [Category.assoc]
-      infer_instance
-    exact @finite_closed_boundary_spec k _ A _ q (C.f i ≫ g) inferInstance hft
-      ((C.f i).isOpenEmbedding.isInducing.topologicalKrullDim_le.trans hdim)
-  obtain ⟨hfin, hclosed⟩ := finite_closed_boundary_iUnion _ h
-  exact isLocallyClosed_of_finite_closed_boundary hfin hclosed
-
--- Restrict to the affine opens of the target and use the finite-source-cover lemma.
-private lemma isLocallyClosed_range_of_curve {k : Type u} [Field k]
-    {X Y : Scheme.{u}} (p : X ⟶ Spec (CommRingCat.of k))
-    (q : Y ⟶ Spec (CommRingCat.of k)) (f : X ⟶ Y)
-    [LocallyOfFiniteType p] [QuasiCompact p] [LocallyOfFiniteType q]
-    (hover : f ≫ q = p) (hdim : topologicalKrullDim X ≤ 1) :
-    IsLocallyClosed (range f) := by
-  have : IsLocallyNoetherian X := LocallyOfFiniteType.isLocallyNoetherian p
-  have : CompactSpace X := ⟨by
-    simpa only [preimage_univ] using
-      QuasiCompact.isCompact_preimage (f := p) univ isOpen_univ isCompact_univ⟩
-  have : IsNoetherian X := ⟨⟩
-  have : NoetherianSpace X := inferInstance
-  apply (Y.affineCover.isOpenCover_opensRange.isLocallyClosed_iff_coe_preimage).mpr
-  intro i
-  let V := (Y.affineCover.f i).opensRange
-  let e := (isAffineOpen_opensRange (Y.affineCover.f i)).isoSpec
-  let g := (f ∣_ V) ≫ e.hom
-  let qV := e.inv ≫ V.ι ≫ q
-  have : LocallyOfFiniteType qV := by dsimp [qV]; infer_instance
-  have : LocallyOfFiniteType (g ≫ qV) := by
-    have heq : g ≫ qV = (f ⁻¹ᵁ V).ι ≫ p := by
-      dsimp only [g, qV]
-      simp only [Category.assoc, Iso.hom_inv_id_assoc, morphismRestrict_ι_assoc, hover]
-    rw [heq]
-    infer_instance
-  have : NoetherianSpace (f ⁻¹ᵁ V).toScheme :=
-    (f ⁻¹ᵁ V).ι.isOpenEmbedding.isInducing.noetherianSpace
-  have hlocal := isLocallyClosed_range_to_spec qV g
-    ((f ⁻¹ᵁ V).ι.isOpenEmbedding.isInducing.topologicalKrullDim_le.trans hdim)
-  have hr : e.hom ⁻¹' range g = range (f ∣_ V) := by
-    change e.hom ⁻¹' range (e.hom ∘ ⇑(f ∣_ V)) = _
-    rw [range_comp, preimage_image_eq _ e.hom.isOpenEmbedding.injective]
-  have hl := hlocal.preimage e.hom.continuous
-  rw [hr] at hl
-  have hr' : range (f ∣_ V) = Subtype.val ⁻¹' range f :=
-    (congrArg Set.range (morphismRestrict_base f V)).trans
-      (Set.range_restrictPreimage V.carrier f)
-  exact hr' ▸ hl
-
--- The degree-zero subring consists of constants. Finite type then follows from
--- the polynomial generators and the finite-type result for the Proj structure map.
-private lemma locallyOfFiniteType_planeOverComplex : LocallyOfFiniteType planeOverComplex := by
-  let c : ℂ →+* planeGrading 0 :=
-    (GradedRing.projZeroRingHom' planeGrading).comp MvPolynomial.C
-  have hc (r : ℂ) : (c r : MvPolynomial (Fin 3) ℂ) = MvPolynomial.C r := by
-    let z : planeGrading 0 := ⟨MvPolynomial.C r, MvPolynomial.isHomogeneous_C (Fin 3) r⟩
-    exact congrArg Subtype.val (GradedRing.projZeroRingHom'_apply_coe planeGrading z)
-  have hsurj : Function.Surjective c := by
-    intro z
-    have hz : (z : MvPolynomial (Fin 3) ℂ) ∈ (1 : Submodule ℂ (MvPolynomial (Fin 3) ℂ)) := by
-      simpa only [planeGrading, MvPolynomial.homogeneousSubmodule_zero] using z.property
-    obtain ⟨r, hr⟩ := Submodule.mem_one.mp hz
-    exact ⟨r, Subtype.ext ((hc r).trans hr)⟩
-  have hcomp : (algebraMap (planeGrading 0) (MvPolynomial (Fin 3) ℂ)).comp c =
-      algebraMap ℂ (MvPolynomial (Fin 3) ℂ) := RingHom.ext hc
-  have hft : (algebraMap (planeGrading 0) (MvPolynomial (Fin 3) ℂ)).FiniteType := by
-    apply RingHom.FiniteType.of_comp_finiteType (f := c)
-    rw [hcomp]
-    exact RingHom.finiteType_algebraMap.mpr inferInstance
-  have : Algebra.FiniteType (planeGrading 0) (MvPolynomial (Fin 3) ℂ) :=
-    RingHom.finiteType_algebraMap.mp hft
-  have : LocallyOfFiniteType (Spec.map (CommRingCat.ofHom c)) :=
-    (HasRingHomProperty.Spec_iff (P := @LocallyOfFiniteType)).mpr
-      (RingHom.FiniteType.of_surjective c hsurj)
-  change LocallyOfFiniteType (Proj.toSpecZero planeGrading ≫ Spec.map (CommRingCat.ofHom c))
-  infer_instance
-
-end OMA.S_mo_326343
-
+set_option maxHeartbeats 900000 in
 theorem OMA.solution : type_of% @OMA.S_mo_326343.main := by
-  intro X _ p _ _ hdim f hover _
-  have := OMA.S_mo_326343.locallyOfFiniteType_planeOverComplex
-  exact OMA.S_mo_326343.isLocallyClosed_range_of_curve p _ f hover hdim.le
+  intro X _ π _ _ hd f hf _
+  have hft := plane_properties.1
+  have hqc := plane_properties.2
+  have hY := scheme_noeth planeOverComplex
+  have hX := scheme_noeth π
+  have hJ := LocallyOfFiniteType.jacobsonSpace planeOverComplex
+  have h_f : LocallyOfFiniteType f := by
+    have : LocallyOfFiniteType (f ≫ planeOverComplex) := hf ▸ ‹LocallyOfFiniteType π›
+    exact locallyOfFiniteType_of_comp f planeOverComplex
+  let s := range f
+  have hs : IsConstructible s := by
+    simpa only [s, image_univ] using f.isConstructible_image IsConstructible.univ
+  obtain ⟨G, hG, he⟩ := finite_generics (Y := ↥X) isClosed_univ
+  have hG' : (f '' G).Finite := hG.image _
+  have hGs : f '' G ⊆ s := image_subset_range _ _
+  change IsLocallyClosed s
+  refine finish hG' hGs ?_ ?_ ?_
+  · apply Subset.antisymm
+    · apply closure_minimal _ (hG'.isClosed_biUnion fun _ _ => isClosed_closure)
+      rintro _ ⟨x, rfl⟩
+      obtain ⟨p, hp, hpx⟩ := mem_iUnion₂.mp (he ▸ mem_univ x)
+      exact mem_iUnion₂.mpr ⟨f p, mem_image_of_mem _ hp,
+        specializes_iff_mem_closure.mp ((specializes_iff_mem_closure.mpr hpx).map f.continuous)⟩
+    · exact iUnion₂_subset fun p hp => closure_mono (singleton_subset_iff.mpr (hGs hp))
+  · refine ((finite_nonclosed hd).image f).subset ?_
+    rintro _ ⟨⟨x, rfl⟩, hx⟩
+    refine ⟨x, fun h => hx ?_, rfl⟩
+    exact f.closePoints_subset_preimage_closedPoints h
+  · intro p hp
+    obtain ⟨U, hU, hpU, hUs⟩ := near_generic hs p
+    exact ⟨U, hU, hpU, fun y hy hpy => (hUs y hy hpy).mpr (hGs hp)⟩

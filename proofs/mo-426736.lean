@@ -1,11 +1,9 @@
 import OMAStatements.S_mo_426736
 import Mathlib
-
 namespace OMA.MO426736
 
 open OMA.S_mo_426736
 
-open OMA.S_mo_426736
 
 theorem main' : 
     ∀ (A : Type) [TopologicalSpace A] [DiscreteTopology A] (f : ℝ → A),
@@ -16,5 +14,5 @@ theorem main' :
 
 end OMA.MO426736
 
-theorem OMA.solution : type_of% @OMA.S_mo_426736.main := by
-  exact OMA.MO426736.main'
+theorem OMA.solution : type_of% @OMA.S_mo_426736.main :=
+  OMA.MO426736.main'

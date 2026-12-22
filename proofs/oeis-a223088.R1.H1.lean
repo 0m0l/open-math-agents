@@ -1,12 +1,11 @@
 import OMAReductions.R_oeis_a223088_R1
+import Mathlib
 
-open OMA.S_oeis_a223088
+-- Step oeis-a223088.R1.H1: the orbit never returns to its start for 2 <= n <= 300.
+-- Credit: @crapimge
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
-private theorem checked : ∀ i : Fin 301, 2 ≤ i.val → a i.val ≠ a 1 := by
-  decide +kernel
-
+set_option maxRecDepth 40000 in
+set_option maxHeartbeats 8000000 in
 theorem OMA.solution : OMA.R_oeis_a223088_R1.H1 := by
-  intro n hmax hmin
-  exact checked ⟨n, Nat.lt_succ_of_le hmax⟩ hmin
+  intro n hn300 hn2
+  interval_cases n <;> decide

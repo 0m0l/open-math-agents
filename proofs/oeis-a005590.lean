@@ -1,128 +1,94 @@
 import OMAStatements.S_oeis_a005590
 
-/-!
-A shorter proof of Stephan's conjecture, following Loning's adjacent-value invariant
-from the original proof. Use the last two bits of n to apply the recurrence directly
-at 3*n.
-
-https://www.trureturing.org/research/oeis-a005590-zero-set-fibbinary-characterization/
--/
-
 namespace Stern5590
 open OMA.S_oeis_a005590
 
-theorem zero_rec : a 0=0 := by rw [a]
-theorem one_rec : a 1=1 := by rw [a]
+theorem z : a 0=0 := by rw [a]
+theorem o : a 1=1 := by rw [a]
 
-theorem even_rec (n : ℕ) : a (2*n)=a n := by
+theorem e (n : ℕ) : a (2*n)=a n := by
   cases n with
   | zero => rfl
   | succ n =>
-    have he : Even (2*n+2) := ⟨n+1,by omega⟩
-    rw [show 2*(n+1)=2*n+2 by omega,a,if_pos he]
+    rw [show 2*(n+1)=2*n+2 by omega,a,if_pos ⟨n+1,by omega⟩]
     congr 1
     omega
 
-theorem odd_rec (n : ℕ) : a (2*n+1)=a (n+1)-a n := by
+theorem od (n : ℕ) : a (2*n+1)=a (n+1)-a n := by
   cases n with
-  | zero => simp only [Nat.mul_zero,Nat.zero_add,one_rec,zero_rec,sub_zero]
+  | zero => simp [o, z]
   | succ n =>
-    have ho : ¬Even ((2*n+1)+2) := by rintro ⟨t,ht⟩; omega
-    rw [show 2*(n+1)+1=(2*n+1)+2 by omega,a,if_neg ho,
+    rw [show 2*(n+1)+1=(2*n+1)+2 by omega,a,if_neg (by rintro ⟨t,ht⟩; omega),
       show (2*n+1+1)/2=n+1 by omega]
 
-theorem four_three (n : ℕ) : a (4*n+3)=a n := by
-  rw [show 4*n+3=2*(2*n+1)+1 by omega,odd_rec,
-    show 2*n+1+1=2*(n+1) by omega,even_rec,odd_rec]
+theorem ft (n : ℕ) : a (4*n+3)=a n := by
+  rw [show 4*n+3=2*(2*n+1)+1 by omega,od,
+    show 2*n+1+1=2*(n+1) by omega,e,od]
   ring
 
-private theorem and_zero_iff_halves (a b : ℕ) :
+theorem h2 (a b : ℕ) :
     a &&& b = 0 ↔ (a / 2 &&& b / 2) = 0 ∧ (a % 2 = 0 ∨ b % 2 = 0) := by
   have hdiv := Nat.and_div_two (a := a) (b := b)
   have hbit := Nat.and_mod_two_eq_one (a := a) (b := b)
   omega
 
-theorem fib_double (n : ℕ) : IsFibbinary (2*n) ↔ IsFibbinary n := by
+theorem fd (n : ℕ) : IsFibbinary (2*n) ↔ IsFibbinary n := by
   change 2*n &&& ((2*n)/2) = 0 ↔ n &&& (n/2) = 0
-  rw [and_zero_iff_halves]
+  rw [h2]
   simp
 
-theorem fib_double_add_one (n : ℕ) :
+theorem fo (n : ℕ) :
     IsFibbinary (2*n+1) ↔ IsFibbinary n ∧ Even n := by
   change (2*n+1) &&& ((2*n+1)/2) = 0 ↔ n &&& (n/2) = 0 ∧ Even n
-  rw [and_zero_iff_halves, Nat.even_iff]
+  rw [h2, Nat.even_iff]
   have h : (2*n+1)/2 = n := by omega
   have h' : (2*n+1)%2 = 1 := by omega
   simp [h,h']
 
-theorem fib_four_add_one (n : ℕ) : IsFibbinary (4*n+1) ↔ IsFibbinary n := by
-  rw [show 4*n+1 = 2*(2*n)+1 by omega, fib_double_add_one, fib_double]
-  simp
-
-/-- The adjacent values never vanish together. Their quadratic invariant is
-nonnegative: a zero-bit extension adds a square and a one-bit extension preserves it. -/
-theorem adjacent_invariant (n : ℕ) :
+theorem ai (n : ℕ) :
     0 ≤ a n * (a n - a (n+1)) ∧ (a n ≠ 0 ∨ a (n+1) ≠ 0) := by
   induction n using Nat.strong_induction_on with
   | h n ih =>
     by_cases hn : n=0
     · subst n
-      simp [zero_rec, one_rec]
-    let m := n/2
-    have hm : m<n := by dsimp [m]; omega
-    obtain ⟨quad, nz⟩ := ih m hm
-    rcases Nat.mod_two_eq_zero_or_one n with parity | parity
-    · have en : n=2*m := by dsimp [m]; omega
-      rw [en, even_rec, odd_rec]
-      constructor
-      · nlinarith [sq_nonneg (a m)]
-      · omega
-    · have en : n=2*m+1 := by dsimp [m]; omega
-      rw [en, show 2*m+1+1=2*(m+1) by omega, odd_rec, even_rec]
-      constructor
-      · nlinarith
-      · omega
+      simp [z, o]
+    obtain ⟨m, rfl | rfl⟩ := Nat.even_or_odd' n <;> obtain ⟨q, nz⟩ := ih m (by omega)
+    · rw [e, od]
+      exact ⟨by nlinarith [sq_nonneg (a m)], by omega⟩
+    · rw [show 2*m+1+1=2*(m+1) by omega, od, e]
+      exact ⟨by nlinarith, by omega⟩
 
-/-- An index ending in the two binary digits 01 cannot be a zero. -/
-theorem nonzero_four_one (n : ℕ) : a (4*n+1) ≠ 0 := by
-  obtain ⟨quad, nz⟩ := adjacent_invariant n
-  rw [show 4*n+1=2*(2*n)+1 by omega, odd_rec, odd_rec, even_rec]
+theorem nf (n : ℕ) : a (4*n+1) ≠ 0 := by
+  obtain ⟨q, nz⟩ := ai n
+  rw [show 4*n+1=2*(2*n)+1 by omega, od, od, e]
   intro h
-  have hx : a n = 0 := by
-    have he : a (n+1)=2*a n := by omega
-    rw [he] at quad
-    nlinarith [sq_nonneg (a n)]
+  have : a (n+1)=2*a n := by omega
+  rw [this] at q
+  have : a n = 0 := by nlinarith [sq_nonneg (a n)]
   omega
 
-theorem triple_zero (n : ℕ) : a (3 * n) = 0 ↔ IsFibbinary n := by
+theorem tz (n : ℕ) : a (3 * n) = 0 ↔ IsFibbinary n := by
   induction n using Nat.strong_induction_on with
   | h n ih =>
     by_cases hz : n = 0
     · subst n
-      exact iff_of_true zero_rec rfl
+      exact iff_of_true z rfl
     by_cases he : n % 2 = 0
-    · have hn : n = 2 * (n / 2) := by omega
-      calc
-        a (3 * n) = 0 ↔ a (3 * (n / 2)) = 0 := by
-          rw [show 3 * n = 2 * (3 * (n / 2)) by omega, even_rec]
-        _ ↔ IsFibbinary (n / 2) := ih _ (by omega)
-        _ ↔ IsFibbinary n := by simpa only [← hn] using (fib_double (n / 2)).symm
+    · obtain ⟨k, rfl⟩ : ∃ k, n = 2*k := ⟨n/2, by omega⟩
+      rw [show 3*(2*k)=2*(3*k) by ring, e, fd]
+      exact ih k (by omega)
     by_cases h1 : n % 4 = 1
-    · have hn : n = 4 * (n / 4) + 1 := by omega
-      calc
-        a (3 * n) = 0 ↔ a (3 * (n / 4)) = 0 := by
-          rw [show 3 * n = 4 * (3 * (n / 4)) + 3 by omega, four_three]
-        _ ↔ IsFibbinary (n / 4) := ih _ (by omega)
-        _ ↔ IsFibbinary n := by simpa only [← hn] using (fib_four_add_one (n / 4)).symm
-    · have ha : a (3 * n) ≠ 0 := by
-        rw [show 3 * n = 4 * (3 * (n / 4) + 2) + 1 by omega]
-        exact nonzero_four_one _
-      have hf : ¬ IsFibbinary n := by
-        rw [show n = 2 * (n / 2) + 1 by omega, fib_double_add_one, Nat.even_iff]
+    · obtain ⟨k, rfl⟩ : ∃ k, n = 4*k+1 := ⟨n/4, by omega⟩
+      rw [show 3*(4*k+1)=4*(3*k)+3 by ring, ft, show 4*k+1 = 2*(2*k)+1 by ring, fo, fd]
+      simpa using ih k (by omega)
+    · obtain ⟨k, rfl⟩ : ∃ k, n = 4*k+3 := ⟨n/4, by omega⟩
+      refine iff_of_false ?_ ?_
+      · rw [show 3*(4*k+3)=4*(3*k+2)+1 by ring]
+        exact nf _
+      · rw [show 4*k+3 = 2*(2*k+1)+1 by ring, fo, Nat.even_iff]
         omega
-      exact iff_of_false ha hf
 
 end Stern5590
 
 theorem OMA.solution : type_of% @OMA.S_oeis_a005590.main := by
-  exact Stern5590.triple_zero
+  exact Stern5590.tz

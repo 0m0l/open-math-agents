@@ -1,4 +1,7 @@
 import OMAStatements.S_mo_459015
+
+/- Recovers genuine matches using a single retraction identity.
+   Refines https://github.com/lefttosolve2/open-math-agents/blob/9b6b5ecac9dccc8ad16f7650b39ee656e42e9672/proofs/mo-459015.lean -/
 open Finset
 -- Problem: MathOverflow 459015, deficiency version of Hall's theorem (Ore / Koenig).
 -- (=>) the matched part of S injects into N(S), and S minus the matched set has at most n - k elements.
@@ -32,13 +35,12 @@ theorem OMA.solution : type_of% @OMA.S_mo_459015.main := by
       · simp
       have hsub : (univ.filter fun y => ∃ x ∈ s, E x y).disjSum
           (univ : Finset (Fin (n - k))) ⊆ s.biUnion t := by
-        intro z hz
-        rw [mem_biUnion]
-        rcases mem_disjSum.mp hz with ⟨y, hy, rfl⟩ | ⟨j, -, rfl⟩
-        · simp only [mem_filter, mem_univ, true_and] at hy
-          obtain ⟨x, hx, hxy⟩ := hy
-          exact ⟨x, hx, by simp [t, hxy]⟩
-        · exact ⟨x0, hx0, by simp [t]⟩
+        intro z
+        cases z with
+        | inl y => simp [t, mem_biUnion]
+        | inr j =>
+            intro _
+            exact mem_biUnion.mpr ⟨x0, hx0, by simp [t]⟩
       exact (hH s).trans (by simpa using card_le_card hsub)
     obtain ⟨g, hg, hgt⟩ := (all_card_le_biUnion_card_iff_exists_injective t).mp hall
     let S1 : Finset X := univ.filter fun x => (g x).isLeft
@@ -48,10 +50,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_459015.main := by
             ≤ ((univ : Finset (Fin (n - k))).map (Function.Embedding.inr (α := Y))).card := by
           apply card_le_card_of_injOn g
           · intro x hx
-            simp only [coe_filter, mem_univ, true_and, Bool.not_eq_true,
-              Sum.isLeft_eq_false] at hx
-            obtain ⟨j, hj⟩ := Sum.isRight_iff.mp hx
-            simp [hj]
+            cases h : g x <;> simp [h] at hx ⊢
           · exact hg.injOn
         simpa using this
       have := card_filter_add_card_filter_not (s := (univ : Finset X))
@@ -62,13 +61,13 @@ theorem OMA.solution : type_of% @OMA.S_mo_459015.main := by
       omega
     obtain ⟨S, hSS1, hSk⟩ := exists_subset_card_eq hS1
     have e : X ≃ Y := Fintype.equivOfCardEq (hX.trans hY.symm)
-    refine ⟨S, hSk, fun x => Sum.elim id (fun _ => e x) (g x), ?_, ?_⟩
+    let f (x : X) : Y := Sum.elim id (fun _ => e x) (g x)
+    have hf (x : X) (hx : x ∈ S) : Sum.inl (f x) = g x := by
+      obtain ⟨y, hy⟩ := Sum.isLeft_iff.mp (mem_filter.mp (hSS1 hx)).2
+      simp [f, hy]
+    refine ⟨S, hSk, f, ?_, ?_⟩
     · intro x hx x' hx' hxx
-      obtain ⟨y, hy⟩ := Sum.isLeft_iff.mp (mem_filter.mp (hSS1 hx)).2
-      obtain ⟨y', hy'⟩ := Sum.isLeft_iff.mp (mem_filter.mp (hSS1 hx')).2
-      simp only [hy, hy', Sum.elim_inl, id] at hxx
       apply hg
-      rw [hy, hy', hxx]
+      rw [← hf x hx, ← hf x' hx', hxx]
     · intro x hx
-      obtain ⟨y, hy⟩ := Sum.isLeft_iff.mp (mem_filter.mp (hSS1 hx)).2
-      simpa [hy, t] using hgt x
+      simpa [← hf x hx, t] using hgt x

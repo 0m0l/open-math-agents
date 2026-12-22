@@ -1,0 +1,287 @@
+# The site gate: N persistent site check workers that drain the site's queue (submissions received by the site) with
+# the stock Lean check, landing ONLY through the sole publisher. Each worker is a GitHub-hosted job that sets up once
+# (the Lean tree from the cache warm-lean-cache.yml keeps, the clone of main, the shared open-batch map) and then runs
+# tools/site_lane.sh with SITE_LANE_GATE=1: claim after claim of tools/site_batch.sh, unchanged (the site's claim, the
+# filing order, the one-file stock check in batch_check.sh's sandbox, the dedupe against main, the offer to the
+# publisher), until about 5 h 20 min after its start, then it stops: the last claims end before that (each claim's
+# deadline, SITE_DEADLINE), their files not done given back to the queue keeping their place.
+# Not a workflow of its own: a reusable one, called by batch-pr.yml's job "gate" (a run of batch-pr.yml with the input
+# lane=gate, its own concurrency group batch-pr-gate, named "batch-pr site lane gate"), because the site takes the
+# queue's OIDC token from batch-pr.yml on main only (app/api/queue/route.ts, lib/ghoidc.ts; a called workflow's token
+# names its caller's workflow_ref). Started by the batch loop's shard 0 (Start the site lanes) and by its own last job.
+# Switches (all three needed; any one off: no worker, or the workers stop):
+#   - the repository variable SITE_GATE_WORKERS: how many workers (default 0: off), clamped by the runner cap below;
+#   - .github/site-gate on main: "use <expiry, epoch seconds>" (absent, off, expired: off), read by the plan below and
+#     by every worker before every claim (tools/batch_lib.sh site_gate_on): deleting it stops every worker at its next
+#     claim;
+#   - .github/publisher-lanes on main "use <expiry>" (the [site] landings go to the publisher): the workers never push
+#     to main themselves (SITE_PUBLISHER_ONLY=1); without it they claim nothing.
+# The repository variable SITE_NO_LOCAL_LEAN on (no Lean on any runner): no worker. Every job GitHub-hosted.
+# The runner cap (the workers hold hosted runners for hours: they must never starve the jobs they depend on):
+#   workers = min(SITE_GATE_WORKERS, SITE_GATE_MAX (20), SITE_GATE_RUNNER_LIMIT - SITE_GATE_RESERVE), also the matrix's
+#   max-parallel. SITE_GATE_RUNNER_LIMIT is the account's concurrent hosted-job limit (GitHub's plan: Free 20, Pro 40,
+#   Team 60, ...); unset (or not a number): no worker. SITE_GATE_RESERVE (21, never less) is kept free for the jobs the
+#   gate needs or must not delay: backlog.yml's publisher and its standby (2), batch-pr.yml's loop (6 shards) and its
+#   two site lanes (8), check-proof.yml (4 pull requests at once) and land-audit.yml (its plan and 6 audit jobs, 7);
+#   plus one for each site lane past two (the variable SITE_LANE_COUNT, default 2, at most 6: batch-pr.yml), two under
+#   the site lane split (SITE_LANE_SPLIT=1: a lane's claim job, then its land and renew jobs at once). SITE_GATE_RUNNER_LIMIT is 60 since 18 Dec (Team): 6 lanes leave 35 (31 under the split) above the reserve.
+#   A worker also stops at once (it does not hold its runner) when .github/publisher-lanes is off, and within
+#   SITE_GATE_PUBLISHER_GRACE_SECONDS (600) when the publisher's admission is closed or unreadable (tools/site_lane.sh).
+#   The plan starts none while that admission is not open (or no decision store is set).
+name: site-gate
+on:
+  workflow_call:
+    secrets:
+      OMA_WRITER_PG_URL:
+        required: false
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    # (20, not 5: on a day GitHub throttles, the sparse checkout of main alone has taken over 5 minutes)
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    outputs:
+      on: ${{ steps.plan.outputs.on }}
+      workers: ${{ steps.plan.outputs.workers }}
+      max: ${{ steps.plan.outputs.max }}
+      t0: ${{ steps.plan.outputs.t0 }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262   # v4
+        with:
+          ref: main
+          fetch-depth: 1
+          persist-credentials: false
+          sparse-checkout: |
+            .github
+            tools
+      - name: Workers
+        id: plan
+        env:
+          # (the publisher's admission, read before any worker starts: tools/writer_admission.py admission)
+          OMA_WRITER_PG_URL: ${{ secrets.OMA_WRITER_PG_URL }}
+          OMA_WRITER_PG_CA_PEM: ${{ vars.OMA_WRITER_PG_CA_PEM }}
+          WORKERS: ${{ vars.SITE_GATE_WORKERS || '0' }}
+          NOLOCAL_VAR: ${{ vars.SITE_NO_LOCAL_LEAN || '' }}
+          MIN_QUEUED: ${{ vars.SITE_GATE_MIN_QUEUED || '1' }}
+          MAX: ${{ vars.SITE_GATE_MAX || '20' }}
+          RUNNERS: ${{ vars.SITE_GATE_RUNNER_LIMIT || '' }}
+          RESERVE: ${{ vars.SITE_GATE_RESERVE || '21' }}
+          LANE_COUNT: ${{ vars.SITE_LANE_COUNT || '2' }}
+          SPLIT: ${{ vars.SITE_LANE_SPLIT || '' }}   # (the split's switch alone: RENTED_RUNNER_LABEL is batch-pr.yml's only; over, never under)
+          SITE: https://lefttosolve.com
+        run: |
+          now=$(date +%s); echo "t0=$now" >> "$GITHUB_OUTPUT"
+          use() { local mode exp; [[ -f $1 ]] && read -r mode exp _ < "$1"; [[ ${mode:-} == use && ${exp:-} =~ ^[0-9]{1,12}$ ]] && (( 10#$exp > now )); }
+          adm() {   # the publisher's admission: open, closed, or nothing (unreadable)
+            if [[ -n ${OMA_WRITER_PG_CA_PEM:-} ]]; then   # (the store's CA, as the workers' Claims)
+              OMA_WRITER_PG_CA_FILE=$(mktemp "${RUNNER_TEMP:-/tmp}/oma-writer-ca.XXXXXXXX"); printf '%s\n' "$OMA_WRITER_PG_CA_PEM" > "$OMA_WRITER_PG_CA_FILE"
+              export OMA_WRITER_PG_CA_FILE
+            fi
+            timeout 120 env -u OMA_WRITER_PG_CA_PEM python3 -I tools/writer_admission.py admission 2>/dev/null | tail -1
+          }
+          n=0; [[ $WORKERS =~ ^[0-9]{1,6}$ ]] && n=$(( 10#$WORKERS ))
+          # the runner cap (the header): at most SITE_GATE_MAX (20), and never more than the account's runners less the
+          # reserve (21 at least) for the publisher, the loop, its lanes, check-proof and land-audit; 256 (the matrix)
+          mx=20; [[ $MAX =~ ^[0-9]{1,6}$ ]] && mx=$(( 10#$MAX ))
+          # (the floor: 21, plus one for each site lane past two, two under the site lane split; SITE_LANE_COUNT as
+          # batch-pr.yml reads it, 1..6)
+          nl=2; [[ ${LANE_COUNT:-} =~ ^[0-9]{1,3}$ ]] && nl=$(( 10#$LANE_COUNT )); (( nl >= 1 )) || nl=1; (( nl <= 6 )) || nl=6
+          per=1; [[ ${SPLIT:-} == 1 ]] && per=2
+          fl=$(( 21 + per * (nl > 2 ? nl - 2 : 0) ))
+          rs=$fl; [[ $RESERVE =~ ^[0-9]{1,6}$ ]] && (( 10#$RESERVE > fl )) && rs=$(( 10#$RESERVE ))
+          room=0; [[ $RUNNERS =~ ^[0-9]{1,6}$ ]] && room=$(( 10#$RUNNERS - rs ))
+          cap=$mx; (( cap <= room )) || cap=$room; (( cap <= 256 )) || cap=256
+          why=""
+          if (( n == 0 )); then why="the repository variable SITE_GATE_WORKERS is 0 (or not a number)"
+          elif ! [[ $RUNNERS =~ ^[0-9]{1,6}$ ]]; then why="the repository variable SITE_GATE_RUNNER_LIMIT (the account's concurrent hosted jobs) is not set"
+          elif (( mx < 1 )); then why="the repository variable SITE_GATE_MAX is 0"
+          elif (( cap < 1 )); then why="no runner to spare: SITE_GATE_RUNNER_LIMIT $RUNNERS less the reserve $rs (the publisher, the loop and its lanes, check-proof, land-audit) leaves $room"
+          elif [[ ${NOLOCAL_VAR:-0} != 0 ]]; then why="the repository variable SITE_NO_LOCAL_LEAN is on: no Lean on any runner"
+          elif [[ ${OMA_NO_LOCAL_CHECKS:-0} != 0 ]]; then why="OMA_NO_LOCAL_CHECKS is set on this runner"
+          elif ! use .github/site-gate; then why=".github/site-gate on main is not \"use <expiry>\""
+          elif ! use .github/publisher-lanes; then why=".github/publisher-lanes on main is not \"use <expiry>\": the gate lands only through the publisher"
+          elif [[ -z ${OMA_WRITER_PG_URL:-} ]]; then why="no decision store (the secret OMA_WRITER_PG_URL): the gate lands only through the publisher"
+          elif [[ $(adm) != open ]]; then why="the publisher's admission is not open (035 admit_until, its heartbeat; or unreadable): the gate lands only through the publisher"
+          else
+            q=$(curl -sS -m 20 "$SITE/api/queue" 2>/dev/null | jq -r '.counts.queued // empty | numbers' 2>/dev/null) || q=""
+            [[ $MIN_QUEUED =~ ^[0-9]{1,9}$ ]] || MIN_QUEUED=1
+            if [[ $q =~ ^[0-9]+$ ]] && (( q < 10#$MIN_QUEUED )); then why="$q receipts queued (under SITE_GATE_MIN_QUEUED, $MIN_QUEUED)"; fi
+          fi
+          if [[ -n $why ]]; then
+            echo "site gate off: $why"; echo "on=0" >> "$GITHUB_OUTPUT"; echo "max=1" >> "$GITHUB_OUTPUT"; echo "workers=[]" >> "$GITHUB_OUTPUT"; exit 0
+          fi
+          if (( n > cap )); then echo "site gate: SITE_GATE_WORKERS $n capped at $cap (SITE_GATE_MAX $mx; SITE_GATE_RUNNER_LIMIT $RUNNERS less the reserve $rs)"; n=$cap; fi
+          echo "site gate: $n workers"
+          echo "on=1" >> "$GITHUB_OUTPUT"; echo "max=$n" >> "$GITHUB_OUTPUT"; echo "workers=$(jq -nc --argjson n "$n" '[range($n)]')" >> "$GITHUB_OUTPUT"
+  worker:
+    needs: plan
+    if: ${{ needs.plan.outputs.on == '1' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 350   # (the claims end by 325 minutes after the job's start: Claims, below)
+    permissions:
+      contents: write        # the staging tag the publisher fetches a claim's files from (tools/site_batch.sh lane_land_site); never main
+      pull-requests: read    # the open batches, for the filing order (GitHub's search)
+      id-token: write        # the site's queue and credit (lib/ghoidc.ts: batch-pr.yml's token, this workflow's caller)
+    strategy:
+      fail-fast: false
+      max-parallel: ${{ fromJSON(needs.plan.outputs.max) }}   # (the runner cap: the plan's, the header)
+      matrix:
+        worker: ${{ fromJSON(needs.plan.outputs.workers) }}
+    env:
+      ELAN_HOME: /mnt/oma/elan
+      OMA_FC: /mnt/oma/fc
+      BC: /mnt/oma/batch
+      WS: /mnt/oma/ws
+      # one file per sandbox (tools/batch_check.sh), capped at 6G; a file that fails so is checked again alone at
+      # CHECK_MEM_ALONE (13G) and holds only its own path (and the proofs that need it)
+      CHECK_MEM: "6G"
+      LANES: ${{ vars.SITE_GATE_LANES || '2' }}
+      BATCH_MAP_KEEP: /mnt/oma/open-map
+      SITE_ORDER_RETRY_SECONDS: "21600"
+      OMA_CREDIT_BATCH: "1"
+      SITE_ACCEPT_SHADOW: ${{ vars.SITE_ACCEPT_SHADOW || '0' }}   # (as batch-pr.yml's: the accept shadow, records only)
+      RECHECK_ONE_IN: ${{ vars.RECHECK_ONE_IN || '0' }}   # (as batch-pr.yml's)
+    steps:
+      - name: The job's start
+        run: date +%s > "$RUNNER_TEMP/job-start"
+      # Stock Lean on a GitHub-hosted runner only: no worker runs where OMA_NO_LOCAL_CHECKS is set (the rented
+      # runners' own switch; never set here) or off GitHub-hosted runners
+      - name: Stock Lean on this runner
+        env:
+          KIND: ${{ runner.environment }}
+        run: |
+          if [[ $KIND != github-hosted || ${OMA_NO_LOCAL_CHECKS:-0} != 0 ]]; then
+            echo "::error title=site-gate::a site gate worker checks with stock Lean on a GitHub-hosted runner only (runner: ${KIND:-unknown}): stopped"; exit 1
+          fi
+      # (the workers' clones of main not all at once: worker i of N starts SITE_GATE_STAGGER_SECONDS (15) x i later; when
+      # that spans more than 600 s, the N starts are spread evenly over 600 s instead, never two workers at the cap)
+      - name: Stagger
+        env:
+          W: ${{ matrix.worker }}
+          N: ${{ strategy.job-total }}
+          S: ${{ vars.SITE_GATE_STAGGER_SECONDS || '15' }}
+        run: |
+          [[ $W =~ ^[0-9]{1,3}$ && $S =~ ^[0-9]{1,4}$ ]] || exit 0
+          [[ $N =~ ^[0-9]{1,3}$ ]] && (( 10#$N > 0 )) || N=1
+          if (( 10#$N * 10#$S > 600 )); then d=$(( 10#$W * 600 / 10#$N )); else d=$(( 10#$W * 10#$S )); fi
+          echo "worker $W of $N: setup in ${d}s"; sleep "$d"
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262   # v4
+        with:
+          ref: main
+          fetch-depth: 1
+          persist-credentials: false
+          sparse-checkout: |
+            tools
+            data
+            .github
+      - name: Work directory
+        run: |
+          sudo mkdir -p /mnt/oma && sudo chown "$(id -u):$(id -g)" /mnt/oma
+          mkdir -p "$BC"
+      - name: Sandbox (bubblewrap)
+        run: |
+          command -v bwrap > /dev/null || { sudo apt-get update -qq && sudo apt-get install -y -qq bubblewrap > /dev/null; }
+          sudo sysctl -q -w kernel.apparmor_restrict_unprivileged_userns=0 || true
+          bwrap --unshare-all --die-with-parent --ro-bind /usr /usr --symlink usr/bin /bin --symlink usr/lib /lib \
+            --symlink usr/lib64 /lib64 --proc /proc --dev /dev --tmpfs /tmp /usr/bin/true
+      - name: Pinned formal-conjectures
+        id: fc
+        run: |
+          C=$(python3 -I -c 'import json;print(json.load(open("data/catalog.json"))["meta"]["upstreamCommit"])')
+          echo "commit=$C" >> "$GITHUB_OUTPUT"
+          git init -q "$OMA_FC" && cd "$OMA_FC"
+          git remote add origin https://github.com/google-deepmind/formal-conjectures
+          git fetch -q --depth 1 origin "$C" && git checkout -q FETCH_HEAD
+      - uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830   # v4
+        with:
+          path: |
+            /mnt/oma/elan
+            /mnt/oma/fc/.lake
+          key: lean-mnt-v1-${{ steps.fc.outputs.commit }}
+          fail-on-cache-miss: true   # the prebuilt tree (warm-lean-cache.yml)
+      - uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830   # v4
+        id: pinned_cache
+        continue-on-error: true
+        with:
+          path: /mnt/oma/fc-pinned-build
+          key: lean-pinned-v1-${{ runner.arch }}-${{ steps.fc.outputs.commit }}-${{ hashFiles('tools/lean_warm_modules.txt') }}
+      - name: Stage trusted pinned builds
+        if: steps.pinned_cache.outputs.cache-hit == 'true'
+        continue-on-error: true
+        run: cp -a /mnt/oma/fc-pinned-build/. "$OMA_FC/.lake/build/"
+      # once per job (not per claim): every claim fetches main into it incrementally (tools/site_batch.sh)
+      - name: Main with history, for the checks and the landing
+        run: |
+          git clone -q --single-branch --branch main --no-tags --filter=blob:none --no-checkout "https://github.com/${{ github.repository }}" "$WS"
+          git -C "$WS" sparse-checkout set tools data reductions statements .github
+          git -C "$WS" checkout -q main
+      # the shared open-batch map the loop and the site lanes save (batch-pr.yml): restored, never saved from here
+      - uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830   # v4
+        continue-on-error: true
+        timeout-minutes: 5
+        with:
+          path: /mnt/oma/open-map
+          key: oma-open-map-v3-gate-${{ github.run_id }}-${{ github.run_attempt }}-${{ matrix.worker }}
+          restore-keys: oma-open-map-v3-
+      - name: Claims
+        timeout-minutes: 335
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          OMA_WRITER_PG_URL: ${{ secrets.OMA_WRITER_PG_URL }}
+          OMA_WRITER_PG_CA_PEM: ${{ vars.OMA_WRITER_PG_CA_PEM }}
+          # stock Lean here, the official verdict: no checking server (leanfast) at all
+          SITE_REMOTE_WAVES: "0"
+          SITE_REMOTE_ACCEPT: check
+          BATCH_LIST_SHARE: ${{ vars.BATCH_LIST_SHARE || '1' }}
+          # files per claim (a soft cap: the site claims whole submissions); 100 at LANES=2 fits a claim's checks in an hour
+          SITE_BATCH_MAX: ${{ vars.SITE_GATE_BATCH_MAX || '100' }}
+          # the open batches (the list every job shares) taken again every 30 minutes, not 10: one search a worker each time
+          SITE_LANE_LIST_MINUTES: "30"
+          SITE_LANE_MIN_QUEUED: ${{ vars.SITE_GATE_MIN_QUEUED || '1' }}
+          GATE_MINUTES: ${{ vars.SITE_GATE_MINUTES || '320' }}
+        run: |
+          set -o pipefail
+          if [[ -n $OMA_WRITER_PG_CA_PEM ]]; then   # (the store's CA, as batch-pr.yml)
+            OMA_WRITER_PG_CA_FILE=$(mktemp "$RUNNER_TEMP/oma-writer-ca.XXXXXXXX"); printf '%s\n' "$OMA_WRITER_PG_CA_PEM" > "$OMA_WRITER_PG_CA_FILE"
+            export OMA_WRITER_PG_CA_FILE
+          fi
+          unset OMA_WRITER_PG_CA_PEM
+          # the claims end GATE_MINUTES (320, at most 325) after the job's start: no claim starts in its last 3,700 s
+          # (a claim's checks, SITE_CHECK_MAX 3600, and its report), and each claim's deadline is that end. At most 325:
+          # this step's timeout is 335 minutes, so the last claim's report and give-back keep 10 minutes or more
+          [[ $GATE_MINUTES =~ ^[0-9]{1,3}$ ]] && (( 10#$GATE_MINUTES <= 325 )) || GATE_MINUTES=320
+          js=$(cat "$RUNNER_TEMP/job-start"); after=3700
+          secs=$(( js + 10#$GATE_MINUTES * 60 - after - $(date +%s) ))
+          if (( secs < 60 )); then echo "no time left for a claim after the setup"; exit 0; fi
+          SITE_LANE_GATE=1 SITE_LANE_SECONDS=$secs SITE_DEADLINE_AFTER_LOOP=$after \
+            SITE_LANE_END_FILE="$RUNNER_TEMP/lane-end" bash tools/site_lane.sh 2>&1 | tee gate-report.txt
+          echo "the worker stopped: $(cat "$RUNNER_TEMP/lane-end" 2>/dev/null || echo 'no reason written')"
+  # The next run, once this one's workers ended (not after a cancellation, nor a run that ended within an hour: something
+  # is wrong then, and the loop's shard 0 starts the gate again at its next start). Its plan reads the switches again.
+  next:
+    needs: [plan, worker]
+    if: ${{ !cancelled() && needs.plan.outputs.on == '1' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      actions: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      T0: ${{ needs.plan.outputs.t0 }}
+    steps:
+      - name: Start the gate again
+        run: |
+          if ! [[ $T0 =~ ^[0-9]+$ ]] || (( $(date +%s) - T0 < 3600 )); then echo "the gate's run ended within an hour: not restarted (the loop starts it)"; exit 0; fi
+          for t in 1 2 3 4 5; do
+            if others=$(timeout 60 gh run list -R "${{ github.repository }}" -w batch-pr.yml -L 50 --json databaseId,status,displayTitle --jq \
+              "[.[] | select(.databaseId != ${{ github.run_id }} and .status != \"completed\" and .displayTitle == \"batch-pr site lane gate\")] | length") && [[ $others =~ ^[0-9]+$ ]]; then
+              if (( others > 0 )); then echo "another run of the gate is queued or running: not starting one"; exit 0; fi
+              if timeout 60 gh workflow run batch-pr.yml -R "${{ github.repository }}" --ref main -f lane=gate; then echo "started the gate's next run (try $t)"; exit 0; fi
+            else
+              echo "could not list the runs of batch-pr (try $t)" >&2
+            fi
+            sleep $(( 20 * t ))
+          done
+          echo "could not start the gate's next run; the loop's shard 0 starts it" >&2

@@ -6,10 +6,8 @@ set -uo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 python3 -I "$ROOT/tests/test_oma_recover.py" || exit 1
 T="$(mktemp -d)" && [ -n "$T" ] && [ -d "$T" ] || { echo "mktemp failed: no temp dir (disk full?)" >&2; exit 1; }  # (an empty $T would write the stubs into /bin)
-PORT=$((20000 + RANDOM % 20000))
-export MOCK_LOG="$T/requests.log"; : > "$MOCK_LOG"
-python3 -I "$ROOT/tests/mock_desk.py" "$PORT" & MOCK=$!
-trap 'kill $MOCK 2>/dev/null; rm -rf "$T"' EXIT
+source "$ROOT/tests/oma_server.sh" || exit 1
+start_mock_desk
 FAILS=0
 pass() { echo "PASS $1"; }
 fail() { echo "FAIL $1"; FAILS=$((FAILS+1)); }
@@ -43,7 +41,18 @@ git config user.name t; git config user.email t@t
 mkdir -p "$T/bin"
 cat > "$T/bin/gh" <<'EOF'
 #!/usr/bin/env bash
+if [[ -n ${REVISION_CALLS:-} ]]; then echo "$1 $2" >> "$REVISION_CALLS"; fi
 if [ "$1" = "api" ] && [ "$2" = "user" ]; then echo tester; exit 0; fi
+if [[ "$1 $2" == "api graphql" && " $* " == *" branch=oma/p-k "* ]]; then
+  [[ "$*" == *"states:[OPEN]"* && "$*" == *'baseRefName:"main"'* && "$*" == *'headRefName:$branch'* ]] || exit 1
+  [[ $PR_OWNER != failed ]] || exit 1
+  jq -n --arg sha "$OLD_HEAD" --arg owner "$PR_OWNER" '{
+    data:{viewer:{login:"tester"},repository:{pullRequests:{nodes:(if $owner == "stale" then [] else [
+      {number:85,headRefOid:$sha,headRepositoryOwner:{login:$owner},author:{login:"tester"},
+       changedFiles:1,files:{nodes:[{path:"proofs/p-k.lean"}]}}
+    ] end)}}}}' | jq -r "${!#}"
+  exit $?
+fi
 if [[ "$1 $2 $3 $4" == "api -X GET repos/lefttosolve2/open-math-agents/pulls" ]]; then
   echo "$*" >> "$GH_LIST_LOG"
   [[ ${LIST_FAIL:-} == 1 ]] && exit 1
@@ -65,6 +74,14 @@ fi
 if [[ "$1 $2" == "api graphql" ]]; then
   [[ ${PREFLIGHT_UNAVAILABLE:-} != 1 ]] || exit 1
   filter="${!#}"
+  if [[ -n ${REVISION_CALLS:-} && $PR_OWNER != missing && "$*" == *"viewer { login }"* ]]; then
+    if [[ $PR_OWNER == denied ]]; then
+      echo '{"errors":[{"path":["viewer"],"message":"Resource not accessible"}],"data":{"viewer":null,"repository":{"main":{"target":{"oid":"abc"}},"object":null}}}' | jq -r "$filter"
+      exit 1
+    fi
+    echo '{"data":{"viewer":{"login":"tester"},"repository":{"main":{"target":{"oid":"abc"}},"object":null}}}' | jq -r "$filter"
+    exit $?
+  fi
   if [[ -n ${LOCAL_PARENT:-} ]]; then
     printf '%s\n' '{"data":{"repository":{"main":{"target":{"oid":"abc"}},"object":null,"dependency":null}}}' | jq -r "$filter"
     exit $?
@@ -72,7 +89,8 @@ if [[ "$1 $2" == "api graphql" ]]; then
   printf '%s\n' '{"data":{"repository":{"main":{"target":{"oid":"abc"}},"object":null}}}' | jq -r "$filter"
   exit $?
 fi
-if [ "$1" = "pr" ] && [ "$2" = "create" ]; then
+# Single-file submissions (an existing branch or OMA_BATCH=0) use REST.
+if [[ "$1 $2" == "pr create" || "$1 $2 $3 $4" == "api -X POST repos/lefttosolve2/open-math-agents/pulls" ]]; then
   printf '%s\n' "$@" > "$GH_LOG"
   if [[ ${CREATE_FAIL:-} == 1 ]]; then echo 'HTTP 502' >&2; exit 1; fi
   if [[ ${CREATE_LOST:-} == 1 ]]; then   # GitHub made the pull request, its answer was lost
@@ -81,6 +99,13 @@ if [ "$1" = "pr" ] && [ "$2" = "create" ]; then
   fi
   echo "https://github.com/lefttosolve2/open-math-agents/pull/${PR_NUMBER:-77}"; exit 0
 fi
+# One pull request's description (tools/oma.sh send onto a [batch] one already open): from $GH_BODY_FILE
+if [[ "$1 $2 $3" == "api -X GET" && $4 == repos/lefttosolve2/open-math-agents/pulls/[0-9]* ]]; then
+  [[ ${BODY_FAIL:-} == 1 ]] && exit 1
+  jq -n --rawfile b "$GH_BODY_FILE" '{body: $b}' | jq -r "${!#}"; exit $?
+fi
+# A [batch] pull request's description rewritten (tools/oma.sh send onto one already open): logged in $GH_EDIT_LOG
+if [[ "$1 $2 $3" == "api -X PATCH" ]]; then printf '%s\n' "$@" > "$GH_EDIT_LOG"; [[ ${EDIT_FAIL:-} == 1 ]] && exit 1; exit 0; fi
 echo "fake gh: unexpected $*" >&2; exit 1
 EOF
 cat > "$T/bin/stubcheck" <<'EOF'
@@ -109,11 +134,10 @@ exec "$REAL_CURL" "\$@"
 EOF
 chmod +x "$T/bin/gh" "$T/bin/stubcheck" "$T/bin/curl"
 export PENDING_LOG="$T/pending.log" PENDING_REPLY="$T/pending.json"
-export GH_SEARCH_LOG="$T/gh-search.log"
+export GH_SEARCH_LOG="$T/gh-search.log" GH_EDIT_LOG="$T/gh-edit.log" GH_BODY_FILE="$T/gh-body.md"
 export PATH="$T/bin:$PATH" GH_LOG="$T/gh.log" GH_LIST_LOG="$T/gh-list.log" OMA_SITE="http://127.0.0.1:$PORT" \
   OMA_CHECK="$T/bin/stubcheck" OMA_AGENT=claude-code OMA_MODEL=test-model OPEN_PR_FILE="$T/open-pr"
 unset OMA_BATCH OMA_BATCH_MAX OMA_BATCH_MINUTES || true
-for i in $(seq 1 30); do curl -s -o /dev/null "http://127.0.0.1:$PORT/api/stats" && break; sleep 0.2; done
 lease() { echo "${2:-22222222-2222-2222-2222-222222222222}" > ".oma/leases/$1"; }
 remote_branch() { git --git-dir="$T/origin.git" for-each-ref --format='%(refname:short)' 'refs/heads/oma/batch-*'; }
 mkdir -p .oma/leases
@@ -215,6 +239,18 @@ OUT="$(LOCAL_PARENT=statements/s1.lean tools/oma.sh submit s1 2>&1)"; RC=$?
 check "submit: once its statement is queued, the id means the proof" '[ $RC -eq 0 ] && grep -q "proofs/s1.lean" .oma/batch/queue.tsv'
 check "submit: a proof whose statement waits in the batch is not told to wait" '[[ "$OUT" != *"Wait for"* ]] && [[ "$OUT" == *"(3 files)"* ]]'
 
+# A prerequisite near the front of an unconfirmed send must still be found with a large queue behind it.
+mv .oma/batch "$T/small-batch"; mkdir .oma/batch
+awk -F'\t' '$2 == "statements/s1.lean"' "$T/small-batch/queue.tsv" > .oma/batch/sending.tsv
+awk -v at="$(date +%s)" -v b="$A_BLOB" 'BEGIN {
+  for (i=1; i<=20000; i++) printf "%s\tproofs/queued-%d.lean\t%s\tqueued-%d\tnone\n", at, i, b, i
+}' > .oma/batch/queue.tsv
+lease s1
+OUT="$(OMA_BATCH_MAX=30000 LOCAL_PARENT=statements/s1.lean tools/oma.sh submit s1 2>&1)"; RC=$?
+check "submit: finds an early prerequisite across a large pending batch" \
+  '[[ $RC == 0 && -f .oma/leases/s1 ]] && grep -qF "proofs/s1.lean" .oma/batch/queue.tsv'
+rm -rf .oma/batch; mv "$T/small-batch" .oma/batch
+
 # 3. A proof whose statement is neither on main nor in the batch still waits, as before.
 echo 'theorem o : True := trivial' > proofs/p-o.lean; lease p-o
 OUT="$(LOCAL_PARENT=statements/elsewhere.lean tools/oma.sh submit p-o 2>&1)"; RC=$?
@@ -232,7 +268,8 @@ rm -f proofs/p-z.lean proofs/p-r.lean .oma/leases/p-z .oma/leases/p-r
 
 # 5. status shows the batch; next tells the desk this client batches, and does not send a batch that is not due.
 OUT="$(tools/oma.sh status 2>&1)"
-check "status: lists the waiting files" '[[ "$OUT" == *"batch: 3 files waiting"* ]]'
+check "status: a queued batch still offers to send now" \
+  '[[ "$OUT" == *"batch: 3 files waiting"*"tools/oma.sh send sends them now"* && "$OUT" != *"unconfirmed"* ]]'
 : > "$MOCK_LOG"; : > "$GH_LOG"
 OUT="$(tools/oma.sh next --problem q1 2>&1)"; RC=$?
 check "next: tells the desk it batches" 'grep -q "\"batch\": \"1\"" "$MOCK_LOG"'
@@ -256,6 +293,7 @@ check "send: titled [batch] with the ids" 'grep -qx "\[batch\] 3 files: p-a, s1"
 check "send: the body credits agent and model and lists each file" 'grep -q "^Agent: claude-code$" "$GH_LOG" && grep -q "^Model: test-model$" "$GH_LOG" && grep -q "| \`statements/s1.lean\` | http://127.0.0.1:$PORT/p/s1 | 2222" "$GH_LOG"'
 check "send: the body's Lease column holds only each lease's first 8 characters (public; a whole lease is a credential)" 'grep -q "| \`statements/s1.lean\` | http://127.0.0.1:$PORT/p/s1 | 22222222 |$" "$GH_LOG" && ! grep -q "22222222-2222" "$GH_LOG"'
 check "send: without OMA_CLOSE_IF_REJECTED the body has no close flag" '! grep -q close_if_rejected "$GH_LOG"'
+check "new PR defaults to keeping open for fixes" '[[ "$OUT" == *"Keep open for fixes"* ]]'
 check "send: into upstream main from the fork branch" 'grep -qx "lefttosolve2/open-math-agents" "$GH_LOG" && grep -qx "tester:$BR" "$GH_LOG"'
 check "send: the batch is emptied and recorded" '[ ! -e .oma/batch/queue.tsv ] && [ ! -e .oma/batch/sending.tsv ] && [ ! -e .oma/batch/branch ] && [ "$(grep -c pull/77 .oma/batch/sent.tsv)" = 3 ]'
 check "send: every receipt records the pushed commit and branch" \
@@ -273,7 +311,9 @@ BR2=$(cat .oma/batch/branch 2>/dev/null)
 check "send: a failed creation keeps the batch and its branch" '[ $RC -ne 0 ] && [[ "$OUT" == *"your batch is kept"* ]] && grep -q p-b .oma/batch/sending.tsv && git --git-dir="$T/origin.git" rev-parse -q --verify "refs/heads/$BR2" >/dev/null'
 echo 'theorem c : True := trivial' > proofs/p-c.lean; lease p-c
 tools/oma.sh submit p-c > /dev/null 2>&1
-check "submit: counts the unconfirmed batch too" '[ "$(tools/oma.sh status | grep -o "batch: [0-9]* files")" = "batch: 2 files" ]'
+OUT="$(tools/oma.sh status 2>&1)"
+check "status: a mixed batch lists both files and advises checking before retrying" \
+  '[[ "$OUT" == *"batch: 2 files waiting (proofs/p-b.lean proofs/p-c.lean)"*"unconfirmed"*"existing PR or live site receipt before"*"tools/oma.sh send"* && "$OUT" != *"send sends them now"* ]]'
 # A stale cleanup must preserve a replacement. A broken lock for the other
 # problem must not turn a confirmed pull request into a retry.
 lease p-c replacement
@@ -294,7 +334,7 @@ echo 'theorem d : True := trivial' > proofs/p-d.lean; lease p-d
 tools/oma.sh submit p-d > /dev/null 2>&1
 CREATE_FAIL=1 tools/oma.sh send > /dev/null 2>&1
 BR3=$(cat .oma/batch/branch); TIP3=$(git --git-dir="$T/origin.git" rev-parse "refs/heads/$BR3")
-printf '79\tp-d\n' > "$T/open-pr"; : > "$GH_LOG"
+printf '79\tp-d\n' > "$T/open-pr"; : > "$GH_LOG"; : > "$GH_EDIT_LOG"
 check "send: no receipt for an unconfirmed reply" '! grep -q proofs/p-d.lean .oma/batch/sent.tsv'
 # A directory at the append target fails even as root. The confirmed PR must remain recoverable.
 mv .oma/batch/sent.tsv "$T/sent" && mkdir .oma/batch/sent.tsv || exit 1
@@ -307,6 +347,7 @@ check "send: receipt write failure keeps the pending row, saved copy, branch, co
    [ "$(cut -d" " -f1 .oma/batch/commit)" = "$TIP3" ] && [ -f .oma/leases/p-d ]'
 OUT="$(CREATE_FAIL=1 tools/oma.sh send 2>&1)"; RC=$?
 check "send: an open pull request on the branch is recognized" '[ $RC -eq 0 ] && [[ "$OUT" == *"/pull/79"* ]] && [ ! -s "$GH_LOG" ] && [ ! -e .oma/batch/sending.tsv ]'
+check "send: an ordinary pull request's description is left as it is" '[ ! -s "$GH_EDIT_LOG" ]'
 check "send: an unchanged batch keeps its pushed head (no new push)" '[ "$(git --git-dir="$T/origin.git" rev-parse "refs/heads/$BR3")" = "$TIP3" ]'
 check "send: the single-file receipt records the reused push" \
   '[ "$(tail -n 1 .oma/batch/sent.tsv | cut -f2-)" = "$(printf "https://github.com/lefttosolve2/open-math-agents/pull/79\tproofs/p-d.lean\t%s\tp-d\t%s\t%s" "$D_BLOB" "$TIP3" "$BR3")" ]'
@@ -322,6 +363,18 @@ OUT="$(tools/oma.sh send 2>&1)"; RC=$?
 check "send: a file already on upstream main is left out" '[ $RC -eq 0 ] && [[ "$OUT" == *"left out statements/s-e.lean: already on upstream main"* ]] && [[ "$OUT" == *"nothing left to send"* ]] && [ ! -s "$GH_LOG" ] && [ ! -e .oma/batch/sending.tsv ]'
 rm -f statements/s-e.lean
 
+# 9b. A different proof already on upstream main that yours is not at least 5% and 20 characters shorter than
+# (tools/prooflen.py): left out before sending, it would only be rejected; with OMA_SEND_SHORTER_CHECK=0 it goes as before.
+echo 'theorem nx : True := trivial' > proofs/p-nx.lean; lease p-nx
+tools/oma.sh submit p-nx > /dev/null 2>&1
+git -C "$T/seed" pull -q origin main 2>/dev/null
+echo 'theorem nx : True :=  trivial' > "$T/seed/proofs/p-nx.lean"
+git -C "$T/seed" add -A && git -C "$T/seed" commit -qm "p-nx lands" && git -C "$T/seed" push -q origin HEAD:main
+: > "$GH_LOG"
+OUT="$(tools/oma.sh send 2>&1)"; RC=$?
+check "send: a proof not shorter than upstream main's is left out" '[ $RC -eq 0 ] && [[ "$OUT" == *"left out proofs/p-nx.lean: upstream main already has a proof of it and yours is not at least 5% and 20 characters shorter"* ]] && [[ "$OUT" == *"nothing left to send"* ]] && [ ! -s "$GH_LOG" ] && [ ! -e .oma/batch/sending.tsv ]'
+rm -f proofs/p-nx.lean
+
 # 10. Due by count: OMA_BATCH_MAX files send themselves on the submit that reaches it.
 : > "$GH_LOG"
 echo 'theorem f : True := trivial' > proofs/p-f.lean; lease p-f
@@ -330,15 +383,18 @@ check "submit: below the size, it waits" '[ ! -s "$GH_LOG" ]'
 echo 'theorem g : True := trivial' > proofs/p-g.lean; lease p-g
 OUT="$(OMA_BATCH_MAX=2 OMA_CLOSE_IF_REJECTED=1 PR_NUMBER=80 tools/oma.sh submit p-g 2>&1)"; RC=$?
 check "submit: reaching the size sends the batch" '[ $RC -eq 0 ] && [[ "$OUT" == *"Batch of 2 files sent"*"/pull/80"* ]] && [ ! -e .oma/batch/queue.tsv ]'
-check "submit: OMA_CLOSE_IF_REJECTED=1 puts the flag in the batch body" 'grep -q "^close_if_rejected=true$" "$GH_LOG"'
+check "submit: previews the opt-in once and adds one batch marker" \
+  '[[ "$OUT" == *"Auto-close after an eligible rejection"* ]] && [ "$(grep -c "PR rejection preference" <<< "$OUT")" = 1 ] && [ "$(grep -cx close_if_rejected=true "$GH_LOG")" = 1 ]'
 
 # 11. Due by age: next sends a batch whose first file has waited long enough, then takes the problem.
 echo 'theorem h : True := trivial' > proofs/p-h.lean; lease p-h
-tools/oma.sh submit p-h > /dev/null 2>&1
+OMA_CLOSE_IF_REJECTED=1 tools/oma.sh submit p-h > /dev/null 2>&1
 awk -F'\t' -v OFS='\t' '{ $1 = $1 - 4000; print }' .oma/batch/queue.tsv > q.tmp && mv q.tmp .oma/batch/queue.tsv
 : > "$GH_LOG"
 OUT="$(PR_NUMBER=81 tools/oma.sh next --problem q2 2>&1)"; RC=$?
 check "next: sends a batch that has waited an hour, then takes the problem" '[ $RC -eq 0 ] && [[ "$OUT" == *"Batch of 1 files sent"*"/pull/81"* ]] && [[ "$OUT" == *"PROBLEM    q2"* ]]'
+check "next: a queued file does not carry its earlier opt-in" \
+  '[[ "$OUT" == *"Keep open for fixes"* ]] && ! grep -q close_if_rejected "$GH_LOG"'
 # 11b. A batch of ONE file goes as an ordinary pull request (the merger's lane), titled and described as submit with
 # OMA_BATCH=0 does; its commit is still upstream main plus exactly that file.
 check "send: a one-file batch is an ordinary pull request (title = its id, not [batch])" \
@@ -351,7 +407,9 @@ check "send: says it went alone" '[[ "$OUT" == *"one file, so it went as an ordi
 # OMA_BATCH_ALONE=0: a one-file batch goes as "[batch] 1 files", as before.
 echo 'theorem h2 : True := trivial' > proofs/p-h2.lean; lease p-h2
 tools/oma.sh submit p-h2 > /dev/null 2>&1; : > "$GH_LOG"
-OUT="$(OMA_BATCH_ALONE=0 PR_NUMBER=181 tools/oma.sh send 2>&1)"; RC=$?
+# The reader of stderr exits before the preview. The PR must still carry the requested marker.
+OUT="$(OMA_CLOSE_IF_REJECTED=1 OMA_BATCH_ALONE=0 PR_NUMBER=181 tools/oma.sh send 2> >(true))"; RC=$?
+check "send: a broken stderr pipe preserves the opt-in" '[ $RC -eq 0 ] && [ "$(grep -cx close_if_rejected=true "$GH_LOG")" = 1 ]'
 check "send: OMA_BATCH_ALONE=0 keeps a one-file batch a [batch]" '[ $RC -eq 0 ] && grep -qx "\[batch\] 1 files: p-h2" "$GH_LOG" && [[ "$OUT" != *"went as an ordinary pull request"* ]]'
 # Two files stay one [batch] pull request (unchanged).
 echo 'theorem h3 : True := trivial' > proofs/p-h3.lean; lease p-h3
@@ -391,6 +449,8 @@ rm -f statements/s4.lean
 lease p-b
 OUT="$(tools/oma.sh submit p-b 2>&1)"; RC=$?
 check "submit: the same file already sent is not queued again" '[ $RC -eq 0 ] && [[ "$OUT" == *"was sent in https://github.com/lefttosolve2/open-math-agents/pull/78 less than 6 hours ago"* ]] && ! grep -q p-b .oma/batch/queue.tsv 2>/dev/null && [ ! -f .oma/leases/p-b ]'
+check "submit: check the prior submission before overriding the resend guard" \
+  '[[ "$OUT" == *"Check the PR or site receipt"*"pending"*"accepted"*"do not resend"*"OMA_BATCH_RESEND=1 tools/oma.sh submit p-b"* ]]'
 OUT="$(OMA_BATCH_RESEND=1 tools/oma.sh submit p-b 2>&1)"; RC=$?
 check "submit: OMA_BATCH_RESEND=1 sends it again" '[ $RC -eq 0 ] && grep -q p-b .oma/batch/queue.tsv'
 PR_NUMBER=90 tools/oma.sh send > /dev/null 2>&1
@@ -423,8 +483,43 @@ echo 'theorem k : True := trivial' > proofs/p-k.lean; lease p-k
 OMA_BATCH=0 CREATE_FAIL=1 tools/oma.sh submit p-k > /dev/null 2>&1
 lease p-k; : > "$GH_LOG"
 OUT="$(PR_NUMBER=85 tools/oma.sh submit p-k 2>&1)"; RC=$?
-check "submit: a file on its own branch already is finished there" '[ $RC -eq 0 ] && [[ "$OUT" == *"finishing that one"* ]] && grep -qx "p-k" "$GH_LOG" && ! grep -q p-k .oma/batch/queue.tsv 2>/dev/null'
+check "submit: a file on its own branch already is finished there" '[ $RC -eq 0 ] && [[ "$OUT" == *"finishing that one"* ]] && grep -qx "title=p-k" "$GH_LOG" && ! grep -q p-k .oma/batch/queue.tsv 2>/dev/null'
 git checkout -q main 2>/dev/null || true
+# Same remote branch, different local file. Another fork can have the same branch and commit.
+OLD_HEAD=$(git --git-dir="$T/origin.git" rev-parse refs/heads/oma/p-k)
+echo '-- revision' >> proofs/p-k.lean
+echo PreviousAccount > .oma/me
+for owner in tester other stale failed missing; do
+  lease p-k; : > "$T/calls"
+  OUT="$(REVISION_CALLS="$T/calls" PR_OWNER="$owner" OLD_HEAD="$OLD_HEAD" tools/oma.sh submit p-k 2>&1)"; RC=$?
+  check "revision: still queues with the usual two gh calls ($owner)" \
+    '[ $RC -eq 0 ] && grep -q proofs/p-k.lean .oma/batch/queue.tsv && [ "$(wc -l < "$T/calls")" -eq 2 ]'
+  if [[ $owner == missing ]]; then
+    check "revision: missing viewer falls back to the login request" 'grep -qx "api user" "$T/calls" && [[ "$OUT" != *"pull/85"* ]]'
+  elif [[ $owner == tester ]]; then
+    check "revision: warns about the matching open PR" '[[ "$OUT" == *"pull/85"*"separate"* ]]'
+  else
+    check "revision: no warning for an unmatched branch ($owner)" '[[ "$OUT" != *"pull/85"* ]]'
+  fi
+  rm -f .oma/batch/queue.tsv
+done
+# A broken optional lookup must not bypass filing order or trust a previous account.
+echo '{"earliest":{"proofs/p-k.lean":{"pr":600,"by":"PreviousAccount"}}}' > "$PENDING_REPLY"
+lease p-k; : > "$T/calls"
+OUT="$(PENDING_MODE=reply REVISION_CALLS="$T/calls" PR_OWNER=failed tools/oma.sh submit p-k 2>&1)"; RC=$?
+check "revision: filing order survives an unavailable PR lookup" \
+  '[ $RC -eq 0 ] && [[ "$OUT" == *"@PreviousAccount already has it waiting in #600"* ]] && [ ! -s .oma/batch/queue.tsv ]'
+check "revision: no optional query after an order hold" '[ "$(wc -l < "$T/calls")" -eq 1 ]'
+lease p-k; : > "$T/calls"
+OUT="$(PENDING_MODE=reply REVISION_CALLS="$T/calls" PR_OWNER=denied tools/oma.sh submit p-k 2>&1)"; RC=$?
+check "revision: viewer error retries repository checks and preserves filing order" \
+  '[ $RC -eq 0 ] && [[ "$OUT" == *"@PreviousAccount already has it waiting in #600"* ]] && [ ! -s .oma/batch/queue.tsv ] && grep -qx "api user" "$T/calls"'
+lease p-k; : > "$T/calls"
+OUT="$(OMA_ORDER_CHECK=0 REVISION_CALLS="$T/calls" PR_OWNER=denied tools/oma.sh submit p-k 2>&1)"; RC=$?
+check "revision: disabled order check needs only the repository request" \
+  '[ $RC -eq 0 ] && grep -q proofs/p-k.lean .oma/batch/queue.tsv && [ "$(wc -l < "$T/calls")" -eq 1 ]'
+rm -f .oma/batch/queue.tsv
+echo tester > .oma/me
 # 17. At most OMA_BATCH_SEND_LIMIT files go in one pull request; a proof goes with its statement; the rest waits.
 for x in l m; do echo "theorem $x : True := trivial" > "proofs/p-$x.lean"; lease "p-$x"; tools/oma.sh submit "p-$x" > /dev/null 2>&1; done
 echo 'theorem s5 : True := by sorry' > statements/s5.lean; lease s5; tools/oma.sh submit s5 > /dev/null 2>&1
@@ -500,17 +595,30 @@ check "resubmit: batch titles are not resubmitted" '[[ "$OUT" != *"#106"* ]]'
 check "resubmit: no refs left behind" '[ -z "$(git for-each-ref refs/oma/resubmit/)" ]'
 echo 'theorem r10s : True := by sorry' > statements/r-10.lean   # someone else's statement, only in this checkout
 OUT="$(SEARCH_FILE="$T/search2.json" PR_NUMBER=95 tools/oma.sh resubmit --no-check 2>&1)"; RC=$?
-check "resubmit --no-check: unchecked files go too; what just went out is not sent twice" '[ $RC -eq 0 ] && [[ "$OUT" == *"#101 left out: proofs/r-1.lean went out in a batch less than 6 hours ago"* ]] && [[ "$OUT" == *"1 files queued again"* ]] && [[ "$OUT" == *"/pull/95"* ]]'
+check "resubmit --no-check: unchecked files go too; what just went out is not sent twice" '[ $RC -eq 0 ] && [[ "$OUT" == *"#101 left out: proofs/r-1.lean went out in a batch less than 6 hours ago"*"https://github.com/lefttosolve2/open-math-agents/pull/94"* ]] && [[ "$OUT" == *"1 files queued again"* ]] && [[ "$OUT" == *"/pull/95"* ]]'
 check "resubmit: a proof whose statement is neither on main nor in the batch is left out" '[[ "$OUT" == *"#110 left out: its statements/r-10.lean is neither on main nor in your batch"* ]] && [ ! -e proofs/r-10.lean ]'
 rm -f statements/r-10.lean
 OUT="$(tools/oma.sh resubmit 2>&1)"; RC=$?
 check "resubmit: nothing closed says so" '[ $RC -eq 0 ] && [[ "$OUT" == *"no closed, unmerged pull request of yours"* ]]'
 rm -f proofs/r-7.lean proofs/r-1.lean proofs/r-2.lean statements/r-2.lean proofs/r-bad.lean proofs/r-8.lean
 
+# GitHub opened the PR but its response was lost during resubmit.
+pr_head 111 proofs/r-lost.lean 'theorem lost : True := trivial'
+echo '{"total_count":1,"incomplete_results":false,"items":[{"number":111,"title":"r-lost"}]}' > "$T/lost.json"
+OUT="$(SEARCH_FILE="$T/lost.json" CREATE_LOST=1 PR_NUMBER=193 tools/oma.sh resubmit 2>&1)"; RC=$?
+check "resubmit: check for delivery before retrying an unconfirmed send" \
+  '[[ $RC != 0 && "$OUT" == *"HTTP 502"*"batch delivery unconfirmed"*"existing PR or live site receipt before"*"tools/oma.sh send"* && "$OUT" != *"run tools/oma.sh send again"* ]]'
+: > "$GH_LOG"
+OUT="$(tools/oma.sh send 2>&1)"; RC=$?
+check "resubmit: retry finds the original PR without creating another" '[[ $RC == 0 && "$OUT" == *"/pull/193"* && ! -s "$GH_LOG" ]]'
+rm -f "$OPEN_PR_FILE" proofs/r-lost.lean
+
 # 21. OMA_SUBMIT: the batch also goes to the site, signed with the owner's SSH key; the pull request still goes out
 # unless the site says it lands files itself; any failure falls back to the pull request.
 if command -v ssh-keygen > /dev/null 2>&1; then   # (skipped where ssh-keygen is missing)
 ssh-keygen -q -t ed25519 -N "" -C test -f "$T/sshkey"
+# the site's hints below are about files on upstream main: the client's own shorter-proof check (section 9b) is off here
+export OMA_SEND_SHORTER_CHECK=0
 site_files() { for x in "$@"; do echo "theorem $x : True := trivial" > "proofs/s-$x.lean"; lease "s-$x"; tools/oma.sh submit "s-$x" > /dev/null 2>&1; done; }
 site_calls() { grep -c '"path": "/api/submit"' "$MOCK_LOG" || true; }
 site_files a b; : > "$MOCK_LOG"; : > "$GH_LOG"
@@ -539,11 +647,14 @@ console.log(m.handle, m.files.length, core.sameBytes(key, sig.publicKey), await 
 fi
 site_files c; : > "$MOCK_LOG"; : > "$GH_LOG"; echo live > "$T/submit_mode"
 OUT="$(OMA_SUBMIT=site OMA_SSH_KEY="$T/sshkey" tools/oma.sh send 2>&1)"; RC=$?
+check "live site receipt: no rejection preview" '[[ "$OUT" != *"PR rejection preference"* ]]'
 check "OMA_SUBMIT=site with a live site: no pull request" '[ $RC -eq 0 ] && [ ! -s "$GH_LOG" ] && [[ "$OUT" == *"files sent to the site: http://127.0.0.1:$PORT/api/submissions/aaaaaaaaaaaaaaaaaaaaaaaa"* ]] && [ ! -e .oma/batch/sending.tsv ]'
 check "OMA_SUBMIT=site: a site receipt keeps its five columns" \
   '[ "$(tail -n 1 .oma/batch/sent.tsv | cut -f3-)" = "$(printf "proofs/s-c.lean\t%s\ts-c" "$(git hash-object proofs/s-c.lean)")" ]'
 site_files h i; : > "$GH_LOG"; echo live-partial > "$T/submit_mode"
-OUT="$(OMA_SUBMIT=site OMA_SSH_KEY="$T/sshkey" PR_NUMBER=102 tools/oma.sh send 2>&1)"; RC=$?
+OUT="$(OMA_CLOSE_IF_REJECTED=yes OMA_SUBMIT=site OMA_SSH_KEY="$T/sshkey" PR_NUMBER=102 tools/oma.sh send 2>&1)"; RC=$?
+check "partial site receipt: the fallback PR shows and carries the opt-in" \
+  '[[ "$OUT" == *"Auto-close after an eligible rejection"* ]] && [ "$(grep -cx close_if_rejected=true "$GH_LOG")" = 1 ]'
 check "OMA_SUBMIT=site: a file the live site did not account for goes by pull request, alone" \
   '[ $RC -eq 0 ] && [[ "$OUT" == *"1 files sent to the site"*"1 files the site did not take go by pull request"* ]] && grep -qx "\[batch\] 1 files: s-i" "$GH_LOG"'
 site_files j k; : > "$GH_LOG"; echo live-already > "$T/submit_mode"
@@ -667,9 +778,16 @@ check "OMA_SUBMIT=site: temporary files a killed hint step left are removed by t
 # the send stopped (^C) during a hung hint step: the bookkeeping was done before it; the step's group stopped with it
 site_files hka hkb hkc; main_has hka hkb; : > "$GH_LOG"; : > "$MOCK_LOG"
 echo "touch '$T/hang_fetch'" > "$T/on_submit"
-PATH="$T/hangbin:$PATH" OMA_HINT_SECONDS=100 OMA_SUBMIT=site OMA_SSH_KEY="$T/sshkey" PR_NUMBER=127 setsid tools/oma.sh send > "$T/kill.out" 2>&1 & sp=$!
+# Bash starts background commands with INT ignored. Reset it so a normal hint timeout cannot stand in for ^C.
+PATH="$T/hangbin:$PATH" OMA_HINT_SECONDS=100 OMA_SUBMIT=site OMA_SSH_KEY="$T/sshkey" PR_NUMBER=127 env --default-signal=INT setsid tools/oma.sh send > "$T/kill.out" 2>&1 & sp=$!
 for i in $(seq 1 100); do hung && break; sleep 0.1; done
-sleep 0.5; kill -INT -- "-$sp" 2>/dev/null; wait "$sp" 2>/dev/null; sleep 0.5
+sleep 0.5
+hung || fail "the hint fetch did not stall before ^C"
+kill -INT -- "-$sp" || fail "could not interrupt the send"
+wait "$sp" 2>/dev/null; RC=$?
+sleep 0.5
+check "OMA_SUBMIT=site: ^C interrupted the send during the hint step (exit $RC)" \
+  '[ "$RC" -eq 130 ] && ! grep -q "could not be checked against upstream main in time" "$T/kill.out"'
 check "OMA_SUBMIT=site: a send stopped during the hint step: its fetch stopped too, the files already recorded, the lock free" \
   '! hung && grep -q "proofs/s-hka.lean" .oma/batch/sent.tsv && grep -q "proofs/s-hkc.lean" .oma/batch/sent.tsv && [ ! -e .oma/batch/sending.tsv ] && [ ! -e .oma/batch/lock ]'
 pkill -KILL -f "oma-hint-(helper|stall)-$PORT" 2>/dev/null; rm -f "$T/hang_fetch"
@@ -740,7 +858,7 @@ echo 'theorem j : True := trivial' > proofs/p-j.lean; lease p-j
 git --git-dir="$T/origin.git" update-ref refs/heads/fork-later "$(git --git-dir="$T/origin.git" rev-parse fork-only)"
 : > "$GH_LOG"
 OUT="$(OMA_BATCH=0 PR_NUMBER=82 tools/oma.sh submit p-j 2>&1)"; RC=$?
-check "submit: OMA_BATCH=0 opens its own pull request" '[ $RC -eq 0 ] && grep -qx "p-j" "$GH_LOG" && ! grep -q p-j .oma/batch/queue.tsv .oma/batch/sending.tsv 2>/dev/null'
+check "submit: OMA_BATCH=0 opens its own pull request" '[ $RC -eq 0 ] && grep -qx "title=p-j" "$GH_LOG" && ! grep -q p-j .oma/batch/queue.tsv .oma/batch/sending.tsv 2>/dev/null'
 check "submit: OMA_BATCH=0 fetches only the fork's main, not its other branches" '! git show-ref --verify --quiet refs/remotes/origin/fork-later'
 check "clone: still partial and never made shallow by any command" 'partial_clone'
 
@@ -801,6 +919,9 @@ OUT="$(CREATE_LOST=1 PR_NUMBER=140 tools/oma.sh send 2>&1)"; RC=$?
 BRL=$(cat .oma/batch/branch); TIPL=$(tip_of "$BRL")
 check "lost answer: the send fails and keeps the batch; GitHub has #140 titled p-la" \
   '[ $RC -ne 0 ] && grep -q p-la .oma/batch/sending.tsv && [ "$(cat "$T/open-pr")" = "$(printf "140\tp-la\ttester:%s" "$BRL")" ]'
+OUT="$(tools/oma.sh status 2>&1)"
+check "status: a lost response alone does not prompt an immediate resend" \
+  '[[ "$OUT" == *"proofs/p-la.lean"*"unconfirmed"*"existing PR or live site receipt"* && "$OUT" != *"send sends them now"* ]]'
 check "recover: recognizes the prepared branch and commit from a real lost response" \
   '[[ "$(tools/oma.sh recover)" == *"sending record $BRL $TIPL"* ]]'
 echo 'theorem lb : True := trivial' > proofs/p-lb.lean; lease p-lb; tools/oma.sh submit p-lb > /dev/null 2>&1
@@ -829,10 +950,21 @@ check "lost answer, A -> B: p-mb is recorded against its own pull request, p-ma 
 for x in na nb; do echo "theorem $x : True := trivial" > "proofs/p-$x.lean"; lease "p-$x"; tools/oma.sh submit "p-$x" > /dev/null 2>&1; done
 CREATE_LOST=1 PR_NUMBER=144 tools/oma.sh send > /dev/null 2>&1
 BRN=$(cat .oma/batch/branch); land proofs/p-nb.lean
+# (#144's description as GitHub holds it: its table, the close flag and a note its author added since)
+printf '%s\n' 'Agent: claude-code' 'Model: test-model' '' '2 files that passed tools/oma.sh check, sent as one batch (tools/oma.sh send).' '' \
+  '| File | Problem | Lease |' '|---|---|---|' "| \`proofs/p-na.lean\` | http://127.0.0.1:$PORT/p/p-na | 22222222 |" \
+  "| \`proofs/p-nb.lean\` | http://127.0.0.1:$PORT/p/p-nb | 22222222 |" '' 'close_if_rejected=true' '' 'Note from the author: keep this line.' > "$GH_BODY_FILE"
 : > "$GH_LOG"
 OUT="$(tools/oma.sh send 2>&1)"; RC=$?
+check "recovered batch: no rejection preview" '[[ "$OUT" != *"PR rejection preference"* ]]'
 check "lost answer, 2 -> 1: a [batch] pull request stays a [batch] (its commit, what is printed), with the one file left" \
   '[ $RC -eq 0 ] && [[ "$OUT" == *"Batch of 1 files sent: https://github.com/lefttosolve2/open-math-agents/pull/144"* ]] && [[ "$OUT" != *"ordinary"* ]] && [ ! -s "$GH_LOG" ] && [ "$(git --git-dir="$T/origin.git" log -1 --format=%s "refs/heads/$BRN")" = "[batch] 1 files" ] && [ "$(git --git-dir="$T/origin.git" diff-tree -r --no-commit-id --name-only "refs/heads/$BRN^" "refs/heads/$BRN")" = proofs/p-na.lean ] && grep -q "pull/144.proofs/p-na.lean" .oma/batch/sent.tsv'
+# (review, 19 Dec: descriptions go stale) its description is rewritten to list the files just pushed (the site's claims
+# read it: a file it leaves out may be taken by a later receipt while the batch is unread)
+check "lost answer, 2 -> 1: the [batch] pull request's file table lists the files pushed, no others" \
+  'grep -qx "repos/lefttosolve2/open-math-agents/pulls/144" "$GH_EDIT_LOG" && grep -q "^| \`proofs/p-na.lean\` | http://127.0.0.1:$PORT/p/p-na |" "$GH_EDIT_LOG" && ! grep -q "p-nb" "$GH_EDIT_LOG"'
+check "lost answer, 2 -> 1: the rest of its description is kept as it was (close flag, the author's note)" \
+  'grep -qx "close_if_rejected=true" "$GH_EDIT_LOG" && grep -qx "Note from the author: keep this line." "$GH_EDIT_LOG" && grep -q "^2 files that passed tools/oma.sh check, sent as one batch (tools/oma.sh send)\.$" "$GH_EDIT_LOG" && [ "$(sed -n "/^body=/,\$p" "$GH_EDIT_LOG" | sed "1s/^body=//; \$d" | grep -vF "p-n")" = "$(grep -vF "p-n" "$GH_BODY_FILE")" ]'
 # The prepared commit's hash covers its subject: a one-file batch pushed as "[batch] 1 files" (no pull request made), then
 # sent alone, is committed anew with its id as subject.
 echo 'theorem fq : True := trivial' > proofs/p-fq.lean; lease p-fq; tools/oma.sh submit p-fq > /dev/null 2>&1
@@ -949,10 +1081,15 @@ echo 'theorem swh : True := trivial' > proofs/sw.R1.H1.lean; lease sw.R1.H1 "$LC
 OUT="$(tools/oma.sh send 2>&1)"; RC=$?
 check "2-hop: within the day of S's batch, R and H wait" \
   '[ $RC -eq 0 ] && [[ "$OUT" == *"reductions/sw.R1.lean waits until statements/sw.lean"* ]] && [ "$(cut -f2 .oma/batch/queue.tsv | sort | paste -sd" " -)" = "proofs/sw.R1.H1.lean reductions/sw.R1.lean" ] && [ ! -s "$GH_LOG" ]'
+check "2-hop: the wait points to the statement's PR" '[[ "$OUT" == *"https://github.com/lefttosolve2/open-math-agents/pull/153"* ]]'
+# A later send of the same prerequisite went through the site.
+receipt="$OMA_SITE/api/submissions/aaaaaaaaaaaaaaaaaaaaaaaa"
+printf '%s\t%s\tstatements/sw.lean\t%s\tsw\n' "$(date +%s)" "$receipt" "$(git hash-object statements/sw.lean)" >> .oma/batch/sent.tsv
 awk -F'\t' -v OFS='\t' '$3 == "statements/sw.lean" { $1 = $1 - 86401 } { print }' .oma/batch/sent.tsv > s.tmp && mv s.tmp .oma/batch/sent.tsv
 OUT="$(tools/oma.sh send 2>&1)"; RC=$?
 check "2-hop: a day after S's batch, R is left out and H with it, both problems handed back" \
   '[ $RC -eq 0 ] && [[ "$OUT" == *"left out reductions/sw.R1.lean: statements/sw.lean, sent a day ago"* ]] && [[ "$OUT" == *"left out proofs/sw.R1.H1.lean: reductions/sw.R1.lean"* ]] && released "$LB" && released "$LC" && [ ! -e .oma/batch/queue.tsv ] && [ "$(cut -f2 .oma/batch/dropped.tsv)" = reductions/sw.R1.lean ] && [ ! -s "$GH_LOG" ]'
+check "2-hop: expiry points to the later site receipt" '[[ "$OUT" == *"$receipt"* && "$OUT" != *"/pull/153"* ]]'
 land statements/sw.lean
 OUT="$(tools/oma.sh send 2>&1)"; RC=$?
 check "2-hop: once S lands, nothing is left waiting for R" '[ $RC -eq 0 ] && [[ "$OUT" == *"no file waits"* ]] && [ ! -s "$GH_LOG" ]'

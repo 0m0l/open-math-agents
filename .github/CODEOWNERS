@@ -1,0 +1,7 @@
+# Trust roots: only a maintainer commit may change them (docs/checking-boxes.md; tests/test_trust_root_paths.py).
+# tools/receipt_keys.json lists every checking box's PUBLIC receipt key; cloudflare.config.ts pins the same list in the
+# Worker (OMA_HZ1_RECEIPT_KEYS). The automated paths (merger, [batch], [site], publisher) never land these files.
+# With "Require review from Code Owners" on main's branch rule, a change here needs the owner's approval.
+/tools/receipt_keys.json   @GuillaumeBAUD-coder
+/cloudflare.config.ts      @GuillaumeBAUD-coder
+/.github/CODEOWNERS        @GuillaumeBAUD-coder

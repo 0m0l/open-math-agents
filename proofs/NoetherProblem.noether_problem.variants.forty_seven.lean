@@ -1,5 +1,20 @@
 import FormalConjectures.Wikipedia.NoetherProblem
 import Mathlib
+open Algebra renaming smul_def → 𝓌,ofId → 𝓶
+open Finset renaming sum_congr → 𝒞,mem_univ → 𝒢,sum_eq_single → 𝒩,mul_sum → 𝒬,sum_add_distrib → 𝒯,univ → 𝒰,sum_apply → 𝒳,mem_erase → 𝒴,prod_congr → 𝒶,range → 𝒹,sum_bij → 𝒾,sum_eq_zero → 𝓀,sum_mul → 𝓅,mul_prod_erase → 𝓉,cons_induction → 𝓊,union_subset → 𝓍,prod_mul_distrib → 𝓎,prod_cons → 𝓖,sum_comm → 𝓚,mem_image → 𝓥,sum_cons → 𝓦,prod_bij → 𝓧,Icc → 𝓫,mem_Icc → 𝓬,subset_univ → 𝓭,prod_subset → 𝓮,mem_union → 𝓲,prod_ne_zero_iff → 𝓵,sum_sub_distrib → 𝓸,sum_range_succ' → 𝓹,prod_pow → 𝓻,disjoint_right → 𝓽,le_sup → 𝔀,sum_union → 𝔎,sum_const → 𝔏,mem_range → 𝔐,subset_biUnion_of_mem → 𝔚,prod_inv_distrib → 𝔤,prod_eq_zero_iff → 𝔥,prod_div_distrib → 𝔦,dvd_prod_of_mem → 𝔧,prod_eq_single → 𝔫,disjoint_left → 𝔭,prod_union → 𝔴,prod_image → 𝔵,sum_product' → 𝖃,sum_neg_distrib → 𝖄,sum_fiberwise_of_maps_to → 𝖅,sum_eq_add → 𝖆,subset_union_right → 𝖇,subset_union_left → 𝖈,prod_eq_zero → 𝖉,prod_empty → 𝖊,prod_const → 𝖋,prod_comm → 𝖌,mem_image_of_mem → 𝖍,mem_filter → 𝖎,image → 𝖏,card_univ → 𝖐,card_range → 𝖑,card_image_le → 𝖒,card_empty → 𝖓,card_cons → 𝖔,add_sum_erase → 𝖕
+open Finset.Subset renaming trans → 𝓁
+open Fintype renaming linearIndependent_iff → 𝓒,sum_equiv → 𝓢,card → 𝔄,card_fin → 𝔉,prod_equiv → 𝔯,prod_option → 𝕴,ofInjective → 𝕵,ofFinite → 𝕶,ofEquiv → 𝕷,equivFin → 𝕸,card_fun → 𝕹,card_congr → 𝕺
+open Function renaming Injective → 𝒱,Surjective → 𝒲,RightInverse → 𝓷,LeftInverse → 𝓼,Bijective → 𝕳
+open Int renaming toNat_of_nonneg → 𝓐,mul_ediv_cancel' → 𝓘,castRingHom → 𝓜,cast_sub → 𝔑,cast_add → 𝔮,natAbs_ne_zero → 𝕀,natAbs_dvd → 𝕍,cast_zero → 𝕐,cast_mul → 𝕓,cast → 𝕨
+open Matrix renaming mul_apply → 𝔍,of_apply → 𝔗,of → 𝔣,trace_smul → 𝔲,smul_apply → 𝔳,trace_one → 𝔸,one_apply → 𝔹,trace → 𝕌,trace_mul_comm → 𝕼,diagonal_apply → 𝕽,diagonal → 𝕾,det_transpose → 𝕿,det_mul → 𝖀,det_diagonal → 𝖁,det_apply' → 𝖂
+open Multiset renaming induction → 𝓨,mem_cons_of_mem → 𝓱,mem_cons_self → 𝓴,mem_filter → 𝓾,prod_cons → 𝓿,dvd_prod → 𝔃,mem_map → 𝔅,Rel → 𝔜,count_eq_zero → 𝔡,count_zero → 𝔩,count_cons → 𝔪,prod_zero → 𝕪,prod_singleton → 𝕫,prod_add → 𝕬,mem_toFinset → 𝕭,mem_singleton → 𝕮,map_cons → 𝕯,filter_add_not → 𝕰,count_singleton → 𝕱,count_add → 𝕲
+open MvPolynomial renaming X → 𝒜,C → 𝒥,coeff → 𝒪,monomial_eq → 𝒵,rename → 𝒷,map → 𝒻,monomial → 𝒽,induction_on → 𝓃,X_ne_zero → 𝓆,coeff_monomial → 𝓇,aeval → 𝓈,isUnit_iff_eq_C_of_isReduced → 𝓏,vars_mul → 𝓑,as_sum → 𝓓,renameEquiv → 𝓔,coeff_zero → 𝓙,notMem_support_iff → 𝓛,aeval_X → 𝓣,coeff_sum → 𝓰,aeval_C → 𝓳,rename_rename → 𝔇,algebraMap_eq → 𝔈,map_rename → 𝔓,algHom_ext → 𝔔,rename_id → 𝔘,mapAlgHom → 𝔙,map_map → 𝔛,map_X → 𝔞,map_C → 𝔟,vars_add_subset → 𝕔,rename_X → 𝕕,rename_C → 𝕖,monomial_mul → 𝕗,mem_vars_iff_mem_support → 𝕘,mem_support_iff → 𝕙,map_injective → 𝕚,map_id → 𝕛,mapEquiv → 𝕜,coeff_map → 𝕝,coeff_X → 𝕞,coeff_C_mul → 𝕟,coeff_C → 𝕠,C_mul_monomial → 𝕡
+open Nat renaming card → 𝓋,card_congr → 𝓗,pos_of_ne_zero → 𝓠,div_add_mod → 𝓪,Prime → 𝔂,mod_lt → 𝔢,card_eq_fintype_card → 𝔨,add_sub_cancel' → 𝔷,totient_prime → 𝕃,mod_eq_of_lt → 𝕊,cast_zero → 𝕏,cast_add → 𝕒
+open Polynomial renaming cyclotomic → 𝒦,aeval → 𝓯,natDegree_cyclotomic → 𝔁,cyclotomic_prime → 𝔊,map_cyclotomic → 𝔒,map → 𝔱,dvd_iff_isRoot → 𝕣,cyclotomic_ne_zero → 𝕤,aeval_X → 𝕥,X → 𝕦,IsRoot → 𝕧
+open Polynomial.cyclotomic renaming irreducible_rat → 𝓩,monic → 𝓺
+open Set renaming range → 𝔬,mem_ofPred_eq → 𝕂,finite_range → 𝕆
+open ZMod renaming natCast_zmod_val → 𝒿,intCast_zmod_eq_zero_iff_dvd → 𝓂,val_natCast → 𝔖,val_lt → 𝔰,val_injective → 𝔶,card → 𝕁,val_mul → 𝕎,val_eq_zero → 𝖗
+
 
 /-!
 # Swan (1969) Counterexample to the Noether Problem (`n = 47`)
@@ -13,7 +28,7 @@ namespace OMA.Noether47
 section Part12
 open Polynomial
 
-private noncomputable abbrev Φ23 : ℤ[X] := Polynomial.cyclotomic 23 ℤ
+private noncomputable abbrev Φ23 : ℤ[X] := 𝒦                     23 ℤ
 
 /-- `Λ = ℤ[ζ_23] = ℤ[X] / (Φ_23(X))`. -/
 abbrev Λ : Type := AdjoinRoot Φ23
@@ -21,102 +36,102 @@ abbrev Λ : Type := AdjoinRoot Φ23
 /-- The primitive 23rd root of unity `ζ_23 ∈ Λ`. -/
 noncomputable def ζ23 : Λ := AdjoinRoot.root Φ23
 
-private lemma prime_23 : Nat.Prime 23 := by norm_num
-private lemma prime_47 : Nat.Prime 47 := by norm_num
+private lemma prime_23 : 𝔂         23 := by norm_num
+private lemma prime_47 : 𝔂         47 := by norm_num
 
-private instance : Fact (Nat.Prime 23) := ⟨prime_23⟩
+private instance : Fact (𝔂         23) := ⟨prime_23⟩
 
-private lemma Φ23_monic : Φ23.Monic := Polynomial.cyclotomic.monic 23 ℤ
+private lemma Φ23_monic : Φ23.Monic := 𝓺                           23 ℤ
 
 private lemma Φ23_natDegree : Φ23.natDegree = 22 := by
-  rw [Polynomial.natDegree_cyclotomic, Nat.totient_prime prime_23]
+  rw [𝔁                              , 𝕃                 prime_23]
 
-private lemma Φ23_eq_sum : Φ23 = ∑ i ∈ Finset.range 23, (X : ℤ[X]) ^ i :=
-  Polynomial.cyclotomic_prime ℤ 23
+private lemma Φ23_eq_sum : Φ23 = ∑ i ∈ 𝒹            23, (X : ℤ[X]) ^ i :=
+  𝔊                           ℤ 23
 
-private lemma sum_ζ23_eq_zero : ∑ i ∈ Finset.range 23, ζ23 ^ i = 0 := by
-  have h0 : Polynomial.eval₂ (Int.castRingHom Λ) ζ23 (∑ i ∈ Finset.range 23, (X : ℤ[X]) ^ i) = 0 := by
+private lemma sum_ζ23_eq_zero : ∑ i ∈ 𝒹            23, ζ23 ^ i = 0 := by
+  have h0 : Polynomial.eval₂ (𝓜               Λ) ζ23 (∑ i ∈ 𝒹            23, (X : ℤ[X]) ^ i) = 0 := by
     rw [← Φ23_eq_sum]
     exact AdjoinRoot.eval₂_root Φ23
   simpa [Polynomial.eval₂_finsetSum, Polynomial.eval₂_pow, Polynomial.eval₂_X] using h0
 
 private lemma ζ23_pow_23 : ζ23 ^ 23 = 1 := by
-  have h1 : (ζ23 - 1) * ∑ i ∈ Finset.range 23, ζ23 ^ i = ζ23 ^ 23 - 1 := by
+  have h1 : (ζ23 - 1) * ∑ i ∈ 𝒹            23, ζ23 ^ i = ζ23 ^ 23 - 1 := by
     have := geom_sum_mul ζ23 23
     linear_combination this
   rw [sum_ζ23_eq_zero, mul_zero] at h1
   exact sub_eq_zero.mp h1.symm
 
 private lemma ζ23_pow_mod (n : ℕ) : ζ23 ^ n = ζ23 ^ (n % 23) := by
-  conv_lhs => rw [← Nat.div_add_mod n 23]
+  conv_lhs => rw [← 𝓪               n 23]
   rw [pow_add, pow_mul, ζ23_pow_23, one_pow, one_mul]
 
 /-- The 23rd cyclotomic field over `ℚ`. -/
-private noncomputable abbrev E23 : Type := AdjoinRoot (Polynomial.cyclotomic 23 ℚ)
+private noncomputable abbrev E23 : Type := AdjoinRoot (𝒦                     23 ℚ)
 
-private instance : Fact (Irreducible (Polynomial.cyclotomic 23 ℚ)) :=
-  ⟨Polynomial.cyclotomic.irreducible_rat (by norm_num)⟩
+private instance : Fact (Irreducible (𝒦                     23 ℚ)) :=
+  ⟨𝓩                                     (by norm_num)⟩
 
 private noncomputable instance : Field E23 := AdjoinRoot.instField
 
 /-- Canonical ring homomorphism `Λ →+* E23`. -/
 private noncomputable def toE23 : Λ →+* E23 :=
-  AdjoinRoot.lift (Int.castRingHom E23) (AdjoinRoot.root (Polynomial.cyclotomic 23 ℚ)) (by
-    have hmap : Polynomial.map (Int.castRingHom E23) Φ23 =
-        Polynomial.map (algebraMap ℚ E23) (Polynomial.cyclotomic 23 ℚ) := by
-      rw [Polynomial.map_cyclotomic, Polynomial.map_cyclotomic]
+  AdjoinRoot.lift (𝓜               E23) (AdjoinRoot.root (𝒦                     23 ℚ)) (by
+    have hmap : 𝔱              (𝓜               E23) Φ23 =
+        𝔱              (algebraMap ℚ E23) (𝒦                     23 ℚ) := by
+      rw [𝔒                        , 𝔒                        ]
     rw [Polynomial.eval₂_eq_eval_map, hmap, ← Polynomial.eval₂_eq_eval_map]
     exact AdjoinRoot.eval₂_root _)
 
-private lemma toE23_injective : Function.Injective toE23 := by
+private lemma toE23_injective : 𝒱                  toE23 := by
   intro x y hxy
   let pbZ := AdjoinRoot.powerBasis' Φ23_monic
-  let pbQ := AdjoinRoot.powerBasis (Polynomial.cyclotomic.monic 23 ℚ).ne_zero
+  let pbQ := AdjoinRoot.powerBasis (𝓺                           23 ℚ).ne_zero
   have hdimZ : pbZ.dim = 22 := by
     change Φ23.natDegree = 22
     exact Φ23_natDegree
   have hdimQ : pbQ.dim = 22 := by
-    change (Polynomial.cyclotomic 23 ℚ).natDegree = 22
-    rw [Polynomial.natDegree_cyclotomic, Nat.totient_prime prime_23]
+    change (𝒦                     23 ℚ).natDegree = 22
+    rw [𝔁                              , 𝕃                 prime_23]
   have hsub : toE23 (x - y) = 0 := by rw [map_sub, hxy, sub_self]
   set z := x - y
   have hz : z = ∑ i : Fin pbZ.dim, (pbZ.basis.repr z i : Λ) * ζ23 ^ (i : ℕ) := by
     have h1 := (pbZ.basis.sum_repr z).symm
-    refine h1.trans (Finset.sum_congr rfl fun i _ => ?_)
+    refine h1.trans (𝒞                rfl fun i _ => ?_)
     rw [pbZ.basis_eq_pow, zsmul_eq_mul]
     rfl
   have hzE : toE23 z = ∑ i : Fin pbZ.dim, ((pbZ.basis.repr z i : ℤ) : ℚ) •
-      (AdjoinRoot.root (Polynomial.cyclotomic 23 ℚ)) ^ (i : ℕ) := by
+      (AdjoinRoot.root (𝒦                     23 ℚ)) ^ (i : ℕ) := by
     conv_lhs => rw [hz]
     rw [map_sum]
-    refine Finset.sum_congr rfl fun i _ => ?_
+    refine 𝒞                rfl fun i _ => ?_
     rw [map_mul, map_pow]
     have h1 : toE23 (pbZ.basis.repr z i : Λ) = algebraMap ℚ E23 (pbZ.basis.repr z i : ℚ) := by
       simp [toE23]
-    have h2 : toE23 ζ23 = AdjoinRoot.root (Polynomial.cyclotomic 23 ℚ) := by
+    have h2 : toE23 ζ23 = AdjoinRoot.root (𝒦                     23 ℚ) := by
       simp [toE23, ζ23]
-    rw [h1, h2, Algebra.smul_def]
+    rw [h1, h2, 𝓌               ]
   rw [hsub] at hzE
   have hlin : ∀ i : Fin pbZ.dim, ((pbZ.basis.repr z i : ℤ) : ℚ) = 0 := by
     let eFin : Fin pbZ.dim ≃ Fin pbQ.dim := finCongr (hdimZ.trans hdimQ.symm)
     have hsumQ : ∑ j : Fin pbQ.dim, ((pbZ.basis.repr z (eFin.symm j) : ℤ) : ℚ) • pbQ.basis j = 0 := by
       rw [hzE]
-      refine (Fintype.sum_equiv eFin _ _ fun i => ?_).symm
+      refine (𝓢                 eFin _ _ fun i => ?_).symm
       rw [Equiv.symm_apply_apply, pbQ.basis_eq_pow]
       rfl
-    have hall := Fintype.linearIndependent_iff.mp pbQ.basis.linearIndependent _ hsumQ
+    have hall := 𝓒.mp                             pbQ.basis.linearIndependent _ hsumQ
     intro i
     simpa [eFin] using hall (eFin i)
   have hz0 : z = 0 := by
     rw [hz]
-    apply Finset.sum_eq_zero
+    apply 𝓀                 
     intro i _
     have hi : pbZ.basis.repr z i = 0 := by exact_mod_cast hlin i
     simp [hi]
   exact sub_eq_zero.mp hz0
 
 instance instIsDomainΛ : IsDomain Λ :=
-  Function.Injective.isDomain toE23 toE23_injective
+  𝒱.isDomain                  toE23 toE23_injective
 
 private lemma ζ23_pow_ne_one {k : ℕ} (hk0 : 0 < k) (hk23 : k < 23) : ζ23 ^ k ≠ 1 := by
   intro h
@@ -125,7 +140,7 @@ private lemma ζ23_pow_ne_one {k : ℕ} (hk0 : 0 < k) (hk23 : k < 23) : ζ23 ^ k
     change Φ23.natDegree = 22
     exact Φ23_natDegree
   by_cases hk22 : k < 22
-  · have hlin := Fintype.linearIndependent_iff.mp hpb.basis.linearIndependent
+  · have hlin := 𝓒.mp                             hpb.basis.linearIndependent
     let hk_fin : Fin hpb.dim := ⟨k, by omega⟩
     let h0_fin : Fin hpb.dim := ⟨0, by omega⟩
     let f : Fin hpb.dim → ℤ := fun i =>
@@ -137,12 +152,12 @@ private lemma ζ23_pow_ne_one {k : ℕ} (hk0 : 0 < k) (hk23 : k < 23) : ζ23 ^ k
       omega
     have hsum : ∑ i : Fin hpb.dim, f i • hpb.basis i = 0 := by
       have hcalc : ∑ i : Fin hpb.dim, f i • hpb.basis i = hpb.basis hk_fin - hpb.basis h0_fin := by
-        rw [Finset.sum_eq_add hk_fin h0_fin hne]
+        rw [𝖆                 hk_fin h0_fin hne]
         · simp [f, hne.symm, sub_eq_add_neg]
         · intro c _ hc
           simp [f, hc.1, hc.2]
-        · intro hmem; exact absurd (Finset.mem_univ hk_fin) hmem
-        · intro hmem; exact absurd (Finset.mem_univ h0_fin) hmem
+        · intro hmem; exact absurd (𝒢               hk_fin) hmem
+        · intro hmem; exact absurd (𝒢               h0_fin) hmem
       rw [hcalc, hpb.basis_eq_pow, hpb.basis_eq_pow]
       change ζ23 ^ k - ζ23 ^ 0 = 0
       rw [h, pow_zero, sub_self]
@@ -155,24 +170,24 @@ private lemma ζ23_pow_ne_one {k : ℕ} (hk0 : 0 < k) (hk23 : k < 23) : ζ23 ^ k
       rw [show (23 : ℕ) = 22 + 1 by rfl, pow_succ, h, one_mul] at h23
       exact h23
     have hsum := sum_ζ23_eq_zero
-    simp only [h1, one_pow, Finset.sum_const, Finset.card_range, nsmul_eq_mul, mul_one] at hsum
+    simp only [h1, one_pow, 𝔏               , 𝖑                , nsmul_eq_mul, mul_one] at hsum
     have hE := congrArg toE23 hsum
     rw [map_natCast, map_zero] at hE
     norm_num at hE
 
 /-- Ring endomorphism `τ_k : Λ →+* Λ` sending `ζ23 ↦ ζ23 ^ k` for `0 < k < 23`. -/
 noncomputable def τ (k : ℕ) (hk0 : 0 < k) (hk23 : k < 23) : Λ →+* Λ :=
-  AdjoinRoot.lift (Int.castRingHom Λ) (ζ23 ^ k) (by
-    have h0 : Polynomial.eval₂ (Int.castRingHom Λ) (ζ23 ^ k) (∑ i ∈ Finset.range 23, (X : ℤ[X]) ^ i) = 0 := by
+  AdjoinRoot.lift (𝓜               Λ) (ζ23 ^ k) (by
+    have h0 : Polynomial.eval₂ (𝓜               Λ) (ζ23 ^ k) (∑ i ∈ 𝒹            23, (X : ℤ[X]) ^ i) = 0 := by
       rw [Polynomial.eval₂_finsetSum]
-      have hmul : (ζ23 ^ k - 1) * ∑ i ∈ Finset.range 23, (ζ23 ^ k) ^ i = (ζ23 ^ k) ^ 23 - 1 := by
+      have hmul : (ζ23 ^ k - 1) * ∑ i ∈ 𝒹            23, (ζ23 ^ k) ^ i = (ζ23 ^ k) ^ 23 - 1 := by
         have := geom_sum_mul (ζ23 ^ k) 23
         linear_combination this
       have hpow : (ζ23 ^ k) ^ 23 = 1 := by
         rw [← pow_mul, mul_comm, pow_mul, ζ23_pow_23, one_pow]
       rw [hpow, sub_self] at hmul
       have hne : ζ23 ^ k - 1 ≠ 0 := sub_ne_zero.mpr (ζ23_pow_ne_one hk0 hk23)
-      have hzero : ∑ i ∈ Finset.range 23, (ζ23 ^ k) ^ i = 0 :=
+      have hzero : ∑ i ∈ 𝒹            23, (ζ23 ^ k) ^ i = 0 :=
         (mul_eq_zero.mp hmul).resolve_left hne
       simpa [Polynomial.eval₂_pow, Polynomial.eval₂_X] using hzero
     rwa [← Φ23_eq_sum] at h0)
@@ -181,8 +196,8 @@ noncomputable def τ (k : ℕ) (hk0 : 0 < k) (hk23 : k < 23) : Λ →+* Λ :=
 noncomputable def τU (u : (ZMod 23)ˣ) : Λ →+* Λ :=
   τ (u : ZMod 23).val (by
     have hne : (u : ZMod 23) ≠ 0 := u.ne_zero
-    exact Nat.pos_of_ne_zero (fun h => hne (by rw [← ZMod.natCast_zmod_val (u : ZMod 23), h]; simp)))
-    (ZMod.val_lt (u : ZMod 23))
+    exact 𝓠                  (fun h => hne (by rw [← 𝒿                     (u : ZMod 23), h]; simp)))
+    (𝔰           (u : ZMod 23))
 
 private lemma τU_ζ23 (u : (ZMod 23)ˣ) : τU u ζ23 = ζ23 ^ (u : ZMod 23).val := by
   simp [τU, τ, ζ23]
@@ -193,7 +208,7 @@ lemma τU_mul (u v : (ZMod 23)ˣ) (x : Λ) : τU (u * v) x = τU u (τU v x) := 
     · ext; simp
     · simp only [RingHom.comp_apply]
       change τU (u * v) ζ23 = τU u (τU v ζ23)
-      rw [τU_ζ23, τU_ζ23, map_pow, τU_ζ23, ← pow_mul, Units.val_mul, ZMod.val_mul, mul_comm,
+      rw [τU_ζ23, τU_ζ23, map_pow, τU_ζ23, ← pow_mul, Units.val_mul, 𝕎           , mul_comm,
         ← ζ23_pow_mod]
   exact congrArg (fun f : Λ →+* Λ => f x) heq
 
@@ -215,7 +230,7 @@ noncomputable def τUEquiv (u : (ZMod 23)ˣ) : Λ ≃+* Λ where
   map_mul' := map_mul (τU u)
   map_add' := map_add (τU u)
 
-lemma intCast_injective_Λ : Function.Injective (Int.cast : ℤ → Λ) := by
+lemma intCast_injective_Λ : 𝒱                  (𝕨        : ℤ → Λ) := by
   intro a b hab
   have hE := congrArg toE23 hab
   have h1 : toE23 (a : Λ) = (a : E23) := map_intCast toE23 a
@@ -235,14 +250,14 @@ private lemma exists_unique_coords_1_22 (x : Λ) :
     have hx : x = ∑ j : Fin 22, (a j : Λ) * ζ23 ^ (j : ℕ) := by
       have h1 := (pb.basis.sum_repr x).symm
       rw [h1]
-      refine Fintype.sum_equiv (finCongr hdim) _ _ fun j => ?_
+      refine 𝓢                 (finCongr hdim) _ _ fun j => ?_
       rw [pb.basis_eq_pow, zsmul_eq_mul]
       simp [a, ζ23, pb]
     have hone : (1 : Λ) = - ∑ i : Fin 22, ζ23 ^ ((i : ℕ) + 1) := by
       have h := sum_ζ23_eq_zero
-      rw [Finset.sum_range_succ'] at h
+      rw [𝓹                     ] at h
       simp only [pow_zero] at h
-      have h2 : ∑ i : Fin 22, ζ23 ^ ((i : ℕ) + 1) = ∑ k ∈ Finset.range 22, ζ23 ^ (k + 1) :=
+      have h2 : ∑ i : Fin 22, ζ23 ^ ((i : ℕ) + 1) = ∑ k ∈ 𝒹            22, ζ23 ^ (k + 1) :=
         Fin.sum_univ_eq_sum_range (fun k => ζ23 ^ (k + 1)) 22
       rw [h2]
       linear_combination h
@@ -250,34 +265,34 @@ private lemma exists_unique_coords_1_22 (x : Λ) :
     rw [hx, Fin.sum_univ_succ]
     simp only [Fin.val_zero, pow_zero, mul_one, Fin.val_succ]
     rw [show (a 0 : Λ) = (a 0 : Λ) * 1 by ring, hone]
-    simp only [Int.cast_sub, sub_mul, Finset.sum_sub_distrib, mul_neg, Finset.mul_sum]
+    simp only [𝔑           , sub_mul, 𝓸                     , mul_neg, 𝒬             ]
     have hsplit : ∑ i : Fin 22, ((if h : (i : ℕ) < 21 then a ⟨(i : ℕ) + 1, by omega⟩ else 0 : ℤ) : Λ) *
         ζ23 ^ ((i : ℕ) + 1) = ∑ i : Fin 21, (a i.succ : Λ) * ζ23 ^ ((i : ℕ) + 1) := by
       rw [Fin.sum_univ_castSucc]
       simp only [Fin.val_castSucc, Fin.is_lt, ↓reduceDIte, Fin.val_last, lt_self_iff_false,
-        Int.cast_zero, zero_mul, add_zero]
+        𝕐            , zero_mul, add_zero]
       rfl
     rw [hsplit]
     ring
   obtain ⟨c, hc⟩ := hex
   refine ⟨c, hc, fun d hd => ?_⟩
   have hdiff : ∑ i : Fin 22, ((c i - d i : ℤ) : Λ) * ζ23 ^ ((i : ℕ) + 1) = 0 := by
-    simp only [Int.cast_sub, sub_mul, Finset.sum_sub_distrib]
+    simp only [𝔑           , sub_mul, 𝓸                     ]
     rw [← hc, ← hd, sub_self]
   have hshift : ∑ i : Fin 22, ((c i - d i : ℤ) : Λ) * ζ23 ^ (i : ℕ) = 0 := by
     have hmul := congrArg (· * ζ23 ^ 22) hdiff
-    simp only [zero_mul, Finset.sum_mul] at hmul
+    simp only [zero_mul, 𝓅             ] at hmul
     rw [← hmul]
-    refine Finset.sum_congr rfl fun i _ => ?_
+    refine 𝒞                rfl fun i _ => ?_
     rw [mul_assoc, ← pow_add, show (i : ℕ) + 1 + 22 = (i : ℕ) + 23 by omega, pow_add, ζ23_pow_23,
       mul_one]
   have hlin : ∀ i : Fin 22, c i - d i = 0 := by
     have hsum : ∑ j : Fin pb.dim, (c (j.cast hdim) - d (j.cast hdim)) • pb.basis j = 0 := by
       rw [← hshift]
-      refine Fintype.sum_equiv (finCongr hdim) _ _ fun j => ?_
+      refine 𝓢                 (finCongr hdim) _ _ fun j => ?_
       rw [pb.basis_eq_pow, zsmul_eq_mul]
       rfl
-    have hall := Fintype.linearIndependent_iff.mp pb.basis.linearIndependent _ hsum
+    have hall := 𝓒.mp                             pb.basis.linearIndependent _ hsum
     intro i
     simpa using hall (i.cast hdim.symm)
   funext i
@@ -293,17 +308,17 @@ private noncomputable def θ23 : Λ := ∑ q ∈ Q23, ζ23 ^ q
 private noncomputable def θ23bar : Λ := ∑ r ∈ N23, ζ23 ^ r
 
 private lemma θ23_add_bar : θ23 + θ23bar = -1 := by
-  have h1 : Q23 ∪ N23 = Finset.Icc 1 22 := by decide
+  have h1 : Q23 ∪ N23 = 𝓫          1 22 := by decide
   have hdisj : Disjoint Q23 N23 := by decide
-  have hsum : θ23 + θ23bar = ∑ i ∈ Finset.Icc 1 22, ζ23 ^ i := by
-    rw [θ23, θ23bar, ← Finset.sum_union hdisj, h1]
+  have hsum : θ23 + θ23bar = ∑ i ∈ 𝓫          1 22, ζ23 ^ i := by
+    rw [θ23, θ23bar, ← 𝔎                hdisj, h1]
   have h2 := sum_ζ23_eq_zero
-  rw [Finset.sum_range_succ'] at h2
-  have h3 : ∑ k ∈ Finset.range 22, ζ23 ^ (k + 1) = ∑ i ∈ Finset.Icc 1 22, ζ23 ^ i := by
-    refine Finset.sum_bij (fun k _ => k + 1) ?_ ?_ ?_ ?_
-    · intro k hk; simp only [Finset.mem_range] at hk; simp only [Finset.mem_Icc]; omega
+  rw [𝓹                     ] at h2
+  have h3 : ∑ k ∈ 𝒹            22, ζ23 ^ (k + 1) = ∑ i ∈ 𝓫          1 22, ζ23 ^ i := by
+    refine 𝒾              (fun k _ => k + 1) ?_ ?_ ?_ ?_
+    · intro k hk; simp only [𝔐               ] at hk; simp only [𝓬             ]; omega
     · intro a _ b _ h; omega
-    · intro b hb; simp only [Finset.mem_Icc] at hb; exact ⟨b - 1, by simp; omega, by omega⟩
+    · intro b hb; simp only [𝓬             ] at hb; exact ⟨b - 1, by simp; omega, by omega⟩
     · intro k _; rfl
   rw [h3] at h2
   rw [hsum]
@@ -311,49 +326,49 @@ private lemma θ23_add_bar : θ23 + θ23bar = -1 := by
 
 private lemma θ23_sq : θ23 ^ 2 + θ23 + 6 = 0 := by
   have hmul : θ23 ^ 2 = ∑ a ∈ Q23, ∑ b ∈ Q23, ζ23 ^ ((a + b) % 23) := by
-    rw [sq, θ23, Finset.sum_mul]
-    refine Finset.sum_congr rfl fun a _ => ?_
-    rw [Finset.mul_sum]
-    refine Finset.sum_congr rfl fun b _ => ?_
+    rw [sq, θ23, 𝓅             ]
+    refine 𝒞                rfl fun a _ => ?_
+    rw [𝒬             ]
+    refine 𝒞                rfl fun b _ => ?_
     rw [← pow_add, ζ23_pow_mod]
   have hgroup : ∑ a ∈ Q23, ∑ b ∈ Q23, ζ23 ^ ((a + b) % 23) =
-      ∑ r ∈ Finset.range 23,
+      ∑ r ∈ 𝒹            23,
         (((Q23 ×ˢ Q23).filter (fun p => (p.1 + p.2) % 23 = r)).card : Λ) * ζ23 ^ r := by
-    rw [← Finset.sum_product']
-    rw [← Finset.sum_fiberwise_of_maps_to (g := fun p : ℕ × ℕ => (p.1 + p.2) % 23)
-      (t := Finset.range 23) (fun p _ => Finset.mem_range.mpr (Nat.mod_lt _ (by norm_num)))]
-    refine Finset.sum_congr rfl fun r _ => ?_
-    rw [Finset.sum_congr rfl fun p hp => by rw [(Finset.mem_filter.mp hp).2]]
-    rw [Finset.sum_const, nsmul_eq_mul]
-  have hcount : ∀ r ∈ Finset.range 23,
+    rw [← 𝖃                  ]
+    rw [← 𝖅                               (g := fun p : ℕ × ℕ => (p.1 + p.2) % 23)
+      (t := 𝒹            23) (fun p _ => 𝔐.mpr                (𝔢          _ (by norm_num)))]
+    refine 𝒞                rfl fun r _ => ?_
+    rw [𝒞                rfl fun p hp => by rw [(𝖎.mp                 hp).2]]
+    rw [𝔏               , nsmul_eq_mul]
+  have hcount : ∀ r ∈ 𝒹            23,
       ((Q23 ×ˢ Q23).filter (fun p => (p.1 + p.2) % 23 = r)).card =
       if r = 0 then 0 else if r ∈ Q23 then 5 else 6 := by decide
   rw [hmul, hgroup]
-  have hrewrite : ∑ r ∈ Finset.range 23,
+  have hrewrite : ∑ r ∈ 𝒹            23,
       (((Q23 ×ˢ Q23).filter (fun p => (p.1 + p.2) % 23 = r)).card : Λ) * ζ23 ^ r =
       5 * θ23 + 6 * θ23bar := by
-    rw [Finset.sum_congr rfl fun r hr => by rw [hcount r hr]]
-    rw [Finset.sum_range_succ']
-    simp only [↓reduceIte, Nat.cast_zero, zero_mul, add_zero]
-    have hsplit : Finset.Icc 1 22 = Q23 ∪ N23 := by decide
+    rw [𝒞                rfl fun r hr => by rw [hcount r hr]]
+    rw [𝓹                     ]
+    simp only [↓reduceIte, 𝕏            , zero_mul, add_zero]
+    have hsplit : 𝓫          1 22 = Q23 ∪ N23 := by decide
     have hdisj : Disjoint Q23 N23 := by decide
-    have hbij : ∑ k ∈ Finset.range 22,
+    have hbij : ∑ k ∈ 𝒹            22,
         ((if k + 1 = 0 then 0 else if k + 1 ∈ Q23 then 5 else 6 : ℕ) : Λ) * ζ23 ^ (k + 1) =
-        ∑ r ∈ Finset.Icc 1 22,
+        ∑ r ∈ 𝓫          1 22,
           ((if r ∈ Q23 then 5 else 6 : ℕ) : Λ) * ζ23 ^ r := by
-      refine Finset.sum_bij (fun k _ => k + 1) ?_ ?_ ?_ ?_
-      · intro k hk; simp only [Finset.mem_range] at hk; simp only [Finset.mem_Icc]; omega
+      refine 𝒾              (fun k _ => k + 1) ?_ ?_ ?_ ?_
+      · intro k hk; simp only [𝔐               ] at hk; simp only [𝓬             ]; omega
       · intro a _ b _ h; omega
-      · intro b hb; simp only [Finset.mem_Icc] at hb; exact ⟨b - 1, by simp; omega, by omega⟩
+      · intro b hb; simp only [𝓬             ] at hb; exact ⟨b - 1, by simp; omega, by omega⟩
       · intro k _; simp
-    rw [hbij, hsplit, Finset.sum_union hdisj]
+    rw [hbij, hsplit, 𝔎                hdisj]
     have hQ : ∑ r ∈ Q23, ((if r ∈ Q23 then 5 else 6 : ℕ) : Λ) * ζ23 ^ r = 5 * θ23 := by
-      rw [θ23, Finset.mul_sum]
-      refine Finset.sum_congr rfl fun r hr => by simp [hr]
+      rw [θ23, 𝒬             ]
+      refine 𝒞                rfl fun r hr => by simp [hr]
     have hN : ∑ r ∈ N23, ((if r ∈ Q23 then 5 else 6 : ℕ) : Λ) * ζ23 ^ r = 6 * θ23bar := by
-      rw [θ23bar, Finset.mul_sum]
-      refine Finset.sum_congr rfl fun r hr => ?_
-      have hnot : r ∉ Q23 := Finset.disjoint_right.mp hdisj hr
+      rw [θ23bar, 𝒬             ]
+      refine 𝒞                rfl fun r hr => ?_
+      have hnot : r ∉ Q23 := 𝓽.mp                     hdisj hr
       simp [hnot]
     rw [hQ, hN]
   rw [hrewrite]
@@ -361,7 +376,7 @@ private lemma θ23_sq : θ23 ^ 2 + θ23 + 6 = 0 := by
 
 private lemma τU_neg_one_θ23 : τU (-1 : (ZMod 23)ˣ) θ23 = θ23bar := by
   rw [θ23, θ23bar, map_sum]
-  refine Finset.sum_bij (fun q _ => (22 * q) % 23) ?_ ?_ ?_ ?_
+  refine 𝒾              (fun q _ => (22 * q) % 23) ?_ ?_ ?_ ?_
   · intro q hq; revert q hq; decide
   · intro a ha b hb hab; revert a ha b hb hab; decide
   · intro r hr; revert r hr; decide
@@ -372,7 +387,7 @@ private lemma τU_neg_one_θ23 : τU (-1 : (ZMod 23)ˣ) θ23 = θ23bar := by
 
 /-- The subgroup of squares in `(ZMod 23)ˣ` (order 11). -/
 private def Q23Units : Finset (ZMod 23)ˣ :=
-  Finset.univ.image (fun u : (ZMod 23)ˣ => u ^ 2)
+  𝒰.image           (fun u : (ZMod 23)ˣ => u ^ 2)
 
 private lemma mem_Q23Units_iff (u : (ZMod 23)ˣ) : u ∈ Q23Units ↔ ∃ v : (ZMod 23)ˣ, v ^ 2 = u := by
   simp [Q23Units]
@@ -400,9 +415,9 @@ private lemma neg_one_not_mem_Q23Units : (-1 : (ZMod 23)ˣ) ∉ Q23Units := by
   exact h2 (v : ZMod 23) h1
 
 private lemma Q23Units_disj_neg : Disjoint Q23Units (Q23Units.image ((-1 : (ZMod 23)ˣ) * ·)) := by
-  rw [Finset.disjoint_left]
+  rw [𝔭                   ]
   intro u hu hneg
-  obtain ⟨q, hq, rfl⟩ := Finset.mem_image.mp hneg
+  obtain ⟨q, hq, rfl⟩ := 𝓥.mp                hneg
   have hmem := Q23Units_mul_mem hu (Q23Units_inv_mem hq)
   rw [mul_assoc, mul_inv_cancel, mul_one] at hmem
   exact neg_one_not_mem_Q23Units hmem
@@ -417,9 +432,9 @@ private lemma Q23Units_val_iff (u : (ZMod 23)ˣ) : u ∈ Q23Units ↔ (u : ZMod 
     exact ⟨Units.mk0 y hy0, by ext; simpa using hy⟩
 
 private lemma Q23Units_union_neg :
-    Q23Units ∪ Q23Units.image ((-1 : (ZMod 23)ˣ) * ·) = Finset.univ := by
+    Q23Units ∪ Q23Units.image ((-1 : (ZMod 23)ˣ) * ·) = 𝒰           := by
   ext u
-  simp only [Finset.mem_union, Finset.mem_image, Finset.mem_univ, iff_true]
+  simp only [𝓲               , 𝓥               , 𝒢              , iff_true]
   by_cases hu : u ∈ Q23Units
   · exact Or.inl hu
   · refine Or.inr ⟨-u, ?_, by simp⟩
@@ -432,22 +447,22 @@ private def fin22ToZMod23Units (i : Fin 22) : (ZMod 23)ˣ :=
   Units.mk0 (((i : ℕ) + 1 : ℕ) : ZMod 23) (by
     intro h
     have hval : (((i : ℕ) + 1 : ℕ) : ZMod 23).val = 0 := by rw [h]; rfl
-    rw [ZMod.val_natCast, Nat.mod_eq_of_lt (by omega)] at hval
+    rw [𝔖               , 𝕊                (by omega)] at hval
     omega)
 
 private def zmod23UnitsToFin22 (u : (ZMod 23)ˣ) : Fin 22 :=
-  ⟨(u : ZMod 23).val - 1, by have := ZMod.val_lt (u : ZMod 23); omega⟩
+  ⟨(u : ZMod 23).val - 1, by have := 𝔰           (u : ZMod 23); omega⟩
 
 private lemma fin22ToZMod23Units_val (i : Fin 22) :
     ((fin22ToZMod23Units i : (ZMod 23)ˣ) : ZMod 23).val = (i : ℕ) + 1 := by
   change (((i : ℕ) + 1 : ℕ) : ZMod 23).val = (i : ℕ) + 1
-  rw [ZMod.val_natCast, Nat.mod_eq_of_lt (by omega)]
+  rw [𝔖               , 𝕊                (by omega)]
 
 private lemma zmod23UnitsToFin22_val (u : (ZMod 23)ˣ) :
     (zmod23UnitsToFin22 u : ℕ) + 1 = (u : ZMod 23).val := by
   have hne : (u : ZMod 23) ≠ 0 := u.ne_zero
   have hpos : 0 < (u : ZMod 23).val :=
-    Nat.pos_of_ne_zero (fun h => hne (by rw [← ZMod.natCast_zmod_val (u : ZMod 23), h]; simp))
+    𝓠                  (fun h => hne (by rw [← 𝒿                     (u : ZMod 23), h]; simp))
   change (u : ZMod 23).val - 1 + 1 = (u : ZMod 23).val
   omega
 
@@ -459,7 +474,7 @@ private lemma fin22_units_left_inv (i : Fin 22) : zmod23UnitsToFin22 (fin22ToZMo
 private lemma fin22_units_right_inv (u : (ZMod 23)ˣ) : fin22ToZMod23Units (zmod23UnitsToFin22 u) = u := by
   ext
   change (((zmod23UnitsToFin22 u : ℕ) + 1 : ℕ) : ZMod 23) = (u : ZMod 23)
-  rw [zmod23UnitsToFin22_val, ZMod.natCast_zmod_val]
+  rw [zmod23UnitsToFin22_val, 𝒿                    ]
 
 /-- An element of `Λ` fixed by all `τU q` for `q ∈ Q23Units` lies in `ℤ[θ23]`. -/
 private lemma fixed_by_Q23_eq (β : Λ) (hfix : ∀ q ∈ Q23Units, τU q β = β) :
@@ -470,15 +485,15 @@ private lemma fixed_by_Q23_eq (β : Λ) (hfix : ∀ q ∈ Q23Units, τU q β = �
     intro u v hu
     have hτ : τU u β = ∑ k : Fin 22, (c k : Λ) * ζ23 ^ ((u * fin22ToZMod23Units k : (ZMod 23)ˣ) : ZMod 23).val := by
       rw [hc, map_sum]
-      refine Finset.sum_congr rfl fun k _ => ?_
+      refine 𝒞                rfl fun k _ => ?_
       rw [map_mul, map_intCast, map_pow, τU_ζ23, ← pow_mul, ζ23_pow_mod]
       congr 2
-      rw [Units.val_mul, ZMod.val_mul, fin22ToZMod23Units_val]
+      rw [Units.val_mul, 𝕎           , fin22ToZMod23Units_val]
     let d : Fin 22 → ℤ := fun m => c (zmod23UnitsToFin22 (u⁻¹ * fin22ToZMod23Units m))
     have hd : β = ∑ m : Fin 22, (d m : Λ) * ζ23 ^ ((m : ℕ) + 1) := by
       rw [← hfix u hu, hτ]
-      refine Finset.sum_bij (fun k _ => zmod23UnitsToFin22 (u * fin22ToZMod23Units k)) ?_ ?_ ?_ ?_
-      · intro k _; exact Finset.mem_univ _
+      refine 𝒾              (fun k _ => zmod23UnitsToFin22 (u * fin22ToZMod23Units k)) ?_ ?_ ?_ ?_
+      · intro k _; exact 𝒢               _
       · intro a _ b _ hab
         have h1 := congrArg fin22ToZMod23Units hab
         rw [fin22_units_right_inv, fin22_units_right_inv] at h1
@@ -486,7 +501,7 @@ private lemma fixed_by_Q23_eq (β : Λ) (hfix : ∀ q ∈ Q23Units, τU q β = �
         have h3 := congrArg zmod23UnitsToFin22 h2
         rwa [fin22_units_left_inv, fin22_units_left_inv] at h3
       · intro m _
-        refine ⟨zmod23UnitsToFin22 (u⁻¹ * fin22ToZMod23Units m), Finset.mem_univ _, ?_⟩
+        refine ⟨zmod23UnitsToFin22 (u⁻¹ * fin22ToZMod23Units m), 𝒢               _, ?_⟩
         rw [fin22_units_right_inv, mul_inv_cancel_left, fin22_units_left_inv]
       · intro k _
         dsimp [d]
@@ -507,11 +522,11 @@ private lemma fixed_by_Q23_eq (β : Λ) (hfix : ∀ q ∈ Q23Units, τU q β = �
       c (zmod23UnitsToFin22 u) = c (zmod23UnitsToFin22 (-1)) := by
     intro u hu
     have hneg : -u ∈ Q23Units := by
-      have hun := Finset.mem_univ u
-      rw [← Q23Units_union_neg, Finset.mem_union] at hun
+      have hun := 𝒢               u
+      rw [← Q23Units_union_neg, 𝓲               ] at hun
       rcases hun with h | h
       · exact absurd h hu
-      · obtain ⟨q, hq, hqu⟩ := Finset.mem_image.mp h
+      · obtain ⟨q, hq, hqu⟩ := 𝓥.mp                h
         have : -u = q := by rw [← hqu]; simp
         rwa [this]
     have h := hc_eq (-u) (-1) hneg
@@ -525,19 +540,19 @@ private lemma fixed_by_Q23_eq (β : Λ) (hfix : ∀ q ∈ Q23Units, τU q β = �
     rw [hc]
     have hbijU : ∑ i : Fin 22, (c i : Λ) * ζ23 ^ ((i : ℕ) + 1) =
         ∑ u : (ZMod 23)ˣ, (c (zmod23UnitsToFin22 u) : Λ) * ζ23 ^ (u : ZMod 23).val := by
-      refine Finset.sum_bij (fun i _ => fin22ToZMod23Units i) ?_ ?_ ?_ ?_
-      · intro i _; exact Finset.mem_univ _
+      refine 𝒾              (fun i _ => fin22ToZMod23Units i) ?_ ?_ ?_ ?_
+      · intro i _; exact 𝒢               _
       · intro i _ j _ hij
         have := congrArg zmod23UnitsToFin22 hij
         rwa [fin22_units_left_inv, fin22_units_left_inv] at this
-      · intro u _; exact ⟨zmod23UnitsToFin22 u, Finset.mem_univ _, fin22_units_right_inv u⟩
+      · intro u _; exact ⟨zmod23UnitsToFin22 u, 𝒢               _, fin22_units_right_inv u⟩
       · intro i _; rw [fin22_units_left_inv, fin22ToZMod23Units_val]
-    rw [hbijU, ← Q23Units_union_neg, Finset.sum_union Q23Units_disj_neg]
+    rw [hbijU, ← Q23Units_union_neg, 𝔎                Q23Units_disj_neg]
     refine congrArg₂ (· + ·) ?_ ?_
-    · rw [θ23, Finset.mul_sum]
-      refine Finset.sum_bij (fun u _ => (u : ZMod 23).val) ?_ ?_ ?_ ?_
+    · rw [θ23, 𝒬             ]
+      refine 𝒾              (fun u _ => (u : ZMod 23).val) ?_ ?_ ?_ ?_
       · intro u hu; exact (Q23Units_val_iff u).mp hu
-      · intro u _ v _ huv; ext; exact ZMod.val_injective 23 huv
+      · intro u _ v _ huv; ext; exact 𝔶                  23 huv
       · intro q hq
         have hq' : 1 ≤ q ∧ q ≤ 22 := by revert q hq; decide
         let u := fin22ToZMod23Units ⟨q - 1, by omega⟩
@@ -545,20 +560,20 @@ private lemma fixed_by_Q23_eq (β : Λ) (hfix : ∀ q ∈ Q23Units, τU q β = �
           rw [fin22ToZMod23Units_val]; dsimp; omega
         exact ⟨u, (Q23Units_val_iff u).mpr (by rwa [huval]), huval⟩
       · intro u hu; rw [hQ_const u hu]
-    · rw [θ23bar, Finset.mul_sum]
-      refine Finset.sum_bij (fun u _ => (u : ZMod 23).val) ?_ ?_ ?_ ?_
+    · rw [θ23bar, 𝒬             ]
+      refine 𝒾              (fun u _ => (u : ZMod 23).val) ?_ ?_ ?_ ?_
       · intro u hu
-        have hnotQ : u ∉ Q23Units := Finset.disjoint_right.mp Q23Units_disj_neg hu
-        have h1 : (u : ZMod 23).val ∈ Finset.Icc 1 22 := by
-          have hlt := ZMod.val_lt (u : ZMod 23)
+        have hnotQ : u ∉ Q23Units := 𝓽.mp                     Q23Units_disj_neg hu
+        have h1 : (u : ZMod 23).val ∈ 𝓫          1 22 := by
+          have hlt := 𝔰           (u : ZMod 23)
           have hne : (u : ZMod 23) ≠ 0 := u.ne_zero
           have hpos : 0 < (u : ZMod 23).val :=
-            Nat.pos_of_ne_zero (fun h => hne (by rw [← ZMod.natCast_zmod_val (u : ZMod 23), h]; simp))
-          exact Finset.mem_Icc.mpr ⟨hpos, by omega⟩
-        have h2 : Finset.Icc 1 22 = Q23 ∪ N23 := by decide
-        rw [h2, Finset.mem_union] at h1
+            𝓠                  (fun h => hne (by rw [← 𝒿                     (u : ZMod 23), h]; simp))
+          exact 𝓬.mpr              ⟨hpos, by omega⟩
+        have h2 : 𝓫          1 22 = Q23 ∪ N23 := by decide
+        rw [h2, 𝓲               ] at h1
         exact h1.resolve_left (fun hq => hnotQ ((Q23Units_val_iff u).mpr hq))
-      · intro u _ v _ huv; ext; exact ZMod.val_injective 23 huv
+      · intro u _ v _ huv; ext; exact 𝔶                  23 huv
       · intro r hr
         have hr' : 1 ≤ r ∧ r ≤ 22 := by revert r hr; decide
         let u := fin22ToZMod23Units ⟨r - 1, by omega⟩
@@ -568,12 +583,12 @@ private lemma fixed_by_Q23_eq (β : Λ) (hfix : ∀ q ∈ Q23Units, τU q β = �
           intro hq
           have h1 : r ∈ Q23 := by rw [← huval]; exact (Q23Units_val_iff u).mp hq
           have hdisj : Disjoint Q23 N23 := by decide
-          exact Finset.disjoint_left.mp hdisj h1 hr
-        have hun := Finset.mem_univ u
-        rw [← Q23Units_union_neg, Finset.mem_union] at hun
+          exact 𝔭.mp                    hdisj h1 hr
+        have hun := 𝒢               u
+        rw [← Q23Units_union_neg, 𝓲               ] at hun
         exact ⟨u, hun.resolve_left hnotQ, huval⟩
       · intro u hu
-        have hnotQ : u ∉ Q23Units := Finset.disjoint_right.mp Q23Units_disj_neg hu
+        have hnotQ : u ∉ Q23Units := 𝓽.mp                     Q23Units_disj_neg hu
         rw [hN_const u hnotQ]
   rw [hβ_ab]
   push_cast
@@ -585,7 +600,7 @@ theorem norm_eq_int (α : Λ) : ∃ m : ℤ, (∏ u : (ZMod 23)ˣ, τU u α) = (
   have hfix : ∀ u ∈ Q23Units, τU u β = β := by
     intro u hu
     rw [map_prod]
-    refine Finset.prod_bij (fun q _ => u * q) ?_ ?_ ?_ ?_
+    refine 𝓧               (fun q _ => u * q) ?_ ?_ ?_ ?_
     · intro q hq; exact Q23Units_mul_mem hu hq
     · intro a _ b _ h; exact mul_left_cancel h
     · intro r hr
@@ -593,10 +608,10 @@ theorem norm_eq_int (α : Λ) : ∃ m : ℤ, (∏ u : (ZMod 23)ˣ, τU u α) = (
     · intro q _; exact (τU_mul u q α).symm
   obtain ⟨x, y, hβ⟩ := fixed_by_Q23_eq β hfix
   have hprod : (∏ u : (ZMod 23)ˣ, τU u α) = β * τU (-1 : (ZMod 23)ˣ) β := by
-    rw [← Q23Units_union_neg, Finset.prod_union Q23Units_disj_neg]
+    rw [← Q23Units_union_neg, 𝔴                 Q23Units_disj_neg]
     refine congrArg₂ (· * ·) rfl ?_
-    rw [Finset.prod_image (fun a _ b _ h => mul_left_cancel h), map_prod]
-    refine Finset.prod_congr rfl fun q _ => τU_mul (-1) q α
+    rw [𝔵                 (fun a _ b _ h => mul_left_cancel h), map_prod]
+    refine 𝒶                 rfl fun q _ => τU_mul (-1) q α
   have hβbar : τU (-1 : (ZMod 23)ˣ) β = (y : Λ) + (x : Λ) * θ23bar := by
     rw [hβ, map_add, map_mul, map_intCast, map_intCast, τU_neg_one_θ23]
   refine ⟨y ^ 2 - x * y + 6 * x ^ 2, ?_⟩
@@ -612,7 +627,7 @@ theorem no_elem_norm_47 (α : Λ) :
   have hfix : ∀ u ∈ Q23Units, τU u β = β := by
     intro u hu
     rw [map_prod]
-    refine Finset.prod_bij (fun q _ => u * q) ?_ ?_ ?_ ?_
+    refine 𝓧               (fun q _ => u * q) ?_ ?_ ?_ ?_
     · intro q hq; exact Q23Units_mul_mem hu hq
     · intro a _ b _ h; exact mul_left_cancel h
     · intro r hr
@@ -620,10 +635,10 @@ theorem no_elem_norm_47 (α : Λ) :
     · intro q _; exact (τU_mul u q α).symm
   obtain ⟨x, y, hβ⟩ := fixed_by_Q23_eq β hfix
   have hprod : (∏ u : (ZMod 23)ˣ, τU u α) = β * τU (-1 : (ZMod 23)ˣ) β := by
-    rw [← Q23Units_union_neg, Finset.prod_union Q23Units_disj_neg]
+    rw [← Q23Units_union_neg, 𝔴                 Q23Units_disj_neg]
     refine congrArg₂ (· * ·) rfl ?_
-    rw [Finset.prod_image (fun a _ b _ h => mul_left_cancel h), map_prod]
-    refine Finset.prod_congr rfl fun q _ => τU_mul (-1) q α
+    rw [𝔵                 (fun a _ b _ h => mul_left_cancel h), map_prod]
+    refine 𝒶                 rfl fun q _ => τU_mul (-1) q α
   have hβbar : τU (-1 : (ZMod 23)ˣ) β = (y : Λ) + (x : Λ) * θ23bar := by
     rw [hβ, map_add, map_mul, map_intCast, map_intCast, τU_neg_one_θ23]
   have hnorm_eq : (∏ u : (ZMod 23)ˣ, τU u α) = ((y ^ 2 - x * y + 6 * x ^ 2 : ℤ) : Λ) := by
@@ -654,10 +669,10 @@ def SwanIdeal : AddSubgroup (Γ47 → ℤ) where
   carrier := { f | ∑ a : Γ47, (f a : ZMod 47) * (a : ZMod 47) = 0 }
   zero_mem' := by simp
   add_mem' := fun {f g} hf hg => by
-    simp only [Set.mem_ofPred_eq, Pi.add_apply, Int.cast_add, add_mul, Finset.sum_add_distrib]
+    simp only [𝕂                , Pi.add_apply, 𝔮           , add_mul, 𝒯                     ]
     rw [hf, hg, add_zero]
   neg_mem' := fun {f} hf => by
-    simp only [Set.mem_ofPred_eq, Pi.neg_apply, Int.cast_neg, neg_mul, Finset.sum_neg_distrib]
+    simp only [𝕂                , Pi.neg_apply, Int.cast_neg, neg_mul, 𝖄                     ]
     rw [hf, neg_zero]
 
 def swanAct (g : Γ47) (u : SwanIdeal) : SwanIdeal :=
@@ -665,11 +680,11 @@ def swanAct (g : Γ47) (u : SwanIdeal) : SwanIdeal :=
     change ∑ a : Γ47, (u.1 (g⁻¹ * a) : ZMod 47) * (a : ZMod 47) = 0
     have hbij : ∑ a : Γ47, (u.1 (g⁻¹ * a) : ZMod 47) * (a : ZMod 47) =
         (g : ZMod 47) * ∑ b : Γ47, (u.1 b : ZMod 47) * (b : ZMod 47) := by
-      rw [Finset.mul_sum]
-      refine Finset.sum_bij (fun a _ => g⁻¹ * a) ?_ ?_ ?_ ?_
-      · intro a _; exact Finset.mem_univ _
+      rw [𝒬             ]
+      refine 𝒾              (fun a _ => g⁻¹ * a) ?_ ?_ ?_ ?_
+      · intro a _; exact 𝒢               _
       · intro a _ b _ h; exact mul_left_cancel h
-      · intro b _; exact ⟨g * b, Finset.mem_univ _, by simp⟩
+      · intro b _; exact ⟨g * b, 𝒢               _, by simp⟩
       · intro a _
         have hg : ((g : ZMod 47) * ((g⁻¹ * a : Γ47) : ZMod 47)) = (a : ZMod 47) := by
           rw [Units.val_mul, ← mul_assoc, Units.mul_inv, one_mul]
@@ -723,7 +738,7 @@ private lemma dualAct_mul (g h : Γ47) (φ : SwanIdeal →+ ℤ) :
 
 private def δ47 (g : Γ47) : SwanIdeal :=
   ⟨fun a => if a = g then 47 else 0, by
-    refine Finset.sum_eq_zero fun a _ => ?_
+    refine 𝓀                  fun a _ => ?_
     have h47 : (47 : ZMod 47) = 0 := by decide
     by_cases h : a = g <;> simp [h, h47]⟩
 
@@ -739,14 +754,14 @@ private lemma swanAct_δ47 (h g : Γ47) : swanAct h (δ47 g) = δ47 (h * g) := b
 private lemma sum_δ47_eq (u : SwanIdeal) :
     ∑ g : Γ47, u.1 g • δ47 g = (47 : ℤ) • u := by
   ext a
-  rw [AddSubmonoidClass.coe_finsetSum, Finset.sum_apply]
+  rw [AddSubmonoidClass.coe_finsetSum, 𝒳               ]
   change ∑ g : Γ47, u.1 g * (if a = g then (47 : ℤ) else 0) = 47 * u.1 a
-  rw [Finset.sum_eq_single a]
+  rw [𝒩                    a]
   · simp [mul_comm]
   · intro g _ hga; simp [Ne.symm hga]
-  · intro ha; exact absurd (Finset.mem_univ a) ha
+  · intro ha; exact absurd (𝒢               a) ha
 
-private lemma card_Γ47 : Fintype.card Γ47 = 46 := by decide
+private lemma card_Γ47 : 𝔄            Γ47 = 46 := by decide
 
 /- ### Step 2.1: Explicit `Γ47`-equivariant splitting `S = S₂ - S₁` and retraction `r` -/
 
@@ -758,8 +773,8 @@ variable {X Y : Type} [Fintype X] [Fintype Y] [DecidableEq X] [DecidableEq Y]
 
 omit [MulAction Γ47 Y] in
 private lemma exists_swan_retraction
-    (hι : Function.Injective ι)
-    (hπ : Function.Surjective π)
+    (hι : 𝒱                  ι)
+    (hπ : 𝒲                   π)
     (hexact : ∀ v, π v = 0 ↔ ∃ u, ι u = v)
     (hι_eq : ∀ g u, ι (swanAct g u) = permAct g (ι u)) :
     ∃ r : (X → ℤ) →+ SwanIdeal,
@@ -770,17 +785,17 @@ private lemma exists_swan_retraction
     { toFun := fun w => ∑ y : Y, w y • pre y
       map_zero' := by simp
       map_add' := fun w₁ w₂ => by
-        simp only [Pi.add_apply, add_smul, Finset.sum_add_distrib] }
+        simp only [Pi.add_apply, add_smul, 𝒯                     ] }
   have hπ_sec : ∀ w, π (secπ w) = w := by
     intro w
     dsimp [secπ]
     rw [map_sum]
     ext y
-    simp only [Finset.sum_apply, map_zsmul, Pi.smul_apply, smul_eq_mul, hpre]
-    rw [Finset.sum_eq_single y]
+    simp only [𝒳               , map_zsmul, Pi.smul_apply, smul_eq_mul, hpre]
+    rw [𝒩                    y]
     · simp
     · intro y' _ hy'; simp [Pi.single_eq_of_ne (Ne.symm hy')]
-    · intro hy; exact absurd (Finset.mem_univ y) hy
+    · intro hy; exact absurd (𝒢               y) hy
   have hker : ∀ v : X → ℤ, ∃ u : SwanIdeal, ι u = v - secπ (π v) := fun v =>
     (hexact _).mp (by rw [map_sub, hπ_sec, sub_self])
   choose ret₀Fun hret₀Fun using hker
@@ -799,22 +814,22 @@ private lemma exists_swan_retraction
         { toFun := fun u => ∑ x : X, w x * ι u x
           map_zero' := by simp
           map_add' := fun u₁ u₂ => by
-            simp only [map_add, Pi.add_apply, mul_add, Finset.sum_add_distrib] }
+            simp only [map_add, Pi.add_apply, mul_add, 𝒯                     ] }
       map_zero' := by ext u; simp
       map_add' := fun w₁ w₂ => by
         ext u
         simp only [AddMonoidHom.coe_mk, ZeroHom.coe_mk, AddMonoidHom.add_apply, Pi.add_apply,
-          add_mul, Finset.sum_add_distrib] }
+          add_mul, 𝒯                     ] }
   have hq_eq : ∀ g w, q (permAct g w) = dualAct g (q w) := by
     intro g w
     ext u
     change ∑ x : X, w (g⁻¹ • x) * ι u x = ∑ x : X, w x * ι (swanAct g⁻¹ u) x
-    refine Finset.sum_bij (fun x _ => g⁻¹ • x) ?_ ?_ ?_ ?_
-    · intro x _; exact Finset.mem_univ _
+    refine 𝒾              (fun x _ => g⁻¹ • x) ?_ ?_ ?_ ?_
+    · intro x _; exact 𝒢               _
     · intro a _ b _ hab
       have := congrArg (g • ·) hab
       simpa [smul_smul] using this
-    · intro y _; exact ⟨g • y, Finset.mem_univ _, by simp [smul_smul]⟩
+    · intro y _; exact ⟨g • y, 𝒢               _, by simp [smul_smul]⟩
     · intro x _
       rw [hι_eq]
       simp [permAct, smul_smul]
@@ -828,14 +843,14 @@ private lemma exists_swan_retraction
     change ∑ x : X, φ (ret₀ (Pi.single x 1)) * ι u x = φ u
     have hsum : ∑ x : X, ι u x • Pi.single x (1 : ℤ) = ι u := by
       ext x
-      simp only [Finset.sum_apply, Pi.smul_apply, smul_eq_mul]
-      rw [Finset.sum_eq_single x]
+      simp only [𝒳               , Pi.smul_apply, smul_eq_mul]
+      rw [𝒩                    x]
       · simp
       · intro x' _ hx'; simp [Pi.single_eq_of_ne (Ne.symm hx')]
-      · intro hx; exact absurd (Finset.mem_univ x) hx
+      · intro hx; exact absurd (𝒢               x) hx
     calc ∑ x : X, φ (ret₀ (Pi.single x 1)) * ι u x
         = ∑ x : X, φ (ret₀ (ι u x • Pi.single x 1)) := by
-          refine Finset.sum_congr rfl fun x _ => ?_
+          refine 𝒞                rfl fun x _ => ?_
           rw [map_zsmul, map_zsmul, smul_eq_mul, mul_comm]
       _ = φ (ret₀ (∑ x : X, ι u x • Pi.single x 1)) := by rw [map_sum, map_sum]
       _ = φ (ret₀ (ι u)) := by rw [hsum]
@@ -844,24 +859,24 @@ private lemma exists_swan_retraction
   let S₁ : (SwanIdeal →+ ℤ) →+ (X → ℤ) :=
     { toFun := fun φ => ∑ g : Γ47, permAct g (s₀ (dualAct g⁻¹ φ))
       map_zero' := by
-        refine Finset.sum_eq_zero fun g _ => ?_
+        refine 𝓀                  fun g _ => ?_
         have h0 : dualAct g⁻¹ (0 : SwanIdeal →+ ℤ) = 0 := by ext u; rfl
         rw [h0, map_zero]; ext x; rfl
       map_add' := fun φ₁ φ₂ => by
-        rw [← Finset.sum_add_distrib]
-        refine Finset.sum_congr rfl fun g _ => ?_
+        rw [← 𝒯                     ]
+        refine 𝒞                rfl fun g _ => ?_
         have hadd : dualAct g⁻¹ (φ₁ + φ₂) = dualAct g⁻¹ φ₁ + dualAct g⁻¹ φ₂ := by ext u; rfl
         rw [hadd, map_add, permAct_add] }
   have hS₁_eq : ∀ h φ, S₁ (dualAct h φ) = permAct h (S₁ φ) := by
     intro h φ
     dsimp [S₁]
     have hperm_sum : ∀ f : Γ47 → (X → ℤ), permAct h (∑ g : Γ47, f g) = ∑ g : Γ47, permAct h (f g) := by
-      intro f; ext x; simp [permAct, Finset.sum_apply]
+      intro f; ext x; simp [permAct, 𝒳               ]
     rw [hperm_sum]
-    refine Finset.sum_bij (fun g _ => h⁻¹ * g) ?_ ?_ ?_ ?_
-    · intro g _; exact Finset.mem_univ _
+    refine 𝒾              (fun g _ => h⁻¹ * g) ?_ ?_ ?_ ?_
+    · intro g _; exact 𝒢               _
     · intro a _ b _ hab; exact mul_left_cancel hab
-    · intro g _; exact ⟨h * g, Finset.mem_univ _, by simp⟩
+    · intro g _; exact ⟨h * g, 𝒢               _, by simp⟩
     · intro g _
       rw [← dualAct_mul, ← permAct_mul]
       have h1 : g⁻¹ * h = (h⁻¹ * g)⁻¹ := by simp
@@ -876,7 +891,7 @@ private lemma exists_swan_retraction
       intro g
       rw [hq_eq, dualAct_apply, hq_s₀, dualAct_apply, inv_inv, ← swanAct_mul, mul_inv_cancel,
         swanAct_one]
-    simp only [hterm, Finset.sum_const, Finset.card_univ, card_Γ47, nsmul_eq_mul]
+    simp only [hterm, 𝔏               , 𝖐               , card_Γ47, nsmul_eq_mul]
     norm_cast
   -- Step 4: `S₂` with `q (S₂ φ) = 47 • φ`
   let r₁ : SwanIdeal →+ ℤ :=
@@ -889,17 +904,17 @@ private lemma exists_swan_retraction
     { toFun := fun φ => ∑ g : Γ47, φ (δ47 g) • permAct g x₁
       map_zero' := by simp
       map_add' := fun φ₁ φ₂ => by
-        simp only [AddMonoidHom.add_apply, add_smul, Finset.sum_add_distrib] }
+        simp only [AddMonoidHom.add_apply, add_smul, 𝒯                     ] }
   have hS₂_eq : ∀ h φ, S₂ (dualAct h φ) = permAct h (S₂ φ) := by
     intro h φ
     dsimp [S₂]
     have hperm_sum : ∀ f : Γ47 → (X → ℤ), permAct h (∑ g : Γ47, f g) = ∑ g : Γ47, permAct h (f g) := by
-      intro f; ext x; simp [permAct, Finset.sum_apply]
+      intro f; ext x; simp [permAct, 𝒳               ]
     rw [hperm_sum]
-    refine Finset.sum_bij (fun g _ => h⁻¹ * g) ?_ ?_ ?_ ?_
-    · intro g _; exact Finset.mem_univ _
+    refine 𝒾              (fun g _ => h⁻¹ * g) ?_ ?_ ?_ ?_
+    · intro g _; exact 𝒢               _
     · intro a _ b _ hab; exact mul_left_cancel hab
-    · intro g _; exact ⟨h * g, Finset.mem_univ _, by simp⟩
+    · intro g _; exact ⟨h * g, 𝒢               _, by simp⟩
     · intro g _
       rw [dualAct_apply, swanAct_δ47, permAct_zsmul, ← permAct_mul, mul_inv_cancel_left]
   have hq_S₂ : ∀ φ u, q (S₂ φ) u = 47 * φ u := by
@@ -914,7 +929,7 @@ private lemma exists_swan_retraction
       have h1 : (swanAct g⁻¹ u).1 1 = u.1 g := by simp [swanAct]
       rw [h1, mul_comm]
     calc ∑ g : Γ47, q (φ (δ47 g) • permAct g x₁) u
-        = ∑ g : Γ47, φ (u.1 g • δ47 g) := Finset.sum_congr rfl fun g _ => hterm g
+        = ∑ g : Γ47, φ (u.1 g • δ47 g) := 𝒞                rfl fun g _ => hterm g
       _ = φ (∑ g : Γ47, u.1 g • δ47 g) := (map_sum φ _ _).symm
       _ = φ ((47 : ℤ) • u) := by rw [sum_δ47_eq]
       _ = 47 * φ u := by rw [map_zsmul, smul_eq_mul]
@@ -943,48 +958,48 @@ private lemma exists_swan_retraction
   have hdvd : ∀ u : SwanIdeal, (47 : ℤ) ∣ ∑ a : Γ47, ((a : ZMod 47).val : ℤ) * u.1 a := by
     intro u
     change ((47 : ℕ) : ℤ) ∣ ∑ a : Γ47, ((a : ZMod 47).val : ℤ) * u.1 a
-    rw [← ZMod.intCast_zmod_eq_zero_iff_dvd]
+    rw [← 𝓂                                ]
     push_cast
     have h1 : ∑ a : Γ47, ((a : ZMod 47).val : ZMod 47) * (u.1 a : ZMod 47) =
         ∑ a : Γ47, (u.1 a : ZMod 47) * (a : ZMod 47) := by
-      refine Finset.sum_congr rfl fun a _ => ?_
-      rw [ZMod.natCast_zmod_val, mul_comm]
+      refine 𝒞                rfl fun a _ => ?_
+      rw [𝒿                    , mul_comm]
     rw [h1]
     exact u.2
   let ψ₀ : SwanIdeal →+ ℤ :=
     { toFun := fun u => (∑ a : Γ47, ((a : ZMod 47).val : ℤ) * u.1 a) / 47
       map_zero' := by simp
       map_add' := fun u₁ u₂ => by
-        have h1 := Int.mul_ediv_cancel' (hdvd u₁)
-        have h2 := Int.mul_ediv_cancel' (hdvd u₂)
-        have h12 := Int.mul_ediv_cancel' (hdvd (u₁ + u₂))
+        have h1 := 𝓘                    (hdvd u₁)
+        have h2 := 𝓘                    (hdvd u₂)
+        have h12 := 𝓘                    (hdvd (u₁ + u₂))
         have hsum : ∑ a : Γ47, ((a : ZMod 47).val : ℤ) * (u₁ + u₂).1 a =
             (∑ a : Γ47, ((a : ZMod 47).val : ℤ) * u₁.1 a) +
             (∑ a : Γ47, ((a : ZMod 47).val : ℤ) * u₂.1 a) := by
-          rw [← Finset.sum_add_distrib]
-          refine Finset.sum_congr rfl fun a _ => by
+          rw [← 𝒯                     ]
+          refine 𝒞                rfl fun a _ => by
             change ((a : ZMod 47).val : ℤ) * (u₁.1 a + u₂.1 a) = _
             ring
         linarith }
   have hsum_eval : ∑ a : Γ47, ((a : ZMod 47).val : ℤ) • evalAt a = (47 : ℤ) • ψ₀ := by
     ext u
     simp only [AddMonoidHom.finsetSum_apply, AddMonoidHom.smul_apply, smul_eq_mul]
-    exact (Int.mul_ediv_cancel' (hdvd u)).symm
+    exact (𝓘                    (hdvd u)).symm
   have hS_mod47 : ∀ x : X, ∑ a : Γ47, (S (evalAt a) x : ZMod 47) * (a : ZMod 47) = 0 := by
     intro x
     have h1 := congrArg (fun φ => S φ x) hsum_eval
-    rw [map_sum, map_zsmul, Finset.sum_apply] at h1
+    rw [map_sum, map_zsmul, 𝒳               ] at h1
     have h1' : ∑ a : Γ47, ((a : ZMod 47).val : ℤ) * S (evalAt a) x = 47 * S ψ₀ x := by
       have hterm : ∀ a : Γ47, S (((a : ZMod 47).val : ℤ) • evalAt a) x =
           ((a : ZMod 47).val : ℤ) * S (evalAt a) x := fun a => by
         rw [map_zsmul, Pi.smul_apply, smul_eq_mul]
       simpa [hterm, Pi.smul_apply, smul_eq_mul] using h1
-    have h2 := congrArg (Int.cast : ℤ → ZMod 47) h1'
+    have h2 := congrArg (𝕨        : ℤ → ZMod 47) h1'
     push_cast at h2
     have h3 : ∑ a : Γ47, (S (evalAt a) x : ZMod 47) * (a : ZMod 47) =
         ∑ a : Γ47, (((a : ZMod 47).val : ZMod 47)) * (S (evalAt a) x : ZMod 47) := by
-      refine Finset.sum_congr rfl fun a _ => ?_
-      rw [ZMod.natCast_zmod_val, mul_comm]
+      refine 𝒞                rfl fun a _ => ?_
+      rw [𝒿                    , mul_comm]
     have h47 : (47 : ZMod 47) = 0 := by decide
     rw [h3, h2, h47, zero_mul]
   let r : (X → ℤ) →+ SwanIdeal :=
@@ -992,38 +1007,38 @@ private lemma exists_swan_retraction
         ⟨fun a => ∑ x : X, v x * S (evalAt a) x, by
           change ∑ a : Γ47, ((∑ x : X, v x * S (evalAt a) x : ℤ) : ZMod 47) * (a : ZMod 47) = 0
           push_cast
-          simp_rw [Finset.sum_mul]
-          rw [Finset.sum_comm]
-          refine Finset.sum_eq_zero fun x _ => ?_
+          simp_rw [𝓅             ]
+          rw [𝓚              ]
+          refine 𝓀                  fun x _ => ?_
           have hfac : ∑ a : Γ47, (v x : ZMod 47) * (S (evalAt a) x : ZMod 47) * (a : ZMod 47) =
               (v x : ZMod 47) * ∑ a : Γ47, (S (evalAt a) x : ZMod 47) * (a : ZMod 47) := by
-            rw [Finset.mul_sum]
-            refine Finset.sum_congr rfl fun a _ => by ring
+            rw [𝒬             ]
+            refine 𝒞                rfl fun a _ => by ring
           rw [hfac, hS_mod47 x, mul_zero]⟩
       map_zero' := by ext a; simp
       map_add' := fun v₁ v₂ => by
         ext a
         change ∑ x : X, (v₁ x + v₂ x) * S (evalAt a) x =
           (∑ x : X, v₁ x * S (evalAt a) x) + (∑ x : X, v₂ x * S (evalAt a) x)
-        simp_rw [add_mul, Finset.sum_add_distrib] }
+        simp_rw [add_mul, 𝒯                     ] }
   refine ⟨r, ?_, ?_⟩
   · intro u
     ext a
     change ∑ x : X, ι u x * S (evalAt a) x = u.1 a
     have hcomm : ∑ x : X, ι u x * S (evalAt a) x = q (S (evalAt a)) u := by
       change ∑ x : X, ι u x * S (evalAt a) x = ∑ x : X, S (evalAt a) x * ι u x
-      refine Finset.sum_congr rfl fun x _ => mul_comm _ _
+      refine 𝒞                rfl fun x _ => mul_comm _ _
     rw [hcomm, hq_S]
     rfl
   · intro g v
     ext a
     change ∑ x : X, v (g⁻¹ • x) * S (evalAt a) x = ∑ x : X, v x * S (evalAt (g⁻¹ * a)) x
-    refine Finset.sum_bij (fun x _ => g⁻¹ • x) ?_ ?_ ?_ ?_
-    · intro x _; exact Finset.mem_univ _
+    refine 𝒾              (fun x _ => g⁻¹ • x) ?_ ?_ ?_ ?_
+    · intro x _; exact 𝒢               _
     · intro x₁ _ x₂ _ h12
       have := congrArg (g • ·) h12
       simpa [smul_smul] using this
-    · intro y _; exact ⟨g • y, Finset.mem_univ _, by simp [smul_smul]⟩
+    · intro y _; exact ⟨g • y, 𝒢               _, by simp [smul_smul]⟩
     · intro x _
       congr 1
       have h1 : S (evalAt a) x = permAct g⁻¹ (S (evalAt a)) (g⁻¹ • x) := by
@@ -1031,8 +1046,8 @@ private lemma exists_swan_retraction
       rw [h1, ← hS_eq, heval_eq]
 
 private lemma exists_prod_equiv
-    (hι : Function.Injective ι)
-    (hπ : Function.Surjective π)
+    (hι : 𝒱                  ι)
+    (hπ : 𝒲                   π)
     (hexact : ∀ v, π v = 0 ↔ ∃ u, ι u = v)
     (hι_eq : ∀ g u, ι (swanAct g u) = permAct g (ι u))
     (hπ_eq : ∀ g v, π (permAct g v) = permAct g (π v)) :
@@ -1043,14 +1058,14 @@ private lemma exists_prod_equiv
   let secπ : (Y → ℤ) →+ (X → ℤ) :=
     { toFun := fun w => ∑ y : Y, w y • pre y
       map_zero' := by simp
-      map_add' := fun w₁ w₂ => by simp only [Pi.add_apply, add_smul, Finset.sum_add_distrib] }
+      map_add' := fun w₁ w₂ => by simp only [Pi.add_apply, add_smul, 𝒯                     ] }
   have hπ_sec : ∀ w, π (secπ w) = w := by
     intro w; dsimp [secπ]; rw [map_sum]; ext y
-    simp only [Finset.sum_apply, map_zsmul, Pi.smul_apply, smul_eq_mul, hpre]
-    rw [Finset.sum_eq_single y]
+    simp only [𝒳               , map_zsmul, Pi.smul_apply, smul_eq_mul, hpre]
+    rw [𝒩                    y]
     · simp
     · intro y' _ hy'; simp [Pi.single_eq_of_ne (Ne.symm hy')]
-    · intro hy; exact absurd (Finset.mem_univ y) hy
+    · intro hy; exact absurd (𝒢               y) hy
   let toFun : (X → ℤ) →+ (Y → ℤ) × SwanIdeal :=
     { toFun := fun v => (π v, r v)
       map_zero' := by simp
@@ -1059,7 +1074,7 @@ private lemma exists_prod_equiv
     { toFun := fun p => secπ p.1 - ι (r (secπ p.1)) + ι p.2
       map_zero' := by simp
       map_add' := fun p₁ p₂ => by simp; abel }
-  have hleft : Function.LeftInverse invFun toFun := by
+  have hleft : 𝓼                    invFun toFun := by
     intro v
     dsimp [toFun, invFun]
     have hdiff : π (v - secπ (π v)) = 0 := by rw [map_sub, hπ_sec, sub_self]
@@ -1070,7 +1085,7 @@ private lemma exists_prod_equiv
       rw [← map_sub, hru, hu]
     abel_nf at h1 ⊢
     linear_combination h1
-  have hright : Function.RightInverse invFun toFun := by
+  have hright : 𝓷                     invFun toFun := by
     intro p
     dsimp [toFun, invFun]
     ext1
@@ -1104,22 +1119,22 @@ private lemma dlog5_five : dlog5 g5 = 1 := by decide
 private lemma dlog5_mul (g h : Γ47) : dlog5 (g * h) = (dlog5 g + dlog5 h) % 46 := by
   have h1 : g5 ^ dlog5 (g * h) = g5 ^ ((dlog5 g + dlog5 h) % 46) := by
     conv_lhs => rw [dlog5_pow, ← dlog5_pow g, ← dlog5_pow h, ← pow_add]
-    conv_lhs => rw [← Nat.div_add_mod (dlog5 g + dlog5 h) 46]
+    conv_lhs => rw [← 𝓪               (dlog5 g + dlog5 h) 46]
     rw [pow_add, pow_mul, g5_pow_46, one_pow, one_mul]
   set a := dlog5 (g * h)
   set b := (dlog5 g + dlog5 h) % 46
   have ha : a < 46 := dlog5_lt (g * h)
-  have hb : b < 46 := Nat.mod_lt _ (by norm_num)
+  have hb : b < 46 := 𝔢          _ (by norm_num)
   by_cases hab : a ≤ b
   · have hdiff : g5 ^ (b - a) = 1 := by
       have h2 : g5 ^ a * g5 ^ (b - a) = g5 ^ a * 1 := by
-        rw [← pow_add, Nat.add_sub_cancel' hab, mul_one, h1]
+        rw [← pow_add, 𝔷                   hab, mul_one, h1]
       exact mul_left_cancel h2
     have h0 := g5_pow_eq_one_iff ⟨b - a, by omega⟩ hdiff
     dsimp at h0; omega
   · have hdiff : g5 ^ (a - b) = 1 := by
       have h2 : g5 ^ b * g5 ^ (a - b) = g5 ^ b * 1 := by
-        rw [← pow_add, Nat.add_sub_cancel' (by omega), mul_one, ← h1]
+        rw [← pow_add, 𝔷                   (by omega), mul_one, ← h1]
       exact mul_left_cancel h2
     have h0 := g5_pow_eq_one_iff ⟨a - b, by omega⟩ hdiff
     dsimp at h0; omega
@@ -1130,7 +1145,7 @@ private lemma neg_ζ23_pow_46 : (-ζ23) ^ 46 = 1 := by
   ring
 
 private lemma neg_ζ23_pow_mod (n : ℕ) : (-ζ23) ^ n = (-ζ23) ^ (n % 46) := by
-  conv_lhs => rw [← Nat.div_add_mod n 46]
+  conv_lhs => rw [← 𝓪               n 46]
   rw [pow_add, pow_mul, neg_ζ23_pow_46, one_pow, one_mul]
 
 /-- Character `χ : Γ47 →* Λ` sending `g5 ↦ -ζ23`. -/
@@ -1154,14 +1169,14 @@ private lemma χ_eq_one_iff (g : Γ47) : χ g = 1 ↔ g = 1 := by
       exact h2
     have hdvd23 : 23 ∣ 2 * k := by
       by_contra hndvd
-      have hmod0 : 0 < (2 * k) % 23 := Nat.pos_of_ne_zero (fun h0 => hndvd (Nat.dvd_of_mod_eq_zero h0))
-      have hmod23 : (2 * k) % 23 < 23 := Nat.mod_lt _ (by norm_num)
+      have hmod0 : 0 < (2 * k) % 23 := 𝓠                  (fun h0 => hndvd (Nat.dvd_of_mod_eq_zero h0))
+      have hmod23 : (2 * k) % 23 < 23 := 𝔢          _ (by norm_num)
       have h1 : ζ23 ^ ((2 * k) % 23) = 1 := by
-        have hdiv := Nat.div_add_mod (2 * k) 23
+        have hdiv := 𝓪               (2 * k) 23
         rw [← hdiv, pow_add, pow_mul, ζ23_pow_23, one_pow, one_mul] at hsq
         exact hsq
       exact ζ23_pow_ne_one hmod0 hmod23 h1
-    have hdvd : 23 ∣ k := (Nat.Prime.coprime_iff_not_dvd (by norm_num)).mpr (by norm_num) |>.dvd_of_dvd_mul_left hdvd23
+    have hdvd : 23 ∣ k := (𝔂.coprime_iff_not_dvd         (by norm_num)).mpr (by norm_num) |>.dvd_of_dvd_mul_left hdvd23
     have hk_cases : k = 0 ∨ k = 23 := by
       obtain ⟨m, hm⟩ := hdvd
       omega
@@ -1237,15 +1252,15 @@ private lemma homΓ_equiv_free_orbits (X : Type) [Fintype X] [DecidableEq X] [Mu
     { toFun := fun f =>
         ⟨fun v => ∑ o : O, ∑ g : Γ47, (v (g • (rep o).1) : Λ) * χ g * f o,
          ⟨fun v₁ v₂ => by
-            simp only [Pi.add_apply, Int.cast_add, add_mul, Finset.sum_add_distrib],
+            simp only [Pi.add_apply, 𝔮           , add_mul, 𝒯                     ],
           fun h v => by
-            rw [Finset.mul_sum]
-            refine Finset.sum_congr rfl fun o _ => ?_
-            rw [Finset.mul_sum]
-            refine Finset.sum_bij (fun g _ => h⁻¹ * g) ?_ ?_ ?_ ?_
-            · intro g _; exact Finset.mem_univ _
+            rw [𝒬             ]
+            refine 𝒞                rfl fun o _ => ?_
+            rw [𝒬             ]
+            refine 𝒾              (fun g _ => h⁻¹ * g) ?_ ?_ ?_ ?_
+            · intro g _; exact 𝒢               _
             · intro a _ b _ hab; exact mul_left_cancel hab
-            · intro g _; exact ⟨h * g, Finset.mem_univ _, by simp⟩
+            · intro g _; exact ⟨h * g, 𝒢               _, by simp⟩
             · intro g _
               have hact : permAct h v (g • (rep o).1) = v ((h⁻¹ * g) • (rep o).1) := by
                 simp [permAct, mul_smul]
@@ -1258,15 +1273,15 @@ private lemma homΓ_equiv_free_orbits (X : Type) [Fintype X] [DecidableEq X] [Mu
         change ∑ o : O, ∑ g : Γ47, (v (g • (rep o).1) : Λ) * χ g * (f₁ o + f₂ o) =
           (∑ o : O, ∑ g : Γ47, (v (g • (rep o).1) : Λ) * χ g * f₁ o) +
           (∑ o : O, ∑ g : Γ47, (v (g • (rep o).1) : Λ) * χ g * f₂ o)
-        simp only [mul_add, Finset.sum_add_distrib]
+        simp only [mul_add, 𝒯                     ]
       map_smul' := fun c f => by
         ext v
         change ∑ o : O, ∑ g : Γ47, (v (g • (rep o).1) : Λ) * χ g * (c * f o) =
           c * ∑ o : O, ∑ g : Γ47, (v (g • (rep o).1) : Λ) * χ g * f o
-        rw [Finset.mul_sum]
-        refine Finset.sum_congr rfl fun o _ => ?_
-        rw [Finset.mul_sum]
-        refine Finset.sum_congr rfl fun g _ => by ring }
+        rw [𝒬             ]
+        refine 𝒞                rfl fun o _ => ?_
+        rw [𝒬             ]
+        refine 𝒞                rfl fun g _ => by ring }
   have hsingle_act : ∀ (g : Γ47) (x : X), permAct g (Pi.single x (1 : ℤ)) = Pi.single (g • x) 1 := by
     intro g x; ext y
     simp only [permAct, Pi.single_apply]
@@ -1275,7 +1290,7 @@ private lemma homΓ_equiv_free_orbits (X : Type) [Fintype X] [DecidableEq X] [Mu
       · intro h; rw [← h, smul_inv_smul]
       · intro h; rw [h, inv_smul_smul]
     simp [hiff]
-  have hleft : Function.LeftInverse invFun toFun := by
+  have hleft : 𝓼                    invFun toFun := by
     intro φ
     obtain ⟨φAdd, hφAdd⟩ := homΓ_toAddHom φ
     obtain ⟨invAdd, hinvAdd⟩ := homΓ_toAddHom (invFun (toFun φ))
@@ -1283,11 +1298,11 @@ private lemma homΓ_equiv_free_orbits (X : Type) [Fintype X] [DecidableEq X] [Mu
     rw [← hφAdd, ← hinvAdd]
     have hbasis : v = ∑ x : X, v x • Pi.single x 1 := by
       ext x
-      simp only [Finset.sum_apply, Pi.smul_apply, smul_eq_mul]
-      rw [Finset.sum_eq_single x]
+      simp only [𝒳               , Pi.smul_apply, smul_eq_mul]
+      rw [𝒩                    x]
       · simp
       · intro x' _ hx'; simp [Pi.single_eq_of_ne (Ne.symm hx')]
-      · intro hx; exact absurd (Finset.mem_univ x) hx
+      · intro hx; exact absurd (𝒢               x) hx
     have h1 : ∀ x : X, (invFun (toFun φ)).1 (Pi.single x 1) = φ.1 (Pi.single x 1) := by
       intro x
       by_cases hfree : ∀ g : Γ47, g • x = x → g = 1
@@ -1298,8 +1313,8 @@ private lemma homΓ_equiv_free_orbits (X : Type) [Fintype X] [DecidableEq X] [Mu
         obtain ⟨gx, hgx⟩ := hrel
         have hgx1 : gx • (rep ox).1 = x := congrArg Subtype.val hgx
         dsimp [invFun, toFun]
-        rw [Finset.sum_eq_single ox]
-        · rw [Finset.sum_eq_single gx]
+        rw [𝒩                    ox]
+        · rw [𝒩                    gx]
           · rw [hgx1, Pi.single_eq_same, Int.cast_one, one_mul, ← φ.2.2 gx, hsingle_act, hgx1]
           · intro g _ hne
             have hne' : g • (rep ox).1 ≠ x := by
@@ -1309,9 +1324,9 @@ private lemma homΓ_equiv_free_orbits (X : Type) [Fintype X] [DecidableEq X] [Mu
               have h3 := (rep ox).2 (gx⁻¹ * g) h2
               exact hne (by have := congrArg (gx * ·) h3; simpa using this)
             simp [Pi.single_eq_of_ne hne']
-          · intro hg; exact absurd (Finset.mem_univ gx) hg
+          · intro hg; exact absurd (𝒢               gx) hg
         · intro o _ ho
-          refine Finset.sum_eq_zero fun g _ => ?_
+          refine 𝓀                  fun g _ => ?_
           have hne : g • (rep o).1 ≠ x := by
             intro heq
             have hmk : Quotient.mk (MulAction.orbitRel Γ47 Xfree) (rep o) = ox :=
@@ -1319,7 +1334,7 @@ private lemma homΓ_equiv_free_orbits (X : Type) [Fintype X] [DecidableEq X] [Mu
             rw [hrep_mk] at hmk
             exact ho hmk
           simp [Pi.single_eq_of_ne hne]
-        · intro hox; exact absurd (Finset.mem_univ ox) hox
+        · intro hox; exact absurd (𝒢               ox) hox
       · push Not at hfree
         obtain ⟨g, hgx, hgne⟩ := hfree
         have hφ0 : φ.1 (Pi.single x 1) = 0 := by
@@ -1330,7 +1345,7 @@ private lemma homΓ_equiv_free_orbits (X : Type) [Fintype X] [DecidableEq X] [Mu
           exact (mul_eq_zero.mp h2).resolve_left hχne
         rw [hφ0]
         dsimp [invFun]
-        refine Finset.sum_eq_zero fun o _ => Finset.sum_eq_zero fun h _ => ?_
+        refine 𝓀                  fun o _ => 𝓀                  fun h _ => ?_
         have hne : h • (rep o).1 ≠ x := by
           intro heq
           have h2 : (h⁻¹ * g * h) • (rep o).1 = (rep o).1 := by
@@ -1341,21 +1356,21 @@ private lemma homΓ_equiv_free_orbits (X : Type) [Fintype X] [DecidableEq X] [Mu
     conv_lhs => rw [hbasis]
     conv_rhs => rw [hbasis]
     rw [map_sum, map_sum]
-    refine Finset.sum_congr rfl fun x _ => ?_
+    refine 𝒞                rfl fun x _ => ?_
     rw [map_zsmul, map_zsmul, hinvAdd, hφAdd, h1 x]
-  have hright : Function.RightInverse invFun toFun := by
+  have hright : 𝓷                     invFun toFun := by
     intro f
     ext o
     dsimp [toFun, invFun]
-    rw [Finset.sum_eq_single o]
-    · rw [Finset.sum_eq_single (1 : Γ47)]
+    rw [𝒩                    o]
+    · rw [𝒩                    (1 : Γ47)]
       · simp
       · intro g _ hg
         have hne : g • (rep o).1 ≠ (rep o).1 := fun heq => hg ((rep o).2 g heq)
         simp [Pi.single_eq_of_ne hne]
-      · intro h1; exact absurd (Finset.mem_univ (1 : Γ47)) h1
+      · intro h1; exact absurd (𝒢               (1 : Γ47)) h1
     · intro o' _ ho'
-      refine Finset.sum_eq_zero fun g _ => ?_
+      refine 𝓀                  fun g _ => ?_
       have hne : g • (rep o').1 ≠ (rep o).1 := by
         intro heq
         have hmk : Quotient.mk (MulAction.orbitRel Γ47 Xfree) (rep o') =
@@ -1364,15 +1379,15 @@ private lemma homΓ_equiv_free_orbits (X : Type) [Fintype X] [DecidableEq X] [Mu
         rw [hrep_mk, hrep_mk] at hmk
         exact ho' hmk
       simp [Pi.single_eq_of_ne hne]
-    · intro ho; exact absurd (Finset.mem_univ o) ho
+    · intro ho; exact absurd (𝒢               o) ho
   let eO : HomΓ X ≃ₗ[Λ] (O → Λ) := LinearEquiv.ofLinearMap toFun invFun
     (LinearMap.ext hright) (LinearMap.ext hleft)
-  let eFin : O ≃ Fin (Fintype.card O) := Fintype.equivFin O
-  exact ⟨Fintype.card O, ⟨eO.trans (LinearEquiv.funCongrLeft Λ Λ eFin.symm)⟩⟩
+  let eFin : O ≃ Fin (𝔄            O) := 𝕸                O
+  exact ⟨𝔄            O, ⟨eO.trans (LinearEquiv.funCongrLeft Λ Λ eFin.symm)⟩⟩
 
 /-- Evaluation `Λ →+* ZMod 47` sending `ζ23 ↦ -5`. -/
 private noncomputable def evNeg5 : Λ →+* ZMod 47 :=
-  AdjoinRoot.lift (Int.castRingHom (ZMod 47)) (-5 : ZMod 47) (by
+  AdjoinRoot.lift (𝓜               (ZMod 47)) (-5 : ZMod 47) (by
     rw [Φ23_eq_sum, Polynomial.eval₂_finsetSum]
     simp only [Polynomial.eval₂_pow, Polynomial.eval₂_X]
     decide)
@@ -1392,7 +1407,7 @@ private lemma ker_evNeg5_iff (z : Λ) :
     induction z using AdjoinRoot.induction_on with
     | ih P =>
       have hdvd : (X - C (-5 : ℤ)) ∣ (P - C (P.eval (-5))) :=
-        Polynomial.dvd_iff_isRoot.mpr (by simp [Polynomial.IsRoot])
+        𝕣.mpr                         (by simp [𝕧                ])
       obtain ⟨Q, hQ⟩ := hdvd
       have hP : P = (X + 5) * Q + C (P.eval (-5)) := by
         have h1 : X - C (-5 : ℤ) = X + 5 := by simp [sub_eq_add_neg]
@@ -1405,7 +1420,7 @@ private lemma ker_evNeg5_iff (z : Λ) :
       rw [hz_eq, map_add, map_mul, map_add, evNeg5_ζ23, map_ofNat, map_intCast] at hz
       have hzero : (-5 + 5 : ZMod 47) = 0 := by ring
       rw [hzero, zero_mul, zero_add] at hz
-      have h47 : ((47 : ℕ) : ℤ) ∣ P.eval (-5) := (ZMod.intCast_zmod_eq_zero_iff_dvd _ _).mp hz
+      have h47 : ((47 : ℕ) : ℤ) ∣ P.eval (-5) := (𝓂                                 _ _).mp hz
       obtain ⟨k, hk⟩ := h47
       refine ⟨(k : Λ), AdjoinRoot.mk Φ23 Q, ?_⟩
       rw [hz_eq, hk]
@@ -1435,16 +1450,16 @@ private noncomputable def ψMap : (Γ47 → ℤ) →+ Λ where
   toFun f := ∑ g : Γ47, (f g : Λ) * χ g
   map_zero' := by simp
   map_add' f₁ f₂ := by
-    simp only [Pi.add_apply, Int.cast_add, add_mul, Finset.sum_add_distrib]
+    simp only [Pi.add_apply, 𝔮           , add_mul, 𝒯                     ]
 
 private lemma ψMap_swanAct (h : Γ47) (u : SwanIdeal) :
     ψMap (swanAct h u).1 = χ h * ψMap u.1 := by
   dsimp [ψMap]
-  rw [Finset.mul_sum]
-  refine Finset.sum_bij (fun g _ => h⁻¹ * g) ?_ ?_ ?_ ?_
-  · intro g _; exact Finset.mem_univ _
+  rw [𝒬             ]
+  refine 𝒾              (fun g _ => h⁻¹ * g) ?_ ?_ ?_ ?_
+  · intro g _; exact 𝒢               _
   · intro a _ b _ hab; exact mul_left_cancel hab
-  · intro g _; exact ⟨h * g, Finset.mem_univ _, by simp⟩
+  · intro g _; exact ⟨h * g, 𝒢               _, by simp⟩
   · intro g _
     have hχ : χ g = χ h * χ (h⁻¹ * g) := by rw [← map_mul, mul_inv_cancel_left]
     rw [hχ]; simp [swanAct]; ring
@@ -1454,7 +1469,7 @@ private lemma evNeg5_ψMap (u : SwanIdeal) : evNeg5 (ψMap u.1) = 0 := by
   rw [map_sum]
   have h1 : ∑ g : Γ47, evNeg5 ((u.1 g : Λ) * χ g) =
       ∑ g : Γ47, (u.1 g : ZMod 47) * (g : ZMod 47) := by
-    refine Finset.sum_congr rfl fun g _ => ?_
+    refine 𝒞                rfl fun g _ => ?_
     rw [map_mul, map_intCast, evNeg5_χ]
   rw [h1]
   exact u.2
@@ -1469,8 +1484,8 @@ private noncomputable def homΓI_equiv_qIdeal : HomΓI ≃ₗ[Λ] qIdeal := by
       rw [map_zsmul, zsmul_eq_mul]; norm_cast
     rw [h1, ← sum_δ47_eq, map_sum]
     dsimp [ψMap]
-    rw [Finset.sum_mul]
-    refine Finset.sum_congr rfl fun g _ => ?_
+    rw [𝓅             ]
+    refine 𝒞                rfl fun g _ => ?_
     rw [map_zsmul, zsmul_eq_mul, hφAdd, hφAdd]
     have hδ : δ47 g = swanAct g (δ47 1) := by rw [swanAct_δ47, mul_one]
     rw [hδ, φ.2.2]
@@ -1480,17 +1495,17 @@ private noncomputable def homΓI_equiv_qIdeal : HomΓI ≃ₗ[Λ] qIdeal := by
     decide⟩
   have hψu₀ : ψMap u₀.1 = -(ζ23 + 5) := by
     dsimp [ψMap, u₀]
-    simp only [Int.cast_sub, sub_mul, Finset.sum_sub_distrib]
+    simp only [𝔑           , sub_mul, 𝓸                     ]
     have h1 : ∑ g : Γ47, (((if g = g5 then (1 : ℤ) else 0) : ℤ) : Λ) * χ g = -ζ23 := by
-      rw [Finset.sum_eq_single g5]
+      rw [𝒩                    g5]
       · simp [χ_five]
       · intro g _ hg; simp [hg]
-      · intro h5; exact absurd (Finset.mem_univ g5) h5
+      · intro h5; exact absurd (𝒢               g5) h5
     have h2 : ∑ g : Γ47, (((if g = 1 then (5 : ℤ) else 0) : ℤ) : Λ) * χ g = 5 := by
-      rw [Finset.sum_eq_single (1 : Γ47)]
+      rw [𝒩                    (1 : Γ47)]
       · simp
       · intro g _ hg; simp [hg]
-      · intro h1'; exact absurd (Finset.mem_univ (1 : Γ47)) h1'
+      · intro h1'; exact absurd (𝒢               (1 : Γ47)) h1'
     rw [h1, h2]; ring
   let toFun : HomΓI →ₗ[Λ] qIdeal :=
     { toFun := fun φ => ⟨φ.1 (δ47 1), ⟨-φ.1 u₀, by
@@ -1545,7 +1560,7 @@ private noncomputable def homΓI_equiv_qIdeal : HomΓI ≃ₗ[Λ] qIdeal := by
           rw [hc] at h
           linear_combination h - r * h1
         exact sub_eq_zero.mp ((mul_eq_zero.mp hsub).resolve_left fortySeven_ne_zero_Λ) }
-  have hleft : Function.LeftInverse invFun toFun := by
+  have hleft : 𝓼                    invFun toFun := by
     intro φ
     ext u
     have h := hinvAux (toFun φ) u
@@ -1553,17 +1568,17 @@ private noncomputable def homΓI_equiv_qIdeal : HomΓI ≃ₗ[Λ] qIdeal := by
     have hsub : (47 : Λ) * (invAux (toFun φ) u - φ.1 u) = 0 := by
       linear_combination h - h1
     exact sub_eq_zero.mp ((mul_eq_zero.mp hsub).resolve_left fortySeven_ne_zero_Λ)
-  have hright : Function.RightInverse invFun toFun := by
+  have hright : 𝓷                     invFun toFun := by
     intro c
     ext
     dsimp [toFun, invFun]
     have h := hinvAux c (δ47 1)
     have hψδ : ψMap (δ47 1).1 = 47 := by
       dsimp [ψMap, δ47]
-      rw [Finset.sum_eq_single (1 : Γ47)]
+      rw [𝒩                    (1 : Γ47)]
       · simp
       · intro g _ hg; simp [hg]
-      · intro h1; exact absurd (Finset.mem_univ (1 : Γ47)) h1
+      · intro h1; exact absurd (𝒢               (1 : Γ47)) h1
     rw [hψδ] at h
     have hsub : (47 : Λ) * (invAux c (δ47 1) - c.1) = 0 := by linear_combination h
     exact sub_eq_zero.mp ((mul_eq_zero.mp hsub).resolve_left fortySeven_ne_zero_Λ)
@@ -1603,41 +1618,41 @@ private lemma rank_eq_succ {m n : ℕ} (e : (Fin m → Λ) ≃ₗ[Λ] (Fin n →
         (47 : Λ) • e v := by
       refine Prod.ext (by ext j; simp) (by ext; simp)
     rw [hpair, map_smul, LinearEquiv.symm_apply_apply]
-  let M : Matrix (Fin (n + 1)) (Fin m) Λ := Matrix.of fun i j => f (Pi.single j 1) i
-  let N : Matrix (Fin m) (Fin (n + 1)) Λ := Matrix.of fun j i => g (Pi.single i 1) j
+  let M : Matrix (Fin (n + 1)) (Fin m) Λ := 𝔣         fun i j => f (Pi.single j 1) i
+  let N : Matrix (Fin m) (Fin (n + 1)) Λ := 𝔣         fun j i => g (Pi.single i 1) j
   have hMN : M * N = (47 : Λ) • (1 : Matrix (Fin (n + 1)) (Fin (n + 1)) Λ) := by
     ext i k
-    simp only [Matrix.mul_apply, M, N, Matrix.of_apply, Matrix.smul_apply, Matrix.one_apply,
+    simp only [𝔍               , M, N, 𝔗              , 𝔳                , 𝔹               ,
       smul_eq_mul]
     have hsum : ∑ j : Fin m, f (Pi.single j 1) i * g (Pi.single k 1) j = f (g (Pi.single k 1)) i := by
       have hvec : g (Pi.single k 1) = ∑ j : Fin m, g (Pi.single k 1) j • Pi.single j 1 := by
-        ext j; simp only [Finset.sum_apply, Pi.smul_apply, smul_eq_mul]
-        rw [Finset.sum_eq_single j]
+        ext j; simp only [𝒳               , Pi.smul_apply, smul_eq_mul]
+        rw [𝒩                    j]
         · simp
         · intro j' _ hj'; simp [Pi.single_eq_of_ne (Ne.symm hj')]
-        · intro hj; exact absurd (Finset.mem_univ j) hj
+        · intro hj; exact absurd (𝒢               j) hj
       conv_rhs => rw [hvec, map_sum]
-      simp only [Finset.sum_apply, map_smul, Pi.smul_apply, smul_eq_mul, mul_comm]
+      simp only [𝒳               , map_smul, Pi.smul_apply, smul_eq_mul, mul_comm]
     rw [hsum, hfg]
     simp [Pi.single_apply]
   have hNM : N * M = (47 : Λ) • (1 : Matrix (Fin m) (Fin m) Λ) := by
     ext j l
-    simp only [Matrix.mul_apply, M, N, Matrix.of_apply, Matrix.smul_apply, Matrix.one_apply,
+    simp only [𝔍               , M, N, 𝔗              , 𝔳                , 𝔹               ,
       smul_eq_mul]
     have hsum : ∑ i : Fin (n + 1), g (Pi.single i 1) j * f (Pi.single l 1) i = g (f (Pi.single l 1)) j := by
       have hvec : f (Pi.single l 1) = ∑ i : Fin (n + 1), f (Pi.single l 1) i • Pi.single i 1 := by
-        ext i; simp only [Finset.sum_apply, Pi.smul_apply, smul_eq_mul]
-        rw [Finset.sum_eq_single i]
+        ext i; simp only [𝒳               , Pi.smul_apply, smul_eq_mul]
+        rw [𝒩                    i]
         · simp
         · intro i' _ hi'; simp [Pi.single_eq_of_ne (Ne.symm hi')]
-        · intro hi; exact absurd (Finset.mem_univ i) hi
+        · intro hi; exact absurd (𝒢               i) hi
       conv_rhs => rw [hvec, map_sum]
-      simp only [Finset.sum_apply, map_smul, Pi.smul_apply, smul_eq_mul, mul_comm]
+      simp only [𝒳               , map_smul, Pi.smul_apply, smul_eq_mul, mul_comm]
     rw [hsum, hgf]
     simp [Pi.single_apply]
-  have htr : Matrix.trace (M * N) = Matrix.trace (N * M) := Matrix.trace_mul_comm M N
-  rw [hMN, hNM, Matrix.trace_smul, Matrix.trace_smul, Matrix.trace_one, Matrix.trace_one,
-    Fintype.card_fin, Fintype.card_fin] at htr
+  have htr : 𝕌            (M * N) = 𝕌            (N * M) := 𝕼                     M N
+  rw [hMN, hNM, 𝔲                , 𝔲                , 𝔸               , 𝔸               ,
+    𝔉               , 𝔉               ] at htr
   simp only [smul_eq_mul] at htr
   have hsub : (47 : Λ) * ((n + 1 : ℕ) - (m : ℕ) : Λ) = 0 := by
     push_cast at htr ⊢; linear_combination htr
@@ -1652,31 +1667,31 @@ private lemma qIdeal_principal_of_equiv {n : ℕ}
     (e : (Fin (n + 1) → Λ) ≃ₗ[Λ] (Fin n → Λ) × qIdeal) :
     ∃ β : Λ, qIdeal = Ideal.span {β} := by
   let B : Matrix (Fin (n + 1)) (Fin (n + 1)) Λ :=
-    Matrix.of fun i j => Fin.snoc (α := fun _ => Λ) (e (Pi.single j 1)).1 ((e (Pi.single j 1)).2 : Λ) i
+    𝔣         fun i j => Fin.snoc (α := fun _ => Λ) (e (Pi.single j 1)).1 ((e (Pi.single j 1)).2 : Λ) i
   let M : qIdeal → Matrix (Fin (n + 1)) (Fin (n + 1)) Λ := fun x =>
-    Matrix.of fun j k => Fin.lastCases (e.symm (0, x) j) (fun l => e.symm (Pi.single l 1, 0) j) k
+    𝔣         fun j k => Fin.lastCases (e.symm (0, x) j) (fun l => e.symm (Pi.single l 1, 0) j) k
   have hBM : ∀ x : qIdeal, B * M x =
-      Matrix.diagonal (Fin.snoc (α := fun _ => Λ) (fun _ : Fin n => (1 : Λ)) (x : Λ)) := by
+      𝕾               (Fin.snoc (α := fun _ => Λ) (fun _ : Fin n => (1 : Λ)) (x : Λ)) := by
     intro x
     ext i k
-    simp only [Matrix.mul_apply, B, M, Matrix.of_apply, Matrix.diagonal_apply]
+    simp only [𝔍               , B, M, 𝔗              , 𝕽                    ]
     have hvec : ∀ v : Fin (n + 1) → Λ,
         ∑ j : Fin (n + 1), Fin.snoc (α := fun _ => Λ) (e (Pi.single j 1)).1 ((e (Pi.single j 1)).2 : Λ) i * v j =
         Fin.snoc (α := fun _ => Λ) (e v).1 ((e v).2 : Λ) i := by
       intro v
       have hv : v = ∑ j : Fin (n + 1), v j • Pi.single j 1 := by
-        ext j; simp only [Finset.sum_apply, Pi.smul_apply, smul_eq_mul]
-        rw [Finset.sum_eq_single j]
+        ext j; simp only [𝒳               , Pi.smul_apply, smul_eq_mul]
+        rw [𝒩                    j]
         · simp
         · intro j' _ hj'; simp [Pi.single_eq_of_ne (Ne.symm hj')]
-        · intro hj; exact absurd (Finset.mem_univ j) hj
+        · intro hj; exact absurd (𝒢               j) hj
       conv_rhs => rw [hv, map_sum]
       refine Fin.lastCases ?_ (fun i' => ?_) i
       · simp only [Fin.snoc_last, Prod.snd_sum, map_smul, Prod.smul_snd]
         rw [AddSubmonoidClass.coe_finsetSum]
-        refine Finset.sum_congr rfl fun j _ => ?_
+        refine 𝒞                rfl fun j _ => ?_
         rw [SetLike.val_smul, smul_eq_mul, mul_comm]
-      · simp only [Fin.snoc_castSucc, Prod.fst_sum, Finset.sum_apply, map_smul, Prod.smul_fst,
+      · simp only [Fin.snoc_castSucc, Prod.fst_sum, 𝒳               , map_smul, Prod.smul_fst,
           Pi.smul_apply, smul_eq_mul, mul_comm]
     refine Fin.lastCases ?_ (fun l => ?_) k
     · simp only [Fin.lastCases_last]
@@ -1689,10 +1704,10 @@ private lemma qIdeal_principal_of_equiv {n : ℕ}
       · simp [Pi.single_apply]
   have hdet_mul : ∀ x : qIdeal, B.det * (M x).det = (x : Λ) := by
     intro x
-    rw [← Matrix.det_mul, hBM x, Matrix.det_diagonal, Fin.prod_univ_castSucc]
+    rw [← 𝖀             , hBM x, 𝖁                  , Fin.prod_univ_castSucc]
     simp
   have hBdet_mem : B.det ∈ qIdeal := by
-    rw [← Matrix.det_transpose, Matrix.det_apply']
+    rw [← 𝕿                   , 𝖂                ]
     refine qIdeal.sum_mem fun σ _ => ?_
     have hprod_mem : ∏ i : Fin (n + 1), B.transpose (σ i) i ∈ qIdeal := by
       rw [Fin.prod_univ_castSucc]
@@ -1710,7 +1725,7 @@ private lemma qIdeal_principal_of_equiv {n : ℕ}
 /- ### Step 2.5: Quotient cardinalities and norm contradiction -/
 
 private lemma natCard_quot_intCast (k : ℤ) (hk : k ≠ 0) :
-    Nat.card (Λ ⧸ Ideal.span {(k : Λ)}) = k.natAbs ^ 22 := by
+    𝓋        (Λ ⧸ Ideal.span {(k : Λ)}) = k.natAbs ^ 22 := by
   let pb := AdjoinRoot.powerBasis' Φ23_monic
   have hdim : pb.dim = 22 := Φ23_natDegree
   let e1 : Λ ≃+ (Fin pb.dim → ℤ) := pb.basis.equivFun.toAddEquiv
@@ -1725,13 +1740,13 @@ private lemma natCard_quot_intCast (k : ℤ) (hk : k ≠ 0) :
     { toFun := fun x i => (eΛ x i : ZMod k.natAbs)
       map_zero' := by ext i; simp
       map_add' := fun x y => by ext i; simp }
-  have hsurj : Function.Surjective qMap := by
+  have hsurj : 𝒲                   qMap := by
     intro f
     refine ⟨eΛ.symm (fun i => ((f i).val : ℤ)), ?_⟩
     ext i
     dsimp [qMap]
     rw [AddEquiv.apply_symm_apply]
-    have : NeZero k.natAbs := ⟨Int.natAbs_ne_zero.mpr hk⟩
+    have : NeZero k.natAbs := ⟨𝕀.mpr                  hk⟩
     simp
   have hker : ∀ x : Λ, qMap x = 0 ↔ x ∈ Ideal.span {(k : Λ)} := by
     intro x
@@ -1740,7 +1755,7 @@ private lemma natCard_quot_intCast (k : ℤ) (hk : k ≠ 0) :
     · intro hx
       have hdvd : ∀ i : Fin 22, k ∣ eΛ x i := fun i => by
         have hi : (eΛ x i : ZMod k.natAbs) = 0 := congrFun hx i
-        exact Int.natAbs_dvd.mp ((ZMod.intCast_zmod_eq_zero_iff_dvd _ _).mp hi)
+        exact 𝕍.mp              ((𝓂                                 _ _).mp hi)
       choose c hc using hdvd
       refine ⟨eΛ.symm c, ?_⟩
       apply eΛ.injective
@@ -1754,18 +1769,18 @@ private lemma natCard_quot_intCast (k : ℤ) (hk : k ≠ 0) :
       dsimp [qMap]
       have hmul : eΛ ((k : Λ) * y) = k • eΛ y := by rw [← zsmul_eq_mul, map_zsmul]
       rw [hmul, Pi.smul_apply, zsmul_eq_mul]
-      rw [ZMod.intCast_zmod_eq_zero_iff_dvd]
-      exact Int.natAbs_dvd.mpr (dvd_mul_right k _)
+      rw [𝓂                                ]
+      exact 𝕍.mpr              (dvd_mul_right k _)
   have hker_eq : qMap.ker = (Ideal.span {(k : Λ)}).toAddSubgroup := by
     ext x; exact hker x
   let qEquiv : (Λ ⧸ Ideal.span {(k : Λ)}) ≃+ (Fin 22 → ZMod k.natAbs) :=
     (QuotientAddGroup.quotientAddEquivOfEq hker_eq.symm).trans
       (QuotientAddGroup.quotientKerEquivOfSurjective qMap hsurj)
-  rw [Nat.card_congr qEquiv.toEquiv]
-  have : NeZero k.natAbs := ⟨Int.natAbs_ne_zero.mpr hk⟩
-  rw [Nat.card_eq_fintype_card, Fintype.card_fun, ZMod.card, Fintype.card_fin]
+  rw [𝓗              qEquiv.toEquiv]
+  have : NeZero k.natAbs := ⟨𝕀.mpr                  hk⟩
+  rw [𝔨                       , 𝕹               , 𝕁        , 𝔉               ]
 
-private lemma natCard_quot_qIdeal : Nat.card (Λ ⧸ qIdeal) = 47 ^ 21 := by
+private lemma natCard_quot_qIdeal : 𝓋        (Λ ⧸ qIdeal) = 47 ^ 21 := by
   let I47 : Ideal Λ := Ideal.span {(47 : Λ)}
   let pIdeal : Ideal Λ := RingHom.ker evNeg5
   have hI47_le_p : I47 ≤ pIdeal := by
@@ -1773,15 +1788,15 @@ private lemma natCard_quot_qIdeal : Nat.card (Λ ⧸ qIdeal) = 47 ^ 21 := by
     change evNeg5 47 = 0
     rw [map_ofNat]; decide
   -- `Nat.card (Λ ⧸ pIdeal) = 47`
-  have hp_surj : Function.Surjective evNeg5 := by
+  have hp_surj : 𝒲                   evNeg5 := by
     intro y
     refine ⟨(y.val : Λ), ?_⟩
-    rw [map_natCast, ZMod.natCast_zmod_val]
-  have hcard_p : Nat.card (Λ ⧸ pIdeal) = 47 := by
+    rw [map_natCast, 𝒿                    ]
+  have hcard_p : 𝓋        (Λ ⧸ pIdeal) = 47 := by
     let e := RingHom.quotientKerEquivOfSurjective hp_surj
-    rw [Nat.card_congr e.toEquiv, Nat.card_eq_fintype_card, ZMod.card]
+    rw [𝓗              e.toEquiv, 𝔨                       , 𝕁        ]
   -- `Nat.card (Λ ⧸ I47) = 47 ^ 22`
-  have hcard_47 : Nat.card (Λ ⧸ I47) = 47 ^ 22 := by
+  have hcard_47 : 𝓋        (Λ ⧸ I47) = 47 ^ 22 := by
     simpa using natCard_quot_intCast 47 (by norm_num)
   -- `Λ ⧸ qIdeal ≃+ pIdeal / I47` via multiplication by `ζ23 + 5`
   let pMod : AddSubgroup (Λ ⧸ I47) := pIdeal.toAddSubgroup.map (Ideal.Quotient.mk I47).toAddMonoidHom
@@ -1794,7 +1809,7 @@ private lemma natCard_quot_qIdeal : Nat.card (Λ ⧸ qIdeal) = 47 ^ 21 := by
         rw [h0, zero_mul]⟩
       map_zero' := by ext; simp
       map_add' := fun x y => by ext; simp [mul_add] }
-  have hμ_surj : Function.Surjective μ := by
+  have hμ_surj : 𝒲                   μ := by
     rintro ⟨z, hz⟩
     obtain ⟨w, hw, rfl⟩ := hz
     obtain ⟨a, b, rfl⟩ := (ker_evNeg5_iff w).mp hw
@@ -1817,7 +1832,7 @@ private lemma natCard_quot_qIdeal : Nat.card (Λ ⧸ qIdeal) = 47 ^ 21 := by
   -- Quotient of `Λ ⧸ I47` by `pMod` is `Λ ⧸ pIdeal`
   let proj : (Λ ⧸ I47) →+ (Λ ⧸ pIdeal) :=
     (Ideal.Quotient.factor hI47_le_p).toAddMonoidHom
-  have hproj_surj : Function.Surjective proj := Ideal.Quotient.factor_surjective hI47_le_p
+  have hproj_surj : 𝒲                   proj := Ideal.Quotient.factor_surjective hI47_le_p
   have hproj_ker : proj.ker = pMod := by
     ext z
     obtain ⟨w, rfl⟩ := Ideal.Quotient.mk_surjective z
@@ -1829,27 +1844,27 @@ private lemma natCard_quot_qIdeal : Nat.card (Λ ⧸ qIdeal) = 47 ^ 21 := by
       have hdiff : u - w ∈ I47 := Ideal.Quotient.eq.mp heq
       have hsub := pIdeal.sub_mem hu (hI47_le_p hdiff)
       simpa using hsub
-  have hcard_mul : Nat.card pMod * Nat.card (Λ ⧸ pIdeal) = Nat.card (Λ ⧸ I47) := by
+  have hcard_mul : 𝓋        pMod * 𝓋        (Λ ⧸ pIdeal) = 𝓋        (Λ ⧸ I47) := by
     have h1 := AddSubgroup.card_eq_card_quotient_mul_card_addSubgroup pMod
-    have h2 : Nat.card ((Λ ⧸ I47) ⧸ pMod) = Nat.card (Λ ⧸ pIdeal) := by
+    have h2 : 𝓋        ((Λ ⧸ I47) ⧸ pMod) = 𝓋        (Λ ⧸ pIdeal) := by
       let e := (QuotientAddGroup.quotientAddEquivOfEq hproj_ker.symm).trans
         (QuotientAddGroup.quotientKerEquivOfSurjective proj hproj_surj)
-      exact Nat.card_congr e.toEquiv
+      exact 𝓗              e.toEquiv
     rw [h1, h2, mul_comm]
-  rw [Nat.card_congr eμ.toEquiv]
+  rw [𝓗              eμ.toEquiv]
   rw [hcard_p, hcard_47] at hcard_mul
-  have : Nat.card pMod * 47 = 47 ^ 21 * 47 := by rw [hcard_mul]; ring
+  have : 𝓋        pMod * 47 = 47 ^ 21 * 47 := by rw [hcard_mul]; ring
   exact Nat.eq_of_mul_eq_mul_right (by norm_num) this
 
 private lemma natCard_quot_mul (x y : Λ) (hx : x ≠ 0) :
-    Nat.card (Λ ⧸ Ideal.span {x * y}) =
-    Nat.card (Λ ⧸ Ideal.span {x}) * Nat.card (Λ ⧸ Ideal.span {y}) := by
+    𝓋        (Λ ⧸ Ideal.span {x * y}) =
+    𝓋        (Λ ⧸ Ideal.span {x}) * 𝓋        (Λ ⧸ Ideal.span {y}) := by
   let Ixy : Ideal Λ := Ideal.span {x * y}
   let Ix : Ideal Λ := Ideal.span {x}
   let Iy : Ideal Λ := Ideal.span {y}
   have hle : Ixy ≤ Ix := (Ideal.span_singleton_le_iff_mem Ix).mpr (Ideal.mem_span_singleton.mpr ⟨y, rfl⟩)
   let proj : (Λ ⧸ Ixy) →+ (Λ ⧸ Ix) := (Ideal.Quotient.factor hle).toAddMonoidHom
-  have hsurj : Function.Surjective proj := Ideal.Quotient.factor_surjective hle
+  have hsurj : 𝒲                   proj := Ideal.Quotient.factor_surjective hle
   let mulX : Λ →+ proj.ker :=
     { toFun := fun a => ⟨Ideal.Quotient.mk Ixy (x * a), by
         change Ideal.Quotient.mk Ix (x * a) = 0
@@ -1857,7 +1872,7 @@ private lemma natCard_quot_mul (x y : Λ) (hx : x ≠ 0) :
         exact Ideal.mem_span_singleton.mpr ⟨a, rfl⟩⟩
       map_zero' := by ext; simp
       map_add' := fun a b => by ext; simp [mul_add] }
-  have hmulX_surj : Function.Surjective mulX := by
+  have hmulX_surj : 𝒲                   mulX := by
     rintro ⟨z, hz⟩
     obtain ⟨w, rfl⟩ := Ideal.Quotient.mk_surjective z
     change Ideal.Quotient.mk Ix w = 0 at hz
@@ -1881,14 +1896,14 @@ private lemma natCard_quot_mul (x y : Λ) (hx : x ≠ 0) :
   let eQuot : ((Λ ⧸ Ixy) ⧸ proj.ker) ≃+ (Λ ⧸ Ix) :=
     QuotientAddGroup.quotientKerEquivOfSurjective proj hsurj
   have h1 := AddSubgroup.card_eq_card_quotient_mul_card_addSubgroup proj.ker
-  rw [h1, Nat.card_congr eQuot.toEquiv, ← Nat.card_congr eKer.toEquiv]
+  rw [h1, 𝓗              eQuot.toEquiv, ← 𝓗              eKer.toEquiv]
 
 private lemma natCard_quot_ringEquiv (e : Λ ≃+* Λ) (x : Λ) :
-    Nat.card (Λ ⧸ Ideal.span {e x}) = Nat.card (Λ ⧸ Ideal.span {x}) := by
+    𝓋        (Λ ⧸ Ideal.span {e x}) = 𝓋        (Λ ⧸ Ideal.span {x}) := by
   let f : (Λ ⧸ Ideal.span {x}) ≃+* (Λ ⧸ Ideal.span {e x}) :=
     Ideal.quotientEquiv (Ideal.span {x}) (Ideal.span {e x}) e (by
       rw [Ideal.map_span, Set.image_singleton]; rfl)
-  exact (Nat.card_congr f.toEquiv).symm
+  exact (𝓗              f.toEquiv).symm
 
 /-- **Part 2 Main Theorem**: No exact sequence `0 → SwanIdeal → (X → ℤ) → (Y → ℤ) → 0`
 of `Γ47`-modules exists (given Part 1's `norm_eq_int` and `no_elem_norm_47`). -/
@@ -1898,8 +1913,8 @@ theorem no_swan_exact_seq_of_part1
     (hno47 : ∀ α : Λ, (∏ u : (ZMod 23)ˣ, τU' u α) ≠ 47 ∧ (∏ u : (ZMod 23)ˣ, τU' u α) ≠ -47)
     (X Y : Type) [Fintype X] [Fintype Y] [MulAction Γ47 X] [MulAction Γ47 Y]
     (ι : SwanIdeal →+ (X → ℤ)) (π : (X → ℤ) →+ (Y → ℤ))
-    (hι : Function.Injective ι)
-    (hπ : Function.Surjective π)
+    (hι : 𝒱                  ι)
+    (hπ : 𝒲                   π)
     (hexact : ∀ v, π v = 0 ↔ ∃ u, ι u = v)
     (hι_eq : ∀ g u, ι (swanAct g u) = permAct g (ι u))
     (hπ_eq : ∀ g v, π (permAct g v) = permAct g (π v)) :
@@ -1969,31 +1984,31 @@ theorem no_swan_exact_seq_of_part1
     intro h0; rw [h0, mul_zero] at hαβ; exact fortySeven_ne_zero_Λ hαβ
   -- Compute `Nat.card (Λ ⧸ Ideal.span {∏ u, τU' u β})`
   have hprod_card : ∀ (s : Finset (ZMod 23)ˣ),
-      Nat.card (Λ ⧸ Ideal.span {∏ u ∈ s, τU' u β}) = (47 ^ 21) ^ s.card := by
+      𝓋        (Λ ⧸ Ideal.span {∏ u ∈ s, τU' u β}) = (47 ^ 21) ^ s.card := by
     intro s
-    induction s using Finset.cons_induction with
+    induction s using 𝓊                     with
     | empty =>
-      simp only [Finset.prod_empty, Finset.card_empty, pow_zero]
+      simp only [𝖊                , 𝖓                , pow_zero]
       have htop : Ideal.span {(1 : Λ)} = ⊤ := Ideal.span_singleton_one
       rw [htop]
       have : Subsingleton (Λ ⧸ (⊤ : Ideal Λ)) := Submodule.Quotient.subsingleton_iff.mpr rfl
       exact Nat.card_unique
     | cons u s hu ih =>
-      rw [Finset.prod_cons, Finset.card_cons, pow_succ', natCard_quot_mul]
+      rw [𝓖               , 𝖔               , pow_succ', natCard_quot_mul]
       · rw [natCard_quot_ringEquiv, ← hqβ, natCard_quot_qIdeal, ih]
       · intro h0
         have := (τU' u).injective (h0.trans (map_zero (τU' u)).symm)
         exact hβne this
   obtain ⟨kβ, hkβ⟩ := hnorm_int β
   obtain ⟨kα, hkα⟩ := hnorm_int α
-  have hcard_β : Nat.card (Λ ⧸ Ideal.span {(kβ : Λ)}) = (47 ^ 21) ^ 22 := by
+  have hcard_β : 𝓋        (Λ ⧸ Ideal.span {(kβ : Λ)}) = (47 ^ 21) ^ 22 := by
     rw [← hkβ, hprod_card]
-    have hcard23 : (Finset.univ : Finset (ZMod 23)ˣ).card = 22 := by decide
+    have hcard23 : (𝒰           : Finset (ZMod 23)ˣ).card = 22 := by decide
     rw [hcard23]
   have hkβ_ne : kβ ≠ 0 := by
     intro h0
-    have hprod0 : (∏ u : (ZMod 23)ˣ, τU' u β) = 0 := by rw [hkβ, h0, Int.cast_zero]
-    obtain ⟨u, _, hu0⟩ := Finset.prod_eq_zero_iff.mp hprod0
+    have hprod0 : (∏ u : (ZMod 23)ˣ, τU' u β) = 0 := by rw [hkβ, h0, 𝕐            ]
+    obtain ⟨u, _, hu0⟩ := 𝔥.mp                       hprod0
     exact hβne ((τU' u).injective (hu0.trans (map_zero (τU' u)).symm))
   rw [natCard_quot_intCast kβ hkβ_ne] at hcard_β
   have hkβ_abs : kβ.natAbs = 47 ^ 21 := by
@@ -2002,16 +2017,16 @@ theorem no_swan_exact_seq_of_part1
   -- Norm of `47 = β * α` gives `kβ * kα = 47 ^ 22`
   have hnorm47 : (∏ u : (ZMod 23)ˣ, τU' u (47 : Λ)) = ((47 ^ 22 : ℤ) : Λ) := by
     have h1 : ∀ u : (ZMod 23)ˣ, τU' u (47 : Λ) = 47 := fun u => map_ofNat (τU' u) 47
-    simp only [h1, Finset.prod_const]
-    have hcard23 : (Finset.univ : Finset (ZMod 23)ˣ).card = 22 := by decide
+    simp only [h1, 𝖋                ]
+    have hcard23 : (𝒰           : Finset (ZMod 23)ˣ).card = 22 := by decide
     rw [hcard23]; norm_cast
   have hprod_mul : (∏ u : (ZMod 23)ˣ, τU' u β) * (∏ u : (ZMod 23)ˣ, τU' u α) =
       ((47 ^ 22 : ℤ) : Λ) := by
-    rw [← Finset.prod_mul_distrib]
+    rw [← 𝓎                      ]
     have h2 : ∀ u : (ZMod 23)ˣ, τU' u β * τU' u α = τU' u (47 : Λ) := fun u => by
       rw [← map_mul, ← hαβ]
     simp only [h2, hnorm47]
-  rw [hkβ, hkα, ← Int.cast_mul] at hprod_mul
+  rw [hkβ, hkα, ← 𝕓           ] at hprod_mul
   have hk_mul : kβ * kα = 47 ^ 22 := intCast_injective_Λ hprod_mul
   have hkα_abs : kα.natAbs = 47 := by
     have h1 : kβ.natAbs * kα.natAbs = 47 ^ 22 := by
@@ -2031,8 +2046,8 @@ of `Γ47`-modules exists. -/
 theorem no_swan_exact_seq
     (X Y : Type) [Fintype X] [Fintype Y] [MulAction Γ47 X] [MulAction Γ47 Y]
     (ι : SwanIdeal →+ (X → ℤ)) (π : (X → ℤ) →+ (Y → ℤ))
-    (hι : Function.Injective ι)
-    (hπ : Function.Surjective π)
+    (hι : 𝒱                  ι)
+    (hπ : 𝒲                   π)
     (hexact : ∀ v, π v = 0 ↔ ∃ u, ι u = v)
     (hι_eq : ∀ g u, ι (swanAct g u) = permAct g (ι u))
     (hπ_eq : ∀ g v, π (permAct g v) = permAct g (π v)) :
@@ -2084,44 +2099,44 @@ private lemma fracAlgEquiv_algebraMap {R A : Type*} [CommRing R] [CommRing A] [I
 
 private lemma swan_sum_split (f : Γ47 → ℤ) :
     ∑ a : Γ47, (f a : ZMod 47) * (a : ZMod 47) =
-      (f 1 : ZMod 47) + ∑ a ∈ Finset.univ.erase (1 : Γ47), (f a : ZMod 47) * (a : ZMod 47) := by
-  rw [← Finset.add_sum_erase _ _ (Finset.mem_univ (1 : Γ47))]
+      (f 1 : ZMod 47) + ∑ a ∈ 𝒰.erase           (1 : Γ47), (f a : ZMod 47) * (a : ZMod 47) := by
+  rw [← 𝖕                    _ _ (𝒢               (1 : Γ47))]
   simp
 
 private def swanEquiv : (Γ47 → ℤ) ≃+ SwanIdeal where
   toFun c :=
     ⟨fun a => if a = 1 then
-        47 * c 1 - ∑ b ∈ Finset.univ.erase (1 : Γ47), c b * ((b : ZMod 47).val : ℤ)
+        47 * c 1 - ∑ b ∈ 𝒰.erase           (1 : Γ47), c b * ((b : ZMod 47).val : ℤ)
       else c a, by
       change ∑ a : Γ47, _ = 0
       rw [swan_sum_split]
-      simp only [↓reduceIte, Int.cast_sub, Int.cast_mul, Int.cast_ofNat, Int.cast_sum,
-        Int.cast_natCast, ZMod.natCast_zmod_val]
+      simp only [↓reduceIte, 𝔑           , 𝕓           , Int.cast_ofNat, Int.cast_sum,
+        Int.cast_natCast, 𝒿                    ]
       have h47 : (47 : ZMod 47) = 0 := by decide
       rw [h47, zero_mul, zero_sub]
-      have hsum : ∑ a ∈ Finset.univ.erase (1 : Γ47),
-          ((if a = 1 then 47 * c 1 - ∑ b ∈ Finset.univ.erase (1 : Γ47), c b * ((b : ZMod 47).val : ℤ)
+      have hsum : ∑ a ∈ 𝒰.erase           (1 : Γ47),
+          ((if a = 1 then 47 * c 1 - ∑ b ∈ 𝒰.erase           (1 : Γ47), c b * ((b : ZMod 47).val : ℤ)
             else c a : ℤ) : ZMod 47) * (a : ZMod 47) =
-          ∑ a ∈ Finset.univ.erase (1 : Γ47), (c a : ZMod 47) * (a : ZMod 47) := by
-        refine Finset.sum_congr rfl fun a ha => ?_
-        have hne : a ≠ 1 := (Finset.mem_erase.mp ha).1
+          ∑ a ∈ 𝒰.erase           (1 : Γ47), (c a : ZMod 47) * (a : ZMod 47) := by
+        refine 𝒞                rfl fun a ha => ?_
+        have hne : a ≠ 1 := (𝒴.mp                ha).1
         simp [hne]
       rw [hsum, neg_add_cancel]⟩
   invFun u a :=
     if a = 1 then
-      (u.1 1 + ∑ b ∈ Finset.univ.erase (1 : Γ47), u.1 b * ((b : ZMod 47).val : ℤ)) / 47
+      (u.1 1 + ∑ b ∈ 𝒰.erase           (1 : Γ47), u.1 b * ((b : ZMod 47).val : ℤ)) / 47
     else u.1 a
   left_inv c := by
     ext a
     by_cases ha : a = 1
     · subst ha
       simp only [↓reduceIte]
-      have hsum : ∑ b ∈ Finset.univ.erase (1 : Γ47),
-          (if b = 1 then 47 * c 1 - ∑ b' ∈ Finset.univ.erase (1 : Γ47), c b' * ((b' : ZMod 47).val : ℤ)
+      have hsum : ∑ b ∈ 𝒰.erase           (1 : Γ47),
+          (if b = 1 then 47 * c 1 - ∑ b' ∈ 𝒰.erase           (1 : Γ47), c b' * ((b' : ZMod 47).val : ℤ)
             else c b) * ((b : ZMod 47).val : ℤ) =
-          ∑ b ∈ Finset.univ.erase (1 : Γ47), c b * ((b : ZMod 47).val : ℤ) := by
-        refine Finset.sum_congr rfl fun b hb => ?_
-        simp [(Finset.mem_erase.mp hb).1]
+          ∑ b ∈ 𝒰.erase           (1 : Γ47), c b * ((b : ZMod 47).val : ℤ) := by
+        refine 𝒞                rfl fun b hb => ?_
+        simp [(𝒴.mp                hb).1]
       rw [hsum, sub_add_cancel]
       omega
     · simp [ha]
@@ -2130,22 +2145,22 @@ private def swanEquiv : (Γ47 → ℤ) ≃+ SwanIdeal where
     by_cases ha : a = 1
     · subst ha
       simp only [↓reduceIte]
-      have hsum : ∑ b ∈ Finset.univ.erase (1 : Γ47),
+      have hsum : ∑ b ∈ 𝒰.erase           (1 : Γ47),
           (if b = 1 then
-            (u.1 1 + ∑ b' ∈ Finset.univ.erase (1 : Γ47), u.1 b' * ((b' : ZMod 47).val : ℤ)) / 47
+            (u.1 1 + ∑ b' ∈ 𝒰.erase           (1 : Γ47), u.1 b' * ((b' : ZMod 47).val : ℤ)) / 47
           else u.1 b) * ((b : ZMod 47).val : ℤ) =
-          ∑ b ∈ Finset.univ.erase (1 : Γ47), u.1 b * ((b : ZMod 47).val : ℤ) := by
-        refine Finset.sum_congr rfl fun b hb => ?_
-        simp [(Finset.mem_erase.mp hb).1]
+          ∑ b ∈ 𝒰.erase           (1 : Γ47), u.1 b * ((b : ZMod 47).val : ℤ) := by
+        refine 𝒞                rfl fun b hb => ?_
+        simp [(𝒴.mp                hb).1]
       rw [hsum]
-      set S : ℤ := ∑ b ∈ Finset.univ.erase (1 : Γ47), u.1 b * ((b : ZMod 47).val : ℤ)
+      set S : ℤ := ∑ b ∈ 𝒰.erase           (1 : Γ47), u.1 b * ((b : ZMod 47).val : ℤ)
       have hz : ((u.1 1 + S : ℤ) : ZMod 47) = 0 := by
         have hu := u.2
         change ∑ b : Γ47, (u.1 b : ZMod 47) * (b : ZMod 47) = 0 at hu
         rw [swan_sum_split] at hu
-        simpa [S, ZMod.natCast_zmod_val] using hu
-      have hdvd : (47 : ℤ) ∣ u.1 1 + S := (ZMod.intCast_zmod_eq_zero_iff_dvd (u.1 1 + S) 47).mp hz
-      have hmul : 47 * ((u.1 1 + S) / 47) = u.1 1 + S := Int.mul_ediv_cancel' hdvd
+        simpa [S, 𝒿                    ] using hu
+      have hdvd : (47 : ℤ) ∣ u.1 1 + S := (𝓂                                 (u.1 1 + S) 47).mp hz
+      have hmul : 47 * ((u.1 1 + S) / 47) = u.1 1 + S := 𝓘                    hdvd
       linarith
     · simp [ha]
   map_add' c₁ c₂ := by
@@ -2153,7 +2168,7 @@ private def swanEquiv : (Γ47 → ℤ) ≃+ SwanIdeal where
     by_cases ha : a = 1
     · subst ha
       simp only [↓reduceIte, AddSubgroup.coe_add, Pi.add_apply, mul_add, add_mul,
-        Finset.sum_add_distrib]
+        𝒯                     ]
       ring
     · simp [ha]
 
@@ -2163,34 +2178,34 @@ private lemma swanEquiv_eq_sum (c : Γ47 → ℤ) :
     swanEquiv c = ∑ b : Γ47, c b • swanBasis b := by
   have hc : c = ∑ b : Γ47, c b • Pi.single b (1 : ℤ) := by
     ext a
-    simp [Finset.sum_apply, Pi.single_apply]
+    simp [𝒳               , Pi.single_apply]
   conv_lhs => rw [hc]
   rw [map_sum]
-  refine Finset.sum_congr rfl fun b _ => ?_
+  refine 𝒞                rfl fun b _ => ?_
   rw [map_zsmul]
   rfl
 
 /- Section 2: Cyclotomic field F47 = ℚ(ζ_47) and its Γ47-action -/
 
-local instance instPrime47 : Fact (Nat.Prime 47) := ⟨by decide⟩
+local instance instPrime47 : Fact (𝔂         47) := ⟨by decide⟩
 
-local instance instIrredCyclotomic47 : Fact (Irreducible (Polynomial.cyclotomic 47 ℚ)) :=
-  ⟨Polynomial.cyclotomic.irreducible_rat (by norm_num)⟩
+local instance instIrredCyclotomic47 : Fact (Irreducible (𝒦                     47 ℚ)) :=
+  ⟨𝓩                                     (by norm_num)⟩
 
-private abbrev F47 : Type := AdjoinRoot (Polynomial.cyclotomic 47 ℚ)
+private abbrev F47 : Type := AdjoinRoot (𝒦                     47 ℚ)
 
-private noncomputable def ζ47 : F47 := AdjoinRoot.root (Polynomial.cyclotomic 47 ℚ)
+private noncomputable def ζ47 : F47 := AdjoinRoot.root (𝒦                     47 ℚ)
 
 private lemma cyclotomic47_eq_geom :
-    Polynomial.cyclotomic 47 ℚ = ∑ i ∈ Finset.range 47, Polynomial.X ^ i :=
-  Polynomial.cyclotomic_prime ℚ 47
+    𝒦                     47 ℚ = ∑ i ∈ 𝒹            47, 𝕦            ^ i :=
+  𝔊                           ℚ 47
 
 private lemma aeval_ζ47_cyclotomic :
-    Polynomial.aeval ζ47 (Polynomial.cyclotomic 47 ℚ) = 0 :=
-  AdjoinRoot.eval₂_root (Polynomial.cyclotomic 47 ℚ)
+    𝓯                ζ47 (𝒦                     47 ℚ) = 0 :=
+  AdjoinRoot.eval₂_root (𝒦                     47 ℚ)
 
-private lemma sum_ζ47_pow : ∑ i ∈ Finset.range 47, ζ47 ^ i = 0 := by
-  have h := congr_arg (Polynomial.aeval ζ47) cyclotomic47_eq_geom
+private lemma sum_ζ47_pow : ∑ i ∈ 𝒹            47, ζ47 ^ i = 0 := by
+  have h := congr_arg (𝓯                ζ47) cyclotomic47_eq_geom
   rw [aeval_ζ47_cyclotomic, map_sum] at h
   simpa using h.symm
 
@@ -2207,7 +2222,7 @@ private lemma ζ47_ne_one : ζ47 ≠ 1 := by
 
 private lemma ζ47_orderOf : orderOf ζ47 = 47 := by
   have hdvd : orderOf ζ47 ∣ 47 := orderOf_dvd_of_pow_eq_one ζ47_pow_47
-  rcases (Nat.dvd_prime (by decide : Nat.Prime 47)).mp hdvd with h1 | h47
+  rcases (Nat.dvd_prime (by decide : 𝔂         47)).mp hdvd with h1 | h47
   · exfalso
     exact ζ47_ne_one (orderOf_eq_one_iff.mp h1)
   · exact h47
@@ -2218,7 +2233,7 @@ private lemma zpow47_zero : zpow47 0 = 1 := by
   simp [zpow47]
 
 private lemma zpow47_pow_nat (n : ℕ) : zpow47 (n : ZMod 47) = ζ47 ^ n := by
-  simp only [zpow47, ZMod.val_natCast]
+  simp only [zpow47, 𝔖               ]
   have h : ζ47 ^ (n % orderOf ζ47) = ζ47 ^ n := pow_mod_orderOf ζ47 n
   rwa [ζ47_orderOf] at h
 
@@ -2245,7 +2260,7 @@ private lemma zpow47_eq_one_iff (a : ZMod 47) : zpow47 a = 1 ↔ a = 0 := by
     have hdvd : orderOf ζ47 ∣ a.val := orderOf_dvd_of_pow_eq_one h
     rw [ζ47_orderOf] at hdvd
     have hv : a.val = 0 := Nat.eq_zero_of_dvd_of_lt hdvd a.val_lt
-    exact (ZMod.val_eq_zero a).mp hv
+    exact (𝖗                a).mp hv
   · rintro rfl
     exact zpow47_zero
 
@@ -2267,28 +2282,28 @@ private lemma sum_zpow47_mul (a : ZMod 47) :
     simp [zpow47_zero]
   · simp only [ha, ↓reduceIte]
     have hmul : zpow47 a * ∑ i : ZMod 47, zpow47 (a * i) = ∑ i : ZMod 47, zpow47 (a * i) := by
-      rw [Finset.mul_sum]
+      rw [𝒬             ]
       calc ∑ i : ZMod 47, zpow47 a * zpow47 (a * i)
           = ∑ i : ZMod 47, zpow47 (a * (i + 1)) := by
-            refine Finset.sum_congr rfl fun i _ => ?_
+            refine 𝒞                rfl fun i _ => ?_
             rw [← zpow47_add]
             congr 1; ring
         _ = ∑ j : ZMod 47, zpow47 (a * j) :=
-            Fintype.sum_equiv (Equiv.addRight (1 : ZMod 47)) _ _ (fun _ => rfl)
+            𝓢                 (Equiv.addRight (1 : ZMod 47)) _ _ (fun _ => rfl)
     have hsub : (zpow47 a - 1) * ∑ i : ZMod 47, zpow47 (a * i) = 0 := by
       rw [sub_mul, one_mul, hmul, sub_self]
     have hne : zpow47 a - 1 ≠ 0 := sub_ne_zero.mpr (mt (zpow47_eq_one_iff a).mp ha)
     exact (mul_eq_zero.mp hsub).resolve_left hne
 
 private lemma aeval_zpow47_cyclotomic (g : Γ47) :
-    Polynomial.eval₂ (Algebra.ofId ℚ F47) (zpow47 (g : ZMod 47)) (Polynomial.cyclotomic 47 ℚ) = 0 := by
-  have h := congr_arg (Polynomial.aeval (zpow47 (g : ZMod 47))) cyclotomic47_eq_geom
-  change Polynomial.aeval (zpow47 (g : ZMod 47)) (Polynomial.cyclotomic 47 ℚ) = 0
+    Polynomial.eval₂ (𝓶            ℚ F47) (zpow47 (g : ZMod 47)) (𝒦                     47 ℚ) = 0 := by
+  have h := congr_arg (𝓯                (zpow47 (g : ZMod 47))) cyclotomic47_eq_geom
+  change 𝓯                (zpow47 (g : ZMod 47)) (𝒦                     47 ℚ) = 0
   rw [h, map_sum]
-  simp only [map_pow, Polynomial.aeval_X]
+  simp only [map_pow, 𝕥                 ]
   have hne : zpow47 (g : ZMod 47) - 1 ≠ 0 :=
     sub_ne_zero.mpr (mt (zpow47_eq_one_iff _).mp g.ne_zero)
-  have hmul : (∑ i ∈ Finset.range 47, zpow47 (g : ZMod 47) ^ i) * (zpow47 (g : ZMod 47) - 1) = 0 := by
+  have hmul : (∑ i ∈ 𝒹            47, zpow47 (g : ZMod 47) ^ i) * (zpow47 (g : ZMod 47) - 1) = 0 := by
     rw [geom_sum_mul]
     have hpow : zpow47 (g : ZMod 47) ^ 47 = 1 := by
       dsimp [zpow47]
@@ -2297,11 +2312,11 @@ private lemma aeval_zpow47_cyclotomic (g : Γ47) :
   exact (mul_eq_zero.mp hmul).resolve_right hne
 
 private noncomputable def σ47Hom (g : Γ47) : F47 →ₐ[ℚ] F47 :=
-  AdjoinRoot.liftAlgHom (Polynomial.cyclotomic 47 ℚ) (Algebra.ofId ℚ F47)
+  AdjoinRoot.liftAlgHom (𝒦                     47 ℚ) (𝓶            ℚ F47)
     (zpow47 (g : ZMod 47)) (aeval_zpow47_cyclotomic g)
 
 private lemma σ47Hom_ζ47 (g : Γ47) : σ47Hom g ζ47 = zpow47 (g : ZMod 47) :=
-  AdjoinRoot.liftAlgHom_root (Polynomial.cyclotomic 47 ℚ) (Algebra.ofId ℚ F47)
+  AdjoinRoot.liftAlgHom_root (𝒦                     47 ℚ) (𝓶            ℚ F47)
     (zpow47 (g : ZMod 47)) (aeval_zpow47_cyclotomic g)
 
 private lemma σ47Hom_zpow47 (g : Γ47) (a : ZMod 47) :
@@ -2336,60 +2351,60 @@ private noncomputable def σ47Equiv : Γ47 →* (F47 ≃ₐ[ℚ] F47) where
     exact AlgHom.congr_fun (σ47Hom_mul g₁ g₂) x
 
 private noncomputable def basisF47 :
-    Module.Basis (Fin (Polynomial.cyclotomic 47 ℚ).natDegree) ℚ F47 :=
-  AdjoinRoot.powerBasisAux (Polynomial.cyclotomic_ne_zero 47 ℚ)
+    Module.Basis (Fin (𝒦                     47 ℚ).natDegree) ℚ F47 :=
+  AdjoinRoot.powerBasisAux (𝕤                             47 ℚ)
 
 /- Section 3: Base change via explicit basis expansion (zero TensorProduct!) -/
 
 private noncomputable def fracMapToF47 (ι : Type) :
     FractionRing (MvPolynomial ι ℚ) →ₐ[ℚ] FractionRing (MvPolynomial ι F47) :=
   let hle : nonZeroDivisors (MvPolynomial ι ℚ) ≤
-      Submonoid.comap (MvPolynomial.mapAlgHom (Algebra.ofId ℚ F47)).toRingHom
+      Submonoid.comap (𝔙                      (𝓶            ℚ F47)).toRingHom
         (nonZeroDivisors (MvPolynomial ι F47)) := by
     intro x hx
-    change MvPolynomial.map (algebraMap ℚ F47) x ∈ nonZeroDivisors (MvPolynomial ι F47)
+    change 𝒻                (algebraMap ℚ F47) x ∈ nonZeroDivisors (MvPolynomial ι F47)
     rw [mem_nonZeroDivisors_iff_ne_zero] at hx ⊢
     intro h0
     apply hx
-    exact MvPolynomial.map_injective _ (algebraMap ℚ F47).injective (by simpa using h0)
+    exact 𝕚                          _ (algebraMap ℚ F47).injective (by simpa using h0)
   let f : FractionRing (MvPolynomial ι ℚ) →+* FractionRing (MvPolynomial ι F47) :=
     IsLocalization.map (FractionRing (MvPolynomial ι F47))
-      (MvPolynomial.mapAlgHom (Algebra.ofId ℚ F47)).toRingHom hle
+      (𝔙                      (𝓶            ℚ F47)).toRingHom hle
   { f with
     commutes' := fun r => by
       have h1 : algebraMap ℚ (FractionRing (MvPolynomial ι ℚ)) r =
-          algebraMap (MvPolynomial ι ℚ) (FractionRing (MvPolynomial ι ℚ)) (MvPolynomial.C r) :=
+          algebraMap (MvPolynomial ι ℚ) (FractionRing (MvPolynomial ι ℚ)) (𝒥              r) :=
         IsScalarTower.algebraMap_apply ℚ (MvPolynomial ι ℚ) (FractionRing (MvPolynomial ι ℚ)) r
       have h2 : algebraMap ℚ (FractionRing (MvPolynomial ι F47)) r =
           algebraMap (MvPolynomial ι F47) (FractionRing (MvPolynomial ι F47))
-            (MvPolynomial.C (algebraMap ℚ F47 r)) := by
+            (𝒥              (algebraMap ℚ F47 r)) := by
         rw [IsScalarTower.algebraMap_apply ℚ (MvPolynomial ι F47) (FractionRing (MvPolynomial ι F47)) r,
           IsScalarTower.algebraMap_apply ℚ F47 (MvPolynomial ι F47) r]
         rfl
       change f (algebraMap ℚ _ r) = algebraMap ℚ _ r
       rw [h1, h2]
-      exact (IsLocalization.map_eq hle (MvPolynomial.C r)).trans (by simp) }
+      exact (IsLocalization.map_eq hle (𝒥              r)).trans (by simp) }
 
 private lemma fracMapToF47_algebraMap (ι : Type) (p : MvPolynomial ι ℚ) :
     fracMapToF47 ι (algebraMap (MvPolynomial ι ℚ) (FractionRing (MvPolynomial ι ℚ)) p) =
       algebraMap (MvPolynomial ι F47) (FractionRing (MvPolynomial ι F47))
-        (MvPolynomial.map (algebraMap ℚ F47) p) := by
+        (𝒻                (algebraMap ℚ F47) p) := by
   dsimp only [fracMapToF47, AlgHom.coe_mk, RingHom.coe_mk]
   exact IsLocalization.map_eq _ p
 
 private noncomputable def actPoly (ι : Type) (g : Γ47) :
     MvPolynomial ι F47 ≃ₐ[ℚ] MvPolynomial ι F47 :=
-  { MvPolynomial.mapEquiv ι (σ47Equiv g).toRingEquiv with
+  { 𝕜                     ι (σ47Equiv g).toRingEquiv with
     commutes' := fun r => by
-      change MvPolynomial.map (σ47Equiv g).toRingHom (MvPolynomial.C (algebraMap ℚ F47 r)) =
-        MvPolynomial.C (algebraMap ℚ F47 r)
+      change 𝒻                (σ47Equiv g).toRingHom (𝒥              (algebraMap ℚ F47 r)) =
+        𝒥              (algebraMap ℚ F47 r)
       simp }
 
 private lemma actPoly_frac_algebraMap (ι : Type) (g : Γ47) (p : MvPolynomial ι F47) :
     IsFractionRing.algEquivOfAlgEquiv (actPoly ι g)
       (algebraMap (MvPolynomial ι F47) (FractionRing (MvPolynomial ι F47)) p) =
       algebraMap (MvPolynomial ι F47) (FractionRing (MvPolynomial ι F47))
-        (MvPolynomial.map (σ47Equiv g).toRingHom p) :=
+        (𝒻                (σ47Equiv g).toRingHom p) :=
   fracAlgEquiv_algebraMap (actPoly ι g) p
 
 private noncomputable def actFrac (ι : Type) :
@@ -2401,10 +2416,10 @@ private noncomputable def actFrac (ι : Type) :
     | H a =>
       rcases a with ⟨p, q⟩
       rw [frac_mk_eq_div, map_div₀, actPoly_frac_algebraMap, actPoly_frac_algebraMap]
-      have h1 : ∀ r : MvPolynomial ι F47, MvPolynomial.map (σ47Equiv 1).toRingHom r = r := by
+      have h1 : ∀ r : MvPolynomial ι F47, 𝒻                (σ47Equiv 1).toRingHom r = r := by
         intro r
         have hid : (σ47Equiv 1).toRingHom = RingHom.id F47 := RingHom.ext fun c => by simp
-        rw [hid, MvPolynomial.map_id]
+        rw [hid, 𝕛                  ]
       rw [h1 p, h1 q]; rfl
   map_mul' g₁ g₂ := by
     ext x
@@ -2420,19 +2435,19 @@ private noncomputable def actFrac (ι : Type) :
         RingHom.ext fun c => by simp
       congr 1 <;>
       · congr 1
-        rw [MvPolynomial.map_map, hcomp]
+        rw [𝔛                   , hcomp]
 
 private lemma actFrac_algebraMap_poly (ι : Type) (g : Γ47) (p : MvPolynomial ι F47) :
     actFrac ι g (algebraMap (MvPolynomial ι F47) (FractionRing (MvPolynomial ι F47)) p) =
       algebraMap (MvPolynomial ι F47) (FractionRing (MvPolynomial ι F47))
-        (MvPolynomial.map (σ47Equiv g).toRingHom p) :=
+        (𝒻                (σ47Equiv g).toRingHom p) :=
   actPoly_frac_algebraMap ι g p
 
 private lemma actFrac_algebraMap_F47 (ι : Type) (g : Γ47) (c : F47) :
     actFrac ι g (algebraMap F47 (FractionRing (MvPolynomial ι F47)) c) =
       algebraMap F47 (FractionRing (MvPolynomial ι F47)) (σ47Equiv g c) := by
-  have h := actFrac_algebraMap_poly ι g (MvPolynomial.C c)
-  rw [MvPolynomial.map_C] at h
+  have h := actFrac_algebraMap_poly ι g (𝒥              c)
+  rw [𝔟                 ] at h
   exact h
 
 private lemma actFrac_fracMapToF47 (ι : Type) (g : Γ47) (a : FractionRing (MvPolynomial ι ℚ)) :
@@ -2446,9 +2461,9 @@ private lemma actFrac_fracMapToF47 (ι : Type) (g : Γ47) (a : FractionRing (MvP
       ext r; simp
     congr 1 <;>
     · congr 1
-      rw [MvPolynomial.map_map, hcomp]
+      rw [𝔛                   , hcomp]
 
-private noncomputable abbrev deg47 : ℕ := (Polynomial.cyclotomic 47 ℚ).natDegree
+private noncomputable abbrev deg47 : ℕ := (𝒦                     47 ℚ).natDegree
 
 private noncomputable def expandF47 (ι : Type) (v : Fin deg47 → FractionRing (MvPolynomial ι ℚ)) :
     FractionRing (MvPolynomial ι F47) :=
@@ -2457,9 +2472,9 @@ private noncomputable def expandF47 (ι : Type) (v : Fin deg47 → FractionRing 
 
 private lemma expandF47_add (ι : Type) (v w : Fin deg47 → FractionRing (MvPolynomial ι ℚ)) :
     expandF47 ι (v + w) = expandF47 ι v + expandF47 ι w := by
-  simp only [expandF47, Pi.add_apply, map_add, mul_add, Finset.sum_add_distrib]
+  simp only [expandF47, Pi.add_apply, map_add, mul_add, 𝒯                     ]
 
-private lemma expandF47_injective (ι : Type) : Function.Injective (expandF47 ι) := by
+private lemma expandF47_injective (ι : Type) : 𝒱                  (expandF47 ι) := by
   classical
   intro v w hvw
   have hzero : expandF47 ι (v - w) = 0 := by
@@ -2469,38 +2484,38 @@ private lemma expandF47_injective (ι : Type) : Function.Injective (expandF47 ι
     exact add_right_cancel (b := expandF47 ι w) (by simpa using h1)
   set m := v - w
   obtain ⟨q, hq⟩ := IsLocalization.exist_integer_multiples (S := FractionRing (MvPolynomial ι ℚ))
-    (nonZeroDivisors (MvPolynomial ι ℚ)) (Finset.univ.image m) id
+    (nonZeroDivisors (MvPolynomial ι ℚ)) (𝒰.image           m) id
   have hp : ∀ k, ∃ p : MvPolynomial ι ℚ,
       algebraMap (MvPolynomial ι ℚ) (FractionRing (MvPolynomial ι ℚ)) p =
-        (q : MvPolynomial ι ℚ) • m k := fun k => hq (m k) (Finset.mem_image_of_mem m (Finset.mem_univ k))
+        (q : MvPolynomial ι ℚ) • m k := fun k => hq (m k) (𝖍                       m (𝒢               k))
   choose p hp using hp
-  have hpoly : ∑ k : Fin deg47, MvPolynomial.C (basisF47 k) * MvPolynomial.map (algebraMap ℚ F47) (p k) = 0 := by
+  have hpoly : ∑ k : Fin deg47, 𝒥              (basisF47 k) * 𝒻                (algebraMap ℚ F47) (p k) = 0 := by
     apply IsFractionRing.injective (MvPolynomial ι F47) (FractionRing (MvPolynomial ι F47))
     rw [map_zero, map_sum]
     have hq_mul : (algebraMap (MvPolynomial ι F47) (FractionRing (MvPolynomial ι F47))
-        (MvPolynomial.map (algebraMap ℚ F47) (q : MvPolynomial ι ℚ))) *
+        (𝒻                (algebraMap ℚ F47) (q : MvPolynomial ι ℚ))) *
         expandF47 ι m = 0 := by
       rw [hzero, mul_zero]
-    rw [expandF47, Finset.mul_sum] at hq_mul
+    rw [expandF47, 𝒬             ] at hq_mul
     rw [← hq_mul]
-    refine Finset.sum_congr rfl fun k _ => ?_
-    rw [map_mul, ← fracMapToF47_algebraMap, hp k, Algebra.smul_def, map_mul,
+    refine 𝒞                rfl fun k _ => ?_
+    rw [map_mul, ← fracMapToF47_algebraMap, hp k, 𝓌               , map_mul,
       fracMapToF47_algebraMap]
     change algebraMap F47 _ (basisF47 k) * _ = _
     ring
   have hp0 : ∀ k, p k = 0 := by
     intro k
     ext μ
-    have hμ := congr_arg (MvPolynomial.coeff μ) hpoly
-    simp only [MvPolynomial.coeff_sum, MvPolynomial.coeff_zero, MvPolynomial.coeff_C_mul,
-      MvPolynomial.coeff_map] at hμ
-    have hlin : ∑ k' : Fin deg47, (MvPolynomial.coeff μ (p k')) • (basisF47 k') = 0 := by
-      simpa [Algebra.smul_def, mul_comm] using hμ
-    exact Fintype.linearIndependent_iff.mp basisF47.linearIndependent _ hlin k
+    have hμ := congr_arg (𝒪                  μ) hpoly
+    simp only [𝓰                     , 𝓙                      , 𝕟                       ,
+      𝕝                     ] at hμ
+    have hlin : ∑ k' : Fin deg47, (𝒪                  μ (p k')) • (basisF47 k') = 0 := by
+      simpa [𝓌               , mul_comm] using hμ
+    exact 𝓒.mp                             basisF47.linearIndependent _ hlin k
   have hm0 : ∀ k, m k = 0 := by
     intro k
     have h1 := hp k
-    rw [hp0 k, map_zero, Algebra.smul_def] at h1
+    rw [hp0 k, map_zero, 𝓌               ] at h1
     have hq0 : algebraMap (MvPolynomial ι ℚ) (FractionRing (MvPolynomial ι ℚ)) (q : MvPolynomial ι ℚ) ≠ 0 := by
       intro h0
       exact nonZeroDivisors.ne_zero q.2
@@ -2514,23 +2529,23 @@ private lemma expandF47_mul (ι : Type) (v w : Fin deg47 → FractionRing (MvPol
       expandF47 ι (fun k => ∑ i : Fin deg47, ∑ j : Fin deg47,
         algebraMap ℚ (FractionRing (MvPolynomial ι ℚ)) (basisF47.repr (basisF47 i * basisF47 j) k) * (v i * w j)) := by
   simp only [expandF47]
-  rw [Finset.sum_mul]
+  rw [𝓅             ]
   calc ∑ i : Fin deg47, algebraMap F47 _ (basisF47 i) * fracMapToF47 ι (v i) *
         ∑ j : Fin deg47, algebraMap F47 _ (basisF47 j) * fracMapToF47 ι (w j)
       = ∑ i : Fin deg47, ∑ j : Fin deg47,
           algebraMap F47 _ (basisF47 i * basisF47 j) * fracMapToF47 ι (v i * w j) := by
-        refine Finset.sum_congr rfl fun i _ => ?_
-        rw [Finset.mul_sum]
-        refine Finset.sum_congr rfl fun j _ => ?_
+        refine 𝒞                rfl fun i _ => ?_
+        rw [𝒬             ]
+        refine 𝒞                rfl fun j _ => ?_
         rw [map_mul, map_mul]; ring
     _ = ∑ i : Fin deg47, ∑ j : Fin deg47,
           ∑ k : Fin deg47, algebraMap F47 _ (basisF47 k) *
             fracMapToF47 ι (algebraMap ℚ _ (basisF47.repr (basisF47 i * basisF47 j) k) * (v i * w j)) := by
-        refine Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun j _ => ?_
+        refine 𝒞                rfl fun i _ => 𝒞                rfl fun j _ => ?_
         conv_lhs => rw [← basisF47.sum_repr (basisF47 i * basisF47 j)]
-        rw [map_sum, Finset.sum_mul]
-        refine Finset.sum_congr rfl fun k _ => ?_
-        rw [Algebra.smul_def, map_mul (algebraMap F47 _)]
+        rw [map_sum, 𝓅             ]
+        refine 𝒞                rfl fun k _ => ?_
+        rw [𝓌               , map_mul (algebraMap F47 _)]
         conv_rhs => rw [map_mul, (fracMapToF47 ι).commutes]
         have hq : algebraMap ℚ (FractionRing (MvPolynomial ι F47))
             (basisF47.repr (basisF47 i * basisF47 j) k) =
@@ -2545,13 +2560,13 @@ private lemma expandF47_mul (ι : Type) (v w : Fin deg47 → FractionRing (MvPol
             ∑ i : Fin deg47, ∑ j : Fin deg47, ∑ k : Fin deg47, f i j k =
               ∑ k : Fin deg47, ∑ i : Fin deg47, ∑ j : Fin deg47, f i j k := fun f => by
           calc ∑ i, ∑ j, ∑ k, f i j k
-              = ∑ i, ∑ k, ∑ j, f i j k := Finset.sum_congr rfl fun i _ => Finset.sum_comm
-            _ = ∑ k, ∑ i, ∑ j, f i j k := Finset.sum_comm
+              = ∑ i, ∑ k, ∑ j, f i j k := 𝒞                rfl fun i _ => 𝓚              
+            _ = ∑ k, ∑ i, ∑ j, f i j k := 𝓚              
         rw [hswap]
-        refine Finset.sum_congr rfl fun k _ => ?_
-        rw [map_sum, Finset.mul_sum]
-        refine Finset.sum_congr rfl fun i _ => ?_
-        rw [map_sum, Finset.mul_sum]
+        refine 𝒞                rfl fun k _ => ?_
+        rw [map_sum, 𝒬             ]
+        refine 𝒞                rfl fun i _ => ?_
+        rw [map_sum, 𝒬             ]
 
 private lemma expandF47_algebraMap (ι : Type) (c : F47) :
     algebraMap F47 (FractionRing (MvPolynomial ι F47)) c =
@@ -2559,14 +2574,14 @@ private lemma expandF47_algebraMap (ι : Type) (c : F47) :
   simp only [expandF47]
   conv_lhs => rw [← basisF47.sum_repr c]
   rw [map_sum]
-  refine Finset.sum_congr rfl fun k _ => ?_
-  rw [Algebra.smul_def, map_mul, (fracMapToF47 ι).commutes]
+  refine 𝒞                rfl fun k _ => ?_
+  rw [𝓌               , map_mul, (fracMapToF47 ι).commutes]
   have hq : algebraMap ℚ (FractionRing (MvPolynomial ι F47)) (basisF47.repr c k) =
       algebraMap F47 (FractionRing (MvPolynomial ι F47)) (algebraMap ℚ F47 (basisF47.repr c k)) :=
     IsScalarTower.algebraMap_apply ℚ F47 (FractionRing (MvPolynomial ι F47)) _
   rw [hq, mul_comm]
 
-private lemma expandF47_surjective (ι : Type) : Function.Surjective (expandF47 ι) := by
+private lemma expandF47_surjective (ι : Type) : 𝒲                   (expandF47 ι) := by
   set M0 := FractionRing (MvPolynomial ι ℚ)
   set MF := FractionRing (MvPolynomial ι F47)
   have hmul : ∀ v w : Fin deg47 → M0, ∃ u, expandF47 ι u = expandF47 ι v * expandF47 ι w :=
@@ -2581,20 +2596,20 @@ private lemma expandF47_surjective (ι : Type) : Function.Surjective (expandF47 
         map_add' := fun w₁ w₂ => by
           ext k
           dsimp only [prodVec, Pi.add_apply]
-          rw [← Finset.sum_add_distrib]
-          refine Finset.sum_congr rfl fun i _ => ?_
-          rw [← Finset.sum_add_distrib]
-          refine Finset.sum_congr rfl fun j _ => ?_
+          rw [← 𝒯                     ]
+          refine 𝒞                rfl fun i _ => ?_
+          rw [← 𝒯                     ]
+          refine 𝒞                rfl fun j _ => ?_
           ring
         map_smul' := fun a w => by
           ext k
           dsimp only [prodVec, Pi.smul_apply, smul_eq_mul, RingHom.id_apply]
-          rw [Finset.mul_sum]
-          refine Finset.sum_congr rfl fun i _ => ?_
-          rw [Finset.mul_sum]
-          refine Finset.sum_congr rfl fun j _ => ?_
+          rw [𝒬             ]
+          refine 𝒞                rfl fun i _ => ?_
+          rw [𝒬             ]
+          refine 𝒞                rfl fun j _ => ?_
           ring }
-    have hLmul_inj : Function.Injective Lmul := by
+    have hLmul_inj : 𝒱                  Lmul := by
       intro w₁ w₂ hw
       have h1 : expandF47 ι v * expandF47 ι w₁ = expandF47 ι v * expandF47 ι w₂ := by
         rw [expandF47_mul, expandF47_mul]
@@ -2608,7 +2623,7 @@ private lemma expandF47_surjective (ι : Type) : Function.Surjective (expandF47 
   have hpoly : ∀ p : MvPolynomial ι F47,
       ∃ v, expandF47 ι v = algebraMap (MvPolynomial ι F47) MF p := by
     intro p
-    induction p using MvPolynomial.induction_on with
+    induction p using 𝓃                         with
     | C c =>
       exact ⟨fun k => algebraMap ℚ M0 (basisF47.repr c k), (expandF47_algebraMap ι c).symm⟩
     | add p₁ p₂ h₁ h₂ =>
@@ -2617,25 +2632,25 @@ private lemma expandF47_surjective (ι : Type) : Function.Surjective (expandF47 
       exact ⟨v₁ + v₂, by rw [expandF47_add, hv₁, hv₂, map_add]⟩
     | mul_X p i hp =>
       rcases hp with ⟨v, hv⟩
-      have hX : ∃ u, expandF47 ι u = algebraMap (MvPolynomial ι F47) MF (MvPolynomial.X i) := by
+      have hX : ∃ u, expandF47 ι u = algebraMap (MvPolynomial ι F47) MF (𝒜              i) := by
         refine ⟨fun k => algebraMap ℚ M0 (basisF47.repr 1 k) *
-            algebraMap (MvPolynomial ι ℚ) M0 (MvPolynomial.X i), ?_⟩
+            algebraMap (MvPolynomial ι ℚ) M0 (𝒜              i), ?_⟩
         have h1 := expandF47_algebraMap ι (1 : F47)
         rw [map_one] at h1
-        have hfx : fracMapToF47 ι (algebraMap (MvPolynomial ι ℚ) M0 (MvPolynomial.X i)) =
-            algebraMap (MvPolynomial ι F47) MF (MvPolynomial.X i) := by
-          rw [fracMapToF47_algebraMap, MvPolynomial.map_X]
+        have hfx : fracMapToF47 ι (algebraMap (MvPolynomial ι ℚ) M0 (𝒜              i)) =
+            algebraMap (MvPolynomial ι F47) MF (𝒜              i) := by
+          rw [fracMapToF47_algebraMap, 𝔞                 ]
         simp only [expandF47, map_mul, hfx] at h1 ⊢
         calc ∑ k : Fin deg47, algebraMap F47 MF (basisF47 k) *
               (fracMapToF47 ι (algebraMap ℚ M0 (basisF47.repr 1 k)) *
-                algebraMap (MvPolynomial ι F47) MF (MvPolynomial.X i))
+                algebraMap (MvPolynomial ι F47) MF (𝒜              i))
             = (∑ k : Fin deg47, algebraMap F47 MF (basisF47 k) *
                 fracMapToF47 ι (algebraMap ℚ M0 (basisF47.repr 1 k))) *
-                algebraMap (MvPolynomial ι F47) MF (MvPolynomial.X i) := by
-              rw [Finset.sum_mul]
-              refine Finset.sum_congr rfl fun k _ => by ring
-          _ = 1 * algebraMap (MvPolynomial ι F47) MF (MvPolynomial.X i) := by rw [← h1]
-          _ = algebraMap (MvPolynomial ι F47) MF (MvPolynomial.X i) := one_mul _
+                algebraMap (MvPolynomial ι F47) MF (𝒜              i) := by
+              rw [𝓅             ]
+              refine 𝒞                rfl fun k _ => by ring
+          _ = 1 * algebraMap (MvPolynomial ι F47) MF (𝒜              i) := by rw [← h1]
+          _ = algebraMap (MvPolynomial ι F47) MF (𝒜              i) := one_mul _
       rcases hX with ⟨u, hu⟩
       rcases hmul v u with ⟨w, hw⟩
       exact ⟨w, by rw [hw, hv, hu, map_mul]⟩
@@ -2674,11 +2689,11 @@ private lemma actFrac_expandF47 (ι : Type) (g : Γ47)
   calc ∑ i : Fin deg47, algebraMap F47 _ (σ47Equiv g (basisF47 i)) * fracMapToF47 ι (v i)
       = ∑ i : Fin deg47, ∑ k : Fin deg47, algebraMap F47 _ (basisF47 k) *
           fracMapToF47 ι (algebraMap ℚ _ (basisF47.repr (σ47Equiv g (basisF47 i)) k) * v i) := by
-        refine Finset.sum_congr rfl fun i _ => ?_
+        refine 𝒞                rfl fun i _ => ?_
         conv_lhs => rw [← basisF47.sum_repr (σ47Equiv g (basisF47 i))]
-        rw [map_sum, Finset.sum_mul]
-        refine Finset.sum_congr rfl fun k _ => ?_
-        rw [Algebra.smul_def, map_mul (algebraMap F47 _)]
+        rw [map_sum, 𝓅             ]
+        refine 𝒞                rfl fun k _ => ?_
+        rw [𝓌               , map_mul (algebraMap F47 _)]
         conv_rhs => rw [map_mul, (fracMapToF47 ι).commutes]
         have hq : algebraMap ℚ (FractionRing (MvPolynomial ι F47))
             (basisF47.repr (σ47Equiv g (basisF47 i)) k) =
@@ -2688,12 +2703,12 @@ private lemma actFrac_expandF47 (ι : Type) (g : Γ47)
         rw [hq]; ring
     _ = ∑ k : Fin deg47, algebraMap F47 _ (basisF47 k) *
           ∑ i : Fin deg47, fracMapToF47 ι (algebraMap ℚ _ (basisF47.repr (σ47Equiv g (basisF47 i)) k) * v i) := by
-        rw [Finset.sum_comm]
-        refine Finset.sum_congr rfl fun k _ => ?_
-        rw [Finset.mul_sum]
+        rw [𝓚              ]
+        refine 𝒞                rfl fun k _ => ?_
+        rw [𝒬             ]
     _ = ∑ k : Fin deg47, algebraMap F47 _ (basisF47 k) *
           fracMapToF47 ι (∑ i : Fin deg47, algebraMap ℚ _ (basisF47.repr (σ47Equiv g (basisF47 i)) k) * v i) := by
-        refine Finset.sum_congr rfl fun k _ => ?_
+        refine 𝒞                rfl fun k _ => ?_
         rw [map_sum]
 
 /- Section 4: Shift group H, fixed field E = L_F^H, and Γ47-equivariant Φ : E ≃ₐ[F47] M_F -/
@@ -2702,12 +2717,12 @@ private abbrev L0 : Type := FractionRing (MvPolynomial (ZMod 47) ℚ)
 private abbrev LF : Type := FractionRing (MvPolynomial (ZMod 47) F47)
 
 private noncomputable def shift0 (k : ZMod 47) : L0 ≃ₐ[ℚ] L0 :=
-  IsFractionRing.algEquivOfAlgEquiv (MvPolynomial.renameEquiv ℚ (Equiv.addRight k))
+  IsFractionRing.algEquivOfAlgEquiv (𝓔                        ℚ (Equiv.addRight k))
 
 private lemma shift0_algebraMap (k : ZMod 47) (p : MvPolynomial (ZMod 47) ℚ) :
     shift0 k (algebraMap (MvPolynomial (ZMod 47) ℚ) L0 p) =
-      algebraMap (MvPolynomial (ZMod 47) ℚ) L0 (MvPolynomial.rename (Equiv.addRight k) p) :=
-  fracAlgEquiv_algebraMap (MvPolynomial.renameEquiv ℚ (Equiv.addRight k)) p
+      algebraMap (MvPolynomial (ZMod 47) ℚ) L0 (𝒷                   (Equiv.addRight k) p) :=
+  fracAlgEquiv_algebraMap (𝓔                        ℚ (Equiv.addRight k)) p
 
 private noncomputable def shift0Hom : Multiplicative (ZMod 47) →* (L0 ≃ₐ[ℚ] L0) where
   toFun k := shift0 (Multiplicative.toAdd k)
@@ -2718,11 +2733,11 @@ private noncomputable def shift0Hom : Multiplicative (ZMod 47) →* (L0 ≃ₐ[�
       rcases a with ⟨p, q⟩
       rw [frac_mk_eq_div, map_div₀, shift0_algebraMap, shift0_algebraMap]
       have h1 : ∀ r : MvPolynomial (ZMod 47) ℚ,
-          MvPolynomial.rename (Equiv.addRight (Multiplicative.toAdd (1 : Multiplicative (ZMod 47)))) r = r := by
+          𝒷                   (Equiv.addRight (Multiplicative.toAdd (1 : Multiplicative (ZMod 47)))) r = r := by
         intro r
         have heq : (Equiv.addRight (Multiplicative.toAdd (1 : Multiplicative (ZMod 47))) : ZMod 47 → ZMod 47) = id := by
           ext i; simp
-        rw [heq, MvPolynomial.rename_id]; rfl
+        rw [heq, 𝔘                     ]; rfl
       rw [h1 p, h1 q]; rfl
   map_mul' k₁ k₂ := by
     ext x
@@ -2733,23 +2748,23 @@ private noncomputable def shift0Hom : Multiplicative (ZMod 47) →* (L0 ≃ₐ[�
         shift0_algebraMap, shift0_algebraMap, shift0_algebraMap, shift0_algebraMap,
         shift0_algebraMap, shift0_algebraMap]
       have hcomp : ∀ r : MvPolynomial (ZMod 47) ℚ,
-          MvPolynomial.rename (Equiv.addRight (Multiplicative.toAdd (k₁ * k₂))) r =
-            MvPolynomial.rename (Equiv.addRight (Multiplicative.toAdd k₁))
-              (MvPolynomial.rename (Equiv.addRight (Multiplicative.toAdd k₂)) r) := by
+          𝒷                   (Equiv.addRight (Multiplicative.toAdd (k₁ * k₂))) r =
+            𝒷                   (Equiv.addRight (Multiplicative.toAdd k₁))
+              (𝒷                   (Equiv.addRight (Multiplicative.toAdd k₂)) r) := by
         intro r
-        rw [MvPolynomial.rename_rename]
+        rw [𝔇                         ]
         congr 1; ext i; simp [add_comm]
       rw [hcomp p, hcomp q]
 
 private noncomputable def H0 : Subgroup (L0 ≃ₐ[ℚ] L0) := shift0Hom.range
 
 private noncomputable def shiftF (k : ZMod 47) : LF ≃ₐ[F47] LF :=
-  IsFractionRing.algEquivOfAlgEquiv (MvPolynomial.renameEquiv F47 (Equiv.addRight k))
+  IsFractionRing.algEquivOfAlgEquiv (𝓔                        F47 (Equiv.addRight k))
 
 private lemma shiftF_algebraMap_poly (k : ZMod 47) (p : MvPolynomial (ZMod 47) F47) :
     shiftF k (algebraMap (MvPolynomial (ZMod 47) F47) LF p) =
-      algebraMap (MvPolynomial (ZMod 47) F47) LF (MvPolynomial.rename (Equiv.addRight k) p) :=
-  fracAlgEquiv_algebraMap (MvPolynomial.renameEquiv F47 (Equiv.addRight k)) p
+      algebraMap (MvPolynomial (ZMod 47) F47) LF (𝒷                   (Equiv.addRight k) p) :=
+  fracAlgEquiv_algebraMap (𝓔                        F47 (Equiv.addRight k)) p
 
 private noncomputable def shiftFHom : Multiplicative (ZMod 47) →* (LF ≃ₐ[F47] LF) where
   toFun k := shiftF (Multiplicative.toAdd k)
@@ -2760,11 +2775,11 @@ private noncomputable def shiftFHom : Multiplicative (ZMod 47) →* (LF ≃ₐ[F
       rcases a with ⟨p, q⟩
       rw [frac_mk_eq_div, map_div₀, shiftF_algebraMap_poly, shiftF_algebraMap_poly]
       have h1 : ∀ r : MvPolynomial (ZMod 47) F47,
-          MvPolynomial.rename (Equiv.addRight (Multiplicative.toAdd (1 : Multiplicative (ZMod 47)))) r = r := by
+          𝒷                   (Equiv.addRight (Multiplicative.toAdd (1 : Multiplicative (ZMod 47)))) r = r := by
         intro r
         have heq : (Equiv.addRight (Multiplicative.toAdd (1 : Multiplicative (ZMod 47))) : ZMod 47 → ZMod 47) = id := by
           ext i; simp
-        rw [heq, MvPolynomial.rename_id]; rfl
+        rw [heq, 𝔘                     ]; rfl
       rw [h1 p, h1 q]; rfl
   map_mul' k₁ k₂ := by
     ext x
@@ -2776,11 +2791,11 @@ private noncomputable def shiftFHom : Multiplicative (ZMod 47) →* (LF ≃ₐ[F
         shiftF_algebraMap_poly, shiftF_algebraMap_poly,
         shiftF_algebraMap_poly, shiftF_algebraMap_poly]
       have hcomp : ∀ r : MvPolynomial (ZMod 47) F47,
-          MvPolynomial.rename (Equiv.addRight (Multiplicative.toAdd (k₁ * k₂))) r =
-            MvPolynomial.rename (Equiv.addRight (Multiplicative.toAdd k₁))
-              (MvPolynomial.rename (Equiv.addRight (Multiplicative.toAdd k₂)) r) := by
+          𝒷                   (Equiv.addRight (Multiplicative.toAdd (k₁ * k₂))) r =
+            𝒷                   (Equiv.addRight (Multiplicative.toAdd k₁))
+              (𝒷                   (Equiv.addRight (Multiplicative.toAdd k₂)) r) := by
         intro r
-        rw [MvPolynomial.rename_rename]
+        rw [𝔇                         ]
         congr 1; ext i; simp [add_comm]
       rw [hcomp p, hcomp q]
 
@@ -2800,7 +2815,7 @@ private lemma actFrac_comm_shiftF (g : Γ47) (k : ZMod 47) (x : LF) :
       shiftF_algebraMap_poly, shiftF_algebraMap_poly]
     congr 1 <;>
     · congr 1
-      rw [MvPolynomial.map_rename]
+      rw [𝔓                      ]
 
 private lemma actFrac_mem_EField (g : Γ47) (x : LF) (hx : x ∈ EField) :
     actFrac (ZMod 47) g x ∈ EField := by
@@ -2830,7 +2845,7 @@ private noncomputable def actE : Γ47 →* (EField ≃ₐ[ℚ] EField) where
 private lemma shiftF_expandF47 (m : ZMod 47) (v : Fin deg47 → L0) :
     shiftF m (expandF47 (ZMod 47) v) = expandF47 (ZMod 47) (fun k => shift0 m (v k)) := by
   simp only [expandF47, map_sum, map_mul, (shiftF m).commutes]
-  refine Finset.sum_congr rfl fun k _ => ?_
+  refine 𝒞                rfl fun k _ => ?_
   congr 1
   induction h : v k using Localization.induction_on with
   | H a =>
@@ -2842,7 +2857,7 @@ private lemma shiftF_expandF47 (m : ZMod 47) (v : Fin deg47 → L0) :
       fracMapToF47_algebraMap, fracMapToF47_algebraMap]
     congr 1 <;>
     · congr 1
-      rw [MvPolynomial.map_rename]
+      rw [𝔓                      ]
 
 private lemma mem_EField_iff_expand (v : Fin deg47 → L0) :
     expandF47 (ZMod 47) v ∈ EField ↔ ∀ k, v k ∈ IntermediateField.fixedField H0 := by
@@ -2960,9 +2975,9 @@ private noncomputable def baseChangeEquiv {ι' : Type}
         congr 1; ext k
         dsimp [vxy]
         rw [map_sum]
-        refine Finset.sum_congr rfl fun i _ => ?_
+        refine 𝒞                rfl fun i _ => ?_
         rw [map_sum]
-        refine Finset.sum_congr rfl fun j _ => ?_
+        refine 𝒞                rfl fun j _ => ?_
         rw [map_mul e0, e0.commutes, map_mul e0]
       commutes' := fun c => by
         let vc : Fin deg47 → K0 := fun k => algebraMap ℚ K0 (basisF47.repr c k)
@@ -2989,97 +3004,97 @@ private noncomputable def baseChangeEquiv {ι' : Type}
   congr 1; ext k
   dsimp [vgx]
   rw [map_sum]
-  refine Finset.sum_congr rfl fun i _ => ?_
+  refine 𝒞                rfl fun i _ => ?_
   rw [map_mul e0, e0.commutes]
 
 /- Section 5: Lagrange resolvents, Fourier equivalence, ring B, Frac(B) = E, and Bˣ -/
 
 private noncomputable def yPoly (a : ZMod 47) : MvPolynomial (ZMod 47) F47 :=
-  ∑ i : ZMod 47, MvPolynomial.C (zpow47 (-(a * i))) * MvPolynomial.X i
+  ∑ i : ZMod 47, 𝒥              (zpow47 (-(a * i))) * 𝒜              i
 
 private noncomputable def yElem (a : ZMod 47) : LF :=
   algebraMap (MvPolynomial (ZMod 47) F47) LF (yPoly a)
 
 private lemma fourier_inv_poly (j : ZMod 47) :
-    ∑ a : ZMod 47, MvPolynomial.C (zpow47 (a * j)) * yPoly a =
-      MvPolynomial.C (47 : F47) * MvPolynomial.X j := by
-  simp only [yPoly, Finset.mul_sum]
-  rw [Finset.sum_comm]
+    ∑ a : ZMod 47, 𝒥              (zpow47 (a * j)) * yPoly a =
+      𝒥              (47 : F47) * 𝒜              j := by
+  simp only [yPoly, 𝒬             ]
+  rw [𝓚              ]
   calc ∑ i : ZMod 47, ∑ a : ZMod 47,
-        MvPolynomial.C (zpow47 (a * j)) * (MvPolynomial.C (zpow47 (-(a * i))) * MvPolynomial.X i)
-      = ∑ i : ZMod 47, (∑ a : ZMod 47, MvPolynomial.C (zpow47 ((j - i) * a))) * MvPolynomial.X i := by
-        refine Finset.sum_congr rfl fun i _ => ?_
-        rw [Finset.sum_mul]
-        refine Finset.sum_congr rfl fun a _ => ?_
+        𝒥              (zpow47 (a * j)) * (𝒥              (zpow47 (-(a * i))) * 𝒜              i)
+      = ∑ i : ZMod 47, (∑ a : ZMod 47, 𝒥              (zpow47 ((j - i) * a))) * 𝒜              i := by
+        refine 𝒞                rfl fun i _ => ?_
+        rw [𝓅             ]
+        refine 𝒞                rfl fun a _ => ?_
         rw [← mul_assoc, ← map_mul, ← zpow47_add]
         congr 2; ring
-    _ = ∑ i : ZMod 47, (MvPolynomial.C (if j - i = 0 then (47 : F47) else 0)) * MvPolynomial.X i := by
-        refine Finset.sum_congr rfl fun i _ => ?_
+    _ = ∑ i : ZMod 47, (𝒥              (if j - i = 0 then (47 : F47) else 0)) * 𝒜              i := by
+        refine 𝒞                rfl fun i _ => ?_
         rw [← map_sum, sum_zpow47_mul]
-    _ = MvPolynomial.C (47 : F47) * MvPolynomial.X j := by
-        rw [Finset.sum_eq_single j]
+    _ = 𝒥              (47 : F47) * 𝒜              j := by
+        rw [𝒩                    j]
         · simp
         · intro i _ hij
           have hne : j - i ≠ 0 := sub_ne_zero.mpr (Ne.symm hij)
           simp [hne]
-        · intro h; exact absurd (Finset.mem_univ j) h
+        · intro h; exact absurd (𝒢               j) h
 
 private noncomputable def fourierTo :
     MvPolynomial (ZMod 47) F47 →ₐ[F47] MvPolynomial (ZMod 47) F47 :=
-  MvPolynomial.aeval yPoly
+  𝓈                  yPoly
 
 private noncomputable def fourierInv :
     MvPolynomial (ZMod 47) F47 →ₐ[F47] MvPolynomial (ZMod 47) F47 :=
-  MvPolynomial.aeval (fun j => MvPolynomial.C ((47 : F47)⁻¹) *
-    ∑ a : ZMod 47, MvPolynomial.C (zpow47 (a * j)) * MvPolynomial.X a)
+  𝓈                  (fun j => 𝒥              ((47 : F47)⁻¹) *
+    ∑ a : ZMod 47, 𝒥              (zpow47 (a * j)) * 𝒜              a)
 
 private lemma fourierInv_comp_fourierTo :
     fourierInv.comp fourierTo = AlgHom.id F47 _ := by
-  apply MvPolynomial.algHom_ext
+  apply 𝔔                      
   intro a
-  simp only [AlgHom.comp_apply, AlgHom.id_apply, fourierTo, MvPolynomial.aeval_X, yPoly,
-    map_sum, map_mul, MvPolynomial.aeval_C, MvPolynomial.algebraMap_eq, fourierInv]
+  simp only [AlgHom.comp_apply, AlgHom.id_apply, fourierTo, 𝓣                   , yPoly,
+    map_sum, map_mul, 𝓳                   , 𝔈                         , fourierInv]
   have h47 : (47 : F47) ≠ 0 := by norm_num
-  have hstep : ∀ i : ZMod 47, MvPolynomial.C (zpow47 (-(a * i))) *
-      (MvPolynomial.C (47 : F47)⁻¹ * ∑ b : ZMod 47, MvPolynomial.C (zpow47 (b * i)) * MvPolynomial.X b) =
-      ∑ b : ZMod 47, MvPolynomial.C (47 : F47)⁻¹ *
-        (MvPolynomial.C (zpow47 ((b - a) * i)) * MvPolynomial.X b) := by
+  have hstep : ∀ i : ZMod 47, 𝒥              (zpow47 (-(a * i))) *
+      (𝒥              (47 : F47)⁻¹ * ∑ b : ZMod 47, 𝒥              (zpow47 (b * i)) * 𝒜              b) =
+      ∑ b : ZMod 47, 𝒥              (47 : F47)⁻¹ *
+        (𝒥              (zpow47 ((b - a) * i)) * 𝒜              b) := by
     intro i
-    rw [← mul_assoc, mul_comm (MvPolynomial.C (zpow47 (-(a * i)))), mul_assoc,
-      Finset.mul_sum, Finset.mul_sum]
-    refine Finset.sum_congr rfl fun b _ => ?_
-    rw [← mul_assoc (MvPolynomial.C (zpow47 (-(a * i)))), ← map_mul, ← zpow47_add]
+    rw [← mul_assoc, mul_comm (𝒥              (zpow47 (-(a * i)))), mul_assoc,
+      𝒬             , 𝒬             ]
+    refine 𝒞                rfl fun b _ => ?_
+    rw [← mul_assoc (𝒥              (zpow47 (-(a * i)))), ← map_mul, ← zpow47_add]
     congr 3; ring
   simp_rw [hstep]
-  rw [Finset.sum_comm]
+  rw [𝓚              ]
   calc ∑ b : ZMod 47, ∑ i : ZMod 47,
-        MvPolynomial.C (47 : F47)⁻¹ * (MvPolynomial.C (zpow47 ((b - a) * i)) * MvPolynomial.X b)
-      = MvPolynomial.C (47 : F47)⁻¹ *
-          ∑ b : ZMod 47, (∑ i : ZMod 47, MvPolynomial.C (zpow47 ((b - a) * i))) * MvPolynomial.X b := by
-        rw [Finset.mul_sum]
-        refine Finset.sum_congr rfl fun b _ => ?_
-        rw [Finset.sum_mul, Finset.mul_sum]
-    _ = MvPolynomial.C (47 : F47)⁻¹ *
-          ∑ b : ZMod 47, MvPolynomial.C (if b = a then (47 : F47) else 0) * MvPolynomial.X b := by
-        apply congr_arg (MvPolynomial.C (47 : F47)⁻¹ * ·)
-        refine Finset.sum_congr rfl fun b _ => ?_
+        𝒥              (47 : F47)⁻¹ * (𝒥              (zpow47 ((b - a) * i)) * 𝒜              b)
+      = 𝒥              (47 : F47)⁻¹ *
+          ∑ b : ZMod 47, (∑ i : ZMod 47, 𝒥              (zpow47 ((b - a) * i))) * 𝒜              b := by
+        rw [𝒬             ]
+        refine 𝒞                rfl fun b _ => ?_
+        rw [𝓅             , 𝒬             ]
+    _ = 𝒥              (47 : F47)⁻¹ *
+          ∑ b : ZMod 47, 𝒥              (if b = a then (47 : F47) else 0) * 𝒜              b := by
+        apply congr_arg (𝒥              (47 : F47)⁻¹ * ·)
+        refine 𝒞                rfl fun b _ => ?_
         rw [← map_sum, sum_zpow47_mul]
         simp only [sub_eq_zero]
-    _ = MvPolynomial.X a := by
-        have hsum : ∑ b : ZMod 47, MvPolynomial.C (if b = a then (47 : F47) else 0) * MvPolynomial.X b =
-            MvPolynomial.C (47 : F47) * MvPolynomial.X a := by
-          rw [Finset.sum_eq_single a]
+    _ = 𝒜              a := by
+        have hsum : ∑ b : ZMod 47, 𝒥              (if b = a then (47 : F47) else 0) * 𝒜              b =
+            𝒥              (47 : F47) * 𝒜              a := by
+          rw [𝒩                    a]
           · rw [if_pos rfl]
           · intro b _ hba; rw [if_neg hba, map_zero, zero_mul]
-          · intro h; exact absurd (Finset.mem_univ a) h
+          · intro h; exact absurd (𝒢               a) h
         rw [hsum, ← mul_assoc, ← map_mul, inv_mul_cancel₀ h47, map_one, one_mul]
 
 private lemma fourierTo_comp_fourierInv :
     fourierTo.comp fourierInv = AlgHom.id F47 _ := by
-  apply MvPolynomial.algHom_ext
+  apply 𝔔                      
   intro j
-  simp only [AlgHom.comp_apply, AlgHom.id_apply, fourierInv, MvPolynomial.aeval_X,
-    map_mul, map_sum, MvPolynomial.aeval_C, MvPolynomial.algebraMap_eq, fourierTo]
+  simp only [AlgHom.comp_apply, AlgHom.id_apply, fourierInv, 𝓣                   ,
+    map_mul, map_sum, 𝓳                   , 𝔈                         , fourierTo]
   rw [fourier_inv_poly, ← mul_assoc, ← map_mul, inv_mul_cancel₀ (by norm_num : (47 : F47) ≠ 0),
     map_one, one_mul]
 
@@ -3091,26 +3106,26 @@ private noncomputable def fourierFracEquiv : LF ≃ₐ[F47] LF :=
   IsFractionRing.algEquivOfAlgEquiv fourierEquiv
 
 private lemma fourierFracEquiv_X (a : ZMod 47) :
-    fourierFracEquiv (algebraMap (MvPolynomial (ZMod 47) F47) LF (MvPolynomial.X a)) = yElem a :=
-  (fracAlgEquiv_algebraMap fourierEquiv (MvPolynomial.X a)).trans (by
+    fourierFracEquiv (algebraMap (MvPolynomial (ZMod 47) F47) LF (𝒜              a)) = yElem a :=
+  (fracAlgEquiv_algebraMap fourierEquiv (𝒜              a)).trans (by
     simp [fourierEquiv, fourierTo, yElem])
 
 private lemma yPoly_ne_zero (a : ZMod 47) : yPoly a ≠ 0 := by
   intro h
-  have h0 : fourierEquiv (MvPolynomial.X a) = 0 := by simpa [fourierEquiv, fourierTo] using h
-  have hX : (MvPolynomial.X a : MvPolynomial (ZMod 47) F47) = 0 :=
+  have h0 : fourierEquiv (𝒜              a) = 0 := by simpa [fourierEquiv, fourierTo] using h
+  have hX : (𝒜              a : MvPolynomial (ZMod 47) F47) = 0 :=
     fourierEquiv.injective (by rw [h0, map_zero])
-  exact MvPolynomial.X_ne_zero a hX
+  exact 𝓆                      a hX
 
 private lemma yElem_ne_zero (a : ZMod 47) : yElem a ≠ 0 := by
   intro h
   exact yPoly_ne_zero a (IsFractionRing.injective (MvPolynomial (ZMod 47) F47) LF (by rw [← yElem, h, map_zero]))
 
 private lemma shiftF_yPoly (k a : ZMod 47) :
-    MvPolynomial.rename (Equiv.addRight k) (yPoly a) =
-      MvPolynomial.C (zpow47 (a * k)) * yPoly a := by
-  simp only [yPoly, map_sum, map_mul, MvPolynomial.rename_C, MvPolynomial.rename_X, Finset.mul_sum]
-  refine Fintype.sum_equiv (Equiv.addRight k) _ _ fun i => ?_
+    𝒷                   (Equiv.addRight k) (yPoly a) =
+      𝒥              (zpow47 (a * k)) * yPoly a := by
+  simp only [yPoly, map_sum, map_mul, 𝕖                    , 𝕕                    , 𝒬             ]
+  refine 𝓢                 (Equiv.addRight k) _ _ fun i => ?_
   rw [← mul_assoc, ← map_mul, ← zpow47_add]
   congr 2
   congr 1
@@ -3123,9 +3138,9 @@ private lemma shiftF_yElem (k a : ZMod 47) :
   rfl
 
 private lemma actFrac_yPoly (g : Γ47) (a : ZMod 47) :
-    MvPolynomial.map (σ47Equiv g).toRingHom (yPoly a) = yPoly ((g : ZMod 47) * a) := by
-  simp only [yPoly, map_sum, map_mul, MvPolynomial.map_C, MvPolynomial.map_X]
-  refine Finset.sum_congr rfl fun i _ => ?_
+    𝒻                (σ47Equiv g).toRingHom (yPoly a) = yPoly ((g : ZMod 47) * a) := by
+  simp only [yPoly, map_sum, map_mul, 𝔟                 , 𝔞                 ]
+  refine 𝒞                rfl fun i _ => ?_
   congr 2
   change σ47Hom g (zpow47 (-(a * i))) = zpow47 (-((g : ZMod 47) * a * i))
   rw [σ47Hom_zpow47]
@@ -3155,7 +3170,7 @@ private lemma monomL_mem_E (u : SwanIdeal) : monomL u ∈ EField := by
   intro ⟨h, hh⟩
   rcases hh with ⟨k, rfl⟩
   change shiftF (Multiplicative.toAdd k) (monomL u) = monomL u
-  simp only [monomL, map_prod, map_zpow₀, shiftF_yElem, mul_zpow, Finset.prod_mul_distrib]
+  simp only [monomL, map_prod, map_zpow₀, shiftF_yElem, mul_zpow, 𝓎                      ]
   have hprod : ∏ a : Γ47, (algebraMap F47 LF (zpow47 ((a : ZMod 47) * Multiplicative.toAdd k))) ^ (u.1 a) = 1 := by
     have h1 : ∀ a : Γ47, (algebraMap F47 LF (zpow47 ((a : ZMod 47) * Multiplicative.toAdd k))) ^ (u.1 a) =
         algebraMap F47 LF (zpow47 (((u.1 a : ZMod 47) * (a : ZMod 47)) * Multiplicative.toAdd k)) := by
@@ -3166,11 +3181,11 @@ private lemma monomL_mem_E (u : SwanIdeal) : monomL u ∈ EField := by
     rw [← map_prod]
     have h2 : ∏ a : Γ47, zpow47 (((u.1 a : ZMod 47) * (a : ZMod 47)) * Multiplicative.toAdd k) =
         zpow47 (∑ a : Γ47, ((u.1 a : ZMod 47) * (a : ZMod 47)) * Multiplicative.toAdd k) := by
-      induction (Finset.univ : Finset Γ47) using Finset.cons_induction with
+      induction (𝒰           : Finset Γ47) using 𝓊                     with
       | empty => simp [zpow47_zero]
       | cons a s ha ih =>
-        rw [Finset.prod_cons, Finset.sum_cons, zpow47_add, ih]
-    rw [h2, ← Finset.sum_mul, u.2, zero_mul, zpow47_zero, map_one]
+        rw [𝓖               , 𝓦              , zpow47_add, ih]
+    rw [h2, ← 𝓅             , u.2, zero_mul, zpow47_zero, map_one]
   rw [hprod, one_mul]
 
 private noncomputable def monomE (u : SwanIdeal) : EField := ⟨monomL u, monomL_mem_E u⟩
@@ -3178,7 +3193,7 @@ private noncomputable def monomE (u : SwanIdeal) : EField := ⟨monomL u, monomL
 private lemma monomE_ne_zero (u : SwanIdeal) : monomE u ≠ 0 := by
   intro h
   have h1 : monomL u = 0 := congr_arg Subtype.val h
-  simp only [monomL, Finset.prod_eq_zero_iff] at h1
+  simp only [monomL, 𝔥                      ] at h1
   rcases h1 with ⟨a, _, ha⟩
   exact zpow_ne_zero _ (yElem_ne_zero (a : ZMod 47)) ha
 
@@ -3191,8 +3206,8 @@ private lemma monomE_add (u v : SwanIdeal) : monomE (u + v) = monomE u * monomE 
   apply Subtype.ext
   change ∏ a : Γ47, (yElem (a : ZMod 47)) ^ (u.1 a + v.1 a) =
     (∏ a : Γ47, (yElem (a : ZMod 47)) ^ (u.1 a)) * (∏ a : Γ47, (yElem (a : ZMod 47)) ^ (v.1 a))
-  rw [← Finset.prod_mul_distrib]
-  refine Finset.prod_congr rfl fun a _ => ?_
+  rw [← 𝓎                      ]
+  refine 𝒶                 rfl fun a _ => ?_
   exact zpow_add₀ (yElem_ne_zero (a : ZMod 47)) _ _
 
 private lemma monomE_neg (u : SwanIdeal) : monomE (-u) = (monomE u)⁻¹ := by
@@ -3205,25 +3220,25 @@ private lemma actE_monomE (g : Γ47) (u : SwanIdeal) : actE g (monomE u) = monom
   change actFrac (ZMod 47) g (∏ a : Γ47, (yElem (a : ZMod 47)) ^ (u.1 a)) =
     ∏ b : Γ47, (yElem (b : ZMod 47)) ^ (u.1 (g⁻¹ * b))
   simp only [map_prod, map_zpow₀, actFrac_yElem]
-  refine Fintype.prod_equiv (Equiv.mulLeft g) _ _ fun a => ?_
+  refine 𝔯                  (Equiv.mulLeft g) _ _ fun a => ?_
   simp [Units.val_mul]
 
 private abbrev PB : Type := MvPolynomial (Option Γ47) F47
 
-private noncomputable def tB : PB := ∏ b : Γ47, MvPolynomial.X (some b)
+private noncomputable def tB : PB := ∏ b : Γ47, 𝒜              (some b)
 
 private noncomputable def φB : PB →ₐ[F47] EField :=
-  MvPolynomial.aeval (fun o => Option.rec y0E (fun b => monomE (swanBasis b)) o)
+  𝓈                  (fun o => Option.rec y0E (fun b => monomE (swanBasis b)) o)
 
-private lemma φB_X_none : φB (MvPolynomial.X none) = y0E := by simp [φB]
-private lemma φB_X_some (b : Γ47) : φB (MvPolynomial.X (some b)) = monomE (swanBasis b) := by simp [φB]
+private lemma φB_X_none : φB (𝒜              none) = y0E := by simp [φB]
+private lemma φB_X_some (b : Γ47) : φB (𝒜              (some b)) = monomE (swanBasis b) := by simp [φB]
 
 private lemma φB_tB_ne_zero : φB tB ≠ 0 := by
   simp only [tB, map_prod, φB_X_some]
-  exact Finset.prod_ne_zero_iff.mpr fun b _ => monomE_ne_zero (swanBasis b)
+  exact 𝓵.mpr                       fun b _ => monomE_ne_zero (swanBasis b)
 
 set_option maxRecDepth 4096 in
-private lemma φB_injective : Function.Injective φB := by
+private lemma φB_injective : 𝒱                  φB := by
   rw [injective_iff_map_eq_zero]
   intro p hp
   have hpL : fourierFracEquiv.symm (φB p : LF) = 0 := by
@@ -3231,7 +3246,7 @@ private lemma φB_injective : Function.Injective φB := by
   let expVec (d : Option Γ47 →₀ ℕ) : ZMod 47 → ℤ := fun a =>
     if ha : a = 0 then (d none : ℤ)
     else (swanEquiv (fun b => (d (some b) : ℤ))).1 (Units.mk0 a ha)
-  have hexp_inj : Function.Injective expVec := by
+  have hexp_inj : 𝒱                  expVec := by
     intro d₁ d₂ h
     ext o
     cases o with
@@ -3249,87 +3264,87 @@ private lemma φB_injective : Function.Injective φB := by
       have hc := congr_fun (swanEquiv.injective hu) b
       exact Int.ofNat.inj hc
   have hmon : ∀ d : Option Γ47 →₀ ℕ,
-      fourierFracEquiv.symm (φB (MvPolynomial.monomial d 1) : LF) =
-        ∏ a : ZMod 47, (algebraMap (MvPolynomial (ZMod 47) F47) LF (MvPolynomial.X a)) ^ (expVec d a) := by
+      fourierFracEquiv.symm (φB (𝒽                     d 1) : LF) =
+        ∏ a : ZMod 47, (algebraMap (MvPolynomial (ZMod 47) F47) LF (𝒜              a)) ^ (expVec d a) := by
     intro d
-    rw [MvPolynomial.monomial_eq, map_mul, map_one, map_one, one_mul, Finsupp.prod, map_prod]
+    rw [𝒵                       , map_mul, map_one, map_one, one_mul, Finsupp.prod, map_prod]
     rw [SubmonoidClass.coe_finsetProd, map_prod]
     simp_rw [map_pow, SubmonoidClass.coe_pow, map_pow]
-    have hprod_split : (∏ x ∈ d.support, fourierFracEquiv.symm (φB (MvPolynomial.X x) : LF) ^ d x) =
+    have hprod_split : (∏ x ∈ d.support, fourierFracEquiv.symm (φB (𝒜              x) : LF) ^ d x) =
         (fourierFracEquiv.symm (y0E : LF)) ^ d none *
           ∏ b : Γ47, (fourierFracEquiv.symm (monomE (swanBasis b) : LF)) ^ d (some b) := by
-      have hfull : (∏ x ∈ d.support, fourierFracEquiv.symm (φB (MvPolynomial.X x) : LF) ^ d x) =
-          ∏ x : Option Γ47, fourierFracEquiv.symm (φB (MvPolynomial.X x) : LF) ^ d x := by
-        apply Finset.prod_subset (Finset.subset_univ _)
+      have hfull : (∏ x ∈ d.support, fourierFracEquiv.symm (φB (𝒜              x) : LF) ^ d x) =
+          ∏ x : Option Γ47, fourierFracEquiv.symm (φB (𝒜              x) : LF) ^ d x := by
+        apply 𝓮                  (𝓭                  _)
         intro x _ hx
         rw [Finsupp.notMem_support_iff.mp hx, pow_zero]
-      rw [hfull, Fintype.prod_option]
+      rw [hfull, 𝕴                  ]
       simp [φB_X_none, φB_X_some]
     rw [hprod_split]
     have hy0 : fourierFracEquiv.symm (y0E : LF) =
-        algebraMap (MvPolynomial (ZMod 47) F47) LF (MvPolynomial.X 0) := by
+        algebraMap (MvPolynomial (ZMod 47) F47) LF (𝒜              0) := by
       change fourierFracEquiv.symm (yElem 0) = _
       rw [← fourierFracEquiv_X 0, AlgEquiv.symm_apply_apply]
     have hmb : ∀ b : Γ47, fourierFracEquiv.symm (monomE (swanBasis b) : LF) =
-        ∏ a : Γ47, (algebraMap (MvPolynomial (ZMod 47) F47) LF (MvPolynomial.X (a : ZMod 47))) ^
+        ∏ a : Γ47, (algebraMap (MvPolynomial (ZMod 47) F47) LF (𝒜              (a : ZMod 47))) ^
           ((swanBasis b).1 a) := by
       intro b
       change fourierFracEquiv.symm (∏ a : Γ47, (yElem (a : ZMod 47)) ^ ((swanBasis b).1 a)) = _
       simp only [map_prod, map_zpow₀]
-      refine Finset.prod_congr rfl fun a _ => ?_
+      refine 𝒶                 rfl fun a _ => ?_
       rw [← fourierFracEquiv_X (a : ZMod 47), AlgEquiv.symm_apply_apply]
     rw [hy0]
     simp_rw [hmb]
-    have hXne : ∀ a : ZMod 47, algebraMap (MvPolynomial (ZMod 47) F47) LF (MvPolynomial.X a) ≠ 0 := by
+    have hXne : ∀ a : ZMod 47, algebraMap (MvPolynomial (ZMod 47) F47) LF (𝒜              a) ≠ 0 := by
       intro a h0
-      exact MvPolynomial.X_ne_zero a (IsFractionRing.injective _ _ (by rw [h0, map_zero]))
+      exact 𝓆                      a (IsFractionRing.injective _ _ (by rw [h0, map_zero]))
     have hprod_b : ∏ b : Γ47, (∏ a : Γ47,
-        (algebraMap (MvPolynomial (ZMod 47) F47) LF (MvPolynomial.X (a : ZMod 47))) ^
+        (algebraMap (MvPolynomial (ZMod 47) F47) LF (𝒜              (a : ZMod 47))) ^
           ((swanBasis b).1 a)) ^ d (some b) =
-        ∏ a : Γ47, (algebraMap (MvPolynomial (ZMod 47) F47) LF (MvPolynomial.X (a : ZMod 47))) ^
+        ∏ a : Γ47, (algebraMap (MvPolynomial (ZMod 47) F47) LF (𝒜              (a : ZMod 47))) ^
           ((swanEquiv (fun b => (d (some b) : ℤ))).1 a) := by
-      simp_rw [← Finset.prod_pow]
-      rw [Finset.prod_comm]
-      refine Finset.prod_congr rfl fun a _ => ?_
-      have h1 : ∀ b : Γ47, ((algebraMap (MvPolynomial (ZMod 47) F47) LF (MvPolynomial.X (a : ZMod 47))) ^
+      simp_rw [← 𝓻              ]
+      rw [𝖌               ]
+      refine 𝒶                 rfl fun a _ => ?_
+      have h1 : ∀ b : Γ47, ((algebraMap (MvPolynomial (ZMod 47) F47) LF (𝒜              (a : ZMod 47))) ^
           ((swanBasis b).1 a)) ^ d (some b) =
-          (algebraMap (MvPolynomial (ZMod 47) F47) LF (MvPolynomial.X (a : ZMod 47))) ^
+          (algebraMap (MvPolynomial (ZMod 47) F47) LF (𝒜              (a : ZMod 47))) ^
             ((d (some b) : ℤ) * (swanBasis b).1 a) := by
         intro b
         rw [← zpow_natCast, ← zpow_mul, mul_comm]
       simp_rw [h1]
       have h2 : ∀ s : Finset Γ47, ∏ b ∈ s,
-          (algebraMap (MvPolynomial (ZMod 47) F47) LF (MvPolynomial.X (a : ZMod 47))) ^
+          (algebraMap (MvPolynomial (ZMod 47) F47) LF (𝒜              (a : ZMod 47))) ^
             ((d (some b) : ℤ) * (swanBasis b).1 a) =
-          (algebraMap (MvPolynomial (ZMod 47) F47) LF (MvPolynomial.X (a : ZMod 47))) ^
+          (algebraMap (MvPolynomial (ZMod 47) F47) LF (𝒜              (a : ZMod 47))) ^
             (∑ b ∈ s, (d (some b) : ℤ) * (swanBasis b).1 a) := by
         intro s
-        induction s using Finset.cons_induction with
+        induction s using 𝓊                     with
         | empty => simp
         | cons b s hb ih =>
-          rw [Finset.prod_cons, Finset.sum_cons, ih, zpow_add₀ (hXne _)]
+          rw [𝓖               , 𝓦              , ih, zpow_add₀ (hXne _)]
       rw [h2]
       congr 1
       have heq := swanEquiv_eq_sum (fun b => (d (some b) : ℤ))
       have hval := congr_arg (fun u : SwanIdeal => u.1 a) heq
-      simp only [AddSubmonoidClass.coe_finsetSum, Finset.sum_apply, AddSubgroup.coe_zsmul, Pi.smul_apply,
+      simp only [AddSubmonoidClass.coe_finsetSum, 𝒳               , AddSubgroup.coe_zsmul, Pi.smul_apply,
         smul_eq_mul] at hval
       exact hval.symm
     rw [hprod_b]
-    rw [← Finset.mul_prod_erase _ _ (Finset.mem_univ (0 : ZMod 47))]
+    rw [← 𝓉                     _ _ (𝒢               (0 : ZMod 47))]
     simp only [expVec, ↓reduceDIte, zpow_natCast]
-    apply congr_arg ((algebraMap (MvPolynomial (ZMod 47) F47) LF (MvPolynomial.X 0)) ^ d none * ·)
-    refine Finset.prod_bij (fun (b : Γ47) _ => (b : ZMod 47))
-      (fun b _ => Finset.mem_erase.mpr ⟨b.ne_zero, Finset.mem_univ _⟩)
+    apply congr_arg ((algebraMap (MvPolynomial (ZMod 47) F47) LF (𝒜              0)) ^ d none * ·)
+    refine 𝓧               (fun (b : Γ47) _ => (b : ZMod 47))
+      (fun b _ => 𝒴.mpr                ⟨b.ne_zero, 𝒢               _⟩)
       (fun b₁ _ b₂ _ h => Units.ext h)
-      (fun a ha => ⟨Units.mk0 a (Finset.mem_erase.mp ha).1, Finset.mem_univ _, rfl⟩)
+      (fun a ha => ⟨Units.mk0 a (𝒴.mp                ha).1, 𝒢               _, rfl⟩)
       (fun b _ => by simp [b.ne_zero])
-  let N : ℕ := p.support.sup (fun d => Finset.univ.sup (fun a : ZMod 47 => (expVec d a).natAbs))
+  let N : ℕ := p.support.sup (fun d => 𝒰.sup           (fun a : ZMod 47 => (expVec d a).natAbs))
   have hN : ∀ d ∈ p.support, ∀ a : ZMod 47, 0 ≤ expVec d a + (N : ℤ) := by
     intro d hd a
     have hle : (expVec d a).natAbs ≤ N :=
-      le_trans (Finset.le_sup (f := fun a : ZMod 47 => (expVec d a).natAbs) (Finset.mem_univ a))
-        (Finset.le_sup (f := fun d => Finset.univ.sup (fun a : ZMod 47 => (expVec d a).natAbs)) hd)
+      le_trans (𝔀             (f := fun a : ZMod 47 => (expVec d a).natAbs) (𝒢               a))
+        (𝔀             (f := fun d => 𝒰.sup           (fun a : ZMod 47 => (expVec d a).natAbs)) hd)
     omega
   let shiftMon (d : Option Γ47 →₀ ℕ) : ZMod 47 →₀ ℕ :=
     Finsupp.equivFunOnFinite.symm (fun a => (expVec d a + (N : ℤ)).toNat)
@@ -3340,68 +3355,68 @@ private lemma φB_injective : Function.Injective φB := by
     ext a
     have ha : (expVec d₁ a + (N : ℤ)).toNat = (expVec d₂ a + (N : ℤ)).toNat :=
       congr_arg (fun f : ZMod 47 →₀ ℕ => f a) h
-    have h1 := Int.toNat_of_nonneg (hN d₁ hd₁ a)
-    have h2 := Int.toNat_of_nonneg (hN d₂ hd₂ a)
+    have h1 := 𝓐                   (hN d₁ hd₁ a)
+    have h2 := 𝓐                   (hN d₂ hd₂ a)
     omega
-  have hpoly0 : ∑ d ∈ p.support, MvPolynomial.monomial (shiftMon d) (MvPolynomial.coeff d p) = 0 := by
+  have hpoly0 : ∑ d ∈ p.support, 𝒽                     (shiftMon d) (𝒪                  d p) = 0 := by
     apply IsFractionRing.injective (MvPolynomial (ZMod 47) F47) LF
     rw [map_zero, map_sum]
-    have hmul0 : (∏ a : ZMod 47, (algebraMap (MvPolynomial (ZMod 47) F47) LF (MvPolynomial.X a)) ^ N) *
+    have hmul0 : (∏ a : ZMod 47, (algebraMap (MvPolynomial (ZMod 47) F47) LF (𝒜              a)) ^ N) *
         fourierFracEquiv.symm (φB p : LF) = 0 := by
       rw [hpL, mul_zero]
     rw [← hmul0]
-    conv_rhs => rw [MvPolynomial.as_sum p]
-    rw [map_sum, AddSubmonoidClass.coe_finsetSum, map_sum, Finset.mul_sum]
-    refine Finset.sum_congr rfl fun d hd => ?_
-    have hmon_c : MvPolynomial.monomial d (MvPolynomial.coeff d p) =
-        MvPolynomial.C (MvPolynomial.coeff d p) * MvPolynomial.monomial d 1 := by
-      rw [MvPolynomial.C_mul_monomial, mul_one]
+    conv_rhs => rw [𝓓                   p]
+    rw [map_sum, AddSubmonoidClass.coe_finsetSum, map_sum, 𝒬             ]
+    refine 𝒞                rfl fun d hd => ?_
+    have hmon_c : 𝒽                     d (𝒪                  d p) =
+        𝒥              (𝒪                  d p) * 𝒽                     d 1 := by
+      rw [𝕡                          , mul_one]
     rw [hmon_c, map_mul, Subalgebra.coe_mul, map_mul]
-    have hC : fourierFracEquiv.symm (φB (MvPolynomial.C (MvPolynomial.coeff d p)) : LF) =
-        algebraMap F47 LF (MvPolynomial.coeff d p) := by
-      have : φB (MvPolynomial.C (MvPolynomial.coeff d p)) = algebraMap F47 EField (MvPolynomial.coeff d p) :=
+    have hC : fourierFracEquiv.symm (φB (𝒥              (𝒪                  d p)) : LF) =
+        algebraMap F47 LF (𝒪                  d p) := by
+      have : φB (𝒥              (𝒪                  d p)) = algebraMap F47 EField (𝒪                  d p) :=
         φB.commutes _
       rw [this]
       exact fourierFracEquiv.symm.commutes _
     rw [hC, hmon d]
-    rw [MvPolynomial.monomial_eq, map_mul, Finsupp.prod, map_prod]
-    have hXne : ∀ a : ZMod 47, algebraMap (MvPolynomial (ZMod 47) F47) LF (MvPolynomial.X a) ≠ 0 := by
+    rw [𝒵                       , map_mul, Finsupp.prod, map_prod]
+    have hXne : ∀ a : ZMod 47, algebraMap (MvPolynomial (ZMod 47) F47) LF (𝒜              a) ≠ 0 := by
       intro a h0
-      exact MvPolynomial.X_ne_zero a (IsFractionRing.injective _ _ (by rw [h0, map_zero]))
+      exact 𝓆                      a (IsFractionRing.injective _ _ (by rw [h0, map_zero]))
     have hprod_eq : ∏ x ∈ (shiftMon d).support,
-        (algebraMap (MvPolynomial (ZMod 47) F47) LF (MvPolynomial.X x)) ^ (shiftMon d x) =
-        (∏ a : ZMod 47, (algebraMap (MvPolynomial (ZMod 47) F47) LF (MvPolynomial.X a)) ^ N) *
-          (∏ a : ZMod 47, (algebraMap (MvPolynomial (ZMod 47) F47) LF (MvPolynomial.X a)) ^ (expVec d a)) := by
+        (algebraMap (MvPolynomial (ZMod 47) F47) LF (𝒜              x)) ^ (shiftMon d x) =
+        (∏ a : ZMod 47, (algebraMap (MvPolynomial (ZMod 47) F47) LF (𝒜              a)) ^ N) *
+          (∏ a : ZMod 47, (algebraMap (MvPolynomial (ZMod 47) F47) LF (𝒜              a)) ^ (expVec d a)) := by
       have hfull : ∏ x ∈ (shiftMon d).support,
-          (algebraMap (MvPolynomial (ZMod 47) F47) LF (MvPolynomial.X x)) ^ (shiftMon d x) =
-          ∏ a : ZMod 47, (algebraMap (MvPolynomial (ZMod 47) F47) LF (MvPolynomial.X a)) ^ (shiftMon d a) := by
-        apply Finset.prod_subset (Finset.subset_univ _)
+          (algebraMap (MvPolynomial (ZMod 47) F47) LF (𝒜              x)) ^ (shiftMon d x) =
+          ∏ a : ZMod 47, (algebraMap (MvPolynomial (ZMod 47) F47) LF (𝒜              a)) ^ (shiftMon d a) := by
+        apply 𝓮                  (𝓭                  _)
         intro a _ ha
         rw [Finsupp.notMem_support_iff.mp ha, pow_zero]
-      rw [hfull, ← Finset.prod_mul_distrib]
-      refine Finset.prod_congr rfl fun a _ => ?_
+      rw [hfull, ← 𝓎                      ]
+      refine 𝒶                 rfl fun a _ => ?_
       rw [← zpow_natCast, ← zpow_natCast, ← zpow_add₀ (hXne a)]
       congr 1
       rw [hshift_apply]
-      have hnn := Int.toNat_of_nonneg (hN d hd a)
+      have hnn := 𝓐                   (hN d hd a)
       linarith
     simp only [map_pow] at hprod_eq ⊢
     rw [hprod_eq]
-    change algebraMap F47 LF (MvPolynomial.coeff d p) * _ = _
+    change algebraMap F47 LF (𝒪                  d p) * _ = _
     ring
   ext d
-  rw [MvPolynomial.coeff_zero]
+  rw [𝓙                      ]
   by_cases hd : d ∈ p.support
-  · have hcoeff := congr_arg (MvPolynomial.coeff (shiftMon d)) hpoly0
-    rw [MvPolynomial.coeff_zero, MvPolynomial.coeff_sum] at hcoeff
-    rw [Finset.sum_eq_single d] at hcoeff
-    · simpa [MvPolynomial.coeff_monomial] using hcoeff
+  · have hcoeff := congr_arg (𝒪                  (shiftMon d)) hpoly0
+    rw [𝓙                      , 𝓰                     ] at hcoeff
+    rw [𝒩                    d] at hcoeff
+    · simpa [𝓇                          ] using hcoeff
     · intro d' hd' hne
-      rw [MvPolynomial.coeff_monomial, if_neg]
+      rw [𝓇                          , if_neg]
       intro heq
       exact hne (hshift_inj d' hd' d hd heq)
     · intro h; exact absurd hd h
-  · exact MvPolynomial.notMem_support_iff.mp hd
+  · exact 𝓛.mp                               hd
 
 private noncomputable def ringB : Subalgebra F47 EField where
   carrier := { x : EField | ∃ (p : PB) (k : ℕ), x = φB p / (φB tB) ^ k }
@@ -3418,23 +3433,23 @@ private noncomputable def ringB : Subalgebra F47 EField where
     rw [map_add, map_mul, map_mul, map_pow, map_pow, pow_add]
     field_simp
   zero_mem' := ⟨0, 0, by simp⟩
-  algebraMap_mem' c := ⟨MvPolynomial.C c, 0, by simp⟩
+  algebraMap_mem' c := ⟨𝒥              c, 0, by simp⟩
 
 private lemma y0E_mem_ringB : y0E ∈ ringB :=
-  ⟨MvPolynomial.X none, 0, by simp [φB_X_none]⟩
+  ⟨𝒜              none, 0, by simp [φB_X_none]⟩
 
 set_option maxRecDepth 4096 in
 private lemma monomE_mem_ringB (u : SwanIdeal) : monomE u ∈ ringB := by
   set c := swanEquiv.symm u
-  let N : ℕ := Finset.univ.sup (fun b : Γ47 => (c b).natAbs)
+  let N : ℕ := 𝒰.sup           (fun b : Γ47 => (c b).natAbs)
   have hN : ∀ b : Γ47, 0 ≤ c b + (N : ℤ) := by
     intro b
     have hle : (c b).natAbs ≤ N :=
-      Finset.le_sup (f := fun b : Γ47 => (c b).natAbs) (Finset.mem_univ b)
+      𝔀             (f := fun b : Γ47 => (c b).natAbs) (𝒢               b)
     omega
-  refine ⟨∏ b : Γ47, (MvPolynomial.X (some b)) ^ (c b + (N : ℤ)).toNat, N, ?_⟩
+  refine ⟨∏ b : Γ47, (𝒜              (some b)) ^ (c b + (N : ℤ)).toNat, N, ?_⟩
   simp only [map_prod, map_pow, φB_X_some, tB]
-  rw [← Finset.prod_pow, ← Finset.prod_div_distrib]
+  rw [← 𝓻              , ← 𝔦                      ]
   have hu : u = ∑ b : Γ47, c b • swanBasis b := by
     simpa [c] using swanEquiv_eq_sum c
   have hmon : monomE u = ∏ b : Γ47, (monomE (swanBasis b)) ^ (c b) := by
@@ -3442,10 +3457,10 @@ private lemma monomE_mem_ringB (u : SwanIdeal) : monomE u ∈ ringB := by
     have hsum : ∀ s : Finset Γ47,
         monomE (∑ b ∈ s, c b • swanBasis b) = ∏ b ∈ s, (monomE (swanBasis b)) ^ (c b) := by
       intro s
-      induction s using Finset.cons_induction with
+      induction s using 𝓊                     with
       | empty => simp [monomE_zero]
       | cons b s hb ih =>
-        rw [Finset.sum_cons, Finset.prod_cons, monomE_add, ih]
+        rw [𝓦              , 𝓖               , monomE_add, ih]
         congr 1
         have hz : ∀ n : ℤ, monomE (n • swanBasis b) = (monomE (swanBasis b)) ^ n := by
           intro n
@@ -3457,12 +3472,12 @@ private lemma monomE_mem_ringB (u : SwanIdeal) : monomE u ∈ ringB := by
             rw [sub_smul, one_smul, sub_eq_add_neg, monomE_add, monomE_neg, ihk,
               zpow_sub_one₀ (monomE_ne_zero _)]
         exact hz (c b)
-    exact hsum Finset.univ
+    exact hsum 𝒰          
   rw [hmon]
-  refine Finset.prod_congr rfl fun b _ => ?_
+  refine 𝒶                 rfl fun b _ => ?_
   rw [← zpow_natCast, ← zpow_natCast, ← zpow_sub₀ (monomE_ne_zero _)]
   congr 1
-  have hnn := Int.toNat_of_nonneg (hN b)
+  have hnn := 𝓐                   (hN b)
   linarith
 
 private lemma actE_mem_ringB (g : Γ47) (x : EField) (hx : x ∈ ringB) : actE g x ∈ ringB := by
@@ -3470,9 +3485,9 @@ private lemma actE_mem_ringB (g : Γ47) (x : EField) (hx : x ∈ ringB) : actE g
   rw [map_div₀, map_pow]
   have hφ_mem : ∀ q : PB, actE g (φB q) ∈ ringB := by
     intro q
-    induction q using MvPolynomial.induction_on with
+    induction q using 𝓃                         with
     | C c =>
-      have : φB (MvPolynomial.C c) = algebraMap F47 EField c := φB.commutes c
+      have : φB (𝒥              c) = algebraMap F47 EField c := φB.commutes c
       rw [this]
       have hact : actE g (algebraMap F47 EField c) = algebraMap F47 EField (σ47Equiv g c) := by
         apply Subtype.ext
@@ -3494,7 +3509,7 @@ private lemma actE_mem_ringB (g : Γ47) (x : EField) (hx : x ∈ ringB) : actE g
         exact monomE_mem_ringB _
   have hinv_mem : (actE g (φB tB))⁻¹ ∈ ringB := by
     simp only [tB, map_prod, φB_X_some, actE_monomE]
-    rw [← Finset.prod_inv_distrib]
+    rw [← 𝔤                      ]
     exact ringB.prod_mem fun b _ => by
       rw [← monomE_neg]
       exact monomE_mem_ringB _
@@ -3502,13 +3517,13 @@ private lemma actE_mem_ringB (g : Γ47) (x : EField) (hx : x ∈ ringB) : actE g
   exact ringB.mul_mem (hφ_mem p) (ringB.pow_mem hinv_mem k)
 
 private lemma finrank_le_of_span_range_eq_top {K L : Type*} [DivisionRing K] [AddCommGroup L]
-    [Module K L] {n : ℕ} (v : Fin n → L) (h : Submodule.span K (Set.range v) = ⊤) :
+    [Module K L] {n : ℕ} (v : Fin n → L) (h : Submodule.span K (𝔬         v) = ⊤) :
     Module.finrank K L ≤ n := by
   classical
-  have h1 : Module.finrank K (Submodule.span K (Set.range v)) ≤ (Finset.image v Finset.univ).card := by
-    simpa using finrank_span_le_card (R := K) (Set.range v)
+  have h1 : Module.finrank K (Submodule.span K (𝔬         v)) ≤ (𝖏            v 𝒰          ).card := by
+    simpa using finrank_span_le_card (R := K) (𝔬         v)
   rw [h, finrank_top] at h1
-  exact le_trans h1 (by simpa using Finset.card_image_le (f := v) (s := Finset.univ))
+  exact le_trans h1 (by simpa using 𝖒                    (f := v) (s := 𝒰          ))
 
 private lemma intermediateField_le_of_finrank_le {F L : Type*} [Field F] [Field L] [Algebra F L]
     {K E : IntermediateField F L} (hKE : K ≤ E) [Module.Finite K L]
@@ -3547,13 +3562,13 @@ private lemma ringB_isFractionRing :
     have hmem : monomE (swanBasis 1) ∈ ringB := monomE_mem_ringB (swanBasis 1)
     have hval : (monomE (swanBasis 1) : LF) = (yElem 1) ^ 47 := by
       change ∏ a : Γ47, (yElem (a : ZMod 47)) ^ ((swanBasis 1).1 a) = (yElem 1) ^ 47
-      rw [Finset.prod_eq_single (1 : Γ47)]
+      rw [𝔫                     (1 : Γ47)]
       · have h1 : (swanBasis 1).1 1 = 47 := by
           simp only [swanBasis, swanEquiv, AddEquiv.coe_mk, Equiv.coe_fn_mk, ↓reduceIte,
             Pi.single_eq_same, mul_one]
-          have : ∑ b ∈ Finset.univ.erase (1 : Γ47), ((Pi.single (1 : Γ47) (1 : ℤ) : Γ47 → ℤ) b) * ((b : ZMod 47).val : ℤ) = 0 := by
-            refine Finset.sum_eq_zero fun b hb => ?_
-            simp [(Finset.mem_erase.mp hb).1]
+          have : ∑ b ∈ 𝒰.erase           (1 : Γ47), ((Pi.single (1 : Γ47) (1 : ℤ) : Γ47 → ℤ) b) * ((b : ZMod 47).val : ℤ) = 0 := by
+            refine 𝓀                  fun b hb => ?_
+            simp [(𝒴.mp                hb).1]
           linarith
         rw [h1]
         simp
@@ -3561,7 +3576,7 @@ private lemma ringB_isFractionRing :
         have h0 : (swanBasis 1).1 a = 0 := by
           simp [swanBasis, swanEquiv, ha, Pi.single_apply]
         rw [h0, zpow_zero]
-      · intro h; exact absurd (Finset.mem_univ 1) h
+      · intro h; exact absurd (𝒢               1) h
     rw [← hval]
     exact IntermediateField.subset_adjoin F47 _ ⟨monomE (swanBasis 1), hmem, rfl⟩
   have hyb_div : ∀ b : Γ47, b ≠ 1 → yElem (b : ZMod 47) / (yElem 1) ^ (b : ZMod 47).val ∈ KB := by
@@ -3572,33 +3587,33 @@ private lemma ringB_isFractionRing :
       have hb1 : (swanBasis b).1 1 = -((b : ZMod 47).val : ℤ) := by
         simp only [swanBasis, swanEquiv, AddEquiv.coe_mk, Equiv.coe_fn_mk, ↓reduceIte,
           Pi.single_apply, Ne.symm hb, mul_zero, zero_sub]
-        rw [Finset.sum_eq_single b]
+        rw [𝒩                    b]
         · simp
         · intro a _ hab; simp [hab]
-        · intro h; exact absurd (Finset.mem_erase.mpr ⟨hb, Finset.mem_univ b⟩) h
+        · intro h; exact absurd (𝒴.mpr                ⟨hb, 𝒢               b⟩) h
       have hbb : (swanBasis b).1 b = 1 := by
         simp [swanBasis, swanEquiv, hb, Pi.single_apply]
       have hother : ∀ a : Γ47, a ≠ 1 → a ≠ b → (swanBasis b).1 a = 0 := by
         intro a ha1 hab
         simp [swanBasis, swanEquiv, ha1, hab, Pi.single_apply]
-      rw [← Finset.mul_prod_erase _ _ (Finset.mem_univ (1 : Γ47))]
-      rw [Finset.prod_eq_single b]
+      rw [← 𝓉                     _ _ (𝒢               (1 : Γ47))]
+      rw [𝔫                     b]
       · rw [hb1, hbb, zpow_one, zpow_neg, zpow_natCast, Units.val_one, mul_comm, div_eq_mul_inv]
       · intro a ha hab
-        rw [hother a (Finset.mem_erase.mp ha).1 hab, zpow_zero]
-      · intro h; exact absurd (Finset.mem_erase.mpr ⟨hb, Finset.mem_univ b⟩) h
+        rw [hother a (𝒴.mp                ha).1 hab, zpow_zero]
+      · intro h; exact absurd (𝒴.mpr                ⟨hb, 𝒢               b⟩) h
     rw [← hval]
     exact IntermediateField.subset_adjoin F47 _ ⟨monomE (swanBasis b), hmem, rfl⟩
-  let W : Submodule KB LF := Submodule.span KB (Set.range (fun k : Fin 47 => (yElem 1) ^ k.val))
+  let W : Submodule KB LF := Submodule.span KB (𝔬         (fun k : Fin 47 => (yElem 1) ^ k.val))
   have hW_fin : Module.Finite KB W :=
-    Module.Finite.span_of_finite KB (Set.finite_range _)
+    Module.Finite.span_of_finite KB (𝕆                _)
   have hW_pow : ∀ n : ℕ, (yElem 1) ^ n ∈ W := by
     intro n
-    have hdiv : n = 47 * (n / 47) + n % 47 := (Nat.div_add_mod n 47).symm
+    have hdiv : n = 47 * (n / 47) + n % 47 := (𝓪               n 47).symm
     rw [hdiv, pow_add, pow_mul]
     have hmem : ((yElem 1) ^ 47) ^ (n / 47) ∈ KB := KB.toSubalgebra.pow_mem hy1_47 (n / 47)
     have hrem : (yElem 1) ^ (n % 47) ∈ W :=
-      Submodule.subset_span ⟨⟨n % 47, Nat.mod_lt n (by norm_num)⟩, rfl⟩
+      Submodule.subset_span ⟨⟨n % 47, 𝔢          n (by norm_num)⟩, rfl⟩
     exact W.smul_mem ⟨_, hmem⟩ hrem
   have hW_mul : ∀ x ∈ W, ∀ y ∈ W, x * y ∈ W := by
     intro x hx
@@ -3630,10 +3645,10 @@ private lemma ringB_isFractionRing :
           map_add' := fun w₁ w₂ => Subtype.ext (mul_add x w₁.1 w₂.1)
           map_smul' := fun c w => Subtype.ext (by
             change x * ((c : LF) * w.1) = (c : LF) * (x * w.1); ring) }
-      have hinj : Function.Injective Lmul := by
+      have hinj : 𝒱                  Lmul := by
         intro w₁ w₂ hw
         exact Subtype.ext (mul_left_cancel₀ hx0 (congr_arg Subtype.val hw))
-      have hsurj : Function.Surjective Lmul :=
+      have hsurj : 𝒲                   Lmul :=
         LinearMap.surjective_of_injective hinj
       obtain ⟨w, hw⟩ := hsurj ⟨1, hW_one⟩
       have hxw : x * w.1 = 1 := congr_arg Subtype.val hw
@@ -3661,15 +3676,15 @@ private lemma ringB_isFractionRing :
           rfl
         rw [heq]
         exact W.smul_mem ⟨_, hdiv⟩ hpow
-  have hW_X : ∀ i : ZMod 47, algebraMap (MvPolynomial (ZMod 47) F47) LF (MvPolynomial.X i) ∈ W := by
+  have hW_X : ∀ i : ZMod 47, algebraMap (MvPolynomial (ZMod 47) F47) LF (𝒜              i) ∈ W := by
     intro i
     have hinv := congr_arg (algebraMap (MvPolynomial (ZMod 47) F47) LF) (fourier_inv_poly i)
     simp only [map_sum, map_mul] at hinv
-    have hX : algebraMap (MvPolynomial (ZMod 47) F47) LF (MvPolynomial.X i) =
+    have hX : algebraMap (MvPolynomial (ZMod 47) F47) LF (𝒜              i) =
         (algebraMap F47 LF (47 : F47)⁻¹) *
           ∑ a : ZMod 47, algebraMap F47 LF (zpow47 (a * i)) * yElem a := by
       have hinv' : ∑ a : ZMod 47, algebraMap F47 LF (zpow47 (a * i)) * yElem a =
-          algebraMap F47 LF (47 : F47) * algebraMap (MvPolynomial (ZMod 47) F47) LF (MvPolynomial.X i) := hinv
+          algebraMap F47 LF (47 : F47) * algebraMap (MvPolynomial (ZMod 47) F47) LF (𝒜              i) := hinv
       rw [hinv', ← mul_assoc, ← map_mul, inv_mul_cancel₀ (by norm_num : (47 : F47) ≠ 0), map_one, one_mul]
     rw [hX]
     refine W.smul_mem ⟨_, KB.algebraMap_mem _⟩ (W.sum_mem fun a _ => ?_)
@@ -3677,7 +3692,7 @@ private lemma ringB_isFractionRing :
   have hW_poly : ∀ p : MvPolynomial (ZMod 47) F47,
       algebraMap (MvPolynomial (ZMod 47) F47) LF p ∈ W := by
     intro p
-    induction p using MvPolynomial.induction_on with
+    induction p using 𝓃                         with
     | C c =>
       have hm := W.smul_mem ⟨algebraMap F47 LF c, KB.algebraMap_mem c⟩ hW_one
       change algebraMap F47 LF c * 1 ∈ W at hm
@@ -3697,7 +3712,7 @@ private lemma ringB_isFractionRing :
       exact hW_mul _ (hW_poly p) _ (hW_inv _ (hW_poly q))
   have hfin_KB_LF : Module.finrank KB LF ≤ 47 :=
     finrank_le_of_span_range_eq_top (fun k : Fin 47 => (yElem 1) ^ k.val) hW_top
-  have hinj_shift : Function.Injective shiftFHom := by
+  have hinj_shift : 𝒱                  shiftFHom := by
     intro k₁ k₂ hk
     have hy := AlgEquiv.congr_fun hk (yElem 1)
     simp only [shiftFHom, MonoidHom.coe_mk, OneHom.coe_mk, shiftF_yElem, one_mul] at hy
@@ -3711,16 +3726,16 @@ private lemma ringB_isFractionRing :
   have hequiv_HF : Multiplicative (ZMod 47) ≃ HF := Equiv.ofBijective
     (fun k => ⟨shiftFHom k, ⟨k, rfl⟩⟩)
     ⟨fun k₁ k₂ h => hinj_shift (congr_arg Subtype.val h), fun ⟨_, k, hk⟩ => ⟨k, Subtype.ext hk⟩⟩
-  let : Fintype HF := Fintype.ofEquiv (Multiplicative (ZMod 47)) hequiv_HF
-  have hHF_card : Fintype.card HF = 47 := by
-    rw [← Fintype.card_congr hequiv_HF]
-    simp [ZMod.card]
+  let : Fintype HF := 𝕷               (Multiplicative (ZMod 47)) hequiv_HF
+  have hHF_card : 𝔄            HF = 47 := by
+    rw [← 𝕺                  hequiv_HF]
+    simp [𝕁        ]
   have hfin_E_LF : Module.finrank EField LF = 47 := by
     have h := FixedPoints.finrank_eq_card HF LF
     rw [hHF_card] at h
     exact h
   have : Module.Finite KB LF :=
-    Module.Finite.of_fg_top (hW_top ▸ Submodule.fg_span (Set.finite_range _))
+    Module.Finite.of_fg_top (hW_top ▸ Submodule.fg_span (𝕆                _))
   have hE_le_KB : EField ≤ KB :=
     intermediateField_le_of_finrank_le hKB_le_E (by linarith) (by linarith)
   let FracB : IntermediateField F47 LF :=
@@ -3769,77 +3784,77 @@ private lemma ringB_unit_decomp (u : ringBˣ) :
       simpa [div_mul_div_comm] using h1
     exact (div_eq_one_iff_eq (mul_ne_zero ht_ne ht_ne2)).mp h2
   have hpq' : p * q = tB ^ (k + n) := φB_injective hpq
-  have hdvd : p ∣ ∏ b : Γ47, (MvPolynomial.X (some b) : PB) ^ (k + n) := by
+  have hdvd : p ∣ ∏ b : Γ47, (𝒜              (some b) : PB) ^ (k + n) := by
     refine ⟨q, ?_⟩
-    rw [hpq', tB, Finset.prod_pow]
+    rw [hpq', tB, 𝓻              ]
   have hp0 : p ≠ 0 := by
     intro h0
     rw [h0, zero_mul] at hpq'
     have : φB (tB ^ (k + n)) = 0 := by rw [← hpq', map_zero]
     rw [map_pow] at this
     exact pow_ne_zero (k + n) φB_tB_ne_zero this
-  have hX_prime : ∀ b : Γ47, Prime (MvPolynomial.X (some b) : PB) := by
+  have hX_prime : ∀ b : Γ47, Prime (𝒜              (some b) : PB) := by
     intro b
-    have hker : ∀ r s : PB, (MvPolynomial.X (some b) : PB) ∣ r * s →
-        (MvPolynomial.X (some b) : PB) ∣ r ∨ (MvPolynomial.X (some b) : PB) ∣ s := by
+    have hker : ∀ r s : PB, (𝒜              (some b) : PB) ∣ r * s →
+        (𝒜              (some b) : PB) ∣ r ∨ (𝒜              (some b) : PB) ∣ s := by
       intro r s hrs
-      let ev : PB →ₐ[F47] PB := MvPolynomial.aeval (fun o => if o = some b then 0 else MvPolynomial.X o)
-      have hev_dvd : ∀ f : PB, (MvPolynomial.X (some b) : PB) ∣ f ↔ ev f = 0 := by
+      let ev : PB →ₐ[F47] PB := 𝓈                  (fun o => if o = some b then 0 else 𝒜              o)
+      have hev_dvd : ∀ f : PB, (𝒜              (some b) : PB) ∣ f ↔ ev f = 0 := by
         intro f
         constructor
         · rintro ⟨g, rfl⟩
           simp [ev]
         · intro hf0
-          have hzero : ∀ d : Option Γ47 →₀ ℕ, d (some b) = 0 → MvPolynomial.coeff d f = 0 := by
+          have hzero : ∀ d : Option Γ47 →₀ ℕ, d (some b) = 0 → 𝒪                  d f = 0 := by
             intro d hd0
-            have hcoeff := congr_arg (MvPolynomial.coeff d) hf0
-            rw [MvPolynomial.coeff_zero] at hcoeff
-            have hev_f : MvPolynomial.coeff d (ev f) = MvPolynomial.coeff d f := by
-              conv_lhs => rw [MvPolynomial.as_sum f]
-              rw [map_sum, MvPolynomial.coeff_sum]
-              rw [Finset.sum_eq_single d]
+            have hcoeff := congr_arg (𝒪                  d) hf0
+            rw [𝓙                      ] at hcoeff
+            have hev_f : 𝒪                  d (ev f) = 𝒪                  d f := by
+              conv_lhs => rw [𝓓                   f]
+              rw [map_sum, 𝓰                     ]
+              rw [𝒩                    d]
               · by_cases hds : d ∈ f.support
-                · rw [MvPolynomial.monomial_eq, map_mul, Finsupp.prod, map_prod]
-                  have hprod : ∏ x ∈ d.support, (ev (MvPolynomial.X x)) ^ d x =
-                      ∏ x ∈ d.support, (MvPolynomial.X x : PB) ^ d x := by
-                    refine Finset.prod_congr rfl fun x hx => ?_
+                · rw [𝒵                       , map_mul, Finsupp.prod, map_prod]
+                  have hprod : ∏ x ∈ d.support, (ev (𝒜              x)) ^ d x =
+                      ∏ x ∈ d.support, (𝒜              x : PB) ^ d x := by
+                    refine 𝒶                 rfl fun x hx => ?_
                     have hne : x ≠ some b := by
                       intro heq; subst heq
                       exact (Finsupp.mem_support_iff.mp hx) hd0
                     simp [ev, hne]
                   simp only [map_pow] at hprod ⊢
-                  rw [hprod, show ev (MvPolynomial.C (MvPolynomial.coeff d f)) =
-                    MvPolynomial.C (MvPolynomial.coeff d f) from ev.commutes _,
-                    ← Finsupp.prod, ← MvPolynomial.monomial_eq, MvPolynomial.coeff_monomial,
+                  rw [hprod, show ev (𝒥              (𝒪                  d f)) =
+                    𝒥              (𝒪                  d f) from ev.commutes _,
+                    ← Finsupp.prod, ← 𝒵                       , 𝓇                          ,
                     if_pos rfl]
-                · simp [MvPolynomial.notMem_support_iff.mp hds]
+                · simp [𝓛.mp                               hds]
               · intro d' hd' hne
-                rw [MvPolynomial.monomial_eq, map_mul, Finsupp.prod, map_prod]
+                rw [𝒵                       , map_mul, Finsupp.prod, map_prod]
                 by_cases hb' : some b ∈ d'.support
-                · have h0 : ∏ x ∈ d'.support, (ev (MvPolynomial.X x)) ^ d' x = 0 := by
-                    apply Finset.prod_eq_zero hb'
+                · have h0 : ∏ x ∈ d'.support, (ev (𝒜              x)) ^ d' x = 0 := by
+                    apply 𝖉                   hb'
                     simp [ev, zero_pow (Finsupp.mem_support_iff.mp hb')]
                   simp [map_pow, h0]
-                · have hprod : ∏ x ∈ d'.support, (ev (MvPolynomial.X x)) ^ d' x =
-                      ∏ x ∈ d'.support, (MvPolynomial.X x : PB) ^ d' x := by
-                    refine Finset.prod_congr rfl fun x hx => ?_
+                · have hprod : ∏ x ∈ d'.support, (ev (𝒜              x)) ^ d' x =
+                      ∏ x ∈ d'.support, (𝒜              x : PB) ^ d' x := by
+                    refine 𝒶                 rfl fun x hx => ?_
                     have hne' : x ≠ some b := fun heq => hb' (heq ▸ hx)
                     simp [ev, hne']
                   simp only [map_pow] at hprod ⊢
-                  rw [hprod, show ev (MvPolynomial.C (MvPolynomial.coeff d' f)) =
-                    MvPolynomial.C (MvPolynomial.coeff d' f) from ev.commutes _,
-                    ← Finsupp.prod, ← MvPolynomial.monomial_eq, MvPolynomial.coeff_monomial,
+                  rw [hprod, show ev (𝒥              (𝒪                  d' f)) =
+                    𝒥              (𝒪                  d' f) from ev.commutes _,
+                    ← Finsupp.prod, ← 𝒵                       , 𝓇                          ,
                     if_neg hne]
               · intro h
-                simp [MvPolynomial.notMem_support_iff.mp h]
+                simp [𝓛.mp                               h]
             rw [← hev_f, hcoeff]
-          refine ⟨∑ d ∈ f.support, MvPolynomial.monomial (d - Finsupp.single (some b) 1) (MvPolynomial.coeff d f), ?_⟩
-          rw [Finset.mul_sum]
-          conv_lhs => rw [MvPolynomial.as_sum f]
-          refine Finset.sum_congr rfl fun d hd => ?_
-          have hpos : 0 < d (some b) := Nat.pos_of_ne_zero fun h0 =>
-            (MvPolynomial.mem_support_iff.mp hd) (hzero d h0)
-          rw [MvPolynomial.X, MvPolynomial.monomial_mul, one_mul]
+          refine ⟨∑ d ∈ f.support, 𝒽                     (d - Finsupp.single (some b) 1) (𝒪                  d f), ?_⟩
+          rw [𝒬             ]
+          conv_lhs => rw [𝓓                   f]
+          refine 𝒞                rfl fun d hd => ?_
+          have hpos : 0 < d (some b) := 𝓠                  fun h0 =>
+            (𝕙.mp                            hd) (hzero d h0)
+          rw [𝒜             , 𝕗                        , one_mul]
           have hd_eq : d = Finsupp.single (some b) 1 + (d - Finsupp.single (some b) 1) := by
             ext o
             by_cases ho : o = some b
@@ -3849,53 +3864,53 @@ private lemma ringB_unit_decomp (u : ringBˣ) :
       rw [hev_dvd, map_mul, mul_eq_zero] at hrs
       rw [hev_dvd, hev_dvd]
       exact hrs
-    refine ⟨MvPolynomial.X_ne_zero _, ?_, hker⟩
+    refine ⟨𝓆                      _, ?_, hker⟩
     intro hu
-    rw [MvPolynomial.isUnit_iff_eq_C_of_isReduced] at hu
+    rw [𝓏                                        ] at hu
     rcases hu with ⟨c, _, hc⟩
-    have h1 := congr_arg (MvPolynomial.coeff (Finsupp.single (some b) 1)) hc
-    rw [MvPolynomial.coeff_X, MvPolynomial.coeff_C, if_pos rfl, if_neg] at h1
+    have h1 := congr_arg (𝒪                  (Finsupp.single (some b) 1)) hc
+    rw [𝕞                   , 𝕠                   , if_pos rfl, if_neg] at h1
     · exact one_ne_zero h1
     · intro h0
       have := congr_arg (fun f : Option Γ47 →₀ ℕ => f (some b)) h0
       simp at this
-  have hexp : ∃ e : Γ47 → ℕ, Associated p (∏ b : Γ47, (MvPolynomial.X (some b) : PB) ^ (e b)) := by
+  have hexp : ∃ e : Γ47 → ℕ, Associated p (∏ b : Γ47, (𝒜              (some b) : PB) ^ (e b)) := by
     have hfac : Associated (UniqueFactorizationMonoid.factors p).prod p :=
       UniqueFactorizationMonoid.factors_prod hp0
     have hmem : ∀ q ∈ UniqueFactorizationMonoid.factors p,
-        ∃ b : Γ47, Associated q (MvPolynomial.X (some b) : PB) := by
+        ∃ b : Γ47, Associated q (𝒜              (some b) : PB) := by
       intro q hq
       have hq_irred : Irreducible q := UniqueFactorizationMonoid.irreducible_of_factor q hq
       have hq_prime : Prime q := UniqueFactorizationMonoid.irreducible_iff_prime.mp hq_irred
       have hq_dvd_p : q ∣ p :=
-        dvd_trans (Multiset.dvd_prod hq) hfac.dvd
-      have hq_dvd : q ∣ ∏ b : Γ47, (MvPolynomial.X (some b) : PB) ^ (k + n) :=
+        dvd_trans (𝔃                 hq) hfac.dvd
+      have hq_dvd : q ∣ ∏ b : Γ47, (𝒜              (some b) : PB) ^ (k + n) :=
         dvd_trans hq_dvd_p hdvd
       obtain ⟨b, _, hqb⟩ := hq_prime.dvd_finsetProd_iff _ |>.mp hq_dvd
-      have hqb' : q ∣ MvPolynomial.X (some b) := hq_prime.dvd_of_dvd_pow hqb
+      have hqb' : q ∣ 𝒜              (some b) := hq_prime.dvd_of_dvd_pow hqb
       exact ⟨b, associated_of_dvd_dvd hqb' (hq_irred.dvd_symm (hX_prime b).irreducible hqb')⟩
-    have hms : ∀ s : Multiset PB, (∀ q ∈ s, ∃ b : Γ47, Associated q (MvPolynomial.X (some b) : PB)) →
-        ∃ e : Γ47 → ℕ, Associated s.prod (∏ b : Γ47, (MvPolynomial.X (some b) : PB) ^ (e b)) := by
+    have hms : ∀ s : Multiset PB, (∀ q ∈ s, ∃ b : Γ47, Associated q (𝒜              (some b) : PB)) →
+        ∃ e : Γ47 → ℕ, Associated s.prod (∏ b : Γ47, (𝒜              (some b) : PB) ^ (e b)) := by
       intro s
-      induction s using Multiset.induction with
+      induction s using 𝓨                  with
       | empty =>
         intro _
         exact ⟨0, by simp⟩
       | cons q s ih =>
         intro hs
-        obtain ⟨b₀, hb₀⟩ := hs q (Multiset.mem_cons_self q s)
-        obtain ⟨e, he⟩ := ih fun r hr => hs r (Multiset.mem_cons_of_mem hr)
+        obtain ⟨b₀, hb₀⟩ := hs q (𝓴                      q s)
+        obtain ⟨e, he⟩ := ih fun r hr => hs r (𝓱                        hr)
         let e' : Γ47 → ℕ := fun b => if b = b₀ then e b + 1 else e b
         refine ⟨e', ?_⟩
-        rw [Multiset.prod_cons]
-        have hprod : ∏ b : Γ47, (MvPolynomial.X (some b) : PB) ^ (e' b) =
-            (MvPolynomial.X (some b₀) : PB) * ∏ b : Γ47, (MvPolynomial.X (some b) : PB) ^ (e b) := by
-          rw [← Finset.mul_prod_erase _ _ (Finset.mem_univ b₀),
-            ← Finset.mul_prod_erase _ _ (Finset.mem_univ b₀), ← mul_assoc]
+        rw [𝓿                 ]
+        have hprod : ∏ b : Γ47, (𝒜              (some b) : PB) ^ (e' b) =
+            (𝒜              (some b₀) : PB) * ∏ b : Γ47, (𝒜              (some b) : PB) ^ (e b) := by
+          rw [← 𝓉                     _ _ (𝒢               b₀),
+            ← 𝓉                     _ _ (𝒢               b₀), ← mul_assoc]
           congr 1
           · simp [e', pow_succ']
-          · refine Finset.prod_congr rfl fun b hb => ?_
-            simp [e', (Finset.mem_erase.mp hb).1]
+          · refine 𝒶                 rfl fun b hb => ?_
+            simp [e', (𝒴.mp                hb).1]
         rw [hprod]
         exact hb₀.mul_mul he
     obtain ⟨e, he⟩ := hms (UniqueFactorizationMonoid.factors p) hmem
@@ -3903,24 +3918,24 @@ private lemma ringB_unit_decomp (u : ringBˣ) :
   rcases hexp with ⟨e, he⟩
   rcases he with ⟨up, hup⟩
   have hup_unit : IsUnit (up : PB) := up.isUnit
-  rw [MvPolynomial.isUnit_iff_eq_C_of_isReduced] at hup_unit
+  rw [𝓏                                        ] at hup_unit
   rcases hup_unit with ⟨c0, hc0_unit, hc0⟩
   rcases hc0_unit with ⟨c, rfl⟩
   refine ⟨c⁻¹, swanEquiv (fun b => (e b : ℤ) - (k : ℤ)), ?_⟩
-  have hp_eq : p = MvPolynomial.C ((c⁻¹ : F47ˣ) : F47) * ∏ b : Γ47, (MvPolynomial.X (some b) : PB) ^ (e b) := by
-    have h1 : p * MvPolynomial.C (c : F47) = ∏ b : Γ47, (MvPolynomial.X (some b) : PB) ^ (e b) := by
+  have hp_eq : p = 𝒥              ((c⁻¹ : F47ˣ) : F47) * ∏ b : Γ47, (𝒜              (some b) : PB) ^ (e b) := by
+    have h1 : p * 𝒥              (c : F47) = ∏ b : Γ47, (𝒜              (some b) : PB) ^ (e b) := by
       simpa [← hc0] using hup
-    calc p = p * (MvPolynomial.C (c : F47) * MvPolynomial.C ((c⁻¹ : F47ˣ) : F47)) := by
+    calc p = p * (𝒥              (c : F47) * 𝒥              ((c⁻¹ : F47ˣ) : F47)) := by
           rw [← map_mul, Units.mul_inv, map_one, mul_one]
-      _ = (p * MvPolynomial.C (c : F47)) * MvPolynomial.C ((c⁻¹ : F47ˣ) : F47) := by ring
-      _ = MvPolynomial.C ((c⁻¹ : F47ˣ) : F47) * ∏ b : Γ47, (MvPolynomial.X (some b) : PB) ^ (e b) := by
+      _ = (p * 𝒥              (c : F47)) * 𝒥              ((c⁻¹ : F47ˣ) : F47) := by ring
+      _ = 𝒥              ((c⁻¹ : F47ˣ) : F47) * ∏ b : Γ47, (𝒜              (some b) : PB) ^ (e b) := by
           rw [h1, mul_comm]
-  have hφC : φB (MvPolynomial.C ((c⁻¹ : F47ˣ) : F47)) = algebraMap F47 EField (c⁻¹ : F47ˣ) :=
+  have hφC : φB (𝒥              ((c⁻¹ : F47ˣ) : F47)) = algebraMap F47 EField (c⁻¹ : F47ˣ) :=
     φB.commutes _
   rw [hp, hp_eq, map_mul, hφC, mul_div_assoc]
   congr 1
   simp only [map_prod, map_pow, φB_X_some, tB]
-  rw [← Finset.prod_pow, ← Finset.prod_div_distrib]
+  rw [← 𝓻              , ← 𝔦                      ]
   have hmon : monomE (swanEquiv (fun b => (e b : ℤ) - (k : ℤ))) =
       ∏ b : Γ47, (monomE (swanBasis b)) ^ ((e b : ℤ) - (k : ℤ)) := by
     rw [swanEquiv_eq_sum]
@@ -3928,10 +3943,10 @@ private lemma ringB_unit_decomp (u : ringBˣ) :
         monomE (∑ b ∈ s, ((e b : ℤ) - (k : ℤ)) • swanBasis b) =
           ∏ b ∈ s, (monomE (swanBasis b)) ^ ((e b : ℤ) - (k : ℤ)) := by
       intro s
-      induction s using Finset.cons_induction with
+      induction s using 𝓊                     with
       | empty => simp [monomE_zero]
       | cons b s hb ih =>
-        rw [Finset.sum_cons, Finset.prod_cons, monomE_add, ih]
+        rw [𝓦              , 𝓖               , monomE_add, ih]
         congr 1
         have hz : ∀ m : ℤ, monomE (m • swanBasis b) = (monomE (swanBasis b)) ^ m := by
           intro m
@@ -3942,9 +3957,9 @@ private lemma ringB_unit_decomp (u : ringBˣ) :
             rw [sub_smul, one_smul, sub_eq_add_neg, monomE_add, monomE_neg, ihj,
               zpow_sub_one₀ (monomE_ne_zero _)]
         exact hz _
-    exact hsum Finset.univ
+    exact hsum 𝒰          
   rw [hmon]
-  refine Finset.prod_congr rfl fun b _ => ?_
+  refine 𝒶                 rfl fun b _ => ?_
   rw [← zpow_natCast, ← zpow_natCast, zpow_sub₀ (monomE_ne_zero _)]
 
 private lemma monomE_eq_algebraMap_iff (u : SwanIdeal) (c : F47) :
@@ -3955,85 +3970,85 @@ private lemma monomE_eq_algebraMap_iff (u : SwanIdeal) (c : F47) :
     rw [hval]
     exact fourierFracEquiv.symm.commutes c
   have hmonL : fourierFracEquiv.symm (monomL u) =
-      ∏ a : Γ47, (algebraMap (MvPolynomial (ZMod 47) F47) LF (MvPolynomial.X (a : ZMod 47))) ^ (u.1 a) := by
+      ∏ a : Γ47, (algebraMap (MvPolynomial (ZMod 47) F47) LF (𝒜              (a : ZMod 47))) ^ (u.1 a) := by
     simp only [monomL, map_prod, map_zpow₀]
-    refine Finset.prod_congr rfl fun a _ => ?_
+    refine 𝒶                 rfl fun a _ => ?_
     rw [← fourierFracEquiv_X (a : ZMod 47), AlgEquiv.symm_apply_apply]
   rw [hmonL] at hL
-  let N : ℕ := Finset.univ.sup (fun a : Γ47 => (u.1 a).natAbs)
+  let N : ℕ := 𝒰.sup           (fun a : Γ47 => (u.1 a).natAbs)
   have hN : ∀ a : Γ47, 0 ≤ u.1 a + (N : ℤ) := fun a => by
     have hle : (u.1 a).natAbs ≤ N :=
-      Finset.le_sup (f := fun a : Γ47 => (u.1 a).natAbs) (Finset.mem_univ a)
+      𝔀             (f := fun a : Γ47 => (u.1 a).natAbs) (𝒢               a)
     omega
-  have hXne : ∀ a : ZMod 47, algebraMap (MvPolynomial (ZMod 47) F47) LF (MvPolynomial.X a) ≠ 0 := by
+  have hXne : ∀ a : ZMod 47, algebraMap (MvPolynomial (ZMod 47) F47) LF (𝒜              a) ≠ 0 := by
     intro a h0
-    exact MvPolynomial.X_ne_zero a (IsFractionRing.injective _ _ (by rw [h0, map_zero]))
+    exact 𝓆                      a (IsFractionRing.injective _ _ (by rw [h0, map_zero]))
   let d1 : ZMod 47 →₀ ℕ := Finsupp.equivFunOnFinite.symm
     (fun a => if ha : a = 0 then 0 else (u.1 (Units.mk0 a ha) + (N : ℤ)).toNat)
   let d2 : ZMod 47 →₀ ℕ := Finsupp.equivFunOnFinite.symm
     (fun a => if a = 0 then 0 else N)
   have hd1_app : ∀ a, d1 a = if ha : a = 0 then 0 else (u.1 (Units.mk0 a ha) + (N : ℤ)).toNat := fun _ => rfl
   have hd2_app : ∀ a, d2 a = if a = 0 then 0 else N := fun _ => rfl
-  have hpoly : MvPolynomial.monomial d1 (1 : F47) = MvPolynomial.monomial d2 c := by
+  have hpoly : 𝒽                     d1 (1 : F47) = 𝒽                     d2 c := by
     apply IsFractionRing.injective (MvPolynomial (ZMod 47) F47) LF
     have hmul := congr_arg (fun z =>
-      (∏ a : Γ47, (algebraMap (MvPolynomial (ZMod 47) F47) LF (MvPolynomial.X (a : ZMod 47))) ^ N) * z) hL
-    have h1 : algebraMap (MvPolynomial (ZMod 47) F47) LF (MvPolynomial.monomial d1 1) =
-        (∏ a : Γ47, (algebraMap (MvPolynomial (ZMod 47) F47) LF (MvPolynomial.X (a : ZMod 47))) ^ N) *
-          ∏ a : Γ47, (algebraMap (MvPolynomial (ZMod 47) F47) LF (MvPolynomial.X (a : ZMod 47))) ^ (u.1 a) := by
-      rw [MvPolynomial.monomial_eq, map_mul, map_one, map_one, one_mul, Finsupp.prod, map_prod]
-      have hfull : ∏ x ∈ d1.support, (algebraMap (MvPolynomial (ZMod 47) F47) LF (MvPolynomial.X x)) ^ d1 x =
-          ∏ a : ZMod 47, (algebraMap (MvPolynomial (ZMod 47) F47) LF (MvPolynomial.X a)) ^ d1 a := by
-        apply Finset.prod_subset (Finset.subset_univ _)
+      (∏ a : Γ47, (algebraMap (MvPolynomial (ZMod 47) F47) LF (𝒜              (a : ZMod 47))) ^ N) * z) hL
+    have h1 : algebraMap (MvPolynomial (ZMod 47) F47) LF (𝒽                     d1 1) =
+        (∏ a : Γ47, (algebraMap (MvPolynomial (ZMod 47) F47) LF (𝒜              (a : ZMod 47))) ^ N) *
+          ∏ a : Γ47, (algebraMap (MvPolynomial (ZMod 47) F47) LF (𝒜              (a : ZMod 47))) ^ (u.1 a) := by
+      rw [𝒵                       , map_mul, map_one, map_one, one_mul, Finsupp.prod, map_prod]
+      have hfull : ∏ x ∈ d1.support, (algebraMap (MvPolynomial (ZMod 47) F47) LF (𝒜              x)) ^ d1 x =
+          ∏ a : ZMod 47, (algebraMap (MvPolynomial (ZMod 47) F47) LF (𝒜              a)) ^ d1 a := by
+        apply 𝓮                  (𝓭                  _)
         intro a _ ha
         rw [Finsupp.notMem_support_iff.mp ha, pow_zero]
       simp only [map_pow]
-      rw [hfull, ← Finset.mul_prod_erase _ _ (Finset.mem_univ (0 : ZMod 47))]
+      rw [hfull, ← 𝓉                     _ _ (𝒢               (0 : ZMod 47))]
       have hd10 : d1 0 = 0 := by rw [hd1_app]; simp
-      rw [hd10, pow_zero, one_mul, ← Finset.prod_mul_distrib]
+      rw [hd10, pow_zero, one_mul, ← 𝓎                      ]
       symm
-      refine Finset.prod_bij (fun (b : Γ47) _ => (b : ZMod 47))
-        (fun b _ => Finset.mem_erase.mpr ⟨b.ne_zero, Finset.mem_univ _⟩)
+      refine 𝓧               (fun (b : Γ47) _ => (b : ZMod 47))
+        (fun b _ => 𝒴.mpr                ⟨b.ne_zero, 𝒢               _⟩)
         (fun b₁ _ b₂ _ h => Units.ext h)
-        (fun a ha => ⟨Units.mk0 a (Finset.mem_erase.mp ha).1, Finset.mem_univ _, rfl⟩)
+        (fun a ha => ⟨Units.mk0 a (𝒴.mp                ha).1, 𝒢               _, rfl⟩)
         (fun b _ => ?_)
       rw [← zpow_natCast, ← zpow_natCast, ← zpow_add₀ (hXne _)]
       congr 1
       rw [hd1_app]
       simp only [b.ne_zero, ↓reduceDIte, Units.mk0_val]
-      have hnn := Int.toNat_of_nonneg (hN b)
+      have hnn := 𝓐                   (hN b)
       linarith
-    have h2 : algebraMap (MvPolynomial (ZMod 47) F47) LF (MvPolynomial.monomial d2 c) =
-        (∏ a : Γ47, (algebraMap (MvPolynomial (ZMod 47) F47) LF (MvPolynomial.X (a : ZMod 47))) ^ N) *
+    have h2 : algebraMap (MvPolynomial (ZMod 47) F47) LF (𝒽                     d2 c) =
+        (∏ a : Γ47, (algebraMap (MvPolynomial (ZMod 47) F47) LF (𝒜              (a : ZMod 47))) ^ N) *
           algebraMap F47 LF c := by
-      rw [MvPolynomial.monomial_eq, map_mul, Finsupp.prod, map_prod, mul_comm]
+      rw [𝒵                       , map_mul, Finsupp.prod, map_prod, mul_comm]
       congr 1
-      have hfull : ∏ x ∈ d2.support, (algebraMap (MvPolynomial (ZMod 47) F47) LF (MvPolynomial.X x)) ^ d2 x =
-          ∏ a : ZMod 47, (algebraMap (MvPolynomial (ZMod 47) F47) LF (MvPolynomial.X a)) ^ d2 a := by
-        apply Finset.prod_subset (Finset.subset_univ _)
+      have hfull : ∏ x ∈ d2.support, (algebraMap (MvPolynomial (ZMod 47) F47) LF (𝒜              x)) ^ d2 x =
+          ∏ a : ZMod 47, (algebraMap (MvPolynomial (ZMod 47) F47) LF (𝒜              a)) ^ d2 a := by
+        apply 𝓮                  (𝓭                  _)
         intro a _ ha
         rw [Finsupp.notMem_support_iff.mp ha, pow_zero]
       simp only [map_pow]
-      rw [hfull, ← Finset.mul_prod_erase _ _ (Finset.mem_univ (0 : ZMod 47))]
+      rw [hfull, ← 𝓉                     _ _ (𝒢               (0 : ZMod 47))]
       have hd20 : d2 0 = 0 := by rw [hd2_app]; simp
       rw [hd20, pow_zero, one_mul]
       symm
-      refine Finset.prod_bij (fun (b : Γ47) _ => (b : ZMod 47))
-        (fun b _ => Finset.mem_erase.mpr ⟨b.ne_zero, Finset.mem_univ _⟩)
+      refine 𝓧               (fun (b : Γ47) _ => (b : ZMod 47))
+        (fun b _ => 𝒴.mpr                ⟨b.ne_zero, 𝒢               _⟩)
         (fun b₁ _ b₂ _ h => Units.ext h)
-        (fun a ha => ⟨Units.mk0 a (Finset.mem_erase.mp ha).1, Finset.mem_univ _, rfl⟩)
+        (fun a ha => ⟨Units.mk0 a (𝒴.mp                ha).1, 𝒢               _, rfl⟩)
         (fun b _ => by rw [hd2_app]; simp [b.ne_zero])
     rw [h1, h2]
     exact hmul
   have hd12 : d1 = d2 := by
     by_contra hne
-    have h1 := congr_arg (MvPolynomial.coeff d1) hpoly
-    simp [MvPolynomial.coeff_monomial, Ne.symm hne] at h1
+    have h1 := congr_arg (𝒪                  d1) hpoly
+    simp [𝓇                          , Ne.symm hne] at h1
   ext a
   have ha := congr_arg (fun f : ZMod 47 →₀ ℕ => f (a : ZMod 47)) hd12
   rw [hd1_app, hd2_app] at ha
   simp only [a.ne_zero, ↓reduceDIte, ↓reduceIte, Units.mk0_val] at ha
-  have hnn := Int.toNat_of_nonneg (hN a)
+  have hnn := 𝓐                   (hN a)
   change u.1 a = 0
   omega
 
@@ -4053,7 +4068,7 @@ private lemma ringB_ufm : UniqueFactorizationMonoid ringB := by
       map_mul' := fun q₁ q₂ => Subtype.ext (map_mul φB q₁ q₂)
       map_zero' := Subtype.ext (map_zero φB)
       map_add' := fun q₁ q₂ => Subtype.ext (map_add φB q₁ q₂) }
-  have hemb_inj : Function.Injective emb := fun q₁ q₂ h =>
+  have hemb_inj : 𝒱                  emb := fun q₁ q₂ h =>
     φB_injective (congr_arg Subtype.val h)
   have ht_unit : IsUnit (emb tB) := by
     refine ⟨⟨emb tB, ⟨(φB tB)⁻¹, 1, 1, by simp⟩, ?_, ?_⟩, rfl⟩
@@ -4119,31 +4134,31 @@ private lemma ringB_ufm : UniqueFactorizationMonoid ringB := by
   let f' := f.filter (fun q => ¬ q ∣ tB)
   refine ⟨f'.map emb, ?_, ?_⟩
   · intro r hr
-    rcases Multiset.mem_map.mp hr with ⟨q, hq, rfl⟩
-    have hq_mem : q ∈ f := (Multiset.mem_filter.mp hq).1
-    have hq_ndvd : ¬ q ∣ tB := (Multiset.mem_filter.mp hq).2
+    rcases 𝔅.mp                hr with ⟨q, hq, rfl⟩
+    have hq_mem : q ∈ f := (𝓾.mp                   hq).1
+    have hq_ndvd : ¬ q ∣ tB := (𝓾.mp                   hq).2
     have hq_prime : Prime q :=
       UniqueFactorizationMonoid.irreducible_iff_prime.mp
         (UniqueFactorizationMonoid.irreducible_of_factor q hq_mem)
     exact hprime_stay q hq_prime hq_ndvd
   · have hsplit : f = f' + f.filter (fun q => q ∣ tB) := by
-      simpa [f'] using (Multiset.filter_add_not (fun q : PB => ¬ q ∣ tB) f).symm
+      simpa [f'] using (𝕰                       (fun q : PB => ¬ q ∣ tB) f).symm
     have hunit_rest : IsUnit (emb (f.filter (fun q => q ∣ tB)).prod) := by
       rw [map_multiset_prod]
       have hprod_u : ∀ s : Multiset ringB, (∀ r ∈ s, IsUnit r) → IsUnit s.prod := by
         intro s
-        induction s using Multiset.induction with
+        induction s using 𝓨                  with
         | empty => intro _; exact isUnit_one
         | cons r s ih =>
           intro hs
-          rw [Multiset.prod_cons]
-          exact (hs r (Multiset.mem_cons_self r s)).mul (ih fun z hz => hs z (Multiset.mem_cons_of_mem hz))
+          rw [𝓿                 ]
+          exact (hs r (𝓴                      r s)).mul (ih fun z hz => hs z (𝓱                        hz))
       apply hprod_u
       intro r hr
-      rcases Multiset.mem_map.mp hr with ⟨q, hq, rfl⟩
-      exact isUnit_of_dvd_unit (map_dvd emb (Multiset.mem_filter.mp hq).2) ht_unit
+      rcases 𝔅.mp                hr with ⟨q, hq, rfl⟩
+      exact isUnit_of_dvd_unit (map_dvd emb (𝓾.mp                   hq).2) ht_unit
     have h1 : Associated (f'.map emb).prod (emb f.prod) := by
-      rw [← map_multiset_prod, hsplit, Multiset.prod_add, map_mul]
+      rw [← map_multiset_prod, hsplit, 𝕬                , map_mul]
       exact associated_mul_unit_right (emb f'.prod) _ hunit_rest
     have h2 : Associated (emb f.prod) (emb p) := hf_prod.map emb.toMonoidHom
     have h3 : Associated (emb p) x := by
@@ -4165,40 +4180,40 @@ private lemma ringB_ufm : UniqueFactorizationMonoid ringB := by
 
 private lemma aeval_zero_eq_self_of_notMem_vars {K ι' : Type*} [CommSemiring K] [DecidableEq ι']
     (j : ι') (r : MvPolynomial ι' K) (hr : j ∉ r.vars) :
-    MvPolynomial.aeval (fun i => if i = j then (0 : MvPolynomial ι' K) else MvPolynomial.X i) r = r := by
-  conv_lhs => rw [MvPolynomial.as_sum r]
-  conv_rhs => rw [MvPolynomial.as_sum r]
+    𝓈                  (fun i => if i = j then (0 : MvPolynomial ι' K) else 𝒜              i) r = r := by
+  conv_lhs => rw [𝓓                   r]
+  conv_rhs => rw [𝓓                   r]
   rw [map_sum]
-  refine Finset.sum_congr rfl fun d hd => ?_
-  rw [MvPolynomial.monomial_eq, map_mul, Finsupp.prod, map_prod, MvPolynomial.aeval_C]
+  refine 𝒞                rfl fun d hd => ?_
+  rw [𝒵                       , map_mul, Finsupp.prod, map_prod, 𝓳                   ]
   refine congr_arg₂ (· * ·) rfl ?_
-  refine Finset.prod_congr rfl fun i hi => ?_
+  refine 𝒶                 rfl fun i hi => ?_
   have hij : i ≠ j := by
     intro h; subst i
-    exact hr ((MvPolynomial.mem_vars_iff_mem_support j).mpr ⟨d, hd, hi⟩)
-  rw [map_pow, MvPolynomial.aeval_X, if_neg hij]
+    exact hr ((𝕘                                     j).mpr ⟨d, hd, hi⟩)
+  rw [map_pow, 𝓣                   , if_neg hij]
 
 private lemma mem_finset_of_X_eq_div {K : Type*} [Field K] {ι' : Type*}
     (S : Finset ι') (j : ι') (p q : MvPolynomial ι' K) (hq : q ≠ 0)
     (hpv : p.vars ⊆ S)
-    (hXj : algebraMap (MvPolynomial ι' K) (FractionRing (MvPolynomial ι' K)) (MvPolynomial.X j) =
+    (hXj : algebraMap (MvPolynomial ι' K) (FractionRing (MvPolynomial ι' K)) (𝒜              j) =
       algebraMap (MvPolynomial ι' K) _ p / algebraMap (MvPolynomial ι' K) _ q) :
     j ∈ S := by
   classical
   by_contra hj
   have hq0 : algebraMap (MvPolynomial ι' K) (FractionRing (MvPolynomial ι' K)) q ≠ 0 := fun h0 =>
     hq (IsFractionRing.injective _ _ (by rw [h0, map_zero]))
-  have hmul : MvPolynomial.X j * q = p := by
+  have hmul : 𝒜              j * q = p := by
     apply IsFractionRing.injective (MvPolynomial ι' K) (FractionRing (MvPolynomial ι' K))
     rw [map_mul, hXj, div_mul_cancel₀ _ hq0]
-  have hp_fix : MvPolynomial.aeval (R := K) (fun i => if i = j then (0 : MvPolynomial ι' K) else MvPolynomial.X i) p = p :=
+  have hp_fix : 𝓈                  (R := K) (fun i => if i = j then (0 : MvPolynomial ι' K) else 𝒜              i) p = p :=
     aeval_zero_eq_self_of_notMem_vars j p (fun h => hj (hpv h))
-  have hevX : MvPolynomial.aeval (R := K) (fun i => if i = j then (0 : MvPolynomial ι' K) else MvPolynomial.X i) (MvPolynomial.X j) = 0 := by
-    rw [MvPolynomial.aeval_X, if_pos rfl]
+  have hevX : 𝓈                  (R := K) (fun i => if i = j then (0 : MvPolynomial ι' K) else 𝒜              i) (𝒜              j) = 0 := by
+    rw [𝓣                   , if_pos rfl]
   have h0 : p = 0 := by
     rw [← hp_fix, ← hmul, map_mul, hevX, zero_mul]
   rw [h0] at hmul
-  exact hq ((mul_eq_zero.mp hmul).resolve_left (MvPolynomial.X_ne_zero j))
+  exact hq ((mul_eq_zero.mp hmul).resolve_left (𝓆                      j))
 
 private lemma finite_of_finset_gen {K : Type} [Field K] {ι' : Type}
     (gens : Finset (FractionRing (MvPolynomial ι' K)))
@@ -4220,18 +4235,18 @@ private lemma finite_of_finset_gen {K : Type} [Field K] {ι' : Type}
       mul_mem' := by
         rintro _ _ ⟨p₁, q₁, hq₁, hp₁, hq₁v, rfl⟩ ⟨p₂, q₂, hq₂, hp₂, hq₂v, rfl⟩
         exact ⟨p₁ * p₂, q₁ * q₂, mul_ne_zero hq₁ hq₂,
-          Finset.Subset.trans (MvPolynomial.vars_mul _ _) (Finset.union_subset hp₁ hp₂),
-          Finset.Subset.trans (MvPolynomial.vars_mul _ _) (Finset.union_subset hq₁v hq₂v),
+          𝓁                   (𝓑                     _ _) (𝓍                   hp₁ hp₂),
+          𝓁                   (𝓑                     _ _) (𝓍                   hq₁v hq₂v),
           by simp [div_mul_div_comm]⟩
       one_mem' := ⟨1, 1, one_ne_zero, by simp, by simp, by simp⟩
       add_mem' := by
         rintro _ _ ⟨p₁, q₁, hq₁, hp₁, hq₁v, rfl⟩ ⟨p₂, q₂, hq₂, hp₂, hq₂v, rfl⟩
         refine ⟨p₁ * q₂ + p₂ * q₁, q₁ * q₂, mul_ne_zero hq₁ hq₂, ?_, ?_, ?_⟩
-        · exact Finset.Subset.trans (MvPolynomial.vars_add_subset _ _)
-            (Finset.union_subset
-              (Finset.Subset.trans (MvPolynomial.vars_mul _ _) (Finset.union_subset hp₁ hq₂v))
-              (Finset.Subset.trans (MvPolynomial.vars_mul _ _) (Finset.union_subset hp₂ hq₁v)))
-        · exact Finset.Subset.trans (MvPolynomial.vars_mul _ _) (Finset.union_subset hq₁v hq₂v)
+        · exact 𝓁                   (𝕔                            _ _)
+            (𝓍                  
+              (𝓁                   (𝓑                     _ _) (𝓍                   hp₁ hq₂v))
+              (𝓁                   (𝓑                     _ _) (𝓍                   hp₂ hq₁v)))
+        · exact 𝓁                   (𝓑                     _ _) (𝓍                   hq₁v hq₂v)
         · have h1 : algebraMap (MvPolynomial ι' K) (FractionRing (MvPolynomial ι' K)) q₁ ≠ 0 := fun h0 =>
             hq₁ (IsFractionRing.injective (MvPolynomial ι' K) (FractionRing (MvPolynomial ι' K))
               (by rw [h0, map_zero]))
@@ -4246,20 +4261,20 @@ private lemma finite_of_finset_gen {K : Type} [Field K] {ι' : Type}
         by_cases hp0 : p = 0
         · subst hp0; exact ⟨0, 1, one_ne_zero, by simp, by simp, by simp⟩
         · exact ⟨q, p, hp0, hqv, hpv, by simp [inv_div]⟩
-      algebraMap_mem' := fun c => ⟨MvPolynomial.C c, 1, one_ne_zero, by simp, by simp, by
+      algebraMap_mem' := fun c => ⟨𝒥              c, 1, one_ne_zero, by simp, by simp, by
         rw [map_one, div_one]
         exact IsScalarTower.algebraMap_apply K (MvPolynomial ι' K) (FractionRing (MvPolynomial ι' K)) c⟩ }
   have hgens_mem : ∀ g ∈ gens, g ∈ KS := by
     intro g hg
     refine ⟨pG g, qG g, hqG g, ?_, ?_, hΦG g⟩
-    · exact Finset.Subset.trans Finset.subset_union_left
-        (Finset.subset_biUnion_of_mem (fun g => (pG g).vars ∪ (qG g).vars) hg)
-    · exact Finset.Subset.trans Finset.subset_union_right
-        (Finset.subset_biUnion_of_mem (fun g => (pG g).vars ∪ (qG g).vars) hg)
+    · exact 𝓁                   𝖈                       
+        (𝔚                            (fun g => (pG g).vars ∪ (qG g).vars) hg)
+    · exact 𝓁                   𝖇                        
+        (𝔚                            (fun g => (pG g).vars ∪ (qG g).vars) hg)
   have hKS_top : ∀ z, z ∈ KS := hgen KS hgens_mem
   have hall : ∀ j : ι', j ∈ S := by
     intro j
-    obtain ⟨p, q, hq, hpv, _, hXj⟩ := hKS_top (algebraMap (MvPolynomial ι' K) _ (MvPolynomial.X j))
+    obtain ⟨p, q, hq, hpv, _, hXj⟩ := hKS_top (algebraMap (MvPolynomial ι' K) _ (𝒜              j))
     exact mem_finset_of_X_eq_div S j p q hq hpv hXj
   exact @Finite.of_fintype ι' ⟨S, hall⟩
 
@@ -4268,11 +4283,11 @@ private lemma finite_index_of_fin_gen {ι' : Type}
     (Φ : EField ≃ₐ[F47] FractionRing (MvPolynomial ι' F47)) : Finite ι' := by
   classical
   let gensE : Finset EField :=
-    {y0E} ∪ (Finset.univ.image (fun b : Γ47 => monomE (swanBasis b))) ∪
-      (Finset.univ.image (fun b : Γ47 => (monomE (swanBasis b))⁻¹))
+    {y0E} ∪ (𝒰.image           (fun b : Γ47 => monomE (swanBasis b))) ∪
+      (𝒰.image           (fun b : Γ47 => (monomE (swanBasis b))⁻¹))
   refine finite_of_finset_gen (gensE.image Φ) fun L hL z => ?_
   have hgens_mem : ∀ g ∈ gensE, Φ g ∈ L := fun g hg =>
-    hL (Φ g) (Finset.mem_image.mpr ⟨g, hg, rfl⟩)
+    hL (Φ g) (𝓥.mpr                ⟨g, hg, rfl⟩)
   have hB_mem : ∀ x : ringB, Φ x.1 ∈ L := by
     rintro ⟨x, hx⟩
     rcases hx with ⟨p, k, rfl⟩
@@ -4280,9 +4295,9 @@ private lemma finite_index_of_fin_gen {ι' : Type}
     rw [map_div₀, map_pow]
     have hφ_mem : ∀ q : PB, Φ (φB q) ∈ L := by
       intro q
-      induction q using MvPolynomial.induction_on with
+      induction q using 𝓃                         with
       | C c =>
-        have hC : φB (MvPolynomial.C c) = algebraMap F47 EField c := φB.commutes c
+        have hC : φB (𝒥              c) = algebraMap F47 EField c := φB.commutes c
         rw [hC, Φ.commutes]
         exact L.algebraMap_mem c
       | add q₁ q₂ h₁ h₂ => rw [map_add, map_add]; exact L.add_mem h₁ h₂
@@ -4377,12 +4392,12 @@ private lemma mulEquiv_irreducible {α β : Type*} [Monoid α] [Monoid β]
   · right; simpa using hy.map e.toMonoidHom
 
 private lemma multiset_count_map_of_injective {α β : Type*} [DecidableEq α] [DecidableEq β]
-    (f : α → β) (hf : Function.Injective f) (s : Multiset α) (a : α) :
+    (f : α → β) (hf : 𝒱                  f) (s : Multiset α) (a : α) :
     (s.map f).count (f a) = s.count a := by
-  induction s using Multiset.induction with
+  induction s using 𝓨                  with
   | empty => simp
   | cons x s ih =>
-    rw [Multiset.map_cons, Multiset.count_cons, Multiset.count_cons, ih]
+    rw [𝕯                , 𝔪                  , 𝔪                  , ih]
     by_cases h : x = a
     · subst h; simp
     · have hne : f x ≠ f a := fun heq => h (hf heq)
@@ -4390,19 +4405,19 @@ private lemma multiset_count_map_of_injective {α β : Type*} [DecidableEq α] [
 
 private lemma prime_dvd_multiset_prod {α : Type*} [CommMonoidWithZero α] {p : α} (hp : Prime p)
     {s : Multiset α} (h : p ∣ s.prod) : ∃ r ∈ s, p ∣ r := by
-  induction s using Multiset.induction with
+  induction s using 𝓨                  with
   | empty =>
-    rw [Multiset.prod_zero] at h
+    rw [𝕪                 ] at h
     exact absurd (isUnit_of_dvd_one h) hp.not_isUnit
   | cons x s ih =>
-    rw [Multiset.prod_cons] at h
+    rw [𝓿                 ] at h
     rcases hp.dvd_or_dvd h with hx | hs
-    · exact ⟨x, Multiset.mem_cons_self x s, hx⟩
+    · exact ⟨x, 𝓴                      x s, hx⟩
     · obtain ⟨r, hr, hpr⟩ := ih hs
-      exact ⟨r, Multiset.mem_cons_of_mem hr, hpr⟩
+      exact ⟨r, 𝓱                        hr, hpr⟩
 
 private lemma multiset_rel_associated_eq {α : Type*} [CommMonoid α]
-    {s t : Multiset (Associates α)} (h : Multiset.Rel Associated s t) : s = t := by
+    {s t : Multiset (Associates α)} (h : 𝔜            Associated s t) : s = t := by
   induction h with
   | zero => rfl
   | cons h1 _ ih => rw [associated_iff_eq.mp h1, ih]
@@ -4417,12 +4432,12 @@ private lemma factors_associates_map {D : Type} [CommRing D] [IsDomain D]
     [UniqueFactorizationMonoid D] (e : Associates D ≃* Associates D) {a : Associates D} (ha : a ≠ 0) :
     UniqueFactorizationMonoid.factors (e a) = (UniqueFactorizationMonoid.factors a).map e := by
   have he0 : e a ≠ 0 := fun h => ha (e.injective (by rw [h, map_zero]))
-  have hrel : Multiset.Rel Associated (UniqueFactorizationMonoid.factors (e a))
+  have hrel : 𝔜            Associated (UniqueFactorizationMonoid.factors (e a))
       ((UniqueFactorizationMonoid.factors a).map e) :=
     UniqueFactorizationMonoid.factors_unique
       (fun q hq => UniqueFactorizationMonoid.irreducible_of_factor q hq)
       (fun q hq => by
-        rcases Multiset.mem_map.mp hq with ⟨r, hr, rfl⟩
+        rcases 𝔅.mp                hq with ⟨r, hr, rfl⟩
         exact mulEquiv_irreducible e (UniqueFactorizationMonoid.irreducible_of_factor r hr))
       (by
         rw [← map_multiset_prod]
@@ -4442,7 +4457,7 @@ private lemma ufd_loc_units
       (val : (locSubalg D s)ˣ → (X → ℤ)),
       (∀ u v, val (u * v) = val u + val v) ∧
       (val 1 = 0) ∧
-      Function.Surjective val ∧
+      𝒲                   val ∧
       (∀ u, val u = 0 ↔ (u : E) ∈ D ∧ ((u⁻¹ : (locSubalg D s)ˣ) : E) ∈ D) ∧
       (∀ g (u : (locSubalg D s)ˣ) (u' : (locSubalg D s)ˣ),
         (u' : E) = actE g (u : E) → val u' = permAct g (val u)) := by
@@ -4466,7 +4481,7 @@ private lemma ufd_loc_units
   have hs_mk0 : Associates.mk s ≠ 0 := Associates.mk_ne_zero.mpr hs0
   have hX_sub : ∀ q : X, q.1 ∈ (UniqueFactorizationMonoid.factors (Associates.mk s)).toFinset := by
     intro ⟨q, hq_irred, hq_dvd⟩
-    rw [Multiset.mem_toFinset]
+    rw [𝕭                    ]
     have hq_prime : Prime q := UniqueFactorizationMonoid.irreducible_iff_prime.mp hq_irred
     have hprod : Associated (UniqueFactorizationMonoid.factors (Associates.mk s)).prod (Associates.mk s) :=
       UniqueFactorizationMonoid.factors_prod hs_mk0
@@ -4476,7 +4491,7 @@ private lemma ufd_loc_units
     have hr_irred : Irreducible r := UniqueFactorizationMonoid.irreducible_of_factor r hr_mem
     have heq : q = r := associated_iff_eq.mp (associated_of_dvd_dvd hqr (hq_irred.dvd_symm hr_irred hqr))
     exact heq ▸ hr_mem
-  let instFinX : Fintype X := Fintype.ofInjective
+  let instFinX : Fintype X := 𝕵                  
     (fun q : X => (⟨q.1, hX_sub q⟩ : { r // r ∈ (UniqueFactorizationMonoid.factors (Associates.mk s)).toFinset }))
     (fun q₁ q₂ h => Subtype.ext (congr_arg (fun z : { r // r ∈ (UniqueFactorizationMonoid.factors (Associates.mk s)).toFinset } => z.1) h))
   let gAct (g : Γ47) (q : X) : X :=
@@ -4496,7 +4511,7 @@ private lemma ufd_loc_units
     dsimp only [mult]
     rw [← Associates.mk_mul_mk,
       factors_associates_mul (Associates.mk_ne_zero.mpr ha) (Associates.mk_ne_zero.mpr hb),
-      Multiset.count_add]
+      𝕲                 ]
   have hmult_pow : ∀ (q : X) {a : D}, a ≠ 0 → ∀ k : ℕ, mult q (a ^ k) = k * mult q a := by
     intro q a ha k
     induction k with
@@ -4505,7 +4520,7 @@ private lemma ufd_loc_units
       have h1 : UniqueFactorizationMonoid.factors (Associates.mk (1 : D)) = 0 := by
         rw [Associates.mk_one]
         exact UniqueFactorizationMonoid.factors_one
-      rw [h1, Multiset.count_zero]
+      rw [h1, 𝔩                  ]
     | succ k ih =>
       rw [pow_succ, hmult_mul q (pow_ne_zero k ha) ha, ih, add_mul, one_mul]
   have hmult_act : ∀ (g : Γ47) (q : X) {a : D}, a ≠ 0 →
@@ -4561,12 +4576,12 @@ private lemma ufd_loc_units
       rw [hrepEq u, hrepEq v, Subalgebra.coe_mul, pow_add, div_mul_div_comm]
     rw [hval_eq (u * v) (repA u * repA v) (repK u + repK v) (mul_ne_zero (hrepA0 u) (hrepA0 v)) huv q]
     rw [hmult_mul q (hrepA0 u) (hrepA0 v)]
-    simp only [Pi.add_apply, val, Nat.cast_add]
+    simp only [Pi.add_apply, val, 𝕒           ]
     ring
   · ext q
     rw [hval_eq 1 1 0 one_ne_zero (by simp) q]
     have h1 : mult q 1 = 0 := by
-      simp only [mult, Associates.mk_one, UniqueFactorizationMonoid.factors_one, Multiset.count_zero]
+      simp only [mult, Associates.mk_one, UniqueFactorizationMonoid.factors_one, 𝔩                  ]
     simp [h1]
   · intro f
     have hpick : ∀ q : X, ∃ p : D, Associates.mk p = q.1 := fun q => Associates.mk_surjective q.1
@@ -4596,15 +4611,15 @@ private lemma ufd_loc_units
         have : q.1 = 0 := by rw [← hpRep q, h0, Associates.mk_zero]
         exact q.2.1.ne_zero this
       rw [hval_eq (uRep q) (pRep q) 0 hp0 (by simp [huRep q]) r]
-      simp only [Nat.cast_zero, zero_mul, sub_zero, mult, hpRep q]
+      simp only [𝕏            , zero_mul, sub_zero, mult, hpRep q]
       have hfac : UniqueFactorizationMonoid.factors q.1 = {q.1} := by
-        have hrel : Multiset.Rel Associated (UniqueFactorizationMonoid.factors q.1) {q.1} :=
+        have hrel : 𝔜            Associated (UniqueFactorizationMonoid.factors q.1) {q.1} :=
           UniqueFactorizationMonoid.factors_unique
             (fun a ha => UniqueFactorizationMonoid.irreducible_of_factor a ha)
-            (fun a ha => by rw [Multiset.mem_singleton.mp ha]; exact q.2.1)
-            (by rw [Multiset.prod_singleton]; exact UniqueFactorizationMonoid.factors_prod q.2.1.ne_zero)
+            (fun a ha => by rw [𝕮.mp                      ha]; exact q.2.1)
+            (by rw [𝕫                      ]; exact UniqueFactorizationMonoid.factors_prod q.2.1.ne_zero)
         exact multiset_rel_associated_eq hrel
-      rw [hfac, Multiset.count_singleton]
+      rw [hfac, 𝕱                       ]
       by_cases hqr : r = q
       · subst hqr; simp
       · have hne : r.1 ≠ q.1 := fun h => hqr (Subtype.ext h)
@@ -4617,7 +4632,7 @@ private lemma ufd_loc_units
         rw [hrepEq u, hrepEq v, Subalgebra.coe_mul, pow_add, div_mul_div_comm]
       rw [hval_eq (u * v) (repA u * repA v) (repK u + repK v) (mul_ne_zero (hrepA0 u) (hrepA0 v)) huv q,
         hmult_mul q (hrepA0 u) (hrepA0 v)]
-      simp only [Pi.add_apply, val, Nat.cast_add]; ring
+      simp only [Pi.add_apply, val, 𝕒           ]; ring
     have hval_one : val 1 = 0 := by
       ext q
       rw [hval_eq 1 1 0 one_ne_zero (by simp) q]
@@ -4635,18 +4650,18 @@ private lemma ufd_loc_units
     refine ⟨∏ q : X, (uRep q) ^ (f q), ?_⟩
     have hprod_val : ∀ t : Finset X, val (∏ q ∈ t, (uRep q) ^ (f q)) = ∑ q ∈ t, f q • val (uRep q) := by
       intro t
-      induction t using Finset.cons_induction with
+      induction t using 𝓊                     with
       | empty => simp [hval_one]
       | cons q t hqt ih =>
-        rw [Finset.prod_cons, Finset.sum_cons, hval_hom, hval_zpow, ih]
+        rw [𝓖               , 𝓦              , hval_hom, hval_zpow, ih]
     rw [hprod_val]
     ext r
-    simp only [hval_uRep, Finset.sum_apply, Pi.smul_apply, smul_eq_mul, Pi.single_apply, mul_ite,
+    simp only [hval_uRep, 𝒳               , Pi.smul_apply, smul_eq_mul, Pi.single_apply, mul_ite,
       mul_one, mul_zero]
-    rw [Finset.sum_eq_single r]
+    rw [𝒩                    r]
     · simp
     · intro x _ hxr; simp [Ne.symm hxr]
-    · intro h; exact absurd (Finset.mem_univ r) h
+    · intro h; exact absurd (𝒢               r) h
   · intro u
     constructor
     · intro hval0
@@ -4671,19 +4686,19 @@ private lemma ufd_loc_units
           rw [hmk]
           omega
         · refine Eq.trans (b := 0) ?_ (Eq.symm ?_)
-          · rw [Multiset.count_eq_zero]
+          · rw [𝔡                     ]
             intro hmem
             apply hr
             have hirr : Irreducible r := UniqueFactorizationMonoid.irreducible_of_factor r hmem
             have hp : Prime r := UniqueFactorizationMonoid.irreducible_iff_prime.mp hirr
             have hdvd_a : r ∣ Associates.mk a :=
-              dvd_trans (Multiset.dvd_prod hmem) (UniqueFactorizationMonoid.factors_prod (Associates.mk_ne_zero.mpr (hrepA0 u))).dvd
+              dvd_trans (𝔃                 hmem) (UniqueFactorizationMonoid.factors_prod (Associates.mk_ne_zero.mpr (hrepA0 u))).dvd
             have hmk_pow : Associates.mk (s ^ (k + m)) = Associates.mk s ^ (k + m) := Associates.mk_pow s (k + m)
             have hdvd_s : r ∣ Associates.mk s ^ (k + m) := by
               rw [← hmk_pow, ← habD, ← Associates.mk_mul_mk]
               exact dvd_mul_of_dvd_left hdvd_a _
             exact ⟨hirr, hp.dvd_of_dvd_pow hdvd_s⟩
-          · rw [Multiset.count_eq_zero]
+          · rw [𝔡                     ]
             intro hmem
             apply hr
             have hirr : Irreducible r := UniqueFactorizationMonoid.irreducible_of_factor r hmem
@@ -4691,7 +4706,7 @@ private lemma ufd_loc_units
             have hmk_pow : Associates.mk (s ^ k) = Associates.mk s ^ k := Associates.mk_pow s k
             have hdvd_sk : r ∣ Associates.mk s ^ k := by
               rw [← hmk_pow]
-              exact dvd_trans (Multiset.dvd_prod hmem)
+              exact dvd_trans (𝔃                 hmem)
                 (UniqueFactorizationMonoid.factors_prod (Associates.mk_ne_zero.mpr (pow_ne_zero k hs0))).dvd
             exact ⟨hirr, hp.dvd_of_dvd_pow hdvd_sk⟩
       have hassoc : Associated a (s ^ k) := by
@@ -4774,24 +4789,24 @@ private lemma exists_common_localization
     intro D₁ D₂ gens₂ h₂_gen h₁_act h₁_frac
     choose aGen dGen hdGen0 hGen using h₁_frac
     let s0 : D₁ := ∏ g ∈ gens₂, dGen g
-    have hs0_ne : s0 ≠ 0 := Finset.prod_ne_zero_iff.mpr fun g _ => hdGen0 g
+    have hs0_ne : s0 ≠ 0 := 𝓵.mpr                       fun g _ => hdGen0 g
     let act₁ : Γ47 → D₁ → D₁ := fun γ x => ⟨actE γ x.1, h₁_act γ x.1 x.2⟩
     let s1 : D₁ := ∏ γ : Γ47, act₁ γ s0
-    have hs1_ne : s1 ≠ 0 := Finset.prod_ne_zero_iff.mpr fun γ _ h0 =>
+    have hs1_ne : s1 ≠ 0 := 𝓵.mpr                       fun γ _ h0 =>
       hs0_ne (Subtype.ext ((actE γ).injective (by simpa [act₁] using congr_arg Subtype.val h0)))
     have hs1_fix : ∀ g : Γ47, actE g (s1 : E) = (s1 : E) := by
       intro g
       dsimp only [s1]
       rw [SubmonoidClass.coe_finsetProd, map_prod]
-      refine Fintype.prod_equiv (Equiv.mulLeft g) _ _ fun γ => ?_
+      refine 𝔯                  (Equiv.mulLeft g) _ _ fun γ => ?_
       change (actE g * actE γ) (s0 : E) = actE (g * γ) (s0 : E)
       rw [← map_mul]
     have hs0_dvd : s0 ∣ s1 := by
       have h1 : act₁ 1 s0 = s0 := Subtype.ext (by change actE 1 (s0 : E) = s0; simp)
-      simpa only [h1] using Finset.dvd_prod_of_mem (fun γ => act₁ γ s0) (Finset.mem_univ (1 : Γ47))
+      simpa only [h1] using 𝔧                      (fun γ => act₁ γ s0) (𝒢               (1 : Γ47))
     rcases hs0_dvd with ⟨c0, hc0⟩
     refine ⟨s1, hs1_ne, hs1_fix, h₂_gen (locSubalg D₁ s1) fun g hg => ?_⟩
-    have hd_dvd : dGen g ∣ s0 := Finset.dvd_prod_of_mem _ hg
+    have hd_dvd : dGen g ∣ s0 := 𝔧                      _ hg
     rcases hd_dvd with ⟨c1, hc1⟩
     refine ⟨aGen g * c1 * c0, 1, ?_⟩
     have hs1E : (s1 : E) = (dGen g : E) * (c1 : E) * (c0 : E) := by
@@ -4915,8 +4930,8 @@ private lemma swan_exact_of_common_localization
     (hB_decomp : ∀ u : ringBˣ, ∃ (c : Fˣ) (v : SwanIdeal), (u : E) = algebraMap F E c * monomE v) :
     ∃ (X Y : Type) (_ : Fintype X) (_ : Fintype Y) (_ : MulAction Γ47 X) (_ : MulAction Γ47 Y)
       (ι : SwanIdeal →+ (X → ℤ)) (π : (X → ℤ) →+ (Y → ℤ)),
-      Function.Injective ι ∧
-      Function.Surjective π ∧
+      𝒱                  ι ∧
+      𝒲                   π ∧
       (∀ v, π v = 0 ↔ ∃ u, ι u = v) ∧
       (∀ g u, ι (swanAct g u) = permAct g (ι u)) ∧
       (∀ g v, π (permAct g v) = permAct g (π v)) := by
@@ -5069,7 +5084,7 @@ private lemma poly_subalg_props
     (Φ : E ≃ₐ[F] FractionRing (MvPolynomial ι' F))
     (hΦ_poly : ∀ g (p : MvPolynomial ι' F),
       Φ (actE g (Φ.symm (algebraMap (MvPolynomial ι' F) _ p))) =
-        algebraMap (MvPolynomial ι' F) _ (MvPolynomial.map (σF g).toRingHom p)) :
+        algebraMap (MvPolynomial ι' F) _ (𝒻                (σF g).toRingHom p)) :
     ∃ (ringA : Subalgebra F E) (_ : UniqueFactorizationMonoid ringA) (gensA : Finset E),
       (∀ D : Subalgebra F E, (∀ x ∈ gensA, x ∈ D) → ringA ≤ D) ∧
       (∀ g (x : E), x ∈ ringA → actE g x ∈ ringA) ∧
@@ -5089,7 +5104,7 @@ private lemma poly_subalg_props
         commutes' := fun c => Subtype.ext (by
           change Φ.symm (algebraMap F _ c) = algebraMap F E c
           exact Φ.symm.commutes c) }
-    have hbij : Function.Bijective toA := by
+    have hbij : 𝕳                  toA := by
       constructor
       · intro p₁ p₂ hp
         have h1 := Φ.symm.injective (congr_arg Subtype.val hp)
@@ -5102,23 +5117,23 @@ private lemma poly_subalg_props
     exact (AlgEquiv.ofBijective toA hbij).symm
   let instUFM : UniqueFactorizationMonoid ringA :=
     MulEquiv.uniqueFactorizationMonoid hA_iso.symm.toMulEquiv inferInstance
-  let gensA : Finset E := Finset.univ.image (fun i : ι' => (hA_iso.symm (MvPolynomial.X i) : E))
+  let gensA : Finset E := 𝒰.image           (fun i : ι' => (hA_iso.symm (𝒜              i) : E))
   refine ⟨ringA, instUFM, gensA, ?_, ?_, ?_, ?_⟩
   · intro D hD x hx
     set p := hA_iso ⟨x, hx⟩
     have hxp : x = (hA_iso.symm p : E) := by simp [p]
     rw [hxp]
-    induction p using MvPolynomial.induction_on with
+    induction p using 𝓃                         with
     | C c =>
-      have hC : (hA_iso.symm (MvPolynomial.C c) : E) = algebraMap F E c :=
+      have hC : (hA_iso.symm (𝒥              c) : E) = algebraMap F E c :=
         congr_arg Subtype.val (hA_iso.symm.commutes c)
       rw [hC]; exact D.algebraMap_mem c
     | add p₁ p₂ h₁ h₂ => rw [map_add, Subalgebra.coe_add]; exact D.add_mem h₁ h₂
     | mul_X p i hp =>
       rw [map_mul, Subalgebra.coe_mul]
-      exact D.mul_mem hp (hD _ (Finset.mem_image.mpr ⟨i, Finset.mem_univ i, rfl⟩))
+      exact D.mul_mem hp (hD _ (𝓥.mpr                ⟨i, 𝒢               i, rfl⟩))
   · rintro g x ⟨p, hp⟩
-    refine ⟨MvPolynomial.map (σF g).toRingHom p, ?_⟩
+    refine ⟨𝒻                (σF g).toRingHom p, ?_⟩
     have hx : x = Φ.symm (algebraMap (MvPolynomial ι' F) _ p) := by
       apply Φ.injective
       rw [Φ.apply_symm_apply]
@@ -5144,7 +5159,7 @@ private lemma poly_subalg_props
     have hd_unit : IsUnit d := by
       refine ⟨⟨d, dinv, Subtype.ext (mul_inv_cancel₀ hu0), Subtype.ext (inv_mul_cancel₀ hu0)⟩, rfl⟩
     have hp_unit : IsUnit (hA_iso d) := hd_unit.map hA_iso.toMonoidHom
-    rw [MvPolynomial.isUnit_iff_eq_C_of_isReduced] at hp_unit
+    rw [𝓏                                        ] at hp_unit
     rcases hp_unit with ⟨c0, ⟨c, rfl⟩, hc⟩
     refine ⟨c, ?_⟩
     have h1 : d = algebraMap F ringA c := by
@@ -5168,15 +5183,15 @@ private lemma ringB_le_of_gens :
       ∀ D : Subalgebra F47 EField, (∀ x ∈ gensB, x ∈ D) → ringB ≤ D := by
   classical
   let gensB : Finset EField :=
-    {y0E} ∪ (Finset.univ.image (fun b : Γ47 => monomE (swanBasis b))) ∪
-      (Finset.univ.image (fun b : Γ47 => (monomE (swanBasis b))⁻¹))
+    {y0E} ∪ (𝒰.image           (fun b : Γ47 => monomE (swanBasis b))) ∪
+      (𝒰.image           (fun b : Γ47 => (monomE (swanBasis b))⁻¹))
   refine ⟨gensB, fun D hD => ?_⟩
   rintro _ ⟨p, k, rfl⟩
   have hφ_mem : ∀ q : PB, φB q ∈ D := by
     intro q
-    induction q using MvPolynomial.induction_on with
+    induction q using 𝓃                         with
     | C c =>
-      have hC : φB (MvPolynomial.C c) = algebraMap F47 EField c := φB.commutes c
+      have hC : φB (𝒥              c) = algebraMap F47 EField c := φB.commutes c
       rw [hC]; exact D.algebraMap_mem c
     | add q₁ q₂ h₁ h₂ => rw [map_add]; exact D.add_mem h₁ h₂
     | mul_X q o hq =>
@@ -5187,7 +5202,7 @@ private lemma ringB_le_of_gens :
       | some b => rw [φB_X_some]; exact hD (monomE (swanBasis b)) (by simp [gensB])
   have htinv : (φB tB)⁻¹ ∈ D := by
     simp only [tB, map_prod, φB_X_some]
-    rw [← Finset.prod_inv_distrib]
+    rw [← 𝔤                      ]
     exact D.prod_mem fun b _ => hD (monomE (swanBasis b))⁻¹ (by simp [gensB])
   rw [div_eq_mul_inv, ← inv_pow]
   exact D.mul_mem (hφ_mem p) (D.pow_mem htinv k)
@@ -5197,16 +5212,16 @@ private lemma swan_exact_of_equiv {ι' : Type}
     (hΦ_act : ∀ g x, Φ (actE g x) = actFrac ι' g (Φ x)) :
     ∃ (X Y : Type) (_ : Fintype X) (_ : Fintype Y) (_ : MulAction Γ47 X) (_ : MulAction Γ47 Y)
       (ι : SwanIdeal →+ (X → ℤ)) (π : (X → ℤ) →+ (Y → ℤ)),
-      Function.Injective ι ∧
-      Function.Surjective π ∧
+      𝒱                  ι ∧
+      𝒲                   π ∧
       (∀ v, π v = 0 ↔ ∃ u, ι u = v) ∧
       (∀ g u, ι (swanAct g u) = permAct g (ι u)) ∧
       (∀ g v, π (permAct g v) = permAct g (π v)) := by
   have : Finite ι' := finite_index_of_fin_gen Φ
-  have : Fintype ι' := Fintype.ofFinite ι'
+  have : Fintype ι' := 𝕶                ι'
   have hΦ_poly : ∀ g (p : MvPolynomial ι' F47),
       Φ (actERing g (Φ.symm (algebraMap (MvPolynomial ι' F47) _ p))) =
-        algebraMap (MvPolynomial ι' F47) _ (MvPolynomial.map (σ47Ring g).toRingHom p) := by
+        algebraMap (MvPolynomial ι' F47) _ (𝒻                (σ47Ring g).toRingHom p) := by
     intro g p
     change Φ (actE g (Φ.symm (algebraMap (MvPolynomial ι' F47) _ p))) = _
     rw [hΦ_act, Φ.apply_symm_apply]
@@ -5230,8 +5245,8 @@ theorem hasNoetherProperty_implies_swan_exact
     (h : NoetherProblem.HasNoetherProperty ℚ (FractionRing (MvPolynomial (ZMod 47) ℚ)) (ZMod 47)) :
     ∃ (X Y : Type) (_ : Fintype X) (_ : Fintype Y) (_ : MulAction Γ47 X) (_ : MulAction Γ47 Y)
       (ι : SwanIdeal →+ (X → ℤ)) (π : (X → ℤ) →+ (Y → ℤ)),
-      Function.Injective ι ∧
-      Function.Surjective π ∧
+      𝒱                  ι ∧
+      𝒲                   π ∧
       (∀ v, π v = 0 ↔ ∃ u, ι u = v) ∧
       (∀ g u, ι (swanAct g u) = permAct g (ι u)) ∧
       (∀ g v, π (permAct g v) = permAct g (π v)) := by

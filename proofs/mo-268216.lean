@@ -18,4 +18,4 @@ theorem OMA.solution : type_of% @OMA.S_mo_268216.main := fun r s hr hs => by
   · have := q fun u => if u.1 = ⟨0, hs⟩ then 1 else 0
     simp only [Fintype.sum_prod_type] at this
     simp [h] at this
-    exact le_of_mul_le_mul_right this (Nat.cast_pos.2 hr)
+    simp_all

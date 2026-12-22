@@ -5,20 +5,18 @@ import OMAStatements.S_oeis_a226806
 -- Based on @rleshner's proof, https://github.com/lefttosolve2/open-math-agents/pull/40957
 
 /-!
-# A logarithmic bound for Sun's divisibility antichains
-
-Retain @rleshner's idea of adding odd terms to a scaled representation.
-One power of two u and six choices of coefficients suffice for all n ≥ 224.
-Each recursive target m is at least five, so no repairs are needed.
-The odd terms are all 1 modulo 16 and have ratio less than 16.
-Furthermore, if c terms are added then 2^c m ≤ n, giving at most
-floor(log₂ n) terms in all.
+# A bound for Sun's divisibility antichains
+Use the scaling construction of the preceding proof. The crucial
+parameter is the price of adding c odd terms. Choose an integer q
+satisfying 10^c ≤ q^3 and q*m ≤ n. This proves 10^|s| ≤ n^3
+for every n ≥ 3 except 4. Hence the coefficient of log base 2
+drops from 1 to 3 / log₂(10). The case n = 2 is separate.
 -/
 
 namespace SunAntichain
 
 private abbrev Good (n : ℕ) (s : Finset ℕ) : Prop :=
-  (∑ x ∈ s, x) = n ∧ (∀ x ∈ s, ∀ y ∈ s, x ∣ y → x = y) ∧ 2^s.card ≤ n
+  (∑ x ∈ s, x) = n ∧ (∀ x ∈ s, ∀ y ∈ s, x ∣ y → x = y) ∧ (3 ≤ n → 10^s.card ≤ n^3)
 
 def Represented (n : ℕ) : Prop :=
   ∃ s : Finset ℕ, (∀ x ∈ s, ∃ a b : ℕ, x = 2^a + 4^b) ∧ Good n s
@@ -36,26 +34,26 @@ private lemma scale (n : ℕ) (hn : 224 ≤ n) :
 /-- Write n as 4m and between zero and three terms 2^j u + 1, all greater than m. -/
 private lemma choose {n u : ℕ} (hu : 16 ≤ u) (h4 : 4 ∣ u)
     (lo : 14*u ≤ n) (hi : n < 28*u) :
-    ∃ (m : ℕ) (c : Finset ℕ), 5 ≤ m ∧ 2^c.card * m ≤ n ∧
+    ∃ (m : ℕ) (c : Finset ℕ) (q : ℕ), 5 ≤ m ∧ 10^c.card ≤ q^3 ∧ q*m ≤ n ∧
       (∀ j ∈ c, j ≤ 4 ∧ m ≤ 2^j*u) ∧ (∑ j ∈ c, (2^j*u+1)) + 4*m = n := by
   obtain ⟨t, ht⟩ := h4
   rcases (by omega : n%4=0 ∨ n%4=1 ∨ n%4=2 ∨ n%4=3) with e|e|e|e
-  · refine ⟨n/4, ∅, ?_⟩
-    simp; omega
-  · refine ⟨(n-8*u)/4, {3}, ?_⟩
+  · refine ⟨n/4, ∅, 1, ?_⟩
     norm_num; omega
-  · refine ⟨(n-12*u)/4, {2,3}, ?_⟩
+  · refine ⟨(n-8*u)/4, {3}, 3, ?_⟩
+    norm_num; omega
+  · refine ⟨(n-12*u)/4, {2,3}, 5, ?_⟩
     norm_num [Finset.sum_insert, Finset.card_insert_of_notMem]; omega
   · by_cases h : n < 15*u+4
-    · refine ⟨(n-11*u)/4, {0,1,3}, ?_⟩
+    · refine ⟨(n-11*u)/4, {0,1,3}, 10, ?_⟩
       norm_num [Finset.sum_insert, Finset.card_insert_of_notMem]; omega
     by_cases h' : n < 22*u+4
-    · refine ⟨(n-14*u)/4, {1,2,3}, ?_⟩
+    · refine ⟨(n-14*u)/4, {1,2,3}, 10, ?_⟩
       norm_num [Finset.sum_insert, Finset.card_insert_of_notMem]; omega
     by_cases h'' : n < 23*u+4
-    · refine ⟨(n-19*u)/4, {0,1,4}, ?_⟩
+    · refine ⟨(n-19*u)/4, {0,1,4}, 10, ?_⟩
       norm_num [Finset.sum_insert, Finset.card_insert_of_notMem]; omega
-    · refine ⟨(n-22*u)/4, {1,2,4}, ?_⟩
+    · refine ⟨(n-22*u)/4, {1,2,4}, 10, ?_⟩
       norm_num [Finset.sum_insert, Finset.card_insert_of_notMem]; omega
 
 private lemma incomparable {x y : ℕ} (hx : x%16=1) (hy : y%16=1)
@@ -76,7 +74,7 @@ private lemma grow (n : ℕ) (hn : 224 ≤ n)
   let u := 2^k
   have hu : 16 ≤ u := Nat.pow_le_pow_right (n:=2) (i:=4) (by decide) hk
   have hd : 16 ∣ u := Nat.pow_dvd_pow 2 hk
-  obtain ⟨m, c, hm, size, small, total⟩ := choose hu (dvd_trans (by decide : 4 ∣ 16) hd) lo hi
+  obtain ⟨m, c, q, hm, cost, size, small, total⟩ := choose hu (dvd_trans (by decide : 4 ∣ 16) hd) lo hi
   obtain ⟨s, hs, sum, anti, bound⟩ := ih m (by omega) hm
   let f (i : ℕ) := 2^i * u + 1
   let g (j : ℕ) := 4*j
@@ -131,57 +129,33 @@ private lemma grow (n : ℕ) (hn : 224 ≤ n)
       exact congrArg g (anti i hi j hj (Nat.dvd_of_mul_dvd_mul_left (by decide : 0 < 4) d))
   · rw [Finset.card_union_of_disjoint dis, Finset.card_image_of_injective _ fi,
       Finset.card_image_of_injective _ gi, pow_add]
-    exact (Nat.mul_le_mul_left _ bound).trans size
+    intro _
+    exact (Nat.mul_le_mul cost (bound (by omega))).trans
+      ((mul_pow q m 3).symm.le.trans (Nat.pow_le_pow_left size _))
 
-/- The first 224 rows of @rleshner's certificate. Encode an exponent pair
-(a,b) as 4a+b, since every b in these rows is at most three. -/
-private def codes : Array (List ℕ) := #[
-  [], [], [0], [4], [], [8], [5], [0,8],
-  [9], [12], [0,4,8], [0,12], [13], [8,9], [8,12], [5,12],
-  [0,8,12], [16], [6], [0,16], [17], [12,13], [8,16], [4,17],
-  [14], [9,16], [5,17], [0,4,8,16], [9,17], [8,14], [13,6], [4,9,17],
-  [18], [20], [8,13,16], [0,20], [21], [8,18], [8,20], [5,20],
-  [0,8,20], [8,21], [12,20], [8,5,18], [9,21], [13,20], [8,9,20], [8,12,20],
-  [22], [16,18], [16,20], [6,20], [17,18], [8,22], [8,16,18], [4,17,18],
-  [17,21], [12,22], [8,16,21], [5,17,20], [14,21], [8,14,18], [8,12,22], [13,6,20],
-  [9,17,21], [24], [7], [0,24], [25], [20,21], [0,4,24], [4,25],
-  [15], [8,25], [5,25], [12,7], [9,25], [8,15], [13,7], [4,9,25],
-  [26], [20,22], [16,24], [4,26], [6,7], [17,24], [5,26], [12,13,7],
-  [17,25], [12,26], [14,7], [4,17,25], [13,26], [9,17,24], [8,16,15], [8,14,7],
-  [23], [16,26], [6,26], [12,14,7], [18,25], [8,23], [21,7], [4,18,25],
-  [14,26], [12,23], [8,20,25], [8,21,7], [6,14,7], [8,18,15], [8,12,23], [8,5,18,25],
-  [18,26], [16,23], [6,23], [4,18,26], [17,23], [17,18,24], [8,16,23], [8,6,23],
-  [22,15], [8,22,25], [12,16,23], [12,22,7], [13,18,26], [8,22,15], [14,21,7], [8,12,16,23],
-  [27], [28], [16,20,26], [0,28], [29], [8,27], [8,28], [5,28],
-  [0,8,28], [8,29], [12,28], [8,5,27], [9,29], [12,29], [8,9,28], [8,12,28],
-  [30], [16,27], [16,28], [6,28], [17,27], [8,30], [6,29], [4,17,27],
-  [17,29], [14,28], [8,16,29], [8,6,29], [14,29], [8,14,27], [8,14,28], [13,6,28],
-  [9,17,29], [16,30], [20,28], [16,6,27], [17,30], [21,28], [8,16,30], [8,20,28],
-  [21,29], [8,18,29], [8,21,28], [12,20,28], [17,14,27], [8,21,29], [13,20,28], [8,9,20,28],
-  [18,30], [20,30], [16,18,28], [16,20,28], [22,29], [8,18,30], [8,20,30], [4,18,25,26],
-  [17,18,29], [8,22,29], [12,22,28], [8,16,21,28], [17,21,29], [12,22,29], [8,12,22,27], [8,12,22,28],
-  [31], [24,27], [24,28], [7,28], [25,27], [8,31], [6,22,29], [4,25,27],
-  [25,29], [12,31], [8,25,28], [5,25,28], [15,29], [8,25,29], [8,12,31], [13,7,28],
-  [26,27], [16,31], [6,31], [4,26,27], [17,31], [6,7,28], [8,16,31], [8,6,31],
-  [17,25,27], [8,25,30], [12,16,31], [14,7,28], [13,26,27], [12,17,31], [8,16,15,27], [8,12,16,31]]
-
+/- @rleshner's first 224 rows in the same order, packed in 20-bit blocks.
+Read four five-bit digits 4a+b per row, low digit first. Pad shorter rows
+by repeating the first digit. Taking the image discards these duplicates.
+All shape, sum, divisibility, and size conditions are proved below. -/
 private def base (n : ℕ) : Finset ℕ :=
-  (((codes[n]?).getD []).map (fun t => 2^(t/4) + 4^(t%4))).toFinset
+  (Finset.range 4).image fun i =>
+    let t := (0xfc188dbe0867e2c6ef4d770ee67e0c47b288ef3147cc847e08370e68c7f126f4431be6843f0d6b7a6f0ed47d88477287bfaf2f32547328633ecce7b926f24376c6423e8ce77939f87c6398c6378fffffe5988dd988676cc8f6b1e5608672cc476c88f651d664447a8847a48b5bb68729087250a53d494bd2e51286f28d476a88edd16728c472a847648ad7b54728847a08ad7958c7d186cd0a5394843d04f6296f0cd471c846dc873bae474c84760873b8e8c7b126e2431ba6423c88c77131b868439084370f7bde4718847128633ac4a7a946ca86338c423a807100297854238842368ef7bd0038086a90e739cdef7bbc18871eae43ec86ea4d61ecc65e0c466c8b59f645cc845e088e2518c6f126a4431ae6842f094b52cc8a845d8843e4831dc641ea846688632ec73b4e26644ad4f5422e894b3261dcc31b4684350bdef741dc843e084e2296b74d26624738ee6334c8c73161dac297458c711318e62134484310a52d4d6b5a265246b4ed421e84a729630ec29725423287bdef2132406080a52b4ce7390030039ce7c63184d6296d0cd45988449c873aae2d22545608632cc8c6b124a2444a08422c88c65131a868429084250b5ad645188451286b68d4a6a9448a86328c422a805100296854228842248ad6b500280441a8a529494a52245246b4cd421c84a62982080296254a609739ce2122442208631ac8c63100200318c684210031002958542188421286b5ad00180020806318c4a52900100294a5421080000021084000000000000000 >>> (20*n+5*i)) % 32
+    2^(t/4) + 4^(t%4)
 
 set_option maxRecDepth 3000 in
 set_option maxHeartbeats 900000 in
 private theorem checked : ∀ i : Fin 224, 1 < i.val → i.val ≠ 4 → Good i.val (base i.val) := by
   decide +kernel
 
-/-- Each n also admits a choice with the number of terms bounded by log₂ n. -/
+/-- Each n also admits a choice with the number of terms bounded by 3 log base 10 of n for n ≥ 3. -/
 theorem logarithmic (n : ℕ) (hn : 1 < n) (hne : n ≠ 4) : Represented n := by
   induction n using Nat.strong_induction_on with
   | h n ih =>
     by_cases h : n < 224
     · refine ⟨base n, ?_, checked ⟨n,h⟩ hn hne⟩
       intro x hx
-      obtain ⟨t, _, rfl⟩ := List.mem_map.mp (List.mem_toFinset.mp hx)
-      exact ⟨t/4,t%4,rfl⟩
+      obtain ⟨i, _, rfl⟩ := Finset.mem_image.mp hx
+      exact ⟨_,_,rfl⟩
     exact grow n (by omega) fun m hlt hm => ih m hlt (by omega) (by omega)
 
 end SunAntichain
@@ -190,4 +164,3 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a226806.main := by
   intro n hn hne
   obtain ⟨s, hs, ht, ha, _⟩ := SunAntichain.logarithmic n hn hne
   exact ⟨s, hs, ht, ha⟩
-

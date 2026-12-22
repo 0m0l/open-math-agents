@@ -8,15 +8,15 @@ namespace A246810Certificate
 
 open OMA.S_oeis_a246810
 
-private def wheel : ℕ := 0xf902a75a6cb762bc3f0ac66c8ff1426f03483edd80e729008307da42e17cc5371fe2e2bbc6759e9629ac4854a1ab416a40f6338c77ceb0c92dd1fce0278ed936041509081fa9f72fba433a1bf3d8be472c665e2716bb58095b988c506c9e8a582723420e48a8bbf9e8c600000000000000000000000000000000000000000
+def wheel : ℕ := 0xf902a75a6cb762bc3f0ac66c8ff1426f03483edd80e729008307da42e17cc5371fe2e2bbc6759e9629ac4854a1ab416a40f6338c77ceb0c92dd1fce0278ed936041509081fa9f72fba433a1bf3d8be472c665e2716bb58095b988c506c9e8a582723420e48a8bbf9e8c600000000000000000000000000000000000000000
 
-private theorem wheel_eq : wheel = Nat.factorial 169 := by decide +kernel
+theorem wheel_eq : wheel = Nat.factorial 169 := by decide +kernel
 
-private def flag (n : ℕ) : ℕ :=
+def flag (n : ℕ) : ℕ :=
   if n ≤ 169 then if n.Prime then 1 else 0
   else if n.gcd wheel = 1 then 1 else 0
 
-private theorem flag_eq (n : ℕ) (hn : n < 170^2) :
+theorem flag_eq (n : ℕ) (hn : n < 170^2) :
     flag n = if n.Prime then 1 else 0 := by
   by_cases h : n ≤ 169
   · simp only [flag, if_pos h]
@@ -34,11 +34,11 @@ private theorem flag_eq (n : ℕ) (hn : n < 170^2) :
     change (if n.Coprime wheel then 1 else 0) = _
     simp only [eqv]
 
-private def countInterval (base : ℕ) : ℕ → ℕ
+def countInterval (base : ℕ) : ℕ → ℕ
   | 0 => 0
   | k+1 => countInterval base k + flag (base+k)
 
-private theorem count_add_interval (base k : ℕ) (h : base+k ≤ 170^2) :
+theorem count_add_interval (base k : ℕ) (h : base+k ≤ 170^2) :
     Nat.count Nat.Prime (base+k) = Nat.count Nat.Prime base + countInterval base k := by
   induction k with
   | zero => simp [countInterval]
@@ -47,7 +47,7 @@ private theorem count_add_interval (base k : ℕ) (h : base+k ≤ 170^2) :
       flag_eq _ (by omega), Nat.add_assoc]
 
 /- Each word packs 64 consecutive primes, least-significant field first. -/
-private def primeAtBlock : ℕ → ℕ
+def primeAtBlock : ℕ → ℕ
   | 0 => 0x26e04cc092811b02320454087810d020e040407d80f101de03a407280e301be034c06380c5018202fc05a80b3015a029c051809d012e02540458089010601fc038806d00d6019c032806100b2014c0278049008e010c01e803b006a00bc0158029004a007c00e801700260044006800b000e00140018002
   | 1 => 0x59e0b1415e82b305560a94150829505260a341438283050209dc135826904ca097c12c825704a2092c120823b047208cc1168223043a082c10481fd03ee07cc0f581e703be074c0e781cd039207040dd81b7036206bc0d281a3033206440c6818502fe05ec0ba816f02ce05840ae815b02a2052c09e8139
   | 2 => 0x916120423f846908c6117422a844f08921114221843f085a109c212841b0832103c204840707fa0fec1fa83f107ca0f7c1eb83d107960f1c1dc83b3075a0ea41d08397071e0e2c1bb837306e20db41af835b06b20d541a3833d06760cdc19a832b06520c74189830506020be417a82ef05ce0b8c16e82d7
@@ -97,11 +97,11 @@ private def primeAtBlock : ℕ → ℕ
   | 46 => 0x6b41d673acb7593eb23d623ac3f582eae7d5c3ab27560eaa3d527aa47546ea87d4f7a9d7534ea67d497a8f751bea2bd40fa7df4f2e9e3d3bfa74f4e2e9c1d377a6d74d9e9a3d32fa6274c1e971d2d7a5974a7e949d28fa50f497e929d22fa437485e901d1ffa3bf476e8e1
   | _ => 0
 
-private def primeAt (j : ℕ) : ℕ :=
+def primeAt (j : ℕ) : ℕ :=
   (primeAtBlock (j/64) >>> (15*(j%64))) % 32768
 
 
-private def Step (j : ℕ) : Prop :=
+def Step (j : ℕ) : Prop :=
   let p := primeAt j
   let q := primeAt (j+1)
   p < q ∧ q < 170^2 ∧ flag p = 1 ∧ flag q = 1 ∧
@@ -111,7 +111,7 @@ private instance (j : ℕ) : Decidable (Step j) := by
   unfold Step
   infer_instance
 
-private theorem joinBlocks {start left right : ℕ}
+theorem joinBlocks {start left right : ℕ}
     (hl : ∀ i : Fin left, Step (start+i.val))
     (hr : ∀ i : Fin right, Step (start+left+i.val)) :
     ∀ i : Fin (left+right), Step (start+i.val) := by
@@ -123,206 +123,156 @@ private theorem joinBlocks {start left right : ℕ}
     exact hr ⟨i.val-left, hlt⟩
 
 set_option maxRecDepth 4096 in
-set_option maxHeartbeats 0 in
-private theorem block0 : ∀ i : Fin 60, Step (0+i.val) := by decide +kernel
+theorem block0 : ∀ i : Fin 60, Step (0+i.val) := by decide +kernel
 
 set_option maxRecDepth 4096 in
-set_option maxHeartbeats 0 in
-private theorem block60 : ∀ i : Fin 60, Step (60+i.val) := by decide +kernel
+theorem block60 : ∀ i : Fin 60, Step (60+i.val) := by decide +kernel
 
 set_option maxRecDepth 4096 in
-set_option maxHeartbeats 0 in
-private theorem block120 : ∀ i : Fin 60, Step (120+i.val) := by decide +kernel
+theorem block120 : ∀ i : Fin 60, Step (120+i.val) := by decide +kernel
 
 set_option maxRecDepth 4096 in
-set_option maxHeartbeats 0 in
-private theorem block180 : ∀ i : Fin 60, Step (180+i.val) := by decide +kernel
+theorem block180 : ∀ i : Fin 60, Step (180+i.val) := by decide +kernel
 
 set_option maxRecDepth 4096 in
-set_option maxHeartbeats 0 in
-private theorem block240 : ∀ i : Fin 60, Step (240+i.val) := by decide +kernel
+theorem block240 : ∀ i : Fin 60, Step (240+i.val) := by decide +kernel
 
 set_option maxRecDepth 4096 in
-set_option maxHeartbeats 0 in
-private theorem block300 : ∀ i : Fin 60, Step (300+i.val) := by decide +kernel
+theorem block300 : ∀ i : Fin 60, Step (300+i.val) := by decide +kernel
 
 set_option maxRecDepth 4096 in
-set_option maxHeartbeats 0 in
-private theorem block360 : ∀ i : Fin 60, Step (360+i.val) := by decide +kernel
+theorem block360 : ∀ i : Fin 60, Step (360+i.val) := by decide +kernel
 
 set_option maxRecDepth 4096 in
-set_option maxHeartbeats 0 in
-private theorem block420 : ∀ i : Fin 60, Step (420+i.val) := by decide +kernel
+theorem block420 : ∀ i : Fin 60, Step (420+i.val) := by decide +kernel
 
 set_option maxRecDepth 4096 in
-set_option maxHeartbeats 0 in
-private theorem block480 : ∀ i : Fin 60, Step (480+i.val) := by decide +kernel
+theorem block480 : ∀ i : Fin 60, Step (480+i.val) := by decide +kernel
 
 set_option maxRecDepth 4096 in
-set_option maxHeartbeats 0 in
-private theorem block540 : ∀ i : Fin 60, Step (540+i.val) := by decide +kernel
+theorem block540 : ∀ i : Fin 60, Step (540+i.val) := by decide +kernel
 
 set_option maxRecDepth 4096 in
-set_option maxHeartbeats 0 in
-private theorem block600 : ∀ i : Fin 60, Step (600+i.val) := by decide +kernel
+theorem block600 : ∀ i : Fin 60, Step (600+i.val) := by decide +kernel
 
 set_option maxRecDepth 4096 in
-set_option maxHeartbeats 0 in
-private theorem block660 : ∀ i : Fin 60, Step (660+i.val) := by decide +kernel
+theorem block660 : ∀ i : Fin 60, Step (660+i.val) := by decide +kernel
 
 set_option maxRecDepth 4096 in
-set_option maxHeartbeats 0 in
-private theorem block720 : ∀ i : Fin 60, Step (720+i.val) := by decide +kernel
+theorem block720 : ∀ i : Fin 60, Step (720+i.val) := by decide +kernel
 
 set_option maxRecDepth 4096 in
-set_option maxHeartbeats 0 in
-private theorem block780 : ∀ i : Fin 60, Step (780+i.val) := by decide +kernel
+theorem block780 : ∀ i : Fin 60, Step (780+i.val) := by decide +kernel
 
 set_option maxRecDepth 4096 in
-set_option maxHeartbeats 0 in
-private theorem block840 : ∀ i : Fin 60, Step (840+i.val) := by decide +kernel
+theorem block840 : ∀ i : Fin 60, Step (840+i.val) := by decide +kernel
 
 set_option maxRecDepth 4096 in
-set_option maxHeartbeats 0 in
-private theorem block900 : ∀ i : Fin 60, Step (900+i.val) := by decide +kernel
+theorem block900 : ∀ i : Fin 60, Step (900+i.val) := by decide +kernel
 
 set_option maxRecDepth 4096 in
-set_option maxHeartbeats 0 in
-private theorem block960 : ∀ i : Fin 60, Step (960+i.val) := by decide +kernel
+theorem block960 : ∀ i : Fin 60, Step (960+i.val) := by decide +kernel
 
 set_option maxRecDepth 4096 in
-set_option maxHeartbeats 0 in
-private theorem block1020 : ∀ i : Fin 60, Step (1020+i.val) := by decide +kernel
+theorem block1020 : ∀ i : Fin 60, Step (1020+i.val) := by decide +kernel
 
 set_option maxRecDepth 4096 in
-set_option maxHeartbeats 0 in
-private theorem block1080 : ∀ i : Fin 60, Step (1080+i.val) := by decide +kernel
+theorem block1080 : ∀ i : Fin 60, Step (1080+i.val) := by decide +kernel
 
 set_option maxRecDepth 4096 in
-set_option maxHeartbeats 0 in
-private theorem block1140 : ∀ i : Fin 60, Step (1140+i.val) := by decide +kernel
+theorem block1140 : ∀ i : Fin 60, Step (1140+i.val) := by decide +kernel
 
 set_option maxRecDepth 4096 in
-set_option maxHeartbeats 0 in
-private theorem block1200 : ∀ i : Fin 60, Step (1200+i.val) := by decide +kernel
+theorem block1200 : ∀ i : Fin 60, Step (1200+i.val) := by decide +kernel
 
 set_option maxRecDepth 4096 in
-set_option maxHeartbeats 0 in
-private theorem block1260 : ∀ i : Fin 60, Step (1260+i.val) := by decide +kernel
+theorem block1260 : ∀ i : Fin 60, Step (1260+i.val) := by decide +kernel
 
 set_option maxRecDepth 4096 in
-set_option maxHeartbeats 0 in
-private theorem block1320 : ∀ i : Fin 60, Step (1320+i.val) := by decide +kernel
+theorem block1320 : ∀ i : Fin 60, Step (1320+i.val) := by decide +kernel
 
 set_option maxRecDepth 4096 in
-set_option maxHeartbeats 0 in
-private theorem block1380 : ∀ i : Fin 60, Step (1380+i.val) := by decide +kernel
+theorem block1380 : ∀ i : Fin 60, Step (1380+i.val) := by decide +kernel
 
 set_option maxRecDepth 4096 in
-set_option maxHeartbeats 0 in
-private theorem block1440 : ∀ i : Fin 60, Step (1440+i.val) := by decide +kernel
+theorem block1440 : ∀ i : Fin 60, Step (1440+i.val) := by decide +kernel
 
 set_option maxRecDepth 4096 in
-set_option maxHeartbeats 0 in
-private theorem block1500 : ∀ i : Fin 60, Step (1500+i.val) := by decide +kernel
+theorem block1500 : ∀ i : Fin 60, Step (1500+i.val) := by decide +kernel
 
 set_option maxRecDepth 4096 in
-set_option maxHeartbeats 0 in
-private theorem block1560 : ∀ i : Fin 60, Step (1560+i.val) := by decide +kernel
+theorem block1560 : ∀ i : Fin 60, Step (1560+i.val) := by decide +kernel
 
 set_option maxRecDepth 4096 in
-set_option maxHeartbeats 0 in
-private theorem block1620 : ∀ i : Fin 60, Step (1620+i.val) := by decide +kernel
+theorem block1620 : ∀ i : Fin 60, Step (1620+i.val) := by decide +kernel
 
 set_option maxRecDepth 4096 in
-set_option maxHeartbeats 0 in
-private theorem block1680 : ∀ i : Fin 60, Step (1680+i.val) := by decide +kernel
+theorem block1680 : ∀ i : Fin 60, Step (1680+i.val) := by decide +kernel
 
 set_option maxRecDepth 4096 in
-set_option maxHeartbeats 0 in
-private theorem block1740 : ∀ i : Fin 60, Step (1740+i.val) := by decide +kernel
+theorem block1740 : ∀ i : Fin 60, Step (1740+i.val) := by decide +kernel
 
 set_option maxRecDepth 4096 in
-set_option maxHeartbeats 0 in
-private theorem block1800 : ∀ i : Fin 60, Step (1800+i.val) := by decide +kernel
+theorem block1800 : ∀ i : Fin 60, Step (1800+i.val) := by decide +kernel
 
 set_option maxRecDepth 4096 in
-set_option maxHeartbeats 0 in
-private theorem block1860 : ∀ i : Fin 60, Step (1860+i.val) := by decide +kernel
+theorem block1860 : ∀ i : Fin 60, Step (1860+i.val) := by decide +kernel
 
 set_option maxRecDepth 4096 in
-set_option maxHeartbeats 0 in
-private theorem block1920 : ∀ i : Fin 60, Step (1920+i.val) := by decide +kernel
+theorem block1920 : ∀ i : Fin 60, Step (1920+i.val) := by decide +kernel
 
 set_option maxRecDepth 4096 in
-set_option maxHeartbeats 0 in
-private theorem block1980 : ∀ i : Fin 60, Step (1980+i.val) := by decide +kernel
+theorem block1980 : ∀ i : Fin 60, Step (1980+i.val) := by decide +kernel
 
 set_option maxRecDepth 4096 in
-set_option maxHeartbeats 0 in
-private theorem block2040 : ∀ i : Fin 60, Step (2040+i.val) := by decide +kernel
+theorem block2040 : ∀ i : Fin 60, Step (2040+i.val) := by decide +kernel
 
 set_option maxRecDepth 4096 in
-set_option maxHeartbeats 0 in
-private theorem block2100 : ∀ i : Fin 60, Step (2100+i.val) := by decide +kernel
+theorem block2100 : ∀ i : Fin 60, Step (2100+i.val) := by decide +kernel
 
 set_option maxRecDepth 4096 in
-set_option maxHeartbeats 0 in
-private theorem block2160 : ∀ i : Fin 60, Step (2160+i.val) := by decide +kernel
+theorem block2160 : ∀ i : Fin 60, Step (2160+i.val) := by decide +kernel
 
 set_option maxRecDepth 4096 in
-set_option maxHeartbeats 0 in
-private theorem block2220 : ∀ i : Fin 60, Step (2220+i.val) := by decide +kernel
+theorem block2220 : ∀ i : Fin 60, Step (2220+i.val) := by decide +kernel
 
 set_option maxRecDepth 4096 in
-set_option maxHeartbeats 0 in
-private theorem block2280 : ∀ i : Fin 60, Step (2280+i.val) := by decide +kernel
+theorem block2280 : ∀ i : Fin 60, Step (2280+i.val) := by decide +kernel
 
 set_option maxRecDepth 4096 in
-set_option maxHeartbeats 0 in
-private theorem block2340 : ∀ i : Fin 60, Step (2340+i.val) := by decide +kernel
+theorem block2340 : ∀ i : Fin 60, Step (2340+i.val) := by decide +kernel
 
 set_option maxRecDepth 4096 in
-set_option maxHeartbeats 0 in
-private theorem block2400 : ∀ i : Fin 60, Step (2400+i.val) := by decide +kernel
+theorem block2400 : ∀ i : Fin 60, Step (2400+i.val) := by decide +kernel
 
 set_option maxRecDepth 4096 in
-set_option maxHeartbeats 0 in
-private theorem block2460 : ∀ i : Fin 60, Step (2460+i.val) := by decide +kernel
+theorem block2460 : ∀ i : Fin 60, Step (2460+i.val) := by decide +kernel
 
 set_option maxRecDepth 4096 in
-set_option maxHeartbeats 0 in
-private theorem block2520 : ∀ i : Fin 60, Step (2520+i.val) := by decide +kernel
+theorem block2520 : ∀ i : Fin 60, Step (2520+i.val) := by decide +kernel
 
 set_option maxRecDepth 4096 in
-set_option maxHeartbeats 0 in
-private theorem block2580 : ∀ i : Fin 60, Step (2580+i.val) := by decide +kernel
+theorem block2580 : ∀ i : Fin 60, Step (2580+i.val) := by decide +kernel
 
 set_option maxRecDepth 4096 in
-set_option maxHeartbeats 0 in
-private theorem block2640 : ∀ i : Fin 60, Step (2640+i.val) := by decide +kernel
+theorem block2640 : ∀ i : Fin 60, Step (2640+i.val) := by decide +kernel
 
 set_option maxRecDepth 4096 in
-set_option maxHeartbeats 0 in
-private theorem block2700 : ∀ i : Fin 60, Step (2700+i.val) := by decide +kernel
+theorem block2700 : ∀ i : Fin 60, Step (2700+i.val) := by decide +kernel
 
 set_option maxRecDepth 4096 in
-set_option maxHeartbeats 0 in
-private theorem block2760 : ∀ i : Fin 60, Step (2760+i.val) := by decide +kernel
+theorem block2760 : ∀ i : Fin 60, Step (2760+i.val) := by decide +kernel
 
 set_option maxRecDepth 4096 in
-set_option maxHeartbeats 0 in
-private theorem block2820 : ∀ i : Fin 60, Step (2820+i.val) := by decide +kernel
+theorem block2820 : ∀ i : Fin 60, Step (2820+i.val) := by decide +kernel
 
 set_option maxRecDepth 4096 in
-set_option maxHeartbeats 0 in
-private theorem block2880 : ∀ i : Fin 60, Step (2880+i.val) := by decide +kernel
+theorem block2880 : ∀ i : Fin 60, Step (2880+i.val) := by decide +kernel
 
 set_option maxRecDepth 4096 in
-set_option maxHeartbeats 0 in
-private theorem block2940 : ∀ i : Fin 60, Step (2940+i.val) := by decide +kernel
+theorem block2940 : ∀ i : Fin 60, Step (2940+i.val) := by decide +kernel
 
-private theorem steps (i : Fin 3000) : Step i.val := by
+theorem steps (i : Fin 3000) : Step i.val := by
   have h : ∀ j : Fin 3000, Step (0+j.val) :=
     (@joinBlocks 0 1500 1500
       (@joinBlocks 0 720 780
@@ -425,7 +375,7 @@ private theorem steps (i : Fin 3000) : Step i.val := by
                 block2940))))))
   simpa only [Nat.zero_add] using h i
 
-private theorem prime_count (i : ℕ) (hi : i ≤ 3000) :
+theorem prime_count (i : ℕ) (hi : i ≤ 3000) :
     Nat.count Nat.Prime (primeAt i) = i := by
   induction i with
   | zero => decide +kernel
@@ -439,7 +389,7 @@ private theorem prime_count (i : ℕ) (hi : i ≤ 3000) :
     rw [hadd, hgap, ih (by omega)] at h
     exact h
 
-private theorem from_powers {p q n : ℕ} (hn : 0 < n) (hp : q^n < p^(n+1)) :
+theorem from_powers {p q n : ℕ} (hn : 0 < n) (hp : q^n < p^(n+1)) :
     (q : ℝ) < (p : ℝ)^(1 + 1/(n : ℝ)) := by
   apply lt_of_pow_lt_pow_left₀ n (Real.rpow_nonneg (Nat.cast_nonneg p) _)
   rw [← Real.rpow_mul_natCast (Nat.cast_nonneg p)]

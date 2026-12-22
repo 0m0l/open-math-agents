@@ -3,588 +3,412 @@ import Mathlib
 
 namespace OMA.P_mo_206296
 
-open scoped BigOperators
 open Filter Topology
 
-private abbrev R2 := Fin 2 → ℝ
+/-- positive part to the power k -/
+def G (k : ℕ) (t : ℝ) : ℝ := (max t 0) ^ k
 
-private def Uset : Set R2 :=
-  {p | p 0 ^ 2 + p 1 ^ 2 < 1 ∧ ¬ (0 ≤ p 0 ∧ p 1 = 0)}
+lemma G_cont (k : ℕ) : Continuous (G k) := (continuous_id.max continuous_const).pow k
 
-private noncomputable def rFun (p : R2) : ℝ :=
-  Real.sqrt (p 0 ^ 2 + p 1 ^ 2)
+lemma G_neg (k : ℕ) (hk : 1 ≤ k) (t : ℝ) (h : t ≤ 0) : G k t = 0 := by
+  have hk' : k ≠ 0 := by omega
+  simp [G, max_eq_right h, hk']
 
-private noncomputable def hFun (p : R2) : ℝ :=
-  Real.sqrt ((rFun p - p 0) / 2)
+lemma G_pos (k : ℕ) (t : ℝ) (h : 0 ≤ t) : G k t = t ^ k := by
+  simp [G, max_eq_left h]
 
-private def phiFun (p : R2) : ℝ :=
-  (1 - p 0 ^ 2 - p 1 ^ 2) ^ 3
+lemma G_deriv (k : ℕ) (hk : 1 ≤ k) (t : ℝ) :
+    HasDerivAt (G (k + 1)) ((k + 1 : ℝ) * G k t) t := by
+  rcases lt_trichotomy t 0 with h | h | h
+  · have h1 : G (k + 1) =ᶠ[𝓝 t] fun _ => (0 : ℝ) := by
+      filter_upwards [Iio_mem_nhds h] with s hs
+      exact G_neg (k + 1) (by omega) s (le_of_lt hs)
+    rw [G_neg k hk t h.le, mul_zero]
+    exact (hasDerivAt_const t (0 : ℝ)).congr_of_eventuallyEq h1
+  · subst h
+    rw [hasDerivAt_iff_tendsto_slope_zero, G_neg k hk 0 le_rfl, mul_zero]
+    have hc : Tendsto (G k) (𝓝[≠] 0) (𝓝 0) := by
+      have h2 := (G_cont k).tendsto 0
+      rw [G_neg k hk 0 le_rfl] at h2
+      exact h2.mono_left nhdsWithin_le_nhds
+    refine hc.congr' ?_
+    filter_upwards [self_mem_nhdsWithin] with s hs
+    have hs' : s ≠ 0 := hs
+    rw [zero_add, G_neg (k + 1) (by omega) 0 le_rfl, sub_zero, smul_eq_mul]
+    rcases le_or_gt s 0 with h | h
+    · rw [G_neg k hk s h, G_neg (k + 1) (by omega) s h, mul_zero]
+    · rw [G_pos k s h.le, G_pos (k + 1) s h.le, pow_succ]
+      field_simp
+  · have h1 : G (k + 1) =ᶠ[𝓝 t] fun s => s ^ (k + 1) := by
+      filter_upwards [Ioi_mem_nhds h] with s hs
+      exact G_pos (k + 1) s (le_of_lt hs)
+    rw [G_pos k t h.le]
+    have h2 := (hasDerivAt_pow (k + 1) t).congr_of_eventuallyEq h1
+    exact h2.congr_deriv (by push_cast; simp)
 
-private noncomputable def uFun (p : R2) : ℝ :=
-  phiFun p * hFun p
+/-- the factor in the first coordinate and its two derivatives -/
+def A (t : ℝ) : ℝ := 4 * G 3 t - 7 * G 4 t + 3 * G 5 t
+def A1 (t : ℝ) : ℝ := 12 * G 2 t - 28 * G 3 t + 15 * G 4 t
+def A2 (t : ℝ) : ℝ := 24 * G 1 t - 84 * G 2 t + 60 * G 3 t
 
-private noncomputable def LFun (p : R2) : ℝ :=
-  6 * (1 - p 0 ^ 2 - p 1 ^ 2) * (7 * (p 0 ^ 2 + p 1 ^ 2) - 3) * hFun p
+lemma hA (t : ℝ) : HasDerivAt A (A1 t) t := by
+  have h3 := G_deriv 2 (by norm_num) t
+  have h4 := G_deriv 3 (by norm_num) t
+  have h5 := G_deriv 4 (by norm_num) t
+  have h := ((h3.const_mul 4).sub (h4.const_mul 7)).add (h5.const_mul 3)
+  exact h.congr_deriv (by simp only [A1]; push_cast; ring)
 
-private noncomputable def uxFun (p : R2) : ℝ :=
-  -6 * p 0 * (1 - p 0 ^ 2 - p 1 ^ 2) ^ 2 * hFun p +
-    phiFun p * (-hFun p / (2 * rFun p))
+lemma hA1 (t : ℝ) : HasDerivAt A1 (A2 t) t := by
+  have h3 := G_deriv 1 (by norm_num) t
+  have h4 := G_deriv 2 (by norm_num) t
+  have h5 := G_deriv 3 (by norm_num) t
+  have h := ((h3.const_mul 12).sub (h4.const_mul 28)).add (h5.const_mul 15)
+  exact h.congr_deriv (by simp only [A2]; push_cast; ring)
 
-private noncomputable def uyFun (p : R2) : ℝ :=
-  -6 * p 1 * (1 - p 0 ^ 2 - p 1 ^ 2) ^ 2 * hFun p +
-    phiFun p * (p 1 / (4 * rFun p * hFun p))
+lemma A2_cont : Continuous A2 :=
+  ((continuous_const.mul (G_cont 1)).sub (continuous_const.mul (G_cont 2))).add
+    (continuous_const.mul (G_cont 3))
 
-private lemma sq_pos_of_mem_U {p : R2} (hp : p ∈ Uset) : 0 < p 0 ^ 2 + p 1 ^ 2 := by
-  by_contra h
-  push Not at h
-  have h0 : p 0 = 0 := by nlinarith [sq_nonneg (p 0), sq_nonneg (p 1)]
-  have h1 : p 1 = 0 := by nlinarith [sq_nonneg (p 0), sq_nonneg (p 1)]
-  exact hp.2 ⟨by linarith, h1⟩
+/-- the factor in the second coordinate and its two derivatives -/
+def C (y : ℝ) : ℝ := y - 2 * y ^ 3 + y ^ 4
+def C1 (y : ℝ) : ℝ := 1 - 6 * y ^ 2 + 4 * y ^ 3
+def C2 (y : ℝ) : ℝ := -12 * y + 12 * y ^ 2
 
-private lemma rFun_pos_of_mem_U {p : R2} (hp : p ∈ Uset) : 0 < rFun p :=
-  Real.sqrt_pos.mpr (sq_pos_of_mem_U hp)
+lemma hC (y : ℝ) : HasDerivAt C (C1 y) y := by
+  have h := ((hasDerivAt_id y).sub ((hasDerivAt_pow 3 y).const_mul 2)).add (hasDerivAt_pow 4 y)
+  exact h.congr_deriv (by simp only [C1]; push_cast; ring)
 
-private lemma rFun_sq (p : R2) : rFun p ^ 2 = p 0 ^ 2 + p 1 ^ 2 :=
-  Real.sq_sqrt (by positivity)
+lemma hC1 (y : ℝ) : HasDerivAt C1 (C2 y) y := by
+  have h := ((hasDerivAt_const y (1 : ℝ)).sub ((hasDerivAt_pow 2 y).const_mul 6)).add
+    ((hasDerivAt_pow 3 y).const_mul 4)
+  exact h.congr_deriv (by simp only [C2]; push_cast; ring)
 
-private lemma r_sub_x_pos_of_mem_U {p : R2} (hp : p ∈ Uset) : 0 < rFun p - p 0 := by
-  have hr : 0 < rFun p := rFun_pos_of_mem_U hp
-  have hrsq : rFun p ^ 2 = p 0 ^ 2 + p 1 ^ 2 := rFun_sq p
-  by_cases hy : p 1 = 0
-  · have hx : p 0 < 0 := by
-      by_contra hge
-      push Not at hge
-      exact hp.2 ⟨hge, hy⟩
-    linarith
-  · have hy2 : 0 < p 1 ^ 2 := sq_pos_of_ne_zero hy
-    nlinarith
+lemma C2_cont : Continuous C2 := by
+  unfold C2
+  fun_prop
 
-private lemma hFun_pos_of_mem_U {p : R2} (hp : p ∈ Uset) : 0 < hFun p :=
-  Real.sqrt_pos.mpr (by linarith [r_sub_x_pos_of_mem_U hp])
+/-- the zero function -/
+def Z (_ : ℝ) : ℝ := 0
 
-private lemma hFun_sq_of_mem_U {p : R2} (hp : p ∈ Uset) :
-    hFun p ^ 2 = (rFun p - p 0) / 2 :=
-  Real.sq_sqrt (by linarith [r_sub_x_pos_of_mem_U hp])
+lemma hZ (t : ℝ) : HasDerivAt Z (Z t) t := hasDerivAt_const t (0 : ℝ)
 
-private lemma isOpen_Uset : IsOpen Uset := by
-  have h1 : IsOpen {p : R2 | p 0 ^ 2 + p 1 ^ 2 < 1} :=
-    isOpen_lt (by fun_prop) continuous_const
-  have h2 : IsClosed {p : R2 | 0 ≤ p 0 ∧ p 1 = 0} :=
-    (isClosed_le continuous_const (continuous_apply 0)).inter
-      (isClosed_eq (continuous_apply 1) continuous_const)
-  exact h1.inter h2.isOpen_compl
+lemma Z_cont : Continuous Z := continuous_const
 
-private lemma isBounded_Uset : Bornology.IsBounded Uset := by
-  refine (Metric.isBounded_ball (x := (0 : R2)) (r := 2)).subset ?_
-  intro p hp
-  rw [Metric.mem_ball, dist_zero_right, pi_norm_lt_iff (by norm_num)]
+/-- a product of functions of the two coordinates -/
+def V (a c : ℝ → ℝ) (q : Fin 2 → ℝ) : ℝ := a (q 0) * c (q 1)
+
+lemma V_fderiv (a a1 c c1 : ℝ → ℝ) (ha : ∀ t, HasDerivAt a (a1 t) t)
+    (hc : ∀ t, HasDerivAt c (c1 t) t) (q : Fin 2 → ℝ) :
+    HasFDerivAt (V a c)
+      ((a1 (q 0) * c (q 1)) • (ContinuousLinearMap.proj 0 : (Fin 2 → ℝ) →L[ℝ] ℝ) +
+        (a (q 0) * c1 (q 1)) • (ContinuousLinearMap.proj 1 : (Fin 2 → ℝ) →L[ℝ] ℝ)) q := by
+  have h0 : HasFDerivAt (fun q : Fin 2 → ℝ => a (q 0))
+      (a1 (q 0) • (ContinuousLinearMap.proj 0 : (Fin 2 → ℝ) →L[ℝ] ℝ)) q :=
+    (ha (q 0)).comp_hasFDerivAt q (hasFDerivAt_apply 0 q)
+  have h1 : HasFDerivAt (fun q : Fin 2 → ℝ => c (q 1))
+      (c1 (q 1) • (ContinuousLinearMap.proj 1 : (Fin 2 → ℝ) →L[ℝ] ℝ)) q :=
+    (hc (q 1)).comp_hasFDerivAt q (hasFDerivAt_apply 1 q)
+  have h := h0.mul h1
+  refine h.congr_fderiv ?_
+  ext v
+  simp
+  ring
+
+lemma V_d0 (a a1 c c1 : ℝ → ℝ) (ha : ∀ t, HasDerivAt a (a1 t) t)
+    (hc : ∀ t, HasDerivAt c (c1 t) t) (q : Fin 2 → ℝ) :
+    fderiv ℝ (V a c) q (Pi.single 0 (1 : ℝ)) = a1 (q 0) * c (q 1) := by
+  rw [(V_fderiv a a1 c c1 ha hc q).fderiv]
+  simp
+
+lemma V_d1 (a a1 c c1 : ℝ → ℝ) (ha : ∀ t, HasDerivAt a (a1 t) t)
+    (hc : ∀ t, HasDerivAt c (c1 t) t) (q : Fin 2 → ℝ) :
+    fderiv ℝ (V a c) q (Pi.single 1 (1 : ℝ)) = a (q 0) * c1 (q 1) := by
+  rw [(V_fderiv a a1 c c1 ha hc q).fderiv]
+  simp
+
+lemma lap_V (a a1 a2 c c1 c2 : ℝ → ℝ) (ha : ∀ t, HasDerivAt a (a1 t) t)
+    (ha1 : ∀ t, HasDerivAt a1 (a2 t) t) (hc : ∀ t, HasDerivAt c (c1 t) t)
+    (hc1 : ∀ t, HasDerivAt c1 (c2 t) t) (p : Fin 2 → ℝ) :
+    ∑ i : Fin 2, (fderiv ℝ (fun y : Fin 2 → ℝ => (fderiv ℝ (V a c) y) (Pi.single i (1 : ℝ))) p)
+      (Pi.single i (1 : ℝ)) = a2 (p 0) * c (p 1) + a (p 0) * c2 (p 1) := by
+  rw [Fin.sum_univ_two]
+  have e0 : (fun y : Fin 2 → ℝ => (fderiv ℝ (V a c) y) (Pi.single 0 (1 : ℝ))) = V a1 c :=
+    funext fun y => V_d0 a a1 c c1 ha hc y
+  have e1 : (fun y : Fin 2 → ℝ => (fderiv ℝ (V a c) y) (Pi.single 1 (1 : ℝ))) = V a c1 :=
+    funext fun y => V_d1 a a1 c c1 ha hc y
+  rw [e0, e1, V_d0 a1 a2 c c1 ha1 hc p, V_d1 a a1 c1 c2 ha hc1 p]
+
+lemma lap_congr (u v : (Fin 2 → ℝ) → ℝ) (p : Fin 2 → ℝ) (h : u =ᶠ[𝓝 p] v) :
+    ∑ i : Fin 2, (fderiv ℝ (fun y : Fin 2 → ℝ => (fderiv ℝ u y) (Pi.single i (1 : ℝ))) p)
+      (Pi.single i (1 : ℝ)) =
+    ∑ i : Fin 2, (fderiv ℝ (fun y : Fin 2 → ℝ => (fderiv ℝ v y) (Pi.single i (1 : ℝ))) p)
+      (Pi.single i (1 : ℝ)) := by
+  refine Finset.sum_congr rfl fun i _ => ?_
+  have h2 : (fun y : Fin 2 → ℝ => (fderiv ℝ u y) (Pi.single i (1 : ℝ))) =ᶠ[𝓝 p]
+      (fun y : Fin 2 → ℝ => (fderiv ℝ v y) (Pi.single i (1 : ℝ))) :=
+    h.fderiv.mono (fun y hy => by simp only; rw [hy])
+  rw [h2.fderiv_eq]
+
+lemma cd2 (a a1 a2 : ℝ → ℝ) (ha : ∀ t, HasDerivAt a (a1 t) t)
+    (ha1 : ∀ t, HasDerivAt a1 (a2 t) t) (h2 : Continuous a2) : ContDiff ℝ 2 a := by
+  have e1 : deriv a = a1 := funext fun t => (ha t).deriv
+  have e2 : deriv a1 = a2 := funext fun t => (ha1 t).deriv
+  rw [show (2 : WithTop ℕ∞) = 1 + 1 by norm_num, contDiff_succ_iff_deriv]
+  refine ⟨fun t => (ha t).differentiableAt, by simp, ?_⟩
+  rw [e1, contDiff_one_iff_deriv, e2]
+  exact ⟨fun t => (ha1 t).differentiableAt, h2⟩
+
+lemma V_contDiff (a a1 a2 c c1 c2 : ℝ → ℝ) (ha : ∀ t, HasDerivAt a (a1 t) t)
+    (ha1 : ∀ t, HasDerivAt a1 (a2 t) t) (h2 : Continuous a2) (hc : ∀ t, HasDerivAt c (c1 t) t)
+    (hc1 : ∀ t, HasDerivAt c1 (c2 t) t) (h2c : Continuous c2) : ContDiff ℝ 2 (V a c) :=
+  ((cd2 a a1 a2 ha ha1 h2).comp (contDiff_apply ℝ ℝ 0)).mul
+    ((cd2 c c1 c2 hc hc1 h2c).comp (contDiff_apply ℝ ℝ 1))
+
+/-- the slit square -/
+def U : Set (Fin 2 → ℝ) :=
+  {p | (-1 < p 0 ∧ p 0 < 1) ∧ (-1 < p 1 ∧ p 1 < 1) ∧ ¬ (p 1 = 0 ∧ 0 ≤ p 0)}
+
+/-- the counterexample function -/
+def u (p : Fin 2 → ℝ) : ℝ := A (p 0) * C (max (p 1) 0)
+
+/-- its Laplacian, extended continuously -/
+def L (p : Fin 2 → ℝ) : ℝ := A2 (p 0) * C (max (p 1) 0) + A (p 0) * C2 (max (p 1) 0)
+
+lemma rep_pos (p : Fin 2 → ℝ) (h : 0 < p 1) : u =ᶠ[𝓝 p] V A C := by
+  have h1 : {q : Fin 2 → ℝ | 0 < q 1} ∈ 𝓝 p :=
+    (isOpen_lt continuous_const (continuous_apply 1)).mem_nhds h
+  filter_upwards [h1] with q hq
+  have hq' : (0 : ℝ) < q 1 := hq
+  simp [u, V, max_eq_left hq'.le]
+
+lemma rep_neg (p : Fin 2 → ℝ) (h : p 1 < 0) : u =ᶠ[𝓝 p] V A Z := by
+  have h1 : {q : Fin 2 → ℝ | q 1 < 0} ∈ 𝓝 p :=
+    (isOpen_lt (continuous_apply 1) continuous_const).mem_nhds h
+  filter_upwards [h1] with q hq
+  have hq' : q 1 < 0 := hq
+  simp [u, V, Z, C, max_eq_right hq'.le]
+
+lemma A_neg (t : ℝ) (h : t ≤ 0) : A t = 0 := by
+  simp [A, G_neg 3 (by norm_num) t h, G_neg 4 (by norm_num) t h, G_neg 5 (by norm_num) t h]
+
+lemma A2_neg (t : ℝ) (h : t ≤ 0) : A2 t = 0 := by
+  simp [A2, G_neg 1 (by norm_num) t h, G_neg 2 (by norm_num) t h, G_neg 3 (by norm_num) t h]
+
+lemma rep_left (p : Fin 2 → ℝ) (h : p 0 < 0) : u =ᶠ[𝓝 p] V Z C := by
+  have h1 : {q : Fin 2 → ℝ | q 0 < 0} ∈ 𝓝 p :=
+    (isOpen_lt (continuous_apply 0) continuous_const).mem_nhds h
+  filter_upwards [h1] with q hq
+  have hq' : q 0 < 0 := hq
+  simp [u, V, Z, A_neg (q 0) hq'.le]
+
+lemma A_cont : Continuous A := continuous_iff_continuousAt.2 fun t => (hA t).continuousAt
+
+lemma C_cont : Continuous C := by
+  unfold C
+  fun_prop
+
+lemma C1_cont : Continuous C1 := by
+  unfold C1
+  fun_prop
+
+lemma max_cont : Continuous (fun p : Fin 2 → ℝ => max (p 1) 0) :=
+  (continuous_apply 1).max continuous_const
+
+lemma u_cont : Continuous u :=
+  (A_cont.comp (continuous_apply 0)).mul (C_cont.comp max_cont)
+
+lemma L_cont : Continuous L :=
+  ((A2_cont.comp (continuous_apply 0)).mul (C_cont.comp max_cont)).add
+    ((A_cont.comp (continuous_apply 0)).mul (C2_cont.comp max_cont))
+
+lemma U_open : IsOpen U :=
+  ((isOpen_lt continuous_const (continuous_apply 0)).and
+    (isOpen_lt (continuous_apply 0) continuous_const)).and
+  (((isOpen_lt continuous_const (continuous_apply 1)).and
+    (isOpen_lt (continuous_apply 1) continuous_const)).and
+  ((isClosed_eq (continuous_apply 1) continuous_const).and
+    (isClosed_le continuous_const (continuous_apply 0))).not)
+
+lemma U_bdd : Bornology.IsBounded U := by
+  refine (Metric.isBounded_closedBall (x := (0 : Fin 2 → ℝ)) (r := 1)).subset (fun p hp => ?_)
+  rw [mem_closedBall_zero_iff, pi_norm_le_iff_of_nonneg zero_le_one]
+  obtain ⟨⟨h1, h2⟩, ⟨h3, h4⟩, _⟩ := hp
   intro i
+  rw [Real.norm_eq_abs, abs_le]
   fin_cases i
-  · change |p 0| < 2
-    rw [abs_lt]
-    constructor <;> nlinarith [hp.1, sq_nonneg (p 1)]
-  · change |p 1| < 2
-    rw [abs_lt]
-    constructor <;> nlinarith [hp.1, sq_nonneg (p 0)]
+  · exact ⟨h1.le, h2.le⟩
+  · exact ⟨h3.le, h4.le⟩
 
-private lemma convex_disk : Convex ℝ {p : R2 | p 0 ^ 2 + p 1 ^ 2 < 1} := by
-  intro p hp q hq a b ha hb hab
-  simp only [Set.mem_ofPred_eq, Pi.add_apply, Pi.smul_apply, smul_eq_mul] at hp hq ⊢
-  have hid : (a * p 0 + b * q 0) ^ 2 + (a * p 1 + b * q 1) ^ 2 =
-      a * (p 0 ^ 2 + p 1 ^ 2) + b * (q 0 ^ 2 + q 1 ^ 2) -
-        a * b * ((p 0 - q 0) ^ 2 + (p 1 - q 1) ^ 2) := by
-    have hb' : b = 1 - a := by linarith
-    subst hb'
-    ring
-  rw [hid]
-  have h1 : a * (p 0 ^ 2 + p 1 ^ 2) + b * (q 0 ^ 2 + q 1 ^ 2) < 1 := by
-    rcases eq_or_lt_of_le ha with rfl | ha'
-    · simp at hab; subst hab; linarith
-    · nlinarith
-  have h2 : 0 ≤ a * b * ((p 0 - q 0) ^ 2 + (p 1 - q 1) ^ 2) := by
-    positivity
-  linarith
+lemma U_preconn : IsPreconnected U := by
+  have hc : (![-1 / 2, 0] : Fin 2 → ℝ) ∈ U := by
+    refine ⟨⟨?_, ?_⟩, ⟨?_, ?_⟩, ?_⟩ <;> norm_num
+  have hstar : StarConvex ℝ (![-1 / 2, 0] : Fin 2 → ℝ) U := by
+    intro p hp a b ha hb hab
+    obtain ⟨⟨h1, h2⟩, ⟨h3, h4⟩, h5⟩ := hp
+    have e0 : (a • (![-1 / 2, 0] : Fin 2 → ℝ) + b • p) 0 = a * (-1 / 2) + b * p 0 := by simp
+    have e1 : (a • (![-1 / 2, 0] : Fin 2 → ℝ) + b • p) 1 = b * p 1 := by simp
+    rcases eq_or_lt_of_le hb with hb0 | hb0
+    · subst hb0
+      have ha1 : a = 1 := by linarith
+      subst ha1
+      refine ⟨⟨?_, ?_⟩, ⟨?_, ?_⟩, ?_⟩
+      · rw [e0]; norm_num
+      · rw [e0]; norm_num
+      · rw [e1]; norm_num
+      · rw [e1]; norm_num
+      · rw [e0, e1]; norm_num
+    · have m1 := mul_pos hb0 (by linarith : (0 : ℝ) < p 0 + 1)
+      have m2 := mul_pos hb0 (by linarith : (0 : ℝ) < 1 - p 0)
+      have m3 := mul_pos hb0 (by linarith : (0 : ℝ) < p 1 + 1)
+      have m4 := mul_pos hb0 (by linarith : (0 : ℝ) < 1 - p 1)
+      refine ⟨⟨?_, ?_⟩, ⟨?_, ?_⟩, ?_⟩
+      · rw [e0]; linarith
+      · rw [e0]; linarith
+      · rw [e1]; linarith
+      · rw [e1]; linarith
+      · rw [e0, e1]
+        rintro ⟨hy, hx⟩
+        have hp1 : p 1 = 0 := by
+          rcases mul_eq_zero.mp hy with h | h
+          · exact absurd h hb0.ne'
+          · exact h
+        have hp0 : p 0 < 0 := by
+          by_contra hh
+          exact h5 ⟨hp1, not_lt.mp hh⟩
+        have := mul_neg_of_pos_of_neg hb0 hp0
+        linarith
+  exact (hstar.isPathConnected hc).isConnected.isPreconnected
 
-private lemma isPreconnected_Uset : IsPreconnected Uset := by
-  let U1 : Set R2 := {p | p 0 ^ 2 + p 1 ^ 2 < 1 ∧ p 0 < 0}
-  let U2 : Set R2 := {p | p 0 ^ 2 + p 1 ^ 2 < 1 ∧ 0 < p 1}
-  let U3 : Set R2 := {p | p 0 ^ 2 + p 1 ^ 2 < 1 ∧ p 1 < 0}
-  have hEq : Uset = (U1 ∪ U2) ∪ U3 := by
-    ext p
-    simp only [Uset, U1, U2, U3, Set.mem_union, Set.mem_setOf_eq]
-    constructor
-    · rintro ⟨h1, h2⟩
-      by_cases hx : p 0 < 0
-      · exact Or.inl (Or.inl ⟨h1, hx⟩)
-      · push Not at hx
-        have hy : p 1 ≠ 0 := fun h => h2 ⟨hx, h⟩
-        rcases lt_or_gt_of_ne hy with hlt | hgt
-        · exact Or.inr ⟨h1, hlt⟩
-        · exact Or.inl (Or.inr ⟨h1, hgt⟩)
-    · rintro ((⟨h1, hx⟩ | ⟨h1, hy⟩) | ⟨h1, hy⟩)
-      · exact ⟨h1, fun ⟨hge, _⟩ => by linarith⟩
-      · exact ⟨h1, fun ⟨_, h0⟩ => by linarith⟩
-      · exact ⟨h1, fun ⟨_, h0⟩ => by linarith⟩
-  have hC1 : Convex ℝ U1 := by
-    refine convex_disk.inter (t := {p : R2 | p 0 < 0}) ?_
-    intro p hp q hq a b ha hb hab
-    change a * p 0 + b * q 0 < 0
-    change p 0 < 0 at hp
-    change q 0 < 0 at hq
-    rcases eq_or_lt_of_le ha with rfl | ha'
-    · simp at hab; subst hab; linarith
-    · nlinarith
-  have hC2 : Convex ℝ U2 := by
-    refine convex_disk.inter (t := {p : R2 | 0 < p 1}) ?_
-    intro p hp q hq a b ha hb hab
-    change 0 < a * p 1 + b * q 1
-    change 0 < p 1 at hp
-    change 0 < q 1 at hq
-    rcases eq_or_lt_of_le ha with rfl | ha'
-    · simp at hab; subst hab; linarith
-    · nlinarith
-  have hC3 : Convex ℝ U3 := by
-    refine convex_disk.inter (t := {p : R2 | p 1 < 0}) ?_
-    intro p hp q hq a b ha hb hab
-    change a * p 1 + b * q 1 < 0
-    change p 1 < 0 at hp
-    change q 1 < 0 at hq
-    rcases eq_or_lt_of_le ha with rfl | ha'
-    · simp at hab; subst hab; linarith
-    · nlinarith
-  rw [hEq]
-  have h12 : IsPreconnected (U1 ∪ U2) :=
-    hC1.isPreconnected.union ![-1 / 4, 1 / 4]
-      (by simp [U1]; norm_num) (by simp [U2]; norm_num) hC2.isPreconnected
-  exact h12.union ![-1 / 4, -1 / 4]
-    (Or.inl (by simp [U1]; norm_num)) (by simp [U3]; norm_num) hC3.isPreconnected
+lemma u_cd : ContDiffOn ℝ 2 u U := by
+  intro p hp
+  apply ContDiffAt.contDiffWithinAt
+  rcases lt_trichotomy (p 1) 0 with h | h | h
+  · exact (V_contDiff A A1 A2 Z Z Z hA hA1 A2_cont hZ hZ Z_cont).contDiffAt.congr_of_eventuallyEq
+      (rep_neg p h)
+  · have h0 : p 0 < 0 := by
+      by_contra hh
+      exact hp.2.2 ⟨h, not_lt.mp hh⟩
+    exact (V_contDiff Z Z Z C C1 C2 hZ hZ Z_cont hC hC1 C2_cont).contDiffAt.congr_of_eventuallyEq
+      (rep_left p h0)
+  · exact (V_contDiff A A1 A2 C C1 C2 hA hA1 A2_cont hC hC1 C2_cont).contDiffAt.congr_of_eventuallyEq
+      (rep_pos p h)
 
-private lemma continuous_uFun : Continuous uFun := by
-  unfold uFun phiFun hFun rFun
-  fun_prop
-
-private lemma continuous_LFun : Continuous LFun := by
-  unfold LFun hFun rFun
-  fun_prop
-
-private lemma zero_on_frontier {p : R2} (hp : p ∈ frontier Uset) :
-    uFun p = 0 ∧ LFun p = 0 := by
-  have hcl : p 0 ^ 2 + p 1 ^ 2 ≤ 1 := by
-    have hclosed : IsClosed {q : R2 | q 0 ^ 2 + q 1 ^ 2 ≤ 1} :=
-      isClosed_le (by fun_prop) continuous_const
-    have hsub : Uset ⊆ {q : R2 | q 0 ^ 2 + q 1 ^ 2 ≤ 1} := fun q hq => hq.1.le
-    exact (hclosed.closure_subset_iff.mpr hsub) hp.1
-  have hnotU : p ∉ Uset := by
-    rw [frontier, isOpen_Uset.interior_eq] at hp
-    exact hp.2
-  by_cases hlt : p 0 ^ 2 + p 1 ^ 2 < 1
-  · have hcond : 0 ≤ p 0 ∧ p 1 = 0 := by
-      by_contra h
-      exact hnotU ⟨hlt, h⟩
-    obtain ⟨hx, hy⟩ := hcond
-    have hh : hFun p = 0 := by
-      simp only [hFun, rFun, hy, sq, mul_zero, add_zero, Real.sqrt_mul_self hx, sub_self,
-        zero_div, Real.sqrt_zero]
-    simp [uFun, LFun, hh]
-  · have heq : p 0 ^ 2 + p 1 ^ 2 = 1 := le_antisymm hcl (not_lt.mp hlt)
-    have h1 : 1 - p 0 ^ 2 - p 1 ^ 2 = 0 := by linarith
-    simp [uFun, phiFun, LFun, h1]
-
-private lemma contDiffOn_uFun : ContDiffOn ℝ 2 uFun Uset := by
-  have hr : ContDiffOn ℝ 2 rFun Uset := by
-    have hsq : ContDiffOn ℝ 2 (fun p : R2 => p 0 ^ 2 + p 1 ^ 2) Uset := by fun_prop
-    exact hsq.sqrt (fun p hp => (sq_pos_of_mem_U hp).ne')
-  have hh : ContDiffOn ℝ 2 hFun Uset := by
-    have hsub : ContDiffOn ℝ 2 (fun p : R2 => (rFun p - p 0) / 2) Uset :=
-      (hr.sub (contDiff_apply ℝ ℝ 0).contDiffOn).div_const 2
-    exact hsub.sqrt (fun p hp => by linarith [r_sub_x_pos_of_mem_U hp])
-  have hphi : ContDiffOn ℝ 2 phiFun Uset := by
-    unfold phiFun; fun_prop
-  exact hphi.mul hh
-
-private lemma fderiv_single_eq_deriv {g : R2 → ℝ} {p : R2} (hg : DifferentiableAt ℝ g p)
-    (i : Fin 2) {v : ℝ} (hv : HasDerivAt (fun s : ℝ => g (p + s • Pi.single i 1)) v 0) :
-    (fderiv ℝ g p) (Pi.single i 1) = v := by
-  have hline : HasDerivAt (fun s : ℝ => p + s • Pi.single i (1 : ℝ)) (Pi.single i 1) 0 := by
-    simpa using ((hasDerivAt_id (0 : ℝ)).smul_const (Pi.single i (1 : ℝ))).const_add p
-  have hcomp : HasDerivAt (fun s : ℝ => g (p + s • Pi.single i 1))
-      ((fderiv ℝ g p) (Pi.single i 1)) 0 := by
-    have hfg : HasFDerivAt g (fderiv ℝ g p) (p + (0 : ℝ) • Pi.single i 1) := by
-      simpa using hg.hasFDerivAt
-    exact hfg.comp_hasDerivAt 0 hline
-  exact hcomp.unique hv
-
-private lemma hasDerivAt_hFun_x {p : R2} (hp : p ∈ Uset) :
-    HasDerivAt (fun s : ℝ => hFun (p + s • Pi.single 0 1)) (-hFun p / (2 * rFun p)) 0 := by
-  have hrp := rFun_pos_of_mem_U hp
-  have hrsq := rFun_sq p
-  have hhp := hFun_pos_of_mem_U hp
-  have hhsq := hFun_sq_of_mem_U hp
-  have hsq_d : HasDerivAt (fun s : ℝ => (p 0 + s) ^ 2 + p 1 ^ 2) (2 * p 0) 0 := by
-    have h1 : HasDerivAt (fun s : ℝ => p 0 + s) 1 0 := by
-      simpa using (hasDerivAt_id (0 : ℝ)).const_add (p 0)
-    have h2 : HasDerivAt (fun s : ℝ => (p 0 + s) ^ 2) (2 * p 0) 0 := by
-      simpa using h1.fun_pow 2
-    simpa using h2.add_const (p 1 ^ 2)
-  have hr_d : HasDerivAt (fun s : ℝ => Real.sqrt ((p 0 + s) ^ 2 + p 1 ^ 2)) (p 0 / rFun p) 0 := by
-    have h := hsq_d.sqrt (by simpa using (sq_pos_of_mem_U hp).ne')
-    refine h.congr_deriv ?_
-    simp only [add_zero]
-    simp only [rFun] at hrp ⊢
-    field_simp [hrp.ne']
-  have hsub_d : HasDerivAt (fun s : ℝ => (Real.sqrt ((p 0 + s) ^ 2 + p 1 ^ 2) - (p 0 + s)) / 2)
-      ((p 0 / rFun p - 1) / 2) 0 := by
-    have h1 : HasDerivAt (fun s : ℝ => p 0 + s) 1 0 := by
-      simpa using (hasDerivAt_id (0 : ℝ)).const_add (p 0)
-    exact (hr_d.fun_sub h1).div_const 2
-  have hh_d := hsub_d.sqrt (by simpa [rFun] using (by linarith [r_sub_x_pos_of_mem_U hp] : (rFun p - p 0) / 2 ≠ 0))
-  have hfun : (fun s : ℝ => hFun (p + s • Pi.single 0 1)) =
-      fun s => Real.sqrt ((Real.sqrt ((p 0 + s) ^ 2 + p 1 ^ 2) - (p 0 + s)) / 2) := by
-    ext s; simp [hFun, rFun]
-  rw [hfun]
-  refine hh_d.congr_deriv ?_
-  simp only [add_zero]
-  simp only [hFun, rFun] at hhp hhsq hrp ⊢
-  field_simp [hrp.ne', hhp.ne']
-  nlinarith [hhsq]
-
-private lemma hasDerivAt_hFun_y {p : R2} (hp : p ∈ Uset) :
-    HasDerivAt (fun s : ℝ => hFun (p + s • Pi.single 1 1)) (p 1 / (4 * rFun p * hFun p)) 0 := by
-  have hrp := rFun_pos_of_mem_U hp
-  have hhp := hFun_pos_of_mem_U hp
-  have hsq_d : HasDerivAt (fun s : ℝ => p 0 ^ 2 + (p 1 + s) ^ 2) (2 * p 1) 0 := by
-    have h1 : HasDerivAt (fun s : ℝ => p 1 + s) 1 0 := by
-      simpa using (hasDerivAt_id (0 : ℝ)).const_add (p 1)
-    have h2 : HasDerivAt (fun s : ℝ => (p 1 + s) ^ 2) (2 * p 1) 0 := by
-      simpa using h1.fun_pow 2
-    simpa using h2.const_add (p 0 ^ 2)
-  have hr_d : HasDerivAt (fun s : ℝ => Real.sqrt (p 0 ^ 2 + (p 1 + s) ^ 2)) (p 1 / rFun p) 0 := by
-    have h := hsq_d.sqrt (by simpa using (sq_pos_of_mem_U hp).ne')
-    refine h.congr_deriv ?_
-    simp only [add_zero]
-    simp only [rFun] at hrp ⊢
-    field_simp [hrp.ne']
-  have hsub_d : HasDerivAt (fun s : ℝ => (Real.sqrt (p 0 ^ 2 + (p 1 + s) ^ 2) - p 0) / 2)
-      ((p 1 / rFun p) / 2) 0 := by
-    exact (hr_d.sub_const (p 0)).div_const 2
-  have hh_d := hsub_d.sqrt (by simpa [rFun] using (by linarith [r_sub_x_pos_of_mem_U hp] : (rFun p - p 0) / 2 ≠ 0))
-  have hfun : (fun s : ℝ => hFun (p + s • Pi.single 1 1)) =
-      fun s => Real.sqrt ((Real.sqrt (p 0 ^ 2 + (p 1 + s) ^ 2) - p 0) / 2) := by
-    ext s; simp [hFun, rFun]
-  rw [hfun]
-  refine hh_d.congr_deriv ?_
-  simp only [add_zero]
-  simp only [hFun, rFun] at hhp hrp ⊢
-  field_simp [hrp.ne', hhp.ne']
-  ring
-
-private lemma fderiv_uFun_0 {p : R2} (hp : p ∈ Uset) :
-    (fderiv ℝ uFun p) (Pi.single 0 1) = uxFun p := by
-  have hdiff : DifferentiableAt ℝ uFun p :=
-    (contDiffOn_uFun.differentiableOn (by norm_num)).differentiableAt (isOpen_Uset.mem_nhds hp)
-  apply fderiv_single_eq_deriv hdiff 0
-  have hphi_d : HasDerivAt (fun s : ℝ => phiFun (p + s • Pi.single 0 1))
-      (-6 * p 0 * (1 - p 0 ^ 2 - p 1 ^ 2) ^ 2) 0 := by
-    have hfun : (fun s : ℝ => phiFun (p + s • Pi.single 0 1)) =
-        fun s => (1 - (p 0 + s) ^ 2 - p 1 ^ 2) ^ 3 := by
-      ext s; simp [phiFun]
-    rw [hfun]
-    have h1 : HasDerivAt (fun s : ℝ => 1 - (p 0 + s) ^ 2 - p 1 ^ 2) (-2 * p 0) 0 := by
-      have ha : HasDerivAt (fun s : ℝ => p 0 + s) 1 0 := by
-        simpa using (hasDerivAt_id (0 : ℝ)).const_add (p 0)
-      have hb : HasDerivAt (fun s : ℝ => (p 0 + s) ^ 2) (2 * p 0) 0 := by
-        simpa using ha.fun_pow 2
-      exact ((hb.const_sub 1).sub_const (p 1 ^ 2)).congr_deriv (by ring)
-    exact (h1.fun_pow 3).congr_deriv (by ring)
-  have hmul := hphi_d.fun_mul (hasDerivAt_hFun_x hp)
-  simpa [uFun, uxFun] using hmul
-
-private lemma fderiv_uFun_1 {p : R2} (hp : p ∈ Uset) :
-    (fderiv ℝ uFun p) (Pi.single 1 1) = uyFun p := by
-  have hdiff : DifferentiableAt ℝ uFun p :=
-    (contDiffOn_uFun.differentiableOn (by norm_num)).differentiableAt (isOpen_Uset.mem_nhds hp)
-  apply fderiv_single_eq_deriv hdiff 1
-  have hphi_d : HasDerivAt (fun s : ℝ => phiFun (p + s • Pi.single 1 1))
-      (-6 * p 1 * (1 - p 0 ^ 2 - p 1 ^ 2) ^ 2) 0 := by
-    have hfun : (fun s : ℝ => phiFun (p + s • Pi.single 1 1)) =
-        fun s => (1 - p 0 ^ 2 - (p 1 + s) ^ 2) ^ 3 := by
-      ext s; simp [phiFun]
-    rw [hfun]
-    have h1 : HasDerivAt (fun s : ℝ => 1 - p 0 ^ 2 - (p 1 + s) ^ 2) (-2 * p 1) 0 := by
-      have ha : HasDerivAt (fun s : ℝ => p 1 + s) 1 0 := by
-        simpa using (hasDerivAt_id (0 : ℝ)).const_add (p 1)
-      have hb : HasDerivAt (fun s : ℝ => (p 1 + s) ^ 2) (2 * p 1) 0 := by
-        simpa using ha.fun_pow 2
-      exact (hb.const_sub (1 - p 0 ^ 2)).congr_deriv (by ring)
-    exact (h1.fun_pow 3).congr_deriv (by ring)
-  have hmul := hphi_d.fun_mul (hasDerivAt_hFun_y hp)
-  simpa [uFun, uyFun] using hmul
-
-private lemma laplacian_eq_LFun {p : R2} (hp : p ∈ Uset) :
-    LFun p = ∑ i : Fin 2,
-      (fderiv ℝ (fun y : R2 => (fderiv ℝ uFun y) (Pi.single i (1 : ℝ))) p)
+lemma L_eq (p : Fin 2 → ℝ) (hp : p ∈ U) :
+    L p = ∑ i : Fin 2,
+      (fderiv ℝ (fun y : Fin 2 → ℝ => (fderiv ℝ u y) (Pi.single i (1 : ℝ))) p)
         (Pi.single i (1 : ℝ)) := by
-  have hrp := rFun_pos_of_mem_U hp
-  have hrsq := rFun_sq p
-  have hhp := hFun_pos_of_mem_U hp
-  have hhsq := hFun_sq_of_mem_U hp
-  have hr_contDiff : ContDiffOn ℝ 2 rFun Uset :=
-    (show ContDiffOn ℝ 2 (fun q : R2 => q 0 ^ 2 + q 1 ^ 2) Uset by fun_prop).sqrt
-      (fun q hq => (sq_pos_of_mem_U hq).ne')
-  have hh_contDiff : ContDiffOn ℝ 2 hFun Uset :=
-    ((hr_contDiff.sub (contDiff_apply ℝ ℝ 0).contDiffOn).div_const 2).sqrt
-      (fun q hq => by linarith [r_sub_x_pos_of_mem_U hq])
-  have hux_diff : DifferentiableAt ℝ uxFun p := by
-    have h1 : ContDiffOn ℝ 1 uxFun Uset := by
-      unfold uxFun phiFun
-      refine ContDiffOn.add ?_ ?_
-      · exact (by fun_prop : ContDiffOn ℝ 1 (fun q : R2 => -6 * q 0 * (1 - q 0 ^ 2 - q 1 ^ 2) ^ 2) Uset).mul
-          (hh_contDiff.of_le (by norm_num))
-      · refine (by fun_prop : ContDiffOn ℝ 1 (fun q : R2 => (1 - q 0 ^ 2 - q 1 ^ 2) ^ 3) Uset).mul ?_
-        exact (hh_contDiff.of_le (by norm_num)).neg.div
-          ((contDiffOn_const (c := (2 : ℝ))).mul (hr_contDiff.of_le (by norm_num)))
-          (fun q hq => by positivity [rFun_pos_of_mem_U hq])
-    exact (h1.differentiableOn (by norm_num)).differentiableAt (isOpen_Uset.mem_nhds hp)
-  have huy_diff : DifferentiableAt ℝ uyFun p := by
-    have h1 : ContDiffOn ℝ 1 uyFun Uset := by
-      unfold uyFun phiFun
-      refine ContDiffOn.add ?_ ?_
-      · exact (by fun_prop : ContDiffOn ℝ 1 (fun q : R2 => -6 * q 1 * (1 - q 0 ^ 2 - q 1 ^ 2) ^ 2) Uset).mul
-          (hh_contDiff.of_le (by norm_num))
-      · refine (by fun_prop : ContDiffOn ℝ 1 (fun q : R2 => (1 - q 0 ^ 2 - q 1 ^ 2) ^ 3) Uset).mul ?_
-        exact (contDiff_apply ℝ ℝ 1).contDiffOn.div
-          (((contDiffOn_const (c := (4 : ℝ))).mul (hr_contDiff.of_le (by norm_num))).mul
-            (hh_contDiff.of_le (by norm_num)))
-          (fun q hq => by positivity [rFun_pos_of_mem_U hq, hFun_pos_of_mem_U hq])
-    exact (h1.differentiableOn (by norm_num)).differentiableAt (isOpen_Uset.mem_nhds hp)
-  have heq0 : (fun y : R2 => (fderiv ℝ uFun y) (Pi.single 0 (1 : ℝ))) =ᶠ[nhds p] uxFun := by
-    filter_upwards [isOpen_Uset.mem_nhds hp] with q hq
-    exact fderiv_uFun_0 hq
-  have heq1 : (fun y : R2 => (fderiv ℝ uFun y) (Pi.single 1 (1 : ℝ))) =ᶠ[nhds p] uyFun := by
-    filter_upwards [isOpen_Uset.mem_nhds hp] with q hq
-    exact fderiv_uFun_1 hq
-  rw [Fin.sum_univ_two, heq0.fderiv_eq, heq1.fderiv_eq]
-  -- Compute ∂_0 uxFun p
-  have hrx : HasDerivAt (fun s : ℝ => rFun (p + s • Pi.single 0 1)) (p 0 / rFun p) 0 := by
-    have hfun : (fun s : ℝ => rFun (p + s • Pi.single 0 1)) =
-        fun s => Real.sqrt ((p 0 + s) ^ 2 + p 1 ^ 2) := by ext s; simp [rFun]
-    rw [hfun]
-    have hsq_d : HasDerivAt (fun s : ℝ => (p 0 + s) ^ 2 + p 1 ^ 2) (2 * p 0) 0 := by
-      have h1 : HasDerivAt (fun s : ℝ => p 0 + s) 1 0 := by
-        simpa using (hasDerivAt_id (0 : ℝ)).const_add (p 0)
-      simpa using (h1.pow 2).add_const (p 1 ^ 2)
-    have h := hsq_d.sqrt (by simpa using (sq_pos_of_mem_U hp).ne')
-    convert h using 1
-    simp only [rFun]; field_simp [hrp.ne']; ring
-  have hry : HasDerivAt (fun s : ℝ => rFun (p + s • Pi.single 1 1)) (p 1 / rFun p) 0 := by
-    have hfun : (fun s : ℝ => rFun (p + s • Pi.single 1 1)) =
-        fun s => Real.sqrt (p 0 ^ 2 + (p 1 + s) ^ 2) := by ext s; simp [rFun]
-    rw [hfun]
-    have hsq_d : HasDerivAt (fun s : ℝ => p 0 ^ 2 + (p 1 + s) ^ 2) (2 * p 1) 0 := by
-      have h1 : HasDerivAt (fun s : ℝ => p 1 + s) 1 0 := by
-        simpa using (hasDerivAt_id (0 : ℝ)).const_add (p 1)
-      simpa using (h1.pow 2).const_add (p 0 ^ 2)
-    have h := hsq_d.sqrt (by simpa using (sq_pos_of_mem_U hp).ne')
-    convert h using 1
-    simp only [rFun]; field_simp [hrp.ne']; ring
-  have hhhx := hasDerivAt_hFun_x hp
-  have hhhy := hasDerivAt_hFun_y hp
-  have hux_val : (fderiv ℝ uxFun p) (Pi.single 0 1) =
-      ((-6 * (1 - p 0 ^ 2 - p 1 ^ 2) ^ 2 + 24 * p 0 ^ 2 * (1 - p 0 ^ 2 - p 1 ^ 2)) * hFun p +
-        (-6 * p 0 * (1 - p 0 ^ 2 - p 1 ^ 2) ^ 2) * (-hFun p / (2 * rFun p))) +
-      ((-6 * p 0 * (1 - p 0 ^ 2 - p 1 ^ 2) ^ 2) * (-hFun p / (2 * rFun p)) +
-        phiFun p * (hFun p * (rFun p + 2 * p 0) / (4 * rFun p ^ 3))) := by
-    apply fderiv_single_eq_deriv hux_diff 0
-    have hx : HasDerivAt (fun s : ℝ => p 0 + s) 1 0 := by
-      simpa using (hasDerivAt_id (0 : ℝ)).const_add (p 0)
-    have h2 : HasDerivAt (fun s : ℝ => 1 - (p 0 + s) ^ 2 - p 1 ^ 2) (-2 * p 0) 0 := by
-      have hb : HasDerivAt (fun s : ℝ => (p 0 + s) ^ 2) (2 * p 0) 0 := by
-        simpa using hx.fun_pow 2
-      exact ((hb.const_sub 1).sub_const (p 1 ^ 2)).congr_deriv (by ring)
-    have hA : HasDerivAt (fun s : ℝ => -6 * (p 0 + s) * (1 - (p 0 + s) ^ 2 - p 1 ^ 2) ^ 2)
-        (-6 * (1 - p 0 ^ 2 - p 1 ^ 2) ^ 2 + 24 * p 0 ^ 2 * (1 - p 0 ^ 2 - p 1 ^ 2)) 0 := by
-      have h1 : HasDerivAt (fun s : ℝ => -6 * (p 0 + s)) (-6) 0 := by
-        simpa using hx.const_mul (-6)
-      exact (h1.fun_mul (h2.fun_pow 2)).congr_deriv (by ring)
-    have hphi_d : HasDerivAt (fun s : ℝ => phiFun (p + s • Pi.single 0 1))
-        (-6 * p 0 * (1 - p 0 ^ 2 - p 1 ^ 2) ^ 2) 0 := by
-      have hfun : (fun s : ℝ => phiFun (p + s • Pi.single 0 1)) =
-          fun s => (1 - (p 0 + s) ^ 2 - p 1 ^ 2) ^ 3 := by ext s; simp [phiFun]
-      rw [hfun]
-      exact (h2.fun_pow 3).congr_deriv (by ring)
-    have hq_d : HasDerivAt (fun s : ℝ => -hFun (p + s • Pi.single 0 1) / (2 * rFun (p + s • Pi.single 0 1)))
-        (hFun p * (rFun p + 2 * p 0) / (4 * rFun p ^ 3)) 0 := by
-      have hd := (hhhx.fun_neg).fun_div (hrx.const_mul 2) (by simp only [zero_smul, add_zero]; positivity)
-      refine hd.congr_deriv ?_
-      simp only [zero_smul, add_zero]
-      field_simp [hrp.ne']
-      ring
-    have htot := (hA.fun_mul hhhx).fun_add (hphi_d.fun_mul hq_d)
-    have hfun : (fun s : ℝ => uxFun (p + s • Pi.single 0 1)) =
-        fun s => -6 * (p 0 + s) * (1 - (p 0 + s) ^ 2 - p 1 ^ 2) ^ 2 * hFun (p + s • Pi.single 0 1) +
-          phiFun (p + s • Pi.single 0 1) * (-hFun (p + s • Pi.single 0 1) / (2 * rFun (p + s • Pi.single 0 1))) := by
-      ext s; simp [uxFun]
-    rw [hfun]
-    refine htot.congr_deriv ?_
-    simp only [zero_smul, add_zero]
-  have huy_val : (fderiv ℝ uyFun p) (Pi.single 1 1) =
-      ((-6 * (1 - p 0 ^ 2 - p 1 ^ 2) ^ 2 + 24 * p 1 ^ 2 * (1 - p 0 ^ 2 - p 1 ^ 2)) * hFun p +
-        (-6 * p 1 * (1 - p 0 ^ 2 - p 1 ^ 2) ^ 2) * (p 1 / (4 * rFun p * hFun p))) +
-      ((-6 * p 1 * (1 - p 0 ^ 2 - p 1 ^ 2) ^ 2) * (p 1 / (4 * rFun p * hFun p)) +
-        phiFun p * (-hFun p * (rFun p + 2 * p 0) / (4 * rFun p ^ 3))) := by
-    apply fderiv_single_eq_deriv huy_diff 1
-    have hy : HasDerivAt (fun s : ℝ => p 1 + s) 1 0 := by
-      simpa using (hasDerivAt_id (0 : ℝ)).const_add (p 1)
-    have h2 : HasDerivAt (fun s : ℝ => 1 - p 0 ^ 2 - (p 1 + s) ^ 2) (-2 * p 1) 0 := by
-      have hb : HasDerivAt (fun s : ℝ => (p 1 + s) ^ 2) (2 * p 1) 0 := by
-        simpa using hy.fun_pow 2
-      exact (hb.const_sub (1 - p 0 ^ 2)).congr_deriv (by ring)
-    have hA : HasDerivAt (fun s : ℝ => -6 * (p 1 + s) * (1 - p 0 ^ 2 - (p 1 + s) ^ 2) ^ 2)
-        (-6 * (1 - p 0 ^ 2 - p 1 ^ 2) ^ 2 + 24 * p 1 ^ 2 * (1 - p 0 ^ 2 - p 1 ^ 2)) 0 := by
-      have h1 : HasDerivAt (fun s : ℝ => -6 * (p 1 + s)) (-6) 0 := by
-        simpa using hy.const_mul (-6)
-      exact (h1.fun_mul (h2.fun_pow 2)).congr_deriv (by ring)
-    have hphi_d : HasDerivAt (fun s : ℝ => phiFun (p + s • Pi.single 1 1))
-        (-6 * p 1 * (1 - p 0 ^ 2 - p 1 ^ 2) ^ 2) 0 := by
-      have hfun : (fun s : ℝ => phiFun (p + s • Pi.single 1 1)) =
-          fun s => (1 - p 0 ^ 2 - (p 1 + s) ^ 2) ^ 3 := by ext s; simp [phiFun]
-      rw [hfun]
-      exact (h2.fun_pow 3).congr_deriv (by ring)
-    have hq_d : HasDerivAt (fun s : ℝ => (p 1 + s) / (4 * rFun (p + s • Pi.single 1 1) * hFun (p + s • Pi.single 1 1)))
-        (-hFun p * (rFun p + 2 * p 0) / (4 * rFun p ^ 3)) 0 := by
-      have hden : HasDerivAt (fun s : ℝ => 4 * rFun (p + s • Pi.single 1 1) * hFun (p + s • Pi.single 1 1))
-          (4 * (p 1 / rFun p) * hFun p + 4 * rFun p * (p 1 / (4 * rFun p * hFun p))) 0 := by
-        simpa using (hry.const_mul 4).fun_mul hhhy
-      have hd := hy.fun_div hden (by simp only [zero_smul, add_zero]; positivity)
-      refine hd.congr_deriv ?_
-      simp only [zero_smul, add_zero]
-      field_simp [hrp.ne', hhp.ne']
-      have hy2 : p 1 ^ 2 = rFun p ^ 2 - p 0 ^ 2 := by linarith [hrsq]
-      have hh4 : hFun p ^ 4 = ((rFun p - p 0) / 2) ^ 2 := by
-        rw [show (4 : ℕ) = 2 * 2 from rfl, pow_mul, hhsq]
-      rw [hh4, hhsq, hy2]
-      ring
-    have htot := (hA.fun_mul hhhy).fun_add (hphi_d.fun_mul hq_d)
-    have hfun : (fun s : ℝ => uyFun (p + s • Pi.single 1 1)) =
-        fun s => -6 * (p 1 + s) * (1 - p 0 ^ 2 - (p 1 + s) ^ 2) ^ 2 * hFun (p + s • Pi.single 1 1) +
-          phiFun (p + s • Pi.single 1 1) * ((p 1 + s) / (4 * rFun (p + s • Pi.single 1 1) * hFun (p + s • Pi.single 1 1))) := by
-      ext s; simp [uyFun]
-    rw [hfun]
-    refine htot.congr_deriv ?_
-    simp only [zero_smul, add_zero]
-  rw [hux_val, huy_val]
-  unfold LFun
-  field_simp [hrp.ne', hhp.ne']
-  have hy2 : p 1 ^ 2 = rFun p ^ 2 - p 0 ^ 2 := by linarith [hrsq]
-  rw [hhsq, hy2]
-  ring
+  rcases lt_trichotomy (p 1) 0 with h | h | h
+  · rw [lap_congr u _ p (rep_neg p h), lap_V A A1 A2 Z Z Z hA hA1 hZ hZ p]
+    simp [L, Z, max_eq_right h.le, C, C2]
+  · have h0 : p 0 < 0 := by
+      by_contra hh
+      exact hp.2.2 ⟨h, not_lt.mp hh⟩
+    rw [lap_congr u _ p (rep_left p h0), lap_V Z Z Z C C1 C2 hZ hZ hC hC1 p]
+    simp [L, Z, A_neg _ h0.le, A2_neg _ h0.le]
+  · rw [lap_congr u _ p (rep_pos p h), lap_V A A1 A2 C C1 C2 hA hA1 hC hC1 p]
+    simp [L, max_eq_left h.le]
+
+lemma A_one : A 1 = 0 := by
+  simp [A, G]
+  norm_num
+
+lemma A2_one : A2 1 = 0 := by
+  simp [A2, G]
+  norm_num
+
+lemma A_half : A (1 / 2) = 5 / 32 := by
+  have h : max (1 / 2 : ℝ) 0 = 1 / 2 := max_eq_left (by norm_num)
+  simp only [A, G, h]
+  norm_num
+
+lemma frontier_zero (p : Fin 2 → ℝ) (hp : p ∈ frontier U) : u p = 0 ∧ L p = 0 := by
+  have hcl : closure U ⊆ {p : Fin 2 → ℝ | (-1 ≤ p 0 ∧ p 0 ≤ 1) ∧ (-1 ≤ p 1 ∧ p 1 ≤ 1)} :=
+    closure_minimal (fun p hp => ⟨⟨hp.1.1.le, hp.1.2.le⟩, ⟨hp.2.1.1.le, hp.2.1.2.le⟩⟩)
+      (((isClosed_le continuous_const (continuous_apply 0)).and
+        (isClosed_le (continuous_apply 0) continuous_const)).and
+      ((isClosed_le continuous_const (continuous_apply 1)).and
+        (isClosed_le (continuous_apply 1) continuous_const)))
+  rw [frontier, U_open.interior_eq] at hp
+  have h1 := hcl hp.1
+  have h2 : p 0 = -1 ∨ p 0 = 1 ∨ p 1 = -1 ∨ p 1 = 1 ∨ (p 1 = 0 ∧ 0 ≤ p 0) := by
+    by_contra hcon
+    simp only [not_or] at hcon
+    exact hp.2 ⟨⟨lt_of_le_of_ne h1.1.1 (Ne.symm hcon.1), lt_of_le_of_ne h1.1.2 hcon.2.1⟩,
+      ⟨lt_of_le_of_ne h1.2.1 (Ne.symm hcon.2.2.1), lt_of_le_of_ne h1.2.2 hcon.2.2.2.1⟩,
+      hcon.2.2.2.2⟩
+  have m1 : max (-1 : ℝ) 0 = 0 := max_eq_right (by norm_num)
+  have m2 : max (1 : ℝ) 0 = 1 := max_eq_left (by norm_num)
+  rcases h2 with h | h | h | h | ⟨h, -⟩
+  · have hn : p 0 ≤ 0 := by rw [h]; norm_num
+    simp [u, L, A_neg _ hn, A2_neg _ hn]
+  · simp [u, L, h, A_one, A2_one]
+  · simp [u, L, h, C, C2]
+  · simp only [u, L, h, m2, C, C2]
+    norm_num
+  · simp [u, L, h, C, C2]
+
+lemma no_ext (D : (Fin 2 → ℝ) → ((Fin 2 → ℝ) →L[ℝ] ℝ)) (hD : ContinuousOn D (closure U))
+    (hDU : ∀ x ∈ U, D x = fderiv ℝ u x) : False := by
+  let γ : ℝ → Fin 2 → ℝ := fun s => ![1 / 2, s]
+  have g0 : ∀ s, γ s 0 = 1 / 2 := fun s => rfl
+  have g1 : ∀ s, γ s 1 = s := fun s => rfl
+  have hγ : Continuous γ := by
+    refine continuous_pi (fun i => ?_)
+    fin_cases i
+    · exact continuous_const
+    · exact continuous_id
+  have hmemU : ∀ s : ℝ, s ≠ 0 → -1 < s → s < 1 → γ s ∈ U := by
+    intro s h0 h1 h2
+    refine ⟨⟨?_, ?_⟩, ⟨?_, ?_⟩, ?_⟩
+    · rw [g0]; norm_num
+    · rw [g0]; norm_num
+    · rw [g1]; exact h1
+    · rw [g1]; exact h2
+    · rw [g1]; exact fun h => h0 h.1
+  have hev_pos : ∀ᶠ s in 𝓝[>] (0 : ℝ), γ s ∈ U := by
+    filter_upwards [Ioo_mem_nhdsGT (show (0 : ℝ) < 1 by norm_num)] with s hs
+    exact hmemU s hs.1.ne' (by linarith [hs.1]) hs.2
+  have hev_neg : ∀ᶠ s in 𝓝[<] (0 : ℝ), γ s ∈ U := by
+    filter_upwards [Ioo_mem_nhdsLT (show (-1 : ℝ) < 0 by norm_num)] with s hs
+    exact hmemU s hs.2.ne hs.1 (by linarith [hs.2])
+  have hz : γ 0 ∈ closure U :=
+    mem_closure_of_tendsto ((hγ.tendsto 0).mono_left nhdsWithin_le_nhds) hev_pos
+  have hDz := hD (γ 0) hz
+  have key : ∀ l : Filter ℝ, l ≤ 𝓝 0 → (∀ᶠ s in l, γ s ∈ U) →
+      Tendsto (fun s => D (γ s) (Pi.single 1 (1 : ℝ))) l
+        (𝓝 (D (γ 0) (Pi.single 1 (1 : ℝ)))) := by
+    intro l hl hev
+    have h1 : Tendsto γ l (𝓝[closure U] (γ 0)) :=
+      tendsto_nhdsWithin_iff.mpr ⟨(hγ.tendsto 0).mono_left hl,
+        hev.mono (fun s hs => subset_closure hs)⟩
+    have h2 : Tendsto (fun s => D (γ s)) l (𝓝 (D (γ 0))) := hDz.tendsto.comp h1
+    have h3 : Continuous (fun f : (Fin 2 → ℝ) →L[ℝ] ℝ => f (Pi.single 1 (1 : ℝ))) :=
+      continuous_id.clm_apply continuous_const
+    exact (h3.tendsto _).comp h2
+  have hp := key (𝓝[>] 0) nhdsWithin_le_nhds hev_pos
+  have hn := key (𝓝[<] 0) nhdsWithin_le_nhds hev_neg
+  have vp : ∀ᶠ s in 𝓝[>] (0 : ℝ), D (γ s) (Pi.single 1 (1 : ℝ)) = A (1 / 2) * C1 s := by
+    filter_upwards [hev_pos, self_mem_nhdsWithin] with s hs hs0
+    have hs0' : (0 : ℝ) < γ s 1 := hs0
+    rw [hDU _ hs, (rep_pos (γ s) hs0').fderiv_eq, V_d1 A A1 C C1 hA hC, g0, g1]
+  have vn : ∀ᶠ s in 𝓝[<] (0 : ℝ), D (γ s) (Pi.single 1 (1 : ℝ)) = 0 := by
+    filter_upwards [hev_neg, self_mem_nhdsWithin] with s hs hs0
+    have hs0' : γ s 1 < 0 := hs0
+    rw [hDU _ hs, (rep_neg (γ s) hs0').fderiv_eq, V_d1 A A1 Z Z hA hZ]
+    simp [Z]
+  have e1 : D (γ 0) (Pi.single 1 (1 : ℝ)) = 0 :=
+    tendsto_nhds_unique (hn.congr' vn) tendsto_const_nhds
+  have e2 : D (γ 0) (Pi.single 1 (1 : ℝ)) = A (1 / 2) * C1 0 :=
+    tendsto_nhds_unique (hp.congr' vp)
+      (((continuous_const.mul C1_cont).tendsto 0).mono_left nhdsWithin_le_nhds)
+  rw [e1, A_half] at e2
+  norm_num [C1] at e2
 
 end OMA.P_mo_206296
 
-open Filter Topology OMA.P_mo_206296 in
+open OMA.P_mo_206296 in
 theorem OMA.solution : type_of% @OMA.S_mo_206296.main := by
-  intro hall
-  obtain ⟨D, hD_cont, hD_eq⟩ :=
-    hall 2 Uset uFun LFun isPreconnected_Uset isOpen_Uset isBounded_Uset
-      continuous_uFun.continuousOn contDiffOn_uFun continuous_LFun.continuousOn
-      (fun p hp => laplacian_eq_LFun hp) (fun p hp => zero_on_frontier hp)
-  let seq : ℕ → Fin 2 → ℝ := fun k => ![-(1 / ((k : ℝ) + 2)), 0]
-  have hseq_mem : ∀ k : ℕ, seq k ∈ Uset := by
-    intro k
-    have hk : (2 : ℝ) ≤ (k : ℝ) + 2 := by linarith [Nat.cast_nonneg (α := ℝ) k]
-    have ht : 0 < 1 / ((k : ℝ) + 2) := by positivity
-    have ht1 : 1 / ((k : ℝ) + 2) ≤ 1 / 2 := by
-      rw [div_le_div_iff₀ (by positivity) (by norm_num)]
-      linarith
-    refine ⟨?_, ?_⟩
-    · simp only [seq, Matrix.cons_val_zero, Matrix.cons_val_one]
-      nlinarith
-    · simp only [seq, Matrix.cons_val_zero, Matrix.cons_val_one, not_and]
-      intro hle _
-      linarith
-  have hseq_tendsto : Tendsto seq atTop (𝓝 (0 : Fin 2 → ℝ)) := by
-    rw [tendsto_pi_nhds]
-    intro i
-    fin_cases i
-    · simp only [seq, Pi.zero_apply, Matrix.cons_val_zero]
-      have h0 : Tendsto (fun k : ℕ => (1 : ℝ) / ((k : ℝ) + 2)) atTop (𝓝 0) := by
-        have hc := (tendsto_one_div_add_atTop_nhds_zero_nat (𝕜 := ℝ)).comp (tendsto_add_atTop_nat 1)
-        refine hc.congr fun k => ?_
-        simp only [Function.comp_apply, Nat.cast_add, Nat.cast_one]
-        ring
-      simpa using h0.neg
-    · simp [seq]
-  have hzero_cl : (0 : Fin 2 → ℝ) ∈ closure Uset :=
-    mem_closure_of_tendsto hseq_tendsto (Eventually.of_forall hseq_mem)
-  have hD_tendsto : Tendsto (fun k : ℕ => (D (seq k)) (Pi.single 0 (1 : ℝ))) atTop
-      (𝓝 ((D 0) (Pi.single 0 (1 : ℝ)))) := by
-    have h1 : Tendsto (fun k : ℕ => D (seq k)) atTop (𝓝 (D 0)) :=
-      (hD_cont 0 hzero_cl).tendsto.comp
-        (tendsto_nhdsWithin_of_tendsto_nhds_of_eventually_within _ hseq_tendsto
-          (Eventually.of_forall fun k => subset_closure (hseq_mem k)))
-    exact ((ContinuousLinearMap.apply ℝ ℝ (Pi.single 0 (1 : ℝ))).continuous.tendsto (D 0)).comp h1
-  have hval : ∀ k : ℕ,
-      (D (seq k)) (Pi.single 0 (1 : ℝ)) ≤ 3 - (27 / 128 : ℝ) * Real.sqrt ((k : ℝ) + 2) := by
-    intro k
-    rw [hD_eq (seq k) (hseq_mem k), fderiv_uFun_0 (hseq_mem k)]
-    set t : ℝ := 1 / ((k : ℝ) + 2)
-    have ht_pos : 0 < t := by positivity
-    have ht_le : t ≤ 1 / 2 := by
-      simp only [t]
-      rw [div_le_div_iff₀ (by positivity) (by norm_num)]
-      linarith
-    have hr : rFun (seq k) = t := by
-      simp only [rFun, seq, Matrix.cons_val_zero, Matrix.cons_val_one,
-        neg_sq, zero_pow (by norm_num : 2 ≠ 0), add_zero]
-      exact Real.sqrt_sq ht_pos.le
-    have hh : hFun (seq k) = Real.sqrt t := by
-      simp only [hFun, hr, seq, Matrix.cons_val_zero]
-      congr 1; ring
-    have hrt_inv : Real.sqrt t / (2 * t) = Real.sqrt ((k : ℝ) + 2) / 2 := by
-      have h1 : Real.sqrt t = 1 / Real.sqrt ((k : ℝ) + 2) := by
-        simp only [t, Real.sqrt_div zero_le_one, Real.sqrt_one]
-      have h2 : Real.sqrt ((k : ℝ) + 2) ^ 2 = (k : ℝ) + 2 := Real.sq_sqrt (by positivity)
-      have hne : Real.sqrt ((k : ℝ) + 2) ≠ 0 := (Real.sqrt_pos.mpr (by positivity)).ne'
-      rw [h1]
-      simp only [t]
-      field_simp [hne]
-      linarith [h2]
-    have hux : uxFun (seq k) =
-        6 * t * (1 - t ^ 2) ^ 2 * Real.sqrt t -
-          (1 - t ^ 2) ^ 3 * (Real.sqrt ((k : ℝ) + 2) / 2) := by
-      simp only [uxFun, phiFun, hr, hh, seq, Matrix.cons_val_zero, Matrix.cons_val_one,
-        neg_sq, zero_pow (by norm_num : 2 ≠ 0), sub_zero]
-      rw [← hrt_inv]
-      ring
-    rw [hux]
-    have h1mt2 : 3 / 4 ≤ 1 - t ^ 2 := by nlinarith
-    have h1mt2_le : 1 - t ^ 2 ≤ 1 := by nlinarith
-    have hrt_le : Real.sqrt t ≤ 1 := by
-      rw [Real.sqrt_le_one]; linarith
-    have hterm1 : 6 * t * (1 - t ^ 2) ^ 2 * Real.sqrt t ≤ 3 := by
-      have ha : 0 ≤ (1 - t ^ 2) ^ 2 := sq_nonneg _
-      have hb : (1 - t ^ 2) ^ 2 ≤ 1 := by nlinarith
-      have hc : 0 ≤ 6 * t * (1 - t ^ 2) ^ 2 := by positivity
-      have hd : 6 * t * (1 - t ^ 2) ^ 2 ≤ 3 := by nlinarith
-      nlinarith [Real.sqrt_nonneg t]
-    have hterm2 : (27 / 64 : ℝ) ≤ (1 - t ^ 2) ^ 3 := by nlinarith
-    have hrt_nn : 0 ≤ Real.sqrt ((k : ℝ) + 2) := Real.sqrt_nonneg _
-    nlinarith
-  have hbdd := hD_tendsto.isBoundedUnder_ge
-  obtain ⟨M, hM⟩ := hbdd
-  rw [Filter.eventually_map, Filter.eventually_atTop] at hM
-  obtain ⟨N, hN⟩ := hM
-  let K : ℕ := max N (Nat.ceil ((max (3 - M) 0 * (128 / 27 : ℝ)) ^ 2) + 1)
-  have hK1 : M ≤ (D (seq K)) (Pi.single 0 (1 : ℝ)) := hN K (le_max_left _ _)
-  have hK2 := hval K
-  have hK_big : (max (3 - M) 0 * (128 / 27 : ℝ)) ^ 2 < (K : ℝ) + 2 := by
-    have h1 : (Nat.ceil ((max (3 - M) 0 * (128 / 27 : ℝ)) ^ 2) : ℝ) + 1 ≤ (K : ℝ) := by
-      exact_mod_cast le_max_right N _
-    have h2 := Nat.le_ceil ((max (3 - M) 0 * (128 / 27 : ℝ)) ^ 2)
-    linarith
-  have hsqrt_big : max (3 - M) 0 * (128 / 27 : ℝ) < Real.sqrt ((K : ℝ) + 2) := by
-    have hnn : 0 ≤ max (3 - M) 0 * (128 / 27 : ℝ) := by positivity
-    rw [← Real.sqrt_sq hnn]
-    exact Real.sqrt_lt_sqrt (sq_nonneg _) hK_big
-  have hmax : 3 - M ≤ max (3 - M) 0 := le_max_left _ _
-  nlinarith
+  intro H
+  obtain ⟨D, hD, hDU⟩ := H 2 U u L U_preconn U_open U_bdd u_cont.continuousOn u_cd
+    L_cont.continuousOn L_eq frontier_zero
+  exact no_ext D hD hDU

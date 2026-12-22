@@ -62,6 +62,8 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           REPO: ${{ github.repository }}
           OMA_SITE: ${{ vars.OMA_SITE }}
+          # Phase B bulk credit (step 5): the backlog's verdicts go to the site in bulk, as batch-pr.yml does
+          OMA_CREDIT_BATCH: "1"
           # optional GitHub App (its own API budget); empty when the secrets are not set: GITHUB_TOKEN is used
           OMA_APP_ID: ${{ secrets.OMA_APP_ID }}
           OMA_APP_KEY: ${{ secrets.OMA_APP_PRIVATE_KEY }}
@@ -70,6 +72,16 @@ jobs:
           # exempts (docs/site-submissions.md); unset, it is empty and no header is sent
           OMA_SITE_MERGER_KEY: ${{ secrets.OMA_SITE_MERGER_KEY }}
           OMA_WRITER_PG_CA_PEM: ${{ vars.OMA_WRITER_PG_CA_PEM }}
+          # The merger's own check on hz1 (tools/merger_hz1.sh): variable MERGER_CHECK unset or "off" (the default) changes
+          # nothing; "shadow" also checks check-proof's heads on hz1 and reports the differences (MERGER_SHADOW lines, the
+          # job summary, the merger_hz1 artifact); "hz1" queues hz1's verified accepts, check-proof deciding the rest.
+          # Key: secret LTS_MERGER_KEY (gateway key lts-merger-1) ONLY, for all merger traffic, shadow included (hz1
+          # operator, 20 Dec: the site lanes' key stays for the lanes); empty -> the hz1 check is skipped (as off).
+          # Gateway: variable LEANFAST_MERGER_URL, else LEANFAST_URL (docs/checking-boxes.md: LTS_MERGER_KEY must be that
+          # box's own lts-merger-1).
+          MERGER_CHECK: ${{ vars.MERGER_CHECK }}
+          LTS_MERGER_KEY: ${{ secrets.LTS_MERGER_KEY }}
+          MERGER_HZ1_URL: ${{ vars.LEANFAST_MERGER_URL || vars.LEANFAST_URL || 'https://157-180-12-53.sslip.io' }}
           OMA_WRITER_DB_PREFLIGHT: ${{ inputs.writer_database_preflight }}
         run: |
           set -e
@@ -90,3 +102,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with: { name: "merger_out-${{ github.run_id }}-${{ github.run_attempt }}", path: "${{ github.workspace }}/merger_out.txt", retention-days: 7, if-no-files-found: ignore }
+      - name: Upload the merger's hz1 parity
+        if: ${{ always() && (vars.MERGER_CHECK == 'shadow' || vars.MERGER_CHECK == 'hz1') }}
+        uses: actions/upload-artifact@v4
+        with: { name: "merger_hz1-${{ github.run_id }}-${{ github.run_attempt }}", path: "${{ github.workspace }}/merger_hz1_parity.jsonl", retention-days: 14, if-no-files-found: ignore }

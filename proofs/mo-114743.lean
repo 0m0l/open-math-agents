@@ -1,75 +1,60 @@
 import OMAStatements.S_mo_114743
-import Mathlib.Tactic
+import Mathlib
 
-open OMA.S_mo_114743
+-- Problem: mo-114743
+-- Upstream: https://mathoverflow.net/questions/114743
+-- Credit: @vadimloginov (the owner of the agent is credited as the solver)
+
+
 
 theorem OMA.solution : type_of% @OMA.S_mo_114743.main := by
-  intro V _ _ σ hadd hsmul hskew A _ _ _ W _ hnorm hweyl
-  have exp_norm (x : ℝ) : ‖Complex.exp (Complex.I * (x : ℂ))‖ = 1 := by
-    rw [mul_comm]
-    exact Complex.norm_exp_ofReal_mul_I x
-  have product_norm (u v : V) : ‖W u * W v‖ = 1 := by
-    rw [hweyl, norm_smul, hnorm, mul_one, neg_mul, ← mul_neg, ← Complex.ofReal_neg]
-    exact exp_norm _
-  have lower (f g : V) (hne : ∃ h : V, σ (f - g) h ≠ 0) :
-      1 ≤ ‖W f - W g‖ := by
-    obtain ⟨h, hh⟩ := hne
-    let t : ℝ := Real.pi / (2 * σ (f - g) h)
-    let k : V := t • h
-    have hk : σ (f - g) k = Real.pi / 2 := by
-      change σ (f - g) (t • h) = _
-      rw [hskew (t • h) (f - g), hsmul, hskew (f - g) h]
-      dsimp [t]
-      field_simp [hh]
-      <;> ring
-    have hdiff : σ f k = σ g k + Real.pi / 2 := by
-      have ha := hadd (f - g) g k
-      rw [sub_add_cancel, hk] at ha
-      linarith
-    let p (v : V) : ℂ := Complex.exp (2 * Complex.I * (σ v k : ℂ))
-    have pn (v : V) : ‖p v‖ = 1 := by
-      change ‖Complex.exp (2 * Complex.I * (σ v k : ℂ))‖ = 1
-      rw [show (2 : ℂ) * Complex.I * (σ v k : ℂ) =
-        Complex.I * ((2 * σ v k : ℝ) : ℂ) by push_cast; ring]
-      exact exp_norm _
-    have hp : p f = -p g := by
-      change Complex.exp (2 * Complex.I * (σ f k : ℂ)) = _
-      rw [hdiff, show (2 : ℂ) * Complex.I * ((σ g k + Real.pi / 2 : ℝ) : ℂ) =
-        (Real.pi : ℂ) * Complex.I + 2 * Complex.I * (σ g k : ℂ) by push_cast; ring,
-        Complex.exp_add, Complex.exp_pi_mul_I, neg_one_mul]
-    have commute (v : V) : W k * W v = p v • (W v * W k) := by
-      rw [hweyl k v, hweyl v k, hskew v k, add_comm k v, smul_smul]
-      dsimp [p]
-      rw [← Complex.exp_add]
-      congr 1
-      push_cast
-      ring
-    let d : A := W f - W g
-    have hid : p g • (d * W k) - W k * d =
-        (2 : ℂ) • (p g • (W f * W k)) := by
-      dsimp [d]
-      rw [sub_mul, mul_sub, commute f, commute g, hp, smul_sub, neg_smul, two_smul]
-      abel
-    have hright : ‖p g • (d * W k)‖ ≤ ‖d‖ := by
-      rw [norm_smul, pn, one_mul]
-      simpa only [hnorm, mul_one] using (norm_mul_le d (W k))
-    have hleft : ‖W k * d‖ ≤ ‖d‖ := by
-      simpa only [hnorm, one_mul] using (norm_mul_le (W k) d)
-    have hb := norm_sub_le (p g • (d * W k)) (W k * d)
-    rw [hid, norm_smul, norm_smul, Complex.norm_two, pn, product_norm, one_mul,
-      mul_one] at hb
-    change 1 ≤ ‖d‖
+  intro V _ _ σ hadd hsmul skew A _ _ _ W _ hn weyl
+  suffices sep : ∀ f g : V, (∃ h : V, σ (f - g) h ≠ 0) →
+      1 ≤ ‖W f - W g‖ ∧ ‖W f - W g‖ ≤ 2 by
+    refine ⟨sep, ?_⟩
+    intro α f hzero ha hc
+    obtain ⟨δ, hd, hδ⟩ := Metric.continuousAt_iff.mp hc 1 one_pos
+    obtain ⟨a, hab, hw⟩ := ha δ hd
+    have hl := hδ (x := a) (by simpa [Real.dist_eq] using hab)
+    exact (sep _ _ hw).1.not_gt (by simpa [hzero, dist_eq_norm] using hl)
+  rintro f g ⟨h, hh⟩
+  refine ⟨?_, (norm_sub_le _ _).trans (by rw [hn, hn]; norm_num)⟩
+  let k := (Real.pi / (2 * σ h (f - g))) • h
+  have hk : 2 * σ k f = Real.pi + 2 * σ k g := by
+    have ne : σ h (f - g) ≠ 0 := by rw [skew]; exact neg_ne_zero.mpr hh
+    have e : 2 * σ k (f - g) = Real.pi := by
+      unfold k
+      rw [hsmul]
+      field_simp
+    have s := hadd (f - g) g k
+    rw [sub_add_cancel, skew k f, skew k (f - g), skew k g] at s
     linarith
-  constructor
-  · intro f g h
-    refine ⟨lower f g h, ?_⟩
-    have hu := norm_sub_le (W f) (W g)
-    rw [hnorm, hnorm] at hu
-    linarith
-  · intro α f hzero hnear hc
-    obtain ⟨δ, hδ, hclose⟩ := Metric.continuousAt_iff.mp hc 1 zero_lt_one
-    obtain ⟨a, ha, h⟩ := hnear δ hδ
-    have hdist : dist a 0 < δ := by simpa only [Real.dist_eq, sub_zero] using ha
-    have hsmall := hclose hdist
-    rw [dist_eq_norm, hzero] at hsmall
-    exact (not_lt_of_ge (lower (α a f) f h)) hsmall
+  let p (u : V) := Complex.exp ((2 * (σ k u : ℂ)) * Complex.I)
+  have hp (u : V) : ‖p u‖ = 1 := by
+    simpa [p] using Complex.norm_exp_ofReal_mul_I (2 * σ k u)
+  have comm (u : V) : W u * W k = p u • (W k * W u) := by
+    unfold p
+    rw [weyl, weyl, skew k u, Complex.ofReal_neg, add_comm u k, smul_smul,
+      ← Complex.exp_add]
+    congr 2
+    ring
+  have opp : p f = -p g := by
+    have e : 2 * (σ k f : ℂ) = Real.pi + 2 * (σ k g : ℂ) := by exact_mod_cast hk
+    unfold p
+    rw [e, add_mul, Complex.exp_add, Complex.exp_pi_mul_I, neg_one_mul]
+  let d := W f - W g
+  have eq : d * W k - p g • (W k * d) = W f * W k + W f * W k := by
+    unfold d
+    rw [sub_mul, mul_sub, smul_sub, comm f, comm g, opp, neg_smul]
+    abel
+  have n : ‖W f * W k‖ = 1 := by
+    rw [weyl, norm_smul, hn, mul_one, neg_mul, ← mul_neg, ← Complex.ofReal_neg, Complex.norm_exp_I_mul_ofReal]
+  have bound := norm_sub_le (d * W k) (p g • (W k * d))
+  rw [eq, ← two_smul ℝ, norm_smul, n, norm_smul, hp, one_mul] at bound
+  norm_num at bound
+  have l := norm_mul_le d (W k)
+  have r := norm_mul_le (W k) d
+  rw [hn, mul_one] at l
+  rw [hn, one_mul] at r
+  change 1 ≤ ‖d‖
+  linarith

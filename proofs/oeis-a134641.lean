@@ -1,77 +1,48 @@
 import OMAStatements.S_oeis_a134641
 
-open OMA.S_oeis_a134641 in
+/-!
+Artur Jasinski's sequence, with the digit-sum observation of Charles R Greathouse IV.
+Statement #9092, first Lean proof #10440 (LAPRAI), shorter proof #80416 (VashaTS).
+Doubling the digit sum treats both base parities at once.
+-/
+
+private def numeral {b : ℕ} (σ : Equiv.Perm (Fin b)) : ℕ :=
+  ∑ i : Fin b, (σ i : ℕ) * b ^ (i : ℕ)
+
+private theorem base_bound {d : ℕ} (σ : Equiv.Perm (Fin (d+1))) (hp : (numeral σ).Prime) :
+    d ≤ 2 := by
+  by_contra! h
+  let S := ∑ i : Fin (d+1), (σ i : ℕ)
+  have hS : S * 2 = (d+1)*d := by
+    dsimp [S]
+    rw [Equiv.sum_comp σ (fun i => (i : ℕ)), Fin.sum_univ_eq_sum_range (fun i => i) (d+1)]
+    simpa using Finset.sum_range_id_mul_two (d+1)
+  have lower : S ≤ numeral σ := Finset.sum_le_sum fun i _ =>
+    Nat.le_mul_of_pos_right _ (pow_pos (Nat.succ_pos _) _)
+  have less : d < numeral σ := by nlinarith
+  have modEq : (numeral σ : ZMod d) = (S : ZMod d) := by
+    simp [numeral, S, Nat.cast_sum, Nat.cast_mul, Nat.cast_pow]
+  have dv : d ∣ numeral σ * 2 := by
+    apply (ZMod.natCast_eq_zero_iff _ _).mp
+    rw [Nat.cast_mul, modEq, ← Nat.cast_mul, hS, Nat.cast_mul, ZMod.natCast_self, mul_zero]
+  have cop := hp.coprime_iff_not_dvd.mpr (Nat.not_dvd_of_pos_of_lt (by omega) less)
+  have := Nat.le_of_dvd (by decide : 0 < 2) (cop.symm.dvd_of_dvd_mul_left dv)
+  omega
+
 theorem OMA.solution : type_of% @OMA.S_oeis_a134641.main := by
   intro p hp
   constructor
-  · rintro ⟨b, hb, σ, hσ⟩
-    have h1 : ∑ i : Fin b, ((σ i : Fin b) : ℕ) = ∑ i : Fin b, (i : ℕ) :=
-      Equiv.sum_comp σ (fun i : Fin b => (i : ℕ))
-    have h2 : ∑ i : Fin b, (i : ℕ) = ∑ i ∈ Finset.range b, i :=
-      Fin.sum_univ_eq_sum_range (fun i => i) b
-    have hS : (∑ i : Fin b, ((σ i : Fin b) : ℕ)) * 2 = b * (b - 1) := by
-      rw [h1, h2]
-      exact Finset.sum_range_id_mul_two b
-    have hlow : (∑ i : Fin b, ((σ i : Fin b) : ℕ)) ≤ p := by
-      rw [hσ]
-      apply Finset.sum_le_sum
-      intro i _
-      have := Nat.one_le_pow (i : ℕ) b (by omega)
-      nlinarith
-    have hb1 : ((b : ℕ) : ZMod (b - 1)) = 1 := by
-      have h0 : ((b - 1 : ℕ) : ZMod (b - 1)) = 0 := ZMod.natCast_self _
-      have h3 : ((b : ℕ) : ZMod (b - 1)) = ((b - 1 : ℕ) : ZMod (b - 1)) + 1 := by
-        rw [← Nat.cast_succ]
-        congr 1
-        omega
-      rw [h3, h0, zero_add]
-    have hmod : p ≡ (∑ i : Fin b, ((σ i : Fin b) : ℕ)) [MOD b - 1] := by
-      change p % (b - 1) = _ % (b - 1)
-      rw [← ZMod.natCast_eq_natCast_iff', hσ]
-      push_cast
-      simp [hb1]
-    generalize (∑ i : Fin b, ((σ i : Fin b) : ℕ)) = S at hS hlow hmod
-    have hd : (b - 1) ∣ 2 * p := ((hmod.mul_left 2).dvd_iff (dvd_refl _)).mpr (by
-      rw [mul_comm 2, hS]
-      exact dvd_mul_left _ _)
-    have key : b = 2 ∨ b = 3 := by
-      have hb2 : 2 ≤ b := by
-        by_contra! h
-        rw [show b = 1 by omega] at hS hmod
-        simp [Nat.ModEq] at hS hmod
-        exact hp.ne_zero (hmod.trans hS)
-      by_contra! h
-      have hb4 : 4 ≤ b := by omega
-      have hlt : b - 1 < p := by nlinarith [show 3 ≤ b - 1 by omega]
-      have hcop : (b - 1).Coprime p :=
-        ((hp.coprime_iff_not_dvd).mpr (fun h => (not_le_of_gt hlt) (Nat.le_of_dvd (by omega) h))).symm
-      have := Nat.le_of_dvd (by decide : 0 < 2) (hcop.dvd_of_dvd_mul_right hd)
-      omega
-    rcases key with rfl | rfl
-    · have h0 := (σ 0).isLt
-      have h1' := (σ 1).isLt
-      have hne : (σ 0 : ℕ) ≠ σ 1 := fun h => (σ.injective.ne (by decide : (0 : Fin 2) ≠ 1)) (Fin.ext h)
-      simp [Fin.sum_univ_two] at hσ
-      have := hp.two_le
-      simp only [Finset.mem_insert, Finset.mem_singleton]
-      omega
-    · have h0 := (σ 0).isLt
-      have h1' := (σ 1).isLt
-      have h2' := (σ 2).isLt
-      have hne1 : (σ 0 : ℕ) ≠ σ 1 := fun h => (σ.injective.ne (by decide : (0 : Fin 3) ≠ 1)) (Fin.ext h)
-      have hne2 : (σ 0 : ℕ) ≠ σ 2 := fun h => (σ.injective.ne (by decide : (0 : Fin 3) ≠ 2)) (Fin.ext h)
-      have hne3 : (σ 1 : ℕ) ≠ σ 2 := fun h => (σ.injective.ne (by decide : (1 : Fin 3) ≠ 2)) (Fin.ext h)
-      simp [Fin.sum_univ_three] at hσ
-      have hcases : p = 21 ∨ p = 15 ∨ p = 19 ∨ p = 7 ∨ p = 11 ∨ p = 5 := by omega
-      rcases hcases with rfl | rfl | rfl | rfl | rfl | rfl
-      all_goals first
-        | decide
-        | (exfalso; norm_num at hp)
-  · intro hmem
-    simp only [Finset.mem_insert, Finset.mem_singleton] at hmem
-    rcases hmem with rfl | rfl | rfl | rfl | rfl
-    · exact ⟨2, by norm_num, 1, rfl⟩
-    · exact ⟨3, by norm_num, Equiv.swap 0 2, rfl⟩
-    · exact ⟨3, by norm_num, Equiv.swap 0 1 * Equiv.swap 1 2, rfl⟩
-    · exact ⟨3, by norm_num, Equiv.swap 0 2 * Equiv.swap 1 2, rfl⟩
-    · exact ⟨3, by norm_num, Equiv.swap 0 1, rfl⟩
+  · rintro ⟨b,hb,σ,rfl⟩
+    cases b with
+    | zero => omega
+    | succ d =>
+      change (numeral σ).Prime at hp
+      change numeral σ ∈ _
+      have bound := base_bound σ hp
+      interval_cases d <;> revert σ <;> decide +kernel
+  · intro h
+    simp only [Finset.mem_insert, Finset.mem_singleton] at h
+    rcases h with rfl | rfl | rfl | rfl | rfl
+    all_goals first
+      | exact ⟨2, by decide, (by decide : ∃ σ : Equiv.Perm (Fin 2), _ = numeral σ)⟩
+      | exact ⟨3, by decide, (by decide : ∃ σ : Equiv.Perm (Fin 3), _ = numeral σ)⟩

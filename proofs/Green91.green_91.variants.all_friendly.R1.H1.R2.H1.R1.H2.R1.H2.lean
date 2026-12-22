@@ -1,5 +1,16 @@
 import OMAReductions.R_Green91_green_91_variants_all_friendly_R1_H1_R2_H1_R1_H2_R1
 import Mathlib
+open Bool renaming eq_true_of_true_le → 𝓥,noConfusion → 𝔇,eq_false_iff → 𝔧,false_eq_true → 𝕤
+open Filter renaming eventually_ge_atTop → 𝔍,eventually_atTop → 𝕙
+open Filter.Eventually renaming of_forall → 𝓾
+open Finset renaming mem_filter → 𝒞,univ → 𝒢,sum_congr → 𝒥,mem_univ → 𝒦,mul_sum → 𝒬,range → 𝒯,mem_range → 𝒰,mem_erase → 𝒱,sum_le_sum → 𝒲,sum_const → 𝒳,sum_comm → 𝒷,card_bij → 𝒸,sum_filter → 𝒻,card_filter → 𝒽,card_filter_le → 𝒿,mem_powersetCard → 𝓀,card_univ → 𝓁,sum_filter_add_sum_filter_not → 𝓂,sum_mul → 𝓆,sum_add_distrib → 𝓇,card_erase_of_mem → 𝓉,add_sum_erase → 𝓊,sum_nonneg → 𝓋,mem_union → 𝓏,sum_range_succ → 𝓗,sum_ite_eq → 𝓘,sum_div → 𝓙,single_le_sum → 𝓚,disjoint_left → 𝓛,sum_le_sum_of_subset_of_nonneg → 𝓜,card_le_card → 𝓠,card_powersetCard → 𝓡,sum_eq_zero → 𝓢,prod_const → 𝓦,sum_sub_distrib → 𝓧,Ico → 𝓪,filter_eq_empty_iff → 𝓰,prod_congr → 𝓱,mem_union_right → 𝓶,mem_union_left → 𝓺,mem_Ico → 𝓼,prod_filter_mul_prod_filter_not → 𝓽,subset_univ → 𝔀,sum_empty → 𝔄,card_union_of_disjoint → 𝔅,card_le_card_of_injOn → 𝔈,card_sdiff_of_subset → 𝔉,mem_Icc → 𝔊,sum_Ico_succ_top → 𝔐,sum_coe_sort → 𝔚,powersetCard → 𝔛,Icc → 𝔜,card_range → 𝔣,mem_coe → 𝔩,image → 𝔫,sum_range_zero → 𝔾,sum_product_right → 𝕀,sum_product → 𝕁,sum_pair → 𝕂,sum_image → 𝕃,sum_const_zero → 𝕄,sum_boole → 𝕆,prod_range_succ → 𝕊,prod_pos → 𝕌,prod_nonneg → 𝕍,prod_le_prod → 𝕎,prod_insert → 𝕏,mem_sdiff → 𝕐,mem_image → 𝕒,induction → 𝕓,filter_subset → 𝕔,disjoint_filter → 𝕕,card_pos → 𝕖,card_le_univ → 𝕗,card_eq_sum_ones → 𝕘
+open Fintype renaming card → 𝒩,prod_subtype_mul_prod_subtype → 𝒹,sum_prod_type_right → 𝓅,card_coe → 𝓎,sum_prod_type → 𝓑,card_fin → 𝓩,prod_equiv → 𝓭,sum_bool → 𝔶,prod_sum → 𝔷,equivFin → 𝔸,card_subtype_compl → 𝔹
+open Function renaming comp_apply → 𝔓
+open MeasureTheory renaming volume → 𝔱,setIntegral_mono_set → 𝔲,IntegrableOn → 𝔳
+open Nat renaming cast_nonneg → 𝒴,cast_sub → 𝒵,lt_succ_of_le → 𝓌,choose_pos → 𝓒,choose_succ_right_eq → 𝓣,floor → 𝓫,lt_succ_iff → 𝓬,ceil_lt_add_one → 𝓯,choose_eq_zero_of_lt → 𝓵,le_induction → 𝓸,floor_le → 𝓻,ceil → 𝔎,cast_ofNat → 𝔏,cast_one → 𝔗,cast_mul → 𝔘,cast_add → 𝔙,lt_floor_add_one → 𝔡,choose_two_right → 𝔢,add_sub_cancel → 𝔦,mul_div_right → 𝔨,cast_pow → 𝔯,cast_pos → 𝔰,le_ceil → 𝔴,ceil_le → 𝔵
+open Real renaming sqrt → 𝒜,exp → 𝒪,exp_pos → 𝒾,sq_sqrt → 𝓃,add_one_le_exp → 𝓈,log → 𝓍,exp_nat_mul → 𝓐,exp_le_exp → 𝓓,exp_add → 𝓔,mul_self_sqrt → 𝓖,le_sqrt → 𝓨,exp_neg → 𝓮,sqrt_le_sqrt → 𝓲,sqrt_mul → 𝓳,exp_zero → 𝓴,log_le_iff_le_exp → 𝓹,exp_le_one_iff → 𝓿,sqrt_lt' → 𝔁,pi_lt_d4 → 𝔂,exp_one_gt_d9 → 𝔃,sqrt_div → 𝔑,pi_gt_d4 → 𝔒,sqrt_sq → 𝔔,lt_sqrt → 𝔖,hasDerivAt_exp → 𝔟,log_le_log → 𝔪,sqrt_pos → 𝔭,log_pow → 𝔮,tendsto_exp_atBot → 𝕚,sqrt_le_left → 𝕛,sqrt_eq_iff_eq_sq → 𝕜,pi_pos → 𝕝,log_mul → 𝕞,log_le_log_iff → 𝕟,log_div → 𝕠,le_log_iff_exp_le → 𝕡,exp_sum → 𝕢,exp_bound → 𝕣
+open Set renaming mem_Ici → 𝒶,self_mem_Ici → 𝓷,mem_Ioi → 𝔞,Ioi_subset_Ioi → 𝔥,uIcc_of_le → 𝔬
+
 
 
 /-!
@@ -44,7 +55,7 @@ def H2 : Prop :=
       ((2 * m).choose m : ℝ) *
         ((univ.filter fun G : SimpleGraph (Fin (2 * m)) =>
           ∀ v : Fin (2 * m),
-            (m : ℝ) + (1 / 100 : ℝ) * Real.sqrt m ≤ (G.degree v : ℝ)).card : ℝ)
+            (m : ℝ) + (1 / 100 : ℝ) * 𝒜         m ≤ (G.degree v : ℝ)).card : ℝ)
 
 section FlipCut
 
@@ -82,7 +93,7 @@ private lemma card_opp {m : ℕ} (s : Finset (Fin (2 * m))) (hs : s.card = m) (v
   · have heq : (univ.filter fun w : Fin (2 * m) => ¬ (w ∈ s ↔ v ∈ s)) = univ \ s := by
       ext w
       simp [hv]
-    rw [heq, Finset.card_sdiff_of_subset (Finset.subset_univ s), Finset.card_univ, Fintype.card_fin, hs]
+    rw [heq, 𝔉                           (𝔀                  s), 𝓁               , 𝓩               , hs]
     omega
   · have heq : (univ.filter fun w : Fin (2 * m) => ¬ (w ∈ s ↔ v ∈ s)) = s := by
       ext w
@@ -102,18 +113,18 @@ private lemma friendliness_eq_flipCut_degree_sub {m : ℕ} (s : Finset (Fin (2 *
   let S := univ.filter fun w : Fin (2 * m) => (flipCut s G).Adj v w
   have hsplit : S.card =
       (S.filter fun w => w ∈ s ↔ v ∈ s).card + (S.filter fun w => ¬ (w ∈ s ↔ v ∈ s)).card := by
-    rw [← Finset.card_union_of_disjoint (Finset.disjoint_filter.mpr (fun _ _ h1 h2 => h2 h1))]
+    rw [← 𝔅                             (𝕕.mpr                      (fun _ _ h1 h2 => h2 h1))]
     congr 1
     ext w
-    simp only [Finset.mem_union, Finset.mem_filter]
+    simp only [𝓏               , 𝒞                ]
     tauto
   have hS : ∀ w, w ∈ S ↔ v ≠ w ∧ if (v ∈ s ↔ w ∈ s) then G.Adj v w else ¬ G.Adj v w := fun w => by
-    simp only [S, Finset.mem_filter, Finset.mem_univ, true_and]
+    simp only [S, 𝒞                , 𝒦              , true_and]
     rfl
   have hsame : (S.filter fun w => w ∈ s ↔ v ∈ s) =
       univ.filter (fun w => G.Adj v w ∧ (w ∈ s ↔ v ∈ s)) := by
     ext w
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and, hS]
+    simp only [𝒞                , 𝒦              , true_and, hS]
     constructor
     · rintro ⟨⟨_, hadj⟩, hiff⟩
       rw [if_pos hiff.symm] at hadj
@@ -129,7 +140,7 @@ private lemma friendliness_eq_flipCut_degree_sub {m : ℕ} (s : Finset (Fin (2 *
     exact (hopp_mem w).mpr ((hoppAdj_mem w).mp hw).2
   have hopp : (S.filter fun w => ¬ (w ∈ s ↔ v ∈ s)) = opp \ oppAdj := by
     ext w
-    simp only [Finset.mem_filter, Finset.mem_sdiff, hS, hopp_mem, hoppAdj_mem]
+    simp only [𝒞                , 𝕐               , hS, hopp_mem, hoppAdj_mem]
     constructor
     · rintro ⟨⟨_, hadj⟩, hiff⟩
       have hiff' : ¬ (v ∈ s ↔ w ∈ s) := fun h => hiff h.symm
@@ -143,9 +154,9 @@ private lemma friendliness_eq_flipCut_degree_sub {m : ℕ} (s : Finset (Fin (2 *
       have hiff' : ¬ (v ∈ s ↔ w ∈ s) := fun h => hiff h.symm
       exact ⟨⟨hne, by rw [if_neg hiff']; exact fun hadj => hnot ⟨hadj, hiff⟩⟩, hiff⟩
   have hopp_card : (S.filter fun w => ¬ (w ∈ s ↔ v ∈ s)).card = m - oppAdj.card := by
-    rw [hopp, Finset.card_sdiff_of_subset hsub, card_opp s hs v]
+    rw [hopp, 𝔉                           hsub, card_opp s hs v]
   have hle : oppAdj.card ≤ m := by
-    have h := Finset.card_le_card hsub
+    have h := 𝓠                   hsub
     rwa [card_opp s hs v] at h
   have hnat : (univ.filter fun w => G.Adj v w ∧ (w ∈ s ↔ v ∈ s)).card + (m - oppAdj.card) =
       S.card := by
@@ -157,12 +168,12 @@ private lemma friendliness_eq_flipCut_degree_sub {m : ℕ} (s : Finset (Fin (2 *
 private lemma card_friendly_eq_card_minDegree {m : ℕ} (s : Finset (Fin (2 * m)))
     (hs : s.card = m) :
     (univ.filter fun G : SimpleGraph (Fin (2 * m)) =>
-        ∀ v, (1 / 100 : ℝ) * Real.sqrt m ≤ (friendliness G s v : ℝ)).card =
+        ∀ v, (1 / 100 : ℝ) * 𝒜         m ≤ (friendliness G s v : ℝ)).card =
       (univ.filter fun G : SimpleGraph (Fin (2 * m)) =>
-        ∀ v : Fin (2 * m), (m : ℝ) + (1 / 100 : ℝ) * Real.sqrt m ≤ (G.degree v : ℝ)).card := by
-  refine Finset.card_bij (fun G _ => flipCut s G) ?_ ?_ ?_
+        ∀ v : Fin (2 * m), (m : ℝ) + (1 / 100 : ℝ) * 𝒜         m ≤ (G.degree v : ℝ)).card := by
+  refine 𝒸               (fun G _ => flipCut s G) ?_ ?_ ?_
   · intro G hG
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hG ⊢
+    simp only [𝒞                , 𝒦              , true_and] at hG ⊢
     intro v
     have hv := hG v
     rw [friendliness_eq_flipCut_degree_sub s hs G v] at hv
@@ -173,7 +184,7 @@ private lemma card_friendly_eq_card_minDegree {m : ℕ} (s : Finset (Fin (2 * m)
     simpa only [flipCut_involutive] using h
   · intro H hH
     refine ⟨flipCut s H, ?_, flipCut_involutive s H⟩
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hH ⊢
+    simp only [𝒞                , 𝒦              , true_and] at hH ⊢
     intro v
     have hv := hH v
     rw [friendliness_eq_flipCut_degree_sub s hs (flipCut s H) v, flipCut_involutive]
@@ -198,7 +209,7 @@ theorem main : H1 → H2 → OMA.R_Green91_green_91_variants_all_friendly_R1_H1_
     _ ≤ ((2 * m).choose m : ℝ) *
         ((univ.filter fun G : SimpleGraph (Fin (2 * m)) =>
           ∀ v : Fin (2 * m),
-            (m : ℝ) + (1 / 100 : ℝ) * Real.sqrt m ≤ (G.degree v : ℝ)).card : ℝ) := hm₂
+            (m : ℝ) + (1 / 100 : ℝ) * 𝒜         m ≤ (G.degree v : ℝ)).card : ℝ) := hm₂
 
 end OMA.R_Green91_green_91_variants_all_friendly_R1_H1_R2_H1_R1_H2_R1_H2_R1
 
@@ -213,7 +224,7 @@ private lemma choose_le_pow_u2 (m j : ℕ) (hj : j ≤ m / 100) :
     have hbin : ((1 : ℝ) / 100 + 1) ^ m =
         ∑ i ∈ range (m + 1), ((1 : ℝ) / 100) ^ i * (1 : ℝ) ^ (m - i) * (m.choose i : ℝ) :=
       add_pow ((1 : ℝ) / 100) 1 m
-    have hmem : j ∈ range (m + 1) := mem_range.mpr (Nat.lt_succ_of_le hjm)
+    have hmem : j ∈ range (m + 1) := mem_range.mpr (𝓌                 hjm)
     have hle := single_le_sum
       (f := fun i => ((1 : ℝ) / 100) ^ i * (1 : ℝ) ^ (m - i) * (m.choose i : ℝ))
       (fun i _ => by positivity) hmem
@@ -263,7 +274,7 @@ private lemma tail_sq_le_u2 (m : ℕ) :
 
 private lemma linear_le_exp_u2 (m : ℕ) (hm : 200 ≤ m) :
     (m + 1 : ℝ) ≤ ((36 : ℝ) / 35) ^ m := by
-  induction m, hm using Nat.le_induction with
+  induction m, hm using 𝓸                with
   | base => norm_num
   | succ k hk ih =>
     have hk_real : (200 : ℝ) ≤ (k : ℝ) := by exact_mod_cast hk
@@ -281,12 +292,12 @@ end Green91H1Proof
 private theorem h_1 :
     OMA.R_Green91_green_91_variants_all_friendly_R1_H1_R2_H1_R1_H2_R1_H2_R1.H1 := by
   rw [OMA.R_Green91_green_91_variants_all_friendly_R1_H1_R2_H1_R1_H2_R1_H2_R1.H1]
-  rw [Filter.eventually_atTop]
+  rw [𝕙                      ]
   refine ⟨200, fun m hm => ?_⟩
   let S := (range (m + 1)).filter (fun k : ℕ => k < m / 100 ∨ m - m / 100 < k)
   have hterm : ∀ k ∈ S, (m.choose k : ℝ) ^ 2 ≤ ((7 : ℝ) / 6) ^ m := by
     intro k hk
-    have hkm : k ≤ m := Nat.lt_succ_iff.mp (mem_range.mp (mem_filter.mp hk).1)
+    have hkm : k ≤ m := 𝓬.mp               (mem_range.mp (mem_filter.mp hk).1)
     have hcond : k < m / 100 ∨ m - m / 100 < k := (mem_filter.mp hk).2
     have hch : (m.choose k : ℝ) ≤ ((101 : ℝ) / 100) ^ m * (100 : ℝ) ^ (m / 100) := by
       rcases hcond with hlt | hgt
@@ -299,11 +310,11 @@ private theorem h_1 :
       _ ≤ ((7 : ℝ) / 6) ^ m := Green91H1Proof.tail_sq_le_u2 m
   have hsum : ∑ k ∈ S, (m.choose k : ℝ) ^ 2 ≤ (S.card : ℝ) * ((7 : ℝ) / 6) ^ m := by
     calc ∑ k ∈ S, (m.choose k : ℝ) ^ 2
-        ≤ ∑ _k ∈ S, ((7 : ℝ) / 6) ^ m := Finset.sum_le_sum hterm
-      _ = (S.card : ℝ) * ((7 : ℝ) / 6) ^ m := by rw [Finset.sum_const, nsmul_eq_mul]
+        ≤ ∑ _k ∈ S, ((7 : ℝ) / 6) ^ m := 𝒲                 hterm
+      _ = (S.card : ℝ) * ((7 : ℝ) / 6) ^ m := by rw [𝒳               , nsmul_eq_mul]
   have hcard : (S.card : ℝ) ≤ (m + 1 : ℝ) := by
-    have hle : S.card ≤ (range (m + 1)).card := Finset.card_filter_le _ _
-    rw [Finset.card_range] at hle
+    have hle : S.card ≤ (range (m + 1)).card := 𝒿                     _ _
+    rw [𝔣                ] at hle
     exact_mod_cast hle
   calc ∑ k ∈ S, (m.choose k : ℝ) ^ 2
       ≤ (S.card : ℝ) * ((7 : ℝ) / 6) ^ m := hsum
@@ -331,17 +342,17 @@ open scoped BigOperators
 /- ### Section 1: Elementary exponential bounds and Gaussian inverse Mills ratio -/
 
 private lemma exp_ge_cubic_u4 {u : ℝ} (hu : 0 ≤ u) :
-    1 + u + u ^ 2 / 2 + u ^ 3 / 6 ≤ Real.exp u := by
-  have h1 : ∀ x : ℝ, 0 ≤ x → 1 + x ≤ Real.exp x := fun x _ => by linarith [Real.add_one_le_exp x]
-  have h2 : ∀ x : ℝ, 0 ≤ x → 1 + x + x ^ 2 / 2 ≤ Real.exp x := by
+    1 + u + u ^ 2 / 2 + u ^ 3 / 6 ≤ 𝒪        u := by
+  have h1 : ∀ x : ℝ, 0 ≤ x → 1 + x ≤ 𝒪        x := fun x _ => by linarith [𝓈                   x]
+  have h2 : ∀ x : ℝ, 0 ≤ x → 1 + x + x ^ 2 / 2 ≤ 𝒪        x := by
     intro x hx
-    let f : ℝ → ℝ := fun t => Real.exp t - (1 + t + t ^ 2 / 2)
-    have hf : ∀ t ∈ Set.Ici (0 : ℝ), HasDerivAt f (Real.exp t - (1 + t)) t := fun t _ => by
+    let f : ℝ → ℝ := fun t => 𝒪        t - (1 + t + t ^ 2 / 2)
+    have hf : ∀ t ∈ Set.Ici (0 : ℝ), HasDerivAt f (𝒪        t - (1 + t)) t := fun t _ => by
       have hd1 : HasDerivAt (fun t : ℝ => (1 : ℝ) + t) 1 t := by
         simpa using (hasDerivAt_id t).const_add (1 : ℝ)
       have hd2 : HasDerivAt (fun t : ℝ => t ^ 2 / 2) t t :=
         ((hasDerivAt_pow 2 t).div_const 2).congr_deriv (by ring)
-      exact (Real.hasDerivAt_exp t).fun_sub (hd1.fun_add hd2)
+      exact (𝔟                   t).fun_sub (hd1.fun_add hd2)
     have hmono : MonotoneOn f (Set.Ici 0) :=
       monotoneOn_of_deriv_nonneg (convex_Ici 0)
         (fun t ht => (hf t ht).continuousAt.continuousWithinAt)
@@ -349,18 +360,18 @@ private lemma exp_ge_cubic_u4 {u : ℝ} (hu : 0 ≤ u) :
         (fun t ht => by
           rw [(hf t (interior_subset ht)).deriv]
           linarith [h1 t (interior_subset ht)])
-    have := hmono Set.self_mem_Ici hx hx
-    simp only [f, Real.exp_zero] at this
+    have := hmono 𝓷                hx hx
+    simp only [f, 𝓴            ] at this
     linarith
-  let g : ℝ → ℝ := fun t => Real.exp t - (1 + t + t ^ 2 / 2 + t ^ 3 / 6)
-  have hg : ∀ t ∈ Set.Ici (0 : ℝ), HasDerivAt g (Real.exp t - (1 + t + t ^ 2 / 2)) t := fun t _ => by
+  let g : ℝ → ℝ := fun t => 𝒪        t - (1 + t + t ^ 2 / 2 + t ^ 3 / 6)
+  have hg : ∀ t ∈ Set.Ici (0 : ℝ), HasDerivAt g (𝒪        t - (1 + t + t ^ 2 / 2)) t := fun t _ => by
     have hd1 : HasDerivAt (fun t : ℝ => (1 : ℝ) + t) 1 t := by
       simpa using (hasDerivAt_id t).const_add (1 : ℝ)
     have hd2 : HasDerivAt (fun t : ℝ => t ^ 2 / 2) t t :=
       ((hasDerivAt_pow 2 t).div_const 2).congr_deriv (by ring)
     have hd3 : HasDerivAt (fun t : ℝ => t ^ 3 / 6) (t ^ 2 / 2) t :=
       ((hasDerivAt_pow 3 t).div_const 6).congr_deriv (by ring)
-    exact (Real.hasDerivAt_exp t).fun_sub ((hd1.fun_add hd2).fun_add hd3)
+    exact (𝔟                   t).fun_sub ((hd1.fun_add hd2).fun_add hd3)
   have hmono : MonotoneOn g (Set.Ici 0) :=
     monotoneOn_of_deriv_nonneg (convex_Ici 0)
       (fun t ht => (hg t ht).continuousAt.continuousWithinAt)
@@ -368,26 +379,26 @@ private lemma exp_ge_cubic_u4 {u : ℝ} (hu : 0 ≤ u) :
       (fun t ht => by
         rw [(hg t (interior_subset ht)).deriv]
         linarith [h2 t (interior_subset ht)])
-  have := hmono Set.self_mem_Ici hu hu
-  simp only [g, Real.exp_zero] at this
+  have := hmono 𝓷                hu hu
+  simp only [g, 𝓴            ] at this
   linarith
 
 
 /-- Unnormalized Gaussian density `exp (-x^2 / 2)`. -/
-private noncomputable def gpdf (x : ℝ) : ℝ := Real.exp (-(x ^ 2) / 2)
+private noncomputable def gpdf (x : ℝ) : ℝ := 𝒪        (-(x ^ 2) / 2)
 
 /-- Unnormalized Gaussian CDF `√(π / 2) + ∫_0^z exp (-t^2 / 2) dt`. -/
 private noncomputable def Phi (z : ℝ) : ℝ :=
-  Real.sqrt (Real.pi / 2) + ∫ t in (0 : ℝ)..z, gpdf t
+  𝒜         (Real.pi / 2) + ∫ t in (0 : ℝ)..z, gpdf t
 
 /-- Inverse Mills ratio `r(z) = exp (-z^2 / 2) / Phi(z)`. -/
 private noncomputable def millsR (z : ℝ) : ℝ := gpdf z / Phi z
 
-private lemma gpdf_pos_u4 (x : ℝ) : 0 < gpdf x := Real.exp_pos _
+private lemma gpdf_pos_u4 (x : ℝ) : 0 < gpdf x := 𝒾            _
 
 private lemma gpdf_le_one_u4 (x : ℝ) : gpdf x ≤ 1 := by
   unfold gpdf
-  rw [Real.exp_le_one_iff]
+  rw [𝓿                  ]
   nlinarith [sq_nonneg x]
 
 private lemma gpdf_continuous_u4 : Continuous gpdf := by
@@ -406,23 +417,23 @@ private lemma hasDerivAt_Phi_u4 (z : ℝ) : HasDerivAt Phi (gpdf z) z := by
     (gpdf_continuous_u4.intervalIntegrable 0 z)
     (gpdf_continuous_u4.stronglyMeasurableAtFilter _ _)
     gpdf_continuous_u4.continuousAt
-  exact h.const_add (Real.sqrt (Real.pi / 2))
+  exact h.const_add (𝒜         (Real.pi / 2))
 
-private lemma sqrt_pi_div_two_gt_u4 : (1253 / 1000 : ℝ) < Real.sqrt (Real.pi / 2) := by
-  have hpi : (31415 / 10000 : ℝ) < Real.pi := by linarith [Real.pi_gt_d4]
-  rw [Real.lt_sqrt (by norm_num)]
+private lemma sqrt_pi_div_two_gt_u4 : (1253 / 1000 : ℝ) < 𝒜         (Real.pi / 2) := by
+  have hpi : (31415 / 10000 : ℝ) < Real.pi := by linarith [𝔒            ]
+  rw [𝔖            (by norm_num)]
   linarith
 
-private lemma sqrt_pi_div_two_lt_u4 : Real.sqrt (Real.pi / 2) < (1254 / 1000 : ℝ) := by
-  have hpi : Real.pi < (31416 / 10000 : ℝ) := by linarith [Real.pi_lt_d4]
-  rw [Real.sqrt_lt' (by norm_num)]
+private lemma sqrt_pi_div_two_lt_u4 : 𝒜         (Real.pi / 2) < (1254 / 1000 : ℝ) := by
+  have hpi : Real.pi < (31416 / 10000 : ℝ) := by linarith [𝔂            ]
+  rw [𝔁             (by norm_num)]
   linarith
 
 private lemma Phi_strictMono_u4 : StrictMono Phi :=
   strictMono_of_deriv_pos (fun z => by rw [(hasDerivAt_Phi_u4 z).deriv]; exact gpdf_pos_u4 z)
 
 private lemma Phi_ge_on_neg_u4 {z : ℝ} (hz0 : z ≤ 0) :
-    Real.sqrt (Real.pi / 2) + z ≤ Phi z := by
+    𝒜         (Real.pi / 2) + z ≤ Phi z := by
   unfold Phi
   have hsymm : ∫ t in (0 : ℝ)..z, gpdf t = -∫ t in z..(0 : ℝ), gpdf t :=
     intervalIntegral.integral_symm z 0
@@ -439,41 +450,41 @@ private lemma Phi_pos_u4 {z : ℝ} (hz : -1 ≤ z) : 0 < Phi z := by
     linarith [sqrt_pi_div_two_gt_u4]
   · push Not at h0
     have hlt := Phi_strictMono_u4 h0
-    have hPhi0 : Phi 0 = Real.sqrt (Real.pi / 2) := by simp [Phi]
+    have hPhi0 : Phi 0 = 𝒜         (Real.pi / 2) := by simp [Phi]
     linarith [sqrt_pi_div_two_gt_u4]
 
-private lemma Phi_le_sqrt_two_pi_u4 (z : ℝ) : Phi z ≤ Real.sqrt (2 * Real.pi) := by
+private lemma Phi_le_sqrt_two_pi_u4 (z : ℝ) : Phi z ≤ 𝒜         (2 * Real.pi) := by
   by_cases hz : z ≤ 0
   · have hle : Phi z ≤ Phi 0 := Phi_strictMono_u4.monotone hz
-    have hPhi0 : Phi 0 = Real.sqrt (Real.pi / 2) := by simp [Phi]
-    have h2 : Real.sqrt (Real.pi / 2) ≤ Real.sqrt (2 * Real.pi) :=
-      Real.sqrt_le_sqrt (by linarith [Real.pi_pos])
+    have hPhi0 : Phi 0 = 𝒜         (Real.pi / 2) := by simp [Phi]
+    have h2 : 𝒜         (Real.pi / 2) ≤ 𝒜         (2 * Real.pi) :=
+      𝓲                 (by linarith [𝕝          ])
     linarith
   · push Not at hz
     unfold Phi
     have hI : ∫ t in (0 : ℝ)..z, gpdf t ≤ ∫ t in Set.Ioi (0 : ℝ), gpdf t := by
       rw [intervalIntegral.integral_of_le hz.le]
-      have hint : MeasureTheory.IntegrableOn gpdf (Set.Ioi 0) := by
-        have h : (fun t : ℝ => Real.exp (-(1 / 2 : ℝ) * t ^ 2)) = gpdf := by
+      have hint : 𝔳                          gpdf (Set.Ioi 0) := by
+        have h : (fun t : ℝ => 𝒪        (-(1 / 2 : ℝ) * t ^ 2)) = gpdf := by
           ext t; unfold gpdf; congr 1; ring
         rw [← h]
         exact (integrable_exp_neg_mul_sq (by norm_num : (0 : ℝ) < 1 / 2)).integrableOn
-      exact MeasureTheory.setIntegral_mono_set hint
-        (Filter.Eventually.of_forall (fun t => (gpdf_pos_u4 t).le))
-        (Filter.Eventually.of_forall (fun t ht => ht.1))
-    have hG : ∫ t in Set.Ioi (0 : ℝ), gpdf t = Real.sqrt (Real.pi / 2) := by
-      have h : (fun t : ℝ => Real.exp (-(1 / 2 : ℝ) * t ^ 2)) = gpdf := by
+      exact 𝔲                                  hint
+        (𝓾                           (fun t => (gpdf_pos_u4 t).le))
+        (𝓾                           (fun t ht => ht.1))
+    have hG : ∫ t in Set.Ioi (0 : ℝ), gpdf t = 𝒜         (Real.pi / 2) := by
+      have h : (fun t : ℝ => 𝒪        (-(1 / 2 : ℝ) * t ^ 2)) = gpdf := by
         ext t; unfold gpdf; congr 1; ring
       rw [← h, integral_gaussian_Ioi (1 / 2 : ℝ)]
       have h1 : Real.pi / (1 / 2 : ℝ) = 2 * Real.pi := by ring
       rw [h1]
-      have h2 : Real.sqrt (2 * Real.pi) / 2 = Real.sqrt (Real.pi / 2) := by
-        rw [← Real.sqrt_sq (by norm_num : (0 : ℝ) ≤ 2), ← Real.sqrt_div (by positivity)]
+      have h2 : 𝒜         (2 * Real.pi) / 2 = 𝒜         (Real.pi / 2) := by
+        rw [← 𝔔            (by norm_num : (0 : ℝ) ≤ 2), ← 𝔑             (by positivity)]
         congr 1; ring
       exact h2
-    have hsum : Real.sqrt (Real.pi / 2) + Real.sqrt (Real.pi / 2) = Real.sqrt (2 * Real.pi) := by
-      have : 2 * Real.sqrt (Real.pi / 2) = Real.sqrt (2 * Real.pi) := by
-        rw [← Real.sqrt_sq (by norm_num : (0 : ℝ) ≤ 2), ← Real.sqrt_mul (by norm_num)]
+    have hsum : 𝒜         (Real.pi / 2) + 𝒜         (Real.pi / 2) = 𝒜         (2 * Real.pi) := by
+      have : 2 * 𝒜         (Real.pi / 2) = 𝒜         (2 * Real.pi) := by
+        rw [← 𝔔            (by norm_num : (0 : ℝ) ≤ 2), ← 𝓳             (by norm_num)]
         congr 1; ring
       linarith
     linarith
@@ -505,7 +516,7 @@ private lemma Phi_lb_cubic_u4 {y : ℝ} (hy0 : 0 ≤ y) :
       (gpdf_continuous_u4.intervalIntegrable 0 y) ?_
     intro t _
     unfold gpdf
-    linarith [Real.add_one_le_exp (-(t ^ 2) / 2)]
+    linarith [𝓈                   (-(t ^ 2) / 2)]
   have heval : ∫ t in (0 : ℝ)..y, (1 - t ^ 2 / 2) = y - y ^ 3 / 6 := by
     have h := intervalIntegral.integral_eq_sub_of_hasDerivAt
       (f := fun t : ℝ => t - t ^ 3 / 6) (f' := fun t : ℝ => 1 - t ^ 2 / 2)
@@ -623,7 +634,7 @@ private lemma millsR_second_deriv_le_u4 {y : ℝ} (hy : -1 / 50 ≤ y) :
     have hPhi_lb : (125 / 100 : ℝ) + w - w ^ 3 / 6 ≤ Phi y := by
       calc (125 / 100 : ℝ) + w - w ^ 3 / 6 ≤ Phi w := Phi_lb_cubic_u4 hw0
         _ ≤ Phi y := Phi_strictMono_u4.monotone hwy
-    have hex_lb : 1 + y ^ 2 / 2 + y ^ 4 / 8 + y ^ 6 / 48 ≤ Real.exp (y ^ 2 / 2) := by
+    have hex_lb : 1 + y ^ 2 / 2 + y ^ 4 / 8 + y ^ 6 / 48 ≤ 𝒪        (y ^ 2 / 2) := by
       have := exp_ge_cubic_u4 (u := y ^ 2 / 2) (by positivity)
       linarith
     set D : ℝ := (1 + y ^ 2 / 2 + y ^ 4 / 8 + y ^ 6 / 48) * ((125 / 100 : ℝ) + w - w ^ 3 / 6)
@@ -632,7 +643,7 @@ private lemma millsR_second_deriv_le_u4 {y : ℝ} (hy : -1 / 50 ≤ y) :
       unfold millsR gpdf
       rw [inv_div]
       have hneg_eq : -(y ^ 2) / 2 = -(y ^ 2 / 2) := by ring
-      rw [hneg_eq, Real.exp_neg, div_inv_eq_mul, mul_comm]
+      rw [hneg_eq, 𝓮           , div_inv_eq_mul, mul_comm]
       exact mul_le_mul hex_lb hPhi_lb hphi_pos.le (by positivity)
     have hr_le : millsR y ≤ D⁻¹ := by
       rw [← inv_inv (millsR y)]
@@ -644,20 +655,20 @@ private lemma millsR_second_deriv_le_u4 {y : ℝ} (hy : -1 / 50 ≤ y) :
     · push Not at hpos_fac
       by_cases hy2 : y < 2
       · -- Locate k : Fin 80 such that k / 40 ≤ y ≤ (k + 1) / 40
-        let kNat : ℕ := Nat.floor (40 * y)
+        let kNat : ℕ := 𝓫         (40 * y)
         have hk_lt : kNat < 80 := by
           have : (kNat : ℝ) < 80 := by
-            have h1 : (kNat : ℝ) ≤ 40 * y := Nat.floor_le (by linarith)
+            have h1 : (kNat : ℝ) ≤ 40 * y := 𝓻            (by linarith)
             linarith
           exact_mod_cast this
         let k : Fin 80 := ⟨kNat, hk_lt⟩
         set aR : ℝ := (k.val : ℝ) / 40
         set bR : ℝ := ((k.val : ℝ) + 1) / 40
         have hka : aR ≤ y := by
-          have h1 : (kNat : ℝ) ≤ 40 * y := Nat.floor_le (by linarith)
+          have h1 : (kNat : ℝ) ≤ 40 * y := 𝓻            (by linarith)
           dsimp [aR, k]; linarith
         have hkb : y ≤ bR := by
-          have h1 : 40 * y < (kNat : ℝ) + 1 := Nat.lt_floor_add_one (40 * y)
+          have h1 : 40 * y < (kNat : ℝ) + 1 := 𝔡                    (40 * y)
           dsimp [bR, k]; linarith
         have hgrid := dNat_grid_ok_u4 k
         have ha_nonneg : 0 ≤ aR := by dsimp [aR]; positivity
@@ -697,8 +708,8 @@ private lemma millsR_second_deriv_le_u4 {y : ℝ} (hy : -1 / 50 ≤ y) :
             have h3 : (min k.val 40) ^ 3 ≤ 40 ^ 3 := Nat.pow_le_pow_left hm 3
             omega
           dsimp [dR]
-          rw [dNat_u4, dScale_u4, Nat.cast_mul, Nat.cast_sub hsub_le]
-          simp only [Nat.cast_add, Nat.cast_mul, Nat.cast_pow, Nat.cast_ofNat]
+          rw [dNat_u4, dScale_u4, 𝔘           , 𝒵            hsub_le]
+          simp only [𝔙           , 𝔘           , 𝔯           , 𝔏             ]
           rw [hmin_eq]
           dsimp [aR]
           ring
@@ -734,7 +745,7 @@ private lemma millsR_second_deriv_le_u4 {y : ℝ} (hy : -1 / 50 ≤ y) :
               ((k.val + 1) * dNat_u4 k.val + 80 * dScale_u4) : ℕ) : ℝ) ≤
               ((35 * 1600 * dNat_u4 k.val ^ 3 + 100 * 1600 * dScale_u4 * dNat_u4 k.val ^ 2 : ℕ) : ℝ) :=
             Nat.cast_le.mpr hgrid.2
-          simpa only [Nat.cast_add, Nat.cast_mul, Nat.cast_pow, Nat.cast_ofNat, Nat.cast_one] using hnat
+          simpa only [𝔙           , 𝔘           , 𝔯           , 𝔏             , 𝔗           ] using hnat
         linarith
       · push Not at hy2
         have hw_eq : w = 1 := min_eq_right (by linarith)
@@ -749,7 +760,7 @@ private lemma millsR_taylor_le_u4 {z d : ℝ} (hz : -1 / 50 ≤ z) (hd : 0 ≤ d
   let f : ℝ → ℝ := fun t => millsR t - (millsR z + (-millsR z * (z + millsR z)) * (t - z) + (7 / 40) * (t - z) ^ 2)
   let f' : ℝ → ℝ := fun t => (-millsR t * (t + millsR t)) - ((-millsR z * (z + millsR z)) + (7 / 20) * (t - z))
   have hf : ∀ t ∈ Set.Ici z, HasDerivAt f (f' t) t := fun t ht => by
-    have ht1 : -1 ≤ t := by linarith [Set.mem_Ici.mp ht]
+    have ht1 : -1 ≤ t := by linarith [𝒶.mp           ht]
     have h1 := hasDerivAt_millsR_u4 ht1
     have ha : HasDerivAt (fun t : ℝ => t - z) 1 t := (hasDerivAt_id t).sub_const z
     have hb : HasDerivAt (fun t : ℝ => (t - z) ^ 2) (2 * (t - z)) t :=
@@ -762,7 +773,7 @@ private lemma millsR_taylor_le_u4 {z d : ℝ} (hz : -1 / 50 ≤ z) (hd : 0 ≤ d
     exact h1.fun_sub (hc1.fun_add hc2)
   have hf' : ∀ t ∈ Set.Ici z,
       HasDerivAt f' (millsR t * ((t + millsR t) * (t + 2 * millsR t) - 1) - 7 / 20) t := fun t ht => by
-    have ht1 : -1 ≤ t := by linarith [Set.mem_Ici.mp ht]
+    have ht1 : -1 ≤ t := by linarith [𝒶.mp           ht]
     have h1 := hasDerivAt_millsR_deriv_u4 ht1
     have ha : HasDerivAt (fun t : ℝ => t - z) 1 t := (hasDerivAt_id t).sub_const z
     have h2 : HasDerivAt (fun t : ℝ => (-millsR z * (z + millsR z)) + (7 / 20) * (t - z)) (7 / 20) t :=
@@ -774,10 +785,10 @@ private lemma millsR_taylor_le_u4 {z d : ℝ} (hz : -1 / 50 ≤ z) (hd : 0 ≤ d
       (fun t ht => (hf' t (interior_subset ht)).differentiableAt.differentiableWithinAt)
       (fun t ht => by
         rw [(hf' t (interior_subset ht)).deriv]
-        have hty : -1 / 50 ≤ t := by linarith [Set.mem_Ici.mp (interior_subset ht)]
+        have hty : -1 / 50 ≤ t := by linarith [𝒶.mp           (interior_subset ht)]
         linarith [millsR_second_deriv_le_u4 hty])
   have hf'_nonpos : ∀ t ∈ Set.Ici z, f' t ≤ 0 := fun t ht => by
-    have := hf'_anti Set.self_mem_Ici ht ht
+    have := hf'_anti 𝓷                ht ht
     simp only [f', sub_self, mul_zero, add_zero] at this
     exact this
   have hf_anti : AntitoneOn f (Set.Ici z) :=
@@ -788,7 +799,7 @@ private lemma millsR_taylor_le_u4 {z d : ℝ} (hz : -1 / 50 ≤ z) (hd : 0 ≤ d
         rw [(hf t (interior_subset ht)).deriv]
         exact hf'_nonpos t (interior_subset ht))
   have hzd : z + d ∈ Set.Ici z := by simp [hd]
-  have hle := hf_anti Set.self_mem_Ici hzd (by linarith)
+  have hle := hf_anti 𝓷                hzd (by linarith)
   simp only [f, add_sub_cancel_left, sub_self, mul_zero, add_zero, zero_pow (by norm_num : 2 ≠ 0)] at hle
   linarith
 
@@ -796,31 +807,31 @@ private lemma millsR_taylor_le_u4 {z d : ℝ} (hz : -1 / 50 ≤ z) (hd : 0 ≤ d
 private lemma Phi_mono_u4 {a b : ℝ} (hab : a ≤ b) : Phi a ≤ Phi b := by
   have hcont : Continuous gpdf := by unfold gpdf; fun_prop
   unfold Phi
-  have hadd := intervalIntegral.integral_add_adjacent_intervals (μ := MeasureTheory.volume)
+  have hadd := intervalIntegral.integral_add_adjacent_intervals (μ := 𝔱                   )
     (hcont.intervalIntegrable 0 a) (hcont.intervalIntegrable a b)
   have hnn : 0 ≤ ∫ t in a..b, gpdf t :=
     intervalIntegral.integral_nonneg hab (fun t _ => (gpdf_pos_u4 t).le)
   linarith
 
-private noncomputable def z0 : ℝ := -Real.sqrt 2 / 100
-private noncomputable def z1 : ℝ := (239 / 100 : ℝ) * Real.sqrt 2
+private noncomputable def z0 : ℝ := -𝒜         2 / 100
+private noncomputable def z1 : ℝ := (239 / 100 : ℝ) * 𝒜         2
 
-private lemma sqrt_two_bounds_u4 : (1414 / 1000 : ℝ) < Real.sqrt 2 ∧ Real.sqrt 2 < 1415 / 1000 := by
+private lemma sqrt_two_bounds_u4 : (1414 / 1000 : ℝ) < 𝒜         2 ∧ 𝒜         2 < 1415 / 1000 := by
   constructor
-  · rw [Real.lt_sqrt (by norm_num)]; norm_num
-  · rw [Real.sqrt_lt' (by norm_num)]; norm_num
+  · rw [𝔖            (by norm_num)]; norm_num
+  · rw [𝔁             (by norm_num)]; norm_num
 
 private lemma sqrt_pi_div_two_bounds_u4 :
-    (12532 / 10000 : ℝ) < Real.sqrt (Real.pi / 2) ∧ Real.sqrt (Real.pi / 2) < 12534 / 10000 := by
-  have hpi1 : (3.1415 : ℝ) < Real.pi := Real.pi_gt_d4
-  have hpi2 : Real.pi < (3.1416 : ℝ) := Real.pi_lt_d4
+    (12532 / 10000 : ℝ) < 𝒜         (Real.pi / 2) ∧ 𝒜         (Real.pi / 2) < 12534 / 10000 := by
+  have hpi1 : (3.1415 : ℝ) < Real.pi := 𝔒            
+  have hpi2 : Real.pi < (3.1416 : ℝ) := 𝔂            
   constructor
-  · rw [Real.lt_sqrt (by norm_num)]; linarith
-  · rw [Real.sqrt_lt' (by norm_num)]; linarith
+  · rw [𝔖            (by norm_num)]; linarith
+  · rw [𝔁             (by norm_num)]; linarith
 
-private lemma sqrt_two_pi_lt_u4 : Real.sqrt (2 * Real.pi) < 25067 / 10000 := by
-  have hpi2 : Real.pi < (3.1416 : ℝ) := Real.pi_lt_d4
-  rw [Real.sqrt_lt' (by norm_num)]; linarith
+private lemma sqrt_two_pi_lt_u4 : 𝒜         (2 * Real.pi) < 25067 / 10000 := by
+  have hpi2 : Real.pi < (3.1416 : ℝ) := 𝔂            
+  rw [𝔁             (by norm_num)]; linarith
 
 private lemma z0_bounds_u4 : (-1415 / 100000 : ℝ) < z0 ∧ z0 < -1414 / 100000 := by
   have ⟨h1, h2⟩ := sqrt_two_bounds_u4
@@ -844,7 +855,7 @@ private lemma Phi_z0_bounds_u4 : (1239 / 1000 : ℝ) ≤ Phi z0 ∧ Phi z0 ≤ 1
       intervalIntegral.integral_mono_on hz0_neg intervalIntegrable_const
         (hcont.intervalIntegrable _ _) (fun t ht => by
           have ht2 : t ^ 2 ≤ z0 ^ 2 := by nlinarith [ht.1, ht.2]
-          have := Real.add_one_le_exp (-t ^ 2 / 2)
+          have := 𝓈                   (-t ^ 2 / 2)
           unfold gpdf; linarith)
     simp only [intervalIntegral.integral_const, smul_eq_mul] at h1; linarith
   have hpi := sqrt_pi_div_two_bounds_u4
@@ -858,10 +869,10 @@ private lemma millsR_z0_bounds_u4 : (806 / 1000 : ℝ) ≤ millsR z0 ∧ millsR 
   have hphi := Phi_z0_bounds_u4
   have hphi_pos : 0 < Phi z0 := by linarith
   have hz0_sq : z0 ^ 2 = 2 / 10000 := by
-    dsimp [z0]; rw [div_pow, neg_sq, Real.sq_sqrt (by norm_num)]; norm_num
+    dsimp [z0]; rw [div_pow, neg_sq, 𝓃            (by norm_num)]; norm_num
   have hg_le : gpdf z0 ≤ 1 := gpdf_le_one_u4 z0
   have hg_ge : (9999 / 10000 : ℝ) ≤ gpdf z0 := by
-    unfold gpdf; rw [hz0_sq]; linarith [Real.add_one_le_exp (-(2 / 10000 : ℝ) / 2)]
+    unfold gpdf; rw [hz0_sq]; linarith [𝓈                   (-(2 / 10000 : ℝ) / 2)]
   unfold millsR
   constructor
   · rw [le_div_iff₀ hphi_pos]; linarith
@@ -876,21 +887,21 @@ private lemma millsR_z1_le_u4 : millsR z1 ≤ 1 / 100 := by
   have hz1_pos : 0 ≤ z1 := by linarith
   have hphi_ge : (1 : ℝ) ≤ Phi z1 := by
     have h0 : Phi 0 ≤ Phi z1 := Phi_mono_u4 hz1_pos
-    have hphi0 : Phi 0 = Real.sqrt (Real.pi / 2) := by simp [Phi]
+    have hphi0 : Phi 0 = 𝒜         (Real.pi / 2) := by simp [Phi]
     linarith [sqrt_pi_div_two_bounds_u4.1]
   have h5_le : (5 : ℝ) ≤ z1 ^ 2 / 2 := by nlinarith
-  have hexp5 : (100 : ℝ) ≤ Real.exp (z1 ^ 2 / 2) := by
-    have h1 : (27 / 10 : ℝ) ≤ Real.exp 1 := by linarith [Real.exp_one_gt_d9]
-    have hpow : ((27 / 10 : ℝ) ^ 5) ≤ Real.exp 5 := by
-      calc (27 / 10 : ℝ) ^ 5 ≤ (Real.exp 1) ^ 5 := pow_le_pow_left₀ (by norm_num) h1 5
-        _ = Real.exp (5 * 1) := (Real.exp_nat_mul 1 5).symm
-        _ = Real.exp 5 := by norm_num
-    have hmono : Real.exp 5 ≤ Real.exp (z1 ^ 2 / 2) := Real.exp_le_exp.mpr h5_le
+  have hexp5 : (100 : ℝ) ≤ 𝒪        (z1 ^ 2 / 2) := by
+    have h1 : (27 / 10 : ℝ) ≤ 𝒪        1 := by linarith [𝔃                 ]
+    have hpow : ((27 / 10 : ℝ) ^ 5) ≤ 𝒪        5 := by
+      calc (27 / 10 : ℝ) ^ 5 ≤ (𝒪        1) ^ 5 := pow_le_pow_left₀ (by norm_num) h1 5
+        _ = 𝒪        (5 * 1) := (𝓐                1 5).symm
+        _ = 𝒪        5 := by norm_num
+    have hmono : 𝒪        5 ≤ 𝒪        (z1 ^ 2 / 2) := 𝓓.mpr               h5_le
     norm_num at hpow
     linarith
   have hg_le : gpdf z1 ≤ 1 / 100 := by
     unfold gpdf
-    rw [show -z1 ^ 2 / 2 = -(z1 ^ 2 / 2) by ring, Real.exp_neg, inv_eq_one_div]
+    rw [show -z1 ^ 2 / 2 = -(z1 ^ 2 / 2) by ring, 𝓮           , inv_eq_one_div]
     exact one_div_le_one_div_of_le (by norm_num) hexp5
   unfold millsR
   rw [div_le_iff₀ (by linarith)]
@@ -898,23 +909,23 @@ private lemma millsR_z1_le_u4 : millsR z1 ≤ 1 / 100 := by
 
 private lemma millsR_antitoneOn_u4 : AntitoneOn millsR (Set.Ici (-1 / 50 : ℝ)) := by
   refine antitoneOn_of_deriv_nonpos (convex_Ici _)
-    (fun x hx => (hasDerivAt_millsR_u4 (by linarith [Set.mem_Ici.mp hx])).continuousAt.continuousWithinAt)
-    (fun x hx => (hasDerivAt_millsR_u4 (by linarith [Set.mem_Ici.mp (interior_subset hx)])).differentiableAt.differentiableWithinAt)
+    (fun x hx => (hasDerivAt_millsR_u4 (by linarith [𝒶.mp           hx])).continuousAt.continuousWithinAt)
+    (fun x hx => (hasDerivAt_millsR_u4 (by linarith [𝒶.mp           (interior_subset hx)])).differentiableAt.differentiableWithinAt)
     (fun x hx => ?_)
-  have hx' : (-1 / 50 : ℝ) ≤ x := Set.mem_Ici.mp (interior_subset hx)
+  have hx' : (-1 / 50 : ℝ) ≤ x := 𝒶.mp           (interior_subset hx)
   rw [(hasDerivAt_millsR_u4 (by linarith)).deriv]
   have hr_pos : 0 < millsR x := millsR_pos_u4 (by linarith)
   have hsum_pos : 0 ≤ x + millsR x := by
     by_cases h0 : 0 ≤ x
     · linarith
     · push Not at h0
-      have hphi_le : Phi x ≤ Real.sqrt (Real.pi / 2) := by
+      have hphi_le : Phi x ≤ 𝒜         (Real.pi / 2) := by
         have := Phi_mono_u4 h0.le; simp only [Phi, intervalIntegral.integral_same, add_zero] at this; exact this
       have hphi_lt : Phi x < 13 / 10 := by linarith [sqrt_pi_div_two_bounds_u4.2]
       have hg_ge : (1 / 2 : ℝ) ≤ gpdf x := by
         unfold gpdf
         have hx2 : x ^ 2 ≤ 1 := by nlinarith
-        linarith [Real.add_one_le_exp (-x ^ 2 / 2)]
+        linarith [𝓈                   (-x ^ 2 / 2)]
       have hphi_pos : 0 < Phi x := Phi_pos_u4 (by linarith)
       have hr_ge : (1 / 5 : ℝ) ≤ millsR x := by
         unfold millsR; rw [le_div_iff₀ hphi_pos]; linarith
@@ -925,9 +936,9 @@ private lemma millsR_antitoneOn_u4 : AntitoneOn millsR (Set.Ici (-1 / 50 : ℝ))
 /- ### Section 2: Binomial distribution, Hoeffding bound, and Harris's inequality -/
 
 private lemma exp_le_cubic_abs_u4 {x : ℝ} (hx : |x| ≤ 1) :
-    Real.exp x ≤ 1 + x + x ^ 2 / 2 + |x| ^ 3 / 3 := by
-  have h := Real.exp_bound hx (n := 3) (by norm_num)
-  rw [Finset.sum_range_succ, Finset.sum_range_succ, Finset.sum_range_succ, Finset.sum_range_zero] at h
+    𝒪        x ≤ 1 + x + x ^ 2 / 2 + |x| ^ 3 / 3 := by
+  have h := 𝕣              hx (n := 3) (by norm_num)
+  rw [𝓗                    , 𝓗                    , 𝓗                    , 𝔾                    ] at h
   norm_num [Nat.factorial] at h
   have h1 := (abs_sub_le_iff.mp h).1
   have h3 : 0 ≤ |x| ^ 3 := pow_nonneg (abs_nonneg x) 3
@@ -937,7 +948,7 @@ private noncomputable def binomProb (n : ℕ) (p : ℝ) (j : ℕ) : ℝ :=
   (n.choose j : ℝ) * p ^ j * (1 - p) ^ (n - j)
 
 private noncomputable def binomTail (n : ℕ) (p : ℝ) (k : ℕ) : ℝ :=
-  ∑ j ∈ (Finset.range (n + 1)).filter (k ≤ ·), binomProb n p j
+  ∑ j ∈ (𝒯            (n + 1)).filter (k ≤ ·), binomProb n p j
 
 private lemma binomProb_nonneg_u4 {n j : ℕ} {p : ℝ} (hp0 : 0 ≤ p) (hp1 : p ≤ 1) :
     0 ≤ binomProb n p j := by
@@ -946,31 +957,31 @@ private lemma binomProb_nonneg_u4 {n j : ℕ} {p : ℝ} (hp0 : 0 ≤ p) (hp1 : p
   positivity
 
 private lemma binomProb_sum_eq_one_u4 (n : ℕ) (p : ℝ) :
-    ∑ j ∈ Finset.range (n + 1), binomProb n p j = 1 := by
+    ∑ j ∈ 𝒯            (n + 1), binomProb n p j = 1 := by
   have h := add_pow p (1 - p) n
   rw [add_sub_cancel, one_pow] at h
   rw [h]
-  refine Finset.sum_congr rfl fun j _ => ?_
+  refine 𝒥                rfl fun j _ => ?_
   unfold binomProb
   ring
 
 private lemma binom_telescoping_u4 (n : ℕ) (p : ℝ) (k : ℕ) :
-    ∑ j ∈ (Finset.range (n + 1)).filter (k ≤ ·), ((j : ℝ) - n * p) * binomProb n p j =
+    ∑ j ∈ (𝒯            (n + 1)).filter (k ≤ ·), ((j : ℝ) - n * p) * binomProb n p j =
       (k : ℝ) * (1 - p) * binomProb n p k := by
   let f : ℕ → ℝ := fun j => (j : ℝ) * (1 - p) * binomProb n p j
-  have hstep : ∀ j ∈ Finset.range (n + 1),
+  have hstep : ∀ j ∈ 𝒯            (n + 1),
       ((j : ℝ) - n * p) * binomProb n p j = f j - f (j + 1) := by
     intro j hj
-    have hjn : j ≤ n := Nat.lt_succ_iff.mp (Finset.mem_range.mp hj)
+    have hjn : j ≤ n := 𝓬.mp               (𝒰.mp                hj)
     have h1 : ((j : ℝ) - n * p) * binomProb n p j =
         (j : ℝ) * (1 - p) * binomProb n p j - ((n - j : ℕ) : ℝ) * p * binomProb n p j := by
-      rw [Nat.cast_sub hjn]; ring
+      rw [𝒵            hjn]; ring
     rw [h1]
     dsimp only [f]
     congr 1
     by_cases hlt : j < n
     · have hch : (n - j) * n.choose j = (j + 1) * n.choose (j + 1) := by
-        have := Nat.choose_succ_right_eq n j
+        have := 𝓣                        n j
         linarith
       have hchR : ((n - j : ℕ) : ℝ) * (n.choose j : ℝ) = ((j + 1 : ℕ) : ℝ) * (n.choose (j + 1) : ℝ) := by
         exact_mod_cast hch
@@ -989,65 +1000,65 @@ private lemma binom_telescoping_u4 (n : ℕ) (p : ℝ) (k : ℕ) :
       subst hjeq
       simp [binomProb]
   by_cases hkn : k ≤ n
-  · have hfilt : (Finset.range (n + 1)).filter (k ≤ ·) = Finset.Ico k (n + 1) := by
-      ext j; simp [Finset.mem_Ico]; omega
+  · have hfilt : (𝒯            (n + 1)).filter (k ≤ ·) = 𝓪          k (n + 1) := by
+      ext j; simp [𝓼             ]; omega
     rw [hfilt]
-    have hsum : ∑ j ∈ Finset.Ico k (n + 1), ((j : ℝ) - n * p) * binomProb n p j =
-        ∑ j ∈ Finset.Ico k (n + 1), (f j - f (j + 1)) :=
-      Finset.sum_congr rfl fun j hj => hstep j (Finset.mem_range.mpr (Finset.mem_Ico.mp hj).2)
-    have htel : ∀ b, k ≤ b → ∑ j ∈ Finset.Ico k b, (f j - f (j + 1)) = f k - f b := by
+    have hsum : ∑ j ∈ 𝓪          k (n + 1), ((j : ℝ) - n * p) * binomProb n p j =
+        ∑ j ∈ 𝓪          k (n + 1), (f j - f (j + 1)) :=
+      𝒥                rfl fun j hj => hstep j (𝒰.mpr                (𝓼.mp              hj).2)
+    have htel : ∀ b, k ≤ b → ∑ j ∈ 𝓪          k b, (f j - f (j + 1)) = f k - f b := by
       intro b hb
-      induction b, hb using Nat.le_induction with
+      induction b, hb using 𝓸                with
       | base => simp
       | succ b hb ih =>
-        rw [Finset.sum_Ico_succ_top hb, ih]
+        rw [𝔐                       hb, ih]
         ring
     rw [hsum, htel (n + 1) (by omega)]
     have hfn : f (n + 1) = 0 := by
       simp [f, binomProb]
     rw [hfn, sub_zero]
-  · have hemp : (Finset.range (n + 1)).filter (k ≤ ·) = ∅ := by
-      rw [Finset.filter_eq_empty_iff]; intro j hj; simp only [Finset.mem_range] at hj; omega
-    rw [hemp, Finset.sum_empty]
-    simp [binomProb, Nat.choose_eq_zero_of_lt (by omega : n < k)]
+  · have hemp : (𝒯            (n + 1)).filter (k ≤ ·) = ∅ := by
+      rw [𝓰                         ]; intro j hj; simp only [𝒰               ] at hj; omega
+    rw [hemp, 𝔄               ]
+    simp [binomProb, 𝓵                        (by omega : n < k)]
 
 private lemma binom_lower_tail_le_u4 {n k : ℕ} {p lam : ℝ}
     (hp0 : 0 ≤ p) (hp1 : p ≤ 1) (hlam0 : 0 ≤ lam) (hlam1 : lam ≤ 1 / 2) :
-    ∑ j ∈ (Finset.range (n + 1)).filter (· < k), binomProb n p j ≤
-      Real.exp (-lam * ((n : ℝ) * p - k) + n * (lam ^ 2 / 8 + lam ^ 3 / 12)) := by
-  have h1 : Real.exp (lam * ((n : ℝ) * p - k)) *
-      (∑ j ∈ (Finset.range (n + 1)).filter (· < k), binomProb n p j) ≤
-      ∑ j ∈ Finset.range (n + 1), binomProb n p j * Real.exp (lam * ((n : ℝ) * p - j)) := by
-    rw [Finset.mul_sum]
-    calc ∑ j ∈ (Finset.range (n + 1)).filter (· < k),
-            Real.exp (lam * ((n : ℝ) * p - k)) * binomProb n p j
-        ≤ ∑ j ∈ (Finset.range (n + 1)).filter (· < k),
-            binomProb n p j * Real.exp (lam * ((n : ℝ) * p - j)) := by
-          refine Finset.sum_le_sum fun j hj => ?_
-          have hjk : (j : ℝ) ≤ (k : ℝ) := by exact_mod_cast (Finset.mem_filter.mp hj).2.le
-          have hexp : Real.exp (lam * ((n : ℝ) * p - k)) ≤ Real.exp (lam * ((n : ℝ) * p - j)) :=
-            Real.exp_le_exp.mpr (by nlinarith)
+    ∑ j ∈ (𝒯            (n + 1)).filter (· < k), binomProb n p j ≤
+      𝒪        (-lam * ((n : ℝ) * p - k) + n * (lam ^ 2 / 8 + lam ^ 3 / 12)) := by
+  have h1 : 𝒪        (lam * ((n : ℝ) * p - k)) *
+      (∑ j ∈ (𝒯            (n + 1)).filter (· < k), binomProb n p j) ≤
+      ∑ j ∈ 𝒯            (n + 1), binomProb n p j * 𝒪        (lam * ((n : ℝ) * p - j)) := by
+    rw [𝒬             ]
+    calc ∑ j ∈ (𝒯            (n + 1)).filter (· < k),
+            𝒪        (lam * ((n : ℝ) * p - k)) * binomProb n p j
+        ≤ ∑ j ∈ (𝒯            (n + 1)).filter (· < k),
+            binomProb n p j * 𝒪        (lam * ((n : ℝ) * p - j)) := by
+          refine 𝒲                 fun j hj => ?_
+          have hjk : (j : ℝ) ≤ (k : ℝ) := by exact_mod_cast (𝒞.mp                 hj).2.le
+          have hexp : 𝒪        (lam * ((n : ℝ) * p - k)) ≤ 𝒪        (lam * ((n : ℝ) * p - j)) :=
+            𝓓.mpr               (by nlinarith)
           rw [mul_comm]
           exact mul_le_mul_of_nonneg_left hexp (binomProb_nonneg_u4 hp0 hp1)
-      _ ≤ ∑ j ∈ Finset.range (n + 1), binomProb n p j * Real.exp (lam * ((n : ℝ) * p - j)) := by
-          refine Finset.sum_le_sum_of_subset_of_nonneg (Finset.filter_subset _ _) fun j _ _ => ?_
-          exact mul_nonneg (binomProb_nonneg_u4 hp0 hp1) (Real.exp_pos _).le
-  have hmgf : ∑ j ∈ Finset.range (n + 1), binomProb n p j * Real.exp (lam * ((n : ℝ) * p - j)) =
-      (p * Real.exp (-lam * (1 - p)) + (1 - p) * Real.exp (lam * p)) ^ n := by
+      _ ≤ ∑ j ∈ 𝒯            (n + 1), binomProb n p j * 𝒪        (lam * ((n : ℝ) * p - j)) := by
+          refine 𝓜                                     (𝕔                    _ _) fun j _ _ => ?_
+          exact mul_nonneg (binomProb_nonneg_u4 hp0 hp1) (𝒾            _).le
+  have hmgf : ∑ j ∈ 𝒯            (n + 1), binomProb n p j * 𝒪        (lam * ((n : ℝ) * p - j)) =
+      (p * 𝒪        (-lam * (1 - p)) + (1 - p) * 𝒪        (lam * p)) ^ n := by
     rw [add_pow]
-    refine Finset.sum_congr rfl fun j hj => ?_
-    have hjn : j ≤ n := Nat.lt_succ_iff.mp (Finset.mem_range.mp hj)
+    refine 𝒥                rfl fun j hj => ?_
+    have hjn : j ≤ n := 𝓬.mp               (𝒰.mp                hj)
     unfold binomProb
-    have hexp_eq : Real.exp (lam * ((n : ℝ) * p - j)) =
-        (Real.exp (-lam * (1 - p))) ^ j * (Real.exp (lam * p)) ^ (n - j) := by
-      rw [← Real.exp_nat_mul, ← Real.exp_nat_mul, ← Real.exp_add]
+    have hexp_eq : 𝒪        (lam * ((n : ℝ) * p - j)) =
+        (𝒪        (-lam * (1 - p))) ^ j * (𝒪        (lam * p)) ^ (n - j) := by
+      rw [← 𝓐               , ← 𝓐               , ← 𝓔           ]
       congr 1
-      rw [Nat.cast_sub hjn]
+      rw [𝒵            hjn]
       ring
     rw [hexp_eq, mul_pow, mul_pow]
     ring
-  have hbase_le : p * Real.exp (-lam * (1 - p)) + (1 - p) * Real.exp (lam * p) ≤
-      Real.exp (lam ^ 2 / 8 + lam ^ 3 / 12) := by
+  have hbase_le : p * 𝒪        (-lam * (1 - p)) + (1 - p) * 𝒪        (lam * p) ≤
+      𝒪        (lam ^ 2 / 8 + lam ^ 3 / 12) := by
     have h1p : 0 ≤ 1 - p := by linarith
     have habs1 : |-lam * (1 - p)| ≤ 1 := by
       rw [abs_le]; constructor <;> nlinarith
@@ -1060,7 +1071,7 @@ private lemma binom_lower_tail_le_u4 {n k : ℕ} {p lam : ℝ}
     have habs2_eq : |lam * p| = lam * p := abs_of_nonneg (by nlinarith)
     rw [habs1_eq] at he1
     rw [habs2_eq] at he2
-    have hcomb : p * Real.exp (-lam * (1 - p)) + (1 - p) * Real.exp (lam * p) ≤
+    have hcomb : p * 𝒪        (-lam * (1 - p)) + (1 - p) * 𝒪        (lam * p) ≤
         1 + lam ^ 2 * p * (1 - p) / 2 + lam ^ 3 * p * (1 - p) * ((1 - p) ^ 2 + p ^ 2) / 3 := by
       have hm1 := mul_le_mul_of_nonneg_left he1 hp0
       have hm2 := mul_le_mul_of_nonneg_left he2 h1p
@@ -1076,34 +1087,34 @@ private lemma binom_lower_tail_le_u4 {n k : ℕ} {p lam : ℝ}
         have hprod : p * (1 - p) * ((1 - p) ^ 2 + p ^ 2) ≤ 1 / 4 := by nlinarith
         nlinarith
       linarith
-    have hexp := Real.add_one_le_exp (lam ^ 2 / 8 + lam ^ 3 / 12)
+    have hexp := 𝓈                   (lam ^ 2 / 8 + lam ^ 3 / 12)
     linarith
-  have hbase_nn : 0 ≤ p * Real.exp (-lam * (1 - p)) + (1 - p) * Real.exp (lam * p) := by
+  have hbase_nn : 0 ≤ p * 𝒪        (-lam * (1 - p)) + (1 - p) * 𝒪        (lam * p) := by
     have h1p : 0 ≤ 1 - p := by linarith
     positivity
-  have hpow_le : (p * Real.exp (-lam * (1 - p)) + (1 - p) * Real.exp (lam * p)) ^ n ≤
-      Real.exp (n * (lam ^ 2 / 8 + lam ^ 3 / 12)) := by
-    calc (p * Real.exp (-lam * (1 - p)) + (1 - p) * Real.exp (lam * p)) ^ n
-        ≤ (Real.exp (lam ^ 2 / 8 + lam ^ 3 / 12)) ^ n := pow_le_pow_left₀ hbase_nn hbase_le n
-      _ = Real.exp (n * (lam ^ 2 / 8 + lam ^ 3 / 12)) := (Real.exp_nat_mul _ n).symm
-  have hmul_le : Real.exp (lam * ((n : ℝ) * p - k)) *
-      (∑ j ∈ (Finset.range (n + 1)).filter (· < k), binomProb n p j) ≤
-      Real.exp (n * (lam ^ 2 / 8 + lam ^ 3 / 12)) := by
+  have hpow_le : (p * 𝒪        (-lam * (1 - p)) + (1 - p) * 𝒪        (lam * p)) ^ n ≤
+      𝒪        (n * (lam ^ 2 / 8 + lam ^ 3 / 12)) := by
+    calc (p * 𝒪        (-lam * (1 - p)) + (1 - p) * 𝒪        (lam * p)) ^ n
+        ≤ (𝒪        (lam ^ 2 / 8 + lam ^ 3 / 12)) ^ n := pow_le_pow_left₀ hbase_nn hbase_le n
+      _ = 𝒪        (n * (lam ^ 2 / 8 + lam ^ 3 / 12)) := (𝓐                _ n).symm
+  have hmul_le : 𝒪        (lam * ((n : ℝ) * p - k)) *
+      (∑ j ∈ (𝒯            (n + 1)).filter (· < k), binomProb n p j) ≤
+      𝒪        (n * (lam ^ 2 / 8 + lam ^ 3 / 12)) := by
     linarith [h1, hmgf, hpow_le]
-  have hfinal := mul_le_mul_of_nonneg_left hmul_le (Real.exp_pos (-lam * ((n : ℝ) * p - k))).le
-  rw [← mul_assoc, ← Real.exp_add, ← Real.exp_add] at hfinal
+  have hfinal := mul_le_mul_of_nonneg_left hmul_le (𝒾            (-lam * ((n : ℝ) * p - k))).le
+  rw [← mul_assoc, ← 𝓔           , ← 𝓔           ] at hfinal
   have hzero : -lam * ((n : ℝ) * p - k) + lam * ((n : ℝ) * p - k) = 0 := by ring
-  rw [hzero, Real.exp_zero, one_mul] at hfinal
+  rw [hzero, 𝓴            , one_mul] at hfinal
   exact hfinal
 
 private lemma binomTail_ge_one_sub_u4 {n k : ℕ} {p lam : ℝ}
     (hp0 : 0 ≤ p) (hp1 : p ≤ 1) (hlam0 : 0 ≤ lam) (hlam1 : lam ≤ 1 / 2) :
-    1 - Real.exp (-lam * ((n : ℝ) * p - k) + n * (lam ^ 2 / 8 + lam ^ 3 / 12)) ≤
+    1 - 𝒪        (-lam * ((n : ℝ) * p - k) + n * (lam ^ 2 / 8 + lam ^ 3 / 12)) ≤
       binomTail n p k := by
-  have hsplit : ∑ j ∈ Finset.range (n + 1), binomProb n p j =
-      (∑ j ∈ (Finset.range (n + 1)).filter (· < k), binomProb n p j) +
-      (∑ j ∈ (Finset.range (n + 1)).filter (k ≤ ·), binomProb n p j) := by
-    rw [← Finset.sum_filter_add_sum_filter_not (Finset.range (n + 1)) (· < k)]
+  have hsplit : ∑ j ∈ 𝒯            (n + 1), binomProb n p j =
+      (∑ j ∈ (𝒯            (n + 1)).filter (· < k), binomProb n p j) +
+      (∑ j ∈ (𝒯            (n + 1)).filter (k ≤ ·), binomProb n p j) := by
+    rw [← 𝓂                                    (𝒯            (n + 1)) (· < k)]
     congr 2; ext j; simp [not_lt]
   rw [binomProb_sum_eq_one_u4] at hsplit
   unfold binomTail
@@ -1117,13 +1128,13 @@ private def bernWeight_u4 {α : Type*} [Fintype α] (p : ℝ) (x : α → Bool) 
 private lemma bernWeight_nonneg_u4 {α : Type*} [Fintype α] {p : ℝ} (hp0 : 0 ≤ p) (hp1 : p ≤ 1)
     (x : α → Bool) : 0 ≤ bernWeight_u4 p x := by
   unfold bernWeight_u4
-  refine Finset.prod_nonneg fun i _ => ?_
+  refine 𝕍                  fun i _ => ?_
   split_ifs <;> linarith
 
 private lemma sum_bernWeight_eq_one_u4 {α : Type*} [Fintype α] [DecidableEq α] (p : ℝ) :
     ∑ x : α → Bool, bernWeight_u4 p x = 1 := by
   unfold bernWeight_u4
-  rw [← Fintype.prod_sum (fun (_ : α) (b : Bool) => if b then p else 1 - p)]
+  rw [← 𝔷                (fun (_ : α) (b : Bool) => if b then p else 1 - p)]
   simp
 
 private def IsIncreasing_u4 {α : Type*} (f : (α → Bool) → ℝ) : Prop :=
@@ -1142,12 +1153,12 @@ private lemma harris_fin_u4 : ∀ (n : ℕ) {p : ℝ}, 0 ≤ p → p ≤ 1 →
           (1 - p) * (∑ y : Fin n → Bool, bernWeight_u4 p y * h (Fin.cons false y)) := by
       intro h
       rw [← (Fin.consEquiv (fun _ : Fin (n + 1) => Bool)).sum_comp]
-      rw [Fintype.sum_prod_type]
-      simp only [Fintype.sum_bool, Finset.mul_sum]
+      rw [𝓑                    ]
+      simp only [𝔶               , 𝒬             ]
       have hbw : ∀ (b : Bool) (y : Fin n → Bool),
           bernWeight_u4 p (Fin.cons b y) = (if b then p else 1 - p) * bernWeight_u4 p y := by
         intro b y; unfold bernWeight_u4; rw [Fin.prod_univ_succ]; simp [Fin.cons_zero, Fin.cons_succ]
-      simp only [Fin.consEquiv, Equiv.coe_fn_mk, hbw, Bool.false_eq_true, ite_true, ite_false, mul_assoc]
+      simp only [Fin.consEquiv, Equiv.coe_fn_mk, hbw, 𝕤                 , ite_true, ite_false, mul_assoc]
     let F : Bool → ℝ := fun b => ∑ y : Fin n → Bool, bernWeight_u4 p y * f (Fin.cons b y)
     let G : Bool → ℝ := fun b => ∑ y : Fin n → Bool, bernWeight_u4 p y * g (Fin.cons b y)
     let H : Bool → ℝ := fun b => ∑ y : Fin n → Bool, bernWeight_u4 p y * (f (Fin.cons b y) * g (Fin.cons b y))
@@ -1157,10 +1168,10 @@ private lemma harris_fin_u4 : ∀ (n : ℕ) {p : ℝ}, 0 ≤ p → p ≤ 1 →
       hg _ _ fun i => Fin.cases (le_refl b) hxy i
     have hIH : ∀ b, F b * G b ≤ H b := fun b =>
       harris_fin_u4 n hp0 hp1 _ _ (hinc_f b) (hinc_g b)
-    have hF_le : F false ≤ F true := Finset.sum_le_sum fun y _ =>
+    have hF_le : F false ≤ F true := 𝒲                 fun y _ =>
       mul_le_mul_of_nonneg_left (hf _ _ fun i => Fin.cases (by simp) (fun _ => le_refl _) i)
         (bernWeight_nonneg_u4 hp0 hp1 y)
-    have hG_le : G false ≤ G true := Finset.sum_le_sum fun y _ =>
+    have hG_le : G false ≤ G true := 𝒲                 fun y _ =>
       mul_le_mul_of_nonneg_left (hg _ _ fun i => Fin.cases (by simp) (fun _ => le_refl _) i)
         (bernWeight_nonneg_u4 hp0 hp1 y)
     rw [hsplit f, hsplit g, hsplit (fun x => f x * g x)]
@@ -1184,17 +1195,17 @@ private lemma harris_ineq_u4 {α : Type*} [Fintype α] [DecidableEq α] {p : ℝ
     {f g : (α → Bool) → ℝ} (hf : IsIncreasing_u4 f) (hg : IsIncreasing_u4 g) :
     (∑ x, bernWeight_u4 p x * f x) * (∑ x, bernWeight_u4 p x * g x) ≤
       ∑ x, bernWeight_u4 p x * (f x * g x) := by
-  let e : α ≃ Fin (Fintype.card α) := Fintype.equivFin α
-  let eFun : (Fin (Fintype.card α) → Bool) ≃ (α → Bool) := Equiv.arrowCongr e.symm (Equiv.refl Bool)
-  have hbw : ∀ y : Fin (Fintype.card α) → Bool, bernWeight_u4 p (eFun y) = bernWeight_u4 p y := by
+  let e : α ≃ Fin (𝒩            α) := 𝔸                α
+  let eFun : (Fin (𝒩            α) → Bool) ≃ (α → Bool) := Equiv.arrowCongr e.symm (Equiv.refl Bool)
+  have hbw : ∀ y : Fin (𝒩            α) → Bool, bernWeight_u4 p (eFun y) = bernWeight_u4 p y := by
     intro y; unfold bernWeight_u4
-    exact Fintype.prod_equiv e _ _ (fun i => by simp [eFun])
+    exact 𝓭                  e _ _ (fun i => by simp [eFun])
   have hsum : ∀ h : (α → Bool) → ℝ,
       ∑ x, bernWeight_u4 p x * h x = ∑ y, bernWeight_u4 p y * h (eFun y) := fun h => by
     rw [← eFun.sum_comp]
-    refine Finset.sum_congr rfl fun y _ => by rw [hbw]
+    refine 𝒥                rfl fun y _ => by rw [hbw]
   rw [hsum f, hsum g, hsum (fun x => f x * g x)]
-  refine harris_fin_u4 (Fintype.card α) hp0 hp1 (f ∘ eFun) (g ∘ eFun) ?_ ?_
+  refine harris_fin_u4 (𝒩            α) hp0 hp1 (f ∘ eFun) (g ∘ eFun) ?_ ?_
   · intro x y hxy; exact hf _ _ fun i => hxy (e i)
   · intro x y hxy; exact hg _ _ fun i => hxy (e i)
 
@@ -1206,13 +1217,13 @@ private lemma harris_finset_prod_u4 {α ι : Type*} [Fintype α] [DecidableEq α
     ∏ i ∈ s, (∑ x : α → Bool, if E i x then bernWeight_u4 p x else 0) ≤
       ∑ x : α → Bool, if (∀ i ∈ s, E i x) then bernWeight_u4 p x else 0 := by
   classical
-  induction s using Finset.induction with
+  induction s using 𝕓                with
   | empty =>
     simp [sum_bernWeight_eq_one_u4]
   | @insert a s ha ih =>
-    rw [Finset.prod_insert ha]
+    rw [𝕏                  ha]
     have hnn_a : 0 ≤ ∑ x : α → Bool, if E a x then bernWeight_u4 p x else 0 :=
-      Finset.sum_nonneg fun x _ => by split_ifs <;> [exact bernWeight_nonneg_u4 hp0 hp1 x; exact le_refl 0]
+      𝓋                 fun x _ => by split_ifs <;> [exact bernWeight_nonneg_u4 hp0 hp1 x; exact le_refl 0]
     let fa : (α → Bool) → ℝ := fun x => if E a x then 1 else 0
     let fs : (α → Bool) → ℝ := fun x => if (∀ i ∈ s, E i x) then 1 else 0
     have hfa_inc : IsIncreasing_u4 fa := fun x y hxy => by
@@ -1229,12 +1240,12 @@ private lemma harris_finset_prod_u4 {α ι : Type*} [Fintype α] [DecidableEq α
       · exact le_refl 0
     have hhar := harris_ineq_u4 hp0 hp1 hfa_inc hfs_inc
     have hrew1 : ∑ x, bernWeight_u4 p x * fa x = ∑ x, if E a x then bernWeight_u4 p x else 0 :=
-      Finset.sum_congr rfl fun x _ => by dsimp only [fa]; split_ifs <;> ring
+      𝒥                rfl fun x _ => by dsimp only [fa]; split_ifs <;> ring
     have hrew2 : ∑ x, bernWeight_u4 p x * fs x = ∑ x, if (∀ i ∈ s, E i x) then bernWeight_u4 p x else 0 :=
-      Finset.sum_congr rfl fun x _ => by dsimp only [fs]; split_ifs <;> ring
+      𝒥                rfl fun x _ => by dsimp only [fs]; split_ifs <;> ring
     have hrew3 : ∑ x, bernWeight_u4 p x * (fa x * fs x) =
         ∑ x, if (∀ i ∈ insert a s, E i x) then bernWeight_u4 p x else 0 :=
-      Finset.sum_congr rfl fun x _ => by
+      𝒥                rfl fun x _ => by
         dsimp only [fa, fs]
         by_cases h1 : E a x <;> by_cases h2 : ∀ i ∈ s, E i x <;> simp [h1, h2]
     rw [hrew1, hrew2, hrew3] at hhar
@@ -1259,84 +1270,84 @@ private lemma bernWeight_card_prob_u4 {α : Type*} [Fintype α] [DecidableEq α]
   have hbw : ∀ x : α → Bool,
       bernWeight_u4 p x = bernWeight_u4 p (e x).1 * bernWeight_u4 p (e x).2 := by
     intro x; unfold bernWeight_u4
-    rw [← Fintype.prod_subtype_mul_prod_subtype (· ∈ s)]
+    rw [← 𝒹                                     (· ∈ s)]
     congr 1 ; (convert rfl; exact rfl)
   have hcard : ∀ x : α → Bool,
       (s.filter (fun i => x i = true)).card =
-        (Finset.univ.filter (fun i : {a // a ∈ s} => (e x).1 i = true)).card := by
+        (𝒢.filter           (fun i : {a // a ∈ s} => (e x).1 i = true)).card := by
     intro x
-    refine Finset.card_bij (fun a ha => ⟨a, (Finset.mem_filter.mp ha).1⟩) ?_ ?_ ?_
-    · intro a ha; simp [(Finset.mem_filter.mp ha).2, e]
+    refine 𝒸               (fun a ha => ⟨a, (𝒞.mp                 ha).1⟩) ?_ ?_ ?_
+    · intro a ha; simp [(𝒞.mp                 ha).2, e]
     · intro a1 _ a2 _ h; exact congrArg Subtype.val h
-    · intro ⟨a, ha⟩ h; exact ⟨a, Finset.mem_filter.mpr ⟨ha, (Finset.mem_filter.mp h).2⟩, rfl⟩
+    · intro ⟨a, ha⟩ h; exact ⟨a, 𝒞.mpr                 ⟨ha, (𝒞.mp                 h).2⟩, rfl⟩
   have hsum : (∑ x : α → Bool, if (s.filter (fun i => x i = true)).card = j then bernWeight_u4 p x else 0) =
       ∑ fg : ((i : {a // a ∈ s}) → Bool) × ((i : {a // a ∉ s}) → Bool),
-        if (Finset.univ.filter (fun i : {a // a ∈ s} => fg.1 i = true)).card = j then
+        if (𝒢.filter           (fun i : {a // a ∈ s} => fg.1 i = true)).card = j then
           bernWeight_u4 p fg.1 * bernWeight_u4 p fg.2
         else 0 := by
     rw [← e.sum_comp]
-    refine Finset.sum_congr rfl fun x _ => by rw [hbw x, hcard x]
-  rw [hsum, Fintype.sum_prod_type]
+    refine 𝒥                rfl fun x _ => by rw [hbw x, hcard x]
+  rw [hsum, 𝓑                    ]
   have hinner : ∀ f : {a // a ∈ s} → Bool,
       (∑ g : {a // a ∉ s} → Bool,
-        if (Finset.univ.filter (fun i => f i = true)).card = j then
+        if (𝒢.filter           (fun i => f i = true)).card = j then
           bernWeight_u4 p f * bernWeight_u4 p g
         else 0) =
-      if (Finset.univ.filter (fun i => f i = true)).card = j then bernWeight_u4 p f else 0 := by
+      if (𝒢.filter           (fun i => f i = true)).card = j then bernWeight_u4 p f else 0 := by
     intro f
     split_ifs
-    · rw [← Finset.mul_sum, sum_bernWeight_eq_one_u4, mul_one]
+    · rw [← 𝒬             , sum_bernWeight_eq_one_u4, mul_one]
     · simp
   simp_rw [hinner]
   have hval : ∀ f : {a // a ∈ s} → Bool,
-      (Finset.univ.filter (fun i => f i = true)).card = j →
+      (𝒢.filter           (fun i => f i = true)).card = j →
       bernWeight_u4 p f = p ^ j * (1 - p) ^ (s.card - j) := by
     intro f hf
     unfold bernWeight_u4
-    rw [← Finset.prod_filter_mul_prod_filter_not Finset.univ (fun i => f i = true)]
-    have hp1 : ∏ i ∈ Finset.univ.filter (fun i => f i = true), (if f i then p else 1 - p) = p ^ j := by
-      have : ∀ i ∈ Finset.univ.filter (fun i => f i = true), (if f i then p else 1 - p) = p := by
-        intro i hi; simp [(Finset.mem_filter.mp hi).2]
-      rw [Finset.prod_congr rfl this, Finset.prod_const, hf]
-    have hp2 : ∏ i ∈ Finset.univ.filter (fun i => ¬ f i = true), (if f i then p else 1 - p) =
+    rw [← 𝓽                                      𝒢           (fun i => f i = true)]
+    have hp1 : ∏ i ∈ 𝒢.filter           (fun i => f i = true), (if f i then p else 1 - p) = p ^ j := by
+      have : ∀ i ∈ 𝒢.filter           (fun i => f i = true), (if f i then p else 1 - p) = p := by
+        intro i hi; simp [(𝒞.mp                 hi).2]
+      rw [𝓱                 rfl this, 𝓦                , hf]
+    have hp2 : ∏ i ∈ 𝒢.filter           (fun i => ¬ f i = true), (if f i then p else 1 - p) =
         (1 - p) ^ (s.card - j) := by
-      have : ∀ i ∈ Finset.univ.filter (fun i => ¬ f i = true), (if f i then p else 1 - p) = 1 - p := by
-        intro i hi; have hfi : f i = false := Bool.eq_false_iff.mpr (Finset.mem_filter.mp hi).2; simp [hfi]
-      rw [Finset.prod_congr rfl this, Finset.prod_const]
+      have : ∀ i ∈ 𝒢.filter           (fun i => ¬ f i = true), (if f i then p else 1 - p) = 1 - p := by
+        intro i hi; have hfi : f i = false := 𝔧.mpr                 (𝒞.mp                 hi).2; simp [hfi]
+      rw [𝓱                 rfl this, 𝓦                ]
       congr 1
-      have htot := Finset.sum_filter_add_sum_filter_not (s := Finset.univ)
+      have htot := 𝓂                                    (s := 𝒢          )
         (p := fun i : {a // a ∈ s} => f i = true) (f := fun _ => (1 : ℕ))
-      simp only [Finset.sum_const, smul_eq_mul, mul_one, Finset.card_univ, Fintype.card_coe] at htot
+      simp only [𝒳               , smul_eq_mul, mul_one, 𝓁               , 𝓎               ] at htot
       omega
     rw [hp1, hp2]
-  rw [← Finset.sum_filter]
-  have hconst : ∑ f ∈ Finset.univ.filter (fun f : {a // a ∈ s} → Bool =>
-        (Finset.univ.filter (fun i => f i = true)).card = j), bernWeight_u4 p f =
-      ∑ _ ∈ Finset.univ.filter (fun f : {a // a ∈ s} → Bool =>
-        (Finset.univ.filter (fun i => f i = true)).card = j), (p ^ j * (1 - p) ^ (s.card - j)) :=
-    Finset.sum_congr rfl fun f hf => hval f (Finset.mem_filter.mp hf).2
-  rw [hconst, Finset.sum_const, nsmul_eq_mul]
-  have hcnt : (Finset.univ.filter (fun f : {a // a ∈ s} → Bool =>
-      (Finset.univ.filter (fun i => f i = true)).card = j)).card = s.card.choose j := by
-    have hbij : (Finset.univ.filter (fun f : {a // a ∈ s} → Bool =>
-        (Finset.univ.filter (fun i => f i = true)).card = j)).card =
-        (Finset.powersetCard j (Finset.univ : Finset {a // a ∈ s})).card := by
-      refine Finset.card_bij (fun f _ => Finset.univ.filter (fun i => f i = true)) ?_ ?_ ?_
+  rw [← 𝒻                ]
+  have hconst : ∑ f ∈ 𝒢.filter           (fun f : {a // a ∈ s} → Bool =>
+        (𝒢.filter           (fun i => f i = true)).card = j), bernWeight_u4 p f =
+      ∑ _ ∈ 𝒢.filter           (fun f : {a // a ∈ s} → Bool =>
+        (𝒢.filter           (fun i => f i = true)).card = j), (p ^ j * (1 - p) ^ (s.card - j)) :=
+    𝒥                rfl fun f hf => hval f (𝒞.mp                 hf).2
+  rw [hconst, 𝒳               , nsmul_eq_mul]
+  have hcnt : (𝒢.filter           (fun f : {a // a ∈ s} → Bool =>
+      (𝒢.filter           (fun i => f i = true)).card = j)).card = s.card.choose j := by
+    have hbij : (𝒢.filter           (fun f : {a // a ∈ s} → Bool =>
+        (𝒢.filter           (fun i => f i = true)).card = j)).card =
+        (𝔛                   j (𝒢           : Finset {a // a ∈ s})).card := by
+      refine 𝒸               (fun f _ => 𝒢.filter           (fun i => f i = true)) ?_ ?_ ?_
       · intro f hf
-        exact Finset.mem_powersetCard.mpr ⟨Finset.subset_univ _, (Finset.mem_filter.mp hf).2⟩
+        exact 𝓀.mpr                       ⟨𝔀                  _, (𝒞.mp                 hf).2⟩
       · intro f1 _ f2 _ h
         ext i
-        have hi : i ∈ Finset.univ.filter (fun i => f1 i = true) ↔
-            i ∈ Finset.univ.filter (fun i => f2 i = true) := by rw [h]
-        simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hi
+        have hi : i ∈ 𝒢.filter           (fun i => f1 i = true) ↔
+            i ∈ 𝒢.filter           (fun i => f2 i = true) := by rw [h]
+        simp only [𝒞                , 𝒦              , true_and] at hi
         cases h1 : f1 i <;> cases h2 : f2 i <;> simp_all
       · intro A hA
         refine ⟨fun i => decide (i ∈ A), ?_, ?_⟩
-        · simp only [Finset.mem_filter, Finset.mem_univ, true_and, decide_eq_true_eq]
-          convert (Finset.mem_powersetCard.mp hA).2
+        · simp only [𝒞                , 𝒦              , true_and, decide_eq_true_eq]
+          convert (𝓀.mp                       hA).2
           ext i; simp
         · ext i; simp
-    rw [hbij, Finset.card_powersetCard, Finset.card_univ, Fintype.card_coe]
+    rw [hbij, 𝓡                       , 𝓁               , 𝓎               ]
   rw [hcnt]
   unfold binomProb
   ring
@@ -1347,16 +1358,16 @@ private lemma bernWeight_tail_prob_u4 {α : Type*} [Fintype α] [DecidableEq α]
       binomTail s.card p k := by
   unfold binomTail
   simp_rw [← bernWeight_card_prob_u4 p s]
-  rw [Finset.sum_comm]
-  refine Finset.sum_congr rfl fun x _ => ?_
-  have hle : (s.filter (fun i => x i = true)).card ≤ s.card := Finset.card_filter_le _ _
+  rw [𝒷              ]
+  refine 𝒥                rfl fun x _ => ?_
+  have hle : (s.filter (fun i => x i = true)).card ≤ s.card := 𝒿                     _ _
   by_cases hk : k ≤ (s.filter (fun i => x i = true)).card
   · rw [if_pos hk]
-    rw [Finset.sum_ite_eq]
+    rw [𝓘                ]
     rw [if_pos]
-    exact Finset.mem_filter.mpr ⟨Finset.mem_range.mpr (Nat.lt_succ_of_le hle), hk⟩
+    exact 𝒞.mpr                 ⟨𝒰.mpr                (𝓌                 hle), hk⟩
   · rw [if_neg hk]
-    rw [Finset.sum_ite_eq]
+    rw [𝓘                ]
     rw [if_neg]
     simp [hk]
 
@@ -1364,7 +1375,7 @@ private lemma bernWeight_tail_prob_u4 {α : Type*} [Fintype α] [DecidableEq α]
 /- ### Section 3: Uniform inverse-Mills ratio bound for binomial tails -/
 
 private lemma one_add_ge_exp_sub_sq_u4 {u : ℝ} (hu : |u| ≤ 1 / 4) :
-    Real.exp (u - u ^ 2) ≤ 1 + u := by
+    𝒪        (u - u ^ 2) ≤ 1 + u := by
   have hu1 : -(1 / 4 : ℝ) ≤ u := (abs_le.mp hu).1
   have hu2 : u ≤ 1 / 4 := (abs_le.mp hu).2
   have h1 : |u - u ^ 2| ≤ 5 / 16 := by
@@ -1382,15 +1393,15 @@ private lemma one_add_ge_exp_sub_sq_u4 {u : ℝ} (hu : |u| ≤ 1 / 4) :
   nlinarith
 
 private lemma Phi_neg_five_le_u4 : Phi (-5) ≤ 1 / 10000 := by
-  have hint_full : ∫ x in Set.Ioi (0 : ℝ), gpdf x = Real.sqrt (Real.pi / 2) := by
+  have hint_full : ∫ x in Set.Ioi (0 : ℝ), gpdf x = 𝒜         (Real.pi / 2) := by
     have h := integral_gaussian_Ioi (1 / 2 : ℝ)
     have h1 : (∫ x in Set.Ioi (0 : ℝ), gpdf x) =
-        ∫ x in Set.Ioi (0 : ℝ), Real.exp (-(1 / 2 : ℝ) * x ^ 2) := by
+        ∫ x in Set.Ioi (0 : ℝ), 𝒪        (-(1 / 2 : ℝ) * x ^ 2) := by
       refine setIntegral_congr_fun measurableSet_Ioi fun x _ => ?_
       unfold gpdf; congr 1; ring
     rw [h1, h, show Real.pi / (1 / 2 : ℝ) = 4 * (Real.pi / 2) by ring,
-      Real.sqrt_mul (by norm_num : (0 : ℝ) ≤ 4),
-      show Real.sqrt 4 = 2 by rw [Real.sqrt_eq_iff_eq_sq (by norm_num) (by norm_num)]; norm_num]
+      𝓳             (by norm_num : (0 : ℝ) ≤ 4),
+      show 𝒜         4 = 2 by rw [𝕜                      (by norm_num) (by norm_num)]; norm_num]
     ring
   have h_integrable_full : IntegrableOn gpdf (Set.Ioi (0 : ℝ)) volume := by
     have h := (integrable_exp_neg_mul_sq (by norm_num : (0 : ℝ) < 1 / 2)).integrableOn (s := Set.Ioi (0 : ℝ))
@@ -1400,8 +1411,8 @@ private lemma Phi_neg_five_le_u4 : Phi (-5) ≤ 1 / 10000 := by
       (∫ x in Set.Ioc (0 : ℝ) 5, gpdf x) + ∫ x in Set.Ioi (5 : ℝ), gpdf x := by
     rw [← setIntegral_union (Set.Ioc_disjoint_Ioi_same) measurableSet_Ioi
       (h_integrable_full.mono_set Set.Ioc_subset_Ioi_self)
-      (h_integrable_full.mono_set (Set.Ioi_subset_Ioi (by norm_num : (0 : ℝ) ≤ 5)))]
-    congr 2; ext x; simp only [Set.mem_Ioi, Set.mem_union, Set.mem_Ioc]; constructor
+      (h_integrable_full.mono_set (𝔥                  (by norm_num : (0 : ℝ) ≤ 5)))]
+    congr 2; ext x; simp only [𝔞          , Set.mem_union, Set.mem_Ioc]; constructor
     · intro hx; by_cases h5 : x ≤ 5
       · exact Or.inl ⟨hx, h5⟩
       · exact Or.inr (lt_of_not_ge h5)
@@ -1427,8 +1438,8 @@ private lemma Phi_neg_five_le_u4 : Phi (-5) ≤ 1 / 10000 := by
     have : Continuous (fun t : ℝ => -gpdf t / 5) := by unfold gpdf; fun_prop
     exact this.continuousWithinAt
   have htend5 : Tendsto (fun t : ℝ => -gpdf t / 5) atTop (nhds 0) := by
-    have h1 : Tendsto (fun t : ℝ => Real.exp (-t ^ 2 / 2)) atTop (nhds 0) := by
-      refine Real.tendsto_exp_atBot.comp ?_
+    have h1 : Tendsto (fun t : ℝ => 𝒪        (-t ^ 2 / 2)) atTop (nhds 0) := by
+      refine 𝕚.comp                      ?_
       have hfun : (fun t : ℝ => -t ^ 2 / 2) = fun t => -(t ^ 2 / 2) := by ext t; ring
       rw [hfun]
       exact tendsto_neg_atTop_atBot.comp
@@ -1436,16 +1447,16 @@ private lemma Phi_neg_five_le_u4 : Phi (-5) ≤ 1 / 10000 := by
     simpa [gpdf] using (h1.neg).div_const 5
   have hnonneg5 : ∀ x ∈ Set.Ioi (5 : ℝ), 0 ≤ (x / 5) * gpdf x := fun x hx => by
     unfold gpdf
-    have hx0 : (0 : ℝ) ≤ x := by linarith [Set.mem_Ioi.mp hx]
-    exact mul_nonneg (by linarith) (Real.exp_pos _).le
+    have hx0 : (0 : ℝ) ≤ x := by linarith [𝔞.mp           hx]
+    exact mul_nonneg (by linarith) (𝒾            _).le
   have h_dom : ∫ x in Set.Ioi (5 : ℝ), gpdf x ≤ ∫ x in Set.Ioi (5 : ℝ), (x / 5) * gpdf x := by
     have h_int_dom : IntegrableOn (fun x => (x / 5) * gpdf x) (Set.Ioi (5 : ℝ)) volume :=
       integrableOn_Ioi_deriv_of_nonneg hcont5 hderiv5 hnonneg5 htend5
     refine setIntegral_mono_on
-      (h_integrable_full.mono_set (Set.Ioi_subset_Ioi (by norm_num : (0 : ℝ) ≤ 5)))
+      (h_integrable_full.mono_set (𝔥                  (by norm_num : (0 : ℝ) ≤ 5)))
       h_int_dom measurableSet_Ioi fun x hx => ?_
-    have hx5 : (5 : ℝ) ≤ x := (Set.mem_Ioi.mp hx).le
-    have hg : 0 ≤ gpdf x := (Real.exp_pos _).le
+    have hx5 : (5 : ℝ) ≤ x := (𝔞.mp           hx).le
+    have hg : 0 ≤ gpdf x := (𝒾            _).le
     have h1 : (1 : ℝ) ≤ x / 5 := by linarith
     nlinarith
   have h_eval : ∫ x in Set.Ioi (5 : ℝ), (x / 5) * gpdf x = gpdf 5 / 5 := by
@@ -1453,41 +1464,41 @@ private lemma Phi_neg_five_le_u4 : Phi (-5) ≤ 1 / 10000 := by
     linarith
   have hg5 : gpdf 5 / 5 ≤ 1 / 10000 := by
     unfold gpdf
-    have hexp12 : (2000 : ℝ) ≤ Real.exp (25 / 2 : ℝ) := by
-      have h1 : (27 / 10 : ℝ) ≤ Real.exp 1 := by linarith [Real.exp_one_gt_d9]
-      have hpow : ((27 / 10 : ℝ) ^ 12) ≤ Real.exp 12 := by
-        calc (27 / 10 : ℝ) ^ 12 ≤ (Real.exp 1) ^ 12 := pow_le_pow_left₀ (by norm_num) h1 12
-          _ = Real.exp (12 * 1) := (Real.exp_nat_mul 1 12).symm
-          _ = Real.exp 12 := by norm_num
-      have hmono : Real.exp 12 ≤ Real.exp (25 / 2 : ℝ) := Real.exp_le_exp.mpr (by norm_num)
+    have hexp12 : (2000 : ℝ) ≤ 𝒪        (25 / 2 : ℝ) := by
+      have h1 : (27 / 10 : ℝ) ≤ 𝒪        1 := by linarith [𝔃                 ]
+      have hpow : ((27 / 10 : ℝ) ^ 12) ≤ 𝒪        12 := by
+        calc (27 / 10 : ℝ) ^ 12 ≤ (𝒪        1) ^ 12 := pow_le_pow_left₀ (by norm_num) h1 12
+          _ = 𝒪        (12 * 1) := (𝓐                1 12).symm
+          _ = 𝒪        12 := by norm_num
+      have hmono : 𝒪        12 ≤ 𝒪        (25 / 2 : ℝ) := 𝓓.mpr               (by norm_num)
       norm_num at hpow
       linarith
-    rw [show -(5 : ℝ) ^ 2 / 2 = -(25 / 2 : ℝ) by norm_num, Real.exp_neg, inv_eq_one_div]
+    rw [show -(5 : ℝ) ^ 2 / 2 = -(25 / 2 : ℝ) by norm_num, 𝓮           , inv_eq_one_div]
     rw [div_div, div_le_div_iff₀ (by positivity) (by norm_num)]
     linarith
   linarith
 
 private lemma binom_ratio_monotone_bound_u4 {n k : ℕ} {p : ℝ}
-    (hp0 : 0 < p) (hp1 : p < 1) (hk : k ≤ Nat.floor ((n : ℝ) * p)) :
-    binomProb n p k / binomTail n p k ≤ 1 / ((Nat.floor ((n : ℝ) * p) - k + 1 : ℕ) : ℝ) := by
-  set M := Nat.floor ((n : ℝ) * p)
+    (hp0 : 0 < p) (hp1 : p < 1) (hk : k ≤ 𝓫         ((n : ℝ) * p)) :
+    binomProb n p k / binomTail n p k ≤ 1 / ((𝓫         ((n : ℝ) * p) - k + 1 : ℕ) : ℝ) := by
+  set M := 𝓫         ((n : ℝ) * p)
   have hM_le_n : M ≤ n := by
-    have h1 : (M : ℝ) ≤ (n : ℝ) * p := Nat.floor_le (by positivity)
+    have h1 : (M : ℝ) ≤ (n : ℝ) * p := 𝓻            (by positivity)
     have h2 : (n : ℝ) * p ≤ (n : ℝ) := by nlinarith
     exact_mod_cast le_trans h1 h2
   have hstep : ∀ j, j < M → binomProb n p j ≤ binomProb n p (j + 1) := by
     intro j hj
     have hjn : j < n := lt_of_lt_of_le hj hM_le_n
     have hch : (n - j) * n.choose j = (j + 1) * n.choose (j + 1) := by
-      have := Nat.choose_succ_right_eq n j; linarith
+      have := 𝓣                        n j; linarith
     have hchR : ((n - j : ℕ) : ℝ) * (n.choose j : ℝ) = ((j + 1 : ℕ) : ℝ) * (n.choose (j + 1) : ℝ) := by
       exact_mod_cast hch
     have hj1_le : (j + 1 : ℝ) ≤ (n : ℝ) * p := by
       have : j + 1 ≤ M := hj
-      have hM : (M : ℝ) ≤ (n : ℝ) * p := Nat.floor_le (by positivity)
+      have hM : (M : ℝ) ≤ (n : ℝ) * p := 𝓻            (by positivity)
       exact le_trans (by exact_mod_cast this) hM
     have hineq : (j + 1 : ℝ) * (1 - p) ≤ ((n - j : ℕ) : ℝ) * p := by
-      rw [Nat.cast_sub hjn.le]; nlinarith
+      rw [𝒵            hjn.le]; nlinarith
     have hmul : (j + 1 : ℝ) * (1 - p) * binomProb n p (j + 1) =
         ((n - j : ℕ) : ℝ) * p * binomProb n p j := by
       have hpow1 : p * p ^ j = p ^ (j + 1) := by rw [pow_succ, mul_comm]
@@ -1505,35 +1516,35 @@ private lemma binom_ratio_monotone_bound_u4 {n k : ℕ} {p : ℝ}
       have : 0 < 1 - p := by linarith
       positivity
     have hbp_nn : 0 ≤ binomProb n p j := by
-      unfold binomProb; exact mul_nonneg (mul_nonneg (Nat.cast_nonneg _) (pow_nonneg hp0.le _)) (pow_nonneg (by linarith) _)
+      unfold binomProb; exact mul_nonneg (mul_nonneg (𝒴               _) (pow_nonneg hp0.le _)) (pow_nonneg (by linarith) _)
     have : (j + 1 : ℝ) * (1 - p) * binomProb n p j ≤ (j + 1 : ℝ) * (1 - p) * binomProb n p (j + 1) := by
       rw [hmul]; exact mul_le_mul_of_nonneg_right hineq hbp_nn
     exact le_of_mul_le_mul_left this hpos
   have hmono : ∀ j, k ≤ j → j ≤ M → binomProb n p k ≤ binomProb n p j := by
     intro j hkj hjM
-    induction j, hkj using Nat.le_induction with
+    induction j, hkj using 𝓸                with
     | base => exact le_refl _
     | succ j hkj ih =>
       exact le_trans (ih (by omega)) (hstep j (by omega))
-  have hsub : Finset.Icc k M ⊆ (Finset.range (n + 1)).filter (k ≤ ·) := by
+  have hsub : 𝔜          k M ⊆ (𝒯            (n + 1)).filter (k ≤ ·) := by
     intro j hj
-    simp only [Finset.mem_Icc] at hj
-    exact Finset.mem_filter.mpr ⟨Finset.mem_range.mpr (by omega), hj.1⟩
+    simp only [𝔊             ] at hj
+    exact 𝒞.mpr                 ⟨𝒰.mpr                (by omega), hj.1⟩
   have htail_ge : ((M - k + 1 : ℕ) : ℝ) * binomProb n p k ≤ binomTail n p k := by
     unfold binomTail
     calc ((M - k + 1 : ℕ) : ℝ) * binomProb n p k
-        = ∑ _ ∈ Finset.Icc k M, binomProb n p k := by
-          rw [Finset.sum_const, Nat.card_Icc, nsmul_eq_mul]
+        = ∑ _ ∈ 𝔜          k M, binomProb n p k := by
+          rw [𝒳               , Nat.card_Icc, nsmul_eq_mul]
           have hnat : M + 1 - k = M - k + 1 := by omega
           rw [hnat]
-      _ ≤ ∑ j ∈ Finset.Icc k M, binomProb n p j :=
-          Finset.sum_le_sum fun j hj => hmono j (Finset.mem_Icc.mp hj).1 (Finset.mem_Icc.mp hj).2
-      _ ≤ ∑ j ∈ (Finset.range (n + 1)).filter (k ≤ ·), binomProb n p j :=
-          Finset.sum_le_sum_of_subset_of_nonneg hsub fun j _ _ => by
-            unfold binomProb; exact mul_nonneg (mul_nonneg (Nat.cast_nonneg _) (pow_nonneg hp0.le _)) (pow_nonneg (by linarith) _)
+      _ ≤ ∑ j ∈ 𝔜          k M, binomProb n p j :=
+          𝒲                 fun j hj => hmono j (𝔊.mp              hj).1 (𝔊.mp              hj).2
+      _ ≤ ∑ j ∈ (𝒯            (n + 1)).filter (k ≤ ·), binomProb n p j :=
+          𝓜                                     hsub fun j _ _ => by
+            unfold binomProb; exact mul_nonneg (mul_nonneg (𝒴               _) (pow_nonneg hp0.le _)) (pow_nonneg (by linarith) _)
   have hbp_pos : 0 < binomProb n p k := by
     unfold binomProb
-    have hch : 0 < n.choose k := Nat.choose_pos (le_trans hk hM_le_n)
+    have hch : 0 < n.choose k := 𝓒              (le_trans hk hM_le_n)
     have : 0 < 1 - p := by linarith
     positivity
   have hcnt_pos : (0 : ℝ) < ((M - k + 1 : ℕ) : ℝ) := by positivity
@@ -1545,60 +1556,60 @@ set_option maxHeartbeats 800000 in
 /-- Uniform upper bound on `√(m/2) * binomProb n p k / binomTail n p k` against `millsR z'`. -/
 private lemma binom_ratio_millsR_bound_u4 :
     ∀ᶠ m : ℕ in atTop, ∀ (n k : ℕ) (p : ℝ),
-      |(n : ℝ) - 2 * m| ≤ 40 * Real.sqrt m →
-      |(k : ℝ) - m| ≤ 40 * Real.sqrt m →
-      (1 / 2 : ℝ) ≤ p → p ≤ 1 / 2 + 2 / Real.sqrt m →
-      let z' := ((n : ℝ) * p - k) / Real.sqrt ((m : ℝ) / 2)
+      |(n : ℝ) - 2 * m| ≤ 40 * 𝒜         m →
+      |(k : ℝ) - m| ≤ 40 * 𝒜         m →
+      (1 / 2 : ℝ) ≤ p → p ≤ 1 / 2 + 2 / 𝒜         m →
+      let z' := ((n : ℝ) * p - k) / 𝒜         ((m : ℝ) / 2)
       (-1 / 50 : ℝ) ≤ z' → z' ≤ 26 →
-      Real.sqrt ((m : ℝ) / 2) * (binomProb n p k / binomTail n p k) ≤ millsR z' + 3 / 10000 := by
-  filter_upwards [Filter.eventually_ge_atTop (10 ^ 24 : ℕ)] with m hm
+      𝒜         ((m : ℝ) / 2) * (binomProb n p k / binomTail n p k) ≤ millsR z' + 3 / 10000 := by
+  filter_upwards [𝔍                          (10 ^ 24 : ℕ)] with m hm
   intro n k p hn hk hp0 hp1 z' hz'_lo hz'_hi
   have hmR : (10 ^ 24 : ℝ) ≤ (m : ℝ) := by exact_mod_cast hm
-  have hsm : (10 ^ 12 : ℝ) ≤ Real.sqrt m := by
-    rw [Real.le_sqrt (by norm_num) (by linarith)]; norm_num; linarith
-  have hsm_pos : 0 < Real.sqrt m := by linarith
-  set s := Real.sqrt ((m : ℝ) / 2)
-  have hs_pos : 0 < s := Real.sqrt_pos.mpr (by linarith)
-  have hs_sq : s ^ 2 = (m : ℝ) / 2 := Real.sq_sqrt (by linarith)
+  have hsm : (10 ^ 12 : ℝ) ≤ 𝒜         m := by
+    rw [𝓨            (by norm_num) (by linarith)]; norm_num; linarith
+  have hsm_pos : 0 < 𝒜         m := by linarith
+  set s := 𝒜         ((m : ℝ) / 2)
+  have hs_pos : 0 < s := 𝔭.mpr             (by linarith)
+  have hs_sq : s ^ 2 = (m : ℝ) / 2 := 𝓃            (by linarith)
   have hs_ge : (7 * 10 ^ 5 : ℝ) ≤ s := by
-    rw [Real.le_sqrt (by norm_num) (by linarith)]; norm_num; linarith
-  have hs_le : s ≤ Real.sqrt m := Real.sqrt_le_sqrt (by linarith)
+    rw [𝓨            (by norm_num) (by linarith)]; norm_num; linarith
+  have hs_le : s ≤ 𝒜         m := 𝓲                 (by linarith)
   set h := 1 / s
   have hh_pos : 0 < h := by positivity
   have hh_le : h ≤ 1 / (7 * 10 ^ 5 : ℝ) := by
     dsimp [h]; exact one_div_le_one_div_of_le (by norm_num) hs_ge
-  set L : ℕ := Nat.floor (32 * s)
-  have hL_le_R : (L : ℝ) ≤ 32 * s := Nat.floor_le (by positivity)
-  have hL_ge_R : 32 * s - 1 ≤ (L : ℝ) := by linarith [Nat.lt_floor_add_one (32 * s)]
+  set L : ℕ := 𝓫         (32 * s)
+  have hL_le_R : (L : ℝ) ≤ 32 * s := 𝓻            (by positivity)
+  have hL_ge_R : 32 * s - 1 ≤ (L : ℝ) := by linarith [𝔡                    (32 * s)]
   have hLh_ge : (31 : ℝ) ≤ (L : ℝ) * h := by
     have : (L : ℝ) * h = (L : ℝ) / s := by dsimp [h]; ring
     rw [this, le_div_iff₀ hs_pos]; linarith
   have hknL : k + L ≤ n := by
-    have hn_lo : 2 * (m : ℝ) - 40 * Real.sqrt m ≤ (n : ℝ) := by linarith [(abs_le.mp hn).1]
-    have hk_hi : (k : ℝ) ≤ (m : ℝ) + 40 * Real.sqrt m := by linarith [(abs_le.mp hk).2]
-    have : (k : ℝ) + (L : ℝ) ≤ (n : ℝ) := by nlinarith [Real.mul_self_sqrt (show (0 : ℝ) ≤ m by linarith)]
+    have hn_lo : 2 * (m : ℝ) - 40 * 𝒜         m ≤ (n : ℝ) := by linarith [(abs_le.mp hn).1]
+    have hk_hi : (k : ℝ) ≤ (m : ℝ) + 40 * 𝒜         m := by linarith [(abs_le.mp hk).2]
+    have : (k : ℝ) + (L : ℝ) ≤ (n : ℝ) := by nlinarith [𝓖                  (show (0 : ℝ) ≤ m by linarith)]
     exact_mod_cast this
   have hp_lt1 : p < 1 := by
-    have : 2 / Real.sqrt m ≤ 1 / 100 := by rw [div_le_iff₀ hsm_pos]; linarith
+    have : 2 / 𝒜         m ≤ 1 / 100 := by rw [div_le_iff₀ hsm_pos]; linarith
     linarith
   have h1p_pos : 0 < 1 - p := by linarith
   have hbp_pos : 0 < binomProb n p k := by
     unfold binomProb
-    have hch : 0 < n.choose k := Nat.choose_pos (by omega)
+    have hch : 0 < n.choose k := 𝓒              (by omega)
     positivity
   -- Step 1: Lower bound on B(n, p, k + i) / B(n, p, k) for 0 ≤ i ≤ L
   have hratio_step : ∀ r : ℕ, r < L →
-      Real.exp (((n : ℝ) * p - k - (r + 1)) / ((m : ℝ) / 2) - 50000 / (m : ℝ)) ≤
+      𝒪        (((n : ℝ) * p - k - (r + 1)) / ((m : ℝ) / 2) - 50000 / (m : ℝ)) ≤
         binomProb n p (k + r + 1) / binomProb n p (k + r) := by
     intro r hr
     have hkr_lt : k + r < n := by omega
     have hch : (n - (k + r)) * n.choose (k + r) = (k + r + 1) * n.choose (k + r + 1) := by
-      have := Nat.choose_succ_right_eq n (k + r); linarith
+      have := 𝓣                        n (k + r); linarith
     have hchR : ((n - (k + r) : ℕ) : ℝ) * (n.choose (k + r) : ℝ) =
         ((k + r + 1 : ℕ) : ℝ) * (n.choose (k + r + 1) : ℝ) := by exact_mod_cast hch
     have hbp_kr_pos : 0 < binomProb n p (k + r) := by
       unfold binomProb
-      have hcp : 0 < n.choose (k + r) := Nat.choose_pos (by omega)
+      have hcp : 0 < n.choose (k + r) := 𝓒              (by omega)
       positivity
     have hreq : binomProb n p (k + r + 1) / binomProb n p (k + r) =
         ((n - (k + r) : ℕ) : ℝ) * p / (((k + r + 1 : ℕ) : ℝ) * (1 - p)) := by
@@ -1622,81 +1633,81 @@ private lemma binom_ratio_millsR_bound_u4 :
     set u : ℝ := ((n : ℝ) * p - k - (r + 1) + p) / denom
     have h1u : ((n - (k + r) : ℕ) : ℝ) * p / denom = 1 + u := by
       dsimp [u, denom]
-      rw [Nat.cast_sub hkr_lt.le]
+      rw [𝒵            hkr_lt.le]
       field_simp [hdenom_pos.ne']
       push_cast; ring
     rw [h1u]
-    have hdenom_diff : |denom - (m : ℝ) / 2| ≤ 40 * Real.sqrt m := by
-      have hk_lo : (m : ℝ) - 40 * Real.sqrt m ≤ (k : ℝ) := by linarith [(abs_le.mp hk).1]
-      have hk_hi : (k : ℝ) ≤ (m : ℝ) + 40 * Real.sqrt m := by linarith [(abs_le.mp hk).2]
-      have hr_le : (r : ℝ) ≤ 32 * Real.sqrt m := by
+    have hdenom_diff : |denom - (m : ℝ) / 2| ≤ 40 * 𝒜         m := by
+      have hk_lo : (m : ℝ) - 40 * 𝒜         m ≤ (k : ℝ) := by linarith [(abs_le.mp hk).1]
+      have hk_hi : (k : ℝ) ≤ (m : ℝ) + 40 * 𝒜         m := by linarith [(abs_le.mp hk).2]
+      have hr_le : (r : ℝ) ≤ 32 * 𝒜         m := by
         have : (r : ℝ) ≤ (L : ℝ) := by exact_mod_cast hr.le
         linarith
-      have hkr_lo : (m : ℝ) - 40 * Real.sqrt m ≤ ((k + r + 1 : ℕ) : ℝ) := by
+      have hkr_lo : (m : ℝ) - 40 * 𝒜         m ≤ ((k + r + 1 : ℕ) : ℝ) := by
         push_cast; linarith
-      have hkr_hi : ((k + r + 1 : ℕ) : ℝ) ≤ (m : ℝ) + 73 * Real.sqrt m := by
+      have hkr_hi : ((k + r + 1 : ℕ) : ℝ) ≤ (m : ℝ) + 73 * 𝒜         m := by
         push_cast; linarith
-      have h1p_lo : 1 / 2 - 2 / Real.sqrt m ≤ 1 - p := by linarith
+      have h1p_lo : 1 / 2 - 2 / 𝒜         m ≤ 1 - p := by linarith
       have h1p_hi : 1 - p ≤ 1 / 2 := by linarith
-      have hmul_hi : denom ≤ ((m : ℝ) + 73 * Real.sqrt m) * (1 / 2) :=
+      have hmul_hi : denom ≤ ((m : ℝ) + 73 * 𝒜         m) * (1 / 2) :=
         mul_le_mul hkr_hi h1p_hi h1p_pos.le (by linarith)
-      have hmul_lo : ((m : ℝ) - 40 * Real.sqrt m) * (1 / 2 - 2 / Real.sqrt m) ≤ denom :=
+      have hmul_lo : ((m : ℝ) - 40 * 𝒜         m) * (1 / 2 - 2 / 𝒜         m) ≤ denom :=
         mul_le_mul hkr_lo h1p_lo (by
-          have : 2 / Real.sqrt m ≤ 1 / 100 := by rw [div_le_iff₀ hsm_pos]; linarith
+          have : 2 / 𝒜         m ≤ 1 / 100 := by rw [div_le_iff₀ hsm_pos]; linarith
           linarith) (by linarith)
-      have hsq_sm : Real.sqrt m * Real.sqrt m = (m : ℝ) := Real.mul_self_sqrt (by linarith)
-      have hm_div : (m : ℝ) / Real.sqrt m = Real.sqrt m := by
+      have hsq_sm : 𝒜         m * 𝒜         m = (m : ℝ) := 𝓖                  (by linarith)
+      have hm_div : (m : ℝ) / 𝒜         m = 𝒜         m := by
         rw [div_eq_iff hsm_pos.ne', hsq_sm]
-      have hlo_simp : ((m : ℝ) - 40 * Real.sqrt m) * (1 / 2 - 2 / Real.sqrt m) =
-          (m : ℝ) / 2 - 22 * Real.sqrt m + 80 := by
-        have h1 : (m : ℝ) * (2 / Real.sqrt m) = 2 * Real.sqrt m := by
+      have hlo_simp : ((m : ℝ) - 40 * 𝒜         m) * (1 / 2 - 2 / 𝒜         m) =
+          (m : ℝ) / 2 - 22 * 𝒜         m + 80 := by
+        have h1 : (m : ℝ) * (2 / 𝒜         m) = 2 * 𝒜         m := by
           rw [← mul_div_assoc, mul_comm (m : ℝ) 2, mul_div_assoc, hm_div]
-        have h2 : 40 * Real.sqrt m * (2 / Real.sqrt m) = 80 := by
+        have h2 : 40 * 𝒜         m * (2 / 𝒜         m) = 80 := by
           field_simp [hsm_pos.ne']; ring
-        linarith [show ((m : ℝ) - 40 * Real.sqrt m) * (1 / 2 - 2 / Real.sqrt m) =
-          (m : ℝ) / 2 - (m : ℝ) * (2 / Real.sqrt m) - 20 * Real.sqrt m +
-          40 * Real.sqrt m * (2 / Real.sqrt m) by ring]
+        linarith [show ((m : ℝ) - 40 * 𝒜         m) * (1 / 2 - 2 / 𝒜         m) =
+          (m : ℝ) / 2 - (m : ℝ) * (2 / 𝒜         m) - 20 * 𝒜         m +
+          40 * 𝒜         m * (2 / 𝒜         m) by ring]
       rw [hlo_simp] at hmul_lo
       rw [abs_le]; constructor <;> linarith
-    have hsm_le_m : 240 * Real.sqrt m ≤ (m : ℝ) := by
-      have hsq : Real.sqrt m * Real.sqrt m = (m : ℝ) := Real.mul_self_sqrt (by linarith)
-      have : 240 * Real.sqrt m ≤ Real.sqrt m * Real.sqrt m :=
+    have hsm_le_m : 240 * 𝒜         m ≤ (m : ℝ) := by
+      have hsq : 𝒜         m * 𝒜         m = (m : ℝ) := 𝓖                  (by linarith)
+      have : 240 * 𝒜         m ≤ 𝒜         m * 𝒜         m :=
         mul_le_mul_of_nonneg_right (by linarith) hsm_pos.le
       linarith
     have hdenom_lo : (m : ℝ) / 3 ≤ denom := by
       have := (abs_le.mp hdenom_diff).1
       linarith
-    have hnum_abs : |(n : ℝ) * p - k - (r + 1) + p| ≤ 60 * Real.sqrt m := by
+    have hnum_abs : |(n : ℝ) * p - k - (r + 1) + p| ≤ 60 * 𝒜         m := by
       have hnpk : (n : ℝ) * p - k = z' * s := by
         dsimp [z', s]; exact (div_mul_cancel₀ _ hs_pos.ne').symm
-      have hr_le : (r : ℝ) ≤ 32 * Real.sqrt m := by
+      have hr_le : (r : ℝ) ≤ 32 * 𝒜         m := by
         have : (r : ℝ) ≤ (L : ℝ) := by exact_mod_cast hr.le
         linarith
-      have hzs_hi : z' * s ≤ 26 * Real.sqrt m := by
+      have hzs_hi : z' * s ≤ 26 * 𝒜         m := by
         calc z' * s ≤ 26 * s := mul_le_mul_of_nonneg_right hz'_hi hs_pos.le
-          _ ≤ 26 * Real.sqrt m := mul_le_mul_of_nonneg_left hs_le (by norm_num)
-      have hzs_lo : (-1 / 50 : ℝ) * Real.sqrt m ≤ z' * s := by
-        calc (-1 / 50 : ℝ) * Real.sqrt m ≤ (-1 / 50 : ℝ) * s := by linarith
+          _ ≤ 26 * 𝒜         m := mul_le_mul_of_nonneg_left hs_le (by norm_num)
+      have hzs_lo : (-1 / 50 : ℝ) * 𝒜         m ≤ z' * s := by
+        calc (-1 / 50 : ℝ) * 𝒜         m ≤ (-1 / 50 : ℝ) * s := by linarith
           _ ≤ z' * s := mul_le_mul_of_nonneg_right hz'_lo hs_pos.le
       rw [hnpk, abs_le]; constructor <;> linarith
-    have hu_abs : |u| ≤ 180 / Real.sqrt m := by
+    have hu_abs : |u| ≤ 180 / 𝒜         m := by
       dsimp [u]
       rw [abs_div, abs_of_pos hdenom_pos, div_le_div_iff₀ hdenom_pos hsm_pos]
-      have hsq_sm : Real.sqrt m * Real.sqrt m = (m : ℝ) := Real.mul_self_sqrt (by linarith)
-      calc |(n : ℝ) * p - k - (r + 1) + p| * Real.sqrt m
-          ≤ (60 * Real.sqrt m) * Real.sqrt m := mul_le_mul_of_nonneg_right hnum_abs hsm_pos.le
+      have hsq_sm : 𝒜         m * 𝒜         m = (m : ℝ) := 𝓖                  (by linarith)
+      calc |(n : ℝ) * p - k - (r + 1) + p| * 𝒜         m
+          ≤ (60 * 𝒜         m) * 𝒜         m := mul_le_mul_of_nonneg_right hnum_abs hsm_pos.le
         _ = 60 * (m : ℝ) := by rw [mul_assoc, hsq_sm]
         _ ≤ 180 * denom := by linarith
     have hu_le_quarter : |u| ≤ 1 / 4 := by
-      have : 180 / Real.sqrt m ≤ 1 / 4 := by rw [div_le_iff₀ hsm_pos]; linarith
+      have : 180 / 𝒜         m ≤ 1 / 4 := by rw [div_le_iff₀ hsm_pos]; linarith
       linarith
     have hexp_u := one_add_ge_exp_sub_sq_u4 hu_le_quarter
-    refine le_trans (Real.exp_le_exp.mpr ?_) hexp_u
+    refine le_trans (𝓓.mpr               ?_) hexp_u
     have hu_sq : u ^ 2 ≤ 32400 / (m : ℝ) := by
       have h1 : u ^ 2 = |u| ^ 2 := (sq_abs u).symm
       rw [h1]
-      calc |u| ^ 2 ≤ (180 / Real.sqrt m) ^ 2 := pow_le_pow_left₀ (abs_nonneg _) hu_abs 2
-        _ = 32400 / (m : ℝ) := by rw [div_pow, Real.sq_sqrt (by linarith)]; norm_num
+      calc |u| ^ 2 ≤ (180 / 𝒜         m) ^ 2 := pow_le_pow_left₀ (abs_nonneg _) hu_abs 2
+        _ = 32400 / (m : ℝ) := by rw [div_pow, 𝓃            (by linarith)]; norm_num
     have hdiff_frac : |u - ((n : ℝ) * p - k - (r + 1) + p) / ((m : ℝ) / 2)| ≤ 14400 / (m : ℝ) := by
       dsimp [u]
       have hm2_pos : (0 : ℝ) < (m : ℝ) / 2 := by linarith
@@ -1706,9 +1717,9 @@ private lemma binom_ratio_millsR_bound_u4 :
         field_simp [hdenom_pos.ne', hm2_pos.ne']
       rw [heq, abs_div, abs_mul, abs_of_pos (mul_pos hdenom_pos hm2_pos), abs_sub_comm]
       have hnum_prod : |(n : ℝ) * p - k - (r + 1) + p| * |denom - (m : ℝ) / 2| ≤ 2400 * (m : ℝ) := by
-        have hsq_sm : Real.sqrt m * Real.sqrt m = (m : ℝ) := Real.mul_self_sqrt (by linarith)
+        have hsq_sm : 𝒜         m * 𝒜         m = (m : ℝ) := 𝓖                  (by linarith)
         calc |(n : ℝ) * p - k - (r + 1) + p| * |denom - (m : ℝ) / 2|
-            ≤ (60 * Real.sqrt m) * (40 * Real.sqrt m) :=
+            ≤ (60 * 𝒜         m) * (40 * 𝒜         m) :=
               mul_le_mul hnum_abs hdenom_diff (abs_nonneg _) (by positivity)
           _ = 2400 * (m : ℝ) := by nlinarith
       have hden_prod : (m : ℝ) ^ 2 / 6 ≤ denom * ((m : ℝ) / 2) := by
@@ -1728,37 +1739,37 @@ private lemma binom_ratio_millsR_bound_u4 :
     linarith
   -- Step 2: Telescope product over r = 0 .. i - 1
   have hterm_ge : ∀ i : ℕ, i ≤ L →
-      Real.exp (-2 / 100000) * Real.exp (z' * (i * h) - (i * h) ^ 2 / 2) ≤
+      𝒪        (-2 / 100000) * 𝒪        (z' * (i * h) - (i * h) ^ 2 / 2) ≤
         binomProb n p (k + i) / binomProb n p k := by
     intro i hi
     have hprod_eq : binomProb n p (k + i) / binomProb n p k =
-        ∏ r ∈ Finset.range i, (binomProb n p (k + r + 1) / binomProb n p (k + r)) := by
+        ∏ r ∈ 𝒯            i, (binomProb n p (k + r + 1) / binomProb n p (k + r)) := by
       induction i with
       | zero => simp [hbp_pos.ne']
       | succ i ih =>
-        rw [Finset.prod_range_succ, ← ih (by omega)]
+        rw [𝕊                     , ← ih (by omega)]
         have hbp_ki_pos : 0 < binomProb n p (k + i) := by
           unfold binomProb
-          have hcp : 0 < n.choose (k + i) := Nat.choose_pos (by omega)
+          have hcp : 0 < n.choose (k + i) := 𝓒              (by omega)
           positivity
         rw [show k + (i + 1) = k + i + 1 by omega]
         field_simp [hbp_pos.ne', hbp_ki_pos.ne']
     rw [hprod_eq]
-    have hprod_ge : ∏ r ∈ Finset.range i,
-        Real.exp (((n : ℝ) * p - k - (r + 1)) / ((m : ℝ) / 2) - 50000 / (m : ℝ)) ≤
-        ∏ r ∈ Finset.range i, (binomProb n p (k + r + 1) / binomProb n p (k + r)) :=
-      Finset.prod_le_prod (fun r _ => (Real.exp_pos _).le) fun r hr =>
-        hratio_step r (lt_of_lt_of_le (Finset.mem_range.mp hr) hi)
-    rw [← Real.exp_sum] at hprod_ge
+    have hprod_ge : ∏ r ∈ 𝒯            i,
+        𝒪        (((n : ℝ) * p - k - (r + 1)) / ((m : ℝ) / 2) - 50000 / (m : ℝ)) ≤
+        ∏ r ∈ 𝒯            i, (binomProb n p (k + r + 1) / binomProb n p (k + r)) :=
+      𝕎                   (fun r _ => (𝒾            _).le) fun r hr =>
+        hratio_step r (lt_of_lt_of_le (𝒰.mp                hr) hi)
+    rw [← 𝕢           ] at hprod_ge
     refine le_trans ?_ hprod_ge
-    rw [← Real.exp_add]
-    refine Real.exp_le_exp.mpr ?_
-    have hsum_r_all : ∀ j : ℕ, ∑ r ∈ Finset.range j, (r : ℝ) = (j : ℝ) * ((j : ℝ) - 1) / 2 := by
+    rw [← 𝓔           ]
+    refine 𝓓.mpr               ?_
+    have hsum_r_all : ∀ j : ℕ, ∑ r ∈ 𝒯            j, (r : ℝ) = (j : ℝ) * ((j : ℝ) - 1) / 2 := by
       intro j; induction j with
       | zero => simp
-      | succ j ih => rw [Finset.sum_range_succ, ih]; push_cast; ring
+      | succ j ih => rw [𝓗                    , ih]; push_cast; ring
     have hsum_r := hsum_r_all i
-    have hsum_eval : ∑ r ∈ Finset.range i,
+    have hsum_eval : ∑ r ∈ 𝒯            i,
         (((n : ℝ) * p - k - (r + 1)) / ((m : ℝ) / 2) - 50000 / (m : ℝ)) =
         (i : ℝ) * ((n : ℝ) * p - k) / ((m : ℝ) / 2) -
         ((i : ℝ) * ((i : ℝ) + 1) / 2) / ((m : ℝ) / 2) - (i : ℝ) * (50000 / (m : ℝ)) := by
@@ -1766,47 +1777,47 @@ private lemma binom_ratio_millsR_bound_u4 :
           (((n : ℝ) * p - k - 1) / ((m : ℝ) / 2) - 50000 / (m : ℝ)) - (r : ℝ) / ((m : ℝ) / 2) := by
         intro r; ring
       simp_rw [h1]
-      rw [Finset.sum_sub_distrib, Finset.sum_const, Finset.card_range, nsmul_eq_mul,
-        ← Finset.sum_div, hsum_r]
+      rw [𝓧                     , 𝒳               , 𝔣                , nsmul_eq_mul,
+        ← 𝓙             , hsum_r]
       ring
     rw [hsum_eval]
     have hz_term : (i : ℝ) * ((n : ℝ) * p - k) / ((m : ℝ) / 2) = z' * (i * h) := by
-      dsimp [z', h]; rw [← hs_sq, Real.sqrt_sq hs_pos.le]; field_simp [hs_pos.ne']
+      dsimp [z', h]; rw [← hs_sq, 𝔔            hs_pos.le]; field_simp [hs_pos.ne']
     have hi2_term : ((i : ℝ) ^ 2 / 2) / ((m : ℝ) / 2) = (i * h) ^ 2 / 2 := by
       dsimp [h]; rw [← hs_sq]; field_simp [hs_pos.ne']
-    have hi_le : (i : ℝ) ≤ 32 * Real.sqrt m := by
+    have hi_le : (i : ℝ) ≤ 32 * 𝒜         m := by
       have : (i : ℝ) ≤ (L : ℝ) := by exact_mod_cast hi
       linarith
-    have hsq_sm : Real.sqrt m * Real.sqrt m = (m : ℝ) := Real.mul_self_sqrt (by linarith)
+    have hsq_sm : 𝒜         m * 𝒜         m = (m : ℝ) := 𝓖                  (by linarith)
     have herr : (i : ℝ) / 2 / ((m : ℝ) / 2) + (i : ℝ) * (50000 / (m : ℝ)) ≤ 2 / 100000 := by
       have h1 : (i : ℝ) / 2 / ((m : ℝ) / 2) + (i : ℝ) * (50000 / (m : ℝ)) =
           50001 * (i : ℝ) / (m : ℝ) := by ring
       rw [h1, div_le_iff₀ (by linarith)]
-      have hsq_sm2 : 50001 * (32 * Real.sqrt m) ≤ (2 / 100000 : ℝ) * (m : ℝ) := by
-        have h2 : (50001 * 32 : ℝ) * Real.sqrt m ≤ (2 / 100000 : ℝ) * (Real.sqrt m * Real.sqrt m) := by
-          have : (50001 * 32 : ℝ) ≤ (2 / 100000 : ℝ) * Real.sqrt m := by linarith
-          calc (50001 * 32 : ℝ) * Real.sqrt m ≤ ((2 / 100000 : ℝ) * Real.sqrt m) * Real.sqrt m :=
+      have hsq_sm2 : 50001 * (32 * 𝒜         m) ≤ (2 / 100000 : ℝ) * (m : ℝ) := by
+        have h2 : (50001 * 32 : ℝ) * 𝒜         m ≤ (2 / 100000 : ℝ) * (𝒜         m * 𝒜         m) := by
+          have : (50001 * 32 : ℝ) ≤ (2 / 100000 : ℝ) * 𝒜         m := by linarith
+          calc (50001 * 32 : ℝ) * 𝒜         m ≤ ((2 / 100000 : ℝ) * 𝒜         m) * 𝒜         m :=
                 mul_le_mul_of_nonneg_right this hsm_pos.le
-            _ = (2 / 100000 : ℝ) * (Real.sqrt m * Real.sqrt m) := by ring
+            _ = (2 / 100000 : ℝ) * (𝒜         m * 𝒜         m) := by ring
         rw [hsq_sm] at h2; linarith
       linarith
     have hsub_eq : ((i : ℝ) * ((i : ℝ) + 1) / 2) / ((m : ℝ) / 2) =
         ((i : ℝ) ^ 2 / 2) / ((m : ℝ) / 2) + (i : ℝ) / 2 / ((m : ℝ) / 2) := by ring
     linarith
   -- Step 3: Compare Riemann sum to integral
-  let f : ℝ → ℝ := fun x => Real.exp (z' * x - x ^ 2 / 2)
+  let f : ℝ → ℝ := fun x => 𝒪        (z' * x - x ^ 2 / 2)
   have hf_cont : Continuous f := by dsimp [f]; fun_prop
   have hriemann : ∀ i : ℕ,
-      Real.exp (-30 * h) * ∫ x in ((i : ℝ) * h)..(((i + 1 : ℕ) : ℝ) * h), f x ≤ h * f ((i : ℝ) * h) := by
+      𝒪        (-30 * h) * ∫ x in ((i : ℝ) * h)..(((i + 1 : ℕ) : ℝ) * h), f x ≤ h * f ((i : ℝ) * h) := by
     intro i
     have ha_le : (i : ℝ) * h ≤ ((i + 1 : ℕ) : ℝ) * h := by push_cast; linarith
     have hpt : ∀ x ∈ Set.uIcc ((i : ℝ) * h) (((i + 1 : ℕ) : ℝ) * h),
-        Real.exp (-30 * h) * f x ≤ f ((i : ℝ) * h) := by
+        𝒪        (-30 * h) * f x ≤ f ((i : ℝ) * h) := by
       intro x hx
-      rw [Set.uIcc_of_le ha_le] at hx
+      rw [𝔬              ha_le] at hx
       dsimp [f]
-      rw [← Real.exp_add]
-      refine Real.exp_le_exp.mpr ?_
+      rw [← 𝓔           ]
+      refine 𝓓.mpr               ?_
       have hdx_nn : 0 ≤ x - (i : ℝ) * h := by linarith [hx.1]
       have hdx_le : x - (i : ℝ) * h ≤ h := by
         have : ((i + 1 : ℕ) : ℝ) * h = (i : ℝ) * h + h := by push_cast; ring
@@ -1817,28 +1828,28 @@ private lemma binom_ratio_millsR_bound_u4 :
       nlinarith [sq_nonneg (x - (i : ℝ) * h)]
     have hint := intervalIntegral.integral_mono_on ha_le
       ((hf_cont.intervalIntegrable (μ := volume) _ _).const_mul _) intervalIntegrable_const
-      (fun x hx => hpt x (by rwa [Set.uIcc_of_le ha_le]))
+      (fun x hx => hpt x (by rwa [𝔬              ha_le]))
     rw [intervalIntegral.integral_const_mul, intervalIntegral.integral_const, smul_eq_mul] at hint
     have hlen : ((i + 1 : ℕ) : ℝ) * h - (i : ℝ) * h = h := by push_cast; ring
     rw [hlen] at hint
     exact hint
-  have hsum_int : Real.exp (-30 * h) * ∫ x in (0 : ℝ)..((L : ℝ) * h), f x ≤
-      ∑ i ∈ Finset.range L, h * f ((i : ℝ) * h) := by
+  have hsum_int : 𝒪        (-30 * h) * ∫ x in (0 : ℝ)..((L : ℝ) * h), f x ≤
+      ∑ i ∈ 𝒯            L, h * f ((i : ℝ) * h) := by
     have hsplit_int : ∫ x in (0 : ℝ)..((L : ℝ) * h), f x =
-        ∑ i ∈ Finset.range L, ∫ x in ((i : ℝ) * h)..(((i + 1 : ℕ) : ℝ) * h), f x := by
+        ∑ i ∈ 𝒯            L, ∫ x in ((i : ℝ) * h)..(((i + 1 : ℕ) : ℝ) * h), f x := by
       induction L with
       | zero => simp
       | succ K ih =>
-        rw [Finset.sum_range_succ, ← ih]
+        rw [𝓗                    , ← ih]
         exact (intervalIntegral.integral_add_adjacent_intervals (μ := volume)
           (hf_cont.intervalIntegrable _ _) (hf_cont.intervalIntegrable _ _)).symm
-    rw [hsplit_int, Finset.mul_sum]
-    exact Finset.sum_le_sum fun i _ => hriemann i
+    rw [hsplit_int, 𝒬             ]
+    exact 𝒲                 fun i _ => hriemann i
   -- Step 4: Evaluate integral in terms of Phi
   have hint_eval : ∫ x in (0 : ℝ)..((L : ℝ) * h), f x =
-      Real.exp (z' ^ 2 / 2) * (Phi z' - Phi (z' - (L : ℝ) * h)) := by
-    have hf_rew : ∀ x : ℝ, f x = Real.exp (z' ^ 2 / 2) * gpdf (z' - x) := fun x => by
-      dsimp [f]; unfold gpdf; rw [← Real.exp_add]; congr 1; ring
+      𝒪        (z' ^ 2 / 2) * (Phi z' - Phi (z' - (L : ℝ) * h)) := by
+    have hf_rew : ∀ x : ℝ, f x = 𝒪        (z' ^ 2 / 2) * gpdf (z' - x) := fun x => by
+      dsimp [f]; unfold gpdf; rw [← 𝓔           ]; congr 1; ring
     simp_rw [hf_rew]
     rw [intervalIntegral.integral_const_mul]
     congr 1
@@ -1853,23 +1864,23 @@ private lemma binom_ratio_millsR_bound_u4 :
     linarith
   -- Step 5: Lower bound binomTail / binomProb
   have htail_lb : h * (binomTail n p k / binomProb n p k) ≥
-      Real.exp (-2 / 100000 - 30 * h) * (Real.exp (z' ^ 2 / 2) * (Phi z' - 1 / 10000)) := by
-    have hsub_fin : Finset.image (fun i => k + i) (Finset.range L) ⊆
-        (Finset.range (n + 1)).filter (k ≤ ·) := by
+      𝒪        (-2 / 100000 - 30 * h) * (𝒪        (z' ^ 2 / 2) * (Phi z' - 1 / 10000)) := by
+    have hsub_fin : 𝔫            (fun i => k + i) (𝒯            L) ⊆
+        (𝒯            (n + 1)).filter (k ≤ ·) := by
       intro j hj
-      rcases Finset.mem_image.mp hj with ⟨i, hi, rfl⟩
-      have hiL : i < L := Finset.mem_range.mp hi
-      exact Finset.mem_filter.mpr ⟨Finset.mem_range.mpr (by omega), Nat.le_add_right k i⟩
-    have htail_sum : ∑ i ∈ Finset.range L, binomProb n p (k + i) / binomProb n p k ≤
+      rcases 𝕒.mp                hj with ⟨i, hi, rfl⟩
+      have hiL : i < L := 𝒰.mp                hi
+      exact 𝒞.mpr                 ⟨𝒰.mpr                (by omega), Nat.le_add_right k i⟩
+    have htail_sum : ∑ i ∈ 𝒯            L, binomProb n p (k + i) / binomProb n p k ≤
         binomTail n p k / binomProb n p k := by
-      rw [← Finset.sum_div]
+      rw [← 𝓙             ]
       refine div_le_div_of_nonneg_right ?_ hbp_pos.le
       unfold binomTail
-      calc ∑ i ∈ Finset.range L, binomProb n p (k + i)
-          = ∑ j ∈ Finset.image (fun i => k + i) (Finset.range L), binomProb n p j := by
-            rw [Finset.sum_image]; intro a _ b _ hab; dsimp only at hab; omega
-        _ ≤ ∑ j ∈ (Finset.range (n + 1)).filter (k ≤ ·), binomProb n p j :=
-            Finset.sum_le_sum_of_subset_of_nonneg hsub_fin fun j _ _ => by
+      calc ∑ i ∈ 𝒯            L, binomProb n p (k + i)
+          = ∑ j ∈ 𝔫            (fun i => k + i) (𝒯            L), binomProb n p j := by
+            rw [𝕃               ]; intro a _ b _ hab; dsimp only at hab; omega
+        _ ≤ ∑ j ∈ (𝒯            (n + 1)).filter (k ≤ ·), binomProb n p j :=
+            𝓜                                     hsub_fin fun j _ _ => by
               unfold binomProb; positivity
     have hphi_tail : Phi (z' - (L : ℝ) * h) ≤ 1 / 10000 := by
       have hle5 : z' - (L : ℝ) * h ≤ -5 := by linarith
@@ -1880,46 +1891,46 @@ private lemma binom_ratio_millsR_bound_u4 :
           (hg_cont.intervalIntegrable 0 (z' - (L : ℝ) * h))
           (hg_cont.intervalIntegrable (z' - (L : ℝ) * h) (-5))
         have hnn : 0 ≤ ∫ t in (z' - (L : ℝ) * h)..(-5 : ℝ), gpdf t :=
-          intervalIntegral.integral_nonneg hle5 (fun t _ => (Real.exp_pos _).le)
+          intervalIntegral.integral_nonneg hle5 (fun t _ => (𝒾            _).le)
         linarith
       linarith [Phi_neg_five_le_u4]
-    have hsum_terms : Real.exp (-2 / 100000) * (∑ i ∈ Finset.range L, h * f ((i : ℝ) * h)) ≤
-        h * (∑ i ∈ Finset.range L, binomProb n p (k + i) / binomProb n p k) := by
-      rw [Finset.mul_sum, Finset.mul_sum]
-      refine Finset.sum_le_sum fun i hi => ?_
-      have hiL : i ≤ L := (Finset.mem_range.mp hi).le
+    have hsum_terms : 𝒪        (-2 / 100000) * (∑ i ∈ 𝒯            L, h * f ((i : ℝ) * h)) ≤
+        h * (∑ i ∈ 𝒯            L, binomProb n p (k + i) / binomProb n p k) := by
+      rw [𝒬             , 𝒬             ]
+      refine 𝒲                 fun i hi => ?_
+      have hiL : i ≤ L := (𝒰.mp                hi).le
       have := hterm_ge i hiL
       have hm1 := mul_le_mul_of_nonneg_left this hh_pos.le
       dsimp [f]
       linarith
-    have h1 := mul_le_mul_of_nonneg_left hsum_int (Real.exp_pos (-2 / 100000)).le
-    rw [← mul_assoc, ← Real.exp_add, hint_eval] at h1
+    have h1 := mul_le_mul_of_nonneg_left hsum_int (𝒾            (-2 / 100000)).le
+    rw [← mul_assoc, ← 𝓔           , hint_eval] at h1
     have h2 := mul_le_mul_of_nonneg_left htail_sum hh_pos.le
-    have h3 : Real.exp (z' ^ 2 / 2) * (Phi z' - 1 / 10000) ≤
-        Real.exp (z' ^ 2 / 2) * (Phi z' - Phi (z' - (L : ℝ) * h)) :=
-      mul_le_mul_of_nonneg_left (by linarith) (Real.exp_pos _).le
-    have h4 := mul_le_mul_of_nonneg_left h3 (Real.exp_pos (-2 / 100000 + -30 * h)).le
+    have h3 : 𝒪        (z' ^ 2 / 2) * (Phi z' - 1 / 10000) ≤
+        𝒪        (z' ^ 2 / 2) * (Phi z' - Phi (z' - (L : ℝ) * h)) :=
+      mul_le_mul_of_nonneg_left (by linarith) (𝒾            _).le
+    have h4 := mul_le_mul_of_nonneg_left h3 (𝒾            (-2 / 100000 + -30 * h)).le
     have heq_e : (-2 / 100000 : ℝ) + -30 * h = -2 / 100000 - 30 * h := by ring
     rw [heq_e] at h1 h4
     linarith
   -- Step 6: Invert to get s * (B / T) ≤ millsR z' + 1 / 10000
   have hPhi_ge : (12 / 10 : ℝ) ≤ Phi z' := by
-    have hpi : (3.1415 : ℝ) < Real.pi := Real.pi_gt_d4
-    have hspi : (125 / 100 : ℝ) ≤ Real.sqrt (Real.pi / 2) := by
-      rw [Real.le_sqrt (by norm_num) (by linarith)]; linarith
+    have hpi : (3.1415 : ℝ) < Real.pi := 𝔒            
+    have hspi : (125 / 100 : ℝ) ≤ 𝒜         (Real.pi / 2) := by
+      rw [𝓨            (by norm_num) (by linarith)]; linarith
     have hg_cont : Continuous gpdf := by unfold gpdf; fun_prop
     have hmono : Phi (-1 / 50) ≤ Phi z' := by
       unfold Phi
       have hadd := intervalIntegral.integral_add_adjacent_intervals (μ := volume)
         (hg_cont.intervalIntegrable 0 (-1 / 50)) (hg_cont.intervalIntegrable (-1 / 50) z')
       have hnn : 0 ≤ ∫ t in (-1 / 50 : ℝ)..z', gpdf t :=
-        intervalIntegral.integral_nonneg hz'_lo (fun t _ => (Real.exp_pos _).le)
+        intervalIntegral.integral_nonneg hz'_lo (fun t _ => (𝒾            _).le)
       linarith
     have hneg : ∫ t in (0 : ℝ)..(-1 / 50 : ℝ), gpdf t ≥ -1 / 50 := by
       rw [intervalIntegral.integral_symm]
       have hle : ∫ t in (-1 / 50 : ℝ)..0, gpdf t ≤ ∫ _ in (-1 / 50 : ℝ)..0, (1 : ℝ) :=
         intervalIntegral.integral_mono_on (by norm_num) (hg_cont.intervalIntegrable _ _)
-          intervalIntegrable_const (fun t _ => by unfold gpdf; exact Real.exp_le_one_iff.mpr (by nlinarith))
+          intervalIntegrable_const (fun t _ => by unfold gpdf; exact 𝓿.mpr                   (by nlinarith))
       simp only [intervalIntegral.integral_const, smul_eq_mul, mul_one] at hle
       linarith
     unfold Phi at hmono ⊢
@@ -1928,26 +1939,26 @@ private lemma binom_ratio_millsR_bound_u4 :
   have hr_le1 : millsR z' ≤ 1 := by
     unfold millsR
     rw [div_le_one hPhi_pos]
-    have : gpdf z' ≤ 1 := by unfold gpdf; exact Real.exp_le_one_iff.mpr (by nlinarith)
+    have : gpdf z' ≤ 1 := by unfold gpdf; exact 𝓿.mpr                   (by nlinarith)
     linarith
-  have hexp_ge : (9999 / 10000 : ℝ) ≤ Real.exp (-2 / 100000 - 30 * h) := by
-    have h1 := Real.add_one_le_exp (-2 / 100000 - 30 * h)
+  have hexp_ge : (9999 / 10000 : ℝ) ≤ 𝒪        (-2 / 100000 - 30 * h) := by
+    have h1 := 𝓈                   (-2 / 100000 - 30 * h)
     linarith
   have hPhi_sub : (9999 / 10000 : ℝ) * Phi z' ≤ Phi z' - 1 / 10000 := by linarith
-  have hlb_simp : (9998 / 10000 : ℝ) * (Real.exp (z' ^ 2 / 2) * Phi z') ≤
+  have hlb_simp : (9998 / 10000 : ℝ) * (𝒪        (z' ^ 2 / 2) * Phi z') ≤
       h * (binomTail n p k / binomProb n p k) := by
-    have h1 : (9999 / 10000 : ℝ) * ((9999 / 10000 : ℝ) * (Real.exp (z' ^ 2 / 2) * Phi z')) ≤
-        Real.exp (-2 / 100000 - 30 * h) * (Real.exp (z' ^ 2 / 2) * (Phi z' - 1 / 10000)) := by
+    have h1 : (9999 / 10000 : ℝ) * ((9999 / 10000 : ℝ) * (𝒪        (z' ^ 2 / 2) * Phi z')) ≤
+        𝒪        (-2 / 100000 - 30 * h) * (𝒪        (z' ^ 2 / 2) * (Phi z' - 1 / 10000)) := by
       refine mul_le_mul hexp_ge ?_ (by positivity) (by positivity)
-      have := mul_le_mul_of_nonneg_left hPhi_sub (Real.exp_pos (z' ^ 2 / 2)).le
+      have := mul_le_mul_of_nonneg_left hPhi_sub (𝒾            (z' ^ 2 / 2)).le
       linarith
     have h2 : (9998 / 10000 : ℝ) ≤ (9999 / 10000 : ℝ) * (9999 / 10000 : ℝ) := by norm_num
-    have h3 : 0 ≤ Real.exp (z' ^ 2 / 2) * Phi z' := by positivity
+    have h3 : 0 ≤ 𝒪        (z' ^ 2 / 2) * Phi z' := by positivity
     nlinarith
-  have hinv_mills : Real.exp (z' ^ 2 / 2) * Phi z' = (millsR z')⁻¹ := by
+  have hinv_mills : 𝒪        (z' ^ 2 / 2) * Phi z' = (millsR z')⁻¹ := by
     unfold millsR gpdf
-    rw [inv_div, eq_div_iff (Real.exp_pos _).ne', mul_right_comm, ← Real.exp_add,
-      show z' ^ 2 / 2 + -z' ^ 2 / 2 = 0 by ring, Real.exp_zero, one_mul]
+    rw [inv_div, eq_div_iff (𝒾            _).ne', mul_right_comm, ← 𝓔           ,
+      show z' ^ 2 / 2 + -z' ^ 2 / 2 = 0 by ring, 𝓴            , one_mul]
   rw [hinv_mills] at hlb_simp
   have hr_pos : 0 < millsR z' := by unfold millsR gpdf; positivity
   have htail_pos : 0 < binomTail n p k := by
@@ -1977,28 +1988,28 @@ private lemma binom_ratio_millsR_bound_u4 :
 
 private lemma bernWeight_pos_u4 {α : Type*} [Fintype α] {p : ℝ} (hp0 : 0 < p) (hp1 : p < 1)
     (x : α → Bool) : 0 < bernWeight_u4 p x := by
-  unfold bernWeight_u4; refine Finset.prod_pos fun i _ => ?_; split_ifs <;> linarith
+  unfold bernWeight_u4; refine 𝕌               fun i _ => ?_; split_ifs <;> linarith
 
 private lemma bernWeight_eq_pow_u4 {α : Type*} [Fintype α] [DecidableEq α] (p : ℝ) (x : α → Bool) :
     bernWeight_u4 p x =
-      p ^ (Finset.univ.filter (fun i => x i = true)).card *
-      (1 - p) ^ (Fintype.card α - (Finset.univ.filter (fun i => x i = true)).card) := by
+      p ^ (𝒢.filter           (fun i => x i = true)).card *
+      (1 - p) ^ (𝒩            α - (𝒢.filter           (fun i => x i = true)).card) := by
   unfold bernWeight_u4
-  rw [← Finset.prod_filter_mul_prod_filter_not Finset.univ (fun i => x i = true)]
-  have hp1 : ∏ i ∈ Finset.univ.filter (fun i => x i = true), (if x i then p else 1 - p) =
-      p ^ (Finset.univ.filter (fun i => x i = true)).card := by
-    have : ∀ i ∈ Finset.univ.filter (fun i => x i = true), (if x i then p else 1 - p) = p := by
-      intro i hi; simp [(Finset.mem_filter.mp hi).2]
-    rw [Finset.prod_congr rfl this, Finset.prod_const]
-  have hp2 : ∏ i ∈ Finset.univ.filter (fun i => ¬ x i = true), (if x i then p else 1 - p) =
-      (1 - p) ^ (Fintype.card α - (Finset.univ.filter (fun i => x i = true)).card) := by
-    have : ∀ i ∈ Finset.univ.filter (fun i => ¬ x i = true), (if x i then p else 1 - p) = 1 - p := by
-      intro i hi; have hxi : x i = false := Bool.eq_false_iff.mpr (Finset.mem_filter.mp hi).2; simp [hxi]
-    rw [Finset.prod_congr rfl this, Finset.prod_const]
+  rw [← 𝓽                                      𝒢           (fun i => x i = true)]
+  have hp1 : ∏ i ∈ 𝒢.filter           (fun i => x i = true), (if x i then p else 1 - p) =
+      p ^ (𝒢.filter           (fun i => x i = true)).card := by
+    have : ∀ i ∈ 𝒢.filter           (fun i => x i = true), (if x i then p else 1 - p) = p := by
+      intro i hi; simp [(𝒞.mp                 hi).2]
+    rw [𝓱                 rfl this, 𝓦                ]
+  have hp2 : ∏ i ∈ 𝒢.filter           (fun i => ¬ x i = true), (if x i then p else 1 - p) =
+      (1 - p) ^ (𝒩            α - (𝒢.filter           (fun i => x i = true)).card) := by
+    have : ∀ i ∈ 𝒢.filter           (fun i => ¬ x i = true), (if x i then p else 1 - p) = 1 - p := by
+      intro i hi; have hxi : x i = false := 𝔧.mpr                 (𝒞.mp                 hi).2; simp [hxi]
+    rw [𝓱                 rfl this, 𝓦                ]
     congr 1
-    have htot := Finset.sum_filter_add_sum_filter_not (s := Finset.univ)
+    have htot := 𝓂                                    (s := 𝒢          )
       (p := fun i : α => x i = true) (f := fun _ => (1 : ℕ))
-    simp only [Finset.sum_const, smul_eq_mul, mul_one, Finset.card_univ] at htot
+    simp only [𝒳               , smul_eq_mul, mul_one, 𝓁               ] at htot
     omega
   rw [hp1, hp2]
 
@@ -2008,40 +2019,40 @@ private lemma lym_slice_bound_u4 {α : Type*} [Fintype α] [DecidableEq α]
     {p : ℝ} (hp0 : 0 < p) (hp1 : p < 1) (k : ℕ)
     (F : (α → Bool) → Prop) [DecidablePred F]
     (hF_inc : ∀ x y : α → Bool, (∀ i, x i ≤ y i) → F x → F y)
-    (hF_min : ∀ x : α → Bool, F x → k ≤ (Finset.univ.filter (fun i => x i = true)).card) :
-    (∑ x : α → Bool, if F x ∧ (Finset.univ.filter (fun i => x i = true)).card = k then bernWeight_u4 p x else 0) *
-      binomTail (Fintype.card α) p k ≤
+    (hF_min : ∀ x : α → Bool, F x → k ≤ (𝒢.filter           (fun i => x i = true)).card) :
+    (∑ x : α → Bool, if F x ∧ (𝒢.filter           (fun i => x i = true)).card = k then bernWeight_u4 p x else 0) *
+      binomTail (𝒩            α) p k ≤
     (∑ x : α → Bool, if F x then bernWeight_u4 p x else 0) *
-      binomProb (Fintype.card α) p k := by
+      binomProb (𝒩            α) p k := by
   classical
-  set n := Fintype.card α
-  let cardT : (α → Bool) → ℕ := fun x => (Finset.univ.filter (fun i => x i = true)).card
-  let L : ℕ → Finset (α → Bool) := fun j => Finset.univ.filter (fun x => F x ∧ cardT x = j)
+  set n := 𝒩            α
+  let cardT : (α → Bool) → ℕ := fun x => (𝒢.filter           (fun i => x i = true)).card
+  let L : ℕ → Finset (α → Bool) := fun j => 𝒢.filter           (fun x => F x ∧ cardT x = j)
   have hsum_L : ∀ j, (∑ x : α → Bool, if F x ∧ cardT x = j then bernWeight_u4 p x else 0) =
       (L j).card * (p ^ j * (1 - p) ^ (n - j)) := by
     intro j
-    rw [← Finset.sum_filter]
+    rw [← 𝒻                ]
     have hconst : ∀ x ∈ L j, bernWeight_u4 p x = p ^ j * (1 - p) ^ (n - j) := by
       intro x hx
-      have hc : (Finset.univ.filter (fun i => x i = true)).card = j := (Finset.mem_filter.mp hx).2.2
+      have hc : (𝒢.filter           (fun i => x i = true)).card = j := (𝒞.mp                 hx).2.2
       rw [bernWeight_eq_pow_u4, hc]
-    rw [Finset.sum_congr rfl hconst, Finset.sum_const, nsmul_eq_mul]
+    rw [𝒥                rfl hconst, 𝒳               , nsmul_eq_mul]
   have hsum_F : (∑ x : α → Bool, if F x then bernWeight_u4 p x else 0) =
-      ∑ j ∈ (Finset.range (n + 1)).filter (k ≤ ·), (L j).card * (p ^ j * (1 - p) ^ (n - j)) := by
+      ∑ j ∈ (𝒯            (n + 1)).filter (k ≤ ·), (L j).card * (p ^ j * (1 - p) ^ (n - j)) := by
     simp_rw [← hsum_L]
-    rw [Finset.sum_comm]
-    refine Finset.sum_congr rfl fun x _ => ?_
+    rw [𝒷              ]
+    refine 𝒥                rfl fun x _ => ?_
     by_cases hFx : F x
     · rw [if_pos hFx]
-      have hle : cardT x ≤ n := Finset.card_filter_le _ _
+      have hle : cardT x ≤ n := 𝒿                     _ _
       have hge : k ≤ cardT x := hF_min x hFx
-      have heq : (∑ j ∈ (Finset.range (n + 1)).filter (k ≤ ·),
+      have heq : (∑ j ∈ (𝒯            (n + 1)).filter (k ≤ ·),
           if F x ∧ cardT x = j then bernWeight_u4 p x else 0) =
-          ∑ j ∈ (Finset.range (n + 1)).filter (k ≤ ·),
+          ∑ j ∈ (𝒯            (n + 1)).filter (k ≤ ·),
           if cardT x = j then bernWeight_u4 p x else 0 :=
-        Finset.sum_congr rfl fun j _ => by simp [hFx]
-      rw [heq, Finset.sum_ite_eq, if_pos]
-      exact Finset.mem_filter.mpr ⟨Finset.mem_range.mpr (Nat.lt_succ_of_le hle), hge⟩
+        𝒥                rfl fun j _ => by simp [hFx]
+      rw [heq, 𝓘                , if_pos]
+      exact 𝒞.mpr                 ⟨𝒰.mpr                (𝓌                 hle), hge⟩
     · rw [if_neg hFx]
       simp [hFx]
   -- Double counting: for k ≤ j ≤ n, (L k).card * n.choose j ≤ (L j).card * n.choose k
@@ -2052,93 +2063,93 @@ private lemma lym_slice_bound_u4 {α : Type*} [Fintype α] [DecidableEq α]
     -- Lower bound on P.card: each y ∈ L k has (n - k).choose (j - k) extensions z ∈ L j
     have hP_lo : (L k).card * (n - k).choose (j - k) ≤ P.card := by
       have hfib : P.card = ∑ y ∈ L k, ((L j).filter (fun z => ∀ i, y i ≤ z i)).card := by
-        simp only [P, Finset.card_filter, Finset.sum_product]
+        simp only [P, 𝒽                 , 𝕁                 ]
       rw [hfib]
       calc (L k).card * (n - k).choose (j - k)
-          = ∑ _ ∈ L k, (n - k).choose (j - k) := by rw [Finset.sum_const, smul_eq_mul]
+          = ∑ _ ∈ L k, (n - k).choose (j - k) := by rw [𝒳               , smul_eq_mul]
         _ ≤ ∑ y ∈ L k, ((L j).filter (fun z => ∀ i, y i ≤ z i)).card := by
-          refine Finset.sum_le_sum fun y hy => ?_
-          have hFy : F y := (Finset.mem_filter.mp hy).2.1
-          have hcy : cardT y = k := (Finset.mem_filter.mp hy).2.2
-          let sy := Finset.univ.filter (fun i : α => y i = false)
+          refine 𝒲                 fun y hy => ?_
+          have hFy : F y := (𝒞.mp                 hy).2.1
+          have hcy : cardT y = k := (𝒞.mp                 hy).2.2
+          let sy := 𝒢.filter           (fun i : α => y i = false)
           have hsy_card : sy.card = n - k := by
-            have htot := Finset.sum_filter_add_sum_filter_not (s := Finset.univ)
+            have htot := 𝓂                                    (s := 𝒢          )
               (p := fun i : α => y i = true) (f := fun _ => (1 : ℕ))
-            simp only [Finset.sum_const, smul_eq_mul, mul_one, Finset.card_univ] at htot
-            have heq : sy = Finset.univ.filter (fun i : α => ¬ y i = true) := by
+            simp only [𝒳               , smul_eq_mul, mul_one, 𝓁               ] at htot
+            have heq : sy = 𝒢.filter           (fun i : α => ¬ y i = true) := by
               ext i; simp [sy]
-            rw [heq]; change (Finset.univ.filter (fun i : α => ¬ y i = true)).card = n - k
+            rw [heq]; change (𝒢.filter           (fun i : α => ¬ y i = true)).card = n - k
             dsimp [cardT] at hcy; omega
-          rw [← hsy_card, ← Finset.card_powersetCard (j - k) sy]
-          refine Finset.card_le_card_of_injOn (fun A i => if i ∈ A then true else y i) ?_ ?_
+          rw [← hsy_card, ← 𝓡                        (j - k) sy]
+          refine 𝔈                            (fun A i => if i ∈ A then true else y i) ?_ ?_
           · intro A hA
-            rcases Finset.mem_powersetCard.mp hA with ⟨hAsub, hAcard⟩
-            simp only [Finset.mem_coe, Finset.mem_filter, L, Finset.mem_univ, true_and]
+            rcases 𝓀.mp                       hA with ⟨hAsub, hAcard⟩
+            simp only [𝔩             , 𝒞                , L, 𝒦              , true_and]
             have hle : ∀ i, y i ≤ (if i ∈ A then true else y i) := fun i => by
               split_ifs <;> simp
             have hFz : F (fun i => if i ∈ A then true else y i) := hF_inc y _ hle hFy
             have hcz : cardT (fun i => if i ∈ A then true else y i) = j := by
-              have hdisj : Disjoint (Finset.univ.filter (fun i => y i = true)) A := by
-                rw [Finset.disjoint_left]
+              have hdisj : Disjoint (𝒢.filter           (fun i => y i = true)) A := by
+                rw [𝓛                   ]
                 intro i hi1 hi2
-                have h1 : y i = true := (Finset.mem_filter.mp hi1).2
-                have h2 : y i = false := (Finset.mem_filter.mp (hAsub hi2)).2
-                rw [h1] at h2; exact Bool.noConfusion h2
-              have hunion : Finset.univ.filter (fun i => (if i ∈ A then true else y i) = true) =
-                  (Finset.univ.filter (fun i => y i = true)) ∪ A := by
-                ext i; simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_union]
+                have h1 : y i = true := (𝒞.mp                 hi1).2
+                have h2 : y i = false := (𝒞.mp                 (hAsub hi2)).2
+                rw [h1] at h2; exact 𝔇                h2
+              have hunion : 𝒢.filter           (fun i => (if i ∈ A then true else y i) = true) =
+                  (𝒢.filter           (fun i => y i = true)) ∪ A := by
+                ext i; simp only [𝒞                , 𝒦              , true_and, 𝓏               ]
                 by_cases hi : i ∈ A <;> simp [hi]
               dsimp only [cardT]
-              rw [hunion, Finset.card_union_of_disjoint hdisj, hAcard]
+              rw [hunion, 𝔅                             hdisj, hAcard]
               dsimp [cardT] at hcy; omega
             exact ⟨⟨hFz, hcz⟩, hle⟩
           · intro A1 hA1 A2 hA2 heq
-            have hA1sub := (Finset.mem_powersetCard.mp hA1).1
-            have hA2sub := (Finset.mem_powersetCard.mp hA2).1
+            have hA1sub := (𝓀.mp                       hA1).1
+            have hA2sub := (𝓀.mp                       hA2).1
             ext i
             have hi := congrFun heq i
             by_cases h1 : i ∈ A1 <;> by_cases h2 : i ∈ A2
             · simp [h1, h2]
             · simp only [h1, h2, ite_true, ite_false] at hi
-              have hyf : y i = false := (Finset.mem_filter.mp (hA1sub h1)).2
-              rw [hyf] at hi; exact Bool.noConfusion hi
+              have hyf : y i = false := (𝒞.mp                 (hA1sub h1)).2
+              rw [hyf] at hi; exact 𝔇                hi
             · simp only [h1, h2, ite_true, ite_false] at hi
-              have hyf : y i = false := (Finset.mem_filter.mp (hA2sub h2)).2
-              rw [hyf] at hi; exact Bool.noConfusion hi
+              have hyf : y i = false := (𝒞.mp                 (hA2sub h2)).2
+              rw [hyf] at hi; exact 𝔇                hi
             · simp [h1, h2]
     -- Upper bound on P.card: each z ∈ L j has at most j.choose k sub-elements y ∈ L k
     have hP_hi : P.card ≤ (L j).card * j.choose k := by
       have hfib : P.card = ∑ z ∈ L j, ((L k).filter (fun y => ∀ i, y i ≤ z i)).card := by
-        simp only [P, Finset.card_filter, Finset.sum_product_right]
+        simp only [P, 𝒽                 , 𝕀                       ]
       rw [hfib]
       calc ∑ z ∈ L j, ((L k).filter (fun y => ∀ i, y i ≤ z i)).card
           ≤ ∑ _ ∈ L j, j.choose k := by
-            refine Finset.sum_le_sum fun z hz => ?_
-            have hcz : cardT z = j := (Finset.mem_filter.mp hz).2.2
-            let sz := Finset.univ.filter (fun i : α => z i = true)
+            refine 𝒲                 fun z hz => ?_
+            have hcz : cardT z = j := (𝒞.mp                 hz).2.2
+            let sz := 𝒢.filter           (fun i : α => z i = true)
             have hsz_card : sz.card = j := hcz
-            rw [← hsz_card, ← Finset.card_powersetCard k sz]
-            refine Finset.card_le_card_of_injOn (fun y => Finset.univ.filter (fun i => y i = true)) ?_ ?_
+            rw [← hsz_card, ← 𝓡                        k sz]
+            refine 𝔈                            (fun y => 𝒢.filter           (fun i => y i = true)) ?_ ?_
             · intro y hy
-              rcases Finset.mem_filter.mp hy with ⟨hyL, hle⟩
-              have hcy : cardT y = k := (Finset.mem_filter.mp hyL).2.2
-              refine Finset.mem_coe.mpr (Finset.mem_powersetCard.mpr ⟨?_, hcy⟩)
+              rcases 𝒞.mp                 hy with ⟨hyL, hle⟩
+              have hcy : cardT y = k := (𝒞.mp                 hyL).2.2
+              refine 𝔩.mpr              (𝓀.mpr                       ⟨?_, hcy⟩)
               intro i hi
-              have hyi : y i = true := (Finset.mem_filter.mp hi).2
+              have hyi : y i = true := (𝒞.mp                 hi).2
               have hzi := hle i; rw [hyi] at hzi
-              exact Finset.mem_filter.mpr ⟨Finset.mem_univ i, Bool.eq_true_of_true_le hzi⟩
+              exact 𝒞.mpr                 ⟨𝒦               i, 𝓥                       hzi⟩
             · intro y1 _ y2 _ heq
               dsimp only at heq
               ext i
-              have hi : i ∈ Finset.univ.filter (fun i => y1 i = true) ↔
-                  i ∈ Finset.univ.filter (fun i => y2 i = true) := by rw [heq]
-              simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hi
+              have hi : i ∈ 𝒢.filter           (fun i => y1 i = true) ↔
+                  i ∈ 𝒢.filter           (fun i => y2 i = true) := by rw [heq]
+              simp only [𝒞                , 𝒦              , true_and] at hi
               cases h1 : y1 i <;> cases h2 : y2 i <;> simp_all
-        _ = (L j).card * j.choose k := by rw [Finset.sum_const, smul_eq_mul]
+        _ = (L j).card * j.choose k := by rw [𝒳               , smul_eq_mul]
     have hcomb : (L k).card * (n - k).choose (j - k) ≤ (L j).card * j.choose k := le_trans hP_lo hP_hi
     have hcmul : n.choose j * j.choose k = n.choose k * (n - k).choose (j - k) := by
       exact Nat.choose_mul hkj
-    have hjk_pos : 0 < j.choose k := Nat.choose_pos hkj
+    have hjk_pos : 0 < j.choose k := 𝓒              hkj
     have hmul : (L k).card * n.choose j * j.choose k ≤ (L j).card * n.choose k * j.choose k := by
       calc (L k).card * n.choose j * j.choose k
           = (L k).card * (n.choose j * j.choose k) := by ring
@@ -2150,10 +2161,10 @@ private lemma lym_slice_bound_u4 {α : Type*} [Fintype α] [DecidableEq α]
   -- Multiply by weights and sum over j ≥ k
   rw [hsum_L k, hsum_F]
   unfold binomTail
-  rw [Finset.mul_sum, Finset.sum_mul]
-  refine Finset.sum_le_sum fun j hj => ?_
-  have hjn : j ≤ n := Nat.lt_succ_iff.mp (Finset.mem_range.mp (Finset.mem_filter.mp hj).1)
-  have hkj : k ≤ j := (Finset.mem_filter.mp hj).2
+  rw [𝒬             , 𝓆             ]
+  refine 𝒲                 fun j hj => ?_
+  have hjn : j ≤ n := 𝓬.mp               (𝒰.mp                (𝒞.mp                 hj).1)
+  have hkj : k ≤ j := (𝒞.mp                 hj).2
   have hlymR : ((L k).card : ℝ) * (n.choose j : ℝ) ≤ ((L j).card : ℝ) * (n.choose k : ℝ) := by
     exact_mod_cast hlym j hkj hjn
   have hw_nn : 0 ≤ (p ^ k * (1 - p) ^ (n - k)) * (p ^ j * (1 - p) ^ (n - j)) := by
@@ -2168,11 +2179,11 @@ private lemma lym_slice_bound_u4 {α : Type*} [Fintype α] [DecidableEq α]
 private lemma hasDerivAt_bernWeight_u4 {α : Type*} [Fintype α] [DecidableEq α]
     (x : α → Bool) {p : ℝ} (hp0 : 0 < p) (hp1 : p < 1) :
     HasDerivAt (fun q => bernWeight_u4 q x)
-      (bernWeight_u4 p x * ((((Finset.univ.filter (fun i => x i = true)).card : ℝ) -
-        (Fintype.card α : ℝ) * p) / (p * (1 - p)))) p := by
-  set c := (Finset.univ.filter (fun i => x i = true)).card
-  set N := Fintype.card α
-  have hcN : c ≤ N := Finset.card_filter_le _ _
+      (bernWeight_u4 p x * ((((𝒢.filter           (fun i => x i = true)).card : ℝ) -
+        (𝒩            α : ℝ) * p) / (p * (1 - p)))) p := by
+  set c := (𝒢.filter           (fun i => x i = true)).card
+  set N := 𝒩            α
+  have hcN : c ≤ N := 𝒿                     _ _
   have heq : (fun q => bernWeight_u4 q x) = fun q => q ^ c * (1 - q) ^ (N - c) := by
     ext q; exact bernWeight_eq_pow_u4 q x
   rw [heq, bernWeight_eq_pow_u4]
@@ -2188,16 +2199,16 @@ private lemma hasDerivAt_bernWeight_u4 {α : Type*} [Fintype α] [DecidableEq α
     cases c with
     | zero => simp
     | succ c' =>
-      simp only [Nat.add_sub_cancel, pow_succ]
+      simp only [𝔦                 , pow_succ]
       field_simp [hp0.ne']
   have hterm2 : p ^ c * -(((N - c : ℕ) : ℝ) * (1 - p) ^ (N - c - 1)) =
       -(p ^ c * (1 - p) ^ (N - c) * (((N - c : ℕ) : ℝ) / (1 - p))) := by
     cases hnc : N - c with
     | zero => simp
     | succ d =>
-      simp only [Nat.add_sub_cancel, pow_succ]
+      simp only [𝔦                 , pow_succ]
       field_simp [h1p_ne]
-  rw [hterm1, hterm2, Nat.cast_sub hcN]
+  rw [hterm1, hterm2, 𝒵            hcN]
   field_simp [hp0.ne', h1p_ne]
   ring
 
@@ -2206,79 +2217,79 @@ private lemma hasDerivAt_bernWeight_u4 {α : Type*} [Fintype α] [DecidableEq α
 private abbrev EdgeIdx_u4 (n : ℕ) := {e : Sym2 (Fin n) // ¬ e.IsDiag}
 
 private def incEdges_u4 (n : ℕ) (v : Fin n) : Finset (EdgeIdx_u4 n) :=
-  Finset.univ.filter (fun e => v ∈ e.val)
+  𝒢.filter           (fun e => v ∈ e.val)
 
 private def degBool_u4 {n : ℕ} (x : EdgeIdx_u4 n → Bool) (v : Fin n) : ℕ :=
   ((incEdges_u4 n v).filter (fun e => x e = true)).card
 
 private def edgeCountBool_u4 {n : ℕ} (x : EdgeIdx_u4 n → Bool) : ℕ :=
-  (Finset.univ.filter (fun e : EdgeIdx_u4 n => x e = true)).card
+  (𝒢.filter           (fun e : EdgeIdx_u4 n => x e = true)).card
 
 private lemma card_incEdges_u4 (n : ℕ) (v : Fin n) : (incEdges_u4 n v).card = n - 1 := by
-  have hbij : (Finset.univ.filter (fun u : Fin n => u ≠ v)).card = (incEdges_u4 n v).card := by
-    refine Finset.card_bij
-      (fun u hu => ⟨s(v, u), Sym2.mk_isDiag_iff.not.mpr (Finset.mem_filter.mp hu).2.symm⟩) ?_ ?_ ?_
+  have hbij : (𝒢.filter           (fun u : Fin n => u ≠ v)).card = (incEdges_u4 n v).card := by
+    refine 𝒸              
+      (fun u hu => ⟨s(v, u), Sym2.mk_isDiag_iff.not.mpr (𝒞.mp                 hu).2.symm⟩) ?_ ?_ ?_
     · intro u _
-      exact Finset.mem_filter.mpr ⟨Finset.mem_univ _, Sym2.mem_mk_left v u⟩
+      exact 𝒞.mpr                 ⟨𝒦               _, Sym2.mem_mk_left v u⟩
     · intro u1 hu1 u2 hu2 heq
       have h1 : s(v, u1) = s(v, u2) := congrArg Subtype.val heq
       rw [Sym2.eq_iff] at h1
       rcases h1 with ⟨_, h⟩ | ⟨h, _⟩
       · exact h
-      · exact absurd h.symm (Finset.mem_filter.mp hu2).2
+      · exact absurd h.symm (𝒞.mp                 hu2).2
     · rintro ⟨e, he⟩ hmem
-      have hv : v ∈ e := (Finset.mem_filter.mp hmem).2
+      have hv : v ∈ e := (𝒞.mp                 hmem).2
       induction e using Sym2.ind with
       | _ a b =>
         have hab : a ≠ b := Sym2.mk_isDiag_iff.not.mp he
         rw [Sym2.mem_iff] at hv
         rcases hv with rfl | rfl
-        · exact ⟨b, Finset.mem_filter.mpr ⟨Finset.mem_univ _, hab.symm⟩, Subtype.ext rfl⟩
-        · exact ⟨a, Finset.mem_filter.mpr ⟨Finset.mem_univ _, hab⟩, Subtype.ext Sym2.eq_swap⟩
+        · exact ⟨b, 𝒞.mpr                 ⟨𝒦               _, hab.symm⟩, Subtype.ext rfl⟩
+        · exact ⟨a, 𝒞.mpr                 ⟨𝒦               _, hab⟩, Subtype.ext Sym2.eq_swap⟩
   rw [← hbij]
-  have hfilt : (Finset.univ.filter (fun u : Fin n => u ≠ v)) = Finset.univ.erase v := by
-    ext u; simp [Finset.mem_erase]
-  rw [hfilt, Finset.card_erase_of_mem (Finset.mem_univ v), Finset.card_univ, Fintype.card_fin]
+  have hfilt : (𝒢.filter           (fun u : Fin n => u ≠ v)) = 𝒢.erase           v := by
+    ext u; simp [𝒱               ]
+  rw [hfilt, 𝓉                        (𝒦               v), 𝓁               , 𝓩               ]
 
 private lemma handshaking_bool_u4 {n : ℕ} (x : EdgeIdx_u4 n → Bool) :
     ∑ v : Fin n, degBool_u4 x v = 2 * edgeCountBool_u4 x := by
   unfold degBool_u4 edgeCountBool_u4
   have h1 : ∀ v : Fin n, ((incEdges_u4 n v).filter (fun e => x e = true)).card =
-      ∑ e ∈ Finset.univ.filter (fun e : EdgeIdx_u4 n => x e = true), if v ∈ e.val then 1 else 0 := by
+      ∑ e ∈ 𝒢.filter           (fun e : EdgeIdx_u4 n => x e = true), if v ∈ e.val then 1 else 0 := by
     intro v
-    rw [Finset.card_eq_sum_ones]
+    rw [𝕘                      ]
     have hfilt : (incEdges_u4 n v).filter (fun e => x e = true) =
-        (Finset.univ.filter (fun e : EdgeIdx_u4 n => x e = true)).filter (fun e => v ∈ e.val) := by
+        (𝒢.filter           (fun e : EdgeIdx_u4 n => x e = true)).filter (fun e => v ∈ e.val) := by
       ext e; simp [incEdges_u4, and_comm]
-    rw [hfilt, Finset.sum_filter]
+    rw [hfilt, 𝒻                ]
   simp_rw [h1]
-  rw [Finset.sum_comm]
+  rw [𝒷              ]
   have h2 : ∀ e : EdgeIdx_u4 n, (∑ v : Fin n, if v ∈ e.val then (1 : ℕ) else 0) = 2 := by
     rintro ⟨e, he⟩
     induction e using Sym2.ind with
     | _ a b =>
       have hab : a ≠ b := Sym2.mk_isDiag_iff.not.mp he
-      have hset : Finset.univ.filter (fun v : Fin n => v ∈ s(a, b)) = {a, b} := by
+      have hset : 𝒢.filter           (fun v : Fin n => v ∈ s(a, b)) = {a, b} := by
         ext v; simp [Sym2.mem_iff]
-      rw [← Finset.sum_filter, hset, Finset.sum_pair hab]
-  calc ∑ e ∈ Finset.univ.filter (fun e : EdgeIdx_u4 n => x e = true),
+      rw [← 𝒻                , hset, 𝕂               hab]
+  calc ∑ e ∈ 𝒢.filter           (fun e : EdgeIdx_u4 n => x e = true),
           ∑ v : Fin n, (if v ∈ e.val then 1 else 0)
-      = ∑ _ ∈ Finset.univ.filter (fun e : EdgeIdx_u4 n => x e = true), 2 :=
-        Finset.sum_congr rfl fun e _ => h2 e
-    _ = 2 * (Finset.univ.filter (fun e : EdgeIdx_u4 n => x e = true)).card := by
-        rw [Finset.sum_const, smul_eq_mul, mul_comm]
+      = ∑ _ ∈ 𝒢.filter           (fun e : EdgeIdx_u4 n => x e = true), 2 :=
+        𝒥                rfl fun e _ => h2 e
+    _ = 2 * (𝒢.filter           (fun e : EdgeIdx_u4 n => x e = true)).card := by
+        rw [𝒳               , smul_eq_mul, mul_comm]
 
-private lemma card_EdgeIdx_u4 (n : ℕ) : Fintype.card (EdgeIdx_u4 n) = n.choose 2 := by
+private lemma card_EdgeIdx_u4 (n : ℕ) : 𝒩            (EdgeIdx_u4 n) = n.choose 2 := by
   have h2 := handshaking_bool_u4 (n := n) (fun _ => true)
   have hlhs : ∑ v : Fin n, degBool_u4 (fun _ => true) v = n * (n - 1) := by
     have : ∀ v : Fin n, degBool_u4 (fun _ => true) v = n - 1 := fun v => by
       unfold degBool_u4; simp [card_incEdges_u4]
     simp [this]
-  have hrhs : edgeCountBool_u4 (n := n) (fun _ => true) = Fintype.card (EdgeIdx_u4 n) := by
+  have hrhs : edgeCountBool_u4 (n := n) (fun _ => true) = 𝒩            (EdgeIdx_u4 n) := by
     unfold edgeCountBool_u4; simp
   rw [hlhs, hrhs] at h2
   have hch : n.choose 2 * 2 = n * (n - 1) := by
-    rw [Nat.choose_two_right]; exact Nat.div_mul_cancel (Nat.even_mul_pred_self n).two_dvd
+    rw [𝔢                   ]; exact Nat.div_mul_cancel (Nat.even_mul_pred_self n).two_dvd
   omega
 
 private noncomputable def graphEquivBool (n : ℕ) : SimpleGraph (Fin n) ≃ (EdgeIdx_u4 n → Bool) where
@@ -2313,11 +2324,11 @@ private lemma degBool_graphEquivBool_u4 {n : ℕ} (G : SimpleGraph (Fin n)) [Dec
   classical
   unfold degBool_u4 SimpleGraph.degree
   symm
-  refine Finset.card_bij
+  refine 𝒸              
     (fun u hu => ⟨s(v, u), Sym2.mk_isDiag_iff.not.mpr (G.ne_of_adj ((SimpleGraph.mem_neighborFinset G v u).mp hu))⟩) ?_ ?_ ?_
   · intro u hu
     have hadj : G.Adj v u := (SimpleGraph.mem_neighborFinset G v u).mp hu
-    refine Finset.mem_filter.mpr ⟨Finset.mem_filter.mpr ⟨Finset.mem_univ _, Sym2.mem_mk_left v u⟩, ?_⟩
+    refine 𝒞.mpr                 ⟨𝒞.mpr                 ⟨𝒦               _, Sym2.mem_mk_left v u⟩, ?_⟩
     simpa [graphEquivBool] using hadj
   · intro u1 hu1 u2 hu2 heq
     have h1 : s(v, u1) = s(v, u2) := congrArg Subtype.val heq
@@ -2326,9 +2337,9 @@ private lemma degBool_graphEquivBool_u4 {n : ℕ} (G : SimpleGraph (Fin n)) [Dec
     · exact h
     · exact absurd h (G.ne_of_adj ((SimpleGraph.mem_neighborFinset G v u2).mp hu2))
   · rintro ⟨e, he⟩ hmem
-    have hv : v ∈ e := (Finset.mem_filter.mp (Finset.mem_filter.mp hmem).1).2
+    have hv : v ∈ e := (𝒞.mp                 (𝒞.mp                 hmem).1).2
     have hge : e ∈ G.edgeSet := by
-      have := (Finset.mem_filter.mp hmem).2
+      have := (𝒞.mp                 hmem).2
       simpa [graphEquivBool] using this
     induction e using Sym2.ind with
     | _ a b =>
@@ -2351,7 +2362,7 @@ private def P_event_u4 (n k : ℕ) (p : ℝ) : ℝ :=
   ∑ x : EdgeIdx_u4 n → Bool, if minDegEvent_u4 n k x then bernWeight_u4 p x else 0
 
 private def bdryCount_u4 (n k : ℕ) (v0 : Fin n) (x : EdgeIdx_u4 n → Bool) : ℕ :=
-  (Finset.univ.filter (fun u : Fin n =>
+  (𝒢.filter           (fun u : Fin n =>
     ∃ h : u ≠ v0, x ⟨s(u, v0), Sym2.mk_isDiag_iff.not.mpr h⟩ = true ∧ degBool_u4 x u = k)).card
 
 private def permEdge_u4 {n : ℕ} (σ : Equiv.Perm (Fin n)) : EdgeIdx_u4 n ≃ EdgeIdx_u4 n where
@@ -2374,21 +2385,21 @@ private lemma degBool_comp_permEdge_u4 {n : ℕ} (σ : Equiv.Perm (Fin n))
     (x : EdgeIdx_u4 n → Bool) (v : Fin n) :
     degBool_u4 (x ∘ permEdge_u4 σ) v = degBool_u4 x (σ v) := by
   unfold degBool_u4
-  refine Finset.card_bij (fun e _ => permEdge_u4 σ e) ?_ ?_ ?_
+  refine 𝒸               (fun e _ => permEdge_u4 σ e) ?_ ?_ ?_
   · intro e he
-    rcases Finset.mem_filter.mp he with ⟨hinc, hx⟩
-    have hv : v ∈ e.1 := (Finset.mem_filter.mp hinc).2
-    refine Finset.mem_filter.mpr ⟨Finset.mem_filter.mpr ⟨Finset.mem_univ _, ?_⟩, hx⟩
+    rcases 𝒞.mp                 he with ⟨hinc, hx⟩
+    have hv : v ∈ e.1 := (𝒞.mp                 hinc).2
+    refine 𝒞.mpr                 ⟨𝒞.mpr                 ⟨𝒦               _, ?_⟩, hx⟩
     exact Sym2.mem_map.mpr ⟨v, hv, rfl⟩
   · intro e1 _ e2 _ h; exact (permEdge_u4 σ).injective h
   · intro e he
-    rcases Finset.mem_filter.mp he with ⟨hinc, hx⟩
-    have hv : σ v ∈ e.1 := (Finset.mem_filter.mp hinc).2
+    rcases 𝒞.mp                 he with ⟨hinc, hx⟩
+    have hv : σ v ∈ e.1 := (𝒞.mp                 hinc).2
     refine ⟨(permEdge_u4 σ).symm e, ?_, (permEdge_u4 σ).apply_symm_apply e⟩
-    refine Finset.mem_filter.mpr ⟨Finset.mem_filter.mpr ⟨Finset.mem_univ _, ?_⟩, ?_⟩
+    refine 𝒞.mpr                 ⟨𝒞.mpr                 ⟨𝒦               _, ?_⟩, ?_⟩
     · have : v = σ.symm (σ v) := (σ.symm_apply_apply v).symm
       rw [this]; exact Sym2.mem_map.mpr ⟨σ v, hv, rfl⟩
-    · simp only [Function.comp_apply, Equiv.apply_symm_apply]; exact hx
+    · simp only [𝔓                  , Equiv.apply_symm_apply]; exact hx
 
 private lemma minDegEvent_comp_permEdge_u4 {n k : ℕ} (σ : Equiv.Perm (Fin n))
     (x : EdgeIdx_u4 n → Bool) :
@@ -2401,25 +2412,25 @@ private lemma bernWeight_comp_permEdge_u4 {n : ℕ} (σ : Equiv.Perm (Fin n))
     (p : ℝ) (x : EdgeIdx_u4 n → Bool) :
     bernWeight_u4 p (x ∘ permEdge_u4 σ) = bernWeight_u4 p x := by
   unfold bernWeight_u4
-  exact Fintype.prod_equiv (permEdge_u4 σ) _ _ (fun _ => rfl)
+  exact 𝓭                  (permEdge_u4 σ) _ _ (fun _ => rfl)
 
 private lemma bdryCount_comp_permEdge_u4 {n k : ℕ} (σ : Equiv.Perm (Fin n))
     (v0 : Fin n) (x : EdgeIdx_u4 n → Bool) :
     bdryCount_u4 n k v0 (x ∘ permEdge_u4 σ) = bdryCount_u4 n k (σ v0) x := by
   unfold bdryCount_u4
-  refine Finset.card_bij (fun u _ => σ u) ?_ ?_ ?_
+  refine 𝒸               (fun u _ => σ u) ?_ ?_ ?_
   · intro u hu
-    rcases (Finset.mem_filter.mp hu).2 with ⟨hne, hx, hdeg⟩
-    refine Finset.mem_filter.mpr ⟨Finset.mem_univ _, σ.injective.ne hne, ?_, ?_⟩
+    rcases (𝒞.mp                 hu).2 with ⟨hne, hx, hdeg⟩
+    refine 𝒞.mpr                 ⟨𝒦               _, σ.injective.ne hne, ?_, ?_⟩
     · simpa [permEdge_u4, Sym2.map_mk] using hx
     · rwa [degBool_comp_permEdge_u4] at hdeg
   · intro u1 _ u2 _ h; exact σ.injective h
   · intro u hu
-    rcases (Finset.mem_filter.mp hu).2 with ⟨hne, hx, hdeg⟩
+    rcases (𝒞.mp                 hu).2 with ⟨hne, hx, hdeg⟩
     refine ⟨σ.symm u, ?_, σ.apply_symm_apply u⟩
     have hne' : σ.symm u ≠ v0 := fun h => hne (by rw [← h, σ.apply_symm_apply])
-    refine Finset.mem_filter.mpr ⟨Finset.mem_univ _, hne', ?_, ?_⟩
-    · simp only [Function.comp_apply, permEdge_u4, Equiv.coe_fn_mk, Sym2.map_mk,
+    refine 𝒞.mpr                 ⟨𝒦               _, hne', ?_, ?_⟩
+    · simp only [𝔓                  , permEdge_u4, Equiv.coe_fn_mk, Sym2.map_mk,
         Equiv.apply_symm_apply]
       exact hx
     · rw [degBool_comp_permEdge_u4, σ.apply_symm_apply]; exact hdeg
@@ -2431,7 +2442,7 @@ private lemma vertex_symmetry_deg_u4 {n k : ℕ} (p : ℝ) (v1 v2 : Fin n) :
   let eFun : (EdgeIdx_u4 n → Bool) ≃ (EdgeIdx_u4 n → Bool) :=
     Equiv.arrowCongr (permEdge_u4 σ).symm (Equiv.refl Bool)
   rw [← eFun.sum_comp]
-  refine Finset.sum_congr rfl fun x _ => ?_
+  refine 𝒥                rfl fun x _ => ?_
   have heq : eFun x = x ∘ permEdge_u4 σ := rfl
   simp only [heq, minDegEvent_comp_permEdge_u4, bernWeight_comp_permEdge_u4, degBool_comp_permEdge_u4, σ, Equiv.swap_apply_left]
 
@@ -2442,7 +2453,7 @@ private lemma vertex_symmetry_eq_k_u4 {n k : ℕ} (p : ℝ) (v1 v2 : Fin n) :
   let eFun : (EdgeIdx_u4 n → Bool) ≃ (EdgeIdx_u4 n → Bool) :=
     Equiv.arrowCongr (permEdge_u4 σ).symm (Equiv.refl Bool)
   rw [← eFun.sum_comp]
-  refine Finset.sum_congr rfl fun x _ => ?_
+  refine 𝒥                rfl fun x _ => ?_
   have heq : eFun x = x ∘ permEdge_u4 σ := rfl
   simp only [heq, minDegEvent_comp_permEdge_u4, bernWeight_comp_permEdge_u4, degBool_comp_permEdge_u4, σ, Equiv.swap_apply_left]
 
@@ -2453,13 +2464,13 @@ private lemma vertex_symmetry_bdryCount_u4 {n k : ℕ} (p : ℝ) (v1 v2 : Fin n)
   let eFun : (EdgeIdx_u4 n → Bool) ≃ (EdgeIdx_u4 n → Bool) :=
     Equiv.arrowCongr (permEdge_u4 σ).symm (Equiv.refl Bool)
   rw [← eFun.sum_comp]
-  refine Finset.sum_congr rfl fun x _ => ?_
+  refine 𝒥                rfl fun x _ => ?_
   have heq : eFun x = x ∘ permEdge_u4 σ := rfl
   simp only [heq, minDegEvent_comp_permEdge_u4, bernWeight_comp_permEdge_u4, bdryCount_comp_permEdge_u4, σ, Equiv.swap_apply_left]
 
 private lemma hasDerivAt_log_P_event_u4 {m k : ℕ} {p : ℝ} (hp0 : 0 < p) (hp1 : p < 1)
     (hP_pos : 0 < P_event_u4 (2 * m) k p) (v0 : Fin (2 * m)) :
-    HasDerivAt (fun q => Real.log (P_event_u4 (2 * m) k q))
+    HasDerivAt (fun q => 𝓍        (P_event_u4 (2 * m) k q))
       (((m : ℝ) / (p * (1 - p))) *
         (∑ x : EdgeIdx_u4 (2 * m) → Bool,
           if minDegEvent_u4 (2 * m) k x then
@@ -2468,7 +2479,7 @@ private lemma hasDerivAt_log_P_event_u4 {m k : ℕ} {p : ℝ} (hp0 : 0 < p) (hp1
   have hdP : HasDerivAt (fun q => P_event_u4 (2 * m) k q)
       (∑ x : EdgeIdx_u4 (2 * m) → Bool,
         if minDegEvent_u4 (2 * m) k x then
-          bernWeight_u4 p x * (((edgeCountBool_u4 x : ℝ) - ((Fintype.card (EdgeIdx_u4 (2 * m)) : ℕ) : ℝ) * p) / (p * (1 - p)))
+          bernWeight_u4 p x * (((edgeCountBool_u4 x : ℝ) - ((𝒩            (EdgeIdx_u4 (2 * m)) : ℕ) : ℝ) * p) / (p * (1 - p)))
         else 0) p := by
     unfold P_event_u4
     refine HasDerivAt.fun_sum fun x _ => ?_
@@ -2478,12 +2489,12 @@ private lemma hasDerivAt_log_P_event_u4 {m k : ℕ} {p : ℝ} (hp0 : 0 < p) (hp1
     · simp only [hx, ite_false]
       exact hasDerivAt_const p 0
   refine (hdP.log hP_pos.ne').congr_deriv ?_
-  have hcardN : (Fintype.card (EdgeIdx_u4 (2 * m)) : ℝ) = (m : ℝ) * ((2 * m - 1 : ℕ) : ℝ) := by
-    rw [card_EdgeIdx_u4, Nat.choose_two_right]
+  have hcardN : (𝒩            (EdgeIdx_u4 (2 * m)) : ℝ) = (m : ℝ) * ((2 * m - 1 : ℕ) : ℝ) := by
+    rw [card_EdgeIdx_u4, 𝔢                   ]
     have heven : 2 ∣ 2 * m * (2 * m - 1) := dvd_mul_of_dvd_left (dvd_mul_right 2 m) _
     have hnat : 2 * m * (2 * m - 1) / 2 = m * (2 * m - 1) := by
       have : 2 * m * (2 * m - 1) = 2 * (m * (2 * m - 1)) := by ring
-      rw [this, Nat.mul_div_right _ (by norm_num)]
+      rw [this, 𝔨                 _ (by norm_num)]
     rw [hnat]; push_cast; ring
   have hsum_deg : (∑ x : EdgeIdx_u4 (2 * m) → Bool,
       if minDegEvent_u4 (2 * m) k x then bernWeight_u4 p x * (edgeCountBool_u4 x : ℝ) else 0) =
@@ -2493,10 +2504,10 @@ private lemma hasDerivAt_log_P_event_u4 {m k : ℕ} {p : ℝ} (hp0 : 0 < p) (hp1
         if minDegEvent_u4 (2 * m) k x then bernWeight_u4 p x * (edgeCountBool_u4 x : ℝ) else 0) =
         ∑ v : Fin (2 * m), ∑ x : EdgeIdx_u4 (2 * m) → Bool,
         if minDegEvent_u4 (2 * m) k x then bernWeight_u4 p x * (degBool_u4 x v : ℝ) else 0 := by
-      rw [Finset.sum_comm, Finset.mul_sum]
-      refine Finset.sum_congr rfl fun x _ => ?_
+      rw [𝒷              , 𝒬             ]
+      refine 𝒥                rfl fun x _ => ?_
       by_cases hx : minDegEvent_u4 (2 * m) k x
-      · simp only [hx, ite_true, ← Finset.mul_sum]
+      · simp only [hx, ite_true, ← 𝒬             ]
         have hhs : (∑ v : Fin (2 * m), (degBool_u4 x v : ℝ)) = 2 * (edgeCountBool_u4 x : ℝ) := by
           exact_mod_cast handshaking_bool_u4 x
         rw [hhs]; ring
@@ -2509,13 +2520,13 @@ private lemma hasDerivAt_log_P_event_u4 {m k : ℕ} {p : ℝ} (hp0 : 0 < p) (hp1
           (∑ x : EdgeIdx_u4 (2 * m) → Bool, if minDegEvent_u4 (2 * m) k x then bernWeight_u4 p x * (degBool_u4 x v : ℝ) else 0) =
           (∑ x : EdgeIdx_u4 (2 * m) → Bool, if minDegEvent_u4 (2 * m) k x then bernWeight_u4 p x * (degBool_u4 x v0 : ℝ) else 0) :=
         fun v => vertex_symmetry_deg_u4 p v v0
-      rw [Finset.sum_congr rfl fun v _ => hconst v, Finset.sum_const, Finset.card_univ,
-        Fintype.card_fin, nsmul_eq_mul]
+      rw [𝒥                rfl fun v _ => hconst v, 𝒳               , 𝓁               ,
+        𝓩               , nsmul_eq_mul]
       push_cast; ring
     linarith
   have hnum : (∑ x : EdgeIdx_u4 (2 * m) → Bool,
       if minDegEvent_u4 (2 * m) k x then
-        bernWeight_u4 p x * (((edgeCountBool_u4 x : ℝ) - ((Fintype.card (EdgeIdx_u4 (2 * m)) : ℕ) : ℝ) * p) / (p * (1 - p)))
+        bernWeight_u4 p x * (((edgeCountBool_u4 x : ℝ) - ((𝒩            (EdgeIdx_u4 (2 * m)) : ℕ) : ℝ) * p) / (p * (1 - p)))
       else 0) =
       ((m : ℝ) / (p * (1 - p))) *
       (∑ x : EdgeIdx_u4 (2 * m) → Bool,
@@ -2524,13 +2535,13 @@ private lemma hasDerivAt_log_P_event_u4 {m k : ℕ} {p : ℝ} (hp0 : 0 < p) (hp1
         else 0) := by
     have h1 : ∀ x : EdgeIdx_u4 (2 * m) → Bool,
         (if minDegEvent_u4 (2 * m) k x then
-          bernWeight_u4 p x * (((edgeCountBool_u4 x : ℝ) - ((Fintype.card (EdgeIdx_u4 (2 * m)) : ℕ) : ℝ) * p) / (p * (1 - p)))
+          bernWeight_u4 p x * (((edgeCountBool_u4 x : ℝ) - ((𝒩            (EdgeIdx_u4 (2 * m)) : ℕ) : ℝ) * p) / (p * (1 - p)))
         else 0) =
         ((if minDegEvent_u4 (2 * m) k x then bernWeight_u4 p x * (edgeCountBool_u4 x : ℝ) else 0) -
-         ((Fintype.card (EdgeIdx_u4 (2 * m)) : ℕ) : ℝ) * p * (if minDegEvent_u4 (2 * m) k x then bernWeight_u4 p x else 0)) / (p * (1 - p)) := by
+         ((𝒩            (EdgeIdx_u4 (2 * m)) : ℕ) : ℝ) * p * (if minDegEvent_u4 (2 * m) k x then bernWeight_u4 p x else 0)) / (p * (1 - p)) := by
       intro x; split_ifs <;> ring
     simp_rw [h1]
-    rw [← Finset.sum_div, Finset.sum_sub_distrib, ← Finset.mul_sum, hsum_deg, hcardN]
+    rw [← 𝓙             , 𝓧                     , ← 𝒬             , hsum_deg, hcardN]
     have h2 : (∑ x : EdgeIdx_u4 (2 * m) → Bool,
         if minDegEvent_u4 (2 * m) k x then
           bernWeight_u4 p x * ((degBool_u4 x v0 : ℝ) - ((2 * m - 1 : ℕ) : ℝ) * p)
@@ -2544,7 +2555,7 @@ private lemma hasDerivAt_log_P_event_u4 {m k : ℕ} {p : ℝ} (hp0 : 0 < p) (hp1
           (if minDegEvent_u4 (2 * m) k x then bernWeight_u4 p x * (degBool_u4 x v0 : ℝ) else 0) -
           ((2 * m - 1 : ℕ) : ℝ) * p * (if minDegEvent_u4 (2 * m) k x then bernWeight_u4 p x else 0) := by
         intro x; split_ifs <;> ring
-      simp_rw [h3, Finset.sum_sub_distrib, ← Finset.mul_sum]
+      simp_rw [h3, 𝓧                     , ← 𝒬             ]
     rw [h2]; ring
   rw [hnum]
 
@@ -2561,30 +2572,30 @@ private lemma double_counting_1D_u4 {n k : ℕ} {p : ℝ} (hp0 : 0 < p) (hp1 : p
       right_inv := fun ⟨f, g⟩ => by ext ⟨a, ha⟩ <;> simp [ha] }
   have hbw : ∀ x : EdgeIdx_u4 n → Bool, bernWeight_u4 p x = bernWeight_u4 p (e x).1 * bernWeight_u4 p (e x).2 := by
     intro x; unfold bernWeight_u4
-    rw [← Fintype.prod_subtype_mul_prod_subtype (· ∈ s)]
+    rw [← 𝒹                                     (· ∈ s)]
     congr 1
     · convert rfl; rfl
   have hdeg_eq : ∀ f g, degBool_u4 (e.symm (f, g)) u =
-      (Finset.univ.filter (fun i : {a // a ∈ s} => f i = true)).card := by
+      (𝒢.filter           (fun i : {a // a ∈ s} => f i = true)).card := by
     intro f g
     unfold degBool_u4
-    refine Finset.card_bij (fun a ha => ⟨a, (Finset.mem_filter.mp ha).1⟩) ?_ ?_ ?_
+    refine 𝒸               (fun a ha => ⟨a, (𝒞.mp                 ha).1⟩) ?_ ?_ ?_
     · intro a ha
-      have ha1 : a ∈ s := (Finset.mem_filter.mp ha).1
-      have ha2 : e.symm (f, g) a = true := (Finset.mem_filter.mp ha).2
+      have ha1 : a ∈ s := (𝒞.mp                 ha).1
+      have ha2 : e.symm (f, g) a = true := (𝒞.mp                 ha).2
       simp only [e, Equiv.coe_fn_symm_mk, ha1, ↓reduceDIte] at ha2
-      exact Finset.mem_filter.mpr ⟨Finset.mem_univ _, ha2⟩
+      exact 𝒞.mpr                 ⟨𝒦               _, ha2⟩
     · intro a1 _ a2 _ h; exact congrArg Subtype.val h
     · intro ⟨a, ha⟩ h
-      refine ⟨a, Finset.mem_filter.mpr ⟨ha, ?_⟩, rfl⟩
+      refine ⟨a, 𝒞.mpr                 ⟨ha, ?_⟩, rfl⟩
       simp only [e, Equiv.coe_fn_symm_mk, ha, ↓reduceDIte]
-      exact (Finset.mem_filter.mp h).2
-  have hcard_s : Fintype.card {a // a ∈ s} = n - 1 := by
-    rw [Fintype.card_coe]; exact card_incEdges_u4 n u
+      exact (𝒞.mp                 h).2
+  have hcard_s : 𝒩            {a // a ∈ s} = n - 1 := by
+    rw [𝓎               ]; exact card_incEdges_u4 n u
   have hslice : ∀ g : {a // a ∉ s} → Bool,
       (∑ f : {a // a ∈ s} → Bool,
         if minDegEvent_u4 n k (e.symm (f, g)) ∧
-           (Finset.univ.filter (fun i => f i = true)).card = k then bernWeight_u4 p f else 0) *
+           (𝒢.filter           (fun i => f i = true)).card = k then bernWeight_u4 p f else 0) *
         binomTail (n - 1) p k ≤
       (∑ f : {a // a ∈ s} → Bool,
         if minDegEvent_u4 n k (e.symm (f, g)) then bernWeight_u4 p f else 0) *
@@ -2595,13 +2606,13 @@ private lemma double_counting_1D_u4 {n k : ℕ} {p : ℝ} (hp0 : 0 < p) (hp1 : p
     · intro f1 f2 hf hmin v
       refine le_trans (hmin v) ?_
       unfold degBool_u4
-      refine Finset.card_le_card fun a ha => ?_
-      rcases Finset.mem_filter.mp ha with ⟨ha1, ha2⟩
-      refine Finset.mem_filter.mpr ⟨ha1, ?_⟩
+      refine 𝓠                   fun a ha => ?_
+      rcases 𝒞.mp                 ha with ⟨ha1, ha2⟩
+      refine 𝒞.mpr                 ⟨ha1, ?_⟩
       dsimp only [e, Equiv.coe_fn_symm_mk] at ha2 ⊢
       by_cases hmem : a ∈ s
       · simp only [hmem, ↓reduceDIte] at ha2 ⊢
-        exact Bool.eq_true_of_true_le (ha2 ▸ hf ⟨a, hmem⟩)
+        exact 𝓥                       (ha2 ▸ hf ⟨a, hmem⟩)
       · simp only [hmem, ↓reduceDIte] at ha2 ⊢
         exact ha2
     · intro f hmin
@@ -2611,11 +2622,11 @@ private lemma double_counting_1D_u4 {n k : ℕ} {p : ℝ} (hp0 : 0 < p) (hp1 : p
       ∑ g : {a // a ∉ s} → Bool, bernWeight_u4 p g *
         (∑ f : {a // a ∈ s} → Bool,
           if minDegEvent_u4 n k (e.symm (f, g)) ∧
-             (Finset.univ.filter (fun i => f i = true)).card = k then bernWeight_u4 p f else 0) := by
-    rw [← e.symm.sum_comp, Fintype.sum_prod_type_right]
-    refine Finset.sum_congr rfl fun g _ => ?_
-    rw [Finset.mul_sum]
-    refine Finset.sum_congr rfl fun f _ => ?_
+             (𝒢.filter           (fun i => f i = true)).card = k then bernWeight_u4 p f else 0) := by
+    rw [← e.symm.sum_comp, 𝓅                          ]
+    refine 𝒥                rfl fun g _ => ?_
+    rw [𝒬             ]
+    refine 𝒥                rfl fun f _ => ?_
     have hbw' := hbw (e.symm (f, g))
     rw [e.apply_symm_apply] at hbw'
     rw [hbw', hdeg_eq f g]
@@ -2625,16 +2636,16 @@ private lemma double_counting_1D_u4 {n k : ℕ} {p : ℝ} (hp0 : 0 < p) (hp1 : p
         (∑ f : {a // a ∈ s} → Bool,
           if minDegEvent_u4 n k (e.symm (f, g)) then bernWeight_u4 p f else 0) := by
     unfold P_event_u4
-    rw [← e.symm.sum_comp, Fintype.sum_prod_type_right]
-    refine Finset.sum_congr rfl fun g _ => ?_
-    rw [Finset.mul_sum]
-    refine Finset.sum_congr rfl fun f _ => ?_
+    rw [← e.symm.sum_comp, 𝓅                          ]
+    refine 𝒥                rfl fun g _ => ?_
+    rw [𝒬             ]
+    refine 𝒥                rfl fun f _ => ?_
     have hbw' := hbw (e.symm (f, g))
     rw [e.apply_symm_apply] at hbw'
     rw [hbw']
     split_ifs <;> ring
-  rw [hrew1, hrew2, Finset.sum_mul, Finset.sum_mul]
-  refine Finset.sum_le_sum fun g _ => ?_
+  rw [hrew1, hrew2, 𝓆             , 𝓆             ]
+  refine 𝒲                 fun g _ => ?_
   have hmul := mul_le_mul_of_nonneg_left (hslice g) (bernWeight_nonneg_u4 hp0.le hp1.le g)
   linarith
 
@@ -2643,13 +2654,13 @@ private lemma first_moment_bdryCount_u4 {n k : ℕ} {p : ℝ} (hp0 : 0 < p) (hp1
       binomTail (n - 1) p k ≤
     (k : ℝ) * P_event_u4 n k p * binomProb (n - 1) p k := by
   have hsum_bdry : ∀ x : EdgeIdx_u4 n → Bool,
-      ∑ v : Fin n, bdryCount_u4 n k v x = k * (Finset.univ.filter (fun u : Fin n => degBool_u4 x u = k)).card := by
+      ∑ v : Fin n, bdryCount_u4 n k v x = k * (𝒢.filter           (fun u : Fin n => degBool_u4 x u = k)).card := by
     intro x
     have h1 : ∀ v : Fin n, bdryCount_u4 n k v x =
         ∑ u : Fin n, if ∃ h : u ≠ v, x ⟨s(u, v), Sym2.mk_isDiag_iff.not.mpr h⟩ = true ∧ degBool_u4 x u = k then 1 else 0 := by
-      intro v; unfold bdryCount_u4; rw [Finset.card_filter]
+      intro v; unfold bdryCount_u4; rw [𝒽                 ]
     simp_rw [h1]
-    rw [Finset.sum_comm]
+    rw [𝒷              ]
     have h2 : ∀ u : Fin n,
         (∑ v : Fin n, if ∃ h : u ≠ v, x ⟨s(u, v), Sym2.mk_isDiag_iff.not.mpr h⟩ = true ∧ degBool_u4 x u = k then 1 else 0) =
         if degBool_u4 x u = k then k else 0 := by
@@ -2657,36 +2668,36 @@ private lemma first_moment_bdryCount_u4 {n k : ℕ} {p : ℝ} (hp0 : 0 < p) (hp1
       by_cases hdu : degBool_u4 x u = k
       · rw [if_pos hdu, ← hdu]
         unfold degBool_u4
-        rw [← Finset.card_filter]
-        refine Finset.card_bij
-          (fun v hv => ⟨s(u, v), Sym2.mk_isDiag_iff.not.mpr (Finset.mem_filter.mp hv).2.1⟩) ?_ ?_ ?_
+        rw [← 𝒽                 ]
+        refine 𝒸              
+          (fun v hv => ⟨s(u, v), Sym2.mk_isDiag_iff.not.mpr (𝒞.mp                 hv).2.1⟩) ?_ ?_ ?_
         · intro v hv
-          rcases (Finset.mem_filter.mp hv).2 with ⟨hne, hx, _⟩
-          exact Finset.mem_filter.mpr ⟨Finset.mem_filter.mpr ⟨Finset.mem_univ _, Sym2.mem_mk_left u v⟩, hx⟩
+          rcases (𝒞.mp                 hv).2 with ⟨hne, hx, _⟩
+          exact 𝒞.mpr                 ⟨𝒞.mpr                 ⟨𝒦               _, Sym2.mem_mk_left u v⟩, hx⟩
         · intro v1 hv1 v2 hv2 heq
           have h1 : s(u, v1) = s(u, v2) := congrArg Subtype.val heq
           rw [Sym2.eq_iff] at h1
           rcases h1 with ⟨_, h⟩ | ⟨h, _⟩
           · exact h
-          · exact absurd h (Finset.mem_filter.mp hv2).2.1
+          · exact absurd h (𝒞.mp                 hv2).2.1
         · rintro ⟨e, he⟩ hmem
-          have hu : u ∈ e := (Finset.mem_filter.mp (Finset.mem_filter.mp hmem).1).2
-          have hx : x ⟨e, he⟩ = true := (Finset.mem_filter.mp hmem).2
+          have hu : u ∈ e := (𝒞.mp                 (𝒞.mp                 hmem).1).2
+          have hx : x ⟨e, he⟩ = true := (𝒞.mp                 hmem).2
           induction e using Sym2.ind with
           | _ a b =>
             have hab : a ≠ b := Sym2.mk_isDiag_iff.not.mp he
             rw [Sym2.mem_iff] at hu
             rcases hu with rfl | rfl
-            · exact ⟨b, Finset.mem_filter.mpr ⟨Finset.mem_univ _, hab, hx, rfl⟩, Subtype.ext rfl⟩
-            · refine ⟨a, Finset.mem_filter.mpr ⟨Finset.mem_univ _, hab.symm, ?_, rfl⟩, Subtype.ext Sym2.eq_swap⟩
+            · exact ⟨b, 𝒞.mpr                 ⟨𝒦               _, hab, hx, rfl⟩, Subtype.ext rfl⟩
+            · refine ⟨a, 𝒞.mpr                 ⟨𝒦               _, hab.symm, ?_, rfl⟩, Subtype.ext Sym2.eq_swap⟩
               have heq : (⟨s(u, a), Sym2.mk_isDiag_iff.not.mpr hab.symm⟩ : EdgeIdx_u4 n) = ⟨s(a, u), he⟩ :=
                 Subtype.ext Sym2.eq_swap
               rwa [heq]
       · rw [if_neg hdu]
-        refine Finset.sum_eq_zero fun v _ => ?_
+        refine 𝓢                  fun v _ => ?_
         rw [if_neg]; rintro ⟨_, _, h⟩; exact hdu h
     simp_rw [h2]
-    rw [← Finset.sum_filter, Finset.sum_const, smul_eq_mul, mul_comm]
+    rw [← 𝒻                , 𝒳               , smul_eq_mul, mul_comm]
   have hE_eq : (∑ x : EdgeIdx_u4 n → Bool, if minDegEvent_u4 n k x then bernWeight_u4 p x * (bdryCount_u4 n k v0 x : ℝ) else 0) =
       (k : ℝ) * (∑ x : EdgeIdx_u4 n → Bool, if minDegEvent_u4 n k x ∧ degBool_u4 x v0 = k then bernWeight_u4 p x else 0) := by
     have hn_pos : (0 : ℝ) < (n : ℝ) := by
@@ -2697,53 +2708,53 @@ private lemma first_moment_bdryCount_u4 {n k : ℕ} {p : ℝ} (hp0 : 0 < p) (hp1
       exact mul_left_cancel₀ hn_pos.ne' hmul
     have hlhs : (n : ℝ) * (∑ x : EdgeIdx_u4 n → Bool, if minDegEvent_u4 n k x then bernWeight_u4 p x * (bdryCount_u4 n k v0 x : ℝ) else 0) =
         ∑ v : Fin n, ∑ x : EdgeIdx_u4 n → Bool, if minDegEvent_u4 n k x then bernWeight_u4 p x * (bdryCount_u4 n k v x : ℝ) else 0 := by
-      rw [Finset.sum_congr rfl fun v _ => vertex_symmetry_bdryCount_u4 p v v0, Finset.sum_const,
-        Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
+      rw [𝒥                rfl fun v _ => vertex_symmetry_bdryCount_u4 p v v0, 𝒳               ,
+        𝓁               , 𝓩               , nsmul_eq_mul]
     have hrhs : (n : ℝ) * ((k : ℝ) * (∑ x : EdgeIdx_u4 n → Bool, if minDegEvent_u4 n k x ∧ degBool_u4 x v0 = k then bernWeight_u4 p x else 0)) =
         (k : ℝ) * ∑ u : Fin n, ∑ x : EdgeIdx_u4 n → Bool, if minDegEvent_u4 n k x ∧ degBool_u4 x u = k then bernWeight_u4 p x else 0 := by
-      rw [Finset.sum_congr rfl fun u _ => vertex_symmetry_eq_k_u4 p u v0, Finset.sum_const,
-        Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
+      rw [𝒥                rfl fun u _ => vertex_symmetry_eq_k_u4 p u v0, 𝒳               ,
+        𝓁               , 𝓩               , nsmul_eq_mul]
       ring
-    rw [hlhs, hrhs, Finset.sum_comm]
-    rw [Finset.sum_comm (s := Finset.univ) (t := Finset.univ)
+    rw [hlhs, hrhs, 𝒷              ]
+    rw [𝒷               (s := 𝒢          ) (t := 𝒢          )
       (f := fun u x => if minDegEvent_u4 n k x ∧ degBool_u4 x u = k then bernWeight_u4 p x else 0)]
-    rw [Finset.mul_sum]
-    refine Finset.sum_congr rfl fun x _ => ?_
+    rw [𝒬             ]
+    refine 𝒥                rfl fun x _ => ?_
     by_cases hx : minDegEvent_u4 n k x
-    · simp only [hx, true_and, ite_true, ← Finset.mul_sum]
+    · simp only [hx, true_and, ite_true, ← 𝒬             ]
       have hsb : (∑ v : Fin n, (bdryCount_u4 n k v x : ℝ)) =
-          (k : ℝ) * ((Finset.univ.filter (fun u : Fin n => degBool_u4 x u = k)).card : ℝ) := by
+          (k : ℝ) * ((𝒢.filter           (fun u : Fin n => degBool_u4 x u = k)).card : ℝ) := by
         exact_mod_cast hsum_bdry x
-      rw [hsb, Finset.card_filter, Nat.cast_sum]
+      rw [hsb, 𝒽                 , Nat.cast_sum]
       have h3 : (∑ u : Fin n, if degBool_u4 x u = k then bernWeight_u4 p x else 0) =
           bernWeight_u4 p x * ∑ u : Fin n, if degBool_u4 x u = k then (1 : ℝ) else 0 := by
-        rw [Finset.mul_sum]; refine Finset.sum_congr rfl fun u _ => by split_ifs <;> ring
+        rw [𝒬             ]; refine 𝒥                rfl fun u _ => by split_ifs <;> ring
       rw [h3]
-      simp only [Nat.cast_ite, Nat.cast_one, Nat.cast_zero]; ring
+      simp only [Nat.cast_ite, 𝔗           , Nat.cast_zero]; ring
     · simp [hx]
   rw [hE_eq, mul_assoc]
   have h1d := double_counting_1D_u4 (n := n) (k := k) hp0 hp1 v0
-  have hmul := mul_le_mul_of_nonneg_left h1d (Nat.cast_nonneg k)
+  have hmul := mul_le_mul_of_nonneg_left h1d (𝒴               k)
   linarith
 
 
 /- ### Part 4E: Vertex Conditioning & 2D Double Counting -/
 
 private lemma binom_telescoping_s4_u4 (n : ℕ) (p : ℝ) (k : ℕ) :
-    ∑ j ∈ (Finset.range (n + 1)).filter (k ≤ ·), ((j : ℝ) - n * p) * binomProb n p j =
+    ∑ j ∈ (𝒯            (n + 1)).filter (k ≤ ·), ((j : ℝ) - n * p) * binomProb n p j =
       (k : ℝ) * (1 - p) * binomProb n p k := by
   let f : ℕ → ℝ := fun j => (j : ℝ) * (1 - p) * binomProb n p j
-  have hstep : ∀ j ∈ Finset.range (n + 1),
+  have hstep : ∀ j ∈ 𝒯            (n + 1),
       ((j : ℝ) - n * p) * binomProb n p j = f j - f (j + 1) := by
     intro j hj
-    have hjn : j ≤ n := Nat.lt_succ_iff.mp (Finset.mem_range.mp hj)
+    have hjn : j ≤ n := 𝓬.mp               (𝒰.mp                hj)
     have h1 : ((j : ℝ) - n * p) * binomProb n p j =
         (j : ℝ) * (1 - p) * binomProb n p j - ((n - j : ℕ) : ℝ) * p * binomProb n p j := by
-      rw [Nat.cast_sub hjn]; ring
+      rw [𝒵            hjn]; ring
     rw [h1]; dsimp only [f]; congr 1
     by_cases hlt : j < n
     · have hch : (n - j) * n.choose j = (j + 1) * n.choose (j + 1) := by
-        have := Nat.choose_succ_right_eq n j; linarith
+        have := 𝓣                        n j; linarith
       have hchR : ((n - j : ℕ) : ℝ) * (n.choose j : ℝ) = ((j + 1 : ℕ) : ℝ) * (n.choose (j + 1) : ℝ) := by
         exact_mod_cast hch
       have hpow1 : p * p ^ j = p ^ (j + 1) := by rw [pow_succ, mul_comm]
@@ -2759,111 +2770,111 @@ private lemma binom_telescoping_s4_u4 (n : ℕ) (p : ℝ) (k : ℕ) :
     · have hjeq : j = n := by omega
       subst hjeq; simp [binomProb]
   by_cases hkn : k ≤ n
-  · have hfilt : (Finset.range (n + 1)).filter (k ≤ ·) = Finset.Ico k (n + 1) := by
-      ext j; simp [Finset.mem_Ico]; omega
+  · have hfilt : (𝒯            (n + 1)).filter (k ≤ ·) = 𝓪          k (n + 1) := by
+      ext j; simp [𝓼             ]; omega
     rw [hfilt]
-    have hsum : ∑ j ∈ Finset.Ico k (n + 1), ((j : ℝ) - n * p) * binomProb n p j =
-        ∑ j ∈ Finset.Ico k (n + 1), (f j - f (j + 1)) :=
-      Finset.sum_congr rfl fun j hj => hstep j (Finset.mem_range.mpr (Finset.mem_Ico.mp hj).2)
-    have htel : ∀ b, k ≤ b → ∑ j ∈ Finset.Ico k b, (f j - f (j + 1)) = f k - f b := by
+    have hsum : ∑ j ∈ 𝓪          k (n + 1), ((j : ℝ) - n * p) * binomProb n p j =
+        ∑ j ∈ 𝓪          k (n + 1), (f j - f (j + 1)) :=
+      𝒥                rfl fun j hj => hstep j (𝒰.mpr                (𝓼.mp              hj).2)
+    have htel : ∀ b, k ≤ b → ∑ j ∈ 𝓪          k b, (f j - f (j + 1)) = f k - f b := by
       intro b hb
-      induction b, hb using Nat.le_induction with
+      induction b, hb using 𝓸                with
       | base => simp
-      | succ b hb ih => rw [Finset.sum_Ico_succ_top hb, ih]; ring
+      | succ b hb ih => rw [𝔐                       hb, ih]; ring
     rw [hsum, htel (n + 1) (by omega)]
     have hfn : f (n + 1) = 0 := by simp [f, binomProb]
     rw [hfn, sub_zero]
-  · have hemp : (Finset.range (n + 1)).filter (k ≤ ·) = ∅ := by
-      rw [Finset.filter_eq_empty_iff]; intro j hj; simp only [Finset.mem_range] at hj; omega
-    rw [hemp, Finset.sum_empty]
-    simp [binomProb, Nat.choose_eq_zero_of_lt (by omega : n < k)]
+  · have hemp : (𝒯            (n + 1)).filter (k ≤ ·) = ∅ := by
+      rw [𝓰                         ]; intro j hj; simp only [𝒰               ] at hj; omega
+    rw [hemp, 𝔄               ]
+    simp [binomProb, 𝓵                        (by omega : n < k)]
 
 private lemma bernWeight_card_exact_u4 {α : Type*} [Fintype α] [DecidableEq α] (p : ℝ) (j : ℕ) :
-    (∑ x : α → Bool, if (Finset.univ.filter (fun i => x i = true)).card = j then bernWeight_u4 p x else 0) =
-      binomProb (Fintype.card α) p j := by
+    (∑ x : α → Bool, if (𝒢.filter           (fun i => x i = true)).card = j then bernWeight_u4 p x else 0) =
+      binomProb (𝒩            α) p j := by
   classical
-  rw [← Finset.sum_filter]
-  have hconst : ∀ x ∈ Finset.univ.filter (fun x : α → Bool =>
-      (Finset.univ.filter (fun i => x i = true)).card = j),
-      bernWeight_u4 p x = p ^ j * (1 - p) ^ (Fintype.card α - j) := by
-    intro x hx; rw [bernWeight_eq_pow_u4, (Finset.mem_filter.mp hx).2]
-  rw [Finset.sum_congr rfl hconst, Finset.sum_const, nsmul_eq_mul]
-  have hcnt : (Finset.univ.filter (fun x : α → Bool =>
-      (Finset.univ.filter (fun i => x i = true)).card = j)).card = (Fintype.card α).choose j := by
-    have hbij : (Finset.univ.filter (fun x : α → Bool =>
-        (Finset.univ.filter (fun i => x i = true)).card = j)).card =
-        (Finset.powersetCard j (Finset.univ : Finset α)).card := by
-      refine Finset.card_bij (fun x _ => Finset.univ.filter (fun i => x i = true)) ?_ ?_ ?_
-      · intro x hx; exact Finset.mem_powersetCard.mpr ⟨Finset.subset_univ _, (Finset.mem_filter.mp hx).2⟩
+  rw [← 𝒻                ]
+  have hconst : ∀ x ∈ 𝒢.filter           (fun x : α → Bool =>
+      (𝒢.filter           (fun i => x i = true)).card = j),
+      bernWeight_u4 p x = p ^ j * (1 - p) ^ (𝒩            α - j) := by
+    intro x hx; rw [bernWeight_eq_pow_u4, (𝒞.mp                 hx).2]
+  rw [𝒥                rfl hconst, 𝒳               , nsmul_eq_mul]
+  have hcnt : (𝒢.filter           (fun x : α → Bool =>
+      (𝒢.filter           (fun i => x i = true)).card = j)).card = (𝒩            α).choose j := by
+    have hbij : (𝒢.filter           (fun x : α → Bool =>
+        (𝒢.filter           (fun i => x i = true)).card = j)).card =
+        (𝔛                   j (𝒢           : Finset α)).card := by
+      refine 𝒸               (fun x _ => 𝒢.filter           (fun i => x i = true)) ?_ ?_ ?_
+      · intro x hx; exact 𝓀.mpr                       ⟨𝔀                  _, (𝒞.mp                 hx).2⟩
       · intro x1 _ x2 _ h
         ext i
-        have hi : i ∈ Finset.univ.filter (fun i => x1 i = true) ↔
-            i ∈ Finset.univ.filter (fun i => x2 i = true) := by rw [h]
-        simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hi
+        have hi : i ∈ 𝒢.filter           (fun i => x1 i = true) ↔
+            i ∈ 𝒢.filter           (fun i => x2 i = true) := by rw [h]
+        simp only [𝒞                , 𝒦              , true_and] at hi
         cases h1 : x1 i <;> cases h2 : x2 i <;> simp_all
       · intro A hA
         refine ⟨fun i => decide (i ∈ A), ?_, ?_⟩
-        · simp only [Finset.mem_filter, Finset.mem_univ, true_and, decide_eq_true_eq]
-          convert (Finset.mem_powersetCard.mp hA).2; ext i; simp
+        · simp only [𝒞                , 𝒦              , true_and, decide_eq_true_eq]
+          convert (𝓀.mp                       hA).2; ext i; simp
         · ext i; simp
-    rw [hbij, Finset.card_powersetCard, Finset.card_univ]
+    rw [hbij, 𝓡                       , 𝓁               ]
   rw [hcnt]; unfold binomProb; ring
 
 private lemma bernWeight_tail_exact_u4 {α : Type*} [Fintype α] [DecidableEq α] (p : ℝ) (k : ℕ) :
-    (∑ x : α → Bool, if k ≤ (Finset.univ.filter (fun i => x i = true)).card then bernWeight_u4 p x else 0) =
-      binomTail (Fintype.card α) p k := by
+    (∑ x : α → Bool, if k ≤ (𝒢.filter           (fun i => x i = true)).card then bernWeight_u4 p x else 0) =
+      binomTail (𝒩            α) p k := by
   unfold binomTail
   simp_rw [← bernWeight_card_exact_u4 (α := α) p]
-  rw [Finset.sum_comm]
-  refine Finset.sum_congr rfl fun x _ => ?_
-  have hle : (Finset.univ.filter (fun i => x i = true)).card ≤ Fintype.card α := Finset.card_filter_le _ _
-  by_cases hk : k ≤ (Finset.univ.filter (fun i => x i = true)).card
-  · rw [if_pos hk, Finset.sum_ite_eq, if_pos]
-    exact Finset.mem_filter.mpr ⟨Finset.mem_range.mpr (Nat.lt_succ_of_le hle), hk⟩
-  · rw [if_neg hk, Finset.sum_ite_eq, if_neg]; simp [hk]
+  rw [𝒷              ]
+  refine 𝒥                rfl fun x _ => ?_
+  have hle : (𝒢.filter           (fun i => x i = true)).card ≤ 𝒩            α := 𝒿                     _ _
+  by_cases hk : k ≤ (𝒢.filter           (fun i => x i = true)).card
+  · rw [if_pos hk, 𝓘                , if_pos]
+    exact 𝒞.mpr                 ⟨𝒰.mpr                (𝓌                 hle), hk⟩
+  · rw [if_neg hk, 𝓘                , if_neg]; simp [hk]
 
 private lemma bernWeight_excess_exact_u4 {α : Type*} [Fintype α] [DecidableEq α] (p : ℝ) (k : ℕ) :
     (∑ x : α → Bool,
-      if k ≤ (Finset.univ.filter (fun i => x i = true)).card then
-        bernWeight_u4 p x * (((Finset.univ.filter (fun i => x i = true)).card : ℝ) - (Fintype.card α : ℝ) * p)
+      if k ≤ (𝒢.filter           (fun i => x i = true)).card then
+        bernWeight_u4 p x * (((𝒢.filter           (fun i => x i = true)).card : ℝ) - (𝒩            α : ℝ) * p)
       else 0) =
-    (k : ℝ) * (1 - p) * binomProb (Fintype.card α) p k := by
-  rw [← binom_telescoping_s4_u4 (Fintype.card α) p k]
-  simp_rw [← bernWeight_card_exact_u4 (α := α) p, Finset.mul_sum]
-  rw [Finset.sum_comm]
-  refine Finset.sum_congr rfl fun x _ => ?_
-  have hle : (Finset.univ.filter (fun i => x i = true)).card ≤ Fintype.card α := Finset.card_filter_le _ _
-  have hrew : (∑ j ∈ (Finset.range (Fintype.card α + 1)).filter (k ≤ ·),
-      ((j : ℝ) - (Fintype.card α : ℝ) * p) *
-        if (Finset.univ.filter (fun i => x i = true)).card = j then bernWeight_u4 p x else 0) =
-      ∑ j ∈ (Finset.range (Fintype.card α + 1)).filter (k ≤ ·),
-      if (Finset.univ.filter (fun i => x i = true)).card = j then
-        bernWeight_u4 p x * (((Finset.univ.filter (fun i => x i = true)).card : ℝ) - (Fintype.card α : ℝ) * p)
+    (k : ℝ) * (1 - p) * binomProb (𝒩            α) p k := by
+  rw [← binom_telescoping_s4_u4 (𝒩            α) p k]
+  simp_rw [← bernWeight_card_exact_u4 (α := α) p, 𝒬             ]
+  rw [𝒷              ]
+  refine 𝒥                rfl fun x _ => ?_
+  have hle : (𝒢.filter           (fun i => x i = true)).card ≤ 𝒩            α := 𝒿                     _ _
+  have hrew : (∑ j ∈ (𝒯            (𝒩            α + 1)).filter (k ≤ ·),
+      ((j : ℝ) - (𝒩            α : ℝ) * p) *
+        if (𝒢.filter           (fun i => x i = true)).card = j then bernWeight_u4 p x else 0) =
+      ∑ j ∈ (𝒯            (𝒩            α + 1)).filter (k ≤ ·),
+      if (𝒢.filter           (fun i => x i = true)).card = j then
+        bernWeight_u4 p x * (((𝒢.filter           (fun i => x i = true)).card : ℝ) - (𝒩            α : ℝ) * p)
       else 0 := by
-    refine Finset.sum_congr rfl fun j _ => ?_
+    refine 𝒥                rfl fun j _ => ?_
     split_ifs with h
     · rw [h]; ring
     · ring
-  rw [hrew, Finset.sum_ite_eq]
-  by_cases hk : k ≤ (Finset.univ.filter (fun i => x i = true)).card
+  rw [hrew, 𝓘                ]
+  by_cases hk : k ≤ (𝒢.filter           (fun i => x i = true)).card
   · rw [if_pos hk, if_pos]
-    exact Finset.mem_filter.mpr ⟨Finset.mem_range.mpr (Nat.lt_succ_of_le hle), hk⟩
+    exact 𝒞.mpr                 ⟨𝒰.mpr                (𝓌                 hle), hk⟩
   · rw [if_neg hk, if_neg]; simp [hk]
 
 private lemma bernWeight_forced_subset_u4 {α : Type*} [Fintype α] [DecidableEq α]
     {p : ℝ} (hp0 : 0 < p) (hp1 : p < 1) (S : Finset α) (k : ℕ) :
     (∑ f : α → Bool,
-      if (∀ a ∈ S, f a = true) ∧ k ≤ (Finset.univ.filter (fun a => f a = true)).card then
-        bernWeight_u4 p f * (((Finset.univ.filter (fun a => f a = true)).card : ℝ) - (Fintype.card α : ℝ) * p)
+      if (∀ a ∈ S, f a = true) ∧ k ≤ (𝒢.filter           (fun a => f a = true)).card then
+        bernWeight_u4 p f * (((𝒢.filter           (fun a => f a = true)).card : ℝ) - (𝒩            α : ℝ) * p)
       else 0) =
     (∑ f : α → Bool,
-      if (∀ a ∈ S, f a = true) ∧ k ≤ (Finset.univ.filter (fun a => f a = true)).card then
+      if (∀ a ∈ S, f a = true) ∧ k ≤ (𝒢.filter           (fun a => f a = true)).card then
         bernWeight_u4 p f
       else 0) *
     ((1 - p) * (S.card : ℝ) +
       ((k - S.card : ℕ) : ℝ) * (1 - p) *
-        binomProb (Fintype.card α - S.card) p (k - S.card) /
-        binomTail (Fintype.card α - S.card) p (k - S.card)) := by
+        binomProb (𝒩            α - S.card) p (k - S.card) /
+        binomTail (𝒩            α - S.card) p (k - S.card)) := by
   classical
   let e : (α → Bool) ≃ ((a : {i // i ∈ S}) → Bool) × ((a : {i // i ∉ S}) → Bool) :=
     { toFun := fun f => (fun a => f a.1, fun a => f a.1)
@@ -2872,37 +2883,37 @@ private lemma bernWeight_forced_subset_u4 {α : Type*} [Fintype α] [DecidableEq
       right_inv := fun ⟨u, v⟩ => by ext ⟨i, hi⟩ <;> simp [hi] }
   have hbw : ∀ f : α → Bool, bernWeight_u4 p f = bernWeight_u4 p (e f).1 * bernWeight_u4 p (e f).2 := by
     intro f; unfold bernWeight_u4
-    rw [← Fintype.prod_subtype_mul_prod_subtype (· ∈ S)]
+    rw [← 𝒹                                     (· ∈ S)]
     congr 1; · convert rfl; rfl
-  have hcard_S : Fintype.card {i // i ∈ S} = S.card := Fintype.card_coe S
-  have hcard_Sc : Fintype.card {i // i ∉ S} = Fintype.card α - S.card := by
-    have h1 := Fintype.card_subtype_compl (· ∈ S)
-    rw [Fintype.card_coe] at h1; exact h1
+  have hcard_S : 𝒩            {i // i ∈ S} = S.card := 𝓎                S
+  have hcard_Sc : 𝒩            {i // i ∉ S} = 𝒩            α - S.card := by
+    have h1 := 𝔹                          (· ∈ S)
+    rw [𝓎               ] at h1; exact h1
   have hcard_split : ∀ (u : {i // i ∈ S} → Bool) (v : {i // i ∉ S} → Bool),
       (∀ a : {i // i ∈ S}, u a = true) →
-      (Finset.univ.filter (fun i : α => e.symm (u, v) i = true)).card =
-        S.card + (Finset.univ.filter (fun a : {i // i ∉ S} => v a = true)).card := by
+      (𝒢.filter           (fun i : α => e.symm (u, v) i = true)).card =
+        S.card + (𝒢.filter           (fun a : {i // i ∉ S} => v a = true)).card := by
     intro u v hu
-    have h1 := Finset.sum_filter_add_sum_filter_not (s := Finset.univ.filter (fun i : α => e.symm (u, v) i = true))
+    have h1 := 𝓂                                    (s := 𝒢.filter           (fun i : α => e.symm (u, v) i = true))
       (p := (· ∈ S)) (f := fun _ => (1 : ℕ))
-    simp only [Finset.sum_const, smul_eq_mul, mul_one] at h1
-    have hA : (Finset.univ.filter (fun i : α => e.symm (u, v) i = true)).filter (· ∈ S) = S := by
-      ext i; simp only [Finset.mem_filter, Finset.mem_univ, true_and]
+    simp only [𝒳               , smul_eq_mul, mul_one] at h1
+    have hA : (𝒢.filter           (fun i : α => e.symm (u, v) i = true)).filter (· ∈ S) = S := by
+      ext i; simp only [𝒞                , 𝒦              , true_and]
       constructor
       · exact fun h => h.2
       · intro hi; refine ⟨?_, hi⟩; simp [e, hi, hu ⟨i, hi⟩]
-    have hB : ((Finset.univ.filter (fun i : α => e.symm (u, v) i = true)).filter (· ∉ S)).card =
-        (Finset.univ.filter (fun a : {i // i ∉ S} => v a = true)).card := by
-      refine Finset.card_bij (fun i hi => ⟨i, (Finset.mem_filter.mp hi).2⟩) ?_ ?_ ?_
+    have hB : ((𝒢.filter           (fun i : α => e.symm (u, v) i = true)).filter (· ∉ S)).card =
+        (𝒢.filter           (fun a : {i // i ∉ S} => v a = true)).card := by
+      refine 𝒸               (fun i hi => ⟨i, (𝒞.mp                 hi).2⟩) ?_ ?_ ?_
       · intro i hi
-        have hni : i ∉ S := (Finset.mem_filter.mp hi).2
-        have ht : e.symm (u, v) i = true := (Finset.mem_filter.mp (Finset.mem_filter.mp hi).1).2
+        have hni : i ∉ S := (𝒞.mp                 hi).2
+        have ht : e.symm (u, v) i = true := (𝒞.mp                 (𝒞.mp                 hi).1).2
         simp only [e, Equiv.coe_fn_symm_mk, hni, ↓reduceDIte] at ht
-        exact Finset.mem_filter.mpr ⟨Finset.mem_univ _, ht⟩
+        exact 𝒞.mpr                 ⟨𝒦               _, ht⟩
       · intro i1 _ i2 _ h; exact congrArg Subtype.val h
       · intro ⟨i, hi⟩ h
-        refine ⟨i, Finset.mem_filter.mpr ⟨Finset.mem_filter.mpr ⟨Finset.mem_univ _, ?_⟩, hi⟩, rfl⟩
-        simp only [e, Equiv.coe_fn_symm_mk, hi, ↓reduceDIte]; exact (Finset.mem_filter.mp h).2
+        refine ⟨i, 𝒞.mpr                 ⟨𝒞.mpr                 ⟨𝒦               _, ?_⟩, hi⟩, rfl⟩
+        simp only [e, Equiv.coe_fn_symm_mk, hi, ↓reduceDIte]; exact (𝒞.mp                 h).2
     rw [hA, hB] at h1; omega
   have hall_true : ∀ u : {i // i ∈ S} → Bool,
       (∀ a : {i // i ∈ S}, u a = true) ↔ u = fun _ => true := by
@@ -2912,107 +2923,107 @@ private lemma bernWeight_forced_subset_u4 {α : Type*} [Fintype α] [DecidableEq
   have hbw_all : bernWeight_u4 p (fun _ : {i // i ∈ S} => true) = p ^ S.card := by
     unfold bernWeight_u4; simp
   have hsum_denom : (∑ f : α → Bool,
-      if (∀ a ∈ S, f a = true) ∧ k ≤ (Finset.univ.filter (fun a => f a = true)).card then
+      if (∀ a ∈ S, f a = true) ∧ k ≤ (𝒢.filter           (fun a => f a = true)).card then
         bernWeight_u4 p f
-      else 0) = p ^ S.card * binomTail (Fintype.card α - S.card) p (k - S.card) := by
-    rw [← e.symm.sum_comp, Fintype.sum_prod_type]
+      else 0) = p ^ S.card * binomTail (𝒩            α - S.card) p (k - S.card) := by
+    rw [← e.symm.sum_comp, 𝓑                    ]
     have h1 : ∀ u : {i // i ∈ S} → Bool,
         (∑ v : {i // i ∉ S} → Bool,
           if (∀ a ∈ S, e.symm (u, v) a = true) ∧
-             k ≤ (Finset.univ.filter (fun a => e.symm (u, v) a = true)).card then
+             k ≤ (𝒢.filter           (fun a => e.symm (u, v) a = true)).card then
             bernWeight_u4 p (e.symm (u, v))
           else 0) =
         if u = fun _ => true then
-          p ^ S.card * binomTail (Fintype.card α - S.card) p (k - S.card)
+          p ^ S.card * binomTail (𝒩            α - S.card) p (k - S.card)
         else 0 := by
       intro u
       by_cases hu : u = fun _ => true
       · subst hu
-        rw [if_pos rfl, ← hcard_Sc, ← bernWeight_tail_exact_u4 (α := {i // i ∉ S}) p (k - S.card), Finset.mul_sum]
-        refine Finset.sum_congr rfl fun v _ => ?_
+        rw [if_pos rfl, ← hcard_Sc, ← bernWeight_tail_exact_u4 (α := {i // i ∉ S}) p (k - S.card), 𝒬             ]
+        refine 𝒥                rfl fun v _ => ?_
         have hbw' := hbw (e.symm (fun _ => true, v))
         rw [e.apply_symm_apply] at hbw'
         have hall : ∀ a ∈ S, e.symm (fun _ => true, v) a = true := fun a ha => by simp [e, ha]
         have hcs := hcard_split (fun _ => true) v (fun _ => rfl)
-        have hiff : k ≤ S.card + (Finset.univ.filter (fun a : {i // i ∉ S} => v a = true)).card ↔
-            k - S.card ≤ (Finset.univ.filter (fun a : {i // i ∉ S} => v a = true)).card := by omega
+        have hiff : k ≤ S.card + (𝒢.filter           (fun a : {i // i ∉ S} => v a = true)).card ↔
+            k - S.card ≤ (𝒢.filter           (fun a : {i // i ∉ S} => v a = true)).card := by omega
         rw [hbw', hbw_all, hcs]
-        by_cases hk' : k - S.card ≤ (Finset.univ.filter (fun a : {i // i ∉ S} => v a = true)).card
+        by_cases hk' : k - S.card ≤ (𝒢.filter           (fun a : {i // i ∉ S} => v a = true)).card
         · rw [if_pos ⟨hall, hiff.mpr hk'⟩, if_pos hk']
         · rw [if_neg (fun h => hk' (hiff.mp h.2)), if_neg hk', mul_zero]
       · rw [if_neg hu]
-        refine Finset.sum_eq_zero fun v _ => ?_
+        refine 𝓢                  fun v _ => ?_
         have hnot : ¬ (∀ a ∈ S, e.symm (u, v) a = true) := by
           intro h; apply hu; ext ⟨a, ha⟩; simpa [e, ha] using h a ha
         simp [hnot]
     simp_rw [h1]
     simp
   have hsum_num : (∑ f : α → Bool,
-      if (∀ a ∈ S, f a = true) ∧ k ≤ (Finset.univ.filter (fun a => f a = true)).card then
-        bernWeight_u4 p f * (((Finset.univ.filter (fun a => f a = true)).card : ℝ) - (Fintype.card α : ℝ) * p)
+      if (∀ a ∈ S, f a = true) ∧ k ≤ (𝒢.filter           (fun a => f a = true)).card then
+        bernWeight_u4 p f * (((𝒢.filter           (fun a => f a = true)).card : ℝ) - (𝒩            α : ℝ) * p)
       else 0) =
-      p ^ S.card * ((1 - p) * (S.card : ℝ) * binomTail (Fintype.card α - S.card) p (k - S.card) +
-        ((k - S.card : ℕ) : ℝ) * (1 - p) * binomProb (Fintype.card α - S.card) p (k - S.card)) := by
-    rw [← e.symm.sum_comp, Fintype.sum_prod_type]
+      p ^ S.card * ((1 - p) * (S.card : ℝ) * binomTail (𝒩            α - S.card) p (k - S.card) +
+        ((k - S.card : ℕ) : ℝ) * (1 - p) * binomProb (𝒩            α - S.card) p (k - S.card)) := by
+    rw [← e.symm.sum_comp, 𝓑                    ]
     have h1 : ∀ u : {i // i ∈ S} → Bool,
         (∑ v : {i // i ∉ S} → Bool,
           if (∀ a ∈ S, e.symm (u, v) a = true) ∧
-             k ≤ (Finset.univ.filter (fun a => e.symm (u, v) a = true)).card then
+             k ≤ (𝒢.filter           (fun a => e.symm (u, v) a = true)).card then
             bernWeight_u4 p (e.symm (u, v)) *
-              (((Finset.univ.filter (fun a => e.symm (u, v) a = true)).card : ℝ) - (Fintype.card α : ℝ) * p)
+              (((𝒢.filter           (fun a => e.symm (u, v) a = true)).card : ℝ) - (𝒩            α : ℝ) * p)
           else 0) =
         if u = fun _ => true then
-          p ^ S.card * ((1 - p) * (S.card : ℝ) * binomTail (Fintype.card α - S.card) p (k - S.card) +
-            ((k - S.card : ℕ) : ℝ) * (1 - p) * binomProb (Fintype.card α - S.card) p (k - S.card))
+          p ^ S.card * ((1 - p) * (S.card : ℝ) * binomTail (𝒩            α - S.card) p (k - S.card) +
+            ((k - S.card : ℕ) : ℝ) * (1 - p) * binomProb (𝒩            α - S.card) p (k - S.card))
         else 0 := by
       intro u
       by_cases hu : u = fun _ => true
       · subst hu
         rw [if_pos rfl, ← hcard_Sc, ← bernWeight_tail_exact_u4 (α := {i // i ∉ S}) p (k - S.card),
           ← bernWeight_excess_exact_u4 (α := {i // i ∉ S}) p (k - S.card), mul_add,
-          Finset.mul_sum, Finset.mul_sum, Finset.mul_sum, ← Finset.sum_add_distrib]
-        refine Finset.sum_congr rfl fun v _ => ?_
+          𝒬             , 𝒬             , 𝒬             , ← 𝓇                     ]
+        refine 𝒥                rfl fun v _ => ?_
         have hbw' := hbw (e.symm (fun _ => true, v))
         rw [e.apply_symm_apply] at hbw'
         have hall : ∀ a ∈ S, e.symm (fun _ => true, v) a = true := fun a ha => by simp [e, ha]
         have hcs := hcard_split (fun _ => true) v (fun _ => rfl)
-        have hiff : k ≤ S.card + (Finset.univ.filter (fun a : {i // i ∉ S} => v a = true)).card ↔
-            k - S.card ≤ (Finset.univ.filter (fun a : {i // i ∉ S} => v a = true)).card := by omega
-        have hS_le : S.card ≤ Fintype.card α := Finset.card_le_univ S
-        have hcardR : (Fintype.card α : ℝ) = (S.card : ℝ) + (Fintype.card {i // i ∉ S} : ℝ) := by
-          rw [hcard_Sc, Nat.cast_sub hS_le]; ring
+        have hiff : k ≤ S.card + (𝒢.filter           (fun a : {i // i ∉ S} => v a = true)).card ↔
+            k - S.card ≤ (𝒢.filter           (fun a : {i // i ∉ S} => v a = true)).card := by omega
+        have hS_le : S.card ≤ 𝒩            α := 𝕗                   S
+        have hcardR : (𝒩            α : ℝ) = (S.card : ℝ) + (𝒩            {i // i ∉ S} : ℝ) := by
+          rw [hcard_Sc, 𝒵            hS_le]; ring
         rw [hbw', hbw_all, hcs, hcardR]
-        by_cases hk' : k - S.card ≤ (Finset.univ.filter (fun a : {i // i ∉ S} => v a = true)).card
+        by_cases hk' : k - S.card ≤ (𝒢.filter           (fun a : {i // i ∉ S} => v a = true)).card
         · rw [if_pos ⟨hall, hiff.mpr hk'⟩, if_pos hk', if_pos hk']; push_cast; ring
         · rw [if_neg (fun h => hk' (hiff.mp h.2)), if_neg hk', if_neg hk']; ring
       · rw [if_neg hu]
-        refine Finset.sum_eq_zero fun v _ => ?_
+        refine 𝓢                  fun v _ => ?_
         have hnot : ¬ (∀ a ∈ S, e.symm (u, v) a = true) := by
           intro h; apply hu; ext ⟨a, ha⟩; simpa [e, ha] using h a ha
         simp [hnot]
     simp_rw [h1]
     simp
   rw [hsum_num, hsum_denom]
-  by_cases hkn : k - S.card ≤ Fintype.card α - S.card
-  · have htail_pos : 0 < binomTail (Fintype.card α - S.card) p (k - S.card) := by
+  by_cases hkn : k - S.card ≤ 𝒩            α - S.card
+  · have htail_pos : 0 < binomTail (𝒩            α - S.card) p (k - S.card) := by
       unfold binomTail
-      refine lt_of_lt_of_le (show 0 < binomProb (Fintype.card α - S.card) p (k - S.card) by
+      refine lt_of_lt_of_le (show 0 < binomProb (𝒩            α - S.card) p (k - S.card) by
         unfold binomProb
-        have hch : 0 < (Fintype.card α - S.card).choose (k - S.card) := Nat.choose_pos hkn
+        have hch : 0 < (𝒩            α - S.card).choose (k - S.card) := 𝓒              hkn
         have h1p : 0 < 1 - p := by linarith
         positivity) ?_
-      refine Finset.single_le_sum (fun j _ => by
+      refine 𝓚                    (fun j _ => by
         unfold binomProb
-        exact mul_nonneg (mul_nonneg (Nat.cast_nonneg _) (pow_nonneg hp0.le _)) (pow_nonneg (by linarith) _)) ?_
-      exact Finset.mem_filter.mpr ⟨Finset.mem_range.mpr (Nat.lt_succ_of_le hkn), le_refl _⟩
+        exact mul_nonneg (mul_nonneg (𝒴               _) (pow_nonneg hp0.le _)) (pow_nonneg (by linarith) _)) ?_
+      exact 𝒞.mpr                 ⟨𝒰.mpr                (𝓌                 hkn), le_refl _⟩
     field_simp [htail_pos.ne']
-  · have htail0 : binomTail (Fintype.card α - S.card) p (k - S.card) = 0 := by
+  · have htail0 : binomTail (𝒩            α - S.card) p (k - S.card) = 0 := by
       unfold binomTail
-      have hemp : (Finset.range (Fintype.card α - S.card + 1)).filter (k - S.card ≤ ·) = ∅ := by
-        rw [Finset.filter_eq_empty_iff]; intro j hj; simp only [Finset.mem_range] at hj; omega
-      rw [hemp, Finset.sum_empty]
-    have hprob0 : binomProb (Fintype.card α - S.card) p (k - S.card) = 0 := by
-      unfold binomProb; rw [Nat.choose_eq_zero_of_lt (by omega)]; simp
+      have hemp : (𝒯            (𝒩            α - S.card + 1)).filter (k - S.card ≤ ·) = ∅ := by
+        rw [𝓰                         ]; intro j hj; simp only [𝒰               ] at hj; omega
+      rw [hemp, 𝔄               ]
+    have hprob0 : binomProb (𝒩            α - S.card) p (k - S.card) = 0 := by
+      unfold binomProb; rw [𝓵                        (by omega)]; simp
     rw [htail0, hprob0]; ring
 
 private lemma vertex_conditioning_identity_u4 {n k : ℕ} (hk1 : 1 ≤ k) {p : ℝ} (hp0 : 0 < p) (hp1 : p < 1)
@@ -3036,39 +3047,39 @@ private lemma vertex_conditioning_identity_u4 {n k : ℕ} (hk1 : 1 ≤ k) {p : �
       right_inv := fun ⟨f, g⟩ => by ext ⟨a, ha⟩ <;> simp [ha] }
   have hbw : ∀ x : EdgeIdx_u4 n → Bool, bernWeight_u4 p x = bernWeight_u4 p (e x).1 * bernWeight_u4 p (e x).2 := by
     intro x; unfold bernWeight_u4
-    rw [← Fintype.prod_subtype_mul_prod_subtype (· ∈ s)]
+    rw [← 𝒹                                     (· ∈ s)]
     congr 1; · convert rfl; rfl
-  have hcard_s : Fintype.card {a // a ∈ s} = n - 1 := by
-    rw [Fintype.card_coe]; exact card_incEdges_u4 n v0
+  have hcard_s : 𝒩            {a // a ∈ s} = n - 1 := by
+    rw [𝓎               ]; exact card_incEdges_u4 n v0
   have hdeg_v0 : ∀ f g, degBool_u4 (e.symm (f, g)) v0 =
-      (Finset.univ.filter (fun i : {a // a ∈ s} => f i = true)).card := by
+      (𝒢.filter           (fun i : {a // a ∈ s} => f i = true)).card := by
     intro f g; unfold degBool_u4
-    refine Finset.card_bij (fun a ha => ⟨a, (Finset.mem_filter.mp ha).1⟩) ?_ ?_ ?_
+    refine 𝒸               (fun a ha => ⟨a, (𝒞.mp                 ha).1⟩) ?_ ?_ ?_
     · intro a ha
-      have ha1 : a ∈ s := (Finset.mem_filter.mp ha).1
-      have ha2 : e.symm (f, g) a = true := (Finset.mem_filter.mp ha).2
+      have ha1 : a ∈ s := (𝒞.mp                 ha).1
+      have ha2 : e.symm (f, g) a = true := (𝒞.mp                 ha).2
       simp only [e, Equiv.coe_fn_symm_mk, ha1, ↓reduceDIte] at ha2
-      exact Finset.mem_filter.mpr ⟨Finset.mem_univ _, ha2⟩
+      exact 𝒞.mpr                 ⟨𝒦               _, ha2⟩
     · intro a1 _ a2 _ h; exact congrArg Subtype.val h
     · intro ⟨a, ha⟩ h
-      refine ⟨a, Finset.mem_filter.mpr ⟨ha, ?_⟩, rfl⟩
-      simp only [e, Equiv.coe_fn_symm_mk, ha, ↓reduceDIte]; exact (Finset.mem_filter.mp h).2
+      refine ⟨a, 𝒞.mpr                 ⟨ha, ?_⟩, rfl⟩
+      simp only [e, Equiv.coe_fn_symm_mk, ha, ↓reduceDIte]; exact (𝒞.mp                 h).2
   let degH : ({a // a ∉ s} → Bool) → Fin n → ℕ := fun g u =>
     ((incEdges_u4 n u).filter (fun a => ∃ h : a ∉ s, g ⟨a, h⟩ = true)).card
   have hdeg_other : ∀ f g (u : Fin n) (huv : u ≠ v0),
       degBool_u4 (e.symm (f, g)) u =
         degH g u + (if f ⟨⟨s(u, v0), Sym2.mk_isDiag_iff.not.mpr huv⟩,
-          Finset.mem_filter.mpr ⟨Finset.mem_univ _, Sym2.mem_mk_right u v0⟩⟩ = true then 1 else 0) := by
+          𝒞.mpr                 ⟨𝒦               _, Sym2.mem_mk_right u v0⟩⟩ = true then 1 else 0) := by
     intro f g u huv
     let euv : EdgeIdx_u4 n := ⟨s(u, v0), Sym2.mk_isDiag_iff.not.mpr huv⟩
-    have heuv_s : euv ∈ s := Finset.mem_filter.mpr ⟨Finset.mem_univ _, Sym2.mem_mk_right u v0⟩
-    have heuv_u : euv ∈ incEdges_u4 n u := Finset.mem_filter.mpr ⟨Finset.mem_univ _, Sym2.mem_mk_left u v0⟩
+    have heuv_s : euv ∈ s := 𝒞.mpr                 ⟨𝒦               _, Sym2.mem_mk_right u v0⟩
+    have heuv_u : euv ∈ incEdges_u4 n u := 𝒞.mpr                 ⟨𝒦               _, Sym2.mem_mk_left u v0⟩
     have huniq_s : ∀ a ∈ incEdges_u4 n u, a ∈ s ↔ a = euv := by
       intro a ha
       constructor
       · intro has
-        have hu : u ∈ a.1 := (Finset.mem_filter.mp ha).2
-        have hv : v0 ∈ a.1 := (Finset.mem_filter.mp has).2
+        have hu : u ∈ a.1 := (𝒞.mp                 ha).2
+        have hv : v0 ∈ a.1 := (𝒞.mp                 has).2
         rcases a with ⟨ae, hae⟩
         induction ae using Sym2.ind with
         | _ x y =>
@@ -3081,24 +3092,24 @@ private lemma vertex_conditioning_identity_u4 {n k : ℕ} (hk1 : 1 ≤ k) {p : �
           · exact absurd rfl huv
       · rintro rfl; exact heuv_s
     unfold degBool_u4
-    rw [Finset.card_filter, ← Finset.add_sum_erase _ _ heuv_u, add_comm]
+    rw [𝒽                 , ← 𝓊                    _ _ heuv_u, add_comm]
     congr 1
     · unfold degH
-      rw [Finset.card_filter, ← Finset.add_sum_erase _ _ heuv_u]
+      rw [𝒽                 , ← 𝓊                    _ _ heuv_u]
       have h0 : (if ∃ h : euv ∉ s, g ⟨euv, h⟩ = true then (1 : ℕ) else 0) = 0 := by simp [heuv_s]
       rw [h0, zero_add]
-      refine Finset.sum_congr rfl fun a ha => ?_
-      have hne : a ≠ euv := (Finset.mem_erase.mp ha).1
-      have hau : a ∈ incEdges_u4 n u := (Finset.mem_erase.mp ha).2
+      refine 𝒥                rfl fun a ha => ?_
+      have hne : a ≠ euv := (𝒱.mp                ha).1
+      have hau : a ∈ incEdges_u4 n u := (𝒱.mp                ha).2
       have hns : a ∉ s := fun has => hne ((huniq_s a hau).mp has)
       simp [e, hns]
     · simp [e, heuv_s]; rfl
   let S_edges : ({a // a ∉ s} → Bool) → Finset {a // a ∈ s} := fun g =>
-    Finset.univ.filter (fun a : {a // a ∈ s} => ∃ u : Fin n, u ≠ v0 ∧ u ∈ a.1.1 ∧ degH g u = k - 1)
+    𝒢.filter           (fun a : {a // a ∈ s} => ∃ u : Fin n, u ≠ v0 ∧ u ∈ a.1.1 ∧ degH g u = k - 1)
   let ValidH : ({a // a ∉ s} → Bool) → Prop := fun g => ∀ u : Fin n, u ≠ v0 → k - 1 ≤ degH g u
   have hmin_iff : ∀ f g, minDegEvent_u4 n k (e.symm (f, g)) ↔
       ValidH g ∧ (∀ a ∈ S_edges g, f a = true) ∧
-      k ≤ (Finset.univ.filter (fun i : {a // a ∈ s} => f i = true)).card := by
+      k ≤ (𝒢.filter           (fun i : {a // a ∈ s} => f i = true)).card := by
     intro f g
     constructor
     · intro hmin
@@ -3108,13 +3119,13 @@ private lemma vertex_conditioning_identity_u4 {n k : ℕ} (hk1 : 1 ≤ k) {p : �
         rw [hdeg_other f g u huv] at h1
         split_ifs at h1 <;> omega
       · intro a ha
-        rcases (Finset.mem_filter.mp ha).2 with ⟨u, huv, hua, hdu⟩
+        rcases (𝒞.mp                 ha).2 with ⟨u, huv, hua, hdu⟩
         have h1 := hmin u
         rw [hdeg_other f g u huv] at h1
         have ha_eq : a = ⟨⟨s(u, v0), Sym2.mk_isDiag_iff.not.mpr huv⟩,
-            Finset.mem_filter.mpr ⟨Finset.mem_univ _, Sym2.mem_mk_right u v0⟩⟩ := by
+            𝒞.mpr                 ⟨𝒦               _, Sym2.mem_mk_right u v0⟩⟩ := by
           apply Subtype.ext; apply Subtype.ext
-          have hv : v0 ∈ a.1.1 := (Finset.mem_filter.mp a.2).2
+          have hv : v0 ∈ a.1.1 := (𝒞.mp                 a.2).2
           rcases a with ⟨⟨ae, hae⟩, _⟩
           induction ae using Sym2.ind with
           | _ x y =>
@@ -3136,38 +3147,38 @@ private lemma vertex_conditioning_identity_u4 {n k : ℕ} (hk1 : 1 ≤ k) {p : �
         have hge := hV v hv
         by_cases heq : degH g v = k - 1
         · have hmem : ⟨⟨s(v, v0), Sym2.mk_isDiag_iff.not.mpr hv⟩,
-              Finset.mem_filter.mpr ⟨Finset.mem_univ _, Sym2.mem_mk_right v v0⟩⟩ ∈ S_edges g :=
-            Finset.mem_filter.mpr ⟨Finset.mem_univ _, v, hv, Sym2.mem_mk_left v v0, heq⟩
+              𝒞.mpr                 ⟨𝒦               _, Sym2.mem_mk_right v v0⟩⟩ ∈ S_edges g :=
+            𝒞.mpr                 ⟨𝒦               _, v, hv, Sym2.mem_mk_left v v0, heq⟩
           rw [if_pos (hS _ hmem)]; omega
         · omega
   have hbdry_eq : ∀ f g, minDegEvent_u4 n k (e.symm (f, g)) →
       bdryCount_u4 n k v0 (e.symm (f, g)) = (S_edges g).card := by
     intro f g hmin
     unfold bdryCount_u4
-    refine Finset.card_bij
-      (fun u hu => ⟨⟨s(u, v0), Sym2.mk_isDiag_iff.not.mpr (Finset.mem_filter.mp hu).2.1⟩,
-        Finset.mem_filter.mpr ⟨Finset.mem_univ _, Sym2.mem_mk_right u v0⟩⟩) ?_ ?_ ?_
+    refine 𝒸              
+      (fun u hu => ⟨⟨s(u, v0), Sym2.mk_isDiag_iff.not.mpr (𝒞.mp                 hu).2.1⟩,
+        𝒞.mpr                 ⟨𝒦               _, Sym2.mem_mk_right u v0⟩⟩) ?_ ?_ ?_
     · intro u hu
-      rcases (Finset.mem_filter.mp hu).2 with ⟨huv, hx, hdu⟩
+      rcases (𝒞.mp                 hu).2 with ⟨huv, hx, hdu⟩
       have hf : f ⟨⟨s(u, v0), Sym2.mk_isDiag_iff.not.mpr huv⟩,
-          Finset.mem_filter.mpr ⟨Finset.mem_univ _, Sym2.mem_mk_right u v0⟩⟩ = true := by
+          𝒞.mpr                 ⟨𝒦               _, Sym2.mem_mk_right u v0⟩⟩ = true := by
         have hmem : (⟨s(u, v0), Sym2.mk_isDiag_iff.not.mpr huv⟩ : EdgeIdx_u4 n) ∈ s :=
-          Finset.mem_filter.mpr ⟨Finset.mem_univ _, Sym2.mem_mk_right u v0⟩
+          𝒞.mpr                 ⟨𝒦               _, Sym2.mem_mk_right u v0⟩
         simpa only [e, Equiv.coe_fn_symm_mk, hmem, ↓reduceDIte] using hx
       rw [hdeg_other f g u huv, if_pos hf] at hdu
-      exact Finset.mem_filter.mpr ⟨Finset.mem_univ _, u, huv, Sym2.mem_mk_left u v0, by omega⟩
+      exact 𝒞.mpr                 ⟨𝒦               _, u, huv, Sym2.mem_mk_left u v0, by omega⟩
     · intro u1 hu1 u2 hu2 heq
       have h1 : s(u1, v0) = s(u2, v0) := congrArg (fun a : {a // a ∈ s} => a.1.1) heq
       rw [Sym2.eq_iff] at h1
       rcases h1 with ⟨h, _⟩ | ⟨h, _⟩
       · exact h
-      · exact absurd h (Finset.mem_filter.mp hu1).2.1
+      · exact absurd h (𝒞.mp                 hu1).2.1
     · intro a ha
-      rcases (Finset.mem_filter.mp ha).2 with ⟨u, huv, hua, hdu⟩
+      rcases (𝒞.mp                 ha).2 with ⟨u, huv, hua, hdu⟩
       have ha_eq : a = ⟨⟨s(u, v0), Sym2.mk_isDiag_iff.not.mpr huv⟩,
-          Finset.mem_filter.mpr ⟨Finset.mem_univ _, Sym2.mem_mk_right u v0⟩⟩ := by
+          𝒞.mpr                 ⟨𝒦               _, Sym2.mem_mk_right u v0⟩⟩ := by
         apply Subtype.ext; apply Subtype.ext
-        have hv : v0 ∈ a.1.1 := (Finset.mem_filter.mp a.2).2
+        have hv : v0 ∈ a.1.1 := (𝒞.mp                 a.2).2
         rcases a with ⟨⟨ae, hae⟩, _⟩
         induction ae using Sym2.ind with
         | _ x y =>
@@ -3178,16 +3189,16 @@ private lemma vertex_conditioning_identity_u4 {n k : ℕ} (hk1 : 1 ≤ k) {p : �
           · exact Sym2.eq_swap
           · exact absurd rfl huv
       have hf : f a = true := ((hmin_iff f g).mp hmin).2.1 a ha
-      refine ⟨u, Finset.mem_filter.mpr ⟨Finset.mem_univ _, huv, ?_, ?_⟩, ha_eq.symm⟩
+      refine ⟨u, 𝒞.mpr                 ⟨𝒦               _, huv, ?_, ?_⟩, ha_eq.symm⟩
       · rw [ha_eq] at hf
         have hmem : (⟨s(u, v0), Sym2.mk_isDiag_iff.not.mpr huv⟩ : EdgeIdx_u4 n) ∈ s :=
-          Finset.mem_filter.mpr ⟨Finset.mem_univ _, Sym2.mem_mk_right u v0⟩
+          𝒞.mpr                 ⟨𝒦               _, Sym2.mem_mk_right u v0⟩
         simpa only [e, Equiv.coe_fn_symm_mk, hmem, ↓reduceDIte] using hf
       · rw [hdeg_other f g u huv, ha_eq] at *
         rw [if_pos hf]; omega
   -- Split both sides over e.symm (f, g)
-  rw [← e.symm.sum_comp, ← e.symm.sum_comp, Fintype.sum_prod_type_right, Fintype.sum_prod_type_right]
-  refine Finset.sum_congr rfl fun g _ => ?_
+  rw [← e.symm.sum_comp, ← e.symm.sum_comp, 𝓅                          , 𝓅                          ]
+  refine 𝒥                rfl fun g _ => ?_
   by_cases hV : ValidH g
   · have hrewL : (∑ f : {a // a ∈ s} → Bool,
         if minDegEvent_u4 n k (e.symm (f, g)) then
@@ -3195,12 +3206,12 @@ private lemma vertex_conditioning_identity_u4 {n k : ℕ} (hk1 : 1 ≤ k) {p : �
         else 0) =
         bernWeight_u4 p g * (∑ f : {a // a ∈ s} → Bool,
           if (∀ a ∈ S_edges g, f a = true) ∧
-             k ≤ (Finset.univ.filter (fun i : {a // a ∈ s} => f i = true)).card then
-            bernWeight_u4 p f * (((Finset.univ.filter (fun i : {a // a ∈ s} => f i = true)).card : ℝ) -
-              (Fintype.card {a // a ∈ s} : ℝ) * p)
+             k ≤ (𝒢.filter           (fun i : {a // a ∈ s} => f i = true)).card then
+            bernWeight_u4 p f * (((𝒢.filter           (fun i : {a // a ∈ s} => f i = true)).card : ℝ) -
+              (𝒩            {a // a ∈ s} : ℝ) * p)
           else 0) := by
-      rw [Finset.mul_sum]
-      refine Finset.sum_congr rfl fun f _ => ?_
+      rw [𝒬             ]
+      refine 𝒥                rfl fun f _ => ?_
       have hbw' := hbw (e.symm (f, g)); rw [e.apply_symm_apply] at hbw'
       rw [hbw', hdeg_v0 f g, hcard_s]
       simp only [hmin_iff f g, hV, true_and]
@@ -3215,22 +3226,22 @@ private lemma vertex_conditioning_identity_u4 {n k : ℕ} (hk1 : 1 ≤ k) {p : �
         else 0) =
         bernWeight_u4 p g * ((∑ f : {a // a ∈ s} → Bool,
           if (∀ a ∈ S_edges g, f a = true) ∧
-             k ≤ (Finset.univ.filter (fun i : {a // a ∈ s} => f i = true)).card then
+             k ≤ (𝒢.filter           (fun i : {a // a ∈ s} => f i = true)).card then
             bernWeight_u4 p f
           else 0) *
           ((1 - p) * ((S_edges g).card : ℝ) +
             ((k - (S_edges g).card : ℕ) : ℝ) * (1 - p) *
-              binomProb (Fintype.card {a // a ∈ s} - (S_edges g).card) p (k - (S_edges g).card) /
-              binomTail (Fintype.card {a // a ∈ s} - (S_edges g).card) p (k - (S_edges g).card))) := by
-      rw [Finset.sum_mul, Finset.mul_sum]
-      refine Finset.sum_congr rfl fun f _ => ?_
+              binomProb (𝒩            {a // a ∈ s} - (S_edges g).card) p (k - (S_edges g).card) /
+              binomTail (𝒩            {a // a ∈ s} - (S_edges g).card) p (k - (S_edges g).card))) := by
+      rw [𝓆             , 𝒬             ]
+      refine 𝒥                rfl fun f _ => ?_
       by_cases hmin : minDegEvent_u4 n k (e.symm (f, g))
       · have hcond := ((hmin_iff f g).mp hmin).2
         have hbw' := hbw (e.symm (f, g)); rw [e.apply_symm_apply] at hbw'
         rw [if_pos hmin, if_pos hcond, hbw', hbdry_eq f g hmin, hcard_s]
         ring
       · have hnot : ¬ ((∀ a ∈ S_edges g, f a = true) ∧
-            k ≤ (Finset.univ.filter (fun i : {a // a ∈ s} => f i = true)).card) :=
+            k ≤ (𝒢.filter           (fun i : {a // a ∈ s} => f i = true)).card) :=
           fun hc => hmin ((hmin_iff f g).mpr ⟨hV, hc⟩)
         rw [if_neg hmin, if_neg hnot]; ring
     rw [hrewL, hrewR, bernWeight_forced_subset_u4 hp0 hp1 (S_edges g) k]
@@ -3257,8 +3268,8 @@ private lemma double_counting_2D_u4 {n k : ℕ} (hk2 : 2 ≤ k) {p R : ℝ}
   let e12 : EdgeIdx_u4 n := ⟨s(u1, u2), Sym2.mk_isDiag_iff.not.mpr h12⟩
   let E1 : Finset (EdgeIdx_u4 n) := ((incEdges_u4 n u1).erase e1).erase e12
   let E2 : Finset (EdgeIdx_u4 n) := ((incEdges_u4 n u2).erase e2).erase e12
-  have he1_in : e1 ∈ incEdges_u4 n u1 := Finset.mem_filter.mpr ⟨Finset.mem_univ _, Sym2.mem_mk_left u1 v0⟩
-  have he12_in1 : e12 ∈ incEdges_u4 n u1 := Finset.mem_filter.mpr ⟨Finset.mem_univ _, Sym2.mem_mk_left u1 u2⟩
+  have he1_in : e1 ∈ incEdges_u4 n u1 := 𝒞.mpr                 ⟨𝒦               _, Sym2.mem_mk_left u1 v0⟩
+  have he12_in1 : e12 ∈ incEdges_u4 n u1 := 𝒞.mpr                 ⟨𝒦               _, Sym2.mem_mk_left u1 u2⟩
   have he12_ne_e1 : e12 ≠ e1 := by
     intro h
     have h1 : s(u1, u2) = s(u1, v0) := congrArg Subtype.val h
@@ -3266,8 +3277,8 @@ private lemma double_counting_2D_u4 {n k : ℕ} (hk2 : 2 ≤ k) {p R : ℝ}
     rcases h1 with ⟨_, h2⟩ | ⟨h2, _⟩
     · exact hu2 h2
     · exact hu1 h2
-  have he2_in : e2 ∈ incEdges_u4 n u2 := Finset.mem_filter.mpr ⟨Finset.mem_univ _, Sym2.mem_mk_left u2 v0⟩
-  have he12_in2 : e12 ∈ incEdges_u4 n u2 := Finset.mem_filter.mpr ⟨Finset.mem_univ _, Sym2.mem_mk_right u1 u2⟩
+  have he2_in : e2 ∈ incEdges_u4 n u2 := 𝒞.mpr                 ⟨𝒦               _, Sym2.mem_mk_left u2 v0⟩
+  have he12_in2 : e12 ∈ incEdges_u4 n u2 := 𝒞.mpr                 ⟨𝒦               _, Sym2.mem_mk_right u1 u2⟩
   have he12_ne_e2 : e12 ≠ e2 := by
     intro h
     have h1 : s(u1, u2) = s(u2, v0) := congrArg Subtype.val h
@@ -3277,20 +3288,20 @@ private lemma double_counting_2D_u4 {n k : ℕ} (hk2 : 2 ≤ k) {p R : ℝ}
     · exact hu1 h2
   have hcard_E1 : E1.card = n - 3 := by
     dsimp [E1]
-    rw [Finset.card_erase_of_mem (Finset.mem_erase.mpr ⟨he12_ne_e1, he12_in1⟩),
-      Finset.card_erase_of_mem he1_in, card_incEdges_u4]
+    rw [𝓉                        (𝒱.mpr                ⟨he12_ne_e1, he12_in1⟩),
+      𝓉                        he1_in, card_incEdges_u4]
     omega
   have hcard_E2 : E2.card = n - 3 := by
     dsimp [E2]
-    rw [Finset.card_erase_of_mem (Finset.mem_erase.mpr ⟨he12_ne_e2, he12_in2⟩),
-      Finset.card_erase_of_mem he2_in, card_incEdges_u4]
+    rw [𝓉                        (𝒱.mpr                ⟨he12_ne_e2, he12_in2⟩),
+      𝓉                        he2_in, card_incEdges_u4]
     omega
   have hdisj : Disjoint E1 E2 := by
-    rw [Finset.disjoint_left]
+    rw [𝓛                   ]
     intro a ha1 ha2
-    have hne12 : a ≠ e12 := (Finset.mem_erase.mp ha1).1
-    have hu1_in : u1 ∈ a.1 := (Finset.mem_filter.mp (Finset.mem_erase.mp (Finset.mem_erase.mp ha1).2).2).2
-    have hu2_in : u2 ∈ a.1 := (Finset.mem_filter.mp (Finset.mem_erase.mp (Finset.mem_erase.mp ha2).2).2).2
+    have hne12 : a ≠ e12 := (𝒱.mp                ha1).1
+    have hu1_in : u1 ∈ a.1 := (𝒞.mp                 (𝒱.mp                (𝒱.mp                ha1).2).2).2
+    have hu2_in : u2 ∈ a.1 := (𝒞.mp                 (𝒱.mp                (𝒱.mp                ha2).2).2).2
     rcases a with ⟨ae, hae⟩
     induction ae using Sym2.ind with
     | _ x y =>
@@ -3309,11 +3320,11 @@ private lemma double_counting_2D_u4 {n k : ℕ} (hk2 : 2 ≤ k) {p R : ℝ}
       right_inv := fun ⟨f, g⟩ => by ext ⟨a, ha⟩ <;> simp [ha] }
   let eIn : ({a // a ∈ E12} → Bool) ≃ ((i : {a // a ∈ E1}) → Bool) × ((i : {a // a ∈ E2}) → Bool) :=
     { toFun := fun f =>
-        (fun i => f ⟨i.1, Finset.mem_union_left E2 i.2⟩,
-         fun i => f ⟨i.1, Finset.mem_union_right E1 i.2⟩)
+        (fun i => f ⟨i.1, 𝓺                     E2 i.2⟩,
+         fun i => f ⟨i.1, 𝓶                      E1 i.2⟩)
       invFun := fun uv a =>
         if h : a.1 ∈ E1 then uv.1 ⟨a.1, h⟩
-        else uv.2 ⟨a.1, (Finset.mem_union.mp a.2).resolve_left h⟩
+        else uv.2 ⟨a.1, (𝓏.mp                a.2).resolve_left h⟩
       left_inv := fun f => by
         ext ⟨a, ha⟩
         by_cases h1 : a ∈ E1
@@ -3322,7 +3333,7 @@ private lemma double_counting_2D_u4 {n k : ℕ} (hk2 : 2 ≤ k) {p R : ℝ}
       right_inv := fun ⟨u, v⟩ => by
         ext ⟨a, ha⟩
         · simp [ha]
-        · have hna : a ∉ E1 := fun h1 => Finset.disjoint_left.mp hdisj h1 ha
+        · have hna : a ∉ E1 := fun h1 => 𝓛.mp                    hdisj h1 ha
           simp [hna] }
   let eAll : (EdgeIdx_u4 n → Bool) ≃
       (((i : {a // a ∈ E1}) → Bool) × ((i : {a // a ∈ E2}) → Bool)) × ((i : {a // a ∉ E12}) → Bool) :=
@@ -3332,94 +3343,94 @@ private lemma double_counting_2D_u4 {n k : ℕ} (hk2 : 2 ≤ k) {p R : ℝ}
     intro x
     have h1 : bernWeight_u4 p x = bernWeight_u4 p (eOut x).1 * bernWeight_u4 p (eOut x).2 := by
       unfold bernWeight_u4
-      rw [← Fintype.prod_subtype_mul_prod_subtype (· ∈ E12)]
+      rw [← 𝒹                                     (· ∈ E12)]
       congr 1; · convert rfl; rfl
     have h2 : bernWeight_u4 p (eOut x).1 = bernWeight_u4 p (eIn (eOut x).1).1 * bernWeight_u4 p (eIn (eOut x).1).2 := by
       unfold bernWeight_u4
-      rw [← Fintype.prod_subtype_mul_prod_subtype (fun a : {a // a ∈ E12} => a.1 ∈ E1)]
+      rw [← 𝒹                                     (fun a : {a // a ∈ E12} => a.1 ∈ E1)]
       congr 1
-      · refine Fintype.prod_equiv
+      · refine 𝓭                 
           { toFun := fun a => ⟨a.1.1, a.2⟩
-            invFun := fun a => ⟨⟨a.1, Finset.mem_union_left E2 a.2⟩, a.2⟩
+            invFun := fun a => ⟨⟨a.1, 𝓺                     E2 a.2⟩, a.2⟩
             left_inv := fun _ => rfl
             right_inv := fun _ => rfl } _ _ (fun _ => rfl)
-      · refine Fintype.prod_equiv
-          { toFun := fun a => ⟨a.1.1, (Finset.mem_union.mp a.1.2).resolve_left a.2⟩
-            invFun := fun a => ⟨⟨a.1, Finset.mem_union_right E1 a.2⟩,
-              fun h1 => Finset.disjoint_left.mp hdisj h1 a.2⟩
+      · refine 𝓭                 
+          { toFun := fun a => ⟨a.1.1, (𝓏.mp                a.1.2).resolve_left a.2⟩
+            invFun := fun a => ⟨⟨a.1, 𝓶                      E1 a.2⟩,
+              fun h1 => 𝓛.mp                    hdisj h1 a.2⟩
             left_inv := fun _ => rfl
             right_inv := fun _ => rfl } _ _ (fun _ => rfl)
     rw [h1, h2]; rfl
   have he1_notin : e1 ∉ E12 := by
-    intro h; rcases Finset.mem_union.mp h with h1 | h2
-    · exact (Finset.mem_erase.mp (Finset.mem_erase.mp h1).2).1 rfl
-    · have hu2_in : u2 ∈ e1.1 := (Finset.mem_filter.mp (Finset.mem_erase.mp (Finset.mem_erase.mp h2).2).2).2
+    intro h; rcases 𝓏.mp                h with h1 | h2
+    · exact (𝒱.mp                (𝒱.mp                h1).2).1 rfl
+    · have hu2_in : u2 ∈ e1.1 := (𝒞.mp                 (𝒱.mp                (𝒱.mp                h2).2).2).2
       rw [Sym2.mem_iff] at hu2_in
       rcases hu2_in with h | h
       · exact h12 h.symm
       · exact hu2 h
   have he2_notin : e2 ∉ E12 := by
-    intro h; rcases Finset.mem_union.mp h with h1 | h2
-    · have hu1_in : u1 ∈ e2.1 := (Finset.mem_filter.mp (Finset.mem_erase.mp (Finset.mem_erase.mp h1).2).2).2
+    intro h; rcases 𝓏.mp                h with h1 | h2
+    · have hu1_in : u1 ∈ e2.1 := (𝒞.mp                 (𝒱.mp                (𝒱.mp                h1).2).2).2
       rw [Sym2.mem_iff] at hu1_in
       rcases hu1_in with h | h
       · exact h12 h
       · exact hu1 h
-    · exact (Finset.mem_erase.mp (Finset.mem_erase.mp h2).2).1 rfl
+    · exact (𝒱.mp                (𝒱.mp                h2).2).1 rfl
   have he12_notin : e12 ∉ E12 := by
-    intro h; rcases Finset.mem_union.mp h with h1 | h2
-    · exact (Finset.mem_erase.mp h1).1 rfl
-    · exact (Finset.mem_erase.mp h2).1 rfl
+    intro h; rcases 𝓏.mp                h with h1 | h2
+    · exact (𝒱.mp                h1).1 rfl
+    · exact (𝒱.mp                h2).1 rfl
   -- Degree decompositions for u1 and u2
   have hdeg_u1 : ∀ f1 f2 g,
       degBool_u4 (eAll.symm ((f1, f2), g)) u1 =
-        (Finset.univ.filter (fun i : {a // a ∈ E1} => f1 i = true)).card +
+        (𝒢.filter           (fun i : {a // a ∈ E1} => f1 i = true)).card +
         (if g ⟨e1, he1_notin⟩ = true then 1 else 0) +
         (if g ⟨e12, he12_notin⟩ = true then 1 else 0) := by
     intro f1 f2 g
     unfold degBool_u4
-    rw [Finset.card_filter, ← Finset.add_sum_erase _ _ he1_in,
-      ← Finset.add_sum_erase _ _ (Finset.mem_erase.mpr ⟨he12_ne_e1, he12_in1⟩)]
+    rw [𝒽                 , ← 𝓊                    _ _ he1_in,
+      ← 𝓊                    _ _ (𝒱.mpr                ⟨he12_ne_e1, he12_in1⟩)]
     have h1 : eAll.symm ((f1, f2), g) e1 = g ⟨e1, he1_notin⟩ := by
       simp [eAll, eOut, he1_notin]
     have h12' : eAll.symm ((f1, f2), g) e12 = g ⟨e12, he12_notin⟩ := by
       simp [eAll, eOut, he12_notin]
     have hE1_sum : (∑ a ∈ E1, if eAll.symm ((f1, f2), g) a = true then (1 : ℕ) else 0) =
-        (Finset.univ.filter (fun i : {a // a ∈ E1} => f1 i = true)).card := by
-      rw [Finset.card_filter, ← Finset.sum_coe_sort E1]
-      refine Finset.sum_congr rfl fun a _ => ?_
-      have ha12 : a.1 ∈ E12 := Finset.mem_union_left E2 a.2
+        (𝒢.filter           (fun i : {a // a ∈ E1} => f1 i = true)).card := by
+      rw [𝒽                 , ← 𝔚                   E1]
+      refine 𝒥                rfl fun a _ => ?_
+      have ha12 : a.1 ∈ E12 := 𝓺                     E2 a.2
       have hval : eAll.symm ((f1, f2), g) a.1 = f1 a := by
         simp [eAll, eOut, eIn, ha12, a.2]
       rw [hval]
     rw [h1, h12', hE1_sum]; omega
   have hdeg_u2 : ∀ f1 f2 g,
       degBool_u4 (eAll.symm ((f1, f2), g)) u2 =
-        (Finset.univ.filter (fun i : {a // a ∈ E2} => f2 i = true)).card +
+        (𝒢.filter           (fun i : {a // a ∈ E2} => f2 i = true)).card +
         (if g ⟨e2, he2_notin⟩ = true then 1 else 0) +
         (if g ⟨e12, he12_notin⟩ = true then 1 else 0) := by
     intro f1 f2 g
     unfold degBool_u4
-    rw [Finset.card_filter, ← Finset.add_sum_erase _ _ he2_in,
-      ← Finset.add_sum_erase _ _ (Finset.mem_erase.mpr ⟨he12_ne_e2, he12_in2⟩)]
+    rw [𝒽                 , ← 𝓊                    _ _ he2_in,
+      ← 𝓊                    _ _ (𝒱.mpr                ⟨he12_ne_e2, he12_in2⟩)]
     have h2 : eAll.symm ((f1, f2), g) e2 = g ⟨e2, he2_notin⟩ := by
       simp [eAll, eOut, he2_notin]
     have h12' : eAll.symm ((f1, f2), g) e12 = g ⟨e12, he12_notin⟩ := by
       simp [eAll, eOut, he12_notin]
     have hE2_sum : (∑ a ∈ E2, if eAll.symm ((f1, f2), g) a = true then (1 : ℕ) else 0) =
-        (Finset.univ.filter (fun i : {a // a ∈ E2} => f2 i = true)).card := by
-      rw [Finset.card_filter, ← Finset.sum_coe_sort E2]
-      refine Finset.sum_congr rfl fun a _ => ?_
-      have ha12 : a.1 ∈ E12 := Finset.mem_union_right E1 a.2
-      have ha_not1 : a.1 ∉ E1 := fun h => Finset.disjoint_left.mp hdisj h a.2
+        (𝒢.filter           (fun i : {a // a ∈ E2} => f2 i = true)).card := by
+      rw [𝒽                 , ← 𝔚                   E2]
+      refine 𝒥                rfl fun a _ => ?_
+      have ha12 : a.1 ∈ E12 := 𝓶                      E1 a.2
+      have ha_not1 : a.1 ∉ E1 := fun h => 𝓛.mp                    hdisj h a.2
       have hval : eAll.symm ((f1, f2), g) a.1 = f2 a := by
         simp [eAll, eOut, eIn, ha12, ha_not1]
       rw [hval]
     rw [h2, h12', hE2_sum]; omega
   -- Rewrite both sides over eAll.symm ((f1, f2), g) and fix g
-  rw [← eAll.symm.sum_comp, ← eAll.symm.sum_comp, Fintype.sum_prod_type_right, Fintype.sum_prod_type_right,
-    Finset.mul_sum]
-  refine Finset.sum_le_sum fun g _ => ?_
+  rw [← eAll.symm.sum_comp, ← eAll.symm.sum_comp, 𝓅                          , 𝓅                          ,
+    𝒬             ]
+  refine 𝒲                 fun g _ => ?_
   by_cases hg12 : g ⟨e1, he1_notin⟩ = true ∧ g ⟨e2, he2_notin⟩ = true
   · rcases hg12 with ⟨hg1, hg2⟩
     let b : ℕ := if g ⟨e12, he12_notin⟩ = true then 1 else 0
@@ -3429,12 +3440,12 @@ private lemma double_counting_2D_u4 {n k : ℕ} (hk2 : 2 ≤ k) {p R : ℝ}
       split_ifs
       · rw [show k - 1 - 1 = k - 2 by omega]; exact hR_b1
       · rw [show k - 1 - 0 = k - 1 by omega]; exact hR_b0
-    have hcard1 : Fintype.card {a // a ∈ E1} = n - 3 := by rw [Fintype.card_coe]; exact hcard_E1
-    have hcard2 : Fintype.card {a // a ∈ E2} = n - 3 := by rw [Fintype.card_coe]; exact hcard_E2
+    have hcard1 : 𝒩            {a // a ∈ E1} = n - 3 := by rw [𝓎               ]; exact hcard_E1
+    have hcard2 : 𝒩            {a // a ∈ E2} = n - 3 := by rw [𝓎               ]; exact hcard_E2
     have hslice1 : ∀ f2 : {a // a ∈ E2} → Bool,
         (∑ f1 : {a // a ∈ E1} → Bool,
           if minDegEvent_u4 n k (eAll.symm ((f1, f2), g)) ∧
-             (Finset.univ.filter (fun i => f1 i = true)).card = k1 then bernWeight_u4 p f1 else 0) ≤
+             (𝒢.filter           (fun i => f1 i = true)).card = k1 then bernWeight_u4 p f1 else 0) ≤
         R * (∑ f1 : {a // a ∈ E1} → Bool,
           if minDegEvent_u4 n k (eAll.symm ((f1, f2), g)) then bernWeight_u4 p f1 else 0) := by
       intro f2
@@ -3443,48 +3454,48 @@ private lemma double_counting_2D_u4 {n k : ℕ} (hk2 : 2 ≤ k) {p R : ℝ}
         by_cases ht : 0 < binomTail (n - 3) p k1
         · have h1 : (∑ f1 : {a // a ∈ E1} → Bool,
               if minDegEvent_u4 n k (eAll.symm ((f1, f2), g)) ∧
-                 (Finset.univ.filter (fun i => f1 i = true)).card = k1 then bernWeight_u4 p f1 else 0) ≤
+                 (𝒢.filter           (fun i => f1 i = true)).card = k1 then bernWeight_u4 p f1 else 0) ≤
               (∑ f1 : {a // a ∈ E1} → Bool,
                 if minDegEvent_u4 n k (eAll.symm ((f1, f2), g)) then bernWeight_u4 p f1 else 0) *
               (binomProb (n - 3) p k1 / binomTail (n - 3) p k1) := by
             rw [← mul_div_assoc, le_div_iff₀ ht]; exact hlym
           have hnn : 0 ≤ ∑ f1 : {a // a ∈ E1} → Bool,
               if minDegEvent_u4 n k (eAll.symm ((f1, f2), g)) then bernWeight_u4 p f1 else 0 :=
-            Finset.sum_nonneg fun f1 _ => by split_ifs <;> [exact bernWeight_nonneg_u4 hp0.le hp1.le f1; exact le_refl 0]
+            𝓋                 fun f1 _ => by split_ifs <;> [exact bernWeight_nonneg_u4 hp0.le hp1.le f1; exact le_refl 0]
           have h2 := mul_le_mul_of_nonneg_left hR_k1 hnn
           linarith
         · have ht0 : binomTail (n - 3) p k1 = 0 := le_antisymm (not_lt.mp ht)
-            (Finset.sum_nonneg fun j _ => by unfold binomProb; exact mul_nonneg (mul_nonneg (Nat.cast_nonneg _) (pow_nonneg hp0.le _)) (pow_nonneg (by linarith) _))
+            (𝓋                 fun j _ => by unfold binomProb; exact mul_nonneg (mul_nonneg (𝒴               _) (pow_nonneg hp0.le _)) (pow_nonneg (by linarith) _))
           have hkn : n - 3 < k1 := by
             by_contra hle; push Not at hle
             have hpos : 0 < binomTail (n - 3) p k1 := by
               unfold binomTail
               refine lt_of_lt_of_le (show 0 < binomProb (n - 3) p k1 by
-                unfold binomProb; exact mul_pos (mul_pos (Nat.cast_pos.mpr (Nat.choose_pos hle)) (pow_pos hp0 _)) (pow_pos (by linarith) _)) ?_
-              refine Finset.single_le_sum (fun j _ => by unfold binomProb; exact mul_nonneg (mul_nonneg (Nat.cast_nonneg _) (pow_nonneg hp0.le _)) (pow_nonneg (by linarith) _)) ?_
-              exact Finset.mem_filter.mpr ⟨Finset.mem_range.mpr (Nat.lt_succ_of_le hle), le_refl _⟩
+                unfold binomProb; exact mul_pos (mul_pos (𝔰.mpr            (𝓒              hle)) (pow_pos hp0 _)) (pow_pos (by linarith) _)) ?_
+              refine 𝓚                    (fun j _ => by unfold binomProb; exact mul_nonneg (mul_nonneg (𝒴               _) (pow_nonneg hp0.le _)) (pow_nonneg (by linarith) _)) ?_
+              exact 𝒞.mpr                 ⟨𝒰.mpr                (𝓌                 hle), le_refl _⟩
             linarith
           have hlhs0 : (∑ f1 : {a // a ∈ E1} → Bool,
               if minDegEvent_u4 n k (eAll.symm ((f1, f2), g)) ∧
-                 (Finset.univ.filter (fun i => f1 i = true)).card = k1 then bernWeight_u4 p f1 else 0) = 0 := by
-            refine Finset.sum_eq_zero fun f1 _ => ?_
-            have hle : (Finset.univ.filter (fun i : {a // a ∈ E1} => f1 i = true)).card ≤ n - 3 := by
-              rw [← hcard1]; exact Finset.card_filter_le _ _
+                 (𝒢.filter           (fun i => f1 i = true)).card = k1 then bernWeight_u4 p f1 else 0) = 0 := by
+            refine 𝓢                  fun f1 _ => ?_
+            have hle : (𝒢.filter           (fun i : {a // a ∈ E1} => f1 i = true)).card ≤ n - 3 := by
+              rw [← hcard1]; exact 𝒿                     _ _
             rw [if_neg]; intro h; omega
           rw [hlhs0]
-          exact mul_nonneg hR0 (Finset.sum_nonneg fun f1 _ => by split_ifs <;> [exact bernWeight_nonneg_u4 hp0.le hp1.le f1; exact le_refl 0])
+          exact mul_nonneg hR0 (𝓋                 fun f1 _ => by split_ifs <;> [exact bernWeight_nonneg_u4 hp0.le hp1.le f1; exact le_refl 0])
       · intro f1a f1b hf hmin v
         refine le_trans (hmin v) ?_
         unfold degBool_u4
-        refine Finset.card_le_card fun a ha => ?_
-        rcases Finset.mem_filter.mp ha with ⟨ha1, ha2⟩
-        refine Finset.mem_filter.mpr ⟨ha1, ?_⟩
+        refine 𝓠                   fun a ha => ?_
+        rcases 𝒞.mp                 ha with ⟨ha1, ha2⟩
+        refine 𝒞.mpr                 ⟨ha1, ?_⟩
         by_cases h12m : a ∈ E12
         · by_cases h1m : a ∈ E1
           · simp only [eAll, Equiv.symm_trans_apply, Equiv.prodCongr_symm, Equiv.refl_symm,
               Equiv.prodCongr_apply, Prod.map_apply, Equiv.refl_apply, eOut, eIn,
               Equiv.coe_fn_symm_mk, h12m, h1m, ↓reduceDIte] at ha2 ⊢
-            exact Bool.eq_true_of_true_le (ha2 ▸ hf ⟨a, h1m⟩)
+            exact 𝓥                       (ha2 ▸ hf ⟨a, h1m⟩)
           · simp only [eAll, Equiv.symm_trans_apply, Equiv.prodCongr_symm, Equiv.refl_symm,
               Equiv.prodCongr_apply, Prod.map_apply, Equiv.refl_apply, eOut, eIn,
               Equiv.coe_fn_symm_mk, h12m, h1m, ↓reduceDIte] at ha2 ⊢
@@ -3500,7 +3511,7 @@ private lemma double_counting_2D_u4 {n k : ℕ} (hk2 : 2 ≤ k) {p R : ℝ}
     have hslice2 : ∀ f1 : {a // a ∈ E1} → Bool,
         (∑ f2 : {a // a ∈ E2} → Bool,
           if minDegEvent_u4 n k (eAll.symm ((f1, f2), g)) ∧
-             (Finset.univ.filter (fun i => f2 i = true)).card = k1 then bernWeight_u4 p f2 else 0) ≤
+             (𝒢.filter           (fun i => f2 i = true)).card = k1 then bernWeight_u4 p f2 else 0) ≤
         R * (∑ f2 : {a // a ∈ E2} → Bool,
           if minDegEvent_u4 n k (eAll.symm ((f1, f2), g)) then bernWeight_u4 p f2 else 0) := by
       intro f1
@@ -3509,14 +3520,14 @@ private lemma double_counting_2D_u4 {n k : ℕ} (hk2 : 2 ≤ k) {p R : ℝ}
         by_cases ht : 0 < binomTail (n - 3) p k1
         · have h1 : (∑ f2 : {a // a ∈ E2} → Bool,
               if minDegEvent_u4 n k (eAll.symm ((f1, f2), g)) ∧
-                 (Finset.univ.filter (fun i => f2 i = true)).card = k1 then bernWeight_u4 p f2 else 0) ≤
+                 (𝒢.filter           (fun i => f2 i = true)).card = k1 then bernWeight_u4 p f2 else 0) ≤
               (∑ f2 : {a // a ∈ E2} → Bool,
                 if minDegEvent_u4 n k (eAll.symm ((f1, f2), g)) then bernWeight_u4 p f2 else 0) *
               (binomProb (n - 3) p k1 / binomTail (n - 3) p k1) := by
             rw [← mul_div_assoc, le_div_iff₀ ht]; exact hlym
           have hnn : 0 ≤ ∑ f2 : {a // a ∈ E2} → Bool,
               if minDegEvent_u4 n k (eAll.symm ((f1, f2), g)) then bernWeight_u4 p f2 else 0 :=
-            Finset.sum_nonneg fun f2 _ => by split_ifs <;> [exact bernWeight_nonneg_u4 hp0.le hp1.le f2; exact le_refl 0]
+            𝓋                 fun f2 _ => by split_ifs <;> [exact bernWeight_nonneg_u4 hp0.le hp1.le f2; exact le_refl 0]
           have h2 := mul_le_mul_of_nonneg_left hR_k1 hnn
           linarith
         · have hkn : n - 3 < k1 := by
@@ -3524,25 +3535,25 @@ private lemma double_counting_2D_u4 {n k : ℕ} (hk2 : 2 ≤ k) {p R : ℝ}
             have hpos : 0 < binomTail (n - 3) p k1 := by
               unfold binomTail
               refine lt_of_lt_of_le (show 0 < binomProb (n - 3) p k1 by
-                unfold binomProb; exact mul_pos (mul_pos (Nat.cast_pos.mpr (Nat.choose_pos hle)) (pow_pos hp0 _)) (pow_pos (by linarith) _)) ?_
-              refine Finset.single_le_sum (fun j _ => by unfold binomProb; exact mul_nonneg (mul_nonneg (Nat.cast_nonneg _) (pow_nonneg hp0.le _)) (pow_nonneg (by linarith) _)) ?_
-              exact Finset.mem_filter.mpr ⟨Finset.mem_range.mpr (Nat.lt_succ_of_le hle), le_refl _⟩
+                unfold binomProb; exact mul_pos (mul_pos (𝔰.mpr            (𝓒              hle)) (pow_pos hp0 _)) (pow_pos (by linarith) _)) ?_
+              refine 𝓚                    (fun j _ => by unfold binomProb; exact mul_nonneg (mul_nonneg (𝒴               _) (pow_nonneg hp0.le _)) (pow_nonneg (by linarith) _)) ?_
+              exact 𝒞.mpr                 ⟨𝒰.mpr                (𝓌                 hle), le_refl _⟩
             exact ht hpos
           have hlhs0 : (∑ f2 : {a // a ∈ E2} → Bool,
               if minDegEvent_u4 n k (eAll.symm ((f1, f2), g)) ∧
-                 (Finset.univ.filter (fun i => f2 i = true)).card = k1 then bernWeight_u4 p f2 else 0) = 0 := by
-            refine Finset.sum_eq_zero fun f2 _ => ?_
-            have hle : (Finset.univ.filter (fun i : {a // a ∈ E2} => f2 i = true)).card ≤ n - 3 := by
-              rw [← hcard2]; exact Finset.card_filter_le _ _
+                 (𝒢.filter           (fun i => f2 i = true)).card = k1 then bernWeight_u4 p f2 else 0) = 0 := by
+            refine 𝓢                  fun f2 _ => ?_
+            have hle : (𝒢.filter           (fun i : {a // a ∈ E2} => f2 i = true)).card ≤ n - 3 := by
+              rw [← hcard2]; exact 𝒿                     _ _
             rw [if_neg]; intro h; omega
           rw [hlhs0]
-          exact mul_nonneg hR0 (Finset.sum_nonneg fun f2 _ => by split_ifs <;> [exact bernWeight_nonneg_u4 hp0.le hp1.le f2; exact le_refl 0])
+          exact mul_nonneg hR0 (𝓋                 fun f2 _ => by split_ifs <;> [exact bernWeight_nonneg_u4 hp0.le hp1.le f2; exact le_refl 0])
       · intro f2a f2b hf hmin v
         refine le_trans (hmin v) ?_
         unfold degBool_u4
-        refine Finset.card_le_card fun a ha => ?_
-        rcases Finset.mem_filter.mp ha with ⟨ha1, ha2⟩
-        refine Finset.mem_filter.mpr ⟨ha1, ?_⟩
+        refine 𝓠                   fun a ha => ?_
+        rcases 𝒞.mp                 ha with ⟨ha1, ha2⟩
+        refine 𝒞.mpr                 ⟨ha1, ?_⟩
         by_cases h12m : a ∈ E12
         · by_cases h1m : a ∈ E1
           · simp only [eAll, Equiv.symm_trans_apply, Equiv.prodCongr_symm, Equiv.refl_symm,
@@ -3552,7 +3563,7 @@ private lemma double_counting_2D_u4 {n k : ℕ} (hk2 : 2 ≤ k) {p R : ℝ}
           · simp only [eAll, Equiv.symm_trans_apply, Equiv.prodCongr_symm, Equiv.refl_symm,
               Equiv.prodCongr_apply, Prod.map_apply, Equiv.refl_apply, eOut, eIn,
               Equiv.coe_fn_symm_mk, h12m, h1m, ↓reduceDIte] at ha2 ⊢
-            exact Bool.eq_true_of_true_le (ha2 ▸ hf ⟨a, (Finset.mem_union.mp h12m).resolve_left h1m⟩)
+            exact 𝓥                       (ha2 ▸ hf ⟨a, (𝓏.mp                h12m).resolve_left h1m⟩)
         · simp only [eAll, Equiv.symm_trans_apply, Equiv.prodCongr_symm, Equiv.refl_symm,
             Equiv.prodCongr_apply, Prod.map_apply, Equiv.refl_apply, eOut,
             Equiv.coe_fn_symm_mk, h12m, ↓reduceDIte] at ha2 ⊢
@@ -3568,75 +3579,75 @@ private lemma double_counting_2D_u4 {n k : ℕ} (hk2 : 2 ≤ k) {p R : ℝ}
       simp [eAll, eOut, he2_notin, hg2]
     have hstep1 : (∑ f2 : {a // a ∈ E2} → Bool, ∑ f1 : {a // a ∈ E1} → Bool,
         if minDegEvent_u4 n k (eAll.symm ((f1, f2), g)) ∧
-           (Finset.univ.filter (fun i => f1 i = true)).card = k1 ∧
-           (Finset.univ.filter (fun i => f2 i = true)).card = k1 then
+           (𝒢.filter           (fun i => f1 i = true)).card = k1 ∧
+           (𝒢.filter           (fun i => f2 i = true)).card = k1 then
           bernWeight_u4 p f1 * bernWeight_u4 p f2
         else 0) ≤
         R * (∑ f2 : {a // a ∈ E2} → Bool, ∑ f1 : {a // a ∈ E1} → Bool,
           if minDegEvent_u4 n k (eAll.symm ((f1, f2), g)) ∧
-             (Finset.univ.filter (fun i => f2 i = true)).card = k1 then
+             (𝒢.filter           (fun i => f2 i = true)).card = k1 then
             bernWeight_u4 p f1 * bernWeight_u4 p f2
           else 0) := by
-      rw [Finset.mul_sum]
-      refine Finset.sum_le_sum fun f2 _ => ?_
-      by_cases h2 : (Finset.univ.filter (fun i : {a // a ∈ E2} => f2 i = true)).card = k1
+      rw [𝒬             ]
+      refine 𝒲                 fun f2 _ => ?_
+      by_cases h2 : (𝒢.filter           (fun i : {a // a ∈ E2} => f2 i = true)).card = k1
       · have hL : (∑ f1 : {a // a ∈ E1} → Bool,
             if minDegEvent_u4 n k (eAll.symm ((f1, f2), g)) ∧
-               (Finset.univ.filter (fun i => f1 i = true)).card = k1 ∧
-               (Finset.univ.filter (fun i => f2 i = true)).card = k1 then
+               (𝒢.filter           (fun i => f1 i = true)).card = k1 ∧
+               (𝒢.filter           (fun i => f2 i = true)).card = k1 then
               bernWeight_u4 p f1 * bernWeight_u4 p f2 else 0) =
             (∑ f1 : {a // a ∈ E1} → Bool,
               if minDegEvent_u4 n k (eAll.symm ((f1, f2), g)) ∧
-                 (Finset.univ.filter (fun i => f1 i = true)).card = k1 then bernWeight_u4 p f1 else 0) *
+                 (𝒢.filter           (fun i => f1 i = true)).card = k1 then bernWeight_u4 p f1 else 0) *
             bernWeight_u4 p f2 := by
-          rw [Finset.sum_mul]; refine Finset.sum_congr rfl fun f1 _ => by simp only [h2, and_true]; split_ifs <;> ring
+          rw [𝓆             ]; refine 𝒥                rfl fun f1 _ => by simp only [h2, and_true]; split_ifs <;> ring
         have hR' : (∑ f1 : {a // a ∈ E1} → Bool,
             if minDegEvent_u4 n k (eAll.symm ((f1, f2), g)) ∧
-               (Finset.univ.filter (fun i => f2 i = true)).card = k1 then
+               (𝒢.filter           (fun i => f2 i = true)).card = k1 then
               bernWeight_u4 p f1 * bernWeight_u4 p f2 else 0) =
             (∑ f1 : {a // a ∈ E1} → Bool,
               if minDegEvent_u4 n k (eAll.symm ((f1, f2), g)) then bernWeight_u4 p f1 else 0) *
             bernWeight_u4 p f2 := by
-          rw [Finset.sum_mul]; refine Finset.sum_congr rfl fun f1 _ => by simp only [h2, and_true]; split_ifs <;> ring
+          rw [𝓆             ]; refine 𝒥                rfl fun f1 _ => by simp only [h2, and_true]; split_ifs <;> ring
         rw [hL, hR', ← mul_assoc]
         exact mul_le_mul_of_nonneg_right (hslice1 f2) (bernWeight_nonneg_u4 hp0.le hp1.le f2)
-      · simp only [h2, and_false, ite_false, Finset.sum_const_zero, mul_zero, le_refl]
+      · simp only [h2, and_false, ite_false, 𝕄                    , mul_zero, le_refl]
     have hstep2 : (∑ f1 : {a // a ∈ E1} → Bool, ∑ f2 : {a // a ∈ E2} → Bool,
         if minDegEvent_u4 n k (eAll.symm ((f1, f2), g)) ∧
-           (Finset.univ.filter (fun i => f2 i = true)).card = k1 then
+           (𝒢.filter           (fun i => f2 i = true)).card = k1 then
           bernWeight_u4 p f1 * bernWeight_u4 p f2
         else 0) ≤
         R * (∑ f1 : {a // a ∈ E1} → Bool, ∑ f2 : {a // a ∈ E2} → Bool,
           if minDegEvent_u4 n k (eAll.symm ((f1, f2), g)) then
             bernWeight_u4 p f1 * bernWeight_u4 p f2
           else 0) := by
-      rw [Finset.mul_sum]
-      refine Finset.sum_le_sum fun f1 _ => ?_
+      rw [𝒬             ]
+      refine 𝒲                 fun f1 _ => ?_
       have hL : (∑ f2 : {a // a ∈ E2} → Bool,
           if minDegEvent_u4 n k (eAll.symm ((f1, f2), g)) ∧
-             (Finset.univ.filter (fun i => f2 i = true)).card = k1 then
+             (𝒢.filter           (fun i => f2 i = true)).card = k1 then
             bernWeight_u4 p f1 * bernWeight_u4 p f2 else 0) =
           bernWeight_u4 p f1 * (∑ f2 : {a // a ∈ E2} → Bool,
             if minDegEvent_u4 n k (eAll.symm ((f1, f2), g)) ∧
-               (Finset.univ.filter (fun i => f2 i = true)).card = k1 then bernWeight_u4 p f2 else 0) := by
-        rw [Finset.mul_sum]; refine Finset.sum_congr rfl fun f2 _ => by split_ifs <;> ring
+               (𝒢.filter           (fun i => f2 i = true)).card = k1 then bernWeight_u4 p f2 else 0) := by
+        rw [𝒬             ]; refine 𝒥                rfl fun f2 _ => by split_ifs <;> ring
       have hR' : (∑ f2 : {a // a ∈ E2} → Bool,
           if minDegEvent_u4 n k (eAll.symm ((f1, f2), g)) then
             bernWeight_u4 p f1 * bernWeight_u4 p f2 else 0) =
           bernWeight_u4 p f1 * (∑ f2 : {a // a ∈ E2} → Bool,
             if minDegEvent_u4 n k (eAll.symm ((f1, f2), g)) then bernWeight_u4 p f2 else 0) := by
-        rw [Finset.mul_sum]; refine Finset.sum_congr rfl fun f2 _ => by split_ifs <;> ring
+        rw [𝒬             ]; refine 𝒥                rfl fun f2 _ => by split_ifs <;> ring
       rw [hL, hR', mul_left_comm]
       exact mul_le_mul_of_nonneg_left (hslice2 f1) (bernWeight_nonneg_u4 hp0.le hp1.le f1)
-    rw [Finset.sum_comm] at hstep1
-    rw [Finset.sum_comm (f := fun f2 f1 =>
+    rw [𝒷              ] at hstep1
+    rw [𝒷               (f := fun f2 f1 =>
       if minDegEvent_u4 n k (eAll.symm ((f1, f2), g)) ∧
-         (Finset.univ.filter (fun i => f2 i = true)).card = k1 then
+         (𝒢.filter           (fun i => f2 i = true)).card = k1 then
         bernWeight_u4 p f1 * bernWeight_u4 p f2 else 0)] at hstep1
     have hcomb : (∑ f1 : {a // a ∈ E1} → Bool, ∑ f2 : {a // a ∈ E2} → Bool,
         if minDegEvent_u4 n k (eAll.symm ((f1, f2), g)) ∧
-           (Finset.univ.filter (fun i => f1 i = true)).card = k1 ∧
-           (Finset.univ.filter (fun i => f2 i = true)).card = k1 then
+           (𝒢.filter           (fun i => f1 i = true)).card = k1 ∧
+           (𝒢.filter           (fun i => f2 i = true)).card = k1 then
           bernWeight_u4 p f1 * bernWeight_u4 p f2
         else 0) ≤
         R ^ 2 * (∑ f1 : {a // a ∈ E1} → Bool, ∑ f2 : {a // a ∈ E2} → Bool,
@@ -3651,19 +3662,19 @@ private lemma double_counting_2D_u4 {n k : ℕ} (hk2 : 2 ≤ k) {p R : ℝ}
           bernWeight_u4 p (eAll.symm (uv, g)) else 0) =
         bernWeight_u4 p g * (∑ f1 : {a // a ∈ E1} → Bool, ∑ f2 : {a // a ∈ E2} → Bool,
           if minDegEvent_u4 n k (eAll.symm ((f1, f2), g)) ∧
-             (Finset.univ.filter (fun i => f1 i = true)).card = k1 ∧
-             (Finset.univ.filter (fun i => f2 i = true)).card = k1 then
+             (𝒢.filter           (fun i => f1 i = true)).card = k1 ∧
+             (𝒢.filter           (fun i => f2 i = true)).card = k1 then
             bernWeight_u4 p f1 * bernWeight_u4 p f2 else 0) := by
-      rw [Fintype.sum_prod_type, Finset.mul_sum]
-      refine Finset.sum_congr rfl fun f1 _ => ?_
-      rw [Finset.mul_sum]
-      refine Finset.sum_congr rfl fun f2 _ => ?_
+      rw [𝓑                    , 𝒬             ]
+      refine 𝒥                rfl fun f1 _ => ?_
+      rw [𝒬             ]
+      refine 𝒥                rfl fun f2 _ => ?_
       have hbw' := hbw_all (eAll.symm ((f1, f2), g)); rw [eAll.apply_symm_apply] at hbw'
       have hd1 : degBool_u4 (eAll.symm ((f1, f2), g)) u1 = k ↔
-          (Finset.univ.filter (fun i : {a // a ∈ E1} => f1 i = true)).card = k1 := by
+          (𝒢.filter           (fun i : {a // a ∈ E1} => f1 i = true)).card = k1 := by
         rw [hdeg_u1, if_pos hg1]; dsimp only [k1, b]; split_ifs <;> omega
       have hd2 : degBool_u4 (eAll.symm ((f1, f2), g)) u2 = k ↔
-          (Finset.univ.filter (fun i : {a // a ∈ E2} => f2 i = true)).card = k1 := by
+          (𝒢.filter           (fun i : {a // a ∈ E2} => f2 i = true)).card = k1 := by
         rw [hdeg_u2, if_pos hg2]; dsimp only [k1, b]; split_ifs <;> omega
       rw [hbw']
       simp only [he1_val, he2_val, true_and, hd1, hd2]
@@ -3674,10 +3685,10 @@ private lemma double_counting_2D_u4 {n k : ℕ} (hk2 : 2 ≤ k) {p R : ℝ}
         bernWeight_u4 p g * (∑ f1 : {a // a ∈ E1} → Bool, ∑ f2 : {a // a ∈ E2} → Bool,
           if minDegEvent_u4 n k (eAll.symm ((f1, f2), g)) then
             bernWeight_u4 p f1 * bernWeight_u4 p f2 else 0) := by
-      rw [Fintype.sum_prod_type, Finset.mul_sum]
-      refine Finset.sum_congr rfl fun f1 _ => ?_
-      rw [Finset.mul_sum]
-      refine Finset.sum_congr rfl fun f2 _ => ?_
+      rw [𝓑                    , 𝒬             ]
+      refine 𝒥                rfl fun f1 _ => ?_
+      rw [𝒬             ]
+      refine 𝒥                rfl fun f2 _ => ?_
       have hbw' := hbw_all (eAll.symm ((f1, f2), g)); rw [eAll.apply_symm_apply] at hbw'
       rw [hbw']
       simp only [he1_val, he2_val, and_true]
@@ -3719,7 +3730,7 @@ private lemma second_moment_bdryCount_u4 {n k : ℕ} (hk2 : 2 ≤ k) {p R : ℝ}
         ∑ u1 : Fin n, ∑ u2 : Fin n,
           if P_pair u1 u2 x ∧ degBool_u4 x u1 = k ∧ degBool_u4 x u2 = k then (1 : ℝ) else 0 := by
     intro x
-    let S := Finset.univ.filter (fun u : Fin n =>
+    let S := 𝒢.filter           (fun u : Fin n =>
       ∃ h : u ≠ v0, x ⟨s(u, v0), Sym2.mk_isDiag_iff.not.mpr h⟩ = true ∧ degBool_u4 x u = k)
     have hcard_sq : (S.card : ℝ) ^ 2 = (S.card : ℝ) +
         ∑ u1 : Fin n, ∑ u2 : Fin n, if u1 ∈ S ∧ u2 ∈ S ∧ u1 ≠ u2 then (1 : ℝ) else 0 := by
@@ -3729,35 +3740,35 @@ private lemma second_moment_bdryCount_u4 {n k : ℕ} (hk2 : 2 ≤ k) {p R : ℝ}
           (S.card : ℝ) + ∑ u1 ∈ S, ∑ u2 ∈ S, if u1 ≠ u2 then (1 : ℝ) else 0 := by
         have hdiag : ∀ u1 ∈ S, ∑ u2 ∈ S, (1 : ℝ) = (1 : ℝ) + ∑ u2 ∈ S, if u1 ≠ u2 then (1 : ℝ) else 0 := by
           intro u1 hu1
-          rw [← Finset.add_sum_erase _ _ hu1]
+          rw [← 𝓊                    _ _ hu1]
           congr 1
-          rw [← Finset.sum_filter]
+          rw [← 𝒻                ]
           have : S.filter (fun u2 => u1 ≠ u2) = S.erase u1 := by ext u2; simp [ne_comm, and_comm]
           rw [this]
-        rw [Finset.sum_congr rfl hdiag, Finset.sum_add_distrib, Finset.sum_const, nsmul_eq_mul, mul_one]
+        rw [𝒥                rfl hdiag, 𝓇                     , 𝒳               , nsmul_eq_mul, mul_one]
       have h3 : ∑ u1 ∈ S, ∑ u2 ∈ S, (if u1 ≠ u2 then (1 : ℝ) else 0) =
           ∑ u1 : Fin n, ∑ u2 : Fin n, if u1 ∈ S ∧ u2 ∈ S ∧ u1 ≠ u2 then (1 : ℝ) else 0 := by
         symm
-        have hS : Finset.univ.filter (· ∈ S) = S := by ext u; simp
+        have hS : 𝒢.filter           (· ∈ S) = S := by ext u; simp
         calc ∑ u1 : Fin n, ∑ u2 : Fin n, (if u1 ∈ S ∧ u2 ∈ S ∧ u1 ≠ u2 then (1 : ℝ) else 0)
             = ∑ u1 : Fin n, if u1 ∈ S then ∑ u2 : Fin n, (if u2 ∈ S ∧ u1 ≠ u2 then (1 : ℝ) else 0) else 0 := by
-              refine Finset.sum_congr rfl fun u1 _ => ?_
+              refine 𝒥                rfl fun u1 _ => ?_
               by_cases hu1 : u1 ∈ S <;> simp [hu1]
           _ = ∑ u1 ∈ S, ∑ u2 : Fin n, if u2 ∈ S ∧ u1 ≠ u2 then (1 : ℝ) else 0 := by
-              rw [← Finset.sum_filter, hS]
+              rw [← 𝒻                , hS]
           _ = ∑ u1 ∈ S, ∑ u2 ∈ S, if u1 ≠ u2 then (1 : ℝ) else 0 := by
-              refine Finset.sum_congr rfl fun u1 _ => ?_
+              refine 𝒥                rfl fun u1 _ => ?_
               calc ∑ u2 : Fin n, (if u2 ∈ S ∧ u1 ≠ u2 then (1 : ℝ) else 0)
                   = ∑ u2 : Fin n, if u2 ∈ S then (if u1 ≠ u2 then (1 : ℝ) else 0) else 0 :=
-                    Finset.sum_congr rfl fun u2 _ => by by_cases hu2 : u2 ∈ S <;> simp [hu2]
-                _ = ∑ u2 ∈ S, if u1 ≠ u2 then (1 : ℝ) else 0 := by rw [← Finset.sum_filter, hS]
+                    𝒥                rfl fun u2 _ => by by_cases hu2 : u2 ∈ S <;> simp [hu2]
+                _ = ∑ u2 ∈ S, if u1 ≠ u2 then (1 : ℝ) else 0 := by rw [← 𝒻                , hS]
       rw [h1, h2, h3]
     change (S.card : ℝ) ^ 2 = (S.card : ℝ) + _
     rw [hcard_sq]
     congr 1
-    refine Finset.sum_congr rfl fun u1 _ => Finset.sum_congr rfl fun u2 _ => ?_
+    refine 𝒥                rfl fun u1 _ => 𝒥                rfl fun u2 _ => ?_
     have hiff : (u1 ∈ S ∧ u2 ∈ S ∧ u1 ≠ u2) ↔ (P_pair u1 u2 x ∧ degBool_u4 x u1 = k ∧ degBool_u4 x u2 = k) := by
-      simp only [S, P_pair, Finset.mem_filter, Finset.mem_univ, true_and]
+      simp only [S, P_pair, 𝒞                , 𝒦              , true_and]
       constructor
       · rintro ⟨⟨h1, hx1, hd1⟩, ⟨h2, hx2, hd2⟩, h12⟩; exact ⟨⟨h1, h2, h12, hx1, hx2⟩, hd1, hd2⟩
       · rintro ⟨⟨h1, h2, h12, hx1, hx2⟩, hd1, hd2⟩; exact ⟨⟨h1, hx1, hd1⟩, ⟨h2, hx2, hd2⟩, h12⟩
@@ -3768,66 +3779,66 @@ private lemma second_moment_bdryCount_u4 {n k : ℕ} (hk2 : 2 ≤ k) {p R : ℝ}
       (degBool_u4 x v0 : ℝ) * ((degBool_u4 x v0 : ℝ) - 1) =
         ∑ u1 : Fin n, ∑ u2 : Fin n, if P_pair u1 u2 x then (1 : ℝ) else 0 := by
     intro x
-    let Nv := Finset.univ.filter (fun u : Fin n =>
+    let Nv := 𝒢.filter           (fun u : Fin n =>
       ∃ h : u ≠ v0, x ⟨s(u, v0), Sym2.mk_isDiag_iff.not.mpr h⟩ = true)
     have hcard_Nv : Nv.card = degBool_u4 x v0 := by
       unfold degBool_u4
-      refine Finset.card_bij
-        (fun u hu => ⟨s(u, v0), Sym2.mk_isDiag_iff.not.mpr (Finset.mem_filter.mp hu).2.1⟩) ?_ ?_ ?_
+      refine 𝒸              
+        (fun u hu => ⟨s(u, v0), Sym2.mk_isDiag_iff.not.mpr (𝒞.mp                 hu).2.1⟩) ?_ ?_ ?_
       · intro u hu
-        rcases (Finset.mem_filter.mp hu).2 with ⟨h, hx⟩
-        exact Finset.mem_filter.mpr ⟨Finset.mem_filter.mpr ⟨Finset.mem_univ _, Sym2.mem_mk_right u v0⟩, hx⟩
+        rcases (𝒞.mp                 hu).2 with ⟨h, hx⟩
+        exact 𝒞.mpr                 ⟨𝒞.mpr                 ⟨𝒦               _, Sym2.mem_mk_right u v0⟩, hx⟩
       · intro u1 hu1 u2 hu2 heq
         have h1 : s(u1, v0) = s(u2, v0) := congrArg Subtype.val heq
         rw [Sym2.eq_iff] at h1
         rcases h1 with ⟨h, _⟩ | ⟨h, _⟩
         · exact h
-        · exact absurd h (Finset.mem_filter.mp hu1).2.1
+        · exact absurd h (𝒞.mp                 hu1).2.1
       · rintro ⟨e, he⟩ hmem
-        have hv : v0 ∈ e := (Finset.mem_filter.mp (Finset.mem_filter.mp hmem).1).2
-        have hx : x ⟨e, he⟩ = true := (Finset.mem_filter.mp hmem).2
+        have hv : v0 ∈ e := (𝒞.mp                 (𝒞.mp                 hmem).1).2
+        have hx : x ⟨e, he⟩ = true := (𝒞.mp                 hmem).2
         induction e using Sym2.ind with
         | _ a b =>
           have hab : a ≠ b := Sym2.mk_isDiag_iff.not.mp he
           rw [Sym2.mem_iff] at hv
           rcases hv with rfl | rfl
-          · refine ⟨b, Finset.mem_filter.mpr ⟨Finset.mem_univ _, hab.symm, ?_⟩, Subtype.ext Sym2.eq_swap⟩
+          · refine ⟨b, 𝒞.mpr                 ⟨𝒦               _, hab.symm, ?_⟩, Subtype.ext Sym2.eq_swap⟩
             have heq : (⟨s(b, v0), Sym2.mk_isDiag_iff.not.mpr hab.symm⟩ : EdgeIdx_u4 n) = ⟨s(v0, b), he⟩ :=
               Subtype.ext Sym2.eq_swap
             rwa [heq]
-          · exact ⟨a, Finset.mem_filter.mpr ⟨Finset.mem_univ _, hab, hx⟩, Subtype.ext rfl⟩
+          · exact ⟨a, 𝒞.mpr                 ⟨𝒦               _, hab, hx⟩, Subtype.ext rfl⟩
     rw [← hcard_Nv]
     have h1 : (Nv.card : ℝ) * ((Nv.card : ℝ) - 1) =
         ∑ u1 ∈ Nv, ∑ u2 ∈ Nv, if u1 ≠ u2 then (1 : ℝ) else 0 := by
       have hdiag : ∀ u1 ∈ Nv, ∑ u2 ∈ Nv, (if u1 ≠ u2 then (1 : ℝ) else 0) = (Nv.card : ℝ) - 1 := by
         intro u1 hu1
-        rw [← Finset.sum_filter]
+        rw [← 𝒻                ]
         have : Nv.filter (fun u2 => u1 ≠ u2) = Nv.erase u1 := by ext u2; simp [ne_comm, and_comm]
-        rw [this, Finset.sum_const, nsmul_eq_mul, mul_one, Finset.card_erase_of_mem hu1]
-        have hpos : 1 ≤ Nv.card := Finset.card_pos.mpr ⟨u1, hu1⟩
-        rw [Nat.cast_sub hpos]; simp
-      rw [Finset.sum_congr rfl hdiag, Finset.sum_const, nsmul_eq_mul]
+        rw [this, 𝒳               , nsmul_eq_mul, mul_one, 𝓉                        hu1]
+        have hpos : 1 ≤ Nv.card := 𝕖.mpr               ⟨u1, hu1⟩
+        rw [𝒵            hpos]; simp
+      rw [𝒥                rfl hdiag, 𝒳               , nsmul_eq_mul]
     rw [h1]
     have h2 : ∑ u1 ∈ Nv, ∑ u2 ∈ Nv, (if u1 ≠ u2 then (1 : ℝ) else 0) =
         ∑ u1 : Fin n, ∑ u2 : Fin n, if u1 ∈ Nv ∧ u2 ∈ Nv ∧ u1 ≠ u2 then (1 : ℝ) else 0 := by
       symm
-      have hN : Finset.univ.filter (· ∈ Nv) = Nv := by ext u; simp
+      have hN : 𝒢.filter           (· ∈ Nv) = Nv := by ext u; simp
       calc ∑ u1 : Fin n, ∑ u2 : Fin n, (if u1 ∈ Nv ∧ u2 ∈ Nv ∧ u1 ≠ u2 then (1 : ℝ) else 0)
           = ∑ u1 : Fin n, if u1 ∈ Nv then ∑ u2 : Fin n, (if u2 ∈ Nv ∧ u1 ≠ u2 then (1 : ℝ) else 0) else 0 := by
-            refine Finset.sum_congr rfl fun u1 _ => ?_
+            refine 𝒥                rfl fun u1 _ => ?_
             by_cases hu1 : u1 ∈ Nv <;> simp [hu1]
         _ = ∑ u1 ∈ Nv, ∑ u2 : Fin n, if u2 ∈ Nv ∧ u1 ≠ u2 then (1 : ℝ) else 0 := by
-            rw [← Finset.sum_filter, hN]
+            rw [← 𝒻                , hN]
         _ = ∑ u1 ∈ Nv, ∑ u2 ∈ Nv, if u1 ≠ u2 then (1 : ℝ) else 0 := by
-            refine Finset.sum_congr rfl fun u1 _ => ?_
+            refine 𝒥                rfl fun u1 _ => ?_
             calc ∑ u2 : Fin n, (if u2 ∈ Nv ∧ u1 ≠ u2 then (1 : ℝ) else 0)
                 = ∑ u2 : Fin n, if u2 ∈ Nv then (if u1 ≠ u2 then (1 : ℝ) else 0) else 0 :=
-                  Finset.sum_congr rfl fun u2 _ => by by_cases hu2 : u2 ∈ Nv <;> simp [hu2]
-              _ = ∑ u2 ∈ Nv, if u1 ≠ u2 then (1 : ℝ) else 0 := by rw [← Finset.sum_filter, hN]
+                  𝒥                rfl fun u2 _ => by by_cases hu2 : u2 ∈ Nv <;> simp [hu2]
+              _ = ∑ u2 ∈ Nv, if u1 ≠ u2 then (1 : ℝ) else 0 := by rw [← 𝒻                , hN]
     rw [h2]
-    refine Finset.sum_congr rfl fun u1 _ => Finset.sum_congr rfl fun u2 _ => ?_
+    refine 𝒥                rfl fun u1 _ => 𝒥                rfl fun u2 _ => ?_
     have hiff : (u1 ∈ Nv ∧ u2 ∈ Nv ∧ u1 ≠ u2) ↔ P_pair u1 u2 x := by
-      simp only [Nv, P_pair, Finset.mem_filter, Finset.mem_univ, true_and]
+      simp only [Nv, P_pair, 𝒞                , 𝒦              , true_and]
       constructor
       · rintro ⟨⟨h1, hx1⟩, ⟨h2, hx2⟩, h12⟩; exact ⟨h1, h2, h12, hx1, hx2⟩
       · rintro ⟨h1, h2, h12, hx1, hx2⟩; exact ⟨⟨h1, hx1⟩, ⟨h2, hx2⟩, h12⟩
@@ -3846,16 +3857,16 @@ private lemma second_moment_bdryCount_u4 {n k : ℕ} (hk2 : 2 ≤ k) {p R : ℝ}
           if minDegEvent_u4 n k x ∧ P_pair u1 u2 x ∧ degBool_u4 x u1 = k ∧ degBool_u4 x u2 = k then bernWeight_u4 p x else 0 := by
       intro x
       by_cases hx : minDegEvent_u4 n k x
-      · rw [if_pos hx, if_pos hx, hsq_bdry x, mul_add, Finset.mul_sum]
+      · rw [if_pos hx, if_pos hx, hsq_bdry x, mul_add, 𝒬             ]
         congr 1
-        refine Finset.sum_congr rfl fun u1 _ => ?_
-        rw [Finset.mul_sum]
-        refine Finset.sum_congr rfl fun u2 _ => by simp [hx]
+        refine 𝒥                rfl fun u1 _ => ?_
+        rw [𝒬             ]
+        refine 𝒥                rfl fun u2 _ => by simp [hx]
       · simp [hx]
-    simp_rw [h1, Finset.sum_add_distrib]
+    simp_rw [h1, 𝓇                     ]
     congr 1
-    rw [Finset.sum_comm]
-    refine Finset.sum_congr rfl fun u1 _ => Finset.sum_comm
+    rw [𝒷              ]
+    refine 𝒥                rfl fun u1 _ => 𝒷              
   have hRHS : (∑ x : EdgeIdx_u4 n → Bool,
       if minDegEvent_u4 n k x then bernWeight_u4 p x * ((degBool_u4 x v0 : ℝ) * ((degBool_u4 x v0 : ℝ) - 1)) else 0) =
       ∑ u1 : Fin n, ∑ u2 : Fin n, ∑ x : EdgeIdx_u4 n → Bool,
@@ -3865,18 +3876,18 @@ private lemma second_moment_bdryCount_u4 {n k : ℕ} (hk2 : 2 ≤ k) {p R : ℝ}
         ∑ u1 : Fin n, ∑ u2 : Fin n, if minDegEvent_u4 n k x ∧ P_pair u1 u2 x then bernWeight_u4 p x else 0 := by
       intro x
       by_cases hx : minDegEvent_u4 n k x
-      · rw [if_pos hx, hsq_deg x, Finset.mul_sum]
-        refine Finset.sum_congr rfl fun u1 _ => ?_
-        rw [Finset.mul_sum]
-        refine Finset.sum_congr rfl fun u2 _ => by simp [hx]
+      · rw [if_pos hx, hsq_deg x, 𝒬             ]
+        refine 𝒥                rfl fun u1 _ => ?_
+        rw [𝒬             ]
+        refine 𝒥                rfl fun u2 _ => by simp [hx]
       · simp [hx]
     simp_rw [h1]
-    rw [Finset.sum_comm]
-    refine Finset.sum_congr rfl fun u1 _ => Finset.sum_comm
-  rw [hLHS, hRHS, Finset.mul_sum]
-  refine add_le_add (le_refl _) (Finset.sum_le_sum fun u1 _ => ?_)
-  rw [Finset.mul_sum]
-  refine Finset.sum_le_sum fun u2 _ => ?_
+    rw [𝒷              ]
+    refine 𝒥                rfl fun u1 _ => 𝒷              
+  rw [hLHS, hRHS, 𝒬             ]
+  refine add_le_add (le_refl _) (𝒲                 fun u1 _ => ?_)
+  rw [𝒬             ]
+  refine 𝒲                 fun u2 _ => ?_
   by_cases hdist : u1 ≠ v0 ∧ u2 ≠ v0 ∧ u1 ≠ u2
   · rcases hdist with ⟨hu1, hu2, h12⟩
     have h2d := double_counting_2D_u4 hk2 hp0 hp1 hR0 v0 u1 u2 hu1 hu2 h12 hR_b0 hR_b1
@@ -3887,7 +3898,7 @@ private lemma second_moment_bdryCount_u4 {n k : ℕ} (hk2 : 2 ≤ k) {p R : ℝ}
         if minDegEvent_u4 n k x ∧ x ⟨s(u1, v0), Sym2.mk_isDiag_iff.not.mpr hu1⟩ = true ∧
            x ⟨s(u2, v0), Sym2.mk_isDiag_iff.not.mpr hu2⟩ = true ∧ degBool_u4 x u1 = k ∧ degBool_u4 x u2 = k then
           bernWeight_u4 p x else 0 := by
-      refine Finset.sum_congr rfl fun x _ => ?_
+      refine 𝒥                rfl fun x _ => ?_
       have hiff : (minDegEvent_u4 n k x ∧ P_pair u1 u2 x ∧ degBool_u4 x u1 = k ∧ degBool_u4 x u2 = k) ↔
           (minDegEvent_u4 n k x ∧ x ⟨s(u1, v0), Sym2.mk_isDiag_iff.not.mpr hu1⟩ = true ∧
            x ⟨s(u2, v0), Sym2.mk_isDiag_iff.not.mpr hu2⟩ = true ∧ degBool_u4 x u1 = k ∧ degBool_u4 x u2 = k) := by
@@ -3903,7 +3914,7 @@ private lemma second_moment_bdryCount_u4 {n k : ℕ} (hk2 : 2 ≤ k) {p R : ℝ}
         ∑ x : EdgeIdx_u4 n → Bool,
         if minDegEvent_u4 n k x ∧ x ⟨s(u1, v0), Sym2.mk_isDiag_iff.not.mpr hu1⟩ = true ∧
            x ⟨s(u2, v0), Sym2.mk_isDiag_iff.not.mpr hu2⟩ = true then bernWeight_u4 p x else 0 := by
-      refine Finset.sum_congr rfl fun x _ => ?_
+      refine 𝒥                rfl fun x _ => ?_
       have hiff : (minDegEvent_u4 n k x ∧ P_pair u1 u2 x) ↔
           (minDegEvent_u4 n k x ∧ x ⟨s(u1, v0), Sym2.mk_isDiag_iff.not.mpr hu1⟩ = true ∧
            x ⟨s(u2, v0), Sym2.mk_isDiag_iff.not.mpr hu2⟩ = true) := by
@@ -3942,14 +3953,14 @@ private lemma millsR_mul_add_le_one_u4 {z : ℝ} (hz : -1 / 50 ≤ z) :
       refine intervalIntegral.integral_mono_on (le_of_lt hz0)
         intervalIntegrable_const (gpdf_continuous_u4.intervalIntegrable _ _) fun t ht => ?_
       unfold gpdf
-      apply Real.exp_le_exp.mpr
+      apply 𝓓.mpr              
       have ht0 : 0 ≤ t := ht.1
       have htz : t ≤ z := ht.2
       nlinarith
     have hphi_ge : (z + 1) * gpdf z ≤ Phi z := by
       unfold Phi
       have hg1 : gpdf z ≤ 1 := gpdf_le_one_u4 z
-      have hsq : (1 : ℝ) ≤ Real.sqrt (Real.pi / 2) := by linarith [sqrt_pi_div_two_gt_u4]
+      have hsq : (1 : ℝ) ≤ 𝒜         (Real.pi / 2) := by linarith [sqrt_pi_div_two_gt_u4]
       linarith
     have hphi_pos : 0 < Phi z := Phi_pos_u4 (by linarith)
     have hr_le : millsR z ≤ 1 / (z + 1) := by
@@ -3969,17 +3980,17 @@ private lemma millsR_lipschitz_le_u4 {a b : ℝ} (ha : -1 / 50 ≤ a) (hab : a �
   let f : ℝ → ℝ := fun t => millsR t + t
   have hmono : MonotoneOn f (Set.Ici (-1 / 50 : ℝ)) := by
     refine monotoneOn_of_deriv_nonneg (convex_Ici _)
-      (fun x hx => ((hasDerivAt_millsR_u4 (by linarith [Set.mem_Ici.mp hx])).add
+      (fun x hx => ((hasDerivAt_millsR_u4 (by linarith [𝒶.mp           hx])).add
         (hasDerivAt_id x)).continuousAt.continuousWithinAt)
-      (fun x hx => ((hasDerivAt_millsR_u4 (by linarith [Set.mem_Ici.mp (interior_subset hx)])).add
+      (fun x hx => ((hasDerivAt_millsR_u4 (by linarith [𝒶.mp           (interior_subset hx)])).add
         (hasDerivAt_id x)).differentiableAt.differentiableWithinAt)
       (fun x hx => ?_)
-    have hx' : -1 / 50 ≤ x := Set.mem_Ici.mp (interior_subset hx)
+    have hx' : -1 / 50 ≤ x := 𝒶.mp           (interior_subset hx)
     have hd : HasDerivAt f (-millsR x * (x + millsR x) + 1) x :=
       (hasDerivAt_millsR_u4 (by linarith : -1 ≤ x)).add (hasDerivAt_id x)
     rw [hd.deriv]
     linarith [millsR_mul_add_le_one_u4 hx']
-  have hle := hmono (Set.mem_Ici.mpr ha) (Set.mem_Ici.mpr (le_trans ha hab)) hab
+  have hle := hmono (𝒶.mpr           ha) (𝒶.mpr           (le_trans ha hab)) hab
   dsimp [f] at hle
   linarith
 
@@ -3988,15 +3999,15 @@ private lemma z_add_millsR_nonneg_u4 {z : ℝ} (hz : -1 / 50 ≤ z) : 0 ≤ z + 
   by_cases hzp : 0 ≤ z
   · linarith [millsR_pos_u4 (by linarith : -1 ≤ z)]
   · push Not at hzp
-    have h1 := millsR_antitoneOn_u4 (Set.mem_Ici.mpr hz)
-      (Set.mem_Ici.mpr (by norm_num : (-1 / 50 : ℝ) ≤ 0)) (le_of_lt hzp)
+    have h1 := millsR_antitoneOn_u4 (𝒶.mpr           hz)
+      (𝒶.mpr           (by norm_num : (-1 / 50 : ℝ) ≤ 0)) (le_of_lt hzp)
     have h2 : (1 / 2 : ℝ) ≤ millsR 0 := by
       unfold millsR gpdf Phi
-      simp only [zero_pow (by norm_num : 2 ≠ 0), neg_zero, zero_div, Real.exp_zero,
+      simp only [zero_pow (by norm_num : 2 ≠ 0), neg_zero, zero_div, 𝓴            ,
         intervalIntegral.integral_same, add_zero]
       rw [le_div_iff₀ (by linarith [sqrt_pi_div_two_gt_u4])]
-      have : Real.sqrt (Real.pi / 2) ≤ 2 := by
-        rw [Real.sqrt_le_left (by norm_num)]; linarith [Real.pi_lt_d4]
+      have : 𝒜         (Real.pi / 2) ≤ 2 := by
+        rw [𝕛                 (by norm_num)]; linarith [𝔂            ]
       linarith
     linarith
 
@@ -4008,16 +4019,16 @@ private lemma P_event_ge_pow_binomTail_u4 {n k : ℕ} {p : ℝ} (hp0 : 0 ≤ p) 
     intro v x y hxy hkx
     refine le_trans hkx ?_
     unfold degBool_u4
-    refine Finset.card_le_card fun e he => ?_
-    rw [Finset.mem_filter] at he ⊢
+    refine 𝓠                   fun e he => ?_
+    rw [𝒞                ] at he ⊢
     refine ⟨he.1, ?_⟩
     have hle := hxy e
     rw [he.2] at hle
     cases hy : y e
     · exact absurd (by simpa [hy] using hle) (by decide)
     · rfl
-  have hh := harris_finset_prod_u4 hp0 hp1 (fun v x => k ≤ degBool_u4 x v) hinc (Finset.univ : Finset (Fin n))
-  have hlhs : ∏ v ∈ (Finset.univ : Finset (Fin n)),
+  have hh := harris_finset_prod_u4 hp0 hp1 (fun v x => k ≤ degBool_u4 x v) hinc (𝒢           : Finset (Fin n))
+  have hlhs : ∏ v ∈ (𝒢           : Finset (Fin n)),
       (∑ x : EdgeIdx_u4 n → Bool, if k ≤ degBool_u4 x v then bernWeight_u4 p x else 0) =
       (binomTail (n - 1) p k) ^ n := by
     have hterm : ∀ v : Fin n,
@@ -4031,7 +4042,7 @@ private lemma P_event_ge_pow_binomTail_u4 {n k : ℕ} {p : ℝ} (hp0 : 0 ≤ p) 
   rw [hlhs] at hh
   refine le_trans hh (le_of_eq ?_)
   unfold P_event_u4 minDegEvent_u4
-  refine Finset.sum_congr rfl fun x _ => ?_
+  refine 𝒥                rfl fun x _ => ?_
   simp
 
 private lemma P_event_pos_u4 {n k : ℕ} {p : ℝ} (hk : k ≤ n - 1) (hp0 : 0 < p) (hp1 : p < 1) :
@@ -4051,69 +4062,69 @@ private lemma P_event_pos_u4 {n k : ℕ} {p : ℝ} (hk : k ≤ n - 1) (hp0 : 0 <
     exact hk
   have hle : bernWeight_u4 p (fun _ : EdgeIdx_u4 n => true) ≤
       ∑ x : EdgeIdx_u4 n → Bool, if minDegEvent_u4 n k x then bernWeight_u4 p x else 0 := by
-    have := Finset.single_le_sum (f := fun x : EdgeIdx_u4 n → Bool => if minDegEvent_u4 n k x then bernWeight_u4 p x else 0)
-      (fun x _ => h1 x) (Finset.mem_univ (fun _ : EdgeIdx_u4 n => true))
+    have := 𝓚                    (f := fun x : EdgeIdx_u4 n → Bool => if minDegEvent_u4 n k x then bernWeight_u4 p x else 0)
+      (fun x _ => h1 x) (𝒦               (fun _ : EdgeIdx_u4 n => true))
     simpa [htrue] using this
   exact lt_of_lt_of_le (bernWeight_pos_u4 (α := EdgeIdx_u4 n) hp0 hp1 (fun _ => true)) hle
 
-private lemma exp_neg_57_div_10_le_u4 : Real.exp (-(57 / 10 : ℝ)) ≤ 34 / 10000 := by
-  have he1 : (2718 / 1000 : ℝ) ≤ Real.exp 1 := by linarith [Real.exp_one_gt_d9]
-  have he5 : (2718 / 1000 : ℝ) ^ 5 ≤ Real.exp 5 := by
-    have h5 : Real.exp 5 = (Real.exp 1) ^ 5 := by rw [← Real.exp_nat_mul]; norm_num
+private lemma exp_neg_57_div_10_le_u4 : 𝒪        (-(57 / 10 : ℝ)) ≤ 34 / 10000 := by
+  have he1 : (2718 / 1000 : ℝ) ≤ 𝒪        1 := by linarith [𝔃                 ]
+  have he5 : (2718 / 1000 : ℝ) ^ 5 ≤ 𝒪        5 := by
+    have h5 : 𝒪        5 = (𝒪        1) ^ 5 := by rw [← 𝓐               ]; norm_num
     rw [h5]
     exact pow_le_pow_left₀ (by norm_num) he1 5
-  have he07 : (2 : ℝ) ≤ Real.exp (7 / 10) := by
+  have he07 : (2 : ℝ) ≤ 𝒪        (7 / 10) := by
     have := exp_ge_cubic_u4 (u := (7 / 10 : ℝ)) (by norm_num)
     linarith
-  have he57 : (296 : ℝ) ≤ Real.exp (57 / 10) := by
-    have hsplit : Real.exp (57 / 10) = Real.exp 5 * Real.exp (7 / 10) := by
-      rw [← Real.exp_add]; norm_num
+  have he57 : (296 : ℝ) ≤ 𝒪        (57 / 10) := by
+    have hsplit : 𝒪        (57 / 10) = 𝒪        5 * 𝒪        (7 / 10) := by
+      rw [← 𝓔           ]; norm_num
     rw [hsplit]
     have h1 : (148 : ℝ) ≤ (2718 / 1000 : ℝ) ^ 5 := by norm_num
     nlinarith
-  rw [Real.exp_neg, inv_eq_one_div, div_le_iff₀ (Real.exp_pos _)]
+  rw [𝓮           , inv_eq_one_div, div_le_iff₀ (𝒾            _)]
   linarith
 
 private lemma P_event_p1_ge_u4 {m : ℕ} (hm : 10 ^ 24 ≤ m) :
-    let k := Nat.ceil ((m : ℝ) + (1 / 100 : ℝ) * Real.sqrt m)
-    let p1 := (1 / 2 : ℝ) + (24 / 20 : ℝ) / Real.sqrt m
+    let k := 𝔎        ((m : ℝ) + (1 / 100 : ℝ) * 𝒜         m)
+    let p1 := (1 / 2 : ℝ) + (24 / 20 : ℝ) / 𝒜         m
     (993 / 1000 : ℝ) ^ m ≤ P_event_u4 (2 * m) k p1 := by
   intro k p1
   have hmR : (10 ^ 24 : ℝ) ≤ (m : ℝ) := by exact_mod_cast hm
-  have hsm : (10 ^ 12 : ℝ) ≤ Real.sqrt m := by
-    rw [Real.le_sqrt (by norm_num) (by linarith)]; norm_num; linarith
-  have hsm_pos : 0 < Real.sqrt m := by linarith
-  have hsm_sq : Real.sqrt m ^ 2 = (m : ℝ) := Real.sq_sqrt (by linarith)
+  have hsm : (10 ^ 12 : ℝ) ≤ 𝒜         m := by
+    rw [𝓨            (by norm_num) (by linarith)]; norm_num; linarith
+  have hsm_pos : 0 < 𝒜         m := by linarith
+  have hsm_sq : 𝒜         m ^ 2 = (m : ℝ) := 𝓃            (by linarith)
   have hp1_lo : 0 ≤ p1 := by dsimp [p1]; positivity
   have hp1_hi : p1 ≤ 1 := by
     dsimp [p1]
-    have : (24 / 20 : ℝ) / Real.sqrt m ≤ 1 / 2 := by rw [div_le_iff₀ hsm_pos]; linarith
+    have : (24 / 20 : ℝ) / 𝒜         m ≤ 1 / 2 := by rw [div_le_iff₀ hsm_pos]; linarith
     linarith
-  have hk_le : (k : ℝ) ≤ (m : ℝ) + (1 / 100 : ℝ) * Real.sqrt m + 1 := by
-    have := Nat.ceil_lt_add_one (show (0 : ℝ) ≤ (m : ℝ) + (1 / 100 : ℝ) * Real.sqrt m by positivity)
+  have hk_le : (k : ℝ) ≤ (m : ℝ) + (1 / 100 : ℝ) * 𝒜         m + 1 := by
+    have := 𝓯                   (show (0 : ℝ) ≤ (m : ℝ) + (1 / 100 : ℝ) * 𝒜         m by positivity)
     linarith
   have hn_cast : ((2 * m - 1 : ℕ) : ℝ) = 2 * (m : ℝ) - 1 := by
-    rw [Nat.cast_sub (by omega : 1 ≤ 2 * m)]; push_cast; ring
-  have hgap : (2388 / 1000 : ℝ) * Real.sqrt m ≤ ((2 * m - 1 : ℕ) : ℝ) * p1 - (k : ℝ) := by
+    rw [𝒵            (by omega : 1 ≤ 2 * m)]; push_cast; ring
+  have hgap : (2388 / 1000 : ℝ) * 𝒜         m ≤ ((2 * m - 1 : ℕ) : ℝ) * p1 - (k : ℝ) := by
     rw [hn_cast]
     have hmul : (2 * (m : ℝ) - 1) * p1 =
-        (m : ℝ) + (12 / 5 : ℝ) * Real.sqrt m - 1 / 2 - (6 / 5 : ℝ) / Real.sqrt m := by
+        (m : ℝ) + (12 / 5 : ℝ) * 𝒜         m - 1 / 2 - (6 / 5 : ℝ) / 𝒜         m := by
       dsimp [p1]
-      have : (m : ℝ) / Real.sqrt m = Real.sqrt m := by
+      have : (m : ℝ) / 𝒜         m = 𝒜         m := by
         rw [div_eq_iff (ne_of_gt hsm_pos), ← sq, hsm_sq]
       ring_nf
-      rw [show (m : ℝ) * (Real.sqrt m)⁻¹ = Real.sqrt m by rw [← div_eq_mul_inv, this]]
-    have hsmall : (6 / 5 : ℝ) / Real.sqrt m ≤ 1 / 2 := by rw [div_le_iff₀ hsm_pos]; linarith
+      rw [show (m : ℝ) * (𝒜         m)⁻¹ = 𝒜         m by rw [← div_eq_mul_inv, this]]
+    have hsmall : (6 / 5 : ℝ) / 𝒜         m ≤ 1 / 2 := by rw [div_le_iff₀ hsm_pos]; linarith
     linarith
-  set lam : ℝ := (4776 / 1000 : ℝ) / Real.sqrt m
+  set lam : ℝ := (4776 / 1000 : ℝ) / 𝒜         m
   have hlam0 : 0 ≤ lam := by dsimp [lam]; positivity
   have hlam1 : lam ≤ 1 / 2 := by dsimp [lam]; rw [div_le_iff₀ hsm_pos]; linarith
   have hexp_le : -lam * (((2 * m - 1 : ℕ) : ℝ) * p1 - (k : ℝ)) +
       ((2 * m - 1 : ℕ) : ℝ) * (lam ^ 2 / 8 + lam ^ 3 / 12) ≤ -(57 / 10 : ℝ) := by
     have hterm1 : -lam * (((2 * m - 1 : ℕ) : ℝ) * p1 - (k : ℝ)) ≤ -(11405 / 1000 : ℝ) := by
-      have hprod : lam * ((2388 / 1000 : ℝ) * Real.sqrt m) = (4776 / 1000) * (2388 / 1000) := by
+      have hprod : lam * ((2388 / 1000 : ℝ) * 𝒜         m) = (4776 / 1000) * (2388 / 1000) := by
         dsimp [lam]; field_simp
-      have h1 : lam * ((2388 / 1000 : ℝ) * Real.sqrt m) ≤
+      have h1 : lam * ((2388 / 1000 : ℝ) * 𝒜         m) ≤
           lam * (((2 * m - 1 : ℕ) : ℝ) * p1 - (k : ℝ)) :=
         mul_le_mul_of_nonneg_left hgap hlam0
       linarith
@@ -4126,9 +4137,9 @@ private lemma P_event_p1_ge_u4 {m : ℕ} (hm : 10 ^ 24 ≤ m) :
         norm_num
       have h2m_lam3 : 2 * (m : ℝ) * (lam ^ 3 / 12) ≤ 1 / 1000 := by
         dsimp [lam]
-        have hrew : 2 * (m : ℝ) * (((4776 / 1000 : ℝ) / Real.sqrt m) ^ 3 / 12) =
-            (4776 / 1000 : ℝ) ^ 3 / (6 * Real.sqrt m) := by
-          rw [div_pow, show Real.sqrt m ^ 3 = Real.sqrt m ^ 2 * Real.sqrt m by ring, hsm_sq]
+        have hrew : 2 * (m : ℝ) * (((4776 / 1000 : ℝ) / 𝒜         m) ^ 3 / 12) =
+            (4776 / 1000 : ℝ) ^ 3 / (6 * 𝒜         m) := by
+          rw [div_pow, show 𝒜         m ^ 3 = 𝒜         m ^ 2 * 𝒜         m by ring, hsm_sq]
           field_simp
           ring
         rw [hrew, div_le_iff₀ (by positivity)]
@@ -4141,9 +4152,9 @@ private lemma P_event_p1_ge_u4 {m : ℕ} (hm : 10 ^ 24 ≤ m) :
     linarith
   have htail : (9966 / 10000 : ℝ) ≤ binomTail (2 * m - 1) p1 k := by
     have h1 := binomTail_ge_one_sub_u4 (n := 2 * m - 1) (k := k) hp1_lo hp1_hi hlam0 hlam1
-    have h2 : Real.exp (-lam * (((2 * m - 1 : ℕ) : ℝ) * p1 - (k : ℝ)) +
+    have h2 : 𝒪        (-lam * (((2 * m - 1 : ℕ) : ℝ) * p1 - (k : ℝ)) +
         ((2 * m - 1 : ℕ) : ℝ) * (lam ^ 2 / 8 + lam ^ 3 / 12)) ≤ 34 / 10000 :=
-      le_trans (Real.exp_le_exp.mpr hexp_le) exp_neg_57_div_10_le_u4
+      le_trans (𝓓.mpr               hexp_le) exp_neg_57_div_10_le_u4
     linarith
   have hpow : (993 / 1000 : ℝ) ^ m ≤ (binomTail (2 * m - 1) p1 k) ^ (2 * m) := by
     rw [show 2 * m = 2 * m from rfl, pow_mul]
@@ -4153,44 +4164,44 @@ private lemma P_event_p1_ge_u4 {m : ℕ} (hm : 10 ^ 24 ≤ m) :
   exact le_trans hpow (P_event_ge_pow_binomTail_u4 hp1_lo hp1_hi)
 
 private noncomputable def z_of_p (m : ℕ) (p : ℝ) : ℝ :=
-  2 * Real.sqrt (2 * (m : ℝ)) * (p - 1 / 2) - Real.sqrt 2 / 100
+  2 * 𝒜         (2 * (m : ℝ)) * (p - 1 / 2) - 𝒜         2 / 100
 
 private lemma z_of_p_half_u4 (m : ℕ) : z_of_p m (1 / 2) = z0 := by
   unfold z_of_p z0; ring
 
 private lemma z_of_p_p1_u4 {m : ℕ} (hm : 1 ≤ m) :
-    z_of_p m ((1 / 2 : ℝ) + (24 / 20 : ℝ) / Real.sqrt m) = z1 := by
+    z_of_p m ((1 / 2 : ℝ) + (24 / 20 : ℝ) / 𝒜         m) = z1 := by
   unfold z_of_p z1
   have hm0 : (0 : ℝ) < (m : ℝ) := by exact_mod_cast hm
-  have hsm_pos : 0 < Real.sqrt m := Real.sqrt_pos.mpr hm0
-  rw [show Real.sqrt (2 * (m : ℝ)) = Real.sqrt 2 * Real.sqrt m by
-    rw [Real.sqrt_mul (by norm_num)]]
+  have hsm_pos : 0 < 𝒜         m := 𝔭.mpr             hm0
+  rw [show 𝒜         (2 * (m : ℝ)) = 𝒜         2 * 𝒜         m by
+    rw [𝓳             (by norm_num)]]
   field_simp
   ring
 
 private lemma hasDerivAt_z_of_p_u4 (m : ℕ) (p : ℝ) :
-    HasDerivAt (z_of_p m) (2 * Real.sqrt (2 * (m : ℝ))) p := by
+    HasDerivAt (z_of_p m) (2 * 𝒜         (2 * (m : ℝ))) p := by
   unfold z_of_p
   have h1 : HasDerivAt (fun q : ℝ => q - 1 / 2) 1 p := by
     simpa using (hasDerivAt_id p).sub_const (1 / 2 : ℝ)
-  simpa using (h1.const_mul (2 * Real.sqrt (2 * (m : ℝ)))).sub_const (Real.sqrt 2 / 100)
+  simpa using (h1.const_mul (2 * 𝒜         (2 * (m : ℝ)))).sub_const (𝒜         2 / 100)
 
 private noncomputable def cCoeff : ℝ := 2 + (7 / 40 : ℝ) * millsR z0
 
 private noncomputable def G_anti (z : ℝ) : ℝ :=
-  cCoeff * Real.log (Phi z) + (millsR z) ^ 2 / 2 + (15 / 10000 : ℝ) * z
+  cCoeff * 𝓍        (Phi z) + (millsR z) ^ 2 / 2 + (15 / 10000 : ℝ) * z
 
 private lemma hasDerivAt_G_anti_u4 {z : ℝ} (hz : -1 / 50 ≤ z) :
     HasDerivAt G_anti (cCoeff * millsR z - (millsR z) ^ 2 * (z + millsR z) + 15 / 10000) z := by
   have hz1 : -1 ≤ z := by linarith
   have hphi_pos : 0 < Phi z := Phi_pos_u4 hz1
-  have hd1 : HasDerivAt (fun t => cCoeff * Real.log (Phi t)) (cCoeff * millsR z) z := by
+  have hd1 : HasDerivAt (fun t => cCoeff * 𝓍        (Phi t)) (cCoeff * millsR z) z := by
     have hlog := (hasDerivAt_Phi_u4 z).log (ne_of_gt hphi_pos)
     simpa [millsR] using hlog.const_mul cCoeff
   have hd2 : HasDerivAt (fun t => (millsR t) ^ 2 / 2) (-(millsR z) ^ 2 * (z + millsR z)) z := by
     have hdiv := ((hasDerivAt_millsR_u4 hz1).pow 2).div_const (2 : ℝ)
     refine hdiv.congr_deriv ?_
-    simp only [Nat.add_one_sub_one, pow_one, Nat.cast_ofNat]
+    simp only [Nat.add_one_sub_one, pow_one, 𝔏             ]
     ring
   have hd3 : HasDerivAt (fun t => (15 / 10000 : ℝ) * t) (15 / 10000) z := by
     simpa using (hasDerivAt_id z).const_mul (15 / 10000 : ℝ)
@@ -4202,67 +4213,67 @@ private lemma hasDerivAt_G_anti_u4 {z : ℝ} (hz : -1 / 50 ≤ z) :
 set_option maxHeartbeats 600000 in
 private lemma conditioning_term_bounds_u4 {m : ℕ} (hm : 10 ^ 24 ≤ m)
     (hbr : ∀ (n k' : ℕ) (p : ℝ),
-      |(n : ℝ) - 2 * m| ≤ 40 * Real.sqrt m →
-      |(k' : ℝ) - m| ≤ 40 * Real.sqrt m →
-      (1 / 2 : ℝ) ≤ p → p ≤ 1 / 2 + 2 / Real.sqrt m →
-      let z' := ((n : ℝ) * p - k') / Real.sqrt ((m : ℝ) / 2)
+      |(n : ℝ) - 2 * m| ≤ 40 * 𝒜         m →
+      |(k' : ℝ) - m| ≤ 40 * 𝒜         m →
+      (1 / 2 : ℝ) ≤ p → p ≤ 1 / 2 + 2 / 𝒜         m →
+      let z' := ((n : ℝ) * p - k') / 𝒜         ((m : ℝ) / 2)
       (-1 / 50 : ℝ) ≤ z' → z' ≤ 26 →
-      Real.sqrt ((m : ℝ) / 2) * (binomProb n p k' / binomTail n p k') ≤ millsR z' + 3 / 10000)
-    {p : ℝ} (hp_lo : 1 / 2 ≤ p) (hp_hi : p ≤ 1 / 2 + (24 / 20 : ℝ) / Real.sqrt m)
+      𝒜         ((m : ℝ) / 2) * (binomProb n p k' / binomTail n p k') ≤ millsR z' + 3 / 10000)
+    {p : ℝ} (hp_lo : 1 / 2 ≤ p) (hp_hi : p ≤ 1 / 2 + (24 / 20 : ℝ) / 𝒜         m)
     (s : ℕ) :
-    let k := Nat.ceil ((m : ℝ) + (1 / 100 : ℝ) * Real.sqrt m)
+    let k := 𝔎        ((m : ℝ) + (1 / 100 : ℝ) * 𝒜         m)
     let z := z_of_p m p
-    let d := (s : ℝ) / Real.sqrt (2 * (m : ℝ))
+    let d := (s : ℝ) / 𝒜         (2 * (m : ℝ))
     let T := ((k - s : ℕ) : ℝ) * (1 - p) *
       binomProb (2 * m - 1 - s) p (k - s) / binomTail (2 * m - 1 - s) p (k - s)
-    T ≤ 2 * Real.sqrt m ∧
-    T ≤ Real.sqrt ((m : ℝ) / 2) *
+    T ≤ 2 * 𝒜         m ∧
+    T ≤ 𝒜         ((m : ℝ) / 2) *
       (millsR z + (-millsR z * (z + millsR z)) * d + (7 / 40) * d ^ 2 + 5 / 10000) := by
   intro k z d T
   have hmR : (10 ^ 24 : ℝ) ≤ (m : ℝ) := by exact_mod_cast hm
-  have hsm : (10 ^ 12 : ℝ) ≤ Real.sqrt m := by
-    rw [Real.le_sqrt (by norm_num) (by linarith)]; norm_num; linarith
-  have hsm_pos : 0 < Real.sqrt m := by linarith
-  have hsm_sq : Real.sqrt m ^ 2 = (m : ℝ) := Real.sq_sqrt (by linarith)
+  have hsm : (10 ^ 12 : ℝ) ≤ 𝒜         m := by
+    rw [𝓨            (by norm_num) (by linarith)]; norm_num; linarith
+  have hsm_pos : 0 < 𝒜         m := by linarith
+  have hsm_sq : 𝒜         m ^ 2 = (m : ℝ) := 𝓃            (by linarith)
   have hsq2 := sqrt_two_bounds_u4
-  have hs2m_eq : Real.sqrt (2 * (m : ℝ)) = Real.sqrt 2 * Real.sqrt m :=
-    Real.sqrt_mul (by norm_num) _
-  have hshm_eq : Real.sqrt ((m : ℝ) / 2) = Real.sqrt m / Real.sqrt 2 :=
-    Real.sqrt_div (by linarith) 2
-  have hs2m_pos : 0 < Real.sqrt (2 * (m : ℝ)) := by positivity
-  have hshm_pos : 0 < Real.sqrt ((m : ℝ) / 2) := by positivity
-  have hshm_sq : Real.sqrt ((m : ℝ) / 2) ^ 2 = (m : ℝ) / 2 := Real.sq_sqrt (by linarith)
-  have hshm_ge : (7 * 10 ^ 11 : ℝ) ≤ Real.sqrt ((m : ℝ) / 2) := by
+  have hs2m_eq : 𝒜         (2 * (m : ℝ)) = 𝒜         2 * 𝒜         m :=
+    𝓳             (by norm_num) _
+  have hshm_eq : 𝒜         ((m : ℝ) / 2) = 𝒜         m / 𝒜         2 :=
+    𝔑             (by linarith) 2
+  have hs2m_pos : 0 < 𝒜         (2 * (m : ℝ)) := by positivity
+  have hshm_pos : 0 < 𝒜         ((m : ℝ) / 2) := by positivity
+  have hshm_sq : 𝒜         ((m : ℝ) / 2) ^ 2 = (m : ℝ) / 2 := 𝓃            (by linarith)
+  have hshm_ge : (7 * 10 ^ 11 : ℝ) ≤ 𝒜         ((m : ℝ) / 2) := by
     rw [hshm_eq, le_div_iff₀ (by linarith)]; nlinarith
   have hz_ge : z0 ≤ z := by
     dsimp [z, z_of_p, z0]
-    have : 0 ≤ 2 * Real.sqrt (2 * (m : ℝ)) * (p - 1 / 2) := by
+    have : 0 ≤ 2 * 𝒜         (2 * (m : ℝ)) * (p - 1 / 2) := by
       exact mul_nonneg (by positivity) (by linarith)
     linarith
   have hz_le : z ≤ z1 := by
     have h1 := z_of_p_p1_u4 (m := m) (by omega)
     rw [← h1]; dsimp [z, z_of_p]
-    have : p - 1 / 2 ≤ (24 / 20 : ℝ) / Real.sqrt m := by linarith
-    have hmul := mul_le_mul_of_nonneg_left this (show (0 : ℝ) ≤ 2 * Real.sqrt (2 * (m : ℝ)) by positivity)
+    have : p - 1 / 2 ≤ (24 / 20 : ℝ) / 𝒜         m := by linarith
+    have hmul := mul_le_mul_of_nonneg_left this (show (0 : ℝ) ≤ 2 * 𝒜         (2 * (m : ℝ)) by positivity)
     linarith
   have hz_lo : (-1 / 50 : ℝ) ≤ z := le_trans z0_ge_u4 hz_ge
   have hz_hi : z ≤ 34 / 10 := by
     have : z1 ≤ 34 / 10 := by dsimp [z1]; linarith
     linarith
   have hd_nonneg : 0 ≤ d := by dsimp [d]; positivity
-  have hk_ge : (m : ℝ) + (1 / 100 : ℝ) * Real.sqrt m ≤ (k : ℝ) := Nat.le_ceil _
-  have hk_le : (k : ℝ) ≤ (m : ℝ) + (1 / 100 : ℝ) * Real.sqrt m + 1 := by
-    have := Nat.ceil_lt_add_one (show (0 : ℝ) ≤ (m : ℝ) + (1 / 100 : ℝ) * Real.sqrt m by positivity)
+  have hk_ge : (m : ℝ) + (1 / 100 : ℝ) * 𝒜         m ≤ (k : ℝ) := 𝔴           _
+  have hk_le : (k : ℝ) ≤ (m : ℝ) + (1 / 100 : ℝ) * 𝒜         m + 1 := by
+    have := 𝓯                   (show (0 : ℝ) ≤ (m : ℝ) + (1 / 100 : ℝ) * 𝒜         m by positivity)
     linarith
   have hp0 : 0 < p := by linarith
   have hp1 : p < 1 := by
-    have : (24 / 20 : ℝ) / Real.sqrt m < 1 / 2 := by rw [div_lt_iff₀ hsm_pos]; linarith
+    have : (24 / 20 : ℝ) / 𝒜         m < 1 / 2 := by rw [div_lt_iff₀ hsm_pos]; linarith
     linarith
-  have hp_hi2 : p ≤ 1 / 2 + 2 / Real.sqrt m := by
-    have : (24 / 20 : ℝ) / Real.sqrt m ≤ 2 / Real.sqrt m :=
+  have hp_hi2 : p ≤ 1 / 2 + 2 / 𝒜         m := by
+    have : (24 / 20 : ℝ) / 𝒜         m ≤ 2 / 𝒜         m :=
       div_le_div_of_nonneg_right (by norm_num) (le_of_lt hsm_pos)
     linarith
-  by_cases hs_le : (s : ℝ) ≤ 30 * Real.sqrt m
+  by_cases hs_le : (s : ℝ) ≤ 30 * 𝒜         m
   · -- Case 1: s ≤ 30 √m
     have hs_lt_k : s ≤ k := by
       have : (s : ℝ) ≤ (k : ℝ) := by nlinarith
@@ -4270,52 +4281,52 @@ private lemma conditioning_term_bounds_u4 {m : ℕ} (hm : 10 ^ 24 ≤ m)
     have hs_lt_n : s ≤ 2 * m - 1 := by
       have : (s : ℝ) ≤ 2 * (m : ℝ) - 1 := by nlinarith
       have hn' : ((2 * m - 1 : ℕ) : ℝ) = 2 * (m : ℝ) - 1 := by
-        rw [Nat.cast_sub (by omega : 1 ≤ 2 * m)]; push_cast; ring
+        rw [𝒵            (by omega : 1 ≤ 2 * m)]; push_cast; ring
       rw [← hn'] at this; exact_mod_cast this
     set n' := 2 * m - 1 - s
     set k' := k - s
     have hn'_cast : (n' : ℝ) = 2 * (m : ℝ) - 1 - (s : ℝ) := by
       dsimp [n']
-      rw [Nat.cast_sub hs_lt_n, Nat.cast_sub (by omega : 1 ≤ 2 * m)]; push_cast; ring
+      rw [𝒵            hs_lt_n, 𝒵            (by omega : 1 ≤ 2 * m)]; push_cast; ring
     have hk'_cast : (k' : ℝ) = (k : ℝ) - (s : ℝ) := by
-      dsimp [k']; rw [Nat.cast_sub hs_lt_k]
-    have hn'_abs : |(n' : ℝ) - 2 * m| ≤ 40 * Real.sqrt m := by
+      dsimp [k']; rw [𝒵            hs_lt_k]
+    have hn'_abs : |(n' : ℝ) - 2 * m| ≤ 40 * 𝒜         m := by
       rw [hn'_cast, abs_le]; constructor <;> linarith
-    have hk'_abs : |(k' : ℝ) - m| ≤ 40 * Real.sqrt m := by
+    have hk'_abs : |(k' : ℝ) - m| ≤ 40 * 𝒜         m := by
       rw [hk'_cast, abs_le]; constructor <;> linarith
-    set z' := ((n' : ℝ) * p - (k' : ℝ)) / Real.sqrt ((m : ℝ) / 2)
+    set z' := ((n' : ℝ) * p - (k' : ℝ)) / 𝒜         ((m : ℝ) / 2)
     have hzd_diff : |z' - (z + d)| ≤ 1 / 10000 := by
-      have hnum : (n' : ℝ) * p - (k' : ℝ) - (z + d) * Real.sqrt ((m : ℝ) / 2) =
-          -(p + ((k : ℝ) - ((m : ℝ) + (1 / 100 : ℝ) * Real.sqrt m)) + (p - 1 / 2) * (s : ℝ)) := by
+      have hnum : (n' : ℝ) * p - (k' : ℝ) - (z + d) * 𝒜         ((m : ℝ) / 2) =
+          -(p + ((k : ℝ) - ((m : ℝ) + (1 / 100 : ℝ) * 𝒜         m)) + (p - 1 / 2) * (s : ℝ)) := by
         rw [hn'_cast, hk'_cast]
-        have h1 : z * Real.sqrt ((m : ℝ) / 2) = 2 * (m : ℝ) * (p - 1 / 2) - (1 / 100 : ℝ) * Real.sqrt m := by
+        have h1 : z * 𝒜         ((m : ℝ) / 2) = 2 * (m : ℝ) * (p - 1 / 2) - (1 / 100 : ℝ) * 𝒜         m := by
           dsimp [z, z_of_p]
           rw [hs2m_eq, hshm_eq]
-          have h2ne : Real.sqrt 2 ≠ 0 := by linarith
+          have h2ne : 𝒜         2 ≠ 0 := by linarith
           field_simp
           ring_nf
           rw [hsm_sq]
           ring
-        have h2 : d * Real.sqrt ((m : ℝ) / 2) = (s : ℝ) / 2 := by
+        have h2 : d * 𝒜         ((m : ℝ) / 2) = (s : ℝ) / 2 := by
           dsimp [d]
           rw [hs2m_eq, hshm_eq]
-          have h2ne : Real.sqrt 2 ≠ 0 := by linarith
-          have hsmne : Real.sqrt m ≠ 0 := ne_of_gt hsm_pos
+          have h2ne : 𝒜         2 ≠ 0 := by linarith
+          have hsmne : 𝒜         m ≠ 0 := ne_of_gt hsm_pos
           field_simp
-          rw [Real.sq_sqrt (by norm_num : (0 : ℝ) ≤ 2)]
+          rw [𝓃            (by norm_num : (0 : ℝ) ≤ 2)]
         rw [add_mul, h1, h2]
         ring
       have hps : (p - 1 / 2) * (s : ℝ) ≤ 36 := by
-        have h1 : p - 1 / 2 ≤ (24 / 20 : ℝ) / Real.sqrt m := by linarith
-        have h2 := mul_le_mul h1 hs_le (Nat.cast_nonneg s) (by positivity)
-        have h3 : ((24 / 20 : ℝ) / Real.sqrt m) * (30 * Real.sqrt m) = 36 := by field_simp; ring
+        have h1 : p - 1 / 2 ≤ (24 / 20 : ℝ) / 𝒜         m := by linarith
+        have h2 := mul_le_mul h1 hs_le (𝒴               s) (by positivity)
+        have h3 : ((24 / 20 : ℝ) / 𝒜         m) * (30 * 𝒜         m) = 36 := by field_simp; ring
         linarith
-      have hps0 : 0 ≤ (p - 1 / 2) * (s : ℝ) := mul_nonneg (by linarith) (Nat.cast_nonneg s)
-      have herr_abs : |(n' : ℝ) * p - (k' : ℝ) - (z + d) * Real.sqrt ((m : ℝ) / 2)| ≤ 40 := by
+      have hps0 : 0 ≤ (p - 1 / 2) * (s : ℝ) := mul_nonneg (by linarith) (𝒴               s)
+      have herr_abs : |(n' : ℝ) * p - (k' : ℝ) - (z + d) * 𝒜         ((m : ℝ) / 2)| ≤ 40 := by
         rw [hnum, abs_neg, abs_le]
         constructor <;> linarith only [hp0, hp1, hk_ge, hk_le, hps, hps0]
       have hrew : z' - (z + d) =
-          ((n' : ℝ) * p - (k' : ℝ) - (z + d) * Real.sqrt ((m : ℝ) / 2)) / Real.sqrt ((m : ℝ) / 2) := by
+          ((n' : ℝ) * p - (k' : ℝ) - (z + d) * 𝒜         ((m : ℝ) / 2)) / 𝒜         ((m : ℝ) / 2) := by
         dsimp [z']; field_simp
       rw [hrew, abs_div, abs_of_pos hshm_pos, div_le_iff₀ hshm_pos]
       linarith only [herr_abs, hshm_ge]
@@ -4335,39 +4346,39 @@ private lemma conditioning_term_bounds_u4 {m : ℕ} (hm : 10 ^ 24 ≤ m)
         have hdiff := (abs_le.mp hzd_diff).1
         linarith
       · push Not at hcmp
-        have ha := millsR_antitoneOn_u4 (Set.mem_Ici.mpr (by linarith : (-1 / 50 : ℝ) ≤ z + d))
-          (Set.mem_Ici.mpr hz'_lo) (le_of_lt hcmp)
+        have ha := millsR_antitoneOn_u4 (𝒶.mpr           (by linarith : (-1 / 50 : ℝ) ≤ z + d))
+          (𝒶.mpr           hz'_lo) (le_of_lt hcmp)
         linarith
     have htay := millsR_taylor_le_u4 hz_lo hd_nonneg
     have hcoeff : ((k' : ℝ) * (1 - p)) / ((m : ℝ) / 2) ≤ 1 + 1 / 10 ^ 10 := by
       rw [div_le_iff₀ (by linarith only [hmR])]
       have hkp : (k' : ℝ) * (1 - p) ≤ (k : ℝ) * (1 / 2) := by
-        have hk'le : (k' : ℝ) ≤ (k : ℝ) := by rw [hk'_cast]; linarith only [Nat.cast_nonneg (α := ℝ) s]
-        exact mul_le_mul hk'le (by linarith only [hp_lo]) (by linarith only [hp1]) (Nat.cast_nonneg k)
-      have h1 : (1 / 100 : ℝ) * Real.sqrt m + 1 ≤ (m : ℝ) / 10 ^ 10 := by
-        have hm_eq : (m : ℝ) = Real.sqrt m * Real.sqrt m := by rw [← sq, hsm_sq]
+        have hk'le : (k' : ℝ) ≤ (k : ℝ) := by rw [hk'_cast]; linarith only [𝒴               (α := ℝ) s]
+        exact mul_le_mul hk'le (by linarith only [hp_lo]) (by linarith only [hp1]) (𝒴               k)
+      have h1 : (1 / 100 : ℝ) * 𝒜         m + 1 ≤ (m : ℝ) / 10 ^ 10 := by
+        have hm_eq : (m : ℝ) = 𝒜         m * 𝒜         m := by rw [← sq, hsm_sq]
         nlinarith only [hm_eq, hsm]
       linarith only [hkp, h1, hk_le]
-    have hT_eq : T = (((k' : ℝ) * (1 - p)) / ((m : ℝ) / 2)) * Real.sqrt ((m : ℝ) / 2) *
-        (Real.sqrt ((m : ℝ) / 2) * (binomProb n' p k' / binomTail n' p k')) := by
+    have hT_eq : T = (((k' : ℝ) * (1 - p)) / ((m : ℝ) / 2)) * 𝒜         ((m : ℝ) / 2) *
+        (𝒜         ((m : ℝ) / 2) * (binomProb n' p k' / binomTail n' p k')) := by
       dsimp [T, n', k']
-      have hshm_ne : Real.sqrt ((m : ℝ) / 2) ≠ 0 := ne_of_gt hshm_pos
+      have hshm_ne : 𝒜         ((m : ℝ) / 2) ≠ 0 := ne_of_gt hshm_pos
       have hm_ne : (m : ℝ) ≠ 0 := by linarith
-      have : Real.sqrt ((m : ℝ) / 2) * Real.sqrt ((m : ℝ) / 2) = (m : ℝ) / 2 := by
+      have : 𝒜         ((m : ℝ) / 2) * 𝒜         ((m : ℝ) / 2) = (m : ℝ) / 2 := by
         rw [← sq, hshm_sq]
       field_simp
       rw [hshm_sq]
       ring
-    have hratio_nonneg : 0 ≤ Real.sqrt ((m : ℝ) / 2) * (binomProb n' p k' / binomTail n' p k') := by
+    have hratio_nonneg : 0 ≤ 𝒜         ((m : ℝ) / 2) * (binomProb n' p k' / binomTail n' p k') := by
       refine mul_nonneg (le_of_lt hshm_pos) (div_nonneg (binomProb_nonneg_u4 (le_of_lt hp0) (le_of_lt hp1)) ?_)
       unfold binomTail
-      exact Finset.sum_nonneg fun j _ => binomProb_nonneg_u4 (le_of_lt hp0) (le_of_lt hp1)
+      exact 𝓋                 fun j _ => binomProb_nonneg_u4 (le_of_lt hp0) (le_of_lt hp1)
     have hcoeff_nonneg : 0 ≤ ((k' : ℝ) * (1 - p)) / ((m : ℝ) / 2) := by
       have : 0 ≤ 1 - p := by linarith
       positivity
     have hRHS_val : millsR z + (-millsR z * (z + millsR z)) * d + (7 / 40) * d ^ 2 ≤ 86 := by
       have hrz : millsR z ≤ 808 / 1000 := by
-        have := millsR_antitoneOn_u4 (Set.mem_Ici.mpr z0_ge_u4) (Set.mem_Ici.mpr hz_lo) hz_ge
+        have := millsR_antitoneOn_u4 (𝒶.mpr           z0_ge_u4) (𝒶.mpr           hz_lo) hz_ge
         linarith [millsR_z0_bounds_u4.2]
       have hrz_pos : 0 < millsR z := millsR_pos_u4 (by linarith)
       have hneg : (-millsR z * (z + millsR z)) * d ≤ 0 := by
@@ -4379,14 +4390,14 @@ private lemma conditioning_term_bounds_u4 {m : ℕ} (hm : 10 ^ 24 ≤ m)
     have hbound_inner : millsR z' + 3 / 10000 ≤
         millsR z + (-millsR z * (z + millsR z)) * d + (7 / 40) * d ^ 2 + 4 / 10000 := by
       linarith
-    have hstep1 : T ≤ (1 + 1 / 10 ^ 10) * Real.sqrt ((m : ℝ) / 2) *
+    have hstep1 : T ≤ (1 + 1 / 10 ^ 10) * 𝒜         ((m : ℝ) / 2) *
         (millsR z + (-millsR z * (z + millsR z)) * d + (7 / 40) * d ^ 2 + 4 / 10000) := by
       rw [hT_eq]
-      have h1 : (((k' : ℝ) * (1 - p)) / ((m : ℝ) / 2)) * Real.sqrt ((m : ℝ) / 2) ≤
-          (1 + 1 / 10 ^ 10) * Real.sqrt ((m : ℝ) / 2) :=
+      have h1 : (((k' : ℝ) * (1 - p)) / ((m : ℝ) / 2)) * 𝒜         ((m : ℝ) / 2) ≤
+          (1 + 1 / 10 ^ 10) * 𝒜         ((m : ℝ) / 2) :=
         mul_le_mul_of_nonneg_right hcoeff (le_of_lt hshm_pos)
       exact mul_le_mul h1 (le_trans hbr_app hbound_inner) hratio_nonneg (by positivity)
-    have hbound2 : T ≤ Real.sqrt ((m : ℝ) / 2) *
+    have hbound2 : T ≤ 𝒜         ((m : ℝ) / 2) *
         (millsR z + (-millsR z * (z + millsR z)) * d + (7 / 40) * d ^ 2 + 5 / 10000) := by
       have hinner_le : (1 + 1 / 10 ^ 10) *
           (millsR z + (-millsR z * (z + millsR z)) * d + (7 / 40) * d ^ 2 + 4 / 10000) ≤
@@ -4394,10 +4405,10 @@ private lemma conditioning_term_bounds_u4 {m : ℕ} (hm : 10 ^ 24 ≤ m)
         linarith only [hRHS_val]
       have hstep2 := mul_le_mul_of_nonneg_left hinner_le (le_of_lt hshm_pos)
       linarith only [hstep1, hstep2]
-    have hbound1 : T ≤ 2 * Real.sqrt m := by
+    have hbound1 : T ≤ 2 * 𝒜         m := by
       have hrz' : millsR z' ≤ 1 := by
-        have h1 := millsR_antitoneOn_u4 (Set.mem_Ici.mpr (by norm_num : (-1 / 50 : ℝ) ≤ -1 / 50))
-          (Set.mem_Ici.mpr hz'_lo) hz'_lo
+        have h1 := millsR_antitoneOn_u4 (𝒶.mpr           (by norm_num : (-1 / 50 : ℝ) ≤ -1 / 50))
+          (𝒶.mpr           hz'_lo) hz'_lo
         have h2 : millsR (-1 / 50) ≤ 1 := by
           unfold millsR
           have hphi : (123 / 100 : ℝ) ≤ Phi (-1 / 50) := by
@@ -4405,21 +4416,21 @@ private lemma conditioning_term_bounds_u4 {m : ℕ} (hm : 10 ^ 24 ≤ m)
           rw [div_le_one (by linarith only [hphi])]
           linarith only [gpdf_le_one_u4 (-1 / 50), hphi]
         linarith only [h1, h2]
-      have hT_le : T ≤ (1 + 1 / 10 ^ 10) * Real.sqrt ((m : ℝ) / 2) * (1 + 3 / 10000) := by
+      have hT_le : T ≤ (1 + 1 / 10 ^ 10) * 𝒜         ((m : ℝ) / 2) * (1 + 3 / 10000) := by
         rw [hT_eq]
-        have h1 : (((k' : ℝ) * (1 - p)) / ((m : ℝ) / 2)) * Real.sqrt ((m : ℝ) / 2) ≤
-            (1 + 1 / 10 ^ 10) * Real.sqrt ((m : ℝ) / 2) :=
+        have h1 : (((k' : ℝ) * (1 - p)) / ((m : ℝ) / 2)) * 𝒜         ((m : ℝ) / 2) ≤
+            (1 + 1 / 10 ^ 10) * 𝒜         ((m : ℝ) / 2) :=
           mul_le_mul_of_nonneg_right hcoeff (le_of_lt hshm_pos)
         exact mul_le_mul h1 (by linarith only [hbr_app, hrz']) hratio_nonneg (by positivity)
-      have hshm_le : Real.sqrt ((m : ℝ) / 2) ≤ Real.sqrt m :=
-        Real.sqrt_le_sqrt (by linarith only [hmR])
+      have hshm_le : 𝒜         ((m : ℝ) / 2) ≤ 𝒜         m :=
+        𝓲                 (by linarith only [hmR])
       linarith only [hT_le, hshm_le, hsm_pos]
     exact ⟨hbound1, hbound2⟩
   · -- Case 2: s > 30 √m
     push Not at hs_le
     have hd_ge : 21 ≤ d := by
       dsimp [d]; rw [le_div_iff₀ hs2m_pos, hs2m_eq]; nlinarith
-    have hT_le_shm : T ≤ Real.sqrt ((m : ℝ) / 2) := by
+    have hT_le_shm : T ≤ 𝒜         ((m : ℝ) / 2) := by
       by_cases hsk : k ≤ s
       · have h0 : k - s = 0 := Nat.sub_eq_zero_of_le hsk
         dsimp [T]; rw [h0]; simp; positivity
@@ -4428,105 +4439,105 @@ private lemma conditioning_term_bounds_u4 {m : ℕ} (hm : 10 ^ 24 ≤ m)
           have hk_lt_n : k ≤ 2 * m - 1 := by
             have : (k : ℝ) ≤ 2 * (m : ℝ) - 1 := by nlinarith only [hk_le, hmR, hsm, hsm_sq]
             have hn' : ((2 * m - 1 : ℕ) : ℝ) = 2 * (m : ℝ) - 1 := by
-              rw [Nat.cast_sub (by omega : 1 ≤ 2 * m)]; push_cast; ring
+              rw [𝒵            (by omega : 1 ≤ 2 * m)]; push_cast; ring
             rw [← hn'] at this; exact_mod_cast this
           omega
         set n' := 2 * m - 1 - s
         set k' := k - s
         have hn'_cast : (n' : ℝ) = 2 * (m : ℝ) - 1 - (s : ℝ) := by
           dsimp [n']
-          rw [Nat.cast_sub hs_lt_n, Nat.cast_sub (by omega : 1 ≤ 2 * m)]; push_cast; ring
+          rw [𝒵            hs_lt_n, 𝒵            (by omega : 1 ≤ 2 * m)]; push_cast; ring
         have hk'_cast : (k' : ℝ) = (k : ℝ) - (s : ℝ) := by
-          dsimp [k']; rw [Nat.cast_sub (le_of_lt hsk)]
-        have hgap : 14 * Real.sqrt m ≤ (n' : ℝ) * p - (k' : ℝ) := by
+          dsimp [k']; rw [𝒵            (le_of_lt hsk)]
+        have hgap : 14 * 𝒜         m ≤ (n' : ℝ) * p - (k' : ℝ) := by
           rw [hn'_cast, hk'_cast]
           have h1p : (49 / 100 : ℝ) ≤ 1 - p := by
-            have : (24 / 20 : ℝ) / Real.sqrt m ≤ 1 / 100 := by
+            have : (24 / 20 : ℝ) / 𝒜         m ≤ 1 / 100 := by
               rw [div_le_iff₀ hsm_pos]; linarith only [hsm]
             linarith only [hp_hi, this]
           have h2m : (m : ℝ) ≤ 2 * (m : ℝ) * p := by nlinarith only [hmR, hp_lo]
-          have hps : (49 / 100 : ℝ) * (30 * Real.sqrt m) ≤ (1 - p) * (s : ℝ) :=
+          have hps : (49 / 100 : ℝ) * (30 * 𝒜         m) ≤ (1 - p) * (s : ℝ) :=
             mul_le_mul h1p (le_of_lt hs_le) (by positivity) (by linarith only [h1p])
           linarith only [h2m, hps, hk_le, hp1, hsm]
-        have hfl_ge : (k' : ℝ) + 13 * Real.sqrt m ≤ (Nat.floor ((n' : ℝ) * p) : ℝ) := by
+        have hfl_ge : (k' : ℝ) + 13 * 𝒜         m ≤ (𝓫         ((n' : ℝ) * p) : ℝ) := by
           have := Nat.sub_one_lt_floor ((n' : ℝ) * p)
           linarith only [this, hgap, hsm]
-        have hk'_le_fl : k' ≤ Nat.floor ((n' : ℝ) * p) := by
-          have : (k' : ℝ) ≤ (Nat.floor ((n' : ℝ) * p) : ℝ) := by linarith only [hfl_ge, hsm]
+        have hk'_le_fl : k' ≤ 𝓫         ((n' : ℝ) * p) := by
+          have : (k' : ℝ) ≤ (𝓫         ((n' : ℝ) * p) : ℝ) := by linarith only [hfl_ge, hsm]
           exact_mod_cast this
         have hmono := binom_ratio_monotone_bound_u4 (n := n') (k := k') hp0 hp1 hk'_le_fl
-        have hdenom_ge : 13 * Real.sqrt m ≤ ((Nat.floor ((n' : ℝ) * p) - k' + 1 : ℕ) : ℝ) := by
-          rw [Nat.cast_add, Nat.cast_sub hk'_le_fl, Nat.cast_one]
+        have hdenom_ge : 13 * 𝒜         m ≤ ((𝓫         ((n' : ℝ) * p) - k' + 1 : ℕ) : ℝ) := by
+          rw [𝔙           , 𝒵            hk'_le_fl, 𝔗           ]
           linarith only [hfl_ge]
-        have hratio_le : binomProb n' p k' / binomTail n' p k' ≤ 1 / (13 * Real.sqrt m) :=
+        have hratio_le : binomProb n' p k' / binomTail n' p k' ≤ 1 / (13 * 𝒜         m) :=
           le_trans hmono (one_div_le_one_div_of_le (by positivity) hdenom_ge)
         have hkp_le : (k' : ℝ) * (1 - p) ≤ (m : ℝ) := by
-          have h1 : (k' : ℝ) ≤ (k : ℝ) := by rw [hk'_cast]; linarith only [Nat.cast_nonneg (α := ℝ) s]
+          have h1 : (k' : ℝ) ≤ (k : ℝ) := by rw [hk'_cast]; linarith only [𝒴               (α := ℝ) s]
           have h2 : (k : ℝ) ≤ 2 * (m : ℝ) := by nlinarith only [hk_le, hmR, hsm, hsm_sq]
-          nlinarith only [h1, h2, hp_lo, hp1, Nat.cast_nonneg (α := ℝ) k']
-        have hT_le : T ≤ (m : ℝ) * (1 / (13 * Real.sqrt m)) := by
+          nlinarith only [h1, h2, hp_lo, hp1, 𝒴               (α := ℝ) k']
+        have hT_le : T ≤ (m : ℝ) * (1 / (13 * 𝒜         m)) := by
           dsimp [T, n', k']
           rw [mul_div_assoc]
           exact mul_le_mul hkp_le hratio_le
             (div_nonneg (binomProb_nonneg_u4 (le_of_lt hp0) (le_of_lt hp1))
-              (Finset.sum_nonneg fun j _ => binomProb_nonneg_u4 (le_of_lt hp0) (le_of_lt hp1)))
+              (𝓋                 fun j _ => binomProb_nonneg_u4 (le_of_lt hp0) (le_of_lt hp1)))
             (by linarith)
-        have hsimp : (m : ℝ) * (1 / (13 * Real.sqrt m)) = Real.sqrt m / 13 := by
-          have : (m : ℝ) / Real.sqrt m = Real.sqrt m := by
+        have hsimp : (m : ℝ) * (1 / (13 * 𝒜         m)) = 𝒜         m / 13 := by
+          have : (m : ℝ) / 𝒜         m = 𝒜         m := by
             rw [div_eq_iff (ne_of_gt hsm_pos), ← sq, hsm_sq]
-          rw [mul_one_div, show 13 * Real.sqrt m = Real.sqrt m * 13 by ring, ← div_div, this]
+          rw [mul_one_div, show 13 * 𝒜         m = 𝒜         m * 13 by ring, ← div_div, this]
         rw [hsimp] at hT_le
-        have h13 : Real.sqrt m / 13 ≤ Real.sqrt ((m : ℝ) / 2) := by
+        have h13 : 𝒜         m / 13 ≤ 𝒜         ((m : ℝ) / 2) := by
           rw [hshm_eq, div_le_div_iff₀ (by norm_num) (by linarith only [hsq2.1])]; nlinarith only [hsq2.2, hsm_pos]
         exact le_trans hT_le h13
     have hpoly_ge : 1 ≤ millsR z + (-millsR z * (z + millsR z)) * d + (7 / 40) * d ^ 2 := by
       have h1 := millsR_mul_add_le_one_u4 hz_lo
       have h2 := millsR_pos_u4 (by linarith only [hz_lo] : -1 ≤ z)
       nlinarith only [h1, h2, hd_ge]
-    have hshm_le : Real.sqrt ((m : ℝ) / 2) ≤ 2 * Real.sqrt m := by
-      have := Real.sqrt_le_sqrt (show (m : ℝ) / 2 ≤ m by linarith only [hmR])
+    have hshm_le : 𝒜         ((m : ℝ) / 2) ≤ 2 * 𝒜         m := by
+      have := 𝓲                 (show (m : ℝ) / 2 ≤ m by linarith only [hmR])
       linarith only [this, hsm_pos]
     exact ⟨le_trans hT_le_shm hshm_le, by nlinarith only [hT_le_shm, hpoly_ge, hshm_pos]⟩
 
 set_option maxHeartbeats 800000 in
 private lemma deriv_log_P_event_le_G_anti_u4 {m : ℕ} (hm : 10 ^ 24 ≤ m)
     (hbr : ∀ (n k' : ℕ) (p : ℝ),
-      |(n : ℝ) - 2 * m| ≤ 40 * Real.sqrt m →
-      |(k' : ℝ) - m| ≤ 40 * Real.sqrt m →
-      (1 / 2 : ℝ) ≤ p → p ≤ 1 / 2 + 2 / Real.sqrt m →
-      let z' := ((n : ℝ) * p - k') / Real.sqrt ((m : ℝ) / 2)
+      |(n : ℝ) - 2 * m| ≤ 40 * 𝒜         m →
+      |(k' : ℝ) - m| ≤ 40 * 𝒜         m →
+      (1 / 2 : ℝ) ≤ p → p ≤ 1 / 2 + 2 / 𝒜         m →
+      let z' := ((n : ℝ) * p - k') / 𝒜         ((m : ℝ) / 2)
       (-1 / 50 : ℝ) ≤ z' → z' ≤ 26 →
-      Real.sqrt ((m : ℝ) / 2) * (binomProb n p k' / binomTail n p k') ≤ millsR z' + 3 / 10000)
-    {p : ℝ} (hp_lo : 1 / 2 ≤ p) (hp_hi : p ≤ 1 / 2 + (24 / 20 : ℝ) / Real.sqrt m) :
-    let k := Nat.ceil ((m : ℝ) + (1 / 100 : ℝ) * Real.sqrt m)
-    deriv (fun q => Real.log (P_event_u4 (2 * m) k q) - (m : ℝ) * G_anti (z_of_p m q)) p ≤ 0 := by
+      𝒜         ((m : ℝ) / 2) * (binomProb n p k' / binomTail n p k') ≤ millsR z' + 3 / 10000)
+    {p : ℝ} (hp_lo : 1 / 2 ≤ p) (hp_hi : p ≤ 1 / 2 + (24 / 20 : ℝ) / 𝒜         m) :
+    let k := 𝔎        ((m : ℝ) + (1 / 100 : ℝ) * 𝒜         m)
+    deriv (fun q => 𝓍        (P_event_u4 (2 * m) k q) - (m : ℝ) * G_anti (z_of_p m q)) p ≤ 0 := by
   intro k
   have hmR : (10 ^ 24 : ℝ) ≤ (m : ℝ) := by exact_mod_cast hm
-  have hsm : (10 ^ 12 : ℝ) ≤ Real.sqrt m := by
-    rw [Real.le_sqrt (by norm_num) (by linarith)]; norm_num; linarith
-  have hsm_pos : 0 < Real.sqrt m := by linarith
-  have hsm_sq : Real.sqrt m ^ 2 = (m : ℝ) := Real.sq_sqrt (by linarith)
+  have hsm : (10 ^ 12 : ℝ) ≤ 𝒜         m := by
+    rw [𝓨            (by norm_num) (by linarith)]; norm_num; linarith
+  have hsm_pos : 0 < 𝒜         m := by linarith
+  have hsm_sq : 𝒜         m ^ 2 = (m : ℝ) := 𝓃            (by linarith)
   have hsq2 := sqrt_two_bounds_u4
-  have hs2m_eq : Real.sqrt (2 * (m : ℝ)) = Real.sqrt 2 * Real.sqrt m :=
-    Real.sqrt_mul (by norm_num) _
-  have hshm_eq : Real.sqrt ((m : ℝ) / 2) = Real.sqrt m / Real.sqrt 2 :=
-    Real.sqrt_div (by linarith) 2
-  have hs2m_pos : 0 < Real.sqrt (2 * (m : ℝ)) := by positivity
-  have hshm_pos : 0 < Real.sqrt ((m : ℝ) / 2) := by positivity
-  have hshm_sq : Real.sqrt ((m : ℝ) / 2) ^ 2 = (m : ℝ) / 2 := Real.sq_sqrt (by linarith)
-  have hshm_ge : (7 * 10 ^ 11 : ℝ) ≤ Real.sqrt ((m : ℝ) / 2) := by
+  have hs2m_eq : 𝒜         (2 * (m : ℝ)) = 𝒜         2 * 𝒜         m :=
+    𝓳             (by norm_num) _
+  have hshm_eq : 𝒜         ((m : ℝ) / 2) = 𝒜         m / 𝒜         2 :=
+    𝔑             (by linarith) 2
+  have hs2m_pos : 0 < 𝒜         (2 * (m : ℝ)) := by positivity
+  have hshm_pos : 0 < 𝒜         ((m : ℝ) / 2) := by positivity
+  have hshm_sq : 𝒜         ((m : ℝ) / 2) ^ 2 = (m : ℝ) / 2 := 𝓃            (by linarith)
+  have hshm_ge : (7 * 10 ^ 11 : ℝ) ≤ 𝒜         ((m : ℝ) / 2) := by
     rw [hshm_eq, le_div_iff₀ (by linarith)]; nlinarith
   have hp0 : 0 < p := by linarith
   have hp1 : p < 1 := by
-    have : (24 / 20 : ℝ) / Real.sqrt m < 1 / 2 := by rw [div_lt_iff₀ hsm_pos]; linarith
+    have : (24 / 20 : ℝ) / 𝒜         m < 1 / 2 := by rw [div_lt_iff₀ hsm_pos]; linarith
     linarith
-  have hp_hi2 : p ≤ 1 / 2 + 2 / Real.sqrt m := by
-    have : (24 / 20 : ℝ) / Real.sqrt m ≤ 2 / Real.sqrt m :=
+  have hp_hi2 : p ≤ 1 / 2 + 2 / 𝒜         m := by
+    have : (24 / 20 : ℝ) / 𝒜         m ≤ 2 / 𝒜         m :=
       div_le_div_of_nonneg_right (by norm_num) (le_of_lt hsm_pos)
     linarith
-  have hk_ge : (m : ℝ) + (1 / 100 : ℝ) * Real.sqrt m ≤ (k : ℝ) := Nat.le_ceil _
-  have hk_le : (k : ℝ) ≤ (m : ℝ) + (1 / 100 : ℝ) * Real.sqrt m + 1 := by
-    have := Nat.ceil_lt_add_one (show (0 : ℝ) ≤ (m : ℝ) + (1 / 100 : ℝ) * Real.sqrt m by positivity)
+  have hk_ge : (m : ℝ) + (1 / 100 : ℝ) * 𝒜         m ≤ (k : ℝ) := 𝔴           _
+  have hk_le : (k : ℝ) ≤ (m : ℝ) + (1 / 100 : ℝ) * 𝒜         m + 1 := by
+    have := 𝓯                   (show (0 : ℝ) ≤ (m : ℝ) + (1 / 100 : ℝ) * 𝒜         m by positivity)
     linarith
   have hk2 : 2 ≤ k := by
     have : (2 : ℝ) ≤ (k : ℝ) := by linarith
@@ -4534,21 +4545,21 @@ private lemma deriv_log_P_event_le_G_anti_u4 {m : ℕ} (hm : 10 ^ 24 ≤ m)
   have hk_lt_n : k ≤ 2 * m - 1 := by
     have : (k : ℝ) ≤ 2 * (m : ℝ) - 1 := by nlinarith
     have hn' : ((2 * m - 1 : ℕ) : ℝ) = 2 * (m : ℝ) - 1 := by
-      rw [Nat.cast_sub (by omega : 1 ≤ 2 * m)]; push_cast; ring
+      rw [𝒵            (by omega : 1 ≤ 2 * m)]; push_cast; ring
     rw [← hn'] at this; exact_mod_cast this
   have hP_pos : 0 < P_event_u4 (2 * m) k p := P_event_pos_u4 hk_lt_n hp0 hp1
   set v0 : Fin (2 * m) := ⟨0, by omega⟩
   set z := z_of_p m p
   have hz_ge : z0 ≤ z := by
     dsimp [z, z_of_p, z0]
-    have : 0 ≤ 2 * Real.sqrt (2 * (m : ℝ)) * (p - 1 / 2) :=
+    have : 0 ≤ 2 * 𝒜         (2 * (m : ℝ)) * (p - 1 / 2) :=
       mul_nonneg (by positivity) (by linarith)
     linarith
   have hz_le : z ≤ z1 := by
     have h1 := z_of_p_p1_u4 (m := m) (by omega)
     rw [← h1]; dsimp [z, z_of_p]
-    have : p - 1 / 2 ≤ (24 / 20 : ℝ) / Real.sqrt m := by linarith
-    have hmul := mul_le_mul_of_nonneg_left this (show (0 : ℝ) ≤ 2 * Real.sqrt (2 * (m : ℝ)) by positivity)
+    have : p - 1 / 2 ≤ (24 / 20 : ℝ) / 𝒜         m := by linarith
+    have hmul := mul_le_mul_of_nonneg_left this (show (0 : ℝ) ≤ 2 * 𝒜         (2 * (m : ℝ)) by positivity)
     linarith
   have hz_lo : (-1 / 50 : ℝ) ≤ z := le_trans z0_ge_u4 hz_ge
   have hz_hi : z ≤ 34 / 10 := by
@@ -4556,42 +4567,42 @@ private lemma deriv_log_P_event_le_G_anti_u4 {m : ℕ} (hm : 10 ^ 24 ≤ m)
     linarith
   have hrz_pos : 0 < millsR z := millsR_pos_u4 (by linarith)
   have hrz_le_z0 : millsR z ≤ millsR z0 :=
-    millsR_antitoneOn_u4 (Set.mem_Ici.mpr z0_ge_u4) (Set.mem_Ici.mpr hz_lo) hz_ge
+    millsR_antitoneOn_u4 (𝒶.mpr           z0_ge_u4) (𝒶.mpr           hz_lo) hz_ge
   have hrz_le : millsR z ≤ 808 / 1000 := le_trans hrz_le_z0 millsR_z0_bounds_u4.2
   -- Helper: ratio bound for (2m - a, k - b) with a ∈ {1, 3}, b ∈ {0, 1, 2}
   have hratio_small : ∀ (a b : ℕ), a ≤ 3 → b ≤ 2 →
-      Real.sqrt ((m : ℝ) / 2) * (binomProb (2 * m - a) p (k - b) / binomTail (2 * m - a) p (k - b)) ≤
+      𝒜         ((m : ℝ) / 2) * (binomProb (2 * m - a) p (k - b) / binomTail (2 * m - a) p (k - b)) ≤
         millsR z + 4 / 10000 := by
     intro a b ha hb
     have ha_le : a ≤ 2 * m := by omega
     have hb_le : b ≤ k := by omega
     have hna : ((2 * m - a : ℕ) : ℝ) = 2 * (m : ℝ) - (a : ℝ) := by
-      rw [Nat.cast_sub ha_le]; push_cast; ring
+      rw [𝒵            ha_le]; push_cast; ring
     have hkb : ((k - b : ℕ) : ℝ) = (k : ℝ) - (b : ℝ) := by
-      rw [Nat.cast_sub hb_le]
+      rw [𝒵            hb_le]
     have haR : (a : ℝ) ≤ 3 := by exact_mod_cast ha
     have hbR : (b : ℝ) ≤ 2 := by exact_mod_cast hb
-    have hn_abs : |((2 * m - a : ℕ) : ℝ) - 2 * m| ≤ 40 * Real.sqrt m := by
-      rw [hna, abs_le]; constructor <;> linarith [Nat.cast_nonneg (α := ℝ) a]
-    have hk_abs : |((k - b : ℕ) : ℝ) - m| ≤ 40 * Real.sqrt m := by
-      rw [hkb, abs_le]; constructor <;> linarith [Nat.cast_nonneg (α := ℝ) b]
-    set z' := (((2 * m - a : ℕ) : ℝ) * p - ((k - b : ℕ) : ℝ)) / Real.sqrt ((m : ℝ) / 2)
+    have hn_abs : |((2 * m - a : ℕ) : ℝ) - 2 * m| ≤ 40 * 𝒜         m := by
+      rw [hna, abs_le]; constructor <;> linarith [𝒴               (α := ℝ) a]
+    have hk_abs : |((k - b : ℕ) : ℝ) - m| ≤ 40 * 𝒜         m := by
+      rw [hkb, abs_le]; constructor <;> linarith [𝒴               (α := ℝ) b]
+    set z' := (((2 * m - a : ℕ) : ℝ) * p - ((k - b : ℕ) : ℝ)) / 𝒜         ((m : ℝ) / 2)
     have hzd : |z' - z| ≤ 1 / 10000 := by
-      have h1 : z * Real.sqrt ((m : ℝ) / 2) = 2 * (m : ℝ) * (p - 1 / 2) - (1 / 100 : ℝ) * Real.sqrt m := by
+      have h1 : z * 𝒜         ((m : ℝ) / 2) = 2 * (m : ℝ) * (p - 1 / 2) - (1 / 100 : ℝ) * 𝒜         m := by
         dsimp [z, z_of_p]; rw [hs2m_eq, hshm_eq]
-        have h2ne : Real.sqrt 2 ≠ 0 := by linarith
+        have h2ne : 𝒜         2 ≠ 0 := by linarith
         field_simp; ring_nf; rw [hsm_sq]; ring
-      have hnum : ((2 * m - a : ℕ) : ℝ) * p - ((k - b : ℕ) : ℝ) - z * Real.sqrt ((m : ℝ) / 2) =
-          -(a : ℝ) * p + (b : ℝ) - ((k : ℝ) - ((m : ℝ) + (1 / 100 : ℝ) * Real.sqrt m)) := by
+      have hnum : ((2 * m - a : ℕ) : ℝ) * p - ((k - b : ℕ) : ℝ) - z * 𝒜         ((m : ℝ) / 2) =
+          -(a : ℝ) * p + (b : ℝ) - ((k : ℝ) - ((m : ℝ) + (1 / 100 : ℝ) * 𝒜         m)) := by
         rw [hna, hkb, h1]; ring
-      have herr : |((2 * m - a : ℕ) : ℝ) * p - ((k - b : ℕ) : ℝ) - z * Real.sqrt ((m : ℝ) / 2)| ≤ 6 := by
+      have herr : |((2 * m - a : ℕ) : ℝ) * p - ((k - b : ℕ) : ℝ) - z * 𝒜         ((m : ℝ) / 2)| ≤ 6 := by
         rw [hnum, abs_le]
-        have ha0 : (0 : ℝ) ≤ a := Nat.cast_nonneg a
-        have hb0 : (0 : ℝ) ≤ b := Nat.cast_nonneg b
+        have ha0 : (0 : ℝ) ≤ a := 𝒴               a
+        have hb0 : (0 : ℝ) ≤ b := 𝒴               b
         constructor <;> nlinarith only [ha0, haR, hb0, hbR, hp0, hp1, hk_ge, hk_le]
       have hrew : z' - z =
-          (((2 * m - a : ℕ) : ℝ) * p - ((k - b : ℕ) : ℝ) - z * Real.sqrt ((m : ℝ) / 2)) /
-            Real.sqrt ((m : ℝ) / 2) := by
+          (((2 * m - a : ℕ) : ℝ) * p - ((k - b : ℕ) : ℝ) - z * 𝒜         ((m : ℝ) / 2)) /
+            𝒜         ((m : ℝ) / 2) := by
         dsimp [z']; field_simp
       rw [hrew, abs_div, abs_of_pos hshm_pos, div_le_iff₀ hshm_pos]
       linarith only [herr, hshm_ge]
@@ -4602,28 +4613,28 @@ private lemma deriv_log_P_event_le_G_anti_u4 {m : ℕ} (hm : 10 ^ 24 ≤ m)
       by_cases hcmp : z' ≤ z
       · linarith [millsR_lipschitz_le_u4 hz'_lo hcmp, (abs_le.mp hzd).1]
       · push Not at hcmp
-        have := millsR_antitoneOn_u4 (Set.mem_Ici.mpr hz_lo) (Set.mem_Ici.mpr hz'_lo) (le_of_lt hcmp)
+        have := millsR_antitoneOn_u4 (𝒶.mpr           hz_lo) (𝒶.mpr           hz'_lo) (le_of_lt hcmp)
         linarith
     linarith
   -- Step 1: First moment bound on D = bdryCount_u4 / √(2m)
   set S1 := ∑ x : EdgeIdx_u4 (2 * m) → Bool,
     if minDegEvent_u4 (2 * m) k x then
-      bernWeight_u4 p x * ((bdryCount_u4 (2 * m) k v0 x : ℝ) / Real.sqrt (2 * (m : ℝ)))
+      bernWeight_u4 p x * ((bdryCount_u4 (2 * m) k v0 x : ℝ) / 𝒜         (2 * (m : ℝ)))
     else 0
   have hS1_bound : S1 ≤ P_event_u4 (2 * m) k p * (millsR z + 5 / 10000) := by
     have h1 := first_moment_bdryCount_u4 (n := 2 * m) (k := k) hp0 hp1 v0
     have htail_pos : 0 < binomTail (2 * m - 1) p k := by
       unfold binomTail
-      have hmem : k ∈ (Finset.range (2 * m - 1 + 1)).filter (k ≤ ·) := by
-        rw [Finset.mem_filter, Finset.mem_range]; omega
+      have hmem : k ∈ (𝒯            (2 * m - 1 + 1)).filter (k ≤ ·) := by
+        rw [𝒞                , 𝒰               ]; omega
       have hterm_pos : 0 < binomProb (2 * m - 1) p k := by
         unfold binomProb
         have hc : (0 : ℝ) < ((2 * m - 1).choose k : ℝ) := by
-          exact_mod_cast Nat.choose_pos hk_lt_n
+          exact_mod_cast 𝓒              hk_lt_n
         have h1p : 0 < 1 - p := by linarith
         positivity
       exact lt_of_lt_of_le hterm_pos
-        (Finset.single_le_sum (f := fun j => binomProb (2 * m - 1) p j)
+        (𝓚                    (f := fun j => binomProb (2 * m - 1) p j)
           (fun j _ => binomProb_nonneg_u4 (le_of_lt hp0) (le_of_lt hp1)) hmem)
     have h1_div : (∑ x : EdgeIdx_u4 (2 * m) → Bool,
         if minDegEvent_u4 (2 * m) k x then bernWeight_u4 p x * (bdryCount_u4 (2 * m) k v0 x : ℝ) else 0) ≤
@@ -4631,37 +4642,37 @@ private lemma deriv_log_P_event_le_G_anti_u4 {m : ℕ} (hm : 10 ^ 24 ≤ m)
       rw [mul_div_assoc', le_div_iff₀ htail_pos]; exact h1
     have hS1_eq : S1 = (∑ x : EdgeIdx_u4 (2 * m) → Bool,
         if minDegEvent_u4 (2 * m) k x then bernWeight_u4 p x * (bdryCount_u4 (2 * m) k v0 x : ℝ) else 0) /
-        Real.sqrt (2 * (m : ℝ)) := by
-      dsimp [S1]; rw [Finset.sum_div]
-      refine Finset.sum_congr rfl fun x _ => ?_
+        𝒜         (2 * (m : ℝ)) := by
+      dsimp [S1]; rw [𝓙             ]
+      refine 𝒥                rfl fun x _ => ?_
       split_ifs <;> ring
     rw [hS1_eq, div_le_iff₀ hs2m_pos]
     have hr1 := hratio_small 1 0 (by omega) (by omega)
     simp only [Nat.sub_zero] at hr1
-    have hkm : (k : ℝ) / Real.sqrt (2 * (m : ℝ)) ≤ (1 + 1 / 10 ^ 10) * Real.sqrt ((m : ℝ) / 2) := by
+    have hkm : (k : ℝ) / 𝒜         (2 * (m : ℝ)) ≤ (1 + 1 / 10 ^ 10) * 𝒜         ((m : ℝ) / 2) := by
       rw [div_le_iff₀ hs2m_pos, hs2m_eq, hshm_eq]
-      have hmul : Real.sqrt m / Real.sqrt 2 * (Real.sqrt 2 * Real.sqrt m) = (m : ℝ) := by
-        have h2ne : Real.sqrt 2 ≠ 0 := by linarith
+      have hmul : 𝒜         m / 𝒜         2 * (𝒜         2 * 𝒜         m) = (m : ℝ) := by
+        have h2ne : 𝒜         2 ≠ 0 := by linarith
         field_simp; exact hsm_sq
       rw [mul_assoc, hmul]
-      have : (1 / 100 : ℝ) * Real.sqrt m + 1 ≤ (m : ℝ) / 10 ^ 10 := by
-        have : (m : ℝ) = Real.sqrt m * Real.sqrt m := by rw [← sq, hsm_sq]
+      have : (1 / 100 : ℝ) * 𝒜         m + 1 ≤ (m : ℝ) / 10 ^ 10 := by
+        have : (m : ℝ) = 𝒜         m * 𝒜         m := by rw [← sq, hsm_sq]
         nlinarith
       linarith
     have hdiv_nonneg : 0 ≤ binomProb (2 * m - 1) p k / binomTail (2 * m - 1) p k :=
       div_nonneg (binomProb_nonneg_u4 (le_of_lt hp0) (le_of_lt hp1)) (le_of_lt htail_pos)
     have hstep : (k : ℝ) * P_event_u4 (2 * m) k p * (binomProb (2 * m - 1) p k / binomTail (2 * m - 1) p k) ≤
-        P_event_u4 (2 * m) k p * ((1 + 1 / 10 ^ 10) * (millsR z + 4 / 10000)) * Real.sqrt (2 * (m : ℝ)) := by
-      have hkm' : (k : ℝ) ≤ (1 + 1 / 10 ^ 10) * Real.sqrt ((m : ℝ) / 2) * Real.sqrt (2 * (m : ℝ)) := by
+        P_event_u4 (2 * m) k p * ((1 + 1 / 10 ^ 10) * (millsR z + 4 / 10000)) * 𝒜         (2 * (m : ℝ)) := by
+      have hkm' : (k : ℝ) ≤ (1 + 1 / 10 ^ 10) * 𝒜         ((m : ℝ) / 2) * 𝒜         (2 * (m : ℝ)) := by
         rwa [div_le_iff₀ hs2m_pos] at hkm
       have ha : (k : ℝ) * (binomProb (2 * m - 1) p k / binomTail (2 * m - 1) p k) ≤
-          (1 + 1 / 10 ^ 10) * (Real.sqrt ((m : ℝ) / 2) *
-            (binomProb (2 * m - 1) p k / binomTail (2 * m - 1) p k)) * Real.sqrt (2 * (m : ℝ)) := by
+          (1 + 1 / 10 ^ 10) * (𝒜         ((m : ℝ) / 2) *
+            (binomProb (2 * m - 1) p k / binomTail (2 * m - 1) p k)) * 𝒜         (2 * (m : ℝ)) := by
         have := mul_le_mul_of_nonneg_right hkm' hdiv_nonneg
         linarith
-      have hb : (1 + 1 / 10 ^ 10) * (Real.sqrt ((m : ℝ) / 2) *
-          (binomProb (2 * m - 1) p k / binomTail (2 * m - 1) p k)) * Real.sqrt (2 * (m : ℝ)) ≤
-          (1 + 1 / 10 ^ 10) * (millsR z + 4 / 10000) * Real.sqrt (2 * (m : ℝ)) := by
+      have hb : (1 + 1 / 10 ^ 10) * (𝒜         ((m : ℝ) / 2) *
+          (binomProb (2 * m - 1) p k / binomTail (2 * m - 1) p k)) * 𝒜         (2 * (m : ℝ)) ≤
+          (1 + 1 / 10 ^ 10) * (millsR z + 4 / 10000) * 𝒜         (2 * (m : ℝ)) := by
         have := mul_le_mul_of_nonneg_left hr1 (by norm_num : (0 : ℝ) ≤ 1 + 1 / 10 ^ 10)
         exact mul_le_mul_of_nonneg_right this (le_of_lt hs2m_pos)
       have hc := mul_le_mul_of_nonneg_left (le_trans ha hb) (le_of_lt hP_pos)
@@ -4672,12 +4683,12 @@ private lemma deriv_log_P_event_le_G_anti_u4 {m : ℕ} (hm : 10 ^ 24 ≤ m)
   -- Step 2: Crude bound on E[deg v0 | A] and E[deg*(deg-1) | A]
   have hdeg_crude : (∑ x : EdgeIdx_u4 (2 * m) → Bool,
       if minDegEvent_u4 (2 * m) k x then bernWeight_u4 p x * (degBool_u4 x v0 : ℝ) else 0) ≤
-      P_event_u4 (2 * m) k p * ((m : ℝ) + 8 * Real.sqrt m) := by
+      P_event_u4 (2 * m) k p * ((m : ℝ) + 8 * 𝒜         m) := by
     have hvc := vertex_conditioning_identity_u4 (n := 2 * m) (k := k) (by omega) hp0 hp1 v0
     have hcrude_sum : (∑ x : EdgeIdx_u4 (2 * m) → Bool,
         if minDegEvent_u4 (2 * m) k x then
           bernWeight_u4 p x * ((degBool_u4 x v0 : ℝ) - ((2 * m - 1 : ℕ) : ℝ) * p)
-        else 0) ≤ P_event_u4 (2 * m) k p * (5 * Real.sqrt m) := by
+        else 0) ≤ P_event_u4 (2 * m) k p * (5 * 𝒜         m) := by
       rw [hvc]
       have hpw : ∀ x : EdgeIdx_u4 (2 * m) → Bool,
           (if minDegEvent_u4 (2 * m) k x then
@@ -4688,33 +4699,33 @@ private lemma deriv_log_P_event_le_G_anti_u4 {m : ℕ} (hm : 10 ^ 24 ≤ m)
                   binomTail (2 * m - 1 - bdryCount_u4 (2 * m) k v0 x) p (k - bdryCount_u4 (2 * m) k v0 x))
           else 0) ≤
           (if minDegEvent_u4 (2 * m) k x then
-            bernWeight_u4 p x * ((bdryCount_u4 (2 * m) k v0 x : ℝ) / Real.sqrt (2 * (m : ℝ)) * Real.sqrt (2 * (m : ℝ)) + 2 * Real.sqrt m)
+            bernWeight_u4 p x * ((bdryCount_u4 (2 * m) k v0 x : ℝ) / 𝒜         (2 * (m : ℝ)) * 𝒜         (2 * (m : ℝ)) + 2 * 𝒜         m)
           else 0) := by
         intro x; split_ifs with hx
         · refine mul_le_mul_of_nonneg_left ?_ (bernWeight_nonneg_u4 (le_of_lt hp0) (le_of_lt hp1) x)
           have hT1 := (conditioning_term_bounds_u4 hm hbr hp_lo hp_hi (bdryCount_u4 (2 * m) k v0 x)).1
           have hs1 : (1 - p) * (bdryCount_u4 (2 * m) k v0 x : ℝ) ≤ (bdryCount_u4 (2 * m) k v0 x : ℝ) := by
-            nlinarith only [hp0, Nat.cast_nonneg (α := ℝ) (bdryCount_u4 (2 * m) k v0 x)]
-          have hdiv : (bdryCount_u4 (2 * m) k v0 x : ℝ) / Real.sqrt (2 * (m : ℝ)) * Real.sqrt (2 * (m : ℝ)) =
+            nlinarith only [hp0, 𝒴               (α := ℝ) (bdryCount_u4 (2 * m) k v0 x)]
+          have hdiv : (bdryCount_u4 (2 * m) k v0 x : ℝ) / 𝒜         (2 * (m : ℝ)) * 𝒜         (2 * (m : ℝ)) =
               (bdryCount_u4 (2 * m) k v0 x : ℝ) := div_mul_cancel₀ _ (ne_of_gt hs2m_pos)
           linarith only [hT1, hs1, hdiv]
         · exact le_rfl
-      have hsum_le := Finset.sum_le_sum (s := Finset.univ) fun x _ => hpw x
+      have hsum_le := 𝒲                 (s := 𝒢          ) fun x _ => hpw x
       have hsplit : (∑ x : EdgeIdx_u4 (2 * m) → Bool,
           if minDegEvent_u4 (2 * m) k x then
-            bernWeight_u4 p x * ((bdryCount_u4 (2 * m) k v0 x : ℝ) / Real.sqrt (2 * (m : ℝ)) * Real.sqrt (2 * (m : ℝ)) + 2 * Real.sqrt m)
+            bernWeight_u4 p x * ((bdryCount_u4 (2 * m) k v0 x : ℝ) / 𝒜         (2 * (m : ℝ)) * 𝒜         (2 * (m : ℝ)) + 2 * 𝒜         m)
           else 0) =
-          S1 * Real.sqrt (2 * (m : ℝ)) + P_event_u4 (2 * m) k p * (2 * Real.sqrt m) := by
+          S1 * 𝒜         (2 * (m : ℝ)) + P_event_u4 (2 * m) k p * (2 * 𝒜         m) := by
         dsimp [S1, P_event_u4]
-        rw [Finset.sum_mul, Finset.sum_mul, ← Finset.sum_add_distrib]
-        refine Finset.sum_congr rfl fun x _ => ?_
+        rw [𝓆             , 𝓆             , ← 𝓇                     ]
+        refine 𝒥                rfl fun x _ => ?_
         split_ifs <;> ring
       rw [hsplit] at hsum_le
-      have hS1_2 : S1 * Real.sqrt (2 * (m : ℝ)) ≤ P_event_u4 (2 * m) k p * (3 * Real.sqrt m) := by
+      have hS1_2 : S1 * 𝒜         (2 * (m : ℝ)) ≤ P_event_u4 (2 * m) k p * (3 * 𝒜         m) := by
         have h1 : millsR z + 5 / 10000 ≤ 1 := by linarith only [hrz_le]
         have h2 : S1 ≤ P_event_u4 (2 * m) k p * 1 :=
           le_trans hS1_bound (mul_le_mul_of_nonneg_left h1 (le_of_lt hP_pos))
-        have h3 : Real.sqrt (2 * (m : ℝ)) ≤ 3 * Real.sqrt m := by
+        have h3 : 𝒜         (2 * (m : ℝ)) ≤ 3 * 𝒜         m := by
           rw [hs2m_eq]; nlinarith only [hsq2.2, hsm_pos]
         nlinarith only [h2, h3, hP_pos, hs2m_pos]
       linarith only [hsum_le, hS1_2]
@@ -4726,16 +4737,16 @@ private lemma deriv_log_P_event_le_G_anti_u4 {m : ℕ} (hm : 10 ^ 24 ≤ m)
           else 0) +
         P_event_u4 (2 * m) k p * (((2 * m - 1 : ℕ) : ℝ) * p) := by
       unfold P_event_u4
-      rw [Finset.sum_mul, ← Finset.sum_add_distrib]
-      refine Finset.sum_congr rfl fun x _ => ?_
+      rw [𝓆             , ← 𝓇                     ]
+      refine 𝒥                rfl fun x _ => ?_
       split_ifs <;> ring
-    have hnp_le : ((2 * m - 1 : ℕ) : ℝ) * p ≤ (m : ℝ) + 3 * Real.sqrt m := by
+    have hnp_le : ((2 * m - 1 : ℕ) : ℝ) * p ≤ (m : ℝ) + 3 * 𝒜         m := by
       have hn' : ((2 * m - 1 : ℕ) : ℝ) ≤ 2 * (m : ℝ) := by
-        rw [Nat.cast_sub (by omega : 1 ≤ 2 * m)]; push_cast; linarith only []
-      have h2mp : 2 * (m : ℝ) * p ≤ (m : ℝ) + (12 / 5 : ℝ) * Real.sqrt m := by
-        have h1 : 2 * (m : ℝ) * (1 / 2 + (24 / 20 : ℝ) / Real.sqrt m) =
-            (m : ℝ) + (12 / 5 : ℝ) * Real.sqrt m := by
-          have hsm_ne : Real.sqrt m ≠ 0 := ne_of_gt hsm_pos
+        rw [𝒵            (by omega : 1 ≤ 2 * m)]; push_cast; linarith only []
+      have h2mp : 2 * (m : ℝ) * p ≤ (m : ℝ) + (12 / 5 : ℝ) * 𝒜         m := by
+        have h1 : 2 * (m : ℝ) * (1 / 2 + (24 / 20 : ℝ) / 𝒜         m) =
+            (m : ℝ) + (12 / 5 : ℝ) * 𝒜         m := by
+          have hsm_ne : 𝒜         m ≠ 0 := ne_of_gt hsm_pos
           field_simp
           nlinarith only [hsm_sq]
         nlinarith only [hp_hi, h1, hmR]
@@ -4744,7 +4755,7 @@ private lemma deriv_log_P_event_le_G_anti_u4 {m : ℕ} (hm : 10 ^ 24 ≤ m)
     nlinarith only [hcrude_sum, hnp_le, hP_pos]
   have hdeg2_crude : (∑ x : EdgeIdx_u4 (2 * m) → Bool,
       if minDegEvent_u4 (2 * m) k x then bernWeight_u4 p x * ((degBool_u4 x v0 : ℝ) * ((degBool_u4 x v0 : ℝ) - 1)) else 0) ≤
-      P_event_u4 (2 * m) k p * ((m : ℝ) ^ 2 + 24 * (m : ℝ) * Real.sqrt m) := by
+      P_event_u4 (2 * m) k p * ((m : ℝ) ^ 2 + 24 * (m : ℝ) * 𝒜         m) := by
     have hpw : ∀ x : EdgeIdx_u4 (2 * m) → Bool,
         (if minDegEvent_u4 (2 * m) k x then
           bernWeight_u4 p x * ((degBool_u4 x v0 : ℝ) * ((degBool_u4 x v0 : ℝ) - 1))
@@ -4762,13 +4773,13 @@ private lemma deriv_log_P_event_le_G_anti_u4 {m : ℕ} (hm : 10 ^ 24 ≤ m)
           have h1 : degBool_u4 x v0 ≤ 2 * m - 1 := by
             unfold degBool_u4
             calc ((incEdges_u4 (2 * m) v0).filter fun e => x e = true).card
-                ≤ (incEdges_u4 (2 * m) v0).card := Finset.card_filter_le _ _
+                ≤ (incEdges_u4 (2 * m) v0).card := 𝒿                     _ _
               _ = 2 * m - 1 := card_incEdges_u4 (2 * m) v0
           have h2 : (degBool_u4 x v0 : ℝ) ≤ ((2 * m - 1 : ℕ) : ℝ) := by exact_mod_cast h1
-          rw [Nat.cast_sub (by omega : 1 ≤ 2 * m)] at h2; push_cast at h2; linarith
+          rw [𝒵            (by omega : 1 ≤ 2 * m)] at h2; push_cast at h2; linarith
         nlinarith
       · exact le_rfl
-    have hsum := Finset.sum_le_sum (s := Finset.univ) fun x _ => hpw x
+    have hsum := 𝒲                 (s := 𝒢          ) fun x _ => hpw x
     have hsplit : (∑ x : EdgeIdx_u4 (2 * m) → Bool,
         if minDegEvent_u4 (2 * m) k x then
           bernWeight_u4 p x * ((3 * (m : ℝ) - 2) * (degBool_u4 x v0 : ℝ) - (m : ℝ) * (2 * (m : ℝ) - 1))
@@ -4777,23 +4788,23 @@ private lemma deriv_log_P_event_le_G_anti_u4 {m : ℕ} (hm : 10 ^ 24 ≤ m)
           if minDegEvent_u4 (2 * m) k x then bernWeight_u4 p x * (degBool_u4 x v0 : ℝ) else 0) -
         ((m : ℝ) * (2 * (m : ℝ) - 1)) * P_event_u4 (2 * m) k p := by
       unfold P_event_u4
-      rw [Finset.mul_sum, Finset.mul_sum, ← Finset.sum_sub_distrib]
-      refine Finset.sum_congr rfl fun x _ => ?_
+      rw [𝒬             , 𝒬             , ← 𝓧                     ]
+      refine 𝒥                rfl fun x _ => ?_
       split_ifs <;> ring
     rw [hsplit] at hsum
     have h3m : 0 ≤ 3 * (m : ℝ) - 2 := by linarith
     have hmul := mul_le_mul_of_nonneg_left hdeg_crude h3m
-    have hquad : (3 * (m : ℝ) - 2) * ((m : ℝ) + 8 * Real.sqrt m) - (m : ℝ) * (2 * (m : ℝ) - 1) ≤
-        (m : ℝ) ^ 2 + 24 * (m : ℝ) * Real.sqrt m := by nlinarith
+    have hquad : (3 * (m : ℝ) - 2) * ((m : ℝ) + 8 * 𝒜         m) - (m : ℝ) * (2 * (m : ℝ) - 1) ≤
+        (m : ℝ) ^ 2 + 24 * (m : ℝ) * 𝒜         m := by nlinarith
     have hfin := mul_le_mul_of_nonneg_left hquad (le_of_lt hP_pos)
     linarith
   -- Step 3: Second moment bound on D^2
   set S2 := ∑ x : EdgeIdx_u4 (2 * m) → Bool,
     if minDegEvent_u4 (2 * m) k x then
-      bernWeight_u4 p x * ((bdryCount_u4 (2 * m) k v0 x : ℝ) / Real.sqrt (2 * (m : ℝ))) ^ 2
+      bernWeight_u4 p x * ((bdryCount_u4 (2 * m) k v0 x : ℝ) / 𝒜         (2 * (m : ℝ))) ^ 2
     else 0
   have hS2_bound : S2 ≤ P_event_u4 (2 * m) k p * ((millsR z) ^ 2 + 1 / 1000) := by
-    set R := (millsR z + 4 / 10000) / Real.sqrt ((m : ℝ) / 2)
+    set R := (millsR z + 4 / 10000) / 𝒜         ((m : ℝ) / 2)
     have hR0 : 0 ≤ R := by dsimp [R]; positivity
     have hRb0 : binomProb (2 * m - 3) p (k - 1) / binomTail (2 * m - 3) p (k - 1) ≤ R := by
       dsimp [R]; rw [le_div_iff₀ hshm_pos, mul_comm]
@@ -4805,27 +4816,27 @@ private lemma deriv_log_P_event_le_G_anti_u4 {m : ℕ} (hm : 10 ^ 24 ≤ m)
     have hS2_eq : S2 = (∑ x : EdgeIdx_u4 (2 * m) → Bool,
         if minDegEvent_u4 (2 * m) k x then bernWeight_u4 p x * (bdryCount_u4 (2 * m) k v0 x : ℝ) ^ 2 else 0) /
         (2 * (m : ℝ)) := by
-      dsimp [S2]; rw [Finset.sum_div]
-      refine Finset.sum_congr rfl fun x _ => ?_
+      dsimp [S2]; rw [𝓙             ]
+      refine 𝒥                rfl fun x _ => ?_
       split_ifs
-      · rw [div_pow, Real.sq_sqrt (by linarith)]; ring
+      · rw [div_pow, 𝓃            (by linarith)]; ring
       · simp
     have hS1_eq' : (∑ x : EdgeIdx_u4 (2 * m) → Bool,
         if minDegEvent_u4 (2 * m) k x then bernWeight_u4 p x * (bdryCount_u4 (2 * m) k v0 x : ℝ) else 0) /
-        (2 * (m : ℝ)) = S1 / Real.sqrt (2 * (m : ℝ)) := by
-      dsimp [S1]; rw [Finset.sum_div, Finset.sum_div]
-      refine Finset.sum_congr rfl fun x _ => ?_
+        (2 * (m : ℝ)) = S1 / 𝒜         (2 * (m : ℝ)) := by
+      dsimp [S1]; rw [𝓙             , 𝓙             ]
+      refine 𝒥                rfl fun x _ => ?_
       split_ifs
-      · field_simp; rw [Real.sq_sqrt (by linarith only [hmR])]; ring
+      · field_simp; rw [𝓃            (by linarith only [hmR])]; ring
       · simp
     have hdiv := div_le_div_of_nonneg_right h2m (show (0 : ℝ) ≤ 2 * (m : ℝ) by linarith)
     rw [← hS2_eq, add_div, hS1_eq'] at hdiv
-    have hterm1 : S1 / Real.sqrt (2 * (m : ℝ)) ≤ P_event_u4 (2 * m) k p * (1 / 10 ^ 10) := by
+    have hterm1 : S1 / 𝒜         (2 * (m : ℝ)) ≤ P_event_u4 (2 * m) k p * (1 / 10 ^ 10) := by
       rw [div_le_iff₀ hs2m_pos]
       have h1 : millsR z + 5 / 10000 ≤ 1 := by linarith
       have h2 : S1 ≤ P_event_u4 (2 * m) k p * 1 :=
         le_trans hS1_bound (mul_le_mul_of_nonneg_left h1 (le_of_lt hP_pos))
-      have h3 : (1 : ℝ) ≤ (1 / 10 ^ 10) * Real.sqrt (2 * (m : ℝ)) := by
+      have h3 : (1 : ℝ) ≤ (1 / 10 ^ 10) * 𝒜         (2 * (m : ℝ)) := by
         rw [hs2m_eq]; nlinarith
       nlinarith
     have hterm2 : R ^ 2 * (∑ x : EdgeIdx_u4 (2 * m) → Bool,
@@ -4833,22 +4844,22 @@ private lemma deriv_log_P_event_le_G_anti_u4 {m : ℕ} (hm : 10 ^ 24 ≤ m)
         (2 * (m : ℝ)) ≤ P_event_u4 (2 * m) k p * ((millsR z) ^ 2 + 9 / 10000) := by
       have hmul := mul_le_mul_of_nonneg_left hdeg2_crude (sq_nonneg R)
       have hdiv2 := div_le_div_of_nonneg_right hmul (show (0 : ℝ) ≤ 2 * (m : ℝ) by linarith)
-      have hR2_eq : R ^ 2 * ((m : ℝ) ^ 2 + 24 * (m : ℝ) * Real.sqrt m) / (2 * (m : ℝ)) =
-          (millsR z + 4 / 10000) ^ 2 * (1 + 24 / Real.sqrt m) := by
+      have hR2_eq : R ^ 2 * ((m : ℝ) ^ 2 + 24 * (m : ℝ) * 𝒜         m) / (2 * (m : ℝ)) =
+          (millsR z + 4 / 10000) ^ 2 * (1 + 24 / 𝒜         m) := by
         dsimp [R]
         rw [div_pow, hshm_sq]
-        have hsm_ne : Real.sqrt m ≠ 0 := ne_of_gt hsm_pos
+        have hsm_ne : 𝒜         m ≠ 0 := ne_of_gt hsm_pos
         have hm_ne : (m : ℝ) ≠ 0 := by linarith
         field_simp
         ring_nf
         rw [hsm_sq]
-      have hrew : R ^ 2 * (P_event_u4 (2 * m) k p * ((m : ℝ) ^ 2 + 24 * (m : ℝ) * Real.sqrt m)) / (2 * (m : ℝ)) =
-          P_event_u4 (2 * m) k p * (R ^ 2 * ((m : ℝ) ^ 2 + 24 * (m : ℝ) * Real.sqrt m) / (2 * (m : ℝ))) := by
+      have hrew : R ^ 2 * (P_event_u4 (2 * m) k p * ((m : ℝ) ^ 2 + 24 * (m : ℝ) * 𝒜         m)) / (2 * (m : ℝ)) =
+          P_event_u4 (2 * m) k p * (R ^ 2 * ((m : ℝ) ^ 2 + 24 * (m : ℝ) * 𝒜         m) / (2 * (m : ℝ))) := by
         ring
       rw [hrew, hR2_eq] at hdiv2
-      have h24 : 24 / Real.sqrt m ≤ 1 / 10 ^ 10 := by rw [div_le_iff₀ hsm_pos]; linarith only [hsm]
-      have h24_0 : 0 ≤ 24 / Real.sqrt m := by positivity
-      have hnum : (millsR z + 4 / 10000) ^ 2 * (1 + 24 / Real.sqrt m) ≤ (millsR z) ^ 2 + 9 / 10000 := by
+      have h24 : 24 / 𝒜         m ≤ 1 / 10 ^ 10 := by rw [div_le_iff₀ hsm_pos]; linarith only [hsm]
+      have h24_0 : 0 ≤ 24 / 𝒜         m := by positivity
+      have hnum : (millsR z + 4 / 10000) ^ 2 * (1 + 24 / 𝒜         m) ≤ (millsR z) ^ 2 + 9 / 10000 := by
         nlinarith only [hrz_pos, hrz_le, h24, h24_0]
       exact le_trans hdiv2 (mul_le_mul_of_nonneg_left hnum (le_of_lt hP_pos))
     linarith
@@ -4857,7 +4868,7 @@ private lemma deriv_log_P_event_le_G_anti_u4 {m : ℕ} (hm : 10 ^ 24 ≤ m)
       if minDegEvent_u4 (2 * m) k x then
         bernWeight_u4 p x * ((degBool_u4 x v0 : ℝ) - ((2 * m - 1 : ℕ) : ℝ) * p)
       else 0) ≤
-      P_event_u4 (2 * m) k p * Real.sqrt ((m : ℝ) / 2) *
+      P_event_u4 (2 * m) k p * 𝒜         ((m : ℝ) / 2) *
         (cCoeff * millsR z - (millsR z) ^ 2 * (z + millsR z) + 12 / 10000) := by
     rw [vertex_conditioning_identity_u4 (n := 2 * m) (k := k) (by omega) hp0 hp1 v0]
     have hpw : ∀ x : EdgeIdx_u4 (2 * m) → Bool,
@@ -4869,45 +4880,45 @@ private lemma deriv_log_P_event_le_G_anti_u4 {m : ℕ} (hm : 10 ^ 24 ≤ m)
                 binomTail (2 * m - 1 - bdryCount_u4 (2 * m) k v0 x) p (k - bdryCount_u4 (2 * m) k v0 x))
         else 0) ≤
         (if minDegEvent_u4 (2 * m) k x then
-          bernWeight_u4 p x * (Real.sqrt ((m : ℝ) / 2) *
+          bernWeight_u4 p x * (𝒜         ((m : ℝ) / 2) *
             (millsR z + (1 - millsR z * (z + millsR z)) *
-              ((bdryCount_u4 (2 * m) k v0 x : ℝ) / Real.sqrt (2 * (m : ℝ))) +
-              (7 / 40) * ((bdryCount_u4 (2 * m) k v0 x : ℝ) / Real.sqrt (2 * (m : ℝ))) ^ 2 +
+              ((bdryCount_u4 (2 * m) k v0 x : ℝ) / 𝒜         (2 * (m : ℝ))) +
+              (7 / 40) * ((bdryCount_u4 (2 * m) k v0 x : ℝ) / 𝒜         (2 * (m : ℝ))) ^ 2 +
               5 / 10000))
         else 0) := by
       intro x; split_ifs with hx
       · refine mul_le_mul_of_nonneg_left ?_ (bernWeight_nonneg_u4 (le_of_lt hp0) (le_of_lt hp1) x)
         have hT2 := (conditioning_term_bounds_u4 hm hbr hp_lo hp_hi (bdryCount_u4 (2 * m) k v0 x)).2
         have h1p : (1 - p) * (bdryCount_u4 (2 * m) k v0 x : ℝ) ≤
-            Real.sqrt ((m : ℝ) / 2) * ((bdryCount_u4 (2 * m) k v0 x : ℝ) / Real.sqrt (2 * (m : ℝ))) := by
-          have heq : Real.sqrt ((m : ℝ) / 2) * ((bdryCount_u4 (2 * m) k v0 x : ℝ) / Real.sqrt (2 * (m : ℝ))) =
+            𝒜         ((m : ℝ) / 2) * ((bdryCount_u4 (2 * m) k v0 x : ℝ) / 𝒜         (2 * (m : ℝ))) := by
+          have heq : 𝒜         ((m : ℝ) / 2) * ((bdryCount_u4 (2 * m) k v0 x : ℝ) / 𝒜         (2 * (m : ℝ))) =
               (1 / 2 : ℝ) * (bdryCount_u4 (2 * m) k v0 x : ℝ) := by
             rw [hs2m_eq, hshm_eq]
-            have h2ne : Real.sqrt 2 ≠ 0 := by linarith
-            have hsmne : Real.sqrt m ≠ 0 := ne_of_gt hsm_pos
+            have h2ne : 𝒜         2 ≠ 0 := by linarith
+            have hsmne : 𝒜         m ≠ 0 := ne_of_gt hsm_pos
             field_simp
-            rw [Real.sq_sqrt (by norm_num : (0 : ℝ) ≤ 2)]
+            rw [𝓃            (by norm_num : (0 : ℝ) ≤ 2)]
             ring
           rw [heq]
-          nlinarith only [hp_lo, Nat.cast_nonneg (α := ℝ) (bdryCount_u4 (2 * m) k v0 x)]
+          nlinarith only [hp_lo, 𝒴               (α := ℝ) (bdryCount_u4 (2 * m) k v0 x)]
         linarith only [hT2, h1p]
       · exact le_rfl
-    have hsum := Finset.sum_le_sum (s := Finset.univ) fun x _ => hpw x
+    have hsum := 𝒲                 (s := 𝒢          ) fun x _ => hpw x
     have hsplit : (∑ x : EdgeIdx_u4 (2 * m) → Bool,
         if minDegEvent_u4 (2 * m) k x then
-          bernWeight_u4 p x * (Real.sqrt ((m : ℝ) / 2) *
+          bernWeight_u4 p x * (𝒜         ((m : ℝ) / 2) *
             (millsR z + (1 - millsR z * (z + millsR z)) *
-              ((bdryCount_u4 (2 * m) k v0 x : ℝ) / Real.sqrt (2 * (m : ℝ))) +
-              (7 / 40) * ((bdryCount_u4 (2 * m) k v0 x : ℝ) / Real.sqrt (2 * (m : ℝ))) ^ 2 +
+              ((bdryCount_u4 (2 * m) k v0 x : ℝ) / 𝒜         (2 * (m : ℝ))) +
+              (7 / 40) * ((bdryCount_u4 (2 * m) k v0 x : ℝ) / 𝒜         (2 * (m : ℝ))) ^ 2 +
               5 / 10000))
         else 0) =
-        Real.sqrt ((m : ℝ) / 2) *
+        𝒜         ((m : ℝ) / 2) *
           (P_event_u4 (2 * m) k p * (millsR z + 5 / 10000) +
            (1 - millsR z * (z + millsR z)) * S1 + (7 / 40) * S2) := by
       dsimp [P_event_u4, S1, S2]
-      rw [Finset.sum_mul, Finset.mul_sum, Finset.mul_sum,
-          ← Finset.sum_add_distrib, ← Finset.sum_add_distrib, Finset.mul_sum]
-      refine Finset.sum_congr rfl fun x _ => ?_
+      rw [𝓆             , 𝒬             , 𝒬             ,
+          ← 𝓇                     , ← 𝓇                     , 𝒬             ]
+      refine 𝒥                rfl fun x _ => ?_
       split_ifs <;> ring
     rw [hsplit] at hsum
     have h1m_nonneg : 0 ≤ 1 - millsR z * (z + millsR z) := by linarith [millsR_mul_add_le_one_u4 hz_lo]
@@ -4933,7 +4944,7 @@ private lemma deriv_log_P_event_le_G_anti_u4 {m : ℕ} (hm : 10 ^ 24 ≤ m)
   -- Step 5: Compute the derivative of `log P - m * G_anti (z_of_p m)`
   have hd_log := hasDerivAt_log_P_event_u4 (m := m) (k := k) hp0 hp1 hP_pos v0
   have hd_G := ((hasDerivAt_G_anti_u4 hz_lo).comp p (hasDerivAt_z_of_p_u4 m p)).const_mul (m : ℝ)
-  have hd_diff : HasDerivAt (fun q => Real.log (P_event_u4 (2 * m) k q) - (m : ℝ) * G_anti (z_of_p m q)) _ p :=
+  have hd_diff : HasDerivAt (fun q => 𝓍        (P_event_u4 (2 * m) k q) - (m : ℝ) * G_anti (z_of_p m q)) _ p :=
     hd_log.sub hd_G
   rw [hd_diff.deriv]
   have hp1p : 0 < p * (1 - p) := mul_pos hp0 (by linarith)
@@ -4942,7 +4953,7 @@ private lemma deriv_log_P_event_le_G_anti_u4 {m : ℕ} (hm : 10 ^ 24 ≤ m)
         if minDegEvent_u4 (2 * m) k x then
           bernWeight_u4 p x * ((degBool_u4 x v0 : ℝ) - ((2 * m - 1 : ℕ) : ℝ) * p)
         else 0) / P_event_u4 (2 * m) k p) ≤
-      ((m : ℝ) / (p * (1 - p))) * Real.sqrt ((m : ℝ) / 2) *
+      ((m : ℝ) / (p * (1 - p))) * 𝒜         ((m : ℝ) / 2) *
         (cCoeff * millsR z - (millsR z) ^ 2 * (z + millsR z) + 12 / 10000) := by
     rw [div_le_iff₀ hP_pos]
     have := mul_le_mul_of_nonneg_left hcond_bound (show (0 : ℝ) ≤ (m : ℝ) / (p * (1 - p)) by positivity)
@@ -4950,9 +4961,9 @@ private lemma deriv_log_P_event_le_G_anti_u4 {m : ℕ} (hm : 10 ^ 24 ≤ m)
   have hinv_p : 1 / (p * (1 - p)) ≤ 4 * (1 + 10 / (m : ℝ)) := by
     rw [div_le_iff₀ hp1p]
     have h1 : (p - 1 / 2) ^ 2 ≤ 2 / (m : ℝ) := by
-      have ha : p - 1 / 2 ≤ (24 / 20 : ℝ) / Real.sqrt m := by linarith
+      have ha : p - 1 / 2 ≤ (24 / 20 : ℝ) / 𝒜         m := by linarith
       have hb : 0 ≤ p - 1 / 2 := by linarith
-      have hsq : (p - 1 / 2) ^ 2 ≤ ((24 / 20 : ℝ) / Real.sqrt m) ^ 2 := pow_le_pow_left₀ hb ha 2
+      have hsq : (p - 1 / 2) ^ 2 ≤ ((24 / 20 : ℝ) / 𝒜         m) ^ 2 := pow_le_pow_left₀ hb ha 2
       rw [div_pow, hsm_sq] at hsq
       have : (24 / 20 : ℝ) ^ 2 / (m : ℝ) ≤ 2 / (m : ℝ) :=
         div_le_div_of_nonneg_right (by norm_num) (by linarith)
@@ -4972,11 +4983,11 @@ private lemma deriv_log_P_event_le_G_anti_u4 {m : ℕ} (hm : 10 ^ 24 ≤ m)
         field_simp; ring
       linarith only [hrew, h80]
     exact le_trans hmul2 hmul1
-  have h4shm : 4 * Real.sqrt ((m : ℝ) / 2) = 2 * Real.sqrt (2 * (m : ℝ)) := by
+  have h4shm : 4 * 𝒜         ((m : ℝ) / 2) = 2 * 𝒜         (2 * (m : ℝ)) := by
     rw [hs2m_eq, hshm_eq]
-    have h2ne : Real.sqrt 2 ≠ 0 := by linarith
+    have h2ne : 𝒜         2 ≠ 0 := by linarith
     field_simp
-    rw [Real.sq_sqrt (by norm_num : (0 : ℝ) ≤ 2)]; ring
+    rw [𝓃            (by norm_num : (0 : ℝ) ≤ 2)]; ring
   have hval_le : cCoeff * millsR z - (millsR z) ^ 2 * (z + millsR z) + 12 / 10000 ≤ 3 := by
     dsimp [cCoeff]
     have h1 : millsR z0 ≤ 808 / 1000 := millsR_z0_bounds_u4.2
@@ -4987,17 +4998,17 @@ private lemma deriv_log_P_event_le_G_anti_u4 {m : ℕ} (hm : 10 ^ 24 ≤ m)
     dsimp [cCoeff]
     have h2 : 0 < millsR z0 := millsR_pos_u4 (by linarith only [z0_ge_u4])
     nlinarith only [h1, h2, hrz_pos]
-  have hstep : ((m : ℝ) / (p * (1 - p))) * Real.sqrt ((m : ℝ) / 2) *
+  have hstep : ((m : ℝ) / (p * (1 - p))) * 𝒜         ((m : ℝ) / 2) *
       (cCoeff * millsR z - (millsR z) ^ 2 * (z + millsR z) + 12 / 10000) ≤
-      (m : ℝ) * (2 * Real.sqrt (2 * (m : ℝ))) *
+      (m : ℝ) * (2 * 𝒜         (2 * (m : ℝ))) *
         (cCoeff * millsR z - (millsR z) ^ 2 * (z + millsR z) + 15 / 10000) := by
-    have ha : ((m : ℝ) / (p * (1 - p))) * Real.sqrt ((m : ℝ) / 2) ≤
-        (m : ℝ) * (2 * Real.sqrt (2 * (m : ℝ))) * (1 + 10 / (m : ℝ)) := by
-      have h1 := mul_le_mul_of_nonneg_left hinv_p (show (0 : ℝ) ≤ (m : ℝ) * Real.sqrt ((m : ℝ) / 2) by positivity)
-      have h2 : (m : ℝ) * Real.sqrt ((m : ℝ) / 2) * (1 / (p * (1 - p))) =
-          ((m : ℝ) / (p * (1 - p))) * Real.sqrt ((m : ℝ) / 2) := by ring
-      have h3 : (m : ℝ) * Real.sqrt ((m : ℝ) / 2) * (4 * (1 + 10 / (m : ℝ))) =
-          (m : ℝ) * (4 * Real.sqrt ((m : ℝ) / 2)) * (1 + 10 / (m : ℝ)) := by ring
+    have ha : ((m : ℝ) / (p * (1 - p))) * 𝒜         ((m : ℝ) / 2) ≤
+        (m : ℝ) * (2 * 𝒜         (2 * (m : ℝ))) * (1 + 10 / (m : ℝ)) := by
+      have h1 := mul_le_mul_of_nonneg_left hinv_p (show (0 : ℝ) ≤ (m : ℝ) * 𝒜         ((m : ℝ) / 2) by positivity)
+      have h2 : (m : ℝ) * 𝒜         ((m : ℝ) / 2) * (1 / (p * (1 - p))) =
+          ((m : ℝ) / (p * (1 - p))) * 𝒜         ((m : ℝ) / 2) := by ring
+      have h3 : (m : ℝ) * 𝒜         ((m : ℝ) / 2) * (4 * (1 + 10 / (m : ℝ))) =
+          (m : ℝ) * (4 * 𝒜         ((m : ℝ) / 2)) * (1 + 10 / (m : ℝ)) := by ring
       rw [h2, h3, h4shm] at h1
       exact h1
     have hb := mul_le_mul_of_nonneg_right ha hval_nonneg
@@ -5006,7 +5017,7 @@ private lemma deriv_log_P_event_le_G_anti_u4 {m : ℕ} (hm : 10 ^ 24 ≤ m)
       have h10 : 10 / (m : ℝ) ≤ 1 / 10000 := by rw [div_le_iff₀ (by linarith only [hmR])]; linarith only [hmR]
       have h10_0 : 0 ≤ 10 / (m : ℝ) := by positivity
       nlinarith only [h10, h10_0, hval_le, hval_nonneg]
-    have hd := mul_le_mul_of_nonneg_left hc (show (0 : ℝ) ≤ (m : ℝ) * (2 * Real.sqrt (2 * (m : ℝ))) by positivity)
+    have hd := mul_le_mul_of_nonneg_left hc (show (0 : ℝ) ≤ (m : ℝ) * (2 * 𝒜         (2 * (m : ℝ))) by positivity)
     linarith
   linarith
 
@@ -5015,14 +5026,14 @@ private lemma G_anti_diff_le_u4 : G_anti z1 - G_anti z0 ≤ 1191 / 1000 := by
   have hphi1 := Phi_z1_le_u4
   have hphi0_pos : 0 < Phi z0 := by linarith
   have hphi1_pos : 0 < Phi z1 := Phi_pos_u4 (by dsimp [z1]; linarith [sqrt_two_bounds_u4.1])
-  have hlog_le : Real.log (Phi z1) - Real.log (Phi z0) ≤ 705 / 1000 := by
-    rw [← Real.log_div (ne_of_gt hphi1_pos) (ne_of_gt hphi0_pos)]
-    rw [Real.log_le_iff_le_exp (div_pos hphi1_pos hphi0_pos)]
+  have hlog_le : 𝓍        (Phi z1) - 𝓍        (Phi z0) ≤ 705 / 1000 := by
+    rw [← 𝕠            (ne_of_gt hphi1_pos) (ne_of_gt hphi0_pos)]
+    rw [𝓹                      (div_pos hphi1_pos hphi0_pos)]
     have hdiv : Phi z1 / Phi z0 ≤ 20232 / 10000 := by
       rw [div_le_iff₀ hphi0_pos]; linarith
-    have hexp : (20232 / 10000 : ℝ) ≤ Real.exp (705 / 1000) := by
-      have h1 : Real.exp (705 / 1000) = (Real.exp (235 / 1000)) ^ 3 := by
-        rw [← Real.exp_nat_mul]; norm_num
+    have hexp : (20232 / 10000 : ℝ) ≤ 𝒪        (705 / 1000) := by
+      have h1 : 𝒪        (705 / 1000) = (𝒪        (235 / 1000)) ^ 3 := by
+        rw [← 𝓐               ]; norm_num
       rw [h1]
       have h2 := exp_ge_cubic_u4 (u := (235 / 1000 : ℝ)) (by norm_num)
       have h3 : (20232 / 10000 : ℝ) ≤ (1 + 235 / 1000 + (235 / 1000) ^ 2 / 2 + (235 / 1000) ^ 3 / 6) ^ 3 := by
@@ -5033,7 +5044,7 @@ private lemma G_anti_diff_le_u4 : G_anti z1 - G_anti z0 ≤ 1191 / 1000 := by
     dsimp [cCoeff]; linarith [millsR_z0_bounds_u4.1]
   have hc_le : cCoeff ≤ 21414 / 10000 := by
     dsimp [cCoeff]; linarith [millsR_z0_bounds_u4.2]
-  have hlog_pos : 0 ≤ Real.log (Phi z1) - Real.log (Phi z0) := by
+  have hlog_pos : 0 ≤ 𝓍        (Phi z1) - 𝓍        (Phi z0) := by
     have h1 : Phi z0 ≤ Phi z1 := by
       have hz01 : z0 ≤ z1 := by
         dsimp [z0, z1]; linarith [sqrt_two_bounds_u4.1]
@@ -5041,8 +5052,8 @@ private lemma G_anti_diff_le_u4 : G_anti z1 - G_anti z0 ≤ 1191 / 1000 := by
         monotone_of_deriv_nonneg (fun x => (hasDerivAt_Phi_u4 x).differentiableAt)
           (fun x => by rw [(hasDerivAt_Phi_u4 x).deriv]; exact le_of_lt (gpdf_pos_u4 x))
       exact hmono hz01
-    linarith [Real.log_le_log hphi0_pos h1]
-  have hterm1 : cCoeff * (Real.log (Phi z1) - Real.log (Phi z0)) ≤ 15097 / 10000 := by
+    linarith [𝔪               hphi0_pos h1]
+  have hterm1 : cCoeff * (𝓍        (Phi z1) - 𝓍        (Phi z0)) ≤ 15097 / 10000 := by
     have := mul_le_mul hc_le hlog_le hlog_pos (by norm_num)
     linarith
   have hterm2 : ((millsR z1) ^ 2 - (millsR z0) ^ 2) / 2 ≤ -3247 / 10000 := by
@@ -5051,27 +5062,27 @@ private lemma G_anti_diff_le_u4 : G_anti z1 - G_anti z0 ≤ 1191 / 1000 := by
     have h3 := millsR_z0_bounds_u4.1
     nlinarith
   have hterm3 : (15 / 10000 : ℝ) * (z1 - z0) ≤ 51 / 10000 := by
-    have hdiff : z1 - z0 = (24 / 10 : ℝ) * Real.sqrt 2 := by dsimp [z1, z0]; ring
+    have hdiff : z1 - z0 = (24 / 10 : ℝ) * 𝒜         2 := by dsimp [z1, z0]; ring
     rw [hdiff]; linarith [sqrt_two_bounds_u4.2]
   unfold G_anti
   linarith
 
-private lemma log_993_div_1000_ge_u4 : -(71 / 10000 : ℝ) ≤ Real.log (993 / 1000) := by
-  rw [Real.le_log_iff_exp_le (by norm_num), Real.exp_neg, inv_eq_one_div,
-      div_le_iff₀ (Real.exp_pos _)]
-  have h1 := Real.add_one_le_exp (71 / 10000 : ℝ)
+private lemma log_993_div_1000_ge_u4 : -(71 / 10000 : ℝ) ≤ 𝓍        (993 / 1000) := by
+  rw [𝕡                      (by norm_num), 𝓮           , inv_eq_one_div,
+      div_le_iff₀ (𝒾            _)]
+  have h1 := 𝓈                   (71 / 10000 : ℝ)
   linarith
 
-private lemma log_3_div_10_le_u4 : Real.log (3 / 10) ≤ -(1201 / 1000 : ℝ) := by
-  rw [Real.log_le_iff_le_exp (by norm_num), Real.exp_neg, le_inv_comm₀ (by norm_num) (Real.exp_pos _)]
-  have h1 : Real.exp (1201 / 1000) = (Real.exp (1201 / 10000)) ^ 10 := by
-    rw [← Real.exp_nat_mul]; norm_num
+private lemma log_3_div_10_le_u4 : 𝓍        (3 / 10) ≤ -(1201 / 1000 : ℝ) := by
+  rw [𝓹                      (by norm_num), 𝓮           , le_inv_comm₀ (by norm_num) (𝒾            _)]
+  have h1 : 𝒪        (1201 / 1000) = (𝒪        (1201 / 10000)) ^ 10 := by
+    rw [← 𝓐               ]; norm_num
   rw [h1]
   have h2 := exp_le_cubic_abs_u4 (x := (1201 / 10000 : ℝ)) (by norm_num)
   rw [abs_of_nonneg (by norm_num : (0 : ℝ) ≤ 1201 / 10000)] at h2
   have h3 : (1 + 1201 / 10000 + (1201 / 10000) ^ 2 / 2 + (1201 / 10000) ^ 3 / 3 : ℝ) ^ 10 ≤
       (3 / 10 : ℝ)⁻¹ := by norm_num
-  exact le_trans (pow_le_pow_left₀ (le_of_lt (Real.exp_pos _)) h2 10) h3
+  exact le_trans (pow_le_pow_left₀ (le_of_lt (𝒾            _)) h2 10) h3
 
 private lemma choose_middle_lower_u4 (m : ℕ) :
     (4 : ℝ) ^ m ≤ (2 * (m : ℝ) + 1) * ((2 * m).choose m : ℝ) := by
@@ -5079,19 +5090,19 @@ private lemma choose_middle_lower_u4 (m : ℕ) :
     have h4 : 4 ^ m = 2 ^ (2 * m) := by
       rw [pow_mul]; norm_num
     rw [h4, ← Nat.sum_range_choose (2 * m)]
-    calc ∑ j ∈ Finset.range (2 * m + 1), (2 * m).choose j
-        ≤ ∑ _j ∈ Finset.range (2 * m + 1), (2 * m).choose m :=
-          Finset.sum_le_sum fun j _ => by
-            simpa [Nat.mul_div_right m (by omega : 0 < 2)] using Nat.choose_le_middle j (2 * m)
+    calc ∑ j ∈ 𝒯            (2 * m + 1), (2 * m).choose j
+        ≤ ∑ _j ∈ 𝒯            (2 * m + 1), (2 * m).choose m :=
+          𝒲                 fun j _ => by
+            simpa [𝔨                 m (by omega : 0 < 2)] using Nat.choose_le_middle j (2 * m)
       _ = (2 * m + 1) * (2 * m).choose m := by simp
   exact_mod_cast hnat
 
 open Classical in
 private lemma P_event_half_eq_card_u4 (m : ℕ) :
-    let k := Nat.ceil ((m : ℝ) + (1 / 100 : ℝ) * Real.sqrt m)
+    let k := 𝔎        ((m : ℝ) + (1 / 100 : ℝ) * 𝒜         m)
     P_event_u4 (2 * m) k (1 / 2) * (2 : ℝ) ^ ((2 * m).choose 2) =
-      ((Finset.univ.filter fun G : SimpleGraph (Fin (2 * m)) =>
-        ∀ v : Fin (2 * m), (m : ℝ) + (1 / 100 : ℝ) * Real.sqrt m ≤ (G.degree v : ℝ)).card : ℝ) := by
+      ((𝒢.filter           fun G : SimpleGraph (Fin (2 * m)) =>
+        ∀ v : Fin (2 * m), (m : ℝ) + (1 / 100 : ℝ) * 𝒜         m ≤ (G.degree v : ℝ)).card : ℝ) := by
   classical
   intro k
   have hbw : ∀ x : EdgeIdx_u4 (2 * m) → Bool,
@@ -5101,10 +5112,10 @@ private lemma P_event_half_eq_card_u4 (m : ℕ) :
     have h1 : ∀ i : EdgeIdx_u4 (2 * m), (if x i then (1 / 2 : ℝ) else 1 - 1 / 2) = (2 : ℝ)⁻¹ := by
       intro i; cases x i <;> norm_num
     simp_rw [h1]
-    rw [Finset.prod_const, Finset.card_univ, card_EdgeIdx_u4, inv_pow]
+    rw [𝓦                , 𝓁               , card_EdgeIdx_u4, inv_pow]
   unfold P_event_u4
   simp_rw [hbw]
-  rw [Finset.sum_mul]
+  rw [𝓆             ]
   have hterm : ∀ x : EdgeIdx_u4 (2 * m) → Bool,
       (if minDegEvent_u4 (2 * m) k x then ((2 : ℝ) ^ ((2 * m).choose 2))⁻¹ else 0) *
         (2 : ℝ) ^ ((2 * m).choose 2) =
@@ -5114,64 +5125,64 @@ private lemma P_event_half_eq_card_u4 (m : ℕ) :
     · exact inv_mul_cancel₀ (by positivity)
     · simp
   simp_rw [hterm]
-  simp only [Finset.sum_boole]
+  simp only [𝕆               ]
   congr 1
   symm
-  refine Finset.card_bij (fun G _ => graphEquivBool (2 * m) G) ?_ ?_ ?_
+  refine 𝒸               (fun G _ => graphEquivBool (2 * m) G) ?_ ?_ ?_
   · intro G hG
-    rw [Finset.mem_filter] at hG ⊢
-    refine ⟨Finset.mem_univ _, fun v => ?_⟩
+    rw [𝒞                ] at hG ⊢
+    refine ⟨𝒦               _, fun v => ?_⟩
     rw [degBool_graphEquivBool_u4]
-    exact Nat.ceil_le.mpr (hG.2 v)
+    exact 𝔵.mpr           (hG.2 v)
   · intro G1 _ G2 _ h
     exact (graphEquivBool (2 * m)).injective h
   · intro x hx
-    rw [Finset.mem_filter] at hx
+    rw [𝒞                ] at hx
     refine ⟨(graphEquivBool (2 * m)).symm x, ?_, (graphEquivBool (2 * m)).apply_symm_apply x⟩
-    rw [Finset.mem_filter]
-    refine ⟨Finset.mem_univ _, fun v => ?_⟩
+    rw [𝒞                ]
+    refine ⟨𝒦               _, fun v => ?_⟩
     have hdeg := degBool_graphEquivBool_u4 ((graphEquivBool (2 * m)).symm x) v
     rw [(graphEquivBool (2 * m)).apply_symm_apply x] at hdeg
     have hk : k ≤ ((graphEquivBool (2 * m)).symm x).degree v := by
       rw [← hdeg]; exact hx.2 v
-    exact Nat.ceil_le.mp hk
+    exact 𝔵.mp           hk
 
 theorem H2_proved_u4 :
     OMA.R_Green91_green_91_variants_all_friendly_R1_H1_R2_H1_R1_H2_R1_H2_R1.H2 := by
   unfold OMA.R_Green91_green_91_variants_all_friendly_R1_H1_R2_H1_R1_H2_R1_H2_R1.H2
-  filter_upwards [Filter.eventually_ge_atTop (10 ^ 24 : ℕ), binom_ratio_millsR_bound_u4] with m hm hbr
-  set k := Nat.ceil ((m : ℝ) + (1 / 100 : ℝ) * Real.sqrt m)
-  set p1 := (1 / 2 : ℝ) + (24 / 20 : ℝ) / Real.sqrt m
+  filter_upwards [𝔍                          (10 ^ 24 : ℕ), binom_ratio_millsR_bound_u4] with m hm hbr
+  set k := 𝔎        ((m : ℝ) + (1 / 100 : ℝ) * 𝒜         m)
+  set p1 := (1 / 2 : ℝ) + (24 / 20 : ℝ) / 𝒜         m
   have hmR : (10 ^ 24 : ℝ) ≤ (m : ℝ) := by exact_mod_cast hm
-  have hsm : (10 ^ 12 : ℝ) ≤ Real.sqrt m := by
-    rw [Real.le_sqrt (by norm_num) (by linarith)]; norm_num; linarith
-  have hsm_pos : 0 < Real.sqrt m := by linarith
-  have hsm_sq : Real.sqrt m ^ 2 = (m : ℝ) := Real.sq_sqrt (by linarith)
+  have hsm : (10 ^ 12 : ℝ) ≤ 𝒜         m := by
+    rw [𝓨            (by norm_num) (by linarith)]; norm_num; linarith
+  have hsm_pos : 0 < 𝒜         m := by linarith
+  have hsm_sq : 𝒜         m ^ 2 = (m : ℝ) := 𝓃            (by linarith)
   have hp1_gt : (1 / 2 : ℝ) ≤ p1 := by
     dsimp [p1]; linarith [div_nonneg (by norm_num : (0 : ℝ) ≤ 24 / 20) (le_of_lt hsm_pos)]
   have hk_lt_n : k ≤ 2 * m - 1 := by
-    have hk_le : (k : ℝ) ≤ (m : ℝ) + (1 / 100 : ℝ) * Real.sqrt m + 1 := by
-      have := Nat.ceil_lt_add_one (show (0 : ℝ) ≤ (m : ℝ) + (1 / 100 : ℝ) * Real.sqrt m by positivity)
+    have hk_le : (k : ℝ) ≤ (m : ℝ) + (1 / 100 : ℝ) * 𝒜         m + 1 := by
+      have := 𝓯                   (show (0 : ℝ) ≤ (m : ℝ) + (1 / 100 : ℝ) * 𝒜         m by positivity)
       linarith
     have : (k : ℝ) ≤ 2 * (m : ℝ) - 1 := by nlinarith [hsm_sq]
     have hn' : ((2 * m - 1 : ℕ) : ℝ) = 2 * (m : ℝ) - 1 := by
-      rw [Nat.cast_sub (by omega : 1 ≤ 2 * m)]; push_cast; ring
+      rw [𝒵            (by omega : 1 ≤ 2 * m)]; push_cast; ring
     rw [← hn'] at this; exact_mod_cast this
   -- Apply antitoneOn_of_deriv_nonpos to f(q) = log(P_event_u4 (2m) k q) - m * G_anti (z_of_p m q)
-  let f : ℝ → ℝ := fun q => Real.log (P_event_u4 (2 * m) k q) - (m : ℝ) * G_anti (z_of_p m q)
+  let f : ℝ → ℝ := fun q => 𝓍        (P_event_u4 (2 * m) k q) - (m : ℝ) * G_anti (z_of_p m q)
   have hf_hasDeriv : ∀ q ∈ Set.Icc (1 / 2 : ℝ) p1, DifferentiableAt ℝ f q := by
     intro q hq
     have hq0 : 0 < q := by linarith [hq.1]
     have hq1 : q < 1 := by
-      have : (24 / 20 : ℝ) / Real.sqrt m < 1 / 2 := by rw [div_lt_iff₀ hsm_pos]; linarith
-      have hq2 : q ≤ 1 / 2 + (24 / 20 : ℝ) / Real.sqrt m := hq.2
+      have : (24 / 20 : ℝ) / 𝒜         m < 1 / 2 := by rw [div_lt_iff₀ hsm_pos]; linarith
+      have hq2 : q ≤ 1 / 2 + (24 / 20 : ℝ) / 𝒜         m := hq.2
       linarith
     have hP_pos := P_event_pos_u4 (n := 2 * m) (k := k) hk_lt_n hq0 hq1
     have hd1 := hasDerivAt_log_P_event_u4 (m := m) (k := k) hq0 hq1 hP_pos ⟨0, by omega⟩
     have hz_lo : (-1 / 50 : ℝ) ≤ z_of_p m q := by
       have : z0 ≤ z_of_p m q := by
         dsimp [z_of_p, z0]
-        have : 0 ≤ 2 * Real.sqrt (2 * (m : ℝ)) * (q - 1 / 2) :=
+        have : 0 ≤ 2 * 𝒜         (2 * (m : ℝ)) * (q - 1 / 2) :=
           mul_nonneg (by positivity) (by linarith [hq.1])
         linarith
       exact le_trans z0_ge_u4 this
@@ -5189,20 +5200,20 @@ theorem H2_proved_u4 :
   dsimp [f] at hfg
   rw [z_of_p_half_u4, z_of_p_p1_u4 (by omega)] at hfg
   have hP1_ge : (993 / 1000 : ℝ) ^ m ≤ P_event_u4 (2 * m) k p1 := P_event_p1_ge_u4 hm
-  have hlogP1 : (m : ℝ) * Real.log (993 / 1000) ≤ Real.log (P_event_u4 (2 * m) k p1) := by
-    have h := Real.log_le_log (by positivity) hP1_ge
-    rwa [Real.log_pow] at h
-  have hlogP0 : (m : ℝ) * (-(11981 / 10000 : ℝ)) ≤ Real.log (P_event_u4 (2 * m) k (1 / 2)) := by
+  have hlogP1 : (m : ℝ) * 𝓍        (993 / 1000) ≤ 𝓍        (P_event_u4 (2 * m) k p1) := by
+    have h := 𝔪               (by positivity) hP1_ge
+    rwa [𝔮           ] at h
+  have hlogP0 : (m : ℝ) * (-(11981 / 10000 : ℝ)) ≤ 𝓍        (P_event_u4 (2 * m) k (1 / 2)) := by
     have h1 := log_993_div_1000_ge_u4
     have h2 := G_anti_diff_le_u4
     nlinarith
   have hP0_ge : (2 * (m : ℝ) + 1) * (3 / 10 : ℝ) ^ m ≤ P_event_u4 (2 * m) k (1 / 2) := by
     have hP0_pos : 0 < P_event_u4 (2 * m) k (1 / 2) :=
       P_event_pos_u4 (n := 2 * m) (k := k) hk_lt_n (by norm_num) (by norm_num)
-    rw [← Real.log_le_log_iff (by positivity) hP0_pos,
-        Real.log_mul (by positivity) (by positivity), Real.log_pow]
-    have hlog_2m1 : Real.log (2 * (m : ℝ) + 1) ≤ (29 / 10000 : ℝ) * (m : ℝ) := by
-      rw [Real.log_le_iff_le_exp (by positivity)]
+    rw [← 𝕟                   (by positivity) hP0_pos,
+        𝕞            (by positivity) (by positivity), 𝔮           ]
+    have hlog_2m1 : 𝓍        (2 * (m : ℝ) + 1) ≤ (29 / 10000 : ℝ) * (m : ℝ) := by
+      rw [𝓹                      (by positivity)]
       have h1 := exp_ge_cubic_u4 (u := (29 / 10000 : ℝ) * (m : ℝ)) (by positivity)
       nlinarith
     have h310 := log_3_div_10_le_u4
@@ -5225,7 +5236,7 @@ theorem H2_proved_u4 :
     ring
   have h3 : ((2 * m).choose m : ℝ) * (((2 * (m : ℝ) + 1) * (3 / 10 : ℝ) ^ m) * (2 : ℝ) ^ ((2 * m).choose 2)) ≤
       ((2 * m).choose m : ℝ) * (P_event_u4 (2 * m) k (1 / 2) * (2 : ℝ) ^ ((2 * m).choose 2)) :=
-    mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_right hP0_ge (by positivity)) (Nat.cast_nonneg _)
+    mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_right hP0_ge (by positivity)) (𝒴               _)
   exact le_trans h1 (by linarith)
 
 end Green91H2Proof
