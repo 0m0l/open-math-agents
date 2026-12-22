@@ -1,424 +1,374 @@
 import OMAStatements.S_mo_359397
 import Mathlib
 
-namespace OMA.W250_359397
+open OMA.S_mo_359397
 
-theorem fr (w : ℝ) (n : ℤ) (h1 : (n : ℝ) ≤ w) (h2 : w < n + 1) : Int.fract w = w - n := by
-  rw [Int.fract, Int.floor_eq_iff.mpr ⟨h1, h2⟩]
+namespace OMA.Mo359397Proof
 
-/-- positive small step -/
-theorem stepPos (δ : ℝ) (h0 : 0 < δ) (h1 : δ < 1 / 2) (y : ℝ) :
-    (∃ j : ℕ, j < Nat.ceil (1 / δ) + 2 ∧ 1 / 2 ≤ Int.fract (y + j * δ)) ∧
-    (∃ j : ℕ, j < Nat.ceil (1 / δ) + 2 ∧ Int.fract (y + j * δ) < 1 / 2) := by
-  have hc : 1 / δ ≤ (Nat.ceil (1 / δ) : ℝ) := Nat.le_ceil _
-  have hy0 := Int.fract_nonneg y
-  have hy1 := Int.fract_lt_one y
-  have key : ∀ j : ℕ, Int.fract (y + j * δ) = Int.fract (Int.fract y + j * δ) := by
-    intro j
-    have : y + j * δ = (Int.fract y + j * δ) + ((Int.floor y : ℤ) : ℝ) := by
-      rw [← Int.self_sub_floor]; ring
-    rw [this, Int.fract_add_intCast]
-  have hδinv : δ * (1 / δ) = 1 := by field_simp
-  constructor
-  · by_cases hy : 1 / 2 ≤ Int.fract y
-    · exact ⟨0, by omega, by simpa using hy⟩
-    · push Not at hy
-      set c := (1 / 2 - Int.fract y) / δ
-      have hc0 : 0 ≤ c := div_nonneg (by linarith) h0.le
-      refine ⟨Nat.ceil c, ?_, ?_⟩
-      · have : c ≤ 1 / δ := by
-          apply div_le_div_of_nonneg_right (by linarith) h0.le
-        have := Nat.ceil_le_ceil this
-        omega
-      · have e1 : c ≤ (Nat.ceil c : ℝ) := Nat.le_ceil c
-        have e2 : (Nat.ceil c : ℝ) < c + 1 := Nat.ceil_lt_add_one hc0
-        have e3 : c * δ = 1 / 2 - Int.fract y := by simp only [c]; field_simp
-        have f1 : 1 / 2 ≤ Int.fract y + (Nat.ceil c : ℝ) * δ := by nlinarith
-        have f2 : Int.fract y + (Nat.ceil c : ℝ) * δ < 1 := by nlinarith
-        rw [key, fr _ 0 (by simp; linarith) (by simp; linarith)]
-        simp; linarith
-  · by_cases hy : Int.fract y < 1 / 2
-    · exact ⟨0, by omega, by simpa using hy⟩
-    · push Not at hy
-      set c := (1 - Int.fract y) / δ
-      have hc0 : 0 ≤ c := div_nonneg (by linarith) h0.le
-      refine ⟨Nat.ceil c, ?_, ?_⟩
-      · have : c ≤ 1 / δ := by
-          apply div_le_div_of_nonneg_right (by linarith) h0.le
-        have := Nat.ceil_le_ceil this
-        omega
-      · have e1 : c ≤ (Nat.ceil c : ℝ) := Nat.le_ceil c
-        have e2 : (Nat.ceil c : ℝ) < c + 1 := Nat.ceil_lt_add_one hc0
-        have e3 : c * δ = 1 - Int.fract y := by simp only [c]; field_simp
-        have f1 : 1 ≤ Int.fract y + (Nat.ceil c : ℝ) * δ := by nlinarith
-        have f2 : Int.fract y + (Nat.ceil c : ℝ) * δ < 3 / 2 := by nlinarith
-        rw [key, fr _ 1 (by simp; linarith) (by simp; linarith)]
-        simp; linarith
+lemma floor_add_diff (x t : ℝ) :
+    Int.floor (x + t) - Int.floor x = Int.floor t ∨
+      Int.floor (x + t) - Int.floor x = Int.floor t + 1 := by
+  have hlo : Int.floor x + Int.floor t ≤ Int.floor (x + t) := by
+    apply Int.le_floor.mpr
+    rw [Int.cast_add]
+    exact add_le_add (Int.floor_le x) (Int.floor_le t)
+  have hhi : Int.floor (x + t) ≤ Int.floor x + Int.floor t + 1 := by
+    apply Int.floor_le_iff.mpr
+    simp only [Int.cast_add, Int.cast_one]
+    linarith only [Int.lt_floor_add_one x, Int.lt_floor_add_one t]
+  omega
 
-/-- negative small step -/
-theorem stepNeg (δ : ℝ) (h0 : 0 < δ) (h1 : δ < 1 / 2) (y : ℝ) :
-    (∃ j : ℕ, j < Nat.ceil (1 / δ) + 2 ∧ 1 / 2 ≤ Int.fract (y - j * δ)) ∧
-    (∃ j : ℕ, j < Nat.ceil (1 / δ) + 2 ∧ Int.fract (y - j * δ) < 1 / 2) := by
-  have hy0 := Int.fract_nonneg y
-  have hy1 := Int.fract_lt_one y
-  have key : ∀ j : ℕ, Int.fract (y - j * δ) = Int.fract (Int.fract y - j * δ) := by
-    intro j
-    have : y - j * δ = (Int.fract y - j * δ) + ((Int.floor y : ℤ) : ℝ) := by
-      rw [← Int.self_sub_floor]; ring
-    rw [this, Int.fract_add_intCast]
-  constructor
-  · by_cases hy : 1 / 2 ≤ Int.fract y
-    · exact ⟨0, by omega, by simpa using hy⟩
-    · push Not at hy
-      set c := Int.fract y / δ
-      have hc0 : 0 ≤ c := div_nonneg hy0 h0.le
-      refine ⟨Nat.floor c + 1, ?_, ?_⟩
-      · have : c ≤ 1 / δ := by
-          apply div_le_div_of_nonneg_right (by linarith) h0.le
-        have := Nat.floor_le_floor this
-        have := Nat.floor_le_ceil (1 / δ)
-        omega
-      · have e1 : (Nat.floor c : ℝ) ≤ c := Nat.floor_le hc0
-        have e2 : c < (Nat.floor c : ℝ) + 1 := Nat.lt_floor_add_one c
-        have e3 : c * δ = Int.fract y := by simp only [c]; field_simp
-        have f1 : -1 ≤ Int.fract y - ((Nat.floor c + 1 : ℕ) : ℝ) * δ := by push_cast; nlinarith
-        have f2 : Int.fract y - ((Nat.floor c + 1 : ℕ) : ℝ) * δ < 0 := by push_cast; nlinarith
-        rw [key, fr _ (-1) (by push_cast at f1 f2 ⊢; linarith) (by push_cast at f1 f2 ⊢; linarith)]
-        have f3 : -δ ≤ Int.fract y - ((Nat.floor c + 1 : ℕ) : ℝ) * δ := by push_cast; nlinarith
-        simp only [Int.cast_neg, Int.cast_one]; linarith
-  · by_cases hy : Int.fract y < 1 / 2
-    · exact ⟨0, by omega, by simpa using hy⟩
-    · push Not at hy
-      set c := (Int.fract y - 1 / 2) / δ
-      have hc0 : 0 ≤ c := div_nonneg (by linarith) h0.le
-      refine ⟨Nat.floor c + 1, ?_, ?_⟩
-      · have : c ≤ 1 / δ := by
-          apply div_le_div_of_nonneg_right (by linarith) h0.le
-        have := Nat.floor_le_floor this
-        have := Nat.floor_le_ceil (1 / δ)
-        omega
-      · have e1 : (Nat.floor c : ℝ) ≤ c := Nat.floor_le hc0
-        have e2 : c < (Nat.floor c : ℝ) + 1 := Nat.lt_floor_add_one c
-        have e3 : c * δ = Int.fract y - 1 / 2 := by simp only [c]; field_simp
-        have f1 : 0 ≤ Int.fract y - ((Nat.floor c + 1 : ℕ) : ℝ) * δ := by push_cast; nlinarith
-        have f2 : Int.fract y - ((Nat.floor c + 1 : ℕ) : ℝ) * δ < 1 / 2 := by push_cast; nlinarith
-        rw [key, fr _ 0 (by push_cast at f1 f2 ⊢; linarith) (by push_cast at f1 f2 ⊢; linarith)]
-        simp only [Int.cast_zero, sub_zero]; exact f2
-
-def SA : Set ℕ := {p | Int.fract ((p : ℝ) * Real.sqrt 2) < 1 / 2}
-
-theorem sturm (k : ℕ) (hk : 1 ≤ k) : ∃ L : ℕ, ∀ q : ℕ,
-    (∃ j < L, q + j * k ∉ SA) ∧ (∃ j < L, q + j * k ∈ SA) := by
-  set β := (k : ℝ) * Real.sqrt 2
-  have hirr : Irrational β := irrational_sqrt_two.natCast_mul (by omega)
-  have hirr2 : Irrational ((2 * k : ℕ) * Real.sqrt 2) :=
-    irrational_sqrt_two.natCast_mul (by omega)
-  set γ := Int.fract β
-  have hγ0 : γ ≠ 0 := by
-    intro h
-    rw [Int.fract_eq_iff] at h
-    obtain ⟨_, _, z, hz⟩ := h
-    exact hirr.ne_int z (by linarith)
-  have hγh : γ ≠ 1 / 2 := by
-    intro h
-    have : (((2 * k : ℕ) : ℝ) * Real.sqrt 2) = ((2 * Int.floor β + 1 : ℤ) : ℝ) := by
-      have := Int.floor_add_fract β
+set_option maxHeartbeats 1000000 in
+lemma bounded_colors {a : ℝ} (ha : Irrational a) (b : ℤ) (d : ℕ) (hd : 0 < d) :
+    ∃ N : ℕ, ∀ n : ℕ, ∃ j < N, Int.floor (((n + j * d : ℕ) : ℝ) * a) % 2 ≠ b := by
+  classical
+  let F : ℕ → ℤ := fun n => Int.floor ((n : ℝ) * a)
+  let t : ℝ := (d : ℝ) * a
+  let q : ℤ := Int.floor t
+  let k : ℤ := if q % 2 = 0 then q else q + 1
+  have ht : Irrational t := ha.natCast_mul (Nat.ne_of_gt hd)
+  have hqt : (q : ℝ) < t :=
+    lt_of_le_of_ne (Int.floor_le t) (ht.ne_int q).symm
+  have htq : t < (q : ℝ) + 1 := Int.lt_floor_add_one t
+  obtain ⟨M, hM⟩ := exists_nat_gt
+    (max (1 / (t - (q : ℝ))) (1 / ((q : ℝ) + 1 - t)))
+  have hgapL : 1 < (M : ℝ) * (t - (q : ℝ)) :=
+    (div_lt_iff₀ (sub_pos.mpr hqt)).mp (lt_of_le_of_lt (le_max_left _ _) hM)
+  have hgapU : 1 < (M : ℝ) * ((q : ℝ) + 1 - t) :=
+    (div_lt_iff₀ (sub_pos.mpr htq)).mp (lt_of_le_of_lt (le_max_right _ _) hM)
+  refine ⟨M + 1, ?_⟩
+  intro n
+  change ∃ j < M + 1, F (n + j * d) % 2 ≠ b
+  by_contra hb
+  have hcolor (j : ℕ) (hj : j ≤ M) : F (n + j * d) % 2 = b := by
+    by_contra hn
+    exact hb ⟨j, by omega, hn⟩
+  have hstep (i : ℕ) (hi : i < M) :
+      F (n + (i + 1) * d) = F (n + i * d) + k := by
+    let u : ℝ := ((n + i * d : ℕ) : ℝ) * a
+    have he : F (n + (i + 1) * d) = Int.floor (u + t) := by
+      apply congrArg (Int.floor : ℝ → ℤ)
+      dsimp only [u, t]
       push_cast
-      simp only [γ] at h
-      rw [h] at this
-      simp only [β] at this
-      linarith
-    exact hirr2.ne_int _ this
-  have hγpos : 0 < γ := lt_of_le_of_ne (Int.fract_nonneg β) (Ne.symm hγ0)
-  have hγ1 : γ < 1 := Int.fract_lt_one β
-  have hexp : ∀ (q j : ℕ), (((q + j * k : ℕ) : ℝ) * Real.sqrt 2) =
-      (q : ℝ) * Real.sqrt 2 + j * γ + ((j * Int.floor β : ℤ) : ℝ) := by
-    intro q j
-    have := Int.floor_add_fract β
-    push_cast
-    simp only [γ, β] at this ⊢
-    linear_combination (j : ℝ) * this.symm
-  rcases lt_or_gt_of_ne hγh with hlt | hgt
-  · refine ⟨Nat.ceil (1 / γ) + 2, fun q => ?_⟩
-    obtain ⟨⟨j1, hj1, h1⟩, ⟨j2, hj2, h2⟩⟩ := stepPos γ hγpos hlt ((q : ℝ) * Real.sqrt 2)
-    refine ⟨⟨j1, hj1, ?_⟩, ⟨j2, hj2, ?_⟩⟩
-    · simp only [SA, Set.mem_ofPred_eq, not_lt]
-      rw [hexp, Int.fract_add_intCast]; exact h1
-    · simp only [SA, Set.mem_ofPred_eq]
-      rw [hexp, Int.fract_add_intCast]; exact h2
-  · have hd0 : 0 < 1 - γ := by linarith
-    have hd1 : 1 - γ < 1 / 2 := by linarith
-    refine ⟨Nat.ceil (1 / (1 - γ)) + 2, fun q => ?_⟩
-    obtain ⟨⟨j1, hj1, h1⟩, ⟨j2, hj2, h2⟩⟩ := stepNeg (1 - γ) hd0 hd1 ((q : ℝ) * Real.sqrt 2)
-    have hre : ∀ j : ℕ, Int.fract ((((q + j * k : ℕ) : ℝ) * Real.sqrt 2)) =
-        Int.fract ((q : ℝ) * Real.sqrt 2 - j * (1 - γ)) := by
-      intro j
-      rw [hexp]
-      have : (q : ℝ) * Real.sqrt 2 + j * γ + ((j * Int.floor β : ℤ) : ℝ) =
-          ((q : ℝ) * Real.sqrt 2 - j * (1 - γ)) + ((j * Int.floor β + j : ℤ) : ℝ) := by
-        push_cast; ring
-      rw [this, Int.fract_add_intCast]
-    refine ⟨⟨j1, hj1, ?_⟩, ⟨j2, hj2, ?_⟩⟩
-    · simp only [SA, Set.mem_ofPred_eq, not_lt]
-      rw [hre]; exact h1
-    · simp only [SA, Set.mem_ofPred_eq]
-      rw [hre]; exact h2
-
-end OMA.W250_359397
-namespace OMA.W250_359397
-
-structure Mo : Type where
-  d : ℕ
-  S : Set ℕ
-
-theorem Mo.eq {x y : Mo} (h1 : x.d = y.d) (h2 : x.S = y.S) : x = y := by
-  cases x; cases y; simp_all
-
-instance : Add Mo := ⟨fun x y => ⟨x.d + y.d, {p | p ∈ x.S ∧ p + x.d ∈ y.S}⟩⟩
-instance : Zero Mo := ⟨⟨0, Set.univ⟩⟩
-
-theorem Mo.add_d (x y : Mo) : (x + y).d = x.d + y.d := rfl
-theorem Mo.zero_d : (0 : Mo).d = 0 := rfl
-theorem Mo.zero_S : (0 : Mo).S = Set.univ := rfl
-theorem Mo.add_S (x y : Mo) : (x + y).S = {p | p ∈ x.S ∧ p + x.d ∈ y.S} := rfl
-
-instance : AddMonoid Mo where
-  add_assoc x y z := by
-    apply Mo.eq
-    · simp [Mo.add_d, add_assoc]
-    · ext p; simp [Mo.add_S, Mo.add_d, add_assoc, and_assoc]
-  zero_add x := by
-    apply Mo.eq
-    · simp [Mo.add_d, Mo.zero_d]
-    · ext p; simp [Mo.add_S, Mo.zero_S, Mo.zero_d]
-  add_zero x := by
-    apply Mo.eq
-    · simp [Mo.add_d, Mo.zero_d]
-    · ext p; simp [Mo.add_S, Mo.zero_S]
-  nsmul := nsmulRec
-
-def deg : Mo →+ ℕ where
-  toFun x := x.d
-  map_zero' := rfl
-  map_add' _ _ := rfl
-
-abbrev Rg : Type := AddMonoidAlgebra ℤ Mo
-
-noncomputable abbrev Gr (i : ℕ) : AddSubgroup Rg := (AddMonoidAlgebra.gradeBy ℤ (⇑deg) i).toAddSubgroup
-
-noncomputable instance grInst : GradedRing Gr where
-  one_mem := (AddMonoidAlgebra.gradeBy.gradedMonoid (R := ℤ) deg).one_mem
-  mul_mem := (AddMonoidAlgebra.gradeBy.gradedMonoid (R := ℤ) deg).mul_mem
-  decompose' := DirectSum.decompose (AddMonoidAlgebra.gradeBy ℤ (⇑deg))
-  left_inv := by
-    intro x
-    exact (DirectSum.Decomposition.left_inv (ℳ := AddMonoidAlgebra.gradeBy ℤ (⇑deg)) x)
-  right_inv := by
-    intro x
-    exact (DirectSum.Decomposition.right_inv (ℳ := AddMonoidAlgebra.gradeBy ℤ (⇑deg)) x)
-
-end OMA.W250_359397
-namespace OMA.W250_359397
-
-open AddMonoidAlgebra
-
-noncomputable def gen (C : Set ℕ) : Rg := single (⟨1, C⟩ : Mo) 1 - single (⟨1, ∅⟩ : Mo) 1
-
-noncomputable def eps : Rg →ₐ[ℤ] ℤ := AddMonoidAlgebra.lift ℤ ℤ Mo 1
-
-theorem eps_single (m : Mo) (r : ℤ) : eps (single m r) = r := by
-  simp [eps]
-
-theorem eps_gen (C : Set ℕ) : eps (gen C) = 0 := by
-  simp [gen, eps_single]
-
-def Good (C : Set ℕ) (m : Mo) : Prop := 1 ≤ m.d ∧ ∀ p ∈ m.S, p + (m.d - 1) ∈ C
-
-theorem good_add (C : Set ℕ) (g h : Mo) (hh : Good C h) : Good C (g + h) := by
-  refine ⟨by rw [Mo.add_d]; have := hh.1; omega, ?_⟩
-  intro p hp
-  rw [Mo.add_S] at hp
-  have := hh.2 _ hp.2
-  rw [Mo.add_d]
-  have e : p + g.d + (h.d - 1) = p + (g.d + h.d - 1) := by have := hh.1; omega
-  rwa [e] at this
-
-theorem gen_mem (C : Set ℕ) : gen C ∈ Gr 1 := by
-  apply sub_mem
-  · exact single_mem_gradeBy (R := ℤ) (⇑deg) (⟨1, C⟩ : Mo) 1
-  · exact single_mem_gradeBy (R := ℤ) (⇑deg) (⟨1, ∅⟩ : Mo) 1
-
-theorem span_prop (C : Set ℕ) (x : Rg) (hx : x ∈ Ideal.span {gen C}) :
-    (∀ m ∈ x.coeff.support, Good C m) ∧ eps x = 0 := by
-  classical
-  obtain ⟨r, rfl⟩ := Ideal.mem_span_singleton'.mp hx
-  refine ⟨?_, by rw [map_mul, eps_gen, mul_zero]⟩
-  intro m hm
-  obtain ⟨g, _, h, hh, rfl⟩ := Finset.mem_add.mp (support_coeff_mul_subset r (gen C) hm)
-  apply good_add
-  have hs : (gen C).coeff.support ⊆ {(⟨1, C⟩ : Mo), (⟨1, ∅⟩ : Mo)} := by
-    intro y hy
-    simp only [gen, coeff_sub, coeff_single] at hy
-    have := Finsupp.support_sub hy
-    rcases Finset.mem_union.mp this with h1 | h1
-    · have := Finsupp.support_single_subset h1
-      simp at this; simp [this]
-    · have := Finsupp.support_single_subset h1
-      simp at this; simp [this]
-  rcases Finset.mem_insert.mp (hs hh) with h1 | h1
-  · rw [h1]; exact ⟨le_refl _, fun p hp => by simpa using hp⟩
-  · rw [Finset.mem_singleton.mp h1]; exact ⟨le_refl _, fun p hp => by simp at hp⟩
-
-theorem nil (C : Set ℕ) (hC : ∀ k : ℕ, 1 ≤ k → ∃ L : ℕ, ∀ q : ℕ, ∃ j < L, q + j * k ∉ C)
-    (x : Rg) (k : ℕ) (hk : x ∈ Gr k) (hg : ∀ m ∈ x.coeff.support, Good C m) (he : eps x = 0) :
-    IsNilpotent x := by
-  classical
-  by_cases hx0 : x = 0
-  · rw [hx0]; exact IsNilpotent.zero
-  have hdeg : ∀ m ∈ x.coeff.support, m.d = k := fun m hm => hk m hm
-  have hsupp : x.coeff.support.Nonempty := by
-    rw [Finset.nonempty_iff_ne_empty, Ne, Finsupp.support_eq_empty]
-    intro h; apply hx0; rw [← coeff_inj, h]; rfl
-  obtain ⟨m0, hm0⟩ := hsupp
-  have hk1 : 1 ≤ k := by rw [← hdeg m0 hm0]; exact (hg m0 hm0).1
-  have claim : ∀ n : ℕ, ∀ y ∈ (x ^ n).coeff.support, y.d = k * n ∧
-      ∀ p ∈ y.S, ∀ j < n, p + (k - 1) + j * k ∈ C := by
-    intro n
-    induction n with
+      ring
+    have hdiff := floor_add_diff u t
+    change Int.floor (u + t) - F (n + i * d) = q ∨
+      Int.floor (u + t) - F (n + i * d) = q + 1 at hdiff
+    rw [← he] at hdiff
+    have hmod : (F (n + (i + 1) * d) - F (n + i * d)) % 2 = 0 := by
+      rw [Int.sub_emod, hcolor (i + 1) (by omega), hcolor i (by omega),
+        sub_self, Int.zero_emod]
+    dsimp only [k]
+    rcases hdiff with h | h
+    · have hq : q % 2 = 0 := by simpa only [h] using hmod
+      rw [if_pos hq]
+      omega
+    · have hq : q % 2 ≠ 0 := by
+        intro hz
+        rw [h, Int.add_emod, hz] at hmod
+        norm_num at hmod
+      rw [if_neg hq]
+      omega
+  have hiter : ∀ i : ℕ, i ≤ M → F (n + i * d) = F n + (i : ℤ) * k := by
+    intro i
+    induction i with
     | zero =>
-      intro y hy
-      rw [pow_zero, one_def, coeff_single] at hy
-      have := Finsupp.support_single_subset hy
-      simp at this
-      subst this
-      exact ⟨rfl, fun _ _ j hj => absurd hj (Nat.not_lt_zero _)⟩
-    | succ n ih =>
-      intro y hy
-      rw [pow_succ] at hy
-      obtain ⟨u, hu, v, hv, rfl⟩ := Finset.mem_add.mp (support_coeff_mul_subset _ _ hy)
-      obtain ⟨hud, huS⟩ := ih u hu
-      have hvd := hdeg v hv
-      refine ⟨by rw [Mo.add_d, hud, hvd]; ring, ?_⟩
-      intro p hp j hj
-      rw [Mo.add_S] at hp
-      rcases Nat.lt_succ_iff_lt_or_eq.mp hj with hj' | hj'
-      · exact huS p hp.1 j hj'
-      · have := (hg v hv).2 _ hp.2
-        rw [hud, hvd] at this
-        have e : p + k * n + (k - 1) = p + (k - 1) + j * k := by rw [hj', Nat.mul_comm]; ring
-        rwa [e] at this
-  obtain ⟨L, hL⟩ := hC k hk1
-  have hL1 : 1 ≤ L := by
-    obtain ⟨j, hj, _⟩ := hL 0
-    omega
-  refine ⟨L, ?_⟩
-  have hsub : (x ^ L).coeff.support ⊆ {(⟨k * L, ∅⟩ : Mo)} := by
-    intro y hy
-    obtain ⟨hyd, hyS⟩ := claim L y hy
-    have hS : y.S = ∅ := by
-      ext p
-      simp only [Set.mem_empty_iff_false, iff_false]
-      intro hp
-      obtain ⟨j, hj, hjC⟩ := hL (p + (k - 1))
-      exact hjC (hyS p hp j hj)
-    rw [Finset.mem_singleton]
-    exact Mo.eq hyd hS
-  obtain ⟨b, hb⟩ := Finsupp.support_subset_singleton'.mp hsub
-  have hxL : x ^ L = single (⟨k * L, ∅⟩ : Mo) b := by
-    rw [← coeff_inj, hb, coeff_single]
-  have : b = 0 := by
-    have h1 : eps (x ^ L) = 0 := by rw [map_pow, he, zero_pow (by omega)]
-    rwa [hxL, eps_single] at h1
-  rw [hxL, this, single_zero]
+        intro _
+        simp
+    | succ i ih =>
+        intro hi
+        rw [hstep i (by omega), ih (by omega)]
+        push_cast
+        ring
+  have harg : ((n + M * d : ℕ) : ℝ) * a = (n : ℝ) * a + (M : ℝ) * t := by
+    dsimp only [t]
+    push_cast
+    ring
+  have hcast : (F (n + M * d) : ℝ) = (F n : ℝ) + (M : ℝ) * (k : ℝ) := by
+    have h := congrArg (fun z : ℤ => (z : ℝ)) (hiter M le_rfl)
+    simpa only [Int.cast_add, Int.cast_mul, Int.cast_natCast] using h
+  have hstartL : (F n : ℝ) ≤ (n : ℝ) * a := Int.floor_le _
+  have hstartU : (n : ℝ) * a < (F n : ℝ) + 1 := Int.lt_floor_add_one _
+  have hendL : (F (n + M * d) : ℝ) ≤ ((n + M * d : ℕ) : ℝ) * a :=
+    Int.floor_le _
+  have hendU : ((n + M * d : ℕ) : ℝ) * a < (F (n + M * d) : ℝ) + 1 :=
+    Int.lt_floor_add_one _
+  rw [harg, hcast] at hendL hendU
+  by_cases hk : q % 2 = 0
+  · have he : k = q := if_pos hk
+    rw [he] at hendU
+    nlinarith only [hgapL, hstartL, hendU]
+  · have he : k = q + 1 := if_neg hk
+    rw [he, Int.cast_add, Int.cast_one] at hendL
+    nlinarith only [hgapU, hstartU, hendL]
 
-open Classical in
-noncomputable def op (m : Mo) : Module.End ℤ (ℕ → ℤ) where
-  toFun f p := if p ∈ m.S then f (p + m.d) else 0
-  map_add' f g := by ext p; simp only [Pi.add_apply]; split_ifs <;> simp
-  map_smul' c f := by ext p; simp only [Pi.smul_apply, smul_eq_mul, RingHom.id_apply]; split_ifs <;> simp
+abbrev Sequences := ℕ → ℤ
+abbrev Endomorphisms := Module.End ℤ Sequences
 
-theorem op_apply (m : Mo) (f : ℕ → ℤ) (p : ℕ) [Decidable (p ∈ m.S)] :
-    op m f p = if p ∈ m.S then f (p + m.d) else 0 := by
-  simp only [op, LinearMap.coe_mk, AddHom.coe_mk]
-  congr
+def shift (d : ℕ) (w : Sequences) : Endomorphisms where
+  toFun f n := w n * f (n + d)
+  map_add' f g := by
+    funext n
+    change w n * (f (n + d) + g (n + d)) =
+      w n * f (n + d) + w n * g (n + d)
+    exact mul_add _ _ _
+  map_smul' r f := by
+    funext n
+    change w n * (r • f (n + d)) = r • (w n * f (n + d))
+    simp only [Int.zsmul_eq_mul]
+    ring
 
-noncomputable def F : Multiplicative Mo →* Module.End ℤ (ℕ → ℤ) where
-  toFun m := op (Multiplicative.toAdd m)
-  map_one' := by
-    ext f p
-    classical
-    rw [op_apply]
-    simp [Mo.zero_S, Mo.zero_d]
-  map_mul' a b := by
-    ext f p
-    classical
-    simp only [Module.End.mul_apply, toAdd_mul]
-    rw [op_apply, op_apply, Mo.add_S, Mo.add_d]
-    by_cases h1 : p ∈ (Multiplicative.toAdd a).S
-    · by_cases h2 : p + (Multiplicative.toAdd a).d ∈ (Multiplicative.toAdd b).S
-      · rw [if_pos ⟨h1, h2⟩, if_pos h1, op_apply, if_pos h2, add_assoc]
-      · rw [if_neg (fun h => h2 h.2), if_pos h1, op_apply, if_neg h2]
-    · rw [if_neg (fun h => h1 h.1), if_neg h1]
+lemma shift_mul (i j : ℕ) (w v : Sequences) :
+    shift i w * shift j v = shift (i + j) (fun n => w n * v (n + i)) := by
+  apply LinearMap.ext
+  intro f
+  funext n
+  change w n * (v (n + i) * f (n + i + j)) =
+    (w n * v (n + i)) * f (n + (i + j))
+  rw [Nat.add_assoc, mul_assoc]
 
-noncomputable def rho : Rg →ₐ[ℤ] Module.End ℤ (ℕ → ℤ) := AddMonoidAlgebra.lift ℤ _ Mo F
+def shiftAdd (d : ℕ) : Sequences →+ Endomorphisms where
+  toFun := shift d
+  map_zero' := by
+    apply LinearMap.ext
+    intro f
+    funext n
+    change (0 : ℤ) * f (n + d) = 0
+    exact zero_mul _
+  map_add' w v := by
+    apply LinearMap.ext
+    intro f
+    funext n
+    change (w n + v n) * f (n + d) = w n * f (n + d) + v n * f (n + d)
+    exact add_mul _ _ _
 
-theorem rho_single (m : Mo) : rho (single m 1) = op m := by
-  simp [rho, F]
+abbrev shiftGroup (d : ℕ) : AddSubgroup Endomorphisms := (shiftAdd d).range
+abbrev Term (d : ℕ) := ↥(shiftGroup d)
 
-theorem rho_sum (C : Set ℕ) (f : ℕ → ℤ) : rho (gen C + gen Cᶜ) f = fun p => f (p + 1) := by
-  classical
-  ext p
-  simp only [gen, map_add, map_sub, rho_single, LinearMap.add_apply, LinearMap.sub_apply,
-    Pi.add_apply, Pi.sub_apply]
-  rw [op_apply, op_apply, op_apply]
-  by_cases h : p ∈ C <;> simp [h]
+instance : SetLike.GradedMonoid shiftGroup where
+  one_mem := by
+    refine AddMonoidHom.mem_range.mpr ⟨fun _ => 1, ?_⟩
+    change shift 0 (fun _ => 1) = 1
+    apply LinearMap.ext
+    intro f
+    funext n
+    change (1 : ℤ) * f (n + 0) = f n
+    simp
+  mul_mem := by
+    intro i j x y hx hy
+    obtain ⟨w, hw⟩ := AddMonoidHom.mem_range.mp hx
+    obtain ⟨v, hv⟩ := AddMonoidHom.mem_range.mp hy
+    change shift i w = x at hw
+    change shift j v = y at hv
+    refine AddMonoidHom.mem_range.mpr ⟨fun n => w n * v (n + i), ?_⟩
+    change shift (i + j) (fun n => w n * v (n + i)) = x * y
+    rw [← hw, ← hv, shift_mul]
 
-theorem shift_pow (C : Set ℕ) (n : ℕ) :
-    ((rho (gen C + gen Cᶜ)) ^ n) (fun _ => (1 : ℤ)) = fun _ => 1 := by
-  induction n with
-  | zero => rfl
-  | succ n ih =>
-    rw [pow_succ, Module.End.mul_apply, rho_sum]
-    exact ih
+instance : DirectSum.GRing Term := SetLike.gring shiftGroup
 
-end OMA.W250_359397
+abbrev ShiftRing := DirectSum ℕ Term
 
+abbrev single (i : ℕ) : Term i →+ ShiftRing := DirectSum.of Term i
+
+abbrev grades (i : ℕ) : AddSubgroup ShiftRing := (single i).range
+
+instance : SetLike.GradedMonoid grades where
+  one_mem := AddMonoidHom.mem_range.mpr ⟨_, (DirectSum.one_def Term).symm⟩
+  mul_mem := by
+    intro i j x y hx hy
+    obtain ⟨u, rfl⟩ := AddMonoidHom.mem_range.mp hx
+    obtain ⟨v, rfl⟩ := AddMonoidHom.mem_range.mp hy
+    exact AddMonoidHom.mem_range.mpr ⟨_, (DirectSum.of_mul_of u v).symm⟩
+
+def splitGrades : ShiftRing →+ DirectSum ℕ (fun i => ↥(grades i)) :=
+  DirectSum.toAddMonoid fun i =>
+    (DirectSum.of (fun j => ↥(grades j)) i).comp (single i).rangeRestrict
+
+lemma split_single (i : ℕ) (u : Term i) :
+    splitGrades (single i u) =
+      DirectSum.of (fun j => ↥(grades j)) i ((single i).rangeRestrict u) :=
+  DirectSum.toAddMonoid_of _ _ _
+
+set_option maxHeartbeats 1000000 in
+instance : GradedRing grades where
+  toGradedMonoid := inferInstance
+  toDecomposition := DirectSum.Decomposition.ofAddHom grades splitGrades
+    (by
+      apply DirectSum.addHom_ext
+      intro i u
+      change DirectSum.coeAddMonoidHom grades (splitGrades (single i u)) = single i u
+      rw [split_single, DirectSum.coeAddMonoidHom_of] <;> rfl)
+    (by
+      apply DirectSum.addHom_ext
+      intro i u
+      change splitGrades (DirectSum.coeAddMonoidHom grades
+        (DirectSum.of (fun j => ↥(grades j)) i u)) =
+          DirectSum.of (fun j => ↥(grades j)) i u
+      obtain ⟨v, hv⟩ := AddMonoidHom.mem_range.mp u.property
+      rw [DirectSum.coeAddMonoidHom_of, ← hv, split_single]
+      exact congrArg (DirectSum.of (fun j => ↥(grades j)) i) (Subtype.ext hv))
+
+def evaluate : ShiftRing →+* Endomorphisms := DirectSum.coeRingHom shiftGroup
+
+lemma evaluate_single (d : ℕ) (v : Term d) :
+    evaluate (single d v) = (v : Endomorphisms) :=
+  DirectSum.coeRingHom_of shiftGroup d v
+
+lemma evaluate_homogeneous {x : ShiftRing} {d : ℕ} (hx : x ∈ grades d) :
+    ∃ w : Sequences, evaluate x = shift d w := by
+  obtain ⟨v, hv⟩ := AddMonoidHom.mem_range.mp hx
+  obtain ⟨w, hw⟩ := AddMonoidHom.mem_range.mp v.property
+  refine ⟨w, ?_⟩
+  rw [← hv, evaluate_single]
+  exact hw.symm
+
+lemma homogeneous_eq_zero {x : ShiftRing} {d : ℕ} (hx : x ∈ grades d)
+    (he : evaluate x = 0) : x = 0 := by
+  obtain ⟨v, rfl⟩ := AddMonoidHom.mem_range.mp hx
+  rw [evaluate_single] at he
+  have hv : v = 0 := Subtype.ext he
+  rw [hv, map_zero]
+
+def mask (c : Sequences) (b : ℤ) : Sequences :=
+  fun n => if c n = b then 1 else 0
+
+def generator (c : Sequences) (b : ℤ) : ShiftRing :=
+  single 1 ((shiftAdd 1).rangeRestrict (mask c b))
+
+lemma generator_grade (c : Sequences) (b : ℤ) : generator c b ∈ grades 1 :=
+  AddMonoidHom.mem_range.mpr ⟨_, rfl⟩
+
+lemma evaluate_generator (c : Sequences) (b : ℤ) :
+    evaluate (generator c b) = shift 1 (mask c b) := by
+  rw [generator, evaluate_single] <;> rfl
+
+abbrev cutIdeal (c : Sequences) (b : ℤ) : Ideal ShiftRing :=
+  Ideal.span {generator c b}
+
+lemma cutIdeal_homogeneous (c : Sequences) (b : ℤ) :
+    (cutIdeal c b).IsHomogeneous grades := by
+  apply Ideal.homogeneous_span
+  intro x hx
+  rcases Set.mem_singleton_iff.mp hx with rfl
+  exact ⟨1, generator_grade c b⟩
+
+lemma shift_pow_zero_at (d : ℕ) (w : Sequences) (N n : ℕ) (f : Sequences)
+    (h : ∃ j < N, w (n + j * d) = 0) :
+    ((shift d w) ^ N) f n = 0 := by
+  induction N generalizing n with
+  | zero =>
+      obtain ⟨j, hj, _⟩ := h
+      omega
+  | succ N ih =>
+      rw [pow_succ']
+      change w n * (((shift d w) ^ N) f (n + d)) = 0
+      obtain ⟨j, hj, hz⟩ := h
+      cases j with
+      | zero =>
+          have hn : w n = 0 := by simpa using hz
+          rw [hn, zero_mul]
+      | succ j =>
+          have he : n + d + j * d = n + (j + 1) * d := by
+            rw [Nat.add_mul, one_mul]
+            ac_rfl
+          have hh : ∃ l < N, w ((n + d) + l * d) = 0 := by
+            refine ⟨j, by omega, ?_⟩
+            rw [he]
+            exact hz
+          rw [ih (n + d) hh, mul_zero]
+
+set_option maxHeartbeats 1000000 in
+lemma cutIdeal_nil (c : Sequences) (b : ℤ)
+    (bound : ∀ d : ℕ, 0 < d → ∃ N : ℕ, ∀ n : ℕ, ∃ j < N, c (n + j * d) ≠ b)
+    (x : ShiftRing) (hx : x ∈ cutIdeal c b) (hhom : SetLike.IsHomogeneousElem grades x) :
+    IsNilpotent x := by
+  obtain ⟨r, hr⟩ := Ideal.mem_span_singleton'.mp hx
+  obtain ⟨d, hd⟩ := hhom
+  cases d with
+  | zero =>
+      have he := DirectSum.coe_decompose_mul_of_right_mem_of_not_le
+        grades (a := r) (n := 0) (generator_grade c b) (by omega)
+      rw [hr, DirectSum.decompose_of_mem_same grades hd] at he
+      exact ⟨1, (pow_one x).trans he⟩
+  | succ m =>
+      have he := DirectSum.coe_decompose_mul_of_right_mem_of_le
+        grades (a := r) (n := m + 1) (generator_grade c b) (by omega)
+      have hs : m + 1 - 1 = m := by omega
+      rw [hr, DirectSum.decompose_of_mem_same grades hd, hs] at he
+      let y : ShiftRing := ((DirectSum.decompose grades r) m : ↥(grades m))
+      have hy : y ∈ grades m := ((DirectSum.decompose grades r) m).property
+      have hxy : x = y * generator c b := he
+      obtain ⟨w, hw⟩ := evaluate_homogeneous hy
+      let v : Sequences := fun n => w n * mask c b (n + m)
+      have heval : evaluate x = shift (m + 1) v := by
+        rw [hxy, map_mul, hw, evaluate_generator, shift_mul] <;> rfl
+      obtain ⟨N, hN⟩ := bound (m + 1) (by omega)
+      refine ⟨N, homogeneous_eq_zero (SetLike.pow_mem_graded N hd) ?_⟩
+      rw [map_pow, heval]
+      apply LinearMap.ext
+      intro f
+      funext n
+      change ((shift (m + 1) v) ^ N) f n = 0
+      apply shift_pow_zero_at
+      obtain ⟨j, hj, hz⟩ := hN (n + m)
+      refine ⟨j, hj, ?_⟩
+      have heq : n + j * (m + 1) + m = n + m + j * (m + 1) := by ac_rfl
+      change w (n + j * (m + 1)) * mask c b (n + j * (m + 1) + m) = 0
+      rw [heq]
+      simp [mask, hz]
+
+lemma pure_shift_pow (N : ℕ) :
+    ((shift 1 (fun _ => 1)) ^ N) (fun _ => 1) = (fun _ => 1) := by
+  induction N with
+  | zero =>
+      rw [pow_zero]
+      rfl
+  | succ N ih =>
+      rw [pow_succ']
+      change shift 1 (fun _ => 1) (((shift 1 (fun _ => 1)) ^ N) (fun _ => 1)) = _
+      rw [ih]
+      funext n
+      change (1 : ℤ) * 1 = 1
+      exact one_mul _
+
+lemma generator_sum_not_nilpotent (c : Sequences) (hc : ∀ n, c n = 0 ∨ c n = 1) :
+    ¬ IsNilpotent (generator c 0 + generator c 1) := by
+  have hsum : evaluate (generator c 0 + generator c 1) = shift 1 (fun _ => 1) := by
+    simp only [map_add, evaluate_generator]
+    apply LinearMap.ext
+    intro f
+    funext n
+    change mask c 0 n * f (n + 1) + mask c 1 n * f (n + 1) = 1 * f (n + 1)
+    rcases hc n with hn | hn <;> simp [mask, hn]
+  rintro ⟨N, hN⟩
+  have hz := congrArg (fun x : ShiftRing => evaluate x) hN
+  rw [map_pow, hsum, map_zero] at hz
+  have hone := pure_shift_pow N
+  rw [hz] at hone
+  exact (zero_ne_one : (0 : ℤ) ≠ 1) (congrFun hone 0)
+
+end OMA.Mo359397Proof
+
+open OMA.Mo359397Proof
+
+set_option maxHeartbeats 1000000 in
 theorem OMA.solution : type_of% @OMA.S_mo_359397.main := by
   intro h
-  have hA : ∀ k : ℕ, 1 ≤ k → ∃ L : ℕ, ∀ q : ℕ, ∃ j < L, q + j * k ∉ OMA.W250_359397.SA := by
-    intro k hk
-    obtain ⟨L, hL⟩ := OMA.W250_359397.sturm k hk
-    exact ⟨L, fun q => (hL q).1⟩
-  have hB : ∀ k : ℕ, 1 ≤ k → ∃ L : ℕ, ∀ q : ℕ, ∃ j < L, q + j * k ∉ OMA.W250_359397.SAᶜ := by
-    intro k hk
-    obtain ⟨L, hL⟩ := OMA.W250_359397.sturm k hk
-    refine ⟨L, fun q => ?_⟩
-    obtain ⟨j, hj, hj2⟩ := (hL q).2
-    exact ⟨j, hj, fun h' => h' hj2⟩
-  have hom : ∀ C : Set ℕ, (Ideal.span {OMA.W250_359397.gen C}).IsHomogeneous
-      OMA.W250_359397.Gr := by
-    intro C
-    apply Ideal.homogeneous_span
-    intro x hx
-    rw [Set.mem_singleton_iff.mp hx]
-    exact ⟨1, OMA.W250_359397.gen_mem C⟩
-  have nilI : ∀ C : Set ℕ, (∀ k : ℕ, 1 ≤ k → ∃ L : ℕ, ∀ q : ℕ, ∃ j < L, q + j * k ∉ C) →
-      ∀ x ∈ Ideal.span {OMA.W250_359397.gen C},
-        SetLike.IsHomogeneousElem OMA.W250_359397.Gr x → IsNilpotent x := by
-    intro C hC x hx ⟨k, hk⟩
-    obtain ⟨hg, he⟩ := OMA.W250_359397.span_prop C x hx
-    exact OMA.W250_359397.nil C hC x k hk hg he
-  have key := h OMA.W250_359397.Rg OMA.W250_359397.Gr
-    (Ideal.span {OMA.W250_359397.gen OMA.W250_359397.SA})
-    (Ideal.span {OMA.W250_359397.gen OMA.W250_359397.SAᶜ})
-    (hom _) (hom _) (nilI _ hA) (nilI _ hB)
-    (OMA.W250_359397.gen OMA.W250_359397.SA + OMA.W250_359397.gen OMA.W250_359397.SAᶜ)
-    (Submodule.add_mem_sup (Ideal.subset_span rfl) (Ideal.subset_span rfl))
-    ⟨1, add_mem (OMA.W250_359397.gen_mem _) (OMA.W250_359397.gen_mem _)⟩
-  obtain ⟨n, hn⟩ := key
-  have h1 := congrArg OMA.W250_359397.rho hn
-  rw [map_pow, map_zero] at h1
-  have h2 := OMA.W250_359397.shift_pow OMA.W250_359397.SA n
-  rw [h1] at h2
-  have h3 := congrFun h2 0
-  simp at h3
+  let c : Sequences := fun n => Int.floor ((n : ℝ) * Real.sqrt 2) % 2
+  have hc (n : ℕ) : c n = 0 ∨ c n = 1 := by
+    have hlo : 0 ≤ c n := Int.emod_nonneg _ (by norm_num)
+    have hhi : c n < 2 := Int.emod_lt_of_pos _ (by norm_num)
+    omega
+  have hleft : cutIdeal c 0 ≤ cutIdeal c 0 ⊔ cutIdeal c 1 := le_sup_left
+  have hright : cutIdeal c 1 ≤ cutIdeal c 0 ⊔ cutIdeal c 1 := le_sup_right
+  have hmem : generator c 0 + generator c 1 ∈ cutIdeal c 0 ⊔ cutIdeal c 1 :=
+    (cutIdeal c 0 ⊔ cutIdeal c 1).add_mem
+      (hleft (Ideal.mem_span_singleton_self _)) (hright (Ideal.mem_span_singleton_self _))
+  have hhom : SetLike.IsHomogeneousElem grades (generator c 0 + generator c 1) :=
+    ⟨1, (grades 1).add_mem (generator_grade c 0) (generator_grade c 1)⟩
+  exact generator_sum_not_nilpotent c hc
+    (@h ShiftRing inferInstance grades inferInstance (cutIdeal c 0) (cutIdeal c 1)
+      (cutIdeal_homogeneous c 0) (cutIdeal_homogeneous c 1)
+      (cutIdeal_nil c 0 (bounded_colors irrational_sqrt_two 0))
+      (cutIdeal_nil c 1 (bounded_colors irrational_sqrt_two 1))
+      (generator c 0 + generator c 1) hmem hhom)

@@ -1,19 +1,18 @@
 import OMAStatements.S_arxiv_2508_17485
-import Mathlib
 
 namespace OMA.P_arxiv_2508_17485
 
-open Polynomial
+open Polynomial RatFunc
 
 lemma poly_key (A B D : ℂ[X]) (hA : A ≠ 0) (hB : B ≠ 0) (hD : D ≠ 0)
     (h : A ^ 3 + B ^ 3 = D ^ 3) : ∃ z : ℂ, A = Polynomial.C z * D := by
   obtain ⟨d, a', b', c', ⟨ea, eb, ec⟩, ua, ub, uc⟩ :=
     fermatLastTheoremWith'_polynomial (k := ℂ) (n := 3) (by norm_num) (by norm_num)
       A B D hA hB hD h
-  obtain ⟨α, -, rfl⟩ := Polynomial.isUnit_iff.mp ua
-  obtain ⟨γ, hγ, rfl⟩ := Polynomial.isUnit_iff.mp uc
+  obtain ⟨α, -, rfl⟩ := isUnit_iff.mp ua
+  obtain ⟨γ, hγ, rfl⟩ := isUnit_iff.mp uc
   refine ⟨α / γ, ?_⟩
-  rw [ea, ec, ← mul_assoc, ← Polynomial.C_mul, div_mul_cancel₀ _ hγ.ne_zero]
+  rw [ea, ec, ← mul_assoc, ← C_mul, div_mul_cancel₀ _ hγ.ne_zero]
 
 lemma algebraMap_const (z : ℂ) :
     algebraMap ℂ (RatFunc ℂ) z = algebraMap ℂ[X] (RatFunc ℂ) (Polynomial.C z) := by
@@ -22,18 +21,15 @@ lemma algebraMap_const (z : ℂ) :
 
 lemma num_eq (x : RatFunc ℂ) :
     algebraMap ℂ[X] (RatFunc ℂ) x.num = x * algebraMap ℂ[X] (RatFunc ℂ) x.denom := by
-  have h := RatFunc.num_div_denom x
-  rwa [div_eq_iff (RatFunc.algebraMap_ne_zero (RatFunc.denom_ne_zero x))] at h
+  have h := num_div_denom x
+  rwa [div_eq_iff (algebraMap_ne_zero (denom_ne_zero x))] at h
 
 lemma rat_key (x y u : RatFunc ℂ) (hx : x ≠ 0) (hy : y ≠ 0) (hu : u ≠ 0)
     (h : x ^ 3 + y ^ 3 = u ^ 3) : ∃ z : ℂ, x = algebraMap ℂ (RatFunc ℂ) z * u := by
   set φ := algebraMap ℂ[X] (RatFunc ℂ) with hφ
   set P := φ x.denom * φ y.denom * φ u.denom with hP
   have hP0 : P ≠ 0 := by
-    simp only [hP, hφ, ne_eq, mul_eq_zero, not_or]
-    exact ⟨⟨RatFunc.algebraMap_ne_zero (RatFunc.denom_ne_zero x),
-      RatFunc.algebraMap_ne_zero (RatFunc.denom_ne_zero y)⟩,
-      RatFunc.algebraMap_ne_zero (RatFunc.denom_ne_zero u)⟩
+    simp [hP, hφ, RatFunc.algebraMap_ne_zero, RatFunc.denom_ne_zero]
   have ex := num_eq x
   have ey := num_eq y
   have eu := num_eq u
@@ -50,7 +46,7 @@ lemma rat_key (x y u : RatFunc ℂ) (hx : x ≠ 0) (hy : y ≠ 0) (hu : u ≠ 0)
   have hD0 : D ≠ 0 := by
     intro h0; apply mul_ne_zero hu hP0; rw [← hD, h0, map_zero]
   have heq : A ^ 3 + B ^ 3 = D ^ 3 := by
-    apply RatFunc.algebraMap_injective
+    apply algebraMap_injective
     rw [map_add, map_pow, map_pow, map_pow, hA, hB, hD]
     linear_combination P ^ 3 * h
   obtain ⟨z, hz⟩ := poly_key A B D hA0 hB0 hD0 heq
@@ -78,7 +74,7 @@ theorem fermat_cubic_main : ∀ x : RatFunc ℂ,
       have hc0 : c ≠ 0 := by
         rintro rfl; norm_num at hc
       have hcu : algebraMap ℂ (RatFunc ℂ) c ≠ 0 := by
-        rw [ne_eq, map_eq_zero]; exact hc0
+        simp [hc0]
       have h2 : x ^ 3 + 1 ^ 3 = (algebraMap ℂ (RatFunc ℂ) c) ^ 3 := by
         rw [← map_pow, hc, map_ofNat]
         rw [hy] at hxy

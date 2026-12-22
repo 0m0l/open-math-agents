@@ -1,0 +1,12 @@
+-- The submissions database (production: oma-submissions, binding SUBMISSIONS): an index for the bucket's reconciliation
+-- (lib/submitstore.ts hfBlobRange, from lib/submitenv.ts runBlobReconcile while SUBMIT_BLOB_RECONCILE is "1"), which
+-- reads the rows marked store = 'hf' in sha256 order, one listing page's range at a time. Without it each read walks
+-- sub_blobs by its primary key and skips every row still kept in D1 (store = 'd1'). A partial index: only the rows
+-- marked 'hf', and covering (sha256, size), so the read never touches a row's contents.
+-- Not created by the Worker (lib/submitstore.ts init): building it reads every row of sub_blobs once, contents included,
+-- too long for a request. Needs the store column, which init adds to a sub_blobs from before it (BLOB_COLUMNS).
+-- Idempotent and additive only (IF NOT EXISTS; no DROP, no ALTER, no data). Apply (owner, once, at a quiet time, before
+-- SUBMIT_BLOB_RECONCILE is set to "1"):
+--   npx wrangler d1 execute oma-submissions --remote --file migrations/submissions/0001_sub_blobs_hf.sql
+-- It belongs to the submissions database only: never run it against oma-catalog or lts-bio-desk.
+CREATE INDEX IF NOT EXISTS sub_blobs_hf ON sub_blobs (sha256, size) WHERE store = 'hf';

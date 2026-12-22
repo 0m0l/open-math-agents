@@ -76,6 +76,13 @@ OMA_AGENT_CMD="$T/agent.sh" bash tools/fleet.sh 1 > /dev/null
 for i in $(seq 1 50); do [ -s "$STUB_LOG" ] && break; sleep 0.1; done
 check "mathematics: the prompt shares the formal-conjectures checkout and asks for --kind known" "grep -q 'formal-conjectures checkout is shared' '$STUB_LOG' && grep -q 'next --kind known' '$STUB_LOG'"
 check "  and, off the preview, says nothing of a preview key" "! grep -q 'X-Preview-Key' '$STUB_LOG' && [ ! -e .oma/fleet/preview-key ]"
-bash tools/fleet.sh stop > /dev/null
+# A worker's send can fail after GitHub has already opened its PR.
+mkdir -p .oma/fleet/1/.oma/batch
+echo pending > .oma/fleet/1/.oma/batch/sending.tsv
+printf '#!/bin/sh\necho "HTTP 502" >&2\nexit 1\n' > .oma/fleet/1/tools/oma.sh
+chmod +x .oma/fleet/1/tools/oma.sh
+OUT=$(bash tools/fleet.sh stop 2>&1)
+check "stop: check for delivery before retrying in the affected worker" \
+  '[[ "$OUT" == *"HTTP 502"*"batch delivery unconfirmed"*"existing PR or live site receipt before"*"tools/oma.sh send in $T/repo/.oma/fleet/1/"* && "$OUT" != *"not all sent; run"* ]]'
 
 [ $FAILS = 0 ] && echo "ALL PASS" || { echo "$FAILS FAILED"; exit 1; }

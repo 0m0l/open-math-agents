@@ -1,68 +1,59 @@
 import OMAStatements.S_mo_266711
+import Mathlib
 
-open OMA.S_mo_266711
-
-theorem OMA.solution : type_of% @OMA.S_mo_266711.main := by
-  intro α β a c ha hc hnc
-  have har := congrArg Complex.re ha
-  have hai := congrArg Complex.im ha
-  have hcr := congrArg Complex.re hc
-  have hci := congrArg Complex.im hc
-  simp only [Complex.add_re, Complex.add_im] at har hai
-  simp only [Complex.mul_re, Complex.mul_im] at hcr hci
+theorem OMA.W229.aux266711 : ∀ (α β a c : ℂ),
+    α + β = a → α * β = c → (c = 0 ∨ Complex.normSq c = 1) →
+    (β = star α ↔
+      (c = 0 ∧ a = 0) ∨ (c = 1 ∧ a.im = 0 ∧ a.re ^ 2 ≤ 4)) := by
+  intro α β a c ha hc hcase
+  subst ha hc
+  obtain ⟨p, q⟩ := α
+  obtain ⟨r, s⟩ := β
+  have e1 : (star (⟨p, q⟩ : ℂ)) = ⟨p, -q⟩ := rfl
+  rw [e1]
+  simp only [Complex.ext_iff, Complex.mul_re, Complex.mul_im, Complex.add_re, Complex.add_im,
+    Complex.zero_re, Complex.zero_im, Complex.one_re, Complex.one_im, Complex.normSq_apply] at hcase ⊢
   constructor
-  · intro h
-    have hr := congrArg Complex.re h
-    have hi := congrArg Complex.im h
-    change β.re = α.re at hr
-    change β.im = -α.im at hi
-    rw [hr] at har
-    rw [hi] at hai
-    rw [hr, hi] at hcr hci
-    have hnonneg : 0 ≤ c.re := by nlinarith [sq_nonneg α.re, sq_nonneg α.im]
-    rcases hnc with hz | hn
+  · rintro ⟨hr, hs⟩
+    subst r s
+    rcases hcase with ⟨h1, h2⟩ | h
     · left
-      refine ⟨hz, ?_⟩
-      rw [hz, Complex.zero_re] at hcr
-      have hx : α.re = 0 := by nlinarith [sq_nonneg α.re, sq_nonneg α.im]
-      have hy : α.im = 0 := by nlinarith [sq_nonneg α.re, sq_nonneg α.im]
-      apply Complex.ext
-      · simp only [Complex.zero_re]
-        linarith
-      · simp only [Complex.zero_im]
-        linarith
+      have hp : p = 0 := by nlinarith [sq_nonneg p, sq_nonneg q]
+      have hq : q = 0 := by nlinarith [sq_nonneg p, sq_nonneg q]
+      subst hp hq
+      norm_num
     · right
-      have hci0 : c.im = 0 := by linarith
-      rw [Complex.normSq_apply, hci0] at hn
-      have hc1 : c.re = 1 := by nlinarith
-      refine ⟨?_, by linarith, ?_⟩
-      · apply Complex.ext
-        · simpa only [Complex.one_re] using hc1
-        · simpa only [Complex.one_im] using hci0
-      · rw [hc1] at hcr
-        rw [← har]
-        nlinarith [sq_nonneg α.im]
-  · rintro (⟨hz, ha0⟩ | ⟨hz, hai0, hab⟩)
-    · rw [hz] at hc
-      rw [ha0] at ha
-      rcases mul_eq_zero.mp hc with h | h
-      · subst α
-        simp_all
-      · subst β
-        simp_all
-    · rw [hz, Complex.one_re] at hcr
-      rw [hz, Complex.one_im] at hci
-      have hi : β.im = -α.im := by linarith
-      rw [hi] at hcr hci
-      apply Complex.ext
-      · change β.re = α.re
-        have hprod : α.im * (β.re - α.re) = 0 := by nlinarith
-        rcases mul_eq_zero.mp hprod with hy | hx
-        · rw [hy] at hcr
-          rw [← har] at hab
-          have hd : (β.re - α.re) ^ 2 = 0 := by
-            nlinarith [sq_nonneg (β.re - α.re)]
-          have he := mul_self_eq_zero.mp (by simpa only [pow_two] using hd)
-          linarith
+      have hn : p * p - q * -q = 1 := by
+        have h0 : p * (-q) + q * p = 0 := by ring
+        rw [h0] at h
+        have hpos : 0 ≤ p * p - q * -q := by nlinarith [sq_nonneg p, sq_nonneg q]
+        nlinarith
+      refine ⟨⟨hn, by ring⟩, by ring, by nlinarith [sq_nonneg q]⟩
+  · rintro (⟨⟨h1, h2⟩, h3, h4⟩ | ⟨⟨h1, h2⟩, h3, h4⟩)
+    · have hr : r = -p := by linarith
+      have hs : s = -q := by linarith
+      subst r s
+      have e2 : p ^ 2 = q ^ 2 := by nlinarith
+      have e3 : p * q = 0 := by nlinarith
+      have e4 : p ^ 2 * p ^ 2 = 0 := by
+        calc p ^ 2 * p ^ 2 = (p * q) ^ 2 := by rw [mul_pow, e2]
+          _ = 0 := by rw [e3]; ring
+      have hp : p = 0 := by
+        have : p ^ 2 = 0 := by simpa using e4
+        simpa using this
+      subst hp
+      have hq : q = 0 := by nlinarith
+      subst hq
+      norm_num
+    · have hs : s = -q := by linarith
+      subst hs
+      refine ⟨?_, rfl⟩
+      by_cases hq : q = 0
+      · subst hq
+        nlinarith [sq_nonneg (p - r)]
+      · have : q * (p - r) = 0 := by linarith
+        rcases mul_eq_zero.mp this with h | h
+        · exact absurd h hq
         · linarith
-      · exact hi
+
+theorem OMA.solution : type_of% @OMA.S_mo_266711.main := OMA.W229.aux266711

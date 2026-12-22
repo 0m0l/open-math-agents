@@ -4,9 +4,6 @@ namespace OMA.S_oeis_a330910
 
 open Finset PowerSeries
 
-
-
-
 /-- Subsets of {1..n} that are nonempty with gaps at least 5. -/
 def nsets (n : ℕ) : Finset (Finset ℕ) :=
   (Icc 1 n).powerset.filter fun S => S.Nonempty ∧ ∀ x ∈ S, ∀ y ∈ S, x < y → x + 5 ≤ y
@@ -116,52 +113,22 @@ theorem recurrence : ∀ n : ℕ, 6 < n → (a n : ℤ) = 3 * a (n - 1) - 3 * a 
 
 lemma coeff_gf (n : ℕ) : coeff n gf = (a n : ℚ) := by simp [gf]
 
-/-- Barker's g.f.: x / ((1 - x)^2 (1 - x + x^2) (1 - x^2 - x^3)), as an identity in Q[[x]]. -/
-theorem gf_eq : gf = X * ((1 - X) ^ 2 * (1 - X + X ^ 2) * (1 - X ^ 2 - X ^ 3))⁻¹ := by
-  have hden : constantCoeff ((1 - X) ^ 2 * (1 - X + X ^ 2) * (1 - X ^ 2 - X ^ 3) : ℚ⟦X⟧) ≠ 0 := by
-    simp
-  have key : gf * ((1 - X) ^ 2 * (1 - X + X ^ 2) * (1 - X ^ 2 - X ^ 3)) = X := by
-    have e : gf * ((1 - X) ^ 2 * (1 - X + X ^ 2) * (1 - X ^ 2 - X ^ 3)) =
-        gf - gf * X ^ 1 - gf * X ^ 1 - gf * X ^ 1 + gf * X ^ 2 + gf * X ^ 2 + gf * X ^ 2 -
-        gf * X ^ 3 - gf * X ^ 5 + gf * X ^ 6 + gf * X ^ 6 - gf * X ^ 7 := by ring
-    rw [e]
-    ext n
-    simp only [map_sub, map_add, coeff_mul_X_pow', coeff_gf, coeff_X]
-    obtain ⟨h0, h1, h2, h3, h4⟩ := a_small
-    have h5 : a 5 = 15 := by have := step 0; norm_num at this; omega
-    have h6 : a 6 = 22 := by have := step 1; norm_num at this; omega
-    rcases Nat.lt_or_ge n 7 with hn | hn
-    · interval_cases n <;> simp [h0, h1, h2, h3, h4, h5, h6] <;> norm_num
-    · have hr := recurrence n (by omega)
-      have hq : (a n : ℚ) = 3 * a (n - 1) - 3 * a (n - 2) + a (n - 3) + a (n - 5) -
-          2 * a (n - 6) + a (n - 7) := by exact_mod_cast hr
-      simp only [show 1 ≤ n by omega, show 2 ≤ n by omega, show 3 ≤ n by omega,
-        show 5 ≤ n by omega, show 6 ≤ n by omega, show 7 ≤ n by omega, if_true,
-        show n ≠ 1 by omega, if_false]
-      linarith
-  calc gf = gf * (((1 - X) ^ 2 * (1 - X + X ^ 2) * (1 - X ^ 2 - X ^ 3)) *
-        ((1 - X) ^ 2 * (1 - X + X ^ 2) * (1 - X ^ 2 - X ^ 3))⁻¹) := by
-          rw [PowerSeries.mul_inv_cancel _ hden, mul_one]
-    _ = (gf * ((1 - X) ^ 2 * (1 - X + X ^ 2) * (1 - X ^ 2 - X ^ 3))) *
-        ((1 - X) ^ 2 * (1 - X + X ^ 2) * (1 - X ^ 2 - X ^ 3))⁻¹ := (mul_assoc gf _ _).symm
-    _ = X * ((1 - X) ^ 2 * (1 - X + X ^ 2) * (1 - X ^ 2 - X ^ 3))⁻¹ := by rw [key]
-
-/-- Both of Barker's conjectures. -/
-theorem conjecture :
-    gf = X * ((1 - X) ^ 2 * (1 - X + X ^ 2) * (1 - X ^ 2 - X ^ 3))⁻¹ ∧
-    (∀ n : ℕ, 6 < n → (a n : ℤ) = 3 * a (n - 1) - 3 * a (n - 2) + a (n - 3) +
-      a (n - 5) - 2 * a (n - 6) + a (n - 7)) :=
-  ⟨gf_eq, recurrence⟩
-
-/-- Control from the entry's example: a(6) = 22 (subsets of {1, ..., 11}). -/
-example : a 6 = 22 := by
-  have h := step 1
-  obtain ⟨h0, h1, h2, h3, h4⟩ := a_small
-  have h5 := step 0
-  norm_num at h h5
-  omega
-
 end OMA.S_oeis_a330910
 
-theorem OMA.solution : type_of% @OMA.S_oeis_a330910.main :=
-  OMA.S_oeis_a330910.conjecture
+open OMA.S_oeis_a330910 PowerSeries in
+theorem OMA.solution : type_of% @OMA.S_oeis_a330910.main := by
+  refine ⟨?_, recurrence⟩
+  rw [eq_mul_inv_iff_mul_eq (by simp), show ((1 - X) ^ 2 * (1 - X + X ^ 2) * (1 - X ^ 2 - X ^ 3) : ℚ⟦X⟧) = 1 - 3 * X ^ 1 + 3 * X ^ 2 - X ^ 3 - X ^ 5 + 2 * X ^ 6 - X ^ 7 by ring]
+  ext n
+  simp only [mul_sub, mul_add, mul_one, ← map_ofNat (C (R := ℚ)), map_add, map_sub, coeff_C_mul,
+    mul_left_comm _ (C _), coeff_mul_X_pow', coeff_X_pow, coeff_X, coeff_C, coeff_one, gf, coeff_mk]
+  obtain ⟨h0, h1, h2, h3, h4⟩ := a_small
+  have h5 : a 5 = 15 := by have := step 0; norm_num at this; omega
+  have h6 : a 6 = 22 := by have := step 1; norm_num at this; omega
+  rcases Nat.lt_or_ge n 7 with hn | hn
+  · interval_cases n <;> simp [h0, h1, h2, h3, h4, h5, h6] <;> norm_num
+  · obtain ⟨m, rfl⟩ : ∃ m, n = m + 7 := ⟨n - 7, by omega⟩
+    have h := recurrence (m + 7) (by omega)
+    simp (disch := omega) only [Nat.reduceSubDiff, if_pos, if_neg] at h ⊢
+    qify at h
+    linear_combination h

@@ -12,8 +12,11 @@ import Mathlib.RingTheory.SimpleModule.IsAlgClosed
 
 open scoped TensorProduct
 open OMA.S_mo_97843
+open LieAlgebra
 
 section Functoriality
+
+variable {L₁ L₂ : Type} [LieRing L₁] [LieAlgebra ℂ L₁] [LieRing L₂] [LieAlgebra ℂ L₂]
 
 private lemma tensor_lie_zero {A L : Type} [CommRing A] [LieRing L] [LieAlgebra ℂ L] [Algebra ℂ A]
     (x : A ⊗[ℂ] L) : ⁅x, (0 : A ⊗[ℂ] L)⁆ = 0 :=
@@ -23,8 +26,7 @@ private lemma tensor_lie_add {A L : Type} [CommRing A] [LieRing L] [LieAlgebra �
     (x y z : A ⊗[ℂ] L) : ⁅x, y + z⁆ = ⁅x, y⁆ + ⁅x, z⁆ :=
   lie_add x y z
 
-private noncomputable def lieEquivQuot {L₁ L₂ : Type} [LieRing L₁] [LieAlgebra ℂ L₁]
-    [LieRing L₂] [LieAlgebra ℂ L₂] (e : L₁ ≃ₗ⁅ℂ⁆ L₂)
+private noncomputable def lieEquivQuot (e : L₁ ≃ₗ⁅ℂ⁆ L₂)
     (I : LieIdeal ℂ L₁) (J : LieIdeal ℂ L₂) (hIJ : ∀ x, x ∈ I ↔ e x ∈ J) :
     (L₁ ⧸ I) ≃ₗ⁅ℂ⁆ (L₂ ⧸ J) :=
   let fwd : (L₁ ⧸ I) →ₗ[ℂ] (L₂ ⧸ J) :=
@@ -50,8 +52,7 @@ private noncomputable def lieEquivQuot {L₁ L₂ : Type} [LieRing L₁] [LieAlg
       change (Submodule.Quotient.mk (e ⁅x, y⁆) : L₂ ⧸ J) = Submodule.Quotient.mk ⁅e x, e y⁆
       rw [e.map_lie] }
 
-private lemma mem_derivedIdeal_map_iff {L₁ L₂ : Type} [LieRing L₁] [LieAlgebra ℂ L₁]
-    [LieRing L₂] [LieAlgebra ℂ L₂] (e : L₁ ≃ₗ⁅ℂ⁆ L₂) (x : L₁) :
+private lemma mem_derivedIdeal_map_iff (e : L₁ ≃ₗ⁅ℂ⁆ L₂) (x : L₁) :
     x ∈ derivedIdeal L₁ ↔ e x ∈ derivedIdeal L₂ := by
   have hle : ∀ {A B : Type} [LieRing A] [LieAlgebra ℂ A] [LieRing B] [LieAlgebra ℂ B]
       (f : A ≃ₗ⁅ℂ⁆ B), derivedIdeal A ≤ LieIdeal.comap f.toLieHom (derivedIdeal B) := by
@@ -65,8 +66,7 @@ private lemma mem_derivedIdeal_map_iff {L₁ L₂ : Type} [LieRing L₁] [LieAlg
   have := hle e.symm hx
   simpa using this
 
-private noncomputable def lieEquivDerived {L₁ L₂ : Type} [LieRing L₁] [LieAlgebra ℂ L₁]
-    [LieRing L₂] [LieAlgebra ℂ L₂] (e : L₁ ≃ₗ⁅ℂ⁆ L₂) :
+private noncomputable def lieEquivDerived (e : L₁ ≃ₗ⁅ℂ⁆ L₂) :
     derivedIdeal L₁ ≃ₗ⁅ℂ⁆ derivedIdeal L₂ where
   toFun x := ⟨e x.1, (mem_derivedIdeal_map_iff e x.1).mp x.2⟩
   invFun y := ⟨e.symm y.1, (mem_derivedIdeal_map_iff e.symm y.1).mp y.2⟩
@@ -76,10 +76,9 @@ private noncomputable def lieEquivDerived {L₁ L₂ : Type} [LieRing L₁] [Lie
   map_smul' _ _ := Subtype.ext (map_smul e _ _)
   map_lie' {x y} := Subtype.ext (e.map_lie x.1 y.1)
 
-private lemma mem_center_map_iff {L₁ L₂ : Type} [LieRing L₁] [LieAlgebra ℂ L₁]
-    [LieRing L₂] [LieAlgebra ℂ L₂] (e : L₁ ≃ₗ⁅ℂ⁆ L₂) (x : L₁) :
-    x ∈ LieAlgebra.center ℂ L₁ ↔ e x ∈ LieAlgebra.center ℂ L₂ := by
-  simp only [LieAlgebra.center, LieModule.mem_maxTrivSubmodule]
+private lemma mem_center_map_iff (e : L₁ ≃ₗ⁅ℂ⁆ L₂) (x : L₁) :
+    x ∈ center ℂ L₁ ↔ e x ∈ center ℂ L₂ := by
+  simp only [center, LieModule.mem_maxTrivSubmodule]
   constructor
   · intro hx y
     have h := congrArg e (hx (e.symm y))
@@ -88,13 +87,11 @@ private lemma mem_center_map_iff {L₁ L₂ : Type} [LieRing L₁] [LieAlgebra �
     apply e.injective
     simpa [e.map_lie] using hx (e y)
 
-private noncomputable def lieEquivIntrinsicLoopQuotient {L₁ L₂ : Type} [LieRing L₁]
-    [LieAlgebra ℂ L₁] [LieRing L₂] [LieAlgebra ℂ L₂] (e : L₁ ≃ₗ⁅ℂ⁆ L₂) :
+private noncomputable def lieEquivIntrinsicLoopQuotient (e : L₁ ≃ₗ⁅ℂ⁆ L₂) :
     intrinsicLoopQuotient L₁ ≃ₗ⁅ℂ⁆ intrinsicLoopQuotient L₂ :=
   lieEquivQuot (lieEquivDerived e) _ _ (mem_center_map_iff (lieEquivDerived e))
 
-private lemma isCoatom_comap_of_equiv {L₁ L₂ : Type} [LieRing L₁] [LieAlgebra ℂ L₁]
-    [LieRing L₂] [LieAlgebra ℂ L₂] (e : L₁ ≃ₗ⁅ℂ⁆ L₂)
+private lemma isCoatom_comap_of_equiv (e : L₁ ≃ₗ⁅ℂ⁆ L₂)
     {J : LieIdeal ℂ L₂} (hJ : IsCoatom J) :
     IsCoatom (LieIdeal.comap e.toLieHom J) := by
   constructor
@@ -126,8 +123,7 @@ private lemma isCoatom_comap_of_equiv {L₁ L₂ : Type} [LieRing L₁] [LieAlge
       exact LieSubmodule.mem_top _
     simpa using this
 
-private noncomputable def quotKerEquivOfSurjective {L₁ L₂ : Type} [LieRing L₁] [LieAlgebra ℂ L₁]
-    [LieRing L₂] [LieAlgebra ℂ L₂] (f : L₁ →ₗ⁅ℂ⁆ L₂) (hf : Function.Surjective f) :
+private noncomputable def quotKerEquivOfSurjective (f : L₁ →ₗ⁅ℂ⁆ L₂) (hf : Function.Surjective f) :
     (L₁ ⧸ f.ker) ≃ₗ⁅ℂ⁆ L₂ :=
   (f.quotKerEquivRange).trans <|
     { (LinearEquiv.ofEq _ _ (by rw [f.range_eq_top.mpr hf])).trans
@@ -138,13 +134,13 @@ end Functoriality
 
 section AffineToLoop
 
-variable (𝔤 : Type) [LieRing 𝔤] [LieAlgebra ℂ 𝔤] [LieAlgebra.IsSimple ℂ 𝔤] [FiniteDimensional ℂ 𝔤]
+variable (𝔤 : Type) [LieRing 𝔤] [LieAlgebra ℂ 𝔤] [IsSimple ℂ 𝔤] [FiniteDimensional ℂ 𝔤]
 
 private lemma exists_killingForm_self_ne_zero : ∃ u : 𝔤, killingForm ℂ 𝔤 u u ≠ 0 := by
-  have : LieAlgebra.IsKilling ℂ 𝔤 := inferInstance
-  have : Nontrivial 𝔤 := LieAlgebra.IsSimple.nontrivial ℂ 𝔤
+  have : IsKilling ℂ 𝔤 := inferInstance
+  have : Nontrivial 𝔤 := IsSimple.nontrivial ℂ 𝔤
   obtain ⟨a, ha⟩ := exists_ne (0 : 𝔤)
-  have hnd := (LieAlgebra.IsKilling.killingForm_nondegenerate ℂ 𝔤).1 a
+  have hnd := (IsKilling.killingForm_nondegenerate ℂ 𝔤).1 a
   have hex : ∃ b : 𝔤, killingForm ℂ 𝔤 a b ≠ 0 := by
     by_contra h
     push Not at h
@@ -159,87 +155,88 @@ private lemma exists_killingForm_self_ne_zero : ∃ u : 𝔤, killingForm ℂ �
 
 private lemma mem_derivedIdeal_affineLieAlg_iff (h : affineLieAlg 𝔤) :
     h ∈ derivedIdeal (affineLieAlg 𝔤) ↔ h.right = 0 := by
-  let L := LieAlgebra.loopAlgebra ℂ ℤ 𝔤
+  let L := loopAlgebra ℂ ℤ 𝔤
+  let E := TrivialLieModule.equiv ℂ L ℂ
   let c := affineCocycle 𝔤
   constructor
   · intro hh
     have hle : derivedIdeal (affineLieAlg 𝔤) ≤
-        (LieAlgebra.SemiDirectSum.projr (degreeAction 𝔤)).ker := by
+        (SemiDirectSum.projr (degreeAction 𝔤)).ker := by
       rw [derivedIdeal, LieSubmodule.lie_le_iff]
       intro u _ v _
-      change (LieAlgebra.SemiDirectSum.projr (degreeAction 𝔤)) ⁅u, v⁆ = 0
+      change (SemiDirectSum.projr (degreeAction 𝔤)) ⁅u, v⁆ = 0
       rw [LieHom.map_lie]
       rfl
     exact hle hh
   · intro hright
     have hK : ∀ k : TrivialLieModule ℂ L ℂ,
-        (⟨LieAlgebra.ofProd c (0, k), 0⟩ : affineLieAlg 𝔤) ∈ derivedIdeal (affineLieAlg 𝔤) := by
+        (⟨ofProd c (0, k), 0⟩ : affineLieAlg 𝔤) ∈ derivedIdeal (affineLieAlg 𝔤) := by
       intro k
       obtain ⟨u, hu⟩ := exists_killingForm_self_ne_zero 𝔤
       let x : affineLieAlg 𝔤 :=
-        ⟨LieAlgebra.ofProd c (AddMonoidAlgebra.single (1 : ℤ) (1 : ℂ) ⊗ₜ[ℂ] u, 0), 0⟩
+        ⟨ofProd c (AddMonoidAlgebra.single (1 : ℤ) (1 : ℂ) ⊗ₜ[ℂ] u, 0), 0⟩
       let y : affineLieAlg 𝔤 :=
-        ⟨LieAlgebra.ofProd c (AddMonoidAlgebra.single (-1 : ℤ) (1 : ℂ) ⊗ₜ[ℂ] u, 0), 0⟩
+        ⟨ofProd c (AddMonoidAlgebra.single (-1 : ℤ) (1 : ℂ) ⊗ₜ[ℂ] u, 0), 0⟩
       have hxy : ⁅x, y⁆ ∈ derivedIdeal (affineLieAlg 𝔤) :=
         LieSubmodule.lie_mem_lie (LieSubmodule.mem_top x) (LieSubmodule.mem_top y)
       have hval : ⁅x, y⁆ =
-          ⟨LieAlgebra.ofProd c (0,
-            (TrivialLieModule.equiv ℂ L ℂ).symm (-(killingForm ℂ 𝔤 u u))), 0⟩ := by
-        apply LieAlgebra.SemiDirectSum.ext
-        · simp only [x, y, LieAlgebra.SemiDirectSum.lie_eq_mk, map_zero, LieDerivation.zero_apply,
-            add_zero, sub_zero, LieAlgebra.bracket_ofTwoCocycle, Equiv.symm_apply_apply,
+          ⟨ofProd c (0,
+            (E).symm (-(killingForm ℂ 𝔤 u u))), 0⟩ := by
+        apply SemiDirectSum.ext
+        · simp only [x, y, SemiDirectSum.lie_eq_mk, map_zero, LieDerivation.zero_apply,
+            add_zero, sub_zero, bracket_ofTwoCocycle, Equiv.symm_apply_apply,
             trivial_lie_zero]
-          apply congrArg (LieAlgebra.ofProd c)
+          apply congrArg (ofProd c)
           apply Prod.ext
-          · rw [LieAlgebra.ExtendScalars.bracket_tmul, lie_self, TensorProduct.tmul_zero]
-          · change (TrivialLieModule.equiv ℂ L ℂ).symm
-                (LieAlgebra.LoopAlgebra.residuePairing ℂ ℤ 𝔤 (killingForm ℂ 𝔤)
+          · rw [ExtendScalars.bracket_tmul, lie_self, TensorProduct.tmul_zero]
+          · change (E).symm
+                (LoopAlgebra.residuePairing ℂ ℤ 𝔤 (killingForm ℂ 𝔤)
                   (AddMonoidAlgebra.single (1 : ℤ) (1 : ℂ) ⊗ₜ[ℂ] u)
                   (AddMonoidAlgebra.single (-1 : ℤ) (1 : ℂ) ⊗ₜ[ℂ] u)) = _
-            apply congrArg (TrivialLieModule.equiv ℂ L ℂ).symm
-            simp only [LieAlgebra.LoopAlgebra.residuePairing_apply_apply,
-              LieAlgebra.LoopAlgebra.toFinsupp_single_tmul, zsmul_eq_mul,
+            apply congrArg (E).symm
+            simp only [LoopAlgebra.residuePairing_apply_apply,
+              LoopAlgebra.toFinsupp_single_tmul, zsmul_eq_mul,
               Finsupp.sum_single_index, LinearMap.map_zero, mul_zero, neg_neg,
               Finsupp.single_eq_same, Int.cast_neg, Int.cast_one, neg_one_mul]
         · rfl
       rw [hval] at hxy
-      let α : ℂ := -((killingForm ℂ 𝔤 u u)⁻¹ * (TrivialLieModule.equiv ℂ L ℂ k))
-      have hsmul : α • (⟨LieAlgebra.ofProd c (0,
-          (TrivialLieModule.equiv ℂ L ℂ).symm (-(killingForm ℂ 𝔤 u u))), 0⟩ : affineLieAlg 𝔤) ∈
+      let α : ℂ := -((killingForm ℂ 𝔤 u u)⁻¹ * (E k))
+      have hsmul : α • (⟨ofProd c (0,
+          (E).symm (-(killingForm ℂ 𝔤 u u))), 0⟩ : affineLieAlg 𝔤) ∈
           derivedIdeal (affineLieAlg 𝔤) :=
         (derivedIdeal (affineLieAlg 𝔤)).smul_mem α hxy
-      have heq : α • (⟨LieAlgebra.ofProd c (0,
-          (TrivialLieModule.equiv ℂ L ℂ).symm (-(killingForm ℂ 𝔤 u u))), 0⟩ : affineLieAlg 𝔤) =
-          ⟨LieAlgebra.ofProd c (0, k), 0⟩ := by
-        apply LieAlgebra.SemiDirectSum.ext
-        · simp only [LieAlgebra.SemiDirectSum.smul_eq_mk, ← LieAlgebra.of_smul, Prod.smul_mk,
+      have heq : α • (⟨ofProd c (0,
+          (E).symm (-(killingForm ℂ 𝔤 u u))), 0⟩ : affineLieAlg 𝔤) =
+          ⟨ofProd c (0, k), 0⟩ := by
+        apply SemiDirectSum.ext
+        · simp only [SemiDirectSum.smul_eq_mk, ← of_smul, Prod.smul_mk,
             smul_zero]
-          apply congrArg (LieAlgebra.ofProd c)
+          apply congrArg (ofProd c)
           apply Prod.ext
           · rfl
-          · apply (TrivialLieModule.equiv ℂ L ℂ).injective
+          · apply (E).injective
             simp only [map_smul, LinearEquiv.apply_symm_apply, smul_eq_mul, α]
             field_simp [hu]
         · simp
       rwa [heq] at hsmul
     have hL : ∀ x : L,
-        (⟨LieAlgebra.ofProd c (x, 0), 0⟩ : affineLieAlg 𝔤) ∈ derivedIdeal (affineLieAlg 𝔤) := by
+        (⟨ofProd c (x, 0), 0⟩ : affineLieAlg 𝔤) ∈ derivedIdeal (affineLieAlg 𝔤) := by
       intro x
       have hderived_g : (⊤ : LieIdeal ℂ 𝔤) = ⁅(⊤ : LieIdeal ℂ 𝔤), (⊤ : LieIdeal ℂ 𝔤)⁆ := by
         have hna : ¬ IsLieAbelian (⊤ : LieIdeal ℂ 𝔤) := by
           intro hab
           rw [lie_abelian_iff_equiv_lie_abelian LieIdeal.topEquiv] at hab
-          exact LieAlgebra.IsSimple.non_abelian ℂ (L := 𝔤) hab
+          exact IsSimple.non_abelian ℂ (L := 𝔤) hab
         exact (lie_eq_self_of_isAtom_of_nonabelian (⊤ : LieIdeal ℂ 𝔤)
-          (LieAlgebra.IsSimple.isAtom_top ℂ 𝔤) hna).symm
+          (IsSimple.isAtom_top ℂ 𝔤) hna).symm
       induction x using TensorProduct.induction_on with
       | zero => exact (derivedIdeal (affineLieAlg 𝔤)).zero_mem
       | add x₁ x₂ hx₁ hx₂ =>
         have hadd := (derivedIdeal (affineLieAlg 𝔤)).add_mem hx₁ hx₂
-        have heq : (⟨LieAlgebra.ofProd c (x₁, 0), 0⟩ : affineLieAlg 𝔤) +
-            ⟨LieAlgebra.ofProd c (x₂, 0), 0⟩ = ⟨LieAlgebra.ofProd c (x₁ + x₂, 0), 0⟩ := by
-          apply LieAlgebra.SemiDirectSum.ext
-          · simp [← LieAlgebra.of_add]
+        have heq : (⟨ofProd c (x₁, 0), 0⟩ : affineLieAlg 𝔤) +
+            ⟨ofProd c (x₂, 0), 0⟩ = ⟨ofProd c (x₁ + x₂, 0), 0⟩ := by
+          apply SemiDirectSum.ext
+          · simp [← of_add]
           · simp
         rwa [heq] at hadd
       | tmul p w =>
@@ -250,28 +247,28 @@ private lemma mem_derivedIdeal_affineLieAlg_iff (h : affineLieAlg 𝔤) :
           rw [← LieSubmodule.mem_toSubmodule, LieSubmodule.lieIdeal_oper_eq_linear_span'] at this
           simpa using this
         refine Submodule.span_induction (p := fun w _ =>
-            (⟨LieAlgebra.ofProd c (p ⊗ₜ[ℂ] w, 0), 0⟩ : affineLieAlg 𝔤) ∈
+            (⟨ofProd c (p ⊗ₜ[ℂ] w, 0), 0⟩ : affineLieAlg 𝔤) ∈
               derivedIdeal (affineLieAlg 𝔤)) ?_ ?_ ?_ ?_ hw
         · rintro _ ⟨a, b, rfl⟩
-          let u₁ : affineLieAlg 𝔤 := ⟨LieAlgebra.ofProd c (p ⊗ₜ[ℂ] a, 0), 0⟩
+          let u₁ : affineLieAlg 𝔤 := ⟨ofProd c (p ⊗ₜ[ℂ] a, 0), 0⟩
           let u₂ : affineLieAlg 𝔤 :=
-            ⟨LieAlgebra.ofProd c (AddMonoidAlgebra.single (0 : ℤ) (1 : ℂ) ⊗ₜ[ℂ] b, 0), 0⟩
+            ⟨ofProd c (AddMonoidAlgebra.single (0 : ℤ) (1 : ℂ) ⊗ₜ[ℂ] b, 0), 0⟩
           have hu : ⁅u₁, u₂⁆ ∈ derivedIdeal (affineLieAlg 𝔤) :=
             LieSubmodule.lie_mem_lie (LieSubmodule.mem_top u₁) (LieSubmodule.mem_top u₂)
-          have heq : ⁅u₁, u₂⁆ = ⟨LieAlgebra.ofProd c (p ⊗ₜ[ℂ] ⁅a, b⁆, 0), 0⟩ := by
-            apply LieAlgebra.SemiDirectSum.ext
-            · simp only [u₁, u₂, LieAlgebra.SemiDirectSum.lie_eq_mk, map_zero,
-                LieDerivation.zero_apply, add_zero, sub_zero, LieAlgebra.bracket_ofTwoCocycle,
+          have heq : ⁅u₁, u₂⁆ = ⟨ofProd c (p ⊗ₜ[ℂ] ⁅a, b⁆, 0), 0⟩ := by
+            apply SemiDirectSum.ext
+            · simp only [u₁, u₂, SemiDirectSum.lie_eq_mk, map_zero,
+                LieDerivation.zero_apply, add_zero, sub_zero, bracket_ofTwoCocycle,
                 Equiv.symm_apply_apply, trivial_lie_zero]
-              apply congrArg (LieAlgebra.ofProd c)
+              apply congrArg (ofProd c)
               apply Prod.ext
               · have h1 : AddMonoidAlgebra.single (0 : ℤ) (1 : ℂ) = 1 := rfl
-                rw [h1, LieAlgebra.ExtendScalars.bracket_tmul, mul_one]
-              · change (TrivialLieModule.equiv ℂ L ℂ).symm
-                  (LieAlgebra.LoopAlgebra.residuePairing ℂ ℤ 𝔤 (killingForm ℂ 𝔤)
+                rw [h1, ExtendScalars.bracket_tmul, mul_one]
+              · change (E).symm
+                  (LoopAlgebra.residuePairing ℂ ℤ 𝔤 (killingForm ℂ 𝔤)
                     (p ⊗ₜ[ℂ] a) (AddMonoidAlgebra.single (0 : ℤ) (1 : ℂ) ⊗ₜ[ℂ] b)) = 0
-                simp only [LieAlgebra.LoopAlgebra.residuePairing_apply_apply,
-                  LieAlgebra.LoopAlgebra.toFinsupp_single_tmul, zsmul_eq_mul,
+                simp only [LoopAlgebra.residuePairing_apply_apply,
+                  LoopAlgebra.toFinsupp_single_tmul, zsmul_eq_mul,
                   Finsupp.sum_single_index, mul_zero, Int.cast_zero, zero_mul,
                   map_zero]
             · rfl
@@ -280,27 +277,27 @@ private lemma mem_derivedIdeal_affineLieAlg_iff (h : affineLieAlg 𝔤) :
           exact (derivedIdeal (affineLieAlg 𝔤)).zero_mem
         · intro w₁ w₂ _ _ hw₁ hw₂
           have hadd := (derivedIdeal (affineLieAlg 𝔤)).add_mem hw₁ hw₂
-          have heq : (⟨LieAlgebra.ofProd c (p ⊗ₜ[ℂ] w₁, 0), 0⟩ : affineLieAlg 𝔤) +
-              ⟨LieAlgebra.ofProd c (p ⊗ₜ[ℂ] w₂, 0), 0⟩ =
-              ⟨LieAlgebra.ofProd c (p ⊗ₜ[ℂ] (w₁ + w₂), 0), 0⟩ := by
-            apply LieAlgebra.SemiDirectSum.ext
-            · simp [← LieAlgebra.of_add, TensorProduct.tmul_add]
+          have heq : (⟨ofProd c (p ⊗ₜ[ℂ] w₁, 0), 0⟩ : affineLieAlg 𝔤) +
+              ⟨ofProd c (p ⊗ₜ[ℂ] w₂, 0), 0⟩ =
+              ⟨ofProd c (p ⊗ₜ[ℂ] (w₁ + w₂), 0), 0⟩ := by
+            apply SemiDirectSum.ext
+            · simp [← of_add, TensorProduct.tmul_add]
             · simp
           rwa [heq] at hadd
         · intro r w₁ _ hw₁
           have hsmul := (derivedIdeal (affineLieAlg 𝔤)).smul_mem r hw₁
-          have heq : r • (⟨LieAlgebra.ofProd c (p ⊗ₜ[ℂ] w₁, 0), 0⟩ : affineLieAlg 𝔤) =
-              ⟨LieAlgebra.ofProd c (p ⊗ₜ[ℂ] (r • w₁), 0), 0⟩ := by
-            apply LieAlgebra.SemiDirectSum.ext
-            · simp [← LieAlgebra.of_smul, TensorProduct.tmul_smul]
+          have heq : r • (⟨ofProd c (p ⊗ₜ[ℂ] w₁, 0), 0⟩ : affineLieAlg 𝔤) =
+              ⟨ofProd c (p ⊗ₜ[ℂ] (r • w₁), 0), 0⟩ := by
+            apply SemiDirectSum.ext
+            · simp [← of_smul, TensorProduct.tmul_smul]
             · simp
           rwa [heq] at hsmul
-    let p := (LieAlgebra.ofProd c).symm h.left
+    let p := (ofProd c).symm h.left
     have hsum := (derivedIdeal (affineLieAlg 𝔤)).add_mem (hL p.1) (hK p.2)
-    have heq : (⟨LieAlgebra.ofProd c (p.1, 0), 0⟩ : affineLieAlg 𝔤) +
-        ⟨LieAlgebra.ofProd c (0, p.2), 0⟩ = h := by
-      apply LieAlgebra.SemiDirectSum.ext
-      · simp [← LieAlgebra.of_add, p]
+    have heq : (⟨ofProd c (p.1, 0), 0⟩ : affineLieAlg 𝔤) +
+        ⟨ofProd c (0, p.2), 0⟩ = h := by
+      apply SemiDirectSum.ext
+      · simp [← of_add, p]
       · simp [hright]
     rwa [heq] at hsum
 
@@ -310,7 +307,7 @@ private noncomputable def derivedAffineEquivCentralExt :
   invFun e := ⟨⟨e, 0⟩, (mem_derivedIdeal_affineLieAlg_iff 𝔤 ⟨e, 0⟩).mpr rfl⟩
   left_inv u := by
     apply Subtype.ext
-    apply LieAlgebra.SemiDirectSum.ext
+    apply SemiDirectSum.ext
     · rfl
     · exact ((mem_derivedIdeal_affineLieAlg_iff 𝔤 u.1).mp u.2).symm
   right_inv _ := rfl
@@ -320,13 +317,13 @@ private noncomputable def derivedAffineEquivCentralExt :
     have hu : u.1.right = 0 := (mem_derivedIdeal_affineLieAlg_iff 𝔤 u.1).mp u.2
     have hv : v.1.right = 0 := (mem_derivedIdeal_affineLieAlg_iff 𝔤 v.1).mp v.2
     change (⁅u.1, v.1⁆ : affineLieAlg 𝔤).left = ⁅u.1.left, v.1.left⁆
-    simp [LieAlgebra.SemiDirectSum.lie_eq_mk, hu, hv]
+    simp [SemiDirectSum.lie_eq_mk, hu, hv]
 
-omit [LieAlgebra.IsSimple ℂ 𝔤] [FiniteDimensional ℂ 𝔤] in
-private lemma toFinsupp_bracket_single_zero (u : 𝔤) (x : LieAlgebra.loopAlgebra ℂ ℤ 𝔤) (n : ℤ) :
-    LieAlgebra.LoopAlgebra.toFinsupp ℂ ℤ 𝔤
+omit [IsSimple ℂ 𝔤] [FiniteDimensional ℂ 𝔤] in
+private lemma toFinsupp_bracket_single_zero (u : 𝔤) (x : loopAlgebra ℂ ℤ 𝔤) (n : ℤ) :
+    LoopAlgebra.toFinsupp ℂ ℤ 𝔤
         ⁅AddMonoidAlgebra.single (0 : ℤ) (1 : ℂ) ⊗ₜ[ℂ] u, x⁆ n =
-      ⁅u, LieAlgebra.LoopAlgebra.toFinsupp ℂ ℤ 𝔤 x n⁆ := by
+      ⁅u, LoopAlgebra.toFinsupp ℂ ℤ 𝔤 x n⁆ := by
   induction x using TensorProduct.induction_on with
   | zero => rw [tensor_lie_zero, map_zero, Finsupp.zero_apply, lie_zero]
   | add x₁ x₂ hx₁ hx₂ =>
@@ -341,64 +338,64 @@ private lemma toFinsupp_bracket_single_zero (u : 𝔤) (x : LieAlgebra.loopAlgeb
     | single m r =>
       have hr : AddMonoidAlgebra.single m r = r • AddMonoidAlgebra.single m (1 : ℂ) := by
         rw [AddMonoidAlgebra.smul_single, smul_eq_mul, mul_one]
-      rw [hr, LieAlgebra.ExtendScalars.bracket_tmul, mul_smul_comm,
+      rw [hr, ExtendScalars.bracket_tmul, mul_smul_comm,
         AddMonoidAlgebra.single_mul_single, zero_add, one_mul, ← TensorProduct.smul_tmul',
         ← TensorProduct.smul_tmul', map_smul, map_smul, Finsupp.smul_apply, Finsupp.smul_apply,
         lie_smul]
       congr 1
-      simp only [LieAlgebra.LoopAlgebra.toFinsupp_single_tmul, Finsupp.single_apply]
+      simp only [LoopAlgebra.toFinsupp_single_tmul, Finsupp.single_apply]
       split_ifs <;> simp
 
 omit [FiniteDimensional ℂ 𝔤] in
 private lemma mem_center_centralExt_iff (e : centralExt 𝔤) :
-    e ∈ LieAlgebra.center ℂ (centralExt 𝔤) ↔
-      ((LieAlgebra.ofProd (affineCocycle 𝔤)).symm e).1 = 0 := by
+    e ∈ center ℂ (centralExt 𝔤) ↔
+      ((ofProd (affineCocycle 𝔤)).symm e).1 = 0 := by
   let c := affineCocycle 𝔤
   constructor
   · intro he
-    rw [LieAlgebra.center, LieModule.mem_maxTrivSubmodule] at he
-    set x := ((LieAlgebra.ofProd c).symm e).1
+    rw [center, LieModule.mem_maxTrivSubmodule] at he
+    set x := ((ofProd c).symm e).1
     have hx : ∀ u : 𝔤, ⁅AddMonoidAlgebra.single (0 : ℤ) (1 : ℂ) ⊗ₜ[ℂ] u, x⁆ = 0 := by
       intro u
-      have h0 := he (LieAlgebra.ofProd c (AddMonoidAlgebra.single (0 : ℤ) (1 : ℂ) ⊗ₜ[ℂ] u, 0))
-      have h1 := congrArg (fun z => ((LieAlgebra.ofProd c).symm z).1) h0
-      simpa [LieAlgebra.bracket_ofTwoCocycle, x] using h1
-    apply (LieAlgebra.LoopAlgebra.toFinsupp ℂ ℤ 𝔤).injective
+      have h0 := he (ofProd c (AddMonoidAlgebra.single (0 : ℤ) (1 : ℂ) ⊗ₜ[ℂ] u, 0))
+      have h1 := congrArg (fun z => ((ofProd c).symm z).1) h0
+      simpa [bracket_ofTwoCocycle, x] using h1
+    apply (LoopAlgebra.toFinsupp ℂ ℤ 𝔤).injective
     ext n
     simp only [map_zero, Finsupp.coe_zero, Pi.zero_apply]
-    have hmem : LieAlgebra.LoopAlgebra.toFinsupp ℂ ℤ 𝔤 x n ∈ LieAlgebra.center ℂ 𝔤 := by
-      rw [LieAlgebra.center, LieModule.mem_maxTrivSubmodule]
+    have hmem : LoopAlgebra.toFinsupp ℂ ℤ 𝔤 x n ∈ center ℂ 𝔤 := by
+      rw [center, LieModule.mem_maxTrivSubmodule]
       intro u
       rw [← toFinsupp_bracket_single_zero 𝔤 u x n, hx u, map_zero, Finsupp.zero_apply]
-    rwa [LieAlgebra.center_eq_bot ℂ 𝔤, LieSubmodule.mem_bot] at hmem
+    rwa [center_eq_bot ℂ 𝔤, LieSubmodule.mem_bot] at hmem
   · intro hx
-    rw [LieAlgebra.center, LieModule.mem_maxTrivSubmodule]
+    rw [center, LieModule.mem_maxTrivSubmodule]
     intro y
-    apply (LieAlgebra.ofProd c).symm.injective
-    simp [c, LieAlgebra.bracket_ofTwoCocycle, hx, trivial_lie_zero]
+    apply (ofProd c).symm.injective
+    simp [c, bracket_ofTwoCocycle, hx, trivial_lie_zero]
 
-private noncomputable def centralExtProj : centralExt 𝔤 →ₗ⁅ℂ⁆ LieAlgebra.loopAlgebra ℂ ℤ 𝔤 where
-  toFun e := ((LieAlgebra.ofProd (affineCocycle 𝔤)).symm e).1
+private noncomputable def centralExtProj : centralExt 𝔤 →ₗ⁅ℂ⁆ loopAlgebra ℂ ℤ 𝔤 where
+  toFun e := ((ofProd (affineCocycle 𝔤)).symm e).1
   map_add' _ _ := rfl
   map_smul' _ _ := rfl
   map_lie' {_ _} := rfl
 
 private noncomputable def intrinsicLoopQuotientEquivLoop :
-    intrinsicLoopQuotient (affineLieAlg 𝔤) ≃ₗ⁅ℂ⁆ LieAlgebra.loopAlgebra ℂ ℤ 𝔤 :=
+    intrinsicLoopQuotient (affineLieAlg 𝔤) ≃ₗ⁅ℂ⁆ loopAlgebra ℂ ℤ 𝔤 :=
   let e1 := lieEquivQuot (derivedAffineEquivCentralExt 𝔤) _ _
     (mem_center_map_iff (derivedAffineEquivCentralExt 𝔤))
   let e2 := lieEquivQuot (LieEquiv.refl : centralExt 𝔤 ≃ₗ⁅ℂ⁆ centralExt 𝔤)
-    (LieAlgebra.center ℂ (centralExt 𝔤)) (centralExtProj 𝔤).ker
+    (center ℂ (centralExt 𝔤)) (centralExtProj 𝔤).ker
     (fun e => by rw [LieHom.mem_ker]; exact mem_center_centralExt_iff 𝔤 e)
   let e3 := quotKerEquivOfSurjective (centralExtProj 𝔤)
-    (fun x => ⟨LieAlgebra.ofProd (affineCocycle 𝔤) (x, 0), rfl⟩)
+    (fun x => ⟨ofProd (affineCocycle 𝔤) (x, 0), rfl⟩)
   e1.trans (e2.trans e3)
 
 end AffineToLoop
 
 section BurnsideAndIdeals
 
-variable (𝔤 : Type) [LieRing 𝔤] [LieAlgebra ℂ 𝔤] [LieAlgebra.IsSimple ℂ 𝔤] [FiniteDimensional ℂ 𝔤]
+variable (𝔤 : Type) [LieRing 𝔤] [LieAlgebra ℂ 𝔤] [IsSimple ℂ 𝔤] [FiniteDimensional ℂ 𝔤]
 
 private def adLinear (x : 𝔤) : Module.End ℂ 𝔤 where
   toFun y := ⁅x, y⁆
@@ -410,7 +407,7 @@ private def adAlg : Subalgebra ℂ (Module.End ℂ 𝔤) :=
 
 omit [FiniteDimensional ℂ 𝔤] in
 private lemma isSimpleModule_adAlg : IsSimpleModule (adAlg 𝔤) 𝔤 := by
-  have : Nontrivial 𝔤 := LieAlgebra.IsSimple.nontrivial ℂ 𝔤
+  have : Nontrivial 𝔤 := IsSimple.nontrivial ℂ 𝔤
   have hnt : Nontrivial (Submodule (adAlg 𝔤) 𝔤) := by
     obtain ⟨x, hx⟩ := exists_ne (0 : 𝔤)
     refine ⟨⊥, ⊤, fun h => hx ?_⟩
@@ -425,7 +422,7 @@ private lemma isSimpleModule_adAlg : IsSimpleModule (adAlg 𝔤) 𝔤 := by
       lie_mem := fun {x y} hy => by
         change (⟨adLinear 𝔤 x, Algebra.subset_adjoin ⟨x, rfl⟩⟩ : adAlg 𝔤) • y ∈ N
         exact N.smul_mem _ hy }
-  rcases LieAlgebra.IsSimple.eq_bot_or_eq_top I with hI | hI
+  rcases IsSimple.eq_bot_or_eq_top I with hI | hI
   · left
     ext y
     change y ∈ I ↔ y ∈ (⊥ : Submodule (adAlg 𝔤) 𝔤)
@@ -471,8 +468,8 @@ private lemma adAlg_eq_top : adAlg 𝔤 = ⊤ := by
   rw [hfa]
   exact a.2
 
-private lemma lTensor_mem_of_mem_lieIdeal (I : LieIdeal ℂ (LieAlgebra.loopAlgebra ℂ ℤ 𝔤))
-    (φ : Module.End ℂ 𝔤) {z : LieAlgebra.loopAlgebra ℂ ℤ 𝔤} (hz : z ∈ I) :
+private lemma lTensor_mem_of_mem_lieIdeal (I : LieIdeal ℂ (loopAlgebra ℂ ℤ 𝔤))
+    (φ : Module.End ℂ 𝔤) {z : loopAlgebra ℂ ℤ 𝔤} (hz : z ∈ I) :
     LinearMap.lTensor (AddMonoidAlgebra ℂ ℤ) φ z ∈ I := by
   have hmem : φ ∈ adAlg 𝔤 := by
     rw [adAlg_eq_top 𝔤]
@@ -480,17 +477,17 @@ private lemma lTensor_mem_of_mem_lieIdeal (I : LieIdeal ℂ (LieAlgebra.loopAlge
   refine Algebra.adjoin_induction (p := fun ψ _ => ∀ z ∈ I,
       LinearMap.lTensor (AddMonoidAlgebra ℂ ℤ) ψ z ∈ I) ?_ ?_ ?_ ?_ hmem z hz
   · rintro _ ⟨x, rfl⟩ w hw
-    have heq : ∀ u : LieAlgebra.loopAlgebra ℂ ℤ 𝔤,
+    have heq : ∀ u : loopAlgebra ℂ ℤ 𝔤,
         LinearMap.lTensor (AddMonoidAlgebra ℂ ℤ) (adLinear 𝔤 x) u =
           ⁅(1 : AddMonoidAlgebra ℂ ℤ) ⊗ₜ[ℂ] x, u⁆ := fun u => by
       induction u using TensorProduct.induction_on with
       | zero => rw [map_zero, tensor_lie_zero]
       | add u₁ u₂ hu₁ hu₂ => rw [map_add, tensor_lie_add, hu₁, hu₂]
-      | tmul p y => simp [adLinear, LieAlgebra.ExtendScalars.bracket_tmul]
+      | tmul p y => simp [adLinear, ExtendScalars.bracket_tmul]
     rw [heq w]
     exact I.lie_mem hw
   · intro c w hw
-    have heq : ∀ u : LieAlgebra.loopAlgebra ℂ ℤ 𝔤,
+    have heq : ∀ u : loopAlgebra ℂ ℤ 𝔤,
         LinearMap.lTensor (AddMonoidAlgebra ℂ ℤ) (algebraMap ℂ (Module.End ℂ 𝔤) c) u =
           c • u := fun u => by
       induction u using TensorProduct.induction_on with
@@ -506,7 +503,7 @@ private lemma lTensor_mem_of_mem_lieIdeal (I : LieIdeal ℂ (LieAlgebra.loopAlge
     rw [Module.End.mul_eq_comp, LinearMap.lTensor_comp, LinearMap.comp_apply]
     exact h₁ _ (h₂ w hw)
 
-private noncomputable def baseIdeal (I : LieIdeal ℂ (LieAlgebra.loopAlgebra ℂ ℤ 𝔤)) :
+private noncomputable def baseIdeal (I : LieIdeal ℂ (loopAlgebra ℂ ℤ 𝔤)) :
     Ideal (AddMonoidAlgebra ℂ ℤ) where
   carrier := {r | ∀ w : 𝔤, r ⊗ₜ[ℂ] w ∈ I}
   zero_mem' w := by simp
@@ -514,7 +511,7 @@ private noncomputable def baseIdeal (I : LieIdeal ℂ (LieAlgebra.loopAlgebra �
     rw [TensorProduct.add_tmul]
     exact I.add_mem (h₁ w) (h₂ w)
   smul_mem' s {r} hr w := by
-    have hna : ¬ IsLieAbelian 𝔤 := LieAlgebra.IsSimple.non_abelian ℂ (L := 𝔤)
+    have hna : ¬ IsLieAbelian 𝔤 := IsSimple.non_abelian ℂ (L := 𝔤)
     have hex : ∃ x y : 𝔤, ⁅x, y⁆ ≠ 0 := by
       by_contra h
       push Not at h
@@ -534,15 +531,15 @@ private noncomputable def baseIdeal (I : LieIdeal ℂ (LieAlgebra.loopAlgebra �
       simp [φ, LinearMap.smulRight_apply, inv_mul_cancel₀ hi]
     have hbr : (s * r) ⊗ₜ[ℂ] ⁅x, y⁆ ∈ I := by
       have : ⁅s ⊗ₜ[ℂ] x, r ⊗ₜ[ℂ] y⁆ ∈ I := I.lie_mem (hr y)
-      simpa [LieAlgebra.ExtendScalars.bracket_tmul] using this
+      simpa [ExtendScalars.bracket_tmul] using this
     have hmem := lTensor_mem_of_mem_lieIdeal 𝔤 I φ hbr
     simpa [hφ] using hmem
 
 private noncomputable def quotMapOfIdeal (J : Ideal (AddMonoidAlgebra ℂ ℤ)) :
-    LieAlgebra.loopAlgebra ℂ ℤ 𝔤 →ₗ⁅ℂ⁆ ((AddMonoidAlgebra ℂ ℤ ⧸ J) ⊗[ℂ] 𝔤) :=
-  LieAlgebra.ExtendScalars.map (Ideal.Quotient.mkₐ ℂ J) (LieHom.id : 𝔤 →ₗ⁅ℂ⁆ 𝔤)
+    loopAlgebra ℂ ℤ 𝔤 →ₗ⁅ℂ⁆ ((AddMonoidAlgebra ℂ ℤ ⧸ J) ⊗[ℂ] 𝔤) :=
+  ExtendScalars.map (Ideal.Quotient.mkₐ ℂ J) (LieHom.id : 𝔤 →ₗ⁅ℂ⁆ 𝔤)
 
-omit [LieAlgebra.IsSimple ℂ 𝔤] [FiniteDimensional ℂ 𝔤] in
+omit [IsSimple ℂ 𝔤] [FiniteDimensional ℂ 𝔤] in
 private lemma quotMapOfIdeal_surjective (J : Ideal (AddMonoidAlgebra ℂ ℤ)) :
     Function.Surjective (quotMapOfIdeal 𝔤 J) := by
   intro z
@@ -556,9 +553,9 @@ private lemma quotMapOfIdeal_surjective (J : Ideal (AddMonoidAlgebra ℂ ℤ)) :
     obtain ⟨r, rfl⟩ := Ideal.Quotient.mk_surjective q
     exact ⟨r ⊗ₜ[ℂ] w, rfl⟩
 
-omit [LieAlgebra.IsSimple ℂ 𝔤] in
+omit [IsSimple ℂ 𝔤] in
 private lemma mem_ker_quotMapOfIdeal_iff (J : Ideal (AddMonoidAlgebra ℂ ℤ))
-    (z : LieAlgebra.loopAlgebra ℂ ℤ 𝔤) :
+    (z : loopAlgebra ℂ ℤ 𝔤) :
     z ∈ (quotMapOfIdeal 𝔤 J).ker ↔
       ∀ i, TensorProduct.equivFinsuppOfBasisRight (Module.finBasis ℂ 𝔤) z i ∈ J := by
   let b := Module.finBasis ℂ 𝔤
@@ -574,7 +571,7 @@ private lemma mem_ker_quotMapOfIdeal_iff (J : Ideal (AddMonoidAlgebra ℂ ℤ))
     intro i
     conv_lhs => rw [hz]
     rw [map_sum, map_sum, Finsupp.finsetSum_apply]
-    simp only [quotMapOfIdeal, LieAlgebra.ExtendScalars.map_apply_tmul, LieHom.id_apply,
+    simp only [quotMapOfIdeal, ExtendScalars.map_apply_tmul, LieHom.id_apply,
       Ideal.Quotient.mkₐ_eq_mk, Module.Basis.baseChange_repr_tmul, b.repr_self,
       Finsupp.single_apply, ite_smul, one_smul, zero_smul, Finset.sum_ite_eq', Finset.mem_univ,
       ↓reduceIte]
@@ -587,7 +584,7 @@ private lemma mem_ker_quotMapOfIdeal_iff (J : Ideal (AddMonoidAlgebra ℂ ℤ))
     rw [hrepr i, map_zero, Finsupp.zero_apply, Ideal.Quotient.eq_zero_iff_mem]
     exact hmem i
 
-private lemma lieIdeal_eq_ker_quotMap (I : LieIdeal ℂ (LieAlgebra.loopAlgebra ℂ ℤ 𝔤)) :
+private lemma lieIdeal_eq_ker_quotMap (I : LieIdeal ℂ (loopAlgebra ℂ ℤ 𝔤)) :
     I = (quotMapOfIdeal 𝔤 (baseIdeal 𝔤 I)).ker := by
   let b := Module.finBasis ℂ 𝔤
   ext z
@@ -613,10 +610,10 @@ private lemma lieIdeal_eq_ker_quotMap (I : LieIdeal ℂ (LieAlgebra.loopAlgebra 
     rw [hz]
     exact Submodule.sum_mem I.toSubmodule fun i _ => hf i (b i)
 
-private lemma isMaximal_baseIdeal_of_isCoatom {I : LieIdeal ℂ (LieAlgebra.loopAlgebra ℂ ℤ 𝔤)}
+private lemma isMaximal_baseIdeal_of_isCoatom {I : LieIdeal ℂ (loopAlgebra ℂ ℤ 𝔤)}
     (hI : IsCoatom I) : (baseIdeal 𝔤 I).IsMaximal := by
   rw [Ideal.isMaximal_iff]
-  have : Nontrivial 𝔤 := LieAlgebra.IsSimple.nontrivial ℂ 𝔤
+  have : Nontrivial 𝔤 := IsSimple.nontrivial ℂ 𝔤
   have hpos : 0 < Module.finrank ℂ 𝔤 := Module.finrank_pos
   let i₀ : Fin (Module.finrank ℂ 𝔤) := ⟨0, hpos⟩
   let b := Module.finBasis ℂ 𝔤
@@ -704,35 +701,35 @@ private noncomputable def complexTensorLieEquiv : (ℂ ⊗[ℂ] 𝔤) ≃ₗ⁅�
         | zero => rw [tensor_lie_zero, map_zero, lie_zero]
         | add y₁ y₂ hy₁ hy₂ => rw [tensor_lie_add, map_add, map_add, lie_add, hy₁, hy₂]
         | tmul d b =>
-          simp [LieAlgebra.ExtendScalars.bracket_tmul, smul_lie, lie_smul, mul_smul,
+          simp [ExtendScalars.bracket_tmul, smul_lie, lie_smul, mul_smul,
             smul_comm c d] }
 
 private noncomputable def extendScalarsEquiv {A B : Type} [CommRing A] [Algebra ℂ A]
     [CommRing B] [Algebra ℂ B] (e : A ≃ₐ[ℂ] B) :
     (A ⊗[ℂ] 𝔤) ≃ₗ⁅ℂ⁆ (B ⊗[ℂ] 𝔤) :=
-  { LieAlgebra.ExtendScalars.map e.toAlgHom (LieHom.id : 𝔤 →ₗ⁅ℂ⁆ 𝔤) with
-    invFun := LieAlgebra.ExtendScalars.map e.symm.toAlgHom (LieHom.id : 𝔤 →ₗ⁅ℂ⁆ 𝔤)
+  { ExtendScalars.map e.toAlgHom (LieHom.id : 𝔤 →ₗ⁅ℂ⁆ 𝔤) with
+    invFun := ExtendScalars.map e.symm.toAlgHom (LieHom.id : 𝔤 →ₗ⁅ℂ⁆ 𝔤)
     left_inv := fun z => by
-      change (LieAlgebra.ExtendScalars.map e.symm.toAlgHom (LieHom.id : 𝔤 →ₗ⁅ℂ⁆ 𝔤))
-        ((LieAlgebra.ExtendScalars.map e.toAlgHom (LieHom.id : 𝔤 →ₗ⁅ℂ⁆ 𝔤)) z) = z
+      change (ExtendScalars.map e.symm.toAlgHom (LieHom.id : 𝔤 →ₗ⁅ℂ⁆ 𝔤))
+        ((ExtendScalars.map e.toAlgHom (LieHom.id : 𝔤 →ₗ⁅ℂ⁆ 𝔤)) z) = z
       induction z using TensorProduct.induction_on with
       | zero => simp
       | add z₁ z₂ h₁ h₂ => rw [map_add, map_add, h₁, h₂]
       | tmul a x => simp
     right_inv := fun z => by
-      change (LieAlgebra.ExtendScalars.map e.toAlgHom (LieHom.id : 𝔤 →ₗ⁅ℂ⁆ 𝔤))
-        ((LieAlgebra.ExtendScalars.map e.symm.toAlgHom (LieHom.id : 𝔤 →ₗ⁅ℂ⁆ 𝔤)) z) = z
+      change (ExtendScalars.map e.toAlgHom (LieHom.id : 𝔤 →ₗ⁅ℂ⁆ 𝔤))
+        ((ExtendScalars.map e.symm.toAlgHom (LieHom.id : 𝔤 →ₗ⁅ℂ⁆ 𝔤)) z) = z
       induction z using TensorProduct.induction_on with
       | zero => simp
       | add z₁ z₂ h₁ h₂ => rw [map_add, map_add, h₁, h₂]
       | tmul b x => simp }
 
-private noncomputable def loopQuotEquivBase {I : LieIdeal ℂ (LieAlgebra.loopAlgebra ℂ ℤ 𝔤)}
-    (hI : IsCoatom I) : (LieAlgebra.loopAlgebra ℂ ℤ 𝔤 ⧸ I) ≃ₗ⁅ℂ⁆ 𝔤 := by
+private noncomputable def loopQuotEquivBase {I : LieIdeal ℂ (loopAlgebra ℂ ℤ 𝔤)}
+    (hI : IsCoatom I) : (loopAlgebra ℂ ℤ 𝔤 ⧸ I) ≃ₗ⁅ℂ⁆ 𝔤 := by
   let J := baseIdeal 𝔤 I
   have : J.IsMaximal := isMaximal_baseIdeal_of_isCoatom 𝔤 hI
   let e1 := lieEquivQuot
-    (LieEquiv.refl : LieAlgebra.loopAlgebra ℂ ℤ 𝔤 ≃ₗ⁅ℂ⁆ LieAlgebra.loopAlgebra ℂ ℤ 𝔤)
+    (LieEquiv.refl : loopAlgebra ℂ ℤ 𝔤 ≃ₗ⁅ℂ⁆ loopAlgebra ℂ ℤ 𝔤)
     I (quotMapOfIdeal 𝔤 J).ker
     (fun z => by rw [lieIdeal_eq_ker_quotMap 𝔤 I]; rfl)
   let e2 := quotKerEquivOfSurjective (quotMapOfIdeal 𝔤 J) (quotMapOfIdeal_surjective 𝔤 J)
@@ -741,19 +738,19 @@ private noncomputable def loopQuotEquivBase {I : LieIdeal ℂ (LieAlgebra.loopAl
 
 omit [FiniteDimensional ℂ 𝔤] in
 private lemma exists_isCoatom_loop :
-    ∃ I : LieIdeal ℂ (LieAlgebra.loopAlgebra ℂ ℤ 𝔤), IsCoatom I := by
+    ∃ I : LieIdeal ℂ (loopAlgebra ℂ ℤ 𝔤), IsCoatom I := by
   let evalOne : AddMonoidAlgebra ℂ ℤ →ₐ[ℂ] ℂ :=
     AddMonoidAlgebra.lift ℂ ℂ ℤ (1 : Multiplicative ℤ →* ℂ)
-  let ev : LieAlgebra.loopAlgebra ℂ ℤ 𝔤 →ₗ⁅ℂ⁆ 𝔤 :=
+  let ev : loopAlgebra ℂ ℤ 𝔤 →ₗ⁅ℂ⁆ 𝔤 :=
     (complexTensorLieEquiv 𝔤).toLieHom.comp
-      (LieAlgebra.ExtendScalars.map evalOne (LieHom.id : 𝔤 →ₗ⁅ℂ⁆ 𝔤))
+      (ExtendScalars.map evalOne (LieHom.id : 𝔤 →ₗ⁅ℂ⁆ 𝔤))
   have hev : Function.Surjective ev := fun w =>
     ⟨(1 : AddMonoidAlgebra ℂ ℤ) ⊗ₜ[ℂ] w, by
       change (TensorProduct.lid ℂ 𝔤) (evalOne 1 ⊗ₜ[ℂ] w) = w
       simp⟩
   refine ⟨ev.ker, ?_, ?_⟩
   · intro htop
-    have : Nontrivial 𝔤 := LieAlgebra.IsSimple.nontrivial ℂ 𝔤
+    have : Nontrivial 𝔤 := IsSimple.nontrivial ℂ 𝔤
     obtain ⟨w, hw⟩ := exists_ne (0 : 𝔤)
     have hmem : (1 : AddMonoidAlgebra ℂ ℤ) ⊗ₜ[ℂ] w ∈ ev.ker := by
       rw [htop]
@@ -769,7 +766,7 @@ private lemma exists_isCoatom_loop :
       apply hK.ne
       exact le_antisymm hK.le (LieIdeal.map_eq_bot_iff.mp hbot)
     have hmap : K.map ev = ⊤ :=
-      (LieAlgebra.IsSimple.eq_bot_or_eq_top (K.map ev)).resolve_left hne
+      (IsSimple.eq_bot_or_eq_top (K.map ev)).resolve_left hne
     ext z
     simp only [LieSubmodule.mem_top, iff_true]
     have hz : ev z ∈ K.map ev := by
@@ -785,7 +782,7 @@ private lemma exists_isCoatom_loop :
 end BurnsideAndIdeals
 
 theorem OMA.solution : type_of% @OMA.S_mo_97843.main := by
-  have hpart1 : ∀ (𝔤 : Type) [LieRing 𝔤] [LieAlgebra ℂ 𝔤] [LieAlgebra.IsSimple ℂ 𝔤]
+  have hpart1 : ∀ (𝔤 : Type) [LieRing 𝔤] [LieAlgebra ℂ 𝔤] [IsSimple ℂ 𝔤]
       [FiniteDimensional ℂ 𝔤],
       (∃ I : LieIdeal ℂ (intrinsicLoopQuotient (affineLieAlg 𝔤)), IsCoatom I) ∧
       (∀ I : LieIdeal ℂ (intrinsicLoopQuotient (affineLieAlg 𝔤)),

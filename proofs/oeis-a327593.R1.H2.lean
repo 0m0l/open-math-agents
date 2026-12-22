@@ -1,18 +1,18 @@
 import OMAReductions.R_oeis_a327593_R1
+import Mathlib
 
 theorem OMA.solution : OMA.R_oeis_a327593_R1.H2 := by
-  unfold OMA.R_oeis_a327593_R1.H2
-  intro k hk h
-  by_contra hne
-  rw [Nat.not_even_iff_odd] at hne
-  obtain ⟨r, rfl⟩ := hne
-  have hd : 4 ∣ (2 * r + 1 + 1) ^ 2 := ⟨(r + 1) ^ 2, by ring⟩
-  have h4 : 2 ^ (2 * r + 1) ≡ 1 [MOD 4] := Nat.ModEq.of_dvd hd h
-  unfold Nat.ModEq at h4
-  cases r with
-  | zero => norm_num at h4
-  | succ s =>
-    have e : 2 ^ (2 * (s + 1) + 1) = 4 * 2 ^ (2 * s + 1) := by
-      rw [show 2 * (s + 1) + 1 = (2 * s + 1) + 2 by ring, pow_add]; ring
-    rw [e, Nat.mul_mod_right] at h4
+  intro k hk hm
+  rw [even_iff_two_dvd]
+  by_contra h
+  have hodd : 2 ∣ k + 1 := by omega
+  have hd : 2 ∣ (k + 1)^2 := by
+    rw [pow_two]
+    exact dvd_mul_of_dvd_left hodd _
+  have he := Nat.ModEq.of_dvd hd hm
+  unfold Nat.ModEq at he
+  cases k with
+  | zero => omega
+  | succ k =>
+    rw [pow_succ] at he
     omega

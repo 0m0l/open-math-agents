@@ -1,0 +1,4 @@
+import OMAReductions.R_Erdos373_erdos_373_variants_suranyi_R3
+
+theorem OMA.solution : OMA.R_Erdos373_erdos_373_variants_suranyi_R3.H1 :=
+  OMA.R_Erdos373_erdos_373_variants_suranyi_R3.small_factor_case
