@@ -76,16 +76,22 @@ jobs:
             sleep $((pause + RANDOM % 15))
           done
           exit 1
+      - name: Round switch
+        id: enabled
+        run: |
+          awk 'NR == 1 {{print "enabled=" ($1 + 0 > 0 ? "1" : "0"); exit}}' .github/batch-check-round >> "$GITHUB_OUTPUT"
       - name: Census
         id: census
+        if: steps.enabled.outputs.enabled == '1'
         env:
           GH_TOKEN: ${{{{ github.token }}}}
           REPO: ${{{{ github.repository }}}}
           OUT: ${{{{ runner.temp }}}}/bcensus
           MAX_SHARDS: "{MAX_SHARDS}"
+          BATCH_CENSUS_STRICT: "1"
         run: bash tools/batch_census.sh
       - name: Stage the authenticated HF routing index once
-        if: vars.BATCH_HF_INDEX_SHA256 != ''
+        if: steps.enabled.outputs.enabled == '1' && vars.BATCH_HF_INDEX_SHA256 != ''
         env:
           OUT: ${{{{ runner.temp }}}}/bcensus
           BATCH_HF_HOLD: ${{{{ vars.BATCH_HF_HOLD || '' }}}}
@@ -98,6 +104,7 @@ jobs:
           timeout -k 1 5 python3 -IB tools/hf_gate.py --stage-index || echo "HF index unavailable"
       - name: Choose the round and read its pull requests, once for every job
         id: round
+        if: steps.enabled.outputs.enabled == '1'
         env:
           GH_TOKEN: ${{{{ github.token }}}}
           OUT: ${{{{ runner.temp }}}}/bcensus
@@ -108,13 +115,13 @@ jobs:
           GIT_CONFIG_VALUE_0="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)"
           python3 -IB .github/batch_round.py
       - uses: actions/upload-artifact@v4
-        if: ${{{{ !cancelled() && steps.census.outcome == 'success' }}}}   # the next census goes on from it, round or not
+        if: ${{{{ !cancelled() && steps.census.outcome == 'success' && steps.round.outcome == 'success' }}}}
         with:
           name: bcensus
           path: ${{{{ runner.temp }}}}/bcensus/
           retention-days: 7
       - uses: actions/upload-artifact@v4
-        if: steps.round.outputs.count != '0'
+        if: steps.round.outcome == 'success' && steps.round.outputs.count != '0'
         with:
           name: bsource
           path: ${{{{ runner.temp }}}}/bsource/
@@ -122,7 +129,7 @@ jobs:
           retention-days: 1
   check:
     needs: census
-    if: github.repository == 'lefttosolve2/open-math-agents' && needs.census.outputs.count != '0'
+    if: github.repository == 'lefttosolve2/open-math-agents' && needs.census.outputs.count != '' && needs.census.outputs.count != '0'
     runs-on: ubuntu-latest
     timeout-minutes: {JOB_MINUTES + 45}
     strategy:

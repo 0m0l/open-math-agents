@@ -129,7 +129,7 @@ prepare() {  # $1 work dir, $2 PR, $3 merge commit
   M=$(judged_commit "$M")
   # Exactly one new file under proofs/, reductions/ or statements/ (check-proof.yml, same texts).
   git -C "$WS" diff --name-status "$M^1" "$M" > "$W/diff.txt" 2>/dev/null || { echo '{"verdict":"fault","reason":"could not read the pull request diff"}' > "$W/verdict.json"; return 0; }
-  if [ "$(wc -l < "$W/diff.txt")" != "1" ]; then
+  if [ "$(wc -l < "$W/diff.txt")" -ne 1 ]; then
     echo '{"verdict":"rejected","reason":"a pull request must add exactly one file under proofs/, reductions/ or statements/ and change nothing else"}' > "$W/verdict.json"; return 0
   fi
   read -r ST F < "$W/diff.txt"
@@ -563,10 +563,13 @@ PY
   printf '%s\n' "$OUT" >> "$BC/verdicts.jsonl"
   # One row survives publication, a restart and shard reassignment. The path
   # comes from the checked diff, never the PR title or the verdict's problem.
-  # A fault is never a rejection. Keep the prior verified path if this
-  # attempt could not read the file. Only verdicts.jsonl conveys a verdict.
+  # Round selection needs an explicit fault mark even after prepare() found the
+  # file. The legacy census eventually rechecks that path too, but later. Keep
+  # its existing path retention outside round mode; verdicts.jsonl carries the verdict.
   local mark=""
-  if [[ -s "$W/file" && $(<"$W/file") == proofs/* ]]; then
+  if [[ -n ${BATCH_ROUND:-} && $V == fault ]]; then
+    mark=fault   # a prepared file must not turn a round's exhausted fault into a conclusive answer
+  elif [[ -s "$W/file" && $(<"$W/file") == proofs/* ]]; then
     if [[ $V == rejected ]]; then mark=failed; else mark=$(<"$W/file"); fi
   elif [[ $V == fault && ! -s "$W/file" ]]; then
     mark=$(awk -F '\t' -v p="$PR" -v h="$H" '$1 == p && ("h" $2) == ("h" h) && $4 ~ /^proofs\// {path=$4}
