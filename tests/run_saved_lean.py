@@ -14,7 +14,7 @@ ROOT = Path(__file__).resolve().parents[1]
 WORKFLOW = yaml.safe_load((ROOT / ".github/workflows/check-proof.yml").read_text(encoding="utf-8"))
 TEMP = Path(os.environ["RUNNER_TEMP"])
 steps = {step.get("name"): step for step in WORKFLOW["jobs"]["check"]["steps"]}
-values = {"${{ github.token }}": os.environ["GH_TOKEN"]}
+values = {"${{ github.token }}": os.environ.pop("GH_TOKEN")}  # for the step that asks for it
 (TEMP / "check-source").mkdir(exist_ok=True)
 shutil.copy(ROOT / ".github/check_source.py", TEMP / "check-source")
 report = []
