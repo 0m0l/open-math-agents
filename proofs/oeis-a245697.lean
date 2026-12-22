@@ -4,23 +4,17 @@ import Mathlib
 namespace OMA.S_oeis_a245697
 
 theorem key (j k : ℕ) : A (j + 1) k ↔ ∃ m, k = (j + 1) * m ∧ B j.factorial m := by
-  have hf : (j + 1).factorial = (j + 1) * j.factorial := Nat.factorial_succ j
+  unfold A
+  rw [Nat.factorial_succ]
   constructor
   · rintro ⟨h1, h2, h3, h4, h5⟩
-    have hd : (j + 1) ∣ k := (Nat.dvd_add_right (Dvd.intro _ hf.symm)).1 h1
-    obtain ⟨m, rfl⟩ := hd
-    refine ⟨m, rfl, ?_⟩
-    rw [hf, ← Nat.mul_add, Nat.mul_div_cancel_left _ (Nat.succ_pos j)] at h2
-    rw [hf, ← Nat.mul_sub, Nat.mul_div_cancel_left _ (Nat.succ_pos j)] at h5
-    rw [hf] at h3
-    exact ⟨h2, Nat.le_of_mul_le_mul_left h3 (Nat.succ_pos j), h5⟩
+    obtain ⟨m, rfl⟩ := (Nat.dvd_add_right (dvd_mul_right _ _)).1 h1
+    rw [← Nat.mul_add, Nat.mul_div_cancel_left _ j.succ_pos] at h2
+    rw [← Nat.mul_sub, Nat.mul_div_cancel_left _ j.succ_pos] at h5
+    exact ⟨m, rfl, h2, Nat.le_of_mul_le_mul_left h3 j.succ_pos, h5⟩
   · rintro ⟨m, rfl, h2, h3, h5⟩
-    refine ⟨?_, ?_, ?_, ?_, ?_⟩
-    · rw [hf, ← Nat.mul_add]; exact Dvd.intro _ rfl
-    · rw [hf, ← Nat.mul_add, Nat.mul_div_cancel_left _ (Nat.succ_pos j)]; exact h2
-    · rw [hf]; exact Nat.mul_le_mul_left _ h3
-    · rw [hf, ← Nat.mul_sub]; exact Dvd.intro _ rfl
-    · rw [hf, ← Nat.mul_sub, Nat.mul_div_cancel_left _ (Nat.succ_pos j)]; exact h5
+    rw [← Nat.mul_add, ← Nat.mul_sub, Nat.mul_div_cancel_left _ j.succ_pos, Nat.mul_div_cancel_left _ j.succ_pos]
+    exact ⟨dvd_mul_right _ _, h2, Nat.mul_le_mul_left _ h3, dvd_mul_right _ _, h5⟩
 
 theorem least (j k : ℕ) :
     IsLeast {k | A (j + 1) k} k ↔ ∃ m, k = (j + 1) * m ∧ IsLeast {m | B j.factorial m} m := by
@@ -49,11 +43,9 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a245697.main := by
     obtain ⟨p, q, hp, hq, hpq⟩ := hG (j.factorial + j.factorial) (by omega) ⟨j.factorial, rfl⟩
     have hne : {m | B j.factorial m}.Nonempty := by
       rcases Nat.le_total p q with hle | hle
-      · refine ⟨q - j.factorial, ?_, by omega, ?_⟩
-        · rw [show j.factorial + (q - j.factorial) = q by omega]; exact hq
-        · rw [show j.factorial - (q - j.factorial) = p by omega]; exact hp
-      · refine ⟨p - j.factorial, ?_, by omega, ?_⟩
-        · rw [show j.factorial + (p - j.factorial) = p by omega]; exact hp
-        · rw [show j.factorial - (p - j.factorial) = q by omega]; exact hq
+      · exact ⟨q - j.factorial, by rwa [show j.factorial + (q - j.factorial) = q by omega], by omega,
+          by rwa [show j.factorial - (q - j.factorial) = p by omega]⟩
+      · exact ⟨p - j.factorial, by rwa [show j.factorial + (p - j.factorial) = p by omega], by omega,
+          by rwa [show j.factorial - (p - j.factorial) = q by omega]⟩
     exact ⟨(j + 1) * sInf {m | B j.factorial m},
       (least j _).2 ⟨_, rfl, Nat.sInf_mem hne, fun x hx => Nat.sInf_le hx⟩⟩

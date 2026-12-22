@@ -1,405 +1,259 @@
 import OMAReductions.R_oeis_a054979_R1_H2_R1
 import Mathlib
 
-namespace OMA.P_oeis_a054979_R1_H2_R1_H2
+-- No odd e-perfect number (Straus and Subbarao). For odd k = prod p ^ a_p with sigmaE k = 2 k,
+-- the local factors S(p, a) = sum over b dividing a of p ^ b multiply to 2 k, so exactly one of
+-- them (at p0) is even; every other exponent is then not 2, since S(p, 2) = p (p + 1) is even.
+-- Local ratios: S(p, a) / p ^ a <= p / (p - 1) always, and <= 1 + 1 / (p (p - 1)) when a is not 2.
+-- The product of 1 + 1 / (p (p - 1)) over odd p >= s + 2 telescopes against g(x) = 2x / (2x + 1)
+-- to at most 1 / g(s). If p0 = 3: 2 <= 3/2 * 7/6 < 2; otherwise 2 <= 5/4 * 3/2 < 2.
 
-open OMA.S_oeis_a054979
+namespace OddEPerfect
 
-private def factor (p a : ℕ) : ℕ := ∑ b ∈ a.divisors, p ^ b
+open Finset
 
-private lemma factor_pos {p a : ℕ} (hp : 0 < p) (ha : 0 < a) : 0 < factor p a :=
-  Finset.sum_pos (fun _ _ => pow_pos hp _) ⟨a, Nat.mem_divisors.mpr ⟨dvd_refl a, ha.ne'⟩⟩
+/-- The local factor of the exponential divisor sum. -/
+def S (p a : ℕ) : ℕ := ∑ b ∈ a.divisors, p ^ b
 
-private lemma factor_mod_two {p a : ℕ} (hp : Odd p) :
-    factor p a % 2 = a.divisors.card % 2 := by
-  unfold factor
-  rw [Finset.sum_nat_mod]
-  have h1 : ∑ b ∈ a.divisors, p ^ b % 2 = ∑ _b ∈ a.divisors, 1 := by
-    apply Finset.sum_congr rfl
-    intro b _
-    have : Odd (p ^ b) := hp.pow
-    obtain ⟨m, hm⟩ := this
+/-- Upper bound for the local ratio when the exponent is not two. -/
+noncomputable def f (x : ℕ) : ℚ := ((x : ℚ) ^ 2 - x + 1) / ((x : ℚ) * ((x : ℚ) - 1))
+
+/-- Telescoping weight. -/
+noncomputable def g (x : ℕ) : ℚ := 2 * (x : ℚ) / (2 * (x : ℚ) + 1)
+
+lemma S_two (p : ℕ) : S p 2 = p + p ^ 2 := by
+  simp [S, Nat.Prime.divisors Nat.prime_two]
+
+lemma divisors_sub_range (a : ℕ) : a.divisors ⊆ range (a + 1) := by
+  intro b hb
+  rw [mem_range]
+  have := Nat.divisor_le hb
+  omega
+
+lemma divisors_sub_ne_two (a : ℕ) (ha : a ≠ 2) : a.divisors ⊆ insert a (range (a - 1)) := by
+  intro b hb
+  rw [Nat.mem_divisors] at hb
+  obtain ⟨⟨c, hc⟩, ha0⟩ := hb
+  rw [mem_insert, mem_range]
+  rcases Nat.lt_or_ge c 2 with h | h
+  · interval_cases c
+    · simp at hc; omega
+    · left; simp [hc]
+  · right
+    have hb1 : 1 ≤ b := by
+      rcases Nat.eq_zero_or_pos b with h0 | h0
+      · subst h0; simp at hc; omega
+      · exact h0
+    have h2 : 2 * b ≤ a := by rw [hc]; nlinarith
     omega
-  rw [h1, Finset.sum_const, smul_eq_mul, mul_one]
 
-private lemma geom_sum_rat (p : ℚ) (m : ℕ) :
-    (p - 1) * ∑ j ∈ Finset.range m, p ^ j + 1 = p ^ m := by
-  induction m with
-  | zero => simp
-  | succ n ih =>
-    rw [Finset.sum_range_succ, mul_add]
-    linarith [pow_succ p n]
+lemma S_cast (p a : ℕ) : (S p a : ℚ) = ∑ b ∈ a.divisors, (p : ℚ) ^ b := by
+  simp [S]
 
-private lemma factor_le_of_ge_one {p a : ℕ} (hp : 2 ≤ p) (ha : 1 ≤ a) :
-    ((factor p a : ℚ) / (p : ℚ) ^ a) < 1 + 1 / ((p : ℚ) - 1) := by
-  have hpq : (0 : ℚ) < (p : ℚ) := by positivity
-  have hp1 : (0 : ℚ) < (p : ℚ) - 1 := by
-    have : (2 : ℚ) ≤ p := by exact_mod_cast hp
-    linarith
-  have hsub : a.divisors ⊆ insert a (Finset.range a) := by
-    intro b hb
-    rcases Nat.mem_divisors.mp hb with ⟨hd, ha0⟩
-    have hle : b ≤ a := Nat.le_of_dvd (Nat.pos_of_ne_zero ha0) hd
-    by_cases hba : b = a
-    · subst hba; exact Finset.mem_insert_self _ _
-    · exact Finset.mem_insert_of_mem (Finset.mem_range.mpr (by omega))
-  have hsum : factor p a ≤ p ^ a + ∑ j ∈ Finset.range a, p ^ j := by
-    unfold factor
-    calc ∑ b ∈ a.divisors, p ^ b
-        ≤ ∑ b ∈ insert a (Finset.range a), p ^ b :=
-          Finset.sum_le_sum_of_subset_of_nonneg hsub (fun _ _ _ => Nat.zero_le _)
-      _ = p ^ a + ∑ j ∈ Finset.range a, p ^ j :=
-          Finset.sum_insert (by simp)
-  have hsumq : (factor p a : ℚ) ≤ (p : ℚ) ^ a + ∑ j ∈ Finset.range a, (p : ℚ) ^ j := by
-    exact_mod_cast hsum
-  have hgeomq := geom_sum_rat (p : ℚ) a
-  have hq : (factor p a : ℚ) * ((p : ℚ) - 1) < (p : ℚ) ^ a * (p : ℚ) := by nlinarith
-  have hpa : (0 : ℚ) < (p : ℚ) ^ a := pow_pos hpq a
-  rw [div_lt_iff₀ hpa]
-  have h1 : 1 + 1 / ((p : ℚ) - 1) = (p : ℚ) / ((p : ℚ) - 1) := by
-    field_simp; ring
-  rw [h1, div_mul_eq_mul_div, lt_div_iff₀ hp1]
+lemma bound_gen (p a : ℕ) (hp : 2 ≤ p) :
+    (S p a : ℚ) * ((p : ℚ) - 1) ≤ (p : ℚ) ^ (a + 1) := by
+  have hx : (2 : ℚ) ≤ p := by exact_mod_cast hp
+  have h1 : (S p a : ℚ) ≤ ∑ b ∈ range (a + 1), (p : ℚ) ^ b := by
+    rw [S_cast]
+    exact sum_le_sum_of_subset_of_nonneg (divisors_sub_range a)
+      (fun i _ _ => by positivity)
+  have h2 := geom_sum_mul (p : ℚ) (a + 1)
+  have h3 : 0 ≤ (p : ℚ) - 1 := by linarith
+  nlinarith [mul_le_mul_of_nonneg_right h1 h3]
+
+lemma bound_ne_two (p a : ℕ) (hp : 2 ≤ p) (ha1 : 1 ≤ a) (ha : a ≠ 2) :
+    (S p a : ℚ) * ((p : ℚ) * ((p : ℚ) - 1)) ≤ (p : ℚ) ^ a * ((p : ℚ) ^ 2 - p + 1) := by
+  have hx : (2 : ℚ) ≤ p := by exact_mod_cast hp
+  have hnot : a ∉ range (a - 1) := by simp
+  have h1 : (S p a : ℚ) ≤ (p : ℚ) ^ a + ∑ b ∈ range (a - 1), (p : ℚ) ^ b := by
+    rw [S_cast, ← sum_insert hnot]
+    exact sum_le_sum_of_subset_of_nonneg (divisors_sub_ne_two a ha)
+      (fun i _ _ => by positivity)
+  have h2 := geom_sum_mul (p : ℚ) (a - 1)
+  have h4 : (p : ℚ) * (p : ℚ) ^ (a - 1) = (p : ℚ) ^ a := by
+    rw [← pow_succ']; congr 1; omega
+  have h3 : 0 ≤ (p : ℚ) * ((p : ℚ) - 1) := by nlinarith
+  have h5 : 0 ≤ (p : ℚ) ^ a := by positivity
+  have h6 := mul_le_mul_of_nonneg_right h1 h3
+  nlinarith
+
+lemma g_pos (x : ℕ) (hx : 1 ≤ x) : 0 < g x := by
+  have : (1 : ℚ) ≤ x := by exact_mod_cast hx
+  unfold g; positivity
+
+lemma g_le_one (x : ℕ) : g x ≤ 1 := by
+  unfold g
+  rw [div_le_one (by positivity)]
   linarith
 
-private lemma factor_le_of_ge_three {p a : ℕ} (hp : 2 ≤ p) (ha : 3 ≤ a) :
-    ((factor p a : ℚ) / (p : ℚ) ^ a) < 1 + 1 / ((p : ℚ) * ((p : ℚ) - 1)) := by
-  have hpq : (0 : ℚ) < (p : ℚ) := by positivity
-  have hp1 : (0 : ℚ) < (p : ℚ) - 1 := by
-    have : (2 : ℚ) ≤ p := by exact_mod_cast hp
-    linarith
-  have hsub : a.divisors ⊆ insert a (Finset.range (a - 1)) := by
-    intro b hb
-    rcases Nat.mem_divisors.mp hb with ⟨hd, ha0⟩
-    by_cases hba : b = a
-    · subst hba; exact Finset.mem_insert_self _ _
-    · have hlt : b < a := lt_of_le_of_ne (Nat.le_of_dvd (Nat.pos_of_ne_zero ha0) hd) hba
-      obtain ⟨c, hc⟩ := hd
-      have hc2 : 2 ≤ c := by
-        by_contra h
-        have : c = 0 ∨ c = 1 := by omega
-        rcases this with rfl | rfl <;> omega
-      have h2b : 2 * b ≤ a := by nlinarith
-      exact Finset.mem_insert_of_mem (Finset.mem_range.mpr (by omega))
-  have hsum : factor p a ≤ p ^ a + ∑ j ∈ Finset.range (a - 1), p ^ j := by
-    unfold factor
-    calc ∑ b ∈ a.divisors, p ^ b
-        ≤ ∑ b ∈ insert a (Finset.range (a - 1)), p ^ b :=
-          Finset.sum_le_sum_of_subset_of_nonneg hsub (fun _ _ _ => Nat.zero_le _)
-      _ = p ^ a + ∑ j ∈ Finset.range (a - 1), p ^ j :=
-          Finset.sum_insert (by simp only [Finset.mem_range]; omega)
-  have hpa_eq : (p : ℚ) ^ a = (p : ℚ) ^ (a - 1) * (p : ℚ) := by
-    rw [← pow_succ, Nat.sub_add_cancel (by omega)]
-  have hsumq : (factor p a : ℚ) ≤ (p : ℚ) ^ a + ∑ j ∈ Finset.range (a - 1), (p : ℚ) ^ j := by
-    exact_mod_cast hsum
-  have hgeomq := geom_sum_rat (p : ℚ) (a - 1)
-  have hpa : (0 : ℚ) < (p : ℚ) ^ a := pow_pos hpq a
-  rw [div_lt_iff₀ hpa]
-  have hrhs : (1 + 1 / ((p : ℚ) * ((p : ℚ) - 1))) * (p : ℚ) ^ a =
-      (p : ℚ) ^ a + (p : ℚ) ^ (a - 1) / ((p : ℚ) - 1) := by
-    rw [add_mul, one_mul, hpa_eq]
-    field_simp
-  rw [hrhs]
-  have hdiv : ∑ j ∈ Finset.range (a - 1), (p : ℚ) ^ j < (p : ℚ) ^ (a - 1) / ((p : ℚ) - 1) := by
-    rw [lt_div_iff₀ hp1]
-    linarith
-  linarith
+lemma g_mono {x y : ℕ} (h : x ≤ y) : g x ≤ g y := by
+  unfold g
+  have hxy : (x : ℚ) ≤ y := by exact_mod_cast h
+  have hx0 : (0 : ℚ) ≤ x := by positivity
+  rw [div_le_div_iff₀ (by positivity) (by positivity)]
+  nlinarith
 
-private lemma telescoping_prod (N : ℕ) :
-    ∏ m ∈ Finset.Icc 4 (N + 4), ((m : ℚ) ^ 2 / ((m : ℚ) ^ 2 - 1)) =
-      (4 / 3 : ℚ) * ((N + 4 : ℚ) / (N + 5 : ℚ)) := by
-  induction N with
-  | zero => norm_num
-  | succ n ih =>
-    have hmem : n + 5 ∉ Finset.Icc 4 (n + 4) := by simp
-    have heq : Finset.Icc 4 (n + 1 + 4) = insert (n + 5) (Finset.Icc 4 (n + 4)) := by
-      ext x; simp only [Finset.mem_Icc, Finset.mem_insert]; omega
-    rw [heq, Finset.prod_insert hmem, ih]
+lemma f_nonneg (x : ℕ) (hx : 2 ≤ x) : 0 ≤ f x := by
+  have : (2 : ℚ) ≤ x := by exact_mod_cast hx
+  unfold f
+  apply div_nonneg <;> nlinarith
+
+lemma key (M : ℕ) (hM : 3 ≤ M) : f M * g (M - 2) ≤ g M := by
+  have hm : (3 : ℚ) ≤ M := by exact_mod_cast hM
+  unfold f g
+  rw [Nat.cast_sub (by omega)]
+  push_cast
+  rw [div_mul_div_comm, div_le_div_iff₀ (by
+    apply mul_pos (mul_pos (by linarith) (by linarith)) (by linarith)) (by positivity)]
+  nlinarith [sq_nonneg ((M : ℚ)), mul_pos (by linarith : (0 : ℚ) < M) (by linarith : (0 : ℚ) < M)]
+
+lemma tele (s : ℕ) (hs : 1 ≤ s) (T : Finset ℕ) :
+    (∀ p ∈ T, Odd p ∧ s + 2 ≤ p) → ∀ x : ℕ, s ≤ x → (∀ p ∈ T, p ≤ x) →
+      ∏ p ∈ T, f p ≤ g x / g s := by
+  induction T using Finset.induction_on_max with
+  | empty =>
+    intro _ x hx _
+    rw [prod_empty, le_div_iff₀ (g_pos s hs), one_mul]
+    exact g_mono hx
+  | insert M T hlt ih =>
+    intro hT x hx hTx
+    have hMT : M ∉ T := fun h => lt_irrefl M (hlt M h)
+    rw [prod_insert hMT]
+    have hM := hT M (mem_insert_self M T)
+    obtain ⟨⟨i, hi⟩, hM2⟩ := hM
+    have hrest : ∀ p ∈ T, p ≤ M - 2 := by
+      intro p hp
+      obtain ⟨⟨j, hj⟩, _⟩ := hT p (mem_insert_of_mem hp)
+      have := hlt p hp
+      omega
+    have ih' := ih (fun p hp => hT p (mem_insert_of_mem hp)) (M - 2) (by omega) hrest
+    have hf := f_nonneg M (by omega)
+    have hgs := g_pos s hs
+    calc f M * ∏ p ∈ T, f p ≤ f M * (g (M - 2) / g s) := mul_le_mul_of_nonneg_left ih' hf
+      _ = (f M * g (M - 2)) / g s := by ring
+      _ ≤ g M / g s := div_le_div_of_nonneg_right (key M (by omega)) hgs.le
+      _ ≤ g x / g s := div_le_div_of_nonneg_right (g_mono (hTx M (mem_insert_self M T))) hgs.le
+
+lemma tele' (s : ℕ) (hs : 1 ≤ s) (T : Finset ℕ) (hT : ∀ p ∈ T, Odd p ∧ s + 2 ≤ p)
+    (x : ℕ) (hx : s ≤ x) (hTx : ∀ p ∈ T, p ≤ x) : ∏ p ∈ T, f p ≤ 1 / g s :=
+  (tele s hs T hT x hx hTx).trans (div_le_div_of_nonneg_right (g_le_one x) (g_pos s hs).le)
+
+theorem no_odd (k : ℕ) (hk : OMA.S_oeis_a054979.IsEPerfect k) : Even k := by
+  obtain ⟨hk0, hk⟩ := hk
+  by_contra hev
+  have hodd : Odd k := Nat.not_even_iff_odd.mp hev
+  set P := k.primeFactors with hPdef
+  have hkS : ∏ p ∈ P, S p (k.factorization p) = 2 * k := hk
+  have hPodd : ∀ p ∈ P, Odd p ∧ 3 ≤ p ∧ p ≤ k := by
+    intro p hp
+    have hpp := Nat.prime_of_mem_primeFactors hp
+    have hpd := Nat.dvd_of_mem_primeFactors hp
+    have ho : Odd p := hodd.of_dvd_nat hpd
+    have h2 := hpp.two_le
+    obtain ⟨i, hi⟩ := ho
+    refine ⟨⟨i, hi⟩, by omega, Nat.le_of_dvd hk0 hpd⟩
+  have he1 : ∀ p ∈ P, 1 ≤ k.factorization p := by
+    intro p hp
+    have : p ∈ k.factorization.support := by rw [Nat.support_factorization]; exact hp
+    rw [Finsupp.mem_support_iff] at this
+    omega
+  -- some local factor is even
+  have h2dvd : 2 ∣ ∏ p ∈ P, S p (k.factorization p) := by rw [hkS]; exact dvd_mul_right 2 k
+  obtain ⟨p0, hp0P, hp0⟩ := (Prime.dvd_finsetProd_iff Nat.prime_two.prime _).mp h2dvd
+  -- all other local factors are odd
+  have hother : ∀ p ∈ P.erase p0, ¬ 2 ∣ S p (k.factorization p) := by
+    intro p hp h2
+    have hdiv : 2 * 2 ∣ ∏ q ∈ P, S q (k.factorization q) := by
+      rw [← mul_prod_erase P _ hp0P]
+      exact mul_dvd_mul hp0 (h2.trans (dvd_prod_of_mem _ hp))
+    rw [hkS] at hdiv
+    obtain ⟨c, hc⟩ := hdiv
+    obtain ⟨i, hi⟩ := hodd
+    omega
+  have hne2 : ∀ p ∈ P.erase p0, k.factorization p ≠ 2 := by
+    intro p hp h
+    apply hother p hp
+    rw [h, S_two, show p + p ^ 2 = p * (p + 1) by ring]
+    exact (Nat.even_mul_succ_self p).two_dvd
+  -- the ratio identity
+  have hkprod : (k : ℚ) = ∏ p ∈ P, (p : ℚ) ^ (k.factorization p) := by
+    have h := Nat.prod_factorization_pow_eq_self hk0.ne'
+    rw [Finsupp.prod, Nat.support_factorization] at h
+    conv_lhs => rw [← h]
     push_cast
-    have hn0 : (0 : ℚ) ≤ (n : ℚ) := Nat.cast_nonneg n
-    have h1 : ((n : ℚ) + 5) ≠ 0 := by linarith
-    have h2 : ((n : ℚ) + 6) ≠ 0 := by linarith
-    have h3 : ((n : ℚ) + 4) ≠ 0 := by linarith
-    have h4 : ((n : ℚ) + 5) ^ 2 - 1 ≠ 0 := by nlinarith
+    rfl
+  have hSprod : (2 : ℚ) * k = ∏ p ∈ P, (S p (k.factorization p) : ℚ) := by
+    exact_mod_cast hkS.symm
+  have hkpos : (0 : ℚ) < k := by exact_mod_cast hk0
+  set r : ℕ → ℚ := fun p => (S p (k.factorization p) : ℚ) / (p : ℚ) ^ (k.factorization p)
+    with hr
+  have hrprod : ∏ p ∈ P, r p = 2 := by
+    rw [hr, prod_div_distrib, ← hSprod, ← hkprod]
     field_simp
-    ring
-
-private lemma prod_tail_lt_four_thirds (S : Finset ℕ) (hS : ∀ p ∈ S, 5 ≤ p) :
-    ∏ p ∈ S, (1 + 1 / ((p : ℚ) * ((p : ℚ) - 1))) < 4 / 3 := by
-  let N : ℕ := S.sup id
-  have hsub : S.image (fun x : ℕ => x - 1) ⊆ Finset.Icc 4 (N + 4) := by
-    intro m hm
-    rcases Finset.mem_image.mp hm with ⟨p, hp, rfl⟩
-    have hp5 := hS p hp
-    have hpN : p ≤ N := Finset.le_sup (f := id) hp
-    exact Finset.mem_Icc.mpr ⟨by omega, by omega⟩
-  have h1 : ∏ p ∈ S, (1 + 1 / ((p : ℚ) * ((p : ℚ) - 1))) ≤
-      ∏ p ∈ S, (((p - 1 : ℕ) : ℚ) ^ 2 / (((p - 1 : ℕ) : ℚ) ^ 2 - 1)) := by
-    apply Finset.prod_le_prod
-    · intro p hp
-      have hp5 : (5 : ℚ) ≤ (p : ℚ) := by exact_mod_cast hS p hp
-      have : (0 : ℚ) < (p : ℚ) * ((p : ℚ) - 1) := by nlinarith
-      positivity
-    · intro p hp
-      have hp5 := hS p hp
-      have hpq : (5 : ℚ) ≤ (p : ℚ) := by exact_mod_cast hp5
-      rw [Nat.cast_sub (by omega : 1 ≤ p), Nat.cast_one]
-      have hden1 : (0 : ℚ) < (p : ℚ) * ((p : ℚ) - 1) := by nlinarith
-      have hden2 : (0 : ℚ) < ((p : ℚ) - 1) ^ 2 - 1 := by nlinarith
-      have hsq : ((p : ℚ) - 1) ^ 2 / (((p : ℚ) - 1) ^ 2 - 1) =
-          1 + 1 / (((p : ℚ) - 1) ^ 2 - 1) := by
-        field_simp
-        ring
-      rw [hsq]
-      gcongr
-      nlinarith
-  have h2 : ∏ p ∈ S, (((p - 1 : ℕ) : ℚ) ^ 2 / (((p - 1 : ℕ) : ℚ) ^ 2 - 1)) =
-      ∏ m ∈ S.image (fun x : ℕ => x - 1), ((m : ℚ) ^ 2 / ((m : ℚ) ^ 2 - 1)) := by
-    symm
-    apply Finset.prod_image
-    intro a ha b hb hab
-    dsimp only at hab
-    have := hS a ha; have := hS b hb; omega
-  have h3 : ∏ m ∈ S.image (fun x : ℕ => x - 1), ((m : ℚ) ^ 2 / ((m : ℚ) ^ 2 - 1)) ≤
-      ∏ m ∈ Finset.Icc 4 (N + 4), ((m : ℚ) ^ 2 / ((m : ℚ) ^ 2 - 1)) := by
-    rw [← Finset.prod_sdiff hsub]
-    apply le_mul_of_one_le_left
-    · apply Finset.prod_nonneg
-      intro m hm
-      have hm4 : (4 : ℚ) ≤ (m : ℚ) := by exact_mod_cast (Finset.mem_Icc.mp (hsub hm)).1
-      have : (0 : ℚ) < (m : ℚ) ^ 2 - 1 := by nlinarith
-      positivity
-    · apply Finset.one_le_prod
-      intro m hm
-      have hm4 : (4 : ℚ) ≤ (m : ℚ) := by exact_mod_cast (Finset.mem_Icc.mp (Finset.mem_sdiff.mp hm).1).1
-      have hden : (0 : ℚ) < (m : ℚ) ^ 2 - 1 := by nlinarith
-      rw [le_div_iff₀ hden]; nlinarith
-  have h4 : (4 / 3 : ℚ) * ((N + 4 : ℚ) / (N + 5 : ℚ)) < 4 / 3 := by
-    have hpos : (0 : ℚ) < (N : ℚ) + 5 := by positivity
-    have hlt : ((N : ℚ) + 4) / ((N : ℚ) + 5) < 1 := by rw [div_lt_one hpos]; linarith
+  have hrnn : ∀ p ∈ P, 0 ≤ r p := fun p _ => by rw [hr]; positivity
+  have hrf : ∀ p ∈ P.erase p0, r p ≤ f p := by
+    intro p hp
+    have hpP := mem_of_mem_erase hp
+    obtain ⟨_, h3, _⟩ := hPodd p hpP
+    have h3' : (3 : ℚ) ≤ p := by exact_mod_cast h3
+    have hb := bound_ne_two p (k.factorization p) (by omega) (he1 p hpP) (hne2 p hp)
+    rw [hr, f]
+    dsimp only
+    rw [div_le_div_iff₀ (by positivity) (by nlinarith)]
     linarith
-  calc ∏ p ∈ S, (1 + 1 / ((p : ℚ) * ((p : ℚ) - 1)))
-      ≤ ∏ m ∈ Finset.Icc 4 (N + 4), ((m : ℚ) ^ 2 / ((m : ℚ) ^ 2 - 1)) := h1.trans (h2 ▸ h3)
-    _ = (4 / 3 : ℚ) * ((N + 4 : ℚ) / (N + 5 : ℚ)) := telescoping_prod N
-    _ < 4 / 3 := h4
+  have hr0 : r p0 ≤ (p0 : ℚ) / ((p0 : ℚ) - 1) := by
+    obtain ⟨_, h3, _⟩ := hPodd p0 hp0P
+    have h3' : (3 : ℚ) ≤ p0 := by exact_mod_cast h3
+    have hb := bound_gen p0 (k.factorization p0) (by omega)
+    rw [hr]
+    dsimp only
+    rw [div_le_div_iff₀ (by positivity) (by linarith), pow_succ] at *
+    linarith
+  have hsplit : r p0 * ∏ p ∈ P.erase p0, r p = 2 := by
+    rw [mul_prod_erase P r hp0P, hrprod]
+  have hle : ∏ p ∈ P.erase p0, r p ≤ ∏ p ∈ P.erase p0, f p :=
+    prod_le_prod (fun p hp => hrnn p (mem_of_mem_erase hp)) hrf
+  have hr0nn := hrnn p0 hp0P
+  have hfnn : 0 ≤ ∏ p ∈ P.erase p0, f p :=
+    prod_nonneg (fun p hp => f_nonneg p (by have := (hPodd p (mem_of_mem_erase hp)).2.1; omega))
+  obtain ⟨_, hp03, hp0k⟩ := hPodd p0 hp0P
+  by_cases h3 : p0 = 3
+  · -- the even factor sits at 3: the remaining primes are at least 5
+    have hT : ∀ p ∈ P.erase p0, Odd p ∧ 3 + 2 ≤ p := by
+      intro p hp
+      have hne := ne_of_mem_erase hp
+      obtain ⟨⟨i, hi⟩, h3p, _⟩ := hPodd p (mem_of_mem_erase hp)
+      refine ⟨⟨i, hi⟩, ?_⟩
+      omega
+    have hB := tele' 3 (by norm_num) (P.erase p0) hT k (by omega)
+      (fun p hp => (hPodd p (mem_of_mem_erase hp)).2.2)
+    have hg3 : (1 : ℚ) / g 3 = 7 / 6 := by unfold g; norm_num
+    rw [hg3] at hB
+    have hr0' : r p0 ≤ 3 / 2 := by
+      rw [h3] at hr0 ⊢; norm_num at hr0; linarith
+    nlinarith [mul_le_mul hr0' (hle.trans hB) (prod_nonneg
+      (fun p hp => hrnn p (mem_of_mem_erase hp))) (by norm_num : (0 : ℚ) ≤ 3 / 2)]
+  · have hp05 : 5 ≤ p0 := by
+      obtain ⟨⟨i, hi⟩, _, _⟩ := hPodd p0 hp0P
+      omega
+    have hT : ∀ p ∈ P.erase p0, Odd p ∧ 1 + 2 ≤ p := by
+      intro p hp
+      obtain ⟨ho, h3p, _⟩ := hPodd p (mem_of_mem_erase hp)
+      exact ⟨ho, by omega⟩
+    have hB := tele' 1 (by norm_num) (P.erase p0) hT k (by omega)
+      (fun p hp => (hPodd p (mem_of_mem_erase hp)).2.2)
+    have hg1 : (1 : ℚ) / g 1 = 3 / 2 := by unfold g; norm_num
+    rw [hg1] at hB
+    have h5 : (5 : ℚ) ≤ p0 := by exact_mod_cast hp05
+    have hr0' : r p0 ≤ 5 / 4 := by
+      refine hr0.trans ?_
+      rw [div_le_div_iff₀ (by linarith) (by norm_num)]
+      linarith
+    nlinarith [mul_le_mul hr0' (hle.trans hB) (prod_nonneg
+      (fun p hp => hrnn p (mem_of_mem_erase hp))) (by norm_num : (0 : ℚ) ≤ 5 / 4)]
 
-end OMA.P_oeis_a054979_R1_H2_R1_H2
+end OddEPerfect
 
 theorem OMA.solution : OMA.R_oeis_a054979_R1_H2_R1.H2 := by
-  intro k ⟨hk_pos, hsig⟩
-  by_contra hnot_even
-  have hk_odd : Odd k := Nat.not_even_iff_odd.mp hnot_even
-  have hk_ne : k ≠ 0 := hk_pos.ne'
-  have hpf_odd : ∀ p ∈ k.primeFactors, Odd p := fun p hp => by
-    have hpr := Nat.prime_of_mem_primeFactors hp
-    have hd := Nat.dvd_of_mem_primeFactors hp
-    rcases hpr.eq_two_or_odd with rfl | hodd
-    · exact absurd (even_iff_two_dvd.mpr hd) hnot_even
-    · exact Nat.odd_iff.mpr hodd
-  have hpf_ge3 : ∀ p ∈ k.primeFactors, 3 ≤ p := fun p hp => by
-    have hpr := Nat.prime_of_mem_primeFactors hp
-    have hodd := hpf_odd p hp
-    have := hpr.two_le
-    obtain ⟨m, hm⟩ := hodd
-    omega
-  -- No factor is divisible by 4, and at most one factor is even.
-  have hnot4 : ∀ p ∈ k.primeFactors, ¬ 4 ∣ OMA.P_oeis_a054979_R1_H2_R1_H2.factor p (k.factorization p) := by
-    intro p hp h4
-    have hd : OMA.P_oeis_a054979_R1_H2_R1_H2.factor p (k.factorization p) ∣ OMA.S_oeis_a054979.sigmaE k :=
-      Finset.dvd_prod_of_mem _ hp
-    have h4k : 4 ∣ 2 * k := hsig ▸ h4.trans hd
-    obtain ⟨m, hm⟩ := hk_odd
-    omega
-  have hex_even : ∃ q ∈ k.primeFactors,
-      Even (OMA.P_oeis_a054979_R1_H2_R1_H2.factor q (k.factorization q)) := by
-    by_contra hall
-    push Not at hall
-    have hodd_prod : Odd (OMA.S_oeis_a054979.sigmaE k) := by
-      unfold OMA.S_oeis_a054979.sigmaE
-      exact Finset.prod_induction _ Odd (fun _ _ ha hb => ha.mul hb) odd_one
-        (fun p hp => Nat.not_even_iff_odd.mp (hall p hp))
-    rw [hsig] at hodd_prod
-    obtain ⟨m, hm⟩ := hodd_prod
-    omega
-  obtain ⟨q, hq_mem, hq_even⟩ := hex_even
-  have huniq_odd : ∀ p ∈ k.primeFactors, p ≠ q →
-      Odd (OMA.P_oeis_a054979_R1_H2_R1_H2.factor p (k.factorization p)) := by
-    intro p hp hpq
-    by_contra hne
-    have hpe : Even (OMA.P_oeis_a054979_R1_H2_R1_H2.factor p (k.factorization p)) :=
-      Nat.not_odd_iff_even.mp hne
-    have hpair : OMA.P_oeis_a054979_R1_H2_R1_H2.factor p (k.factorization p) *
-        OMA.P_oeis_a054979_R1_H2_R1_H2.factor q (k.factorization q) ∣
-        OMA.S_oeis_a054979.sigmaE k := by
-      have hsub : ({p, q} : Finset ℕ) ⊆ k.primeFactors := by
-        intro x hx; simp only [Finset.mem_insert, Finset.mem_singleton] at hx
-        rcases hx with rfl | rfl <;> assumption
-      have hd := Finset.prod_dvd_prod_of_subset _ _ (fun r => OMA.P_oeis_a054979_R1_H2_R1_H2.factor r (k.factorization r)) hsub
-      rwa [Finset.prod_pair hpq] at hd
-    have h4mul : 4 ∣ OMA.P_oeis_a054979_R1_H2_R1_H2.factor p (k.factorization p) *
-        OMA.P_oeis_a054979_R1_H2_R1_H2.factor q (k.factorization q) := by
-      obtain ⟨a, ha⟩ := even_iff_two_dvd.mp hpe
-      obtain ⟨b, hb⟩ := even_iff_two_dvd.mp hq_even
-      exact ⟨a * b, by rw [ha, hb]; ring⟩
-    have h4k : 4 ∣ 2 * k := hsig ▸ h4mul.trans hpair
-    obtain ⟨m, hm⟩ := hk_odd
-    omega
-  -- For every p ∈ k.primeFactors with p ≠ q, factor p (e_p) / p^{e_p} < 1 + 1/(p*(p-1)).
-  have hbound_other : ∀ p ∈ k.primeFactors, p ≠ q →
-      ((OMA.P_oeis_a054979_R1_H2_R1_H2.factor p (k.factorization p) : ℚ) /
-        (p : ℚ) ^ (k.factorization p)) < 1 + 1 / ((p : ℚ) * ((p : ℚ) - 1)) := by
-    intro p hp hpq
-    have hodd := huniq_odd p hp hpq
-    have hge3 := hpf_ge3 p hp
-    have ha_pos : 1 ≤ k.factorization p :=
-      Nat.one_le_iff_ne_zero.mpr (Finsupp.mem_support_iff.mp (Nat.support_factorization _ ▸ hp))
-    have hmod := OMA.P_oeis_a054979_R1_H2_R1_H2.factor_mod_two (a := k.factorization p) (hpf_odd p hp)
-    have hcard_odd : (k.factorization p).divisors.card % 2 = 1 := by
-      obtain ⟨m, hm⟩ := hodd; omega
-    by_cases ha1 : k.factorization p = 1
-    · rw [ha1]
-      unfold OMA.P_oeis_a054979_R1_H2_R1_H2.factor
-      simp only [Nat.divisors_one, Finset.sum_singleton, pow_one]
-      have hpq0 : (p : ℚ) ≠ 0 := by positivity
-      rw [div_self hpq0]
-      have hp3q : (3 : ℚ) ≤ (p : ℚ) := by exact_mod_cast hge3
-      have hp1 : (0 : ℚ) < (p : ℚ) - 1 := by linarith
-      have : (0 : ℚ) < 1 / ((p : ℚ) * ((p : ℚ) - 1)) := by positivity
-      linarith
-    · have ha_ne2 : k.factorization p ≠ 2 := by
-        intro h2; rw [h2] at hcard_odd; revert hcard_odd; decide
-      have ha_ge3 : 3 ≤ k.factorization p := by omega
-      exact OMA.P_oeis_a054979_R1_H2_R1_H2.factor_le_of_ge_three (by omega) ha_ge3
-  -- Ratio σ_e(k) / k = 2 in ℚ
-  have hratio_eq : ∏ p ∈ k.primeFactors,
-      ((OMA.P_oeis_a054979_R1_H2_R1_H2.factor p (k.factorization p) : ℚ) /
-        (p : ℚ) ^ (k.factorization p)) = 2 := by
-    rw [Finset.prod_div_distrib]
-    have hnum : (∏ p ∈ k.primeFactors, (OMA.P_oeis_a054979_R1_H2_R1_H2.factor p (k.factorization p) : ℚ)) =
-        (OMA.S_oeis_a054979.sigmaE k : ℚ) := by
-      unfold OMA.S_oeis_a054979.sigmaE OMA.P_oeis_a054979_R1_H2_R1_H2.factor
-      push_cast; rfl
-    have hden : (∏ p ∈ k.primeFactors, (p : ℚ) ^ (k.factorization p)) = (k : ℚ) := by
-      have hkprod := Nat.prod_primeFactors_pow_factorization hk_ne
-      exact_mod_cast hkprod.symm
-    rw [hnum, hden, hsig]
-    have hk0 : (k : ℚ) ≠ 0 := by positivity
-    push_cast
-    field_simp
-  -- Split off 3 and q from k.primeFactors, bound remaining primes ≥ 5 by 4/3.
-  let T : Finset ℕ := (k.primeFactors.erase 3).erase q
-  have hT_ge5 : ∀ p ∈ T, 5 ≤ p := by
-    intro p hp
-    have hp1 : p ∈ k.primeFactors := Finset.mem_of_mem_erase (Finset.mem_of_mem_erase hp)
-    have hp3 : p ≠ 3 := Finset.ne_of_mem_erase (Finset.mem_of_mem_erase hp)
-    have hge3 := hpf_ge3 p hp1
-    have hodd := hpf_odd p hp1
-    obtain ⟨m, hm⟩ := hodd
-    omega
-  have hT_bound : ∏ p ∈ T,
-      ((OMA.P_oeis_a054979_R1_H2_R1_H2.factor p (k.factorization p) : ℚ) /
-        (p : ℚ) ^ (k.factorization p)) < 4 / 3 := by
-    calc ∏ p ∈ T, ((OMA.P_oeis_a054979_R1_H2_R1_H2.factor p (k.factorization p) : ℚ) /
-            (p : ℚ) ^ (k.factorization p))
-        ≤ ∏ p ∈ T, (1 + 1 / ((p : ℚ) * ((p : ℚ) - 1))) := by
-          apply Finset.prod_le_prod
-          · intro p _; positivity
-          · intro p hp
-            exact le_of_lt (hbound_other p (Finset.mem_of_mem_erase (Finset.mem_of_mem_erase hp))
-              (Finset.ne_of_mem_erase hp))
-      _ < 4 / 3 := OMA.P_oeis_a054979_R1_H2_R1_H2.prod_tail_lt_four_thirds T hT_ge5
-  have hT_nonneg : 0 ≤ ∏ p ∈ T,
-      ((OMA.P_oeis_a054979_R1_H2_R1_H2.factor p (k.factorization p) : ℚ) /
-        (p : ℚ) ^ (k.factorization p)) := Finset.prod_nonneg (fun _ _ => by positivity)
-  by_cases hq3 : q = 3
-  · subst hq3
-    -- At q = 3, e_3 cannot be 1 (odd) or 2 (factor 3 2 = 12 divisible by 4), so e_3 ≥ 3 → < 7/6.
-    have he3_ge3 : 3 ≤ k.factorization 3 := by
-      have h1 : 1 ≤ k.factorization 3 :=
-        Nat.one_le_iff_ne_zero.mpr (Finsupp.mem_support_iff.mp (Nat.support_factorization _ ▸ hq_mem))
-      have hne1 : k.factorization 3 ≠ 1 := by
-        intro h; rw [h] at hq_even
-        unfold OMA.P_oeis_a054979_R1_H2_R1_H2.factor at hq_even
-        revert hq_even; decide
-      have hne2 : k.factorization 3 ≠ 2 := by
-        intro h; have h4 := hnot4 3 hq_mem; rw [h] at h4
-        unfold OMA.P_oeis_a054979_R1_H2_R1_H2.factor at h4
-        exact h4 (by decide)
-      omega
-    have h3_lt : ((OMA.P_oeis_a054979_R1_H2_R1_H2.factor 3 (k.factorization 3) : ℚ) /
-        (3 : ℚ) ^ (k.factorization 3)) < 7 / 6 := by
-      have h := OMA.P_oeis_a054979_R1_H2_R1_H2.factor_le_of_ge_three (p := 3) (by decide) he3_ge3
-      norm_num at h ⊢; linarith
-    have hTeq : T = k.primeFactors.erase 3 := by simp [T]
-    have hsplit : ∏ p ∈ k.primeFactors,
-        ((OMA.P_oeis_a054979_R1_H2_R1_H2.factor p (k.factorization p) : ℚ) /
-          (p : ℚ) ^ (k.factorization p)) =
-        ((OMA.P_oeis_a054979_R1_H2_R1_H2.factor 3 (k.factorization 3) : ℚ) /
-          (3 : ℚ) ^ (k.factorization 3)) *
-        ∏ p ∈ T, ((OMA.P_oeis_a054979_R1_H2_R1_H2.factor p (k.factorization p) : ℚ) /
-          (p : ℚ) ^ (k.factorization p)) := by
-      rw [hTeq]
-      exact (Finset.mul_prod_erase k.primeFactors
-        (fun p => (OMA.P_oeis_a054979_R1_H2_R1_H2.factor p (k.factorization p) : ℚ) /
-          (p : ℚ) ^ (k.factorization p)) hq_mem).symm
-    rw [hsplit] at hratio_eq
-    have h3_nonneg : 0 ≤ ((OMA.P_oeis_a054979_R1_H2_R1_H2.factor 3 (k.factorization 3) : ℚ) /
-        (3 : ℚ) ^ (k.factorization 3)) := by positivity
-    nlinarith
-  · -- q ≥ 5: factor q ≤ 5/4; if 3 ∈ k.primeFactors then factor 3 < 7/6; tail < 4/3.
-    have hq5 : 5 ≤ q := by
-      have := hpf_ge3 q hq_mem; have := hpf_odd q hq_mem; obtain ⟨m, hm⟩ := this; omega
-    have hq_lt : ((OMA.P_oeis_a054979_R1_H2_R1_H2.factor q (k.factorization q) : ℚ) /
-        (q : ℚ) ^ (k.factorization q)) < 5 / 4 := by
-      have ha1 : 1 ≤ k.factorization q :=
-        Nat.one_le_iff_ne_zero.mpr (Finsupp.mem_support_iff.mp (Nat.support_factorization _ ▸ hq_mem))
-      have h := OMA.P_oeis_a054979_R1_H2_R1_H2.factor_le_of_ge_one (p := q) (by omega) ha1
-      have hq5' : (5 : ℚ) ≤ (q : ℚ) := by exact_mod_cast hq5
-      have : 1 / ((q : ℚ) - 1) ≤ 1 / 4 := by
-        rw [one_div_le_one_div (by linarith) (by norm_num)]; linarith
-      linarith
-    have hq_nonneg : 0 ≤ ((OMA.P_oeis_a054979_R1_H2_R1_H2.factor q (k.factorization q) : ℚ) /
-        (q : ℚ) ^ (k.factorization q)) := by positivity
-    by_cases h3mem : 3 ∈ k.primeFactors
-    · have h3_lt : ((OMA.P_oeis_a054979_R1_H2_R1_H2.factor 3 (k.factorization 3) : ℚ) /
-          (3 : ℚ) ^ (k.factorization 3)) < 7 / 6 := by
-        have h := hbound_other 3 h3mem (Ne.symm hq3)
-        norm_num at h ⊢; linarith
-      have h3_nonneg : 0 ≤ ((OMA.P_oeis_a054979_R1_H2_R1_H2.factor 3 (k.factorization 3) : ℚ) /
-          (3 : ℚ) ^ (k.factorization 3)) := by positivity
-      have hq_in : q ∈ k.primeFactors.erase 3 := Finset.mem_erase.mpr ⟨hq3, hq_mem⟩
-      have hsplit : ∏ p ∈ k.primeFactors,
-          ((OMA.P_oeis_a054979_R1_H2_R1_H2.factor p (k.factorization p) : ℚ) /
-            (p : ℚ) ^ (k.factorization p)) =
-          ((OMA.P_oeis_a054979_R1_H2_R1_H2.factor 3 (k.factorization 3) : ℚ) /
-            (3 : ℚ) ^ (k.factorization 3)) *
-          (((OMA.P_oeis_a054979_R1_H2_R1_H2.factor q (k.factorization q) : ℚ) /
-            (q : ℚ) ^ (k.factorization q)) *
-          ∏ p ∈ T, ((OMA.P_oeis_a054979_R1_H2_R1_H2.factor p (k.factorization p) : ℚ) /
-            (p : ℚ) ^ (k.factorization p))) := by
-        let g : ℕ → ℚ := fun p =>
-          (OMA.P_oeis_a054979_R1_H2_R1_H2.factor p (k.factorization p) : ℚ) /
-            (p : ℚ) ^ (k.factorization p)
-        change ∏ p ∈ k.primeFactors, g p = g 3 * (g q * ∏ p ∈ T, g p)
-        rw [← Finset.mul_prod_erase k.primeFactors g h3mem,
-          ← Finset.mul_prod_erase (k.primeFactors.erase 3) g hq_in]
-      rw [hsplit] at hratio_eq
-      have hqt_lt : ((OMA.P_oeis_a054979_R1_H2_R1_H2.factor q (k.factorization q) : ℚ) /
-            (q : ℚ) ^ (k.factorization q)) *
-          ∏ p ∈ T, ((OMA.P_oeis_a054979_R1_H2_R1_H2.factor p (k.factorization p) : ℚ) /
-            (p : ℚ) ^ (k.factorization p)) < 5 / 3 := by nlinarith
-      nlinarith
-    · have hTeq : T = k.primeFactors.erase q := by
-        simp [T, Finset.erase_eq_of_notMem h3mem]
-      have hsplit : ∏ p ∈ k.primeFactors,
-          ((OMA.P_oeis_a054979_R1_H2_R1_H2.factor p (k.factorization p) : ℚ) /
-            (p : ℚ) ^ (k.factorization p)) =
-          ((OMA.P_oeis_a054979_R1_H2_R1_H2.factor q (k.factorization q) : ℚ) /
-            (q : ℚ) ^ (k.factorization q)) *
-          ∏ p ∈ T, ((OMA.P_oeis_a054979_R1_H2_R1_H2.factor p (k.factorization p) : ℚ) /
-            (p : ℚ) ^ (k.factorization p)) := by
-        rw [hTeq]
-        exact (Finset.mul_prod_erase k.primeFactors
-          (fun p => (OMA.P_oeis_a054979_R1_H2_R1_H2.factor p (k.factorization p) : ℚ) /
-            (p : ℚ) ^ (k.factorization p)) hq_mem).symm
-      rw [hsplit] at hratio_eq
-      nlinarith
+  intro k hk
+  exact OddEPerfect.no_odd k hk

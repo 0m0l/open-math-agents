@@ -757,41 +757,6 @@ theorem gcd_bound_of_complex_roots (n m : ℕ) (hn : 1 < n) (hm : 1 < m)
   · rw [rootMultiplicity_eq_zero hz]
     exact Nat.zero_le _
 
-theorem endpoint_multiplicity {n : ℕ} (hn : 1 < n) {q : ℚ} (hq : q = 0 ∨ q = -1) :
-    (f n).rootMultiplicity q = if Even n then 1 else 2 := by
-  have hRoot : (f n).IsRoot q := by
-    rcases hq with rfl | rfl <;>
-      simp [IsRoot, f, eval_comp, ← bernoulli_eq_bernoulli'_of_ne_one (show n + 1 ≠ 1 by omega)]
-  have hNonzero := power_sum_ne_zero (by omega : 0 < n)
-  by_cases h : Even n
-  · rw [if_pos h]
-    exact Nat.le_antisymm (endpoint_even hn h hq) ((rootMultiplicity_pos hNonzero).2 hRoot)
-  · rw [if_neg h]
-    have ho := Nat.not_even_iff_odd.mp h
-    have hd : (derivative (f n)).IsRoot q := by
-      rcases hq with rfl | rfl <;>
-        simp [IsRoot, first_derivative, eval_comp, ← bernoulli_eq_bernoulli'_of_ne_one (show n ≠ 1 by omega),
-          bernoulli_eq_zero_of_odd ho hn]
-    exact Nat.le_antisymm (endpoint_odd hn ho hq) ((one_lt_rootMultiplicity_iff_isRoot hNonzero).2 ⟨hRoot, hd⟩)
-
-theorem half_multiplicity {n : ℕ} (hn : 1 < n) :
-    (f n).rootMultiplicity (-1 / 2) = if Even n then 1 else 0 := by
-  by_cases he : Even n
-  · rw [if_pos he]
-    have hOdd : Odd (n + 1) := by obtain ⟨k, hk⟩ := he; exact ⟨k, by omega⟩
-    have hb := bernoulli_eq_zero_of_odd hOdd (by omega : 1 < n + 1)
-    have hrR := bernoulliFun_eval_half (n + 1)
-    rw [hb, Rat.cast_zero, mul_zero, bernoulliFun,
-      show (2 : ℝ)⁻¹ = (algebraMap ℚ ℝ) (2 : ℚ)⁻¹ by norm_num, eval_map_apply] at hrR
-    have hrQ : (Polynomial.bernoulli (n + 1)).eval (2 : ℚ)⁻¹ = 0 := by
-      apply (algebraMap ℚ ℝ).injective
-      simpa only [map_zero] using hrR
-    have hRoot : (f n).IsRoot (-1 / 2) := by
-      simp [IsRoot, f, eval_comp, show (-1 / 2 : ℚ) + 1 = 2⁻¹ by norm_num, hrQ, hb]
-    exact Nat.le_antisymm (half_even hn he) ((rootMultiplicity_pos (power_sum_ne_zero (by omega))).2 hRoot)
-  · rw [if_neg he]
-    exact half_odd hn (Nat.not_even_iff_odd.mp he)
-
 end FaulhaberComplexRootBridge
 
 open Complex Polynomial OMA.S_mse_5049175
@@ -931,13 +896,6 @@ theorem exp_separation {z : ℂ} (hz : (1 / 8 : ℝ) ≤ |z.im|) :
     rw [neg_neg, add_comm (exp (-w))] at he
     rw [neg_neg, norm_sub_rev] at ho
     exact ⟨he, ho⟩
-
-theorem root_exp_separation {z : ℂ} (h : (f 7).eval₂ (algebraMap ℚ ℂ) z = 0)
-    (h0 : z ≠ 0) (h1 : z ≠ -1) :
-    let w := 2 * (Real.pi : ℂ) * I * (z + 1)
-    (1 / 8 : ℝ) ≤ ‖exp w + exp (-w) - 2‖ ∧
-    (1 / 8 : ℝ) ≤ ‖exp w - exp (-w)‖ :=
-  exp_separation (root_bounds h h0 h1).2
 
 end FaulhaberSeven
 
@@ -2066,12 +2024,6 @@ theorem coefficient_den_dvd (q : ℚ[X]) (i : ℕ) : (q.coeff i).den ∣ commonD
   · simp [hz]
   · exact Finset.dvd_lcm (mem_support_iff.mpr hz)
 
-theorem commonDenominator_dvd_iff (q : ℚ[X]) (d : ℕ) :
-    commonDenominator q ∣ d ↔ ∀ i : ℕ, (q.coeff i).den ∣ d := by
-  constructor
-  · exact fun h i => (coefficient_den_dvd q i).trans h
-  · exact fun h => Finset.lcm_dvd fun i _ => h i
-
 def clearedCoeff (q : ℚ[X]) (i : ℕ) : ℤ :=
   (q.coeff i).num * (commonDenominator q / (q.coeff i).den : ℕ)
 
@@ -2686,19 +2638,6 @@ theorem root_sextic_iff {z : ℂ} (h0 : z ≠ 0) (h1 : z ≠ -1)
     exact h2 (by linear_combination hz2 / 2)
   simp [Polynomial.aeval_def, Polynomial.eval₂_mul, Polynomial.eval₂_add, h0, hz1, hz2]
 
-/-- The sextic cuts out precisely the nonstandard complex roots of the eighth sum. -/
-theorem sextic_root_iff_nonstandard {z : ℂ} :
-    (Q8 : ℚ[X]).aeval z = 0 ↔
-      (f 8).eval₂ (algebraMap ℚ ℂ) z = 0 ∧ z ≠ 0 ∧ z ≠ -1 ∧ z ≠ -(1/2) := by
-  constructor
-  · intro h
-    have h0 : z ≠ 0 := by rintro rfl; norm_num [Q8, map_ofNat] at h
-    have h1 : z ≠ -1 := by rintro rfl; norm_num [Q8, map_ofNat] at h
-    have h2 : z ≠ -(1/2) := by rintro rfl; norm_num [Q8, map_ofNat] at h
-    exact ⟨(root_sextic_iff h0 h1 h2).mpr h, h0, h1, h2⟩
-  · rintro ⟨h, h0, h1, h2⟩
-    exact (root_sextic_iff h0 h1 h2).mp h
-
 private theorem q8_int_primitive : (Q8 : ℤ[X]).IsPrimitive := by
   rw [isPrimitive_iff_isUnit_of_C_dvd]
   intro r hr
@@ -2933,32 +2872,6 @@ end FaulhaberEight
 namespace FaulhaberEffective
 
 open OMA.S_mse_5049175
-
-noncomputable def partnerCutoff (n : ℕ) : ℕ :=
-  FaulhaberExplicitCriterion.indexCutoff
-    (FaulhaberClearDenominators.integralPolynomial (FaulhaberReducedPolynomial.residual n))
-
-/-- A bound from the coefficients alone excludes all nonstandard common roots beyond it. -/
-theorem no_common_root_after (n m : ℕ) (hn : 0 < n) (hm : partnerCutoff n ≤ m + 1)
-    (z : ℂ) (hnz : ((f n).map (algebraMap ℚ ℂ)).IsRoot z)
-    (h0 : z ≠ 0) (h1 : z ≠ -1) (hhalf : z ≠ -1/2) :
-    ((f m).map (algebraMap ℚ ℂ)).eval z ≠ 0 := by
-  let q := FaulhaberReducedPolynomial.residual n
-  let P := FaulhaberClearDenominators.integralPolynomial q
-  have fn0 : f n ≠ 0 := FaulhaberComplexRootBridge.power_sum_ne_zero hn
-  have hp : P ≠ 0 := FaulhaberClearDenominators.integralPolynomial_ne_zero
-    (FaulhaberReducedPolynomial.residual_ne_zero n fn0)
-  have hh (a : ℤ) : (P.map (algebraMap ℤ ℂ)).eval ((a:ℂ)/2) ≠ 0 := by
-    intro root
-    have qr := (FaulhaberClearDenominators.complex_root_iff q _).mp root
-    obtain ⟨fr, hz0, hz1, hzh⟩ := (FaulhaberReducedPolynomial.residual_root_iff n fn0 _).mp qr
-    rcases FaulhaberAsymptotics.standard_of_half_lattice_root n hn _ fr a (by ring) with h | h | h
-    · exact hz0 h
-    · exact hz1 h
-    · exact hzh h
-  have qr := (FaulhaberReducedPolynomial.residual_root_iff n fn0 z).mpr ⟨hnz,h0,h1,hhalf⟩
-  have hz := (FaulhaberClearDenominators.complex_root_iff q z).mpr qr
-  exact FaulhaberExplicitCriterion.power_sum_ne FaulhaberAsymptotics.bernoulli_root_error hp hh hz hm
 
 end FaulhaberEffective
 
@@ -4463,212 +4376,6 @@ end FaulhaberNineTen
 open Polynomial
 namespace FaulhaberExact
 
-/-- Dense rational coefficients, with the leading coefficient first. -/
-noncomputable def decode : List ℚ → ℚ[X]
-  | [] => 0
-  | c :: t => C c * X ^ t.length + decode t
-
-def trim : List ℚ → List ℚ
-  | [] => []
-  | c :: t => if c = 0 then trim t else c :: t
-
-private theorem trim_spec (l : List ℚ) : decode (trim l) = decode l ∧
-    (trim l).length ≤ l.length ∧ (∀ c t, trim l = c :: t → c ≠ 0) := by
-  induction l with
-  | nil => simp [trim, decode]
-  | cons a l ih =>
-    by_cases h : a = 0
-    · subst a
-      simpa [trim,decode] using And.intro ih.1 (And.intro (Nat.le_succ_of_le ih.2.1) ih.2.2)
-    · simp [trim,h]
-
-private theorem appendZeros (v : List ℚ) (d : ℕ) :
-    decode (v ++ List.replicate d 0) = decode v * X^d := by
-  induction v with
-  | nil =>
-    simp only [List.nil_append, decode, zero_mul]
-    induction d with
-    | zero => rfl
-    | succ d ih => simp [List.replicate_succ, decode, ih]
-  | cons a v ih =>
-    simp [decode,ih,pow_add]
-    ring
-
-/-- Subtract a scalar multiple of a same-length coefficient vector. -/
-def subtractMultiple (q : ℚ) : List ℚ → List ℚ → List ℚ
-  | a :: s, b :: t => (a-q*b) :: subtractMultiple q s t
-  | _, _ => []
-
-private theorem sub_spec (q : ℚ) (s t : List ℚ) (h : s.length = t.length) :
-    (subtractMultiple q s t).length = s.length ∧
-    decode (subtractMultiple q s t) = decode s - C q * decode t := by
-  induction s generalizing t with
-  | nil => cases t <;> simp_all [subtractMultiple,decode]
-  | cons a s ih =>
-    cases t with
-    | nil => simp at h
-    | cons b t =>
-      have h' : s.length = t.length := by simpa using h
-      obtain ⟨hl,hd⟩ := ih t h'
-      simp [subtractMultiple,decode,hl,hd,h']
-      ring
-
-def reduceStep (a b : ℚ) (s t : List ℚ) : List ℚ :=
-  subtractMultiple (a/b) s (t ++ List.replicate (s.length-t.length) 0)
-
-private theorem step_spec {a b : ℚ} (hb : b ≠ 0) {s t : List ℚ} (ht : t.length ≤ s.length) :
-    (reduceStep a b s t).length = s.length ∧
-    decode (a::s) = decode (reduceStep a b s t) + (C (a/b) * X^(s.length-t.length)) * decode (b::t) := by
-  have hl : s.length = (t ++ List.replicate (s.length-t.length) (0:ℚ)).length := by simp; omega
-  obtain ⟨hlen,hd⟩ := sub_spec (a/b) s _ hl
-  refine ⟨hlen, ?_⟩
-  rw [reduceStep,hd,appendZeros,decode,decode]
-  have hx : (X : ℚ[X])^s.length = X^t.length * X^(s.length-t.length) := by
-    rw [← pow_add]; congr 1; omega
-  rw [hx]
-  have hc : C (a/b) * C b = (C a : ℚ[X]) := by rw [← map_mul, div_mul_cancel₀ _ hb]
-  linear_combination -(X^t.length * X^(s.length-t.length))*hc
-
-/-- Division with a nonzero leading coefficient, retaining any leading zeros of the remainder. -/
-def remainder (b : ℚ) (t : List ℚ) : ℕ → List ℚ → List ℚ
-  | 0, s => s
-  | _+1, [] => []
-  | k+1, a::s =>
-    if t.length ≤ s.length then remainder b t k (reduceStep a b s t) else a::s
-
-private theorem remainder_spec (b : ℚ) (hb : b ≠ 0) (t : List ℚ) (k : ℕ) (l : List ℚ) (hk : l.length ≤ k) :
-    (remainder b t k l).length ≤ t.length ∧
-    ∃ q : ℚ[X], decode l = decode (remainder b t k l) + q * decode (b::t) := by
-  induction k generalizing l with
-  | zero =>
-    have : l=[] := List.length_eq_zero_iff.mp (by omega)
-    subst l
-    exact ⟨Nat.zero_le _,0, by simp [remainder]⟩
-  | succ k ih =>
-    cases l with
-    | nil => exact ⟨Nat.zero_le _,0, by simp [remainder]⟩
-    | cons a s =>
-      by_cases h : t.length ≤ s.length
-      · have hs := step_spec (a:=a) hb h
-        have hk' : (reduceStep a b s t).length ≤ k := by simp only [List.length_cons] at hk; omega
-        obtain ⟨hl,q,he⟩ := ih (reduceStep a b s t) hk'
-        simp only [remainder, if_pos h]
-        refine ⟨hl, q + C (a/b)*X^(s.length-t.length), ?_⟩
-        rw [hs.2, he]; ring
-      · simp only [remainder, if_neg h, List.length_cons]
-        exact ⟨by omega,0,by simp⟩
-
-/-- Euclid's algorithm with fuel supplied by the smaller coefficient vector. -/
-def gcdList : ℕ → List ℚ → List ℚ → List ℚ
-  | 0, a, _ => trim a
-  | k+1, a, b =>
-    match trim b with
-    | [] => trim a
-    | h :: t => gcdList k (h::t) (remainder h t a.length a)
-
-set_option maxHeartbeats 800000 in
-private theorem associated_gcdList (k : ℕ) (a b : List ℚ) (hk : b.length ≤ k) :
-    Associated (decode (gcdList k a b)) (gcd (decode a) (decode b)) := by
-  induction k generalizing a b with
-  | zero =>
-    have e : b = [] := List.length_eq_zero_iff.mp (by omega)
-    subst b
-    simp only [gcdList, (trim_spec a).1, decode]
-    exact associated_gcd_left_iff.mpr (dvd_zero _)
-  | succ k ih =>
-    rw [gcdList]
-    split
-    next e =>
-      have hb : decode b = 0 := by rw [← (trim_spec b).1,e]; rfl
-      rw [(trim_spec a).1,hb]
-      exact associated_gcd_left_iff.mpr (dvd_zero _)
-    next h t e =>
-      have hlen := (trim_spec b).2.1
-      rw [e,List.length_cons] at hlen
-      have hb : decode (h::t) = decode b := by rw [← e,(trim_spec b).1]
-      obtain ⟨hr,q,eqr⟩ := remainder_spec h ((trim_spec b).2.2 h t e) t a.length a (by rfl)
-      apply (ih _ _ (hr.trans (by omega))).trans
-      rw [← dvd_dvd_iff_associated]
-      constructor
-      · apply GCDMonoid.dvd_gcd
-        · rw [eqr]
-          exact dvd_add (gcd_dvd_right _ _) (dvd_mul_of_dvd_right (gcd_dvd_left _ _) _)
-        · rw [← hb]; exact gcd_dvd_left _ _
-      · apply GCDMonoid.dvd_gcd
-        · rw [hb]; exact gcd_dvd_right _ _
-        · have hr' : decode (remainder h t a.length a) = decode a - q * decode b := by
-            rw [eqr, hb]; ring
-          rw [hr']
-          exact dvd_sub (gcd_dvd_left _ _) (dvd_mul_of_dvd_right (gcd_dvd_right _ _) _)
-
-theorem exactGCD (a b : List ℚ) :
-    Associated (decode (gcdList b.length a b)) (gcd (decode a) (decode b)) :=
-  associated_gcdList _ _ _ le_rfl
-
-private theorem coeff_above (l : List ℚ) (i : ℕ) (h : l.length ≤ i) : (decode l).coeff i = 0 := by
-  induction l with
-  | nil => simp [decode]
-  | cons a t ih =>
-    have hn : t.length ≠ i := by simp only [List.length_cons] at h; omega
-    have hi : t.length ≤ i := by simp only [List.length_cons] at h; omega
-    simp [decode,coeff_C_mul,coeff_X_pow,Ne.symm hn,ih hi]
-
-private theorem head_coeff (a : ℚ) (t : List ℚ) : (decode (a::t)).coeff t.length = a := by
-  simp [decode,coeff_C_mul,coeff_X_pow,coeff_above t t.length le_rfl]
-
-private theorem trim_nil_iff (l : List ℚ) : trim l = [] ↔ decode l = 0 := by
-  constructor
-  · intro h; rw [← (trim_spec l).1,h]; rfl
-  · intro h
-    cases e : trim l with
-    | nil => rfl
-    | cons a t =>
-      exfalso
-      have he : decode (a::t) = 0 := by rw [← e,(trim_spec l).1,h]
-      apply (trim_spec l).2.2 a t e
-      simpa [head_coeff] using congrArg (fun p : ℚ[X] => p.coeff t.length) he
-
-/-- Test divisibility by exact rational polynomial division. -/
-def dividesList (d l : List ℚ) : Bool :=
-  match trim d with
-  | [] => (trim l).isEmpty
-  | a::t => (trim (remainder a t l.length l)).isEmpty
-
-theorem dividesList_iff (d l : List ℚ) : dividesList d l = true ↔ decode d ∣ decode l := by
-  rw [dividesList]
-  split
-  next e =>
-    rw [(trim_nil_iff d).mp e,zero_dvd_iff]
-    simpa only [List.isEmpty_iff] using trim_nil_iff l
-  next a t e =>
-    have ha := (trim_spec d).2.2 a t e
-    have ed : decode d = decode (a::t) := by rw [← e,(trim_spec d).1]
-    let r := remainder a t l.length l
-    obtain ⟨hr,q,hq⟩ := remainder_spec a ha t _ l le_rfl
-    change r.length ≤ t.length at hr
-    change decode l = decode r + q * decode (a::t) at hq
-    change (trim r).isEmpty = true ↔ _
-    rw [List.isEmpty_iff, trim_nil_iff, ed]
-    constructor
-    · intro he
-      rw [hq,he,zero_add]
-      exact dvd_mul_left _ _
-    · intro hd
-      by_contra hn
-      have hrem : decode (a::t) ∣ decode r := by
-        have he : decode r = decode l - q * decode (a::t) := by rw [hq]; ring
-        rw [he]
-        exact dvd_sub hd (dvd_mul_left _ _)
-      have h1 := natDegree_le_of_dvd hrem hn
-      have hl : t.length ≤ (decode (a::t)).natDegree :=
-        le_natDegree_of_ne_zero (by rwa [head_coeff])
-      have hi : (decode r).natDegree < r.length := by
-        by_contra! h
-        have hz := coeff_above r (decode r).natDegree h
-        rw [coeff_natDegree] at hz
-        exact (leadingCoeff_ne_zero.mpr hn) hz
-      omega
-
 end FaulhaberExact
 
 open Polynomial Finset OMA.S_mse_5049175
@@ -4681,25 +4388,6 @@ def bernoulliTable : ℕ → List ℚ
     let v := bernoulliTable n
     v ++ [1 - ∑ j ∈ range n, ((Nat.fast_choose n j : ℚ) / (n-j+1)) * v.getD j 0]
 
-private theorem table_spec (n : ℕ) :
-    (bernoulliTable n).length = n ∧ ∀ j < n, (bernoulliTable n).getD j 0 = bernoulli' j := by
-  induction n with
-  | zero => simp [bernoulliTable]
-  | succ n ih =>
-    simp only [bernoulliTable, List.length_append, ih.1,List.length_cons,List.length_nil,zero_add]
-    refine ⟨trivial,?_⟩
-    intro j hj
-    by_cases h : j < n
-    · rw [List.getD_eq_getElem?_getD,List.getElem?_append_left (by omega : j < (bernoulliTable n).length)]
-      exact ih.2 j h
-    · have hjn : j = n := by omega
-      subst j
-      rw [List.getD_eq_getElem?_getD,List.getElem?_append_right (by omega : (bernoulliTable n).length ≤ n),ih.1,Nat.sub_self]
-      simp only [List.getElem?_cons_zero, Option.getD_some]
-      rw [bernoulli'_def]
-      congr 1
-      exact sum_congr rfl (fun i hi => by rw [ih.2 i (mem_range.mp hi)]; simp only [Nat.fast_choose, ← Nat.choose_eq_descFactorial_div_factorial])
-
 private def scalar (bs : List ℚ) (n j : ℕ) : ℚ :=
   bs.getD j 0 * Nat.fast_choose (n+1) j / ((n:ℚ)+1)
 
@@ -4708,123 +4396,16 @@ def row (n : ℕ) : List ℚ :=
   let bs := bernoulliTable (n+1)
   (List.range (n+1)).map (scalar bs n) ++ [0]
 
-private theorem decode_append (l : List ℚ) (v : ℚ) :
-    decode (l ++ [v]) = decode l * X + C v := by
-  induction l with
-  | nil => simp [decode]
-  | cons a l ih =>
-    simp [decode,ih,pow_succ]; ring
-
-private theorem natural_eval (n k : ℕ) (hn : 0 < n) :
-    (f n).eval (k:ℚ) = ∑ i ∈ Ico 1 (k+1), (i:ℚ)^n := by
-  have e := sum_range_pow_eq_bernoulli_sub (k+1) n
-  push_cast at e
-  have hn' : n ≠ 0 := by omega
-  rw [sum_Ico_eq_sub _ (by omega : 1 ≤ k+1)]
-  simp only [sum_range_one, Nat.cast_zero, zero_pow hn', sub_zero]
-  simp only [f,smul_eq_C_mul,eval_mul,eval_C,eval_sub,eval_comp,eval_add,eval_X,eval_one,bernoulli_eval_zero]
-  rw [← e]
-  field_simp
-
-private theorem eval_coeffs (coeffs : ℕ → ℚ) (k : ℕ) (x : ℚ) :
-    (decode (((List.range k).map coeffs) ++ [0])).eval x =
-      ∑ i ∈ range k, coeffs i * x^(k-i) := by
-  induction k with
-  | zero => simp [decode]
-  | succ k ih =>
-    have shift (i : ℕ) (hi : i ∈ range k) :
-        coeffs i * x ^ (k+1-i) = (coeffs i * x^(k-i)) * x := by
-      rw [show k+1-i=(k-i)+1 by have := mem_range.mp hi; omega, pow_succ]; ring
-    rw [List.range_succ,List.map_append,List.map_singleton,List.append_assoc]
-    rw [show ((List.range k).map coeffs ++ ([coeffs k] ++ [0])) =
-      (((List.range k).map coeffs ++ [coeffs k]) ++ [0]) by simp]
-    rw [decode_append,decode_append,eval_add,eval_mul,eval_add,eval_mul,eval_X,eval_C,eval_C]
-    have prev := ih
-    rw [decode_append,eval_add,eval_mul,eval_X,eval_C,add_zero] at prev
-    rw [sum_range_succ,sum_congr rfl shift,← sum_mul,← prev]
-    simp; ring
-
-theorem row_correct (n : ℕ) (hn : 0 < n) : decode (row n) = f n := by
-  apply Polynomial.eq_of_infinite_eval_eq
-  apply (Set.infinite_range_of_injective (Nat.cast_injective (R := ℚ))).mono
-  rintro _ ⟨k,rfl⟩
-  change (decode (row n)).eval (k : ℚ) = (f n).eval (k : ℚ)
-  rw [natural_eval n k hn, sum_Ico_pow, row,eval_coeffs]
-  apply sum_congr rfl
-  intro i hi
-  rw [scalar,(table_spec (n+1)).2 i (mem_range.mp hi),Nat.fast_choose, ← Nat.choose_eq_descFactorial_div_factorial]
-  ring
-
 end FaulhaberExact
 
 open Polynomial OMA.S_mse_5049175
 namespace FaulhaberExact
-
-def expectedIndex (n m : ℕ) : ℕ :=
-  if Odd n ∧ Odd m then 3 else if Even n ∧ Even m then 2 else 1
-
-/-- Checks the upper divisibility in the gcd conjecture by exact rational arithmetic. -/
-def pairPasses (n m : ℕ) : Bool :=
-  let a := row n
-  let b := row m
-  dividesList (gcdList a.length b a) (row (expectedIndex n m))
-
-theorem pairPasses_iff (n m : ℕ) (hn : 0 < n) (hm : 0 < m) :
-    pairPasses n m = true ↔ gcd (f n) (f m) ∣ f (expectedIndex n m) := by
-  have hp : 0 < expectedIndex n m := by
-    unfold expectedIndex
-    split_ifs <;> decide
-  rw [pairPasses,dividesList_iff,row_correct _ hp]
-  have same := exactGCD (row m) (row n)
-  rw [row_correct m hm,row_correct n hn,gcd_comm] at same
-  exact same.dvd_iff_dvd_left
 
 def eligiblePair (n m : ℕ) : Prop :=
   1 < m ∧ n ≠ m ∧ ¬ (n = 9 ∧ m = 10) ∧ ¬ (n = 10 ∧ m = 9)
 
 instance (n m : ℕ) : Decidable (eligiblePair n m) := by unfold eligiblePair; infer_instance
 
-/-- Return the first exceptional partner, if one exists anywhere on this row. -/
-def firstException (n : ℕ) : Option ℕ :=
-  (List.range (FaulhaberDegreeBound.degreeCutoff n)).find? fun m =>
-    decide (eligiblePair n m) && !pairPasses n m
-
-private theorem tail_dvd (n m : ℕ) (hn : 1 < n) (hm : 1 < m)
-    (hfar : FaulhaberDegreeBound.degreeCutoff n ≤ m+1) :
-    gcd (f n) (f m) ∣ f (expectedIndex n m) := by
-  have h := FaulhaberComplexRootBridge.gcd_bound_of_complex_roots n m hn hm (by
-    intro z h1 h2
-    by_contra! hbad
-    exact FaulhaberDegreeBound.no_common_root_above_degree_bound (by omega) hfar h1 hbad.1 hbad.2.1 hbad.2.2 h2)
-  unfold expectedIndex
-  split_ifs at * <;> assumption
-
-/-- An empty answer certifies all infinitely many eligible partners of this exponent. -/
-theorem firstException_none_iff (n : ℕ) (hn : 1 < n) :
-    firstException n = none ↔ ∀ m, eligiblePair n m → gcd (f n) (f m) ∣ f (expectedIndex n m) := by
-  rw [firstException,List.find?_eq_none]
-  constructor
-  · intro h m hm
-    have hm' := hm.1
-    by_cases hsmall : m < FaulhaberDegreeBound.degreeCutoff n
-    · have e := h m (List.mem_range.mpr hsmall)
-      exact (pairPasses_iff n m (by omega) (by omega)).mp (by simpa [hm] using e)
-    · exact tail_dvd n m hn hm' (by omega)
-  · intro h m _
-    by_cases hm : eligiblePair n m
-    · have pass := (pairPasses_iff n m (by omega) (by have := hm.1; omega)).mpr (h m hm)
-      simp [pass]
-    · simp [hm]
-
-/-- A returned index is an actual counterexample. -/
-theorem firstException_some_sound {n m : ℕ} (hn : 1 < n) (h : firstException n = some m) :
-    eligiblePair n m ∧ ¬ gcd (f n) (f m) ∣ f (expectedIndex n m) := by
-  have pass := List.find?_some h
-  simp only [Bool.and_eq_true,decide_eq_true_eq,Bool.not_eq_true'] at pass
-  refine ⟨pass.1, ?_⟩
-  intro hg
-  have htrue := (pairPasses_iff n m (by omega) (by have := pass.1.1; omega)).mpr hg
-  simp [htrue] at pass
 end FaulhaberExact
 
 open Polynomial
@@ -4848,10 +4429,6 @@ def scale (a : K) : List K → List K := List.map (a * ·)
 def times : List K → List K → List K
   | [], _ => []
   | a :: as, bs => plus (scale a bs) (0 :: times as bs)
-
-def evalAt (x : K) : List K → K
-  | [] => 0
-  | a :: as => a + x * evalAt x as
 
 /-- Equality of coefficient lists up to trailing zeros. -/
 def agrees [DecidableEq K] : List K → List K → Bool
@@ -4885,12 +4462,6 @@ theorem toPoly_times (xs ys : List K) :
     simp only [times, toPoly_plus, toPoly_scale, toPoly, map_zero, zero_add, ih]
     ring
 
-theorem eval_toPoly (a : K) (xs : List K) :
-    (toPoly xs).eval a = evalAt a xs := by
-  induction xs with
-  | nil => simp [toPoly, evalAt]
-  | cons b bs ih => simp [toPoly, evalAt, ih]
-
 private theorem toPoly_all_zero [DecidableEq K] (xs : List K)
     (h : xs.all (· == 0) = true) : toPoly xs = 0 := by
   induction xs with
@@ -4910,19 +4481,6 @@ theorem toPoly_of_agrees [DecidableEq K] (xs ys : List K) (h : agrees xs ys = tr
       have hand : a = b ∧ agrees as bs = true := by simpa [agrees] using h
       simp only [toPoly, hand.1, ih bs hand.2]
 
-theorem degree_toPoly (xs : List K) : (toPoly xs).natDegree ≤ xs.length - 1 := by
-  induction xs with
-  | nil => simp [toPoly]
-  | cons a as ih =>
-    cases as with
-    | nil => simp [toPoly]
-    | cons b bs =>
-      apply (natDegree_add_le _ _).trans
-      rw [natDegree_C]
-      apply max_le (Nat.zero_le _)
-      have hX : (X : K[X]).natDegree ≤ 1 := natDegree_X_le
-      exact natDegree_mul_le.trans (by simp only [List.length_cons] at ih ⊢; omega)
-
 /-- Soundness of an explicit finite-field Bézout identity on coefficient lists. -/
 theorem coprime_of_bezout [DecidableEq K] (xs ys left right : List K)
     (h : agrees (plus (times left xs) (times right ys)) [1] = true) :
@@ -4930,19 +4488,6 @@ theorem coprime_of_bezout [DecidableEq K] (xs ys left right : List K)
   have e := toPoly_of_agrees _ _ h
   simp only [toPoly_plus, toPoly_times, toPoly, mul_zero, add_zero, C_1] at e
   exact ⟨toPoly left, toPoly right, e⟩
-
-/-- The Euclidean remainder can stand in for a long second polynomial. -/
-theorem coprime_of_remainder [DecidableEq K] (xs ys q r left right : List K)
-    (division : agrees ys (plus (times q xs) r) = true)
-    (bezout : agrees (plus (times left xs) (times right r)) [1] = true) :
-    IsCoprime (toPoly xs) (toPoly ys) := by
-  have he := toPoly_of_agrees _ _ division
-  rw [toPoly_plus, toPoly_times] at he
-  obtain ⟨s, t, h⟩ := coprime_of_bezout xs r left right bezout
-  refine ⟨s - t * toPoly q, t, ?_⟩
-  rw [he]
-  linear_combination h
-
 
 end FaulhaberModularList
 
@@ -5943,15 +5488,6 @@ theorem coprime_eval {Q F : ℚ[X]} (hirr : Irreducible Q) (hd : ¬Q ∣ F) {z :
   have ev := congrArg (fun U : ℚ[X] => (U.map (algebraMap ℚ ℂ)).eval z) h
   simp [hz,hf] at ev
 
-theorem twelve_excludes {m : ℕ} (hm : 0 < m) (h4 : ¬4 ∣ m) {z : ℂ}
-    (hz : ((f 12).map (algebraMap ℚ ℂ)).IsRoot z) (h0 : z ≠ 0) (h1 : z ≠ -1)
-    (hh : z ≠ -1/2) : ((f m).map (algebraMap ℚ ℂ)).eval z ≠ 0 := by
-  apply coprime_eval FaulhaberTwelve.q_irreducible (twelve_nondiv hm h4)
-  have hza : z+1 ≠ 0 := fun e => h1 (by linear_combination e)
-  have hzb : (2:ℂ)*z+1 ≠ 0 := fun e => hh (by linear_combination e/2)
-  simpa [FaulhaberTwelve.factor_twelve, Polynomial.IsRoot.def, h0, hza, hzb] using hz
-
-
 namespace TwelveSmall
 open FaulhaberTwelve
 
@@ -6040,26 +5576,6 @@ end FaulhaberTwelve
 
 open Polynomial OMA.S_mse_5049175
 namespace FaulhaberExact
-
-/-- The complete executable test has no exception on either newly certified row. -/
-theorem no_exception_eleven_twelve (n : ℕ) (hn : n = 11 ∨ n = 12) : firstException n = none := by
-  apply (firstException_none_iff n (by omega)).mpr
-  intro m hm
-  have hmpos := hm.1
-  have hne := hm.2.1
-  by_cases hsmall : m ≤ 12
-  · apply (pairPasses_iff n m (by omega) (by omega)).mp
-    rcases hn with rfl | rfl <;> interval_cases m <;> first | omega | decide +kernel
-  · have hroot : ∀ z : ℂ, ((f n).map (algebraMap ℚ ℂ)).eval z = 0 →
-        ((f m).map (algebraMap ℚ ℂ)).eval z = 0 → z = 0 ∨ z = -1 ∨ z = -1/2 := by
-      intro z hz hz'
-      by_contra! hbad
-      rcases hn with rfl | rfl
-      · exact FaulhaberEleven.no_later_common FaulhaberAsymptotics.bernoulli_root_error (by omega) hz hbad.1 hbad.2.1 hz'
-      · exact FaulhaberTwelve.no_later_common FaulhaberAsymptotics.bernoulli_root_error (by omega) hz hbad.1 hbad.2.1 hbad.2.2 hz'
-    have h := FaulhaberComplexRootBridge.gcd_bound_of_complex_roots n m (by omega) hmpos hroot
-    unfold expectedIndex
-    split_ifs at * <;> assumption
 
 end FaulhaberExact
 

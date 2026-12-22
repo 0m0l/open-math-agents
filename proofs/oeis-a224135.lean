@@ -932,22 +932,16 @@ def SI : List (List ℕ) := [[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 
 def BL : List ℕ := [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 5, 10, 11, 10, 7, 12, 2, 6, 5, 7, 13, 14, 15, 14,
     16, 17, 14, 14, 14, 13, 15, 18, 14, 18]
 
-def BS : List (List ℕ) := [[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 5, 10, 11, 10, 7, 12], [1, 3, 5, 7, 9,
-    10, 10, 12], [2, 3, 6, 7, 5, 10, 7, 12], [3, 7, 10, 12], [13, 14, 6, 7, 15, 14, 7, 12], [14, 7,
-    14, 12], [6, 7, 7, 12], [7, 12], [16, 17, 14, 14, 11, 10, 7, 12], [17, 14, 10, 12], [14, 12],
-    [15, 14, 7, 12], [12], [13, 6, 15, 7], [], [15, 7], [18, 14, 15, 14], [14, 14], [18, 15]]
+-- Take the outgoing edges of each block from its first representative.
+def BS : List (List ℕ) := (List.range 19).map fun b =>
+  (SI.getD (BL.idxOf b) []).map (gL BL)
 
-def VT : List (List ℕ) := [[1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1], [16, 8, 8, 4,
-    8, 4, 4, 2, 8, 4, 2, 4, 1, 4, 0, 2, 4, 2, 2], [81, 27, 27, 9, 15, 3, 9, 3, 15, 5, 1, 5, 1, 12,
-    0, 4, 4, 0, 4], [208, 50, 56, 14, 32, 4, 16, 4, 14, 2, 1, 8, 1, 28, 0, 7, 8, 0, 8], [419, 77,
-    100, 20, 60, 5, 25, 5, 22, 2, 1, 12, 1, 55, 0, 11, 15, 0, 15], [760, 112, 162, 27, 102, 6, 36,
-    6, 34, 2, 1, 17, 1, 96, 0, 16, 26, 0, 26], [1279, 156, 245, 35, 161, 7, 49, 7, 51, 2, 1, 23, 1,
-    154, 0, 22, 42, 0, 42], [2032, 210, 352, 44, 240, 8, 64, 8, 74, 2, 1, 30, 1, 232, 0, 29, 64, 0,
-    64], [3083, 275, 486, 54, 342, 9, 81, 9, 104, 2, 1, 38, 1, 333, 0, 37, 93, 0, 93], [4504, 352,
-    650, 65, 470, 10, 100, 10, 142, 2, 1, 47, 1, 460, 0, 46, 130, 0, 130], [6375, 442, 847, 77,
-    627, 11, 121, 11, 189, 2, 1, 57, 1, 616, 0, 56, 176, 0, 176]]
+-- Applying those transitions once gives the next count vector.
+def VT : List (List ℕ) := List.scanl
+  (fun prev (_ : Unit) => BS.map (fun next => (next.map (gL prev)).sum))
+  (List.replicate 19 1) (List.replicate 10 ())
 
-def IL : List ℕ := [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]
+def IL : List ℕ := List.range 16
 
 def AV : List ℕ := [0, 16, 81, 208, 419, 760, 1279, 2032, 3083, 4504, 6375, 8784]
 
@@ -1001,43 +995,32 @@ theorem recN (f A : ℕ → ℕ) (ha : ∀ N, f (N + 1) = A N) (hid : ∀ M, Lin
   omega
 
 theorem recZ (f A : ℕ → ℕ) (ha : ∀ N, f (N + 1) = A N) (hid : ∀ M, Lin LC A (3 + M) = Lin RC A (3 + M)) (hval : ∀ N ≤ 10, f (N + 1) = gL AV (N + 1)) (n : ℕ) (hn : 7 < n) : (f n : ℤ) = 5 * f (n - 1) - 10 * f (n - 2) + 10 * f (n - 3) - 5 * f (n - 4) + f (n - 5) := by
-  have v1 : f 1 = 16 := hval 0 (by norm_num)
-  have v2 : f 2 = 81 := hval 1 (by norm_num)
   have v3 : f 3 = 208 := hval 2 (by norm_num)
   have v4 : f 4 = 419 := hval 3 (by norm_num)
   have v5 : f 5 = 760 := hval 4 (by norm_num)
   have v6 : f 6 = 1279 := hval 5 (by norm_num)
   have v7 : f 7 = 2032 := hval 6 (by norm_num)
   have v8 : f 8 = 3083 := hval 7 (by norm_num)
-  have v9 : f 9 = 4504 := hval 8 (by norm_num)
-  have v10 : f 10 = 6375 := hval 9 (by norm_num)
-  have v11 : f 11 = 8784 := hval 10 (by norm_num)
   by_cases hb : 9 ≤ n
   · obtain ⟨M, rfl⟩ : ∃ M, n = M + 9 := ⟨n - 9, by omega⟩
     have := recN f A ha hid hval M
     omega
-  · interval_cases n <;> norm_num [v1, v2, v3, v4, v5, v6, v7, v8, v9, v10, v11]
+  · interval_cases n <;> norm_num [v3, v4, v5, v6, v7, v8]
 
 theorem recQ (f A : ℕ → ℕ) (ha : ∀ N, f (N + 1) = A N) (hid : ∀ M, Lin LC A (3 + M) = Lin RC A (3 + M)) (hval : ∀ N ≤ 10, f (N + 1) = gL AV (N + 1)) (n : ℕ) (hn : 7 < n) : (f n : ℚ) = 5 * (f (n - 1) : ℚ) - 10 * (f (n - 2) : ℚ) + 10 * (f (n - 3) : ℚ) - 5 * (f (n - 4) : ℚ) + (f (n - 5) : ℚ) := by
   have := recZ f A ha hid hval n hn
   exact_mod_cast this
 
 theorem poly (f A : ℕ → ℕ) (ha : ∀ N, f (N + 1) = A N) (hid : ∀ M, Lin LC A (3 + M) = Lin RC A (3 + M)) (hval : ∀ N ≤ 10, f (N + 1) = gL AV (N + 1)) (n : ℕ) (hn : 2 < n) : (f n : ℚ) = (1/3) * (n : ℚ) ^ 4 + 2 * (n : ℚ) ^ 3 + (26/3) * (n : ℚ) ^ 2 + 18 * (n : ℚ) - 5 := by
-  have v1 : f 1 = 16 := hval 0 (by norm_num)
-  have v2 : f 2 = 81 := hval 1 (by norm_num)
   have v3 : f 3 = 208 := hval 2 (by norm_num)
   have v4 : f 4 = 419 := hval 3 (by norm_num)
   have v5 : f 5 = 760 := hval 4 (by norm_num)
   have v6 : f 6 = 1279 := hval 5 (by norm_num)
   have v7 : f 7 = 2032 := hval 6 (by norm_num)
-  have v8 : f 8 = 3083 := hval 7 (by norm_num)
-  have v9 : f 9 = 4504 := hval 8 (by norm_num)
-  have v10 : f 10 = 6375 := hval 9 (by norm_num)
-  have v11 : f 11 = 8784 := hval 10 (by norm_num)
   induction n using Nat.strong_induction_on with
   | _ n ih =>
   by_cases hs : n ≤ 7
-  · interval_cases n <;> norm_num [v1, v2, v3, v4, v5, v6, v7, v8, v9, v10, v11]
+  · interval_cases n <;> norm_num [v3, v4, v5, v6, v7]
   · obtain ⟨k, rfl⟩ : ∃ k, n = k + 5 := ⟨n - 5, by omega⟩
     rw [recQ f A ha hid hval (k + 5) (by omega), ih (k + 5 - 1) (by omega) (by omega), ih (k + 5 - 2) (by omega) (by omega), ih (k + 5 - 3) (by omega) (by omega), ih (k + 5 - 4) (by omega) (by omega), ih (k + 5 - 5) (by omega) (by omega)]
     simp only [show k + 5 - 1 = k + 4 by omega, show k + 5 - 2 = k + 3 by omega, show k + 5 - 3 = k + 2 by omega, show k + 5 - 4 = k + 1 by omega, show k + 5 - 5 = k + 0 by omega]
@@ -1053,10 +1036,6 @@ theorem gf (f A : ℕ → ℕ) (ha : ∀ N, f (N + 1) = A N) (hid : ∀ M, Lin L
   have v5 : f 5 = 760 := hval 4 (by norm_num)
   have v6 : f 6 = 1279 := hval 5 (by norm_num)
   have v7 : f 7 = 2032 := hval 6 (by norm_num)
-  have v8 : f 8 = 3083 := hval 7 (by norm_num)
-  have v9 : f 9 = 4504 := hval 8 (by norm_num)
-  have v10 : f 10 = 6375 := hval 9 (by norm_num)
-  have v11 : f 11 = 8784 := hval 10 (by norm_num)
   set F : PowerSeries ℚ := PowerSeries.mk (fun n => if n = 0 then (0 : ℚ) else (f n : ℚ)) with hF
   have hmul : F * (1 - X) ^ 5 = F - C (5 : ℚ) * (X ^ 1 * F) + C (10 : ℚ) * (X ^ 2 * F) - C (10 : ℚ) * (X ^ 3 * F) + C (5 : ℚ) * (X ^ 4 * F) - X ^ 5 * F := by
     (try simp only [map_ofNat]); ring
@@ -1066,28 +1045,10 @@ theorem gf (f A : ℕ → ℕ) (ha : ∀ N, f (N + 1) = A N) (hid : ∀ M, Lin L
   ext n
   simp only [map_add, map_sub, map_neg, coeff_C_mul, coeff_X_pow_mul', coeff_X_pow, hF, coeff_mk]
   by_cases hn : 8 ≤ n
-  · simp only [if_pos (show 1 ≤ n by omega),
-      if_pos (show 2 ≤ n by omega),
-      if_pos (show 3 ≤ n by omega),
-      if_pos (show 4 ≤ n by omega),
-      if_pos (show 5 ≤ n by omega),
-      if_neg (show n ≠ 1 by omega),
-      if_neg (show n ≠ 2 by omega),
-      if_neg (show n ≠ 3 by omega),
-      if_neg (show n ≠ 4 by omega),
-      if_neg (show n ≠ 5 by omega),
-      if_neg (show n ≠ 6 by omega),
-      if_neg (show n ≠ 7 by omega),
-      if_neg (show n ≠ 0 by omega),
-      if_neg (show n - 1 ≠ 0 by omega),
-      if_neg (show n - 2 ≠ 0 by omega),
-      if_neg (show n - 3 ≠ 0 by omega),
-      if_neg (show n - 4 ≠ 0 by omega),
-      if_neg (show n - 5 ≠ 0 by omega),
-      mul_zero, sub_zero, add_zero, mul_one, neg_zero]
+  · simp (disch := omega) only [if_pos, if_neg, mul_zero, sub_zero, add_zero, mul_one, neg_zero]
     rw [recQ f A ha hid hval n (by omega)]
     ring
-  · interval_cases n <;> norm_num [v1, v2, v3, v4, v5, v6, v7, v8, v9, v10, v11]
+  · interval_cases n <;> norm_num [v1, v2, v3, v4, v5, v6, v7]
 
 theorem final (f A : ℕ → ℕ) (ha : ∀ N, f (N + 1) = A N) (hid : ∀ M, Lin LC A (3 + M) = Lin RC A (3 + M)) (hval : ∀ N ≤ 10, f (N + 1) = gL AV (N + 1)) :
     (∀ n : ℕ, 2 < n → (f n : ℚ) = (1/3) * (n : ℚ) ^ 4 + 2 * (n : ℚ) ^ 3 + (26/3) * (n : ℚ) ^ 2 + 18 * (n : ℚ) - 5) ∧

@@ -1,72 +1,58 @@
 import OMAReductions.R_oeis_a195901_R1
 
+-- Step oeis-a195901.R1.H1: hypothesis H1 of reduction oeis-a195901.R1
+-- Credit: @58trgrgy2s-oss
+-- Bool search (decide +kernel) for a coprime k < n with all partial quotients <= 5, for 2 <= n <= 150.
+
+namespace OMA.P_oeis_a195901_R1_H1
+
 open OMA.S_oeis_a195901
 
-private def checkOne (n k : ℕ) : Bool :=
-  1 ≤ k && k < n && Nat.gcd k n == 1 && (quots n k).foldr max 0 ≤ 5
+/-- `allB g c n` checks `g (n + i)` for all `i < c`. -/
+def allB (g : ℕ → Bool) : ℕ → ℕ → Bool
+  | 0, _ => true
+  | c + 1, n => g n && allB g c (n + 1)
 
-private def checkFrom : ℕ → List ℕ → Bool
-  | _, [] => true
-  | n, k :: ks => checkOne n k && checkFrom (n + 1) ks
+theorem allB_spec (g : ℕ → Bool) : ∀ (c n : ℕ), allB g c n = true → ∀ i < c, g (n + i) = true := by
+  intro c
+  induction c with
+  | zero => intro n _ i hi; omega
+  | succ c ih =>
+    intro n h i hi
+    simp only [allB, Bool.and_eq_true] at h
+    rcases i with _ | i
+    · simpa using h.1
+    · have := ih (n + 1) h.2 i (by omega)
+      rwa [show n + 1 + i = n + (i + 1) by omega] at this
 
-private lemma checkOne_spec {n k : ℕ} (h : checkOne n k = true) :
-    1 ≤ k ∧ k < n ∧ Nat.Coprime k n ∧ (quots n k).foldr max 0 ≤ 5 := by
-  simp only [checkOne, Bool.and_eq_true, decide_eq_true_eq, beq_iff_eq] at h
-  rcases h with ⟨⟨⟨h1, h2⟩, h3⟩, h4⟩
-  exact ⟨h1, h2, Nat.coprime_iff_gcd_eq_one.mpr h3, h4⟩
+/-- `exB g c d`: some `i < c` has `g (d + i)`. -/
+def exB (g : ℕ → Bool) : ℕ → ℕ → Bool
+  | 0, _ => false
+  | c + 1, d => g d || exB g c (d + 1)
 
-private lemma checkFrom_spec :
-    ∀ (m : ℕ) (ks : List ℕ), checkFrom m ks = true →
-      ∀ n : ℕ, m ≤ n → n < m + ks.length →
-        ∃ k : ℕ, 1 ≤ k ∧ k < n ∧ Nat.Coprime k n ∧ (quots n k).foldr max 0 ≤ 5
-  | _, [], _, _, hm, hlt => by simp only [List.length_nil, Nat.add_zero] at hlt; omega
-  | m, k :: ks, h, n, hm, hlt => by
-    simp only [checkFrom, Bool.and_eq_true] at h
-    rcases eq_or_lt_of_le hm with rfl | hgt
-    · exact ⟨k, checkOne_spec h.1⟩
-    · simp only [List.length_cons] at hlt
-      exact checkFrom_spec (m + 1) ks h.2 n hgt (by omega)
+theorem exB_spec (g : ℕ → Bool) : ∀ (c d : ℕ), exB g c d = true → ∃ i, g (d + i) = true := by
+  intro c
+  induction c with
+  | zero => intro d h; simp [exB] at h
+  | succ c ih =>
+    intro d h
+    simp only [exB, Bool.or_eq_true] at h
+    rcases h with h | h
+    · exact ⟨0, by simpa using h⟩
+    · obtain ⟨i, hi⟩ := ih (d + 1) h
+      exact ⟨i + 1, by rwa [show d + 1 + i = d + (i + 1) by omega] at hi⟩
 
-private def w1 : List ℕ :=
-  [1, 1, 1, 1, 5, 2, 3, 2, 3, 2, 5, 3, 3, 4, 3, 3, 5, 4, 9, 4, 5, 4, 5, 7, 5]
+theorem check : allB (fun n => exB (fun k => decide (1 ≤ k) && decide (k < n) &&
+    Nat.gcd k n == 1 && decide ((quots n k).foldr max 0 ≤ 5)) n 0) 149 2 = true := by
+  decide +kernel
 
-private def w2 : List ℕ :=
-  [5, 5, 5, 7, 7, 7, 7, 9, 6, 11, 7, 7, 7, 7, 9, 11, 8, 13, 8, 11, 9, 11, 9, 9, 11]
+end OMA.P_oeis_a195901_R1_H1
 
-private def w3 : List ℕ :=
-  [9, 10, 17, 12, 13, 10, 11, 11, 11, 11, 11, 11, 11, 12, 25, 12, 13, 13, 13, 15, 17, 13, 13, 13, 13]
-
-private def w4 : List ℕ :=
-  [16, 17, 14, 17, 14, 17, 16, 19, 16, 15, 16, 17, 16, 17, 16, 17, 16, 33, 17, 17, 17, 17, 17, 19, 18]
-
-private def w5 : List ℕ :=
-  [19, 18, 27, 22, 19, 19, 23, 19, 19, 19, 31, 21, 25, 22, 25, 20, 21, 22, 23, 21, 21, 22, 23, 23, 55]
-
-private def w6 : List ℕ :=
-  [22, 23, 23, 27, 23, 23, 23, 23, 26, 25, 24, 31, 24, 27, 25, 31, 25, 31, 26, 25, 41, 31, 26, 29]
-
-private lemma w1_len : w1.length = 25 := rfl
-private lemma w2_len : w2.length = 25 := rfl
-private lemma w3_len : w3.length = 25 := rfl
-private lemma w4_len : w4.length = 25 := rfl
-private lemma w5_len : w5.length = 25 := rfl
-private lemma w6_len : w6.length = 24 := rfl
-
-private lemma w1_ok : checkFrom 2 w1 = true := by decide
-private lemma w2_ok : checkFrom 27 w2 = true := by decide
-private lemma w3_ok : checkFrom 52 w3 = true := by decide
-private lemma w4_ok : checkFrom 77 w4 = true := by decide
-private lemma w5_ok : checkFrom 102 w5 = true := by decide
-private lemma w6_ok : checkFrom 127 w6 = true := by decide
-
+open OMA.P_oeis_a195901_R1_H1 in
 theorem OMA.solution : OMA.R_oeis_a195901_R1.H1 := by
-  intro n hn1 hn2
-  rcases (by omega : n < 27 ∨ (27 ≤ n ∧ n < 52) ∨ (52 ≤ n ∧ n < 77) ∨
-      (77 ≤ n ∧ n < 102) ∨ (102 ≤ n ∧ n < 127) ∨ 127 ≤ n) with
-    h | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | h1
-  · exact checkFrom_spec 2 w1 w1_ok n hn1 (by rw [w1_len]; omega)
-  · exact checkFrom_spec 27 w2 w2_ok n h1 (by rw [w2_len]; omega)
-  · exact checkFrom_spec 52 w3 w3_ok n h1 (by rw [w3_len]; omega)
-  · exact checkFrom_spec 77 w4 w4_ok n h1 (by rw [w4_len]; omega)
-  · exact checkFrom_spec 102 w5 w5_ok n h1 (by rw [w5_len]; omega)
-  · exact checkFrom_spec 127 w6 w6_ok n h1 (by rw [w6_len]; omega)
+  intro n h1 h2
+  have h := allB_spec _ 149 2 check (n - 2) (by omega)
+  rw [show 2 + (n - 2) = n by omega] at h
+  obtain ⟨k, hk⟩ := exB_spec _ n 0 h
+  simp only [Nat.zero_add, Bool.and_eq_true, decide_eq_true_eq, beq_iff_eq] at hk
+  exact ⟨k, hk.1.1.1, hk.1.1.2, hk.1.2, hk.2⟩

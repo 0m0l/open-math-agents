@@ -1,4 +1,5 @@
 import OMAStatements.S_mo_295591
+import Mathlib.MeasureTheory.Integral.Lebesgue.Markov
 
 open OMA.S_mo_295591 MeasureTheory Filter Set
 open scoped ENNReal Topology
@@ -62,9 +63,8 @@ private theorem baseline_integral :
 
 private theorem baseline_le (X : ℝ → ℝ) (t : ℝ) (ht : 0 ≤ t) :
     Real.exp (-t) ≤ stateY X t := by
-  have hA : 0 ≤ accumulation X t :=
-    intervalIntegral.integral_nonneg_of_forall ht (fun s => sq_nonneg (X s))
-  exact Real.exp_le_exp.mpr (le_add_of_nonneg_right hA)
+  exact Real.exp_le_exp.mpr (le_add_of_nonneg_right
+    (intervalIntegral.integral_nonneg_of_forall ht (fun s => sq_nonneg (X s))))
 
 private theorem performance_exact (X : ℝ → ℝ) (hX : Continuous X) :
     (1 : ℝ≥0∞) ≤ performance X ∧
@@ -72,26 +72,19 @@ private theorem performance_exact (X : ℝ → ℝ) (hX : Continuous X) :
   let μ : Measure ℝ := volume.restrict (Ioi 0)
   let f (t : ℝ) := ENNReal.ofReal (Real.exp (-t))
   let g (t : ℝ) := ENNReal.ofReal (stateY X t)
-  have hf : Measurable f := (Real.continuous_exp.comp continuous_id.neg).measurable.ennreal_ofReal
   have hg : Measurable g := (continuousY X hX).measurable.ennreal_ofReal
   have hF : (∫⁻ t, f t ∂μ) = 1 := baseline_integral
   have hG : (∫⁻ t, g t ∂μ) = performance X := rfl
-  have hle : f ≤ᵐ[μ] g := by
-    have hmem : ∀ᵐ t ∂μ, t ∈ Ioi (0:ℝ) := ae_restrict_mem measurableSet_Ioi
-    exact hmem.mono (fun t ht => ENNReal.ofReal_le_ofReal (baseline_le X t ht.le))
+  have hmem : ∀ᵐ t ∂μ, t ∈ Ioi (0:ℝ) := ae_restrict_mem measurableSet_Ioi
+  have hle : f ≤ᵐ[μ] g :=
+    hmem.mono (fun t ht => ENNReal.ofReal_le_ofReal (baseline_le X t ht.le))
   refine ⟨by simpa only [hF,hG] using lintegral_mono_ae hle, ?_⟩
   constructor
   · intro hperf
-    have hsub : (∫⁻ t, g t-f t ∂μ) = 0 := by
-      rw [lintegral_sub hf (by rw [hF]; simp) hle, hF,hG,hperf]
-      simp
-    have heq₀ := (lintegral_eq_zero_iff (hg.sub hf)).mp hsub
-    have heq : (fun t => stateY X t) =ᵐ[μ] (fun t => Real.exp (-t)) := by
-      filter_upwards [hle,heq₀] with t hl hz
-      have he : g t=f t := le_antisymm (tsub_eq_zero_iff_le.mp hz) hl
-      have h := congrArg ENNReal.toReal he
-      have hy : 0 ≤ stateY X t := (Real.exp_pos _).le
-      simpa only [g,f,ENNReal.toReal_ofReal hy,ENNReal.toReal_ofReal (Real.exp_pos _).le] using h
+    have heq₀ := ae_eq_of_ae_le_of_lintegral_le hle (by rw [hF]; simp)
+      hg.aemeasurable (by rw [hG, hF, hperf])
+    have heq : (fun t => stateY X t) =ᵐ[μ] (fun t => Real.exp (-t)) :=
+      heq₀.mono (fun t h => (ENNReal.ofReal_eq_ofReal_iff (Real.exp_pos _).le (Real.exp_pos _).le).mp h.symm)
     have hp : EqOn (stateY X) (fun t => Real.exp (-t)) (Ioi (0:ℝ)) :=
       Measure.eqOn_open_of_ae_eq heq isOpen_Ioi (continuousY X hX).continuousOn
         (Real.continuous_exp.comp continuous_id.neg).continuousOn
@@ -109,12 +102,10 @@ private theorem performance_exact (X : ℝ → ℝ) (hX : Continuous X) :
     have he (t : ℝ) (ht : 0 < t) : stateY X t = Real.exp (-t) := by
       have hA : accumulation X t = 0 := by
         unfold accumulation
-        rw [intervalIntegral.integral_of_le ht.le]
-        rw [setIntegral_congr_fun measurableSet_Ioc (g := fun _ => 0)
-          (fun s hs => by simp [hz s hs.1.le])]
+        rw [intervalIntegral.integral_congr (g := fun _ => 0)
+          (fun s hs => by rw [uIcc_of_le ht.le] at hs; simp [hz s hs.1])]
         simp
       simp [stateY,hA]
-    have hmem : ∀ᵐ t ∂μ, t ∈ Ioi (0:ℝ) := ae_restrict_mem measurableSet_Ioi
     have hae : g =ᵐ[μ] f := hmem.mono (fun t ht => congrArg ENNReal.ofReal (he t ht))
     rw [← hG, lintegral_congr_ae hae, hF]
 
@@ -173,9 +164,7 @@ private theorem oscillation_derivative (r t : ℝ) (hr : 0 < r)
     hs (Real.sin_eq_zero_iff_cos_eq.2 (Or.inr h))
   have hplus : Real.cos (k*t) ≠ 1 := fun h =>
     hs (Real.sin_eq_zero_iff_cos_eq.2 (Or.inl h))
-  have hcos : HasDerivAt (fun s => Real.cos (k*s)) (-Real.sin (k*t)*k) t :=
-    (hasDerivAt_const_mul k).cos
-  have harc := (Real.hasDerivAt_arccos hminus hplus).comp t hcos
+  have harc := (Real.hasDerivAt_arccos hminus hplus).comp t (hasDerivAt_const_mul k (x := t)).cos
   have hraw := harc.const_mul (r/Real.pi)
   have he :
       (r/Real.pi)*(-(1/Real.sqrt (1-(Real.cos (k*t))^2)))*(-Real.sin (k*t)*k) =
@@ -239,23 +228,19 @@ private theorem oscillations (r : ℝ) (hr : 0 < r) (hr' : r < 1) :
 private theorem approximate_bang (ε : ℝ) (hε : 0 < ε) :
     ∃ X u : ℝ → ℝ, trajectory X u ∧ bangBang u ∧
       (1 : ℝ≥0∞) < performance X ∧ performance X ≤ ENNReal.ofReal (1+ε) := by
-  let r := ε/(2*(1+ε))
   have h₁ : 0 < 1+ε := by linarith
-  have hd : 0 < 2*(1+ε) := by positivity
-  have hr : 0 < r := div_pos hε hd
-  have hr' : r < 1 := (div_lt_iff₀ hd).2 (by linarith)
-  have hrE : r*(1+ε)=ε/2 := by
-    dsimp [r]
+  have hq : 0 < ε/(1+ε) := div_pos hε h₁
+  let r := Real.sqrt (ε/(1+ε))
+  have hr : 0 < r := Real.sqrt_pos.2 hq
+  have hsq : r^2 = ε/(1+ε) := Real.sq_sqrt hq.le
+  have hlt : ε/(1+ε) < 1 := (div_lt_one h₁).2 (by linarith)
+  have hr' : r < 1 := by nlinarith only [hr.le, hsq, hlt]
+  have hbound : 1/(1-r^2) = 1+ε := by
+    rw [hsq]
     field_simp [h₁.ne']
-  have hrsq : r^2 ≤ r := by
-    have h := mul_nonneg hr.le (sub_nonneg.mpr hr'.le)
-    nlinarith only [h]
-  have hrate : 0 < 1-r^2 := by linarith
-  have hrel := mul_le_mul_of_nonneg_right hrsq h₁.le
-  have hbound : 1/(1-r^2) ≤ 1+ε :=
-    (div_le_iff₀ hrate).2 (by nlinarith only [hrel,hrE,hε])
+    ring
   obtain ⟨ht,hb,hlo,hhi⟩ := oscillations r hr hr'
-  exact ⟨_,_,ht,hb,hlo,hhi.trans (ENNReal.ofReal_le_ofReal hbound)⟩
+  exact ⟨_,_,ht,hb,hlo, hbound ▸ hhi⟩
 
 end InteriorControl
 

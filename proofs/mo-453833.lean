@@ -1,65 +1,47 @@
 import OMAStatements.S_mo_453833
 
-open MeasureTheory Set
+open OMA.S_mo_453833 MeasureTheory Set
+
+private theorem observe_eq (l : ℝ → ℝ) (hl : Measurable l) :
+    observations l = (inferInstance : MeasurableSpace ℝ) := by
+  have hp : Measurable (fun ω => (fieldAt (l ω) ω, fieldAt 0 ω)) := by unfold fieldAt; fun_prop
+  refine le_antisymm hp.comap_le ?_
+  have hp' : @Measurable _ _ (observations l) _ (fun ω => (fieldAt (l ω) ω, fieldAt 0 ω)) :=
+    Measurable.of_comap_le le_rfl
+  have hi : @Measurable _ _ (observations l) _ (id : ℝ → ℝ) := by
+    change @Measurable ℝ ℝ (observations l) Real.measurableSpace (fun x : ℝ => x)
+    exact (show @Measurable ℝ ℝ (observations l) Real.measurableSpace (fun x : ℝ => x) by
+      simpa only [Function.comp_apply, Function.comp_def, fieldAt, add_zero] using measurable_snd.comp hp')
+  simpa using hi.comap_le
 
 theorem OMA.solution : type_of% @OMA.S_mo_453833.main := by
+  classical
   dsimp only
   let μ : Measure ℝ := volume.restrict (Icc (0 : ℝ) 1)
-  let X : ℝ → ℝ := OMA.S_mo_453833.fieldAt 0
-  have : IsFiniteMeasure μ := by
-    refine ⟨?_⟩
-    simp [μ, Real.volume_Icc]
-  have hX_eq : ∀ ω : ℝ, X ω = ω := fun ω => add_zero ω
-  have hX_meas : Measurable X := by
-    have : X = id := funext hX_eq
-    rw [this]
-    exact measurable_id
-  have hEv_sm : StronglyMeasurable OMA.S_mo_453833.eventIndicator :=
-    (stronglyMeasurable_const : StronglyMeasurable (fun _ : ℝ => (1 : ℝ))).indicator
-      measurableSet_Ioo
-  have hEv_int : Integrable OMA.S_mo_453833.eventIndicator μ :=
-    (integrable_const (1 : ℝ)).indicator measurableSet_Ioo
-  have hobs : ∀ loc : ℝ → ℝ, Measurable loc →
-      OMA.S_mo_453833.observations loc = (inferInstance : MeasurableSpace ℝ) := by
-    intro loc hloc
-    apply le_antisymm
-    · exact ((measurable_id.add hloc).prodMk (measurable_id.add measurable_const)).comap_le
-    · intro s hs
-      refine ⟨Set.univ ×ˢ s, MeasurableSet.univ.prod hs, ?_⟩
-      ext ω
-      simp [OMA.S_mo_453833.fieldAt]
-  have hcond : ∀ loc : ℝ → ℝ, Measurable loc →
-      μ[OMA.S_mo_453833.eventIndicator | OMA.S_mo_453833.observations loc] =
-        OMA.S_mo_453833.eventIndicator := by
-    intro loc hloc
-    rw [hobs loc hloc]
-    exact condExp_of_stronglyMeasurable le_rfl hEv_sm hEv_int
-  refine ⟨fun ω => continuous_const.add continuous_id, hX_meas, ?_⟩
-  let p : ℝ → ℝ → ℝ := fun y ω => if y = ω then 2 else OMA.S_mo_453833.eventIndicator ω
+  have : IsFiniteMeasure μ := by dsimp [μ]; infer_instance
+  have hμ : μ ≠ 0 := by
+    intro he
+    have hm := congrArg (fun m : Measure ℝ => m Set.univ) he
+    simp [μ] at hm
+  have hm : Measurable eventIndicator := measurable_const.indicator measurableSet_Ioo
+  have hint : Integrable eventIndicator μ := (integrable_const _).indicator measurableSet_Ioo
+  have cond (l : ℝ → ℝ) (hl : Measurable l) : μ[eventIndicator | observations l] = eventIndicator := by
+    rw [observe_eq l hl]
+    exact condExp_of_stronglyMeasurable le_rfl hm.stronglyMeasurable hint
+  refine ⟨fun ω => by unfold fieldAt; fun_prop, by unfold fieldAt; fun_prop, ?_⟩
+  let p (y ω : ℝ) := if ω = y then eventIndicator ω + 1 else eventIndicator ω
   refine ⟨p, ?_, ?_, ?_⟩
-  · have hdiag : MeasurableSet {q : ℝ × ℝ | q.1 = q.2} :=
-      (isClosed_eq continuous_fst continuous_snd).measurableSet
-    have hev : Measurable (fun q : ℝ × ℝ => OMA.S_mo_453833.eventIndicator q.2) :=
-      (measurable_const.indicator measurableSet_Ioo).comp measurable_snd
-    exact Measurable.ite hdiag measurable_const hev
+  · change Measurable (fun z : ℝ × ℝ => if z.2 = z.1 then eventIndicator z.2 + 1 else eventIndicator z.2)
+    exact Measurable.ite (measurableSet_eq_fun measurable_snd measurable_fst)
+      ((hm.comp measurable_snd).add measurable_const) (hm.comp measurable_snd)
   · intro y
-    rw [hcond (fun _ => y) measurable_const]
-    have hne : ∀ᵐ ω ∂μ, ω ≠ y := by
-      rw [ae_iff]
-      have hset : {ω : ℝ | ¬ ω ≠ y} = {y} := by ext ω; simp
-      rw [hset, Measure.restrict_apply (measurableSet_singleton y)]
-      exact measure_mono_null Set.inter_subset_left Real.volume_singleton
-    filter_upwards [hne] with ω hω
-    simp [p, Ne.symm hω]
-  · intro h
-    rw [hcond X hX_meas] at h
-    rw [Filter.EventuallyEq, ae_iff] at h
-    have huniv : {ω : ℝ | ¬ p (X ω) ω = OMA.S_mo_453833.eventIndicator ω} = Set.univ := by
-      ext ω
-      simp only [Set.mem_ofPred_eq, Set.mem_univ, iff_true, p, hX_eq ω, ↓reduceIte]
-      unfold OMA.S_mo_453833.eventIndicator
-      by_cases hmem : ω ∈ Ioo (0 : ℝ) (1 / 2)
-      · rw [Set.indicator_of_mem hmem]; norm_num
-      · rw [Set.indicator_of_notMem hmem]; norm_num
-    rw [huniv] at h
-    simp [Real.volume_Icc] at h
+    change p y =ᵐ[μ] μ[eventIndicator | observations (fun _ => y)]
+    rw [cond _ measurable_const]
+    filter_upwards [μ.ae_ne y] with ω hω
+    simp [p,hω]
+  · change ¬ (fun ω => p (fieldAt 0 ω) ω) =ᵐ[μ] μ[eventIndicator | observations (fieldAt 0)]
+    rw [cond _ (by unfold fieldAt; fun_prop)]
+    intro h
+    have hf : ∀ᵐ ω ∂μ, False := h.mono (by intro ω he; simp [p,fieldAt] at he)
+    exact hμ (by simpa using hf)
+

@@ -61,28 +61,6 @@ theorem exists_first_root :
     have hxpos : 0 < x := by linarith [pi_pos]
     linarith [mul_lt_mul_of_pos_right hs hxpos]
 
-/-- A simple certified numerical lower bound on the scalar root. -/
-theorem two_lt_first_root {x : ℝ} (hlo : π / 2 ≤ x) (hhi : x ≤ π)
-    (hroot : sin x + x * cos x = 0) : 2 < x := by
-  let z : ℝ := 2 - π / 2
-  have hz : 0 ≤ z := by dsimp [z]; linarith [pi_lt_four]
-  have hz' : z ≤ 43 / 100 := by dsimp [z]; linarith [pi_gt_d2]
-  have hsq := mul_self_le_mul_self hz hz'
-  have hpos : 0 < sin (2 : ℝ) + 2 * cos 2 := by
-    have h2 : z + π / 2 = 2 := by dsimp [z]; ring
-    have hs := sin_add_pi_div_two z
-    have hc := cos_add_pi_div_two z
-    rw [h2] at hs hc
-    rw [hs, hc]
-    nlinarith [Real.one_sub_sq_div_two_le_cos (x := z), Real.sin_le hz]
-  by_contra! hx
-  have h := rootEquation_strictAntiOn.antitoneOn
-    (show x ∈ Icc (π / 2) π from ⟨hlo, hhi⟩)
-    (show (2 : ℝ) ∈ Icc (π / 2) π from
-      ⟨by linarith [pi_lt_four], by linarith [pi_gt_three]⟩) hx
-  change sin 2 + 2 * cos 2 ≤ sin x + x * cos x at h
-  linarith
-
 end StiefelRadius
 
 namespace StiefelVertical
@@ -487,140 +465,12 @@ namespace StiefelSupport
 
 variable {ι β κ : Type*}
 
-/-- The alternating tensor as a skew matrix. Transpose is bilinear, not Hermitian. -/
-def wedge (u v : ι → ℂ) : Matrix ι ι ℂ := Matrix.vecMulVec u v - Matrix.vecMulVec v u
-
-theorem wedge_transpose (u v : ι → ℂ) : (wedge u v).transpose = -wedge u v := by
-  ext i j
-  simp [wedge, Matrix.vecMulVec, mul_comm]
-
-/-- `ad A` on the alternating square is the sum of the two actions on its factors. -/
-theorem commutator_wedge [Fintype ι] (A : Matrix ι ι ℂ) (hA : A.transpose = -A)
-    (u v : ι → ℂ) : A * wedge u v - wedge u v * A = wedge (A *ᵥ u) v + wedge u (A *ᵥ v) := by
-  have hrow (x : ι → ℂ) : x ᵥ* A = -(A *ᵥ x) := by
-    rw [← Matrix.mulVec_transpose, hA, Matrix.neg_mulVec]
-  simp only [wedge, mul_sub, sub_mul, Matrix.mul_vecMulVec, Matrix.vecMulVec_mul,
-    hrow, Matrix.vecMulVec_neg]
-  abel
-
-theorem commutator_wedge_eigenvectors [Fintype ι] (A : Matrix ι ι ℂ) (hA : A.transpose = -A)
-    (u v : ι → ℂ) (a b : ℂ) (hu : A *ᵥ u = a • u) (hv : A *ᵥ v = b • v) :
-    A * wedge u v - wedge u v * A = (a + b) • wedge u v := by
-  rw [commutator_wedge A hA, hu, hv]
-  simp only [wedge, Matrix.smul_vecMulVec, Matrix.vecMulVec_smul, smul_sub, add_smul]
-  abel
-
-/-- An eigenbasis of a real skew matrix has two directions per rotation plane,
-with opposite signed frequencies, and any number of independent zero axes. -/
-abbrev Direction (β κ : Type*) := (β × Bool) ⊕ κ
-
-def signedFrequency (freq : β → ℝ) : Direction β κ → ℝ
-  | .inl (j, true) => freq j
-  | .inl (j, false) => -freq j
-  | .inr _ => 0
-
 private theorem pair_energy [Fintype β] (freq : β → ℝ) (h : ∑ i, freq i ^ 2 = 1)
     {i j : β} (hne : i ≠ j) : freq i ^ 2 + freq j ^ 2 ≤ 1 := by
   classical
   have hle := Finset.sum_le_sum_of_subset_of_nonneg (s := {i,j}) (t := Finset.univ)
     (f := fun a => freq a ^ 2) (Finset.subset_univ _) (fun a _ _ => sq_nonneg (freq a))
   simpa [hne, h] using hle
-
-private theorem single_energy [Fintype β] (freq : β → ℝ) (h : ∑ i, freq i ^ 2 = 1)
-    (i : β) : freq i ^ 2 ≤ 1 := by
-  simpa [h] using Finset.single_le_sum (s := Finset.univ) (f := fun a => freq a ^ 2)
-    (fun a _ => sq_nonneg (freq a)) (Finset.mem_univ i)
-
-/-- Distinct complex directions from one plane cancel; those from different
-planes consume the sum of two different terms in the unit energy budget. -/
-theorem distinct_frequency_sum_sq_le_two [Fintype β] (freq : β → ℝ)
-    (h : ∑ i, freq i ^ 2 = 1) (i j : Direction β κ) (hne : i ≠ j) :
-    (signedFrequency freq i + signedFrequency freq j) ^ 2 ≤ 2 := by
-  rcases i with ⟨i, si⟩ | i <;> rcases j with ⟨j, sj⟩ | j
-  · by_cases hij : i = j
-    · subst j
-      cases si <;> cases sj <;> simp_all [signedFrequency]
-    · have hpair := pair_energy freq h hij
-      cases si <;> cases sj <;> simp only [signedFrequency] <;>
-        nlinarith [sq_nonneg (freq i + freq j), sq_nonneg (freq i - freq j)]
-  · have hi := single_energy freq h i
-    cases si <;> simp only [signedFrequency] <;> nlinarith
-  · have hj := single_energy freq h j
-    cases sj <;> simp only [signedFrequency] <;> nlinarith
-  · norm_num [signedFrequency]
-
-theorem distinct_frequency_sum_abs_le_sqrt_two [Fintype β] (freq : β → ℝ)
-    (h : ∑ i, freq i ^ 2 = 1) (i j : Direction β κ) (hne : i ≠ j) :
-    |signedFrequency freq i + signedFrequency freq j| ≤ Real.sqrt 2 := by
-  exact (Real.le_sqrt (abs_nonneg _) (by norm_num)).2
-    (by simpa [sq_abs] using distinct_frequency_sum_sq_le_two freq h i j hne)
-
-/-- In arbitrary complex eigen-coordinates for `A`, every eigenvalue of its
-commutator action on skew matrices is the sum of two *distinct* coordinate
-eigenvalues. This direction also covers eigenvectors that are not simple wedges. -/
-theorem commutator_eigenvalue_is_pair {ν : Type*} [Fintype ι] [Fintype ν]
-    [DecidableEq ι] [DecidableEq ν] (A W : Matrix ι ι ℂ)
-    (hA : A.transpose = -A) (hW : W.transpose = -W) (hW0 : W ≠ 0)
-    (Q : Matrix ν ι ℂ) (P : Matrix ι ν ℂ) (hPQ : P * Q = 1)
-    (e : ν → ℂ) (hQ : Q * A = Matrix.diagonal e * Q)
-    (μ : ℂ) (heigen : A * W - W * A = μ • W) :
-    ∃ i j : ν, i ≠ j ∧ μ = e i + e j := by
-  let X := Q * W * Q.transpose
-  have hQT : Q.transpose * P.transpose = 1 := by
-    rw [← Matrix.transpose_mul, hPQ, Matrix.transpose_one]
-  have hrecover : P * X * P.transpose = W := by
-    calc
-      _ = ((P * Q) * W) * (Q.transpose * P.transpose) := by simp [X, Matrix.mul_assoc]
-      _ = W := by rw [hPQ, hQT, one_mul, mul_one]
-  have hX0 : X ≠ 0 := by
-    intro hzero
-    exact hW0 (by simpa [hzero] using hrecover.symm)
-  have hX : X.transpose = -X := by simp [X, Matrix.transpose_mul, hW, Matrix.mul_assoc]
-  have hQt : Q.transpose * Matrix.diagonal e = -(A * Q.transpose) := by
-    simpa only [Matrix.transpose_mul, hA, Matrix.neg_mul, Matrix.diagonal_transpose] using
-      (congrArg Matrix.transpose hQ).symm
-  have hleft : Matrix.diagonal e * X = Q * (A * W) * Q.transpose := by
-    calc
-      _ = ((Matrix.diagonal e * Q) * W) * Q.transpose := by simp [X, Matrix.mul_assoc]
-      _ = _ := by rw [← hQ]; simp [Matrix.mul_assoc]
-  have hright : X * Matrix.diagonal e = -(Q * (W * A) * Q.transpose) := by
-    calc
-      _ = Q * (W * (Q.transpose * Matrix.diagonal e)) := by simp [X, Matrix.mul_assoc]
-      _ = _ := by rw [hQt]; simp [Matrix.mul_assoc]
-  have hdiag : Matrix.diagonal e * X + X * Matrix.diagonal e = μ • X := by
-    rw [hleft, hright, ← sub_eq_add_neg, ← Matrix.sub_mul, ← Matrix.mul_sub, heigen]
-    simp only [X, Matrix.mul_smul, Matrix.smul_mul]
-  obtain ⟨i, j, hij⟩ : ∃ i j, X i j ≠ 0 := by
-    by_contra! h
-    exact hX0 (by ext i j; exact h i j)
-  have hd : i ≠ j := by
-    rintro rfl
-    have hh := congrArg (fun M : Matrix ν ν ℂ => M i i) hX
-    change X i i = -X i i at hh
-    apply hij
-    linear_combination (1 / 2 : ℂ) * hh
-  refine ⟨i, j, hd, ?_⟩
-  have hh := congrArg (fun M : Matrix ν ν ℂ => M i j) hdiag
-  simp only [Matrix.add_apply, Matrix.diagonal_mul, Matrix.mul_diagonal,
-    Matrix.smul_apply, smul_eq_mul] at hh
-  have hprod : (μ - (e i + e j)) * X i j = 0 := by linear_combination -hh
-  exact sub_eq_zero.mp ((mul_eq_zero.mp hprod).resolve_right hij)
-
-/-- In signed rotation coordinates for a unit skew matrix, every frequency of
-its commutator action on the whole space of skew matrices is bounded by `√2`. -/
-theorem commutator_frequency_bound [Fintype ι] [Fintype β] [Fintype κ]
-    [DecidableEq ι] [DecidableEq β] [DecidableEq κ]
-    (A W : Matrix ι ι ℂ) (hA : A.transpose = -A) (hW : W.transpose = -W) (hW0 : W ≠ 0)
-    (freq : β → ℝ) (hunit : ∑ j, freq j ^ 2 = 1)
-    (Q : Matrix (Direction β κ) ι ℂ) (P : Matrix ι (Direction β κ) ℂ) (hPQ : P * Q = 1)
-    (hQ : Q * A = (Matrix.diagonal fun d => (signedFrequency freq d : ℂ) * Complex.I) * Q)
-    (μ : ℝ) (heigen : A * W - W * A = ((μ : ℂ) * Complex.I) • W) :
-    |μ| ≤ Real.sqrt 2 := by
-  obtain ⟨i, j, hij, heq⟩ := commutator_eigenvalue_is_pair A W hA hW hW0 Q P hPQ _ hQ _ heigen
-  have hm : μ = signedFrequency freq i + signedFrequency freq j := by
-    simpa using congrArg Complex.im heq
-  rw [hm]
-  exact distinct_frequency_sum_abs_le_sqrt_two freq hunit i j hij
 
 /-- Equality of the positive and negative half-energies, together with total
 energy two, bounds the sum of any distinct pair of real eigenvalues. -/
@@ -694,30 +544,6 @@ theorem diagonal_energy [Fintype ι] [DecidableEq ι]
     simpa [D, Matrix.diagonal_mul_diagonal, sq] using htrace
   exact_mod_cast h
 
-/-- Applying the Hermitian spectral theorem removes the need to supply a
-rotation decomposition. For a Hermitian *and* transpose-skew matrix, the
-eigenvalue multiset is invariant under negation, even with repeated roots. -/
-theorem hermitian_skew_commutator_support [Fintype ι] [DecidableEq ι]
-    (H W : Matrix ι ι ℂ) (hherm : H.IsHermitian) (hsk : H.transpose = -H)
-    (ht : (H * H).trace = 2) (hW : W.transpose = -W) (hW0 : W ≠ 0)
-    (μ : ℂ) (heigen : H * W - W * H = μ • W) :
-    μ.im = 0 ∧ |μ.re| ≤ Real.sqrt 2 := by
-  let P : Matrix ι ι ℂ := hherm.eigenvectorUnitary
-  let Q : Matrix ι ι ℂ := (star hherm.eigenvectorUnitary : unitary (Matrix ι ι ℂ))
-  let e := hherm.eigenvalues
-  let D := Matrix.diagonal fun k => (e k : ℂ)
-  have hPQ : P * Q = 1 := Unitary.coe_mul_star_self _
-  have hQP : Q * P = 1 := Unitary.coe_star_mul_self _
-  have hD : H = P * D * Q := hherm.spectral_theorem
-  have hQ : Q * H = D * Q := by rw [hD, ← Matrix.mul_assoc, ← Matrix.mul_assoc, hQP, one_mul]
-  obtain ⟨i, j, hij, hμ⟩ := commutator_eigenvalue_is_pair H W hsk hW hW0 Q P hPQ
-    (fun k => (e k : ℂ)) hQ μ heigen
-  rw [hμ]
-  refine ⟨by simp, ?_⟩
-  simp only [Complex.add_re, Complex.ofReal_re]
-  exact pair_bound_of_balanced_energy e (diagonal_balanced H P Q hsk hQP e hD)
-    (diagonal_energy H P Q hQP e hD ht) hij
-
 /-- Complexification is entrywise. -/
 def complexify (A : Matrix ι ι ℝ) : Matrix ι ι ℂ := A.map Complex.ofReal
 
@@ -776,28 +602,6 @@ theorem unit_skew_diagonalization [Fintype ι] [DecidableEq ι]
     have h := pair_bound_of_balanced_energy d (diagonal_balanced H P Q hsk hQP d hD)
       (diagonal_energy H P Q hQP d hD ht) hij
     simpa only [← neg_add, abs_neg] using h
-
-/-- The frequency bound from a real unit skew matrix alone. No diagonalizing
-basis, sign pairing, or prior bound on adjoint frequencies is an assumption. -/
-theorem real_skew_commutator_eigenvalue_support [Fintype ι] [DecidableEq ι]
-    (A : Matrix ι ι ℝ) (hA : A.transpose = -A) (hnorm : (∑ i, ∑ j, A i j ^ 2) / 2 = 1)
-    (W : Matrix ι ι ℂ) (hW : W.transpose = -W) (hW0 : W ≠ 0)
-    (μ : ℂ) (heigen : complexify A * W - W * complexify A = μ • W) :
-    μ.re = 0 ∧ |μ.im| ≤ Real.sqrt 2 := by
-  let H := Complex.I • complexify A
-  obtain ⟨hHerm, hsk, htrace⟩ := real_unit_twist A hA hnorm
-  have hcomm : H * W - W * H = (Complex.I * μ) • W := by
-    dsimp only [H]
-    rw [Matrix.smul_mul, Matrix.mul_smul, ← smul_sub, heigen, smul_smul]
-  simpa using hermitian_skew_commutator_support H W hHerm hsk htrace hW hW0 (Complex.I * μ) hcomm
-
-/-- The same estimate for a frequency parameter already written on the imaginary axis. -/
-theorem real_skew_commutator_frequency_bound [Fintype ι] [DecidableEq ι]
-    (A : Matrix ι ι ℝ) (hA : A.transpose = -A) (hnorm : (∑ i, ∑ j, A i j ^ 2) / 2 = 1)
-    (W : Matrix ι ι ℂ) (hW : W.transpose = -W) (hW0 : W ≠ 0)
-    (μ : ℝ) (heigen : complexify A * W - W * complexify A = ((μ : ℂ) * Complex.I) • W) :
-    |μ| ≤ Real.sqrt 2 := by
-  simpa using (real_skew_commutator_eigenvalue_support A hA hnorm W hW hW0 _ heigen).2
 
 end StiefelSupport
 
@@ -1109,9 +913,6 @@ variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 noncomputable def ofRealCLM : Matrix ι ι ℝ →L[ℝ] Matrix ι ι ℂ :=
   (Complex.ofRealAm.toLinearMap.mapMatrix).toContinuousLinearMap
 
-omit [DecidableEq ι] in
-theorem ofRealCLM_apply (A : Matrix ι ι ℝ) : ofRealCLM A = complexify A := rfl
-
 theorem complexify_exp (A : Matrix ι ι ℝ) : complexify (exp A) = exp (complexify A) := by
   let f : Matrix ι ι ℝ →+* Matrix ι ι ℂ := Complex.ofRealHom.mapMatrix
   have hf : Continuous f := ofRealCLM.continuous
@@ -1203,36 +1004,6 @@ theorem coordinate_measure (v w jv : ι → ℂ) (freq : ι → ℝ) (m : ι →
   · rw [normalized, hreal, zero_div]
   · rw [normalized, hmoment]
 
-/-- The coordinate of an operator diagonal on `b`, obtained by expanding the vector in `b`. -/
-theorem basis_diagonal_coordinate (b : OrthonormalBasis ι ℂ E) (J : E →ₗ[ℂ] E)
-    (e : ι → ℂ) (he : ∀ i, J (b i) = e i • b i) (v : E) (j : ι) :
-    b.repr (J v) j = e j * b.repr v j := by
-  rw [b.repr_apply_apply]
-  have hj : J v = ∑ i, (e i * b.repr v i) • b i := by
-    conv_lhs => rw [← b.sum_repr v, map_sum]
-    refine Finset.sum_congr rfl fun i _ => ?_
-    rw [map_smul, he, smul_smul, mul_comm]
-  rw [hj, b.orthonormal.inner_right_fintype]
-
-/-- Spectral weights of a nonzero vector. Only the real part of the orthogonality
-condition is needed. The imaginary part of the multiplier may be arbitrary. -/
-theorem orthonormal_spectral_measure (b : OrthonormalBasis ι ℂ E) (J : E →ₗ[ℂ] E)
-    (V W : E) (freq : ι → ℝ) (m : ι → ℂ) (hV : V ≠ 0)
-    (horth : (⟪V, W⟫_ℂ).re = 0)
-    (hJ : ∀ i, J (b i) = ((freq i : ℂ) * Complex.I) • b i)
-    (hW : ∀ i, b.repr W i = m i * b.repr V i) :
-    (∀ i, 0 ≤ weight (b.repr V) (‖V‖ ^ 2) i) ∧
-      (∑ i, weight (b.repr V) (‖V‖ ^ 2) i) = 1 ∧
-      (∑ i, weight (b.repr V) (‖V‖ ^ 2) i * (m i).re) = 0 ∧
-      (∑ i, weight (b.repr V) (‖V‖ ^ 2) i * freq i ^ 2) = ‖J V‖ ^ 2 / ‖V‖ ^ 2 := by
-  have parseval (X : E) : ∑ i, ‖b.repr X i‖ ^ 2 = ‖X‖ ^ 2 := by
-    simp only [b.repr_apply_apply, b.sum_sq_norm_inner_right]
-  have hoverlap : ∑ i, conj (b.repr V i) * b.repr W i = ⟪V, W⟫_ℂ := by
-    simpa only [b.repr_apply_apply, inner_conj_symm] using b.sum_inner_mul_inner V W
-  exact coordinate_measure (b.repr V) (b.repr W) (b.repr (J V)) freq m _ _
-    (sq_pos_of_pos (norm_pos_iff.mpr hV)) (parseval _) (parseval _)
-    (by rw [hoverlap, horth]) (basis_diagonal_coordinate b J _ hJ V) hW
-
 /-- The complex Frobenius pairing is conjugate-linear in its left variable. -/
 noncomputable def frobeniusInner (X Y : Matrix ι ι ℂ) : ℂ := (X.conjTranspose * Y).trace
 
@@ -1317,16 +1088,6 @@ theorem frobeniusInner_ofReal_re (A B : Matrix ι ι ℝ) :
       ∑ i, ∑ j, A i j * B i j := by
   simp [frobeniusInner_eq_sum, Complex.re_sum]
 
-theorem frobeniusSq_pos_of_ne_zero (A : Matrix ι ι ℂ) (hA : A ≠ 0) : 0 < frobeniusSq A := by
-  classical
-  obtain ⟨i,j,hij⟩ : ∃ i j, A i j ≠ 0 := by
-    by_contra! h
-    exact hA (by ext i j; exact h i j)
-  have hrow : 0 < ∑ k, ‖A i k‖ ^ 2 :=
-    Finset.sum_pos' (fun _ _ => sq_nonneg _) ⟨j, Finset.mem_univ _, sq_pos_of_pos (norm_pos_iff.mpr hij)⟩
-  exact Finset.sum_pos' (fun _ _ => Finset.sum_nonneg (fun _ _ => sq_nonneg _))
-    ⟨i, Finset.mem_univ _, hrow⟩
-
 /-- Alternating matrices remain alternating under congruence; in particular
 diagonal entries have zero weight, including when the matching frequencies are large. -/
 theorem congruence_skew_diag_zero (Q V : Matrix ι ι ℂ) (hV : V.transpose = -V) (i : ι) :
@@ -1380,12 +1141,6 @@ theorem complexify_sub (A B : Matrix ι ι ℝ) :
     complexify (A - B) = complexify A - complexify B := by
   ext i j
   simp [complexify]
-
-omit [Fintype ι] [DecidableEq ι] in
-theorem complexify_smul (r : ℝ) (A : Matrix ι ι ℝ) :
-    complexify (r • A) = r • complexify A := by
-  ext i j
-  simp [complexify, Complex.real_smul]
 
 omit [DecidableEq ι] in
 theorem complexify_frobeniusSq (A : Matrix ι ι ℝ) :
@@ -1943,26 +1698,6 @@ theorem weighted_secant_lower_bound {ι : Type*} (s : Finset ι)
       exact Finset.sum_congr rfl fun i _ => by ring
     _ ≤ ∑ i ∈ s, w i * f (z i) :=
       Finset.sum_le_sum fun i hi => mul_le_mul_of_nonneg_left (hsec _ (hz i hi)) (hw i hi)
-
-/-- Concavity gives the required endpoint secant directly. -/
-theorem concave_secant {f : ℝ → ℝ} (hf : ConcaveOn ℝ (Set.Icc 0 2) f)
-    (hzero : f 0 = 1) {z : ℝ} (hz : z ∈ Set.Icc (0 : ℝ) 2) :
-    1 - (1 - f 2) / 2 * z ≤ f z := by
-  have h := hf.2 (by norm_num : (0 : ℝ) ∈ Set.Icc 0 2)
-    (by norm_num : (2 : ℝ) ∈ Set.Icc 0 2)
-    (by linarith [hz.2] : 0 ≤ 1 - z / 2) (by linarith [hz.1] : 0 ≤ z / 2) (by ring)
-  simp only [smul_eq_mul, hzero, mul_one, mul_zero, zero_add] at h
-  rw [show z / 2 * 2 = z by ring] at h
-  linarith
-
-theorem positive_of_concave {ι : Type*} (s : Finset ι) (w z : ι → ℝ) (f : ℝ → ℝ)
-    (hw : ∀ i ∈ s, 0 ≤ w i) (hmass : ∑ i ∈ s, w i = 1)
-    (hz : ∀ i ∈ s, z i ∈ Set.Icc 0 2) (hmean : ∑ i ∈ s, w i * z i ≤ 1)
-    (hf : ConcaveOn ℝ (Set.Icc 0 2) f) (hzero : f 0 = 1)
-    (hend : f 2 ≤ 1) (hpos : -1 < f 2) :
-    0 < (1 + f 2) / 2 ∧ (1 + f 2) / 2 ≤ ∑ i ∈ s, w i * f (z i) := by
-  exact ⟨by linarith, weighted_secant_lower_bound s w z f hw hmass hz hmean hend
-    (fun _ hu => concave_secant hf hzero hu)⟩
 
 /-- A single Mittag–Leffler term lies below its linear interpolation between 0 and 2. -/
 theorem pole_term_chord {a b c z : ℝ} (ha : 0 ≤ a) (hc : 0 ≤ c)
@@ -3099,15 +2834,6 @@ theorem local_descent_of_branches
   simpa only [hA0,hB0] using smaller_collision_of_branches hA.continuousAt hB.continuousAt
     (by simpa only [hA0,hB0] using hab) hTA hTB hsame hdA hdB hnegA hnegB
 
-theorem regular_local_descent
-    (a b : TangentCoords p k) (ha : isTangent a) (hb : isTangent b)
-    (hra : ¬singular a) (hrb : ¬singular b) (hπ : speed a < Real.pi)
-    (hab : a ≠ b) (he : stiefelExp a = stiefelExp b) :
-    ∃ c d : TangentCoords p k, isTangent c ∧ isTangent d ∧
-      c ≠ d ∧ stiefelExp c = stiefelExp d ∧
-      max (speed c) (speed d) < max (speed a) (speed b) :=
-  local_descent_of_branches StiefelBranches.regular_branch a b ha hb hra hrb hπ hab he
-
 end StiefelDescent
 
 namespace StiefelFinish
@@ -3131,23 +2857,6 @@ theorem StiefelFinish.exact_radius : type_of% @OMA.S_arxiv_2403_03782.main :=
 
 namespace StiefelRadius
 open Real Set
-
-/-- The curvature lower bound is strictly too small in every nondegenerate dimension. -/
-theorem rentmeesters_nonsharp (p k : ℕ) (hp : 2 ≤ p) (hk : 2 ≤ k) :
-    Real.sqrt (4 / 5) * Real.pi < OMA.S_arxiv_2403_03782.injectivityRadius p k := by
-  obtain ⟨x, hx, hπ, heq, hval⟩ := StiefelFinish.exact_radius
-  have hx2 := two_lt_first_root hx.le hπ.le heq
-  have h5 : 0 < Real.sqrt (4/5:ℝ) := by positivity
-  have h2 : 0 < Real.sqrt 2 := by positivity
-  have hπ0 := Real.pi_pos
-  have hπbound : Real.pi ^ 2 < 10 := by
-    have hu := Real.pi_lt_d2
-    nlinarith [mul_pos (show 0 < 3.15 - Real.pi by linarith) (show 0 < 3.15 + Real.pi by linarith)]
-  have hcmp : Real.sqrt (4/5:ℝ) * Real.pi < Real.sqrt 2 * 2 := by
-    apply (sq_lt_sq₀ (mul_pos h5 hπ0).le (by positivity)).mp
-    rw [mul_pow, mul_pow, Real.sq_sqrt (by norm_num), Real.sq_sqrt (by norm_num)]
-    nlinarith
-  exact (hcmp.trans (mul_lt_mul_of_pos_left hx2 h2)).trans_eq (hval p k hp hk).symm
 
 end StiefelRadius
 

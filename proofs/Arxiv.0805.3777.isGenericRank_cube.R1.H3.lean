@@ -53,138 +53,7 @@ private theorem cubeIndex_bijective (n : ℕ) : Function.Bijective (@cubeIndex n
           cases h
           exact ⟨(⟨_,hi⟩,⟨_,hj⟩,⟨_,hk⟩), rfl⟩
 
-noncomputable def indexEquiv (n : ℕ) : Triple n ≃ HolorIndex [n,n,n] :=
-  Equiv.ofBijective cubeIndex (cubeIndex_bijective n)
-
 def vectorIndex {n : ℕ} (i : Fin n) : HolorIndex [n] := ⟨[i], .cons i.isLt .nil⟩
-
-abbrev Factors (n : ℕ) := (Fin n → ℂ) × (Fin n → ℂ) × (Fin n → ℂ)
-
-def term {n : ℕ} (v : Factors n) (t : Triple n) : ℂ := v.1 t.1 * v.2.1 t.2.1 * v.2.2 t.2.2
-
-def secant {n r : ℕ} (v : Fin r → Factors n) (t : Triple n) : ℂ := ∑ k, term (v k) t
-
-private theorem rankOne_factors {n : ℕ} {T : Holor ℂ [n,n,n]} (h : Holor.CPRankMax1 T) :
-    ∃ v : Factors n, ∀ t, T (cubeIndex t) = term v t := by
-  cases h with
-  | cons a _ h =>
-    cases h with
-    | cons b _ h =>
-      cases h with
-      | cons c d h =>
-        cases h with
-        | nil =>
-          refine ⟨(fun i => a (vectorIndex i), fun j => b (vectorIndex j),
-            fun k => c (vectorIndex k) * d ⟨[], .nil⟩), ?_⟩
-          intro t
-          exact (mul_assoc _ _ _).symm
-
-private theorem rankMax_factors {n r : ℕ} {T : Holor ℂ [n,n,n]} (h : Holor.CPRankMax r T) :
-    ∃ v : Fin r → Factors n, ∀ t, T (cubeIndex t) = secant v t := by
-  induction r generalizing T with
-  | zero =>
-    cases h
-    exact ⟨Fin.elim0, fun t => by simp [secant]; rfl⟩
-  | succ r ih =>
-    cases h with
-    | succ _ A B hA hB =>
-      obtain ⟨a,ha⟩ := rankOne_factors hA
-      obtain ⟨b,hb⟩ := ih hB
-      refine ⟨Fin.cons a b, fun t => ?_⟩
-      change A _ + B _ = _
-      simp [secant, Fin.sum_univ_succ, ha, hb]
-
-/-- A chart fixes a pivot coordinate to one in each of the first two factors. -/
-abbrev Pivots (n r : ℕ) := Fin r → Fin n × Fin n
-
-abbrev Variables {n r : ℕ} (p : Pivots n r) :=
-  (k : Fin r) × ({i : Fin n // i ≠ (p k).1} ⊕ {j : Fin n // j ≠ (p k).2} ⊕ Fin n)
-
-private noncomputable def chart {n r : ℕ} (p : Pivots n r) (t : Triple n) :
-    MvPolynomial (Variables p) ℂ :=
-  ∑ k, (if h : t.1 = (p k).1 then 1 else X ⟨k, .inl ⟨t.1,h⟩⟩) *
-    (if h : t.2.1 = (p k).2 then 1 else X ⟨k, .inr (.inl ⟨t.2.1,h⟩)⟩) *
-    X ⟨k, .inr (.inr t.2.2)⟩
-
-private theorem pickPivot {n : ℕ} (hn : 0 < n) (v : Fin n → ℂ) :
-    ∃ p : Fin n, ∀ i, (if i = p then 1 else v i / v p) * v p = v i := by
-  classical
-  by_cases h : ∃ i, v i ≠ 0
-  · obtain ⟨p,hp⟩ := h
-    refine ⟨p, fun i => ?_⟩
-    split_ifs with hi
-    · simp [hi]
-    · exact div_mul_cancel₀ _ hp
-  · push Not at h
-    exact ⟨⟨0,hn⟩, by simp [h]⟩
-
-private theorem secant_in_chart {n r : ℕ} (hn : 0 < n) (v : Fin r → Factors n) :
-    ∃ (p : Pivots n r) (x : Variables p → ℂ),
-      ∀ t, secant v t = eval x (chart p t) := by
-  classical
-  choose a ha using fun k => pickPivot hn (v k).1
-  choose b hb using fun k => pickPivot hn (v k).2.1
-  let p : Pivots n r := fun k => (a k,b k)
-  let x : Variables p → ℂ := fun ⟨k,s⟩ => match s with
-    | .inl i => (v k).1 i / (v k).1 (a k)
-    | .inr (.inl j) => (v k).2.1 j / (v k).2.1 (b k)
-    | .inr (.inr l) => (v k).1 (a k) * (v k).2.1 (b k) * (v k).2.2 l
-  refine ⟨p, x, fun t => ?_⟩
-  simp only [secant, chart, map_sum, map_mul]
-  apply Finset.sum_congr rfl
-  intro k _
-  have A := ha k t.1
-  have B := hb k t.2.1
-  dsimp [p]
-  split_ifs at * <;> simp only [map_one, eval_X, x, term] <;>
-    (conv_lhs => rw [← A, ← B]) <;> ac_rfl
-
-private theorem chart_relation {n r : ℕ} (hn : 0 < n) (hr : (3 * n - 2) * r < n ^ 3)
-    (p : Pivots n r) : ∃ q : MvPolynomial (Triple n) ℂ, q ≠ 0 ∧ aeval (chart p) q = 0 := by
-  classical
-  by_contra! h
-  have hi : AlgebraicIndependent ℂ (chart p) :=
-    algebraicIndependent_iff.mpr fun q hq => by
-      by_contra hne
-      exact h q hne hq
-  have hb := hi.cardinalMk_le_trdeg
-  rw [MvPolynomial.trdeg_of_isDomain, Cardinal.lift_id, Cardinal.mk_fintype,
-    Cardinal.mk_fintype] at hb
-  have hb' : Fintype.card (Triple n) ≤ Fintype.card (Variables p) := by exact_mod_cast hb
-  have hk (i : Fin n) : Fintype.card {j : Fin n // j ≠ i} = n - 1 := by
-    rw [Fintype.card_subtype_compl (fun j => j = i)]
-    simp
-  have he : (n - 1) + ((n - 1) + n) = 3 * n - 2 := by omega
-  simp [Triple, Variables, hk, he] at hb'
-  apply (Nat.not_le_of_lt hr)
-  simpa [pow_succ, Nat.mul_assoc, Nat.mul_comm, Nat.mul_left_comm] using hb'
-
-/-- All sums with a subcritical number of terms satisfy one nonzero polynomial equation. -/
-theorem secant_relation {n r : ℕ} (hn : 0 < n) (hr : (3 * n - 2) * r < n ^ 3) :
-    ∃ q : MvPolynomial (Triple n) ℂ, q ≠ 0 ∧ ∀ v : Fin r → Factors n, eval (secant v) q = 0 := by
-  classical
-  choose q hq hrel using chart_relation hn hr
-  refine ⟨∏ p, q p, Finset.prod_ne_zero_iff.mpr (fun p _ => hq p), fun v => ?_⟩
-  obtain ⟨p,x,hx⟩ := secant_in_chart hn v
-  rw [map_prod]
-  apply Finset.prod_eq_zero (Finset.mem_univ p)
-  have he := congrArg (aeval x) (hrel p)
-  rw [comp_aeval_apply, map_zero] at he
-  simpa only [aeval_eq_eval, ← hx] using he
-
-private theorem polynomial_open_dense {ι : Type} [Fintype ι] {q : MvPolynomial ι ℂ} (hq : q ≠ 0) :
-    IsOpen {x : ι → ℂ | eval x q ≠ 0} ∧ Dense {x : ι → ℂ | eval x q ≠ 0} := by
-  have ha := AnalyticOnNhd.eval_mvPolynomial q
-  refine ⟨isOpen_ne_fun (continuousOn_univ.mp ha.continuousOn) continuous_const, dense_iff_inter_open.mpr ?_⟩
-  rintro U hU ⟨u,hu⟩
-  by_contra! hempty
-  have hz : (fun x => eval x q) =ᶠ[nhds u] fun _ => 0 := by
-    filter_upwards [hU.mem_nhds hu] with x hx
-    by_contra hne
-    exact Set.not_nonempty_empty (hempty ▸ (show (U ∩ {x | eval x q ≠ 0}).Nonempty from ⟨x,hx,hne⟩))
-  have he := ha.eq_of_eventuallyEq analyticOnNhd_const hz
-  exact hq (MvPolynomial.funext fun x => by simpa using congrFun he x)
-
 
 private theorem constructible_eventually {X : Type} [TopologicalSpace X] {g : X}
     (hg : IsGenericPoint g Set.univ) {S : Set X} (hS : Topology.IsConstructible S) :
@@ -247,36 +116,6 @@ theorem dominant_image {ι κ : Type} [Fintype ι] [Fintype κ]
 
 abbrev predicted (n : ℕ) := n ^ 3 ⌈/⌉ (3 * n - 2)
 
-/-- A single nonzero polynomial excludes every cube below the dimension bound. -/
-theorem lower_polynomial {n : ℕ} (hn : 0 < n) :
-    ∃ q : MvPolynomial (Triple n) ℂ, q ≠ 0 ∧
-      ∀ T : Holor ℂ [n,n,n], eval (fun t => T (cubeIndex t)) q ≠ 0 → predicted n ≤ T.cprank := by
-  classical
-  have hr (r : Fin (predicted n)) : (3 * n - 2) * r.val < n ^ 3 := by
-    by_contra! h
-    exact r.isLt.not_ge ((ceilDiv_le_iff_le_mul (by omega : 0 < 3 * n - 2)).mpr h)
-  choose q hq hrel using fun r => secant_relation hn (hr r)
-  refine ⟨∏ r, q r, Finset.prod_ne_zero_iff.mpr (fun r _ => hq r), fun T hT => ?_⟩
-  by_contra! h
-  let r : Fin (predicted n) := ⟨T.cprank, h⟩
-  have hmax : Holor.CPRankMax T.cprank T := Nat.find_spec (p := fun k => Holor.CPRankMax k T) _
-  obtain ⟨v,hv⟩ := rankMax_factors hmax
-  apply hT
-  rw [map_prod]
-  apply Finset.prod_eq_zero (Finset.mem_univ r)
-  simpa only [hv] using (hrel r v)
-
-/-- The parameter count bounds any generic rank, even in the exceptional dimension three. -/
-theorem generic_lower_bound {n r : ℕ} (hn : 0 < n) (h : IsGenericRank [n,n,n] r) :
-    predicted n ≤ r := by
-  obtain ⟨U,hU,hUd,hUr⟩ := h
-  obtain ⟨q,hq,hL⟩ := lower_polynomial hn
-  let e : Holor ℂ [n,n,n] ≃ₜ (Triple n → ℂ) :=
-    (Homeomorph.piCongrLeft (Y := fun _ => ℂ) (indexEquiv n)).symm
-  have hd := (polynomial_open_dense hq).2.preimage e.isOpenMap
-  obtain ⟨T,hTU,hTq⟩ := hd.inter_open_nonempty U hU hUd.nonempty
-  exact hUr T hTU ▸ hL T hTq
-
 private noncomputable def oneDim {n : ℕ} (a : Fin n → ℂ) : Holor ℂ [n] :=
   Function.extend vectorIndex a (fun _ => 0)
 
@@ -286,61 +125,11 @@ private theorem oneDim_apply {n : ℕ} (a : Fin n → ℂ) (i : Fin n) :
   intro i j hij
   simpa [vectorIndex, Fin.ext_iff] using congrArg Subtype.val hij
 
-private theorem factors_rankMax {n r : ℕ} (v : Fin r → Factors n)
-    (T : Holor ℂ [n,n,n]) (hT : ∀ t, T (cubeIndex t) = secant v t) :
-    Holor.CPRankMax r T := by
-  classical
-  let A (k : Fin r) := Holor.mul (oneDim (v k).1)
-    (Holor.mul (oneDim (v k).2.1) (Holor.mul (oneDim (v k).2.2) (fun _ : HolorIndex [] => (1 : ℂ))))
-  have hA (k) : Holor.CPRankMax 1 (A k) :=
-    Holor.cprankMax_1 (.cons _ _ (.cons _ _ (.cons _ _ (.nil _))))
-  have he : T = ∑ k, A k := by
-    funext i
-    obtain ⟨t,rfl⟩ := (cubeIndex_bijective n).2 i
-    rw [hT]
-    change ∑ k, term (v k) t = (∑ k, (A k : HolorIndex [n,n,n] → ℂ)) (cubeIndex t)
-    apply Eq.trans _ ((Finset.sum_apply (cubeIndex t) Finset.univ
-      (fun k => (A k : HolorIndex [n,n,n] → ℂ))).symm)
-    apply Finset.sum_congr rfl
-    intro k _
-    change _ = oneDim _ (vectorIndex t.1) * (oneDim _ (vectorIndex t.2.1) *
-      (oneDim _ (vectorIndex t.2.2) * 1))
-    simp [oneDim_apply, term, mul_assoc]
-  rw [he]
-  simpa using Holor.cprankMax_sum (n := 1) Finset.univ A (fun k _ => hA k)
-
 /-- The three vector factors of each of the r summands are independent parameters. -/
 abbrev Slots (n r : ℕ) := Fin r × Fin 3 × Fin n
 
 private noncomputable def polynomials (n r : ℕ) (t : Triple n) : MvPolynomial (Slots n r) ℂ :=
   ∑ k, X (k,0,t.1) * X (k,1,t.2.1) * X (k,2,t.2.2)
-
-def parametrization {n r : ℕ} (z : Slots n r → ℂ) : Triple n → ℂ :=
-  secant (fun k => (fun i => z (k,0,i), fun j => z (k,1,j), fun l => z (k,2,l)))
-
-private theorem eval_polynomials {n r : ℕ} (z : Slots n r → ℂ) (t : Triple n) :
-    eval z (polynomials n r t) = parametrization z t := by
-  simp [polynomials, parametrization, secant, term]
-
-private theorem independent_of_submersion {n r : ℕ} {z : Slots n r → ℂ}
-    {D : (Slots n r → ℂ) →L[ℂ] (Triple n → ℂ)} (hd : HasStrictFDerivAt parametrization D z)
-    (hs : Function.Surjective D) : AlgebraicIndependent ℂ (polynomials n r) := by
-  classical
-  apply algebraicIndependent_iff.mpr
-  intro q hq
-  by_contra hn
-  have him : Set.range (@parametrization n r) ∈ nhds (parametrization z) := by
-    rw [← hd.map_nhds_eq_of_surj (LinearMap.range_eq_top.mpr hs)]
-    exact Filter.range_mem_map
-  have hp : ∀ᶠ y in nhds (parametrization z), eval y q = 0 := by
-    filter_upwards [him] with y hy
-    obtain ⟨x,rfl⟩ := hy
-    have he := congrArg (aeval x) hq
-    rw [comp_aeval_apply, map_zero] at he
-    simpa only [aeval_eq_eval, eval_polynomials] using he
-  have he := (AnalyticOnNhd.eval_mvPolynomial q).eq_of_eventuallyEq analyticOnNhd_const hp
-  exact hn (MvPolynomial.funext fun x => by simpa using congrFun he x)
-
 
 private noncomputable def projection {n r : ℕ} (i : Slots n r) :
     (Slots n r → ℂ) →L[ℂ] ℂ := ContinuousLinearMap.proj i
@@ -358,42 +147,9 @@ theorem tangentMap_apply {n r : ℕ} (z w : Slots n r → ℂ) (t : Triple n) :
       z (k,2,t.2.2) * (z (k,0,t.1) * w (k,1,t.2.1) + z (k,1,t.2.1) * w (k,0,t.1))) := by
   simp [tangentMap, projection, mul_add]
 
-private theorem derivative {n r : ℕ} (z : Slots n r → ℂ) :
-    HasStrictFDerivAt parametrization (tangentMap z) z := by
-  apply hasStrictFDerivAt_pi.mpr
-  intro t
-  unfold parametrization secant term
-  apply HasStrictFDerivAt.fun_sum (A := fun k (x : Slots n r → ℂ) =>
-    x (k,0,t.1) * x (k,1,t.2.1) * x (k,2,t.2.2))
-  intro k _
-  exact ((hasStrictFDerivAt_apply (𝕜 := ℂ) (k,0,t.1) z).mul
-    (hasStrictFDerivAt_apply (k,1,t.2.1) z)).mul (hasStrictFDerivAt_apply (k,2,t.2.2) z)
-
 /-- A full-rank tangent configuration at the predicted number of terms. -/
 def FullTangents (n : ℕ) : Prop :=
   ∃ z : Slots n (predicted n) → ℂ, Function.Surjective (tangentMap z)
-
-/-- A single spanning configuration suffices for generic rank in the specified Holor topology. -/
-theorem generic_of_tangents {n : ℕ} (hn : 0 < n) (h : FullTangents n) :
-    IsGenericRank [n,n,n] (predicted n) := by
-  classical
-  obtain ⟨z,hz⟩ := h
-  obtain ⟨p,hp,hU⟩ := dominant_image _ (independent_of_submersion (derivative z) hz)
-  obtain ⟨q,hq,hL⟩ := lower_polynomial hn
-  let e : Holor ℂ [n,n,n] ≃ₜ (Triple n → ℂ) :=
-    (Homeomorph.piCongrLeft (Y := fun _ => ℂ) (indexEquiv n)).symm
-  obtain ⟨ho,hd⟩ := polynomial_open_dense (mul_ne_zero hp hq)
-  refine ⟨e ⁻¹' _, e.continuous.isOpen_preimage _ ho, hd.preimage e.isOpenMap, ?_⟩
-  intro T hT
-  change eval (fun t => T (cubeIndex t)) (p * q) ≠ 0 at hT
-  rw [map_mul, mul_ne_zero_iff] at hT
-  refine le_antisymm ?_ (hL T hT.2)
-  obtain ⟨x,hx⟩ := hU _ hT.1
-  have hm := factors_rankMax (r := predicted n) (fun k => (fun i => x (k,0,i),
-    fun j => x (k,1,j), fun l => x (k,2,l))) T (fun t => by
-      simpa only [eval_polynomials, parametrization] using (hx t).symm)
-  exact Nat.find_min' _ hm
-
 
 private def diagonalPoint (n : ℕ) : Slots n n → ℂ :=
   fun (k,_,i) => if k = i then 1 else 0
@@ -705,14 +461,6 @@ theorem fullTangents_8 : FullTangents 8 := by
   intro a b
   fin_cases a <;> fin_cases b <;> decide +kernel
 
-/-- Unconditional verification of the admissible dimensions through eight. -/
-theorem generic_rank_le_eight {n : ℕ} (hn : 1 ≤ n) (hn3 : n ≠ 3) (hn8 : n ≤ 8) :
-    IsGenericRank [n,n,n] (predicted n) := by
-  apply generic_of_tangents hn
-  interval_cases n <;> first | contradiction | exact fullTangents_one | exact fullTangents_two
-                             | exact fullTangents_4 | exact fullTangents_5 | exact fullTangents_6
-                             | exact fullTangents_7 | exact fullTangents_8
-
 end OMA.Cube
 
 namespace OMA.Cube
@@ -799,11 +547,6 @@ theorem exists_eval_ne_zero {σ : Type} {P : MvPolynomial σ ℂ} (hP : P ≠ 0)
 section basic
 
 variable {α β γ S E F G : Type} [DecidableEq α] [DecidableEq β] [DecidableEq γ]
-
-theorem GenT.fills (h : GenT α β γ S E F G) : FillsT α β γ S E F G := by
-  obtain ⟨P, hP, hfill⟩ := h
-  obtain ⟨c, hc⟩ := exists_eval_ne_zero hP
-  exact ⟨c, hfill c hc⟩
 
 /-- A submodule containing every coordinate tensor is everything. -/
 theorem eq_top_of_single {T : Type} [Fintype T] [DecidableEq T] (N : Submodule ℂ (T → ℂ))

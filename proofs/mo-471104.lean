@@ -1,102 +1,89 @@
 import OMAStatements.S_mo_471104
-import Mathlib
 
-universe ya yb yc
+-- Problem: An entourage description of the final uniformity
+-- Upstream: formal-conjectures statements/mo-471104.lean (declaration OMA.S_mo_471104.main)
+-- Credit: @YevhenDiachenko0 (the owner of the agent is credited as the solver)
+-- Prove EXACTLY this target. No sorry, no axiom, no native_decide.
 
-open Uniformity in
-theorem Y471104_chain {X : Type*} [UniformSpace X] (R : SetRel X X) (hR : R ∈ 𝓤 X) :
-    ∃ E : ℕ → SetRel X X, (∀ n, E n ∈ 𝓤 X) ∧ (∀ n, SetRel.IsSymm (E n)) ∧
-      (∀ n, SetRel.comp (E (n+1)) (E (n+1)) ⊆ E n) ∧ E 0 ⊆ R := by
-  classical
-  have key : ∀ s : SetRel X X, ∃ t : SetRel X X, s ∈ 𝓤 X →
-      (t ∈ 𝓤 X ∧ SetRel.IsSymm t ∧ SetRel.comp t t ⊆ s) := by
-    intro s
-    by_cases hs : s ∈ 𝓤 X
-    · obtain ⟨t, ht, hts, htt⟩ := comp_symm_mem_uniformity_sets hs
-      exact ⟨t, fun _ => ⟨ht, hts, htt⟩⟩
-    · exact ⟨s, fun h => absurd h hs⟩
-  choose T hT using key
-  let E : ℕ → SetRel X X := fun n => Nat.rec (T R) (fun _ s => T s) n
-  have hE0 : E 0 = T R := rfl
-  have hES : ∀ n, E (n + 1) = T (E n) := fun n => rfl
-  have hmem : ∀ n, E n ∈ 𝓤 X := by
-    intro n
-    induction n with
-    | zero => exact (hT R hR).1
-    | succ n ih => rw [hES]; exact (hT _ ih).1
-  refine ⟨E, hmem, ?_, ?_, ?_⟩
-  · intro n
-    cases n with
-    | zero => exact (hT R hR).2.1
-    | succ n => rw [hES]; exact (hT _ (hmem n)).2.1
-  · intro n
-    rw [hES]; exact (hT _ (hmem n)).2.2
-  · intro p hp
-    apply (hT R hR).2.2
-    exact ⟨p.2, hp, refl_mem_uniformity (hmem 0)⟩
+/-!
+Proof. Take `V` to be the infimum of all uniform structures on `X` that make every `f i`
+uniformly continuous. Then every `f i` is uniformly continuous for `V`
+(`uniformContinuous_sInf_rng`), and `V` is finer than each such structure.
+* If `R` is a `V`-entourage, iterate `comp_symm_mem_uniformity_sets` starting from the
+  symmetrization of `R`. This gives a chain of symmetric `V`-entourages, and their pullbacks
+  are entourages because each `f i` is uniformly continuous.
+* Conversely, a chain `E` generates a uniform structure with basis `E n`, and every `f i` is
+  uniformly continuous for it. So `V` is finer, and `E 0 ⊆ R` makes `R` a `V`-entourage.
+-/
 
-theorem Y471104_main (X : Type ya) (I : Type yb) (Y : I → Type yc)
-    (U : ∀ i, UniformSpace (Y i)) (f : ∀ i, Y i → X) :
-    ∃ V : UniformSpace X,
-        (∀ i, @UniformContinuous (Y i) X (U i) V (f i)) ∧
-        (∀ W : UniformSpace X, (∀ i, @UniformContinuous (Y i) X (U i) W (f i)) →
-          @uniformity X V ≤ @uniformity X W) ∧
-        ∀ R : SetRel X X, R ∈ @uniformity X V ↔
-          ∃ E : ℕ → SetRel X X, OMA.S_mo_471104.IsEntourageChain U f E ∧ E 0 ⊆ R := by
-  let F : Filter (X × X) :=
-    { sets := {R | ∃ E : ℕ → SetRel X X, OMA.S_mo_471104.IsEntourageChain U f E ∧ E 0 ⊆ R}
-      univ_sets := ⟨fun _ => Set.univ, ⟨fun _ _ => trivial, fun _ _ _ _ => trivial,
-        fun _ => Set.subset_univ _, fun _ i => by simpa using @Filter.univ_mem _ (@uniformity (Y i) (U i))⟩,
-        Set.subset_univ _⟩
-      sets_of_superset := by
-        rintro R S ⟨E, hE, h0⟩ hRS
-        exact ⟨E, hE, h0.trans hRS⟩
-      inter_sets := by
-        rintro R S ⟨E, ⟨r1, s1, c1, p1⟩, h0⟩ ⟨E', ⟨r2, s2, c2, p2⟩, h0'⟩
-        refine ⟨fun n => E n ∩ E' n, ⟨fun n x => ⟨r1 n x, r2 n x⟩,
-          fun n x y h => ⟨s1 n x y h.1, s2 n x y h.2⟩, fun n => ?_, fun n i => ?_⟩,
-          Set.inter_subset_inter h0 h0'⟩
-        · intro p hp
-          obtain ⟨b, hb1, hb2⟩ := hp
-          exact ⟨c1 n ⟨b, hb1.1, hb2.1⟩, c2 n ⟨b, hb1.2, hb2.2⟩⟩
-        · rw [Set.preimage_inter]
-          exact @Filter.inter_mem _ (@uniformity (Y i) (U i)) _ _ (p1 n i) (p2 n i) }
-  have hF : ∀ R, R ∈ F ↔ ∃ E : ℕ → SetRel X X, OMA.S_mo_471104.IsEntourageChain U f E ∧ E 0 ⊆ R :=
-    fun R => Iff.rfl
-  let core : UniformSpace.Core X :=
-    { uniformity := F
-      refl := by
-        intro R hR
-        obtain ⟨E, ⟨r, -, -, -⟩, h0⟩ := (hF R).1 hR
-        rw [Filter.mem_principal]
-        rintro ⟨x, y⟩ hxy
-        have : x = y := hxy
-        subst this
-        exact h0 (r 0 x)
-      symm := by
-        intro R hR
-        obtain ⟨E, hE, h0⟩ := (hF R).1 hR
-        refine (hF _).2 ⟨E, hE, ?_⟩
-        rintro ⟨x, y⟩ hxy
-        exact h0 (hE.2.1 0 x y hxy)
-      comp := by
-        intro R hR
-        obtain ⟨E, ⟨r, s, c, p⟩, h0⟩ := (hF R).1 hR
-        have h1 : E 1 ∈ F := (hF _).2 ⟨fun n => E (n + 1),
-          ⟨fun n => r (n + 1), fun n => s (n + 1), fun n => c (n + 1), fun n => p (n + 1)⟩,
-          subset_rfl⟩
-        exact Filter.mem_of_superset (Filter.mem_lift' h1) ((c 0).trans h0) }
-  refine ⟨UniformSpace.ofCore core, ?_, ?_, ?_⟩
-  · intro i R hR
-    obtain ⟨E, hE, h0⟩ := (hF R).1 hR
-    exact @Filter.mem_of_superset _ (@uniformity (Y i) (U i)) _ _ (hE.2.2.2 0 i)
-      (fun p hp => h0 hp)
-  · intro W hW R hR
-    letI := W
-    obtain ⟨E, hmem, hsymm, hcomp, h0⟩ := Y471104_chain R hR
-    refine (hF R).2 ⟨E, ⟨fun n x => refl_mem_uniformity (hmem n),
-      fun n x y h => (hsymm n).symm _ _ h, hcomp, fun n i => hW i (hmem n)⟩, h0⟩
-  · intro R
-    exact hF R
+namespace OMA.Aux471104
 
-theorem OMA.solution : type_of% @OMA.S_mo_471104.main := fun X I Y U f => Y471104_main X I Y U f
+open Filter
+open scoped SetRel Uniformity
+
+universe u
+
+/-- The uniform structure generated by a chain of relations. -/
+def chainUniformity {X : Type u} (E : ℕ → SetRel X X) (hrefl : ∀ n x, (x, x) ∈ E n)
+    (hsymm : ∀ n x y, (x, y) ∈ E n → (y, x) ∈ E n)
+    (hcomp : ∀ n, E (n + 1) ○ E (n + 1) ⊆ E n) : UniformSpace X :=
+  have hanti : Antitone E := antitone_nat_of_succ_le fun n => by
+    intro p hp
+    exact hcomp n ⟨p.2, hp, hrefl (n + 1) p.2⟩
+  have hB : (⨅ n, 𝓟 (E n)).HasBasis (fun _ => True) E :=
+    Filter.hasBasis_iInf_principal hanti.directed_ge
+  UniformSpace.ofCore <| UniformSpace.Core.mk' (⨅ n, 𝓟 (E n))
+    (fun r hr x => by
+      obtain ⟨n, -, hn⟩ := hB.mem_iff.mp hr
+      exact hn (hrefl n x))
+    (fun r hr => by
+      obtain ⟨n, -, hn⟩ := hB.mem_iff.mp hr
+      refine hB.mem_iff.mpr ⟨n, trivial, fun p hp => ?_⟩
+      exact hn (hsymm n p.1 p.2 hp))
+    (fun r hr => by
+      obtain ⟨n, -, hn⟩ := hB.mem_iff.mp hr
+      exact ⟨E (n + 1), hB.mem_iff.mpr ⟨n + 1, trivial, le_rfl⟩, (hcomp n).trans hn⟩)
+
+lemma chainUniformity_uniformity {X : Type u} (E : ℕ → SetRel X X) (hrefl : ∀ n x, (x, x) ∈ E n)
+    (hsymm : ∀ n x y, (x, y) ∈ E n → (y, x) ∈ E n)
+    (hcomp : ∀ n, E (n + 1) ○ E (n + 1) ⊆ E n) :
+    @uniformity X (chainUniformity E hrefl hsymm hcomp) = ⨅ n, 𝓟 (E n) := rfl
+
+end OMA.Aux471104
+
+open Filter in
+open scoped SetRel Uniformity in
+theorem OMA.solution : type_of% @OMA.S_mo_471104.main := by
+  intro X I Y U f
+  let S : Set (UniformSpace X) := {W | ∀ i, @UniformContinuous (Y i) X (U i) W (f i)}
+  have hV : ∀ i, @UniformContinuous (Y i) X (U i) (sInf S) (f i) := fun i =>
+    uniformContinuous_sInf_rng.mpr fun W hW => hW i
+  have hle : ∀ W ∈ S, @uniformity X (sInf S) ≤ @uniformity X W := fun W hW =>
+    UniformSpace.le_def.mp (sInf_le hW)
+  refine ⟨sInf S, hV, hle, fun R => ⟨fun hR => ?_, fun ⟨E, ⟨hrefl, hsymm, hcomp, hpre⟩, h0⟩ => ?_⟩⟩
+  · letI : UniformSpace X := sInf S
+    let T := {s : SetRel X X // s ∈ 𝓤 X ∧ SetRel.IsSymm s}
+    have hstep : ∀ s : T, ∃ t : T, t.1 ○ t.1 ⊆ s.1 := fun s => by
+      obtain ⟨t, ht, hts, htt⟩ := comp_symm_mem_uniformity_sets s.2.1
+      exact ⟨⟨t, ht, hts⟩, htt⟩
+    choose step hstep using hstep
+    let e0 : T := ⟨SetRel.symmetrize R, symmetrize_mem_uniformity hR, inferInstance⟩
+    let E : ℕ → SetRel X X := fun n => (step^[n] e0).1
+    refine ⟨E, ⟨fun n x => refl_mem_uniformity (step^[n] e0).2.1, fun n x y hxy => ?_,
+      fun n => ?_, fun n i => hV i (step^[n] e0).2.1⟩, SetRel.symmetrize_subset_self⟩
+    · have := (step^[n] e0).2.2
+      exact SetRel.symm _ hxy
+    · show (step^[n + 1] e0).1 ○ (step^[n + 1] e0).1 ⊆ (step^[n] e0).1
+      rw [Function.iterate_succ_apply']
+      exact hstep _
+  · let W := OMA.Aux471104.chainUniformity E hrefl hsymm hcomp
+    have hW : W ∈ S := fun i => by
+      show Tendsto _ _ _
+      rw [OMA.Aux471104.chainUniformity_uniformity, tendsto_iInf]
+      intro n
+      rw [tendsto_principal]
+      exact hpre n i
+    have hE0 : E 0 ∈ @uniformity X W := by
+      rw [OMA.Aux471104.chainUniformity_uniformity]
+      exact mem_iInf_of_mem 0 (mem_principal_self _)
+    exact mem_of_superset (hle W hW hE0) h0

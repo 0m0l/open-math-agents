@@ -43,15 +43,10 @@ lemma R (n : ℕ) (hn : 5 < n) : (a n : ℤ) = 2 * a (n - 2) - a (n - 4) := by
 theorem OMA.solution : type_of% @OMA.S_oeis_a266593.main := by
   refine ⟨K, R, ?_⟩
   have v : a 0 = 1 ∧ a 1 = 1 ∧ a 2 = 3 ∧ a 3 = 2 ∧ a 4 = 3 ∧ a 5 = 6 := by decide
-  set F := mk fun n => (a n : ℤ)
-  rw [show F * ((1 - X) ^ 2 * (1 + X) ^ 2) = F - (2 : ℤ) • (F * X ^ 2) + F * X ^ 4 by
-      simp only [zsmul_eq_mul]; push_cast; ring,
-    show (1 + X + X ^ 2 - 2 * X ^ 4 + 3 * X ^ 5 : ℤ⟦X⟧) =
-      X ^ 0 + X ^ 1 + X ^ 2 - (2 : ℤ) • X ^ 4 + (3 : ℤ) • X ^ 5 by
-      simp only [zsmul_eq_mul]; push_cast; ring]
+  rw [show (((1 - X) ^ 2 * (1 + X) ^ 2) : ℤ⟦X⟧) = 1 - 2 * X ^ 2 + X ^ 4 by ring, show (1 + X + X ^ 2 - 2 * X ^ 4 + 3 * X ^ 5 : ℤ⟦X⟧) = X ^ 0 + X ^ 1 + X ^ 2 - 2 * X ^ 4 + 3 * X ^ 5 by ring]
   ext n
-  simp only [map_add, map_sub, map_zsmul, coeff_mul_X_pow', F, coeff_mk, coeff_X_pow, smul_eq_mul]
+  simp [mul_add, mul_sub, ← mul_assoc, coeff_mul_X_pow', coeff_X, coeff_C, ← map_ofNat (C : ℤ →+* _), -eq_intCast, -pow_one]
   rcases Nat.lt_or_ge n 6 with h | h
-  · interval_cases n <;> simp [v.1, v.2.1, v.2.2.1, v.2.2.2.1, v.2.2.2.2.1, v.2.2.2.2.2]
+  · interval_cases n <;> simp [v]
   · have := R n (by omega)
     split_ifs <;> first | omega | linarith

@@ -32,7 +32,6 @@ private def finiteRank : TwoSidedIdeal End := by
     have : Module.Finite ℚ (LinearMap.range g) := hg
     exact Submodule.finiteDimensional_of_le (LinearMap.range_add_le f g)
   · intro f hf
-    change Module.Finite ℚ (LinearMap.range f) at hf
     change Module.Finite ℚ (LinearMap.range (-f))
     rwa [LinearMap.range_neg]
   · intro f g hg
@@ -65,31 +64,23 @@ private instance : Nontrivial Calkin := by
   rw [show (1 : End) = LinearMap.id from rfl, LinearMap.range_id] at hf
   exact not_finite_V (.of_fg_top (Module.Finite.iff_fg.mp hf))
 
-/-- Choose preimages of an infinite independent family and split the resulting injection. -/
+/-- An infinite-rank endomorphism factors the identity through its range. -/
 private theorem infinite_rank_factorization (f : End)
     (hf : ¬ Module.Finite ℚ (LinearMap.range f)) : ∃ a b : End, a * f * b = 1 := by
-  classical
-  let w := Module.Free.chooseBasis ℚ (LinearMap.range f)
-  have : Infinite (Module.Free.ChooseBasisIndex ℚ (LinearMap.range f)) :=
-    not_finite_iff_infinite.mp fun h => hf w.finiteDimensional_of_finite
-  let e := Infinite.natEmbedding (Module.Free.ChooseBasisIndex ℚ (LinearMap.range f))
-  let v : ℕ → V := fun i => (w (e i) : V)
-  have hv : LinearIndependent ℚ v :=
-    (w.linearIndependent.comp e e.injective).map' (LinearMap.range f).subtype
-      (Submodule.ker_subtype _)
-  have hex (i : ℕ) : ∃ x, f x = v i := (w (e i)).property
-  choose g hg using hex
-  let b : End := basis.constr ℚ g
-  have hfb : f * b = basis.constr ℚ v := by
-    apply basis.ext
-    intro i
-    change f (b (basis i)) = _
-    simpa only [b, Module.Basis.constr_basis] using hg i
-  have hi : Function.Injective (f * b) := by
-    rw [hfb]
-    exact basis.injective_constr_of_linearIndependent hv
-  obtain ⟨a, ha⟩ := (f * b).exists_leftInverse_of_injective (LinearMap.ker_eq_bot.mpr hi)
-  exact ⟨a, b, by rw [mul_assoc]; exact ha⟩
+  have hdim : Module.rank ℚ V ≤ Module.rank ℚ (LinearMap.range f) := by
+    simpa only [V, rank_finsupp_self', Cardinal.mk_nat] using
+      (le_of_not_gt (mt Module.rank_lt_aleph0_iff.mp hf) :
+        Cardinal.aleph0 ≤ Module.rank ℚ (LinearMap.range f))
+  obtain ⟨u, hu⟩ := rank_le_iff_exists_linearMap.mp hdim
+  obtain ⟨g, hg⟩ := f.rangeRestrict.exists_rightInverse_of_surjective f.range_rangeRestrict
+  have hfg : f.comp g = (LinearMap.range f).subtype :=
+    LinearMap.ext fun x => congrArg Subtype.val (LinearMap.congr_fun hg x)
+  obtain ⟨a, ha⟩ := ((LinearMap.range f).subtype.comp u).exists_leftInverse_of_injective
+    (LinearMap.ker_eq_bot.mpr (Subtype.val_injective.comp hu))
+  refine ⟨a, g.comp u, ?_⟩
+  rw [mul_assoc]
+  change a.comp (f.comp (g.comp u)) = LinearMap.id
+  rwa [← LinearMap.comp_assoc u g f, hfg]
 
 private instance : IsSimpleRing Calkin := by
   apply IsSimpleRing.of_eq_bot_or_eq_top
@@ -182,43 +173,38 @@ private def finiteSupport : Submodule Calkin (ℕ → Calkin) where
     (hx.union hy).subset (Function.support_add x y)
   smul_mem' r x hx := hx.subset (Function.support_const_smul_subset r x)
 
-private theorem finiteSupport_right (s : Calkinᵐᵒᵖ) (x : ℕ → Calkin) (hx : x ∈ finiteSupport) :
-    s • x ∈ finiteSupport :=
-  (show (Function.support x).Finite from hx).subset (Function.support_const_smul_subset s x)
-
 private theorem finiteSupport_not_generated (T : Finset (ℕ → Calkin)) :
     S_mo_168464.bimodSpan (S := Calkin) T ≠ finiteSupport := by
   intro h
-  have hT : (T : Set (ℕ → Calkin)) ⊆ finiteSupport := by
-    intro x hx
+  have hT (x) (hx : x ∈ T) : x ∈ finiteSupport := by
     rw [← h]
-    exact Submodule.mem_sInf.mpr fun P hP => hP.1 hx
-  have hfinite : (⋃ x ∈ (T : Set (ℕ → Calkin)), Function.support x).Finite :=
-    T.finite_toSet.biUnion fun x hx => hT hx
-  obtain ⟨i, hi⟩ := hfinite.exists_notMem
+    exact Submodule.mem_sInf.mpr fun _ hP => hP.1 hx
+  obtain ⟨i, hi⟩ := (T.finite_toSet.biUnion fun x hx =>
+    show (Function.support x).Finite from hT x hx).exists_notMem
   let P : Submodule Calkin (ℕ → Calkin) := LinearMap.ker (LinearMap.proj i)
-  have hTP : (T : Set (ℕ → Calkin)) ⊆ P := by
-    intro x hx
-    change x i = 0
-    by_contra hxi
-    exact hi (Set.mem_iUnion₂.mpr ⟨x, hx, hxi⟩)
-  have hPright (s : Calkinᵐᵒᵖ) (x : ℕ → Calkin) (hx : x ∈ P) : s • x ∈ P := by
-    change x i = 0 at hx
-    change x i * MulOpposite.unop s = 0
-    rw [hx, zero_mul]
-  have hle : S_mo_168464.bimodSpan (S := Calkin) T ≤ P :=
-    sInf_le ⟨hTP, hPright⟩
-  let y : ℕ → Calkin := Pi.single i 1
-  have hy : y ∈ finiteSupport := (Set.finite_singleton i).subset Pi.support_single_subset
-  have hz : y ∈ P := hle (by rwa [h])
-  change y i = 0 at hz
-  simp [y] at hz
+  have hle : S_mo_168464.bimodSpan (S := Calkin) T ≤ P := by
+    refine sInf_le ⟨?_, ?_⟩
+    · intro x hx
+      change x i = 0
+      by_contra hxi
+      exact hi (Set.mem_iUnion₂.mpr ⟨x, hx, hxi⟩)
+    · intro s x hx
+      change x i = 0 at hx
+      change x i * MulOpposite.unop s = 0
+      rw [hx, zero_mul]
+  have hz : (Pi.single i (1 : Calkin) : ℕ → Calkin) ∈ P := hle (by
+    rw [h]
+    exact (Set.finite_singleton i).subset Pi.support_single_subset)
+  change (Pi.single i (1 : Calkin) : ℕ → Calkin) i = 0 at hz
+  simp at hz
 
 end
 end OMA.Mo168464
 
 open OMA.Mo168464 in
 theorem OMA.solution : type_of% @OMA.S_mo_168464.main := by
-  exact ⟨Calkin, Calkin, ℕ → Calkin, inferInstance, inferInstance, inferInstance,
+  refine ⟨Calkin, Calkin, ℕ → Calkin, inferInstance, inferInstance, inferInstance,
     inferInstance, inferInstance, inferInstance, inferInstance, inferInstance,
-    finite_left, finite_right, finiteSupport, finiteSupport_right, finiteSupport_not_generated⟩
+    finite_left, finite_right, finiteSupport, ?_, finiteSupport_not_generated⟩
+  intro s x hx
+  exact (show (Function.support x).Finite from hx).subset (Function.support_const_smul_subset s x)

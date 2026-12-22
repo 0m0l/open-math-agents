@@ -1,76 +1,82 @@
 import OMAReductions.R_oeis_a037020_R1
 
-namespace OMA.P_oeis_a037020_R1_H1
+-- Step oeis-a037020.R1.H1: hypothesis H1 of reduction oeis-a037020.R1
+-- Credit: @mkahugu
+-- H1 := ∀ m : ℕ, 8 ≤ m → Even m → m ≤ 1000 →     ∃ q r : ℕ, q.Prime ∧ r.Prime ∧ q ≠ r ∧ m = q + r
 
-private def smallPrimes : List ℕ := [2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31]
+/-! A kernel-checked search: for each even `m` in `[8, 1000]` find a prime `q < m - q`
+with `m - q` prime, using trial division proved sound via `Nat.minFac_sq_le_self`. -/
 
-private def isPrimeB (v : ℕ) : Bool :=
-  decide (2 ≤ v) && smallPrimes.all (fun p => decide (p = v) || decide (v % p ≠ 0))
+namespace OMA.A037020H1
 
-private lemma isPrimeB_sound {v : ℕ} (hv : v ≤ 1000) (h : isPrimeB v = true) : v.Prime := by
-  simp only [isPrimeB, Bool.and_eq_true, decide_eq_true_eq, List.all_eq_true, Bool.or_eq_true] at h
-  obtain ⟨hv2, hall⟩ := h
-  by_contra hnp
-  have hd_prime : v.minFac.Prime := Nat.minFac_prime (by omega)
-  have hd_dvd : v.minFac ∣ v := Nat.minFac_dvd v
-  have hd_lt : v.minFac < v := lt_of_le_of_ne (Nat.minFac_le (by omega)) (fun heq => by
-    rw [heq] at hd_prime; exact hnp hd_prime)
-  have hd_sq : v.minFac ^ 2 ≤ v := Nat.minFac_sq_le_self (by omega) hnp
-  have hd_le : v.minFac ≤ 31 := by nlinarith
-  have hd_mem : v.minFac ∈ smallPrimes := by
-    have : v.minFac = 2 ∨ v.minFac = 3 ∨ v.minFac = 4 ∨ v.minFac = 5 ∨ v.minFac = 6 ∨
-        v.minFac = 7 ∨ v.minFac = 8 ∨ v.minFac = 9 ∨ v.minFac = 10 ∨ v.minFac = 11 ∨
-        v.minFac = 12 ∨ v.minFac = 13 ∨ v.minFac = 14 ∨ v.minFac = 15 ∨ v.minFac = 16 ∨
-        v.minFac = 17 ∨ v.minFac = 18 ∨ v.minFac = 19 ∨ v.minFac = 20 ∨ v.minFac = 21 ∨
-        v.minFac = 22 ∨ v.minFac = 23 ∨ v.minFac = 24 ∨ v.minFac = 25 ∨ v.minFac = 26 ∨
-        v.minFac = 27 ∨ v.minFac = 28 ∨ v.minFac = 29 ∨ v.minFac = 30 ∨ v.minFac = 31 := by
-      have := hd_prime.two_le; omega
-    rcases this with h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h
-    all_goals rw [h] at hd_prime ⊢; first | (exact absurd hd_prime (by decide)) | decide
-  rcases hall v.minFac hd_mem with heq | hmod
-  · omega
-  · exact hmod (Nat.mod_eq_zero_of_dvd hd_dvd)
+/-- `noDiv n fuel d`: no `k` in `[d, d + fuel)` with `k * k ≤ n` divides `n`. -/
+def noDiv (n : ℕ) : ℕ → ℕ → Bool
+  | 0, _ => true
+  | fuel + 1, d => if n < d * d then true else n % d != 0 && noDiv n fuel (d + 1)
 
-private def w0 : List ℕ := [3, 3, 3, 3, 3, 3, 5, 3, 3, 5, 3, 3, 5, 3, 5, 7, 3, 3, 5, 7, 3, 5, 3, 3, 5, 3, 5, 7, 3, 5, 7, 3, 3, 5, 7, 3, 5, 3, 3, 5, 7, 3, 5, 3, 5, 7, 3, 5, 7, 19, 3, 5, 3, 3, 5, 3, 3, 5, 3, 5, 7, 13, 11, 13, 19, 3, 5, 3, 5, 7, 3, 3, 5, 7, 11, 11, 3, 3, 5, 7, 3, 5, 7, 3, 5, 3, 5, 7, 3, 5, 7, 3, 3, 5, 7, 11, 11, 3, 3, 5, 3, 3, 5, 7, 11, 11, 13, 3, 5, 7, 23, 11, 13, 3, 5, 3, 3, 5, 3, 5, 7, 3, 3, 5, 7, 11, 11, 3, 5, 7, 3, 5, 7, 3, 5, 7, 3, 3, 5, 7, 3, 5, 3, 3, 5, 7, 11, 11, 3, 5, 7, 19, 11, 13, 31, 3, 5, 3, 3, 5, 3, 5, 7, 13, 11, 13, 19, 3, 5, 7, 3, 5, 7, 29, 11, 3, 3, 5, 3, 5, 7, 3, 5, 7, 19, 3, 5, 7, 3, 5, 7, 3, 5, 3, 5, 7, 3, 5, 7, 19, 3, 5, 3, 5, 7, 13, 3, 5, 7, 17, 11, 3, 3, 5, 7, 11, 11, 3, 3, 5, 7, 3, 5, 3, 5, 7, 3, 5, 7, 19, 3, 5, 3, 3, 5, 3, 5, 7, 13, 11, 13, 3, 5, 7, 31, 3, 5, 3, 5, 7, 13]
-private def w250 : List ℕ := [13, 3, 5, 3, 5, 7, 3, 5, 7, 19, 11, 13, 3, 3, 5, 7, 11, 11, 13, 17, 17, 19, 3, 5, 7, 3, 5, 7, 47, 11, 3, 5, 7, 3, 5, 7, 3, 3, 5, 7, 3, 5, 7, 17, 11, 3, 5, 7, 3, 5, 7, 3, 3, 5, 7, 3, 5, 7, 3, 5, 3, 3, 5, 7, 11, 11, 13, 3, 5, 7, 23, 11, 3, 3, 5, 3, 5, 7, 3, 5, 7, 3, 3, 5, 7, 11, 11, 13, 3, 5, 3, 5, 7, 3, 5, 7, 19, 3, 5, 7, 17, 11, 3, 5, 7, 19, 3, 5, 7, 17, 11, 3, 5, 7, 19, 3, 5, 7, 3, 5, 7, 3, 5, 3, 5, 7, 13, 3, 5, 7, 3, 5, 3, 5, 7, 13, 3, 5, 3, 5, 7, 13, 11, 13, 19, 3, 5, 7, 23, 11, 3, 5, 7, 19, 11, 13, 3, 3, 5, 7, 11, 11, 3, 3, 5, 3, 3, 5, 7, 11, 11, 3, 5, 7, 19, 11, 13, 31, 3, 5, 3, 3, 5, 3, 5, 7, 13, 11, 13, 19, 3, 5, 3, 3, 5, 3, 5, 7, 13, 11, 13, 19, 17, 19, 31, 3, 5, 3, 5, 7, 13, 3, 5, 7, 17, 11, 3, 5, 7, 19, 3, 5, 3, 5, 7, 3, 5, 7, 3, 5, 7, 43, 11, 13, 31, 3, 5, 3, 5, 7, 3, 5, 7, 3, 5, 7, 73, 3, 5, 7, 3]
+/-- Trial-division primality test. -/
+def primeB (n : ℕ) : Bool := 2 ≤ n && noDiv n n 2
 
-private def checkRange (lo : ℕ) (W : List ℕ) : Bool :=
-  (List.range 251).all fun d =>
-    let k := lo + d
-    let m := 2 * k
-    decide (k < 4) || decide (500 < k) ||
-      let q := W.getD d 0
-      decide (q < m) && decide (q ≠ m - q) && isPrimeB q && isPrimeB (m - q)
+theorem noDiv_sound (n : ℕ) : ∀ fuel d, noDiv n fuel d = true → n < (d + fuel) * (d + fuel) →
+    ∀ k, d ≤ k → k * k ≤ n → n % k ≠ 0 := by
+  intro fuel
+  induction fuel with
+  | zero =>
+    intro d _ h k hk hkn
+    have := Nat.mul_le_mul hk hk
+    simp at h; omega
+  | succ f ih =>
+    intro d h hlt k hk hkn
+    simp only [noDiv] at h
+    split at h
+    · have := Nat.mul_le_mul hk hk; omega
+    · simp only [Bool.and_eq_true, bne_iff_ne, ne_eq] at h
+      rcases Nat.eq_or_lt_of_le hk with rfl | hk'
+      · exact h.1
+      · exact ih (d + 1) h.2 (by rw [show d + 1 + f = d + (f + 1) by omega]; exact hlt) k hk' hkn
 
-set_option maxRecDepth 8000 in
-private lemma chk0 : checkRange 0 w0 = true := by rfl
-set_option maxRecDepth 8000 in
-private lemma chk250 : checkRange 250 w250 = true := by rfl
+theorem primeB_sound {n : ℕ} (h : primeB n = true) : n.Prime := by
+  simp only [primeB, Bool.and_eq_true, decide_eq_true_eq] at h
+  obtain ⟨h2, h⟩ := h
+  by_contra hp
+  have hsq := Nat.minFac_sq_le_self (by omega) hp
+  have hmp := Nat.minFac_prime (show n ≠ 1 by omega)
+  have hle : n < (2 + n) * (2 + n) := by nlinarith
+  exact noDiv_sound n n 2 h hle n.minFac hmp.two_le (by rw [← pow_two]; exact hsq)
+    (Nat.mod_eq_zero_of_dvd (Nat.minFac_dvd n))
 
-private lemma solve_from_range {lo k : ℕ} {W : List ℕ}
-    (hlo : lo ≤ k) (hhi : k < lo + 251) (h4 : 4 ≤ k) (hle : k ≤ 500)
-    (hchk : checkRange lo W = true) :
-    ∃ q r : ℕ, q.Prime ∧ r.Prime ∧ q ≠ r ∧ 2 * k = q + r := by
-  unfold checkRange at hchk
-  rw [List.all_eq_true] at hchk
-  have h := hchk (k - lo) (List.mem_range.mpr (by omega))
-  have heq : lo + (k - lo) = k := by omega
-  simp only [heq, Bool.or_eq_true, decide_eq_true_eq] at h
-  rcases h with (h_lt | h_gt) | hok
-  · omega
-  · omega
-  · simp only [Bool.and_eq_true, decide_eq_true_eq] at hok
-    obtain ⟨⟨⟨hqm, hne⟩, hqp⟩, hrp⟩ := hok
-    set q := W.getD (k - lo) 0
-    exact ⟨q, 2 * k - q, isPrimeB_sound (by omega) hqp, isPrimeB_sound (by omega) hrp, hne, by omega⟩
+/-- Search `q, q+1, …` (at most `fuel` values) for a prime `q < m - q` with `m - q` prime. -/
+def searchQ (m : ℕ) : ℕ → ℕ → Bool
+  | 0, _ => false
+  | fuel + 1, q => (decide (q < m - q) && primeB q && primeB (m - q)) || searchQ m fuel (q + 1)
 
-end OMA.P_oeis_a037020_R1_H1
+theorem searchQ_sound (m : ℕ) : ∀ fuel q, searchQ m fuel q = true →
+    ∃ q, q < m - q ∧ q.Prime ∧ (m - q).Prime := by
+  intro fuel
+  induction fuel with
+  | zero => intro q h; simp [searchQ] at h
+  | succ f ih =>
+    intro q h
+    simp only [searchQ, Bool.or_eq_true, Bool.and_eq_true, decide_eq_true_eq] at h
+    rcases h with ⟨⟨h1, h2⟩, h3⟩ | h
+    · exact ⟨q, h1, primeB_sound h2, primeB_sound h3⟩
+    · exact ih _ h
 
+/-- The finite check over all `m ≤ 1000`. -/
+def allB : Bool := (List.range 1001).all fun m => decide (m < 8) || m % 2 == 1 || searchQ m m 2
+
+theorem allB_true : allB = true := by decide +kernel
+
+end OMA.A037020H1
+
+open OMA.A037020H1 in
 theorem OMA.solution : OMA.R_oeis_a037020_R1.H1 := by
-  intro m h8 ⟨k, hk⟩ hle
-  subst hk
-  have h2k : k + k = 2 * k := by omega
-  rw [h2k]
-  by_cases h250 : k < 250
-  · exact OMA.P_oeis_a037020_R1_H1.solve_from_range (by omega) (by omega) (by omega) (by omega) OMA.P_oeis_a037020_R1_H1.chk0
-  · exact OMA.P_oeis_a037020_R1_H1.solve_from_range (by omega) (by omega) (by omega) (by omega) OMA.P_oeis_a037020_R1_H1.chk250
+  intro m h8 hev h1000
+  have h := List.all_eq_true.mp allB_true m (List.mem_range.mpr (by omega))
+  have hm2 : m % 2 = 0 := Nat.even_iff.mp hev
+  simp only [Bool.or_eq_true, decide_eq_true_eq, beq_iff_eq] at h
+  rcases h with (h | h) | h
+  · omega
+  · omega
+  · obtain ⟨q, hq, hqp, hrp⟩ := searchQ_sound m m 2 h
+    exact ⟨q, m - q, hqp, hrp, by omega, by omega⟩

@@ -5,81 +5,34 @@ namespace OMA.P_oeis_a364182
 
 open Nat
 
+lemma hd {X Q : ℕ} (c d : ℕ) (h : c * d = 120) : c * X / Q = 120 * X / Q / d := by
+  rw [Nat.div_div_eq_div_mul, ← h, mul_right_comm, Nat.mul_div_mul_right _ _ (Nat.pos_of_ne_zero (by rintro rfl; simp at h))]
+
 lemma floor_even (m q : ℕ) :
     12 * m / q + 8 * m / q + 5 * m / q ≤ 24 * m / q + m / q := by
-  have h1 : m / q = 120 * m / q / 120 := by
-    rw [Nat.div_div_eq_div_mul, show 120 * m = m * 120 by ring,
-      Nat.mul_div_mul_right _ _ (by norm_num)]
-  have h5 : 5 * m / q = 120 * m / q / 24 := by
-    rw [Nat.div_div_eq_div_mul, show 120 * m = 5 * m * 24 by ring,
-      Nat.mul_div_mul_right _ _ (by norm_num)]
-  have h8 : 8 * m / q = 120 * m / q / 15 := by
-    rw [Nat.div_div_eq_div_mul, show 120 * m = 8 * m * 15 by ring,
-      Nat.mul_div_mul_right _ _ (by norm_num)]
-  have h12 : 12 * m / q = 120 * m / q / 10 := by
-    rw [Nat.div_div_eq_div_mul, show 120 * m = 12 * m * 10 by ring,
-      Nat.mul_div_mul_right _ _ (by norm_num)]
-  have h24 : 24 * m / q = 120 * m / q / 5 := by
-    rw [Nat.div_div_eq_div_mul, show 120 * m = 24 * m * 5 by ring,
-      Nat.mul_div_mul_right _ _ (by norm_num)]
-  rw [h1, h5, h8, h12, h24]
-  generalize 120 * m / q = j
-  have hr : j % 120 < 120 := Nat.mod_lt _ (by norm_num)
-  have hjd : j = 120 * (j / 120) + j % 120 := (Nat.div_add_mod j 120).symm
-  generalize j % 120 = r at *
-  generalize j / 120 = t at *
-  subst hjd
+  have h1 := hd (X := m) (Q := q) 1 120 rfl
+  rw [one_mul] at h1
+  rw [h1, hd 5 24 rfl, hd 8 15 rfl, hd 12 10 rfl, hd 24 5 rfl]
+  obtain ⟨t, r, hr, h⟩ : ∃ t r, r < 120 ∧ 120 * m / q = 120 * t + r := ⟨_, _, Nat.mod_lt _ (by norm_num), (Nat.div_add_mod _ 120).symm⟩
+  rw [h]
   interval_cases r <;> omega
 
 lemma floor_gen (N Q : ℕ) :
     N / Q + 12 * N / Q + 8 * N / Q + 10 * N / Q ≤ 24 * N / Q + 2 * N / Q + 5 * N / Q := by
-  have h1 : N / Q = 120 * N / Q / 120 := by
-    rw [Nat.div_div_eq_div_mul, show 120 * N = N * 120 by ring,
-      Nat.mul_div_mul_right _ _ (by norm_num)]
-  have h2 : 2 * N / Q = 120 * N / Q / 60 := by
-    rw [Nat.div_div_eq_div_mul, show 120 * N = 2 * N * 60 by ring,
-      Nat.mul_div_mul_right _ _ (by norm_num)]
-  have h5 : 5 * N / Q = 120 * N / Q / 24 := by
-    rw [Nat.div_div_eq_div_mul, show 120 * N = 5 * N * 24 by ring,
-      Nat.mul_div_mul_right _ _ (by norm_num)]
-  have h8 : 8 * N / Q = 120 * N / Q / 15 := by
-    rw [Nat.div_div_eq_div_mul, show 120 * N = 8 * N * 15 by ring,
-      Nat.mul_div_mul_right _ _ (by norm_num)]
-  have h10 : 10 * N / Q = 120 * N / Q / 12 := by
-    rw [Nat.div_div_eq_div_mul, show 120 * N = 10 * N * 12 by ring,
-      Nat.mul_div_mul_right _ _ (by norm_num)]
-  have h12 : 12 * N / Q = 120 * N / Q / 10 := by
-    rw [Nat.div_div_eq_div_mul, show 120 * N = 12 * N * 10 by ring,
-      Nat.mul_div_mul_right _ _ (by norm_num)]
-  have h24 : 24 * N / Q = 120 * N / Q / 5 := by
-    rw [Nat.div_div_eq_div_mul, show 120 * N = 24 * N * 5 by ring,
-      Nat.mul_div_mul_right _ _ (by norm_num)]
-  rw [h1, h2, h5, h8, h10, h12, h24]
-  generalize 120 * N / Q = j
-  have hr : j % 120 < 120 := Nat.mod_lt _ (by norm_num)
-  have hjd : j = 120 * (j / 120) + j % 120 := (Nat.div_add_mod j 120).symm
-  generalize j % 120 = r at *
-  generalize j / 120 = t at *
-  subst hjd
+  have h1 := hd (X := N) (Q := Q) 1 120 rfl
+  rw [one_mul] at h1
+  rw [h1, hd 2 60 rfl, hd 5 24 rfl, hd 8 15 rfl, hd 10 12 rfl, hd 12 10 rfl, hd 24 5 rfl]
+  obtain ⟨t, r, hr, h⟩ : ∃ t r, r < 120 ∧ 120 * N / Q = 120 * t + r := ⟨_, _, Nat.mod_lt _ (by norm_num), (Nat.div_add_mod _ 120).symm⟩
+  rw [h]
   interval_cases r <;> omega
 
 lemma floor_odd (k q : ℕ) :
     (k) / q + (12 * k + 6) / q + (8 * k + 4) / q + (10 * k + 5) / q ≤ (24 * k + 12) / q + (2 * k + 1) / q + (5 * k + 2) / q := by
   have h1 : (k) / q = (2 * k + 1) / (2 * q) := by
     rw [← Nat.div_div_eq_div_mul]; congr 1; omega
-  have h2 : (2 * k + 1) / q = 2 * (2 * k + 1) / (2 * q) := by
-    rw [show 2 * (2 * k + 1) = 2 * (2 * k + 1) by ring, Nat.mul_div_mul_left _ _ (by norm_num)]
-  have h5 : (5 * k + 2) / q = 5 * (2 * k + 1) / (2 * q) := by
-    rw [show 5 * (2 * k + 1) = 2 * (5 * k + 2) + 1 by ring, ← Nat.div_div_eq_div_mul]; congr 1; omega
-  have h8 : (8 * k + 4) / q = 8 * (2 * k + 1) / (2 * q) := by
-    rw [show 8 * (2 * k + 1) = 2 * (8 * k + 4) by ring, Nat.mul_div_mul_left _ _ (by norm_num)]
-  have h10 : (10 * k + 5) / q = 10 * (2 * k + 1) / (2 * q) := by
-    rw [show 10 * (2 * k + 1) = 2 * (10 * k + 5) by ring, Nat.mul_div_mul_left _ _ (by norm_num)]
-  have h12 : (12 * k + 6) / q = 12 * (2 * k + 1) / (2 * q) := by
-    rw [show 12 * (2 * k + 1) = 2 * (12 * k + 6) by ring, Nat.mul_div_mul_left _ _ (by norm_num)]
-  have h24 : (24 * k + 12) / q = 24 * (2 * k + 1) / (2 * q) := by
-    rw [show 24 * (2 * k + 1) = 2 * (24 * k + 12) by ring, Nat.mul_div_mul_left _ _ (by norm_num)]
-  rw [h1, h2, h5, h8, h10, h12, h24]
+  have h (c a) (e : c * (2 * k + 1) / 2 = a) : a / q = c * (2 * k + 1) / (2 * q) := by
+    rw [← e, Nat.div_div_eq_div_mul]
+  rw [h1, h 5 (5 * k + 2) (by omega), h 8 (8 * k + 4) (by omega), h 10 (10 * k + 5) (by omega), h 12 (12 * k + 6) (by omega), h 24 (24 * k + 12) (by omega), h 2 (2 * k + 1) (by omega)]
   exact floor_gen (2 * k + 1) (2 * q)
 
 lemma fact_val (p n B : ℕ) (hp : p.Prime) (h : n < B) :
@@ -94,41 +47,21 @@ lemma fmul (a b p : ℕ) (ha : a ≠ 0) (hb : b ≠ 0) :
 
 lemma dvd_even (m : ℕ) :
     (12 * m)! * (8 * m)! * (5 * m)! ∣ (24 * m)! * (m)! := by
-  have f := Nat.factorial_ne_zero
   rw [← Nat.factorization_le_iff_dvd (by positivity) (by positivity)]
   intro p
   by_cases hp : p.Prime
-  · rw [fmul _ _ p (mul_ne_zero (f _) (f _)) (f _),
-      fmul _ _ p (f _) (f _),
-      fmul _ _ p (f _) (f _)]
-    rw [fact_val p _ (24 * m + 1) hp (by omega),
-      fact_val p _ (24 * m + 1) hp (by omega),
-      fact_val p _ (24 * m + 1) hp (by omega),
-      fact_val p _ (24 * m + 1) hp (by omega),
-      fact_val p _ (24 * m + 1) hp (by omega)]
-    simp only [← Finset.sum_add_distrib]
+  · simp (disch := positivity) only [fmul]
+    simp (disch := omega) only [fact_val p _ (24 * m + 1) hp, ← Finset.sum_add_distrib]
     exact Finset.sum_le_sum (fun i _ => floor_even m (p ^ i))
   · simp [Nat.factorization_eq_zero_of_not_prime _ hp]
 
 lemma dvd_odd (k : ℕ) :
     (k)! * (12 * k + 6)! * (8 * k + 4)! * (10 * k + 5)! ∣ (24 * k + 12)! * (2 * k + 1)! * (5 * k + 2)! := by
-  have f := Nat.factorial_ne_zero
   rw [← Nat.factorization_le_iff_dvd (by positivity) (by positivity)]
   intro p
   by_cases hp : p.Prime
-  · rw [fmul _ _ p (mul_ne_zero (mul_ne_zero (f _) (f _)) (f _)) (f _),
-      fmul _ _ p (mul_ne_zero (f _) (f _)) (f _),
-      fmul _ _ p (f _) (f _),
-      fmul _ _ p (mul_ne_zero (f _) (f _)) (f _),
-      fmul _ _ p (f _) (f _)]
-    rw [fact_val p _ (24 * k + 13) hp (by omega),
-      fact_val p _ (24 * k + 13) hp (by omega),
-      fact_val p _ (24 * k + 13) hp (by omega),
-      fact_val p _ (24 * k + 13) hp (by omega),
-      fact_val p _ (24 * k + 13) hp (by omega),
-      fact_val p _ (24 * k + 13) hp (by omega),
-      fact_val p _ (24 * k + 13) hp (by omega)]
-    simp only [← Finset.sum_add_distrib]
+  · simp (disch := positivity) only [fmul]
+    simp (disch := omega) only [fact_val p _ (24 * k + 13) hp, ← Finset.sum_add_distrib]
     exact Finset.sum_le_sum (fun i _ => floor_odd k (p ^ i))
   · simp [Nat.factorization_eq_zero_of_not_prime _ hp]
 

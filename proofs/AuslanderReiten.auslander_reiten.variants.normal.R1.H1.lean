@@ -106,18 +106,6 @@ theorem regular_pair [IsNoetherianRing R] [IsDomain R] [IsIntegrallyClosed R] [I
   simpa only [mul_comm m b] using Ideal.mem_span_singleton'.mp e
 
 
-private abbrev Punctured (R : Type u) [CommRing R] [IsLocalRing R] :=
-  {p : PrimeSpectrum R // p.asIdeal ≠ maximalIdeal R}
-
-private def OnPuncture [IsLocalRing R] (X : ModuleCat.{u} R) :=
-  ∀ p : Punctured R, Module.Projective (Localization.AtPrime p.1.asIdeal)
-    (LocalizedModule p.1.asIdeal.primeCompl X)
-
-private structure Vanishing [IsLocalRing R] (M : ModuleCat.{u} R) : Prop where
-  ring_ext : ∀ n, Subsingleton (Ext M (ModuleCat.of R R) (n+1))
-  self_ext : ∀ n, Subsingleton (Ext M M (n+1))
-  puncture : OnPuncture M
-
 open scoped Pointwise
 
 end OMA.Normal

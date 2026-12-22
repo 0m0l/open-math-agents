@@ -16,6 +16,9 @@ upper bound by Lucas tests with explicit recursive factorizations.
 -/
 
 namespace PisanoPeriodWork
+set_option maxRecDepth 10000 in
+set_option maxHeartbeats 800000 in
+section
 
 open OMA.S_oeis_a375089
 
@@ -114,8 +117,13 @@ theorem period858241 : pisano 858241 = 2880 := by
   · exact (h₂ (returnsOfDvd hpr hc)).elim
   · exact (h₃ (returnsOfDvd hpr hc)).elim
 
+end
+
 end PisanoPeriodWork
 namespace PisanoCountWork
+set_option maxRecDepth 10000 in
+set_option maxHeartbeats 800000 in
+section
 
 private def powmod (p a n : ℕ) : ℕ :=
   Nat.binaryRec (motive := fun _ => ℕ) (1 % p)
@@ -178,73 +186,45 @@ private theorem cert_prime (p a : ℕ) (ps : List (ℕ × ℕ)) (hp : 1 < p)
     rw [Nat.mod_eq_of_lt hlt, Nat.mod_eq_of_lt hp] at hmod
     simp [hmod] at htest
 
-set_option maxHeartbeats 800000 in
-set_option maxRecDepth 10000 in
 private theorem certificate2 : Nat.Prime 2 := by
   decide
 
-set_option maxHeartbeats 800000 in
-set_option maxRecDepth 10000 in
 private theorem certificate3 : Nat.Prime 3 := by
   decide
 
-set_option maxHeartbeats 800000 in
-set_option maxRecDepth 10000 in
 private theorem certificate5 : Nat.Prime 5 := by
   decide
 
-set_option maxHeartbeats 800000 in
-set_option maxRecDepth 10000 in
 private theorem certificate11 : Nat.Prime 11 := by
   decide
 
-set_option maxHeartbeats 800000 in
-set_option maxRecDepth 10000 in
 private theorem certificate31 : Nat.Prime 31 := by
   decide
 
-set_option maxHeartbeats 800000 in
-set_option maxRecDepth 10000 in
 private theorem certificate41 : Nat.Prime 41 := by
   decide
 
-set_option maxHeartbeats 800000 in
-set_option maxRecDepth 10000 in
 private theorem certificate61 : Nat.Prime 61 := by
   decide
 
-set_option maxHeartbeats 800000 in
-set_option maxRecDepth 10000 in
 private theorem certificate101 : Nat.Prime 101 := by
   decide
 
-set_option maxHeartbeats 800000 in
-set_option maxRecDepth 10000 in
 private theorem certificate151 : Nat.Prime 151 := by
   decide
 
-set_option maxHeartbeats 800000 in
-set_option maxRecDepth 10000 in
 private theorem certificate251 : Nat.Prime 251 := by
   decide
 
-set_option maxHeartbeats 800000 in
-set_option maxRecDepth 10000 in
 private theorem certificate401 : Nat.Prime 401 := by
   decide
 
-set_option maxHeartbeats 800000 in
-set_option maxRecDepth 10000 in
 private theorem certificate601 : Nat.Prime 601 := by
   decide
 
-set_option maxHeartbeats 800000 in
-set_option maxRecDepth 10000 in
 private theorem certificate751 : Nat.Prime 751 := by
   decide
 
-set_option maxHeartbeats 800000 in
-set_option maxRecDepth 10000 in
 private theorem certificate2251 : Nat.Prime 2251 := by
   apply cert_prime 2251 7 [(2, 1), (3, 2), (5, 3)]
   · decide
@@ -254,13 +234,9 @@ private theorem certificate2251 : Nat.Prime 2251 := by
   · decide
   · decide
 
-set_option maxHeartbeats 800000 in
-set_option maxRecDepth 10000 in
 private theorem certificate7 : Nat.Prime 7 := by
   decide
 
-set_option maxHeartbeats 800000 in
-set_option maxRecDepth 10000 in
 private theorem certificate2521 : Nat.Prime 2521 := by
   apply cert_prime 2521 17 [(2, 3), (3, 2), (5, 1), (7, 1)]
   · decide
@@ -270,8 +246,6 @@ private theorem certificate2521 : Nat.Prime 2521 := by
   · decide
   · decide
 
-set_option maxHeartbeats 800000 in
-set_option maxRecDepth 10000 in
 private theorem certificate3001 : Nat.Prime 3001 := by
   apply cert_prime 3001 14 [(2, 3), (3, 1), (5, 3)]
   · decide
@@ -281,8 +255,6 @@ private theorem certificate3001 : Nat.Prime 3001 := by
   · decide
   · decide
 
-set_option maxHeartbeats 800000 in
-set_option maxRecDepth 10000 in
 private theorem certificate9001 : Nat.Prime 9001 := by
   apply cert_prime 9001 7 [(2, 3), (3, 2), (5, 3)]
   · decide
@@ -292,8 +264,6 @@ private theorem certificate9001 : Nat.Prime 9001 := by
   · decide
   · decide
 
-set_option maxHeartbeats 800000 in
-set_option maxRecDepth 10000 in
 private theorem certificate12301 : Nat.Prime 12301 := by
   apply cert_prime 12301 2 [(2, 2), (3, 1), (5, 2), (41, 1)]
   · decide
@@ -303,8 +273,6 @@ private theorem certificate12301 : Nat.Prime 12301 := by
   · decide
   · decide
 
-set_option maxHeartbeats 800000 in
-set_option maxRecDepth 10000 in
 private theorem certificate18451 : Nat.Prime 18451 := by
   apply cert_prime 18451 3 [(2, 1), (3, 2), (5, 2), (41, 1)]
   · decide
@@ -314,13 +282,9 @@ private theorem certificate18451 : Nat.Prime 18451 := by
   · decide
   · decide
 
-set_option maxHeartbeats 800000 in
-set_option maxRecDepth 10000 in
 private theorem certificate113 : Nat.Prime 113 := by
   decide
 
-set_option maxHeartbeats 800000 in
-set_option maxRecDepth 10000 in
 private theorem certificate169501 : Nat.Prime 169501 := by
   apply cert_prime 169501 2 [(2, 2), (3, 1), (5, 3), (113, 1)]
   · decide
@@ -330,13 +294,9 @@ private theorem certificate169501 : Nat.Prime 169501 := by
   · decide
   · decide
 
-set_option maxHeartbeats 800000 in
-set_option maxRecDepth 10000 in
 private theorem certificate317 : Nat.Prime 317 := by
   decide
 
-set_option maxHeartbeats 800000 in
-set_option maxRecDepth 10000 in
 private theorem certificate570601 : Nat.Prime 570601 := by
   apply cert_prime 570601 14 [(2, 3), (3, 2), (5, 2), (317, 1)]
   · decide
@@ -346,13 +306,9 @@ private theorem certificate570601 : Nat.Prime 570601 := by
   · decide
   · decide
 
-set_option maxHeartbeats 800000 in
-set_option maxRecDepth 10000 in
 private theorem certificate73 : Nat.Prime 73 := by
   decide
 
-set_option maxHeartbeats 800000 in
-set_option maxRecDepth 10000 in
 private theorem certificate112128001 : Nat.Prime 112128001 := by
   apply cert_prime 112128001 7 [(2, 12), (3, 1), (5, 3), (73, 1)]
   · decide
@@ -362,8 +318,6 @@ private theorem certificate112128001 : Nat.Prime 112128001 := by
   · decide
   · decide
 
-set_option maxHeartbeats 800000 in
-set_option maxRecDepth 10000 in
 private theorem certificate230686501 : Nat.Prime 230686501 := by
   apply cert_prime 230686501 7 [(2, 2), (3, 1), (5, 3), (11, 2), (31, 1), (41, 1)]
   · decide
@@ -373,18 +327,12 @@ private theorem certificate230686501 : Nat.Prime 230686501 := by
   · decide
   · decide
 
-set_option maxHeartbeats 800000 in
-set_option maxRecDepth 10000 in
 private theorem certificate127 : Nat.Prime 127 := by
   decide
 
-set_option maxHeartbeats 800000 in
-set_option maxRecDepth 10000 in
 private theorem certificate37 : Nat.Prime 37 := by
   decide
 
-set_option maxHeartbeats 800000 in
-set_option maxRecDepth 10000 in
 private theorem certificate10657 : Nat.Prime 10657 := by
   apply cert_prime 10657 7 [(2, 5), (3, 2), (37, 1)]
   · decide
@@ -394,8 +342,6 @@ private theorem certificate10657 : Nat.Prime 10657 := by
   · decide
   · decide
 
-set_option maxHeartbeats 800000 in
-set_option maxRecDepth 10000 in
 private theorem certificate1353439001 : Nat.Prime 1353439001 := by
   apply cert_prime 1353439001 7 [(2, 3), (5, 3), (127, 1), (10657, 1)]
   · decide
@@ -405,13 +351,9 @@ private theorem certificate1353439001 : Nat.Prime 1353439001 := by
   · decide
   · decide
 
-set_option maxHeartbeats 800000 in
-set_option maxRecDepth 10000 in
 private theorem certificate521 : Nat.Prime 521 := by
   decide
 
-set_option maxHeartbeats 800000 in
-set_option maxRecDepth 10000 in
 private theorem certificate28143378001 : Nat.Prime 28143378001 := by
   apply cert_prime 28143378001 19 [(2, 4), (3, 2), (5, 3), (521, 1), (3001, 1)]
   · decide
@@ -421,23 +363,15 @@ private theorem certificate28143378001 : Nat.Prime 28143378001 := by
   · decide
   · decide
 
-set_option maxHeartbeats 800000 in
-set_option maxRecDepth 10000 in
 private theorem certificate13 : Nat.Prime 13 := by
   decide
 
-set_option maxHeartbeats 800000 in
-set_option maxRecDepth 10000 in
 private theorem certificate53 : Nat.Prime 53 := by
   decide
 
-set_option maxHeartbeats 800000 in
-set_option maxRecDepth 10000 in
 private theorem certificate181 : Nat.Prime 181 := by
   decide
 
-set_option maxHeartbeats 800000 in
-set_option maxRecDepth 10000 in
 private theorem certificate249419 : Nat.Prime 249419 := by
   apply cert_prime 249419 2 [(2, 1), (13, 1), (53, 1), (181, 1)]
   · decide
@@ -447,8 +381,6 @@ private theorem certificate249419 : Nat.Prime 249419 := by
   · decide
   · decide
 
-set_option maxHeartbeats 800000 in
-set_option maxRecDepth 10000 in
 private theorem certificate4988381 : Nat.Prime 4988381 := by
   apply cert_prime 4988381 3 [(2, 2), (5, 1), (249419, 1)]
   · decide
@@ -458,8 +390,6 @@ private theorem certificate4988381 : Nat.Prime 4988381 := by
   · decide
   · decide
 
-set_option maxHeartbeats 800000 in
-set_option maxRecDepth 10000 in
 private theorem certificate329233146001 : Nat.Prime 329233146001 := by
   apply cert_prime 329233146001 13 [(2, 4), (3, 1), (5, 3), (11, 1), (4988381, 1)]
   · decide
@@ -469,8 +399,6 @@ private theorem certificate329233146001 : Nat.Prime 329233146001 := by
   · decide
   · decide
 
-set_option maxHeartbeats 800000 in
-set_option maxRecDepth 10000 in
 private theorem certificate1153 : Nat.Prime 1153 := by
   apply cert_prime 1153 5 [(2, 7), (3, 2)]
   · decide
@@ -480,8 +408,6 @@ private theorem certificate1153 : Nat.Prime 1153 := by
   · decide
   · decide
 
-set_option maxHeartbeats 800000 in
-set_option maxRecDepth 10000 in
 private theorem certificate25367 : Nat.Prime 25367 := by
   apply cert_prime 25367 5 [(2, 1), (11, 1), (1153, 1)]
   · decide
@@ -491,13 +417,9 @@ private theorem certificate25367 : Nat.Prime 25367 := by
   · decide
   · decide
 
-set_option maxHeartbeats 800000 in
-set_option maxRecDepth 10000 in
 private theorem certificate673 : Nat.Prime 673 := by
   decide
 
-set_option maxHeartbeats 800000 in
-set_option maxRecDepth 10000 in
 private theorem certificate2693 : Nat.Prime 2693 := by
   apply cert_prime 2693 2 [(2, 2), (673, 1)]
   · decide
@@ -507,8 +429,6 @@ private theorem certificate2693 : Nat.Prime 2693 := by
   · decide
   · decide
 
-set_option maxHeartbeats 800000 in
-set_option maxRecDepth 10000 in
 private theorem certificate53861 : Nat.Prime 53861 := by
   apply cert_prime 53861 2 [(2, 2), (5, 1), (2693, 1)]
   · decide
@@ -518,8 +438,6 @@ private theorem certificate53861 : Nat.Prime 53861 := by
   · decide
   · decide
 
-set_option maxHeartbeats 800000 in
-set_option maxRecDepth 10000 in
 private theorem certificate5465167948001 : Nat.Prime 5465167948001 := by
   apply cert_prime 5465167948001 3 [(2, 5), (5, 3), (25367, 1), (53861, 1)]
   · decide
@@ -529,23 +447,15 @@ private theorem certificate5465167948001 : Nat.Prime 5465167948001 := by
   · decide
   · decide
 
-set_option maxHeartbeats 800000 in
-set_option maxRecDepth 10000 in
 private theorem certificate97 : Nat.Prime 97 := by
   decide
 
-set_option maxHeartbeats 800000 in
-set_option maxRecDepth 10000 in
 private theorem certificate43 : Nat.Prime 43 := by
   decide
 
-set_option maxHeartbeats 800000 in
-set_option maxRecDepth 10000 in
 private theorem certificate349 : Nat.Prime 349 := by
   decide
 
-set_option maxHeartbeats 800000 in
-set_option maxRecDepth 10000 in
 private theorem certificate8377 : Nat.Prime 8377 := by
   apply cert_prime 8377 5 [(2, 3), (3, 1), (349, 1)]
   · decide
@@ -555,8 +465,6 @@ private theorem certificate8377 : Nat.Prime 8377 := by
   · decide
   · decide
 
-set_option maxHeartbeats 800000 in
-set_option maxRecDepth 10000 in
 private theorem certificate50263 : Nat.Prime 50263 := by
   apply cert_prime 50263 3 [(2, 1), (3, 1), (8377, 1)]
   · decide
@@ -566,8 +474,6 @@ private theorem certificate50263 : Nat.Prime 50263 := by
   · decide
   · decide
 
-set_option maxHeartbeats 800000 in
-set_option maxRecDepth 10000 in
 private theorem certificate8645237 : Nat.Prime 8645237 := by
   apply cert_prime 8645237 2 [(2, 2), (43, 1), (50263, 1)]
   · decide
@@ -577,8 +483,6 @@ private theorem certificate8645237 : Nat.Prime 8645237 := by
   · decide
   · decide
 
-set_option maxHeartbeats 800000 in
-set_option maxRecDepth 10000 in
 private theorem certificate41510105455501 : Nat.Prime 41510105455501 := by
   apply cert_prime 41510105455501 10 [(2, 2), (3, 2), (5, 3), (11, 1), (97, 1), (8645237, 1)]
   · decide
@@ -588,13 +492,9 @@ private theorem certificate41510105455501 : Nat.Prime 41510105455501 := by
   · decide
   · decide
 
-set_option maxHeartbeats 800000 in
-set_option maxRecDepth 10000 in
 private theorem certificate109 : Nat.Prime 109 := by
   decide
 
-set_option maxHeartbeats 800000 in
-set_option maxRecDepth 10000 in
 private theorem certificate1091 : Nat.Prime 1091 := by
   apply cert_prime 1091 2 [(2, 1), (5, 1), (109, 1)]
   · decide
@@ -604,18 +504,12 @@ private theorem certificate1091 : Nat.Prime 1091 := by
   · decide
   · decide
 
-set_option maxHeartbeats 800000 in
-set_option maxRecDepth 10000 in
 private theorem certificate149 : Nat.Prime 149 := by
   decide
 
-set_option maxHeartbeats 800000 in
-set_option maxRecDepth 10000 in
 private theorem certificate997 : Nat.Prime 997 := by
   decide
 
-set_option maxHeartbeats 800000 in
-set_option maxRecDepth 10000 in
 private theorem certificate33275873 : Nat.Prime 33275873 := by
   apply cert_prime 33275873 3 [(2, 5), (7, 1), (149, 1), (997, 1)]
   · decide
@@ -625,8 +519,6 @@ private theorem certificate33275873 : Nat.Prime 33275873 := by
   · decide
   · decide
 
-set_option maxHeartbeats 800000 in
-set_option maxRecDepth 10000 in
 private theorem certificate66551747 : Nat.Prime 66551747 := by
   apply cert_prime 66551747 2 [(2, 1), (33275873, 1)]
   · decide
@@ -636,8 +528,6 @@ private theorem certificate66551747 : Nat.Prime 66551747 := by
   · decide
   · decide
 
-set_option maxHeartbeats 800000 in
-set_option maxRecDepth 10000 in
 private theorem certificate87129547172401 : Nat.Prime 87129547172401 := by
   apply cert_prime 87129547172401 11 [(2, 4), (3, 1), (5, 2), (1091, 1), (66551747, 1)]
   · decide
@@ -647,18 +537,12 @@ private theorem certificate87129547172401 : Nat.Prime 87129547172401 := by
   · decide
   · decide
 
-set_option maxHeartbeats 800000 in
-set_option maxRecDepth 10000 in
 private theorem certificate859 : Nat.Prime 859 := by
   decide
 
-set_option maxHeartbeats 800000 in
-set_option maxRecDepth 10000 in
 private theorem certificate587 : Nat.Prime 587 := by
   decide
 
-set_option maxHeartbeats 800000 in
-set_option maxRecDepth 10000 in
 private theorem certificate6883 : Nat.Prime 6883 := by
   apply cert_prime 6883 2 [(2, 1), (3, 1), (31, 1), (37, 1)]
   · decide
@@ -668,8 +552,6 @@ private theorem certificate6883 : Nat.Prime 6883 := by
   · decide
   · decide
 
-set_option maxHeartbeats 800000 in
-set_option maxRecDepth 10000 in
 private theorem certificate363628891 : Nat.Prime 363628891 := by
   apply cert_prime 363628891 2 [(2, 1), (3, 2), (5, 1), (587, 1), (6883, 1)]
   · decide
@@ -679,8 +561,6 @@ private theorem certificate363628891 : Nat.Prime 363628891 := by
   · decide
   · decide
 
-set_option maxHeartbeats 800000 in
-set_option maxRecDepth 10000 in
 private theorem certificate468535826053501 : Nat.Prime 468535826053501 := by
   apply cert_prime 468535826053501 2 [(2, 2), (3, 1), (5, 3), (859, 1), (363628891, 1)]
   · decide
@@ -690,28 +570,18 @@ private theorem certificate468535826053501 : Nat.Prime 468535826053501 := by
   · decide
   · decide
 
-set_option maxHeartbeats 800000 in
-set_option maxRecDepth 10000 in
 private theorem certificate137 : Nat.Prime 137 := by
   decide
 
-set_option maxHeartbeats 800000 in
-set_option maxRecDepth 10000 in
 private theorem certificate281 : Nat.Prime 281 := by
   decide
 
-set_option maxHeartbeats 800000 in
-set_option maxRecDepth 10000 in
 private theorem certificate29 : Nat.Prime 29 := by
   decide
 
-set_option maxHeartbeats 800000 in
-set_option maxRecDepth 10000 in
 private theorem certificate163 : Nat.Prime 163 := by
   decide
 
-set_option maxHeartbeats 800000 in
-set_option maxRecDepth 10000 in
 private theorem certificate9781 : Nat.Prime 9781 := by
   apply cert_prime 9781 6 [(2, 2), (3, 1), (5, 1), (163, 1)]
   · decide
@@ -721,8 +591,6 @@ private theorem certificate9781 : Nat.Prime 9781 := by
   · decide
   · decide
 
-set_option maxHeartbeats 800000 in
-set_option maxRecDepth 10000 in
 private theorem certificate297831451 : Nat.Prime 297831451 := by
   apply cert_prime 297831451 3 [(2, 1), (3, 1), (5, 2), (7, 1), (29, 1), (9781, 1)]
   · decide
@@ -732,8 +600,6 @@ private theorem certificate297831451 : Nat.Prime 297831451 := by
   · decide
   · decide
 
-set_option maxHeartbeats 800000 in
-set_option maxRecDepth 10000 in
 private theorem certificate6025725916633 : Nat.Prime 6025725916633 := by
   apply cert_prime 6025725916633 5 [(2, 3), (3, 2), (281, 1), (297831451, 1)]
   · decide
@@ -743,8 +609,6 @@ private theorem certificate6025725916633 : Nat.Prime 6025725916633 := by
   · decide
   · decide
 
-set_option maxHeartbeats 800000 in
-set_option maxRecDepth 10000 in
 private theorem certificate6604195604629769 : Nat.Prime 6604195604629769 := by
   apply cert_prime 6604195604629769 3 [(2, 3), (137, 1), (6025725916633, 1)]
   · decide
@@ -754,8 +618,6 @@ private theorem certificate6604195604629769 : Nat.Prime 6604195604629769 := by
   · decide
   · decide
 
-set_option maxHeartbeats 800000 in
-set_option maxRecDepth 10000 in
 private theorem certificate9906293406944653501 : Nat.Prime 9906293406944653501 := by
   apply cert_prime 9906293406944653501 2 [(2, 2), (3, 1), (5, 3), (6604195604629769, 1)]
   · decide
@@ -765,18 +627,12 @@ private theorem certificate9906293406944653501 : Nat.Prime 9906293406944653501 :
   · decide
   · decide
 
-set_option maxHeartbeats 800000 in
-set_option maxRecDepth 10000 in
 private theorem certificate17 : Nat.Prime 17 := by
   decide
 
-set_option maxHeartbeats 800000 in
-set_option maxRecDepth 10000 in
 private theorem certificate71 : Nat.Prime 71 := by
   decide
 
-set_option maxHeartbeats 800000 in
-set_option maxRecDepth 10000 in
 private theorem certificate1279 : Nat.Prime 1279 := by
   apply cert_prime 1279 3 [(2, 1), (3, 2), (71, 1)]
   · decide
@@ -786,8 +642,6 @@ private theorem certificate1279 : Nat.Prime 1279 := by
   · decide
   · decide
 
-set_option maxHeartbeats 800000 in
-set_option maxRecDepth 10000 in
 private theorem certificate43487 : Nat.Prime 43487 := by
   apply cert_prime 43487 5 [(2, 1), (17, 1), (1279, 1)]
   · decide
@@ -797,13 +651,9 @@ private theorem certificate43487 : Nat.Prime 43487 := by
   · decide
   · decide
 
-set_option maxHeartbeats 800000 in
-set_option maxRecDepth 10000 in
 private theorem certificate467 : Nat.Prime 467 := by
   decide
 
-set_option maxHeartbeats 800000 in
-set_option maxRecDepth 10000 in
 private theorem certificate12421267 : Nat.Prime 12421267 := by
   apply cert_prime 12421267 2 [(2, 1), (3, 1), (11, 1), (13, 1), (31, 1), (467, 1)]
   · decide
@@ -813,8 +663,6 @@ private theorem certificate12421267 : Nat.Prime 12421267 := by
   · decide
   · decide
 
-set_option maxHeartbeats 800000 in
-set_option maxRecDepth 10000 in
 private theorem certificate2617 : Nat.Prime 2617 := by
   apply cert_prime 2617 5 [(2, 3), (3, 1), (109, 1)]
   · decide
@@ -824,8 +672,6 @@ private theorem certificate2617 : Nat.Prime 2617 := by
   · decide
   · decide
 
-set_option maxHeartbeats 800000 in
-set_option maxRecDepth 10000 in
 private theorem certificate78511 : Nat.Prime 78511 := by
   apply cert_prime 78511 3 [(2, 1), (3, 1), (5, 1), (2617, 1)]
   · decide
@@ -835,8 +681,6 @@ private theorem certificate78511 : Nat.Prime 78511 := by
   · decide
   · decide
 
-set_option maxHeartbeats 800000 in
-set_option maxRecDepth 10000 in
 private theorem certificate84817574770589638001 : Nat.Prime 84817574770589638001 := by
   apply cert_prime 84817574770589638001 3 [(2, 4), (5, 3), (43487, 1), (12421267, 1), (78511, 1)]
   · decide
@@ -846,18 +690,12 @@ private theorem certificate84817574770589638001 : Nat.Prime 84817574770589638001
   · decide
   · decide
 
-set_option maxHeartbeats 800000 in
-set_option maxRecDepth 10000 in
 private theorem certificate23 : Nat.Prime 23 := by
   decide
 
-set_option maxHeartbeats 800000 in
-set_option maxRecDepth 10000 in
 private theorem certificate233 : Nat.Prime 233 := by
   decide
 
-set_option maxHeartbeats 800000 in
-set_option maxRecDepth 10000 in
 private theorem certificate158414167964045700001 : Nat.Prime 158414167964045700001 := by
   apply cert_prime 158414167964045700001 34 [(2, 5), (3, 2), (5, 5), (7, 1), (23, 1), (233, 1), (521, 1), (3001, 2)]
   · decide
@@ -867,8 +705,6 @@ private theorem certificate158414167964045700001 : Nat.Prime 1584141679640457000
   · decide
   · decide
 
-set_option maxHeartbeats 800000 in
-set_option maxRecDepth 10000 in
 private theorem certificate792081397330050024751 : Nat.Prime 792081397330050024751 := by
   apply cert_prime 792081397330050024751 3 [(2, 1), (3, 1), (5, 3), (7, 1), (23, 1), (41, 1), (233, 1), (401, 1), (3001, 1), (570601, 1)]
   · decide
@@ -878,13 +714,9 @@ private theorem certificate792081397330050024751 : Nat.Prime 7920813973300500247
   · decide
   · decide
 
-set_option maxHeartbeats 800000 in
-set_option maxRecDepth 10000 in
 private theorem certificate967 : Nat.Prime 967 := by
   decide
 
-set_option maxHeartbeats 800000 in
-set_option maxRecDepth 10000 in
 private theorem certificate3433 : Nat.Prime 3433 := by
   apply cert_prime 3433 5 [(2, 3), (3, 1), (11, 1), (13, 1)]
   · decide
@@ -894,8 +726,6 @@ private theorem certificate3433 : Nat.Prime 3433 := by
   · decide
   · decide
 
-set_option maxHeartbeats 800000 in
-set_option maxRecDepth 10000 in
 private theorem certificate150582090961 : Nat.Prime 150582090961 := by
   apply cert_prime 150582090961 43 [(2, 4), (3, 4), (5, 1), (7, 1), (967, 1), (3433, 1)]
   · decide
@@ -905,13 +735,9 @@ private theorem certificate150582090961 : Nat.Prime 150582090961 := by
   · decide
   · decide
 
-set_option maxHeartbeats 800000 in
-set_option maxRecDepth 10000 in
 private theorem certificate79 : Nat.Prime 79 := by
   decide
 
-set_option maxHeartbeats 800000 in
-set_option maxRecDepth 10000 in
 private theorem certificate54881 : Nat.Prime 54881 := by
   apply cert_prime 54881 3 [(2, 5), (5, 1), (7, 3)]
   · decide
@@ -921,8 +747,6 @@ private theorem certificate54881 : Nat.Prime 54881 := by
   · decide
   · decide
 
-set_option maxHeartbeats 800000 in
-set_option maxRecDepth 10000 in
 private theorem certificate4526365357 : Nat.Prime 4526365357 := by
   apply cert_prime 4526365357 2 [(2, 2), (3, 2), (29, 1), (79, 1), (54881, 1)]
   · decide
@@ -932,8 +756,6 @@ private theorem certificate4526365357 : Nat.Prime 4526365357 := by
   · decide
   · decide
 
-set_option maxHeartbeats 800000 in
-set_option maxRecDepth 10000 in
 private theorem certificate5282319089306322595096751 : Nat.Prime 5282319089306322595096751 := by
   apply cert_prime 5282319089306322595096751 7 [(2, 1), (5, 3), (31, 1), (150582090961, 1), (4526365357, 1)]
   · decide
@@ -943,8 +765,6 @@ private theorem certificate5282319089306322595096751 : Nat.Prime 528231908930632
   · decide
   · decide
 
-set_option maxHeartbeats 800000 in
-set_option maxRecDepth 10000 in
 private theorem certificate31693914535837935570580506001 : Nat.Prime 31693914535837935570580506001 := by
   apply cert_prime 31693914535837935570580506001 11 [(2, 4), (3, 1), (5, 3), (5282319089306322595096751, 1)]
   · decide
@@ -954,18 +774,12 @@ private theorem certificate31693914535837935570580506001 : Nat.Prime 31693914535
   · decide
   · decide
 
-set_option maxHeartbeats 800000 in
-set_option maxRecDepth 10000 in
 private theorem certificate139 : Nat.Prime 139 := by
   decide
 
-set_option maxHeartbeats 800000 in
-set_option maxRecDepth 10000 in
 private theorem certificate563 : Nat.Prime 563 := by
   decide
 
-set_option maxHeartbeats 800000 in
-set_option maxRecDepth 10000 in
 private theorem certificate109201 : Nat.Prime 109201 := by
   apply cert_prime 109201 17 [(2, 4), (3, 1), (5, 2), (7, 1), (13, 1)]
   · decide
@@ -975,8 +789,6 @@ private theorem certificate109201 : Nat.Prime 109201 := by
   · decide
   · decide
 
-set_option maxHeartbeats 800000 in
-set_option maxRecDepth 10000 in
 private theorem certificate368880979 : Nat.Prime 368880979 := by
   apply cert_prime 368880979 2 [(2, 1), (3, 1), (563, 1), (109201, 1)]
   · decide
@@ -986,8 +798,6 @@ private theorem certificate368880979 : Nat.Prime 368880979 := by
   · decide
   · decide
 
-set_option maxHeartbeats 800000 in
-set_option maxRecDepth 10000 in
 private theorem certificate170423012299 : Nat.Prime 170423012299 := by
   apply cert_prime 170423012299 10 [(2, 1), (3, 1), (7, 1), (11, 1), (368880979, 1)]
   · decide
@@ -997,13 +807,9 @@ private theorem certificate170423012299 : Nat.Prime 170423012299 := by
   · decide
   · decide
 
-set_option maxHeartbeats 800000 in
-set_option maxRecDepth 10000 in
 private theorem certificate107 : Nat.Prime 107 := by
   decide
 
-set_option maxHeartbeats 800000 in
-set_option maxRecDepth 10000 in
 private theorem certificate1051 : Nat.Prime 1051 := by
   apply cert_prime 1051 7 [(2, 1), (3, 1), (5, 2), (7, 1)]
   · decide
@@ -1013,13 +819,9 @@ private theorem certificate1051 : Nat.Prime 1051 := by
   · decide
   · decide
 
-set_option maxHeartbeats 800000 in
-set_option maxRecDepth 10000 in
 private theorem certificate409 : Nat.Prime 409 := by
   decide
 
-set_option maxHeartbeats 800000 in
-set_option maxRecDepth 10000 in
 private theorem certificate41719 : Nat.Prime 41719 := by
   apply cert_prime 41719 6 [(2, 1), (3, 1), (17, 1), (409, 1)]
   · decide
@@ -1029,8 +831,6 @@ private theorem certificate41719 : Nat.Prime 41719 := by
   · decide
   · decide
 
-set_option maxHeartbeats 800000 in
-set_option maxRecDepth 10000 in
 private theorem certificate10513189 : Nat.Prime 10513189 := by
   apply cert_prime 10513189 6 [(2, 2), (3, 2), (7, 1), (41719, 1)]
   · decide
@@ -1040,8 +840,6 @@ private theorem certificate10513189 : Nat.Prime 10513189 := by
   · decide
   · decide
 
-set_option maxHeartbeats 800000 in
-set_option maxRecDepth 10000 in
 private theorem certificate1514466928207 : Nat.Prime 1514466928207 := by
   apply cert_prime 1514466928207 3 [(2, 1), (3, 2), (53, 1), (151, 1), (10513189, 1)]
   · decide
@@ -1051,8 +849,6 @@ private theorem certificate1514466928207 : Nat.Prime 1514466928207 := by
   · decide
   · decide
 
-set_option maxHeartbeats 800000 in
-set_option maxRecDepth 10000 in
 private theorem certificate27260404707727 : Nat.Prime 27260404707727 := by
   apply cert_prime 27260404707727 3 [(2, 1), (3, 2), (1514466928207, 1)]
   · decide
@@ -1062,8 +858,6 @@ private theorem certificate27260404707727 : Nat.Prime 27260404707727 := by
   · decide
   · decide
 
-set_option maxHeartbeats 800000 in
-set_option maxRecDepth 10000 in
 private theorem certificate1140411879584670148909 : Nat.Prime 1140411879584670148909 := by
   apply cert_prime 1140411879584670148909 2 [(2, 2), (3, 1), (31, 1), (107, 1), (1051, 1), (27260404707727, 1)]
   · decide
@@ -1073,8 +867,6 @@ private theorem certificate1140411879584670148909 : Nat.Prime 114041187958467014
   · decide
   · decide
 
-set_option maxHeartbeats 800000 in
-set_option maxRecDepth 10000 in
 private theorem certificate85903773078929704927324487446851623 : Nat.Prime 85903773078929704927324487446851623 := by
   apply cert_prime 85903773078929704927324487446851623 5 [(2, 1), (13, 1), (17, 1), (170423012299, 1), (1140411879584670148909, 1)]
   · decide
@@ -1084,8 +876,6 @@ private theorem certificate85903773078929704927324487446851623 : Nat.Prime 85903
   · decide
   · decide
 
-set_option maxHeartbeats 800000 in
-set_option maxRecDepth 10000 in
 private theorem certificate37720432662731112363293109762399994510923001 : Nat.Prime 37720432662731112363293109762399994510923001 := by
   apply cert_prime 37720432662731112363293109762399994510923001 17 [(2, 3), (3, 5), (5, 3), (13, 1), (139, 1), (85903773078929704927324487446851623, 1)]
   · decide
@@ -1096,15 +886,11 @@ private theorem certificate37720432662731112363293109762399994510923001 : Nat.Pr
   · decide
 
 private def factorsHigh : List (ℕ × ℕ) := [(2, 4), (3, 2), (5, 3), (11, 1), (31, 1), (41, 1), (61, 1), (101, 1), (151, 1), (251, 1), (401, 1), (601, 1), (751, 1), (2251, 1), (2521, 1), (3001, 1), (9001, 1), (12301, 1), (18451, 1), (169501, 1), (570601, 1), (112128001, 1), (230686501, 1), (1353439001, 1), (28143378001, 1), (329233146001, 1), (5465167948001, 1), (41510105455501, 1), (87129547172401, 1), (468535826053501, 1), (9906293406944653501, 1), (84817574770589638001, 1), (158414167964045700001, 1), (792081397330050024751, 1), (31693914535837935570580506001, 1), (37720432662731112363293109762399994510923001, 1)]
-set_option maxHeartbeats 800000 in
-set_option maxRecDepth 10000 in
 private theorem factorsHigh_prime : ∀ pe ∈ factorsHigh, pe.1.Prime := by
   simp only [factorsHigh, List.forall_mem_cons, List.not_mem_nil, false_implies, forall_const,
     true_and, certificate2, certificate3, certificate5, certificate11, certificate31, certificate41, certificate61, certificate101, certificate151, certificate251, certificate401, certificate601, certificate751, certificate2251, certificate2521, certificate3001, certificate9001, certificate12301, certificate18451, certificate169501, certificate570601, certificate112128001, certificate230686501, certificate1353439001, certificate28143378001, certificate329233146001, certificate5465167948001, certificate41510105455501, certificate87129547172401, certificate468535826053501, certificate9906293406944653501, certificate84817574770589638001, certificate158414167964045700001, certificate792081397330050024751, certificate31693914535837935570580506001, certificate37720432662731112363293109762399994510923001]
 private def blocksLow : List ℕ := [128, 27, 5, 7, 11, 17, 19, 23, 31, 41, 47, 61, 107, 181, 241, 541, 769, 1103, 1601, 2161, 2207, 2521, 3041, 3167, 8641, 20641, 103681, 109441, 5208481, 281490241, 10749957121, 10783342081, 23725145626561, 23735900452321, 13373763765986881, 362660972372910721, 1999653272832963841, 115561578124838522881, 33364102626696976997761, 2563987147105929622138082038024801, 17173718030064788332433726155286401]
 
-set_option maxHeartbeats 800000 in
-set_option maxRecDepth 10000 in
 private theorem coprime_prod (x : ℕ) (xs : List ℕ) (h : ∀ d ∈ xs, x.Coprime d) :
     x.Coprime xs.prod := by
   induction xs with
@@ -1112,8 +898,6 @@ private theorem coprime_prod (x : ℕ) (xs : List ℕ) (h : ∀ d ∈ xs, x.Copr
   | cons b bs ih =>
     exact (h b (by simp)).mul_right (ih fun d hd => h d (by simp [hd]))
 
-set_option maxHeartbeats 800000 in
-set_option maxRecDepth 10000 in
 private theorem card_prod (xs : List ℕ) (h : xs.Pairwise Nat.Coprime) :
     xs.prod.divisors.card = (xs.map fun x => x.divisors.card).prod := by
   induction xs with
@@ -1122,8 +906,6 @@ private theorem card_prod (xs : List ℕ) (h : xs.Pairwise Nat.Coprime) :
     obtain ⟨h1, h2⟩ := List.pairwise_cons.mp h
     simp only [List.prod_cons, List.map_cons, (coprime_prod x xs h1).card_divisors_mul, ih h2]
 
-set_option maxHeartbeats 800000 in
-set_option maxRecDepth 10000 in
 private theorem card_factors (xs : List (ℕ × ℕ)) (h : ∀ pe ∈ xs, pe.1.Prime)
     (hp : (xs.map fun z : ℕ × ℕ => z.1 ^ z.2).Pairwise Nat.Coprime) :
     (xs.map fun z : ℕ × ℕ => z.1 ^ z.2).prod.divisors.card = (xs.map fun z : ℕ × ℕ => z.2 + 1).prod := by
@@ -1134,8 +916,6 @@ private theorem card_factors (xs : List (ℕ × ℕ)) (h : ∀ pe ∈ xs, pe.1.P
   dsimp only [Function.comp_apply]
   rw [← ArithmeticFunction.sigma_zero_apply, ArithmeticFunction.sigma_zero_apply_prime_pow (h pe hpe)]
 
-set_option maxHeartbeats 800000 in
-set_option maxRecDepth 10000 in
 private theorem two_le_card {n : ℕ} (h : 1 < n) : 2 ≤ n.divisors.card := by
   have h₁ : 1 ∈ n.divisors := Nat.mem_divisors.mpr ⟨one_dvd _, by omega⟩
   have hn : n ∈ n.divisors := Nat.mem_divisors.mpr ⟨dvd_refl _, by omega⟩
@@ -1143,8 +923,6 @@ private theorem two_le_card {n : ℕ} (h : 1 < n) : 2 ≤ n.divisors.card := by
     simp [Finset.insert_subset_iff, h₁, hn]
   simpa [show 1 ≠ n by omega] using Finset.card_le_card hsubset
 
-set_option maxHeartbeats 800000 in
-set_option maxRecDepth 10000 in
 private theorem two_pow_le_prod (xs : List ℕ) (h : ∀ x ∈ xs, 1 < x)
     (hp : xs.Pairwise Nat.Coprime) : 2 ^ xs.length ≤ xs.prod.divisors.card := by
   rw [card_prod _ hp]
@@ -1158,44 +936,37 @@ private theorem two_pow_le_prod (xs : List ℕ) (h : ∀ x ∈ xs, 1 < x)
 private def factorProductHigh : ℕ := (factorsHigh.map fun z : ℕ × ℕ => z.1 ^ z.2).prod
 def blockProductLow : ℕ := blocksLow.prod
 
-set_option maxHeartbeats 800000 in
-set_option maxRecDepth 10000 in
 theorem highGcd : Nat.gcd (Nat.fib 3000) (Nat.fib 3001 - 1) = factorProductHigh := by
   rw [← Nat.fastFib_eq, ← Nat.fastFib_eq]
   decide
 
-set_option maxHeartbeats 800000 in
-set_option maxRecDepth 10000 in
 theorem lowGcd : 858241 * blockProductLow = Nat.gcd (Nat.fib 2880) (Nat.fib 2881 - 1) := by
   rw [← Nat.fastFib_eq, ← Nat.fastFib_eq]
   decide
 
-set_option maxHeartbeats 800000 in
-set_option maxRecDepth 10000 in
 theorem highDivisorCount :
     (Nat.gcd (Nat.fib 3000) (Nat.fib 3001 - 1)).divisors.card = 515396075520 := by
   rw [highGcd, factorProductHigh, card_factors _ factorsHigh_prime (by decide)]
   decide
 
-set_option maxHeartbeats 800000 in
-set_option maxRecDepth 10000 in
 theorem lowDivisorCount : 2199023255552 ≤ blockProductLow.divisors.card := by
   change 2 ^ blocksLow.length ≤ blocksLow.prod.divisors.card
   exact two_pow_le_prod blocksLow (by simp [blocksLow]) (by decide)
 
-set_option maxHeartbeats 800000 in
-set_option maxRecDepth 10000 in
 theorem highGcd_ne_zero : Nat.gcd (Nat.fib 3000) (Nat.fib 3001 - 1) ≠ 0 := by
   rw [highGcd]
   decide
 
-set_option maxHeartbeats 800000 in
-set_option maxRecDepth 10000 in
 theorem lowGcd_ne_zero : Nat.gcd (Nat.fib 2880) (Nat.fib 2881 - 1) ≠ 0 := by
   rw [← lowGcd]
   decide
+end
+
 end PisanoCountWork
 namespace PisanoCounterexample
+set_option maxRecDepth 10000 in
+set_option maxHeartbeats 800000 in
+section
 
 open OMA.S_oeis_a375089 PisanoPeriodWork PisanoCountWork
 
@@ -1259,6 +1030,8 @@ theorem disproof : ¬ (
   have hl := lowBound
   have hh := highBound
   omega
+
+end
 
 end PisanoCounterexample
 

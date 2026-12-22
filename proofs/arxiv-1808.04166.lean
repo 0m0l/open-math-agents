@@ -57,26 +57,17 @@ def countProduct {n m : ℕ} (E : Fin m → Finset (Fin n)) : ℕ :=
 
 def witness : Fin 3 → Finset (Fin 3) := ![{0, 1}, {0, 1}, {0, 2}]
 
-theorem witness_counts : ∀ k : Fin 4, count witness k = (![0, 1, 5, 2] : Fin 4 → ℕ) k := by
-  decide
-
-theorem witness_uniform : ∀ i, (witness i).card = 2 := by decide
-
-theorem witness_degrees : ∀ v : Fin 3, deg witness v = (![3, 2, 1] : Fin 3 → ℕ) v := by
-  decide
-
-set_option maxHeartbeats 0 in
 set_option maxRecDepth 8192 in
-theorem all_counts_certificate : ∀ E : Fin 3 → Finset (Fin 3),
-    (∀ i, (E i).card = 2) →
-      (∑ k ∈ Finset.range 4, count E k) = 8 ∧ 12500 ≤ countProduct E := by
+set_option maxHeartbeats 0 in
+theorem chunks :
+    (∀ k : Fin 4, count witness k = (![0, 1, 5, 2] : Fin 4 → ℕ) k) ∧ (∀ i, (witness i).card = 2) ∧ (∀ v : Fin 3, deg witness v = (![3, 2, 1] : Fin 3 → ℕ) v) ∧ ∀ E : Fin 3 → Finset (Fin 3), (∀ i, (E i).card = 2) → (∑ k ∈ Finset.range 4, count E k) = 8 ∧ 12500 ≤ countProduct E := by
   decide
 
 theorem witness_product : countProduct witness = 12500 := by
-  have h0 := witness_counts 0
-  have h1 := witness_counts 1
-  have h2 := witness_counts 2
-  have h3 := witness_counts 3
+  have h0 := chunks.1 0
+  have h1 := chunks.1 1
+  have h2 := chunks.1 2
+  have h3 := chunks.1 3
   change count witness 0 = 0 at h0
   change count witness 1 = 1 at h1
   change count witness 2 = 5 at h2
@@ -109,10 +100,10 @@ theorem witness_maximises : ∀ F : Fin 3 → Finset (Fin 3),
     (∀ i, (F i).card = 2) → entropy 2 F ≤ entropy 2 witness := by
   intro F hF
   apply entropy_le_of_product_le 2 witness F (by decide)
-  · exact (all_counts_certificate witness witness_uniform).1
-  · exact (all_counts_certificate F hF).1
+  · exact (chunks.2.2.2 witness chunks.2.1).1
+  · exact (chunks.2.2.2 F hF).1
   · rw [witness_product]
-    exact (all_counts_certificate F hF).2
+    exact (chunks.2.2.2 F hF).2
 
 end OMA.P_arxiv_1808_04166
 
@@ -120,9 +111,9 @@ open OMA.P_arxiv_1808_04166 OMA.S_arxiv_1808_04166 in
 theorem OMA.disproof : ¬ (type_of% @OMA.S_arxiv_1808_04166.main) := by
   intro h
   have hb := h 3 3 2 (by decide) (by decide) (by decide)
-    witness witness_uniform witness_maximises 0 2
-  have hd0 := witness_degrees 0
-  have hd2 := witness_degrees 2
+    witness chunks.2.1 witness_maximises 0 2
+  have hd0 := chunks.2.2.1 0
+  have hd2 := chunks.2.2.1 2
   change deg witness 0 = 3 at hd0
   change deg witness 2 = 1 at hd2
   rw [hd0, hd2] at hb

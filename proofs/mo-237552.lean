@@ -1,14 +1,10 @@
 import OMAStatements.S_mo_237552
 
-open OMA.S_mo_237552 Real HurwitzKernelBounds
+/-! Functional equation from Mathlib Poisson summation (Real.tsum_exp_neg_mul_int_sq); the half-sum
+from tsum_int_eq_zero_add_two_mul_tsum_pnat for the even summand. -/
 
-theorem OMA.solution : type_of% @OMA.S_mo_237552.main := by
-  intro t ht
-  have e (x : ℝ) (k : ℤ) : -π * k ^ 2 * x = -π * x * k ^ 2 := by ring
-  refine ⟨?_, ?_⟩
-  · simp only [Theta, e, tsum_exp_neg_mul_int_sq (one_div_pos.2 ht), div_div_eq_mul_div, div_one,
-      sqrt_eq_rpow, div_rpow zero_le_one ht.le, one_rpow, one_mul]
-  · rw [Theta, tsum_int_eq_zero_add_two_mul_tsum_pnat (fun k => by simp)
-      ((summable_f_int 0 0 ht).congr fun k => by simp [f_int])]
-    simp only [Int.cast_natCast, tsum_pnat_eq_tsum_succ (f := fun n : ℕ => rexp (-π * (n : ℝ) ^ 2 * t))]
-    simp [nsmul_eq_mul]
+open OMA.S_mo_237552 Real
+
+theorem OMA.solution : type_of% @OMA.S_mo_237552.main := fun t ht => ⟨by
+  simp only [Theta, mul_right_comm (-π), tsum_exp_neg_mul_int_sq ht, sqrt_eq_rpow]; field_simp, by
+  rw [Theta, tsum_int_eq_zero_add_two_mul_tsum_pnat (fun n => by simp) ((summable_pow_mul_jacobiTheta₂_term_bound 0 ht 0).congr fun n => by ring_nf), tsum_pnat_eq_tsum_succ (f := fun n : ℕ => exp (-π * (n:ℤ)^2 * t))]; simp⟩

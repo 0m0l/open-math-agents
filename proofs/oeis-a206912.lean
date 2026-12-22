@@ -1,47 +1,39 @@
 import OMAStatements.S_oeis_a206912
-
-private def below (n : ℕ) : Set ℕ :=
-  {j | 1 ≤ j ∧ (harmonic j : ℝ) < Real.log (n + 1)}
-
-private lemma below_lt {j n : ℕ} (h : j ∈ below n) : j < n := by
-  have hj : Real.log ((j : ℝ) + 1) ≤ harmonic j := by simpa using log_add_one_le_harmonic j
-  have := (Real.log_lt_log_iff (by positivity) (by positivity)).mp (hj.trans_lt h.2)
-  exact_mod_cast (by linarith : (j : ℝ) < n)
-
-private lemma log_step (x : ℝ) (hx : 0 < x) :
-    Real.log (x + 1) ≤ Real.log x + x⁻¹ := by
-  have h := Real.log_le_sub_one_of_pos (x := (x + 1) / x) (by positivity)
-  rw [Real.log_div (by positivity) hx.ne', add_div, div_self hx.ne', one_div] at h
-  linarith
+import Mathlib
 
 open OMA.S_oeis_a206912 in
 theorem OMA.solution : type_of% @OMA.S_oeis_a206912.main := by
   intro n _
-  have fin (m : ℕ) : (below m).Finite :=
-    (Set.finite_lt_nat m).subset fun _ h ↦ below_lt h
-  have nested : below n ⊆ below (n + 1) := by
-    rintro j ⟨hj, h⟩
-    exact ⟨hj, h.trans_le (Real.log_le_log (by positivity) (by push_cast; linarith))⟩
-  -- Except for index 1, shifting indices down by one maps the larger set into the smaller one.
-  have shift : below (n + 1) ⊆ insert 1 (Nat.succ '' below n) := by
-    intro j hj
-    obtain ⟨i, rfl⟩ := Nat.exists_eq_succ_of_ne_zero (by have := hj.1; omega : j ≠ 0)
-    by_cases hi : i = 0
-    · subst i
-      exact Set.mem_insert 1 _
-    refine Set.mem_insert_of_mem _ ⟨i, ⟨by omega, ?_⟩, rfl⟩
-    have hlt := below_lt hj
-    have hinv : ((n : ℝ) + 1)⁻¹ ≤ ((i : ℝ) + 1)⁻¹ :=
-      inv_anti₀ (by positivity) (by exact_mod_cast (by omega : i + 1 ≤ n + 1))
-    have h := hj.2
-    rw [harmonic_succ] at h
-    push_cast at h
-    linarith [log_step ((n : ℝ) + 1) (by positivity)]
-  have lower := Set.ncard_le_ncard nested (fin _)
-  have upper := (Set.ncard_le_ncard shift (((fin n).image Nat.succ).insert 1)).trans
-    (Set.ncard_insert_le 1 _)
-  rw [Set.ncard_image_of_injective _ Nat.succ_injective] at upper
-  change n + 1 + (below (n + 1)).ncard = n + (below n).ncard + 1 ∨
-    n + 1 + (below (n + 1)).ncard = n + (below n).ncard + 2
+  unfold a
+  set A := {j : ℕ | 1 ≤ j ∧ (harmonic j : ℝ) < Real.log (n + 1)}
+  set B := {j : ℕ | 1 ≤ j ∧ (harmonic j : ℝ) < Real.log ((n + 1 : ℕ) + 1)}
+  have lt (j m : ℕ) (h : (harmonic j : ℝ) < Real.log (m + 1)) : j < m := by
+    have := (log_add_one_le_harmonic j).trans_lt h
+    rw [Real.log_lt_log_iff (by positivity) (by positivity)] at this
+    push_cast at this
+    exact_mod_cast (by linarith : (j : ℝ) < m)
+  have hAB : A ⊆ B := fun j h =>
+    ⟨h.1, h.2.trans_le (Real.log_le_log (by positivity) (by push_cast; linarith))⟩
+  have hB : B.Finite := (Set.finite_Iio _).subset fun j h => lt j _ h.2
+  have h1 : (B \ A).ncard ≤ 1 := by
+    rw [Set.ncard_le_one hB.sdiff]
+    intro j hj k hk
+    by_contra hne
+    wlog h : j < k generalizing j k
+    · exact this k hk j hj (Ne.symm hne) (by omega)
+    have hm : (harmonic (j + 1) : ℝ) ≤ harmonic k := by
+      exact_mod_cast Finset.sum_le_sum_of_subset_of_nonneg (Finset.range_mono h)
+        fun _ _ _ => by positivity
+    rw [harmonic_succ] at hm
+    push_cast at hm
+    have hj' := not_lt.1 fun h' => hj.2 ⟨hj.1.1, h'⟩
+    have hi : ((n : ℝ) + 1)⁻¹ ≤ ((j : ℝ) + 1)⁻¹ :=
+      inv_anti₀ (by positivity) (by have := lt j _ hj.1.2; exact_mod_cast (by omega : j + 1 ≤ n + 1))
+    have := Real.log_le_sub_one_of_pos (show (0 : ℝ) < (n + 1 + 1) / (n + 1) by positivity)
+    rw [Real.log_div (by positivity) (by positivity), div_sub_one (by positivity),
+      add_sub_cancel_left, one_div] at this
+    have := hk.1.2
+    push_cast at this
+    linarith
+  have := Set.ncard_sdiff_add_ncard_of_subset hAB hB
   omega
-

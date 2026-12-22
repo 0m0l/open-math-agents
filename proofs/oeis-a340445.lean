@@ -115,16 +115,8 @@ theorem coeff_id (m : ℕ) :
   · obtain ⟨k, rfl⟩ : ∃ k, m = k + 8 := ⟨m - 8, by omega⟩
     have h' : (a (k + 7) : ℚ) + a (k + 3) + a (k + 2) = a (k + 6) + a (k + 5) + a (k + 1) := by
       exact_mod_cast rec k
-    simp only [c, show k + 8 - 1 = k + 7 by omega, show k + 8 - 2 = k + 6 by omega,
-      show k + 8 - 4 = k + 4 by omega, show k + 8 - 5 = k + 3 by omega,
-      show k + 8 - 6 = k + 2 by omega, show k + 7 - 1 = k + 6 by omega,
-      show k + 6 - 1 = k + 5 by omega, show k + 4 - 1 = k + 3 by omega,
-      show k + 3 - 1 = k + 2 by omega, show k + 2 - 1 = k + 1 by omega]
-    simp only [show ¬ (k + 8 = 0) by omega, show ¬ (k + 7 = 0) by omega, show ¬ (k + 6 = 0) by omega,
-      show ¬ (k + 4 = 0) by omega, show ¬ (k + 3 = 0) by omega, show ¬ (k + 2 = 0) by omega,
-      show 1 ≤ k + 8 by omega, show 2 ≤ k + 8 by omega, show 4 ≤ k + 8 by omega,
-      show 5 ≤ k + 8 by omega, show 6 ≤ k + 8 by omega, show ¬ (k + 8 = 5) by omega,
-      show ¬ (k + 8 = 6) by omega, show ¬ (k + 8 = 7) by omega, if_true, if_false]
+    simp (disch := omega) only [c, Nat.add_sub_assoc, Nat.reduceSub, Nat.add_zero]
+    simp (disch := omega) only [if_pos, if_neg]
     linarith
 
 theorem gf : mk c = bkGF := by

@@ -95,13 +95,9 @@ open OMA.S_oeis_a207598 in
 lemma a_rec (n : ℕ) : a (n + 6) = 5 * a (n + 5) - 10 * a (n + 4) + 10 * a (n + 3)
     - 5 * a (n + 2) + a (n + 1) := by
   have hP := allP RS base n (2 ^ 7 - 1) mem_full
-  have h6 : a (n + 6) = ((RS.length * cnt RS (n + 5) (2 ^ 7 - 1) : ℕ) : ℤ) := a_succ (n + 5)
-  have h5 : a (n + 5) = ((RS.length * cnt RS (n + 4) (2 ^ 7 - 1) : ℕ) : ℤ) := a_succ (n + 4)
-  have h4 : a (n + 4) = ((RS.length * cnt RS (n + 3) (2 ^ 7 - 1) : ℕ) : ℤ) := a_succ (n + 3)
-  have h3 : a (n + 3) = ((RS.length * cnt RS (n + 2) (2 ^ 7 - 1) : ℕ) : ℤ) := a_succ (n + 2)
   have h2 : a (n + 2) = ((RS.length * cnt RS (n + 1) (2 ^ 7 - 1) : ℕ) : ℤ) := a_succ (n + 1)
   have h1 : a (n + 1) = ((RS.length * cnt RS n (2 ^ 7 - 1) : ℕ) : ℤ) := a_succ n
-  rw [h6, h5, h4, h3, h2, h1]
+  rw [(a_succ (n + 5)), (a_succ (n + 4)), (a_succ (n + 3)), (a_succ (n + 2)), h2, h1]
   have hZ : ((cnt RS (n + 5) (2 ^ 7 - 1) : ℕ) : ℤ) + 10 * ((cnt RS (n + 3) (2 ^ 7 - 1) : ℕ) : ℤ)
       + 5 * ((cnt RS (n + 1) (2 ^ 7 - 1) : ℕ) : ℤ)
       = 5 * ((cnt RS (n + 4) (2 ^ 7 - 1) : ℕ) : ℤ) + 10 * ((cnt RS (n + 2) (2 ^ 7 - 1) : ℕ) : ℤ)

@@ -20,14 +20,8 @@ theorem cube_le (p : ℕ) : p ^ 3 ≤ 3 ^ p := by
     rcases Nat.lt_or_ge k 3 with h | h
     · interval_cases k <;> norm_num
     · obtain ⟨j, rfl⟩ : ∃ j, k = j + 3 := ⟨k - 3, by omega⟩
-      have e : 3 * (j + 3) ^ 3 = (j + 3 + 1) ^ 3 + (2 * j ^ 3 + 15 * j ^ 2 + 33 * j + 17) := by
-        ring
-      have h1 : (j + 3 + 1) ^ 3 ≤ 3 * (j + 3) ^ 3 := by
-        rw [e]
-        exact Nat.le_add_right _ _
-      calc (j + 3 + 1) ^ 3 ≤ 3 * (j + 3) ^ 3 := h1
-        _ ≤ 3 * 3 ^ (j + 3) := Nat.mul_le_mul_left 3 ih
-        _ = 3 ^ (j + 3 + 1) := by ring
+      rw [pow_succ 3 (j + 3)]
+      nlinarith [Nat.zero_le (j ^ 3), Nat.zero_le (j ^ 2)]
 
 theorem list_cube (L : List ℕ) : L.prod ^ 3 ≤ 3 ^ L.sum := by
   induction L with
@@ -119,12 +113,8 @@ open OMA.S_oeis_a280739 H03A280739 in
 theorem OMA.solution : type_of% @OMA.S_oeis_a280739.main := by
   intro n hn
   obtain ⟨c, h1, h2, h3, h4⟩ := witness n hn
-  have hlt : a (n - 1) < c := by
-    rcases Nat.lt_or_ge (a (n - 1)) c with h | h
-    · exact h
-    · have h5 := Nat.pow_le_pow_left h 3
-      have h6 := a_cube (n - 1)
-      exact absurd h4 (not_lt.mpr (le_trans h5 h6))
+  have hlt : a (n - 1) < c :=
+    (Nat.pow_lt_pow_iff_left (by decide : 3 ≠ 0)).mp ((a_cube _).trans_lt h4)
   refine ⟨c, ?_⟩
   show 1 < c ∧ ¬ c.Prime ∧ a (n - 1) < c ∧ sopfr c = n
   exact ⟨h1, h2, hlt, h3⟩

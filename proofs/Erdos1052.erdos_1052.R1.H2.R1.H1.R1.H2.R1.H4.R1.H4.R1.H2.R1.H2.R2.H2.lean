@@ -923,63 +923,10 @@ theorem chunk_sound {z m K K' : ℕ} {P : Finset ℕ} (C : Ctx z P m K K') (hole
 -- Section 7. One evaluation for each prime.
 
 set_option maxHeartbeats 0 in
-theorem c97 : search 97 [] 100000 [3, 5] [97] 3 (opens [3, 5]) (succProd [3, 5]) ([3, 5] : List ℕ).prod
-    (cands 97 [3, 5] 3) = true := by
-  decide +kernel
-
-theorem d97 {m K K' : ℕ} {P : Finset ℕ} (C : Ctx 97 P m K K') : St P [3, 5] [97] 3 → False :=
-  chunk_sound C _ (fun _ _ _ hmem => absurd hmem List.not_mem_nil) _ _ _ _ (by norm_num) c97
-
-set_option maxHeartbeats 0 in
-theorem c137 : search 137 [] 100000 [3, 5] [137] 3 (opens [3, 5]) (succProd [3, 5]) ([3, 5] : List ℕ).prod
-    (cands 137 [3, 5] 3) = true := by
-  decide +kernel
-
-theorem d137 {m K K' : ℕ} {P : Finset ℕ} (C : Ctx 137 P m K K') : St P [3, 5] [137] 3 → False :=
-  chunk_sound C _ (fun _ _ _ hmem => absurd hmem List.not_mem_nil) _ _ _ _ (by norm_num) c137
-
-set_option maxHeartbeats 0 in
-theorem c139 : search 139 [] 100000 [3, 5] [139] 3 (opens [3, 5]) (succProd [3, 5]) ([3, 5] : List ℕ).prod
-    (cands 139 [3, 5] 3) = true := by
-  decide +kernel
-
-theorem d139 {m K K' : ℕ} {P : Finset ℕ} (C : Ctx 139 P m K K') : St P [3, 5] [139] 3 → False :=
-  chunk_sound C _ (fun _ _ _ hmem => absurd hmem List.not_mem_nil) _ _ _ _ (by norm_num) c139
-
-set_option maxHeartbeats 0 in
-theorem c157 : search 157 [] 100000 [3, 5] [157] 3 (opens [3, 5]) (succProd [3, 5]) ([3, 5] : List ℕ).prod
-    (cands 157 [3, 5] 3) = true := by
-  decide +kernel
-
-theorem d157 {m K K' : ℕ} {P : Finset ℕ} (C : Ctx 157 P m K K') : St P [3, 5] [157] 3 → False :=
-  chunk_sound C _ (fun _ _ _ hmem => absurd hmem List.not_mem_nil) _ _ _ _ (by norm_num) c157
-
-set_option maxHeartbeats 0 in
-theorem c173 : search 173 [] 100000 [3, 5] [173] 3 (opens [3, 5]) (succProd [3, 5]) ([3, 5] : List ℕ).prod
-    (cands 173 [3, 5] 3) = true := by
-  decide +kernel
-
-theorem d173 {m K K' : ℕ} {P : Finset ℕ} (C : Ctx 173 P m K K') : St P [3, 5] [173] 3 → False :=
-  chunk_sound C _ (fun _ _ _ hmem => absurd hmem List.not_mem_nil) _ _ _ _ (by norm_num) c173
-
-set_option maxHeartbeats 0 in
-theorem c229 : search 229 [] 100000 [3, 5] [229] 3 (opens [3, 5]) (succProd [3, 5]) ([3, 5] : List ℕ).prod
-    (cands 229 [3, 5] 3) = true := by
-  decide +kernel
-
-theorem d229 {m K K' : ℕ} {P : Finset ℕ} (C : Ctx 229 P m K K') : St P [3, 5] [229] 3 → False :=
-  chunk_sound C _ (fun _ _ _ hmem => absurd hmem List.not_mem_nil) _ _ _ _ (by norm_num) c229
-
-set_option maxHeartbeats 0 in
-theorem c331 : search 331 [] 100000 [3, 5] [331] 3 (opens [3, 5]) (succProd [3, 5]) ([3, 5] : List ℕ).prod
-    (cands 331 [3, 5] 3) = true := by
-  decide +kernel
-
-theorem d331 {m K K' : ℕ} {P : Finset ℕ} (C : Ctx 331 P m K K') : St P [3, 5] [331] 3 → False :=
-  chunk_sound C _ (fun _ _ _ hmem => absurd hmem List.not_mem_nil) _ _ _ _ (by norm_num) c331
-
-
--- Section 8. The setting for a prime z, and the step.
+theorem dA {z m K K' : ℕ} {P : Finset ℕ}
+    (h : search z [] 100000 [3, 5] [z] 3 (opens [3, 5]) (succProd [3, 5]) ([3, 5] : List ℕ).prod
+      (cands z [3, 5] 3) = true) (C : Ctx z P m K K') : St P [3, 5] [z] 3 → False :=
+  chunk_sound C _ (fun _ _ _ hh => absurd hh List.not_mem_nil) _ _ _ _ (by norm_num) h
 
 theorem setup {n z : ℕ} (h : Erdos1052.IsUnitaryPerfect n) (hz : z.Prime) (hz7 : 7 ≤ z)
     (hS : ∀ p, p.Prime ∧ p ≠ 2 ∧ p ^ 2 ∣ n ↔ p = z) (he : n.factorization z % 32 = 0)
@@ -1032,6 +979,7 @@ theorem setup {n z : ℕ} (h : Erdos1052.IsUnitaryPerfect n) (hz : z.Prime) (hz7
     have hp2 := (hP p hp).2
     interval_cases p <;> first | exact absurd rfl hp2 | exact absurd hpp (by norm_num)
 
+set_option maxHeartbeats 0 in
 theorem step_proof : OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1_H2_R1_H4_R1_H4_R1_H2_R1_H2_R2.H2 := by
   refine ⟨63, fun n h z hz hzmem hS he _ _ ha4 => ?_⟩
   by_contra hlt
@@ -1040,13 +988,13 @@ theorem step_proof : OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1_H2_R1_H4_R1_H4_R1
   have hz7 : 7 ≤ z := by omega
   obtain ⟨P, m, K, K', C, hSt⟩ := setup h hz hz7 hS he ha4 hm
   rcases hzmem with rfl | rfl | rfl | rfl | rfl | rfl | rfl
-  · exact d97 C hSt
-  · exact d137 C hSt
-  · exact d139 C hSt
-  · exact d157 C hSt
-  · exact d173 C hSt
-  · exact d229 C hSt
-  · exact d331 C hSt
+  · exact dA (by decide +kernel) C hSt
+  · exact dA (by decide +kernel) C hSt
+  · exact dA (by decide +kernel) C hSt
+  · exact dA (by decide +kernel) C hSt
+  · exact dA (by decide +kernel) C hSt
+  · exact dA (by decide +kernel) C hSt
+  · exact dA (by decide +kernel) C hSt
 
 end OMA.P_Erdos1052_e32_seven
 

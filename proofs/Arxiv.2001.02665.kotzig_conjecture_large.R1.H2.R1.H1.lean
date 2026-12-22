@@ -3,12 +3,12 @@ import OMAReductions.R_Arxiv_2001_02665_kotzig_conjecture_large_R1_H2_R1
 /-! An admissible path length and a uniform lower bound on the number of disjoint
 blocks obtainable from the original paths. Credit: @VestigeClub. -/
 
-private theorem admissible_length (B : ℕ) (hB : 3475 ≤ B) :
+theorem admissible_length (B : ℕ) (hB : 3475 ≤ B) :
     ∃ k, k ≤ B ∧ B < k + 8340 ∧ k % 12 = 7 ∧ 695 ∣ k :=
   ⟨3475 + 8340 * ((B - 3475) / 8340), by omega, by omega, by omega,
     ⟨5 + 12 * ((B - 3475) / 8340), by ring⟩⟩
 
-private theorem capacity {n L k : ℕ} (hL : 0 < L) (hk : 0 < k)
+theorem capacity {n L k : ℕ} (hL : 0 < L) (hk : 0 < k)
     (hsize : 800*L ≤ n) (hfit : k ≤ L) :
     n/(6400*k) ≤ (n/(800*L))*((L+1)/(k+1)) := by
   let m := n/(800*L)
@@ -39,16 +39,16 @@ theorem OMA.solution : OMA.R_Arxiv_2001_02665_kotzig_conjecture_large_R1_H2_R1.H
   have ht : 625 ≤ Nat.log 2 n := Nat.le_log_of_pow_le (by decide) hn
   have he : 25 ≤ e := Nat.le_sqrt.mpr (by omega)
   have hh : e*e ≤ Nat.log 2 n := Nat.sqrt_le _
-  have he10 : e+10 ≤ Nat.log 2 n := by nlinarith
-  have hnpos : n ≠ 0 := (lt_of_lt_of_le (pow_pos (by decide : (0:ℕ)<2) 625) hn).ne'
+  have hnpos : n ≠ 0 := by omega
   have hsize : 800*L ≤ n := calc
     800*L ≤ 2^10*L := Nat.mul_le_mul_right _ (by decide)
     _ = 2^(e+10) := by simp [L,pow_add,mul_comm]
-    _ ≤ 2^Nat.log 2 n := Nat.pow_le_pow_right (by decide) he10
+    _ ≤ 2^Nat.log 2 n := Nat.pow_le_pow_right (by decide) (by nlinarith)
     _ ≤ n := Nat.pow_log_le_self _ hnpos
   have hL : 2^25 ≤ L := Nat.pow_le_pow_right (by decide) he
-  have enough : 3475 ≤ Nat.sqrt L := Nat.le_sqrt.mpr (by omega)
-  obtain ⟨k,hk,close,res,dvd⟩ := admissible_length _ enough
+  have en : 3475 ≤ Nat.sqrt L := Nat.le_sqrt.mpr (by omega)
+  obtain ⟨k,hk,close,res,dvd⟩ := admissible_length _ en
   have pos : 0 < k := by omega
   have fit : k ≤ L := hk.trans (Nat.sqrt_le_self _)
   exact ⟨k,pos,hk,close,res,dvd,capacity (by positivity) pos hsize fit⟩
+

@@ -50,11 +50,6 @@ theorem no_square_tiling : ¬ HasSquareTiling 5 side := by
       rest'.elim (not_le.mpr (same_half jy jY iy iY hy.symm))
         (not_le.mpr (same_half iy iY jy jY hy))))
 
-/-- The graph-realizable multisets of side lengths need not be geometrically
-realizable. This refutes the universal converse using five twos and five ones. -/
-theorem counterexample : HasBicliqueDecomposition 5 side ∧ ¬ HasSquareTiling 5 side :=
-  ⟨graph_realization, no_square_tiling⟩
-
 end OMA.S_mo_341688
 
 open OMA.S_mo_341688

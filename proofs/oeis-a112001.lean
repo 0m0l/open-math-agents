@@ -6,9 +6,7 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a112001.main := by
   have e0 (m : ℕ) : T (m+2) 0 = -(2*((m:ℤ)+2) - 1) * T (m+1) 0 := rfl
   have e (m k : ℕ) (h : k ≤ m) :
       T (m+2) (k+1) = -(2*m+2-k) * (T (m+1) (k+1) + T (m+1) k) := by
-    rw [show T (m+2) (k+1) = if m + 2 < k + 2 then 0 else
-      -(2 * ((m : ℤ) + 2) - ((k : ℤ) + 1) - 1) * (T (m + 1) (k + 1) + T (m + 1) k) from rfl,
-      if_neg (by omega)]
+    rw [T, if_neg (by omega)]
     ring
   have L (m : ℕ) : 3*T (m+1) 1 = 2*m*T (m+1) 0 ∧ 9*T (m+2) 2 = -(m+1)*m*(4*m+5)*T (m+1) 0 ∧
       405*T (m+3) 3 = -2*(m+1)*m*(20*m^2+75*m+67)*T (m+2) 0 := by

@@ -1,18 +1,9 @@
 import OMAStatements.S_mo_173562
-import Mathlib
-open CategoryTheory Limits
+open CategoryTheory
+-- Components of toRange are bijective, so it is an iso and the range is a sheaf like A.
 theorem OMA.solution : type_of% @OMA.S_mo_173562.main := by
   intro T A X Y φ _ h
-  let f := (φ ≫ prod.fst).hom
-  let g := Subfunctor.toRange f
-  have hg (U) : IsIso (g.app U) := by
-    apply (isIso_iff_bijective _).2
-    constructor
-    · intro a b e
-      exact h U (congrArg Subtype.val e)
-    · intro b
-      obtain ⟨a, ha⟩ := b.property
-      exact ⟨a, Subtype.ext ha⟩
-  haveI : IsIso g := NatIso.isIso_of_isIso_app g
-  have ha : TopCat.Presheaf.IsSheaf A.obj := A.property
-  exact TopCat.Presheaf.isSheaf_of_iso (asIso g) ha
+  let g := Subfunctor.toRange (φ ≫ Limits.prod.fst).hom
+  have i (U) : IsIso (g.app U) := (isIso_iff_bijective _).2 ⟨fun a b e => h U (congrArg (·.1) e), fun ⟨b, a, e⟩ => ⟨a, Subtype.ext e⟩⟩
+  have := NatIso.isIso_of_isIso_app g
+  exact TopCat.Presheaf.isSheaf_of_iso (asIso g) A.2

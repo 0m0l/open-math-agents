@@ -1,33 +1,15 @@
 import OMAStatements.S_mo_482190
-import Mathlib
-open scoped Manifold
 open OMA.S_mo_482190
 
+-- Sections pull back by composing with f; each separation property of a very ample
+-- power then transfers by composing the separating section with f.
 theorem OMA.solution : type_of% @OMA.S_mo_482190.main := by
-  intro m n X Y A _ _ _ _ _ _ _ _ _ _ L f he hf himm P
-  have hsec (k : ℕ) (s : A → Y → ℂ) (hs : IsSection L k s) :
-      IsSection P k (fun i => s i ∘ f) := by
-    exact ⟨fun i x hx => (hs.1 i (f x) hx).comp x (hf x),
-      fun i j x hi hj => hs.2 i j (f x) hi hj⟩
-  have hva (k : ℕ) (h : VeryAmplePower L k) : VeryAmplePower P k := by
-    refine ⟨?_, ?_, ?_⟩
-    · intro i x hx
-      obtain ⟨s, hs, hn⟩ := h.1 i (f x) hx
-      exact ⟨fun j => s j ∘ f, hsec k s hs, hn⟩
-    · intro i j x y hx hy hxy
-      obtain ⟨s, hs, hz, hn⟩ := h.2.1 i j (f x) (f y) hx hy (fun e => hxy (he.injective e))
-      exact ⟨fun l => s l ∘ f, hsec k s hs, hz, hn⟩
-    · intro i x hx v hv
-      have hw : mfderiv 𝓘(ℂ, Model m) 𝓘(ℂ, Model n) f x v ≠ 0 := by
-        intro e
-        apply hv
-        apply himm x
-        simpa only [map_zero] using e
-      obtain ⟨s, hs, hz, hn⟩ := h.2.2 i (f x) hx _ hw
-      refine ⟨fun j => s j ∘ f, hsec k s hs, hz, ?_⟩
-      change mfderiv 𝓘(ℂ, Model m) 𝓘(ℂ, ℂ) (s i ∘ f) x v ≠ 0
-      rw [mfderiv_comp x (hs.1 i (f x) hx) (hf x)]
-      exact hn
-  refine ⟨hsec, hva, ?_⟩
-  rintro ⟨k, hk, h⟩
-  exact ⟨k, hk, hva k h⟩
+  intro m n X Y A _ _ _ _ _ _ _ _ _ _ L f e d J P
+  have S {k s} (h : IsSection L k s) : IsSection P k (s · ∘ f) :=
+    ⟨fun i x a => (h.1 i _ a).comp x (d x), fun i j x => h.2 i j _⟩
+  have V k (h : VeryAmplePower L k) : VeryAmplePower P k :=
+    ⟨fun i x a => let ⟨s, b, c⟩ := h.1 i _ a; ⟨_, S b, c⟩,
+     fun i j x y a b c => let ⟨s, u, v⟩ := h.2.1 i j _ _ a b (e.injective.ne c); ⟨_, S u, v⟩,
+     fun i x a v c => let ⟨s, u, w, z⟩ := h.2.2 i _ a _ (by simpa using (J x).ne c);
+      ⟨_, S u, w, (mfderiv_comp_apply _ (u.1 i _ a) (d x) _).trans_ne z⟩⟩
+  exact ⟨@S, V, fun ⟨k, a, h⟩ => ⟨k, a, V k h⟩⟩

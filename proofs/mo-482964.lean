@@ -1,520 +1,348 @@
 import OMAStatements.S_mo_482964
-import Mathlib
 
-namespace OMA.P482964
+open scoped BigOperators
 
-variable {A B : Type*} [Fintype A] [Fintype B]
+namespace OMA.S_mo_482964
 
-noncomputable def Ny (p : A → ℝ) (W : A → B → ℝ) (y : B) (s : ℝ) : ℝ :=
-  ∑ x, p x * W x y ^ s⁻¹
+noncomputable def Phi {A : Type*} [Fintype A] [Nonempty A] (p a : A → ℝ) (s : ℝ) : ℝ :=
+  if s = 0 then Finset.univ.sup' Finset.univ_nonempty a else (∑ x, p x * a x ^ s⁻¹) ^ s
 
-noncomputable def Mf (p : A → ℝ) (W : A → B → ℝ) (s : ℝ) : ℝ :=
-  ∑ y, Ny p W y s ^ s
-
-theorem log_wpow {w s : ℝ} (hw : 0 ≤ w) (hs : 0 < s) : Real.log (w ^ s⁻¹) = Real.log w * s⁻¹ := by
-  rcases lt_or_eq_of_le hw with h | h
-  · rw [Real.log_rpow h, mul_comm]
-  · subst h
-    rw [Real.zero_rpow (inv_ne_zero hs.ne'), Real.log_zero, zero_mul]
-
-theorem hasDerivAt_wpow {w s : ℝ} (hw : 0 ≤ w) (hs : 0 < s) :
-    HasDerivAt (fun s : ℝ => w ^ s⁻¹) (w ^ s⁻¹ * Real.log w * (-(s ^ 2)⁻¹)) s := by
-  rcases lt_or_eq_of_le hw with h | h
-  · have := (hasDerivAt_inv hs.ne').const_rpow h
-    convert this using 1
-    ring
-  · subst h
-    have hev : (fun _ : ℝ => (0 : ℝ)) =ᶠ[nhds s] (fun t : ℝ => (0 : ℝ) ^ t⁻¹) := by
-      filter_upwards [Ioi_mem_nhds hs] with t ht
-      rw [Real.zero_rpow (inv_ne_zero (ne_of_gt ht))]
-    have := (hasDerivAt_const s (0 : ℝ)).congr_of_eventuallyEq hev.symm
-    rw [Real.zero_rpow (inv_ne_zero hs.ne'), zero_mul, zero_mul]
-    exact this
-
-noncomputable def Dy (p : A → ℝ) (W : A → B → ℝ) (y : B) (s : ℝ) : ℝ :=
-  ∑ x, p x * (W x y ^ s⁻¹ * Real.log (W x y) * (-(s ^ 2)⁻¹))
-
-theorem hasDerivAt_Ny (p : A → ℝ) (W : A → B → ℝ) (hW : ∀ x y, 0 ≤ W x y) (y : B) {s : ℝ}
-    (hs : 0 < s) : HasDerivAt (Ny p W y) (Dy p W y s) s := by
-  unfold Ny Dy
-  exact HasDerivAt.fun_sum (u := Finset.univ) (A := fun x t => p x * W x y ^ t⁻¹)
-    (fun x _ => (hasDerivAt_wpow (hW x y) hs).const_mul (p x))
-
-/-- the key two-sided bound on the logarithmic derivative -/
-theorem kappa_bounds (p : A → ℝ) (W : A → B → ℝ) (hW : ∀ x y, 0 ≤ W x y) (m : ℝ) (hm : 0 < m)
-    (hpm : ∀ x, m ≤ p x) (hp1 : ∑ x, p x = 1) (y : B) {s : ℝ} (hs : 0 < s)
-    (hN : 0 < Ny p W y s) :
-    -Real.log (1 / m) ≤ s * Dy p W y s / Ny p W y s + Real.log (Ny p W y s) ∧
-      s * Dy p W y s / Ny p W y s + Real.log (Ny p W y s) ≤ 0 := by
-  set N := Ny p W y s with hNdef
-  set r : A → ℝ := fun x => W x y ^ s⁻¹ with hr
-  have hr0 : ∀ x, 0 ≤ r x := fun x => Real.rpow_nonneg (hW x y) _
-  have hp0 : ∀ x, 0 < p x := fun x => lt_of_lt_of_le hm (hpm x)
-  have hNsum : N = ∑ x, p x * r x := rfl
-  have hsD : s * Dy p W y s = -∑ x, p x * (r x * Real.log (r x)) := by
-    unfold Dy
-    rw [Finset.mul_sum, ← Finset.sum_neg_distrib]
-    refine Finset.sum_congr rfl fun x _ => ?_
-    rw [hr]
-    simp only
-    rw [log_wpow (hW x y) hs]
-    field_simp
-  have hkey : s * Dy p W y s / N + Real.log N =
-      -(∑ x, p x * (r x * (Real.log (r x) - Real.log N))) / N := by
-    rw [hsD]
-    have : ∑ x, p x * (r x * (Real.log (r x) - Real.log N)) =
-        ∑ x, p x * (r x * Real.log (r x)) - N * Real.log N := by
-      rw [hNsum, Finset.sum_mul, ← Finset.sum_sub_distrib]
-      refine Finset.sum_congr rfl fun x _ => ?_
-      ring
-    rw [this]
-    field_simp
-    ring
-  rw [hkey]
-  constructor
-  · -- lower bound
-    have hle : ∑ x, p x * (r x * (Real.log (r x) - Real.log N)) ≤ Real.log (1 / m) * N := by
-      refine le_trans (Finset.sum_le_sum (g := fun x => Real.log (1 / m) * (p x * r x))
-        fun x _ => ?_) (by rw [← Finset.mul_sum, ← hNsum])
-      rcases lt_or_eq_of_le (hr0 x) with h | h
-      · have hpr : p x * r x ≤ N := by
-          rw [hNsum]
-          exact Finset.single_le_sum (f := fun x => p x * r x)
-            (fun i _ => mul_nonneg (hp0 i).le (hr0 i)) (Finset.mem_univ x)
-        have h1 : r x / N ≤ 1 / m := by
-          rw [div_le_div_iff₀ hN hm]
-          have := mul_le_mul_of_nonneg_left (hpm x) h.le
-          nlinarith
-        have h2 : Real.log (r x) - Real.log N ≤ Real.log (1 / m) := by
-          rw [← Real.log_div h.ne' hN.ne']
-          exact Real.log_le_log (div_pos h hN) h1
-        have := mul_le_mul_of_nonneg_left h2 (mul_nonneg (hp0 x).le h.le)
-        have e : p x * (r x * (Real.log (r x) - Real.log N)) =
-          p x * r x * (Real.log (r x) - Real.log N) := by ring
-        rw [e]; linarith
-      · rw [← h]; simp
-    rw [neg_div, neg_le_neg_iff, div_le_iff₀ hN]
-    exact hle
-  · -- upper bound
-    have hge : 0 ≤ ∑ x, p x * (r x * (Real.log (r x) - Real.log N)) := by
-      have h1 : ∀ x, p x * (r x - N) ≤ p x * (r x * (Real.log (r x) - Real.log N)) := by
-        intro x
-        apply mul_le_mul_of_nonneg_left _ (hp0 x).le
-        rcases lt_or_eq_of_le (hr0 x) with h | h
-        · have := Real.one_sub_inv_le_log_of_pos (div_pos h hN)
-          rw [Real.log_div h.ne' hN.ne', inv_div] at this
-          have h3 : r x * (1 - N / r x) = r x - N := by field_simp
-          nlinarith [mul_le_mul_of_nonneg_left this h.le]
-        · rw [← h]; simp; linarith
-      have h2 : ∑ x, p x * (r x - N) = 0 := by
-        simp only [mul_sub, Finset.sum_sub_distrib, ← Finset.sum_mul, hp1, one_mul, ← hNsum]
-        ring
-      calc (0 : ℝ) = ∑ x, p x * (r x - N) := h2.symm
-        _ ≤ _ := Finset.sum_le_sum fun x _ => h1 x
-    rw [neg_div]
-    exact neg_nonpos.2 (div_nonneg hge hN.le)
-
-theorem Ny_nonneg (p : A → ℝ) (W : A → B → ℝ) (hW : ∀ x y, 0 ≤ W x y) (hp : ∀ x, 0 ≤ p x)
-    (y : B) (s : ℝ) : 0 ≤ Ny p W y s :=
-  Finset.sum_nonneg fun x _ => mul_nonneg (hp x) (Real.rpow_nonneg (hW x y) _)
-
-theorem hasDerivAt_G (p : A → ℝ) (W : A → B → ℝ) (hW : ∀ x y, 0 ≤ W x y) (m : ℝ) (hm : 0 < m)
-    (hpm : ∀ x, m ≤ p x) (hp1 : ∑ x, p x = 1) (y : B) {s : ℝ} (hs : 0 < s) :
-    ∃ κ, -Real.log (1 / m) ≤ κ ∧ κ ≤ 0 ∧
-      HasDerivAt (fun t => Ny p W y t ^ t) (Ny p W y s ^ s * κ) s := by
-  have hp0 : ∀ x, 0 < p x := fun x => lt_of_lt_of_le hm (hpm x)
-  rcases lt_or_eq_of_le (Ny_nonneg p W hW (fun x => (hp0 x).le) y s) with hN | hN
-  · obtain ⟨k1, k2⟩ := kappa_bounds p W hW m hm hpm hp1 y hs hN
-    refine ⟨_, k1, k2, ?_⟩
-    have := (hasDerivAt_Ny p W hW y hs).rpow (hasDerivAt_id' s) hN
-    convert this using 1
-    rw [Real.rpow_sub_one hN.ne']
-    field_simp
-  · refine ⟨0, ?_, le_rfl, ?_⟩
-    · rw [one_div, Real.log_inv, neg_neg]
-      have : m ≤ 1 := by
-        obtain ⟨x0⟩ : Nonempty A := by
-          by_contra h
-          rw [not_nonempty_iff] at h
-          simp at hp1
-        have := Finset.single_le_sum (f := p) (fun i _ => (hp0 i).le) (Finset.mem_univ x0)
-        linarith [hpm x0]
-      exact Real.log_nonpos hm.le this
-    · have hz : ∀ x, W x y = 0 := by
-        intro x
-        have h0 := (Finset.sum_eq_zero_iff_of_nonneg (fun i _ => mul_nonneg (hp0 i).le
-          (Real.rpow_nonneg (hW i y) s⁻¹))).1 hN.symm x (Finset.mem_univ x)
-        rcases mul_eq_zero.1 h0 with h | h
-        · exact absurd h (hp0 x).ne'
-        · exact ((Real.rpow_eq_zero_iff_of_nonneg (hW x y)).1 h).1
-      have hev : (fun _ : ℝ => (0 : ℝ)) =ᶠ[nhds s] (fun t => Ny p W y t ^ t) := by
-        filter_upwards [Ioi_mem_nhds hs] with t ht
-        have : Ny p W y t = 0 := by
-          unfold Ny
-          simp [hz, Real.zero_rpow (inv_ne_zero (ne_of_gt ht))]
-        rw [this, Real.zero_rpow (ne_of_gt ht)]
-      rw [mul_zero]
-      exact (hasDerivAt_const s (0 : ℝ)).congr_of_eventuallyEq hev.symm
-
-noncomputable def mx [Nonempty A] (W : A → B → ℝ) (y : B) : ℝ :=
-  Finset.univ.sup' Finset.univ_nonempty (fun x => W x y)
-
-theorem Mf_bounds [Nonempty A] (p : A → ℝ) (W : A → B → ℝ) (hW : ∀ x y, 0 ≤ W x y)
-    (hW1 : ∀ x, ∑ y, W x y = 1) (m : ℝ) (hm : 0 < m) (hpm : ∀ x, m ≤ p x) (hp1 : ∑ x, p x = 1)
-    {s : ℝ} (hs : 0 < s) (hs1 : s ≤ 1) :
-    1 ≤ Mf p W s ∧ Mf p W s ≤ ∑ y, mx W y ∧ m ^ s * ∑ y, mx W y ≤ Mf p W s := by
-  have hp0 : ∀ x, 0 < p x := fun x => lt_of_lt_of_le hm (hpm x)
-  have hmx0 : ∀ y, 0 ≤ mx W y := fun y =>
-    le_trans (hW (Classical.arbitrary A) y) (Finset.le_sup' (fun x => W x y) (Finset.mem_univ _))
-  have hNn := Ny_nonneg p W hW (fun x => (hp0 x).le)
-  refine ⟨?_, ?_, ?_⟩
-  · have h1 : ∀ y, ∑ x, p x * W x y ≤ Ny p W y s ^ s := by
-      intro y
-      have hj := Real.rpow_arith_mean_le_arith_mean_rpow (s := Finset.univ) p (fun x => W x y)
-        (fun i _ => (hp0 i).le) hp1 (fun i _ => hW i y) (p := s⁻¹) (one_le_inv₀ hs |>.2 hs1)
-      have h0 : 0 ≤ ∑ x, p x * W x y := Finset.sum_nonneg fun i _ => mul_nonneg (hp0 i).le (hW i y)
-      calc ∑ x, p x * W x y = ((∑ x, p x * W x y) ^ s⁻¹) ^ s := by
-            rw [Real.rpow_inv_rpow h0 hs.ne']
-        _ ≤ Ny p W y s ^ s := Real.rpow_le_rpow (Real.rpow_nonneg h0 _) hj hs.le
-    have h2 : ∑ y, ∑ x, p x * W x y = 1 := by
-      rw [Finset.sum_comm]
-      simp only [← Finset.mul_sum, hW1, mul_one, hp1]
-    calc (1 : ℝ) = ∑ y, ∑ x, p x * W x y := h2.symm
-      _ ≤ Mf p W s := Finset.sum_le_sum fun y _ => h1 y
-  · refine Finset.sum_le_sum fun y _ => ?_
-    have h1 : Ny p W y s ≤ mx W y ^ s⁻¹ := by
-      calc Ny p W y s ≤ ∑ x, p x * mx W y ^ s⁻¹ := Finset.sum_le_sum fun x _ =>
-            mul_le_mul_of_nonneg_left (Real.rpow_le_rpow (hW x y)
-              (Finset.le_sup' (fun x => W x y) (Finset.mem_univ x)) (inv_nonneg.2 hs.le))
-              (hp0 x).le
-        _ = mx W y ^ s⁻¹ := by rw [← Finset.sum_mul, hp1, one_mul]
-    calc Ny p W y s ^ s ≤ (mx W y ^ s⁻¹) ^ s := Real.rpow_le_rpow (hNn y s) h1 hs.le
-      _ = mx W y := Real.rpow_inv_rpow (hmx0 y) hs.ne'
-  · rw [Finset.mul_sum]
-    refine Finset.sum_le_sum fun y _ => ?_
-    obtain ⟨x0, -, hx0⟩ := Finset.exists_mem_eq_sup' Finset.univ_nonempty (fun x => W x y)
-    have hmxe : mx W y = W x0 y := hx0
-    have h1 : m * mx W y ^ s⁻¹ ≤ Ny p W y s := by
-      rw [hmxe]
-      calc m * W x0 y ^ s⁻¹ ≤ p x0 * W x0 y ^ s⁻¹ :=
-            mul_le_mul_of_nonneg_right (hpm x0) (Real.rpow_nonneg (hW x0 y) _)
-        _ ≤ Ny p W y s := Finset.single_le_sum (f := fun x => p x * W x y ^ s⁻¹)
-            (fun i _ => mul_nonneg (hp0 i).le (Real.rpow_nonneg (hW i y) _)) (Finset.mem_univ x0)
-    calc m ^ s * mx W y = (m * mx W y ^ s⁻¹) ^ s := by
-          rw [Real.mul_rpow hm.le (Real.rpow_nonneg (hmx0 y) _), Real.rpow_inv_rpow (hmx0 y) hs.ne']
-      _ ≤ Ny p W y s ^ s := Real.rpow_le_rpow (mul_nonneg hm.le (Real.rpow_nonneg (hmx0 y) _)) h1 hs.le
-
-noncomputable def fv (p : A → ℝ) (W : A → B → ℝ) (s : ℝ) : ℝ :=
-  Real.log (Mf p W s) / (1 - s) - Real.log (1 - s) / 2
-
-theorem deriv_bound [Nonempty A] (p : A → ℝ) (W : A → B → ℝ) (hW : ∀ x y, 0 ≤ W x y)
-    (hW1 : ∀ x, ∑ y, W x y = 1) (m : ℝ) (hm : 0 < m) (hpm : ∀ x, m ≤ p x) (hp1 : ∑ x, p x = 1)
-    (η : ℝ) (hη : 0 < η) (s : ℝ) (hs : 0 < s) (hs1 : s ≤ 1 - η) :
-    ∃ d, HasDerivAt (fv p W) d s ∧
-      |d| ≤ (2 * η)⁻¹ + Real.log (1 / m) / η + Real.log (∑ y, mx W y) / η ^ 2 := by
-  have hp0 : ∀ x, 0 < p x := fun x => lt_of_lt_of_le hm (hpm x)
-  choose κ hκ1 hκ2 hκd using fun y => hasDerivAt_G p W hW m hm hpm hp1 y hs
-  have hM : HasDerivAt (Mf p W) (∑ y, Ny p W y s ^ s * κ y) s := by
-    unfold Mf
-    exact HasDerivAt.fun_sum (u := Finset.univ) (A := fun y t => Ny p W y t ^ t)
-      (fun y _ => hκd y)
-  obtain ⟨hM1, hM2, -⟩ := Mf_bounds p W hW hW1 m hm hpm hp1 hs (by linarith)
-  set M := Mf p W s with hMdef
-  set M' := ∑ y, Ny p W y s ^ s * κ y with hM'def
-  set ℓ := Real.log (1 / m) with hℓ
-  have hG : ∀ y, 0 ≤ Ny p W y s ^ s := fun y =>
-    Real.rpow_nonneg (Ny_nonneg p W hW (fun x => (hp0 x).le) y s) _
-  have hMsum : M = ∑ y, Ny p W y s ^ s := rfl
-  have hM'lo : -ℓ * M ≤ M' := by
-    rw [hMsum, Finset.mul_sum]
-    exact Finset.sum_le_sum fun y _ => by nlinarith [hG y, hκ1 y]
-  have hM'hi : M' ≤ 0 :=
-    Finset.sum_nonpos fun y _ => mul_nonpos_of_nonneg_of_nonpos (hG y) (hκ2 y)
-  have hMpos : 0 < M := by linarith
-  have hu : 0 < 1 - s := by linarith
-  have hlog := hM.log hMpos.ne'
-  have h2 : HasDerivAt (fun t : ℝ => 1 - t) (-1) s := (hasDerivAt_id' s).const_sub 1
-  have h3 := hlog.div h2 hu.ne'
-  have h4 := (h2.log hu.ne').div_const 2
-  have h5 := h3.sub h4
-  refine ⟨_, h5, ?_⟩
-  set u := 1 - s with hudef
-  set a := M' / M with hadef
-  set c := Real.log M with hcdef
-  have ha1 : -ℓ ≤ a := by rw [hadef, le_div_iff₀ hMpos]; linarith
-  have ha2 : a ≤ 0 := div_nonpos_of_nonpos_of_nonneg hM'hi hMpos.le
-  have hc1 : 0 ≤ c := Real.log_nonneg hM1
-  have hc2 : c ≤ Real.log (∑ y, mx W y) := Real.log_le_log hMpos hM2
-  have hℓ0 : 0 ≤ ℓ := by
-    rw [hℓ, one_div, Real.log_inv, neg_nonneg]
-    have : m ≤ 1 := by
-      have := Finset.single_le_sum (f := p) (fun i _ => (hp0 i).le)
-        (Finset.mem_univ (Classical.arbitrary A))
-      linarith [hpm (Classical.arbitrary A)]
-    exact Real.log_nonpos hm.le this
-  set iu := u⁻¹ with hiu
-  have hiu0 : 0 < iu := inv_pos.2 hu
-  have hiu1 : iu ≤ η⁻¹ := inv_anti₀ hη (by linarith)
-  have hd : (a * u - c * -1) / u ^ 2 - -1 / u / 2 = a * iu + c * iu ^ 2 + iu / 2 := by
-    rw [hiu]; field_simp; ring
-  rw [hd]
-  have e1 : c * iu ^ 2 ≤ Real.log (∑ y, mx W y) * (η⁻¹) ^ 2 :=
-    mul_le_mul hc2 (pow_le_pow_left₀ hiu0.le hiu1 2) (by positivity) (le_trans hc1 hc2)
-  have e2 : -ℓ * η⁻¹ ≤ a * iu := by nlinarith
-  have e3 : a * iu ≤ 0 := mul_nonpos_of_nonpos_of_nonneg ha2 hiu0.le
-  have e4 : 0 ≤ c * iu ^ 2 := by positivity
-  have hL1 : (2 * η)⁻¹ = η⁻¹ / 2 := by field_simp
-  have hL2 : ℓ / η = ℓ * η⁻¹ := by field_simp
-  have hL3 : Real.log (∑ y, mx W y) / η ^ 2 = Real.log (∑ y, mx W y) * (η⁻¹) ^ 2 := by
-    field_simp
-  rw [hL1, hL2, hL3, abs_le]
-  have : 0 ≤ ℓ * η⁻¹ := by positivity
-  constructor <;> nlinarith
-
-theorem bound0 [Nonempty A] (p : A → ℝ) (W : A → B → ℝ) (hW : ∀ x y, 0 ≤ W x y)
-    (hW1 : ∀ x, ∑ y, W x y = 1) (m : ℝ) (hm : 0 < m) (hpm : ∀ x, m ≤ p x) (hp1 : ∑ x, p x = 1)
-    (η : ℝ) (hη : 0 < η) (hη1 : η ≤ 1) (t : ℝ) (ht : 0 < t) (ht1 : t ≤ 1 - η) :
-    |fv p W t - Real.log (∑ y, mx W y)| ≤
-      ((2 * η)⁻¹ + Real.log (1 / m) / η + Real.log (∑ y, mx W y) / η ^ 2) * t := by
-  have hp0 : ∀ x, 0 < p x := fun x => lt_of_lt_of_le hm (hpm x)
-  obtain ⟨hM1, hM2, hM3⟩ := Mf_bounds p W hW hW1 m hm hpm hp1 ht (by linarith)
-  set M := Mf p W t
-  set bb := ∑ y, mx W y with hbb
-  have hbpos : 0 < bb := by linarith
-  set ℓ := Real.log (1 / m) with hℓ
-  have hℓm : Real.log m = -ℓ := by rw [hℓ, one_div, Real.log_inv, neg_neg]
-  have hℓ0 : 0 ≤ ℓ := by
-    rw [hℓ, one_div, Real.log_inv, neg_nonneg]
-    have : m ≤ 1 := by
-      have := Finset.single_le_sum (f := p) (fun i _ => (hp0 i).le)
-        (Finset.mem_univ (Classical.arbitrary A))
-      linarith [hpm (Classical.arbitrary A)]
-    exact Real.log_nonpos hm.le this
-  have hMpos : 0 < M := by linarith
-  have hlM1 : 0 ≤ Real.log M := Real.log_nonneg hM1
-  have hlM2 : Real.log M ≤ Real.log bb := Real.log_le_log hMpos hM2
-  have hlM3 : Real.log bb - t * ℓ ≤ Real.log M := by
-    have h := Real.log_le_log (by positivity) hM3
-    rw [Real.log_mul (by positivity) hbpos.ne', Real.log_rpow hm, hℓm] at h
-    linarith
-  have hlb0 : 0 ≤ Real.log bb := le_trans hlM1 hlM2
-  set u := 1 - t with hudef
-  have hu : 0 < u := by linarith
-  have hu1 : u ≤ 1 := by linarith
-  set iu := u⁻¹ with hiu
-  have hiu1 : 1 ≤ iu := one_le_inv₀ hu |>.2 hu1
-  have hiu2 : iu ≤ η⁻¹ := inv_anti₀ hη (by linarith)
-  have hiut : iu - 1 = t * iu := by
-    have h1 : u * iu = 1 := mul_inv_cancel₀ hu.ne'
-    linear_combination h1 - iu * hudef
-  have hlu1 : Real.log u ≤ 0 := Real.log_nonpos hu.le hu1
-  have hlu2 : 1 - iu ≤ Real.log u := Real.one_sub_inv_le_log_of_pos hu
-  have hfv : fv p W t = Real.log M * iu - Real.log u / 2 := by
-    unfold fv; rw [div_eq_mul_inv]
-  rw [hfv, abs_le]
-  have hη2 : η⁻¹ ≤ (η⁻¹) ^ 2 := by
-    have : 1 ≤ η⁻¹ := one_le_inv₀ hη |>.2 hη1
-    nlinarith
-  have hL1 : (2 * η)⁻¹ = η⁻¹ / 2 := by field_simp
-  have hL2 : ℓ / η = ℓ * η⁻¹ := by field_simp
-  have hL3 : Real.log bb / η ^ 2 = Real.log bb * (η⁻¹) ^ 2 := by field_simp
-  rw [hL1, hL2, hL3]
-  have hηi : 1 ≤ η⁻¹ := one_le_inv₀ hη |>.2 hη1
-  have k1 : 0 ≤ Real.log M * (iu - 1) := mul_nonneg hlM1 (by linarith)
-  have k2 : Real.log M * (iu - 1) ≤ Real.log bb * (t * η⁻¹) := by
-    rw [hiut]
-    exact mul_le_mul hlM2 (mul_le_mul_of_nonneg_left hiu2 ht.le) (by positivity) hlb0
-  have k3 : t * iu ≤ t * η⁻¹ := mul_le_mul_of_nonneg_left hiu2 ht.le
-  have k4 : Real.log bb * (t * η⁻¹) ≤ Real.log bb * (t * (η⁻¹) ^ 2) :=
-    mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_left hη2 ht.le) hlb0
-  have k5 : t * ℓ ≤ t * (ℓ * η⁻¹) := by
-    apply mul_le_mul_of_nonneg_left _ ht.le
-    nlinarith
-  have k6 : 0 ≤ t * (η⁻¹ / 2) := by positivity
-  have k7 : 0 ≤ t * (Real.log bb * (η⁻¹) ^ 2) := by positivity
-  have k8 : 0 ≤ t * (ℓ * η⁻¹) := by positivity
-  have hsplit : Real.log M * iu - Real.log u / 2 - Real.log bb =
-      (Real.log M - Real.log bb) + Real.log M * (iu - 1) - Real.log u / 2 := by ring
-  rw [hsplit]
-  constructor
-  · nlinarith
-  · have : -Real.log u / 2 ≤ t * iu / 2 := by linarith
-    nlinarith
-
-theorem lip_pos [Nonempty A] (p : A → ℝ) (W : A → B → ℝ) (hW : ∀ x y, 0 ≤ W x y)
-    (hW1 : ∀ x, ∑ y, W x y = 1) (m : ℝ) (hm : 0 < m) (hpm : ∀ x, m ≤ p x) (hp1 : ∑ x, p x = 1)
-    (η : ℝ) (hη : 0 < η) (s t : ℝ) (hs : s ∈ Set.Ioc 0 (1 - η)) (ht : t ∈ Set.Ioc 0 (1 - η)) :
-    |fv p W s - fv p W t| ≤
-      ((2 * η)⁻¹ + Real.log (1 / m) / η + Real.log (∑ y, mx W y) / η ^ 2) * |s - t| := by
+lemma phi_key {A : Type*} [Fintype A] [Nonempty A] (p a : A → ℝ) (m : ℝ) (hp : IsPMF p)
+    (hm : 0 < m) (hmp : ∀ x, m ≤ p x) (ha : ∀ x, 0 ≤ a x) (s t : ℝ) (hs : 0 ≤ s)
+    (hst : s ≤ t) :
+    Phi p a t ≤ Phi p a s ∧ Phi p a s ≤ Real.exp (-Real.log m * (t - s)) * Phi p a t := by
   classical
-  let f' : ℝ → ℝ := fun x => if h : x ∈ Set.Ioc 0 (1 - η) then
-    Classical.choose (deriv_bound p W hW hW1 m hm hpm hp1 η hη x h.1 h.2) else 0
-  have hf' : ∀ x ∈ Set.Ioc 0 (1 - η), HasDerivAt (fv p W) (f' x) x ∧
-      |f' x| ≤ (2 * η)⁻¹ + Real.log (1 / m) / η + Real.log (∑ y, mx W y) / η ^ 2 := by
-    intro x hx
-    simp only [f', dif_pos hx]
-    exact Classical.choose_spec (deriv_bound p W hW hW1 m hm hpm hp1 η hη x hx.1 hx.2)
-  have := Convex.norm_image_sub_le_of_norm_hasDerivWithin_le (f := fv p W) (f' := f')
-    (s := Set.Ioc 0 (1 - η)) (fun x hx => (hf' x hx).1.hasDerivWithinAt)
-    (fun x hx => by rw [Real.norm_eq_abs]; exact (hf' x hx).2) (convex_Ioc 0 (1 - η)) ht hs
-  simpa [Real.norm_eq_abs] using this
+  obtain ⟨hpnn, hpsum⟩ := hp
+  set M := Finset.univ.sup' Finset.univ_nonempty a with hMdef
+  have haM : ∀ x, a x ≤ M := fun x => Finset.le_sup' a (Finset.mem_univ x)
+  obtain ⟨x0, -, hx0⟩ := Finset.exists_mem_eq_sup' Finset.univ_nonempty a
+  have hM0 : 0 ≤ M := le_trans (ha x0) (haM x0)
+  have hPhi0 : Phi p a 0 = M := by rw [Phi, if_pos rfl]
+  rcases hM0.eq_or_lt with hM | hM
+  · have ha0 : ∀ x, a x = 0 := fun x => le_antisymm (hM ▸ haM x) (ha x)
+    have hPhi : ∀ r, Phi p a r = 0 := by
+      intro r
+      by_cases hr : r = 0
+      · subst hr; rw [hPhi0, hM]
+      · rw [Phi, if_neg hr]
+        simp [ha0, Real.zero_rpow (inv_ne_zero hr), Real.zero_rpow hr]
+    simp [hPhi]
+  set T : ℝ → ℝ := fun r => ∑ x, p x * a x ^ r with hTdef
+  have hTB : ∀ r, m * M ^ r ≤ T r := by
+    intro r
+    calc m * M ^ r ≤ p x0 * a x0 ^ r := by
+          rw [← hx0]; exact mul_le_mul_of_nonneg_right (hmp x0) (Real.rpow_nonneg hM0 r)
+      _ ≤ T r := Finset.single_le_sum (f := fun x => p x * a x ^ r)
+          (fun x _ => mul_nonneg (hpnn x) (Real.rpow_nonneg (ha x) r)) (Finset.mem_univ x0)
+  have hTpos : ∀ r, 0 < T r := fun r =>
+    lt_of_lt_of_le (mul_pos hm (Real.rpow_pos_of_pos hM r)) (hTB r)
+  have hTC : ∀ r, 0 ≤ r → T r ≤ M ^ r := by
+    intro r hr
+    calc T r ≤ ∑ x, p x * M ^ r := Finset.sum_le_sum fun x _ =>
+          mul_le_mul_of_nonneg_left (Real.rpow_le_rpow (ha x) (haM x) hr) (hpnn x)
+      _ = M ^ r := by rw [← Finset.sum_mul, hpsum, one_mul]
+  have hTA : ∀ q r, 0 ≤ q → q ≤ r → 0 < r → T r ≤ M ^ (r - q) * T q := by
+    intro q r hq hqr hr
+    calc T r ≤ ∑ x, M ^ (r - q) * (p x * a x ^ q) := Finset.sum_le_sum fun x _ => by
+          have h1 : a x ^ r = a x ^ q * a x ^ (r - q) := by
+            rw [← Real.rpow_add' (ha x) (by ring_nf; exact hr.ne')]; ring_nf
+          rw [h1]
+          have h2 := Real.rpow_le_rpow (ha x) (haM x) (sub_nonneg.mpr hqr)
+          have h3 : 0 ≤ p x * a x ^ q := mul_nonneg (hpnn x) (Real.rpow_nonneg (ha x) q)
+          nlinarith
+      _ = M ^ (r - q) * T q := by rw [← Finset.mul_sum]
+  have hTD : ∀ q r, 0 < q → q ≤ r → T q ^ (r / q) ≤ T r := by
+    intro q r hq hqr
+    have := Real.rpow_arith_mean_le_arith_mean_rpow Finset.univ p (fun x => a x ^ q)
+      (fun i _ => hpnn i) hpsum (fun i _ => Real.rpow_nonneg (ha i) q)
+      (p := r / q) ((one_le_div hq).mpr hqr)
+    convert this using 2 with x
+    rw [← Real.rpow_mul (ha x), mul_div_cancel₀ _ hq.ne']
+  have hPhipos : ∀ r, 0 < r → Phi p a r = Real.exp (r * Real.log (T r⁻¹)) := by
+    intro r hr
+    rw [Phi, if_neg hr.ne', Real.rpow_def_of_pos (hTpos _), mul_comm]
+  have hPhi0' : Phi p a 0 = Real.exp (Real.log M) := by rw [hPhi0, Real.exp_log hM]
+  have hB' : ∀ r, Real.log m + r * Real.log M ≤ Real.log (T r) := by
+    intro r
+    rw [← Real.log_rpow hM, ← Real.log_mul hm.ne' (Real.rpow_pos_of_pos hM r).ne']
+    exact Real.log_le_log (mul_pos hm (Real.rpow_pos_of_pos hM r)) (hTB r)
+  have hC' : ∀ r, 0 ≤ r → Real.log (T r) ≤ r * Real.log M := by
+    intro r hr
+    rw [← Real.log_rpow hM]
+    exact Real.log_le_log (hTpos r) (hTC r hr)
+  have hA' : ∀ q r, 0 ≤ q → q ≤ r → 0 < r →
+      Real.log (T r) ≤ (r - q) * Real.log M + Real.log (T q) := by
+    intro q r hq hqr hr
+    rw [← Real.log_rpow hM, ← Real.log_mul (Real.rpow_pos_of_pos hM _).ne' (hTpos q).ne']
+    exact Real.log_le_log (hTpos r) (hTA q r hq hqr hr)
+  have hD' : ∀ q r, 0 < q → q ≤ r → (r / q) * Real.log (T q) ≤ Real.log (T r) := by
+    intro q r hq hqr
+    rw [← Real.log_rpow (hTpos q)]
+    exact Real.log_le_log (Real.rpow_pos_of_pos (hTpos q) _) (hTD q r hq hqr)
+  rcases hs.eq_or_lt with hs0 | hs0
+  · subst hs0
+    rcases hst.eq_or_lt with ht0 | ht0
+    · subst ht0; simp
+    rw [hPhi0', hPhipos t ht0, ← Real.exp_add]
+    have hv := mul_inv_cancel₀ ht0.ne'
+    have h1 := hB' t⁻¹
+    have h2 := hC' t⁻¹ (inv_nonneg.mpr ht0.le)
+    constructor
+    · apply Real.exp_le_exp.mpr
+      have := mul_le_mul_of_nonneg_left h2 ht0.le
+      linear_combination this + Real.log M * hv
+    · apply Real.exp_le_exp.mpr
+      have := mul_le_mul_of_nonneg_left h1 ht0.le
+      linear_combination this - Real.log M * hv
+  · have ht0 : 0 < t := lt_of_lt_of_le hs0 hst
+    rw [hPhipos s hs0, hPhipos t ht0, ← Real.exp_add]
+    have hu := mul_inv_cancel₀ hs0.ne'
+    have hv := mul_inv_cancel₀ ht0.ne'
+    have hvu : t⁻¹ ≤ s⁻¹ := inv_anti₀ hs0 hst
+    constructor
+    · apply Real.exp_le_exp.mpr
+      have h := hD' t⁻¹ s⁻¹ (inv_pos.mpr ht0) hvu
+      have e : s * (s⁻¹ / t⁻¹) = t := by field_simp
+      have := mul_le_mul_of_nonneg_left h hs0.le
+      rw [← mul_assoc, e] at this
+      linarith
+    · apply Real.exp_le_exp.mpr
+      have h1 := mul_le_mul_of_nonneg_left
+        (hA' t⁻¹ s⁻¹ (inv_nonneg.mpr ht0.le) hvu (inv_pos.mpr hs0)) hs0.le
+      have h2 := mul_le_mul_of_nonneg_left (hB' t⁻¹) (sub_nonneg.mpr hst)
+      linear_combination h1 + h2 + Real.log M * hu - Real.log M * hv
 
-end OMA.P482964
+lemma log_lip (a b η : ℝ) (hη : 0 < η) (ha : η ≤ a) (hb : η ≤ b) :
+    |Real.log a - Real.log b| ≤ |a - b| / η := by
+  have key : ∀ a b : ℝ, η ≤ a → η ≤ b → Real.log a - Real.log b ≤ |a - b| / η := by
+    intro a b ha hb
+    have ha0 : 0 < a := lt_of_lt_of_le hη ha
+    have hb0 : 0 < b := lt_of_lt_of_le hη hb
+    rw [← Real.log_div ha0.ne' hb0.ne']
+    refine (Real.log_le_sub_one_of_pos (div_pos ha0 hb0)).trans ?_
+    rw [div_sub_one hb0.ne']
+    calc (a - b) / b ≤ |a - b| / b := by gcongr; exact le_abs_self _
+      _ ≤ |a - b| / η := by gcongr
+  rw [abs_sub_le_iff]
+  refine ⟨key a b ha hb, ?_⟩
+  have := key b a hb ha
+  rwa [abs_sub_comm] at this
 
-open OMA.P482964 in
+lemma lip_abs (G : ℝ → ℝ) (c K η : ℝ) (hη : 0 < η) (hc : 0 ≤ c) (hK : 0 ≤ K)
+    (hb : ∀ s ∈ Set.Icc (0:ℝ) (1 - η), 0 ≤ G s ∧ G s ≤ K)
+    (hl : ∀ s ∈ Set.Icc (0:ℝ) (1 - η), ∀ t ∈ Set.Icc (0:ℝ) (1 - η),
+      |G s - G t| ≤ c * |s - t|) :
+    ∀ s ∈ Set.Icc (0:ℝ) (1 - η), ∀ t ∈ Set.Icc (0:ℝ) (1 - η),
+      |(G s / (1 - s) - Real.log (1 - s) / 2) - (G t / (1 - t) - Real.log (1 - t) / 2)|
+        ≤ ((2 * η)⁻¹ + c / η + K / η ^ 2) * |s - t| := by
+  intro s hs t ht
+  have ha : η ≤ 1 - s := by linarith [hs.2]
+  have hb' : η ≤ 1 - t := by linarith [ht.2]
+  have ha0 : 0 < 1 - s := lt_of_lt_of_le hη ha
+  have hb0 : 0 < 1 - t := lt_of_lt_of_le hη hb'
+  have hG := hl s hs t ht
+  obtain ⟨g0t, gKt⟩ := hb t ht
+  have e : G s / (1 - s) - G t / (1 - t)
+      = (G s - G t) / (1 - s) + G t * (s - t) / ((1 - s) * (1 - t)) := by
+    field_simp; ring
+  have h1 : |(G s - G t) / (1 - s)| ≤ c * |s - t| / η := by
+    rw [abs_div, abs_of_pos ha0]
+    calc |G s - G t| / (1 - s) ≤ c * |s - t| / (1 - s) := by gcongr
+      _ ≤ c * |s - t| / η := by
+        have : 0 ≤ c * |s - t| := mul_nonneg hc (abs_nonneg _)
+        gcongr
+  have hab : η ^ 2 ≤ (1 - s) * (1 - t) := by
+    rw [pow_two]; exact mul_le_mul ha hb' hη.le ha0.le
+  have h2 : |G t * (s - t) / ((1 - s) * (1 - t))| ≤ K * |s - t| / η ^ 2 := by
+    rw [abs_div, abs_mul, abs_of_nonneg g0t, abs_of_pos (mul_pos ha0 hb0)]
+    calc G t * |s - t| / ((1 - s) * (1 - t)) ≤ K * |s - t| / ((1 - s) * (1 - t)) := by
+          gcongr
+      _ ≤ K * |s - t| / η ^ 2 := by
+        have : 0 ≤ K * |s - t| := mul_nonneg hK (abs_nonneg _)
+        gcongr
+  have h3 := log_lip (1 - s) (1 - t) η hη ha hb'
+  rw [show (1 - s) - (1 - t) = -(s - t) by ring, abs_neg] at h3
+  have h4 : |(G s / (1 - s) - Real.log (1 - s) / 2) - (G t / (1 - t) - Real.log (1 - t) / 2)|
+      ≤ |G s / (1 - s) - G t / (1 - t)| + |Real.log (1 - s) - Real.log (1 - t)| / 2 := by
+    have := abs_sub (G s / (1 - s) - G t / (1 - t)) ((Real.log (1 - s) - Real.log (1 - t)) / 2)
+    rw [abs_div, abs_two] at this
+    rw [show (G s / (1 - s) - Real.log (1 - s) / 2) - (G t / (1 - t) - Real.log (1 - t) / 2)
+      = (G s / (1 - s) - G t / (1 - t)) - (Real.log (1 - s) - Real.log (1 - t)) / 2 by ring]
+    exact this
+  have h5 := abs_add_le ((G s - G t) / (1 - s)) (G t * (s - t) / ((1 - s) * (1 - t)))
+  rw [← e] at h5
+  have hfin : c * |s - t| / η + K * |s - t| / η ^ 2 + |s - t| / η / 2
+      = ((2 * η)⁻¹ + c / η + K / η ^ 2) * |s - t| := by
+    field_simp; ring
+  linarith
+
+end OMA.S_mo_482964
+
 theorem OMA.solution : type_of% @OMA.S_mo_482964.main := by
-  intro A B _ _ _ p W m hp hW hm hpm
-  obtain ⟨-, hp1⟩ := hp
-  have hW0 : ∀ x y, 0 ≤ W x y := fun x y => (hW x).1 y
-  have hW1 : ∀ x, ∑ y, W x y = 1 := fun x => (hW x).2
-  have hb : OMA.S_mo_482964.infinityBound W = ∑ y, mx W y := rfl
-  have hb1 : 1 ≤ ∑ y, mx W y := by
-    have x0 := Classical.arbitrary A
-    calc (1 : ℝ) = ∑ y, W x0 y := (hW1 x0).symm
-      _ ≤ _ := Finset.sum_le_sum fun y _ => Finset.le_sup' (fun x => W x y) (Finset.mem_univ x0)
-  have hval : ∀ s, OMA.S_mo_482964.logObjective p W s =
-      if s = 0 then Real.log (∑ y, mx W y) else fv p W s := by
+  intro A B _ _ _ p W m hp hW hm hmp
+  open OMA.S_mo_482964 in
+  set F : ℝ → ℝ := fun s => ∑ y, Phi p (fun x => W x y) s with hF
+  have hWnn : ∀ x y, 0 ≤ W x y := fun x y => (hW x).1 y
+  have hFkey : ∀ s t, 0 ≤ s → s ≤ t →
+      F t ≤ F s ∧ F s ≤ Real.exp (-Real.log m * (t - s)) * F t := by
+    intro s t hs hst
+    constructor
+    · exact Finset.sum_le_sum fun y _ =>
+        (phi_key p (fun x => W x y) m hp hm hmp (fun x => hWnn x y) s t hs hst).1
+    · rw [Finset.mul_sum]
+      exact Finset.sum_le_sum fun y _ =>
+        (phi_key p (fun x => W x y) m hp hm hmp (fun x => hWnn x y) s t hs hst).2
+  have hF1 : F 1 = 1 := by
+    simp only [hF, Phi, one_ne_zero, if_false, inv_one, Real.rpow_one]
+    rw [Finset.sum_comm]
+    simp [← Finset.mul_sum, (hW _).2, hp.2]
+  have hF0 : F 0 = infinityBound W := by simp [hF, Phi, infinityBound]
+  have hFb : ∀ s, 0 ≤ s → s ≤ 1 → 1 ≤ F s ∧ F s ≤ infinityBound W := fun s hs hs1 =>
+    ⟨hF1 ▸ (hFkey s 1 hs hs1).1, hF0 ▸ (hFkey 0 s le_rfl hs).1⟩
+  have hM1 : 1 ≤ infinityBound W := (hFb 0 le_rfl zero_le_one).2.trans' (hFb 0 le_rfl zero_le_one).1
+  have hV : ∀ s, logObjective p W s = Real.log (F s) / (1 - s) - Real.log (1 - s) / 2 := by
     intro s
-    unfold OMA.S_mo_482964.logObjective fv Mf Ny
-    rfl
-  intro limitBound η L value
-  have hηdef : η = (2 * (∑ y, mx W y) ^ 2)⁻¹ := rfl
-  have hLdef : L = (2 * η)⁻¹ + Real.log (1 / m) / η + Real.log (∑ y, mx W y) / η ^ 2 := rfl
-  have hvdef : ∀ s, value s = if s = 0 then Real.log (∑ y, mx W y) else fv p W s := hval
-  have hη : 0 < η := by rw [hηdef]; positivity
-  have hη2 : η ≤ 1 / 2 := by
-    rw [hηdef, one_div]
-    apply inv_anti₀ (by norm_num)
-    nlinarith
-  have hη1 : η ≤ 1 := by linarith
-  have hp0 : ∀ x, 0 < p x := fun x => lt_of_lt_of_le hm (hpm x)
-  have hℓ0 : 0 ≤ Real.log (1 / m) := by
-    rw [one_div, Real.log_inv, neg_nonneg]
+    by_cases hs : s = 0
+    · subst hs; simp [logObjective, hF0]
+    · simp [logObjective, hs, hF, Phi]
+  have aux : ∀ s t, 0 ≤ s → s ≤ t → t ≤ 1 →
+      |Real.log (F s) - Real.log (F t)| ≤ -Real.log m * |s - t| := by
+    intro s t hs hst ht1
+    obtain ⟨h1, h2⟩ := hFkey s t hs hst
+    have hFt : 0 < F t := lt_of_lt_of_le one_pos (hFb t (hs.trans hst) ht1).1
+    have l1 : Real.log (F t) ≤ Real.log (F s) := Real.log_le_log hFt h1
+    have l2 : Real.log (F s) ≤ -Real.log m * (t - s) + Real.log (F t) := by
+      rw [← Real.log_exp (-Real.log m * (t - s)), ← Real.log_mul (Real.exp_pos _).ne' hFt.ne']
+      exact Real.log_le_log (lt_of_lt_of_le hFt h1) h2
+    rw [abs_of_nonneg (sub_nonneg.mpr l1), abs_of_nonpos (by linarith)]
+    linarith
+  have hGl : ∀ s t, 0 ≤ s → s ≤ 1 → 0 ≤ t → t ≤ 1 →
+      |Real.log (F s) - Real.log (F t)| ≤ -Real.log m * |s - t| := by
+    intro s t hs hs1 ht ht1
+    rcases le_total s t with h | h
+    · exact aux s t hs h ht1
+    · rw [abs_sub_comm, abs_sub_comm s t]; exact aux t s ht h hs1
+  have hlogm : 0 ≤ -Real.log m := by
     have : m ≤ 1 := by
-      have := Finset.single_le_sum (f := p) (fun i _ => (hp0 i).le)
-        (Finset.mem_univ (Classical.arbitrary A))
-      linarith [hpm (Classical.arbitrary A)]
-    exact Real.log_nonpos hm.le this
-  have hlb : 0 ≤ Real.log (∑ y, mx W y) := Real.log_nonneg hb1
-  have hL0 : 0 ≤ L := by rw [hLdef]; positivity
+      obtain ⟨x0⟩ := (inferInstance : Nonempty A)
+      calc m ≤ p x0 := hmp x0
+        _ ≤ ∑ x, p x := Finset.single_le_sum (fun x _ => hp.1 x) (Finset.mem_univ x0)
+        _ = 1 := hp.2
+    linarith [Real.log_nonpos hm.le this]
+  intro limitBound η L value
+  have hηdef : η = (2 * limitBound ^ 2)⁻¹ := rfl
+  have hLdef : L = (2 * η)⁻¹ + Real.log (1 / m) / η + Real.log limitBound / η ^ 2 := rfl
+  have hvalue : ∀ s, value s = Real.log (F s) / (1 - s) - Real.log (1 - s) / 2 := hV
+  have hlb : limitBound = infinityBound W := rfl
+  clear_value limitBound η L value
+  rw [← hlb] at hM1 hFb
+  have hη0 : 0 < η := by rw [hηdef]; positivity
+  have hη2 : η ≤ 1 / 2 := by
+    have : 2 ≤ 2 * limitBound ^ 2 := by nlinarith
+    rw [hηdef]
+    calc (2 * limitBound ^ 2)⁻¹ ≤ 2⁻¹ := inv_anti₀ (by norm_num) this
+      _ = 1 / 2 := by norm_num
+  have hlogM : 0 ≤ Real.log limitBound := Real.log_nonneg hM1
+  have hL : L = (2 * η)⁻¹ + -Real.log m / η + Real.log limitBound / η ^ 2 := by
+    rw [hLdef, one_div, Real.log_inv]
+  have hL0 : 0 ≤ L := by rw [hL]; positivity
   have hlip : ∀ s t : ℝ, s ∈ Set.Icc 0 (1 - η) → t ∈ Set.Icc 0 (1 - η) →
       |value s - value t| ≤ L * |s - t| := by
     intro s t hs ht
-    rw [hvdef, hvdef]
-    rcases eq_or_lt_of_le hs.1 with h0 | hsp <;> rcases eq_or_lt_of_le ht.1 with h1 | htp
-    · subst h0; subst h1; simp
-    · subst h0
-      rw [if_pos rfl, if_neg htp.ne', abs_sub_comm, zero_sub, abs_neg, abs_of_pos htp]
-      exact bound0 p W hW0 hW1 m hm hpm hp1 η hη hη1 t htp ht.2
-    · subst h1
-      rw [if_neg hsp.ne', if_pos rfl, sub_zero, abs_of_pos hsp]
-      exact bound0 p W hW0 hW1 m hm hpm hp1 η hη hη1 s hsp hs.2
-    · rw [if_neg hsp.ne', if_neg htp.ne']
-      exact lip_pos p W hW0 hW1 m hm hpm hp1 η hη s t ⟨hsp, hs.2⟩ ⟨htp, ht.2⟩
+    rw [hvalue, hvalue, hL]
+    refine lip_abs (fun s => Real.log (F s)) (-Real.log m) (Real.log limitBound) η hη0 hlogm
+      hlogM ?_ ?_ s hs t ht
+    · intro s hs
+      obtain ⟨h1, h2⟩ := hFb s hs.1 (by linarith [hs.2])
+      exact ⟨Real.log_nonneg h1, Real.log_le_log (by linarith) h2⟩
+    · intro s hs t ht
+      exact hGl s t hs.1 (by linarith [hs.2]) ht.1 (by linarith [ht.2])
   refine ⟨?_, hlip, ?_⟩
   · intro α hα
-    have hα0 : α ≠ 0 := by intro h; rw [h] at hα; linarith
-    have hα1 : α - 1 ≠ 0 := by intro h; linarith
-    show OMA.S_mo_482964.logObjective p W α⁻¹ =
-      Real.log (Real.sqrt (α / (α - 1)) * Real.exp (OMA.S_mo_482964.sibson p W α))
-    rw [hval, if_neg (inv_ne_zero hα0)]
-    unfold fv Mf Ny OMA.S_mo_482964.sibson
-    rw [inv_inv]
-    have hpos : 0 < α / (α - 1) := div_pos (by linarith) (by linarith)
-    rw [Real.log_mul (Real.sqrt_pos.2 hpos).ne' (Real.exp_ne_zero _), Real.log_exp,
-      Real.log_sqrt hpos.le]
-    have e1 : 1 - α⁻¹ = (α / (α - 1))⁻¹ := by field_simp
-    rw [e1, Real.log_inv, div_inv_eq_mul]
+    have hα0 : 0 < α := by linarith
+    have hFα : F α⁻¹ = ∑ y, (∑ x, p x * W x y ^ α) ^ α⁻¹ := by
+      simp [hF, Phi, hα0.ne']
+    rw [hvalue, hFα, sibson,
+      Real.log_mul (Real.sqrt_pos.mpr (div_pos hα0 (by linarith))).ne' (Real.exp_pos _).ne',
+      Real.log_exp, Real.log_sqrt (div_pos hα0 (by linarith)).le]
+    have : 1 - α⁻¹ = (α - 1) / α := by field_simp
+    have h1 : α - 1 ≠ 0 := by linarith
+    rw [this, Real.log_div h1 hα0.ne', Real.log_div hα0.ne' h1]
+    field_simp
     ring
-  · have hcont : ContinuousOn value (Set.Icc 0 (1 - η)) := by
-      have : LipschitzOnWith (Real.toNNReal L) value (Set.Icc 0 (1 - η)) :=
-        LipschitzOnWith.of_dist_le_mul fun x hx y hy => by
-          rw [Real.dist_eq, Real.dist_eq, Real.coe_toNNReal _ hL0]
-          exact hlip x y hx hy
-      exact this.continuousOn
-    obtain ⟨s₀, hs₀, hmin⟩ := isCompact_Icc.exists_isMinOn
-      (Set.nonempty_Icc.2 (by linarith)) hcont
-    have hmin' : ∀ s ∈ Set.Icc (0 : ℝ) (1 - η), value s₀ ≤ value s := fun s hs => hmin hs
-    have hv0 : value s₀ ≤ Real.log (∑ y, mx W y) := by
-      have := hmin' 0 ⟨le_rfl, by linarith⟩
-      rw [hvdef 0, if_pos rfl] at this
-      exact this
-    refine ⟨s₀, hs₀, hmin', ?_, ?_, ?_⟩
-    · intro s hs
-      by_cases hsl : s ≤ 1 - η
-      · exact hmin' s ⟨hs.1.le, hsl⟩
-      · push Not at hsl
-        rw [hvdef s, if_neg hs.1.ne']
-        obtain ⟨hM1, -, -⟩ := Mf_bounds p W hW0 hW1 m hm hpm hp1 hs.1 hs.2.le
-        unfold fv
-        have hu : 0 < 1 - s := by linarith [hs.2]
-        have h1 : 0 ≤ Real.log (Mf p W s) / (1 - s) := div_nonneg (Real.log_nonneg hM1) hu.le
-        have h2 : Real.log (1 - s) < Real.log η := Real.log_lt_log hu (by linarith)
-        have h3 : Real.log η = -(Real.log 2 + 2 * Real.log (∑ y, mx W y)) := by
-          rw [hηdef, Real.log_inv, Real.log_mul (by norm_num) (by positivity), Real.log_pow]
-          push_cast; ring
-        have h4 : 0 < Real.log 2 := Real.log_pos (by norm_num)
-        linarith
-    · intro ε hε
-      set δ := min (1 - η) (ε / (L + 1)) with hδ
-      have hδ0 : 0 < δ := lt_min (by linarith) (by positivity)
-      have hδ1 : δ ≤ 1 - η := min_le_left _ _
-      have hδ2 : δ ≤ ε / (L + 1) := min_le_right _ _
-      refine ⟨max s₀ δ, ⟨lt_of_lt_of_le hδ0 (le_max_right _ _), ?_⟩, ?_⟩
-      · exact lt_of_le_of_lt (max_le hs₀.2 hδ1) (by linarith)
-      · have hmem : max s₀ δ ∈ Set.Icc (0 : ℝ) (1 - η) :=
-          ⟨le_trans hδ0.le (le_max_right _ _), max_le hs₀.2 hδ1⟩
-        have h1 := hlip (max s₀ δ) s₀ hmem hs₀
-        have h2 : |max s₀ δ - s₀| ≤ ε / (L + 1) := by
-          rw [abs_le]; constructor
-          · have := le_max_left s₀ δ
-            have : 0 ≤ ε / (L + 1) := by positivity
-            linarith
-          · rcases le_total s₀ δ with h | h
-            · rw [max_eq_right h]; linarith [hs₀.1]
-            · rw [max_eq_left h]; simp; positivity
-        have h3 : L * (ε / (L + 1)) ≤ ε := by
-          rw [mul_div_assoc', div_le_iff₀ (by linarith)]
-          nlinarith
-        have h4 := mul_le_mul_of_nonneg_left h2 hL0
-        have h5 := (abs_le.1 h1).2
-        linarith
-    · intro N hN
-      have hNr : (0 : ℝ) < N := by exact_mod_cast hN
-      have hη' : 0 < 1 - η := by linarith
-      set a := s₀ * N / (1 - η) with ha
-      have ha0 : 0 ≤ a := by rw [ha]; exact div_nonneg (mul_nonneg hs₀.1 hNr.le) hη'.le
-      have haN : a ≤ N := by
-        rw [ha, div_le_iff₀ hη']
-        nlinarith [hs₀.2]
-      have hjN : ⌊a⌋₊ < N + 1 := by
-        rw [Nat.floor_lt ha0]; push_cast; linarith
-      refine ⟨⟨⌊a⌋₊, hjN⟩, ?_⟩
-      simp only
-      have hf1 : (⌊a⌋₊ : ℝ) ≤ a := Nat.floor_le ha0
-      have hf2 : a < (⌊a⌋₊ : ℝ) + 1 := Nat.lt_floor_add_one a
-      set σ := (⌊a⌋₊ : ℝ) * (1 - η) / N with hσ
-      have hσ1 : σ ≤ s₀ := by
-        rw [hσ, div_le_iff₀ hNr]
-        have : (⌊a⌋₊ : ℝ) * (1 - η) ≤ a * (1 - η) := mul_le_mul_of_nonneg_right hf1 hη'.le
-        rw [ha, div_mul_cancel₀ _ hη'.ne'] at this
-        linarith
-      have hσ2 : s₀ - σ ≤ (1 - η) / N := by
-        have : a * (1 - η) < ((⌊a⌋₊ : ℝ) + 1) * (1 - η) := mul_lt_mul_of_pos_right hf2 hη'
-        rw [ha, div_mul_cancel₀ _ hη'.ne'] at this
-        rw [hσ, ← sub_nonneg]
-        have e : (1 - η) / N - (s₀ - (⌊a⌋₊ : ℝ) * (1 - η) / N) =
-            ((1 - η) - s₀ * N + (⌊a⌋₊ : ℝ) * (1 - η)) / N := by field_simp; ring
-        rw [e]
-        apply div_nonneg _ hNr.le
-        linarith
-      have hσ0 : 0 ≤ σ := by rw [hσ]; positivity
-      have hmem : σ ∈ Set.Icc (0 : ℝ) (1 - η) := ⟨hσ0, le_trans hσ1 hs₀.2⟩
-      have h1 := hlip σ s₀ hmem hs₀
-      have h2 : |σ - s₀| ≤ 1 / N := by
-        rw [abs_sub_comm, abs_of_nonneg (by linarith)]
-        refine le_trans hσ2 (div_le_div_of_nonneg_right (by linarith) hNr.le)
-      have h3 := mul_le_mul_of_nonneg_left h2 hL0
-      have h4 := (abs_le.1 h1).2
-      have h5 : L * (1 / N) = L / N := by ring
-      linarith
+  have hcont : ContinuousOn value (Set.Icc 0 (1 - η)) := by
+    refine (LipschitzOnWith.of_dist_le' (K := L) ?_).continuousOn
+    intro x hx y hy
+    rw [Real.dist_eq, Real.dist_eq]
+    exact hlip x y hx hy
+  obtain ⟨s₀, hs₀, hmin⟩ := isCompact_Icc.exists_isMinOn
+    ⟨0, Set.left_mem_Icc.mpr (by linarith)⟩ hcont
+  have hmin' : ∀ s ∈ Set.Icc (0 : ℝ) (1 - η), value s₀ ≤ value s :=
+    fun s hs => isMinOn_iff.mp hmin s hs
+  have hnear : ∀ s ∈ Set.Icc (0 : ℝ) (1 - η), value s ≤ value s₀ + L * |s - s₀| := by
+    intro s hs
+    have := hlip s s₀ hs hs₀
+    linarith [le_abs_self (value s - value s₀)]
+  refine ⟨s₀, hs₀, hmin', ?_, ?_, ?_⟩
+  · intro s hs
+    by_cases h : s ≤ 1 - η
+    · exact hmin' s ⟨hs.1.le, h⟩
+    push Not at h
+    have hv0 : value 0 = Real.log limitBound := by
+      rw [hvalue, hF0, hlb]; simp
+    have h0 := hmin' 0 ⟨le_rfl, by linarith⟩
+    have hs1 : 0 < 1 - s := by linarith [hs.2]
+    have hFs := hFb s hs.1.le hs.2.le
+    have hge : 0 ≤ Real.log (F s) / (1 - s) := div_nonneg (Real.log_nonneg hFs.1) hs1.le
+    have hlogη : Real.log η = -(Real.log 2 + 2 * Real.log limitBound) := by
+      rw [hηdef, Real.log_inv, Real.log_mul (by norm_num) (pow_pos (by linarith) 2).ne',
+        Real.log_pow]
+      push_cast; ring
+    have hlt : Real.log (1 - s) < Real.log η := Real.log_lt_log hs1 (by linarith)
+    have hlog2 : 0 < Real.log 2 := Real.log_pos (by norm_num)
+    rw [hvalue s]
+    linarith
+  · intro ε hε
+    by_cases h0 : s₀ = 0
+    · set s := min (1 - η) (ε / (L + 1)) with hsdef
+      have hspos : 0 < s := lt_min (by linarith) (div_pos hε (by linarith))
+      have hsI : s ∈ Set.Icc (0 : ℝ) (1 - η) := ⟨hspos.le, min_le_left _ _⟩
+      refine ⟨s, ⟨hspos, by linarith [hsI.2]⟩, ?_⟩
+      have := hnear s hsI
+      rw [h0, sub_zero, abs_of_pos hspos] at this
+      rw [h0]
+      have hs2 : s ≤ ε / (L + 1) := min_le_right _ _
+      have : L * (ε / (L + 1)) < ε := by
+        rw [mul_div_assoc', div_lt_iff₀ (by linarith)]; nlinarith
+      nlinarith
+    · exact ⟨s₀, ⟨lt_of_le_of_ne hs₀.1 (Ne.symm h0), by linarith [hs₀.2]⟩, by linarith⟩
+  · intro N hN
+    have hNr : (0 : ℝ) < N := by exact_mod_cast hN
+    set h := 1 - η with hh
+    have hh0 : 0 < h := by linarith
+    set x := s₀ * N / h with hx
+    have hx0 : 0 ≤ x := by have := hs₀.1; positivity
+    have hxN : x ≤ N := by
+      rw [hx, div_le_iff₀ hh0]; nlinarith [hs₀.2]
+    have hjN : ⌊x⌋₊ ≤ N := Nat.floor_le_of_le hxN
+    refine ⟨⟨⌊x⌋₊, Nat.lt_succ_of_le hjN⟩, ?_⟩
+    simp only
+    have hj1 : (⌊x⌋₊ : ℝ) ≤ x := Nat.floor_le hx0
+    have hj2 : x < ⌊x⌋₊ + 1 := Nat.lt_floor_add_one x
+    have hg1 : (⌊x⌋₊ : ℝ) * h ≤ s₀ * N := by
+      rw [hx, le_div_iff₀ hh0] at hj1; exact hj1
+    have hg2 : s₀ * N < ((⌊x⌋₊ : ℝ) + 1) * h := by
+      rw [hx, div_lt_iff₀ hh0] at hj2; exact hj2
+    have hgI : (⌊x⌋₊ : ℝ) * h / N ∈ Set.Icc (0 : ℝ) h := by
+      constructor
+      · positivity
+      · rw [div_le_iff₀ hNr]; nlinarith [hs₀.2]
+    have hle : (⌊x⌋₊ : ℝ) * h / N ≤ s₀ := by rw [div_le_iff₀ hNr]; linarith
+    have hge : s₀ - (⌊x⌋₊ : ℝ) * h / N ≤ 1 / N := by
+      rw [sub_le_iff_le_add, ← add_div, le_div_iff₀ hNr]; nlinarith
+    have := hnear _ hgI
+    rw [abs_of_nonpos (by linarith)] at this
+    have h3 : L * (-((⌊x⌋₊ : ℝ) * h / N - s₀)) ≤ L * (1 / N) :=
+      mul_le_mul_of_nonneg_left (by linarith) hL0
+    rw [mul_one_div] at h3
+    linarith

@@ -78,17 +78,6 @@ theorem law_tab : ∀ a b c : Fin 9, (a = 4 ∨ a = 6 ∨ a = 7) → (b = 4 ∨ 
     (c = 4 ∨ c = 6 ∨ c = 7) → supT a (infT b c) = infT (supT a b) (supT a c) := by
   decide +kernel
 
-theorem tab_facts : infT 4 6 = 1 ∧ infT 4 7 = 2 ∧ infT 6 7 = 5 ∧ supT 4 6 = 8 ∧
-    supT 1 2 = 3 ∧ infT 1 7 = 0 := by
-  decide +kernel
-
-theorem tab_fail : supT 1 (infT 4 7) ≠ infT (supT 1 4) (supT 1 7) := by
-  decide +kernel
-
-theorem fin9 : ∀ v : Fin 9, v = 0 ∨ v = 1 ∨ v = 2 ∨ v = 3 ∨ v = 4 ∨ v = 5 ∨ v = 6 ∨ v = 7 ∨
-    v = 8 := by
-  decide +kernel
-
 def gens : Set E := {x | x.val = 4 ∨ x.val = 6 ∨ x.val = 7}
 
 theorem gen_law : ∀ a ∈ gens, ∀ b ∈ gens, ∀ c ∈ gens, a ⊔ (b ⊓ c) = (a ⊔ b) ⊓ (a ⊔ c) := by
@@ -98,43 +87,17 @@ theorem gen_law : ∀ a ∈ gens, ∀ b ∈ gens, ∀ c ∈ gens, a ⊔ (b ⊓ c
 
 theorem gen_top : latticeClosure gens = Set.univ := by
   have hS := isSublattice_latticeClosure (s := gens)
-  have ha : (⟨4⟩ : E) ∈ latticeClosure gens := subset_latticeClosure (Or.inl rfl)
-  have hb : (⟨6⟩ : E) ∈ latticeClosure gens := subset_latticeClosure (Or.inr (Or.inl rfl))
-  have hc : (⟨7⟩ : E) ∈ latticeClosure gens := subset_latticeClosure (Or.inr (Or.inr rfl))
-  have e1 : (⟨4⟩ : E) ⊓ ⟨6⟩ = ⟨1⟩ := congrArg E.mk tab_facts.1
-  have e2 : (⟨4⟩ : E) ⊓ ⟨7⟩ = ⟨2⟩ := congrArg E.mk tab_facts.2.1
-  have e5 : (⟨6⟩ : E) ⊓ ⟨7⟩ = ⟨5⟩ := congrArg E.mk tab_facts.2.2.1
-  have e8 : (⟨4⟩ : E) ⊔ ⟨6⟩ = ⟨8⟩ := congrArg E.mk tab_facts.2.2.2.1
-  have e3 : (⟨1⟩ : E) ⊔ ⟨2⟩ = ⟨3⟩ := congrArg E.mk tab_facts.2.2.2.2.1
-  have e0 : (⟨1⟩ : E) ⊓ ⟨7⟩ = ⟨0⟩ := congrArg E.mk tab_facts.2.2.2.2.2
-  have h1 : (⟨1⟩ : E) ∈ latticeClosure gens := e1 ▸ hS.infClosed ha hb
-  have h2 : (⟨2⟩ : E) ∈ latticeClosure gens := e2 ▸ hS.infClosed ha hc
-  have h5 : (⟨5⟩ : E) ∈ latticeClosure gens := e5 ▸ hS.infClosed hb hc
-  have h8 : (⟨8⟩ : E) ∈ latticeClosure gens := e8 ▸ hS.supClosed ha hb
-  have h3 : (⟨3⟩ : E) ∈ latticeClosure gens := e3 ▸ hS.supClosed h1 h2
-  have h0 : (⟨0⟩ : E) ∈ latticeClosure gens := e0 ▸ hS.infClosed h1 hc
-  rw [Set.eq_univ_iff_forall]
-  intro x
-  obtain ⟨v⟩ := x
-  rcases fin9 v with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
-  · exact h0
-  · exact h1
-  · exact h2
-  · exact h3
-  · exact ha
-  · exact h5
-  · exact hb
-  · exact hc
-  · exact h8
-
-theorem fail_law : (⟨1⟩ : E) ⊔ (⟨4⟩ ⊓ ⟨7⟩) ≠ (⟨1⟩ ⊔ ⟨4⟩) ⊓ (⟨1⟩ ⊔ ⟨7⟩) := by
-  intro hfail
-  have h' : supT 1 (infT 4 7) = infT (supT 1 4) (supT 1 7) := congrArg E.val hfail
-  exact tab_fail h'
+  have ha : (⟨4⟩ : E) ∈ latticeClosure gens := subset_latticeClosure (by simp [gens])
+  have hb : (⟨6⟩ : E) ∈ latticeClosure gens := subset_latticeClosure (by simp [gens])
+  have hc : (⟨7⟩ : E) ∈ latticeClosure gens := subset_latticeClosure (by simp [gens])
+  have h1 := hS.infClosed ha hb
+  have h2 := hS.infClosed ha hc
+  refine Set.eq_univ_of_forall fun ⟨v⟩ => ?_
+  fin_cases v
+  exacts [hS.infClosed h1 hc, h1, h2, hS.supClosed h1 h2, ha, hS.infClosed hb hc, hb, hc,
+    hS.supClosed ha hb]
 
 end MO328122
 
-theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_328122.main) := by
-  intro h
-  exact MO328122.fail_law
-    (h MO328122.E MO328122.gens MO328122.gen_top MO328122.gen_law ⟨1⟩ ⟨4⟩ ⟨7⟩)
+theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_328122.main) := fun h =>
+  absurd (h _ _ MO328122.gen_top MO328122.gen_law ⟨1⟩ ⟨4⟩ ⟨7⟩) (by decide +kernel)

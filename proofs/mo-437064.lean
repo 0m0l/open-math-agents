@@ -1,78 +1,72 @@
 import OMAStatements.S_mo_437064
 import Mathlib
 
-/-!
-Completing the square: the product of the two Gaussian densities equals
-`gaussianPDF 0 (2v) d * gaussianPDF (-d/2) (v/2) x`. Since the Gaussian measure with
-nonzero variance is Lebesgue measure with that density, the convolution equals
-`C * ∫ f dν`. The bounds follow from splitting the integral over `S` and `Sᶜ`, using `f ≤ 1`.
--/
+open Set MeasureTheory ProbabilityTheory Real
+open scoped ENNReal NNReal
 
-open MeasureTheory ProbabilityTheory in
-theorem OMA.solution : type_of% @OMA.S_mo_437064.main := by
-  intro v hv r d
-  dsimp only
-  have hvpos : (0 : ℝ) < v := NNReal.coe_pos.2 (pos_iff_ne_zero.2 hv)
-  have hv2 : v / 2 ≠ 0 := div_ne_zero hv two_ne_zero
-  have hreal : ∀ x : ℝ, gaussianPDFReal 0 v x * gaussianPDFReal 0 v (x + d) =
+theorem mo437064_real (v : ℝ≥0) (hv : v ≠ 0) (x d : ℝ) :
+    gaussianPDFReal 0 v x * gaussianPDFReal 0 v (x + d) =
       gaussianPDFReal 0 (2 * v) d * gaussianPDFReal (-d / 2) (v / 2) x := by
-    intro x
-    simp only [gaussianPDFReal]
-    push_cast
-    have hs1 : √(2 * Real.pi * v) * √(2 * Real.pi * v) = 2 * Real.pi * v :=
-      Real.mul_self_sqrt (by positivity)
-    have hs2 : √(2 * Real.pi * (2 * v)) * √(2 * Real.pi * (v / 2)) = 2 * Real.pi * v := by
-      rw [← Real.sqrt_mul (by positivity),
-        show 2 * Real.pi * (2 * (v : ℝ)) * (2 * Real.pi * (v / 2)) = (2 * Real.pi * v) ^ 2 by ring]
-      exact Real.sqrt_sq (by positivity)
-    rw [mul_mul_mul_comm, mul_mul_mul_comm _ (Real.exp _), ← Real.exp_add, ← Real.exp_add,
-      ← mul_inv, ← mul_inv, hs1, hs2]
-    have hv0 : (v : ℝ) ≠ 0 := hvpos.ne'
-    refine congrArg (fun t => (2 * Real.pi * v)⁻¹ * Real.exp t) ?_
-    rw [div_add_div _ _ (by positivity) (by positivity), div_add_div _ _ (by positivity) (by positivity),
-      div_eq_div_iff (by positivity) (by positivity)]
+  have hv0 : (0 : ℝ) < v := by positivity
+  simp only [gaussianPDFReal, NNReal.coe_mul, NNReal.coe_div, NNReal.coe_ofNat]
+  have hpi := Real.pi_pos
+  have e1 : (√(2 * π * v))⁻¹ * (√(2 * π * v))⁻¹ =
+      (√(2 * π * (2 * v)))⁻¹ * (√(2 * π * (v / 2)))⁻¹ := by
+    rw [← mul_inv, ← mul_inv, Real.mul_self_sqrt (by positivity), ← Real.sqrt_mul (by positivity)]
+    congr 1
+    rw [show 2 * π * (2 * v) * (2 * π * (v / 2)) = (2 * π * v) ^ 2 by ring,
+      Real.sqrt_sq (by positivity)]
+  have e2 : rexp (-(x - 0) ^ 2 / (2 * v)) * rexp (-(x + d - 0) ^ 2 / (2 * v)) =
+      rexp (-(d - 0) ^ 2 / (2 * (2 * v))) * rexp (-(x - -d / 2) ^ 2 / (2 * (v / 2))) := by
+    rw [← Real.exp_add, ← Real.exp_add]
+    congr 1
+    field_simp
     ring
-  have key : ∀ x : ℝ, gaussianPDF 0 v x * gaussianPDF 0 v (x + d) =
+  calc (√(2 * π * v))⁻¹ * rexp (-(x - 0) ^ 2 / (2 * v)) *
+        ((√(2 * π * v))⁻¹ * rexp (-(x + d - 0) ^ 2 / (2 * v)))
+      = ((√(2 * π * v))⁻¹ * (√(2 * π * v))⁻¹) *
+          (rexp (-(x - 0) ^ 2 / (2 * v)) * rexp (-(x + d - 0) ^ 2 / (2 * v))) := by ring
+    _ = _ := by rw [e1, e2]; ring
+
+theorem mo437064_pdf (v : ℝ≥0) (hv : v ≠ 0) (x d : ℝ) :
+    gaussianPDF 0 v x * gaussianPDF 0 v (x + d) =
       gaussianPDF 0 (2 * v) d * gaussianPDF (-d / 2) (v / 2) x := by
+  simp only [gaussianPDF]
+  rw [← ENNReal.ofReal_mul (gaussianPDFReal_nonneg _ _ _),
+    ← ENNReal.ofReal_mul (gaussianPDFReal_nonneg _ _ _), mo437064_real v hv]
+
+theorem OMA.solution : type_of% @OMA.S_mo_437064.main := by
+  intro v hv r d ν C f
+  have hv2 : v / 2 ≠ 0 := by
+    intro h; apply hv
+    have := congrArg (fun t : ℝ≥0 => t * 2) h
+    simpa using this
+  have hcdf_mono : Monotone (OMA.S_mo_437064.cdf v) := fun a b hab => measure_mono (Iic_subset_Iic.mpr hab)
+  have hf : Measurable f := by
+    have : Measurable fun x : ℝ => OMA.S_mo_437064.cdf v (x + d) :=
+      (hcdf_mono.comp (fun a b h => by simpa using h)).measurable
+    exact this.pow_const r
+  have hf1 : ∀ x, f x ≤ 1 := by
     intro x
-    simp only [gaussianPDF]
-    rw [← ENNReal.ofReal_mul (gaussianPDFReal_nonneg _ _ _),
-      ← ENNReal.ofReal_mul (gaussianPDFReal_nonneg _ _ _), hreal x]
-  have hmono : Monotone (fun x : ℝ => OMA.S_mo_437064.cdf v (x + d)) := by
-    intro a b hab
-    exact measure_mono (Set.Iic_subset_Iic.2 (by linarith))
-  have hfm : Measurable (fun x : ℝ => OMA.S_mo_437064.cdf v (x + d) ^ r) :=
-    hmono.measurable.pow_const r
-  have hf1 : ∀ x : ℝ, OMA.S_mo_437064.cdf v (x + d) ^ r ≤ 1 := by
+    apply pow_le_one₀ bot_le
+    unfold OMA.S_mo_437064.cdf
+    exact prob_le_one
+  have hν : ν = volume.withDensity (gaussianPDF (-d / 2) (v / 2)) :=
+    gaussianReal_of_var_ne_zero _ hv2
+  have hmain : OMA.S_mo_437064.convolution v r d = C * (∫⁻ x, f x ∂ν) := by
+    unfold OMA.S_mo_437064.convolution
+    rw [hν, lintegral_withDensity_eq_lintegral_mul _ (measurable_gaussianPDF _ _) hf,
+      ← lintegral_const_mul _ ((measurable_gaussianPDF _ _).mul hf)]
+    apply lintegral_congr
     intro x
-    exact pow_le_one₀ (by positivity) prob_le_one
-  have hint : ∀ x : ℝ, gaussianPDF 0 v x *
-      (((r + 1 : ℕ) : ENNReal) * gaussianPDF 0 v (x + d) * OMA.S_mo_437064.cdf v (x + d) ^ r) =
-      (((r + 1 : ℕ) : ENNReal) * gaussianPDF 0 (2 * v) d) *
-        (gaussianPDF (-d / 2) (v / 2) x * OMA.S_mo_437064.cdf v (x + d) ^ r) := by
-    intro x
-    calc _ = ((r + 1 : ℕ) : ENNReal) * (gaussianPDF 0 v x * gaussianPDF 0 v (x + d)) *
-          OMA.S_mo_437064.cdf v (x + d) ^ r := by ring
-      _ = _ := by rw [key x]; ring
-  have heq : OMA.S_mo_437064.convolution v r d =
-      (((r + 1 : ℕ) : ENNReal) * gaussianPDF 0 (2 * v) d) *
-        ∫⁻ x, OMA.S_mo_437064.cdf v (x + d) ^ r ∂(gaussianReal (-d / 2) (v / 2)) := by
-    calc OMA.S_mo_437064.convolution v r d
-        = ∫⁻ x, (((r + 1 : ℕ) : ENNReal) * gaussianPDF 0 (2 * v) d) *
-          (gaussianPDF (-d / 2) (v / 2) x * OMA.S_mo_437064.cdf v (x + d) ^ r) :=
-          lintegral_congr (fun x => hint x)
-      _ = (((r + 1 : ℕ) : ENNReal) * gaussianPDF 0 (2 * v) d) *
-          ∫⁻ x, gaussianPDF (-d / 2) (v / 2) x * OMA.S_mo_437064.cdf v (x + d) ^ r :=
-          lintegral_const_mul _ ((measurable_gaussianPDF _ _).mul hfm)
-      _ = _ := by
-          rw [gaussianReal_of_var_ne_zero _ hv2,
-            lintegral_withDensity_eq_lintegral_mul _ (measurable_gaussianPDF _ _) hfm]
-          rfl
-  refine ⟨heq, fun S hS => ⟨?_, ?_⟩⟩
-  · rw [heq]
-    exact mul_le_mul_of_nonneg_left (setLIntegral_le_lintegral S _) (by positivity)
-  · rw [heq, ← lintegral_add_compl _ hS, mul_add]
-    refine add_le_add le_rfl (mul_le_mul_of_nonneg_left ?_ (by positivity))
-    calc ∫⁻ x in Sᶜ, OMA.S_mo_437064.cdf v (x + d) ^ r ∂(gaussianReal (-d / 2) (v / 2))
-        ≤ ∫⁻ _ in Sᶜ, 1 ∂(gaussianReal (-d / 2) (v / 2)) := lintegral_mono (fun x => hf1 x)
-      _ = _ := setLIntegral_one _
+    simp only [Pi.mul_apply, C, f]
+    calc gaussianPDF 0 v x * (↑(r + 1) * gaussianPDF 0 v (x + d) * OMA.S_mo_437064.cdf v (x + d) ^ r)
+        = ↑(r + 1) * (gaussianPDF 0 v x * gaussianPDF 0 v (x + d)) * OMA.S_mo_437064.cdf v (x + d) ^ r := by ring
+      _ = _ := by rw [mo437064_pdf v hv]; ring
+  refine ⟨hmain, fun S hS => ⟨?_, ?_⟩⟩
+  · rw [hmain]
+    exact mul_le_mul_of_nonneg_left (setLIntegral_le_lintegral S f) bot_le
+  · rw [hmain, ← lintegral_add_compl f hS, mul_add]
+    gcongr
+    calc ∫⁻ x in Sᶜ, f x ∂ν ≤ ∫⁻ _x in Sᶜ, 1 ∂ν := lintegral_mono hf1
+      _ = ν Sᶜ := by rw [setLIntegral_const, one_mul]

@@ -11,6 +11,9 @@ namespace MO296946
 
 abbrev H := MeasureTheory.Lp ℂ 2 (volume : Measure I)
 
+private abbrev toLp (g : C(I, ℂ)) : H := ContinuousMap.toLp 2 (volume : Measure I) ℂ g
+private abbrev toLpL : C(I, ℂ) →L[ℂ] H := ContinuousMap.toLp 2 (volume : Measure I) ℂ
+
 private def seg (k : ℕ) : Set I :=
   Subtype.val ⁻¹' Ioo (1 / ((k : ℝ) + 2)) (1 / ((k : ℝ) + 1))
 
@@ -141,7 +144,7 @@ private def V_cont : H →L[ℂ] C(I, ℂ) :=
         _ = ‖f‖ := one_mul _)
 
 private def V : H →L[ℂ] H :=
-  (ContinuousMap.toLp 2 (volume : Measure I) ℂ).comp V_cont
+  toLpL.comp V_cont
 
 private lemma isCompactOperator_V : IsCompactOperator V := by
   let L : C(I, ℂ) →L[ℂ] (I →ᵇ ℂ) :=
@@ -205,11 +208,11 @@ private lemma setIntegral_Iic_unitInterval (h : ℝ → ℂ) (x : I) :
     integral_Icc_eq_integral_Ioc, ← intervalIntegral.integral_of_le x.2.1]
 
 private lemma V_cont_toLp_apply (g : C(I, ℂ)) (x : I) :
-    V_cont (ContinuousMap.toLp 2 (volume : Measure I) ℂ g) x =
+    V_cont (toLp g) x =
       ∫ t in (0 : ℝ)..(x : ℝ), extI g t := by
-  change ⟪ker x, ContinuousMap.toLp 2 (volume : Measure I) ℂ g⟫_ℂ = _
+  change ⟪ker x, toLp g⟫_ℂ = _
   rw [ker, L2.inner_indicatorConstLp_one]
-  have hcongr : ∫ u in Set.Iic x, (ContinuousMap.toLp 2 (volume : Measure I) ℂ g) u ∂volume =
+  have hcongr : ∫ u in Set.Iic x, (toLp g) u ∂volume =
       ∫ u in Set.Iic x, extI g (u : ℝ) ∂volume := by
     refine setIntegral_congr_ae measurableSet_Iic ?_
     filter_upwards [ContinuousMap.coeFn_toLp (p := (2 : ℝ≥0∞)) (μ := (volume : Measure I))
@@ -230,7 +233,7 @@ private lemma norm_V_cont_pow_le :
   | m + 1, f, x => by
     have ih := norm_V_cont_pow_le m f
     have hpow : (V ^ (m + 1)) f =
-        ContinuousMap.toLp 2 (volume : Measure I) ℂ (V_cont ((V ^ m) f)) := by
+        toLp (V_cont ((V ^ m) f)) := by
       rw [pow_succ']
       rfl
     rw [hpow, V_cont_toLp_apply]
@@ -266,7 +269,7 @@ private lemma norm_V_cont_pow_le :
 private lemma norm_V_pow_succ_le (m : ℕ) : ‖V ^ (m + 1)‖ ≤ 1 / (m.factorial : ℝ) := by
   refine ContinuousLinearMap.opNorm_le_bound _ (by positivity) fun f => ?_
   have hpow : (V ^ (m + 1)) f =
-      ContinuousMap.toLp 2 (volume : Measure I) ℂ (V_cont ((V ^ m) f)) := by
+      toLp (V_cont ((V ^ m) f)) := by
     rw [pow_succ']
     rfl
   have hcont_norm : ‖V_cont ((V ^ m) f)‖ ≤ 1 / (m.factorial : ℝ) * ‖f‖ := by
@@ -277,21 +280,21 @@ private lemma norm_V_pow_succ_le (m : ℕ) : ‖V ^ (m + 1)‖ ≤ 1 / (m.factor
         refine mul_le_mul_of_nonneg_right ?_ (norm_nonneg f)
         exact div_le_div_of_nonneg_right (pow_le_pow_left₀ x.2.1 x.2.2 m) (by positivity)
       _ = 1 / (m.factorial : ℝ) * ‖f‖ := by rw [one_pow]
-  have htoLp : ‖(ContinuousMap.toLp 2 (volume : Measure I) ℂ : C(I, ℂ) →L[ℂ] H)‖ ≤ 1 := by
+  have htoLp : ‖toLpL‖ ≤ 1 := by
     have h := ContinuousMap.toLp_norm_le (E := ℂ) (volume : Measure I) (p := (2 : ℝ≥0∞)) (𝕜 := ℂ)
     simpa [measureUnivNNReal] using h
   rw [hpow]
   calc
-    ‖ContinuousMap.toLp 2 (volume : Measure I) ℂ (V_cont ((V ^ m) f))‖
-        ≤ ‖(ContinuousMap.toLp 2 (volume : Measure I) ℂ : C(I, ℂ) →L[ℂ] H)‖ *
+    ‖toLp (V_cont ((V ^ m) f))‖
+        ≤ ‖toLpL‖ *
           ‖V_cont ((V ^ m) f)‖ := ContinuousLinearMap.le_opNorm _ _
     _ ≤ 1 * (1 / (m.factorial : ℝ) * ‖f‖) :=
       mul_le_mul htoLp hcont_norm (norm_nonneg (V_cont ((V ^ m) f))) zero_le_one
     _ = 1 / (m.factorial : ℝ) * ‖f‖ := one_mul _
 
 private lemma re_inner_V_toLp_nonneg (g : C(I, ℂ)) :
-    0 ≤ Complex.re ⟪V (ContinuousMap.toLp 2 (volume : Measure I) ℂ g),
-      ContinuousMap.toLp 2 (volume : Measure I) ℂ g⟫_ℂ := by
+    0 ≤ Complex.re ⟪V (toLp g),
+      toLp g⟫_ℂ := by
   let F : ℝ → ℂ := fun u => ∫ t in (0 : ℝ)..u, extI g t
   have hF_deriv : ∀ u : ℝ, HasDerivAt F (extI g u) u := fun u =>
     intervalIntegral.integral_hasDerivAt_right ((continuous_extI g).intervalIntegrable _ _)
@@ -309,30 +312,30 @@ private lemma re_inner_V_toLp_nonneg (g : C(I, ℂ)) :
     have hF0 : F 0 = 0 := intervalIntegral.integral_same
     rw [hF0, inner_zero_left, sub_zero, inner_self_eq_norm_sq_to_K]
     norm_cast
-  have hV_eq : V (ContinuousMap.toLp 2 (volume : Measure I) ℂ g) =
-      ContinuousMap.toLp 2 (volume : Measure I) ℂ (V_cont (ContinuousMap.toLp 2 volume ℂ g)) :=
+  have hV_eq : V (toLp g) =
+      toLp (V_cont (toLp g)) :=
     rfl
-  have hVg_apply : ∀ u : I, V_cont (ContinuousMap.toLp 2 (volume : Measure I) ℂ g) u = F u :=
+  have hVg_apply : ∀ u : I, V_cont (toLp g) u = F u :=
     fun u => V_cont_toLp_apply g u
-  have h1 : ⟪V (ContinuousMap.toLp 2 (volume : Measure I) ℂ g),
-      ContinuousMap.toLp 2 (volume : Measure I) ℂ g⟫_ℂ =
+  have h1 : ⟪V (toLp g),
+      toLp g⟫_ℂ =
       ∫ u : I, ⟪F (u : ℝ), extI g (u : ℝ)⟫_ℂ ∂volume := by
     rw [hV_eq, ContinuousMap.inner_toLp]
     refine integral_congr_ae (ae_of_all _ fun u => ?_)
     dsimp only
     rw [hVg_apply u, extI_coe, RCLike.inner_apply, mul_comm]
-  have h2 : ⟪ContinuousMap.toLp 2 (volume : Measure I) ℂ g,
-      V (ContinuousMap.toLp 2 (volume : Measure I) ℂ g)⟫_ℂ =
+  have h2 : ⟪toLp g,
+      V (toLp g)⟫_ℂ =
       ∫ u : I, ⟪extI g (u : ℝ), F (u : ℝ)⟫_ℂ ∂volume := by
     rw [hV_eq, ContinuousMap.inner_toLp]
     refine integral_congr_ae (ae_of_all _ fun u => ?_)
     dsimp only
     rw [hVg_apply u, extI_coe, RCLike.inner_apply, mul_comm]
   have hsum_int :
-      ⟪V (ContinuousMap.toLp 2 (volume : Measure I) ℂ g),
-        ContinuousMap.toLp 2 (volume : Measure I) ℂ g⟫_ℂ +
-      ⟪ContinuousMap.toLp 2 (volume : Measure I) ℂ g,
-        V (ContinuousMap.toLp 2 (volume : Measure I) ℂ g)⟫_ℂ =
+      ⟪V (toLp g),
+        toLp g⟫_ℂ +
+      ⟪toLp g,
+        V (toLp g)⟫_ℂ =
       ((‖F 1‖ ^ 2 : ℝ) : ℂ) := by
     rw [h1, h2, ← integral_add]
     · have hsub : ∫ u : I, (⟪F (u : ℝ), extI g (u : ℝ)⟫_ℂ + ⟪extI g (u : ℝ), F (u : ℝ)⟫_ℂ)
@@ -349,12 +352,12 @@ private lemma re_inner_V_toLp_nonneg (g : C(I, ℂ)) :
     · exact (((continuous_extI g).inner hF_cont).comp
         continuous_subtype_val).integrable_of_hasCompactSupport
         (HasCompactSupport.of_compactSpace _)
-  have hre : 2 * Complex.re ⟪V (ContinuousMap.toLp 2 (volume : Measure I) ℂ g),
-      ContinuousMap.toLp 2 (volume : Measure I) ℂ g⟫_ℂ = ‖F 1‖ ^ 2 := by
-    have hsymm : ⟪ContinuousMap.toLp 2 (volume : Measure I) ℂ g,
-        V (ContinuousMap.toLp 2 (volume : Measure I) ℂ g)⟫_ℂ =
-        starRingEnd ℂ ⟪V (ContinuousMap.toLp 2 (volume : Measure I) ℂ g),
-          ContinuousMap.toLp 2 (volume : Measure I) ℂ g⟫_ℂ :=
+  have hre : 2 * Complex.re ⟪V (toLp g),
+      toLp g⟫_ℂ = ‖F 1‖ ^ 2 := by
+    have hsymm : ⟪toLp g,
+        V (toLp g)⟫_ℂ =
+        starRingEnd ℂ ⟪V (toLp g),
+          toLp g⟫_ℂ :=
       (inner_conj_symm _ _).symm
     have hre' := congr_arg Complex.re hsum_int
     rw [hsymm, Complex.add_conj, Complex.ofReal_re, Complex.ofReal_re] at hre'
@@ -362,13 +365,13 @@ private lemma re_inner_V_toLp_nonneg (g : C(I, ℂ)) :
   linarith [sq_nonneg ‖F 1‖]
 
 private lemma re_inner_V_nonneg (f : H) : 0 ≤ Complex.re ⟪V f, f⟫_ℂ := by
-  have hdense : DenseRange (ContinuousMap.toLp 2 (volume : Measure I) ℂ : C(I, ℂ) →L[ℂ] H) :=
+  have hdense : DenseRange toLpL :=
     ContinuousMap.toLp_denseRange ℂ (volume : Measure I) ℂ (p := (2 : ℝ≥0∞)) (by simp)
   have hcont : Continuous (fun x : H => Complex.re ⟪V x, x⟫_ℂ) :=
     Complex.continuous_re.comp (V.continuous.inner continuous_id)
   have hclosed : IsClosed { x : H | (0 : ℝ) ≤ Complex.re ⟪V x, x⟫_ℂ } :=
     isClosed_le continuous_const hcont
-  have hmem : f ∈ closure (Set.range (ContinuousMap.toLp 2 (volume : Measure I) ℂ :
+  have hmem : f ∈ closure (Set.range (toLp :
       C(I, ℂ) → H)) := by
     rw [hdense.closure_range]
     trivial
@@ -589,9 +592,9 @@ private lemma V_toLp_of_hasDerivAt (F F' : ℝ → ℂ) (FC FC' : C(I, ℂ))
     (hF0 : F 0 = 0)
     (hFC : ∀ x : I, FC x = F x)
     (hFC' : ∀ x : I, FC' x = F' x) :
-    V (ContinuousMap.toLp 2 (volume : Measure I) ℂ FC') =
-      ContinuousMap.toLp 2 (volume : Measure I) ℂ FC := by
-  have hcont : V_cont (ContinuousMap.toLp 2 (volume : Measure I) ℂ FC') = FC := by
+    V (toLp FC') =
+      toLp FC := by
+  have hcont : V_cont (toLp FC') = FC := by
     ext x
     rw [V_cont_toLp_apply, hFC x]
     have hcongr : ∫ t in (0 : ℝ)..(x : ℝ), extI FC' t = ∫ t in (0 : ℝ)..(x : ℝ), F' t := by
@@ -605,12 +608,12 @@ private lemma V_toLp_of_hasDerivAt (F F' : ℝ → ℂ) (FC FC' : C(I, ℂ))
     rw [hcongr, intervalIntegral.integral_eq_sub_of_hasDerivAt (f := F) (f' := F')
       (fun t ht => hderiv t (by rw [Set.uIcc_of_le x.2.1] at ht; exact ⟨ht.1, ht.2.trans x.2.2⟩))
       (hF'cont.intervalIntegrable 0 (x : ℝ)), hF0, sub_zero]
-  change ContinuousMap.toLp 2 (volume : Measure I) ℂ
-      (V_cont (ContinuousMap.toLp 2 (volume : Measure I) ℂ FC')) = _
+  change toLp
+      (V_cont (toLp FC')) = _
   rw [hcont]
 
 private lemma const_approx_range_V (c : ℂ) (ε : ℝ) (hε : 0 < ε) :
-    ∃ d : H, ‖V d - ContinuousMap.toLp 2 (volume : Measure I) ℂ (ContinuousMap.const I c)‖ < ε := by
+    ∃ d : H, ‖V d - toLp (ContinuousMap.const I c)‖ < ε := by
   obtain ⟨m₀, hm₀⟩ := exists_nat_gt (‖c‖ ^ 2 / ε ^ 2)
   set m : ℕ := m₀ + 1
   have hm_ineq : ‖c‖ ^ 2 / (2 * (m : ℝ) + 1) < ε ^ 2 := by
@@ -630,8 +633,8 @@ private lemma const_approx_range_V (c : ℂ) (ε : ℝ) (hε : 0 < ε) :
       continuous_const.mul ((continuous_const.sub (Complex.continuous_ofReal.comp
         continuous_subtype_val)).pow (m - 1))⟩
   let C_sub_R : C(I, ℂ) := ContinuousMap.const I c - R
-  have hR_deriv : V (ContinuousMap.toLp 2 (volume : Measure I) ℂ R') =
-      ContinuousMap.toLp 2 (volume : Measure I) ℂ C_sub_R := by
+  have hR_deriv : V (toLp R') =
+      toLp C_sub_R := by
     refine V_toLp_of_hasDerivAt
       (fun t : ℝ => c * (1 - (1 - (t : ℂ)) ^ m))
       (fun t : ℝ => c * (m : ℂ) * (1 - (t : ℂ)) ^ (m - 1))
@@ -647,10 +650,10 @@ private lemma const_approx_range_V (c : ℂ) (ε : ℝ) (hε : 0 < ε) :
       (h2.const_sub (1 : ℂ)).const_mul c
     convert h3 using 1
     ring
-  have hR_norm_sq : ‖ContinuousMap.toLp 2 (volume : Measure I) ℂ R‖ ^ 2 =
+  have hR_norm_sq : ‖toLp R‖ ^ 2 =
       ‖c‖ ^ 2 / (2 * (m : ℝ) + 1) := by
-    have hinner : ⟪ContinuousMap.toLp 2 (volume : Measure I) ℂ R,
-        ContinuousMap.toLp 2 (volume : Measure I) ℂ R⟫_ℂ =
+    have hinner : ⟪toLp R,
+        toLp R⟫_ℂ =
         ∫ x : I, ((‖c‖ ^ 2 * (1 - (x : ℝ)) ^ (2 * m) : ℝ) : ℂ) ∂volume := by
       rw [ContinuousMap.inner_toLp]
       refine integral_congr_ae (ae_of_all _ fun x => ?_)
@@ -669,7 +672,7 @@ private lemma const_approx_range_V (c : ℂ) (ε : ℝ) (hε : 0 < ε) :
           Complex.norm_real, mul_pow, Real.norm_of_nonneg (sub_nonneg.mpr x.2.2), ← pow_mul,
           mul_comm m 2]
       rw [hx_norm]
-    have hre : ‖ContinuousMap.toLp 2 (volume : Measure I) ℂ R‖ ^ 2 =
+    have hre : ‖toLp R‖ ^ 2 =
         Complex.re (∫ x : I, ((‖c‖ ^ 2 * (1 - (x : ℝ)) ^ (2 * m) : ℝ) : ℂ) ∂volume) := by
       rw [← RCLike.re_to_complex, ← inner_self_eq_norm_sq (𝕜 := ℂ), hinner]
     have hsub : ∫ x : I, ((‖c‖ ^ 2 * (1 - (x : ℝ)) ^ (2 * m) : ℝ) : ℂ)
@@ -689,15 +692,15 @@ private lemma const_approx_range_V (c : ℂ) (ε : ℝ) (hε : 0 < ε) :
       integral_pow, one_pow, zero_pow (Nat.succ_ne_zero _), sub_zero]
     push_cast
     ring
-  have hR_norm : ‖ContinuousMap.toLp 2 (volume : Measure I) ℂ R‖ < ε := by
-    have hsq : ‖ContinuousMap.toLp 2 (volume : Measure I) ℂ R‖ ^ 2 < ε ^ 2 :=
+  have hR_norm : ‖toLp R‖ < ε := by
+    have hsq : ‖toLp R‖ ^ 2 < ε ^ 2 :=
       hR_norm_sq.symm ▸ hm_ineq
-    nlinarith [norm_nonneg (ContinuousMap.toLp 2 (volume : Measure I) ℂ R)]
-  refine ⟨ContinuousMap.toLp 2 (volume : Measure I) ℂ R', ?_⟩
+    nlinarith [norm_nonneg (toLp R)]
+  refine ⟨toLp R', ?_⟩
   rw [hR_deriv]
-  have hsub_eq : ContinuousMap.toLp 2 (volume : Measure I) ℂ C_sub_R -
-      ContinuousMap.toLp 2 (volume : Measure I) ℂ (ContinuousMap.const I c) =
-      -ContinuousMap.toLp 2 (volume : Measure I) ℂ R := by
+  have hsub_eq : toLp C_sub_R -
+      toLp (ContinuousMap.const I c) =
+      -toLp R := by
     rw [← map_sub, ← map_neg]
     congr 1
     apply ContinuousMap.ext
@@ -713,14 +716,14 @@ private def polyC (p q : ℝ[X]) : C(I, ℂ) :=
         (q.continuous.comp continuous_subtype_val)))⟩
 
 private lemma polyC_sub_const_mem_range_V (p q : ℝ[X]) :
-    V (ContinuousMap.toLp 2 (volume : Measure I) ℂ (polyC p.derivative q.derivative)) =
-      ContinuousMap.toLp 2 (volume : Measure I) ℂ (polyC p q) -
-        ContinuousMap.toLp 2 (volume : Measure I) ℂ (ContinuousMap.const I (polyC p q 0)) := by
+    V (toLp (polyC p.derivative q.derivative)) =
+      toLp (polyC p q) -
+        toLp (ContinuousMap.const I (polyC p q 0)) := by
   let c : ℂ := polyC p q 0
   let P_sub_c : C(I, ℂ) := polyC p q - ContinuousMap.const I c
-  have hsub : ContinuousMap.toLp 2 (volume : Measure I) ℂ P_sub_c =
-      ContinuousMap.toLp 2 (volume : Measure I) ℂ (polyC p q) -
-        ContinuousMap.toLp 2 (volume : Measure I) ℂ (ContinuousMap.const I c) := by
+  have hsub : toLp P_sub_c =
+      toLp (polyC p q) -
+        toLp (ContinuousMap.const I c) := by
     rw [← map_sub]
   rw [← hsub]
   refine V_toLp_of_hasDerivAt
@@ -743,9 +746,9 @@ private lemma approx_rearrange (xP xc xf xd xv : H) :
     xP - xc + xd - xv = (xd - xc) + ((xP - xf) + (xf - xv)) := by abel
 
 private lemma dense_range_V (v : H) (δ : ℝ) (hδ : 0 < δ) : ∃ g : H, ‖V g - v‖ < δ := by
-  have hdense : DenseRange (ContinuousMap.toLp 2 (volume : Measure I) ℂ : C(I, ℂ) →L[ℂ] H) :=
+  have hdense : DenseRange toLpL :=
     ContinuousMap.toLp_denseRange ℂ (volume : Measure I) ℂ (p := (2 : ℝ≥0∞)) (by simp)
-  have hv_cl : v ∈ closure (Set.range (ContinuousMap.toLp 2 (volume : Measure I) ℂ :
+  have hv_cl : v ∈ closure (Set.range (toLp :
       C(I, ℂ) → H)) := by
     rw [hdense.closure_range]
     trivial
@@ -755,11 +758,11 @@ private lemma dense_range_V (v : H) (δ : ℝ) (hδ : 0 < δ) : ∃ g : H, ‖V 
   let fIm : C(Icc (0 : ℝ) 1, ℝ) := ⟨fun x => (f x).im, Complex.continuous_im.comp f.continuous⟩
   obtain ⟨p, hp⟩ := exists_polynomial_near_continuousMap 0 1 fRe (δ / 8) (by linarith)
   obtain ⟨q, hq⟩ := exists_polynomial_near_continuousMap 0 1 fIm (δ / 8) (by linarith)
-  have htoLp : ‖(ContinuousMap.toLp 2 (volume : Measure I) ℂ : C(I, ℂ) →L[ℂ] H)‖ ≤ 1 := by
+  have htoLp : ‖toLpL‖ ≤ 1 := by
     have h := ContinuousMap.toLp_norm_le (E := ℂ) (volume : Measure I) (p := (2 : ℝ≥0∞)) (𝕜 := ℂ)
     simpa [measureUnivNNReal] using h
-  have hP_f : ‖ContinuousMap.toLp 2 (volume : Measure I) ℂ (polyC p q) -
-      ContinuousMap.toLp 2 (volume : Measure I) ℂ f‖ < δ / 4 := by
+  have hP_f : ‖toLp (polyC p q) -
+      toLp f‖ < δ / 4 := by
     rw [← map_sub]
     have hPf : ‖polyC p q - f‖ < δ / 4 := by
       have hnorm_Pf : ‖polyC p q - f‖ ≤ ‖p.toContinuousMapOn (Icc (0 : ℝ) 1) - fRe‖ +
@@ -781,35 +784,35 @@ private lemma dense_range_V (v : H) (δ : ℝ) (hδ : 0 < δ) : ∃ g : H, ‖V 
         exact (norm_add_le _ _).trans (add_le_add hre him)
       linarith
     calc
-      ‖ContinuousMap.toLp 2 (volume : Measure I) ℂ (polyC p q - f)‖
-          ≤ ‖(ContinuousMap.toLp 2 (volume : Measure I) ℂ : C(I, ℂ) →L[ℂ] H)‖ *
+      ‖toLp (polyC p q - f)‖
+          ≤ ‖toLpL‖ *
             ‖polyC p q - f‖ := ContinuousLinearMap.le_opNorm _ _
       _ ≤ 1 * ‖polyC p q - f‖ := mul_le_mul_of_nonneg_right htoLp (norm_nonneg _)
       _ = ‖polyC p q - f‖ := one_mul _
       _ < δ / 4 := hPf
   obtain ⟨d, hd⟩ := const_approx_range_V (polyC p q 0) (δ / 4) (by linarith)
-  refine ⟨ContinuousMap.toLp 2 (volume : Measure I) ℂ (polyC p.derivative q.derivative) + d, ?_⟩
+  refine ⟨toLp (polyC p.derivative q.derivative) + d, ?_⟩
   rw [map_add, polyC_sub_const_mem_range_V, approx_rearrange]
-  have htri : ‖(ContinuousMap.toLp 2 (volume : Measure I) ℂ (polyC p q) -
-        ContinuousMap.toLp 2 (volume : Measure I) ℂ f) +
-        (ContinuousMap.toLp 2 (volume : Measure I) ℂ f - v)‖ ≤
-      ‖ContinuousMap.toLp 2 (volume : Measure I) ℂ (polyC p q) -
-        ContinuousMap.toLp 2 (volume : Measure I) ℂ f‖ +
-      ‖ContinuousMap.toLp 2 (volume : Measure I) ℂ f - v‖ :=
+  have htri : ‖(toLp (polyC p q) -
+        toLp f) +
+        (toLp f - v)‖ ≤
+      ‖toLp (polyC p q) -
+        toLp f‖ +
+      ‖toLp f - v‖ :=
     norm_add_le _ _
   calc
-    ‖(V d - ContinuousMap.toLp 2 (volume : Measure I) ℂ (ContinuousMap.const I (polyC p q 0))) +
-        ((ContinuousMap.toLp 2 (volume : Measure I) ℂ (polyC p q) -
-          ContinuousMap.toLp 2 (volume : Measure I) ℂ f) +
-        (ContinuousMap.toLp 2 (volume : Measure I) ℂ f - v))‖
-        ≤ ‖V d - ContinuousMap.toLp 2 (volume : Measure I) ℂ (ContinuousMap.const I (polyC p q 0))‖ +
-          ‖(ContinuousMap.toLp 2 (volume : Measure I) ℂ (polyC p q) -
-            ContinuousMap.toLp 2 (volume : Measure I) ℂ f) +
-          (ContinuousMap.toLp 2 (volume : Measure I) ℂ f - v)‖ := norm_add_le _ _
-    _ ≤ ‖V d - ContinuousMap.toLp 2 (volume : Measure I) ℂ (ContinuousMap.const I (polyC p q 0))‖ +
-        (‖ContinuousMap.toLp 2 (volume : Measure I) ℂ (polyC p q) -
-          ContinuousMap.toLp 2 (volume : Measure I) ℂ f‖ +
-        ‖ContinuousMap.toLp 2 (volume : Measure I) ℂ f - v‖) := add_le_add le_rfl htri
+    ‖(V d - toLp (ContinuousMap.const I (polyC p q 0))) +
+        ((toLp (polyC p q) -
+          toLp f) +
+        (toLp f - v))‖
+        ≤ ‖V d - toLp (ContinuousMap.const I (polyC p q 0))‖ +
+          ‖(toLp (polyC p q) -
+            toLp f) +
+          (toLp f - v)‖ := norm_add_le _ _
+    _ ≤ ‖V d - toLp (ContinuousMap.const I (polyC p q 0))‖ +
+        (‖toLp (polyC p q) -
+          toLp f‖ +
+        ‖toLp f - v‖) := add_le_add le_rfl htri
     _ < δ / 4 + (δ / 4 + δ / 4) := add_lt_add hd (add_lt_add hP_f hf)
     _ < δ := by linarith
 

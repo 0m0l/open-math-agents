@@ -1,220 +1,223 @@
 import OMAReductions.R_PoincareConjecture_poincare_conjecture_variants_smooth_dimension_four_R1_H2_R1
-import Mathlib
 
--- Step PoincareConjecture.poincare_conjecture.variants.smooth_dimension_four.R1.H2.R1.H2: a local
--- homeomorphism from a compact Hausdorff space to a Hausdorff space is a covering map; the sphere
--- S^(n+2) is simply connected (section taken unchanged from the merged proof
--- PoincareConjecture.poincare_conjecture.R1.H4.R1.H1, credit @ivillar, @dk8827) and locally path
--- connected (a charted space), so a covering by a connected space is bijective (lifting argument as
--- in the merged reduction PoincareConjecture.poincare_conjecture.R1.H4.R1.H2.R1).
+open Set Function Topology
+open scoped Manifold
 
-open Metric Filter Set Polynomial
-open scoped unitInterval BigOperators
-
-namespace A9SphereLoops
-
-private abbrev E (m : ℕ) := EuclideanSpace ℝ (Fin (m + 2 + 1))
-private abbrev S (m : ℕ) := sphere (0 : E m) 1
-
-private def i0 (m : ℕ) : Fin (m + 2 + 1) := ⟨0, by omega⟩
-private def i1 (m : ℕ) : Fin (m + 2 + 1) := ⟨1, by omega⟩
-private def i2 (m : ℕ) : Fin (m + 2 + 1) := ⟨2, by omega⟩
-
-private noncomputable def radial {m : ℕ} (y : E m) : E m := ‖y‖⁻¹ • y
-
-private theorem radial_mem {m : ℕ} (y : E m) (hy : y ≠ 0) : radial y ∈ sphere (0 : E m) 1 := by
-  have hn : 0 < ‖y‖ := norm_pos_iff.2 hy
-  change dist (radial y) 0 = 1
-  rw [dist_zero_right, radial, norm_smul, Real.norm_eq_abs, abs_of_nonneg (by positivity),
-    inv_mul_cancel₀ hn.ne']
-
-private theorem radial_fixed {m : ℕ} (x : S m) : radial (x : E m) = x := by
-  rw [radial, norm_eq_of_mem_sphere x, inv_one, one_smul]
-
-private theorem radial_continuous {m : ℕ} : ContinuousOn (radial (m := m)) ({0}ᶜ : Set (E m)) := by
-  exact (continuous_norm.continuousOn.inv₀
-    (fun _ hy => norm_ne_zero_iff.2 (by simpa using hy))).smul continuous_id.continuousOn
-
-private theorem bernstein_coord {m : ℕ} (n : ℕ) (f : C(I, E m)) :
-    ∃ P : ℝ[X], ∀ t : I, P.eval (t : ℝ) = bernsteinApproximation n f t (i0 m) := by
-  let l : E m →L[ℝ] ℝ := EuclideanSpace.proj (i0 m)
-  refine ⟨∑ k : Fin (n + 1), C (l (f (bernstein.z k))) *
-    bernsteinPolynomial ℝ n k, fun t => ?_⟩
-  change _ = l (bernsteinApproximation n f t)
-  rw [bernsteinApproximation.apply, map_sum, Polynomial.eval_finsetSum]
-  apply Finset.sum_congr rfl
-  intro k _
-  simp [bernstein, Polynomial.toContinuousMapOn, Polynomial.toContinuousMap, mul_comm]
-
-private theorem radial_ratio {m : ℕ} (u : E m) (hu : u ≠ 0) :
-    radial u (i2 m) / radial u (i1 m) = u (i2 m) / u (i1 m) := by
-  change ((‖u‖ : ℝ)⁻¹ * u (i2 m)) / ((‖u‖ : ℝ)⁻¹ * u (i1 m)) = _
-  exact mul_div_mul_left _ _ (inv_ne_zero (norm_ne_zero_iff.2 hu))
-
-private theorem omits_point {m : ℕ} (g : C(I, E m)) (hn : ∀ t, g t ≠ 0)
-    (P : ℝ[X]) (hP : ∀ t : I, P.eval (t : ℝ) = g t (i0 m)) :
-    ∃ y : S m, ∀ t : I, radial (g t) ≠ (y : E m) := by
-  classical
-  have h01 : i0 m ≠ i1 m := by simp [i0, i1]
-  have h02 : i0 m ≠ i2 m := by simp [i0, i2, Fin.ext_iff]
-  have h12 : i1 m ≠ i2 m := by simp [i1, i2, Fin.ext_iff]
-  by_cases h : P = 0
-  · let w : E m := WithLp.toLp 2 (fun i => if i = i0 m then 1 else 0)
-    have hw0 : w (i0 m) = 1 := by simp [w]
-    have hw : w ≠ 0 := by
-      intro he
-      have h0 := congrArg (fun x : E m => x (i0 m)) he
-      simp only [hw0] at h0
-      norm_num at h0
-    refine ⟨⟨radial w, radial_mem w hw⟩, fun t he => ?_⟩
-    have h0 : g t (i0 m) = 0 := by simp [← hP t, h]
-    have he0 := congrArg (fun x : E m => x (i0 m)) he
-    change ‖g t‖⁻¹ * g t (i0 m) = ‖w‖⁻¹ * w (i0 m) at he0
-    have hp : 0 < (‖w‖ : ℝ)⁻¹ := inv_pos.2 (norm_pos_iff.2 hw)
-    rw [h0, mul_zero, hw0, mul_one] at he0
-    exact hp.ne' he0.symm
-  · have ht : Set.Finite {t : I | P.eval (t : ℝ) = 0} :=
-      (Polynomial.finite_setOfPred_isRoot h).preimage Subtype.val_injective.injOn
-    let ratio (t : I) := g t (i2 m) / g t (i1 m)
-    obtain ⟨r, hr⟩ := (ht.image ratio).exists_notMem
-    let w : E m := WithLp.toLp 2 (fun i => if i = i1 m then 1 else if i = i2 m then r else 0)
-    have hw0 : w (i0 m) = 0 := by simp [w, h01, h02]
-    have hw1 : w (i1 m) = 1 := by simp [w]
-    have hw2 : w (i2 m) = r := by simp [w, h12.symm]
-    have hw : w ≠ 0 := by
-      intro he
-      have h1 := congrArg (fun x : E m => x (i1 m)) he
-      simp only [hw1] at h1
-      norm_num at h1
-    refine ⟨⟨radial w, radial_mem w hw⟩, fun t he => ?_⟩
-    have he0 := congrArg (fun x : E m => x (i0 m)) he
-    change ‖g t‖⁻¹ * g t (i0 m) = ‖w‖⁻¹ * w (i0 m) at he0
-    have ht0 : P.eval (t : ℝ) = 0 := by
-      rw [hP]
-      rw [hw0, mul_zero] at he0
-      exact (mul_eq_zero.1 he0).resolve_left (inv_ne_zero (norm_ne_zero_iff.2 (hn t)))
-    have heR := congrArg (fun x : E m => x (i2 m) / x (i1 m)) he
-    simp only at heR
-    rw [radial_ratio _ (hn t), radial_ratio w hw, hw1, hw2] at heR
-    change ratio t = r / 1 at heR
-    exact hr ⟨t, ht0, by simpa using heR⟩
-
-private theorem homotopic_omitting {m : ℕ} {x : S m} (p : Path x x) :
-    ∃ q : Path x x, p.Homotopic q ∧ ∃ y : S m, ∀ t : I, q t ≠ y := by
-  let f : C(I, E m) := ⟨fun t => (p t : E m), continuous_subtype_val.comp p.continuous⟩
-  have hnear : ∀ᶠ n in atTop, dist (bernsteinApproximation n f) f < 1 :=
-    (Metric.tendsto_nhds.1 (bernsteinApproximation_uniform f)) 1 zero_lt_one
-  obtain ⟨m', hm⟩ := eventually_atTop.1 hnear
-  let n := m' + 1
-  let g := bernsteinApproximation n f
-  have hclose (t : I) : dist (g t) (f t) < 1 :=
-    (ContinuousMap.dist_apply_le_dist t).trans_lt (hm n (Nat.le_succ m'))
-  have g_zero : g 0 = (x : E m) := by simp [g, f, p.source]
-  have g_one : g 1 = (x : E m) := by
-    rw [show g 1 = f 1 from bernsteinApproximation.apply_one (by simp [n]) f]
-    exact congrArg Subtype.val p.target
-  let B (u : I × I) : E m := f u.2 + (u.1 : ℝ) • (g u.2 - f u.2)
-  have B_cont : Continuous B := by unfold B; fun_prop
-  have B_ne (u : I × I) : B u ≠ 0 := by
-    intro h
-    have hneg : (u.1 : ℝ) • (g u.2 - f u.2) = -(f u.2) :=
-      eq_neg_of_add_eq_zero_right h
-    have hnorm : ‖(u.1 : ℝ) • (g u.2 - f u.2)‖ = 1 := by
-      rw [hneg, norm_neg]
-      exact norm_eq_of_mem_sphere (p u.2)
-    rw [norm_smul, Real.norm_eq_abs, abs_of_nonneg u.1.2.1, ← dist_eq_norm] at hnorm
-    nlinarith [u.1.2.2, dist_nonneg (x := g u.2) (y := f u.2), hclose u.2]
-  have g_ne (t : I) : g t ≠ 0 := by
-    simpa [B] using B_ne (1, t)
-  have g_radial_cont : Continuous (fun t => radial (g t)) :=
-    radial_continuous.comp_continuous g.continuous (fun t => by simpa using g_ne t)
-  let q : Path x x :=
-    { toFun := fun t => ⟨radial (g t), radial_mem _ (g_ne t)⟩
-      continuous_toFun := g_radial_cont.subtype_mk _
-      source' := Subtype.ext (by simpa [g_zero] using radial_fixed x)
-      target' := Subtype.ext (by simpa [g_one] using radial_fixed x) }
-  have B_radial_cont : Continuous (fun u => radial (B u)) :=
-    radial_continuous.comp_continuous B_cont (fun u => by simpa using B_ne u)
-  refine ⟨q, ⟨{
-    toFun := fun u => ⟨radial (B u), radial_mem _ (B_ne u)⟩
-    continuous_toFun := B_radial_cont.subtype_mk _
-    map_zero_left := fun t => Subtype.ext (by simpa [B, f] using radial_fixed (p t))
-    map_one_left := fun t => Subtype.ext (by simp [B, q])
-    prop' := ?_ }⟩, ?_⟩
-  · intro t u hu
-    have h := (show u = 0 ∨ u = 1 by simpa using hu)
-    rcases h with rfl | rfl
-    · apply Subtype.ext
-      simp [B, f, g_zero, p.source, radial_fixed x]
-    · apply Subtype.ext
-      simp [B, f, g_one, p.target, radial_fixed x]
-  · obtain ⟨P, hP⟩ := bernstein_coord n f
-    obtain ⟨y, hy⟩ := omits_point g g_ne P hP
-    exact ⟨y, fun t he => hy t (congrArg Subtype.val he)⟩
-
-private theorem punctured_simplyConnected {m : ℕ} (y : S m) :
-    SimplyConnectedSpace ↥(({y} : Set (S m))ᶜ) := by
-  let e := stereographic (norm_eq_of_mem_sphere y)
-  have hs : e.source = ({y} : Set (S m))ᶜ :=
-    stereographic_source (norm_eq_of_mem_sphere y)
-  have ht : e.target = Set.univ := stereographic_target (norm_eq_of_mem_sphere y)
-  let h := (Homeomorph.setCongr hs.symm).trans
-    (e.toHomeomorphSourceTarget.trans
-      ((Homeomorph.setCongr ht).trans (Homeomorph.Set.univ _)))
-  have : SimplyConnectedSpace ↥((ℝ ∙ (y : E m))ᗮ) :=
-    SimplyConnectedSpace.ofContractible _
-  exact h.toHomotopyEquiv.simplyConnectedSpace
-
-theorem sphere_simplyConnected (m : ℕ) : SimplyConnectedSpace (S m) := by
-  rw [simply_connected_iff_loops_nullhomotopic]
-  refine ⟨isPathConnected_iff_pathConnectedSpace.1
-    (isPathConnected_sphere (by
-      rw [← Module.finrank_eq_rank, finrank_euclideanSpace_fin]
-      norm_cast; omega) (0 : E m) zero_le_one), ?_⟩
-  intro x p
-  obtain ⟨q, hpq, y, hy⟩ := homotopic_omitting p
-  have := punctured_simplyConnected y
-  let x' : ↥(({y} : Set (S m))ᶜ) := ⟨x, by simpa [q.source] using hy 0⟩
-  have hmem (t : I) : q t ∈ ({y} : Set (S m))ᶜ := by simpa using hy t
-  let q' : Path x' x' :=
-    { toFun := fun t => ⟨q t, hmem t⟩
-      continuous_toFun := q.continuous.subtype_mk hmem
-      source' := Subtype.ext q.source
-      target' := Subtype.ext q.target }
-  obtain ⟨H⟩ := SimplyConnectedSpace.paths_homotopic q' (Path.refl x')
-  let incl : C(↥(({y} : Set (S m))ᶜ), S m) := ⟨Subtype.val, continuous_subtype_val⟩
-  have hq : q'.map incl.continuous = q := by ext t; rfl
-  have hr : (Path.refl x').map incl.continuous = Path.refl x := by ext t; rfl
-  refine hpq.trans ⟨?_⟩
-  simpa only [hq, hr] using H.map incl
-
-end A9SphereLoops
-
-namespace A9CoveringSphere
-
-theorem covering_bijective {E B : Type} [TopologicalSpace E] [TopologicalSpace B]
-    [ConnectedSpace E] [SimplyConnectedSpace B] [LocallyPathConnectedSpace B]
-    {f : E → B} (cov : IsCoveringMap f) : Function.Bijective f := by
-  classical
-  let e : E := Classical.choice inferInstance
-  obtain ⟨g,⟨hbase,hright⟩,_⟩ := cov.existsUnique_continuousMap_lifts
-    (ContinuousMap.id B) (f e) e rfl
-  have right (b : B) : f (g b) = b := congrFun hright b
-  have left : (g : B → E) ∘ f = id := by
-    apply cov.eq_of_comp_eq (g.continuous.comp cov.continuous) continuous_id _ e hbase
-    funext x
-    exact right (f x)
-  exact ⟨fun x y h => by simpa only [Function.comp_apply,id_eq] using
-    ((congrFun left x).symm.trans ((congrArg g h).trans (congrFun left y))),
-    fun b => ⟨g b,right b⟩⟩
-
-end A9CoveringSphere
-
-theorem OMA.solution : OMA.R_PoincareConjecture_poincare_conjecture_variants_smooth_dimension_four_R1_H2_R1.H2 := by
+theorem OMA.solution :
+    OMA.R_PoincareConjecture_poincare_conjecture_variants_smooth_dimension_four_R1_H2_R1.H2 := by
   intro n E _ _ _ _ p hp
-  haveI : SimplyConnectedSpace (Metric.sphere (0 : EuclideanSpace ℝ (Fin (n + 3))) 1) :=
-    A9SphereLoops.sphere_simplyConnected n
-  haveI : LocallyPathConnectedSpace (Metric.sphere (0 : EuclideanSpace ℝ (Fin (n + 3))) 1) :=
-    ChartedSpace.locallyPathConnectedSpace (EuclideanSpace ℝ (Fin (n + 2))) _
-  have cov : IsCoveringMap p := isLocalHomeomorph_iff_isCoveringMap.mp hp
-  exact A9CoveringSphere.covering_bijective cov
+  let V := EuclideanSpace ℝ (Fin (n + 3))
+  let S := Metric.sphere (0 : V) 1
+  have hcov : IsCoveringMap p := isLocalHomeomorph_iff_isCoveringMap.mp hp
+  have hV_rank : 1 < Module.rank ℝ V := by
+    have hfr : Module.finrank ℝ V = n + 3 := finrank_euclideanSpace_fin
+    rw [← Module.finrank_eq_rank, hfr]
+    norm_cast
+    omega
+  have hS_conn_set : IsConnected S :=
+    isConnected_sphere hV_rank (0 : V) (by norm_num : (0 : ℝ) ≤ 1)
+  haveI : Nonempty S := hS_conn_set.nonempty.to_subtype
+  haveI : PreconnectedSpace S := isPreconnected_iff_preconnectedSpace.mp hS_conn_set.isPreconnected
+  haveI : ConnectedSpace S := ⟨hS_conn_set.nonempty.to_subtype⟩
+  -- 1. p is surjective
+  have hp_surj : Function.Surjective p := by
+    have hne : (Set.range p).Nonempty := Set.range_nonempty p
+    have hopen : IsOpen (Set.range p) := hcov.isOpenMap.isOpen_range
+    have hclosed : IsClosed (Set.range p) := by
+      rw [← Set.image_univ]
+      exact (isCompact_univ.image hcov.continuous).isClosed
+    have huniv : Set.range p = Set.univ :=
+      (isClopen_iff.mp ⟨hclosed, hopen⟩).resolve_left hne.ne_empty
+    exact Set.range_eq_univ.mp huniv
+  -- 2. Two stereographic charts on S
+  let v : V := EuclideanSpace.single 0 1
+  let w_vec : V := EuclideanSpace.single 1 1
+  have hv : ‖v‖ = 1 := by
+    change ‖EuclideanSpace.single (0 : Fin (n + 3)) (1 : ℝ)‖ = 1
+    rw [PiLp.norm_single]
+    norm_num
+  have hnv : ‖-v‖ = 1 := by simp [hv]
+  have hw : ‖w_vec‖ = 1 := by
+    change ‖EuclideanSpace.single (1 : Fin (n + 3)) (1 : ℝ)‖ = 1
+    rw [PiLp.norm_single]
+    norm_num
+  let v_S : S := ⟨v, by simp [S, Metric.mem_sphere, hv]⟩
+  let nv_S : S := ⟨-v, by simp [S, Metric.mem_sphere, hnv]⟩
+  let w_S : S := ⟨w_vec, by simp [S, Metric.mem_sphere, hw]⟩
+  have hv_ne_nv : v_S ≠ nv_S := by
+    intro h
+    have h0 := congrArg (fun x : S => x.val 0) h
+    have hneg : ((-v : V) : V) 0 = -(v 0) := rfl
+    change v 0 = (-v : V) 0 at h0
+    rw [hneg] at h0
+    simp [v] at h0
+    norm_num at h0
+  have h01 : (0 : Fin (n + 3)) ≠ 1 := by
+    intro heq
+    have := congrArg Fin.val heq
+    simp [Nat.mod_eq_of_lt (by omega : 1 < n + 3)] at this
+  have hw_ne_v : w_S ≠ v_S := by
+    intro h
+    have h0 := congrArg (fun x : S => x.val 0) h
+    simp [w_S, v_S, w_vec, v, h01] at h0
+  have hw_ne_nv : w_S ≠ nv_S := by
+    intro h
+    have h0 := congrArg (fun x : S => x.val 0) h
+    have hneg : ((-v : V) : V) 0 = -(v 0) := rfl
+    change w_vec 0 = (-v : V) 0 at h0
+    rw [hneg] at h0
+    simp [w_vec, v, h01] at h0
+  obtain ⟨e₀, he₀⟩ := hp_surj w_S
+  let st₁ : OpenPartialHomeomorph S (ℝ ∙ v)ᗮ := stereographic hv
+  let st₂ : OpenPartialHomeomorph S (ℝ ∙ (-v))ᗮ := stereographic hnv
+  have hst₁_src : st₁.source = {v_S}ᶜ := rfl
+  have hst₂_src : st₂.source = {nv_S}ᶜ := rfl
+  have hst₁_tgt : st₁.target = Set.univ := rfl
+  have hst₂_tgt : st₂.target = Set.univ := rfl
+  have hst₁_symm_cont : Continuous st₁.symm :=
+    continuousOn_univ.mp (by simpa [hst₁_tgt] using st₁.continuousOn_symm)
+  have hst₂_symm_cont : Continuous st₂.symm :=
+    continuousOn_univ.mp (by simpa [hst₂_tgt] using st₂.continuousOn_symm)
+  -- 3. Lift st₁.symm and st₂.symm along p
+  have hw_st₁ : st₁.symm (st₁ w_S) = w_S := st₁.left_inv (by simp [hst₁_src, hw_ne_v])
+  have hw_st₂ : st₂.symm (st₂ w_S) = w_S := st₂.left_inv (by simp [hst₂_src, hw_ne_nv])
+  obtain ⟨F₁, ⟨hF₁_base, hF₁_comp⟩, _⟩ :=
+    hcov.existsUnique_continuousMap_lifts ⟨st₁.symm, hst₁_symm_cont⟩ (st₁ w_S) e₀
+      (by simp [hw_st₁, he₀])
+  obtain ⟨F₂, ⟨hF₂_base, hF₂_comp⟩, _⟩ :=
+    hcov.existsUnique_continuousMap_lifts ⟨st₂.symm, hst₂_symm_cont⟩ (st₂ w_S) e₀
+      (by simp [hw_st₂, he₀])
+  let s₁ : S → E := fun y => F₁ (st₁ y)
+  let s₂ : S → E := fun y => F₂ (st₂ y)
+  have hs₁_sec : ∀ y : S, y ≠ v_S → p (s₁ y) = y := by
+    intro y hy
+    have h1 := congrArg (fun f : (ℝ ∙ v)ᗮ → S => f (st₁ y)) hF₁_comp
+    dsimp [s₁] at h1 ⊢
+    rw [h1]
+    exact st₁.left_inv (by simp [hst₁_src, hy])
+  have hs₂_sec : ∀ y : S, y ≠ nv_S → p (s₂ y) = y := by
+    intro y hy
+    have h1 := congrArg (fun f : (ℝ ∙ (-v))ᗮ → S => f (st₂ y)) hF₂_comp
+    dsimp [s₂] at h1 ⊢
+    rw [h1]
+    exact st₂.left_inv (by simp [hst₂_src, hy])
+  -- 4. U₁₂ = {v_S}ᶜ ∩ {nv_S}ᶜ is connected, so s₁ = s₂ on U₁₂
+  let U₁₂ : Set S := {v_S}ᶜ ∩ {nv_S}ᶜ
+  have hU₁₂_conn : IsConnected U₁₂ := by
+    have hrank_orth : 1 < Module.rank ℝ (ℝ ∙ v)ᗮ := by
+      have hfin : Module.finrank ℝ (ℝ ∙ v)ᗮ = n + 2 := by
+        have hsum := Submodule.finrank_add_finrank_orthogonal (ℝ ∙ v)
+        have hline : Module.finrank ℝ (ℝ ∙ v) = 1 :=
+          finrank_span_singleton (by intro h0; rw [h0, norm_zero] at hv; norm_num at hv)
+        have hVfin : Module.finrank ℝ V = n + 3 := by simp [V]
+        omega
+      rw [← Module.finrank_eq_rank]
+      rw [hfin]
+      exact_mod_cast (show 1 < n + 2 by omega)
+    have hcompl_conn : IsConnected ({st₁ nv_S}ᶜ : Set (ℝ ∙ v)ᗮ) :=
+      isConnected_compl_singleton_of_one_lt_rank hrank_orth (st₁ nv_S)
+    have himg : st₁.symm '' ({st₁ nv_S}ᶜ : Set (ℝ ∙ v)ᗮ) = U₁₂ := by
+      ext y
+      constructor
+      · rintro ⟨u, hu, rfl⟩
+        have hmem_src : st₁.symm u ∈ st₁.source := st₁.map_target (by simp [hst₁_tgt])
+        have hne_v : st₁.symm u ≠ v_S := by simpa [hst₁_src] using hmem_src
+        have hne_nv : st₁.symm u ≠ nv_S := by
+          intro h
+          apply hu
+          rw [Set.mem_singleton_iff, ← h, st₁.right_inv (by simp [hst₁_tgt])]
+        exact ⟨hne_v, hne_nv⟩
+      · rintro ⟨hne_v, hne_nv⟩
+        refine ⟨st₁ y, ?_, st₁.left_inv (by simp [hst₁_src, hne_v])⟩
+        intro h
+        rw [Set.mem_singleton_iff] at h
+        have h1 := st₁.injOn (by simp [hst₁_src, hne_v]) (by simp [hst₁_src, hv_ne_nv.symm]) h
+        exact hne_nv h1
+    rw [← himg]
+    exact hcompl_conn.image st₁.symm hst₁_symm_cont.continuousOn
+  have hs_agree : ∀ y ∈ U₁₂, s₁ y = s₂ y := by
+    haveI : PreconnectedSpace U₁₂ := isPreconnected_iff_preconnectedSpace.mp hU₁₂_conn.isPreconnected
+    have hcont1 : Continuous (fun y : U₁₂ => s₁ y.val) :=
+      F₁.continuous.comp (st₁.continuousOn.comp_continuous continuous_subtype_val
+        (fun y => by simp [hst₁_src, y.property.1]))
+    have hcont2 : Continuous (fun y : U₁₂ => s₂ y.val) :=
+      F₂.continuous.comp (st₂.continuousOn.comp_continuous continuous_subtype_val
+        (fun y => by simp [hst₂_src, y.property.2]))
+    have hcomp : p ∘ (fun y : U₁₂ => s₁ y.val) = p ∘ (fun y : U₁₂ => s₂ y.val) := by
+      ext y
+      simp only [Function.comp_apply, hs₁_sec y.val y.property.1, hs₂_sec y.val y.property.2]
+    have hw_mem : w_S ∈ U₁₂ := ⟨hw_ne_v, hw_ne_nv⟩
+    have heq_at_w : (fun y : U₁₂ => s₁ y.val) ⟨w_S, hw_mem⟩ =
+        (fun y : U₁₂ => s₂ y.val) ⟨w_S, hw_mem⟩ := by
+      dsimp [s₁, s₂]; rw [hF₁_base, hF₂_base]
+    have hall := hcov.eq_of_comp_eq hcont1 hcont2 hcomp ⟨w_S, hw_mem⟩ heq_at_w
+    intro y hy
+    exact congrFun hall ⟨y, hy⟩
+  -- 5. Glue s₁ and s₂ into a continuous global section s : S → E
+  let s : S → E := fun y => if y = v_S then s₂ y else s₁ y
+  have hs_sec : ∀ y : S, p (s y) = y := by
+    intro y
+    dsimp [s]
+    split_ifs with h
+    · subst h; exact hs₂_sec v_S hv_ne_nv
+    · exact hs₁_sec y h
+  have hs_cont : Continuous s := by
+    rw [continuous_iff_continuousAt]
+    intro y
+    by_cases hyv : y = v_S
+    · subst hyv
+      have hopen : IsOpen ({nv_S}ᶜ : Set S) := isOpen_compl_singleton
+      have hmem : v_S ∈ ({nv_S}ᶜ : Set S) := hv_ne_nv
+      have heq_on : Set.EqOn s s₂ {nv_S}ᶜ := by
+        intro z hz
+        dsimp [s]
+        split_ifs with hzv
+        · rfl
+        · exact hs_agree z ⟨hzv, hz⟩
+      have hcont2 : ContinuousOn s₂ {nv_S}ᶜ :=
+        F₂.continuous.comp_continuousOn (by simpa [hst₂_src] using st₂.continuousOn)
+      exact (hcont2.congr heq_on).continuousAt (hopen.mem_nhds hmem)
+    · have hopen : IsOpen ({v_S}ᶜ : Set S) := isOpen_compl_singleton
+      have hmem : y ∈ ({v_S}ᶜ : Set S) := hyv
+      have heq_on : Set.EqOn s s₁ {v_S}ᶜ := by
+        intro z hz
+        dsimp [s]
+        rw [if_neg (by simpa using hz)]
+      have hcont1 : ContinuousOn s₁ {v_S}ᶜ :=
+        F₁.continuous.comp_continuousOn (by simpa [hst₁_src] using st₁.continuousOn)
+      exact (hcont1.congr heq_on).continuousAt (hopen.mem_nhds hmem)
+  -- 6. Range of s is nonempty, closed, and open in connected E, hence univ
+  have hs_surj : Function.Surjective s := by
+    have hne : (Set.range s).Nonempty := ⟨s w_S, w_S, rfl⟩
+    have hclosed : IsClosed (Set.range s) := by
+      simpa [Set.image_univ] using (isCompact_univ.image hs_cont).isClosed
+    have hopen : IsOpen (Set.range s) := by
+      rw [isOpen_iff_mem_nhds]
+      rintro e ⟨y, rfl⟩
+      obtain ⟨φ, hφ_src, hφ_eq⟩ := hp (s y)
+      let W : Set E := φ.source ∩ φ ⁻¹' (s ⁻¹' φ.source)
+      have hW_open : IsOpen W := by
+        have h1 := φ.continuousOn.isOpen_inter_preimage φ.open_source
+          (φ.open_source.preimage hs_cont)
+        exact h1
+      have he_W : s y ∈ W := by
+        refine ⟨hφ_src, ?_⟩
+        simp only [Set.mem_preimage, ← hφ_eq, hs_sec y]
+        exact hφ_src
+      refine Filter.mem_of_superset (hW_open.mem_nhds he_W) ?_
+      intro e' he'
+      have he'_src : e' ∈ φ.source := he'.1
+      have hse'_src : s (φ e') ∈ φ.source := he'.2
+      have hφ_eq' : φ (s (φ e')) = φ e' := by
+        rw [← hφ_eq]; exact hs_sec (p e')
+      exact ⟨φ e', φ.injOn hse'_src he'_src hφ_eq'⟩
+    have huniv : Set.range s = Set.univ :=
+      (isClopen_iff.mp ⟨hclosed, hopen⟩).resolve_left hne.ne_empty
+    exact Set.range_eq_univ.mp huniv
+  -- 7. Conclude Bijective p
+  refine ⟨?_, hp_surj⟩
+  intro e₁ e₂ heq
+  obtain ⟨y₁, rfl⟩ := hs_surj e₁
+  obtain ⟨y₂, rfl⟩ := hs_surj e₂
+  rw [hs_sec y₁, hs_sec y₂] at heq
+  rw [heq]

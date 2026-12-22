@@ -14,13 +14,13 @@ m < 2 s and s ≤ m with p dividing k + s = a p, which the hypothesis forbids. H
 
 
 /-- Legendre's formula below the square of the prime. -/
-theorem padicValNat_factorial_of_lt_sq {p N : ℕ} [Fact p.Prime] (h : N < p ^ 2) :
+theorem F {p N : ℕ} [Fact p.Prime] (h : N < p ^ 2) :
     padicValNat p N.factorial = N / p := by
   rw [padicValNat_factorial (b := 2) (Nat.log_lt_of_lt_pow' two_ne_zero h)]
   simp
 
 /-- The valuation of a product of consecutive integers as a difference of factorial valuations. -/
-theorem padicValNat_prod_range {p : ℕ} [Fact p.Prime] (m k : ℕ) :
+theorem P {p : ℕ} [Fact p.Prime] (m k : ℕ) :
     padicValNat p (∏ i ∈ Finset.range k, (m + 1 + i)) + padicValNat p m.factorial =
       padicValNat p (m + k).factorial := by
   rw [← Nat.ascFactorial_eq_prod_range, ← Nat.factorial_mul_ascFactorial,
@@ -38,14 +38,14 @@ theorem OMA.solution : OMA.R_Erdos389_erdos_389_R1_H2_R1.H1 := by
     have h := Nat.sqrt_lt'.mp (lt_of_le_of_lt (le_max_right _ _) hpB)
     have e : m + 1 + 2 * k - 1 = m + 2 * k := by omega
     rwa [e] at h
-  have v1 := padicValNat_prod_range (p := p) m k
-  have v2 := padicValNat_prod_range (p := p) (m + k) k
+  have v1 := P (p := p) m k
+  have v2 := P (p := p) (m + k) k
   have e2 : m + 1 + k = m + k + 1 := by omega
   rw [e2]
-  rw [padicValNat_factorial_of_lt_sq (by omega),
-    padicValNat_factorial_of_lt_sq (by omega), Nat.div_eq_of_lt hmp] at v1
-  rw [padicValNat_factorial_of_lt_sq (by omega),
-    padicValNat_factorial_of_lt_sq (by omega)] at v2
+  rw [F (by omega),
+    F (by omega), Nat.div_eq_of_lt hmp] at v1
+  rw [F (by omega),
+    F (by omega)] at v2
   have e3 : m + k + k = m + 2 * k := by omega
   rw [e3] at v2
   set a := (m + k) / p with ha

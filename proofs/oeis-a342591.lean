@@ -1,5 +1,10 @@
 import OMAStatements.S_oeis_a342591
 
+set_option maxHeartbeats 0 in
+section
+set_option maxRecDepth 1000000 in
+section
+
 /-!
 Six coprime integers in the interval `(k / 3, 2 * k / 5]` suffice because each
 contributes at least `k / 5` to the sum. For large `k`, Möbius inversion bounds
@@ -72,28 +77,16 @@ lemma wins_reduction (k : ℕ) (hk : 0 < k) (h : wins k = true) :
     simpa [good, and_assoc] using hg
   refine ⟨?_, ?_, hh.2.2, hh.1, hh.2.1⟩ <;> omega
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 lemma batch0 : ((List.range 500).map (· + 331)).all wins = true := by decide
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 lemma batch1 : ((List.range 500).map (· + 831)).all wins = true := by decide
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 lemma batch2 : ((List.range 500).map (· + 1331)).all wins = true := by decide
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 lemma batch3 : ((List.range 500).map (· + 1831)).all wins = true := by decide
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 lemma batch4 : ((List.range 500).map (· + 2331)).all wins = true := by decide
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 lemma batch5 : ((List.range 169).map (· + 2831)).all wins = true := by decide
 
 lemma batch_elim (a n k : ℕ) (h : ((List.range n).map (· + a)).all wins = true)
@@ -136,48 +129,26 @@ private lemma scan_spec (start length k : ℕ) (h : scan start length = true)
   rw [Nat.add_sub_of_le hstart] at hx
   exact of_decide_eq_true hx
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 private lemma checked79 : scan 79 24 = true := by decide
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 private lemma checked103 : scan 103 24 = true := by decide
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 private lemma checked127 : scan 127 24 = true := by decide
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 private lemma checked151 : scan 151 24 = true := by decide
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 private lemma checked175 : scan 175 24 = true := by decide
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 private lemma checked199 : scan 199 24 = true := by decide
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 private lemma checked223 : scan 223 24 = true := by decide
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 private lemma checked247 : scan 247 24 = true := by decide
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 private lemma checked271 : scan 271 24 = true := by decide
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 private lemma checked295 : scan 295 24 = true := by decide
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 private lemma checked319 : scan 319 12 = true := by decide
 
 lemma low (k : ℕ) (hk : 78 < k) (hmax : k ≤ 330) : k < sumRemainders k := by
@@ -536,3 +507,6 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a342591.main := by
   intro j hj
   simp only [s, Finset.mem_filter, Finset.mem_Ioc] at hj
   exact ⟨by omega, by omega, hj.2, by omega, by omega⟩
+
+end
+end

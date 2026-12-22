@@ -332,9 +332,13 @@ lemma Q0 {m k : ℕ} {x : Fin (4 * (m + 1))}
   intro h
   omega
 
+lemma opt_of {m : ℕ} {S : Finset (Fin (4 * (m + 1)))} (h : (Q1 m).IsIndepSet (S : Set (Fin (4 * (m + 1)))))
+    (hs : ∑ v ∈ S, wt m v = 2 ^ (m + 1)) : S ∈ optima (Q1 m) (wt m) :=
+  ⟨h, fun T hT => hs ▸ Q11 m T hT⟩
+
 lemma Q16 (m k : ℕ) (hk : k + 1 ≤ m) :
     setB m k hk ∈ optima (Q1 m) (wt m) := by
-  refine ⟨?_, ?_⟩
+  refine opt_of ?_ ?_
   · refine Q4 (Q9 m k hk) fun y hy => ?_
     rw [Finset.mem_insert] at hy
     rcases hy with rfl | hy
@@ -343,26 +347,17 @@ lemma Q16 (m k : ℕ) (hk : k + 1 ≤ m) :
       rcases h with ⟨a, b⟩ | ⟨a, b⟩ | ⟨a, b⟩ | ⟨a, b⟩ | ⟨a, b⟩ | ⟨a, b⟩ <;> omega
     · rw [Q3, Finset.mem_filter] at hy
       exact Q2 (by simp only [aV]; omega) (by omega)
-  · intro T hT
-    have hle := Q11 m T hT
-    have h1 : aV m (k + 1) hk ∉ insert (sV m (k + 1) hk) (Q3 m (k + 1)) := by
-      rw [Finset.mem_insert]; rintro (h | h)
-      · rw [Fin.ext_iff] at h; simp only [aV, sV] at h; omega
-      · exact Q0 (by simp only [aV]; omega) h
-    have h2 : sV m (k + 1) hk ∉ Q3 m (k + 1) :=
-      Q0 (by simp only [sV]; omega)
-    have hsum : ∑ v ∈ setB m k hk, wt m v = 2 ^ (m + 1) := by
-      rw [setB, Finset.sum_insert h1, Finset.sum_insert h2]
-      have hwa : wt m (aV m (k + 1) hk) = 2 ^ (k + 1) := by simp only [wt, aV]; congr 1; omega
-      have hws : wt m (sV m (k + 1) hk) = 2 ^ (k + 1) := by simp only [wt, sV]; congr 1; omega
-      have hu := Q28 m (k + 1) hk
-      have hpow : 2 ^ (k + 1 + 1) = 2 ^ (k + 1) + 2 ^ (k + 1) := by ring
-      omega
+  ·
+    simp (disch := simp only [Finset.mem_insert, Q3, Finset.mem_filter, Finset.mem_univ, true_and, Fin.ext_iff, aV, bV, sV, tV]; omega) only [setB, Finset.sum_insert]
+    have hwa : wt m (aV m (k + 1) hk) = 2 ^ (k + 1) := by simp only [wt, aV]; congr 1; omega
+    have hws : wt m (sV m (k + 1) hk) = 2 ^ (k + 1) := by simp only [wt, sV]; congr 1; omega
+    have hu := Q28 m (k + 1) hk
+    have hpow : 2 ^ (k + 1 + 1) = 2 ^ (k + 1) + 2 ^ (k + 1) := by ring
     omega
 
 lemma Q17 (m k : ℕ) (hk : k + 1 ≤ m) :
     setD m k hk ∈ optima (Q1 m) (wt m) := by
-  refine ⟨?_, ?_⟩
+  refine opt_of ?_ ?_
   · have hb : (Q1 m).IsIndepSet
         ((insert (bV m k (by omega)) (insert (sV m (k + 1) hk) (Q3 m (k + 1))) : Finset _) : Set _) := by
       refine Q4 (Q9 m k hk) fun y hy => ?_
@@ -380,34 +375,19 @@ lemma Q17 (m k : ℕ) (hk : k + 1 ≤ m) :
     · exact Q2 (by simp only [aV, sV]; omega) (by simp only [sV]; omega)
     · rw [Q3, Finset.mem_filter] at hy
       exact Q2 (by simp only [aV]; omega) (by omega)
-  · intro T hT
-    have hle := Q11 m T hT
-    have h1 : aV m k (by omega) ∉
-        insert (bV m k (by omega)) (insert (sV m (k + 1) hk) (Q3 m (k + 1))) := by
-      rw [Finset.mem_insert, Finset.mem_insert]; rintro (h | h | h)
-      · rw [Fin.ext_iff] at h; simp only [aV, bV] at h; omega
-      · rw [Fin.ext_iff] at h; simp only [aV, sV] at h; omega
-      · exact Q0 (by simp only [aV]; omega) h
-    have h2 : bV m k (by omega) ∉ insert (sV m (k + 1) hk) (Q3 m (k + 1)) := by
-      rw [Finset.mem_insert]; rintro (h | h)
-      · rw [Fin.ext_iff] at h; simp only [bV, sV] at h; omega
-      · exact Q0 (by simp only [bV]; omega) h
-    have h3 : sV m (k + 1) hk ∉ Q3 m (k + 1) :=
-      Q0 (by simp only [sV]; omega)
-    have hsum : ∑ v ∈ setD m k hk, wt m v = 2 ^ (m + 1) := by
-      rw [setD, Finset.sum_insert h1, Finset.sum_insert h2, Finset.sum_insert h3]
-      have hwa : wt m (aV m k (by omega)) = 2 ^ k := by simp only [wt, aV]; congr 1; omega
-      have hwb : wt m (bV m k (by omega)) = 2 ^ k := by simp only [wt, bV]; congr 1; omega
-      have hws : wt m (sV m (k + 1) hk) = 2 ^ (k + 1) := by simp only [wt, sV]; congr 1; omega
-      have hu := Q28 m (k + 1) hk
-      have hp1 : 2 ^ (k + 1) = 2 ^ k + 2 ^ k := by ring
-      have hp2 : 2 ^ (k + 1 + 1) = 2 ^ (k + 1) + 2 ^ (k + 1) := by ring
-      omega
+  ·
+    simp (disch := simp only [Finset.mem_insert, Q3, Finset.mem_filter, Finset.mem_univ, true_and, Fin.ext_iff, aV, bV, sV, tV]; omega) only [setD, Finset.sum_insert]
+    have hwa : wt m (aV m k (by omega)) = 2 ^ k := by simp only [wt, aV]; congr 1; omega
+    have hwb : wt m (bV m k (by omega)) = 2 ^ k := by simp only [wt, bV]; congr 1; omega
+    have hws : wt m (sV m (k + 1) hk) = 2 ^ (k + 1) := by simp only [wt, sV]; congr 1; omega
+    have hu := Q28 m (k + 1) hk
+    have hp1 : 2 ^ (k + 1) = 2 ^ k + 2 ^ k := by ring
+    have hp2 : 2 ^ (k + 1 + 1) = 2 ^ (k + 1) + 2 ^ (k + 1) := by ring
     omega
 
 lemma Q18 (m k : ℕ) (hk : k + 1 ≤ m) :
     setC m k hk ∈ optima (Q1 m) (wt m) := by
-  refine ⟨?_, ?_⟩
+  refine opt_of ?_ ?_
   · refine Q4 (Q10 m k hk) fun y hy => ?_
     rw [Finset.mem_insert] at hy
     rcases hy with rfl | hy
@@ -416,26 +396,17 @@ lemma Q18 (m k : ℕ) (hk : k + 1 ≤ m) :
       rcases h with ⟨a, b⟩ | ⟨a, b⟩ | ⟨a, b⟩ | ⟨a, b⟩ | ⟨a, b⟩ | ⟨a, b⟩ <;> omega
     · rw [Q3, Finset.mem_filter] at hy
       exact Q2 (by simp only [bV]; omega) (by omega)
-  · intro T hT
-    have hle := Q11 m T hT
-    have h1 : bV m (k + 1) hk ∉ insert (tV m (k + 1) hk) (Q3 m (k + 1)) := by
-      rw [Finset.mem_insert]; rintro (h | h)
-      · rw [Fin.ext_iff] at h; simp only [bV, tV] at h; omega
-      · exact Q0 (by simp only [bV]; omega) h
-    have h2 : tV m (k + 1) hk ∉ Q3 m (k + 1) :=
-      Q0 (by simp only [tV]; omega)
-    have hsum : ∑ v ∈ setC m k hk, wt m v = 2 ^ (m + 1) := by
-      rw [setC, Finset.sum_insert h1, Finset.sum_insert h2]
-      have hwb : wt m (bV m (k + 1) hk) = 2 ^ (k + 1) := by simp only [wt, bV]; congr 1; omega
-      have hwt : wt m (tV m (k + 1) hk) = 2 ^ (k + 1) := by simp only [wt, tV]; congr 1; omega
-      have hu := Q28 m (k + 1) hk
-      have hpow : 2 ^ (k + 1 + 1) = 2 ^ (k + 1) + 2 ^ (k + 1) := by ring
-      omega
+  ·
+    simp (disch := simp only [Finset.mem_insert, Q3, Finset.mem_filter, Finset.mem_univ, true_and, Fin.ext_iff, aV, bV, sV, tV]; omega) only [setC, Finset.sum_insert]
+    have hwb : wt m (bV m (k + 1) hk) = 2 ^ (k + 1) := by simp only [wt, bV]; congr 1; omega
+    have hwt : wt m (tV m (k + 1) hk) = 2 ^ (k + 1) := by simp only [wt, tV]; congr 1; omega
+    have hu := Q28 m (k + 1) hk
+    have hpow : 2 ^ (k + 1 + 1) = 2 ^ (k + 1) + 2 ^ (k + 1) := by ring
     omega
 
 lemma Q19 (m k : ℕ) (hk : k + 1 ≤ m) :
     setE m k hk ∈ optima (Q1 m) (wt m) := by
-  refine ⟨?_, ?_⟩
+  refine opt_of ?_ ?_
   · have hb : (Q1 m).IsIndepSet
         ((insert (bV m k (by omega)) (insert (tV m (k + 1) hk) (Q3 m (k + 1))) : Finset _) : Set _) := by
       refine Q4 (Q10 m k hk) fun y hy => ?_
@@ -453,29 +424,14 @@ lemma Q19 (m k : ℕ) (hk : k + 1 ≤ m) :
     · exact Q2 (by simp only [aV, tV]; omega) (by simp only [tV]; omega)
     · rw [Q3, Finset.mem_filter] at hy
       exact Q2 (by simp only [aV]; omega) (by omega)
-  · intro T hT
-    have hle := Q11 m T hT
-    have h1 : aV m k (by omega) ∉
-        insert (bV m k (by omega)) (insert (tV m (k + 1) hk) (Q3 m (k + 1))) := by
-      rw [Finset.mem_insert, Finset.mem_insert]; rintro (h | h | h)
-      · rw [Fin.ext_iff] at h; simp only [aV, bV] at h; omega
-      · rw [Fin.ext_iff] at h; simp only [aV, tV] at h; omega
-      · exact Q0 (by simp only [aV]; omega) h
-    have h2 : bV m k (by omega) ∉ insert (tV m (k + 1) hk) (Q3 m (k + 1)) := by
-      rw [Finset.mem_insert]; rintro (h | h)
-      · rw [Fin.ext_iff] at h; simp only [bV, tV] at h; omega
-      · exact Q0 (by simp only [bV]; omega) h
-    have h3 : tV m (k + 1) hk ∉ Q3 m (k + 1) :=
-      Q0 (by simp only [tV]; omega)
-    have hsum : ∑ v ∈ setE m k hk, wt m v = 2 ^ (m + 1) := by
-      rw [setE, Finset.sum_insert h1, Finset.sum_insert h2, Finset.sum_insert h3]
-      have hwa : wt m (aV m k (by omega)) = 2 ^ k := by simp only [wt, aV]; congr 1; omega
-      have hwb : wt m (bV m k (by omega)) = 2 ^ k := by simp only [wt, bV]; congr 1; omega
-      have hwt : wt m (tV m (k + 1) hk) = 2 ^ (k + 1) := by simp only [wt, tV]; congr 1; omega
-      have hu := Q28 m (k + 1) hk
-      have hp1 : 2 ^ (k + 1) = 2 ^ k + 2 ^ k := by ring
-      have hp2 : 2 ^ (k + 1 + 1) = 2 ^ (k + 1) + 2 ^ (k + 1) := by ring
-      omega
+  ·
+    simp (disch := simp only [Finset.mem_insert, Q3, Finset.mem_filter, Finset.mem_univ, true_and, Fin.ext_iff, aV, bV, sV, tV]; omega) only [setE, Finset.sum_insert]
+    have hwa : wt m (aV m k (by omega)) = 2 ^ k := by simp only [wt, aV]; congr 1; omega
+    have hwb : wt m (bV m k (by omega)) = 2 ^ k := by simp only [wt, bV]; congr 1; omega
+    have hwt : wt m (tV m (k + 1) hk) = 2 ^ (k + 1) := by simp only [wt, tV]; congr 1; omega
+    have hu := Q28 m (k + 1) hk
+    have hp1 : 2 ^ (k + 1) = 2 ^ k + 2 ^ k := by ring
+    have hp2 : 2 ^ (k + 1 + 1) = 2 ^ (k + 1) + 2 ^ (k + 1) := by ring
     omega
 
 lemma Q12 {n : ℕ} {G : SimpleGraph (Fin n)} {w : Fin n → ℕ}
@@ -501,36 +457,8 @@ lemma Q21 (m : ℕ) (w' : Fin (4 * (m + 1)) → ℕ)
     have hE : setE m k hk ∈ optima (Q1 m) w' := hopt ▸ Q19 m k hk
     have hBD := Q12 hB hD
     have hCE := Q12 hC hE
-    have haB : aV m (k + 1) hk ∉ insert (sV m (k + 1) hk) (Q3 m (k + 1)) := by
-      rw [Finset.mem_insert]; rintro (h | h)
-      · rw [Fin.ext_iff] at h; simp only [aV, sV] at h; omega
-      · exact Q0 (by simp only [aV]; omega) h
-    have haD : aV m k (by omega) ∉
-        insert (bV m k (by omega)) (insert (sV m (k + 1) hk) (Q3 m (k + 1))) := by
-      rw [Finset.mem_insert, Finset.mem_insert]; rintro (h | h | h)
-      · rw [Fin.ext_iff] at h; simp only [aV, bV] at h; omega
-      · rw [Fin.ext_iff] at h; simp only [aV, sV] at h; omega
-      · exact Q0 (by simp only [aV]; omega) h
-    have hbD : bV m k (by omega) ∉ insert (sV m (k + 1) hk) (Q3 m (k + 1)) := by
-      rw [Finset.mem_insert]; rintro (h | h)
-      · rw [Fin.ext_iff] at h; simp only [bV, sV] at h; omega
-      · exact Q0 (by simp only [bV]; omega) h
-    have hbC : bV m (k + 1) hk ∉ insert (tV m (k + 1) hk) (Q3 m (k + 1)) := by
-      rw [Finset.mem_insert]; rintro (h | h)
-      · rw [Fin.ext_iff] at h; simp only [bV, tV] at h; omega
-      · exact Q0 (by simp only [bV]; omega) h
-    have haE : aV m k (by omega) ∉
-        insert (bV m k (by omega)) (insert (tV m (k + 1) hk) (Q3 m (k + 1))) := by
-      rw [Finset.mem_insert, Finset.mem_insert]; rintro (h | h | h)
-      · rw [Fin.ext_iff] at h; simp only [aV, bV] at h; omega
-      · rw [Fin.ext_iff] at h; simp only [aV, tV] at h; omega
-      · exact Q0 (by simp only [aV]; omega) h
-    have hbE : bV m k (by omega) ∉ insert (tV m (k + 1) hk) (Q3 m (k + 1)) := by
-      rw [Finset.mem_insert]; rintro (h | h)
-      · rw [Fin.ext_iff] at h; simp only [bV, tV] at h; omega
-      · exact Q0 (by simp only [bV]; omega) h
-    rw [setB, setD, Finset.sum_insert haB, Finset.sum_insert haD, Finset.sum_insert hbD] at hBD
-    rw [setC, setE, Finset.sum_insert hbC, Finset.sum_insert haE, Finset.sum_insert hbE] at hCE
+    simp (disch := simp only [Finset.mem_insert, Q3, Finset.mem_filter, Finset.mem_univ, true_and, Fin.ext_iff, aV, bV, sV, tV]; omega) only [setB, setD, Finset.sum_insert] at hBD
+    simp (disch := simp only [Finset.mem_insert, Q3, Finset.mem_filter, Finset.mem_univ, true_and, Fin.ext_iff, aV, bV, sV, tV]; omega) only [setC, setE, Finset.sum_insert] at hCE
     have hpow : 2 ^ (k + 1) = 2 ^ k + 2 ^ k := by ring
     omega
 

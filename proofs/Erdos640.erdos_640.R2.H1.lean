@@ -1,127 +1,110 @@
 import OMAReductions.R_Erdos640_erdos_640_R2
 import Mathlib
 
--- Step Erdos640.erdos_640.R2.H1
--- Credit: @YevhenDiachenko0
--- Proof: take N = 3. A graph of chromatic number at least 3 is not 2-colorable, so it has a
--- closed walk of odd length (two_colorable_iff_forall_loop_even). A shortest-split induction turns
--- an odd closed walk into an odd cycle. A 2-coloring of the subgraph induced on the cycle would
--- make every closed walk inside it even, so that induced subgraph has chromatic number at least 3.
+/-!
+Take `N = 3`. A graph of chromatic number at least 3 is not 2-colourable, so it has a closed walk
+of odd length (`two_colorable_iff_forall_loop_even`). A shortest-type descent turns it into an odd
+cycle: if the walk after its first step is not a path, a repeated vertex splits it into two
+shorter closed walks, one of which is odd. The odd cycle lifts to a closed walk of the same length
+in the subgraph induced on its support, which therefore has chromatic number at least 3.
+-/
 
-namespace OMA.P_Erdos640R2H1
+namespace Q25E640
 
-open SimpleGraph
+open SimpleGraph Walk
 
-variable {V : Type*} {G : SimpleGraph V}
+variable {V : Type*} [DecidableEq V] {G : SimpleGraph V}
 
-lemma odd_cycle_of_odd_loop : ∀ (n : ℕ) (u : V) (w : G.Walk u u), w.length ≤ n →
-    Odd w.length → ∃ v, ∃ c : G.Walk v v, c.IsCycle ∧ Odd c.length := by
-  classical
+/-- A closed walk `x ⟶ x` whose second visit of `x` lies strictly inside splits off a nonempty
+closed walk at `x`. -/
+theorem split_closed {x u : V} (r : G.Walk x u) (hx : x ∈ r.support.tail) :
+    ∃ (c : G.Walk x x) (s : G.Walk x u), 1 ≤ c.length ∧ c.length + s.length = r.length := by
+  cases r with
+  | nil => simp at hx
+  | cons h r' =>
+    simp only [support_cons, List.tail_cons] at hx
+    refine ⟨cons h (r'.takeUntil x hx), r'.dropUntil x hx, by simp, ?_⟩
+    have := congrArg Walk.length (r'.take_spec hx)
+    rw [length_append] at this
+    simp only [length_cons]
+    omega
+
+/-- Every closed walk of odd length contains an odd cycle. -/
+theorem odd_cycle : ∀ n : ℕ, ∀ {u : V} (w : G.Walk u u), w.length = n → Odd n →
+    ∃ v, ∃ c : G.Walk v v, c.IsCycle ∧ Odd c.length := by
   intro n
-  induction n with
-  | zero =>
-    intro u w hw ho
-    have : w.length = 0 := by omega
-    rw [this] at ho
-    exact absurd ho (by decide)
-  | succ n ih =>
-    intro u w hw ho
-    cases w with
-    | nil => exact absurd ho (by simp)
-    | @cons _ a _ h p =>
-      by_cases hp : p.IsPath
-      · by_cases he : s(u, a) ∈ p.edges
-        · have h1 : p.length = 1 := hp.length_eq_one_of_mem_edges (by rwa [Sym2.eq_swap])
-          rw [Walk.length_cons, h1] at ho
-          exact absurd ho (by decide)
-        · exact ⟨u, Walk.cons h p, (Walk.cons_isCycle_iff p h).2 ⟨hp, he⟩, ho⟩
-      · rw [Walk.isPath_def, List.nodup_iff_count_le_one] at hp
-        push Not at hp
-        obtain ⟨x, hx2⟩ := hp
-        have hx : x ∈ p.support := List.count_pos_iff.1 (by omega)
-        have hsplit := p.take_spec hx
-        have hcount : p.support.count x =
-            (p.takeUntil x hx).support.count x + (p.dropUntil x hx).support.tail.count x := by
-          conv_lhs => rw [← hsplit]
-          rw [Walk.support_append, List.count_append]
-        rw [Walk.count_support_takeUntil_eq_one] at hcount
-        have hxt : x ∈ (p.dropUntil x hx).support.tail := List.count_pos_iff.1 (by omega)
-        have hlen := congrArg Walk.length hsplit
-        rw [Walk.length_append] at hlen
-        generalize p.takeUntil x hx = q₁ at hlen
-        generalize p.dropUntil x hx = r at hxt hlen
-        cases r with
-        | nil => simp at hxt
-        | @cons _ y _ h' r' =>
-          rw [Walk.support_cons, List.tail_cons] at hxt
-          have hsplit' := r'.take_spec hxt
-          have hlen' := congrArg Walk.length hsplit'
-          rw [Walk.length_append] at hlen'
-          generalize r'.takeUntil x hxt = t at hlen'
-          generalize r'.dropUntil x hxt = q₂ at hlen'
-          rw [Walk.length_cons] at hlen ho hw
-          have hsum : (Walk.cons h' t).length + (Walk.cons h (q₁.append q₂)).length =
-              p.length + 1 := by
-            simp only [Walk.length_cons, Walk.length_append]
-            omega
-          rcases Nat.even_or_odd (Walk.cons h' t).length with he | hod
-          · have hod2 : Odd (Walk.cons h (q₁.append q₂)).length := by
-              rcases he with ⟨k, hk⟩
-              rcases ho with ⟨m, hm⟩
-              exact ⟨m - k, by omega⟩
-            exact ih u _ (by simp only [Walk.length_cons, Walk.length_append] at hsum ⊢; omega) hod2
-          · exact ih x _ (by simp only [Walk.length_cons, Walk.length_append] at hsum ⊢; omega) hod
+  induction n using Nat.strong_induction_on with
+  | _ n ih =>
+  intro u w hl ho
+  cases w with
+  | nil => simp at hl; subst hl; simp at ho
+  | @cons _ v _ h q =>
+    simp only [length_cons] at hl
+    by_cases hp : q.IsPath
+    · refine ⟨u, cons h q, ?_, by rw [length_cons, hl]; exact ho⟩
+      rw [isCycle_iff_isPath_tail_and_le_length]
+      refine ⟨by simpa using hp, ?_⟩
+      rw [length_cons]
+      rcases Nat.lt_or_ge q.length 2 with hq | hq
+      · exfalso
+        have hq0 : q.length = 0 := by
+          rcases ho with ⟨k, hk⟩; omega
+        have := Walk.eq_of_length_eq_zero hq0
+        subst this
+        exact G.irrefl h
+      · omega
+    · rw [isPath_def, List.nodup_iff_count_le_one] at hp
+      push Not at hp
+      obtain ⟨x, hx⟩ := hp
+      have hxm : x ∈ q.support := List.count_pos_iff.1 (by omega)
+      have hsplit := q.take_spec hxm
+      have hc := congrArg (fun p => p.support.count x) hsplit
+      simp only [support_append, List.count_append, count_support_takeUntil_eq_one] at hc
+      have hxd : x ∈ (q.dropUntil x hxm).support.tail := List.count_pos_iff.1 (by omega)
+      obtain ⟨c, s, hc1, hcs⟩ := split_closed _ hxd
+      have hlen := congrArg Walk.length hsplit
+      rw [length_append] at hlen
+      rcases Nat.even_or_odd c.length with he | hodd
+      · have hw : Odd (cons h ((q.takeUntil x hxm).append s)).length := by
+          rw [length_cons, length_append]
+          have : n = c.length + ((q.takeUntil x hxm).length + s.length + 1) := by omega
+          rw [this] at ho
+          exact (Nat.odd_add'.1 ho).2 he
+        exact ih _ (by rw [length_cons, length_append]; omega) _ rfl hw
+      · exact ih _ (by omega) c rfl hodd
 
-lemma parity_of_coloring (S : Set V) (f : V → Bool)
-    (hf : ∀ x y, x ∈ S → y ∈ S → G.Adj x y → f x ≠ f y) :
-    ∀ {a b : V} (p : G.Walk a b), (∀ x ∈ p.support, x ∈ S) → (Even p.length ↔ f a = f b) := by
-  intro a b p
-  induction p with
-  | nil => intro _; simp
-  | @cons a v b h p ih =>
-    intro hS
-    have ha : a ∈ S := hS a (by simp)
-    have hv : v ∈ S := hS v (by simp)
-    have hrest := ih (fun x hx => hS x (by simp [hx]))
-    have hne := hf a v ha hv h
-    rw [Walk.length_cons, Nat.even_add_one, hrest]
-    cases hfa : f a <;> cases hfv : f v <;> cases hfb : f b <;> simp_all
+/-- Transport of a walk into the induced subgraph on a set containing its support. -/
+def liftW {s : Set V} : ∀ {u v : V} (p : G.Walk u v) (hu : u ∈ s) (hv : v ∈ s)
+    (_ : ∀ x ∈ p.support, x ∈ s), (G.induce s).Walk ⟨u, hu⟩ ⟨v, hv⟩
+  | _, _, .nil, _, _, _ => .nil
+  | _, _, .cons hadj p, hu, hv, h =>
+    .cons (v := ⟨_, h _ (by simp)⟩) (by simpa using hadj)
+      (liftW p _ hv (fun x hx => h x (by simp [hx])))
 
-lemma three_le_induce {v : V} (c : G.Walk v v) (ho : Odd c.length) :
-    (3 : ℕ∞) ≤ (G.induce {x | x ∈ c.support}).chromaticNumber := by
-  by_contra h
-  have h' : (G.induce {x | x ∈ c.support}).chromaticNumber ≤ 2 :=
-    Order.le_of_lt_add_one <| not_le.mp h
-  obtain ⟨col⟩ := chromaticNumber_le_iff_colorable.mp h'
-  classical
-  let f : V → Bool := fun x => if hx : x ∈ {x | x ∈ c.support} then decide (col ⟨x, hx⟩ = 0) else false
-  have hf : ∀ x y, x ∈ {x | x ∈ c.support} → y ∈ {x | x ∈ c.support} → G.Adj x y → f x ≠ f y := by
-    intro x y hx hy hxy
-    have hne : col ⟨x, hx⟩ ≠ col ⟨y, hy⟩ := col.valid (by simpa using hxy)
-    simp only [f, dif_pos hx, dif_pos hy]
-    revert hne
-    generalize col ⟨x, hx⟩ = i
-    generalize col ⟨y, hy⟩ = j
-    revert i j
-    decide
-  have := (parity_of_coloring _ f hf c (fun x hx => hx)).2 rfl
-  exact (Nat.not_even_iff_odd.2 ho) this
+theorem length_liftW {s : Set V} : ∀ {u v : V} (p : G.Walk u v) (hu : u ∈ s) (hv : v ∈ s)
+    (h : ∀ x ∈ p.support, x ∈ s), (liftW p hu hv h).length = p.length
+  | _, _, .nil, _, _, _ => rfl
+  | _, _, .cons hadj p, hu, hv, h => by
+    simp only [liftW, length_cons, length_liftW]
 
-theorem h1 : OMA.R_Erdos640_erdos_640_R2.H1 := by
+theorem h1 : ∃ N : ℕ, ∀ n : ℕ, ∀ G : SimpleGraph (Fin n),
+    (N : ℕ∞) ≤ G.chromaticNumber → Erdos640.HasHighChromaticOddCycle G 3 := by
   refine ⟨3, fun n G hG => ?_⟩
-  have hG' : (3 : ℕ∞) ≤ G.chromaticNumber := by exact_mod_cast hG
+  classical
   have hnc : ¬ G.Colorable 2 := by
     intro hc
-    have := hc.chromaticNumber_le
-    have h32 : (3 : ℕ∞) ≤ 2 := hG'.trans (by exact_mod_cast this)
-    exact absurd h32 (by decide)
+    have := hG.trans hc.chromaticNumber_le
+    norm_num at this
   rw [two_colorable_iff_forall_loop_even] at hnc
   push Not at hnc
   obtain ⟨u, w, hw⟩ := hnc
-  obtain ⟨v, c, hc, hco⟩ := odd_cycle_of_odd_loop w.length u w le_rfl (Nat.not_even_iff_odd.1 hw)
-  exact ⟨v, c, hc, hco, three_le_induce c hco⟩
+  obtain ⟨v, c, hc, hodd⟩ := odd_cycle _ w rfl (Nat.not_even_iff_odd.1 hw)
+  refine ⟨v, c, hc, hodd, ?_⟩
+  have hv : v ∈ {x | x ∈ c.support} := c.start_mem_support
+  have := (liftW (s := {x | x ∈ c.support}) c hv hv (fun x hx => hx)).three_le_chromaticNumber_of_odd_loop
+    (by rw [length_liftW]; exact hodd)
+  exact_mod_cast this
 
-end OMA.P_Erdos640R2H1
+end Q25E640
 
-theorem OMA.solution : OMA.R_Erdos640_erdos_640_R2.H1 :=
-  OMA.P_Erdos640R2H1.h1
+theorem OMA.solution : OMA.R_Erdos640_erdos_640_R2.H1 := Q25E640.h1

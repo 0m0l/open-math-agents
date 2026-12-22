@@ -111,18 +111,6 @@ lemma le_of_prime_factors (N n e : ℕ) (hN : 1 < N) (hn : 0 < n)
   calc q ^ N.factorization q ≤ q ^ e := Nat.pow_le_pow_right hq.pos hqe
     _ ≤ _ := Nat.pow_le_pow_left (le_maxPF hn.ne' hq hqn) e
 
-lemma norm_cyclotomic_ge (m : ℕ) (hm : 0 < m) (Y : ℂ) (hY : 1 ≤ ‖Y‖) :
-    (‖Y‖ - 1) ^ Nat.totient m ≤ ‖eval Y (cyclotomic m ℂ)‖ := by
-  have hζ := Complex.isPrimitiveRoot_exp m hm.ne'
-  rw [cyclotomic_eq_prod_X_sub_primitiveRoots hζ, eval_prod, norm_prod,
-    ← Complex.card_primitiveRoots m, ← Finset.prod_const]
-  apply Finset.prod_le_prod (fun _ _ => sub_nonneg.2 hY)
-  intro μ hμ
-  rw [mem_primitiveRoots hm] at hμ
-  simp only [eval_sub, eval_X, eval_C]
-  calc ‖Y‖ - 1 = ‖Y‖ - ‖μ‖ := by rw [hμ.norm'_eq_one hm.ne']
-    _ ≤ ‖Y - μ‖ := norm_sub_norm_le _ _
-
 lemma totient_ge_two (m : ℕ) (hm : 3 ≤ m) : 2 ≤ Nat.totient m := by
   have h1 := Nat.totient_even (by omega : 2 < m)
   have h2 : 0 < Nat.totient m := Nat.totient_pos.2 (by omega)
@@ -131,12 +119,6 @@ lemma totient_ge_two (m : ℕ) (hm : 3 ≤ m) : 2 ≤ Nat.totient m := by
 
 
 
-
-lemma cyc_complex (k n : ℕ) :
-    ‖eval (k:ℂ) (cyclotomic n ℂ)‖ = ((eval (k:ℤ) (cyclotomic n ℤ)).natAbs : ℝ) := by
-  have h := cyclotomic.eval_apply (k:ℤ) n (Int.castRingHom ℂ)
-  simp only [eq_intCast, Int.cast_natCast] at h
-  rw [h, Complex.norm_intCast, Nat.cast_natAbs, Int.cast_abs]
 
 lemma totient_bigprime (n : ℕ) (hn : 3 ≤ n) : maxPF n < 2 ^ Nat.totient n := by
   let r := maxPF n

@@ -13,9 +13,9 @@ Counterexample on 5 vertices: arcs in both directions between `{0, 1}` and `{2, 
 -/
 
 open OMA.S_arxiv_2504_21628 in
-theorem OMA.disproof : ¬ (type_of% @OMA.S_arxiv_2504_21628.main) := fun h => by
-  rcases h (Fin 5) ⟨fun u v => u < 4 ∧ u / 2 ≠ v / 2⟩ (by simp) (by decide)
-    (by unfold InNonadjacentPair Adjacent deg; decide) with h | ⟨h, -⟩ | ⟨-, S, h, -⟩
-  · exact absurd (h 3 le_rfl (by simp)) (by unfold HasCycleOfLength; decide +kernel)
-  · exact absurd (h 4 0 1) (by unfold Adjacent; decide)
-  · simp at h; omega
+theorem OMA.disproof : ¬ (type_of% @OMA.S_arxiv_2504_21628.main) := fun h ↦ by
+  obtain h | h | ⟨-, S, h⟩ := h (Fin 5) ⟨fun u v ↦ u < 4 ∧ u / 2 ≠ v / 2⟩ (by simp) (by simp)
+    (by delta InNonadjacentPair Adjacent deg; decide)
+  · exact absurd (h 3 le_rfl (by simp)) (by delta HasCycleOfLength; decide +kernel)
+  · exact absurd (h.1 4 0 1) (by simp [Adjacent])
+  simp at *; omega

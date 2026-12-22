@@ -1,472 +1,322 @@
 import OMAStatements.S_mo_301487
 import Mathlib
 
--- Proof of mo-301487: integral elements of Q_p[[X]] over Z_p[[X]] have coefficients
--- bounded by C * p^(r n). Take a minimal-degree polynomial with geometrically bounded
--- coefficients vanishing at F, so F is a simple root; shift F = F0 + X^(m+1) G by a
--- truncation (Newton/Tougeron), giving G = c + X * sum E_j G^j, and bound the coefficient
--- recursion using the ultrametric inequality.
+/-! Take a relation `Q(F) = 0` of least degree, so `Q'(F) ≠ 0`. Past a truncation of `F` the tail
+solves `H = a - X Φ(H)` with data of geometric growth, and the ultrametric inequality propagates
+a geometric bound along this recursion. -/
 
-namespace OMA.P301487
+open PowerSeries Finset
 
-open PowerSeries
+namespace Mo301487
 
 variable {p : ℕ} [Fact p.Prime]
 
-/-- weighted coefficient bound -/
-def Wb (M l : ℝ) (G : PowerSeries ℚ_[p]) : Prop := ∀ n, ‖coeff n G‖ ≤ M * l ^ n
+/-- The coefficients up to index `n` are bounded by `B * C ^ j`. -/
+def Bd (B C : ℝ) (n : ℕ) (S : PowerSeries ℚ_[p]) : Prop := ∀ j ≤ n, ‖coeff j S‖ ≤ B * C ^ j
 
-/-- coefficients grow at most geometrically -/
-def Tame (G : PowerSeries ℚ_[p]) : Prop := ∃ M l : ℝ, 0 ≤ M ∧ 1 ≤ l ∧ Wb M l G
-
-lemma norm_sum_le' {ι : Type*} (s : Finset ι) (f : ι → ℚ_[p]) (C : ℝ) (hC : 0 ≤ C)
-    (h : ∀ i ∈ s, ‖f i‖ ≤ C) : ‖∑ i ∈ s, f i‖ ≤ C := by
-  classical
-  induction s using Finset.induction_on with
-  | empty => simpa using hC
-  | insert a s ha ih =>
-    rw [Finset.sum_insert ha]
-    exact le_trans (Padic.nonarchimedean _ _)
-      (max_le (h a (by simp)) (ih fun i hi => h i (by simp [hi])))
-
-lemma Wb.nonneg {M l : ℝ} {G : PowerSeries ℚ_[p]} (h : Wb M l G) : 0 ≤ M := by
-  have := h 0
-  simp only [pow_zero, mul_one] at this
-  exact le_trans (norm_nonneg _) this
-
-lemma Wb.mono {M l M' l' : ℝ} {G : PowerSeries ℚ_[p]} (h : Wb M l G) (hM : M ≤ M')
-    (hl : l ≤ l') (hl0 : 0 ≤ l) : Wb M' l' G := by
-  intro n
-  have hM0 := h.nonneg
-  calc ‖coeff n G‖ ≤ M * l ^ n := h n
-    _ ≤ M' * l' ^ n := by
-      apply mul_le_mul hM (pow_le_pow_left₀ hl0 hl n) (by positivity) (by linarith)
-
-lemma Wb.add {M l : ℝ} {A B : PowerSeries ℚ_[p]} (hA : Wb M l A) (hB : Wb M l B) :
-    Wb M l (A + B) := by
-  intro n
-  rw [map_add]
-  exact le_trans (Padic.nonarchimedean _ _) (max_le (hA n) (hB n))
-
-lemma Wb.neg {M l : ℝ} {A : PowerSeries ℚ_[p]} (hA : Wb M l A) : Wb M l (-A) := by
-  intro n
-  rw [map_neg, norm_neg]
-  exact hA n
-
-lemma Wb.zero {M l : ℝ} (hM : 0 ≤ M) (hl : 0 ≤ l) : Wb M l (0 : PowerSeries ℚ_[p]) := by
-  intro n
-  simp only [map_zero, norm_zero]
-  positivity
-
-lemma Wb.mul {M1 M2 l : ℝ} {A B : PowerSeries ℚ_[p]} (hA : Wb M1 l A) (hB : Wb M2 l B)
-    (hl : 0 ≤ l) : Wb (M1 * M2) l (A * B) := by
-  intro n
-  have h1 := hA.nonneg
-  have h2 := hB.nonneg
+lemma mul {B B' C : ℝ} {n : ℕ} {S T : PowerSeries ℚ_[p]} (hB : 0 ≤ B) (hB' : 0 ≤ B') (hC : 0 ≤ C)
+    (hS : Bd B C n S) (hT : Bd B' C n T) : Bd (B * B') C n (S * T) := by
+  intro j hj
   rw [coeff_mul]
-  apply norm_sum_le' _ _ _ (by positivity)
-  intro x hx
-  rw [Finset.HasAntidiagonal.mem_antidiagonal] at hx
-  rw [norm_mul]
-  calc ‖coeff x.1 A‖ * ‖coeff x.2 B‖ ≤ (M1 * l ^ x.1) * (M2 * l ^ x.2) :=
-        mul_le_mul (hA _) (hB _) (norm_nonneg _) (by positivity)
-    _ = M1 * M2 * l ^ n := by rw [← hx, pow_add]; ring
+  refine IsUltrametricDist.norm_sum_le_of_forall_le_of_nonneg (by positivity) fun x hx => ?_
+  have h := mem_antidiagonal.1 hx
+  calc ‖coeff x.1 S * coeff x.2 T‖ = ‖coeff x.1 S‖ * ‖coeff x.2 T‖ := norm_mul _ _
+    _ ≤ (B * C ^ x.1) * (B' * C ^ x.2) :=
+        mul_le_mul (hS _ (by omega)) (hT _ (by omega)) (norm_nonneg _) (by positivity)
+    _ = B * B' * C ^ j := by rw [← h, pow_add]; ring
 
-lemma Wb.one {l : ℝ} (hl : 0 ≤ l) : Wb 1 l (1 : PowerSeries ℚ_[p]) := by
-  intro n
+lemma one (C : ℝ) (hC : 0 ≤ C) (n : ℕ) : Bd 1 C n (1 : PowerSeries ℚ_[p]) := by
+  intro j _
   rw [coeff_one]
   split_ifs with h
-  · subst h; simp
-  · simp only [norm_zero, one_mul]; positivity
+  · simp [h]
+  · simp [pow_nonneg hC]
 
-lemma Wb.pow {M l : ℝ} {A : PowerSeries ℚ_[p]} (hA : Wb M l A) (hl : 0 ≤ l) :
-    ∀ j : ℕ, Wb (M ^ j) l (A ^ j) := by
-  intro j
-  induction j with
-  | zero => simpa using Wb.one hl
-  | succ j ih => rw [pow_succ, pow_succ]; exact ih.mul hA hl
+lemma pow {B C : ℝ} {n : ℕ} {S : PowerSeries ℚ_[p]} (hB : 0 ≤ B) (hC : 0 ≤ C)
+    (hS : Bd B C n S) (k : ℕ) : Bd (B ^ k) C n (S ^ k) := by
+  induction k with
+  | zero => simpa using one C hC n
+  | succ k ih =>
+      rw [pow_succ, pow_succ]
+      exact mul (pow_nonneg hB k) hB hC ih hS
 
-lemma Wb.C (a : ℚ_[p]) {l : ℝ} (hl : 0 ≤ l) : Wb ‖a‖ l (PowerSeries.C a) := by
-  intro n
-  rw [coeff_C]
-  split_ifs with h
-  · subst h; simp
-  · simp only [norm_zero]; positivity
+/-- Uniformly bounded coefficients. -/
+def Bounded (S : PowerSeries ℚ_[p]) : Prop := ∃ M : ℝ, 0 ≤ M ∧ ∀ j, ‖coeff j S‖ ≤ M
 
-lemma Wb.X_pow_mul {M l : ℝ} {B : PowerSeries ℚ_[p]} (hB : Wb M l B) (hl : 1 ≤ l) (k : ℕ) :
-    Wb M l (X ^ k * B) := by
-  intro n
-  have hM := hB.nonneg
-  rw [coeff_X_pow_mul']
-  split_ifs with h
-  · calc ‖coeff (n - k) B‖ ≤ M * l ^ (n - k) := hB _
-      _ ≤ M * l ^ n := by
-        apply mul_le_mul_of_nonneg_left _ hM
-        exact pow_le_pow_right₀ hl (Nat.sub_le n k)
-  · simp only [norm_zero]; positivity
+def boundedRing : Subring (PowerSeries ℚ_[p]) where
+  carrier := {S | Bounded S}
+  one_mem' := ⟨1, zero_le_one, fun j => by simpa using one 1 zero_le_one j j le_rfl⟩
+  zero_mem' := ⟨0, le_rfl, fun j => by simp⟩
+  add_mem' := by
+    rintro S T ⟨M, hM, hS⟩ ⟨N, hN, hT⟩
+    refine ⟨M + N, add_nonneg hM hN, fun j => ?_⟩
+    rw [map_add]
+    exact (norm_add_le _ _).trans (add_le_add (hS j) (hT j))
+  neg_mem' := by
+    rintro S ⟨M, hM, hS⟩
+    exact ⟨M, hM, fun j => by simpa using hS j⟩
+  mul_mem' := by
+    rintro S T ⟨M, hM, hS⟩ ⟨N, hN, hT⟩
+    refine ⟨M * N, mul_nonneg hM hN, fun j => ?_⟩
+    have := mul (n := j) (C := 1) hM hN zero_le_one (S := S) (T := T)
+      (fun i _ => by simpa using hS i) (fun i _ => by simpa using hT i) j le_rfl
+    simpa using this
 
-lemma Wb.of_X_pow_mul {M l : ℝ} {B : PowerSeries ℚ_[p]} (k : ℕ) (hB : Wb M l (X ^ k * B))
-    (hl : 0 ≤ l) : Wb (M * l ^ k) l B := by
-  intro n
-  have := hB (n + k)
-  rw [coeff_X_pow_mul] at this
-  calc ‖coeff n B‖ ≤ M * l ^ (n + k) := this
-    _ = M * l ^ k * l ^ n := by rw [pow_add]; ring
-
-lemma Tame.add {A B : PowerSeries ℚ_[p]} (hA : Tame A) (hB : Tame B) : Tame (A + B) := by
-  obtain ⟨M1, l1, h1, k1, w1⟩ := hA
-  obtain ⟨M2, l2, h2, k2, w2⟩ := hB
-  refine ⟨max M1 M2, max l1 l2, le_trans h1 (le_max_left _ _), le_trans k1 (le_max_left _ _), ?_⟩
-  exact (w1.mono (le_max_left _ _) (le_max_left _ _) (by linarith)).add
-    (w2.mono (le_max_right _ _) (le_max_right _ _) (by linarith))
-
-lemma Tame.neg {A : PowerSeries ℚ_[p]} (hA : Tame A) : Tame (-A) := by
-  obtain ⟨M, l, h, k, w⟩ := hA
-  exact ⟨M, l, h, k, w.neg⟩
-
-lemma Tame.sub {A B : PowerSeries ℚ_[p]} (hA : Tame A) (hB : Tame B) : Tame (A - B) := by
-  rw [sub_eq_add_neg]; exact hA.add hB.neg
-
-lemma Tame.mul {A B : PowerSeries ℚ_[p]} (hA : Tame A) (hB : Tame B) : Tame (A * B) := by
-  obtain ⟨M1, l1, h1, k1, w1⟩ := hA
-  obtain ⟨M2, l2, h2, k2, w2⟩ := hB
-  refine ⟨M1 * M2, max l1 l2, by positivity, le_trans k1 (le_max_left _ _), ?_⟩
-  exact (w1.mono le_rfl (le_max_left _ _) (by linarith)).mul
-    (w2.mono le_rfl (le_max_right _ _) (by linarith)) (by positivity)
-
-lemma Tame.pow {A : PowerSeries ℚ_[p]} (hA : Tame A) (j : ℕ) : Tame (A ^ j) := by
-  obtain ⟨M, l, h, k, w⟩ := hA
-  exact ⟨M ^ j, l, by positivity, k, w.pow (by linarith) j⟩
-
-lemma Tame.zero : Tame (0 : PowerSeries ℚ_[p]) := ⟨0, 1, le_rfl, le_rfl, Wb.zero le_rfl zero_le_one⟩
-
-lemma Tame.C (a : ℚ_[p]) : Tame (PowerSeries.C a) :=
-  ⟨‖a‖, 1, norm_nonneg _, le_rfl, Wb.C a zero_le_one⟩
-
-lemma Tame.X_pow_mul {B : PowerSeries ℚ_[p]} (hB : Tame B) (k : ℕ) : Tame (X ^ k * B) := by
-  obtain ⟨M, l, h, k', w⟩ := hB
-  exact ⟨M, l, h, k', w.X_pow_mul k' k⟩
-
-lemma Tame.X_pow (k : ℕ) : Tame (X ^ k : PowerSeries ℚ_[p]) := by
-  have := (Tame.C (1 : ℚ_[p])).X_pow_mul k
-  simpa using this
-
-lemma Tame.of_X_pow_mul {B : PowerSeries ℚ_[p]} (k : ℕ) (hB : Tame (X ^ k * B)) : Tame B := by
-  obtain ⟨M, l, h, k', w⟩ := hB
-  exact ⟨M * l ^ k, l, by positivity, k', w.of_X_pow_mul k (by linarith)⟩
-
-lemma Tame.sum {ι : Type*} (s : Finset ι) (f : ι → PowerSeries ℚ_[p]) (h : ∀ i ∈ s, Tame (f i)) :
-    Tame (∑ i ∈ s, f i) := by
-  classical
-  induction s using Finset.induction_on with
-  | empty => simpa using Tame.zero
-  | insert a s ha ih =>
-    rw [Finset.sum_insert ha]
-    exact (h a (by simp)).add (ih fun i hi => h i (by simp [hi]))
-
-lemma Tame.natCast_mul {A : PowerSeries ℚ_[p]} (hA : Tame A) (n : ℕ) :
-    Tame ((n : PowerSeries ℚ_[p]) * A) := by
-  have : (n : PowerSeries ℚ_[p]) = PowerSeries.C (n : ℚ_[p]) := by simp
-  rw [this]; exact (Tame.C _).mul hA
-
-lemma Tame.coe_poly (P : Polynomial ℚ_[p]) : Tame (P : PowerSeries ℚ_[p]) := by
-  refine ⟨∑ i ∈ Finset.range (P.natDegree + 1), ‖P.coeff i‖, 1,
-    Finset.sum_nonneg (fun i _ => norm_nonneg _), le_rfl, ?_⟩
-  intro n
-  rw [Polynomial.coeff_coe, one_pow, mul_one]
-  by_cases hn : n ≤ P.natDegree
-  · exact Finset.single_le_sum (f := fun i => ‖P.coeff i‖) (fun i _ => norm_nonneg _)
-      (Finset.mem_range.mpr (by omega))
-  · rw [Polynomial.coeff_eq_zero_of_natDegree_lt (by omega), norm_zero]
-    exact Finset.sum_nonneg (fun i _ => norm_nonneg _)
-
-lemma Tame.eval (Q : Polynomial (PowerSeries ℚ_[p])) (hQ : ∀ i, Tame (Q.coeff i))
-    {x : PowerSeries ℚ_[p]} (hx : Tame x) : Tame (Q.eval x) := by
-  rw [Polynomial.eval_eq_sum_range]
-  exact Tame.sum _ _ fun i _ => (hQ i).mul (hx.pow i)
-
-lemma Tame.map (a : PowerSeries ℤ_[p]) :
-    Tame (PowerSeries.map (algebraMap ℤ_[p] ℚ_[p]) a) := by
-  refine ⟨1, 1, zero_le_one, le_rfl, fun n => ?_⟩
-  rw [coeff_map, one_pow, mul_one]
-  exact (coeff n a).norm_le_one
-
-lemma common_bound (E : ℕ → PowerSeries ℚ_[p]) :
-    ∀ N : ℕ, (∀ j ≤ N, Tame (E j)) →
-      ∃ M l : ℝ, 0 ≤ M ∧ 1 ≤ l ∧ ∀ j ≤ N, Wb M l (E j) := by
-  intro N
-  induction N with
-  | zero =>
-    intro h
-    obtain ⟨M, l, hM, hl, w⟩ := h 0 le_rfl
-    exact ⟨M, l, hM, hl, fun j hj => by
-      obtain rfl : j = 0 := by omega
-      exact w⟩
-  | succ N ih =>
-    intro h
-    obtain ⟨M1, l1, h1, k1, w1⟩ := ih (fun j hj => h j (by omega))
-    obtain ⟨M2, l2, h2, k2, w2⟩ := h (N + 1) le_rfl
-    refine ⟨max M1 M2, max l1 l2, le_trans h1 (le_max_left _ _), le_trans k1 (le_max_left _ _),
-      fun j hj => ?_⟩
-    by_cases hjN : j ≤ N
-    · exact (w1 j hjN).mono (le_max_left _ _) (le_max_left _ _) (by linarith)
-    · obtain rfl : j = N + 1 := by omega
-      exact w2.mono (le_max_right _ _) (le_max_right _ _) (by linarith)
-
-lemma coeff_eq_of_dvd {A B : PowerSeries ℚ_[p]} (n : ℕ) (h : X ^ (n + 1) ∣ A - B) :
-    coeff n A = coeff n B := by
-  have := PowerSeries.X_pow_dvd_iff.mp h n (by omega)
-  rw [map_sub, sub_eq_zero] at this
-  exact this
-
-/-- coefficient recursion bound -/
-theorem recursion_bound (c : PowerSeries ℚ_[p]) (E : ℕ → PowerSeries ℚ_[p]) (N : ℕ)
-    (G : PowerSeries ℚ_[p]) (Mc ME l0 : ℝ) (hl0 : 1 ≤ l0) (hc : Wb Mc l0 c)
-    (hE : ∀ j ≤ N, Wb ME l0 (E j))
-    (hG : G = c + X * ∑ j ∈ Finset.range (N + 1), E j * G ^ j) : Tame G := by
-  have hMc := hc.nonneg
-  set M := max 1 Mc with hMdef
-  have hM1 : 1 ≤ M := le_max_left _ _
-  have hME : 0 ≤ ME := (hE 0 (Nat.zero_le _)).nonneg
-  set l := max l0 (ME * M ^ N) with hldef
-  have hl0l : l0 ≤ l := le_max_left _ _
-  have hl1 : 1 ≤ l := le_trans hl0 hl0l
-  have hcl : ∀ n, ‖coeff n c‖ ≤ M * l ^ n := fun n =>
-    (hc.mono (le_max_right _ _) hl0l (by linarith)) n
-  have key : ∀ n, ∀ i ≤ n, ‖coeff i G‖ ≤ M * l ^ i := by
+lemma inverse (U : PowerSeries ℚ_[p]) (hU : Bounded U) (h0 : constantCoeff U ≠ 0) :
+    ∃ V : PowerSeries ℚ_[p], V * U = 1 ∧ ∃ B C : ℝ, 0 ≤ B ∧ 1 ≤ C ∧ ∀ n, Bd B C n V := by
+  obtain ⟨M, hM, hU⟩ := hU
+  refine ⟨U⁻¹, PowerSeries.inv_mul_cancel U h0, ?_⟩
+  set B := ‖(constantCoeff U)⁻¹‖ with hB
+  set C := max 1 (B * M) with hC
+  have hB0 : 0 ≤ B := norm_nonneg _
+  have hC1 : 1 ≤ C := le_max_left _ _
+  have hC0 : 0 ≤ C := zero_le_one.trans hC1
+  have key : ∀ n, ‖coeff n U⁻¹‖ ≤ B * C ^ n := by
     intro n
-    induction n with
-    | zero =>
-      intro i hi
-      obtain rfl : i = 0 := by omega
-      rw [hG, map_add, coeff_zero_eq_constantCoeff_apply (X * _), map_mul, constantCoeff_X,
-        zero_mul, add_zero]
-      exact hcl 0
-    | succ n ih =>
-      intro i hi
-      by_cases hin : i ≤ n
-      · exact ih i hin
-      obtain rfl : i = n + 1 := by omega
-      set G' : PowerSeries ℚ_[p] := (trunc (n + 1) G : PowerSeries ℚ_[p]) with hG'
-      have wG' : Wb M l G' := by
-        intro k
-        rw [hG', Polynomial.coeff_coe, coeff_trunc]
-        split_ifs with hk
-        · exact ih k (by omega)
-        · simp only [norm_zero]; positivity
-      have hdiff : X ^ (n + 1) ∣ G - G' := by
-        rw [PowerSeries.X_pow_dvd_iff]
-        intro k hk
-        rw [map_sub, hG', Polynomial.coeff_coe, coeff_trunc, if_pos hk, sub_self]
-      have hterm : ∀ j ∈ Finset.range (N + 1),
-          ‖coeff n (E j * G ^ j)‖ ≤ M * l ^ (n + 1) := by
-        intro j hj
-        rw [Finset.mem_range] at hj
-        have hcoe : coeff n (E j * G ^ j) = coeff n (E j * G' ^ j) := by
-          apply coeff_eq_of_dvd
-          rw [← mul_sub]
-          exact Dvd.dvd.mul_left (dvd_trans hdiff (sub_dvd_pow_sub_pow _ _ _)) _
-        rw [hcoe]
-        have w := ((hE j (by omega)).mono le_rfl hl0l (by linarith)).mul
-          (wG'.pow (by linarith) j) (by linarith)
-        calc ‖coeff n (E j * G' ^ j)‖ ≤ ME * M ^ j * l ^ n := w n
-          _ ≤ ME * M ^ N * l ^ n := by
-            apply mul_le_mul_of_nonneg_right _ (by positivity)
-            apply mul_le_mul_of_nonneg_left _ hME
-            exact pow_le_pow_right₀ hM1 (by omega)
-          _ ≤ l * l ^ n := by
-            apply mul_le_mul_of_nonneg_right (le_max_right _ _) (by positivity)
-          _ ≤ M * l ^ (n + 1) := by
-            rw [pow_succ]
-            have : 0 ≤ l ^ n * l := by positivity
-            calc l * l ^ n = 1 * (l ^ n * l) := by ring
-              _ ≤ M * (l ^ n * l) := mul_le_mul_of_nonneg_right hM1 this
-      rw [hG, map_add, coeff_succ_X_mul, map_sum]
-      exact le_trans (Padic.nonarchimedean _ _)
-        (max_le (hcl _) (norm_sum_le' _ _ _ (by positivity) hterm))
-  exact ⟨M, l, by linarith, hl1, fun n => key n n le_rfl⟩
+    induction n using Nat.strong_induction_on with
+    | _ n ih =>
+      rw [PowerSeries.coeff_inv]
+      split_ifs with hn
+      · subst hn; simp [hB]
+      · rw [norm_mul, norm_neg, ← hB]
+        refine mul_le_mul_of_nonneg_left ?_ hB0
+        refine IsUltrametricDist.norm_sum_le_of_forall_le_of_nonneg (pow_nonneg hC0 n)
+          fun x hx => ?_
+        have h := mem_antidiagonal.1 hx
+        split_ifs with hlt
+        · rw [norm_mul]
+          have e : x.2 + 1 ≤ n := by omega
+          calc ‖coeff x.1 U‖ * ‖coeff x.2 U⁻¹‖ ≤ M * (B * C ^ x.2) :=
+                mul_le_mul (hU _) (ih _ hlt) (norm_nonneg _) hM
+            _ = (B * M) * C ^ x.2 := by ring
+            _ ≤ C * C ^ x.2 := mul_le_mul_of_nonneg_right (le_max_right _ _) (pow_nonneg hC0 _)
+            _ = C ^ (x.2 + 1) := by rw [pow_succ]; ring
+            _ ≤ C ^ n := pow_le_pow_right₀ hC1 e
+        · simp [pow_nonneg hC0]
+  exact ⟨B, C, hB0, hC1, fun n j _ => key j⟩
 
-
-theorem recursion_tame (c : PowerSeries ℚ_[p]) (E : ℕ → PowerSeries ℚ_[p]) (N : ℕ)
-    (G : PowerSeries ℚ_[p]) (hc : Tame c) (hE : ∀ j ≤ N, Tame (E j))
-    (hG : G = c + X * ∑ j ∈ Finset.range (N + 1), E j * G ^ j) : Tame G := by
-  obtain ⟨Mc, lc, hMc, hlc, wc⟩ := hc
-  obtain ⟨ME, lE, hME, hlE, wE⟩ := common_bound E N hE
-  exact recursion_bound c E N G Mc ME (max lc lE) (le_trans hlc (le_max_left _ _))
-    (wc.mono le_rfl (le_max_left _ _) (by linarith))
-    (fun j hj => (wE j hj).mono le_rfl (le_max_right _ _) (by linarith)) hG
-
-lemma Tame.inv (u : PowerSeries ℚ_[p]) (hu : Tame u) (h0 : constantCoeff u ≠ 0) :
-    Tame u⁻¹ := by
-  set a := constantCoeff u with ha
-  obtain ⟨w, hw⟩ : X ∣ u - PowerSeries.C a := by
-    rw [PowerSeries.X_dvd_iff]; simp [a]
-  have hwT : Tame w := Tame.of_X_pow_mul 1 (by rw [pow_one, ← hw]; exact hu.sub (Tame.C a))
-  have hV : u⁻¹ * u = 1 := PowerSeries.inv_mul_cancel u h0
-  have hCa : PowerSeries.C a⁻¹ * PowerSeries.C a = (1 : PowerSeries ℚ_[p]) := by
-    rw [← map_mul, inv_mul_cancel₀ h0, map_one]
-  have hu' : u = PowerSeries.C a + X * w := by rw [← hw]; ring
-  apply recursion_tame (PowerSeries.C a⁻¹)
-    (fun j => if j = 1 then -(PowerSeries.C a⁻¹ * w) else 0) 1 _ (Tame.C _)
-  · intro j _
-    split_ifs
-    · exact ((Tame.C _).mul hwT).neg
-    · exact Tame.zero
-  · have hV2 : u⁻¹ * (PowerSeries.C a + X * w) = 1 := by rw [← hu']; exact hV
-    rw [Finset.sum_range_succ, Finset.sum_range_one]
-    simp only [if_neg zero_ne_one, ↓reduceIte, zero_mul, zero_add, pow_one]
-    linear_combination (PowerSeries.C a⁻¹) * hV2 - u⁻¹ * hCa
-
-theorem tame_of_integral (F : PowerSeries ℚ_[p])
-    (hF : (PowerSeries.map (algebraMap ℤ_[p] ℚ_[p])).IsIntegralElem F) : Tame F := by
-  classical
-  obtain ⟨P, hPm, hP⟩ := hF
-  have hex : ∃ d, ∃ Q : Polynomial (PowerSeries ℚ_[p]), Q ≠ 0 ∧ Q.natDegree = d ∧
-      Q.eval F = 0 ∧ ∀ i, Tame (Q.coeff i) := by
-    refine ⟨_, P.map (PowerSeries.map (algebraMap ℤ_[p] ℚ_[p])), (hPm.map _).ne_zero, rfl, ?_, ?_⟩
-    · rw [Polynomial.eval_map]; exact hP
-    · intro i; rw [Polynomial.coeff_map]; exact Tame.map _
-  obtain ⟨Q, hQ0, hQd, hQF, hQt⟩ := Nat.find_spec hex
-  have hdt : ∀ i, Tame (Q.derivative.coeff i) := by
-    intro i
-    rw [Polynomial.coeff_derivative]
-    have := (hQt (i + 1)).natCast_mul (i + 1)
-    convert this using 1
-    push_cast; ring
-  have hdeg : Q.natDegree ≠ 0 := by
-    intro h0
-    have hQC := Polynomial.eq_C_of_natDegree_eq_zero h0
-    rw [hQC, Polynomial.eval_C] at hQF
-    apply hQ0
-    rw [hQC, hQF, map_zero]
-  have hD : Q.derivative.eval F ≠ 0 := by
-    intro hz
-    have hlt := Polynomial.natDegree_derivative_lt hdeg
-    have hne : Q.derivative ≠ 0 := by
-      intro h
-      have h2 := congrArg (fun R => R.coeff (Q.natDegree - 1)) h
-      simp only [Polynomial.coeff_derivative, Polynomial.coeff_zero] at h2
-      rw [Nat.sub_add_cancel (Nat.pos_of_ne_zero hdeg)] at h2
-      rcases mul_eq_zero.mp h2 with h3 | h3
-      · exact hQ0 (Polynomial.leadingCoeff_eq_zero.mp h3)
-      · have h4 := congrArg (constantCoeff (R := ℚ_[p])) h3
-        rw [map_add, map_natCast, map_one, map_zero] at h4
-        norm_cast at h4
-    exact Nat.find_min hex (hQd ▸ hlt) ⟨_, hne, rfl, hz, hdt⟩
-  set D := Q.derivative.eval F with hDdef
-  have hexm : ∃ n, coeff n D ≠ 0 := by
-    by_contra h
-    push Not at h
-    apply hD
+lemma growth (F : PowerSeries ℚ_[p]) (Q : Polynomial (PowerSeries ℚ_[p]))
+    (hQ : ∀ i, Bounded (Q.coeff i)) (h0 : Q.eval F = 0) (h1 : Q.derivative.eval F ≠ 0) :
+    ∃ B C : ℝ, 0 ≤ B ∧ 1 ≤ C ∧ ∀ n, ‖coeff n F‖ ≤ B * C ^ n := by
+  set G := Q.derivative.eval F with hG
+  obtain ⟨m, hm, hlow⟩ : ∃ m, coeff m G ≠ 0 ∧ ∀ i < m, coeff i G = 0 := by
+    classical
+    have : ∃ i, coeff i G ≠ 0 := by
+      by_contra h
+      push Not at h
+      exact h1 (PowerSeries.ext fun i => by simpa using h i)
+    exact ⟨Nat.find this, Nat.find_spec this, fun i hi => not_not.1 (Nat.find_min this hi)⟩
+  set N := m + 1 with hN
+  set FN : PowerSeries ℚ_[p] := ∑ i ∈ range N, monomial i (coeff i F) with hFN
+  set H : PowerSeries ℚ_[p] := PowerSeries.mk fun i => coeff (i + N) F with hH
+  have split : F = FN + X ^ N * H := by
     ext n
-    simp [h n]
-  set m := Nat.find hexm with hmdef
-  have hm : coeff m D ≠ 0 := Nat.find_spec hexm
-  have hlt : ∀ i < m, coeff i D = 0 := fun i hi => by
-    have := Nat.find_min hexm hi
-    push Not at this
-    exact this
-  set F0 : PowerSeries ℚ_[p] := (trunc (m + 1) F : PowerSeries ℚ_[p]) with hF0
-  have hF0t : Tame F0 := Tame.coe_poly _
-  obtain ⟨G, hG⟩ : X ^ (m + 1) ∣ F - F0 := by
-    rw [PowerSeries.X_pow_dvd_iff]
-    intro k hk
-    rw [map_sub, hF0, Polynomial.coeff_coe, coeff_trunc, if_pos hk, sub_self]
-  set D1 := Q.derivative.eval F0 with hD1def
-  have hD1t : Tame D1 := Tame.eval _ hdt hF0t
-  have hDD1 : X ^ (m + 1) ∣ D - D1 := by
-    have := Polynomial.sub_dvd_eval_sub F F0 Q.derivative
-    rw [hG] at this
-    exact dvd_trans (dvd_mul_right _ _) this
-  have hcoD1 : ∀ i ≤ m, coeff i D1 = coeff i D := fun i hi =>
-    (coeff_eq_of_dvd i (dvd_trans (pow_dvd_pow X (by omega)) hDD1)).symm
-  obtain ⟨u0, hu0⟩ : X ^ m ∣ D1 := by
-    rw [PowerSeries.X_pow_dvd_iff]
-    intro i hi
-    rw [hcoD1 i hi.le]
-    exact hlt i hi
-  have hu0c : constantCoeff u0 ≠ 0 := by
-    rw [← coeff_zero_eq_constantCoeff_apply]
-    have h1 : coeff (0 + m) (X ^ m * u0) = coeff 0 u0 := coeff_X_pow_mul _ _ _
-    rw [← hu0, zero_add, hcoD1 m le_rfl] at h1
-    rw [← h1]
-    exact hm
-  have hu0t : Tame u0 := Tame.of_X_pow_mul m (hu0 ▸ hD1t)
-  set T := Polynomial.taylor F0 Q with hTdef
-  have hTt : ∀ j, Tame (T.coeff j) := by
-    intro j
-    rw [hTdef, Polynomial.taylor_coeff]
-    apply Tame.eval _ _ hF0t
-    intro i
+    rw [map_add, hFN, map_sum, coeff_X_pow_mul']
+    simp only [coeff_monomial, sum_ite_eq, mem_range, hH, coeff_mk]
+    by_cases h : n < N
+    · rw [if_pos h, if_neg (by omega), add_zero]
+    · rw [if_neg h, if_pos (by omega), zero_add, Nat.sub_add_cancel (by omega)]
+  -- the Taylor coefficients at the truncation are bounded
+  have FNb : FN ∈ boundedRing (p := p) := by
+    refine sum_mem fun i _ => ⟨‖coeff i F‖, norm_nonneg _, fun j => ?_⟩
+    rw [coeff_monomial]
+    split_ifs
+    · exact le_rfl
+    · simp
+  set T := Polynomial.taylor FN Q with hT
+  have Tb : ∀ k, Bounded (T.coeff k) := by
+    intro k
+    change T.coeff k ∈ boundedRing (p := p)
+    rw [hT, Polynomial.taylor_coeff, Polynomial.eval_eq_sum]
+    refine sum_mem fun i _ => mul_mem ?_ (pow_mem FNb i)
     rw [Polynomial.hasseDeriv_coeff]
-    exact (hQt _).natCast_mul _
-  have hTdeg : T.natDegree = Q.natDegree := Polynomial.natDegree_taylor _ _
-  obtain ⟨N', hN'⟩ : ∃ N', Q.natDegree = N' + 1 := ⟨Q.natDegree - 1, by omega⟩
-  have hF' : F = X ^ (m + 1) * G + F0 := by rw [← hG]; ring
-  have hzero : T.eval (X ^ (m + 1) * G) = 0 := by
-    rw [hTdef, Polynomial.taylor_eval, ← hF']
-    exact hQF
-  rw [Polynomial.eval_eq_sum_range, hTdeg, hN', Finset.sum_range_succ',
-    Finset.sum_range_succ'] at hzero
-  have hT1 : T.coeff 1 = X ^ m * u0 := by rw [hTdef, Polynomial.taylor_coeff_one, ← hu0]
-  set S := ∑ j ∈ Finset.range N', T.coeff (j + 2) * X ^ ((m + 1) * j) * G ^ (j + 2) with hS
-  have hsum : ∑ j ∈ Finset.range N', T.coeff (j + 1 + 1) * (X ^ (m + 1) * G) ^ (j + 1 + 1) =
-      X ^ (2 * m + 1) * X * S := by
-    rw [hS, Finset.mul_sum]
-    apply Finset.sum_congr rfl
-    intro j _
-    rw [mul_pow, ← pow_mul, show (m + 1) * (j + 1 + 1) = (2 * m + 1) + 1 + (m + 1) * j by ring,
-      pow_add, pow_add, pow_one]
+    exact mul_mem (natCast_mem _ _) (hQ _)
+  set d := T.natDegree + 2 with hd
+  obtain ⟨Mt, hMt, hTM⟩ : ∃ Mt : ℝ, 0 ≤ Mt ∧ ∀ k < d, ∀ j, ‖coeff j (T.coeff k)‖ ≤ Mt := by
+    choose f hf0 hf using Tb
+    refine ⟨∑ k ∈ range d, f k, sum_nonneg fun k _ => hf0 k, fun k hk j => (hf k j).trans ?_⟩
+    exact single_le_sum (fun i _ => hf0 i) (mem_range.2 hk)
+  -- the expanded relation
+  have rel : ∑ k ∈ range d, T.coeff k * (X ^ N * H) ^ k = 0 := by
+    rw [← Polynomial.eval_eq_sum_range' (by omega : T.natDegree < d), hT, Polynomial.taylor_eval,
+      add_comm, ← split, h0]
+  set R : PowerSeries ℚ_[p] :=
+    ∑ k ∈ range T.natDegree.succ, T.coeff (k + 2) * X ^ (N * k) * H ^ (k + 2) with hR
+  have rel' : T.coeff 0 + T.coeff 1 * (X ^ N * H) + X ^ (N + m) * (X * R) = 0 := by
+    rw [← rel, hd, sum_range_succ', sum_range_succ']
+    have : ∑ k ∈ range T.natDegree, T.coeff (k + 1 + 1) * (X ^ N * H) ^ (k + 1 + 1)
+        = X ^ (N + m) * (X * ∑ k ∈ range T.natDegree,
+            T.coeff (k + 2) * X ^ (N * k) * H ^ (k + 2)) := by
+      rw [mul_sum, mul_sum]
+      refine sum_congr rfl fun k _ => ?_
+      have e : (X ^ N : PowerSeries ℚ_[p]) ^ (k + 2) = X ^ (N + m) * X * X ^ (N * k) := by
+        rw [← pow_mul, ← pow_succ, ← pow_add]
+        congr 1
+        rw [hN]; ring
+      rw [mul_pow, e]; ring
+    rw [this]
+    have top : T.coeff (T.natDegree + 2) = 0 :=
+      Polynomial.coeff_eq_zero_of_natDegree_lt (by omega)
+    rw [hR, sum_range_succ, top]
     ring
-  rw [hsum, zero_add, hT1] at hzero
-  set b := -(u0 * G + X * S) with hb
-  have hT0 : T.coeff 0 = X ^ (2 * m + 1) * b := by
-    rw [hb]
-    have e : X ^ (2 * m + 1) = (X ^ m * X ^ (m + 1) : PowerSeries ℚ_[p]) := by
-      rw [← pow_add]; congr 1; ring
-    rw [e]
-    linear_combination hzero
-  have hbt : Tame b := Tame.of_X_pow_mul (2 * m + 1) (hT0 ▸ hTt 0)
-  have hV : u0⁻¹ * u0 = 1 := PowerSeries.inv_mul_cancel u0 hu0c
-  have hVt : Tame u0⁻¹ := Tame.inv u0 hu0t hu0c
-  have hGt : Tame G := by
-    apply recursion_tame (-(u0⁻¹ * b))
-      (fun j => if 2 ≤ j then -(u0⁻¹ * T.coeff j * X ^ ((m + 1) * (j - 2))) else 0) (N' + 1) G
-      (hVt.mul hbt).neg
-    · intro j _
-      split_ifs
-      · exact ((hVt.mul (hTt j)).mul (Tame.X_pow _)).neg
-      · exact Tame.zero
-    · rw [Finset.sum_range_succ', Finset.sum_range_succ']
-      simp only [le_add_iff_nonneg_left, zero_le, if_true, Nat.add_sub_cancel,
-        show ¬ (2 ≤ 0 + 1) by omega, show ¬ (2 ≤ 0) by omega, if_false, zero_mul, add_zero]
-      have hsum2 : ∑ j ∈ Finset.range N',
-          -(u0⁻¹ * T.coeff (j + 1 + 1) * X ^ ((m + 1) * (j + 1 + 1 - 2))) *
-          G ^ (j + 1 + 1) = -(u0⁻¹ * S) := by
-        rw [hS, Finset.mul_sum, ← Finset.sum_neg_distrib]
-        apply Finset.sum_congr rfl
-        intro j _
-        rw [show j + 1 + 1 - 2 = j by omega]
-        ring
-      rw [hsum2]
-      linear_combination (-1 : PowerSeries ℚ_[p]) * G * hV + u0⁻¹ * hb
-  rw [hF']
-  exact (hGt.X_pow_mul _).add hF0t
+  -- the linear coefficient has order exactly `m`
+  have t1 : (X : PowerSeries ℚ_[p]) ^ N ∣ T.coeff 1 - G := by
+    rw [hT, Polynomial.taylor_coeff_one, hG]
+    refine dvd_trans ?_ (Polynomial.sub_dvd_eval_sub FN F Q.derivative)
+    have : FN - F = -(X ^ N * H) := by
+      conv_lhs => arg 2; rw [split]
+      ring
+    rw [this]
+    exact (dvd_mul_right _ _).neg_right
+  have c1 : ∀ i < N, coeff i (T.coeff 1) = coeff i G := by
+    intro i hi
+    have := X_pow_dvd_iff.1 t1 i hi
+    rwa [map_sub, sub_eq_zero] at this
+  obtain ⟨U, hU⟩ : (X : PowerSeries ℚ_[p]) ^ m ∣ T.coeff 1 :=
+    X_pow_dvd_iff.2 fun i hi => by rw [c1 i (by omega), hlow i hi]
+  have coeffU : ∀ j, coeff j U = coeff (j + m) (T.coeff 1) := by
+    intro j; rw [hU, coeff_X_pow_mul]
+  have U0 : constantCoeff U ≠ 0 := by
+    rw [← coeff_zero_eq_constantCoeff_apply, coeffU, zero_add, c1 m (by omega)]
+    exact hm
+  have Ub : Bounded U := ⟨Mt, hMt, fun j => by rw [coeffU]; exact hTM 1 (by omega) _⟩
+  obtain ⟨s, hs⟩ : (X : PowerSeries ℚ_[p]) ^ (N + m) ∣ T.coeff 0 := by
+    have : T.coeff 0 = X ^ (N + m) * (-(U * H) - X * R) := by
+      have := eq_neg_of_add_eq_zero_left (show T.coeff 0 +
+        (T.coeff 1 * (X ^ N * H) + X ^ (N + m) * (X * R)) = 0 by rw [← add_assoc]; exact rel')
+      rw [this, hU, pow_add]; ring
+    exact ⟨_, this⟩
+  have sb : ∀ j, ‖coeff j s‖ ≤ Mt := by
+    intro j
+    have : coeff j s = coeff (j + (N + m)) (T.coeff 0) := by rw [hs, coeff_X_pow_mul]
+    rw [this]; exact hTM 0 (by omega) _
+  have main : U * H = -s - X * R := by
+    have : (X : PowerSeries ℚ_[p]) ^ (N + m) * (s + U * H + X * R) = 0 := by
+      rw [← rel', hs, hU, pow_add]; ring
+    have := (mul_eq_zero.1 this).resolve_left (pow_ne_zero _ X_ne_zero)
+    linear_combination this
+  obtain ⟨V, hV, Bv, Cv, hBv, hCv, Vb⟩ := inverse U Ub U0
+  have solve : H = -(V * s) - X * (V * R) := by
+    calc H = V * U * H := by rw [hV, one_mul]
+      _ = V * (-s - X * R) := by rw [mul_assoc, main]
+      _ = _ := by ring
+  set B := max 1 (Bv * Mt) with hB
+  set C := max Cv (Bv * Mt * B ^ d) with hC
+  have hB1 : 1 ≤ B := le_max_left _ _
+  have hB0 : 0 ≤ B := zero_le_one.trans hB1
+  have hC1 : 1 ≤ C := hCv.trans (le_max_left _ _)
+  have hC0 : 0 ≤ C := zero_le_one.trans hC1
+  have Vb' : ∀ n, Bd Bv C n V := fun n j hj =>
+    (Vb n j hj).trans (mul_le_mul_of_nonneg_left
+      (pow_le_pow_left₀ (zero_le_one.trans hCv) (le_max_left _ _) _) hBv)
+  have flat : ∀ (S : PowerSeries ℚ_[p]) (M : ℝ), 0 ≤ M → (∀ j, ‖coeff j S‖ ≤ M) →
+      ∀ n, Bd M C n S := fun S M hM h n j _ =>
+    (h j).trans (le_mul_of_one_le_right hM (one_le_pow₀ hC1))
+  have Hb : ∀ n, ‖coeff n H‖ ≤ B * C ^ n := by
+    intro n
+    induction n using Nat.strong_induction_on with
+    | _ n ih =>
+      have first : ‖coeff n (V * s)‖ ≤ B * C ^ n := by
+        refine (mul hBv hMt hC0 (Vb' n) (flat s Mt hMt sb n) n le_rfl).trans ?_
+        exact mul_le_mul_of_nonneg_right (le_max_right _ _) (pow_nonneg hC0 _)
+      have second : ‖coeff n (X * (V * R))‖ ≤ B * C ^ n := by
+        cases n with
+        | zero => simpa using mul_nonneg hB0 (pow_nonneg hC0 0)
+        | succ n =>
+          rw [coeff_succ_X_mul, hR, mul_sum, map_sum]
+          refine IsUltrametricDist.norm_sum_le_of_forall_le_of_nonneg
+            (mul_nonneg hB0 (pow_nonneg hC0 _)) fun k hk => ?_
+          by_cases hk' : k + 2 < d
+          swap
+          · have : T.coeff (k + 2) = 0 :=
+              Polynomial.coeff_eq_zero_of_natDegree_lt (by omega)
+            simpa [this] using mul_nonneg hB0 (pow_nonneg hC0 (n + 1))
+          have Hn : Bd B C n H := fun j hj => ih j (by omega)
+          have xb : Bd 1 C n ((X : PowerSeries ℚ_[p]) ^ (N * k)) :=
+            flat _ 1 zero_le_one (fun j => by
+              rw [coeff_X_pow]; split_ifs <;> simp) n
+          have t := mul hBv (mul_nonneg (mul_nonneg hMt zero_le_one) (pow_nonneg hB0 (k + 2))) hC0
+            (Vb' n) (mul (mul_nonneg hMt zero_le_one) (pow_nonneg hB0 _) hC0
+              (mul hMt zero_le_one hC0 (flat _ Mt hMt (hTM _ hk') n) xb)
+              (pow hB0 hC0 Hn (k + 2))) n le_rfl
+          refine t.trans ?_
+          have e : Bv * (Mt * 1 * B ^ (k + 2)) ≤ B * C := by
+            calc Bv * (Mt * 1 * B ^ (k + 2)) = Bv * Mt * B ^ (k + 2) := by ring
+              _ ≤ Bv * Mt * B ^ d :=
+                  mul_le_mul_of_nonneg_left (pow_le_pow_right₀ hB1 hk'.le) (mul_nonneg hBv hMt)
+              _ ≤ C := le_max_right _ _
+              _ ≤ B * C := le_mul_of_one_le_left hC0 hB1
+          calc Bv * (Mt * 1 * B ^ (k + 2)) * C ^ n ≤ B * C * C ^ n :=
+                mul_le_mul_of_nonneg_right e (pow_nonneg hC0 _)
+            _ = B * C ^ (n + 1) := by rw [pow_succ]; ring
+      have : coeff n H = -(coeff n (V * s)) + -(coeff n (X * (V * R))) := by
+        conv_lhs => rw [solve]
+        rw [map_sub, map_neg, sub_eq_add_neg]
+      rw [this]
+      refine (IsUltrametricDist.norm_add_le_max _ _).trans (max_le ?_ ?_)
+      · rwa [norm_neg]
+      · rwa [norm_neg]
+  set B' := B + ∑ i ∈ range N, ‖coeff i F‖ with hB'
+  have s0 : 0 ≤ ∑ i ∈ range N, ‖coeff i F‖ := sum_nonneg fun _ _ => norm_nonneg _
+  refine ⟨B', C, add_nonneg hB0 s0, hC1, fun n => ?_⟩
+  by_cases h : n < N
+  · have : ‖coeff n F‖ ≤ B' :=
+      (single_le_sum (f := fun i => ‖coeff i F‖) (fun _ _ => norm_nonneg _)
+        (mem_range.2 h)).trans (le_add_of_nonneg_left hB0)
+    exact this.trans (le_mul_of_one_le_right (add_nonneg hB0 s0) (one_le_pow₀ hC1))
+  · have := Hb (n - N)
+    rw [hH, coeff_mk, Nat.sub_add_cancel (by omega)] at this
+    refine this.trans (mul_le_mul (le_add_of_nonneg_right s0)
+      (pow_le_pow_right₀ hC1 (Nat.sub_le _ _)) (pow_nonneg hC0 _) (add_nonneg hB0 s0))
 
-end OMA.P301487
+end Mo301487
 
 theorem OMA.solution : type_of% @OMA.S_mo_301487.main := by
   intro p _ F hF
-  obtain ⟨M, l, hM, hl, w⟩ := OMA.P301487.tame_of_integral F hF
-  have hp1 : (1 : ℝ) < p := by exact_mod_cast (Fact.out : p.Prime).one_lt
-  obtain ⟨r, hr⟩ := pow_unbounded_of_one_lt l hp1
-  refine ⟨r, M, ?_⟩
-  rintro _ ⟨n, rfl⟩
-  dsimp only
-  have hp0 : (0 : ℝ) < p := by linarith
-  rw [zpow_neg, show ((r : ℤ) * n) = ((r * n : ℕ) : ℤ) by push_cast; ring, zpow_natCast,
-    inv_mul_le_iff₀ (by positivity)]
-  calc ‖PowerSeries.coeff n F‖ ≤ M * l ^ n := w n
-    _ ≤ M * ((p : ℝ) ^ r) ^ n :=
-        mul_le_mul_of_nonneg_left (pow_le_pow_left₀ (by linarith) hr.le n) hM
-    _ = (p : ℝ) ^ (r * n) * M := by rw [← pow_mul]; ring
+  classical
+  set ι := PowerSeries.map (algebraMap ℤ_[p] ℚ_[p]) with hι
+  obtain ⟨P, hP, hP0⟩ := hF
+  have ex : ∃ n, ∃ Q : Polynomial (PowerSeries ℤ_[p]), Q ≠ 0 ∧ Q.eval₂ ι F = 0 ∧ Q.natDegree = n :=
+    ⟨_, P, hP.ne_zero, hP0, rfl⟩
+  obtain ⟨Q, hQ0, hQF, hQn⟩ := Nat.find_spec ex
+  have inj : Function.Injective ι :=
+    PowerSeries.map_injective _ (FaithfulSMul.algebraMap_injective ℤ_[p] ℚ_[p])
+  have deg : Q.natDegree ≠ 0 := by
+    intro h
+    obtain ⟨c, rfl⟩ := Polynomial.natDegree_eq_zero.1 h
+    rw [Polynomial.eval₂_C, ← map_zero ι] at hQF
+    exact hQ0 (by rw [inj hQF, map_zero])
+  have der : Q.derivative.eval₂ ι F ≠ 0 := by
+    intro h
+    have d0 : Q.derivative ≠ 0 := by
+      intro e
+      have c := congrArg (fun q => Polynomial.coeff q (Q.natDegree - 1)) e
+      simp only [Polynomial.coeff_derivative, Polynomial.coeff_zero] at c
+      rw [Nat.sub_add_cancel (Nat.one_le_iff_ne_zero.2 deg), ← Nat.cast_add_one,
+        Nat.sub_add_cancel (Nat.one_le_iff_ne_zero.2 deg)] at c
+      rcases mul_eq_zero.1 c with h' | h'
+      · exact (Polynomial.leadingCoeff_ne_zero.2 hQ0) h'
+      · have := congrArg (PowerSeries.constantCoeff (R := ℤ_[p])) h'
+        rw [map_natCast, map_zero] at this
+        exact deg (Nat.cast_eq_zero.1 this)
+    exact Nat.find_min ex (hQn ▸ Polynomial.natDegree_derivative_lt deg) ⟨_, d0, h, rfl⟩
+  have bd : ∀ i, Mo301487.Bounded ((Q.map ι).coeff i) := by
+    intro i
+    refine ⟨1, zero_le_one, fun j => ?_⟩
+    rw [Polynomial.coeff_map, hι, PowerSeries.coeff_map]
+    exact PadicInt.norm_le_one _
+  obtain ⟨B, C, hB, hC, h⟩ := Mo301487.growth F (Q.map ι) bd
+    (by rw [Polynomial.eval_map]; exact hQF)
+    (by rw [Polynomial.derivative_map, Polynomial.eval_map]; exact der)
+  have p1 : (1:ℝ) < p := by exact_mod_cast (Fact.out : p.Prime).one_lt
+  obtain ⟨r, hr⟩ := pow_unbounded_of_one_lt C p1
+  refine ⟨r, B, ?_⟩
+  rintro x ⟨n, rfl⟩
+  have pos : (0:ℝ) < (p:ℝ) ^ (r * n) := pow_pos (zero_lt_one.trans p1) _
+  have e : (p : ℝ) ^ (-((r : ℤ) * n)) = ((p:ℝ) ^ (r * n))⁻¹ := by
+    rw [zpow_neg]; norm_cast
+  change (p : ℝ) ^ (-((r : ℤ) * n)) * ‖coeff n F‖ ≤ B
+  rw [e, inv_mul_le_iff₀ pos]
+  refine (h n).trans ?_
+  rw [mul_comm, pow_mul]
+  exact mul_le_mul_of_nonneg_right (pow_le_pow_left₀ (zero_le_one.trans hC) hr.le n) hB

@@ -21,11 +21,11 @@ theorem OMA.solution : type_of% @Erdos954.erdos_954.variants.lower := by
   refine ⟨by omega, hj.1, ?_⟩
   rcases j with _ | _ | k
   · omega
-  · rw [rosen_one]; omega
+  · exact hj.2
   rw [← st (k + 1) (k + 2) (by omega)]
   simp only [rosenAux, if_pos]
   apply Nat.sInf_le
   refine lt_of_le_of_lt (card_le_card fun p hp => ?_) hx
   simp at hp ⊢
-  rw [st k _ (by omega), st k _ (by omega)] at hp
-  omega
+  grind
+

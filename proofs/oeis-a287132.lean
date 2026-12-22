@@ -509,40 +509,23 @@ lemma even_q (n : ℕ) (h5 : 5 < n) (he : Even n) : (a n : ℚ) = 3 * 2 ^ (n - 1
 lemma odd_q (n : ℕ) (h5 : 5 < n) (ho : Odd n) : (a n : ℚ) = 2 ^ (n - 1) - 1 :=
   odd_formula n (by omega) (Nat.odd_iff.mp ho)
 
-private lemma v0 : (a 0 : ℚ) = 1 := by exact_mod_cast (show a 0 = 1 by decide +kernel)
-private lemma v1 : (a 1 : ℚ) = 1 := by exact_mod_cast (show a 1 = 1 by decide +kernel)
-private lemma v2 : (a 2 : ℚ) = 0 := by exact_mod_cast (show a 2 = 0 by decide +kernel)
-private lemma v3 : (a 3 : ℚ) = 7 := by exact_mod_cast (show a 3 = 7 by decide +kernel)
-private lemma v4 : (a 4 : ℚ) = 24 := by exact_mod_cast (show a 4 = 24 by decide +kernel)
-private lemma v5 : (a 5 : ℚ) = 31 := by exact_mod_cast (show a 5 = 31 by decide +kernel)
-private lemma v6 : (a 6 : ℚ) = 96 := by exact_mod_cast (show a 6 = 96 by have h := even_formula 6 (by norm_num) (by norm_num); norm_num at h; exact_mod_cast h)
-private lemma v7 : (a 7 : ℚ) = 63 := by exact_mod_cast (show a 7 = 63 by have h := odd_formula 7 (by norm_num) (by norm_num); norm_num at h; exact_mod_cast h)
-private lemma v8 : (a 8 : ℚ) = 384 := by exact_mod_cast (show a 8 = 384 by have h := even_formula 8 (by norm_num) (by norm_num); norm_num at h; exact_mod_cast h)
-private lemma v9 : (a 9 : ℚ) = 255 := by exact_mod_cast (show a 9 = 255 by have h := odd_formula 9 (by norm_num) (by norm_num); norm_num at h; exact_mod_cast h)
 
-private lemma recD (m : ℕ) : (1 : ℚ) * (a (m + 10) : ℚ) + (-5 : ℚ) * (a (m + 8) : ℚ) + (4 : ℚ) * (a (m + 6) : ℚ) = 0 := by
+private lemma hr (m : ℕ) : (a (m + 10) : ℚ) = 5 * a (m + 8) - 4 * a (m + 6) := by
   have h := rec4 (m + 10) (by omega)
-  rw [show m + 10 - 2 = m + 8 by omega, show m + 10 - 4 = m + 6 by omega] at h
+  simp only [Nat.reduceSubDiff] at h
   linarith
 
+set_option maxRecDepth 8192 in
 set_option maxHeartbeats 0 in
 private lemma generating_function : PowerSeries.mk (fun n => (a n : ℚ)) * ((1 - X) * (1 + X) * (1 - 2 * X) * (1 + 2 * X) : PowerSeries ℚ) = 1 + X - 5 * X ^ 2 + 2 * X ^ 3 + 28 * X ^ 4 - 24 * X ^ 6 - 64 * X ^ 7 + 64 * X ^ 9 := by
-  have el : ∀ S : PowerSeries ℚ, S * ((1 - X) * (1 + X) * (1 - 2 * X) * (1 + 2 * X) : PowerSeries ℚ) = PowerSeries.C (1 : ℚ) * (S * X ^ 0) + PowerSeries.C (-5 : ℚ) * (S * X ^ 2) + PowerSeries.C (4 : ℚ) * (S * X ^ 4) := by
-    intro S
-    simp only [map_neg, map_one, map_ofNat]
-    ring
-  have er : (1 + X - 5 * X ^ 2 + 2 * X ^ 3 + 28 * X ^ 4 - 24 * X ^ 6 - 64 * X ^ 7 + 64 * X ^ 9 : PowerSeries ℚ) = (X ^ 0 : PowerSeries ℚ) * PowerSeries.C (1 : ℚ) + (X ^ 1 : PowerSeries ℚ) * PowerSeries.C (1 : ℚ) + (X ^ 2 : PowerSeries ℚ) * PowerSeries.C (-5 : ℚ) + (X ^ 3 : PowerSeries ℚ) * PowerSeries.C (2 : ℚ) + (X ^ 4 : PowerSeries ℚ) * PowerSeries.C (28 : ℚ) + (X ^ 6 : PowerSeries ℚ) * PowerSeries.C (-24 : ℚ) + (X ^ 7 : PowerSeries ℚ) * PowerSeries.C (-64 : ℚ) + (X ^ 9 : PowerSeries ℚ) * PowerSeries.C (64 : ℚ) := by
-    simp only [map_neg, map_one, map_ofNat]
-    ring
-  rw [el, er]
-  ext n
-  simp only [map_add, PowerSeries.coeff_C_mul, PowerSeries.coeff_mul_C, PowerSeries.coeff_mul_X_pow', PowerSeries.coeff_X_pow, PowerSeries.coeff_mk]
-  rcases Nat.lt_or_ge n 10 with h | h
-  · interval_cases n <;> norm_num [v0, v1, v2, v3, v4, v5, v6, v7, v8, v9]
-  · obtain ⟨m, rfl⟩ : ∃ m, n = m + 10 := ⟨n - 10, by omega⟩
-    have hr := recD m
-    simp
-    linarith
+  have e : ∀ (c : ℕ) [c.AtLeastTwo] k (p : PowerSeries ℚ), PowerSeries.coeff k (OfNat.ofNat c * p) = OfNat.ofNat c * PowerSeries.coeff k p :=
+    fun c _ k p => by rw [← map_ofNat PowerSeries.C, PowerSeries.coeff_C_mul]
+  obtain ⟨h0, h1, h2, h3, h4, h5, h6, h7, h8, h9⟩ : (a 0 : ℚ) = 1 ∧ (a 1 : ℚ) = 1 ∧ (a 2 : ℚ) = 0 ∧ (a 3 : ℚ) = 7 ∧ (a 4 : ℚ) = 24 ∧ (a 5 : ℚ) = 31 ∧ (a 6 : ℚ) = 96 ∧ (a 7 : ℚ) = 63 ∧ (a 8 : ℚ) = 384 ∧ (a 9 : ℚ) = 255 := by
+    exact_mod_cast (show a 0 = 1 ∧ a 1 = 1 ∧ a 2 = 0 ∧ a 3 = 7 ∧ a 4 = 24 ∧ a 5 = 31 ∧ a 6 = 96 ∧ a 7 = 63 ∧ a 8 = 384 ∧ a 9 = 255 by decide)
+  ext k
+  rw [show ∀ g : PowerSeries ℚ, g * ((1 - X) * (1 + X) * (1 - 2 * X) * (1 + 2 * X) : PowerSeries ℚ) = g - 5 * (g * X ^ 2) + 4 * (g * X ^ 4) by intro; ring]
+  rcases k with _|_|_|_|_|_|_|_|_|_|k <;> simp [e, PowerSeries.coeff_mul_X_pow', PowerSeries.coeff_X_pow, PowerSeries.coeff_X, h0, h1, h2, h3, h4, h5, h6, h7, h8, h9, hr,
+    -PowerSeries.coeff_zero_eq_constantCoeff] <;> (try norm_num) <;> ring
 
 end R245T
 

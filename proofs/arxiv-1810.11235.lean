@@ -13,7 +13,6 @@ private theorem residualTest_pos (a b : Coefficients) (u t v : ℝ)
   let x := u - b 1 / 2
   let y := v - b 3 / 2
   have hq : 0 < q := sub_pos.mpr ht
-  have hd : 0 < q + a 1 ^ 2 + c ^ 2 := by positivity
   have identity :
       q * residualTest a b t =
         (q + a 1 ^ 2 + c ^ 2) * schurNumerator a b u t v +
@@ -21,11 +20,8 @@ private theorem residualTest_pos (a b : Coefficients) (u t v : ℝ)
         (q * x + a 1 * w) ^ 2 + (q * y + c * w) ^ 2 := by
     dsimp [q, c, w, x, y, residualTest, schurNumerator, offDiagonal]
     ring
-  have hprod : 0 < q * residualTest a b t := by
-    rw [identity]
-    positivity
   by_contra! hneg
-  exact (not_lt_of_ge (mul_nonpos_of_nonneg_of_nonpos hq.le hneg)) hprod
+  exact (not_lt_of_ge (mul_nonpos_of_nonneg_of_nonpos hq.le hneg)) (by rw [identity]; positivity)
 
 private theorem positiveResidual (a b : Coefficients) (h : hasDefiniteMember a b) :
     0 < indefiniteDiscriminant a b ∨ 0 < residualTest a b (-1) ∨ 0 < residualTest a b 1 := by
@@ -33,7 +29,6 @@ private theorem positiveResidual (a b : Coefficients) (h : hasDefiniteMember a b
   have hp := residualTest_pos a b u t v ht h
   have hlo : 0 ≤ 1 - t := by nlinarith
   have hhi : 0 ≤ 1 + t := by nlinarith
-  have hq : 0 ≤ 1 - t ^ 2 := sub_nonneg.mpr ht.le
   have identity : residualTest a b t =
       (1 - t) / 2 * residualTest a b (-1) + (1 + t) / 2 * residualTest a b 1 +
       (1 - t ^ 2) * (indefiniteDiscriminant a b / 4) := by
@@ -41,10 +36,9 @@ private theorem positiveResidual (a b : Coefficients) (h : hasDefiniteMember a b
     ring
   by_contra! hn
   obtain ⟨hD, hL, hR⟩ := hn
-  have hL' := mul_nonpos_of_nonneg_of_nonpos (div_nonneg hlo (by norm_num : (0 : ℝ) ≤ 2)) hL
-  have hR' := mul_nonpos_of_nonneg_of_nonpos (div_nonneg hhi (by norm_num : (0 : ℝ) ≤ 2)) hR
-  have hD' := mul_nonpos_of_nonneg_of_nonpos hq (div_nonpos_of_nonpos_of_nonneg hD (by norm_num : (0 : ℝ) ≤ 4))
-  linarith
+  linarith [mul_nonpos_of_nonneg_of_nonpos (div_nonneg hlo zero_le_two) hL,
+    mul_nonpos_of_nonneg_of_nonpos (div_nonneg hhi zero_le_two) hR,
+    mul_nonpos_of_nonneg_of_nonpos (sub_nonneg.mpr ht.le) (div_nonpos_of_nonpos_of_nonneg hD (by norm_num : (0 : ℝ) ≤ 4))]
 
 theorem OMA.solution : type_of% @OMA.S_arxiv_1810_11235.main := by
   intro a b h

@@ -135,44 +135,6 @@ theorem s0_not_continuous : ¬ Continuous s0 := by
     simp [s0, show p ≠ 0 from hp]
   exact one_ne_zero (tendsto_nhds_unique h1 h2)
 
-/-- Control for the omitted hypothesis A.1b: the objective of the instance is `C^2`. -/
-theorem controls_smooth : ContDiff ℝ 2 g0 := by
-  unfold g0
-  fun_prop
-
-/-- Control for the omitted hypothesis A.1b: the objective of the instance is strongly convex
-(modulus `2`, for the sup norm of `ℝ^2`), as a sum of squares. -/
-theorem controls_strongly_convex : StrongConvexOn Set.univ 2 g0 := by
-  refine ⟨convex_univ, ?_⟩
-  intro x _ y _ a b ha hb hab
-  have hb' : b = 1 - a := by linarith
-  subst hb'
-  have key : a • g0 x + (1 - a) • g0 y - g0 (a • x + (1 - a) • y) =
-      a * (1 - a) * ((x 0 - y 0) ^ 2 + (x 1 - y 1) ^ 2) := by
-    simp only [g0, Pi.add_apply, Pi.smul_apply, smul_eq_mul]
-    ring
-  have hsq : 0 ≤ (x 0 - y 0) ^ 2 + (x 1 - y 1) ^ 2 := by positivity
-  have hnorm : ‖x - y‖ ≤ Real.sqrt ((x 0 - y 0) ^ 2 + (x 1 - y 1) ^ 2) := by
-    refine (pi_norm_le_iff_of_nonneg (Real.sqrt_nonneg _)).mpr (Fin.forall_fin_two.mpr ⟨?_, ?_⟩)
-    · simp only [Pi.sub_apply, Real.norm_eq_abs]
-      exact Real.abs_le_sqrt (by nlinarith [sq_nonneg (x 1 - y 1)])
-    · simp only [Pi.sub_apply, Real.norm_eq_abs]
-      exact Real.abs_le_sqrt (by nlinarith [sq_nonneg (x 0 - y 0)])
-  have hnorm2 : ‖x - y‖ ^ 2 ≤ (x 0 - y 0) ^ 2 + (x 1 - y 1) ^ 2 := by
-    calc ‖x - y‖ ^ 2 ≤ (Real.sqrt ((x 0 - y 0) ^ 2 + (x 1 - y 1) ^ 2)) ^ 2 := by
-          gcongr
-      _ = (x 0 - y 0) ^ 2 + (x 1 - y 1) ^ 2 := Real.sq_sqrt hsq
-  have hab0 : 0 ≤ a * (1 - a) := mul_nonneg ha hb
-  have := mul_le_mul_of_nonneg_left hnorm2 hab0
-  simp only [smul_eq_mul] at key ⊢
-  nlinarith
-
-/-- Controls: the data of the instance, evaluated. -/
-theorem controls :
-    s0 0 = ![1, 1] ∧ s0 1 = ![0, 1] ∧ g0 ![1, 1] = 1 ∧ g0 ![0, 1] = 2 ∧
-      (A0 3) 0 0 = -9 ∧ (A0 3) 0 1 = 1 := by
-  refine ⟨by simp [s0], by simp [s0], by simp [g0], by norm_num [g0], by norm_num [A0], by simp [A0]⟩
-
 end OMA.P_mo_332456
 
 theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_332456.main) := by

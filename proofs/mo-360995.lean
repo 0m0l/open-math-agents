@@ -1,12 +1,5 @@
 import OMAStatements.S_mo_360995
-import Mathlib.Algebra.BigOperators.Pi
-import Mathlib.Algebra.Group.Subgroup.Finite
-import Mathlib.Algebra.Polynomial.Degree.Units
-import Mathlib.Algebra.Polynomial.Laurent
-import Mathlib.Algebra.Polynomial.RingDivision
-import Mathlib.LinearAlgebra.Basis.VectorSpace
-import Mathlib.RingTheory.Flat.Basic
-import Mathlib.RingTheory.TensorProduct.MonoidAlgebra
+import Mathlib
 
 namespace OMA.S_mo_360995
 

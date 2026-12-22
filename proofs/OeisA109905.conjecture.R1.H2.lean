@@ -1,20 +1,21 @@
 import OMAReductions.R_OeisA109905_conjecture_R1
 
-namespace OMA.F1OeisA109905
+/-!
+# Zero terms of OEIS A109905
 
-theorem H2_holds : OMA.R_OeisA109905_conjecture_R1.H2 := by
+If none of the candidates at an index greater than 54 is prime, the supremum
+defining the sequence is zero and the index lies outside the four known examples.
+-/
+
+theorem OMA.solution : OMA.R_OeisA109905_conjecture_R1.H2 := by
   intro n hn hno
   refine ⟨by omega, ?_, ?_⟩
   · unfold OeisA109905.a
-    have hempty : ((Finset.Icc 1 (n / 2)).image (fun k => k * (n - k) + 1)).filter Nat.Prime = ∅ := by
-      rw [Finset.filter_eq_empty_iff]
-      intro x hx
-      obtain ⟨k, hk, rfl⟩ := Finset.mem_image.1 hx
-      exact hno k hk
-    simp [hempty]
+    apply Nat.eq_zero_of_le_zero
+    apply Finset.sup_le
+    intro p hp
+    obtain ⟨himage, hprime⟩ := Finset.mem_filter.mp hp
+    obtain ⟨k, hk, rfl⟩ := Finset.mem_image.mp himage
+    exact (hno k hk hprime).elim
   · simp only [Finset.mem_insert, Finset.mem_singleton]
     omega
-
-end OMA.F1OeisA109905
-
-theorem OMA.solution : OMA.R_OeisA109905_conjecture_R1.H2 := OMA.F1OeisA109905.H2_holds

@@ -115,8 +115,6 @@ private theorem append {a b c : ℕ} (h : Covered a b) (h' : Covered b c) : Cove
 
 /- The multipliers select 586 distinct prime moduli. Consecutive inputs are checked in small
 blocks, so every check scans only its own multiplier list. -/
-set_option maxRecDepth 4000 in
-set_option maxHeartbeats 8000000 in
 private theorem block0 : Covered 1 101 :=
   rows_spec [
     1228, 614, 582, 307, 290, 291, 268, 0, 194, 145, 206, 185, 226, 134, 148, 0, 194, 97,
@@ -125,8 +123,6 @@ private theorem block0 : Covered 1 101 :=
     37, 58, 23, 62, 0, 114, 53, 28, 51, 74, 82, 60, 0, 52, 30, 132, 51, 84, 59, 84, 0,
     146, 70, 102, 77, 172, 23, 38, 0, 68, 98, 76, 95, 42, 27, 78, 0, 18, 66, 44, 55] 1 (by decide +kernel)
 
-set_option maxRecDepth 4000 in
-set_option maxHeartbeats 8000000 in
 private theorem block1 : Covered 101 201 :=
   rows_spec [
     42, 34, 22, 0, 84, 33, 156, 67, 154, 50, 20, 0, 26, 29, 76, 87, 108, 19, 78, 0, 36,
@@ -135,8 +131,6 @@ private theorem block1 : Covered 101 201 :=
     35, 60, 51, 14, 0, 220, 86, 180, 31, 20, 19, 70, 0, 18, 34, 44, 49, 60, 38, 84, 0, 12,
     21, 94, 185, 90, 39, 12, 0, 10, 9, 38, 33, 18, 22, 70, 0] 101 (by decide +kernel)
 
-set_option maxRecDepth 4000 in
-set_option maxHeartbeats 8000000 in
 private theorem block2 : Covered 201 301 :=
   rows_spec [
     20, 21, 126, 17, 28, 11, 84, 0, 138, 42, 70, 39, 20, 78, 68, 0, 18, 77, 54, 25, 42,
@@ -145,8 +139,6 @@ private theorem block2 : Covered 201 301 :=
     26, 28, 7, 50, 58, 12, 0, 34, 18, 20, 63, 18, 26, 14, 0, 18, 9, 60, 15, 26, 55, 20, 0,
     12, 5, 6, 13, 12, 22, 84, 0, 108, 90, 30, 33] 201 (by decide +kernel)
 
-set_option maxRecDepth 4000 in
-set_option maxHeartbeats 8000000 in
 private theorem block3 : Covered 301 401 :=
   rows_spec [
     90, 14, 14, 0, 20, 58, 4, 21, 12, 70, 12, 0, 300, 30, 28, 21, 300, 11, 60, 0, 52, 21,
@@ -155,8 +147,6 @@ private theorem block3 : Covered 301 401 :=
     42, 84, 0, 90, 6, 30, 19, 4, 47, 52, 0, 60, 45, 108, 23, 26, 6, 110, 0, 90, 5, 36,
     285, 42, 19, 660, 0, 10, 9, 20, 11, 84, 35, 100, 0] 301 (by decide +kernel)
 
-set_option maxRecDepth 4000 in
-set_option maxHeartbeats 8000000 in
 private theorem block4 : Covered 401 501 :=
   rows_spec [
     12, 10, 132, 17, 42, 63, 36, 0, 204, 14, 12, 9, 60, 42, 28, 0, 18, 69, 68, 21, 156,
@@ -165,8 +155,6 @@ private theorem block4 : Covered 401 501 :=
     6, 27, 4, 74, 20, 0, 84, 14, 84, 53, 100, 7, 12, 0, 36, 30, 14, 9, 26, 26, 60, 0, 84,
     18, 78, 13, 36, 14, 20, 0, 20, 17, 4, 11] 401 (by decide +kernel)
 
-set_option maxRecDepth 4000 in
-set_option maxHeartbeats 8000000 in
 private theorem block5 : Covered 501 601 :=
   rows_spec [
     10, 30, 6, 0, 36, 57, 84, 7, 42, 35, 30, 0, 60, 42, 84, 13, 34, 14, 12, 0, 36, 30, 12,
@@ -175,8 +163,6 @@ private theorem block5 : Covered 501 601 :=
     13, 60, 63, 4, 10, 236, 0, 36, 6, 12, 27, 18, 3, 6, 0, 28, 6, 54, 11, 12, 42, 6, 0,
     42, 54, 30, 45, 36, 15, 78, 0] 501 (by decide +kernel)
 
-set_option maxRecDepth 4000 in
-set_option maxHeartbeats 8000000 in
 private theorem block6 : Covered 601 701 :=
   rows_spec [
     42, 45, 12, 7, 26, 7, 6, 0, 42, 10, 78, 29, 42, 2, 44, 0, 84, 6, 54, 35, 28, 6, 12, 0,
@@ -185,8 +171,6 @@ private theorem block6 : Covered 601 701 :=
     4, 6, 62, 0, 4, 5, 230, 55, 44, 30, 22, 0, 28, 61, 6, 45, 28, 42, 14, 0, 12, 13, 12,
     5, 34, 22, 20, 0, 58, 5, 60, 31] 601 (by decide +kernel)
 
-set_option maxRecDepth 4000 in
-set_option maxHeartbeats 8000000 in
 private theorem block7 : Covered 701 801 :=
   rows_spec [
     18, 18, 54, 0, 84, 90, 6, 11, 4, 6, 20, 0, 2, 13, 22, 11, 20, 22, 14, 0, 60, 30, 20,
@@ -195,8 +179,6 @@ private theorem block7 : Covered 701 801 :=
     28, 9, 20, 18, 28, 0, 66, 21, 12, 21, 76, 330, 20, 0, 12, 5, 6, 35, 50, 10, 36, 0, 36,
     42, 14, 27, 44, 50, 22, 0] 701 (by decide +kernel)
 
-set_option maxRecDepth 4000 in
-set_option maxHeartbeats 8000000 in
 private theorem block8 : Covered 801 901 :=
   rows_spec [
     12, 6, 36, 5, 58, 66, 44, 0, 2, 21, 12, 53, 4, 18, 20, 0, 58, 102, 20, 7, 20, 6, 30,
@@ -205,8 +187,6 @@ private theorem block8 : Covered 801 901 :=
     6, 0, 2, 10, 14, 23, 18, 42, 4, 0, 18, 10, 4, 27, 28, 3, 68, 0, 4, 66, 36, 3, 44, 30,
     84, 0, 10, 21, 12, 11] 801 (by decide +kernel)
 
-set_option maxRecDepth 4000 in
-set_option maxHeartbeats 8000000 in
 private theorem block9 : Covered 901 1001 :=
   rows_spec [
     28, 30, 30, 0, 12, 66, 6, 21, 20, 18, 36, 0, 76, 18, 36, 13, 84, 26, 4, 0, 58, 78, 14,
@@ -215,8 +195,6 @@ private theorem block9 : Covered 901 1001 :=
     13, 12, 30, 20, 0, 20, 42, 60, 9, 100, 39, 14, 0, 28, 18, 60, 7, 2, 10, 22, 0, 90, 10,
     14, 43, 4, 2, 38, 0] 901 (by decide +kernel)
 
-set_option maxRecDepth 4000 in
-set_option maxHeartbeats 8000000 in
 private theorem block10 : Covered 1001 1101 :=
   rows_spec [
     36, 5, 4, 15, 4, 3, 30, 0, 10, 18, 6, 81, 2, 42, 46, 0, 20, 21, 38, 107, 12, 15, 52,
@@ -225,8 +203,6 @@ private theorem block10 : Covered 1001 1101 :=
     22, 0, 36, 18, 52, 33, 90, 6, 30, 0, 82, 66, 20, 3, 20, 10, 4, 0, 4, 34, 6, 15, 4, 42,
     14, 0, 68, 14, 22, 5] 1001 (by decide +kernel)
 
-set_option maxRecDepth 4000 in
-set_option maxHeartbeats 8000000 in
 private theorem block11 : Covered 1101 1201 :=
   rows_spec [
     28, 3, 6, 0, 18, 6, 30, 7, 18, 2, 22, 0, 10, 45, 6, 17, 10, 6, 14, 0, 2, 21, 4, 35,
@@ -235,8 +211,6 @@ private theorem block11 : Covered 1101 1201 :=
     220, 27, 38, 0, 18, 6, 54, 21, 12, 3, 36, 0, 12, 21, 14, 27, 34, 15, 28, 0, 26, 18,
     12, 23, 84, 39, 14, 0] 1101 (by decide +kernel)
 
-set_option maxRecDepth 4000 in
-set_option maxHeartbeats 8000000 in
 private theorem block12 : Covered 1201 1301 :=
   rows_spec [
     10, 21, 4, 33, 12, 6, 6, 0, 44, 13, 12, 15, 12, 3, 14, 0, 26, 21, 54, 5, 12, 39, 14,
@@ -245,8 +219,6 @@ private theorem block12 : Covered 1201 1301 :=
     36, 0, 34, 45, 14, 15, 20, 6, 12, 0, 12, 81, 44, 13, 36, 6, 28, 0, 2, 21, 36, 3, 36,
     27, 38, 0, 4, 6, 22, 15] 1201 (by decide +kernel)
 
-set_option maxRecDepth 4000 in
-set_option maxHeartbeats 8000000 in
 private theorem block13 : Covered 1301 1401 :=
   rows_spec [
     20, 3, 84, 0, 12, 18, 20, 75, 18, 3, 22, 0, 20, 9, 28, 45, 28, 30, 38, 0, 156, 6, 76,
@@ -255,8 +227,6 @@ private theorem block13 : Covered 1301 1401 :=
     12, 21, 12, 7, 4, 0, 28, 6, 20, 61, 12, 6, 52, 0, 20, 17, 30, 11, 4, 10, 12, 0, 10,
     29, 20, 27, 18, 30, 70, 0] 1301 (by decide +kernel)
 
-set_option maxRecDepth 4000 in
-set_option maxHeartbeats 8000000 in
 private theorem block14 : Covered 1401 1501 :=
   rows_spec [
     2, 9, 60, 9, 28, 27, 6, 0, 2, 42, 6, 45, 26, 3, 12, 0, 66, 2, 28, 3, 18, 10, 4, 0, 28,
@@ -265,8 +235,6 @@ private theorem block14 : Covered 1401 1501 :=
     26, 10, 92, 25, 10, 2, 12, 0, 2, 5, 46, 17, 130, 22, 6, 0, 10, 18, 38, 1, 90, 7, 6, 0,
     18, 45, 12, 13] 1401 (by decide +kernel)
 
-set_option maxRecDepth 4000 in
-set_option maxHeartbeats 8000000 in
 private theorem block15 : Covered 1501 1601 :=
   rows_spec [
     12, 3, 54, 0, 18, 10, 4, 15, 2, 10, 62, 0, 4, 9, 12, 27, 20, 19, 12, 0, 28, 1, 36, 15,
@@ -275,8 +243,6 @@ private theorem block15 : Covered 1501 1601 :=
     49, 10, 3, 22, 0, 44, 25, 4, 5, 12, 18, 30, 0, 60, 18, 70, 21, 12, 7, 6, 0, 2, 22, 12,
     25, 4, 11, 4, 0] 1501 (by decide +kernel)
 
-set_option maxRecDepth 4000 in
-set_option maxHeartbeats 8000000 in
 private theorem block16 : Covered 1601 1701 :=
   rows_spec [
     2, 6, 6, 3, 42, 18, 6, 0, 28, 29, 12, 33, 20, 22, 76, 0, 4, 1, 20, 19, 28, 6, 44, 0,
@@ -285,8 +251,6 @@ private theorem block16 : Covered 1601 1701 :=
     33, 4, 17, 4, 6, 12, 0, 12, 6, 14, 39, 2, 3, 28, 0, 12, 22, 78, 31, 10, 30, 12, 0, 20,
     10, 22, 11] 1601 (by decide +kernel)
 
-set_option maxRecDepth 4000 in
-set_option maxHeartbeats 8000000 in
 private theorem block17 : Covered 1701 1801 :=
   rows_spec [
     10, 3, 20, 0, 52, 2, 4, 9, 12, 18, 6, 0, 20, 9, 38, 21, 4, 11, 38, 0, 20, 14, 22, 27,
@@ -295,8 +259,6 @@ private theorem block17 : Covered 1701 1801 :=
     14, 0, 4, 2, 14, 33, 18, 18, 12, 0, 10, 22, 6, 15, 10, 42, 12, 0, 44, 5, 54, 41, 26,
     6, 12, 0] 1701 (by decide +kernel)
 
-set_option maxRecDepth 4000 in
-set_option maxHeartbeats 8000000 in
 private theorem block18 : Covered 1801 1901 :=
   rows_spec [
     12, 14, 14, 15, 12, 15, 4, 0, 4, 6, 6, 33, 4, 3, 28, 0, 20, 10, 60, 9, 2, 18, 14, 0,
@@ -305,8 +267,6 @@ private theorem block18 : Covered 1801 1901 :=
     10, 5, 12, 1, 50, 50, 4, 0, 26, 25, 62, 5, 12, 47, 4, 0, 2, 9, 22, 21, 4, 3, 86, 0, 4,
     2, 44, 21] 1801 (by decide +kernel)
 
-set_option maxRecDepth 4000 in
-set_option maxHeartbeats 8000000 in
 private theorem block19 : Covered 1901 2001 :=
   rows_spec [
     2, 50, 46, 0, 12, 1, 6, 25, 28, 11, 30, 0, 20, 10, 22, 3, 4, 10, 12, 0, 12, 9, 54, 9,

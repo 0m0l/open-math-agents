@@ -1,31 +1,21 @@
 import OMAStatements.S_mo_279790
-import Mathlib
-
-open scoped IntermediateField.algebraAdjoinAdjoin in
-theorem OMA.key_279790 (k L : Type) [Field k] [Field L] [Algebra k L] (K : IntermediateField k L)
-    (t : K) (ht : Transcendental k t) :
-    (Algebra.trdeg k K = 1 ↔
-      Algebra.IsAlgebraic (IntermediateField.adjoin k (Set.range fun _ : Unit => t)) K) := by
-  have hind : AlgebraicIndependent k (fun _ : Unit => t) :=
-    algebraicIndependent_unique_type_iff.2 ht
-  constructor
-  · intro h1
-    have hb : IsTranscendenceBasis k (fun _ : Unit => t) :=
-      hind.isTranscendenceBasis_of_trdeg_le (by rw [h1]; exact Cardinal.one_lt_aleph0)
-        (by rw [h1]; simp)
-    exact hb.isAlgebraic_field
-  · intro halg
-    have h2 : Algebra.IsAlgebraic (Algebra.adjoin k (Set.range fun _ : Unit => t)) K :=
-      Algebra.IsAlgebraic.trans (Algebra.adjoin k (Set.range fun _ : Unit => t))
-        (IntermediateField.adjoin k (Set.range fun _ : Unit => t)) K
-    have hb := hind.isTranscendenceBasis_iff_isAlgebraic.2 h2
-    rw [← hb.cardinalMk_eq_trdeg]
-    simp
 
 theorem OMA.solution : type_of% @OMA.S_mo_279790.main := by
   intro k L _ _ _ _ K
-  refine ⟨⟨fun h => ?_, fun ⟨t, ht, halg⟩ => (OMA.key_279790 k L K t ht).2 halg⟩,
-    fun h t ht => (OMA.key_279790 k L K t ht).1 h⟩
-  have h3 : Algebra.Transcendental k K := (trdeg_ne_zero_iff).1 (by rw [h]; exact one_ne_zero)
-  obtain ⟨t, ht⟩ := Algebra.transcendental_def.1 h3
-  exact ⟨t, ht, (OMA.key_279790 k L K t ht).1 h⟩
+  have independent (t : K) (ht : Transcendental k t) :
+      AlgebraicIndependent k (fun _ : Unit => t) :=
+    (algebraicIndependent_singleton_iff ()).2 ht
+  have algebraicOverGenerator (h : Algebra.trdeg k K = 1)
+      (t : K) (ht : Transcendental k t) :
+      Algebra.IsAlgebraic (IntermediateField.adjoin k (Set.range fun _ : Unit => t)) K := by
+    have basis := (independent t ht).isTranscendenceBasis_of_trdeg_le_of_finite (by simp [h])
+    exact basis.isAlgebraic_field
+  refine ⟨⟨?_, ?_⟩, algebraicOverGenerator⟩
+  · intro h
+    have hne : Algebra.trdeg k K ≠ 0 := by simp [h]
+    obtain ⟨t, ht⟩ := (trdeg_ne_zero_iff.mp hne).transcendental
+    exact ⟨t, ht, algebraicOverGenerator h t ht⟩
+  · rintro ⟨t, ht, halg⟩
+    have basis := (independent t ht).isTranscendenceBasis_iff_isAlgebraic.mpr
+      (IntermediateField.isAlgebraic_adjoin_iff_top.mp halg)
+    simpa using basis.cardinalMk_eq_trdeg.symm

@@ -22,14 +22,14 @@ theorem gl_spec : ∀ r < 12, ∀ s < 12, gl r = gl ((r + s) % 12) →
 
 end OMABase12
 
-open OMABase12 in
+open OMABase12
 theorem OMA.solution : OMA.R_Erdos142_erdos_142_variants_lower_R3_H2_R3_H2_R1_H2_R2_H2_R2.H2 := by
   intro k
   induction k with
   | zero => exact ⟨0, by simp⟩
   | succ k ih =>
     obtain ⟨c, hc⟩ := ih
-    have hg (a : ℕ) : gl (a % 12) < 3 := gl_lt _ (Nat.mod_lt _ (by norm_num))
+    have hg (a : ℕ) : gl (a % 12) < 3 := gl_lt _ (by omega)
     refine ⟨fun a => ⟨gl (a % 12) + 3 * c (a / 12), ?_⟩, fun a t h1 h2 => ?_⟩
     · have := hg a
       have := (c (a / 12)).isLt
@@ -40,9 +40,10 @@ theorem OMA.solution : OMA.R_Erdos142_erdos_142_variants_lower_R3_H2_R3_H2_R1_H2
     have := hg a
     have := hg (a % 12 + t % 12)
     have := hg (a % 12 + 2 * (t % 12))
-    obtain ⟨t, rfl⟩ := Nat.dvd_of_mod_eq_zero (gl_spec (a % 12) (Nat.mod_lt _ (by norm_num)) (t % 12)
-      (Nat.mod_lt _ (by norm_num)) (by omega) (by omega))
+    obtain ⟨t, rfl⟩ := Nat.dvd_of_mod_eq_zero (gl_spec (a % 12) (by omega) (t % 12)
+      (by omega) (by omega) (by omega))
     simp only [show (a + 12 * t) / 12 = a / 12 + t by omega,
       show (a + 2 * (12 * t)) / 12 = a / 12 + 2 * t by omega] at h1 h2
     rw [pow_succ, mul_comm]
-    exact Nat.mul_dvd_mul_left 12 (hc (a / 12) t (Fin.ext (by omega)) (Fin.ext (by omega)))
+    exact mul_dvd_mul_left 12 (hc (a / 12) t (Fin.ext (by omega)) (Fin.ext (by omega)))
+

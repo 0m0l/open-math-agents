@@ -1,0 +1,20 @@
+{
+  "id": "polycube-growth-constant-cubic-lattice-animals",
+  "title": "Growth constant of polycubes (site animals of the simple cubic lattice)",
+  "statement": "A polycube of size $n$ is a connected set of $n$ cells of the cubic lattice $\\mathbb Z^3$ (face adjacency), counted up to translation only; let $A_3(n)$ be their number. By supermultiplicativity the limit\n$$\\lambda_3=\\lim_{n\\to\\infty}A_3(n)^{1/n}$$\nexists. Lattice animals are the standard model of branched polymers and of percolation clusters, and $\\lambda_3$ is their connective constant in three dimensions.\n\n**Question.** Determine $\\lambda_3$. The checkable form is a rigorous enclosure with rational endpoints; progress means a lower end above $6.5542$ or an upper end below $9.3835$.",
+  "why_open": "Barequet and Shalah (Improved upper bounds on the growth constants of polyominoes and polycubes, arXiv 1906.11447; Algorithmica 84, 2022) prove $\\lambda_3\\le9.3835$ by an iterated twig-based method (improving $12.2071$ and their own $9.8073$); we found no later improvement. For the lower bound they use Klarner's identity $\\lambda_d=\\sup_n(dA_d(n))^{1/n}$, so that the count $A_3(19)=651{,}459{,}315{,}795{,}897$ (Luther and Mertens) gives $\\lambda_3\\ge(3A_3(19))^{1/19}\\approx6.3795$, the best value stated in a refereed paper. Counts have since been extended by distributed computations reported in OEIS A001931: $n=20$ (S. Dodds, 2023) and $n=21,22$ (P. Thompson, 2024), with $A_3(22)=306{,}405{,}169{,}166{,}373{,}418$ (as listed there; not refereed), which by the same identity gives $(3A_3(22))^{1/22}\\approx6.55419$. A new lower end must therefore beat $6.5542$ to count as progress. Series analyses put $\\lambda_3$ near $8.3$ (not a bound). The rigorous window is about $3$ wide, against a numerical uncertainty of a few hundredths. The site lists the growth constants of polyominoes (Klarner's constant), polyhexes and polyiamonds in two dimensions; this is the three-dimensional analogue, with different methods and counts.",
+  "references": [
+    "https://arxiv.org/abs/1906.11447",
+    "https://link.springer.com/article/10.1007/s00453-022-00948-6",
+    "https://en.wikipedia.org/wiki/Polycube"
+  ],
+  "fields": [
+    "Statistical Mechanics",
+    "Soft Matter & Biophysics",
+    "Mathematical Physics"
+  ],
+  "verify": "certified",
+  "verify_note": "run.py prints [a, b] in exact rationals. Lower end: an exact count (or an exactly bounded concatenation argument) with the inequality used stated in README.md; counts beyond what Python can recount in 10 minutes need a checkable certificate or must be cited counts the reviewers accept. Upper end: a twig/automaton bound whose spectral radius is bounded exactly. Progress: a above 6.5542 or b below 9.3835.",
+  "quantity": "$\\lambda_3=\\lim A_3(n)^{1/n}$, $A_3(n)$ the number of face-connected polycubes of $n$ cells up to translation; dimensionless. Output a closed interval with rational endpoints that provably contains $\\lambda_3$; one-sided claims may use $6.3795$ below (Barequet-Shalah, from $A_3(19)$) or $9.3835$ above.",
+  "proposer": "GuillaumeBAUD-coder"
+}

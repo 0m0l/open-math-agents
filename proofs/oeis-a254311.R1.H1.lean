@@ -1,127 +1,112 @@
 import OMAReductions.R_oeis_a254311_R1
-import Mathlib
 
--- Step oeis-a254311.R1.H1: hypothesis H1 of reduction oeis-a254311.R1 (injectivity of the array).
--- Credit: @YevhenDiachenko0
--- Credit: the proof plan (the numerator is divisible by 6, the 2-adic valuation of `6 A n k - 4`
--- is `n` because `a n ≥ 2 n`, and `A` is increasing in `k` inside a row) follows the docstring of
--- the reduction oeis-a254311.R1 by @perturbedmuffin.
-
-namespace OMA.K1A254311
+namespace A254311Q32
 open OMA.S_oeis_a254311
 
-/-- The correction term in the numerator of `A n k`. -/
-noncomputable def c (n : ℕ) : ℤ := (3 - (-1) ^ a n) * (1 - (-1) ^ n) / 2
+theorem pmod (t : ℕ) : (2 : ℤ) ^ (2 * t + 1) % 6 = 2 ∧ (2 : ℤ) ^ (2 * t + 2) % 6 = 4 := by
+  induction t with
+  | zero => norm_num
+  | succ t ih =>
+    have e1 : (2 : ℤ) ^ (2 * (t + 1) + 1) = 2 ^ (2 * t + 2) * 2 := by ring
+    have e2 : (2 : ℤ) ^ (2 * (t + 1) + 2) = 2 ^ (2 * t + 2) * 4 := by ring
+    rw [e1, e2]
+    omega
 
-/-- The numerator of `A n k`. -/
-noncomputable def N (n k : ℕ) : ℤ := 2 ^ a n * (6 * (k : ℤ) - c n) - 2 ^ n + 4
+theorem pmod_even (m : ℕ) (hm : 1 ≤ m) (he : Even m) : (2 : ℤ) ^ m % 6 = 4 := by
+  obtain ⟨t, rfl⟩ := he
+  obtain ⟨s, rfl⟩ : ∃ s, t = s + 1 := ⟨t - 1, by omega⟩
+  have := (pmod s).2
+  rwa [show s + 1 + (s + 1) = 2 * s + 2 by ring]
 
-theorem A_eq (n k : ℕ) : A n k = N n k / 6 := rfl
+theorem pmod_odd (m : ℕ) (ho : Odd m) : (2 : ℤ) ^ m % 6 = 2 := by
+  obtain ⟨t, rfl⟩ := ho
+  exact (pmod t).1
 
-/-- `a n ≥ 2 n`, since `log 3 ≥ 2 log (3/2)`. -/
 theorem a_ge (n : ℕ) : 2 * n ≤ a n := by
   unfold a
   apply Nat.le_floor
-  have hl : 0 < Real.log (3 / 2) := Real.log_pos (by norm_num)
-  have h94 : 2 * Real.log (3 / 2) ≤ Real.log 3 := by
-    rw [← Real.log_rpow (by norm_num)]
-    exact Real.log_le_log (by positivity) (by norm_num)
-  rw [le_div_iff₀ hl]
-  push_cast
+  have h0 : 0 < Real.log (3 / 2) := Real.log_pos (by norm_num)
+  have h1 := Real.log_le_log (by norm_num) (show ((3 : ℝ) / 2) ^ 2 ≤ 3 by norm_num)
+  rw [Real.log_pow] at h1
+  push_cast at h1 ⊢
+  rw [le_div_iff₀ h0]
   have hn : (0 : ℝ) ≤ n := Nat.cast_nonneg n
   nlinarith
 
-theorem two_pow_mod3 (m : ℕ) : ∃ u : ℤ, (2 : ℤ) ^ m = 3 * u + (-1) ^ m := by
-  induction m with
-  | zero => exact ⟨0, by simp⟩
-  | succ m ih =>
-    obtain ⟨u, hu⟩ := ih
-    exact ⟨2 * u + (-1) ^ m, by rw [pow_succ, pow_succ, hu]; ring⟩
+noncomputable def C (n : ℕ) : ℤ := (3 - (-1) ^ a n) * (1 - (-1) ^ n) / 2
 
-theorem two_pow_even (m : ℕ) (hm : 1 ≤ m) : ∃ w : ℤ, (2 : ℤ) ^ m = 2 * w :=
-  ⟨2 ^ (m - 1), by rw [← pow_succ']; congr 1; omega⟩
+theorem six (n k : ℕ) (hn : 1 ≤ n) :
+    6 * A n k = 2 ^ a n * (6 * (k : ℤ) - C n) - 2 ^ n + 4 := by
+  have ha := a_ge n
+  unfold A
+  apply Int.mul_ediv_cancel'
+  have e : (2 : ℤ) ^ a n * (6 * (k : ℤ) - C n) - 2 ^ n + 4 =
+      6 * (2 ^ a n * k) - C n * 2 ^ a n - 2 ^ n + 4 := by ring
+  show (6 : ℤ) ∣ 2 ^ a n * (6 * (k : ℤ) - C n) - 2 ^ n + 4
+  rw [e]
+  rcases Nat.even_or_odd n with hn' | hn'
+  · have hC : C n = 0 := by simp [C, hn'.neg_one_pow]
+    have := pmod_even n hn hn'
+    rw [hC]
+    omega
+  · rcases Nat.even_or_odd (a n) with ha' | ha'
+    · have hC : C n = 2 := by simp [C, hn'.neg_one_pow, ha'.neg_one_pow]
+      have := pmod_odd n hn'
+      have := pmod_even (a n) (by omega) ha'
+      rw [hC]
+      omega
+    · have hC : C n = 4 := by simp [C, hn'.neg_one_pow, ha'.neg_one_pow]
+      have := pmod_odd n hn'
+      have := pmod_odd (a n) ha'
+      rw [hC]
+      omega
 
-theorem six_dvd (n k : ℕ) (hn : 1 ≤ n) : (6 : ℤ) ∣ N n k := by
-  have he : 2 ≤ a n := by have := a_ge n; omega
-  obtain ⟨u, hu⟩ := two_pow_mod3 (a n)
-  obtain ⟨v, hv⟩ := two_pow_mod3 n
-  obtain ⟨w, hw⟩ := two_pow_even (a n) (by omega)
-  obtain ⟨z, hz⟩ := two_pow_even n hn
-  have hsplit : N n k = 6 * (2 ^ a n * (k : ℤ)) - c n * 2 ^ a n - 2 ^ n + 4 := by
-    unfold N; ring
-  rw [hsplit]
-  generalize (2 : ℤ) ^ a n * (k : ℤ) = W
-  unfold c
-  rcases Nat.even_or_odd n with hne | hno <;> rcases Nat.even_or_odd (a n) with hae | hao
-  · rw [hne.neg_one_pow, hae.neg_one_pow] at *
-    norm_num
-    generalize (2 : ℤ) ^ a n = E at *
-    generalize (2 : ℤ) ^ n = F at *
-    omega
-  · rw [hne.neg_one_pow, hao.neg_one_pow] at *
-    norm_num
-    generalize (2 : ℤ) ^ a n = E at *
-    generalize (2 : ℤ) ^ n = F at *
-    omega
-  · rw [hno.neg_one_pow, hae.neg_one_pow] at *
-    norm_num
-    generalize (2 : ℤ) ^ a n = E at *
-    generalize (2 : ℤ) ^ n = F at *
-    omega
-  · rw [hno.neg_one_pow, hao.neg_one_pow] at *
-    norm_num
-    generalize (2 : ℤ) ^ a n = E at *
-    generalize (2 : ℤ) ^ n = F at *
-    omega
+theorem split (n k : ℕ) (hn : 1 ≤ n) :
+    ∃ o : ℤ, Odd o ∧ 6 * A n k - 4 = 2 ^ n * o := by
+  have ha := a_ge n
+  refine ⟨2 ^ (a n - n) * (6 * (k : ℤ) - C n) - 1, ?_, ?_⟩
+  · refine ⟨2 ^ (a n - n - 1) * (6 * (k : ℤ) - C n) - 1, ?_⟩
+    have : (2 : ℤ) ^ (a n - n) = 2 * 2 ^ (a n - n - 1) := by
+      rw [← pow_succ']; congr 1; omega
+    rw [this]; ring
+  · rw [six n k hn]
+    have : (2 : ℤ) ^ a n = 2 ^ n * 2 ^ (a n - n) := by
+      rw [← pow_add]; congr 1; omega
+    rw [this]; ring
 
-theorem six_A (n k : ℕ) (hn : 1 ≤ n) : 6 * A n k = N n k := by
-  rw [A_eq]; exact Int.mul_ediv_cancel' (six_dvd n k hn)
-
-/-- `6 A n k - 4 = 2 ^ n * (odd)`. -/
-theorem key (n k : ℕ) (hn : 1 ≤ n) :
-    6 * A n k - 4 = 2 ^ n * (2 * (2 ^ (a n - n - 1) * (6 * (k : ℤ) - c n)) - 1) := by
-  have he := a_ge n
-  rw [six_A n k hn]
-  unfold N
-  have hsplit : (2 : ℤ) ^ a n = 2 ^ n * (2 * 2 ^ (a n - n - 1)) := by
+theorem lt_case (n m : ℕ) (o o' : ℤ) (ho : Odd o) (h : 2 ^ n * o = 2 ^ m * o')
+    (hnm : n < m) : False := by
+  have e : (2 : ℤ) ^ m = 2 ^ n * (2 * 2 ^ (m - n - 1)) := by
     rw [← pow_succ', ← pow_add]; congr 1; omega
-  rw [hsplit]; ring
+  rw [e, mul_assoc] at h
+  have h2 := mul_left_cancel₀ (pow_ne_zero n (by norm_num : (2 : ℤ) ≠ 0)) h
+  have : Even o := ⟨2 ^ (m - n - 1) * o', by rw [h2]; ring⟩
+  exact (Int.not_even_iff_odd.2 ho) this
 
-theorem pow_odd_inj (n m : ℕ) (o o' : ℤ) (ho : Odd o) (ho' : Odd o')
-    (h : 2 ^ n * o = 2 ^ m * o') : n = m := by
-  have aux : ∀ n m : ℕ, ∀ o o' : ℤ, Odd o → n < m → 2 ^ n * o = 2 ^ m * o' → False := by
-    intro n m o o' ho hlt h
-    have hm : (2 : ℤ) ^ m = 2 ^ n * (2 * 2 ^ (m - n - 1)) := by
-      rw [← pow_succ', ← pow_add]; congr 1; omega
-    rw [hm, mul_assoc] at h
-    have h2 := mul_left_cancel₀ (pow_ne_zero n (two_ne_zero : (2 : ℤ) ≠ 0)) h
-    rw [mul_assoc] at h2
-    exact (Int.not_even_iff_odd.mpr ho) ⟨2 ^ (m - n - 1) * o', by rw [h2]; ring⟩
-  rcases lt_trichotomy n m with hlt | heq | hgt
-  · exact (aux n m o o' ho hlt h).elim
-  · exact heq
-  · exact (aux m n o' o ho' hgt h.symm).elim
-
-theorem h1 : ∀ p q : ℕ × ℕ, 1 ≤ p.1 → 1 ≤ p.2 → 1 ≤ q.1 → 1 ≤ q.2 →
+theorem H1 : ∀ p q : ℕ × ℕ, 1 ≤ p.1 → 1 ≤ p.2 → 1 ≤ q.1 → 1 ≤ q.2 →
     A p.1 p.2 = A q.1 q.2 → p = q := by
-  rintro ⟨n, k⟩ ⟨m, l⟩ hn _ hm _ h
-  simp only at hn hm h ⊢
-  have hk := key n k hn
-  have hl := key m l hm
+  rintro ⟨n, k⟩ ⟨m, j⟩ hn _ hm _ heq
+  simp only at hn hm heq ⊢
+  obtain ⟨o, ho, hon⟩ := split n k hn
+  obtain ⟨o', ho', hom⟩ := split m j hm
+  have h : (2 : ℤ) ^ n * o = 2 ^ m * o' := by rw [← hon, ← hom, heq]
   have hnm : n = m := by
-    refine pow_odd_inj n m (2 * (2 ^ (a n - n - 1) * (6 * (k : ℤ) - c n)) - 1)
-      (2 * (2 ^ (a m - m - 1) * (6 * (l : ℤ) - c m)) - 1)
-      ⟨2 ^ (a n - n - 1) * (6 * (k : ℤ) - c n) - 1, by ring⟩
-      ⟨2 ^ (a m - m - 1) * (6 * (l : ℤ) - c m) - 1, by ring⟩ ?_
-    rw [← hk, ← hl, h]
+    rcases lt_trichotomy n m with h' | h' | h'
+    · exact (lt_case n m o o' ho h h').elim
+    · exact h'
+    · exact (lt_case m n o' o ho' h.symm h').elim
   subst hnm
-  have h6 : N n k = N n l := by rw [← six_A n k hn, ← six_A n l hn, h]
-  unfold N at h6
-  have h7 : (2 : ℤ) ^ a n * (6 * (k : ℤ) - c n) = 2 ^ a n * (6 * (l : ℤ) - c n) := by linarith
-  have h8 := mul_left_cancel₀ (pow_ne_zero (a n) (two_ne_zero : (2 : ℤ) ≠ 0)) h7
-  have h9 : (k : ℤ) = l := by linarith
-  rw [Nat.cast_inj.mp h9]
+  have e1 := six n k hn
+  have e2 := six n j hn
+  rw [heq, e2] at e1
+  have hp : (0 : ℤ) < 2 ^ a n := by positivity
+  have : (2 : ℤ) ^ a n * (6 * (j : ℤ) - C n) = 2 ^ a n * (6 * (k : ℤ) - C n) := by linarith
+  have := mul_left_cancel₀ hp.ne' this
+  have : (j : ℤ) = k := by linarith
+  have : j = k := by exact_mod_cast this
+  rw [this]
 
-end OMA.K1A254311
+end A254311Q32
 
-theorem OMA.solution : OMA.R_oeis_a254311_R1.H1 := OMA.K1A254311.h1
+theorem OMA.solution : OMA.R_oeis_a254311_R1.H1 :=
+  A254311Q32.H1

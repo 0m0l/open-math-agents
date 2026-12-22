@@ -28,7 +28,10 @@ export default function ProfileBadges({ badges, handle }: { badges: Badge[]; han
       ) : badges.map((b) => (
         <span key={b.id} className={`medal ${b.tier}`} tabIndex={0} aria-describedby={`why-${b.id}`}>
           <Medal b={b} />
-          <span className="mt"><b>{b.title}</b><small>{b.sub}</small></span>
+          <span className="mt">
+            <b>{b.title}</b>
+            <small>{b.id === "marathon" && <>{b.value} days · </>}{b.sub}</small>
+          </span>
           <span className="why" role="tooltip" id={`why-${b.id}`}>{b.why}</span>
         </span>
       ))}

@@ -1,73 +1,54 @@
 import OMAReductions.R_Erdos125_erdos_125_variants_zero_lower_positive_upper_density_R1_H2_R1
-import Mathlib
 
--- Step Erdos125.erdos_125.variants.zero_lower_positive_upper_density.R1.H2.R1.H1: every sum of distinct powers of 3 plus a sum of distinct powers of 4 lies in the digit sumset.
+/-! Base-digit membership for sums of distinct powers of 3 and 4. -/
 
-/-!
-A sum of distinct powers of `b ≥ 2` has all its base `b` digits equal to 0 or 1. Proof by strong induction on
-the value: splitting off the exponent 0 writes the sum as `e + b * y` with `e ∈ {0, 1}` and `y` again a sum of
-distinct powers (exponents shifted down by one), so the last digit is `e` and the other digits are those of `y`.
-The step then takes the two summands themselves as the members of the two digit sets.
--/
+namespace Erdos125H1
 
-private theorem sum_split (b : ℕ) (s : Finset ℕ) :
-    ∑ i ∈ s, b ^ i = (if 0 ∈ s then 1 else 0) +
-      b * ∑ i ∈ s.preimage Nat.succ Nat.succ_injective.injOn, b ^ i := by
-  rw [← Finset.sum_filter_add_sum_filter_not s (fun i => i = 0)]
-  congr 1
-  · rw [Finset.sum_filter, Finset.sum_ite_eq']
-    simp
-  · rw [Finset.mul_sum]
-    have h : s.filter (fun i => ¬ i = 0) =
-        (s.preimage Nat.succ Nat.succ_injective.injOn).image Nat.succ := by
-      ext i
-      simp only [Finset.mem_filter, Finset.mem_image, Finset.mem_preimage]
-      constructor
-      · rintro ⟨hi, h0⟩
-        obtain ⟨j, rfl⟩ := Nat.exists_eq_succ_of_ne_zero h0
-        exact ⟨j, hi, rfl⟩
-      · rintro ⟨j, hj, rfl⟩
-        exact ⟨hj, Nat.succ_ne_zero j⟩
-    rw [h, Finset.sum_image (fun _ _ _ _ e => Nat.succ_injective e)]
-    refine Finset.sum_congr rfl fun i _ => ?_
-    rw [Nat.succ_eq_add_one, pow_succ, mul_comm]
-
-private theorem dig (b : ℕ) (hb : 2 ≤ b) : ∀ x : ℕ, ∀ s : Finset ℕ, x = ∑ i ∈ s, b ^ i →
-    ∀ d ∈ Nat.digits b x, d = 0 ∨ d = 1 := by
-  intro x
-  induction x using Nat.strong_induction_on with
-  | _ x ih =>
-    intro s hs d hd
-    rcases Nat.eq_zero_or_pos x with rfl | hx
-    · simp at hd
-    · rw [Nat.digits_def' (by omega) hx] at hd
-      rw [sum_split] at hs
-      have hmod : x % b = if 0 ∈ s then 1 else 0 := by
-        rw [hs, Nat.add_mul_mod_self_left]
-        split_ifs
-        · exact Nat.mod_eq_of_lt (by omega)
-        · simp
-      have hdiv : x / b = ∑ i ∈ s.preimage Nat.succ Nat.succ_injective.injOn, b ^ i := by
-        rw [hs, Nat.add_mul_div_left _ _ (by omega)]
-        split_ifs
-        · rw [Nat.div_eq_of_lt (by omega), Nat.zero_add]
-        · simp
-      rcases List.mem_cons.mp hd with h | h
-      · rw [h, hmod]
-        split_ifs <;> simp
-      · rw [hdiv] at h
-        have hlt : ∑ i ∈ s.preimage Nat.succ Nat.succ_injective.injOn, b ^ i < x := by
-          have h2 := Nat.mul_le_mul_right
-            (∑ i ∈ s.preimage Nat.succ Nat.succ_injective.injOn, b ^ i) hb
+private lemma digits_sum_pow_subset {b : ℕ} (hb : 2 ≤ b) (s : Finset ℕ) :
+    (Nat.digits b (∑ i ∈ s, b ^ i)).toFinset ⊆ ({0, 1} : Finset ℕ) := by
+  induction hn : ∑ i ∈ s, b ^ i using Nat.strong_induction_on generalizing s with
+  | h n ih =>
+    by_cases h0 : n = 0
+    · subst h0; simp
+    · let d : ℕ := if 0 ∈ s then 1 else 0
+      let s' : Finset ℕ := (s.erase 0).image (· - 1)
+      have hsum : ∑ i ∈ s, b ^ i = d + b * ∑ j ∈ s', b ^ j := by
+        have hsplit : ∑ i ∈ s, b ^ i = d + ∑ i ∈ s.erase 0, b ^ i := by
+          by_cases hm : 0 ∈ s
+          · simp only [d, hm, ↓reduceIte]
+            rw [← Finset.add_sum_erase _ _ hm, pow_zero]
+          · simp only [d, hm, ↓reduceIte, zero_add, Finset.erase_eq_of_notMem hm]
+        rw [hsplit]
+        congr 1
+        have hinj : Set.InjOn (· - 1) (s.erase 0 : Set ℕ) := by
+          intro x hx y hy hxy
+          have hx0 : x ≠ 0 := (Finset.mem_erase.mp hx).1
+          have hy0 : y ≠ 0 := (Finset.mem_erase.mp hy).1
+          dsimp at hxy
           omega
-        exact ih _ hlt _ rfl d h
+        rw [Finset.sum_image hinj, Finset.mul_sum]
+        refine Finset.sum_congr rfl fun i hi => ?_
+        have hi0 : i ≠ 0 := (Finset.mem_erase.mp hi).1
+        obtain ⟨k, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hi0
+        simp [pow_succ']
+      have hd_lt : d < b := by dsimp [d]; split_ifs <;> omega
+      have hmod : n % b = d := by
+        rw [← hn, hsum, Nat.add_mul_mod_self_left, Nat.mod_eq_of_lt hd_lt]
+      have hdiv : n / b = ∑ j ∈ s', b ^ j := by
+        rw [← hn, hsum, Nat.add_mul_div_left _ _ (by omega : 0 < b), Nat.div_eq_of_lt hd_lt, zero_add]
+      have hlt : n / b < n := Nat.div_lt_self (Nat.pos_of_ne_zero h0) (by omega)
+      rw [Nat.digits_def' (by omega) (Nat.pos_of_ne_zero h0)]
+      intro x hx
+      simp only [List.toFinset_cons, Finset.mem_insert] at hx
+      rcases hx with rfl | hx'
+      · rw [hmod]; dsimp [d]; split_ifs <;> simp
+      · exact ih (n / b) hlt s' hdiv.symm hx'
 
-theorem OMA.solution : OMA.R_Erdos125_erdos_125_variants_zero_lower_positive_upper_density_R1_H2_R1.H1 := by
+end Erdos125H1
+
+theorem OMA.solution :
+    OMA.R_Erdos125_erdos_125_variants_zero_lower_positive_upper_density_R1_H2_R1.H1 := by
   intro s t
-  refine Set.add_mem_add ?_ ?_
-  · intro d hd
-    rw [List.mem_toFinset] at hd
-    rcases dig 3 (by norm_num) _ s rfl d hd with h | h <;> simp [h]
-  · intro d hd
-    rw [List.mem_toFinset] at hd
-    rcases dig 4 (by norm_num) _ t rfl d hd with h | h <;> simp [h]
+  exact Set.add_mem_add
+    (Erdos125H1.digits_sum_pow_subset (by decide) s)
+    (Erdos125H1.digits_sum_pow_subset (by decide) t)

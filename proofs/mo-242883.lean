@@ -1,5 +1,4 @@
 import OMAStatements.S_mo_242883
-import Mathlib
 open Finset
 open OMA.S_mo_242883
 private def A : (Option (Fin 2) ⊕ Unit) → (Option (Fin 2) ⊕ Unit) → Prop :=
@@ -16,14 +15,10 @@ private theorem conn (U : Finset (Fin 2)) : connected A U ↔ (0 : Fin 2) ∈ U 
       · cases h.2
       · exact av.mp (h.1 ▸ e.2.1)
   · intro h
-    have e₁ : A (Sum.inl none) (Sum.inl (some 0)) ∧
-        available U (Sum.inl none) ∧ available U (Sum.inl (some 0)) :=
-      ⟨Or.inl ⟨rfl, rfl⟩, by simp [available, survive], av.mpr h⟩
-    have e₂ : A (Sum.inl (some 0)) (Sum.inr ()) ∧
-        available U (Sum.inl (some 0)) ∧ available U (Sum.inr ()) :=
-      ⟨Or.inr ⟨rfl, rfl⟩, av.mpr h, Or.inl rfl⟩
     exact Relation.ReflTransGen.tail
-      (Relation.ReflTransGen.single (r := fun a b => A a b ∧ available U a ∧ available U b) e₁) e₂
+      (Relation.ReflTransGen.single (b := Sum.inl (some 0))
+        ⟨Or.inl ⟨rfl,rfl⟩, by simp [available, survive], av.mpr h⟩)
+      ⟨Or.inr ⟨rfl,rfl⟩, av.mpr h, Or.inl rfl⟩
 
 theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_242883.main) := by
   classical
@@ -38,7 +33,8 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_242883.main) := by
     rw [show ((univ.erase (0 : Fin 2)).powerset).filter (connected A) = ∅ by
       ext U
       simp only [mem_filter, mem_powerset, conn, notMem_empty, iff_false]
-      exact fun ⟨hs, hu⟩ => notMem_erase 0 _ (hs hu)]
+      revert U
+      decide]
     simp
   have h₁ : expectation A 1 = MvPolynomial.X (0 : Fin 2) := by
     unfold expectation
@@ -46,7 +42,7 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_242883.main) := by
     rw [show ({0} : Finset (Fin 2)).powerset.filter (connected A) = {{0}} by
       ext U
       simp only [mem_filter, mem_powerset, conn, mem_singleton]
-      exact ⟨fun ⟨hs, hm⟩ => Subset.antisymm hs (singleton_subset_iff.mpr hm),
-        fun he => he.symm ▸ ⟨Subset.rfl, mem_singleton_self _⟩⟩]
+      revert U
+      decide]
     simp
   simpa [h₀, h₁, RingHom.mem_ker, e] using hc (h 2 A 0 1)

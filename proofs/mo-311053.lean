@@ -1,865 +1,611 @@
 import OMAStatements.S_mo_311053
-import Mathlib.Data.ZMod.Basic
-import Mathlib.Tactic.FinCases
+import Mathlib.RepresentationTheory.Homological.GroupCohomology.Shapiro
+import Mathlib.LinearAlgebra.FreeModule.PID
+import Mathlib.LinearAlgebra.Dual.Lemmas
 
--- Problem: Periodicity of cohomology
--- Upstream: formal-conjectures statements/mo-311053.lean (declaration OMA.S_mo_311053.main)
--- Credit: @nithinlw
+open CategoryTheory CategoryTheory.Limits TateCohomology
+namespace OMA.MoAux
+open Representation.IntertwiningMap
+section
+variable {k G : Type} [CommRing k] [Group G]
 
-open CategoryTheory groupCohomology
+noncomputable abbrev dual (A : Rep.{0} k G) := Rep.of A.ρ.dual
+noncomputable abbrev pair (A B : Rep.{0} k G) : Rep.{0} k G := Rep.of (A.ρ.prod B.ρ)
 
-namespace Mo311053Proof
+noncomputable def freeIso : pair (Rep.leftRegular k G) (Rep.leftRegular k G) ≅ Rep.free k G Bool := by
+  let A := MonoidAlgebra k G
+  let f : A × A →ₗ[k] (Bool →₀ A) := (Finsupp.lsingle false).coprod (Finsupp.lsingle true)
+  have hf (x : A × A) (b : Bool) : f x b = Bool.rec x.1 x.2 b := by
+    cases b <;> simp [f, LinearMap.coprod_apply]
+  have hb : Function.Bijective f := by
+    constructor
+    · intro x y h
+      apply Prod.ext
+      · simpa only [hf] using congrArg (fun z : Bool →₀ A => z false) h
+      · simpa only [hf] using congrArg (fun z : Bool →₀ A => z true) h
+    · intro x
+      refine ⟨(x false, x true), Finsupp.ext fun b => ?_⟩
+      cases b <;> simp only [hf]
+  refine Rep.mkIso (Representation.Equiv.mk (LinearEquiv.ofBijective f hb) ?_)
+  intro g
+  apply LinearMap.ext
+  intro x
+  let r := Representation.leftRegular k G
+  change Finsupp.single false (r g x.1) + Finsupp.single true (r g x.2) =
+    (r.finsupp Bool) g (Finsupp.single false x.1 + Finsupp.single true x.2)
+  rw [map_add, Representation.finsupp_single, Representation.finsupp_single]
 
-noncomputable section
+noncomputable def p₁ (A B : Rep.{0} k G) : pair A B ⟶ A := Rep.ofHom (fst k A.ρ B.ρ)
+noncomputable def p₂ (A B : Rep.{0} k G) : pair A B ⟶ B := Rep.ofHom (snd k A.ρ B.ρ)
+noncomputable def j₁ (A B : Rep.{0} k G) : A ⟶ pair A B := Rep.ofHom (inl k A.ρ B.ρ)
+noncomputable def j₂ (A B : Rep.{0} k G) : B ⟶ pair A B := Rep.ofHom (inr k A.ρ B.ρ)
 
-/-- Klein four-group `C₂ × C₂`. -/
-private abbrev G := Multiplicative (ZMod 2 × ZMod 2)
+noncomputable def pairMap {A B C D : Rep.{0} k G} (f : A ⟶ C) (g : B ⟶ D) : pair A B ⟶ pair C D :=
+  Rep.ofHom (prod (f.hom.comp (fst k A.ρ B.ρ)) (g.hom.comp (snd k A.ρ B.ρ)))
 
-private lemma G_mul_self (x : G) : x * x = 1 := by
-  change Multiplicative.ofAdd (Multiplicative.toAdd x + Multiplicative.toAdd x) =
-    Multiplicative.ofAdd (0 : ZMod 2 × ZMod 2)
-  congr 1
-  ext
-  · exact CharTwo.add_self_eq_zero _
-  · exact CharTwo.add_self_eq_zero _
+lemma rext {A B : Rep.{0} k G} {f g : A ⟶ B} (h : ∀ x : A, f.hom x = g.hom x) : f = g := by
+  apply Rep.hom_ext
+  exact DFunLike.ext _ _ h
 
-private lemma G_inv_eq (x : G) : x⁻¹ = x :=
-  inv_eq_of_mul_eq_one_right (G_mul_self x)
-
-private lemma G_card : Fintype.card G = 4 := by
-  simp [G]
-
-/-- Augmentation ideal of `ℤ[G]` as a `ℤ`-submodule of `G → ℤ`. -/
-private def IGSub : Submodule ℤ (G → ℤ) where
-  carrier := {v : G → ℤ | ∑ x : G, v x = 0}
-  add_mem' {a b} ha hb := by
-    change ∑ x : G, (a x + b x) = 0
-    rw [Finset.sum_add_distrib, ha, hb, add_zero]
-  zero_mem' := by simp
-  smul_mem' c x hx := by
-    change ∑ g : G, c * x g = 0
-    rw [← Finset.mul_sum, hx, mul_zero]
-
-private abbrev IG := ↥IGSub
-
-private def rhoI : Representation ℤ G IG where
-  toFun g :=
-    { toFun := fun v => ⟨fun x => v.1 (g⁻¹ * x), by
-        change ∑ x : G, v.1 (g⁻¹ * x) = 0
-        exact (Equiv.sum_comp (Equiv.mulLeft g⁻¹) v.1).trans v.2⟩
-      map_add' := fun u v => by ext x; rfl
-      map_smul' := fun r v => by ext x; rfl }
-  map_one' := by ext v x; simp
-  map_mul' g h := by ext v x; simp [mul_assoc]
-
-private abbrev Q := IG →ₗ[ℤ] ℤ
-private abbrev M := ℤ × Q
-
-private def rhoM : Representation ℤ G M where
-  toFun g :=
-    { toFun := fun p => (p.1, rhoI.dual g p.2)
-      map_add' := fun p q => by ext <;> simp
-      map_smul' := fun r p => by ext <;> simp }
-  map_one' := by
-    apply LinearMap.ext; intro p; apply Prod.ext
-    · rfl
-    · change rhoI.dual 1 p.2 = p.2
-      rw [map_one]
-      rfl
-  map_mul' g h := by
-    apply LinearMap.ext; intro p; apply Prod.ext
-    · rfl
-    · simp [map_mul]
-
-private def deltaSub (x : G) : IG :=
-  ⟨fun y => (if y = x then 1 else 0) - (if y = 1 then 1 else 0), by
-    change ∑ y : G, ((if y = x then (1 : ℤ) else 0) - (if y = 1 then 1 else 0)) = 0
-    simp [Finset.sum_sub_distrib]⟩
-
-private def evalI (x : G) : Q where
-  toFun v := v.1 x
-  map_add' _ _ := rfl
-  map_smul' _ _ := rfl
-
-private lemma sum_evalI : ∑ x : G, evalI x = 0 := by
-  ext v
-  change ∑ x : G, v.1 x = 0
-  exact v.2
-
-private lemma IG_eq_sum_deltaSub (v : IG) :
-    v = ∑ x : G, v.1 x • deltaSub x := by
-  ext y
-  have hsum : ∑ x : G, v.1 x * (if y = x then (1 : ℤ) else 0) = v.1 y := by
-    simp [Finset.sum_ite_eq]
-  have hsum1 : ∑ x : G, v.1 x * (if y = 1 then (1 : ℤ) else 0) = 0 := by
-    rw [← Finset.sum_mul, v.2, zero_mul]
-  change v.1 y = (∑ x : G, v.1 x • deltaSub x : IG).1 y
-  rw [Submodule.coe_sum, Finset.sum_apply]
-  have : ∀ x : G, (v.1 x • deltaSub x).1 y =
-      v.1 x * (if y = x then (1 : ℤ) else 0) - v.1 x * (if y = 1 then (1 : ℤ) else 0) := by
-    intro x
-    change v.1 x * ((if y = x then (1 : ℤ) else 0) - (if y = 1 then (1 : ℤ) else 0)) = _
-    ring
-  simp_rw [this, Finset.sum_sub_distrib, hsum, hsum1, sub_zero]
-
-private lemma Q_eq_sum_evalI (φ : Q) :
-    φ = ∑ x : G, φ (deltaSub x) • evalI x := by
-  ext v
-  conv_lhs => rw [IG_eq_sum_deltaSub v]
-  simp only [map_sum, map_smul, LinearMap.sum_apply, LinearMap.smul_apply, smul_eq_mul]
-  refine Finset.sum_congr rfl fun x _ => mul_comm _ _
-
-private lemma rhoI_dual_evalI (g x : G) : rhoI.dual g (evalI x) = evalI (g * x) := by
-  ext v
-  change v.1 (g⁻¹⁻¹ * x) = v.1 (g * x)
+lemma pairId (A B : Rep.{0} k G) : p₁ A B ≫ j₁ A B + p₂ A B ≫ j₂ A B = 𝟙 (pair A B) := by
+  apply rext
+  rintro ⟨x,y⟩
+  change (x + 0, 0 + y) = (x,y)
   simp
 
-private def mkMA (f : G → ℤ) : MonoidAlgebra ℤ G :=
-  ∑ x : G, MonoidAlgebra.single x (f x)
+lemma jp₂ (A B : Rep.{0} k G) : j₂ A B ≫ p₂ A B = 𝟙 B := rext (fun _ => rfl)
 
-private lemma mkMA_coeff (f : G → ℤ) (x : G) : (mkMA f).coeff x = f x := by
-  simp [mkMA, Finsupp.single_apply]
+noncomputable def pairSwap (A B : Rep.{0} k G) : pair A B ≅ pair B A :=
+  Rep.mkIso (Representation.Equiv.mk (LinearEquiv.prodComm k A B) (fun _ => rfl))
 
-private lemma MA_eq_mkMA (a : MonoidAlgebra ℤ G) : a = mkMA (fun x => a.coeff x) := by
-  ext x
-  rw [mkMA_coeff]
+noncomputable def pairIso {A B C D : Rep.{0} k G} (e : A ≅ C) (d : B ≅ D) : pair A B ≅ pair C D where
+  hom := pairMap e.hom d.hom
+  inv := pairMap e.inv d.inv
+  hom_inv_id := rext fun x => Prod.ext
+    (congrArg (fun f : A ⟶ A => f.hom x.1) e.hom_inv_id)
+    (congrArg (fun f : B ⟶ B => f.hom x.2) d.hom_inv_id)
+  inv_hom_id := rext fun x => Prod.ext
+    (congrArg (fun f : C ⟶ C => f.hom x.1) e.inv_hom_id)
+    (congrArg (fun f : D ⟶ D => f.hom x.2) d.inv_hom_id)
 
-private def mkFree (uF uT : G → ℤ) : Bool →₀ MonoidAlgebra ℤ G :=
-  Finsupp.single false (mkMA uF) + Finsupp.single true (mkMA uT)
-
-private lemma mkFree_coeff_false (uF uT : G → ℤ) (x : G) :
-    ((mkFree uF uT) false).coeff x = uF x := by
-  simp [mkFree, mkMA_coeff]
-
-private lemma mkFree_coeff_true (uF uT : G → ℤ) (x : G) :
-    ((mkFree uF uT) true).coeff x = uT x := by
-  simp [mkFree, mkMA_coeff]
-
-private lemma free_eq_mkFree (u : Rep.free ℤ G Bool) :
-    u = mkFree (fun x => (u false).coeff x) (fun x => (u true).coeff x) := by
-  ext b x
-  cases b
-  · exact (mkFree_coeff_false _ _ x).symm
-  · exact (mkFree_coeff_true _ _ x).symm
-
-private lemma free_rho_mkFree (g : G) (uF uT : G → ℤ) :
-    (Rep.free ℤ G Bool).ρ g (mkFree uF uT) =
-      mkFree (fun x => uF (g⁻¹ * x)) (fun x => uT (g⁻¹ * x)) := by
-  have h1 : ∀ (b : Bool) (f : G → ℤ),
-      (Rep.free ℤ G Bool).ρ g (Finsupp.single b (mkMA f)) =
-        Finsupp.single b (mkMA (fun x => f (g⁻¹ * x))) := by
-    intro b f
-    change Representation.free ℤ G Bool g (Finsupp.single b (∑ x : G, MonoidAlgebra.single x (f x))) = _
-    rw [Finsupp.single_finsetSum, map_sum]
-    simp_rw [Representation.free_single_single]
-    rw [← Finsupp.single_finsetSum]
-    congr 1
-    exact (Equiv.sum_comp (Equiv.mulLeft g⁻¹) (fun x => MonoidAlgebra.single (g * x) (f x))).symm.trans
-      (Finset.sum_congr rfl fun x _ => by simp)
-  change (Rep.free ℤ G Bool).ρ g (Finsupp.single false (mkMA uF) + Finsupp.single true (mkMA uT)) = _
-  rw [map_add, h1, h1]
+noncomputable def dualPair (A B : Rep.{0} k G) : pair (dual A) (dual B) ≅ dual (pair A B) := by
+  let e : (Module.Dual k A × Module.Dual k B) ≃ₗ[k] Module.Dual k (A × B) :=
+    { toFun := fun f => f.1.coprod f.2
+      invFun := fun f => (f.comp (LinearMap.inl k A B), f.comp (LinearMap.inr k A B))
+      map_add' := fun f g => by ext x <;> simp
+      map_smul' := fun r f => by ext x <;> simp
+      left_inv := fun f => by ext x <;> simp
+      right_inv := fun f => by
+        apply LinearMap.ext
+        rintro ⟨x,y⟩
+        change f (x,0) + f (0,y) = f (x,y)
+        rw [← map_add]
+        simp }
+  refine Rep.mkIso (Representation.Equiv.mk e ?_)
+  intro g
+  apply LinearMap.ext
+  rintro ⟨f,h⟩
+  apply LinearMap.ext
+  rintro ⟨x,y⟩
   rfl
 
-private lemma free_rho_coeff (g : G) (u : Rep.free ℤ G Bool) (b : Bool) (x : G) :
-    ((((Rep.free ℤ G Bool).ρ g u) b) : MonoidAlgebra ℤ G).coeff x = (u b).coeff (g⁻¹ * x) := by
-  conv_lhs => rw [free_eq_mkFree u, free_rho_mkFree]
-  cases b
-  · rw [mkFree_coeff_false]
-  · rw [mkFree_coeff_true]
-
-/-- `f : M' ⟶ F` in the short exact sequence `0 → M' → F → M → 0`. -/
-private def fMap : Rep.of rhoM.dual ⟶ Rep.free ℤ G Bool :=
-  Rep.ofHom
-    { toFun := fun ψ => mkFree (fun _ => ψ (1, 0)) (fun x => ψ (0, evalI x))
-      map_add' := fun ψ₁ ψ₂ => by
-        ext b x
-        change ((mkFree _ _ b) : MonoidAlgebra ℤ G).coeff x =
-          ((mkFree _ _ b) : MonoidAlgebra ℤ G).coeff x + ((mkFree _ _ b) : MonoidAlgebra ℤ G).coeff x
-        cases b
-        · simp [mkFree_coeff_false]
-        · simp [mkFree_coeff_true]
-      map_smul' := fun r ψ => by
-        ext b x
-        change ((mkFree _ _ b) : MonoidAlgebra ℤ G).coeff x =
-          r * ((mkFree _ _ b) : MonoidAlgebra ℤ G).coeff x
-        cases b
-        · simp [mkFree_coeff_false]
-        · simp [mkFree_coeff_true]
-      isIntertwining' := fun g => LinearMap.ext fun ψ => by
-        ext b x
-        change (((mkFree (fun _ => (rhoM.dual g ψ) (1, 0))
-          (fun y => (rhoM.dual g ψ) (0, evalI y))) b) : MonoidAlgebra ℤ G).coeff x =
-          ((((Rep.free ℤ G Bool).ρ g (mkFree (fun _ => ψ (1, 0))
-            (fun y => ψ (0, evalI y)))) b) : MonoidAlgebra ℤ G).coeff x
-        rw [free_rho_coeff]
-        cases b
-        · rw [mkFree_coeff_false, mkFree_coeff_false]
-          rfl
-        · rw [mkFree_coeff_true, mkFree_coeff_true]
-          change ψ (0, rhoI.dual g⁻¹ (evalI x)) = ψ (0, evalI (g⁻¹ * x))
-          rw [rhoI_dual_evalI] }
-
-/-- `g : F ⟶ M` in the short exact sequence `0 → M' → F → M → 0`. -/
-private def gMap : Rep.free ℤ G Bool ⟶ Rep.of rhoM :=
-  Rep.ofHom
-    { toFun := fun u =>
-        (∑ x : G, (u true).coeff x,
-         { toFun := fun v => ∑ x : G, (u false).coeff x * v.1 x
-           map_add' := fun v₁ v₂ => by
-             simp only [Submodule.coe_add, Pi.add_apply, mul_add, Finset.sum_add_distrib]
-           map_smul' := fun r v => by
-             simp only [SetLike.val_smul, Pi.smul_apply, smul_eq_mul, Finset.mul_sum, RingHom.id_apply]
-             refine Finset.sum_congr rfl fun x _ => by ring })
-      map_add' := fun u₁ u₂ => by
-        ext
-        · simp [Finset.sum_add_distrib]
-        · simp [add_mul, Finset.sum_add_distrib]
-      map_smul' := fun r u => by
-        apply Prod.ext
-        · change ∑ x : G, (r • u true).coeff x = r * ∑ x : G, (u true).coeff x
-          simp only [MonoidAlgebra.coeff_smul, Finsupp.smul_apply, smul_eq_mul, Finset.mul_sum]
-        · ext v
-          change ∑ x : G, (r • u false).coeff x * v.1 x = r * ∑ x : G, (u false).coeff x * v.1 x
-          simp only [MonoidAlgebra.coeff_smul, Finsupp.smul_apply, smul_eq_mul, Finset.mul_sum]
-          refine Finset.sum_congr rfl fun x _ => by ring
-      isIntertwining' := fun g => LinearMap.ext fun u => by
-        apply Prod.ext
-        · change ∑ x : G, (((Rep.free ℤ G Bool).ρ g u) true).coeff x = ∑ x : G, (u true).coeff x
-          rw [Finset.sum_congr rfl fun x _ => free_rho_coeff g u true x]
-          exact Equiv.sum_comp (Equiv.mulLeft g⁻¹) (fun x => (u true).coeff x)
-        · ext v
-          change ∑ x : G, (((Rep.free ℤ G Bool).ρ g u) false).coeff x * v.1 x =
-            ∑ x : G, (u false).coeff x * v.1 (g⁻¹⁻¹ * x)
-          rw [Finset.sum_congr rfl fun x _ => by rw [free_rho_coeff g u false x]]
-          exact (Finset.sum_congr rfl fun x _ => by simp).trans
-            (Equiv.sum_comp (Equiv.mulLeft g⁻¹) (fun x => (u false).coeff x * v.1 (g⁻¹⁻¹ * x))) }
-
-private lemma f_comp_g : fMap ≫ gMap = 0 := by
-  refine Rep.hom_ext (Representation.IntertwiningMap.ext (LinearMap.ext fun ψ =>
-    Prod.ext ?_ (LinearMap.ext fun v => ?_)))
-  · change ∑ x : G, ((mkFree (fun _ => ψ (1, 0)) (fun y => ψ (0, evalI y))) true).coeff x = 0
-    simp_rw [mkFree_coeff_true]
-    have h0 : ∑ x : G, ψ (0, evalI x) = ψ (0, ∑ x : G, evalI x) := by
-      rw [← map_sum]
-      exact congr_arg ψ (Prod.ext (by simp [Prod.fst_sum]) (by simp [Prod.snd_sum]))
-    rw [h0, sum_evalI]
-    exact map_zero ψ
-  · change ∑ x : G, ((mkFree (fun _ => ψ (1, 0)) (fun y => ψ (0, evalI y))) false).coeff x * v.1 x = 0
-    simp_rw [mkFree_coeff_false]
-    rw [← Finset.mul_sum, v.2, mul_zero]
-
-private lemma fMap_injective : Function.Injective fMap.hom := by
-  intro ψ₁ ψ₂ h
-  have h1 : ψ₁ (1, 0) = ψ₂ (1, 0) := by
-    have := congr_arg (fun u : Rep.free ℤ G Bool => (u false).coeff 1) h
-    simpa [fMap, mkFree_coeff_false] using this
-  have h2 : ∀ x : G, ψ₁ (0, evalI x) = ψ₂ (0, evalI x) := by
+noncomputable def dualMap {A B : Rep.{0} k G} (f : A ⟶ B) : dual B ⟶ dual A :=
+  Rep.ofHom ⟨f.hom.toLinearMap.dualMap, fun g => by
+    apply LinearMap.ext
+    intro l
+    apply LinearMap.ext
     intro x
-    have := congr_arg (fun u : Rep.free ℤ G Bool => (u true).coeff x) h
-    simpa [fMap, mkFree_coeff_true] using this
+    change l (B.ρ g⁻¹ (f.hom x)) = l (f.hom (A.ρ g⁻¹ x))
+    rw [Rep.hom_comm_apply]⟩
+
+noncomputable def biDual (A : Rep.{0} k G) [Module.IsReflexive k A] : A ≅ dual (dual A) := by
+  refine Rep.mkIso (Representation.Equiv.mk (Module.evalEquiv k A) ?_)
+  intro g
   apply LinearMap.ext
-  rintro ⟨z, φ⟩
-  have hsplit : (z, φ) = z • ((1 : ℤ), (0 : Q)) + (0, φ) := by apply Prod.ext <;> simp
-  rw [hsplit, map_add, map_add, map_smul, map_smul, h1]
-  congr 1
-  rw [Q_eq_sum_evalI φ]
-  have hsum : ((0 : ℤ), ∑ x : G, φ (deltaSub x) • evalI x) =
-      ∑ x : G, φ (deltaSub x) • ((0 : ℤ), evalI x) := by
-    apply Prod.ext <;> simp [Prod.fst_sum, Prod.snd_sum]
-  rw [hsum, map_sum, map_sum]
-  refine Finset.sum_congr rfl fun x _ => ?_
-  rw [map_smul, map_smul, h2 x]
+  intro x
+  apply LinearMap.ext
+  intro f
+  change f (A.ρ g x) = f (A.ρ g⁻¹⁻¹ x)
+  rw [inv_inv]
 
-private lemma gMap_surjective : Function.Surjective gMap.hom := by
-  rintro ⟨z, φ⟩
-  refine ⟨mkFree (fun x => φ (deltaSub x)) (fun x => if x = 1 then z else 0), ?_⟩
-  apply Prod.ext
-  · change ∑ x : G, (mkFree _ _ true).coeff x = z
-    simp [mkFree_coeff_true]
-  · ext v
-    change ∑ x : G, (mkFree _ _ false).coeff x * v.1 x = φ v
-    simp only [mkFree_coeff_false]
-    conv_rhs => rw [Q_eq_sum_evalI φ]
-    simp [evalI]
+abbrev Good (S : ShortComplex (Rep.{0} k G)) : Prop :=
+  Function.Injective S.f.hom ∧ Function.Surjective S.g.hom ∧
+    ∀ x : S.X₂, S.g.hom x = 0 → ∃ y : S.X₁, S.f.hom y = x
 
-private def sesLift {V : Type} [AddCommGroup V] (ρ : Representation ℤ G V)
-    (k : Rep.of ρ ⟶ Rep.free ℤ G Bool) (hk : k ≫ gMap = 0) :
-    Rep.of ρ ⟶ Rep.of rhoM.dual :=
-  let hk0 : ∀ w : V, gMap.hom (k.hom w) = 0 := fun w => congr_arg (fun h => h.hom w) hk
-  let toF : V → Rep.of rhoM.dual := fun w =>
-    { toFun := fun p => p.1 * ((k.hom w) false).coeff 1 +
-        p.2 ⟨fun x => ((k.hom w) true).coeff x, by
-          change ∑ x : G, ((k.hom w) true).coeff x = 0
-          have := congr_arg Prod.fst (hk0 w)
-          simpa [gMap] using this⟩
-      map_add' := fun p q => by simp; ring
-      map_smul' := fun r p => by simp; ring }
-  have hadd_toF : ∀ w₁ w₂ : V, toF (w₁ + w₂) = toF w₁ + toF w₂ := fun w₁ w₂ => by
-    apply LinearMap.ext; rintro ⟨z, φ⟩
-    have hadd : (⟨fun x => ((k.hom (w₁ + w₂)) true).coeff x, by
-        change ∑ x : G, ((k.hom (w₁ + w₂)) true).coeff x = 0
-        have := congr_arg Prod.fst (hk0 (w₁ + w₂))
-        simpa [gMap] using this⟩ : IG) =
-        ⟨fun x => ((k.hom w₁) true).coeff x, by
-          change ∑ x : G, ((k.hom w₁) true).coeff x = 0
-          have := congr_arg Prod.fst (hk0 w₁)
-          simpa [gMap] using this⟩ +
-        ⟨fun x => ((k.hom w₂) true).coeff x, by
-          change ∑ x : G, ((k.hom w₂) true).coeff x = 0
-          have := congr_arg Prod.fst (hk0 w₂)
-          simpa [gMap] using this⟩ := by
-      ext x; simp [map_add]
-    change z * ((k.hom (w₁ + w₂)) false).coeff 1 + φ _ =
-      (z * ((k.hom w₁) false).coeff 1 + φ _) + (z * ((k.hom w₂) false).coeff 1 + φ _)
-    rw [hadd, map_add, map_add, Finsupp.add_apply, MonoidAlgebra.coeff_add, Finsupp.add_apply]
-    ring
-  let haddH : V →+ Rep.of rhoM.dual :=
-    { toFun := toF
-      map_zero' := by have := hadd_toF 0 0; simp at this; exact this
-      map_add' := hadd_toF }
-  Rep.ofHom
-    { toFun := toF
-      map_add' := hadd_toF
-      map_smul' := fun r w => by simpa [haddH] using map_zsmul haddH r w
-      isIntertwining' := fun g => LinearMap.ext fun w => by
-        apply LinearMap.ext; rintro ⟨z, φ⟩
-        have hkw : k.hom (ρ g w) = (Rep.free ℤ G Bool).ρ g (k.hom w) :=
-          Rep.hom_comm_apply k g w
-        have hF_const : ∀ x : G, ((k.hom w) false).coeff x = ((k.hom w) false).coeff 1 := by
-          intro x
-          have hx := congr_arg (fun p : M => p.2 (deltaSub x)) (hk0 w)
-          change ∑ y : G, ((k.hom w) false).coeff y * (deltaSub x).1 y = 0 at hx
-          simp [deltaSub, mul_sub, Finset.sum_sub_distrib] at hx
-          linarith
-        have hF1 : ((k.hom (ρ g w)) false).coeff 1 = ((k.hom w) false).coeff 1 := by
-          rw [hkw, free_rho_coeff, hF_const]
-        have hT : (⟨fun x => ((k.hom (ρ g w)) true).coeff x, by
-            change ∑ x : G, ((k.hom (ρ g w)) true).coeff x = 0
-            have := congr_arg Prod.fst (hk0 (ρ g w))
-            simpa [gMap] using this⟩ : IG) =
-            rhoI g ⟨fun x => ((k.hom w) true).coeff x, by
-              change ∑ x : G, ((k.hom w) true).coeff x = 0
-              have := congr_arg Prod.fst (hk0 w)
-              simpa [gMap] using this⟩ := by
-          ext x
-          change ((k.hom (ρ g w)) true).coeff x = ((k.hom w) true).coeff (g⁻¹ * x)
-          rw [hkw, free_rho_coeff]
-        change z * ((k.hom (ρ g w)) false).coeff 1 + φ _ =
-          z * ((k.hom w) false).coeff 1 + (rhoI.dual g⁻¹ φ) _
-        rw [hF1, hT]
-        congr 1
-        change φ (rhoI g _) = φ (rhoI g⁻¹⁻¹ _)
-        rw [inv_inv] }
+lemma repExact {S : ShortComplex (Rep.{0} k G)} (h : Good S) : S.ShortExact := by
+  let F := (Rep.equivalenceModuleMonoidAlgebra (k := k) (G := G)).functor
+  have he' : (S.map F).Exact := (S.map F).exact_iff_of_hasForget.mpr h.2.2
+  exact { exact := (S.exact_map_iff_of_faithful F).mp he'
+          mono_f := ConcreteCategory.mono_of_injective S.f h.1
+          epi_g := ConcreteCategory.epi_of_surjective S.g h.2.1 }
 
-private lemma sesLift_comp {V : Type} [AddCommGroup V] (ρ : Representation ℤ G V)
-    (k : Rep.of ρ ⟶ Rep.free ℤ G Bool) (hk : k ≫ gMap = 0) :
-    sesLift ρ k hk ≫ fMap = k := by
-  refine Rep.hom_ext (Representation.IntertwiningMap.ext (LinearMap.ext fun w => ?_))
-  have hk0 : gMap.hom (k.hom w) = 0 := congr_arg (fun h => h.hom w) hk
-  have hF_const : ∀ x : G, ((k.hom w) false).coeff x = ((k.hom w) false).coeff 1 := by
+noncomputable abbrev pairSc (S T : ShortComplex (Rep.{0} k G)) : ShortComplex (Rep.{0} k G) :=
+  ShortComplex.mk (pairMap S.f T.f) (pairMap S.g T.g) (by
+    apply rext
     intro x
-    have hx := congr_arg (fun p : M => p.2 (deltaSub x)) hk0
-    change ∑ y : G, ((k.hom w) false).coeff y * (deltaSub x).1 y = 0 at hx
-    simp [deltaSub, mul_sub, Finset.sum_sub_distrib] at hx
-    linarith
-  ext b x
-  cases b
-  · change ((mkFree _ _ false) : MonoidAlgebra ℤ G).coeff x = ((k.hom w) false).coeff x
-    rw [mkFree_coeff_false]
-    change (1 : ℤ) * ((k.hom w) false).coeff 1 + (0 : Q) _ = ((k.hom w) false).coeff x
-    simp [hF_const x]
-  · change ((mkFree _ _ true) : MonoidAlgebra ℤ G).coeff x = ((k.hom w) true).coeff x
-    rw [mkFree_coeff_true]
-    change (0 : ℤ) * ((k.hom w) false).coeff 1 + evalI x _ = ((k.hom w) true).coeff x
-    simp [evalI]
+    exact Prod.ext (congrArg (fun f : S.X₁ ⟶ S.X₃ => f.hom x.1) S.zero)
+      (congrArg (fun f : T.X₁ ⟶ T.X₃ => f.hom x.2) T.zero))
 
-private lemma ses_exact :
-    (ShortComplex.mk fMap gMap f_comp_g).ShortExact := by
-  have hmono : Mono fMap := (Rep.mono_iff_injective fMap).mpr fMap_injective
-  have hepi : Epi gMap := (Rep.epi_iff_surjective gMap).mpr gMap_surjective
-  have hker : Limits.IsLimit (Limits.KernelFork.ofι fMap f_comp_g) := by
-    refine Limits.KernelFork.IsLimit.ofι _ _ (fun {W} k hk => ?_) (fun {W} k hk => ?_) (fun {W} k hk m hm => ?_)
-    · rcases W with @⟨V, hV1, hV2, ρ⟩
-      obtain rfl : hV2 = AddCommGroup.toIntModule V := Subsingleton.elim _ _
-      exact sesLift ρ k hk
-    · rcases W with @⟨V, hV1, hV2, ρ⟩
-      obtain rfl : hV2 = AddCommGroup.toIntModule V := Subsingleton.elim _ _
-      exact sesLift_comp ρ k hk
-    · rw [← cancel_mono fMap]
-      rcases W with @⟨V, hV1, hV2, ρ⟩
-      obtain rfl : hV2 = AddCommGroup.toIntModule V := Subsingleton.elim _ _
-      exact hm.trans (sesLift_comp ρ k hk).symm
-  exact
-    { exact := (ShortComplex.mk fMap gMap f_comp_g).exact_of_f_is_kernel hker
-      mono_f := hmono
-      epi_g := hepi }
+lemma pairGood {S T : ShortComplex (Rep.{0} k G)} (hs : Good S) (ht : Good T) : Good (pairSc S T) := by
+  refine ⟨?_, ?_, ?_⟩
+  · intro x y h
+    exact Prod.ext (hs.1 (congrArg Prod.fst h)) (ht.1 (congrArg Prod.snd h))
+  · intro x
+    obtain ⟨a, ha⟩ := hs.2.1 x.1
+    obtain ⟨b, hb⟩ := ht.2.1 x.2
+    exact ⟨(a,b), Prod.ext ha hb⟩
+  · intro x hx
+    obtain ⟨a, ha⟩ := hs.2.2 x.1 (congrArg Prod.fst hx)
+    obtain ⟨b, hb⟩ := ht.2.2 x.2 (congrArg Prod.snd hx)
+    exact ⟨(a,b), Prod.ext ha hb⟩
 
-/-- The trivial `ℤ[G]`-module `ℤ`. -/
-private abbrev ZTriv : Rep ℤ G := Rep.trivial ℤ G ℤ
+variable [Fintype G]
+lemma pairCoh (i : ℤ) (A B : Rep.{0} k G) (x : tateCohomology (pair A B) i) :
+    x = ((tateCohomologyFunctor i).map (j₁ A B)).hom (((tateCohomologyFunctor i).map (p₁ A B)).hom x) +
+      ((tateCohomologyFunctor i).map (j₂ A B)).hom (((tateCohomologyFunctor i).map (p₂ A B)).hom x) := by
+  let H := tateCohomologyFunctor (R := k) (G := G) i
+  letI : H.Additive := by unfold H tateCohomologyFunctor; infer_instance
+  have he : H.map (p₁ A B ≫ j₁ A B + p₂ A B ≫ j₂ A B) = H.map (𝟙 _) := congrArg (fun f => H.map f) (pairId A B)
+  rw [Functor.map_add, Functor.map_comp, Functor.map_comp, H.map_id] at he
+  exact (congrArg (fun f : H.obj (pair A B) ⟶ H.obj (pair A B) => f.hom x) he).symm
 
-/-- The dual augmentation ideal `Q = Hom_ℤ(I_G, ℤ)` as a `Rep ℤ G`. -/
-private abbrev QRep : Rep ℤ G := Rep.of rhoI.dual
-
-/-- Single-generator free `ℤ[G]`-module `ℤ[G]`. -/
-private abbrev FG : Rep ℤ G := Rep.free ℤ G Unit
-
-private def freeUnitToFun (u : FG) (x : G) : ℤ := (u ()).coeff x
-
-private def funToFreeUnit (f : G → ℤ) : Unit →₀ MonoidAlgebra ℤ G :=
-  Finsupp.single () (mkMA f)
-
-private lemma freeUnitToFun_funToFreeUnit (f : G → ℤ) (x : G) :
-    freeUnitToFun (funToFreeUnit f) x = f x := by
-  simp [freeUnitToFun, funToFreeUnit, mkMA_coeff]
-
-private lemma funToFreeUnit_freeUnitToFun (u : FG) :
-    funToFreeUnit (freeUnitToFun u) = u := by
-  refine Finsupp.ext fun _ => MonoidAlgebra.ext (Finsupp.ext fun x => ?_)
-  exact freeUnitToFun_funToFreeUnit (freeUnitToFun u) x
-
-private lemma FG_rho_apply (g : G) (u : FG) (x : G) :
-    freeUnitToFun (FG.ρ g u) x = freeUnitToFun u (g⁻¹ * x) := by
-  have h1 : ∀ f : G → ℤ,
-      FG.ρ g (funToFreeUnit f) = funToFreeUnit (fun y => f (g⁻¹ * y)) := by
-    intro f
-    change Representation.free ℤ G Unit g (Finsupp.single () (∑ y : G, MonoidAlgebra.single y (f y))) = _
-    rw [Finsupp.single_finsetSum, map_sum]
-    simp_rw [Representation.free_single_single]
-    rw [← Finsupp.single_finsetSum]
-    congr 1
-    exact (Equiv.sum_comp (Equiv.mulLeft g⁻¹) (fun y => MonoidAlgebra.single (g * y) (f y))).symm.trans
-      (Finset.sum_congr rfl fun y _ => by simp)
-  conv_lhs => rw [← funToFreeUnit_freeUnitToFun u, h1]
-  rw [freeUnitToFun_funToFreeUnit]
-
-/-- Short exact sequence `0 → ℤ → ℤ[G] → Q → 0`. -/
-private def iZ : ZTriv ⟶ FG :=
-  Rep.ofHom
-    { toFun := fun z => funToFreeUnit (fun _ => z)
-      map_add' := fun a b => by
-        refine Finsupp.ext fun _ => MonoidAlgebra.ext (Finsupp.ext fun x => ?_)
-        change freeUnitToFun (funToFreeUnit (fun _ => a + b)) x =
-          freeUnitToFun (funToFreeUnit (fun _ => a)) x + freeUnitToFun (funToFreeUnit (fun _ => b)) x
-        simp [freeUnitToFun_funToFreeUnit]
-      map_smul' := fun r a => by
-        refine Finsupp.ext fun _ => MonoidAlgebra.ext (Finsupp.ext fun x => ?_)
-        change freeUnitToFun (funToFreeUnit (fun _ => r * a)) x =
-          r * freeUnitToFun (funToFreeUnit (fun _ => a)) x
-        simp [freeUnitToFun_funToFreeUnit]
-      isIntertwining' := fun g => LinearMap.ext fun a => by
-        refine Finsupp.ext fun _ => MonoidAlgebra.ext (Finsupp.ext fun x => ?_)
-        change freeUnitToFun (funToFreeUnit (fun _ => a)) x =
-          freeUnitToFun (FG.ρ g (funToFreeUnit (fun _ => a))) x
-        rw [FG_rho_apply, freeUnitToFun_funToFreeUnit, freeUnitToFun_funToFreeUnit] }
-
-private def pQ : FG ⟶ QRep :=
-  Rep.ofHom
-    { toFun := fun u =>
-        { toFun := fun v => ∑ x : G, freeUnitToFun u x * v.1 x
-          map_add' := fun v₁ v₂ => by simp [mul_add, Finset.sum_add_distrib]
-          map_smul' := fun r v => by
-            simp only [SetLike.val_smul, Pi.smul_apply, smul_eq_mul, Finset.mul_sum, RingHom.id_apply]
-            refine Finset.sum_congr rfl fun x _ => by ring }
-      map_add' := fun u₁ u₂ => by ext v; simp [freeUnitToFun, add_mul, Finset.sum_add_distrib]
-      map_smul' := fun r u => by
-        ext v
-        change ∑ x : G, (r • u ()).coeff x * v.1 x = r * ∑ x : G, (u ()).coeff x * v.1 x
-        simp only [MonoidAlgebra.coeff_smul, Finsupp.smul_apply, smul_eq_mul, Finset.mul_sum]
-        refine Finset.sum_congr rfl fun x _ => by ring
-      isIntertwining' := fun g => LinearMap.ext fun u => by
-        ext v
-        change ∑ x : G, freeUnitToFun (FG.ρ g u) x * v.1 x =
-          ∑ x : G, freeUnitToFun u x * v.1 (g⁻¹⁻¹ * x)
-        rw [Finset.sum_congr rfl fun x _ => by rw [FG_rho_apply g u x]]
-        exact (Finset.sum_congr rfl fun x _ => by simp).trans
-          (Equiv.sum_comp (Equiv.mulLeft g⁻¹) (fun x => freeUnitToFun u x * v.1 (g⁻¹⁻¹ * x))) }
-
-private lemma iZ_comp_pQ : iZ ≫ pQ = 0 := by
-  refine Rep.hom_ext (Representation.IntertwiningMap.ext (LinearMap.ext fun z =>
-    LinearMap.ext fun v => ?_))
-  change ∑ x : G, freeUnitToFun (funToFreeUnit (fun _ => z)) x * v.1 x = 0
-  simp_rw [freeUnitToFun_funToFreeUnit]
-  rw [← Finset.mul_sum, v.2, mul_zero]
-
-private lemma sesZQ_exact :
-    (ShortComplex.mk iZ pQ iZ_comp_pQ).ShortExact := by
-  have hmono : Mono iZ := (Rep.mono_iff_injective iZ).mpr fun a b h => by
-    have := congr_arg (fun u : FG => freeUnitToFun u 1) h
-    simpa [iZ, freeUnitToFun_funToFreeUnit] using this
-  have hepi : Epi pQ := (Rep.epi_iff_surjective pQ).mpr fun φ => by
-    refine ⟨funToFreeUnit (fun x => φ (deltaSub x)), ?_⟩
-    ext v
-    change ∑ x : G, freeUnitToFun (funToFreeUnit (fun y => φ (deltaSub y))) x * v.1 x = φ v
-    simp_rw [freeUnitToFun_funToFreeUnit]
-    conv_rhs => rw [Q_eq_sum_evalI φ]
-    simp [evalI]
-  have hker : Limits.IsLimit (Limits.KernelFork.ofι iZ iZ_comp_pQ) := by
-    refine Limits.KernelFork.IsLimit.ofι _ _ (fun {W} k hk => ?_) (fun {W} k hk => ?_) (fun {W} k hk m hm => ?_)
-    · rcases W with @⟨V, hV1, hV2, ρ⟩
-      obtain rfl : hV2 = AddCommGroup.toIntModule V := Subsingleton.elim _ _
-      let haddH : V →+ ZTriv :=
-        { toFun := fun w => freeUnitToFun (k.hom w) 1
-          map_zero' := by simp [freeUnitToFun]
-          map_add' := fun w₁ w₂ => by simp [freeUnitToFun, map_add] }
-      exact Rep.ofHom
-        { toFun := haddH
-          map_add' := haddH.map_add'
-          map_smul' := fun r w => map_zsmul haddH r w
-          isIntertwining' := fun g => LinearMap.ext fun w => by
-            have hk0 : pQ.hom (k.hom w) = 0 := congr_arg (fun h => h.hom w) hk
-            have hconst : ∀ x : G, freeUnitToFun (k.hom w) x = freeUnitToFun (k.hom w) 1 := by
-              intro x
-              have hx := congr_arg (fun φ : Q => φ (deltaSub x)) hk0
-              change ∑ y : G, freeUnitToFun (k.hom w) y * (deltaSub x).1 y = 0 at hx
-              simp [deltaSub, mul_sub, Finset.sum_sub_distrib, Finset.sum_ite_eq] at hx
-              linarith
-            change freeUnitToFun (k.hom (ρ g w)) 1 = freeUnitToFun (k.hom w) 1
-            rw [Rep.hom_comm_apply k g w, FG_rho_apply, hconst] }
-    · rcases W with @⟨V, hV1, hV2, ρ⟩
-      obtain rfl : hV2 = AddCommGroup.toIntModule V := Subsingleton.elim _ _
-      refine Rep.hom_ext (Representation.IntertwiningMap.ext (LinearMap.ext fun w => ?_))
-      have hk0 : pQ.hom (k.hom w) = 0 := congr_arg (fun h => h.hom w) hk
-      have hconst : ∀ x : G, freeUnitToFun (k.hom w) x = freeUnitToFun (k.hom w) 1 := by
-        intro x
-        have hx := congr_arg (fun φ : Q => φ (deltaSub x)) hk0
-        change ∑ y : G, freeUnitToFun (k.hom w) y * (deltaSub x).1 y = 0 at hx
-        simp [deltaSub, mul_sub, Finset.sum_sub_distrib, Finset.sum_ite_eq] at hx
-        linarith
-      refine Finsupp.ext fun _ => MonoidAlgebra.ext (Finsupp.ext fun x => ?_)
-      change freeUnitToFun (funToFreeUnit (fun _ => freeUnitToFun (k.hom w) 1)) x =
-        freeUnitToFun (k.hom w) x
-      rw [freeUnitToFun_funToFreeUnit, hconst x]
-    · rw [← cancel_mono iZ]
-      rcases W with @⟨V, hV1, hV2, ρ⟩
-      obtain rfl : hV2 = AddCommGroup.toIntModule V := Subsingleton.elim _ _
-      refine hm.trans (Rep.hom_ext (Representation.IntertwiningMap.ext (LinearMap.ext fun w => ?_)))
-      have hk0 : pQ.hom (k.hom w) = 0 := congr_arg (fun h => h.hom w) hk
-      have hconst : ∀ x : G, freeUnitToFun (k.hom w) x = freeUnitToFun (k.hom w) 1 := by
-        intro x
-        have hx := congr_arg (fun φ : Q => φ (deltaSub x)) hk0
-        change ∑ y : G, freeUnitToFun (k.hom w) y * (deltaSub x).1 y = 0 at hx
-        simp [deltaSub, mul_sub, Finset.sum_sub_distrib, Finset.sum_ite_eq] at hx
-        linarith
-      refine Finsupp.ext fun _ => MonoidAlgebra.ext (Finsupp.ext fun x => ?_)
-      change freeUnitToFun (k.hom w) x =
-        freeUnitToFun (funToFreeUnit (fun _ => freeUnitToFun (k.hom w) 1)) x
-      rw [freeUnitToFun_funToFreeUnit, hconst x]
-  exact
-    { exact := (ShortComplex.mk iZ pQ iZ_comp_pQ).exact_of_f_is_kernel hker
-      mono_f := hmono
-      epi_g := hepi }
-
-/-- `H¹(G, ℤ[G]) = 0`. -/
-private lemma H1_FG_subsingleton : Subsingleton (groupCohomology FG 1) := by
-  refine ⟨fun a b => ?_⟩
-  have hzero : ∀ x : groupCohomology FG 1, x = 0 := by
-    intro x
-    induction x using groupCohomology.H1_induction_on with
-    | h c =>
-      rw [groupCohomology.H1π_eq_zero_iff]
-      refine ⟨funToFreeUnit (fun x => -freeUnitToFun (c x) x), ?_⟩
-      refine funext fun g => Finsupp.ext fun _ => MonoidAlgebra.ext (Finsupp.ext fun x => ?_)
-      change freeUnitToFun (FG.ρ g (funToFreeUnit (fun y => -freeUnitToFun (c y) y))) x -
-        freeUnitToFun (funToFreeUnit (fun y => -freeUnitToFun (c y) y)) x =
-        freeUnitToFun (c g) x
-      rw [FG_rho_apply, freeUnitToFun_funToFreeUnit, freeUnitToFun_funToFreeUnit]
-      have hc := (groupCohomology.mem_cocycles₁_iff (A := FG) c).mp c.2 g (g⁻¹ * x)
-      have hcx := congr_arg (fun u : FG => freeUnitToFun u x) hc
-      simp only [mul_inv_cancel_left] at hcx
-      change freeUnitToFun (c x) x =
-        freeUnitToFun (FG.ρ g (c (g⁻¹ * x))) x + freeUnitToFun (c g) x at hcx
-      rw [FG_rho_apply] at hcx
-      linarith
-  rw [hzero a, hzero b]
-
-/-- `Ĥ^0(G, ℤ[G]) = 0`. -/
-private lemma tate0_FG_subsingleton : Subsingleton (tateCohomology FG 0) := by
-  have hiso : (tateComplex FG).sc 0 ≅ (tateComplex FG).sc' (-1) 0 1 :=
-    (tateComplex FG).isoSc' (-1) 0 1 (by simp) (by simp)
-  suffices hEx : ((tateComplex FG).sc' (-1) 0 1).Exact by
-    have hEx' : ((tateComplex FG).sc 0).Exact := ShortComplex.exact_of_iso hiso.symm hEx
-    have hZ : Limits.IsZero (tateCohomology FG 0) :=
-      (ShortComplex.exact_iff_isZero_homology ((tateComplex FG).sc 0)).mp hEx'
-    refine ⟨fun a b => ?_⟩
-    have hid : (𝟙 (tateCohomology FG 0)) = 0 := hZ.eq_of_src _ _
-    have ha := congr_arg (fun f => f a) hid
-    have hb := congr_arg (fun f => f b) hid
-    exact ha.trans hb.symm
-  rw [ShortComplex.moduleCat_exact_iff]
-  intro z hz
-  change (inhomogeneousCochains FG).d 0 1 z = 0 at hz
-  have hinv : ∀ g : G, FG.ρ g ((cochainsIso₀ FG).hom z) = (cochainsIso₀ FG).hom z := by
-    intro g
-    have h0 : (d₀₁ FG) ((cochainsIso₀ FG).hom z) = 0 := by
-      have hcomp := congr_arg (fun f => f z) (comp_d₀₁_eq FG)
-      have h1 : (cochainsIso₁ FG).hom ((inhomogeneousCochains FG).d 0 1 z) =
-          (d₀₁ FG) ((cochainsIso₀ FG).hom z) := hcomp.symm
-      rw [hz, map_zero] at h1
-      exact h1.symm
-    have hg := congr_fun h0 g
-    simpa [d₀₁] using sub_eq_zero.mp hg
-  let u : FG := (cochainsIso₀ FG).hom z
-  have hconst : ∀ x : G, freeUnitToFun u x = freeUnitToFun u 1 := by
-    intro x
-    have := congr_arg (fun w : FG => freeUnitToFun w 1) (hinv x⁻¹)
-    rw [FG_rho_apply] at this
-    simpa [G_inv_eq] using this
-  let w : FG := funToFreeUnit (fun x => if x = 1 then freeUnitToFun u 1 else 0)
-  refine ⟨(groupHomology.chainsIso₀ FG).inv w, ?_⟩
-  change FG.tateNorm ((groupHomology.chainsIso₀ FG).inv w) = z
-  apply (ModuleCat.mono_iff_injective (cochainsIso₀ FG).hom).mp inferInstance
-  have ht : (cochainsIso₀ FG).hom (FG.tateNorm ((groupHomology.chainsIso₀ FG).inv w)) =
-      FG.ρ.norm w := by
-    simp [Rep.tateNorm]
-    rfl
-  rw [ht]
-  change FG.ρ.norm w = u
-  rw [← funToFreeUnit_freeUnitToFun u]
-  refine Finsupp.ext fun _ => MonoidAlgebra.ext (Finsupp.ext fun x => ?_)
-  change ∑ g : G, freeUnitToFun (FG.ρ g w) x = freeUnitToFun (funToFreeUnit (freeUnitToFun u)) x
-  rw [Finset.sum_congr rfl fun g _ => FG_rho_apply g w x, freeUnitToFun_funToFreeUnit]
-  simp only [w, freeUnitToFun_funToFreeUnit]
-  have : ∑ g : G, (if g⁻¹ * x = 1 then freeUnitToFun u 1 else 0) = freeUnitToFun u 1 := by
-    rw [Finset.sum_eq_single x]
-    · simp
-    · intro g _ hgx
-      have : g⁻¹ * x ≠ 1 := by
-        intro h
-        apply hgx
-        have := congr_arg (g * ·) h
-        simpa using this.symm
-      simp [this]
-    · intro hx; exact absurd (Finset.mem_univ x) hx
-  rw [this, hconst x]
-
-/-- `H¹(G, ℤ) = 0`. -/
-private lemma H1_ZTriv_subsingleton : Subsingleton (groupCohomology ZTriv 1) := by
-  refine ⟨fun a b => ?_⟩
-  have hzero : ∀ x : groupCohomology ZTriv 1, x = 0 := by
-    intro x
-    induction x using groupCohomology.H1_induction_on with
-    | h c =>
-      rw [groupCohomology.H1π_eq_zero_iff]
-      refine ⟨0, ?_⟩
-      ext g
-      have h1 := (groupCohomology.mem_cocycles₁_iff (A := ZTriv) c).mp c.2 1 1
-      have h2 := (groupCohomology.mem_cocycles₁_iff (A := ZTriv) c).mp c.2 g g
-      simp only [mul_one, G_mul_self] at h1 h2
-      change (0 : ℤ) - 0 = c g
-      change c 1 = c 1 + c 1 at h1
-      change c 1 = c g + c g at h2
-      linarith
-  rw [hzero a, hzero b]
-
-/-- Every element of `H²(G, ℤ)` is 2-torsion: `x + x = 0`. -/
-private lemma H2_ZTriv_two_torsion (x : groupCohomology ZTriv 2) : x + x = 0 := by
-  induction x using groupCohomology.H2_induction_on with
-  | h c =>
-    rw [← map_add, groupCohomology.H2π_eq_zero_iff]
-    refine ⟨fun g => c (g, g) + c (1, 1), ?_⟩
-    ext ⟨a, b⟩
-    change (c (b, b) + c (1, 1)) - (c (a * b, a * b) + c (1, 1)) + (c (a, a) + c (1, 1)) =
-      c (a, b) + c (a, b)
-    have hc : ∀ x y z : G, c (y, z) - c (x * y, z) + c (x, y * z) - c (x, y) = 0 := by
-      intro x y z
-      exact (groupCohomology.mem_cocycles₂_def (A := ZTriv) c).mp c.2 x y z
-    have h1 := hc a a b
-    have h2 := hc a b b
-    have h3 := hc a b (a * b)
-    have h4 := hc (a * b) a b
-    have h5 := hc 1 1 b
-    have h6 := hc a 1 1
-    have h7 := hc b (a * b) a
-    have h8 := hc (a * b) b a
-    have h9 := hc b a b
-    have h10 := hc a (a * b) b
-    have h11 := hc b a a
-    have h12 := hc b b a
-    have haa : a * a = 1 := G_mul_self a
-    have hbb : b * b = 1 := G_mul_self b
-    have hab : b * a = a * b := mul_comm b a
-    have hab_a : (a * b) * a = b := by rw [← hab, mul_assoc, haa, mul_one]
-    have hab_b : (a * b) * b = a := by rw [mul_assoc, hbb, mul_one]
-    have ha_ab : a * (a * b) = b := by rw [← mul_assoc, haa, one_mul]
-    have hb_ab : b * (a * b) = a := by rw [← hab, ← mul_assoc, hbb, one_mul]
-    simp only [haa, hbb, hab, hab_a, hab_b, ha_ab, hb_ab, one_mul, mul_one] at h1 h2 h3 h4 h5 h6 h7 h8 h9 h10 h11 h12
-    linarith
-
-/-- `Ĥ^0(G, ℤ)` has an element `x` with `x + x ≠ 0` (since `Ĥ^0(G, ℤ) ≅ ℤ/4ℤ`). -/
-private lemma tate0_ZTriv_exists_two_ne_zero :
-    ∃ x : tateCohomology ZTriv 0, x + x ≠ 0 := by
-  let sc' := (tateComplex ZTriv).sc' (-1) 0 1
-  have hiso : (tateComplex ZTriv).sc 0 ≅ sc' :=
-    (tateComplex ZTriv).isoSc' (-1) 0 1 (by simp) (by simp)
-  let z0 : sc'.X₂ := (cochainsIso₀ ZTriv).inv (1 : ℤ)
-  have hz0_cycle : sc'.g z0 = 0 := by
-    change (inhomogeneousCochains ZTriv).d 0 1 ((cochainsIso₀ ZTriv).inv (1 : ℤ)) = 0
-    have hd : d₀₁ ZTriv (1 : ℤ) = 0 := by
-      ext g
-      change (1 : ℤ) - 1 = 0
-      ring
-    have hcomp := congr_arg (fun f => f ((cochainsIso₀ ZTriv).inv (1 : ℤ))) (comp_d₀₁_eq ZTriv)
-    have h1 : (cochainsIso₁ ZTriv).hom ((inhomogeneousCochains ZTriv).d 0 1 ((cochainsIso₀ ZTriv).inv (1 : ℤ))) =
-        d₀₁ ZTriv ((cochainsIso₀ ZTriv).hom ((cochainsIso₀ ZTriv).inv (1 : ℤ))) := hcomp.symm
-    rw [Iso.inv_hom_id_apply, hd] at h1
-    exact (ModuleCat.mono_iff_injective (cochainsIso₁ ZTriv).hom).mp inferInstance (by simpa using h1)
-  let c0 : sc'.cycles := sc'.cyclesMk z0 hz0_cycle
-  let x' : sc'.homology := sc'.homologyπ c0
-  let eH : tateCohomology ZTriv 0 ≅ sc'.homology := ShortComplex.homologyMapIso hiso
-  refine ⟨eH.inv x', ?_⟩
-  intro h2
-  have h2' : sc'.homologyπ (c0 + c0) = 0 := by
-    have := congr_arg eH.hom h2
-    rw [map_add, map_zero, Iso.inv_hom_id_apply] at this
-    rw [map_add]
-    exact this
-  have hex : (ShortComplex.mk sc'.toCycles sc'.homologyπ sc'.toCycles_comp_homologyπ).Exact :=
-    ShortComplex.exact_of_g_is_cokernel _ (sc'.homologyIsCokernel)
-  obtain ⟨y, hy⟩ := (ShortComplex.moduleCat_exact_iff _).mp hex (c0 + c0) h2'
-  have hy' : sc'.f y = z0 + z0 := by
-    have h1 := congr_arg sc'.iCycles hy
-    have hti : sc'.iCycles (sc'.toCycles y) = sc'.f y :=
-      congr_arg (fun f => f y) sc'.toCycles_i
-    have hi : sc'.iCycles c0 = z0 := sc'.i_cyclesMk z0 hz0_cycle
-    rw [hti, map_add, hi] at h1
-    exact h1
-  let y0 : (groupHomology.inhomogeneousChains ZTriv).X 0 := y
-  have hval : (cochainsIso₀ ZTriv).hom (ZTriv.tateNorm y0) =
-      (cochainsIso₀ ZTriv).hom ((cochainsIso₀ ZTriv).inv (1 : ℤ) + (cochainsIso₀ ZTriv).inv (1 : ℤ)) :=
-    congr_arg (cochainsIso₀ ZTriv).hom hy'
-  have ht : (cochainsIso₀ ZTriv).hom (ZTriv.tateNorm y0) =
-      ZTriv.ρ.norm ((groupHomology.chainsIso₀ ZTriv).hom y0) := by
-    simp [Rep.tateNorm]
-    rfl
-  rw [ht, map_add, Iso.inv_hom_id_apply] at hval
-  have hnorm : ZTriv.ρ.norm ((groupHomology.chainsIso₀ ZTriv).hom y0) =
-      4 * ((groupHomology.chainsIso₀ ZTriv).hom y0) := by
-    change ∑ _g : G, ((groupHomology.chainsIso₀ ZTriv).hom y0 : ℤ) = _
-    simp
-  rw [hnorm] at hval
-  have hval' : (4 : ℤ) * ((groupHomology.chainsIso₀ ZTriv).hom y0 : ℤ) = 1 + 1 := hval
-  omega
-
-/-- Every element of `tateCohomology (Rep.of rhoM) 1` satisfies `x + x = 0`. -/
-private lemma tate1_M_two_torsion (x : tateCohomology (Rep.of rhoM) 1) : x + x = 0 := by
-  let p1 : Rep.of rhoM ⟶ ZTriv :=
-    Rep.ofHom
-      { toFun := Prod.fst
-        map_add' := fun _ _ => rfl
-        map_smul' := fun _ _ => rfl
-        isIntertwining' := fun _ => LinearMap.ext fun _ => rfl }
-  let p2 : Rep.of rhoM ⟶ QRep :=
-    Rep.ofHom
-      { toFun := Prod.snd
-        map_add' := fun _ _ => rfl
-        map_smul' := fun _ _ => rfl
-        isIntertwining' := fun _ => LinearMap.ext fun _ => rfl }
-  let i1 : ZTriv ⟶ Rep.of rhoM :=
-    Rep.ofHom
-      { toFun := fun z => (z, 0)
-        map_add' := fun _ _ => by ext <;> simp
-        map_smul' := fun _ _ => by ext <;> simp
-        isIntertwining' := fun _ => LinearMap.ext fun _ => by ext <;> simp [rhoM] }
-  let i2 : QRep ⟶ Rep.of rhoM :=
-    Rep.ofHom
-      { toFun := fun q => (0, q)
-        map_add' := fun _ _ => by ext <;> simp
-        map_smul' := fun _ _ => by ext <;> simp
-        isIntertwining' := fun _ => LinearMap.ext fun _ => by ext <;> simp [rhoM] }
-  have hdecomp : p1 ≫ i1 + p2 ≫ i2 = 𝟙 (Rep.of rhoM) := by
-    refine Rep.hom_ext (Representation.IntertwiningMap.ext (LinearMap.ext fun ⟨z, q⟩ =>
-      Prod.ext ?_ ?_))
-    · change z + 0 = z; simp
-    · change 0 + q = q; simp
-  have : (tateCohomologyFunctor (R := ℤ) (G := G) 1).Additive :=
-    inferInstanceAs ((tateComplexFunctor ℤ G ⋙ HomologicalComplex.homologyFunctor _ _ 1).Additive)
-  have hFdecomp :
-      (tateCohomologyFunctor 1).map p1 ≫ (tateCohomologyFunctor 1).map i1 +
-      (tateCohomologyFunctor 1).map p2 ≫ (tateCohomologyFunctor 1).map i2 =
-      𝟙 (tateCohomology (Rep.of rhoM) 1) := by
-    rw [← (tateCohomologyFunctor 1).map_comp, ← (tateCohomologyFunctor 1).map_comp,
-      ← (tateCohomologyFunctor 1).map_add, hdecomp]
-    exact (tateCohomologyFunctor 1).map_id (Rep.of rhoM)
-  have hZ1 : ∀ y : tateCohomology ZTriv 1, y = 0 := by
-    intro y
-    have e := (TateCohomology.isoGroupCohomology (R := ℤ) (G := G) 1).app ZTriv
-    exact (ModuleCat.mono_iff_injective e.hom).mp inferInstance
-      (@Subsingleton.elim _ H1_ZTriv_subsingleton _ _)
-  have hQ1 : ∀ y : tateCohomology QRep 1, y + y = 0 := by
-    intro y
-    have hδ : (TateCohomology.δ sesZQ_exact 1) (y + y) = 0 := by
-      rw [map_add]
-      have e2 := (TateCohomology.isoGroupCohomology (R := ℤ) (G := G) 2).app ZTriv
-      apply (ModuleCat.mono_iff_injective e2.hom).mp inferInstance
-      rw [map_add, map_zero]
-      exact H2_ZTriv_two_torsion _
-    have hex := TateCohomology.exact₃ sesZQ_exact 1
-    obtain ⟨w, hw⟩ := (ShortComplex.moduleCat_exact_iff _).mp hex (y + y) hδ
-    have hw0 : w = 0 := by
-      have e1 := (TateCohomology.isoGroupCohomology (R := ℤ) (G := G) 1).app FG
-      exact (ModuleCat.mono_iff_injective e1.hom).mp inferInstance
-        (@Subsingleton.elim _ H1_FG_subsingleton _ _)
-    rw [hw0, map_zero] at hw
-    exact hw.symm
-  have hx := congr_arg (fun f => f (x + x)) hFdecomp
-  simp only [ModuleCat.hom_add, ModuleCat.hom_comp, ModuleCat.hom_id, LinearMap.add_apply,
-    LinearMap.comp_apply, LinearMap.id_apply, map_add] at hx
-  rw [hZ1 ((tateCohomologyFunctor 1).map p1 x), map_zero, zero_add] at hx
-  rw [← map_add, hQ1 ((tateCohomologyFunctor 1).map p2 x), map_zero] at hx
-  exact hx.symm
-
-/-- `tateCohomology (Rep.of rhoM) (-1)` has an element `x` with `x + x ≠ 0`. -/
-private lemma tateNeg1_M_exists_two_ne_zero :
-    ∃ x : tateCohomology (Rep.of rhoM) (-1), x + x ≠ 0 := by
-  let p2 : Rep.of rhoM ⟶ QRep :=
-    Rep.ofHom
-      { toFun := Prod.snd
-        map_add' := fun _ _ => rfl
-        map_smul' := fun _ _ => rfl
-        isIntertwining' := fun _ => LinearMap.ext fun _ => rfl }
-  let i2 : QRep ⟶ Rep.of rhoM :=
-    Rep.ofHom
-      { toFun := fun q => (0, q)
-        map_add' := fun _ _ => by ext <;> simp
-        map_smul' := fun _ _ => by ext <;> simp
-        isIntertwining' := fun _ => LinearMap.ext fun _ => by ext <;> simp [rhoM] }
-  have hi2p2 : i2 ≫ p2 = 𝟙 QRep := by
-    ext q; rfl
-  obtain ⟨z, hz⟩ := tate0_ZTriv_exists_two_ne_zero
-  have hex := TateCohomology.exact₁ sesZQ_exact (-1)
-  have hmap0 : (tateCohomologyFunctor 0).map iZ z = 0 :=
-    @Subsingleton.elim _ tate0_FG_subsingleton _ _
-  obtain ⟨q, hq⟩ := (ShortComplex.moduleCat_exact_iff _).mp hex z hmap0
-  refine ⟨(tateCohomologyFunctor (-1)).map i2 q, ?_⟩
-  intro h2
-  have h2q : q + q = 0 := by
-    have := congr_arg ((tateCohomologyFunctor (-1)).map p2) h2
-    rw [map_add, map_zero] at this
-    have hcomp : (tateCohomologyFunctor (-1)).map p2 ((tateCohomologyFunctor (-1)).map i2 q) = q := by
-      have h : (tateCohomologyFunctor (-1)).map i2 ≫ (tateCohomologyFunctor (-1)).map p2 =
-          𝟙 (tateCohomology QRep (-1)) := by
-        rw [← (tateCohomologyFunctor (-1)).map_comp, hi2p2]
-        exact (tateCohomologyFunctor (-1)).map_id QRep
-      exact congr_arg (fun f => f q) h
-    rw [hcomp] at this
-    exact this
-  have : z + z = 0 := by
-    rw [← hq, ← map_add, h2q, map_zero]
-  exact hz this
-
+noncomputable def shiftIso {S : ShortComplex (Rep k G)} (hS : S.ShortExact)
+    (i : ℤ) (h₀ : IsZero (tateCohomology S.X₂ i)) (h₁ : IsZero (tateCohomology S.X₂ (i+1))) :
+    tateCohomology S.X₃ i ≅ tateCohomology S.X₁ (i+1) := by
+  letI : IsIso (TateCohomology.δ hS i) :=
+    (map_tateComplexFunctor_shortExact hS).isIso_δ i (i+1) rfl h₀ h₁
+  exact asIso (TateCohomology.δ hS i)
 end
 
-end Mo311053Proof
+section
+variable {G : Type} [Group G]
+noncomputable abbrev reg (G : Type) [Group G] := Rep.leftRegular ℤ G
+noncomputable abbrev triv (G : Type) [Group G] := Rep.trivial ℤ G ℤ
+
+noncomputable def aug : reg G ⟶ triv G := (triv G).leftRegularHom 1
+noncomputable def sec : ℤ →ₗ[ℤ] MonoidAlgebra ℤ G := MonoidAlgebra.lsingle 1
+
+@[simp] lemma aug_sec (x : ℤ) : (aug (G := G)).hom (sec x) = x := by
+  change ((triv G).leftRegularHom 1).hom (MonoidAlgebra.single 1 x) = _
+  rw [Rep.leftRegularHom_hom_single]
+  change x * 1 = _
+  simp
+
+noncomputable abbrev augI : Rep ℤ G :=
+  (reg G).subrepresentation (LinearMap.ker (aug (G := G)).hom.toLinearMap) (fun g x hx => by
+    change (aug (G := G)).hom ((reg G).ρ g x) = 0
+    rw [Rep.hom_comm_apply]
+    exact hx)
+
+noncomputable def incl : augI (G := G) ⟶ reg G := (reg G).subtype _ _
+
+noncomputable def augSplit : MonoidAlgebra ℤ G →ₗ[ℤ] augI (G := G) :=
+  (LinearMap.id - sec.comp (aug (G := G)).hom.toLinearMap).codRestrict _ (fun x => by
+    change (aug (G := G)).hom (x - sec ((aug (G := G)).hom x)) = 0
+    rw [map_sub, aug_sec, sub_self])
+
+noncomputable abbrev dualSc : ShortComplex (Rep ℤ G) :=
+  ShortComplex.mk (dualMap (aug (G := G))) (dualMap incl) (by
+    apply rext
+    intro f
+    apply LinearMap.ext
+    intro x
+    change f ((aug (G := G)).hom x.val) = 0
+    have hx : (aug (G := G)).hom x.val = 0 := x.property
+    rw [hx, map_zero])
+
+lemma dualGood : Good (dualSc (G := G)) := by
+  refine ⟨?_, ?_, ?_⟩
+  · intro x y h
+    apply LinearMap.ext
+    intro t
+    have he := congrArg (fun k : Module.Dual ℤ (MonoidAlgebra ℤ G) => k (sec t)) h
+    change x ((aug (G := G)).hom (sec t)) = y ((aug (G := G)).hom (sec t)) at he
+    rwa [aug_sec] at he
+  · intro x
+    refine ⟨x.comp augSplit, ?_⟩
+    apply LinearMap.ext
+    intro y
+    change x (augSplit y.val) = x y
+    congr 1
+    apply Subtype.ext
+    have hy : (aug (G := G)).hom y.val = 0 := y.property
+    change y.val - sec ((aug (G := G)).hom y.val) = y.val
+    simp [hy]
+  · intro x hx
+    refine ⟨x.comp sec, ?_⟩
+    apply LinearMap.ext
+    intro y
+    change x (sec ((aug (G := G)).hom y)) = x y
+    have he := congrArg (fun k : Module.Dual ℤ (augI (G := G)) => k (augSplit y)) hx
+    change x (y - sec ((aug (G := G)).hom y)) = 0 at he
+    rw [map_sub, sub_eq_zero] at he
+    exact he.symm
+
+noncomputable abbrev augSc : ShortComplex (Rep ℤ G) := ShortComplex.mk incl (aug (G := G)) (by
+  apply rext
+  intro x
+  exact x.property)
+
+lemma augGood : Good (augSc (G := G)) := by
+  refine ⟨?_, fun x => ⟨sec x, aug_sec x⟩, fun x hx => ⟨⟨x,hx⟩, rfl⟩⟩
+  intro x y h
+  exact Subtype.ext h
+
+noncomputable def trivDual : triv G ≅ dual (triv G) :=
+  Rep.mkIso (Representation.Equiv.mk (LinearMap.ringLmapEquivSelf ℤ ℤ ℤ).symm (fun _ => rfl))
+
+variable [Fintype G]
+lemma refI : Module.IsReflexive ℤ (augI (G := G)) := by
+  change Module.IsReflexive ℤ ↥(LinearMap.ker (aug (G := G)).hom.toLinearMap)
+  infer_instance
+
+noncomputable def coIso : reg G ≅ Rep.coind (⊥ : Subgroup G).subtype (triv (⊥ : Subgroup G)) := by
+  classical
+  let C := Rep.coind (⊥ : Subgroup G).subtype (triv (⊥ : Subgroup G))
+  let d : C := ⟨fun h => if h = 1 then 1 else 0, by
+    change ∀ (g : (⊥ : Subgroup G)) (h : G), (if (g : G) * h = 1 then (1 : ℤ) else 0) = _
+    intro g h
+    have hg : (g : G) = 1 := Subgroup.mem_bot.mp g.property
+    change (if (g : G) * h = 1 then (1 : ℤ) else 0) = (if h = 1 then 1 else 0)
+    simp [hg]⟩
+  let f : reg G ⟶ C := C.leftRegularHom d
+  have hf (x : MonoidAlgebra ℤ G) (h : G) : (f.hom x).val h = x.coeff h⁻¹ := by
+    induction x using MonoidAlgebra.induction_on with
+    | of g =>
+      rw [MonoidAlgebra.of_apply]
+      change ((C.leftRegularHom d).hom (MonoidAlgebra.single g 1)).val h = _
+      rw [Rep.leftRegularHom_hom_single, one_smul]
+      change (if h * g = 1 then (1 : ℤ) else 0) = _
+      rw [MonoidAlgebra.coeff_single, Finsupp.single_apply]
+      congr 1
+      apply propext
+      constructor
+      · intro he
+        calc
+          g = h⁻¹ * (h*g) := by simp
+          _ = h⁻¹ := by rw [he,mul_one]
+      · rintro rfl
+        simp
+    | add x y hx hy =>
+      rw [map_add, MonoidAlgebra.coeff_add]
+      change (f.hom x).val h + (f.hom y).val h = _
+      rw [hx, hy]
+      rfl
+    | smul r x hx =>
+      rw [map_smul, MonoidAlgebra.coeff_smul]
+      change r • (f.hom x).val h = _
+      rw [hx]
+      rfl
+  have hb : Function.Bijective f.hom := by
+    constructor
+    · intro x y h
+      ext g
+      simpa [hf] using congrArg (fun z : C => z.val g⁻¹) h
+    · intro y
+      let e : (G →₀ ℤ) ≃ₗ[ℤ] (G → ℤ) := Finsupp.linearEquivFunOnFinite ℤ ℤ G
+      refine ⟨(MonoidAlgebra.coeffLinearEquiv ℤ).symm (e.symm fun g => y.val g⁻¹), ?_⟩
+      apply Subtype.ext
+      funext h
+      rw [hf]
+      change e (e.symm fun g => y.val g⁻¹) h⁻¹ = _
+      simp
+  exact Rep.mkIso (f.hom.ofBijective hb)
+
+noncomputable def dualReg : reg G ≅ dual (reg G) := by
+  classical
+  let d : Module.Dual ℤ (MonoidAlgebra ℤ G) := (Finsupp.lapply 1).comp (MonoidAlgebra.coeffLinearEquiv ℤ).toLinearMap
+  let f : reg G ⟶ dual (reg G) := (dual (reg G)).leftRegularHom d
+  have hf (x : MonoidAlgebra ℤ G) (h : G) : f.hom x (MonoidAlgebra.single h 1) = x.coeff h := by
+    induction x using MonoidAlgebra.induction_on with
+    | of g =>
+      rw [MonoidAlgebra.of_apply]
+      change ((dual (reg G)).leftRegularHom d).hom (MonoidAlgebra.single g 1) _ = _
+      rw [Rep.leftRegularHom_hom_single, one_smul]
+      change (Representation.leftRegular ℤ G g⁻¹ (MonoidAlgebra.single h 1)).coeff 1 = _
+      have hg : g⁻¹ * h = 1 ↔ h = g := by
+        constructor
+        · intro he
+          calc
+            h = g * (g⁻¹*h) := by simp
+            _ = g := by rw [he,mul_one]
+        · rintro rfl
+          simp
+      simp [MonoidAlgebra.coeff_single, Finsupp.single_apply, smul_eq_mul, hg, eq_comm]
+    | add x y hx hy =>
+      rw [map_add, MonoidAlgebra.coeff_add]
+      change f.hom x _ + f.hom y _ = _
+      rw [hx, hy]
+      rfl
+    | smul r x hx =>
+      rw [map_smul, MonoidAlgebra.coeff_smul]
+      change r • f.hom x _ = _
+      rw [hx]
+      rfl
+  have hb : Function.Bijective f.hom := by
+    constructor
+    · intro x y h
+      ext g
+      rw [← hf, ← hf, h]
+    · intro y
+      let E := Finsupp.linearEquivFunOnFinite ℤ ℤ G
+      let x : MonoidAlgebra ℤ G := (MonoidAlgebra.coeffLinearEquiv ℤ).symm
+        (E.symm fun g => y (MonoidAlgebra.single g 1))
+      refine ⟨x, ?_⟩
+      apply LinearMap.ext
+      intro z
+      induction z using MonoidAlgebra.induction_on with
+      | of g =>
+        rw [MonoidAlgebra.of_apply, hf]
+        change E (E.symm (fun g => y (MonoidAlgebra.single g 1))) g = _
+        simp
+      | add a b ha hb => rw [map_add, map_add, ha, hb]
+      | smul r z hz => rw [map_zsmul, map_zsmul, hz]
+  exact Rep.mkIso (f.hom.ofBijective hb)
+
+lemma regPos (n : ℕ) : IsZero (tateCohomology (reg G) (↑(n+1 : ℕ))) := by
+  let e := (isoGroupCohomology (n+1)).app (reg G) ≪≫
+    (groupCohomology.functor ℤ G (n+1)).mapIso (coIso (G := G)) ≪≫
+    groupCohomology.coindIso (triv (⊥ : Subgroup G)) (n+1)
+  exact (isZero_groupCohomology_succ_of_subsingleton _ n).of_iso e
+
+open groupCohomology groupHomology
+noncomputable abbrev sc0 (A : Rep ℤ G) : ShortComplex (ModuleCat ℤ) :=
+  ShortComplex.mk A.norm.asHom.toModuleCatHom (d₀₁ A) (Rep.norm_comp_d_eq_zero A)
+
+noncomputable abbrev scN (A : Rep ℤ G) : ShortComplex (ModuleCat ℤ) :=
+  ShortComplex.mk (d₁₀ A) A.norm.asHom.toModuleCatHom (Rep.comp_eq_zero A)
+
+lemma normComm (A : Rep ℤ G) : (chainsIso₀ A).hom ≫ A.norm.asHom.toModuleCatHom = A.tateNorm ≫ (cochainsIso₀ A).hom := by
+  rw [Rep.tateNorm, Category.assoc, Category.assoc, Iso.inv_hom_id, Category.comp_id]
+
+noncomputable def iso0 (A : Rep ℤ G) : tateCohomology A 0 ≅ (sc0 A).homology := by
+  let C := tateComplex A
+  change C.homology 0 ≅ _
+  have h := C.homologyIsoSc' (-1) 0 1 (by rw [CochainComplex.prev]; rfl) (by rw [CochainComplex.next]; rfl)
+  exact h ≪≫ ShortComplex.homologyMapIso
+    (ShortComplex.isoMk (chainsIso₀ A) (cochainsIso₀ A) (cochainsIso₁ A) (normComm A) (comp_d₀₁_eq A))
+
+noncomputable def isoN (A : Rep ℤ G) : tateCohomology A (-1) ≅ (scN A).homology := by
+  let C := tateComplex A
+  change C.homology (-1) ≅ _
+  have h := C.homologyIsoSc' (-2) (-1) 0 (by rw [CochainComplex.prev]; rfl) (by rw [CochainComplex.next]; rfl)
+  exact h ≪≫ ShortComplex.homologyMapIso
+    (ShortComplex.isoMk (chainsIso₁ A) (chainsIso₀ A) (cochainsIso₀ A) (comp_d₁₀_eq A) (normComm A))
+
+lemma r0 : IsZero (tateCohomology (reg G) 0) := by
+  apply IsZero.of_iso _ (iso0 (reg G))
+  apply (sc0 (reg G)).exact_iff_isZero_homology.mp
+  classical
+  apply (sc0 (reg G)).exact_iff_of_hasForget.mpr
+  change ∀ x : MonoidAlgebra ℤ G, (d₀₁ (reg G)).hom x = 0 → ∃ y, (reg G).ρ.norm y = x
+  intro x hx
+  have hx' (g : G) : (reg G).ρ g x = x := by
+    have h := congrFun hx g
+    change (reg G).ρ g x - x = 0 at h
+    exact sub_eq_zero.mp h
+  refine ⟨MonoidAlgebra.single 1 (x.coeff 1), ?_⟩
+  ext h
+  have hc := congrArg (fun (a : MonoidAlgebra ℤ G) => a.coeff h) (hx' h)
+  change (Representation.leftRegular ℤ G h x).coeff h = _ at hc
+  rw [Representation.coeff_ofMulAction, smul_eq_mul, inv_mul_cancel] at hc
+  change ((Representation.leftRegular ℤ G).norm _).coeff h = _
+  simp [Representation.norm, MonoidAlgebra.coeff_single, Finsupp.single_apply, smul_eq_mul, hc]
+
+lemma rN : IsZero (tateCohomology (reg G) (-1)) := by
+  apply IsZero.of_iso _ (isoN (reg G))
+  apply (scN (reg G)).exact_iff_isZero_homology.mp
+  classical
+  apply (scN (reg G)).exact_iff_of_hasForget.mpr
+  change ∀ x : MonoidAlgebra ℤ G, (reg G).ρ.norm x = 0 → ∃ y, (d₁₀ (reg G)).hom y = x
+  intro x hx
+  have h := (Representation.leftRegular_norm_eq_zero_iff x).mp hx
+  have hsum : ∑ g ∈ x.coeff.support, (MonoidAlgebra.single g (x.coeff g) - MonoidAlgebra.single 1 (x.coeff g)) ∈
+      LinearMap.range (d₁₀ (reg G)).hom := by
+    apply Submodule.sum_mem
+    intro g hg
+    refine ⟨Finsupp.single g⁻¹ (MonoidAlgebra.single 1 (x.coeff g)), ?_⟩
+    change d₁₀ (reg G) _ = _
+    rw [d₁₀_single]
+    simp [smul_eq_mul]
+  have he : (∑ g ∈ x.coeff.support, (MonoidAlgebra.single g (x.coeff g) - MonoidAlgebra.single 1 (x.coeff g))) = x := by
+    rw [Finset.sum_sub_distrib]
+    change (∑ g ∈ x.coeff.support, MonoidAlgebra.single g (x.coeff g)) -
+      (∑ g ∈ x.coeff.support, sec (x.coeff g)) = x
+    rw [← map_sum]
+    have hz : ∑ g ∈ x.coeff.support, x.coeff g = 0 := by
+      simpa [Finsupp.linearCombination_apply, Finsupp.sum] using h
+    simp only [hz, map_zero, sub_zero]
+    exact MonoidAlgebra.sum_coeff_single x
+  rw [he] at hsum
+  exact hsum
+
+lemma t0non (hc : 2 < Fintype.card G) : ∃ x : tateCohomology (triv G) 0, (2 : ℕ) • x ≠ 0 := by
+  let S := sc0 (triv G)
+  have hg : S.g = 0 := by
+    apply ModuleCat.hom_ext
+    apply LinearMap.ext
+    intro x
+    funext g
+    change x - x = 0
+    simp
+  let x : LinearMap.ker S.g.hom := ⟨(1 : ℤ), by simp [hg, Submodule.mem_top]⟩
+  let e := S.moduleCatLeftHomologyData
+  have h : (2 : ℕ) • (e.π x) ≠ 0 := by
+    intro hz
+    change (2 : ℕ) • S.moduleCatToCycles.range.mkQ x = 0 at hz
+    rw [← map_nsmul] at hz
+    have hk : (2 : ℕ) • x ∈ LinearMap.ker S.moduleCatToCycles.range.mkQ := hz
+    rw [Submodule.ker_mkQ] at hk
+    obtain ⟨y, hy⟩ := hk
+    have hy' := congrArg Subtype.val hy
+    let z : ℤ := y
+    change (triv G).ρ.norm z = (2 : ℤ) at hy'
+    have hh : (Fintype.card G : ℤ) * z = 2 := by simpa [Representation.norm, nsmul_eq_mul] using hy'
+    have hu : (2 : ℤ) < Fintype.card G := by exact_mod_cast hc
+    by_cases hp : z ≥ 1
+    · nlinarith
+    · have hq : z ≤ 0 := by omega
+      nlinarith
+  let E := iso0 (triv G) ≪≫ e.homologyIso
+  refine ⟨E.inv (e.π x), ?_⟩
+  intro hz
+  apply h
+  have he := congrArg E.hom.hom hz
+  simp only [map_nsmul, map_zero] at he
+  simpa using he
+
+lemma trivH1 (hsq : ∀ g : G, g*g = 1) : IsZero (tateCohomology (triv G) 1) := by
+  let e := (isoGroupCohomology 1).app (triv G) ≪≫ groupCohomology.H1IsoOfIsTrivial (triv G)
+  apply IsZero.of_iso _ e
+  rw [IsZero.iff_id_eq_zero]
+  apply ModuleCat.hom_ext
+  apply LinearMap.ext
+  intro f
+  change f = 0
+  apply AddMonoidHom.ext
+  intro x
+  have he : x + x = 0 := hsq x.toMul
+  have he' := f.map_add x x
+  rw [he, map_zero] at he'
+  have hh : (0 : ℤ) = f x + f x := he'
+  have hn : (2 : ℤ) * f x = 0 := by rw [two_mul, ← hh]
+  exact (mul_eq_zero.mp hn).resolve_left (by decide)
+end
+
+section
+variable {G : Type} [CommGroup G] [Fintype G]
+lemma killH2 (hsq : ∀ g : G, g*g = 1) :
+    ∀ x : groupCohomology.H2 (triv G), (2 : ℕ) • x = 0 := by
+  intro x
+  obtain ⟨c, rfl⟩ := (ModuleCat.epi_iff_surjective _).mp (inferInstance : Epi (groupCohomology.H2π (triv G))) x
+  let a : G × G → ℤ := c.val
+  have h (x y z : G) : a (y,z) - a (x*y,z) + a (x,y*z) - a (x,y) = 0 := by
+    have hc := LinearMap.mem_ker.mp c.property
+    exact congrFun hc (x,y,z)
+  have h1 (x : G) : a (1,x) = a (1,1) := sub_eq_zero.mp (by simpa using h 1 1 x)
+  have ht (x y : G) : (Fintype.card G : ℤ) * a (x,y) =
+      (∑ z : G, a (y,z)) - (∑ z : G, a (x*y,z)) + (∑ z : G, a (x,z)) := by
+    have hh := Finset.sum_eq_zero (s := Finset.univ) (fun z _ => h x y z)
+    rw [Finset.sum_sub_distrib, Finset.sum_add_distrib, Finset.sum_sub_distrib] at hh
+    have he := Fintype.sum_bijective (y * ·) (Group.mulLeft_bijective y)
+      (fun z => a (x,y*z)) (fun z => a (x,z)) (by intro; rfl)
+    rw [he] at hh
+    exact (sub_eq_zero.mp (by simpa only [Finset.sum_const, Finset.card_univ, nsmul_eq_mul] using hh)).symm
+  have hc (x y : G) : a (x,y) = a (y,x) := by
+    apply mul_left_cancel₀ (show (Fintype.card G : ℤ) ≠ 0 by exact_mod_cast Fintype.card_ne_zero)
+    rw [ht x y, ht y x, mul_comm y x]
+    ring
+  let b : G → ℤ := fun x => a (x,x) + a (1,1)
+  have hb (x y : G) : b y - b (x*y) + b x = 2 * a (x,y) := by
+    have hxy := h x y (x*y)
+    have hyx := h y y x
+    have he : y * (x * y) = x := by rw [mul_comm x y, ← mul_assoc, hsq, one_mul]
+    rw [he] at hxy
+    rw [hsq, h1, hc y x, mul_comm y x] at hyx
+    dsimp [b]
+    linarith
+  change (2 : ℕ) • (groupCohomology.H2π (triv G)).hom c = 0
+  rw [← map_nsmul]
+  let S := groupCohomology.shortComplexH2 (triv G)
+  apply (ModuleCat.mono_iff_injective (groupCohomology.H2Iso (triv G)).hom).mp inferInstance
+  rw [map_zero]
+  have he := groupCohomology.π_comp_H2Iso_hom_apply (triv G)
+    ((groupCohomology.isoCocycles₂ (triv G)).inv ((2 : ℕ) • c))
+  change (groupCohomology.H2Iso (triv G)).hom.hom ((groupCohomology.H2π (triv G)).hom ((2 : ℕ) • c)) = 0
+  change (groupCohomology.H2Iso (triv G)).hom.hom ((groupCohomology.H2π (triv G)).hom ((2 : ℕ) • c)) = _ at he
+  rw [he]
+  change S.moduleCatToCycles.range.mkQ ((groupCohomology.isoCocycles₂ (triv G)).hom
+    ((groupCohomology.isoCocycles₂ (triv G)).inv (2 • c))) = 0
+  rw [Iso.inv_hom_id_apply]
+  apply (Submodule.Quotient.mk_eq_zero _).mpr
+  refine ⟨b, ?_⟩
+  apply Subtype.ext
+  funext p
+  exact hb p.1 p.2
+
+lemma notPeriodic (hq : ∀ g : G, g*g = 1) (hc : 2 < Fintype.card G) :
+    ¬ Nonempty (tateCohomology (pair (triv G) (dual (augI (G := G)))) 1 ≅
+      tateCohomology (pair (triv G) (dual (augI (G := G)))) (-1)) := by
+  let T := triv G
+  let J := dual (augI (G := G))
+  let H (n : ℤ) := tateCohomologyFunctor (R := ℤ) (G := G) n
+  have zD (i : ℤ) (h : IsZero (tateCohomology (reg G) i)) : IsZero (tateCohomology (dual (reg G)) i) :=
+    h.of_iso ((H i).mapIso dualReg).symm
+  let E (i : ℤ) (h₀ : IsZero (tateCohomology (reg G) i)) (h₁ : IsZero (tateCohomology (reg G) (i+1))) :
+      tateCohomology J i ≅ tateCohomology T (i+1) :=
+    shiftIso (repExact (dualGood (G := G))) i (zD i h₀) (zD (i+1) h₁) ≪≫ ((H (i+1)).mapIso trivDual).symm
+  have ht : ∀ x : tateCohomology (pair T J) 1, (2 : ℕ) • x = 0 := by
+    intro x
+    let e := E 1 (regPos 0) (regPos 1) ≪≫ (isoGroupCohomology 2).app T
+    have hx (y : tateCohomology J 1) : (2 : ℕ) • y = 0 := by
+      apply (ModuleCat.mono_iff_injective e.hom).mp inferInstance
+      change e.hom.hom (2 • y) = e.hom.hom 0
+      rw [map_nsmul, map_zero]
+      exact killH2 hq _
+    have hz := (trivH1 hq).eq_zero_of_tgt ((H 1).map (p₁ T J))
+    have he := pairCoh 1 T J x
+    rw [hz] at he
+    rw [he, ModuleCat.hom_zero, LinearMap.zero_apply, map_zero, zero_add, ← map_nsmul, hx, map_zero]
+  rintro ⟨e⟩
+  obtain ⟨x, hx⟩ := t0non (G := G) hc
+  let i := (H (-1)).map (j₂ T J)
+  let p := (H (-1)).map (p₂ T J)
+  have hp : i ≫ p = 𝟙 _ := by
+    dsimp [i,p]
+    rw [← Functor.map_comp, jp₂, (H (-1)).map_id]
+  let E' := E (-1) rN r0
+  let z := E'.inv.hom x
+  have hx' : (2 : ℕ) • i.hom z = 0 := by
+    have he := congrArg e.hom.hom (ht (e.inv.hom (i.hom z)))
+    simpa using he
+  apply hx
+  have hpz := congrArg p.hom hx'
+  have hpz' : (2 : ℕ) • z = 0 := by
+    rw [map_nsmul, map_zero] at hpz
+    have h := congrArg (fun f : (H (-1)).obj J ⟶ (H (-1)).obj J => f.hom z) hp
+    change p.hom (i.hom z) = z at h
+    simpa only [h] using hpz
+  have he := congrArg E'.hom.hom hpz'
+  simpa [z] using he
+end
+
+abbrev VFour := Multiplicative (ZMod 2 × ZMod 2)
+lemma fourSq (x : VFour) : x*x = 1 := by
+  change x.toAdd + x.toAdd = (0 : ZMod 2 × ZMod 2)
+  have h (a : ZMod 2) : a+a=0 := by fin_cases a <;> decide
+  exact Prod.ext (h x.toAdd.1) (h x.toAdd.2)
+
+lemma fourCard : 2 < Fintype.card VFour := by
+  change 2 < Fintype.card (ZMod 2 × ZMod 2)
+  simp
+end OMA.MoAux
+
+open OMA.MoAux
 
 theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_311053.main) := by
-  intro hmain
-  obtain ⟨e⟩ := hmain Mo311053Proof.G Mo311053Proof.M Mo311053Proof.rhoM Bool
-    Mo311053Proof.fMap Mo311053Proof.gMap Mo311053Proof.f_comp_g
-    Mo311053Proof.ses_exact (-1)
-  obtain ⟨x, hx⟩ := Mo311053Proof.tateNeg1_M_exists_two_ne_zero
-  have h2 : e.inv x + e.inv x = 0 := Mo311053Proof.tate1_M_two_torsion (e.inv x)
-  have h2x : x + x = 0 := by
-    have := congr_arg e.hom h2
-    rw [map_add, map_zero] at this
-    simpa using this
-  exact hx h2x
+  intro H
+  let G := VFour
+  let R := reg G
+  let T := triv G
+  let I := augI (G := G)
+  let J := dual I
+  let M := MoAux.pair T J
+  let F := Rep.free ℤ G Bool
+  let S := pairSc (augSc (G := G)) (dualSc (G := G))
+  haveI : Module.IsReflexive ℤ I := refI
+  let e₁ : S.X₁ ≅ dual M := pairSwap I (dual T) ≪≫ pairIso (Iso.refl _) (biDual I) ≪≫ dualPair T J
+  let e₂ : S.X₂ ≅ F := pairIso (Iso.refl R) dualReg.symm ≪≫ freeIso
+  let f := e₁.inv ≫ S.f ≫ e₂.hom
+  let g : F ⟶ M := e₂.inv ≫ S.g
+  have h : f ≫ g = 0 := by simp [f,g]
+  let U := ShortComplex.mk f g h
+  have hf : e₁.hom ≫ f = S.f ≫ e₂.hom := by simp [f]
+  have hg : e₂.hom ≫ g = S.g ≫ (Iso.refl M).hom := by
+    calc
+      e₂.hom ≫ g = S.g := by simp [g]
+      _ = _ := (Category.comp_id S.g).symm
+  have e : S ≅ U := ShortComplex.isoMk e₁ e₂ (Iso.refl M) hf hg
+  have hU : U.ShortExact := ShortComplex.shortExact_of_iso e (repExact (pairGood augGood dualGood))
+  have hp := H G M M.ρ Bool f g h hU (-1)
+  exact notPeriodic fourSq fourCard hp

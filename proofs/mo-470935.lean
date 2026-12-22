@@ -1,44 +1,49 @@
 import OMAStatements.S_mo_470935
-import Mathlib
 
-open CategoryTheory TrivSqZeroExt OMA.S_mo_470935
-
+open CategoryTheory TrivSqZeroExt OMA.S_mo_470935 in
 theorem OMA.solution : type_of% @OMA.S_mo_470935.main := by
   intro k _ V _ _ W _ _ F
-  set g := (SingleObj.mapHom (TrivSqZeroExt k V) (TrivSqZeroExt k W)).symm F with hg
-  have hF : F = SingleObj.mapHom _ _ g := by simp [hg]
-  have key : ∀ f : V →ₗ[k] W, encodedFunctor f = F ↔ (TrivSqZeroExt.map f).toMonoidHom = g := by
+  have key : ∀ f : V →ₗ[k] W, encodedFunctor f = F ↔
+      (TrivSqZeroExt.map f).toMonoidHom =
+        (SingleObj.mapHom (TrivSqZeroExt k V) (TrivSqZeroExt k W)).symm F := by
     intro f
-    rw [hF, encodedFunctor]
-    exact (SingleObj.mapHom _ _).injective.eq_iff
+    unfold encodedFunctor
+    constructor
+    · rintro rfl; simp
+    · intro h; rw [h]; simp
   simp only [key]
   constructor
-  · rintro ⟨hadd0, halg0, hfst0⟩
-    have hadd : ∀ x y, g (x + y) = g x + g y := hadd0
-    have halg : ∀ r : k, g (algebraMap k (TrivSqZeroExt k V) r) = algebraMap k (TrivSqZeroExt k W) r := halg0
-    have hfst : ∀ x, (g x).fst = x.fst := hfst0
-    have hsnd0 : ∀ x : V, (g (inr x)).fst = 0 := fun x => by rw [hfst]; simp
+  · rintro ⟨hadd, halg, hfst⟩
+    set g := (SingleObj.mapHom (TrivSqZeroExt k V) (TrivSqZeroExt k W)).symm F with hg
+    have hinl : ∀ r : k, g (inl r) = inl r := fun r => halg r
+    have hinr : ∀ v : V, g (inr v) = inr (g (inr v)).snd := by
+      intro v; ext
+      · simp [hfst]
+      · rfl
     let f : V →ₗ[k] W :=
-      { toFun := fun x => (g (inr x)).snd
-        map_add' := fun x y => by simp [inr_add, hadd]
-        map_smul' := fun r x => by
-          have : (inr (r • x) : TrivSqZeroExt k V) = algebraMap k _ r * inr x := by
-            ext <;> simp [algebraMap_eq_inl]
-          rw [this, map_mul, halg]
-          simp [algebraMap_eq_inl, hsnd0] }
+      { toFun := fun v => (g (inr v)).snd
+        map_add' := fun x y => by
+          change (g (inr (x + y))).snd = (g (inr x)).snd + (g (inr y)).snd
+          rw [inr_add, hadd]; rfl
+        map_smul' := fun r v => by
+          have h1 := g.map_mul (inl r) (inr v)
+          rw [inl_mul_inr, hinl, hinr v, inl_mul_inr] at h1
+          simp only [RingHom.id_apply]
+          rw [h1]; rfl }
     have hgf : (TrivSqZeroExt.map f).toMonoidHom = g := by
       ext x
-      · simp [hfst]
-      · have : x = algebraMap k _ x.fst + inr x.snd := by ext <;> simp [algebraMap_eq_inl]
-        conv_rhs => rw [this, hadd, halg]
-        simp [f, algebraMap_eq_inl]
+      · change (map f x).fst = (g x).fst
+        simp [hfst]
+      · change (map f x).snd = (g x).snd
+        conv_rhs => rw [← inl_fst_add_inr_snd_eq x, hadd, hinl]
+        simp [f]
     refine ⟨f, hgf, fun f' hf' => ?_⟩
-    ext x
-    have h1 := congrArg (fun φ : TrivSqZeroExt k V →* TrivSqZeroExt k W => (φ (inr x)).snd) (hf'.trans hgf.symm)
-    simpa using h1
+    ext v
+    have := congrArg (fun φ : TrivSqZeroExt k V →* TrivSqZeroExt k W => (φ (inr v)).snd)
+      (hf'.trans hgf.symm)
+    simpa using this
   · rintro ⟨f, hf, -⟩
-    show (∀ x y, g (x + y) = g x + g y) ∧
-      (∀ r : k, g (algebraMap k (TrivSqZeroExt k V) r) = algebraMap k (TrivSqZeroExt k W) r) ∧
-      (∀ x, (g x).fst = x.fst)
-    rw [← hf]
-    refine ⟨fun x y => by simp, fun r => by simp, fun x => by simp⟩
+    obtain rfl := (key f).mpr hf
+    unfold preservesStructure encodedFunctor
+    simp only [Equiv.symm_apply_apply]
+    exact ⟨fun x y => map_add (map f) x y, fun r => (map f).commutes r, fun x => fst_map f x⟩

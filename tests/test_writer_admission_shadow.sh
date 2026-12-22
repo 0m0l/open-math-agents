@@ -51,7 +51,7 @@ gh() {
   cat "$ROOT/pr.json"
 }
 export -f gh
-sed -n '/^verdict() {/,/^}/p' "$repo/tools/merger_loop.sh" > worker.sh
+sed -n '/^tracked_credit_intent() {/,/^refresh   #/{ /^refresh   #/d; p; }' "$repo/tools/merger_loop.sh" > worker.sh
 source worker.sh
 source "$repo/tools/merger_order.sh"
 ORDER_DIR=""; ORDER_SEQ=0; ORDER_ROWS="$ROOT/review-rows"

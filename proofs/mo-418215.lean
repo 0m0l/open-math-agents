@@ -1,44 +1,28 @@
 import OMAStatements.S_mo_418215
-import Mathlib
 
-open OMA.S_mo_418215
 open MeasureTheory Metric Set
-
 theorem OMA.solution : type_of% @OMA.S_mo_418215.main := by
-  intro d _hd A hA _hApos ε r _hr hrε f hf
-  let E := EuclideanSpace ℝ (Fin d)
-  let B : Set E := thickening ε A \ A
-  let c : ENNReal := f r * (volume (ball (0 : E) r) - volume A)
-  have hm : Measurable (fun z : E × E => f (dist z.1 z.2)) :=
-    hf.measurable.comp (measurable_fst.dist measurable_snd)
-  have hswap :
-      (∫⁻ x in B, ∫⁻ y in A, f (dist x y)) =
-        ∫⁻ y in A, ∫⁻ x in B, f (dist x y) :=
-    lintegral_lintegral_swap (f := fun x y : E => f (dist x y)) hm.aemeasurable
-  change c * volume A ≤ ∫⁻ x in B, ∫⁻ y in A, f (dist x y)
-  rw [hswap, ← setLIntegral_const A c]
+  intro d _ A hA _ ε r hr hre f hf
+  let D := thickening ε A \ A
+  have hm : Measurable (fun p : EuclideanSpace ℝ (Fin d) × EuclideanSpace ℝ (Fin d) =>
+      f (dist p.1 p.2)) := hf.measurable.comp measurable_dist
+  rw [lintegral_lintegral_swap (f := fun x y => f (dist x y)) hm.aemeasurable]
+  rw [← setLIntegral_const]
   apply setLIntegral_mono' hA
   intro y hy
-  have hsubset : ball y r \ A ⊆ B := by
-    intro x hx
-    exact ⟨ball_subset_thickening hy ε (ball_subset_ball hrε hx.1), hx.2⟩
-  have hvolume : volume (ball (0 : E) r) - volume A ≤ volume (ball y r \ A) := by
-    rw [← Measure.addHaar_ball_center (volume : Measure E) y r]
-    apply tsub_le_iff_right.mpr
-    have hcover : ball y r ⊆ (ball y r \ A) ∪ A := by
-      intro x hx
-      by_cases hxA : x ∈ A
-      · exact Or.inr hxA
-      · exact Or.inl ⟨hx, hxA⟩
-    calc
-      volume (ball y r) ≤ volume ((ball y r \ A) ∪ A) := measure_mono hcover
-      _ ≤ volume (ball y r \ A) + volume A := measure_union_le _ _
+  have heq : volume (ball (0 : EuclideanSpace ℝ (Fin d)) r) = volume (ball y r) := by
+    simp only [Measure.addHaar_ball_of_pos _ _ hr]
+  rw [heq]
   calc
-    c ≤ f r * volume (ball y r \ A) := mul_le_mul_right hvolume (f r)
-    _ = ∫⁻ x in ball y r \ A, f r := (setLIntegral_const _ _).symm
+    f r * (volume (ball y r) - volume A) ≤ f r * volume (ball y r \ A) :=
+      mul_le_mul_right le_measure_sdiff _
+    _ = ∫⁻ _ in ball y r \ A, f r := by rw [setLIntegral_const]
     _ ≤ ∫⁻ x in ball y r \ A, f (dist x y) := by
       apply setLIntegral_mono' (measurableSet_ball.diff hA)
       intro x hx
       exact hf (mem_ball.mp hx.1).le
-    _ ≤ ∫⁻ x in B, f (dist x y) :=
-      lintegral_mono' (Measure.restrict_mono hsubset le_rfl) le_rfl
+    _ ≤ ∫⁻ x in D, f (dist x y) := by
+      apply lintegral_mono_set
+      intro x hx
+      exact ⟨mem_thickening_iff.mpr ⟨y, hy, (mem_ball.mp hx.1).trans_le hre⟩, hx.2⟩
+

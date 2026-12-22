@@ -121,50 +121,25 @@ private noncomputable def momentP8 (x : ℝ) : ℝ := (490000*x^12+823200*x^11-5
 private lemma rawSum_succ (n k : ℕ) : rawSum (n+1) k = rawSum n k + ((n:ℝ)+1)^k := by
   simp only [rawSum,sum_range_succ,Nat.cast_add,Nat.cast_one]
 
-private lemma raw0 (n : ℕ) : rawSum n 0 = rawP0 n := by
+set_option maxHeartbeats 800000 in
+private lemma raw_moments (n : ℕ) :
+    rawSum n 0 = rawP0 n ∧
+    rawSum n 1 = rawP1 n ∧
+    rawSum n 2 = rawP2 n ∧
+    rawSum n 3 = rawP3 n ∧
+    rawSum n 4 = rawP4 n ∧
+    rawSum n 5 = rawP5 n ∧
+    rawSum n 6 = rawP6 n ∧
+    rawSum n 7 = rawP7 n ∧
+    rawSum n 8 = rawP8 n := by
   induction n with
-  | zero => norm_num [rawSum,rawP0]
-  | succ n ih => rw [rawSum_succ,ih]; push_cast; unfold rawP0; ring
-
-private lemma raw1 (n : ℕ) : rawSum n 1 = rawP1 n := by
-  induction n with
-  | zero => norm_num [rawSum,rawP1]
-  | succ n ih => rw [rawSum_succ,ih]; push_cast; unfold rawP1; ring
-
-private lemma raw2 (n : ℕ) : rawSum n 2 = rawP2 n := by
-  induction n with
-  | zero => norm_num [rawSum,rawP2]
-  | succ n ih => rw [rawSum_succ,ih]; push_cast; unfold rawP2; ring
-
-private lemma raw3 (n : ℕ) : rawSum n 3 = rawP3 n := by
-  induction n with
-  | zero => norm_num [rawSum,rawP3]
-  | succ n ih => rw [rawSum_succ,ih]; push_cast; unfold rawP3; ring
-
-private lemma raw4 (n : ℕ) : rawSum n 4 = rawP4 n := by
-  induction n with
-  | zero => norm_num [rawSum,rawP4]
-  | succ n ih => rw [rawSum_succ,ih]; push_cast; unfold rawP4; ring
-
-private lemma raw5 (n : ℕ) : rawSum n 5 = rawP5 n := by
-  induction n with
-  | zero => norm_num [rawSum,rawP5]
-  | succ n ih => rw [rawSum_succ,ih]; push_cast; unfold rawP5; ring
-
-private lemma raw6 (n : ℕ) : rawSum n 6 = rawP6 n := by
-  induction n with
-  | zero => norm_num [rawSum,rawP6]
-  | succ n ih => rw [rawSum_succ,ih]; push_cast; unfold rawP6; ring
-
-private lemma raw7 (n : ℕ) : rawSum n 7 = rawP7 n := by
-  induction n with
-  | zero => norm_num [rawSum,rawP7]
-  | succ n ih => rw [rawSum_succ,ih]; push_cast; unfold rawP7; ring
-
-private lemma raw8 (n : ℕ) : rawSum n 8 = rawP8 n := by
-  induction n with
-  | zero => norm_num [rawSum,rawP8]
-  | succ n ih => rw [rawSum_succ,ih]; push_cast; unfold rawP8; ring
+  | zero => norm_num [rawSum, rawP0, rawP1, rawP2, rawP3, rawP4, rawP5, rawP6, rawP7, rawP8]
+  | succ n ih =>
+    obtain ⟨h0, h1, h2, h3, h4, h5, h6, h7, h8⟩ := ih
+    refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
+      rw [rawSum_succ] <;>
+      simp only [Nat.cast_add, Nat.cast_one, h0, h1, h2, h3, h4, h5, h6, h7, h8,
+        rawP0, rawP1, rawP2, rawP3, rawP4, rawP5, rawP6, rawP7, rawP8] <;> ring
 
 private lemma digits_expand (n r : ℕ) : digits n r =
     (∑ k ∈ range (r+1), rawSum n k * (-(n:ℝ)/2)^(r-k) * r.choose k)/((n:ℝ)+1) := by
@@ -177,129 +152,45 @@ private lemma digits_expand (n r : ℕ) : digits n r =
   intro k _
   simp only [rawSum,sum_mul,neg_div]
 
-private lemma digit0 (n : ℕ) : digits n 0 = digitP0 n := by
-  rw [digits_expand]
-  norm_num [sum_range_succ,Nat.choose,raw0]
-  unfold digitP0 rawP0
-  have h : (n:ℝ)+1≠0 := by positivity
-  field_simp
-
-private lemma digit1 (n : ℕ) : digits n 1 = digitP1 n := by
-  rw [digits_expand]
-  norm_num [sum_range_succ,Nat.choose,raw0,raw1]
-  unfold digitP1 rawP0 rawP1
-  have h : (n:ℝ)+1≠0 := by positivity
-  field_simp
-  ring
-
-private lemma digit2 (n : ℕ) : digits n 2 = digitP2 n := by
-  rw [digits_expand]
-  norm_num [sum_range_succ,Nat.choose,raw0,raw1,raw2]
-  unfold digitP2 rawP0 rawP1 rawP2
-  have h : (n:ℝ)+1≠0 := by positivity
-  field_simp
-  ring
-
-private lemma digit3 (n : ℕ) : digits n 3 = digitP3 n := by
-  rw [digits_expand]
-  norm_num [sum_range_succ,Nat.choose,raw0,raw1,raw2,raw3]
-  unfold digitP3 rawP0 rawP1 rawP2 rawP3
-  have h : (n:ℝ)+1≠0 := by positivity
-  field_simp
-  ring
-
-private lemma digit4 (n : ℕ) : digits n 4 = digitP4 n := by
-  rw [digits_expand]
-  norm_num [sum_range_succ,Nat.choose,raw0,raw1,raw2,raw3,raw4]
-  unfold digitP4 rawP0 rawP1 rawP2 rawP3 rawP4
-  have h : (n:ℝ)+1≠0 := by positivity
-  field_simp
-  ring
-
-private lemma digit5 (n : ℕ) : digits n 5 = digitP5 n := by
-  rw [digits_expand]
-  norm_num [sum_range_succ,Nat.choose,raw0,raw1,raw2,raw3,raw4,raw5]
-  unfold digitP5 rawP0 rawP1 rawP2 rawP3 rawP4 rawP5
-  have h : (n:ℝ)+1≠0 := by positivity
-  field_simp
-  ring
-
-private lemma digit6 (n : ℕ) : digits n 6 = digitP6 n := by
-  rw [digits_expand]
-  norm_num [sum_range_succ,Nat.choose,raw0,raw1,raw2,raw3,raw4,raw5,raw6]
-  unfold digitP6 rawP0 rawP1 rawP2 rawP3 rawP4 rawP5 rawP6
-  have h : (n:ℝ)+1≠0 := by positivity
-  field_simp
-  ring
-
-private lemma digit7 (n : ℕ) : digits n 7 = digitP7 n := by
-  rw [digits_expand]
-  norm_num [sum_range_succ,Nat.choose,raw0,raw1,raw2,raw3,raw4,raw5,raw6,raw7]
-  unfold digitP7 rawP0 rawP1 rawP2 rawP3 rawP4 rawP5 rawP6 rawP7
-  have h : (n:ℝ)+1≠0 := by positivity
-  field_simp
-  ring
-
-private lemma digit8 (n : ℕ) : digits n 8 = digitP8 n := by
-  rw [digits_expand]
-  norm_num [sum_range_succ,Nat.choose,raw0,raw1,raw2,raw3,raw4,raw5,raw6,raw7,raw8]
-  unfold digitP8 rawP0 rawP1 rawP2 rawP3 rawP4 rawP5 rawP6 rawP7 rawP8
-  have h : (n:ℝ)+1≠0 := by positivity
-  field_simp
-  ring
+set_option maxHeartbeats 800000 in
+private lemma digit_moments (n : ℕ) :
+    digits n 0 = digitP0 n ∧
+    digits n 1 = digitP1 n ∧
+    digits n 2 = digitP2 n ∧
+    digits n 3 = digitP3 n ∧
+    digits n 4 = digitP4 n ∧
+    digits n 5 = digitP5 n ∧
+    digits n 6 = digitP6 n ∧
+    digits n 7 = digitP7 n ∧
+    digits n 8 = digitP8 n := by
+  obtain ⟨r0, r1, r2, r3, r4, r5, r6, r7, r8⟩ := raw_moments n
+  have h : (n : ℝ) + 1 ≠ 0 := by positivity
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
+    rw [digits_expand] <;>
+    norm_num [sum_range_succ, Nat.choose, r0, r1, r2, r3, r4, r5, r6, r7, r8] <;>
+    simp only [rawP0, rawP1, rawP2, rawP3, rawP4, rawP5, rawP6, rawP7, rawP8,
+      digitP0, digitP1, digitP2, digitP3, digitP4, digitP5, digitP6, digitP7, digitP8] <;>
+    field_simp <;> ring
 
 private lemma mom_zero (k : ℕ) : mom 0 k = (0:ℝ)^k := by
   simp [mom,average,inversions,center,Perm]
 
-private lemma moments (n : ℕ) : mom n 0=momentP0 n ∧ mom n 1=momentP1 n ∧ mom n 2=momentP2 n ∧ mom n 3=momentP3 n ∧ mom n 4=momentP4 n ∧ mom n 5=momentP5 n ∧ mom n 6=momentP6 n ∧ mom n 7=momentP7 n ∧ mom n 8=momentP8 n := by
+set_option maxHeartbeats 800000 in
+private lemma moments (n : ℕ) :
+    mom n 0 = momentP0 n ∧ mom n 1 = momentP1 n ∧ mom n 2 = momentP2 n ∧
+    mom n 3 = momentP3 n ∧ mom n 4 = momentP4 n ∧ mom n 5 = momentP5 n ∧
+    mom n 6 = momentP6 n ∧ mom n 7 = momentP7 n ∧ mom n 8 = momentP8 n := by
   induction n with
   | zero => norm_num [mom_zero,momentP0,momentP1,momentP2,momentP3,momentP4,momentP5,momentP6,momentP7,momentP8]
   | succ n ih =>
     obtain ⟨h0,h1,h2,h3,h4,h5,h6,h7,h8⟩ := ih
-    constructor
-    · rw [mom_step]
-      norm_num [sum_range_succ,Nat.choose,digit0,h0]
-      simp only [digitP0,momentP0]
-      ring
-    constructor
-    · rw [mom_step]
-      norm_num [sum_range_succ,Nat.choose,digit0,digit1,h0,h1]
-      simp only [digitP0,digitP1,momentP0,momentP1]
-      ring
-    constructor
-    · rw [mom_step]
-      norm_num [sum_range_succ,Nat.choose,digit0,digit1,digit2,h0,h1,h2]
-      simp only [digitP0,digitP1,digitP2,momentP0,momentP1,momentP2]
-      ring
-    constructor
-    · rw [mom_step]
-      norm_num [sum_range_succ,Nat.choose,digit0,digit1,digit2,digit3,h0,h1,h2,h3]
-      simp only [digitP0,digitP1,digitP2,digitP3,momentP0,momentP1,momentP2,momentP3]
-      ring
-    constructor
-    · rw [mom_step]
-      norm_num [sum_range_succ,Nat.choose,digit0,digit1,digit2,digit3,digit4,h0,h1,h2,h3,h4]
-      simp only [digitP0,digitP1,digitP2,digitP3,digitP4,momentP0,momentP1,momentP2,momentP3,momentP4]
-      ring
-    constructor
-    · rw [mom_step]
-      norm_num [sum_range_succ,Nat.choose,digit0,digit1,digit2,digit3,digit4,digit5,h0,h1,h2,h3,h4,h5]
-      simp only [digitP0,digitP1,digitP2,digitP3,digitP4,digitP5,momentP0,momentP1,momentP2,momentP3,momentP4,momentP5]
-      ring
-    constructor
-    · rw [mom_step]
-      norm_num [sum_range_succ,Nat.choose,digit0,digit1,digit2,digit3,digit4,digit5,digit6,h0,h1,h2,h3,h4,h5,h6]
-      simp only [digitP0,digitP1,digitP2,digitP3,digitP4,digitP5,digitP6,momentP0,momentP1,momentP2,momentP3,momentP4,momentP5,momentP6]
-      ring
-    constructor
-    · rw [mom_step]
-      norm_num [sum_range_succ,Nat.choose,digit0,digit1,digit2,digit3,digit4,digit5,digit6,digit7,h0,h1,h2,h3,h4,h5,h6,h7]
-      simp only [digitP0,digitP1,digitP2,digitP3,digitP4,digitP5,digitP6,digitP7,momentP0,momentP1,momentP2,momentP3,momentP4,momentP5,momentP6,momentP7]
-      ring
-    rw [mom_step]
-    norm_num [sum_range_succ,Nat.choose,digit0,digit1,digit2,digit3,digit4,digit5,digit6,digit7,digit8,h0,h1,h2,h3,h4,h5,h6,h7,h8]
-    simp only [digitP0,digitP1,digitP2,digitP3,digitP4,digitP5,digitP6,digitP7,digitP8,momentP0,momentP1,momentP2,momentP3,momentP4,momentP5,momentP6,momentP7,momentP8]
-    ring
+    obtain ⟨d0, d1, d2, d3, d4, d5, d6, d7, d8⟩ := digit_moments n
+    refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
+      rw [mom_step] <;>
+      norm_num [sum_range_succ, Nat.choose, d0, d1, d2, d3, d4, d5, d6, d7, d8,
+        h0, h1, h2, h3, h4, h5, h6, h7, h8] <;>
+      simp only [digitP0, digitP1, digitP2, digitP3, digitP4, digitP5, digitP6, digitP7, digitP8,
+        momentP0, momentP1, momentP2, momentP3, momentP4, momentP5, momentP6, momentP7, momentP8] <;> ring
 
 private noncomputable def denom (n : ℕ) : ℝ := 1+center n
 private noncomputable def trunc (m y : ℝ) := ∑ k ∈ range 8, ((-1:ℝ)^k/m^(k+1))*y^k

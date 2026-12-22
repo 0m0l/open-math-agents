@@ -11,33 +11,39 @@ private noncomputable def sc {n : ℕ} (A : Mat n) (S : Finset (Fin n)) : ℝ :=
 private lemma nsq {n : ℕ} (A : Mat n) (S : Finset (Fin n)) : principalNorm A S ^ 2 = sc A S := by
   rw [principalNorm, Matrix.frobenius_norm_def]
   simp only [Real.rpow_two, ← Real.sqrt_eq_rpow, Matrix.submatrix_apply]
-  rw [Real.sq_sqrt (by positivity)]; unfold sc
-  calc _ = ∑ i ∈ S.attach, ∑ j ∈ S, ‖A i j‖ ^ 2 :=
-        sum_congr rfl fun i _ => S.sum_attach fun j => ‖A i j‖ ^ 2
+  rw [Real.sq_sqrt (by positivity)]
+  unfold sc
+  calc
+    _ = ∑ i ∈ S.attach, ∑ j ∈ S, ‖A i j‖ ^ 2 :=
+      sum_congr rfl fun _ _ => S.sum_attach _
     _ = _ := S.sum_attach fun i => ∑ j ∈ S, ‖A i j‖ ^ 2
 
 private lemma msc {n : ℕ} (A : Mat n) {S T : Finset (Fin n)} (h : S ⊆ T) : sc A S ≤ sc A T :=
-  (sum_le_sum_of_subset_of_nonneg h fun _ _ _ => sum_nonneg fun _ _ => sq_nonneg _).trans
+  (sum_le_sum_of_subset_of_nonneg h fun _ _ _ => by positivity).trans
     (sum_le_sum fun _ _ => sum_le_sum_of_subset_of_nonneg h fun _ _ _ => sq_nonneg _)
 
 private lemma th_iff {n : ℕ} (G : SimpleGraph (Fin n)) (d : ℕ) (S : Finset (Fin n)) :
     threshold S.card d ≤ sc (input G d) S ↔ G.IsClique (S : Set (Fin n)) := by
   have hp (p : Fin n × Fin n) : ‖input G d p.1 p.2‖ ^ 2 =
       (if p.1 = p.2 then (d : ℝ) ^ 2 else 0) + if G.Adj p.1 p.2 then 1 else 0 := by
-    rcases eq_or_ne p.1 p.2 with h | h <;> by_cases ha : G.Adj p.1 p.2 <;>
-      [exact absurd h ha.ne; simp [input, h]; simp [input, h, ha]; simp [input, h, ha]]
+    rcases p with ⟨i, j⟩
+    by_cases h : i = j
+    · subst j; simp [input]
+    · by_cases ha : G.Adj i j <;> simp [input, h, ha]
   have hs : (S ×ˢ S).filter (fun p => G.Adj p.1 p.2) = S.offDiag.filter fun p => G.Adj p.1 p.2 := by
-    ext p; simp only [mem_filter, mem_product, mem_offDiag]
-    exact ⟨fun h => ⟨⟨h.1.1, h.1.2, h.2.ne⟩, h.2⟩, fun h => ⟨⟨h.1.1, h.1.2.1⟩, h.2⟩⟩
+    ext p
+    simp only [mem_filter, mem_product, mem_offDiag]
+    grind [SimpleGraph.Adj.ne]
   have his : sc (input G d) S = S.card * d ^ 2 + (S.offDiag.filter fun p => G.Adj p.1 p.2).card := by
     unfold sc; rw [← sum_product']; simp only [hp, sum_add_distrib, sum_boole, hs]
     congr 1; rw [sum_product]; simp
-  rw [his, threshold, show S.card * (S.card - 1) = S.offDiag.card by rw [offDiag_card, Nat.mul_sub, Nat.mul_one],
-    add_le_add_iff_left, Nat.cast_le,
+  rw [his, threshold, Nat.mul_sub, Nat.mul_one, ← offDiag_card, add_le_add_iff_left, Nat.cast_le,
     show S.offDiag.card ≤ (S.offDiag.filter _).card ↔ (S.offDiag.filter _).card = S.offDiag.card from
       ⟨fun h => h.antisymm' (card_filter_le ..), fun h => h.ge⟩, card_filter_eq_iff]
   exact ⟨fun h i hi j hj hij => h (i, j) (mem_offDiag.mpr ⟨hi, hj, hij⟩),
-    fun h p hp => h (mem_offDiag.mp hp).1 (mem_offDiag.mp hp).2.1 (mem_offDiag.mp hp).2.2⟩
+    fun h p hp =>
+      let ⟨hi, hj, hij⟩ := mem_offDiag.mp hp
+      h hi hj hij⟩
 
 theorem OMA.solution : type_of% @OMA.S_mo_162723.main := by
   intro n

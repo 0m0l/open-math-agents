@@ -1,41 +1,37 @@
 import OMAStatements.S_mo_430232
-import Mathlib
+open OMA.S_mo_430232
+open scoped BigOperators
+namespace OMAAux_S_mo_430232
 
-theorem OMA.solution : type_of% @OMA.S_mo_430232.main := by
+theorem main_aux : ∀ {α G : Type*} [Finite α] [Group G] (letter : α → G),
+    Function.Surjective (evalWord letter) →
+    (Language.IsRegular {w | evalWord letter w = 1} ↔ Finite G)  := by
   intro α G _ _ letter hsurj
-  set L : Language α := {w | OMA.S_mo_430232.evalWord letter w = 1} with hL
-  let q : G → Language α := fun g => {u | OMA.S_mo_430232.evalWord letter u = g⁻¹}
-  have hmem : ∀ w, w ∈ L ↔ OMA.S_mo_430232.evalWord letter w = 1 := fun w => Iff.rfl
-  have hmemq : ∀ g u, u ∈ q g ↔ OMA.S_mo_430232.evalWord letter u = g⁻¹ := fun g u => Iff.rfl
-  have happ : ∀ w u, OMA.S_mo_430232.evalWord letter (w ++ u)
-      = OMA.S_mo_430232.evalWord letter w * OMA.S_mo_430232.evalWord letter u := by
-    intro w u
-    simp [OMA.S_mo_430232.evalWord, List.map_append, List.prod_append]
-  have hq : ∀ w, L.leftQuotient w = q (OMA.S_mo_430232.evalWord letter w) := by
-    intro w
-    ext u
-    rw [Language.mem_leftQuotient, hmem, hmemq, happ, mul_eq_one_iff_eq_inv]
-    exact ⟨fun h => by rw [h, inv_inv], fun h => by rw [h, inv_inv]⟩
-  have hrange : Set.range L.leftQuotient = Set.range q := by
-    ext K
-    constructor
-    · rintro ⟨w, rfl⟩
-      exact ⟨_, (hq w).symm⟩
-    · rintro ⟨g, rfl⟩
-      obtain ⟨w, hw⟩ := hsurj g
-      exact ⟨w, by rw [hq, hw]⟩
-  have hinj : Function.Injective q := by
+  set ev := OMA.S_mo_430232.evalWord letter with hev
+  have hmul : ∀ u v : List α, ev (u ++ v) = ev u * ev v := by
+    intro u v
+    simp [hev, OMA.S_mo_430232.evalWord]
+  set L : Language α := {w | ev w = 1} with hL
+  set φ : G → Language α := fun g => ({w | ev w = g⁻¹} : Set (List α)) with hφ
+  have hq : L.leftQuotient = φ ∘ ev := by
+    funext u
+    ext v
+    change ev (u ++ v) = 1 ↔ ev v = (ev u)⁻¹
+    rw [hmul, mul_eq_one_iff_eq_inv, eq_comm, inv_eq_iff_eq_inv]
+  have hinj : Function.Injective φ := by
     intro g h hgh
-    obtain ⟨u, hu⟩ := hsurj g⁻¹
-    have h1 : u ∈ q g := (hmemq g u).2 hu
-    rw [hgh, hmemq] at h1
-    have := hu.symm.trans h1
-    exact inv_injective this
-  rw [Language.isRegular_iff_finite_range_leftQuotient, hrange]
+    obtain ⟨w, hw⟩ := hsurj g⁻¹
+    have h1 : w ∈ φ g := hw
+    rw [hgh] at h1
+    exact inv_injective (hw.symm.trans h1)
+  rw [Language.isRegular_iff_finite_range_leftQuotient, hq, Function.Surjective.range_comp hsurj]
   constructor
-  · intro hf
-    have : Finite (Set.range q) := hf.to_subtype
-    exact Finite.of_injective (fun g => (⟨q g, g, rfl⟩ : Set.range q))
-      (fun a b h => hinj (congrArg Subtype.val h))
-  · intro hG
-    exact Set.finite_range q
+  · intro h
+    have := h.to_subtype
+    exact Finite.of_injective (fun g => (⟨φ g, g, rfl⟩ : Set.range φ))
+      fun a b hab => hinj (Subtype.ext_iff.1 hab)
+  · intro h
+    exact Set.finite_range φ
+end OMAAux_S_mo_430232
+
+theorem OMA.solution : type_of% @OMA.S_mo_430232.main := by exact @OMAAux_S_mo_430232.main_aux

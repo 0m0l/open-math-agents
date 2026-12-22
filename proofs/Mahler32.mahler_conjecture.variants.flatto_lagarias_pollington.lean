@@ -21,9 +21,8 @@ lemma cl (f : ℕ → ℝ) (h0 : ∀ n, 0 ≤ f n) (h1 : ∀ n, f n < 1)
     · norm_num
     · rename_i hn
       exact abs_pos.mpr (sub_ne_zero.mpr ((lt_or_gt_of_ne hn).elim (a1 _ _) fun h => (a1 _ _ h).symm))
-  let δ := univ.inf' (univ_nonempty : (univ : Finset (Fin (K + 1) × Fin (K + 1))).Nonempty) g
-  have hd : 0 < δ := (lt_inf'_iff _).mpr fun i _ => a2 i
-  obtain ⟨t, ht⟩ := exists_pow_lt_of_lt_one (div_pos hd he) R
+  obtain ⟨v, _, hmin⟩ := exists_min_image univ g univ_nonempty
+  obtain ⟨t, ht⟩ := exists_pow_lt_of_lt_one (div_pos (a2 v) he) R
   let bn (i : Fin (K + 1)) := ⌊f (i.val + t) / ε⌋₊
   have a3 i : bn i < K := (Nat.floor_lt (div_nonneg (h0 _) he.le)).mpr <|
     ((div_lt_div_iff_of_pos_right he).mpr (h1 _)).trans hK
@@ -45,7 +44,7 @@ lemma cl (f : ℕ → ℝ) (h0 : ∀ n, 0 ≤ f n) (h1 : ∀ n, f n < 1)
       have hs : |f (i + t) - f (j + t)| < ε :=
         h3 ▸ (mul_le_of_le_one_left (abs_nonneg _) R.le).trans_lt (by simpa [add_assoc] using h)
       exact (ih i j hs).trans_eq (by rw [h3, pow_succ]; simp [add_assoc, mul_assoc])
-  have a4 : δ ≤ |f i - f j| := by simpa [g, hij] using inf'_le g (mem_univ (i, j))
+  have a4 : g v ≤ |f i - f j| := by simpa [g, hij] using hmin (i, j) (mem_univ _)
   exact (not_lt_of_ge a4) ((a6 t i j a5).trans_lt
     ((mul_lt_mul_of_pos_left a5 (pow_pos hρ _)).trans ((lt_div_iff₀ he).mp ht)))
 
@@ -82,13 +81,13 @@ theorem OMA.solution : type_of% @Mahler32.mahler_conjecture.variants.flatto_laga
   have B (i j : ℕ) : |f i - f j| ≤ u - l := by
     obtain ⟨h1, h2⟩ := Bd i; obtain ⟨h3, h4⟩ := Bd j
     exact abs_sub_le_iff.mpr ⟨by linarith, by linarith⟩
-  have S (n : ℕ) : ∃ z : ℤ, (p : ℝ) * f n - q * f (n + 1) = z := by
-    refine ⟨(q : ℤ) * ⌊θ * r ^ (n + 1)⌋ - (p : ℤ) * ⌊θ * r ^ n⌋, ?_⟩
-    simp only [f, fract, cast_sub, cast_mul, cast_natCast]
-    have h3 : (q : ℝ) * r = p := by dsimp [r]; field_simp
-    rw [pow_succ]; linear_combination -(θ * r ^ n) * h3
   have D (i j : ℕ) : ∃ z : ℤ, (p : ℝ) * (f i - f j) - q * (f (i + 1) - f (j + 1)) = z := by
-    obtain ⟨x, hx⟩ := S i; obtain ⟨y, hy⟩ := S j; exact ⟨x - y, by push_cast; linarith⟩
+    refine ⟨(q : ℤ) * (⌊θ * r ^ (i + 1)⌋ - ⌊θ * r ^ (j + 1)⌋) -
+      (p : ℤ) * (⌊θ * r ^ i⌋ - ⌊θ * r ^ j⌋), ?_⟩
+    simp only [f, fract, cast_sub, cast_mul, cast_natCast, pow_succ]
+    dsimp only [r]
+    field_simp
+    ring
   let ε := (1 - (p : ℝ) * (u - l)) / q
   have he : 0 < ε := div_pos (by linarith) Q
   have E2 : (q : ℝ) * ε = 1 - (p : ℝ) * (u - l) := by dsimp [ε]; field_simp
@@ -123,9 +122,7 @@ theorem OMA.solution : type_of% @Mahler32.mahler_conjecture.variants.flatto_laga
   rw [pow_add, pow_add, ← mul_assoc, ← mul_assoc, ← sub_mul, hz] at hw
   change (z : ℝ) * ((p : ℝ) / q) ^ k = w at hw
   rw [div_pow, ← mul_div_assoc, div_eq_iff (pow_ne_zero _ Q.ne')] at hw
-  have he : z * (p : ℤ) ^ k = w * (q : ℤ) ^ k := by exact_mod_cast hw
-  have hd : q ^ k ∣ p ^ k * z.natAbs := by
-    simpa [natAbs_mul, natAbs_pow, Nat.mul_comm] using
-      natAbs_dvd_natAbs.mpr (show (q : ℤ) ^ k ∣ z * (p : ℤ) ^ k from he ▸ dvd_mul_left _ _)
-  exact (Nat.not_le_of_lt (Nat.lt_pow_self (n := k) hq))
-    (Nat.le_of_dvd (natAbs_pos.mpr Z.ne') ((hc.symm.pow k k).dvd_of_dvd_mul_left hd))
+  have hd : (q : ℤ) ^ k ∣ z :=
+    hc.symm.isCoprime.pow.dvd_of_dvd_mul_right ⟨w, by exact_mod_cast hw.trans (mul_comm _ _)⟩
+  exact (Nat.lt_pow_self (n := k) hq).not_ge
+    (Nat.le_of_dvd (natAbs_pos.mpr Z.ne') (by simpa [natAbs_pow] using natAbs_dvd_natAbs.mpr hd))

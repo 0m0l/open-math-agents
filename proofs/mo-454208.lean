@@ -13,7 +13,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_454208.main := by
     intro z
     let R := (pullback p p).residueField z
     let K := AlgebraicClosure R
-    let e : Spec (CommRingCat.of K) ⟶ Spec R := Scheme.Spec.map (CommRingCat.ofHom (algebraMap R K)).op
+    let e := Scheme.Spec.map (CommRingCat.ofHom (algebraMap R K)).op
     let v := e ≫ (pullback p p).fromSpecResidueField z
     obtain ⟨g,h,hg⟩ := geo K (v ≫ pullback.fst p p) (v ≫ pullback.snd p p) (by simp [Category.assoc, pullback.condition])
     let w := pullback.lift g (v ≫ pullback.snd p p) h
@@ -29,18 +29,15 @@ theorem OMA.solution : type_of% @OMA.S_mo_454208.main := by
   let d := pullback.lift x y hxy
   let f := pullback.snd b d
   let k := pullback.fst b d
-  have hd1 : d ≫ pullback.fst p p = x := pullback.lift_fst _ _ _
-  have hd2 : d ≫ pullback.snd p p = y := pullback.lift_snd _ _ _
   have hk : k ≫ b = f ≫ d := pullback.condition
   have hx : k ≫ a = f ≫ x := by
-    rw [←hb1, ←hd1, ←Category.assoc, hk, Category.assoc]
+    rw [←hb1, ←pullback.lift_fst x y hxy, ←Category.assoc, hk, Category.assoc]
   have hy : k ≫ pullback.snd q p = f ≫ y := by
-    rw [←hb2, ←hd2, ←Category.assoc, hk, Category.assoc]
+    rw [←hb2, ←pullback.lift_snd x y hxy, ←Category.assoc, hk, Category.assoc]
   have h : (k ≫ pullback.fst q p) ≫ q = (f ≫ y) ≫ p := by
     rw [←hy, Category.assoc, Category.assoc, pullback.condition]
   refine ⟨_, f, inferInstanceAs (Flat (pullback.snd b d)), inferInstanceAs (Surjective (pullback.snd b d)), k ≫ pullback.fst q p, h, ?_⟩
-  have he : pullback.lift (k ≫ pullback.fst q p) (f ≫ y) h = k := by
+  rw [show pullback.lift (k ≫ pullback.fst q p) (f ≫ y) h = k from by
     apply pullback.hom_ext
     · exact pullback.lift_fst _ _ _
-    · rw [pullback.lift_snd]; exact hy.symm
-  rw [he, hx]
+    · rw [pullback.lift_snd]; exact hy.symm, hx]

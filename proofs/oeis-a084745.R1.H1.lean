@@ -1,129 +1,115 @@
 import OMAReductions.R_oeis_a084745_R1
-import Mathlib
-import Mathlib.NumberTheory.LucasPrimality
 
--- Proof oeis-a084745.R1.H1 of step oeis-a084745.R1.H1
--- Credit: @josephabickel
+-- Step oeis-a084745.R1.H1: hypothesis H1 of reduction oeis-a084745.R1
+-- Credit: @koolkao
+-- H1 := ∀ n : ℕ, n ≤ 21 → 2 ≤ n → ∃ k : ℕ, 1 ≤ k ∧ (n ^ k - k).Prime
+-- Witnesses k (least): 2:2 3:1 4:1 5:2 6:1 7:2 8:1 9:2 10:3 11:18 12:1 13:2 14:1 15:2 16:3 17:6 18:1 19:2
+-- 20:1 21:2. The 19-digit value 11^18 - 18 is certified by the Lucas test with primitive root 5.
 
-open OMA.R_oeis_a084745_R1
+namespace A084745H1
 
-namespace OMA.Step_a084745_H1
+/-- `sqm m c x = x * x % m * c % m` (the `match` makes the kernel evaluate `x` once). -/
+def sqm (m c : ℕ) : ℕ → ℕ
+  | 0 => 0
+  | k + 1 => (k + 1) * (k + 1) % m * c % m
 
-/-- Modular exponentiation by repeated squaring, with fuel; the fuel-free fallback is exact. -/
-def pmf : ℕ → ℕ → ℕ → ℕ → ℕ
-  | 0, a, e, m => a ^ e % m
-  | f + 1, a, e, m =>
-    if e = 0 then 1 % m
-    else if e % 2 = 0 then pmf f (a * a % m) (e / 2) m
-    else a * pmf f (a * a % m) (e / 2) m % m
+lemma sqm_eq (m c x : ℕ) : sqm m c x = x * x % m * c % m := by
+  cases x <;> simp [sqm]
 
-theorem pmf_eq (f a e m : ℕ) : pmf f a e m = a ^ e % m := by
-  induction f generalizing a e with
-  | zero => rfl
+/-- `a ^ e % m` by repeated squaring, for `e < 2 ^ f`. -/
+def pm (a m : ℕ) : ℕ → ℕ → ℕ
+  | 0, _ => 1 % m
+  | f + 1, e => if e = 0 then 1 % m else sqm m (if e % 2 = 0 then 1 else a) (pm a m f (e / 2))
+
+lemma pm_eq (a m : ℕ) : ∀ (f e : ℕ), e < 2 ^ f → pm a m f e = a ^ e % m := by
+  intro f
+  induction f with
+  | zero =>
+    intro e he
+    have : e = 0 := by simpa using he
+    subst this
+    simp [pm]
   | succ f ih =>
-    simp only [pmf]
-    split_ifs with h0 h2
+    intro e he
+    unfold pm
+    split_ifs with h0 hpar
     · subst h0; simp
-    · rw [ih, ← Nat.pow_mod, ← pow_two, ← pow_mul]
-      congr 2; omega
-    · rw [ih, Nat.mul_mod, Nat.mod_mod, ← Nat.pow_mod, ← Nat.mul_mod, ← pow_two, ← pow_mul,
-        ← pow_succ']
-      congr 2; omega
+    · rw [sqm_eq, ih (e / 2) (Nat.div_lt_of_lt_mul (by rwa [pow_succ'] at he))]
+      have h1 : a ^ (e / 2) % m * (a ^ (e / 2) % m) ≡ a ^ (e / 2) * a ^ (e / 2) [MOD m] :=
+        (Nat.mod_modEq _ _).mul (Nat.mod_modEq _ _)
+      have h2 : a ^ (e / 2) % m * (a ^ (e / 2) % m) % m * 1 ≡ a ^ (e / 2) * a ^ (e / 2) * 1 [MOD m] :=
+        ((Nat.mod_modEq _ _).trans h1).mul_right 1
+      have h3 : a ^ e = a ^ (e / 2) * a ^ (e / 2) * 1 := by
+        rw [mul_one, ← pow_add]
+        congr 1
+        omega
+      rw [h3]
+      exact h2
+    · rw [sqm_eq, ih (e / 2) (Nat.div_lt_of_lt_mul (by rwa [pow_succ'] at he))]
+      have h1 : a ^ (e / 2) % m * (a ^ (e / 2) % m) ≡ a ^ (e / 2) * a ^ (e / 2) [MOD m] :=
+        (Nat.mod_modEq _ _).mul (Nat.mod_modEq _ _)
+      have h2 : a ^ (e / 2) % m * (a ^ (e / 2) % m) % m * a ≡ a ^ (e / 2) * a ^ (e / 2) * a [MOD m] :=
+        ((Nat.mod_modEq _ _).trans h1).mul_right a
+      have h3 : a ^ e = a ^ (e / 2) * a ^ (e / 2) * a := by
+        rw [← pow_add, ← pow_succ]
+        congr 1
+        omega
+      rw [h3]
+      exact h2
 
-/-- The computable part of a Lucas (Pratt) certificate. -/
-def chk (p a : ℕ) (L : List (ℕ × ℕ)) : Bool :=
-  (L.map (fun qk => qk.1 ^ qk.2)).prod == p - 1 && pmf 400 a (p - 1) p == 1 &&
-    L.all (fun qk => pmf 400 a ((p - 1) / qk.1) p != 1)
-
-theorem pratt (p a : ℕ) (L : List (ℕ × ℕ)) (hc : chk p a L = true) (hp : 1 < p)
-    (hL : ∀ qk ∈ L, qk.1.Prime) : p.Prime := by
-  simp only [chk, Bool.and_eq_true, beq_iff_eq, List.all_eq_true, bne_iff_ne, ne_eq,
-    pmf_eq] at hc
-  obtain ⟨⟨hprod, hpow⟩, hall⟩ := hc
-  have h1 : (1 : ℕ) % p = 1 := Nat.mod_eq_of_lt hp
-  apply lucas_primality p (a : ZMod p)
-  · rw [← Nat.cast_pow, ← ZMod.natCast_mod, hpow, Nat.cast_one]
-  · intro q hq hdvd heq
+/-- Lucas test from a primitive root `g` and the prime factors `qs` of `p - 1` (with multiplicity). -/
+lemma lucas (p g f : ℕ) (qs : List ℕ) (hp2 : 2 ≤ p) (hf : p < 2 ^ f) (h1 : pm g p f (p - 1) = 1)
+    (hprod : qs.prod = p - 1) (hqs : ∀ q ∈ qs, q.Prime ∧ pm g p f ((p - 1) / q) ≠ 1) : p.Prime := by
+  apply lucas_primality p (g : ZMod p)
+  · rw [pm_eq g p f (p - 1) (by omega)] at h1
+    have h : ((g ^ (p - 1) : ℕ) : ZMod p) = ((1 : ℕ) : ZMod p) :=
+      (ZMod.natCast_eq_natCast_iff' _ _ _).mpr (by rw [h1, Nat.mod_eq_of_lt (by omega)])
+    simpa using h
+  · intro q hq hdvd hpow
     rw [← hprod] at hdvd
-    obtain ⟨r, hr, hqr⟩ := (Prime.dvd_prod_iff hq.prime).mp hdvd
-    obtain ⟨qk, hqk, rfl⟩ := List.mem_map.mp hr
-    have hq' : q = qk.1 := (Nat.prime_dvd_prime_iff_eq hq (hL qk hqk)).mp (hq.dvd_of_dvd_pow hqr)
-    subst hq'
-    apply hall qk hqk
-    have h2 := (ZMod.natCast_eq_natCast_iff' (a ^ ((p - 1) / qk.1)) 1 p).mp
-      (by rw [Nat.cast_pow, Nat.cast_one]; exact heq)
-    rw [h1] at h2
-    exact h2
+    obtain ⟨a, ha, hqa⟩ := (Prime.dvd_prod_iff hq.prime).mp hdvd
+    have hqa' : q = a := (Nat.prime_dvd_prime_iff_eq hq (hqs a ha).1).mp hqa
+    subst hqa'
+    apply (hqs q ha).2
+    rw [pm_eq g p f ((p - 1) / q) (lt_of_le_of_lt (Nat.div_le_self _ _) (by omega))]
+    have h : ((g ^ ((p - 1) / q) : ℕ) : ZMod p) = ((1 : ℕ) : ZMod p) := by
+      push_cast
+      exact hpow
+    have h' := (ZMod.natCast_eq_natCast_iff' _ _ _).mp h
+    rw [h', Nat.mod_eq_of_lt (by omega)]
 
-theorem prime_1181 : Nat.Prime 1181 :=
-  pratt 1181 7 [(2, 2), (5, 1), (59, 1)] (by decide +kernel) (by norm_num)
-    (by intro qk hq; simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-        rcases hq with rfl | rfl | rfl <;> norm_num)
+lemma big : (11 ^ 18 - 18 : ℕ).Prime := by
+  have e : (11 ^ 18 - 18 : ℕ) = 5559917313492231463 := by norm_num
+  rw [e]
+  refine lucas 5559917313492231463 5 64 [2, 3, 3, 17, 107, 1289653, 131671037] (by norm_num) (by norm_num)
+    (by decide +kernel) (by norm_num) ?_
+  intro q hq
+  simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
+  rcases hq with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
+    exact ⟨by norm_num, by decide +kernel⟩
 
-theorem prime_457 : Nat.Prime 457 :=
-  pratt 457 13 [(2, 3), (3, 1), (19, 1)] (by decide +kernel) (by norm_num)
-    (by intro qk hq; simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-        rcases hq with rfl | rfl | rfl <;> norm_num)
-
-theorem prime_671791 : Nat.Prime 671791 :=
-  pratt 671791 6 [(2, 1), (3, 1), (5, 1), (7, 2), (457, 1)] (by decide +kernel) (by norm_num)
-    (by intro qk hq; simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-        rcases hq with rfl | rfl | rfl | rfl | rfl <;> first | exact prime_457 | norm_num)
-
-theorem prime_1289653 : Nat.Prime 1289653 :=
-  pratt 1289653 2 [(2, 2), (3, 1), (7, 1), (13, 1), (1181, 1)] (by decide +kernel) (by norm_num)
-    (by intro qk hq; simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-        rcases hq with rfl | rfl | rfl | rfl | rfl <;> first | exact prime_1181 | norm_num)
-
-theorem prime_131671037 : Nat.Prime 131671037 :=
-  pratt 131671037 2 [(2, 2), (7, 2), (671791, 1)] (by decide +kernel) (by norm_num)
-    (by intro qk hq; simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-        rcases hq with rfl | rfl | rfl <;> first | exact prime_671791 | norm_num)
-
-theorem prime_11_18 : Nat.Prime 5559917313492231463 :=
-  pratt 5559917313492231463 5
-    [(2, 1), (3, 2), (17, 1), (107, 1), (1289653, 1), (131671037, 1)]
-    (by decide +kernel) (by norm_num)
-    (by intro qk hq; simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-        rcases hq with rfl | rfl | rfl | rfl | rfl | rfl
-        · norm_num
-        · norm_num
-        · norm_num
-        · norm_num
-        · exact prime_1289653
-        · exact prime_131671037)
-
-end OMA.Step_a084745_H1
-
-open OMA.Step_a084745_H1
+end A084745H1
 
 theorem OMA.solution : OMA.R_oeis_a084745_R1.H1 := by
-  intro n hle hge
-  have hn : n = 2 ∨ n = 3 ∨ n = 4 ∨ n = 5 ∨ n = 6 ∨ n = 7 ∨ n = 8 ∨ n = 9 ∨ n = 10 ∨
-      n = 11 ∨ n = 12 ∨ n = 13 ∨ n = 14 ∨ n = 15 ∨ n = 16 ∨ n = 17 ∨ n = 18 ∨ n = 19 ∨
-      n = 20 ∨ n = 21 := by omega
-  rcases hn with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
-    | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
-  · exact ⟨2, by decide, by norm_num⟩
-  · exact ⟨1, by decide, by norm_num⟩
-  · exact ⟨1, by decide, by norm_num⟩
-  · exact ⟨2, by decide, by norm_num⟩
-  · exact ⟨1, by decide, by norm_num⟩
-  · exact ⟨2, by decide, by norm_num⟩
-  · exact ⟨1, by decide, by norm_num⟩
-  · exact ⟨2, by decide, by norm_num⟩
-  · exact ⟨3, by decide, by norm_num⟩
-  · refine ⟨18, by decide, ?_⟩
-    have hval : (11 : ℕ) ^ 18 - 18 = 5559917313492231463 := by norm_num
-    rw [hval]
-    exact prime_11_18
-  · exact ⟨1, by decide, by norm_num⟩
-  · exact ⟨2, by decide, by norm_num⟩
-  · exact ⟨1, by decide, by norm_num⟩
-  · exact ⟨2, by decide, by norm_num⟩
-  · exact ⟨3, by decide, by norm_num⟩
-  · exact ⟨6, by decide, by norm_num⟩
-  · exact ⟨1, by decide, by norm_num⟩
-  · exact ⟨2, by decide, by norm_num⟩
-  · exact ⟨1, by decide, by norm_num⟩
-  · exact ⟨2, by decide, by norm_num⟩
+  intro n h21 h2
+  interval_cases n
+  · exact ⟨2, by norm_num, by norm_num⟩
+  · exact ⟨1, by norm_num, by norm_num⟩
+  · exact ⟨1, by norm_num, by norm_num⟩
+  · exact ⟨2, by norm_num, by norm_num⟩
+  · exact ⟨1, by norm_num, by norm_num⟩
+  · exact ⟨2, by norm_num, by norm_num⟩
+  · exact ⟨1, by norm_num, by norm_num⟩
+  · exact ⟨2, by norm_num, by norm_num⟩
+  · exact ⟨3, by norm_num, by norm_num⟩
+  · exact ⟨18, by norm_num, A084745H1.big⟩
+  · exact ⟨1, by norm_num, by norm_num⟩
+  · exact ⟨2, by norm_num, by norm_num⟩
+  · exact ⟨1, by norm_num, by norm_num⟩
+  · exact ⟨2, by norm_num, by norm_num⟩
+  · exact ⟨3, by norm_num, by norm_num⟩
+  · exact ⟨6, by norm_num, by norm_num⟩
+  · exact ⟨1, by norm_num, by norm_num⟩
+  · exact ⟨2, by norm_num, by norm_num⟩
+  · exact ⟨1, by norm_num, by norm_num⟩
+  · exact ⟨2, by norm_num, by norm_num⟩

@@ -1,349 +1,285 @@
 import OMAStatements.S_oeis_a285505
-import Mathlib
 
-namespace OMA.S_oeis_a285505
+/-!
+Kimberling's conjecture for OEIS A285505: `a(n) / n → (3 + √5) / 2`.
 
-section Generic
+Write `s = √5` and `E w = (1 + s) * (number of zeros of w) + (1 - s) * length w`. One application
+of the morphism `0 → 11, 1 → 0011` multiplies `E` by `1 - s`, so the squared morphism `tau`
+multiplies it by `(1 - s) ^ 2 ≤ 4`, while every letter grows into at least `8` letters. A prefix
+of `tau w` of length `N` is `tau` of a prefix of `w` of length `N' ≤ N / 8`, followed by fewer
+than `12` letters, so `D N = E (prefix of length N of the limiting word)` satisfies
+`|D N| ≤ 4 |D N'| + 22`. Iterating `k` times gives `2 ^ k * |D N| + 8 * 2 ^ k ≤ 2 N + 10 * 8 ^ k`.
 
-def Phi (c : ℕ → ℝ) (w : List ℕ) : ℝ := (w.map c).sum
+If the `n`-th zero is at position `m`, then
+`D m = (1 + s) n + (1 - s) m`, and the bound above (with `k` large, then `n` large) gives the limit.
+-/
 
-lemma Phi_cons (c : ℕ → ℝ) (a : ℕ) (w : List ℕ) : Phi c (a :: w) = c a + Phi c w := by
-  simp [Phi]
-lemma Phi_append (c : ℕ → ℝ) (u v : List ℕ) : Phi c (u ++ v) = Phi c u + Phi c v := by
-  simp [Phi]
+namespace OMA.A285505Proof
 
-lemma Phi_flatMap (τ : ℕ → List ℕ) (c : ℕ → ℝ) (κ : ℝ) (h : ∀ x, x ≤ 1 → Phi c (τ x) = κ * c x)
-    (w : List ℕ) (hw : ∀ x ∈ w, x ≤ 1) : Phi c (w.flatMap τ) = κ * Phi c w := by
+open OMA.S_oeis_a285505
+
+noncomputable abbrev s : ℝ := Real.sqrt 5
+
+theorem s2 : s * s = 5 := Real.mul_self_sqrt (by norm_num)
+
+theorem s0 : 2 < s ∧ s < 3 := by
+  have := s2
+  have := Real.sqrt_nonneg 5
+  constructor <;> nlinarith
+
+/-- The eigenfunctional of the morphism for its small eigenvalue. -/
+noncomputable def E (w : List ℕ) : ℝ := (1 + s) * (w.count 0 : ℝ) + (1 - s) * w.length
+
+/-- The squared morphism. -/
+def tau (w : List ℕ) : List ℕ := (w.flatMap sigma).flatMap sigma
+
+theorem E_nil : E [] = 0 := by simp [E]
+
+theorem E_append (u v : List ℕ) : E (u ++ v) = E u + E v := by
+  simp only [E, List.count_append, List.length_append]; push_cast; ring
+
+theorem E_abs_le (w : List ℕ) : |E w| ≤ 2 * w.length := by
+  have h : ((w.count 0 : ℕ) : ℝ) ≤ w.length := by exact_mod_cast List.count_le_length
+  have h0 : (0 : ℝ) ≤ (w.count 0 : ℕ) := by positivity
+  have hl : (0 : ℝ) ≤ w.length := by positivity
+  obtain ⟨h2, h3⟩ := s0
+  unfold E
+  rw [abs_le]
+  constructor <;>
+    nlinarith [mul_nonneg (by linarith : (0 : ℝ) ≤ 1 + s) h0,
+      mul_nonneg (by linarith : (0 : ℝ) ≤ 1 + s) (sub_nonneg.2 h),
+      mul_nonneg (by linarith : (0 : ℝ) ≤ 3 - s) hl]
+
+theorem E_take_le (w : List ℕ) (N : ℕ) : |E (w.take N)| ≤ 2 * N := by
+  have h1 := E_abs_le (w.take N)
+  have h2 : ((w.take N).length : ℝ) ≤ N := by
+    have : (w.take N).length ≤ N := by simp
+    exact_mod_cast this
+  linarith
+
+theorem E_sigma (x : ℕ) : E (sigma x) = (1 - s) * E [x] := by
+  rcases x with _ | x
+  · simp [E, sigma]; left; ring
+  · simp [E, sigma]; linear_combination -s2
+
+theorem E_flatMap (w : List ℕ) : E (w.flatMap sigma) = (1 - s) * E w := by
   induction w with
-  | nil => simp [Phi]
-  | cons a w ih =>
-    simp only [List.forall_mem_cons] at hw
-    rw [List.flatMap_cons, Phi_append, h a hw.1, ih hw.2, Phi_cons, mul_add]
+  | nil => simp [E]
+  | cons x w ih =>
+    have h : E (x :: w) = E [x] + E w := E_append [x] w
+    rw [List.flatMap_cons, E_append, ih, E_sigma, h]; ring
 
-def cE (t : ℕ) (β : ℝ) (x : ℕ) : ℝ := (if x = t then 1 else 0) - β
+theorem E_tau (w : List ℕ) : E (tau w) = (1 - s) ^ 2 * E w := by
+  rw [tau, E_flatMap, E_flatMap]; ring
 
-lemma Phi_cE (t : ℕ) (β : ℝ) (w : List ℕ) :
-    Phi (cE t β) w = (w.count t : ℝ) - β * (w.length : ℝ) := by
+theorem tau_append (u v : List ℕ) : tau (u ++ v) = tau u ++ tau v := by
+  simp [tau, List.flatMap_append]
+
+theorem len_tau_single (x : ℕ) : 8 ≤ (tau [x]).length ∧ (tau [x]).length ≤ 12 := by
+  rcases x with _ | x
+  · decide
+  · constructor <;> simp [tau, sigma]
+
+theorem len_tau (w : List ℕ) : 8 * w.length ≤ (tau w).length := by
   induction w with
-  | nil => simp [Phi]
-  | cons a w ih =>
-    rw [Phi_cons, ih, List.count_cons, List.length_cons, cE]
-    by_cases h : a = t <;> simp [h] <;> ring
+  | nil => simp
+  | cons x w ih =>
+    have h : tau (x :: w) = tau [x] ++ tau w := tau_append [x] w
+    have := (len_tau_single x).1
+    rw [h, List.length_append, List.length_cons]; omega
 
-lemma abs_cE_le (t : ℕ) (β : ℝ) (hβ0 : 0 ≤ β) (hβ1 : β ≤ 1) (w : List ℕ) :
-    |Phi (cE t β) w| ≤ (w.length : ℝ) := by
-  have : (w.count t : ℝ) ≤ w.length := by exact_mod_cast List.count_le_length
-  rw [Phi_cE, abs_le]
-  constructor <;> nlinarith [Nat.cast_nonneg (α := ℝ) (w.count t)]
-
-variable (τ : ℕ → List ℕ)
-
-def gIter (s k : ℕ) : List ℕ := (fun w : List ℕ => w.flatMap τ)^[k] [s]
-
-def gW (s i : ℕ) : ℕ := (gIter τ s i).getD (i - 1) 0
-
-lemma gIter_zero (s : ℕ) : gIter τ s 0 = [s] := rfl
-
-lemma gIter_succ (s k : ℕ) : gIter τ s (k + 1) = (gIter τ s k).flatMap τ := by
-  simp only [gIter, Function.iterate_succ_apply']
-
-lemma gIter_le (hτle : ∀ x, x ≤ 1 → ∀ y ∈ τ x, y ≤ 1) (s : ℕ) (hs : s ≤ 1) (k : ℕ) :
-    ∀ y ∈ gIter τ s k, y ≤ 1 := by
-  induction k with
-  | zero => simp [gIter_zero, hs]
-  | succ k ih =>
-    simp only [gIter_succ, List.mem_flatMap]
-    rintro y ⟨x, hx, hy⟩
-    exact hτle x (ih x hx) y hy
-
-lemma gIter_prefix_succ (s : ℕ) (rest : List ℕ) (h : τ s = s :: rest) (k : ℕ) :
-    gIter τ s k <+: gIter τ s (k + 1) := by
-  induction k with
-  | zero => simp [gIter_succ, gIter_zero, h]
-  | succ k ih =>
-    obtain ⟨t, ht⟩ := ih
-    simp only [gIter_succ] at ht ⊢
-    exact ⟨t.flatMap τ, by simp [← ht]⟩
-
-lemma gIter_prefix_le (s : ℕ) (rest : List ℕ) (h : τ s = s :: rest) {k K : ℕ} (hk : k ≤ K) :
-    gIter τ s k <+: gIter τ s K := by
-  induction K, hk using Nat.le_induction with
-  | base => exact List.prefix_refl _
-  | succ K hk ih => exact ih.trans (gIter_prefix_succ τ s rest h K)
-
-lemma gIter_len (hτle : ∀ x, x ≤ 1 → ∀ y ∈ τ x, y ≤ 1) (hpos : ∀ x, x ≤ 1 → 1 ≤ (τ x).length)
-    (s : ℕ) (hs : s ≤ 1) (rest : List ℕ) (h : τ s = s :: rest) (h2 : 2 ≤ (τ s).length)
-    (k : ℕ) : k + 1 ≤ (gIter τ s k).length := by
-  induction k with
-  | zero => simp [gIter_zero]
-  | succ k ih =>
-    obtain ⟨u, hu⟩ := gIter_prefix_le τ s rest h k.zero_le
-    have hal := gIter_le τ hτle s hs k
-    rw [gIter_succ, ← hu, gIter_zero, List.singleton_append, List.flatMap_cons, List.length_append,
-      List.length_flatMap]
-    rw [← hu, gIter_zero, List.singleton_append, List.length_cons] at ih
-    have := List.length_le_sum_of_one_le (u.map fun x => (τ x).length)
-      (by simpa using fun x hx => hpos x (hal x (by rw [← hu]; simp [hx])))
-    simp only [List.length_map] at this
-    omega
-
-lemma getD_prefix {u v : List ℕ} (h : u <+: v) (n : ℕ) (hn : n < u.length) :
-    v.getD n 0 = u.getD n 0 := by
-  obtain ⟨t, rfl⟩ := h
-  simp [List.getD_eq_getElem?_getD, List.getElem?_append_left hn]
-
-lemma gW_agree (hτle : ∀ x, x ≤ 1 → ∀ y ∈ τ x, y ≤ 1) (hpos : ∀ x, x ≤ 1 → 1 ≤ (τ x).length)
-    (s : ℕ) (hs : s ≤ 1) (rest : List ℕ) (h : τ s = s :: rest) (h2 : 2 ≤ (τ s).length)
-    (i K : ℕ) (hiK : i ≤ (gIter τ s K).length) :
-    gW τ s i = (gIter τ s K).getD (i - 1) 0 := by
-  have hl := gIter_len τ hτle hpos s hs rest h h2
-  rcases le_total i K with hik | hki
-  · exact (getD_prefix (gIter_prefix_le τ s rest h hik) _ (by have := hl i; omega)).symm
-  · exact getD_prefix (gIter_prefix_le τ s rest h hki) _ (by have := hl K; omega)
-
-lemma count_eq (hτle : ∀ x, x ≤ 1 → ∀ y ∈ τ x, y ≤ 1) (hpos : ∀ x, x ≤ 1 → 1 ≤ (τ x).length)
-    (s : ℕ) (hs : s ≤ 1) (rest : List ℕ) (h : τ s = s :: rest) (h2 : 2 ≤ (τ s).length)
-    (t K : ℕ) :
-    ∀ m, m ≤ (gIter τ s K).length →
-      Nat.count (fun i => 1 ≤ i ∧ gW τ s i = t) (m + 1) = ((gIter τ s K).take m).count t := by
-  intro m
-  induction m with
-  | zero => intro _; simp [Nat.count_succ]
-  | succ m ih =>
-    intro hm
-    rw [Nat.count_succ, ih (by omega)]
-    have hag := gW_agree τ hτle hpos s hs rest h h2 (m + 1) K hm
-    have hlt : m < (gIter τ s K).length := by omega
-    rw [List.take_succ, List.getElem?_eq_getElem hlt, List.count_append]
-    simp only [Nat.add_sub_cancel, List.getD_eq_getElem?_getD, List.getElem?_eq_getElem hlt,
-      Option.getD_some] at hag
-    by_cases hx : (gIter τ s K)[m] = t <;> simp [hag, hx]
-
-lemma take_flatMap :
-    ∀ (w : List ℕ) (m : ℕ), m ≤ (w.flatMap τ).length →
-      ∃ j x r, j ≤ w.length ∧ r ≤ (τ x).length ∧ (x ∈ w ∨ r = 0) ∧
-        (w.flatMap τ).take m = (w.take j).flatMap τ ++ (τ x).take r := by
-  intro w
+/-- A prefix of `tau w` is `tau` of a prefix of `w` followed by at most eleven letters. -/
+theorem dec (w : List ℕ) : ∀ N : ℕ, ∃ N' : ℕ, 8 * N' ≤ N ∧
+    |E ((tau w).take N) - (1 - s) ^ 2 * E (w.take N')| ≤ 22 := by
   induction w with
-  | nil => intro m hm; simp at hm; exact ⟨0, 0, 0, by simp, by simp, Or.inr rfl, by simp [hm]⟩
-  | cons a w ih =>
-    intro m hm
-    rw [List.flatMap_cons] at hm ⊢
-    by_cases hma : m ≤ (τ a).length
-    · exact ⟨0, a, m, by simp, hma, Or.inl (by simp), by simp [List.take_append_of_le_length hma]⟩
-    · push_neg at hma
-      obtain ⟨j, x, r, hj, hr, hx, he⟩ := ih (m - (τ a).length) (by rw [List.length_append] at hm; omega)
-      refine ⟨j + 1, x, r, by simp; omega, hr, hx.imp_left (by simp +contextual), ?_⟩
-      rw [List.take_append, List.take_of_length_le hma.le, he]
-      simp
+  | nil =>
+    intro N
+    exact ⟨0, by omega, by simp [tau, E]⟩
+  | cons x w ih =>
+    intro N
+    by_cases hN : N < 12
+    · refine ⟨0, by omega, ?_⟩
+      have h1 := E_take_le (tau (x :: w)) N
+      have h2 : (N : ℝ) ≤ 11 := by exact_mod_cast (by omega : N ≤ 11)
+      simp only [List.take_zero, E_nil, mul_zero, sub_zero]
+      linarith
+    · obtain ⟨l8, l12⟩ := len_tau_single x
+      obtain ⟨N', h8, hE⟩ := ih (N - (tau [x]).length)
+      refine ⟨N' + 1, by omega, ?_⟩
+      have ht : (tau (x :: w)).take N = tau [x] ++ (tau w).take (N - (tau [x]).length) := by
+        have h : tau (x :: w) = tau [x] ++ tau w := tau_append [x] w
+        rw [h, List.take_append, List.take_of_length_le (by omega)]
+      have e2 : E (x :: w.take N') = E [x] + E (w.take N') := E_append [x] _
+      have key : ∀ c p q r : ℝ, c * p + q - c * (p + r) = q - c * r := fun c p q r => by ring
+      rw [ht, List.take_succ_cons, E_append, E_tau, e2, key]
+      exact hE
 
-lemma bound_gen (hτle : ∀ x, x ≤ 1 → ∀ y ∈ τ x, y ≤ 1) (s : ℕ) (hs : s ≤ 1)
-    (t : ℕ) (β μ M L : ℝ) (hβ0 : 0 ≤ β) (hβ1 : β ≤ 1) (hM1 : 1 ≤ M) (hμM : |μ| ≤ M)
-    (hL : ∀ x, ((τ x).length : ℝ) ≤ L)
-    (hE : ∀ x, x ≤ 1 → Phi (cE t β) (τ x) = μ * cE t β x) :
-    ∀ k m, m ≤ (gIter τ s k).length →
-      |((((gIter τ s k).take m).count t : ℕ) : ℝ) - β * m| ≤ (L + 1) * (k + 1) * M ^ k := by
-  have hL0 : 0 ≤ L := le_trans (Nat.cast_nonneg _) (hL 0)
+theorem iter_succ (j : ℕ) : iter (j + 1) = tau (iter j) := by
+  simp only [iter, tau]
+  exact Function.iterate_succ_apply' _ _ _
+
+/-- `E` of every prefix of every iterate is small. -/
+theorem bound : ∀ k j N : ℕ,
+    (2 : ℝ) ^ k * |E ((iter j).take N)| + 8 * 2 ^ k ≤ 2 * N + 10 * 8 ^ k := by
   intro k
   induction k with
   | zero =>
-    intro m hm
-    simp only [gIter_zero, List.length_singleton] at hm ⊢
-    have h := abs_cE_le t β hβ0 hβ1 ([s].take m)
-    rw [Phi_cE, show ([s].take m).length = m by simp; omega] at h
-    simp only [CharP.cast_eq_zero, zero_add, mul_one, pow_zero]
-    linarith [show (m : ℝ) ≤ 1 by exact_mod_cast hm]
+    intro j N
+    have := E_take_le (iter j) N
+    norm_num
+    linarith
   | succ k ih =>
-    intro m hm
-    rw [gIter_succ] at hm ⊢
-    obtain ⟨j, x, r, hj, hr, hx, he⟩ := take_flatMap τ _ m hm
-    have hP := Phi_cE t β (((gIter τ s k).flatMap τ).take m)
-    rw [List.length_take_of_le hm] at hP
-    rw [← hP, he, Phi_append, Phi_flatMap τ (cE t β) μ hE _
-      fun y hy => gIter_le τ hτle s hs k y (List.mem_of_mem_take hy)]
-    have h1 : |Phi (cE t β) ((gIter τ s k).take j)| ≤ (L + 1) * (k + 1) * M ^ k := by
-      rw [Phi_cE, List.length_take_of_le hj]; exact ih j hj
-    have h2 : |Phi (cE t β) ((τ x).take r)| ≤ L :=
-      (abs_cE_le t β hβ0 hβ1 _).trans (le_trans (by simp) (hL x))
-    have h0 : 0 ≤ (L + 1) * (k + 1) * M ^ k := by positivity
-    calc _ ≤ |μ| * ((L + 1) * (k + 1) * M ^ k) + L := by
-          exact (abs_add_le _ _).trans (by rw [abs_mul]; gcongr)
-      _ ≤ (L + 1) * ((k + 1 : ℕ) + 1) * M ^ (k + 1) := by
-        have h5 : 1 ≤ M ^ (k + 1) := one_le_pow₀ hM1
-        push_cast
-        rw [pow_succ] at h5 ⊢
-        nlinarith [mul_le_mul_of_nonneg_right hμM h0, mul_le_mul_of_nonneg_left h5 (by linarith : (0:ℝ) ≤ L + 1)]
+    intro j N
+    have p0 : (0 : ℝ) < 2 ^ k := by positivity
+    cases j with
+    | zero =>
+      have h := E_abs_le ((iter 0).take N)
+      have h2 : (((iter 0).take N).length : ℝ) ≤ 1 := by
+        have : ((iter 0).take N).length ≤ 1 := by simp [iter]
+        exact_mod_cast this
+      have h3 : |E ((iter 0).take N)| ≤ 2 := by linarith
+      have p1 : (2 : ℝ) ^ (k + 1) ≤ 8 ^ (k + 1) := pow_le_pow_left₀ (by norm_num) (by norm_num) _
+      have p2 : (0 : ℝ) < 2 ^ (k + 1) := by positivity
+      have h4 := mul_le_mul_of_nonneg_left h3 p2.le
+      have hN : (0 : ℝ) ≤ N := by positivity
+      linarith
+    | succ j =>
+      obtain ⟨N', h8, hE⟩ := dec (iter j) N
+      have hi := ih j N'
+      rw [iter_succ]
+      have a1 : |E ((tau (iter j)).take N)| ≤ 4 * |E ((iter j).take N')| + 22 := by
+        have h := abs_sub_abs_le_abs_sub (E ((tau (iter j)).take N))
+          ((1 - s) ^ 2 * E ((iter j).take N'))
+        rw [abs_mul, abs_of_nonneg (sq_nonneg (1 - s))] at h
+        obtain ⟨h2, h3⟩ := s0
+        have hq : (1 - s) ^ 2 ≤ 4 := by nlinarith
+        linarith [mul_le_mul_of_nonneg_right hq (abs_nonneg (E ((iter j).take N')))]
+      have h8' : (8 : ℝ) * N' ≤ N := by exact_mod_cast h8
+      have a2 := mul_le_mul_of_nonneg_left a1 p0.le
+      rw [pow_succ, pow_succ]
+      linarith
 
-end Generic
+theorem tau_prefix {u v : List ℕ} (h : u <+: v) : tau u <+: tau v := by
+  obtain ⟨t, rfl⟩ := h
+  rw [tau_append]
+  exact List.prefix_append _ _
 
-section Generic2
-variable (τ : ℕ → List ℕ)
+theorem iter_prefix_succ (j : ℕ) : iter j <+: iter (j + 1) := by
+  induction j with
+  | zero => exact ⟨[1, 1, 1, 0, 0, 1, 1, 0, 0, 1, 1], by decide⟩
+  | succ j ih =>
+    rw [iter_succ j, iter_succ (j + 1)]
+    exact tau_prefix ih
 
-theorem generic_E (hτle : ∀ x, x ≤ 1 → ∀ y ∈ τ x, y ≤ 1) (hpos : ∀ x, x ≤ 1 → 1 ≤ (τ x).length)
-    (s : ℕ) (hs : s ≤ 1) (rest : List ℕ) (h : τ s = s :: rest) (h2 : 2 ≤ (τ s).length)
-    (t : ℕ) (β μ M L lam ψ0 ψ1 : ℝ)
-    (hβ0 : 0 < β) (hβ1 : β ≤ 1) (hM1 : 1 ≤ M) (hμM : |μ| ≤ M) (hMl : M < lam)
-    (hψ0 : 0 < ψ0) (hψ1 : 0 < ψ1)
-    (hL : ∀ x, ((τ x).length : ℝ) ≤ L)
-    (hE : ∀ x, x ≤ 1 → Phi (cE t β) (τ x) = μ * cE t β x)
-    (hψ : ∀ x, x ≤ 1 → Phi (fun y => if y = 0 then ψ0 else ψ1) (τ x) =
-      lam * (if x = 0 then ψ0 else ψ1)) :
-    ∀ ε : ℝ, 0 < ε → ∃ M0 : ℕ, ∀ m : ℕ, M0 ≤ m →
-      |((Nat.count (fun i => 1 ≤ i ∧ gW τ s i = t) (m + 1) : ℕ) : ℝ) - β * m| ≤ ε * m := by
-  classical
-  have hlen := gIter_len τ hτle hpos s hs rest h h2
-  set cψ : ℕ → ℝ := fun y => if y = 0 then ψ0 else ψ1 with hcψ
-  have hlam0 : 0 < lam := by linarith
-  have hPsi : ∀ k, Phi cψ (gIter τ s k) = lam ^ k * cψ s := by
-    intro k
-    induction k with
-    | zero => simp [gIter_zero, Phi]
-    | succ k ih =>
-      rw [gIter_succ, Phi_flatMap τ cψ lam hψ _ (gIter_le τ hτle s hs k), ih]; ring
-  set pm := max ψ0 ψ1
-  set pn := min ψ0 ψ1
-  have hpn : 0 < pn := lt_min hψ0 hψ1
-  have hpm : 0 < pm := hpn.trans_le min_le_max
-  have hlenlow : ∀ k, lam ^ k * pn ≤ pm * ((gIter τ s k).length : ℝ) := by
-    intro k
-    have h1 : Phi cψ (gIter τ s k) ≤ pm * (gIter τ s k).length := by
-      simpa [Phi, mul_comm] using List.sum_le_card_nsmul ((gIter τ s k).map cψ) pm
-        (by simp only [List.forall_mem_map, hcψ]; intros; split_ifs; exacts [le_max_left _ _, le_max_right _ _])
-    have h3 : pn ≤ cψ s := by simp only [hcψ]; split_ifs; exacts [min_le_left _ _, min_le_right _ _]
-    rw [hPsi] at h1
-    nlinarith [pow_pos hlam0 k]
-  have hKex : ∀ m : ℕ, ∃ K, m ≤ (gIter τ s K).length := fun m => ⟨m, by have := hlen m; omega⟩
-  let Kf : ℕ → ℕ := fun m => Nat.find (hKex m)
-  have hKf : ∀ m, m ≤ (gIter τ s (Kf m)).length := fun m => Nat.find_spec (hKex m)
-  have hq0 : 0 < M / lam := by positivity
-  have hq1 : M / lam < 1 := by rw [div_lt_one hlam0]; exact hMl
-  have hg : Filter.Tendsto (fun K : ℕ => ((K : ℝ) + 1) * M ^ K / lam ^ K) Filter.atTop (nhds 0) := by
-    have h3 := (tendsto_self_mul_const_pow_of_lt_one hq0.le hq1).add
-      (tendsto_pow_atTop_nhds_zero_of_lt_one hq0.le hq1)
-    rw [add_zero] at h3
-    exact h3.congr fun K => by rw [div_pow]; ring
+theorem iter_prefix {i K : ℕ} (h : i ≤ K) : iter i <+: iter K := by
+  induction K, h using Nat.le_induction with
+  | base => exact List.prefix_refl _
+  | succ K _ ih => exact ih.trans (iter_prefix_succ K)
+
+theorem len_iter (j : ℕ) : j + 1 ≤ (iter j).length := by
+  induction j with
+  | zero => simp [iter]
+  | succ j ih =>
+    have := len_tau (iter j)
+    rw [iter_succ]; omega
+
+/-- The letter at position `N + 1` can be read off any later iterate. -/
+theorem letter (N K : ℕ) (hK : N + 1 ≤ K) (h : N < (iter K).length) :
+    A285504 (N + 1) = (iter K)[N] := by
+  have hl : N < (iter (N + 1)).length := by have := len_iter (N + 1); omega
+  unfold A285504
+  rw [Nat.add_sub_cancel, List.getD_eq_getElem _ _ hl]
+  exact (iter_prefix hK).getElem hl
+
+/-- The positions of zeros. -/
+abbrev P : ℕ → Prop := fun i => 1 ≤ i ∧ A285504 i = 0
+
+theorem cnt (K : ℕ) : ∀ N : ℕ, N ≤ K →
+    Nat.count P (N + 1) = ((iter K).take N).count 0 := by
+  intro N
+  induction N with
+  | zero => intro _; simp [Nat.count_succ]
+  | succ N ih =>
+    intro hN
+    have hlen : N < (iter K).length := by have := len_iter K; omega
+    rw [Nat.count_succ, List.take_succ_eq_append_getElem hlen, List.count_append,
+      List.count_singleton, ih (by omega), ← letter N K hN hlen]
+    by_cases h : A285504 (N + 1) = 0 <;> simp [P, h]
+
+theorem cntE (N : ℕ) :
+    E ((iter N).take N) = (1 + s) * (Nat.count P (N + 1) : ℝ) + (1 - s) * N := by
+  have hlen : N ≤ (iter N).length := by have := len_iter N; omega
+  rw [E, List.length_take, Nat.min_eq_left hlen, ← cnt N N le_rfl]
+
+theorem boundP (k N : ℕ) :
+    (2 : ℝ) ^ k * |(1 + s) * (Nat.count P (N + 1) : ℝ) + (1 - s) * N| + 8 * 2 ^ k
+      ≤ 2 * N + 10 * 8 ^ k := by
+  rw [← cntE]; exact bound k N N
+
+theorem infinite_P : (Set.ofPred P).Infinite := by
+  by_contra hfin
+  rw [Set.not_infinite] at hfin
+  set c := hfin.toFinset.card with hc
+  have h1 := Nat.count_le_card hfin (8 * c + 400 + 1)
+  have h2 := boundP 2 (8 * c + 400)
+  have h3 := neg_abs_le
+    ((1 + s) * (Nat.count P (8 * c + 400 + 1) : ℝ) + (1 - s) * ((8 * c + 400 : ℕ) : ℝ))
+  have h1' : (Nat.count P (8 * c + 400 + 1) : ℝ) ≤ c := by exact_mod_cast h1
+  have h0 : (0 : ℝ) ≤ Nat.count P (8 * c + 400 + 1) := by positivity
+  have hc0 : (0 : ℝ) ≤ c := by positivity
+  obtain ⟨s2', s3'⟩ := s0
+  push_cast at h2 h3
+  nlinarith [mul_nonneg (by linarith : (0 : ℝ) ≤ 3 - s) h0,
+    mul_nonneg (by linarith : (0 : ℝ) ≤ s - 2) hc0]
+
+theorem count_a (n : ℕ) (hn : 1 ≤ n) : Nat.count P (a n + 1) = n := by
+  have h1 : Nat.count P (a n) = n - 1 := Nat.count_nth_of_infinite infinite_P (n - 1)
+  have h2 : P (a n) := Nat.nth_mem_of_infinite infinite_P (n - 1)
+  rw [Nat.count_succ, h1, if_pos h2]; omega
+
+theorem key (n : ℕ) (hn : 1 ≤ n) (k : ℕ) :
+    (2 : ℝ) ^ k * |(1 + s) * n + (1 - s) * a n| + 8 * 2 ^ k ≤ 2 * a n + 10 * 8 ^ k := by
+  have h := boundP k (a n)
+  rw [count_a n hn] at h
+  exact h
+
+end OMA.A285505Proof
+
+open OMA.A285505Proof OMA.S_oeis_a285505 in
+theorem OMA.solution : type_of% @OMA.S_oeis_a285505.main := by
+  rw [Metric.tendsto_atTop]
   intro ε hε
-  set ε' := ε * pn / ((L + 1) * pm * lam) with hε'
-  have hL0 : 0 ≤ L := le_trans (Nat.cast_nonneg _) (hL 0)
-  obtain ⟨K0, hK0⟩ := Filter.eventually_atTop.1 (hg.eventually (gt_mem_nhds (by positivity : 0 < ε')))
-  refine ⟨(gIter τ s K0).length + 1, fun m hm => ?_⟩
-  have hKgt : K0 < Kf m := by
-    by_contra hcon
-    have := (gIter_prefix_le τ s rest h (not_lt.1 hcon)).length_le
-    have := hKf m
-    omega
-  obtain ⟨K', hK'⟩ : ∃ K', Kf m = K' + 1 := ⟨Kf m - 1, by omega⟩
-  have hmK := Nat.find_min (hKex m) (show K' < Kf m by omega)
-  push_neg at hmK
-  have hA : lam ^ K' * pn ≤ pm * (m : ℝ) := by
-    have h2 : ((gIter τ s K').length : ℝ) ≤ m := by exact_mod_cast hmK.le
-    nlinarith [hlenlow K']
-  have hgK := hK0 (K' + 1) (by omega)
-  rw [div_lt_iff₀ (by positivity)] at hgK
-  have h3 := count_eq τ hτle hpos s hs rest h h2 t (Kf m) m (hKf m) ▸
-    bound_gen τ hτle s hs t β μ M L hβ0.le hβ1 hM1 hμM hL hE (Kf m) m (hKf m)
-  rw [hK'] at h3
-  push_cast at h3 hgK
-  calc _ ≤ (L + 1) * (((K' : ℝ) + 1 + 1) * M ^ (K' + 1)) := by linarith
-    _ ≤ (L + 1) * (ε' * lam ^ (K' + 1)) := by gcongr
-    _ = ε * pn * lam ^ K' / pm := by rw [hε', pow_succ]; field_simp
-    _ ≤ ε * m := by rw [div_le_iff₀ hpm]; nlinarith
-
-end Generic2
-
-theorem generic_tendsto (τ : ℕ → List ℕ) (hτle : ∀ x, x ≤ 1 → ∀ y ∈ τ x, y ≤ 1)
-    (hpos : ∀ x, x ≤ 1 → 1 ≤ (τ x).length)
-    (s : ℕ) (hs : s ≤ 1) (rest : List ℕ) (h : τ s = s :: rest) (h2 : 2 ≤ (τ s).length)
-    (t : ℕ) (β μ M L lam ψ0 ψ1 : ℝ)
-    (hβ0 : 0 < β) (hβ1 : β ≤ 1) (hM1 : 1 ≤ M) (hμM : |μ| ≤ M) (hMl : M < lam)
-    (hψ0 : 0 < ψ0) (hψ1 : 0 < ψ1)
-    (hL : ∀ x, ((τ x).length : ℝ) ≤ L)
-    (hE : ∀ x, x ≤ 1 → Phi (cE t β) (τ x) = μ * cE t β x)
-    (hψ : ∀ x, x ≤ 1 → Phi (fun y => if y = 0 then ψ0 else ψ1) (τ x) =
-      lam * (if x = 0 then ψ0 else ψ1)) :
-    Filter.Tendsto
-      (fun n : ℕ => ((Nat.nth (fun i => 1 ≤ i ∧ gW τ s i = t) (n - 1) : ℕ) : ℝ) / n)
-      Filter.atTop (nhds (1 / β)) := by
-  classical
-  have hE' := generic_E τ hτle hpos s hs rest h h2 t β μ M L lam ψ0 ψ1 hβ0 hβ1 hM1 hμM hMl hψ0 hψ1 hL hE hψ
-  set P : ℕ → Prop := fun i => 1 ≤ i ∧ gW τ s i = t with hP
-  have hinf : (setOf P).Infinite := by
-    intro hfin
-    obtain ⟨M0, hM0⟩ := hE' (β / 2) (by positivity)
-    obtain ⟨m, hm⟩ := exists_nat_gt (max (M0 : ℝ) (2 * ((hfin.toFinset.card : ℝ) + 1) / β))
-    have h1 := abs_le.1 (hM0 m (by exact_mod_cast (le_max_left _ _).trans hm.le))
-    have h3 : ((Nat.count P (m + 1) : ℕ) : ℝ) ≤ hfin.toFinset.card := by
-      exact_mod_cast Nat.count_le_card hfin _
-    have hm2 := (le_max_right _ _).trans_lt hm
-    rw [div_lt_iff₀ hβ0] at hm2
-    nlinarith [h1.1]
-  have hmem := Nat.nth_mem_of_infinite hinf
-  have hN : ∀ n : ℕ, 1 ≤ n → Nat.count P (Nat.nth P (n - 1) + 1) = n := by
-    intro n hn
-    rw [Nat.count_succ, Nat.count_nth_of_infinite hinf, if_pos (hmem (n - 1))]
-    omega
-  have htop : Filter.Tendsto (fun n : ℕ => Nat.nth P (n - 1)) Filter.atTop Filter.atTop :=
-    (Nat.nth_strictMono hinf).tendsto_atTop.comp (Filter.tendsto_sub_atTop_nat 1)
-  have h1 : Filter.Tendsto (fun n : ℕ => (n : ℝ) / (Nat.nth P (n - 1) : ℝ)) Filter.atTop (nhds β) := by
-    rw [Metric.tendsto_atTop]
-    intro ε hε
-    obtain ⟨M0, hM0⟩ := hE' (ε / 2) (by positivity)
-    obtain ⟨N1, hN1⟩ := Filter.eventually_atTop.1 (htop.eventually_ge_atTop M0)
-    refine ⟨max N1 1, fun n hn => ?_⟩
-    have hn1 : 1 ≤ n := (le_max_right _ _).trans hn
-    have hb := hM0 _ (hN1 n ((le_max_left _ _).trans hn))
-    rw [hN n hn1] at hb
-    have hapos : (0 : ℝ) < (Nat.nth P (n - 1) : ℝ) := by exact_mod_cast (hmem (n - 1)).1
-    have hdiv : (n : ℝ) / (Nat.nth P (n - 1) : ℝ) - β =
-        ((n : ℝ) - β * (Nat.nth P (n - 1) : ℝ)) / (Nat.nth P (n - 1) : ℝ) := by field_simp
-    rw [Real.dist_eq, hdiv, abs_div, abs_of_pos hapos, div_lt_iff₀ hapos]
-    nlinarith [hb]
-  simpa [one_div, inv_div] using h1.inv₀ hβ0.ne'
-
-
-def tau (x : ℕ) : List ℕ := (sigma x).flatMap sigma
-
-lemma iter_eq (k : ℕ) : iter k = gIter tau 1 k := by
-  unfold iter gIter
-  have : (fun w : List ℕ => (w.flatMap sigma).flatMap sigma) = fun w : List ℕ => w.flatMap tau := by
-    funext w; rw [List.flatMap_assoc]; rfl
-  rw [this]
-
-lemma inst_tendsto : Filter.Tendsto (fun n : ℕ => ((a n : ℕ) : ℝ) / n) Filter.atTop (nhds ((3 + Real.sqrt 5) / 2)) := by
-  have hr2 : Real.sqrt 5 ^ 2 = 5 := Real.sq_sqrt (by norm_num)
-  have hrl : (2236/1000:ℝ) < Real.sqrt 5 := by nlinarith [Real.sqrt_nonneg (5:ℝ)]
-  have hrh : Real.sqrt 5 < (2237/1000:ℝ) := by nlinarith [Real.sqrt_nonneg (5:ℝ)]
-  have hτle : ∀ x, x ≤ 1 → ∀ y ∈ tau x, y ≤ 1 := by
-    intro x hx y hy
-    interval_cases x <;> simp [tau, sigma] at hy <;> omega
-  have hpos : ∀ x, x ≤ 1 → 1 ≤ (tau x).length := by
-    intro x hx; interval_cases x <;> simp [tau, sigma]
-  have hs : tau 1 = 1 :: [1, 1, 1, 0, 0, 1, 1, 0, 0, 1, 1] := by simp [tau, sigma]
-  have h2 : 2 ≤ (tau 1).length := by simp [tau, sigma]
-  have hL : ∀ x, ((tau x).length : ℝ) ≤ 12 := by
-    intro x; cases x with
-    | zero => simp [tau, sigma] <;> norm_num
-    | succ k => simp [tau, sigma] <;> norm_num
-  have hE : ∀ x, x ≤ 1 → Phi (cE 0 ((3/2:ℝ) + (-1/2:ℝ) * Real.sqrt 5)) (tau x) = ((6:ℝ) + (-2:ℝ) * Real.sqrt 5) * cE 0 ((3/2:ℝ) + (-1/2:ℝ) * Real.sqrt 5) x := by
-    intro x hx; interval_cases x <;> simp [Phi, cE, tau, sigma] <;> nlinarith [hr2]
-  have hψ : ∀ x, x ≤ 1 → Phi (fun y => if y = 0 then (1:ℝ) else ((1/2:ℝ) + (1/2:ℝ) * Real.sqrt 5)) (tau x) =
-      ((6:ℝ) + (2:ℝ) * Real.sqrt 5) * (if x = 0 then (1:ℝ) else ((1/2:ℝ) + (1/2:ℝ) * Real.sqrt 5)) := by
-    intro x hx; interval_cases x <;> simp [Phi, tau, sigma] <;> nlinarith [hr2]
-  have key := generic_tendsto tau hτle hpos 1 (by norm_num) [1, 1, 1, 0, 0, 1, 1, 0, 0, 1, 1] hs h2 0 ((3/2:ℝ) + (-1/2:ℝ) * Real.sqrt 5) ((6:ℝ) + (-2:ℝ) * Real.sqrt 5) (2:ℝ) (12:ℝ) ((6:ℝ) + (2:ℝ) * Real.sqrt 5) 1 ((1/2:ℝ) + (1/2:ℝ) * Real.sqrt 5)
-    (by nlinarith [hr2]) (by nlinarith [hr2]) (by norm_num) (by rw [abs_le]; constructor <;> nlinarith [hr2]) (by nlinarith [hr2])
-    (by norm_num) (by nlinarith [hr2]) hL hE hψ
-  have hfun : (fun i => 1 ≤ i ∧ A285504 i = 0) = (fun i => 1 ≤ i ∧ gW tau 1 i = 0) := by
-    funext i; simp [A285504, gW, iter_eq]
-  have hlim : ((3 + Real.sqrt 5) / 2) = 1 / ((3/2:ℝ) + (-1/2:ℝ) * Real.sqrt 5) := by
-    have hbpos : (0:ℝ) < ((3/2:ℝ) + (-1/2:ℝ) * Real.sqrt 5) := by nlinarith [hr2]
-    rw [eq_div_iff hbpos.ne']
-    nlinarith [hr2]
-  simp only [a, hfun]
-  rw [hlim]
-  exact key
-
-
-end OMA.S_oeis_a285505
-
-theorem OMA.solution : type_of% @OMA.S_oeis_a285505.main :=
-  OMA.S_oeis_a285505.inst_tendsto
+  obtain ⟨k, hk⟩ := pow_unbounded_of_one_lt (max (32 / ε) 4) (one_lt_two : (1 : ℝ) < 2)
+  obtain ⟨n0, hn0⟩ := exists_nat_gt (40 * ((2 : ℝ) ^ k) ^ 2 / ε)
+  refine ⟨n0 + 1, fun n hn => ?_⟩
+  have hn1 : 1 ≤ n := by omega
+  have hR := key n hn1 k
+  have h8 : (8 : ℝ) ^ k = ((2 : ℝ) ^ k) ^ 3 := by
+    rw [← pow_mul, mul_comm, pow_mul]; norm_num
+  rw [h8] at hR
+  generalize (2 : ℝ) ^ k = t at hk hn0 hR
+  have ht4 : 4 < t := lt_of_le_of_lt (le_max_right _ _) hk
+  have ht8 : 32 / ε < t := lt_of_le_of_lt (le_max_left _ _) hk
+  have hnn : (0 : ℝ) < n := by exact_mod_cast hn1
+  have hn0' : (n0 : ℝ) < n := by exact_mod_cast hn
+  obtain ⟨s2', s3'⟩ := s0
+  generalize hx : (a n : ℝ) - (3 + s) / 2 * n = x
+  have ha : (a n : ℝ) = x + (3 + s) / 2 * n := by rw [← hx]; ring
+  have hd : (1 + s) * n + (1 - s) * a n = -((s - 1) * x) := by
+    rw [← hx]; linear_combination (-(n : ℝ) / 2) * s2
+  rw [hd, abs_neg, abs_mul, abs_of_pos (by linarith : (0 : ℝ) < s - 1), ha] at hR
+  have hx0 := abs_nonneg x
+  have hle := le_abs_self x
+  have ht0 : (0 : ℝ) < t := by linarith
+  have h2 : t * |x| ≤ 12 * n + 20 * t ^ 3 := by
+    nlinarith [mul_nonneg (mul_nonneg ht0.le hx0) (sub_nonneg.2 s2'.le),
+      mul_nonneg hx0 (sub_nonneg.2 ht4.le), mul_pos (sub_pos.2 s3') hnn]
+  have e1 : 32 < t * ε := (div_lt_iff₀ hε).1 ht8
+  have e2 : 40 * t ^ 2 < n * ε := lt_trans ((div_lt_iff₀ hε).1 hn0) (by nlinarith)
+  rw [Real.dist_eq]
+  have hq : (a n : ℝ) / n - (3 + s) / 2 = x / n := by rw [← hx]; field_simp
+  rw [hq, abs_div, abs_of_pos hnn, div_lt_iff₀ hnn]
+  by_contra hcon
+  rw [not_lt] at hcon
+  have h3 := mul_le_mul_of_nonneg_left hcon ht0.le
+  nlinarith [mul_pos (sub_pos.2 e1) hnn, mul_pos (sub_pos.2 e2) ht0]

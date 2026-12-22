@@ -1,879 +1,196 @@
 import OMAReductions.R_oeis_a280472_R1
 
-namespace OMA.P_oeis_a280472_R1_H1
+/-! Verification of Zhi-Wei Sun’s octagonal and strict-partition representations through 10000. Qing-Hu Hou previously checked positivity numerically through one billion (OEIS A280472). -/
+namespace PartitionCheck
+open Nat.Partition
 
+def bounded (allow : ℕ → Bool) (n k : ℕ) : Finset n.Partition :=
+  restricted n (fun i => i ≤ k ∧ allow i = true)
+
+private theorem mem_bounded {allow n k} {p : n.Partition} :
+    p ∈ bounded allow n k ↔ ∀ i ∈ p.parts, i ≤ k ∧ allow i = true := by
+  simp [bounded, restricted]
+
+private theorem skip (allow : ℕ → Bool) (n k : ℕ) :
+    (bounded allow n (k+1)).filter (fun p => k+1 ∉ p.parts) = bounded allow n k := by
+  ext p
+  simp only [Finset.mem_filter, mem_bounded]
+  constructor
+  · rintro ⟨h,e⟩ i hi
+    obtain ⟨hle,hallow⟩ := h i hi
+    refine ⟨?_,hallow⟩
+    by_contra! hlt
+    have heq : i = k+1 := by omega
+    exact e (heq ▸ hi)
+  · intro h
+    exact ⟨fun i hi => ⟨(h i hi).1.trans (by omega),(h i hi).2⟩,
+      fun hi => (Nat.not_succ_le_self k) (h _ hi).1⟩
+
+private theorem uses (allow : ℕ → Bool) (n k : ℕ) (hkn : k+1 ≤ n)
+    (ha : allow (k+1) = true) :
+    ((bounded allow n (k+1)).filter (fun p => k+1 ∈ p.parts)).card =
+      (bounded allow (n-(k+1)) (k+1)).card := by
+  let e := partitionWithPartEquiv (by omega : 1 ≤ k+1) hkn
+  apply Finset.card_bij (fun p hp => e ⟨p,(Finset.mem_filter.mp hp).2⟩)
+  · intro p hp
+    apply mem_bounded.mpr
+    intro i hi
+    change i ∈ (partitionWithPartEquiv _ _ _).parts at hi
+    rw [partitionWithPartEquiv_apply_parts] at hi
+    exact (mem_bounded.mp (Finset.mem_filter.mp hp).1) i ((p.parts.erase_subset _) hi)
+  · intro p hp q hq heq
+    exact congrArg Subtype.val (e.injective heq)
+  · intro q hq
+    let p := e.symm q
+    have hparts : p.val.parts = (k+1) ::ₘ q.parts := partitionWithPartEquiv_symm_apply_parts _ _ _
+    have hp : p.val ∈ bounded allow n (k+1) := by
+      apply mem_bounded.mpr
+      intro i hi
+      rw [hparts, Multiset.mem_cons] at hi
+      rcases hi with rfl | hi
+      · exact ⟨le_rfl,ha⟩
+      · exact mem_bounded.mp hq i hi
+    exact ⟨p.val,Finset.mem_filter.mpr ⟨hp,p.property⟩,e.apply_symm_apply _⟩
+
+private theorem step (allow : ℕ → Bool) (n k : ℕ) :
+    (bounded allow n (k+1)).card = (bounded allow n k).card +
+      if k+1 ≤ n ∧ allow (k+1) = true then (bounded allow (n-(k+1)) (k+1)).card else 0 := by
+  classical
+  have h := Finset.card_filter_add_card_filter_not (s := bounded allow n (k+1))
+    (fun p => k+1 ∈ p.parts)
+  rw [skip] at h
+  split_ifs with yes
+  · rw [uses allow n k yes.1 yes.2] at h
+    omega
+  · have empty : (bounded allow n (k+1)).filter (fun p => k+1 ∈ p.parts) = ∅ := by
+      apply Finset.eq_empty_iff_forall_notMem.mpr
+      intro p hp
+      obtain ⟨h₁,h₂⟩ := Finset.mem_filter.mp hp
+      exact yes ⟨le_of_mem_parts h₂,(mem_bounded.mp h₁ _ h₂).2⟩
+    simpa [empty] using h.symm
+
+private theorem base (allow : ℕ → Bool) (n : ℕ) :
+    (bounded allow n 0).card = if n=0 then 1 else 0 := by
+  cases n with
+  | zero =>
+    have h : bounded allow 0 0 = Finset.univ := by
+      ext p
+      simp [mem_bounded]
+      exact Subsingleton.elim _ _
+    simp [h]
+  | succ n =>
+    have h : bounded allow (n+1) 0 = ∅ := by
+      apply Finset.eq_empty_iff_forall_notMem.mpr
+      intro p hp
+      have he : p.parts=0 := Multiset.eq_zero_of_forall_notMem fun i hi =>
+        Nat.not_lt_of_ge (mem_bounded.mp hp i hi).1 (p.parts_pos hi)
+      have hs := p.parts_sum
+      simp [he] at hs
+    simp [h]
+
+def count (allow : ℕ → Bool) : ℕ → ℕ → ℕ → ℕ
+  | 0, n, _ => if n = 0 then 1 else 0
+  | _+1, n, 0 => if n = 0 then 1 else 0
+  | b+1, n, k+1 => count allow b n k +
+      if k+1 ≤ n ∧ allow (k+1) = true then count allow b (n-(k+1)) (k+1) else 0
+
+theorem correct (allow : ℕ → Bool) (b n k : ℕ) (h : n+k ≤ b) :
+    (bounded allow n k).card = count allow b n k := by
+  induction b generalizing n k with
+  | zero =>
+    obtain rfl : k=0 := by omega
+    exact base allow n
+  | succ b ih =>
+    cases k with
+    | zero => exact base allow n
+    | succ k =>
+      rw [count, step, ih n k (by omega)]
+      split_ifs with yes
+      · rw [ih _ _ (by omega)]
+      · rfl
+
+
+open Nat.Partition
+theorem strict (n : ℕ) :
+    (distincts n).card = count (fun i => decide (¬ Even i)) (n+n) n n := by
+  have h : bounded (fun i => decide (¬ Even i)) n n = odds n := by
+    ext p
+    simp only [mem_bounded, odds, restricted, Finset.mem_filter, Finset.mem_univ, true_and,
+      decide_eq_true_eq]
+    exact ⟨fun h i hi => (h i hi).2, fun h i hi => ⟨le_of_mem_parts hi,h i hi⟩⟩
+  rw [← card_odds_eq_card_distincts, ← h]
+  exact correct (fun i => decide (¬ Even i)) (n+n) n n le_rfl
+
+end PartitionCheck
+
+namespace OctagonalCoverage
+open Finset Nat.Partition PartitionCheck
+private def shifts (value : α → ℕ) (mask : ℕ) : List α → ℕ
+  | [] => 0
+  | x :: xs => (mask <<< value x) ||| shifts value mask xs
+
+private theorem shifts_sound {value : α → ℕ} {mask : ℕ} {n : ℕ} {xs : List α}
+    (h : (shifts value mask xs).testBit n = true) :
+    ∃ x ∈ xs, ∃ j, mask.testBit j = true ∧ n = value x+j := by
+  induction xs with
+  | nil => simp [shifts] at h
+  | cons x xs ih =>
+    simp only [shifts, Nat.testBit_or, Bool.or_eq_true, Nat.testBit_shiftLeft,
+      Bool.and_eq_true, decide_eq_true_eq] at h
+    rcases h with ⟨hx, hbit⟩ | h
+    · exact ⟨x, List.mem_cons_self, n-value x, hbit, by omega⟩
+    · obtain ⟨y, hy, j, hj, eq⟩ := ih h
+      exact ⟨y, List.mem_cons_of_mem x hy, j, hj, eq⟩
+
+private def qValue (m : ℕ) := count (fun i => decide (¬ Even i)) (m+m) m m
+
+private def oct₁ (x : ℕ) := x*(3*x-2)
+private def oct₂ (y : ℕ) := y*(3*y+2)
+
+private def mask₁ := shifts qValue 1 (List.range 44)
+private def mask₂ := shifts oct₂ mask₁ (List.range 60)
+private def total := shifts oct₁ mask₂ (List.range 60)
+private theorem all_bits : ((total >>> 1) &&& (2^10000-1)) = 2^10000-1 := by
+  decide +kernel
+
+theorem witness (n : ℕ) (hn : 0 < n) (hn' : n ≤ 10000) :
+    ∃ x y m : ℕ, x*(3*x-2)+y*(3*y+2)+(distincts m).card = n := by
+  have h := congrArg (fun v : ℕ => v.testBit (n-1)) all_bits
+  have hi : n-1 < 10000 := by omega
+  have e : 1+(n-1)=n := by omega
+  simp only [Nat.testBit_and,Nat.testBit_two_pow_sub_one,decide_eq_true hi,
+    Bool.and_true,Nat.testBit_shiftRight,e] at h
+  obtain ⟨x,_,i,hi,hx⟩ := shifts_sound (xs:=List.range 60) h
+  obtain ⟨y,_,j,hj,hy⟩ := shifts_sound (xs:=List.range 60) hi
+  obtain ⟨m,_,k,hk,hm⟩ := shifts_sound (xs:=List.range 44) hj
+  have hk' := Nat.testBit_one_eq_true_iff_self_eq_zero.mp hk
+  refine ⟨x,y,m,?_⟩
+  rw [hx,hy,hm,hk',Nat.add_zero,strict]
+  simp [oct₁,oct₂,qValue,Nat.add_assoc]
+
+end OctagonalCoverage
+
+namespace OctagonalCoverage
 open OMA.S_oeis_a280472
 
-def S (k target : ℕ) : Finset (Finset ℕ) :=
-  (Finset.Icc 1 k).powerset.filter (fun s => s.sum id = target)
+/-- For fixed n, all three entries of a representation are at most n. -/
+private theorem finite_reps (n : ℕ) :
+    {t : ℕ × ℕ × ℕ | P n t.1 t.2.1 t.2.2}.Finite := by
+  refine ((Set.finite_Icc 0 n).prod ((Set.finite_Icc 0 n).prod (Set.finite_Icc 0 n))).subset ?_
+  rintro ⟨x,y,v⟩ ⟨_,e⟩
+  have hx : x ≤ x*(3*x-2) := by
+    cases x with
+    | zero => simp
+    | succ x => apply Nat.le_mul_of_pos_right; omega
+  have hy : y ≤ y*(3*y+2) := Nat.le_mul_of_pos_right _ (by omega)
+  change (0 ≤ x ∧ x ≤ n) ∧ (0 ≤ y ∧ y ≤ n) ∧ (0 ≤ v ∧ v ≤ n)
+  change x*(3*x-2)+y*(3*y+2)+v=n at e
+  omega
 
-def ways : ℕ → ℕ → ℕ
-  | 0, target => if target = 0 then 1 else 0
-  | k + 1, target => ways k target + (if k + 1 ≤ target then ways k (target - (k + 1)) else 0)
-
-lemma card_distincts_eq (m : ℕ) : (Nat.Partition.distincts m).card = (S m m).card := by
-  refine Finset.card_bij (fun p hp => ⟨p.parts, (Finset.mem_filter.mp hp).2⟩) ?_ ?_ ?_
-  · intro p hp
-    simp only [S, Finset.mem_filter, Finset.mem_powerset]
-    refine ⟨?_, ?_⟩
-    · intro x hx
-      have hmem : x ∈ p.parts := hx
-      exact Finset.mem_Icc.mpr ⟨p.parts_pos hmem, p.parts_sum ▸ Multiset.le_sum_of_mem hmem⟩
-    · simpa [Finset.sum] using p.parts_sum
-  · intro p₁ _ p₂ _ h
-    exact Nat.Partition.ext (congrArg Finset.val h)
-  · intro s hs
-    simp only [S, Finset.mem_filter, Finset.mem_powerset] at hs
-    obtain ⟨hsub, hsum⟩ := hs
-    have hsum' : s.val.sum = m := by
-      change (s.val.map id).sum = m at hsum
-      simpa using hsum
-    refine ⟨Nat.Partition.mk s.val (fun hx => (Finset.mem_Icc.mp (hsub hx)).1) hsum', ?_, ?_⟩
-    · exact Finset.mem_filter.mpr ⟨Finset.mem_univ _, s.nodup⟩
-    · ext x
-      rfl
-
-lemma card_S_eq (k target : ℕ) : (S k target).card = ways k target := by
-  induction k generalizing target with
-  | zero =>
-    have hIcc0 : Finset.Icc 1 0 = ∅ := Finset.Icc_eq_empty_of_lt (by omega)
-    by_cases ht : target = 0
-    · subst ht
-      simp only [S, hIcc0, Finset.powerset_empty, ways, ↓reduceIte]
-      rw [Finset.card_eq_one]
-      refine ⟨∅, ?_⟩
-      ext s
-      simp only [Finset.mem_filter, Finset.mem_singleton]
-      exact ⟨fun h => h.1, fun h => ⟨h, by subst h; simp⟩⟩
-    · simp only [S, hIcc0, Finset.powerset_empty, ways, ht, ↓reduceIte]
-      rw [Finset.card_eq_zero, Finset.filter_eq_empty_iff]
-      intro s hs hsum
-      rw [Finset.mem_singleton] at hs
-      subst hs
-      simp at hsum
-      exact ht hsum.symm
-  | succ k ih =>
-    have hsplit : (S (k + 1) target).card =
-        ((S (k + 1) target).filter (fun s => k + 1 ∈ s)).card +
-        ((S (k + 1) target).filter (fun s => k + 1 ∉ s)).card :=
-      (Finset.card_filter_add_card_filter_not (p := fun s => k + 1 ∈ s) (s := S (k + 1) target)).symm
-    have hnot : (S (k + 1) target).filter (fun s => k + 1 ∉ s) = S k target := by
-      ext s
-      simp only [S, Finset.mem_filter, Finset.mem_powerset, Finset.subset_iff, Finset.mem_Icc]
-      constructor
-      · rintro ⟨⟨hsub, hsum⟩, hnot⟩
-        refine ⟨fun x hx => ?_, hsum⟩
-        obtain ⟨hx1, hx2⟩ := hsub hx
-        exact ⟨hx1, Nat.lt_succ_iff.mp (lt_of_le_of_ne hx2 (fun heq => by
-          have : x = k + 1 := heq
-          subst this
-          exact hnot hx))⟩
-      · rintro ⟨hsub, hsum⟩
-        refine ⟨⟨fun x hx => ?_, hsum⟩, fun hk => ?_⟩
-        · obtain ⟨hx1, hx2⟩ := hsub hx
-          exact ⟨hx1, Nat.le_succ_of_le hx2⟩
-        · exact absurd (hsub hk).2 (by omega)
-    have hyes : ((S (k + 1) target).filter (fun s => k + 1 ∈ s)).card =
-        if k + 1 ≤ target then ways k (target - (k + 1)) else 0 := by
-      split_ifs with hle
-      · rw [← ih (target - (k + 1))]
-        refine Finset.card_bij (fun s _ => s.erase (k + 1)) ?_ ?_ ?_
-        · intro s hs
-          simp only [Finset.mem_filter, S, Finset.mem_powerset, Finset.subset_iff,
-            Finset.mem_Icc] at hs ⊢
-          obtain ⟨⟨hsub, hsum⟩, hmem⟩ := hs
-          refine ⟨fun x hx => ?_, ?_⟩
-          · obtain ⟨hxne, hxs⟩ := Finset.mem_erase.mp hx
-            obtain ⟨hx1, hx2⟩ := hsub hxs
-            exact ⟨hx1, by omega⟩
-          · have hs_eq := Finset.add_sum_erase s id hmem
-            change k + 1 + (s.erase (k + 1)).sum id = s.sum id at hs_eq
-            omega
-        · intro s₁ hs₁ s₂ hs₂ h
-          simp only [Finset.mem_filter] at hs₁ hs₂
-          rw [← Finset.insert_erase hs₁.2, ← Finset.insert_erase hs₂.2, h]
-        · intro s' hs'
-          simp only [S, Finset.mem_filter, Finset.mem_powerset, Finset.subset_iff,
-            Finset.mem_Icc] at hs'
-          obtain ⟨hsub, hsum⟩ := hs'
-          have hnotin : k + 1 ∉ s' := fun hk => absurd (hsub hk).2 (by omega)
-          refine ⟨insert (k + 1) s', ?_, Finset.erase_insert hnotin⟩
-          simp only [Finset.mem_filter, S, Finset.mem_powerset, Finset.subset_iff,
-            Finset.mem_Icc, Finset.mem_insert, true_or, and_true]
-          refine ⟨fun x hx => ?_, ?_⟩
-          · rcases hx with rfl | hxs
-            · exact ⟨by omega, le_rfl⟩
-            · obtain ⟨hx1, hx2⟩ := hsub hxs
-              exact ⟨hx1, Nat.le_succ_of_le hx2⟩
-          · rw [Finset.sum_insert hnotin]
-            change k + 1 + s'.sum id = target
-            omega
-      · rw [Finset.card_eq_zero, Finset.filter_eq_empty_iff]
-        intro s hs hmem
-        simp only [S, Finset.mem_filter] at hs
-        have hle1 : k + 1 ≤ s.sum id :=
-          Finset.single_le_sum (f := id) (fun _ _ => Nat.zero_le _) hmem
-        omega
-    rw [hsplit, hnot, hyes, ih target, ways, Nat.add_comm]
-
-def dpStep (k : ℕ) (prev : List ℕ) : List ℕ :=
-  (List.range 44).map (fun t => prev.getD t 0 + (if k ≤ t then prev.getD (t - k) 0 else 0))
-
-def dpRow : ℕ → List ℕ
-  | 0 => (List.range 44).map (fun t => if t = 0 then 1 else 0)
-  | k + 1 => dpStep (k + 1) (dpRow k)
-
-lemma dpRow_eq (k t : ℕ) (ht : t < 44) : (dpRow k).getD t 0 = ways k t := by
-  induction k generalizing t with
-  | zero =>
-    simp [dpRow, ways, List.getD, List.getElem?_range ht]
-  | succ k ih =>
-    simp only [dpRow, dpStep, List.getD, List.getElem?_map, List.getElem?_range ht,
-      Option.map_some, Option.getD_some]
-    change (dpRow k).getD t 0 + (if k + 1 ≤ t then (dpRow k).getD (t - (k + 1)) 0 else 0) =
-      ways (k + 1) t
-    rw [ih t ht]
-    by_cases hle : k + 1 ≤ t
-    · simp only [hle, ↓reduceIte, ways]
-      rw [ih (t - (k + 1)) (by omega)]
-    · simp only [hle, ↓reduceIte, ways, Nat.add_zero]
-
-def qFast (m : ℕ) : ℕ :=
-  match m with
-  | 0 => 1
-  | 1 => 1
-  | 2 => 1
-  | 3 => 2
-  | 4 => 2
-  | 5 => 3
-  | 6 => 4
-  | 7 => 5
-  | 8 => 6
-  | 9 => 8
-  | 10 => 10
-  | 11 => 12
-  | 12 => 15
-  | 13 => 18
-  | 14 => 22
-  | 15 => 27
-  | 16 => 32
-  | 17 => 38
-  | 18 => 46
-  | 19 => 54
-  | 20 => 64
-  | 21 => 76
-  | 22 => 89
-  | 23 => 104
-  | 24 => 122
-  | 25 => 142
-  | 26 => 165
-  | 27 => 192
-  | 28 => 222
-  | 29 => 256
-  | 30 => 296
-  | 31 => 340
-  | 32 => 390
-  | 33 => 448
-  | 34 => 512
-  | 35 => 585
-  | 36 => 668
-  | 37 => 760
-  | 38 => 864
-  | 39 => 982
-  | 40 => 1113
-  | 41 => 1260
-  | 42 => 1426
-  | 43 => 1610
-  | _ => 0
-
-theorem qFast_table_ok :
-    (List.range 44).map qFast = (List.range 44).map (fun m => (dpRow m).getD m 0) := rfl
-
-lemma qFast_eq_q {m : ℕ} (hm : m < 44) : qFast m = q m := by
-  have hget : ((List.range 44).map qFast)[m]? =
-      ((List.range 44).map (fun i => (dpRow i).getD i 0))[m]? := by
-    rw [qFast_table_ok]
-  simp only [List.getElem?_map, List.getElem?_range hm, Option.map_some, Option.some.injEq] at hget
-  rw [hget, dpRow_eq m m hm, ← card_S_eq, ← card_distincts_eq]
-  rfl
-
-def checkEntry (n e : ℕ) : Bool :=
-  let x := e % 64
-  let y := (e / 64) % 64
-  let m := (e / 4096) % 64
-  (m < 44) && (x * (3 * x - 2) + y * (3 * y + 2) + qFast m == n)
-
-def checkWord (start w i : ℕ) : Bool :=
-  match i with
-  | 0 => true
-  | k + 1 =>
-    if checkEntry start (w % 262144) then
-      checkWord (start + 1) (w / 262144) k
-    else false
-
-def checkWords (start : ℕ) (ws : List ℕ) : Bool :=
-  match ws with
-  | [] => true
-  | w :: rest =>
-    if checkWord start w 25 then
-      checkWords (start + 25) rest
-    else false
-
-lemma checkEntry_sound {n e : ℕ} (h : checkEntry n e = true) :
-    ∃ x y v : ℕ, P n x y v := by
-  simp only [checkEntry, Bool.and_eq_true, decide_eq_true_eq, beq_iff_eq] at h
-  set x := e % 64
-  set y := (e / 64) % 64
-  set m := (e / 4096) % 64
-  refine ⟨x, y, q m, ⟨m, rfl⟩, ?_⟩
-  rw [← qFast_eq_q h.1]
-  exact h.2
-
-lemma checkWord_sound {start w cnt : ℕ} (h : checkWord start w cnt = true) :
-    ∀ j < cnt, ∃ x y v : ℕ, P (start + j) x y v := by
-  induction cnt generalizing start w with
-  | zero => intro j hj; omega
-  | succ k ih =>
-    simp only [checkWord] at h
-    split_ifs at h with h0
-    intro j hj
-    rcases j with _ | j'
-    · simpa using checkEntry_sound h0
-    · simpa [Nat.add_assoc, Nat.add_comm 1 j'] using ih h j' (by omega)
-
-lemma checkWords_sound {start : ℕ} {ws : List ℕ} (h : checkWords start ws = true) :
-    ∀ j < ws.length * 25, ∃ x y v : ℕ, P (start + j) x y v := by
-  induction ws generalizing start with
-  | nil => intro j hj; simp at hj
-  | cons w rest ih =>
-    simp only [checkWords] at h
-    split_ifs at h with hw
-    intro j hj
-    by_cases hj25 : j < 25
-    · exact checkWord_sound hw j hj25
-    · have hlen : rest.length * 25 + 25 = (w :: rest).length * 25 := by
-        simp [Nat.succ_mul]
-      have hsub := ih h (j - 25) (by omega)
-      rwa [show start + 25 + (j - 25) = start + j by omega] at hsub
-
-lemma solSet_finite (n : ℕ) :
-    ({t : ℕ × ℕ × ℕ | P n t.1 t.2.1 t.2.2}).Finite := by
-  have hsub : {t : ℕ × ℕ × ℕ | P n t.1 t.2.1 t.2.2} ⊆
-      (Set.Iic n) ×ˢ (Set.Iic n) ×ˢ (Set.Iic n) := by
-    rintro ⟨x, y, v⟩ ⟨_, heq⟩
-    simp only at heq
-    have hx : x ≤ n := by
-      rcases x with _ | x
-      · exact Nat.zero_le n
-      · have h1 : x + 1 ≤ (x + 1) * (3 * (x + 1) - 2) :=
-          Nat.le_mul_of_pos_right _ (by omega)
-        omega
-    have hy : y ≤ n := by
-      rcases y with _ | y
-      · exact Nat.zero_le n
-      · have h1 : y + 1 ≤ (y + 1) * (3 * (y + 1) + 2) :=
-          Nat.le_mul_of_pos_right _ (by omega)
-        omega
-    exact ⟨hx, hy, show v ≤ n by omega⟩
-  exact ((Set.finite_Iic n).prod ((Set.finite_Iic n).prod (Set.finite_Iic n))).subset hsub
-
-def c00 : List ℕ := [0x821400c30030000c60811420430810020400801410830420010870021800850020c00800020c1040041001006001140043001000040000, 0x70441811050440c11000441830850c20c30800c20001050830c20c00831430430c10030400c02c00c80431c10c60431410c30430010c3082, 0x30c40031050450c11400451c01460051401430050001401022440081011c40461011440431010040401000c30c00c34420090442c0108044, 0x30c50031431040041051420c50801422450081411c50461411450431410050401401821450850c21400851840c51030c40c01031831050c4]
-def c01 : List ℕ := [0x618114604318100604018024218d0462021870861821850860c21800862050c71431850c51430c50c01431c11860461411830460011850c5, 0x872460ca0472060c71831860c51830c60c01831411c30470011c70071801c50070c01c00071831850c60c31800c60060851440c5100144, 0x81c21c70861c21470831c20070850c70c31c00c71870451c10c70401c100700018424418a0872041871061841851060c41801060c5140145, 0x90882841c80881c22060881422030880022051070c41c01071861451850c61401851470c31c30070c01461c020600814020300800020a0c7]
-def c02 : List ℕ := [0x141c02051c71471851c51470c51c01470c80802022480082011c80462011480432010080402003c51881c41c71061c41471031c400710b107, 0x320400810d0492022470891822450890c22400892c80c91082880c81081c42061081442031080042030490012402031471431c5007140009, 0x32050081462421490832420090892402090472411890452410c90402410090050c90c32400c90071861871461c31870061c7204188105204, 0x61881462031880062031c70071cb24324128a24320128704a18128504a0c128004a1490c32430090c010900028d241208147205188145205]
-def c03 : List ℕ := [0x628114a04328100a0402802852480ca1c32860ca1432830ca0032851490c52401492081872061881852060c8180206149103244009107188, 0x604b1412c304b0012c018918a0c52830ca0c02831872051c80c72001c800428928230a0082821ca08628214a08328200a083245009147281, 0xcb44428914a2ca10814a1c528614a14528314a00528728418a1052840ca10028414918324600918b1892812ca1892412c91892012c704b, 0x510b0c42c010b1491c32470091c02c224b0082c11cb0462c114b0432c100b0402c000820a0cb3452890cb6880880cb1c32c60cb1432c30cb]
-def c04 : List ℕ := [0x8c24a18a04c20a18728618a1852860ca18028614130304c00130700c18030500c0c030000c0cb0c02c320628718a18628518a0c628018a, 0x142c124728c2092072871ca1872851ca0c72801ca1892052480c92002481882452090c824020924b10814b1c52c614b1452c314b0052c02c4, 0xd30128c08b18b24c08a18b20c08730218c0853020cc0803021462c318b0062c630114c04330100c04030014a1c328700a1c52c50cb1402c5, 0x508d0c234008d00c10514c0c530014c1c828620a14828320a0082832490092472c618b1852c60cb1802c618c0c53030cc0c03033cb14b302]
-def c05 : List ℕ := [0x630514c14330500c1452c70cb1c02c71833450cd0c33400cd2c72cf2492872cc3042472cb08d2072c71cb1872c51cb0c72c01cb1c234608d, 0x20b18a2452890ca24028918d0853420cd08034218434510d0c434010d14d04334100d0403401c630618c14630318c00630a2c720c147305, 0x334400d1061cc1473031cc00730514d0c534014d0013862c814b2032c800b20000e20d0c734318d0c53430cd0c03430cc1803061482c320b, 0x334500d1470ce1833850ce0c33800ce18c1c53070cc1c030768230b08e34730a08e2cd10908e28d10808e1c238608e14238308e002385344]
-def c06 : List ℕ := [0x38224e0083811ce04638114e04338100e04038020b2472c918b2452c90cb2402c92492c918d2092c724b1892c524b0c92c024b00634028a, 0x714e18538514e0c538014e1473431cd00734738318e0c53830ce0c03831cc20630814c20330800c2053460cd1803461ce08638214e083382, 0x824c1c930624c14930324c0093053470cd1c034700b28628b14a2c328b00a2c738418e1053840ce1003842013c704f1813c504f0c13c004f, 0xe0cf28834d18e24834c38520834720d18834520d0c834020d24e14918e20e14738518e1453850ce1403850063830cf0033cb34724930a347]
-def c07 : List ℕ := [0x61ce1473831ce0073893c224e1883c21cf0863c214f0833c200f08038614d20334800d2053c10cf0403c100f00610f1443c310f0043cb20d, 0x38718f1053c40cf1003c414934324d0093400501cc28630a14c28330a00c28814f1c53c614f1453c314f0053c328c00a3033c300f0c71ce, 0x73c518f1453c50cf1403c500340020e1463c318f0063d410f20d24734918d2453490cd2403492024070901824050900c240009014e1c3387, 0x530b0cc2c030b18b3052cc0cb3002cc00e20e3c538340e20e54f08d3c534340d20e30f14c0d030838b3c52c340a3c52834093c52434083c5]
-def c08 : List ℕ := [0x64031500c34030100c934a2d008834a1cd28634a14d28334a00d2874021900854020d00804020c73c01cf1d0046401150043401010040400, 0x9124e24940420e24738918e2453890ce2403890101033c700f1c70111804450110c04400112d00d04002900ce4022500cc34a2100c7403, 0x34b24b34940520b3472cd18b3452cd0cb3402cd01014030c24640a20f2064071901864051900c64001901483c320f0083c6091142443091, 0x51d00c74001d001018c3c82044471111844451110c444011124f20928e20f2073c818f2053c80cf2003c800a38834b1cd2c634b14d2c334b]
-def c09 : List ℕ := [0x54430d10c04431854451510c54401512c93c94422893c84421d108644215108344201108524f0c93c024f1910454410d10404410110061d0, 0x72ce18b3852ce0cb3802ce0084054440d110044418c34530d0cc34030d0004854070d01c040714f2433c900f2494433d10484431d10c6443, 0x80d21c34860d21434830d20034854450d114044500a3c938b2c248838b1ce2c638b14e2c338b00e2c61911464431910064400922484082ce, 0x54460d11804461474431d100744311200448f28f20f2873ca18f2853ca0cf2803ca40644940834a3c84081d020640815020340801020a445]
-def c10 : List ℕ := [0x38c1454831520054874821920854820d20804820cd34034d1d204648115204348101204048041020a4462c74494462874484461d1186446, 0x34840121033cb00f2c00131884452110c84402112d20c84471d11c64471511c34470111c62cf14b3c32cf00b3c04831902454090d0240409, 0x348501214b0933814ca0933921090932ca4080931c24c60931424c30930024c729018a4052900ca4002902014c70531814c50530c14c0053, 0x538d0ce34038d14944325100944034e3034cb40a35214a40a2d120940a29120840a1d028640a15028340a0102830d30034c0448192145485]
-def c11 : List ℕ := [0x54c10d30404c10130093cc3cd3883cc1cf3063cc14f3033cc00f30b30f25218a30f2121874861921854860d218048614c3c330f00c3c638d, 0x82121c84862121484832120084834c30130c04872d308a1532930891532530881531c54c61531454c31530054c04c21512434490112464c1, 0xa1934130c91932c05081931c64c61931464c31930064c64c41531034c40131000143530c82911ca44629114a44329100a44b48724848a487, 0x52520c94802521835050d40c35000d400c4084c51d31464c51531434c501314348801220544a0d128044a14d3c334f00d3c338e00e38c4c4]
-def c12 : List ℕ := [0x94c620b4472d118b4452d10cb4402d101318011425030d25221030740c19030540c0d030040c0c74c01d33922092522cc4082521c9486252, 0x35020140851540c55001541512c344b0112c050101400e2d12122474891922454890d224048930b44c4c630450b2d12d318a2d12931892d1, 0x83501cd40635014d40335000d4063ce14f3833ce00f3865031540c35030140c729218a4852920ca4802920d31c04c70084c7502194085502, 0x54c80d32004c824c44948a20c44731118c4453110cc44031101228305500154740d19034540d0d034040d01410c3ce28d40e29224d40c503]
-def c13 : List ℕ := [0x62d214b4832d200b48b44c2035470d51835450d50c35400d51d130644c15130344c0113052530c94c02530141494c830c4484c81d32064c8, 0x48b1532434c901324a5062445495062045471151845451150c454011501418c2d245321248a2cb48d0d528b4954c724b48e25320b4872d2, 0x35420150872141885052140c85002140d504054101500740e19038540e0d038040e24e40a48b20e40739018e4053900ce4003900cf3c03cf, 0x93128120483121cc48631214c48331200c4885431d50c65431550c35430150c644d15134344d01134e40e25508b214215087542195085542]
-def c14 : List ℕ := [0x961495032540095075081942055080d42005081415830560015870161805850160c05800161551035440151064ca1532834ca01328c543, 0x3911903c540f0d03c040f1475431d50075403d055500a5453025895454151085451d51465451551435450151480961c2586096142583096, 0x83521cd48635214d48335200d4865091542435090142401160d32c04cb01518b3913103ca39155134939130f4083911ce44639114e443391, 0x35470151c05810160051560c558015619234548d0d234048d3d32c929434d4882941ca50629414a50329400a50c50928d49309624d48b116]
-def c15 : List ℕ := [0x750a19428550a0d428050a1560c35830160d53d02d608d58129608b31325608a3132160875821960855820d608058214c4c331300c4c5547, 0x644f1513c344f0113c02d414954325500954054814f4433d100f4435840161091962133074cc1933054cc0d33004cc00658950a2960c850a, 0xd71c75861d61475831d600758048e3913c85851d61465851561435850161460971425c30970025c739218e4853920ce4803922113c744f, 0x51170c45c01171d618658615618358601618354901524b3532542ca3532142c750b1942c550b0d42c050b14d4c335300d4c60d71435c30d7]
-def c16 : List ℕ := [0x1458524c50e29520c50731418c5053140cc50031430a54d1172d334b29529334a2952533492952133474cd1933454cd0d33404cd00a546117, 0x350c01430554a0d528054a1970855c20d70805c21914054500d14004501570435c10170405c01961c55870d61c05871455c31570055ca314, 0x35c40171005881495832560095852d50cb5402d51ce4c639314e4c339300e4c948f2170c75c31970c55c30d70c05c30123c750c19430550c, 0x35c50171430980026053540cd50035424160b0182016070581816050580c16000581933854ce0d33804ce0006095882171075c41971055c4]
-def c17 : List ℕ := [0x65891562435890162490d83475c80d81c36060d81436030d800360c5c52152c754b1952c554b0d52c054b1875c51d70c75c01d71971455c5, 0x2171d240649015240349001240941220c54731518c5453150cc5403150104834510114475c61971855c60d71805c600a58c0d8216247589, 0x354c0153091582171c75c71971c55c70d71c05c700560c3d33085cf4122cf4cb21728f4ca21724f4c921720f4c73d318f4c53d30cf4c03d3, 0x56030d80c060318b5852d60cb5802d63d71c96023180086021d80866021580836020180896002180476011980456010d804060101800554c]
-def c18 : List ℕ := [0x102d62581126012181076041981056040d81006040cd5403551d72065c81572035c801720b6032095c72571895c52570c95c02570d438050e, 0x654d15534354d0153404131981456050d81406051962c558b0d62c058b2c06480591c16460591416430590016470191806450190c0640019, 0x56060d818060624c5883d41cf5063d414f5033d400f50031614a5c329700a5c55c90d72405c901340b41329534a41325534941321534754d, 0x53950ce5403952d43c92182943c82181c860621814860321800860550f0d43c050f1846451190c46401195d804960630c5886061d8186606]
-def c19 : List ℕ := [0xb5ca3181ca5ca2c56495ca2856485ca1d72865ca1572835ca0172851590c56401590181c758c19630558c0d630058c4181883951ce546395, 0x66431590c36430190c01990124853560cd58035625908c6402190876421990856420d90806422590086411d9046641159043641019040640, 0x5cb3982096442d05086441d91066441591036440191074141905054140d05004142134474d11934454d10d34404d10d82006082190c7643, 0x53170cc5c03171c268609a14268309a0026836450191463d514f5433d500f54705a18168505a0c168005a19634558d0d634058d0144035cb]
-def c20 : List ℕ := [0x39615918364601918b0da2953ca0da2553c90da2153c754f1953c554f0d53c054f00368960924a6086091d8246609158243609018240298, 0xd11a25730c2192173075cc1973055cc0d73005cc24864911a2086472191886452190c86402190046893962991883961ce58639614e583396, 0x3570144492d83134882d81cb6062d814b6032d800b6064541515034540115056470d91c064701348060a1524c34930124cb5cc55440a5cc, 0x619a14668319a00668968231a0086821da08668215a08368201a08325900964768119a0456810da04068101a0083571cd5c635714d5c3357]
-def c21 : List ℕ := [0x768419a1056840da1006841582c360b0182c55cd0d73405cd00f58b68341a00a68339a0896832c66886831da0c668315a0c368301a0c719a, 0x9b19a1456850da1406851963c558f0d63c058f1416c305b0016c01da00c60501b0c06c001b41a0cb68434f58a6842d82c96842982c8684, 0xd3972125074941925054940d25004940d34c04d349a1093973026c83971ce5c639714e5c339700e5c909b2192476491992456490d9240649, 0x35510154475ce1973855ce0d73805ce1846c511b0c46c011b1d830660c15830360c0183034550115486861da18668615a18368601a189494]
-def c22 : List ℕ := [0xb6872056c715b1856c515b0c56c015b1da1c668715a1c368701a1c52d90cb6402d90d058041615928364a01928b5ce215447551195445551, 0x6c214f5c33d700f5c66c115b0436c101b0406c018968525a0c968025a1d640659015640359001640e2d935a1cb15b79908a15b39928915b, 0xd60d2592cf3d72192c764b1992c564b0d92c064b19b0c56c30db0c06c31d834660d15834360d0183406881466c319b0066c66c215b0836c2, 0x639814e60339800e6031db0076c74951925454950d25404951944c55130d44c051319b1056c40db1006c41573c35cf0173cb64b31b0ca64b]
-def c23 : List ℕ := [0x156c22c270d68928270b45624270a45620270709c18270509c0c270009c1515834560115856c50db1406c501a246552155483552015487398, 0x1109c2505cb60e2105c74171905c54170d05c041719b1856c60db1806c601838564c0d930064c1964455910d64405915466ce6c53027101db, 0x6c71d74065d01574035d00174092da25a2882da1cb6862da14b6832da00b68068a0cd64035920470711c18470511c0c470011c31b18a417, 0x825b1c96c625b1496c325b0096d668924f60d6c720f6073d818f6053d80cf6003d818570515c0c570015c2d74086c71db1c66c715b1c36c7]
-def c24 : List ℕ := [0x668b15a2c368b01a2c66c815b2036c801b2007022154c75531954c55530d54c055301c0407000d934064d1935454d50d35404d50d4500514, 0x370401c1084571d15c64571515c34570115c03992dc0c959229c0c85921d64865921564835920164857030dc0c070325a2cb70221a2c768b, 0x370501c14505d0c174005d19b2456c90db2406c90007491dc3915c81dc1c77061dc1477031dc00770629b14a6c329b00a6c770419c105704, 0x30dd00374a68c2d938968c29938868c1da30668c15a30368c01a30564e0d938064e18274509d0c274009d01060a05d21c14770519c145705]
-def c25 : List ℕ := [0x66ca15b2836ca01b2852db0cb6c02db2184076101984056100d840061014d68335a00d68770619c1857060dc1807062037470dd1837450dd, 0x49725c1cd3d921c1c770719c1c57070dc1c07072d358a3d92935893d92535883d91cf6463d914f6433d900f6404d61955055540d5500554, 0x764f1993c564f0d93c064f01748968d34574868d1da34668d15a34368d01a34625c14970325c00970949720574715d18574515d0c574015d, 0x939a29d08839a1ce68639a14e68339a00e6857420dd08074218674519d0c674019d01c20374101d0407402d748a64f29748964f25748864f]
-def c26 : List ℕ := [0x674415d10374401d10729c18a70529c0ca70029c3dd0886111d844661115844361101844f74121d0c774319d0c57430dd0c074328e68b742, 0x6cc01458374501d14005e1da38668e15a38368e01a38c41921c24770919c2457090dc2407092506481dd1c77461dd1477431dd007740419, 0x321d00874b65020d6c735b18d6c535b0cd6c035b1935c54d70d35c04d70194075941965055940d65005942545886cc1db3066cc15b3036cc, 0x611e14478311e00478970a35d18870a1dc28670a15c28370a01c28a5d320f6873da18f6853da0cf6803da1574c35d30174c074618874521d]
-def c27 : List ℕ := [0x56cd0db3406cd25d1d505e21d1c774719d1c57470dd1c07470d848061248d6cc11e39c2907462c479265028478f5d324478c70a20478711e, 0x70b3db34e45939a3d074750f68d45935a3d211e31164c68f3d848b4592da3ca45929a3c945925a3c84591d164645915164345901164068f, 0x355601558778219e0857820de08078225e0087811de04678115e04378101e0407800d944065101d20731c18c70531c0cc70031c15c2c370b, 0xc29d2175075d41975055d40d75005d424a74c59520a74729d18a74529d0ca74029d19e0c57830de0c07831965455950d6540595010685556]
-def c28 : List ℕ := [0x66131584c36130184c770c19c30570c0dc30070c29d24c78425d24b6ce21d24774919d2457490dd2407491db3866ce15b3836ce01b380784, 0x321e00878a3db2827c93db2427c83db1cf6c63db14f6c33db00f6c009f1926454990d264049918d70535c0cd70035c1417c305f0017c0785, 0xf21e35e18b74a3437ca74a38878974a2de18874a1dd28674a15d28374a01d28778619e1857860de1807860c37c00df18b7452dd0cb7402dd, 0x120df21e1c778719e1c57870de1c078719c34570d0dc34070d15b3c36cf01b3d00df2516923db21168745a19168545a0d168045a3cb74c74a]
-def c29 : List ℕ := [0x574b0dd2c074b00c7405182175475d51975455d50d75405d501a44039c2155c75571955c55570d55c05570d658059614978325e009789787, 0x67c115f0437c101f0407c01867c519f0c67c019f1de20678815e20378801e20541b0d06c041b2cc74a74b28c74974b24c74874b1dd2c674b, 0x76531994c56530d94c06530dc38070e0df0c07c320a78729e18a78529e0ca78029e31f0087c21df0867c215f0837c201f0897c021f0477c1, 0x335d00d7507c325d30b49a21d30774c19d30574c0dd30074c19f1057c40df1007c40126831df0077c76d019b4056d00db4006d041f008653]
-def c30 : List ℕ := [0xa025a48a06021a48769219a4856920da4806921418030600018057c50df1407c50c080002028d7483dc1cf7063dc14f7033dc00f70535d, 0x75581956055580d560055819f1857c60df1807c601e2855970d65c05971516c345b0116c721f1887c521f0c87c021f18b7852de0cb7802de, 0x6d12848095192448085191d46465191546435190146401200dd34074d1d854661515854361501854670f15c3c370f01c3c95582de288558, 0x54da0d36804da0107051600c580016025950a25f2195076541995056540d95006541497c325f0097c039d15f1c37c701f1c66d115b4436d1]
-def c31 : List ℕ := [0x67c815f2037c801f2146153c580d78b39071065431e2cd4da35070b78b31368a78b41f1c978b2d070878b1de2c678b15e2c378b01e2c64da, 0x88021e008680216008380202008574e0dd38074e1a00458010e00408010200091a029a4c81a01c68061a01468031a00068056930da4c0693, 0x5d700d7857c90df2407c900780078c3dd38a8033a00898033e00488031e00c68031600c38030200d06932e008d8012a008b74e26008a74e, 0x545c0d170045c3df2485591d56465591556435590156486161d858661615858361601858980421b4876d219b4856d20db4806d20201035d7]
-def c32 : List ℕ := [0x90a12546880a11c28460a11428430a100284051a29954d45c25954b8052195476551995456550d95406551e014680516014380502014645c, 0xa69425e34969421e34778d19e34578d0de34078d01a5080e11c38460e11438430e100384380602018874f1dd3c674f15d3c374f01d3c07ca, 0x88071e01c68071601c38070201c641d15074341d01074912124e7881211c484612114484312100484039e0d36c04db3a018b78d2da50a78d, 0x124db38c7cb7cb41074a7cb34c7c97cb5428487cb1df2c67cb15f2c37cb01f2d04db24c7cc80720c7c731f18c7c531f0cc7c031f2601ce4db]
-def c33 : List ℕ := [0x659915664359901664078e15d40375001d4065d81576035d801760080825271241d21270749c19270549c0d270049c35f2d141d48e78c7cb, 0x73de18f7853de0cf7803de01c4858420e10808422610088411e10468411610438410210408401ca8062a014a8032a000a80978e216647599, 0x384402110b80921174745d19174545d0d174045d1878451e10c78401e10202497cc2210c78431a10c58430e10c084301f3093de25c4883de, 0x38450211472e018b8052e00cb8002e03d17518433611127123c784c8444a10908432e110d45d2a111171226110d1e12211078441a1105844]
-def c34 : List ℕ := [0x94dc2602884dc1d37064dc1537034dc01370080a0dd4407511c884622114884322100884678f15e3c378f01e3c66d415b5036d401b500022, 0xa41e2ce7c941e28e7c841e1d078641e15078341e01078539f0ce7c039f1838850e20c38800e21a11858460e118084615f3437cd01f34a80a, 0x349d01274059a2211c78471a11c58470e11c08470cc8003200c98402611976455d90d76405d90d860061815c4c371301c4cf7cd2d078d0e2, 0x355b0156c379001e4096962858886961da58669615a58369601a5851620c58801622602cb59a2202c780b1a02c580b0e02c080b19274549d]
-def c35 : List ℕ := [0x56d50db5406d500a8401a215d48375201d4898483556c88481e12068481612038480212067ce15f3837ce01f39049d2156c755b1956c555b, 0x88821e208688216208388202208545e0d178045e1a20458810e204088102200a3df3068893df2ca8483df1cf7c63df14f7c33df00f7c66d5, 0xd88321c50771419c5057140dc5007142a12481e21c78861e21478831e20078858490e12408490220d77132e208d8812a208b45e26208a45e, 0xa7cf21e44779119e4457910de44079115f3c37cf01f3c64dd1537434dd01374a8843e124988431c5088841e2106884162103884022109714]
-def c36 : List ℕ := [0x3a015a5c369701a5c680d16034380d02034684a16128384a0212850630c18c0063017680222159603658019606885162143885022149791, 0x6d601278a0e33221890e34212880e31c38c60e31438c30e30038c88861e218688616218388602218559b0d66c059b15d4c375301d4c33a0, 0x84b1e21c68871621c38870221c955c64f7c855c1d570655c15570355c01570632114c84332100c8496d62527886d61db5866d615b5836d6, 0x680e16038380e0203881631c58c61631458c31630058c071525f40f55c21f4077d019f4057d00df4007d02e21c884b1e12c684b1612c384b]
-def c37 : List ℕ := [0x545f0d17c045f0ca8802a22622083e01cf8063e014f8033e000f8008883858c851d1d474651d15474351d01474c16326038e7d022038780e, 0x68c11630438c10230408c01a130584c0e130084c6a21083611cd84636114d84336100d84b45f2468ca45f2068c71a31868c51a30c68c01a3, 0xc6982630cb8892230c78c31a30c58c30e30c08c31e22468891622438890222406982586888c21e30868c21630838c202308061a0d9640659, 0x959c3603c859c1d670659c15670359c01670a6d72231078c41a31058c40e31008c415b5c36d701b5c080f15f4437d101f44b8c33d964a8c3]
-def c38 : List ℕ := [0x60641419030640019063a114e8433a100e84088a0e134084d0088c58c50e31408c50d080042015e4c379301e4cf7d12d670d8c42967151a3, 0xe426318d55d2231878c61a31858c60e31808c62d27c90a42927c80a41c29060a41429030a400290355d01574049f24190b88a201907064, 0x58100e04008102098c72631898c52630c98c026319d5457550dd54075520c88732218c8853220cc8803223231880e41c39060e41439030e4, 0xe8c722138784e1a138584e0e138084e2df48b51e29f48a51e25f48951e21f4877d219f4857d20df4807d20147838c70231c088b1e0406810]
-def c39 : List ℕ := [0x68c81632038c802320079431a64a61b2cf84961b28f84861b1d86c661b1586c361b0186c53e10cf8403e101a64665a15968365a01968984e, 0x7171e230688c16230388c0223034df0137c81a41c69061a41469031a40069053620cd8803621977055dc0d77005dc18a8c52a30ca8c02a3, 0x78c91a32458c90e32408c90204409022640089011e40469011640439010240409003537ca7173869097172e23087171dc5c671715c5c3717, 0xa7d329d5897d325d5887d31df4c67d315f4c37d301f4c07562640ca84f2240c79031a40c59030e40c09031613c384f0213c01e42604488c9]
-def c40 : List ℕ := [0x22425280888d1e234688d16234388d0223404a031084a55e4a408955e2e410855e1d578655e15578355e015786421150843421010840904, 0xa525e54a06521e54779519e5457950de5407951419430650019470251809450250c09400252641492242241479051a41459050e4140905, 0x58120e04808121614038500214056d90db6406d91d47c651f1547c351f0147c565b0d96c065b0e418090631e5480a51c29460a51429430a5, 0x35dd01774388e0223859070e41c09071849451250c494012501c6038cb0232d988c24990b8122099072641899052640c99002641e0486812]
-def c41 : List ℕ := [0x57570dd5c07571859451650c59401653a238b7d435774a7d42d18497d42918487d41df5067d415f5037d401f5054610d18404611977455dd, 0xb3633dd5ca3633538093633c59483631cd8c636314d8c336300d8c390802420d1652138074e01938054e00d38004e03d18487571dd5c6757, 0xe8cc21e58779619e5857960de5807960e144085151184b8cc48594a8cc5177498cc38d8c88cc1e33068cc1633038cc02330c3634d774c908, 0x81e51c79461e51479431e50079479421a50859420e50809421557c355f0157c090916504394102504094032144b7969d170a79659c609796]
-def c42 : List ℕ := [0x69441651039440251066da15b6836da01b68669b15a6c369b01a6c64a11528434a10128492e42250c79431a50c59430e50c094300b900422, 0x352001480394502514761d19874561d0d874061d02428f69b21c64771919c6457190dc6407192e51088cd1e33468cd1633438cd023347944, 0x35de0177808901614838520214897582c09887581dd60675815d60375801d6070261809850260c098002625480c90a214807520194805520, 0x68141605038140205032650099470e61839850e60c39800e62e518c5de2a519152026518b8902251879461a51859460e51809461977855de]
-def c43 : List ℕ := [0x54e10d38404e11d67c659f1567c359f0167c59470e51c09470c49801260cf8c03e31e33868ce1633838ce02338690b1642c390b0242c7814, 0x3642459913e32059871661859851660c59801663e51cd4e13967e38c231384e9473567cb4e14242ca4e14e51894e12d67c84e11d38464e1, 0x6db01580689116244389102244090c31f58a9484c498994830d9089481e52069481652039480252067d615f5837d601f58636414d903364, 0xa8cf31c6898cf85c5c88cf1e33c68cf1633c38cf0233c871a1dc68671a15c68371a01c6888531e14c68531614c38530214c369c01a7036db]
-def c44 : List ℕ := [0x981520b9472e518b9452e50cb9402e50205409822660089811e60469811660439810260409800e52409490108cc8cf72504f69c2e33cf6db, 0x398402610979822434790d1a434590d0e434090d01e6093a42a60c83a41ce9063a414e9033a400e9059830e60c09832e054a2e52a05492e5, 0x398502614089224898a94a2089872261889852260c898022616528394a0252909832177c75df1977c55df0d77c05df2261079841a6105984, 0xa0672215078541a15058540e15008541419c30670019c032515f5c37d701f5c00271a34058d00e34008d02661498922261479851a6145985]
-def c45 : List ℕ := [0x594b0e52c094b01388090e0c39c00e700998f0672918ce8542518cb0a72118c74631918c54630d18c04630e61809861429c30a70029c9854, 0x769d19a74569d0da74069d0205859870e61c098719b7056dc0db7006dc3252cc4e232438b94b2d388a94b29388994b25388894b1e52c694b, 0x71671859c51670c59c01671958455610d584056101978975a3db70875a1dd68675a15d68375a01d68b69d2e058a69d2a058969d26058869d, 0x561f0d87c061f26530b98822530794c1a530594c0e530094c19e6457990de6407990262058930e24c08931634438d10234432a600a988167]
-def c46 : List ℕ := [0xb4a325090a4a32109074241909054240d09004240e15408550128c990f3187c890f1e43c690f1643c390f0243c961f32530861f1d87c661f, 0x9c21479c31e70079c69c11670439c10270409c001488c7d82262479891a62459890e624098925f60d85521f6077d819f6057d80df6007d8, 0x2b5192e70cf1e72a70ce9c22670cf9c12270c79c31a70c59c30e70c09c339488b9c236704a9c22c79c99c22879c89c21e70869c21670839c2, 0x55a10d68405a10244052270c89c02271e628698a16628398a0262929c12271079c41a71059c40e71009c41a05c58170e05c08173270cf9c2]
-def c47 : List ℕ := [0x769e19a78569e0da78069e15190346401190575b0dd6c075b0cc9803262271479c51a71459c50e71409c50dc70071c2644085a11d68465a1, 0x98b1597c365f0197c794e1a538594e0e538094e14f9433e500f9409c601e68a4e3281a094e3241a084e31d38c64e31538c34e30138c0068, 0x9c719f6457d90df6407d91d588656215588356201588b0e83262ca0e86148890e838f9480e81c3a060e8143a030e8003a0698b1662c398b, 0xa8d32244479111a44459110e44409111634c38d30234c03661d88066201588036200188091283558881281c4a06128144a03128004a039c7]
-def c48 : List ℕ := [0x4a42663089c81e72069c81672039c802720098c3cd98a2a7444a092a73a34c82a71ca9c62a714a9c32a700a9cb91130d98a9112e34c9911, 0x75231948c55230d48c05231c6a061a8146a031a8006a085e11d78465e11578435e10178404256e700894f1e53c694f1653c394f0253c34a4, 0x85701c7403a60cb9c02e71a72459c90e72409c94178504254653cd523386a0f5e13148d32a7346a0b52339784a5234663095232c6a08523, 0x691216448391202448579b0de6c079b1a634598d0e634098d028089a00228047a011a8045a010e8040a0102800575c0dd70075c1615c3857]
-def c49 : List ℕ := [0x69ca1672839ca027280a0416540395002540b8d43280ca8d43644898d44280088d41e35068d41635038d4023506a031680c3a030280c7912, 0x7a051a8145a050e8140a050225853270cc9c03271939054e40d39004e41519434650119406601c8a06228148a03228008a09a042272879ca, 0x75631958c55630d58c05630e638098e0c1a400691e064681916064381902064f46532814c89646810ba052e258aa052a2589a05262588a05, 0x80e91c3a460e9143a430e9003a4b9cb2c9a0a9cb289a099cb249a089cb1e72c69cb1672c39cb0272c02681988456210d8840621028188563]
-def c50 : List ℕ := [0x912920d9c736718d9c53670cd9c0367004a459510e54409510281c9913343a489131e44c69131644c39130244d4327283a4e268243a544e4, 0x9cc01c78375d01d7474a51929454a50d29404a500aa0e3672178875e21978855e20d78805e230d9c88d51e35468d51635438d5023549367, 0xe98f2db7cf75d29b7cca0825b7d491321b7c76df19b7c56df0db7c06df228207a081a8205a080e8200a081663c398f0263c69cc1673039cc, 0xb6a0346a4a6a05178896a03625c86a01da8066a015a8036a001a80a7db206a471a9186a451a90c6a401a915f6c37db01f6c089731b7cf9cc]
-def c51 : List ℕ := [0x59cd0e73409cd0e450091416548395202548781a1a068581a0e068081a51c788a091e8246a09168243a090282465a31568c35a30168dd523, 0x6a431690c3a430290c399002640da412a908e91426908ca40229087a421a9085a420e9080a42269008a411e9046a41169043a41029040a40, 0x82291c8a46229148a43229008a46a44169103a44029107a0a1a8285a0a0e8280a0a0e16408590119854e50d39404e502358fa412290c7a43, 0xaa45355909a45429108a451e9146a45169143a4502915085925590b6222159075641959055640d59005641d888662215888362201888d859]
-def c52 : List ℕ := [0xaa0c9a402690291878981a26058980e2600898141a8306a001a8702a180a8502a0c0a8002a3691489ce1e73869ce1673839ce027390229, 0x6e026644a5e32264479911a64459910e64409911578c35e30178cb95325c7ca95321c7c771f19c7c571f0dc7c071f1654c39530254c079d, 0x352501494681b1606c381b0206c74a61929854a60d29804a62291c7a471a91c5a470e91c0a471cda0636814da0336800da066e015b8036e0, 0xba0c205a8716a185a8516a0c5a8016a1e8306a0c168303a0c0283039cf0273c042719a8456a10da8406a125494ea47214947525194945525]
-def c53 : List ℕ := [0x1016a2d690ea4829690b85a25690a85a2169075a41969055a40d69005a416168385a021689a48305a88a481e9206a48169203a4802920916a, 0x62e914ba432e900ba439920264859540e55009541cea063a814ea033a800ea091aa2998881aa1c6a861aa146a831aa006a856620d9880662, 0x81ea1c7a861ea147a831ea007a80916369248a0d1e8346a0d168343a0d02834c2e92a924c992269250662229247a491a9245a490e9240a49, 0x3565015940a835c5a8a46736a0494672d88c84671d19c64671519c34670119c3a8202a0856230d88c06231aa045a810ea040a8102a009916]
-def c54 : List ℕ := [0x932926a1083291cca4632914ca4332900ca40a8421f7477dd19f7457dd0df7407dd1e9286a4a169283a4a02928575f0dd7c075f0de78079e, 0x5e426a1486e11db8466e115b8436e101b840a8502838981c38ca4881c1e070681c16070381c02070c3292236078d81a36058d80e36008d8, 0x9d10ea180a86149a8326a009a85a4b0e92c0a4b1a55459550e5540955000ac999335b8489931e64c69931664c39930264c65e41579035e4, 0x652615498352601498336900da404a73e92cb6a2389a8a6a22c2ac96a2282ac86a21da8866a215a8836a201a8850ab0c2ac00ab1674439d1]
-def c55 : List ℕ := [0x7428190a054280d0a00428144ac312b004ac789a1a268589a0e268089a16a1c3a8702a1c99172d49889171e45c69171645c39170245c7526, 0x616b145ac316b005acd2aa2e930c5a52a930b66326930a663229307a4c1a9305a4c0e9300a4c1598c36630198c05a500aa85a0f0e83c0a0f, 0x78d91a36458d90e36408d90e6500994385acca8844aa90a4c2ea211a0f2aa20c16b26a21932922a207a881aa205a880ea200a88205ac716b, 0x962420ba872ea18ba852ea0cba802ea0189059560e558095619f7857de0df7807de19e7c579f0de7c079f1a74859d20e74809d25645c88d9]
-def c56 : List ℕ := [0x51eb0c7ac01eb015987a101a8405a100e8400a102a93487211dc84672115c84372101c845a4d0e9340a4d1ea246a8916a243a8902a2492ea, 0xa91826b08991822b087ac21ab085ac20eb080ac2024608ac11eb046ac116b043ac102b040ac01a170585c0e170085c2559881eb1c7ac61eb, 0x3ac402b10689b1626c389b0226c55e50d79405e50cca8032a26a28eac222a287a8a1aa285a8a0ea280a8a0eb0c0ac3407acbac22e460aac2, 0x3ac502b14b9d326654a9d32265479951a65459950e65409951674c39d30274c0a4e2eb10c89b2ab10d32a26b112ac122b107ac41ab105ac4]
-def c57 : List ℕ := [0x59570e55c095702368002c16a2c3a8b02a2c6a11168443a1102844cac53e938e9952eb155ac02ab14d99526b150ac422b147ac51ab145ac5, 0xe4a825990b0ac2199076641999056640d99006641c2b060ac142b030ac002b094a822b187ac61ab185ac60eb180ac6012a055270d49c0527, 0x7a4f1a93c5a4f0e93c0a4f0de8007a00eb1c0ac71d0a46429150a43429010a490ec2569880ec1c3b060ec143b030ec003b005a63d49ca664, 0x385d02174e81e2e464ba8c2a464aa8c264649a8c2246479191a46459190e464091902a30376101d8402ab1e078681e16078381e020788a4f]
-def c58 : List ℕ := [0x3aa26848c722228487a121a8485a120e8480a1225c888ac81eb206ac816b203ac802b200722145b0316c005b069d41675039d402750585d, 0x66e315b8c36e301b8c74e8193a054e80d3a004e8006b0989c30ea8889c1e270689c16270389c0227093aa3284883aa1cea863aa14ea833aa, 0xda8d2d1a4ba50291a4aa50251a49a50211a47469191a454690d1a40469029405ac90eb240ac902a3552ab2159c75671959c55670d59c0567, 0x5b010ec040b0102c00c1ec2179875e61979855e60d79805e6247b0a8db207b071ec187b051ec0c7b001ec1636c38db0236d06e3311a4ca50]
-def c59 : List ℕ := [0x59d50e75409d51ec0c6b0316c0c3b0302c0c6aca16b283aca02b2901ec26c08cb0022c087b021ac085b020ec080b0226c008b011ec046b01, 0x9973e754bb043a84cab0442b289b04308b08b041ec106b0416c103b0402c10922c2a84c822c1c8b0622c148b0322c008b05a130e84c0a13, 0xacb0217864a9152a434a9012a49b05254a08b051ec146b0516c143b0502c1405280e9440a510207c67e015f8037e001f8069971665c3997, 0x836b1cdac636b14dac336b00dac3b0602c18306d001b4702d180b4502d0c0b4002d19d8857620dd880762261788acb1eb2c6acb16b2c3acb]
-def c60 : List ℕ := [0x6a8f16a3c3a8f02a3c50ed0c3b400ed1dc8c672315c8c372301c8c742a190a8542a0d0a8042a0e56409591e274689d16274389d02274facb, 0x9d626b309a1422b307acc1ab305acc0eb300acc0285096262ac1c86261d8986626158983626018985b070ec1c0b0726a3ca0ed22a3c7a8f, 0x5b080ec200b080c5b4016d458989a523eb308a521e9486a52169483a520294866e415b9036e401b9099d632b3089d61e75869d61675839d6, 0xb9982246c791b1a46c591b0e46c091b1e66069981666039980266055680d5a00568153a434e9013a473ab18eac53ab0ceac03ab1ec206b08]
-def c61 : List ℕ := [0x6b0916c243b0902c2455e70d79c05e71ab345acd0eb340acd01a940a90151a8346a011a862ec14bb032ec00bb0b91b393a4a91b405b4991b, 0x67e115f8437e101f843820020810a903ac2539983eb34e5e736c2569d640bb0cb0939a94ea902ec24dacd2ac24b5e726c24a5e722c247b09, 0x3b4202d085a530e94c0a531ad045b410ed040b4102d006a15168543a150285407a216568395a02568585f0e17c085f25f850b0921f8477e1, 0xd9d722b387ace1ab385ace0eb380ace2d9988b431ed0c6b4316d0c3b4302d0c69d71675c39d70275c06661ec286b0a16c283b0a02c285b42]
-def c62 : List ℕ := [0x724256a0db44216a075a8196a055a80d6a005a82237478dd1a37458dd0e37408dd02a446b4416d103b4402d106529154a43529014a49ace, 0x626d149b4326d009b4e72426c2dfb0222c2c7b0b1ac2c5b0b0ec2c0b0b1a66459990e664099916d143b4502d1487241dc90672415c903724, 0x6e50c2b800ae84ea8ab4649c909b462e4708b461ed186b4616d183b4602d18791c1a470591c0e470091c14db0336c00db1a998209b4726d, 0x3b4702d1caa16243b89a16203b870ee183b850ee0c3b800ee028585a540e9500a5440db08acf1eb3c6acf16b3c3acf02b3c66e515b9436e5]
-def c63 : List ℕ := [0x69d81676039d80276100ee2256c795b1a56c595b0e56c095b0ea480a9226c3082ad1cab462ad14ab432ad00ab40b0c22d1c7b471ad1c5b47, 0x77e219f8857e20df8807e21ad205b480ed200b481a08458210e084082101a98a569213a874ea193a854ea0d3a804ea155a43569015a479d8, 0x72ed18bb452ed0cbb402ed02b4067a315e8c37a301e8c546b0d1ac046b1e27c689f1627c389f0227c65e8157a035e8017a097e23208487e2, 0x57640dd9007642e3788b491ed246b4916d243b4902d2478de1a37858de0e37808de0266891ae22c347b0d1ac345b0d0ec340b0d006b882ed]
-def c64 : List ℕ := [0x6a9316a4c3a9302a4c61ee147b831ee007b8fb492199c76671999c56670d99c06671a9545a550e9540a553a66897643ec3487641dd906764, 0x3b8202e085b4a0ed280b4a1ae045b810ee040b8102e00c91d36a4d0a552e474ca932a47542ed26474c1ee22474791d1a474591d0e474091d, 0x84ab1d2ac64ab152ac34ab012ac5ad10eb440ad10c8b8022e16e0c3b8302e0c65a9156a435a9016a40b0e26e08ab4a22e087b821ae085b82, 0x56e60db9806e6018a0f4ab32e111b0e3eb44bb84392acab842e5709b842a5708b841ee106b8416e103b8402e10595c0e570095c252acaad1]
-def c65 : List ℕ := [0x742c190b0542c0d0b0042c0cdb4036d009b8bb852ad2cab8526d2c9b8522d2c7b4b1ad2c5b4b0ed2c0b4b02e1496e6258a086e61db9866e6, 0xaf1e28068a01628038a0022805b0f0ec3c0b0f141bc306f001bc3b8602e183861021840a5630db4b42c4e570a42c2c9b8942c289b8842c, 0x3b8702e1c6ad216b483ad202b4858df0e37c08df01a9c7a181a8605a180e8600a1829f8ca0af25f8c90af21f8c77e319f8c57e30df8c07e3, 0x85e91d7a465e9157a435e9017a4712f184bc512f0c4bc012f6dd9084eb1d3ac64eb153ac34eb013ac87a41de9067a415e9037a401e905b87]
-def c66 : List ℕ := [0x646c151b0346c011b0516f0c5bc016f027680b880dd940765413acb3ad2e478a3ad2a47893ad2647883ad1ceb463ad14eb433ad00eb4091e, 0x6b4d16d343b4d02d34066818bb852ee0cbb802ee3dd949b10351b08b101ec406b1016c403b1002c40c9da291b0b16f251b0a16f211b0746c, 0xab892695c9b892295c7a571a95c5a570e95c0a5702e24072636d348a951ea546a9516a543a9502a5461af146bc31af006bc966822d347b4d, 0x81ef1c7bc61ef147bc31ef007bc63ed14fb433ed00fb4bad342a54aad33ae249ad3406bc8ad31eb4c6ad316b4c3ad302b4cba572ee24aa57]
-def c67 : List ℕ := [0x5bc10ef040bc102f000b8a24cb8c99c20cb8732e18cb8532e0ccb8032e266708a191e8646a19168643a1902864099c154ac352b014adab86, 0x9bc32608c8bc31ef0c6bc316f0c3bc302f0c08231a28458a10e28408a11a18858620e18808621af085bc20ef080bc2012b036e701b9c0b4e, 0x9db42f0cbbc449b9cabc4547bc9bc4323808bc41ef106bc416f103bc402f1098e036f0c88e01e38068e01638038e002380b8232af0ca823, 0x826f1c9bc626f149bc326f009bc0ad418db8536e0cdb8036e16f143bc502f14042d02a585b8b0ee2c0b8b5686489db1e76c69db1676c39db]
-def c68 : List ℕ := [0x695e16578395e025786bc616f183bc602f18003022d3c7b4f1ad3c5b4f0ed3c0b4f1e9606a58169603a580296076a819aa056a80daa006a8, 0xf002e30e56b217a875ea197a855ea0d7a805ea19d9857660dd9807661ec486b1216c483b1202c48856b1d5ac656b155ac356b015ac795e, 0x399d0267403ae36f1cca1a3ae30cbc72e868d0f02a868b2af26868a2af228687a1a1a8685a1a0e8680a1a0ef1c0bc700abc60f0143c030f0, 0x5bc80ef200bc819c9c57270dc9c072756f1886691d9a46669159a43669019a50bc72e674b3ae2a674a3ae2667493ae22674799d1a674599d]
-def c69 : List ℕ := [0x6b8d16e343b8d02e3452ef0cbbc02ef02a5c5ad50eb540ad55ed3cbb5032f20ab5044eb89b5031c9c8b501ed406b5016d403b5002d406bc8, 0x6bc916f243bc902f247b131ac4c5b130ec4c0b131618c38630218c09dc02288cb8d36a5dbbc32ee34ca972ae34b2ef26e34a2ef22e347b8d, 0xc52c2248079201a48059200e4800920254b086e81dba066e815ba036e801ba0052c156ac35ab016ac78241a09058240e09008240e9640a59, 0x3b5102d4474ad192b454ad0d2b404ad18cbc532f0ccbc032f1d8a8662a158a8362a018a887e51df9467e515f9437e501f9401f03e9649920]
-def c70 : List ℕ := [0x23027008aa1b230087c021b0085c020f0080c021686c3a1b0286c6c01170043c01030040c002257c795f1a57c595f0e57c095f02f280b8e, 0x3c04030110c0222b587ad61ab585ad60eb580ad62f00cfa1b2b00cec022700cb2302300c7c031b00c5c030f00c0c031c8c06230148c03230, 0x3c05030150ad621d9c776719d9c57670dd9c07671af2c5bcb0ef2c0bcb22c507b141ac505b140ec500b14270112c01230107c041b0105c04, 0x85eb1d7ac65eb157ac35eb017ad0bcb26e3cc27022e3c7b8f1ae3c5b8f0ee3c0b8f249c0d767209c07270189c052700c9c002701b0145c05]
-def c71 : List ℕ := [0x60b1142c430b1002c4c9dd281c4cc06241c4b031201c47071181c450710c1c400711a77459dd0e77409dd000c40c0616d483b5202d49a8a2, 0x8641a38858e20e38808e21b01c5c070f01c0c07143c430f1003c432b000ac0566a0d9a8066a1af305bcc0ef300bcc01ca0d071202c470b1, 0xad71e09468251609438250209499213f01c89211e484692116484392102484646e151b8346e011b898643301c88641e1906864161903864, 0xa1712a58091712658081711c5c46171145c43171005c409601f0206c08170203c08030209b9022c547b151ac545b150ec540b1502e403ad7]
-def c72 : List ℕ := [0xcb53256b0ea99216b075ac196b055ac0d6b005ac22d4c7b531ad4c5b530ed4c0b5326f349a9922f347bcd1af345bcd0ef340bcd02a64b960, 0x77a719e9c57a70de9c07a7258ac83ef1cfbc63ef14fbc33ef00fbc062b1b0245c090f0240c091a67c599f0e67c099f194b4552d0d4b4052d, 0x3b9102e440330207c471f1187c451f10c7c401f10d2b804ae2296c7a5b1a96c5a5b0e96c0a5b5a094b7a734fbca7a7456b097a7318ac87a7, 0xbc0a36f38ac0a530249c0a3ae448c0a1f0286c0a170283c0a03028cb9122f387bce1af385bce0ef380bce26e44933022e447b911ae445b91]
-def c73 : List ℕ := [0x5c430f10c0c4336c589ad8371048ad81eb606ad816b603ad802b606c42171083c42031087b161ac585b160ec580b160f1040c4103101462b, 0xc0b1a8745a1d0e8740a1d1b1105c440f1100c44250bccb54210bc742f190bc542f0d0bc042f26d50ac4322d507b541ad505b540ed500b54, 0x87291dca4672915ca4372901ca45c450f1140c452248879221a48859220e488092226a6885ec1d7b065ec157b035ec017b00a9a0e38c08e3, 0x5c460f1180c461e098682616098382602098866b1d9ac666b159ac366b019ac69611658439610258474ee193b854ee0d3b804ee02e48ac45]
-def c74 : List ℕ := [0x6a5c169703a5c029707c0c1b0305c0c0f0300c0c52a68a0723a09890722c0c880721c1c86072141c83072001c87032180c850320c0c80032, 0x6ea16d543b5502d54bc4726c5cac4722c5c7b171ac5c5b170ec5c0b171711c3c470311c00f200ec037e701f9c72b118ac452b10cac402b1, 0xdbd02e77ccad92a77cc1322677cbbd02277c79df1a77c59df0e77c09df1ab645ad90eb640ad902f4001322ad5486ea1dba866ea15ba836ea, 0x662c158b0362c018b082f11cbc462f114bc432f100bc40c0d1ae4c5b930ee4c0b93196b455ad0d6b405ad01ea05c480f1200c483277cdad9]
-def c75 : List ℕ := [0x63f014fc033f000fc00a1e504c8aa9b398b09a9b3f0348a9b1ea6c6a9b16a6c3a9b02a6d0c482d8b0dc0d298b0c2f1258b0db93218b0762c, 0x976925aac87691dda4676915da4376901da406ab3312643ae34fc0bc495c3c8ac49328789c492cfc08c491f1246c49171243c490312473f0, 0x3b5602d5868a51629438a5022940c0e1648c39230248c68e41639038e4023915b9322f447bd11af445bd10ef440bd12dda4b6ab29da4a6ab, 0xaa5d2a1989a5d261988a5d1e9746a5d169743a5d02974086627128bb18231287c4a1b1285c4a0f1280c4a1ec606b1816c603b1802c605b56]
-def c76 : List ℕ := [0x6c831720c3c830320c55ed0d7b405ed0dca8072a272088ada1eb686ada16b683ada02b680c82272008c811f2046c81172043c81032040c80, 0x9e0199b0566c0d9b0066c1712c3c4b0312c3c8403210337100dc4e72a52d58cc833f208d72a2f20d0c802b20cb5ed2720ca5ed2320c7c83, 0x5a9c0ea700a9c32f488c851f2146c85172143c85032146272149c83272009c86bd216f483bd202f4854ef0d3bc04ef0303c69e01678039e0, 0x6c86172183c86032193c4b46f48ea9c409c8fc854703cda9c42f48f27232a7104ef4303cba9c37214aa9c3d3bc9a9c349c88a9c1ea706a9c]
-def c77 : List ℕ := [0x6b9516e543b9502e5402b2151c03470011c09c4c2ad5c8c4c1f1306c4c171303c4c031305b570ed5c0b5719bac56eb0dbac06eb0287c7c86, 0x8c101f0406c10170403c1003040a0f32b21c90f32721c80f31c3cc60f3143cc30f3003cc0c872ee54b2b22ae54a2b226e5492b222e547b95, 0x352f014bc9a5e22f4c7bd31af4c5bd30ef4c0bd302978662d158b4362d018b46133144cc3133004cc75ae196b855ae0d6b805ae27040dc87, 0x98a629da888a61e29868a61629838a602298576a0dda8076a1658c39630258c02f2171343c4d0313468e51639438e5023943c8803220552f]
-def c78 : List ℕ := [0x4b0146cc31b3006cc58670e19c086724fc502f220fc473f118fc453f10cfc403f10e68809a225ab0c8a621ab076ac19ab056ac0dab006ac, 0x3b9602e585b580ed600b581678439e1027840c1156978cc89312c116ac2f224b4b02b224a4b02722494b0232247c891b2245c890f2240c89, 0x5b1a0ec680b1a15cac372b01cac9c4e207cc71f3187cc51f30c7cc01f30313878281a0a058280e0a0082826e58ab5822e587b961ae585b96, 0x356f015bcaa20257b89a20217b875ee197b855ee0d7b805ee028809c8a22f507bd41af505bd40ef500bd4032289b1a29cac8b1a1ec686b1a]
-def c79 : List ℕ := [0xbcc2308ccacc22d9b49cc2299b48cc21f3086cc2173083cc203308566d0d9b4066d008cc5cc10f3040cc1033014c11215bc756f195bc556f, 0x6c4f1713c3c4f0313c0cc4030485c8b0f22c0c8b193c054f00d3c004f018dc853720cdc803721ab705adc0eb700adc1730c3cc30330d1a20, 0x7cc51b3145cc50f3140cc50dea807aa209cc7273189cc52730c9cc027301bb0cc4f33310cc122f13cbcc42b13cacc42713c9cc42313c7c4f, 0x59640e59009641a49459250e494092516d643b5902d64e7aa26e5cdcc522e5c7b971ae5c5b970ee5c0b9757300acc535bb09cc5309cc8cc5]
-def c80 : List ℕ := [0xb41629c38a70229c7a9e1aa785a9e0ea780a9e1668c39a30268c7c8c1b2305c8c0f2300c8c0d1c404711af545bd50ef540bd5033186964, 0x976b26788876b1ddac676b15dac376b01dac09e21731c3cc70331c0c501d8b8662e158b8362e018b85b1b0ec6c0b1b1c2d060b4142d030b4, 0xa6ad284d096ad244d086ad1dab466ad15ab436ad01ab40134254c0ac13214c07530194c055300d4c005301704c3c130304cb9e229daca9e2, 0x3add02b740829185d051740c5d001742f32082f31cbcc62f314bcc32f300bcc7cc81b3205cc80f3200cc86d7b8c6ad304d0e5302dab4b134]
-def c81 : List ℕ := [0x7b981ae605b980ee600b9830fc884b11d2c464b1152c434b1012c493f2320a483f21cfc863f214fc833f200fc8982922b747add1ab745add, 0xe72c26d68ca6022d687b5a1ad685b5a0ed680b5a269808c511f1446c51171443c51031440a60173243cc9033240bd601cb09b9838fc88b98, 0x81f41c7d061f4147d031f4007d00c140d7bc05ef232387c8e1b2385c8e0f2380c8e14ccc333300ccc67ea15fa837ea01fa8bb5a37144ab5a, 0x5a9f0ea7c0a9f1ec706b1c16c703b1c02c710c8e233287cca1b3285cca0f3280cca199b8566e0d9b8066e2c7d0bc14287d0ac14247d09c14]
-def c82 : List ℕ := [0xd0215eac37ab01eac6d01174043d01034040d000e59409653ac71066e2d0c93333290c8ba9f250c8aa9f210c87432190c854320d0c80432, 0x6ccb1732c3ccb0332c0c8f2740ca3732340c7d031b40c5d030f40c0d0314dcc337300dcc68e71639c38e70239c66ed15bb436ed01bb43d02, 0x3ade02b786274149d03274009d06b9916e643b9902e645bd70ef5c0bd7234107d041b4105d040f4100d042b32cac8f2732c9c8f2332c7ccb, 0x3b5b02d6c6869161a43869021a47c151b0545c150f0540c15274149a22234147d051b4145d050f4140d0502888cb9922b787ade1ab785ade]
-def c83 : List ℕ := [0x6035140d43035000d463b314ecc33b300ecc6ccc173303ccc033300d06158bc362f018bc976c2ad6c876c1ddb0676c15db0376c01db05b5b, 0xd071714c3c530314c0531020a89c90202d470b5182d450b50c2d400b50324092b434ecc82b41cad062b414ad032b400ad03a61029847035, 0x110b547240bb1d343d4ab1d561a49b1d3b14c8b1d1ec746b1d16c743b1d02c74bd07203d470f5183d450f50c3d400f51f41c6d071741c3d07, 0x9d0821cb4772d19cb4572d0dcb4072d034208ccd1f3346ccd173343ccd033343aa002a811c53204d47135184d451350c4d40135414c4cb1d]
-def c84 : List ℕ := [0x1072d27058c4b2230587c161b0585c160f0580c16252c8e72d212c874b2192c854b20d2c804b20dfac07eb1ef606bd816f603bd802f60972d, 0x5f01a49c59270e49c09271b4245d090f4240d091a59859660e59809661b2445c910f2440c913dfad2ccd33058e4b26f40cbc166af5cac16, 0x7571195c455710d5c405711f3386cce173383cce033380334171503c5403150566f0d9bc066f027905adf0eb7c0adf1d7c065f0157c035f0, 0x58a90e2a408a90342903342a88cb1f52688ca1f52288c7a231a88c5a230e88c0a23147d431f5007d437ac01eb0a57130cd095712f3388571]
-def c85 : List ℕ := [0x64f2153c834f2013c949e4447d4d4333b4290a23310ccd8a937428b433322a4a43348cd094332f42884331d0cc6433150cc3433010cc68a9, 0xc1716f643bd902f647d421b5085d420f5080d421f2486c92172483c92032483d41035040d40188d452350c8d402351a9885a620e9880a62, 0x3d4403510fbd921db4776d19db4576d0ddb4076d2f50c9d0b2b50c8d0b1f42c6d0b1742c3d0b0342c5d430f50c0d431b33c5ccf0f33c0ccf, 0x3d4503514082b1d8c06630158c03630018c0ac55375109c552ea848c551f1546c55171543c55031547aa11aa845aa10ea840aa11b5105d44]
-def c86 : List ℕ := [0xd0c391cca6af56f6496af351cc86af1dabc66af15abc36af01abcb5b1291cca5b1251cc95b1211cc7473191cc54730d1cc0473016c45d45, 0x7c931b24c5c930f24c0c931b3405cd00f3400cd0014c8ab5d2b5189b5d275188b5d1ed746b5d16d743b5d02d740d461f4306d0c174303d0c, 0x9e5003d897ec2351c7d471b51c5d470f51c0d4701fb009a6242d8dc93202d870b6182d850b60c2d800b633340ac935f33c9c932d4c88c93, 0x5d0d0f4340d0d028909c18324a08c181f0606c18170603c1803060992839fb089281e4a06928164a03928024a089e51e79469e51679439e5]
-def c87 : List ℕ := [0x9b1f335208b1f1ec7c6b1f16c7c3b1f02c7c63f414fd033f400fd06d48175203d480352058e90e3a408e92a8909d0d268908d0d1f4346d0d, 0x77ad19eb457ad0deb407ad022a856700d9c00670173443cd1033443b9c02e708a631e98c6a631698c3a630298c7176185d851760c5d80176, 0x6ef46e7095722f25085721d5c86572155c83572015c87c941b2505c940f2500c940f5240d493ae70b7ad2e2a8a7ad2a2a897ad262a887ad, 0x886b1e1ac686b161ac386b021acdd0e56c7cc335334390d492ccd4bd0e28cd4ad0e24cd49d0e20cd4733518cd453350ccd403350343836ef]
-def c88 : List ℕ := [0x54f30d3cc04f34b4389d4a2d0d08d4a1f5286d4a175283d4a035287434190d054340d0d0043416d783b5e02d7861f6147d831f6007d8f6ef, 0x3236008d88c571f15c6c571715c3c570315c0cd219db8576e0ddb8076e16b843ae102b840c19407d8a4f33752894f3515c884f31d3cc64f3, 0xd4b2b608bd0f27608ad0f236087d821b6085d820f6080d821743c3d0f0343c6d81176043d81036040d800ef6c0bdb208d87236188d85236, 0x59e60e79809e60361059a70e69c09a72f254cd832b25561f627254fd0f232547c951b2545c950f2540c951b60c5d830f60c0d831752c3d4b]
-def c89 : List ℕ := [0x6d85176143d85036149a2532e748a251e8946a25168943a25028946474151d03474011d06b9d16e743b9d02e740b20165a03968025a069e6, 0x12b2027530d7ed235307d4c1b5305d4c0f5300d4c18ed453b50ced403b542e7487ed1dfb467ed15fb437ed01fb55bdb27614ca25236147d85, 0x7077181dc50770c1dc00771c0dc6037140dc3037000dc72b618ad852b60cad802b62761888ea1e3a868ea163a838ea023a80d860f34c0cd3, 0x30f7003dc08ab2761cab5f2361c7d871b61c5d870f61c0d8716d7c3b5f02d7c3c1a030685c580f1600c5856e74a0773f61890772c0dc8077]
-def c90 : List ℕ := [0x6137144dc3137004dc6bdc16f703bdc02f7007ae0f5340d4d232587c961b2585c960f2580c96283dca8ab243dc98ab203dc70f7183dc50f7, 0xd1142f70cae2336210d4d2eb88bd882ab88ad8826b889d8822b887ae21ab885ae20eb880ae2036203671019c463f514fd433f500fd402f6, 0xacd4255cc9cd4215cc7573195cc55730d5cc05730335096f03344486f01dbc066f015bc036f001bc0686c161b0386c021b051770c5dc0177, 0x5b210ec840b2100cd85d4e0f5380d4e246dcbb9e206dc71b7186dc51b70c6dc01b71b6245d890f6240d8902e78ccd439bc0b5732f350a573]
-def c91 : List ℕ := [0x682d160b4382d020b546f021dbc776f19dbc576f0ddbc076f34cd90d8932c84c336584dcbb212ccd8ab2128cd89b2124cd88b211ec846b21, 0x99692725c89691e5a46969165a43969025a40c971f6286d8a176283d8a0362899a8213d074f4193d054f40d3d004f4026a03c5903164782d, 0x3b6002d80792a1a4a8592a0e4a8092a2a994cd1226995d474229947a651a9945a650e9940a65234487d121b4485d120f4480d122a5a4ac97, 0x5d8b0f62c0d8b1b7085dc20f7080dc202a908dc11f7046dc1177043dc1037040dc02ed808d4f1f53c6d4f1753c3d4f0353c3632018c85b60]
-def c92 : List ℕ := [0x7300d1d40475498c8cdc33f708d7ee2f70d0dc02b70cdd8b2770cb7ee2370c7dc31b70c5dc30f70c0dc31dfb867ee15fb837ee01fb86d8b, 0x3534014d0aae33b7109ae35f25c8ae31eb8c6ae316b8c3ae302b8cb2772f710a2772b71092772771082771c9dc6277149dc3277009dc0dc4, 0x8d501f5406d50175403d50035407d8c1b6305d8c0f6300d8c1744c3d130344c78ac1a2b058ac0e2b008ac237147dc51b7145dc50f7140dc5, 0x6b2216c883b2202c8857af0debc07af24adcbc9820adc72b718adc52b70cadc02b71b7185dc60f7180dc6032605c5a0f1680c5a27540bd8c]
-def c93 : List ℕ := [0xbcd62371c7dc71b71c5dc70f71c0dc71f3586cd6173583cd60335800b827070a078230707c1c1b0705c1c0f0700c1c141e03078001e07b22, 0x66f115bc436f101bc403f627634a5f3236347d8d1b6345d8d0f6340d8d157cc35f3017cc74b5192d454b50d2d404b5199c856720d9c80672, 0x3574015d069a9166a439a9026a45d510f5440d510289c6dc8177203dc803720c6f1244e0ed8d204e07138184e051380c4e001380cbdc02f7, 0x57700ddc007701e0b8682e160b8382e020b8596a0e5a8096a26998bd14229987a661a9985a660e9980a661f4506d14174503d14034505574]
-def c94 : List ℕ := [0x692b164ac392b024ac7d8e1b6385d8e0f6380d8e237247dc91b7245dc90f7240dc902a94b7703e998a7704c4e097702e0b887701ddc06770, 0xae402e803cd70335c64f5153d434f5013d43436010d88c5b1f16c6c5b1716c3c5b0316cdd8e27264edc9232647c991b2645c990f2640c99, 0x3c1d030746d52175483d52035486dca177283dca0372891f832b9081f81c7e061f8147e031f8007e09ae426e808ae41eb906ae416b903ae4, 0x337700ddc0d1543728d7ef31ac92ba031fbcb6b237074a6b22d8cc96b2298cc86b21dac866b215ac836b201ac837ef01fbc06331b0745c1d]
-def c95 : List ℕ := [0x6e01178043e01038040e0038ddc87311dcc4673115cc4373101cc4bd8f256d0ad8f216d075b4196d055b40d6d005b41763c3d8f0363c5377, 0x9bdf2780c8bdf1ef7c6bdf16f7c3bdf02f7c0e033372cbe0237804ae02530749e02338008e021f8086e02178083e02038083dcb0372c7e01, 0xab6242f7c9b622f8108b621ed886b6216d883b6202d886535154d43535014d40e04149e03278009e0cbdf3380cfe022ef7cbe032af7cae03, 0x5c5c0f1700c5c1b7305dcc0f7300dcc03640586e0e1b8086e1b8145e050f8140e0518edc53b70cedc03b71754c3d530354c3c9a03268c535]
-def c96 : List ℕ := [0xd16278191e05238187e061b8185e060f8180e062299c7a671a99c5a670e99c0a67267a4bc5c227a479e91a7a459e90e7a409e90e8a00a28, 0xb903078896b1e5ac696b165ac396b025ac0ba1141e43079001e47039180e450390c0e4003902a9886731d9cc6673159cc3673019cc3d16, 0x73f718fdc53f70cfdc03f7020bc5dcd0f7340dcd37078be07302e4ae07474589e072f0788e071f81c6e071781c3e070381c60b9142e430b9, 0x6e08178203e08038205d540f5500d541b6445d910f6440d9115dc4377101dc472f818be052f80cbe002f8024b0a3f72a0bc93f7260bc83f7]
-def c97 : List ℕ := [0x10d54205e47179185e451790c5e4017922c907b241ac905b240ec900b24424b0ce089734d50392f820dd912b820bd5427820ad54238207e08, 0x7e091b8245e090f8240e092f26ccbe02b26cbcd92726cacd92326c7c9b1b26c5c9b0f26c0c9b173643cd9033640be05781ca17932c909179, 0x7b631ad8c5b630ed8c0b631b1745c5d0f1740c5d010dc67f015fc037f001fc06d171745c3d170345c61b9146e431b9006e403383b3648e09, 0x81f91c7e461f9147e431f9007e43d9203648963429acc86341d8d06634158d03634018d056b30dacc06b333174ab6335fc09b632d0dc8b63]
-def c98 : List ℕ := [0x95b52b55485b51d6d465b5156d435b5016d45d550f5540d5521cc8773219cc857320dcc8073227828cd92238287e0a1b8285e0a0f8280e0a, 0x9ea1a9a05a680e9a00a681a8a45a290e8a40a2902e88adcf2b07c9dcf2707c8dcf1f73c6dcf1773c3dcf0373c0c1f2d6d55338296d4bd55, 0x8e421f9086e42179083e4203908586f0e1bc086f01ec45e410f9040e4103900b9ea329a0a9ea36e8899ea328a489ea1e7a869ea167a839ea, 0x6d18174603d18034603279009e47ae61ab985ae60eb980ae6273688e431f90c6e431790c3e430390c0cda014d8c7b12b908b86f27908a86f]
-def c99 : List ℕ := [0x5be10ef840be103740f27924ee0de4420ee073b818ee053b80cee003b8349e4ae446b8249e442f4608e441f9106e44179103e44039107d18, 0x792d1a4b4592d0e4b4092d15bcc36f301bcc0d56259d0be0c219d07674199d056740d9d006741ac945b250ec940b25038303e45039146be1, 0x34b7012dd0d5633918d2b9360c0be4630ae4ae462d7d49e46297d48e461f9186e46179183e460391855f50d7d405f500ae4083029bcc892d, 0x8e471f91c6e471791c3e470391c30ba002e915f52ad91183026d90b03a22d907b641ad905b640ed900b641c0e8603a140e8303a000e854b7]
-
-theorem ok00 : checkWords 1 c00 = true := rfl
-theorem ok01 : checkWords 101 c01 = true := rfl
-theorem ok02 : checkWords 201 c02 = true := rfl
-theorem ok03 : checkWords 301 c03 = true := rfl
-theorem ok04 : checkWords 401 c04 = true := rfl
-theorem ok05 : checkWords 501 c05 = true := rfl
-theorem ok06 : checkWords 601 c06 = true := rfl
-theorem ok07 : checkWords 701 c07 = true := rfl
-theorem ok08 : checkWords 801 c08 = true := rfl
-theorem ok09 : checkWords 901 c09 = true := rfl
-theorem ok10 : checkWords 1001 c10 = true := rfl
-theorem ok11 : checkWords 1101 c11 = true := rfl
-theorem ok12 : checkWords 1201 c12 = true := rfl
-theorem ok13 : checkWords 1301 c13 = true := rfl
-theorem ok14 : checkWords 1401 c14 = true := rfl
-theorem ok15 : checkWords 1501 c15 = true := rfl
-theorem ok16 : checkWords 1601 c16 = true := rfl
-theorem ok17 : checkWords 1701 c17 = true := rfl
-theorem ok18 : checkWords 1801 c18 = true := rfl
-theorem ok19 : checkWords 1901 c19 = true := rfl
-theorem ok20 : checkWords 2001 c20 = true := rfl
-theorem ok21 : checkWords 2101 c21 = true := rfl
-theorem ok22 : checkWords 2201 c22 = true := rfl
-theorem ok23 : checkWords 2301 c23 = true := rfl
-theorem ok24 : checkWords 2401 c24 = true := rfl
-theorem ok25 : checkWords 2501 c25 = true := rfl
-theorem ok26 : checkWords 2601 c26 = true := rfl
-theorem ok27 : checkWords 2701 c27 = true := rfl
-theorem ok28 : checkWords 2801 c28 = true := rfl
-theorem ok29 : checkWords 2901 c29 = true := rfl
-theorem ok30 : checkWords 3001 c30 = true := rfl
-theorem ok31 : checkWords 3101 c31 = true := rfl
-theorem ok32 : checkWords 3201 c32 = true := rfl
-theorem ok33 : checkWords 3301 c33 = true := rfl
-theorem ok34 : checkWords 3401 c34 = true := rfl
-theorem ok35 : checkWords 3501 c35 = true := rfl
-theorem ok36 : checkWords 3601 c36 = true := rfl
-theorem ok37 : checkWords 3701 c37 = true := rfl
-theorem ok38 : checkWords 3801 c38 = true := rfl
-theorem ok39 : checkWords 3901 c39 = true := rfl
-theorem ok40 : checkWords 4001 c40 = true := rfl
-theorem ok41 : checkWords 4101 c41 = true := rfl
-theorem ok42 : checkWords 4201 c42 = true := rfl
-theorem ok43 : checkWords 4301 c43 = true := rfl
-theorem ok44 : checkWords 4401 c44 = true := rfl
-theorem ok45 : checkWords 4501 c45 = true := rfl
-theorem ok46 : checkWords 4601 c46 = true := rfl
-theorem ok47 : checkWords 4701 c47 = true := rfl
-theorem ok48 : checkWords 4801 c48 = true := rfl
-theorem ok49 : checkWords 4901 c49 = true := rfl
-theorem ok50 : checkWords 5001 c50 = true := rfl
-theorem ok51 : checkWords 5101 c51 = true := rfl
-theorem ok52 : checkWords 5201 c52 = true := rfl
-theorem ok53 : checkWords 5301 c53 = true := rfl
-theorem ok54 : checkWords 5401 c54 = true := rfl
-theorem ok55 : checkWords 5501 c55 = true := rfl
-theorem ok56 : checkWords 5601 c56 = true := rfl
-theorem ok57 : checkWords 5701 c57 = true := rfl
-theorem ok58 : checkWords 5801 c58 = true := rfl
-theorem ok59 : checkWords 5901 c59 = true := rfl
-theorem ok60 : checkWords 6001 c60 = true := rfl
-theorem ok61 : checkWords 6101 c61 = true := rfl
-theorem ok62 : checkWords 6201 c62 = true := rfl
-theorem ok63 : checkWords 6301 c63 = true := rfl
-theorem ok64 : checkWords 6401 c64 = true := rfl
-theorem ok65 : checkWords 6501 c65 = true := rfl
-theorem ok66 : checkWords 6601 c66 = true := rfl
-theorem ok67 : checkWords 6701 c67 = true := rfl
-theorem ok68 : checkWords 6801 c68 = true := rfl
-theorem ok69 : checkWords 6901 c69 = true := rfl
-theorem ok70 : checkWords 7001 c70 = true := rfl
-theorem ok71 : checkWords 7101 c71 = true := rfl
-theorem ok72 : checkWords 7201 c72 = true := rfl
-theorem ok73 : checkWords 7301 c73 = true := rfl
-theorem ok74 : checkWords 7401 c74 = true := rfl
-theorem ok75 : checkWords 7501 c75 = true := rfl
-theorem ok76 : checkWords 7601 c76 = true := rfl
-theorem ok77 : checkWords 7701 c77 = true := rfl
-theorem ok78 : checkWords 7801 c78 = true := rfl
-theorem ok79 : checkWords 7901 c79 = true := rfl
-theorem ok80 : checkWords 8001 c80 = true := rfl
-theorem ok81 : checkWords 8101 c81 = true := rfl
-theorem ok82 : checkWords 8201 c82 = true := rfl
-theorem ok83 : checkWords 8301 c83 = true := rfl
-theorem ok84 : checkWords 8401 c84 = true := rfl
-theorem ok85 : checkWords 8501 c85 = true := rfl
-theorem ok86 : checkWords 8601 c86 = true := rfl
-theorem ok87 : checkWords 8701 c87 = true := rfl
-theorem ok88 : checkWords 8801 c88 = true := rfl
-theorem ok89 : checkWords 8901 c89 = true := rfl
-theorem ok90 : checkWords 9001 c90 = true := rfl
-theorem ok91 : checkWords 9101 c91 = true := rfl
-theorem ok92 : checkWords 9201 c92 = true := rfl
-theorem ok93 : checkWords 9301 c93 = true := rfl
-theorem ok94 : checkWords 9401 c94 = true := rfl
-theorem ok95 : checkWords 9501 c95 = true := rfl
-theorem ok96 : checkWords 9601 c96 = true := rfl
-theorem ok97 : checkWords 9701 c97 = true := rfl
-theorem ok98 : checkWords 9801 c98 = true := rfl
-theorem ok99 : checkWords 9901 c99 = true := rfl
-
-def chunkAt (k : ℕ) : List ℕ :=
-  match k with
-  | 0 => c00
-  | 1 => c01
-  | 2 => c02
-  | 3 => c03
-  | 4 => c04
-  | 5 => c05
-  | 6 => c06
-  | 7 => c07
-  | 8 => c08
-  | 9 => c09
-  | 10 => c10
-  | 11 => c11
-  | 12 => c12
-  | 13 => c13
-  | 14 => c14
-  | 15 => c15
-  | 16 => c16
-  | 17 => c17
-  | 18 => c18
-  | 19 => c19
-  | 20 => c20
-  | 21 => c21
-  | 22 => c22
-  | 23 => c23
-  | 24 => c24
-  | 25 => c25
-  | 26 => c26
-  | 27 => c27
-  | 28 => c28
-  | 29 => c29
-  | 30 => c30
-  | 31 => c31
-  | 32 => c32
-  | 33 => c33
-  | 34 => c34
-  | 35 => c35
-  | 36 => c36
-  | 37 => c37
-  | 38 => c38
-  | 39 => c39
-  | 40 => c40
-  | 41 => c41
-  | 42 => c42
-  | 43 => c43
-  | 44 => c44
-  | 45 => c45
-  | 46 => c46
-  | 47 => c47
-  | 48 => c48
-  | 49 => c49
-  | 50 => c50
-  | 51 => c51
-  | 52 => c52
-  | 53 => c53
-  | 54 => c54
-  | 55 => c55
-  | 56 => c56
-  | 57 => c57
-  | 58 => c58
-  | 59 => c59
-  | 60 => c60
-  | 61 => c61
-  | 62 => c62
-  | 63 => c63
-  | 64 => c64
-  | 65 => c65
-  | 66 => c66
-  | 67 => c67
-  | 68 => c68
-  | 69 => c69
-  | 70 => c70
-  | 71 => c71
-  | 72 => c72
-  | 73 => c73
-  | 74 => c74
-  | 75 => c75
-  | 76 => c76
-  | 77 => c77
-  | 78 => c78
-  | 79 => c79
-  | 80 => c80
-  | 81 => c81
-  | 82 => c82
-  | 83 => c83
-  | 84 => c84
-  | 85 => c85
-  | 86 => c86
-  | 87 => c87
-  | 88 => c88
-  | 89 => c89
-  | 90 => c90
-  | 91 => c91
-  | 92 => c92
-  | 93 => c93
-  | 94 => c94
-  | 95 => c95
-  | 96 => c96
-  | 97 => c97
-  | 98 => c98
-  | 99 => c99
-  | _ => []
-
-lemma grp0 (r : ℕ) (hr : r < 10) :
-    checkWords (1 + (0 * 10 + r) * 100) (chunkAt (0 * 10 + r)) = true ∧
-    (chunkAt (0 * 10 + r)).length = 4 := by
-  rcases r with _ | r
-  · exact ⟨ok00, rfl⟩
-  rcases r with _ | r
-  · exact ⟨ok01, rfl⟩
-  rcases r with _ | r
-  · exact ⟨ok02, rfl⟩
-  rcases r with _ | r
-  · exact ⟨ok03, rfl⟩
-  rcases r with _ | r
-  · exact ⟨ok04, rfl⟩
-  rcases r with _ | r
-  · exact ⟨ok05, rfl⟩
-  rcases r with _ | r
-  · exact ⟨ok06, rfl⟩
-  rcases r with _ | r
-  · exact ⟨ok07, rfl⟩
-  rcases r with _ | r
-  · exact ⟨ok08, rfl⟩
-  rcases r with _ | r
-  · exact ⟨ok09, rfl⟩
-  · omega
-
-lemma grp1 (r : ℕ) (hr : r < 10) :
-    checkWords (1 + (1 * 10 + r) * 100) (chunkAt (1 * 10 + r)) = true ∧
-    (chunkAt (1 * 10 + r)).length = 4 := by
-  rcases r with _ | r
-  · exact ⟨ok10, rfl⟩
-  rcases r with _ | r
-  · exact ⟨ok11, rfl⟩
-  rcases r with _ | r
-  · exact ⟨ok12, rfl⟩
-  rcases r with _ | r
-  · exact ⟨ok13, rfl⟩
-  rcases r with _ | r
-  · exact ⟨ok14, rfl⟩
-  rcases r with _ | r
-  · exact ⟨ok15, rfl⟩
-  rcases r with _ | r
-  · exact ⟨ok16, rfl⟩
-  rcases r with _ | r
-  · exact ⟨ok17, rfl⟩
-  rcases r with _ | r
-  · exact ⟨ok18, rfl⟩
-  rcases r with _ | r
-  · exact ⟨ok19, rfl⟩
-  · omega
-
-lemma grp2 (r : ℕ) (hr : r < 10) :
-    checkWords (1 + (2 * 10 + r) * 100) (chunkAt (2 * 10 + r)) = true ∧
-    (chunkAt (2 * 10 + r)).length = 4 := by
-  rcases r with _ | r
-  · exact ⟨ok20, rfl⟩
-  rcases r with _ | r
-  · exact ⟨ok21, rfl⟩
-  rcases r with _ | r
-  · exact ⟨ok22, rfl⟩
-  rcases r with _ | r
-  · exact ⟨ok23, rfl⟩
-  rcases r with _ | r
-  · exact ⟨ok24, rfl⟩
-  rcases r with _ | r
-  · exact ⟨ok25, rfl⟩
-  rcases r with _ | r
-  · exact ⟨ok26, rfl⟩
-  rcases r with _ | r
-  · exact ⟨ok27, rfl⟩
-  rcases r with _ | r
-  · exact ⟨ok28, rfl⟩
-  rcases r with _ | r
-  · exact ⟨ok29, rfl⟩
-  · omega
-
-lemma grp3 (r : ℕ) (hr : r < 10) :
-    checkWords (1 + (3 * 10 + r) * 100) (chunkAt (3 * 10 + r)) = true ∧
-    (chunkAt (3 * 10 + r)).length = 4 := by
-  rcases r with _ | r
-  · exact ⟨ok30, rfl⟩
-  rcases r with _ | r
-  · exact ⟨ok31, rfl⟩
-  rcases r with _ | r
-  · exact ⟨ok32, rfl⟩
-  rcases r with _ | r
-  · exact ⟨ok33, rfl⟩
-  rcases r with _ | r
-  · exact ⟨ok34, rfl⟩
-  rcases r with _ | r
-  · exact ⟨ok35, rfl⟩
-  rcases r with _ | r
-  · exact ⟨ok36, rfl⟩
-  rcases r with _ | r
-  · exact ⟨ok37, rfl⟩
-  rcases r with _ | r
-  · exact ⟨ok38, rfl⟩
-  rcases r with _ | r
-  · exact ⟨ok39, rfl⟩
-  · omega
-
-lemma grp4 (r : ℕ) (hr : r < 10) :
-    checkWords (1 + (4 * 10 + r) * 100) (chunkAt (4 * 10 + r)) = true ∧
-    (chunkAt (4 * 10 + r)).length = 4 := by
-  rcases r with _ | r
-  · exact ⟨ok40, rfl⟩
-  rcases r with _ | r
-  · exact ⟨ok41, rfl⟩
-  rcases r with _ | r
-  · exact ⟨ok42, rfl⟩
-  rcases r with _ | r
-  · exact ⟨ok43, rfl⟩
-  rcases r with _ | r
-  · exact ⟨ok44, rfl⟩
-  rcases r with _ | r
-  · exact ⟨ok45, rfl⟩
-  rcases r with _ | r
-  · exact ⟨ok46, rfl⟩
-  rcases r with _ | r
-  · exact ⟨ok47, rfl⟩
-  rcases r with _ | r
-  · exact ⟨ok48, rfl⟩
-  rcases r with _ | r
-  · exact ⟨ok49, rfl⟩
-  · omega
-
-lemma grp5 (r : ℕ) (hr : r < 10) :
-    checkWords (1 + (5 * 10 + r) * 100) (chunkAt (5 * 10 + r)) = true ∧
-    (chunkAt (5 * 10 + r)).length = 4 := by
-  rcases r with _ | r
-  · exact ⟨ok50, rfl⟩
-  rcases r with _ | r
-  · exact ⟨ok51, rfl⟩
-  rcases r with _ | r
-  · exact ⟨ok52, rfl⟩
-  rcases r with _ | r
-  · exact ⟨ok53, rfl⟩
-  rcases r with _ | r
-  · exact ⟨ok54, rfl⟩
-  rcases r with _ | r
-  · exact ⟨ok55, rfl⟩
-  rcases r with _ | r
-  · exact ⟨ok56, rfl⟩
-  rcases r with _ | r
-  · exact ⟨ok57, rfl⟩
-  rcases r with _ | r
-  · exact ⟨ok58, rfl⟩
-  rcases r with _ | r
-  · exact ⟨ok59, rfl⟩
-  · omega
-
-lemma grp6 (r : ℕ) (hr : r < 10) :
-    checkWords (1 + (6 * 10 + r) * 100) (chunkAt (6 * 10 + r)) = true ∧
-    (chunkAt (6 * 10 + r)).length = 4 := by
-  rcases r with _ | r
-  · exact ⟨ok60, rfl⟩
-  rcases r with _ | r
-  · exact ⟨ok61, rfl⟩
-  rcases r with _ | r
-  · exact ⟨ok62, rfl⟩
-  rcases r with _ | r
-  · exact ⟨ok63, rfl⟩
-  rcases r with _ | r
-  · exact ⟨ok64, rfl⟩
-  rcases r with _ | r
-  · exact ⟨ok65, rfl⟩
-  rcases r with _ | r
-  · exact ⟨ok66, rfl⟩
-  rcases r with _ | r
-  · exact ⟨ok67, rfl⟩
-  rcases r with _ | r
-  · exact ⟨ok68, rfl⟩
-  rcases r with _ | r
-  · exact ⟨ok69, rfl⟩
-  · omega
-
-lemma grp7 (r : ℕ) (hr : r < 10) :
-    checkWords (1 + (7 * 10 + r) * 100) (chunkAt (7 * 10 + r)) = true ∧
-    (chunkAt (7 * 10 + r)).length = 4 := by
-  rcases r with _ | r
-  · exact ⟨ok70, rfl⟩
-  rcases r with _ | r
-  · exact ⟨ok71, rfl⟩
-  rcases r with _ | r
-  · exact ⟨ok72, rfl⟩
-  rcases r with _ | r
-  · exact ⟨ok73, rfl⟩
-  rcases r with _ | r
-  · exact ⟨ok74, rfl⟩
-  rcases r with _ | r
-  · exact ⟨ok75, rfl⟩
-  rcases r with _ | r
-  · exact ⟨ok76, rfl⟩
-  rcases r with _ | r
-  · exact ⟨ok77, rfl⟩
-  rcases r with _ | r
-  · exact ⟨ok78, rfl⟩
-  rcases r with _ | r
-  · exact ⟨ok79, rfl⟩
-  · omega
-
-lemma grp8 (r : ℕ) (hr : r < 10) :
-    checkWords (1 + (8 * 10 + r) * 100) (chunkAt (8 * 10 + r)) = true ∧
-    (chunkAt (8 * 10 + r)).length = 4 := by
-  rcases r with _ | r
-  · exact ⟨ok80, rfl⟩
-  rcases r with _ | r
-  · exact ⟨ok81, rfl⟩
-  rcases r with _ | r
-  · exact ⟨ok82, rfl⟩
-  rcases r with _ | r
-  · exact ⟨ok83, rfl⟩
-  rcases r with _ | r
-  · exact ⟨ok84, rfl⟩
-  rcases r with _ | r
-  · exact ⟨ok85, rfl⟩
-  rcases r with _ | r
-  · exact ⟨ok86, rfl⟩
-  rcases r with _ | r
-  · exact ⟨ok87, rfl⟩
-  rcases r with _ | r
-  · exact ⟨ok88, rfl⟩
-  rcases r with _ | r
-  · exact ⟨ok89, rfl⟩
-  · omega
-
-lemma grp9 (r : ℕ) (hr : r < 10) :
-    checkWords (1 + (9 * 10 + r) * 100) (chunkAt (9 * 10 + r)) = true ∧
-    (chunkAt (9 * 10 + r)).length = 4 := by
-  rcases r with _ | r
-  · exact ⟨ok90, rfl⟩
-  rcases r with _ | r
-  · exact ⟨ok91, rfl⟩
-  rcases r with _ | r
-  · exact ⟨ok92, rfl⟩
-  rcases r with _ | r
-  · exact ⟨ok93, rfl⟩
-  rcases r with _ | r
-  · exact ⟨ok94, rfl⟩
-  rcases r with _ | r
-  · exact ⟨ok95, rfl⟩
-  rcases r with _ | r
-  · exact ⟨ok96, rfl⟩
-  rcases r with _ | r
-  · exact ⟨ok97, rfl⟩
-  rcases r with _ | r
-  · exact ⟨ok98, rfl⟩
-  rcases r with _ | r
-  · exact ⟨ok99, rfl⟩
-  · omega
-
-lemma chunkAt_ok (k : ℕ) (hk : k < 100) :
-    checkWords (1 + k * 100) (chunkAt k) = true ∧ (chunkAt k).length = 4 := by
-  set q := k / 10
-  set r := k % 10
-  have hqr : k = q * 10 + r := by omega
-  have hr : r < 10 := by omega
-  have hq : q < 10 := by omega
-  rw [hqr]
-  rcases q with _ | q
-  · exact grp0 r hr
-  rcases q with _ | q
-  · exact grp1 r hr
-  rcases q with _ | q
-  · exact grp2 r hr
-  rcases q with _ | q
-  · exact grp3 r hr
-  rcases q with _ | q
-  · exact grp4 r hr
-  rcases q with _ | q
-  · exact grp5 r hr
-  rcases q with _ | q
-  · exact grp6 r hr
-  rcases q with _ | q
-  · exact grp7 r hr
-  rcases q with _ | q
-  · exact grp8 r hr
-  rcases q with _ | q
-  · exact grp9 r hr
-  · omega
-
-end OMA.P_oeis_a280472_R1_H1
+end OctagonalCoverage
 
 theorem OMA.solution : OMA.R_oeis_a280472_R1.H1 := by
-  intro n hn0 hnle
-  rw [OMA.S_oeis_a280472.a, Set.ncard_pos (OMA.P_oeis_a280472_R1_H1.solSet_finite n)]
-  set k := (n - 1) / 100
-  set j := (n - 1) % 100
-  have hk : k < 100 := by omega
-  have hj : j < 100 := by omega
-  have hchk := OMA.P_oeis_a280472_R1_H1.chunkAt_ok k hk
-  have hw := OMA.P_oeis_a280472_R1_H1.checkWords_sound hchk.1 j (by rw [hchk.2]; omega)
-  rw [show 1 + k * 100 + j = n by omega] at hw
-  obtain ⟨x, y, v, hp⟩ := hw
-  exact ⟨(x, y, v), hp⟩
+  intro n hn hN
+  obtain ⟨x,y,m,h⟩ := OctagonalCoverage.witness n hn hN
+  apply (Set.ncard_pos (OctagonalCoverage.finite_reps n)).mpr
+  exact ⟨⟨x,y,OMA.S_oeis_a280472.q m⟩,⟨m,rfl⟩,h⟩

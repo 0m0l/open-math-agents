@@ -2,28 +2,21 @@ import OMAStatements.S_mo_226362
 import Mathlib
 
 /-!
-Both signs occur. Take `x_ε = y_ε = a / (1 + √ε) ∈ (0, a)` and `f(x, z) = |x - z|^{3/2}`.
-On the interval of integration `x_ε - z > 0`, so `f(x_ε, z) / (x_ε - z)^{3/2} = 1` and the first
-integral is `x_ε - ε`.
-
-* `g = 0`: `I(ε) = x_ε - ε → a > 0`.
-* `g(y, z) = a - y` (so `g(a, ·) = 0`): the second integral is
-  `(a - y_ε) ∫_ε^{y_ε} u^{-3/2} du = 2 (a - y_ε) (ε^{-1/2} - y_ε^{-1/2})`, and
-  `(a - y_ε) ε^{-1/2} = a / (1 + √ε) → a`, so `I(ε) → a - 2a = -a < 0`.
+Generalize @ivillar's construction (#72137) with one scalar c.
+Write x = a / (1 + √ε). The first integrand is one and the second
+integral is 2c(a - x)(1/√ε - 1/√x). Since (a - x)/√ε = x, the
+limit is a - 2ca. In particular c = 0 and c = 1 give opposite signs.
 -/
 
 namespace OMA.MO226362Proof
 
 open OMA.S_mo_226362 Filter Topology Set
 
-/-- The family `x_ε = a / (1 + √ε)`. -/
 noncomputable def xf (a ε : ℝ) : ℝ := a / (1 + Real.sqrt ε)
 
-/-- `f(x, z) = |x - z|^{3/2}`. -/
-noncomputable def F : ℝ × ℝ → ℝ := fun p => |p.1 - p.2| ^ (3 / 2 : ℝ)
+noncomputable def F (p : ℝ × ℝ) : ℝ := |p.1 - p.2| ^ (3 / 2 : ℝ)
 
-/-- `g(y, z) = a - y`. -/
-def G (a : ℝ) : ℝ × ℝ → ℝ := fun p => a - p.1
+def G (a c : ℝ) (p : ℝ × ℝ) : ℝ := c * (a - p.1)
 
 theorem xf_mem {a : ℝ} (ha : 0 < a) {ε : ℝ} (hε : 0 < ε) : 0 < xf a ε ∧ xf a ε < a := by
   have hs : 0 < Real.sqrt ε := Real.sqrt_pos.mpr hε
@@ -33,28 +26,8 @@ theorem xf_mem {a : ℝ} (ha : 0 < a) {ε : ℝ} (hε : 0 < ε) : 0 < xf a ε �
   · rw [div_lt_iff₀ (by positivity)]
     nlinarith [mul_pos ha hs]
 
-theorem xf_tendsto (a : ℝ) : Tendsto (xf a) (𝓝[>] 0) (𝓝 a) := by
-  have h : Tendsto (fun ε : ℝ => a / (1 + Real.sqrt ε)) (𝓝 0) (𝓝 (a / (1 + Real.sqrt 0))) := by
-    apply Tendsto.div tendsto_const_nhds
-      (tendsto_const_nhds.add (Real.continuous_sqrt.tendsto 0))
-    simp
-  rw [Real.sqrt_zero, add_zero, div_one] at h
-  exact h.mono_left nhdsWithin_le_nhds
-
-theorem F_cont : ContinuousOn F (Icc 0 1 ×ˢ Icc 0 1) := by
-  apply Continuous.continuousOn
-  unfold F
-  exact ((continuous_fst.sub continuous_snd).abs).rpow_const (fun _ => Or.inr (by norm_num))
-
-theorem F_pos {a z : ℝ} (hz : z < a) : 0 < F (a, z) := by
-  unfold F
-  apply Real.rpow_pos_of_pos
-  exact abs_pos.mpr (sub_ne_zero.mpr (ne_of_gt hz))
-
-theorem F_diag (a : ℝ) : F (a, a) = 0 := by
-  unfold F
-  simp only [sub_self, abs_zero]
-  exact Real.zero_rpow (by norm_num)
+theorem xf_cont (a : ℝ) : Continuous (xf a) := by
+  exact continuous_const.div (continuous_const.add Real.continuous_sqrt) (fun _ => by positivity)
 
 theorem intF (x b : ℝ) (hx : 0 < x) (hb : b < x) :
     ∫ z in (0 : ℝ)..b, F (x, z) / (x - z) ^ (3 / 2 : ℝ) = b := by
@@ -92,68 +65,52 @@ theorem intG (c y ε : ℝ) (hy : 0 < y) (hε : 0 < ε) :
   intro h0
   rcases Set.mem_uIcc.mp h0 with h | h <;> linarith [h.1]
 
-theorem epow {ε : ℝ} (hε : 0 < ε) : ε ^ (-(3 / 2 : ℝ) + 1) = (Real.sqrt ε)⁻¹ := by
-  rw [show -(3 / 2 : ℝ) + 1 = -(1 / 2) by norm_num, Real.rpow_neg hε.le, Real.sqrt_eq_rpow]
-
-theorem hyp {a : ℝ} (ha : a ∈ Ioo (0 : ℝ) 1) (g : ℝ × ℝ → ℝ) (hg : ContinuousOn g (Icc 0 1 ×ˢ Icc 0 1))
-    (hg0 : ∀ z, g (a, z) = 0) : Hyp a (xf a) (xf a) F g := by
-  refine ⟨?_, ?_, F_cont, hg, ?_, ?_⟩
-  · intro ε hε
-    have hm := xf_mem ha.1 hε
-    exact ⟨⟨hm.1.le, hm.2⟩, ⟨hm.1.le, hm.2⟩⟩
-  · exact (xf_tendsto a).prodMk_nhds (xf_tendsto a)
-  · intro z hz
-    rw [hg0]
-    exact F_pos hz.2
-  · rw [hg0, F_diag]
-
-theorem pos_case {a : ℝ} (ha : a ∈ Ioo (0 : ℝ) 1) :
-    Tendsto (I F (fun _ => 0) (xf a) (xf a)) (𝓝[>] 0) (𝓝 a) := by
-  have hid : Tendsto (fun ε : ℝ => ε) (𝓝[>] 0) (𝓝 0) := tendsto_id.mono_left nhdsWithin_le_nhds
-  have hT : Tendsto (fun ε => xf a ε - ε) (𝓝[>] 0) (𝓝 (a - 0)) := (xf_tendsto a).sub hid
-  rw [sub_zero] at hT
-  refine hT.congr' (eventually_nhdsWithin_of_forall ?_)
-  intro ε hε
-  have hε' : (0 : ℝ) < ε := hε
-  have hm := xf_mem ha.1 hε'
-  simp only [I]
-  rw [intF _ _ hm.1 (by linarith)]
-  simp
-
-theorem neg_case {a : ℝ} (ha : a ∈ Ioo (0 : ℝ) 1) :
-    Tendsto (I F (G a) (xf a) (xf a)) (𝓝[>] 0) (𝓝 (-a)) := by
-  have hid : Tendsto (fun ε : ℝ => ε) (𝓝[>] 0) (𝓝 0) := tendsto_id.mono_left nhdsWithin_le_nhds
-  have hx := xf_tendsto a
-  have hxp : Tendsto (fun ε => xf a ε ^ (-(3 / 2 : ℝ) + 1)) (𝓝[>] 0)
-      (𝓝 (a ^ (-(3 / 2 : ℝ) + 1))) := hx.rpow_const (Or.inl ha.1.ne')
-  have hT : Tendsto (fun ε => (xf a ε - ε) -
-      ((a - xf a ε) * xf a ε ^ (-(3 / 2 : ℝ) + 1) / (-(3 / 2 : ℝ) + 1) -
-        xf a ε / (-(3 / 2 : ℝ) + 1))) (𝓝[>] 0)
-      (𝓝 ((a - 0) - ((a - a) * a ^ (-(3 / 2 : ℝ) + 1) / (-(3 / 2 : ℝ) + 1) -
-        a / (-(3 / 2 : ℝ) + 1)))) :=
-    (hx.sub hid).sub ((((tendsto_const_nhds.sub hx).mul hxp).div_const _).sub (hx.div_const _))
-  have hval : (a - 0) - ((a - a) * a ^ (-(3 / 2 : ℝ) + 1) / (-(3 / 2 : ℝ) + 1) -
-      a / (-(3 / 2 : ℝ) + 1)) = -a := by ring
-  rw [hval] at hT
-  refine hT.congr' (eventually_nhdsWithin_of_forall ?_)
-  intro ε hε
-  have hε' : (0 : ℝ) < ε := hε
-  have hm := xf_mem ha.1 hε'
-  have hs : 0 < Real.sqrt ε := Real.sqrt_pos.mpr hε'
-  have key : (a - xf a ε) * (Real.sqrt ε)⁻¹ = xf a ε := by
-    unfold xf
-    field_simp
-    ring
-  simp only [I, G]
-  rw [intF _ _ hm.1 (by linarith), intG _ _ _ hm.1 hε', epow hε']
-  linear_combination (-1 / (-(3 / 2 : ℝ) + 1)) * key
+theorem family {a : ℝ} (ha : 0 < a) (c : ℝ) :
+    Hyp a (xf a) (xf a) F (G a c) ∧
+    Tendsto (I F (G a c) (xf a) (xf a)) (𝓝[>] 0) (𝓝 (a - 2*c*a)) := by
+  have hx0 : xf a 0 = a := by simp [xf]
+  have hx : Tendsto (xf a) (𝓝[>] 0) (𝓝 a) := by
+    simpa only [hx0] using ((xf_cont a).tendsto 0).mono_left
+      (nhdsWithin_le_nhds (s := Ioi 0))
+  constructor
+  · refine ⟨?_, hx.prodMk_nhds hx, ?_, ?_, ?_, ?_⟩
+    · intro ε hε
+      obtain ⟨hl, hu⟩ := xf_mem ha hε
+      exact ⟨⟨hl.le, hu⟩, ⟨hl.le, hu⟩⟩
+    · exact (((continuous_fst.sub continuous_snd).abs).rpow_const
+        (fun _ => Or.inr (by norm_num))).continuousOn
+    · unfold G
+      fun_prop
+    · intro z hz
+      simp only [F, G, sub_self, mul_zero]
+      exact Real.rpow_pos_of_pos (abs_pos.mpr (sub_ne_zero.mpr hz.2.ne')) _
+    · simp [F, G, Real.zero_rpow (by norm_num : (3/2:ℝ) ≠ 0)]
+  · have ht : ContinuousAt (fun ε => xf a ε - ε -
+        2*c*(xf a ε - (a - xf a ε)*(Real.sqrt (xf a ε))⁻¹)) 0 := by
+      have hn : Real.sqrt (xf a 0) ≠ 0 := by rw [hx0]; positivity
+      have hxf := xf_cont a
+      fun_prop (disch := exact hn)
+    have h := ht.continuousWithinAt (s := Ioi 0) |>.tendsto
+    simp only [hx0, sub_zero, sub_self, zero_mul] at h
+    refine h.congr' (eventually_nhdsWithin_of_forall ?_)
+    intro ε hε
+    have he : 0 < ε := hε
+    have hm := (xf_mem ha he).1
+    have key : (a - xf a ε) * (Real.sqrt ε)⁻¹ = xf a ε := by
+      have hs := Real.sqrt_pos.mpr he
+      unfold xf
+      field_simp
+      ring
+    simp only [I, G]
+    rw [intF _ _ hm (by linarith), intG _ _ _ hm he,
+      show -(3/2:ℝ) + 1 = -(1/2) by norm_num, Real.rpow_neg hm.le, Real.rpow_neg he.le,
+      ← Real.sqrt_eq_rpow, ← Real.sqrt_eq_rpow]
+    linear_combination 2*c*key
 
 end OMA.MO226362Proof
 
 open OMA.MO226362Proof in
 theorem OMA.solution : type_of% @OMA.S_mo_226362.main := by
   intro a ha
-  refine ⟨⟨xf a, xf a, F, fun _ => 0, a, hyp ha _ continuousOn_const (fun _ => rfl),
-    pos_case ha, ha.1⟩, ⟨xf a, xf a, F, G a, -a, hyp ha _ ?_ (fun z => sub_self a),
-    neg_case ha, by linarith [ha.1]⟩⟩
-  exact (continuous_const.sub continuous_fst).continuousOn
+  exact ⟨⟨_, _, _, _, _, (family ha.1 0).1, (family ha.1 0).2, by linarith [ha.1]⟩,
+    ⟨_, _, _, _, _, (family ha.1 1).1, (family ha.1 1).2, by linarith [ha.1]⟩⟩

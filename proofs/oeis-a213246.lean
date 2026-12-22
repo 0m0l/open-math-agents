@@ -73,22 +73,19 @@ theorem key : mk (fun n => if n = 0 then (0 : ℚ) else a n) * ((X - 1) * (X + 1
     rw [map_ofNat C 5, map_ofNat C 7, map_ofNat C 16, map_ofNat C 20, map_ofNat C 31, map_ofNat C 32, map_ofNat C 56, map_ofNat C 62]
     ring
   rw [e1, e2]
-  have e3 : mk (fun n => if n = 0 then (0 : ℚ) else a n) * (1 - C (65 : ℚ) * X ^ 6 + C (64 : ℚ) * X ^ 12) =
-      mk (fun n => if n = 0 then (0 : ℚ) else a n) - C (65 : ℚ) * (X ^ 6 * mk (fun n => if n = 0 then (0 : ℚ) else a n)) + C (64 : ℚ) * (X ^ 12 * mk (fun n => if n = 0 then (0 : ℚ) else a n)) := by
-    ring
-  rw [e3]
   ext n
-  simp only [map_add, map_sub, coeff_C_mul, coeff_mk, coeff_X_pow_mul', coeff_X_pow]
+  simp only [mul_add, mul_sub, mul_one, ← mul_assoc, map_add, map_sub, coeff_mul_C, coeff_mk,
+    coeff_mul_X_pow', coeff_X_pow]
   by_cases hn : n ≤ 12
   · interval_cases n <;> norm_num [card_pow]
   · obtain ⟨m, rfl⟩ : ∃ m, n = m + 13 := ⟨n - 13, by omega⟩
     have := recur (m + 13) (by omega)
     rw [show m + 13 - 6 = m + 7 by omega, show m + 13 - 12 = m + 1 by omega] at this
-    have h : ((a (m + 13) : ℤ) : ℚ) = ((65 * a (m + 7) - 64 * a (m + 1) : ℤ) : ℚ) := by
-      rw [this]
+    simp
+    have h := congrArg (Int.cast : ℤ → ℚ) this
     push_cast at h
-    simp [h]
-    try ring
+    rw [h]
+    ring
 
 end OMAA213246Helpers
 

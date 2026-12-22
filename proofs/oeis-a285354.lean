@@ -8,11 +8,8 @@ private theorem zeroPositions :
   let P (i : ℕ) := 1 ≤ i ∧ A285345 i = 0
   have h (j k : ℕ) (hj : P j) (hc : Nat.count P j = k) : Nat.nth P k = j :=
     hc ▸ Nat.nth_count hj
-  have h3 := h 3 0 ⟨by decide, rfl⟩ (by rw [Nat.count_eq_card_filter_range]; decide +kernel)
-  have h4 := h 4 1 ⟨by decide, rfl⟩ (by rw [Nat.count_eq_card_filter_range]; decide +kernel)
-  have h7 := h 7 2 ⟨by decide, rfl⟩ (by rw [Nat.count_eq_card_filter_range]; decide +kernel)
-  have h8 := h 8 3 ⟨by decide, rfl⟩ (by rw [Nat.count_eq_card_filter_range]; decide +kernel)
-  exact ⟨h3, h3, h4, h7, h8⟩
+  refine ⟨h 3 0 ⟨by decide, rfl⟩ ?_, h 3 0 ⟨by decide, rfl⟩ ?_, h 4 1 ⟨by decide, rfl⟩ ?_,
+    h 7 2 ⟨by decide, rfl⟩ ?_, h 8 3 ⟨by decide, rfl⟩ ?_⟩ <;> decide +kernel
 
 theorem OMA.disproof : ¬ (type_of% @OMA.S_oeis_a285354.main) := by
   intro h
@@ -32,7 +29,6 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_oeis_a285354.main) := by
     rw [hf, Finset.card_singleton]
   have hv := Nat.nth_count hp
   rw [hc] at hv
-  have ha : a 2 = 4 := hv
   have H := h 2 (by decide)
-  rw [ha] at H
+  rw [show a 2 = 4 from hv] at H
   norm_num [Set.mem_insert_iff, Set.mem_singleton_iff] at H

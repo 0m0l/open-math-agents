@@ -1,25 +1,25 @@
 import OMAReductions.R_Erdos579_erdos_579_R2
 import Mathlib
 
-open Filter SimpleGraph
-open scoped Classical
-
+open scoped Classical in
 theorem OMA.solution : OMA.R_Erdos579_erdos_579_R2.H1 := by
-  intro h2 δ hδ
-  obtain ⟨m, hm⟩ := exists_nat_one_div_lt hδ
-  obtain ⟨k, hk, h⟩ := h2 (m + 1) (Nat.succ_pos m)
-  have hk' : (0 : ℝ) < (k : ℝ) := by exact_mod_cast hk
+  intro h δ hδ
+  have hm : 0 < ⌈1 / δ⌉₊ := Nat.ceil_pos.2 (by positivity)
+  obtain ⟨k, hk, hev⟩ := h _ hm
   refine ⟨1 / (k : ℝ), by positivity, ?_⟩
-  filter_upwards [h] with n hn G hG hE
-  have hm1 : (0 : ℝ) < (m : ℝ) + 1 := by positivity
-  have h1 : (n : ℝ) ^ 2 ≤ ((m : ℝ) + 1) * (G.edgeFinset.card : ℝ) := by
-    have h0 : (n : ℝ) ^ 2 / ((m : ℝ) + 1) ≤ (G.edgeFinset.card : ℝ) := by
-      calc (n : ℝ) ^ 2 / ((m : ℝ) + 1) = 1 / ((m : ℝ) + 1) * (n : ℝ) ^ 2 := by ring
-        _ ≤ δ * (n : ℝ) ^ 2 := mul_le_mul_of_nonneg_right hm.le (sq_nonneg _)
-        _ ≤ _ := hE
-    rw [div_le_iff₀ hm1] at h0
-    linarith
-  have hn2 : n ^ 2 ≤ (m + 1) * G.edgeFinset.card := by exact_mod_cast h1
-  have h3 : (n : ℝ) ≤ (k : ℝ) * (G.indepNum : ℝ) := by exact_mod_cast hn G hG hn2
-  rw [div_mul_eq_mul_div, one_mul, div_le_iff₀ hk']
+  filter_upwards [hev] with n hn G hG hE
+  have hkR : (0 : ℝ) < k := by exact_mod_cast hk
+  have h1 : 1 / δ ≤ (⌈1 / δ⌉₊ : ℝ) := Nat.le_ceil _
+  have h2 : (n : ℝ) ^ 2 ≤ (⌈1 / δ⌉₊ : ℝ) * G.edgeFinset.card := by
+    have : (1:ℝ) ≤ (⌈1 / δ⌉₊ : ℝ) * δ := by
+      calc (1:ℝ) = (1 / δ) * δ := by field_simp
+        _ ≤ _ := by gcongr
+    calc (n : ℝ) ^ 2 = 1 * (n:ℝ)^2 := by ring
+      _ ≤ ((⌈1 / δ⌉₊ : ℝ) * δ) * (n:ℝ)^2 := by gcongr
+      _ = (⌈1 / δ⌉₊ : ℝ) * (δ * (n:ℝ)^2) := by ring
+      _ ≤ _ := by gcongr
+  have h3 : n ^ 2 ≤ ⌈1 / δ⌉₊ * G.edgeFinset.card := by exact_mod_cast h2
+  have h4 := hn G hG h3
+  have h5 : (n : ℝ) ≤ k * G.indepNum := by exact_mod_cast h4
+  rw [div_mul_eq_mul_div, one_mul, div_le_iff₀ hkR]
   linarith

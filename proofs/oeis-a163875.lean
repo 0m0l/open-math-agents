@@ -1,4 +1,6 @@
 import OMAStatements.S_oeis_a163875
+
+-- Adapted from the merged proof at upstream commit 4271396052279e720cd947a4f80c161c6a255cda (proofs/oeis-a163875.lean).
 open OMA.S_oeis_a163875
 
 namespace A163875Proof
@@ -34,8 +36,6 @@ lemma g_add (n : ℕ) : g (n + 1) + g (g n) = n + 1 := by
   have h' := g_le (g n)
   omega
 
-lemma a_le (n : ℕ) : a n ≤ n := (aAux n).2
-
 lemma a_small (n : ℕ) (h : n ≤ 3) : a n = 0 := by
   unfold a aAux
   rw [Nat.strongRecOn_eq]
@@ -69,8 +69,6 @@ lemma g_mono : Monotone g := monotone_nat_of_le_succ fun n => (g_steps n).1
 
 def d (n : ℕ) : ℕ := g n - g (n - 1)
 
-lemma d_zero : d 0 = 0 := by simp [d]
-
 lemma d_add (n : ℕ) : g n + d (n + 1) = g (n + 1) := by
   have h := (g_steps n).1
   simp only [d, Nat.add_sub_cancel]
@@ -78,7 +76,7 @@ lemma d_add (n : ℕ) : g n + d (n + 1) = g (n + 1) := by
 
 lemma d_le (n : ℕ) : d n ≤ 1 := by
   cases n with
-  | zero => simp [d_zero]
+  | zero => simp [d]
   | succ n =>
     have h := (g_steps n).2
     have h' := d_add n
@@ -109,7 +107,7 @@ lemma a_block (k r : ℕ) (hr : r < 4) :
   induction k using Nat.strong_induction_on generalizing r with
   | h k ih =>
     cases k with
-    | zero => simpa [g_zero, d_zero] using a_small r (by omega)
+    | zero => simpa [g_zero, d] using a_small r (by omega)
     | succ k =>
       have h₁ := ih k (by omega) r hr
       have h₂ := d_le k
@@ -125,13 +123,7 @@ lemma a_block (k r : ℕ) (hr : r < 4) :
         rw [h₆]
         omega
       · have hb := d_le (g k)
-        rcases (show d (g k) = 0 ∨ d (g k) = 1 by omega) with hg | hg
-        · simp [hd, hg] at h₆ ⊢
-          rw [h₆]
-          omega
-        · simp [hd, hg] at h₆ ⊢
-          rw [h₆]
-          omega
+        rcases (show d (g k) = 0 ∨ d (g k) = 1 by omega) with hg | hg <;> simp [hd, hg] at h₆ ⊢ <;> rw [h₆] <;> omega
 
 lemma g_level (q : ℕ) (hq : 0 < q) :
     ∃ k, g k = q ∧ d k = 1 ∧
@@ -144,30 +136,23 @@ lemma g_level (q : ℕ) (hq : 0 < q) :
     omega
   let k := Nat.find hex
   have hk : q ≤ g k := Nat.find_spec hex
-  have hm : ∀ j < k, g j < q := by
-    intro j hj
-    exact Nat.lt_of_not_ge (Nat.find_min hex hj)
+  have hm : ∀ j < k, g j < q := fun j hj => lt_of_not_ge (Nat.find_min hex hj)
   have hkpos : 0 < k := by
     by_contra! h
-    have he : k = 0 := by omega
-    rw [he, g_zero] at hk
+    simp [Nat.eq_zero_of_le_zero h, g_zero] at hk
     omega
+  have prev := hm (k - 1) (by omega)
   have hkq : g k = q := by
-    have h₁ := hm (k - 1) (by omega)
     have h₂ := (g_steps (k - 1)).2
     rw [show k - 1 + 1 = k by omega] at h₂
     omega
   have hdk : d k = 1 := by
-    have h₁ := hm (k - 1) (by omega)
     have h₂ := d_le k
     unfold d at *
     omega
   refine ⟨k, hkq, hdk, ?_⟩
   intro j hj
-  have hkj : k ≤ j := by
-    by_contra! h
-    have := hm j h
-    omega
+  have hkj : k ≤ j := le_of_not_gt fun h => (hm j h).ne hj
   have hupper : j < k + 2 := by
     by_contra! h
     have h₁ := g_mono h
@@ -189,9 +174,8 @@ lemma a_fiber (v k : ℕ) (hk : g k = v / 4) (hd : d k = 1)
     (hl : ∀ j, g j = v / 4 → j = k ∨ (j = k + 1 ∧ d (k + 1) = 0)) (n : ℕ) :
     a n = v ↔ n = 4 * k + v % 4 ∨
       (d (k + 1) = 0 ∧ v % 4 = 0 ∧ 4 * (k + 1) ≤ n ∧ n < 4 * (k + 1) + 4) := by
-  have hn : 4 * (n / 4) + n % 4 = n := by omega
-  have hb := a_block (n / 4) (n % 4) (by omega)
-  rw [hn] at hb
+  have hb := a_block (n / 4) (n % 4) (Nat.mod_lt _ (by decide))
+  rw [Nat.div_add_mod] at hb
   constructor
   · intro hv
     have hr := Nat.mul_le_mul_left (n % 4) (d_le (n / 4))
@@ -226,19 +210,12 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a163875.main := by
     have hEq : {n : ℕ | a n = v} = ↑(insert (4 * k + v % 4) I) := by
       ext n
       simp [I, a_fiber v k hk hd hl n, hp.1, hp.2]
-    have hnot : 4 * k + v % 4 ∉ I := by
-      simp only [I, Finset.mem_Ico]
-      omega
-    rw [hEq, Set.ncard_coe_finset, Finset.card_insert_of_notMem hnot]
+    rw [hEq, Set.ncard_coe_finset, Finset.card_insert_of_notMem (by simp [I]; omega)]
     simp [I, Nat.card_Ico]
   · left
     have hEq : {n : ℕ | a n = v} = ({4 * k + v % 4} : Set ℕ) := by
       ext n
       change a n = v ↔ n = 4 * k + v % 4
       rw [a_fiber v k hk hd hl n]
-      constructor
-      · rintro (h | ⟨h₁, h₂, _, _⟩)
-        · exact h
-        · exact (hp ⟨h₁, h₂⟩).elim
-      · exact Or.inl
+      tauto
     rw [hEq, Set.ncard_singleton]

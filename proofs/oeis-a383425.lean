@@ -530,10 +530,6 @@ theorem A383422_eq_BL (W : Wd) (k : ℕ) : A383422 k = W.bl k := by
 
 -- Part 3: Express both A003849 and A383422 in terms of x k
 
-theorem A383422_eq_zero_iff (W : Wd) (k : ℕ) : A383422 k = 0 ↔ W.x k < W.s / 5 := by
-  rw [A383422_eq_BL W, W.hbl]
-  split_ifs with h <;> simp [h]
-
 theorem B_zero_iff (W : Wd) (k : ℕ) :
     B W k = 0 ↔ 1 - (W.s - 1) / 2 < ((k : ℝ) + 1) * ((W.s - 1) / 2) - (W.g (k + 1) : ℝ) := by
   have a2 := g_lt W (k + 1)
@@ -579,12 +575,6 @@ theorem frac_of_region (W : Wd) (k j : ℕ)
 theorem x_lt_one (W : Wd) (k : ℕ) : W.x k < 1 := by
   rw [W.hx]
   exact Int.fract_lt_one _
-
-theorem A383422_zero_or_one (W : Wd) (k : ℕ) : A383422 k = 0 ∨ A383422 k = 1 := by
-  rw [A383422_eq_BL W, W.hbl]; split_ifs <;> simp
-
-theorem A003849_zero_or_one (W : Wd) (k : ℕ) : A003849 k = 0 ∨ A003849 k = 1 := by
-  rw [A003849_eq_B W]; unfold B; split_ifs <;> simp
 
 theorem A383422_eq_one_iff (W : Wd) (k : ℕ) : A383422 k = 1 ↔ W.s / 5 < W.x k := by
   rw [A383422_eq_BL W, W.hbl]
@@ -654,62 +644,6 @@ theorem A003849_eq_zero_iff (W : Wd) (k : ℕ) :
           · intro hA
             exact Or.inr (Or.inr (Or.inr (Or.inr ⟨by linarith, by linarith⟩)))
           · rintro (⟨hA, hB⟩ | ⟨hA, hB⟩ | ⟨hA, hB⟩ | ⟨hA, hB⟩ | ⟨hA, hB⟩) <;> linarith
-
-theorem A003849_eq_one_iff (W : Wd) (k : ℕ) :
-    A003849 k = 1 ↔
-      ((((-1 : ℝ) + (1 : ℝ) * W.s) / 10 < W.x k ∧ W.x k < ((2 : ℝ) + (0 : ℝ) * W.s) / 10) ∨
-       (((1 : ℝ) + (1 : ℝ) * W.s) / 10 < W.x k ∧ W.x k < ((4 : ℝ) + (0 : ℝ) * W.s) / 10) ∨
-       (((3 : ℝ) + (1 : ℝ) * W.s) / 10 < W.x k ∧ W.x k < ((6 : ℝ) + (0 : ℝ) * W.s) / 10) ∨
-       (((5 : ℝ) + (1 : ℝ) * W.s) / 10 < W.x k ∧ W.x k < ((8 : ℝ) + (0 : ℝ) * W.s) / 10) ∨
-       (((7 : ℝ) + (1 : ℝ) * W.s) / 10 < W.x k ∧ W.x k < ((10 : ℝ) + (0 : ℝ) * W.s) / 10)) := by
-  have h01 : A003849 k = 1 ↔ ¬ (A003849 k = 0) := by
-    rcases A003849_zero_or_one W k with h | h <;> simp [h]
-  rw [h01, A003849_eq_zero_iff W]
-  have h0 := x_pos W k
-  have h1 := x_lt_one W k
-  have hsl := s_lo W
-  have hsh := s_hi W
-  have hne_f0 := x_ne W k (-1) 1
-  push_cast at hne_f0
-  have hne_f1 := x_ne W k 1 1
-  push_cast at hne_f1
-  have hne_f2 := x_ne W k 3 1
-  push_cast at hne_f2
-  have hne_f3 := x_ne W k 5 1
-  push_cast at hne_f3
-  have hne_f4 := x_ne W k 7 1
-  push_cast at hne_f4
-  have hne1 : W.x k ≠ (2 : ℝ) / 10 := by
-    have h := x_ne W k 2 0; push_cast at h; intro e; exact h (by linarith)
-  have hne2 : W.x k ≠ (4 : ℝ) / 10 := by
-    have h := x_ne W k 4 0; push_cast at h; intro e; exact h (by linarith)
-  have hne3 : W.x k ≠ (6 : ℝ) / 10 := by
-    have h := x_ne W k 6 0; push_cast at h; intro e; exact h (by linarith)
-  have hne4 : W.x k ≠ (8 : ℝ) / 10 := by
-    have h := x_ne W k 8 0; push_cast at h; intro e; exact h (by linarith)
-  constructor
-  · intro hnot
-    rcases lt_or_gt_of_ne hne1 with c1 | c1
-    · rcases lt_or_gt_of_ne hne_f0 with d0 | d0
-      · exfalso; exact hnot (Or.inl ⟨by linarith, by linarith⟩)
-      · exact Or.inl ⟨by linarith, by linarith⟩
-    · rcases lt_or_gt_of_ne hne2 with c2 | c2
-      · rcases lt_or_gt_of_ne hne_f1 with d1 | d1
-        · exfalso; exact hnot (Or.inr (Or.inl ⟨by linarith, by linarith⟩))
-        · exact Or.inr (Or.inl ⟨by linarith, by linarith⟩)
-      · rcases lt_or_gt_of_ne hne3 with c3 | c3
-        · rcases lt_or_gt_of_ne hne_f2 with d2 | d2
-          · exfalso; exact hnot (Or.inr (Or.inr (Or.inl ⟨by linarith, by linarith⟩)))
-          · exact Or.inr (Or.inr (Or.inl ⟨by linarith, by linarith⟩))
-        · rcases lt_or_gt_of_ne hne4 with c4 | c4
-          · rcases lt_or_gt_of_ne hne_f3 with d3 | d3
-            · exfalso; exact hnot (Or.inr (Or.inr (Or.inr (Or.inl ⟨by linarith, by linarith⟩))))
-            · exact Or.inr (Or.inr (Or.inr (Or.inl ⟨by linarith, by linarith⟩)))
-          · rcases lt_or_gt_of_ne hne_f4 with d4 | d4
-            · exfalso; exact hnot (Or.inr (Or.inr (Or.inr (Or.inr ⟨by linarith, by linarith⟩))))
-            · exact Or.inr (Or.inr (Or.inr (Or.inr ⟨by linarith, by linarith⟩)))
-  · intro h1s h0s
-    rcases h1s with ⟨a1, b1⟩ | ⟨a1, b1⟩ | ⟨a1, b1⟩ | ⟨a1, b1⟩ | ⟨a1, b1⟩ <;> rcases h0s with ⟨a0, b0⟩ | ⟨a0, b0⟩ | ⟨a0, b0⟩ | ⟨a0, b0⟩ | ⟨a0, b0⟩ <;> linarith
 
 -- Part 4: Target predicate, return-time partition, and gap equality for A383425
 

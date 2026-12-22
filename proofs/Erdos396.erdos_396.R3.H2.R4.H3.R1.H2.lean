@@ -13,12 +13,10 @@ the lowest `v` base-`p` digits of `p ^ v * m` are zero and the others are the di
 lemma carry_unshift {p v m j : ℕ} (hp : p.Prime)
     (hc : p ^ j ≤ 2 * ((p ^ v * m) % p ^ j)) :
     v < j ∧ (1 ≤ j - v ∧ j - v < 2 * m + 1) ∧ p ^ (j - v) ≤ 2 * (m % p ^ (j - v)) := by
-  have hppos : 0 < p ^ v := pow_pos hp.pos v
   have hjv : v < j := by
     by_contra hcon
     rw [not_lt] at hcon
-    have hd : p ^ j ∣ p ^ v * m := (pow_dvd_pow p hcon).trans (dvd_mul_right _ _)
-    rw [Nat.mod_eq_zero_of_dvd hd] at hc
+    rw [Nat.mod_eq_zero_of_dvd ((pow_dvd_pow p hcon).trans (dvd_mul_right _ _))] at hc
     have : 0 < p ^ j := pow_pos hp.pos j
     omega
   have hpj : p ^ j = p ^ v * p ^ (j - v) := by
@@ -27,10 +25,9 @@ lemma carry_unshift {p v m j : ℕ} (hp : p.Prime)
     omega
   have hc' : p ^ (j - v) ≤ 2 * (m % p ^ (j - v)) := by
     rw [hpj, Nat.mul_mod_mul_left] at hc
-    have h3 : p ^ v * p ^ (j - v) ≤ p ^ v * (2 * (m % p ^ (j - v))) := by
-      calc p ^ v * p ^ (j - v) ≤ 2 * (p ^ v * (m % p ^ (j - v))) := hc
-        _ = p ^ v * (2 * (m % p ^ (j - v))) := by ring
-    exact Nat.le_of_mul_le_mul_left h3 hppos
+    exact Nat.le_of_mul_le_mul_left (by
+        calc p ^ v * p ^ (j - v) ≤ 2 * (p ^ v * (m % p ^ (j - v))) := hc
+        _ = p ^ v * (2 * (m % p ^ (j - v))) := by ring) (pow_pos hp.pos v)
   have h1 : j - v < p ^ (j - v) := Nat.lt_pow_self hp.one_lt
   have h2 : m % p ^ (j - v) ≤ m := Nat.mod_le _ _
   exact ⟨hjv, ⟨by omega, by omega⟩, hc'⟩

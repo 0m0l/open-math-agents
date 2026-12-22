@@ -1,11 +1,9 @@
 import FormalConjectures.WrittenOnTheWallII.Test
 
--- Credit: @jacklarmer (incumbent proof).
+-- Credit: @jacklarmer (incumbent proof). Shortened by @NicolasDequiedt with Claude Code.
 
 open SimpleGraph Matrix Polynomial WrittenOnTheWallII.Test
 
-set_option maxHeartbeats 1000000 in
-set_option maxRecDepth 4000 in
 theorem OMA.solution : type_of% @WrittenOnTheWallII.Test.petersen_cvetkovic := by
   let A := PetersenGraph.adjMatrix ℚ
   let B : Matrix PetersenVertex (Fin 5) ℚ := of fun v i => if i ∈ v.1 then 1 else 0
@@ -19,15 +17,11 @@ theorem OMA.solution : type_of% @WrittenOnTheWallII.Test.petersen_cvetkovic := b
       charpoly_sub_scalar, charpoly_vecMulVec, card_petersenVertex]
     norm_num [dotProduct, Fin.sum_univ_succ, smul_eq_C_mul, C_ofNat]
     ring
-  have hm : PetersenGraph.adjMatrix ℝ = A.map (Rat.castHom ℝ) := by
-    ext i j
-    simp [A, adjMatrix_apply, apply_ite]
   have hr : (PetersenGraph.adjMatrix ℝ).charpoly =
-      ((3 ::ₘ 1 ::ₘ 1 ::ₘ 1 ::ₘ 1 ::ₘ 1 ::ₘ -2 ::ₘ -2 ::ₘ -2 ::ₘ -2 ::ₘ 0 : Multiset ℝ).map fun a => X-C a).prod := by
-    rw [hm, charpoly_map, hp]
+      (({3,1,1,1,1,1,-2,-2,-2,-2} : Multiset ℝ).map fun a => X-C a).prod := by
+    rw [show PetersenGraph.adjMatrix ℝ = A.map (Rat.castHom ℝ) by
+      ext; simp [A, adjMatrix_apply, apply_ite], charpoly_map, hp]
     simp [C_ofNat]
     ring
-  unfold cvetkovic
-  rw [hr, roots_multiset_prod_X_sub_C]
-  simp only [Multiset.countP_cons, Multiset.countP_zero]
-  norm_num
+  rw [cvetkovic, hr, roots_multiset_prod_X_sub_C]
+  norm_num [← Multiset.cons_zero]

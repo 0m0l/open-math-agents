@@ -1516,37 +1516,6 @@ lemma sub_mem_offDiff {S : Finset E3} {a b : E3} (ha : a ∈ S) (hb : b ∈ S) (
     a - b ∈ offDiff S :=
   mem_image.2 ⟨(a, b), mem_filter.2 ⟨mem_product.2 ⟨ha, hb⟩, hab⟩, rfl⟩
 
-lemma convexPos_mono {X F : Finset E3} (hX : ConvexPos X) (hF : F ⊆ X) : ConvexPos F := by
-  intro x hx
-  obtain ⟨u, hu⟩ := hX x (hF hx)
-  exact ⟨u, fun y hy hyx => hu y (hF hy) hyx⟩
-
-/-- A planar set has at least three points. -/
-lemma three_le_card_of_planar {Y : Finset E3} {n : E3} (hY : Planar Y n) : 3 ≤ Y.card := by
-  obtain ⟨a, ha, b, hb, c, hc, hdet⟩ := hY.wide
-  have hab : a ≠ b := by
-    rintro rfl
-    apply hdet
-    simp only [det3, sub_self, PiLp.zero_apply]
-    ring
-  have hac : a ≠ c := by
-    rintro rfl
-    apply hdet
-    simp only [det3, sub_self, PiLp.zero_apply]
-    ring
-  have hbc : b ≠ c := by
-    rintro rfl
-    apply hdet
-    simp only [det3]
-    ring
-  have hsub : ({a, b, c} : Finset E3) ⊆ Y := by
-    intro x hx
-    simp only [mem_insert, mem_singleton] at hx
-    rcases hx with rfl | rfl | rfl <;> assumption
-  have h := card_le_card hsub
-  rw [card_insert_of_notMem (by simp [hab, hac]), card_pair hbc] at h
-  exact h
-
 /-! ## Part 4. The sweep -/
 
 /-- A sweep direction: `c` separates the points of `X` and the points of every vertex figure. -/
@@ -1795,10 +1764,6 @@ def IsSupportedFace (P F : Set E3) : Prop :=
 def IsFacet (P F : Set E3) : Prop :=
   IsSupportedFace P F ∧ Module.finrank ℝ (vectorSpan ℝ F) = 2
 
-/-- An edge of `P`: a face cut out by a supporting plane whose affine span is a line. -/
-def IsEdge (P F : Set E3) : Prop :=
-  IsSupportedFace P F ∧ Module.finrank ℝ (vectorSpan ℝ F) = 1
-
 /-- The face of `P` exposed by the vector `u`. -/
 def expo (P : Set E3) (u : E3) : Set E3 := {x ∈ P | ∀ y ∈ P, ⟪u, y⟫ ≤ ⟪u, x⟫}
 
@@ -2007,10 +1972,6 @@ lemma nonCoplanar_vset {P : Set E3} (hP : IsConvexPolyhedron P) : NonCoplanar (v
 
 namespace CodexW58135
 
-lemma span_hull (Z : Finset E3) :
-    vectorSpan ℝ (convexHull ℝ (Z : Set E3)) = vectorSpan ℝ (Z : Set E3) := by
-  rw [← direction_affineSpan, affineSpan_convexHull, direction_affineSpan]
-
 lemma strict_half (u : E3) (r : ℝ) : Convex ℝ {z : E3 | ⟪u, z⟫ < r} := by
   apply convex_iff_forall_pos.mpr
   intro a ha b hb t s ht hs hts
@@ -2031,103 +1992,7 @@ lemma hull_mem {X Z : Finset E3} (hX : ConvexPos X) (hZ : Z ⊆ X)
     exact hu y (hZ hy) (fun he => hn (he ▸ hy))
   exact (lt_irrefl ⟪u, x⟫) (convexHull_min hs (strict_half u _) hh)
 
-lemma no_middle {X : Finset E3} (hX : ConvexPos X) {a b c : E3}
-    (ha : a ∈ X) (hb : b ∈ X) (hc : c ∈ X) (hab : a ≠ b) (hcb : c ≠ b) :
-    ¬ Wbtw ℝ a b c := by
-  intro hw
-  obtain ⟨u, hu⟩ := hX b hb
-  have hh := (strict_half u ⟪u, b⟫).segment_subset (hu a ha hab) (hu c hc hcb)
-    hw.mem_segment
-  exact (lt_irrefl ⟪u, b⟫) hh
-
-lemma dim_card {X Z : Finset E3} (hX : ConvexPos X) (hZ : Z ⊆ X) :
-    Module.finrank ℝ (vectorSpan ℝ (convexHull ℝ (Z : Set E3))) = 1 ↔ Z.card = 2 := by
-  rw [span_hull]
-  constructor
-  · intro hd
-    have hlo : 1 < Z.card := by
-      by_contra hn
-      have hs := Finset.card_le_one_iff_subsingleton.mp (Nat.le_of_not_gt hn)
-      rw [vectorSpan_of_subsingleton ℝ hs] at hd
-      simp at hd
-    have hhi : Z.card ≤ 2 := by
-      by_contra hn
-      obtain ⟨a, b, c, ha, hb, hc, hab, hac, hbc⟩ :=
-        Finset.two_lt_card_iff.mp (Nat.lt_of_not_ge hn)
-      have hcol : Collinear ℝ (Z : Set E3) := collinear_iff_finrank_le_one.mpr hd.le
-      have hsub : ({a, b, c} : Set E3) ⊆ (Z : Set E3) := by
-        intro x hx
-        simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at hx
-        rcases hx with rfl | rfl | rfl <;> assumption
-      rcases (hcol.subset hsub).wbtw_or_wbtw_or_wbtw with h | h | h
-      · exact no_middle hX (hZ ha) (hZ hb) (hZ hc) hab hbc.symm h
-      · exact no_middle hX (hZ hb) (hZ hc) (hZ ha) hbc hac h
-      · exact no_middle hX (hZ hc) (hZ ha) (hZ hb) hac.symm hab.symm h
-    omega
-  · intro h
-    obtain ⟨a, b, hab, rfl⟩ := Finset.card_eq_two.mp h
-    rw [Finset.coe_pair, vectorSpan_pair]
-    exact finrank_span_singleton (sub_ne_zero.mpr hab)
-
-lemma not_two {X : Finset E3} (hN : NonCoplanar X) : X.card ≠ 2 := by
-  intro h
-  obtain ⟨p, q, hpq, rfl⟩ := Finset.card_eq_two.mp h
-  obtain ⟨a, ha, b, hb, c, hc, d, hd, hn⟩ := hN
-  simp only [Finset.mem_insert, Finset.mem_singleton] at ha hb hc hd
-  rcases ha with rfl | rfl <;> rcases hb with rfl | rfl <;>
-    rcases hc with rfl | rfl <;> rcases hd with rfl | rfl <;>
-    simp [det3, PiLp.sub_apply] at hn <;> ring_nf at hn <;> contradiction
-
 end CodexW58135
-
-/-- The edges of a convex polyhedron are the hulls of the edges of its vertex set. -/
-lemma ncard_isEdge {P : Set E3} (hP : IsConvexPolyhedron P) :
-    {F : Set E3 | IsEdge P F}.ncard = (edges (vset P)).card := by
-  let X := vset P
-  have hX : ConvexPos X := convexPos_vset hP
-  have hN : NonCoplanar X := nonCoplanar_vset hP
-  have hp : P = convexHull ℝ (X : Set E3) := (convexHull_vset hP).symm
-  let f : Finset E3 → Set E3 := fun Z => convexHull ℝ (Z : Set E3)
-  have heq : {F : Set E3 | IsEdge P F} = f '' (edges X : Set (Finset E3)) := by
-    ext F
-    constructor
-    · rintro ⟨⟨u, hu, hF⟩, hd⟩
-      have hf : F = convexHull ℝ (ex X u : Set E3) := by
-        rw [hF, hp]
-        exact expo_convexHull X u
-      refine ⟨ex X u, ?_, hf.symm⟩
-      simp only [Finset.mem_coe, edges, Finset.mem_filter, Finset.mem_powerset]
-      refine ⟨ex_subset X u, ⟨u, rfl⟩, ?_⟩
-      apply (CodexW58135.dim_card hX (ex_subset X u)).mp
-      rw [← hf]
-      exact hd
-    · rintro ⟨Z, hZ, rfl⟩
-      obtain ⟨hsub, ⟨u, hu⟩, hcard⟩ :=
-        (show Z ⊆ X ∧ IsExp X Z ∧ Z.card = 2 by
-          simpa only [Finset.mem_coe, edges, Finset.mem_filter, Finset.mem_powerset] using hZ)
-      have hune : u ≠ 0 := by
-        intro hzero
-        have he : Z = X := by simpa [ex, hzero] using hu
-        exact CodexW58135.not_two hN (he ▸ hcard)
-      refine ⟨⟨u, hune, ?_⟩, (CodexW58135.dim_card hX hsub).mpr hcard⟩
-      change convexHull ℝ (Z : Set E3) = expo P u
-      rw [hp, expo_convexHull]
-      simpa only [ex] using congrArg (fun W : Finset E3 => convexHull ℝ (W : Set E3)) hu
-  have hinj : Set.InjOn f (edges X : Set (Finset E3)) := by
-    intro A hA B hB he
-    change convexHull ℝ (A : Set E3) = convexHull ℝ (B : Set E3) at he
-    have ha : A ⊆ X := Finset.mem_powerset.mp (Finset.mem_filter.mp hA).1
-    have hb : B ⊆ X := Finset.mem_powerset.mp (Finset.mem_filter.mp hB).1
-    apply Finset.Subset.antisymm
-    · intro x hx
-      apply (CodexW58135.hull_mem hX hb (ha hx)).mp
-      rw [← he]
-      exact subset_convexHull ℝ _ hx
-    · intro x hx
-      apply (CodexW58135.hull_mem hX ha (hb hx)).mp
-      rw [he]
-      exact subset_convexHull ℝ _ hx
-  rw [heq, hinj.ncard_image, Set.ncard_coe_finset]
 
 namespace CodexW41574
 
@@ -2288,15 +2153,6 @@ lemma ncard_isFacet {P : Set E3} (hP : IsConvexPolyhedron P) :
   exact CodexW41574.hull_inj hX
     (Finset.mem_powerset.mp (Finset.mem_filter.mp hZ).1)
     (Finset.mem_powerset.mp (Finset.mem_filter.mp hW).1) hh
-
-/-- **Euler's formula** for convex polyhedra in `ℝ³`: vertices - edges + facets = 2. -/
-theorem euler {P : Set E3} (hP : IsConvexPolyhedron P) :
-    ((Set.extremePoints ℝ P).ncard : ℤ) - ({F : Set E3 | IsEdge P F}.ncard : ℤ) +
-      ({F : Set E3 | IsFacet P F}.ncard : ℤ) = 2 := by
-  have h1 : (Set.extremePoints ℝ P).ncard = (vset P).card := by
-    rw [← vset_coe hP, Set.ncard_coe_finset]
-  rw [h1, ncard_isEdge hP, ncard_isFacet hP]
-  exact euler_finset (convexPos_vset hP) (nonCoplanar_vset hP)
 
 /-! ## Part 6. Incidences and corollaries of Euler's formula -/
 
@@ -2625,61 +2481,11 @@ theorem sum_deg (X : Finset E3) :
     exact Finset.sum_comm
   rw [hsum, sum_congr rfl hE, sum_const, smul_eq_mul, mul_comm]
 
-/-- `E ≤ 3V - 6`. -/
-theorem edges_le {X : Finset E3} (hX : ConvexPos X) (hN : NonCoplanar X) :
-    (edges X).card + 6 ≤ 3 * X.card := by
-  have hE := euler_finset hX hN
-  have hS := sum_card_facets hX hN
-  have h3F : 3 * (facets X).card ≤ ∑ F ∈ facets X, F.card := by
-    rw [mul_comm, ← smul_eq_mul, ← sum_const]
-    exact sum_le_sum (fun F hF => by
-      simp only [facets, mem_filter] at hF
-      exact hF.2.2.1)
-  omega
-
 /-- `F ≤ 2V - 4`. -/
 theorem facets_le {X : Finset E3} (hX : ConvexPos X) (hN : NonCoplanar X) :
     (facets X).card + 4 ≤ 2 * X.card := by
   have hE := euler_finset hX hN
   have hS := sum_card_facets hX hN
-  have h3F : 3 * (facets X).card ≤ ∑ F ∈ facets X, F.card := by
-    rw [mul_comm, ← smul_eq_mul, ← sum_const]
-    exact sum_le_sum (fun F hF => by
-      simp only [facets, mem_filter] at hF
-      exact hF.2.2.1)
-  omega
-
-/-- Some facet has at most five sides. -/
-theorem exists_small_facet {X : Finset E3} (hX : ConvexPos X) (hN : NonCoplanar X) :
-    ∃ F ∈ facets X, F.card ≤ 5 := by
-  by_contra h
-  have h6 : ∀ F ∈ facets X, 6 ≤ F.card := fun F hF => by
-    by_contra h'
-    exact h ⟨F, hF, by omega⟩
-  have hE := euler_finset hX hN
-  have hS := sum_card_facets hX hN
-  have hD := sum_deg X
-  have h6F : 6 * (facets X).card ≤ ∑ F ∈ facets X, F.card := by
-    rw [mul_comm, ← smul_eq_mul, ← sum_const]
-    exact sum_le_sum h6
-  have h3V : 3 * X.card ≤ ∑ v ∈ X, ((edges X).filter (fun e => v ∈ e)).card := by
-    rw [mul_comm, ← smul_eq_mul, ← sum_const]
-    exact sum_le_sum (fun v hv => three_le_deg hX hN hv)
-  omega
-
-/-- Some vertex lies on at most five edges. -/
-theorem exists_small_vertex {X : Finset E3} (hX : ConvexPos X) (hN : NonCoplanar X) :
-    ∃ v ∈ X, ((edges X).filter (fun e => v ∈ e)).card ≤ 5 := by
-  by_contra h
-  have h6 : ∀ v ∈ X, 6 ≤ ((edges X).filter (fun e => v ∈ e)).card := fun v hv => by
-    by_contra h'
-    exact h ⟨v, hv, by omega⟩
-  have hE := euler_finset hX hN
-  have hS := sum_card_facets hX hN
-  have hD := sum_deg X
-  have h6V : 6 * X.card ≤ ∑ v ∈ X, ((edges X).filter (fun e => v ∈ e)).card := by
-    rw [mul_comm, ← smul_eq_mul, ← sum_const]
-    exact sum_le_sum h6
   have h3F : 3 * (facets X).card ≤ ∑ F ∈ facets X, F.card := by
     rw [mul_comm, ← smul_eq_mul, ← sum_const]
     exact sum_le_sum (fun F hF => by

@@ -45,15 +45,6 @@ theorem OMA.solution : type_of% @OMA.S_mo_491821.main := by
         simp only [metric] at he
         rw [Matrix.sub_mul, Matrix.trace_sub]
         linarith
-      have hz' : ∑ i : Fin n, ∑ j : Fin n, E i j * E i j = 0 := by
-        simpa [Matrix.trace, Matrix.diag, Matrix.mul_apply] using hz
-      have hi := (Finset.sum_eq_zero_iff_of_nonneg (fun i _ =>
-        Finset.sum_nonneg (fun j _ => mul_self_nonneg (E i j)))).mp hz'
-      have hzero : E = 0 := by
-        ext i j
-        have hj := (Finset.sum_eq_zero_iff_of_nonneg (fun j _ => mul_self_nonneg (E i j))).mp
-          (hi i (Finset.mem_univ i)) j (Finset.mem_univ j)
-        simpa using hj
-      exact sub_eq_zero.mp hzero
+      exact sub_eq_zero.1 ((trace_mul_conjTranspose_self_eq_zero_iff (A := E)).1 (by rwa [conjTranspose_eq_transpose_of_trivial]))
     · rintro rfl
       exact ⟨hsk, hk⟩

@@ -1,43 +1,17 @@
 import OMAStatements.S_mo_392258
-import Mathlib
 open OMA.S_mo_392258
-private lemma s2 : single 2 2 := by
-  refine ⟨(by norm_num), by decide, by decide, ?_⟩
-  intro q hq
-  have hd : disc 2 = (2 : ℤ)^3 := by norm_num [disc]
-  rw [hd]
-  norm_cast
-  constructor
-  · intro h
-    have hb := Nat.le_of_dvd (by norm_num : 0 < 8) h
-    interval_cases q <;> norm_num at *
-  · rintro rfl; norm_num
-private lemma sm : single (-1) 2 := by
-  refine ⟨(by simp), by decide, by decide, ?_⟩
-  intro q hq
-  have hd : disc (-1) = -((2 : ℤ)^2) := by norm_num [disc]
-  rw [hd, dvd_neg]
-  norm_cast
-  constructor
-  · intro h
-    have hb := Nat.le_of_dvd (by norm_num : 0 < 4) h
-    interval_cases q <;> norm_num at *
-  · rintro rfl; norm_num
 
-theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_392258.main) := by
-  intro h
-  have eq : quad 2 = quad (-1) := h 2 2 s2 (-1) sm
-  have hi : Complex.I ∈ quad (-1) := IntermediateField.subset_adjoin ℚ _ (by simp [Complex.I_sq])
-  rw [← eq] at hi
-  let R := (IsScalarTower.toAlgHom ℚ ℝ ℂ).fieldRange
-  have le : quad 2 ≤ R := by
-    apply IntermediateField.adjoin_le_iff.mpr
-    intro z hz
-    change z^2 = (2:ℂ) at hz
-    have hs : ((Real.sqrt 2 : ℝ) : ℂ)^2 = 2 := by exact_mod_cast Real.sq_sqrt (by norm_num : (0:ℝ) ≤ 2)
-    rcases eq_or_eq_neg_of_sq_eq_sq _ _ (hz.trans hs.symm) with e|e
-    · exact ⟨Real.sqrt 2,e.symm⟩
-    · exact ⟨-Real.sqrt 2,by simpa using e.symm⟩
-  obtain ⟨r,hr⟩ := le hi
-  change (r : ℂ) = Complex.I at hr
+-- A prime divides a power of two exactly when it is two; disc 2 = 2^3 and disc (-1) = -2^2 hold by rfl.
+lemma k {q n : ℕ} (hq : q.Prime) (hn : n ≠ 0) : (q : ℤ) ∣ 2 ^ n ↔ q = 2 := by
+  norm_cast; exact (hq.prime.dvd_pow_iff_dvd hn).trans (Nat.prime_dvd_prime_iff_eq hq Nat.prime_two)
+
+-- I lies in quad (-1) = quad 2, but quad 2 sits inside the reals since its generators are the real numbers ±√2.
+theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_392258.main) := fun h => by
+  have hi : Complex.I ∈ quad 2 := h 2 2 ⟨by norm_num, by decide, by decide, fun q hq => by
+      rw [show disc 2 = 2^3 from rfl]; exact k hq (by decide)⟩ (-1) ⟨by simp, by decide, by decide,
+      fun q hq => by rw [show disc (-1) = -2^2 from rfl, dvd_neg]; exact k hq (by decide)⟩ ▸
+    IntermediateField.subset_adjoin ℚ _ (by simp)
+  obtain ⟨r, hr⟩ := (IntermediateField.adjoin_le_iff (T := (IsScalarTower.toAlgHom ℚ ℝ ℂ).fieldRange)).2
+    (fun z (hz : z^2 = _) => (eq_or_eq_neg_of_sq_eq_sq z √2 (by simp [hz, ← Complex.ofReal_pow])).elim
+      (⟨√2, ·.symm⟩) fun e => ⟨-√2, by simp [e]⟩) hi
   simpa using congrArg Complex.im hr

@@ -31,19 +31,16 @@ lemma compl_adj_of_pairColor_false {x y : Fin (Fintype.card V)}
     exact (Fintype.equivFin V).symm.injective.ne hxy
   by_cases hg : G.Adj ((Fintype.equivFin V).symm x) ((Fintype.equivFin V).symm y)
   · exfalso
-    have hall : ∀ a ∈ ({x, y} : Finset (Fin (Fintype.card V))),
-        ∀ b ∈ ({x, y} : Finset (Fin (Fintype.card V))), a ≠ b →
-          G.Adj ((Fintype.equivFin V).symm a) ((Fintype.equivFin V).symm b) := by
-      intro a ha b hb hab
-      simp only [Finset.mem_insert, Finset.mem_singleton] at ha hb
-      rcases ha with rfl | rfl <;> rcases hb with rfl | rfl
-      · exact (hab rfl).elim
-      · exact hg
-      · exact hg.symm
-      · exact (hab rfl).elim
     have htrue : pairColor G {x, y} = true := by
       rw [pairColor, decide_eq_true_eq]
-      exact hall
+      exact (by
+          intro a ha b hb hab
+          simp only [Finset.mem_insert, Finset.mem_singleton] at ha hb
+          rcases ha with rfl | rfl <;> rcases hb with rfl | rfl
+          · exact (hab rfl).elim
+          · exact hg
+          · exact hg.symm
+          · exact (hab rfl).elim)
     rw [htrue] at hfalse
     contradiction
   · rw [SimpleGraph.compl_adj]
@@ -102,21 +99,19 @@ theorem OMA.solution : OMA.R_Erdos570_erdos_570_R1_H1_R1.H1 := by
       have hpfalse : pairColor G {xi, xj} = false :=
         hSmono {xi, xj} hp_sub hp_card
       simpa [f, xi, xj, e] using compl_adj_of_pairColor_false G hxij hpfalse
-    have hcycle_le_complete : cycleGraph k ≤ completeGraph (Fin k) := by
-      intro u v huv
-      exact huv.ne
-    exact hfree ((IsContained.of_le hcycle_le_complete).trans hpair_red)
+    exact hfree ((IsContained.of_le (show cycleGraph k ≤ completeGraph (Fin k) by
+        intro u v huv
+        exact huv.ne)).trans hpair_red)
   · let ψ : S ≃ Fin l := Finset.equivFinOfCardEq hScard
-    have hW_le_l : Fintype.card W ≤ l := by
-      have hvert : Fintype.card W ≤ H.edgeSet.ncard + 1 := by
-        have hv0 := hconn.card_vert_le_card_edgeSet_add_one
-        rw [Set.ncard_eq_toFinset_card H.edgeSet]
-        simpa [Nat.card_eq_fintype_card] using hv0
-      have hm : H.edgeSet.ncard + 1 ≤ M := by omega
-      omega
     have hW_le_cardS : Fintype.card W ≤ Fintype.card S := by
       rw [Fintype.card_coe, hScard]
-      exact hW_le_l
+      exact (by
+          have hvert : Fintype.card W ≤ H.edgeSet.ncard + 1 := by
+            have hv0 := hconn.card_vert_le_card_edgeSet_add_one
+            rw [Set.ncard_eq_toFinset_card H.edgeSet]
+            simpa [Nat.card_eq_fintype_card] using hv0
+          have hm : H.edgeSet.ncard + 1 ≤ M := by omega
+          omega)
     obtain ⟨g₀⟩ := Function.Embedding.nonempty_of_card_le hW_le_cardS
     let g : W → V := fun w ↦ e.symm ((g₀ w).1)
     have hg_inj : Function.Injective g := by
@@ -141,8 +136,7 @@ theorem OMA.solution : OMA.R_Erdos570_erdos_570_R1_H1_R1.H1 := by
       rcases hz with rfl | rfl
       · exact (g₀ a).2
       · exact (g₀ b).2
-    have hp_card : ({xa, xb} : Finset (Fin n)).card = 2 := Finset.card_pair hxab
     have hptrue : pairColor G {xa, xb} = true :=
-      hSmono {xa, xb} hp_sub hp_card
+      hSmono {xa, xb} hp_sub (Finset.card_pair hxab)
     simpa [g, xa, xb, e] using adj_of_pairColor_true G hxab hptrue
 

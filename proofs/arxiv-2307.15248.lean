@@ -20,7 +20,6 @@ theorem OMA.solution : type_of% @OMA.S_arxiv_2307_15248.main := by
   let ψ : Subgroup.center G →* ℂ := e.symm.toMonoidHom.comp φ
   have hψ_inj : Function.Injective ψ := by
     intro z₁ z₂ h
-    have hφ : φ z₁ = φ z₂ := e.symm.injective h
-    have hlin : (φ z₁).toLinearMap = (φ z₂).toLinearMap := congrArg (·.toLinearMap) hφ
-    exact Subtype.ext (hfaith hlin)
+    exact Subtype.ext (hfaith (congrArg (·.toLinearMap) (e.symm.injective h)))
   exact isCyclic_of_injective_ringHom ψ hψ_inj
+

@@ -1,0 +1,23 @@
+{
+  "id": "lennard-jones-eight-atom-cluster-minimum",
+  "title": "Global minimum energy of the eight-atom Lennard-Jones cluster",
+  "statement": "For $N$ distinct points $x_1,\\dots,x_N\\in\\mathbb R^3$ let $V(x)=4\\sum_{i\\lt j}(r_{ij}^{-12}-r_{ij}^{-6})$ with $r_{ij}=|x_i-x_j|$ (reduced units $\\sigma=\\varepsilon=1$, no cutoff). Let $E_N^*=\\inf_xV(x)$; the infimum is attained. For $N=8$ the putative global minimum, found by every global-optimisation method since the 1970s, has energy $-19.821489$ (rounded; Cambridge Cluster Database).\n\n**Question.** Prove that $E_8^*=-19.821489\\ldots$, i.e. that no 8-atom configuration has lower Lennard-Jones energy (ideally with uniqueness of the minimiser up to rigid motions). The checkable form is a rigorous enclosure of $E_8^*$; progress means a certified lower end above $-19.8215$.",
+  "why_open": "Lennard-Jones clusters are the standard test of global optimisation in chemical physics (rare-gas clusters, nucleation). Global optimality is proved only for very small $N$: Kuznetsov and Sahinidis (J. Global Optim., 2025) proved $N=5,6$ by spatial branch and bound and showed that an earlier deterministic certificate for $N=7$ (Maranas and Floudas 1992) was invalid because of a non-physical algorithmic parameter. Two independent 2026 preprints now prove that the pentagonal bipyramid is the unique minimiser for $N=7$: Shen (arXiv 2611.09925) and Li (Exact global optimality and uniqueness of six- and seven-particle Lennard-Jones clusters via spectral Gram relaxations, arXiv 2611.37098, November 2026, with receipts re-checkable in about 30 seconds). Li's Section 6 studies the $N=8$ frontier: an interval-Newton local certificate for the $C_s$ structure ($E\\approx-19.8214891922$), diameter bounds for every configuration with $E_8\\le-19.821489187$, and graph reductions, but not a complete proof. Mehta, Hauenstein and Wales certified that the known minima for $N=7$ to $14$ are true stationary points, which says nothing about global optimality; Lecomte (arXiv 2607.09555) tightens diameter bounds. $N=8$ is the smallest open case. An earlier community proposal asked for all $N\\ge7$ at once; this entry fixes the next open instance.",
+  "references": [
+    "https://link.springer.com/article/10.1007/s10898-025-01476-7",
+    "https://arxiv.org/abs/2611.37098",
+    "https://arxiv.org/abs/2611.09925",
+    "https://arxiv.org/abs/2607.09555",
+    "https://arxiv.org/abs/2511.15008",
+    "https://www-wales.ch.cam.ac.uk/~wales/CCD/jon/structures/LJ/tables.150.html"
+  ],
+  "fields": [
+    "Atomic & Molecular",
+    "Computational Physics",
+    "Mathematical Physics"
+  ],
+  "verify": "certified",
+  "verify_note": "run.py prints [a, b] in exact rationals: b from an explicit configuration with rational coordinates and exact or interval energy; a from a branch-and-bound certificate on a compact domain (pairwise-distance bounds proved in README.md), each cell excluded by an interval lower bound or handled by a convexity argument near the minimiser, re-checked within 10 minutes. Progress: a above -19.8215.",
+  "quantity": "$E_8^*$, the minimum over 8 distinct points of $\\mathbb R^3$ of $4\\sum_{i\\lt j}(r_{ij}^{-12}-r_{ij}^{-6})$; total energy in reduced units, dimensionless. Output a closed interval with rational endpoints that provably contains $E_8^*$; the upper end may be the exactly enclosed energy of an explicit configuration.",
+  "proposer": "GuillaumeBAUD-coder"
+}

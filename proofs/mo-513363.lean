@@ -2057,172 +2057,116 @@ def checkRow (i : Nat) : Int := if i ≤ 4007 then evaluateRow i else 0
 def checkTail (i : Nat) : Int := if i < 4096 then evaluateSynthesis i else 0
 
 set_option maxRecDepth 4096 in
-lemma rowBlock0 : ∀ b : Fin 64, checkRow (0 + b.val) = 0 := by decide +kernel
 
 set_option maxRecDepth 4096 in
-lemma rowBlock1 : ∀ b : Fin 64, checkRow (64 + b.val) = 0 := by decide +kernel
 
 set_option maxRecDepth 4096 in
-lemma rowBlock2 : ∀ b : Fin 64, checkRow (128 + b.val) = 0 := by decide +kernel
 
 set_option maxRecDepth 4096 in
-lemma rowBlock3 : ∀ b : Fin 64, checkRow (192 + b.val) = 0 := by decide +kernel
 
 set_option maxRecDepth 4096 in
-lemma rowBlock4 : ∀ b : Fin 64, checkRow (256 + b.val) = 0 := by decide +kernel
 
 set_option maxRecDepth 4096 in
-lemma rowBlock5 : ∀ b : Fin 64, checkRow (320 + b.val) = 0 := by decide +kernel
 
 set_option maxRecDepth 4096 in
-lemma rowBlock6 : ∀ b : Fin 64, checkRow (384 + b.val) = 0 := by decide +kernel
 
 set_option maxRecDepth 4096 in
-lemma rowBlock7 : ∀ b : Fin 64, checkRow (448 + b.val) = 0 := by decide +kernel
 
 set_option maxRecDepth 4096 in
-lemma rowBlock8 : ∀ b : Fin 64, checkRow (512 + b.val) = 0 := by decide +kernel
 
 set_option maxRecDepth 4096 in
-lemma rowBlock9 : ∀ b : Fin 64, checkRow (576 + b.val) = 0 := by decide +kernel
 
 set_option maxRecDepth 4096 in
-lemma rowBlock10 : ∀ b : Fin 64, checkRow (640 + b.val) = 0 := by decide +kernel
 
 set_option maxRecDepth 4096 in
-lemma rowBlock11 : ∀ b : Fin 64, checkRow (704 + b.val) = 0 := by decide +kernel
 
 set_option maxRecDepth 4096 in
-lemma rowBlock12 : ∀ b : Fin 64, checkRow (768 + b.val) = 0 := by decide +kernel
 
 set_option maxRecDepth 4096 in
-lemma rowBlock13 : ∀ b : Fin 64, checkRow (832 + b.val) = 0 := by decide +kernel
 
 set_option maxRecDepth 4096 in
-lemma rowBlock14 : ∀ b : Fin 64, checkRow (896 + b.val) = 0 := by decide +kernel
 
 set_option maxRecDepth 4096 in
-lemma rowBlock15 : ∀ b : Fin 64, checkRow (960 + b.val) = 0 := by decide +kernel
 
 set_option maxRecDepth 4096 in
-lemma rowBlock16 : ∀ b : Fin 64, checkRow (1024 + b.val) = 0 := by decide +kernel
 
 set_option maxRecDepth 4096 in
-lemma rowBlock17 : ∀ b : Fin 64, checkRow (1088 + b.val) = 0 := by decide +kernel
 
 set_option maxRecDepth 4096 in
-lemma rowBlock18 : ∀ b : Fin 64, checkRow (1152 + b.val) = 0 := by decide +kernel
 
 set_option maxRecDepth 4096 in
-lemma rowBlock19 : ∀ b : Fin 64, checkRow (1216 + b.val) = 0 := by decide +kernel
 
 set_option maxRecDepth 4096 in
-lemma rowBlock20 : ∀ b : Fin 64, checkRow (1280 + b.val) = 0 := by decide +kernel
 
 set_option maxRecDepth 4096 in
-lemma rowBlock21 : ∀ b : Fin 64, checkRow (1344 + b.val) = 0 := by decide +kernel
 
 set_option maxRecDepth 4096 in
-lemma rowBlock22 : ∀ b : Fin 64, checkRow (1408 + b.val) = 0 := by decide +kernel
 
 set_option maxRecDepth 4096 in
-lemma rowBlock23 : ∀ b : Fin 64, checkRow (1472 + b.val) = 0 := by decide +kernel
 
 set_option maxRecDepth 4096 in
-lemma rowBlock24 : ∀ b : Fin 64, checkRow (1536 + b.val) = 0 := by decide +kernel
 
 set_option maxRecDepth 4096 in
-lemma rowBlock25 : ∀ b : Fin 64, checkRow (1600 + b.val) = 0 := by decide +kernel
 
 set_option maxRecDepth 4096 in
-lemma rowBlock26 : ∀ b : Fin 64, checkRow (1664 + b.val) = 0 := by decide +kernel
 
 set_option maxRecDepth 4096 in
-lemma rowBlock27 : ∀ b : Fin 64, checkRow (1728 + b.val) = 0 := by decide +kernel
 
 set_option maxRecDepth 4096 in
-lemma rowBlock28 : ∀ b : Fin 64, checkRow (1792 + b.val) = 0 := by decide +kernel
 
 set_option maxRecDepth 4096 in
-lemma rowBlock29 : ∀ b : Fin 64, checkRow (1856 + b.val) = 0 := by decide +kernel
 
 set_option maxRecDepth 4096 in
-lemma rowBlock30 : ∀ b : Fin 64, checkRow (1920 + b.val) = 0 := by decide +kernel
 
 set_option maxRecDepth 4096 in
-lemma rowBlock31 : ∀ b : Fin 64, checkRow (1984 + b.val) = 0 := by decide +kernel
 
 set_option maxRecDepth 4096 in
-lemma rowBlock32 : ∀ b : Fin 64, checkRow (2048 + b.val) = 0 := by decide +kernel
 
 set_option maxRecDepth 4096 in
-lemma rowBlock33 : ∀ b : Fin 64, checkRow (2112 + b.val) = 0 := by decide +kernel
 
 set_option maxRecDepth 4096 in
-lemma rowBlock34 : ∀ b : Fin 64, checkRow (2176 + b.val) = 0 := by decide +kernel
 
 set_option maxRecDepth 4096 in
-lemma rowBlock35 : ∀ b : Fin 64, checkRow (2240 + b.val) = 0 := by decide +kernel
 
 set_option maxRecDepth 4096 in
-lemma rowBlock36 : ∀ b : Fin 64, checkRow (2304 + b.val) = 0 := by decide +kernel
 
 set_option maxRecDepth 4096 in
-lemma rowBlock37 : ∀ b : Fin 64, checkRow (2368 + b.val) = 0 := by decide +kernel
 
 set_option maxRecDepth 4096 in
-lemma rowBlock38 : ∀ b : Fin 64, checkRow (2432 + b.val) = 0 := by decide +kernel
 
 set_option maxRecDepth 4096 in
-lemma rowBlock39 : ∀ b : Fin 64, checkRow (2496 + b.val) = 0 := by decide +kernel
 
 set_option maxRecDepth 4096 in
-lemma rowBlock40 : ∀ b : Fin 64, checkRow (2560 + b.val) = 0 := by decide +kernel
 
 set_option maxRecDepth 4096 in
-lemma rowBlock41 : ∀ b : Fin 64, checkRow (2624 + b.val) = 0 := by decide +kernel
 
 set_option maxRecDepth 4096 in
-lemma rowBlock42 : ∀ b : Fin 64, checkRow (2688 + b.val) = 0 := by decide +kernel
 
 set_option maxRecDepth 4096 in
-lemma rowBlock43 : ∀ b : Fin 64, checkRow (2752 + b.val) = 0 := by decide +kernel
 
 set_option maxRecDepth 4096 in
-lemma rowBlock44 : ∀ b : Fin 64, checkRow (2816 + b.val) = 0 := by decide +kernel
 
 set_option maxRecDepth 4096 in
-lemma rowBlock45 : ∀ b : Fin 64, checkRow (2880 + b.val) = 0 := by decide +kernel
 
 set_option maxRecDepth 4096 in
-lemma rowBlock46 : ∀ b : Fin 64, checkRow (2944 + b.val) = 0 := by decide +kernel
 
 set_option maxRecDepth 4096 in
-lemma rowBlock47 : ∀ b : Fin 64, checkRow (3008 + b.val) = 0 := by decide +kernel
 
 set_option maxRecDepth 4096 in
-lemma rowBlock48 : ∀ b : Fin 64, checkRow (3072 + b.val) = 0 := by decide +kernel
 
 set_option maxRecDepth 4096 in
-lemma rowBlock49 : ∀ b : Fin 64, checkRow (3136 + b.val) = 0 := by decide +kernel
 
 set_option maxRecDepth 4096 in
-lemma rowBlock50 : ∀ b : Fin 64, checkRow (3200 + b.val) = 0 := by decide +kernel
 
 set_option maxRecDepth 4096 in
-lemma rowBlock51 : ∀ b : Fin 64, checkRow (3264 + b.val) = 0 := by decide +kernel
 
 set_option maxRecDepth 4096 in
-lemma rowBlock52 : ∀ b : Fin 64, checkRow (3328 + b.val) = 0 := by decide +kernel
 
 set_option maxRecDepth 4096 in
-lemma rowBlock53 : ∀ b : Fin 64, checkRow (3392 + b.val) = 0 := by decide +kernel
 
 set_option maxRecDepth 4096 in
-lemma rowBlock54 : ∀ b : Fin 64, checkRow (3456 + b.val) = 0 := by decide +kernel
 
 set_option maxRecDepth 4096 in
-lemma rowBlock55 : ∀ b : Fin 64, checkRow (3520 + b.val) = 0 := by decide +kernel
 
 set_option maxRecDepth 4096 in
 lemma rowBlock56 : ∀ b : Fin 64, checkRow (3584 + b.val) = 0 := by decide +kernel
@@ -2263,89 +2207,40 @@ lemma tailBlock4 : ∀ b : Fin 16, checkTail (4072 + b.val) = 0 := by decide +ke
 set_option maxRecDepth 4096 in
 lemma tailBlock5 : ∀ b : Fin 16, checkTail (4088 + b.val) = 0 := by decide +kernel
 
+set_option maxHeartbeats 400000000 in
 lemma rowGroup0 (a : Nat) (ha : 0 ≤ a) (hb : a < 8) :
     ∀ b : Fin 64, checkRow (64 * a + b.val) = 0 := by
-  interval_cases a
-  · exact rowBlock0
-  · exact rowBlock1
-  · exact rowBlock2
-  · exact rowBlock3
-  · exact rowBlock4
-  · exact rowBlock5
-  · exact rowBlock6
-  · exact rowBlock7
+  interval_cases a <;> decide +kernel
 
+set_option maxHeartbeats 400000000 in
 lemma rowGroup1 (a : Nat) (ha : 8 ≤ a) (hb : a < 16) :
     ∀ b : Fin 64, checkRow (64 * a + b.val) = 0 := by
-  interval_cases a
-  · exact rowBlock8
-  · exact rowBlock9
-  · exact rowBlock10
-  · exact rowBlock11
-  · exact rowBlock12
-  · exact rowBlock13
-  · exact rowBlock14
-  · exact rowBlock15
+  interval_cases a <;> decide +kernel
 
+set_option maxHeartbeats 400000000 in
 lemma rowGroup2 (a : Nat) (ha : 16 ≤ a) (hb : a < 24) :
     ∀ b : Fin 64, checkRow (64 * a + b.val) = 0 := by
-  interval_cases a
-  · exact rowBlock16
-  · exact rowBlock17
-  · exact rowBlock18
-  · exact rowBlock19
-  · exact rowBlock20
-  · exact rowBlock21
-  · exact rowBlock22
-  · exact rowBlock23
+  interval_cases a <;> decide +kernel
 
+set_option maxHeartbeats 400000000 in
 lemma rowGroup3 (a : Nat) (ha : 24 ≤ a) (hb : a < 32) :
     ∀ b : Fin 64, checkRow (64 * a + b.val) = 0 := by
-  interval_cases a
-  · exact rowBlock24
-  · exact rowBlock25
-  · exact rowBlock26
-  · exact rowBlock27
-  · exact rowBlock28
-  · exact rowBlock29
-  · exact rowBlock30
-  · exact rowBlock31
+  interval_cases a <;> decide +kernel
 
+set_option maxHeartbeats 400000000 in
 lemma rowGroup4 (a : Nat) (ha : 32 ≤ a) (hb : a < 40) :
     ∀ b : Fin 64, checkRow (64 * a + b.val) = 0 := by
-  interval_cases a
-  · exact rowBlock32
-  · exact rowBlock33
-  · exact rowBlock34
-  · exact rowBlock35
-  · exact rowBlock36
-  · exact rowBlock37
-  · exact rowBlock38
-  · exact rowBlock39
+  interval_cases a <;> decide +kernel
 
+set_option maxHeartbeats 400000000 in
 lemma rowGroup5 (a : Nat) (ha : 40 ≤ a) (hb : a < 48) :
     ∀ b : Fin 64, checkRow (64 * a + b.val) = 0 := by
-  interval_cases a
-  · exact rowBlock40
-  · exact rowBlock41
-  · exact rowBlock42
-  · exact rowBlock43
-  · exact rowBlock44
-  · exact rowBlock45
-  · exact rowBlock46
-  · exact rowBlock47
+  interval_cases a <;> decide +kernel
 
+set_option maxHeartbeats 400000000 in
 lemma rowGroup6 (a : Nat) (ha : 48 ≤ a) (hb : a < 56) :
     ∀ b : Fin 64, checkRow (64 * a + b.val) = 0 := by
-  interval_cases a
-  · exact rowBlock48
-  · exact rowBlock49
-  · exact rowBlock50
-  · exact rowBlock51
-  · exact rowBlock52
-  · exact rowBlock53
-  · exact rowBlock54
-  · exact rowBlock55
+  interval_cases a <;> decide +kernel
 
 lemma rowGroup7 (a : Nat) (ha : 56 ≤ a) (hb : a < 63) :
     ∀ b : Fin 64, checkRow (64 * a + b.val) = 0 := by

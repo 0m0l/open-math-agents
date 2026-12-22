@@ -1,56 +1,71 @@
 import OMAStatements.S_mo_492908
-import Mathlib
 
-open Complex in
-theorem YcB (t : ℝ) (s : ℂ) : OMA.S_mo_492908.cBoundary t s = -I * s := by
-  have hn1 : ‖OMA.S_mo_492908.normal t‖ = 1 := by
-    unfold OMA.S_mo_492908.normal; exact Complex.norm_exp_ofReal_mul_I t
-  have hn : (starRingEnd ℂ) (OMA.S_mo_492908.normal t) * OMA.S_mo_492908.normal t = 1 := by
-    rw [Complex.conj_mul', hn1]; simp
-  simp only [OMA.S_mo_492908.cBoundary, OMA.S_mo_492908.cliff, OMA.S_mo_492908.tangent]
-  linear_combination (-I * s) * hn
+/-! The spin connection on the unit circle in the ambient frame and a local parallel frame. -/
 
-open Complex in
-theorem Ydirac (ψ : ℝ → ℂ) (t : ℝ) : OMA.S_mo_492908.spinConnection ψ t = deriv ψ t + I * ψ t / 2 ∧
-    OMA.S_mo_492908.dirac ψ t = -I * deriv ψ t + ψ t / 2 := by
-  have h1 : OMA.S_mo_492908.spinConnection ψ t = deriv ψ t + I * ψ t / 2 := by
-    simp only [OMA.S_mo_492908.spinConnection, YcB]; ring
-  refine ⟨h1, ?_⟩
-  simp only [OMA.S_mo_492908.dirac, YcB, h1]
-  linear_combination (-(ψ t) / 2) * Complex.I_sq
+open OMA.S_mo_492908 Complex
 
-open Complex in
+private theorem exp_linear_real (c : ℂ) (t : ℝ) :
+    HasDerivAt (fun u : ℝ => exp ((u : ℂ) * c)) (exp ((t : ℂ) * c) * c) t := by
+  simpa using (((hasDerivAt_id t).ofReal_comp).mul_const c).cexp
+
+private theorem normal_deriv (t : ℝ) : HasDerivAt normal (tangent t) t := by
+  change HasDerivAt (fun u : ℝ => exp ((u : ℂ) * I)) (I * exp ((t : ℂ) * I)) t
+  rw [mul_comm I]
+  exact exp_linear_real I t
+
+private theorem tangent_deriv (t : ℝ) : HasDerivAt tangent (-normal t) t := by
+  change HasDerivAt (fun u : ℝ => I * normal u) (-normal t) t
+  simpa only [tangent, ← mul_assoc, I_mul_I, neg_one_mul] using (normal_deriv t).const_mul I
+
+private theorem cliff_boundary (t : ℝ) (s : ℂ) : cBoundary t s = -I * s := by
+  have hunit : starRingEnd ℂ (normal t) * normal t = 1 := by
+    rw [Complex.conj_mul', show ‖normal t‖ = 1 from Complex.norm_exp_ofReal_mul_I t]
+    norm_num
+  unfold cBoundary cliff tangent
+  change -(starRingEnd ℂ (normal t)) * (I * normal t * s) = -I * s
+  calc
+    _ = -(starRingEnd ℂ (normal t) * normal t) * I * s := by ring
+    _ = _ := by rw [hunit]; ring
+
+private theorem spin_formula (ψ : ℝ → ℂ) (t : ℝ) :
+    spinConnection ψ t = deriv ψ t + I * ψ t / 2 := by
+  rw [spinConnection, cliff_boundary]
+  ring
+
+private theorem dirac_formula (ψ : ℝ → ℂ) (t : ℝ) :
+    dirac ψ t = -I * deriv ψ t + ψ t / 2 := by
+  rw [dirac, cliff_boundary, spin_formula]
+  linear_combination -(ψ t / 2) * Complex.I_mul_I
+
+private theorem frame_deriv (t : ℝ) : HasDerivAt frame ((-I / 2) * frame t) t := by
+  have h : (fun u : ℝ => exp ((u : ℂ) * (-I / 2))) = frame := by
+    funext u
+    unfold frame
+    congr 1
+    ring
+  have hd := exp_linear_real (-I / 2) t
+  rw [h, congrFun h t] at hd
+  simpa [mul_comm] using hd
+
 theorem OMA.solution : type_of% @OMA.S_mo_492908.main := by
-  have h1 : ∀ t : ℝ, HasDerivAt (fun u : ℝ => (u : ℂ)) 1 t := by
-    intro t; simpa using (hasDerivAt_id t).ofReal_comp
-  have hnor : ∀ t : ℝ, HasDerivAt OMA.S_mo_492908.normal (OMA.S_mo_492908.tangent t) t := by
-    intro t
-    have := ((h1 t).mul_const I).cexp
-    refine this.congr_deriv ?_
-    simp only [OMA.S_mo_492908.tangent, OMA.S_mo_492908.normal]; ring
-  have htan : ∀ t : ℝ, HasDerivAt OMA.S_mo_492908.tangent (I * OMA.S_mo_492908.tangent t) t := by
-    intro t
-    have := (hnor t).const_mul I
-    exact this
-  refine ⟨fun t => ⟨hnor t, ?_, fun a b hb => ?_⟩, Ydirac, fun f t hf => ?_, fun t => ?_⟩
-  · unfold OMA.S_mo_492908.normal; exact Complex.norm_exp_ofReal_mul_I t
-  · have hd : HasDerivAt (fun u => (b u : ℂ) * OMA.S_mo_492908.tangent u)
-        (↑(deriv b t) * OMA.S_mo_492908.tangent t + ↑(b t) * (I * OMA.S_mo_492908.tangent t)) t :=
-      (hb.hasDerivAt.ofReal_comp).mul (htan t)
-    rw [hd.deriv]
-    simp only [OMA.S_mo_492908.tangent]
+  refine ⟨?_, fun ψ t => ⟨spin_formula ψ t, dirac_formula ψ t⟩, ?_, ?_⟩
+  · intro t
+    refine ⟨normal_deriv t, Complex.norm_exp_ofReal_mul_I t, ?_⟩
+    intro a b hb
+    have hd : deriv (fun u => (b u : ℂ) * tangent u) t =
+        ((deriv b t : ℝ) : ℂ) * tangent t + (b t : ℂ) * (-normal t) :=
+      ((hb.hasDerivAt.ofReal_comp).mul (tangent_deriv t)).deriv
+    rw [hd]
     push_cast
-    linear_combination (↑a * ↑(b t) * OMA.S_mo_492908.normal t) * Complex.I_sq
-  · have hfr : HasDerivAt OMA.S_mo_492908.frame (OMA.S_mo_492908.frame t * (-1 * I / 2)) t := by
-      have := (((h1 t).neg.mul_const I).div_const 2).cexp
-      exact this
-    have hd : HasDerivAt (fun u => OMA.S_mo_492908.frame u * f u)
-        (OMA.S_mo_492908.frame t * (-1 * I / 2) * f t + OMA.S_mo_492908.frame t * deriv f t) t :=
-      hfr.mul hf.hasDerivAt
-    rw [(Ydirac _ t).2, hd.deriv]
-    linear_combination (OMA.S_mo_492908.frame t * f t / 2) * Complex.I_sq
-  · unfold OMA.S_mo_492908.frame
-    rw [show -((↑(t + 2 * Real.pi) : ℂ)) * I / 2 = -(↑t) * I / 2 + -(↑Real.pi * I) by
-      push_cast; ring]
-    rw [Complex.exp_add, Complex.exp_neg, Complex.exp_pi_mul_I]
+    ring
+  · intro f t hf
+    have hd : deriv (fun u => frame u * f u) t = (-I / 2) * frame t * f t + frame t * deriv f t :=
+      ((frame_deriv t).mul hf.hasDerivAt).deriv
+    rw [dirac_formula, hd]
+    linear_combination (frame t * f t / 2) * Complex.I_mul_I
+  · intro t
+    unfold frame
+    rw [show -(↑(t + 2 * Real.pi) : ℂ) * I / 2 = -(t : ℂ) * I / 2 - (Real.pi : ℂ) * I by
+      push_cast
+      ring, Complex.exp_sub, Complex.exp_pi_mul_I]
     ring

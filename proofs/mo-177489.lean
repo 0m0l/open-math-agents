@@ -1,106 +1,92 @@
 import OMAStatements.S_mo_177489
 import Mathlib
 
-namespace OMA.P_mo_177489
-open CategoryTheory
-open scoped InnerProductSpace
+open CategoryTheory OMA.S_mo_177489
+open scoped InnerProductSpace ENNReal
 
-abbrev HH : Type := lp (fun _ : ℕ => ℂ) 2
-
-abbrev RR : Type := HH →L[ℂ] HH
-
-lemma HH_not_fd : ¬ FiniteDimensional ℂ HH := by
-  intro hfd
-  let b : HilbertBasis ℕ ℂ HH := default
-  exact Module.Finite.not_linearIndependent_of_infinite (R := ℂ) (b : ℕ → HH)
-    b.orthonormal.linearIndependent
-
-lemma HH_ne : ∃ v : HH, v ≠ 0 := by
-  let b : HilbertBasis ℕ ℂ HH := default
-  exact ⟨b 0, b.orthonormal.ne_zero 0⟩
-
-def FR : Submodule RR RR where
-  carrier := {T | ∃ S : Submodule ℂ HH, FiniteDimensional ℂ S ∧ ∀ z, T z ∈ S}
-  zero_mem' := ⟨⊥, inferInstance, fun z => by simp⟩
-  add_mem' := by
-    rintro a b ⟨S1, h1, ha⟩ ⟨S2, h2, hb⟩
-    exact ⟨S1 ⊔ S2, inferInstance, fun z => Submodule.add_mem_sup (ha z) (hb z)⟩
-  smul_mem' := by
-    rintro c T ⟨S, hS, hT⟩
-    refine ⟨S.map (c : HH →ₗ[ℂ] HH), inferInstance, fun z => ?_⟩
-    exact Submodule.mem_map.mpr ⟨T z, hT z, by simp⟩
-
-lemma ker_ne (E : RR) (hE : E ∈ FR) : ∃ v : HH, v ≠ 0 ∧ E v = 0 := by
-  obtain ⟨S, hS, hES⟩ := hE
-  by_contra hc
-  push Not at hc
-  apply HH_not_fd
-  let f : HH →ₗ[ℂ] S := LinearMap.codRestrict S (E : HH →ₗ[ℂ] HH) hES
-  have hinj : Function.Injective f := by
-    intro a b hab
-    have h0 : E a = E b := by
-      have := congrArg Subtype.val hab
-      simpa [f] using this
-    have h1 : E (a - b) = 0 := by rw [map_sub, h0, sub_self]
-    by_contra hne
-    exact hc (a - b) (sub_ne_zero.mpr hne) h1
-  exact Module.Finite.of_injective f hinj
-
-lemma rank_one_mem (v : HH) : (innerSL ℂ v).smulRight v ∈ FR := by
-  refine ⟨ℂ ∙ v, inferInstance, fun z => ?_⟩
-  rw [ContinuousLinearMap.smulRight_apply]
-  exact Submodule.smul_mem _ _ (Submodule.mem_span_singleton_self v)
-
-lemma not_equiv : ¬ Nonempty (ModuleCat.{0} ℂ ≌ ModuleCat.{0} RR) := by
-  rintro ⟨e⟩
-  let ι : ModuleCat.of RR FR ⟶ ModuleCat.of RR RR := ModuleCat.ofHom FR.subtype
-  have hmono : Mono ι := (ModuleCat.mono_iff_injective ι).mpr Subtype.val_injective
-  have hm2 : Mono (e.inverse.map ι) := inferInstance
-  have hinj := (ModuleCat.mono_iff_injective _).mp hm2
-  obtain ⟨g, hg⟩ := LinearMap.exists_leftInverse_of_injective (e.inverse.map ι).hom
-    (LinearMap.ker_eq_bot.mpr hinj)
-  let r' : e.inverse.obj (ModuleCat.of RR RR) ⟶ e.inverse.obj (ModuleCat.of RR FR) :=
-    ModuleCat.ofHom g
-  have h1 : e.inverse.map ι ≫ r' = 𝟙 _ := by
-    ext x
-    simpa [r'] using LinearMap.congr_fun hg x
-  let ρ := e.inverse.preimage r'
-  have h2 : ι ≫ ρ = 𝟙 _ := e.inverse.map_injective (by simp [ρ, h1])
-  have hρ : ∀ i : FR, ρ.hom (i : RR) = i := fun i => by
-    have := congrArg (fun f => f.hom i) h2
-    simpa [ι] using this
-  set E : RR := ((ρ.hom (1 : RR) : FR) : RR) with hE
-  have hEmem : E ∈ FR := (ρ.hom (1 : RR)).2
-  have hfac : ∀ i : FR, (i : RR) = (i : RR) * E := by
-    intro i
-    have h3 : ρ.hom ((i : RR) • (1 : RR)) = (i : RR) • ρ.hom (1 : RR) := map_smul ρ.hom _ _
-    rw [smul_eq_mul, mul_one, hρ i] at h3
-    have := congrArg Subtype.val h3
-    simpa [hE] using this
-  obtain ⟨v, hv, hEv⟩ := ker_ne E hEmem
-  have h4 := hfac ⟨_, rank_one_mem v⟩
-  have h5 := congrArg (fun A : RR => A v) h4
-  simp only [ContinuousLinearMap.mul_apply, hEv, map_zero,
-    ContinuousLinearMap.smulRight_apply, innerSL_apply_apply] at h5
-  exact (smul_ne_zero (inner_self_ne_zero.mpr hv) hv) h5
-
-end OMA.P_mo_177489
-
-open OMA.P_mo_177489 in
-open scoped InnerProductSpace in
 theorem OMA.solution : type_of% @OMA.S_mo_177489.main := by
-  refine ⟨HH, inferInstance, inferInstance, inferInstance,
-    fun x y => (innerSL ℂ y).smulRight x, ?_, ?_, ?_, not_equiv⟩
-  · intro x y z
-    rw [ContinuousLinearMap.smulRight_apply, innerSL_apply_apply]
-  · intro T hT
-    refine ContinuousLinearMap.ext fun x => ?_
-    obtain ⟨v, hv⟩ := HH_ne
-    have h1 : (T * (innerSL ℂ v).smulRight x) v = 0 := by rw [hT x v]; rfl
-    rw [ContinuousLinearMap.mul_apply, ContinuousLinearMap.smulRight_apply, innerSL_apply_apply,
-      map_smul] at h1
-    rw [ContinuousLinearMap.zero_apply]
-    exact (smul_eq_zero.mp h1).resolve_left (inner_self_ne_zero.mpr hv)
-  · intro c hc
-    obtain ⟨v, hv⟩ := HH_ne
-    exact (mul_eq_zero.mp (hc v v)).resolve_right (inner_self_ne_zero.mpr hv)
+  set H := lp (fun _ : ℕ => ℂ) 2 with hH
+  set b : ℕ → H := fun i => lp.single 2 i (1:ℂ) with hb
+  have bn : ∀ i, ‖b i‖ = 1 := by
+    intro i
+    simp only [hb]
+    rw [lp.norm_single (by norm_num)]
+    simp
+  have b0 : ⟪b 0, b 0⟫_ℂ = 1 := by
+    rw [inner_self_eq_norm_sq_to_K, bn]
+    simp
+  have bo : ∀ i j, i ≠ j → ⟪b i, b j⟫_ℂ = 0 := by
+    intro i j h
+    simp only [hb]
+    rw [lp.inner_single_left, lp.single_apply_ne, inner_zero_right]
+    exact h
+  refine ⟨H, inferInstance, inferInstance, inferInstance,
+    fun x y => (innerSL ℂ y).smulRight x, fun x y z => rfl, ?_, ?_, ?_⟩
+  · intro T h
+    ext1 x
+    have := congrArg (fun S : H →L[ℂ] H => S (b 0)) (h x (b 0))
+    change T (⟪b 0, b 0⟫_ℂ • x) = 0 at this
+    rw [b0, one_smul] at this
+    simpa using this
+  · intro c h
+    have := h (b 0) (b 0)
+    rwa [b0, mul_one] at this
+  · rintro ⟨F⟩
+    have allP : ∀ Y : ModuleCat.{0} (H →L[ℂ] H), Projective Y := by
+      intro Y
+      have : Projective (F.inverse.obj Y) := by
+        have : Module.Projective ℂ (F.inverse.obj Y) := inferInstance
+        exact (IsProjective.iff_projective (R := ℂ) (F.inverse.obj Y)).mp this
+      have h2 : Projective (F.functor.obj (F.inverse.obj Y)) :=
+        (F.map_projective_iff _).mpr this
+      exact Projective.of_iso (F.counitIso.app Y) h2
+    let I : Submodule (H →L[ℂ] H) (H →L[ℂ] H) :=
+      { carrier := {T | ∃ N : ℕ, ∀ n, N ≤ n → T (b n) = 0}
+        add_mem' := by
+          rintro S T ⟨N, hN⟩ ⟨M, hM⟩
+          refine ⟨max N M, fun n hn => ?_⟩
+          rw [add_apply, hN n (le_trans (le_max_left _ _) hn),
+            hM n (le_trans (le_max_right _ _) hn), add_zero]
+        zero_mem' := ⟨0, fun _ _ => rfl⟩
+        smul_mem' := by
+          rintro S T ⟨N, hN⟩
+          refine ⟨N, fun n hn => ?_⟩
+          show S (T (b n)) = 0
+          rw [hN n hn, map_zero] }
+    have proj : Module.Projective (H →L[ℂ] H) ((H →L[ℂ] H) ⧸ I) :=
+      (IsProjective.iff_projective (R := H →L[ℂ] H) ((H →L[ℂ] H) ⧸ I)).mpr
+        (allP (ModuleCat.of (H →L[ℂ] H) ((H →L[ℂ] H) ⧸ I)))
+    obtain ⟨s, hs⟩ := Module.projective_lifting_property I.mkQ LinearMap.id
+      (Submodule.mkQ_surjective I)
+    set u : H →L[ℂ] H := s (I.mkQ 1) with hu
+    have mk1 : I.mkQ u = I.mkQ 1 := by
+      have := LinearMap.congr_fun hs (I.mkQ 1)
+      exact this
+    have eI : 1 - u ∈ I := by
+      have : I.mkQ (1 - u) = 0 := by rw [map_sub, mk1, sub_self]
+      exact (Submodule.Quotient.mk_eq_zero I).mp this
+    have key : ∀ T ∈ I, T * u = 0 := by
+      intro T hT
+      have h0 : T • I.mkQ (1 : H →L[ℂ] H) = 0 := by
+        rw [← map_smul, smul_eq_mul, mul_one]
+        exact (Submodule.Quotient.mk_eq_zero I).mpr hT
+      have := congrArg s h0
+      rwa [map_smul, map_zero, ← hu] at this
+    obtain ⟨N, hN⟩ := eI
+    set T : H →L[ℂ] H := (innerSL ℂ (b N)).smulRight (b N) with hT
+    have TI : T ∈ I := by
+      refine ⟨N+1, fun n hn => ?_⟩
+      show ⟪b N, b n⟫_ℂ • b N = 0
+      rw [bo N n (by omega), zero_smul]
+    have h1 := congrArg (fun S : H →L[ℂ] H => S (b N)) (key T TI)
+    change T (u (b N)) = 0 at h1
+    have h2 := hN N le_rfl
+    rw [sub_apply, sub_eq_zero] at h2
+    change b N = u (b N) at h2
+    rw [← h2] at h1
+    change ⟪b N, b N⟫_ℂ • b N = 0 at h1
+    rw [inner_self_eq_norm_sq_to_K, bn] at h1
+    have : b N = 0 := by simpa using h1
+    have := bn N
+    rw [‹b N = 0›, norm_zero] at this
+    norm_num at this

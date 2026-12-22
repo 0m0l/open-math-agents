@@ -97,11 +97,11 @@ lemma fc_zero (r : R) : fc 0 r = if rowOK r ∧ r.1 ≤ r.2 then 1 else 0 := by
     rw [isSol_iff, pall_cons_nil, col_cons]
     simp only [List.map_nil, le_refl, and_true]
     constructor
-    · rintro ⟨h, h' | h'⟩ <;> [exact ⟨h, h'.le⟩; exact ⟨h, h'.le⟩]
-    · rintro ⟨h, h'⟩; exact ⟨h, lt_or_eq_of_le h'⟩
+    · grind
+    · grind
   by_cases h : rowOK r ∧ r.1 ≤ r.2
-  · rw [if_pos (this.mpr h), if_pos h]; rfl
-  · rw [if_neg (fun h' => h (this.mp h')), if_neg h]; rfl
+  · grind
+  · grind
 
 lemma fa_succ (n : ℕ) (r : R) :
     fa (n + 1) r = ∑ s : R, if rowOK r ∧ adj r s then fa n s else 0 := by
@@ -111,7 +111,7 @@ lemma fa_succ (n : ℕ) (r : R) :
   simp only [pall_cons_cons]
   split_ifs with h
   · congr 1; ext m; simp [h]
-  · simp only [Finset.card_eq_zero, Finset.filter_eq_empty_iff]; intro m _ hm; exact h ⟨hm.1, hm.2.1⟩
+  · simp_all
 
 lemma fc_succ (n : ℕ) (r : R) :
     fc (n + 1) r = ∑ s : R, if rowOK r ∧ adj r s then
@@ -121,20 +121,10 @@ lemma fc_succ (n : ℕ) (r : R) :
   refine Finset.sum_congr rfl fun s _ => ?_
   simp only [isSol_iff, pall_cons_cons, col_cons]
   split_ifs with h h1 h2
-  · congr 1; ext m; simp only [Finset.mem_filter]; constructor
-    · rintro ⟨hm, hp, _⟩; exact ⟨hm, hp.2.2⟩
-    · rintro ⟨hm, hp⟩; exact ⟨hm, ⟨h.1, h.2, hp⟩, Or.inl h1⟩
-  · congr 1; ext m; simp only [Finset.mem_filter, isSol_iff]; constructor
-    · rintro ⟨hm, hp, hc | hc⟩
-      · exact absurd hc h1
-      · exact ⟨hm, hp.2.2, hc.2⟩
-    · rintro ⟨hm, hp, hc⟩; exact ⟨hm, ⟨h.1, h.2, hp⟩, Or.inr ⟨h2, hc⟩⟩
-  · simp only [Finset.card_eq_zero, Finset.filter_eq_empty_iff]
-    rintro m _ ⟨_, hc | hc⟩
-    · exact h1 hc
-    · exact h2 hc.1
-  · simp only [Finset.card_eq_zero, Finset.filter_eq_empty_iff]
-    rintro m _ ⟨hp, _⟩; exact h ⟨hp.1, hp.2.1⟩
+  · simp_all
+  · simp_all
+  · simp_all
+  · simp_all
 
 
 /-- Closed forms of `fa n r`. -/

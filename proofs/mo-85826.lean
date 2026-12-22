@@ -1,89 +1,62 @@
 import OMAStatements.S_mo_85826
 import Mathlib
 
-namespace OMA_mo_85826_proof
+namespace OMA.P_mo_85826
 
-private def bipGraph (n : ℕ) [NeZero n] (d : Fin (n + 1)) :
-    SimpleGraph (Sum (ZMod n) (ZMod n)) where
-  Adj u v :=
-    match u, v with
-    | Sum.inl a, Sum.inr b => (b - a).val < d.val
-    | Sum.inr b, Sum.inl a => (b - a).val < d.val
-    | _, _ => False
-  symm := ⟨by
-    intro u v h
-    cases u <;> cases v <;> exact h⟩
-  loopless := ⟨by
-    intro u
-    cases u <;> exact id⟩
+def R (n k : ℕ) : ZMod n ⊕ ZMod n → ZMod n ⊕ ZMod n → Prop
+  | .inl i, .inr j => (j - i).val < k
+  | .inr j, .inl i => (j - i).val < k
+  | _, _ => False
 
-private lemma degreeOf_bipGraph (n : ℕ) [NeZero n] (d : Fin (n + 1))
-    (v : Sum (ZMod n) (ZMod n)) :
-    OMA.S_mo_85826.degreeOf (bipGraph n d) v = d.val := by
+def Gk (n k : ℕ) : SimpleGraph (ZMod n ⊕ ZMod n) where
+  Adj := R n k
+  symm := ⟨by rintro (a|a) (b|b) h <;> simp_all [R]⟩
+  loopless := ⟨by rintro (a|a) h <;> simp [R] at h⟩
+
+theorem nb_inl (n k : ℕ) (i : ZMod n) :
+    (Gk n k).neighborSet (.inl i) = Sum.inr '' {j | (j - i).val < k} := by
+  ext w; rcases w with w|w <;> simp [Gk, R, SimpleGraph.mem_neighborSet]
+
+theorem nb_inr (n k : ℕ) (j : ZMod n) :
+    (Gk n k).neighborSet (.inr j) = Sum.inl '' {i | (j - i).val < k} := by
+  ext w; rcases w with w|w <;> simp [Gk, R, SimpleGraph.mem_neighborSet]
+
+theorem card1 (n k : ℕ) [NeZero n] (hk : k ≤ n) (i : ZMod n) :
+    Nat.card {j : ZMod n | (j - i).val < k} = k := by
+  have e : {j : ZMod n | (j - i).val < k} ≃ Fin k :=
+    { toFun := fun j => ⟨(j.1 - i).val, j.2⟩
+      invFun := fun m => ⟨(m.val : ZMod n) + i, by
+        show ((m.val : ZMod n) + i - i).val < k
+        rw [add_sub_cancel_right, ZMod.val_cast_of_lt (by omega)]; exact m.2⟩
+      left_inv := fun j => by ext; simp [ZMod.natCast_zmod_val]
+      right_inv := fun m => by ext; simp [ZMod.val_cast_of_lt (show m.val < n by omega)] }
+  rw [Nat.card_congr e, Nat.card_eq_fintype_card, Fintype.card_fin]
+
+theorem card2 (n k : ℕ) [NeZero n] (hk : k ≤ n) (j : ZMod n) :
+    Nat.card {i : ZMod n | (j - i).val < k} = k := by
+  have e : {i : ZMod n | (j - i).val < k} ≃ Fin k :=
+    { toFun := fun i => ⟨(j - i.1).val, i.2⟩
+      invFun := fun m => ⟨j - (m.val : ZMod n), by
+        show (j - (j - (m.val : ZMod n))).val < k
+        rw [sub_sub_cancel, ZMod.val_cast_of_lt (by omega)]; exact m.2⟩
+      left_inv := fun i => by ext; simp [ZMod.natCast_zmod_val]
+      right_inv := fun m => by ext; simp [ZMod.val_cast_of_lt (show m.val < n by omega)] }
+  rw [Nat.card_congr e, Nat.card_eq_fintype_card, Fintype.card_fin]
+
+theorem deg (n k : ℕ) [NeZero n] (hk : k ≤ n) (v : ZMod n ⊕ ZMod n) :
+    OMA.S_mo_85826.degreeOf (Gk n k) v = k := by
   unfold OMA.S_mo_85826.degreeOf
-  cases v with
-  | inl a =>
-    let e : (bipGraph n d).neighborSet (Sum.inl a) ≃ Fin d.val :=
-      { toFun := fun u =>
-          match hu : u.1, u.2 with
-          | Sum.inr b, h => ⟨(b - a).val, by simpa [bipGraph, hu] using h⟩
-          | Sum.inl _, h => False.elim (by simp [bipGraph] at h)
-        invFun := fun k =>
-          ⟨Sum.inr (a + (k.val : ZMod n)), by
-            change ((a + (k.val : ZMod n)) - a).val < d.val
-            rw [add_sub_cancel_left]
-            have hkn : k.val < n := lt_of_lt_of_le k.isLt (Nat.lt_succ_iff.mp d.isLt)
-            rw [ZMod.val_natCast_of_lt hkn]
-            exact k.isLt⟩
-        left_inv := fun u => by
-          rcases u with ⟨u, hu⟩
-          cases u with
-          | inl x => exact False.elim (by simp [bipGraph] at hu)
-          | inr b =>
-            apply Subtype.ext
-            simp only [Sum.inr.injEq]
-            rw [ZMod.natCast_zmod_val, add_sub_cancel]
-        right_inv := fun k => by
-          apply Fin.ext
-          simp only [add_sub_cancel_left]
-          have hkn : k.val < n := lt_of_lt_of_le k.isLt (Nat.lt_succ_iff.mp d.isLt)
-          exact ZMod.val_natCast_of_lt hkn }
-    rw [Nat.card_congr e, Nat.card_eq_fintype_card, Fintype.card_fin]
-  | inr b =>
-    let e : (bipGraph n d).neighborSet (Sum.inr b) ≃ Fin d.val :=
-      { toFun := fun u =>
-          match hu : u.1, u.2 with
-          | Sum.inl a, h => ⟨(b - a).val, by simpa [bipGraph, hu] using h⟩
-          | Sum.inr _, h => False.elim (by simp [bipGraph] at h)
-        invFun := fun k =>
-          ⟨Sum.inl (b - (k.val : ZMod n)), by
-            change (b - (b - (k.val : ZMod n))).val < d.val
-            rw [sub_sub_cancel]
-            have hkn : k.val < n := lt_of_lt_of_le k.isLt (Nat.lt_succ_iff.mp d.isLt)
-            rw [ZMod.val_natCast_of_lt hkn]
-            exact k.isLt⟩
-        left_inv := fun u => by
-          rcases u with ⟨u, hu⟩
-          cases u with
-          | inr x => exact False.elim (by simp [bipGraph] at hu)
-          | inl a =>
-            apply Subtype.ext
-            simp only [Sum.inl.injEq]
-            rw [ZMod.natCast_zmod_val, sub_sub_cancel]
-        right_inv := fun k => by
-          apply Fin.ext
-          simp only [sub_sub_cancel]
-          have hkn : k.val < n := lt_of_lt_of_le k.isLt (Nat.lt_succ_iff.mp d.isLt)
-          exact ZMod.val_natCast_of_lt hkn }
-    rw [Nat.card_congr e, Nat.card_eq_fintype_card, Fintype.card_fin]
+  rcases v with i|j
+  · rw [nb_inl, Nat.card_image_of_injective Sum.inr_injective, card1 n k hk]
+  · rw [nb_inr, Nat.card_image_of_injective Sum.inl_injective, card2 n k hk]
 
-end OMA_mo_85826_proof
+end OMA.P_mo_85826
 
+open OMA.P_mo_85826 in
 theorem OMA.solution : type_of% @OMA.S_mo_85826.main := by
   intro n _ p
-  refine ⟨p.map (OMA_mo_85826_proof.bipGraph n), ?_⟩
-  intro v
+  refine ⟨p.map (fun k => Gk n k.val), fun v => ?_⟩
   rw [PMF.map_comp]
   congr 1
-  funext d
-  exact OMA_mo_85826_proof.degreeOf_bipGraph n d v
+  funext k
+  exact deg n k.val (by omega) v
