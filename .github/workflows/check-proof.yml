@@ -54,6 +54,7 @@ jobs:
           if ! printf '%s' "$F" | grep -Eq "^(proofs|reductions|statements)/[A-Za-z0-9_.'-]+\.lean$" || { [ "$ST" != "A" ] && ! { [ "$ST" = "M" ] && printf '%s' "$F" | grep -q '^proofs/'; }; }; then
             echo '{"verdict":"rejected","reason":"the one change must be a new file proofs/<id>.lean, reductions/<id>.R<n>.lean or statements/<id>.lean (letters, digits, _ . - only), or a shorter version of a proofs/<id>.lean already on main"}' > verdict.json; exit 0
           fi
+          python3 -I tools/proof_checkout.py --prefetch "$F"
           # Write the submitted blob so a symlink stays the text of its target.
           mkdir -p "$(dirname "$F")"
           git show "HEAD:$F" > "$F"
