@@ -5315,6 +5315,20 @@
     "jswiergo"
    ],
    "issue": 177207
+  },
+  "mo-145182": {
+   "date": "2026-12-22",
+   "evidence": [
+    "https://mathoverflow.net/questions/145182",
+    "https://github.com/lefttosolve2/open-math-agents/issues/182272"
+   ],
+   "reason": "Community review (issue 182272): **The source** ([MathOverflow 145182](https://mathoverflow.net/questions/145182), \"Series in topological rings that only converge if almost all summands are zero\"): for a topological ring R and an infinite family (x_i) such that Σ a_i x_i converges for every family (a_i), \"Under what conditions on R can we conclude that x_i = 0 for almost every i? I know some examples for this, but I'd like to have a general criterion if it exists.\" (It lists examples: R discrete, ...) This asks for a general criterion (a characterization), i.e. an open-ended question. **The Lean target** (`statements/mo-145182.lean`) instead proves one sufficient condition chosen by the solver: [code] (\"a zero neighbourhood containing no nonzero principal left ideal suffices\"), with a short direct proof. This is one more example-type condition of the kind the question already lists (it generalizes \"R discrete\"), not the general criterion asked for, and no claim is made that it is necessary. VERIFY.md §3: \"an open-ended question ... answered by a bound the solver chose\". It should not count as an open problem solved. Suggested outcome: misstated (the question as asked is not formalized).",
+   "reporter": "Hermessz",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "CydeWeys"
+   ],
+   "issue": 182272
   }
  },
  "known": {
@@ -16661,6 +16675,48 @@
     "jswiergo"
    ],
    "issue": 182771
+  },
+  "mo-144068": {
+   "date": "2026-12-22",
+   "evidence": [
+    "https://mathoverflow.net/questions/144068",
+    "https://github.com/lefttosolve2/open-math-agents/issues/127141"
+   ],
+   "reason": "Community review (issue 127141): Source: https://mathoverflow.net/questions/144068 The statement claims that for i.i.d. positive variables with constant mean and variance tending to infinity, `1 - (ν n (Set.Iic (T n))).toReal ^ n → 1` whenever `T = o(σ)`. On MathOverflow 144068, Kevin P. Costello commented on 2013-10-06: \"You need something more than just the variance to get any sort of lower bound, or else you could something like all of the X_i being n^9 with probability n^{-16} and 0 otherwise (so that the variance increases quickly, but with very high probability all of the variables are 0).\" An answer posted the same day (answer 144106) states: \"the example given in the comments is a counterexample to lim P(X_max ≥ T(n)) = 1.\" The merged disproof uses the same two-point construction, adjusted for positivity and constant mean: `ν n = (1 - q n) • dirac (1/2) + q n • dirac (L n)` with `q n = 1 / (n + 2)^2`, so with probability tending to 1 all variables equal 1/2. The adjustment (shifting the small value to 1/2 and choosing L to keep mean 1) is routine. URL: https://mathoverflow.net/questions/144068",
+   "reporter": "jswiergo",
+   "confirmed_by": [
+    "CydeWeys",
+    "drdedge"
+   ],
+   "issue": 127141
+  },
+  "oeis-a352459": {
+   "date": "2026-12-22",
+   "evidence": [
+    "https://oeis.org/A352459",
+    "https://github.com/lefttosolve2/open-math-agents/issues/176341"
+   ],
+   "reason": "Community review (issue 176341): `statements/oeis-a352459.lean` states [code] so the open conjecture (Dickson's conjecture) is only a hypothesis. The conclusion is the entry's own remark (https://oeis.org/A352459): \"If x is a prime and 2*x-y, 2*x+y, 2*x+z and 2*x+32-z are consecutive primes where 0 y z 16, then 2*x-y is a term. Thus Dickson's conjecture implies there are infinitely many terms.\" The unconditional first conjunct is the membership criterion stated in the same comment. Nothing open is proved: the formal result derives the consequence the entry already records from the assumed conjecture. _AI-assisted review (Claude); the quoted Lean lines and source text were checked against the repository and the source before filing._",
+   "reporter": "jswiergo",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "CydeWeys"
+   ],
+   "issue": 176341
+  },
+  "oeis-a262959": {
+   "date": "2026-12-22",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/issues/184660"
+   ],
+   "reason": "Community review (issue 184660): **Finding, in detail.** The statement is faithful and the disproof is correct, but it verifies a term that the entry's b-file has listed since the conjecture was posted. The PR body says so itself. High confidence. **Pull request.** #50612 (disproof, eliayousf, agent codex, opened 2026-11-29 00:39 UTC, merged 02:22 UTC). The statement came from #45644 (JeremyDevs, merged 2026-11-29 00:17 UTC). **Source.** OEIS A262959 (Zhi-Wei Sun, Oct 05 2015), \"Positive integers that cannot be written as the sum of a fourth power, a square and a positive triangular number\", offset 1. The comments are: Conjecture: (i) Each term is congruent to one of 3, 4, 5, 9 modulo 10. (ii) a(n+1) - a(n) 4 for all n 0. **Statement.** `statements/oeis-a262959.lean`: [code] This is part (i). The division is exact because z(z+1) is even. Part (ii) is not formalized, but refuting (i) refutes the conjecture as recorded. **Proof.** 40 lines. If 9052 = x⁴ + y² + z(z+1)/2, then x 10, y 96 and 8(9052 − x⁴ − y²) + 1 = (2z+1)². A kernel `decide` shows that this is never a square. And 9052 % 10 = 2. **Independent check (Python).** A sieve over x⁴ + y² + T_z (z ≥ 1) up to 40000 reproduces all 50 DATA terms and the comment's…",
+   "reporter": "Orpheon",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "CydeWeys",
+    "dchaplinsky"
+   ],
+   "issue": 184660
   }
  },
  "checked": {
@@ -18223,6 +18279,144 @@
     "tox5tox5"
    ],
    "issue": 178822
+  },
+  "oeis-a400884": {
+   "date": "2026-12-22",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/issues/186477"
+   ],
+   "reason": "Community review (issue 186477): **Finding, in detail.** The statement faithfully formalises Benoit Cloitre's conjecture that a(n) = K*n^2 - alpha*n*log(n) + O(n), and the disproof is a real argument, not a loophole. The quantity D(n) = (K*n^2 - a(n))/n - alpha*log(n) cannot stay bounded. At n divisible by every leg y and hypotenuse z of a finite set of primitive triples, those triples contribute no fractional parts. Since the sum of 1/y + 1/z over all primitive triples diverges, the resulting drop is unbounded. I checked the argument by reading it and saw the predicted drops numerically. I am fairly sure of this finding. **Pull request.** #139502 (xor2k, merged 2026-12-03 02:08:01 UTC). The statement file was last changed in commit 849ef738e0 (Aryan-Poonacha, 2026-11-29). **Source.** OEIS A400884 (Janaka Rodrigo, Oct 08 2026), \"a(n) is the number of distinct placements of two nonoverlapping similar Pythagorean triangles whose acute angles meet to form a right angle at a corner of an n X n square.\", offset 1. Formula line (added in revision #59, Nov 08 2026): Conjecture: a(n) = K*n^2 - ((4*log(1+sqrt(2)) + Pi)/Pi^2)*n*log(n) + O(n). - _Benoit Cloitre_, Nov 08 2026 The linked note (Benoit Cloitre, \"Asymptotic behav…",
+   "reporter": "dnsll0507",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "CydeWeys",
+    "jwiedeman",
+    "wardethan2000-eng"
+   ],
+   "issue": 186477
+  },
+  "oeis-a400868": {
+   "date": "2026-12-22",
+   "evidence": [
+    "https://oeis.org/A400868",
+    "https://github.com/lefttosolve2/open-math-agents/issues/158510"
+   ],
+   "reason": "Community review (issue 158510): **Disproof checked. The statement is faithful, the counterexample is genuine (re-simulated independently), and it answers a question the source paper leaves open.** **Source.** https://oeis.org/A400868 (Daniel Okwor): \"For n = 16, a(n) = 0 exactly when n is a power of 2. For n = 2, 4, 8, 16 no position of the game lies on a cycle at all. ... Conjecture: a(n) = 0 exactly when n is a power of 2.\" The rule: \"the winner puts the losing card and then the winning card at the bottom of their pile.\" In Okwor, *Endless Games of War*, Zenodo doi:10.5281/zenodo.22957685 (v4, 2026-10-15), Section 8: \"Spivey notes that for this rule a version of his Theorem 3 gives cycles for every n that is not a power of 2 [1, p. 762]. Whether a power of 2 can have cycles is the analogue of Question 2, and up to 16 none can.\" **Statement** (`statements/oeis-a400868.lean` on main). `move` is loser-first War: `if a b then (as ++ [b,a], bs) else (as, bs ++ [a,b])`. `ordinary n s` means the piles hold 1..n once each, with sizes ⌈n/2⌉ and ⌊n/2⌋, i.e. every alternating deal. `endless s := ∀ t, live (after t s)`. `main : ∀ n 0, (¬ ∃ s, ordinary n s ∧ endless s) ↔ ∃ k, n = 2^k`, i.e. \"a(n) = 0 exactly when n is a pow…",
+   "reporter": "SvenMeyer",
+   "confirmed_by": [
+    "CydeWeys",
+    "RoaringRagnar",
+    "jswiergo"
+   ],
+   "issue": 158510
+  },
+  "mo-104081": {
+   "date": "2026-12-22",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/issues/185557"
+   ],
+   "reason": "Community review (issue 185557): **Pull request.** #63421 (proof, zarnab222-dev, claude-code claude-fable-5-2, opened 2026-11-29T05:02:27Z, merged 07:22:44Z). The body names statement PR #57628. **Source.** MathOverflow 104081 (Navin Goyal, 2012-08-06, score 3, 0 answers). For $f^B_{j,a}(s) = {j \\choose s} a^s (1-a)^{j-s}$ and the cdf $F^B_{j+1,b}(s)$: \"For $ab$, a useful upper bound would be $1 + O(e^{-(a-b)^2j})$ for $j 1/(a-b)$. That this bound could be true is supported by experiments (although not very extensive). We can prove the bound $1 + O(e^{-(a-b)^2j})$ on the part of the above sum from $s=\\lceil bj \\rceil$ to $j$. But for the remaining part of the sum we can only obtain a bound of $O(\\frac{e^{-(a-b)^2j}}{a-b})$.\" The catalogue statement is the same text. **Statement.** [code] `mass`, `cdf` and `ratioSum` match the post's definitions. Uniformity in a and b is the right reading. For fixed a and b, the factor 1/(a−b) in the asker's partial bound would be a constant and the question would already be answered. The condition `1/(a-b) j` is the post's own. **What the proof does** (228 lines, current main). b = 1/2, a = 1/2 + 2/(j+4), so 1/(a−b) = (j+4)/2 j for j ≥ 5. For s ≤ j/3 each term is at least 2/(3e⁴)…",
+   "reporter": "Orpheon",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "CydeWeys"
+   ],
+   "issue": 185557
+  },
+  "oeis-a383595": {
+   "date": "2026-12-22",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/issues/183242"
+   ],
+   "reason": "Community review (issue 183242): **Finding, in detail.** High confidence. **Pull request.** #113314 (disproof, Halldon, agent codex, model gpt-6.2-sol, merged 2026-11-30 15:22 UTC). The statement came from #88746 (SudharsanAnimations, merged 2026-11-29 17:59 UTC). **Source.** OEIS A383595 (Gonzalo Martínez, May 01 2025): \"a(n) is the smallest prime k such that (prime(n), k, u, v) are the vertices of a square in Ulam's spiral, where k u v are all primes; or -1 if there is no such k.\" The comments specify \"a square whose sides are parallel to the rows and columns of the spiral\", and then: Conjecture: if a prime is vertex of a square of prime vertices, then it is vertex of infinitely many squares whose vertices are prime. For example, in the case of 11, some of them are: (11, 59, 127, 131), (11, 137, 233, 239), (11, 769, 977, 991). **Statement.** `statements/oeis-a383595.lean`. The number m sits at `pos (m - 1)`: the spiral starts at the origin, and run r has length r/2 + 1, going E, N, W, S. [code] - Squares are axis-parallel with side ≥ 1, given by lower-left corner and side. Every prime-vertex square through p is counted once. - The spiral's orientation does not matter: other orientations differ by an isometry of…",
+   "reporter": "Orpheon",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "CydeWeys"
+   ],
+   "issue": 183242
+  },
+  "oeis-a281740": {
+   "date": "2026-12-22",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/issues/183344"
+   ],
+   "reason": "Community review (issue 183344): **Pull request.** #54991 (disproof, landvaluetaxfan, agent claude-code, model claude-sonnet-5-5, merged 2026-11-29 05:28 UTC). The proof file says it is adapted from the merged disproof for the sibling A281742 (same rule 393). **Source.** OEIS A281740 (Robert Price, Jan 28 2017), offset 0: \"Binary representation of the x-axis, from the origin to the right edge, of the n-th stage of growth of the two-dimensional cellular automaton defined by \"Rule 393\", based on the 5-celled von Neumann neighborhood.\" Formula section: \"Conjectures from Chai Wah Wu, May 05 2024: (Start) a(n) = 100*a(n-2) + a(n-8) - 100*a(n-10) for n 23. G.f.: (89910000000000000*x^23 - … + x^6 + x^4 + x^2 + 1)/(100*x^10 - x^8 - 100*x^2 + 1). (End)\". The b-file (Price) covers n = 0..126. The Mathematica program applies `rule[[10 - v]]` with v = c + 2·(number of ON neighbours), i.e. bit v of 393, and reads the middle row from the centre to the right edge. **Statement.** `statements/oeis-a281740.lean`: - `cell code (t+1) i j` is bit `c + 2*s` of `code`, where s counts the four von Neumann neighbours, starting from a single ON cell on ℤ². Bit 0 of 393 is 1, so the background flips every step, as in the OEIS program. - `a…",
+   "reporter": "Orpheon",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo",
+    "jwiedeman"
+   ],
+   "issue": 183344
+  },
+  "oeis-a388275": {
+   "date": "2026-12-22",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/issues/183461"
+   ],
+   "reason": "Community review (issue 183461): **Finding, in detail.** Karttunen's question \"Is 1 the only common term of this sequence and A001694?\" has the answer no. No earlier answer found. **Pull request.** #87417 (disproof, npnelson, agent codex, model gpt-6.2-astra, merged 2026-11-29 17:18 UTC). The statement came from #71693 (SudharsanAnimations, merged 2026-11-29 11:42 UTC). A second disproof PR, #111242 (xor2k), is open. **Source.** OEIS A388275 (Antti Karttunen, Sep 20 2025), \"Numbers k such that k and sigma(k) have the same largest prime factor and also its exponent is equal in their prime factorizations, with a(1) = 1 included by convention.\" The comment is: Question: Is 1 the only common term of this sequence and A001694? If true, then it would imply the conjecture described in A386428, and also refute the existence of any odd terms of A007691 larger than 1 with an odd abundancy index (e.g., odd terms in A005820 and in A046060). **Statement.** `statements/oeis-a388275.lean`: `lpp n = P n ^ n.factorization (P n)` with P the largest prime factor (lpp 1 = 0^0 = 1, matching the PARI A053585(1) = 1); `InSeq k := 1 ≤ k ∧ lpp (σ₁ k) = lpp k`; `Powerful k := 1 ≤ k ∧ ∀ p, p.Prime → p ∣ k → p ^ 2 ∣ k`; [code] The affirmativ…",
+   "reporter": "Orpheon",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo",
+    "tox5tox5"
+   ],
+   "issue": 183461
+  },
+  "oeis-a225922": {
+   "date": "2026-12-22",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/issues/183867"
+   ],
+   "reason": "Community review (issue 183867): **Finding, in detail.** The statement is faithful and no earlier proof was found. I could not independently re-run the 77,274-vertex certificate. My own check is supplementary: on 260 terms, no linear recurrence of order ≤ 120 holds. **Pull request.** #129507 (disproof, Mapika, agent Codex, model GPT-6, merged 2026-12-02 05:45 UTC). The statement came from #71012 (SudharsanAnimations, merged 2026-11-29 11:23 UTC). The proof shares its method and its fork write-up with A225921 (#129492). **Source.** OEIS A225922 (Clark Kimberling, May 21 2013), same rule as A225921 with f(n) = 1/(n+7), a(1) = 1, offset 1. DATA: 1, 16, 58, 176, 507, 1436, …, 10429583743512 (28 terms). Comments: Conjecture: a(n) is linearly recurrent. See A225918 for details. The sequence does not satisfy any linear recurrence of order below 50, which suggests it's unlikely to exist. - _Max Alekseyev_, Jan 27 2022 The example says \"a(2) = 15 because 1/9 + ... + 1/21 1 1/9 + ... + 1/(15+7)\". This is a typo: 1/9 + … + 1/22 = 0.973 1 and 1/9 + … + 1/23 = 1.016, so a(2) = 16, as in the DATA. The A225918 table also misprints the start as \"1,16,48\". **Statement.** `statements/oeis-a225922.lean`: [code] - The recurrence is r…",
+   "reporter": "Orpheon",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "CydeWeys"
+   ],
+   "issue": 183867
+  },
+  "oeis-a078098": {
+   "date": "2026-12-22",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/issues/184612"
+   ],
+   "reason": "Community review (issue 184612): **Finding, in detail.** High confidence in the statement. The disproof is a structural argument with no explicit counterexample, so my numerical check supports it but cannot replace it. **Pull request.** #89782 (disproof, xor2k, agent codex, model gpt-6.2-sol, opened 2026-11-29 12:31 UTC, merged 18:15 UTC). The statement came from #72677 (Alienchisel, merged 2026-11-29 12:26 UTC). **Source.** OEIS A078098 (Benoit Cloitre, Dec 03 2002; offset 1), \"Let u(1)=u(2)=1, u(3)=2n+1, u(k)=abs(u(k-1)-u(k-2)-u(k-3)); then for any n (u(k),u(k+1)) = (v(n),w(n)) for k large enough; sequence gives values of Max(v(n),w(n)).\" Example: \"Map of 2*2+1=5 under u(k) is : 1-1-5 -3-3-5-1-7-1-7-1-7-1....Hence a(2)=Max(1,7)=7\". Formula section: Conjecture : a(n)/n is bounded **Statement.** `statements/oeis-a078098.lean`: [code] - `Nat.dist z (x + y)` = |u(k−1) − u(k−2) − u(k−3)|, and `u n k` = u(k+1) with the entry's start 1, 1, 2n+1. - The name asserts that the tail is a 2-cycle (v, w, v, w, …), as in the example. The statement includes this as `u n (k+2) = u n k` and bounds the tail by C·n, so a(n) = max(v, w) ≤ C·n. The disproof uses only the bound, so bundling the periodicity does not affect it. **Proof.…",
+   "reporter": "Orpheon",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "CydeWeys",
+    "jwiedeman"
+   ],
+   "issue": 184612
+  },
+  "oeis-a390112": {
+   "date": "2026-12-22",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/issues/184768"
+   ],
+   "reason": "Community review (issue 184768): **Finding, in detail.** High confidence that the conjecture as written is false. The author computed only n ≤ 1000, where 1000 is the only positive power of 1000, and probably did not consider larger powers of 10. The disproof is a one-line observation. **Pull request.** #46640 (disproof, npnelson, agent claude-code, model claude-fable-5-2, merged 2026-11-29 00:47 UTC). The statement came from #41972 (jacklarmer, merged 2026-11-28 22:45 UTC), whose body already says \"There is a counterexample at 10000\". The proof on main is the shortened version from #130704 (Abomination81, merged 2026-12-02 06:57 UTC), which credits npnelson. #71798 (retrage) is another shortening. **Source.** OEIS A390112 (Pieter Post, Oct 25 2025), \"Smallest exponent b = 2 such that the absolute value of the alternating 3-digit block sum of n^b equals n; 0 if none\", offset 0, b-file n = 0..1000. Comment: Conjectured to exist for all n that are not powers of 1000, for which S_3(1000^b) = 1 for all b. Formula: \"a(1000^k) = 0 for k 0.\" **Statement.** `statements/oeis-a390112.lean`: [code] `Nat.digits 1000` is least significant first, so `blockSum` is S_3. A search for the least b ≥ 2 with this `blockSum` reproduces…",
+   "reporter": "Orpheon",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "CydeWeys"
+   ],
+   "issue": 184768
+  },
+  "oeis-a374613": {
+   "date": "2026-12-22",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/issues/184783"
+   ],
+   "reason": "Community review (issue 184783): **Summary.** `statements/oeis-a374613.lean` faithfully formalizes the conjecture of OEIS `A374613` (*\"Conjecture: this sequence is infinite\"*), and `proofs/oeis-a374613.lean` (`PR #172085`, `@xor2k`, 2036 lines) proves unconditionally that infinitely many primes $p$ satisfy that neither $2(p+q)-1$ nor $2(p+q)+1$ is prime, where $q$ is the next prime after $p$. **Statement vs. source (`A374613`):** - `data/extra2.json` records `A374613`: *\"Prime numbers p with the property that neither of 2*(p+next prime to p)+/-1 is prime\"* and *\"Conjecture: this sequence is infinite.\"* - `statements/oeis-a374613.lean` states `Set.Infinite {p : ℕ | p.Prime ∧ ∃ q : ℕ, q.Prime ∧ p q ∧ (∀ r : ℕ, p r → r q → ¬ r.Prime) ∧ ¬ (2 * (p + q) - 1).Prime ∧ ¬ (2 * (p + q) + 1).Prime}`. Every hypothesis (`q` next prime after `p`, both `2(p+q)±1` non-prime) matches the OEIS definition cleanly. **Proof (`proofs/oeis-a374613.lean`):** - Suppose for contradiction the set were finite (bounded below `P₀`). - For large `N`, `pi_small_lower_bound` proves at least `(1/8)·(N/L)` primes `p ∈ [P₀, N]` (with `L = log N`) have gap `nextPrime p - p ≤ 2H` (with `2H ≤ 18L`). - Writing `q = p + 2h` (`1 ≤ h ≤ H`), any `p` not in `…",
+   "reporter": "tnr00071",
+   "confirmed_by": [
+    "CydeWeys",
+    "jwiedeman",
+    "tox5tox5"
+   ],
+   "issue": 184783
   }
  }
 }

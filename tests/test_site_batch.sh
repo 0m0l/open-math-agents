@@ -419,6 +419,46 @@ got=""; while read -r sha; do got+="$(git --git-dir="$fx/origin.git" for-each-re
 [[ $(reported 40) == "defer an earlier open batch from another author (#82)"* ]] || fail "needed first: the verdict changed: $(reported 40)"
 rm -rf "$fx/b80" "$fx/b81" "$fx/b82" "$fx/mbog"
 
+# 3i and 3k: charge build_open_paths the requested waits while a real timeout stops
+# each stalled Git after 2 s. Allow the stub time to install its TERM handler on
+# a slow runner. An early exit 124 alone must not count as a stall.
+# The site worker runs in another bash. Keep its receipt and lease clocks real.
+run_stalled_heads() (
+  unset BATCH_MAP_LS_SECONDS BATCH_MAP_NAMED_SECONDS BATCH_MAP_NAMED_MAX BATCH_MAP_RETRY_SLEEP
+  date +%s > "$MOCK_SITE/clock"
+  : > "$MOCK_SITE/stalls"
+  date() {
+    if [[ $* == +%s && " ${FUNCNAME[*]} " == *" build_open_paths "* ]]; then echo "$(<"$MOCK_SITE/clock")"
+    else command date "$@"; fi
+  }
+  sleep() {
+    if [[ $* == 10 && ${FUNCNAME[1]:-} == build_open_paths ]]; then
+      echo "retry $1" >> "$MOCK_SITE/stalls"
+      echo $(( $(<"$MOCK_SITE/clock") + $1 )) > "$MOCK_SITE/clock"
+    else command sleep "$@"; fi
+  }
+  stall_git() {
+    trap 'printf "%s " "$1" >> "$MOCK_SITE/stalls"; exit 0' TERM
+    command sleep 200
+  }
+  timeout() {
+    case " $* " in
+      *" ls-remote "*"refs/pull/*/head "*|*" fetch "*"refs/pull/93/head:"*|*" fetch "*"refs/pull/96/head:"*) ;;
+      *) command timeout "$@"; return ;;
+    esac
+    local -a opts=()
+    if [[ $1 == -k ]]; then opts=("$1" "$2"); shift 2; fi
+    local seconds=$1 rc; shift
+    command timeout "${opts[@]}" 2 "$@"; rc=$?
+    echo "$seconds $rc" >> "$MOCK_SITE/stalls"
+    echo $(( $(<"$MOCK_SITE/clock") + seconds )) > "$MOCK_SITE/clock"
+    return "$rc"
+  }
+  export -f date sleep stall_git timeout
+  SITE_HEADS_READ_SECONDS=60 run || return 1
+  [[ $(<"$MOCK_SITE/stalls") == "$1" ]] || { echo "expected Git waits '$1', got '$(cat "$MOCK_SITE/stalls")'" >&2; return 1; }
+)
+
 # 3i. (19 Dec, site-0: 144 files claimed, none checked for 45+ minutes) GitHub slow: the listing of every head and any
 # fetch of #93's head (it lists statements/h1.lean, one of the claim's files) hang. The claim's whole heads read ends by
 # SITE_HEADS_READ_SECONDS (60 here, the least; tools/batch_lib.sh build_open_paths) and the claim goes on: the receipt
@@ -439,8 +479,8 @@ mkdir -p "$fx/slow"; : > "$fx/fetches.3i"
 cat > "$fx/slow/git" <<EOF
 #!/usr/bin/env bash
 # (test: GitHub slow: the listing of every head, and any fetch of #93's head, hang)
-if [[ " \$* " == *" ls-remote "*"refs/pull/*/head"* ]]; then sleep 200; fi
-if [[ " \$* " == *" fetch "*"refs/pull/"* ]]; then echo "\$*" >> "$fx/fetches.3i"; [[ " \$* " == *"refs/pull/93/head:"* ]] && sleep 200; fi
+if [[ " \$* " == *" ls-remote "*"refs/pull/*/head"* ]]; then stall_git list; fi
+if [[ " \$* " == *" fetch "*"refs/pull/"* ]]; then echo "\$*" >> "$fx/fetches.3i"; [[ " \$* " == *"refs/pull/93/head:"* ]] && stall_git 93; fi
 exec "$realgit" "\$@"
 EOF
 chmod +x "$fx/slow/git"
@@ -449,11 +489,12 @@ claim <<'EOF'
 46 statements/g1.lean gina g1
 EOF
 s3i=$(date +%s)
-PATH="$fx/slow:$PATH" SITE_HEADS_READ_SECONDS=60 run || fail "heads deadline: $(tail -5 "$fx/err")"
-(( $(date +%s) - s3i <= 180 )) || fail "heads deadline: the claim took $(( $(date +%s) - s3i )) s with a 60 s heads deadline"
+PATH="$fx/slow:$PATH" run_stalled_heads $'list 30 124\nretry 10\n93 20 124' || fail "heads deadline: $(tail -5 "$fx/err")"
+(( $(date +%s) - s3i <= 124 )) || fail "heads deadline: the claim took $(( $(date +%s) - s3i )) s with two 2 s stalls"
 [[ $(reported 45) == "defer an open batch from another author opened before this file was received (#93) could not be read yet"* ]] ||
   fail "heads deadline: the receipt of a file an unread batch lists went ahead: $(reported 45)"
 [[ $(reported 46) == landed* ]] || fail "heads deadline: a receipt no unread batch may hold did not land: $(reported 46)"
+r=$(retry_in 45); (( r > 700 && r <= 900 )) || fail "heads deadline: receipt 45 tried again in $r s (want 15 minutes)"
 grep -q "::warning title=open heads deadline::" "$fx/err" || fail "heads deadline: no warning: $(grep 'open batches map' "$fx/err")"
 grep -q 'refs/pull/94/head' "$fx/fetches.3i" && fail "heads deadline: #94 (none of the claim's files) fetched: $(cat "$fx/fetches.3i")"
 rm -rf "$fx/b93" "$fx/b94" "$fx/slow"
@@ -500,12 +541,13 @@ mkdir -p "$fx/hang96"
 cat > "$fx/hang96/git" <<EOF
 #!/usr/bin/env bash
 # (test: GitHub slow: any fetch of #96's head hangs)
-if [[ " \$* " == *" fetch "*"refs/pull/96/head:"* ]]; then exec sleep 200; fi
+if [[ " \$* " == *" fetch "*"refs/pull/96/head:"* ]]; then stall_git 96; fi
 exec "$realgit" "\$@"
 EOF
 chmod +x "$fx/hang96/git"
 echo "48 statements/w2.lean gina w2" | claim
-PATH="$fx/hang96:$PATH" BATCH_HEADS_SHARE=1 SITE_HEADS_READ_SECONDS=60 run || fail "pushed since the shared heads: $(tail -5 "$fx/err")"
+PATH="$fx/hang96:$PATH" BATCH_HEADS_SHARE=1 run_stalled_heads '96 60 124' || fail "pushed since the shared heads: $(tail -5 "$fx/err")"
+r=$(retry_in 48); (( r > 700 && r <= 900 )) || fail "pushed since the shared heads: receipt 48 tried again in $r s (want 15 minutes)"
 [[ $(reported 48) == "defer an open batch from another author opened before this file was received (#96) could not be read yet"* ]] ||
   fail "pushed since the shared heads: a later receipt went ahead of an unread batch pushed since: $(reported 48) ($(grep 'open batches map' "$fx/err" | tr '\n' ' '))"
 rm -rf "$fx/b96" "$fx/hang96"
@@ -1406,24 +1448,49 @@ jq -n --arg c "$shorter" '[{seq: 8, path: "proofs/s2.lean", landedSha: $c}]' > "
 GIT_NO_LAZY_FETCH=1 run --sweep || fail "partial clone sweep: $(tail -5 "$fx/err")"
 jq -e 'select(.receipt == 8 and .status == "modified")' "$MOCK_SITE/verdicts.log" > /dev/null || fail "partial clone: the sweep credited a replacement as new: $(cat "$MOCK_SITE/verdicts.log" 2>/dev/null)"
 
-# 9. Checks longer than the lease: the claim is renewed while they run (SITE_RENEW_SECONDS), not only between phases,
-# so another job does not take the files back and check them again; the renewal ends with the run (review of landing, 2).
-# (`command sleep`: section 6 made `sleep` a no-op function for this file)
+# 9. Renew the lease during a long check. Release the first 60 s timer once the checker starts.
+# The real renewal must reach the mock site before the checker finishes. Later timers sleep normally.
 setup
+mkdir -p "$fx/renew"
+cat > "$fx/renew/sleep" <<'EOF'
+#!/usr/bin/env bash
+if [[ $1 == 60 && ! -e $MOCK_SITE/released ]]; then
+  # The timer starts before the checker. Allow the full interval for slow setup.
+  for i in {1..600}; do
+    if [[ -e $MOCK_SITE/checking ]]; then touch "$MOCK_SITE/released"; exit 0; fi
+    /bin/sleep 0.1
+  done
+  exit 1
+fi
+# exec keeps this PID. A removed renewal.pid alone cannot prove the timer stopped.
+if [[ $1 == 60 ]]; then echo "$$" > "$MOCK_SITE/timer.pid"; fi
+exec /bin/sleep "$@"
+EOF
+chmod +x "$fx/renew/sleep"
 cat > "$fx/check-slow.sh" <<EOF
 #!/usr/bin/env bash
-command sleep 65; echo '{"check": "done"}' >> "$MOCK_SITE/requests.log"
+echo '{"check": "begin"}' >> "$MOCK_SITE/requests.log"
+touch "$MOCK_SITE/checking"
+for i in {1..600}; do
+  grep -q '"action": "renew"' "$MOCK_SITE/requests.log" && break
+  command sleep 0.1
+done
+echo '{"check": "done"}' >> "$MOCK_SITE/requests.log"
 exec bash "$fx/check.sh" "\$@"
 EOF
 echo "101 statements/slow.lean alice slow" | claim
-CHECK="$fx/check-slow.sh" SITE_RENEW_SECONDS=1 run || fail "slow checks: $(tail -5 "$fx/err")"   # (clamped to 60 s)
+PATH="$fx/renew:$PATH" CHECK="$fx/check-slow.sh" SITE_RENEW_SECONDS=1 run || fail "slow checks: $(tail -5 "$fx/err")"
+[[ -e $MOCK_SITE/released ]] || fail "SITE_RENEW_SECONDS=1 was not clamped to 60"
 [[ ! -e $fx/bc/renewal.pid ]] || fail "the renewal was not stopped and waited for at the run's end"
-awk '/"action": "claim"/ { c = 1 } c && /"action": "renew"/ { r = 1 } /"check": "done"/ { exit } END { exit !r }' "$MOCK_SITE/requests.log" ||
-  fail "no renewal while the checks ran: $(grep -o '"action": "[a-z]*"\|"check": "done"' "$MOCK_SITE/requests.log" | tr '\n' ' ')"
+awk '/"check": "begin"/ { c = 1 } c && /"action": "renew"/ { r = 1 } /"check": "done"/ { d = 1; exit } END { exit !(r && d) }' "$MOCK_SITE/requests.log" ||
+  fail "no renewal during the check: $(grep -oE '"(action|check)": "[a-z]+"' "$MOCK_SITE/requests.log" | tr '\n' ' ')"
 [[ $(reported 101) == landed* ]] || fail "slow checks: $(reported 101)"
 command sleep 2; n=$(grep -c '"action": "renew"' "$MOCK_SITE/requests.log"); command sleep 2
 [[ $(grep -c '"action": "renew"' "$MOCK_SITE/requests.log") == "$n" ]] || fail "the renewal outlived the run"
-(( n <= 4 )) || fail "renewed $n times in a 65 s check: SITE_RENEW_SECONDS=1 was not clamped to 60"
+if [[ -s $MOCK_SITE/timer.pid ]] && ps -p "$(<"$MOCK_SITE/timer.pid")" -o stat= | grep -q '^[^Z]'; then
+  fail "a live renewal timer outlasted the run"
+fi
+(( n <= 4 )) || fail "renewed $n times during a single slow check"
 # a value that is not a whole number of seconds is not taken (else a renewal loop with no pause)
 echo "102 statements/slow2.lean alice slow2" | claim
 SITE_RENEW_SECONDS=0.0 run || fail "bad SITE_RENEW_SECONDS: $(tail -5 "$fx/err")"
@@ -1435,22 +1502,33 @@ grep -qF 'ao="$BC/api.$BASHPID.out"' "$here/tools/site_batch.sh" || fail "queue_
 # (SITE_CHECK_MAX), the files checked are still pushed and reported, the others go back in their place (no keep); and
 # with no time for a claim's checks, nothing is claimed.
 setup
-cat > "$fx/check-15.sh" <<EOF
+cat > "$fx/check-deadline.sh" <<EOF
 #!/usr/bin/env bash
-c=\$4; [[ \$(git -C "\$WS" diff --name-only "\$c^" "\$c") == statements/* ]] && command sleep 15
+echo "\$3" >> "$MOCK_SITE/checked"
 exec bash "$fx/check.sh" "\$@"
 EOF
 claim <<'EOF'
 141 statements/dl.lean alice dl
 142 proofs/s2.lean bob proof-of-s2
 EOF
-CHECK="$fx/check-15.sh" SITE_DEADLINE=$(( $(date +%s) + 40 )) SITE_CHECK_MAX=30 run || fail "deadline: $(tail -5 "$fx/err")"
+# Allow 120 s for slow setup. Charge 125 s once the checker starts, leaving at most
+# 175 s to land 141, five seconds short of another 180 s check. Keep the unrelated
+# pre-claim main sync out of this window as it was with the shorter deadline.
+(
+  date() {
+    if [[ $* == +%s && -e $MOCK_SITE/checked ]]; then echo "$(( $(command date +%s) + 125 ))"
+    else command date "$@"; fi
+  }
+  export -f date
+  CHECK="$fx/check-deadline.sh" SITE_DEADLINE=$(( $(date +%s) + 300 )) SITE_CHECK_MAX=180 SITE_MAIN_SYNC_SECONDS=0 run
+) || fail "deadline: $(tail -5 "$fx/err")"
 [[ $(reported 141) == landed* ]] || fail "deadline: a file checked in time was not landed: $(reported 141)"
 [[ $(reported 142) == "defer the run's deadline came before this file was checked"* ]] || fail "deadline: $(reported 142)"
 jq -e 'select(.seq == 142 and (has("keep") | not))' "$MOCK_SITE/reports.log" > /dev/null || fail "deadline: a keep for a file never checked"
 echo "143 statements/dl2.lean alice dl2" | claim
 SITE_DEADLINE=$(( $(date +%s) + 60 )) run || fail "deadline, no claim: $(tail -5 "$fx/err")"
-! grep -q '"action": "claim".*' <(tail -n +1 "$MOCK_SITE/requests.log" | grep -c claim | grep -qx 2 && echo ok) 2>/dev/null
+[[ $(cat "$MOCK_SITE/checked") == 141 ]] || fail "deadline: only receipt 141 should be checked"
+[[ $(grep -c '"action": "claim"' "$MOCK_SITE/requests.log") == 1 ]] || fail "deadline: unexpected claim count"
 [[ -e $MOCK_SITE/claim.json ]] || fail "deadline: a claim was taken with no time for its checks"
 
 # 10. GitHub takes the push but the answer is lost (and ls-remote fails too): the next attempt finds the landing on main
@@ -1762,16 +1840,27 @@ grep -q "SITE_BATCH_MAX=0: nothing claimed" "$fx/err" && ! jq -e 'select(.action
 # lease holds: a 503 or no answer is tried again with growing pauses until the lease's expiry less SITE_LEASE_MARGIN
 # (queue_api QA_UNTIL, hold_until). (a) 503 desk_unavailable 8 times, then 200: the claim is kept and lands. (b) A 4xx
 # (not this claim's): lapsed at once, no retry. (c) 503 until the margin: lapsed then, nothing lands.
-# (`sleep` is still section 6's no-op here: (c) gets a 1 s one so its tries spread over its window)
+# Skip only queue_api's retry pauses in the four cases that check outcomes, not elapsed time.
+# The lease margin and landing bounds below still use their own clocks.
+run_without_backoff() (
+  # No case needs more than seven pauses. Bound a broken retry loop even on a permanent 409.
+  export TEST_QUEUE_PAUSES=0
+  sleep() {
+    if [[ ${FUNCNAME[1]:-} != queue_api ]]; then command sleep "$@"; return; fi
+    (( ++TEST_QUEUE_PAUSES <= 7 )) || { echo "too many queue retries" >&2; exit 1; }
+  }
+  export -f sleep
+  run
+)
 setup
 echo "181 statements/rr1.lean alice rr1" | claim; echo 8 > "$MOCK_SITE/renew503n"
-run || fail "renew 503 then 200: $(tail -5 "$fx/err")"
+run_without_backoff || fail "renew 503 then 200: $(tail -5 "$fx/err")"
 [[ $(reported 181) == landed* ]] || fail "renew 503 then 200: the claim was not kept: $(reported 181): $(grep -E 'renew|lapse' "$fx/err" | tail -4)"
 grep -qE "the site's queue \(renew\): try [4-9] failed, HTTP 503: desk_unavailable: again in [0-9]+s \(tried until [0-9:]+Z" "$fx/err" &&
   ! grep -q "holds nothing any more" "$fx/err" || fail "renew 503 then 200: no retry past the 3 tries logged: $(grep -E 'renew' "$fx/err" | tail -4)"
 setup
 echo "182 statements/rr2.lean alice rr2" | claim; echo 409 > "$MOCK_SITE/renew_status"
-run || fail "renew 4xx: $(tail -5 "$fx/err")"
+run_without_backoff || fail "renew 4xx: $(tail -5 "$fx/err")"
 [[ $(git --git-dir="$fx/origin.git" rev-parse main) == "$main0" ]] && grep -q "the claim holds nothing any more (its lease lapsed): nothing lands" "$fx/err" ||
   fail "renew 4xx: not lapsed: $(reported 182): $(grep -E 'renew|lapse' "$fx/err" | tail -3)"
 # (the renewal after each check phase keeps its 3 tries; the landing's, the last, stops at the 4xx: one request)
@@ -1790,7 +1879,7 @@ grep -qE "the site's queue answered HTTP 503, then none \(the bound of its tries
 # the report: 503 five times (past the 3 tries), then recorded
 setup
 echo "184 statements/rr4.lean alice rr4" | claim; echo 5 > "$MOCK_SITE/report503"
-run || fail "report 503 then 200: $(tail -5 "$fx/err")"
+run_without_backoff || fail "report 503 then 200: $(tail -5 "$fx/err")"
 [[ $(reported 184) == landed* ]] && ! grep -q "could not report the outcomes" "$fx/err" || fail "report 503 then 200: $(reported 184): $(grep -E 'report' "$fx/err" | tail -3)"
 
 # SITE_LAND_WAIT_MAX: a landing that waits (here a push gap) past its bound after the checks stops; the accepted file
@@ -1826,7 +1915,7 @@ rm -f "$MOCK_SITE/report503"
 # a renewal that answered "holds nothing" (lease.gone): the report is not held for the empty claim (3 tries, as before)
 setup
 echo "187 statements/rr5.lean alice rr5" | claim; touch "$MOCK_SITE/lapsed"; echo 20 > "$MOCK_SITE/report503"
-run; grep -q "the claim holds nothing any more" "$fx/err" && (( $(grep -c "(report): try" "$fx/err") <= 2 )) ||
+run_without_backoff; grep -q "the claim holds nothing any more" "$fx/err" && (( $(grep -c "(report): try" "$fx/err") <= 2 )) ||
   fail "empty claim: the report was held: $(grep -E 'report' "$fx/err" | tail -3)"
 rm -f "$MOCK_SITE/report503"
 

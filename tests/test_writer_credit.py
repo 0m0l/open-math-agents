@@ -941,7 +941,7 @@ class DurableCreditTest(unittest.TestCase):
         # to their cap and unsent
         self.assertEqual(sends[0], list(range(1031, 1057)))
         self.assertLessEqual(len([pr for pr in started_prs if pr <= 1030]), 30)
-        # Check the dispatch order before the eight workers race to launch and log their subprocesses.
+        # Check queue order before the eight workers race to write the start log.
         first_chunk = bounded.call_args_list[0].args[0]
         self.assertEqual([row['pr'] for row in first_chunk[:4]], [1001, 1002, 1003, 1004])
         self.assertLessEqual({1001, 1002, 1003, 1004}, set(started_prs))

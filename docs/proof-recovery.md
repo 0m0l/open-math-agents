@@ -89,7 +89,12 @@ Stop on unexpected loss, errors or conflicting records.
 
 ## Confirm delivery
 
-Older clients can leave a queue without a site or handle binding. Check for an existing receipt or [legacy pull request](#legacy-pull-requests) first. If delivery is still needed, use the original account on `https://lefttosolve.com` and explicitly run `tools/oma.sh send`.
+Older clients can leave a queue that names no site or account. The client will not send it, even from the original account, because it cannot tell whose files they are. Your files stay on disk:
+
+1. Run `tools/oma.sh recover`. It works offline and changes nothing.
+2. Check for an existing receipt or [legacy pull request](#legacy-pull-requests).
+3. Only if you can confirm that no send was attempted, [recover the saved version](#recover-a-saved-version).
+4. If you are not sure whether it was delivered, [ask for help](#get-help) before sending anything.
 
 Run `tools/oma.sh recover` from your checkout and use the local receipt or submission
 link to look up that version. Check `https://lefttosolve.com/api/submissions/<id>`

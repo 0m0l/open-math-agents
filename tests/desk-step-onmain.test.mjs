@@ -20,7 +20,7 @@ const STUBS = {
   "@/lib/biology": `export const biologyProblems = [], biologyProblem = () => null, biologyStatement = () => "";`,
   "@/lib/biology-challenges": `export const biologyChallenges = [], biologyChallenge = () => null, challengeRefusal = () => null;`,
   "server-only": ``,
-  "@/lib/submitenv": `export const submitStore = () => null, submitLive = async () => false;`,
+  "@/lib/submitenv": `export const submitStore = () => null, submitLive = async () => false, deskFailOpen = () => globalThis.__deskFailOpen === true;`,
   // the site's queue (app/api/desk/next siteHeld): no store here, so never read (tests/desk-site-held.test.mjs reads it)
   "@/lib/edgecache": `export const cachedJSON = async (key, ttl, f) => f();`,
   "@/lib/submitcore": `export const EARLIEST_TTL = 20, deskHoldsCacheKey = async () => "k", deskHoldsView = async () => ({ holds: {} });`,
@@ -114,12 +114,24 @@ test("every open step on main: nothing to hand out", async () => {
   assert.equal(r.body.lease, undefined);
 });
 
-test("fails open: without a usable index of main the desk hands out steps as before", async () => {
+test("DESK_FAIL_OPEN=1: without a usable index of main the desk hands out steps as before", async () => {
   reset(null);
-  assert.equal((await ask(`problem=${STEP_A}`)).status, 200);
-  const seen = new Set();
-  for (let i = 0; i < 30; i++) seen.add((await ask("kind=step")).body.problem.id);
-  assert.deepEqual([...seen].sort(), [STEP_A, STEP_B]);
+  globalThis.__deskFailOpen = true;
+  try {
+    assert.equal((await ask(`problem=${STEP_A}`)).status, 200);
+    const seen = new Set();
+    for (let i = 0; i < 30; i++) seen.add((await ask("kind=step")).body.problem.id);
+    assert.deepEqual([...seen].sort(), [STEP_A, STEP_B]);
+  } finally { globalThis.__deskFailOpen = false; }
+});
+
+test("fail closed (21 Dec): without a usable index of main the desk hands out nothing: 503 main_index_unavailable, Retry-After 30", async () => {
+  reset(null);
+  for (const q of [`problem=${STEP_A}`, "kind=step"]) {
+    const r = await ask(q);
+    assert.equal(r.status, 503, q);
+    assert.equal(r.body.error, "main_index_unavailable", q);
+  }
 });
 
 test("a step not on main is handed out by name with one read of the index", async () => {

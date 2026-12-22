@@ -1,244 +1,187 @@
 import OMAStatements.S_mo_453861
+import Mathlib
 
-namespace MO453861Proof
+namespace H453861
+open MeasureTheory intervalIntegral OMA.S_mo_453861
 
-open MeasureTheory Set
-open OMA.S_mo_453861
+noncomputable def W (l x y : ℝ) : ℝ := ((1 + l * |x - y|) ^ 2)⁻¹ * Real.cos (l * |x - y|)
 
-private noncomputable def g (u : ℝ) : ℝ :=
-  Real.sin u / (1 + u) ^ 2
+lemma K_re (l x y : ℝ) : (K l x y).re = W l x y := by
+  unfold K W
+  rw [← Complex.ofReal_inv, Complex.re_ofReal_mul, Complex.exp_ofReal_mul_I_re]
 
-private noncomputable def q (u : ℝ) : ℝ :=
-  2 * (1 - Real.cos u) / (1 + u) ^ 3
-
-private noncomputable def F (u : ℝ) : ℝ :=
-  (1 - Real.cos u) / (1 + u) ^ 2
-
-private lemma cont_g_on {a b : ℝ} (ha : 0 ≤ a) (hb : 0 ≤ b) :
-    ContinuousOn g (uIcc a b) := by
-  refine Real.continuous_sin.continuousOn.div ?_ ?_
-  · fun_prop
-  · intro u hu
-    have hu0 : 0 ≤ u := le_trans (le_min ha hb) (by simpa [uIcc] using hu.1)
-    positivity
-
-private lemma cont_q_on {a b : ℝ} (ha : 0 ≤ a) (hb : 0 ≤ b) :
-    ContinuousOn q (uIcc a b) := by
-  refine (continuous_const.mul (continuous_const.sub Real.continuous_cos)).continuousOn.div ?_ ?_
-  · fun_prop
-  · intro u hu
-    have hu0 : 0 ≤ u := le_trans (le_min ha hb) (by simpa [uIcc] using hu.1)
-    positivity
-
-private lemma hasDerivAt_F {u : ℝ} (hu : 0 ≤ u) :
-    HasDerivAt F (g u - q u) u := by
-  have h1 : HasDerivAt (fun t => 1 - Real.cos t) (Real.sin u) u := by
-    have h := (hasDerivAt_const u (1 : ℝ)).fun_sub (Real.hasDerivAt_cos u)
-    simpa using h
-  have h2 : HasDerivAt (fun t => (1 + t) ^ 2) (2 * (1 + u)) u := by
-    have hlin : HasDerivAt (fun t : ℝ => 1 + t) 1 u := by
-      have h := (hasDerivAt_const u (1 : ℝ)).fun_add (hasDerivAt_id u)
-      simpa using h
-    have hpow := hlin.fun_pow 2
-    simpa [mul_one, pow_one] using hpow
-  have hne : (1 + u) ^ 2 ≠ 0 := by positivity
-  have hdiv := h1.fun_div h2 hne
-  have heq : (Real.sin u * (1 + u) ^ 2 - (1 - Real.cos u) * (2 * (1 + u))) / ((1 + u) ^ 2) ^ 2 =
-      g u - q u := by
-    have h1u : 1 + u ≠ 0 := by linarith
-    unfold g q
-    field_simp [h1u]
-  rw [heq] at hdiv
-  exact hdiv
-
-private lemma integral_g_eq {T : ℝ} (hT : 0 ≤ T) :
-    ∫ u in (0 : ℝ)..T, g u = F T + ∫ u in (0 : ℝ)..T, q u := by
-  have hF0 : F 0 = 0 := by simp [F]
-  have hderiv : ∀ u ∈ uIcc (0 : ℝ) T, HasDerivAt F (g u - q u) u := by
-    intro u hu
-    rw [uIcc_of_le hT] at hu
-    exact hasDerivAt_F hu.1
-  have hint_g : IntervalIntegrable g volume 0 T := (cont_g_on le_rfl hT).intervalIntegrable
-  have hint_q : IntervalIntegrable q volume 0 T := (cont_q_on le_rfl hT).intervalIntegrable
-  have hftc : ∫ u in (0 : ℝ)..T, (g u - q u) = F T - F 0 :=
-    intervalIntegral.integral_eq_sub_of_hasDerivAt hderiv (hint_g.sub hint_q)
-  rw [intervalIntegral.integral_sub hint_g hint_q, hF0, sub_zero] at hftc
-  linarith
-
-private lemma q_nonneg {u : ℝ} (hu : 0 ≤ u) : 0 ≤ q u := by
-  unfold q
-  have hcos : Real.cos u ≤ 1 := Real.cos_le_one u
-  have hden : 0 < (1 + u) ^ 3 := by positivity
-  exact div_nonneg (by linarith) hden.le
-
-private lemma F_nonneg {u : ℝ} (hu : 0 ≤ u) : 0 ≤ F u := by
-  unfold F
-  have hcos : Real.cos u ≤ 1 := Real.cos_le_one u
-  have hden : 0 < (1 + u) ^ 2 := by positivity
-  exact div_nonneg (by linarith) hden.le
-
-private lemma integral_g_nonneg {T : ℝ} (hT : 0 ≤ T) :
-    0 ≤ ∫ u in (0 : ℝ)..T, g u := by
-  rw [integral_g_eq hT]
-  have h1 : 0 ≤ F T := F_nonneg hT
-  have h2 : 0 ≤ ∫ u in (0 : ℝ)..T, q u :=
-    intervalIntegral.integral_nonneg hT (fun u hu => q_nonneg hu.1)
-  linarith
-
-private noncomputable def c0 : ℝ :=
-  ∫ u in (0 : ℝ)..(1 / 2 : ℝ), q u
-
-private lemma c0_pos : 0 < c0 := by
-  unfold c0
-  have hlt : (0 : ℝ) < 1 / 2 := by norm_num
-  have hcont : ContinuousOn q (Icc (0 : ℝ) (1 / 2)) := by
-    simpa [uIcc_of_le hlt.le] using cont_q_on le_rfl hlt.le
-  have hnn : ∀ u ∈ Ioc (0 : ℝ) (1 / 2), 0 ≤ q u := fun u hu => q_nonneg hu.1.le
-  have hcos_lt : Real.cos (1 / 2 : ℝ) < 1 := by
-    have hpi : (1 / 2 : ℝ) ≤ Real.pi := by linarith [Real.pi_gt_three]
-    have h0mem : (0 : ℝ) ∈ Icc 0 Real.pi := ⟨le_rfl, Real.pi_pos.le⟩
-    have h1mem : (1 / 2 : ℝ) ∈ Icc 0 Real.pi := ⟨by norm_num, hpi⟩
-    simpa [Real.cos_zero] using Real.strictAntiOn_cos h0mem h1mem hlt
-  have hq_pos : 0 < q (1 / 2 : ℝ) := by
-    unfold q
-    have hden : 0 < (1 + (1 / 2 : ℝ)) ^ 3 := by positivity
-    exact div_pos (by linarith) hden
-  exact intervalIntegral.integral_pos hlt hcont hnn ⟨1 / 2, ⟨by norm_num, le_rfl⟩, hq_pos⟩
-
-private lemma integral_g_ge_c0 {T : ℝ} (hT : (1 / 2 : ℝ) ≤ T) :
-    c0 ≤ ∫ u in (0 : ℝ)..T, g u := by
-  have hT0 : 0 ≤ T := by linarith
-  rw [integral_g_eq hT0]
-  have hF : 0 ≤ F T := F_nonneg hT0
-  have hsplit : (∫ u in (0 : ℝ)..(1 / 2 : ℝ), q u) + (∫ u in (1 / 2 : ℝ)..T, q u) =
-      ∫ u in (0 : ℝ)..T, q u :=
-    intervalIntegral.integral_add_adjacent_intervals
-      (cont_q_on le_rfl (by norm_num)).intervalIntegrable
-      (cont_q_on (by norm_num) hT0).intervalIntegrable
-  have htail : 0 ≤ ∫ u in (1 / 2 : ℝ)..T, q u :=
-    intervalIntegral.integral_nonneg hT (fun u hu => q_nonneg (by linarith [hu.1]))
-  unfold c0
-  linarith
-
-private lemma im_K (l x y : ℝ) :
-    (K l x y).im = g (l * |x - y|) := by
-  unfold K g
-  rw [← Complex.ofReal_inv, Complex.mul_im, Complex.ofReal_re, Complex.ofReal_im,
-    Complex.exp_ofReal_mul_I_im]
-  ring
-
-private lemma cont_K_uncurry {l : ℝ} (hl : 0 < l) :
-    Continuous (fun p : ℝ × ℝ => K l p.1 p.2) := by
+lemma K_cont (l : ℝ) (hl : 0 < l) : Continuous (fun p : ℝ × ℝ => K l p.1 p.2) := by
   unfold K
-  have hbase : Continuous (fun p : ℝ × ℝ => 1 + l * |p.1 - p.2|) := by fun_prop
-  have hden : Continuous (fun p : ℝ × ℝ => (((1 + l * |p.1 - p.2|) ^ 2 : ℝ) : ℂ)⁻¹) := by
-    refine Continuous.inv₀ (Complex.continuous_ofReal.comp (hbase.pow 2)) ?_
-    intro p
-    have hpos : 0 < (1 + l * |p.1 - p.2|) ^ 2 := by
-      have : 0 ≤ l * |p.1 - p.2| := mul_nonneg hl.le (abs_nonneg _)
-      positivity
-    exact_mod_cast hpos.ne'
-  have hexp : Continuous (fun p : ℝ × ℝ => Complex.exp (((l * |p.1 - p.2| : ℝ) : ℂ) * Complex.I)) := by
-    fun_prop
-  exact hden.mul hexp
+  refine Continuous.mul (Continuous.inv₀ (by fun_prop) (fun p => ?_)) (by fun_prop)
+  exact Complex.ofReal_ne_zero.2 (by positivity)
 
-private lemma im_integral_K_eq {l x : ℝ} (hl0 : 0 < l) :
-    (∫ y in (0 : ℝ)..1, K l x y).im = ∫ y in (0 : ℝ)..1, g (l * |x - y|) := by
-  have hcontK : Continuous (fun y : ℝ => K l x y) := by
+lemma W_cont (l : ℝ) (hl : 0 < l) (x : ℝ) : Continuous (fun y => W l x y) := by
+  unfold W
+  refine Continuous.mul (Continuous.inv₀ (by fun_prop) (fun y => by positivity)) (by fun_prop)
+
+lemma inner_lb (l : ℝ) (hl : 1 < l) (x : ℝ) (hx : x ∈ Set.Icc (0:ℝ) 1) :
+    1 / (6 * l) ≤ ∫ y in (0:ℝ)..1, W l x y * Real.cos (l * (x - y)) := by
+  have hl0 : 0 < l := by linarith
+  have hGc : Continuous (fun y => W l x y * Real.cos (l * (x - y))) :=
+    (W_cont l hl0 x).mul (by fun_prop)
+  have hcos : ∀ y, Real.cos (l * |x - y|) = Real.cos (l * (x - y)) := fun y => by
+    rw [← Real.cos_abs (l * (x - y)), abs_mul, abs_of_pos hl0]
+  have hG0 : ∀ y, 0 ≤ W l x y * Real.cos (l * (x - y)) := fun y => by
+    unfold W
+    rw [hcos, mul_assoc]
+    exact mul_nonneg (by positivity) (mul_self_nonneg _)
+  have hGlb : ∀ y, |x - y| ≤ 1 / (2 * l) → 1 / 3 ≤ W l x y * Real.cos (l * (x - y)) := by
+    intro y hy
+    have h1 : l * |x - y| ≤ 1 / 2 := by
+      calc l * |x - y| ≤ l * (1 / (2 * l)) := by gcongr
+        _ = 1 / 2 := by field_simp
+    have h0 : 0 ≤ l * |x - y| := by positivity
+    have hc : 7 / 8 ≤ Real.cos (l * (x - y)) := by
+      rw [← hcos]
+      have := Real.one_sub_sq_div_two_le_cos (x := l * |x - y|)
+      nlinarith
+    have hi : (4 / 9 : ℝ) ≤ ((1 + l * |x - y|) ^ 2)⁻¹ := by
+      rw [show (4 / 9 : ℝ) = (9 / 4)⁻¹ by norm_num]
+      exact inv_anti₀ (by positivity) (by nlinarith)
+    unfold W
+    rw [hcos, mul_assoc]
+    calc (1 / 3 : ℝ) ≤ 4 / 9 * (7 / 8 * (7 / 8)) := by norm_num
+      _ ≤ _ := by gcongr
+  have hd : 1 / (2 * l) ≤ 1 / 2 := by
+    rw [div_le_div_iff₀ (by positivity) (by norm_num)]; linarith
+  have hd0 : 0 < 1 / (2 * l) := by positivity
+  obtain ⟨a, ha0, hb1, hy⟩ : ∃ a : ℝ, 0 ≤ a ∧ a + 1 / (2 * l) ≤ 1 ∧
+      ∀ y ∈ Set.Icc a (a + 1 / (2 * l)), |x - y| ≤ 1 / (2 * l) := by
+    by_cases h : x ≤ 1 / 2
+    · refine ⟨x, hx.1, by linarith, ?_⟩
+      intro y hy
+      have h1 := hy.1
+      have h2 := hy.2
+      rw [abs_le]; constructor <;> linarith
+    · refine ⟨x - 1 / (2 * l), by linarith, by linarith [hx.2], ?_⟩
+      intro y hy
+      have h1 := hy.1
+      have h2 := hy.2
+      rw [abs_le]; constructor <;> linarith
+  have hint : (∫ y in a..(a + 1 / (2 * l)), (1 / 3 : ℝ)) = 1 / (6 * l) := by
+    rw [intervalIntegral.integral_const, smul_eq_mul]
+    field_simp
+    ring
+  have hi1 : IntervalIntegrable (fun y => W l x y * Real.cos (l * (x - y))) volume a
+      (a + 1 / (2 * l)) := hGc.intervalIntegrable _ _
+  have hi2 : IntervalIntegrable (fun y => W l x y * Real.cos (l * (x - y))) volume 0 1 :=
+    hGc.intervalIntegrable _ _
+  have hi3 : IntervalIntegrable (fun _ : ℝ => (1 / 3 : ℝ)) volume a (a + 1 / (2 * l)) :=
+    intervalIntegrable_const
+  have s1 : (∫ y in a..(a + 1 / (2 * l)), (1 / 3 : ℝ)) ≤
+      ∫ y in a..(a + 1 / (2 * l)), W l x y * Real.cos (l * (x - y)) :=
+    intervalIntegral.integral_mono_on (by linarith) hi3 hi1 (fun y hy' => hGlb y (hy y hy'))
+  have s2 : (∫ y in a..(a + 1 / (2 * l)), W l x y * Real.cos (l * (x - y))) ≤
+      ∫ y in (0:ℝ)..1, W l x y * Real.cos (l * (x - y)) :=
+    intervalIntegral.integral_mono_interval ha0 (by linarith) hb1
+      (Filter.Eventually.of_forall hG0) hi2
+  linarith
+
+lemma re_T (l : ℝ) (hl : 0 < l) (x : ℝ) (g : ℝ → ℝ) (hg : Continuous g) :
+    (∫ y in (0:ℝ)..1, K l x y * (g y : ℂ)).re = ∫ y in (0:ℝ)..1, W l x y * g y := by
+  have h1 : Continuous (fun y : ℝ => K l x y) := by
     unfold K
-    have hbase : Continuous (fun y : ℝ => 1 + l * |x - y|) := by fun_prop
-    have hden : Continuous (fun y : ℝ => (((1 + l * |x - y|) ^ 2 : ℝ) : ℂ)⁻¹) := by
-      refine Continuous.inv₀ (Complex.continuous_ofReal.comp (hbase.pow 2)) ?_
-      intro y
-      have hpos : 0 < (1 + l * |x - y|) ^ 2 := by
-        have : 0 ≤ l * |x - y| := mul_nonneg hl0.le (abs_nonneg _)
-        positivity
-      exact_mod_cast hpos.ne'
-    have hexp : Continuous (fun y : ℝ => Complex.exp (((l * |x - y| : ℝ) : ℂ) * Complex.I)) := by
-      fun_prop
-    exact hden.mul hexp
-  have hintK : IntervalIntegrable (fun y => K l x y) volume 0 1 :=
-    hcontK.intervalIntegrable 0 1
-  rw [← Complex.imCLM_apply, ← Complex.imCLM.intervalIntegral_comp_comm hintK]
-  exact intervalIntegral.integral_congr fun y _ => by rw [Complex.imCLM_apply, im_K]
+    refine Continuous.mul (Continuous.inv₀ (by fun_prop) (fun p => ?_)) (by fun_prop)
+    exact Complex.ofReal_ne_zero.2 (by positivity)
+  have hc : Continuous (fun y => K l x y * (g y : ℂ)) :=
+    h1.mul (Complex.continuous_ofReal.comp hg)
+  have hi : IntervalIntegrable (fun y => K l x y * (g y : ℂ)) volume 0 1 :=
+    hc.intervalIntegrable 0 1
+  have h : (∫ y in (0:ℝ)..1, (K l x y * (g y : ℂ)).re) =
+      (∫ y in (0:ℝ)..1, K l x y * (g y : ℂ)).re :=
+    Complex.reCLM.intervalIntegral_comp_comm hi
+  rw [← h]
+  refine intervalIntegral.integral_congr fun y _ => ?_
+  simp only [Complex.re_mul_ofReal, K_re]
 
-private lemma integral_g_left {l x : ℝ} (hl0 : 0 < l) (hx0 : 0 ≤ x) :
-    ∫ y in (0 : ℝ)..x, g (l * |x - y|) = l⁻¹ * ∫ u in (0 : ℝ)..(l * x), g u := by
-  have hcongr : ∫ y in (0 : ℝ)..x, g (l * |x - y|) = ∫ y in (0 : ℝ)..x, g (l * (x - y)) := by
-    refine intervalIntegral.integral_congr fun y hy => ?_
-    rw [uIcc_of_le hx0] at hy
-    rw [abs_of_nonneg (by linarith [hy.2])]
-  rw [hcongr]
-  have h1 := intervalIntegral.integral_comp_sub_left (fun t => g (l * t)) x (a := (0 : ℝ)) (b := x)
-  rw [sub_self, sub_zero] at h1
-  rw [h1]
-  have h2 := intervalIntegral.integral_comp_mul_left g (a := (0 : ℝ)) (b := x) hl0.ne'
-  rw [smul_eq_mul, mul_zero] at h2
-  exact h2
+lemma T_cont (l : ℝ) (hl : 0 < l) (g : ℝ → ℝ) (hg : Continuous g) :
+    Continuous (fun x => ‖∫ y in (0:ℝ)..1, K l x y * (g y : ℂ)‖) := by
+  have h : Continuous (Function.uncurry fun x y : ℝ => K l x y * (g y : ℂ)) := by
+    have h1 : Continuous (fun p : ℝ × ℝ => K l p.1 p.2 * (g p.2 : ℂ)) :=
+      (K_cont l hl).mul (Complex.continuous_ofReal.comp (hg.comp continuous_snd))
+    exact h1
+  exact (intervalIntegral.continuous_parametric_intervalIntegral_of_continuous' h 0 1).norm
 
-private lemma integral_g_right {l x : ℝ} (hl0 : 0 < l) (hx1 : x ≤ 1) :
-    ∫ y in x..1, g (l * |x - y|) = l⁻¹ * ∫ u in (0 : ℝ)..(l * (1 - x)), g u := by
-  have hcongr : ∫ y in x..1, g (l * |x - y|) = ∫ y in x..1, g (l * (y - x)) := by
-    refine intervalIntegral.integral_congr fun y hy => ?_
-    rw [uIcc_of_le hx1] at hy
-    rw [abs_sub_comm, abs_of_nonneg (by linarith [hy.1])]
-  rw [hcongr]
-  have h1 := intervalIntegral.integral_comp_sub_right (fun t => g (l * t)) x (a := x) (b := (1 : ℝ))
-  rw [sub_self] at h1
-  rw [h1]
-  have h2 := intervalIntegral.integral_comp_mul_left g (a := (0 : ℝ)) (b := 1 - x) hl0.ne'
-  rw [smul_eq_mul, mul_zero] at h2
-  exact h2
-
-private lemma im_integral_K {l x : ℝ} (hl : 1 < l) (hx0 : 0 ≤ x) (hx1 : x ≤ 1) :
-    (∫ y in (0 : ℝ)..1, K l x y).im =
-      l⁻¹ * ((∫ u in (0 : ℝ)..(l * x), g u) + (∫ u in (0 : ℝ)..(l * (1 - x)), g u)) := by
+lemma pointwise (l : ℝ) (hl : 1 < l) (x : ℝ) (hx : x ∈ Set.Icc (0:ℝ) 1) :
+    1 / (6 * l) ≤ ‖∫ y in (0:ℝ)..1, K l x y * ((Real.cos (l * y) : ℝ) : ℂ)‖ +
+      ‖∫ y in (0:ℝ)..1, K l x y * ((Real.sin (l * y) : ℝ) : ℂ)‖ := by
   have hl0 : 0 < l := by linarith
-  rw [im_integral_K_eq hl0]
-  have hcont_im : Continuous (fun y => g (l * |x - y|)) := by
-    unfold g
-    refine (Real.continuous_sin.comp (by fun_prop)).div (by fun_prop) ?_
-    intro y
-    have : 0 ≤ l * |x - y| := mul_nonneg hl0.le (abs_nonneg _)
-    positivity
-  rw [← intervalIntegral.integral_add_adjacent_intervals
-    (hcont_im.intervalIntegrable 0 x) (hcont_im.intervalIntegrable x 1)]
-  rw [integral_g_left hl0 hx0, integral_g_right hl0 hx1, mul_add]
+  have hcc : Continuous (fun y : ℝ => Real.cos (l * y)) := by fun_prop
+  have hsc : Continuous (fun y : ℝ => Real.sin (l * y)) := by fun_prop
+  have h1 := re_T l hl0 x _ hcc
+  have h2 := re_T l hl0 x _ hsc
+  have hW := W_cont l hl0 x
+  have key : Real.cos (l * x) * (∫ y in (0:ℝ)..1, W l x y * Real.cos (l * y)) +
+      Real.sin (l * x) * (∫ y in (0:ℝ)..1, W l x y * Real.sin (l * y)) =
+      ∫ y in (0:ℝ)..1, W l x y * Real.cos (l * (x - y)) := by
+    have i1 : IntervalIntegrable (fun y => Real.cos (l * x) * (W l x y * Real.cos (l * y)))
+        volume 0 1 := (continuous_const.mul (hW.mul hcc)).intervalIntegrable 0 1
+    have i2 : IntervalIntegrable (fun y => Real.sin (l * x) * (W l x y * Real.sin (l * y)))
+        volume 0 1 := (continuous_const.mul (hW.mul hsc)).intervalIntegrable 0 1
+    rw [← intervalIntegral.integral_const_mul, ← intervalIntegral.integral_const_mul,
+      ← intervalIntegral.integral_add i1 i2]
+    refine intervalIntegral.integral_congr fun y _ => ?_
+    show Real.cos (l * x) * (W l x y * Real.cos (l * y)) +
+      Real.sin (l * x) * (W l x y * Real.sin (l * y)) = W l x y * Real.cos (l * (x - y))
+    rw [mul_sub, Real.cos_sub]
+    ring
+  have b1 : Real.cos (l * x) * (∫ y in (0:ℝ)..1, W l x y * Real.cos (l * y)) ≤
+      ‖∫ y in (0:ℝ)..1, K l x y * ((Real.cos (l * y) : ℝ) : ℂ)‖ := by
+    rw [← h1]
+    calc _ ≤ |Real.cos (l * x) * (∫ y in (0:ℝ)..1, K l x y * ((Real.cos (l * y) : ℝ) : ℂ)).re| :=
+          le_abs_self _
+      _ = |Real.cos (l * x)| * |(∫ y in (0:ℝ)..1, K l x y * ((Real.cos (l * y) : ℝ) : ℂ)).re| :=
+          abs_mul _ _
+      _ ≤ 1 * ‖∫ y in (0:ℝ)..1, K l x y * ((Real.cos (l * y) : ℝ) : ℂ)‖ :=
+          mul_le_mul (Real.abs_cos_le_one _) (Complex.abs_re_le_norm _) (abs_nonneg _) zero_le_one
+      _ = _ := one_mul _
+  have b2 : Real.sin (l * x) * (∫ y in (0:ℝ)..1, W l x y * Real.sin (l * y)) ≤
+      ‖∫ y in (0:ℝ)..1, K l x y * ((Real.sin (l * y) : ℝ) : ℂ)‖ := by
+    rw [← h2]
+    calc _ ≤ |Real.sin (l * x) * (∫ y in (0:ℝ)..1, K l x y * ((Real.sin (l * y) : ℝ) : ℂ)).re| :=
+          le_abs_self _
+      _ = |Real.sin (l * x)| * |(∫ y in (0:ℝ)..1, K l x y * ((Real.sin (l * y) : ℝ) : ℂ)).re| :=
+          abs_mul _ _
+      _ ≤ 1 * ‖∫ y in (0:ℝ)..1, K l x y * ((Real.sin (l * y) : ℝ) : ℂ)‖ :=
+          mul_le_mul (Real.abs_sin_le_one _) (Complex.abs_re_le_norm _) (abs_nonneg _) zero_le_one
+      _ = _ := one_mul _
+  have := inner_lb l hl x hx
+  linarith
 
-private lemma norm_integral_ge {l x : ℝ} (hl : 1 < l) (hx0 : 0 ≤ x) (hx1 : x ≤ 1) :
-    c0 / l ≤ ‖∫ y in (0 : ℝ)..1, K l x y‖ := by
-  have him_le : (∫ y in (0 : ℝ)..1, K l x y).im ≤ ‖∫ y in (0 : ℝ)..1, K l x y‖ :=
-    le_trans (le_abs_self _) (Complex.abs_im_le_norm _)
-  refine le_trans ?_ him_le
-  rw [im_integral_K hl hx0 hx1, div_eq_inv_mul]
-  have hl0 : 0 < l := by linarith
-  refine mul_le_mul_of_nonneg_left ?_ (inv_nonneg.mpr hl0.le)
-  have h1nn : 0 ≤ ∫ u in (0 : ℝ)..(l * x), g u := integral_g_nonneg (mul_nonneg hl0.le hx0)
-  have h2nn : 0 ≤ ∫ u in (0 : ℝ)..(l * (1 - x)), g u :=
-    integral_g_nonneg (mul_nonneg hl0.le (by linarith))
-  by_cases hhalf : (1 / 2 : ℝ) ≤ x
-  · have hge : c0 ≤ ∫ u in (0 : ℝ)..(l * x), g u := integral_g_ge_c0 (by nlinarith)
-    linarith
-  · have hge : c0 ≤ ∫ u in (0 : ℝ)..(l * (1 - x)), g u := integral_g_ge_c0 (by nlinarith)
-    linarith
-
-private lemma main_proof : ∃ c : ℝ, 0 < c ∧ ∀ l : ℝ, 1 < l → ∃ f : ℝ → ℂ, Measurable f ∧
+theorem sol : ∃ c : ℝ, 0 < c ∧ ∀ l : ℝ, 1 < l → ∃ f : ℝ → ℂ, Measurable f ∧
     (∀ y, ‖f y‖ ≤ 1) ∧
-    c / l ≤ ∫ x in (0 : ℝ)..1, ‖∫ y in (0 : ℝ)..1, K l x y * f y‖ := by
-  refine ⟨c0, c0_pos, fun l hl => ?_⟩
-  refine ⟨fun _ => (1 : ℂ), measurable_const, fun _ => by simp, ?_⟩
-  simp_rw [mul_one]
+    c / l ≤ ∫ x in (0:ℝ)..1, ‖∫ y in (0:ℝ)..1, K l x y * f y‖ := by
+  refine ⟨1 / 12, by norm_num, fun l hl => ?_⟩
   have hl0 : 0 < l := by linarith
-  have hcont_int : Continuous (fun x => ∫ y in (0 : ℝ)..1, K l x y) :=
-    intervalIntegral.continuous_parametric_intervalIntegral_of_continuous'
-      (cont_K_uncurry hl0) 0 1
-  have hint_norm : IntervalIntegrable (fun x => ‖∫ y in (0 : ℝ)..1, K l x y‖) volume 0 1 :=
-    (continuous_norm.comp hcont_int).intervalIntegrable 0 1
-  have hmono := intervalIntegral.integral_mono_on (by norm_num : (0 : ℝ) ≤ 1)
-    intervalIntegrable_const hint_norm (fun x hx => norm_integral_ge hl hx.1 hx.2)
-  simpa using hmono
+  have hcc : Continuous (fun y : ℝ => Real.cos (l * y)) := by fun_prop
+  have hsc : Continuous (fun y : ℝ => Real.sin (l * y)) := by fun_prop
+  have c1 := T_cont l hl0 _ hcc
+  have c2 := T_cont l hl0 _ hsc
+  have hsum : 1 / (6 * l) ≤ (∫ x in (0:ℝ)..1,
+      ‖∫ y in (0:ℝ)..1, K l x y * ((Real.cos (l * y) : ℝ) : ℂ)‖) +
+      ∫ x in (0:ℝ)..1, ‖∫ y in (0:ℝ)..1, K l x y * ((Real.sin (l * y) : ℝ) : ℂ)‖ := by
+    rw [← intervalIntegral.integral_add (c1.intervalIntegrable 0 1) (c2.intervalIntegrable 0 1)]
+    calc 1 / (6 * l) = ∫ x in (0:ℝ)..1, 1 / (6 * l) := by simp
+      _ ≤ _ := intervalIntegral.integral_mono_on zero_le_one intervalIntegrable_const
+          ((c1.add c2).intervalIntegrable 0 1) (fun x hx => pointwise l hl x hx)
+  have he : 1 / (6 * l) = 1 / 12 / l + 1 / 12 / l := by field_simp; ring
+  by_cases h : 1 / 12 / l ≤ ∫ x in (0:ℝ)..1,
+      ‖∫ y in (0:ℝ)..1, K l x y * ((Real.cos (l * y) : ℝ) : ℂ)‖
+  · refine ⟨fun y => ((Real.cos (l * y) : ℝ) : ℂ),
+      (Complex.continuous_ofReal.comp hcc).measurable, fun y => ?_, h⟩
+    rw [Complex.norm_real]
+    exact Real.abs_cos_le_one _
+  · refine ⟨fun y => ((Real.sin (l * y) : ℝ) : ℂ),
+      (Complex.continuous_ofReal.comp hsc).measurable, fun y => ?_, ?_⟩
+    · rw [Complex.norm_real]
+      exact Real.abs_sin_le_one _
+    · linarith
 
-end MO453861Proof
+end H453861
 
-theorem OMA.solution : type_of% @OMA.S_mo_453861.main :=
-  MO453861Proof.main_proof
+theorem OMA.solution : type_of% @OMA.S_mo_453861.main := H453861.sol

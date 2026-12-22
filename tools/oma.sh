@@ -145,15 +145,31 @@ sandboxed() {
   args+=(--bind "$FC" "$FC" --bind "$rw" "$rw" --setenv OMA_FC "$FC" --chdir "$ROOT")
   bwrap "${args[@]}" "$@"
 }
+# lint_base: the upstream main commit the check's lint compares with (tools/lint.py OMA_LINT_BASE: a new twin,
+# reduction or step proof of a target already proved there is refused, as the merger does). Fetched outside the
+# sandbox (no network inside), at most 20 s, one attempt an hour; OMA_LINT_BASE set by the caller wins; a test's OMA_CHECK stub fetches
+# nothing. Empty when unreadable: lint then skips those rules.
+lint_base() {
+  if [[ -n ${OMA_LINT_BASE+x} ]]; then printf '%s' "$OMA_LINT_BASE"; return 0; fi
+  [ -z "${OMA_CHECK:-}" ] || return 0
+  # one attempt an hour at most, counted before the fetch: a refused or timed-out read must not be retried by every check
+  # while GitHub throttles this repository. An older base only misses recent proofs, which the door and the merger refuse.
+  if [[ -z $(find "$STATE/lint-main.at" -mmin -60 2>/dev/null) ]] && touch "$STATE/lint-main.at" 2>/dev/null; then
+    timeout -k 5 20 git fetch -q --no-tags --no-write-fetch-head "https://github.com/$UPSTREAM_REPO.git" \
+      "+refs/heads/main:refs/oma/lint-main" 2>/dev/null || true
+  fi
+  git rev-parse -q --verify 'refs/oma/lint-main^{commit}' 2>/dev/null || true
+}
 # run_check <file> <verdict.json>: tools/check.sh (or OMA_CHECK), in the sandbox when it can be used.
 run_check() {
   local file=$1 verdict=$2 out rc=0
+  local lb; lb=$(lint_base)
   if ! sandbox_ok; then
-    OMA_FC="$FC" $CHECK "$file" "$verdict" || return $?
+    OMA_LINT_BASE="$lb" OMA_FC="$FC" $CHECK "$file" "$verdict" || return $?
     return 0
   fi
   out="$(mktemp -d "${TMPDIR:-/tmp}/oma-check.XXXXXX")" || die "mktemp failed"
-  sandboxed "$out" $CHECK "$file" "$out/verdict.json" || rc=$?
+  OMA_LINT_BASE="$lb" sandboxed "$out" $CHECK "$file" "$out/verdict.json" || rc=$?
   rm -f -- "$verdict"
   if [[ -f $out/verdict.json && ! -L $out/verdict.json ]]; then cp -- "$out/verdict.json" "$verdict"; fi
   rm -rf -- "$out"
@@ -813,7 +829,10 @@ def post(record, files, sid, resume):
             # unavailable. Keep the nonce even when changing authentication.
             record["signature"] = sign(record["manifest"])
             replace(journal, json.dumps(record))
-    data = encode(dict(manifest=record["manifest"], signature=record["signature"], files=files))
+    # The site refuses an exact copy of main (already_on_main) and answers 503 main_index_unavailable when it cannot
+    # check, only to a client that says it handles both (lib/submitcore.ts doorAccepts).
+    data = encode(dict(manifest=record["manifest"], signature=record["signature"], files=files,
+                       accepts=["already_on_main", "main_index_unavailable"]))
     if len(data) > body_limit:
         stop("request exceeds the site limit")
     for attempt in range(3):
@@ -851,9 +870,16 @@ def confirm(reply, files, sid):
                 if item.get("sha256") != sha(files[path].encode()) or not re.fullmatch("[0-9a-f]{64}", item["entryHash"]):
                     stop("invalid receipt for " + path)
                 seq = item["seq"]
+            elif item.get("reason") == "already_on_main":
+                # Refused for good, with no receipt: main holds it, so it is never sent again.
+                print("oma: %s is already on main, no receipt. Take another problem" % path)
+                done[path] = None
+                continue
             else:
                 if item.get("reason") not in ("already_received", "identical_to_an_earlier_receipt"):
-                    print("oma: %s still waiting at the site, keeping a local copy" % path)
+                    seq = item.get("receipt")
+                    print("oma: %s still waiting at the site, keeping a local copy" % path +
+                          ("\n     wait for the verdict on %s/r/%d before you send it again" % (base, seq) if type(seq) is int and seq > 0 else ""))
                     continue
                 seq = item["receipt"]
                 print("oma:", path, item["reason"], "(receipt %s)" % seq)
@@ -938,16 +964,24 @@ def send():
         now = int(time.time())
         link = base + "/api/submissions/" + sid
         if done:
-            append(batch / "site.tsv", "".join("%s\t%s\t%s\treceipt %s\n" % (now, sid, path, seq)
+            append(batch / "site.tsv", "".join("%s\t%s\t%s\t%s\n" % (now, sid, path, "receipt %s" % seq if seq else "already_on_main")
                                                for path, seq in done.items()))
             append(batch / "sent.tsv", "".join("%s\t%s\t%s\t%s\t%s\n" % (now, link, *chosen[p][1:4]) for p in done))
             append(lock / "release", "".join("\t".join(chosen[p]) + "\n" for p in done))
             for path in done:
                 del pending[path, chosen[path][2]]
             save()
-            print("oma: %d files sent to the site: %s" % (len(done), link))
+            new = len(reply["receipts"])
+            earlier = sum(1 for seq in done.values() if seq) - new
+            counts = ["%d new receipt%s" % (new, "" if new == 1 else "s")]
+            if earlier:
+                counts.append("%d already receipted" % earlier)
+            if len(done) > new + earlier:
+                counts.append("%d already on main" % (len(done) - new - earlier))
+            print("oma: %d files sent to the site (%s): %s" % (len(done), ", ".join(counts), link))
             for path, seq in done.items():
-                print("    %s  %s/r/%d" % (path, base, seq))
+                if seq:
+                    print("    %s  %s/r/%d" % (path, base, seq))
         journal.unlink()
         tried.update((path, row[2]) for path, row in chosen.items())
         needed = {blob for _, blob in pending}

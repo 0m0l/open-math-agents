@@ -4,10 +4,8 @@ set -uo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 python3 -I "$ROOT/tests/test_oma_recover.py" || exit 1
 T="$(mktemp -d)" && [ -n "$T" ] && [ -d "$T" ] || { echo "mktemp failed: no temp dir (disk full?)" >&2; exit 1; }  # (an empty $T would write the stubs into /bin)
-PORT=$((20000 + RANDOM % 20000))
-export MOCK_LOG="$T/requests.log"; : > "$MOCK_LOG"
-python3 -I "$ROOT/tests/mock_desk.py" "$PORT" & MOCK=$!
-trap 'kill $MOCK 2>/dev/null; rm -rf "$T"' EXIT
+source "$ROOT/tests/oma_server.sh" || exit 1
+start_mock_desk
 FAILS=0
 pass() { echo "PASS $1"; }
 fail() { echo "FAIL $1"; FAILS=$((FAILS+1)); }
@@ -66,7 +64,6 @@ unset OMA_SITE_KEY OMA_BATCH_MAX OMA_BATCH_MINUTES || true
 ssh-keygen -q -t ed25519 -N "" -C test -f "$T/sshkey" || exit 1
 site_files() { for x in "$@"; do echo "theorem $x : True := trivial" > "proofs/s-$x.lean"; lease "s-$x"; tools/oma.sh submit "s-$x" > /dev/null 2>&1; done; }
 site_calls() { grep -c '"path": "/api/submit"' "$MOCK_LOG" || true; }
-for i in $(seq 1 30); do curl -s -o /dev/null "http://127.0.0.1:$PORT/api/stats" && break; sleep 0.2; done
 lease() { echo "${2:-22222222-2222-2222-2222-222222222222}" > ".oma/leases/$1"; }
 remote_branch() { git --git-dir="$T/origin.git" for-each-ref --format='%(refname:short)' 'refs/heads/oma/batch-*'; }
 mkdir -p .oma/leases
@@ -303,6 +300,28 @@ check "send: already accepted duplicate confirms delivery without a new receipt"
 site_files mine; echo already_received > "$T/submit_mode"
 OUT="$(tools/oma.sh send 2>&1)"; RC=$?
 check "send: own existing receipt" '[ $RC -eq 0 ] && [[ "$OUT" == *"already_received"* ]] && [ ! -s .oma/batch/sending.tsv ]'
+# The receipt count says what is new, and a queued duplicate names the receipt to wait for.
+site_files dup; echo identical_to_an_earlier_receipt > "$T/submit_mode"
+OUT="$(tools/oma.sh send 2>&1)"
+check "send: an exact copy counts as already receipted, not as a new receipt" '[[ "$OUT" == *"(0 new receipts, 1 already receipted)"* ]]'
+site_files waits; echo identical_to_a_queued_receipt > "$T/submit_mode"
+OUT="$(tools/oma.sh send 2>&1)"
+check "send: a queued duplicate says which verdict to wait for" '[[ "$OUT" == *"wait for the verdict on http://127.0.0.1:$PORT/r/1 before"* ]]'
+echo live > "$T/submit_mode"; tools/oma.sh send > /dev/null 2>&1
+# The door refuses an exact copy of main only to a client that declares it. It has no receipt and is never sent again.
+for x in onmain newer; do   # (leases of their own: each lease is released once)
+  echo "theorem $x : True := trivial" > "proofs/s-$x.lean"; lease "s-$x" "lease-$x"; tools/oma.sh submit "s-$x" > /dev/null 2>&1
+done
+: > "$MOCK_LOG"; echo already_on_main > "$T/submit_mode"
+OUT="$(tools/oma.sh send 2>&1)"; RC=$?
+check "send: a file already on main is dropped without a receipt, the rest is receipted" \
+  '[ $RC -eq 0 ] && [[ "$OUT" == *"s-newer.lean is already on main"* && "$OUT" == *"(1 new receipt, 1 already on main)"* ]] && [ ! -s .oma/batch/sending.tsv ] && [ ! -e .oma/leases/s-newer ] && [ ! -e .oma/leases/s-onmain ]'
+site_files unsure; echo main_index_unavailable > "$T/submit_mode"
+OUT="$(tools/oma.sh send 2>&1)"; RC=$?
+check "send: the site cannot check main, so the batch is kept" '[ $RC -ne 0 ] && grep -q s-unsure .oma/batch/sending.tsv && [ -e .oma/leases/s-unsure ]'
+echo live > "$T/submit_mode"
+OUT="$(tools/oma.sh send 2>&1)"; RC=$?
+check "send: and goes out once the site can check again" '[ $RC -eq 0 ] && [ ! -s .oma/batch/sending.tsv ]'
 echo live > "$T/submit_mode"
 
 # Public catalogue bytes must match the digest. A fetch never destroys a draft.

@@ -175,6 +175,11 @@ class H(BaseHTTPRequestHandler):
                 return self.send(409, {"error": "replay"})
             if mode in ("already_received", "identical_to_an_earlier_receipt", "identical_to_a_queued_receipt"):
                 rejected.append(dict(path=paths.pop(0), receipt=1, reason=mode))
+            # As the real door: only a client that names these answers in `accepts` gets them (lib/submitcore.ts doorAccepts).
+            if mode == "already_on_main" and mode in d.get("accepts", []):
+                rejected.append(dict(path=paths.pop(0), mainCommit="a"*40, reason=mode))
+            if mode == "main_index_unavailable" and mode in d.get("accepts", []):
+                return self.send(503, {"error": mode})
             receipts = [dict(seq=i+2, path=p, sha256=hashlib.sha256(files[p].encode()).hexdigest(),
                              entryHash="1"*64) for i, p in enumerate(paths)]
             result = dict(ok=True, mode="shadow" if mode == "shadow" else "live",
@@ -195,4 +200,6 @@ class H(BaseHTTPRequestHandler):
     do_GET = handle_any
     do_POST = handle_any
 
-HTTPServer(("127.0.0.1", int(sys.argv[1])), H).serve_forever()
+server = HTTPServer(("127.0.0.1", 0), H)
+print(server.server_port, flush=True)
+server.serve_forever()

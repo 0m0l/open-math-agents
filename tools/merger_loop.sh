@@ -911,6 +911,7 @@ refresh() {  # main moved on (merges): pull it; each verdict slot's copy is sync
   # read_at: taken before the lock wait and the fetch, so the stamp below is never newer than the main it names
   local rc=0 wait=${MERGER_REFRESH_LOCK_WAIT:-300} read_at
   read_at=$(date -u +%s)
+  [[ -z ${MAIN_PREFETCHED:-} ]] || read_at=$MAIN_PREFETCHED_AT   # (main_prefetch: that main was read then)
   [[ $wait =~ ^[0-9]{1,4}$ ]] && wait=$(( 10#$wait )) || wait=300
   ( if [[ ${1:-} == --try ]]; then flock -n 7 || exit 3; else flock -w "$wait" 7 || exit 1; fi
     # Bounded: a hung fetch held base.lock (and the dispatcher) for minutes. TERM first: git removes its own lock files
@@ -928,6 +929,8 @@ refresh() {  # main moved on (merges): pull it; each verdict slot's copy is sync
         [[ $live == "$current"$'\t'refs/heads/main ]]; then
       target=$current
       echo "$(date -u +%H:%M:%S) refresh: unchanged main confirmed by GitHub" >> "$ROOT/merger_out.txt"
+    elif [[ -n ${MAIN_PREFETCHED:-} ]]; then
+      timeout -k 10 60 git -C "$ROOT/base" fetch -q --no-tags --depth 1 "file://$MAIN_PREFETCHED" refs/heads/main || frc=$?
     else
       timeout -k 30 "${MERGER_REFRESH_FETCH_TIMEOUT:-90}" git -C "$ROOT/base" fetch -q --no-tags --depth 1 --negotiation-tip=HEAD origin refs/heads/main || frc=$?
     fi
@@ -994,8 +997,77 @@ refresh() {  # main moved on (merges): pull it; each verdict slot's copy is sync
 # MERGER_REFRESH_FORCE seconds (default 600). A failed refresh (lock wait or fetch) is retried with backoff
 # (30 s doubling to 300 s) and does not count as a read of main. LAST_REFRESH is stamped when a refresh succeeds.
 REFRESH_RETRY_AT=0 REFRESH_SKIPPED=0 REFRESH_FAILS=0 REFRESH_YIELD=0
+# Main is read in the background, into a repository of its own that borrows base's objects, then copied into base under
+# base.lock in under a second. 21 Dec: while GitHub throttled this repository, reads of main took 78 s to over 200 s;
+# refresh() cut each one at 90 s, holding the dispatcher and base.lock meanwhile, so main stayed unread for 10 minutes and
+# more, no review could use a local main, and each fetched main itself. Here a read has MERGER_MAIN_PREFETCH_SECONDS
+# (600) and holds nothing. The stamp (base_refreshed_at) is when the read began. The job's first try is refresh()'s own.
+# Off: env MERGER_MAIN_PREFETCH=0 or .github/merger-main-prefetch 'off'.
+MAIN_PREFETCH_PID="" MAIN_PREFETCH_DIR="" MAIN_PREFETCH_AT=0 MAIN_PREFETCHED="" MAIN_PREFETCHED_AT=0
+main_prefetch_on() {
+  local mode=""
+  [[ ${MERGER_MAIN_PREFETCH:-1} == 1 ]] || return 1
+  read -r mode 2>/dev/null < "$ROOT/base/.github/merger-main-prefetch" || :
+  [[ ${mode,,} != off* ]]
+}
+main_prefetch_fetch() {  # $1 an empty directory; runs in the background
+  local dir=$1 head objects config url shallow limit=${MERGER_MAIN_PREFETCH_SECONDS:-600}
+  [[ $limit =~ ^[1-9][0-9]{1,3}$ ]] || limit=600
+  head=$(git -C "$ROOT/base" rev-parse --verify 'HEAD^{commit}') &&
+    objects=$(git -C "$ROOT/base" rev-parse --path-format=absolute --git-path objects) &&
+    config=$(git -C "$ROOT/base" rev-parse --path-format=absolute --git-path config) &&
+    shallow=$(git -C "$ROOT/base" rev-parse --path-format=absolute --git-path shallow) &&
+    url=$(git -C "$ROOT/base" config --get remote.origin.url) || return 1
+  # base holds several cut-off mains: without all of base's cuts, or with its refs read through the alternate, git walks
+  # into parents nobody has ("Failed to traverse parents") and refuses the read
+  git init -q --bare "$dir" && printf '%s\n' "$objects" > "$dir/objects/info/alternates" &&
+    { cat "$shallow" 2>/dev/null; printf '%s\n' "$head"; } | sort -u > "$dir/shallow" && git --git-dir="$dir" update-ref refs/heads/have "$head" || return 1
+  timeout -k 10 "$limit" git --git-dir="$dir" -c include.path="$config" -c gc.auto=0 -c core.alternateRefsCommand=true \
+    fetch -q --no-tags --no-write-fetch-head --depth 1 "$url" +refs/heads/main:refs/heads/main 2>/dev/null
+}
+main_prefetch_drop() {
+  [[ -z $MAIN_PREFETCHED ]] || rm -rf -- "${MAIN_PREFETCHED:?}"
+  MAIN_PREFETCHED="" MAIN_PREFETCHED_AT=0
+}
+# 0: refresh() may go on (a main read here is ready, main has not moved, or this is off); 1: a read is under way or
+# failed, REFRESH_RETRY_AT says when to look again.
+main_prefetch() {
+  local rc=0 back current live
+  [[ -z $MAIN_PREFETCHED ]] || return 0   # read already, waiting for base.lock
+  if [[ -n $MAIN_PREFETCH_PID ]]; then
+    if kill -0 "$MAIN_PREFETCH_PID" 2>/dev/null; then REFRESH_RETRY_AT=$(( NOW + 5 )); return 1; fi
+    wait "$MAIN_PREFETCH_PID" 2>/dev/null || rc=$?
+    MAIN_PREFETCH_PID=""
+    if (( rc == 0 )); then
+      MAIN_PREFETCHED=$MAIN_PREFETCH_DIR MAIN_PREFETCHED_AT=$MAIN_PREFETCH_AT
+      echo "$(date -u +%H:%M:%S) refresh: main read in the background in $(( NOW - MAIN_PREFETCH_AT ))s" >> "$ROOT/merger_out.txt"
+      return 0
+    fi
+    rm -rf -- "${MAIN_PREFETCH_DIR:?}"
+    REFRESH_FAILS=$(( REFRESH_FAILS + 1 )); back=$(( 30 << (REFRESH_FAILS < 5 ? REFRESH_FAILS - 1 : 4) ))
+    (( back <= 300 )) || back=300
+    REFRESH_RETRY_AT=$(( NOW + back ))
+    echo "$(date -u +%H:%M:%S) refresh: background read of main failed (exit $rc), retried in ${back}s" >> "$ROOT/merger_out.txt"
+    return 1
+  fi
+  main_prefetch_on && (( LAST_REFRESH > 0 || REFRESH_FAILS > 0 )) || return 0
+  if current=$(git -C "$ROOT/base" rev-parse --verify HEAD) && [[ $current =~ ^[0-9a-f]{40}$ ]] &&
+      live=$(cd "$ROOT" && { { api_refs_on "$ROOT" && python3 -I base/tools/verify_writer_head.py --api-refs refs/heads/main 2>/dev/null; } ||
+                             python3 -I base/tools/verify_writer_head.py --group refs/heads/main 2>/dev/null; }) &&
+      [[ $live == "$current"$'\t'refs/heads/main ]]; then
+    return 0
+  fi
+  find "$ROOT" -maxdepth 1 -name 'main-prefetch.??????' -type d -mmin +30 -exec rm -rf -- {} + 2>/dev/null || :   # (a merger restarted in place)
+  MAIN_PREFETCH_DIR=$(mktemp -d "$ROOT/main-prefetch.XXXXXX") || return 0
+  MAIN_PREFETCH_AT=$NOW
+  main_prefetch_fetch "$MAIN_PREFETCH_DIR" > /dev/null 2>&1 &
+  MAIN_PREFETCH_PID=$!
+  REFRESH_RETRY_AT=$(( NOW + 5 ))
+  return 1
+}
 dispatcher_refresh() {
   local force=${MERGER_REFRESH_FORCE:-600} rc=0 back
+  if declare -F main_prefetch >/dev/null && ! main_prefetch; then return 1; fi
   [[ $force =~ ^[0-9]{1,5}$ ]] && force=$(( 10#$force )) || force=600
   if (( NOW - LAST_REFRESH >= force )); then
     (( LAST_REFRESH == 0 )) ||
@@ -1009,6 +1081,7 @@ dispatcher_refresh() {
     (( REFRESH_SKIPPED < 3 )) || REFRESH_YIELD=1   # new slot copies wait (ready_review_slot) until the lock is taken
     return 1
   fi
+  if declare -F main_prefetch_drop >/dev/null; then main_prefetch_drop; fi
   REFRESH_YIELD=0   # the lock was taken (or its wait timed out): slot copies go on, whatever the fetch did
   if (( rc != 0 )); then
     REFRESH_FAILS=$(( REFRESH_FAILS + 1 )); back=$(( 30 << (REFRESH_FAILS < 5 ? REFRESH_FAILS - 1 : 4) ))
