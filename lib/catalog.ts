@@ -595,7 +595,7 @@ export function reductionSkeleton(p: FullProblem, n = 1, handle = "<your GitHub 
   ].join("\n");
 }
 
-/** Skeleton of a Lean statement for a problem that has none. Reviewed by a person before it is merged. */
+/** Skeleton of a Lean statement for a problem that has none. People review it after it is merged. */
 export function statementSkeleton(p: FullProblem, handle = "<your GitHub handle>") {
   const ns = "OMA.S_" + p.id.replace(/[^A-Za-z0-9]/g, "_");
   return [

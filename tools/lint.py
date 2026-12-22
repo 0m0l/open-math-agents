@@ -14,7 +14,7 @@ Four kinds of file:
   proofs/<X>.R<n>.H<k>.lean     proves or refutes step H<k> of the merged reduction reductions/<X>.R<n>.lean
   reductions/<X>.R<n>.lean      splits X (a problem or a step) into 2 to 4 hypotheses H1..Hk with H1 → … → Hk → X
   statements/<id>.lean          states, for the first time, a problem that had no Lean statement (data/extra.json);
-                                compiles with exactly one sorry (the body of main); merged only after human review
+                                compiles with exactly one sorry (the body of main); merged on the checks, reviewed by people after
 
 Why so strict: Lean can run arbitrary code while it compiles (#eval, macros, elab, initialize, run_tac, run_meta, simprocs ...).
 A submission must not be able to touch the CI runner or forge its own verdict, so everything that could
@@ -311,7 +311,7 @@ if _proposals.is_dir():
             EXTRA.add(_f.stem)
 
 # Physics problems with the Lean contract (content/physics/problems/<id>.json, "verify": "lean") take the same path
-# as any problem waiting for a statement: statements/<id>.lean, reviewed by people, then proofs/<id>.lean, checked
+# as any problem waiting for a statement: statements/<id>.lean (people review it after the merge), then proofs/<id>.lean, checked
 # like every proof (guard, axiom audit) and merged by the usual lanes. Physics ids are kebab-case; a catalogue
 # problem with the same id would win in describe_target (tests/test_lint.py checks that none collides on main).
 _physics = _data_dir.parent / "content" / "physics" / "problems"
@@ -952,7 +952,7 @@ elif mp:
     if target is None:
         if is_extra(pid):
             out["missingPrerequisite"] = f"statements/{pid}.lean"
-            errors.append(f"{pid} has no Lean statement yet: send statements/{pid}.lean first (it must be reviewed and merged)")
+            errors.append(f"{pid} has no Lean statement yet: send statements/{pid}.lean first (the proof can follow once it is merged)")
         elif step := STEP_RE.fullmatch(pid):
             parent_file = f"reductions/{step[1]}.R{step[2]}.lean"
             if os.path.exists(parent_file):
