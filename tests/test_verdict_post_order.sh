@@ -19,7 +19,11 @@ post() {  # $1 FPATH; remaining args: VAR=value overrides. Prints EARLY_ON_MAIN,
   ( cd "$D/slot"; rm -f "$D/ticket.path" "$D/gh.log" "$D/git.log"; ticks=""
     PATH="$D/bin:$PATH"
     tick() { ticks+=" $1"; }
-    gh() { echo "FN $1 $2" >> "$D/gh.log"; [[ $2 == "repos/o/r/contents/${ENC:-$FPATH}?ref=$live" && -n $ANSWER ]] && printf '%s\n' "$ANSWER"; }
+    gh() {
+      echo "FN $1 $2" >> "$D/gh.log"
+      [[ $1 == api && $2 == "repos/o/r/contents/${ENC:-$FPATH}?ref=$live" && -n $ANSWER && $3 == --jq ]] || return 1
+      jq -n --arg type "${ANSWER%% *}" --arg path "${ANSWER#* }" '$ARGS.named' | jq -r "$4"
+    }
     export -f gh
     export FPATH=$1 D live; shift
     export LS=$live ANSWER="file $FPATH" ENC=""
@@ -35,10 +39,11 @@ post() {  # $1 FPATH; remaining args: VAR=value overrides. Prints EARLY_ON_MAIN,
 [[ $(post proofs/on.lean ANSWER=) == "0 old -" ]]                              # 404 / no answer
 [[ $(post proofs/on.lean ANSWER="dir proofs/on.lean") == "0 old -" ]]          # not a file
 [[ $(post proofs/on.lean ANSWER="file proofs/other.lean") == "0 old -" ]]      # another path
-[[ $(post proofs/on.lean LS=) == "0 old -" ]]
-[[ ! -e $D/gh.log ]]           # live main unreadable: no API call
-[[ $(post proofs/on.lean LS=zz) == "0 old -" ]]
-[[ ! -e $D/gh.log ]]         # not a sha
+# An unreadable main, short hex or a full-length non-hex value must never reach the API.
+for bad in "" deadbeef "${live%?}z"; do
+  [[ $(post proofs/on.lean "LS=$bad") == "0 old -" ]]
+  [[ ! -e $D/gh.log ]]
+done
 for skip in ORDER_RESULT=clear ORDER_RESULT=unknown OMA_ORDER_MODE=observe MODE=replace WRITER_ADMISSION=use MERGER_POST_ORDER_ON_MAIN=0; do
   [[ $(post proofs/on.lean "$skip") == "0 old -" ]] && [[ ! -e $D/gh.log && ! -s $D/git.log ]] || { echo "skip $skip"; exit 1; }
 done

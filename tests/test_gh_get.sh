@@ -145,9 +145,10 @@ if compgen -G '.gh-read.*' >/dev/null; then exit 1; fi
 # A throttling refusal is tried again in place, up to 6 tries, silently when one succeeds; any other failure is not.
 for case in 'refused 5 6 0' 'refused 6 6 1' 'load 1 2 0' 'other 1 1 1'; do
   read -r kind fails want_calls want_rc <<< "$case"
-  : > tries; rm -f copy; rc=0
+  : > tries; : > metadata; rm -f copy; rc=0
   real_gh=$(declare -f gh); eval "ok_$real_gh"
   gh() {
+    if [[ $* == *"/contents/"* ]]; then echo x >> metadata; fi
     if [[ $kind == load && $* == *"/git/blobs/"* || $kind != load && $* == *"/contents/"* ]]; then
       echo x >> tries
       if (( $(wc -l < tries) <= fails )); then
@@ -162,6 +163,8 @@ for case in 'refused 5 6 0' 'refused 6 6 1' 'load 1 2 0' 'other 1 1 1'; do
   gh_checked_file proofs/demo.lean "$revision" copy 2>err || rc=$?
   [[ $rc == "$want_rc" && $(wc -l < tries) == "$want_calls" ]] || { echo "paced read: $case: rc $rc, $(wc -l < tries) calls" >&2; exit 1; }
   if (( rc )); then [[ -s err && ! -e copy ]]; else [[ ! -s err ]]; cmp exact copy; fi
+  # A blob retry should reuse the metadata from the first request.
+  if [[ $kind == load ]]; then [[ $(cat metadata) == x ]]; fi
   eval "$real_gh"
 done
 echo preserve > copy
