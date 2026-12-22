@@ -6,6 +6,7 @@ import os
 import re
 import sys
 import tempfile
+import threading
 import unittest
 from pathlib import Path
 from unittest import mock
@@ -475,7 +476,7 @@ class GroupedCommits(Base):
         self.assertEqual(gh.closed(), [])
         recorded_comments = [c for c in gh.calls if c[0] == "POST" and c[1].endswith("/comments")]
         self.assertEqual(recorded_comments, [])
-        self.assertEqual(set(self.saved()), set(), "decided again next pass")
+        self.assertEqual([k for k, v in self.saved().items() if "u" in v], [], "decided again next pass")
         self.assertNotIn(("POST", f"repos/{rv.REPO}/actions/workflows/deploy-cloudflare.yml/dispatches"), gh.calls)
 
     def test_no_finding_no_commit(self):
@@ -724,7 +725,7 @@ class CommitRaces(GroupedCommits):
         self.assertEqual(gh.files[rv.CR_PATH]["flagged"]["p-11"], {"issue": 999})
         self.assertNotIn(f"repos/{rv.REPO}/issues/11", gh.closed())
         self.assertEqual(sorted(gh.closed()), [f"repos/{rv.REPO}/issues/{n}" for n in (12, 13)])
-        self.assertNotIn("11", self.saved(), "read again next pass")
+        self.assertNotIn("u", self.saved()["11"], "read again next pass")
         self.assertNotIn("issue 11", gh.commits[0][0])
 
     def test_timed_flush_without_new_findings(self):
@@ -770,7 +771,7 @@ class CommitRaces(GroupedCommits):
         with mock.patch.object(rv, "api", gh):
             rv.main()
         self.assertIn("p-11", gh.files[rv.CR_PATH]["flagged"])
-        self.assertNotIn("11", self.saved(), "a report not closed is read again next pass")
+        self.assertNotIn("u", self.saved()["11"], "a report not closed is read again next pass")
         self.assertIn("12", self.saved())
 
 
@@ -930,6 +931,51 @@ class FairOrder(Base):
         state = {"1": {"u": r["updated_at"], "t": iso(NOW - dt.timedelta(hours=2)), "c": 2, "b": 0, "n": 3}}
         found, _, n_now = rv.order([], [old_report(2), r], state)
         self.assertEqual((found[0]["number"], n_now), (1, 2))
+
+
+class ReadsAhead(unittest.TestCase):
+    def test_next_keys_are_fetched_together_and_each_error_stays_with_its_key(self):
+        together = threading.Barrier(3, timeout=10)   # passes only if three fetches run at once
+        asked = []
+
+        def fetch(k):
+            asked.append(k)
+            if k <= 3:
+                together.wait()
+            if k == 2:
+                raise RuntimeError("boom 2")
+            return k * 10
+        ahead = rv.ReadAhead(fetch, range(1, 8), 3)
+        self.addCleanup(ahead.close)
+        self.assertEqual(ahead.get(1), 10)
+        with self.assertRaisesRegex(RuntimeError, "boom 2"):
+            ahead.get(2)
+        self.assertEqual(ahead.get(6), 60)   # 3 to 5 were never asked for
+        self.assertEqual(ahead.get(99), 990)   # not in the list: fetched directly
+        ahead.close()
+        self.assertEqual(sorted(asked), sorted(set(asked)), "nothing fetched twice")
+
+    def test_depth_one_uses_no_threads(self):
+        asked = []
+        ahead = rv.ReadAhead(asked.append, [1, 2, 3], 1)
+        ahead.get(1)
+        self.assertEqual((asked, ahead.pool), ([1], None))
+
+
+class DecidableReportsKeepTheirPlace(Base):
+    def test_a_failed_read_keeps_enough_votes(self):
+        self.put({"1": {"u": "x", "t": iso(NOW - dt.timedelta(hours=1)), "c": 2, "b": 0, "n": 3},
+                  "2": {"u": "x", "t": iso(NOW - dt.timedelta(hours=1)), "c": 1, "b": 0, "n": 3}})
+
+        def boom(it):
+            raise RuntimeError("HTTP 502")
+        r = [report(n, created=NOW - dt.timedelta(days=3), comments=3) for n in (1, 2)]
+        self.run_main([], r, boom)
+        st = self.saved()
+        self.assertEqual((st["1"]["c"], set(st["2"])), (2, {"t"}))
+        self.assertNotIn("u", st["1"])
+        found, _, _ = rv.order([], [report(9, created=NOW - dt.timedelta(days=9), comments=3)] + r, st)
+        self.assertEqual(found[0]["number"], 1)
 
 
 class UnreadableAuthors(Base):
