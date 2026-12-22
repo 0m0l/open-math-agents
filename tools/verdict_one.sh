@@ -1332,6 +1332,13 @@ if [ "$VERDICT" = "accepted" ]; then
   fi
   tick "$blob_phase"
   WRITER_ADMISSION=$(writer_admission_mode) || WRITER_ADMISSION=""
+  # The same evidence as an intake record's blob, for the merge step (tools/thin_heads.sh leader_heads_on): the checked
+  # bytes hash to the blob id GitHub gives for this file at this head (gh_checked_file, tools/review_patch.py), or were
+  # read from the head's own tree here. The object is written here, where the group's leader takes it.
+  API_BLOB=""
+  if (( ! intake_checked )); then
+    API_BLOB=$(git -C base hash-object -w --no-filters --stdin < checked.lean 2>/dev/null) && [[ $API_BLOB =~ ^[0-9a-f]{40}$ ]] || API_BLOB=""
+  fi
   # PB3 (.github/merger-publisher use): the slot offers its decision to the sole publisher (tools/publisher_offer.sh)
   # instead of the dedicated writer's admission or git_merge.sh. Absent, off or shadow: today's path (PB1: shadow
   # additionally writes a 'shadow' row).
@@ -1723,7 +1730,7 @@ case "$VERDICT" in
         PR="$PR" HEAD_SHA="$HEAD_SHA" FPATH="$FPATH" MODE="$MODE" OMA_WRITER_READY="$ready" OMA_VERDICT_T0="$T0" \
           OMA_CATALOGUE_PIN="$OMA_CATALOGUE_PIN" \
           OMA_CREDIT_INTENT="$credit_intent" \
-          OMA_INTAKE_BLOB="${INTAKE_BLOB:-}" OMA_INTAKE_FLAG="$PWD/intake-head.flag" \
+          OMA_INTAKE_BLOB="${INTAKE_BLOB:-}" OMA_API_BLOB="${API_BLOB:-}" OMA_INTAKE_FLAG="$PWD/intake-head.flag" \
           OMA_GM_TICKS="$PWD/gm_ticks" TITLE="$(jq -r '.title // ""' pr.json)" bash base/tools/git_merge.sh 2> git_merge.log
       }
       rm -f gm_ticks 2>/dev/null || :
