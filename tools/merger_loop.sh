@@ -1011,7 +1011,7 @@ main_prefetch_on() {
   [[ ${mode,,} != off* ]]
 }
 main_prefetch_fetch() {  # $1 an empty directory; runs in the background
-  local dir=$1 head objects config url shallow limit=${MERGER_MAIN_PREFETCH_SECONDS:-600}
+  local dir=$1 head objects config url shallow limit=${MERGER_MAIN_PREFETCH_SECONDS:-600} t end
   [[ $limit =~ ^[1-9][0-9]{1,3}$ ]] || limit=600
   head=$(git -C "$ROOT/base" rev-parse --verify 'HEAD^{commit}') &&
     objects=$(git -C "$ROOT/base" rev-parse --path-format=absolute --git-path objects) &&
@@ -1022,8 +1022,15 @@ main_prefetch_fetch() {  # $1 an empty directory; runs in the background
   # into parents nobody has ("Failed to traverse parents") and refuses the read
   git init -q --bare "$dir" && printf '%s\n' "$objects" > "$dir/objects/info/alternates" &&
     { cat "$shallow" 2>/dev/null; printf '%s\n' "$head"; } | sort -u > "$dir/shallow" && git --git-dir="$dir" update-ref refs/heads/have "$head" || return 1
-  timeout -k 10 "$limit" git --git-dir="$dir" -c include.path="$config" -c gc.auto=0 -c core.alternateRefsCommand=true \
-    fetch -q --no-tags --no-write-fetch-head --depth 1 "$url" +refs/heads/main:refs/heads/main 2>/dev/null
+  # A refusal by GitHub comes back within a second: asked up to five times before the back-off (30 s, then 60, 120, 240 s),
+  # during which base grows old and every review reads main itself (22 Dec 13:05-13:12Z).
+  end=$(( SECONDS + limit ))
+  for (( t = 1; ; t++ )); do
+    ! timeout -k 10 "$(( end - SECONDS > 1 ? end - SECONDS : 1 ))" git --git-dir="$dir" -c include.path="$config" -c gc.auto=0 \
+      -c core.alternateRefsCommand=true fetch -q --no-tags --no-write-fetch-head --depth 1 "$url" +refs/heads/main:refs/heads/main 2>/dev/null || return 0
+    (( t < 5 && end - SECONDS > t * ${MERGER_MAIN_PREFETCH_PAUSE:-4} + 30 )) || return 1
+    sleep "$(( t * ${MERGER_MAIN_PREFETCH_PAUSE:-4} ))"
+  done
 }
 main_prefetch_drop() {
   [[ -z $MAIN_PREFETCHED ]] || rm -rf -- "${MAIN_PREFETCHED:?}"

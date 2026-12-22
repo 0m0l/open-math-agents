@@ -270,6 +270,11 @@ confirm_head() {  # the head is still the pull request's, and its commit and the
 # right before its push (lead: confirm_paced_refs, or the filtered builder's pinned fetch) and fetches the heads it
 # lacks in one fetch, so this request reads nothing from GitHub now. Every other way out (a merge alone, a hand-off
 # to the dedicated writer) confirms and fetches the head first, as before (ensure_head).
+# (a review without an intake record whose file came with the blob id GitHub names at its head: the same, while the
+# leader reads its group's heads in one read, tools/thin_heads.sh leader_heads_on)
+if [[ -z ${OMA_INTAKE_BLOB:-} && ${OMA_API_BLOB:-} =~ ^[0-9a-f]{40}$ ]] && (( THIN )) && leader_heads_on; then
+  OMA_INTAKE_BLOB=$OMA_API_BLOB; gm_count gmheadleft 1
+fi
 if [[ ${OMA_INTAKE_BLOB:-} =~ ^[0-9a-f]{40}$ && ${OMA_WRITER_SPACING:-} == 1 && -z ${OMA_MERGE_ALONE:-} ]] &&
    [[ $($G cat-file -t "$OMA_INTAKE_BLOB" 2>/dev/null) == blob ]]; then
   HEAD_DEFERRED=1 BLOB=$OMA_INTAKE_BLOB
@@ -436,9 +441,11 @@ known_commits() {  # the heads (a merge alone), or none: those of REQS
   url=$($G config --get-all remote.origin.url) && [[ $url =~ ^https?://[A-Za-z0-9._:/-]+$ &&
     $($G remote get-url --push --all origin 2>/dev/null) == "$url" ]] || return 1
   ! $G config --get-all remote.origin.pushurl >/dev/null 2>&1 || return 1
+  # (a head that is not here is in no commit of this group, build_group: naming it made the whole answer fail)
   (( $# )) || for request in "${REQS[@]}"; do
     [[ $request != *.alt ]] || continue
     IFS=$'\t' read -r pr head rest < "$Q/req/$request" && [[ $head =~ ^[0-9a-f]{40}$ ]] || return 1
+    $G --no-lazy-fetch cat-file -e "$head^{commit}" 2>/dev/null || continue
     known+=("$head")
   done
   rm -rf -- "$stage"
@@ -1018,11 +1025,13 @@ fetch_group() {
     HEADS=(); LOCAL=()
     if (( ${#wants[@]} )); then
       gm_tick gmghfetch
-      timeout -k 5 "$FETCH_TIMEOUT" $G fetch -q --no-tags --depth 1 "--negotiation-tip=$(thin_have)" origin "${wants[@]}" ||
-        { gm_tick gmghfail; return 1; }
+      thin_ask "$FETCH_TIMEOUT" thin_main origin "${wants[@]}" || { gm_tick gmghfail; thin_none=1; return 1; }
       gm_tick gmghgot
     fi
-    thin_heads "$FETCH_TIMEOUT" || transfer_note+=" thin-partial"
+    if ! thin_heads "$FETCH_TIMEOUT"; then
+      transfer_note+=" thin-partial"
+      thin_any || { thin_none=1; return 1; }
+    fi
     transfer_note+=" thin"
     if (( ${#wants[@]} )); then MAIN=$($G rev-parse --verify refs/oma/main); else MAIN=$verified_main; fi
     return
@@ -1360,6 +1369,13 @@ log_race_retry() {
   local log="${GITHUB_WORKSPACE:-}/merger_out.txt" slot="${PWD##*/work_}"
   [[ -n ${GITHUB_WORKSPACE:-} && -f $log ]] || return 0
   printf '%s writer race: main moved under the push, rebuilding at once (try %s), slot=%s, requests=%d\n' \
+    "$(date -u +%H:%M:%S)" "$1" "$slot" "${#REQS[@]}" >> "$log" || :
+}
+
+log_throttle_retry() {
+  local log="${GITHUB_WORKSPACE:-}/merger_out.txt" slot="${PWD##*/work_}"
+  [[ -n ${GITHUB_WORKSPACE:-} && -f $log ]] || return 0
+  printf '%s group push: refused by GitHub (429), asked again (try %s), slot=%s, requests=%d\n' \
     "$(date -u +%H:%M:%S)" "$1" "$slot" "${#REQS[@]}" >> "$log" || :
 }
 
@@ -1768,7 +1784,7 @@ lead() {
   local stage="$PWD/gm-filtered.git" transfer_note="" complete_objects=0 individual kept reason push_refused
   local handoff_request gap last wait_s refs_retries=0 push_started=0 push_clean=0
   local refreshed=0 recheck=0 race_retries=0 observed last_observed_main shared_rc reused=0 ordinary_turn=0 early_turn=0 prior_wait
-  local paced=${shared_paced:-0} verified_main mode minimum prefix_tried=0
+  local paced=${shared_paced:-0} verified_main mode minimum prefix_tried=0 thin_none=0 throttle_retries=0
   local -a group_refs alt_prs
   local leader_slot="${PWD##*/work_}" publish_status
   [[ $leader_slot =~ ^[1-9][0-9]*$ ]] || leader_slot=unknown
@@ -1800,7 +1816,7 @@ lead() {
       # Early turn for a full wave only (shared_turn_ready); a rebuild after a refused push keeps the turn it had
       # (writer_clock_restore gave its window back).
       early_turn=$ordinary_turn
-      (( race_retries || ${#REQS[@]} >= ${MERGER_EARLY_MIN_GROUP:-36} )) || early_turn=0
+      (( race_retries || throttle_retries || ${#REQS[@]} >= ${MERGER_EARLY_MIN_GROUP:-36} )) || early_turn=0
       OMA_ORDINARY_GROUP_TURN=$early_turn writer_pacing_ready || return 0
       # Every admitted ordinary group has its heads confirmed live before the push, whichever worker leads it
       # and whether or not its prefetch survived a deferred turn (a cached head could be a superseded one).
@@ -1854,7 +1870,8 @@ lead() {
       fi
       if ! fetch_group "$verified_main"; then
         # main confirmed only by the API: Git is refusing, so no fetch retries while this group holds the lock
-        if (( live_api )); then
+        # (thin_none: this group's read was refused as often as it could be asked: the requests wait for the next turn)
+        if (( live_api || thin_none )); then
           if [[ ${OMA_WRITER_SPACING:-} == 1 ]]; then retry_shared_group live-refs-unavailable
           else finish_group DEFER; fi
           return 0
@@ -1945,7 +1962,12 @@ lead() {
           fi
         fi
         local -a push_known=()
-        if [[ -n ${verified_main:-} ]] && known_commits; then transfer_note+=" negotiate=local"; fi
+        if [[ -n ${verified_main:-} ]] && known_commits; then transfer_note+=" negotiate=local"
+        elif (( ${THIN:-0} )); then
+          # Thin heads can only go out in a push that names them as known: the next group, with whole heads for a while.
+          thin_off "the group's heads could not be named as known"
+          retry_shared_group known-commits; return 0
+        fi
         if OUT=$(OMA_ORDINARY_GROUP_TURN=1 writer_transport_group timeout -k 5 "$PUSH_TIMEOUT" env LC_ALL=C "${push_env[@]}" $G "${push_context[@]}" "${pack_opts[@]}" "${push_known[@]}" -c push.negotiate=true push -q origin "$TIP:refs/heads/main"); then
           transfer_note+=" ordinary-early=${prior_wait}s"
           push_clean=1
@@ -1973,7 +1995,17 @@ lead() {
             *"HTTP 4"[0-9][0-9]*|*"error: 4"[0-9][0-9]*|*"gitmon"*|*"protected branch"*|*"repository rule"*|*"[remote rejected]"*"hook declined"*)
               # 13 Dec: name GitHub's throttling here, on stderr (git_merge.log; stdout is the caller's result), only
               # in the lead's log, so the dispatcher's back-off counts one push once
-              [[ $OUT =~ (HTTP|error:)\ ?429|gitmon ]] && echo "group push throttled by GitHub (HTTP 429)" >&2
+              if [[ $OUT =~ (HTTP|error:)\ ?429|gitmon ]]; then
+                echo "group push throttled by GitHub (HTTP 429)" >&2
+                # 22 Dec: a refusal before GitHub took anything. The window is given back and the group rebuilt on the
+                # live main after a pause, as after a lost race, instead of sending every review of it back to the queue.
+                if (( throttle_retries < ${MERGER_THROTTLE_RETRIES:-3} && TRY < 10 )) && writer_clock_restore; then
+                  throttle_retries=$((throttle_retries + 1)); refreshed=1; paced=1; recheck=1
+                  log_throttle_retry "$throttle_retries"
+                  sleep "$(( throttle_retries * ${MERGER_THROTTLE_PAUSE:-10} ))"
+                  continue
+                fi
+              fi
               finish_group DEFER; return 0 ;;
             124:*|137:*|*"$REFS_FAIL"*|*"RPC failed"*|*"hung up"*|*"disconnect"*|*"timed out"*|*"HTTP 50"[0-9]*)
               if shared_push_landed; then

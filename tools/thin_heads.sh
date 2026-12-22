@@ -14,13 +14,15 @@
 # - a head goes from a waiting slot to the leader as the pack it was read in (a hard link), never through a local fetch,
 #   which would look for the missing files.
 # Switch: .github/merger-thin-heads "on"; absent or anything else: the ordinary reads. Off by itself wherever a push
-# does not go through known_commits (no writer spacing, a hand-off, receipts, the filtered builder), and for the rest of
-# a run after a push that lacked an object (thin_refused).
+# does not go through known_commits (no writer spacing, a hand-off, receipts, the filtered builder), and for ten minutes
+# after a push that lacked an object (thin_off; until 22 Dec for the rest of the run: at 13:01Z one unread head in one
+# group turned it off, and the whole reads that came back were refused by GitHub from then on).
 thin_heads_on() {
   local ctl="" root=${GITHUB_WORKSPACE:-} url f
   [[ -n $root && ${OMA_WRITER_SPACING:-} == 1 && ${OMA_LOCAL_NEGOTIATE:-1} == 1 ]] || return 1
   { read -r ctl < "$root/base/.github/merger-thin-heads"; } 2>/dev/null || return 1
-  [[ ${ctl,,} == on && ! -e $root/thin-heads-off && $PWD =~ ^/[A-Za-z0-9._/-]+$ ]] || return 1
+  [[ ${ctl,,} == on && $PWD =~ ^/[A-Za-z0-9._/-]+$ ]] || return 1
+  [[ ! -e $root/thin-heads-off || -n $(find "$root/thin-heads-off" -mmin +10 2>/dev/null) ]] || return 1
   for f in merger-writer-handoff merger-writer-receipts merger-filtered-groups; do
     [[ ! -e $root/base/.github/$f ]] || return 1
   done
@@ -29,13 +31,31 @@ thin_heads_on() {
     $($G remote get-url --push --all origin 2>/dev/null) == "$url" ]]
 }
 
-# A push that failed because an object was not here, or not on GitHub (nothing landed): no more thin reads in this run.
+# 22 Dec: with thin heads the leader needs only the commits of its group, and one read brings them all (22 heads of old
+# pull requests: 11 MB in 25 s), so a review that has the checked file with the blob id GitHub names at its head
+# (tools/verdict_one.sh, OMA_API_BLOB) reads nothing itself: its request is left to the leader's live read, as an
+# intake request is. Before, every worker asked GitHub for its own head: 13:01-13:05Z 14 of 30 finished reviews were
+# lost after five refusals each, and the push of the others was refused too.
+# Switch: .github/merger-leader-heads "on"; absent or anything else: each review reads its head. A head that a leader
+# could not confirm (tools/merger_intake.sh intake_drop) is read by its own review the next time.
+leader_heads_on() {
+  local ctl="" root=${GITHUB_WORKSPACE:-}
+  (( ${THIN:-0} )) && [[ -n $root ]] && { read -r ctl < "$root/base/.github/merger-leader-heads"; } 2>/dev/null &&
+    [[ ${ctl,,} == on && ! -e $root/intake/$PR.$HEAD_SHA.off ]]
+}
+
+thin_off() {  # $1 why: no thin reads for the next ten minutes
+  : > "$GITHUB_WORKSPACE/thin-heads-off" || :
+  printf '%s thin heads: off for ten minutes: %s\n' "$(date -u +%H:%M:%S)" \
+    "$(printf '%s' "${1:0:160}" | LC_ALL=C tr -c '[:alnum:] .:/_-' ' ')" >> "$GITHUB_WORKSPACE/merger_out.txt" || :
+}
+
+# A push that failed because an object was not here, or not on GitHub (nothing landed). GitHub's throttling is no such
+# failure, whatever else the push said.
 thin_refused() {  # $1 what the push said
   local words='unable to read|unpack failed|missing necessary objects|missing (blob|tree|commit)|bad object|pack-objects died'
-  [[ $1 =~ $words ]] || return 1
-  : > "$GITHUB_WORKSPACE/thin-heads-off" || :
-  printf '%s thin heads: off for this run after a refused push: %s\n' "$(date -u +%H:%M:%S)" \
-    "$(printf '%s' "${1:0:160}" | LC_ALL=C tr -c '[:alnum:] .:/_-' ' ')" >> "$GITHUB_WORKSPACE/merger_out.txt" || :
+  [[ $1 =~ $words && ! $1 =~ (HTTP|error:)\ ?429|gitmon ]] || return 1
+  thin_off "after a refused push: $1"
 }
 
 # The slot's own main, whole: the only commit named as here in the reads below.
@@ -127,6 +147,31 @@ thin_fetch() (
   done
 )
 
+# The leader's two reads for its whole group, asked again while GitHub refuses them: a refusal comes back at once, and
+# giving up costs every review of the group. $1 seconds in all, $2 how to read, then its arguments.
+thin_ask() {
+  local end=$(( SECONDS + $1 )) how=$2 t rc wait; shift 2
+  for (( t = 1; ; t++ )); do
+    rc=0; "$how" "$(( end - SECONDS > 1 ? end - SECONDS : 1 ))" "$@" > gm_thin.got 2> gm_thin.err || rc=$?
+    (( rc )) || break
+    ! declare -F note_failfast >/dev/null || note_failfast gm_thin.err
+    wait=$(( t * ${OMA_THIN_PAUSE:-3} + RANDOM % (${OMA_THIN_PAUSE:-3} + 1) ))
+    (( rc != 2 && t < 6 && end - SECONDS >= wait + 10 )) &&
+      grep -qiE "returned error: (429|5[0-9][0-9])|rate.limited|RPC failed|early EOF|unexpected disconnect|connection (was )?(reset|timed out)|gitmon refuses|fail-fast:network" gm_thin.err || break
+    sleep "$wait"
+  done
+  (( t == 1 )) || gm_count "gmasked_${how#thin_}" "$t"
+  if (( rc )); then cat gm_thin.err >&2; else cat gm_thin.got; fi
+  rm -f gm_thin.got gm_thin.err
+  return "$rc"
+}
+
+# Main, whole: $1 seconds, then git fetch's own arguments.
+thin_main() {
+  local seconds=$1; shift
+  timeout -k 2 "$seconds" $G fetch -q --no-tags --depth=1 "--negotiation-tip=$(thin_have)" "$@"
+}
+
 # This slot's own head. The pack's name is left in the slot, for the leader (thin_link).
 thin_head() {
   local rc=0 repo
@@ -198,12 +243,21 @@ thin_heads() {
   gm_count gmthinlink "$linked"; gm_count gmthingh "${#want[@]}"
   if (( ${#want[@]} )); then
     gm_tick gmthinfetch
-    if thin_fetch "$1" "${want[@]}" > /dev/null 2> gm_thin.err; then gm_tick gmthingot
-    else rc=1; gm_tick gmthinfail; ! declare -F note_failfast >/dev/null || note_failfast gm_thin.err; fi
-    rm -f gm_thin.err
+    if thin_ask "$1" thin_fetch "${want[@]}" > /dev/null; then gm_tick gmthingot
+    else rc=1; gm_tick gmthinfail; fi
   fi
   thin_blobs "$1" || rc=1
   return "$rc"
+}
+
+# Is any waiting request's head here? With none there is nothing to build.
+thin_any() {
+  local R P H rest
+  for R in "${REQS[@]}"; do
+    IFS=$'\t' read -r P H rest < "$Q/req/$R" 2>/dev/null || continue
+    ! $G --no-lazy-fetch cat-file -e "$H^{commit}" 2>/dev/null || return 0
+  done
+  return 1
 }
 
 # fetch_paced_refs with thin heads: main whole and first, then the heads; each live answer in its private ref.
@@ -219,13 +273,12 @@ thin_paced_refs() {  # $1 seconds, $2 namespace
   done
   gm_count gmthinlink "$linked"
   if [[ ${group_refs[0]:-} == refs/heads/main ]]; then
-    timeout -k 1 "$seconds" $G fetch -q --no-tags --no-write-fetch-head --refmap= --depth=1 "--negotiation-tip=$(thin_have)" \
-      origin "+refs/heads/main:refs/oma/$ns/0" || return 1
+    thin_ask "$seconds" thin_main --no-write-fetch-head --refmap= origin "+refs/heads/main:refs/oma/$ns/0" || return 1
     at=1
   fi
   for (( i = at; i < ${#group_refs[@]}; i++ )); do slot[${group_refs[i]}]=$i; refs+=("${group_refs[i]}"); done
   if (( ${#refs[@]} )); then
-    (( end - SECONDS >= 2 )) && thin_fetch "$(( end - SECONDS ))" "${refs[@]}" > gm_thin.refs || { rm -f gm_thin.refs; return 1; }
+    (( end - SECONDS >= 2 )) && thin_ask "$(( end - SECONDS ))" thin_fetch "${refs[@]}" > gm_thin.refs || { rm -f gm_thin.refs; return 1; }
     while IFS=$'\t' read -r oid ref; do printf 'update refs/oma/%s/%s %s\n' "$ns" "${slot[$ref]}" "$oid"; done < gm_thin.refs |
       $G update-ref --stdin || { rm -f gm_thin.refs; return 1; }
     rm -f gm_thin.refs

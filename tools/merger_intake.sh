@@ -432,7 +432,9 @@ intake_take() {
 # taken (the live main could not be read for a second lint, git_merge.sh could not confirm the deferred head).
 intake_drop() {
   local root=${GITHUB_WORKSPACE:-}
-  [[ -n $root && $PR =~ ^[1-9][0-9]*$ && $HEAD_SHA =~ ^[0-9a-f]{40}$ && -d $root/intake ]] || return 0
+  # (a head left to the leader without a record, tools/thin_heads.sh leader_heads_on, needs the marker too: the
+  # directory may not be there while the intake is off)
+  [[ -n $root && $PR =~ ^[1-9][0-9]*$ && $HEAD_SHA =~ ^[0-9a-f]{40}$ ]] && mkdir -p "$root/intake" || return 0
   : > "$root/intake/$PR.$HEAD_SHA.off" || :
   rm -f -- "$root/intake/$PR.$HEAD_SHA.json"
   echo "intake: record of #$PR at $HEAD_SHA dropped: its retry takes today's path"

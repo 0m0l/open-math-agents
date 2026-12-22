@@ -146,7 +146,10 @@ OMA_LOCAL_NEGOTIATE=0 as_before "switched off"
 ( $G config url.http://127.0.0.1/.insteadOf git@other.invalid:; known_commits || die "a redirection of other URLs"; $G config --remove-section url.http://127.0.0.1/ )
 ( $G remote set-url origin "file://$fixture/origin.git"; as_before "not an HTTP origin"; $G remote set-url origin "$url" )
 ( printf '12\tnot-a-commit\trest\n' > "$Q/req/1.12.1"; as_before "a malformed request" )
-printf '12\t%040d\trest\n' 1 > "$Q/req/1.12.1"; as_before "a head that is not here"
+( MAIN=$(printf '%040d' 1); as_before "a main that is not here" )
+# (a head that is not here is in no commit of the group: left out, the others are still named)
+printf '12\t%040d\trest\n' 1 > "$Q/req/1.12.1"; known_commits || die "a head that is not here"
+[[ $(git --git-dir=gm-known.git cat-file --batch-all-objects --batch-check='%(objectname)') == "$MAIN" ]] || die "it names a head that is not here"
 
 # A wrong answer (a head the server never had) is refused by the server and moves nothing.
 seed checkout -q -b ghost main; echo ghost > "$fixture/seed/proofs/ghost.lean"; seed add -A; seed commit -qm ghost

@@ -140,6 +140,8 @@ INTAKE_LAST=0 INTAKE_SCAN=0; intake_batch "$(( NOW + 260 ))"; wait_batch
 PR=7 HEAD_SHA=$H7 GITHUB_WORKSPACE=$ROOT
 intake_drop >/dev/null
 ! intake_record >/dev/null 2>&1 || fail "a dropped record was taken"
+# (a head left to the leader without a record is marked the same way, also where the intake never made its directory)
+( GITHUB_WORKSPACE=$ROOT/no-intake; intake_drop >/dev/null; [[ -e $ROOT/no-intake/intake/7.$H7.off ]] ) || fail "no marker without the intake's directory"
 # Round 2: the marker outlives the 15-minute cleanup of records (a pull ref can be missing for days): its head is
 # not read again into a record that the review's retry would take (and defer again on the missing ref)
 touch -d '20 minutes ago' "$ROOT/intake/7.$H7.off"
